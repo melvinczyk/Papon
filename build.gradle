@@ -34,12 +34,15 @@ minecraft {
                 args '--quickPlaySingleplayer', 'papon_shots'
             }
         }
-        server { args '--nogui' }
+        server { args '--nogui', '-mixin.config=cinematicengine.mixins.json' }
     }
 }
 
 repositories {
     mavenCentral()
+    // the Cinematic Engine (GroidCinematics' CinematicEngine, in the pack): copy its jar into libs/ (gitignored). The finale (finale/) films with it;
+    // it is an optional dependency at run time (mods.toml), everything that touches it stays behind ModList.isLoaded("cinematicengine")
+    flatDir { dirs 'libs' }
     maven {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
@@ -50,6 +53,7 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
+    implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
 }
 
 tasks.named('processResources', ProcessResources).configure {

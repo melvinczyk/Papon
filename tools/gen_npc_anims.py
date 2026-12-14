@@ -726,9 +726,103 @@ def v_wave():
     return a
 
 
+# ---- the finale, Act I (docs/FINALE.md, finale/OfrendaScene): the Papons who mourn him (his ghost: tools/gen_finale_anims.py)
+
+SAD_R = [0, 0, -16]           # brows with their inner ends up
+SAD_L = [0, 0, 16]
+
+
+def sad_brows(a, length, lift=1.0):
+    for brow, ang in (('brow_r', SAD_R), ('brow_l', SAD_L)):
+        a.pos(brow, [(0, [0, 0.6 * lift, 0]), (length, [0, 0.6 * lift, 0])], 'lin')
+        a.rot(brow, [(0, ang), (length, ang)], 'lin')
+
+
+def m_idle():
+    """4.0 s loop. A mourner: head bowed, hands together in front."""
+    a = P('mourn_idle', 4.0, True)
+    a.rot('torso', [(0, [16, 0, 0]), (2.0, [19, 0, 0]), (4.0, [16, 0, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (2.0, [1.02, 1.03, 1.02]), (4.0, [1, 1, 1])])
+    a.rot('arm_r', [(0, [-30, -34, 0]), (2.0, [-32, -34, 0]), (4.0, [-30, -34, 0])])
+    a.rot('arm_l', [(0, [-30, 34, 0]), (2.0, [-32, 34, 0]), (4.0, [-30, 34, 0])])
+    sad_brows(a, 4.0)
+    return a
+
+
+def m_sob():
+    """1.6 s loop. Crying into both hands, the shoulders heaving."""
+    a = P('mourn_sob', 1.6, True)
+    a.rot('torso', [(0, [26, 0, 0]), (0.3, [30, 0, 0]), (0.5, [24, 0, 0]), (0.8, [30, 0, 0]), (1.6, [26, 0, 0])])
+    a.rot('arm_r', [(0, [-118, -40, 0]), (0.3, [-122, -40, 0]), (0.8, [-116, -40, 0]), (1.6, [-118, -40, 0])])
+    a.rot('arm_l', [(0, [-118, 40, 0]), (0.3, [-122, 40, 0]), (0.8, [-116, 40, 0]), (1.6, [-118, 40, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (0.15, [1.05, 0.95, 1.05]), (0.3, [1, 1, 1]), (0.45, [1.05, 0.95, 1.05]), (0.7, [1, 1, 1]),
+                     (1.6, [1, 1, 1])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.15, [0, 0.4, 0]), (0.3, [0, 0, 0]), (0.45, [0, 0.4, 0]), (0.7, [0, 0, 0]), (1.6, [0, 0, 0])], 'lin')
+    sad_brows(a, 1.6, 1.4)
+    a.vis('tears', True, [])
+    return a
+
+
+def m_hug():
+    """2.0 s loop. The little one crying into the big one's middle, arms round it."""
+    a = m_sob()
+    a.name = 'mourn_hug'
+    a.length = 2.0
+    a.rot('arm_r', [(0, [-80, -46, 0]), (1.0, [-84, -46, 0]), (2.0, [-80, -46, 0])])
+    a.rot('arm_l', [(0, [-80, 46, 0]), (1.0, [-84, 46, 0]), (2.0, [-80, 46, 0])])
+    return a
+
+
+def m_comfort():
+    """2.0 s loop. The big one patting the little one's back, head bowed over it."""
+    a = P('mourn_comfort', 2.0, True)
+    a.rot('torso', [(0, [22, 0, 0]), (2.0, [22, 0, 0])])
+    a.rot('arm_r', [(0, [-56, -40, 0]), (0.25, [-66, -40, 0]), (0.5, [-56, -40, 0]), (0.75, [-66, -40, 0]), (1.0, [-56, -40, 0]),
+                    (2.0, [-56, -40, 0])], 'lin')
+    a.rot('arm_l', [(0, [-50, 40, 0]), (2.0, [-50, 40, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (1.0, [1.02, 1.02, 1.02]), (2.0, [1, 1, 1])])
+    sad_brows(a, 2.0)
+    return a
+
+
+def m_place():
+    """3.0 s, held. Kneels at the altar and sets something down on the step (a plate of tacos: the taco shows till 1.5 s),
+    a moment with head bowed, then back up."""
+    a = P('mourn_place', 3.0, 'hold')
+    a.rot('torso', [(0, [10, 0, 0]), (0.8, [44, 0, 0], 'easeInOutSine'), (2.0, [44, 0, 0]), (2.7, [18, 0, 0], 'easeInOutSine'),
+                    (3.0, [16, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.8, [0, -2.5, 0], 'easeInOutSine'), (2.0, [0, -2.5, 0]), (2.7, [0, 0, 0], 'easeInOutSine'),
+                   (3.0, [0, 0, 0])], 'lin')
+    for leg, x in (('leg_r', -60), ('leg_l', 30)):
+        a.rot(leg, [(0, [0, 0, 0]), (0.8, [x, 0, 0], 'easeInOutSine'), (2.0, [x, 0, 0]), (2.7, [0, 0, 0], 'easeInOutSine'), (3.0, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, P_HOLD), (0.8, [-80, -6, 0], 'easeInOutSine'), (1.5, [-80, -6, 0]), (2.2, [-30, -34, 0], 'easeInOutSine'),
+                    (3.0, [-30, -34, 0])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -4]), (0.8, [-60, 6, 0], 'easeInOutSine'), (1.5, [-60, 6, 0]), (2.2, [-30, 34, 0], 'easeInOutSine'),
+                    (3.0, [-30, 34, 0])], 'lin')
+    a.vis('taco', True, [(1.5, False)])
+    sad_brows(a, 3.0)
+    return a
+
+
+def m_walk():
+    """1.2 s loop. Walking home slowly, head down."""
+    a = P('mourn_walk', 1.2, True)
+    a.rot('leg_r', [(0, [16, 0, 0]), (0.6, [-16, 0, 0]), (1.2, [16, 0, 0])])
+    a.rot('leg_l', [(0, [-16, 0, 0]), (0.6, [16, 0, 0]), (1.2, [-16, 0, 0])])
+    a.rot('arm_r', [(0, [-8, 0, 2]), (0.6, [8, 0, 2]), (1.2, [-8, 0, 2])])
+    a.rot('arm_l', [(0, [8, 0, -2]), (0.6, [-8, 0, -2]), (1.2, [8, 0, -2])])
+    a.rot('torso', [(0, [18, 2, 0]), (0.6, [18, -2, 0]), (1.2, [18, 2, 0])])
+    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0.6, 0]), (0.6, [0, 0, 0]), (0.9, [0, 0.6, 0]), (1.2, [0, 0, 0])])
+    sad_brows(a, 1.2)
+    return a
+
+
+FINALE = [m_idle, m_sob, m_hug, m_comfort, m_place, m_walk]
+
+
 PAPON = [p_walk, p_walk_taco, p_hold_taco, p_idle, p_order, p_receive, p_react,
          v_idle, v_take_order, v_cook, v_serve, v_inspect, v_fraud, v_furious,
-         v_exposed, v_unmask, v_realize, v_rage, v_wave]
+         v_exposed, v_unmask, v_realize, v_rage, v_wave] + FINALE
 
 
 def write(name, fns, prefix):

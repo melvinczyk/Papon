@@ -138,6 +138,11 @@ DIRECTION = {
     # (2026-10-05, the user: "I will not make his mistake" was not working: "more serious, more controlled, more matter-of-fact,
     # more confident and deliberate, better articulated... a cold, decisive statement from a character who has made up his mind";
     # no NATURAL here: its pitch swings were the theatrics)
+    # (2026-12-14) the finale: a ghost late for his own party, patting his pockets
+    'flustered': ('animated', NATURAL + 'You are %s, flustered and in a hurry: fretting to yourself under your breath, quick and '
+                              'muttering, a little panicked, half to nobody.' % STAR),
+    'deflated': ('animated', NATURAL + 'You are %s, deflated and resigned: flat and quiet, a long tired sigh in the voice, '
+                             'a man looking at something that disappoints him. Understated, no drama.' % STAR),
     'resolute': ('animated', 'You are %s, and you have made up your mind. Cold, controlled and matter-of-fact: low, level and steady, '
                              'unhurried, every word deliberate and given the same quiet weight, a decision already taken and simply '
                              'stated. No theatrics, no rising drama, no shouting, no anger in the voice: certainty.' % STAR),
@@ -517,9 +522,17 @@ LINES = {
     'p4_tzompantli': ("Rise, skulls of the old gods! Show our guest the way down!", 'cry'),
     'p4_beso':   ("Muchachas! Give our guest a kiss... a kiss of death.", 'sly'),
     'p4_mano':   ("Gigante! Bring them to me!", 'cry'),
+    # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket in his hand
+    'finale_credits': ("The ending credits?!", 'surprised'),
+    'finale_without': ("...WITHOUT ME?!", 'angry'),
+    'finale_late': ("Ay, Dios mío... I am going to be late...", 'flustered'),
+    'finale_keys': ("Where did I leave the keys...?", 'flustered'),
+    'finale_right': ("...Ah. Right.", 'dry'),
+    'finale_rental': ("...I should have given them a rental.", 'deflated'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
+FRESH |= {k for k in LINES if k.startswith('finale_')}
 
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {

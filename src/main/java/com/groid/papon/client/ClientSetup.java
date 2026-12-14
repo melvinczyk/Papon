@@ -73,6 +73,8 @@ public final class ClientSetup {
         // Gerbin the dishwasher: a chort at 1.25x; his name tag is vanilla's, his bubble sits above it
         event.registerEntityRenderer(ModEntities.GERBIN.get(), GerbinRenderer::new);
         event.registerEntityRenderer(ModEntities.PAPON_BOSS.get(), BossRenderer::new);
+        event.registerEntityRenderer(ModEntities.FINALE_GHOST.get(), com.groid.papon.finale.client.FinaleActorRenderer::ghost);
+        event.registerEntityRenderer(ModEntities.FINALE_MOURNER.get(), com.groid.papon.finale.client.FinaleActorRenderer::mourner);
         event.registerEntityRenderer(ModEntities.CARAVAN.get(), CaravanRenderer::new);
         event.registerEntityRenderer(ModEntities.FOIL_POTATO.get(), FoilPotatoRenderer::new);
         event.registerEntityRenderer(ModEntities.ARENA_PORTAL.get(), ArenaPortalRenderer::new);

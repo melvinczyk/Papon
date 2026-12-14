@@ -481,5 +481,11 @@
   "skyline.summon": {"sounds": [{"name": "papon:skyline/summon"}], "subtitle": "subtitles.papon.skyline.summon"},
   "skyline.horn": {"sounds": [{"name": "papon:skyline/horn"}], "subtitle": "subtitles.papon.skyline.horn"},
   "skyline.screech": {"sounds": [{"name": "papon:skyline/screech"}], "subtitle": "subtitles.papon.skyline.screech"},
-  "skyline.crash": {"sounds": [{"name": "papon:skyline/crash"}], "subtitle": "subtitles.papon.skyline.crash"}
+  "skyline.crash": {"sounds": [{"name": "papon:skyline/crash"}], "subtitle": "subtitles.papon.skyline.crash"},
+  "voice.boss2.finale_credits": {"sounds": [{"name": "papon:voice/boss2/finale_credits"}]},
+  "voice.boss2.finale_without": {"sounds": [{"name": "papon:voice/boss2/finale_without"}]},
+  "voice.boss2.finale_late": {"sounds": [{"name": "papon:voice/boss2/finale_late"}]},
+  "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
+  "voice.boss2.finale_right": {"sounds": [{"name": "papon:voice/boss2/finale_right"}]},
+  "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]}
 }
