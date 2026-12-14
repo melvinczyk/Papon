@@ -4,7 +4,7 @@ The last cinematic of the pack, built in the Papon mod. **A goofy ending that su
 every mob and boss is at the same party having a great time, the four play a song on stage, and it ends like a cheesy 80s movie,
 everyone together as if nothing ever happened, then thank you for playing. Papon mattered to the pack, but here he is one of the guests.
 
-Status: design draft, nothing built. Acts I and II were agreed on 2026-12-14 (still open to changes). Acts III to V are a first
+Status: design draft, nothing built. Acts I and II were agreed on 2026-12-14 (still open to changes). Sections 3 to 6 are a second
 draft of the user's pitch (2026-12-14) and are not agreed. Everything the 2026-12-13 draft had after Act II is gone.
 
 Notation: ↺ `key` is an existing line, ♪ means already voiced, **NEW** is a new line, *(text)* is a subtitle or action.
@@ -53,78 +53,70 @@ He is late, so the road is empty: everyone else is already there. Just him and t
 | In the van | Him hunched over the wheel, both hands on it, foot to the floor. The FINALE ticket on the dashboard. |
 | Wide, from above | The van comes over a hill. Far ahead, the only lights for miles: the venue. |
 
-## 3. Act III: The party
+## 3. How the rest works
 
-**The door.** Two mutant grunts as bouncers, a Mutant Jungle Zombie and a Mutant Frozen Zombie, very big and very stupid.
+An 80s ending told as **running stories**, not one-off clips. Each is set up at the door, gets worse in the party, and pays off in
+the song. Every story meets at the blackout.
 
-| Shot | Beat | Line |
-|---|---|---|
-| The lot | Lights, a neon sign, the music thumping through the walls. Papon parks. | |
-| The rope | He hands over the FINALE ticket. The Jungle Zombie reads it upside down, for far too long. It shows the Frozen Zombie, who eats a corner. They let him in. | *(their own grunts)* |
-| Behind him | Helvar's undead army, crowding the door, bumping into each other. The bouncers can't stop them. Nobody invited them. They have just spawned there, as usual. | *(clatter)* |
-
-**The bar.** Inside, everyone the four ever fought, drinking, dancing, getting along.
-
-| Shot | Beat | Line |
-|---|---|---|
-| Wide | The room. Papon walks to the bar; Gerbin (blindhustler) is bartending. The whole wall behind him is framed pictures of anime girls. | GERBIN: ↺ `gerbin.wave1` *(hi :))* |
-| Close | He downs the whole drink in one go, slams the glass, fixes his mustache. | |
-| Two shot | Two girl Papons on their stools. He slides in, one elbow on the bar. | PAPON: **NEW** *"Hello, muchachas. Care to DANCE?"* |
-| Reverse | They look at him, then at each other. They pick up their drinks and leave. One says it on the way past. | GIRL PAPON: **NEW** *"Ew."* |
-| Close, held | Alone, to nobody. | PAPON: **NEW** *"Ten thousand years. You become a GOD, you save your people... and you cannot get ONE dance."* |
-| Close | A huge hand comes into frame and pats his shoulder. Ignis, on the next stool, not looking at him. | IGNIS: **NEW** *"It's all right. You're not the only one."* |
-| Slow slide down the bar | Past Ignis: a row of the rejected, each bigger and sadder than the last. Maledictus, the Harbinger, the Obliterator holding one small drink. The last one sighs. | |
-
-**Around the room.** Quick shots, one inside joke each.
-
-| Shot | Joke | Beat | Line |
+| Story | Setup | Gets worse | Pays off |
 |---|---|---|---|
-| The door | The grandfather mod | The Twilight Forest bosses shuffle in: the Naga, the Lich, the Ur-Ghast, very slow. Everyone stands up and gives them a chair, talking loudly and slowly. | LICH: **NEW** *"Back in my day, WE were the whole modpack."* |
-| Under a table | Kobold and spider farming | A table of kobolds and swarm spiders sees the four. Every drink goes down at once. They are all under the table, shaking. | *(tiny squeaks)* |
-| A table | 100+ Sanctums | A Sanctum regular shows the others a punch card with no room left on it. | SANCTUM MOB: **NEW** *"A hundred times. He has been through my house a HUNDRED times."* |
-| The bar | 20+ Withers | The Wither, three heads, one drink each, counting on a napkin covered in tally marks. | WITHER: *(its own groan)* |
-| Booth | All that ancient debris | The Ancient Demon Lord points his glass at Zerobarbecue117 across the room. | DEMON LORD: **NEW** *"I watched that one mine for weeks. What did he DO with it all?"* |
-| Wide | Nehemoth | Nehemoth bursts in, huge, roaring. The music stops. One of the four looks over. Nehemoth quietly sits down. | *(roar, then a small cough)* |
-| Front | Hadean Enforcer | The Enforcer stands before the four and nods to them one at a time: each beat him alone. | ENFORCER: **NEW** *"You. ...You. ...You. ...And you."* |
-| POV | The first Groid Pack | Seen through Maledictus's eyes: his empty arena, dust, years of nobody. Back to the party. | MALEDICTUS: **NEW** *"Three years ago, I waited. Nobody ever came."* |
-| A table | Helvar's stupid army | Helvar, ledger open, watches one of his undead walk into a wall again and again. He shuts the book and puts a drink on it. | HELVAR: **NEW** *"I am not writing that one down."* |
+| **The loot** (Zero, blindhustler) | Zero arrives hauling every chest he owns, unsorted, and dumps them all in one room: the coat check. | blindhustler sneaks in to steal. His wisp watches, and will not stop following him, glowing. Under 40 chests of junk: the **Awakened Lichblade** he spent the whole pack looking for. It was Zero's the whole time. | |
+| **The Lichblade** | blindhustler raises it in slow motion, choir and wind: the best weapon of the first Groid Pack. | He swings at a swarm spider. Nothing much. Again. Again. The spider waits politely. The Twilight Lich: *"That was very good in my day."* | At the blackout it is finally the best weapon for one job: jammed across the cut cable, the lights come back. |
+| **The author** (melvin0czyk) | He made all of this. A single kobold, terrified of the other three, is not scared of him at all. | Zero finds something absurdly strong in his chests and lifts it to the sky. melvin types one line. It is a dirt block. Zero stands holding it for the rest of the scene. | He gets the last word of the pack (the ending). |
+| **The has-beens** (Cave Dweller, Man from the Fog) | Removed from the pack for being annoying, they are back. The Dweller screams in a face; he is handed an empty glass to hold. | The Man from the Fog looms at a window. Someone shuts the blind. They try the basement: mysteriousmex21 lives there, in his own little house, and shuts the door on them. | Desperate, they **pull the plug** mid song. Everyone turns and groans. Then they get jobs: fog machine and backup screams. |
+| **The wisp** (mysteriousmex21) | He comes up from his basement house, the wisp at his shoulder. *"Love you, buddy."* | He keeps saying it. It keeps glowing. blindhustler's wisp looks over, then at blindhustler. He doesn't say it back. | In the blackout his wisp is the only light in the room. |
+| **The dance** (Papon) | The girl Papons, *"Care to DANCE?"*, *"Ew."* *"Ten thousand years..."* Ignis: *"You're not the only one."* The row of rejects. | The four can't look at him without laughing: he is a little potato with a mustache, being very serious. | At the last chorus the rejects dance with each other. Papon leads Ignis, badly. |
 
-## 4. Act IV: The song
+## 4. The scary ladder (one set piece, at the door)
 
-| Shot | Beat | Line |
-|---|---|---|
-| Stage | The lights drop. The four walk on. Zerobarbecue117 and mysteriousmex21 still have their Tempests on their backs. One turns round and the whole room hits the floor. He only wanted his instrument. | *(screams, then an awkward silence)* |
-| Stage | The auras light up, one by one. Zerobarbecue117's is so much bigger than the rest that the front row shields its eyes. | |
-| Front row | Mid tune-up, two of the four see who is standing right in front: the **Mutant Wither Skeleton**, the thing that used to one-shot them, staring. They start to shake and look at each other. | *(rattle of nerves)* |
-| Same | It reaches up, pats them both on the back, and gives a little nod. They breathe out. | |
-| By mysteriousmex21 | His wisp floats up beside him. He gives it a pat and says something to it, quietly. It glows bright pink and stays at his shoulder all song. | MYSTERIOUSMEX21: *(subtitle)* *"Love you, buddy."* |
-| Stage | The count-in, and the song starts. | SINGER: ↺ `band.count` ♪ *"¡Un, dos, tres, cuatro!"* |
-| Stage | The mariachi band steps up behind the four with the trumpets. | |
-| The floor | The whole pack, moving to the beat: titans, mutants, demons, villagers, Papons. | |
-| The rafters | A Skyvern dives at the stage to knock someone off, as they always did. It meets Zerobarbecue117's aura, turns round in mid-air and goes back. | *(screech)* |
-| The booth | Azazel, arms folded, very much above this. His head is going. Paimon notices. Azazel does not stop. | AZAZEL: **NEW** *"Tell no one."* |
-| The bar | The two girl Papons pull the whole row of rejects onto the floor. Ignis dances terribly. Papon gets nobody: all taken. He shrugs. | |
-| Stage | He climbs up, grabs the second mic and sings along. | PAPON: ↺ `boss2.landed1` ♪ *"And the crowd goes WILD!!!"* |
-| Wide | Last chorus: everyone singing, arms round each other, bosses beside the players who killed them. | |
+1. The music stops. The **Mutant Skeleton** enters, aura rolling off it, the lights dip. The room trembles. The bouncers hide.
+2. The **Mutant Wither Skeleton** ducks in behind it with an aura so big the lamps burst. The Mutant Skeleton starts trembling too.
+3. It walks the whole room to two of the four, who are shaking and looking at each other. It bends down. It pats them on the back.
+4. Then the **Cloud Golem** walks in and all four freeze: **flashback**, leather armour and stone swords, four deaths in four seconds,
+   again and again. Back to now. The golem waves. None of them wave.
 
-## 5. Act V: The end
+**Nehemoth** tries the same entrance after all that. Nobody looks up. He sits down.
 
-| Shot | Beat | Line |
-|---|---|---|
-| Wide | Last chord. Everyone jumps. **Freeze frame.** | |
-| Cards over freeze frames | Cheesy "where are they now" cards, one per character: *Ignis took dance lessons. Nehemoth is in therapy. The kobolds are still under the table. Helvar never reopened the book (until Monday). The Mutant Frozen Zombie still has the corner of the ticket. Papon got one dance in the end. It was with Gerbin.* | |
-| Black | | ***Thank you for playing. It's been a blast.*** |
+## 5. The rest of the room
 
-## 6. Still to settle
+Background for the song's cutaways, one look each.
 
-1. **More inside jokes**, and which of these to cut if Act III runs long.
-2. **blindhustler** is both Gerbin at the bar and one of the four on stage: does Gerbin take off the apron and join them?
-3. **The song.** Which recording? Needed before timing any of Act IV.
+- The bouncers, two mutant grunts: one reads the ticket upside down, the other eats a corner.
+- Helvar's army spawns at the door uninvited and walks into the walls. Helvar shuts his ledger: *"I am not writing that one down."*
+- The Twilight Forest bosses shuffle in; everyone gives up a chair and talks to them loudly and slowly.
+- Kobolds and swarm spiders, under their table since the four walked in.
+- The Wither counts its own deaths in tally marks on a napkin.
+- A Sanctum regular's punch card, completely full.
+- The Ancient Demon Lord on Zero: *"I watched that one mine for weeks. What did he DO with it all?"* (Zero's chest room answers him.)
+- The Hadean Enforcer nods to each of the four, who each beat him alone.
+- Maledictus sees his old empty arena: *"Three years ago, I waited. Nobody ever came."*
+- A Skyvern dives at the stage, meets Zero's aura and turns round mid-air.
+- A Tempest turns round on someone's back and the whole room hits the floor.
+- Gerbin tends bar. blindhustler's anime pictures (original art) have taken over the wall, and blindhustler keeps "checking" them.
+
+## 6. The song and the ending
+
+| Beat | What happens |
+|---|---|
+| Count-in | *"¡Un, dos, tres, cuatro!"* The four play, the mariachi bring the trumpets, Papon takes the second mic. |
+| Verse | Cutaways pay off the room. |
+| Blackout | The plug. Silence, groans, one wisp. The crowd keeps singing in the dark, all of them. Lichblade. Lights. |
+| Last chorus | Everyone who ever fought anyone, arm in arm. Cave Dweller screaming harmony. |
+| **The ones who started** | At the back, the players from the first days, see-through, in their own skins. They couldn't stay to the end. One by one they nod: *you finished it for us.* The four nod back, still playing. When the lights sweep past again, they're gone. |
+| Freeze frame | Everyone jumps. Where-are-they-now cards: *Zero still has not sorted his chests. blindhustler put the Lichblade back. Ignis took lessons.* |
+| The end | Black. A chat line types itself: **\<melvin0czyk\> thank you for playing. it's been a blast.** |
+
+## 7. Still to settle
+
+1. **More inside jokes** (the user has more).
+2. **The first players:** names and skins.
+3. **The song.** Which recording? Needed before timing anything.
 4. **Who plays what** among the four.
 5. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
 
-## 7. Building it
+## 8. Building it
 
 In `com.groid.papon.finale`, camera and casting on the Cinematic Engine (optional dependency), cameos as client-only actors cast by
-entity id (never a compile dependency), sets in one small void dimension. New models needed: the girl Papons, the instruments, the
-ticket, the ofrenda. Order: sets, then an animatic to the song, then poses and new lines.
+entity id (never a compile dependency), sets in one small void dimension. New: the girl Papons, instruments, ticket, ofrenda; the
+Cave Dweller and Man from the Fog need their old mods' assets, as those are no longer in the pack. Order: sets, animatic to the
+song, then poses and new lines.
