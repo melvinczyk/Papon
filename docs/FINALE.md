@@ -7,8 +7,11 @@ off in the ghost of his old van. At the door, a bar full of the dead: every boss
 
 Status: design draft, rewritten 2026-12-13 from the lines the characters actually say (Papon's `lang/en_us.json`, Groid World's
 `cine.groidcinematics.*` lines and voice banks, `GroidWorld/lore/GROID_LORE_BIBLE.md`). Nothing built. Open questions are at the end.
-**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Acts III to VI are still the
-2026-12-13 draft and will be gone through the same way, one at a time.
+**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Act III's draft was scrapped the
+same day; Acts IV to VI are still the 2026-12-13 draft. Each gets gone through the same way, one at a time.
+
+**What the finale is** (the user, 2026-12-14): a goofy ending that sums up the whole modpack. Every mob and boss is there having a
+great time, and the four play a song on stage. Papon mattered to the pack, but here he is one of the guests, not the subject.
 
 ---
 
@@ -111,7 +114,8 @@ Behind the truck, the old van, a ghost. The four are not there.
 | Close-up | A beat. | PAPON: **NEW** *"...WITHOUT ME?!"* (the scream) |
 | Low, tilting up | He looks up, expecting his sugar-skull moon. It's just the moon, high and plain: the fight is over, the world moved on, it's late. | *(the quiet beat)* |
 | Medium, moving | Already going. | PAPON: **NEW** *"Ay, Dios mío... I am going to be late..."* (fast, panicked, half under his breath) |
-| Medium | He reaches into his pocket for the Skyline's fob. Nothing. He stops. He remembers: he gave it to them. | |
+| Medium | He pats his pockets for the Skyline's fob. Nothing. | PAPON: ↺ `boss2.keys` (trimmed) ♪ *"Where did I leave the keys...?"* |
+| Close | He stops. He remembers: he gave it to them. A small smile. | PAPON: **NEW** *"...Ah. Right."* (soft) |
 | Wide | He turns to the old 2001 Caravan behind the truck, see-through like him. He looks at it a long moment, disappointed. | |
 | In the van | He gets in and slumps behind the wheel. | PAPON: **NEW** *"...I should have given them a rental."* (flat, deflated) |
 | Wide | The old van's headlights come on. It pulls out and drives off down the road into the night. | |
@@ -126,7 +130,7 @@ He is late, so the road is empty: everyone else is already there. Just him and t
 | In the van | Him hunched over the wheel, both hands on it, foot to the floor. The FINALE ticket on the dashboard. |
 | Wide, from above | The van comes over a hill. Far ahead, the only lights for miles: the venue. |
 
-## 7. Act III: The rope
+## 7. Act III: The rope (scrapped, to be redone)
 
 The line: Helvar's freed dead, the Corrupted Champion, the Cursed Pharaoh and his bone mobs, illagers, piglins, the coliseum fans (gone to
 skeletons in phase four, still waving their potato flags), Don Pollo on his phone. The bouncers are a **Mutant Zombie** and a **Mutant
@@ -251,70 +255,72 @@ Cut to black. The players are back in the game where they stood.
 | 1 | Papon | The ending credits?! | NEW (your line) | new take |
 | 2 | Papon | ...WITHOUT ME?! | NEW (your line) | new take |
 | 3 | Papon | Ay, Dios mío... I am going to be late... | NEW (your line) | new take |
-| 4 | Papon | ...I should have given them a rental. | NEW (your line) | new take |
-| 5 | Papon | Hm. It looks good on them. | NEW | new take |
-| 6 | Don Pollo | ¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después! | NEW (from `don_pollo.phone`) | text |
-| 7 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 8 | Papon | Papon. I am on the list. FRONT row. | NEW | new take |
-| 9 | Helvar | Hold still. | `helvar.hold` | ♪ |
-| 10 | Helvar | Hm. Amusing. | `helvar.c_laugh1` | ♪ |
-| 11 | Papon | Get that nasty tentacle OFF of me! | NEW (your line) | new take |
-| 12 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 13 | Maledictus | I only wish... I remembered my name. | `maledictus.mal_end2` | ♪ |
-| 14 | Maledictus | Helvar! | `maledictus.mal_helvar` | ♪ |
-| 15 | Helvar | Another one. | `helvar.another` | ♪ |
-| 16 | Helvar | Orion, the Paladin. Mine. | `helvar.orion` | ♪ |
-| 17 | Orion | I am not yours. | `paladin.o_mine` | ♪ |
-| 18 | Helvar | Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine. | `helvar.scylla` | ♪ |
-| 19 | Scylla | Helvar. The ledger is closed. My debt... is paid. | `scylla.end_ledger` | ♪ |
-| 20 | Helvar | So. This is what they felt. | `helvar.felt` | ♪ |
-| 21 | Papon | Listen to them. They LOVE me. | `boss2.charm1` | ♪ |
-| 22 | Singer | ¡Un, dos, tres, cuatro! | `band.count` | ♪ |
-| 23 | Maledictus | Do you hear them? The dead are listening. | `maledictus.b_idle3` | ♪ |
-| 24 | Azazel | You wear my work. Do you know what it cost? | `azazel.b_idle3` | ♪ |
-| 25 | Paimon | None pass. Not while one grain of me remains! | `paimon.s_none` | ♪ |
-| 26 | Gerbin | !!! / hi :) | `gerbin.shocked`, `gerbin.wave1` | text |
-| 27 | Papon | Hola, Gerbin. | NEW | new take |
-| 28 | Badlands Chugs | Hold up. Hold up. Watch this. / \*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs! | `badlands_chugs.watch`, `.leave` | text |
-| 29 | Ignis | Nothing notable. | NEW | new take |
-| 30 | Papon | ...You heard that. | NEW | new take |
-| 31 | Ignis | I was on the floor. I heard every word. | NEW | new take |
-| 32 | Harbinger | Annihilate. An, an, annihilate. Hold... | `harbinger.glitch` | ♪ |
-| 33 | Scylla | Please. Do not wake it. | `scylla.b_hurt2` | new take |
-| 34 | Scylla | Sleep. The water is gentle. | `scylla.b_kill3` | new take |
-| 35 | Obliterator | Recorded. | NEW | new take |
-| 36 | Reviewbrah | This band is... simply delicious. | NEW (from `reviewbrah.leave`) | text |
-| 37 | EDP445 | Yo this band is heat bro, straight mother fuckin heat bro | NEW (from `edp445.leave`) | text |
-| 38 | Papon | Every star needs a little background dancer. | `boss2.p3_charm2` | ♪ |
-| 39 | Azazel | ...I like this song. | NEW (your line) | new take |
-| 40 | Papon | LOUDER! I cannot hear my FANS! | `boss2.p3_charm0` | ♪ |
-| 41 | Papon | And the crowd goes WILD!!! | `boss2.landed1` | ♪ |
-| 42 | Azazel | But nay. You impressed me. | `azazel.t_l5` | ♪ |
-| 43 | Papon | Me? | NEW | new take |
-| 44 | Papon | Give me THAT. | `boss2.gimme` | ♪ |
-| 45 | Band | ¡Ay, Dios mío! | `band.ay_dios` | ♪ |
-| 46 | Papon | Let me show you how to REALLY play. | `boss2.realplay` | ♪ |
-| 47 | Papon | MUSIC, MAESTRO!!! | `boss2.musica` | ♪ |
-| 48 | Singer | ...Sí, jefe. One last song. | `band.p4_listo` | ♪ |
-| 49 | Papon | Ha ha! I still got it! | `boss2.p4_twirl` | ♪ |
-| 50 | Papon | Come, amigo. DANCE with me. | `boss2.charm0` | ♪ |
-| 51 | Papon | THIS... is more my style. Learn, muchachos. | `boss2.mystyle` | ♪ |
-| 52 | Papon | Gracias, gracias. You are TOO kind. | `boss2.landed0` | ♪ |
-| 53 | Enforcer | My king. ...the gate held. | `hadean.wake_king`, `hadean.end_gate` (trimmed) | ♪ |
-| 54 | Ignis | I know. | NEW | new take |
-| 55 | Orion | Thank you, warrior. | `paladin.f_thanks` | ♪ |
-| 56 | Leviathan | The tide always returns. | `leviathan.end_return` | ♪ |
-| 57 | Obliterator | Even nothing... must end. | `obliterator.end_nothing` | ♪ |
-| 58 | Azazel | So... the hand opens. | `azazel.t_d1` | ♪ |
-| 59 | Ignis | Did they show you a good time? | NEW | new take |
-| 60 | Papon | The best of my life. ...and of my death. | NEW | new take |
-| 61 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 62 | Helvar | ...Entered. | `helvar.entered` | ♪ |
-| 63 | Papon | Every year they leave me flowers. This year, I will leave some for you. | `boss2.p4_charm0` | ♪ |
-| 64 | Papon | Same time next year, amigos. | NEW | new take |
-| 65 | Reviewbrah | Thanks for joining me, everyone. Have a good evening. | `reviewbrah.signoff` | text |
+| 4 | Papon | Where did I leave the keys...? | `boss2.keys` (trimmed) | ♪ |
+| 5 | Papon | ...Ah. Right. | NEW | new take |
+| 6 | Papon | ...I should have given them a rental. | NEW (your line) | new take |
+| 7 | Papon | Hm. It looks good on them. | NEW | new take |
+| 8 | Don Pollo | ¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después! | NEW (from `don_pollo.phone`) | text |
+| 9 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 10 | Papon | Papon. I am on the list. FRONT row. | NEW | new take |
+| 11 | Helvar | Hold still. | `helvar.hold` | ♪ |
+| 12 | Helvar | Hm. Amusing. | `helvar.c_laugh1` | ♪ |
+| 13 | Papon | Get that nasty tentacle OFF of me! | NEW (your line) | new take |
+| 14 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 15 | Maledictus | I only wish... I remembered my name. | `maledictus.mal_end2` | ♪ |
+| 16 | Maledictus | Helvar! | `maledictus.mal_helvar` | ♪ |
+| 17 | Helvar | Another one. | `helvar.another` | ♪ |
+| 18 | Helvar | Orion, the Paladin. Mine. | `helvar.orion` | ♪ |
+| 19 | Orion | I am not yours. | `paladin.o_mine` | ♪ |
+| 20 | Helvar | Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine. | `helvar.scylla` | ♪ |
+| 21 | Scylla | Helvar. The ledger is closed. My debt... is paid. | `scylla.end_ledger` | ♪ |
+| 22 | Helvar | So. This is what they felt. | `helvar.felt` | ♪ |
+| 23 | Papon | Listen to them. They LOVE me. | `boss2.charm1` | ♪ |
+| 24 | Singer | ¡Un, dos, tres, cuatro! | `band.count` | ♪ |
+| 25 | Maledictus | Do you hear them? The dead are listening. | `maledictus.b_idle3` | ♪ |
+| 26 | Azazel | You wear my work. Do you know what it cost? | `azazel.b_idle3` | ♪ |
+| 27 | Paimon | None pass. Not while one grain of me remains! | `paimon.s_none` | ♪ |
+| 28 | Gerbin | !!! / hi :) | `gerbin.shocked`, `gerbin.wave1` | text |
+| 29 | Papon | Hola, Gerbin. | NEW | new take |
+| 30 | Badlands Chugs | Hold up. Hold up. Watch this. / \*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs! | `badlands_chugs.watch`, `.leave` | text |
+| 31 | Ignis | Nothing notable. | NEW | new take |
+| 32 | Papon | ...You heard that. | NEW | new take |
+| 33 | Ignis | I was on the floor. I heard every word. | NEW | new take |
+| 34 | Harbinger | Annihilate. An, an, annihilate. Hold... | `harbinger.glitch` | ♪ |
+| 35 | Scylla | Please. Do not wake it. | `scylla.b_hurt2` | new take |
+| 36 | Scylla | Sleep. The water is gentle. | `scylla.b_kill3` | new take |
+| 37 | Obliterator | Recorded. | NEW | new take |
+| 38 | Reviewbrah | This band is... simply delicious. | NEW (from `reviewbrah.leave`) | text |
+| 39 | EDP445 | Yo this band is heat bro, straight mother fuckin heat bro | NEW (from `edp445.leave`) | text |
+| 40 | Papon | Every star needs a little background dancer. | `boss2.p3_charm2` | ♪ |
+| 41 | Azazel | ...I like this song. | NEW (your line) | new take |
+| 42 | Papon | LOUDER! I cannot hear my FANS! | `boss2.p3_charm0` | ♪ |
+| 43 | Papon | And the crowd goes WILD!!! | `boss2.landed1` | ♪ |
+| 44 | Azazel | But nay. You impressed me. | `azazel.t_l5` | ♪ |
+| 45 | Papon | Me? | NEW | new take |
+| 46 | Papon | Give me THAT. | `boss2.gimme` | ♪ |
+| 47 | Band | ¡Ay, Dios mío! | `band.ay_dios` | ♪ |
+| 48 | Papon | Let me show you how to REALLY play. | `boss2.realplay` | ♪ |
+| 49 | Papon | MUSIC, MAESTRO!!! | `boss2.musica` | ♪ |
+| 50 | Singer | ...Sí, jefe. One last song. | `band.p4_listo` | ♪ |
+| 51 | Papon | Ha ha! I still got it! | `boss2.p4_twirl` | ♪ |
+| 52 | Papon | Come, amigo. DANCE with me. | `boss2.charm0` | ♪ |
+| 53 | Papon | THIS... is more my style. Learn, muchachos. | `boss2.mystyle` | ♪ |
+| 54 | Papon | Gracias, gracias. You are TOO kind. | `boss2.landed0` | ♪ |
+| 55 | Enforcer | My king. ...the gate held. | `hadean.wake_king`, `hadean.end_gate` (trimmed) | ♪ |
+| 56 | Ignis | I know. | NEW | new take |
+| 57 | Orion | Thank you, warrior. | `paladin.f_thanks` | ♪ |
+| 58 | Leviathan | The tide always returns. | `leviathan.end_return` | ♪ |
+| 59 | Obliterator | Even nothing... must end. | `obliterator.end_nothing` | ♪ |
+| 60 | Azazel | So... the hand opens. | `azazel.t_d1` | ♪ |
+| 61 | Ignis | Did they show you a good time? | NEW | new take |
+| 62 | Papon | The best of my life. ...and of my death. | NEW | new take |
+| 63 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 64 | Helvar | ...Entered. | `helvar.entered` | ♪ |
+| 65 | Papon | Every year they leave me flowers. This year, I will leave some for you. | `boss2.p4_charm0` | ♪ |
+| 66 | Papon | Same time next year, amigos. | NEW | new take |
+| 67 | Reviewbrah | Thanks for joining me, everyone. Have a good evening. | `reviewbrah.signoff` | text |
 
-**65 lines: 44 the characters already say (39 of them already voiced), 21 new.** New voice takes: Papon 12, Ignis 4, Azazel 1,
+**67 lines: 45 the characters already say (40 of them already voiced), 22 new.** New voice takes: Papon 13, Ignis 4, Azazel 1,
 the Obliterator 1, and Scylla 2 (lines she already has, never voiced).
 
 ## 13. The cast
