@@ -61,12 +61,13 @@ He is late, so the road is empty: everyone else is already there. Just him and t
 |---|---|---|
 | The lot | Lights, a neon sign, the music thumping through the walls. Papon parks. | |
 | The rope | He hands over the FINALE ticket. The Jungle Zombie reads it upside down, for far too long. It shows the Frozen Zombie, who eats a corner. They let him in. | *(their own grunts)* |
+| Behind him | Helvar's undead army, crowding the door, bumping into each other. The bouncers can't stop them. Nobody invited them. They have just spawned there, as usual. | *(clatter)* |
 
 **The bar.** Inside, everyone the four ever fought, drinking, dancing, getting along.
 
 | Shot | Beat | Line |
 |---|---|---|
-| Wide | The room. Papon walks to the bar; Gerbin is bartending. | GERBIN: ↺ `gerbin.wave1` *(hi :))* |
+| Wide | The room. Papon walks to the bar; Gerbin (blindhustler) is bartending. The whole wall behind him is framed pictures of anime girls. | GERBIN: ↺ `gerbin.wave1` *(hi :))* |
 | Close | He downs the whole drink in one go, slams the glass, fixes his mustache. | |
 | Two shot | Two girl Papons on their stools. He slides in, one elbow on the bar. | PAPON: **NEW** *"Hello, muchachas. Care to DANCE?"* |
 | Reverse | They look at him, then at each other. They pick up their drinks and leave. One says it on the way past. | GIRL PAPON: **NEW** *"Ew."* |
@@ -74,23 +75,33 @@ He is late, so the road is empty: everyone else is already there. Just him and t
 | Close | A huge hand comes into frame and pats his shoulder. Ignis, on the next stool, not looking at him. | IGNIS: **NEW** *"It's all right. You're not the only one."* |
 | Slow slide down the bar | Past Ignis: a row of the rejected, each bigger and sadder than the last. Maledictus, the Harbinger, the Obliterator holding one small drink. The last one sighs. | |
 
-**Around the room.** Quick shots, one joke each. More slots here for the group's inside jokes.
+**Around the room.** Quick shots, one inside joke each.
 
-| Shot | Beat | Line |
-|---|---|---|
-| A table | Helvar, his ledger open. He looks at the party, looks at the page, shuts the book and puts a drink on it. | HELVAR: **NEW** *"No one dies tonight. I am off the clock."* |
-| The floor | EDP445 and Badlands Chugs: Chugs drains a whole barrel while EDP445 counts. | ↺ `badlands_chugs.watch` *(Hold up. Hold up. Watch this.)* |
+| Shot | Joke | Beat | Line |
+|---|---|---|---|
+| The door | The grandfather mod | The Twilight Forest bosses shuffle in: the Naga, the Lich, the Ur-Ghast, very slow. Everyone stands up and gives them a chair, talking loudly and slowly. | LICH: **NEW** *"Back in my day, WE were the whole modpack."* |
+| Under a table | Kobold and spider farming | A table of kobolds and swarm spiders sees the four. Every drink goes down at once. They are all under the table, shaking. | *(tiny squeaks)* |
+| A table | 100+ Sanctums | A Sanctum regular shows the others a punch card with no room left on it. | SANCTUM MOB: **NEW** *"A hundred times. He has been through my house a HUNDRED times."* |
+| The bar | 20+ Withers | The Wither, three heads, one drink each, counting on a napkin covered in tally marks. | WITHER: *(its own groan)* |
+| Booth | All that ancient debris | The Ancient Demon Lord points his glass at Zerobarbecue117 across the room. | DEMON LORD: **NEW** *"I watched that one mine for weeks. What did he DO with it all?"* |
+| Wide | Nehemoth | Nehemoth bursts in, huge, roaring. The music stops. One of the four looks over. Nehemoth quietly sits down. | *(roar, then a small cough)* |
+| Front | Hadean Enforcer | The Enforcer stands before the four and nods to them one at a time: each beat him alone. | ENFORCER: **NEW** *"You. ...You. ...You. ...And you."* |
+| POV | The first Groid Pack | Seen through Maledictus's eyes: his empty arena, dust, years of nobody. Back to the party. | MALEDICTUS: **NEW** *"Three years ago, I waited. Nobody ever came."* |
+| A table | Helvar's stupid army | Helvar, ledger open, watches one of his undead walk into a wall again and again. He shuts the book and puts a drink on it. | HELVAR: **NEW** *"I am not writing that one down."* |
 
 ## 4. Act IV: The song
 
 | Shot | Beat | Line |
 |---|---|---|
-| Stage | The lights drop. The four walk on with their instruments. The room goes quiet. | |
+| Stage | The lights drop. The four walk on. Zerobarbecue117 and mysteriousmex21 still have their Tempests on their backs. One turns round and the whole room hits the floor. He only wanted his instrument. | *(screams, then an awkward silence)* |
+| Stage | The auras light up, one by one. Zerobarbecue117's is so much bigger than the rest that the front row shields its eyes. | |
 | Front row | Mid tune-up, two of the four see who is standing right in front: the **Mutant Wither Skeleton**, the thing that used to one-shot them, staring. They start to shake and look at each other. | *(rattle of nerves)* |
 | Same | It reaches up, pats them both on the back, and gives a little nod. They breathe out. | |
+| By mysteriousmex21 | His wisp floats up beside him. He gives it a pat and says something to it, quietly. It glows bright pink and stays at his shoulder all song. | MYSTERIOUSMEX21: *(subtitle)* *"Love you, buddy."* |
 | Stage | The count-in, and the song starts. | SINGER: ↺ `band.count` ♪ *"¡Un, dos, tres, cuatro!"* |
 | Stage | The mariachi band steps up behind the four with the trumpets. | |
 | The floor | The whole pack, moving to the beat: titans, mutants, demons, villagers, Papons. | |
+| The rafters | A Skyvern dives at the stage to knock someone off, as they always did. It meets Zerobarbecue117's aura, turns round in mid-air and goes back. | *(screech)* |
 | The booth | Azazel, arms folded, very much above this. His head is going. Paimon notices. Azazel does not stop. | AZAZEL: **NEW** *"Tell no one."* |
 | The bar | The two girl Papons pull the whole row of rejects onto the floor. Ignis dances terribly. Papon gets nobody: all taken. He shrugs. | |
 | Stage | He climbs up, grabs the second mic and sings along. | PAPON: ↺ `boss2.landed1` ♪ *"And the crowd goes WILD!!!"* |
@@ -101,15 +112,16 @@ He is late, so the road is empty: everyone else is already there. Just him and t
 | Shot | Beat | Line |
 |---|---|---|
 | Wide | Last chord. Everyone jumps. **Freeze frame.** | |
-| Cards over freeze frames | Cheesy "where are they now" cards, one per character: *Ignis took dance lessons. Helvar never reopened the book (until Monday). The Mutant Frozen Zombie still has the corner of the ticket. Papon got one dance in the end. It was with Gerbin.* | |
+| Cards over freeze frames | Cheesy "where are they now" cards, one per character: *Ignis took dance lessons. Nehemoth is in therapy. The kobolds are still under the table. Helvar never reopened the book (until Monday). The Mutant Frozen Zombie still has the corner of the ticket. Papon got one dance in the end. It was with Gerbin.* | |
 | Black | | ***Thank you for playing. It's been a blast.*** |
 
 ## 6. Still to settle
 
-1. **The group's inside jokes**, for Act III.
-2. **The song.** Which recording? Needed before timing any of Act IV.
-3. **Who plays what** among the four.
-4. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
+1. **More inside jokes**, and which of these to cut if Act III runs long.
+2. **blindhustler** is both Gerbin at the bar and one of the four on stage: does Gerbin take off the apron and join them?
+3. **The song.** Which recording? Needed before timing any of Act IV.
+4. **Who plays what** among the four.
+5. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
 
 ## 7. Building it
 
