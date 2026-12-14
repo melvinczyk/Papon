@@ -77,7 +77,32 @@ the song. Every story meets at the blackout.
 
 **Nehemoth** tries the same entrance after all that. Nobody looks up. He sits down.
 
-## 5. The rest of the room
+## 5. The big set pieces
+
+Cheesy, played with total commitment. Most of the screen belongs to the guests, not the band.
+
+**A. FIRST TIME EVER (the Ender Dragon).** A hand-painted banner drops: *WE MADE IT TO THE END!!! (first time)*, one corner
+falling off. The guest of honour is too big for the door and puts her head through the wall, the four's arrows still stuck in her.
+They pose under her chin like tourists, thumbs up, flash. The **Obliterator**, whose jailer she was, spends the whole night hiding
+from her behind a fake mustache and a very small drink. She looks his way: he becomes a coat rack.
+
+**B. The match (Orion and his knights, holy form, against the Hadean Enforcer).** In the lot. The ball is the **dragon egg**.
+The knights play in full armour and dive as if shot. The Enforcer treats it as the war for the gate and keeps goal alone.
+**Helvar referees**, and a yellow card is a name in the ledger: *"Your name is in my ledger now."* A Mutant Zombie eats the
+whistle. The last kick goes through the wall, into the party, and the dragon catches it and glares at all of them.
+
+**C. Two bachelors (Papon and Ignis).** After the rejection, Papon coaches Ignis. *"Watch. Confidence."* *"Ew."* Ignis's turn: he
+leans in, says something tender, and her drink boils. Papon: *"...Better than mine."* They end the night slow dancing to a ska
+song, both far too serious, Papon standing on Ignis's feet.
+
+**D. Helvar's secret.** All night: no expression, ledger open, *"I do not care for music."* His foot is going. In the blackout one
+enormous, beautiful voice carries the whole room. The lights come back on Helvar, eyes shut, arm out, holding the last note into
+a ladle. Everyone stares. A long silence. *"...I was reading a name."*
+
+**E. The merch table (Azazel).** He insists he is above this. He is selling shirts with his own gems on them, *two for one*, and
+under his robe he is wearing the band's. Paimon sees. *"Tell no one."*
+
+## 6. The rest of the room
 
 Background for the song's cutaways, one look each.
 
@@ -94,27 +119,38 @@ Background for the song's cutaways, one look each.
 - A Tempest turns round on someone's back and the whole room hits the floor.
 - Gerbin tends bar. blindhustler's anime pictures (original art) have taken over the wall, and blindhustler keeps "checking" them.
 
-## 6. The song and the ending
+## 7. The song and the ending
 
-| Beat | What happens |
-|---|---|
-| Count-in | *"¡Un, dos, tres, cuatro!"* The four play, the mariachi bring the trumpets, Papon takes the second mic. |
-| Verse | Cutaways pay off the room. |
-| Blackout | The plug. Silence, groans, one wisp. The crowd keeps singing in the dark, all of them. Lichblade. Lights. |
-| Last chorus | Everyone who ever fought anyone, arm in arm. Cave Dweller screaming harmony. |
-| **The ones who started** | At the back, the players from the first days, see-through, in their own skins. They couldn't stay to the end. One by one they nod: *you finished it for us.* The four nod back, still playing. When the lights sweep past again, they're gone. |
-| Freeze frame | Everyone jumps. Where-are-they-now cards: *Zero still has not sorted his chests. blindhustler put the Lichblade back. Ignis took lessons.* |
-| The end | Black. A chat line types itself: **\<melvin0czyk\> thank you for playing. it's been a blast.** |
+**The song** (the user's choice, 2026-12-14): *The Impression That I Get*, The Mighty Mighty Bosstones, 3:14, ska with horns, so the
+mariachi trumpets are part of it. Source: `tools/src/song/impression.mp3` (gitignored). Times are from its loudness and section
+changes, to be checked by ear.
 
-## 7. Still to settle
+**The room's gag:** every time the chorus comes round, the whole pack knocks on the nearest wood, on the beat: tables, the
+Twilight bosses, Zero's dirt block (the wrong sound, he tries again), the Mutant Wither Skeleton, who allows it.
+
+| Time | Music | What happens |
+|---|---|---|
+| 0:00 | Quiet start | Lights down. Zero's aura comes on and lights the whole stage by accident. |
+| 0:11 | Verse | The four play. Set pieces C and E. |
+| 0:38 | First chorus | Horns, mariachi, Papon on the second mic. First knock. |
+| 0:59 | Verse | The match (B), Helvar's cards. The Lichblade and the spider. |
+| 1:19 | Second chorus | The whole floor. The egg through the wall, the dragon's catch. |
+| 1:56 | **The music drops** | **The has-beens pull the plug** on the drop. Dark. One wisp. |
+| 2:04 | Build | The pack sings it in the dark. One voice above all of them. |
+| 2:16 | Loudest hit | The Lichblade across the cable: everything comes on at once, on Helvar (D). |
+| 2:27 | Last choruses | Everyone arm in arm, has-beens on fog and screams, Papon on Ignis's feet. |
+| 2:48 | Winding down | The first players at the back, see-through. They nod. The four nod back. |
+| 3:09 | Last hit | Everyone jumps. Freeze frame. |
+| 3:14 | Silence | Cards: *Zero still has not sorted his chests. The dragon kept the egg. Helvar denies everything.* Then: **\<melvin0czyk\> thank you for playing. it's been a blast.** |
+
+## 8. Still to settle
 
 1. **More inside jokes** (the user has more).
 2. **The first players:** names and skins.
-3. **The song.** Which recording? Needed before timing anything.
-4. **Who plays what** among the four.
-5. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
+3. **Who plays what** among the four.
+4. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
 
-## 8. Building it
+## 9. Building it
 
 In `com.groid.papon.finale`, camera and casting on the Cinematic Engine (optional dependency), cameos as client-only actors cast by
 entity id (never a compile dependency), sets in one small void dimension. New: the girl Papons, instruments, ticket, ofrenda; the
