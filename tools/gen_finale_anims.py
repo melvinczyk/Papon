@@ -4,12 +4,13 @@ three, Ascended (papon_ascended: the golden potato, the eagle wings), come back 
 
 Writes assets/papon/animations/entity/papon_finale.animation.json (animation.papon_finale.<name>), played by the director
 (finale/OfrendaScene) by name. Every animation is a gen_boss_anims B (all his props pinned away) with the wings shown and posed
-(the boss shows them on a second controller; the ghost has one, so each animation keys them itself). The FINALE ticket he holds
+(the boss shows them on a second controller; the ghost has one, so each animation keys them itself). No arm stretches: on this
+rig the forearms (fore_*) only follow a stretched arm through client/BossModel.forearm, which the ghost does not run. The FINALE ticket he holds
 is drawn by the renderer at his left fist while the director says he has it.
 
   python3 tools/gen_finale_anims.py
 """
-from gen_boss_anims import B, ANGRY_R, ANGRY_L, SHOWN, stretch, wing_keys, write
+from gen_boss_anims import B, ANGRY_R, ANGRY_L, SHOWN, wing_keys, write
 
 READ = [-124, 36, 0]          # the ticket held up before his eyes
 SAD_R = [0, 0, -16]           # brows with their inner ends up
@@ -87,7 +88,6 @@ def g_read():
     a = ghost('ghost_read', 3.0, 'hold')
     a.rot('arm_l', [(0, [-106, 28, 0]), (0.6, READ, 'easeInOutSine')] +
           [(round(0.8 + 0.2 * i, 2), [READ[0] + (1.5 if i % 2 else -1.5), READ[1], READ[2]]) for i in range(12)], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (0.6, 1.2, 'easeInOutSine'), (3.0, 1.2)])
     a.rot('torso', [(0, [0, 0, 0]), (0.6, [10, 0, 0], 'easeInOutSine'), (2.0, [14, 0, 0]), (3.0, [16, 0, 0])], 'lin')
     a.rot('arm_r', [(0, [0, 0, 6]), (3.0, [-6, 0, 8])])
     for brow, s in (('brow_r', 1), ('brow_l', -1)):
@@ -101,7 +101,6 @@ def g_shock():
     """2.0 s, held. "The ending credits?!": he jolts back, the ticket shoved out at arm's length, then pulled in again."""
     a = ghost('ghost_shock', 2.0, 'hold')
     a.rot('arm_l', [(0, READ), (0.15, [-90, 20, 0], 'easeOutQuad'), (1.2, [-92, 20, 0]), (1.6, READ, 'easeInOutSine'), (2.0, READ)], 'lin')
-    stretch(a, 'arm_l', [(0, 1.2), (0.15, 1.7, 'easeOutQuad'), (1.2, 1.7), (1.6, 1.2), (2.0, 1.2)])
     a.rot('arm_r', [(0, [-6, 0, 8]), (0.15, [-150, -20, 30], 'easeOutBack'), (1.4, [-150, -20, 30]), (1.9, [-30, 0, 20], 'easeInOutSine'),
                     (2.0, [-30, 0, 20])], 'lin')
     a.rot('torso', [(0, [16, 0, 0]), (0.15, [-22, 0, 0], 'easeOutQuad'), (1.4, [-18, 0, 0]), (2.0, [6, 0, 0], 'easeInOutSine')], 'lin')
@@ -122,7 +121,6 @@ def g_scream():
                     (0.75, [-170, 0, 34 * s], 'easeOutBack')]
               + [(round(0.85 + 0.1 * i, 2), [-170 + (4 if i % 2 else -4), 0, 34 * s]) for i in range(14)]
               + [(2.6, [-160, 0, 30 * s])], 'lin')
-    stretch(a, 'arm_l', [(0, 1.2), (0.5, 1), (2.6, 1)])
     a.rot('torso', [(0, [6, 0, 0]), (0.5, [16, 0, 0], 'easeInOutSine'), (0.75, [-30, 0, 0], 'easeOutExpo')]
           + [(round(0.85 + 0.1 * i, 2), [-30, 0, 3 if i % 2 else -3]) for i in range(14)] + [(2.6, [-24, 0, 0])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (0.5, [1.1, 0.88, 1.1], 'easeInOutSine'), (0.75, [0.88, 1.3, 0.88], 'easeOutExpo')]
