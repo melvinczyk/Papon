@@ -4,7 +4,7 @@ The last cinematic of the pack, built in the Papon mod. **A goofy ending that su
 every mob and boss is at the same party having a great time, the four play a song on stage, and it ends like a cheesy 80s movie,
 everyone together as if nothing ever happened, then thank you for playing. Papon mattered to the pack, but here he is one of the guests.
 
-Status: design draft, nothing built. Acts I and II were agreed on 2026-12-14 (still open to changes). Sections 3 to 6 are a second
+Status: design draft, nothing built. Acts I and II were agreed on 2026-12-14 (still open to changes). Sections 3 to 8 are a second
 draft of the user's pitch (2026-12-14) and are not agreed. Everything the 2026-12-13 draft had after Act II is gone.
 
 Notation: ↺ `key` is an existing line, ♪ means already voiced, **NEW** is a new line, *(text)* is a subtitle or action.
@@ -77,14 +77,27 @@ the song. Every story meets at the blackout.
 
 **Nehemoth** tries the same entrance after all that. Nobody looks up. He sits down.
 
-## 5. The big set pieces
+## 5. The four's voices
+
+The four speak in the voices they had on the server with **GroidVoice** (the user, 2026-12-14). Render their lines once through its
+TTS service and ship them as sounds, so the scene sounds the same for everyone.
+
+| Player | Voice | Sample lines |
+|---|---|---|
+| melvin0czyk | SpongeBob, pitched way up, Chinese accent | *"There. Now it's dirt."* |
+| blindhustler | Vegeta | *"At LAST. The Awakened Lichblade! ...Why is the spider not dying?"* |
+| mysteriousmex21 | the Nicole base voice, pitched way down | *"Love you, buddy."* |
+| Zerobarbecue117 | the plain Adam base voice, dead flat | *"Has anyone seen my chest? ...Any of them?"* |
+
+The comedy is the voices against the moment: the big heroic speech in Vegeta, the tender one in a voice from the bottom of a well.
+
+## 6. The big set pieces
 
 Cheesy, played with total commitment. Most of the screen belongs to the guests, not the band.
 
-**A. FIRST TIME EVER (the Ender Dragon).** A hand-painted banner drops: *WE MADE IT TO THE END!!! (first time)*, one corner
-falling off. The guest of honour is too big for the door and puts her head through the wall, the four's arrows still stuck in her.
-They pose under her chin like tourists, thumbs up, flash. The **Obliterator**, whose jailer she was, spends the whole night hiding
-from her behind a fake mustache and a very small drink. She looks his way: he becomes a coat rack.
+**A. The End, finally (the Ender Dragon).** The first time they ever got there. The dragon sits in the corner with a drink.
+Zerobarbecue117: *"Hmm. We went to the End?"* blindhustler, looking her up and down: *"Well. THAT was underwhelming."* She heard.
+Nobody else makes anything of it.
 
 **B. The match (Orion and his knights, holy form, against the Hadean Enforcer).** In the lot. The ball is the **dragon egg**.
 The knights play in full armour and dive as if shot. The Enforcer treats it as the war for the gate and keeps goal alone.
@@ -102,7 +115,7 @@ a ladle. Everyone stares. A long silence. *"...I was reading a name."*
 **E. The merch table (Azazel).** He insists he is above this. He is selling shirts with his own gems on them, *two for one*, and
 under his robe he is wearing the band's. Paimon sees. *"Tell no one."*
 
-## 6. The rest of the room
+## 7. The rest of the room
 
 Background for the song's cutaways, one look each.
 
@@ -119,7 +132,7 @@ Background for the song's cutaways, one look each.
 - A Tempest turns round on someone's back and the whole room hits the floor.
 - Gerbin tends bar. blindhustler's anime pictures (original art) have taken over the wall, and blindhustler keeps "checking" them.
 
-## 7. The song and the ending
+## 8. The song and the ending
 
 **The song** (the user's choice, 2026-12-14): *The Impression That I Get*, The Mighty Mighty Bosstones, 3:14, ska with horns, so the
 mariachi trumpets are part of it. Source: `tools/src/song/impression.mp3` (gitignored). Times are from its loudness and section
@@ -143,14 +156,14 @@ Twilight bosses, Zero's dirt block (the wrong sound, he tries again), the Mutant
 | 3:09 | Last hit | Everyone jumps. Freeze frame. |
 | 3:14 | Silence | Cards: *Zero still has not sorted his chests. The dragon kept the egg. Helvar denies everything.* Then: **\<melvin0czyk\> thank you for playing. it's been a blast.** |
 
-## 8. Still to settle
+## 9. Still to settle
 
 1. **More inside jokes** (the user has more).
 2. **The first players:** names and skins.
 3. **Who plays what** among the four.
 4. **The truck after the fight.** Today he comes back as the friendly vendor, which fights with his ofrenda in Act I.
 
-## 9. Building it
+## 10. Building it
 
 In `com.groid.papon.finale`, camera and casting on the Cinematic Engine (optional dependency), cameos as client-only actors cast by
 entity id (never a compile dependency), sets in one small void dimension. New: the girl Papons, instruments, ticket, ofrenda; the
