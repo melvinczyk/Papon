@@ -1,11 +1,14 @@
 # Last Call: the Groid Pack OG finale
 
 The last cinematic of the pack, built in the Papon mod and cast from the whole modpack. Papon dies, and that's it. Fade to black.
-**3 DAYS LATER**, his ghost wakes up at the ofrenda the four left him, finds out he's late for their concert, and drives his old van
-there. At the door, a bar full of the dead: every boss the four ever killed, back for one night.
+**3 Days Later**: his grave is an ofrenda, and the Papons who mourn him have just gone home. A ticket falls onto it like a leaf: **FINALE**.
+His ghost comes out of his own photo, reads it, finds out the ending is happening without him, and, with no Skyline any more, drives
+off in the ghost of his old van. At the door, a bar full of the dead: every boss the four ever killed, back for one night.
 
 Status: design draft, rewritten 2026-12-13 from the lines the characters actually say (Papon's `lang/en_us.json`, Groid World's
 `cine.groidcinematics.*` lines and voice banks, `GroidWorld/lore/GROID_LORE_BIBLE.md`). Nothing built. Open questions are at the end.
+**The opening (the death, the card and Act I) was agreed with the user on 2026-12-14.** Acts II to VI are still the 2026-12-13 draft and
+will be gone through the same way, one at a time.
 
 ---
 
@@ -20,7 +23,11 @@ Everything here follows from something already in the game. Inventions are marke
 - **The dead come home for one night.** Phase four is Día de los Muertos, and he talked about it the whole fight: *"Every year they
   leave me flowers."* (`p4_charm0`), *"Marigolds, to guide you home!"* (`p4_petalos`), *"Follow the marigolds, amigo. They lead the souls
   home."* (`p4_cempasuchil`), *"Death is just a very long siesta."* (`p4_charm3`). An ofrenda calls the dead; they go home at dawn.
-- **✎ The four leave him an ofrenda**, with a ticket to their show. That is the invitation, and the reason he's late: the long siesta.
+- **✎ His grave is an ofrenda**, kept by the Papons who mourn him: his fans from the stands. Nobody leaves him the ticket. It falls out
+  of the night onto the altar like a leaf, and says one word: **FINALE**. That is the invitation, and the reason he's late: the long
+  siesta.
+- **He gave the four his car.** The Skyline's fob went to them when he died. So when he reaches for it, it isn't there, and he has to
+  take the ghost of the old 2001 Caravan instead: it died too, when he turned it into the Skyline (*"Out with the OLD..."*, `p3_out`).
 - **Why every boss is in the same bar:** they're all dead, and the same four killed every one of them. Their own lines already say so:
   Ignis *"Helvar is dead... and it was you who killed him."*, Maledictus *"I smell his death on your hands."*, Azazel *"you have killed
   them all."*, the Obliterator *"Thank you for killing the Titan."*, Scylla and the Leviathan *"The clerk is dead."* Nobody becomes
@@ -42,7 +49,9 @@ Everything here follows from something already in the game. Inventions are marke
   proud and tired, and still respects only Papon. Scylla is still quiet. The joke is always the situation, never a character winking.
 - **The four never speak.** They play.
 - **Titans don't speak.** The Leviathan has lines of its own in Groid World, but here it sleeps.
-- **Ordinary Papons stay out of it.** The Grown never speak (bible II.7.3).
+- **Ordinary Papons never speak.** The ones mourning him at the ofrenda cry, without a word. The Grown never speak (bible II.7.3).
+- **Never corny** (the user, 2026-12-14). A moment plays straight first; the laugh comes after, from who he is. No narrator, no whoosh,
+  no gag on top of a gag.
 
 Notation in the script: ↺ `key` is an existing line (Papon's `speech.papon.*`, or Groid World's `cine.groidcinematics.*`), ♪ means it is
 already voiced, **NEW** is a new line, *(text)* is a subtitle only, the way that character already talks.
@@ -52,8 +61,8 @@ already voiced, **NEW** is a new line, *(text)* is a subtitle only, the way that
 | Gag | 1 | 2 | 3 |
 |---|---|---|---|
 | **Helvar's ledger** | At the rope he tries to enter Papon's soul. It floats up out of his hand. | Three of his own dead walk past him, each with their own line. | At dawn the four sign the ledger: autographs. *"...Entered."* |
-| **The yellow Jarrito** (yellow makes him angry; he smashes it) | One on the ofrenda. He smashes its ghost; the real bottle stays standing. | Gerbin serves him one at the bar. Smashed. | Badlands Chugs downs one in four seconds. Papon is horrified. |
-| **"Maestro?"** | At the truck he calls the band. Nobody answers: they work for the four now. | | At the encore: *"MUSIC, MAESTRO!!!"* and the band starts at once. |
+| **The yellow Jarrito** (yellow makes him angry; he smashes it) | Gerbin serves him one at the bar. Smashed. | Badlands Chugs downs one in four seconds. Papon is horrified. | |
+| **The car he gave away** | At the ofrenda his pocket is empty: *"...I should have given them a rental."* | He parks the old van next to the Skyline: *"Hm. It looks good on them."* | |
 | **His vanity lines, turned round** | *"Listen to them. They LOVE me."* Nobody turns round. | *"Every star needs a little background dancer."* That's him now. | *"LOUDER! I cannot hear my FANS!"*, shouted for the band. |
 | **Ignis and the good time** | Ignis's dying words: *"Visit the potato... and show him a good time."* (`ignis.death_thanks`, already in game) | *"Nothing notable."* | *"Did they show you a good time?"* |
 
@@ -64,7 +73,7 @@ About **9 minutes**, two songs taking more than half.
 | Act | | Length | Sound |
 |---|---|---|---|
 | — | **The death** as it plays now, fade to black, **3 DAYS LATER** | 0:08 | silence |
-| I | **The ofrenda** | 1:00 | crickets, candles |
+| I | **The ofrenda** | 1:10 | crickets, candles, the mourners crying |
 | II | **The road** | 0:40 | the van's engine, the radio |
 | III | **The rope** | 1:20 | the band through the walls |
 | IV | **The show**: the four's song | ~3:30 | the song, full, in the room |
@@ -78,26 +87,34 @@ Then everyone is back in the game where they stood.
 
 ## 5. Act I: The ofrenda
 
-The fight ends exactly as now (`p4_death`, the band's bow, the body). **Fade to black.** White text: **3 DAYS LATER**.
+**The death.** The fight ends as it does now: his last line, *"So it was true... The throne is yours now, champion. Take care of
+them... and keep it warm."* (`p4_death`), the band's bow, his body. The line plays out in full (today the move home at 5 s cuts off its
+last words). A beat on the body, nothing moving.
 
-Night at the taco truck, shutters down. At the window, the ofrenda the four built: his photo (the chef, mustache and hat), the mustache
-and hat he tore off when he was unmasked, marigolds laid in a path that runs off down the road, candles, a plate of tacos, a bottle of
-tequila, Jarritos (red, orange, green, and one yellow), the old van's Caravan Keys, and a ticket.
+**The card.** The picture and every sound fade out together, slowly (about 2.5 s). Black, and a moment of silence. **3 Days Later**,
+in small plain white text, fades in and out: no movement, no sound, no music. Black again. The sound comes back before the picture:
+crickets first, then the shot. No victory jingle. The pillow, El Requinto and the fob are handed over when everyone is back in the
+game, after the credits.
+
+**The set.** Night at the taco truck, shutters down. His grave is an ofrenda against it: his photo in the middle (the chef as he was,
+mustache and hat), the mustache and hat he tore off at his unmasking laid beside it, marigolds, candles, papel picado, a plate of tacos.
+Behind the truck, the old van, a ghost. The four are not there.
 
 | Shot | Beat | Line |
 |---|---|---|
-| Wide, slow push | Crickets. The candles all lean the same way. Petals lift off the path. | |
-| Close | His ghost rises out of the marigolds: his own bald self (the unmasking's Norwood 7), see-through, rimmed in marigold light. He yawns and stretches. | PAPON: **NEW** *"Ahh... what a SIESTA."* |
-| Close on the photo | He admires himself. | PAPON: **NEW** *"Look at him. MAGNIFICENT."* |
-| Insert | He sees the yellow Jarrito and swats it. Its ghost shatters. The real bottle stays standing. He glares at it. | |
-| Insert | The ticket's ghost lifts into his hand: **THE FOUR, WITH EL MARIACHI. TONIGHT.** Handwritten under it: *Front row. —the champions.* | PAPON: **NEW** *"...For me?"* |
-| Close | The time on the ticket. The moon, already high. | PAPON: ↺ `boss2.ay` ♪ *"Oh, NO!!!"* / **NEW** *"I am going to be LATE to the concert!"* |
-| Wide | He turns to where the band always slept. | PAPON: ↺ `boss2.maestro` ♪ *"Maestro? ...MAESTRO?!"* |
-| Wide, held | Nobody. Crickets. The lot where the car stood is empty: the four have the Skyline. | PAPON: ↺ `boss2.vangone` ♪ *"Where is my VAN?! Who took my VAN?!"* |
-| Insert | The Caravan Keys on the ofrenda. | PAPON: ↺ `boss2.keys` ♪ *"Where did I leave the keys? AH! Here!"* |
-| Wide | He clicks them. Headlights come on in the dark: his **old van**, the 2001 Dodge Caravan, a ghost too. It died when he turned it into the Skyline (*"Out with the OLD..."*, `p3_out`). He pats the hood. The van honks at him. | PAPON: **NEW** *"You came back too, eh?"* / ↺ `boss2.honk0` ♪ *"Do NOT honk at me!"* |
-| In the van | He takes the ghost of the tequila off the ofrenda and swigs it. It pours straight through him onto the seat. | PAPON: ↺ `boss2.handle` ♪ *"One little sip for the road..."* |
-| Wide | The van pulls out and follows the marigold path into the night. | |
+| Wide, slow push | A handful of Papons round the altar, mourning him: his fans from the stands, one still holding its little flag, lowered. One sets down a marigold, one a plate of tacos; a small one cries into a bigger one. | *(sobs, sniffles: no words)* |
+| Wide, held | They go home one by one into the dark. The candles burn on the empty lot. Crickets. | |
+| Close on the altar | A ticket drifts down out of the night, rocking side to side like a falling leaf, and settles against his photo. | |
+| Insert | The ticket. One word: **FINALE**. | |
+| Close | The photo glows, and his ghost pushes out through it: his bald unmasked self, see-through, lit by the candles. He picks up the ticket (its ghost: the real one stays on the altar). | |
+| Close-up, held | He reads it. A beat. His face falls: shock, then distress. | PAPON: **NEW** *"The ending credits?!"* (disbelief, rising) |
+| Close-up | A beat. | PAPON: **NEW** *"...WITHOUT ME?!"* (the scream) |
+| Low, tilting up | He looks up, expecting his sugar-skull moon. It's just the moon, high and plain: the fight is over, the world moved on, it's late. | *(the quiet beat)* |
+| Medium, moving | Already going. | PAPON: **NEW** *"Ay, Dios mío... I am going to be late..."* (fast, panicked, half under his breath) |
+| Medium | He reaches into his pocket for the Skyline's fob. Nothing. He stops. He remembers: he gave it to them. | |
+| Wide | He turns to the old 2001 Caravan behind the truck, see-through like him. He looks at it a long moment, disappointed. | |
+| In the van | He gets in and slumps behind the wheel. | PAPON: **NEW** *"...I should have given them a rental."* (flat, deflated) |
+| Wide | The old van's headlights come on. It pulls out and drives off down the road into the night. | |
 
 ## 6. Act II: The road
 
@@ -182,7 +199,7 @@ The crowd is everyone on the wall.
 | Stage | He comes up. One of the four holds out El Requinto. He grabs it, out of habit, the way he took it off the singer in phase three. The band knows that grab. | PAPON: ↺ `boss2.gimme` ♪ *"Give me THAT."* / BAND: ↺ `band.ay_dios` ♪ *"¡Ay, Dios mío!"* |
 | Close | | PAPON: ↺ `boss2.realplay` ♪ *"Let me show you how to REALLY play."* |
 | Close | He turns to the band. | PAPON: ↺ `boss2.musica` ♪ *"MUSIC, MAESTRO!!!"* |
-| Band | This time they start at once. The singer, to him: | SINGER: ↺ `band.p4_listo` ♪ *"...Sí, jefe. One last song."* |
+| Band | They start at once. The singer, to him: | SINGER: ↺ `band.p4_listo` ♪ *"...Sí, jefe. One last song."* |
 | | **"Para Siempre"**, his own record, lip-synced as in phase three. The room slow-dances. | |
 | Floor | Orion and his knights, swaying in their armour. Ignis alone, not dancing, not leaving either. | |
 | Floor | The muchachas from phase four, skeletal, salsa through the crowd. He twirls one. | PAPON: ↺ `boss2.p4_twirl` ♪ *"Ha ha! I still got it!"* |
@@ -232,83 +249,76 @@ Cut to black. The players are back in the game where they stood.
 
 | # | Who | Line | Source | Voice |
 |---|---|---|---|---|
-| 1 | Papon | Ahh... what a SIESTA. | NEW | new take |
-| 2 | Papon | Look at him. MAGNIFICENT. | NEW | new take |
-| 3 | Papon | ...For me? | NEW | new take |
-| 4 | Papon | Oh, NO!!! | `boss2.ay` | ♪ |
-| 5 | Papon | I am going to be LATE to the concert! | NEW (your line) | new take |
-| 6 | Papon | Maestro? ...MAESTRO?! | `boss2.maestro` | ♪ |
-| 7 | Papon | Where is my VAN?! Who took my VAN?! | `boss2.vangone` | ♪ |
-| 8 | Papon | Where did I leave the keys? AH! Here! | `boss2.keys` | ♪ |
-| 9 | Papon | You came back too, eh? | NEW | new take |
-| 10 | Papon | Do NOT honk at me! | `boss2.honk0` | ♪ |
-| 11 | Papon | One little sip for the road... | `boss2.handle` | ♪ |
-| 12 | Papon | Going to the show? | NEW | new take |
-| 13 | Maledictus | So many winters... so cold. | `maledictus.mal_cold` | ♪ |
-| 14 | Obliterator | I see all. | `obliterator.free_see` | ♪ |
-| 15 | Papon | Hm. It looks good on them. | NEW | new take |
-| 16 | Don Pollo | ¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después! | NEW (from `don_pollo.phone`) | text |
-| 17 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 18 | Papon | Papon. I am on the list. FRONT row. | NEW | new take |
-| 19 | Helvar | Hold still. | `helvar.hold` | ♪ |
-| 20 | Helvar | Hm. Amusing. | `helvar.c_laugh1` | ♪ |
-| 21 | Papon | Get that nasty tentacle OFF of me! | NEW (your line) | new take |
-| 22 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 23 | Maledictus | I only wish... I remembered my name. | `maledictus.mal_end2` | ♪ |
-| 24 | Maledictus | Helvar! | `maledictus.mal_helvar` | ♪ |
-| 25 | Helvar | Another one. | `helvar.another` | ♪ |
-| 26 | Helvar | Orion, the Paladin. Mine. | `helvar.orion` | ♪ |
-| 27 | Orion | I am not yours. | `paladin.o_mine` | ♪ |
-| 28 | Helvar | Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine. | `helvar.scylla` | ♪ |
-| 29 | Scylla | Helvar. The ledger is closed. My debt... is paid. | `scylla.end_ledger` | ♪ |
-| 30 | Helvar | So. This is what they felt. | `helvar.felt` | ♪ |
-| 31 | Papon | Listen to them. They LOVE me. | `boss2.charm1` | ♪ |
-| 32 | Singer | ¡Un, dos, tres, cuatro! | `band.count` | ♪ |
-| 33 | Maledictus | Do you hear them? The dead are listening. | `maledictus.b_idle3` | ♪ |
-| 34 | Azazel | You wear my work. Do you know what it cost? | `azazel.b_idle3` | ♪ |
-| 35 | Paimon | None pass. Not while one grain of me remains! | `paimon.s_none` | ♪ |
-| 36 | Gerbin | !!! / hi :) | `gerbin.shocked`, `gerbin.wave1` | text |
-| 37 | Papon | Hola, Gerbin. | NEW | new take |
-| 38 | Badlands Chugs | Hold up. Hold up. Watch this. / \*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs! | `badlands_chugs.watch`, `.leave` | text |
-| 39 | Ignis | Nothing notable. | NEW | new take |
-| 40 | Papon | ...You heard that. | NEW | new take |
-| 41 | Ignis | I was on the floor. I heard every word. | NEW | new take |
-| 42 | Harbinger | Annihilate. An, an, annihilate. Hold... | `harbinger.glitch` | ♪ |
-| 43 | Scylla | Please. Do not wake it. | `scylla.b_hurt2` | new take |
-| 44 | Scylla | Sleep. The water is gentle. | `scylla.b_kill3` | new take |
-| 45 | Obliterator | Recorded. | NEW | new take |
-| 46 | Reviewbrah | This band is... simply delicious. | NEW (from `reviewbrah.leave`) | text |
-| 47 | EDP445 | Yo this band is heat bro, straight mother fuckin heat bro | NEW (from `edp445.leave`) | text |
-| 48 | Papon | Every star needs a little background dancer. | `boss2.p3_charm2` | ♪ |
-| 49 | Azazel | ...I like this song. | NEW (your line) | new take |
-| 50 | Papon | LOUDER! I cannot hear my FANS! | `boss2.p3_charm0` | ♪ |
-| 51 | Papon | And the crowd goes WILD!!! | `boss2.landed1` | ♪ |
-| 52 | Azazel | But nay. You impressed me. | `azazel.t_l5` | ♪ |
-| 53 | Papon | Me? | NEW | new take |
-| 54 | Papon | Give me THAT. | `boss2.gimme` | ♪ |
-| 55 | Band | ¡Ay, Dios mío! | `band.ay_dios` | ♪ |
-| 56 | Papon | Let me show you how to REALLY play. | `boss2.realplay` | ♪ |
-| 57 | Papon | MUSIC, MAESTRO!!! | `boss2.musica` | ♪ |
-| 58 | Singer | ...Sí, jefe. One last song. | `band.p4_listo` | ♪ |
-| 59 | Papon | Ha ha! I still got it! | `boss2.p4_twirl` | ♪ |
-| 60 | Papon | Come, amigo. DANCE with me. | `boss2.charm0` | ♪ |
-| 61 | Papon | THIS... is more my style. Learn, muchachos. | `boss2.mystyle` | ♪ |
-| 62 | Papon | Gracias, gracias. You are TOO kind. | `boss2.landed0` | ♪ |
-| 63 | Enforcer | My king. ...the gate held. | `hadean.wake_king`, `hadean.end_gate` (trimmed) | ♪ |
-| 64 | Ignis | I know. | NEW | new take |
-| 65 | Orion | Thank you, warrior. | `paladin.f_thanks` | ♪ |
-| 66 | Leviathan | The tide always returns. | `leviathan.end_return` | ♪ |
-| 67 | Obliterator | Even nothing... must end. | `obliterator.end_nothing` | ♪ |
-| 68 | Azazel | So... the hand opens. | `azazel.t_d1` | ♪ |
-| 69 | Ignis | Did they show you a good time? | NEW | new take |
-| 70 | Papon | The best of my life. ...and of my death. | NEW | new take |
-| 71 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 72 | Helvar | ...Entered. | `helvar.entered` | ♪ |
-| 73 | Papon | Every year they leave me flowers. This year, I will leave some for you. | `boss2.p4_charm0` | ♪ |
-| 74 | Papon | Same time next year, amigos. | NEW | new take |
-| 75 | Reviewbrah | Thanks for joining me, everyone. Have a good evening. | `reviewbrah.signoff` | text |
+| 1 | Papon | The ending credits?! | NEW (your line) | new take |
+| 2 | Papon | ...WITHOUT ME?! | NEW (your line) | new take |
+| 3 | Papon | Ay, Dios mío... I am going to be late... | NEW (your line) | new take |
+| 4 | Papon | ...I should have given them a rental. | NEW (your line) | new take |
+| 5 | Papon | Going to the show? | NEW | new take |
+| 6 | Maledictus | So many winters... so cold. | `maledictus.mal_cold` | ♪ |
+| 7 | Obliterator | I see all. | `obliterator.free_see` | ♪ |
+| 8 | Papon | Hm. It looks good on them. | NEW | new take |
+| 9 | Don Pollo | ¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después! | NEW (from `don_pollo.phone`) | text |
+| 10 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 11 | Papon | Papon. I am on the list. FRONT row. | NEW | new take |
+| 12 | Helvar | Hold still. | `helvar.hold` | ♪ |
+| 13 | Helvar | Hm. Amusing. | `helvar.c_laugh1` | ♪ |
+| 14 | Papon | Get that nasty tentacle OFF of me! | NEW (your line) | new take |
+| 15 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 16 | Maledictus | I only wish... I remembered my name. | `maledictus.mal_end2` | ♪ |
+| 17 | Maledictus | Helvar! | `maledictus.mal_helvar` | ♪ |
+| 18 | Helvar | Another one. | `helvar.another` | ♪ |
+| 19 | Helvar | Orion, the Paladin. Mine. | `helvar.orion` | ♪ |
+| 20 | Orion | I am not yours. | `paladin.o_mine` | ♪ |
+| 21 | Helvar | Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine. | `helvar.scylla` | ♪ |
+| 22 | Scylla | Helvar. The ledger is closed. My debt... is paid. | `scylla.end_ledger` | ♪ |
+| 23 | Helvar | So. This is what they felt. | `helvar.felt` | ♪ |
+| 24 | Papon | Listen to them. They LOVE me. | `boss2.charm1` | ♪ |
+| 25 | Singer | ¡Un, dos, tres, cuatro! | `band.count` | ♪ |
+| 26 | Maledictus | Do you hear them? The dead are listening. | `maledictus.b_idle3` | ♪ |
+| 27 | Azazel | You wear my work. Do you know what it cost? | `azazel.b_idle3` | ♪ |
+| 28 | Paimon | None pass. Not while one grain of me remains! | `paimon.s_none` | ♪ |
+| 29 | Gerbin | !!! / hi :) | `gerbin.shocked`, `gerbin.wave1` | text |
+| 30 | Papon | Hola, Gerbin. | NEW | new take |
+| 31 | Badlands Chugs | Hold up. Hold up. Watch this. / \*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs! | `badlands_chugs.watch`, `.leave` | text |
+| 32 | Ignis | Nothing notable. | NEW | new take |
+| 33 | Papon | ...You heard that. | NEW | new take |
+| 34 | Ignis | I was on the floor. I heard every word. | NEW | new take |
+| 35 | Harbinger | Annihilate. An, an, annihilate. Hold... | `harbinger.glitch` | ♪ |
+| 36 | Scylla | Please. Do not wake it. | `scylla.b_hurt2` | new take |
+| 37 | Scylla | Sleep. The water is gentle. | `scylla.b_kill3` | new take |
+| 38 | Obliterator | Recorded. | NEW | new take |
+| 39 | Reviewbrah | This band is... simply delicious. | NEW (from `reviewbrah.leave`) | text |
+| 40 | EDP445 | Yo this band is heat bro, straight mother fuckin heat bro | NEW (from `edp445.leave`) | text |
+| 41 | Papon | Every star needs a little background dancer. | `boss2.p3_charm2` | ♪ |
+| 42 | Azazel | ...I like this song. | NEW (your line) | new take |
+| 43 | Papon | LOUDER! I cannot hear my FANS! | `boss2.p3_charm0` | ♪ |
+| 44 | Papon | And the crowd goes WILD!!! | `boss2.landed1` | ♪ |
+| 45 | Azazel | But nay. You impressed me. | `azazel.t_l5` | ♪ |
+| 46 | Papon | Me? | NEW | new take |
+| 47 | Papon | Give me THAT. | `boss2.gimme` | ♪ |
+| 48 | Band | ¡Ay, Dios mío! | `band.ay_dios` | ♪ |
+| 49 | Papon | Let me show you how to REALLY play. | `boss2.realplay` | ♪ |
+| 50 | Papon | MUSIC, MAESTRO!!! | `boss2.musica` | ♪ |
+| 51 | Singer | ...Sí, jefe. One last song. | `band.p4_listo` | ♪ |
+| 52 | Papon | Ha ha! I still got it! | `boss2.p4_twirl` | ♪ |
+| 53 | Papon | Come, amigo. DANCE with me. | `boss2.charm0` | ♪ |
+| 54 | Papon | THIS... is more my style. Learn, muchachos. | `boss2.mystyle` | ♪ |
+| 55 | Papon | Gracias, gracias. You are TOO kind. | `boss2.landed0` | ♪ |
+| 56 | Enforcer | My king. ...the gate held. | `hadean.wake_king`, `hadean.end_gate` (trimmed) | ♪ |
+| 57 | Ignis | I know. | NEW | new take |
+| 58 | Orion | Thank you, warrior. | `paladin.f_thanks` | ♪ |
+| 59 | Leviathan | The tide always returns. | `leviathan.end_return` | ♪ |
+| 60 | Obliterator | Even nothing... must end. | `obliterator.end_nothing` | ♪ |
+| 61 | Azazel | So... the hand opens. | `azazel.t_d1` | ♪ |
+| 62 | Ignis | Did they show you a good time? | NEW | new take |
+| 63 | Papon | The best of my life. ...and of my death. | NEW | new take |
+| 64 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
+| 65 | Helvar | ...Entered. | `helvar.entered` | ♪ |
+| 66 | Papon | Every year they leave me flowers. This year, I will leave some for you. | `boss2.p4_charm0` | ♪ |
+| 67 | Papon | Same time next year, amigos. | NEW | new take |
+| 68 | Reviewbrah | Thanks for joining me, everyone. Have a good evening. | `reviewbrah.signoff` | text |
 
-**75 lines: 52 the characters already say (47 of them already voiced), 23 new.** New voice takes: Papon 14, Ignis 4, Azazel 1,
+**68 lines: 46 the characters already say (41 of them already voiced), 22 new.** New voice takes: Papon 13, Ignis 4, Azazel 1,
 the Obliterator 1, and Scylla 2 (lines she already has, never voiced).
 
 ## 13. The cast
@@ -318,10 +328,11 @@ the Obliterator 1, and Scylla 2 (lines she already has, never voiced).
 | Papon (ghost) | Papon | everywhere | yes; sings "Para Siempre" |
 | melvin0czyk, Zerobarbecue117, mysteriousmex21, blindhustler | the server | stage | no |
 | The mariachi band, the singer | Papon | stage | the count-in, two lines |
+| The mourners: ordinary Papons, his fans from the stands | Papon (the coliseum fans) | the ofrenda | no; they cry |
 | The muchachas, the coliseum fans | Papon | line, floor | no |
 | Gerbin | Papon | the bar, the stinger | text |
 | Don Pollo, EDP445, Badlands Chugs, Reviewbrah | Papon | line, bar, pit | text |
-| The old van (ghost) | Papon (`CaravanEntity`, van body) | road, lot | its horn |
+| The old van (ghost) | Papon (`CaravanEntity`, van body) | the truck, road, lot | its engine |
 | Helvar | Block Factory's Bosses | the rope | yes |
 | Mutant Zombie, Mutant Jungle Zombie | Mutant Monsters, Mutant More | the rope | their own sounds |
 | Ignis, Maledictus, Scylla, the Leviathan, the Harbinger | Cataclysm | everywhere | yes |
@@ -378,8 +389,9 @@ clearing, the lot), and the bar, built with the structure MCP and rendered for a
   `master_music.py`. The beat map drives the cuts, the grooving and the lights.
 - Mix (`VoiceDuck`): voices over the music, the music over the room.
 
-**Trigger.** The death plays untouched. At the end of `DEATH`, where `tickDeath` calls `TacoVendorEntity.reform` and
-`GerbinEntity.reward`, the finale fades to black, plays, and hands back.
+**Trigger.** The death plays as now, but held until his last line is over (5.8 s; `DEATH` moves everyone home at 5 s). Then the
+fade and the card, where `tickDeath` today calls `TacoVendorEntity.reform` and `GerbinEntity.reward`; the finale plays, and the
+pillow, El Requinto and the fob are handed over when it hands back.
 
 **Testing.** `/papon finale play|seek <tick>|act <n>`, the engine's director view, then `-Pautoshot=finale` for the contact sheet.
 
@@ -394,6 +406,6 @@ cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
    says the same). That contradicts him staying dead. [Replace it: Gerbin opens the truck with the free menu, as in the stinger]
 2. **The four's song.** Which recording? [needed before the animatic]
 3. **Who plays what**, and who plays El Requinto? [melvin0czyk vocals, mysteriousmex21 El Requinto, blindhustler bass, Zerobarbecue117 drums]
-4. **The band's name** on the ticket, and **the bar's name.** [no names: THE FOUR, WITH EL MARIACHI]
+4. **The bar's name.** [none] (The ticket says only FINALE: decided 2026-12-14.)
 5. **His ghost's look.** [his bald self from the unmasking, not the Final Guardian form]
 6. **Who watches.** [everyone on the server]
