@@ -488,5 +488,14 @@
   "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
   "voice.boss2.finale_right": {"sounds": [{"name": "papon:voice/boss2/finale_right"}]},
   "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]},
-  "finale.night": {"category": "ambient", "sounds": [{"name": "papon:finale/night", "stream": true}]}
+  "finale.night": {"category": "ambient", "sounds": [{"name": "papon:finale/night", "stream": true}]},
+  "finale.wail1": {"category": "neutral", "sounds": [{"name": "papon:finale/wail1"}]},
+  "finale.wail2": {"category": "neutral", "sounds": [{"name": "papon:finale/wail2"}]},
+  "finale.wail3": {"category": "neutral", "sounds": [{"name": "papon:finale/wail3"}]},
+  "finale.sob": {"category": "neutral", "sounds": [{"name": "papon:finale/sob"}]},
+  "finale.honk": {"category": "neutral", "sounds": [{"name": "papon:finale/honk"}]},
+  "finale.sniff": {"category": "neutral", "sounds": [{"name": "papon:finale/sniff"}]},
+  "finale.gasp": {"category": "neutral", "sounds": [{"name": "papon:finale/gasp"}]},
+  "finale.scream": {"category": "neutral", "sounds": [{"name": "papon:finale/scream"}]},
+  "finale.thud": {"category": "neutral", "sounds": [{"name": "papon:finale/thud"}]}
 }

@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -65,7 +66,8 @@ class OfrendaSimTest {
                 lines: no cut inside a line, he is in the take that carries it, lines never overlap, all over before the fade out
                 blocking: no two bodies overlap, no body in a block or the altar (his rise through the photo and his seat in the van excepted)
                 ticket: its fall never passes through a block, its mesh never into the altar or the frame, never turning over 25 deg a tick
-                clips: every clip named exists""";
+                clips: every clip named exists
+                sounds: every cue's sound is registered, and whoever makes it is there""";
     }
 
     // ------------------------------------------------------------------ the world
@@ -241,12 +243,19 @@ class OfrendaSimTest {
             double grow = t < RISE + 24 ? 0.3 + 0.7 * Math.max(0, (t - RISE) / 24.0) : 1;
             // his body (the rig's 'body' cube, 4 px up on his short legs, which are left out)
             out.add(new Body("ghost", g.at(), g.yaw(), 8.4 / 16 * s * grow, 8.4 / 16 * s * grow, 4.0 / 16 * s, OfrendaBlocking.GHOST_TOP * grow));
+            // his wings (papon_ascended: x +-2.03, y 0..2.31, z -0.46..0.75 at 1x), open behind him or drooped down his back (further
+            // back: the box takes both); folded small in the van
+            if (!OfrendaBlocking.inVan(t))
+                out.add(new Body("ghost:wings", g.local(-0.45 * s * grow, 0, 0), g.yaw(), 2.03 * s * grow, 0.9 * s * grow, 0.3 * grow, 2.31 * s * grow));
         }
         for (Mourner m : Mourner.values()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(m, t);
             if (!p.shown()) continue;
-            double s = m.size / 100.0;
-            out.add(new Body("mourner:" + m.name(), p.at(), p.yaw(), 10.0 / 16 * s, 8.0 / 16 * s, 0, (m.hat > 0 ? 30.0 : 24.0) / 16 * s));
+            double s = m.size / 100.0, d = OfrendaBlocking.down(m, t);
+            // standing, or going over onto its back (d 1: flat where it fell)
+            double len = m.height() / 2, top = (m.hat > 0 ? 30.0 : 24.0) / 16 * s;
+            out.add(new Body("mourner:" + m.name(), p.local(-len * d, 0, 0), p.yaw(), 10.0 / 16 * s, Mth.lerp(d, 8.0 / 16 * s, len), 0,
+                    Mth.lerp(d, top, 9.0 / 16 * s)));
         }
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
         out.add(new Body("van", v.at(), v.yaw(), 1.08, 2.78, 0, 2.1));
@@ -312,6 +321,30 @@ class OfrendaSimTest {
 
     static String tk(float t) { return String.format(Locale.ROOT, "t%.1f", t); }
 
+    /** tools/finale_sim.sh: Act I's checks (and with --self the self-test) without Gradle; exit 1 on a broken rule. */
+    public static void main(String[] args) throws Exception {
+        OfrendaSimTest sim = new OfrendaSimTest();
+        sim.buildSet();
+        long t0 = System.nanoTime();
+        boolean ok = true;
+        try {
+            sim.check(OfrendaCamera.takes(), true);
+        } catch (AssertionError e) {
+            ok = false;
+        }
+        if (java.util.Arrays.asList(args).contains("--self")) {
+            try {
+                new OfrendaSimTest().catchesBrokenTakes();
+                System.out.println("self-test: every rule caught its broken take");
+            } catch (AssertionError e) {
+                System.out.println("self-test FAILED: " + e.getMessage());
+                ok = false;
+            }
+        }
+        System.out.printf(Locale.ROOT, "simulated in %.1f s%n", (System.nanoTime() - t0) / 1e9);
+        System.exit(ok ? 0 : 1);
+    }
+
     @Test
     void act1() throws Exception {
         buildSet();
@@ -332,7 +365,7 @@ class OfrendaSimTest {
         Map<String, List<Take>> broken = new LinkedHashMap<>();
         broken.put("camera", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(new Vec3(4.5, 65.5, 3.5), OfrendaBlocking.face(t), 40F))));
         broken.put("framing", replace(good, with(scream, (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(0, 0, 2.5), OfrendaBlocking.face(t).add(0, 0, 6), 40F))));
-        broken.put("cuts", replace(good, with(by.get("lookup"), (c, k, t) -> scream.at(scream.to() - 0.01F))));
+        broken.put("cuts", replace(good, with(by.get("scatter"), (c, k, t) -> scream.at(scream.to() - 0.01F))));
         broken.put("screen direction", replace(good, with(by.get("late"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(2.4, 0.1, 2.2), OfrendaBlocking.face(t), 40F))));
         broken.put("sight", replace(good, with(by.get("keys"), (c, k, t) -> {
             Vec3 post = new Vec3(0.5, 65.6, 13.5), face = OfrendaBlocking.face(t);
@@ -399,16 +432,28 @@ class OfrendaSimTest {
             }
         }
 
+        Set<String> missing = new HashSet<>();
         // ---- clips
         for (float t = 0; t < END; t += 1) {
             String c = OfrendaBlocking.ghost(t).clip();
-            if (c != null && !clipLen.containsKey(c)) fail("clips", "missing animation " + c);
+            if (c != null && !clipLen.containsKey(c) && missing.add(c)) fail("clips", "missing animation " + c);
             for (Mourner m : Mourner.values()) {
                 String mc = OfrendaBlocking.mourner(m, t).clip();
-                if (mc != null && !clipLen.containsKey(mc)) fail("clips", "missing animation " + mc);
+                if (mc != null && !clipLen.containsKey(mc) && missing.add(mc)) fail("clips", "missing animation " + mc);
             }
         }
         clipWarnings(clipLen);
+        // ---- sounds: every papon: cue is a registered sound, every cue's source is someone on the set
+        try (InputStream in = getClass().getResourceAsStream("/assets/papon/sounds.json")) {
+            JsonObject snd = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (Cue q : CUES) {
+                if (q.sound().startsWith("papon:") && !snd.has(q.sound().substring(6))) fail("sounds", "no sound " + q.sound() + " at " + q.at());
+                if (!q.who().equals("altar") && !q.who().equals("ghost") && !q.who().equals("van")) {
+                    Mourner m = Mourner.valueOf(q.who());
+                    if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
+                }
+            }
+        }
 
         // ---- every half tick
         JsonArray frames = new JsonArray();
@@ -615,7 +660,8 @@ class OfrendaSimTest {
             if (b.hit(eye, end) >= 0) return "the " + b.what();
         }
         for (Body b : bodies) {
-            if (b.who().equals(m.who()) || see.contains(b.who()) || (see.contains("mourners") && b.who().startsWith("mourner:"))) continue;
+            String whose = b.who().startsWith("ghost") ? "ghost" : b.who();
+            if (whose.equals(m.who()) || see.contains(whose) || (see.contains("mourners") && b.who().startsWith("mourner:"))) continue;
             // in the van he is part of it
             if (m.who().equals("van") && b.who().equals("ghost") && OfrendaBlocking.inVan(t)) continue;
             if (b.hit(eye, end) >= 0) return b.who();
@@ -644,10 +690,13 @@ class OfrendaSimTest {
         boolean rising = t < RISE + 40;
         for (int i = 0; i < bodies.size(); i++) {
             Body a = bodies.get(i);
+            // his wings are part of a ghost: anyone may stand in them (the camera may not, nor see through them)
+            if (a.who().equals("ghost:wings")) continue;
             // on the ground, never in it
             if (a.at().y + a.y0() < 64 - 0.01) fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
                 Body b = bodies.get(j);
+                if (b.who().equals("ghost:wings")) continue;
                 boolean seated = OfrendaBlocking.inVan(t) && (a.who().equals("van") || b.who().equals("van")) && (a.who().equals("ghost") || b.who().equals("ghost"));
                 if (seated) continue;
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
@@ -769,6 +818,7 @@ class OfrendaSimTest {
         for (Mourner m : Mourner.values()) {
             JsonObject p = pose(OfrendaBlocking.mourner(m, t));
             p.addProperty("size", m.size / 100.0);
+            p.addProperty("down", OfrendaBlocking.down(m, t));
             p.addProperty("hat", m.hat);
             ms.add(m.name(), p);
         }
@@ -789,6 +839,7 @@ class OfrendaSimTest {
         to.addProperty("roll", tk.roll());
         to.addProperty("shown", tk.shown());
         o.add("ticket", to);
+        o.addProperty("flagDown", OfrendaBlocking.flagDropped(t));
         o.addProperty("plate", t >= PLATE_DOWN);
         o.addProperty("flower", t >= FLOWER_DOWN);
         o.addProperty("glow", com.groid.cine.client.Cam.window(t, GLOW, RISE, RISE + 30, RISE + 70));
@@ -835,6 +886,18 @@ class OfrendaSimTest {
         for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"glow", "" + GLOW}, {"rise", "" + RISE}, {"take", "" + (PICKUP + TAKE)},
                 {"door", "" + (BOARD - 4)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         root.add("cues", cues);
+        JsonArray sounds = new JsonArray();
+        for (Cue q : CUES) {
+            JsonObject so = new JsonObject();
+            so.addProperty("at", q.at());
+            so.addProperty("sound", q.sound());
+            so.addProperty("who", q.who());
+            so.addProperty("volume", q.volume());
+            so.addProperty("pitch", q.pitch());
+            sounds.add(so);
+        }
+        root.add("sounds", sounds);
+        anchors.add("dropped_flag", arr(OfrendaBlocking.DROPPED_FLAG));
         root.add("frames", frames);
         Gson gson = new GsonBuilder().create();
         Files.writeString(dir.resolve("act1_timeline.json"), gson.toJson(root));

@@ -103,12 +103,24 @@ public final class OfrendaScript {
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
+    /** Where a cue's sound comes from. */
+    private static Vec3 source(String who, float t) {
+        return switch (who) {
+            case "altar" -> FinaleSet.ALTAR.add(0, 1, 2.5);
+            case "ghost" -> OfrendaBlocking.face(t);
+            case "van" -> OfrendaBlocking.van(t).local(0, 1, 0);
+            default -> OfrendaBlocking.chest(Mourner.valueOf(who), t);
+        };
+    }
+
     // ------------------------------------------------------------------ the board
 
     private static Storyboard build() {
         uncast();
         Storyboard sb = OfrendaCamera.board();
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id()));
+        // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
+        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), source(q.who(), t), q.volume(), q.pitch()));
         return sb
                 // ---- sound
                 .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
@@ -180,6 +192,8 @@ public final class OfrendaScript {
         OfrendaBlocking.Ticket tk = OfrendaBlocking.ticket(time);
         if (tk.shown()) prop(pose, buffers, cam, "ticket", tk.at().add(0, 0.02, 0), tk.yaw(), tk.pitch(), tk.roll(), 0.6F,
                 Math.max(lit, Actor.light(tk.at())), 1F);
+        // the flag dropped in the grass when he came out
+        if (OfrendaBlocking.flagDropped(time)) prop(pose, buffers, cam, "flag", OfrendaBlocking.DROPPED_FLAG, 30, 90, 0, 0.66F, lit, 1F);
         // the mourners
         for (Map.Entry<Mourner, FinaleActorEntity> e : MOURNERS.entrySet()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
@@ -187,8 +201,12 @@ public final class OfrendaScript {
             dress(e.getValue(), p);
             Actor.draw(e.getValue(), p.at(), p.yaw(), 1F, time, Actor.light(p.at()), 0F, pose, buffers, cam, null);
         }
-        // the old van, a ghost like him
+        // the old van, a ghost like him, and him: both see-through, and see-through draws in order (each writes depth), so the farther
+        // first; in the van he goes first, or its body hides him
         OfrendaBlocking.Van v = OfrendaBlocking.van(time);
+        OfrendaBlocking.Pose g = OfrendaBlocking.ghost(time);
+        boolean ghostFirst = OfrendaBlocking.inVan(time) || g.at().distanceToSqr(cam) > v.at().add(0, 1, 0).distanceToSqr(cam);
+        if (ghostFirst) drawGhost(g, time, pose, buffers, cam);
         if (van != null) {
             CaravanEntity car = van;
             Actor.draw(car, v.at(), v.yaw(), 1F, time, Actor.light(v.at()), 0F, pose, buffers, cam, e -> {
@@ -197,11 +215,12 @@ public final class OfrendaScript {
                 car.wheelSpinO = car.wheelSpin = (float) (v.rolled() / WHEEL);
             });
         }
-        // him
-        OfrendaBlocking.Pose g = OfrendaBlocking.ghost(time);
-        if (ghost != null && g.shown()) {
-            dress(ghost, g);
-            Actor.draw(ghost, g.at(), g.yaw(), OfrendaBlocking.GHOST_SCALE, time, Actor.light(g.at()), 0F, pose, buffers, cam, null);
-        }
+        if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);
+    }
+
+    private static void drawGhost(OfrendaBlocking.Pose g, float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
+        if (ghost == null || !g.shown()) return;
+        dress(ghost, g);
+        Actor.draw(ghost, g.at(), g.yaw(), OfrendaBlocking.GHOST_SCALE, time, Actor.light(g.at()), 0F, pose, buffers, cam, null);
     }
 }

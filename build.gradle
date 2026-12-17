@@ -59,6 +59,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
 
+// tools/finale_sim.sh runs the finale simulator without Gradle: it needs the test runtime classpath once
+tasks.register('simClasspath') {
+    dependsOn 'testClasses'
+    def out = layout.buildDirectory.file('finale/sim.classpath').get().asFile
+    doLast { out.parentFile.mkdirs(); out.text = sourceSets.test.runtimeClasspath.files.join(File.pathSeparator) }
+}
+
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     systemProperty 'papon.sim.out', layout.buildDirectory.dir('finale').get().asFile.absolutePath

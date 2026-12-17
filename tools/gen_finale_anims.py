@@ -201,9 +201,50 @@ def g_sigh():
     return a
 
 
+def g_bow():
+    """3.4 s, held. Out of habit, the showman: wings flared, a flourish of the right hand, a deep bow with the left on his heart,
+    then up, chin high, arms spread to his public ("Gracias, gracias. You are TOO kind." from 0.7 s)."""
+    a = ghost('ghost_bow', 3.4, 'hold', [(0, OPEN, None), (0.5, WIDE, 'easeOutBack'), (1.2, ([0, 24, -12], [14, 14, 14]), 'easeInOutSine'),
+                                         (1.8, ([0, 24, -12], [14, 14, 14]), None), (2.3, WIDE, 'easeOutBack'), (3.4, WIDE, None)])
+    a.rot('arm_r', [(0, [0, 0, 6]), (0.5, [-96, 0, 82], 'easeOutBack'), (1.0, [-44, -60, 0], 'easeInOutSine'), (1.8, [-44, -60, 0]),
+                    (2.3, [-150, 0, 52], 'easeOutBack'), (2.8, [-156, 0, 58]), (3.4, [-150, 0, 52], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -6]), (0.5, [-62, 42, 0], 'easeInOutSine'), (1.0, [24, 0, -10], 'easeInOutSine'), (1.8, [24, 0, -10]),
+                    (2.3, [-126, 0, -62], 'easeOutBack'), (2.8, [-130, 0, -66]), (3.4, [-126, 0, -62], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.5, [-8, 0, 0], 'easeOutQuad'), (1.2, [50, 0, 0], 'easeInOutSine'), (1.8, [50, 0, 0]),
+                    (2.3, [-12, 0, 4], 'easeOutBack'), (3.4, [-8, 0, 6], 'easeInOutSine')], 'lin')
+    a.rot('leg_l', [(0, [0, 0, 0]), (1.2, [24, 0, 0], 'easeInOutSine'), (1.8, [24, 0, 0]), (2.3, [0, 0, 0]), (3.4, [0, 0, 0])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, 0]), (1.2, [-10, 0, 0], 'easeInOutSine'), (1.8, [-10, 0, 0]), (2.3, [0, 0, 0]), (3.4, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (1.2, [0, -1.0, 0], 'easeInOutSine'), (2.3, [0, 1.6, 0], 'easeOutBack'), (3.4, [0, 1.2, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (2.2, [1, 1, 1]), (2.4, [1.07, 1.05, 1.07], 'easeOutBack'), (3.4, [1.05, 1.04, 1.05])], 'lin')
+    for brow, lift in (('brow_r', 1.6), ('brow_l', 0.2)):
+        a.pos(brow, [(0, [0, 0.6, 0]), (1.2, [0, 0, 0]), (2.3, [0, lift, 0], 'easeOutBack'), (3.4, [0, lift, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (3.4, [0, 0, 0])], 'lin')
+    return a
+
+
+def g_call():
+    """3.0 s, held. After them, both arms out: "Where are you GOING?", then thrown open to present himself: "The show is HERE!"."""
+    a = ghost('ghost_call', 3.0, 'hold', [(0, WIDE, None), (0.4, ([0, 10, 0], [6, 6, 6]), 'easeInOutSine'), (1.4, WIDE, 'easeOutBack'),
+                                          (3.0, WIDE, None)])
+    a.rot('torso', [(0, [-8, 0, 0]), (0.4, [26, 0, 0], 'easeOutQuad'), (1.2, [22, 0, 0]), (1.5, [-14, 0, 0], 'easeOutBack'), (3.0, [-10, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 20]), (0.4, [-84, -10, 30], 'easeOutQuad'), (1.2, [-80, -10, 34]), (1.5, [-128, 0, 74], 'easeOutBack'),
+                    (2.4, [-124, 0, 70]), (3.0, [-20, 0, 40], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-30, 0, -20]), (0.4, [-84, 10, -30], 'easeOutQuad'), (1.2, [-80, 10, -34]), (1.5, [-128, 0, -74], 'easeOutBack'),
+                    (2.4, [-124, 0, -70]), (3.0, [-20, 0, -40], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, 0, -2.0], 'easeOutQuad'), (1.5, [0, 1.4, 0], 'easeOutBack'), (3.0, [0, 0.6, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.4, [1, 1, 1]), (1.6, [1.06, 1.05, 1.06], 'easeOutBack'), (3.0, [1.02, 1.02, 1.02])], 'lin')
+    for brow, ang in (('brow_r', ANGRY_R), ('brow_l', ANGRY_L)):
+        a.pos(brow, [(0, [0, 1.4, 0]), (0.4, [0, 1.8, 0]), (1.5, [0, 0.4, 0]), (3.0, [0, 0.4, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (1.3, [0, 0, 0]), (1.5, ang), (3.0, ang)], 'lin')
+    return a
+
+
 def g_drive():
     """3.0 s loop. At the wheel of the old van, slumped: knees up, both hands on the wheel, the weight of it all."""
-    a = ghost('ghost_drive', 3.0, True, [(0, FOLD, None), (3.0, FOLD, None)])
+    tucked = ([-24, 82, -62], [84, 84, 84])
+    a = ghost('ghost_drive', 3.0, True, [(0, tucked, None), (3.0, tucked, None)])
+    for side in ('r', 'l'):     # folded small down his back: under the van's roof
+        a.scale('wing_' + side, [(0, [0.5, 0.5, 0.5])], 'lin')
     for leg in ('leg_r', 'leg_l'):
         a.rot(leg, [(0, [-84, 0, 0]), (3.0, [-84, 0, 0])], 'lin')
     a.rot('arm_r', [(0, [-64, -16, 0]), (1.5, [-60, -16, 0]), (3.0, [-64, -16, 0])])
@@ -214,7 +255,7 @@ def g_drive():
     return a
 
 
-GHOST = [g_rise, g_hover, g_pickup, g_read, g_shock, g_scream, g_lookup, g_fret, g_pockets, g_remember, g_sigh, g_drive]
+GHOST = [g_rise, g_hover, g_bow, g_pickup, g_read, g_shock, g_scream, g_call, g_lookup, g_fret, g_pockets, g_remember, g_sigh, g_drive]
 
 if __name__ == '__main__':
     print(write('papon_finale', GHOST, 'animation.papon_finale.'))

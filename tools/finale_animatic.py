@@ -3,7 +3,9 @@
 assets, with its sound.
 
   ./gradlew test --tests '*OfrendaSimTest*'          # writes build/finale/act1_timeline.json (the camera, every actor, per tick)
-  python3.11 tools/finale_animatic.py [--fps 20] [--size 640x360] [--from T] [--to T] [--jobs N] [--no-audio] [--no-video]
+  tools/finale_sim.sh                                 # or this: the same in ~3 s, no Gradle
+  python3.11 tools/finale_animatic.py [--draft] [--take a,b] [--fps 20] [--size 640x360] [--from T] [--to T] [--frame T] [--jobs N]
+                                      [--no-audio] [--no-video]
 
 Out: build/finale/act1_animatic.mp4 (with audio), build/finale/act1_sheet.png (one frame per take and per line), frames in
 build/finale/animatic/. The timeline is what the game plays (OfrendaBlocking + OfrendaCamera evaluated by the simulator), so the
@@ -45,6 +47,14 @@ NEAR = 0.05
 # keep in step with client/FinaleActorRenderer (GR GG GB GA, TICKET_IN_HAND) and CaravanRenderer's ghost colour
 GHOST_TINT, GHOST_ALPHA, TICKET_IN_HAND = (0.86, 0.94, 1.0), 0.8, 0.46
 VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
+
+def dist2(a, b):
+    return float(np.sum((np.asarray(a, float) - np.asarray(b, float)) ** 2))
+
+
+def in_van(tl, t):
+    return t >= tl['cues']['door'] + 4
+
 
 # ---------------------------------------------------------------- textures
 
@@ -625,6 +635,30 @@ class Scene:
             n = np.cross(p[1] - p[0], p[3] - p[0])
             raster(view, p, uv, tex, rgb * face_shade(n) * tint, 'blendz', alpha)
 
+    def draw_van(self, view, fr):
+        v = fr['van']
+        E = T(*v['at']) @ Ry(180 - v['yaw'])
+        polys, _ = self.van.polys(E, '', 0)
+        lv = block_level(np.array(v['at']) + [0, 1, 0])[0]
+        self.actor(view, self.van, polys, lv, see=(np.array(VAN_TINT), VAN_ALPHA))
+        if v['engine'] and v['engineFor'] > 3:
+            for p, uv in polys:
+                raster(view, p, uv, self.van_glow, np.ones(3), 'add', 0.9)
+
+    def draw_ghost(self, view, fr, t):
+        g = fr['ghost']
+        if g['shown']:
+            E = T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'])
+            polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20)
+            lv = max(12, block_level(np.array(g['at']) + [0, 0.5, 0])[0])
+            self.actor(view, self.ghost, polys, lv, see=(np.array(GHOST_TINT), GHOST_ALPHA))
+            if g.get('hold') == 'ticket':
+                G = self.ghost.bone_game(M, 'hand_l')
+                px, py, pz = self.ghost.pivot_game('hand_l')
+                k = (T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'] / 16) @ G @ T(px, py - 3, pz - 1.5) @ Rx(-70) @ S(TICKET_IN_HAND)
+                     @ T(0, -3, 0))
+                self.prop(view, 'ticket', None, 0, 0, 0, 1, lv, alpha=0.72, extra=k @ S(16))
+
     def frame(self, fr):
         W, H = self.W, self.H
         view = View(W, H, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0))
@@ -652,6 +686,8 @@ class Scene:
         if tk['shown']:
             self.prop(view, 'ticket', np.add(tk['at'], [0, 0.02, 0]), tk['yaw'], tk['pitch'], tk['roll'], 0.6,
                       max(lit, block_level(np.array(tk['at']))[0]))
+        if fr.get('flagDown'):
+            self.prop(view, 'flag', an['dropped_flag'], 30, 90, 0, 0.66, lit)
         # the mourners
         for name, m in fr['mourners'].items():
             if not m['shown']:
@@ -671,28 +707,14 @@ class Scene:
                 elif held == 'hanky':
                     k = k @ S(0.9)
                 self.prop(view, held, None, 0, 0, 0, 1, lv, extra=k @ S(16))
-        # the old van, a ghost
-        v = fr['van']
-        E = T(*v['at']) @ Ry(180 - v['yaw'])
-        polys, _ = self.van.polys(E, '', 0)
-        lv = block_level(np.array(v['at']) + [0, 1, 0])[0]
-        self.actor(view, self.van, polys, lv, see=(np.array(VAN_TINT), VAN_ALPHA))
-        if v['engine'] and v['engineFor'] > 3:
-            for p, uv in polys:
-                raster(view, p, uv, self.van_glow, np.ones(3), 'add', 0.9)
-        # him
-        g = fr['ghost']
-        if g['shown']:
-            E = T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'])
-            polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20)
-            lv = max(12, block_level(np.array(g['at']) + [0, 0.5, 0])[0])
-            self.actor(view, self.ghost, polys, lv, see=(np.array(GHOST_TINT), GHOST_ALPHA))
-            if g.get('hold') == 'ticket':
-                G = self.ghost.bone_game(M, 'hand_l')
-                px, py, pz = self.ghost.pivot_game('hand_l')
-                k = (T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'] / 16) @ G @ T(px, py - 3, pz - 1.5) @ Rx(-70) @ S(TICKET_IN_HAND)
-                     @ T(0, -3, 0))
-                self.prop(view, 'ticket', None, 0, 0, 0, 1, lv, alpha=0.72, extra=k @ S(16))
+        # the van and him, both see-through: drawn as OfrendaScript does (the farther first; in the van, him first)
+        v, g = fr['van'], fr['ghost']
+        ghost_first = in_van(self.tl, t) or dist2(g['at'], fr['eye']) > dist2(np.add(v['at'], [0, 1, 0]), fr['eye'])
+        if ghost_first:
+            self.draw_ghost(view, fr, t)
+        self.draw_van(view, fr)
+        if not ghost_first:
+            self.draw_ghost(view, fr, t)
         # glass last, far to near
         trans.sort(key=lambda q: -float(view.cam(q[0].mean(0, keepdims=True))[0, 2]))
         for P, UV, tex, rgb in trans:
@@ -820,6 +842,9 @@ def audio(tl, t0, t1, out):
     add(vanilla_sound('item.book.page_turn'), c['take'], 1.0, 1.2)
     for ln in tl['lines']:
         add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0)
+    for q in tl.get('sounds', []):          # the mourners (Ofrenda.CUES)
+        ns, name = q['sound'].split(':')
+        add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'], q['volume'], q['pitch'])
     add(papon_sound('caravan/door_close'), c['door'], 0.8)
     add(papon_sound('caravan/start'), c['start'], 1.0)
     add(papon_sound('caravan/drive'), c['drive'] - 6, 0.8, loop=True, env='(1-%s)' % ramp(c['fade_out'] - 20, c['fade_out'] + 46))
@@ -869,10 +894,20 @@ def main():
     ap.add_argument('--no-audio', action='store_true')
     ap.add_argument('--no-video', action='store_true')
     ap.add_argument('--frame', type=int, default=None, help='render one tick to build/finale/frame_<t>.png and stop')
+    ap.add_argument('--draft', action='store_true', help='10 fps at 480x270 (about 4x faster), for checking timing')
+    ap.add_argument('--take', default=None, help='only these takes (first to last of a comma list), e.g. --take rise,scream')
     a = ap.parse_args()
+    if a.draft:
+        a.fps, a.size = 10, '480x270'
     W, H = (int(v) for v in a.size.split('x'))
     tl = json.load(open(TIMELINE))
     frames = tl['frames']
+    if a.take:
+        names = a.take.split(',')
+        ks = [k for k in tl['takes'] if k['name'] in names]
+        if not ks:
+            sys.exit('no take named ' + a.take + ': ' + ', '.join(k['name'] for k in tl['takes']))
+        a.t0, a.t1 = min(k['from'] for k in ks), max(k['to'] for k in ks)
     if a.frame is not None:
         _init(TIMELINE, W, H)
         p = os.path.join(OUT, 'frame_%d.png' % a.frame)
