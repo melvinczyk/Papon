@@ -3,7 +3,7 @@
 this scene alone (2026-12-17, the user: "don't copy anything from other cutscenes", "Papon doesn't even move his legs, isn't goofy",
 "he isn't as charismatic as he should be"):
 
-  papon_finale.animation.json    his ghost (papon_ascended at 1.3x, see-through): g_*
+  papon_finale.animation.json    his ghost (finale_ghost: no legs, a tail, floating): g_*
   papon_mourner.animation.json   the twelve mourners (finale_mourner: tools/gen_finale_mourner.py): m_*, and m_*_c for the seven
                                  with candles (the same clip with both hands round the candle at the chest)
 
@@ -13,7 +13,11 @@ body bone (rest where it does nothing), so no pose leaks from one clip, or one m
 
   python3.11 tools/gen_finale_anims.py
 """
+import json
 import math
+import os
+
+import numpy as np
 
 from gen_boss_anims import B, SHOWN, wing_keys, write
 from gen_npc_anims import Pinned
@@ -31,23 +35,64 @@ def ticks(n):
 FOLD = ([0, 70, -48], [60, 60, 60])
 SPREAD = ([0, -12, 22], [-4, -4, -4])
 DROOP = ([0, 76, -54], [64, 64, 64])
-BODY = ['root', 'torso', 'body', 'arm_r', 'arm_l', 'leg_r', 'leg_l', 'hair', 'wisps']
+BODY = ['root', 'torso', 'body', 'arm_r', 'arm_l', 'hair', 'wisps']
+TAIL = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5']
+GONE = {'leg_r', 'leg_l'}                      # (the ghost has none: tools/gen_finale_ghost.py KEEP)
 REST = {'rotation': [0, 0, 0], 'position': [0, 0, 0], 'scale': [1, 1, 1]}
 
 
 class GB(B):
-    """A ghost animation: the boss's pins (every prop away), the wings shown, and every body bone keyed."""
+    """A ghost animation: the boss's pins on the bones he has, the wings shown, every body bone keyed, and the tail alive: a wave
+    running down it, streaming {@code trail} degrees a joint behind him (0 hanging, 20 flying), {@code lively} how hard it sways."""
+    trail, lively = 5, 1.0
+    streams = None                             # [(t, trail)]: the stream changing over the clip
+
+    def shoulders(self):
+        """His arms hang from halfway down him (the rig): thrown up, the shoulder goes up with the arm (up to 6 px), so the hands get
+        over his head."""
+        for arm in ('arm_r', 'arm_l'):
+            rot = self.bones.get(arm, {}).get('rotation')
+            if rot and 'position' not in self.bones[arm]:
+                pos = {}
+                for t, k in rot.items():
+                    v = k['vector']
+                    up = -math.cos(math.radians(v[0])) * math.cos(math.radians(v[2]))
+                    pos[t] = {**k, 'vector': [0.0, round(6 * max(0, up), 3), 0.0]}
+                self.bones[arm]['position'] = pos
 
     def compile(self):
+        self.shoulders()
         for bone in BODY:
             for ch in ('rotation', 'position', 'scale'):
                 if ch not in self.bones.get(bone, {}):
                     self._chan(bone, ch, [(0, REST[ch])], 'lin')
+        n = max(1, round(self.length / 1.5))
+        k = max(8, int(math.ceil(self.length / 0.15)))
+        for i, bone in enumerate(TAIL):
+            keys = []
+            for j in range(k + 1):
+                t = self.length * j / k
+                tr = self.trail if not self.streams else float(np.interp(t, *zip(*self.streams)))
+                ph = 2 * math.pi * n * j / k - i * 0.85
+                keys.append((round(t, 3), [tr + self.lively * (3 + i) * math.sin(ph), 0, self.lively * (4 + 2.2 * i) * math.sin(ph * 1.0 + 1.2)]))
+            self.rot(bone, keys, 'lin')
+        for bone in list(self.bones):
+            if bone not in HAS:
+                del self.bones[bone]
         return super().compile()
 
 
-def ghost(name, length, loop, wings=None):
+def has_bones():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/main/resources/assets/papon/geo/entity/finale_ghost.geo.json')) as f:
+        return {b['name'] for b in json.load(f)['minecraft:geometry'][0]['bones']}
+
+
+HAS = has_bones()
+
+
+def ghost(name, length, loop, wings=None, trail=5, lively=1.0, streams=None):
     a = GB(name, length, loop)
+    a.trail, a.lively, a.streams = trail, lively, streams
     for side in ('r', 'l'):
         a.scale('wing_' + side, [(0, SHOWN)], 'lin')
     if wings is None:
@@ -67,7 +112,7 @@ def wave(t0, t1, step, a, b):
 
 
 def stepping(a, t0, t1, cycle, swing, bob=0.8, sway=4):
-    """Legs walking from t0 to t1 (a step every half cycle), the body bobbing on each, a sway."""
+    """Legs walking from t0 to t1 (a step every half cycle), the body bobbing on each, a sway (the mourners: he has no legs)."""
     n = max(1, int(round((t1 - t0) / cycle)))
     cyc = (t1 - t0) / n
     lr, ll, root, tz = [], [], [], []
@@ -83,375 +128,490 @@ def stepping(a, t0, t1, cycle, swing, bob=0.8, sway=4):
     return lr, ll, root, tz
 
 
+def shake(t0, t1, base, d, step=0.07):
+    """base trembling by +-d from t0 to t1."""
+    return [(round(t0 + step * i, 3), [b + (x if i % 2 else -x) for b, x in zip(base, d)]) for i in range(int((t1 - t0) / step) + 1)]
+
+
 def g_stuck():
-    """RISE..POP (2.3 s): his head comes out of the photo and sticks at the shoulders: squeezed thin by the frame, three heaves
-    (squeak, squeak, squeak: Ofrenda.CUES at 0.6, 1.15, 1.7 s), arms flapping at his sides, his legs kicking behind him."""
-    a = ghost('g_stuck', ticks(46), 'hold')
-    heaves = [0.6, 1.15, 1.7]
-    sx = [(0, [0.25, 0.5, 0.25]), (0.35, [0.72, 0.95, 0.72], 'easeOutQuad')]
-    for h in heaves:
-        sx += [(h - 0.12, [0.66, 1.12, 0.66], 'easeInQuad'), (h, [0.9, 0.9, 0.9], 'easeOutBack'), (h + 0.18, [0.74, 1.0, 0.74])]
-    sx += [(2.3, [0.7, 1.08, 0.7])]
-    a.scale('root', sx, 'lin')
-    a.pos('root', [(0, [0, 0, 4]), (0.35, [0, 0, 2]), (0.6, [0, 0, 1.2]), (1.15, [0, 0, 0.6]), (1.7, [0, 0, 0]), (2.3, [0, 0, -0.6])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0])] + [(round(0.4 + 0.11 * i, 3), [6, 0, 12 if i % 2 else -12]) for i in range(17)] + [(2.3, [10, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [0, 0, 20])] + [(round(0.4 + 0.09 * i, 3), [-20, 0, 70 if i % 2 else 30]) for i in range(21)] + [(2.3, [-30, 0, 60])], 'lin')
-    a.rot('arm_l', [(0, [0, 0, -20])] + [(round(0.4 + 0.09 * i, 3), [-20, 0, -30 if i % 2 else -70]) for i in range(21)] + [(2.3, [-30, 0, -60])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 0])] + [(round(0.4 + 0.075 * i, 3), [50 if i % 2 else 10, 0, 0]) for i in range(25)] + [(2.3, [30, 0, 0])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, 0])] + [(round(0.4 + 0.075 * i, 3), [10 if i % 2 else 50, 0, 0]) for i in range(25)] + [(2.3, [30, 0, 0])], 'lin')
-    a.rot('wisps', wave(0, 2.3, 0.1, [0, 0, 20], [0, 0, -20]), 'lin')
+    """RISE..STUCK_LINE (1.6 s): his head comes out of the photo and sticks at the shoulders: squeezed thin by the frame, two heaves
+    (Ofrenda.CUES at 0.4 and 0.95 s), his arms flapping at his sides."""
+    a = ghost('g_stuck', ticks(32), 'hold', lively=2.2)
+    a.scale('root', [(0, [0.12, 0.3, 0.12]), (0.22, [0.66, 1.05, 0.66], 'easeOutBack'), (0.4, [0.8, 0.88, 0.8], 'easeOutBack'), (0.6, [0.68, 1.0, 0.68]),
+                     (0.83, [0.62, 1.14, 0.62], 'easeInQuad'), (0.95, [0.84, 0.86, 0.84], 'easeOutBack'), (1.2, [0.7, 1.0, 0.7]), (1.6, [0.7, 1.0, 0.7])], 'lin')
+    a.pos('root', [(0, [0, 0, 5]), (0.22, [0, 0, 2.5], 'easeOutBack'), (0.95, [0, 0, 1]), (1.6, [0, 0, 1])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0])] + [(round(0.3 + 0.11 * i, 3), [8, 0, 11 if i % 2 else -11]) for i in range(8)] + [(1.3, [6, 0, 0]), (1.6, [4, 0, 0])], 'lin')
+    for arm, s in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [0, 0, 20 * s])] + [(round(0.3 + 0.09 * i, 3), [-20, 0, (70 if i % 2 else 26) * s]) for i in range(10)] + [(1.3, [-10, 0, 30 * s]), (1.6, [-10, 0, 24 * s])], 'lin')
+    a.rot('wisps', wave(0, 1.2, 0.1, [0, 0, 20], [0, 0, -20]) + [(1.6, [0, 0, 0])], 'lin')
+    return a
+
+
+def g_entrance():
+    """STUCK_LINE..POP (4.4 s): stuck fast in the frame, and perfectly polite about it. "One moment, please!" (0.4): a hand wriggled
+    out, one finger up. "I am making..." (1.65) heaving sideways; "an EN-TRANCE!" (2.5) he swells, the hands on the frame's sides...
+    and everything squeezed down tight like a spring (3.5-4.4), quivering."""
+    a = ghost('g_entrance', ticks(88), 'hold', lively=2.0)
+    a.scale('root', [(0, [0.7, 1.0, 0.7]), (0.4, [0.74, 1.04, 0.74], 'easeOutBack'), (1.5, [0.72, 1.0, 0.72]), (1.75, [0.66, 1.1, 0.66]), (1.95, [0.8, 0.9, 0.8], 'easeOutBack'),
+                     (2.2, [0.66, 1.1, 0.66]), (2.4, [0.82, 0.9, 0.82], 'easeOutBack'), (3.2, [0.78, 1.08, 0.78], 'easeInOutSine')]
+            + [(3.55, [0.86, 0.66, 0.86], 'easeInOutSine')] + [(round(3.6 + 0.06 * i, 3), [0.86 + (0.03 if i % 2 else -0.03), 0.62 - 0.006 * i, 0.86]) for i in range(13)] + [(4.4, [0.9, 0.52, 0.9])], 'lin')
+    a.pos('root', [(0, [0, 0, 1]), (3.3, [0, 0, 1]), (3.6, [0, 0, 2.6], 'easeInOutSine'), (4.4, [0, 0, 3.2])], 'lin')
+    a.rot('arm_r', [(0, [-10, 0, 24]), (0.2, [-60, 0, 70], 'easeOutQuad'), (0.42, [-156, 0, 14], 'easeOutBack'), (0.75, [-150, 0, 22]), (1.05, [-156, 0, 12]), (1.45, [-152, 0, 16]),
+                    (1.7, [-40, 0, 60], 'easeInOutSine'), (2.5, [-46, 0, 76]), (3.3, [-30, 0, 96], 'easeOutBack'), (3.6, [-30, 0, 54]), (4.4, [-30, 0, 50])], 'lin')
+    a.rot('arm_l', [(0, [-10, 0, -24]), (1.5, [-16, 0, -34]), (1.7, [-40, 0, -60], 'easeInOutSine'), (2.5, [-46, 0, -76]), (3.3, [-30, 0, -96], 'easeOutBack'),
+                    (3.6, [-30, 0, -54]), (4.4, [-30, 0, -50])], 'lin')
+    a.rot('torso', [(0, [4, 0, 0]), (0.42, [2, 0, -7], 'easeOutBack'), (1.45, [2, 0, -5]), (1.75, [6, 0, 12], 'easeInOutSine'), (1.95, [6, 0, -12], 'easeInOutSine'),
+                    (2.2, [6, 0, 12], 'easeInOutSine'), (2.5, [-8, 0, 0], 'easeOutBack'), (3.3, [-12, 0, 0]), (3.6, [14, 0, 0], 'easeInOutSine'), (4.4, [18, 0, 0])], 'lin')
+    a.rot('wisps', [(0, [0, 0, 0]), (3.5, [0, 0, 0])] + wave(3.6, 4.4, 0.08, [0, 0, 26], [0, 0, -26]), 'lin')
     return a
 
 
 def g_pop():
-    """POP..LAND (0.9 s): out like a cork: stretched long, a double pirouette in the air (arms out, legs together, wings opening
-    from 0.5 s), landing in a squash on LAND."""
-    a = ghost('g_pop', ticks(18), 'hold', [(0, FOLD, None), (0.5, FOLD, None), (0.9, SPREAD, 'easeOutBack')])
-    a.scale('root', [(0, [0.7, 1.08, 0.7]), (0.08, [0.8, 1.35, 0.8], 'easeOutQuad'), (0.3, [1, 1, 1]), (0.78, [1, 1, 1]),
-                     (0.9, [1.2, 0.8, 1.2], 'easeInQuad')], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (0.75, [0, 720, 0], 'easeOutQuad'), (0.9, [0, 720, 0])], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-30, 0, 60 * s]), (0.15, [0, 0, 100 * s], 'easeOutQuad'), (0.7, [0, 0, 96 * s]), (0.9, [-10, 0, 130 * s])], 'lin')
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [30, 0, 0]), (0.15, [0, 0, -4 * s]), (0.7, [0, 0, -4 * s]), (0.82, [-30, 0, 0]), (0.9, [0, 0, 14 * s])], 'lin')
-    a.rot('wisps', [(0, [0, 0, 30]), (0.3, [0, 0, -30]), (0.6, [0, 0, 20]), (0.9, [0, 0, -10])], 'lin')
+    """POP..POP+12 (0.6 s): out like a cork: stretched long, flat out like Superman, one fist first."""
+    a = ghost('g_pop', ticks(12), 'hold', [(0, FOLD, None), (0.45, FOLD, None), (0.6, SPREAD, None)], streams=[(0, 4), (0.15, 26), (0.6, 22)], lively=0.6)
+    a.scale('root', [(0, [0.7, 0.8, 0.7]), (0.07, [0.72, 1.7, 0.72], 'easeOutQuad'), (0.3, [1.02, 1.06, 1.02]), (0.6, [1, 1, 1])], 'lin')
+    a.rot('root', [(0, [10, 0, 0]), (0.07, [64, 0, 0], 'easeOutQuad'), (0.35, [40, 0, 0]), (0.6, [52, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 40]), (0.08, [-176, 0, 6], 'easeOutQuad'), (0.6, [-176, 0, 6])], 'lin')
+    a.rot('arm_l', [(0, [-30, 0, -40]), (0.08, [30, 0, -14], 'easeOutQuad'), (0.6, [24, 0, -14])], 'lin')
+    a.rot('wisps', [(0, [30, 0, 0]), (0.6, [40, 0, 0])], 'lin')
+    return a
+
+
+def g_fly():
+    """POP+12..LAND-2 (2.2 s): his lap of honour: flat out, wings wide, a barrel roll (0.3-0.9), waving to the crowd as he goes by the
+    moon (1.0-1.5), then a dive, arms back."""
+    a = ghost('g_fly', ticks(44), 'hold', [(0, SPREAD, None), (0.35, ([0, 20, -8], [10, 10, 10]), None), (0.7, SPREAD, None), (1.1, ([0, 10, -4], [8, 8, 8]), None), (1.5, SPREAD, None),
+                                           (1.75, FOLD, 'easeInQuad'), (2.2, SPREAD, 'easeOutBack')],
+              streams=[(0, 20), (1.6, 20), (1.9, 26), (2.2, 4)], lively=0.8)
+    a.rot('root', [(0, [52, 0, 0]), (0.3, [56, 0, 0]), (0.9, [56, 360, 0], 'easeInOutSine'), (1.15, [26, 360, 0], 'easeInOutSine'), (1.5, [26, 360, 0]), (1.75, [70, 360, 0], 'easeInOutSine'),
+                   (2.0, [40, 360, 0]), (2.2, [-6, 360, 0], 'easeOutQuad')], 'lin')
+    a.rot('arm_r', [(0, [-176, 0, 6]), (0.9, [-176, 0, 6]), (1.05, [-150, 0, 40], 'easeOutBack'), (1.15, [-150, 0, 14]), (1.25, [-150, 0, 46]), (1.35, [-150, 0, 14]), (1.45, [-150, 0, 46]),
+                    (1.75, [36, 0, 16], 'easeInOutSine'), (2.2, [-10, 0, 124], 'easeOutBack')], 'lin')
+    a.rot('arm_l', [(0, [24, 0, -14]), (0.3, [0, 0, -60]), (0.9, [0, 0, -60]), (1.1, [-50, 40, 0], 'easeInOutSine'), (1.5, [-50, 40, 0]), (1.75, [36, 0, -16], 'easeInOutSine'), (2.2, [-10, 0, -124], 'easeOutBack')], 'lin')
+    a.rot('wisps', wave(0, 2.1, 0.1, [36, 0, 8], [44, 0, -8]), 'lin')
     return a
 
 
 def g_tada():
-    """LAND..PREEN (1.2 s): TA-DA. Feet planted wide, one heel out, arms flung up in a V with jazz hands, chest out, wings spread
-    (folded again from 0.7 s); eyebrows waggling (the face)."""
-    a = ghost('g_tada', ticks(24), 'hold', [(0, SPREAD, None), (0.7, SPREAD, None), (1.2, FOLD, 'easeInOutSine')])
-    a.scale('root', [(0, [1.2, 0.8, 1.2]), (0.12, [0.92, 1.1, 0.92], 'easeOutBack'), (0.3, [1, 1, 1]), (1.2, [1, 1, 1])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.2, [1.06, 1.03, 1.06], 'easeOutBack'), (1.2, [1.04, 1.02, 1.04])], 'lin')
+    """LAND-2..SHOCK+4 (6.3 s): TA-DAAA. Arms flung up in a V, jazz hands, chest out, wings wide. He holds it. Holds it (the jazz hands
+    peter out, 1.2-2.2). His eyes go left, right (the face). The arms sink an inch (3.7)... and he tries again: smaller, hopeful:
+    "ta-da?" (4.4), one hand only, a wiggle of the fingers. Then the screams (6.1): he lights up."""
+    a = ghost('g_tada', ticks(126), 'hold', [(0, SPREAD, None), (3.4, SPREAD, None), (4.2, ([0, 20, -6], [14, 14, 14]), 'easeInOutSine'), (4.45, SPREAD, 'easeOutBack'), (5.4, ([0, 10, 4], [4, 4, 4]), None),
+                                             (6.1, ([0, 12, 2], [6, 6, 6]), None), (6.3, SPREAD, 'easeOutBack')], lively=1.2)
+    a.scale('root', [(0, [1.0, 1.05, 1.0]), (0.1, [1.24, 0.76, 1.24], 'easeOutQuad'), (0.26, [0.9, 1.14, 0.9], 'easeOutBack'), (0.45, [1, 1, 1]), (4.3, [1, 0.97, 1]), (4.45, [0.97, 1.05, 0.97], 'easeOutBack'),
+                     (4.7, [1, 1, 1]), (6.3, [1, 1, 1])], 'lin')
     for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-10, 0, 130 * s]), (0.12, [-14, 0, 148 * s], 'easeOutBack')]
-              + [(round(0.2 + 0.06 * i, 3), [-14, 4 * (1 if i % 2 else -1), (148 + (4 if i % 2 else -4)) * s]) for i in range(14)]
-              + [(1.2, [-20, 0, 140 * s])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 14]), (0.12, [0, 0, 18]), (1.2, [0, 0, 18])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -14]), (0.12, [-20, 0, -26], 'easeOutBack'), (1.2, [-20, 0, -26])], 'lin')
-    a.rot('torso', [(0, [10, 0, 0]), (0.15, [-10, 0, 0], 'easeOutBack'), (1.2, [-8, 0, 3])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.15, [0, 0.6, 0], 'easeOutQuad'), (0.3, [0, 0, 0]), (1.2, [0, 0, 0])], 'lin')
+        jazz = [(round(0.3 + 0.06 * i, 3), [-14, 5 * (1 if i % 2 else -1), (150 + (5 if i % 2 else -5)) * s]) for i in range(16)]
+        slow = [(1.45, [-14, 3, 150 * s]), (1.7, [-14, -3, 148 * s]), (2.05, [-14, 2, 149 * s]), (3.6, [-14, 0, 147 * s]), (4.2, [-16, 0, 118 * s], 'easeInOutSine')]
+        again = ([(4.45, [-18, 0, 146 * s], 'easeOutBack')] + [(round(4.55 + 0.08 * i, 3), [-18, 5 * (1 if i % 2 else -1), 144 * s]) for i in range(6)] + [(5.2, [-18, 0, 142 * s]), (6.1, [-18, 0, 134 * s])]
+                 if s > 0 else [(4.45, [-30, 0, 70 * s], 'easeInOutSine'), (6.1, [-30, 0, 62 * s])])
+        a.rot(arm, [(0, [-10, 0, 124 * s]), (0.1, [-10, 0, 100 * s]), (0.24, [-14, 0, 156 * s], 'easeOutBack')] + jazz + slow + again + [(6.3, [-14, 0, 120 * s], 'easeOutBack')], 'lin')
+    a.rot('torso', [(0, [14, 0, 0]), (0.1, [18, 0, 0]), (0.26, [-13, 0, 0], 'easeOutBack'), (3.4, [-10, 0, 0]), (4.2, [-2, 0, 0], 'easeInOutSine'), (4.45, [-6, 0, -9], 'easeOutBack'), (6.1, [-3, 0, -7]),
+                    (6.3, [-10, 0, 0], 'easeOutBack')], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.3, [1.07, 1.04, 1.07], 'easeOutBack'), (3.4, [1.05, 1.03, 1.05]), (4.2, [1, 0.98, 1]), (6.1, [1, 1, 1]), (6.3, [1.06, 1.04, 1.06])], 'lin')
+    a.rot('wisps', [(0, [0, 0, 30]), (0.2, [0, 0, -24]), (0.4, [0, 0, 14]), (0.6, [0, 0, 0]), (6.3, [0, 0, 0])], 'lin')
     return a
 
 
 def g_preen():
-    """PREEN..BOW (3.2 s): the screaming is an ovation. A hand on his heart, swaying, bashful; "Please, please..." (from 0.5 s) the
-    right hand patting the air down twice; "...no applause" a little flick of the wrist away; then he smooths his three hairs back,
-    chin up. A coy toe tap."""
-    a = ghost('g_preen', 3.2, 'hold')
-    a.rot('arm_l', [(0, [-20, 0, -40]), (0.35, [-62, 44, 0], 'easeOutBack'), (2.7, [-62, 44, 0]), (3.2, [-10, 10, -10], 'easeInOutSine')], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 40]), (0.45, [-74, -14, 18], 'easeInOutSine'),
-                    (0.62, [-62, -14, 18]), (0.78, [-78, -14, 18]), (0.95, [-62, -14, 18]), (1.1, [-78, -14, 18]),   # please, please
-                    (1.4, [-60, -10, 20]), (1.6, [-56, 30, 78], 'easeOutBack'), (1.85, [-50, 26, 74]),             # no applause (flick)
-                    (2.2, [-168, -10, 46], 'easeInOutSine'), (2.55, [-150, 0, 78], 'easeInOutSine'),             # smooths his hair
-                    (3.2, [-14, 0, 10], 'easeInOutSine')], 'lin')
-    a.rot('torso', [(0, [-8, 0, 0]), (0.4, [4, 10, -5], 'easeInOutSine'), (0.9, [4, -8, 5], 'easeInOutSine'), (1.4, [2, 8, -4], 'easeInOutSine'),
-                    (1.8, [0, -6, 3]), (2.3, [-6, 0, 0], 'easeInOutSine'), (2.7, [-10, 0, 0]), (3.2, [-6, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 6]), (0.5, [0, 0, 4]), (0.62, [-18, 0, 4]), (0.74, [0, 0, 4]), (0.86, [-18, 0, 4]), (0.98, [0, 0, 4]),
-                    (3.2, [0, 0, 4])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -6]), (3.2, [0, 0, -4])], 'lin')
-    a.rot('hair', [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.45, [0, 0, -16], 'easeOutQuad'), (2.7, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1.04, 1.02, 1.04]), (0.6, [1.0, 1.0, 1.0]), (2.6, [1.0, 1.0, 1.0]), (2.9, [1.05, 1.04, 1.05], 'easeOutBack'),
-                     (3.2, [1.03, 1.02, 1.03])], 'lin')
+    """SHOCK+4..BOW (4.9 s; the line from 1.3 s): it's an ovation. A hand flung to his heart (0.2), overcome, swooning back; "Ohhh, thank
+    you!" (1.35) a kiss blown to the right; "Thank you!" (2.25) one to the left; "Please!" (2.9) patting the air down; "No applause!"
+    (3.6) the hand cupped behind his ear for more."""
+    a = ghost('g_preen', ticks(98), 'hold', [(0, SPREAD, None), (0.5, FOLD, 'easeInOutSine'), (4.9, FOLD, None)], lively=1.5)
+    a.rot('arm_l', [(0, [-14, 0, -120]), (0.28, [-66, 48, 0], 'easeOutBack'), (2.1, [-66, 48, 0]), (2.2, [-128, 44, 0], 'easeInOutSine'), (2.42, [-96, 0, -50], 'easeOutBack'), (2.75, [-90, 0, -60]),
+                    (3.0, [-70, 10, -20], 'easeInOutSine'), (3.12, [-56, 10, -20]), (3.26, [-72, 10, -20]), (3.4, [-56, 10, -20]), (3.65, [-50, 44, 0], 'easeInOutSine'), (4.9, [-50, 44, 0])], 'lin')
+    a.rot('arm_r', [(0, [-14, 0, 120]), (0.3, [-118, -10, 50], 'easeOutBack'), (1.1, [-124, -20, 34]), (1.35, [-128, -44, 0], 'easeInOutSine'), (1.62, [-96, 0, 50], 'easeOutBack'), (2.0, [-90, 0, 64]),
+                    (2.75, [-20, 0, 18], 'easeInOutSine'), (3.0, [-70, -10, 20], 'easeInOutSine'), (3.12, [-56, -10, 20]), (3.26, [-72, -10, 20]), (3.4, [-56, -10, 20]),
+                    (3.72, [-146, 24, 34], 'easeOutBack'), (4.1, [-150, 24, 38]), (4.5, [-146, 24, 32]), (4.9, [-100, 0, 40], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [-8, 0, 0]), (0.3, [-18, 0, 8], 'easeOutBack'), (1.1, [-12, 6, 5]), (1.62, [8, 28, 4], 'easeOutBack'), (2.1, [2, 18, 2]), (2.42, [8, -28, -4], 'easeOutBack'), (2.75, [4, -18, -2]),
+                    (3.0, [6, 0, 0], 'easeInOutSine'), (3.72, [10, -24, -10], 'easeOutBack'), (4.5, [12, -26, -12]), (4.9, [-4, 0, 0], 'easeInOutSine')], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (1.2, [0, 0, 5]), (2.2, [0, 0, -5]), (3.2, [0, 0, 3]), (4.9, [0, 0, 0])])
+    a.scale('body', [(0, [1.05, 1.03, 1.05]), (0.4, [1.0, 1.08, 1.0], 'easeOutBack'), (1.2, [1, 1, 1]), (4.9, [1, 1, 1])], 'lin')
     return a
 
 
 def g_bow():
-    """BOW..FAINT_LANDS+2 (2.2 s): the grand bow. Wings spread (0.2-0.6), the right foot back, the right hand sweeps a full circle
-    to his middle, the left out to the side, down to the waist and held there, eyes shut (the face), and up again as the big one
-    goes over (1.5 s), wings folding."""
+    """BOW..FAINT_LANDS+2 (2.2 s): the grand bow. Wings spread, the right hand sweeps a full circle to his middle, the left out behind, all
+    the way down (his three hairs sweeping the ground) and held there; up again as the big one goes over (1.5 s)."""
     a = ghost('g_bow', 2.2, 'hold', [(0, FOLD, None), (0.2, FOLD, None), (0.6, SPREAD, 'easeOutBack'), (1.6, SPREAD, None),
-                                     (2.2, FOLD, 'easeInOutSine')])
-    a.rot('arm_r', [(0, [-14, 0, 10]), (0.25, [-160, 0, 40], 'easeOutQuad'), (0.45, [-100, 0, 100], 'easeInOutSine'),
+                                     (2.2, FOLD, 'easeInOutSine')], streams=[(0, 5), (0.75, 22), (1.4, 22), (1.8, 5), (2.2, 5)])
+    a.rot('arm_r', [(0, [-100, 0, 40]), (0.25, [-160, 0, 40], 'easeOutQuad'), (0.45, [-100, 0, 100], 'easeInOutSine'),
                     (0.7, [-50, -64, 10], 'easeInOutSine'), (1.4, [-50, -64, 10]), (1.8, [-20, 0, 20], 'easeInOutSine'), (2.2, [-14, 0, 12])], 'lin')
-    a.rot('arm_l', [(0, [-10, 10, -10]), (0.45, [-30, 0, -70], 'easeInOutSine'), (0.7, [-20, 0, -86]), (1.4, [-20, 0, -86]),
+    a.rot('arm_l', [(0, [-50, 44, 0]), (0.45, [-30, 0, -70], 'easeInOutSine'), (0.7, [20, 0, -96]), (1.4, [20, 0, -96]),
                     (1.8, [-10, 0, -20], 'easeInOutSine'), (2.2, [-6, 0, -10])], 'lin')
-    a.rot('torso', [(0, [-6, 0, 0]), (0.3, [-12, 0, 0], 'easeOutQuad'), (0.75, [58, 0, 0], 'easeInOutSine'), (1.4, [58, 0, 0]),
-                    (1.75, [-4, 0, 0], 'easeOutBack'), (2.2, [0, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 4]), (0.5, [30, 0, 0], 'easeInOutSine'), (1.4, [30, 0, 0]), (1.8, [0, 0, 4]), (2.2, [0, 0, 4])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -4]), (0.6, [-12, 0, -4], 'easeInOutSine'), (1.4, [-12, 0, -4]), (1.8, [0, 0, -4]), (2.2, [0, 0, -4])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.75, [0, -0.8, 0.6], 'easeInOutSine'), (1.4, [0, -0.8, 0.6]), (1.8, [0, 0, 0]), (2.2, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [-4, 0, 0]), (0.3, [-16, 0, 0], 'easeOutQuad'), (0.75, [74, 0, 0], 'easeInOutSine'), (1.4, [78, 0, 0]),
+                    (1.75, [-6, 0, 0], 'easeOutBack'), (2.2, [0, 0, 0])], 'lin')
+    a.rot('wisps', [(0, [0, 0, 0]), (0.8, [60, 0, 0]), (1.4, [70, 0, 0]), (1.8, [-30, 0, 0]), (2.2, [0, 0, 0])])
+    a.pos('root', [(0, [0, 0, 0]), (0.75, [0, 1.5, 1.5], 'easeInOutSine'), (1.4, [0, 1.5, 1.5]), (1.8, [0, 0, 0]), (2.2, [0, 0, 0])], 'lin')
     return a
 
 
 def g_glance():
-    """(0.8 s) He comes up out of the bow to find the big one flat on its back: leaning over to look, a finger to his chin."""
-    a = ghost('g_glance', 0.8, 'hold')
-    a.rot('torso', [(0, [0, 0, 0]), (0.35, [12, 0, 10], 'easeOutQuad'), (0.8, [12, 0, 12])], 'lin')
-    a.rot('arm_r', [(0, [-14, 0, 12]), (0.35, [-118, -34, 0], 'easeInOutSine'), (0.8, [-120, -34, 0])], 'lin')
-    a.rot('arm_l', [(0, [-6, 0, -10]), (0.35, [-56, 40, 0], 'easeInOutSine'), (0.8, [-56, 40, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 4]), (0.8, [0, 0, 4])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -4]), (0.3, [-14, 0, -4]), (0.8, [-14, 0, -4])], 'lin')
+    """(1.0 s) One of them is flat on its back: leaning over to look, a finger to his chin."""
+    a = ghost('g_glance', 1.0, 'hold')
+    a.rot('torso', [(0, [0, 0, 0]), (0.35, [14, 0, 14], 'easeOutBack'), (1.0, [16, 0, 16])], 'lin')
+    a.rot('arm_r', [(0, [-14, 0, 12]), (0.35, [-118, -34, 0], 'easeInOutSine'), (1.0, [-120, -34, 0])], 'lin')
+    a.rot('arm_l', [(0, [-6, 0, -10]), (0.35, [-56, 40, 0], 'easeInOutSine'), (1.0, [-56, 40, 0])], 'lin')
+    return a
+
+
+def g_glide():
+    """1.2 s loop. Getting about: leaning into it, the arms trailing loose, the tail streaming behind."""
+    a = ghost('g_glide', 1.2, True, trail=17, lively=0.8)
+    a.rot('torso', [(0, [22, 0, 4]), (0.6, [22, 0, -4]), (1.2, [22, 0, 4])])
+    a.rot('arm_r', [(0, [26, 0, 22]), (0.6, [32, 0, 30]), (1.2, [26, 0, 22])])
+    a.rot('arm_l', [(0, [32, 0, -30]), (0.6, [26, 0, -22]), (1.2, [32, 0, -30])])
+    return a
+
+
+def g_pat():
+    """PAT-2..DEAD-8 (1.8 s): there, there: a hand down on the small one's head (0.75 s)... and right through it. A look at the hand.
+    Again (1.4), firmer: right through, to the shoulder; he nearly topples in after it."""
+    a = ghost('g_pat', ticks(36), 'hold')
+    a.rot('arm_l', [(0, [20, 0, -20]), (0.42, [-128, 0, -6], 'easeOutQuad'), (0.75, [-72, 14, 0], 'easeInQuad'), (0.9, [-34, 14, 0], 'easeOutQuad'), (1.2, [-134, 0, -6], 'easeInOutSine'),
+                    (1.425, [-72, 14, 0], 'easeInQuad'), (1.575, [-20, 14, 0], 'easeOutQuad'), (1.8, [-30, 0, -4])], 'lin')
+    a.rot('arm_r', [(0, [20, 0, 20]), (0.45, [-40, -34, 0]), (1.425, [-40, -34, 0]), (1.575, [-20, 0, 70], 'easeOutBack'), (1.8, [-20, 0, 50])], 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.42, [8, 0, 8]), (0.75, [26, 0, 4], 'easeInQuad'), (0.93, [32, 0, 6]), (1.2, [8, 0, 4]), (1.425, [28, 0, 5], 'easeInQuad'), (1.605, [46, 0, -12], 'easeOutQuad'),
+                    (1.8, [20, 0, -4], 'easeInOutSine')], 'lin')
+    return a
+
+
+def g_dead():
+    """DEAD-8..FANTASTIC-4 (3.35 s): he brings the hand up before his eyes (0.4), turns it over; "Huh." (0.65); pokes the other hand
+    through it (1.1-1.5), out, in; "I am... dead." (1.8) the hands sink; he looks at us."""
+    a = ghost('g_dead', ticks(67), 'hold', lively=0.7)
+    a.rot('arm_r', [(0, [-30, 0, 4]), (0.4, [-112, -26, 0], 'easeInOutSine'), (0.65, [-112, -10, 0]), (0.9, [-112, -34, 0]), (1.7, [-112, -26, 0]), (2.5, [-20, 0, 10], 'easeInOutSine'), (3.35, [-12, 0, 10])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -50]), (0.6, [-20, 0, -14]), (1.0, [-104, 6, -18], 'easeInOutSine'), (1.16, [-106, 44, 0], 'easeInQuad'), (1.3, [-104, 10, -12]), (1.46, [-106, 48, 0], 'easeInQuad'), (1.7, [-104, 20, -8]),
+                    (2.5, [-20, 0, -10], 'easeInOutSine'), (3.35, [-12, 0, -10])], 'lin')
+    a.rot('torso', [(0, [20, 0, 4]), (0.4, [10, 0, 0], 'easeInOutSine'), (0.65, [6, 0, 8], 'easeOutBack'), (1.7, [12, 0, 4]), (2.0, [0, 0, 0], 'easeInOutSine'), (2.5, [4, 0, 0]), (3.35, [4, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.8, [1.02, 1.03, 1.02]), (2.6, [1.04, 0.94, 1.04], 'easeInOutSine'), (3.35, [1.04, 0.94, 1.04])], 'lin')
+    return a
+
+
+def g_vain():
+    """FANTASTIC-4..SWOOP2 (2.85 s): "...and I STILL..." (0.4) he brightens, swells, smooths his three hairs back; "look FANTASTIC!"
+    (1.3) hand on the hip, the other arm thrown up, chin up, wings half out: a pose. A shimmy (1.9-2.5)."""
+    half = ([0, 20, 4], [10, 10, 10])
+    a = ghost('g_vain', ticks(57), 'hold', [(0, FOLD, None), (1.2, FOLD, None), (1.5, half, 'easeOutBack'), (2.5, half, None), (2.85, FOLD, 'easeInOutSine')], lively=1.4)
+    a.scale('body', [(0, [1.04, 0.94, 1.04]), (0.35, [1.0, 1.1, 1.0], 'easeOutBack'), (1.5, [1.06, 1.04, 1.06], 'easeOutBack'), (2.85, [1.02, 1.01, 1.02])], 'lin')
+    a.rot('arm_r', [(0, [-12, 0, 10]), (0.4, [-160, -24, 20], 'easeInOutSine'), (0.95, [-172, 10, 70], 'easeInOutSine'), (1.2, [-90, 0, 50]), (1.5, [-20, 0, 152], 'easeOutBack'), (2.5, [-20, 0, 148]), (2.85, [0, 0, 60])], 'lin')
+    a.rot('arm_l', [(0, [-12, 0, -10]), (0.5, [-10, 0, -24]), (1.3, [10, 0, -40]), (1.5, [26, 60, -44], 'easeOutBack'), (2.5, [26, 60, -44]), (2.85, [0, 0, -30])], 'lin')
+    a.rot('torso', [(0, [4, 0, 0]), (0.35, [-8, 0, 0], 'easeOutBack'), (0.95, [-10, -14, 4]), (1.3, [4, 10, 0]), (1.5, [-12, 18, -8], 'easeOutBack')]
+          + [(round(1.9 + 0.1 * i, 3), [-12, 18, -8 + (5 if i % 2 else -3)]) for i in range(6)] + [(2.6, [-10, 14, -6]), (2.85, [6, 0, 0])], 'lin')
+    a.rot('hair', [(0, [0, 0, 0]), (0.6, [0, 0, 0]), (0.95, [-12, 0, 0]), (1.2, [0, 0, 0])])
+    a.rot('wisps', [(0, [0, 0, 0]), (0.55, [0, 0, 0]), (0.9, [-60, 0, 0], 'easeInOutSine'), (1.2, [14, 0, 0], 'easeOutBack'), (1.4, [0, 0, 0])])
+    return a
+
+
+def g_candle():
+    """CANDLE-2..WISH (4.4 s): "A candle?" (0.7) leaning in, a finger at it; "...For ME?" (1.6) the hand to his chest, drawing back;
+    "Ohhh" (2.65) both hands to his cheeks, melting; "you shouldn't HAVE!" (3.15) a coy swat at the air."""
+    a = ghost('g_candle', ticks(86), 'hold', lively=1.3)
+    a.rot('arm_r', [(0, [10, 0, 16]), (0.5, [-84, 0, 8], 'easeOutBack'), (1.3, [-82, 0, 8]), (1.65, [-70, -46, 0], 'easeOutBack'), (2.35, [-70, -46, 0]), (2.65, [-138, -34, 0], 'easeOutBack'), (3.1, [-138, -34, 0]),
+                    (3.3, [-110, 0, 20]), (3.5, [-74, 0, 34], 'easeOutBack'), (3.75, [-100, 0, 18]), (4.3, [-80, -30, 0], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [10, 0, -16]), (0.5, [20, 0, -20]), (1.3, [10, 0, -20]), (1.7, [-40, 0, -40]), (2.65, [-138, 34, 0], 'easeOutBack'), (3.3, [-136, 34, 0]), (4.3, [-80, 30, 0], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [12, 0, 0]), (0.5, [26, 0, 6], 'easeOutBack'), (1.3, [24, 0, 6]), (1.65, [-10, 0, -4], 'easeOutBack'), (2.35, [-8, 0, -4]), (2.65, [4, 0, 10], 'easeInOutSine'), (2.95, [4, 0, -8], 'easeInOutSine'),
+                    (3.5, [2, 22, -8], 'easeOutBack'), (4.3, [12, 0, 0], 'easeInOutSine')], 'lin')
+    return a
+
+
+def g_wish():
+    """WISH..BLOW-8 (0.9 s): the hands clasped under his chin, eyes shut, a little wriggle: a wish."""
+    a = ghost('g_wish', ticks(18), 'hold', lively=1.2)
+    a.rot('arm_r', [(0, [-80, -30, 0]), (0.25, [-112, -36, 0], 'easeOutBack'), (0.9, [-112, -36, 0])], 'lin')
+    a.rot('arm_l', [(0, [-80, 30, 0]), (0.25, [-112, 36, 0], 'easeOutBack'), (0.9, [-112, 36, 0])], 'lin')
+    a.rot('torso', [(0, [12, 0, 0]), (0.3, [2, 0, 6], 'easeInOutSine'), (0.5, [2, 0, -6], 'easeInOutSine'), (0.7, [2, 0, 5], 'easeInOutSine'), (0.9, [0, 0, 0])], 'lin')
+    return a
+
+
+def g_blow():
+    """BLOW-8..BLOWN+14 (1.45 s): a huge breath in (to 0.4), and he blows it out (0.4-0.9), bending right to it; up again, pleased."""
+    a = ghost('g_blow', ticks(29), 'hold')
+    a.scale('body', [(0, [1, 1, 1]), (0.38, [1.16, 1.12, 1.16], 'easeInOutSine'), (0.5, [0.96, 0.98, 1.02], 'easeOutQuad'), (0.9, [0.92, 0.94, 0.94]), (1.2, [1, 1, 1], 'easeOutBack')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.38, [-18, 0, 0], 'easeInOutSine'), (0.5, [26, 0, 0], 'easeOutQuad'), (0.9, [32, 0, 0]), (1.25, [-4, 0, 0], 'easeInOutSine'), (1.45, [-4, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-112, -36, 0]), (0.38, [-40, 0, 40], 'easeInOutSine'), (0.5, [30, 0, 30], 'easeOutQuad'), (0.9, [30, 0, 30]), (1.45, [-10, 0, 14])], 'lin')
+    a.rot('arm_l', [(0, [-112, 36, 0]), (0.38, [-40, 0, -40], 'easeInOutSine'), (0.5, [30, 0, -30], 'easeOutQuad'), (0.9, [30, 0, -30]), (1.45, [-10, 0, -14])], 'lin')
+    return a
+
+
+def g_proud():
+    """BLOWN+14..CFAINT+10 (1.3 s): dusting his hands off: clap, clap; hands on his hips, a job well done."""
+    a = ghost('g_proud', ticks(26), 'hold')
+    for arm, s in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [-10, 0, 14 * s]), (0.2, [-84 + 12 * s, -34 * s, 0], 'easeInOutSine'), (0.32, [-84 - 12 * s, -34 * s, 0]), (0.44, [-84 + 12 * s, -34 * s, 0]), (0.56, [-84 - 12 * s, -34 * s, 0]),
+                    (0.85, [26, -60 * s, 44 * s], 'easeOutBack'), (1.3, [26, -60 * s, 44 * s])], 'lin')
+    a.rot('torso', [(0, [-4, 0, 0]), (0.3, [6, 0, 0]), (0.85, [-10, 0, 0], 'easeOutBack'), (1.3, [-8, 0, 0])], 'lin')
     return a
 
 
 def g_aside():
-    """EFFECT..SPOT (3.55 s): "It happens." a shrug, palms up (0-0.7); "I have that effect on people." brushing the dust off his
-    shoulder (1.0-1.8), the weight on one hip, chin up, and the wink to us at the end (the face), a finger-gun with it."""
-    a = ghost('g_aside', 3.55, 'hold')
-    a.rot('arm_r', [(0, [-120, -34, 0]), (0.3, [-40, 0, 64], 'easeOutBack'), (0.75, [-40, 0, 64]),
-                    (1.05, [-112, 50, 0], 'easeInOutSine'), (1.2, [-104, 56, 0]), (1.35, [-112, 50, 0]), (1.5, [-104, 56, 0]),
-                    (1.7, [-60, 0, 70], 'easeOutQuad'), (2.4, [-20, 0, 16], 'easeInOutSine'), (2.8, [-82, -20, 10], 'easeOutBack'),
-                    (3.1, [-86, -20, 10]), (3.55, [-30, 0, 14], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, [-56, 40, 0]), (0.3, [-40, 0, -64], 'easeOutBack'), (0.75, [-40, 0, -64]), (1.0, [-20, 20, -40], 'easeInOutSine'),
-                    (1.8, [-10, 30, -36]), (3.55, [-10, 30, -36])], 'lin')
-    a.pos('torso', [(0, [0, 0, 0]), (0.3, [0, 0.9, 0], 'easeOutBack'), (0.75, [0, 0.9, 0]), (1.0, [0, 0, 0], 'easeInOutSine'), (3.55, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [12, 0, 12]), (0.3, [-4, 0, -6], 'easeOutQuad'), (0.75, [-4, 0, -6]), (1.1, [-2, 14, 4]), (1.8, [-8, -6, -4]),
-                    (2.8, [-6, 0, -6]), (3.1, [0, 0, -8]), (3.55, [-4, 0, -4])], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (1.0, [0, 0, 0]), (1.4, [0, 0, 4], 'easeInOutSine'), (3.55, [0, 0, 4])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 4]), (1.4, [0, 0, -2]), (3.55, [0, 0, -2])], 'lin')
-    a.rot('leg_l', [(0, [-14, 0, -4]), (1.0, [0, 0, -4]), (1.4, [-10, 0, -16], 'easeInOutSine'), (3.55, [-10, 0, -16])], 'lin')
+    """EFFECT..SPOT (3.5 s): "It happens." (0.28) a shrug, palms up; "I have that effect on people." (1.2) brushing the dust off his
+    shoulder, leaning in to us on an elbow in mid-air, and the wink (2.65: the face) with a finger-gun."""
+    a = ghost('g_aside', ticks(70), 'hold')
+    a.rot('arm_r', [(0, [-120, -34, 0]), (0.3, [-40, 0, 64], 'easeOutBack'), (0.9, [-40, 0, 60]),
+                    (1.2, [-112, 50, 0], 'easeInOutSine'), (1.35, [-104, 56, 0]), (1.5, [-112, 50, 0]), (1.65, [-104, 56, 0]),
+                    (1.9, [-60, 0, 50], 'easeOutQuad'), (2.45, [-60, 0, 30]), (2.65, [-92, -14, 6], 'easeOutBack'), (2.78, [-108, -14, 6], 'easeOutQuad'), (2.95, [-90, -14, 6]),
+                    (3.5, [-30, 0, 14], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-56, 40, 0]), (0.3, [-40, 0, -64], 'easeOutBack'), (0.9, [-40, 0, -60]), (1.2, [10, 40, -40], 'easeInOutSine'), (3.5, [10, 40, -36])], 'lin')
+    a.pos('torso', [(0, [0, 0, 0]), (0.3, [0, 1.2, 0], 'easeOutBack'), (0.9, [0, 1.0, 0]), (1.15, [0, 0, 0], 'easeInOutSine'), (3.5, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [14, 0, 14]), (0.3, [-6, 0, -8], 'easeOutBack'), (0.9, [-4, 0, -6]), (1.2, [-2, 16, 6]), (1.8, [-8, -6, -4]),
+                    (2.45, [10, 0, 8], 'easeInOutSine'), (2.65, [6, 0, -10], 'easeOutBack'), (2.95, [4, 0, -10]), (3.5, [-4, 0, -4])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (1.2, [0, 0, 0]), (1.9, [0, 0, 8], 'easeInOutSine'), (3.0, [0, 0, 8]), (3.5, [0, 0, 0])], 'lin')
     return a
 
 
 def g_spot():
-    """SPOT (1.0 s): the glint. A double take over his shoulder at the altar, a finger up: "Oh?" (he turns round on 0.7-1.1)."""
-    a = ghost('g_spot', 1.0, 'hold')
-    a.rot('torso', [(0, [-4, 0, -4]), (0.12, [-4, 30, 0], 'easeOutQuad'), (0.25, [-4, 0, 0], 'easeInQuad'), (0.42, [-8, 46, 0], 'easeOutBack'),
-                    (1.0, [-4, 20, 0])], 'lin')
-    a.rot('arm_r', [(0, [-30, 0, 14]), (0.42, [-150, -20, 10], 'easeOutBack'), (1.0, [-140, -20, 10])], 'lin')
-    a.rot('arm_l', [(0, [-10, 30, -36]), (0.4, [-30, 30, -20]), (1.0, [-30, 30, -20])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, -2]), (1.0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [-10, 0, -16]), (0.3, [0, 0, -4]), (1.0, [0, 0, -4])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.42, [0, 1.0, 0], 'easeOutQuad'), (0.6, [0, 0, 0], 'easeInQuad'), (1.0, [0, 0, 0])], 'lin')
+    """SPOT..STRUT (1.2 s): the glint. A double take over his shoulder (0.12 a glance, back; 0.42 the look), a finger up: "Oh?", both
+    hands to his mouth: for ME?"""
+    a = ghost('g_spot', ticks(24), 'hold')
+    a.rot('torso', [(0, [-4, 0, -4]), (0.12, [-4, 30, 0], 'easeOutQuad'), (0.25, [-4, 0, 0], 'easeInQuad'), (0.42, [-12, 50, 0], 'easeOutBack'), (0.7, [-4, 10, 0]), (1.2, [4, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 14]), (0.42, [-156, -10, 16], 'easeOutBack'), (0.75, [-150, -10, 16]), (0.95, [-126, -36, 0], 'easeInOutSine'), (1.2, [-126, -36, 0])], 'lin')
+    a.rot('arm_l', [(0, [10, 40, -36]), (0.42, [-30, 0, -50], 'easeOutBack'), (0.75, [-30, 0, -40]), (0.95, [-126, 36, 0], 'easeInOutSine'), (1.2, [-126, 36, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.42, [0, 3.0, 0], 'easeOutBack'), (0.8, [0, 1, 0]), (1.2, [0, 0, 0])], 'lin')
     return a
 
 
-def g_strut():
-    """0.65 s loop. The strut: chest out, hips swinging, a little bounce on every step, arms swinging wide and loose."""
-    a = ghost('g_strut', 0.65, True)
-    lr, ll, root, tz = stepping(a, 0, 0.65, 0.65, 30, bob=1.0, sway=6)
-    a.rot('leg_r', lr)
-    a.rot('leg_l', ll)
-    a.pos('root', root)
-    a.rot('torso', [(t, [-8, 12 * (1 if v[2] > 0 else -1), v[2]]) for t, v in tz])
-    a.rot('arm_r', [(0, [34, 0, 16]), (0.325, [-40, 0, 22]), (0.65, [34, 0, 16])])
-    a.rot('arm_l', [(0, [-40, 0, -22]), (0.325, [34, 0, -16]), (0.65, [-40, 0, -22])])
-    a.scale('body', [(0, [1.04, 1.02, 1.04])], 'lin')
+def g_beckon():
+    """STRUT+24..READ (1.9 s): at the altar: up with the sleeves he hasn't got; one finger: come to papa (0.5 = TAKE: its ghost comes
+    up); drawing it up out of there with both hands like a snake charmer, and round with it."""
+    a = ghost('g_beckon', ticks(38), 'hold')
+    a.rot('arm_r', [(0, [-60, 0, 10]), (0.2, [-96, 0, 4], 'easeOutQuad'), (0.32, [-112, 0, 4]), (0.42, [-94, 0, 4]), (0.52, [-114, 0, 4]), (1.2, [-130, 0, 14], 'easeInOutSine'), (1.5, [-96, 0, 26]), (1.9, [-92, 0, 24])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -14]), (0.4, [-20, 20, -14]), (0.65, [-86, 0, -14], 'easeInOutSine'), (1.2, [-130, 0, -14], 'easeInOutSine'), (1.5, [-96, 0, -26]), (1.9, [-92, 0, -24])], 'lin')
+    a.rot('torso', [(0, [18, 0, 0]), (0.5, [22, 0, 0]), (1.2, [-6, 0, 0], 'easeInOutSine'), (1.9, [0, 0, 0])], 'lin')
     return a
-
-
-def g_stand():
-    """3.0 s loop. Standing easy: the weight from foot to foot, breathing, the hands loose."""
-    a = ghost('g_stand', 3.0, True)
-    a.rot('root', [(0, [0, 0, 2]), (1.5, [0, 0, -2]), (3.0, [0, 0, 2])])
-    a.scale('body', [(0, [1, 1, 1]), (1.5, [1.02, 1.02, 1.02]), (3.0, [1, 1, 1])])
-    a.rot('arm_r', [(0, [-6, 0, 8]), (1.5, [-2, 0, 10]), (3.0, [-6, 0, 8])])
-    a.rot('arm_l', [(0, [-6, 0, -8]), (1.5, [-2, 0, -10]), (3.0, [-6, 0, -8])])
-    a.rot('leg_r', [(0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2])], 'lin')
-    return a
-
-
-def g_pickup():
-    """PICKUP..TURN_OUT (1.6 s): bending to the altar, the left hand through the ticket (TAKE, 1.1 s: its ghost comes away in it),
-    up to his chest, delighted."""
-    a = ghost('g_pickup', 1.6, 'hold')
-    a.rot('torso', [(0, [0, 0, 0]), (0.6, [38, 0, 0], 'easeInOutSine'), (1.15, [38, 0, 0]), (1.6, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, [-10, 0, -8]), (0.6, [-62, 10, 0], 'easeInOutSine'), (1.1, [-66, 12, 0]), (1.6, [-104, 30, 0], 'easeOutBack')], 'lin')
-    a.rot('arm_r', [(0, [-6, 0, 10]), (0.6, [10, 0, 30]), (1.6, [-20, 0, 14])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2]), (0.6, [18, 0, 2], 'easeInOutSine'), (1.15, [18, 0, 2]), (1.6, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2]), (0.6, [-6, 0, -2]), (1.6, [0, 0, -2])], 'lin')
-    return a
-
-
-def g_hold():
-    """TURN_OUT..READ (0.8 s): two quick steps back out from the altar, the ticket at his chest."""
-    a = ghost('g_hold', 0.8, 'hold')
-    lr, ll, root, _ = stepping(a, 0, 0.8, 0.8, 24, bob=0.7, sway=0)
-    a.rot('leg_r', lr)
-    a.rot('leg_l', ll)
-    a.pos('root', root)
-    a.rot('arm_l', [(0, [-104, 30, 0]), (0.8, [-104, 30, 0])], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 14]), (0.4, [10, 0, 12]), (0.8, [-10, 0, 12])], 'lin')
-    return a
-
-
-READ_ARM = [-116, 34, 0]
 
 
 def g_read():
-    """READ..CREDITS (2.2 s): reading it. The ticket up before his face (not over it), the other hand to his chin, leaning in
-    closer and closer, a slow nod; at the end he squints right into it."""
-    a = ghost('g_read', 2.2, 'hold')
-    a.rot('arm_l', [(0, [-104, 30, 0]), (0.5, READ_ARM, 'easeInOutSine'), (2.2, [-118, 34, 0])], 'lin')
-    a.rot('arm_r', [(0, [-10, 0, 12]), (0.5, [-110, -36, 0], 'easeInOutSine'), (2.2, [-112, -36, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.5, [8, 0, 0], 'easeInOutSine'), (1.0, [12, 0, 0]), (1.3, [8, 0, 0]), (1.7, [14, 0, 0]),
-                    (2.2, [20, 0, 4], 'easeInQuad')], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2])], 'lin')
+    """READ..WITHOUT-2 (2.6 s): it hangs in front of him, upside down. He leans over sideways to read it, further, further (to 0.75);
+    a flick of one finger (0.9 = FLICK): it spins right side up; he straightens, hands behind his back; leaning in, in, in... stops."""
+    a = ghost('g_read', ticks(52), 'hold')
+    a.rot('torso', [(0, [0, 0, 0]), (0.4, [8, 0, 26], 'easeInOutSine'), (0.72, [10, 0, 46], 'easeInOutSine'), (0.9, [4, 0, 10], 'easeInOutSine'), (1.1, [-4, 0, 0], 'easeOutBack'), (1.5, [8, 0, 0], 'easeInOutSine'),
+                    (2.1, [22, 0, 0], 'easeInOutSine'), (2.6, [26, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-92, 0, 24]), (0.4, [-30, 0, 30]), (0.75, [-76, 0, 6], 'easeInOutSine'), (0.9, [-104, -16, 0], 'easeOutBack'), (1.15, [-96, -10, 4]), (1.5, [30, 30, 10], 'easeInOutSine'), (2.6, [30, 30, 10])], 'lin')
+    a.rot('arm_l', [(0, [-92, 0, -24]), (0.4, [-20, 0, -24]), (1.5, [30, -30, -10], 'easeInOutSine'), (2.6, [30, -30, -10])], 'lin')
     return a
 
 
 def g_outrage():
-    """CREDITS..CHASE (2.7 s; "The ending credits?! ...Without ME?!", the scream from 1.3 s = SCREAM_AT): a double take, jolting back,
-    the ticket at arm's length, a hand to his cheek, trembling; then he blows: both fists to the sky, shaking, stamping his feet,
-    swelling, wings flung open."""
-    s0 = 1.3
-    a = ghost('g_outrage', 2.7, 'hold', [(0, FOLD, None), (s0, FOLD, None), (s0 + 0.3, SPREAD, 'easeOutBack'), (2.3, SPREAD, None),
-                                         (2.7, FOLD, 'easeInOutSine')])
-    a.rot('torso', [(0, [20, 0, 4]), (0.1, [26, 0, 0]), (0.25, [-20, 0, 0], 'easeOutBack')]
-          + [(round(0.35 + 0.08 * i, 3), [-18, 0, 2 if i % 2 else -2]) for i in range(11)]
-          + [(s0, [14, 0, 0], 'easeInQuad'), (s0 + 0.12, [-28, 0, 0], 'easeOutExpo')]
-          + [(round(s0 + 0.2 + 0.07 * i, 3), [-28, 0, 4 if i % 2 else -4]) for i in range(14)] + [(2.7, [-14, 0, 0])], 'lin')
-    a.rot('arm_l', [(0, READ_ARM), (0.25, [-88, 20, 0], 'easeOutQuad')] + [(round(0.35 + 0.08 * i, 3), [-88 + (3 if i % 2 else -3), 20, 0]) for i in range(11)]
-          + [(s0, [-40, 0, -30], 'easeInQuad'), (s0 + 0.12, [-170, 0, -30], 'easeOutBack')]
-          + [(round(s0 + 0.2 + 0.07 * i, 3), [-170, 0, -30 + (6 if i % 2 else -6)]) for i in range(14)] + [(2.7, [-100, 0, -40])], 'lin')
-    a.rot('arm_r', [(0, [-112, -36, 0]), (0.25, [-150, -30, 26], 'easeOutBack'), (1.15, [-150, -30, 26]),
-                    (s0, [-40, 0, 30], 'easeInQuad'), (s0 + 0.12, [-170, 0, 30], 'easeOutBack')]
-          + [(round(s0 + 0.2 + 0.07 * i, 3), [-170, 0, 30 + (6 if i % 2 else -6)]) for i in range(14)] + [(2.7, [-100, 0, 40])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.25, [0.9, 1.14, 0.9], 'easeOutBack'), (1.2, [0.92, 1.12, 0.92]), (s0, [1.1, 0.9, 1.1], 'easeInQuad'),
-                     (s0 + 0.14, [0.9, 1.26, 0.9], 'easeOutExpo')]
-            + [(round(s0 + 0.22 + 0.07 * i, 3), [0.92, 1.22, 0.92] if i % 2 else [0.88, 1.28, 0.88]) for i in range(13)]
-            + [(2.7, [1, 1.06, 1])], 'lin')
-    # stamping: right, left, right
-    a.rot('leg_r', [(0, [0, 0, 2]), (s0 + 0.2, [0, 0, 2]), (s0 + 0.35, [-50, 0, 4], 'easeOutQuad'), (s0 + 0.45, [0, 0, 2], 'easeInQuad'),
-                    (s0 + 0.85, [0, 0, 2]), (s0 + 1.0, [-50, 0, 4], 'easeOutQuad'), (s0 + 1.1, [0, 0, 2], 'easeInQuad'), (2.7, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2]), (s0 + 0.5, [0, 0, -2]), (s0 + 0.65, [-50, 0, -4], 'easeOutQuad'), (s0 + 0.75, [0, 0, -2], 'easeInQuad'),
-                    (2.7, [0, 0, -2])], 'lin')
-    a.rot('wisps', [(0, [0, 0, 0]), (0.25, [0, 0, 34]), (0.4, [0, 0, -24]), (0.6, [0, 0, 0])] + wave(s0, 2.6, 0.08, [0, 0, 30], [0, 0, -30]), 'lin')
-    a.sound(s0 + 0.45, 'stomp').sound(s0 + 0.75, 'stomp').sound(s0 + 1.1, 'stomp')
+    """WITHOUT-2..CHASE (3.2 s; "The FINALE?!" 0.6, "...Without ME?!" from 1.7 = SCREAM_AT): a jolt back, the hand to his heart,
+    staggering, looking at us, at it, at us; then he blows: both fists to the sky, swollen to twice himself, wings flung open."""
+    s0 = 1.7
+    a = ghost('g_outrage', ticks(64), 'hold', [(0, FOLD, None), (s0, FOLD, None), (s0 + 0.2, SPREAD, 'easeOutBack'), (2.8, SPREAD, None),
+                                               (3.2, FOLD, 'easeInOutSine')], lively=1.6)
+    a.rot('torso', [(0, [26, 0, 0]), (0.1, [30, 0, 0]), (0.3, [-24, 0, 6], 'easeOutBack'), (0.7, [-18, 0, 8]), (1.0, [-10, 16, -4], 'easeInOutSine'), (1.25, [-6, -16, 4], 'easeInOutSine'),
+                    (s0 - 0.05, [30, 0, 0], 'easeInOutSine'), (s0 + 0.1, [-32, 0, 0], 'easeOutExpo')] + shake(s0 + 0.2, 2.85, [-30, 0, 0], [0, 0, 5]) + [(3.2, [-6, 0, 0])], 'lin')
+    a.rot('arm_l', [(0, [30, -30, -10]), (0.3, [-70, 48, 0], 'easeOutBack'), (1.3, [-70, 48, 0]), (s0 - 0.05, [-20, 20, -10], 'easeInOutSine'), (s0 + 0.1, [-170, 0, -36], 'easeOutBack')]
+          + shake(s0 + 0.2, 2.85, [-170, 0, -36], [0, 0, 8]) + [(3.2, [-40, 0, -30])], 'lin')
+    a.rot('arm_r', [(0, [30, 30, 10]), (0.3, [-120, 0, 60], 'easeOutBack'), (0.9, [-110, 0, 54]), (1.1, [-88, 0, 10], 'easeInOutSine'), (1.3, [-96, 0, 10]), (s0 - 0.05, [-20, -20, 10], 'easeInOutSine'),
+                    (s0 + 0.1, [-170, 0, 36], 'easeOutBack')] + shake(s0 + 0.2, 2.85, [-170, 0, 36], [0, 0, 8]) + [(3.2, [-40, 0, 30])], 'lin')
+    a.scale('root', [(0, [1, 1, 1]), (0.3, [0.92, 1.12, 0.92], 'easeOutBack'), (1.2, [1, 1, 1]), (s0 - 0.05, [1.14, 0.8, 1.14], 'easeInOutSine'), (s0 + 0.12, [1.24, 1.36, 1.24], 'easeOutBack')]
+            + [(round(s0 + 0.22 + 0.07 * i, 3), [1.26, 1.32, 1.26] if i % 2 else [1.2, 1.38, 1.2]) for i in range(12)] + [(2.9, [1.2, 1.3, 1.2]), (3.2, [1, 1, 1], 'easeInOutSine')], 'lin')
+    a.rot('wisps', [(0, [0, 0, 0]), (0.3, [0, 0, 34]), (0.5, [0, 0, -24]), (0.7, [0, 0, 0]), (s0, [0, 0, 0])] + wave(s0 + 0.05, 2.9, 0.08, [0, 0, 34], [0, 0, -34]) + [(3.2, [0, 0, 0])], 'lin')
     return a
 
 
-def g_run():
-    """0.4 s loop. After them: running flat out, arms pumping."""
-    a = ghost('g_run', 0.4, True)
-    lr, ll, root, _ = stepping(a, 0, 0.4, 0.4, 52, bob=1.6, sway=0)
-    a.rot('leg_r', lr)
-    a.rot('leg_l', ll)
-    a.pos('root', root)
-    a.rot('torso', [(0, [16, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-70, 0, 20]), (0.2, [40, 0, 20]), (0.4, [-70, 0, 20])])
-    a.rot('arm_l', [(0, [40, 0, -20]), (0.2, [-70, 0, -20]), (0.4, [40, 0, -20])])
+def g_rush():
+    """0.6 s loop. After them: flat out, both arms reaching ahead."""
+    a = ghost('g_rush', 0.6, True, trail=24, lively=0.8)
+    a.rot('torso', [(0, [40, 0, 3]), (0.3, [40, 0, -3]), (0.6, [40, 0, 3])])
+    a.rot('arm_r', [(0, [-160, 0, 8]), (0.3, [-150, 0, 14]), (0.6, [-160, 0, 8])])
+    a.rot('arm_l', [(0, [-150, 0, -14]), (0.3, [-160, 0, -8]), (0.6, [-150, 0, -14])])
     return a
 
 
 def g_call():
-    """AUTOGRAPHS..DEFLATE (3.3 s), stopped where the chase ran out, up on his toes after them: "Oigan!" a hand cupped to his mouth and the other waving high;
-    "Come back!" (1.0) both arms beckoning; "Autographs are FREE today!" (1.8) mimes signing one in the air, then jazz hands."""
-    a = ghost('g_call', 3.3, 'hold')
-    a.rot('leg_r', [(0, [0, 0, 2]), (0.2, [14, 0, 2], 'easeOutQuad'), (0.9, [14, 0, 2]), (1.05, [0, 0, 4]), (3.3, [0, 0, 4])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2]), (0.2, [-22, 0, -2], 'easeOutQuad'), (0.9, [-22, 0, -2]), (1.05, [-10, 0, -4]), (3.3, [-10, 0, -4])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.2, [0, 0.8, 0], 'easeOutQuad'), (0.9, [0, 0.8, 0]), (1.1, [0, 0, 0]), (3.3, [0, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-6, 0, 8]), (0.2, [-160, 0, 30], 'easeOutBack')] + [(round(0.3 + 0.12 * i, 3), [-160, 0, 30 if i % 2 else 8]) for i in range(6)]
-          + [(1.05, [-92, 0, 22], 'easeInOutSine'), (1.25, [-64, 0, 22]), (1.45, [-92, 0, 22]), (1.65, [-64, 0, 22]),
-             (1.9, [-78, -24, 0], 'easeInOutSine')] + [(round(2.0 + 0.08 * i, 3), [-78 + (6 if i % 2 else -4), -24 + (6 if i % 3 else -6), 0]) for i in range(8)]
-          + [(2.75, [-40, 0, 88], 'easeOutBack'), (3.3, [-40, 0, 84])], 'lin')
-    a.rot('arm_l', [(0, [-6, 0, -8]), (0.2, [-128, 56, -8], 'easeOutQuad'), (0.9, [-128, 56, -8]),
-                    (1.05, [-92, 0, -22], 'easeInOutSine'), (1.25, [-64, 0, -22]), (1.45, [-92, 0, -22]), (1.65, [-64, 0, -22]),
-                    (1.9, [-74, 26, 0], 'easeInOutSine'), (2.6, [-74, 26, 0]), (2.75, [-40, 0, -88], 'easeOutBack'), (3.3, [-40, 0, -84])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.3, [-10, 0, 0], 'easeOutQuad'), (0.9, [-8, 0, 0]), (1.1, [14, 0, 0]), (1.7, [12, 0, 0]),
-                    (1.9, [8, 0, 0]), (2.75, [-8, 0, 0], 'easeOutBack'), (3.3, [-6, 0, 0])], 'lin')
+    """AUTOGRAPHS..DEFLATE (5.95 s): "Wait!" (0.36) a hand shot out after them; "Come back!" (1.0) beckoning with both arms;
+    "AUTOGRAPHS..." (2.06) signing one in the air with a flourish, "...are FREE today!" (2.9) arms wide. Nobody (4.15). He holds it:
+    then signs it anyway, smaller; the pen hand stays up."""
+    a = ghost('g_call', ticks(119), 'hold', lively=1.3)
+    a.rot('arm_r', [(0, [-150, 0, 14]), (0.36, [-96, 0, 2], 'easeOutBack'), (0.85, [-94, 0, 6]),
+                    (1.05, [-110, 0, 22]), (1.2, [-60, 0, 22]), (1.35, [-110, 0, 22]), (1.5, [-60, 0, 22]), (1.75, [-100, 0, 22]),
+                    (2.06, [-108, -30, 0], 'easeInOutSine'), (2.2, [-92, 4, 0]), (2.32, [-110, 8, 0]), (2.44, [-94, 14, 0]), (2.56, [-108, 20, 0]), (2.72, [-84, 40, 20], 'easeOutQuad'),
+                    (2.95, [-44, 0, 96], 'easeOutBack'), (4.3, [-44, 0, 90]), (4.75, [-100, -20, 0], 'easeInOutSine'), (4.9, [-94, -6, 0]), (5.02, [-102, 0, 0]), (5.14, [-95, 6, 0]), (5.4, [-98, 8, 0]), (5.95, [-92, 8, 4])], 'lin')
+    a.rot('arm_l', [(0, [-150, 0, -14]), (0.36, [-20, 0, -40], 'easeOutQuad'), (0.85, [-20, 0, -40]), (1.05, [-110, 0, -22]), (1.2, [-60, 0, -22]), (1.35, [-110, 0, -22]), (1.5, [-60, 0, -22]), (1.75, [-90, 10, -10]),
+                    (2.06, [-84, 34, 0], 'easeInOutSine'), (2.72, [-84, 34, 0]), (2.95, [-44, 0, -96], 'easeOutBack'), (4.3, [-44, 0, -90]), (4.75, [-84, 34, 0], 'easeInOutSine'), (5.95, [-78, 34, 0])], 'lin')
+    a.rot('torso', [(0, [30, 0, 0]), (0.36, [16, 10, 0], 'easeOutBack'), (0.85, [14, 8, 0]), (1.05, [4, 0, 0]), (1.2, [16, 0, 0]), (1.35, [4, 0, 0]), (1.5, [16, 0, 0]), (2.06, [6, 0, 0]), (2.72, [6, -10, 0]),
+                    (2.95, [-12, 0, 0], 'easeOutBack'), (4.3, [-8, 0, 0]), (4.75, [6, 0, 0], 'easeInOutSine'), (5.95, [8, 0, 0])], 'lin')
     return a
 
 
 def g_slump():
-    """DEFLATE..LOOKUP (1.3 s): nobody. The arms drop, the shoulders after them, the wings droop."""
-    a = ghost('g_slump', 1.3, 'hold', [(0, FOLD, None), (1.3, DROOP, 'easeInOutSine')])
-    a.rot('arm_r', [(0, [-40, 0, 84]), (0.5, [6, 0, 6], 'easeInQuad'), (0.7, [-2, 0, 4]), (1.3, [0, 0, 4])], 'lin')
-    a.rot('arm_l', [(0, [-40, 0, -84]), (0.55, [6, 0, -6], 'easeInQuad'), (0.75, [-2, 0, -4]), (1.3, [0, 0, -4])], 'lin')
-    a.rot('torso', [(0, [-6, 0, 0]), (0.6, [18, 0, 0], 'easeInOutSine'), (1.3, [20, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.6, [1.06, 0.93, 1.06], 'easeInOutSine'), (1.3, [1.06, 0.93, 1.06])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 4]), (1.3, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [-10, 0, -4]), (0.6, [0, 0, -2]), (1.3, [0, 0, -2])], 'lin')
+    """DEFLATE..PERK (1.3 s): nobody. The pen hand drops, the shoulders after it, the wings; he sinks an inch in the air."""
+    a = ghost('g_slump', 1.3, 'hold', [(0, FOLD, None), (1.3, DROOP, 'easeInOutSine')], lively=0.5)
+    a.rot('arm_r', [(0, [-92, 8, 4]), (0.4, [8, 0, 6], 'easeInQuad'), (0.6, [-4, 0, 4]), (1.3, [0, 0, 4])], 'lin')
+    a.rot('arm_l', [(0, [-78, 34, 0]), (0.5, [8, 0, -6], 'easeInQuad'), (0.7, [-4, 0, -4]), (1.3, [0, 0, -4])], 'lin')
+    a.rot('torso', [(0, [8, 0, 0]), (0.6, [26, 0, 0], 'easeInOutSine'), (1.3, [28, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.8, [0, -3.5, 0], 'easeInOutSine'), (1.3, [0, -3.5, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.6, [1.08, 0.9, 1.08], 'easeInOutSine'), (1.3, [1.08, 0.9, 1.08])], 'lin')
+    return a
+
+
+def g_perk():
+    """PERK..SWOOP3 (0.6 s): somebody's still here: up with a start, the head round, a hand to his ear."""
+    a = ghost('g_perk', ticks(12), 'hold', [(0, DROOP, None), (0.25, SPREAD, 'easeOutBack'), (0.6, FOLD, None)], lively=1.4)
+    a.scale('body', [(0, [1.08, 0.9, 1.08]), (0.15, [0.92, 1.16, 0.92], 'easeOutBack'), (0.35, [1, 1, 1])], 'lin')
+    a.pos('root', [(0, [0, -3.5, 0]), (0.15, [0, 2, 0], 'easeOutBack'), (0.4, [0, 0, 0]), (0.6, [0, -2, 0])], 'lin')
+    a.rot('torso', [(0, [28, 0, 0]), (0.15, [-12, 0, 0], 'easeOutBack'), (0.6, [10, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 4]), (0.15, [-30, 0, 60], 'easeOutBack'), (0.6, [-150, 0, 10], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -4]), (0.15, [-30, 0, -60], 'easeOutBack'), (0.6, [-150, 0, -10], 'easeInOutSine')], 'lin')
+    return a
+
+
+# upside down: the rig turned over about its feet, lifted (px) so his face is level with the one sitting before him
+# (OfrendaBlocking.HANG_LIFT: keep in step)
+HANG = 25
+
+
+def g_hang():
+    """SWOOP3+12..UPRIGHT (5.65 s): down into the picture head first, nose to nose with the big one. "You STAYED!" (1.4) both hands to
+    his cheeks, overcome; "A TRUE fan." (2.45) a hand to his heart, a tear in the voice; then they look at each other (3.6-4.6): a
+    slow tip of the head, a tiny wave; it goes over; he peers "up" after it."""
+    a = ghost('g_hang', ticks(113), 'hold', trail=-3, lively=1.2)
+    a.pos('root', [(0, [0, HANG, 0]), (0.95, [0, HANG, 0]), (1.1, [0, HANG - 1.5, 0]), (1.3, [0, HANG, 0]), (5.65, [0, HANG, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 180]), (1.1, [0, 0, 180]), (3.4, [0, 0, 180]), (4.1, [0, 0, 192], 'easeInOutSine'), (4.7, [0, 0, 180]), (5.65, [0, 0, 180])], 'lin')
+    a.rot('arm_r', [(0, [-20, 0, 20]), (1.2, [-20, 0, 20]), (1.45, [-138, -30, 0], 'easeOutBack'), (2.2, [-138, -30, 0]), (2.45, [-66, -46, 0], 'easeInOutSine'), (3.3, [-66, -46, 0]),
+                    (3.7, [-110, 0, 20], 'easeInOutSine'), (3.82, [-110, 0, 34]), (3.94, [-110, 0, 16]), (4.06, [-110, 0, 34]), (4.18, [-110, 0, 20]), (4.7, [-104, 0, 24]), (5.1, [-30, 0, 20], 'easeInOutSine'), (5.65, [-20, 0, 16])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -20]), (1.2, [-20, 0, -20]), (1.45, [-138, 30, 0], 'easeOutBack'), (2.2, [-138, 30, 0]), (2.6, [-30, 0, -30], 'easeInOutSine'), (5.65, [-20, 0, -16])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (1.45, [-8, 0, 6], 'easeOutBack'), (1.8, [-6, 0, -6]), (2.45, [4, 0, 0]), (4.7, [4, 0, 0]), (5.0, [22, 0, 0], 'easeInOutSine'), (5.65, [24, 0, 0])], 'lin')
+    return a
+
+
+def g_unflip():
+    """UPRIGHT (0.6 s): the right way up again: a lazy roll in the air."""
+    a = ghost('g_unflip', ticks(12), 'hold', streams=[(0, -3), (0.3, 14), (0.6, 5)])
+    a.rot('root', [(0, [0, 0, 180]), (0.6, [0, 0, 0], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, HANG, 0]), (0.6, [0, 0, 0], 'easeInOutSine')], 'lin')
+    a.rot('arm_r', [(0, [-20, 0, 16]), (0.3, [0, 0, 70]), (0.6, [-10, 0, 12])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -16]), (0.3, [0, 0, -70]), (0.6, [-10, 0, -12])], 'lin')
+    a.rot('torso', [(0, [24, 0, 0]), (0.6, [0, 0, 0])], 'lin')
+    return a
+
+
+def g_time():
+    """TIME-4..LOOKUP (1.7 s): the wrist snapped up before his eyes: there is no watch; he taps it; holds it to his ear."""
+    a = ghost('g_time', ticks(34), 'hold')
+    a.rot('arm_l', [(0, [-10, 0, -12]), (0.2, [-96, 46, 0], 'easeOutBack'), (0.95, [-96, 46, 0]), (1.2, [-140, 30, -10], 'easeInOutSine'), (1.7, [-142, 30, -10])], 'lin')
+    a.rot('arm_r', [(0, [-10, 0, 12]), (0.4, [-96, -34, 6], 'easeInOutSine'), (0.55, [-90, -44, 0]), (0.67, [-100, -34, 6]), (0.79, [-90, -44, 0]), (0.95, [-90, -30, 6]), (1.7, [-20, 0, 12], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.2, [14, 0, 6], 'easeOutBack'), (0.95, [16, 0, 6]), (1.25, [4, 0, -14], 'easeInOutSine'), (1.7, [4, 0, -14])], 'lin')
     return a
 
 
 def g_lookup():
-    """LOOKUP..LATE (4.3 s): up at the sky for his moon. The head back, hands hanging; a long breath out (2.5 s)."""
-    a = ghost('g_lookup', 4.3, 'hold', [(0, DROOP, None), (4.3, DROOP, None)])
-    a.rot('torso', [(0, [20, 0, 0]), (1.0, [-30, 0, 0], 'easeInOutSine'), (2.4, [-34, 0, 4]), (3.4, [-30, 0, -3]), (4.3, [-20, 0, 0])], 'lin')
-    a.scale('body', [(0, [1.06, 0.93, 1.06]), (1.0, [1, 1, 1]), (2.2, [1.03, 1.05, 1.03]), (3.0, [1.06, 0.94, 1.06], 'easeInOutSine'),
-                     (4.3, [1.02, 0.99, 1.02])], 'lin')
-    a.rot('arm_r', [(0, [0, 0, 4]), (4.3, [2, 0, 6])], 'lin')
-    a.rot('arm_l', [(0, [0, 0, -4]), (4.3, [2, 0, -6])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2])], 'lin')
+    """LOOKUP..BLANK (2.8 s): slowly up at the sky; the arm still crooked at his ear sinks."""
+    a = ghost('g_lookup', ticks(56), 'hold', lively=0.5)
+    a.rot('torso', [(0, [4, 0, -14]), (0.8, [-32, 0, 0], 'easeInOutSine'), (2.3, [-34, 0, 2]), (2.8, [-20, 0, 0], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-142, 30, -10]), (1.0, [-10, 0, -10], 'easeInOutSine'), (2.8, [0, 0, -6])], 'lin')
+    a.rot('arm_r', [(0, [-20, 0, 12]), (2.8, [0, 0, 6])], 'lin')
+    return a
+
+
+def g_blank():
+    """BLANK..LATE-2 (1.1 s): back down to us. Nothing moves, not even the tail."""
+    a = ghost('g_blank', ticks(22), 'hold', lively=0.08)
+    a.rot('torso', [(0, [-20, 0, 0]), (0.35, [0, 0, 0], 'easeOutQuad'), (1.1, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 6])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -6])], 'lin')
     return a
 
 
 def g_fret():
-    """0.7 s loop. "Ay, Dios mío...": scurrying on the spot, little quick steps, wringing his hands, turning this way and that."""
-    a = ghost('g_fret', 0.7, True, [(0, DROOP, None), (0.35, ([0, 60, -40], [50, 50, 50]), None), (0.7, DROOP, None)])
-    lr, ll, root, _ = stepping(a, 0, 0.7, 0.35, 26, bob=1.0, sway=0)
-    a.rot('leg_r', lr)
-    a.rot('leg_l', ll)
-    a.pos('root', root)
-    a.rot('root', [(0, [0, 18, 0]), (0.35, [0, -18, 0]), (0.7, [0, 18, 0])])
-    a.rot('arm_r', [(0, [-58, -30, 0]), (0.175, [-66, -40, 4]), (0.35, [-58, -30, 0]), (0.525, [-66, -40, 4]), (0.7, [-58, -30, 0])])
-    a.rot('arm_l', [(0, [-66, 40, -4]), (0.175, [-58, 30, 0]), (0.35, [-66, 40, -4]), (0.525, [-58, 30, 0]), (0.7, [-66, 40, -4])])
-    a.rot('torso', [(0, [12, 0, 4]), (0.35, [12, 0, -4]), (0.7, [12, 0, 4])])
+    """LATE-2..KEYS (3.35 s): "AY!" (0.55) bolt upright, hands clapped to his head, hair on end; "DIOS MÍO!" the whole of him shaking;
+    "I'm going to be LATE!!" (2.0) hands down his face, round in a panicked circle."""
+    a = ghost('g_fret', ticks(67), 'hold', [(0, DROOP, None), (0.5, DROOP, None), (0.62, SPREAD, 'easeOutBack'), (1.6, SPREAD, None), (2.0, FOLD, None), (3.35, FOLD, None)], lively=2.6)
+    a.scale('root', [(0, [1, 1, 1]), (0.45, [1.06, 0.86, 1.06], 'easeInOutSine'), (0.6, [0.86, 1.28, 0.86], 'easeOutBack')] + [(round(0.7 + 0.07 * i, 3), [0.9, 1.2, 0.9] if i % 2 else [0.87, 1.25, 0.87]) for i in range(14)]
+            + [(1.9, [1, 1, 1]), (3.35, [1, 1, 1])], 'lin')
+    for arm, s in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [0, 0, 6 * s]), (0.45, [-30, 0, 20 * s]), (0.62, [-166, -16 * s, 22 * s], 'easeOutBack')] + shake(0.72, 1.6, [-166, -16 * s, 22 * s], [3, 0, 4])
+              + [(2.0, [-136, -28 * s, 0], 'easeInOutSine'), (2.6, [-112, -34 * s, 0], 'easeInOutSine'), (3.0, [-60, 0, 40 * s]), (3.35, [-40, -20 * s, 10 * s])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.45, [12, 0, 0]), (0.62, [-14, 0, 0], 'easeOutBack')] + shake(0.72, 1.6, [-12, 0, 0], [0, 0, 5]) + [(2.0, [4, 0, 0]), (3.35, [10, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (1.9, [0, 0, 0]), (2.15, [0, 24, 0], 'easeInOutSine'), (2.4, [0, -24, 0], 'easeInOutSine'), (2.65, [0, 24, 0], 'easeInOutSine'), (2.9, [0, -18, 0], 'easeInOutSine'), (3.35, [0, 0, 0])], 'lin')
+    a.rot('wisps', [(0, [0, 0, 0]), (0.55, [0, 0, 0])] + wave(0.62, 3.2, 0.08, [-10, 0, 26], [10, 0, -26]) + [(3.35, [0, 0, 0])], 'lin')
     return a
 
 
 def g_pockets():
-    """1.6 s loop. "Where did I leave the keys?": patting himself down (he is a potato: no pockets), checking under a wing, then the
-    sole of his foot."""
-    a = ghost('g_pockets', 1.6, True, [(0, DROOP, None), (0.6, DROOP, None), (0.75, ([0, 20, 10], [30, 50, 60]), 'easeOutQuad'),
-                                       (1.0, DROOP, 'easeInQuad'), (1.6, DROOP, None)])
-    a.rot('arm_r', [(0, [-20, -30, 10]), (0.12, [-8, -26, 6]), (0.24, [-20, -30, 10]), (0.36, [-8, -26, 6]),
-                    (0.6, [-150, 30, 40], 'easeInOutSine'), (0.95, [-150, 30, 40]), (1.15, [30, 0, 20]), (1.4, [36, 0, 26]), (1.6, [-20, -30, 10])], 'lin')
-    a.rot('arm_l', [(0, [-8, 26, -6]), (0.12, [-20, 30, -10]), (0.24, [-8, 26, -6]), (0.36, [-20, 30, -10]), (0.6, [-30, 0, -20]),
-                    (1.15, [-60, 30, -10]), (1.4, [-64, 30, -10]), (1.6, [-8, 26, -6])], 'lin')
-    a.rot('torso', [(0, [10, 0, 0]), (0.6, [6, -30, 10], 'easeInOutSine'), (0.95, [6, -30, 10]), (1.2, [40, 0, 0], 'easeInOutSine'),
-                    (1.4, [42, 0, 0]), (1.6, [10, 0, 0])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2]), (1.05, [0, 0, -2]), (1.2, [70, 0, -10], 'easeOutQuad'), (1.45, [70, 0, -10]), (1.6, [0, 0, -2])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2]), (1.6, [0, 0, 2])], 'lin')
-    a.sound(0.12, 'pat').sound(0.36, 'pat')
+    """KEYS..REMEMBER (2.9 s): patting himself down for the keys (he is a potato, dead: no pockets): chest and hips in time with "the
+    keys, the KEYS" (0.3, 0.9 s; his hands go in and out of him), under a wing (1.3), "WHERE are the keys?!" (1.5) both hands right
+    inside himself, rummaging about (1.6-2.3), and out again, empty, palms up."""
+    under = ([0, 20, 10], [30, 50, 60])
+    a = ghost('g_pockets', ticks(58), 'hold', [(0, FOLD, None), (1.0, FOLD, None), (1.15, under, 'easeOutBack'), (1.45, FOLD, None), (2.9, FOLD, None)], lively=2.2)
+    a.rot('arm_r', [(0, [-40, -20, 10]), (0.2, [-20, -40, 4], 'easeOutQuad'), (0.32, [-50, -20, 12]), (0.5, [-64, -50, 0], 'easeOutQuad'), (0.62, [-40, -20, 12]), (0.9, [-20, -40, 4], 'easeOutQuad'),
+                    (1.15, [-150, 30, 40], 'easeOutBack'), (1.4, [-150, 30, 40])] + [(round(1.6 + 0.1 * i, 3), [-50 + (14 if i % 2 else -6), -56, 0]) for i in range(8)] + [(2.5, [-44, 0, 66], 'easeOutBack'), (2.9, [-44, 0, 62])], 'lin')
+    a.rot('arm_l', [(0, [-40, 20, -10]), (0.2, [-50, 20, -12]), (0.32, [-20, 40, -4], 'easeOutQuad'), (0.5, [-40, 20, -12]), (0.75, [-64, 50, 0], 'easeOutQuad'), (1.0, [-20, 10, -14]), (1.4, [-30, 10, -14])]
+          + [(round(1.6 + 0.1 * i, 3), [-50 + (-6 if i % 2 else 14), 56, 0]) for i in range(8)] + [(2.5, [-44, 0, -66], 'easeOutBack'), (2.9, [-44, 0, -62])], 'lin')
+    a.rot('torso', [(0, [10, 0, 0]), (0.3, [16, 14, 0]), (0.6, [14, -14, 0]), (0.9, [16, 10, 0]), (1.2, [10, -40, 12], 'easeInOutSine'), (1.45, [12, -10, 0]), (1.7, [30, 0, 6]), (1.95, [32, 0, -6]), (2.25, [30, 0, 6]),
+                    (2.5, [-4, 0, 0], 'easeOutBack'), (2.9, [-2, 0, 0])], 'lin')
+    a.rot('wisps', wave(0, 2.4, 0.1, [0, 0, 18], [0, 0, -18]) + [(2.9, [0, 0, 0])], 'lin')
     return a
 
 
 def g_remember():
-    """REMEMBER..CORNER (3.7 s): he stops dead. A finger up. A long beat. "...Ah. Right." (1.2 s): the hand to the back of his
-    head, a sheepish little laugh in the shoulders, a shrug."""
-    a = ghost('g_remember', 3.7, 'hold', [(0, DROOP, None), (0.5, FOLD, 'easeOutBack'), (3.7, FOLD, None)])
-    a.rot('arm_r', [(0, [-20, -30, 10]), (0.25, [-150, -24, 10], 'easeOutBack'), (1.1, [-150, -24, 10]), (1.5, [-164, 10, 64], 'easeInOutSine'),
-                    (2.6, [-164, 10, 64]), (3.1, [-10, 0, 10], 'easeInOutSine'), (3.7, [-8, 0, 8])], 'lin')
-    a.rot('arm_l', [(0, [-8, 26, -6]), (0.4, [-2, 0, -8], 'easeInOutSine'), (3.7, [-2, 0, -8])], 'lin')
-    a.rot('torso', [(0, [10, 0, 0]), (0.25, [-2, 0, 0], 'easeOutQuad'), (1.1, [-2, 0, 0]), (1.5, [6, 0, -6], 'easeInOutSine'),
-                    (1.7, [4, 0, -4]), (1.9, [7, 0, -6]), (2.1, [4, 0, -4]), (2.6, [6, 0, -6]), (3.1, [0, 0, 0], 'easeInOutSine'), (3.7, [0, 0, 0])], 'lin')
-    a.pos('torso', [(0, [0, 0, 0]), (1.6, [0, 0, 0]), (1.7, [0, 0.5, 0]), (1.8, [0, 0, 0]), (1.9, [0, 0.5, 0]), (2.0, [0, 0, 0]), (3.7, [0, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2])], 'lin')
+    """REMEMBER..GENEROUS (4.2 s): a finger up: he knows where they... (0.2). Stops. The finger curls slowly down (0.7-1.6). "Ah."
+    (1.8) the hand to the back of his head; "Right." (2.9) it all goes out of him."""
+    a = ghost('g_remember', ticks(84), 'hold', [(0, FOLD, None), (2.8, FOLD, None), (3.6, DROOP, 'easeInOutSine'), (4.2, DROOP, None)], lively=0.6)
+    a.rot('arm_r', [(0, [-44, 0, 62]), (0.2, [-160, 0, 12], 'easeOutBack'), (0.7, [-158, 0, 12]), (1.6, [-112, 0, 10], 'easeInOutSine'), (1.95, [-164, 10, 60], 'easeInOutSine'), (2.2, [-160, 10, 66]), (2.45, [-166, 10, 58]),
+                    (2.8, [-160, 10, 62]), (3.4, [-6, 0, 8], 'easeInOutSine'), (4.2, [0, 0, 6])], 'lin')
+    a.rot('arm_l', [(0, [-44, 0, -62]), (0.3, [-10, 0, -14], 'easeInOutSine'), (4.2, [0, 0, -6])], 'lin')
+    a.rot('torso', [(0, [-2, 0, 0]), (0.2, [-10, 0, 0], 'easeOutBack'), (0.7, [-8, 0, 0]), (1.6, [4, 0, 0], 'easeInOutSine'), (1.95, [6, 0, -10], 'easeInOutSine'), (2.8, [6, 0, -8]), (3.4, [18, 0, 0], 'easeInOutSine'), (4.2, [18, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.2, [1, 1.08, 1], 'easeOutBack'), (1.6, [1, 1, 1]), (2.7, [1.02, 1.03, 1.02]), (3.5, [1.07, 0.91, 1.07], 'easeInOutSine'), (4.2, [1.06, 0.92, 1.06])], 'lin')
+    return a
+
+
+def g_generous():
+    """GENEROUS..CORNER (3.6 s): "So generous of me." (0.3) a hand on his heart, chin up, moved by himself; "...so STUPID." (1.7) the hand
+    over his face, dragged down it."""
+    a = ghost('g_generous', ticks(72), 'hold', [(0, DROOP, None), (0.5, FOLD, 'easeInOutSine'), (1.6, FOLD, None), (2.2, DROOP, 'easeInOutSine'), (3.6, DROOP, None)], lively=0.7)
+    a.rot('arm_r', [(0, [0, 0, 6]), (0.4, [-68, -46, 0], 'easeOutBack'), (1.5, [-68, -46, 0]), (1.72, [-146, -38, 0], 'easeOutBack'), (2.1, [-146, -38, 0]), (2.9, [-112, -36, 0], 'easeInOutSine'), (3.6, [-6, 0, 8], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -6]), (0.5, [-20, 0, -40], 'easeInOutSine'), (1.5, [-20, 0, -44]), (1.8, [0, 0, -6], 'easeInOutSine'), (3.6, [0, 0, -6])], 'lin')
+    a.rot('torso', [(0, [18, 0, 0]), (0.4, [-12, 0, 5], 'easeOutBack'), (1.5, [-12, 0, 6]), (1.72, [22, 0, 0], 'easeOutBack'), (2.1, [20, 0, 0]), (2.3, [20, 0, 5]), (2.5, [20, 0, -5]), (2.7, [20, 0, 4]), (2.9, [20, 0, 0]), (3.6, [14, 0, 0])], 'lin')
     return a
 
 
 def g_walk():
-    """0.8 s loop. Walking, the spring gone out of it."""
-    a = ghost('g_walk', 0.8, True, [(0, DROOP, None), (0.8, DROOP, None)])
-    lr, ll, root, tz = stepping(a, 0, 0.8, 0.8, 26, bob=0.7, sway=3)
-    a.rot('leg_r', lr)
-    a.rot('leg_l', ll)
-    a.pos('root', root)
-    a.rot('torso', [(t, [10, 0, v[2]]) for t, v in tz])
-    a.rot('arm_r', [(0, [18, 0, 6]), (0.4, [-22, 0, 6]), (0.8, [18, 0, 6])])
-    a.rot('arm_l', [(0, [-22, 0, -6]), (0.4, [18, 0, -6]), (0.8, [-22, 0, -6])])
+    """1.6 s loop. On his way, the spring gone out of him: slumped, the arms dangling, a slow sway."""
+    a = ghost('g_walk', 1.6, True, [(0, DROOP, None), (1.6, DROOP, None)], trail=13, lively=0.8)
+    a.rot('torso', [(0, [18, 0, 4]), (0.8, [18, 0, -4]), (1.6, [18, 0, 4])])
+    a.rot('arm_r', [(0, [14, 0, 6]), (0.8, [20, 0, 10]), (1.6, [14, 0, 6])])
+    a.rot('arm_l', [(0, [20, 0, -10]), (0.8, [14, 0, -6]), (1.6, [20, 0, -10])])
+    a.pos('root', [(0, [0, -1, 0]), (0.8, [0, 0.4, 0]), (1.6, [0, -1, 0])])
+    return a
+
+
+def g_stand():
+    """3.0 s loop. Hanging in the air, easy."""
+    a = ghost('g_stand', 3.0, True, [(0, DROOP, None), (3.0, DROOP, None)])
+    a.rot('root', [(0, [0, 0, 2]), (1.5, [0, 0, -2]), (3.0, [0, 0, 2])])
+    a.rot('arm_r', [(0, [-6, 0, 8]), (1.5, [-2, 0, 10]), (3.0, [-6, 0, 8])])
+    a.rot('arm_l', [(0, [-6, 0, -8]), (1.5, [-2, 0, -10]), (3.0, [-6, 0, -8])])
     return a
 
 
 def g_sigh():
-    """VAN_LOOK..WALK (2.8 s): the old van. A long look; a big breath in and a sigh out that deflates him; a hand over his face."""
-    a = ghost('g_sigh', 2.8, 'hold', [(0, DROOP, None), (1.2, ([0, 66, -44], [56, 56, 56]), 'easeInOutSine'), (2.8, DROOP, 'easeInOutSine')])
-    a.scale('body', [(0, [1, 1, 1]), (1.0, [1.04, 1.07, 1.04], 'easeInOutSine'), (1.3, [1.04, 1.07, 1.04]), (2.2, [1.08, 0.9, 1.08], 'easeInOutSine'),
-                     (2.8, [1.06, 0.92, 1.06])], 'lin')
-    a.rot('torso', [(0, [4, 0, 0]), (1.0, [-8, 0, 0], 'easeInOutSine'), (1.3, [-8, 0, 0]), (2.2, [20, 0, 0], 'easeInOutSine'), (2.8, [18, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-6, 0, 8]), (1.6, [-6, 0, 8]), (2.1, [-152, -40, 0], 'easeInOutSine'), (2.8, [-150, -40, 0])], 'lin')
-    a.rot('arm_l', [(0, [-6, 0, -8]), (2.8, [0, 0, -4])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 2])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -2])], 'lin')
+    """VAN_LOOK..WALK (2.0 s): the old van. A long look; a big breath in, and a sigh out that deflates him."""
+    a = ghost('g_sigh', 2.0, 'hold', [(0, DROOP, None), (0.9, ([0, 66, -44], [56, 56, 56]), 'easeInOutSine'), (2.0, DROOP, 'easeInOutSine')], lively=0.6)
+    a.scale('body', [(0, [1, 1, 1]), (0.8, [1.06, 1.1, 1.06], 'easeInOutSine'), (1.0, [1.06, 1.1, 1.06]), (1.7, [1.1, 0.86, 1.1], 'easeInOutSine'), (2.0, [1.08, 0.9, 1.08])], 'lin')
+    a.rot('torso', [(0, [4, 0, 0]), (0.8, [-10, 0, 0], 'easeInOutSine'), (1.0, [-10, 0, 0]), (1.7, [24, 0, 0], 'easeInOutSine'), (2.0, [22, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-6, 0, 8]), (0.9, [-4, 0, 14]), (1.7, [2, 0, 4]), (2.0, [2, 0, 4])], 'lin')
+    a.rot('arm_l', [(0, [-6, 0, -8]), (0.9, [-4, 0, -14]), (1.7, [2, 0, -4]), (2.0, [2, 0, -4])], 'lin')
+    return a
+
+
+def g_oops():
+    """Out of the van's other side (1.25 s): he stops; looks down at himself; back over his shoulder at the van; backs up into it as if
+    nobody saw (0.75 s), hands behind his back."""
+    a = ghost('g_oops', ticks(25), 'hold', [(0, DROOP, None), (1.25, DROOP, None)], streams=[(0, 12), (0.2, -8), (0.7, 2), (1.25, -12)])
+    a.rot('torso', [(0, [18, 0, 0]), (0.15, [-8, 0, 0], 'easeOutBack'), (0.35, [16, 0, 0]), (0.55, [0, 62, 0], 'easeOutBack'), (0.8, [0, 50, 0]), (1.0, [-4, 0, 0]), (1.25, [10, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [14, 0, 6]), (0.2, [-40, 0, 40], 'easeOutBack'), (0.8, [20, 20, 10], 'easeInOutSine'), (1.25, [-50, -10, 0])], 'lin')
+    a.rot('arm_l', [(0, [14, 0, -6]), (0.2, [-40, 0, -40], 'easeOutBack'), (0.8, [20, -20, -10], 'easeInOutSine'), (1.25, [-50, 10, 0])], 'lin')
     return a
 
 
 def g_drive():
-    """3.0 s loop. At the wheel of the old van, slumped: knees up, both hands on the wheel, the wings tucked small."""
+    """3.0 s loop. At the wheel of the old van, slumped: both hands on the wheel, the wings tucked small, the tail in the footwell."""
     tucked = ([-24, 82, -62], [84, 84, 84])
-    a = ghost('g_drive', 3.0, True, [(0, tucked, None), (3.0, tucked, None)])
+    a = ghost('g_drive', 3.0, True, [(0, tucked, None), (3.0, tucked, None)], trail=-16, lively=0.3)
     for side in ('r', 'l'):     # folded small down his back: under the van's roof
         a.scale('wing_' + side, [(0, [0.5, 0.5, 0.5])], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [-84, 0, 0]), (3.0, [-84, 0, 0])], 'lin')
     a.rot('arm_r', [(0, [-64, -16, 0]), (1.5, [-60, -16, 0]), (3.0, [-64, -16, 0])])
     a.rot('arm_l', [(0, [-64, 16, 0]), (1.5, [-60, 16, 0]), (3.0, [-64, 16, 0])])
     a.rot('torso', [(0, [16, 0, 0]), (1.5, [20, 0, 2]), (3.0, [16, 0, 0])])
@@ -459,8 +619,9 @@ def g_drive():
     return a
 
 
-GHOST = [g_stuck, g_pop, g_tada, g_preen, g_bow, g_glance, g_aside, g_spot, g_strut, g_stand, g_pickup, g_hold, g_read, g_outrage,
-         g_run, g_call, g_slump, g_lookup, g_fret, g_pockets, g_remember, g_walk, g_sigh, g_drive]
+GHOST = [g_stuck, g_entrance, g_pop, g_fly, g_tada, g_preen, g_bow, g_glance, g_glide, g_pat, g_dead, g_vain, g_candle, g_wish, g_blow, g_proud, g_aside,
+         g_spot, g_beckon, g_read, g_outrage, g_rush, g_call, g_slump, g_perk, g_hang, g_unflip, g_time, g_lookup, g_blank, g_fret, g_pockets, g_remember,
+         g_generous, g_walk, g_stand, g_sigh, g_oops, g_drive]
 
 
 # ===================================================================== the mourners (finale_mourner)
@@ -661,7 +822,7 @@ def m_freeze():
 
 
 # keep in step with finale/Ofrenda (TICKET_FALL, TRACK, TICKET_LAND) and OfrendaBlocking.ticket
-TICKET_FALL, TRACK, TICKET_LAND = 690, 736, 780
+TICKET_FALL, TRACK, TICKET_LAND = 770, 816, 860
 
 
 def m_track():
@@ -811,8 +972,89 @@ def m_wake():
     return a
 
 
+def m_cower():
+    """0.4 s loop. The frame rattles: leaning well back from it, arms up before the face, shaking."""
+    a = M('m_cower', 0.4, True)
+    a.rot('torso', [(0, [-14, 0, 2]), (0.1, [-14, 0, -2]), (0.2, [-14, 0, 2]), (0.3, [-14, 0, -2]), (0.4, [-14, 0, 2])], 'lin')
+    a.rot('arm_r', [(0, [-112, -26, 0]), (0.2, [-106, -22, 0]), (0.4, [-112, -26, 0])], 'lin')
+    a.rot('arm_l', [(0, [-106, 22, 0]), (0.2, [-112, 26, 0]), (0.4, [-106, 22, 0])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, -6]), (0.2, [0, 0, 2]), (0.4, [0, 0, -6])], 'lin')
+    a.rot('leg_l', [(0, [0, 0, 6]), (0.2, [0, 0, -2]), (0.4, [0, 0, 6])], 'lin')
+    return a
+
+
+def m_blown():
+    """0.8 s. The blast: off its feet, blown back (the path: 0.35 s), arms and legs streaming forward, down on its heels, windmilling."""
+    a = M('m_blown', 0.8, 'hold')
+    a.pos('root', [(0, [0, 0, 0]), (0.12, [0, 5, 0], 'easeOutQuad'), (0.35, [0, 0, 0], 'easeInQuad'), (0.8, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (0.12, [-24, 0, 0], 'easeOutQuad'), (0.35, [-20, 0, 0]), (0.55, [12, 0, 0], 'easeInOutSine'), (0.8, [0, 0, 0])], 'lin')
+    for arm, s in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [-110, 0, 10 * s]), (0.1, [-80, 0, 30 * s]), (0.35, [-84, 0, 40 * s]), (0.45, [-170, 0, 50 * s]), (0.55, [-60, 0, 90 * s]), (0.65, [-150, 0, 60 * s]), (0.8, [-20, 0, 30 * s])], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (0.12, [-50, 0, 8 * s], 'easeOutQuad'), (0.35, [-24, 0, 4 * s]), (0.5, [0, 0, 4 * s])], 'lin')
+    return a
+
+
+def m_gawk():
+    """3.0 s, held. Following him round the sky with its whole head, down with him to the ta-da (2.05 s = LAND)... and then not moving
+    a muscle, arms hanging, jaw on the floor."""
+    a = M('m_gawk', 3.0, 'hold')
+    a.rot('torso', [(0, [0, 0, 0]), (0.3, [-28, 0, 0], 'easeOutQuad'), (0.8, [-34, 0, 12]), (1.3, [-32, 0, -10]), (1.7, [-26, 0, -6]), (2.05, [-8, 0, 0], 'easeInQuad'), (3.0, [-7, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-20, 0, 30]), (0.5, [2, 0, 6], 'easeInOutSine'), (3.0, [0, 0, 5])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -30]), (0.5, [2, 0, -6], 'easeInOutSine'), (3.0, [0, 0, -5])], 'lin')
+    return a
+
+
+def m_patted():
+    """3.0 s, held. A ghost's hand through its head: shrunk down small, shoulders up round its ears; a shudder at each (0.2, 0.65 s)."""
+    a = M('m_patted', 3.0, 'hold')
+    sq = [(0, [1, 1, 1]), (0.12, [1.08, 0.86, 1.08], 'easeOutQuad')]
+    a.scale('body', sq + [(0.2, [1.1, 0.82, 1.1]), (0.5, [1.07, 0.87, 1.07]), (0.65, [1.12, 0.78, 1.12], 'easeOutQuad'), (1.2, [1.07, 0.86, 1.07]), (3.0, [1.05, 0.9, 1.05])], 'lin')
+    a.pos('root', [(round(0.06 * i, 3), [0.35 if i % 2 else -0.35, 0, 0]) for i in range(50)] + [(3.0, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-138, -24, 0]), (3.0, [-134, -24, 0])], 'lin')
+    a.rot('arm_l', [(0, [-138, 24, 0]), (3.0, [-134, 24, 0])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, -8])], 'lin')
+    a.rot('leg_l', [(0, [0, 0, 8])], 'lin')
+    return a
+
+
+def m_peer():
+    """1.3 s. Its candle is out: looking down at the smoke (to 0.6), slowly up at him (1.0); swaying."""
+    a = M('m_peer', 1.3, 'hold')
+    a.rot('torso', [(0, [0, 0, 0]), (0.25, [24, 0, 0], 'easeInOutSine'), (0.65, [24, 0, 0]), (1.0, [-10, 0, 0], 'easeInOutSine'), (1.15, [-8, 0, 5]), (1.3, [-8, 0, -5])], 'lin')
+    return a
+
+
+def m_situp():
+    """(BIG_WAKES; held) It comes round: up off its back to sitting (0.3-1.1: OfrendaBlocking.BIG_DOWN), rubbing its head, seeing stars;
+    and then HE comes down before its nose (2.2 s), and it goes stiff: hands flat on the ground, leaning back, back."""
+    a = M('m_situp', 5.0, 'hold')
+    a.rot('root', [(0, [-90, 0, 0]), (0.3, [-90, 0, 0]), (1.1, [0, 0, 0], 'easeInOutSine'), (5.0, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0, 0]), (1.1, KNEEL, 'easeInOutSine'), (5.0, KNEEL)], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [0, 0, 0]), (0.3, [0, 0, 0]), (1.1, KNEEL_LEG, 'easeInOutSine'), (5.0, KNEEL_LEG)], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 4]), (0.7, [30, 0, 20]), (1.1, [-30, 0, 10]), (1.3, [-156, -20, 20], 'easeInOutSine'), (1.45, [-148, -20, 30]), (1.6, [-156, -20, 20]), (1.75, [-148, -20, 30]), (2.05, [-40, 0, 14]),
+                    (2.3, [34, 0, 26], 'easeOutBack'), (5.0, [38, 0, 26])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -4]), (0.7, [30, 0, -20]), (1.1, [-20, 0, -10]), (2.05, [-20, 0, -10]), (2.3, [34, 0, -26], 'easeOutBack'), (5.0, [38, 0, -26])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (1.1, [14, 0, 0]), (1.35, [12, 0, 8]), (1.6, [12, 0, -8]), (1.85, [10, 0, 6]), (2.05, [6, 0, 0]), (2.3, [-18, 0, 0], 'easeOutBack'), (3.4, [-18, 0, 0]), (5.0, [-22, 0, 0])], 'lin')
+    return a
+
+
+def m_refaint():
+    """1.0 s (FFAINT): from sitting, over backward (0-0.45: OfrendaBlocking.BIG_DOWN), legs up after it, and flat."""
+    a = M('m_refaint', 1.0, 'hold')
+    a.rot('root', [(0, [0, 0, 0]), (0.45, [-90, 0, 0], 'easeInQuad'), (0.55, [-82, 0, 0], 'easeOutQuad'), (0.65, [-90, 0, 0], 'easeInQuad'), (1.0, [-90, 0, 0])], 'lin')
+    a.pos('root', [(0, KNEEL), (0.45, [0, 0, 0], 'easeInQuad'), (1.0, [0, 0, 0])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, KNEEL_LEG), (0.45, [-70, 0, 0]), (0.8, [0, 0, 0], 'easeInQuad'), (1.0, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [38, 0, 26]), (0.45, [-60, 0, 60]), (0.7, [0, 0, 60]), (1.0, [0, 0, 56])], 'lin')
+    a.rot('arm_l', [(0, [38, 0, -26]), (0.45, [-60, 0, -60]), (0.7, [0, 0, -60]), (1.0, [0, 0, -56])], 'lin')
+    a.rot('torso', [(0, [-22, 0, 0]), (0.45, [0, 0, 0])], 'lin')
+    return a
+
+
 MOURN = [m_walk, m_weep, m_place, m_snack, m_drape, m_flagsob, m_rock, m_howl, m_kneelhowl, m_dab, m_honk, m_flail, m_procession,
-         m_vigil, m_freeze, m_track, m_lean, m_jump, m_quake, m_leap, m_held, m_hold, m_faint, m_plop, m_flee, m_wake]
+         m_vigil, m_freeze, m_track, m_lean, m_jump, m_quake, m_leap, m_held, m_hold, m_faint, m_plop, m_flee, m_wake, m_cower, m_blown, m_gawk, m_patted, m_peer, m_situp, m_refaint]
 
 
 def candle(fn):

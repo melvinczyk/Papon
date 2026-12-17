@@ -52,12 +52,13 @@ MC_ASSETS = os.path.expanduser('~/Documents/curseforge/minecraft/Install/assets'
 # keep in step with client/FinaleActorRenderer (GR GG GB GA) and CaravanRenderer's ghost colour
 GHOST_TINT, GHOST_ALPHA = (1.0, 1.0, 1.0), 0.86
 VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
+VAN_LIGHT = 11                               # OfrendaScript.VAN_LIGHT: it shines a little too
 BLEND = 3                      # OfrendaBlocking.BLEND
 SHADOW = 0.55                  # the mourners' shadowRadius
 
 
 def in_van(tl, t):
-    return t >= tl['cues']['door'] + 4
+    return t >= tl['cues']['board']
 
 
 # ---------------------------------------------------------------- textures
@@ -508,6 +509,7 @@ class Scene:
         self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_glowmask.png'))
         self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
         self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
+        self.meshes['altar'] = Mesh('altar', a, ('blue',))
         a.bake()
         self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
@@ -557,7 +559,7 @@ class Scene:
     def draw_van(self, cv, fr):
         v = fr['van']
         P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']), *self.van_pose)
-        rgb = light_rgb(block_level(np.array(v['at']) + [0, 1, 0]))[0]
+        rgb = light_rgb(np.maximum(VAN_LIGHT, block_level(np.array(v['at']) + [0, 1, 0])))[0]
         cv.quads(P, UV, self.van.tid, rgb * shade[:, None] * VAN_TINT, R.BLENDZ, VAN_ALPHA)
         if v['engine'] and v['engineFor'] > 3:
             cv.quads(P, UV, self.van_glow, np.ones((len(P), 3)), R.ADD, 0.9)
@@ -634,7 +636,7 @@ class Scene:
         an = self.tl['anchors']
         lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]
         blue = fr.get('flames', 0)
-        self.prop(cv, 'altar', T(*an['altar']), lit, glow=(1 - 0.55 * blue, 1 - 0.15 * blue, 1 + 0.2 * blue))
+        self.prop(cv, 'altar', T(*an['altar']), lit, skin='blue' if blue > 0.5 else '')
         ph = fr.get('photo') or {'at': an['photo'], 'yaw': 0, 'pitch': -6, 'roll': 0, 'skin': ''}
         self.prop(cv, 'frame', self.placed(ph), max(lit, 15 * fr.get('glow', 0)), skin=ph['skin'])
         self.prop(cv, 'toque', T(*an['toque']) @ Ry(18) @ S(0.8), lit)
@@ -739,68 +741,95 @@ def papon_sound(rel):
     return os.path.join(ASSETS, 'sounds', rel + '.ogg')
 
 
+SR = 44100
+VOICE = 1.6                                  # OfrendaScript.VOICE: how far his voice carries (x 16 blocks)
+
+
+def pcm(path, pitch=1.0):
+    """A sound file as floats, stereo, 44.1 kHz, pitched as the game does (faster)."""
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-af', 'aformat=sample_rates=%d:channel_layouts=stereo' % SR, '-f', 'f32le', '-'],
+                         check=True, capture_output=True).stdout
+    y = np.frombuffer(raw, np.float32).reshape(-1, 2)
+    if abs(pitch - 1) > 1e-3:
+        at = np.arange(0, len(y) - 1, pitch)
+        i = at.astype(int)
+        y = y[i] + (y[i + 1] - y[i]) * (at - i)[:, None]
+    return y
+
+
 def audio(tl, t0, t1, out):
-    """The scene's sound (OfrendaScript.build's cues) mixed to one file."""
-    c = tl['cues']
-    s0 = t0 / 20
-    inputs, filters, labels = [], [], []
+    """The scene's sound as OfrendaScript plays it: his lines from his mouth, the cues from whoever makes them (LINEAR attenuation
+    over 16 blocks x the volume, panned by the camera), the night and the van's engine under it all, ducked under his voice."""
+    import wave
+    n = int((t1 - t0) / 20 * SR)
+    mix = np.zeros((n, 2), np.float32)
+    rate, frames = tl.get('rate', 20), tl['frames']
+    cache = {}
 
-    def add(path, at_tick, vol=1.0, pitch=1.0, loop=False, env=None):
-        if not path or not os.path.exists(path):
-            print('  (no sound file: %s)' % path)
+    def frame(t):
+        return frames[int(np.clip(round(t * rate / 20), 0, len(frames) - 1))]
+
+    def sound(path, pitch):
+        if (path, pitch) not in cache:
+            cache[path, pitch] = pcm(path, pitch) if path and os.path.exists(path) else None
+            if cache[path, pitch] is None:
+                print('  (no sound file: %s)' % path)
+        return cache[path, pitch]
+
+    def add(path, t, gain, pitch=1.0, pos=None, reach=1.0):
+        y = sound(path, pitch)
+        if y is None:
             return
-        i = len(labels)
-        labels.append('[a%d]' % i)
-        inputs.extend((['-stream_loop', '-1'] if loop else []) + ['-i', path])
-        ch = '[%d:a]aformat=sample_rates=44100:channel_layouts=stereo' % i
-        if pitch != 1.0:
-            ch += ',asetrate=%d,aresample=44100' % int(44100 * pitch)
-        start = at_tick / 20 - s0
-        if loop:
-            ch += ',atrim=0:%.3f' % max(0.1, (t1 - max(at_tick, t0)) / 20)
-        if start < 0:
-            ch += ',atrim=start=%.3f,asetpts=PTS-STARTPTS' % -start
-            start = 0
-        ch += ',volume=%.3f' % vol
-        ch += ',adelay=%d|%d' % (int(start * 1000), int(start * 1000))
-        if env:
-            ch += ",volume='%s':eval=frame" % env
-        filters.append(ch + '[a%d]' % i)
+        gains = np.array([1.0, 1.0])
+        if pos is not None:                  # heard from where the camera is as it starts
+            f = frame(t)
+            eye, aim = np.array(f['eye']), np.array(f['aim'])
+            d = np.array(pos, float) - eye
+            dist = np.linalg.norm(d)
+            gain *= max(0.0, 1 - dist / (16 * max(1.0, reach)))
+            r = np.cross((aim - eye) / np.linalg.norm(aim - eye), [0, 1, 0])
+            side = float(d @ r / max(1e-3, np.linalg.norm(r)) / max(1.0, dist))
+            gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)])
+        s0 = int((t - t0) / 20 * SR)
+        a, b = max(0, s0), min(n, s0 + len(y))
+        if b > a:
+            mix[a:b] += (y[a - s0:b - s0] * gain * gains).astype(np.float32)
 
-    def ramp(a, b):  # Cam.ramp over ticks, as an expression of the output time in seconds
-        return 'clip((t+%.3f-%.3f)/%.3f,0,1)' % (s0, a / 20, (b - a) / 20)
+    def loop(path, env, pitch=1.0):          # env(frame's time) for every tick, played round and round
+        y = sound(path, pitch)
+        if y is None:
+            return
+        ts = np.arange(t0, t1 + 1)
+        e = np.interp(np.arange(n) / SR * 20 + t0, ts, [env(t) for t in ts])
+        mix[:] += (y[(np.arange(n) + int(t0 / 20 * SR)) % len(y)] * e[:, None]).astype(np.float32)
 
-    fade = '(1-%s)' % ramp(c['fade_out'], c['fade_out'] + 46)
-    # Ofrenda.duck: the night ducks under each of his lines (in over 4 ticks, out over 6)
-    duck = '*'.join("(1-0.55*min(%s,1-%s))" % (ramp(l['at'] - 4, l['at']), ramp(l['at'] + l['ticks'], l['at'] + l['ticks'] + 6)) for l in tl['lines']) or '1'
-    add(papon_sound('finale/night'), max(c['crickets'], t0), 0.6, loop=True, env='%s*%s*%s' % (ramp(c['crickets'], c['crickets'] + 60), fade, duck))
-    add(vanilla_sound('block.amethyst_block.resonate'), c['glow'], 1.0, 0.6)
-    add(vanilla_sound('particle.soul_escape'), c['rise'], 1.0, 0.8)
-    add(vanilla_sound('block.beacon.activate'), c['rise'], 0.6, 1.6)
-    add(vanilla_sound('item.book.page_turn'), c['take'], 1.0, 1.2)
-    frames = {f['t']: f for f in tl['frames']}
+    def where(who, t):
+        f = frame(t)
+        if who == 'altar':
+            return np.add(tl['anchors']['altar'], [0, 1, 2.5])
+        if who == 'ghost':
+            return np.add(f['ghost']['at'], [0, 1.6, 0])
+        if who == 'van':
+            return np.add(f['van']['at'], [0, 1, 0])
+        return np.add(f['mourners'][who]['at'], [0, 0.7, 0])
 
-    def heard(at, pos):                      # LINEAR attenuation over 16 blocks x the volume (OfrendaScript.VOICE 1.6), gain <= 1
-        f = frames.get(float(int(at)))
-        d = math.dist(pos, f['eye']) if f else 4.0
-        return max(0.0, 1 - d / (16 * 1.6))
-
-    for ln in tl['lines']:
-        f = frames.get(float(int(ln['at'])))
-        face = f['ghost']['at'] if f else [0, 0, 0]
-        add(papon_sound('voice/boss2/' + ln['id']), ln['at'], heard(ln['at'], np.add(face, [0, 1.6, 0])))
-    for q in tl.get('sounds', []):          # the mourners (Ofrenda.CUES), ducked under his voice (Ofrenda.duck)
+    c = tl['cues']
+    loop(papon_sound('finale/night'), lambda t: 0.6 * frame(t)['night'] * frame(t)['duck'])
+    off = lambda t: 1 - np.clip((t - c['fade_out'] + 20) / 66, 0, 1)  # noqa: E731
+    loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t))
+    for q in tl['sounds']:
         ns, name = q['sound'].split(':')
-        f = frames.get(float(int(q['at'])))
         add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'],
-            q['volume'] * (f.get('duck', 1) if f else 1), q['pitch'])
-    add(papon_sound('caravan/door_close'), c['door'], 0.8)
-    add(papon_sound('caravan/start'), c['start'], 1.0)
-    add(papon_sound('caravan/drive'), c['drive'] - 6, 0.8, loop=True, env='(1-%s)' % ramp(c['fade_out'] - 20, c['fade_out'] + 46))
-    # only what starts inside the range plays (one-shots before it are skipped by adelay's negative start trim)
-    mix = ''.join(labels) + 'amix=inputs=%d:normalize=0:duration=longest,atrim=0:%.3f[out]' % (len(labels), (t1 - t0) / 20)
-    cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', ';'.join(filters + [mix]), '-map', '[out]', out]
-    subprocess.run(cmd, check=True)
+            min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'])
+    add(papon_sound('caravan/door_close'), c['door'], 0.8, 1.0, where('van', c['door']))
+    add(papon_sound('caravan/start'), c['start'], 1.0, 1.0, where('van', c['start']))
+    for ln in tl['lines']:
+        add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)
+    with wave.open(out, 'wb') as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.tanh(mix * 0.9) / np.tanh(0.9) * 32000).clip(-32767, 32767).astype('<i2').tobytes())
 
 
 # ---------------------------------------------------------------- the contact sheet

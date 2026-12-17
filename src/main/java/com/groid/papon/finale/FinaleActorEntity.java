@@ -24,9 +24,9 @@ import software.bernie.geckolib.core.object.PlayState;
 import javax.annotation.Nullable;
 
 /**
- * An actor in the finale (docs/FINALE.md): his ghost (finale_ghost, the taquero's rig) or one of the Papons who mourn him
+ * An actor in the finale (docs/FINALE.md): his ghost (finale_ghost) or one of the Papons who mourn him
  * (finale_mourner, the customers' rig). Scenery the director ({@link OfrendaScene}) moves by hand: no AI, no gravity, never saved.
- * His ghost is Ascended Papon (papon_ascended, as he fought in phase three, wings and all; animations papon_finale.animation.json,
+ * His ghost is blue, winged and legless: he floats (finale_ghost; animations papon_finale.animation.json,
  * tools/gen_finale_anims.py); the mourners are customer Papons with faces (finale_mourner: tools/gen_finale_mourner.py; animations
  * papon_mourner.animation.json, tools/gen_finale_anims.py).
  * The director names a clip (played with its own loop setting) and where to be; the
@@ -36,8 +36,6 @@ public class FinaleActorEntity extends TacoNpc {
     private static final EntityDataAccessor<String> DATA_CLIP = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.STRING);
     /** Mourners: which hat (0 none, 1 sombrero, 2 cap) and how big (percent). */
     private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.INT);
-    /** The ghost: the FINALE ticket's ghost is in his left hand (drawn there by the renderer). */
-    private static final EntityDataAccessor<Boolean> DATA_TICKET = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.BOOLEAN);
     /** The prop in a mourner's right hand (a finale prop's name: flag, hanky, flower, plate), "" for none. */
     private static final EntityDataAccessor<String> DATA_HOLD = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.STRING);
 
@@ -61,17 +59,12 @@ public class FinaleActorEntity extends TacoNpc {
         super.defineSynchedData();
         entityData.define(DATA_CLIP, "");
         entityData.define(DATA_LOOK, 100);
-        entityData.define(DATA_TICKET, false);
         entityData.define(DATA_HOLD, "");
     }
 
     public String holding() { return entityData.get(DATA_HOLD); }
 
     public void hold(String prop) { entityData.set(DATA_HOLD, prop); }
-
-    public boolean holdsTicket() { return entityData.get(DATA_TICKET); }
-
-    public void holdTicket(boolean on) { entityData.set(DATA_TICKET, on); }
 
     public boolean isGhost() { return getType() == com.groid.papon.registry.ModEntities.FINALE_GHOST.get(); }
 
@@ -160,7 +153,7 @@ public class FinaleActorEntity extends TacoNpc {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 5, this::animate).setSoundKeyframeHandler(this::onSoundCue));
+        controllers.add(new AnimationController<>(this, "main", (int) Ofrenda.BLEND, this::animate).setSoundKeyframeHandler(this::onSoundCue));
     }
 
     private int playedId = -1;

@@ -7,13 +7,11 @@ with a face that acts, driven every frame by finale/OfrendaFace (client/FinaleFa
   tear_r / tear_l                    a stream down each cheek, pivoted under the eye: scaled Y from 0 (dry) to 1 (to the chin)
   gush_r / gush_l                    cartoon fountain tears: an arc of drops out of the outer corner of each eye, shown (scale 1)
                                      while it howls
-  candle                             a candle held in both hands at the chest (the procession), its flame a brighter cube
+  candle                             a candle held in both hands at the chest (the procession), its flame a bone of its own (hidden once it is blown out)
 
-  python3.11 tools/gen_finale_mourner.py      -> geo/entity/finale_mourner.geo.json, textures/entity/finale_mourner.png,
-                                                textures/entity/finale_ghost.png
+  python3.11 tools/gen_finale_mourner.py      -> geo/entity/finale_mourner.geo.json, textures/entity/finale_mourner.png
 
-His ghost wears papon_ascended's texture with its eyes given back (finale_ghost.png): the Ascended form paints its eye cubes solid
-white (they glow in the fight), which left the ghost no pupils to look, roll or wink with. Here they are the vendor's: dark, a glint.
+His ghost is tools/gen_finale_ghost.py.
 """
 from gen_vendor import Model, customer_papon, face_rig
 from geo_util import bone
@@ -44,11 +42,11 @@ def candle(m):
     m.add(bone('candle', [0, 12, -12], 'body', [
         m.box([-1, 8, -13], [2, 6, 2], WAX, noise=0.04),
         m.box([-0.25, 14, -12.25], [0.5, 0.5, 0.5], (40, 30, 24)),
-        m.box([-0.6, 14.5, -12.6], [1.2, 2.0, 1.2], FLAME, noise=0.02,
-              extra=lambda p, f: [p.put(int(f[k][0]), int(f[k][1]) + 1, FLAME_HI) for k in ('front', 'back', 'right', 'left')]),
         # a drip-tray of a hand-cupped paper collar
         m.box([-1.6, 8.5, -13.6], [3.2, 0.5, 3.2], (230, 210, 170), noise=0.05),
     ]))
+    m.add(bone('flame', [0, 14.5, -12], 'candle', [m.box([-0.6, 14.5, -12.6], [1.2, 2.0, 1.2], FLAME, noise=0.02,
+              extra=lambda p, f: [p.put(int(f[k][0]), int(f[k][1]) + 1, FLAME_HI) for k in ('front', 'back', 'right', 'left')])]))
 
 
 def mourner():
@@ -60,32 +58,5 @@ def mourner():
     return m.save()
 
 
-def ghost_texture():
-    import json, os
-    from PIL import Image
-    assets = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'papon')
-    geo = json.load(open(os.path.join(assets, 'geo/entity/papon_ascended.geo.json')))['minecraft:geometry'][0]
-    im = Image.open(os.path.join(assets, 'textures/entity/papon_ascended.png')).convert('RGBA')
-    k = im.width // geo['description']['texture_width']
-    for b in geo['bones']:
-        if b['name'] not in ('eye_r', 'eye_l'):
-            continue
-        for c in b['cubes']:
-            (u, v), (w, h, d) = c['uv'], c['size']
-            w, h, d = int(round(w)), int(round(h)), int(round(d))
-            # the whole box dark (gen_vendor.face_rig's eye colour), a glint in the middle of its front
-            for x in range(u * k, (u + 2 * (d + w)) * k):
-                for y in range(v * k, (v + d + h) * k):
-                    im.putpixel((x, y), (0x34, 0x29, 0x18, 255))
-            gx, gy = (u + d + w // 2) * k, (v + d) * k
-            for x in range(gx, gx + k):
-                for y in range(gy, gy + h * k):
-                    im.putpixel((x, y), (255, 255, 255, 255))
-    out = os.path.join(assets, 'textures/entity/finale_ghost.png')
-    im.save(out)
-    return out
-
-
 if __name__ == '__main__':
     print(mourner())
-    print(ghost_texture())

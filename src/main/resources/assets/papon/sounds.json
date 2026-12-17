@@ -508,5 +508,12 @@
   "voice.boss2.finale_fan": {"sounds": [{"name": "papon:voice/boss2/finale_fan"}]},
   "voice.boss2.finale_time": {"sounds": [{"name": "papon:voice/boss2/finale_time"}]},
   "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
-  "voice.boss2.finale_generous": {"sounds": [{"name": "papon:voice/boss2/finale_generous"}]}
+  "voice.boss2.finale_generous": {"sounds": [{"name": "papon:voice/boss2/finale_generous"}]},
+  "finale.ting": {"category": "neutral", "sounds": [{"name": "papon:finale/ting"}]},
+  "finale.swoosh": {"category": "neutral", "sounds": [{"name": "papon:finale/swoosh"}]},
+  "finale.burst": {"category": "neutral", "sounds": [{"name": "papon:finale/burst"}]},
+  "finale.phase": {"category": "neutral", "sounds": [{"name": "papon:finale/phase"}]},
+  "finale.blow": {"category": "neutral", "sounds": [{"name": "papon:finale/blow"}]},
+  "finale.shimmer": {"category": "neutral", "sounds": [{"name": "papon:finale/shimmer"}]},
+  "finale.crickets": {"category": "neutral", "sounds": [{"name": "papon:finale/crickets"}]}
 }

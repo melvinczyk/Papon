@@ -76,7 +76,6 @@ public final class OfrendaFace {
         HIS.put("smug", Look.of(0.42F, 0.6F, 0, 0.9F, 0, 1.04F, 0.85F, 0).sides(0.48F, 0.32F, 0.1F, 1.1F, 1.1F, 0.2F));
         HIS.put("curious", Look.of(0, 1.1F, -2, 0.3F, 0.3F, 0.95F, 1.35F, 0));
         HIS.put("delighted", Look.of(0.15F, 1.2F, -8, 1.4F, 0.6F, 1.12F, 1.25F, 0).teeth(1));
-        HIS.put("reading", Look.of(0.28F, 0.4F, 0, 0.1F, 0, 1.0F, 0.95F, -0.45F));
         HIS.put("disbelief", Look.of(0, 1.7F, -8, -0.5F, 1.0F, 0.9F, 2.05F, 0));
         HIS.put("outrage", Look.of(0, -0.7F, 18, -1.1F, 0.6F, 1.2F, 1.85F, 0).teeth(1));
         HIS.put("pleading", Look.of(0.08F, 1.35F, -14, 1.1F, 0.4F, 1.15F, 1.35F, 0).teeth(1));    // come back! (still selling it)
@@ -87,6 +86,23 @@ public final class OfrendaFace {
         HIS.put("sheepish", Look.of(0.3F, 0.8F, -10, 0.5F, 0, 1.0F, 1.0F, -0.2F).sides(0.3F, 0.3F, 0.9F, 0.5F, 0.7F, -0.1F));
         HIS.put("deadpan", Look.of(0.55F, 0.0F, 0, -0.15F, 0, 1.0F, 0.9F, 0));
         HIS.put("disappointed", Look.of(0.5F, 0.3F, -8, -0.75F, 0, 0.96F, 0.9F, -0.3F));
+        // (2026-12-17) the redo's beats
+        HIS.put("awkward", Look.of(0.05F, 1.2F, -12, 0.9F, 0.4F, 1.1F, 1.2F, 0).teeth(1).sides(0.05F, 0.2F, 1.6F, 0.7F, 1.0F, 0.5F));  // stuck, still selling it
+        HIS.put("expectant", Look.of(0, 1.5F, -6, 1.1F, 0.7F, 1.15F, 1.5F, 0).teeth(1));            // ...anyone?
+        HIS.put("tender", Look.of(0.25F, 0.9F, -14, 0.7F, 0, 1.0F, 1.1F, -0.3F));                    // there, there
+        HIS.put("pondering", Look.of(0.1F, 1.3F, 4, -0.2F, 0.2F, 0.85F, 1.3F, -0.2F).sides(0.35F, 0, 0.1F, 1.7F, -0.4F, 0.1F));
+        HIS.put("vain", Look.of(0.5F, 1.0F, -4, 1.3F, 0.2F, 1.12F, 0.95F, 0.15F).teeth(1).sides(0.55F, 0.4F, 0.6F, 1.4F, 1.5F, 1.0F));
+        HIS.put("touched", Look.of(0, 1.6F, -18, 0.8F, 0.4F, 1.0F, 1.7F, 0));                         // a candle? for ME?
+        HIS.put("wish", Look.of(1.0F, 0.9F, -8, 0.9F, 0, 0.9F, 1.0F, 0));
+        HIS.put("blow", Look.of(0.45F, 1.2F, 8, 0, 1.0F, 0.5F, 1.1F, 0));
+        HIS.put("proud", Look.of(0.45F, 0.9F, -4, 1.3F, 0, 1.1F, 0.95F, 0));
+        HIS.put("reading", Look.of(0.28F, 0.4F, 0, 0.1F, 0, 1.0F, 0.95F, -0.45F));
+        HIS.put("adoring", Look.of(0.12F, 1.3F, -14, 1.5F, 0.6F, 1.15F, 1.55F, 0).teeth(1));          // a TRUE fan
+        HIS.put("dawning", Look.of(0, 0.9F, -4, -0.2F, 0.4F, 0.9F, 1.2F, 0).sides(0.1F, 0, 0.2F, 1.5F, -0.3F, 0));
+        HIS.put("blank", Look.of(0, 0.2F, 0, -0.05F, 0.35F, 0.85F, 1.25F, 0));                        // nobody home
+        HIS.put("frantic", Look.of(0, 1.9F, -22, -0.9F, 0.9F, 1.15F, 2.1F, 0).sweat(1).teeth(1));
+        HIS.put("grand", Look.of(0.3F, 1.0F, -6, 1.0F, 0, 1.08F, 1.0F, 0.2F));                        // I was too generous
+        HIS.put("regret", Look.of(0.45F, 0.7F, -18, -0.7F, 0, 0.95F, 1.0F, -0.35F));
         HIS.put("deflated", Look.of(0.62F, 0.2F, -10, -0.6F, 0, 0.95F, 0.85F, -0.4F));
     }
 
@@ -95,13 +111,18 @@ public final class OfrendaFace {
     private static final float EASE = 5F;
 
     static {
-        MOOD.put(0, "strain").put(Ofrenda.POP, "startled").put(Ofrenda.LAND - 4, "beaming").put(Ofrenda.PREEN, "flattered")
-                .put(Ofrenda.APPLAUSE, "showman").put(Ofrenda.BOW + 8, "bliss").put(Ofrenda.FAINT + 10, "puzzled")
-                .put(Ofrenda.EFFECT, "smug").put(Ofrenda.SPOT, "curious").put(Ofrenda.TICKET_LINE, "delighted")
-                .put(Ofrenda.READ, "reading").put(Ofrenda.CREDITS, "disbelief").put(Ofrenda.SCREAM_AT - 4, "outrage")
-                .put(Ofrenda.CHASE, "pleading").put(Ofrenda.DEFLATE, "sad").put(Ofrenda.LOOKUP, "wistful").put(Ofrenda.LATE, "panic")
-                .put(Ofrenda.REMEMBER, "realize").put(Ofrenda.RIGHT, "sheepish").put(Ofrenda.RIGHT + 30, "deadpan")
-                .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.BOARD, "deflated");
+        MOOD.put(0, "strain").put(Ofrenda.STUCK_LINE - 2, "awkward").put(Ofrenda.POP, "startled").put(Ofrenda.POP + 14, "delighted").put(Ofrenda.LAND - 6, "beaming")
+                .put(Ofrenda.HUSH + 26, "expectant").put(Ofrenda.TADA2 - 2, "beaming").put(Ofrenda.SHOCK + 2, "startled").put(Ofrenda.SHOCK + 12, "delighted")
+                .put(Ofrenda.PREEN, "flattered").put(Ofrenda.APPLAUSE, "showman").put(Ofrenda.BOW + 8, "bliss").put(Ofrenda.FAINT + 10, "puzzled")
+                .put(Ofrenda.SWOOP1 + 4, "tender").put(Ofrenda.PAT + 16, "puzzled").put(Ofrenda.PAT + 30, "pondering").put(Ofrenda.FANTASTIC - 4, "vain")
+                .put(Ofrenda.SWOOP2 + 6, "curious").put(Ofrenda.CANDLE, "touched").put(Ofrenda.CANDLE + 52, "delighted").put(Ofrenda.WISH, "wish")
+                .put(Ofrenda.BLOW - 3, "blow").put(Ofrenda.BLOWN + 6, "proud").put(Ofrenda.CFAINT + 12, "puzzled").put(Ofrenda.EFFECT, "smug")
+                .put(Ofrenda.SPOT, "curious").put(Ofrenda.TICKET_LINE + 14, "delighted").put(Ofrenda.READ, "reading").put(Ofrenda.WITHOUT - 10, "disbelief")
+                .put(Ofrenda.SCREAM_AT - 4, "outrage").put(Ofrenda.CHASE, "pleading").put(Ofrenda.ALONE + 18, "sad").put(Ofrenda.PERK, "curious")
+                .put(Ofrenda.SWOOP3 + 12, "adoring").put(Ofrenda.FFAINT - 6, "expectant").put(Ofrenda.FFAINT_LANDS, "puzzled").put(Ofrenda.TIME - 4, "dawning")
+                .put(Ofrenda.LOOKUP, "wistful").put(Ofrenda.BLANK, "blank").put(Ofrenda.LATE - 3, "frantic").put(Ofrenda.KEYS, "panic")
+                .put(Ofrenda.REMEMBER, "realize").put(Ofrenda.RIGHT, "sheepish").put(Ofrenda.GENEROUS, "grand").put(Ofrenda.GENEROUS + 32, "regret").put(Ofrenda.CORNER, "deadpan")
+                .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.THROUGH + Ofrenda.THROUGH_T, "blank").put(Ofrenda.BOARD, "regret").put(Ofrenda.START - 6, "deflated");
     }
 
     // ------------------------------------------------------------------ theirs
@@ -125,6 +146,12 @@ public final class OfrendaFace {
         THEIRS.put("faint", Look.of(0.5F, 0.2F, 0, -0.3F, 1.6F, 0.95F, 1.0F, 0.6F));
         THEIRS.put("plop", Look.of(0.2F, 1.2F, -6, -0.6F, 0.8F, 0.8F, 1.5F, 0));
         THEIRS.put("flee", Look.of(0, 1.6F, -16, -0.5F, 2.6F, 1.1F, 2.0F, 0).teeth(1));
+        THEIRS.put("cower", Look.of(0.1F, 1.5F, -16, -0.6F, 0.7F, 0.95F, 1.5F, 0.2F).tears(0.5F, false).teeth(0.6F));
+        THEIRS.put("blown", Look.of(0.9F, 0.4F, 10, -0.6F, 1.6F, 1.1F, 1.0F, 0).teeth(1));          // eyes screwed shut in the blast
+        THEIRS.put("gawk", Look.of(0, 1.3F, -2, -0.2F, 2.0F, 0.85F, 1.7F, 0));                        // jaws hanging
+        THEIRS.put("patted", Look.of(0, 1.9F, -14, -0.8F, 0.4F, 0.7F, 2.1F, 0.3F));
+        THEIRS.put("peer", Look.of(0, 1.4F, -4, -0.4F, 0.9F, 0.8F, 1.6F, 0));
+        THEIRS.put("meet", Look.of(0.1F, 0.8F, -2, -0.1F, 0.5F, 0.9F, 1.3F, 0));
         THEIRS.put("dazed", Look.of(0.7F, 0.2F, -4, -0.2F, 0.5F, 1.0F, 1.0F, 0));
     }
 
@@ -147,6 +174,13 @@ public final class OfrendaFace {
             case "m_faint" -> "faint";
             case "m_plop" -> "plop";
             case "m_flee" -> "flee";
+            case "m_cower" -> "cower";
+            case "m_blown" -> "blown";
+            case "m_gawk" -> "gawk";
+            case "m_patted" -> "patted";
+            case "m_peer" -> "peer";
+            case "m_situp" -> "meet";
+            case "m_refaint" -> "faint";
             case "m_wake" -> "dazed";
             default -> "weep";
         };
@@ -206,26 +240,35 @@ public final class OfrendaFace {
         // the eyes: on what he looks at
         Vec3 target = hisTarget(t, camera);
         float[] e = aim(eye, g.yaw(), target);
+        if (OfrendaBlocking.flip(t) > 0.5) e = new float[]{-e[0], -e[1]};      // hanging upside down
         float ex = e[0], ey = e[1] + look.up * 0.6F;
-        if (t >= Ofrenda.READ && t < Ofrenda.CREDITS + 6) {
+        if (t >= Ofrenda.FLICK + 8 && t < Ofrenda.WITHOUT - 12) {
             // reading: left to right along a line, snap back, the next line down
-            float r = (t - Ofrenda.READ) / 14F;
+            float r = (t - Ofrenda.FLICK - 8) / 11F;
             float u = r - (float) Math.floor(r);
             ex = Mth.lerp(u < 0.8F ? u / 0.8F : 1 - (u - 0.8F) / 0.2F, -0.9F, 0.9F);
             ey = -0.25F - 0.15F * ((int) r % 3);
         }
-        if (t >= Ofrenda.LATE && t < Ofrenda.REMEMBER) {
-            // panic: the eyes darting about
-            int k = (int) ((t - Ofrenda.LATE) / 5);
+        if (t >= Ofrenda.HUSH + 8 && t < Ofrenda.TADA2 - 2) {
+            // the silence: only his eyes move, one way along them, then the other
+            float u = t - Ofrenda.HUSH;
+            ex = u < 16 ? 0 : u < 34 ? -0.95F : 0.95F;
+            ey = 0;
+        }
+        if (t >= Ofrenda.KEYS && t < Ofrenda.REMEMBER) {
+            // the keys: the eyes darting about
+            int k = (int) ((t - Ofrenda.KEYS) / 5);
             ex = ((k * 7) % 3 - 1) * 0.9F;
             ey = ((k * 5) % 3 - 1) * 0.35F;
         }
         // brows: the look's, up on the stressed syllables; a waggle on the ta-da
         float lift = accent * 0.7F;
-        if (t >= Ofrenda.LAND + 4 && t < Ofrenda.LAND + 22) lift += 0.9F * Math.abs(Mth.sin((t - Ofrenda.LAND - 4) * 0.52F));
-        float blink = blink(t, 3);
+        if (t >= Ofrenda.HUSH + 44 && t < Ofrenda.TADA2 - 2) lift += 0.9F * Math.abs(Mth.sin((t - Ofrenda.HUSH - 44) * 0.6F));
+        // never a blink in the blank stare but the one slow one, or while the camera crashes in
+        boolean stare = t >= Ofrenda.BLANK && t < Ofrenda.LATE;
+        float blink = stare ? window(t, Ofrenda.BLANK + 5, Ofrenda.BLANK + 7, Ofrenda.BLANK + 8, Ofrenda.BLANK + 11) : blink(t, 3);
         // the wink: to us, at the end of "I have that effect on people"
-        int winkAt = Ofrenda.EFFECT + Ofrenda.LINES.get(1).ticks() - 14;
+        int winkAt = Ofrenda.WINK_AT;
         float wink = window(t, winkAt, winkAt + 3, winkAt + 10, winkAt + 14);
         Map<String, Channel> b = new LinkedHashMap<>();
         lids(b, Math.max(look.lidR, blink), Math.max(look.lidL, Math.max(blink, wink)));
@@ -240,10 +283,19 @@ public final class OfrendaFace {
 
     /** What he looks at. */
     private static Vec3 hisTarget(float t, Vec3 camera) {
-        if (t >= Ofrenda.FAINT + 10 && t < Ofrenda.EFFECT + 10) return OfrendaBlocking.chest(Mourner.BIG, t);
-        if (t >= Ofrenda.SPOT && t < Ofrenda.PICKUP + Ofrenda.TAKE) return FinaleSet.TICKET;
-        if (t >= Ofrenda.CHASE && t < Ofrenda.DEFLATE + 10) return new Vec3(4.6, 64.6, 30);
-        if (t >= Ofrenda.LOOKUP && t < Ofrenda.LATE) return OfrendaBlocking.face(t).add(0, 40, 6);
+        if (t < Ofrenda.POP) return camera;
+        if (t < Ofrenda.PREEN && t >= Ofrenda.SHOCK) return OfrendaBlocking.chest(Mourner.CANDLE1, t);
+        if (t >= Ofrenda.FAINT + 10 && t < Ofrenda.SWOOP1) return OfrendaBlocking.chest(Mourner.BIG, t);
+        if (t >= Ofrenda.SWOOP1 && t < Ofrenda.PAT + 32) return OfrendaBlocking.eyes(Mourner.SMALL, t);
+        if (t >= Ofrenda.PAT + 32 && t < Ofrenda.DEAD + 26) return OfrendaBlocking.ghost(t).local(1.0, 0.35, 0.95);      // his hand
+        if (t >= Ofrenda.SWOOP2 && t < Ofrenda.CFAINT_LANDS) return OfrendaBlocking.eyes(OfrendaBlocking.CANDLE_FAN, t);
+        if (t >= Ofrenda.CFAINT_LANDS && t < Ofrenda.EFFECT + 6) return OfrendaBlocking.chest(OfrendaBlocking.CANDLE_FAN, t);
+        if (t >= Ofrenda.SPOT && t < Ofrenda.TAKE) return FinaleSet.TICKET;
+        if (t >= Ofrenda.TAKE && t < Ofrenda.SCREAM_AT) return OfrendaBlocking.ghostTicket(t).at();
+        if (t >= Ofrenda.CHASE && t < Ofrenda.PERK) return new Vec3(4.6, 64.6, 30);
+        if (t >= Ofrenda.PERK && t < Ofrenda.UPRIGHT) return OfrendaBlocking.eyes(Mourner.BIG, t);
+        if (t >= Ofrenda.TIME && t < Ofrenda.LOOKUP) return OfrendaBlocking.ghost(t).local(0.9, -0.5, 0.8);             // his bare wrist
+        if (t >= Ofrenda.LOOKUP && t < Ofrenda.BLANK) return OfrendaBlocking.face(t).add(0, 40, 6);
         if (t >= Ofrenda.VAN_LOOK && t < Ofrenda.BOARD) return OfrendaBlocking.van(t).local(0, 1.2, 0);
         return camera;
     }
@@ -273,6 +325,17 @@ public final class OfrendaFace {
                 teeth = 1;
             }
             case "freeze" -> open = Mth.lerp(Mth.clamp(since / 40F, 0, 1), 2.2F, 1.2F);       // stopped mid-wail, mouth still open
+            case "cower" -> open = 0.7F + 0.25F * Mth.sin(ph * 2.3F);
+            case "gawk" -> open = Mth.lerp(Mth.clamp(since / 8F, 0, 1), 1.2F, 2.2F);
+            case "peer" -> open = Mth.lerp(Mth.clamp((since - 12) / 10F, 0, 1), 0.3F, 1.3F);
+            case "meet" -> {
+                // it comes round... and finds him hanging in front of its nose
+                float met = Ofrenda.SWOOP3 + 20;
+                if (t >= met) {
+                    look = THEIRS.get("meet").lerp(THEIRS.get("shock"), Mth.clamp((t - met) / 4F, 0, 1));
+                    open = 1.4F + 0.2F * Mth.sin(ph * 2.2F);
+                }
+            }
             case "faint" -> {
                 open = Mth.lerp(Mth.clamp(since / 12F, 0, 1), 1.0F, 1.7F);
                 tongue = Mth.clamp((since - 10) / 6F, 0, 1);
@@ -299,7 +362,7 @@ public final class OfrendaFace {
         Vec3 target = theirTarget(m, clip, t, camera);
         float[] e = target == null ? new float[]{0, 0} : aim(eye, p.yaw(), target);
         float ex = e[0], ey = e[1] + look.up * 0.6F;
-        if (clip.equals("m_faint") || (clip.equals("m_wake") && t >= Ofrenda.FAINT_AGAIN - 4)) {
+        if (clip.equals("m_faint") || clip.equals("m_refaint") || (clip.equals("m_wake") && t >= Ofrenda.FAINT_AGAIN - 4)) {
             ex = 0;
             ey = 0.6F;                                       // rolled back
         } else if (clip.equals("m_wake") && t < Ofrenda.FAINT_AGAIN - 24) {
@@ -331,8 +394,10 @@ public final class OfrendaFace {
         if (clip.endsWith("_c")) clip = clip.substring(0, clip.length() - 2);
         return switch (clip) {
             case "m_freeze", "m_track" -> OfrendaBlocking.ticket(t).at();
-            case "m_lean" -> FinaleSet.PHOTO;
-            case "m_jump", "m_leap", "m_quake", "m_hold", "m_held", "m_plop" -> OfrendaBlocking.face(t);
+            case "m_lean", "m_cower" -> FinaleSet.PHOTO.add(0, 0.5, 0);
+            case "m_peer" -> t < Ofrenda.BLOWN + 18 ? OfrendaBlocking.mourner(m, t).local(0.5, 0, 1.3) : OfrendaBlocking.face(t);
+            case "m_situp" -> t < Ofrenda.SWOOP3 + 14 ? null : OfrendaBlocking.face(t);
+            case "m_gawk", "m_patted", "m_jump", "m_leap", "m_quake", "m_hold", "m_held", "m_plop" -> OfrendaBlocking.face(t);
             case "m_wake" -> OfrendaBlocking.van(t).local(0, 1.2, 0);
             case "m_place", "m_drape" -> FinaleSet.PHOTO;
             default -> null;      // the look's own way: down in grief, shut in a howl, ahead running

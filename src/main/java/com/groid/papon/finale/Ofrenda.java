@@ -65,7 +65,7 @@ public final class Ofrenda {
      *  the truck's roof, once round against the moon (from SKY), and down into a TA-DA in front of the altar. */
     public static final int POP = STUCK_LINE + len("finale_entrance", 80) + 8, SKY = POP + 20, LAND = POP + 58;
     /** Dead silence, crickets; he holds it. Holds it. A second, smaller ta-da (TADA2)... */
-    public static final int HUSH = LAND + 18, TADA2 = LAND + 66;
+    public static final int HUSH = LAND + 18, TADA2 = LAND + 86;
     /** ...and all twelve scream at once. The small one leaps into the big one's arms. */
     public static final int SHOCK = TADA2 + 34, HOP_T = 7;
 
@@ -76,12 +76,12 @@ public final class Ofrenda {
     public static final int BOW = APPLAUSE + len("finale_applause", 70) + 2;
     public static final int FAINT = BOW + 22, FAINT_LANDS = FAINT + 20;
     /** He floats over to the small one to comfort it, a pat on the head (PAT): his hand goes clean through it. Twice. */
-    public static final int SWOOP1 = FAINT_LANDS + 14, PAT = SWOOP1 + 20, PAT_T = 30;
+    public static final int SWOOP1 = FAINT_LANDS + 14, PAT = SWOOP1 + 20, PAT_T = 42;
     /** He looks at the hand. "Huh... I am dead." A beat. "...And I STILL look fantastic!" */
     public static final int DEAD = PAT + PAT_T, FANTASTIC = DEAD + len("finale_dead", 48) + 12;
     /** A candle-bearer, too scared to run, holds up its candle: "A candle? For ME?" He shuts his eyes, makes a wish, blows it out... */
     public static final int SWOOP2 = FANTASTIC + len("finale_fantastic", 46) + 6, CANDLE = SWOOP2 + 18;
-    public static final int WISH = CANDLE + len("finale_candle", 83) + 2, BLOW = WISH + 20, BLOWN = BLOW + 7;
+    public static final int WISH = CANDLE + len("finale_candle", 83) + 2, BLOW = WISH + 26, BLOWN = BLOW + 7;
     /** ...and it looks at the smoke, at him, and goes over too. */
     public static final int CFAINT = BLOWN + 30, CFAINT_LANDS = CFAINT + 20;
     /** A shrug, to us, with a wink (WINK_AT). */
@@ -94,12 +94,12 @@ public final class Ofrenda {
     /** It hangs in front of him, upside down; he tips his head; a flick of the finger rights it (FLICK). He reads. */
     public static final int READ = TURN_OUT + 12, FLICK = READ + 18;
     /** "The FINALE?! ...Without ME?!" (one take; the scream from SCREAM_AT of it). */
-    public static final int WITHOUT = READ + 54;
-    public static final int SCREAM_AT = WITHOUT + (int) (len("finale_without", 70) * 0.52F);
-    /** The scream blows the ticket away and sends everyone still standing screaming into the night, every way at once. */
-    public static final int FLEE = SCREAM_AT + 10;
+    public static final int WITHOUT = READ + 70;
+    public static final int SCREAM_AT = WITHOUT + (int) (len("finale_without", 70) * 0.58F);
+    /** The scream blows the ticket away. A beat: they look at him... and everyone still standing runs screaming into the night. */
+    public static final int FLEE = WITHOUT + len("finale_without", 70) + 8;
     /** He flies a little way after them: "Wait! Come back! Autographs are FREE today!" */
-    public static final int CHASE = Math.max(FLEE + 20, WITHOUT + len("finale_without", 70) + 4), CHASE_T = 22;
+    public static final int CHASE = FLEE + 22, CHASE_T = 22;
     public static final int AUTOGRAPHS = CHASE + CHASE_T + 2;
     /** Nobody. Crickets again; his pen hand still up (ALONE), and then he lets it drop. */
     public static final int ALONE = AUTOGRAPHS + len("finale_autographs", 82), DEFLATE = ALONE + 36;
@@ -137,6 +137,9 @@ public final class Ofrenda {
     public static final int WAKE = DRIVE + 14, FAINT_AGAIN = WAKE + 58;
     public static final int FADE_OUT = WAKE + 84, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
+
+    /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */
+    public static final float BLEND = 3;
 
     /** One of his lines: when it starts and its id (sound voice.boss2.ID, subtitle speech.papon.boss2.ID). */
     public record Line(int at, String id) {
@@ -241,8 +244,8 @@ public final class Ofrenda {
         l.add(new Cue(FAINT + 12, "papon:finale.thud", "SMALL", 0.5F, 1.7F));
         // the pat that goes through
         l.add(new Cue(SWOOP1, "papon:finale.swoosh", "ghost", 0.4F, 1.3F));
-        l.add(new Cue(PAT + 8, "papon:finale.phase", "SMALL", 0.8F, 1.0F));
-        l.add(new Cue(PAT + 17, "papon:finale.phase", "SMALL", 0.8F, 1.12F));
+        l.add(new Cue(PAT + 13, "papon:finale.phase", "SMALL", 0.8F, 1.0F));
+        l.add(new Cue(PAT + 26, "papon:finale.phase", "SMALL", 0.8F, 1.12F));
         // the candle: the wish, the breath, out
         l.add(new Cue(SWOOP2, "papon:finale.swoosh", "ghost", 0.4F, 1.4F));
         l.add(new Cue(BLOW, "papon:finale.blow", "ghost", 0.9F, 1.0F));

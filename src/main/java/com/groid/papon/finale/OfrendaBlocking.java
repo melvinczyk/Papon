@@ -31,6 +31,8 @@ public final class OfrendaBlocking {
     /** (2026-12-17, the user: "have no legs because he floats now") How high he floats over his mark (his tail hangs under him: the
      *  rig, finale_ghost), bobbing a little. */
     public static final double HOVER = 0.55;
+    /** The driver's seat (van space: x to its left, z forward) and how high his feet are in it. */
+    public static final double SEAT_X = 0.5, SEAT_Z = 0.62, SEAT_Y = 0.32;
     /** Hanging upside down (g_hang): the rig turned over about its feet and lifted this far (px), so his face is level with the one
      *  sitting in front of him. */
     private static final double HANG_LIFT = 25;
@@ -54,7 +56,7 @@ public final class OfrendaBlocking {
     public static final Vec3 OUT_OF_PHOTO = new Vec3(4.5, 64.3, 7.3), LAND_MARK = new Vec3(4.5, 64, 10.4),
             TAKE_MARK = new Vec3(4.5, 64, 9.55), READ_MARK = new Vec3(4.5, 64, 9.9), CHASE_MARK = new Vec3(4.7, 64, 12.2),
             CORNER_MARK = new Vec3(11.9, 64, 9.9), NOSE_MARK = new Vec3(16.0, 64, 8.2), DOOR_MARK = new Vec3(15.85, 64, 4.3),
-            FAR_SIDE = new Vec3(11.55, 64, 4.3);
+            FAR_SIDE = new Vec3(11.71, 64, 4.3);
     /** (the old name: where he stands in front of the altar) */
     public static final Vec3 HOVER_MARK = LAND_MARK;
 
@@ -115,7 +117,6 @@ public final class OfrendaBlocking {
     private static final Keys<String>[] M_CLIP = newKeys(N_M), M_HOLD = newKeys(N_M);
     /** Before this a mourner has not come into the light yet, after M_GONE it has run off: not drawn. */
     private static final float[] M_FROM = new float[N_M], M_GONE = new float[N_M];
-    /** The big one's falls: when it goes down (it lies from FAINT_LANDS on), when it sits up, when it goes down again. */
     /** How long the small one takes to drop out of the big one's arms. */
     private static final int DROP_T = 4;
     /** The big one's ups and downs: {from, to, how far down it is at the end} (m_faint, m_situp, m_refaint, m_wake: keep in step). */
@@ -228,7 +229,13 @@ public final class OfrendaBlocking {
         M_CLIP[big].put(Ofrenda.FAINT, "m_faint");
         M_CLIP[small].put(Ofrenda.FAINT + 8, "m_plop").put(Ofrenda.FAINT + 34, "m_quake").put(Ofrenda.PAT + 4, "m_patted").put(Ofrenda.DEAD + 20, "m_quake");
         Pose bf = place(Mourner.BIG, Ofrenda.FAINT);
-        M_PATH[small].hold(Ofrenda.FAINT + 8).move(Ofrenda.FAINT + 8 + DROP_T, bf.local(0.75, 0.1, 0), bf.yaw(), Ease.IN);
+        M_PATH[small].hold(Ofrenda.FAINT + 8).move(Ofrenda.FAINT + 8 + DROP_T, bf.local(0.75, 0.1, 0), bf.yaw(), Ease.IN)
+                // sits there turned out to us; he comes up behind it
+                .hold(Ofrenda.FAINT + 26).turnTo(6F, 8);
+        // the one with the candle, and the big one sitting up in front of him: turned out to us as well (and the big one back, in the dark)
+        turn(CANDLE_FAN.ordinal(), Ofrenda.SWOOP2 + 4, 60F);
+        turn(big, Ofrenda.BIG_WAKES + 6, -40F);
+        turn(big, Ofrenda.START, 40F);
         // --- he blows the candle out; it looks at the smoke, at him, and over it goes
         M_CLIP[CANDLE_FAN.ordinal()].put(Ofrenda.BLOWN + 4, "m_peer").put(Ofrenda.CFAINT, "m_faint");
         M_HOLD[CANDLE_FAN.ordinal()].put(Ofrenda.BLOWN, "candle_out");
@@ -254,6 +261,11 @@ public final class OfrendaBlocking {
         // --- it comes round, finds him hanging in front of its face, and goes over again; and once more at
         // --- the end: the engine wakes the big one, it sits up, sees the van go by with him in it, and faints again
         M_CLIP[big].put(Ofrenda.BIG_WAKES, "m_situp").put(Ofrenda.FFAINT, "m_refaint").put(Ofrenda.WAKE, "m_wake");
+    }
+
+    private static void turn(int i, float at, float by) {
+        Path p = M_PATH[i].hold(at);
+        p.turnTo(p.lastYaw() + by, 12);
     }
 
     private static void back(int i, Vec3 to) {
@@ -362,15 +374,16 @@ public final class OfrendaBlocking {
     static {
         float S = 0F, N = 180F;
         Vec3 small = place(Mourner.SMALL, Ofrenda.PAT).at(), candle = place(CANDLE_FAN, Ofrenda.CANDLE).at(), big = BIG_BACK;
-        PAT_MARK = toward(small, LAND_MARK, 1.22);
+        // two faces as flat as theirs show nothing in profile: in their scenes together both stand turned out to the camera, as on a stage
+        PAT_MARK = small.add(-0.74, -0.45, -0.86);    // (down behind it, its head under his left hand)
         CANDLE_SPOT = toward(candle, LAND_MARK, 1.5);
         FAN_MARK = toward(big, LAND_MARK, 1.45);
-        float atBig = yawTo(LAND_MARK, BIG_BACK), atSmall = yawTo(PAT_MARK, small), atCandle = yawTo(CANDLE_SPOT, candle);
+        float atBig = yawTo(LAND_MARK, BIG_BACK), atSmall = -8F, atCandle = yawTo(CANDLE_SPOT, candle) - 40F, atFan = yawTo(FAN_MARK, big) + 42F;
         // stuck in the photo; POP: his flight (FLIGHT, ghost()); down in front of the altar
         Path p = Path.at(Ofrenda.RISE, OUT_OF_PHOTO, S).hold(Ofrenda.POP).move(Ofrenda.LAND, LAND_MARK, S, Ease.LINEAR)
                 // a look down at the big one out cold; over to the small one; his hand goes through it: out to us with it
                 .hold(Ofrenda.FAINT_LANDS + 2).turnTo(atBig * 0.55F, 8).hold(Ofrenda.SWOOP1).move(Ofrenda.SWOOP1 + 16, PAT_MARK, atSmall, Ease.INOUT)
-                .hold(Ofrenda.PAT + 22).turnTo(-24F, 10)
+                .hold(Ofrenda.PAT + 34).move(Ofrenda.PAT + 46, PAT_MARK.add(-0.1, 0.6, 0), -24F, Ease.INOUT)
                 // over to the candle, and back out to us for the aside
                 .hold(Ofrenda.SWOOP2).move(Ofrenda.SWOOP2 + 16, CANDLE_SPOT, atCandle, Ease.INOUT).hold(Ofrenda.CFAINT_LANDS + 2).turnTo(8F, 10)
                 // the glint: he turns round to the altar and glides over to it, calls the ticket up, turns back out with it and reads
@@ -380,9 +393,9 @@ public final class OfrendaBlocking {
                 // after them
                 .move(Ofrenda.CHASE + Ofrenda.CHASE_T, CHASE_MARK, S, Ease.OUT)
                 // behind him... he looks round; up out of the picture, and down in front of it, head first
-                .hold(Ofrenda.PERK).turnTo(-50F, 5).hold(Ofrenda.SWOOP3).move(Ofrenda.SWOOP3 + 12, new Vec3(5.4, 68.6, 11.6), yawTo(FAN_MARK, big), Ease.IN)
-                .move(Ofrenda.SWOOP3 + 14, FAN_MARK.add(0, 3.2, 0), yawTo(FAN_MARK, big), Ease.LINEAR)
-                .move(Ofrenda.FAN - 5, FAN_MARK, yawTo(FAN_MARK, big), Ease.OUT)
+                .hold(Ofrenda.PERK).turnTo(-50F, 5).hold(Ofrenda.SWOOP3).move(Ofrenda.SWOOP3 + 12, new Vec3(5.4, 68.6, 11.6), atFan, Ease.IN)
+                .move(Ofrenda.SWOOP3 + 12, FAN_MARK.add(0, 3.2, 0), atFan, Ease.LINEAR)
+                .move(Ofrenda.FAN - 5, FAN_MARK, atFan, Ease.OUT)
                 // the right way up, out to us
                 .hold(Ofrenda.UPRIGHT).turnTo(S, 10);
         // the keys: here, there, everywhere
@@ -418,7 +431,7 @@ public final class OfrendaBlocking {
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
     private static double flown(float t) {
         double k = Mth.clamp((t - Ofrenda.POP) / (Ofrenda.LAND - Ofrenda.POP), 0, 1);
-        return (FLIGHT.length - 1) * (k < 0.85 ? k * 1.04 : 0.884 + 0.116 * (1 - Math.pow(1 - (k - 0.85) / 0.15, 1.6)));
+        return (FLIGHT.length - 1) * (k < 0.85 ? k * 1.04 : 0.884 + 0.116 * (1 - Math.pow(Math.max(0, 1 - (k - 0.85) / 0.15), 1.6)));
     }
 
     /** Along his flight, a smooth curve through FLIGHT. */
@@ -443,7 +456,12 @@ public final class OfrendaBlocking {
     }
 
     /** He is there (from the moment he starts to push out of the photo to the end). */
-    public static boolean ghostShown(float t) { return t >= Ofrenda.RISE; }
+    public static boolean ghostShown(float t) { return t >= Ofrenda.RISE && !pov(t); }
+
+    /** We look out of his own eyes at them (OfrendaCamera's "gawk"), or at the ticket in front of him ("ticket"): he is not in the picture. */
+    public static boolean pov(float t) {
+        return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26;
+    }
 
     /** He sits in the van from {@link Ofrenda#BOARD}. */
     public static boolean inVan(float t) { return t >= Ofrenda.BOARD; }
@@ -463,15 +481,14 @@ public final class OfrendaBlocking {
         public static double window(float t, float a, float b, float c, float d) { return Math.min(ramp(t, a, b), 1 - ramp(t, c, d)); }
     }
 
-    /** The driver's seat (van space: x to its left, z forward) and how high his feet are in it. */
-    public static final double SEAT_X = 0.5, SEAT_Z = 0.62, SEAT_Y = 0.05;
-
     public static Pose ghost(float t) {
         String clip = G_CLIP.at(t);
         float since = G_CLIP.since(t);
         if (inVan(t)) {
             Van v = van(t);
-            return new Pose(v.local(SEAT_X, SEAT_Y, SEAT_Z), v.yaw, clip, since, "", true);
+            // turned to the window as he says it (the dash would hide his mouth)
+            float out = -50F * (float) Cam01.window(t, Ofrenda.BOARD + 6, Ofrenda.BOARD + 16, Ofrenda.START - 8, Ofrenda.START + 4);
+            return new Pose(v.local(SEAT_X, SEAT_Y, SEAT_Z), v.yaw + out, clip, since, "", true);
         }
         if (flying(t)) {
             Vec3 at = flight(flown(t)), way = flight(flown(t + 0.6F)).subtract(flight(flown(t - 0.6F)));
@@ -565,7 +582,7 @@ public final class OfrendaBlocking {
         if (t < Ofrenda.TAKE || t >= Ofrenda.SCREAM_AT + 26) return new Ticket(FinaleSet.TICKET, 0, 0, 0, false);
         Pose g = ghost(Math.min(t, Ofrenda.SCREAM_AT));
         float bob = (float) Math.sin(t * 0.17);
-        Vec3 held = g.local(1.12, 0.1, 0.28 + 0.04 * bob);
+        Vec3 held = g.local(1.12, 0, 0.5 + 0.04 * bob);
         double k = smooth((t - Ofrenda.TAKE) / 16);
         Vec3 at = FinaleSet.TICKET.lerp(held, k).add(0, Math.sin(k * Math.PI) * 0.45, 0);
         float yaw = TICKET_YAW + Mth.wrapDegrees(180F - g.yaw() - TICKET_YAW) * (float) k;

@@ -215,6 +215,11 @@ def main():
                 mod.PHOTO = '_' + skin
                 export('frame', mod.PROPS['frame'](), skin)
             mod.PHOTO = ''
+        # the altar's candles while the photo is alive (OfrendaFx.flames): altar_blue.png
+        if 'altar' in mod.PROPS:
+            was, mod.FLAME = mod.FLAME, mod.pal('#1c3cb0', '#2e78f0', '#58b8ff', '#b4ecff', '#ffffff')
+            export('altar', mod.PROPS['altar'](), 'blue')
+            mod.FLAME = was
     if '--sheet' in sys.argv:
         sheet(names, sys.argv[sys.argv.index('--sheet') + 1])
 

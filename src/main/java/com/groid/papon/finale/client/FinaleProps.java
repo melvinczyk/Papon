@@ -1,5 +1,6 @@
 package com.groid.papon.finale.client;
 
+import com.groid.papon.PaponMod;
 import com.groid.papon.client.mesh.SkinnedMesh;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -7,6 +8,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -18,16 +20,20 @@ import org.joml.Matrix4f;
 public final class FinaleProps {
     private FinaleProps() {}
 
-    public static void draw(PoseStack pose, MultiBufferSource buffers, String name, int light, float alpha) {
+    public static void draw(PoseStack pose, MultiBufferSource buffers, String name, int light, float alpha) { draw(pose, buffers, name, "", light, alpha); }
+
+    /** {@code skin}: another of its pictures (textures/entity/finale/NAME_SKIN.png: the living photo, the altar's blue candles), "" for its own. */
+    public static void draw(PoseStack pose, MultiBufferSource buffers, String name, String skin, int light, float alpha) {
         SkinnedMesh m = SkinnedMesh.get("finale_" + name);
         if (m == null) return;
+        ResourceLocation texture = skin.isEmpty() ? m.texture : PaponMod.id("textures/entity/finale/" + name + "_" + skin + ".png");
         boolean see = alpha < 0.999F;
         int[] lit = m.groups.getOrDefault("lit", new int[]{0, m.indices.length});
         int[] glow = m.groups.getOrDefault("glow", new int[]{0, 0});
-        VertexConsumer vc = buffers.getBuffer(see ? RenderType.entityTranslucent(m.texture) : RenderType.entityCutout(m.texture));
+        VertexConsumer vc = buffers.getBuffer(see ? RenderType.entityTranslucent(texture) : RenderType.entityCutout(texture));
         quads(pose, vc, m, lit[0], lit[1], light, alpha);
         if (glow[1] > 0) {
-            VertexConsumer g = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
+            VertexConsumer g = buffers.getBuffer(RenderType.entityTranslucentEmissive(texture));
             quads(pose, g, m, glow[0], glow[1], LightTexture.FULL_BRIGHT, alpha);
         }
     }

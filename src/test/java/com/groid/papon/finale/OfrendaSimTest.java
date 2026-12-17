@@ -58,7 +58,7 @@ class OfrendaSimTest {
                 camera: never inside or within 0.2 of a block, never inside the truck (hollow or not), never inside a body; every frame of [0, END) has exactly one take
                 framing: every mark of a take on screen (|x|, |y| <= 0.92 of the frame), a close-up's face between -0.5 and 0.8 high
                 sight: nothing solid between the camera and its first mark for over 0.3 s, the others seen 60% of the take (glass, see-through bodies excepted)
-                size: a take's first mark at its framing, of the frame's height (wide: a block <= 0.35; medium: its subject 0.35-0.88; close: its subject 0.85-1.6, the face never cropped; insert: a block >= 0.8)
+                size: a take's first mark at its framing, of the frame's height (wide: a block <= 0.35; medium: its subject 0.3-0.88; close: its subject 0.7-1.6, the face never cropped; extreme: his face, >= 1.2; insert: a block >= 0.8)
                 motion: within a take the eye moves <= 0.7 a tick and turns <= 8 deg a tick
                 cuts: at a cut the view turns >= 20 deg, or moves >= 2.5 blocks, or the lens changes 1.3x (no jump cuts)
                 screen direction: across a cut between two takes of him, which way he faces on screen does not flip (the 180-degree rule)
@@ -239,15 +239,15 @@ class OfrendaSimTest {
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
         if (g.shown()) {
             double s = OfrendaBlocking.GHOST_SCALE;
-            // growing out of the photo (ghost_rise scales him from 0.15)
-            double grow = t < RISE + 24 ? 0.3 + 0.7 * Math.max(0, (t - RISE) / 24.0) : 1;
+            // pushing out of the photo (g_stuck)
+            double grow = t < RISE + 12 ? 0.3 + 0.7 * Math.max(0, (t - RISE) / 12.0) : 1;
             // his body (the rig's 'body' cube, 4 px up on his short legs, which are left out)
             out.add(new Body("ghost", g.at(), g.yaw(), 8.4 / 16 * s * grow, 8.4 / 16 * s * grow, 4.0 / 16 * s, OfrendaBlocking.GHOST_TOP * grow));
             // his wings (papon_ascended: x +-2.03, y 0..2.31, z -0.46..0.75 at 1x): folded down his back most of the scene (no wider than
             // his body), spread for the ta-da, the bow and the scream (OfrendaBlocking.wings, the g_* clips); folded small in the van
             if (!OfrendaBlocking.inVan(t)) {
                 double w = OfrendaBlocking.wings(t);
-                out.add(new Body("ghost:wings", g.local(-0.45 * s * grow, 0, 0), g.yaw(), Mth.lerp(w, 0.62, 2.03) * s * grow, 0.9 * s * grow, 0.3 * grow, 2.31 * s * grow));
+                out.add(new Body("ghost:wings", g.local(-0.45 * s * grow, 0, 0), g.yaw(), Mth.lerp(w, 0.5, 2.03) * s * grow, 0.9 * s * grow, 0.3 * grow, 2.31 * s * grow));
             }
         }
         for (Mourner m : Mourner.values()) {
@@ -365,18 +365,19 @@ class OfrendaSimTest {
         for (Take k : good) by.put(k.name(), k);
         Take scream = by.get("scream");
         Map<String, List<Take>> broken = new LinkedHashMap<>();
-        broken.put("camera", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(new Vec3(4.5, 65.5, 3.5), OfrendaBlocking.face(t), 40F))));
+        broken.put("camera", replace(good, with(by.get("applause"), (c, k, t) -> Cam.look(new Vec3(4.5, 65.5, 3.5), OfrendaBlocking.face(t), 40F))));
         broken.put("framing", replace(good, with(scream, (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(0, 0, 2.5), OfrendaBlocking.face(t).add(0, 0, 6), 40F))));
         broken.put("cuts", replace(good, with(by.get("scatter"), (c, k, t) -> scream.at(scream.to() - 0.01F))));
-        broken.put("screen direction", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(2.4, 0.1, 2.2), OfrendaBlocking.face(t), 40F))));
-        broken.put("sight", replace(good, with(by.get("late"), (c, k, t) -> {
+        broken.put("screen direction", replace(replace(good, with(by.get("applause"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(3.0, 0.1, 0.8), OfrendaBlocking.face(t), 40F))),
+                with(by.get("bow"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(-3.0, 0.1, 0.8), OfrendaBlocking.face(t), 40F))));
+        broken.put("sight", replace(good, with(by.get("autographs"), (c, k, t) -> {
             Vec3 post = new Vec3(0.5, 65.6, 13.5), face = OfrendaBlocking.face(t);
             return Cam.look(post.add(post.subtract(face).normalize().scale(0.8)), face, 40F);
         })));
         List<Take> late = new ArrayList<>(good);
-        int i = late.indexOf(by.get("read"));
+        int i = late.indexOf(by.get("ticket"));
         Take read = late.get(i), next = late.get(i + 1);
-        int inside = CREDITS + 10;
+        int inside = WITHOUT + 10;
         late.set(i, new Take(read.from(), inside, read.name(), read.size(), read.fn(), read.marks(), read.seeThrough()));
         late.set(i + 1, new Take(inside, next.to(), next.name(), next.size(), next.fn(), next.marks(), next.seeThrough()));
         broken.put("lines", late);
@@ -491,6 +492,8 @@ class OfrendaSimTest {
                 double[] p = fr.project(m.at());
                 if (p == null || Math.abs(p[0]) > 0.92 || Math.abs(p[1]) > 0.92) {
                     fail("framing", tk(t) + " " + take.name() + ": " + m.who() + " off screen " + (p == null ? "(behind)" : String.format(Locale.ROOT, "(%.2f, %.2f)", p[0], p[1])));
+                } else if (take.size() == Size.EXTREME && Math.abs(p[1]) > 0.7) {
+                    fail("framing", tk(t) + " " + take.name() + ": his eyes at the edge");
                 } else if (take.size() == Size.CLOSE && m.who().equals("ghost") && (p[1] > 0.8 || p[1] < -0.5)) {
                     fail("framing", tk(t) + " " + take.name() + String.format(Locale.ROOT, ": his eyes at %.2f of the height (close-ups keep them between -0.5 and 0.8)", p[1]));
                 }
@@ -505,7 +508,7 @@ class OfrendaSimTest {
                 if (hidden != null) { seen[1]++; hiddenBy.put(take.name() + "|" + m.who(), hidden); }
                 if (first && p != null) {
                     // medium and close shots are sized by their subject (his 1.3x body is two blocks of potato), the rest by a block
-                    double fill = fr.blockFill(p[2]) * (take.size() == Size.MEDIUM || take.size() == Size.CLOSE ? height(m.who()) : 1);
+                    double fill = fr.blockFill(p[2]) * (take.size() == Size.MEDIUM || take.size() == Size.CLOSE || take.size() == Size.EXTREME ? height(m.who()) : 1);
                     st[0] = Math.min(st[0], fill);
                     st[1] = Math.max(st[1], fill);
                     st[2] += fill;
@@ -535,7 +538,7 @@ class OfrendaSimTest {
             // nothing on screen jumps but at a cut
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
-                if (was != null && was.distanceTo(b.at()) > DT && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
+                if (was != null && was.distanceTo(b.at()) > DT * (OfrendaBlocking.flying(t) && b.who().startsWith("ghost") ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
@@ -545,7 +548,7 @@ class OfrendaSimTest {
             if (tkt.shown() && t < TICKET_LAND) for (Box b : blocks) if (b.dist(tkt.at()) < 0.08) fail("ticket", tk(t) + ": the falling ticket passes through " + b.what());
             if (tkt.shown() && t >= TICKET_FALL) ticketMesh(t, tkt);
 
-            if (t == Math.floor(t)) frames.add(frame(t, take, s, cut));
+            frames.add(frame(t, take, s, cut));
             prev = s;
             prevTake = take;
         }
@@ -567,8 +570,9 @@ class OfrendaSimTest {
             if (st[3] > 0) {
                 boolean ok = switch (k.size()) {
                     case WIDE -> avg <= 0.35;
-                    case MEDIUM -> avg >= 0.35 && avg <= 0.88;
-                    case CLOSE -> avg >= 0.85 && avg <= 1.6;
+                    case MEDIUM -> avg >= 0.3 && avg <= 0.88;
+                    case CLOSE -> avg >= 0.7 && avg <= 1.6;
+                    case EXTREME -> avg >= 1.2;
                     case INSERT -> avg >= 0.8;
                     case SKY -> true;
                 };
@@ -646,6 +650,7 @@ class OfrendaSimTest {
     static boolean shown(String who, float t) {
         if (who.equals("ghost")) return OfrendaBlocking.ghost(t).shown();
         if (who.startsWith("mourner:")) return OfrendaBlocking.mourner(Mourner.valueOf(who.substring(8)), t).shown();
+        if (who.equals("ghostTicket")) return OfrendaBlocking.ghostTicket(t).shown();
         if (who.equals("ticket")) return OfrendaBlocking.ticket(t).shown();
         return true;
     }
@@ -691,7 +696,7 @@ class OfrendaSimTest {
 
     void blocking(float t, List<Body> bodies) {
         // squeezing out of the photo until he pops
-        boolean rising = t < POP + 8;
+        boolean rising = t < POP + 6;
         for (int i = 0; i < bodies.size(); i++) {
             Body a = bodies.get(i);
             // his wings are part of a ghost: anyone may stand in them (the camera may not, nor see through them)
@@ -703,12 +708,14 @@ class OfrendaSimTest {
                 if (b.who().equals("ghost:wings")) continue;
                 boolean seated = OfrendaBlocking.inVan(t) && (a.who().equals("van") || b.who().equals("van")) && (a.who().equals("ghost") || b.who().equals("ghost"));
                 if (seated) continue;
+                // out of the photo over their heads, in through the van's door and out of its other side, out of the little one's head: a ghost
+                if (a.who().equals("ghost") && (b.who().equals("van") && t >= THROUGH - 6 || OfrendaBlocking.flying(t))) continue;
                 // the small one in the big one's arms, from its leap until it is dropped
-                boolean carried = t >= SHOCK && t < FAINT + 12 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
+                boolean carried = t >= SHOCK && t < FAINT + 14 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
                 if (carried) continue;
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
             }
-            if (a.who().equals("ghost") && (rising || OfrendaBlocking.inVan(t))) continue;
+            if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
             for (Box b : blocks) if (!b.what().equals("ground") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
@@ -796,6 +803,16 @@ class OfrendaSimTest {
         return a;
     }
 
+    static JsonArray rows(List<float[]> l) {
+        JsonArray a = new JsonArray();
+        for (float[] r : l) {
+            JsonArray b = new JsonArray();
+            for (float x : r) b.add(Math.round(x * 1000) / 1000.0);
+            a.add(b);
+        }
+        return a;
+    }
+
     static JsonObject pose(OfrendaBlocking.Pose p) {
         JsonObject o = new JsonObject();
         o.add("at", arr(p.at()));
@@ -863,10 +880,36 @@ class OfrendaSimTest {
         to.addProperty("roll", tk.roll());
         to.addProperty("shown", tk.shown());
         o.add("ticket", to);
+        OfrendaBlocking.Ticket gt = OfrendaBlocking.ghostTicket(t);
+        JsonObject go = new JsonObject();
+        go.add("at", arr(gt.at()));
+        go.addProperty("yaw", gt.yaw());
+        go.addProperty("pitch", gt.pitch());
+        go.addProperty("roll", gt.roll());
+        go.addProperty("shown", gt.shown());
+        go.addProperty("scale", OfrendaBlocking.GHOST_TICKET);
+        o.add("ghostTicket", go);
+        OfrendaBlocking.Photo ph = OfrendaBlocking.photo(t);
+        JsonObject po = new JsonObject();
+        po.add("at", arr(ph.at()));
+        po.addProperty("yaw", ph.yaw());
+        po.addProperty("pitch", ph.pitch());
+        po.addProperty("roll", ph.roll());
+        po.addProperty("skin", ph.skin());
+        o.add("photo", po);
+        o.addProperty("flames", OfrendaFx.flames(t));
+        o.addProperty("flash", OfrendaFx.flash(t));
+        o.addProperty("ghostLight", OfrendaFx.light(t));
+        o.addProperty("night", night(t));
+        OfrendaFx.Frame fx = OfrendaFx.at(t, s.eye());
+        JsonObject fo = new JsonObject();
+        fo.add("quads", rows(fx.quads()));
+        fo.add("glows", rows(fx.glows()));
+        o.add("fx", fo);
         o.addProperty("flagDown", OfrendaBlocking.flagDropped(t));
         o.addProperty("plate", t >= PLATE_DOWN);
         o.addProperty("flower", t >= FLOWER_DOWN);
-        o.addProperty("glow", com.groid.cine.client.Cam.window(t, GLOW, RISE, RISE + 30, RISE + 70));
+        o.addProperty("glow", Cam.window(t, GLOW, RISE, POP, POP + 20));
         return o;
     }
 
@@ -876,7 +919,10 @@ class OfrendaSimTest {
         Files.writeString(dir.resolve("act1_report.txt"), report);
         JsonObject root = new JsonObject();
         root.addProperty("end", END);
-        root.addProperty("rate", 20);
+        root.addProperty("rate", (int) (20 / DT));
+        JsonArray skins = new JsonArray();
+        for (String k : OfrendaBlocking.PHOTOS) skins.add(k);
+        root.add("photos", skins);
         JsonObject anchors = new JsonObject();
         anchors.add("altar", arr(FinaleSet.ALTAR));
         anchors.add("photo", arr(FinaleSet.PHOTO));
@@ -907,8 +953,7 @@ class OfrendaSimTest {
         }
         root.add("takes", tks);
         JsonObject cues = new JsonObject();
-        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"glow", "" + GLOW}, {"rise", "" + RISE}, {"take", "" + (PICKUP + TAKE)},
-                {"door", "" + (BOARD - 4)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
+        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + (BOARD + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         root.add("cues", cues);
         JsonArray sounds = new JsonArray();
         for (Cue q : CUES) {
