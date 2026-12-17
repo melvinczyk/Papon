@@ -284,10 +284,10 @@ public final class Ofrenda {
         return java.util.List.copyOf(l);
     }
 
-    /** How loud the night's crickets are: gone while the photo comes alive (they all hold their breath) until he is gone from the
-     *  altar, and out of the way of the comic ones ("finale.crickets") in both silences. */
+    /** How loud the night's crickets are: gone while the photo comes alive (they all hold their breath) until they have
+     *  screamed, and out of the way of the comic ones ("finale.crickets") in both silences. */
     public static float night(float t) {
-        float gone = Math.min(ramp(t, GLOW + 2, GLOW + 8), 1 - ramp(t, SPOT, SPOT + 60));
+        float gone = Math.min(ramp(t, GLOW + 2, GLOW + 8), 1 - ramp(t, SHOCK + 10, SHOCK + 70));
         float alone = Math.min(ramp(t, ALONE - 10, ALONE), 1 - ramp(t, DEFLATE, DEFLATE + 20));
         return ramp(t, CRICKETS, CRICKETS + 60) * (1 - ramp(t, FADE_OUT, FADE_OUT + FADE_T)) * (1 - Math.max(gone, alone));
     }

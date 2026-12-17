@@ -69,6 +69,7 @@ tasks.register('simClasspath') {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     systemProperty 'papon.sim.out', layout.buildDirectory.dir('finale').get().asFile.absolutePath
+    maxHeapSize = '3g'          // the timeline it exports: every half tick, every actor and face
     testLogging { events 'failed'; exceptionFormat 'full'; showStandardStreams = true }
 }
 
