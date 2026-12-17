@@ -1,6 +1,5 @@
 package com.groid.papon.finale.client;
 
-import com.groid.papon.client.CrowdModel;
 import com.groid.papon.finale.FinaleActorEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -23,7 +22,7 @@ import software.bernie.geckolib.util.RenderUtils;
 public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
     private static final String[] HATS = {"sombrero", "cap"};
     /** The ghost's cast and how much of him there is. */
-    private static final float GR = 0.86F, GG = 0.94F, GB = 1.0F, GA = 0.8F;
+    private static final float GR = 0.86F, GG = 0.94F, GB = 1.0F, GA = 0.9F;
     /** The ticket's ghost in his fist: the same size as the ticket on the altar (x0.6) once his 1.3x is applied (0.8 hid his face). */
     public static final float TICKET_IN_HAND = 0.46F;
 
@@ -34,7 +33,7 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
     public static FinaleActorRenderer mourner(EntityRendererProvider.Context ctx) { return new FinaleActorRenderer(ctx, false); }
 
     private FinaleActorRenderer(EntityRendererProvider.Context ctx, boolean ghost) {
-        super(ctx, ghost ? new CrowdModel<>("papon_ascended", "papon_finale", false) : new CrowdModel<>("customer_papon", "papon_npc", false));
+        super(ctx, ghost ? new FinaleFace("papon_ascended", "finale_ghost", "papon_finale") : new FinaleFace("finale_mourner", "finale_mourner", "papon_mourner"));
         this.ghost = ghost;
         withScale(1.0F);
         this.shadowRadius = ghost ? 0 : 0.55F;
@@ -54,6 +53,10 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
                 int index = i;
                 model.getBone(HATS[i]).ifPresent(bone -> bone.setHidden(hat != index + 1));
             }
+            // the candle and the taco are the rig's own: shown while held
+            String held = actor.holding();
+            model.getBone("candle").ifPresent(bone -> bone.setHidden(!held.equals("candle")));
+            model.getBone("taco").ifPresent(bone -> bone.setHidden(!held.equals("taco")));
             float s = actor.size();
             if (!reRender) pose.scale(s, s, s);
         }
@@ -89,7 +92,7 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
             pose.popPose();
         }
         String held = ghost ? "" : actor.holding();
-        if (!held.isEmpty() && bone.getName().equals("arm_r")) {
+        if (!held.isEmpty() && !held.equals("candle") && !held.equals("taco") && bone.getName().equals("arm_r")) {
             // in the right fist (the arm's end, 7 below its shoulder): the flag and the flower by their grip, the plate flat on the palm
             pose.pushPose();
             RenderUtils.prepMatrixForBone(pose, bone);

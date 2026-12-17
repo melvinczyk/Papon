@@ -13,6 +13,7 @@ import com.groid.papon.boss.VoiceLines;
 import com.groid.papon.finale.FinaleActorEntity;
 import com.groid.papon.finale.FinaleSet;
 import com.groid.papon.finale.OfrendaBlocking;
+import com.groid.papon.finale.OfrendaFace;
 import com.groid.papon.finale.OfrendaBlocking.Mourner;
 import com.groid.papon.registry.ModEntities;
 import com.groid.papon.vehicle.CaravanEntity;
@@ -96,12 +97,21 @@ public final class OfrendaScript {
 
     // ------------------------------------------------------------------ the voice
 
-    private static void say(String line) {
+    /**
+     * His line, from his mouth (2026-12-17, the user: "too loud and sudden... drowns out all the other sounds", "too dry and close"):
+     * where he stands, fading with distance as the fight's lines do, mastered quieter (gen_boss_voice.finale_master); the rest of
+     * the scene ducks under it ({@link com.groid.papon.finale.Ofrenda#duck}).
+     */
+    private static void say(String line, float t) {
         ResourceLocation id = PaponMod.id("voice.boss2." + line);
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, 1.0F, 1.0F, RANDOM, false, 0,
-                SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+        Vec3 at = OfrendaBlocking.face(t);
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, VOICE, 1.0F, RANDOM, false, 0,
+                SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false));
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
+
+    /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */
+    private static final float VOICE = 1.6F;
 
     /** Where a cue's sound comes from. */
     private static Vec3 source(String who, float t) {
@@ -118,21 +128,22 @@ public final class OfrendaScript {
     private static Storyboard build() {
         uncast();
         Storyboard sb = OfrendaCamera.board();
-        for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id()));
+        for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
-        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), source(q.who(), t), q.volume(), q.pitch()));
+        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), source(q.who(), t), q.volume() * duck(t), q.pitch()));
         return sb
                 // ---- sound
                 .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
-                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, FADE_OUT, FADE_OUT + FADE_T)), time -> 1F))
+                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, FADE_OUT, FADE_OUT + FADE_T)) * crickets(time) * duck(time),
+                        time -> 1F))
                 .at(GLOW, (c, t) -> CineSound.at("minecraft:block.amethyst_block.resonate", FinaleSet.PHOTO, 1.2F, 0.6F))
-                .at(RISE, (c, t) -> {
-                    CineSound.at("minecraft:particle.soul_escape", FinaleSet.PHOTO, 2.0F, 0.8F);
+                .at(RISE, (c, t) -> CineSound.at("minecraft:particle.soul_escape", FinaleSet.PHOTO, 1.6F, 0.8F))
+                .at(POP, (c, t) -> {
                     CineSound.at("minecraft:block.beacon.activate", FinaleSet.PHOTO, 0.6F, 1.6F);
                     CineFx.flash(0xFFF0C8, 0.35F, 0.04F);
                 })
                 .at(PICKUP + TAKE, (c, t) -> CineSound.at("minecraft:item.book.page_turn", FinaleSet.TICKET, 1.0F, 1.2F))
-                .at(WITHOUT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
+                .at(SCREAM_AT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
                 .at(BOARD - 4, (c, t) -> CineSound.at("papon:caravan.door_close", OfrendaBlocking.van(t).local(1, 1, 0.6), 0.8F, 1.0F))
                 .at(START, (c, t) -> CineSound.at("papon:caravan.start", OfrendaBlocking.van(t).local(0, 1, 1.5), 1.0F, 1.0F))
                 .at(DRIVE - 6, (c, t) -> CineSound.ramp("papon:caravan.drive", null,
@@ -142,6 +153,11 @@ public final class OfrendaScript {
                 .hud(OfrendaScript::hud)
                 .render(OfrendaScript::render)
                 .onEnd((c, t) -> uncast());
+    }
+
+    /** The crickets stop dead when the photo starts to glow, and come back once he is out. */
+    private static float crickets(float t) {
+        return 1F - Cam.window(t, GLOW + 10, GLOW + 16, LAND + 30, LAND + 70);
     }
 
     private static void hud(SceneCtx c, net.minecraft.client.gui.GuiGraphics g, int w, int h, float partial) {
@@ -199,6 +215,7 @@ public final class OfrendaScript {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
             if (!p.shown()) continue;
             dress(e.getValue(), p);
+            e.getValue().face = OfrendaFace.mourner(e.getKey(), time, cam);
             Actor.draw(e.getValue(), p.at(), p.yaw(), 1F, time, Actor.light(p.at()), 0F, pose, buffers, cam, null);
         }
         // the old van, a ghost like him, and him: both see-through, and see-through draws in order (each writes depth), so the farther
@@ -221,6 +238,7 @@ public final class OfrendaScript {
     private static void drawGhost(OfrendaBlocking.Pose g, float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
         if (ghost == null || !g.shown()) return;
         dress(ghost, g);
+        ghost.face = OfrendaFace.ghost(time, cam);
         Actor.draw(ghost, g.at(), g.yaw(), OfrendaBlocking.GHOST_SCALE, time, Actor.light(g.at()), 0F, pose, buffers, cam, null);
     }
 }

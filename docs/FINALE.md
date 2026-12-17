@@ -100,35 +100,61 @@ game, after the credits.
 mustache and hat), the mustache and hat he tore off at his unmasking laid beside it, marigolds, candles, papel picado, a plate of tacos.
 Behind the truck, the old van, a ghost. The four are not there.
 
-**The comedy (2026-12-17, the user: "the final goofy cutscene", the mourners "very dramatic", "super shocked and one faints").** The
-mourners never speak: they howl, hiccup, honk and scream (`tools/gen_finale_sounds.py`). His flair is the showman's: out of the grave,
-his first instinct is a bow to his public. Both new lines of his here are his own from the fight (`landed0`, `kite0`).
+**The comedy (2026-12-17, the user: "the final goofy cutscene", the mourners "very dramatic", "super shocked and one faints"; then,
+the same day: "Papon doesn't even move his legs, isn't goofy", "you never did anything with his facial expressions or make his lips
+move", "you reused lines he says in the fight", "don't copy anything from other cutscenes", "more buildup and more Papons", "he isn't
+as charismatic as he should be").** Twelve mourners: five round the altar and seven who come down the road in a candle procession. They
+never speak: they wail, sob, honk and scream (`tools/gen_finale_sounds.py`). He is a showman to the last: out of his photo his first
+instinct is a ta-da and a bow to his public, he takes their screaming for an ovation and their fainting as a compliment.
+Everything here is its own: every animation is new (`tools/gen_finale_anims.py`: his `g_*` on legs that walk, strut, run, stamp and
+tap; the mourners' `m_*` on the new `finale_mourner` rig), every line is new (taken for this scene, `gen_boss_voice.LINES`
+`finale_*`), every face acts (`finale/OfrendaFace`, below).
 
 | Shot | Beat | Line |
 |---|---|---|
-| Wide, slow push | Five Papons round the altar, grieving at the top of their lungs: the big one on its knees howling at the sky, the one with the little flag sobbing and waving it limply. One sets down a plate of tacos, one a marigold. | *(wails, sobs)* |
-| Medium | The small one blows its nose into its hanky: an almighty honk. | *(HONK)* |
-| Medium | It runs into the big one's arms; the big one bawls louder. | *(wail)* |
-| Medium | The one with the marigold throws itself across the altar's step, pounding it with both fists, legs kicking. | *(wail, thumps)* |
-| Wide | All five on their knees, arms flung up, wailing together... and one after another they stop dead and look up. | *(the crescendo, cut by a sniff)* |
-| Wide | A ticket drifts down out of the night like a falling leaf; every head follows it down together, swaying with it. It settles against his photo. | |
+| Wide, slow push | Five Papons round the altar, grieving at the top of their lungs: the big one on its knees rocking, the one with the little flag sobbing and waving it limply, the small one dabbing at its eyes. Two more walk in out of the dark with a plate of tacos and a marigold. | *(wails, sobs)* |
+| Medium, three-quarters | They lay the offerings down... and the plate's bearer takes a taco back. | *(sobs)* |
+| Medium | It turns its back on the altar and eats the taco in secret, sobbing; beside it the small one blows its nose into its hanky: an almighty HONK that hops it off the ground. | *(munch, HONK)* |
+| Wide, high | Down the road out of the dark, single file, seven more with candles, shuffling, heads bowed, into a crescent behind the five. | *(sniffles)* |
+| Medium | The one-upping: the marigold's bearer throws itself across the altar's step, pounding it, legs kicking... | *(wail, thumps)* |
+| Medium | ...the big one howls on its knees, the small one windmills its arms and hops. | *(howls)* |
+| Wide, shaking | All twelve howling at the sky with fountain tears... and one after another they stop dead and look up. | *(the crescendo, cut by sniffs)* |
+| Wide, from behind the candles | A ticket drifts down out of the night like a falling leaf; every head follows it down together, swaying with it. It settles against his photo. | |
 | Insert | The ticket. One word: **FINALE**. | |
-| Low | The photo glows; they lean in, closer, closer. His ghost pushes out through it: Ascended Papon as he fought in phase three, wings and all, at 1.3x, see-through (decided 2026-12-17). | |
-| Over his shoulder | All five jump out of their skins and freeze, shaking, arms up; the flag drops; the small one hides behind the big one. | *(the gasp)* |
-| Medium two-shot | Out of habit he takes his bow: wings flared, a flourish, a deep bow, arms spread to his public. The big one sways, and goes over backward stiff as a board. | PAPON: *"Gracias, gracias. You are TOO kind."* (`landed0`) *(thud)* |
-| Profile | He turns to the altar and picks up the ticket (its ghost: the real one stays). | |
-| Close-up, held | He reads it. A beat. His face falls. | PAPON: **NEW** *"The ending credits?!"* |
-| Close-up | | PAPON: **NEW** *"...WITHOUT ME?!"* (the scream) |
-| Wide, high | The four still standing run for their lives, screaming, every way at once. The big one stays flat out. He calls after them, arms out, then thrown open. | *(screams)* PAPON: *"Where are you GOING? The show is HERE!"* (`kite0`) |
-| Low, tilting up | He looks up, expecting his sugar-skull moon. It's just the moon, high and plain. | |
-| Medium, moving | Already going. | PAPON: **NEW** *"Ay, Dios mío... I am going to be late..."* |
-| Medium | Pockets: no fob. | PAPON: **NEW** *"Where did I leave the keys...?"* |
-| Close | He remembers: he gave it to them. | PAPON: **NEW** *"...Ah. Right."* |
-| Wide, beside him | The old 2001 Caravan behind the truck, see-through like him. A long look, disappointed. | |
+| Low, between the rows | The photo glows, the crickets stop, the frame rattles; they lean in, closer, closer. He squeezes out of it to the shoulders and sticks: squashed by the frame, three heaves (squeak, squeak, squeak), legs kicking. | |
+| Wide, from the road | POP: out like a cork, a double pirouette in the air, and down on his feet: TA-DA (jazz hands, wings flung open, brows waggling). All twelve leap out of their skins as one; the small one leaps into the big one's arms; the flag drops. | *(pop, gasp)* |
+| Close | The screaming is an ovation. A hand on his heart, patting the air down. | PAPON: **NEW** *"Please, please... no applause."* |
+| Medium | The grand bow, wings spread. The big one sways and goes over backward stiff as a board; the small one is dropped on its bottom. | *(thud)* |
+| Close | He looks down at it, a finger to his chin; then to us, brushing off his shoulder, and a wink. | PAPON: **NEW** *"It happens. I have that effect on people."* |
+| Medium | A glint on the altar: a double take. He struts over to it, takes the ticket's ghost (the real one stays). | PAPON: **NEW** *"Oh? A ticket... for me?"* |
+| Close | He reads it, eyes running along the line, leaning in closer, closer. | |
+| Close, pushing in, shaking | A double take, the ticket at arm's length, trembling; then he blows: fists to the sky, stamping, swelling, wings flung open. | PAPON: **NEW** *"The ending credits?! ...Without ME?!"* |
+| Wide, high | Everyone still standing runs for their life, screaming, straight out from him every way at once (the small one round in a circle first). The big one stays flat out. He runs after them. | *(screams)* |
+| Medium | Up on his toes after them, a hand cupped to his mouth, beckoning, signing an autograph in the air, jazz hands... nobody. | PAPON: **NEW** *"¡Oigan! Come back! Autographs are FREE today!"* |
+| Low, tilting up | He deflates, looks up, expecting his sugar-skull moon. It's just the moon, high and plain. | |
+| Medium, moving | Scurrying on the spot, wringing his hands; patting himself down (a potato: no pockets), under a wing, the sole of his foot. | PAPON: **NEW** *"Ay, Dios mío, I am going to be late... Where did I leave the keys?"* |
+| Close | He stops dead, a finger up. A beat. The hand to the back of his head, a sheepish shrug: he gave the fob to them. | PAPON: **NEW** *"...Ah. Right."* |
+| Wide, beside him | Round the big one, out cold, to the old 2001 Caravan behind the truck, see-through like him. A long look, a sigh that deflates him. | |
 | In the van | He slumps behind the wheel. | PAPON: **NEW** *"...I should have given them a rental."* |
 | Wide | The engine turns over, the lamps come on. | |
 | Medium | The engine wakes the big one. It sits up, rubbing its head, turns, sees the ghost van go by with HIM at the wheel, arms up... and faints again. | *(gasp, thud)* |
 | Wide | The old van drives off down the road into the night. | |
+
+**Faces (2026-12-17).** `finale/OfrendaFace` works out every face from the clock, like the blocking (pure: the client sets the bones
+in `client/FinaleFace` after the animation, the simulator exports them, the animatic draws them). His: the Rhubarb mouth shapes of the
+line he is saying (`voice/boss2.json`), opened as loud as he is, brows jumping on stressed syllables; between lines a mood per beat
+(strain in the photo, beaming, flattered, smug, puzzled, reading, outrage, panic, sheepish, deflated...), a brow waggle at the ta-da, a
+wink at the end of "that effect on people", eyes on the camera when he plays to us, else on what he is looking at (the big one, the
+ticket, the road, the moon, the van), blinking. His ghost wears `finale_ghost.png`: papon_ascended's texture with the vendor's eyes
+(dark, a glint): the Ascended form's eye cubes are solid white, which left him nothing to look or wink with. The mourners
+(`tools/gen_finale_mourner.py`: the customer Papon plus the face rig, tear streams, fountain tears and a candle): a face per clip
+(weeping with streams, howling eyes shut with fountains, eating, frozen, jaws on the floor, chattering, out cold with eyes rolled back).
+
+**His voice (2026-12-17, the user: "too loud and sudden... drowns out all the other sounds... doesn't sound coherent, like it's just
+phrases"; "too dry and close", "bad audio quality").** Each line is one thought taken whole, directed per mood (`DIRECTION`: showman,
+aside, flattered, outraged, calling, flustered, dry, deflated), and mastered for the open air (`gen_boss_voice.finale_master`: fades,
+a light outdoor reverb, -16 LUFS, a soft limit); played positional from his face, and everything else ducks under him
+(`Ofrenda.duck`).
 
 **Testing (Act I, 2026-12-17).** Act I is one pure timeline: `finale/Ofrenda` (the clock, the lines), `OfrendaBlocking` (every actor
 and prop as a function of time), `client/OfrendaCamera` (the takes, each with the marks it must show and its size); the client draws
@@ -141,7 +167,8 @@ in this order, before the game:
    and never snapping, clips that exist. Its self-test breaks a take on purpose for each rule and fails if the rule misses it.
    Out: `build/finale/act1_report.txt`, `act1_timeline.json` (camera, actors, props per tick).
 2. `python3.11 tools/finale_animatic.py`: the timeline drawn from the real assets (truck blocks with vanilla textures, the geo rigs
-   posed from their animations, the altar's meshes, see-through as entityTranslucent draws it) with the scene's sound:
+   posed from their animations and their faces, the altar's meshes, see-through as entityTranslucent draws it) with the scene's sound
+   (his voice positional, the rest ducked under it):
    `build/finale/act1_animatic.mp4` and `act1_sheet.png` (one frame per take and per line). `--frame <tick>` for one frame. It found
    what the rules cannot: the close-ups too tight on his 1.3x body, the ticket in his fist hiding his face, the landed ticket sunk in
    the cloth and under the frame.

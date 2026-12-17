@@ -2172,15 +2172,12 @@ public final class AutoShot {
         }
         int t = c.t();
         finaleSeen = tick;
-        int[][] beats = {{80, 0}, {200, 1}, {255, 2}, {300, 3}, {350, 4}, {470, 5}, {600, 6}, {640, 7}, {680, 8}, {715, 9},
-                {745, 10}, {790, 11}, {com.groid.papon.finale.Ofrenda.CREDITS + 12, 12}, {com.groid.papon.finale.Ofrenda.WITHOUT + 16, 13},
-                {com.groid.papon.finale.Ofrenda.LOOKUP + 16, 14}, {com.groid.papon.finale.Ofrenda.MOON + 22, 15},
-                {com.groid.papon.finale.Ofrenda.LATE + 20, 16}, {com.groid.papon.finale.Ofrenda.KEYS + 16, 17},
-                {com.groid.papon.finale.Ofrenda.RIGHT + 12, 18}, {com.groid.papon.finale.Ofrenda.VAN_LOOK + 20, 19},
-                {com.groid.papon.finale.Ofrenda.WALK + 24, 20}, {com.groid.papon.finale.Ofrenda.RENTAL + 16, 21},
-                {com.groid.papon.finale.Ofrenda.START + 20, 22}, {com.groid.papon.finale.Ofrenda.DRIVE + 40, 23},
-                {com.groid.papon.finale.Ofrenda.DRIVE + 90, 24}};
-        for (int[] b : beats) if (t >= b[0] && taken.add("fin" + b[1])) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_t%d", b[1], t));
+        // a frame from the middle of every take (finale/client/OfrendaCamera)
+        var takes = com.groid.papon.finale.client.OfrendaCamera.takes();
+        for (int i = 0; i < takes.size(); i++) {
+            var k = takes.get(i);
+            if (t >= (k.from() + k.to()) / 2 && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
+        }
     }
 
     private static int bandAt = -1;

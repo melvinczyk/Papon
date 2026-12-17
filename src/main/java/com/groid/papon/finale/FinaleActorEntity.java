@@ -27,7 +27,8 @@ import javax.annotation.Nullable;
  * An actor in the finale (docs/FINALE.md): his ghost (finale_ghost, the taquero's rig) or one of the Papons who mourn him
  * (finale_mourner, the customers' rig). Scenery the director ({@link OfrendaScene}) moves by hand: no AI, no gravity, never saved.
  * His ghost is Ascended Papon (papon_ascended, as he fought in phase three, wings and all; animations papon_finale.animation.json,
- * tools/gen_finale_anims.py); the mourners are customer Papons (papon_npc.animation.json, tools/gen_npc_anims.py).
+ * tools/gen_finale_anims.py); the mourners are customer Papons with faces (finale_mourner: tools/gen_finale_mourner.py; animations
+ * papon_mourner.animation.json, tools/gen_finale_anims.py).
  * The director names a clip (played with its own loop setting) and where to be; the
  * actor walks there in a straight line at the speed it is given.
  */
@@ -39,6 +40,9 @@ public class FinaleActorEntity extends TacoNpc {
     private static final EntityDataAccessor<Boolean> DATA_TICKET = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.BOOLEAN);
     /** The prop in a mourner's right hand (a finale prop's name: flag, hanky, flower, plate), "" for none. */
     private static final EntityDataAccessor<String> DATA_HOLD = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.STRING);
+
+    /** Client: its face this frame (finale/OfrendaFace), set by the scene before it is drawn (client/FinaleFace). */
+    @Nullable public transient OfrendaFace.Face face;
 
     @Nullable private Vec3 goal;
     private double speed;
@@ -171,6 +175,6 @@ public class FinaleActorEntity extends TacoNpc {
             playedId = stateId();
             playedClip = clip;
         }
-        return event.setAndContinue(RawAnimation.begin().thenPlay((isGhost() ? "animation.papon_finale." : "animation.papon_npc.") + clip));
+        return event.setAndContinue(RawAnimation.begin().thenPlay((isGhost() ? "animation.papon_finale." : "animation.papon_mourner.") + clip));
     }
 }

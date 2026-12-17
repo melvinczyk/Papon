@@ -218,8 +218,21 @@ def thud():
     return sfx.norm(sfx.soft(y, 1.4), 0.95)
 
 
+def pop():
+    """His POP out of the photo: a cork out of a bottle (a click, a quick falling whoop) and a ghostly shimmer after it."""
+    r = sfx.rng_of(131)
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    f = 260 + 900 * np.exp(-t / 0.035)
+    whoop = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.07)
+    click = r.normal(0, 1, n) * np.exp(-t / 0.004)
+    shimmer = sum(np.sin(2 * np.pi * fr * t + k) for k, fr in enumerate((1760, 2349, 2637, 3520))) * np.exp(-t / 0.3) * 0.08
+    shimmer *= np.clip(t / 0.05, 0, 1)
+    return sfx.norm(sfx.soft(whoop * 0.9 + sfx.lp(click, 4000) * 0.5 + shimmer, 1.2), 0.9)
+
+
 MOURNERS = {'wail1': wail1, 'wail2': wail2, 'wail3': wail3, 'sob': sob, 'honk': honk, 'sniff': sniff, 'gasp': gasp, 'scream': scream,
-            'thud': thud}
+            'thud': thud, 'pop': pop}
 
 
 def main():

@@ -45,7 +45,7 @@ MC_JARS = [os.environ.get('PAPON_MC_JAR', ''),
 MC_ASSETS = os.path.expanduser('~/Documents/curseforge/minecraft/Install/assets')
 NEAR = 0.05
 # keep in step with client/FinaleActorRenderer (GR GG GB GA, TICKET_IN_HAND) and CaravanRenderer's ghost colour
-GHOST_TINT, GHOST_ALPHA, TICKET_IN_HAND = (0.86, 0.94, 1.0), 0.8, 0.46
+GHOST_TINT, GHOST_ALPHA, TICKET_IN_HAND = (0.86, 0.94, 1.0), 0.9, 0.46
 VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
 
 def dist2(a, b):
@@ -511,8 +511,9 @@ class Rig:
         self.anims = json.load(open(os.path.join(ASSETS, 'animations/entity/%s.animation.json' % anims)))['animations']
         self.prefix = 'animation.%s.' % anims
 
-    def pose(self, clip, secs, hidden=()):
-        """Bone matrices (model px, geo space) and whether each is drawn."""
+    def pose(self, clip, secs, hidden=(), face=None):
+        """Bone matrices (model px, geo space) and whether each is drawn. {@code face}: bone -> the nine channels OfrendaFace set
+        (rotation, position, scale in the animation files' convention), which replace the clip's, as client/FinaleFace does."""
         anim = self.anims.get(self.prefix + clip, {'bones': {}})
         length, loop = anim.get('animation_length', 0), anim.get('loop') is True
         M, vis = {}, {}
@@ -525,6 +526,9 @@ class Rig:
             r = AP.channel(ch['rotation'], secs, length, loop) if 'rotation' in ch else np.zeros(3)
             p = AP.channel(ch['position'], secs, length, loop) if 'position' in ch else np.zeros(3)
             s = AP.channel(ch['scale'], secs, length, loop) if 'scale' in ch else np.ones(3)
+            if face and name in face:
+                f = face[name]
+                r, p, s = np.array(f[0:3], float), np.array(f[3:6], float), np.array(f[6:9], float)
             r = r + np.array(b.get('rotation', [0, 0, 0]), float)
             piv = np.array(b['pivot'], float)
             L = np.eye(4)
@@ -539,9 +543,9 @@ class Rig:
             world(n)
         return M, vis
 
-    def polys(self, entity, clip, secs, hidden=()):
+    def polys(self, entity, clip, secs, hidden=(), face=None):
         """World polygons (P, UV texels) of the posed rig; entity = T(at) Ry(180-yaw) S(scale)."""
-        M, vis = self.pose(clip, secs, hidden)
+        M, vis = self.pose(clip, secs, hidden, face)
         E = entity @ S(1 / 16) @ MIR
         out = []
         for n in self.order:
@@ -593,8 +597,8 @@ class Scene:
     def __init__(self, tl, W, H):
         self.tl, self.W, self.H = tl, W, H
         self.set = set_polys(tl['set'])
-        self.ghost = Rig('papon_ascended', 'papon_ascended', 'papon_finale')
-        self.mourner = Rig('customer_papon', 'customer_papon', 'papon_npc')
+        self.ghost = Rig('papon_ascended', 'finale_ghost', 'papon_finale')
+        self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner')
         self.van = Rig('caravan', 'caravan', 'papon_npc')
         self.van_glow = Tex.papon('textures/entity/caravan_glowmask.png')
         self.meshes = {n: Mesh(n) for n in ('altar', 'frame', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
@@ -649,7 +653,7 @@ class Scene:
         g = fr['ghost']
         if g['shown']:
             E = T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'])
-            polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20)
+            polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20, face=fr.get('ghostFace'))
             lv = max(12, block_level(np.array(g['at']) + [0, 0.5, 0])[0])
             self.actor(view, self.ghost, polys, lv, see=(np.array(GHOST_TINT), GHOST_ALPHA))
             if g.get('hold') == 'ticket':
@@ -692,13 +696,14 @@ class Scene:
         for name, m in fr['mourners'].items():
             if not m['shown']:
                 continue
+            held = m.get('hold') or ''
             hidden = {1: ('cap',), 2: ('sombrero',)}.get(m['hat'], ('sombrero', 'cap'))
+            hidden += tuple(b for b in ('candle', 'taco') if b != held)
             E = T(*m['at']) @ Ry(180 - m['yaw']) @ S(m['size'])
-            polys, M = self.mourner.polys(E, m['clip'], max(0, t - m['clipFrom']) / 20, hidden)
+            polys, M = self.mourner.polys(E, m['clip'], max(0, t - m['clipFrom']) / 20, hidden, fr.get('mournerFaces', {}).get(name))
             lv = block_level(np.array(m['at']) + [0, 0.5, 0])[0]
             self.actor(view, self.mourner, polys, lv)
-            held = m.get('hold') or ''
-            if held:
+            if held and held not in ('candle', 'taco'):
                 G = self.mourner.bone_game(M, 'arm_r')
                 px, py, pz = self.mourner.pivot_game('arm_r')
                 k = T(*m['at']) @ Ry(180 - m['yaw']) @ S(m['size'] / 16) @ G @ T(px - 2, py - 7, -1)
@@ -835,16 +840,29 @@ def audio(tl, t0, t1, out):
         return 'clip((t+%.3f-%.3f)/%.3f,0,1)' % (s0, a / 20, (b - a) / 20)
 
     fade = '(1-%s)' % ramp(c['fade_out'], c['fade_out'] + 46)
-    add(papon_sound('finale/night'), max(c['crickets'], t0), 0.6, loop=True, env='%s*%s' % (ramp(c['crickets'], c['crickets'] + 60), fade))
+    # Ofrenda.duck: the night ducks under each of his lines (in over 4 ticks, out over 6)
+    duck = '*'.join("(1-0.55*min(%s,1-%s))" % (ramp(l['at'] - 4, l['at']), ramp(l['at'] + l['ticks'], l['at'] + l['ticks'] + 6)) for l in tl['lines']) or '1'
+    add(papon_sound('finale/night'), max(c['crickets'], t0), 0.6, loop=True, env='%s*%s*%s' % (ramp(c['crickets'], c['crickets'] + 60), fade, duck))
     add(vanilla_sound('block.amethyst_block.resonate'), c['glow'], 1.0, 0.6)
     add(vanilla_sound('particle.soul_escape'), c['rise'], 1.0, 0.8)
     add(vanilla_sound('block.beacon.activate'), c['rise'], 0.6, 1.6)
     add(vanilla_sound('item.book.page_turn'), c['take'], 1.0, 1.2)
+    frames = {int(f['t']): f for f in tl['frames']}
+
+    def heard(at, pos):                      # LINEAR attenuation over 16 blocks x the volume (OfrendaScript.VOICE 1.6), gain <= 1
+        f = frames.get(int(at))
+        d = math.dist(pos, f['eye']) if f else 4.0
+        return max(0.0, 1 - d / (16 * 1.6))
+
     for ln in tl['lines']:
-        add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0)
-    for q in tl.get('sounds', []):          # the mourners (Ofrenda.CUES)
+        f = frames.get(int(ln['at']))
+        face = f['ghost']['at'] if f else [0, 0, 0]
+        add(papon_sound('voice/boss2/' + ln['id']), ln['at'], heard(ln['at'], np.add(face, [0, 1.6, 0])))
+    for q in tl.get('sounds', []):          # the mourners (Ofrenda.CUES), ducked under his voice (Ofrenda.duck)
         ns, name = q['sound'].split(':')
-        add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'], q['volume'], q['pitch'])
+        f = frames.get(int(q['at']))
+        add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'],
+            q['volume'] * (f.get('duck', 1) if f else 1), q['pitch'])
     add(papon_sound('caravan/door_close'), c['door'], 0.8)
     add(papon_sound('caravan/start'), c['start'], 1.0)
     add(papon_sound('caravan/drive'), c['drive'] - 6, 0.8, loop=True, env='(1-%s)' % ramp(c['fade_out'] - 20, c['fade_out'] + 46))

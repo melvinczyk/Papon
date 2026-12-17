@@ -483,9 +483,7 @@
   "skyline.screech": {"sounds": [{"name": "papon:skyline/screech"}], "subtitle": "subtitles.papon.skyline.screech"},
   "skyline.crash": {"sounds": [{"name": "papon:skyline/crash"}], "subtitle": "subtitles.papon.skyline.crash"},
   "voice.boss2.finale_credits": {"sounds": [{"name": "papon:voice/boss2/finale_credits"}]},
-  "voice.boss2.finale_without": {"sounds": [{"name": "papon:voice/boss2/finale_without"}]},
   "voice.boss2.finale_late": {"sounds": [{"name": "papon:voice/boss2/finale_late"}]},
-  "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
   "voice.boss2.finale_right": {"sounds": [{"name": "papon:voice/boss2/finale_right"}]},
   "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]},
   "finale.night": {"category": "ambient", "sounds": [{"name": "papon:finale/night", "stream": true}]},
@@ -497,5 +495,10 @@
   "finale.sniff": {"category": "neutral", "sounds": [{"name": "papon:finale/sniff"}]},
   "finale.gasp": {"category": "neutral", "sounds": [{"name": "papon:finale/gasp"}]},
   "finale.scream": {"category": "neutral", "sounds": [{"name": "papon:finale/scream"}]},
-  "finale.thud": {"category": "neutral", "sounds": [{"name": "papon:finale/thud"}]}
+  "finale.thud": {"category": "neutral", "sounds": [{"name": "papon:finale/thud"}]},
+  "finale.pop": {"category": "neutral", "sounds": [{"name": "papon:finale/pop"}]},
+  "voice.boss2.finale_applause": {"sounds": [{"name": "papon:voice/boss2/finale_applause"}]},
+  "voice.boss2.finale_effect": {"sounds": [{"name": "papon:voice/boss2/finale_effect"}]},
+  "voice.boss2.finale_ticket": {"sounds": [{"name": "papon:voice/boss2/finale_ticket"}]},
+  "voice.boss2.finale_autographs": {"sounds": [{"name": "papon:voice/boss2/finale_autographs"}]}
 }

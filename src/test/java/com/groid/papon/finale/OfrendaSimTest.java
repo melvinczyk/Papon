@@ -243,10 +243,12 @@ class OfrendaSimTest {
             double grow = t < RISE + 24 ? 0.3 + 0.7 * Math.max(0, (t - RISE) / 24.0) : 1;
             // his body (the rig's 'body' cube, 4 px up on his short legs, which are left out)
             out.add(new Body("ghost", g.at(), g.yaw(), 8.4 / 16 * s * grow, 8.4 / 16 * s * grow, 4.0 / 16 * s, OfrendaBlocking.GHOST_TOP * grow));
-            // his wings (papon_ascended: x +-2.03, y 0..2.31, z -0.46..0.75 at 1x), open behind him or drooped down his back (further
-            // back: the box takes both); folded small in the van
-            if (!OfrendaBlocking.inVan(t))
-                out.add(new Body("ghost:wings", g.local(-0.45 * s * grow, 0, 0), g.yaw(), 2.03 * s * grow, 0.9 * s * grow, 0.3 * grow, 2.31 * s * grow));
+            // his wings (papon_ascended: x +-2.03, y 0..2.31, z -0.46..0.75 at 1x): folded down his back most of the scene (no wider than
+            // his body), spread for the ta-da, the bow and the scream (OfrendaBlocking.wings, the g_* clips); folded small in the van
+            if (!OfrendaBlocking.inVan(t)) {
+                double w = OfrendaBlocking.wings(t);
+                out.add(new Body("ghost:wings", g.local(-0.45 * s * grow, 0, 0), g.yaw(), Mth.lerp(w, 0.62, 2.03) * s * grow, 0.9 * s * grow, 0.3 * grow, 2.31 * s * grow));
+            }
         }
         for (Mourner m : Mourner.values()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(m, t);
@@ -366,15 +368,15 @@ class OfrendaSimTest {
         broken.put("camera", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(new Vec3(4.5, 65.5, 3.5), OfrendaBlocking.face(t), 40F))));
         broken.put("framing", replace(good, with(scream, (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(0, 0, 2.5), OfrendaBlocking.face(t).add(0, 0, 6), 40F))));
         broken.put("cuts", replace(good, with(by.get("scatter"), (c, k, t) -> scream.at(scream.to() - 0.01F))));
-        broken.put("screen direction", replace(good, with(by.get("late"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(2.4, 0.1, 2.2), OfrendaBlocking.face(t), 40F))));
-        broken.put("sight", replace(good, with(by.get("keys"), (c, k, t) -> {
+        broken.put("screen direction", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(2.4, 0.1, 2.2), OfrendaBlocking.face(t), 40F))));
+        broken.put("sight", replace(good, with(by.get("late"), (c, k, t) -> {
             Vec3 post = new Vec3(0.5, 65.6, 13.5), face = OfrendaBlocking.face(t);
             return Cam.look(post.add(post.subtract(face).normalize().scale(0.8)), face, 40F);
         })));
         List<Take> late = new ArrayList<>(good);
         int i = late.indexOf(by.get("read"));
         Take read = late.get(i), next = late.get(i + 1);
-        int inside = LINES.get(1).at() + 10;
+        int inside = CREDITS + 10;
         late.set(i, new Take(read.from(), inside, read.name(), read.size(), read.fn(), read.marks(), read.seeThrough()));
         late.set(i + 1, new Take(inside, next.to(), next.name(), next.size(), next.fn(), next.marks(), next.seeThrough()));
         broken.put("lines", late);
@@ -459,6 +461,7 @@ class OfrendaSimTest {
         JsonArray frames = new JsonArray();
         Map<String, int[]> partial = new LinkedHashMap<>();
         Map<String, Vec3> lastAt = new HashMap<>();
+        Map<String, String> hiddenBy = new HashMap<>();
         Shot prev = null;
         Take prevTake = null;
         Map<String, double[]> stats = new LinkedHashMap<>();
@@ -499,7 +502,7 @@ class OfrendaSimTest {
                 if (hidden != null && first && run[0] > BLINK / DT) fail("sight", tk(t) + " " + take.name() + ": " + m.who() + " hidden by " + hidden);
                 int[] seen = partial.computeIfAbsent(take.name() + "|" + m.who(), k -> new int[2]);
                 seen[0]++;
-                if (hidden != null) seen[1]++;
+                if (hidden != null) { seen[1]++; hiddenBy.put(take.name() + "|" + m.who(), hidden); }
                 if (first && p != null) {
                     // medium and close shots are sized by their subject (his 1.3x body is two blocks of potato), the rest by a block
                     double fill = fr.blockFill(p[2]) * (take.size() == Size.MEDIUM || take.size() == Size.CLOSE ? height(m.who()) : 1);
@@ -550,7 +553,7 @@ class OfrendaSimTest {
         for (Map.Entry<String, int[]> e : partial.entrySet()) {
             if (e.getKey().startsWith("run|")) continue;
             int[] c = e.getValue();
-            if (c[1] > 0.4 * c[0]) fail("sight", String.format(Locale.ROOT, "%s hidden %.0f%% of the take", e.getKey().replace('|', ':'), 100.0 * c[1] / c[0]));
+            if (c[1] > 0.4 * c[0]) fail("sight", String.format(Locale.ROOT, "%s hidden %.0f%% of the take (by %s)", e.getKey().replace('|', ':'), 100.0 * c[1] / c[0], hiddenBy.get(e.getKey())));
         }
 
         // ---- the size of each take, and the report
@@ -687,7 +690,8 @@ class OfrendaSimTest {
     }
 
     void blocking(float t, List<Body> bodies) {
-        boolean rising = t < RISE + 40;
+        // squeezing out of the photo until he pops
+        boolean rising = t < POP + 8;
         for (int i = 0; i < bodies.size(); i++) {
             Body a = bodies.get(i);
             // his wings are part of a ghost: anyone may stand in them (the camera may not, nor see through them)
@@ -699,6 +703,9 @@ class OfrendaSimTest {
                 if (b.who().equals("ghost:wings")) continue;
                 boolean seated = OfrendaBlocking.inVan(t) && (a.who().equals("van") || b.who().equals("van")) && (a.who().equals("ghost") || b.who().equals("ghost"));
                 if (seated) continue;
+                // the small one in the big one's arms, from its leap until it is dropped
+                boolean carried = t >= SHOCK && t < FAINT + 12 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
+                if (carried) continue;
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
             }
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.inVan(t))) continue;
@@ -737,7 +744,7 @@ class OfrendaSimTest {
 
     Map<String, Double> clipLengths() throws Exception {
         Map<String, Double> out = new HashMap<>();
-        for (String f : new String[]{"papon_finale", "papon_npc"}) {
+        for (String f : new String[]{"papon_finale", "papon_mourner"}) {
             try (InputStream in = getClass().getResourceAsStream("/assets/papon/animations/entity/" + f + ".animation.json")) {
                 assertTrue(in != null, f + " animations on the classpath");
                 JsonObject a = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");
@@ -800,6 +807,16 @@ class OfrendaSimTest {
         return o;
     }
 
+    static JsonObject face(OfrendaFace.Face f) {
+        JsonObject o = new JsonObject();
+        f.bones().forEach((bone, c) -> {
+            JsonArray a = new JsonArray();
+            for (float x : new float[]{c.rx(), c.ry(), c.rz(), c.px(), c.py(), c.pz(), c.sx(), c.sy(), c.sz()}) a.add(Math.round(x * 1000) / 1000.0);
+            o.add(bone, a);
+        });
+        return o;
+    }
+
     JsonObject frame(float t, Take take, Shot s, boolean cut) {
         JsonObject o = new JsonObject();
         o.addProperty("t", t);
@@ -823,6 +840,13 @@ class OfrendaSimTest {
             ms.add(m.name(), p);
         }
         o.add("mourners", ms);
+        // the faces (OfrendaFace: his to the camera's eye), the mix's duck under his voice
+        o.add("ghostFace", face(OfrendaFace.ghost(t, s.eye())));
+        JsonObject mf = new JsonObject();
+        for (Mourner m : Mourner.values()) if (OfrendaBlocking.mourner(m, t).shown()) mf.add(m.name(), face(OfrendaFace.mourner(m, t, s.eye())));
+        o.add("mournerFaces", mf);
+        o.addProperty("duck", duck(t));
+        o.addProperty("wings", OfrendaBlocking.wings(t));
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
         JsonObject vo = new JsonObject();
         vo.add("at", arr(v.at()));

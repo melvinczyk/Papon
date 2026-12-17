@@ -138,11 +138,26 @@ DIRECTION = {
     # (2026-10-05, the user: "I will not make his mistake" was not working: "more serious, more controlled, more matter-of-fact,
     # more confident and deliberate, better articulated... a cold, decisive statement from a character who has made up his mind";
     # no NATURAL here: its pitch swings were the theatrics)
-    # (2026-12-14) the finale: a ghost late for his own party, patting his pockets
-    'flustered': ('animated', NATURAL + 'You are %s, flustered and in a hurry: fretting to yourself under your breath, quick and '
-                              'muttering, a little panicked, half to nobody.' % STAR),
+    # (2026-12-14) the finale: a ghost late for his own party. (2026-12-17) Retaken: one man in one scene, the showman's charm in
+    # every line, talking to the people in front of him, never announcing
+    'flustered': ('animated', NATURAL + 'You are %s, a ghost who has just realised he is late for his own show: fretting to '
+                              'yourself as you hurry, quick and muttering, the thought running on from one sentence into the next, '
+                              'a little laugh of panic in it, half to nobody. Conversational, never loud.' % STAR),
     'deflated': ('animated', NATURAL + 'You are %s, deflated and resigned: flat and quiet, a long tired sigh in the voice, '
-                             'a man looking at something that disappoints him. Understated, no drama.' % STAR),
+                             'a man looking at something that disappoints him. Understated, no drama, close and soft.' % STAR),
+    'showman': ('animated', NATURAL + 'You are %s, a born showman soaking up an ovation: gracious and beaming, a smile you can '
+                            'hear, unhurried, modest in the words and not at all modest in the voice, savouring every word for your '
+                            'public. Warm and intimate, never shouted.' % STAR),
+    'aside': ('animated', NATURAL + 'You are %s, making a smug little aside to the audience: dry, amused and pleased with '
+                          'yourself, a shrug in the voice, a chuckle under the last words. Relaxed and quiet.' % STAR),
+    'flattered': ('animated', NATURAL + 'You are %s, pleasantly surprised and touched: curious, then delighted, a soft '
+                              'little laugh in the voice, as if someone has given you a present. Quiet and warm.' % STAR),
+    'outraged': ('animated', NATURAL + 'You are %s, reading something unbelievable: it starts as a stunned, disbelieving '
+                             'question and climbs, in one breath, into wounded, theatrical outrage on the last words. One '
+                             'continuous thought, the voice cracking with indignation, never a flat shout.' % STAR),
+    'calling': ('animated', NATURAL + 'You are %s, calling after fans who are running away: projecting your voice across a '
+                            'dark lot, cheerful and a little desperate, selling it like a showman, the smile never leaving the '
+                            'voice.' % STAR),
     'resolute': ('animated', 'You are %s, and you have made up your mind. Cold, controlled and matter-of-fact: low, level and steady, '
                              'unhurried, every word deliberate and given the same quiet weight, a decision already taken and simply '
                              'stated. No theatrics, no rising drama, no shouting, no anger in the voice: certainty.' % STAR),
@@ -522,11 +537,15 @@ LINES = {
     'p4_tzompantli': ("Rise, skulls of the old gods! Show our guest the way down!", 'cry'),
     'p4_beso':   ("Muchachas! Give our guest a kiss... a kiss of death.", 'sly'),
     'p4_mano':   ("Gigante! Bring them to me!", 'cry'),
-    # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket in his hand
-    'finale_credits': ("The ending credits?!", 'surprised'),
-    'finale_without': ("...WITHOUT ME?!", 'angry'),
-    'finale_late': ("Ay, Dios mío... I am going to be late...", 'flustered'),
-    'finale_keys': ("Where did I leave the keys...?", 'flustered'),
+    # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket in his hand.
+    # (2026-12-17, the user: the reused fight lines "sound cheap", the lines "just phrases being said", "too loud and sudden"):
+    # every line his own and new, each thought one take (the credits and the scream, the hurry and the keys), finale_master
+    'finale_applause': ("Please, please... no applause.", 'showman'),
+    'finale_effect': ("It happens. I have that effect on people.", 'aside'),
+    'finale_ticket': ("Oh? A ticket... for me?", 'flattered'),
+    'finale_credits': ("The ending credits?! ...Without ME?!", 'outraged'),
+    'finale_autographs': ("Oigan! Come back! Autographs are FREE today!", 'calling'),
+    'finale_late': ("Ay, Dios mío, I am going to be late... Where did I leave the keys?", 'flustered'),
     'finale_right': ("...Ah. Right.", 'dry'),
     'finale_rental': ("...I should have given them a rental.", 'deflated'),
 }
@@ -870,6 +889,43 @@ def loudness_ffmpeg(y, sr, target=-9.5):
                         'volume=%.2fdB,alimiter=limit=0.94:attack=3:release=60:level=disabled' % (target - lufs), b], check=True)
         out, _ = soundfile.read(b, dtype='float32')
     return out[:len(y)] if len(out) >= len(y) else np.pad(out, (0, len(y) - len(out)))
+
+
+FINALE_LUFS = -16.0
+
+
+def finale_master(y, sr):
+    """(2026-12-17, the user: the finale's lines "too loud and sudden... drowns out all the other sounds", "too dry and close",
+    "bad audio quality") The finale's lines: down to FINALE_LUFS (the fight's are -9.5 to ride over a band and a crowd; here
+    there are crickets), a soft fade in and out, a little open-air room (a ghost on a lot at night: short early reflections
+    and a dark tail, 14% wet), and a soft limit far under full scale."""
+    import pyloudnorm
+    from scipy.signal import fftconvolve, lfilter
+    y = np.asarray(y, dtype=np.float64)
+    n = len(y)
+    fade = int(0.012 * sr)
+    y[:fade] *= np.linspace(0, 1, fade)
+    y[-fade:] *= np.linspace(1, 0, fade)
+    rng = np.random.default_rng(7)
+    ir_len = int(0.9 * sr)
+    t = np.arange(ir_len) / sr
+    ir = rng.standard_normal(ir_len) * np.exp(-t / 0.22)
+    ir = lfilter([0.18], [1, -0.82], ir)                                  # a dark tail (the night eats the highs)
+    for d, g in ((0.011, 0.5), (0.019, 0.35), (0.031, 0.25), (0.047, 0.15)):   # the truck, the ground
+        ir[int(d * sr)] += g * np.abs(ir).max()
+    ir /= np.sqrt(np.sum(ir ** 2))
+    wet = fftconvolve(y, ir)[:n + int(0.35 * sr)]
+    dry = np.pad(y, (0, len(wet) - n))
+    out = dry + 0.14 * wet * np.sqrt(np.sum(dry ** 2) / max(1e-9, np.sum(wet ** 2)))
+    tail = int(0.35 * sr)
+    out[-tail:] *= np.linspace(1, 0, tail) ** 2
+    lufs = pyloudnorm.Meter(sr).integrated_loudness(out)
+    if np.isfinite(lufs):
+        out *= 10 ** ((FINALE_LUFS - lufs) / 20)
+    lim, knee = 0.7, 0.55
+    a = np.abs(out)
+    out = np.where(a > knee, np.sign(out) * (knee + (lim - knee) * np.tanh((a - knee) / (lim - knee))), out)
+    return out.astype(np.float32)
 
 
 def tracks(y, sr):
@@ -1231,6 +1287,8 @@ def build(meta):
             continue
         y, sr = load_mono(take_path(line, k))
         y = loudness(trim(y, sr), sr)
+        if line.startswith('finale_'):
+            y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, 'l.wav')
             soundfile.write(wav, y, sr, subtype='PCM_16')

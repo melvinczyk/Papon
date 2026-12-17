@@ -287,8 +287,9 @@ def vendor():
     return m.save()
 
 
-def customer_papon():
-    m = Model('customer_papon', 77)
+def customer_papon(m=None):
+    """A Papon in line (and, given a Model, the finale's mourners: tools/gen_finale_mourner.py)."""
+    m = m or Model('customer_papon', 77)
     # sombrero: wide straw brim, tall crown, red and green band
     straw, straw_dk = (222, 192, 110), (186, 152, 76)
 
@@ -318,7 +319,7 @@ def customer_papon():
         m.box([-1, 27, -1], [2, 1, 2], red_dk),
     ]))
     m.add(bone('taco', HAND_R, 'arm_r', [taco_cube(m, [-11, 2, -9])]))
-    return m.save()
+    return m.save() if m.name == 'customer_papon' else m
 
 
 def glassy(tint, alpha=60, edge_alpha=190):
