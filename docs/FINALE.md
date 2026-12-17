@@ -174,6 +174,56 @@ in this order, before the game:
    the cloth and under the frame.
 3. In game, only once the animatic is approved: `/papon finale`, `-Pautoshot=finale` for the contact sheet.
 
+**Act I: where it stands and what is next (handoff, 2026-12-17).** Branch `claude/finale-act1`, last commit 4bd499b (pushed): the
+comedy rework above, simulator PASS with `--self`, `./gradlew compileJava` clean, never run in game. Animatic sent to the user
+(`build/finale/act1_animatic.mp4`, `act1_sheet.png`; regenerate, build/ is not committed). **The user's verdict on it (2026-12-17,
+verbatim):** "His lines have no emotion to them and some cut off and arent paced very well, like when he freaks out about being late,
+its very monotone and bland and not emotional, like maybe also zoom in on his face like he just realized he will be late. Also when he
+holds the ticket make sure that its in front of him and not in his hand. And then up the funnyness like we gloss over a lot like when
+he comes out make it more spectacular and make him like a ghostly blue color and have no legs because he floats now. And then make him
+have more charisma and interact more with the papons and make it more funny. We like the scene where the papon faints and then comes up
+and faints again, thats stuff we are looking for."
+The plan made for it (none of it started in code yet):
+1. **Voice: emotion, pacing, cut-offs** (`tools/gen_boss_voice.py`). The finale lines are `LINES['finale_*']` (~line 540), moods in
+   `DIRECTION` (~line 141: `flustered`, `deflated`, `showman`, `aside`, `flattered`, `outraged`, `calling`; `dry` is shared). They
+   were taken with soft, "conversational, never loud" directions: that is why they came out flat; rewrite those directions to be big
+   and emotional (the late line: real rising panic, a yelp on "late", breathless; keep "never shouted into distortion"). Consider
+   splitting long lines into two lines with a beat between (e.g. `finale_late` "Ay, Dios mío... I am going to be LATE!" and a separate
+   keys line) and placing them in `Ofrenda.LINES` with room. **Cut-offs:** the clone (Qwen3-TTS) stops inside the last syllable;
+   `pick` only rejects takes by `clipped()` (end level), which zero padding fools. The proven fix is in
+   `../GroidCinematics/GroidWorld/tools/gen_voice.py` (`PADDED`, `padded()`, `cut_pad`: speak the line with " Hmm." after it and
+   cut in the first 150 ms of silence after Whisper's end of the last word): port it for `finale_*`. Verify by eye: a spectrogram of
+   each built `.ogg` must decay into silence, not end on a vertical edge. Retake: `python3.11 tools/gen_boss_voice.py --redo
+   finale_a,finale_b` (Modal; profile melvinczyk on the Mac), then `gen_boss_voice.py --build` writes the `.ogg`s, `voice/boss2.json`
+   (Rhubarb mouths) and lang; re-check the line windows in `finale/Ofrenda` against the new lengths (the simulator's lines rule).
+   Mastering `finale_master` (-16 LUFS, light reverb) was approved in direction; keep it.
+2. **"I'm late" close-up:** a push-in to an extreme close-up on his face at the realisation (`client/OfrendaCamera`, take `late`;
+   face mood panic in `finale/OfrendaFace`: eyes wide, pupils small, brows up, mouth stretched), before he starts fretting.
+3. **The ticket in front of him, not in his hand:** a ghost, so it floats in front of his face/chest while he reads it (spinning to
+   face him, glowing faintly), from the pickup to when he lets it drop. Its pose lives in `OfrendaBlocking` (the ticket prop by time:
+   held branch), the animatic's ticket constants in `tools/finale_animatic.py` must follow, and his `g_hold`/`g_read` arms
+   (`tools/gen_finale_anims.py`) should gesture at it instead of gripping it. The simulator's ticket rule checks the mesh; keep it in
+   front of his face only where the take wants his face covered (never during a line).
+4. **Ghostly blue, no legs, floating:** a new ghost texture (today `gen_finale_mourner.ghost_texture()` writes `finale_ghost.png`
+   from `papon_ascended.png` with pupils): tint it a ghostly blue (keep the face readable: the user complained before about
+   textures too dark), maybe a glow layer; hide the legs (scale 0 on the leg bones in every `g_*` clip: the `GB` class in
+   `gen_finale_anims.py` keys every body bone) and give him a wispy tail (a new bone/cubes, or a client-drawn trail in
+   `client/OfrendaScript`/`FinaleActorRenderer`), bobbing above the ground (`OfrendaBlocking` ghost height + a bob). Every `g_*`
+   clip with steps (`stepping()`: walk, strut, run, stomp) becomes a glide/drift; the simulator's body box for him and his
+   ground contact follow. GA 0.9 in `FinaleActorRenderer`.
+5. **A spectacular emergence:** today he squeezes out of the photo, sticks, pops, ta-da. Make it bigger: the candles flare and go
+   blue, the papel picado and marigold petals blow outward, a blue light pours from the photo, a burst of light/petals on the POP, a
+   rising swirl as he spins up, a beat of silence before the ta-da; the mourners' reaction bigger (see 6). Sounds via
+   `tools/gen_finale_sounds.py` (`Ofrenda.CUES`).
+6. **Charisma and interaction with the Papons, funnier** (the user's model is the faint / comes round / faints again gag): bits where
+   he plays with them and they react, e.g. he floats up behind one who turns and faints; he offers an autograph to the small one, who
+   takes it shaking and then flees; he pats the big one's head as it comes round and it faints again; he poses for a "photo" with the
+   frozen flag Papon; he blows out a candle-bearer's candle and they all scream. Mourner clips `m_*` in `gen_finale_anims.py`,
+   faces per clip in `OfrendaFace`, paths in `OfrendaBlocking`, a camera take per bit in `OfrendaCamera`.
+7. Then `tools/finale_sim.sh --self` to PASS, `python3.11 tools/finale_animatic.py --draft` to look, the full animatic to the user
+   (SendUserFile) for approval, and only then in game (`/papon finale`, `-Pautoshot=finale`). Update this section and the CLAUDE.md
+   row, commit and push on `claude/finale-act1`.
+
 **Build order.** 1. The sets, rendered: yes or no. 2. An animatic with the songs and every existing line in place: yes or no. 3. The
 cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 
