@@ -33,6 +33,7 @@ public final class OfrendaBlocking {
 
     /** A pose: feet at {@code at}, facing {@code yaw}, playing {@code clip} since scene time {@code clipFrom}, holding {@code hold}. */
     public record Pose(Vec3 at, float yaw, String clip, float clipFrom, String hold, boolean shown) {
+        public Pose { if (clip == null) clip = ""; if (hold == null) hold = ""; }
         /** {@code f} in front, {@code r} to its right, {@code u} up, on its own facing. */
         public Vec3 local(double f, double r, double u) {
             Vec3 fw = Vec3.directionFromRotation(0, yaw);

@@ -5,7 +5,9 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.groid.cine.client.Cam;
 import com.groid.cine.client.Shot;
+import com.groid.cine.client.Storyboard;
 import com.groid.papon.finale.OfrendaBlocking.Mourner;
 import com.groid.papon.finale.client.OfrendaCamera;
 import com.groid.papon.finale.client.OfrendaCamera.Mark;
@@ -51,7 +53,7 @@ class OfrendaSimTest {
 
     static String rules() {
         return """
-                camera: never inside or within 0.2 of a block, never inside a body; every frame of [0, END) has exactly one take
+                camera: never inside or within 0.2 of a block, never inside the truck (hollow or not), never inside a body; every frame of [0, END) has exactly one take
                 framing: every mark of a take on screen (|x|, |y| <= 0.92 of the frame), a close-up's face between -0.5 and 0.8 high
                 sight: nothing solid between the camera and its first mark for over 0.3 s, the others seen 60% of the take (glass, see-through bodies excepted)
                 size: a take's first mark at its framing (a block fills: wide <= 0.3 of the frame, medium 0.12-0.65, close >= 0.35, insert >= 0.8)
@@ -165,6 +167,8 @@ class OfrendaSimTest {
         blocks.add(new Box(n, x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, glass));
     }
 
+    Box hull;
+
     void buildSet() throws Exception {
         // the lot and the road: solid to y 64 (FinaleSet.build)
         blocks.add(new Box("ground", -48, 0, -44, 65, 64, 261, false));
@@ -177,11 +181,19 @@ class OfrendaSimTest {
         ListTag palette = nbt.getList("palette", Tag.TAG_COMPOUND);
         ListTag list = nbt.getList("blocks", Tag.TAG_COMPOUND);
         Map<Long, Boolean> shutters = new HashMap<>();
+        // the truck's hull: its body (every template row but the awning's), solid to the camera though it is hollow
+        int maxZ = 0;
+        for (int i = 0; i < list.size(); i++) maxZ = Math.max(maxZ, list.getCompound(i).getList("pos", Tag.TAG_INT).getInt(2));
+        double[] hb = {1e9, 1e9, 1e9, -1e9, -1e9, -1e9};
         for (int x = 2; x <= 6; x++) for (int y = 2; y <= 3; y++) shutters.put(key(FinaleSet.TRUCK.getX() + x, FinaleSet.TRUCK.getY() + y, FinaleSet.TRUCK.getZ() + 6), true);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag b = list.getCompound(i);
             ListTag pos = b.getList("pos", Tag.TAG_INT);
             int x = FinaleSet.TRUCK.getX() + pos.getInt(0), y = FinaleSet.TRUCK.getY() + pos.getInt(1), z = FinaleSet.TRUCK.getZ() + pos.getInt(2);
+            if (pos.getInt(2) < maxZ) {
+                hb[0] = Math.min(hb[0], x); hb[1] = Math.min(hb[1], y); hb[2] = Math.min(hb[2], z);
+                hb[3] = Math.max(hb[3], x + 1); hb[4] = Math.max(hb[4], y + 1); hb[5] = Math.max(hb[5], z + 1);
+            }
             if (shutters.containsKey(key(x, y, z))) continue;
             CompoundTag st = palette.getCompound(b.getInt("state"));
             Map<String, String> props = new LinkedHashMap<>();
@@ -189,6 +201,7 @@ class OfrendaSimTest {
             for (String k : p.getAllKeys()) props.put(k, p.getString(k));
             block(x, y, z, st.getString("Name"), props);
         }
+        hull = new Box("the truck", hb[0], hb[1], hb[2], hb[3], hb[4], hb[5], false);
         // closed for the night: the shutters down over the window
         for (Long k : shutters.keySet()) {
             int x = (int) (k >> 40), y = (int) ((k >> 20) & 0xFFFFF) - 1000, z = (int) (k & 0xFFFFF) - 1000;
@@ -301,7 +314,59 @@ class OfrendaSimTest {
     @Test
     void act1() throws Exception {
         buildSet();
-        List<Take> takes = OfrendaCamera.takes();
+        check(OfrendaCamera.takes(), true);
+    }
+
+    /**
+     * The simulator's own test: each rule must catch a take broken on purpose (a camera inside the truck, a subject out of frame or
+     * behind a post, a jump cut, a crossed line, a cut inside a line), or a passing Act I would prove nothing.
+     */
+    @Test
+    void catchesBrokenTakes() throws Exception {
+        buildSet();
+        List<Take> good = OfrendaCamera.takes();
+        Map<String, Take> by = new LinkedHashMap<>();
+        for (Take k : good) by.put(k.name(), k);
+        Take scream = by.get("scream");
+        Map<String, List<Take>> broken = new LinkedHashMap<>();
+        broken.put("camera", replace(good, with(by.get("read"), (c, k, t) -> Cam.look(new Vec3(4.5, 65.5, 3.5), OfrendaBlocking.face(t), 40F))));
+        broken.put("framing", replace(good, with(scream, (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(0, 0, 2.5), OfrendaBlocking.face(t).add(0, 0, 6), 40F))));
+        broken.put("cuts", replace(good, with(by.get("lookup"), (c, k, t) -> scream.at(scream.to() - 0.01F))));
+        broken.put("screen direction", replace(good, with(by.get("late"), (c, k, t) -> Cam.look(OfrendaBlocking.face(t).add(2.4, 0.1, 2.2), OfrendaBlocking.face(t), 40F))));
+        broken.put("sight", replace(good, with(by.get("keys"), (c, k, t) -> {
+            Vec3 post = new Vec3(0.5, 65.6, 13.5), face = OfrendaBlocking.face(t);
+            return Cam.look(post.add(post.subtract(face).normalize().scale(0.8)), face, 40F);
+        })));
+        List<Take> late = new ArrayList<>(good);
+        int i = late.indexOf(by.get("read"));
+        Take read = late.get(i), next = late.get(i + 1);
+        int inside = LINES.get(1).at() + 10;
+        late.set(i, new Take(read.from(), inside, read.name(), read.size(), read.fn(), read.marks(), read.seeThrough()));
+        late.set(i + 1, new Take(inside, next.to(), next.name(), next.size(), next.fn(), next.marks(), next.seeThrough()));
+        broken.put("lines", late);
+        List<String> missed = new ArrayList<>();
+        for (Map.Entry<String, List<Take>> e : broken.entrySet()) {
+            Map<String, Integer> caught = check(e.getValue(), false);
+            System.out.println("broken on purpose for [" + e.getKey() + "]: caught " + caught);
+            if (!caught.containsKey(e.getKey())) missed.add(e.getKey());
+        }
+        assertTrue(missed.isEmpty(), "the simulator missed takes broken on purpose for: " + missed);
+    }
+
+    static Take with(Take k, Storyboard.ShotFn fn) { return new Take(k.from(), k.to(), k.name(), k.size(), fn, k.marks(), k.seeThrough()); }
+
+    static List<Take> replace(List<Take> takes, Take k) {
+        List<Take> l = new ArrayList<>();
+        for (Take t : takes) l.add(t.name().equals(k.name()) ? k : t);
+        return l;
+    }
+
+    /** Runs every rule over the takes; with {@code out} writes the report and the timeline and fails on any broken rule. */
+    Map<String, Integer> check(List<Take> takes, boolean out) throws Exception {
+        fails.clear();
+        warns.clear();
+        failCount.clear();
+        spans.clear();
         Map<String, Double> clipLen = clipLengths();
         StringBuilder report = new StringBuilder();
         report.append("Act I (the ofrenda): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
@@ -363,6 +428,7 @@ class OfrendaSimTest {
             // the camera's place
             for (Box b : blocks) if (b.dist(s.eye()) < 0.2) fail("camera", tk(t) + " " + take.name() + ": eye " + v(s.eye()) + " in/near " + b.what());
             for (Box b : altar) if (b.dist(s.eye()) < 0.15) fail("camera", tk(t) + " " + take.name() + ": eye inside the " + b.what());
+            if (hull.dist(s.eye()) == 0) fail("camera", tk(t) + " " + take.name() + ": eye inside the truck");
             for (Body b : bodies) if (b.inside(s.eye(), 0.15)) fail("camera", tk(t) + " " + take.name() + ": eye inside " + b.who());
             double pitch = Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, fr.f().y))));
             if (Math.abs(pitch) > 88) fail("camera", tk(t) + " " + take.name() + ": looking straight up or down (the view spins)");
@@ -467,9 +533,11 @@ class OfrendaSimTest {
         if (!warns.isEmpty()) report.append("\nWarnings:\n");
         for (String w : warns) report.append("  ").append(w).append('\n');
 
+        if (!out) return new LinkedHashMap<>(failCount);
         write(report.toString(), frames, takes);
         System.out.println(report);
         assertTrue(fails.isEmpty(), "Act I breaks " + failCount.size() + " rule(s): see build/finale/act1_report.txt\n" + String.join("\n", fails));
+        return failCount;
     }
 
     // ------------------------------------------------------------------ the checks
