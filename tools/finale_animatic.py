@@ -42,6 +42,9 @@ MC_JARS = [os.environ.get('PAPON_MC_JAR', ''),
            os.path.expanduser('~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar')]
 MC_ASSETS = os.path.expanduser('~/Documents/curseforge/minecraft/Install/assets')
 NEAR = 0.05
+# keep in step with client/FinaleActorRenderer (GR GG GB GA, TICKET_IN_HAND) and CaravanRenderer's ghost colour
+GHOST_TINT, GHOST_ALPHA, TICKET_IN_HAND = (0.86, 0.94, 1.0), 0.8, 0.46
+VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
 
 # ---------------------------------------------------------------- textures
 
@@ -265,10 +268,12 @@ def raster(view, P, UV, tex, rgb, mode, alpha=1.0, layer=None):
             sub[vis] = z[vis]
             if layer is not None:
                 layer[2][y0:y1 + 1, x0:x1 + 1][vis] = (c[..., 3] * alpha)[vis]
-        elif mode == 'blend':
+        elif mode in ('blend', 'blendz'):
             vis &= c[..., 3] > 0.01
             al = (c[..., 3:4] * alpha)
             blk[vis] = (blk * (1 - al) + c[..., :3] * rgb * al)[vis]
+            if mode == 'blendz':
+                sub[vis] = z[vis]
         else:
             vis &= c[..., 3] > 0.01
             blk[vis] = np.minimum(1, blk + c[..., :3] * c[..., 3:4] * rgb * alpha)[vis]
@@ -613,13 +618,12 @@ class Scene:
                 n = np.cross(p[1] - p[0], p[3] - p[0])
                 raster(view, p, uv, tex, rgb * face_shade(n), 'opaque')
             return
+        # as entityTranslucent draws it: faces in the rig's order, each blended over what is there, writing depth (so a face
+        # drawn after one in front of it is hidden, one drawn after one behind it lies over it)
         tint, alpha = see
-        layer = (np.zeros_like(view.color), view.depth.copy(), np.zeros(view.depth.shape, np.float32))
         for p, uv in polys:
             n = np.cross(p[1] - p[0], p[3] - p[0])
-            raster(view, p, uv, tex, rgb * face_shade(n) * tint, 'opaque', alpha, layer)
-        a = layer[2][..., None]
-        view.color[:] = view.color * (1 - a) + layer[0] * a
+            raster(view, p, uv, tex, rgb * face_shade(n) * tint, 'blendz', alpha)
 
     def frame(self, fr):
         W, H = self.W, self.H
@@ -672,7 +676,7 @@ class Scene:
         E = T(*v['at']) @ Ry(180 - v['yaw'])
         polys, _ = self.van.polys(E, '', 0)
         lv = block_level(np.array(v['at']) + [0, 1, 0])[0]
-        self.actor(view, self.van, polys, lv, see=(np.array([0.72, 1.0, 0.86]), 0.5))
+        self.actor(view, self.van, polys, lv, see=(np.array(VAN_TINT), VAN_ALPHA))
         if v['engine'] and v['engineFor'] > 3:
             for p, uv in polys:
                 raster(view, p, uv, self.van_glow, np.ones(3), 'add', 0.9)
@@ -682,11 +686,11 @@ class Scene:
             E = T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'])
             polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20)
             lv = max(12, block_level(np.array(g['at']) + [0, 0.5, 0])[0])
-            self.actor(view, self.ghost, polys, lv, see=(np.array([0.86, 0.94, 1.0]), 0.66))
+            self.actor(view, self.ghost, polys, lv, see=(np.array(GHOST_TINT), GHOST_ALPHA))
             if g.get('hold') == 'ticket':
                 G = self.ghost.bone_game(M, 'hand_l')
                 px, py, pz = self.ghost.pivot_game('hand_l')
-                k = (T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'] / 16) @ G @ T(px, py - 3, pz - 1.5) @ Rx(-70) @ S(0.8)
+                k = (T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'] / 16) @ G @ T(px, py - 3, pz - 1.5) @ Rx(-70) @ S(TICKET_IN_HAND)
                      @ T(0, -3, 0))
                 self.prop(view, 'ticket', None, 0, 0, 0, 1, lv, alpha=0.72, extra=k @ S(16))
         # glass last, far to near
@@ -781,13 +785,14 @@ def audio(tl, t0, t1, out):
     """The scene's sound (OfrendaScript.build's cues) mixed to one file."""
     c = tl['cues']
     s0 = t0 / 20
-    inputs, filters = [], []
+    inputs, filters, labels = [], [], []
 
     def add(path, at_tick, vol=1.0, pitch=1.0, loop=False, env=None):
         if not path or not os.path.exists(path):
             print('  (no sound file: %s)' % path)
             return
-        i = len(inputs)
+        i = len(labels)
+        labels.append('[a%d]' % i)
         inputs.extend((['-stream_loop', '-1'] if loop else []) + ['-i', path])
         ch = '[%d:a]aformat=sample_rates=44100:channel_layouts=stereo' % i
         if pitch != 1.0:
@@ -819,8 +824,7 @@ def audio(tl, t0, t1, out):
     add(papon_sound('caravan/start'), c['start'], 1.0)
     add(papon_sound('caravan/drive'), c['drive'] - 6, 0.8, loop=True, env='(1-%s)' % ramp(c['fade_out'] - 20, c['fade_out'] + 46))
     # only what starts inside the range plays (one-shots before it are skipped by adelay's negative start trim)
-    n = len(filters)
-    mix = ''.join('[a%d]' % i for i in range(n)) + 'amix=inputs=%d:normalize=0:duration=longest,atrim=0:%.3f[out]' % (n, (t1 - t0) / 20)
+    mix = ''.join(labels) + 'amix=inputs=%d:normalize=0:duration=longest,atrim=0:%.3f[out]' % (len(labels), (t1 - t0) / 20)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', ';'.join(filters + [mix]), '-map', '[out]', out]
     subprocess.run(cmd, check=True)
 

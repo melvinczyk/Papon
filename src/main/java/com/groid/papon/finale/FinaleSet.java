@@ -50,8 +50,9 @@ public final class FinaleSet {
     /** Where the photo stands (its foot, on the top tier). */
     public static final Vec3 PHOTO = spot(0, 18, 3);
     public static final Vec3 TOQUE = spot(-7, 12, 8), MUSTACHE = spot(7, 12, 8), PLATE = spot(0, 6, 13), FLOWER = spot(-10, 6, 14);
-    /** Where the ticket comes to rest: leaning on the photo's foot. */
-    public static final Vec3 TICKET = spot(3, 18, 6);
+    /** Where the ticket comes to rest: standing on the top tier in front of the photo, leaning back on its frame (its curl lifted
+     *  clear of the cloth: OfrendaSimTest checks its mesh against the altar and the frame). */
+    public static final Vec3 TICKET = spot(3, 18, 5.9);
     /** The old van's parking spot beside the cab, nose to the south. */
     public static final Vec3 PARKING = new Vec3(13.5, 64, 3.5);
     /** The road out runs south down x = this. */

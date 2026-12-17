@@ -80,7 +80,7 @@ public final class OfrendaCamera {
         l.add(new Take(LAST_GOES + 12, TICKET_FALL, "empty", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(5.6, 64.95, 16.8),
                 new Vec3(4.5, 65.3, 7.9), 42F), t -> List.of(altar()), Set.of()));
         // ---- 5. a ticket drifts down out of the night, like a leaf
-        l.add(new Take(TICKET_FALL, INSERT, "leaf", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(5.9, 65.3, 12.6),
+        l.add(new Take(TICKET_FALL, INSERT, "leaf", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(5.9, 65.3, 12.6),
                 OfrendaBlocking.ticket(t).at().lerp(FinaleSet.PHOTO.add(0, 0.4, 0), ramp(t, TICKET_LAND - 30, TICKET_LAND) * 0.5),
                 Mth.lerp(ramp(t, TICKET_FALL, TICKET_LAND), 46F, 36F)), t -> List.of(ticket(t)), Set.of()));
         // ---- 6. insert: FINALE
@@ -98,11 +98,11 @@ public final class OfrendaCamera {
                 new Vec3(3.5, 65.82, 11.45), OfrendaBlocking.face(t).add(0, -0.15, 0), k, 40F), 0.03F, t),
                 t -> List.of(ghost(t)), Set.of()));
         // ---- 10. "...WITHOUT ME?!": a push into his face, shaking
-        l.add(new Take(SCREAM, LOOKUP, "scream", Size.CLOSE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(4.15, 65.85, 12.0),
-                new Vec3(4.3, 65.8, 11.15), OfrendaBlocking.face(t).add(0, -0.12, 0), ramp(t, SCREAM, SCREAM + 18), Mth.lerp(ramp(t, WITHOUT, WITHOUT + 10), 40F, 32F)),
+        l.add(new Take(SCREAM, LOOKUP, "scream", Size.CLOSE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(3.85, 65.9, 12.85),
+                new Vec3(4.05, 65.85, 12.2), OfrendaBlocking.face(t).add(0, 0.02, 0), ramp(t, SCREAM, SCREAM + 18), Mth.lerp(ramp(t, WITHOUT, WITHOUT + 10), 40F, 32F)),
                 0.03F + 0.1F * Cam.window(t, WITHOUT, WITHOUT + 4, WITHOUT + 30, WITHOUT + 48), t), t -> List.of(ghost(t)), Set.of()));
         // ---- 11. low angle: he looks up for his moon...
-        l.add(new Take(LOOKUP, MOON, "lookup", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(4.15, 64.45, 11.2),
+        l.add(new Take(LOOKUP, MOON, "lookup", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(4.0, 64.3, 12.0),
                 OfrendaBlocking.face(t).add(0, 0.2 + 0.9 * ramp(t, LOOKUP, MOON), 0), 56F), t -> List.of(ghost(t)), Set.of()));
         // ...and it is just the moon, high and plain
         l.add(new Take(MOON, FRET, "moon", Size.SKY, (c, k, t) -> {
@@ -110,19 +110,19 @@ public final class OfrendaCamera {
             return Cam.look(eye, eye.add(0, 40, 3.5), Mth.lerp(k, 34F, 26F));
         }, t -> List.of(), Set.of("ghost")));
         // ---- 12. "Ay, Dios mío... I am going to be late..."
-        l.add(new Take(FRET, POCKETS, "late", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.look(new Vec3(2.95, 65.55, 11.85),
+        l.add(new Take(FRET, POCKETS, "late", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.look(new Vec3(2.45, 65.6, 12.4),
                 OfrendaBlocking.face(t).add(0, -0.3, 0), 44F), 0.05F, t), t -> List.of(ghost(t)), Set.of()));
         // ---- 13. the pockets: "Where did I leave the keys...?"
-        l.add(new Take(POCKETS, REMEMBER, "keys", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(1.9, 64.95, 10.6),
-                new Vec3(2.1, 64.95, 10.4), OfrendaBlocking.middle(t), k, 42F), 0.04F, t), t -> List.of(ghostMid(t)), Set.of()));
+        l.add(new Take(POCKETS, REMEMBER, "keys", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(1.2, 64.95, 10.95),
+                new Vec3(1.45, 64.95, 10.75), OfrendaBlocking.middle(t), k, 42F), 0.04F, t), t -> List.of(ghostMid(t)), Set.of()));
         // ---- 14. "...Ah. Right.": close on his face
-        l.add(new Take(REMEMBER, CORNER, "right", Size.CLOSE, (c, k, t) -> Cam.dolly(new Vec3(4.2, 65.75, 11.35), new Vec3(4.25, 65.75, 11.05),
+        l.add(new Take(REMEMBER, CORNER, "right", Size.CLOSE, (c, k, t) -> Cam.dolly(new Vec3(3.95, 65.75, 12.75), new Vec3(4.0, 65.75, 12.5),
                 OfrendaBlocking.face(t), k, 30F), t -> List.of(ghost(t)), Set.of()));
         // ---- 15. along the truck's front to its corner: wide from the lot, panning with him
         l.add(new Take(CORNER, VAN_LOOK, "corner", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(10.6, 65.8, 18.0),
                 OfrendaBlocking.middle(t), 48F), t -> List.of(ghostMid(t)), Set.of()));
         // ---- 16. over his shoulder at the old see-through van
-        l.add(new Take(VAN_LOOK, WALK, "vanlook", Size.MEDIUM, (c, k, t) -> {
+        l.add(new Take(VAN_LOOK, WALK, "vanlook", Size.WIDE, (c, k, t) -> {
             OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
             return Cam.dolly(g.local(-2.1, 0.75, 1.95), g.local(-1.85, 0.7, 1.9), OfrendaBlocking.van(t).local(0, 1.0, 0), k, 48F);
         }, t -> List.of(van(t)), Set.of("ghost")));

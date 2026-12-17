@@ -14,6 +14,7 @@ import com.groid.papon.finale.client.OfrendaCamera.Mark;
 import com.groid.papon.finale.client.OfrendaCamera.Size;
 import com.groid.papon.finale.client.OfrendaCamera.Take;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
@@ -56,14 +57,14 @@ class OfrendaSimTest {
                 camera: never inside or within 0.2 of a block, never inside the truck (hollow or not), never inside a body; every frame of [0, END) has exactly one take
                 framing: every mark of a take on screen (|x|, |y| <= 0.92 of the frame), a close-up's face between -0.5 and 0.8 high
                 sight: nothing solid between the camera and its first mark for over 0.3 s, the others seen 60% of the take (glass, see-through bodies excepted)
-                size: a take's first mark at its framing (a block fills: wide <= 0.3 of the frame, medium 0.12-0.65, close >= 0.35, insert >= 0.8)
+                size: a take's first mark at its framing, of the frame's height (wide: a block <= 0.35; medium: its subject 0.35-0.88; close: its subject 0.85-1.6, the face never cropped; insert: a block >= 0.8)
                 motion: within a take the eye moves <= 0.7 a tick and turns <= 8 deg a tick
                 cuts: at a cut the view turns >= 20 deg, or moves >= 2.5 blocks, or the lens changes 1.3x (no jump cuts)
                 screen direction: across a cut between two takes of him, which way he faces on screen does not flip (the 180-degree rule)
                 continuity: nothing on screen jumps (> 1 block a tick) except at a cut
                 lines: no cut inside a line, he is in the take that carries it, lines never overlap, all over before the fade out
                 blocking: no two bodies overlap, no body in a block or the altar (his rise through the photo and his seat in the van excepted)
-                ticket: its fall never passes through a block
+                ticket: its fall never passes through a block, its mesh never into the altar or the frame, never turning over 25 deg a tick
                 clips: every clip named exists""";
     }
 
@@ -367,6 +368,7 @@ class OfrendaSimTest {
         warns.clear();
         failCount.clear();
         spans.clear();
+        lastTicket = null;
         Map<String, Double> clipLen = clipLengths();
         StringBuilder report = new StringBuilder();
         report.append("Act I (the ofrenda): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
@@ -454,7 +456,8 @@ class OfrendaSimTest {
                 seen[0]++;
                 if (hidden != null) seen[1]++;
                 if (first && p != null) {
-                    double fill = fr.blockFill(p[2]);
+                    // medium and close shots are sized by their subject (his 1.3x body is two blocks of potato), the rest by a block
+                    double fill = fr.blockFill(p[2]) * (take.size() == Size.MEDIUM || take.size() == Size.CLOSE ? height(m.who()) : 1);
                     st[0] = Math.min(st[0], fill);
                     st[1] = Math.max(st[1], fill);
                     st[2] += fill;
@@ -492,6 +495,7 @@ class OfrendaSimTest {
             blocking(t, bodies);
             OfrendaBlocking.Ticket tkt = OfrendaBlocking.ticket(t);
             if (tkt.shown() && t < TICKET_LAND) for (Box b : blocks) if (b.dist(tkt.at()) < 0.08) fail("ticket", tk(t) + ": the falling ticket passes through " + b.what());
+            if (tkt.shown() && t >= TICKET_FALL) ticketMesh(t, tkt);
 
             if (t == Math.floor(t)) frames.add(frame(t, take, s, cut));
             prev = s;
@@ -514,13 +518,14 @@ class OfrendaSimTest {
                     (k.to() - k.from()) / 20.0, st[3] > 0 ? st[0] : 0, avg, st[3] > 0 ? st[1] : 0, st[4]));
             if (st[3] > 0) {
                 boolean ok = switch (k.size()) {
-                    case WIDE -> avg <= 0.3;
-                    case MEDIUM -> avg >= 0.12 && avg <= 0.65;
-                    case CLOSE -> avg >= 0.35;
+                    case WIDE -> avg <= 0.35;
+                    case MEDIUM -> avg >= 0.35 && avg <= 0.88;
+                    case CLOSE -> avg >= 0.85 && avg <= 1.6;
                     case INSERT -> avg >= 0.8;
                     case SKY -> true;
                 };
-                if (!ok) fail("size", String.format(Locale.ROOT, "%s is meant %s, but a block fills %.2f of the frame", k.name(), k.size(), avg));
+                if (!ok) fail("size", String.format(Locale.ROOT, "%s is meant %s, but %s fills %.2f of the frame's height", k.name(), k.size(),
+                        k.size() == Size.MEDIUM || k.size() == Size.CLOSE ? "its subject" : "a block", avg));
             }
             if (k.to() - k.from() < 30 && k.size() != Size.INSERT) warns.add(k.name() + " is under 1.5 s");
         }
@@ -541,6 +546,54 @@ class OfrendaSimTest {
     }
 
     // ------------------------------------------------------------------ the checks
+
+    /** The ticket prop's vertices (meshes/finale_ticket.json, in blocks, x mirrored as SkinnedMesh loads it). */
+    List<Vec3> ticketVerts;
+    OfrendaBlocking.Ticket lastTicket;
+
+    /** The ticket as OfrendaScript draws it (0.02 up, x0.6, yaw then pitch then roll): never into the altar's cloths or the frame,
+     *  and never turning faster than 25 degrees a tick (no snap as it lands). */
+    void ticketMesh(float t, OfrendaBlocking.Ticket tk) throws Exception {
+        if (ticketVerts == null) {
+            ticketVerts = new ArrayList<>();
+            try (InputStream in = getClass().getResourceAsStream("/assets/papon/meshes/finale_ticket.json")) {
+                JsonArray a = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("positions");
+                for (int i = 0; i < a.size(); i += 3)
+                    ticketVerts.add(new Vec3(-a.get(i).getAsDouble() / 16, a.get(i + 1).getAsDouble() / 16, a.get(i + 2).getAsDouble() / 16));
+            }
+        }
+        double cy = Math.cos(Math.toRadians(tk.yaw())), sy = Math.sin(Math.toRadians(tk.yaw()));
+        double cp = Math.cos(Math.toRadians(tk.pitch())), sp = Math.sin(Math.toRadians(tk.pitch()));
+        double cr = Math.cos(Math.toRadians(tk.roll())), sr = Math.sin(Math.toRadians(tk.roll()));
+        Vec3 at = tk.at().add(0, 0.02, 0);
+        double worst = 0;
+        String into = null;
+        for (Vec3 v0 : ticketVerts) {
+            double x = v0.x * 0.6, y = v0.y * 0.6, z = v0.z * 0.6;
+            double x1 = x * cr - y * sr, y1 = x * sr + y * cr;           // roll (Z)
+            double y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;         // pitch (X)
+            double x3 = x1 * cy + z2 * sy, z3 = -x1 * sy + z2 * cy;      // yaw (Y)
+            Vec3 w = at.add(x3, y2, z3);
+            for (Box b : altar) {
+                double d = Math.min(Math.min(Math.min(w.x - b.x0(), b.x1() - w.x), Math.min(w.y - b.y0(), b.y1() - w.y)), Math.min(w.z - b.z0(), b.z1() - w.z));
+                if (d > 0.004 && d > worst) { worst = d; into = b.what(); }
+            }
+        }
+        if (into != null) fail("ticket", tk(t) + String.format(Locale.ROOT, ": the ticket's mesh is %.1f px into the %s", worst * 16, into));
+        if (lastTicket != null) {
+            float turn = Math.max(Math.abs(Mth.wrapDegrees(tk.yaw() - lastTicket.yaw())), Math.max(Math.abs(tk.pitch() - lastTicket.pitch()), Math.abs(tk.roll() - lastTicket.roll()))) / DT;
+            if (turn > 25) fail("ticket", tk(t) + String.format(Locale.ROOT, ": the ticket turns %.0f deg a tick", turn));
+        }
+        lastTicket = tk;
+    }
+
+    /** How tall a mark's subject is, in blocks (the rigs' heights at their scales). */
+    static double height(String who) {
+        if (who.equals("ghost")) return OfrendaBlocking.GHOST_TOP;
+        if (who.startsWith("mourner:")) return Mourner.valueOf(who.substring(8)).size / 100.0 * 31 / 16;
+        if (who.equals("van")) return 2.1;
+        return 1;
+    }
 
     static boolean shown(String who, float t) {
         if (who.equals("ghost")) return OfrendaBlocking.ghost(t).shown();

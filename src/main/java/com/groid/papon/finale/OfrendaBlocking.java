@@ -240,22 +240,27 @@ public final class OfrendaBlocking {
 
     /** Where it starts falling: out of the night south of the awning, so it drifts in under it. */
     public static final Vec3 TICKET_FROM = new Vec3(3.7, 71.6, 11.6);
+    /** How it rests: standing on the top tier, leaning back on the photo's frame (the tier has no room for it lying flat). */
+    public static final float TICKET_YAW = -5F, TICKET_PITCH = -15F;
 
     public static Ticket ticket(float t) {
         if (t < Ofrenda.TICKET_FALL) return new Ticket(TICKET_FROM, 0, 0, 0, false);
-        if (t >= Ofrenda.TICKET_LAND) return new Ticket(FinaleSet.TICKET, -12F, -80F, 0F, true);
+        if (t >= Ofrenda.TICKET_LAND) return new Ticket(FinaleSet.TICKET, TICKET_YAW, TICKET_PITCH, 0F, true);
         float k = (t - Ofrenda.TICKET_FALL) / (Ofrenda.TICKET_LAND - Ofrenda.TICKET_FALL);
         // a leaf: rocking side to side, less and less, drifting in under the awning, slowing as it settles
         double down = 1 - (1 - k) * (1 - k) * (1 - 0.25 * k);
-        double in = k < 0.15 ? 0 : Math.min(1, (k - 0.15) / 0.65);
+        double in = k < 0.15 ? 0 : Math.min(1, (k - 0.15) / 0.85);   // in under the awning all the way down, upright before the photo
         in = in * in * (3 - 2 * in);
         double swing = Math.sin(k * Math.PI * 3.5) * (1 - k) * 0.9;
         Vec3 base = TICKET_FROM.add(FinaleSet.TICKET.subtract(TICKET_FROM).multiply(0, down, 0));
         double x = Mth.lerp(in, TICKET_FROM.x, FinaleSet.TICKET.x) + swing;
         double z = Mth.lerp(in, TICKET_FROM.z, FinaleSet.TICKET.z);
         float roll = (float) (Math.sin(k * Math.PI * 3.5) * (1 - k) * 38);
-        float yaw = (float) (k * 200 - 12);
-        float pitch = (float) Mth.lerp(k * k, -10, -80);
+        // two turns, slowing, ending on its resting yaw (no snap when it lands)
+        float yaw = (float) (TICKET_YAW + 720 * (1 - (1 - k) * (1 - k)));
+        // flat as it flutters down, tipped up before it reaches the photo, settling against it
+        double up = Mth.clamp((k - 0.6) / 0.2, 0, 1);
+        float pitch = (float) (k < 0.6 ? Mth.lerp(k / 0.6, -10, -70) : Mth.lerp(up * up * (3 - 2 * up), -70, TICKET_PITCH));
         return new Ticket(new Vec3(x, base.y, z), yaw, pitch, roll, true);
     }
 

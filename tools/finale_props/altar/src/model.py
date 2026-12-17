@@ -40,7 +40,7 @@ TIERS = [(24, 6, 18), (18, 12, 12), (11, 18, 6)]
 CLOTHS = [PURPLE, ORANGE, WHITE]
 # where the scene puts things (x, y on top of, z): the photo, the toque, the mustache, the plate, a mourner's marigold
 SPOTS = {'photo': (0, 18, 3), 'toque': (-7, 12, 8), 'mustache': (7, 12, 8), 'plate': (0, 6, 13), 'flower': (-10, 6, 14),
-         'ticket': (3, 18, 5)}
+         'ticket': (3, 18, 5.9)}
 
 
 def rgb(idx, ramp):

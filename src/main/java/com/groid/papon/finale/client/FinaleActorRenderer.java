@@ -23,7 +23,9 @@ import software.bernie.geckolib.util.RenderUtils;
 public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
     private static final String[] HATS = {"sombrero", "cap"};
     /** The ghost's cast and how much of him there is. */
-    private static final float GR = 0.86F, GG = 0.94F, GB = 1.0F, GA = 0.66F;
+    private static final float GR = 0.86F, GG = 0.94F, GB = 1.0F, GA = 0.8F;
+    /** The ticket's ghost in his fist: the same size as the ticket on the altar (x0.6) once his 1.3x is applied (0.8 hid his face). */
+    public static final float TICKET_IN_HAND = 0.46F;
 
     private final boolean ghost;
 
@@ -81,7 +83,7 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
             RenderUtils.prepMatrixForBone(pose, bone);
             pose.translate(bone.getPivotX() / 16F, (bone.getPivotY() - 3F) / 16F, (bone.getPivotZ() - 1.5F) / 16F);
             pose.mulPose(Axis.XP.rotationDegrees(-70));
-            pose.scale(0.8F, 0.8F, 0.8F);
+            pose.scale(TICKET_IN_HAND, TICKET_IN_HAND, TICKET_IN_HAND);
             pose.translate(0, -3 / 16F, 0);
             FinaleProps.draw(pose, buffers, "ticket", lit(light), 0.72F);
             pose.popPose();

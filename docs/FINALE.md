@@ -106,12 +106,13 @@ Behind the truck, the old van, a ghost. The four are not there.
 | Wide, held | They go home one by one into the dark. The candles burn on the empty lot. Crickets. | |
 | Close on the altar | A ticket drifts down out of the night, rocking side to side like a falling leaf, and settles against his photo. | |
 | Insert | The ticket. One word: **FINALE**. | |
-| Close | The photo glows, and his ghost pushes out through it: his bald unmasked self, see-through, lit by the candles. He picks up the ticket (its ghost: the real one stays on the altar). | |
+| Close | The photo glows, and his ghost pushes out through it: Ascended Papon as he fought in phase three, wings and all, at 1.3x, see-through (decided 2026-12-17), lit by the candles. He picks up the ticket (its ghost: the real one stays on the altar). | |
 | Close-up, held | He reads it. A beat. His face falls: shock, then distress. | PAPON: **NEW** *"The ending credits?!"* (disbelief, rising) |
 | Close-up | A beat. | PAPON: **NEW** *"...WITHOUT ME?!"* (the scream) |
 | Low, tilting up | He looks up, expecting his sugar-skull moon. It's just the moon, high and plain: the fight is over, the world moved on, it's late. | *(the quiet beat)* |
 | Medium, moving | Already going. | PAPON: **NEW** *"Ay, Dios mío... I am going to be late..."* (fast, panicked, half under his breath) |
-| Medium | He reaches into his pocket for the Skyline's fob. Nothing. He stops. He remembers: he gave it to them. | |
+| Medium | He reaches into his pocket for the Skyline's fob. Nothing. | PAPON: **NEW** *"Where did I leave the keys...?"* |
+| Close | He stops. He remembers: he gave it to them. | PAPON: **NEW** *"...Ah. Right."* |
 | Wide | He turns to the old 2001 Caravan behind the truck, see-through like him. He looks at it a long moment, disappointed. | |
 | In the van | He gets in and slumps behind the wheel. | PAPON: **NEW** *"...I should have given them a rental."* (flat, deflated) |
 | Wide | The old van's headlights come on. It pulls out and drives off down the road into the night. | |
@@ -389,7 +390,21 @@ with the venue's lights beyond it), and the bar with its lot, built with the str
 fade and the card, where `tickDeath` today calls `TacoVendorEntity.reform` and `GerbinEntity.reward`; the finale plays, and the
 pillow, El Requinto and the fob are handed over when it hands back.
 
-**Testing.** `/papon finale play|seek <tick>|act <n>`, the engine's director view, then `-Pautoshot=finale` for the contact sheet.
+**Testing (Act I, 2026-12-17).** Act I is one pure timeline: `finale/Ofrenda` (the clock, the lines), `OfrendaBlocking` (every actor
+and prop as a function of time), `client/OfrendaCamera` (the takes, each with the marks it must show and its size); the client draws
+client-only actors from it (`client/OfrendaScript`), the server only builds the set and ferries viewers (`OfrendaScene`). Three steps,
+in this order, before the game:
+1. `./gradlew test --tests '*OfrendaSimTest*'`: the simulator samples every half tick against the truck (its .nbt), the altar's
+   boxes and the actors' bodies: camera clearance (and never inside the truck), framing, sight lines, take sizes by subject, motion,
+   jump cuts, the 180-degree line, continuity, lines never cut, blocking overlaps, the ticket's mesh never in the altar or the frame
+   and never snapping, clips that exist. Its self-test breaks a take on purpose for each rule and fails if the rule misses it.
+   Out: `build/finale/act1_report.txt`, `act1_timeline.json` (camera, actors, props per tick).
+2. `python3.11 tools/finale_animatic.py`: the timeline drawn from the real assets (truck blocks with vanilla textures, the geo rigs
+   posed from their animations, the altar's meshes, see-through as entityTranslucent draws it) with the scene's sound:
+   `build/finale/act1_animatic.mp4` and `act1_sheet.png` (one frame per take and per line). `--frame <tick>` for one frame. It found
+   what the rules cannot: the close-ups too tight on his 1.3x body, the ticket in his fist hiding his face, the landed ticket sunk in
+   the cloth and under the frame.
+3. In game, only once the animatic is approved: `/papon finale`, `-Pautoshot=finale` for the contact sheet.
 
 **Build order.** 1. The sets, rendered: yes or no. 2. An animatic with the songs and every existing line in place: yes or no. 3. The
 cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
@@ -403,5 +418,5 @@ cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 2. **The four's song.** Which recording? [needed before the animatic]
 3. **Who plays what**, and who plays El Requinto? [melvin0czyk vocals, mysteriousmex21 El Requinto, blindhustler bass, Zerobarbecue117 drums]
 4. **The bar's name.** [none] (The ticket says only FINALE: decided 2026-12-14.)
-5. **His ghost's look.** [his bald self from the unmasking, not the Final Guardian form]
+5. **His ghost's look.** Decided 2026-12-17: Ascended (the phase-three rig, wings), see-through.
 6. **Who watches.** [everyone on the server]
