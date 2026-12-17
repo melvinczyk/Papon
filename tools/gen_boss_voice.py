@@ -140,24 +140,44 @@ DIRECTION = {
     # no NATURAL here: its pitch swings were the theatrics)
     # (2026-12-14) the finale: a ghost late for his own party. (2026-12-17) Retaken: one man in one scene, the showman's charm in
     # every line, talking to the people in front of him, never announcing
-    'flustered': ('animated', NATURAL + 'You are %s, a ghost who has just realised he is late for his own show: fretting to '
-                              'yourself as you hurry, quick and muttering, the thought running on from one sentence into the next, '
-                              'a little laugh of panic in it, half to nobody. Conversational, never loud.' % STAR),
-    'deflated': ('animated', NATURAL + 'You are %s, deflated and resigned: flat and quiet, a long tired sigh in the voice, '
-                             'a man looking at something that disappoints him. Understated, no drama, close and soft.' % STAR),
-    'showman': ('animated', NATURAL + 'You are %s, a born showman soaking up an ovation: gracious and beaming, a smile you can '
-                            'hear, unhurried, modest in the words and not at all modest in the voice, savouring every word for your '
-                            'public. Warm and intimate, never shouted.' % STAR),
-    'aside': ('animated', NATURAL + 'You are %s, making a smug little aside to the audience: dry, amused and pleased with '
-                          'yourself, a shrug in the voice, a chuckle under the last words. Relaxed and quiet.' % STAR),
-    'flattered': ('animated', NATURAL + 'You are %s, pleasantly surprised and touched: curious, then delighted, a soft '
-                              'little laugh in the voice, as if someone has given you a present. Quiet and warm.' % STAR),
-    'outraged': ('animated', NATURAL + 'You are %s, reading something unbelievable: it starts as a stunned, disbelieving '
-                             'question and climbs, in one breath, into wounded, theatrical outrage on the last words. One '
-                             'continuous thought, the voice cracking with indignation, never a flat shout.' % STAR),
-    'calling': ('animated', NATURAL + 'You are %s, calling after fans who are running away: projecting your voice across a '
-                            'dark lot, cheerful and a little desperate, selling it like a showman, the smile never leaving the '
-                            'voice.' % STAR),
+    # (2026-12-17, the user: "his lines have no emotion to them and some cut off and arent paced very well, like when he freaks out
+    # about being late, its very monotone and bland") Retaken big: each direction names the feeling, where it peaks and what the
+    # voice does there; none of them says quiet or conversational any more (that is what flattened them).
+    'showman': ('animated', NATURAL + 'You are %s, a born showman drinking in a standing ovation: radiant, laughing with '
+                            'delight, showering thanks on your adoring public, then mock-modest on the last words, begging them to '
+                            'stop and hoping they never will. Big swooping pitch, pure charisma.' % STAR),
+    'strained': ('animated', NATURAL + 'You are %s, stuck fast in a tiny window and pushing with all your might while pretending '
+                             'nothing is wrong: the voice squeezed and straining, teeth gritted, polite and cheerful on top of it, '
+                             'then bursting out grandly on the last word.' % STAR),
+    'realising': ('animated', NATURAL + 'You are %s, making a small, strange discovery: puzzled, the voice going up in a question, '
+                              'then dropping flat and astonished on the last word as it sinks in.' % STAR),
+    'vain': ('animated', NATURAL + 'You are %s, admiring yourself in a mirror and falling in love all over again: thrilled, purring, '
+                         'the voice climbing with delight and landing on the last word with a kiss.' % STAR),
+    'touched': ('animated', NATURAL + 'You are %s, moved almost to tears by a present: a little gasp, the voice melting, '
+                            'high and sweet with joy, a hand on your heart, gushing.' % STAR),
+    'aside': ('animated', NATURAL + 'You are %s, sharing a delicious secret with the audience: a shrug, then smug and sparkling, '
+                          'a chuckle bubbling up under the last words, a wink you can hear.' % STAR),
+    'flattered': ('animated', NATURAL + 'You are %s, spotting a present with your name on it: a delighted little gasp on the first '
+                              'word, curiosity dancing upward, then coy and thrilled on the last words.' % STAR),
+    'outraged': ('excited', NATURAL + 'You are %s, reading the most insulting thing you have ever seen: the first words a shrill, '
+                            'incredulous question, a wounded breath, then the last words explode, the voice cracking with '
+                            'operatic outrage.' % STAR),
+    'calling': ('excited', NATURAL + 'You are %s, shouting across a field after fans who are running away: loud, bright and '
+                           'desperate, pleading, then selling it like a market trader, the last words sung out with hope.' % STAR),
+    'adoring': ('animated', NATURAL + 'You are %s, finding the one person who did not run away: overjoyed, then suddenly choked up, '
+                            'the voice trembling with gratitude on the last words.' % STAR),
+    'dawning': ('animated', NATURAL + 'You are %s, as a terrible thought creeps up on you: slow and suspicious on the first word, '
+                            'then each word quicker and higher, dread rising.' % STAR),
+    'panic': ('excited', NATURAL + 'You are %s in a complete panic: you gasp, you yelp, the voice shoots up an octave, breathless '
+                         'and shaking, words tumbling over each other, and the last word is a wail of despair.' % STAR),
+    'frantic': ('excited', NATURAL + 'You are %s, frantically searching yourself for something you have lost: muttering at high '
+                           'speed, faster and faster, breath short, until the last word bursts out as a desperate cry.' % STAR),
+    'sheepish': ('animated', NATURAL + 'You are %s, remembering that this is all your own fault: a long embarrassed "ah" sliding '
+                             'down, then one tiny, guilty word.' % STAR),
+    'regret': ('animated', NATURAL + 'You are %s, first proud of your own generosity, warm and noble, then the voice collapses '
+                           'into bitter, furious self-pity on the last word.' % STAR),
+    'deflated': ('animated', NATURAL + 'You are %s, utterly defeated: a huge sigh, then a low, aching, sorry-for-himself '
+                             'lament, dragging on the last word as if it hurt.' % STAR),
     'resolute': ('animated', 'You are %s, and you have made up your mind. Cold, controlled and matter-of-fact: low, level and steady, '
                              'unhurried, every word deliberate and given the same quiet weight, a decision already taken and simply '
                              'stated. No theatrics, no rising drama, no shouting, no anger in the voice: certainty.' % STAR),
@@ -537,24 +557,76 @@ LINES = {
     'p4_tzompantli': ("Rise, skulls of the old gods! Show our guest the way down!", 'cry'),
     'p4_beso':   ("Muchachas! Give our guest a kiss... a kiss of death.", 'sly'),
     'p4_mano':   ("Gigante! Bring them to me!", 'cry'),
-    # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket in his hand.
-    # (2026-12-17, the user: the reused fight lines "sound cheap", the lines "just phrases being said", "too loud and sudden"):
-    # every line his own and new, each thought one take (the credits and the scream, the hurry and the keys), finale_master
-    'finale_applause': ("Please, please... no applause.", 'showman'),
+    # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket. (2026-12-17) Every line
+    # his own; rewritten and retaken with feeling, one feeling a line (the panic and the keys apart, a beat between), PADDED
+    # so no last word is cut, finale_master
+    'finale_entrance': ("One moment, please! ...I am making an ENTRANCE!", 'strained'),
+    'finale_applause': ("Oh, thank you! Thank you! Please... no applause.", 'showman'),
+    'finale_dead': ("Huh... I am dead.", 'realising'),
+    'finale_fantastic': ("...And I STILL look fantastic!", 'vain'),
+    'finale_candle': ("A candle? For ME? Oh... you shouldn't have!", 'touched'),
     'finale_effect': ("It happens. I have that effect on people.", 'aside'),
     'finale_ticket': ("Oh? A ticket... for me?", 'flattered'),
-    'finale_credits': ("The ending credits?! ...Without ME?!", 'outraged'),
-    'finale_autographs': ("Oigan! Come back! Autographs are FREE today!", 'calling'),
-    'finale_late': ("Ay, Dios mío, I am going to be late... Where did I leave the keys?", 'flustered'),
-    'finale_right': ("...Ah. Right.", 'dry'),
+    'finale_without': ("The FINALE?! ...Without ME?!", 'outraged'),
+    'finale_autographs': ("Wait! Come back! Autographs are FREE today!", 'calling'),
+    'finale_fan': ("You stayed! ...A TRUE fan.", 'adoring'),
+    'finale_time': ("Wait... what time is it?", 'dawning'),
+    'finale_late': ("Ay, Dios mío! I'm going to be LATE!", 'panic'),
+    'finale_keys': ("The keys, the keys... where are the KEYS?!", 'frantic'),
+    'finale_right': ("...Ah. Right.", 'sheepish'),
+    'finale_generous': ("So generous of me... So STUPID.", 'regret'),
     'finale_rental': ("...I should have given them a rental.", 'deflated'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
 FRESH |= {k for k in LINES if k.startswith('finale_')}
 
+# (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
+# after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
+# in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
+PAD = ' Hmm.'
+PADDED = {k for k in LINES if k.startswith('finale_')}
+# how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking
+ACT = {
+    'finale_entrance': dict(range=1.5), 'finale_applause': dict(range=1.3, shift=0.5), 'finale_dead': dict(range=1.5, speed=0.96),
+    'finale_fantastic': dict(range=1.6, shift=0.8), 'finale_candle': dict(range=1.35, shift=1.2, shake=0.25), 'finale_effect': dict(range=1.45),
+    'finale_ticket': dict(range=1.35, shift=0.8), 'finale_without': dict(range=1.4, shift=1.6, speed=1.02),
+    'finale_autographs': dict(range=1.25, shift=1.2), 'finale_fan': dict(range=1.35, shift=0.8, shake=0.3),
+    'finale_time': dict(range=1.6, shift=0.8), 'finale_late': dict(range=1.25, shift=2.6, speed=1.05, shake=0.45),
+    'finale_keys': dict(range=1.5, shift=2.2, speed=1.10, shake=0.3), 'finale_right': dict(range=1.5),
+    'finale_generous': dict(range=1.45), 'finale_rental': dict(range=1.35, shift=-0.6, speed=0.96),
+}
+# half of these lines' takes are cloned from the calm reference too, the other half from the worked-up one: the pick compares them
+BOTH_REFS = {'finale_without', 'finale_autographs', 'finale_late', 'finale_keys', 'finale_fan', 'finale_applause'}
+
+
+def cut_pad(y, sr, words, n):
+    """A padded take cut after its line: in the first 150 ms of quiet (40 dB under the peak; a final stop's closure is shorter)
+    after the end of its n-th word, with the pad's sound after it. None if it stopped in the line itself."""
+    if not words or len(words) < n:
+        return None
+    end = words[n - 1][2]
+    limit = words[n][1] + 0.05 if len(words) > n else len(y) / sr
+    pk = float(np.abs(y).max()) + 1e-9
+    frame = int(0.01 * sr)
+    rms = np.sqrt(np.convolve(y * y, np.ones(frame) / frame, mode='same') + 1e-12)
+    quiet, need, run = rms < pk * 0.01, int(0.15 * sr), 0
+    for i in range(max(0, int((end - 0.05) * sr)), int(min(limit, len(y) / sr) * sr)):
+        run = run + 1 if quiet[i] else 0
+        if run >= need:
+            start, rest = i - need + 1, y[i + 1:]
+            if len(rest) < int(0.05 * sr) or float(np.abs(rest).max()) < pk * 0.05:
+                return None
+            out = y[:start + int(0.1 * sr)].copy()
+            f = min(len(out), int(0.03 * sr))
+            out[-f:] *= np.linspace(1, 0, f) ** 2
+            return out
+    return None
+
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
+    'finale_late': "Ay!! Dios mio!! I am going to be late!!",       # in capitals "late" came out "latey"
+    'finale_keys': "The keys! The KEYS! Where are the KEYS?!",
     'intro': "Nobody sees my bald head and livs to tell!",
     'upgrade': "It's about time I gave this thing an upgrade.",     # in capitals it came out "upi-grad"
     # the serpents' names as they sound (the bubble keeps the Nahuatl and Maya spellings)
@@ -578,6 +650,11 @@ NO_CHECK = {'charm5', 'vendor_exposed', 'groan1', 'groan2', 'ascend', 'p4_burst'
 def norm(s):
     s = s.lower().replace("'", '')
     return re.sub(r'[^a-z ]+', ' ', s).split()
+
+
+def fold(s):
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c))
 
 
 def wer(ref, hyp):
@@ -613,6 +690,8 @@ def signature(line):
     ref, direction = DIRECTION[mood]
     if line.startswith('p4_'):
         return {'text': SPOKEN.get(line, text), 'ref': 'animated', 'instruct': direction, 'gen': P4_GEN}
+    if line in PADDED:
+        return {'text': SPOKEN.get(line, text) + PAD, 'ref': ref, 'instruct': direction, 'gen': GEN}
     return {'text': SPOKEN.get(line, text), 'ref': ref, 'instruct': direction, 'gen': GEN}
 
 
@@ -662,23 +741,45 @@ def generate(lines, more=False):
     meta = json.load(open(meta_path(), encoding='utf-8')) if os.path.exists(meta_path()) else {}
     have = {k: len(meta[k]['takes']) if more and k in meta else 0 for k in lines}
     batch = [dict(id=k, seed0=have[k], **signature(k)) for k in lines]
+    for k in lines:
+        if k in BOTH_REFS:
+            sig = signature(k)
+            batch.append(dict(id=k + '@', seed0=have[k], **dict(sig, ref='excited' if sig['ref'] == 'animated' else 'animated')))
     print('cloning %d lines x %d takes on Modal (%s)...' % (len(batch), TAKES, MODAL_PROFILE or 'active profile'))
     os.makedirs(os.path.join(CACHE, 'takes'), exist_ok=True)
     with modal.enable_output(), voice_modal.app.run():
         # a few containers at once
         n = min(10, len(batch))
         chunks = [batch[i::n] for i in range(n)]
+        done = {}
         for result in voice_modal.clone.map([refs] * n, chunks, [TAKES] * n):
+            done.update(result)
+        for line in [k for k in done if k.endswith('@')]:
+            done[line[:-1]] = done[line[:-1]] + done.pop(line)
+        for result in [done]:
             for line, takes in result.items():
                 if not have[line]:
                     for old in glob.glob(take_path(line, '*')):
                         os.remove(old)
                     meta[line] = dict(signature(line), takes=[])
                 for k, t in enumerate(takes, start=have[line]):
+                    uncut = False
+                    if line in PADDED:
+                        import io
+                        y, sr = soundfile.read(io.BytesIO(t['wav']), dtype='float32')
+                        said = [w for w in t.get('words', []) if norm(w[0])]
+                        # its own last word as Whisper heard it ("I'm" for "I am" moves the count), else by the count
+                        n_w, last = len(norm(fold(SPOKEN.get(line, LINES[line][0])))), norm(LINES[line][0])[-1]
+                        n_w = max([i + 1 for i, w in enumerate(said) if norm(w[0])[0].startswith(last[:4])] or [n_w])
+                        cut = cut_pad(y, sr, said, n_w)
+                        uncut = cut is None
+                        t['wav'] = wav_bytes(y if uncut else cut, sr)
+                        if len(norm(t['heard'])) > n_w:
+                            t['heard'] = ' '.join(t['heard'].split()[:n_w])
                     with open(take_path(line, k), 'wb') as f:
                         f.write(t['wav'])
                     meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), 'conf': t.get('conf'),
-                                                'minconf': t.get('minconf')})
+                                                'minconf': t.get('minconf'), 'uncut': uncut})
                 json.dump(meta, open(meta_path(), 'w'), indent=1)
     return meta
 
@@ -735,7 +836,8 @@ def heard_energy(heard):
 
 
 # takes chosen by ear over the automatic pick: line -> take index
-PICKED = {'p4_burst': 1}         # the GPU's screams are thin: the one long roar
+PICKED = {'finale_late': 1, 'finale_keys': 4, 'finale_without': 7,    # the liveliest that say it whole (pitch range, a "!" heard)
+          'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 
@@ -777,7 +879,7 @@ def pick(line, info):
     if line.startswith('p4_'):
         text = SPOKEN.get(line, text)                  # what Whisper should have heard (the names as they sound)
     sims = [t.get('sim') for t in info['takes'] if t.get('sim')]
-    gate = (max(sims) - SIM_GATE) if sims and line in FRESH else -1
+    gate = (max(sims) - (0.03 if line in BOTH_REFS else SIM_GATE)) if sims and line in FRESH else -1
     cands = []
     for k, t in enumerate(info['takes']):
         path = take_path(line, k)
@@ -786,7 +888,7 @@ def pick(line, info):
         if 'expr2' not in t:
             y, sr = load_mono(path)
             t['expr2'] = expressiveness(y, sr)
-            t['clipped'] = bool(clipped(y, sr))
+            t['clipped'] = bool(t.get('uncut') or clipped(y, sr))
         e = t['expr2']
         excl, caps, stretch = heard_energy(t['heard'])
         err = wer(text, t['heard'])
@@ -1253,7 +1355,7 @@ def beats(lengths):
     return b
 
 
-def build(meta):
+def build(meta, only=None):
     out_dir = os.path.join(ASSETS, 'sounds/voice/boss2')
     os.makedirs(out_dir, exist_ok=True)
     data = {'rate': RATE, 'lines': {}}
@@ -1270,6 +1372,10 @@ def build(meta):
     report = []
     for line, (text, mood) in LINES.items():
         info = meta.get(line)
+        if only and line not in only:
+            if line in built:
+                data['lines'][line] = built[line]           # not asked for: as it is
+            continue
         if line in SYNTH and line in built:
             data['lines'][line] = built[line]               # synthesized (tools/gen_p4_roar.py): its audio and tracks as they are
             continue
@@ -1286,6 +1392,9 @@ def build(meta):
         if k is None:
             continue
         y, sr = load_mono(take_path(line, k))
+        if line in ACT:
+            import voice_act
+            y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         y = loudness(trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
@@ -1332,8 +1441,12 @@ def main():
     ap.add_argument('--redo', default='', help='comma-separated lines to take again')
     ap.add_argument('--build', action='store_true', help='only build from cached takes')
     ap.add_argument('--more', default='', help='comma-separated lines to give TAKES more takes (keeping theirs)')
+    ap.add_argument('--only', default='', help='take (unless --build) and build these lines and no others; a trailing * is a prefix')
     a = ap.parse_args()
     meta = json.load(open(meta_path(), encoding='utf-8')) if os.path.exists(meta_path()) else {}
+    if a.only:
+        only = [l for l in LINES if any(l == o or (o.endswith('*') and l.startswith(o[:-1])) for o in a.only.split(','))]
+        return build(meta if a.build else generate(only, more=bool(a.more)), set(only))
     if not a.build:
         redo = {s for s in a.redo.split(',') if s}
         built = built_lines()

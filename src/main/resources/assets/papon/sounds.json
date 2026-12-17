@@ -482,7 +482,6 @@
   "skyline.horn": {"sounds": [{"name": "papon:skyline/horn"}], "subtitle": "subtitles.papon.skyline.horn"},
   "skyline.screech": {"sounds": [{"name": "papon:skyline/screech"}], "subtitle": "subtitles.papon.skyline.screech"},
   "skyline.crash": {"sounds": [{"name": "papon:skyline/crash"}], "subtitle": "subtitles.papon.skyline.crash"},
-  "voice.boss2.finale_credits": {"sounds": [{"name": "papon:voice/boss2/finale_credits"}]},
   "voice.boss2.finale_late": {"sounds": [{"name": "papon:voice/boss2/finale_late"}]},
   "voice.boss2.finale_right": {"sounds": [{"name": "papon:voice/boss2/finale_right"}]},
   "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]},
@@ -500,5 +499,14 @@
   "voice.boss2.finale_applause": {"sounds": [{"name": "papon:voice/boss2/finale_applause"}]},
   "voice.boss2.finale_effect": {"sounds": [{"name": "papon:voice/boss2/finale_effect"}]},
   "voice.boss2.finale_ticket": {"sounds": [{"name": "papon:voice/boss2/finale_ticket"}]},
-  "voice.boss2.finale_autographs": {"sounds": [{"name": "papon:voice/boss2/finale_autographs"}]}
+  "voice.boss2.finale_autographs": {"sounds": [{"name": "papon:voice/boss2/finale_autographs"}]},
+  "voice.boss2.finale_entrance": {"sounds": [{"name": "papon:voice/boss2/finale_entrance"}]},
+  "voice.boss2.finale_dead": {"sounds": [{"name": "papon:voice/boss2/finale_dead"}]},
+  "voice.boss2.finale_fantastic": {"sounds": [{"name": "papon:voice/boss2/finale_fantastic"}]},
+  "voice.boss2.finale_candle": {"sounds": [{"name": "papon:voice/boss2/finale_candle"}]},
+  "voice.boss2.finale_without": {"sounds": [{"name": "papon:voice/boss2/finale_without"}]},
+  "voice.boss2.finale_fan": {"sounds": [{"name": "papon:voice/boss2/finale_fan"}]},
+  "voice.boss2.finale_time": {"sounds": [{"name": "papon:voice/boss2/finale_time"}]},
+  "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
+  "voice.boss2.finale_generous": {"sounds": [{"name": "papon:voice/boss2/finale_generous"}]}
 }

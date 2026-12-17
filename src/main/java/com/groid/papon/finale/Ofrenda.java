@@ -19,93 +19,121 @@ public final class Ofrenda {
 
     // ------------------------------------------------------------------ the black, the card, the night coming in
     /** "3 Days Later": in, held, out (white on black). */
-    public static final int CARD_IN = 40, CARD_OUT = 116;
+    public static final int CARD_IN = 30, CARD_OUT = 100;
     /** The crickets come in before the picture. */
-    public static final int CRICKETS = 140;
-    /** The picture fades up (over FADE_UP ticks). */
-    public static final int OPEN = 165, FADE_UP = 40;
+    public static final int CRICKETS = 112;
+    /** The picture fades up (over FADE_UP ticks)... */
+    public static final int OPEN = 140, FADE_UP = 26;
+    /** ...on his photo: smirking off to the side, winking (a glint at TING); from PULL the camera backs off until the whole
+     *  ofrenda is in it. Over to the wide at PORTRAIT_END. */
+    public static final int TING = OPEN + 40, PULL = OPEN + 54, PORTRAIT_END = OPEN + 136;
 
-    // ------------------------------------------------------------------ the wake (2026-12-17: more of them, more grief, more buildup)
-    /** The two with offerings come in from the dark (before the picture is up: they are already walking). */
-    public static final int BRING = OPEN - 80;
-    public static final int PLATE_PLACE = 235, PLATE_DOWN = PLATE_PLACE + 26;
-    public static final int FLOWER_PLACE = 280, FLOWER_DOWN = FLOWER_PLACE + 26;
+    // ------------------------------------------------------------------ the wake
+    /** The two with offerings come in from the dark, lay them down. */
+    public static final int PLATE_PLACE = OPEN + 206, PLATE_DOWN = PLATE_PLACE + 26, BRING = PLATE_PLACE - 112;
+    public static final int FLOWER_PLACE = PLATE_PLACE + 42, FLOWER_DOWN = FLOWER_PLACE + 26;
     /** The plate's bearer can't help it: takes a taco back off his plate and eats it, sobbing (three bites, SNACK_T). */
-    public static final int SNACK = PLATE_PLACE + 74, SNACK_T = 70;
+    public static final int SNACK = PLATE_PLACE + 72, SNACK_T = 70;
     /** The seven with candles come down the road in a line, heads bowed, and gather behind the five. */
-    public static final int PROCESSION = 215;
+    public static final int PROCESSION = PLATE_PLACE - 24;
     /** The small one blows its nose into its hanky: the honk 16 ticks in. */
-    public static final int HONK = 330;
-    /** Everyone is here. */
-    public static final int GATHERED = 470;
+    public static final int HONK = SNACK + 21;
     /** Then they try to out-grieve each other: the marigold's bearer over the altar's step, the big one to the sky (fountains),
      *  the small one (fountains sideways), the back row. */
-    public static final int W_FLOWER = 480, W_BIG = 528, W_SMALL = 566, W_BACK = 600;
+    public static final int W_FLOWER = PLATE_PLACE + 236, W_BIG = W_FLOWER + 44, W_SMALL = W_BIG + 34, W_BACK = W_SMALL + 30;
     /** All twelve at once. */
-    public static final int CRESCENDO = 630;
+    public static final int CRESCENDO = W_BACK + 26;
 
     // ------------------------------------------------------------------ the ticket
     /** Mid-wail a ticket drifts down out of the night; they stop dead one after another, mouths still open. */
-    public static final int TICKET_FALL = 690, TICKET_LAND = TICKET_FALL + 90;
+    public static final int TICKET_FALL = CRESCENDO + 54, TICKET_LAND = TICKET_FALL + 90;
     /** Each mourner stops this long after the last (the order: OfrendaBlocking.NOTICE_ORDER). */
     public static final int NOTICE = TICKET_FALL + 8, NOTICE_GAP = 3;
-    /** From here all of them follow it down together (mourn_track: the ticket's sway and fall from this far into it). */
+    /** From here all of them follow it down together (m_track: the ticket's sway and fall from this far into it). */
     public static final int TRACK = TICKET_FALL + 46;
     /** The insert: FINALE. */
-    public static final int INSERT = TICKET_LAND + 10;
+    public static final int INSERT = TICKET_LAND + 8;
 
-    // ------------------------------------------------------------------ him
-    /** The photo glows and they lean in, closer, closer; the crickets stop; the frame rattles. */
-    public static final int GLOW = INSERT + 60, RATTLE = GLOW + 24;
-    /** His head comes out of the photo and sticks at the shoulders (ghost_stuck: wriggling, legs kicking behind the frame). */
-    public static final int RISE = GLOW + 44;
-    /** POP: he shoots out, tumbles once in the air, lands on his feet in front of the altar (ghost_tada), arms up. */
-    public static final int POP = RISE + 46, LAND = POP + 18;
-    /** They jump out of their skins (the pop): back, eyes like plates; the flag drops; the small one leaps into the big one's arms. */
-    public static final int SHOCK = POP + 2, HOP_T = 7;
+    // ------------------------------------------------------------------ the photo comes alive
+    /** The candles flare blue, the crickets stop; in the photo his shut eye opens, he glances one way, the other, and winks again. */
+    public static final int GLOW = INSERT + 44, EYE_OPEN = GLOW + 14, LOOK_B = GLOW + 31, SMIRK = GLOW + 46;
+    /** They crowd in on it, closer, closer (LEAN_IN: cut to their faces), and the frame rattles. */
+    public static final int LEAN_IN = GLOW + 60, RATTLE = LEAN_IN + 12;
+    /** His head comes out of the photo and sticks at the shoulders. He says so himself: "One moment, please!" */
+    public static final int RISE = LEAN_IN + 30, STUCK_LINE = RISE + 32;
+    /** POP, on "ENTRANCE!": out like a cork in a blast of blue light, petals and paper (they are blown back off their feet), up past
+     *  the truck's roof, once round against the moon (from SKY), and down into a TA-DA in front of the altar. */
+    public static final int POP = STUCK_LINE + len("finale_entrance", 80) + 8, SKY = POP + 20, LAND = POP + 58;
+    /** Dead silence, crickets; he holds it. Holds it. A second, smaller ta-da (TADA2)... */
+    public static final int HUSH = LAND + 18, TADA2 = LAND + 66;
+    /** ...and all twelve scream at once. The small one leaps into the big one's arms. */
+    public static final int SHOCK = TADA2 + 34, HOP_T = 7;
+
+    // ------------------------------------------------------------------ his public
     /** He takes the screaming for an ovation: a hand on his heart, waving it away. */
-    public static final int PREEN = LAND + 24;
-    public static final int APPLAUSE = PREEN + 10;
+    public static final int PREEN = SHOCK + 22, APPLAUSE = PREEN + 8;
     /** ...and a deep bow. Mid-bow the big one goes over backward, stiff as a board (the small one drops out of its arms). */
-    public static final int BOW = APPLAUSE + len("finale_applause", 50) + 2;
+    public static final int BOW = APPLAUSE + len("finale_applause", 70) + 2;
     public static final int FAINT = BOW + 22, FAINT_LANDS = FAINT + 20;
-    /** He looks down at it, shrugs, and to us, with a wink. */
-    public static final int EFFECT = FAINT_LANDS + 18;
-    /** His eyes go to the altar: a ticket. He struts over to it. */
-    public static final int SPOT = EFFECT + len("finale_effect", 50) + 8;
-    public static final int TICKET_LINE = SPOT + 14;
-    public static final int STRUT = TICKET_LINE + 6, STRUT_T = 26;
-    /** He bends for the ticket's ghost (ghost_pickup), has it TAKE ticks in, turns back out to read. */
-    public static final int PICKUP = STRUT + STRUT_T + 2, TAKE = 22, TURN_OUT = PICKUP + 32;
-    public static final int READ = TURN_OUT + 16;
-    /** "The ending credits?! ...Without ME?!" (one take; the scream from SCREAM_AT of it). */
-    public static final int CREDITS = READ + 44;
-    public static final int SCREAM_AT = CREDITS + (int) (len("finale_credits", 70) * 0.5F);
-    /** The scream sends everyone still standing screaming into the night, every way at once. */
+    /** He floats over to the small one to comfort it, a pat on the head (PAT): his hand goes clean through it. Twice. */
+    public static final int SWOOP1 = FAINT_LANDS + 14, PAT = SWOOP1 + 20, PAT_T = 30;
+    /** He looks at the hand. "Huh... I am dead." A beat. "...And I STILL look fantastic!" */
+    public static final int DEAD = PAT + PAT_T, FANTASTIC = DEAD + len("finale_dead", 48) + 12;
+    /** A candle-bearer, too scared to run, holds up its candle: "A candle? For ME?" He shuts his eyes, makes a wish, blows it out... */
+    public static final int SWOOP2 = FANTASTIC + len("finale_fantastic", 46) + 6, CANDLE = SWOOP2 + 18;
+    public static final int WISH = CANDLE + len("finale_candle", 83) + 2, BLOW = WISH + 20, BLOWN = BLOW + 7;
+    /** ...and it looks at the smoke, at him, and goes over too. */
+    public static final int CFAINT = BLOWN + 30, CFAINT_LANDS = CFAINT + 20;
+    /** A shrug, to us, with a wink (WINK_AT). */
+    public static final int EFFECT = CFAINT_LANDS + 10, WINK_AT = EFFECT + len("finale_effect", 63) - 12;
+
+    // ------------------------------------------------------------------ the ticket is for him
+    /** His eyes go to the altar: a ticket. He glides over to it and beckons; its ghost comes up out of it (TAKE), tumbling. */
+    public static final int SPOT = EFFECT + len("finale_effect", 63) + 6, TICKET_LINE = SPOT + 12;
+    public static final int STRUT = TICKET_LINE + 12, STRUT_T = 24, TAKE = STRUT + STRUT_T + 10, TURN_OUT = TAKE + 16;
+    /** It hangs in front of him, upside down; he tips his head; a flick of the finger rights it (FLICK). He reads. */
+    public static final int READ = TURN_OUT + 12, FLICK = READ + 18;
+    /** "The FINALE?! ...Without ME?!" (one take; the scream from SCREAM_AT of it). */
+    public static final int WITHOUT = READ + 54;
+    public static final int SCREAM_AT = WITHOUT + (int) (len("finale_without", 70) * 0.52F);
+    /** The scream blows the ticket away and sends everyone still standing screaming into the night, every way at once. */
     public static final int FLEE = SCREAM_AT + 10;
-    /** He runs a few steps after them, arms out: "Oigan! Come back! Autographs are FREE today!" */
-    public static final int CHASE = FLEE + 18, CHASE_T = 24;
-    public static final int AUTOGRAPHS = CHASE + CHASE_T + 4;
-    public static final int DEFLATE = AUTOGRAPHS + len("finale_autographs", 60) + 6;
-    /** Alone. Straight up at the sky: just the moon. */
-    public static final int LOOKUP = DEFLATE + 26;
-    public static final int MOON = LOOKUP + 30, MOON_T = 50;
-    /** "Ay, Dios mío, I am going to be late... Where did I leave the keys?": fretting, patting his pockets from POCKETS. */
-    public static final int LATE = MOON + MOON_T + 6;
-    public static final int POCKETS = LATE + (int) (len("finale_late", 76) * 0.55F);
-    public static final int REMEMBER = LATE + len("finale_late", 76) + 10;
-    public static final int RIGHT = REMEMBER + 24;
-    /** He walks along the truck's front to its corner, where he can see the van. */
-    public static final int CORNER = RIGHT + len("finale_right", 30) + 14, CORNER_T = 70;
+    /** He flies a little way after them: "Wait! Come back! Autographs are FREE today!" */
+    public static final int CHASE = Math.max(FLEE + 20, WITHOUT + len("finale_without", 70) + 4), CHASE_T = 22;
+    public static final int AUTOGRAPHS = CHASE + CHASE_T + 2;
+    /** Nobody. Crickets again; his pen hand still up (ALONE), and then he lets it drop. */
+    public static final int ALONE = AUTOGRAPHS + len("finale_autographs", 82), DEFLATE = ALONE + 36;
+    /** Behind him the big one comes round and sits up. He hears it (PERK)... */
+    public static final int BIG_WAKES = DEFLATE + 6, PERK = BIG_WAKES + 20;
+    /** ...and comes down in front of it head first, hanging upside down, nose to nose: "You stayed! ...A TRUE fan." */
+    public static final int SWOOP3 = PERK + 12, FAN = SWOOP3 + 34;
+    /** It looks at him. He looks at it. Over it goes. */
+    public static final int FFAINT = FAN + len("finale_fan", 50) + 20, FFAINT_LANDS = FFAINT + 9;
+
+    // ------------------------------------------------------------------ late
+    /** The right way up again; he looks at his bare wrist: "Wait... what time is it?", then up: just the moon. */
+    public static final int UPRIGHT = FFAINT_LANDS + 12, TIME = UPRIGHT + 16;
+    public static final int LOOKUP = TIME + len("finale_time", 34) - 4, MOON = LOOKUP + 20, MOON_T = 36;
+    /** It lands on him: a blank stare, the camera crashing into his face (CRASH), and then the panic. */
+    public static final int BLANK = MOON + MOON_T, CRASH = BLANK + 12, LATE = CRASH + 12;
+    /** "The keys, the keys...": patting himself down, darting about. */
+    public static final int KEYS = LATE + len("finale_late", 66) + 4;
+    /** He stops dead. A long beat. "...Ah. Right." */
+    public static final int REMEMBER = KEYS + len("finale_keys", 66) + 4, RIGHT = REMEMBER + 26;
+    public static final int GENEROUS = RIGHT + len("finale_right", 42) + 8;
+
+    // ------------------------------------------------------------------ the old van
+    /** Along the truck's front to its corner, where he can see the van. */
+    public static final int CORNER = GENEROUS + len("finale_generous", 64) + 6, CORNER_T = 46;
     public static final int VAN_LOOK = CORNER + CORNER_T;
-    /** Round the van's nose to the driver's door. */
-    public static final int WALK = VAN_LOOK + 56, WALK_T = 50;
-    public static final int BOARD = WALK + WALK_T + 6;
-    public static final int RENTAL = BOARD + 30;
+    /** Round the van's nose to the driver's door, in through it (DOOR_T)... and out of the other side. A beat. Back in. */
+    public static final int WALK = VAN_LOOK + 40, WALK_T = 34, THROUGH = WALK + WALK_T, THROUGH_T = 12, BACK_IN = THROUGH + THROUGH_T + 16;
+    public static final int BOARD = BACK_IN + 10;
+    public static final int RENTAL = BOARD + 24;
     /** The engine turns over, the lamps come on. */
-    public static final int START = RENTAL + len("finale_rental", 38) + 16;
+    public static final int START = RENTAL + len("finale_rental", 46) + 14;
     public static final int DRIVE = START + 34;
-    /** Back at the altar the big one comes round, sits up, sees the ghost van going, and faints again (mourn_wake: down at 2.9 s). */
+    /** Back at the altar the big one comes round, sits up, sees the ghost van going, and faints again (m_wake: down at 2.9 s). */
     public static final int WAKE = DRIVE + 14, FAINT_AGAIN = WAKE + 58;
     public static final int FADE_OUT = WAKE + 84, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
@@ -116,10 +144,12 @@ public final class Ofrenda {
         public boolean on(float t) { return t >= at && t < at + ticks(); }
     }
 
-    /** Every line in Act I, in order: all of them his own, new for the finale (tools/gen_boss_voice.py, finale_master). */
-    public static final java.util.List<Line> LINES = java.util.List.of(new Line(APPLAUSE, "finale_applause"), new Line(EFFECT, "finale_effect"),
-            new Line(TICKET_LINE, "finale_ticket"), new Line(CREDITS, "finale_credits"), new Line(AUTOGRAPHS, "finale_autographs"),
-            new Line(LATE, "finale_late"), new Line(RIGHT, "finale_right"), new Line(RENTAL, "finale_rental"));
+    /** Every line in Act I, in order: all of them his own, made for the finale (tools/gen_boss_voice.py, finale_master, ACT). */
+    public static final java.util.List<Line> LINES = java.util.List.of(new Line(STUCK_LINE, "finale_entrance"), new Line(APPLAUSE, "finale_applause"),
+            new Line(DEAD, "finale_dead"), new Line(FANTASTIC, "finale_fantastic"), new Line(CANDLE, "finale_candle"), new Line(EFFECT, "finale_effect"),
+            new Line(TICKET_LINE, "finale_ticket"), new Line(WITHOUT, "finale_without"), new Line(AUTOGRAPHS, "finale_autographs"),
+            new Line(FAN, "finale_fan"), new Line(TIME, "finale_time"), new Line(LATE, "finale_late"), new Line(KEYS, "finale_keys"),
+            new Line(RIGHT, "finale_right"), new Line(GENEROUS, "finale_generous"), new Line(RENTAL, "finale_rental"));
 
     /** The line he is saying at {@code t}, or null. */
     public static Line saying(float t) {
@@ -150,10 +180,12 @@ public final class Ofrenda {
 
     private static java.util.List<Cue> cues() {
         java.util.List<Cue> l = new java.util.ArrayList<>();
-        // the picture comes up on quiet weeping: it builds from here
-        l.add(new Cue(OPEN - 6, "papon:finale.sob", "BIG", 0.7F, 0.82F));
-        l.add(new Cue(OPEN + 28, "papon:finale.sniff", "FLAG", 0.8F, 1.1F));
-        l.add(new Cue(OPEN + 52, "papon:finale.sob", "SMALL", 0.6F, 1.3F));
+        // his photo, the glint on his tooth; quiet weeping behind us as the camera backs off
+        l.add(new Cue(TING, "papon:finale.ting", "altar", 0.8F, 1.0F));
+        l.add(new Cue(PULL + 4, "papon:finale.sniff", "FLAG", 0.8F, 1.1F));
+        l.add(new Cue(PULL + 26, "papon:finale.sob", "BIG", 0.7F, 0.82F));
+        l.add(new Cue(PULL + 56, "papon:finale.sob", "SMALL", 0.6F, 1.3F));
+        l.add(new Cue(PORTRAIT_END + 24, "papon:finale.sob", "FLAG", 0.7F, 1.05F));
         l.add(new Cue(PLATE_PLACE + 20, "papon:finale.sob", "PLATE", 0.7F, 1.05F));
         // the taco: three bites between the sobs
         for (int i = 0; i < 3; i++) l.add(new Cue(SNACK + 16 + i * 18, "minecraft:entity.generic.eat", "PLATE", 0.7F, 1.1F + i * 0.05F));
@@ -166,7 +198,7 @@ public final class Ofrenda {
         l.add(new Cue(HONK + 40, "papon:finale.sob", "SMALL", 0.7F, 1.3F));
         // the one-upping
         l.add(new Cue(W_FLOWER + 4, "papon:finale.wail2", "FLOWER", 0.85F, 1.15F));
-        for (int i = 0; i < 5; i++) l.add(new Cue(W_FLOWER + 8 + i * 9, "minecraft:block.wood.hit", "FLOWER", 0.6F, 0.8F + (i % 2) * 0.1F));
+        for (int i = 0; i < 4; i++) l.add(new Cue(W_FLOWER + 8 + i * 9, "minecraft:block.wood.hit", "FLOWER", 0.6F, 0.8F + (i % 2) * 0.1F));
         l.add(new Cue(W_BIG, "papon:finale.wail1", "BIG", 1.0F, 0.84F));
         l.add(new Cue(W_SMALL, "papon:finale.wail2", "SMALL", 0.9F, 1.38F));
         l.add(new Cue(W_BACK, "papon:finale.wail3", "CANDLE2", 0.7F, 1.12F));
@@ -176,33 +208,90 @@ public final class Ofrenda {
         String[] who = {"BIG", "FLAG", "SMALL", "PLATE", "FLOWER", "CANDLE1", "CANDLE3", "CANDLE4", "CANDLE7", "CANDLE2", "CANDLE5", "CANDLE6"};
         for (int i = 0; i < who.length; i++)
             l.add(new Cue(CRESCENDO + i * 3, "papon:finale.wail" + (1 + i % 3), who[i], i < 5 ? 0.8F : 0.5F, 0.86F + 0.045F * ((i * 5) % 11)));
-        for (int i = 0; i < 4; i++) l.add(new Cue(CRESCENDO + 26 + i * 9, "minecraft:block.wood.hit", "FLOWER", 0.5F, 0.85F + (i % 2) * 0.1F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(CRESCENDO + 24 + i * 9, "minecraft:block.wood.hit", "FLOWER", 0.5F, 0.85F + (i % 2) * 0.1F));
         // ...cut short: sniffs, the ticket
         l.add(new Cue(NOTICE, "papon:finale.sniff", "FLAG", 0.9F, 1.1F));
         l.add(new Cue(NOTICE + 4 * NOTICE_GAP, "papon:finale.sniff", "SMALL", 0.7F, 1.3F));
         l.add(new Cue(NOTICE + 9 * NOTICE_GAP, "papon:finale.sniff", "CANDLE4", 0.6F, 1.0F));
-        // the frame rattles, he sticks in it (squeaks), POP, the gasp, the flag, his landing
-        for (int i = 0; i < 4; i++) l.add(new Cue(RATTLE + i * 3, "minecraft:block.wood.hit", "altar", 0.5F, 1.6F + i * 0.05F));
-        for (int i = 0; i < 3; i++) l.add(new Cue(RISE + 12 + i * 11, "minecraft:entity.slime.squish", "altar", 0.6F, 1.4F + i * 0.1F));
-        l.add(new Cue(POP, "papon:finale.pop", "altar", 1.0F, 1.0F));
-        l.add(new Cue(SHOCK, "papon:finale.gasp", "altar", 1.0F, 1.0F));
-        l.add(new Cue(SHOCK + 5, "minecraft:block.bamboo.fall", "FLAG", 0.8F, 1.2F));
-        l.add(new Cue(LAND, "minecraft:block.wool.fall", "ghost", 0.8F, 0.8F));
+        // the photo comes alive: the candles go blue, the glint again, the frame rattles, he sticks in it (squeaks, every heave)
+        l.add(new Cue(GLOW, "papon:finale.shimmer", "altar", 1.0F, 1.0F));
+        l.add(new Cue(SMIRK + 3, "papon:finale.ting", "altar", 0.8F, 1.12F));
+        for (int i = 0; i < 6; i++) l.add(new Cue(RATTLE + i * 3, "minecraft:block.wood.hit", "altar", 0.5F + 0.04F * i, 1.5F + i * 0.06F));
+        l.add(new Cue(RATTLE + 4, "papon:finale.gasp", "CANDLE1", 0.6F, 1.1F));
+        for (int i = 0; i < 2; i++) l.add(new Cue(RISE + 8 + i * 11, "minecraft:entity.slime.squish", "altar", 0.6F, 1.4F + i * 0.1F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(STUCK_LINE + 30 + i * 13, "minecraft:entity.slime.squish", "altar", 0.35F, 1.5F + i * 0.12F));
+        // POP, the blast, his flight, the dive, the landing
+        l.add(new Cue(POP, "papon:finale.pop", "altar", 1.0F, 0.9F));
+        l.add(new Cue(POP + 1, "papon:finale.burst", "altar", 1.0F, 1.0F));
+        l.add(new Cue(POP + 5, "minecraft:block.bamboo.fall", "FLAG", 0.8F, 1.2F));
+        l.add(new Cue(POP + 8, "papon:finale.thud", "PLATE", 0.4F, 1.5F));
+        l.add(new Cue(SKY, "papon:finale.swoosh", "ghost", 1.0F, 1.0F));
+        l.add(new Cue(LAND - 16, "papon:finale.swoosh", "ghost", 1.0F, 0.8F));
+        l.add(new Cue(LAND, "papon:finale.burst", "ghost", 0.7F, 1.4F));
+        // dead silence. Crickets
+        l.add(new Cue(HUSH, "papon:finale.crickets", "altar", 0.9F, 1.0F));
+        l.add(new Cue(TADA2 + 2, "papon:finale.ting", "ghost", 0.35F, 0.7F));
+        // ...and they scream
+        l.add(new Cue(SHOCK, "papon:finale.scream", "altar", 1.0F, 1.0F));
+        l.add(new Cue(SHOCK + 2, "papon:finale.scream", "SMALL", 0.7F, 1.4F));
+        l.add(new Cue(SHOCK + 4, "papon:finale.gasp", "CANDLE4", 0.7F, 0.9F));
         // the faint, the small one dropped
         l.add(new Cue(FAINT + 4, "papon:finale.sob", "BIG", 0.5F, 0.7F));
         l.add(new Cue(FAINT_LANDS, "papon:finale.thud", "BIG", 1.0F, 1.0F));
         l.add(new Cue(FAINT + 12, "papon:finale.thud", "SMALL", 0.5F, 1.7F));
-        // the glint on the ticket
+        // the pat that goes through
+        l.add(new Cue(SWOOP1, "papon:finale.swoosh", "ghost", 0.4F, 1.3F));
+        l.add(new Cue(PAT + 8, "papon:finale.phase", "SMALL", 0.8F, 1.0F));
+        l.add(new Cue(PAT + 17, "papon:finale.phase", "SMALL", 0.8F, 1.12F));
+        // the candle: the wish, the breath, out
+        l.add(new Cue(SWOOP2, "papon:finale.swoosh", "ghost", 0.4F, 1.4F));
+        l.add(new Cue(BLOW, "papon:finale.blow", "ghost", 0.9F, 1.0F));
+        l.add(new Cue(BLOWN, "minecraft:block.candle.extinguish", "CANDLE3", 1.0F, 1.0F));
+        l.add(new Cue(BLOWN + 18, "papon:finale.sniff", "CANDLE3", 0.8F, 1.35F));
+        l.add(new Cue(CFAINT_LANDS, "papon:finale.thud", "CANDLE3", 0.9F, 1.35F));
+        l.add(new Cue(WINK_AT + 3, "papon:finale.ting", "ghost", 0.6F, 1.0F));
+        // the glint on the ticket; its ghost comes up out of it; the flick
         l.add(new Cue(SPOT, "minecraft:block.amethyst_block.chime", "altar", 1.0F, 1.5F));
+        l.add(new Cue(STRUT, "papon:finale.swoosh", "ghost", 0.35F, 1.2F));
+        l.add(new Cue(TAKE, "papon:finale.phase", "altar", 0.9F, 1.4F));
+        l.add(new Cue(FLICK, "minecraft:item.book.page_turn", "ghost", 1.0F, 1.3F));
         // the scream sends them running
+        l.add(new Cue(SCREAM_AT, "papon:finale.burst", "ghost", 0.5F, 0.7F));
         l.add(new Cue(FLEE, "papon:finale.scream", "altar", 1.0F, 1.0F));
-        l.add(new Cue(FLEE + 6, "papon:finale.scream", "CANDLE3", 0.6F, 1.3F));
+        l.add(new Cue(FLEE + 6, "papon:finale.scream", "CANDLE5", 0.6F, 1.3F));
         l.add(new Cue(FLEE + 11, "papon:finale.scream", "PLATE", 0.6F, 0.9F));
+        l.add(new Cue(CHASE, "papon:finale.swoosh", "ghost", 0.5F, 1.1F));
+        // nobody. Crickets
+        l.add(new Cue(ALONE + 2, "papon:finale.crickets", "altar", 0.8F, 1.0F));
+        // the true fan
+        l.add(new Cue(BIG_WAKES + 10, "papon:finale.sniff", "BIG", 0.8F, 0.75F));
+        l.add(new Cue(SWOOP3, "papon:finale.swoosh", "ghost", 0.5F, 1.2F));
+        l.add(new Cue(FFAINT - 6, "papon:finale.gasp", "BIG", 0.6F, 0.8F));
+        l.add(new Cue(FFAINT_LANDS, "papon:finale.thud", "BIG", 1.0F, 1.0F));
+        // late: the crash into his face; patting himself down
+        l.add(new Cue(CRASH, "papon:finale.swoosh", "ghost", 0.7F, 0.6F));
+        for (int i = 0; i < 4; i++) l.add(new Cue(KEYS + 6 + i * 12, "papon:finale.phase", "ghost", 0.45F, 1.1F + 0.1F * (i % 3)));
+        // through the van, and back
+        l.add(new Cue(THROUGH, "papon:finale.phase", "van", 0.8F, 0.8F));
+        l.add(new Cue(BACK_IN, "papon:finale.phase", "van", 0.8F, 0.9F));
         // the end: up, the van, down again
         l.add(new Cue(WAKE + 40, "papon:finale.gasp", "BIG", 0.6F, 0.85F));
         l.add(new Cue(FAINT_AGAIN, "papon:finale.thud", "BIG", 1.0F, 1.0F));
         l.sort(java.util.Comparator.comparingInt(Cue::at));
         return java.util.List.copyOf(l);
+    }
+
+    /** How loud the night's crickets are: gone while the photo comes alive (they all hold their breath) until he is gone from the
+     *  altar, and out of the way of the comic ones ("finale.crickets") in both silences. */
+    public static float night(float t) {
+        float gone = Math.min(ramp(t, GLOW + 2, GLOW + 8), 1 - ramp(t, SPOT, SPOT + 60));
+        float alone = Math.min(ramp(t, ALONE - 10, ALONE), 1 - ramp(t, DEFLATE, DEFLATE + 20));
+        return ramp(t, CRICKETS, CRICKETS + 60) * (1 - ramp(t, FADE_OUT, FADE_OUT + FADE_T)) * (1 - Math.max(gone, alone));
+    }
+
+    private static float ramp(float t, float a, float b) {
+        float u = Math.min(1F, Math.max(0F, (t - a) / Math.max(1e-3F, b - a)));
+        return u * u * (3 - 2 * u);
     }
 
     /** The scene can play: the engine is loaded (and the finale's level exists: OfrendaScene checks). */

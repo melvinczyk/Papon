@@ -2,21 +2,24 @@
 """The finale's Act I as an animatic, without starting Minecraft: every frame of the scene's own timeline, drawn from the real
 assets, with its sound.
 
-  ./gradlew test --tests '*OfrendaSimTest*'          # writes build/finale/act1_timeline.json (the camera, every actor, per tick)
-  tools/finale_sim.sh                                 # or this: the same in ~3 s, no Gradle
-  python3.11 tools/finale_animatic.py [--draft] [--take a,b] [--fps 20] [--size 640x360] [--from T] [--to T] [--frame T] [--jobs N]
-                                      [--no-audio] [--no-video]
+  tools/finale_sim.sh                                 # writes build/finale/act1_timeline.json (the camera, every actor, every effect)
+  python3.11 tools/finale_animatic.py [--draft] [--take a,b] [--line finale_late] [--fps 20|40] [--size 1280x720] [--from T] [--to T]
+                                      [--frame T[,T...]] [--strip T,T,...] [--jobs N] [--no-audio] [--no-video] [--clean]
 
-Out: build/finale/act1_animatic.mp4 (with audio), build/finale/act1_sheet.png (one frame per take and per line), frames in
-build/finale/animatic/. The timeline is what the game plays (OfrendaBlocking + OfrendaCamera evaluated by the simulator), so the
-framing, blocking and timing here are the game's; the look is an approximation:
+Out: build/finale/act1_animatic.mp4 (with audio) and act1_sheet.png (one frame per take and per line); --frame writes
+frame_<t>.png, --strip one picture of several moments side by side (the quick way to check a gag's poses). The whole act takes
+about a minute at 1280x720, a --draft (480x270, 10 fps) a few seconds: the drawing is tools/finale_raster.py, compiled.
+
+The timeline is what the game plays (OfrendaBlocking + OfrendaCamera + OfrendaFx evaluated by the simulator), so the framing,
+blocking and timing here are the game's; the look is close:
   - the truck from the simulator's block list (the template + the shutters), vanilla block textures from the game jar
-    ($PAPON_MC_JAR or the CurseForge install), simple block shapes; the lot and the road per pixel; no long grass or marigolds;
-  - the ghost (papon_ascended), the mourners (customer_papon, hats, sizes, held props) and the old van (caravan, see-through)
-    posed from their GeckoLib animations the way GeckoLib does (rest + keyed rotation, X mirrored, Y(180 - yaw));
-  - the altar props from meshes/finale_*.json;
-  - night light: sky light at night plus the altar's candle light blocks (level 11), Minecraft's light curve at 50% brightness;
-    no shadows; the moon and stars approximate.
+    ($PAPON_MC_JAR or the CurseForge install), simple block shapes, smooth light and corner shade; no long grass or marigolds;
+  - the actors posed from their GeckoLib animations the way GeckoLib does (rest + keyed rotation, X mirrored, Y(180 - yaw)),
+    blended into each new clip over BLEND ticks from the pose they were in, as its controller does (decompiled: it holds the clip
+    at its first key while it blends, so OfrendaScript asks for a clip BLEND ticks early);
+  - the altar props from meshes/finale_*.json, the lights, petals and flames from the timeline's own "fx";
+  - night light: sky light at night plus the altar's candle light blocks (level 11), Minecraft's light curve at 50% brightness,
+    the game's round entity shadows; the moon and stars approximate.
 """
 import argparse
 import json
@@ -25,7 +28,9 @@ import multiprocessing as mp
 import os
 import subprocess
 import sys
+import time
 import zipfile
+from bisect import bisect_right
 from io import BytesIO
 
 import numpy as np
@@ -33,6 +38,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim_preview as AP  # noqa: E402
+import finale_raster as R  # noqa: E402
 import pose_solver as PS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,13 +49,11 @@ MC_JARS = [os.environ.get('PAPON_MC_JAR', ''),
            os.path.expanduser('~/Documents/curseforge/minecraft/Install/versions/1.20.1/1.20.1.jar'),
            os.path.expanduser('~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar')]
 MC_ASSETS = os.path.expanduser('~/Documents/curseforge/minecraft/Install/assets')
-NEAR = 0.05
-# keep in step with client/FinaleActorRenderer (GR GG GB GA, TICKET_IN_HAND) and CaravanRenderer's ghost colour
-GHOST_TINT, GHOST_ALPHA, TICKET_IN_HAND = (0.86, 0.94, 1.0), 0.9, 0.46
+# keep in step with client/FinaleActorRenderer (GR GG GB GA) and CaravanRenderer's ghost colour
+GHOST_TINT, GHOST_ALPHA = (1.0, 1.0, 1.0), 0.86
 VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
-
-def dist2(a, b):
-    return float(np.sum((np.asarray(a, float) - np.asarray(b, float)) ** 2))
+BLEND = 3                      # OfrendaBlocking.BLEND
+SHADOW = 0.55                  # the mourners' shadowRadius
 
 
 def in_van(tl, t):
@@ -124,11 +128,6 @@ def light_rgb(level):
     return np.clip(NIGHT_SKY + WARM * curve(level)[..., None], 0, 1)
 
 
-def face_shade(n):
-    n = n / (np.linalg.norm(n) + 1e-9)
-    return 0.6 * n[0] ** 2 + 0.8 * n[2] ** 2 + (1.0 if n[1] > 0 else 0.5) * n[1] ** 2
-
-
 # ---------------------------------------------------------------- matrices
 
 
@@ -169,124 +168,6 @@ def Rz(deg):
 
 
 MIR = np.diag([-1.0, 1, 1, 1])
-
-
-def apply(m, p):
-    return p @ m[:3, :3].T + m[:3, 3]
-
-
-# ---------------------------------------------------------------- the camera and the frame buffer
-
-
-class View:
-    def __init__(self, W, H, eye, aim, fov, roll):
-        self.W, self.H = W, H
-        self.eye = np.array(eye, float)
-        f = np.array(aim, float) - self.eye
-        f /= np.linalg.norm(f)
-        r = np.cross(f, [0, 1, 0])
-        if np.linalg.norm(r) < 1e-6:
-            r = np.array([1.0, 0, 0])
-        r /= np.linalg.norm(r)
-        u = np.cross(r, f)
-        if roll:
-            a = math.radians(roll)
-            r, u = r * math.cos(a) + u * math.sin(a), -r * math.sin(a) + u * math.cos(a)
-        self.f, self.r, self.u = f, r, u
-        self.focal = (H / 2) / math.tan(math.radians(fov) / 2)
-        self.color = np.zeros((H, W, 3), np.float32)
-        self.depth = np.full((H, W), np.inf, np.float32)
-
-    def cam(self, p):
-        d = p - self.eye
-        return np.stack([d @ self.r, d @ self.u, d @ self.f], -1)
-
-    def rays(self):
-        ys, xs = np.mgrid[0:self.H, 0:self.W].astype(np.float32)
-        cx = (xs + 0.5 - self.W / 2) / self.focal
-        cy = -(ys + 0.5 - self.H / 2) / self.focal
-        d = self.f[None, None] + cx[..., None] * self.r[None, None] + cy[..., None] * self.u[None, None]
-        return d  # unnormalised: forward component 1
-
-
-def clip_near(pc, at):
-    out_p, out_a = [], []
-    n = len(pc)
-    for i in range(n):
-        a, b = pc[i], pc[(i + 1) % n]
-        aa, ab = at[i], at[(i + 1) % n]
-        ina, inb = a[2] > NEAR, b[2] > NEAR
-        if ina:
-            out_p.append(a)
-            out_a.append(aa)
-        if ina != inb:
-            k = (NEAR - a[2]) / (b[2] - a[2])
-            out_p.append(a + (b - a) * k)
-            out_a.append(aa + (ab - aa) * k)
-    return np.array(out_p), np.array(out_a)
-
-
-def raster(view, P, UV, tex, rgb, mode, alpha=1.0, layer=None):
-    """One polygon: world points P (n x 3), texture coords UV (n x 2, in texels), colour multiplier rgb.
-    mode: 'opaque' (cutout, writes depth), 'blend' (alpha over, tests depth), 'add' (additive, tests depth).
-    layer: (color, depth, alpha) of a see-through actor drawn opaque into its own buffer."""
-    pc = view.cam(P)
-    if (pc[:, 2] <= NEAR).all():
-        return
-    if (pc[:, 2] <= NEAR).any():
-        pc, UV = clip_near(pc, UV)
-        if len(pc) < 3:
-            return
-    W, H, f = view.W, view.H, view.focal
-    sx = W / 2 + f * pc[:, 0] / pc[:, 2]
-    sy = H / 2 - f * pc[:, 1] / pc[:, 2]
-    if sx.max() < 0 or sx.min() >= W or sy.max() < 0 or sy.min() >= H:
-        return
-    iz = 1 / pc[:, 2]
-    th, tw = tex.shape[:2]
-    color, depth = (layer[0], layer[1]) if layer else (view.color, view.depth)
-    for k in range(1, len(pc) - 1):
-        tri = (0, k, k + 1)
-        xs, ys = sx[list(tri)], sy[list(tri)]
-        x0, x1 = int(max(0, math.floor(xs.min()))), int(min(W - 1, math.ceil(xs.max())))
-        y0, y1 = int(max(0, math.floor(ys.min()))), int(min(H - 1, math.ceil(ys.max())))
-        if x0 > x1 or y0 > y1:
-            continue
-        d = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
-        if abs(d) < 1e-9:
-            continue
-        gx, gy = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.float32) + 0.5, np.arange(y0, y1 + 1, dtype=np.float32) + 0.5)
-        l0 = ((ys[1] - ys[2]) * (gx - xs[2]) + (xs[2] - xs[1]) * (gy - ys[2])) / d
-        l1 = ((ys[2] - ys[0]) * (gx - xs[2]) + (xs[0] - xs[2]) * (gy - ys[2])) / d
-        l2 = 1 - l0 - l1
-        m = (l0 >= -1e-5) & (l1 >= -1e-5) & (l2 >= -1e-5)
-        if not m.any():
-            continue
-        w = l0 * iz[0] + l1 * iz[k] + l2 * iz[k + 1]
-        z = 1 / w
-        u = (l0 * UV[0, 0] * iz[0] + l1 * UV[k, 0] * iz[k] + l2 * UV[k + 1, 0] * iz[k + 1]) * z
-        v = (l0 * UV[0, 1] * iz[0] + l1 * UV[k, 1] * iz[k] + l2 * UV[k + 1, 1] * iz[k + 1]) * z
-        ui = np.floor(u).astype(int) % tw
-        vi = np.clip(np.floor(v).astype(int), 0, th - 1)
-        c = tex[vi, ui]
-        sub = depth[y0:y1 + 1, x0:x1 + 1]
-        vis = m & (z < sub)
-        blk = color[y0:y1 + 1, x0:x1 + 1]
-        if mode == 'opaque':
-            vis &= c[..., 3] > 0.1
-            blk[vis] = (c[..., :3] * rgb)[vis]
-            sub[vis] = z[vis]
-            if layer is not None:
-                layer[2][y0:y1 + 1, x0:x1 + 1][vis] = (c[..., 3] * alpha)[vis]
-        elif mode in ('blend', 'blendz'):
-            vis &= c[..., 3] > 0.01
-            al = (c[..., 3:4] * alpha)
-            blk[vis] = (blk * (1 - al) + c[..., :3] * rgb * al)[vis]
-            if mode == 'blendz':
-                sub[vis] = z[vis]
-        else:
-            vis &= c[..., 3] > 0.01
-            blk[vis] = np.minimum(1, blk + c[..., :3] * c[..., 3:4] * rgb * alpha)[vis]
 
 
 # ---------------------------------------------------------------- the set: blocks
@@ -360,106 +241,59 @@ FACES = {  # name: (corner list over the unit box (lo, hi) picks, normal), corne
 NEIGHBOUR = {'up': (0, 1, 0), 'down': (0, -1, 0), 'north': (0, 0, -1), 'south': (0, 0, 1), 'west': (-1, 0, 0), 'east': (1, 0, 0)}
 
 
-def set_polys(blocks):
-    """Static polygons of the set: (P, UV, tex, rgb, mode)."""
-    full = set()
-    looks = {}
+def ao(full, cell, n, c):
+    """Vanilla's corner shade: the four cells meeting at corner c (of the block, 0/1 per axis) in front of the face; each solid one
+    darkens it (1 -> 0.2, averaged)."""
+    front = np.add(cell, n)
+    axes = [i for i in range(3) if n[i] == 0]
+    a, b = np.zeros(3, int), np.zeros(3, int)
+    a[axes[0]] = 1 if c[axes[0]] else -1
+    b[axes[1]] = 1 if c[axes[1]] else -1
+    s1, s2 = tuple(front + a) in full, tuple(front + b) in full
+    s3 = tuple(front + a + b) in full or (s1 and s2)
+    return (1 + sum(0.2 if v else 1.0 for v in (s1, s2, s3))) / 4
+
+
+def face_shade(n):
+    return 0.6 * n[0] ** 2 + 0.8 * n[2] ** 2 + (1.0 if n[1] > 0 else 0.5) * n[1] ** 2
+
+
+def set_polys(blocks, atlas):
+    """The set's faces as arrays (P, UV, tid, rgb per corner), the solid ones and the glass apart."""
+    full, looks = set(), {}
     for x, y, z, st in blocks:
         looks[(x, y, z)] = block_look(st)
         sh, _, mode, _ = looks[(x, y, z)]
         if sh == [FULL] and mode == 'opaque':
             full.add((x, y, z))
-    polys = []
+    kinds = {'opaque': ([], [], [], []), 'blend': ([], [], [], [])}
     for (x, y, z), (shape, tx, mode, glow) in looks.items():
         for box in shape:
             lo, hi = np.array(box[:3]), np.array(box[3:])
             for fname, (corners, n) in FACES.items():
-                if box == FULL:
-                    nb = tuple(np.add((x, y, z), NEIGHBOUR[fname]))
-                    if nb in full:
-                        continue
-                pts = np.array([[(hi if c[i] else lo)[i] for i in range(3)] for c in corners], float) + (x, y, z)
+                if box == FULL and tuple(np.add((x, y, z), NEIGHBOUR[fname])) in full:
+                    continue
+                local = np.array([[(hi if c[i] else lo)[i] for i in range(3)] for c in corners], float)
+                pts = local + (x, y, z)
                 key = 'top' if fname == 'up' else 'bottom' if fname == 'down' else 'side'
                 if 'front' in tx and fname == tx.get('facing'):
                     key = 'front'
-                tex = Tex.block(tx[key])
                 # texture coords from the face's own extent in the block (so slabs and panels show the right part)
                 ax = {'up': (0, 2), 'down': (0, 2), 'north': (0, 1), 'south': (0, 1), 'west': (2, 1), 'east': (2, 1)}[fname]
-                local = pts - (x, y, z)
                 uv = np.stack([local[:, ax[0]] * 16, (1 - local[:, ax[1]]) * 16 if ax[1] == 1 else local[:, ax[1]] * 16], -1)
                 if fname in ('north', 'east'):
                     uv[:, 0] = 16 - uv[:, 0]
                 if glow:
-                    rgb = np.ones(3, np.float32)
+                    rgb = np.ones((4, 3))
                 else:
-                    rgb = light_rgb(block_level(pts.mean(0) + np.array(n) * 0.5))[0] * face_shade(np.array(n, float))
-                polys.append((pts, uv, tex, rgb, mode))
-    return polys
-
-
-# ---------------------------------------------------------------- the lot and the road, per pixel
-
-
-def ground(view):
-    d = view.rays()
-    dy = d[..., 1]
-    with np.errstate(divide='ignore', invalid='ignore'):
-        t = (64.0 - view.eye[1]) / dy
-    ok = (dy < -1e-4) & (t > 0)
-    p = view.eye[None, None] + d * t[..., None]
-    x, z = p[..., 0], p[..., 2]
-    bx, bz = np.floor(x).astype(int), np.floor(z).astype(int)
-    d_road = np.abs(bx + 0.5 - 13.5)
-    lot = (bx >= -48) & (bx <= 64) & (bz >= -44) & (bz <= 88)
-    road = d_road < 6
-    ok &= (lot | (road & (bz <= 260)))
-    path = (d_road < 2.2) & (bz > 1)
-    worn = (bx >= -3) & (bx <= 18) & (bz >= -4) & (bz <= 13)
-    h = (bx * 73856093 ^ bz * 19349663) & 0xffff
-    coarse = (worn & (h % 3 == 0) & ~path) | (path & (h % 7 == 0))
-    ui = np.clip((np.floor((x - bx) * 16)).astype(int), 0, 15)
-    vi = np.clip((np.floor((z - bz) * 16)).astype(int), 0, 15)
-    col = Tex.block('grass_block_top')[vi, ui, :3] * GRASS_TINT
-    col = np.where(path[..., None], Tex.block('dirt_path_top')[vi, ui, :3], col)
-    col = np.where(coarse[..., None], Tex.block('coarse_dirt')[vi, ui, :3], col)
-    lv = block_level(p.reshape(-1, 3) + [0, 0.5, 0]).reshape(p.shape[:2])
-    col = col * light_rgb(lv)
-    zc = t  # forward component of d is 1: t is the camera depth
-    vis = ok & (zc < view.depth)
-    view.color[vis] = col[vis]
-    view.depth[vis] = zc[vis]
-
-
-def sky(view, rng_stars):
-    d = view.rays()
-    d = d / np.linalg.norm(d, axis=-1, keepdims=True)
-    up = np.clip(d[..., 1], -1, 1)
-    top, horizon = np.array([0.012, 0.016, 0.04]), np.array([0.05, 0.065, 0.11])
-    k = np.clip(up, 0, 1)[..., None] ** 0.5
-    view.color[:] = horizon * (1 - k) + top * k
-    # stars
-    dots = view.cam(view.eye + rng_stars * 100)
-    for (cx, cy, cz), b in zip(dots, np.linspace(0.4, 1, len(dots))):
-        if cz <= 0:
-            continue
-        px, py = int(view.W / 2 + view.focal * cx / cz), int(view.H / 2 - view.focal * cy / cz)
-        if 0 <= px < view.W and 0 <= py < view.H:
-            view.color[py, px] = np.maximum(view.color[py, px], b * 0.8)
-    # the moon: overhead at midnight, a little to the south
-    md = np.array([0.0, 1.0, 0.087])
-    md /= np.linalg.norm(md)
-    cos = d @ md
-    disc = cos > math.cos(math.radians(3.2))
-    halo = np.clip((cos - math.cos(math.radians(12))) / (1 - math.cos(math.radians(12))), 0, 1) ** 3 * 0.25
-    view.color += halo[..., None] * np.array([0.7, 0.75, 0.9])
-    view.color[disc] = np.array([0.93, 0.94, 0.86])
-
-
-def fog(view):
-    zc = view.depth
-    k = np.clip((zc - 48) / (110 - 48), 0, 1)[..., None]
-    k[np.isinf(zc)] = 0
-    view.color[:] = view.color * (1 - k) + np.array([0.05, 0.065, 0.11]) * k
+                    rgb = light_rgb(block_level(pts + np.array(n) * 0.5)) * face_shade(np.array(n, float))
+                    if box == FULL:
+                        rgb = rgb * np.array([ao(full, (x, y, z), n, c) for c in corners])[:, None]
+                out = kinds[mode]
+                for lst, v in zip(out, (pts, uv, atlas.add('block/' + tx[key], Tex.block(tx[key])), rgb)):
+                    lst.append(v)
+    return {k: (np.array(P).reshape(-1, 4, 3), np.array(UV).reshape(-1, 4, 2), np.array(tid, np.int64), np.array(rgb).reshape(-1, 4, 3))
+            for k, (P, UV, tid, rgb) in kinds.items()}
 
 
 # ---------------------------------------------------------------- geo models and their animations
@@ -499,69 +333,109 @@ def cube_faces(c):
     return out
 
 
+class Channel:
+    """One keyed channel, its times sorted once (anim_preview.channel's sums)."""
+
+    def __init__(self, keys):
+        ks = sorted((float(k), v) for k, v in keys.items())
+        self.t = [k for k, _ in ks]
+        self.v = [np.array(v['vector'], float) for _, v in ks]
+        self.k = [v for _, v in ks]
+
+    def at(self, t):
+        ts, vs = self.t, self.v
+        if t <= ts[0]:
+            return vs[0]
+        if t >= ts[-1]:
+            return vs[-1]
+        i = bisect_right(ts, t) - 1
+        u = (t - ts[i]) / max(ts[i + 1] - ts[i], 1e-9)
+        va, vb, b = vs[i], vs[i + 1], self.k[i + 1]
+        if b.get('lerp_mode') == 'catmullrom':
+            p0 = vs[i - 1] if i > 0 else va
+            p3 = vs[i + 2] if i + 2 < len(vs) else vb
+            return 0.5 * (2 * va + (-p0 + vb) * u + (2 * p0 - 5 * va + 4 * vb - p3) * u * u + (-p0 + 3 * va - 3 * vb + p3) * u ** 3)
+        return va + (vb - va) * AP.ease(b.get('easing'), u, (b.get('easingArgs') or [None])[0])
+
+
 class Rig:
-    def __init__(self, geo, tex, anims):
+    def __init__(self, geo, tex, anims, atlas):
         g = json.load(open(os.path.join(ASSETS, 'geo/entity/%s.geo.json' % geo)))['minecraft:geometry'][0]
-        self.bones = {b['name']: b for b in g['bones']}
-        self.order = [b['name'] for b in g['bones']]
-        self.faces = {n: [f for c in b.get('cubes', []) for f in cube_faces(c)] for n, b in self.bones.items()}
-        self.tex = Tex.papon('textures/entity/%s.png' % tex)
-        th, tw = self.tex.shape[:2]
-        self.uvscale = np.array([tw / g['description']['texture_width'], th / g['description']['texture_height']])
+        bones, names = {b['name']: b for b in g['bones']}, []
+
+        def visit(n):                        # parents before children
+            if n not in names:
+                if bones[n].get('parent'):
+                    visit(bones[n]['parent'])
+                names.append(n)
+        for b in g['bones']:
+            visit(b['name'])
+        self.names, self.index = names, {n: i for i, n in enumerate(names)}
+        self.parent = np.array([self.index[bones[n]['parent']] if bones[n].get('parent') else -1 for n in names], np.int64)
+        self.pivot = np.array([bones[n]['pivot'] for n in names], float)
+        self.rest = np.array([bones[n].get('rotation', [0, 0, 0]) for n in names], float)
+        tx = Tex.papon('textures/entity/%s.png' % tex)
+        self.tid = atlas.add(tex, tx)
+        scale = np.array([tx.shape[1] / g['description']['texture_width'], tx.shape[0] / g['description']['texture_height']])
+        P0, UV, bone = [], [], []
+        # faces in the rig's own order (how a see-through actor overlaps itself)
+        for b in g['bones']:
+            for c in b.get('cubes', []):
+                for p, uv in cube_faces(c):
+                    P0.append(p)
+                    UV.append(uv * scale)
+                    bone.append(self.index[b['name']])
+        self.P0, self.UV, self.bone = np.array(P0), np.array(UV), np.array(bone, np.int64)
         self.anims = json.load(open(os.path.join(ASSETS, 'animations/entity/%s.animation.json' % anims)))['animations']
-        self.prefix = 'animation.%s.' % anims
+        self.prefix, self.clips = 'animation.%s.' % anims, {}
 
-    def pose(self, clip, secs, hidden=(), face=None):
-        """Bone matrices (model px, geo space) and whether each is drawn. {@code face}: bone -> the nine channels OfrendaFace set
-        (rotation, position, scale in the animation files' convention), which replace the clip's, as client/FinaleFace does."""
-        anim = self.anims.get(self.prefix + clip, {'bones': {}})
-        length, loop = anim.get('animation_length', 0), anim.get('loop') is True
-        M, vis = {}, {}
+    def channels(self, clip):
+        if clip not in self.clips:
+            a = self.anims.get(self.prefix + clip)
+            if a is None and clip:
+                print('  (no clip %s%s)' % (self.prefix, clip))
+            a = a or {'bones': {}}
+            chans = [(self.index[n], k, Channel(ch[key])) for n, ch in a['bones'].items() if n in self.index
+                     for k, key in enumerate(('rotation', 'position', 'scale')) if key in ch]
+            self.clips[clip] = a.get('animation_length', 0), a.get('loop') is True, chans
+        return self.clips[clip]
 
-        def world(name):
-            if name in M:
-                return M[name]
-            b = self.bones[name]
-            ch = anim['bones'].get(name, {})
-            r = AP.channel(ch['rotation'], secs, length, loop) if 'rotation' in ch else np.zeros(3)
-            p = AP.channel(ch['position'], secs, length, loop) if 'position' in ch else np.zeros(3)
-            s = AP.channel(ch['scale'], secs, length, loop) if 'scale' in ch else np.ones(3)
-            if face and name in face:
-                f = face[name]
-                r, p, s = np.array(f[0:3], float), np.array(f[3:6], float), np.array(f[6:9], float)
-            r = r + np.array(b.get('rotation', [0, 0, 0]), float)
-            piv = np.array(b['pivot'], float)
-            L = np.eye(4)
-            L[:3, :3] = PS.rot(*r) @ np.diag(s)
-            L[:3, 3] = piv - L[:3, :3] @ piv + p * [-1, 1, 1]
-            parent = b.get('parent')
-            M[name] = (world(parent) if parent else np.eye(4)) @ L
-            vis[name] = (vis[parent] if parent else True) and float(np.abs(s).min()) > 1e-3 and name not in hidden
-            return M[name]
+    def local(self, clip, secs):
+        """Keyed rotation, position, scale (3 x bones x 3) of a clip at a time."""
+        length, loop, chans = self.channels(clip)
+        out = np.zeros((3, len(self.names), 3))
+        out[2] = 1
+        t = secs % length if loop and length else secs
+        for i, k, ch in chans:
+            out[k, i] = ch.at(t)
+        return out
 
-        for n in self.order:
-            world(n)
-        return M, vis
+    def pose(self, clip, secs, hidden=(), face=None, before=None, blend=1.0):
+        """Bone matrices (geo px) and whether each is drawn. {@code before}: the pose (clip, secs) it blends from, GeckoLib's way.
+        {@code face}: bone -> the nine channels OfrendaFace set, which replace the clip's, as client/FinaleFace does."""
+        L = self.local(clip, secs)
+        if before and blend < 1:
+            L = self.local(*before) * (1 - blend) + L * blend
+        for n, f in (face or {}).items():
+            if n in self.index:
+                L[:, self.index[n]] = np.array(f, float).reshape(3, 3)
+        hide = np.zeros(len(self.names), bool)
+        for n in hidden:
+            if n in self.index:
+                hide[self.index[n]] = True
+        return R.hierarchy(self.parent, self.pivot, L[0] + self.rest, L[1], L[2], hide)
 
-    def polys(self, entity, clip, secs, hidden=(), face=None):
-        """World polygons (P, UV texels) of the posed rig; entity = T(at) Ry(180-yaw) S(scale)."""
-        M, vis = self.pose(clip, secs, hidden, face)
-        E = entity @ S(1 / 16) @ MIR
-        out = []
-        for n in self.order:
-            if not vis[n]:
-                continue
-            m = E @ M[n]
-            for p, uv in self.faces[n]:
-                out.append((apply(m, p), uv * self.uvscale))
-        return out, M
+    def world(self, entity, M, vis):
+        """(P, UV, shade) of the posed rig's faces; entity = T(at) Ry(180-yaw) S(scale)."""
+        P, idx, shade = R.skin(entity @ S(1 / 16), M, vis, self.P0, self.bone, -1.0)
+        return P, self.UV[idx], shade
 
     def bone_game(self, M, name):
         """The bone's matrix in GeckoLib's model space (x mirrored), px."""
-        return MIR @ M[name] @ MIR
+        return MIR @ M[self.index[name]] @ MIR
 
     def pivot_game(self, name):
-        p = self.bones[name]['pivot']
+        p = self.pivot[self.index[name]]
         return (-p[0], p[1], p[2])
 
 
@@ -569,44 +443,79 @@ class Rig:
 
 
 class Mesh:
-    def __init__(self, name):
+    def __init__(self, name, atlas, skins=()):
         m = json.load(open(os.path.join(ASSETS, 'meshes/finale_%s.json' % name)))
         pos = np.array(m['positions'], float).reshape(-1, 3) / 16
         pos[:, 0] *= -1
         uv = np.array(m['uvs'], float).reshape(-1, 2)
         uv[:, 1] = 1 - uv[:, 1]
-        self.tex = Tex.papon(m['texture'].split(':')[1])
-        th, tw = self.tex.shape[:2]
-        uv = uv * [tw, th]
-        idx = np.array(m['indices'], int)
-        groups = m.get('groups', {})
-        glow = groups.get('glow', [0, 0])
-        self.quads = []
-        for i in range(0, len(idx), 4):
-            q = idx[i:i + 4]
-            self.quads.append((pos[q], uv[q], glow[0] <= i < glow[0] + glow[1]))
-
-    def polys(self, m):
-        return [(apply(m, p), uv, g) for p, uv, g in self.quads]
+        path = m['texture'].split(':')[1]
+        tex = Tex.papon(path)
+        self.tid = {'': atlas.add(path, tex)}
+        for k in skins:                       # the photo's other faces (tools/gen_finale_props.py)
+            p = path.replace('.png', '_%s.png' % k)
+            if os.path.exists(os.path.join(ASSETS, p)):
+                self.tid[k] = atlas.add(p, Tex.papon(p))
+        idx = np.array(m['indices'], int).reshape(-1, 4)
+        self.P, self.UV = pos[idx], (uv * [tex.shape[1], tex.shape[0]])[idx]
+        a, n = m.get('groups', {}).get('glow', [0, 0])
+        self.glow = np.array([a <= i * 4 < a + n for i in range(len(idx))])
 
 
 # ---------------------------------------------------------------- the scene
 
 
+class Canvas:
+    """The frame being drawn: its camera and its colour and depth."""
+
+    def __init__(self, W, H, eye, aim, fov, roll, atlas):
+        self.W, self.H, self.atlas = W, H, atlas
+        self.eye = np.array(eye, float)
+        f = np.array(aim, float) - self.eye
+        f /= np.linalg.norm(f)
+        r = np.cross(f, [0, 1, 0])
+        r = np.array([1.0, 0, 0]) if np.linalg.norm(r) < 1e-6 else r / np.linalg.norm(r)
+        u = np.cross(r, f)
+        if roll:
+            a = math.radians(roll)
+            r, u = r * math.cos(a) + u * math.sin(a), -r * math.sin(a) + u * math.cos(a)
+        self.f, self.r, self.u = f, r, u
+        self.focal = (H / 2) / math.tan(math.radians(fov) / 2)
+        self.color = np.zeros((H, W, 3), np.float32)
+        self.depth = np.full((H, W), 1e9, np.float32)
+
+    def quads(self, P, UV, tid, rgb, mode=R.OPAQUE, alpha=1.0):
+        n = len(P)
+        if not n:
+            return
+        tid = np.full(n, tid, np.int64) if np.ndim(tid) == 0 else tid
+        rgb = np.ascontiguousarray(np.broadcast_to(rgb if np.ndim(rgb) == 3 else np.asarray(rgb)[..., None, :], (n, 4, 3)), float)
+        alpha = np.ascontiguousarray(np.broadcast_to(alpha, (n, 4)), float)
+        R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV, float), tid, rgb, np.full(n, mode, np.int64), alpha,
+                self.atlas.data, self.atlas.table, self.eye, self.r, self.u, self.f, self.focal, self.color, self.depth)
+
+
 class Scene:
-    def __init__(self, tl, W, H):
-        self.tl, self.W, self.H = tl, W, H
-        self.set = set_polys(tl['set'])
-        self.ghost = Rig('papon_ascended', 'finale_ghost', 'papon_finale')
-        self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner')
-        self.van = Rig('caravan', 'caravan', 'papon_npc')
-        self.van_glow = Tex.papon('textures/entity/caravan_glowmask.png')
-        self.meshes = {n: Mesh(n) for n in ('altar', 'frame', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
+    def __init__(self, tl, W, H, aa=1, clean=False):
+        self.tl, self.W, self.H, self.aa, self.clean = tl, W, H, aa, clean
+        self.atlas = a = R.Atlas()
+        self.white = a.add('white', np.ones((1, 1, 4), np.float32))
+        self.ground = [a.add('block/' + n, Tex.block(n)) for n in ('grass_block_top', 'dirt_path_top', 'coarse_dirt')]
+        self.set = set_polys(tl['set'], a)
+        self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
+        self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
+        self.van = Rig('caravan', 'caravan', 'papon_npc', a)
+        self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_glowmask.png'))
+        self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
+        self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
+        a.bake()
+        self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
         st = rng.normal(size=(500, 3))
         st[:, 1] = np.abs(st[:, 1]) + 0.08
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
+        self.blends = self.transitions()
         try:
             self.font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(12, H // 24))
             self.small = ImageFont.truetype('/System/Library/Fonts/Menlo.ttc', max(9, H // 40))
@@ -614,124 +523,150 @@ class Scene:
         except OSError:
             self.font = self.small = self.card = ImageFont.load_default()
 
-    def prop(self, view, name, at, yaw, pitch, roll, scale, level, alpha=1.0, extra=None):
-        m = extra if extra is not None else T(*at) @ Ry(yaw) @ Rx(pitch) @ Rz(roll) @ S(scale)
-        rgb = light_rgb(np.array([level]))[0]
+    def transitions(self):
+        """Per actor, its clips in order: [(from, clip, the clip and the time in it that it blends from)]."""
+        out = {}
+        for fr in self.tl['frames']:
+            for name, a in [('ghost', fr['ghost'])] + list(fr['mourners'].items()):
+                if not a['shown']:
+                    continue
+                seq = out.setdefault(name, [])
+                if not seq or seq[-1][1] != a['clip']:
+                    last = seq[-1] if seq else None
+                    seq.append((a['clipFrom'], a['clip'], (last[1], max(0, a['clipFrom'] - BLEND - last[0]) / 20) if last else None))
+        return out
+
+    def posed(self, rig, name, a, t, hidden=(), face=None):
+        """The actor's pose as the game has it at t: a new clip is asked for BLEND ticks early and blended into until its start."""
+        seq = self.blends[name]
+        nxt = next((s for s in seq if s[0] - BLEND <= t < s[0] and s[2]), None)
+        if nxt:
+            return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND)
+        return rig.pose(a['clip'], max(0, t - a['clipFrom']) / 20, hidden, face)
+
+    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1)):
         mesh = self.meshes[name]
-        for p, uv, glow in mesh.polys(m):
-            n = np.cross(p[1] - p[0], p[3] - p[0])
-            c = np.ones(3) if glow else rgb * face_shade(n)
-            raster(view, p, uv, mesh.tex, c, 'opaque' if alpha >= 0.999 else 'blend', alpha)
+        P = mesh.P @ m[:3, :3].T + m[:3, 3]
+        rgb = light_rgb(np.array([level]))[0] * R.shades(P)[:, None]
+        rgb[mesh.glow] = glow
+        cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), rgb, R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
 
-    def actor(self, view, rig, polys, level, tex=None, see=None):
-        """Draws a posed rig: opaque, or see-through (see = (tint rgb, alpha)) through its own layer."""
-        rgb = light_rgb(np.array([level]))[0]
-        tex = rig.tex if tex is None else tex
-        if see is None:
-            for p, uv in polys:
-                n = np.cross(p[1] - p[0], p[3] - p[0])
-                raster(view, p, uv, tex, rgb * face_shade(n), 'opaque')
-            return
-        # as entityTranslucent draws it: faces in the rig's order, each blended over what is there, writing depth (so a face
-        # drawn after one in front of it is hidden, one drawn after one behind it lies over it)
-        tint, alpha = see
-        for p, uv in polys:
-            n = np.cross(p[1] - p[0], p[3] - p[0])
-            raster(view, p, uv, tex, rgb * face_shade(n) * tint, 'blendz', alpha)
+    def placed(self, p, scale=1.0, dy=0.0):
+        return T(p['at'][0], p['at'][1] + dy, p['at'][2]) @ Ry(p['yaw']) @ Rx(p['pitch']) @ Rz(p['roll']) @ S(scale)
 
-    def draw_van(self, view, fr):
+    def draw_van(self, cv, fr):
         v = fr['van']
-        E = T(*v['at']) @ Ry(180 - v['yaw'])
-        polys, _ = self.van.polys(E, '', 0)
-        lv = block_level(np.array(v['at']) + [0, 1, 0])[0]
-        self.actor(view, self.van, polys, lv, see=(np.array(VAN_TINT), VAN_ALPHA))
+        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']), *self.van_pose)
+        rgb = light_rgb(block_level(np.array(v['at']) + [0, 1, 0]))[0]
+        cv.quads(P, UV, self.van.tid, rgb * shade[:, None] * VAN_TINT, R.BLENDZ, VAN_ALPHA)
         if v['engine'] and v['engineFor'] > 3:
-            for p, uv in polys:
-                raster(view, p, uv, self.van_glow, np.ones(3), 'add', 0.9)
+            cv.quads(P, UV, self.van_glow, np.ones((len(P), 3)), R.ADD, 0.9)
 
-    def draw_ghost(self, view, fr, t):
+    def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
         if g['shown']:
-            E = T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'])
-            polys, M = self.ghost.polys(E, g['clip'], max(0, t - g['clipFrom']) / 20, face=fr.get('ghostFace'))
-            lv = max(12, block_level(np.array(g['at']) + [0, 0.5, 0])[0])
-            self.actor(view, self.ghost, polys, lv, see=(np.array(GHOST_TINT), GHOST_ALPHA))
-            if g.get('hold') == 'ticket':
-                G = self.ghost.bone_game(M, 'hand_l')
-                px, py, pz = self.ghost.pivot_game('hand_l')
-                k = (T(*g['at']) @ Ry(180 - g['yaw']) @ S(g['scale'] / 16) @ G @ T(px, py - 3, pz - 1.5) @ Rx(-70) @ S(TICKET_IN_HAND)
-                     @ T(0, -3, 0))
-                self.prop(view, 'ticket', None, 0, 0, 0, 1, lv, alpha=0.72, extra=k @ S(16))
+            M, vis = self.posed(self.ghost, 'ghost', g, t, face=fr.get('ghostFace'))
+            E = T(*g['at']) @ Ry(180 - g['yaw']) @ Rx(g.get('pitch', 0)) @ Rz(g.get('roll', 0)) @ S(g['scale'])
+            P, UV, shade = self.ghost.world(E, M, vis)
+            # he shines on his own (FinaleActorRenderer lights him fully); his faces keep a little of their shade
+            cv.quads(P, UV, self.ghost.tid, np.array(GHOST_TINT) * (0.45 + 0.55 * shade[:, None]), R.BLENDZ, GHOST_ALPHA * g.get('alpha', 1))
+        k = fr.get('ghostTicket')
+        if k and k['shown']:
+            self.prop(cv, 'ticket', self.placed(k, k['scale']), 15, alpha=k.get('alpha', 0.85))
 
-    def frame(self, fr):
-        W, H = self.W, self.H
-        view = View(W, H, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0))
-        t = fr['t']
-        sky(view, self.stars)
-        ground(view)
-        trans = []
-        for P, UV, tex, rgb, mode in self.set:
-            if mode == 'opaque':
-                raster(view, P, UV, tex, rgb, mode)
-            else:
-                trans.append((P, UV, tex, rgb))
-        an = self.tl['anchors']
-        lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]
-        self.prop(view, 'altar', an['altar'], 0, 0, 0, 1, lit)
-        glow = fr.get('glow', 0)
-        self.prop(view, 'frame', an['photo'], 0, -6, 0, 1, max(lit, 15 * glow))
-        self.prop(view, 'toque', an['toque'], 18, 0, 0, 0.8, lit)
-        self.prop(view, 'mustache', an['mustache'], -14, 0, 0, 1, lit)
-        if fr.get('plate'):
-            self.prop(view, 'plate', an['plate'], 8, 0, 0, 0.8, lit)
-        if fr.get('flower'):
-            self.prop(view, 'flower', an['flower'], 64, 90, 0, 1, lit)
-        tk = fr['ticket']
-        if tk['shown']:
-            self.prop(view, 'ticket', np.add(tk['at'], [0, 0.02, 0]), tk['yaw'], tk['pitch'], tk['roll'], 0.6,
-                      max(lit, block_level(np.array(tk['at']))[0]))
-        if fr.get('flagDown'):
-            self.prop(view, 'flag', an['dropped_flag'], 30, 90, 0, 0.66, lit)
-        # the mourners
+    def fx(self, cv, fr):
+        f = fr.get('fx') or {}
+        q = f.get('quads') or []
+        if q:                                 # 4 corners, r g b, alpha at corners 0-1 and 2-3, additive?
+            a = np.array(q, float)
+            for add in (0, 1):
+                b = a[a[:, 17] == add]
+                alpha = np.stack([b[:, 15], b[:, 15], b[:, 16], b[:, 16]], -1)
+                cv.quads(b[:, :12].reshape(-1, 4, 3), np.zeros((len(b), 4, 2)), self.white, b[:, 12:15], R.ADD if add else R.BLEND, alpha)
+        g = f.get('glows') or []
+        if g:
+            a = np.array(g, float)
+            R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
+
+    def backdrop(self, cv, fr):
+        ms = [m for m in fr['mourners'].values() if m['shown'] and m['at'][1] < 66]
+        sh = np.array([(m['at'][0], m['at'][2], SHADOW * m['size'] * 1.3, 0.5 * max(0, 1 - (m['at'][1] - 64) / 2)) for m in ms] or [(0, 0, 1, 0)], float)
+        off = [int(self.atlas.table[i, 0]) for i in self.ground]
+        R.backdrop(cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth, self.atlas.data, *off, GRASS_TINT.astype(float),
+                   NIGHT_SKY.astype(float), WARM.astype(float), CANDLES.astype(float), float(CANDLE_LEVEL), sh)
+        c = self.stars * 100
+        z = c @ cv.f
+        ok = z > 0
+        px = (cv.W / 2 + cv.focal * (c @ cv.r)[ok] / z[ok]).astype(int)
+        py = (cv.H / 2 - cv.focal * (c @ cv.u)[ok] / z[ok]).astype(int)
+        b = np.linspace(0.3, 0.8, len(c))[ok]
+        for x, y, v in zip(px, py, b):
+            if 0 <= x < cv.W - 1 and 0 <= y < cv.H - 1 and cv.depth[y, x] > 1e8:
+                cv.color[y:y + self.aa, x:x + self.aa] = np.maximum(cv.color[y:y + self.aa, x:x + self.aa], v)
+
+    def mourners(self, cv, fr, t):
         for name, m in fr['mourners'].items():
             if not m['shown']:
                 continue
             held = m.get('hold') or ''
             hidden = {1: ('cap',), 2: ('sombrero',)}.get(m['hat'], ('sombrero', 'cap'))
-            hidden += tuple(b for b in ('candle', 'taco') if b != held)
-            E = T(*m['at']) @ Ry(180 - m['yaw']) @ S(m['size'])
-            polys, M = self.mourner.polys(E, m['clip'], max(0, t - m['clipFrom']) / 20, hidden, fr.get('mournerFaces', {}).get(name))
+            hidden += tuple(b for b in ('candle', 'taco') if b != held.split('_')[0]) + (('flame',) if held != 'candle' else ())
+            M, vis = self.posed(self.mourner, name, m, t, hidden, fr.get('mournerFaces', {}).get(name))
+            E = T(*m['at']) @ Ry(180 - m['yaw'])
+            P, UV, shade = self.mourner.world(E @ S(m['size']), M, vis)
             lv = block_level(np.array(m['at']) + [0, 0.5, 0])[0]
-            self.actor(view, self.mourner, polys, lv)
-            if held and held not in ('candle', 'taco'):
+            lv = max(lv, 10 * fr.get('ghostLight', 0) - 0.8 * math.dist(m['at'], fr['ghost']['at'])) if fr['ghost']['shown'] else lv
+            cv.quads(P, UV, self.mourner.tid, light_rgb(np.array([lv]))[0] * shade[:, None])
+            if held and held.split('_')[0] not in ('candle', 'taco'):
                 G = self.mourner.bone_game(M, 'arm_r')
                 px, py, pz = self.mourner.pivot_game('arm_r')
-                k = T(*m['at']) @ Ry(180 - m['yaw']) @ S(m['size'] / 16) @ G @ T(px - 2, py - 7, -1)
-                if held == 'plate':
-                    k = k @ T(1.5, 0, -4) @ S(0.7)
-                elif held == 'hanky':
-                    k = k @ S(0.9)
-                self.prop(view, held, None, 0, 0, 0, 1, lv, extra=k @ S(16))
+                k = E @ S(m['size'] / 16) @ G @ T(px - 2, py - 7, -1)
+                k = k @ T(1.5, 0, -4) @ S(0.7) if held == 'plate' else k @ S(0.9) if held == 'hanky' else k
+                self.prop(cv, held, k @ S(16), lv)
+
+    def draw(self, fr):
+        """The scene itself (no lettering) as H x W x 3 floats."""
+        aa, t = self.aa, fr['t']
+        cv = Canvas(self.W * aa, self.H * aa, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0), self.atlas)
+        self.backdrop(cv, fr)
+        P, UV, tid, rgb = self.set['opaque']
+        cv.quads(P, UV, tid, rgb)
+        an = self.tl['anchors']
+        lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]
+        blue = fr.get('flames', 0)
+        self.prop(cv, 'altar', T(*an['altar']), lit, glow=(1 - 0.55 * blue, 1 - 0.15 * blue, 1 + 0.2 * blue))
+        ph = fr.get('photo') or {'at': an['photo'], 'yaw': 0, 'pitch': -6, 'roll': 0, 'skin': ''}
+        self.prop(cv, 'frame', self.placed(ph), max(lit, 15 * fr.get('glow', 0)), skin=ph['skin'])
+        self.prop(cv, 'toque', T(*an['toque']) @ Ry(18) @ S(0.8), lit)
+        self.prop(cv, 'mustache', T(*an['mustache']) @ Ry(-14), lit)
+        if fr.get('plate'):
+            self.prop(cv, 'plate', T(*an['plate']) @ Ry(8) @ S(0.8), lit)
+        if fr.get('flower'):
+            self.prop(cv, 'flower', T(*an['flower']) @ Ry(64) @ Rx(90), lit)
+        tk = fr['ticket']
+        if tk['shown']:
+            self.prop(cv, 'ticket', self.placed(tk, 0.6, 0.02), max(lit, block_level(np.array(tk['at']))[0]))
+        if fr.get('flagDown'):
+            self.prop(cv, 'flag', T(*an['dropped_flag']) @ Ry(30) @ Rx(90) @ S(0.66), lit)
+        self.mourners(cv, fr, t)
         # the van and him, both see-through: drawn as OfrendaScript does (the farther first; in the van, him first)
         v, g = fr['van'], fr['ghost']
-        ghost_first = in_van(self.tl, t) or dist2(g['at'], fr['eye']) > dist2(np.add(v['at'], [0, 1, 0]), fr['eye'])
+        ghost_first = in_van(self.tl, t) or math.dist(g['at'], fr['eye']) > math.dist(np.add(v['at'], [0, 1, 0]), fr['eye'])
         if ghost_first:
-            self.draw_ghost(view, fr, t)
-        self.draw_van(view, fr)
+            self.draw_ghost(cv, fr, t)
+        self.draw_van(cv, fr)
         if not ghost_first:
-            self.draw_ghost(view, fr, t)
-        # glass last, far to near
-        trans.sort(key=lambda q: -float(view.cam(q[0].mean(0, keepdims=True))[0, 2]))
-        for P, UV, tex, rgb in trans:
-            raster(view, P, UV, tex, rgb, 'blend')
-        fog(view)
-        # the rise's flash
-        cues = self.tl['cues']
-        fl = math.exp(-max(0, t - cues['rise']) / 6) * 0.35 if t >= cues['rise'] else 0
-        if fl > 0.004:
-            view.color[:] = view.color * (1 - fl) + np.array([1, 0.94, 0.78]) * fl
-        img = (np.clip(view.color, 0, 1) * 255).astype(np.uint8)
-        return self.overlay(Image.fromarray(img), fr)
+            self.draw_ghost(cv, fr, t)
+        P, UV, tid, rgb = self.set['blend']   # glass, far to near
+        o = np.argsort(-((P.mean(1) - cv.eye) @ cv.f))
+        cv.quads(P[o], UV[o], tid[o], rgb[o], R.BLEND)
+        self.fx(cv, fr)
+        R.finish(cv.color, cv.depth, float(fr.get('flash', 0)), np.array([0.78, 0.92, 1.0]))
+        return R.halve(cv.color) if aa == 2 else cv.color
+
+    def frame(self, fr):
+        img = Image.fromarray((np.clip(self.draw(fr), 0, 1) * 255).astype(np.uint8))
+        return self.overlay(img, fr)
 
     def overlay(self, img, fr):
         W, H = img.size
@@ -755,6 +690,8 @@ class Scene:
                 d.text((x, y), 'Papon: ', fill=(255, 196, 60), font=self.font, anchor='lm')
                 d.text((x + d.textlength('Papon: ', font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)
+        if self.clean:
+            return img
         info = 't %4d  %5.1fs  %s %s  fov %.0f%s' % (t, t / 20, take['name'] if take else '-', take['size'] if take else '',
                                                      fr['fov'], '  CUT' if fr.get('cut') else '')
         d.text((6, 4), info, fill=(255, 255, 120) if fr.get('cut') else (200, 200, 200), font=self.small)
@@ -766,15 +703,9 @@ class Scene:
 _scene = None
 
 
-def _init(tl_path, W, H):
-    global _scene
-    _scene = Scene(json.load(open(tl_path)), W, H)
-
-
 def _render(job):
-    i, fr, path = job
-    _scene.frame(fr).save(path)
-    return i
+    i, n = job
+    return i, _scene.frame(_scene.tl['frames'][n]).tobytes()
 
 
 # ---------------------------------------------------------------- sound
@@ -847,20 +778,20 @@ def audio(tl, t0, t1, out):
     add(vanilla_sound('particle.soul_escape'), c['rise'], 1.0, 0.8)
     add(vanilla_sound('block.beacon.activate'), c['rise'], 0.6, 1.6)
     add(vanilla_sound('item.book.page_turn'), c['take'], 1.0, 1.2)
-    frames = {int(f['t']): f for f in tl['frames']}
+    frames = {f['t']: f for f in tl['frames']}
 
     def heard(at, pos):                      # LINEAR attenuation over 16 blocks x the volume (OfrendaScript.VOICE 1.6), gain <= 1
-        f = frames.get(int(at))
+        f = frames.get(float(int(at)))
         d = math.dist(pos, f['eye']) if f else 4.0
         return max(0.0, 1 - d / (16 * 1.6))
 
     for ln in tl['lines']:
-        f = frames.get(int(ln['at']))
+        f = frames.get(float(int(ln['at'])))
         face = f['ghost']['at'] if f else [0, 0, 0]
         add(papon_sound('voice/boss2/' + ln['id']), ln['at'], heard(ln['at'], np.add(face, [0, 1.6, 0])))
     for q in tl.get('sounds', []):          # the mourners (Ofrenda.CUES), ducked under his voice (Ofrenda.duck)
         ns, name = q['sound'].split(':')
-        f = frames.get(int(q['at']))
+        f = frames.get(float(int(q['at'])))
         add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'],
             q['volume'] * (f.get('duck', 1) if f else 1), q['pitch'])
     add(papon_sound('caravan/door_close'), c['door'], 0.8)
@@ -875,89 +806,119 @@ def audio(tl, t0, t1, out):
 # ---------------------------------------------------------------- the contact sheet
 
 
-def sheet(tl, frames_dir, t0, t1, fps, out, W, H):
-    picks = []
-    for k in tl['takes']:
-        a, b = max(k['from'], t0), min(k['to'], t1)
-        if a < b:
-            picks.append(((a + b) // 2, k['name']))
-    for ln in tl['lines']:
-        if t0 <= ln['at'] + ln['ticks'] // 2 < t1:
-            picks.append((ln['at'] + ln['ticks'] // 2, ln['id'].replace('finale_', '"') + '"'))
-    picks.sort()
-    step = 20 / fps
-    cols = 5
-    tw, th = W // 2, H // 2
-    rows = (len(picks) + cols - 1) // cols
+def sheet_ticks(tl, t0, t1):
+    """The moments on the contact sheet: the middle of every take, the middle of every line."""
+    picks = [((max(k['from'], t0) + min(k['to'], t1)) // 2, k['name']) for k in tl['takes'] if max(k['from'], t0) < min(k['to'], t1)]
+    picks += [(ln['at'] + ln['ticks'] // 2, ln['id'].replace('finale_', '"') + '"') for ln in tl['lines']
+              if t0 <= ln['at'] + ln['ticks'] // 2 < t1]
+    return sorted(picks)
+
+
+def sheet(frames, out, W, H, cols=5):
+    """(tick, label, picture) side by side."""
+    tw, th = W, H
+    while tw > 400:
+        tw, th = tw // 2, th // 2
+    rows = (len(frames) + cols - 1) // cols
     img = Image.new('RGB', (cols * tw, rows * (th + 14)), (20, 20, 20))
     d = ImageDraw.Draw(img)
-    for n, (t, label) in enumerate(picks):
-        i = int(round((t - t0) / step))
-        p = os.path.join(frames_dir, '%05d.png' % i)
-        if not os.path.exists(p):
-            continue
+    for n, (t, label, pic) in enumerate(frames):
         x, y = (n % cols) * tw, (n // cols) * (th + 14)
-        img.paste(Image.open(p).resize((tw, th)), (x, y + 14))
-        d.text((x + 3, y + 1), '%s  t%d' % (label, t), fill=(230, 230, 230))
+        img.paste(pic.resize((tw, th), Image.BOX), (x, y + 14))
+        d.text((x + 3, y + 1), '%s  t%g' % (label, t), fill=(230, 230, 230))
     img.save(out)
 
 
 def main():
+    global _scene
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fps', type=int, default=20)
-    ap.add_argument('--size', default='640x360')
-    ap.add_argument('--from', dest='t0', type=int, default=0)
-    ap.add_argument('--to', dest='t1', type=int, default=None)
-    ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument('--fps', type=int, default=40, help='20 or 40 (the timeline has every half tick); --draft 10')
+    ap.add_argument('--size', default='1280x720')
+    ap.add_argument('--from', dest='t0', type=float, default=0)
+    ap.add_argument('--to', dest='t1', type=float, default=None)
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--no-audio', action='store_true')
     ap.add_argument('--no-video', action='store_true')
-    ap.add_argument('--frame', type=int, default=None, help='render one tick to build/finale/frame_<t>.png and stop')
-    ap.add_argument('--draft', action='store_true', help='10 fps at 480x270 (about 4x faster), for checking timing')
+    ap.add_argument('--no-aa', action='store_true', help='no 2x2 supersampling (about 2x faster)')
+    ap.add_argument('--clean', action='store_true', help='no tick, take and size written in the corner')
+    ap.add_argument('--frame', default=None, help='these ticks (comma list) to build/finale/frame_<t>.png, and stop')
+    ap.add_argument('--strip', default=None, help='these ticks (comma list, or a-b:step) in one picture, build/finale/strip.png, and stop')
+    ap.add_argument('--draft', action='store_true', help='10 fps at 480x270 without supersampling, for checking timing')
     ap.add_argument('--take', default=None, help='only these takes (first to last of a comma list), e.g. --take rise,scream')
+    ap.add_argument('--line', default=None, help='only around this line of his (a second before, a second after)')
+    ap.add_argument('--out', default=None, help='the mp4 (default build/finale/act1_animatic.mp4)')
     a = ap.parse_args()
     if a.draft:
-        a.fps, a.size = 10, '480x270'
+        a.fps, a.size, a.no_aa = 10, '480x270', True
     W, H = (int(v) for v in a.size.split('x'))
+    t_start = time.time()
     tl = json.load(open(TIMELINE))
-    frames = tl['frames']
+    rate = tl.get('rate', 20)
     if a.take:
         names = a.take.split(',')
         ks = [k for k in tl['takes'] if k['name'] in names]
         if not ks:
             sys.exit('no take named ' + a.take + ': ' + ', '.join(k['name'] for k in tl['takes']))
         a.t0, a.t1 = min(k['from'] for k in ks), max(k['to'] for k in ks)
-    if a.frame is not None:
-        _init(TIMELINE, W, H)
-        p = os.path.join(OUT, 'frame_%d.png' % a.frame)
-        _scene.frame(frames[a.frame]).save(p)
-        print(p)
+    if a.line:
+        ln = next(k for k in tl['lines'] if k['id'] in (a.line, 'finale_' + a.line))
+        a.t0, a.t1 = max(0, ln['at'] - 20), min(tl['end'], ln['at'] + ln['ticks'] + 20)
+    _scene = Scene(tl, W, H, 1 if a.no_aa else 2, a.clean)
+    at = lambda t: tl['frames'][min(len(tl['frames']) - 1, int(round(t * rate / 20)))]  # noqa: E731
+    if a.frame:
+        for t in a.frame.split(','):
+            p = os.path.join(OUT, 'frame_%s.png' % t)
+            _scene.frame(at(float(t))).save(p)
+            print(p)
+        return
+    if a.strip:
+        if ':' in a.strip:
+            rng, step = a.strip.split(':')
+            lo, hi = (float(v) for v in rng.split('-'))
+            ts = list(np.arange(lo, hi + 1e-6, float(step)))
+        else:
+            ts = [float(t) for t in a.strip.split(',')]
+        sheet([(t, '', _scene.frame(at(t))) for t in ts], os.path.join(OUT, 'strip.png'), W, H, min(4, len(ts)))
+        print(os.path.join(OUT, 'strip.png'))
         return
     t1 = a.t1 if a.t1 is not None else tl['end']
+    picks = sheet_ticks(tl, a.t0, t1)
     step = 20 / a.fps
-    ticks = [int(round(a.t0 + i * step)) for i in range(int((t1 - a.t0) / step))]
-    fdir = os.path.join(OUT, 'animatic')
-    os.makedirs(fdir, exist_ok=True)
-    for f in os.listdir(fdir):
-        os.remove(os.path.join(fdir, f))
-    jobs = [(i, frames[t], os.path.join(fdir, '%05d.png' % i)) for i, t in enumerate(ticks) if t < len(frames)]
-    print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(jobs), W, H, a.fps, a.jobs))
-    with mp.Pool(a.jobs, _init, (TIMELINE, W, H)) as pool:
-        for n, _ in enumerate(pool.imap_unordered(_render, jobs, chunksize=4)):
-            if n % 100 == 0:
-                print('  %d/%d' % (n, len(jobs)), flush=True)
-    sheet(tl, fdir, a.t0, t1, a.fps, os.path.join(OUT, 'act1_sheet.png'), W, H)
-    wav = os.path.join(OUT, 'act1_audio.wav')
+    ticks = [a.t0 + i * step for i in range(int((t1 - a.t0) / step))]
+    want = {min(range(len(ticks)), key=lambda i: abs(ticks[i] - t)): (t, label) for t, label in picks} if ticks else {}
+    _scene.frame(at(a.t0))                   # compiled before the workers are forked from this process
+    wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
+    silent = os.path.join(OUT, 'act1_silent.mp4')
+    print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(ticks), W, H, a.fps, a.jobs), flush=True)
+    enc = None
+    if not a.no_video:
+        enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
+                                '-framerate', str(a.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
+                                '-crf', '19', silent], stdin=subprocess.PIPE)
+    shots = []
+    jobs = [(i, min(len(tl['frames']) - 1, int(round(t * rate / 20)))) for i, t in enumerate(ticks)]
+    with mp.get_context('fork').Pool(a.jobs) as pool:
+        for i, raw in pool.imap(_render, jobs, chunksize=4):
+            if enc:
+                enc.stdin.write(raw)
+            if i in want:
+                shots.append((*want[i], Image.frombytes('RGB', (W, H), raw)))
+    if enc:
+        enc.stdin.close()
+        enc.wait()
+    sheet(shots, os.path.join(OUT, 'act1_sheet.png'), W, H)
     if not a.no_audio:
         audio(tl, a.t0, t1, wav)
-    if not a.no_video:
-        mp4 = os.path.join(OUT, 'act1_animatic.mp4')
-        cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(a.fps), '-i', os.path.join(fdir, '%05d.png')]
-        if not a.no_audio:
-            cmd += ['-i', wav, '-c:a', 'aac', '-b:a', '160k', '-shortest']
-        cmd += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', mp4]
-        subprocess.run(cmd, check=True)
+    if enc:
+        if a.no_audio:
+            os.replace(silent, mp4)
+        else:
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                            '-shortest', '-movflags', '+faststart', mp4], check=True)
+            os.remove(silent)
         print(mp4)
     print(os.path.join(OUT, 'act1_sheet.png'))
+    print('%.0f s' % (time.time() - t_start))
 
 
 if __name__ == '__main__':

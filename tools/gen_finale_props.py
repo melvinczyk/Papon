@@ -82,7 +82,7 @@ def pack(texes):
     return rects, img
 
 
-def export(name, parts):
+def export(name, parts, skin=''):
     fs = faces(parts)
     order = [i for i, f in enumerate(fs) if not f[2]] + [i for i, f in enumerate(fs) if f[2]]
     fs = [fs[i] for i in order]
@@ -98,6 +98,9 @@ def export(name, parts):
             pos += [round(-q[0], 4), round(q[1], 4), round(q[2], 4)]   # SkinnedMesh mirrors x back on load
             nrm += [round(-n[0], 4), round(n[1], 4), round(n[2], 4)]
             uvs += [round((x + a * tw) / S, 6), round(1 - (y + b * th) / S, 6)]
+    if skin:
+        Image.fromarray(img).save(os.path.join(ASSETS, 'textures', 'entity', 'finale', f'{name}_{skin}.png'))
+        return len(fs), S
     lit = sum(1 for f in fs if not f[2])
     mesh = {'credit': 'tools/gen_finale_props.py', 'texture': f'papon:textures/entity/finale/{name}.png', 'bones': ['root'],
             'corners': 4, 'influences': 1, 'groups': {'lit': [0, lit * 4], 'glow': [lit * 4, (len(fs) - lit) * 4]},
@@ -206,6 +209,12 @@ def main():
             n, S = export(name, fn())
             names.append(name)
             print(f'{name}: {n} faces, atlas {S}')
+        # the pictures his photo turns into (OfrendaBlocking.PHOTOS): the same mesh, other textures (frame_<skin>.png)
+        if 'frame' in mod.PROPS:
+            for skin in ('left', 'right', 'empty'):
+                mod.PHOTO = '_' + skin
+                export('frame', mod.PROPS['frame'](), skin)
+            mod.PHOTO = ''
     if '--sheet' in sys.argv:
         sheet(names, sys.argv[sys.argv.index('--sheet') + 1])
 

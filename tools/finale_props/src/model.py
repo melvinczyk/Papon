@@ -1,6 +1,6 @@
 """The finale's ofrenda props (3dixel): his framed photo, the toque and the fake mustache he tore off in the unmasking, and a
 plate of three tacos a mourner leaves him. 16 units = a block, one texture pixel per unit (the photo inside the frame is a print
-at four pixels per unit: src/portrait.js).
+at sixteen pixels per unit: src/portrait.py).
 
   python ~/.claude/skills/3dixel/core/render.py tools/finale_props/src --out tools/finale_props --name vN
 PROPS maps each prop to its own build function (tools/gen_finale_props.py exports them one geo model each).
@@ -108,9 +108,12 @@ def gilt_tex(f, t, seed):
     return out
 
 
+PHOTO = ''           # which picture is in it ('' or '_left', '_right', '_empty': tools/gen_finale_props.py exports each)
+
+
 def photo_tex(f, t):
-    """The print, at four pixels a unit, on the front; the frame's backing behind."""
-    im = np.asarray(Image.open(os.path.join(HERE, '..', 'portrait.png')).convert('RGB'), float) / 255
+    """The print, at sixteen pixels a unit, on the front; the frame's backing behind."""
+    im = np.asarray(Image.open(os.path.join(HERE, '..', f'portrait{PHOTO}.png')).convert('RGB'), float) / 255
     out = {face: img(lit(f, t, face, 2, WOOD), WOOD) for face in FACES}
     out['front'] = im
     return out
@@ -157,7 +160,7 @@ def frame():
     for f, t in (((x0 + 2, 2, z1 - 1), (x1 - 2, 3, z1)), ((x0 + 2, H - 3, z1 - 1), (x1 - 2, H - 2, z1)),
                  ((x0 + 2, 3, z1 - 1), (x0 + 3, H - 3, z1)), ((x1 - 3, 3, z1 - 1), (x1 - 2, H - 3, z1))):
         parts.append(part(f, t, gilt_tex(f, t, 3)))
-    # the print, 11 x 8 at four pixels a unit, sunk half a unit behind the bead
+    # the print, 11 x 8 at sixteen pixels a unit, sunk half a unit behind the bead
     f, t = (x0 + 2, 2, z1 - 2), (x1 - 2, H - 2, z1 - 1)
     parts.append(part(f, t, photo_tex(f, t)))
     # a carved crest: a low arch over the top rail

@@ -7,7 +7,11 @@
                  as one when he comes out of his photo, run off screaming, and the big one hits the ground twice). Little potato
                  voices, cartoon-sized grief. Cues and their sources: finale/Ofrenda.CUES.
 
-  python3 tools/gen_finale_sounds.py [--sheet out.png]
+  finale.ting, swoosh, burst, phase, blow, shimmer, crickets: his: the glint on his tooth, flying by, the blast out of the photo, his
+                 hand going through somebody, the candle, the photo waking, the awkward silence.
+
+  python3 tools/gen_finale_sounds.py [--only a,b] [--sheet out.png]
+  python3 tools/gen_finale_sounds.py --crickets <file>     the user's own cricket sound in place of the synthesized one
 """
 import os
 import sys
@@ -231,12 +235,126 @@ def pop():
     return sfx.norm(sfx.soft(whoop * 0.9 + sfx.lp(click, 4000) * 0.5 + shimmer, 1.2), 0.9)
 
 
-MOURNERS = {'wail1': wail1, 'wail2': wail2, 'wail3': wail3, 'sob': sob, 'honk': honk, 'sniff': sniff, 'gasp': gasp, 'scream': scream,
+# ------------------------------------------------------------------ the showman's (2026-12-17)
+
+def ting():
+    """The glint on his tooth: one bright little bell with a twinkle after it."""
+    d = 1.1
+    t = sfx.tt(d)
+    y = sum(a * np.sin(TAU * f * t) * np.exp(-t * k) for f, a, k in ((3520, 1.0, 6), (5274, 0.5, 8), (7040, 0.35, 10), (10548, 0.12, 16)))
+    for i, at in enumerate((0.07, 0.13, 0.2)):
+        f = 5274 * 2 ** ((i * 3) / 12)
+        tt = np.clip(t - at, 0, None)
+        y += 0.18 * np.sin(TAU * f * tt) * np.exp(-tt * 18) * (t > at)
+    return sfx.norm(sfx.reverb(y * np.minimum(1, t / 0.002), 1.2, 0.22, dark=9000), 0.8)
+
+
+def swoosh():
+    """He goes by: air rising and falling, with a ghostly hum bent by his speed in it."""
+    d = 0.75
+    t = sfx.tt(d)
+    u = t / d
+    air = sfx.sweep_bp(sfx.rng_of(141).normal(0, 1, len(t)), 500 + 2600 * np.sin(np.pi * u) ** 1.5, 0.6)
+    hum = np.sin(np.cumsum(TAU * (330 + 220 * np.sin(np.pi * u)) / SR)) * 0.12
+    env = np.sin(np.pi * u ** 0.7) ** 1.6
+    return sfx.norm(sfx.reverb((sfx.norm(air, 1) + hum) * env, 0.9, 0.2, dark=6000), 0.85)
+
+
+def burst():
+    """The blast out of the photo: a deep soft boom, a rush of air going outward, glitter raining down after."""
+    d = 2.4
+    t = sfx.tt(d)
+    r = sfx.rng_of(151)
+    boom = sfx.fit(sfx.drum(46, 1.4, 0.5, seed=152), len(t)) * 1.1
+    rush = sfx.sweep_lp(r.normal(0, 1, len(t)), 300 + 7000 * np.exp(-t * 4)) * np.exp(-t * 3.2) * np.minimum(1, t / 0.01)
+    y = boom + sfx.norm(rush, 0.6)
+    for i in range(26):                       # glitter: little bells falling
+        at, f = 0.15 + 1.5 * r.random() ** 1.3, 2200 * 2 ** (r.integers(0, 12) * 2 / 12)
+        tt = np.clip(t - at, 0, None)
+        y += 0.05 * np.sin(TAU * f * tt) * np.exp(-tt * 12) * (t > at)
+    chord = sum(np.sin(TAU * f * t + k) for k, f in enumerate((392, 494, 587, 784))) * 0.05 * np.minimum(1, t / 0.03) * np.exp(-t * 2)
+    return sfx.norm(sfx.soft(sfx.reverb(y + chord, 1.8, 0.25, dark=6000), 1.5), 0.95)
+
+
+def phase():
+    """His hand through somebody (or him through a van): a soft "vwoomp", hollow, with a wobble."""
+    d = 0.55
+    t = sfx.tt(d)
+    f = 190 + 260 * np.exp(-((t - 0.16) / 0.1) ** 2)
+    y = np.sin(np.cumsum(TAU * f / SR)) * (0.75 + 0.25 * np.sin(TAU * 17 * t))
+    y += 0.5 * np.sin(np.cumsum(TAU * f * 1.5 / SR))
+    air = sfx.sweep_bp(sfx.rng_of(161).normal(0, 1, len(t)), 700 + 1500 * np.sin(np.pi * t / d), 0.5)
+    env = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.3
+    return sfx.norm(sfx.reverb((y + sfx.norm(air, 0.5)) * env, 1.0, 0.3, dark=4500), 0.8)
+
+
+def blow():
+    """He blows out a candle that isn't his: a breath in, a long "fffff"."""
+    d = 0.95
+    t = sfx.tt(d)
+    r = sfx.rng_of(171).normal(0, 1, len(t))
+    inn = sfx.bp(r, 1500, 5000) * np.sin(np.pi * np.clip(t / 0.28, 0, 1)) * 0.25
+    out = sfx.bp(r[::-1], 500, 3600) * np.clip((t - 0.32) / 0.05, 0, 1) * np.clip((0.9 - t) / 0.3, 0, 1)
+    return sfx.norm(sfx.mix(sfx.norm(inn, 0.3), sfx.norm(out, 0.9)), 0.8)
+
+
+def shimmer():
+    """The candles go blue, the photo wakes: a cold rising chord with a whisper in it."""
+    d = 3.0
+    t = sfx.tt(d)
+    y = np.zeros(len(t))
+    for i, f in enumerate((587, 880, 1109, 1480, 2217)):
+        env = np.clip((t - 0.12 * i) / 0.5, 0, 1) * np.clip((d - t) / 1.4, 0, 1)
+        y += np.sin(TAU * f * t * (1 + 0.0006 * np.sin(TAU * (4 + i) * t)) + i) * env * (0.5 + 0.5 * np.sin(TAU * (2.1 + 0.7 * i) * t) ** 2) / (1 + 0.5 * i)
+    air = sfx.sweep_bp(sfx.rng_of(181).normal(0, 1, len(t)), 900 + 2200 * t / d, 0.5) * np.sin(np.pi * t / d) ** 1.4
+    return sfx.norm(sfx.reverb(y + sfx.norm(air, 0.5), 2.2, 0.35, dark=7500), 0.75)
+
+
+def crickets():
+    """The awkward silence: two crickets, taking turns, very near (a stand-in: import_crickets puts the user's own file here)."""
+    d = 3.4
+    y = np.zeros(int(d * SR))
+    pulse = int(0.016 * SR)
+    t = np.arange(pulse) / SR
+    env = np.sin(np.linspace(0, np.pi, pulse)) ** 1.4
+    for f, start, gain in ((4350, 0.05, 1.0), (4710, 0.48, 0.5)):
+        for c in range(4):
+            for p in range(4):
+                a = int((start + c * 0.82 + p * 0.031) * SR)
+                if a + pulse < len(y):
+                    y[a:a + pulse] += (np.sin(TAU * f * (1 - 0.01 * p) * t) + 0.2 * np.sin(TAU * 2 * f * t)) * env * gain
+    return sfx.norm(sfx.reverb(y, 1.0, 0.2, dark=7000), 0.8)
+
+
+CRICKETS_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'finale', 'crickets.wav')
+
+
+def import_crickets(path):
+    """--crickets <file>: the user's own cricket sound for the awkward silences. Kept (as a wav) in tools/src/finale, gitignored like his
+    songs, and used by every later run; its first 3.4 s from where it starts, faded."""
+    import subprocess
+    os.makedirs(os.path.dirname(CRICKETS_SRC), exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-ac', '1', '-ar', str(SR), CRICKETS_SRC], check=True)
+
+
+def crickets_theirs():
+    import soundfile as sf
+    y, _ = sf.read(CRICKETS_SRC, dtype='float64')
+    loud = np.abs(y) > 0.06 * np.abs(y).max()
+    y = y[max(0, int(np.argmax(loud)) - int(0.02 * SR)):][:int(3.4 * SR)]
+    return sfx.norm(sfx.fade(y, 0.01, 0.5), 0.8)
+
+
+MOURNERS = {'ting': ting, 'swoosh': swoosh, 'burst': burst, 'phase': phase, 'blow': blow, 'shimmer': shimmer,
+            'crickets': lambda: crickets_theirs() if os.path.exists(CRICKETS_SRC) else crickets(), 'wail1': wail1, 'wail2': wail2, 'wail3': wail3, 'sob': sob, 'honk': honk, 'sniff': sniff, 'gasp': gasp, 'scream': scream,
             'thud': thud, 'pop': pop}
 
 
 def main():
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    if '--crickets' in sys.argv:
+        import_crickets(sys.argv[sys.argv.index('--crickets') + 1])
+        only = ['crickets']
     sounds = geo_util.read_sounds()
     if not only or 'night' in only:
         y = night()
