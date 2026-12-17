@@ -487,5 +487,6 @@
   "voice.boss2.finale_late": {"sounds": [{"name": "papon:voice/boss2/finale_late"}]},
   "voice.boss2.finale_keys": {"sounds": [{"name": "papon:voice/boss2/finale_keys"}]},
   "voice.boss2.finale_right": {"sounds": [{"name": "papon:voice/boss2/finale_right"}]},
-  "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]}
+  "voice.boss2.finale_rental": {"sounds": [{"name": "papon:voice/boss2/finale_rental"}]},
+  "finale.night": {"category": "ambient", "sounds": [{"name": "papon:finale/night", "stream": true}]}
 }

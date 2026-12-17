@@ -93,23 +93,29 @@ public final class PaponNetwork {
 
     /** The screen fades to black over {@code in} ticks, stays black {@code hold}, and fades back over {@code out}. */
     public static void fade(ServerPlayer p, int in, int hold, int out) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Fade(in, hold, out));
+        fade(p, in, hold, out, false);
     }
 
-    public record Fade(int in, int hold, int out) {
+    /** As {@link #fade(ServerPlayer, int, int, int)}; {@code silent}: every sound fades out with the picture (and back with it). */
+    public static void fade(ServerPlayer p, int in, int hold, int out, boolean silent) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Fade(in, hold, out, silent));
+    }
+
+    public record Fade(int in, int hold, int out, boolean silent) {
         void encode(FriendlyByteBuf b) {
             b.writeVarInt(in);
             b.writeVarInt(hold);
             b.writeVarInt(out);
+            b.writeBoolean(silent);
         }
 
         static Fade decode(FriendlyByteBuf b) {
-            return new Fade(b.readVarInt(), b.readVarInt(), b.readVarInt());
+            return new Fade(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
         }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                    com.groid.papon.client.ScreenFade.start(in, hold, out)));
+                    com.groid.papon.client.ScreenFade.start(in, hold, out, silent)));
             ctx.get().setPacketHandled(true);
         }
     }

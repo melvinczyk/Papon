@@ -37,6 +37,8 @@ public class FinaleActorEntity extends TacoNpc {
     private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.INT);
     /** The ghost: the FINALE ticket's ghost is in his left hand (drawn there by the renderer). */
     private static final EntityDataAccessor<Boolean> DATA_TICKET = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The prop in a mourner's right hand (a finale prop's name: flag, hanky, flower, plate), "" for none. */
+    private static final EntityDataAccessor<String> DATA_HOLD = SynchedEntityData.defineId(FinaleActorEntity.class, EntityDataSerializers.STRING);
 
     @Nullable private Vec3 goal;
     private double speed;
@@ -56,7 +58,12 @@ public class FinaleActorEntity extends TacoNpc {
         entityData.define(DATA_CLIP, "");
         entityData.define(DATA_LOOK, 100);
         entityData.define(DATA_TICKET, false);
+        entityData.define(DATA_HOLD, "");
     }
+
+    public String holding() { return entityData.get(DATA_HOLD); }
+
+    public void hold(String prop) { entityData.set(DATA_HOLD, prop); }
 
     public boolean holdsTicket() { return entityData.get(DATA_TICKET); }
 

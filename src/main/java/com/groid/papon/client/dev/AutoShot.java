@@ -124,6 +124,9 @@ public final class AutoShot {
     /** -Pautoshot=band: El Requinto's band on a slab at 7000 7000: the item in hand, all thirteen walking in, the formation
      *  (front and side), the march, the count-in and the song, a creeper's knockout, the buffs logged, the bow home (papon_b*.png). */
     private static final boolean BAND = MODE.equals("band");
+    /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
+     *  (papon_f*.png). */
+    private static final boolean FINALE = MODE.equals("finale");
     private static int tick;
     private static final Set<String> taken = new HashSet<>();
     private static int doneAt = -1;
@@ -203,6 +206,10 @@ public final class AutoShot {
         }
         if (GLOCKE) {
             glocke(mc);
+            return;
+        }
+        if (FINALE) {
+            finale(mc);
             return;
         }
         if (TRASH) {
@@ -2151,6 +2158,29 @@ public final class AutoShot {
         if (a == 390) run("data merge entity @e[type=papon:die_glocke,limit=1,sort=nearest] {Active:0b}");
         if (a == 560) shot(mc, "g31_night_off");
         if (a == 580) mc.stop();
+    }
+
+    private static int finaleSeen = -1;
+
+    private static void finale(Minecraft mc) {
+        if (tick == 40) run("ride @s dismount", "gamemode creative", "papon finale");
+        mc.options.hideGui = false;
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.finale.Ofrenda.KEY)) {
+            if (finaleSeen > 0 && tick > finaleSeen + 60) mc.stop();
+            return;
+        }
+        int t = c.t();
+        finaleSeen = tick;
+        int[][] beats = {{80, 0}, {200, 1}, {255, 2}, {300, 3}, {350, 4}, {470, 5}, {600, 6}, {640, 7}, {680, 8}, {715, 9},
+                {745, 10}, {790, 11}, {com.groid.papon.finale.Ofrenda.CREDITS + 12, 12}, {com.groid.papon.finale.Ofrenda.WITHOUT + 16, 13},
+                {com.groid.papon.finale.Ofrenda.LOOKUP + 16, 14}, {com.groid.papon.finale.Ofrenda.MOON + 22, 15},
+                {com.groid.papon.finale.Ofrenda.LATE + 20, 16}, {com.groid.papon.finale.Ofrenda.KEYS + 16, 17},
+                {com.groid.papon.finale.Ofrenda.RIGHT + 12, 18}, {com.groid.papon.finale.Ofrenda.VAN_LOOK + 20, 19},
+                {com.groid.papon.finale.Ofrenda.WALK + 24, 20}, {com.groid.papon.finale.Ofrenda.RENTAL + 16, 21},
+                {com.groid.papon.finale.Ofrenda.START + 20, 22}, {com.groid.papon.finale.Ofrenda.DRIVE + 40, 23},
+                {com.groid.papon.finale.Ofrenda.DRIVE + 90, 24}};
+        for (int[] b : beats) if (t >= b[0] && taken.add("fin" + b[1])) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_t%d", b[1], t));
     }
 
     private static int bandAt = -1;

@@ -518,8 +518,8 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         if (driver instanceof Player p) {
             throttle = p.zza;
             steer = p.xxa;
-        } else if (driver instanceof PaponBossEntity || (driver == null && bricked)) {
-            top = driver == null ? BOSS_TOP * 0.8 : BOSS_TOP;
+        } else if (driver instanceof PaponBossEntity || driver instanceof com.groid.papon.finale.FinaleActorEntity || (driver == null && bricked)) {
+            top = driver instanceof PaponBossEntity ? BOSS_TOP : BOSS_TOP * 0.8;
             back = BOSS_REVERSE;
             accel = ACCEL * 2.2;
             turn = MAX_TURN * 1.9F;

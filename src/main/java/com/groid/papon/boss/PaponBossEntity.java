@@ -14053,11 +14053,15 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 2, 0.3, 0.1F, 0x7FB8FF);
             }
             if (deathTime == 60) for (MariachiEntity m : band(level)) m.bow();
-            if (deathTime >= BossState.DEATH.duration) {
-                List<ServerPlayer> fighters = new ArrayList<>(bossEvent.getPlayers());
-                for (ServerPlayer p : level.players()) {
-                    if (!fighters.contains(p) && !p.isSpectator() && p.distanceToSqr(this) < 64 * 64) fighters.add(p);
-                }
+            // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
+            // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
+            boolean finale = com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
+            int hold = Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
+            if (finale && deathTime == hold) {
+                for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 110, 1, true);
+            }
+            if (deathTime >= hold + (finale ? FINALE_FADE : 0)) {
+                List<ServerPlayer> fighters = deathWitnesses(level);
                 leaveArena(level);
                 // the Skyline he made out of his van stays where it is: its fob, tied to it, for whoever beat him
                 CaravanEntity car = van(level);
@@ -14067,18 +14071,34 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     spawnAtLocation(fob);
                 }
                 // back behind his counter, a changed Papon; then Gerbin's presents (and everyone back to the truck)
-                if (truck != null && portalAt != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portalAt, truck);
-                com.groid.papon.entity.npc.GerbinEntity.reward(level, home != null ? home : position(), fighters);
-                // ...and the band, out of work now, gives each of them the singer's requinto (item/RequintoItem: it hires them)
-                for (ServerPlayer p : fighters) com.groid.papon.item.RequintoItem.give(p);
+                com.groid.papon.journey.TacoLine truckAt = truck;
+                Vec3 portal = portalAt, giftAt = home != null ? home : position();
+                Runnable rewards = () -> {
+                    if (truckAt != null && portal != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portal, truckAt);
+                    com.groid.papon.entity.npc.GerbinEntity.reward(level, giftAt, fighters);
+                    // ...and the band, out of work now, gives each of them the singer's requinto (item/RequintoItem: it hires them)
+                    for (ServerPlayer p : fighters) com.groid.papon.item.RequintoItem.give(p);
+                };
                 Fx.flash(level, position().add(0, 1, 0), 2.5F);
                 Fx.smoke(level, position().add(0, 1, 0), 6, 0.8, 1.4F, 0xEDE6DA);
                 Fx.chunks(level, position().add(0, 1, 0), 16, 0.35F, Fx.POTATO, 0.6);
-                level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.HOSTILE, 2.0F, 0.6F);
-                level.playSound(null, getX(), getY(), getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.HOSTILE, 2.0F, 1.0F);
+                // no victory jingle: the finale's black and silence are the ending. Gerbin's presents after the scene, back home
+                if (!finale || fighters.isEmpty() || com.groid.papon.finale.OfrendaScene.play(level.getServer(), fighters, rewards) == null) rewards.run();
                 remove(RemovalReason.KILLED);
             }
         }
+    }
+
+    /** How long the picture and the sound take to fade out at his death, before the finale. */
+    private static final int FINALE_FADE = 50;
+
+    /** Everyone who saw him fall: his bar's players and anyone near, not spectating. */
+    private List<ServerPlayer> deathWitnesses(ServerLevel level) {
+        List<ServerPlayer> out = new ArrayList<>(bossEvent.getPlayers());
+        for (ServerPlayer p : level.players()) {
+            if (!out.contains(p) && !p.isSpectator() && p.distanceToSqr(this) < 64 * 64) out.add(p);
+        }
+        return out;
     }
 
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }

@@ -28,22 +28,27 @@ import javax.annotation.Nullable;
  * scene needs them, and again whenever {@link #VERSION} goes up (a marker block below the lot remembers which).
  *
  * <p>Act I's lot: the Taco Truck at {@link #TRUCK} (window south, shutters down, the kitchen cold), his grave in front of the
- * window as an ofrenda (three steps of planks: candles, marigolds, and on top his photo, the toque and the fake mustache: drawn by
- * the scene, finale/client/OfrendaScript), the old van parked beside the cab, and the road it leaves by, running south.
+ * window as an ofrenda (the altar and everything on it are 3dixel props the scene draws: finale/client/OfrendaScript; the set only
+ * lights it and heaps marigolds round it), the old van parked beside the cab, and the road it leaves by, running south.
  */
 public final class FinaleSet {
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
-    /** The middle of the ofrenda's top step, on the ground: the scene's anchor. */
-    public static final Vec3 ALTAR = new Vec3(4.5, 64, 7.5);
-    /** Where the photo stands (its foot) and the top of the top step. */
-    public static final Vec3 PHOTO = new Vec3(4.5, 66, 7.35);
-    /** The second step's top, where the plate and the marigold are set down. */
-    public static final double STEP2 = 65;
+    /** The altar prop's origin: the middle of its back, on the ground, against the shutters; its front faces south. The scene's anchor. */
+    public static final Vec3 ALTAR = new Vec3(4.5, 64, 7.0);
+
+    /** A spot on the altar, in its prop's pixels (tools/finale_props/altar/src/model.py SPOTS: keep in step), in the world. */
+    public static Vec3 spot(double x, double y, double z) { return ALTAR.add(x / 16, y / 16, z / 16); }
+
+    /** Where the photo stands (its foot, on the top tier). */
+    public static final Vec3 PHOTO = spot(0, 18, 3);
+    public static final Vec3 TOQUE = spot(-7, 12, 8), MUSTACHE = spot(7, 12, 8), PLATE = spot(0, 6, 13), FLOWER = spot(-10, 6, 14);
+    /** Where the ticket comes to rest: leaning on the photo's foot. */
+    public static final Vec3 TICKET = spot(3, 18, 6);
     /** The old van's parking spot beside the cab, nose to the south. */
     public static final Vec3 PARKING = new Vec3(13.5, 64, 3.5);
     /** The road out runs south down x = this. */
@@ -144,34 +149,12 @@ public final class FinaleSet {
     }
 
     private static void ofrenda(ServerLevel level) {
-        BlockState plank = Blocks.SPRUCE_PLANKS.defaultBlockState();
-        BlockState candles = ModBlocks.MUERTOS_CANDLES.get().defaultBlockState();
         BlockState marigold = ModBlocks.MUERTOS_MARIGOLD.get().defaultBlockState();
         int ox = TRUCK.getX(), oy = TRUCK.getY(), oz = TRUCK.getZ();
-        // the top step, against the shutters: two high (his photo, the toque, the mustache: drawn)
-        for (int x = 3; x <= 5; x++) {
-            set(level, ox + x, oy, oz + 7, plank);
-            set(level, ox + x, oy + 1, oz + 7, plank);
-        }
-        // the second step: candles at its ends (the plate and the marigold are set down on it in the scene)
-        for (int x = 2; x <= 6; x++) set(level, ox + x, oy, oz + 8, plank);
-        set(level, ox + 2, oy + 1, oz + 8, candles);
-        set(level, ox + 6, oy + 1, oz + 8, candles);
-        // the ground step: candles in a row, a white cloth between them, marigolds heaped at both ends
-        for (int x = 1; x <= 7; x++) {
-            boolean candle = x == 1 || x == 3 || x == 5 || x == 7;
-            set(level, ox + x, oy, oz + 9, candle ? candles : Blocks.WHITE_CARPET.defaultBlockState());
-        }
-        for (int[] p : new int[][]{{1, 8}, {7, 8}, {0, 9}, {8, 9}, {1, 10}, {7, 10}}) set(level, ox + p[0], oy, oz + p[1], marigold);
-        set(level, ox + 2, oy, oz + 10, Blocks.ORANGE_CARPET.defaultBlockState());
-        set(level, ox + 6, oy, oz + 10, Blocks.ORANGE_CARPET.defaultBlockState());
-        for (int x = 3; x <= 5; x++) set(level, ox + x, oy, oz + 10, Blocks.MAGENTA_CARPET.defaultBlockState());
-    }
-
-    /** The marigold a mourner sets down (on the second step, left of the plate). */
-    public static final BlockPos LAID_MARIGOLD = TRUCK.offset(3, 1, 8);
-
-    public static void layMarigold(ServerLevel level, boolean on) {
-        level.setBlock(LAID_MARIGOLD, on ? Blocks.POTTED_ORANGE_TULIP.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        // marigolds heaped either side of the altar and strewn in front of it
+        for (int[] p : new int[][]{{0, 7}, {0, 8}, {9, 7}, {9, 8}, {1, 10}, {8, 10}, {3, 11}}) set(level, ox + p[0], oy, oz + p[1], marigold);
+        // the candlelight the altar's candles are drawn giving (unseen light blocks round it)
+        BlockState light = Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 11);
+        for (int[] p : new int[][]{{3, 1, 8}, {6, 1, 8}, {4, 0, 10}}) set(level, ox + p[0], oy + p[1], oz + p[2], light);
     }
 }
