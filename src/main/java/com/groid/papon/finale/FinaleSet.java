@@ -32,7 +32,10 @@ import javax.annotation.Nullable;
  * lights it and heaps marigolds round it), the old van parked beside the cab, and the road it leaves by, running south.
  */
 public final class FinaleSet {
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
+    /** The level's key (in a holder: the set's places below are read by the offline simulator, which has no registries). */
+    private static final class Key {
+        static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
+    }
     /** Bumped whenever the build below changes. */
     private static final int VERSION = 2;
 
@@ -58,7 +61,7 @@ public final class FinaleSet {
     private FinaleSet() {}
 
     @Nullable
-    public static ServerLevel level(MinecraftServer server) { return server.getLevel(LEVEL); }
+    public static ServerLevel level(MinecraftServer server) { return server.getLevel(Key.LEVEL); }
 
     /** Builds the sets if they are missing or out of date. */
     public static void ensure(ServerLevel level) {

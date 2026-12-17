@@ -54,6 +54,15 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
     implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
+    // the finale's offline simulator (src/test: finale/OfrendaSimTest): checks every tick of a scene and writes its timeline for the animatic
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    systemProperty 'papon.sim.out', layout.buildDirectory.dir('finale').get().asFile.absolutePath
+    testLogging { events 'failed'; exceptionFormat 'full'; showStandardStreams = true }
 }
 
 tasks.named('processResources', ProcessResources).configure {

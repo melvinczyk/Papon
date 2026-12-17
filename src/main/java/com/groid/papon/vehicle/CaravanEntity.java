@@ -399,6 +399,9 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
 
     public boolean isEngineOn() { return entityData.get(DATA_ENGINE); }
 
+    /** A client-only copy of the van drawn as an actor (finale/client/OfrendaScript): its engine, as the scene says. */
+    public void actorEngine(boolean on) { entityData.set(DATA_ENGINE, on); }
+
     public boolean isDoorOpen() { return entityData.get(DATA_DOOR); }
 
     // ------------------------------------------------------------------ geometry
