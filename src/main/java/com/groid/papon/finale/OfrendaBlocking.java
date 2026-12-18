@@ -470,11 +470,10 @@ public final class OfrendaBlocking {
     /** He is there (from the moment he starts to push out of the photo to the end). */
     public static boolean ghostShown(float t) { return t >= Ofrenda.RISE && !pov(t); }
 
-    /** We look out of his own eyes at them (OfrendaCamera's "gawk"), at the ticket in front of him ("ticket"), or into the van's mirror
-     *  (Act II's "mirror": no reflection): he is not in the picture. */
+    /** We look out of his own eyes at them (OfrendaCamera's "gawk"), or at the ticket in front of him ("ticket"): he is not in the
+     *  picture. (Act II's mirror shot looks back at him from the mirror: what it shows him.) */
     public static boolean pov(float t) {
-        return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26
-                || t >= Ofrenda.MIRROR + 4 && t < Ofrenda.GORGEOUS - 4;
+        return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26;
     }
 
     /** The driver's door: open from when he pulls it until he is sat. */
@@ -535,13 +534,18 @@ public final class OfrendaBlocking {
     /** The old van: where its base is, which way it faces, how far it has rolled (the wheels), the engine and how long it has run. */
     /** {@code form}: how much of it there is (0 before he summons it, a little over 1 as it overshoots, then 1). */
     /** {@code pitch}: its nose up (degrees: up a hill, swinging from La Mano's grip), {@code roll}: over to its left (Act II: Road). */
-    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form, float pitch, float roll) {
+    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form, float pitch, float roll,
+                      float scale) {
         public Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form) {
-            this(at, yaw, rolled, engine, engineFor, speed, form, 0F, 0F);
+            this(at, yaw, rolled, engine, engineFor, speed, form, 0F, 0F, 1F);
         }
 
-        /** A point in van space (x to its left, z forward, as CaravanEntity.local; tipped with its pitch) in the world. */
+        /** A point in van space (x to its left, z forward, as CaravanEntity.local; tipped with its pitch; times its scale) in the
+         *  world. */
         public Vec3 local(double x, double y, double z) {
+            x *= scale;
+            y *= scale;
+            z *= scale;
             float r = yaw * Mth.DEG_TO_RAD, p = pitch * Mth.DEG_TO_RAD;
             Vec3 f = new Vec3(-Mth.sin(r), 0, Mth.cos(r)), l = new Vec3(Mth.cos(r), 0, Mth.sin(r));
             double fz = z * Mth.cos(p) - y * Mth.sin(p), uy = z * Mth.sin(p) + y * Mth.cos(p);

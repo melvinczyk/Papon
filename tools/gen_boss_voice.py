@@ -184,9 +184,9 @@ DIRECTION = {
                                'sounds.' % STAR),
     'bigger': ('animated', NATURAL + 'You are %s, correcting yourself: a quick impatient "no, no", then trying the announcement again '
                            'much bigger, booming, the first word stretched out long and grand, a ringmaster warming up.' % STAR),
-    'announce': ('excited', NATURAL + 'You are %s, bellowing the grandest announcement of your life at the top of your lungs, eyes '
-                            'shut, arms in the air: every vowel stretched out long, the voice ringing like a stadium announcer, '
-                            'carried all the way to the end of the last word.' % STAR),
+    'announce': ('excited', NATURAL + 'You are %s, bellowing the grandest announcement of your life like a boxing-ring announcer, eyes '
+                            'shut, arms in the air: the first vowel held for a whole second, "and" dragged out, the last vowel held '
+                            'longest and rising, ringing to the rafters, slow and enormous, carried all the way to its end.' % STAR),
     'wince': ('animated', NATURAL + 'You are %s, wincing at something awful you just did by accident: a sharp little "ay" through '
                           'your teeth, a guilty pause, then a sheepish, heartfelt apology.' % STAR),
     'mourning': ('animated', NATURAL + 'You are %s, delivering a mock-solemn eulogy: a hand on your heart, the voice low, trembling '
@@ -199,7 +199,8 @@ DIRECTION = {
                            'the long "ay" notes held and swooping, full of joy and vibrato, terribly over the top.' % STAR),
     'furious': ('excited', NATURAL + 'You are %s, yelling out of your car window at someone who just cut you off: outraged, '
                            'indignant, the voice cracking with fury, and cut off mid-insult on the last word.' % STAR),
-    'sulky': ('animated', NATURAL + 'You are %s, sulking after being overtaken: a jealous, grumpy mutter under your breath.' % STAR),
+    'sulky': ('animated', NATURAL + 'You are %s, sulking after being overtaken: a scornful puff of air, then a jealous, grumpy grumble, '
+                          'clearly voiced, never whispered, the pitch dropping on "off".' % STAR),
     'nervous': ('animated', NATURAL + 'You are %s, as your car starts to sputter: a nervous laugh in the voice, making light of it, '
                             'trying to sound unworried and failing.' % STAR),
     'pleading': ('animated', NATURAL + 'You are %s, begging a dead engine to start: urgent and coaxing, each "come on" more '
@@ -620,7 +621,7 @@ LINES = {
     'finale_iknow': ("...I know.", 'smug'),
     'finale_sing': ("¡Ay, ay, ay, ay! ¡Canta y no llores!", 'singing'),
     'finale_concert': ("I have a CONCERT, you little—!", 'furious'),
-    'finale_showoff': ("...Show off.", 'sulky'),
+    'finale_showoff': ("...Show off.", 'contempt'),
     'finale_ectoplasm': ("Running a little low on ectoplasm...", 'nervous'),
     'finale_comeon': ("Come on, come on, come on...", 'pleading'),
     'finale_ride': ("...I should have asked El Gigante for a ride.", 'deflated'),
@@ -691,9 +692,10 @@ SPOKEN = {
     'finale_late': "Ay!! Dios mio!! I am going to be late!!",       # in capitals "late" came out "latey"
     'finale_keys': "The keys! The KEYS! Where are the KEYS?!",
     'finale_rehearse2': "No, no. Ladies... and gentlemen...",
-    'finale_rehearse3': "Ladies and gentlemen!",
+    'finale_rehearse3': "Laaaadies... aaaand... gentlemeeeen!",
     'finale_sorry': "Ay... Lo siento, amigo.",
-    'finale_sing': "Ay, ay, ay, ay! Canta y no llores!",
+    'finale_sing': "Ayyy, ay, ay, ayyyy! Cantaaa, y no llores!",
+    'finale_showoff': "Hmph! Show off!",
     'finale_concert': "I have a concert, you little...!",
     'finale_joke': "No, no, no! It was a joke!",
     'finale_venue': "Now that... is a venue.",
@@ -956,6 +958,10 @@ def his_pitch():
     return _PITCH[0]
 
 
+# (2026-12-18, the user: Act II's voices "still sound off") lines whose vowels are held: the big announcement, the sung one
+HELD = {'finale_rehearse3', 'finale_sing'}
+
+
 def pick_finale(line, info):
     """(2026-12-17, the user: the finale's lines "flat", the thank-you "pitched up too high and dont sound like him") Of the takes
     that say the line whole and are not cut off: the one whose voice moves most (pitch range, then loudness swing), never one pitched
@@ -978,8 +984,11 @@ def pick_finale(line, info):
         err = wer(said, t['heard'])
         high = max(0.0, e['f0'] - (his_pitch() + tol))
         score = min(e['range'], 18) + 0.3 * min(e['dyn'], 24) - 4.0 * high + 1.0 * min(heard_energy(t['heard'])[0], 2) - 20 * err
+        if line in HELD:                         # the held, stretched ones: the longer the better
+            score += 4.0 * t.get('seconds', 0)
         # ("I'm" for "I am" is a fifth of a short line: allowed; a word wrong is paid for in the score)
-        cands.append(((t.get('sim') or 1) < gate, t['clipped'], err > 0.25, high > 4, -score, k))
+        # (2026-12-18) a whisper (no voiced pitch at all: "...Show off." came out breathed) never wins
+        cands.append(((t.get('sim') or 1) < gate, t['clipped'], err > 0.25, e['f0'] == 0, high > 4, -score, k))
     if not cands:
         return None, None
     best = min(cands)

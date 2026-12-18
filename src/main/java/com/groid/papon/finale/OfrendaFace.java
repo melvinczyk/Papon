@@ -123,6 +123,17 @@ public final class OfrendaFace {
                 .put(Ofrenda.LOOKUP, "wistful").put(Ofrenda.BLANK, "blank").put(Ofrenda.LATE - 3, "frantic").put(Ofrenda.KEYS, "panic")
                 .put(Ofrenda.REMEMBER, "realize").put(Ofrenda.RIGHT, "sheepish").put(Ofrenda.GENEROUS, "grand").put(Ofrenda.GENEROUS + 32, "regret").put(Ofrenda.CORNER, "deadpan")
                 .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.SUMMON - 10, "showman").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "smug").put(Ofrenda.CLIMB, "blank").put(Ofrenda.BOARD, "regret").put(Ofrenda.START - 6, "deflated");
+        // Act II (2026-12-18, the user: "keep him extra and expressive"; his face had sat on "deflated" the whole road)
+        MOOD.put(Ofrenda.ROAD + 40, "wistful").put(Ofrenda.REHEARSE - 8, "grand").put(Ofrenda.REHEARSE2 - 4, "showman").put(Ofrenda.REHEARSE3 - 2, "bliss")
+                .put(Ofrenda.PIG_SEEN, "startled").put(Ofrenda.HONK_PIG, "frantic").put(Ofrenda.STOP, "disbelief").put(Ofrenda.SORRY - 4, "sad")
+                .put(Ofrenda.YOUNG, "regret").put(Ofrenda.DELICIOUS - 2, "pondering").put(Ofrenda.PIG_RISE + 10, "startled").put(Ofrenda.PIG_SIT, "puzzled")
+                .put(Ofrenda.GO, "deadpan").put(Ofrenda.MIRROR, "vain").put(Ofrenda.HONESTLY - 2, "expectant").put(Ofrenda.OINK + 4, "flattered")
+                .put(Ofrenda.IKNOW - 2, "smug").put(Ofrenda.RADIO, "delighted").put(Ofrenda.SING - 2, "beaming").put(Ofrenda.JOCKEY + 6, "startled")
+                .put(Ofrenda.CONCERT - 2, "outrage").put(Ofrenda.SHOWOFF - 4, "disappointed").put(Ofrenda.HILL, "showman").put(Ofrenda.ECTO - 2, "sheepish")
+                .put(Ofrenda.STALL, "panic").put(Ofrenda.COMEON - 2, "pleading").put(Ofrenda.RIDE - 4, "deflated").put(Ofrenda.RUMBLE, "puzzled")
+                .put(Ofrenda.GIGANTE - 2, "realize").put(Ofrenda.HAND, "startled").put(Ofrenda.JOKE - 2, "frantic").put(Ofrenda.GRAB + 10, "panic")
+                .put(Ofrenda.SET - 10, "blank").put(Ofrenda.FLING, "frantic").put(Ofrenda.STOP2, "blank").put(Ofrenda.GRACIAS - 4, "deadpan")
+                .put(Ofrenda.REVEAL + 6, "adoring").put(Ofrenda.VENUE - 2, "beaming");
     }
 
     // ------------------------------------------------------------------ theirs
@@ -297,6 +308,19 @@ public final class OfrendaFace {
         if (t >= Ofrenda.TIME && t < Ofrenda.LOOKUP) return OfrendaBlocking.ghost(t).local(0.9, -0.5, 0.8);             // his bare wrist
         if (t >= Ofrenda.LOOKUP && t < Ofrenda.BLANK) return OfrendaBlocking.face(t).add(0, 40, 6);
         if (t >= Ofrenda.VAN_LOOK && t < Ofrenda.BOARD) return OfrendaBlocking.van(t).local(0, 1.2, 0);
+        if (t >= Ofrenda.ROAD) {
+            // on the road: his eyes on the road, but where the story is: the pig behind, the mirror, the pig's ghost, the hand, the venue
+            OfrendaBlocking.Van v = Road.van(t);
+            if (t >= Ofrenda.SORRY - 4 && t < Ofrenda.DELICIOUS) return v.local(0.6, 1.4, -8);
+            if (t >= Ofrenda.PIG_RISE + 10 && t < Ofrenda.GO) return Road.pigGhost(t).at().add(0, 0.7, 0);
+            if (t >= Ofrenda.MIRROR && t < Ofrenda.HONESTLY - 4) return v.local(0, 1.72, 1.55);
+            if (t >= Ofrenda.HONESTLY - 4 && t < Ofrenda.RADIO) return Road.pigGhost(t).at().add(0, 0.7, 0);
+            if (t >= Ofrenda.JOCKEY + 6 && t < Ofrenda.SHOWOFF + 20) return Road.jockey(t).at().add(0, 0.8, 0);
+            if (t >= Ofrenda.HAND && t < Ofrenda.STOP2) return Road.hand(t).wrist();
+            if (t >= Ofrenda.REVEAL) return FinaleSet.VENUE_DOORS.add(0, 6, 0);
+            if (t >= Ofrenda.REHEARSE3 - 2 && t < Ofrenda.PIG_SEEN) return v.local(0, 8, 10);
+            return v.local(0, 1.3, 14);
+        }
         return camera;
     }
 

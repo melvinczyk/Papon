@@ -646,6 +646,15 @@ def seat(name, length, lively=0.3):
     a = ghost(name, length, 'hold', [(0, TUCKED, None), (length, TUCKED, None)], trail=-16, lively=lively)
     for side in ('r', 'l'):
         a.scale('wing_' + side, [(0, [0.5, 0.5, 0.5])], 'lin')
+    # (2026-12-18, the user: Act II "awful") he is all head: leaning his torso forward tips his face to the floor, and in the
+    # windscreen shots we saw the top of his head ("...Show off.", the ectoplasm, the ride): his forward leans at the wheel halved
+    rot = a.rot
+
+    def upright(bone, keys, *rest):
+        if bone == 'torso':
+            keys = [(k[0], [k[1][0] * 0.45 if k[1][0] > 0 else k[1][0], k[1][1], k[1][2]]) + tuple(k[2:]) for k in keys]
+        return rot(bone, keys, *rest)
+    a.rot = upright
     return a
 
 

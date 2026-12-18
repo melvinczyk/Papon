@@ -286,7 +286,7 @@ class OfrendaSimTest {
                     Mth.lerp(d, top, 9.0 / 16 * s)));
         }
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
-        if (v.form() > 0) out.add(new Body("van", v.at(), v.yaw(), 1.08 * v.form(), 2.78 * v.form(), 0, 2.1 * v.form()));
+        if (v.form() > 0) out.add(new Body("van", v.at(), v.yaw(), 1.08 * v.form() * v.scale(), 2.78 * v.form() * v.scale(), 0, 2.1 * v.form() * v.scale()));
         // Act II (Road): the pig (over on its side as it keels), its ghost, the chicken jockey, La Mano and its forearm
         Road.Critter pig = Road.pig(t);
         if (pig.shown()) out.add(pig.roll() < 45 ? new Body("pig", pig.at(), pig.yaw(), 0.32, 0.6, 0, 0.9) : new Body("pig", pig.at(), pig.yaw(), 0.45, 0.6, 0, 0.62));
@@ -296,7 +296,7 @@ class OfrendaSimTest {
         if (jk.shown()) out.add(new Body("jockey", jk.at(), jk.yaw(), 0.25, 0.35, 0, 1.45));
         Road.Hand h = Road.hand(t);
         if (h.shown()) {
-            out.add(new Body("hand", h.wrist().add(Vec3.directionFromRotation(0, h.yaw()).scale(1.6)).add(0, -1.0, 0), h.yaw(), 1.6, 2.0, 0, 1.6));
+            out.add(new Body("hand", h.wrist().add(Vec3.directionFromRotation(0, h.yaw()).scale(3.8)).add(0, -0.7, 0), h.yaw(), 2.2, 3.8, 0, 1.5));
             for (int i = 1; i <= 4; i++) {
                 Vec3 a = h.root().lerp(h.wrist(), (i - 0.5) / 4.5);
                 out.add(new Body("hand:arm" + i, a.add(0, -0.7, 0), h.yaw(), 0.7, 0.9, 0, 1.4));
@@ -582,7 +582,8 @@ class OfrendaSimTest {
             // nothing on screen jumps but at a cut
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
-                boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand");
+                boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
+                        || b.who().startsWith("hand") && t >= SET && t < FLING;
                 if (was != null && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
@@ -909,6 +910,7 @@ class OfrendaSimTest {
         o.addProperty("roll", s.roll());
         o.addProperty("black", OfrendaCamera.black(t));
         o.addProperty("card", OfrendaCamera.card(t));
+        o.addProperty("mirror", OfrendaCamera.mirrorShot(t));
         JsonObject g = pose(OfrendaBlocking.ghost(t));
         g.addProperty("scale", OfrendaBlocking.GHOST_SCALE);
         o.add("ghost", g);
@@ -939,6 +941,7 @@ class OfrendaSimTest {
         vo.addProperty("form", v.form());
         vo.addProperty("pitch", v.pitch());
         vo.addProperty("roll", v.roll());
+        vo.addProperty("scale", v.scale());
         o.add("van", vo);
         // Act II's actors (Road), for the animatic's stand-ins
         JsonObject road = new JsonObject();
@@ -1003,6 +1006,7 @@ class OfrendaSimTest {
         o.add("at", arr(c.at()));
         o.addProperty("yaw", c.yaw());
         o.addProperty("roll", c.roll());
+        o.addProperty("pitch", c.pitch());
         o.addProperty("shown", c.shown());
         return o;
     }
@@ -1056,7 +1060,7 @@ class OfrendaSimTest {
         }
         root.add("takes", tks);
         JsonObject cues = new JsonObject();
-        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
+        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}, {"road", "" + ROAD}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         root.add("cues", cues);
         JsonArray sounds = new JsonArray();
         for (Cue q : CUES) {

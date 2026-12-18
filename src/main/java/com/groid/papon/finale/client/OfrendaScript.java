@@ -67,6 +67,12 @@ public final class OfrendaScript {
     @Nullable private static FinaleActorEntity ghost;
     private static final Map<Mourner, FinaleActorEntity> MOURNERS = new EnumMap<>(Mourner.class);
     @Nullable private static CaravanEntity van;
+    // Act II's road: a vanilla pig (and its ghost, the same pig drawn blue and see-through), the porkchop it drops, the chicken jockey
+    @Nullable private static net.minecraft.world.entity.animal.Pig pig;
+    @Nullable private static net.minecraft.world.entity.item.ItemEntity chop;
+    @Nullable private static net.minecraft.world.entity.animal.Chicken chicken;
+    @Nullable private static net.minecraft.world.entity.monster.Zombie rider;
+    private static float walkedAt;
     @Nullable private static Object castIn;
 
     private static void cast() {
@@ -83,12 +89,22 @@ public final class OfrendaScript {
         }
         van = ModEntities.CARAVAN.get().create(level);
         if (van != null) van.setGhost(true);
+        pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+        chop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PORKCHOP));
+        chicken = net.minecraft.world.entity.EntityType.CHICKEN.create(level);
+        rider = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        if (rider != null) rider.setBaby(true);
+        if (rider != null && chicken != null) rider.startRiding(chicken, true);
     }
 
     private static void uncast() {
         castIn = null;
         ghost = null;
         van = null;
+        pig = null;
+        chop = null;
+        chicken = null;
+        rider = null;
         MOURNERS.clear();
     }
 
@@ -116,13 +132,18 @@ public final class OfrendaScript {
     private static void say(String line, float t) {
         ResourceLocation id = PaponMod.id("voice.boss2." + line);
         Vec3 at = OfrendaBlocking.face(t);
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, VOICE, 1.0F, RANDOM, false, 0,
-                SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false));
+        // (2026-12-18, the user: Act II's voices "still sound off": "NO NO NO, it was a JOKE!" was said 22 blocks off, a whisper) on
+        // the road the camera is anywhere from his window to a hill away: his lines are the film's dialogue, heard as from the seat
+        boolean road = t >= com.groid.papon.finale.Ofrenda.ROAD;
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, road ? ROAD_VOICE : VOICE, 1.0F, RANDOM,
+                false, 0, road ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, road));
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
     /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */
     private static final float VOICE = 1.6F;
+    /** On the road: not by distance, as near as his voice in Act I's close shots. */
+    private static final float ROAD_VOICE = 0.9F;
 
     /** Where a cue's sound comes from. */
     private static Vec3 source(String who, float t) {
@@ -254,6 +275,7 @@ public final class OfrendaScript {
         float time = c.time(partial);
         float flash = OfrendaFx.flash(time);
         if (flash > 0.004F) g.fill(0, 0, w, h, ((int) (Math.min(1, flash) * 255) & 0xFF) << 24 | 0xC8EBFF);
+        if (OfrendaCamera.mirrorShot(time) > 0) mirrorFrame(g, w, h);
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
         float card = OfrendaCamera.card(time);
@@ -266,6 +288,21 @@ public final class OfrendaScript {
             int a = Math.max(4, (int) (card * 255));
             g.drawString(font, text, -font.width(text) / 2, -4, (a << 24) | 0xFFFFFF, false);
             g.pose().popPose();
+        }
+    }
+
+    /** The rear-view mirror's frame round the picture: dark plastic, a wide window with round ends, a thin bright rim of glass. */
+    static void mirrorFrame(net.minecraft.client.gui.GuiGraphics g, int w, int h) {
+        int ww = (int) (w * 0.8), wh = (int) (h * 0.5), x0 = (w - ww) / 2, y0 = (h - wh) / 2, r = wh / 2;
+        int body = 0xFF15181C, rim = 0x60C8E0FF;
+        for (int y = 0; y < h; y++) {
+            int dy = y - (y0 + r), half = y < y0 || y >= y0 + wh ? -1 : (int) Math.sqrt(Math.max(0, r * r - dy * dy));
+            if (half < 0) { g.fill(0, y, w, y + 1, body); continue; }
+            int a = x0 + r - half, b = x0 + ww - r + half;
+            g.fill(0, y, a, y + 1, body);
+            g.fill(b, y, w, y + 1, body);
+            g.fill(a, y, a + 1, y + 1, rim);
+            g.fill(b - 1, y, b, y + 1, rim);
         }
     }
 
@@ -330,7 +367,7 @@ public final class OfrendaScript {
         if (van != null && v.form() > 0) {
             CaravanEntity car = van;
             // nose up a hill (Act II) or swinging from La Mano's grip: the whole van tipped round its feet (Actor's tilt: + is nose down)
-            Actor.draw(car, v.at(), v.yaw(), 1F, time, LightTexture.FULL_BRIGHT, -v.pitch(), pose, buffers, cam, e -> {
+            Actor.draw(car, v.at(), v.yaw(), v.scale(), time, LightTexture.FULL_BRIGHT, -v.pitch(), pose, buffers, cam, e -> {
                 car.actorTint = VAN_TINT;
                 car.setSquash(v.form());
                 car.actorEngine(v.engine());
@@ -341,7 +378,73 @@ public final class OfrendaScript {
             });
         }
         if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);
+        if (time >= ROAD) road(time, pose, buffers, cam);
         FinaleFx.draw(time, pose, buffers, cam);
+    }
+
+    /** Act II's animals, from {@link com.groid.papon.finale.Road}: the pig on the road, the porkchop, the pig's ghost, the chicken jockey. */
+    private static void road(float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
+        float dt = Math.max(0, Math.min(2, time - walkedAt));
+        walkedAt = time;
+        var p = com.groid.papon.finale.Road.pig(time);
+        if (pig != null && p.shown()) {
+            pig.walkAnimation.update(0.35F * dt, 1F);
+            Actor.draw(pig, p.at(), p.yaw(), 1F, time, Actor.light(p.at()), p.pitch(), pose, buffers, cam, null);
+        }
+        var k = com.groid.papon.finale.Road.porkchop(time);
+        if (chop != null && k.shown()) Actor.draw(chop, k.at(), k.yaw(), 1.4F, time, Actor.light(k.at()), 0F, pose, buffers, cam, null);
+        var j = com.groid.papon.finale.Road.jockey(time);
+        if (chicken != null && rider != null && j.shown()) {
+            chicken.walkAnimation.update(0.9F * dt, 1F);
+            rider.walkAnimation.update(0.6F * dt, 1F);
+            int light = Actor.light(j.at());
+            Actor.draw(chicken, j.at(), j.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
+            double ry = Math.toRadians(j.yaw());
+            Actor.draw(rider, j.at().add(-0.1 * Math.sin(ry), 0.35, 0.1 * Math.cos(ry)), j.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
+        }
+        LaMano.draw(com.groid.papon.finale.Road.hand(time), pose, buffers, cam);
+        var h = com.groid.papon.finale.Road.pigGhost(time);
+        if (pig != null && h.shown()) {
+            // the same pig, blue and see-through like him (FinaleActorRenderer's ghost tint), full bright
+            pose.pushPose();
+            pose.translate(h.at().x - cam.x, h.at().y - cam.y, h.at().z - cam.z);
+            if (h.pitch() != 0) {
+                double ry = Math.toRadians(h.yaw());
+                pose.mulPose(new org.joml.Quaternionf().fromAxisAngleDeg((float) Math.cos(ry), 0F, (float) Math.sin(ry), h.pitch()));
+            }
+            pig.setPos(h.at());
+            pig.setYRot(h.yaw());
+            pig.yRotO = pig.yBodyRot = pig.yBodyRotO = pig.yHeadRot = pig.yHeadRotO = h.yaw();
+            pig.tickCount = (int) time;
+            MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(PIG_SKIN)), 0.62F, 0.86F, 1F, 0.8F);
+            try {
+                Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pig).render(pig, h.yaw(), time - (float) Math.floor(time), pose, blue, LightTexture.FULL_BRIGHT);
+            } catch (Throwable ignored) {
+                // no ghost pig rather than no scene
+            } finally {
+                pose.popPose();
+            }
+        }
+    }
+
+    private static final ResourceLocation PIG_SKIN = new ResourceLocation("textures/entity/pig/pig.png");
+
+    /** Every vertex's colour multiplied (the models write colour through the one bulk call). */
+    private record Tinted(com.mojang.blaze3d.vertex.VertexConsumer to, float r, float g, float b, float a) implements com.mojang.blaze3d.vertex.VertexConsumer {
+        @Override public void vertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            to.vertex(x, y, z, red * r, green * g, blue * b, alpha * a, u, v, overlay, light, nx, ny, nz);
+        }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer vertex(double x, double y, double z) { to.vertex(x, y, z); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer color(int red, int green, int blue, int alpha) {
+            to.color((int) (red * r), (int) (green * g), (int) (blue * b), (int) (alpha * a)); return this;
+        }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv(float u, float v) { to.uv(u, v); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u, int v) { to.overlayCoords(u, v); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u, int v) { to.uv2(u, v); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer normal(float x, float y, float z) { to.normal(x, y, z); return this; }
+        @Override public void endVertex() { to.endVertex(); }
+        @Override public void defaultColor(int red, int green, int blue, int alpha) { to.defaultColor(red, green, blue, alpha); }
+        @Override public void unsetDefaultColor() { to.unsetDefaultColor(); }
     }
 
     private static void drawGhost(OfrendaBlocking.Pose g, float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {

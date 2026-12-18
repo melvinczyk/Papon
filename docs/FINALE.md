@@ -198,7 +198,7 @@ cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 
 ---
 
-## 6. Act II: The road (2026-12-17: in the simulator, not yet run in game)
+## 6. Act II: The road (2026-12-17; polished 2026-12-18: in the simulator, not yet run in game)
 
 The user, 2026-12-17: *"Keep it funny, it doesnt have to be short, this is just the ride to the venue"*: the van struggles (*"Running a
 little low on ectoplasm"*), he checks his hair, he runs over a pig, more gags on the way. Then: *"Maybe make a reference to El Gigante,
@@ -258,10 +258,23 @@ step: `ground(z)`), paved and built to the half block (slabs); the stall at 420;
 top, doors in the middle of its front under a marquee; a paved forecourt and lot in front (room for the line, the rope, the cars, the
 bouncers: Act III). Its details (neon FINALE sign, searchlights, a stage door, the basement window) are still to come.
 
-**Still to do:** the voice lines (19 new: `gen_boss_voice` `finale_*`, his plain voice; *"¡Ay, ay, ay, ay!"* sung), drawing the new
-actors in game (the pig and its ghost: the pig's own model, his blue ghost treatment; the chicken jockey; the porkchop; La Mano: El
-Gigante's hand and forearm with its Catrín cuff, earth bursting where it comes up), his ghost tipped with the van on the hill (his pose has
-no pitch yet), his faces for Act II (`OfrendaFace`), the venue's details and lights, the animatic's new actors, then a run in game.
+**Polish pass (2026-12-18, the user: "awful, it doesn't fit together coherently and the voices still sound off").** The van on the road is
+his size (`Road.VAN_SCALE` = the ghost's 1.3: his head stood out of its roof). He sits up at the wheel (`gen_finale_anims.seat` halves
+every forward lean: the windscreen shots showed his scalp). His face plays the road (`OfrendaFace` Act II moods from the rehearsal's
+bliss to the venue's beaming; his eyes on the road, the pig behind him, the mirror, the pig's ghost, the jockey, the hand, the venue).
+The ghost pig sits up like a dog in a car, hooves on the dash, so it is in every two-shot. The rear-view mirror shot is its picture in a
+mirror frame (`OfrendaCamera.mirrorShot`, `OfrendaScript.mirrorFrame`): the cab behind him, the pig's ghost in it. A close-up of the pig
+for its *"oink"* (`OfrendaCamera` oink). The road's lines play unattenuated (`ROAD_VOICE`): 22 blocks off, *"NO NO NO, it was a
+JOKE!"* was nearly silent. The set: a lamp post every 24 blocks on the road's east side, the venue dressed (marquee lights, a lit lobby,
+**FINALE** in red blocks on a white sign in a light frame, lit windows, corner towers with sea lanterns, a red carpet), two searchlights
+from its towers (`OfrendaFx.road`), ectoplasm exhaust from the stall, earth bursting where La Mano comes up, dust where the van lands.
+32 takes; the simulator passes. Drawn in game: the pig, the porkchop (a dropped item), the chicken jockey (vanilla models), the
+pig's ghost (the pig, blue and see-through: `OfrendaScript.Tinted`), La Mano (`client/LaMano`, the animatic's shapes:
+`tools/finale_mobs.hand`). Voices: *"Laaaadies... aaaand... gentlemeeeen!"* and the sung *"¡Ayyy, ay, ay, ayyyy!"* held
+(`gen_boss_voice.HELD` picks the longest), *"Pfff. Show off."* voiced (it was a whisper), the flat lines given more takes.
+
+**Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
+then a run in game.
 
 ## 15. Open questions (my default in brackets)
 

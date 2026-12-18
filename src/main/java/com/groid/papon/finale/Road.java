@@ -13,6 +13,10 @@ import static com.groid.papon.finale.Ofrenda.*;
  * La Mano carries it between the stall and the crest. The pig, its ghost, the chicken jockey and the hand are here too.
  */
 public final class Road {
+    /** (2026-12-18, the user: Act II "doesnt even fit together") On the road the ghost van is his size (his ghost is x1.3: in the
+     *  plain van his head stood out of its roof); Act I's van is the plain one, and the cut to the road hides the change. */
+    public static final float VAN_SCALE = OfrendaBlocking.GHOST_SCALE;
+
     private Road() {}
 
     private static final int T0 = ROAD, N = END - ROAD + 2;
@@ -140,7 +144,7 @@ public final class Road {
         }
         double rolled = OfrendaBlocking.rolled(ROAD - DRIVE) + (along(t) - along(T0));
         boolean engine = !(t >= STALL && t < GRAB) && !(t >= STOP2 + 20 && t < COAST);
-        return new Van(at, yaw, rolled, engine, Math.max(0, t - START), sp, 1F, pitch, roll);
+        return new Van(at, yaw, rolled, engine, Math.max(0, t - START), sp, 1F, pitch, roll, VAN_SCALE);
     }
 
     // ------------------------------------------------------------------ him at the wheel
@@ -171,7 +175,10 @@ public final class Road {
     // ------------------------------------------------------------------ the pig, its ghost, the jockey
 
     /** A small actor: feet at {@code at}, facing {@code yaw}, over on its side by {@code roll} degrees, there or not. */
-    public record Critter(Vec3 at, float yaw, float roll, boolean shown) {}
+    public record Critter(Vec3 at, float yaw, float roll, boolean shown, float pitch) {
+        /** pitch: + is nose up (the pig's ghost sits up on its seat, front hooves on the dash) */
+        public Critter(Vec3 at, float yaw, float roll, boolean shown) { this(at, yaw, roll, shown, 0F); }
+    }
 
     /** The pig: in the road from the start of the act, facing the van; it freezes in the lamps; the van goes through it; it stands
      *  there... and keels over (KEEL), gone in a puff at POOF (the porkchop then lies where it fell). */
@@ -210,7 +217,10 @@ public final class Road {
         double hide = 0.75 * OfrendaBlocking.Cam01.window(t, PIG_HIDE, PIG_HIDE + 10, PIG_BACK - 6, PIG_BACK + 4);
         // flung: pressed back flat into its seat with him
         double back = flung(t) ? 0.15 * (1 - ramp(t, FLING, STOP2)) : 0;
-        return new Critter(v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y - hide, SEAT_Z() - back), v.yaw() + (float) (28 * OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 12, IKNOW + 8, IKNOW + 20)), 0F, true);
+        // (2026-12-18) sat up like a dog in a car, front hooves on the dash, so it shows over it in every shot of the two of them
+        double up = 1 - hide / 0.75;
+        return new Critter(v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y + 0.28 * up - hide, SEAT_Z() + 0.1 - back),
+                v.yaw() + (float) (28 * OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 12, IKNOW + 8, IKNOW + 20)), 0F, true, (float) (32 * up));
     }
 
     /** The chicken jockey: up from behind on his side (east), level with his window for his yell, then away up the road. */
@@ -242,7 +252,8 @@ public final class Road {
         Vec3 stall = drive(GRAB - 12);
         double g0 = FinaleSet.ground(stall.z);
         // out of the field (overshooting), up over it; across over the van; down round it; with it; off it, round behind it; the flick
-        Vec3 out = new Vec3(OUT_X, g0 + 9.5, stall.z - 1), over = stall.add(3.4, 5.2, 0), round = v.at().add(2.6, 2.4, 0);
+        // (2026-12-18) sized to the van it lifts (his size on the road): the palm across its roof, the fingers over its far side
+        Vec3 out = new Vec3(OUT_X, g0 + 9.5, stall.z - 1), over = stall.add(4.4, 7.4, 0), round = v.local(1.6, 2.55, 0);
         Vec3 w;
         float yaw = 90F;
         if (t < HAND + HAND_T) {
@@ -254,7 +265,7 @@ public final class Road {
         else if (t < SET) w = round;
         else {
             Van set = OfrendaBlocking.van(SET);
-            Vec3 lift = set.at().add(2.6, 4.6, 0), behind = set.at().add(0.4, 1.0, -5.6), after = behind.add(0, 1.4, 1.2);
+            Vec3 lift = set.local(1.6, 4.6, 0), behind = set.at().add(0.3, 1.4, -10.4), after = behind.add(0, 1.4, 1.2);
             if (t < SET + 10) w = round.lerp(lift, ramp(t, SET, SET + 10));
             else if (t < FLING - 4) { w = lift.lerp(behind, ramp(t, SET + 10, FLING - 4)); yaw = (float) Mth.lerp(ramp(t, SET + 10, FLING - 4), 90, 0); }
             else if (t < SINK) { w = behind.lerp(after, ramp(t, FLING, FLING + 12)); yaw = 0F; }
@@ -264,7 +275,7 @@ public final class Road {
         double flick = ramp(t, FLING - 1, FLING + 2);
         double thumb = OfrendaBlocking.Cam01.window(t, FLING + 10, FLING + 16, SINK - 4, SINK + 4);
         // its forearm out of the ground, a way back from the wrist (away from where its fingers point)
-        Vec3 back = Vec3.directionFromRotation(0, yaw).scale(-7.5);
+        Vec3 back = Vec3.directionFromRotation(0, yaw).scale(-9.0);
         Vec3 root = new Vec3(w.x + back.x, 0, w.z + back.z);
         root = new Vec3(root.x, FinaleSet.ground(root.z), root.z);
         return new Hand(w, yaw, grip, flick, thumb, root, shown);

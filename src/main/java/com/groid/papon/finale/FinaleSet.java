@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -133,7 +133,67 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:polished_blackstone_bricks", dx0, y0 + 5, VENUE_Z0, dx1, y1, VENUE_Z0));
         l.add(new Piece("minecraft:smooth_quartz", VENUE_X0, y1 + 1, VENUE_Z0, VENUE_X1, y1 + 1, VENUE_Z1));
         l.add(new Piece("minecraft:dark_oak_slab", dx0 - 4, y0 + 5, VENUE_Z0 - 4, dx1 + 4, y0 + 5, VENUE_Z0 - 1));
+        // (2026-12-18, the user: Act II "awful... doesnt even fit together") a venue that reads as one from the road: the marquee's
+        // lit edge, the doors glowing warm from inside, a lit sign over them that says FINALE, rows of lit windows, two towers at its
+        // front corners with lamps on top (the searchlights stand on them: OfrendaFx.road), a red carpet up to the doors
+        int cx = (int) ROAD_X;
+        l.add(new Piece("minecraft:glowstone", dx0 - 4, y0 + 4, VENUE_Z0 - 4, dx1 + 4, y0 + 4, VENUE_Z0 - 4));
+        l.add(new Piece("minecraft:ochre_froglight", dx0, y0, VENUE_Z0 + 3, dx1, y0 + 4, VENUE_Z0 + 3));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", cx - 16, y1 + 1, VENUE_Z0, cx + 16, y1 + 4, VENUE_Z0));
+        // the sign: a white board framed in bulbs, the word in red
+        int sy0 = y0 + 7, sy1 = y0 + 15, sx0 = cx - 14, sx1 = cx + 14, sz = VENUE_Z0 - 1;
+        l.add(new Piece("minecraft:white_concrete", sx0, sy0, sz, sx1, sy1, sz));
+        for (int x = sx0 - 1; x <= sx1 + 1; x++) {
+            String b = (x & 1) == 0 ? "minecraft:glowstone" : "minecraft:yellow_concrete";
+            l.add(new Piece(b, x, sy0 - 1, sz, x, sy0 - 1, sz));
+            l.add(new Piece(b, x, sy1 + 1, sz, x, sy1 + 1, sz));
+        }
+        for (int y = sy0; y <= sy1; y++) {
+            String b = (y & 1) == 0 ? "minecraft:glowstone" : "minecraft:yellow_concrete";
+            l.add(new Piece(b, sx0 - 1, y, sz, sx0 - 1, y, sz));
+            l.add(new Piece(b, sx1 + 1, y, sz, sx1 + 1, y, sz));
+        }
+        letters(l, "FINALE", cx, sy0 + 2, sz - 1, "minecraft:red_concrete");
+        // lit windows on its front and sides
+        for (int x = VENUE_X0 + 3; x <= VENUE_X1 - 4; x += 5) {
+            if (x > sx0 - 4 && x < sx1 + 2) continue;
+            for (int wy : new int[]{y0 + 3, y0 + 10}) l.add(new Piece("minecraft:ochre_froglight", x, wy, VENUE_Z0, x + 1, wy + 3, VENUE_Z0));
+        }
+        for (int z = VENUE_Z0 + 4; z <= VENUE_Z1 - 4; z += 6)
+            for (int x : new int[]{VENUE_X0, VENUE_X1}) l.add(new Piece("minecraft:ochre_froglight", x, y0 + 8, z, x, y0 + 11, z + 1));
+        // the towers at the front corners, a lamp on each
+        for (int x : new int[]{VENUE_X0, VENUE_X1}) {
+            l.add(new Piece("minecraft:polished_blackstone", x - 1, y0, VENUE_Z0 - 1, x + 1, y1 + 6, VENUE_Z0 + 1));
+            l.add(new Piece("minecraft:sea_lantern", x, y1 + 7, VENUE_Z0, x, y1 + 7, VENUE_Z0));
+        }
+        l.add(new Piece("minecraft:red_carpet", cx - 1, TOP, (int) Z_PARK + 10, cx + 1, TOP, VENUE_Z0 - 1));
+        // lamp posts along the road's east side (every 24 blocks, the hill's included) and round the lot: the night needs its lights,
+        // and passing them is how fast the van goes
+        for (int z = LOT_END + 12; z < VENUE_Z0 - 4; z += 24) {
+            int top = (int) Math.round(ground(z + 0.5));
+            if (z >= Z_CREST + 40) top = TOP;
+            l.add(new Piece("minecraft:dark_oak_fence", ROAD_X1 + 2, top, z, ROAD_X1 + 2, top + 2, z));
+            l.add(new Piece("minecraft:lantern", ROAD_X1 + 2, top + 3, z, ROAD_X1 + 2, top + 3, z));
+        }
         return l;
+    }
+
+    /** A word in blocks, 3 x 5 letters a block apart, centred on {@code cx}, its foot at {@code y}, on the plane z. */
+    private static void letters(java.util.List<Piece> l, String word, int cx, int y, int z, String block) {
+        java.util.Map<Character, String[]> font = java.util.Map.of(
+                'F', new String[]{"###", "#..", "##.", "#..", "#.."}, 'I', new String[]{"###", ".#.", ".#.", ".#.", "###"},
+                'N', new String[]{"#.#", "###", "###", "#.#", "#.#"}, 'A', new String[]{".#.", "#.#", "###", "#.#", "#.#"},
+                'L', new String[]{"#..", "#..", "#..", "#..", "###"}, 'E', new String[]{"###", "#..", "##.", "#..", "###"});
+        int x0 = cx + (word.length() * 4 - 1) / 2;          // read from the road (north, looking south): left to right is east to west
+        for (int i = 0; i < word.length(); i++) {
+            String[] g = font.get(word.charAt(i));
+            for (int r = 0; r < 5; r++)
+                for (int c = 0; c < 3; c++)
+                    if (g[r].charAt(c) == '#') {
+                        int x = x0 - i * 4 - c;
+                        l.add(new Piece(block, x, y + 4 - r, z, x, y + 4 - r, z));
+                    }
+        }
     }
 
     private FinaleSet() {}

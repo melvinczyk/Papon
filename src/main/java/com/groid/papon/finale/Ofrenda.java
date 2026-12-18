@@ -166,7 +166,7 @@ public final class Ofrenda {
     /** The mirror: he tips it to himself and leans in; no reflection (the pig's is there). "...Still gorgeous." To the pig: "Tell me
      *  honestly." It looks at him; an oink. "...I know." */
     public static final int MIRROR = GO + 44, GORGEOUS = MIRROR + 74, HONESTLY = GORGEOUS + len("finale_gorgeous", 40) + 18,
-            OINK = HONESTLY + len("finale_honestly", 36) + 12, IKNOW = OINK + 18;
+            OINK = HONESTLY + len("finale_honestly", 36) + 12, IKNOW = OINK + 30;
     /** The radio: a crackle and nothing (RADIO: it died too). So he sings it himself (SING), the high note held; the pig's ghost sinks
      *  down through its seat (PIG_HIDE) and comes back up when he is done (PIG_BACK). */
     public static final int RADIO = IKNOW + len("finale_iknow", 26) + 26, SING = RADIO + 30, PIG_HIDE = SING + 36,

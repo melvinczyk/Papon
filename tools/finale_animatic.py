@@ -39,6 +39,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim_preview as AP  # noqa: E402
 import finale_raster as R  # noqa: E402
+import finale_mobs as MOBS  # noqa: E402
 import pose_solver as PS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -119,10 +120,28 @@ def curve(level):
     return 0.5 * b + 0.5 * (1 - (1 - b) ** 4)  # brightness 50%
 
 
+LIGHTS, LEVELS = CANDLES, np.full(len(CANDLES), float(CANDLE_LEVEL))
+EMIT = {'lantern': 15, 'glowstone': 15, 'ochre_froglight': 15, 'sea_lantern': 15, 'shroomlight': 15}
+
+
+def add_lights(blocks):
+    """Act II's light blocks (the road's lanterns, the venue's) as light sources, as the game lights them (Manhattan fall-off)."""
+    global LIGHTS, LEVELS
+    extra = [(x + 0.5, y + 0.5, z + 0.5, EMIT[st.split(':')[1].split('{')[0]]) for x, y, z, st in blocks
+             if st.split(':')[1].split('{')[0] in EMIT]
+    if extra:
+        e = np.array(extra, np.float32)
+        LIGHTS = np.concatenate([CANDLES, e[:, :3]])
+        LEVELS = np.concatenate([np.full(len(CANDLES), float(CANDLE_LEVEL)), e[:, 3]])
+
+
 def block_level(p):
     p = np.atleast_2d(p)
-    d = np.abs(p[:, None, :] - CANDLES[None]).sum(-1)
-    return np.clip(CANDLE_LEVEL - d.min(1), 0, 15)
+    out = np.zeros(len(p))
+    for i in range(0, len(p), 4096):
+        d = np.abs(p[i:i + 4096, None, :] - LIGHTS[None]).sum(-1)
+        out[i:i + 4096] = (LEVELS[None] - d).max(1)
+    return np.clip(out, 0, 15)
 
 
 def light_rgb(level):
@@ -221,6 +240,27 @@ def block_look(state):
         tx = dict.fromkeys(tx, 'lantern')
         shape = [(5 / 16, 1 / 16, 5 / 16, 11 / 16, 8 / 16, 11 / 16)] if props.get('hanging') == 'true' else [(5 / 16, 0, 5 / 16, 11 / 16, 7 / 16, 11 / 16)]
         glow = True
+    elif name == 'grass_block':
+        tx = {'top': 'grass_block_top', 'side': 'grass_block_side', 'bottom': 'dirt'}
+    elif name == 'dirt_path':
+        tx = {'top': 'dirt_path_top', 'side': 'dirt_path_side', 'bottom': 'dirt'}
+        shape = [(0, 0, 0, 1, 15 / 16, 1)]
+    elif name.endswith('_slab'):
+        base = {'polished_andesite_slab': 'polished_andesite', 'dark_oak_slab': 'dark_oak_planks'}.get(name, name[:-5])
+        tx = dict.fromkeys(tx, base)
+        shape = [(0, 0, 0, 1, 0.5, 1)]
+    elif name == 'oak_log':
+        tx = {'top': 'oak_log_top', 'side': 'oak_log', 'bottom': 'oak_log_top'}
+    elif name.endswith('_fence'):
+        tx = dict.fromkeys(tx, name.replace('_fence', '_planks'))
+        shape = [(6 / 16, 0, 6 / 16, 10 / 16, 1, 10 / 16)]
+    elif name in ('glowstone', 'shroomlight'):
+        glow = True
+    elif name == 'ochre_froglight':
+        tx = {'top': 'ochre_froglight_top', 'side': 'ochre_froglight_side', 'bottom': 'ochre_froglight_top'}
+        glow = True
+    elif name == 'smooth_stone':
+        tx = {'top': 'smooth_stone', 'side': 'smooth_stone_slab_side', 'bottom': 'smooth_stone'}
     elif name == 'iron_bars':
         shape = [(7 / 16, 0, 0, 9 / 16, 1, 1), (0, 0, 7 / 16, 1, 1, 9 / 16)]
     elif name.endswith('_wall_sign'):
@@ -290,6 +330,8 @@ def set_polys(blocks, atlas):
                     rgb = light_rgb(block_level(pts + np.array(n) * 0.5)) * face_shade(np.array(n, float))
                     if box == FULL:
                         rgb = rgb * np.array([ao(full, (x, y, z), n, c) for c in corners])[:, None]
+                if tx[key] in ('grass_block_top', 'oak_leaves'):
+                    rgb = rgb * GRASS_TINT
                 out = kinds[mode]
                 for lst, v in zip(out, (pts, uv, atlas.add('block/' + tx[key], Tex.block(tx[key])), rgb)):
                     lst.append(v)
@@ -514,6 +556,27 @@ def box_quads(lo, hi):
     return np.array(P, float), np.array(N, float)
 
 
+ROAD_X = 13.5
+
+
+def road_blocks(pieces):
+    """Act II's set as blocks for set_polys: of the ground only its top (and only near the road: farther off, the backdrop's
+    plain), everything else whole."""
+    out = {}
+    for x0, y0, z0, x1, y1, z1, b in pieces:
+        name = b.split(':')[1]
+        if name == 'dirt':
+            continue
+        ground = name in ('grass_block', 'dirt_path', 'polished_andesite', 'polished_andesite_slab', 'smooth_stone')
+        xa, xb = (max(x0, int(ROAD_X) - 40), min(x1, int(ROAD_X) + 40)) if ground else (x0, x1)
+        ya = y1 if ground else y0
+        for x in range(xa, xb + 1):
+            for y in range(ya, y1 + 1):
+                for z in range(z0, z1 + 1):
+                    out[(x, y, z)] = b
+    return [(x, y, z, b) for (x, y, z), b in out.items()]
+
+
 def road_polys(pieces):
     P, rgb = [], []
     for x0, y0, z0, x1, y1, z1, b in pieces:
@@ -526,6 +589,13 @@ def road_polys(pieces):
             P.append(qq)
             rgb.append(np.tile(c * face_shade(nn), (4, 1)))
     return (np.array(P, float).reshape(-1, 4, 3), np.array(rgb, float).reshape(-1, 4, 3)) if P else (np.zeros((0, 4, 3)), np.zeros((0, 4, 3)))
+
+
+def shade_of(P):
+    """Minecraft's face shade for each quad (n,4,3) from its normal (its two diagonals: either winding)."""
+    n = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1])
+    n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
+    return 0.62 * n[:, 0] ** 2 + 0.8 * n[:, 2] ** 2 + 0.92 * n[:, 1] ** 2
 
 
 def oriented(at, yaw, roll, boxes):
@@ -556,8 +626,20 @@ class Scene:
         self.atlas = a = R.Atlas()
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         self.ground = [a.add('block/' + n, Tex.block(n)) for n in ('grass_block_top', 'dirt_path_top', 'coarse_dirt')]
-        self.set = set_polys(tl['set'], a)
-        self.road = road_polys(tl.get('pieces', []))
+        road = road_blocks(tl.get('pieces', []))
+        add_lights(road)
+        self.set = set_polys(list(tl['set']) + road, a)
+        self.road = (np.zeros((0, 4, 3)), np.zeros((0, 4, 3)))
+        self.pig_model = MOBS.pig()
+        self.pig_tex = a.add('mob/pig', Tex.vanilla('assets/minecraft/textures/entity/pig/pig.png'))
+        pg = Tex.vanilla('assets/minecraft/textures/entity/pig/pig.png').copy()
+        lum = pg[..., :3] @ np.array([0.3, 0.55, 0.15])
+        lum = np.clip((lum - 0.55) * 2.2 + 0.62, 0, 1)                   # its eyes and snout kept: the contrast pulled up
+        pg[..., :3] = np.clip(lum[..., None] * np.array([0.6, 0.86, 1.2]) + 0.06, 0, 1)   # his ghost's blue (FinaleActorRenderer)
+        self.pig_ghost_tex = a.add('mob/pig_ghost', pg)
+        self.chicken_tex = a.add('mob/chicken', Tex.vanilla('assets/minecraft/textures/entity/chicken.png'))
+        self.zombie_tex = a.add('mob/zombie', Tex.vanilla('assets/minecraft/textures/entity/zombie/zombie.png'))
+        self.chop_tex = a.add('item/porkchop', Tex.vanilla('assets/minecraft/textures/item/porkchop.png'))
         self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
         self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
         self.van = Rig('caravan', 'caravan', 'caravan', a)
@@ -621,46 +703,49 @@ class Scene:
         if k <= 0:
             return
         # his summoned ghost of it (OfrendaScript.VAN_TINT, full bright): squashed up from nothing as CaravanRenderer.preRender draws it
-        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ Rx(v.get('pitch', 0)) @ Rz(v.get('roll', 0)) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
+        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ Rx(v.get('pitch', 0)) @ Rz(v.get('roll', 0)) @ S(v.get('scale', 1)) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
         cv.quads(P, UV, self.van.tid, (0.45 + 0.55 * shade[:, None]) * VAN_TINT, R.BLENDZ, VAN_ALPHA)
         if v['engine'] and v['engineFor'] > 3:
             cv.quads(P, UV, self.van_glow, np.ones((len(P), 3)), R.ADD, 0.9)
 
     def road_actors(self, cv, fr):
-        """Act II's stand-ins: the pig, its porkchop and its ghost, the chicken jockey, La Mano and its forearm."""
+        """Act II's actors: the pig (Minecraft's own model and texture), its porkchop, its ghost (sat up on the seat, his blue), the
+        chicken jockey, and La Mano (tools/finale_mobs.py)."""
         r = fr.get('road')
         if not r:
             return
-        solid, ghost = [], []
+        t = fr['t']
+
+        def lit(at):
+            return light_rgb(block_level(np.add(at, [0, 0.5, 0])))[0]
+
+        def mob(model, c, tid, rgb, mode=R.OPAQUE, alpha=1.0):
+            M = T(*c['at']) @ Ry(180 - c['yaw']) @ Rz(c.get('roll', 0)) @ Rx(-c.get('pitch', 0))
+            P, UV = MOBS.to_world(model, M)
+            cv.quads(P, UV, tid, np.asarray(rgb)[None, None, :] * shade_of(P)[:, None, None], mode, alpha)
+
         if r['pig']['shown']:
-            solid += oriented(r['pig']['at'], r['pig']['yaw'], r['pig']['roll'], PIG)
+            mob(self.pig_model, r['pig'], self.pig_tex, lit(r['pig']['at']))
         if r['porkchop']['shown']:
-            solid += oriented(r['porkchop']['at'], r['porkchop']['yaw'], 0, [((-0.18, 0, -0.12), (0.18, 0.06, 0.12), (0.8, 0.35, 0.3))])
+            c = np.array(r['porkchop']['at'])
+            k = 0.32
+            P = np.array([[c + [-k, 0.03, -k], c + [k, 0.03, -k], c + [k, 0.03, k], c + [-k, 0.03, k]]])
+            cv.quads(P, np.array([[[0, 0], [16, 0], [16, 16], [0, 16]]], float), self.chop_tex, lit(c))
         if r['jockey']['shown']:
-            solid += oriented(r['jockey']['at'], r['jockey']['yaw'], 0, JOCKEY)
+            j = r['jockey']
+            flap = t * 1.3
+            mob(MOBS.chicken(flap), j, self.chicken_tex, lit(j['at']))
+            rider = dict(j, at=list(np.add(j['at'], [0, 0.42, 0.05])))
+            mob(MOBS.baby_zombie_riding(math.sin(t * 0.9) * (1 if t > self.tl['cues'].get('concert', 0) else 0.3)), rider, self.zombie_tex, lit(j['at']))
         h = r['hand']
         if h['shown']:
-            w, root = np.array(h['wrist']), np.array(h['root'])
-            f = np.array([-math.sin(math.radians(h['yaw'])), 0, math.cos(math.radians(h['yaw']))])
-            # the forearm: a bone column from the ground to the wrist, the Catrín's cuff round it
-            for i in range(6):
-                c = root + (w - root) * (i + 0.5) / 6
-                solid += oriented(c, h['yaw'], 0, [((-0.55, -0.6, -0.55), (0.55, 0.6, 0.55), BONE)])
-            solid += oriented(w - f * 0.9, h['yaw'], 0, [((-0.8, -0.8, -0.5), (0.8, 0.8, 0.5), (0.1, 0.1, 0.12))])
-            # the palm, palm down; four fingers curling with the grip, the thumb up when it is pleased
-            g = h['grip']
-            box = [((-1.4, -0.35, 0), (1.4, 0.35, 2.2), BONE)]
-            for k, x in enumerate((-1.1, -0.37, 0.37, 1.1)):
-                ext = 2.0 * (1 - 0.55 * g) + (0.6 if k == 1 and h['flick'] > 0 else 0) * h['flick']
-                box.append(((x - 0.28, -0.3 - 1.4 * g, 2.2), (x + 0.28, 0.3 - 0.4 * g, 2.2 + ext), BONE))
-            box.append(((1.4, -0.3 + 1.6 * h['thumb'], 0.4), (1.9, 0.3 + 1.6 * h['thumb'], 1.6), BONE))
-            solid += oriented(w, h['yaw'], 0, box)
+            P, C = MOBS.faces(MOBS.hand(h))
+            # El Gigante's bone, lit on its own as the fight draws it (full bright), with a cold shine round it
+            cv.quads(P, np.zeros((len(P), 4, 2)), self.white, (C * shade_of(P)[:, None])[:, None, :])
+            R.glows(np.array(h['wrist'], float)[None], np.array([7.0]), np.array([[0.35, 0.95, 0.75]]), np.array([0.18]),
+                    cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
         if r['pigGhost']['shown']:
-            ghost += oriented(r['pigGhost']['at'], r['pigGhost']['yaw'], 0, [(np.array(lo) * 0.9, np.array(hi) * 0.9, (0.62, 0.88, 1.0)) for lo, hi, _ in PIG])
-        if solid:
-            cv.quads(np.array([q for q, _ in solid]), np.zeros((len(solid), 4, 2)), self.white, np.array([c for _, c in solid])[:, None, :] * MOON * 1.4)
-        if ghost:
-            cv.quads(np.array([q for q, _ in ghost]), np.zeros((len(ghost), 4, 2)), self.white, np.array([c for _, c in ghost])[:, None, :], R.BLENDZ, 0.7)
+            mob(self.pig_model, r['pigGhost'], self.pig_ghost_tex, (1, 1, 1), R.BLENDZ, 0.82)
 
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
@@ -778,6 +863,14 @@ class Scene:
         black = fr.get('black', 0)
         if black > 0.002:
             img = Image.blend(img, Image.new('RGB', img.size, 0), min(1, black))
+        if fr.get('mirror'):                  # OfrendaScript.mirrorFrame: the rear-view mirror round the picture
+            m = Image.new('L', img.size, 255)
+            md = ImageDraw.Draw(m)
+            ww, wh = int(W * 0.8), int(H * 0.5)
+            md.rounded_rectangle(((W - ww) // 2, (H - wh) // 2, (W + ww) // 2, (H + wh) // 2), radius=wh // 2, fill=0)
+            img = Image.composite(Image.new('RGB', img.size, (21, 24, 28)), img, m)
+            ImageDraw.Draw(img).rounded_rectangle(((W - ww) // 2, (H - wh) // 2, (W + ww) // 2, (H + wh) // 2), radius=wh // 2,
+                                                  outline=(110, 130, 150), width=max(1, H // 360))
         d = ImageDraw.Draw(img)
         card = fr.get('card', 0)
         if card > 0.02:
@@ -929,8 +1022,12 @@ def audio(tl, t0, t1, out):
     add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
     add(papon_sound('caravan/door_close'), c['door_close'], 1.0, 1.0, where('van', c['door_close']))
     add(papon_sound('caravan/start'), c['start'], 1.0, 1.0, where('van', c['start']))
+    road = c.get('road', 1e9)
     for ln in tl['lines']:
-        add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)
+        if ln['at'] >= road:                  # OfrendaScript.say: on the road his lines are dialogue, not by distance (ROAD_VOICE)
+            add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 0.9)
+        else:
+            add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)
     with wave.open(out, 'wb') as w:
         w.setnchannels(2)
         w.setsampwidth(2)

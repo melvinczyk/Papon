@@ -65,7 +65,83 @@ public final class OfrendaFx {
         // the ticket's ghost shines a little
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
+        if (t >= ROAD - 40) road(q, g, t, eye);
         return new Frame(q, g);
+    }
+
+    // ------------------------------------------------------------------ Act II, the road
+
+    private static final float[] WARM = {1.0F, 0.86F, 0.55F}, EARTH = {0.36F, 0.25F, 0.15F}, GRASS = {0.3F, 0.45F, 0.2F},
+            SLIME = {0.45F, 1.0F, 0.7F}, PUFF = {0.92F, 0.92F, 0.95F};
+
+    /**
+     * (2026-12-18, the user: Act II "doesnt even fit together coherently") What ties the road together: the venue's two searchlights
+     * sweeping the sky over the hill from the first shot (where he is going), the pig's puff, the ectoplasm the van coughs as it
+     * dies, the earth La Mano bursts out of, the dust where it sets the van down, and the venue's glow on the crest.
+     */
+    private static void road(List<float[]> q, List<float[]> g, float t, Vec3 eye) {
+        // the searchlights: from the venue's front corners, crossing and parting
+        for (int i = 0; i < 2; i++) {
+            Vec3 base = new Vec3(i == 0 ? FinaleSet.VENUE_X0 + 1 : FinaleSet.VENUE_X1 - 1, FinaleSet.TOP + FinaleSet.VENUE_H + 7, FinaleSet.VENUE_Z0 + 1);
+            double sweep = Math.sin(t * 0.011 + i * 2.1) * 0.55 + (i == 0 ? 0.25 : -0.25), lean = 0.32 + 0.1 * Math.sin(t * 0.017 + i);
+            Vec3 dir = new Vec3(Math.sin(sweep) * Math.cos(lean + 0.9), Math.sin(lean + 0.9), -Math.cos(sweep) * Math.cos(lean + 0.9) * 0.6).normalize();
+            beam(q, base, dir, 170, 1.2, 9.0, WARM, 0.22F, eye);
+            g.add(glow(base, 2.2F, WARM, 0.8F));
+        }
+        // the venue's glow over the crest and its doors
+        g.add(glow(FinaleSet.VENUE_DOORS.add(0, 9, -2), 26F, WARM, 0.16F));
+        // the pig's puff (it keels over of fright) and the porkchop's little shine
+        float p = hit(t, POOF, 22);
+        if (p > 0) {
+            for (int i = 0; i < 9; i++) {
+                double a = i * 0.7, r = 0.25 + (1 - p) * 0.9 * rnd(i, 3);
+                g.add(glow(FinaleSet.PIG.add(Math.cos(a) * r, 0.35 + (1 - p) * 0.6 * rnd(i, 5), Math.sin(a) * r), 0.35F + 0.25F * rnd(i, 7), PUFF, 0.7F * p));
+            }
+        }
+        // the ectoplasm it coughs out of its exhaust as it dies, green, in puffs
+        if (t >= ECTO && t < STALL + 30) {
+            OfrendaBlocking.Van v = OfrendaBlocking.van(t);
+            for (int i = 0; i < 6; i++) {
+                float s = (t - ECTO + i * 7) % 42, a = 1 - s / 42;
+                if (t - s < ECTO) continue;
+                Vec3 pipe = v.local(-0.7, 0.35, -2.75 - s * 0.04);
+                g.add(glow(pipe.add(0, s * 0.03, 0), 0.18F + s * 0.012F, SLIME, 0.55F * a * (t < STALL ? 1 : 1 - ramp(t, STALL, STALL + 30))));
+            }
+        }
+        // the earth La Mano bursts out of: clods thrown up and falling back, dust
+        float e = t - HAND;
+        if (e >= 0 && e < 60) {
+            Road.Hand h = Road.hand(HAND + HAND_T * 0.5F);
+            Vec3 at = new Vec3(Road.OUT_X, FinaleSet.ground(h.wrist().z), h.wrist().z);
+            for (int i = 0; i < 40; i++) {
+                double a = i * 2.4, sp = 0.18 + 0.22 * rnd(i, 11), up = 0.3 + 0.5 * rnd(i, 13);
+                double x = Math.cos(a) * sp * e, z = Math.sin(a) * sp * e, y = up * e - 0.025 * e * e;
+                if (y < -0.5) continue;
+                float sz = 0.22F + 0.35F * rnd(i, 17);
+                Vec3 c = at.add(x, Math.max(0, y), z);
+                q.add(quad(c.add(-sz, -sz, 0), c.add(sz, -sz, 0), c.add(sz, sz, 0), c.add(-sz, sz, 0), i % 4 == 0 ? GRASS : EARTH, 1, 1, false));
+            }
+            float d = 1 - e / 60F;
+            g.add(glow(at.add(0, 1.5 + e * 0.05, 0), 3.5F + e * 0.12F, EARTH, 0.5F * d));
+        }
+        // the dust where it sets the van down, and where the flick stops it
+        for (float at : new float[]{SET, STOP2}) {
+            float d = hit(t, at, 30);
+            if (d <= 0) continue;
+            OfrendaBlocking.Van v = OfrendaBlocking.van(at);
+            for (int i = 0; i < 10; i++) {
+                double a = i * 0.63;
+                g.add(glow(v.local(Math.cos(a) * (1.6 + (1 - d) * 1.4), 0.2, Math.sin(a) * (3.2 + (1 - d) * 1.6)), 0.6F + (1 - d) * 0.9F, PUFF, 0.35F * d));
+            }
+        }
+    }
+
+    /** A beam of light from {@code from} along {@code dir}, turned to face the eye, widening and fading to its end. */
+    private static void beam(List<float[]> q, Vec3 from, Vec3 dir, double len, double w0, double w1, float[] c, float a, Vec3 eye) {
+        Vec3 to = from.add(dir.scale(len));
+        Vec3 side = dir.cross(from.subtract(eye)).normalize();
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        q.add(quad(from.add(side.scale(w0)), from.subtract(side.scale(w0)), to.subtract(side.scale(w1)), to.add(side.scale(w1)), c, a, 0, true));
     }
 
     // ------------------------------------------------------------------ the pieces
