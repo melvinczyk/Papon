@@ -233,12 +233,13 @@ public final class OfrendaCamera {
                 new Vec3(12.9, 64.9, 6.2), k, 56F), t -> List.of(ghostMid(t), new Mark("van", OfrendaBlocking.van(VAN_LOOK).local(0, 0.9, 0))), Set.of()));
         // ---- 17. dead centre on the van's nose: round it to the driver's door, he opens it and climbs in behind the wheel
         // high over the driver's side (2026-12-17: level with him, he hid the door): from up here the door swings out clear of him and he drops in
-        l.add(new Take(WALK + 16, BOARD + 8, "door", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(19.6, 70.2, 8.6), new Vec3(14.6, 64.6, 3.6), 56F),
+        l.add(new Take(WALK + 16, BOARD + 8, "door", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(21.6, 70.0, 11.8), new Vec3(15.3, 64.7, 4.6), 58F),
                 t -> List.of(ghostMid(t), van(t)), Set.of("ghost", "van")));
         // ---- 18. in the van, slumped: "...I should have given them a rental." Through his window
         l.add(new Take(BOARD + 8, START, "rental", Size.CLOSE, (c, k, t) -> {
             OfrendaBlocking.Van v = OfrendaBlocking.van(t);
-            return Cam.dolly(v.local(2.9, 1.75, 2.75), v.local(2.75, 1.72, 2.6), OfrendaBlocking.face(t).add(0, -0.32, 0), k, 52F);
+            double q = 1 / v.scale();
+            return Cam.dolly(v.local(2.9 * q, 1.75 * q, 2.75 * q), v.local(2.75 * q, 1.72 * q, 2.6 * q), OfrendaBlocking.face(t).add(0, -0.32, 0), k, 52F);
         }, t -> List.of(ghost(t)), Set.of("van")));
         // ---- 19. the engine turns over, the lamps come on
         l.add(new Take(START, DRIVE + 12, "lamps", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(9.9, 65.0, 12.9),
@@ -282,16 +283,22 @@ public final class OfrendaCamera {
 
     private static Mark venue() { return new Mark("venue", FinaleSet.VENUE_DOORS.add(0, 7, -1)); }
 
+    /** (2026-12-18) The cab's cameras were framed on him in a van his size (1.3): the van is Act I's again, and he is still 1.3, so they
+     *  keep their distances (his size, not the van's). */
+    private static final double CAB = OfrendaBlocking.GHOST_SCALE / Road.VAN_SCALE;
+
+    private static Vec3 cab(OfrendaBlocking.Van v, double x, double y, double z) { return v.local(x * CAB, y * CAB, z * CAB); }
+
     /** A camera riding with the van (van space), aimed at a point in van space. */
     private static Shot ride(float t, double x, double y, double z, double ax, double ay, double az, float fov) {
         OfrendaBlocking.Van v = vn(t);
-        return Cam.look(v.local(x, y, z), v.local(ax, ay, az), fov);
+        return Cam.look(cab(v, x, y, z), cab(v, ax, ay, az), fov);
     }
 
     /** Riding with the van, aimed at his face. */
     private static Shot rideFace(float t, double x, double y, double z, float fov) {
         OfrendaBlocking.Van v = vn(t);
-        return Cam.look(v.local(x, y, z), OfrendaBlocking.face(t).add(0, -0.12, 0), fov);
+        return Cam.look(cab(v, x, y, z), OfrendaBlocking.face(t).add(0, -0.12, 0), fov);
     }
 
     /** The pig's ghost's face (sat up on its seat, nose up), for the shot of its oink. */
@@ -317,6 +324,23 @@ public final class OfrendaCamera {
      * oink on its face, the hand big beside the van, the flick toward us.
      */
     private static void actTwo(List<Take> l) {
+        int first = l.size();
+        actTwoTakes(l);
+        // (2026-12-18, the user: "awkward... no flow") no locked-off shot on the road: each take creeps in on what it looks at (6% of
+        // the way over the take), so the cut lands on a moving frame (no handheld drift: "the camera shake is way too much")
+        for (int i = first; i < l.size(); i++) {
+            Take k = l.get(i);
+            Storyboard.ShotFn fn = k.fn();
+            l.set(i, new Take(k.from(), k.to(), k.name(), k.size(), (c, u, t) -> {
+                Shot s = fn.at(c, u, t);
+                if (s == null) return null;
+                Vec3 eye = s.eye().lerp(s.lookAt(), 0.06 * u);
+                return new Shot(eye, s.lookAt(), s.fov(), s.roll(), s.cut(), s.free(), s.exact());
+            }, k.marks(), k.seeThrough()));
+        }
+    }
+
+    private static void actTwoTakes(List<Take> l) {
         Set<String> inVan = Set.of("van"), both = Set.of("van", "pigGhost"), all = Set.of("van", "pigGhost", "ghost");
         // ---- 1. high behind the van: the road under the moon, its lamps, the searchlights far off over the hill; the radio on
         l.add(new Take(ROAD, ROAD + 90, "moonroad", Size.WIDE, (c, k, t) -> Cam.look(vn(t).local(-2.4, 4.6, -12.5 - 2 * k),
@@ -349,20 +373,20 @@ public final class OfrendaCamera {
         l.add(new Take(PIG_SIT + 4, MIRROR + 4, "oblivious", Size.MEDIUM, (c, k, t) -> ride(t, -1.7, 1.95, 3.7, 0.1, 1.45, 0.5, 50F),
                 t -> List.of(ghost(t), pigGhost(t)), inVan));
         // ---- 11. his rear-view mirror (framed as one): his seat empty, the pig's ghost beside it looking back at him
-        l.add(new Take(MIRROR + 4, GORGEOUS - 4, "mirror", Size.MEDIUM, (c, k, t) -> Cam.look(vn(t).local(-0.1, 1.6, 2.35),
+        l.add(new Take(MIRROR + 4, GORGEOUS - 4, "mirror", Size.MEDIUM, (c, k, t) -> Cam.look(cab(vn(t), -0.1, 1.6, 2.35),
                 OfrendaBlocking.face(t).lerp(pigFace(t), 0.42), 72F), t -> List.of(ghost(t), pigGhost(t)), all));
         // ---- 12. "...Still gorgeous.": on him from the passenger side, through the glass
-        l.add(new Take(GORGEOUS - 4, HONESTLY - 4, "gorgeous", Size.CLOSE, (c, k, t) -> rideFace(t, 2.5, 1.75, 2.3, 46F), t -> List.of(ghost(t)), both));
+        l.add(new Take(GORGEOUS - 4, HONESTLY - 4, "gorgeous", Size.CLOSE, (c, k, t) -> rideFace(t, 2.3, 1.75, 2.15, 46F), t -> List.of(ghost(t)), both));
         // ---- 13. "Tell me honestly.": the two of them
         l.add(new Take(HONESTLY - 4, OINK - 6, "honestly", Size.MEDIUM, (c, k, t) -> ride(t, -0.1, 2.0, 4.0, -0.05, 1.5, 0.55, 50F),
                 t -> List.of(ghost(t), pigGhost(t)), inVan));
         // ---- 14. its answer: an oink
-        l.add(new Take(OINK - 6, IKNOW - 2, "oink", Size.MEDIUM, (c, k, t) -> Cam.look(vn(t).local(-2.0, 1.7, 1.25), pigFace(t), 50F),
+        l.add(new Take(OINK - 6, IKNOW - 2, "oink", Size.MEDIUM, (c, k, t) -> Cam.look(cab(vn(t), -2.0, 1.7, 1.25), pigFace(t), 50F),
                 t -> List.of(pigGhost(t)), both));
         // ---- 15. "...I know."
         l.add(new Take(IKNOW - 2, IKNOW + 34, "iknow", Size.CLOSE, (c, k, t) -> rideFace(t, -0.5, 1.68, 3.0, 46F), t -> List.of(ghost(t)), both));
-        // ---- 16. the two of them grooving to the radio: off the passenger side
-        l.add(new Take(IKNOW + 34, HILL, "drive", Size.MEDIUM, (c, k, t) -> ride(t, -3.0, 2.1, 2.4 - 0.4 * k, 0.1, 1.4, 0.6, 54F),
+        // ---- 16. the two of them grooving to the radio: off the front quarter (the pig sits up between him and the passenger side)
+        l.add(new Take(IKNOW + 34, HILL, "drive", Size.MEDIUM, (c, k, t) -> ride(t, -1.3, 2.3, 4.3 - 0.3 * k, -0.1, 1.45, 0.6, 54F),
                 t -> List.of(ghostMid(t), pigGhost(t)), inVan));
         // ---- 20. the hill from its foot: the van crawling up it toward the venue's glow and searchlights over the crest
         l.add(new Take(HILL, ECTO - 4, "hill", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(8.0, 67.0, 352.0), vn(t).local(0, 1.0, 0).lerp(new Vec3(13.5, 90, 480), 0.3), 52F),
@@ -374,12 +398,12 @@ public final class OfrendaCamera {
                 t -> List.of(van(t), ghost(t)), both));
         // ---- 23. (the stall shot held: "...I should have asked El Gigante for a ride.", his chin on the wheel)
         // ---- 24. the ground rumbles; the camera with it: "...Gigante?"
-        l.add(new Take(RUMBLE + 8, HAND, "rumble", Size.CLOSE, (c, k, t) -> Cam.handheld(level(t, 2.2, -0.2, 1.5, 54F), 0.05F + 0.08F * ramp(t, RUMBLE + 8, HAND), t),
+        l.add(new Take(RUMBLE + 8, HAND, "rumble", Size.CLOSE, (c, k, t) -> Cam.handheld(level(t, 2.2, -0.2, 1.5, 54F), 0.012F + 0.02F * ramp(t, RUMBLE + 8, HAND), t),
                 t -> List.of(ghost(t)), both));
         // ---- 25. La Mano: out of the field behind the van, up over it: "NO NO NO, it was a JOKE!"
         l.add(new Take(HAND, GRAB - 4, "hand", Size.WIDE, (c, k, t) -> {
             Vec3 v = vn(t).at();
-            return Cam.handheld(Cam.look(new Vec3(-3.0, FinaleSet.ground(v.z - 14) + 1.7, v.z - 14), v.add(6, 6.5, 0), 64F), 0.06F * (1 - ramp(t, HAND, HAND + 30)), t);
+            return Cam.handheld(Cam.look(new Vec3(-3.0, FinaleSet.ground(v.z - 14) + 1.7, v.z - 14), v.add(6, 6.5, 0), 64F), 0.015F * (1 - ramp(t, HAND, HAND + 30)), t);
         }, t -> t < HAND + 14 ? List.of(van(t), ghost(t)) : List.of(van(t), ghost(t), hand(t)), both));
         // ---- 26. it takes the van and lifts it
         l.add(new Take(GRAB - 4, GRAB + LIFT_T, "grab", Size.WIDE, (c, k, t) -> {
@@ -387,7 +411,7 @@ public final class OfrendaCamera {
             return Cam.look(new Vec3(v.x - 11, FinaleSet.ground(v.z - 6) + 1.6, v.z - 6), vn(t).local(0, 1.4, 0).add(0, 1.5, 0), 58F);
         }, t -> List.of(van(t), hand(t)), all));
         // ---- 27. carried up over the hill, wide from the west: the arm wading through the hill, the venue's lights ahead
-        l.add(new Take(GRAB + LIFT_T, SET, "carry", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(-17.0, 88.0, 428.0 + 30.0 * k), vn(t).local(0, 1.0, 0).lerp(FinaleSet.VENUE_DOORS.add(0, 8, 0), 0.15), 54F),
+        l.add(new Take(GRAB + LIFT_T, SET, "carry", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(-17.0, 86.5, 428.0 + 30.0 * k), vn(t).local(0, 1.0, 0).lerp(FinaleSet.VENUE_DOORS.add(0, 8, 0), 0.15), 54F),
                 t -> List.of(van(t), hand(t)), all));
         // ---- 28. set down on the crest; the hand lines up behind it, a finger cocked
         l.add(new Take(SET, FLING + 4, "aim", Size.WIDE, (c, k, t) -> {
@@ -403,7 +427,7 @@ public final class OfrendaCamera {
         l.add(new Take(REVEAL, COAST, "reveal", Size.WIDE, (c, k, t) -> {
             float u = ramp(t, REVEAL, REVEAL + 70);
             OfrendaBlocking.Van v = vn(REVEAL);
-            return Cam.look(v.local(-1.4, 2.0 + 3.0 * u, -6.0 - 6.0 * u), v.local(0, 1.6, 2).lerp(FinaleSet.VENUE_DOORS.add(0, 7, 0), 0.3 + 0.35 * u), 52F);
+            return Cam.look(cab(v, -1.4, 2.0 + 3.0 * u, -6.0 - 6.0 * u), cab(v, 0, 1.6, 2).lerp(FinaleSet.VENUE_DOORS.add(0, 7, 0), 0.3 + 0.35 * u), 52F);
         }, t -> List.of(venue(), van(t), ghost(t)), both));
         // ---- 32. into its lot, under the marquee's lights
         l.add(new Take(COAST, END, "coast", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(-4.0, 84.5, 552.0), vn(t).local(0, 1.0, 0).lerp(FinaleSet.VENUE_DOORS.add(0, 6, 0), 0.25), 50F),

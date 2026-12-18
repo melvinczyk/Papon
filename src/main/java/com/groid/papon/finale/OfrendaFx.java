@@ -95,7 +95,7 @@ public final class OfrendaFx {
         if (p > 0) {
             for (int i = 0; i < 9; i++) {
                 double a = i * 0.7, r = 0.25 + (1 - p) * 0.9 * rnd(i, 3);
-                g.add(glow(FinaleSet.PIG.add(Math.cos(a) * r, 0.35 + (1 - p) * 0.6 * rnd(i, 5), Math.sin(a) * r), 0.35F + 0.25F * rnd(i, 7), PUFF, 0.7F * p));
+                g.add(glow(Road.PIG_LAND.add(Math.cos(a) * r, 0.35 + (1 - p) * 0.6 * rnd(i, 5), Math.sin(a) * r), 0.35F + 0.25F * rnd(i, 7), PUFF, 0.7F * p));
             }
         }
         // the ectoplasm it coughs out of its exhaust as it dies, green, in puffs

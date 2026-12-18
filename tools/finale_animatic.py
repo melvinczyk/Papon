@@ -55,6 +55,8 @@ GHOST_TINT, GHOST_ALPHA = (1.0, 1.0, 1.0), 0.86
 VAN_TINT, VAN_ALPHA = (0.62, 0.88, 1.0), 0.62
 VAN_LIGHT = 11                               # OfrendaScript.VAN_LIGHT: it shines a little too
 BLEND = 3                      # OfrendaBlocking.BLEND
+FILM = 3.5                     # OfrendaScript.FILM
+PIG_WALK = math.hypot(6.0, 1.6)  # Road.PIG_FROM to the pig's mark: how far it wanders in
 SHADOW = 0.55                  # the mourners' shadowRadius
 
 
@@ -725,7 +727,11 @@ class Scene:
             cv.quads(P, UV, tid, np.asarray(rgb)[None, None, :] * shade_of(P)[:, None, None], mode, alpha)
 
         if r['pig']['shown']:
-            mob(self.pig_model, r['pig'], self.pig_tex, lit(r['pig']['at']))
+            # its legs: QuadrupedModel's walk (cos(walk * 0.6662) * 1.4 * speed), by how far it has come; still once it stands
+            w = r['pig'].get('walked', 0)
+            moving = 1.0 if 0.05 < w < PIG_WALK - 0.05 else 0.0
+            swing = 0.9 * moving * math.cos(w * 2.6)
+            mob(MOBS.pig(swing) if swing else self.pig_model, r['pig'], self.pig_tex, lit(r['pig']['at']))
         if r['porkchop']['shown']:
             c = np.array(r['porkchop']['at'])
             k = 0.32
@@ -988,7 +994,7 @@ def audio(tl, t0, t1, out):
                 print('  (no sound file: %s)' % path)
         return cache[path, pitch]
 
-    def add(path, t, gain, pitch=1.0, pos=None, reach=1.0):
+    def add(path, t, gain, pitch=1.0, pos=None, reach=1.0, film=False):
         y = sound(path, pitch)
         if y is None:
             return
@@ -998,7 +1004,8 @@ def audio(tl, t0, t1, out):
             eye, aim = np.array(f['eye']), np.array(f['aim'])
             d = np.array(pos, float) - eye
             dist = np.linalg.norm(d)
-            gain *= max(0.0, 1 - dist / (16 * max(1.0, reach)))
+            # OfrendaScript.heard: Act II's cues are film sound, never further than FILM blocks off
+            gain *= max(0.0, 1 - (min(dist, FILM) if film else dist) / (16 * max(1.0, reach)))
             r = np.cross((aim - eye) / np.linalg.norm(aim - eye), [0, 1, 0])
             side = float(d @ r / max(1e-3, np.linalg.norm(r)) / max(1.0, dist))
             gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)])
@@ -1047,18 +1054,18 @@ def audio(tl, t0, t1, out):
     c = tl['cues']
     loop(papon_sound('finale/night'), lambda t: 0.6 * frame(t)['night'] * frame(t)['duck'])
     off = lambda t: 1 - np.clip((t - c['fade_out'] + 20) / 66, 0, 1)  # noqa: E731
-    loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t))
+    road = c.get('road', 1e9)
+    loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t) * (1 - np.clip((t - road + 6) / 10, 0, 1)))
     for k, b in enumerate(tl.get('beds', [])):
         ns, name = b['sound'].split(':')
         bed(papon_event(name) if ns == 'papon' else vanilla_sound(name), b['from'], k)
     for q in tl['sounds']:
         ns, name = q['sound'].split(':')
         add(papon_event(name) if ns == 'papon' else vanilla_sound(name), q['at'],
-            min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'])
+            min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'], q['at'] >= road)
     add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
     add(papon_sound('caravan/door_close'), c['door_close'], 1.0, 1.0, where('van', c['door_close']))
     add(papon_sound('caravan/start'), c['start'], 1.0, 1.0, where('van', c['start']))
-    road = c.get('road', 1e9)
     for ln in tl['lines']:
         if ln['at'] >= road:                  # OfrendaScript.say: on the road his lines are dialogue, not by distance (ROAD_VOICE)
             add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 0.9)

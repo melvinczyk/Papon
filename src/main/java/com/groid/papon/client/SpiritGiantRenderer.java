@@ -1022,6 +1022,76 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         }
     }
 
+    /**
+     * La Mano outside the fight (the finale's Act II, finale/Road.hand): its forearm up out of the ground and its hand, the same
+     * bone as the giant's own ({@link Skeleton#hand}: carpals, four fingers of a long bone and three joints with knuckle balls, a
+     * thumb; the painted bands and the gold at the wrist; the dead's blue shell round it), scaled by {@code sc} (the fight's is 1.25).
+     * {@code fwd}: where the fingers point (level), the back of the hand up; {@code curls}: each finger's curl from the index (the
+     * fight's: 0.15 reaching, 1.25 a fist); {@code thumbUp} 0..1 the thumb raised.
+     */
+    public static void drawHand(PoseStack ps, MultiBufferSource buffers, Vec3 cam, Vec3 root, Vec3 wrist, Vec3 fwd, float sc, float[] curls,
+                                float splay, float thumbUp, int shell) {
+        Frame fr = new Frame();
+        fr.origin = cam;
+        fr.m = ps.last().pose();
+        fr.n = ps.last().normal();
+        handShapes(new Solid(buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), fr), root, wrist, fwd, sc, curls, splay, thumbUp, true);
+        if (shell > 0) handShapes(new Glow(buffers.getBuffer(PaponRenderTypes.glow()), fr, shell), root, wrist, fwd, sc, curls, splay, thumbUp, false);
+    }
+
+    private static void handShapes(Out out, Vec3 root, Vec3 wrist, Vec3 fwd, float sc, float[] curls, float splay, float thumbUp, boolean paint) {
+        Vec3 up = new Vec3(0, 1, 0);
+        // the forearm: radius and ulna side by side, from the elbow's ball (in the ground) to the wrist
+        Vec3 along = wrist.subtract(root);
+        Vec3 side0 = along.cross(up);
+        side0 = side0.lengthSqr() < 1e-4 ? fwd.cross(up).normalize() : side0.normalize();
+        Vec3 an = along.normalize();
+        out.ball(root, 1.05F * sc, BONE);
+        out.tube(root.add(side0.scale(0.42 * sc)), wrist.add(side0.scale(0.38 * sc)), 0.48F * sc, 0.42F * sc, BONE, 7);
+        out.tube(root.add(side0.scale(-0.4 * sc)).add(an.scale(-0.5 * sc)), wrist.add(side0.scale(-0.3 * sc)), 0.55F * sc, 0.38F * sc, BONE, 7);
+        if (paint) {
+            // its paint: the bands up the forearm and the gold at the wrist (Skeleton.paint)
+            Vec3 b0 = wrist.subtract(an.scale(4.2 * sc));
+            out.tube(b0, b0.add(an.scale(0.45 * sc)), 0.88F * sc, 0.86F * sc, PINK, 8);
+            out.tube(b0.add(an.scale(0.7 * sc)), b0.add(an.scale(1.0 * sc)), 0.86F * sc, 0.85F * sc, CYAN, 8);
+            Vec3 w0 = wrist.subtract(an.scale(1.6 * sc));
+            out.tube(w0, w0.add(an.scale(0.5 * sc)), 0.62F * sc, 0.6F * sc, GOLD, 7);
+        }
+        // the hand (Skeleton.hand, the right one)
+        Vec3 f = new Vec3(fwd.x, 0, fwd.z).normalize();
+        Vec3 side = f.cross(up).normalize();
+        Vec3 palm = side.cross(f).normalize();
+        for (int c = 0; c < 3; c++) out.ball(wrist.add(side.scale((c - 1) * 0.7 * sc)).add(f.scale(0.5 * sc)), 0.55F * sc, BONE);
+        float[] lens = {3.0F, 2.3F, 1.7F, 1.3F};
+        for (int k = 0; k < 4; k++) {
+            double x = (-1.5 + k) * 0.85 * sc;
+            double spread = (k - 1.5) * 0.14 * splay;
+            Vec3 dir = f.scale(Math.cos(spread)).add(side.scale(Math.sin(spread)));
+            Vec3 p = wrist.add(side.scale(x * 0.6)).add(f.scale(0.8 * sc));
+            Vec3 knuckle = p.add(dir.scale(lens[0] * sc));
+            out.tube(p, knuckle, 0.36F * sc, 0.3F * sc, BONE, 6);
+            out.ball(knuckle, 0.38F * sc, BONE);
+            Vec3 q = knuckle;
+            for (int seg = 1; seg < 4; seg++) {
+                double bend = curls[k] * seg * 0.55;
+                Vec3 d = dir.scale(Math.cos(bend)).add(palm.scale(-Math.sin(bend)));
+                Vec3 nq = q.add(d.scale(lens[seg] * sc));
+                out.tube(q, nq, (0.3F - seg * 0.05F) * sc, (0.26F - seg * 0.05F) * sc, BONE, 5);
+                if (seg < 3) out.ball(nq, (0.28F - seg * 0.04F) * sc, BONE);
+                q = nq;
+            }
+        }
+        // the thumb, off the side toward its middle; raised for a thumbs up
+        float curl = curls[0];
+        Vec3 tb = wrist.add(side.scale(-1.4 * sc)).add(f.scale(0.4 * sc));
+        Vec3 tdir = f.scale(0.7).add(side.scale(-0.7)).normalize();
+        tdir = tdir.scale(1 - thumbUp).add(up.scale(thumbUp)).normalize();
+        Vec3 t1 = tb.add(tdir.scale(1.9 * sc));
+        out.tube(tb, t1, 0.4F * sc, 0.32F * sc, BONE, 6);
+        out.ball(t1, 0.34F * sc, BONE);
+        out.tube(t1, t1.add(tdir.scale(1.5 * sc)).add(palm.scale(-curl * 0.6 * (1 - thumbUp))), 0.3F * sc, 0.2F * sc, BONE, 5);
+    }
+
     /** The elbow of an arm from {@code sh} to {@code hand} (two bones, UPPER and FORE), bent out and back. */
     private static Vec3 elbow(Vec3 sh, Vec3 hand, Vec3 out, Vec3 f) {
         Vec3 d = hand.subtract(sh);

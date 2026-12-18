@@ -45,6 +45,8 @@ class GB(B):
     """A ghost animation: the boss's pins on the bones he has, the wings shown, every body bone keyed, and the tail alive: a wave
     running down it, streaming {@code trail} degrees a joint behind him (0 hanging, 20 flying), {@code lively} how hard it sways."""
     trail, lively = 5, 1.0
+    curved = True                              # smooth(): off where the jitter is the point (g_pockets' rummage)
+    alive = 0.0                                # seat clips: run on ALIVE_LEN with this much of a living idle after their last key
     streams = None                             # [(t, trail)]: the stream changing over the clip
 
     def shoulders(self):
@@ -61,6 +63,8 @@ class GB(B):
                 self.bones[arm]['position'] = pos
 
     def compile(self):
+        if self.alive and self.loop is not True and self.loop != "loop":
+            self.live_on()
         self.shoulders()
         for bone in BODY:
             for ch in ('rotation', 'position', 'scale'):
@@ -79,7 +83,46 @@ class GB(B):
         for bone in list(self.bones):
             if bone not in HAS:
                 del self.bones[bone]
+        if self.curved:
+            self.smooth()
         return super().compile()
+
+    def live_on(self):
+        """(2026-12-18, the user: "papon isn't animated") a held clip froze on its last pose till the next one, seconds of a statue at
+        the wheel: from its end it runs on to ALIVE_LEN breathing, swaying, glancing about, the hands shifting on the wheel, all round
+        that last pose (sines of unrelated periods, so it never repeats on the beat)."""
+        end, k = self.length, self.alive
+        if end >= ALIVE_LEN:
+            return
+        swing = {('torso', 'rotation'): [(3.0, 3.1, 0.3), (7.0, 4.3, 1.1), (4.5, 3.7, 2.0)],
+                 ('root', 'position'): [(0, 1, 0), (0.45, 2.3, 0.5), (0, 1, 0)],
+                 ('body', 'scale'): [(0.03, 2.3, 0.0), (-0.035, 2.3, 0.0), (0.03, 2.3, 0.0)],
+                 ('arm_r', 'rotation'): [(5.0, 2.9, 0.7), (3.0, 4.1, 1.9), (3.0, 3.3, 0.2)],
+                 ('arm_l', 'rotation'): [(5.0, 3.4, 2.4), (3.0, 3.8, 0.9), (3.0, 2.7, 1.5)]}
+        ts = [round(end + 0.3 * i, 3) for i in range(1, int((ALIVE_LEN - end) / 0.3) + 1)]
+        for (bone, ch), axes in swing.items():
+            keys = self.bones.get(bone, {}).get(ch)
+            last = keys[max(keys, key=float)]['vector'] if keys else REST[ch]
+            for t in ts:
+                ramp = min(1.0, (t - end) / 0.9)
+                v = [last[i] + k * ramp * amp * math.sin(2 * math.pi * (t - end) / per + ph) for i, (amp, per, ph) in enumerate(axes)]
+                self._chan(bone, ch, [(t, v)], 'cat')
+        self.length = ALIVE_LEN
+
+    def smooth(self):
+        """(2026-12-18, the user: "smooth out all animations") his keys were written linear: every pose reached at a constant speed and
+        left with a jolt. A move between two different poses is catmull-rom now (it flows through its keys); a hold (the same pose twice)
+        stays still, and a key given its own easing keeps it."""
+        for chans in self.bones.values():
+            for ch in ('rotation', 'position'):
+                keys = chans.get(ch)
+                if not isinstance(keys, dict) or len(keys) < 2:
+                    continue
+                order = sorted(keys, key=float)
+                for prev, cur in zip(order, order[1:]):
+                    k = keys[cur]
+                    if 'easing' not in k and 'lerp_mode' not in k and k['vector'] != keys[prev]['vector']:
+                        k['lerp_mode'] = 'catmullrom'
 
 
 def has_bones():
@@ -542,6 +585,7 @@ def g_pockets():
     a.rot('torso', [(0, [10, 0, 0]), (0.3, [16, 14, 0]), (0.6, [14, -14, 0]), (0.9, [16, 10, 0]), (1.2, [10, -40, 12], 'easeInOutSine'), (1.45, [12, -10, 0]), (1.7, [30, 0, 6]), (1.95, [32, 0, -6]), (2.25, [30, 0, 6]),
                     (2.5, [-4, 0, 0], 'easeOutBack'), (2.9, [-2, 0, 0])], 'lin')
     a.rot('wisps', wave(0, 2.4, 0.1, [0, 0, 18], [0, 0, -18]) + [(2.9, [0, 0, 0])], 'lin')
+    a.curved = False
     return a
 
 
@@ -637,6 +681,7 @@ def g_drive():
 # ===================================================================== Act II: at the wheel (finale/Road; OfrendaBlocking G_CLIP)
 
 TUCKED = ([-24, 82, -62], [84, 84, 84])
+ALIVE_LEN = 12.0                                 # GB.live_on: how long a held seat clip runs on, idling
 WHEEL_R, WHEEL_L = [-64, -16, 0], [-64, 16, 0]
 
 
@@ -644,9 +689,12 @@ def seat(name, length, lively=0.3):
     """A clip in the driver's seat: the wings tucked small under the roof (g_drive's), the tail in the footwell; the hands on the
     wheel and the slump unless the keys say otherwise."""
     a = ghost(name, length, 'hold', [(0, TUCKED, None), (length, TUCKED, None)], trail=-16, lively=lively)
+    a.alive = 1.0
     # (2026-12-18, run in game) folded at half size they still came out through the roof of his van (his size since Act II): gone
+    # (and every feather: GeckoLib still drew wing_r2..4 under a wing scaled to 0)
     for side in ('r', 'l'):
-        a.scale('wing_' + side, [(0, [0, 0, 0])], 'lin')
+        for j in ('', '2', '3', '4'):
+            a.scale('wing_' + side + j, [(0, [0, 0, 0])], 'lin')
     # (2026-12-18, the user: Act II "awful") he is all head: leaning his torso forward tips his face to the floor, and in the
     # windscreen shots we saw the top of his head ("...Show off.", the ectoplasm, the ride): his forward leans at the wheel halved
     rot = a.rot
@@ -778,31 +826,41 @@ def g_wheel():
     return a
 
 
+def beats(length, beat, f):
+    """Keys on every beat of a clip: f(j) the vector on beat j (0..), the last at the clip's end."""
+    n = int(round(length / beat))
+    return [(round(min(length, beat * j), 3), f(j)) for j in range(n + 1)]
+
+
 def g_groove():
-    """3.0 s loop. The radio on (Canción del Mariachi's intro): grooving at the wheel, his head nodding on every beat, the right hand
-    drumming the wheel, the body swaying."""
-    a = seat('g_groove', 2.82, lively=0.5)
-    beat = 0.47
-    a.rot('arm_r', [(round(beat * j, 3), [-64 if j % 2 else -74, -16, 0]) for j in range(7)], 'lin')
-    a.rot('arm_l', [(0, WHEEL_L), (2.82, WHEEL_L)], 'lin')
-    a.rot('torso', [(round(beat * j, 3), [10 if j % 2 else 4, 0, 4 if (j // 2) % 2 else -4]) for j in range(7)], 'lin')
-    a.pos('root', [(round(beat * j, 3), [0, 0.35 if j % 2 else 0, 0]) for j in range(7)], 'lin')
+    """2.82 s loop (six beats of the intro, 0.47 s). The radio on: really into it. His whole body bounces on every beat (squashing on
+    the down, up on the off), swaying one way over two beats and back over the next two, his head turning with it; the right hand
+    drums the wheel, the left slaps the dash on the two and four. (2026-12-18, the user: "papon isn't animated": the old one moved
+    4 degrees, unseen over the dash.)"""
+    a = seat('g_groove', 2.82, lively=0.9)
+    bt, L = 0.47, 2.82
+    a.rot('arm_r', beats(L, bt, lambda j: [-58 if j % 2 else -82, -16, 6 if j % 2 else -4]), 'cat')
+    a.rot('arm_l', beats(L, bt, lambda j: [-96 if j % 2 else -64, 10, -24 if j % 2 else -12]), 'cat')
+    a.rot('torso', beats(L, bt, lambda j: [8 if j % 2 else -4, (12 if (j // 2) % 2 else -12), (11 if (j // 2) % 2 else -11)]), 'cat')
+    a.pos('root', beats(L, bt, lambda j: [0, 0 if j % 2 else 1.4, 0]), 'cat')
+    a.scale('body', beats(L, bt, lambda j: [1.07, 0.92, 1.07] if j % 2 else [0.96, 1.06, 0.96]), 'cat')
     a.loop = True
     return a
 
 
 def g_singalong():
-    """SINGALONG: singing along with the radio's first verse, eyes shut (OfrendaFace bliss): chin up, the left hand off the wheel
-    sweeping out with the phrases, the right drumming the wheel, swaying on the beat; the van drifting toward the pig."""
-    a = seat('g_singalong', 7.6, lively=0.6)
-    beat = 0.47
-    n = int(7.6 / beat)
-    a.rot('arm_r', [(round(beat * j, 3), [-62 if j % 2 else -72, -16, 0]) for j in range(n + 1)], 'lin')
-    a.rot('arm_l', [(0, WHEEL_L), (0.6, [-100, 0, -46], 'easeOutQuad'), (1.9, [-122, 0, -60], 'easeInOutSine'), (2.8, [-92, 0, -40], 'easeInOutSine'),
-                    (3.8, [-130, 0, -64], 'easeInOutSine'), (4.9, [-100, 0, -48], 'easeInOutSine'), (6.0, [-140, 0, -66], 'easeInOutSine'),
-                    (7.6, [-138, 0, -64])], 'lin')
-    a.rot('torso', [(round(beat * j, 3), [-6 if j % 2 else -12, 0, 5 if (j // 2) % 2 else -5]) for j in range(n + 1)], 'lin')
-    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.6, [0.97, 1.05, 0.97], 'easeOutQuad'), (7.6, [0.96, 1.06, 0.96])], 'lin')
+    """SINGALONG (7.6 s): singing along with the first verse, eyes shut (OfrendaFace bliss), belting it: chin thrown up, the left
+    arm out over his head with the phrases (up and out, a fist on the held notes, back to his chest), the right drumming the wheel,
+    the whole body swaying wide and bouncing on the beat, squashing into the long notes."""
+    a = seat('g_singalong', 7.6, lively=1.0)
+    bt, L = 0.47, 7.6
+    a.rot('arm_r', beats(L, bt, lambda j: [-56 if j % 2 else -80, -16, 6 if j % 2 else -4]), 'cat')
+    a.rot('arm_l', [(0, WHEEL_L), (0.5, [-120, 0, -40], 'easeOutQuad'), (1.2, [-160, 10, -70]), (1.9, [-150, 0, -30]), (2.6, [-90, 30, -10]),
+                    (3.3, [-170, 0, -60]), (4.0, [-176, 0, -20]), (4.7, [-120, 20, -70]), (5.4, [-168, 0, -50]), (6.2, [-178, 0, -10]),
+                    (7.0, [-150, 0, -60]), (7.6, [-140, 0, -56])], 'cat')
+    a.rot('torso', beats(L, bt, lambda j: [-14 if j % 2 else -6, (14 if (j // 2) % 2 else -14), (12 if (j // 2) % 2 else -12)]), 'cat')
+    a.pos('root', beats(L, bt, lambda j: [0, 0 if j % 2 else 1.2, 0]), 'cat')
+    a.scale('body', beats(L, bt, lambda j: [1.06, 0.93, 1.06] if j % 2 else [0.96, 1.07, 0.96]), 'cat')
     return a
 
 
@@ -1396,7 +1454,7 @@ def candle(fn):
 if __name__ == '__main__':
     path = write('papon_finale', GHOST, 'animation.papon_finale.')
     import finale_limbs
-    for turn in (54, 54, 54, 75):     # the last pass may turn further, for the few still touching
+    for turn in (54, 54, 54, 75, 75):     # the last passes may turn further, for the few still touching (curved keys overshoot a little)
         finale_limbs.MAX_TURN = turn
         finale_limbs.unclip(path)       # (2026-12-17, the user: "make sure his limbs arent clipping into his body"); again till clear
     print(path)

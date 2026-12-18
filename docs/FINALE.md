@@ -286,6 +286,36 @@ stadium recordings for the venue, and field recordings from the pack's AmbientSo
 light wind, howling wind (`sounds/finale/road/`). Held sounds are `Ofrenda.BEDS` (CineSound.ramp in game; exported per frame for the
 animatic's mix), one-shots `CUES` (sources `field`, `radio`, `venue` besides the actors).
 
+**Smoother, livelier (2026-12-18, the user: "the pig is awkward in animations, so smooth out all animations and add more sound
+effects").** The pig wanders in off the verge (legs only as fast as it walks: `Road.pigPace`), turns to the lamps and freezes there
+trembling; hit, it goes head over heels over the van onto the verge and lands on its back (`Road.PIG_LAND`), the puff and the porkchop
+there. Its ghost eases into sitting up (no snap at PIG_SIT), breathes, jolts with the road, paddles its legs as it floats. His clips
+(`gen_finale_anims` `GB.smooth`) curve through their keys (catmull-rom) where a pose changes, holds stay still, own easings kept;
+`g_pockets` stays linear (its rummage is meant to jitter; curved it went 3 px into him). More found sounds: the van's own engine
+recordings as beds (`caravan.drive` pitched by its speed, `caravan.idle`), frogs, a bat, a fox and a wolf in the fields, the van
+rattling, the pig's trot and snuffles, its landing, the ghost's allay coos, the radio dial, ectoplasm bloops (lava pops), dry key clicks
+at the stall, the van creaking in La Mano's grip, the venue's applause and chant. A held sound stops for good once silent
+(`CineSound.ramp`): beds by speed keep a floor while the van stands.
+
+**Run in game again (2026-12-18, the user: "use El Gigante's real hand, the pig animation doesn't work, Papon isn't animated, it
+feels awkward with no real sound effects or flow").** La Mano is now the giant's own bone (`SpiritGiantRenderer.drawHand`: the
+fight's hand shapes, paint and blue shell, at 0.88 of its size; `client/LaMano` maps Road.Hand's grip/flick/thumb onto it). The cues
+were inaudible in game: played where they happen with vanilla's falloff (16 blocks x volume) while the camera stood a hill away; in
+Act II they are film sound (`OfrendaScript.heard`: never further than `FILM` 3.5 blocks from the camera, toward their source; the
+animatic mixes them the same), the engine beds flat, Act I's engine loop handed over at ROAD (it droned at 0.8 under all of Act II).
+His seat clips froze on their last key for seconds: each held one runs on to `ALIVE_LEN` 12 s with a living idle round its last
+pose (`GB.live_on`), the groove and the sing-along rebuilt big and on the beat (bounce, squash, sway, arms over his head); his
+wings' feathers hidden too (GeckoLib drew `wing_*2..4` under a wing at scale 0). The pig's legs stepped per frame (three times too
+fast) and now per tick, its head snuffles and trembles; the animatic's pig walks (`finale_mobs.pig(swing)`). Every Act II take
+creeps in 6% and breathes (Cam.handheld 0.035).
+
+**Fixes after the run (2026-12-18).** Every actor now and then froze in its rest pose: GeckoLib's controller stopped on a clip change
+and never restarted (the same clip asked for again is "already playing"); a stopped controller is now reset. His size: the van was 1.3
+in Act II only, so he looked smaller than in Act I; the van is Act I's again, the cab cameras keep the distances they were framed at,
+and the pig's ghost sits out by the passenger door, up over the dash, drawn before the see-through van (it was drawn after, and the
+van's depth hid it). The handheld drift on every Act II take is gone; the stall's shudder and the pig's road bumps are slower and
+smaller (the cameras ride and aim at them).
+
 **Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
 then a run in game.
 

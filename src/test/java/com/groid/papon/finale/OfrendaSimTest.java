@@ -946,6 +946,7 @@ class OfrendaSimTest {
         // Act II's actors (Road), for the animatic's stand-ins
         JsonObject road = new JsonObject();
         road.add("pig", critter(Road.pig(t)));
+        road.getAsJsonObject("pig").addProperty("walked", Road.pigWalked(t));
         road.add("porkchop", critter(Road.porkchop(t)));
         road.add("pigGhost", critter(Road.pigGhost(t)));
         Road.Hand h = Road.hand(t);

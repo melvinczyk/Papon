@@ -15,6 +15,8 @@ import static com.groid.papon.finale.Ofrenda.*;
 public final class Road {
     /** (2026-12-18, the user: Act II "doesnt even fit together") On the road the ghost van is his size (his ghost is x1.3: in the
      *  plain van his head stood out of its roof); Act I's van is the plain one, and the cut to the road hides the change. */
+    // (2026-12-18, the user: "Papon's size isn't the same in act 1 and 2", then, at Act I's van size, "he's clipping through the car
+    // and the pig too") one van, his size, in both acts (OfrendaBlocking.Van's default)
     public static final float VAN_SCALE = OfrendaBlocking.GHOST_SCALE;
 
     private Road() {}
@@ -137,7 +139,7 @@ public final class Road {
             if (Math.abs(dz) > 0.02) yaw = (float) (Math.atan2(-dx, Math.abs(dz)) * Mth.RAD_TO_DEG);
             pitch = (float) (Math.atan(FinaleSet.slope(at.z)) * Mth.RAD_TO_DEG);
             // the stall: it shudders as it dies; the set-down: a bounce
-            if (t >= ECTO && t < STALL + 4) pitch += (float) (0.8 * Math.sin(t * 2.3) * (1 - ramp(t, STALL, STALL + 4)));
+            if (t >= ECTO && t < STALL + 4) pitch += (float) (0.35 * Math.sin(t * 0.9) * (1 - ramp(t, STALL, STALL + 4)));
             if (t >= SET && t < SET + 10) at = at.add(0, 0.18 * Math.sin((t - SET) / 10.0 * Math.PI) * (1 - (t - SET) / 10.0), 0);
             // the flick lifts its nose, the stop dips it
             if (flung(t)) pitch += (float) (6 * (1 - ramp(t, FLING, FLING + 14)) - 5 * OfrendaBlocking.Cam01.window(t, STOP2 - 16, STOP2 - 8, STOP2 - 2, STOP2 + 8));
@@ -178,23 +180,54 @@ public final class Road {
         public Critter(Vec3 at, float yaw, float roll, boolean shown) { this(at, yaw, roll, shown, 0F); }
     }
 
-    /** The pig: in the road from the start of the act, facing the van; it freezes in the lamps; the van goes through it; it stands
-     *  there... and keels over (KEEL), gone in a puff at POOF (the porkchop then lies where it fell). */
+    /** Where the pig is thrown to: the west verge, a little up the road. */
+    public static final Vec3 PIG_LAND = FinaleSet.PIG.add(-4.6, 0, 3.4);
+    /** Where it wanders in from (the west verge, behind where it stops). */
+    private static final Vec3 PIG_FROM = FinaleSet.PIG.add(-6.0, 0, -1.6);
+
+    /**
+     * The pig (2026-12-18, the user: "the pig is awkward"): it wanders in off the west verge and into the road, stops, turns to the
+     * van's lamps (PIG_SEEN - 36..16) and freezes in them, trembling; the van hits it (THROUGH): thrown up and over onto the verge
+     * (THROWN_T), tumbling a turn and a quarter onto its side, and gone in a puff where it lands (POOF).
+     */
     public static Critter pig(float t) {
-        float roll = (float) (90 * Math.pow(ramp(t, KEEL + 8, KEEL + 14), 2));
-        return new Critter(FinaleSet.PIG, 180F, roll, t >= ROAD && t < POOF);
+        boolean shown = t >= ROAD && t < POOF;
+        if (t < THROUGH) {
+            double w = smooth(ramp(t, PIG_SEEN - 150, PIG_SEEN - 40));
+            Vec3 at = PIG_FROM.lerp(FinaleSet.PIG, w);
+            float walk = OfrendaBlocking.yawTo(PIG_FROM, FinaleSet.PIG);
+            float yaw = Mth.rotLerp((float) smooth(ramp(t, PIG_SEEN - 36, PIG_SEEN - 14)), walk, 180F);
+            double tremble = 0.018 * Math.sin(t * 2.7) * ramp(t, PIG_SEEN + 2, PIG_SEEN + 8);
+            return new Critter(at.add(tremble, 0, 0), yaw, 0F, shown);
+        }
+        double u = Mth.clamp((t - THROUGH) / (double) THROWN_T, 0, 1);
+        // head over heels once and a half (the tilt is round its feet: lifted so its middle stays where the arc puts it), on its back
+        double over = Math.PI * 3 * u;
+        Vec3 at = FinaleSet.PIG.lerp(PIG_LAND, u).add(0, 2.6 * 4 * u * (1 - u) + 0.45 * (1 - Math.cos(over)), 0);
+        return new Critter(at, 180F + 50F * (float) u, 0F, shown, (float) Math.toDegrees(over));
     }
 
-    /** The porkchop it leaves, on the road where it fell (until the van is long gone). */
+    /** How far the pig has walked (its legs' phase in the animatic). */
+    public static double pigWalked(float t) { return t >= THROUGH ? 0 : PIG_FROM.distanceTo(pig(t).at()); }
+
+    /** How fast the pig moves (blocks a tick): its legs go with it. */
+    public static double pigPace(float t) { return pig(t + 0.5F).at().distanceTo(pig(t - 0.5F).at()); }
+
+    private static double smooth(double u) { return u * u * (3 - 2 * u); }
+
+    /** The porkchop it leaves, on the verge where it landed (until the van is long gone). */
     public static Critter porkchop(float t) {
-        return new Critter(FinaleSet.PIG.add(0.35, 0.02, 0), 40F, 0F, t >= POOF && t < HILL);
+        return new Critter(PIG_LAND.add(0.2, 0.02, 0), 40F, 0F, t >= POOF && t < HILL);
     }
+
+    /** The pig's ghost in the passenger seat, sat up so its head shows over the dash. */
+    private static final double PIG_X = OfrendaBlocking.SEAT_X, PIG_UP = 0.28;
 
     private static final OfrendaBlocking.Path PIG_GHOST;
 
     static {
         Van v = van(STOP + 2);
-        Vec3 chop = FinaleSet.PIG.add(0.35, 0, 0), door = v.local(-1.75, 0.35, SEAT_Z()), seat = v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y + 0.28, SEAT_Z() + 0.1);
+        Vec3 chop = PIG_LAND.add(0.2, 0, 0), door = v.local(-1.75, 0.35, SEAT_Z()), seat = v.local(-PIG_X, OfrendaBlocking.SEAT_Y + PIG_UP, SEAT_Z() + 0.1);
         float toDoor = OfrendaBlocking.yawTo(chop, door);
         PIG_GHOST = OfrendaBlocking.Path.at(PIG_RISE, chop, 180F).move(PIG_RISE + 20, chop.add(0, 1.1, 0), 180F, OfrendaBlocking.Ease.OUT)
                 .turnTo(toDoor, 8).move(PIG_SIT - 18, door.add(0, 0.4, 0), toDoor, OfrendaBlocking.Ease.INOUT).turnTo(90F, 6)
@@ -207,18 +240,23 @@ public final class Road {
      *  sinks through its seat while he sings, and comes back up). */
     public static Critter pigGhost(float t) {
         if (t < PIG_RISE) return new Critter(FinaleSet.PIG, 0F, 0F, false);
-        if (t < PIG_SIT) {
-            double bob = 0.06 * Math.sin(t * 0.2) * ramp(t, PIG_RISE + 16, PIG_RISE + 24);
-            return new Critter(PIG_GHOST.at(t).add(0, bob, 0), PIG_GHOST.yaw(t), 0F, true);
-        }
+        // its bob: floating, it rides a slow swell; sat, it breathes (and the swell eases out as it settles, so nothing snaps)
+        double swell = 0.06 * Math.sin(t * 0.2) * ramp(t, PIG_RISE + 16, PIG_RISE + 26) * (1 - ramp(t, PIG_SIT - 10, PIG_SIT + 8));
+        double breath = 0.018 * Math.sin(t * 0.3) * ramp(t, PIG_SIT, PIG_SIT + 12);
+        // sitting up: the nose comes up as it settles in its seat (not a snap at PIG_SIT)
+        float sit = (float) smooth(ramp(t, PIG_SIT - 10, PIG_SIT + 6));
+        if (t < PIG_SIT) return new Critter(PIG_GHOST.at(t).add(0, swell, 0), PIG_GHOST.yaw(t), 0F, true, 32F * sit);
         Van v = OfrendaBlocking.van(t);
         double hide = 0;
         // flung: pressed back flat into its seat with him
         double back = flung(t) ? 0.15 * (1 - ramp(t, FLING, STOP2)) : 0;
         // (2026-12-18) sat up like a dog in a car, front hooves on the dash, so it shows over it in every shot of the two of them
         double up = 1 - hide / 0.75;
-        return new Critter(v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y + 0.28 * up - hide, SEAT_Z() + 0.1 - back),
-                v.yaw() + (float) (28 * OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 12, IKNOW + 8, IKNOW + 20)), 0F, true, (float) (32 * up));
+        // the road's bumps under it: a little jolt with the van's speed
+        double bump = 0.012 * Math.sin(t * 0.6) * Math.min(1, v.speed() / OfrendaBlocking.CRUISE);
+        float turn = 28F * (float) smooth(OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 14, IKNOW + 8, IKNOW + 22));
+        return new Critter(v.local(-PIG_X, OfrendaBlocking.SEAT_Y + PIG_UP * up - hide + swell + breath + bump, SEAT_Z() + 0.1 - back),
+                v.yaw() + turn, 0F, true, (float) (32 * up * sit));
     }
 
     // ------------------------------------------------------------------ La Mano

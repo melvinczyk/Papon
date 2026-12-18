@@ -67,7 +67,7 @@ public final class OfrendaScript {
     @Nullable private static FinaleActorEntity ghost;
     private static final Map<Mourner, FinaleActorEntity> MOURNERS = new EnumMap<>(Mourner.class);
     @Nullable private static CaravanEntity van;
-    // Act II's road: a vanilla pig (and its ghost, the same pig drawn blue and see-through), the porkchop it drops, the chicken jockey
+    // Act II's road: a vanilla pig (and its ghost, the same pig drawn blue and see-through), the porkchop it drops
     @Nullable private static net.minecraft.world.entity.animal.Pig pig;
     @Nullable private static net.minecraft.world.entity.item.ItemEntity chop;
     private static float walkedAt;
@@ -138,6 +138,21 @@ public final class OfrendaScript {
     private static final float ROAD_VOICE = 0.9F;
 
     /** Where a cue's sound comes from. */
+    /**
+     * Where a cue is played from (2026-12-18, the user: Act II "no real sound effects"): in Act II as film sound, never further than
+     * FILM blocks from the camera, toward where it is made (a wide shot from a hill away left every cue under vanilla's 16 blocks x
+     * its volume: silent). Act I by distance as it was.
+     */
+    private static Vec3 heard(Vec3 at, float t) {
+        if (t < ROAD) return at;
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 d = at.subtract(cam);
+        double l = d.length();
+        return l <= FILM ? at : cam.add(d.scale(FILM / l));
+    }
+
+    private static final double FILM = 3.5;
+
     private static Vec3 source(String who, float t) {
         return switch (who) {
             case "altar" -> FinaleSet.ALTAR.add(0, 1, 2.5);
@@ -161,7 +176,7 @@ public final class OfrendaScript {
         Storyboard sb = OfrendaCamera.board();
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
-        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), source(q.who(), t), q.volume() * duck(t), q.pitch()));
+        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), heard(source(q.who(), t), t), q.volume() * duck(t), q.pitch()));
         // the held sounds: the radio, the road, the gale, the venue's crowd
         for (Bed b : BEDS) sb.at(b.from(), (c, t) -> CineSound.ramp(b.sound(), b.at() == null ? null : source(b.at(), t), b.volume()::at, b.pitch()::at));
         return sb
@@ -173,7 +188,8 @@ public final class OfrendaScript {
                 .at(SCREAM_AT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
                 .at(START, (c, t) -> CineSound.at("papon:caravan.start", OfrendaBlocking.van(t).local(0, 1, 1.5), 1.0F, 1.0F))
                 .at(DRIVE - 6, (c, t) -> CineSound.ramp("papon:caravan.drive", null,
-                        time -> 0.8F * (1F - Cam.ramp(time, FADE_OUT - 20, FADE_OUT + FADE_T)),
+                        // (Act II has its own engine by the van's speed and stall: Ofrenda.BEDS) handed over as the road begins
+                        time -> 0.8F * (1F - Cam.ramp(time, ROAD - 6, ROAD + 4)),
                         time -> 0.8F + 0.5F * (float) (OfrendaBlocking.van(time).speed() / OfrendaBlocking.CRUISE)))
                 // ---- smoke, souls and sparks (real particles, on top of OfrendaFx's light and paper)
                 .during(0, END, (c, t) -> particles(t))
@@ -360,6 +376,10 @@ public final class OfrendaScript {
         OfrendaBlocking.Van v = OfrendaBlocking.van(time);
         boolean ghostFirst = OfrendaBlocking.inVan(time) || g.at().distanceToSqr(cam) > v.at().add(0, 1, 0).distanceToSqr(cam);
         if (ghostFirst) drawGhost(g, time, pose, buffers, cam);
+        boolean pigIn = time >= ROAD && time >= PIG_SIT - 14;
+        int ticks = (int) Math.min(3, Math.max(0, Math.floor(time) - Math.floor(walkedAt)));
+        walkedAt = time;
+        if (pigIn) pigGhost(time, ticks, pose, buffers, cam);
         if (van != null && v.form() > 0) {
             CaravanEntity car = van;
             // nose up a hill (Act II) or swinging from La Mano's grip: the whole van tipped round its feet (Actor's tilt: + is nose down)
@@ -374,22 +394,14 @@ public final class OfrendaScript {
             });
         }
         if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);
-        if (time >= ROAD) road(time, pose, buffers, cam);
+        if (time >= ROAD) road(time, ticks, pose, buffers, cam);
+        if (time >= ROAD && !pigIn) pigGhost(time, ticks, pose, buffers, cam);
         FinaleFx.draw(time, pose, buffers, cam);
     }
 
-    /** Act II's animals, from {@link com.groid.papon.finale.Road}: the pig on the road, the porkchop, the pig's ghost, the chicken jockey. */
-    private static void road(float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
-        float dt = Math.max(0, Math.min(2, time - walkedAt));
-        walkedAt = time;
-        var p = com.groid.papon.finale.Road.pig(time);
-        if (pig != null && p.shown()) {
-            pig.walkAnimation.update(0.35F * dt, 1F);
-            Actor.draw(pig, p.at(), p.yaw(), 1F, time, Actor.light(p.at()), p.pitch(), pose, buffers, cam, null);
-        }
-        var k = com.groid.papon.finale.Road.porkchop(time);
-        if (chop != null && k.shown()) Actor.draw(chop, k.at(), k.yaw(), 0.9F, time, Actor.light(k.at()), 0F, pose, buffers, cam, null);
-        LaMano.draw(com.groid.papon.finale.Road.hand(time), pose, buffers, cam);
+    /** The pig's ghost (2026-12-18, the user: "the pig never appears in the car"): see-through like him, so drawn before the van once
+     *  it is inside it (the van's body wrote depth over it), after the van out on the road. */
+    private static void pigGhost(float time, int ticks, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
         var h = com.groid.papon.finale.Road.pigGhost(time);
         if (pig != null && h.shown()) {
             // the same pig, blue and see-through like him (FinaleActorRenderer's ghost tint), full bright
@@ -403,6 +415,8 @@ public final class OfrendaScript {
             pig.setYRot(h.yaw());
             pig.yRotO = pig.yBodyRot = pig.yBodyRotO = pig.yHeadRot = pig.yHeadRotO = h.yaw();
             pig.tickCount = (int) time;
+            // its legs paddle while it floats over to the van, still once it sits
+            for (int i = 0; i < ticks; i++) pig.walkAnimation.update(time < PIG_SIT - 6 ? 0.45F : 0F, 0.3F);
             MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(PIG_SKIN)), 0.42F, 0.66F, 1F, 0.78F);
             try {
                 Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pig).render(pig, h.yaw(), time - (float) Math.floor(time), pose, blue, LightTexture.FULL_BRIGHT);
@@ -412,6 +426,27 @@ public final class OfrendaScript {
                 pose.popPose();
             }
         }
+    }
+
+    /** Act II's animals, from {@link com.groid.papon.finale.Road}: the pig on the road, the porkchop, the pig's ghost. */
+    private static void road(float time, int ticks, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
+        // (ticks: the legs step once a tick, as a mob's do; once a frame ran them three times too fast at 60 fps)
+        var p = com.groid.papon.finale.Road.pig(time);
+        if (pig != null && p.shown()) {
+            // its legs go only as fast as it walks (it stands frozen in the lamps, trembling)
+            for (int i = 0; i < ticks; i++) pig.walkAnimation.update(time < THROUGH ? (float) Math.min(1, com.groid.papon.finale.Road.pigPace(time) * 4) : 0F, 0.4F);
+            // its head: snuffling at the verge as it wanders, then up into the lamps, trembling
+            float look = time < PIG_SEEN - 36 ? 18F * (float) Math.sin(time * 0.15) : 4F * (float) Math.sin(time * 2.3);
+            float nose = time < PIG_SEEN - 36 ? 20F + 10F * (float) Math.sin(time * 0.31) : -12F;
+            Actor.draw(pig, p.at(), p.yaw(), 1F, time, Actor.light(p.at()), p.pitch(), pose, buffers, cam, e -> {
+                pig.yHeadRot = pig.yHeadRotO = p.yaw() + look;
+                pig.setXRot(nose);
+                pig.xRotO = nose;
+            });
+        }
+        var k = com.groid.papon.finale.Road.porkchop(time);
+        if (chop != null && k.shown()) Actor.draw(chop, k.at(), k.yaw(), 0.9F, time, Actor.light(k.at()), 0F, pose, buffers, cam, null);
+        LaMano.draw(com.groid.papon.finale.Road.hand(time), pose, buffers, cam);
     }
 
     private static final ResourceLocation PIG_SKIN = new ResourceLocation("textures/entity/pig/pig.png");

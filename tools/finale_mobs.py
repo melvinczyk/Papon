@@ -56,12 +56,13 @@ def part(pivot, rot, boxes, scale=1.0, shift=(0, 0, 0)):
     return out
 
 
-def pig():
-    """PigModel (QuadrupedModel, leg height 6): head + snout, body turned flat, four legs. pig.png 64x32."""
+def pig(swing=0.0):
+    """PigModel (QuadrupedModel, leg height 6): head + snout, body turned flat, four legs (swinging as QuadrupedModel's do, the
+    diagonal pairs together, by {@code swing} radians). pig.png 64x32."""
     q = part((0, 12, -6), (0, 0, 0), box(0, 0, -4, -4, -8, 8, 8, 8) + box(16, 16, -2, 0, -9, 4, 3, 1))
     q += part((0, 11, 2), (math.pi / 2, 0, 0), box(28, 8, -5, -10, -7, 10, 16, 8))
-    for x, z in ((-3, 7), (3, 7), (-3, -5), (3, -5)):
-        q += part((x, 18, z), (0, 0, 0), box(0, 16, -2, 0, -2, 4, 6, 4))
+    for (x, z), s in zip(((-3, 7), (3, 7), (-3, -5), (3, -5)), (1, -1, -1, 1)):
+        q += part((x, 18, z), (s * swing, 0, 0), box(0, 16, -2, 0, -2, 4, 6, 4))
     return q
 
 

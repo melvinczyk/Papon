@@ -119,4 +119,17 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
             pose.popPose();
         }
     }
+
+    private static final java.util.Set<String> SEEN = new java.util.HashSet<>();
+
+    /** The engine's Actor.draw swallows anything a renderer throws: say it once here, or an actor stuck mid-animation never shows why. */
+    @Override
+    public void render(FinaleActorEntity actor, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        try {
+            super.render(actor, yaw, partialTick, pose, buffers, light);
+        } catch (RuntimeException | Error x) {
+            if (SEEN.add(x.getClass().getName() + x.getMessage())) com.groid.papon.PaponMod.LOG.error("[finale] actor {} ({}) failed to draw", actor.clip(), actor.isGhost() ? "ghost" : "mourner", x);
+            throw x;
+        }
+    }
 }

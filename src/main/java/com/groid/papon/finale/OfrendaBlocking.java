@@ -55,7 +55,7 @@ public final class OfrendaBlocking {
      *  reads it, how far he chases them, the truck's corner, the van's nose, its driver's door and out of its other side. */
     public static final Vec3 OUT_OF_PHOTO = new Vec3(4.5, 64.3, 7.3), LAND_MARK = new Vec3(4.5, 64, 10.4),
             TAKE_MARK = new Vec3(4.5, 64, 9.55), READ_MARK = new Vec3(4.5, 64, 9.9), CHASE_MARK = new Vec3(4.7, 64, 12.2),
-            CORNER_MARK = new Vec3(11.9, 64, 9.9), NOSE_MARK = new Vec3(16.0, 64, 8.2), DOOR_MARK = new Vec3(15.7, 64, 3.0);
+            CORNER_MARK = new Vec3(11.9, 64, 9.9), NOSE_MARK = byVan(2.5, 4.7), DOOR_MARK = byVan(2.2, -0.5);
     /** (the old name: where he stands in front of the altar) */
     public static final Vec3 HOVER_MARK = LAND_MARK;
 
@@ -477,6 +477,9 @@ public final class OfrendaBlocking {
     }
 
     /** The driver's door: open from when he pulls it until he is sat. */
+    /** A mark beside the parked van (blocks east, north of where it parks, as framed at a plain van's size), moved out with its size. */
+    private static Vec3 byVan(double x, double z) { return FinaleSet.PARKING.add(x * Road.VAN_SCALE, 0, z * Road.VAN_SCALE); }
+
     public static boolean doorOpen(float t) { return t >= Ofrenda.DOOR_OPEN && t < Ofrenda.DOOR_SHUT; }
 
     /** He sits in the van from {@link Ofrenda#BOARD}. */
@@ -537,7 +540,7 @@ public final class OfrendaBlocking {
     public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form, float pitch, float roll,
                       float scale) {
         public Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form) {
-            this(at, yaw, rolled, engine, engineFor, speed, form, 0F, 0F, 1F);
+            this(at, yaw, rolled, engine, engineFor, speed, form, 0F, 0F, Road.VAN_SCALE);
         }
 
         /** A point in van space (x to its left, z forward, as CaravanEntity.local; tipped with its pitch; times its scale) in the

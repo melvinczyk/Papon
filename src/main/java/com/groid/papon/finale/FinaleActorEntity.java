@@ -158,15 +158,25 @@ public class FinaleActorEntity extends TacoNpc {
         controllers.add(new AnimationController<>(this, "main", (int) Ofrenda.BLEND, this::animate).setSoundKeyframeHandler(this::onSoundCue));
     }
 
+    private static final java.util.Set<String> STUCK = new java.util.HashSet<>();
     private int playedId = -1;
     private String playedClip = "";
 
     private PlayState animate(AnimationState<FinaleActorEntity> event) {
         String clip = clip();
         if (clip.isEmpty()) return PlayState.STOP;
+        var ctrl = event.getController();
+        // (2026-12-18, the user: "none of their limbs move") now and then GeckoLib's controller fell to STOPPED on a clip change with
+        // its queue spent, and as the clip asked for equals the one it holds it never built it again: every actor froze in its rest
+        // pose for the rest of the scene. Every clip here loops or holds (a held one ends PAUSED), so STOPPED with a clip is that:
+        // build it again
+        if (ctrl.getAnimationState() == software.bernie.geckolib.core.animation.AnimationController.State.STOPPED) {
+            if (playedId == stateId() && STUCK.add(clip)) com.groid.papon.PaponMod.LOG.warn("[finale] {} controller stopped on {}: restarted", isGhost() ? "ghost" : "mourner", clip);
+            ctrl.forceAnimationReset();
+        }
         if (playedId != stateId()) {
             // the same clip asked for again starts over; a new one blends in from the last
-            if (clip.equals(playedClip)) event.getController().forceAnimationReset();
+            if (clip.equals(playedClip)) ctrl.forceAnimationReset();
             playedId = stateId();
             playedClip = clip;
         }
