@@ -123,12 +123,16 @@ public final class Ofrenda {
     public static final int GENEROUS = RIGHT + len("finale_right", 42) + 8;
 
     // ------------------------------------------------------------------ the old van
-    /** Along the truck's front to its corner, where he can see the van. */
+    /** Along the truck's front to its corner, where the van was: he gave it away (2026-12-17, the user: "make it so that its not there
+     *  and he summons the ghost version of it instead"). A look at the empty lot (VAN_LOOK), then the showman's flourish (SUMMON): the
+     *  van's ghost squashes up out of a ball of soul fire, overshooting and settling (FORM_T, as the Skyline's fob makes it). */
     public static final int CORNER = GENEROUS + len("finale_generous", 64) + 6, CORNER_T = 46;
-    public static final int VAN_LOOK = CORNER + CORNER_T;
-    /** Round the van's nose to the driver's door, in through it (DOOR_T)... and out of the other side. A beat. Back in. */
-    public static final int WALK = VAN_LOOK + 40, WALK_T = 34, THROUGH = WALK + WALK_T, THROUGH_T = 12, BACK_IN = THROUGH + THROUGH_T + 16;
-    public static final int BOARD = BACK_IN + 10;
+    public static final int VAN_LOOK = CORNER + CORNER_T, SUMMON = VAN_LOOK + 24, FORM_T = 22;
+    /** Round the van's nose to the driver's door; he opens it (DOOR_OPEN: the door swings out), climbs in behind the wheel (CLIMB,
+     *  CLIMB_T) and is sat at BOARD, the door shut after him (2026-12-17, the user: "look at how he does it in the fight in phase 1 so
+     *  he actually opens the door and gets inside of it"; the walk through the van is gone). */
+    public static final int WALK = SUMMON + FORM_T + 16, WALK_T = 46, DOOR_OPEN = WALK + WALK_T + 8, CLIMB = DOOR_OPEN + 12, CLIMB_T = 18;
+    public static final int BOARD = CLIMB + CLIMB_T, DOOR_SHUT = BOARD + 3;
     public static final int RENTAL = BOARD + 24;
     /** The engine turns over, the lamps come on. */
     public static final int START = RENTAL + len("finale_rental", 46) + 14;
@@ -273,10 +277,11 @@ public final class Ofrenda {
         l.add(new Cue(FFAINT_LANDS, "papon:finale.thud", "BIG", 1.0F, 1.0F));
         // late: the crash into his face; patting himself down
         l.add(new Cue(CRASH, "papon:finale.swoosh", "ghost", 0.7F, 0.6F));
+        l.add(new Cue(SUMMON - 2, "papon:skyline.summon", "van", 0.9F, 0.75F));
+        l.add(new Cue(SUMMON + FORM_T - 4, "papon:finale.pop", "van", 0.6F, 0.8F));
         for (int i = 0; i < 4; i++) l.add(new Cue(KEYS + 6 + i * 12, "papon:finale.phase", "ghost", 0.45F, 1.1F + 0.1F * (i % 3)));
-        // through the van, and back
-        l.add(new Cue(THROUGH, "papon:finale.phase", "van", 0.8F, 0.8F));
-        l.add(new Cue(BACK_IN, "papon:finale.phase", "van", 0.8F, 0.9F));
+        // in behind the wheel: the seat takes him (the door's own sounds are the van's: its animation)
+        l.add(new Cue(BOARD - 6, "papon:finale.thud", "van", 0.35F, 1.3F));
         // the end: up, the van, down again
         l.add(new Cue(WAKE + 40, "papon:finale.gasp", "BIG", 0.6F, 0.85F));
         l.add(new Cue(FAINT_AGAIN, "papon:finale.thud", "BIG", 1.0F, 1.0F));

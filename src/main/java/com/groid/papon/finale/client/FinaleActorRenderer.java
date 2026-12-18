@@ -45,6 +45,7 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
     public void preRender(PoseStack pose, FinaleActorEntity actor, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer,
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
         if (!ghost) {
+            if (!reRender) actor.flameView = null;
             int hat = actor.hat();
             for (int i = 0; i < HATS.length; i++) {
                 int index = i;
@@ -69,8 +70,22 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
             super.actuallyRender(pose, actor, model, type, buffers, buffer, reRender, partialTick, LightTexture.FULL_BRIGHT, overlay, r, g, b, a * ALPHA);
             return;
         }
+        held = null;
         super.actuallyRender(pose, actor, model, type, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
+        if (held == null || reRender) return;
+        // drawn once the body is done: asking the buffers for the prop's own type mid-model ends the body's batch, and GeckoLib went on
+        // writing the bones after the right arm into the prop's (the legs and hat in the flag's or hanky's colours)
+        pose.pushPose();
+        pose.last().pose().set(heldPose);
+        pose.last().normal().set(heldNormal);
+        FinaleProps.draw(pose, buffers, held, light, 1F);
+        pose.popPose();
     }
+
+    /** The prop in the right fist, and where, caught while the arm was drawn. */
+    @org.jetbrains.annotations.Nullable private String held;
+    private final org.joml.Matrix4f heldPose = new org.joml.Matrix4f();
+    private final org.joml.Matrix3f heldNormal = new org.joml.Matrix3f();
 
     @Override
     public void renderRecursively(PoseStack pose, FinaleActorEntity actor, GeoBone bone, RenderType type, MultiBufferSource buffers,
@@ -79,6 +94,14 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
         super.renderRecursively(pose, actor, bone, type, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
         if (reRender) return;
         String held = ghost ? "" : actor.holding();
+        if (held.equals("candle") && bone.getName().equals("flame")) {
+            // the flame's tip, for OfrendaScript's flame particles
+            pose.pushPose();
+            RenderUtils.prepMatrixForBone(pose, bone);
+            org.joml.Vector4f tip = new org.joml.Vector4f(bone.getPivotX() / 16F, (bone.getPivotY() + 1.5F) / 16F, bone.getPivotZ() / 16F, 1F).mul(pose.last().pose());
+            actor.flameView = new org.joml.Vector3f(tip.x, tip.y, tip.z);
+            pose.popPose();
+        }
         if (!held.isEmpty() && !held.startsWith("candle") && !held.equals("taco") && bone.getName().equals("arm_r")) {
             // in the right fist (the arm's end, 7 below its shoulder): the flag and the flower by their grip, the plate flat on the palm
             pose.pushPose();
@@ -90,7 +113,9 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
             } else if (held.equals("hanky")) {
                 pose.scale(0.9F, 0.9F, 0.9F);
             }
-            FinaleProps.draw(pose, buffers, held, light, 1F);
+            heldPose.set(pose.last().pose());
+            heldNormal.set(pose.last().normal());
+            this.held = held;
             pose.popPose();
         }
     }

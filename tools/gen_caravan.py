@@ -464,7 +464,9 @@ def build():
 def animations():
     def kf(pairs):
         return {('%.4g' % t if t else '0.0'): {'vector': v} for t, v in pairs}
-    door_out = [0, -62, 0]
+    # the van's driver's door (door_l, on the model's +X): the mirror of the Skyline's, so +62 swings it out in the game (2026-12-17,
+    # the user, of the finale: "the cardoor opens the wrong way, it opens inwards instead of outwards")
+    door_out = [0, 62, 0]
     # the Skyline's driver's door (right-hand drive, gen_skyline.py: door_r, on the model's -X). GeckoLib negates an
     # animation's Y rotation and the cubes' x: +62 here turned its back edge into the cabin (2026-10-06, the user: "the
     # door opens in towards the car"); -62 swings it out
@@ -474,7 +476,7 @@ def animations():
             'loop': 'hold_on_last_frame', 'animation_length': 0.5,
             'bones': {'door_l': {'rotation': {
                 '0.0': {'vector': [0, 0, 0]},
-                '0.35': {'vector': [0, -66, 0], 'easing': 'easeOutQuad'},
+                '0.35': {'vector': [0, 66, 0], 'easing': 'easeOutQuad'},
                 '0.5': {'vector': door_out, 'easing': 'easeOutBack'}}},
                 'door_r': {'rotation': {
                     '0.0': {'vector': [0, 0, 0]},

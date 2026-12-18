@@ -1,6 +1,7 @@
 package com.groid.papon.finale.client;
 
 import com.groid.cine.client.Cam;
+import com.groid.cine.client.SceneCtx;
 import com.groid.cine.client.Shot;
 import com.groid.cine.client.Storyboard;
 import com.groid.papon.finale.FinaleSet;
@@ -226,12 +227,12 @@ public final class OfrendaCamera {
         // ---- 15. along the truck's front to its corner: wide from the lot, panning with him
         l.add(new Take(CORNER, VAN_LOOK, "corner", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(10.6, 65.8, 18.0),
                 OfrendaBlocking.middle(t), 48F), t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 16. from beyond the van's nose: him, looking at what is left of the old van
-        l.add(new Take(VAN_LOOK, WALK, "vanlook", Size.WIDE, (c, k, t) -> {
-            return Cam.dolly(new Vec3(17.2, 65.5, 8.9), new Vec3(17.0, 65.5, 8.8), new Vec3(12.4, 65.2, 7.8), k, 52F);
-        }, t -> List.of(ghostMid(t), new Mark("van", OfrendaBlocking.van(t).local(0, 0.9, 2.4))), Set.of()));
-        // ---- 17. dead centre on the van's nose: round it to the driver's door, in... and out of the other side. A beat. Back in
-        l.add(new Take(WALK, BOARD + 8, "door", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(13.6, 66.0, 13.2), new Vec3(13.6, 65.15, 5.0), 46F),
+        // ---- 16. the empty lot where the van was, him at its edge: a look, the flourish, and its ghost squashes up out of soul fire
+        l.add(new Take(VAN_LOOK, WALK + 16, "vanlook", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(19.2, 66.3, 12.2), new Vec3(18.8, 66.2, 11.6),
+                new Vec3(12.9, 64.9, 6.2), k, 56F), t -> List.of(ghostMid(t), new Mark("van", OfrendaBlocking.van(VAN_LOOK).local(0, 0.9, 0))), Set.of()));
+        // ---- 17. dead centre on the van's nose: round it to the driver's door, he opens it and climbs in behind the wheel
+        // high over the driver's side (2026-12-17: level with him, he hid the door): from up here the door swings out clear of him and he drops in
+        l.add(new Take(WALK + 16, BOARD + 8, "door", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(19.6, 70.2, 8.6), new Vec3(14.6, 64.6, 3.6), 56F),
                 t -> List.of(ghostMid(t), van(t)), Set.of("ghost", "van")));
         // ---- 18. in the van, slumped: "...I should have given them a rental." Through his window
         l.add(new Take(BOARD + 8, START, "rental", Size.CLOSE, (c, k, t) -> {
@@ -261,8 +262,25 @@ public final class OfrendaCamera {
     }
 
     /** The takes as the engine's storyboard (the client adds the cues, the card and the props: OfrendaScript). */
+    /**
+     * The takes as the engine's board, every shot exact and free: the camera is placed where the take says on every frame, never eased
+     * after it, moved round a wall or nearer (the engine's defaults for scripted shots: in game they tightened and swung the framings the
+     * simulator had checked).
+     */
     public static Storyboard board() {
-        Storyboard sb = Storyboard.of();
+        Storyboard sb = new Storyboard() {
+            @Override
+            public Shot shot(SceneCtx c) {
+                Shot s = super.shot(c);
+                return s == null ? null : s.asExact();
+            }
+
+            @Override
+            public Shot frameShot(SceneCtx c, float partial) {
+                Shot s = preview(c, c.time(partial));
+                return s == null ? null : s.asExact();
+            }
+        };
         for (Take t : takes()) sb.shot(t.from(), t.to(), t.name(), t.fn());
         return sb;
     }

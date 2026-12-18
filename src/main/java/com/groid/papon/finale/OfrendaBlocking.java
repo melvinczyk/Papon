@@ -55,8 +55,7 @@ public final class OfrendaBlocking {
      *  reads it, how far he chases them, the truck's corner, the van's nose, its driver's door and out of its other side. */
     public static final Vec3 OUT_OF_PHOTO = new Vec3(4.5, 64.3, 7.3), LAND_MARK = new Vec3(4.5, 64, 10.4),
             TAKE_MARK = new Vec3(4.5, 64, 9.55), READ_MARK = new Vec3(4.5, 64, 9.9), CHASE_MARK = new Vec3(4.7, 64, 12.2),
-            CORNER_MARK = new Vec3(11.9, 64, 9.9), NOSE_MARK = new Vec3(16.0, 64, 8.2), DOOR_MARK = new Vec3(15.85, 64, 4.3),
-            FAR_SIDE = new Vec3(11.71, 64, 4.3);
+            CORNER_MARK = new Vec3(11.9, 64, 9.9), NOSE_MARK = new Vec3(16.0, 64, 8.2), DOOR_MARK = new Vec3(15.7, 64, 3.0);
     /** (the old name: where he stands in front of the altar) */
     public static final Vec3 HOVER_MARK = LAND_MARK;
 
@@ -408,12 +407,15 @@ public final class OfrendaBlocking {
         Vec3 round = new Vec3(9.3, 64, 11.4);
         p.hold(Ofrenda.CORNER).move(Ofrenda.CORNER + (Ofrenda.CORNER_T - 10) * 0.6F, round, yawTo(from, round), Ease.IN)
                 .move(Ofrenda.CORNER + Ofrenda.CORNER_T - 10, CORNER_MARK, yawTo(round, CORNER_MARK), Ease.OUT)
-                .turnTo(atVan, 10).hold(Ofrenda.WALK);
-        // round the van's nose to the driver's door and in through it... and out of the other side; a beat; backwards in again
+                .turnTo(atVan, 10).hold(Ofrenda.SUMMON - 6).turnTo(atVan - 25F, 6).hold(Ofrenda.SUMMON + 4).turnTo(atVan, 8).hold(Ofrenda.WALK);
+        // round the van's nose to the driver's door; he opens it (stepping back as it swings out), then in behind the wheel: ducked
+        // into the doorway, then over to the seat, turned to face the road
+        Vec3 seat = van(Ofrenda.BOARD).local(SEAT_X, SEAT_Y - HOVER, SEAT_Z), doorway = van(Ofrenda.BOARD).local(SEAT_X + 1.05, SEAT_Y - HOVER + 0.15, SEAT_Z);
         p.move(Ofrenda.WALK + Ofrenda.WALK_T * 0.55F, NOSE_MARK, yawTo(CORNER_MARK, NOSE_MARK), Ease.IN)
-                .move(Ofrenda.WALK + Ofrenda.WALK_T - 6, DOOR_MARK, -180F, Ease.OUT).turnTo(-270F, 6).hold(Ofrenda.THROUGH)
-                .move(Ofrenda.THROUGH + Ofrenda.THROUGH_T, FAR_SIDE, -270F, Ease.INOUT).hold(Ofrenda.BACK_IN)
-                .move(Ofrenda.BOARD, van(Ofrenda.BOARD).local(SEAT_X, SEAT_Y - HOVER, SEAT_Z), -360F, Ease.INOUT);
+                .move(Ofrenda.WALK + Ofrenda.WALK_T - 6, DOOR_MARK, -180F, Ease.OUT).turnTo(-270F, 6).hold(Ofrenda.DOOR_OPEN - 2)
+                .move(Ofrenda.DOOR_OPEN + 8, DOOR_MARK.add(0.3, 0, 0), -270F, Ease.OUT).hold(Ofrenda.CLIMB)
+                .move(Ofrenda.CLIMB + Ofrenda.CLIMB_T * 0.5F, doorway, -270F, Ease.IN)
+                .move(Ofrenda.BOARD, seat, -360F, Ease.OUT);
         G_PATH = p;
         G_CLIP.put(Ofrenda.RISE, "g_stuck").put(Ofrenda.STUCK_LINE, "g_entrance").put(Ofrenda.POP, "g_pop").put(Ofrenda.POP + 12, "g_fly").put(Ofrenda.LAND - 2, "g_tada")
                 .put(Ofrenda.SHOCK + 4, "g_preen").put(Ofrenda.BOW, "g_bow").put(Ofrenda.FAINT_LANDS + 2, "g_glance").put(Ofrenda.SWOOP1, "g_glide")
@@ -425,7 +427,8 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.SWOOP3, "g_rush").put(Ofrenda.SWOOP3 + 12, "g_hang").put(Ofrenda.UPRIGHT, "g_unflip").put(Ofrenda.TIME - 4, "g_time")
                 .put(Ofrenda.LOOKUP, "g_lookup").put(Ofrenda.BLANK, "g_blank").put(Ofrenda.LATE - 2, "g_fret").put(Ofrenda.KEYS, "g_pockets")
                 .put(Ofrenda.REMEMBER, "g_remember").put(Ofrenda.GENEROUS, "g_generous").put(Ofrenda.CORNER, "g_walk").put(Ofrenda.CORNER + Ofrenda.CORNER_T - 8, "g_stand")
-                .put(Ofrenda.VAN_LOOK, "g_sigh").put(Ofrenda.WALK, "g_walk").put(Ofrenda.THROUGH + Ofrenda.THROUGH_T + 1, "g_oops").put(Ofrenda.BOARD, "g_drive");
+                .put(Ofrenda.VAN_LOOK, "g_sigh").put(Ofrenda.SUMMON - 10, "g_tada").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "g_proud").put(Ofrenda.WALK, "g_walk").put(Ofrenda.WALK + Ofrenda.WALK_T - 6, "g_stand").put(Ofrenda.DOOR_OPEN - 6, "g_door")
+                .put(Ofrenda.CLIMB, "g_climb").put(Ofrenda.BOARD, "g_drive");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
@@ -462,6 +465,9 @@ public final class OfrendaBlocking {
     public static boolean pov(float t) {
         return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26;
     }
+
+    /** The driver's door: open from when he pulls it until he is sat. */
+    public static boolean doorOpen(float t) { return t >= Ofrenda.DOOR_OPEN && t < Ofrenda.DOOR_SHUT; }
 
     /** He sits in the van from {@link Ofrenda#BOARD}. */
     public static boolean inVan(float t) { return t >= Ofrenda.BOARD; }
@@ -516,7 +522,8 @@ public final class OfrendaBlocking {
     // ------------------------------------------------------------------ the van
 
     /** The old van: where its base is, which way it faces, how far it has rolled (the wheels), the engine and how long it has run. */
-    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed) {
+    /** {@code form}: how much of it there is (0 before he summons it, a little over 1 as it overshoots, then 1). */
+    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form) {
         /** A point in van space (x to its left, z forward, as CaravanEntity.local) in the world. */
         public Vec3 local(double x, double y, double z) {
             float r = yaw * Mth.DEG_TO_RAD;
@@ -539,7 +546,14 @@ public final class OfrendaBlocking {
     public static Van van(float t) {
         float dt = t - Ofrenda.DRIVE;
         double s = rolled(dt), v = rolled(dt + 0.5F) - rolled(dt - 0.5F);
-        return new Van(FinaleSet.PARKING.add(0, 0, s), 0F, s, t >= Ofrenda.START, Math.max(0, t - Ofrenda.START), v);
+        return new Van(FinaleSet.PARKING.add(0, 0, s), 0F, s, t >= Ofrenda.START, Math.max(0, t - Ofrenda.START), v, vanForm(t));
+    }
+
+    /** The van's ghost coming out of nothing: eased out with a little overshoot (1.07 at its peak), the curve of CaravanEntity.form. */
+    public static float vanForm(float t) {
+        if (t < Ofrenda.SUMMON) return 0F;
+        float k = Math.min(1F, (t - Ofrenda.SUMMON) / Ofrenda.FORM_T), c = 1.9F;
+        return k >= 1 ? 1F : Math.max(0.04F, 1 + (c + 1) * (float) Math.pow(k - 1, 3) + c * (float) Math.pow(k - 1, 2));
     }
 
     // ------------------------------------------------------------------ the ticket

@@ -26,13 +26,21 @@ final class FinaleFx {
         for (float[] q : f.quads()) if (q[17] == 0) quad(mat, paint, q, cam);
         buffers.endBatch(RenderType.debugQuads());
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
-        for (float[] q : f.quads()) if (q[17] != 0) quad(mat, light, q, cam);
+        // rays and rings face any way: both windings, so whichever side is seen is drawn (the glow type culls back faces)
+        for (float[] q : f.quads()) if (q[17] != 0) { quad(mat, light, q, cam); back(mat, light, q, cam); }
         for (float[] g : f.glows()) glow(mat, light, g, cam);
         buffers.endBatch(PaponRenderTypes.glow());
     }
 
     private static void quad(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
         for (int i = 0; i < 4; i++) {
+            vc.vertex(mat, (float) (q[i * 3] - cam.x), (float) (q[i * 3 + 1] - cam.y), (float) (q[i * 3 + 2] - cam.z))
+                    .color(unit(q[12]), unit(q[13]), unit(q[14]), unit(q[i < 2 ? 15 : 16])).endVertex();
+        }
+    }
+
+    private static void back(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
+        for (int i = 3; i >= 0; i--) {
             vc.vertex(mat, (float) (q[i * 3] - cam.x), (float) (q[i * 3 + 1] - cam.y), (float) (q[i * 3 + 2] - cam.z))
                     .color(unit(q[12]), unit(q[13]), unit(q[14]), unit(q[i < 2 ? 15 : 16])).endVertex();
         }
@@ -46,10 +54,11 @@ final class FinaleFx {
         for (int s = 0; s < SIDES; s++) {
             float a = Mth.TWO_PI * s / SIDES, b = Mth.TWO_PI * (s + 1) / SIDES;
             for (int r = 0; r + 1 < RINGS.length; r++) {
+                // wound to face the eye: the glow type culls back faces (the other way round every glow went unseen in game)
                 point(mat, vc, g, at, side, up, a, r);
-                point(mat, vc, g, at, side, up, b, r);
-                point(mat, vc, g, at, side, up, b, r + 1);
                 point(mat, vc, g, at, side, up, a, r + 1);
+                point(mat, vc, g, at, side, up, b, r + 1);
+                point(mat, vc, g, at, side, up, b, r);
             }
         }
     }

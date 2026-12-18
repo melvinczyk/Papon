@@ -122,7 +122,7 @@ public final class OfrendaFace {
                 .put(Ofrenda.SWOOP3 + 12, "adoring").put(Ofrenda.FFAINT - 6, "expectant").put(Ofrenda.FFAINT_LANDS, "puzzled").put(Ofrenda.TIME - 4, "dawning")
                 .put(Ofrenda.LOOKUP, "wistful").put(Ofrenda.BLANK, "blank").put(Ofrenda.LATE - 3, "frantic").put(Ofrenda.KEYS, "panic")
                 .put(Ofrenda.REMEMBER, "realize").put(Ofrenda.RIGHT, "sheepish").put(Ofrenda.GENEROUS, "grand").put(Ofrenda.GENEROUS + 32, "regret").put(Ofrenda.CORNER, "deadpan")
-                .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.THROUGH + Ofrenda.THROUGH_T, "blank").put(Ofrenda.BOARD, "regret").put(Ofrenda.START - 6, "deflated");
+                .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.SUMMON - 10, "showman").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "smug").put(Ofrenda.CLIMB, "blank").put(Ofrenda.BOARD, "regret").put(Ofrenda.START - 6, "deflated");
     }
 
     // ------------------------------------------------------------------ theirs

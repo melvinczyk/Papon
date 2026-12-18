@@ -139,7 +139,7 @@ class OfrendaSimTest {
     final List<Box> altar = new ArrayList<>();
     final JsonArray setJson = new JsonArray();
 
-    private static final Set<String> PASSABLE = Set.of("air", "light", "grass", "fern", "dandelion", "lantern", "iron_bars", "muertos_marigold",
+    private static final Set<String> PASSABLE = Set.of("air", "light", "grass", "fern", "dandelion", "lantern", "iron_bars", "muertos_marigold", "torchflower", "orange_tulip",
             "cave_air", "torch", "dark_oak_wall_sign", "oak_wall_sign", "oak_sign");
 
     void block(int x, int y, int z, String name, Map<String, String> props) {
@@ -260,7 +260,7 @@ class OfrendaSimTest {
                     Mth.lerp(d, top, 9.0 / 16 * s)));
         }
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
-        out.add(new Body("van", v.at(), v.yaw(), 1.08, 2.78, 0, 2.1));
+        if (v.form() > 0) out.add(new Body("van", v.at(), v.yaw(), 1.08 * v.form(), 2.78 * v.form(), 0, 2.1 * v.form()));
         return out;
     }
 
@@ -709,7 +709,7 @@ class OfrendaSimTest {
                 boolean seated = OfrendaBlocking.inVan(t) && (a.who().equals("van") || b.who().equals("van")) && (a.who().equals("ghost") || b.who().equals("ghost"));
                 if (seated) continue;
                 // out of the photo over their heads, in through the van's door and out of its other side, out of the little one's head: a ghost
-                if (a.who().equals("ghost") && (b.who().equals("van") && t >= THROUGH - 6 || OfrendaBlocking.flying(t))) continue;
+                if (a.who().equals("ghost") && (b.who().equals("van") && t >= CLIMB || OfrendaBlocking.flying(t))) continue;
                 // the small one in the big one's arms, from its leap until it is dropped
                 boolean carried = t >= SHOCK && t < FAINT + 14 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
                 if (carried) continue;
@@ -871,6 +871,8 @@ class OfrendaSimTest {
         vo.addProperty("rolled", v.rolled());
         vo.addProperty("engine", v.engine());
         vo.addProperty("engineFor", v.engineFor());
+        vo.addProperty("door", OfrendaBlocking.doorOpen(t));
+        vo.addProperty("form", v.form());
         o.add("van", vo);
         OfrendaBlocking.Ticket tk = OfrendaBlocking.ticket(t);
         JsonObject to = new JsonObject();
@@ -953,7 +955,7 @@ class OfrendaSimTest {
         }
         root.add("takes", tks);
         JsonObject cues = new JsonObject();
-        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + (BOARD + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
+        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         root.add("cues", cues);
         JsonArray sounds = new JsonArray();
         for (Cue q : CUES) {

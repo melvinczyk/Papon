@@ -2,7 +2,6 @@ package com.groid.papon.finale;
 
 import com.groid.papon.PaponMod;
 import com.groid.papon.journey.TacoTruck;
-import com.groid.papon.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -37,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -153,10 +152,12 @@ public final class FinaleSet {
     }
 
     private static void ofrenda(ServerLevel level) {
-        BlockState marigold = ModBlocks.MUERTOS_MARIGOLD.get().defaultBlockState();
         int ox = TRUCK.getX(), oy = TRUCK.getY(), oz = TRUCK.getZ();
-        // marigolds heaped either side of the altar and strewn in front of it
-        for (int[] p : new int[][]{{0, 7}, {0, 8}, {9, 7}, {9, 8}, {1, 10}, {8, 10}, {3, 11}}) set(level, ox + p[0], oy, oz + p[1], marigold);
+        // orange flowers either side of the altar and in front of it (2026-12-17, the user: "what are those random orange blocks": the
+        // phase-four marigold block is a full cube; these are flowers)
+        int[][] at = {{0, 7}, {0, 8}, {9, 7}, {9, 8}, {1, 10}, {8, 10}, {3, 11}};
+        for (int i = 0; i < at.length; i++)
+            set(level, ox + at[i][0], oy, oz + at[i][1], (i % 2 == 0 ? Blocks.TORCHFLOWER : Blocks.ORANGE_TULIP).defaultBlockState());
         // the candlelight the altar's candles are drawn giving (unseen light blocks round it)
         BlockState light = Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 11);
         for (int[] p : new int[][]{{3, 1, 8}, {6, 1, 8}, {4, 0, 10}}) set(level, ox + p[0], oy + p[1], oz + p[2], light);

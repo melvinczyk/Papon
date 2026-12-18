@@ -39,6 +39,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     private static final ResourceLocation SKY_LAMPS = PaponMod.id("textures/entity/skyline_lamps.png");
     private static final int FULL = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+    private static final ResourceLocation GHOST_WASH = new ResourceLocation("textures/misc/white.png");
     private final java.util.Map<String, Matrix4f> poses = new java.util.HashMap<>();
     private final java.util.Map<String, Matrix3f> normalPoses = new java.util.HashMap<>();
     private float[] px = new float[0], nx = new float[0];
@@ -53,6 +54,17 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             public void render(PoseStack pose, CaravanEntity van, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
                                VertexConsumer buffer, float partialTick, int light, int overlay) {
                 if (van.isEngineOn() && !van.isSkyline()) super.render(pose, van, model, renderType, buffers, buffer, partialTick, light, overlay);
+            }
+        });
+        // a cutscene's ghost of it (CaravanEntity.actorTint): the model again, added on in pale blue, so it shines like him rather than
+        // reading as a dark see-through van
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
+            @Override
+            public void render(PoseStack pose, CaravanEntity van, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                               VertexConsumer buffer, float partialTick, int light, int overlay) {
+                if (van.actorTint == null || van.isSkyline()) return;
+                RenderType wash = RenderType.eyes(GHOST_WASH);
+                getRenderer().reRender(model, pose, buffers, van, wash, buffers.getBuffer(wash), partialTick, FULL, overlay, 0.2F, 0.34F, 0.46F, 1F);
             }
         });
     }
@@ -346,6 +358,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     /** Ghost mode (half alive, half dead): see-through and a little green, like a spirit. */
     @Override
     public software.bernie.geckolib.core.object.Color getRenderColor(CaravanEntity entity, float partialTick, int light) {
+        if (entity.actorTint != null) return software.bernie.geckolib.core.object.Color.ofRGBA(entity.actorTint[0], entity.actorTint[1], entity.actorTint[2], entity.actorTint[3]);
         boolean ghost = entity.isGhost();
         return ghost ? software.bernie.geckolib.core.object.Color.ofRGBA(0.72F, 1.0F, 0.86F, 0.5F)
                 : super.getRenderColor(entity, partialTick, light);
@@ -357,7 +370,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
         float k = van.squash();
         this.scaleWidth = k;
-        this.shadowRadius = 1.6F * Math.min(1F, k);
+        this.shadowRadius = van.actorTint != null ? 0F : 1.6F * Math.min(1F, k);
         this.scaleHeight = k < 1 ? k * (0.8F + 0.2F * k) : 1F;
         super.preRender(pose, van, model, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
     }

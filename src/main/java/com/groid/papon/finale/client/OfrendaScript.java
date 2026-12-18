@@ -24,6 +24,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.groid.papon.finale.Ofrenda.*;
@@ -50,8 +53,10 @@ public final class OfrendaScript {
     private static final RandomSource RANDOM = RandomSource.create();
     /** The van's wheel radius (CaravanEntity.WHEEL_RADIUS): its wheels turn with how far it has rolled. */
     private static final double WHEEL = 6.5 / 16.0;
-    /** The old van shines a little too, as he does. */
-    private static final int VAN_LIGHT = 11;
+    /** The van's ghost: his blue, see-through, shining on its own (2026-12-17: summoned, not parked). */
+    /** Where the mourners' lit candles' flames were drawn last frame (world space). */
+    private static final List<Vec3> FLAMES = new java.util.ArrayList<>();
+    private static final float[] VAN_TINT = {0.62F, 0.88F, 1.0F, 0.62F};
 
     public static void register() {
         ClientScenes.register(KEY, OfrendaScript::build);
@@ -144,15 +149,100 @@ public final class OfrendaScript {
                         time -> 1F))
                 .at(POP, (c, t) -> CineFx.shake(FinaleSet.PHOTO, 16F, 0.4F, 14))
                 .at(SCREAM_AT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
-                .at(BOARD + 6, (c, t) -> CineSound.at("papon:caravan.door_close", OfrendaBlocking.van(t).local(1, 1, 0.6), 0.8F, 1.0F))
                 .at(START, (c, t) -> CineSound.at("papon:caravan.start", OfrendaBlocking.van(t).local(0, 1, 1.5), 1.0F, 1.0F))
                 .at(DRIVE - 6, (c, t) -> CineSound.ramp("papon:caravan.drive", null,
                         time -> 0.8F * (1F - Cam.ramp(time, FADE_OUT - 20, FADE_OUT + FADE_T)),
                         time -> 0.8F + 0.5F * (float) (OfrendaBlocking.van(time).speed() / OfrendaBlocking.CRUISE)))
+                // ---- smoke, souls and sparks (real particles, on top of OfrendaFx's light and paper)
+                .during(0, END, (c, t) -> particles(t))
                 // ---- the black, the card, the set
                 .hud(OfrendaScript::hud)
                 .render(OfrendaScript::render)
                 .onEnd((c, t) -> uncast());
+    }
+
+    /**
+     * The particles, a tick at a time from the clock (2026-12-17, the user: "no smoke particles or other particles"): souls drifting off
+     * the photo as it comes alive and off him while he is out, the blast of soul fire he comes out in, the dust of his landing, the
+     * smoke off the blown candle, the soul fire where his hand goes through the small one's head, the van's exhaust.
+     */
+    private static void particles(int t) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        RandomSource r = RANDOM;
+        Vec3 photo = FinaleSet.PHOTO.add(0, 0.5, 0.1);
+        // the photo coming alive: blue sparks drifting up off it
+        if (t >= GLOW && t < POP && r.nextInt(t < RISE ? 4 : 2) == 0)
+            add(ParticleTypes.SOUL_FIRE_FLAME, photo.add((r.nextDouble() - 0.5) * 0.6, (r.nextDouble() - 0.5) * 0.6, 0.05), 0, 0.01 + r.nextDouble() * 0.02, 0);
+        // the blast out of it
+        if (t == POP) {
+            for (int i = 0; i < 60; i++) {
+                Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian() * 0.7 + 0.3, Math.abs(r.nextGaussian()) + 0.4).normalize().scale(0.12 + r.nextDouble() * 0.28);
+                add(i % 3 == 0 ? ParticleTypes.SOUL : ParticleTypes.SOUL_FIRE_FLAME, photo, d.x, d.y, d.z);
+            }
+            for (int i = 0; i < 24; i++) add(ParticleTypes.FIREWORK, photo, r.nextGaussian() * 0.18, r.nextGaussian() * 0.18 + 0.08, Math.abs(r.nextGaussian()) * 0.18);
+            for (int i = 0; i < 12; i++) add(ParticleTypes.CLOUD, photo, r.nextGaussian() * 0.06, r.nextGaussian() * 0.04, 0.05 + r.nextDouble() * 0.08);
+        }
+        OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
+        // in flight, soul fire streaming off him
+        if (OfrendaBlocking.flying(t)) {
+            for (int i = 0; i < 2; i++) add(ParticleTypes.SOUL_FIRE_FLAME, g.at().add(r.nextGaussian() * 0.25, 0.4 + r.nextDouble() * 0.8, r.nextGaussian() * 0.25), 0, 0.005, 0);
+        } else if (g.shown() && !OfrendaBlocking.inVan(t) && t > POP && t % 5 == 0) {
+            // a ghost: now and then a soul rises off his wisps
+            add(ParticleTypes.SOUL, g.at().add(r.nextGaussian() * 0.3, 0.15 + r.nextDouble() * 0.3, r.nextGaussian() * 0.3), 0, 0.02, 0);
+        }
+        // the landing: a ring of dust thrown out
+        if (t == LAND) {
+            for (int i = 0; i < 26; i++) {
+                double w = i * Math.PI * 2 / 26;
+                add(ParticleTypes.POOF, OfrendaBlocking.LAND_MARK.add(Math.cos(w) * 0.6, 0.1, Math.sin(w) * 0.6), Math.cos(w) * 0.16, 0.01, Math.sin(w) * 0.16);
+            }
+        }
+        // his hand through the small one's head: a puff of soul fire each time
+        if (t == PAT + 13 || t == PAT + 26) {
+            Vec3 head = OfrendaBlocking.eyes(OfrendaBlocking.Mourner.SMALL, t).add(0, 0.2, 0);
+            for (int i = 0; i < 8; i++) add(ParticleTypes.SOUL_FIRE_FLAME, head.add(r.nextGaussian() * 0.12, r.nextDouble() * 0.15, r.nextGaussian() * 0.12), 0, 0.02, 0);
+        }
+        // the mourners' candles, burning (2026-12-17, the user: "the candles the papons bring in should have some flame particle on them")
+        for (Vec3 f : FLAMES) {
+            if (r.nextInt(3) == 0) add(ParticleTypes.SMALL_FLAME, f, 0, 0.004, 0);
+            if (r.nextInt(14) == 0) add(ParticleTypes.SMOKE, f.add(0, 0.08, 0), 0, 0.01, 0);
+        }
+        // the candle blown out: its smoke going up, thinning
+        int d = t - BLOWN;
+        if (d >= 0 && d < 70 && t < CFAINT + 4 && r.nextInt(1 + d / 14) == 0) {
+            Vec3 wick = OfrendaBlocking.mourner(OfrendaBlocking.CANDLE_FAN, t).local(0.42, 0, 0.5);
+            add(ParticleTypes.SMOKE, wick, (r.nextDouble() - 0.5) * 0.004, 0.025, (r.nextDouble() - 0.5) * 0.004);
+            if (d < 6) add(ParticleTypes.CAMPFIRE_COSY_SMOKE, wick, 0, 0.012, 0);
+        }
+        // the van's ghost: soul fire drawn in to a ball where it stood, then it squashes up out of it in a burst of souls
+        OfrendaBlocking.Van v = OfrendaBlocking.van(t);
+        Vec3 heart = v.local(0, 0.9, 0);
+        if (t >= SUMMON - 8 && t < SUMMON + FORM_T) {
+            float form = v.form();
+            for (int i = 0; i < 6; i++) {
+                Vec3 from = heart.add(r.nextGaussian() * 1.6, r.nextGaussian() * 0.8, r.nextGaussian() * 2.4);
+                Vec3 in = heart.subtract(from).scale(0.12);
+                add(ParticleTypes.SOUL_FIRE_FLAME, from, in.x, in.y, in.z);
+            }
+            if (form > 0) for (int i = 0; i < 4; i++)
+                add(ParticleTypes.SOUL, v.local((r.nextDouble() * 2 - 1) * 1.4 * form, 0.2 + r.nextDouble() * 1.6 * form, (r.nextDouble() * 2 - 1) * 2.8 * form), 0, 0.03, 0);
+        }
+        if (t >= SUMMON + FORM_T - 4 && t < SUMMON + FORM_T - 3) {
+            for (int i = 0; i < 40; i++) add(ParticleTypes.SOUL_FIRE_FLAME, heart, r.nextGaussian() * 0.18, r.nextDouble() * 0.15, r.nextGaussian() * 0.25);
+            for (int i = 0; i < 16; i++) add(ParticleTypes.SOUL, heart.add(r.nextGaussian(), 0, r.nextGaussian() * 1.8), 0, 0.05, 0);
+            add(ParticleTypes.FLASH, heart, 0, 0, 0);
+        }
+        if (v.form() > 0 && t % 6 == 0) add(ParticleTypes.SOUL, v.local((r.nextDouble() * 2 - 1) * 1.1, 0.1, (r.nextDouble() * 2 - 1) * 2.6), 0, 0.02, 0);
+        // a ghost's exhaust: a cough of soul fire as it turns over, then a thin trail of it
+        Vec3 pipe = v.local(-0.55, 0.35, -CaravanEntity.HALF_LENGTH - 0.1);
+        if (t >= START && t < START + 12) for (int i = 0; i < 3; i++) add(ParticleTypes.SOUL_FIRE_FLAME, pipe, r.nextGaussian() * 0.03, 0.03, -0.04 - r.nextDouble() * 0.05);
+        else if (t >= START + 12 && t < FADE_OUT + FADE_T && t % 2 == 0) add(t % 4 == 0 ? ParticleTypes.SOUL : ParticleTypes.SOUL_FIRE_FLAME, pipe, r.nextGaussian() * 0.01, 0.02, -0.03);
+    }
+
+    private static void add(ParticleOptions type, Vec3 at, double vx, double vy, double vz) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) level.addParticle(type, true, at.x, at.y, at.z, vx, vy, vz);
     }
 
     private static void hud(SceneCtx c, net.minecraft.client.gui.GuiGraphics g, int w, int h, float partial) {
@@ -211,6 +301,8 @@ public final class OfrendaScript {
         // the mourners, in his light as well as the candles'
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(time);
         float shine = g.shown() ? 10 * OfrendaFx.light(time) : 0;
+        org.joml.Matrix4f toWorld = new org.joml.Matrix4f(pose.last().pose()).invert();
+        FLAMES.clear();
         for (Map.Entry<Mourner, FinaleActorEntity> e : MOURNERS.entrySet()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
             if (!p.shown()) continue;
@@ -219,16 +311,24 @@ public final class OfrendaScript {
                     Math.min(15, (int) (shine - 0.8 * p.at().distanceTo(g.at())))), LightTexture.sky(from));
             e.getValue().face = OfrendaFace.mourner(e.getKey(), time, cam);
             Actor.draw(e.getValue(), p.at(), p.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
+            org.joml.Vector3f f = e.getValue().flameView;
+            if (f != null) {
+                org.joml.Vector3f w = toWorld.transformPosition(new org.joml.Vector3f(f));
+                FLAMES.add(cam.add(w.x, w.y, w.z));
+            }
         }
         // the old van, a ghost like him, and him: both see-through, and see-through draws in order (each writes depth), so the farther
         // first; in the van he goes first, or its body hides him
         OfrendaBlocking.Van v = OfrendaBlocking.van(time);
         boolean ghostFirst = OfrendaBlocking.inVan(time) || g.at().distanceToSqr(cam) > v.at().add(0, 1, 0).distanceToSqr(cam);
         if (ghostFirst) drawGhost(g, time, pose, buffers, cam);
-        if (van != null) {
+        if (van != null && v.form() > 0) {
             CaravanEntity car = van;
-            Actor.draw(car, v.at(), v.yaw(), 1F, time, LightTexture.pack(VAN_LIGHT, 0), 0F, pose, buffers, cam, e -> {
+            Actor.draw(car, v.at(), v.yaw(), 1F, time, LightTexture.FULL_BRIGHT, 0F, pose, buffers, cam, e -> {
+                car.actorTint = VAN_TINT;
+                car.setSquash(v.form());
                 car.actorEngine(v.engine());
+                car.actorDoor(OfrendaBlocking.doorOpen(time));
                 car.engineTicks = (int) v.engineFor();
                 car.wheelSpinO = car.wheelSpin = (float) (v.rolled() / WHEEL);
             });

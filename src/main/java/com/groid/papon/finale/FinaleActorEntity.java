@@ -41,6 +41,8 @@ public class FinaleActorEntity extends TacoNpc {
 
     /** Client: its face this frame (finale/OfrendaFace), set by the scene before it is drawn (client/FinaleFace). */
     @Nullable public transient OfrendaFace.Face face;
+    /** Client: where its lit candle's flame was drawn last frame, in the frame's view space (null: no lit candle). */
+    @Nullable public transient org.joml.Vector3f flameView;
 
     @Nullable private Vec3 goal;
     private double speed;

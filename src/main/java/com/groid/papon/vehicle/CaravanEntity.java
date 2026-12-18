@@ -404,6 +404,16 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
 
     public boolean isDoorOpen() { return entityData.get(DATA_DOOR); }
 
+    /** A client-only van's driver's door (the finale's: no server to sync it), swung and heard as a real one's. */
+    /** A cutscene's colour for it (the finale's van ghost: his blue, see-through, no shadow); null: its own. Client side only. */
+    @Nullable public float[] actorTint;
+
+    public void actorDoor(boolean open) {
+        if (open == isDoorOpen()) return;
+        if (open) doorWasOpened = true;
+        entityData.set(DATA_DOOR, open);
+    }
+
     // ------------------------------------------------------------------ geometry
 
     public Vec3 forward() {

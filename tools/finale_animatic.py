@@ -51,7 +51,7 @@ MC_JARS = [os.environ.get('PAPON_MC_JAR', ''),
 MC_ASSETS = os.path.expanduser('~/Documents/curseforge/minecraft/Install/assets')
 # keep in step with client/FinaleActorRenderer (GR GG GB GA) and CaravanRenderer's ghost colour
 GHOST_TINT, GHOST_ALPHA = (1.0, 1.0, 1.0), 0.86
-VAN_TINT, VAN_ALPHA = (0.72, 1.0, 0.86), 0.5
+VAN_TINT, VAN_ALPHA = (0.62, 0.88, 1.0), 0.62
 VAN_LIGHT = 11                               # OfrendaScript.VAN_LIGHT: it shines a little too
 BLEND = 3                      # OfrendaBlocking.BLEND
 SHADOW = 0.55                  # the mourners' shadowRadius
@@ -505,7 +505,7 @@ class Scene:
         self.set = set_polys(tl['set'], a)
         self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
         self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
-        self.van = Rig('caravan', 'caravan', 'papon_npc', a)
+        self.van = Rig('caravan', 'caravan', 'caravan', a)
         self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_glowmask.png'))
         self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
         self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
@@ -558,9 +558,16 @@ class Scene:
 
     def draw_van(self, cv, fr):
         v = fr['van']
-        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']), *self.van_pose)
-        rgb = light_rgb(np.maximum(VAN_LIGHT, block_level(np.array(v['at']) + [0, 1, 0])))[0]
-        cv.quads(P, UV, self.van.tid, rgb * shade[:, None] * VAN_TINT, R.BLENDZ, VAN_ALPHA)
+        # the driver's door: swung open as he pulls it, shut after him (the van's own door_open / door_close)
+        c, t = self.tl['cues'], fr['t']
+        shut = c['door_close'] - 6
+        pose = self.van_pose if t < c['door'] else self.van.pose('door_open', (t - c['door']) / 20) if t < shut else self.van.pose('door_close', (t - shut) / 20)
+        k = v.get('form', 1)
+        if k <= 0:
+            return
+        # his summoned ghost of it (OfrendaScript.VAN_TINT, full bright): squashed up from nothing as CaravanRenderer.preRender draws it
+        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
+        cv.quads(P, UV, self.van.tid, (0.45 + 0.55 * shade[:, None]) * VAN_TINT, R.BLENDZ, VAN_ALPHA)
         if v['engine'] and v['engineFor'] > 3:
             cv.quads(P, UV, self.van_glow, np.ones((len(P), 3)), R.ADD, 0.9)
 
@@ -821,7 +828,8 @@ def audio(tl, t0, t1, out):
         ns, name = q['sound'].split(':')
         add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'],
             min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'])
-    add(papon_sound('caravan/door_close'), c['door'], 0.8, 1.0, where('van', c['door']))
+    add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
+    add(papon_sound('caravan/door_close'), c['door_close'], 1.0, 1.0, where('van', c['door_close']))
     add(papon_sound('caravan/start'), c['start'], 1.0, 1.0, where('van', c['start']))
     for ln in tl['lines']:
         add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)

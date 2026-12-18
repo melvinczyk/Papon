@@ -128,7 +128,7 @@ animation (`tools/gen_finale_anims.py`), every line (`gen_boss_voice.LINES` `fin
 | fan | Down into the picture head first, nose to nose with it. It faints again. | *"You stayed! ...A TRUE fan."* |
 | time, moon, late | Upright again. He looks up: the moon. A blank stare, held. The crash zoom: his eyes go. | *"Wait... what time is it?"*, *"Ay, Dios mío! I'm going to be LATE!"* |
 | keys, right | Patting down a body with no pockets. He stops. He gave the fob to *them*. | *"The keys, the keys... where are the KEYS?!"*, *"...Ah. Right."*, *"So generous of me... So STUPID."* |
-| corner, vanlook, door | What is left: the old van, a ghost like him. In through its door, and out of the other side. A beat. Back in. | |
+| corner, vanlook, door | Round the truck's corner to where the van was: the lot is empty (he gave it to them). A look; then the showman's flourish, and the van's ghost squashes up out of a ball of soul fire, his blue, see-through (2026-12-17, the user: "make it so that its not there and he summons the ghost version of it instead"; `OfrendaBlocking.vanForm`, `CaravanEntity.actorTint`). Round its nose to the driver's door, shot from high over that side so the door swings out clear of him: (the van's driver door swung *into* the cabin in game, in the fight too: `gen_caravan` door_l +62; the animatic still shows GeckoLib's sign the other way round) he pulls it open (it swings out, its own sound), ducks in behind the wheel, drops onto the seat; the door shuts after him (as he gets in in phase one; 2026-12-17, the user: the walk through it was bad). | |
 | rental, lamps, wake, road | Slumped at the wheel, out of the window. The engine wakes the big one; it sees him drive by, and faints again. | *"...I should have given them a rental."* |
 
 **Directing rules (learned on this act; what the references on comic staging agree on).** A tight shot, then the reveal wide. When the movement
@@ -139,19 +139,31 @@ to each other. A thing he is looking at: shoot it out of his own eyes (gawk, tic
 shoulder (he is as wide as the frame). A close-up needs about 3.3 blocks: his arms and the tail are part of the joke.
 
 **Light and paper.** `finale/OfrendaFx`: the glint, the photo's rays, the blast, 110 petals and scraps, the trail, the candle smoke, all worked
-out from the clock (no particles: the same on every screen and in the animatic); drawn by `client/FinaleFx`.
+out from the clock; drawn by `client/FinaleFx` (its glows wound to face the eye: the glow type culls back faces, and the first in-game run
+showed none of them). On top, real particles (2026-12-17, the user: "no smoke particles or other particles"; `OfrendaScript.particles`): soul
+sparks off the waking photo, the blast of soul fire and sparks, soul fire streaming off him in flight, souls rising off his wisps, the
+landing's dust, a puff where his hand goes through the small one's head, flames burning on the mourners' candles (at the candle bone's tip: `FinaleActorRenderer` reports it), the blown candle's smoke, the van's exhaust. The flowers round the
+altar are vanilla torchflowers and orange tulips (the phase-four marigold block is a full cube: "random orange blocks"; `FinaleSet` v3).
+Props in a mourner's hand are drawn after its body (`FinaleActorRenderer`): asking the buffers for the prop's type mid-model ended the
+body's batch and the rest of the mourner came out in the prop's texture (the green and grey boxes).
 
 **Faces.** `finale/OfrendaFace` works out every face from the clock too (the client sets the bones in `client/FinaleFace` after the
 animation). His: Rhubarb mouth shapes opened as loud as he is, brows on the stressed syllables, a mood per beat, his eyes on the camera only
 when he plays to us. The ghost is his own rig (`finale_ghost`: blue, see-through 0.86, full bright, wings, wisps for legs). The photo's
 pictures are rendered from his own rig (`tools/finale_props/src/portrait.py`; `frame_left/right/empty.png`), as are the altar's blue
-flames (`altar_blue.png`: `tools/gen_finale_props.py`). The mourners (`tools/gen_finale_mourner.py`): a face per clip.
+flames (`altar_blue.png`: `tools/gen_finale_props.py`). The mourners (`tools/gen_finale_mourner.py`): a face per clip. His arms never go
+into him (2026-12-17, the user: "make sure his limbs arent clipping into his body"): `tools/finale_limbs.py` checks every clip every 0.05 s,
+and `unclip` (run by `gen_finale_anims.py`) turns the shoulder (never the elbow: "His arms bend and we dont want that"), as little as clears it (54 degrees at most, 75 in a last pass), wherever a
+hand or forearm would.
 
 **His voice (2026-12-17, the user: "too loud and sudden... drowns out all the other sounds... doesn't sound coherent, like it's just
 phrases"; "too dry and close", "bad audio quality").** Retaken in the third pass ("no emotion", "some cut off"): each line
-one acted thought, the last word padded so the clone cannot stop inside it, and mastered for the open air (`gen_boss_voice.finale_master`: fades,
-a light outdoor reverb, -16 LUFS, a soft limit); played positional from his face, and everything else ducks under him
-(`Ofrenda.duck`).
+one acted thought, the last word padded so the clone cannot stop inside it; played positional from his face, and everything else ducks
+under him (`Ofrenda.duck`). Fourth pass (2026-12-17, the user: "get rid of the ghostly voice... his normal voice", "all of his lines sound
+flat", the thank-you lines "pitched up too high and dont sound like him", "ME" said "M" "E"): no vocoder acting (`voice_act` shifted him up
+to an octave and made him sound processed) and no reverb (`finale_master`: fades, -16 LUFS, a soft limit); capitals said in lower case
+(`SPOKEN`: capitals read as letters); 48 takes a line from both references, picked by `pick_finale`: said whole, not cut off, his voice,
+the most pitch movement, never more than 3.5 semitones over his own speaking pitch (6 when worked up; `his_pitch`, his fight lines).
 
 **Testing (Act I, 2026-12-17).** Act I is one pure timeline: `finale/Ofrenda` (the clock, the lines), `OfrendaBlocking` (every actor
 and prop as a function of time), `client/OfrendaCamera` (the takes, each with the marks it must show and its size); the client draws
@@ -170,9 +182,13 @@ in this order, before the game:
    `--strip t,t,...` chosen ticks on one sheet (`strip.png`), the quickest look; `--take a,b`; `--frame <tick>`. It found
    what the rules cannot: the close-ups too tight on his 1.3x body, the ticket in his fist hiding his face, the landed ticket sunk in
    the cloth and under the frame.
-3. In game, only once the animatic is approved: `/papon finale`, `-Pautoshot=finale` for the contact sheet.
+3. In game, only once the animatic is approved: `/papon finale`, `-Pautoshot=finale` for the contact sheet. The scene's camera is exact
+   (`OfrendaCamera.board`: every shot `asExact`, placed each frame): the engine's default eased it and moved it round walls, and the first
+   in-game run came out tighter and swung from what the simulator checked.
 
-**Act I: where it stands.** Branch `claude/finale-act1`. The third pass above: simulator PASS with `--self`, the game's code compiles on the
+**Act I: where it stands (2026-12-17, after the in-game runs).** Approved by the user with the door and candle fixes above; nothing outstanding. The rest of this paragraph is the earlier state.
+
+**Act I, before.** Branch `claude/finale-act1`. The third pass above: simulator PASS with `--self`, the game's code compiles on the
 same timeline, the animatic sent to the user for approval. **Not yet run in game** (step 3). Crickets: the user wants a particular
 recording (a YouTube clip): it cannot be downloaded here; with the file saved, `python3.11 tools/gen_finale_sounds.py --crickets <file>`
 puts it in. Until then a synthesized one plays.

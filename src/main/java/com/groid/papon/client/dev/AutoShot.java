@@ -2176,7 +2176,7 @@ public final class AutoShot {
         var takes = com.groid.papon.finale.client.OfrendaCamera.takes();
         for (int i = 0; i < takes.size(); i++) {
             var k = takes.get(i);
-            if (t >= (k.from() + k.to()) / 2 && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
+            if (t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
         }
     }
 

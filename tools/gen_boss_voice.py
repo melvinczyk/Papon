@@ -586,8 +586,10 @@ FRESH |= {k for k in LINES if k.startswith('finale_')}
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
 PADDED = {k for k in LINES if k.startswith('finale_')}
-# how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking
-ACT = {
+# how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
+# (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
+# the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
+ACT_OFF = {
     'finale_entrance': dict(range=1.5), 'finale_applause': dict(range=1.3, shift=0.5), 'finale_dead': dict(range=1.5, speed=0.96),
     'finale_fantastic': dict(range=1.6, shift=0.8), 'finale_candle': dict(range=1.35, shift=1.2, shake=0.25), 'finale_effect': dict(range=1.45),
     'finale_ticket': dict(range=1.35, shift=0.8), 'finale_without': dict(range=1.4, shift=1.6, speed=1.02),
@@ -596,8 +598,9 @@ ACT = {
     'finale_keys': dict(range=1.5, shift=2.2, speed=1.10, shake=0.3), 'finale_right': dict(range=1.5),
     'finale_generous': dict(range=1.45), 'finale_rental': dict(range=1.35, shift=-0.6, speed=0.96),
 }
+ACT = {}
 # half of these lines' takes are cloned from the calm reference too, the other half from the worked-up one: the pick compares them
-BOTH_REFS = {'finale_without', 'finale_autographs', 'finale_late', 'finale_keys', 'finale_fan', 'finale_applause'}
+BOTH_REFS = {k for k in LINES if k.startswith('finale_')}
 
 
 def cut_pad(y, sr, words, n):
@@ -625,6 +628,14 @@ def cut_pad(y, sr, words, n):
 
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
+    # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
+    'finale_entrance': "One moment, please! ...I am making an entrance!",
+    'finale_fantastic': "...And I still look fantastic!",
+    'finale_candle': "A candle? For me?! Oh... you shouldn't have!",
+    'finale_without': "The finale?! ...Without me?!",
+    'finale_autographs': "Wait! Come back! Autographs are free today!",
+    'finale_fan': "You stayed! ...A true fan.",
+    'finale_generous': "So generous of me... So stupid.",
     'finale_late': "Ay!! Dios mio!! I am going to be late!!",       # in capitals "late" came out "latey"
     'finale_keys': "The keys! The KEYS! Where are the KEYS?!",
     'intro': "Nobody sees my bald head and livs to tell!",
@@ -804,10 +815,10 @@ def expressiveness(y, sr):
     y = librosa.resample(y, orig_sr=sr, target_sr=16000)
     hop = 160
     f0, voiced, _ = librosa.pyin(y, fmin=60, fmax=500, sr=16000, frame_length=1024, hop_length=hop)
-    rng, bright = 0.0, 0.0
+    rng, bright, med = 0.0, 0.0, 0.0
     if np.count_nonzero(voiced) > 8:
         st = 12 * np.log2(np.where(voiced, f0, np.nan))
-        med = np.nanmedian(st)
+        med = float(np.nanmedian(st))
         st = np.where(np.abs(st - med) > 10, np.nan, st)
         good = st[~np.isnan(st)]
         if len(good) > 8:
@@ -824,7 +835,7 @@ def expressiveness(y, sr):
         run = run + 1 if x else 0
         if run == int(0.18 * 16000 / hop):
             pauses += 1
-    return {'range': rng, 'dyn': dyn, 'pauses': pauses, 'bright': bright}
+    return {'range': rng, 'dyn': dyn, 'pauses': pauses, 'bright': bright, 'f0': med}
 
 
 def heard_energy(heard):
@@ -836,7 +847,7 @@ def heard_energy(heard):
 
 
 # takes chosen by ear over the automatic pick: line -> take index
-PICKED = {'finale_late': 1, 'finale_keys': 4, 'finale_without': 7,    # the liveliest that say it whole (pitch range, a "!" heard)
+PICKED = {
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
@@ -870,10 +881,58 @@ def lives_ok(path):
     return not f1 or float(np.median(f1)) < 600       # "A duel, amigo!" (Whisper heard the picked take as "A drill")
 
 
+_PITCH = []
+
+
+def his_pitch():
+    """His own speaking pitch: the median (semitones, as expressiveness) over some of his built fight lines."""
+    if not _PITCH:
+        meds = []
+        for line in ('intro', 'upgrade', 'p4_howgot', 'p4_mistake', 'lowhp0', 'charm0'):
+            path = os.path.join(ASSETS, 'sounds/voice/boss2/%s.ogg' % line)
+            if os.path.exists(path):
+                y, sr = load_mono(path)
+                meds.append(expressiveness(y, sr)['f0'])
+        _PITCH.append(float(np.median(meds)) if meds else 99.0)
+    return _PITCH[0]
+
+
+def pick_finale(line, info):
+    """(2026-12-17, the user: the finale's lines "flat", the thank-you "pitched up too high and dont sound like him") Of the takes
+    that say the line whole and are not cut off: the one whose voice moves most (pitch range, then loudness swing), never one pitched
+    well over his own speaking voice, never one that sounds like someone else."""
+    text, mood = LINES[line]
+    said = SPOKEN.get(line, text)
+    sims = [t.get('sim') for t in info['takes'] if t.get('sim')]
+    gate = max(sims) - 0.03 if sims else -1
+    tol = 6.0 if DIRECTION[mood][0] == 'excited' else 3.5
+    cands = []
+    for k, t in enumerate(info['takes']):
+        path = take_path(line, k)
+        if not os.path.exists(path):
+            continue
+        if 'f0' not in t.get('expr2', {}):
+            y, sr = load_mono(path)
+            t['expr2'] = expressiveness(trim(y, sr), sr)
+            t['clipped'] = bool(t.get('uncut') or clipped(y, sr))
+        e = t['expr2']
+        err = wer(said, t['heard'])
+        high = max(0.0, e['f0'] - (his_pitch() + tol))
+        score = min(e['range'], 18) + 0.3 * min(e['dyn'], 24) - 4.0 * high + 1.0 * min(heard_energy(t['heard'])[0], 2) - 20 * err
+        # ("I'm" for "I am" is a fifth of a short line: allowed; a word wrong is paid for in the score)
+        cands.append(((t.get('sim') or 1) < gate, t['clipped'], err > 0.25, high > 4, -score, k))
+    if not cands:
+        return None, None
+    best = min(cands)
+    return best[-1], best[1:]
+
+
 def pick(line, info):
     """The most expressive take that says the line (Whisper), sounds like him and is not cut off."""
     if line in PICKED and PICKED[line] < len(info['takes']):
         return PICKED[line], (0,)
+    if line.startswith('finale_'):
+        return pick_finale(line, info)
     text, mood = LINES[line]
     loud = '!' in text
     if line.startswith('p4_'):
@@ -896,6 +955,14 @@ def pick(line, info):
         # where it turns shrill, then the swing in loudness; how close to his voice only breaks near-ties
         score = 1.6 * min(e['range'], 16) - 1.5 * max(0.0, e['range'] - 20) + 0.6 * min(e['dyn'], 24) \
             + 60 * ((t.get('sim') or 0.95) - 0.95)
+        if line.startswith('finale_'):
+            # (2026-12-17, the user: "flat", "pitched up too high and dont sound like him") livelier counts for more, and a take
+            # pitched well over his own speaking voice (his built fight lines' median) is not him
+            if 'f0' not in e:
+                y, sr = load_mono(path)
+                t['expr2'] = e = expressiveness(y, sr)
+            score += 0.8 * min(e['range'], 18) + 0.3 * min(e['dyn'], 26)
+            score -= 4.0 * max(0.0, e['f0'] - (his_pitch() + (6.0 if DIRECTION[mood][0] == 'excited' else 3.5)))
         if line not in FRESH:
             score = e['range'] + 0.4 * e['dyn'] + 40 * (t.get('sim') or 0)        # the pick they were built with
         # pauses: as many as the text has (its ellipses and full stops inside it), not more; and not word by word
@@ -1018,7 +1085,8 @@ def finale_master(y, sr):
     ir /= np.sqrt(np.sum(ir ** 2))
     wet = fftconvolve(y, ir)[:n + int(0.35 * sr)]
     dry = np.pad(y, (0, len(wet) - n))
-    out = dry + 0.14 * wet * np.sqrt(np.sum(dry ** 2) / max(1e-9, np.sum(wet ** 2)))
+    # (2026-12-17, the user: "get rid of the ghostly voice... his normal voice") dry: the room's tail read as a ghost's echo
+    out = dry + 0.0 * wet
     tail = int(0.35 * sr)
     out[-tail:] *= np.linspace(1, 0, tail) ** 2
     lufs = pyloudnorm.Meter(sr).integrated_loudness(out)
