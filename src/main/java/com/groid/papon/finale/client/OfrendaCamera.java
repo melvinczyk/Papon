@@ -260,7 +260,12 @@ public final class OfrendaCamera {
 
     private static Mark pig(float t) { return new Mark("pig", Road.pig(t).at().add(0, 0.5, 0)); }
 
-    private static Mark pigGhost(float t) { return new Mark("pigGhost", Road.pigGhost(t).at().add(0, 0.5, 0)); }
+    /** The middle of the pig's ghost: over its feet while it floats, its chest once it sits up about its rump. */
+    private static Mark pigGhost(float t) {
+        Road.Critter c = Road.pigGhost(t);
+        double u = Math.sin(Math.toRadians(c.pitch()));
+        return new Mark("pigGhost", c.at().add(Vec3.directionFromRotation(0, c.yaw()).scale(-0.4 * u)).add(0, 0.5 + 0.35 * u, 0));
+    }
 
 
     private static Mark hand(float t) { return new Mark("hand", Road.hand(t).wrist()); }
@@ -304,8 +309,11 @@ public final class OfrendaCamera {
     /** The pig's ghost's face (sat up on its seat, nose up), for the shot of its oink. */
     private static Vec3 pigFace(float t) {
         Road.Critter c = Road.pigGhost(t);
+        // its head sits up with it about its rump (Road.RUMP_*): 1.125 in front of the rump and 0.375 up on a pig standing, then turned
+        // up by its pitch; its snout a quarter further on, level
         Vec3 f = Vec3.directionFromRotation(0, c.yaw());
-        return c.at().add(f.x * 0.55, 0.95, f.z * 0.55);
+        double p = Math.toRadians(c.pitch()), fw = 1.125 * Math.cos(p) - 0.375 * Math.sin(p) + 0.25, up = 1.125 * Math.sin(p) + 0.375 * Math.cos(p);
+        return c.at().add(f.scale(fw - Road.RUMP_BACK)).add(0, Road.RUMP_UP + up, 0);
     }
 
     /** Where the rear-view mirror's picture is seen from (the mirror itself: what it shows is the cab behind it). */

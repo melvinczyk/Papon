@@ -175,10 +175,18 @@ public final class Road {
     // ------------------------------------------------------------------ the pig and its ghost
 
     /** A small actor: feet at {@code at}, facing {@code yaw}, over on its side by {@code roll} degrees, there or not. */
-    public record Critter(Vec3 at, float yaw, float roll, boolean shown, float pitch) {
-        /** pitch: + is nose up (the pig's ghost sits up on its seat, front hooves on the dash) */
+    public record Critter(Vec3 at, float yaw, float roll, boolean shown, float pitch, float headYaw, float headPitch) {
+        /** pitch: + is nose up, about its rump ({@link #RUMP_BACK}, {@link #RUMP_UP}): the pig's ghost sits up on its seat like a passenger.
+         *  headYaw: its head turned (+ to its left, toward him), headPitch: + nods its snout down (as a mob's head pitch). */
+        public Critter(Vec3 at, float yaw, float roll, boolean shown, float pitch) { this(at, yaw, roll, shown, pitch, 0F, 0F); }
+
         public Critter(Vec3 at, float yaw, float roll, boolean shown) { this(at, yaw, roll, shown, 0F); }
     }
+
+    /** A pig's rump (the bottom back edge of its body) behind and above its feet: what it sits on when it pitches up. */
+    public static final double RUMP_BACK = 0.5, RUMP_UP = 0.375;
+    /** How far up it sits: its back against the seat's back, its head level over the dash. */
+    private static final float SIT_UP = 68F;
 
     /** Where the pig is thrown to: the west verge, a little up the road. */
     public static final Vec3 PIG_LAND = FinaleSet.PIG.add(-4.6, 0, 3.4);
@@ -220,8 +228,8 @@ public final class Road {
         return new Critter(PIG_LAND.add(0.2, 0.02, 0), 40F, 0F, t >= POOF && t < HILL);
     }
 
-    /** The pig's ghost in the passenger seat, sat up so its head shows over the dash. */
-    private static final double PIG_X = OfrendaBlocking.SEAT_X, PIG_UP = 0.28;
+    /** The pig's ghost in the passenger seat: its feet this far over his seat's height, so that, sat up, its rump is on the cushion. */
+    private static final double PIG_X = OfrendaBlocking.SEAT_X, PIG_UP = -0.07;
 
     private static final OfrendaBlocking.Path PIG_GHOST;
 
@@ -242,10 +250,10 @@ public final class Road {
         if (t < PIG_RISE) return new Critter(FinaleSet.PIG, 0F, 0F, false);
         // its bob: floating, it rides a slow swell; sat, it breathes (and the swell eases out as it settles, so nothing snaps)
         double swell = 0.06 * Math.sin(t * 0.2) * ramp(t, PIG_RISE + 16, PIG_RISE + 26) * (1 - ramp(t, PIG_SIT - 10, PIG_SIT + 8));
-        double breath = 0.018 * Math.sin(t * 0.3) * ramp(t, PIG_SIT, PIG_SIT + 12);
         // sitting up: the nose comes up as it settles in its seat (not a snap at PIG_SIT)
         float sit = (float) smooth(ramp(t, PIG_SIT - 10, PIG_SIT + 6));
-        if (t < PIG_SIT) return new Critter(PIG_GHOST.at(t).add(0, swell, 0), PIG_GHOST.yaw(t), 0F, true, 32F * sit);
+        // its head stays level as it sits up (it looks where it is going, then out of the windscreen)
+        if (t < PIG_SIT) return new Critter(PIG_GHOST.at(t).add(0, swell, 0), PIG_GHOST.yaw(t), 0F, true, SIT_UP * sit, 0F, SIT_UP * sit);
         Van v = OfrendaBlocking.van(t);
         double hide = 0;
         // flung: pressed back flat into its seat with him
@@ -254,9 +262,18 @@ public final class Road {
         double up = 1 - hide / 0.75;
         // the road's bumps under it: a little jolt with the van's speed
         double bump = 0.012 * Math.sin(t * 0.6) * Math.min(1, v.speed() / OfrendaBlocking.CRUISE);
-        float turn = 28F * (float) smooth(OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 14, IKNOW + 8, IKNOW + 22));
-        return new Critter(v.local(-PIG_X, OfrendaBlocking.SEAT_Y + PIG_UP * up - hide + swell + breath + bump, SEAT_Z() + 0.1 - back),
-                v.yaw() + turn, 0F, true, (float) (32 * up * sit));
+        // (2026-12-18, the user: "it's just laying down... a static object") sat up like a passenger, rump on the seat, its back to the
+        // seat's back, head level and out of the windscreen; alive: it breathes, glances about, bobs to the radio, turns to him when
+        // he talks to it, and puts its head up for its oink
+        float toHim = (float) smooth(OfrendaBlocking.Cam01.window(t, HONESTLY - 2, HONESTLY + 8, IKNOW + 10, IKNOW + 24));
+        float radio = (float) (OfrendaBlocking.Cam01.window(t, GO, GO + 20, STALL - 20, STALL) * (1 - toHim));
+        float oink = (float) OfrendaBlocking.Cam01.window(t, OINK - 4, OINK, OINK + 8, OINK + 16);
+        float glance = (float) (16 * Math.sin(t * 0.045) + 7 * Math.sin(t * 0.11 + 1.3)) * (1 - toHim) * (1 - oink);
+        float bob = (float) (7 * Math.max(0, Math.sin(t * 0.55))) * radio;
+        float lean = (float) (1.6 * Math.sin(t * 0.3)) - (flung(t) ? 20F * (float) (1 - ramp(t, FLING, STOP2)) : 0F);
+        float body = (SIT_UP + lean) * (float) up * sit;
+        return new Critter(v.local(-PIG_X, OfrendaBlocking.SEAT_Y + PIG_UP * up - hide + swell + bump, SEAT_Z() + 0.1 - back),
+                v.yaw() + 6F * toHim, 0F, true, body, 34F * toHim + glance, body - 6F + bob - 22F * oink + 8F * toHim);
     }
 
     // ------------------------------------------------------------------ La Mano

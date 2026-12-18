@@ -408,12 +408,21 @@ public final class OfrendaScript {
             pose.pushPose();
             pose.translate(h.at().x - cam.x, h.at().y - cam.y, h.at().z - cam.z);
             if (h.pitch() != 0) {
+                // sat up about its rump, not its feet
                 double ry = Math.toRadians(h.yaw());
-                pose.mulPose(new org.joml.Quaternionf().fromAxisAngleDeg((float) Math.cos(ry), 0F, (float) Math.sin(ry), h.pitch()));
+                Vec3 rump = new Vec3(Math.sin(ry) * com.groid.papon.finale.Road.RUMP_BACK, com.groid.papon.finale.Road.RUMP_UP, -Math.cos(ry) * com.groid.papon.finale.Road.RUMP_BACK);
+                pose.translate(rump.x, rump.y, rump.z);
+                // (about its left-to-right axis a positive angle dips the nose: it lay face down in the seat)
+                pose.mulPose(new org.joml.Quaternionf().fromAxisAngleDeg((float) Math.cos(ry), 0F, (float) Math.sin(ry), -h.pitch()));
+                pose.translate(-rump.x, -rump.y, -rump.z);
             }
             pig.setPos(h.at());
             pig.setYRot(h.yaw());
-            pig.yRotO = pig.yBodyRot = pig.yBodyRotO = pig.yHeadRot = pig.yHeadRotO = h.yaw();
+            pig.yRotO = pig.yBodyRot = pig.yBodyRotO = h.yaw();
+            // its head: level out of the windscreen, glancing about, turned to him (a mob's head yaw: + to its right, so less)
+            pig.yHeadRot = pig.yHeadRotO = h.yaw() - h.headYaw();
+            pig.setXRot(h.headPitch());
+            pig.xRotO = h.headPitch();
             pig.tickCount = (int) time;
             // its legs paddle while it floats over to the van, still once it sits
             for (int i = 0; i < ticks; i++) pig.walkAnimation.update(time < PIG_SIT - 6 ? 0.45F : 0F, 0.3F);

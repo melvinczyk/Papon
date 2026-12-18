@@ -1007,6 +1007,8 @@ class OfrendaSimTest {
         o.addProperty("yaw", c.yaw());
         o.addProperty("roll", c.roll());
         o.addProperty("pitch", c.pitch());
+        o.addProperty("headYaw", c.headYaw());
+        o.addProperty("headPitch", c.headPitch());
         o.addProperty("shown", c.shown());
         return o;
     }

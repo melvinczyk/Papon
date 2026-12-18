@@ -55,6 +55,7 @@ GHOST_TINT, GHOST_ALPHA = (1.0, 1.0, 1.0), 0.86
 VAN_TINT, VAN_ALPHA = (0.62, 0.88, 1.0), 0.62
 VAN_LIGHT = 11                               # OfrendaScript.VAN_LIGHT: it shines a little too
 BLEND = 3                      # OfrendaBlocking.BLEND
+RUMP_BACK, RUMP_UP = 0.5, 0.375                # Road.RUMP_BACK/RUMP_UP: a pig sits up about its rump
 FILM = 3.5                     # OfrendaScript.FILM
 PIG_WALK = math.hypot(6.0, 1.6)  # Road.PIG_FROM to the pig's mark: how far it wanders in
 SHADOW = 0.55                  # the mourners' shadowRadius
@@ -721,8 +722,16 @@ class Scene:
         def lit(at):
             return light_rgb(block_level(np.add(at, [0, 0.5, 0])))[0]
 
-        def mob(model, c, tid, rgb, mode=R.OPAQUE, alpha=1.0):
-            M = T(*c['at']) @ Ry(180 - c['yaw']) @ Rz(c.get('roll', 0)) @ Rx(-c.get('pitch', 0))
+        def mob(model, c, tid, rgb, mode=R.OPAQUE, alpha=1.0, rump=False):
+            M = T(*c['at']) @ Ry(180 - c['yaw'])
+            if rump:
+                # sat up about its rump, not its feet (Road.RUMP_BACK/RUMP_UP; OfrendaScript.pigGhost)
+                ry = math.radians(c['yaw'])
+                w = np.array([math.sin(ry) * RUMP_BACK, RUMP_UP, -math.cos(ry) * RUMP_BACK])
+                pl = np.linalg.inv(Ry(180 - c['yaw'])[:3, :3]) @ w
+                M = M @ T(*pl) @ Rz(c.get('roll', 0)) @ Rx(c.get('pitch', 0)) @ T(*-pl)
+            else:
+                M = M @ Rz(c.get('roll', 0)) @ Rx(-c.get('pitch', 0))
             P, UV = MOBS.to_world(model, M)
             cv.quads(P, UV, tid, np.asarray(rgb)[None, None, :] * shade_of(P)[:, None, None], mode, alpha)
 
@@ -751,7 +760,8 @@ class Scene:
             R.glows(np.array(h['wrist'], float)[None], np.array([7.0]), np.array([[0.35, 0.95, 0.75]]), np.array([0.18]),
                     cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
         if r['pigGhost']['shown']:
-            mob(self.pig_model, r['pigGhost'], self.pig_ghost_tex, (1, 1, 1), R.BLENDZ, 0.82)
+            g = r['pigGhost']
+            mob(MOBS.pig(0.0, g.get('headPitch', 0), -g.get('headYaw', 0)), g, self.pig_ghost_tex, (1, 1, 1), R.BLENDZ, 0.82, rump=True)
 
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
