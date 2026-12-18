@@ -342,7 +342,7 @@ public final class OfrendaCamera {
         // ---- 18. "...Show off."
         l.add(new Take(PASS + 2, HILL, "showoff", Size.CLOSE, (c, k, t) -> rideFace(t, -0.95, 1.95, 3.7, 44F), t -> List.of(ghost(t)), both));
         // ---- 19. the hill, from its foot: the van crawling up it, the venue's lights over the crest
-        l.add(new Take(HILL, ECTO - 4, "hill", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(22.0, 66.4, 377.0), vn(t).local(0, 1.0, 0).lerp(new Vec3(13.5, 84, 470), 0.15), 50F),
+        l.add(new Take(HILL, ECTO - 4, "hill", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(21.0, 66.6, 358.0), vn(t).local(0, 1.0, 0).lerp(new Vec3(13.5, 84, 470), 0.15), 50F),
                 t -> List.of(van(t)), Set.of()));
         // ---- 20. "Running a little low on ectoplasm...": patting the dash
         l.add(new Take(ECTO - 4, COMEON - 4, "ecto", Size.MEDIUM, (c, k, t) -> ride(t, 0.3, 1.7, 4.9, 0.3, 1.5, 0.7, 50F), t -> List.of(ghostMid(t)), both));

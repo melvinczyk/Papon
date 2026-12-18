@@ -937,7 +937,26 @@ class OfrendaSimTest {
         vo.addProperty("engineFor", v.engineFor());
         vo.addProperty("door", OfrendaBlocking.doorOpen(t));
         vo.addProperty("form", v.form());
+        vo.addProperty("pitch", v.pitch());
+        vo.addProperty("roll", v.roll());
         o.add("van", vo);
+        // Act II's actors (Road), for the animatic's stand-ins
+        JsonObject road = new JsonObject();
+        road.add("pig", critter(Road.pig(t)));
+        road.add("porkchop", critter(Road.porkchop(t)));
+        road.add("pigGhost", critter(Road.pigGhost(t)));
+        road.add("jockey", critter(Road.jockey(t)));
+        Road.Hand h = Road.hand(t);
+        JsonObject ho = new JsonObject();
+        ho.add("wrist", arr(h.wrist()));
+        ho.add("root", arr(h.root()));
+        ho.addProperty("yaw", h.yaw());
+        ho.addProperty("grip", h.grip());
+        ho.addProperty("flick", h.flick());
+        ho.addProperty("thumb", h.thumb());
+        ho.addProperty("shown", h.shown());
+        road.add("hand", ho);
+        o.add("road", road);
         OfrendaBlocking.Ticket tk = OfrendaBlocking.ticket(t);
         JsonObject to = new JsonObject();
         to.add("at", arr(tk.at()));
@@ -979,6 +998,15 @@ class OfrendaSimTest {
         return o;
     }
 
+    static JsonObject critter(Road.Critter c) {
+        JsonObject o = new JsonObject();
+        o.add("at", arr(c.at()));
+        o.addProperty("yaw", c.yaw());
+        o.addProperty("roll", c.roll());
+        o.addProperty("shown", c.shown());
+        return o;
+    }
+
     void write(String report, JsonArray frames, List<Take> takes) throws Exception {
         Path dir = Path.of(System.getProperty("papon.sim.out", "build/finale"));
         Files.createDirectories(dir);
@@ -998,6 +1026,15 @@ class OfrendaSimTest {
         anchors.add("flower", arr(FinaleSet.FLOWER));
         anchors.add("ticket", arr(FinaleSet.TICKET));
         root.add("anchors", anchors);
+        // Act II's road set as boxes (FinaleSet.roadPieces): x0 y0 z0 x1 y1 z1 (inclusive blocks), block
+        JsonArray pieces = new JsonArray();
+        for (FinaleSet.Piece pc : FinaleSet.roadPieces()) {
+            JsonArray a = new JsonArray();
+            for (int c : new int[]{pc.x0(), pc.y0(), pc.z0(), pc.x1(), pc.y1(), pc.z1()}) a.add(c);
+            a.add(pc.block());
+            pieces.add(a);
+        }
+        root.add("pieces", pieces);
         root.add("set", setJson);
         JsonArray ls = new JsonArray();
         for (Line l : LINES) {

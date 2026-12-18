@@ -496,6 +496,60 @@ class Canvas:
                 self.atlas.data, self.atlas.table, self.eye, self.r, self.u, self.f, self.focal, self.color, self.depth)
 
 
+# ---------------------------------------------------------------- Act II: the road set and its stand-ins (flat colours, moonlit)
+
+PIECE_RGB = {'dirt': (0.36, 0.25, 0.17), 'grass_block': (0.30, 0.48, 0.22), 'dirt_path': (0.55, 0.45, 0.28), 'polished_andesite': (0.58, 0.58, 0.56),
+             'polished_andesite_slab': (0.58, 0.58, 0.56), 'smooth_stone': (0.62, 0.62, 0.62), 'oak_log': (0.40, 0.31, 0.19),
+             'oak_leaves': (0.20, 0.42, 0.16), 'polished_blackstone_bricks': (0.22, 0.20, 0.24), 'smooth_quartz': (0.90, 0.88, 0.84),
+             'dark_oak_slab': (0.30, 0.20, 0.12)}
+MOON = 0.55                                   # how much the moon lights the road set (the animatic's night is darker than the game's)
+
+
+def box_quads(lo, hi):
+    """A box's six faces: (6, 4, 3) corners, (6, 3) normals."""
+    P, N = [], []
+    for fname, (corners, n) in FACES.items():
+        P.append([[(hi if c[i] else lo)[i] for i in range(3)] for c in corners])
+        N.append(n)
+    return np.array(P, float), np.array(N, float)
+
+
+def road_polys(pieces):
+    P, rgb = [], []
+    for x0, y0, z0, x1, y1, z1, b in pieces:
+        name = b.split(':')[1]
+        top = y1 + (0.5 if name.endswith('_slab') else 1)
+        q, n = box_quads((x0, y0, z0), (x1 + 1, top, z1 + 1))
+        keep = n[:, 1] >= 0 if y0 <= 64 else np.ones(6, bool)      # nobody sees under the ground
+        c = np.array(PIECE_RGB.get(name, (0.5, 0.5, 0.5))) * MOON
+        for qq, nn in zip(q[keep], n[keep]):
+            P.append(qq)
+            rgb.append(np.tile(c * face_shade(nn), (4, 1)))
+    return (np.array(P, float).reshape(-1, 4, 3), np.array(rgb, float).reshape(-1, 4, 3)) if P else (np.zeros((0, 4, 3)), np.zeros((0, 4, 3)))
+
+
+def oriented(at, yaw, roll, boxes):
+    """Boxes (lo, hi, rgb) in an actor's space (x to its left, z forward, y up), turned to yaw and over on its side by roll."""
+    E = T(*at) @ Ry(-yaw) @ Rz(roll)
+    out = []
+    for lo, hi, c in boxes:
+        q, n = box_quads(lo, hi)
+        w = q.reshape(-1, 3) @ E[:3, :3].T + E[:3, 3]
+        nw = n @ E[:3, :3].T
+        for k in range(6):
+            out.append((w.reshape(6, 4, 3)[k], np.array(c) * face_shade(nw[k])))
+    return out
+
+
+PIG = [((-0.32, 0.3, -0.5), (0.32, 0.85, 0.5), (0.94, 0.62, 0.62)), ((-0.26, 0.45, 0.5), (0.26, 0.95, 0.95), (0.94, 0.62, 0.62)),
+       ((-0.12, 0.55, 0.95), (0.12, 0.72, 1.02), (0.85, 0.45, 0.5))] + \
+      [((sx - 0.1, 0, sz - 0.1), (sx + 0.1, 0.3, sz + 0.1), (0.85, 0.55, 0.55)) for sx in (-0.2, 0.2) for sz in (-0.35, 0.35)]
+JOCKEY = [((-0.2, 0.25, -0.3), (0.2, 0.7, 0.3), (0.95, 0.95, 0.92)), ((-0.12, 0.55, 0.25), (0.12, 0.95, 0.45), (0.95, 0.95, 0.92)),
+          ((-0.05, 0.6, 0.45), (0.05, 0.68, 0.56), (0.95, 0.65, 0.1)), ((-0.02, 0, -0.02), (0.02, 0.25, 0.02), (0.95, 0.65, 0.1)),
+          ((-0.15, 0.7, -0.1), (0.15, 1.05, 0.12), (0.25, 0.55, 0.65)), ((-0.15, 1.05, -0.12), (0.15, 1.38, 0.18), (0.35, 0.6, 0.3))]
+BONE = (0.92, 0.9, 0.82)
+
+
 class Scene:
     def __init__(self, tl, W, H, aa=1, clean=False):
         self.tl, self.W, self.H, self.aa, self.clean = tl, W, H, aa, clean
@@ -503,6 +557,7 @@ class Scene:
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         self.ground = [a.add('block/' + n, Tex.block(n)) for n in ('grass_block_top', 'dirt_path_top', 'coarse_dirt')]
         self.set = set_polys(tl['set'], a)
+        self.road = road_polys(tl.get('pieces', []))
         self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
         self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
         self.van = Rig('caravan', 'caravan', 'caravan', a)
@@ -566,10 +621,46 @@ class Scene:
         if k <= 0:
             return
         # his summoned ghost of it (OfrendaScript.VAN_TINT, full bright): squashed up from nothing as CaravanRenderer.preRender draws it
-        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
+        P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ Rx(v.get('pitch', 0)) @ Rz(v.get('roll', 0)) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
         cv.quads(P, UV, self.van.tid, (0.45 + 0.55 * shade[:, None]) * VAN_TINT, R.BLENDZ, VAN_ALPHA)
         if v['engine'] and v['engineFor'] > 3:
             cv.quads(P, UV, self.van_glow, np.ones((len(P), 3)), R.ADD, 0.9)
+
+    def road_actors(self, cv, fr):
+        """Act II's stand-ins: the pig, its porkchop and its ghost, the chicken jockey, La Mano and its forearm."""
+        r = fr.get('road')
+        if not r:
+            return
+        solid, ghost = [], []
+        if r['pig']['shown']:
+            solid += oriented(r['pig']['at'], r['pig']['yaw'], r['pig']['roll'], PIG)
+        if r['porkchop']['shown']:
+            solid += oriented(r['porkchop']['at'], r['porkchop']['yaw'], 0, [((-0.18, 0, -0.12), (0.18, 0.06, 0.12), (0.8, 0.35, 0.3))])
+        if r['jockey']['shown']:
+            solid += oriented(r['jockey']['at'], r['jockey']['yaw'], 0, JOCKEY)
+        h = r['hand']
+        if h['shown']:
+            w, root = np.array(h['wrist']), np.array(h['root'])
+            f = np.array([-math.sin(math.radians(h['yaw'])), 0, math.cos(math.radians(h['yaw']))])
+            # the forearm: a bone column from the ground to the wrist, the Catrín's cuff round it
+            for i in range(6):
+                c = root + (w - root) * (i + 0.5) / 6
+                solid += oriented(c, h['yaw'], 0, [((-0.55, -0.6, -0.55), (0.55, 0.6, 0.55), BONE)])
+            solid += oriented(w - f * 0.9, h['yaw'], 0, [((-0.8, -0.8, -0.5), (0.8, 0.8, 0.5), (0.1, 0.1, 0.12))])
+            # the palm, palm down; four fingers curling with the grip, the thumb up when it is pleased
+            g = h['grip']
+            box = [((-1.4, -0.35, 0), (1.4, 0.35, 2.2), BONE)]
+            for k, x in enumerate((-1.1, -0.37, 0.37, 1.1)):
+                ext = 2.0 * (1 - 0.55 * g) + (0.6 if k == 1 and h['flick'] > 0 else 0) * h['flick']
+                box.append(((x - 0.28, -0.3 - 1.4 * g, 2.2), (x + 0.28, 0.3 - 0.4 * g, 2.2 + ext), BONE))
+            box.append(((1.4, -0.3 + 1.6 * h['thumb'], 0.4), (1.9, 0.3 + 1.6 * h['thumb'], 1.6), BONE))
+            solid += oriented(w, h['yaw'], 0, box)
+        if r['pigGhost']['shown']:
+            ghost += oriented(r['pigGhost']['at'], r['pigGhost']['yaw'], 0, [(np.array(lo) * 0.9, np.array(hi) * 0.9, (0.62, 0.88, 1.0)) for lo, hi, _ in PIG])
+        if solid:
+            cv.quads(np.array([q for q, _ in solid]), np.zeros((len(solid), 4, 2)), self.white, np.array([c for _, c in solid])[:, None, :] * MOON * 1.4)
+        if ghost:
+            cv.quads(np.array([q for q, _ in ghost]), np.zeros((len(ghost), 4, 2)), self.white, np.array([c for _, c in ghost])[:, None, :], R.BLENDZ, 0.7)
 
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
@@ -657,6 +748,10 @@ class Scene:
             self.prop(cv, 'ticket', self.placed(tk, 0.6, 0.02), max(lit, block_level(np.array(tk['at']))[0]))
         if fr.get('flagDown'):
             self.prop(cv, 'flag', T(*an['dropped_flag']) @ Ry(30) @ Rx(90) @ S(0.66), lit)
+        P, rgb = self.road
+        if len(P):
+            cv.quads(P, np.zeros((len(P), 4, 2)), self.white, rgb)
+        self.road_actors(cv, fr)
         self.mourners(cv, fr, t)
         # the van and him, both see-through: drawn as OfrendaScript does (the farther first; in the van, him first)
         v, g = fr['van'], fr['ghost']
@@ -691,7 +786,7 @@ class Scene:
             d.text((W / 2, H / 2), text, fill=(v, v, v), font=self.card, anchor='mm')
         for ln in self.tl['lines']:
             if ln['at'] <= t < ln['at'] + ln['ticks'] + 16:
-                text = self.lang['speech.papon.boss2.' + ln['id']]
+                text = self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']')
                 y = H - H // 7
                 tw = d.textlength('Papon: ' + text, font=self.font)
                 d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + H // 36 + 6), fill=(0, 0, 0))
@@ -818,6 +913,9 @@ def audio(tl, t0, t1, out):
             return np.add(f['ghost']['at'], [0, 1.6, 0])
         if who == 'van':
             return np.add(f['van']['at'], [0, 1, 0])
+        if who in f.get('road', {}):
+            r = f['road'][who]
+            return np.add(r.get('at', r.get('wrist')), [0, 0.7, 0])
         return np.add(f['mourners'][who]['at'], [0, 0.7, 0])
 
     c = tl['cues']

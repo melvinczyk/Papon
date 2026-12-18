@@ -178,6 +178,38 @@ DIRECTION = {
                            'into bitter, furious self-pity on the last word.' % STAR),
     'deflated': ('animated', NATURAL + 'You are %s, utterly defeated: a huge sigh, then a low, aching, sorry-for-himself '
                              'lament, dragging on the last word as if it hurt.' % STAR),
+    # (2026-12-17) the finale's Act II, the road: him alone in his ghost van (and a pig's ghost), "extra and expressive" (the user)
+    'rehearsing': ('animated', NATURAL + 'You are %s, alone in your car, trying out the opening line of your own big entrance: '
+                               'savouring each word, grand and velvety, rolling it round your mouth like a fine wine, testing how it '
+                               'sounds.' % STAR),
+    'bigger': ('animated', NATURAL + 'You are %s, correcting yourself: a quick impatient "no, no", then trying the announcement again '
+                           'much bigger, booming, the first word stretched out long and grand, a ringmaster warming up.' % STAR),
+    'announce': ('excited', NATURAL + 'You are %s, bellowing the grandest announcement of your life at the top of your lungs, eyes '
+                            'shut, arms in the air: every vowel stretched out long, the voice ringing like a stadium announcer, '
+                            'carried all the way to the end of the last word.' % STAR),
+    'wince': ('animated', NATURAL + 'You are %s, wincing at something awful you just did by accident: a sharp little "ay" through '
+                          'your teeth, a guilty pause, then a sheepish, heartfelt apology.' % STAR),
+    'mourning': ('animated', NATURAL + 'You are %s, delivering a mock-solemn eulogy: a hand on your heart, the voice low, trembling '
+                             'and theatrical, milking the grief.' % STAR),
+    'fishing': ('animated', NATURAL + 'You are %s, fishing for a compliment: leaning in close, intimate and coy, eyebrows raised, '
+                            'the voice dropping low and confidential.' % STAR),
+    'smug': ('animated', NATURAL + 'You are %s, utterly pleased with yourself: a contented purr, slow and satisfied, a little smile '
+                         'you can hear.' % STAR),
+    'singing': ('excited', NATURAL + 'You are %s, SINGING a mariachi song at the top of your voice in your car: belting it out, '
+                           'the long "ay" notes held and swooping, full of joy and vibrato, terribly over the top.' % STAR),
+    'furious': ('excited', NATURAL + 'You are %s, yelling out of your car window at someone who just cut you off: outraged, '
+                           'indignant, the voice cracking with fury, and cut off mid-insult on the last word.' % STAR),
+    'sulky': ('animated', NATURAL + 'You are %s, sulking after being overtaken: a jealous, grumpy mutter under your breath.' % STAR),
+    'nervous': ('animated', NATURAL + 'You are %s, as your car starts to sputter: a nervous laugh in the voice, making light of it, '
+                            'trying to sound unworried and failing.' % STAR),
+    'pleading': ('animated', NATURAL + 'You are %s, begging a dead engine to start: urgent and coaxing, each "come on" more '
+                             'desperate and higher than the last.' % STAR),
+    'uneasy': ('animated', NATURAL + 'You are %s, as the ground starts to shake: a small, worried, uncertain question, the voice '
+                           'going up.' % STAR),
+    'dazed': ('animated', NATURAL + 'You are %s, just flung through the air and still in one piece: winded and shaky, out of breath, '
+                          'a weak, wobbly, grateful thank-you.' % STAR),
+    'awed': ('animated', NATURAL + 'You are %s, seeing the most magnificent sight of your life: breathless awe on the first words, a '
+                         'long pause, then rich, grand approval on the last word.' % STAR),
     'resolute': ('animated', 'You are %s, and you have made up your mind. Cold, controlled and matter-of-fact: low, level and steady, '
                              'unhurried, every word deliberate and given the same quiet weight, a decision already taken and simply '
                              'stated. No theatrics, no rising drama, no shouting, no anger in the voice: certainty.' % STAR),
@@ -576,6 +608,26 @@ LINES = {
     'finale_right': ("...Ah. Right.", 'sheepish'),
     'finale_generous': ("So generous of me... So STUPID.", 'regret'),
     'finale_rental': ("...I should have given them a rental.", 'deflated'),
+    # (2026-12-17) Act II, the road (docs/FINALE.md §6)
+    'finale_rehearse1': ("Ladies and gentlemen...", 'rehearsing'),
+    'finale_rehearse2': ("No, no. LADIES... and gentlemen...", 'bigger'),
+    'finale_rehearse3': ("LAAADIES AND GENTLEMEEEN!", 'announce'),
+    'finale_sorry': ("Ay. ...Lo siento, amigo.", 'wince'),
+    'finale_young': ("He was so young.", 'mourning'),
+    'finale_delicious': ("...Smelled delicious, though.", 'aside'),
+    'finale_gorgeous': ("...Still gorgeous.", 'vain'),
+    'finale_honestly': ("Tell me honestly.", 'fishing'),
+    'finale_iknow': ("...I know.", 'smug'),
+    'finale_sing': ("¡Ay, ay, ay, ay! ¡Canta y no llores!", 'singing'),
+    'finale_concert': ("I have a CONCERT, you little—!", 'furious'),
+    'finale_showoff': ("...Show off.", 'sulky'),
+    'finale_ectoplasm': ("Running a little low on ectoplasm...", 'nervous'),
+    'finale_comeon': ("Come on, come on, come on...", 'pleading'),
+    'finale_ride': ("...I should have asked El Gigante for a ride.", 'deflated'),
+    'finale_gigante': ("...Gigante?", 'uneasy'),
+    'finale_joke': ("NO NO NO, it was a JOKE!", 'panic'),
+    'finale_gracias': ("...Gracias, gordo.", 'dazed'),
+    'finale_venue': ("Now THAT... is a venue.", 'awed'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
@@ -638,6 +690,13 @@ SPOKEN = {
     'finale_generous': "So generous of me... So stupid.",
     'finale_late': "Ay!! Dios mio!! I am going to be late!!",       # in capitals "late" came out "latey"
     'finale_keys': "The keys! The KEYS! Where are the KEYS?!",
+    'finale_rehearse2': "No, no. Ladies... and gentlemen...",
+    'finale_rehearse3': "Ladies and gentlemen!",
+    'finale_sorry': "Ay... Lo siento, amigo.",
+    'finale_sing': "Ay, ay, ay, ay! Canta y no llores!",
+    'finale_concert': "I have a concert, you little...!",
+    'finale_joke': "No, no, no! It was a joke!",
+    'finale_venue': "Now that... is a venue.",
     'intro': "Nobody sees my bald head and livs to tell!",
     'upgrade': "It's about time I gave this thing an upgrade.",     # in capitals it came out "upi-grad"
     # the serpents' names as they sound (the bubble keeps the Nahuatl and Maya spellings)
