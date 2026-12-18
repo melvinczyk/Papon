@@ -198,6 +198,42 @@ cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 
 ---
 
+## 6. Act II: The road (draft, 2026-12-17)
+
+The user, 2026-12-17: *"Keep it funny, it doesnt have to be short, this is just the ride to the venue"*: the van struggles (*"Running a
+little low on ectoplasm"*), he checks his hair, he runs over a pig, more gags on the way. One scene with Act I, no fade: the clock runs on
+from the van pulling out of the lot. About **1:20**. The later acts' current draft (the lot, the room, backstage, the show) is on branch
+`claude/finale-keys` (2026-12-14); the venue here is built for its Act III lot.
+
+Each gag plays straight first and gets its beat; one gag at a time, never one on top of another.
+
+| # | Shot | Beat | Line |
+|---|---|---|---|
+| 1 | Wide, low by the road | Night, open country. The ghost van comes out of the dark, see-through blue, headlights the only light, the old engine straining, soul fire coughing out of the exhaust. It is slow. | |
+| 2 | In the van, through the windscreen | Him hunched over the wheel, both hands on it, chin forward. The ghost of the FINALE ticket tucked in the sun visor. | |
+| 3 | Same | **The hair.** He tilts the rear-view mirror to check himself. The mirror shows the empty seat: no reflection. A beat. He tilts it a little more. Nothing. He pushes it back, chin up. | PAPON: **NEW** *"...Still gorgeous."* |
+| 4 | His point of view, the headlights | **The pig.** A pig standing in the road, staring into the lights. He honks (Act I's honk). The pig does not move. | |
+| 5 | Wide, side on | The van goes straight through it, the way everything goes through a ghost. The pig stands there, fine. A beat. Then it keels over: a puff of smoke, a porkchop. Of fright. | |
+| 6 | In the van, his face | He winces, glancing at the mirror (nothing in it). | PAPON: **NEW** *"Ay. ...Lo siento, amigo."* |
+| 7 | Same, the passenger seat | The pig's ghost floats up through the floor and settles on the seat beside him, ears in the wind. They look at each other. He shrugs: now it can come too. It rides with him the rest of the way (and to the rope in Act III: his plus one). | |
+| 8 | Wide, the road | **Overtaken.** A baby zombie on a chicken (a chicken jockey) overtakes the van at full flap, and pulls away. | PAPON: **NEW** *"...Show off."* |
+| 9 | Wide, the hill | The road climbs. At the top, still far off: lights. The van slows on the slope. | |
+| 10 | Insert, the dashboard | **The ectoplasm.** The fuel gauge (a skull at E) on empty. The engine coughs; soul fire sputters from the exhaust. | PAPON: **NEW** *"Running a little low on ectoplasm..."* |
+| 11 | In the van | He pats the dashboard. *"Come on, come on..."* Nothing. He leans to the air vent and blows into it, a long blue breath, the way he blew out the candle in Act I; he goes a little paler. The van shudders, the lamps flare, and it lurches up the hill. The pig's ghost is pressed back into its seat. | PAPON: **NEW** *"Come on, come on..."* |
+| 12 | High, from the crest | The van comes over the top, and there is the venue: a real building on the hilltop, a neon **FINALE** sign, searchlights crossing the sky, a line round the block, cars in the lot, the bouncers at the rope. | |
+| 13 | In the van, his face lit by it | He slows. Takes it in. | PAPON: **NEW** *"Now THAT... is a venue."* |
+| 14 | Wide | The van coasts down into the lot as the engine gives out for good (Act III picks up here: he parks beside the Skyline). | |
+
+**The set** (a second part of the finale dimension, down the lot's road): a long country road through dark fields and a few trees, a
+bend, then a climb to a hilltop. **The venue** on the hilltop, built as a real building (the user: *"keep in mind we need room on the
+outside to have lines, cars, bouncers, other mobs coming and lining up"*): the hall itself (stage house at the back, a lit front with
+doors and the neon sign, a stage door and a small ground-level basement window for Act III), round it a wide forecourt for the line and
+the rope, a parking lot beside it big enough for the Skyline, the van and other cars, and room on the far side for Act III's floodlit
+pitch. Searchlights on the roof.
+
+**New actors:** the pig and its ghost (the pig's own model, his blue ghost treatment), the chicken jockey (vanilla baby zombie on a
+chicken), the van's dashboard insert (a fuel gauge with a skull on the van's dash). **Lines:** six new ones, his voice, taken as Act I's.
+
 ## 15. Open questions (my default in brackets)
 
 1. **The truck after the fight.** Today he comes back to life as the friendly vendor (`TacoVendorEntity.reform`, and the bible's §10
