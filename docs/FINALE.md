@@ -311,8 +311,8 @@ creeps in 6% and breathes (Cam.handheld 0.035).
 
 **Fixes after the run (2026-12-18).** Every actor now and then froze in its rest pose: GeckoLib's controller stopped on a clip change
 and never restarted (the same clip asked for again is "already playing"); a stopped controller is now reset. His size: the van was 1.3
-in Act II only, so he looked smaller than in Act I; the van is Act I's again, the cab cameras keep the distances they were framed at,
-and the pig's ghost sits out by the passenger door, up over the dash, drawn before the see-through van (it was drawn after, and the
+in Act II only, so he looked smaller than in Act I, and at Act I's size he went through its roof; now one van at his size in both
+acts (Act I's door marks and two cameras refit), and the pig's ghost in the passenger seat, drawn before the see-through van (it was drawn after, and the
 van's depth hid it). The handheld drift on every Act II take is gone; the stall's shudder and the pig's road bumps are slower and
 smaller (the cameras ride and aim at them).
 
