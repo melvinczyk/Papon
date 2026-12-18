@@ -130,6 +130,11 @@ public final class OfrendaScript {
             case "altar" -> FinaleSet.ALTAR.add(0, 1, 2.5);
             case "ghost" -> OfrendaBlocking.face(t);
             case "van" -> OfrendaBlocking.van(t).local(0, 1, 0);
+            case "pig" -> com.groid.papon.finale.Road.pig(t).at().add(0, 0.5, 0);
+            case "porkchop" -> com.groid.papon.finale.Road.porkchop(t).at();
+            case "pigGhost" -> com.groid.papon.finale.Road.pigGhost(t).at().add(0, 0.5, 0);
+            case "jockey" -> com.groid.papon.finale.Road.jockey(t).at().add(0, 0.8, 0);
+            case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
             default -> OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
     }
@@ -324,13 +329,15 @@ public final class OfrendaScript {
         if (ghostFirst) drawGhost(g, time, pose, buffers, cam);
         if (van != null && v.form() > 0) {
             CaravanEntity car = van;
-            Actor.draw(car, v.at(), v.yaw(), 1F, time, LightTexture.FULL_BRIGHT, 0F, pose, buffers, cam, e -> {
+            // nose up a hill (Act II) or swinging from La Mano's grip: the whole van tipped round its feet (Actor's tilt: + is nose down)
+            Actor.draw(car, v.at(), v.yaw(), 1F, time, LightTexture.FULL_BRIGHT, -v.pitch(), pose, buffers, cam, e -> {
                 car.actorTint = VAN_TINT;
                 car.setSquash(v.form());
                 car.actorEngine(v.engine());
                 car.actorDoor(OfrendaBlocking.doorOpen(time));
                 car.engineTicks = (int) v.engineFor();
                 car.wheelSpinO = car.wheelSpin = (float) (v.rolled() / WHEEL);
+                car.bodyRollO = car.bodyRoll = v.roll();
             });
         }
         if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);

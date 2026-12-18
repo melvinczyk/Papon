@@ -136,6 +136,23 @@ class OfrendaSimTest {
     }
 
     final List<Box> blocks = new ArrayList<>();
+    /** The blocks by 16 blocks of z (a box in every slice it reaches): the road set is long, a sight line short. */
+    final Map<Integer, List<Box>> slices = new HashMap<>();
+
+    void slice() {
+        slices.clear();
+        for (Box b : blocks)
+            for (int i = (int) Math.floor(b.z0() / 16); i <= (int) Math.floor(b.z1() / 16); i++) slices.computeIfAbsent(i, k -> new ArrayList<>()).add(b);
+    }
+
+    /** The blocks that may be between two points (or near one). */
+    List<Box> near(Vec3 a, Vec3 b) {
+        int i0 = (int) Math.floor((Math.min(a.z, b.z) - 1) / 16), i1 = (int) Math.floor((Math.max(a.z, b.z) + 1) / 16);
+        if (i0 == i1) return slices.getOrDefault(i0, List.of());
+        List<Box> l = new ArrayList<>();
+        for (int i = i0; i <= i1; i++) l.addAll(slices.getOrDefault(i, List.of()));
+        return l;
+    }
     final List<Box> altar = new ArrayList<>();
     final JsonArray setJson = new JsonArray();
 
@@ -174,7 +191,15 @@ class OfrendaSimTest {
 
     void buildSet() throws Exception {
         // the lot and the road: solid to y 64 (FinaleSet.build)
-        blocks.add(new Box("ground", -48, 0, -44, 65, 64, 261, false));
+        blocks.add(new Box("ground", -48, 0, -44, 65, 64, 89, false));
+        // Act II's road set (FinaleSet.roadPieces: the fields, the hill to the half block, trees, the venue)
+        for (FinaleSet.Piece p : FinaleSet.roadPieces()) {
+            String n = p.block().substring(p.block().indexOf(':') + 1);
+            boolean ground = n.equals("dirt") || n.equals("grass_block") || n.equals("dirt_path") || n.equals("polished_andesite") || n.endsWith("_slab") && n.startsWith("polished_andesite")
+                    || n.equals("smooth_stone");
+            double top = n.endsWith("_slab") ? p.y1() + 0.5 : p.y1() + 1;
+            blocks.add(new Box(ground ? "ground" : n, p.x0(), p.y0() - (ground ? 60 : 0), p.z0(), p.x1() + 1, top, p.z1() + 1, false));
+        }
         // the truck, from its structure file, at FinaleSet.TRUCK
         CompoundTag nbt;
         try (InputStream in = getClass().getResourceAsStream("/data/papon/structures/taco_truck.nbt")) {
@@ -223,6 +248,7 @@ class OfrendaSimTest {
         }
         Vec3 ph = FinaleSet.PHOTO;
         altar.add(new Box("photo", ph.x - 10 / 16.0, ph.y, ph.z - 5 / 16.0, ph.x + 10 / 16.0, ph.y + 16.4 / 16, ph.z + 1 / 16.0, false));
+        slice();
     }
 
     static long key(int x, int y, int z) { return ((long) x << 40) | ((long) (y + 1000) << 20) | (z + 1000); }
@@ -261,6 +287,21 @@ class OfrendaSimTest {
         }
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
         if (v.form() > 0) out.add(new Body("van", v.at(), v.yaw(), 1.08 * v.form(), 2.78 * v.form(), 0, 2.1 * v.form()));
+        // Act II (Road): the pig (over on its side as it keels), its ghost, the chicken jockey, La Mano and its forearm
+        Road.Critter pig = Road.pig(t);
+        if (pig.shown()) out.add(pig.roll() < 45 ? new Body("pig", pig.at(), pig.yaw(), 0.32, 0.6, 0, 0.9) : new Body("pig", pig.at(), pig.yaw(), 0.45, 0.6, 0, 0.62));
+        Road.Critter pg = Road.pigGhost(t);
+        if (pg.shown()) out.add(new Body("pigGhost", pg.at(), pg.yaw(), 0.29, 0.54, 0, 0.81));
+        Road.Critter jk = Road.jockey(t);
+        if (jk.shown()) out.add(new Body("jockey", jk.at(), jk.yaw(), 0.25, 0.35, 0, 1.45));
+        Road.Hand h = Road.hand(t);
+        if (h.shown()) {
+            out.add(new Body("hand", h.wrist().add(Vec3.directionFromRotation(0, h.yaw()).scale(1.6)).add(0, -1.0, 0), h.yaw(), 1.6, 2.0, 0, 1.6));
+            for (int i = 1; i <= 4; i++) {
+                Vec3 a = h.root().lerp(h.wrist(), (i - 0.5) / 4.5);
+                out.add(new Body("hand:arm" + i, a.add(0, -0.7, 0), h.yaw(), 0.7, 0.9, 0, 1.4));
+            }
+        }
         return out;
     }
 
@@ -407,7 +448,7 @@ class OfrendaSimTest {
         lastTicket = null;
         Map<String, Double> clipLen = clipLengths();
         StringBuilder report = new StringBuilder();
-        report.append("Act I (the ofrenda): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
+        report.append("The finale, Acts I-II (the ofrenda, the road): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
 
         // ---- coverage
         for (int i = 0; i < takes.size(); i++) {
@@ -451,7 +492,9 @@ class OfrendaSimTest {
             JsonObject snd = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             for (Cue q : CUES) {
                 if (q.sound().startsWith("papon:") && !snd.has(q.sound().substring(6))) fail("sounds", "no sound " + q.sound() + " at " + q.at());
-                if (!q.who().equals("altar") && !q.who().equals("ghost") && !q.who().equals("van")) {
+                if (Set.of("pig", "pigGhost", "jockey", "hand", "porkchop").contains(q.who())) {
+                    if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from the " + q.who() + " at " + q.at() + ", which is not there");
+                } else if (!q.who().equals("altar") && !q.who().equals("ghost") && !q.who().equals("van")) {
                     Mourner m = Mourner.valueOf(q.who());
                     if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
                 }
@@ -477,10 +520,11 @@ class OfrendaSimTest {
             double[] st = stats.computeIfAbsent(take.name(), k -> new double[]{1e9, -1e9, 0, 0, 1e9});
 
             // the camera's place
-            for (Box b : blocks) if (b.dist(s.eye()) < 0.2) fail("camera", tk(t) + " " + take.name() + ": eye " + v(s.eye()) + " in/near " + b.what());
+            for (Box b : near(s.eye(), s.eye())) if (b.dist(s.eye()) < 0.2) fail("camera", tk(t) + " " + take.name() + ": eye " + v(s.eye()) + " in/near " + b.what());
             for (Box b : altar) if (b.dist(s.eye()) < 0.15) fail("camera", tk(t) + " " + take.name() + ": eye inside the " + b.what());
             if (hull.dist(s.eye()) == 0) fail("camera", tk(t) + " " + take.name() + ": eye inside the truck");
-            for (Body b : bodies) if (b.inside(s.eye(), 0.15)) fail("camera", tk(t) + " " + take.name() + ": eye inside " + b.who());
+            for (Body b : bodies) if (b.inside(s.eye(), 0.15) && !(b.who().equals("van") && take.seeThrough().contains("van")))
+                fail("camera", tk(t) + " " + take.name() + ": eye inside " + b.who());
             double pitch = Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, fr.f().y))));
             if (Math.abs(pitch) > 88) fail("camera", tk(t) + " " + take.name() + ": looking straight up or down (the view spins)");
 
@@ -538,7 +582,8 @@ class OfrendaSimTest {
             // nothing on screen jumps but at a cut
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
-                if (was != null && was.distanceTo(b.at()) > DT * (OfrendaBlocking.flying(t) && b.who().startsWith("ghost") ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
+                boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand");
+                if (was != null && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
@@ -644,6 +689,9 @@ class OfrendaSimTest {
         if (who.equals("ghost")) return OfrendaBlocking.GHOST_TOP;
         if (who.startsWith("mourner:")) return Mourner.valueOf(who.substring(8)).size / 100.0 * 31 / 16;
         if (who.equals("van")) return 2.1;
+        if (who.equals("pig") || who.equals("pigGhost")) return 0.9;
+        if (who.equals("jockey")) return 1.45;
+        if (who.equals("hand")) return 4;
         return 1;
     }
 
@@ -652,6 +700,11 @@ class OfrendaSimTest {
         if (who.startsWith("mourner:")) return OfrendaBlocking.mourner(Mourner.valueOf(who.substring(8)), t).shown();
         if (who.equals("ghostTicket")) return OfrendaBlocking.ghostTicket(t).shown();
         if (who.equals("ticket")) return OfrendaBlocking.ticket(t).shown();
+        if (who.equals("pig")) return Road.pig(t).shown();
+        if (who.equals("pigGhost")) return Road.pigGhost(t).shown();
+        if (who.equals("jockey")) return Road.jockey(t).shown();
+        if (who.equals("hand")) return Road.hand(t).shown();
+        if (who.equals("porkchop")) return Road.porkchop(t).shown();
         return true;
     }
 
@@ -661,17 +714,19 @@ class OfrendaSimTest {
         double len = d.length();
         // stop a little short of the mark (what it rests on is not in the way)
         Vec3 end = eye.add(d.scale(Math.max(0, (len - 0.12) / len)));
-        for (Box b : blocks) if (!b.clear() && b.hit(eye, end) >= 0) return b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0()));
+        for (Box b : near(eye, end)) if (!b.clear() && b.hit(eye, end) >= 0) return b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0()));
         boolean onAltar = m.who().equals("altar") || m.who().equals("photo") || m.who().equals("ticket");
         for (Box b : altar) {
             if (onAltar && (b.what().equals("altar") || b.what().equals("photo"))) continue;
             if (b.hit(eye, end) >= 0) return "the " + b.what();
         }
         for (Body b : bodies) {
-            String whose = b.who().startsWith("ghost") ? "ghost" : b.who();
+            String whose = b.who().startsWith("ghost") ? "ghost" : b.who().startsWith("hand") ? "hand" : b.who();
             if (whose.equals(m.who()) || see.contains(whose) || (see.contains("mourners") && b.who().startsWith("mourner:"))) continue;
             // in the van he is part of it
-            if (m.who().equals("van") && b.who().equals("ghost") && OfrendaBlocking.inVan(t)) continue;
+            if (m.who().equals("van") && (b.who().equals("ghost") || b.who().equals("pigGhost")) && OfrendaBlocking.inVan(t)) continue;
+            // the mirror is inside the van, the porkchop under the pig it was
+            if (m.who().equals("mirror") && b.who().equals("van")) continue;
             if (b.hit(eye, end) >= 0) return b.who();
         }
         return null;
@@ -702,12 +757,20 @@ class OfrendaSimTest {
             // his wings are part of a ghost: anyone may stand in them (the camera may not, nor see through them)
             if (a.who().equals("ghost:wings")) continue;
             // on the ground, never in it
-            if (a.at().y + a.y0() < 64 - 0.01) fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
+            // (the hill is built to the half block: 0.26 of give; La Mano comes up out of the ground and goes back into it)
+            if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
+                fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
                 Body b = bodies.get(j);
                 if (b.who().equals("ghost:wings")) continue;
-                boolean seated = OfrendaBlocking.inVan(t) && (a.who().equals("van") || b.who().equals("van")) && (a.who().equals("ghost") || b.who().equals("ghost"));
+                Set<String> ab = new HashSet<>(List.of(a.who(), b.who()));
+                boolean seated = OfrendaBlocking.inVan(t) && ab.contains("van") && (ab.contains("ghost") || ab.contains("pigGhost") && t >= PIG_SIT - 40);
                 if (seated) continue;
+                // the two of them side by side in the front; the ghost van through the pig; La Mano round the van, its arm through its hand
+                if (ab.equals(Set.of("ghost", "pigGhost")) || ab.equals(Set.of("van", "pig")) || ab.equals(Set.of("ghost", "pig"))) continue;
+                if (a.who().startsWith("hand") && b.who().startsWith("hand")) continue;
+                if (ab.contains("van") && (a.who().startsWith("hand") || b.who().startsWith("hand")) && t >= GRAB - 12 && t < FLING + 6) continue;
+                if ((a.who().startsWith("hand") || b.who().startsWith("hand")) && (ab.contains("ghost") || ab.contains("pigGhost")) && t >= GRAB - 12 && t < FLING + 6) continue;
                 // out of the photo over their heads, in through the van's door and out of its other side, out of the little one's head: a ghost
                 if (a.who().equals("ghost") && (b.who().equals("van") && t >= CLIMB || OfrendaBlocking.flying(t))) continue;
                 // the small one in the big one's arms, from its leap until it is dropped
@@ -716,8 +779,9 @@ class OfrendaSimTest {
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
             }
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
+            if (a.who().startsWith("hand") || a.who().equals("pigGhost")) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
-            for (Box b : blocks) if (!b.what().equals("ground") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
+            for (Box b : near(a.at(), a.at())) if (!b.what().equals("ground") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
     }
 

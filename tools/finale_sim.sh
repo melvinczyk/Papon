@@ -1,7 +1,7 @@
 #!/bin/bash
 # The finale's Act I simulator in a few seconds, without Gradle (./gradlew test --tests '*OfrendaSimTest*' does the same in ~40 s).
 #   tools/finale_sim.sh [--self]        # --self: also the self-test (each rule must catch a take broken on purpose)
-# Compiles only the finale's timeline (Ofrenda, OfrendaBlocking, OfrendaFace, OfrendaFx, FinaleSet, OfrendaCamera) and the test with javac against the last
+# Compiles only the finale's timeline (Ofrenda, OfrendaBlocking, Road, OfrendaFace, OfrendaFx, FinaleSet, OfrendaCamera) and the test with javac against the last
 # Gradle build's classes; run ./gradlew simClasspath again after changing dependencies or anything else the timeline uses.
 # Out: build/finale/act1_report.txt and act1_timeline.json (for tools/finale_animatic.py).
 set -e
@@ -14,7 +14,7 @@ if [ ! -f "$CPF" ] || [ build.gradle -nt "$CPF" ]; then ./gradlew -q simClasspat
 CP="$OUT:src/main/resources:$(cat "$CPF")"
 SRC=(src/main/java/com/groid/papon/finale/Ofrenda.java src/main/java/com/groid/papon/finale/OfrendaBlocking.java
      src/main/java/com/groid/papon/finale/FinaleSet.java src/main/java/com/groid/papon/finale/OfrendaFace.java
-     src/main/java/com/groid/papon/finale/OfrendaFx.java
+     src/main/java/com/groid/papon/finale/OfrendaFx.java src/main/java/com/groid/papon/finale/Road.java
      src/main/java/com/groid/papon/finale/client/OfrendaCamera.java
      src/test/java/com/groid/papon/finale/OfrendaSimTest.java)
 STAMP="$OUT/.stamp"

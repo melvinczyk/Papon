@@ -429,6 +429,15 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.REMEMBER, "g_remember").put(Ofrenda.GENEROUS, "g_generous").put(Ofrenda.CORNER, "g_walk").put(Ofrenda.CORNER + Ofrenda.CORNER_T - 8, "g_stand")
                 .put(Ofrenda.VAN_LOOK, "g_sigh").put(Ofrenda.SUMMON - 10, "g_tada").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "g_proud").put(Ofrenda.WALK, "g_walk").put(Ofrenda.WALK + Ofrenda.WALK_T - 6, "g_stand").put(Ofrenda.DOOR_OPEN - 6, "g_door")
                 .put(Ofrenda.CLIMB, "g_climb").put(Ofrenda.BOARD, "g_drive");
+        // Act II, at the wheel (Road)
+        G_CLIP.put(Ofrenda.REHEARSE - 4, "g_rehearse1").put(Ofrenda.REHEARSE2 - 4, "g_rehearse2").put(Ofrenda.REHEARSE3 - 4, "g_rehearse3")
+                .put(Ofrenda.PIG_SEEN + 6, "g_startle").put(Ofrenda.THROUGH + 2, "g_brake").put(Ofrenda.SORRY - 8, "g_lookback")
+                .put(Ofrenda.DELICIOUS - 4, "g_sniff").put(Ofrenda.PIG_RISE, "g_drive").put(Ofrenda.MIRROR, "g_mirror").put(Ofrenda.GORGEOUS - 4, "g_admire")
+                .put(Ofrenda.HONESTLY - 4, "g_honest").put(Ofrenda.IKNOW - 4, "g_smug").put(Ofrenda.RADIO - 4, "g_radio").put(Ofrenda.SING - 2, "g_sing")
+                .put(Ofrenda.PIG_BACK + 4, "g_drive").put(Ofrenda.CONCERT - 6, "g_yell").put(Ofrenda.SHOWOFF - 4, "g_sulk").put(Ofrenda.ECTO - 4, "g_coax")
+                .put(Ofrenda.COMEON - 4, "g_crank").put(Ofrenda.RIDE - 6, "g_chin").put(Ofrenda.GIGANTE - 4, "g_alarm").put(Ofrenda.JOKE - 4, "g_panic")
+                .put(Ofrenda.GRAB - 2, "g_hold").put(Ofrenda.FLING, "g_flat").put(Ofrenda.GRACIAS - 6, "g_dazed").put(Ofrenda.REVEAL, "g_awe")
+                .put(Ofrenda.COAST, "g_drive");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
@@ -461,9 +470,11 @@ public final class OfrendaBlocking {
     /** He is there (from the moment he starts to push out of the photo to the end). */
     public static boolean ghostShown(float t) { return t >= Ofrenda.RISE && !pov(t); }
 
-    /** We look out of his own eyes at them (OfrendaCamera's "gawk"), or at the ticket in front of him ("ticket"): he is not in the picture. */
+    /** We look out of his own eyes at them (OfrendaCamera's "gawk"), at the ticket in front of him ("ticket"), or into the van's mirror
+     *  (Act II's "mirror": no reflection): he is not in the picture. */
     public static boolean pov(float t) {
-        return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26;
+        return t >= Ofrenda.HUSH + 32 && t < Ofrenda.TADA2 - 10 || t >= Ofrenda.READ - 2 && t < Ofrenda.FLICK + 26
+                || t >= Ofrenda.MIRROR + 4 && t < Ofrenda.GORGEOUS - 4;
     }
 
     /** The driver's door: open from when he pulls it until he is sat. */
@@ -494,7 +505,7 @@ public final class OfrendaBlocking {
             Van v = van(t);
             // turned to the window as he says it (the dash would hide his mouth)
             float out = -50F * (float) Cam01.window(t, Ofrenda.BOARD + 6, Ofrenda.BOARD + 16, Ofrenda.START - 8, Ofrenda.START + 4);
-            return new Pose(v.local(SEAT_X, SEAT_Y, SEAT_Z), v.yaw + out, clip, since, "", true);
+            return new Pose(v.local(SEAT_X + Road.lean(t), SEAT_Y, SEAT_Z), v.yaw + out + Road.turn(t), clip, since, "", ghostShown(t));
         }
         if (flying(t)) {
             Vec3 at = flight(flown(t)), way = flight(flown(t + 0.6F)).subtract(flight(flown(t - 0.6F)));
@@ -523,12 +534,18 @@ public final class OfrendaBlocking {
 
     /** The old van: where its base is, which way it faces, how far it has rolled (the wheels), the engine and how long it has run. */
     /** {@code form}: how much of it there is (0 before he summons it, a little over 1 as it overshoots, then 1). */
-    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form) {
-        /** A point in van space (x to its left, z forward, as CaravanEntity.local) in the world. */
+    /** {@code pitch}: its nose up (degrees: up a hill, swinging from La Mano's grip), {@code roll}: over to its left (Act II: Road). */
+    public record Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form, float pitch, float roll) {
+        public Van(Vec3 at, float yaw, double rolled, boolean engine, float engineFor, double speed, float form) {
+            this(at, yaw, rolled, engine, engineFor, speed, form, 0F, 0F);
+        }
+
+        /** A point in van space (x to its left, z forward, as CaravanEntity.local; tipped with its pitch) in the world. */
         public Vec3 local(double x, double y, double z) {
-            float r = yaw * Mth.DEG_TO_RAD;
+            float r = yaw * Mth.DEG_TO_RAD, p = pitch * Mth.DEG_TO_RAD;
             Vec3 f = new Vec3(-Mth.sin(r), 0, Mth.cos(r)), l = new Vec3(Mth.cos(r), 0, Mth.sin(r));
-            return at.add(f.x * z + l.x * x, y, f.z * z + l.z * x);
+            double fz = z * Mth.cos(p) - y * Mth.sin(p), uy = z * Mth.sin(p) + y * Mth.cos(p);
+            return at.add(f.x * fz + l.x * x, uy, f.z * fz + l.z * x);
         }
     }
 
@@ -544,6 +561,7 @@ public final class OfrendaBlocking {
     }
 
     public static Van van(float t) {
+        if (t >= Ofrenda.ROAD) return Road.van(t);
         float dt = t - Ofrenda.DRIVE;
         double s = rolled(dt), v = rolled(dt + 0.5F) - rolled(dt - 0.5F);
         return new Van(FinaleSet.PARKING.add(0, 0, s), 0F, s, t >= Ofrenda.START, Math.max(0, t - Ofrenda.START), v, vanForm(t));

@@ -15,7 +15,13 @@ public final class Ofrenda {
 
     public static final String KEY = "papon_ofrenda";
 
-    private static int len(String line, int fallback) { return VoiceLines.ticks(line, fallback); }
+    /** Each line's length before it is recorded (the timeline lays out new lines from these until their takes exist). */
+    private static final java.util.Map<String, Integer> FALLBACK = new java.util.HashMap<>();
+
+    private static int len(String line, int fallback) {
+        FALLBACK.putIfAbsent(line, fallback);
+        return VoiceLines.ticks(line, fallback);
+    }
 
     // ------------------------------------------------------------------ the black, the card, the night coming in
     /** "3 Days Later": in, held, out (white on black). */
@@ -139,7 +145,53 @@ public final class Ofrenda {
     public static final int DRIVE = START + 34;
     /** Back at the altar the big one comes round, sits up, sees the ghost van going, and faints again (m_wake: down at 2.9 s). */
     public static final int WAKE = DRIVE + 14, FAINT_AGAIN = WAKE + 58;
-    public static final int FADE_OUT = WAKE + 84, FADE_T = 46;
+
+    // ================================================================== Act II: the road (docs/FINALE.md §6; the set: FinaleSet's road,
+    // the blocking: Road). One scene with Act I, no fade between: a cut from the van leaving the lot to the road under the moon.
+    /** The van small on the moonlit road, crawling along (the establishing shot). */
+    public static final int ROAD = WAKE + 110;
+    /** Rehearsing his entrance, three readings, bigger each time: one hand off the wheel, then both. */
+    public static final int REHEARSE = ROAD + 96, REHEARSE2 = REHEARSE + len("finale_rehearse1", 44) + 16,
+            REHEARSE3 = REHEARSE2 + len("finale_rehearse2", 64) + 14;
+    /** Eyes shut and arms up for the big finish, the van drifting; a pig in the road, in the lamps (PIG_SEEN). He sees it, honks
+     *  (HONK_PIG) and stamps on the brake: the van goes through it (THROUGH: it is a ghost) and stops (STOP). The pig is fine. Then it
+     *  keels over, stiff (KEEL): a puff of smoke, a porkchop (POOF). */
+    public static final int PIG_SEEN = REHEARSE3 + len("finale_rehearse3", 70) + 2, HONK_PIG = PIG_SEEN + 14, THROUGH = PIG_SEEN + 26, STOP = THROUGH + 26;
+    public static final int KEEL = STOP + 16, POOF = KEEL + 18;
+    /** Out of his window, looking back: "Ay. ...Lo siento, amigo." / "He was so young." / "...Smelled delicious, though." */
+    public static final int SORRY = POOF + 26, YOUNG = SORRY + len("finale_sorry", 62) + 14, DELICIOUS = YOUNG + len("finale_young", 40) + 26;
+    /** The pig's ghost comes up out of the porkchop, floats to the van and in through the passenger door (PIG_SIT). He has not
+     *  noticed. Off again (GO). */
+    public static final int PIG_RISE = DELICIOUS + len("finale_delicious", 52) + 12, PIG_SIT = PIG_RISE + 64, GO = PIG_SIT + 14;
+    /** The mirror: he tips it to himself and leans in; no reflection (the pig's is there). "...Still gorgeous." To the pig: "Tell me
+     *  honestly." It looks at him; an oink. "...I know." */
+    public static final int MIRROR = GO + 44, GORGEOUS = MIRROR + 74, HONESTLY = GORGEOUS + len("finale_gorgeous", 40) + 18,
+            OINK = HONESTLY + len("finale_honestly", 36) + 12, IKNOW = OINK + 18;
+    /** The radio: a crackle and nothing (RADIO: it died too). So he sings it himself (SING), the high note held; the pig's ghost sinks
+     *  down through its seat (PIG_HIDE) and comes back up when he is done (PIG_BACK). */
+    public static final int RADIO = IKNOW + len("finale_iknow", 26) + 26, SING = RADIO + 30, PIG_HIDE = SING + 36,
+            PIG_BACK = SING + len("finale_sing", 110) + 12;
+    /** A chicken jockey comes up behind (JOCKEY), draws level on his side (LEVEL) and he yells at it (CONCERT); it pulls away (PASS)
+     *  and is gone over the rise. "...Show off." */
+    public static final int JOCKEY = PIG_BACK + 20, LEVEL = JOCKEY + 40, CONCERT = LEVEL + 6, PASS = CONCERT + len("finale_concert", 56),
+            SHOWOFF = PASS + 30;
+    /** The hill, the venue's searchlights over its crest (HILL); the engine coughs (ECTO) and dies (STALL), the van rolls back a
+     *  little; he cranks it (COMEON). */
+    public static final int HILL = SHOWOFF + len("finale_showoff", 30) + 24, ECTO = HILL + 70, STALL = ECTO + len("finale_ectoplasm", 60) + 8,
+            COMEON = STALL + 26;
+    /** Chin on the wheel: "...I should have asked El Gigante for a ride." (RIDE). The ground rumbles (RUMBLE): "...Gigante?" */
+    public static final int RIDE = COMEON + len("finale_comeon", 52) + 30, RUMBLE = RIDE + len("finale_ride", 66) + 22, GIGANTE = RUMBLE + 26;
+    /** La Mano, out of the field beside the road in a shower of earth (HAND, up over HAND_T): "NO NO NO, it was a JOKE!" (JOKE). It
+     *  takes the van (GRAB), lifts it (LIFT_T), carries it up to the crest and sets it down (SET), lines up and flicks it like a
+     *  marble (FLING): over the top it shoots, him pressed flat, and stops dead at the venue (STOP2). A thumbs up, and the hand sinks
+     *  back into the hill (SINK). */
+    public static final int HAND = GIGANTE + len("finale_gigante", 30) + 8, HAND_T = 40, JOKE = HAND + 18, GRAB = JOKE + len("finale_joke", 52) + 6;
+    public static final int LIFT_T = 36, CARRY_T = 96, SET = GRAB + LIFT_T + CARRY_T, FLING = SET + 44, STOP2 = FLING + 56, SINK = FLING + 30;
+    /** Pressed into his seat, hair everywhere: "...Gracias, gordo." He looks up (REVEAL): the venue. "Now THAT... is a venue." And
+     *  the van coasts into its lot (COAST). */
+    public static final int GRACIAS = STOP2 + 30, REVEAL = GRACIAS + len("finale_gracias", 44) + 14, VENUE = REVEAL + 50,
+            COAST = VENUE + len("finale_venue", 58) + 10;
+    public static final int FADE_OUT = COAST + 70, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
     /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */
@@ -147,7 +199,7 @@ public final class Ofrenda {
 
     /** One of his lines: when it starts and its id (sound voice.boss2.ID, subtitle speech.papon.boss2.ID). */
     public record Line(int at, String id) {
-        public int ticks() { return len(id, 40); }
+        public int ticks() { return VoiceLines.ticks(id, FALLBACK.getOrDefault(id, 40)); }
         public boolean on(float t) { return t >= at && t < at + ticks(); }
     }
 
@@ -156,7 +208,13 @@ public final class Ofrenda {
             new Line(DEAD, "finale_dead"), new Line(FANTASTIC, "finale_fantastic"), new Line(CANDLE, "finale_candle"), new Line(EFFECT, "finale_effect"),
             new Line(TICKET_LINE, "finale_ticket"), new Line(WITHOUT, "finale_without"), new Line(AUTOGRAPHS, "finale_autographs"),
             new Line(FAN, "finale_fan"), new Line(TIME, "finale_time"), new Line(LATE, "finale_late"), new Line(KEYS, "finale_keys"),
-            new Line(RIGHT, "finale_right"), new Line(GENEROUS, "finale_generous"), new Line(RENTAL, "finale_rental"));
+            new Line(RIGHT, "finale_right"), new Line(GENEROUS, "finale_generous"), new Line(RENTAL, "finale_rental"),
+            // Act II
+            new Line(REHEARSE, "finale_rehearse1"), new Line(REHEARSE2, "finale_rehearse2"), new Line(REHEARSE3, "finale_rehearse3"),
+            new Line(SORRY, "finale_sorry"), new Line(YOUNG, "finale_young"), new Line(DELICIOUS, "finale_delicious"), new Line(GORGEOUS, "finale_gorgeous"),
+            new Line(HONESTLY, "finale_honestly"), new Line(IKNOW, "finale_iknow"), new Line(SING, "finale_sing"), new Line(CONCERT, "finale_concert"),
+            new Line(SHOWOFF, "finale_showoff"), new Line(ECTO, "finale_ectoplasm"), new Line(COMEON, "finale_comeon"), new Line(RIDE, "finale_ride"),
+            new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"));
 
     /** The line he is saying at {@code t}, or null. */
     public static Line saying(float t) {
@@ -285,6 +343,48 @@ public final class Ofrenda {
         // the end: up, the van, down again
         l.add(new Cue(WAKE + 40, "papon:finale.gasp", "BIG", 0.6F, 0.85F));
         l.add(new Cue(FAINT_AGAIN, "papon:finale.thud", "BIG", 1.0F, 1.0F));
+        // ---- Act II: the pig (its squeal at the horn, the brakes, the van through it, stiff, over, poof)
+        l.add(new Cue(PIG_SEEN + 4, "minecraft:entity.pig.ambient", "pig", 0.9F, 1.0F));
+        l.add(new Cue(HONK_PIG, "papon:caravan.horn", "van", 1.0F, 1.0F));
+        l.add(new Cue(HONK_PIG + 2, "minecraft:entity.pig.hurt", "pig", 1.0F, 1.3F));
+        l.add(new Cue(HONK_PIG + 4, "papon:caravan.screech", "van", 0.8F, 1.0F));
+        l.add(new Cue(THROUGH - 2, "papon:finale.phase", "pig", 1.0F, 0.8F));
+        l.add(new Cue(KEEL + 10, "minecraft:entity.pig.death", "pig", 1.0F, 1.0F));
+        l.add(new Cue(KEEL + 14, "papon:finale.thud", "pig", 0.6F, 1.4F));
+        l.add(new Cue(POOF, "minecraft:entity.generic.extinguish_fire", "porkchop", 0.7F, 1.4F));
+        l.add(new Cue(PIG_RISE, "papon:finale.shimmer", "porkchop", 0.5F, 1.5F));
+        l.add(new Cue(PIG_RISE + 30, "minecraft:entity.pig.ambient", "pigGhost", 0.6F, 1.25F));
+        l.add(new Cue(PIG_SIT - 4, "papon:finale.phase", "pigGhost", 0.6F, 1.3F));
+        l.add(new Cue(GO, "papon:caravan.rev", "van", 0.5F, 1.0F));
+        // the mirror, the pig's answer
+        l.add(new Cue(MIRROR + 6, "minecraft:block.wooden_trapdoor.close", "van", 0.4F, 1.6F));
+        l.add(new Cue(OINK, "minecraft:entity.pig.ambient", "pigGhost", 0.9F, 1.15F));
+        // the dead radio (a crackle, a thump on the dash, nothing), then him; the pig's ghost sinks out of it
+        l.add(new Cue(RADIO, "minecraft:block.note_block.snare", "van", 0.5F, 0.6F));
+        l.add(new Cue(RADIO + 8, "minecraft:block.fire.extinguish", "van", 0.3F, 1.8F));
+        l.add(new Cue(RADIO + 18, "minecraft:block.wood.hit", "van", 0.7F, 0.9F));
+        l.add(new Cue(PIG_HIDE, "papon:finale.phase", "pigGhost", 0.5F, 0.8F));
+        l.add(new Cue(PIG_BACK, "minecraft:entity.pig.ambient", "pigGhost", 0.5F, 0.9F));
+        // the chicken jockey: feet on the road, its rider's squeak, the flap as it goes
+        for (int i = 0; i < 6; i++) l.add(new Cue(JOCKEY + i * 10, "minecraft:entity.chicken.step", "jockey", 0.6F, 1.2F));
+        l.add(new Cue(LEVEL - 2, "minecraft:entity.zombie.ambient", "jockey", 0.8F, 1.7F));
+        l.add(new Cue(PASS - 6, "minecraft:entity.chicken.ambient", "jockey", 0.9F, 1.1F));
+        l.add(new Cue(PASS + 8, "minecraft:entity.zombie.ambient", "jockey", 0.6F, 1.9F));
+        // the hill: the engine coughing, dying, the crank that will not catch
+        for (int i = 0; i < 3; i++) l.add(new Cue(ECTO + 14 + i * 16, "minecraft:entity.generic.extinguish_fire", "van", 0.5F, 0.7F + i * 0.1F));
+        l.add(new Cue(STALL, "papon:caravan.screech", "van", 0.3F, 0.5F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(COMEON + 6 + i * 15, "papon:caravan.start", "van", 0.6F, 0.8F - i * 0.08F));
+        // La Mano: the rumble, out of the field, the grip, the flick, the landing
+        l.add(new Cue(RUMBLE, "papon:boss.giant_tell_grab", "van", 0.8F, 0.8F));
+        l.add(new Cue(HAND, "minecraft:entity.generic.explode", "hand", 0.8F, 0.6F));
+        l.add(new Cue(HAND + 2, "minecraft:block.rooted_dirt.break", "hand", 1.0F, 0.6F));
+        l.add(new Cue(GRAB, "minecraft:block.bone_block.break", "hand", 1.0F, 0.6F));
+        l.add(new Cue(SET, "papon:finale.thud", "van", 0.8F, 0.8F));
+        l.add(new Cue(FLING, "papon:finale.swoosh", "hand", 1.0F, 0.7F));
+        l.add(new Cue(FLING + 1, "minecraft:entity.player.attack.knockback", "hand", 1.0F, 0.6F));
+        l.add(new Cue(STOP2 - 20, "papon:caravan.screech", "van", 1.0F, 1.0F));
+        l.add(new Cue(SINK, "minecraft:block.rooted_dirt.break", "hand", 0.7F, 0.5F));
+        l.add(new Cue(COAST, "papon:caravan.idle", "van", 0.4F, 0.9F));
         l.sort(java.util.Comparator.comparingInt(Cue::at));
         return java.util.List.copyOf(l);
     }

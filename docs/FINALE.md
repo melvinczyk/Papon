@@ -198,41 +198,70 @@ cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 
 ---
 
-## 6. Act II: The road (draft, 2026-12-17)
+## 6. Act II: The road (2026-12-17: in the simulator, not yet run in game)
 
 The user, 2026-12-17: *"Keep it funny, it doesnt have to be short, this is just the ride to the venue"*: the van struggles (*"Running a
-little low on ectoplasm"*), he checks his hair, he runs over a pig, more gags on the way. One scene with Act I, no fade: the clock runs on
-from the van pulling out of the lot. About **1:20**. The later acts' current draft (the lot, the room, backstage, the show) is on branch
+little low on ectoplasm"*), he checks his hair, he runs over a pig, more gags on the way. Then: *"Maybe make a reference to El Gigante,
+like 'I should have asked him for a ride' ... keep him extra and expressive"*, and *"Do B"*: the line, then La Mano's payoff (it takes the
+van up the hill and flicks it to the venue). One scene with Act I, no fade: a cut from the van leaving the lot to the road. **2:00**
+(ROAD 3317 to END 5709 with the fallback lengths). The later acts' draft (the lot, the room, backstage, the show) is on branch
 `claude/finale-keys` (2026-12-14); the venue here is built for its Act III lot.
 
-Each gag plays straight first and gets its beat; one gag at a time, never one on top of another.
+Each gag plays straight first and gets its beat; one gag at a time. He is extra in all of it: every line acted with his whole body
+(his seat clips, `gen_finale_anims.py` ACT2), never just said.
 
-| # | Shot | Beat | Line |
+| # | Take | Beat | Line |
 |---|---|---|---|
-| 1 | Wide, low by the road | Night, open country. The ghost van comes out of the dark, see-through blue, headlights the only light, the old engine straining, soul fire coughing out of the exhaust. It is slow. | |
-| 2 | In the van, through the windscreen | Him hunched over the wheel, both hands on it, chin forward. The ghost of the FINALE ticket tucked in the sun visor. | |
-| 3 | Same | **The hair.** He tilts the rear-view mirror to check himself. The mirror shows the empty seat: no reflection. A beat. He tilts it a little more. Nothing. He pushes it back, chin up. | PAPON: **NEW** *"...Still gorgeous."* |
-| 4 | His point of view, the headlights | **The pig.** A pig standing in the road, staring into the lights. He honks (Act I's honk). The pig does not move. | |
-| 5 | Wide, side on | The van goes straight through it, the way everything goes through a ghost. The pig stands there, fine. A beat. Then it keels over: a puff of smoke, a porkchop. Of fright. | |
-| 6 | In the van, his face | He winces, glancing at the mirror (nothing in it). | PAPON: **NEW** *"Ay. ...Lo siento, amigo."* |
-| 7 | Same, the passenger seat | The pig's ghost floats up through the floor and settles on the seat beside him, ears in the wind. They look at each other. He shrugs: now it can come too. It rides with him the rest of the way (and to the rope in Act III: his plus one). | |
-| 8 | Wide, the road | **Overtaken.** A baby zombie on a chicken (a chicken jockey) overtakes the van at full flap, and pulls away. | PAPON: **NEW** *"...Show off."* |
-| 9 | Wide, the hill | The road climbs. At the top, still far off: lights. The van slows on the slope. | |
-| 10 | Insert, the dashboard | **The ectoplasm.** The fuel gauge (a skull at E) on empty. The engine coughs; soul fire sputters from the exhaust. | PAPON: **NEW** *"Running a little low on ectoplasm..."* |
-| 11 | In the van | He pats the dashboard. *"Come on, come on..."* Nothing. He leans to the air vent and blows into it, a long blue breath, the way he blew out the candle in Act I; he goes a little paler. The van shudders, the lamps flare, and it lurches up the hill. The pig's ghost is pressed back into its seat. | PAPON: **NEW** *"Come on, come on..."* |
-| 12 | High, from the crest | The van comes over the top, and there is the venue: a real building on the hilltop, a neon **FINALE** sign, searchlights crossing the sky, a line round the block, cars in the lot, the bouncers at the rope. | |
-| 13 | In the van, his face lit by it | He slows. Takes it in. | PAPON: **NEW** *"Now THAT... is a venue."* |
-| 14 | Wide | The van coasts down into the lot as the engine gives out for good (Act III picks up here: he parks beside the Skyline). | |
+| 1 | moonroad (high, wide) | The road under the moon, the ghost van small on it, crawling toward us. | |
+| 2 | rehearse (windscreen) | **The rehearsal.** One hand off the wheel, presenting to an imagined crowd; then both, chest out. | **NEW** *"Ladies and gentlemen..."* / *"No, no. LADIES... and gentlemen..."* |
+| 3 | finale (off his side) | The biggest: eyes shut, both arms straight up, head back. The van drifts. | **NEW** *"LAAADIES AND GENTLEMEEEN!"* |
+| 4 | pig (low, the verge) | **The pig.** In the road, frozen in the lamps. He sees it, slaps his hands back on the wheel, honks. The van goes straight through it (a ghost). | |
+| 5 | through (wide) | The van stops past it. The pig stands there, fine. A beat. Over it goes, stiff: a puff, a porkchop. Of fright. | |
+| 6 | sorry (out of his window) | Twisted round out of his window, looking back at it. | **NEW** *"Ay. ...Lo siento, amigo."* / *"He was so young."* |
+| 7 | porkchop (insert) | The porkchop on the road. | |
+| 8 | delicious | A sniff of the air, a hand to his chin, a little shrug. | **NEW** *"...Smelled delicious, though."* |
+| 9 | pigrise (wide) | The pig's ghost comes up out of the porkchop, floats over and in through the passenger door, and sits. He has not noticed. | |
+| 10 | oblivious (windscreen) | The two of them; off again. It rides with him the rest of the way (his plus one in Act III). | |
+| 11 | mirror (out of his eyes) | **The hair.** He tips the mirror to himself: the back of the van, the pig's ghost in it... and no him. He pats his hair anyway. | |
+| 12 | gorgeous | Chin up, a hand framing his jaw. | **NEW** *"...Still gorgeous."* |
+| 13 | honestly (two-shot) | He turns to the pig's ghost, palm open. It looks at him. An oink. | **NEW** *"Tell me honestly."* |
+| 14 | iknow | Hand on his chest, a satisfied nod. | **NEW** *"...I know."* |
+| 15 | sing (off the passenger side) | **The radio:** a twist of the knob, a crackle, a thump on the dash; dead (like everything here). So he sings it himself, head back, hand on heart, the other arm up over the held note. The pig's ghost sinks down through its seat, and comes back up when he is done. | **NEW** *"¡Ay, ay, ay, ay! ¡Canta y no llores!"* (Cielito Lindo, traditional, sung) |
+| 16 | jockey (behind, low) | **Overtaken.** A chicken jockey coming up fast on his side. | |
+| 17 | concert | Level with his window, the baby zombie looks at him. He leans out, fist shaking. It pulls away. | **NEW** *"I have a CONCERT, you little—!"* |
+| 18 | showoff | Slumped over the wheel. | **NEW** *"...Show off."* |
+| 19 | hill (from its foot) | The road climbs; the venue's lights over the crest. The van slows on the slope. | |
+| 20 | ecto (windscreen) | **The ectoplasm.** The engine coughs; he leans in and pats the dash. | **NEW** *"Running a little low on ectoplasm..."* |
+| 21 | stall (wide, downhill) | It dies; the van rolls back a little. He turns the key that will not catch, rocking at the wheel. | **NEW** *"Come on, come on, come on..."* |
+| 22 | ride (windscreen, low) | Chin on the wheel, arms round it. | **NEW** *"...I should have asked El Gigante for a ride."* |
+| 23 | rumble (his side, shaking) | The ground rumbles. He sits bolt upright. | **NEW** *"...Gigante?"* |
+| 24 | hand (wide, from below) | **La Mano** bursts out of the field beside the road in a shower of earth and rises over the van. Arms crossing over his head. | **NEW** *"NO NO NO, it was a JOKE!"* |
+| 25 | grab | It closes round the van and lifts it. He grips the wheel, rigid. | |
+| 26 | carry (from the crest) | Carried up over the hill, swinging, the forearm wading through the ground under it (as in the fight). | |
+| 27 | aim | Set down on the crest. The hand goes round behind it, a finger cocked. | |
+| 28 | fling (from the forecourt) | **The flick.** The van shoots over the top at us, him pressed flat, and stops dead at the venue. A thumbs up, and the hand sinks back into the hill. | |
+| 29 | gracias (windscreen) | Unstuck from his seat, wobbling, a weak salute to the sky. | **NEW** *"...Gracias, gordo."* |
+| 30 | reveal (rising behind the van) | He looks up: the venue. | **NEW** *"Now THAT... is a venue."* |
+| 31 | coast (wide) | The van coasts into the lot under the marquee. Fade out (until Act III follows on). | |
 
-**The set** (a second part of the finale dimension, down the lot's road): a long country road through dark fields and a few trees, a
-bend, then a climb to a hilltop. **The venue** on the hilltop, built as a real building (the user: *"keep in mind we need room on the
-outside to have lines, cars, bouncers, other mobs coming and lining up"*): the hall itself (stage house at the back, a lit front with
-doors and the neon sign, a stage door and a small ground-level basement window for Act III), round it a wide forecourt for the line and
-the rope, a parking lot beside it big enough for the Skyline, the van and other cars, and room on the far side for Act III's floodlit
-pitch. Searchlights on the roof.
+**Code** (one timeline with Act I): `Ofrenda` (Act II's clock from ROAD, its LINES and CUES; FADE_OUT/END now after it; a new line's
+length is its fallback, `FALLBACK`, until it is recorded), `Road` (the blocking: the van's drive as a speed profile per stretch, each
+solved so the van is at the set's marks when the clock says; the drift; La Mano's carry and flick; the pig, its ghost, the jockey; his
+turn and lean in his seat), `OfrendaBlocking.van` hands over to `Road.van` from ROAD (`Van` has pitch and roll now), his clips in
+`G_CLIP`, `OfrendaCamera.actTwo` (31 takes), `OfrendaScene.follow` (the ferried viewers ride along 70 over the van, a second at a time,
+so the chunks round the camera are loaded), `OfrendaScript` (the van tipped up the hill: Actor's tilt; cue sources).
 
-**New actors:** the pig and its ghost (the pig's own model, his blue ghost treatment), the chicken jockey (vanilla baby zombie on a
-chicken), the van's dashboard insert (a fuel gauge with a skull on the van's dash). **Lines:** six new ones, his voice, taken as Act I's.
+**The set** (`FinaleSet`, VERSION 4, `roadPieces()`: pure, built by `road()` and read by the simulator): the road straight on south
+from the lot through fields (x -48..64) and a few trees; the pig at z 150; the hill from z 380 to its crest at 460 (16 up, a smooth
+step: `ground(z)`), paved and built to the half block (slabs); the stall at 420; La Mano sets the van down at 466; the flick stops it at
+518; the venue's lot at 540. **The venue** on the hilltop: walls x -12..39, z 566..612, 18 high, dark brick with a light band at the
+top, doors in the middle of its front under a marquee; a paved forecourt and lot in front (room for the line, the rope, the cars, the
+bouncers: Act III). Its details (neon FINALE sign, searchlights, a stage door, the basement window) are still to come.
+
+**Still to do:** the voice lines (19 new: `gen_boss_voice` `finale_*`, his plain voice; *"¡Ay, ay, ay, ay!"* sung), drawing the new
+actors in game (the pig and its ghost: the pig's own model, his blue ghost treatment; the chicken jockey; the porkchop; La Mano: El
+Gigante's hand and forearm with its Catrín cuff, earth bursting where it comes up), his ghost tipped with the van on the hill (his pose has
+no pitch yet), his faces for Act II (`OfrendaFace`), the venue's details and lights, the animatic's new actors, then a run in game.
 
 ## 15. Open questions (my default in brackets)
 

@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -56,7 +56,85 @@ public final class FinaleSet {
     public static final Vec3 PARKING = new Vec3(13.5, 64, 3.5);
     /** The road out runs south down x = this. */
     public static final double ROAD_X = 13.5;
-    private static final int ROAD_END = 260;
+    /** Act I's lot ends here; Act II's road (fields either side) runs on from it to the venue. */
+    private static final int LOT_END = 88;
+
+    // ------------------------------------------------------------------ Act II: the road (docs/FINALE.md §6; the blocking: Road)
+    /** The fields either side of the road (x), and how far south the set goes (z). */
+    public static final int FIELD_X0 = -48, FIELD_X1 = 64, ROAD_END = 660;
+    /** The road's paved width: x 11..15 (ROAD_X +- 2.5). */
+    public static final int ROAD_X0 = 11, ROAD_X1 = 15;
+    /** Down the road: the pig in it; the hill's foot; where the van dies on it; its crest; where La Mano sets the van down; where the
+     *  flick leaves it; the venue's lot. */
+    public static final double Z_PIG = 150, Z_HILL = 380, Z_STALL = 420, Z_CREST = 460, Z_SET = 466, Z_STOP2 = 518, Z_PARK = 540;
+    /** How high the hill is (its top's ground at 64 + this). */
+    public static final int HILL_UP = 16;
+    /** The pig's mark: in the road, a little to the van's right (it has drifted). */
+    public static final Vec3 PIG = new Vec3(ROAD_X - 0.9, 64, Z_PIG);
+    /** The venue on the hilltop (its walls: x, y, z from..to, blocks), its doors in the middle of its front (north face, z = VENUE_Z0),
+     *  a marquee over them; the forecourt and the lot in front of it, room for the lines, the cars and the bouncers (Act III). */
+    public static final int VENUE_X0 = -12, VENUE_X1 = 39, VENUE_Z0 = 566, VENUE_Z1 = 612, VENUE_H = 18;
+    public static final int TOP = 64 + HILL_UP;
+    public static final Vec3 VENUE_DOORS = new Vec3(ROAD_X, TOP, VENUE_Z0);
+
+    /** The ground's height (feet) along the road: flat, then the hill (a smooth step), then the hilltop. */
+    public static double ground(double z) {
+        double u = Math.max(0, Math.min(1, (z - Z_HILL) / (Z_CREST - Z_HILL)));
+        return 64 + HILL_UP * u * u * (3 - 2 * u);
+    }
+
+    /** The slope of the ground there (rise over run). */
+    public static double slope(double z) { return (ground(z + 0.5) - ground(z - 0.5)); }
+
+    /** A box of one block (inclusive), the road set's solid geometry: built by {@link #road}, read by the offline simulator. */
+    public record Piece(String block, int x0, int y0, int z0, int x1, int y1, int z1) {}
+
+    /** The road set's solid geometry, south of the lot: the ground (fields, the hill), the road (dirt, then paved up the hill, to the
+     *  half block), a few trees, the hilltop's forecourt and the venue's shell. Pure: no registries. */
+    public static java.util.List<Piece> roadPieces() {
+        java.util.List<Piece> l = new java.util.ArrayList<>();
+        int z0 = LOT_END + 1, hill = (int) Z_HILL;
+        // the flat: dirt, grass, the dirt road
+        l.add(new Piece("minecraft:dirt", FIELD_X0, 60, z0, FIELD_X1, 62, hill - 1));
+        l.add(new Piece("minecraft:grass_block", FIELD_X0, 63, z0, ROAD_X0 - 1, 63, hill - 1));
+        l.add(new Piece("minecraft:grass_block", ROAD_X1 + 1, 63, z0, FIELD_X1, 63, hill - 1));
+        l.add(new Piece("minecraft:dirt_path", ROAD_X0, 63, z0, ROAD_X1, 63, hill - 1));
+        // the hill and the hilltop, a row at a time: fields to the whole block, the paved road to the half
+        for (int z = hill; z <= ROAD_END; z++) {
+            double g = ground(z + 0.5);
+            int top = (int) Math.round(g);
+            l.add(new Piece("minecraft:dirt", FIELD_X0, 60, z, FIELD_X1, top - 2, z));
+            l.add(new Piece("minecraft:grass_block", FIELD_X0, top - 1, z, ROAD_X0 - 1, top - 1, z));
+            l.add(new Piece("minecraft:grass_block", ROAD_X1 + 1, top - 1, z, FIELD_X1, top - 1, z));
+            double half = Math.round(g * 2) / 2.0;
+            int full = (int) Math.floor(half);
+            if (z < Z_CREST + 40) {
+                if (full - 1 > top - 2) l.add(new Piece("minecraft:dirt", ROAD_X0, top - 1, z, ROAD_X1, full - 2, z));
+                l.add(new Piece("minecraft:polished_andesite", ROAD_X0, full - 1, z, ROAD_X1, full - 1, z));
+                if (half > full) l.add(new Piece("minecraft:polished_andesite_slab", ROAD_X0, full, z, ROAD_X1, full, z));
+            } else l.add(new Piece("minecraft:polished_andesite", ROAD_X0, top - 1, z, ROAD_X1, top - 1, z));
+        }
+        // the forecourt and the lot in front of the venue: paved
+        l.add(new Piece("minecraft:smooth_stone", -24, TOP - 1, (int) Z_CREST + 40, 52, TOP - 1, VENUE_Z0 - 1));
+        // trees along the flat, off the road (both sides, never in a shot's way: OfrendaSimTest sees them)
+        int[][] trees = {{-6, 104}, {30, 121}, {-14, 168}, {34, 196}, {-4, 232}, {28, 262}, {-10, 300}, {36, 331}, {-2, 356}};
+        for (int[] t : trees) {
+            l.add(new Piece("minecraft:oak_log", t[0], 64, t[1], t[0], 68, t[1]));
+            l.add(new Piece("minecraft:oak_leaves", t[0] - 2, 67, t[1] - 2, t[0] + 2, 68, t[1] + 2));
+            l.add(new Piece("minecraft:oak_leaves", t[0] - 1, 69, t[1] - 1, t[0] + 1, 70, t[1] + 1));
+        }
+        // the venue: a shell of dark brick, a band of light stone at its top, its doors (a gap) under a marquee
+        int y0 = TOP, y1 = TOP + VENUE_H - 1, dx0 = (int) ROAD_X - 3, dx1 = (int) ROAD_X + 3;
+        l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X0, y0, VENUE_Z1, VENUE_X1, y1, VENUE_Z1));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X0, y0, VENUE_Z0, VENUE_X0, y1, VENUE_Z1));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z1));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X0, y0, VENUE_Z0, dx0 - 1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", dx1 + 1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", dx0, y0 + 5, VENUE_Z0, dx1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:smooth_quartz", VENUE_X0, y1 + 1, VENUE_Z0, VENUE_X1, y1 + 1, VENUE_Z1));
+        l.add(new Piece("minecraft:dark_oak_slab", dx0 - 4, y0 + 5, VENUE_Z0 - 4, dx1 + 4, y0 + 5, VENUE_Z0 - 1));
+        return l;
+    }
 
     private FinaleSet() {}
 
@@ -86,21 +164,16 @@ public final class FinaleSet {
         RandomSource rnd = RandomSource.create(7);
         BlockState air = Blocks.AIR.defaultBlockState();
         // clear the old build (everything that could have been placed) before laying it again
-        for (int x = -48; x <= 64; x++) {
+        for (int x = FIELD_X0; x <= FIELD_X1; x++) {
             for (int z = -44; z <= ROAD_END; z++) {
-                boolean lot = z <= 88;
-                boolean road = Math.abs(x + 0.5 - ROAD_X) < 6;
-                if (!lot && !road) continue;
-                for (int y = 60; y <= 76; y++) set(level, x, y, z, air);
+                int top = z < Z_HILL ? 76 : TOP + VENUE_H + 4;
+                for (int y = 60; y <= top; y++) set(level, x, y, z, air);
             }
         }
         // the lot: grass over dirt, long grass and a few flowers in it, worn bare round the truck; the road south out of it
         for (int x = -48; x <= 64; x++) {
-            for (int z = -44; z <= ROAD_END; z++) {
+            for (int z = -44; z <= LOT_END; z++) {
                 double dRoad = Math.abs(x + 0.5 - ROAD_X);
-                boolean lot = z <= 88;
-                boolean road = dRoad < 6;
-                if (!lot && !road) continue;
                 set(level, x, 61, z, Blocks.DIRT.defaultBlockState());
                 set(level, x, 62, z, Blocks.DIRT.defaultBlockState());
                 if (dRoad < 2.2 && z > 1) {
@@ -116,11 +189,35 @@ public final class FinaleSet {
                 else if (r == 28) set(level, x, 64, z, Blocks.DANDELION.defaultBlockState());
             }
         }
+        road(level, rnd);
         truck(level);
         ofrenda(level);
         // two fence posts at the lot's edge, the papel picado strung from the awning to them (drawn by the scene)
         for (int[] p : POSTS) {
             for (int y = 64; y <= 67; y++) set(level, p[0], y, p[1], Blocks.SPRUCE_FENCE.defaultBlockState());
+        }
+    }
+
+    /** Act II's road set ({@link #roadPieces}), long grass and flowers on its fields. */
+    private static void road(ServerLevel level, RandomSource rnd) {
+        for (Piece p : roadPieces()) {
+            Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(p.block()));
+            BlockState st = b.defaultBlockState();
+            if (st.hasProperty(BlockStateProperties.PERSISTENT)) st = st.setValue(BlockStateProperties.PERSISTENT, true);
+            for (int x = p.x0(); x <= p.x1(); x++)
+                for (int y = p.y0(); y <= p.y1(); y++)
+                    for (int z = p.z0(); z <= p.z1(); z++) set(level, x, y, z, st);
+        }
+        for (int x = FIELD_X0; x <= FIELD_X1; x++) {
+            for (int z = LOT_END + 1; z < Z_CREST + 40; z++) {
+                if (x >= ROAD_X0 - 1 && x <= ROAD_X1 + 1) continue;
+                int top = (int) Math.round(ground(z + 0.5));
+                if (!level.getBlockState(new BlockPos(x, top - 1, z)).is(Blocks.GRASS_BLOCK) || !level.getBlockState(new BlockPos(x, top, z)).isAir()) continue;
+                int r = rnd.nextInt(100);
+                if (r < 24) set(level, x, top, z, Blocks.GRASS.defaultBlockState());
+                else if (r < 26) set(level, x, top, z, Blocks.FERN.defaultBlockState());
+                else if (r == 26) set(level, x, top, z, Blocks.POPPY.defaultBlockState());
+            }
         }
     }
 

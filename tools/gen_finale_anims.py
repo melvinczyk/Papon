@@ -634,9 +634,271 @@ def g_drive():
     return a
 
 
+# ===================================================================== Act II: at the wheel (finale/Road; OfrendaBlocking G_CLIP)
+
+TUCKED = ([-24, 82, -62], [84, 84, 84])
+WHEEL_R, WHEEL_L = [-64, -16, 0], [-64, 16, 0]
+
+
+def seat(name, length, lively=0.3):
+    """A clip in the driver's seat: the wings tucked small under the roof (g_drive's), the tail in the footwell; the hands on the
+    wheel and the slump unless the keys say otherwise."""
+    a = ghost(name, length, 'hold', [(0, TUCKED, None), (length, TUCKED, None)], trail=-16, lively=lively)
+    for side in ('r', 'l'):
+        a.scale('wing_' + side, [(0, [0.5, 0.5, 0.5])], 'lin')
+    return a
+
+
+def g_rehearse1():
+    """REHEARSE: "Ladies and gentlemen...": the right hand off the wheel, sweeping out to an imagined crowd, chin up."""
+    a = seat('g_rehearse1', 2.4)
+    a.rot('arm_r', [(0, WHEEL_R), (0.5, [-84, 10, 30], 'easeOutQuad'), (1.3, [-70, 34, 66], 'easeInOutSine'), (2.4, [-68, 32, 64])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (2.4, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.6, [6, 0, 0], 'easeOutQuad'), (2.4, [4, 0, 0])], 'lin')
+    return a
+
+
+def g_rehearse2():
+    """REHEARSE2: "No, no. LADIES... and gentlemen...": both hands off the wheel, arms wide, chest out."""
+    a = seat('g_rehearse2', 3.2)
+    a.rot('arm_r', [(0, [-68, 32, 64]), (0.3, [-60, -10, 10], 'easeInQuad'), (0.9, [-92, 10, 62], 'easeOutBack'), (3.2, [-96, 12, 66])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (0.5, WHEEL_L), (1.1, [-92, -10, -62], 'easeOutBack'), (3.2, [-96, -12, -66])], 'lin')
+    a.rot('torso', [(0, [4, 0, 0]), (0.4, [14, 0, 0], 'easeInQuad'), (1.0, [-6, 0, 0], 'easeOutBack'), (3.2, [-8, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.05, 0.94, 1.05]), (1.0, [0.98, 1.06, 0.98], 'easeOutBack'), (3.2, [0.98, 1.06, 0.98])], 'lin')
+    return a
+
+
+def g_rehearse3():
+    """REHEARSE3: the big one, "LAAADIES AND GENTLEMEEEN!": both arms straight up, head back, eyes shut (OfrendaFace), the van
+    drifting."""
+    a = seat('g_rehearse3', 3.6, lively=0.5)
+    a.rot('arm_r', [(0, [-96, 12, 66]), (0.5, [-168, 0, 24], 'easeOutBack'), (2.0, [-172, 0, 18]), (3.6, [-170, 0, 22])], 'lin')
+    a.rot('arm_l', [(0, [-96, -12, -66]), (0.5, [-168, 0, -24], 'easeOutBack'), (2.0, [-172, 0, -18]), (3.6, [-170, 0, -22])], 'lin')
+    a.rot('torso', [(0, [-8, 0, 0]), (0.5, [-16, 0, 0], 'easeOutQuad'), (3.6, [-18, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.5, [0, 1.2, 0], 'easeOutBack'), (3.6, [0, 1.2, 0])], 'lin')
+    a.scale('body', [(0, [0.98, 1.06, 0.98]), (0.5, [0.95, 1.1, 0.95], 'easeOutBack'), (3.6, [0.95, 1.1, 0.95])], 'lin')
+    return a
+
+
+def g_startle():
+    """PIG_SEEN: eyes open on a pig in the lamps: the hands slapped back on the wheel, a fist down on the horn (HONK_PIG)."""
+    a = seat('g_startle', 1.2, lively=0.8)
+    a.rot('arm_r', [(0, [-170, 0, 22]), (0.15, WHEEL_R, 'easeInQuad'), (0.32, [-54, -16, 0], 'easeInQuad'), (0.42, [-34, -12, 0], 'easeInQuad'),
+                    (0.6, [-56, -16, 0]), (0.8, [-40, -12, 0]), (1.2, WHEEL_R)], 'lin')
+    a.rot('arm_l', [(0, [-170, 0, -22]), (0.15, WHEEL_L, 'easeInQuad'), (1.2, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [-18, 0, 0]), (0.15, [26, 0, 0], 'easeOutQuad'), (1.2, [22, 0, 0])], 'lin')
+    a.scale('body', [(0, [0.95, 1.1, 0.95]), (0.12, [1.12, 0.88, 1.12]), (0.3, [0.96, 1.06, 0.96]), (1.2, [1.04, 0.96, 1.04])], 'lin')
+    return a
+
+
+def g_brake():
+    """THROUGH: on the brake after it: thrown at the wheel, back into the seat, arms locked straight."""
+    a = seat('g_brake', 1.4, lively=0.6)
+    a.rot('arm_r', [(0, WHEEL_R), (0.2, [-78, -16, 0], 'easeOutQuad'), (1.4, [-74, -16, 0])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (0.2, [-78, 16, 0], 'easeOutQuad'), (1.4, [-74, 16, 0])], 'lin')
+    a.rot('torso', [(0, [22, 0, 0]), (0.25, [38, 0, 0], 'easeOutQuad'), (0.65, [2, 0, 0], 'easeOutBack'), (1.4, [10, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.25, [1.1, 0.9, 1.1]), (0.65, [0.97, 1.04, 0.97]), (1.4, [1.02, 0.98, 1.02])], 'lin')
+    return a
+
+
+def g_lookback():
+    """SORRY: twisted round out of his window (the turn is the pose's: Road.turn), his left arm along the sill, the right on the wheel
+    behind him."""
+    a = seat('g_lookback', 1.0)
+    a.rot('arm_l', [(0, WHEEL_L), (0.5, [-46, 0, -58], 'easeOutBack'), (1.0, [-44, 0, -60])], 'lin')
+    a.rot('arm_r', [(0, WHEEL_R), (0.5, [-20, 0, 14], 'easeOutQuad'), (1.0, [-18, 0, 14])], 'lin')
+    a.rot('torso', [(0, [10, 0, 0]), (0.5, [6, 0, -10], 'easeOutQuad'), (1.0, [6, 0, -10])], 'lin')
+    return a
+
+
+def g_sniff():
+    """DELICIOUS: a sniff of the air (up on the breath), a hand to his chin, and a little shrug: well, it did."""
+    a = seat('g_sniff', 2.6)
+    a.rot('arm_l', [(0, [-44, 0, -60]), (2.6, [-44, 0, -60])], 'lin')
+    a.rot('arm_r', [(0, [-18, 0, 14]), (0.7, [-118, -34, -8], 'easeOutQuad'), (1.6, [-116, -34, -8]), (2.0, [-40, 0, 40], 'easeOutBack'), (2.6, [-30, 0, 30])], 'lin')
+    a.rot('torso', [(0, [6, 0, -10]), (0.4, [-8, 0, -10], 'easeOutQuad'), (0.9, [2, 0, -10], 'easeInOutSine'), (2.6, [0, 0, -10])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, 1.0, 0], 'easeOutQuad'), (0.9, [0, 0, 0]), (2.0, [0, 0.6, 0], 'easeOutBack'), (2.6, [0, 0, 0])], 'lin')
+    return a
+
+
+def g_mirror():
+    """MIRROR (seen only out of his eyes, then the end of it): up to the mirror, tips it his way, leans in to it; pats his hair."""
+    a = seat('g_mirror', 3.6)
+    a.rot('arm_r', [(0, WHEEL_R), (0.4, [-150, -24, -10], 'easeOutQuad'), (0.8, [-150, -32, -16]), (1.3, [-164, 10, 30], 'easeInOutSine'),
+                    (1.6, [-152, 10, 30]), (1.9, [-164, 10, 30]), (2.2, [-152, 10, 30]), (3.6, [-110, -40, -20], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (3.6, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.8, [22, 0, 0], 'easeOutQuad'), (3.6, [10, 0, 0])], 'lin')
+    return a
+
+
+def g_admire():
+    """GORGEOUS: leaning in to the mirror anyway, chin up, a hand framing his jaw: "...Still gorgeous.\""""
+    a = seat('g_admire', 2.4)
+    a.rot('arm_r', [(0, [-110, -40, -20]), (0.5, [-112, -44, -22]), (1.4, [-116, -40, -14], 'easeInOutSine'), (2.4, [-114, -42, -18])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (2.4, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [10, 0, 0]), (0.6, [2, 0, 4], 'easeOutQuad'), (1.6, [0, 0, 6], 'easeInOutSine'), (2.4, [2, 0, 4])], 'lin')
+    return a
+
+
+def g_honest():
+    """HONESTLY: turned to the pig's ghost (Road.turn), an open palm to it: "Tell me honestly.\""""
+    a = seat('g_honest', 1.8)
+    a.rot('arm_r', [(0, [-114, -42, -18]), (0.5, [-82, 30, 34], 'easeOutBack'), (1.8, [-80, 28, 32])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (1.8, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [2, 0, 4]), (0.5, [10, 0, 0], 'easeOutQuad'), (1.8, [10, 0, 0])], 'lin')
+    return a
+
+
+def g_smug():
+    """IKNOW: a hand on his chest, a slow satisfied nod: "...I know.\""""
+    a = seat('g_smug', 1.6)
+    a.rot('arm_r', [(0, [-80, 28, 32]), (0.4, [-100, -54, -8], 'easeOutQuad'), (1.6, [-100, -54, -8])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (1.6, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [10, 0, 0]), (0.4, [-6, 0, 0], 'easeOutQuad'), (0.8, [6, 0, 0], 'easeInOutSine'), (1.2, [-4, 0, 0], 'easeInOutSine'), (1.6, [-4, 0, 0])], 'lin')
+    return a
+
+
+def g_radio():
+    """RADIO: the dead radio: a twist of its knob, another, a thump on the dash."""
+    a = seat('g_radio', 1.5)
+    a.rot('arm_r', [(0, [-100, -54, -8]), (0.3, [-82, -34, -10], 'easeOutQuad'), (0.45, [-82, -34, -24]), (0.6, [-82, -34, 4]), (0.75, [-82, -34, -24]),
+                    (0.95, [-96, -34, -10], 'easeOutQuad'), (1.1, [-62, -34, -10], 'easeInQuad'), (1.5, [-70, -30, -8])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (1.5, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [-4, 0, 0]), (0.3, [20, 0, 0], 'easeOutQuad'), (1.1, [26, 0, 0]), (1.5, [16, 0, 0])], 'lin')
+    return a
+
+
+def g_sing():
+    """SING: so he sings it himself: head back, a hand on his heart, the other out and up over the held note, trembling with it."""
+    a = seat('g_sing', 5.5, lively=0.6)
+    a.rot('arm_r', [(0, [-70, -30, -8]), (0.5, [-100, -56, -10], 'easeOutQuad'), (5.5, [-100, -56, -10])], 'lin')
+    keys = [(0, WHEEL_L), (0.6, [-110, 0, -40], 'easeOutQuad'), (2.4, [-150, 0, -50], 'easeInOutSine')]
+    keys += [(t, [-152 + (3 if i % 2 else -3), 0, -52]) for i, t in enumerate([2.5 + 0.1 * j for j in range(25)])]
+    keys += [(5.5, [-150, 0, -50])]
+    a.rot('arm_l', keys, 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.5, [-12, 0, 0], 'easeOutQuad'), (2.4, [-20, 0, 0], 'easeInOutSine'), (5.0, [-22, 0, 0]), (5.5, [-10, 0, 0], 'easeOutQuad')], 'lin')
+    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.6, [0.97, 1.05, 0.97], 'easeOutQuad'), (2.4, [0.94, 1.09, 0.94], 'easeInOutSine'), (5.0, [0.94, 1.09, 0.94]), (5.5, [1.0, 1.0, 1.0])], 'lin')
+    return a
+
+
+def g_yell():
+    """CONCERT: out of his window at the jockey, his fist shaking: "I have a CONCERT, you little—!\""""
+    a = seat('g_yell', 2.8, lively=0.7)
+    keys = [(0, WHEEL_L), (0.3, [-150, 0, -40], 'easeOutBack')]
+    keys += [(round(0.3 + 0.12 * j, 3), [-150 + (10 if j % 2 else -6), 0, -40]) for j in range(1, 19)]
+    a.rot('arm_l', keys, 'lin')
+    a.rot('arm_r', [(0, WHEEL_R), (2.8, WHEEL_R)], 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.3, [8, 0, -14], 'easeOutQuad'), (2.8, [8, 0, -14])], 'lin')
+    return a
+
+
+def g_sulk():
+    """SHOWOFF: slumped over the wheel, sulking: "...Show off.\""""
+    a = seat('g_sulk', 1.6)
+    a.rot('arm_r', [(0, WHEEL_R), (0.6, [-52, -16, 0], 'easeInOutSine'), (1.6, [-52, -16, 0])], 'lin')
+    a.rot('arm_l', [(0, [-150, 0, -40]), (0.5, [-52, 16, 0], 'easeInOutSine'), (1.6, [-52, 16, 0])], 'lin')
+    a.rot('torso', [(0, [8, 0, -14]), (0.6, [28, 0, 0], 'easeInOutSine'), (1.6, [28, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.0, 1.0, 1.0]), (0.6, [1.1, 0.88, 1.1], 'easeInOutSine'), (1.6, [1.1, 0.88, 1.1])], 'lin')
+    return a
+
+
+def g_coax():
+    """ECTO: the engine coughing: leaning in, patting the dash, "Running a little low on ectoplasm...\""""
+    a = seat('g_coax', 3.0)
+    keys = [(0, WHEEL_R)] + [(round(0.3 + 0.3 * j, 3), [-72, -14, 0] if j % 2 else [-56, -14, 0]) for j in range(9)] + [(3.0, [-64, -14, 0])]
+    a.rot('arm_r', keys, 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (3.0, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [16, 0, 0]), (0.4, [26, 0, 0], 'easeOutQuad'), (3.0, [28, 0, 0])], 'lin')
+    return a
+
+
+def g_crank():
+    """COMEON: turning the key that will not catch, rocking at the wheel: "Come on, come on, come on...\""""
+    a = seat('g_crank', 2.6, lively=0.6)
+    a.rot('arm_r', [(0, [-64, -14, 0]), (0.25, [-48, -30, 22], 'easeOutQuad')] + [(round(0.25 + 0.35 * j, 3), [-48, -30, 34 if j % 2 else 10]) for j in range(1, 7)]
+          + [(2.6, [-48, -30, 22])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (2.6, WHEEL_L)], 'lin')
+    a.rot('torso', [(0, [28, 0, 0])] + [(round(0.35 * j, 3), [12 if j % 2 else 28, 0, 0]) for j in range(1, 7)] + [(2.6, [20, 0, 0])], 'lin')
+    return a
+
+
+def g_chin():
+    """RIDE: chin on the wheel, arms round it, deflated: "...I should have asked El Gigante for a ride.\""""
+    a = seat('g_chin', 1.2)
+    a.rot('arm_r', [(0, [-48, -30, 22]), (0.6, [-92, -32, 0], 'easeInOutSine'), (1.2, [-92, -32, 0])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (0.6, [-92, 32, 0], 'easeInOutSine'), (1.2, [-92, 32, 0])], 'lin')
+    a.rot('torso', [(0, [20, 0, 0]), (0.6, [40, 0, 0], 'easeInOutSine'), (1.2, [40, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.6, [1.1, 0.88, 1.1], 'easeInOutSine'), (1.2, [1.1, 0.88, 1.1])], 'lin')
+    return a
+
+
+def g_alarm():
+    """GIGANTE: the ground rumbles: he sits bolt upright, hands up off the wheel: "...Gigante?\""""
+    a = seat('g_alarm', 1.0, lively=0.8)
+    a.rot('arm_r', [(0, [-92, -32, 0]), (0.25, [-46, -8, 24], 'easeOutBack'), (1.0, [-44, -8, 26])], 'lin')
+    a.rot('arm_l', [(0, [-92, 32, 0]), (0.25, [-46, 8, -24], 'easeOutBack'), (1.0, [-44, 8, -26])], 'lin')
+    a.rot('torso', [(0, [40, 0, 0]), (0.25, [-8, 0, 0], 'easeOutBack'), (1.0, [-6, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.1, 0.88, 1.1]), (0.25, [0.93, 1.1, 0.93], 'easeOutBack'), (1.0, [0.95, 1.07, 0.95])], 'lin')
+    return a
+
+
+def g_panic():
+    """JOKE: at the hand: arms crossing over his head, waving it off: "NO NO NO, it was a JOKE!\""""
+    a = seat('g_panic', 2.6, lively=1.0)
+    r = [(0, [-44, -8, 26])] + [(round(0.2 + 0.18 * j, 3), [-160, 0, 40] if j % 2 == 0 else [-160, 0, -12]) for j in range(13)]
+    l_ = [(0, [-44, 8, -26])] + [(round(0.2 + 0.18 * j, 3), [-160, 0, -40] if j % 2 == 0 else [-160, 0, 12]) for j in range(13)]
+    a.rot('arm_r', r, 'lin')
+    a.rot('arm_l', l_, 'lin')
+    a.rot('torso', [(0, [-6, 0, 0])] + [(round(0.2 + 0.18 * j, 3), [-10, 0, 6 if j % 2 else -6]) for j in range(13)], 'lin')
+    return a
+
+
+def g_hold():
+    """GRAB: lifted: rigid, gripping the wheel at arm's length, pressed back into the seat."""
+    a = seat('g_hold', 1.0, lively=0.8)
+    a.rot('arm_r', [(0, [-160, 0, 40]), (0.2, [-82, -16, 0], 'easeOutQuad'), (1.0, [-82, -16, 0])], 'lin')
+    a.rot('arm_l', [(0, [-160, 0, -40]), (0.2, [-82, 16, 0], 'easeOutQuad'), (1.0, [-82, 16, 0])], 'lin')
+    a.rot('torso', [(0, [-10, 0, 0]), (0.2, [-12, 0, 0]), (1.0, [-12, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.0, 1.0, 1.0]), (0.2, [0.94, 1.08, 0.94]), (1.0, [0.94, 1.08, 0.94])], 'lin')
+    return a
+
+
+def g_flat():
+    """FLING: flicked: pressed flat into his seat, arms flung back."""
+    a = seat('g_flat', 0.8, lively=1.4)
+    a.rot('arm_r', [(0, [-82, -16, 0]), (0.15, [-20, 0, 78], 'easeOutQuad'), (0.8, [-24, 0, 74])], 'lin')
+    a.rot('arm_l', [(0, [-82, 16, 0]), (0.15, [-20, 0, -78], 'easeOutQuad'), (0.8, [-24, 0, -74])], 'lin')
+    a.rot('torso', [(0, [-12, 0, 0]), (0.15, [-30, 0, 0], 'easeOutQuad'), (0.8, [-28, 0, 0])], 'lin')
+    a.scale('body', [(0, [0.94, 1.08, 0.94]), (0.15, [1.18, 0.82, 1.18]), (0.8, [1.15, 0.85, 1.15])], 'lin')
+    return a
+
+
+def g_dazed():
+    """GRACIAS: unstuck from the seat, wobbling, a weak salute to the sky: "...Gracias, gordo.\""""
+    a = seat('g_dazed', 2.4, lively=0.6)
+    a.rot('arm_r', [(0, [-24, 0, 74]), (0.6, [-40, 0, 30], 'easeInOutSine'), (1.0, [-140, -20, 30], 'easeOutBack'), (1.6, [-138, -20, 30]), (2.4, [-60, -16, 4], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-24, 0, -74]), (0.6, [-50, 10, -20], 'easeInOutSine'), (2.4, WHEEL_L, 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [-28, 0, 0]), (0.5, [6, 6, 6], 'easeOutQuad'), (1.0, [4, -6, -6], 'easeInOutSine'), (1.5, [6, 6, 4], 'easeInOutSine'), (2.4, [8, 0, 0], 'easeInOutSine')], 'lin')
+    a.scale('body', [(0, [1.15, 0.85, 1.15]), (0.5, [1.0, 1.0, 1.0], 'easeOutBack'), (2.4, [1.0, 1.0, 1.0])], 'lin')
+    return a
+
+
+def g_awe():
+    """REVEAL: leaning forward over the wheel, looking up at the venue: "Now THAT... is a venue.\""""
+    a = seat('g_awe', 1.6)
+    a.rot('arm_r', [(0, [-60, -16, 4]), (0.8, [-78, -16, 0], 'easeInOutSine'), (1.6, [-78, -16, 0])], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (0.8, [-78, 16, 0], 'easeInOutSine'), (1.6, [-78, 16, 0])], 'lin')
+    a.rot('torso', [(0, [8, 0, 0]), (0.8, [-14, 0, 0], 'easeInOutSine'), (1.6, [-16, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.0, 1.0, 1.0]), (0.8, [0.96, 1.06, 0.96], 'easeInOutSine'), (1.6, [0.96, 1.06, 0.96])], 'lin')
+    return a
+
+
+ACT2 = [g_rehearse1, g_rehearse2, g_rehearse3, g_startle, g_brake, g_lookback, g_sniff, g_mirror, g_admire, g_honest, g_smug, g_radio, g_sing,
+        g_yell, g_sulk, g_coax, g_crank, g_chin, g_alarm, g_panic, g_hold, g_flat, g_dazed, g_awe]
+
 GHOST = [g_stuck, g_entrance, g_pop, g_fly, g_tada, g_preen, g_bow, g_glance, g_glide, g_pat, g_dead, g_vain, g_candle, g_wish, g_blow, g_proud, g_aside,
          g_spot, g_beckon, g_read, g_outrage, g_rush, g_call, g_slump, g_perk, g_hang, g_unflip, g_time, g_lookup, g_blank, g_fret, g_pockets, g_remember,
-         g_generous, g_walk, g_stand, g_sigh, g_door, g_climb, g_drive]
+         g_generous, g_walk, g_stand, g_sigh, g_door, g_climb, g_drive] + ACT2
 
 
 # ===================================================================== the mourners (finale_mourner)
