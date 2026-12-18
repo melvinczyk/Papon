@@ -10,7 +10,7 @@ import static com.groid.papon.finale.Ofrenda.*;
  * Act II's blocking, "the road" (docs/FINALE.md §6): pure functions of scene time, as {@link OfrendaBlocking} (which hands the van over
  * to {@link #van} from {@link Ofrenda#ROAD}). The van's drive is a speed profile per stretch, each solved so the van is exactly at the
  * set's marks ({@link FinaleSet}: the pig, the stall, the crest, the venue) when the clock says, however long his recorded lines are;
- * La Mano carries it between the stall and the crest. The pig, its ghost, the chicken jockey and the hand are here too.
+ * La Mano carries it between the stall and the crest. The pig, its ghost and the hand are here too.
  */
 public final class Road {
     /** (2026-12-18, the user: Act II "doesnt even fit together") On the road the ghost van is his size (his ghost is x1.3: in the
@@ -33,7 +33,7 @@ public final class Road {
     static {
         // down to the pig: the van slows from the lot's cruise and crawls on, through the pig (THROUGH) without braking: then the brake
         double x = stretch(ROAD, THROUGH, FinaleSet.Z_PIG - S0, new double[][]{{ROAD, OfrendaBlocking.CRUISE, 0}, {ROAD + 30, 0, 1}, {THROUGH, 0, 1}});
-        stretch(THROUGH, STOP, Double.NaN, new double[][]{{THROUGH, x, 0}, {THROUGH + 2, x, 0}, {STOP, 0, 0}});
+        stretch(THROUGH, STOP, Double.NaN, new double[][]{{THROUGH, x, 0}, {THROUGH + 8, x, 0}, {STOP, 0, 0}});
         integrate();
         // off again with the pig's ghost aboard, from wherever it stopped; up the hill the engine coughs, and dies at the stall
         stretch(GO, STALL, FinaleSet.Z_STALL - S[GO - T0], new double[][]{{GO, 0, 0}, {GO + 40, 0, 1}, {ECTO, 0, 1}, {ECTO + 14, 0, 0.55},
@@ -95,7 +95,7 @@ public final class Road {
 
     /** Off the road's middle: eyes shut for the big finish, the van drifts right onto the pig; he straightens it once he is off again. */
     public static double drift(float t) {
-        return -0.9 * ramp(t, REHEARSE3 + 16, PIG_SEEN + 6) * (1 - ramp(t, GO + 10, GO + 70));
+        return -0.9 * ramp(t, SINGALONG + 40, PIG_SEEN + 6) * (1 - ramp(t, GO + 10, GO + 70));
     }
 
     /** Carried by La Mano: 0 before it lifts, 1 up at the top, back to 0 as it is set down; and how far along the carry it is. */
@@ -150,14 +150,13 @@ public final class Road {
     // ------------------------------------------------------------------ him at the wheel
 
     /** His turn in his seat (degrees, + to his right): out of his window to look back at the pig, to the mirror, to the pig's ghost,
-     *  out of the window at the jockey, out at the rumble, at the hand. */
+     *  out at the rumble, at the hand. */
     public static float turn(float t) {
         if (t < ROAD) return 0F;
         double y = 0;
         y += -140 * OfrendaBlocking.Cam01.window(t, SORRY - 8, SORRY + 4, DELICIOUS + len2("finale_delicious", 52), DELICIOUS + len2("finale_delicious", 52) + 12);
         y += 22 * OfrendaBlocking.Cam01.window(t, MIRROR + 2, MIRROR + 12, HONESTLY - 10, HONESTLY - 2);
         y += 70 * OfrendaBlocking.Cam01.window(t, HONESTLY - 2, HONESTLY + 6, IKNOW + 4, IKNOW + 14);
-        y += -70 * OfrendaBlocking.Cam01.window(t, CONCERT - 6, CONCERT + 2, PASS + 2, PASS + 12);
         y += -55 * OfrendaBlocking.Cam01.window(t, GIGANTE - 4, GIGANTE + 4, HAND - 2, HAND + 4);
         y += -80 * OfrendaBlocking.Cam01.window(t, HAND - 2, HAND + 6, GRAB - 4, GRAB + 6);
         return (float) y;
@@ -166,13 +165,12 @@ public final class Road {
     /** How far he leans out of his window (blocks, toward it). */
     public static double lean(float t) {
         if (t < ROAD) return 0;
-        return 0.3 * OfrendaBlocking.Cam01.window(t, SORRY - 8, SORRY + 4, DELICIOUS - 6, DELICIOUS + 4)
-                + 0.32 * OfrendaBlocking.Cam01.window(t, CONCERT - 6, CONCERT + 2, PASS + 2, PASS + 12);
+        return 0.3 * OfrendaBlocking.Cam01.window(t, SORRY - 8, SORRY + 4, DELICIOUS - 6, DELICIOUS + 4);
     }
 
     private static int len2(String id, int fallback) { return com.groid.papon.boss.VoiceLines.ticks(id, fallback); }
 
-    // ------------------------------------------------------------------ the pig, its ghost, the jockey
+    // ------------------------------------------------------------------ the pig and its ghost
 
     /** A small actor: feet at {@code at}, facing {@code yaw}, over on its side by {@code roll} degrees, there or not. */
     public record Critter(Vec3 at, float yaw, float roll, boolean shown, float pitch) {
@@ -196,7 +194,7 @@ public final class Road {
 
     static {
         Van v = van(STOP + 2);
-        Vec3 chop = FinaleSet.PIG.add(0.35, 0, 0), door = v.local(-1.75, 0.35, SEAT_Z()), seat = v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y, SEAT_Z());
+        Vec3 chop = FinaleSet.PIG.add(0.35, 0, 0), door = v.local(-1.75, 0.35, SEAT_Z()), seat = v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y + 0.28, SEAT_Z() + 0.1);
         float toDoor = OfrendaBlocking.yawTo(chop, door);
         PIG_GHOST = OfrendaBlocking.Path.at(PIG_RISE, chop, 180F).move(PIG_RISE + 20, chop.add(0, 1.1, 0), 180F, OfrendaBlocking.Ease.OUT)
                 .turnTo(toDoor, 8).move(PIG_SIT - 18, door.add(0, 0.4, 0), toDoor, OfrendaBlocking.Ease.INOUT).turnTo(90F, 6)
@@ -214,24 +212,13 @@ public final class Road {
             return new Critter(PIG_GHOST.at(t).add(0, bob, 0), PIG_GHOST.yaw(t), 0F, true);
         }
         Van v = OfrendaBlocking.van(t);
-        double hide = 0.75 * OfrendaBlocking.Cam01.window(t, PIG_HIDE, PIG_HIDE + 10, PIG_BACK - 6, PIG_BACK + 4);
+        double hide = 0;
         // flung: pressed back flat into its seat with him
         double back = flung(t) ? 0.15 * (1 - ramp(t, FLING, STOP2)) : 0;
         // (2026-12-18) sat up like a dog in a car, front hooves on the dash, so it shows over it in every shot of the two of them
         double up = 1 - hide / 0.75;
         return new Critter(v.local(-OfrendaBlocking.SEAT_X, OfrendaBlocking.SEAT_Y + 0.28 * up - hide, SEAT_Z() + 0.1 - back),
                 v.yaw() + (float) (28 * OfrendaBlocking.Cam01.window(t, HONESTLY + 4, HONESTLY + 12, IKNOW + 8, IKNOW + 20)), 0F, true, (float) (32 * up));
-    }
-
-    /** The chicken jockey: up from behind on his side (east), level with his window for his yell, then away up the road. */
-    public static Critter jockey(float t) {
-        boolean shown = t >= JOCKEY - 24 && t < PASS + 96;
-        Van v = OfrendaBlocking.van(Math.min(Math.max(t, JOCKEY - 24), PASS + 96));
-        double u = Mth.clamp((t - PASS + 4) / 100.0, 0, 1);
-        double rel = Mth.lerp(ramp(t, JOCKEY - 24, LEVEL), -16, 0.4) + 26 * u * u;
-        double hop = Math.abs(Math.sin(t * 0.6)) * 0.12;
-        Vec3 at = new Vec3(FinaleSet.ROAD_X + 2.75, 0, v.at().z + rel);
-        return new Critter(new Vec3(at.x, FinaleSet.ground(at.z) + hop, at.z), 0F, 0F, shown);
     }
 
     // ------------------------------------------------------------------ La Mano

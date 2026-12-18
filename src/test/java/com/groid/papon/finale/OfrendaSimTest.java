@@ -292,8 +292,6 @@ class OfrendaSimTest {
         if (pig.shown()) out.add(pig.roll() < 45 ? new Body("pig", pig.at(), pig.yaw(), 0.32, 0.6, 0, 0.9) : new Body("pig", pig.at(), pig.yaw(), 0.45, 0.6, 0, 0.62));
         Road.Critter pg = Road.pigGhost(t);
         if (pg.shown()) out.add(new Body("pigGhost", pg.at(), pg.yaw(), 0.29, 0.54, 0, 0.81));
-        Road.Critter jk = Road.jockey(t);
-        if (jk.shown()) out.add(new Body("jockey", jk.at(), jk.yaw(), 0.25, 0.35, 0, 1.45));
         Road.Hand h = Road.hand(t);
         if (h.shown()) {
             out.add(new Body("hand", h.wrist().add(Vec3.directionFromRotation(0, h.yaw()).scale(3.8)).add(0, -0.7, 0), h.yaw(), 2.2, 3.8, 0, 1.5));
@@ -490,11 +488,12 @@ class OfrendaSimTest {
         // ---- sounds: every papon: cue is a registered sound, every cue's source is someone on the set
         try (InputStream in = getClass().getResourceAsStream("/assets/papon/sounds.json")) {
             JsonObject snd = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (Bed b : BEDS) if (b.sound().startsWith("papon:") && !snd.has(b.sound().substring(6))) fail("sounds", "no sound " + b.sound() + " (a bed)");
             for (Cue q : CUES) {
                 if (q.sound().startsWith("papon:") && !snd.has(q.sound().substring(6))) fail("sounds", "no sound " + q.sound() + " at " + q.at());
-                if (Set.of("pig", "pigGhost", "jockey", "hand", "porkchop").contains(q.who())) {
+                if (Set.of("pig", "pigGhost", "hand", "porkchop").contains(q.who())) {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from the " + q.who() + " at " + q.at() + ", which is not there");
-                } else if (!q.who().equals("altar") && !q.who().equals("ghost") && !q.who().equals("van")) {
+                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue").contains(q.who())) {
                     Mourner m = Mourner.valueOf(q.who());
                     if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
                 }
@@ -691,7 +690,6 @@ class OfrendaSimTest {
         if (who.startsWith("mourner:")) return Mourner.valueOf(who.substring(8)).size / 100.0 * 31 / 16;
         if (who.equals("van")) return 2.1;
         if (who.equals("pig") || who.equals("pigGhost")) return 0.9;
-        if (who.equals("jockey")) return 1.45;
         if (who.equals("hand")) return 4;
         return 1;
     }
@@ -703,7 +701,6 @@ class OfrendaSimTest {
         if (who.equals("ticket")) return OfrendaBlocking.ticket(t).shown();
         if (who.equals("pig")) return Road.pig(t).shown();
         if (who.equals("pigGhost")) return Road.pigGhost(t).shown();
-        if (who.equals("jockey")) return Road.jockey(t).shown();
         if (who.equals("hand")) return Road.hand(t).shown();
         if (who.equals("porkchop")) return Road.porkchop(t).shown();
         return true;
@@ -929,6 +926,9 @@ class OfrendaSimTest {
         for (Mourner m : Mourner.values()) if (OfrendaBlocking.mourner(m, t).shown()) mf.add(m.name(), face(OfrendaFace.mourner(m, t, s.eye())));
         o.add("mournerFaces", mf);
         o.addProperty("duck", duck(t));
+        JsonArray bv = new JsonArray();
+        for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
+        o.add("beds", bv);
         o.addProperty("wings", OfrendaBlocking.wings(t));
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
         JsonObject vo = new JsonObject();
@@ -948,7 +948,6 @@ class OfrendaSimTest {
         road.add("pig", critter(Road.pig(t)));
         road.add("porkchop", critter(Road.porkchop(t)));
         road.add("pigGhost", critter(Road.pigGhost(t)));
-        road.add("jockey", critter(Road.jockey(t)));
         Road.Hand h = Road.hand(t);
         JsonObject ho = new JsonObject();
         ho.add("wrist", arr(h.wrist()));
@@ -1073,6 +1072,14 @@ class OfrendaSimTest {
             sounds.add(so);
         }
         root.add("sounds", sounds);
+        JsonArray beds = new JsonArray();
+        for (Bed b : BEDS) {
+            JsonObject bo = new JsonObject();
+            bo.addProperty("sound", b.sound());
+            bo.addProperty("from", b.from());
+            beds.add(bo);
+        }
+        root.add("beds", beds);
         anchors.add("dropped_flag", arr(OfrendaBlocking.DROPPED_FLAG));
         root.add("frames", frames);
         Gson gson = new GsonBuilder().create();

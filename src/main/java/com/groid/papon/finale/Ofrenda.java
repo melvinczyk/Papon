@@ -150,34 +150,25 @@ public final class Ofrenda {
     // the blocking: Road). One scene with Act I, no fade between: a cut from the van leaving the lot to the road under the moon.
     /** The van small on the moonlit road, crawling along (the establishing shot). */
     public static final int ROAD = WAKE + 110;
-    /** Rehearsing his entrance, three readings, bigger each time: one hand off the wheel, then both. */
-    public static final int REHEARSE = ROAD + 96, REHEARSE2 = REHEARSE + len("finale_rehearse1", 44) + 16,
-            REHEARSE3 = REHEARSE2 + len("finale_rehearse2", 64) + 14;
-    /** Eyes shut and arms up for the big finish, the van drifting; a pig in the road, in the lamps (PIG_SEEN). He sees it, honks
-     *  (HONK_PIG) and stamps on the brake: the van goes through it (THROUGH: it is a ghost) and stops (STOP). The pig is fine. Then it
-     *  keels over, stiff (KEEL): a puff of smoke, a porkchop (POOF). */
-    public static final int PIG_SEEN = REHEARSE3 + len("finale_rehearse3", 70) + 2, HONK_PIG = PIG_SEEN + 14, THROUGH = PIG_SEEN + 26, STOP = THROUGH + 26;
-    public static final int KEEL = STOP + 16, POOF = KEEL + 18;
+    /** (2026-12-18, the user: Act II "too long", the jockey "too much", the pig beat shorter; "have him have a song on the radio, one of
+     *  the arena songs, and have him sing along before he hits the pig") The radio plays Canción del Mariachi's intro over the road
+     *  (from ROAD) and its first verse (SINGALONG), and he sings along with it, eyes shut, the van drifting. A pig in the road, in the
+     *  lamps (PIG_SEEN): he honks (HONK_PIG) and runs it over (THROUGH: the radio cut dead), a puff and a porkchop (POOF), stopped
+     *  (STOP). (KEEL: the pig's tumble, under the van.) */
+    public static final int SONG_INTRO = 154, SINGALONG = ROAD + SONG_INTRO, PIG_SEEN = SINGALONG + 150, HONK_PIG = PIG_SEEN + 10,
+            THROUGH = PIG_SEEN + 18, STOP = THROUGH + 34, KEEL = THROUGH - 8, POOF = THROUGH + 4;
     /** Out of his window, looking back: "Ay. ...Lo siento, amigo." / "He was so young." / "...Smelled delicious, though." */
-    public static final int SORRY = POOF + 26, YOUNG = SORRY + len("finale_sorry", 62) + 14, DELICIOUS = YOUNG + len("finale_young", 40) + 26;
-    /** The pig's ghost comes up out of the porkchop, floats to the van and in through the passenger door (PIG_SIT). He has not
-     *  noticed. Off again (GO). */
-    public static final int PIG_RISE = DELICIOUS + len("finale_delicious", 52) + 12, PIG_SIT = PIG_RISE + 64, GO = PIG_SIT + 14;
+    public static final int SORRY = STOP + 10, YOUNG = SORRY + len("finale_sorry", 62) + 10, DELICIOUS = YOUNG + len("finale_young", 40) + 18;
+    /** The pig's ghost comes up out of the porkchop, floats to the van and in through the passenger door (PIG_SIT): it comes with him.
+     *  He has not noticed. Off again (GO), the radio back on (its second verse, until the engine dies at STALL). */
+    public static final int PIG_RISE = DELICIOUS + len("finale_delicious", 52) + 6, PIG_SIT = PIG_RISE + 72, GO = PIG_SIT + 10;
     /** The mirror: he tips it to himself and leans in; no reflection (the pig's is there). "...Still gorgeous." To the pig: "Tell me
      *  honestly." It looks at him; an oink. "...I know." */
-    public static final int MIRROR = GO + 44, GORGEOUS = MIRROR + 74, HONESTLY = GORGEOUS + len("finale_gorgeous", 40) + 18,
+    public static final int MIRROR = GO + 30, GORGEOUS = MIRROR + 74, HONESTLY = GORGEOUS + len("finale_gorgeous", 40) + 18,
             OINK = HONESTLY + len("finale_honestly", 36) + 12, IKNOW = OINK + 30;
-    /** The radio: a crackle and nothing (RADIO: it died too). So he sings it himself (SING), the high note held; the pig's ghost sinks
-     *  down through its seat (PIG_HIDE) and comes back up when he is done (PIG_BACK). */
-    public static final int RADIO = IKNOW + len("finale_iknow", 26) + 26, SING = RADIO + 30, PIG_HIDE = SING + 36,
-            PIG_BACK = SING + len("finale_sing", 110) + 12;
-    /** A chicken jockey comes up behind (JOCKEY), draws level on his side (LEVEL) and he yells at it (CONCERT); it pulls away (PASS)
-     *  and is gone over the rise. "...Show off." */
-    public static final int JOCKEY = PIG_BACK + 20, LEVEL = JOCKEY + 40, CONCERT = LEVEL + 6, PASS = CONCERT + len("finale_concert", 56),
-            SHOWOFF = PASS + 30;
     /** The hill, the venue's searchlights over its crest (HILL); the engine coughs (ECTO) and dies (STALL), the van rolls back a
      *  little; he cranks it (COMEON). */
-    public static final int HILL = SHOWOFF + len("finale_showoff", 30) + 24, ECTO = HILL + 70, STALL = ECTO + len("finale_ectoplasm", 60) + 8,
+    public static final int HILL = IKNOW + len("finale_iknow", 26) + 24, ECTO = HILL + 70, STALL = ECTO + len("finale_ectoplasm", 60) + 8,
             COMEON = STALL + 26;
     /** Chin on the wheel: "...I should have asked El Gigante for a ride." (RIDE). The ground rumbles (RUMBLE): "...Gigante?" */
     public static final int RIDE = COMEON + len("finale_comeon", 52) + 30, RUMBLE = RIDE + len("finale_ride", 66) + 22, GIGANTE = RUMBLE + 26;
@@ -210,10 +201,9 @@ public final class Ofrenda {
             new Line(FAN, "finale_fan"), new Line(TIME, "finale_time"), new Line(LATE, "finale_late"), new Line(KEYS, "finale_keys"),
             new Line(RIGHT, "finale_right"), new Line(GENEROUS, "finale_generous"), new Line(RENTAL, "finale_rental"),
             // Act II
-            new Line(REHEARSE, "finale_rehearse1"), new Line(REHEARSE2, "finale_rehearse2"), new Line(REHEARSE3, "finale_rehearse3"),
             new Line(SORRY, "finale_sorry"), new Line(YOUNG, "finale_young"), new Line(DELICIOUS, "finale_delicious"), new Line(GORGEOUS, "finale_gorgeous"),
-            new Line(HONESTLY, "finale_honestly"), new Line(IKNOW, "finale_iknow"), new Line(SING, "finale_sing"), new Line(CONCERT, "finale_concert"),
-            new Line(SHOWOFF, "finale_showoff"), new Line(ECTO, "finale_ectoplasm"), new Line(COMEON, "finale_comeon"), new Line(RIDE, "finale_ride"),
+            new Line(HONESTLY, "finale_honestly"), new Line(IKNOW, "finale_iknow"),
+            new Line(ECTO, "finale_ectoplasm"), new Line(COMEON, "finale_comeon"), new Line(RIDE, "finale_ride"),
             new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"));
 
     /** The line he is saying at {@code t}, or null. */
@@ -343,51 +333,97 @@ public final class Ofrenda {
         // the end: up, the van, down again
         l.add(new Cue(WAKE + 40, "papon:finale.gasp", "BIG", 0.6F, 0.85F));
         l.add(new Cue(FAINT_AGAIN, "papon:finale.thud", "BIG", 1.0F, 1.0F));
-        // ---- Act II: the pig (its squeal at the horn, the brakes, the van through it, stiff, over, poof)
-        l.add(new Cue(PIG_SEEN + 4, "minecraft:entity.pig.ambient", "pig", 0.9F, 1.0F));
+        // ---- Act II (2026-12-18, the user: "it feels dead... look for sound effects, I would rather you not make your own"): found
+        // sounds only: vanilla's, the van's recordings, the crowd's stadium recordings, AmbientSounds' field recordings (finale/road)
+        l.add(new Cue(ROAD + 30, "papon:finale.owl", "field", 0.9F, 1.0F));
+        l.add(new Cue(SINGALONG - 10, "minecraft:block.lever.click", "radio", 0.6F, 1.3F));          // he turns it up
+        // the pig: an oink in the lamps, the horn, its squeal, the brakes, the hit, its last squeal, poof, a porkchop and its XP
+        l.add(new Cue(PIG_SEEN + 2, "minecraft:entity.pig.ambient", "pig", 0.9F, 1.0F));
         l.add(new Cue(HONK_PIG, "papon:caravan.horn", "van", 1.0F, 1.0F));
         l.add(new Cue(HONK_PIG + 2, "minecraft:entity.pig.hurt", "pig", 1.0F, 1.3F));
-        l.add(new Cue(HONK_PIG + 4, "papon:caravan.screech", "van", 0.8F, 1.0F));
-        l.add(new Cue(THROUGH - 2, "papon:finale.phase", "pig", 1.0F, 0.8F));
-        l.add(new Cue(KEEL + 10, "minecraft:entity.pig.death", "pig", 1.0F, 1.0F));
-        l.add(new Cue(KEEL + 14, "papon:finale.thud", "pig", 0.6F, 1.4F));
+        l.add(new Cue(HONK_PIG + 3, "papon:caravan.screech", "van", 0.9F, 1.0F));
+        l.add(new Cue(THROUGH, "papon:caravan.hit", "pig", 1.0F, 1.0F));
+        l.add(new Cue(THROUGH, "minecraft:entity.player.attack.strong", "pig", 1.0F, 0.7F));
+        l.add(new Cue(THROUGH + 1, "minecraft:entity.pig.death", "pig", 1.0F, 1.0F));
         l.add(new Cue(POOF, "minecraft:entity.generic.extinguish_fire", "porkchop", 0.7F, 1.4F));
+        l.add(new Cue(POOF + 3, "minecraft:entity.item.pickup", "porkchop", 0.5F, 0.8F));
+        l.add(new Cue(POOF + 8, "minecraft:entity.experience_orb.pickup", "porkchop", 0.6F, 1.0F));
+        l.add(new Cue(STOP - 2, "minecraft:block.chain.step", "van", 0.6F, 0.7F));                    // the van rocking to a stop
+        // its ghost: up out of the porkchop, a happy oink, in through the door, sat (its saddle)
         l.add(new Cue(PIG_RISE, "papon:finale.shimmer", "porkchop", 0.5F, 1.5F));
-        l.add(new Cue(PIG_RISE + 30, "minecraft:entity.pig.ambient", "pigGhost", 0.6F, 1.25F));
+        l.add(new Cue(PIG_RISE + 8, "minecraft:block.amethyst_block.chime", "porkchop", 0.8F, 1.2F));
+        l.add(new Cue(PIG_RISE + 22, "minecraft:entity.pig.ambient", "pigGhost", 0.7F, 1.3F));
         l.add(new Cue(PIG_SIT - 4, "papon:finale.phase", "pigGhost", 0.6F, 1.3F));
-        l.add(new Cue(GO, "papon:caravan.rev", "van", 0.5F, 1.0F));
-        // the mirror, the pig's answer
+        l.add(new Cue(PIG_SIT + 1, "minecraft:entity.pig.saddle", "pigGhost", 0.7F, 1.0F));
+        l.add(new Cue(GO - 4, "minecraft:block.lever.click", "radio", 0.6F, 1.3F));                  // the radio back on
+        l.add(new Cue(GO, "papon:caravan.rev", "van", 0.6F, 1.0F));
+        // the mirror: tipped, two pats of his hair, a sparkle on "gorgeous"; the pig's answer
         l.add(new Cue(MIRROR + 6, "minecraft:block.wooden_trapdoor.close", "van", 0.4F, 1.6F));
+        for (int i = 0; i < 2; i++) l.add(new Cue(MIRROR + 30 + i * 12, "minecraft:item.armor.equip_leather", "ghost", 0.7F, 1.5F + 0.1F * i));
+        l.add(new Cue(GORGEOUS + 16, "minecraft:block.amethyst_block.chime", "ghost", 0.9F, 1.6F));
         l.add(new Cue(OINK, "minecraft:entity.pig.ambient", "pigGhost", 0.9F, 1.15F));
-        // the dead radio (a crackle, a thump on the dash, nothing), then him; the pig's ghost sinks out of it
-        l.add(new Cue(RADIO, "minecraft:block.note_block.snare", "van", 0.5F, 0.6F));
-        l.add(new Cue(RADIO + 8, "minecraft:block.fire.extinguish", "van", 0.3F, 1.8F));
-        l.add(new Cue(RADIO + 18, "minecraft:block.wood.hit", "van", 0.7F, 0.9F));
-        l.add(new Cue(PIG_HIDE, "papon:finale.phase", "pigGhost", 0.5F, 0.8F));
-        l.add(new Cue(PIG_BACK, "minecraft:entity.pig.ambient", "pigGhost", 0.5F, 0.9F));
-        // the chicken jockey: feet on the road, its rider's squeak, the flap as it goes
-        for (int i = 0; i < 6; i++) l.add(new Cue(JOCKEY + i * 10, "minecraft:entity.chicken.step", "jockey", 0.6F, 1.2F));
-        l.add(new Cue(LEVEL - 2, "minecraft:entity.zombie.ambient", "jockey", 0.8F, 1.7F));
-        l.add(new Cue(PASS - 6, "minecraft:entity.chicken.ambient", "jockey", 0.9F, 1.1F));
-        l.add(new Cue(PASS + 8, "minecraft:entity.zombie.ambient", "jockey", 0.6F, 1.9F));
-        // the hill: the engine coughing, dying, the crank that will not catch
-        for (int i = 0; i < 3; i++) l.add(new Cue(ECTO + 14 + i * 16, "minecraft:entity.generic.extinguish_fire", "van", 0.5F, 0.7F + i * 0.1F));
-        l.add(new Cue(STALL, "papon:caravan.screech", "van", 0.3F, 0.5F));
+        l.add(new Cue(IKNOW + 30, "papon:finale.owl", "field", 0.7F, 0.9F));
+        // the hill: the engine labouring, the ectoplasm spluttering out of it (squelches, coughs), dying, the crank that will not catch
+        for (int i = 0; i < 2; i++) l.add(new Cue(HILL + 20 + i * 30, "papon:caravan.rev", "van", 0.5F, 0.7F - 0.06F * i));
+        for (int i = 0; i < 3; i++) {
+            l.add(new Cue(ECTO + 14 + i * 16, "minecraft:entity.generic.extinguish_fire", "van", 0.5F, 0.7F + i * 0.1F));
+            l.add(new Cue(ECTO + 16 + i * 16, "minecraft:entity.slime.squish_small", "van", 0.8F, 0.8F + i * 0.1F));
+        }
+        l.add(new Cue(STALL, "minecraft:block.fire.extinguish", "van", 0.6F, 0.6F));
+        l.add(new Cue(STALL + 2, "minecraft:entity.slime.squish", "van", 0.8F, 0.6F));
         for (int i = 0; i < 3; i++) l.add(new Cue(COMEON + 6 + i * 15, "papon:caravan.start", "van", 0.6F, 0.8F - i * 0.08F));
-        // La Mano: the rumble, out of the field, the grip, the flick, the landing
-        l.add(new Cue(RUMBLE, "papon:boss.giant_tell_grab", "van", 0.8F, 0.8F));
+        // La Mano: the ground grumbling, the birds off, the field bursting, the grip, the wind of the carry (a bed), down, the flick,
+        // the landing, the hand sinking back
+        l.add(new Cue(RUMBLE, "minecraft:entity.warden.dig", "field", 1.0F, 0.6F));
+        l.add(new Cue(RUMBLE + 8, "papon:finale.crow", "field", 0.9F, 1.0F));
+        l.add(new Cue(HAND - 12, "minecraft:entity.warden.emerge", "field", 1.0F, 0.7F));
         l.add(new Cue(HAND, "minecraft:entity.generic.explode", "hand", 0.8F, 0.6F));
         l.add(new Cue(HAND + 2, "minecraft:block.rooted_dirt.break", "hand", 1.0F, 0.6F));
+        l.add(new Cue(HAND + 5, "minecraft:block.gravel.break", "hand", 1.0F, 0.5F));
         l.add(new Cue(GRAB, "minecraft:block.bone_block.break", "hand", 1.0F, 0.6F));
+        l.add(new Cue(GRAB + 1, "papon:caravan.hit", "van", 0.8F, 0.8F));
         l.add(new Cue(SET, "papon:finale.thud", "van", 0.8F, 0.8F));
+        l.add(new Cue(SET + 1, "minecraft:block.anvil.land", "van", 0.35F, 0.5F));
         l.add(new Cue(FLING, "papon:finale.swoosh", "hand", 1.0F, 0.7F));
+        l.add(new Cue(FLING, "minecraft:entity.arrow.shoot", "hand", 1.0F, 0.5F));
         l.add(new Cue(FLING + 1, "minecraft:entity.player.attack.knockback", "hand", 1.0F, 0.6F));
+        l.add(new Cue(FLING + 2, "minecraft:entity.player.attack.sweep", "van", 1.0F, 0.6F));
         l.add(new Cue(STOP2 - 20, "papon:caravan.screech", "van", 1.0F, 1.0F));
+        l.add(new Cue(STOP2, "papon:caravan.hit", "van", 0.8F, 1.1F));
         l.add(new Cue(SINK, "minecraft:block.rooted_dirt.break", "hand", 0.7F, 0.5F));
+        l.add(new Cue(SINK + 4, "minecraft:entity.warden.dig", "hand", 0.7F, 0.8F));
+        // the venue: its crowd (a bed) and a cheer as he pulls in
+        l.add(new Cue(VENUE + 20, "papon:crowd.roar", "venue", 0.6F, 1.0F));
         l.add(new Cue(COAST, "papon:caravan.idle", "van", 0.4F, 0.9F));
         l.sort(java.util.Comparator.comparingInt(Cue::at));
         return java.util.List.copyOf(l);
     }
+
+    /** A sound held under a stretch of the scene (CineSound.ramp in game, a loop in the animatic): from {@code from}, its volume
+     *  and pitch by the scene's time; {@code at} null: heard in your head, else from that source (Cue's who). */
+    public record Bed(String sound, int from, String at, Curve volume, Curve pitch) {}
+
+    @FunctionalInterface
+    public interface Curve { float at(float t); }
+
+    /** The radio, the road's wind and fields, La Mano's gale, the venue's crowd (Act II). */
+    public static final java.util.List<Bed> BEDS = java.util.List.of(
+            // the radio: Canción del Mariachi's intro, then its first verse (he sings along), cut dead when he hits the pig
+            new Bed("papon:music.song.intro", ROAD, null, t -> 0.5F * window(t, ROAD, ROAD + 10, SINGALONG - 2, SINGALONG) * duck(t), t -> 1F),
+            new Bed("papon:music.song.verse1", SINGALONG, null, t -> 0.55F * window(t, SINGALONG, SINGALONG + 2, THROUGH - 1, THROUGH), t -> 1F),
+            // back on as they drive off, under his lines; it dies with the engine (a tape running down)
+            new Bed("papon:music.song.verse2", GO - 2, null, t -> 0.35F * window(t, GO - 2, GO + 10, STALL + 4, STALL + 18) * duck(t),
+                    t -> 1F - 0.45F * ramp(t, STALL, STALL + 18)),
+            // the road: wind past the van by its speed, the fields' crickets
+            new Bed("papon:finale.road_wind", ROAD, null, t -> 0.35F * (float) Math.min(1, OfrendaBlocking.van(t).speed() / OfrendaBlocking.CRUISE)
+                    * (1 - ramp(t, FADE_OUT - 20, FADE_OUT + FADE_T)), t -> 1F),
+            new Bed("papon:finale.road_crickets", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 40, FADE_OUT, FADE_OUT + FADE_T) * duck(t), t -> 1F),
+            // La Mano's carry and flick: the gale
+            new Bed("papon:finale.road_gale", GRAB, null, t -> 0.8F * window(t, GRAB, GRAB + 12, STOP2 - 6, STOP2 + 6), t -> 1F),
+            // the venue's crowd, over the crest
+            new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> 0.45F * window(t, REVEAL - 40, REVEAL + 20, FADE_OUT, FADE_OUT + FADE_T), t -> 1F));
+
+    private static float window(float t, float a, float b, float c, float d) { return Math.min(ramp(t, a, b), 1 - ramp(t, c, d)); }
 
     /** How loud the night's crickets are: gone while the photo comes alive (they all hold their breath) until they have
      *  screamed, and out of the way of the comic ones ("finale.crickets") in both silences. */

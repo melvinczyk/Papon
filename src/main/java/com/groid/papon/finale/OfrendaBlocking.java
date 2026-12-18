@@ -430,14 +430,14 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.VAN_LOOK, "g_sigh").put(Ofrenda.SUMMON - 10, "g_tada").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "g_proud").put(Ofrenda.WALK, "g_walk").put(Ofrenda.WALK + Ofrenda.WALK_T - 6, "g_stand").put(Ofrenda.DOOR_OPEN - 6, "g_door")
                 .put(Ofrenda.CLIMB, "g_climb").put(Ofrenda.BOARD, "g_drive");
         // Act II, at the wheel (Road)
-        G_CLIP.put(Ofrenda.REHEARSE - 4, "g_rehearse1").put(Ofrenda.REHEARSE2 - 4, "g_rehearse2").put(Ofrenda.REHEARSE3 - 4, "g_rehearse3")
+        G_CLIP.put(Ofrenda.ROAD + 20, "g_groove").put(Ofrenda.SINGALONG - 2, "g_singalong")
                 .put(Ofrenda.PIG_SEEN + 6, "g_startle").put(Ofrenda.THROUGH + 2, "g_brake").put(Ofrenda.SORRY - 8, "g_lookback")
-                .put(Ofrenda.DELICIOUS - 4, "g_sniff").put(Ofrenda.PIG_RISE, "g_drive").put(Ofrenda.MIRROR, "g_mirror").put(Ofrenda.GORGEOUS - 4, "g_admire")
-                .put(Ofrenda.HONESTLY - 4, "g_honest").put(Ofrenda.IKNOW - 4, "g_smug").put(Ofrenda.RADIO - 4, "g_radio").put(Ofrenda.SING - 2, "g_sing")
-                .put(Ofrenda.PIG_BACK + 4, "g_drive").put(Ofrenda.CONCERT - 6, "g_yell").put(Ofrenda.SHOWOFF - 4, "g_sulk").put(Ofrenda.ECTO - 4, "g_coax")
+                .put(Ofrenda.DELICIOUS - 4, "g_sniff").put(Ofrenda.PIG_RISE, "g_wheel").put(Ofrenda.MIRROR, "g_mirror").put(Ofrenda.GORGEOUS - 4, "g_admire")
+                .put(Ofrenda.HONESTLY - 4, "g_honest").put(Ofrenda.IKNOW - 4, "g_smug")
+                .put(Ofrenda.IKNOW + 40, "g_groove").put(Ofrenda.ECTO - 4, "g_coax")
                 .put(Ofrenda.COMEON - 4, "g_crank").put(Ofrenda.RIDE - 6, "g_chin").put(Ofrenda.GIGANTE - 4, "g_alarm").put(Ofrenda.JOKE - 4, "g_panic")
                 .put(Ofrenda.GRAB - 2, "g_hold").put(Ofrenda.FLING, "g_flat").put(Ofrenda.GRACIAS - 6, "g_dazed").put(Ofrenda.REVEAL, "g_awe")
-                .put(Ofrenda.COAST, "g_drive");
+                .put(Ofrenda.COAST, "g_wheel");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */

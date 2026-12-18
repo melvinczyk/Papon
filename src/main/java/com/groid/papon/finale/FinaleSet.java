@@ -66,7 +66,7 @@ public final class FinaleSet {
     public static final int ROAD_X0 = 11, ROAD_X1 = 15;
     /** Down the road: the pig in it; the hill's foot; where the van dies on it; its crest; where La Mano sets the van down; where the
      *  flick leaves it; the venue's lot. */
-    public static final double Z_PIG = 150, Z_HILL = 380, Z_STALL = 420, Z_CREST = 460, Z_SET = 466, Z_STOP2 = 518, Z_PARK = 540;
+    public static final double Z_PIG = 215, Z_HILL = 380, Z_STALL = 420, Z_CREST = 460, Z_SET = 466, Z_STOP2 = 518, Z_PARK = 540;
     /** How high the hill is (its top's ground at 64 + this). */
     public static final int HILL_UP = 16;
     /** The pig's mark: in the road, a little to the van's right (it has drifted). */

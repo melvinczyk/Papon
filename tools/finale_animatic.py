@@ -731,7 +731,7 @@ class Scene:
             k = 0.32
             P = np.array([[c + [-k, 0.03, -k], c + [k, 0.03, -k], c + [k, 0.03, k], c + [-k, 0.03, k]]])
             cv.quads(P, np.array([[[0, 0], [16, 0], [16, 16], [0, 16]]], float), self.chop_tex, lit(c))
-        if r['jockey']['shown']:
+        if r.get('jockey', {}).get('shown'):
             j = r['jockey']
             flap = t * 1.3
             mob(MOBS.chicken(flap), j, self.chicken_tex, lit(j['at']))
@@ -936,6 +936,23 @@ def papon_sound(rel):
     return os.path.join(ASSETS, 'sounds', rel + '.ogg')
 
 
+_EVENTS = None
+
+
+def papon_event(name):
+    """A papon sound event's file (its first sound in sounds.json)."""
+    global _EVENTS
+    if _EVENTS is None:
+        with open(os.path.join(ASSETS, 'sounds.json')) as f:
+            _EVENTS = json.load(f)
+    ev = _EVENTS.get(name)
+    if not ev:
+        return papon_sound(name.replace('.', '/', 1))
+    first = ev['sounds'][0]
+    first = first['name'] if isinstance(first, dict) else first
+    return papon_sound(first.split(':', 1)[1])
+
+
 SR = 44100
 VOICE = 1.6                                  # OfrendaScript.VOICE: how far his voice carries (x 16 blocks)
 
@@ -990,6 +1007,16 @@ def audio(tl, t0, t1, out):
         if b > a:
             mix[a:b] += (y[a - s0:b - s0] * gain * gains).astype(np.float32)
 
+    def bed(path, start, k):                 # OfrendaScript's beds (CineSound.ramp): from its start, by the timeline's volume
+        y = sound(path, 1.0)
+        if y is None:
+            return
+        ts = np.arange(t0, t1 + 1)
+        e = np.interp(np.arange(n) / SR * 20 + t0, ts, [frame(t)['beds'][k][0] for t in ts])
+        i = np.arange(n) - int((start - t0) / 20 * SR)
+        e = np.where(i >= 0, e, 0)
+        mix[:] += (y[i % len(y)] * e[:, None]).astype(np.float32)
+
     def loop(path, env, pitch=1.0):          # env(frame's time) for every tick, played round and round
         y = sound(path, pitch)
         if y is None:
@@ -1006,6 +1033,12 @@ def audio(tl, t0, t1, out):
             return np.add(f['ghost']['at'], [0, 1.6, 0])
         if who == 'van':
             return np.add(f['van']['at'], [0, 1, 0])
+        if who == 'radio':
+            return np.add(f['van']['at'], [0, 1.6, 1.8])
+        if who == 'field':
+            return np.add(f['van']['at'], [-18, 6, 8])
+        if who == 'venue':
+            return np.add(tl['anchors'].get('venue', [13.5, 80, 566]), [0, 2, -8])
         if who in f.get('road', {}):
             r = f['road'][who]
             return np.add(r.get('at', r.get('wrist')), [0, 0.7, 0])
@@ -1015,9 +1048,12 @@ def audio(tl, t0, t1, out):
     loop(papon_sound('finale/night'), lambda t: 0.6 * frame(t)['night'] * frame(t)['duck'])
     off = lambda t: 1 - np.clip((t - c['fade_out'] + 20) / 66, 0, 1)  # noqa: E731
     loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t))
+    for k, b in enumerate(tl.get('beds', [])):
+        ns, name = b['sound'].split(':')
+        bed(papon_event(name) if ns == 'papon' else vanilla_sound(name), b['from'], k)
     for q in tl['sounds']:
         ns, name = q['sound'].split(':')
-        add(papon_sound(name.replace('.', '/', 1)) if ns == 'papon' else vanilla_sound(name), q['at'],
+        add(papon_event(name) if ns == 'papon' else vanilla_sound(name), q['at'],
             min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'])
     add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
     add(papon_sound('caravan/door_close'), c['door_close'], 1.0, 1.0, where('van', c['door_close']))

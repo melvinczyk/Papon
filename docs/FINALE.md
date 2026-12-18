@@ -273,6 +273,19 @@ pig's ghost (the pig, blue and see-through: `OfrendaScript.Tinted`), La Mano (`c
 `tools/finale_mobs.hand`). Voices: *"Laaaadies... aaaand... gentlemeeeen!"* and the sung *"¡Ayyy, ay, ay, ayyyy!"* held
 (`gen_boss_voice.HELD` picks the longest), *"Pfff. Show off."* voiced (it was a whisper), the flat lines given more takes.
 
+**Trim and sound (2026-12-18, the user: "too long and unnecessary, the chicken jockey is too much, the pig scene too... have a song
+on the radio, one of the arena songs, and have him sing along before he hits the pig"; "it feels dead, look for sound effects, I would
+rather you not make your own").** Cut: the rehearsal (three lines), the dead radio and his own "¡Ay, ay, ay!", the chicken jockey and
+"Show off" (their takes are kept in `gen_boss_voice` for Act III). Now: the radio plays Canción del Mariachi's intro over the road
+(`g_groove`), then its first verse and he sings along, eyes shut, his mouth on the song's own lip sync (`OfrendaFace`: `Song.mouthAt`),
+`g_singalong`; the van drifts into the pig and runs it over (the radio cut dead), a puff, a porkchop, its XP; his three lines; the ghost
+floats in and sits (a saddle); the radio back on (verse two) under the mirror bit, dying with the engine on the hill (pitch falling). The
+pig is at z 215 (the drive kept its pace). About 98 s. Sounds are found, never made: vanilla's (warden dig/emerge for the ground, slime
+squelches for the ectoplasm, the XP orb, chimes, anvil, sweep and arrow whooshes), the van's recordings, the crowd's
+stadium recordings for the venue, and field recordings from the pack's AmbientSounds (LGPL-3.0, CreativeMD): crickets, owls, a crow,
+light wind, howling wind (`sounds/finale/road/`). Held sounds are `Ofrenda.BEDS` (CineSound.ramp in game; exported per frame for the
+animatic's mix), one-shots `CUES` (sources `field`, `radio`, `venue` besides the actors).
+
 **Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
 then a run in game.
 

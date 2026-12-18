@@ -644,8 +644,9 @@ def seat(name, length, lively=0.3):
     """A clip in the driver's seat: the wings tucked small under the roof (g_drive's), the tail in the footwell; the hands on the
     wheel and the slump unless the keys say otherwise."""
     a = ghost(name, length, 'hold', [(0, TUCKED, None), (length, TUCKED, None)], trail=-16, lively=lively)
+    # (2026-12-18, run in game) folded at half size they still came out through the roof of his van (his size since Act II): gone
     for side in ('r', 'l'):
-        a.scale('wing_' + side, [(0, [0.5, 0.5, 0.5])], 'lin')
+        a.scale('wing_' + side, [(0, [0, 0, 0])], 'lin')
     # (2026-12-18, the user: Act II "awful") he is all head: leaning his torso forward tips his face to the floor, and in the
     # windscreen shots we saw the top of his head ("...Show off.", the ectoplasm, the ride): his forward leans at the wheel halved
     rot = a.rot
@@ -764,6 +765,44 @@ def g_smug():
     a.rot('arm_r', [(0, [-80, 28, 32]), (0.4, [-100, -54, -8], 'easeOutQuad'), (1.6, [-100, -54, -8])], 'lin')
     a.rot('arm_l', [(0, WHEEL_L), (1.6, WHEEL_L)], 'lin')
     a.rot('torso', [(0, [10, 0, 0]), (0.4, [-6, 0, 0], 'easeOutQuad'), (0.8, [6, 0, 0], 'easeInOutSine'), (1.2, [-4, 0, 0], 'easeInOutSine'), (1.6, [-4, 0, 0])], 'lin')
+    return a
+
+
+def g_wheel():
+    """3.0 s loop. Act II at the wheel: g_drive's slump, both hands on the wheel, with no wings (seat)."""
+    a = seat('g_wheel', 3.0, lively=0.3)
+    a.rot('arm_r', [(0, WHEEL_R), (1.5, [-60, -16, 0]), (3.0, WHEEL_R)])
+    a.rot('arm_l', [(0, WHEEL_L), (1.5, [-60, 16, 0]), (3.0, WHEEL_L)])
+    a.rot('torso', [(0, [16, 0, 0]), (1.5, [20, 0, 2]), (3.0, [16, 0, 0])])
+    a.loop = True
+    return a
+
+
+def g_groove():
+    """3.0 s loop. The radio on (Canción del Mariachi's intro): grooving at the wheel, his head nodding on every beat, the right hand
+    drumming the wheel, the body swaying."""
+    a = seat('g_groove', 2.82, lively=0.5)
+    beat = 0.47
+    a.rot('arm_r', [(round(beat * j, 3), [-64 if j % 2 else -74, -16, 0]) for j in range(7)], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (2.82, WHEEL_L)], 'lin')
+    a.rot('torso', [(round(beat * j, 3), [10 if j % 2 else 4, 0, 4 if (j // 2) % 2 else -4]) for j in range(7)], 'lin')
+    a.pos('root', [(round(beat * j, 3), [0, 0.35 if j % 2 else 0, 0]) for j in range(7)], 'lin')
+    a.loop = True
+    return a
+
+
+def g_singalong():
+    """SINGALONG: singing along with the radio's first verse, eyes shut (OfrendaFace bliss): chin up, the left hand off the wheel
+    sweeping out with the phrases, the right drumming the wheel, swaying on the beat; the van drifting toward the pig."""
+    a = seat('g_singalong', 7.6, lively=0.6)
+    beat = 0.47
+    n = int(7.6 / beat)
+    a.rot('arm_r', [(round(beat * j, 3), [-62 if j % 2 else -72, -16, 0]) for j in range(n + 1)], 'lin')
+    a.rot('arm_l', [(0, WHEEL_L), (0.6, [-100, 0, -46], 'easeOutQuad'), (1.9, [-122, 0, -60], 'easeInOutSine'), (2.8, [-92, 0, -40], 'easeInOutSine'),
+                    (3.8, [-130, 0, -64], 'easeInOutSine'), (4.9, [-100, 0, -48], 'easeInOutSine'), (6.0, [-140, 0, -66], 'easeInOutSine'),
+                    (7.6, [-138, 0, -64])], 'lin')
+    a.rot('torso', [(round(beat * j, 3), [-6 if j % 2 else -12, 0, 5 if (j // 2) % 2 else -5]) for j in range(n + 1)], 'lin')
+    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.6, [0.97, 1.05, 0.97], 'easeOutQuad'), (7.6, [0.96, 1.06, 0.96])], 'lin')
     return a
 
 
@@ -902,8 +941,7 @@ def g_awe():
     return a
 
 
-ACT2 = [g_rehearse1, g_rehearse2, g_rehearse3, g_startle, g_brake, g_lookback, g_sniff, g_mirror, g_admire, g_honest, g_smug, g_radio, g_sing,
-        g_yell, g_sulk, g_coax, g_crank, g_chin, g_alarm, g_panic, g_hold, g_flat, g_dazed, g_awe]
+ACT2 = [g_wheel, g_groove, g_singalong, g_startle, g_brake, g_lookback, g_sniff, g_mirror, g_admire, g_honest, g_smug, g_coax, g_crank, g_chin, g_alarm, g_panic, g_hold, g_flat, g_dazed, g_awe]
 
 GHOST = [g_stuck, g_entrance, g_pop, g_fly, g_tada, g_preen, g_bow, g_glance, g_glide, g_pat, g_dead, g_vain, g_candle, g_wish, g_blow, g_proud, g_aside,
          g_spot, g_beckon, g_read, g_outrage, g_rush, g_call, g_slump, g_perk, g_hang, g_unflip, g_time, g_lookup, g_blank, g_fret, g_pockets, g_remember,

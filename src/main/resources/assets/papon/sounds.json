@@ -534,5 +534,10 @@
   "voice.boss2.finale_gigante": {"sounds": [{"name": "papon:voice/boss2/finale_gigante"}]},
   "voice.boss2.finale_joke": {"sounds": [{"name": "papon:voice/boss2/finale_joke"}]},
   "voice.boss2.finale_gracias": {"sounds": [{"name": "papon:voice/boss2/finale_gracias"}]},
-  "voice.boss2.finale_venue": {"sounds": [{"name": "papon:voice/boss2/finale_venue"}]}
+  "voice.boss2.finale_venue": {"sounds": [{"name": "papon:voice/boss2/finale_venue"}]},
+  "finale.road_crickets": {"sounds": [{"name": "papon:finale/road/cricket_night2", "stream": true}, {"name": "papon:finale/road/cricket_warm_night", "stream": true}]},
+  "finale.road_wind": {"sounds": [{"name": "papon:finale/road/light_wind", "stream": true}]},
+  "finale.road_gale": {"sounds": [{"name": "papon:finale/road/howling_wind", "stream": true}]},
+  "finale.owl": {"sounds": [{"name": "papon:finale/road/owl1", "stream": false}, {"name": "papon:finale/road/owl4", "stream": false}]},
+  "finale.crow": {"sounds": [{"name": "papon:finale/road/crow2", "stream": false}]}
 }

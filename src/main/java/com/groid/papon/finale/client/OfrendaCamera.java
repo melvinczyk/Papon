@@ -261,7 +261,6 @@ public final class OfrendaCamera {
 
     private static Mark pigGhost(float t) { return new Mark("pigGhost", Road.pigGhost(t).at().add(0, 0.5, 0)); }
 
-    private static Mark jockey(float t) { return new Mark("jockey", Road.jockey(t).at().add(0, 0.8, 0)); }
 
     private static Mark hand(float t) { return new Mark("hand", Road.hand(t).wrist()); }
 
@@ -319,20 +318,20 @@ public final class OfrendaCamera {
      */
     private static void actTwo(List<Take> l) {
         Set<String> inVan = Set.of("van"), both = Set.of("van", "pigGhost"), all = Set.of("van", "pigGhost", "ghost");
-        // ---- 1. high behind the van: the road under the moon, its lamps, the searchlights far off over the hill where he is going
-        l.add(new Take(ROAD, REHEARSE - 4, "moonroad", Size.WIDE, (c, k, t) -> Cam.look(vn(t).local(-2.4, 4.6, -12.5 - 2 * k),
+        // ---- 1. high behind the van: the road under the moon, its lamps, the searchlights far off over the hill; the radio on
+        l.add(new Take(ROAD, ROAD + 90, "moonroad", Size.WIDE, (c, k, t) -> Cam.look(vn(t).local(-2.4, 4.6, -12.5 - 2 * k),
                 vn(t).local(0, 1.0, 4).lerp(new Vec3(13.5, 92, 470), 0.12), 50F), t -> List.of(van(t)), Set.of()));
-        // ---- 2. through the windscreen: rehearsing his entrance, one reading, a bigger one
-        l.add(new Take(REHEARSE - 4, REHEARSE3 - 4, "rehearse", Size.CLOSE, (c, k, t) -> rideFace(t, 0.15, 1.62, 3.5 - 0.2 * k, 46F),
+        // ---- 2. through the windscreen: grooving to the radio
+        l.add(new Take(ROAD + 90, SINGALONG + 10, "groove", Size.CLOSE, (c, k, t) -> rideFace(t, 0.15, 1.62, 3.5 - 0.2 * k, 46F),
                 t -> List.of(ghost(t)), inVan));
-        // ---- 3. off the passenger side, in front: the biggest, eyes shut, arms up, the van drifting
-        l.add(new Take(REHEARSE3 - 4, PIG_SEEN, "finale", Size.MEDIUM, (c, k, t) -> ride(t, -1.7, 1.95, 3.6 + 0.3 * k, 0.4, 1.35, 0.5, 54F),
+        // ---- 3. off the passenger side, in front: singing along, eyes shut, the van drifting
+        l.add(new Take(SINGALONG + 10, PIG_SEEN, "singalong", Size.MEDIUM, (c, k, t) -> ride(t, -1.7, 1.95, 3.6 + 0.3 * k, 0.4, 1.35, 0.5, 54F),
                 t -> List.of(ghostMid(t)), both));
         // ---- 4. behind the pig, low: frozen in the road, the van coming at it with him eyes shut; the horn
         l.add(new Take(PIG_SEEN, THROUGH - 4, "pig", Size.MEDIUM, (c, k, t) -> Cam.look(FinaleSet.PIG.add(0.9, 0.62, 2.9),
                 FinaleSet.PIG.add(0, 0.55, 0).lerp(vn(t).local(0, 1.2, 0), 0.45), 52F), t -> List.of(pig(t), van(t)), inVan));
         // ---- 5. from the verge: through it; stopped past it; the pig stands there... over it goes; a puff, a porkchop
-        l.add(new Take(THROUGH - 4, SORRY - 4, "through", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(5.5, 65.6, 146.0), new Vec3(12.2, 64.6, 152.0), 50F),
+        l.add(new Take(THROUGH - 4, SORRY - 4, "through", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(5.5, 65.6, FinaleSet.Z_PIG - 4), new Vec3(12.2, 64.6, FinaleSet.Z_PIG + 4), 50F),
                 t -> t < THROUGH + 16 ? List.of(van(t)) : List.of(t < POOF ? pig(t) : porkchop(t), van(t)), Set.of()));
         // ---- 6. out of his window, looking back: "Ay. ...Lo siento, amigo." "He was so young."
         l.add(new Take(SORRY - 4, YOUNG + LINES.stream().filter(x -> x.at() == YOUNG).findFirst().get().ticks() + 2, "sorry", Size.CLOSE,
@@ -344,7 +343,7 @@ public final class OfrendaCamera {
         l.add(new Take(DELICIOUS - 2, PIG_RISE + 4, "delicious", Size.CLOSE, (c, k, t) -> Cam.look(SORRY_CAM, OfrendaBlocking.face(t).add(0, -0.1, 0), 44F),
                 t -> List.of(ghost(t)), inVan));
         // ---- 9. the pig's ghost up out of the porkchop, over to the van and in through its passenger door
-        l.add(new Take(PIG_RISE + 4, PIG_SIT + 4, "pigrise", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(6.0, 66.0, 149.5), Road.pigGhost(t).at().add(0, 0.4, 0)
+        l.add(new Take(PIG_RISE + 4, PIG_SIT + 4, "pigrise", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(6.0, 66.0, FinaleSet.Z_PIG - 0.5), Road.pigGhost(t).at().add(0, 0.4, 0)
                 .lerp(vn(t).local(-0.5, 1.0, 0.6), 0.3), 50F), t -> List.of(pigGhost(t)), inVan));
         // ---- 10. through the windscreen, the two of them, the pig sat up beside him; he has not noticed. Off again
         l.add(new Take(PIG_SIT + 4, MIRROR + 4, "oblivious", Size.MEDIUM, (c, k, t) -> ride(t, -1.7, 1.95, 3.7, 0.1, 1.45, 0.5, 50F),
@@ -358,33 +357,22 @@ public final class OfrendaCamera {
         l.add(new Take(HONESTLY - 4, OINK - 6, "honestly", Size.MEDIUM, (c, k, t) -> ride(t, -0.1, 2.0, 4.0, -0.05, 1.5, 0.55, 50F),
                 t -> List.of(ghost(t), pigGhost(t)), inVan));
         // ---- 14. its answer: an oink
-        l.add(new Take(OINK - 6, IKNOW - 2, "oink", Size.CLOSE, (c, k, t) -> Cam.look(vn(t).local(-2.0, 1.7, 1.25), pigFace(t), 32F),
+        l.add(new Take(OINK - 6, IKNOW - 2, "oink", Size.MEDIUM, (c, k, t) -> Cam.look(vn(t).local(-2.0, 1.7, 1.25), pigFace(t), 50F),
                 t -> List.of(pigGhost(t)), both));
         // ---- 15. "...I know."
-        l.add(new Take(IKNOW - 2, RADIO - 4, "iknow", Size.CLOSE, (c, k, t) -> rideFace(t, -0.5, 1.68, 3.0, 46F), t -> List.of(ghost(t)), both));
-        // ---- 16. the dead radio; so he sings it himself, the high note held; the pig sinks out of it: off the passenger side
-        l.add(new Take(RADIO - 4, JOCKEY, "sing", Size.MEDIUM, (c, k, t) -> ride(t, -3.0, 2.1, 2.4 - 0.4 * k, 0.1, 1.4, 0.6, 54F),
-                t -> t >= PIG_HIDE + 4 && t < PIG_BACK ? List.of(ghostMid(t)) : List.of(ghostMid(t), pigGhost(t)), inVan));
-        // ---- 17. low behind it on the road: a chicken jockey coming up fast
-        l.add(new Take(JOCKEY, CONCERT - 8, "jockey", Size.WIDE, (c, k, t) -> {
-            Vec3 j = Road.jockey(t).at();
-            return Cam.look(vn(t).local(-0.3, 3.3, -6.4), j.add(0, 0.6, 0).lerp(vn(t).local(1.2, 0.8, 2.5), 0.3 * ramp(t, LEVEL - 14, LEVEL + 6)), 60F);
-        }, t -> List.of(jockey(t)), Set.of()));
-        // ---- 18. level with his window: "I have a CONCERT, you little—!"
-        l.add(new Take(CONCERT - 8, PASS + 2, "concert", Size.MEDIUM, (c, k, t) -> Cam.look(vn(t).local(4.0, 1.8, 3.6),
-                OfrendaBlocking.face(t).lerp(Road.jockey(t).at().add(0, 0.8, 0), 0.4), 52F), t -> List.of(ghostMid(t), jockey(t)), inVan));
-        // ---- 19. "...Show off."
-        l.add(new Take(PASS + 2, HILL, "showoff", Size.CLOSE, (c, k, t) -> rideFace(t, 0.15, 1.3, 3.2, 46F), t -> List.of(ghost(t)), both));
+        l.add(new Take(IKNOW - 2, IKNOW + 34, "iknow", Size.CLOSE, (c, k, t) -> rideFace(t, -0.5, 1.68, 3.0, 46F), t -> List.of(ghost(t)), both));
+        // ---- 16. the two of them grooving to the radio: off the passenger side
+        l.add(new Take(IKNOW + 34, HILL, "drive", Size.MEDIUM, (c, k, t) -> ride(t, -3.0, 2.1, 2.4 - 0.4 * k, 0.1, 1.4, 0.6, 54F),
+                t -> List.of(ghostMid(t), pigGhost(t)), inVan));
         // ---- 20. the hill from its foot: the van crawling up it toward the venue's glow and searchlights over the crest
-        l.add(new Take(HILL, ECTO - 4, "hill", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(9.0, 66.6, 364.0), vn(t).local(0, 1.0, 0).lerp(new Vec3(13.5, 90, 480), 0.3), 52F),
+        l.add(new Take(HILL, ECTO - 4, "hill", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(8.0, 67.0, 352.0), vn(t).local(0, 1.0, 0).lerp(new Vec3(13.5, 90, 480), 0.3), 52F),
                 t -> List.of(van(t)), Set.of()));
         // ---- 21. "Running a little low on ectoplasm...": patting the dash, the exhaust coughing green
         l.add(new Take(ECTO - 4, COMEON - 4, "ecto", Size.MEDIUM, (c, k, t) -> ride(t, 2.3, 2.0, -2.6, 0.4, 1.5, 0.6, 50F), t -> List.of(ghostMid(t)), both));
         // ---- 22. from the side, downhill: dead, rolling back; "Come on, come on..."
-        l.add(new Take(COMEON - 4, RIDE - 6, "stall", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(3.0, 73.0, 414.5), vn(t).local(0, 1.0, 0), 48F),
+        l.add(new Take(COMEON - 4, RUMBLE + 8, "stall", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(3.0, 73.0, 414.5), vn(t).local(0, 1.0, 0), 48F),
                 t -> List.of(van(t), ghost(t)), both));
-        // ---- 23. chin on the wheel, from under it: "...I should have asked El Gigante for a ride."
-        l.add(new Take(RIDE - 6, RUMBLE + 8, "ride", Size.CLOSE, (c, k, t) -> level(t, 1.5, -0.65, 0.3, 50F), t -> List.of(ghost(t)), both));
+        // ---- 23. (the stall shot held: "...I should have asked El Gigante for a ride.", his chin on the wheel)
         // ---- 24. the ground rumbles; the camera with it: "...Gigante?"
         l.add(new Take(RUMBLE + 8, HAND, "rumble", Size.CLOSE, (c, k, t) -> Cam.handheld(level(t, 2.2, -0.2, 1.5, 54F), 0.05F + 0.08F * ramp(t, RUMBLE + 8, HAND), t),
                 t -> List.of(ghost(t)), both));
@@ -423,7 +411,7 @@ public final class OfrendaCamera {
     }
 
     /** Where "sorry" and "delicious" are filmed from: in front of his face as he leans out of his window, looking back at the porkchop. */
-    private static final Vec3 SORRY_CAM = new Vec3(15.5, 65.8, 152.9);
+    private static final Vec3 SORRY_CAM = new Vec3(15.3, 65.8, FinaleSet.Z_PIG + 8.6);
 
     /** How black the screen is at {@code time} (the opening's black and the fade out at the end), 0..1. */
     public static float black(float time) {

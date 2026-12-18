@@ -70,8 +70,6 @@ public final class OfrendaScript {
     // Act II's road: a vanilla pig (and its ghost, the same pig drawn blue and see-through), the porkchop it drops, the chicken jockey
     @Nullable private static net.minecraft.world.entity.animal.Pig pig;
     @Nullable private static net.minecraft.world.entity.item.ItemEntity chop;
-    @Nullable private static net.minecraft.world.entity.animal.Chicken chicken;
-    @Nullable private static net.minecraft.world.entity.monster.Zombie rider;
     private static float walkedAt;
     @Nullable private static Object castIn;
 
@@ -91,10 +89,6 @@ public final class OfrendaScript {
         if (van != null) van.setGhost(true);
         pig = net.minecraft.world.entity.EntityType.PIG.create(level);
         chop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PORKCHOP));
-        chicken = net.minecraft.world.entity.EntityType.CHICKEN.create(level);
-        rider = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
-        if (rider != null) rider.setBaby(true);
-        if (rider != null && chicken != null) rider.startRiding(chicken, true);
     }
 
     private static void uncast() {
@@ -103,8 +97,6 @@ public final class OfrendaScript {
         van = null;
         pig = null;
         chop = null;
-        chicken = null;
-        rider = null;
         MOURNERS.clear();
     }
 
@@ -154,7 +146,9 @@ public final class OfrendaScript {
             case "pig" -> com.groid.papon.finale.Road.pig(t).at().add(0, 0.5, 0);
             case "porkchop" -> com.groid.papon.finale.Road.porkchop(t).at();
             case "pigGhost" -> com.groid.papon.finale.Road.pigGhost(t).at().add(0, 0.5, 0);
-            case "jockey" -> com.groid.papon.finale.Road.jockey(t).at().add(0, 0.8, 0);
+            case "field" -> OfrendaBlocking.van(t).local(-14, 5, 6);
+            case "radio" -> OfrendaBlocking.van(t).local(0, 1.3, 1.4);
+            case "venue" -> FinaleSet.VENUE_DOORS.add(0, 2, 8);
             case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
             default -> OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
@@ -168,6 +162,8 @@ public final class OfrendaScript {
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), source(q.who(), t), q.volume() * duck(t), q.pitch()));
+        // the held sounds: the radio, the road, the gale, the venue's crowd
+        for (Bed b : BEDS) sb.at(b.from(), (c, t) -> CineSound.ramp(b.sound(), b.at() == null ? null : source(b.at(), t), b.volume()::at, b.pitch()::at));
         return sb
                 // ---- sound
                 .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
@@ -392,16 +388,7 @@ public final class OfrendaScript {
             Actor.draw(pig, p.at(), p.yaw(), 1F, time, Actor.light(p.at()), p.pitch(), pose, buffers, cam, null);
         }
         var k = com.groid.papon.finale.Road.porkchop(time);
-        if (chop != null && k.shown()) Actor.draw(chop, k.at(), k.yaw(), 1.4F, time, Actor.light(k.at()), 0F, pose, buffers, cam, null);
-        var j = com.groid.papon.finale.Road.jockey(time);
-        if (chicken != null && rider != null && j.shown()) {
-            chicken.walkAnimation.update(0.9F * dt, 1F);
-            rider.walkAnimation.update(0.6F * dt, 1F);
-            int light = Actor.light(j.at());
-            Actor.draw(chicken, j.at(), j.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
-            double ry = Math.toRadians(j.yaw());
-            Actor.draw(rider, j.at().add(-0.1 * Math.sin(ry), 0.35, 0.1 * Math.cos(ry)), j.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
-        }
+        if (chop != null && k.shown()) Actor.draw(chop, k.at(), k.yaw(), 0.9F, time, Actor.light(k.at()), 0F, pose, buffers, cam, null);
         LaMano.draw(com.groid.papon.finale.Road.hand(time), pose, buffers, cam);
         var h = com.groid.papon.finale.Road.pigGhost(time);
         if (pig != null && h.shown()) {
@@ -416,7 +403,7 @@ public final class OfrendaScript {
             pig.setYRot(h.yaw());
             pig.yRotO = pig.yBodyRot = pig.yBodyRotO = pig.yHeadRot = pig.yHeadRotO = h.yaw();
             pig.tickCount = (int) time;
-            MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(PIG_SKIN)), 0.62F, 0.86F, 1F, 0.8F);
+            MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(PIG_SKIN)), 0.42F, 0.66F, 1F, 0.78F);
             try {
                 Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pig).render(pig, h.yaw(), time - (float) Math.floor(time), pose, blue, LightTexture.FULL_BRIGHT);
             } catch (Throwable ignored) {

@@ -124,12 +124,11 @@ public final class OfrendaFace {
                 .put(Ofrenda.REMEMBER, "realize").put(Ofrenda.RIGHT, "sheepish").put(Ofrenda.GENEROUS, "grand").put(Ofrenda.GENEROUS + 32, "regret").put(Ofrenda.CORNER, "deadpan")
                 .put(Ofrenda.VAN_LOOK, "disappointed").put(Ofrenda.SUMMON - 10, "showman").put(Ofrenda.SUMMON + Ofrenda.FORM_T, "smug").put(Ofrenda.CLIMB, "blank").put(Ofrenda.BOARD, "regret").put(Ofrenda.START - 6, "deflated");
         // Act II (2026-12-18, the user: "keep him extra and expressive"; his face had sat on "deflated" the whole road)
-        MOOD.put(Ofrenda.ROAD + 40, "wistful").put(Ofrenda.REHEARSE - 8, "grand").put(Ofrenda.REHEARSE2 - 4, "showman").put(Ofrenda.REHEARSE3 - 2, "bliss")
+        MOOD.put(Ofrenda.ROAD + 16, "delighted").put(Ofrenda.SINGALONG - 4, "bliss")
                 .put(Ofrenda.PIG_SEEN, "startled").put(Ofrenda.HONK_PIG, "frantic").put(Ofrenda.STOP, "disbelief").put(Ofrenda.SORRY - 4, "sad")
                 .put(Ofrenda.YOUNG, "regret").put(Ofrenda.DELICIOUS - 2, "pondering").put(Ofrenda.PIG_RISE + 10, "startled").put(Ofrenda.PIG_SIT, "puzzled")
                 .put(Ofrenda.GO, "deadpan").put(Ofrenda.MIRROR, "vain").put(Ofrenda.HONESTLY - 2, "expectant").put(Ofrenda.OINK + 4, "flattered")
-                .put(Ofrenda.IKNOW - 2, "smug").put(Ofrenda.RADIO, "delighted").put(Ofrenda.SING - 2, "beaming").put(Ofrenda.JOCKEY + 6, "startled")
-                .put(Ofrenda.CONCERT - 2, "outrage").put(Ofrenda.SHOWOFF - 4, "disappointed").put(Ofrenda.HILL, "showman").put(Ofrenda.ECTO - 2, "sheepish")
+                .put(Ofrenda.IKNOW - 2, "smug").put(Ofrenda.IKNOW + 40, "delighted").put(Ofrenda.HILL, "showman").put(Ofrenda.ECTO - 2, "sheepish")
                 .put(Ofrenda.STALL, "panic").put(Ofrenda.COMEON - 2, "pleading").put(Ofrenda.RIDE - 4, "deflated").put(Ofrenda.RUMBLE, "puzzled")
                 .put(Ofrenda.GIGANTE - 2, "realize").put(Ofrenda.HAND, "startled").put(Ofrenda.JOKE - 2, "frantic").put(Ofrenda.GRAB + 10, "panic")
                 .put(Ofrenda.SET - 10, "blank").put(Ofrenda.FLING, "frantic").put(Ofrenda.STOP2, "blank").put(Ofrenda.GRACIAS - 4, "deadpan")
@@ -244,6 +243,22 @@ public final class OfrendaFace {
             teeth = Math.max(look.teeth * 0.5F, Mth.lerp(e, was.teeth, sh.teeth));
             tongue = Mth.lerp(e, was.tongue, sh.tongue);
             accent = v.accentAt(lt);
+        } else if (t >= Ofrenda.SINGALONG && t < Ofrenda.PIG_SEEN + 6) {
+            // singing along with the radio: the singer's own mouth shapes, from the song's lip sync (Song: Rhubarb on its vocal stem)
+            com.groid.papon.boss.Song song = com.groid.papon.boss.Song.get();
+            com.groid.papon.boss.Song.Segment seg = song == null ? null : song.byId("verse1");
+            if (seg != null) {
+                double st = seg.start() - seg.pre() + (t - Ofrenda.SINGALONG) / 20.0;
+                Shape sh = SHAPES.getOrDefault(song.mouthAt(st), SHAPES.get('X'));
+                Shape was = SHAPES.getOrDefault(song.mouthBefore(st), SHAPES.get('X'));
+                float e = (float) Mth.clamp(song.mouthSince(st) / 0.06, 0, 1);
+                e = e * e * (3 - 2 * e);
+                open = Mth.lerp(e, was.open, sh.open) * 1.15F;
+                width = Mth.lerp(e, was.width, sh.width);
+                teeth = Mth.lerp(e, was.teeth, sh.teeth);
+                tongue = Mth.lerp(e, was.tongue, sh.tongue);
+                accent = 0.6F * song.voiceAt(st);
+            }
         } else if (t >= Ofrenda.RISE && t < Ofrenda.POP) {
             // stuck: the cheeks puffed, lips pressed, a strained grunt-shape on each heave
             open = 0.3F * Math.max(0, Mth.sin((t - Ofrenda.RISE) * 0.55F));
@@ -314,11 +329,10 @@ public final class OfrendaFace {
             if (t >= Ofrenda.SORRY - 4 && t < Ofrenda.DELICIOUS) return v.local(0.6, 1.4, -8);
             if (t >= Ofrenda.PIG_RISE + 10 && t < Ofrenda.GO) return Road.pigGhost(t).at().add(0, 0.7, 0);
             if (t >= Ofrenda.MIRROR && t < Ofrenda.HONESTLY - 4) return v.local(0, 1.72, 1.55);
-            if (t >= Ofrenda.HONESTLY - 4 && t < Ofrenda.RADIO) return Road.pigGhost(t).at().add(0, 0.7, 0);
-            if (t >= Ofrenda.JOCKEY + 6 && t < Ofrenda.SHOWOFF + 20) return Road.jockey(t).at().add(0, 0.8, 0);
+            if (t >= Ofrenda.HONESTLY - 4 && t < Ofrenda.IKNOW + 36) return Road.pigGhost(t).at().add(0, 0.7, 0);
             if (t >= Ofrenda.HAND && t < Ofrenda.STOP2) return Road.hand(t).wrist();
             if (t >= Ofrenda.REVEAL) return FinaleSet.VENUE_DOORS.add(0, 6, 0);
-            if (t >= Ofrenda.REHEARSE3 - 2 && t < Ofrenda.PIG_SEEN) return v.local(0, 8, 10);
+            if (t >= Ofrenda.SINGALONG && t < Ofrenda.PIG_SEEN) return v.local(0, 8, 10);
             return v.local(0, 1.3, 14);
         }
         return camera;
