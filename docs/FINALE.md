@@ -75,7 +75,7 @@ About **9 minutes**, two songs taking more than half.
 | — | **The death** as it plays now, fade to black, **3 DAYS LATER** | 0:08 | silence |
 | I | **The ofrenda** | 1:10 | crickets, candles, the mourners crying |
 | II | **The road** | 0:25 | the old van's engine, the road |
-| III | **The rope** | 1:20 | the band through the walls |
+| III | **The line** | 1:45 | the band through the walls, the line's own sounds |
 | IV | **The show**: the four's song | ~3:30 | the song, full, in the room |
 | V | **The encore**: "Para Siempre" | ~2:00 | his own record |
 | VI | **Dawn** | 1:00 | room tone, then birds |
@@ -318,6 +318,68 @@ smaller (the cameras ride and aim at them).
 
 **Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
 then a run in game.
+
+## 7. Act III: The line (agreed 2026-12-18)
+
+The user, 2026-12-18, after four drafts: *"the plot here is that Papon is late to the finale, he is a super important character, he IS
+the FINAL boss so he thinks he can get in but the mutants dont let him, so he has an ego and then has to get set to the back of the line,
+and then a mariachi member gets noted that Papon is in line so he opens the front door and is like 'JEFE??? Get in here', and then papon
+gets in and smirks at the mutants like 'see I told you'. This is the main plot."* Build up before each turn; not crammed. **No bosses in
+the line: they are all inside already, because he is late. No characters from the Papon mod's early days** (the truck regulars: their
+time has passed). The line is the pack's mobs, and every mob joke does a job in the plot: it shows the bouncers cannot be beaten, takes
+his way in, or punctures his ego. Rejected: Helvar at the rope, Ignis in line (he is inside), jokes that play out alone.
+
+| # | Beat | Line |
+|---|---|---|
+| | **Arrival** | |
+| 1 | The van coasts in beside the Skyline. He looks from one car to the other, pats the van's roof. | PAPON: **NEW** *"Hm. It looks good on them."* |
+| 2 | Music thumping through the walls: the show has started without him. The line round the block: the whole pack's mobs. | |
+| 3 | He smooths his mustache and floats down the line, chin up. | PAPON: **NEW** *"Excuse me. Pardon. Final boss, coming through."* |
+| | **The walk up** | |
+| 4 | A carpet of **swarm spiders and kobolds** (Twilight Forest: the four farmed them for hours) in the path. He tiptoes through, arms up, they nip at his ankles. | PAPON: **NEW** *"Permiso... permiso... ay, ay..."* |
+| 5 | **Nehemoth** (From the Shadows) rears up in his way, horns and fire, its full roar in his face. | |
+| 6 | Papon, fresh back from the dead, pats its snout. Nehemoth deflates and steps aside. | PAPON: **NEW** *"Yes, yes. Very scary."* |
+| 7 | An old **Creeper** on a cane, hissing. | CREEPER: **NEW** *"Kid... I was blowing up houses before you were even CODE."* |
+| 8 | | PAPON: **NEW** *"...And yet, here you are. In LINE."* |
+| 9 | The Creeper flashes white, swells, everyone flinches... it fizzles out with a wheeze. | |
+| | **The rope** | |
+| 10 | Two **Mutant Zombie** bouncers (Mutant Monsters). A **Skyvern** (Opposing Force: they knocked the four out of the sky all game) swoops over the line to dive over the rope; one bouncer swats it out of the air without looking. It drops in a heap. | |
+| 11 | Papon gulps, straightens, reaches for the FINALE ticket. A **seagull** (Alex's Mobs: it steals what you hold) snatches it out of his fingers and flies off. | PAPON: **NEW** *"...No. No, no, no—"* |
+| 12 | To the bouncers, a hand on his chest. | PAPON: **NEW** *"Gentlemen. Papon. The FINAL boss."* |
+| 13 | They look at each other, then slowly down at him: a little see-through potato with no ticket. Both turn their heads, slowly, to the back of the line. | |
+| 14 | | PAPON: **NEW** *"I am the FINAL. BOSS. Without me, there IS no finale!"* |
+| 15 | Neither moves. | PAPON: **NEW** *"Do you know who I AM?!"* |
+| 16 | One picks him up by the scruff. | |
+| | **The walk back** | |
+| 17 | Carried back down the line, dangling, arms folded. The kobolds squeak with laughter, Nehemoth watches him go by, the Creeper doesn't look up. | CREEPER: **NEW** *"Back of the line, kid."* |
+| | **The back** | |
+| 18 | Set down behind a huge **Slime** blocking the doors. He leans left, right, hops. | PAPON: **NEW** *"Hey, big guy. I can't see the stage."* |
+| 19 | It doesn't move. He pokes it. It splits into four, each taking a place in line ahead of him. He looks at them. They bounce. | PAPON: **NEW** *"...Perfecto."* |
+| | **Rescue** | |
+| 20 | Inside, a mariachi **trumpeter** glances out of the window and does a double take: the boss, at the back of the line. | |
+| 21 | The front doors bang open; the trumpeter waves both arms. | TRUMPETER: **NEW** *"¿JEFE?! What are you doing out there? Get in here!"* |
+| 22 | Papon lights up. He floats past the four slimes, the Creeper, Nehemoth, the swarm, slowly, and gives the seagull a look as he passes under it, still chewing his ticket. | |
+| 23 | Between the bouncers he smirks at each of them. | PAPON: **NEW** *"See? I told you."* |
+| 24 | He goes in. The doors swing shut on them. | |
+
+**Casting.** The mobs are client-only actors made from their own entity types by id (`EntityType.byString`), drawn by their own
+renderers, never spawned: no compile dependency. A mod missing from the pack is replaced by a vanilla stand-in (spider, silverfish,
+ravager, phantom, parrot, zombie), never a hole in the scene. The line's crowd is the pack's common mobs, each from its mod if loaded.
+Voices: Papon's lines in `gen_boss_voice` (`finale_*`), the Creeper and the trumpeter new clones; everyone else makes only their own
+sounds.
+
+**Built (2026-12-18, simulator PASS; not voiced yet).** Blocking `finale/Rope` (cast `Rope.CAST`: who, id, vanilla stand-in, body for
+the simulator, `act(t)`; props `Rope.props`: stanchions, rope, the doors, the cane), times in `Ofrenda` (OUT … SHUT), his clips
+`gen_finale_anims.py` ACT3, moods `OfrendaFace`, takes `OfrendaCamera.actThree`, sounds `Ofrenda.actThree` (found sounds only) and the
+band through the walls (a bed, louder as the doors open). In game `finale/client/LineCast`: each mob a client copy of the pack's own by
+id, its own act by reflection (Mutant Zombie slam/throw, Nehemoth's roar, the seagull's flight, the creeper's swell, the slime's squish).
+The Creeper's and the trumpeter's lines are `Ofrenda.SAID` (subtitles `speech.papon.finale.*`, voices `voice.finale.*` when made).
+`-Pautoshot=finale:5140` starts the scene at the coast.
+
+**The simulator's tools.** `tools/finale_sim.sh [--take NAME | --from T --to T]` (a stretch re-simulates only its chunks of
+`build/finale/act1_frames_<k>.json`); `finale_animatic.py --take NAME`, `--frame T`, `--strip a,b`; `--cam "EYE>TARGET[@FOV]"` tries a
+camera (marks: ghost, van, skyline, rope:NAME, x,y,z, +dx,dy,dz) and prints the Java `Cam.look` line; `--clip g_name --poses N` his
+clip from three sides. Shared look constants (ghost alpha, van tint, voice volumes) in `finale/FinaleLook`, exported to the animatic.
 
 ## 15. Open questions (my default in brackets)
 

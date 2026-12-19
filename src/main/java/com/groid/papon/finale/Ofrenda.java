@@ -182,7 +182,52 @@ public final class Ofrenda {
      *  the van coasts into its lot (COAST). */
     public static final int GRACIAS = STOP2 + 30, REVEAL = GRACIAS + len("finale_gracias", 44) + 14, VENUE = REVEAL + 50,
             COAST = VENUE + len("finale_venue", 58) + 10;
-    public static final int FADE_OUT = COAST + 70, FADE_T = 46;
+
+    // ================================================================== Act III: the line (Rope; docs/FINALE.md §7)
+    // (2026-12-18, the user) "Papon is late to the finale... he IS the FINAL boss so he thinks he can get in but the mutants dont let
+    // him... has to get set to the back of the line, and then a mariachi member gets noted that Papon is in line... 'JEFE??? Get in
+    // here'... papon gets in and smirks at the mutants like 'see I told you'". Every bosses' already inside: the line is the pack's mobs.
+    /** The van coasts in and stops beside the Skyline (PARKED); the engine dies with a shudder (KEY_OFF); he gets out (OUT, over OUT_T,
+     *  the driver's door open), looks from the Skyline to his van and pats its roof (LOOKS, PAT_ROOF): "Hm. It looks good on them." */
+    public static final int PARKED = COAST + 70, KEY_OFF = PARKED + 8, OUT = KEY_OFF + 16, OUT_T = 26, LOOKS = OUT + OUT_T + 8,
+            PAT_ROOF = LOOKS + 44, LOOKSGOOD = PAT_ROOF + 10;
+    /** The line round the block, the band thumping through the walls (THUMP: he floats over to its back, BACK_T); at its back he smooths
+     *  his mustache (SMOOTH) and floats up the line past them all (DOWNLINE): "Excuse me. Pardon. Final boss, coming through." */
+    public static final int THUMP = LOOKSGOOD + len("finale_looksgood", 40) + 14, BACK_T = 84, SMOOTH = THUMP + BACK_T + 4,
+            DOWNLINE = SMOOTH + 42, EXCUSE = DOWNLINE + 4, DOWNLINE_T = 84;
+    /** A carpet of swarm spiders and kobolds across his way (CARPET): he tiptoes through, arms up: "Permiso... permiso... ay, ay..."
+     *  (PERMISO, over TIPTOE_T). */
+    public static final int CARPET = DOWNLINE + DOWNLINE_T, PERMISO = CARPET + 10, TIPTOE_T = 92;
+    /** The Nehemoth roars in his face (ROAR); he pats its snout: "Yes, yes. Very scary." (SCARY); it deflates and steps aside (DEFLATE_N). */
+    public static final int NEHEMOTH_AT = CARPET + TIPTOE_T + 6, ROAR = NEHEMOTH_AT + 12, ROAR_T = 44, SCARY = ROAR + ROAR_T + 4,
+            DEFLATE_N = SCARY + len("finale_scary", 44) + 2;
+    /** The old Creeper on its cane (CREEPER_AT): "Kid... I was blowing up houses before you were even CODE." (CODE, its own voice).
+     *  "...And yet, here you are. In LINE." (INLINE). It flashes and swells, everyone flinches (FLASH), and fizzles out (FIZZLE). */
+    public static final int ONWARD = DEFLATE_N + 18, CREEPER_AT = ONWARD + 32, CODE = CREEPER_AT + 8,
+            INLINE = CODE + len("finale_creeper_code", 84) + 10, FLASH = INLINE + len("finale_inline", 56) + 8, FIZZLE = FLASH + 30;
+    /** On to the rope (ROPE_AT). A Skyvern swoops at it (SKYVERN); a bouncer swats it out of the sky without looking (SWAT), into a heap
+     *  (HEAP). He holds up the FINALE ticket (TICKET); a seagull snatches it (GULL): "...No. No, no, no-" (NONO). */
+    public static final int ROPE_GO = FIZZLE + 26, ROPE_AT = ROPE_GO + 44, SKYVERN = ROPE_AT + 8, SWAT = SKYVERN + 46, HEAP = SWAT + 18,
+            TICKET = HEAP + 22, GULL = TICKET + 30, NONO = GULL + 6;
+    /** "Gentlemen. Papon. The FINAL boss." (GENTLEMEN). The bouncers look at each other, down at him, and to the back of the line
+     *  (LOOKAT, BACK_LOOK). "I am the FINAL. BOSS. Without me, there IS no finale!" (FINALBOSS) "Do you know who I AM?!" (WHOAMI) */
+    public static final int GENTLEMEN = NONO + len("finale_nono", 40) + 36, LOOKAT = GENTLEMEN + len("finale_gentlemen", 64) + 10,
+            BACK_LOOK = LOOKAT + 46, FINALBOSS = BACK_LOOK + 30, WHOAMI = FINALBOSS + len("finale_finalboss", 84) + 6;
+    /** A bouncer picks him up by the scruff (SCRUFF: up over its head) and carries him back down the line (CARRY, over HAUL_T): the
+     *  Creeper, "Back of the line, kid." (BACKKID); sets him down behind a huge Slime (DROP). */
+    public static final int SCRUFF = WHOAMI + len("finale_whoami", 40) + 4, CARRY = SCRUFF + 22, BACKKID = CARRY + 22, HAUL_T = 116,
+            DROP = CARRY + HAUL_T;
+    /** "Hey, big guy. I can't see the stage." (BIGGUY) He pokes it (POKE); it splits in four (SPLIT), each a place ahead of him: "...Perfecto." */
+    public static final int BIGGUY = DROP + 30, POKE = BIGGUY + len("finale_bigguy", 54) + 10, SPLIT = POKE + 10,
+            PERFECTO = SPLIT + 38;
+    /** A trumpeter glances out of the doors (GLANCE) and looks again (DOUBLE); the doors bang open (BANG): "¿JEFE?! What are you doing out
+     *  there? Get in here!" (JEFE, his own voice). */
+    public static final int GLANCE = PERFECTO + len("finale_perfecto", 28) + 24, DOUBLE = GLANCE + 18, BANG = GLANCE + 46, JEFE = BANG + 8;
+    /** He floats up over all of them (RISE3), a look at the seagull chewing his ticket (GULL_LOOK), down by the bouncers (TOLD_AT): "See? I
+     *  told you." (TOLD) In he goes (ENTER); the doors swing shut (SHUT). */
+    public static final int RISE3 = JEFE + len("finale_trumpet_jefe", 76) + 8, GULL_LOOK = RISE3 + 96, TOLD_AT = GULL_LOOK + 54,
+            TOLD = TOLD_AT + 4, ENTER = TOLD + len("finale_told", 34) + 8, SHUT = ENTER + 40;
+    public static final int FADE_OUT = SHUT + 16, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
     /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */
@@ -204,7 +249,28 @@ public final class Ofrenda {
             new Line(SORRY, "finale_sorry"), new Line(YOUNG, "finale_young"), new Line(DELICIOUS, "finale_delicious"), new Line(GORGEOUS, "finale_gorgeous"),
             new Line(HONESTLY, "finale_honestly"), new Line(IKNOW, "finale_iknow"),
             new Line(ECTO, "finale_ectoplasm"), new Line(COMEON, "finale_comeon"), new Line(RIDE, "finale_ride"),
-            new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"));
+            new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"),
+            // Act III
+            new Line(LOOKSGOOD, "finale_looksgood"), new Line(EXCUSE, "finale_excuse"), new Line(PERMISO, "finale_permiso"), new Line(SCARY, "finale_scary"),
+            new Line(INLINE, "finale_inline"), new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FINALBOSS, "finale_finalboss"),
+            new Line(WHOAMI, "finale_whoami"), new Line(BIGGUY, "finale_bigguy"), new Line(PERFECTO, "finale_perfecto"), new Line(TOLD, "finale_told"));
+
+    /** A line from someone else (Act III: the old Creeper, the trumpeter): sound voice.finale.ID, subtitle speech.papon.finale.ID, from
+     *  {@code who} (a {@link Rope} actor's name). */
+    public record Said(int at, String id, String who, String name, int color) {
+        public int ticks() { return VoiceLines.ticks(id, FALLBACK.getOrDefault(id, 40)); }
+        public boolean on(float t) { return t >= at && t < at + ticks(); }
+    }
+
+    public static final java.util.List<Said> SAID = java.util.List.of(new Said(CODE, "finale_creeper_code", "creeper", "Old Creeper", 0x7BD35A),
+            new Said(BACKKID, "finale_creeper_back", "creeper", "Old Creeper", 0x7BD35A),
+            new Said(JEFE, "finale_trumpet_jefe", "trumpeter", "Trumpeter", 0xE05A4E));
+
+    static {
+        len("finale_creeper_back", 36);
+        len("finale_excuse", 70);
+        len("finale_permiso", 80);
+    }
 
     /** The line he is saying at {@code t}, or null. */
     public static Line saying(float t) {
@@ -212,15 +278,18 @@ public final class Ofrenda {
         return null;
     }
 
+    private static float ducked(float t, int at, int ticks) {
+        float in = Math.min(1F, Math.max(0F, (t - at + 4) / 4F)), out = Math.min(1F, Math.max(0F, (at + ticks + 6 - t) / 6F));
+        return 1F - (1F - DUCK) * Math.min(in, out);
+    }
+
     /** Everything else ducks under his voice (VoiceDuck's rule for the fight): 1, or DUCK while he talks (eased over 4 ticks). */
     public static final float DUCK = 0.45F;
 
     public static float duck(float t) {
         float d = 1F;
-        for (Line l : LINES) {
-            float in = Math.min(1F, Math.max(0F, (t - l.at() + 4) / 4F)), out = Math.min(1F, Math.max(0F, (l.at() + l.ticks() + 6 - t) / 6F));
-            d = Math.min(d, 1F - (1F - DUCK) * Math.min(in, out));
-        }
+        for (Line l : LINES) d = Math.min(d, ducked(t, l.at(), l.ticks()));
+        for (Said l : SAID) d = Math.min(d, ducked(t, l.at(), l.ticks()));
         return d;
     }
 
@@ -426,8 +495,71 @@ public final class Ofrenda {
         l.add(new Cue(VENUE + 20, "papon:crowd.roar", "venue", 0.6F, 1.0F));
         l.add(new Cue(REVEAL + 10, "papon:crowd.clap", "venue", 0.5F, 1.0F));
         l.add(new Cue(COAST + 20, "papon:crowd.chant", "venue", 0.4F, 1.0F));
+        actThree(l);
         l.sort(java.util.Comparator.comparingInt(Cue::at));
         return java.util.List.copyOf(l);
+    }
+
+    /** Act III's sounds (docs/FINALE.md §7): found ones only, from whoever makes them (rope:NAME is one of the line: Rope.CAST). */
+    private static void actThree(java.util.List<Cue> l) {
+        // the engine off: a cough and a shudder; out of the door; three pats on the roof
+        l.add(new Cue(KEY_OFF, "minecraft:block.fire.extinguish", "van", 0.5F, 0.7F));
+        l.add(new Cue(KEY_OFF + 3, "minecraft:block.chain.step", "van", 0.5F, 0.6F));
+        l.add(new Cue(OUT - 2, "papon:caravan.door_open", "van", 0.8F, 1.0F));
+        l.add(new Cue(OUT + OUT_T - 4, "papon:caravan.door_close", "van", 0.7F, 1.0F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(PAT_ROOF + 4 + i * 4, "minecraft:block.metal.hit", "van", 0.45F, 1.25F - 0.05F * i));
+        // the line roars as the music swells through the walls
+        l.add(new Cue(THUMP + 6, "papon:crowd.roar", "venue", 0.35F, 0.9F));
+        // the carpet: spiders hissing and kobolds yipping under his feet
+        for (int at = CARPET + 4, i = 0; at < NEHEMOTH_AT - 4; at += 11 + 5 * (i % 3), i++)
+            l.add(i % 2 == 0 ? new Cue(at, "minecraft:entity.spider.ambient", "rope:spider" + (i % 3 == 0 ? 0 : 2), 0.35F, 1.5F + 0.1F * (i % 3))
+                    : new Cue(at, "minecraft:entity.piglin.ambient", "rope:kobold1", 0.35F, 1.7F + 0.05F * (i % 4)));
+        // the Nehemoth roars in his face; the pats; its deflated whine
+        l.add(new Cue(ROAR, "minecraft:entity.ravager.roar", "rope:nehemoth", 1.0F, 0.8F));
+        l.add(new Cue(ROAR + 2, "minecraft:entity.ender_dragon.growl", "rope:nehemoth", 0.4F, 1.3F));
+        for (int d : new int[]{3, 9, 28}) l.add(new Cue(SCARY + d, "minecraft:entity.player.attack.nodamage", "rope:nehemoth", 0.4F, 1.5F));
+        l.add(new Cue(DEFLATE_N, "minecraft:entity.ravager.ambient", "rope:nehemoth", 0.5F, 1.5F));
+        // the old Creeper's flash: the hiss, everyone flinching; the fizzle and a wheeze
+        l.add(new Cue(FLASH, "minecraft:entity.creeper.primed", "rope:creeper", 1.0F, 1.0F));
+        l.add(new Cue(FLASH + 4, "papon:crowd.gasp", "venue", 0.3F, 1.1F));
+        l.add(new Cue(FIZZLE, "minecraft:block.fire.extinguish", "rope:creeper", 0.8F, 1.0F));
+        l.add(new Cue(FIZZLE + 8, "minecraft:entity.creeper.hurt", "rope:creeper", 0.4F, 0.6F));
+        // the Skyvern's dive, swatted out of the air, in a heap
+        l.add(new Cue(SKYVERN + 8, "minecraft:entity.phantom.swoop", "rope:skyvern", 1.0F, 0.8F));
+        l.add(new Cue(SWAT, "minecraft:entity.player.attack.strong", "rope:bouncerW", 1.0F, 0.6F));
+        l.add(new Cue(SWAT + 1, "minecraft:entity.phantom.hurt", "rope:skyvern", 0.8F, 0.8F));
+        l.add(new Cue(HEAP, "papon:finale.thud", "rope:skyvern", 0.8F, 0.9F));
+        // the ticket, the gull, its chewing up on the marquee
+        l.add(new Cue(TICKET, "minecraft:item.book.page_turn", "ghost", 0.6F, 1.2F));
+        l.add(new Cue(GULL - 10, "minecraft:entity.parrot.fly", "rope:gull", 0.8F, 0.8F));
+        l.add(new Cue(GULL, "minecraft:entity.parrot.ambient", "rope:gull", 1.0F, 0.7F));
+        for (int at : new int[]{NONO + 50, LOOKAT + 20, BACK_LOOK + 12, GULL_LOOK + 8}) l.add(new Cue(at, "minecraft:entity.generic.eat", "rope:gull", 0.35F, 1.4F));
+        // the bouncers' look to the back: nothing but crickets
+        l.add(new Cue(BACK_LOOK + 6, "papon:finale.crickets", "ghost", 0.5F, 1.0F));
+        // up by the scruff, carried off (its heavy steps), set down
+        l.add(new Cue(SCRUFF + 2, "minecraft:entity.zombie.ambient", "rope:bouncerE", 0.7F, 0.6F));
+        l.add(new Cue(SCRUFF + 6, "papon:finale.swoosh", "ghost", 0.5F, 1.2F));
+        for (int at = CARRY + 6; at < DROP; at += 12) l.add(new Cue(at, "minecraft:entity.ravager.step", "rope:bouncerE", 0.45F, 0.8F));
+        l.add(new Cue(DROP + 8, "papon:finale.thud", "ghost", 0.5F, 1.3F));
+        // the poke, the split, four little hops
+        l.add(new Cue(POKE + 2, "minecraft:entity.slime.squish_small", "rope:slime", 0.6F, 1.0F));
+        l.add(new Cue(POKE + 7, "minecraft:entity.slime.squish_small", "rope:slime", 0.7F, 0.9F));
+        l.add(new Cue(SPLIT - 1, "minecraft:entity.slime.death", "rope:slime", 0.9F, 0.8F));
+        for (int i = 0; i < 4; i++) l.add(new Cue(SPLIT + 6 + i * 6, "minecraft:entity.slime.jump", "rope:slime" + i, 0.5F, 1.0F + 0.08F * i));
+        // the door: a crack and shut; banged open (the music and the crowd pour out); shut behind him
+        l.add(new Cue(GLANCE - 6, "minecraft:block.wooden_door.open", "doors", 0.6F, 0.9F));
+        l.add(new Cue(DOUBLE + 12, "minecraft:block.wooden_door.close", "doors", 0.6F, 0.9F));
+        l.add(new Cue(BANG, "minecraft:entity.zombie.break_wooden_door", "doors", 1.0F, 0.8F));
+        l.add(new Cue(BANG + 1, "papon:crowd.roar", "doors", 0.7F, 1.0F));
+        l.add(new Cue(RISE3, "papon:finale.swoosh", "ghost", 0.7F, 1.0F));
+        l.add(new Cue(GULL_LOOK - 2, "minecraft:entity.parrot.ambient", "rope:gull", 0.6F, 1.4F));
+        l.add(new Cue(SHUT - 2, "minecraft:block.wooden_door.close", "doors", 1.0F, 0.7F));
+        l.add(new Cue(SHUT, "papon:finale.thud", "doors", 0.8F, 0.7F));
+    }
+
+    /** How open the doors are (0..1): the band through the walls, louder through a crack, full out while they stand open. */
+    private static float doorsOpen(float t) {
+        return Math.max(0.25F * window(t, GLANCE - 6, GLANCE + 2, DOUBLE + 10, DOUBLE + 18), window(t, BANG, BANG + 4, SHUT - 16, SHUT));
     }
 
     /** A sound held under a stretch of the scene (CineSound.ramp in game, a loop in the animatic): from {@code from}, its volume
@@ -450,14 +582,17 @@ public final class Ofrenda {
             // (a held sound stops for good once it falls silent: CineSound.ramp; so the loops by speed keep a floor while it stands)
             new Bed("papon:caravan.drive", ROAD, null, t -> 0.4F * Math.max(0.06F, pace(t)) * (1 - ramp(t, STALL - 6, STALL)), t -> 0.75F + 0.35F * pace(t) - 0.2F * ramp(t, HILL, ECTO)),
             new Bed("papon:caravan.idle", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 4, STALL - 6, STALL), t -> 1F - 0.25F * ramp(t, ECTO, STALL)),
-            new Bed("papon:caravan.idle", COAST - 10, null, t -> 0.3F * window(t, COAST - 10, COAST, FADE_OUT, FADE_OUT + FADE_T), t -> 0.9F),
+            new Bed("papon:caravan.idle", COAST - 10, null, t -> 0.3F * window(t, COAST - 10, COAST, KEY_OFF - 2, KEY_OFF + 4), t -> 0.9F),
             // the road: wind past the van by its speed, the fields' crickets
             new Bed("papon:finale.road_wind", ROAD, null, t -> 0.35F * Math.max(0.05F, pace(t)) * (1 - ramp(t, FADE_OUT - 20, FADE_OUT + FADE_T)), t -> 1F),
             new Bed("papon:finale.road_crickets", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 40, FADE_OUT, FADE_OUT + FADE_T) * duck(t), t -> 1F),
             // La Mano's carry and flick: the gale
             new Bed("papon:finale.road_gale", GRAB, null, t -> 0.8F * window(t, GRAB, GRAB + 12, STOP2 - 6, STOP2 + 6), t -> 1F),
             // the venue's crowd, over the crest
-            new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> 0.45F * window(t, REVEAL - 40, REVEAL + 20, FADE_OUT, FADE_OUT + FADE_T), t -> 1F));
+            new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> (0.45F + 0.35F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, FADE_OUT, FADE_OUT + FADE_T), t -> 1F),
+            // Act III: the band inside, through the walls (Canción del Mariachi's climax), pouring out while the doors are open
+            new Bed("papon:music.song.climax1", THUMP - 20, "doors", t -> (0.16F + 0.6F * doorsOpen(t)) * window(t, THUMP - 20, THUMP + 10, FADE_OUT, FADE_OUT + FADE_T) * duck(t),
+                    t -> 1F));
 
     /** The van's speed against its cruise, 0..1. */
     private static float pace(float t) { return (float) Math.min(1, OfrendaBlocking.van(t).speed() / OfrendaBlocking.CRUISE); }

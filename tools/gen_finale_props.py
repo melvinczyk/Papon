@@ -21,7 +21,7 @@ CORE = os.path.join(os.path.expanduser('~'), '.claude', 'skills', '3dixel', 'cor
 sys.path.insert(0, CORE)
 from render import OPPOSITE, apply_transforms, box_faces  # noqa: E402
 
-MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src']
+MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src']
 
 
 def load(folder):

@@ -629,6 +629,19 @@ LINES = {
     'finale_joke': ("NO NO NO, it was a JOKE!", 'panic'),
     'finale_gracias': ("...Gracias, gordo.", 'dazed'),
     'finale_venue': ("Now THAT... is a venue.", 'awed'),
+    # Act III, the line (docs/FINALE.md §7)
+    'finale_looksgood': ("Hm. It looks good on them.", 'vain'),
+    'finale_excuse': ("Excuse me. Pardon. Final boss, coming through.", 'showman'),
+    'finale_permiso': ("Permiso... permiso... ay, ay...", 'wince'),
+    'finale_scary': ("Yes, yes. Very scary.", 'dry'),
+    'finale_inline': ("...And yet, here you are. In LINE.", 'smug'),
+    'finale_nono': ("...No. No, no, no...", 'panic'),
+    'finale_gentlemen': ("Gentlemen. Papon. The FINAL boss.", 'showman'),
+    'finale_finalboss': ("I am the FINAL. BOSS. Without me, there IS no finale!", 'outraged'),
+    'finale_whoami': ("Do you know who I AM?!", 'furious'),
+    'finale_bigguy': ("Hey, big guy. I can't see the stage.", 'sulky'),
+    'finale_perfecto': ("...Perfecto.", 'deflated'),
+    'finale_told': ("See? I told you.", 'smug'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}

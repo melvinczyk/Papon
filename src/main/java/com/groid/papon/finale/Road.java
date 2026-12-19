@@ -44,8 +44,8 @@ public final class Road {
         stretch(STALL, STALL + 30, Double.NaN, new double[][]{{STALL, 0, 0}, {STALL + 14, -0.05, 0}, {STALL + 30, 0, 0}});
         // flicked from the crest: off like a shot, slowing to a stop at the venue
         stretch(FLING, STOP2, FinaleSet.Z_STOP2 - FinaleSet.Z_SET, new double[][]{{FLING, 0, 1}, {FLING + 4, 0, 0.96}, {STOP2, 0, 0}});
-        // and it coasts into the lot
-        stretch(COAST, END, FinaleSet.Z_PARK - FinaleSet.Z_STOP2, new double[][]{{COAST, 0, 0}, {COAST + 30, 0, 1}, {END, 0, 1}});
+        // and it coasts into the lot, to a stop beside the Skyline (Act III)
+        stretch(COAST, PARKED, FinaleSet.Z_PARK - FinaleSet.Z_STOP2, new double[][]{{COAST, 0, 0}, {COAST + 24, 0, 1}, {PARKED - 30, 0, 1}, {PARKED, 0, 0}});
         integrate();
     }
 
@@ -141,11 +141,14 @@ public final class Road {
             // the stall: it shudders as it dies; the set-down: a bounce
             if (t >= ECTO && t < STALL + 4) pitch += (float) (0.35 * Math.sin(t * 0.9) * (1 - ramp(t, STALL, STALL + 4)));
             if (t >= SET && t < SET + 10) at = at.add(0, 0.18 * Math.sin((t - SET) / 10.0 * Math.PI) * (1 - (t - SET) / 10.0), 0);
+            // parked: it rocks to a stop, and shudders as the engine dies
+            if (t >= PARKED && t < PARKED + 14) pitch -= (float) (1.6 * Math.sin((t - PARKED) / 14.0 * Math.PI * 2) * (1 - (t - PARKED) / 14.0));
+            if (t >= KEY_OFF && t < KEY_OFF + 12) roll += (float) (1.2 * Math.sin((t - KEY_OFF) * 2.1) * (1 - (t - KEY_OFF) / 12.0));
             // the flick lifts its nose, the stop dips it
             if (flung(t)) pitch += (float) (6 * (1 - ramp(t, FLING, FLING + 14)) - 5 * OfrendaBlocking.Cam01.window(t, STOP2 - 16, STOP2 - 8, STOP2 - 2, STOP2 + 8));
         }
         double rolled = OfrendaBlocking.rolled(ROAD - DRIVE) + (along(t) - along(T0));
-        boolean engine = !(t >= STALL && t < GRAB) && !(t >= STOP2 + 20 && t < COAST);
+        boolean engine = !(t >= STALL && t < GRAB) && !(t >= STOP2 + 20 && t < COAST) && t < KEY_OFF;
         return new Van(at, yaw, rolled, engine, Math.max(0, t - START), sp, 1F, pitch, roll, VAN_SCALE);
     }
 

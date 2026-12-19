@@ -74,6 +74,14 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         setNoAi(false);
     }
 
+    /** A client-side copy for a cutscene (the finale's trumpeter: finale/client/LineCast), never added to the level. */
+    public static MariachiEntity actor(net.minecraft.world.level.Level level, BandRole role, BandState state) {
+        MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);
+        m.entityData.set(DATA_ROLE, role.ordinal());
+        m.setBandState(state);
+        return m;
+    }
+
     /** A band member at his place, asleep sitting on the stage floor (Gordo, the guitarron: in his chair). */
     public static MariachiEntity spawn(ServerLevel level, BandRole role, Vec3 at, float yaw, java.util.List<net.minecraft.core.BlockPos> lamps) {
         MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);

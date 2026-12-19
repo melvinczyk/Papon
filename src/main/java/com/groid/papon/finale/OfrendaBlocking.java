@@ -438,6 +438,16 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.COMEON - 4, "g_crank").put(Ofrenda.RIDE - 6, "g_chin").put(Ofrenda.GIGANTE - 4, "g_alarm").put(Ofrenda.JOKE - 4, "g_panic")
                 .put(Ofrenda.GRAB - 2, "g_hold").put(Ofrenda.FLING, "g_flat").put(Ofrenda.GRACIAS - 6, "g_dazed").put(Ofrenda.REVEAL, "g_awe")
                 .put(Ofrenda.COAST, "g_wheel");
+        // Act III, the line (Rope)
+        G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.THUMP, "g_glide")
+                .put(Ofrenda.THUMP + Ofrenda.BACK_T - 6, "g_stand").put(Ofrenda.SMOOTH, "g_mustache").put(Ofrenda.DOWNLINE, "g_vip").put(Ofrenda.CARPET, "g_tiptoe")
+                .put(Ofrenda.NEHEMOTH_AT - 4, "g_stand").put(Ofrenda.ROAR - 2, "g_blasted").put(Ofrenda.SCARY - 6, "g_snoutpat").put(Ofrenda.ONWARD, "g_glide")
+                .put(Ofrenda.CREEPER_AT - 4, "g_listen").put(Ofrenda.INLINE - 4, "g_inline").put(Ofrenda.FLASH + 2, "g_flinch").put(Ofrenda.ROPE_GO, "g_glide")
+                .put(Ofrenda.ROPE_AT - 4, "g_stand").put(Ofrenda.TICKET, "g_present").put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen")
+                .put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.FINALBOSS - 2, "g_ego").put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle")
+                .put(Ofrenda.DROP, "g_plonk").put(Ofrenda.BIGGUY - 4, "g_bigguy").put(Ofrenda.POKE - 2, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto")
+                .put(Ofrenda.JEFE + 4, "g_perk").put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.RISE3 - 4, "g_fly").put(Ofrenda.RISE3 + 40, "g_glide")
+                .put(Ofrenda.GULL_LOOK - 4, "g_glare").put(Ofrenda.GULL_LOOK + 30, "g_glide").put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
@@ -480,16 +490,21 @@ public final class OfrendaBlocking {
     /** A mark beside the parked van (blocks east, north of where it parks, as framed at a plain van's size), moved out with its size. */
     private static Vec3 byVan(double x, double z) { return FinaleSet.PARKING.add(x * Road.VAN_SCALE, 0, z * Road.VAN_SCALE); }
 
-    public static boolean doorOpen(float t) { return t >= Ofrenda.DOOR_OPEN && t < Ofrenda.DOOR_SHUT; }
+    public static boolean doorOpen(float t) {
+        return t >= Ofrenda.DOOR_OPEN && t < Ofrenda.DOOR_SHUT || t >= Ofrenda.OUT - 4 && t < Ofrenda.OUT + Ofrenda.OUT_T + 6;
+    }
 
-    /** He sits in the van from {@link Ofrenda#BOARD}. */
-    public static boolean inVan(float t) { return t >= Ofrenda.BOARD; }
+    /** He sits in the van from {@link Ofrenda#BOARD} until he gets out at the venue (Act III: {@link Ofrenda#OUT}). */
+    public static boolean inVan(float t) { return t >= Ofrenda.BOARD && t < Ofrenda.OUT; }
 
     /** How far open his wings are, 0 tucked to 1 spread (the g_* clips: keep in step): spread for the ta-da, the bow and the scream. */
     public static double wings(float t) {
         if (t >= Ofrenda.POP && t < Ofrenda.PREEN) return Cam01.window(t, Ofrenda.POP + 10, Ofrenda.POP + 16, Ofrenda.SHOCK + 4, Ofrenda.SHOCK + 14);
         if (t >= Ofrenda.BOW && t < Ofrenda.FAINT_LANDS + 2) return Cam01.window(t, Ofrenda.BOW + 4, Ofrenda.BOW + 12, Ofrenda.FAINT_LANDS - 6, Ofrenda.FAINT_LANDS + 2);
         if (t >= Ofrenda.SCREAM_AT && t < Ofrenda.CHASE + 6) return Cam01.window(t, Ofrenda.SCREAM_AT, Ofrenda.SCREAM_AT + 6, Ofrenda.CHASE - 8, Ofrenda.CHASE);
+        // Act III: flung open at "Do you know who I AM?!", and for his swoop up over the line
+        if (t >= Ofrenda.WHOAMI - 2 && t < Ofrenda.SCRUFF + 6) return Cam01.window(t, Ofrenda.WHOAMI - 2, Ofrenda.WHOAMI + 4, Ofrenda.SCRUFF - 6, Ofrenda.SCRUFF);
+        if (t >= Ofrenda.RISE3 - 4 && t < Ofrenda.GULL_LOOK + 6) return Cam01.window(t, Ofrenda.RISE3 - 4, Ofrenda.RISE3 + 6, Ofrenda.GULL_LOOK - 14, Ofrenda.GULL_LOOK - 2);
         return 0;
     }
 
@@ -503,6 +518,7 @@ public final class OfrendaBlocking {
     public static Pose ghost(float t) {
         String clip = G_CLIP.at(t);
         float since = G_CLIP.since(t);
+        if (t >= Ofrenda.OUT) return new Pose(Rope.ghostAt(t), Rope.ghostYaw(t), clip, since, "", Rope.ghostShown(t));
         if (inVan(t)) {
             Van v = van(t);
             // turned to the window as he says it (the dash would hide his mouth)
@@ -618,6 +634,7 @@ public final class OfrendaBlocking {
      * flicks it round; his scream blows it away over the road. The real one stays on the altar.
      */
     public static Ticket ghostTicket(float t) {
+        if (t >= Ofrenda.TICKET) return Rope.ticket(t);
         if (t < Ofrenda.TAKE || t >= Ofrenda.SCREAM_AT + 26) return new Ticket(FinaleSet.TICKET, 0, 0, 0, false);
         Pose g = ghost(Math.min(t, Ofrenda.SCREAM_AT));
         float bob = (float) Math.sin(t * 0.17);

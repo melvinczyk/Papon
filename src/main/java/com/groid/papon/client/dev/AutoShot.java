@@ -128,7 +128,10 @@ public final class AutoShot {
     private static final boolean BAND = MODE.equals("band");
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
-    private static final boolean FINALE = MODE.equals("finale");
+    private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:");
+    /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there. */
+    private static final int FINALE_FROM = MODE.startsWith("finale:") ? Integer.parseInt(MODE.substring(7)) : 0;
+    private static boolean finaleSought;
     private static int tick;
     private static final Set<String> taken = new HashSet<>();
     private static int doneAt = -1;
@@ -2174,11 +2177,21 @@ public final class AutoShot {
         }
         int t = c.t();
         finaleSeen = tick;
+        if (FINALE_FROM > 0 && !finaleSought) {
+            finaleSought = true;
+            var server = mc.getSingleplayerServer();
+            if (server != null) server.execute(() -> {
+                for (var s : com.groid.cine.scene.SceneManager.active())
+                    if (s.key.equals(com.groid.papon.finale.Ofrenda.KEY)) com.groid.cine.scene.SceneManager.seek(s, FINALE_FROM);
+            });
+            return;
+        }
+        if (t < FINALE_FROM) return;
         // a frame from the middle of every take (finale/client/OfrendaCamera)
         var takes = com.groid.papon.finale.client.OfrendaCamera.takes();
         for (int i = 0; i < takes.size(); i++) {
             var k = takes.get(i);
-            if (t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
+            if (k.to() > FINALE_FROM && t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
         }
     }
 

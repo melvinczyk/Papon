@@ -100,6 +100,91 @@ def to_world(q, M):
     return W, UV
 
 
+# ---------------------------------------------------------------- Act III's line (finale/Rope): the stand-ins the game draws when a
+# mob's mod is missing, and the vanilla mobs in it (models as in 1.20.1's CreeperModel, EndermanModel, HumanoidModel, SlimeModel,
+# SpiderModel)
+
+
+def _head(head):
+    pitch, yaw = head
+    return (math.radians(pitch), math.radians(-yaw), 0)
+
+
+def humanoid(head=(0, 0), walk=0.0, arms=0.0, tex64=True):
+    """HumanoidModel (zombie.png 64x64): {@code arms} radians forward (a zombie's pi/2), {@code walk} the legs' swing."""
+    q = part((0, 0, 0), _head(head), box(0, 0, -4, -8, -4, 8, 8, 8))
+    q += part((0, 0, 0), (0, 0, 0), box(16, 16, -4, 0, -2, 8, 12, 4))
+    q += part((-5, 2, 0), (-arms + walk, 0, 0), box(40, 16, -3, -2, -2, 4, 12, 4))
+    q += part((5, 2, 0), (-arms - walk, 0, 0), box(32, 48, -1, -2, -2, 4, 12, 4) if tex64 else box(40, 16, -1, -2, -2, 4, 12, 4, mirror=True))
+    q += part((-1.9, 12, 0), (-walk, 0, 0), box(0, 16, -2, 0, -2, 4, 12, 4))
+    q += part((1.9, 12, 0), (walk, 0, 0), box(16, 48, -2, 0, -2, 4, 12, 4) if tex64 else box(0, 16, -2, 0, -2, 4, 12, 4, mirror=True))
+    return q
+
+
+def creeper(head=(0, 0), walk=0.0):
+    """CreeperModel (creeper.png 64x32)."""
+    q = part((0, 6, 0), _head(head), box(0, 0, -4, -8, -4, 8, 8, 8))
+    q += part((0, 6, 0), (0, 0, 0), box(16, 16, -4, 0, -2, 8, 12, 4))
+    for (x, z), s in zip(((-2, 4), (2, 4), (-2, -4), (2, -4)), (1, -1, -1, 1)):
+        q += part((x, 18, z), (s * walk, 0, 0), box(0, 16, -2, 0, -2, 4, 6, 4))
+    return q
+
+
+def enderman(head=(0, 0), walk=0.0):
+    """EndermanModel (enderman.png 64x32): long arms and legs, the body up high."""
+    q = part((0, -13, 0), _head(head), box(0, 0, -4, -8, -4, 8, 8, 8))
+    q += part((0, -14, 0), (0, 0, 0), box(32, 16, -4, 0, -2, 8, 12, 4))
+    q += part((-5, -12, 0), (walk * 0.5, 0, 0), box(56, 0, -1, -2, -1, 2, 30, 2))
+    q += part((5, -12, 0), (-walk * 0.5, 0, 0), box(56, 0, -1, -2, -1, 2, 30, 2, mirror=True))
+    q += part((-2, -5, 0), (-walk * 0.5, 0, 0), box(56, 0, -1, 0, -1, 2, 30, 2))
+    q += part((2, -5, 0), (walk * 0.5, 0, 0), box(56, 0, -1, 0, -1, 2, 30, 2, mirror=True))
+    return q
+
+
+def slime():
+    """SlimeModel's outer cube (slime.png 64x32), size 1: the renderer scales it by the slime's size."""
+    return part((0, 0, 0), (0, 0, 0), box(0, 0, -4, 16, -4, 8, 8, 8))
+
+
+def spider(head=(0, 0), walk=0.0):
+    """SpiderModel (cave_spider.png 64x32; a cave spider is drawn at 0.7)."""
+    q = part((0, 15, -3), _head(head), box(32, 4, -4, -4, -8, 8, 8, 8))
+    q += part((0, 15, 0), (0, 0, 0), box(0, 0, -3, -3, -3, 6, 6, 6))
+    q += part((0, 15, 9), (0, 0, 0), box(0, 12, -5, -4, -6, 10, 8, 12))
+    q8 = math.pi / 8
+    for z, yr, zr in ((2, 2 * q8, 2 * q8), (1, q8, 0.58), (0, -q8, 0.58), (-1, -2 * q8, 2 * q8)):
+        sw = walk * (1 if z % 2 else -1)
+        q += part((-4, 15, z), (0, yr + sw, -zr), box(18, 0, -15, -1, -1, 16, 2, 2))
+        q += part((4, 15, z), (0, -yr - sw, zr), box(18, 0, -1, -1, -1, 16, 2, 2))
+    return q
+
+
+STANDIN = {'kobold': (0.55, 0.42, 0.30), 'swarm_spider': (0.20, 0.18, 0.18), 'froglin': (0.45, 0.62, 0.30), 'frowzy': (0.50, 0.55, 0.42),
+           'nehemoth': (0.30, 0.24, 0.30), 'spider_pig': (0.85, 0.55, 0.55), 'volt': (0.95, 0.85, 0.30), 'raccoon': (0.50, 0.48, 0.45),
+           'witch': (0.35, 0.25, 0.45), 'emu': (0.40, 0.35, 0.30), 'seagull': (0.92, 0.92, 0.90), 'skyvern': (0.55, 0.70, 0.75),
+           'skyvern_segment': (0.50, 0.65, 0.70), 'mutant_zombie': (0.30, 0.45, 0.35), 'mariachi': (0.15, 0.12, 0.14)}
+
+
+def standin(kind, hx, hz, h, head=(0, 0)):
+    """A modded mob as coloured boxes the simulator's size: a body and a head (turned with its own head), world units about its
+    feet, front -z (as the vanilla models are, before Ry(180 - yaw))."""
+    col = np.array(STANDIN.get(kind, (0.6, 0.6, 0.6)))
+    long = hz > hx * 1.4
+    bh = h * (0.55 if long else 0.7)
+    body = _cuboid((-hx, 0, -hz), (hx, bh, hz))
+    hs = min(hx, hz, h * 0.3) * (1.1 if long else 1.0)
+    pivot = np.array([0, bh, -hz * 0.85 if long else 0])
+    R = _rot(*_head(head))
+    head_box = [f @ R.T + pivot for f in _cuboid((-hs, 0, -hs * (1.4 if long else 1)), (hs, hs * 2, hs * (0.6 if long else 1)))]
+    return [(body, col), (head_box, col * 1.12)]
+
+
+def _cuboid(lo, hi):
+    (x0, y0, z0), (x1, y1, z1) = lo, hi
+    c = np.array([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], float)
+    return [c[[0, 1, 2, 3]], c[[5, 4, 7, 6]], c[[4, 0, 3, 7]], c[[1, 5, 6, 2]], c[[3, 2, 6, 7]], c[[4, 5, 1, 0]]]
+
+
 # ---------------------------------------------------------------- La Mano
 
 BONE = np.array([0.93, 0.90, 0.80])

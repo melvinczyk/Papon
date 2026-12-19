@@ -3,6 +3,7 @@ package com.groid.papon.finale;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.groid.cine.client.Cam;
@@ -48,6 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class OfrendaSimTest {
     static final float DT = 0.5F;
+    /** --from T --to T: check only this stretch (the half-tick checks; the timeline's other frames are kept from the last full run). */
+    static float FROM = 0, TO = Float.MAX_VALUE;
     /** The screen's shape (the scene is filmed and checked at 16:9). */
     static final double ASPECT = 16.0 / 9.0;
     /** The longest a take's subject may pass behind something (ticks). */
@@ -197,7 +200,7 @@ class OfrendaSimTest {
             String n = p.block().substring(p.block().indexOf(':') + 1);
             boolean ground = n.equals("dirt") || n.equals("grass_block") || n.equals("dirt_path") || n.equals("polished_andesite") || n.endsWith("_slab") && n.startsWith("polished_andesite")
                     || n.equals("smooth_stone");
-            double top = n.endsWith("_slab") ? p.y1() + 0.5 : p.y1() + 1;
+            double top = n.endsWith("_slab") ? p.y1() + 0.5 : n.endsWith("_carpet") ? p.y1() + 1 / 16.0 : p.y1() + 1;
             blocks.add(new Box(ground ? "ground" : n, p.x0(), p.y0() - (ground ? 60 : 0), p.z0(), p.x1() + 1, top, p.z1() + 1, false));
         }
         // the truck, from its structure file, at FinaleSet.TRUCK
@@ -292,6 +295,14 @@ class OfrendaSimTest {
         if (pig.shown()) out.add(pig.roll() < 45 ? new Body("pig", pig.at(), pig.yaw(), 0.32, 0.6, 0, 0.9) : new Body("pig", pig.at(), pig.yaw(), 0.45, 0.6, 0, 0.62));
         Road.Critter pg = Road.pigGhost(t);
         if (pg.shown()) out.add(new Body("pigGhost", pg.at(), pg.yaw(), 0.29, 0.54, 0, 0.81));
+        // Act III (Rope): the line's cast, the Skyline
+        for (Rope.Who w : Rope.CAST) {
+            Rope.Act a = w.act(t);
+            if (!a.shown()) continue;
+            double k = w.scale() * a.size();
+            out.add(new Body("rope:" + w.name(), a.at(), a.yaw(), w.hx() * k, w.hz() * k, 0, w.h() * k));
+        }
+        if (t >= COAST) out.add(new Body("skyline", Rope.SKYLINE, 0F, 1.08, 2.78, 0, 1.4));
         Road.Hand h = Road.hand(t);
         if (h.shown()) {
             out.add(new Body("hand", h.wrist().add(Vec3.directionFromRotation(0, h.yaw()).scale(3.8)).add(0, -0.7, 0), h.yaw(), 2.2, 3.8, 0, 1.5));
@@ -366,6 +377,13 @@ class OfrendaSimTest {
     public static void main(String[] args) throws Exception {
         OfrendaSimTest sim = new OfrendaSimTest();
         sim.buildSet();
+        java.util.List<String> argl = java.util.Arrays.asList(args);
+        if (argl.contains("--from")) FROM = Float.parseFloat(argl.get(argl.indexOf("--from") + 1));
+        if (argl.contains("--to")) TO = Float.parseFloat(argl.get(argl.indexOf("--to") + 1));
+        if (argl.contains("--take")) {
+            String name = argl.get(argl.indexOf("--take") + 1);
+            for (Take k : OfrendaCamera.takes()) if (k.name().equals(name)) { FROM = k.from(); TO = k.to(); }
+        }
         long t0 = System.nanoTime();
         boolean ok = true;
         try {
@@ -446,7 +464,7 @@ class OfrendaSimTest {
         lastTicket = null;
         Map<String, Double> clipLen = clipLengths();
         StringBuilder report = new StringBuilder();
-        report.append("The finale, Acts I-II (the ofrenda, the road): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
+        report.append("The finale, Acts I-III (the ofrenda, the road, the line): ").append(END).append(" ticks = ").append(String.format(Locale.ROOT, "%.1f s", END / 20.0)).append("\n\n");
 
         // ---- coverage
         for (int i = 0; i < takes.size(); i++) {
@@ -474,6 +492,18 @@ class OfrendaSimTest {
             }
         }
 
+        // the others' lines (Act III: the Creeper, the trumpeter): never over his, never cut, and on screen
+        for (Said l : SAID) {
+            int end = l.at() + l.ticks();
+            if (end > FADE_OUT) fail("lines", l.id() + " runs into the fade out");
+            for (Line p : lines) if (l.at() < p.at() + p.ticks() + 4 && p.at() < end + 4) fail("lines", l.id() + " and " + p.id() + " are said over each other");
+            for (Take tk : takes) {
+                if (tk.from() > l.at() && tk.from() < end) fail("lines", "cut to " + tk.name() + " at " + tk.from() + " inside " + l.id() + " [" + l.at() + "-" + end + "]");
+                if (tk.from() <= l.at() && tk.to() > l.at() && tk.marks().apply((float) l.at()).stream().noneMatch(m -> m.who().equals("rope:" + l.who())))
+                    fail("lines", l.id() + " is said over " + tk.name() + ", which does not show the " + l.who());
+            }
+        }
+
         Set<String> missing = new HashSet<>();
         // ---- clips
         for (float t = 0; t < END; t += 1) {
@@ -491,9 +521,11 @@ class OfrendaSimTest {
             for (Bed b : BEDS) if (b.sound().startsWith("papon:") && !snd.has(b.sound().substring(6))) fail("sounds", "no sound " + b.sound() + " (a bed)");
             for (Cue q : CUES) {
                 if (q.sound().startsWith("papon:") && !snd.has(q.sound().substring(6))) fail("sounds", "no sound " + q.sound() + " at " + q.at());
-                if (Set.of("pig", "pigGhost", "hand", "porkchop").contains(q.who())) {
+                if (q.who().startsWith("rope:")) {
+                    if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from " + q.who() + " at " + q.at() + ", which is not there");
+                } else if (Set.of("pig", "pigGhost", "hand", "porkchop").contains(q.who())) {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from the " + q.who() + " at " + q.at() + ", which is not there");
-                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue").contains(q.who())) {
+                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue", "doors", "inside").contains(q.who())) {
                     Mourner m = Mourner.valueOf(q.who());
                     if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
                 }
@@ -504,11 +536,12 @@ class OfrendaSimTest {
         JsonArray frames = new JsonArray();
         Map<String, int[]> partial = new LinkedHashMap<>();
         Map<String, Vec3> lastAt = new HashMap<>();
+        Set<String> seenLast = new HashSet<>();
         Map<String, String> hiddenBy = new HashMap<>();
         Shot prev = null;
         Take prevTake = null;
         Map<String, double[]> stats = new LinkedHashMap<>();
-        for (float t = 0; t < END; t += DT) {
+        for (float t = Math.max(0, Math.round(FROM / DT) * DT); t < Math.min(END, TO); t += DT) {
             Take take = null;
             for (Take k : takes) if (t >= k.from() && t < k.to()) take = k;
             if (take == null) continue;
@@ -582,11 +615,15 @@ class OfrendaSimTest {
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
+                        || b.who().startsWith("rope:skyvern") || b.who().equals("rope:gull")
+                        || b.who().startsWith("ghost") && (t >= RISE3 && t < GULL_LOOK || t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
-                if (was != null && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
+                if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
+            seenLast.clear();
+            for (Body b : bodies) seenLast.add(b.who());
 
             blocking(t, bodies);
             OfrendaBlocking.Ticket tkt = OfrendaBlocking.ticket(t);
@@ -691,6 +728,8 @@ class OfrendaSimTest {
         if (who.equals("van")) return 2.1;
         if (who.equals("pig") || who.equals("pigGhost")) return 0.9;
         if (who.equals("hand")) return 4;
+        if (who.startsWith("rope:")) { Rope.Who w = Rope.who(who.substring(5)); return w.h() * w.scale(); }
+        if (who.equals("skyline")) return 1.4;
         return 1;
     }
 
@@ -703,6 +742,7 @@ class OfrendaSimTest {
         if (who.equals("pigGhost")) return Road.pigGhost(t).shown();
         if (who.equals("hand")) return Road.hand(t).shown();
         if (who.equals("porkchop")) return Road.porkchop(t).shown();
+        if (who.startsWith("rope:")) return Rope.who(who.substring(5)).act(t).shown();
         return true;
     }
 
@@ -719,7 +759,7 @@ class OfrendaSimTest {
             if (b.hit(eye, end) >= 0) return "the " + b.what();
         }
         for (Body b : bodies) {
-            String whose = b.who().startsWith("ghost") ? "ghost" : b.who().startsWith("hand") ? "hand" : b.who();
+            String whose = b.who().startsWith("ghost") ? "ghost" : b.who().startsWith("hand") ? "hand" : b.who().startsWith("rope:skyvern") ? "rope:skyvern" : b.who();
             if (whose.equals(m.who()) || see.contains(whose) || (see.contains("mourners") && b.who().startsWith("mourner:"))) continue;
             // in the van he is part of it
             if (m.who().equals("van") && (b.who().equals("ghost") || b.who().equals("pigGhost")) && OfrendaBlocking.inVan(t)) continue;
@@ -762,11 +802,17 @@ class OfrendaSimTest {
                 Body b = bodies.get(j);
                 if (b.who().equals("ghost:wings")) continue;
                 Set<String> ab = new HashSet<>(List.of(a.who(), b.who()));
-                boolean seated = OfrendaBlocking.inVan(t) && ab.contains("van") && (ab.contains("ghost") || ab.contains("pigGhost") && t >= PIG_SIT - 40);
+                boolean seated = ab.contains("van") && (OfrendaBlocking.inVan(t) && ab.contains("ghost") || ab.contains("pigGhost") && t >= PIG_SIT - 40);
                 if (seated) continue;
                 // the two of them side by side in the front; the ghost van through the pig; La Mano round the van, its arm through its hand
                 if (ab.equals(Set.of("ghost", "pigGhost")) || ab.equals(Set.of("van", "pig")) || ab.equals(Set.of("ghost", "pig"))) continue;
                 if (a.who().startsWith("hand") && b.who().startsWith("hand")) continue;
+                // Act III: held over the bouncer's head; the slime's halves out of it; the Skyvern's coil; the gull at his ticket; the swat
+                if (ab.contains("ghost") && ab.contains("rope:bouncerE") && t >= SCRUFF - 8 && t < DROP + 8) continue;
+                if (a.who().startsWith("rope:slime") && b.who().startsWith("rope:slime") && t >= SPLIT - 2 && t < SPLIT + 24) continue;
+                if (a.who().startsWith("rope:skyvern") && b.who().startsWith("rope:skyvern")) continue;
+                if (ab.contains("ghost") && ab.contains("rope:gull") && t >= GULL - 8 && t < GULL + 10) continue;
+                if (ab.contains("rope:bouncerW") && (a.who().startsWith("rope:skyvern") || b.who().startsWith("rope:skyvern")) && t >= SWAT - 4 && t < HEAP) continue;
                 if (ab.contains("van") && (a.who().startsWith("hand") || b.who().startsWith("hand")) && t >= GRAB - 12 && t < FLING + 6) continue;
                 if ((a.who().startsWith("hand") || b.who().startsWith("hand")) && (ab.contains("ghost") || ab.contains("pigGhost")) && t >= GRAB - 12 && t < FLING + 6) continue;
                 // out of the photo over their heads, in through the van's door and out of its other side, out of the little one's head: a ghost
@@ -779,7 +825,7 @@ class OfrendaSimTest {
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
             if (a.who().startsWith("hand") || a.who().equals("pigGhost")) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
-            for (Box b : near(a.at(), a.at())) if (!b.what().equals("ground") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
+            for (Box b : near(a.at(), a.at())) if (!b.what().equals("ground") && !b.what().endsWith("_carpet") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
     }
 
@@ -930,6 +976,41 @@ class OfrendaSimTest {
         for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
         o.add("beds", bv);
         o.addProperty("wings", OfrendaBlocking.wings(t));
+        // Act III's cast (Rope), for the animatic's stand-ins
+        JsonObject ro = new JsonObject();
+        for (Rope.Who w : Rope.CAST) {
+            Rope.Act a = w.act(t);
+            if (!a.shown()) continue;
+            JsonObject x = new JsonObject();
+            x.add("at", arr(a.at()));
+            x.addProperty("yaw", a.yaw());
+            x.addProperty("headYaw", a.headYaw());
+            x.addProperty("headPitch", a.headPitch());
+            x.addProperty("anim", a.anim());
+            x.addProperty("since", a.since());
+            x.addProperty("walk", a.walk());
+            x.addProperty("pitch", a.pitch());
+            x.addProperty("roll", a.roll());
+            x.addProperty("size", a.size() * w.scale());
+            x.addProperty("k", a.k());
+            ro.add(w.name(), x);
+        }
+        o.add("rope", ro);
+        JsonArray props = new JsonArray();
+        for (Rope.Prop p : Rope.props(t)) {
+            JsonObject x = new JsonObject();
+            x.addProperty("mesh", p.mesh());
+            x.add("at", arr(p.at()));
+            x.addProperty("yaw", p.yaw());
+            x.addProperty("pitch", p.pitch());
+            x.addProperty("roll", p.roll());
+            x.addProperty("scale", p.scale());
+            props.add(x);
+        }
+        o.add("props", props);
+        o.add("ghostEye", arr(OfrendaBlocking.face(t)));
+        o.addProperty("doorW", Rope.doorW(t));
+        o.addProperty("doorE", Rope.doorE(t));
         OfrendaBlocking.Van v = OfrendaBlocking.van(t);
         JsonObject vo = new JsonObject();
         vo.add("at", arr(v.at()));
@@ -1061,6 +1142,51 @@ class OfrendaSimTest {
             tks.add(ko);
         }
         root.add("takes", tks);
+        // the client's look and sound numbers (FinaleLook), so the animatic draws and mixes with the game's own
+        JsonObject look = new JsonObject();
+        look.addProperty("ghostAlpha", FinaleLook.GHOST_ALPHA);
+        JsonArray vt = new JsonArray();
+        for (float f : FinaleLook.VAN_TINT) vt.add(f);
+        look.add("vanTint", vt);
+        look.addProperty("voice", FinaleLook.VOICE);
+        look.addProperty("roadVoice", FinaleLook.ROAD_VOICE);
+        look.addProperty("film", FinaleLook.FILM);
+        look.addProperty("saidVoice", FinaleLook.SAID_VOICE);
+        look.addProperty("blend", OfrendaBlocking.BLEND);
+        look.addProperty("rumpBack", Road.RUMP_BACK);
+        look.addProperty("rumpUp", Road.RUMP_UP);
+        root.add("look", look);
+        // Act III's cast: who each is (per frame only where they are and what they do)
+        JsonObject cast = new JsonObject();
+        for (Rope.Who w : Rope.CAST) {
+            JsonObject x = new JsonObject();
+            x.addProperty("id", w.id());
+            x.addProperty("fallback", w.fallback());
+            x.addProperty("variant", w.variant());
+            x.addProperty("hx", w.hx());
+            x.addProperty("hz", w.hz());
+            x.addProperty("h", w.h());
+            cast.add(w.name(), x);
+        }
+        root.add("cast", cast);
+        JsonObject sky = new JsonObject();
+        sky.add("at", arr(Rope.SKYLINE));
+        sky.addProperty("yaw", 0F);
+        sky.addProperty("from", COAST);
+        root.add("skyline", sky);
+        // the others' lines (Act III)
+        JsonArray said = new JsonArray();
+        for (Said l : SAID) {
+            JsonObject so = new JsonObject();
+            so.addProperty("id", l.id());
+            so.addProperty("at", l.at());
+            so.addProperty("ticks", l.ticks());
+            so.addProperty("who", l.who());
+            so.addProperty("name", l.name());
+            so.addProperty("color", l.color());
+            said.add(so);
+        }
+        root.add("said", said);
         JsonObject cues = new JsonObject();
         for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}, {"road", "" + ROAD}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         root.add("cues", cues);
@@ -1084,8 +1210,60 @@ class OfrendaSimTest {
         }
         root.add("beds", beds);
         anchors.add("dropped_flag", arr(OfrendaBlocking.DROPPED_FLAG));
-        root.add("frames", frames);
-        Gson gson = new GsonBuilder().create();
-        Files.writeString(dir.resolve("act1_timeline.json"), gson.toJson(root));
+        // the frames in chunks of CHUNK ticks (act1_frames_<k>.json), the rest in act1_timeline.json: a stretch (--from/--to) rewrites only its
+        // chunks; numbers to 4 places (a float's tail is most of the file and none of the picture)
+        boolean stretch = FROM > 0 || TO < END;
+        int chunks = (int) Math.ceil(END / (double) CHUNK);
+        root.addProperty("chunk", CHUNK);
+        root.addProperty("chunks", chunks);
+        Map<Integer, JsonArray> byChunk = new java.util.TreeMap<>();
+        for (int i = 0; i < frames.size(); i++) {
+            JsonObject f = frames.get(i).getAsJsonObject();
+            byChunk.computeIfAbsent((int) (f.get("t").getAsFloat() / CHUNK), k -> new JsonArray()).add(f);
+        }
+        for (Map.Entry<Integer, JsonArray> e : byChunk.entrySet()) {
+            Path file = dir.resolve("act1_frames_" + e.getKey() + ".json");
+            JsonArray out = e.getValue();
+            if (stretch) {
+                if (!Files.exists(file)) { System.out.println("(a stretch only, and no full timeline to put it in: run without --from/--to)"); return; }
+                JsonArray all = JsonParser.parseString(Files.readString(file)).getAsJsonArray();
+                for (JsonElement el : out) {
+                    float t = el.getAsJsonObject().get("t").getAsFloat();
+                    int k = Math.round((t - e.getKey() * CHUNK) / DT);
+                    if (k < all.size()) all.set(k, el);
+                }
+                out = all;
+            }
+            writeJson(file, out);
+        }
+        if (!stretch) for (int k = chunks; Files.deleteIfExists(dir.resolve("act1_frames_" + k + ".json")); k++) ;
+        writeJson(dir.resolve("act1_timeline.json"), root);
+    }
+
+    static final int CHUNK = 1000;
+
+    /** JSON with every number to 4 places at most (fast: no BigDecimal). */
+    static void writeJson(Path file, JsonElement el) throws Exception {
+        try (java.io.Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            com.google.gson.stream.JsonWriter w = new com.google.gson.stream.JsonWriter(out) {
+                @Override
+                public com.google.gson.stream.JsonWriter value(Number n) throws java.io.IOException {
+                    if (n instanceof Integer || n instanceof Long) return super.value(n);
+                    double d = n.doubleValue();
+                    if (!Double.isFinite(d)) return super.value(0);
+                    long q = Math.round(d * 10000);
+                    if (q % 10000 == 0) return super.value(q / 10000);
+                    StringBuilder b = new StringBuilder(16);
+                    if (q < 0) { b.append('-'); q = -q; }
+                    b.append(q / 10000).append('.');
+                    String frac = Long.toString(10000 + q % 10000).substring(1);
+                    int end = frac.length();
+                    while (frac.charAt(end - 1) == '0') end--;
+                    b.append(frac, 0, end);
+                    return jsonValue(b.toString());
+                }
+            };
+            com.google.gson.internal.Streams.write(el, w);
+        }
     }
 }

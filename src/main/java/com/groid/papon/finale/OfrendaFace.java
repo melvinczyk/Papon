@@ -133,6 +133,15 @@ public final class OfrendaFace {
                 .put(Ofrenda.GIGANTE - 2, "realize").put(Ofrenda.HAND, "startled").put(Ofrenda.JOKE - 2, "frantic").put(Ofrenda.GRAB + 10, "panic")
                 .put(Ofrenda.SET - 10, "blank").put(Ofrenda.FLING, "frantic").put(Ofrenda.STOP2, "blank").put(Ofrenda.GRACIAS - 4, "deadpan")
                 .put(Ofrenda.REVEAL + 6, "adoring").put(Ofrenda.VENUE - 2, "beaming");
+        // Act III, the line (Rope)
+        MOOD.put(Ofrenda.OUT, "deadpan").put(Ofrenda.LOOKS, "wistful").put(Ofrenda.PAT_ROOF, "tender").put(Ofrenda.THUMP, "delighted").put(Ofrenda.SMOOTH, "vain")
+                .put(Ofrenda.DOWNLINE, "showman").put(Ofrenda.CARPET, "frantic").put(Ofrenda.ROAR - 2, "startled").put(Ofrenda.SCARY - 4, "deadpan").put(Ofrenda.ONWARD, "smug")
+                .put(Ofrenda.CODE, "expectant").put(Ofrenda.INLINE - 2, "smug").put(Ofrenda.FLASH, "panic").put(Ofrenda.FIZZLE + 10, "sheepish").put(Ofrenda.ROPE_GO, "showman")
+                .put(Ofrenda.TICKET, "proud").put(Ofrenda.GULL, "startled").put(Ofrenda.NONO, "panic").put(Ofrenda.GENTLEMEN - 2, "grand").put(Ofrenda.LOOKAT + 10, "expectant")
+                .put(Ofrenda.BACK_LOOK + 8, "disbelief").put(Ofrenda.FINALBOSS - 2, "outrage").put(Ofrenda.SCRUFF + 4, "deflated").put(Ofrenda.BACKKID, "disappointed")
+                .put(Ofrenda.DROP + 6, "deadpan").put(Ofrenda.BIGGUY - 2, "sheepish").put(Ofrenda.SPLIT, "startled").put(Ofrenda.PERFECTO - 2, "deadpan")
+                .put(Ofrenda.DOUBLE, "curious").put(Ofrenda.BANG, "startled").put(Ofrenda.JEFE + 10, "delighted").put(Ofrenda.RISE3, "showman")
+                .put(Ofrenda.GULL_LOOK - 6, "deadpan").put(Ofrenda.TOLD - 4, "smug").put(Ofrenda.ENTER, "beaming");
     }
 
     // ------------------------------------------------------------------ theirs

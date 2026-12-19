@@ -21,7 +21,7 @@ import software.bernie.geckolib.util.RenderUtils;
 public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
     private static final String[] HATS = {"sombrero", "cap"};
     /** How much of him there is. */
-    private static final float ALPHA = 0.86F;
+    private static final float ALPHA = com.groid.papon.finale.FinaleLook.GHOST_ALPHA;
 
     private final boolean ghost;
 

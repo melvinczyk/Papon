@@ -56,7 +56,7 @@ public final class OfrendaScript {
     /** The van's ghost: his blue, see-through, shining on its own (2026-12-17: summoned, not parked). */
     /** Where the mourners' lit candles' flames were drawn last frame (world space). */
     private static final List<Vec3> FLAMES = new java.util.ArrayList<>();
-    private static final float[] VAN_TINT = {0.62F, 0.88F, 1.0F, 0.62F};
+    private static final float[] VAN_TINT = com.groid.papon.finale.FinaleLook.VAN_TINT;
 
     public static void register() {
         ClientScenes.register(KEY, OfrendaScript::build);
@@ -92,6 +92,7 @@ public final class OfrendaScript {
     }
 
     private static void uncast() {
+        LineCast.uncast();
         castIn = null;
         ghost = null;
         van = null;
@@ -132,10 +133,19 @@ public final class OfrendaScript {
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
+    /** Somebody else's line (Act III: the old Creeper, the trumpeter): dialogue like his, their name in their colour. */
+    private static void said(Said l) {
+        ResourceLocation id = PaponMod.id("voice.finale." + l.id());
+        var sounds = Minecraft.getInstance().getSoundManager();
+        if (sounds.getSoundEvent(id) != null) sounds.play(new SimpleSoundInstance(id, SoundSource.VOICE, com.groid.papon.finale.FinaleLook.SAID_VOICE, 1.0F, RANDOM,
+                false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable("speech.papon.finale." + l.id()), l.ticks() + 16);
+    }
+
     /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */
-    private static final float VOICE = 1.6F;
+    private static final float VOICE = com.groid.papon.finale.FinaleLook.VOICE;
     /** On the road: not by distance, as near as his voice in Act I's close shots. */
-    private static final float ROAD_VOICE = 0.9F;
+    private static final float ROAD_VOICE = com.groid.papon.finale.FinaleLook.ROAD_VOICE;
 
     /** Where a cue's sound comes from. */
     /**
@@ -151,7 +161,7 @@ public final class OfrendaScript {
         return l <= FILM ? at : cam.add(d.scale(FILM / l));
     }
 
-    private static final double FILM = 3.5;
+    private static final double FILM = com.groid.papon.finale.FinaleLook.FILM;
 
     private static Vec3 source(String who, float t) {
         return switch (who) {
@@ -165,7 +175,8 @@ public final class OfrendaScript {
             case "radio" -> OfrendaBlocking.van(t).local(0, 1.3, 1.4);
             case "venue" -> FinaleSet.VENUE_DOORS.add(0, 2, 8);
             case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
-            default -> OfrendaBlocking.chest(Mourner.valueOf(who), t);
+            case "doors" -> com.groid.papon.finale.Rope.HINGE_W.lerp(com.groid.papon.finale.Rope.HINGE_E, 0.5).add(0, 2, 0);
+            default -> who.startsWith("rope:") ? LineCast.chest(who.substring(5), t) : OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
     }
 
@@ -175,6 +186,7 @@ public final class OfrendaScript {
         uncast();
         Storyboard sb = OfrendaCamera.board();
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
+        for (Said l : SAID) sb.at(l.at(), (c, t) -> said(l));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), heard(source(q.who(), t), t), q.volume() * duck(t), q.pitch()));
         // the held sounds: the radio, the road, the gale, the venue's crowd
@@ -332,6 +344,11 @@ public final class OfrendaScript {
         pose.popPose();
     }
 
+    /** One of Act III's props (finale/Rope.props). */
+    static void drawProp(PoseStack pose, MultiBufferSource buffers, Vec3 cam, String name, Vec3 at, float yaw, float pitch, float roll, float scale, int light) {
+        prop(pose, buffers, cam, name, "", at, yaw, pitch, roll, scale, light, 1F);
+    }
+
     private static void render(SceneCtx c, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         float time = c.time(partial);
         cast();
@@ -396,6 +413,7 @@ public final class OfrendaScript {
         if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);
         if (time >= ROAD) road(time, ticks, pose, buffers, cam);
         if (time >= ROAD && !pigIn) pigGhost(time, ticks, pose, buffers, cam);
+        if (time >= COAST) LineCast.draw(time, pose, buffers, cam);
         FinaleFx.draw(time, pose, buffers, cam);
     }
 

@@ -9,6 +9,10 @@ assets, with its sound.
 Out: build/finale/act1_animatic.mp4 (with audio) and act1_sheet.png (one frame per take and per line); --frame writes
 frame_<t>.png, --strip one picture of several moments side by side (the quick way to check a gag's poses). The whole act takes
 about a minute at 1280x720, a --draft (480x270, 10 fps) a few seconds: the drawing is tools/finale_raster.py, compiled.
+Trying things in seconds: --cam "EYE>TARGET[@FOV]" (with --frame/--strip: marks ghost, van, skyline, rope:NAME or x,y,z, each with
++dx,dy,dz) draws from that camera and prints the Java Cam.look line to paste into OfrendaCamera; --clip g_name[,g_name] --poses N
+draws his clip from three sides (build/finale/clip_<name>.png) straight from the animation file, no simulation needed. After a Java
+change to one stretch, `tools/finale_sim.sh --take NAME` re-simulates only that take's chunk of the timeline.
 
 The timeline is what the game plays (OfrendaBlocking + OfrendaCamera + OfrendaFx evaluated by the simulator), so the framing,
 blocking and timing here are the game's; the look is close:
@@ -59,6 +63,30 @@ RUMP_BACK, RUMP_UP = 0.5, 0.375                # Road.RUMP_BACK/RUMP_UP: a pig s
 FILM = 3.5                     # OfrendaScript.FILM
 PIG_WALK = math.hypot(6.0, 1.6)  # Road.PIG_FROM to the pig's mark: how far it wanders in
 SHADOW = 0.55                  # the mourners' shadowRadius
+
+
+def load_timeline():
+    """The simulator's timeline: act1_timeline.json and its frames in chunks (act1_frames_<k>.json)."""
+    tl = json.load(open(TIMELINE))
+    if 'frames' not in tl:
+        tl['frames'] = [f for k in range(tl['chunks']) for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k)))]
+    return tl
+
+
+def take_look(tl):
+    """The client's own look and sound numbers (finale/FinaleLook, exported by the simulator as "look"): the constants above are only
+    fallbacks for an old timeline."""
+    global GHOST_ALPHA, VAN_TINT, VAN_ALPHA, VOICE, FILM, BLEND, RUMP_BACK, RUMP_UP, ROAD_VOICE, SAID_VOICE
+    lk = tl.get('look') or {}
+    GHOST_ALPHA = lk.get('ghostAlpha', GHOST_ALPHA)
+    if 'vanTint' in lk:
+        VAN_TINT, VAN_ALPHA = tuple(lk['vanTint'][:3]), lk['vanTint'][3]
+    VOICE, FILM, BLEND = lk.get('voice', VOICE), lk.get('film', FILM), lk.get('blend', BLEND)
+    RUMP_BACK, RUMP_UP = lk.get('rumpBack', RUMP_BACK), lk.get('rumpUp', RUMP_UP)
+    ROAD_VOICE, SAID_VOICE = lk.get('roadVoice', 0.9), lk.get('saidVoice', 0.9)
+
+
+ROAD_VOICE = SAID_VOICE = 0.9
 
 
 def in_van(tl, t):
@@ -499,8 +527,8 @@ class Rig:
 
 
 class Mesh:
-    def __init__(self, name, atlas, skins=()):
-        m = json.load(open(os.path.join(ASSETS, 'meshes/finale_%s.json' % name)))
+    def __init__(self, name, atlas, skins=(), file=None):
+        m = json.load(open(os.path.join(ASSETS, file or 'meshes/finale_%s.json' % name)))
         pos = np.array(m['positions'], float).reshape(-1, 3) / 16
         pos[:, 0] *= -1
         uv = np.array(m['uvs'], float).reshape(-1, 2)
@@ -660,6 +688,14 @@ class Scene:
         self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
         self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
         self.meshes['altar'] = Mesh('altar', a, ('blue',))
+        # Act III: every prop the timeline names (finale/Rope.props), the Skyline, the vanilla mobs in the line
+        for n in sorted({p['mesh'] for fr in tl['frames'] for p in fr.get('props', ())}):
+            self.meshes.setdefault(n, Mesh(n, a))
+        if tl.get('skyline'):
+            self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
+        self.mob_tex = {k: a.add('mob/' + k, Tex.vanilla('assets/minecraft/textures/entity/%s.png' % v)) for k, v in
+                        (('creeper', 'creeper/creeper'), ('enderman', 'enderman/enderman'), ('zombie', 'zombie/zombie'), ('slime', 'slime/slime'),
+                         ('cave_spider', 'spider/cave_spider'), ('piglin', 'piglin/piglin'))}
         a.bake()
         self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
@@ -690,7 +726,7 @@ class Scene:
 
     def posed(self, rig, name, a, t, hidden=(), face=None):
         """The actor's pose as the game has it at t: a new clip is asked for BLEND ticks early and blended into until its start."""
-        seq = self.blends[name]
+        seq = self.blends.get(name, ())
         nxt = next((s for s in seq if s[0] - BLEND <= t < s[0] and s[2]), None)
         if nxt:
             return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND)
@@ -772,6 +808,54 @@ class Scene:
         if r['pigGhost']['shown']:
             g = r['pigGhost']
             mob(MOBS.pig(0.0, g.get('headPitch', 0), -g.get('headYaw', 0)), g, self.pig_ghost_tex, (1, 1, 1), R.BLENDZ, 0.82, rump=True)
+
+    def line_actors(self, cv, fr):
+        """Act III's line (finale/Rope.CAST, exported per frame as "rope"): the vanilla mobs on their own models and textures (what the
+        game draws, or its stand-in when the mob's mod is missing: Who.fallback), the modded ones as boxes the simulator's size."""
+        cast = self.tl.get('cast', {})
+        for name, x in (fr.get('rope') or {}).items():
+            x = {**cast.get(name, {}), **x}
+            at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
+            head = (x.get('headPitch', 0), x.get('headYaw', 0))
+            walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
+            lit = light_rgb(block_level(at + [0, 0.5, 0]))[0]
+            kind = x['id'].split(':')[1]
+            M = T(*at) @ Ry(180 - yaw) @ Rx(-x.get('pitch', 0)) @ Rz(x.get('roll', 0))
+            model, tex, sc = None, None, k
+            if kind == 'creeper':
+                model, tex = MOBS.creeper(head, walk), 'creeper'
+                sw = x.get('k', 0)
+                sc = k * (1 + 0.1 * sw)
+            elif kind == 'enderman':
+                model, tex = MOBS.enderman(head, walk), 'enderman'
+            elif kind == 'slime':
+                model, tex = MOBS.slime(), 'slime'
+                sq = x.get('k', 0)
+                M = M @ np.diag([1 + 0.25 * sq, 1 - 0.25 * sq, 1 + 0.25 * sq, 1])
+                sc = k * 0.999 * max(1, x.get('variant', 1))
+            elif kind == 'swarm_spider' or kind == 'cave_spider':
+                model, tex, sc = MOBS.spider(head, walk), 'cave_spider', k * 0.7 * (0.6 if kind == 'swarm_spider' else 1)
+            elif kind in ('mutant_zombie', 'zombie'):
+                model, tex, sc = MOBS.humanoid(head, walk, math.pi / 2 if x.get('anim') != 'grab' else math.pi * 0.95), 'zombie', k * x['h'] / 2.0
+            if model is not None:
+                P, UV = MOBS.to_world(model, M @ S(sc))
+                cv.quads(P, UV, self.mob_tex[tex], lit[None, None, :] * shade_of(P)[:, None, None], R.OPAQUE)
+                continue
+            P, C = MOBS.faces(MOBS.standin(kind, x['hx'], x['hz'], x['h'], head))
+            P = P * k
+            P = P.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+            P = P.reshape(-1, 4, 3)
+            cv.quads(P, np.zeros((len(P), 4, 2)), self.white, ((C * lit) * shade_of(P)[:, None])[:, None, :])
+
+    def line_props(self, cv, fr):
+        """Act III's props (finale/Rope.props: the rope, its posts, the doors, the cane) and the Skyline beside the van."""
+        for p in fr.get('props', ()):
+            lv = block_level(np.array(p['at']) + [0, 0.5, 0])[0]
+            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv)
+        sk = self.tl.get('skyline')
+        if sk and fr['t'] >= sk['from']:
+            lv = block_level(np.array(sk['at']) + [0, 1, 0])[0]
+            self.prop(cv, 'skyline', T(*sk['at']) @ Ry(180 - sk['yaw']), lv)
 
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
@@ -863,6 +947,8 @@ class Scene:
         if len(P):
             cv.quads(P, np.zeros((len(P), 4, 2)), self.white, rgb)
         self.road_actors(cv, fr)
+        self.line_props(cv, fr)
+        self.line_actors(cv, fr)
         self.mourners(cv, fr, t)
         # the van and him, both see-through: drawn as OfrendaScript does (the farther first; in the van, him first)
         v, g = fr['van'], fr['ghost']
@@ -912,6 +998,17 @@ class Scene:
                 x = W / 2 - tw / 2
                 d.text((x, y), 'Papon: ', fill=(255, 196, 60), font=self.font, anchor='lm')
                 d.text((x + d.textlength('Papon: ', font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
+        for ln in self.tl.get('said', ()):
+            if ln['at'] <= t < ln['at'] + ln['ticks'] + 16:
+                who = ln['name'] + ': '
+                text = self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']')
+                y = H - H // 7
+                tw = d.textlength(who + text, font=self.font)
+                d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + H // 36 + 6), fill=(0, 0, 0))
+                x = W / 2 - tw / 2
+                c = ln['color']
+                d.text((x, y), who, fill=((c >> 16) & 255, (c >> 8) & 255, c & 255), font=self.font, anchor='lm')
+                d.text((x + d.textlength(who, font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)
         if self.clean:
             return img
@@ -919,6 +1016,88 @@ class Scene:
                                                      fr['fov'], '  CUT' if fr.get('cut') else '')
         d.text((6, 4), info, fill=(255, 255, 120) if fr.get('cut') else (200, 200, 200), font=self.small)
         return img
+
+
+# ---------------------------------------------------------------- shortcuts: a camera to try, a clip on its own
+
+
+def mark(fr, spec):
+    """A point by name in a frame: x,y,z, or ghost (his eyes), rope:<name> (its chest), van, skyline, each with +dx,dy,dz after it."""
+    off = np.zeros(3)
+    if '+' in spec:
+        spec, o = spec.split('+', 1)
+        off = np.array([float(v) for v in o.split(',')])
+    if spec == 'ghost':
+        p = fr.get('ghostEye') or np.add(fr['ghost']['at'], [0, 1.4, 0])
+    elif spec.startswith('rope:'):
+        r = fr['rope'][spec[5:]]
+        p = np.add(r['at'], [0, _scene.tl['cast'][spec[5:]]['h'] * r['size'] * 0.6, 0])
+    elif spec == 'van':
+        p = np.add(fr['van']['at'], [0, 1.05, 0])
+    elif spec == 'skyline':
+        p = np.add(_scene.tl['skyline']['at'], [0, 0.8, 0])
+    else:
+        p = [float(v) for v in spec.split(',')]
+    return np.asarray(p, float) + off
+
+
+def camera_override(at, spec):
+    """--cam: every frame looked at through this camera instead; the Java for it printed once (relative to Rope.Y in Act III)."""
+    fov = None
+    if '@' in spec:
+        spec, f = spec.rsplit('@', 1)
+        fov = float(f)
+    eye_s, aim_s = spec.split('>')
+    printed = []
+
+    def at2(t):
+        fr = dict(at(t))
+        fr['eye'], fr['aim'] = list(mark(fr, eye_s)), list(mark(fr, aim_s))
+        if fov:
+            fr['fov'] = fov
+        fr['cut'] = False
+        if not printed:
+            printed.append(1)
+            e = fr['eye']
+            y = e[1] - 80 if e[1] > 75 else None
+            ey = 'y + %.2f' % y if y is not None else '%.2f' % e[1]
+            tgt = {'ghost': 'him(t)', 'van': 'van(t).at()', 'skyline': 'Rope.SKYLINE.add(0, 0.8, 0)'}.get(aim_s.split('+')[0])
+            if aim_s.startswith('rope:'):
+                tgt = 'at("%s", t, 0.6)' % aim_s[5:].split('+')[0]
+            if tgt is None:
+                tgt = 'new Vec3(%.2f, %.2f, %.2f)' % tuple(fr['aim'])
+            print('  Cam.look(new Vec3(%.2f, %s, %.2f), %s, %.0fF)' % (e[0], ey, e[2], tgt, fr['fov']))
+        return fr
+    return at2
+
+
+def clip_sheet(scene, tl, clip, n, W, H):
+    """--clip: his clip played on its own on the forecourt, n moments of it, each from the front, the side and three-quarters."""
+    anims = json.load(open(os.path.join(ASSETS, 'animations/entity/papon_finale.animation.json')))['animations']
+    key = 'animation.papon_finale.' + clip
+    if key not in anims:
+        sys.exit('no clip ' + clip)
+    length = float(anims[key].get('animation_length', 2))
+    base = tl['frames'][-1]
+    spot = np.array([22.0, 80.55, 548.0])
+    shots = []
+    for i in range(n):
+        tt = length * i / max(1, n - 1) * 20
+        for view, ang in (('front', 0), ('side', 90), ('3/4', 35)):
+            fr = dict(base, t=-1, mourners={}, rope={}, props=[], fx={}, flash=0, black=0, card=0, mirror=False, road=None,
+                      ticket={'shown': False}, ghostTicket=None, cut=False, roll=0)
+            fr['van'] = dict(base['van'], form=0)
+            fr['ghost'] = dict(base['ghost'], at=list(spot), yaw=0, clip=clip, clipFrom=-1 - tt, shown=True, scale=1.3, pitch=0, roll=0, alpha=1)
+            r = math.radians(ang)
+            fr['eye'] = list(spot + [math.sin(r) * -4.2, 1.3, math.cos(r) * 4.2])
+            fr['aim'] = list(spot + [0, 1.0, 0])
+            fr['fov'] = 50
+            img = scene.frame(fr)
+            ImageDraw.Draw(img).text((6, H - 18), '%s %.2fs %s' % (clip, tt / 20, view), fill=(255, 255, 160), font=scene.small)
+            shots.append((tt, '', img))
+    out = os.path.join(OUT, 'clip_%s.png' % clip)
+    sheet(shots, out, W, H, 3)
+    return out
 
 
 # ---------------------------------------------------------------- workers
@@ -1066,6 +1245,11 @@ def audio(tl, t0, t1, out):
             return np.add(f['van']['at'], [-18, 6, 8])
         if who == 'venue':
             return np.add(tl['anchors'].get('venue', [13.5, 80, 566]), [0, 2, -8])
+        if who.startswith('rope:') and who[5:] in (f.get('rope') or {}):
+            r = f['rope'][who[5:]]
+            return np.add(r['at'], [0, tl['cast'][who[5:]]['h'] * r['size'] * 0.8, 0])
+        if who == 'doors':
+            return [13.5, 82, 566]
         if who in f.get('road', {}):
             r = f['road'][who]
             return np.add(r.get('at', r.get('wrist')), [0, 0.7, 0])
@@ -1088,9 +1272,11 @@ def audio(tl, t0, t1, out):
     add(papon_sound('caravan/start'), c['start'], 1.0, 1.0, where('van', c['start']))
     for ln in tl['lines']:
         if ln['at'] >= road:                  # OfrendaScript.say: on the road his lines are dialogue, not by distance (ROAD_VOICE)
-            add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 0.9)
+            add(papon_sound('voice/boss2/' + ln['id']), ln['at'], ROAD_VOICE)
         else:
             add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)
+    for ln in tl.get('said', ()):              # Act III's others (OfrendaScript.say): dialogue, as his
+        add(papon_sound('voice/finale/' + ln['id']), ln['at'], SAID_VOICE)
     with wave.open(out, 'wb') as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -1142,12 +1328,19 @@ def main():
     ap.add_argument('--take', default=None, help='only these takes (first to last of a comma list), e.g. --take rise,scream')
     ap.add_argument('--line', default=None, help='only around this line of his (a second before, a second after)')
     ap.add_argument('--out', default=None, help='the mp4 (default build/finale/act1_animatic.mp4)')
+    ap.add_argument('--cam', default=None, help='try a camera without touching the Java: "EYE>TARGET[@FOV]" over the frames picked (--frame, '
+                    '--strip, --take...), EYE and TARGET x,y,z or a mark (ghost, rope:<name>, van, skyline; +dx,dy,dz after it); prints the '
+                    'OfrendaCamera line for it')
+    ap.add_argument('--clip', default=None, help='his clip on its own: these clips (comma list) in a strip of poses from three sides, '
+                    'build/finale/clip_<name>.png, and stop')
+    ap.add_argument('--poses', type=int, default=8, help='--clip: how many moments of it')
     a = ap.parse_args()
     if a.draft:
         a.fps, a.size, a.no_aa = 10, '480x270', True
     W, H = (int(v) for v in a.size.split('x'))
     t_start = time.time()
-    tl = json.load(open(TIMELINE))
+    tl = load_timeline()
+    take_look(tl)
     rate = tl.get('rate', 20)
     if a.take:
         names = a.take.split(',')
@@ -1160,6 +1353,12 @@ def main():
         a.t0, a.t1 = max(0, ln['at'] - 20), min(tl['end'], ln['at'] + ln['ticks'] + 20)
     _scene = Scene(tl, W, H, 1 if a.no_aa else 2, a.clean)
     at = lambda t: tl['frames'][min(len(tl['frames']) - 1, int(round(t * rate / 20)))]  # noqa: E731
+    if a.clip:
+        for name in a.clip.split(','):
+            print(clip_sheet(_scene, tl, name, a.poses, W, H))
+        return
+    if a.cam:
+        at = camera_override(at, a.cam)
     if a.frame:
         for t in a.frame.split(','):
             p = os.path.join(OUT, 'frame_%s.png' % t)
