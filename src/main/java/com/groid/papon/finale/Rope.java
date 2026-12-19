@@ -67,7 +67,7 @@ public final class Rope {
     /**
      * Someone in the scene: their name (marks, cues), the entity they are drawn as and the vanilla stand-in when that mod is missing, the
      * size they are drawn at, their body for the simulator (half width, half depth, height, in blocks at that size), {@code variant} (a
-     * slime's size, a mariachi's role, a skyvern segment's place) and where they are.
+     * slime's size, a mariachi's role) and where they are.
      */
     public record Who(String name, String id, String fallback, float scale, double hx, double hz, double h, int variant, Function<Float, Act> at) {
         public Act act(float t) { return at.apply(t); }
@@ -95,15 +95,13 @@ public final class Rope {
 
     // ------------------------------------------------------------------ him
 
-    /** His marks: past the tail of the line, its front, stopped by the Nehemoth, round it, the rope; set down at the back; bumped back by
-     *  the split; up the line again; between the bouncers; inside. */
-    public static final Vec3 PAST_TAIL = new Vec3(30.2, Y + HOV, 557.0), FRONT_MARK = new Vec3(28.6, Y + HOV, 560.4),
-            NEHE_MARK = new Vec3(25.2, Y + HOV, 560.4), ROPE_MARK = new Vec3(13.6, Y + HOV, 560.7),
+    /** His marks: the rope; set down at the back; bumped back by the split; between the bouncers; inside. */
+    public static final Vec3 ROPE_MARK = new Vec3(13.6, Y + HOV, 560.7),
             SET_MARK = new Vec3(TAIL_X, Y + HOV, 547.4), BUMP_MARK = new Vec3(TAIL_X, Y + HOV, 545.8),
             TOLD_MARK = new Vec3(13.6, Y + HOV, 560.9), INSIDE = new Vec3(13.6, Y + HOV, 568.0);
 
     /** Round the cars on his way to the line: out in front of them, then across the lot. */
-    private static final Vec3 W1 = new Vec3(16.0, Y + HOV, 544.8), W2 = new Vec3(21.5, Y + HOV, 548.5);
+    private static final Vec3 W1 = new Vec3(16.0, Y + HOV, 544.8), W3 = new Vec3(24.0, Y + HOV, 556.6), W4 = new Vec3(19.4, Y + HOV, 560.2);
 
     private static final Path PATH, UP;
     /** The bouncer (east) who carries him: its route; the west one stands. */
@@ -123,17 +121,12 @@ public final class Rope {
                 .hold(LOOKS).turnTo(-90F, 10).hold(LOOKS + 22).turnTo(90F, 12).hold(PAT_ROOF - 10).move(PAT_ROOF - 2, pat, 90F, Ease.INOUT)
                 // the cheer inside: he turns to the venue
                 .hold(CHEER + 2).turnTo(-20F, 14)
-                // off past the line, chin up: out between the two cars, across the lot to the corner of the line, along its front to the doors
-                // (even pace: each eased end twice as long as the same distance at speed)
-                .hold(THUMP).move(THUMP + 37, W1, OfrendaBlocking.yawTo(pat, W1), Ease.IN).move(THUMP + 64, W2, OfrendaBlocking.yawTo(W1, W2), Ease.LINEAR)
-                .move(THUMP + 112, PAST_TAIL, OfrendaBlocking.yawTo(W2, PAST_TAIL), Ease.LINEAR).move(THUMP + 127, FRONT_MARK, 60F, Ease.LINEAR)
-                .move(ARRIVE, NEHE_MARK, 90F, Ease.OUT)
-                // the Nehemoth in his way: it roars, he waits; up to its snout to pat it; back while it steps into line again; on to the rope
-                .hold(SCARY + 4).move(SCARY + 14, NEHE_MARK.add(-0.35, 0.5, -0.2), 90F, Ease.INOUT).hold(DEFLATE_N - 6)
-                .move(DEFLATE_N + 6, NEHE_MARK.add(0.2, 0, -0.4), 90F, Ease.INOUT).hold(ROPE_GO)
-                .move(ROPE_AT, ROPE_MARK, 90F, Ease.INOUT).turnTo(0F, 8)
-                // the Skyvern slammed down beside him: he flinches back a step
-                .hold(GULP - 4).move(GULP + 4, ROPE_MARK.add(0, 0, -0.35), 0F, Ease.OUT).hold(TICKET - 4).move(TICKET + 6, ROPE_MARK, 0F, Ease.INOUT)
+                // off past the line, chin up: out between the two cars, across the lot to the line, along its front to the rope
+                // (even pace, 0.3 a tick: each eased end twice as long as the same distance at speed)
+                .hold(THUMP).move(THUMP + 32, W1, OfrendaBlocking.yawTo(pat, W1), Ease.IN).move(THUMP + 80, W3, OfrendaBlocking.yawTo(W1, W3), Ease.LINEAR)
+                .move(THUMP + 99, W4, OfrendaBlocking.yawTo(W3, W4), Ease.LINEAR).move(ARRIVE, ROPE_MARK, 90F, Ease.OUT).turnTo(0F, 10)
+                // the ticket held up, then the gull
+                .hold(TICKET - 4).move(TICKET + 6, ROPE_MARK.add(0, 0.1, 0.2), 0F, Ease.INOUT)
                 // the gull: up on his toes after it
                 .hold(NONO).move(NONO + 10, ROPE_MARK.add(-0.3, 0.35, 0.1), -10F, Ease.OUT).hold(NONO + 26).move(GENTLEMEN - 4, ROPE_MARK, 0F, Ease.INOUT)
                 .hold(SCRUFF);
@@ -230,14 +223,12 @@ public final class Rope {
         double each = OfrendaBlocking.Cam01.window(t, LOOKAT, LOOKAT + 6, LOOKAT + 16, LOOKAT + 22);
         double down = OfrendaBlocking.Cam01.window(t, LOOKAT + 20, LOOKAT + 26, BACK_LOOK - 4, BACK_LOOK + 2);
         double back = OfrendaBlocking.Cam01.window(t, BACK_LOOK, BACK_LOOK + 8, FINALBOSS + 20, FINALBOSS + 30);
-        // the Skyvern: the west one does not even look at it
         // when he smirks at them, a look down at him; after the doors shut, at each other
         double told = OfrendaBlocking.Cam01.window(t, TOLD + 2, TOLD + 8, ENTER + 10, ENTER + 20);
         double after = OfrendaBlocking.Cam01.window(t, SHUT + 2, SHUT + 8, END, END + 1);
         float yaw = (float) (60 * side * each - 70 * back + (east ? 40 : -30) * told + 70 * side * after);
         float pitch = (float) (40 * down + 34 * told - 6 * back);
         Act out = a.head(yaw, pitch);
-        if (!east && t >= SWAT - 10 && t < SWAT + 15) out = out.doing("slam", SWAT - 10);
         return out;
     }
 
@@ -268,13 +259,11 @@ public final class Rope {
     /** The tail back toward the road, facing +z to the corner: z for each. */
     private static Vec3 tail(double z) { return new Vec3(TAIL_X, Y, z); }
 
-    public static final Vec3 NEHEMOTH = front(23.4), NEHE_OUT = new Vec3(23.0, Y, 561.0);
+    public static final Vec3 NEHEMOTH = front(23.4);
     /** The big Slime at the back, and where its four halves hop to ahead of him. */
     public static final Vec3 SLIME = tail(550.0);
     public static final double[] SLIMES = {552.6, 551.0, 549.4, 547.8};
 
-    public static final int SEGMENTS = 10;
-    public static final float SKYVERN_SCALE = 0.7F;
 
     /** A knot of swarm spiders and kobolds in the line (one place, milling about). */
     private static final double[][] KNOT = {{26.0, 561.7, 0}, {26.75, 562.9, 1}, {27.5, 561.7, 0}, {28.25, 562.9, 1}, {29.0, 561.7, 0}};
@@ -286,7 +275,7 @@ public final class Rope {
         // the front of the line
         CAST.add(liner("froglin", "fromtheshadows:froglin", "minecraft:frog", 1F, 0.5, 2.0, front(20.2), 90F));
         CAST.add(liner("frowzy", "opposing_force:frowzy", "minecraft:zombie", 1F, 0.3, 1.95, front(21.6), 90F));
-        CAST.add(new Who("nehemoth", "fromtheshadows:nehemoth", "minecraft:ravager", 1F, 0.63, 0.63, 3.65, 0, Rope::nehemoth));
+        CAST.add(new Who("nehemoth", "fromtheshadows:nehemoth", "minecraft:ravager", 1F, 0.63, 0.63, 3.65, 0, t -> liner(NEHEMOTH, 90F, t, 5.0)));
         CAST.add(liner("creeper", "minecraft:creeper", "minecraft:creeper", 1F, 0.3, 1.7, front(25.1), 90F));
         for (int i = 0; i < KNOT.length; i++) {
             double[] c = KNOT[i];
@@ -307,12 +296,7 @@ public final class Rope {
             int n = i;
             CAST.add(new Who("slime" + i, "minecraft:slime", "minecraft:slime", 1F, 0.78, 0.78, 1.56, 3, t -> halfSlime(n, t)));
         }
-        // the Skyvern (its head and its body after it) and the gull
-        CAST.add(new Who("skyvern", "opposing_force:skyvern", "minecraft:phantom", SKYVERN_SCALE, 0.5, 0.5, 0.8, 0, t -> skyvern(0, t)));
-        for (int i = 1; i <= SEGMENTS; i++) {
-            int n = i;
-            CAST.add(new Who("skyvern" + i, "opposing_force:skyvern_segment", "", SKYVERN_SCALE, 0.4, 0.4, 0.7, i, t -> skyvern(n, t)));
-        }
+        // the gull
         CAST.add(new Who("gull", "alexsmobs:seagull", "minecraft:parrot", 1F, 0.25, 0.25, 0.6, 0, Rope::gull));
         // the trumpeter (a mariachi: BandRole.TRUMPET_1)
         CAST.add(new Who("trumpeter", "papon:mariachi", "papon:mariachi", 1F, 0.3, 0.3, 1.9, 1, Rope::trumpeter));
@@ -327,19 +311,6 @@ public final class Rope {
 
     /** In line; steps out into his way (STEP_OUT), turned to him, and roars in his face (ROAR); stares after him as he goes round, and
      *  steps back into line (DEFLATE_N). */
-    private static Act nehemoth(float t) {
-        Act a = liner(NEHEMOTH, 90F, t, 5.0);
-        double out = OfrendaBlocking.Cam01.window(t, STEP_OUT, STEP_OUT + 16, DEFLATE_N + 10, DEFLATE_N + 30);
-        Vec3 at = NEHEMOTH.lerp(NEHE_OUT, out);
-        float yaw = (float) Mth.lerp(smooth(ramp(t, STEP_OUT, STEP_OUT + 10)) * (1 - smooth(ramp(t, DEFLATE_N + 18, DEFLATE_N + 32))), 90F, -70F);
-        boolean moving = t >= STEP_OUT && t < STEP_OUT + 16 || t >= DEFLATE_N + 10 && t < DEFLATE_N + 30;
-        // its head on him while it is out (in its own frame he is in front), the line's look otherwise
-        double facing = OfrendaBlocking.Cam01.window(t, STEP_OUT, STEP_OUT + 10, DEFLATE_N + 18, DEFLATE_N + 32);
-        float hy = (float) (a.headYaw() * (1 - facing)), hp = (float) (a.headPitch() * (1 - facing) + 10 * facing);
-        Act act = new Act(at, yaw, hy, hp, a.shown(), moving ? "walk" : "", 0F, moving ? 0.1F : 0F, 0F, 0F, 1F, 0F);
-        return t >= ROAR && t < ROAR + ROAR_T ? act.doing("roar", ROAR) : act;
-    }
-
     // ------------------------------------------------------------------ the knot
 
     /** Swarm spiders and kobolds milling about in their place in line. */
@@ -381,47 +352,6 @@ public final class Rope {
         float squish = (float) (u < 1 ? -0.4 * Math.sin(Math.PI * u) : 0.5 * Math.exp(-(t - SPLIT - 12 - 4 * i) / 4.0)) + (float) (0.08 * Math.sin(t * 0.15 + i));
         return new Act(at, 0F, 0F, 0F, on(t) && t >= SPLIT, "squish", 0F, 0F, 0F, 0F, 1F, squish);
     }
-
-    // ------------------------------------------------------------------ the Skyvern
-
-    /** How far apart its segments ride along its swoop (ticks of path). */
-    private static final float LAG = 2.2F;
-    /** Its swoop: out of the sky behind the forecourt, down onto the rope, at the west bouncer. */
-    private static final Vec3[] FLIGHT = {new Vec3(-6, Y + 16, 538), new Vec3(1, Y + 10, 548), new Vec3(6, Y + 5, 555), new Vec3(9.0, Y + 2.6, 559.6)};
-    /** Where it lies after: a coil on the paving, west of the rope. */
-    public static final Vec3 HEAP_AT = new Vec3(8.4, Y, 559.0);
-
-    private static Vec3 flight(float t) {
-        double u = Mth.clamp((t - SKYVERN) / (double) (SWAT - SKYVERN), 0, 1);
-        // speeding up as it dives at the rope; swatted where it is
-        return spline(FLIGHT, 0.6 * u + 0.4 * u * u);
-    }
-
-    /** The head (0) or a segment (1..): along the swoop behind the head; swatted (SWAT), they drop into a coil (HEAP), twitching. */
-    private static Act skyvern(int i, float t) {
-        boolean shown = t >= SKYVERN && t < END;
-        float when = t - i * LAG;
-        Vec3 at = flight(when), ahead = flight(when + 0.8F);
-        float yaw = at.distanceToSqr(ahead) < 1e-6 ? 160F : OfrendaBlocking.yawTo(at, ahead);
-        float pitch = at.distanceToSqr(ahead) < 1e-6 ? 0F : (float) -Math.toDegrees(Math.atan2(ahead.y - at.y, Math.hypot(ahead.x - at.x, ahead.z - at.z)));
-        if (t >= SWAT) {
-            // the coil: round and up from the head at its middle
-            double a = i * 0.95, r = 0.35 + 0.1 * i;
-            Vec3 coil = HEAP_AT.add(r * Math.cos(a), 0.25 + 0.05 * i, r * Math.sin(a));
-            double u = smooth(ramp(t, SWAT + i * 0.6F, HEAP + i * 0.6F));
-            Vec3 from = flight(SWAT - i * LAG);
-            at = from.lerp(coil, u).add(0, 0.6 * Math.sin(Math.PI * u) * (1 - i / (double) SEGMENTS), 0);
-            yaw = (float) Mth.lerp(u, yaw, Math.toDegrees(a) + 90);
-            pitch = (float) Mth.lerp(u, pitch, 0);
-            // twitching (its wings), dazed: stars over the head (OfrendaScript)
-            float twitch = t > HEAP + 10 ? (float) (3 * Math.sin(t * 1.3 + i) * Math.exp(-(t - HEAP) / 120.0)) : 0F;
-            return new Act(at, yaw, 0F, 0F, shown, "fly", SKYVERN, 0F, pitch, 90F * (float) u + twitch, 1F, 0F);
-        }
-        return new Act(at, yaw, 0F, 0F, shown && when >= SKYVERN - 0.01F, "fly", SKYVERN, 0F, pitch, (float) (14 * Math.sin(t * 0.2 + i)), 1F, 0F);
-    }
-
-    /** It is swatted at SWAT: for the cue and the shake. */
-    public static Vec3 swatAt() { return flight(SWAT); }
 
     // ------------------------------------------------------------------ the seagull
 

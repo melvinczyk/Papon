@@ -481,81 +481,66 @@ public final class OfrendaCamera {
         l.add(new Take(PAT_ROOF - 8, CHEER + 16, "roofpat", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(10.6, y + 3.9, 543.6), new Vec3(10.8, y + 3.8, 543.3),
                 him(t).add(0, -0.4, 0).lerp(new Vec3(13.9, y + 2.6, 540.2), 0.3), k, 46F), t -> List.of(ghost(t)), Set.of("van")));
         // ---- 4. the wide: a cheer inside, the line round the block; he turns to it and sets off
-        l.add(new Take(CHEER + 16, THUMP + 58, "cheer", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(3.0, y + 9.5, 536.0), new Vec3(4.5, y + 9.0, 537.5),
+        l.add(new Take(CHEER + 16, THUMP + 80, "cheer", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(3.0, y + 9.5, 536.0), new Vec3(4.5, y + 9.0, 537.5),
                 new Vec3(23.5, y + 1.2, 556.0).lerp(mid(t), 0.25), k, 56F), t -> List.of(ghostMid(t), rope("bouncerE", t), rope("slime", t)), Set.of("van")));
-        // ---- 5. he comes across the lot toward us and turns along the line, heads turning: "Excuse me. Pardon. Final boss, coming through."
-        l.add(new Take(THUMP + 58, STEP_OUT, "vip", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(23.0, y + 2.2, 555.0), mid(t), 60F),
+        // ---- 5. across the lot and along the front of the line to the rope, heads turning: "Excuse me. Pardon. Final boss, coming through."
+        l.add(new Take(THUMP + 80, ARRIVE + 30, "vip", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(9.6, y + 2.3, 558.4), mid(t).add(0, -0.2, 0), 42F),
                 t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 6. side on from the street: the Nehemoth steps out into his way and roars in his face; he waits it out
-        l.add(new Take(STEP_OUT, SCARY - 6, "roar", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(26.5, y + 1.4, 556.0),
-                new Vec3(24.1, y + 2.0, 560.8), 58F), t -> List.of(ghostMid(t), rope("nehemoth", t, 0.65)), Set.of()));
-        // ---- 7. low beside its jaw: "Yes, yes. Very scary." a pat on its snout; it shuffles back into line
-        l.add(new Take(SCARY - 6, ROPE_GO + 4, "scary", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(20.8, y + 1.9, 555.6),
-                him(t).lerp(at("nehemoth", t, 0.75), 0.45), 52F), t -> List.of(ghost(t), rope("nehemoth", t, 0.75)), Set.of()));
-        // ---- 8. on to the rope: the bouncers, the doors, the marquee over them; a Skyvern out of the sky at it
-        l.add(new Take(ROPE_GO + 4, SKYVERN + 12, "torope", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(9.5, y + 3.4, 554.0), new Vec3(9.8, y + 3.3, 555.0),
-                new Vec3(14.0, y + 2.4, 563.0).lerp(mid(t), 0.4), k, 58F), t -> List.of(ghostMid(t), rope("bouncerE", t)), Set.of()));
-        // ---- 9. the doors and the marquee from the street: it dives at them
-        l.add(new Take(SKYVERN + 12, SWAT - 6, "skyvern", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(13.5, y + 2.0, 551.0),
-                at("skyvern", t, 0.5).lerp(new Vec3(13.5, y + 3.0, 563.0), 0.35), 70F), t -> List.of(rope("skyvern", t, 0.5)), Set.of()));
-        // ---- 10. the west bouncer slams it out of the sky without looking
-        l.add(new Take(SWAT - 6, GULP - 6, "swat", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(4.6, y + 1.9, 557.4),
-                new Vec3(8.4, y + 1.6, 561.0).lerp(at("skyvern", t, 0.5), 0.5 * (1 - Cam.ramp(t, SWAT, HEAP))), 56F), t -> List.of(rope("bouncerW", t), rope("skyvern", t, 0.5)), Set.of()));
-        // ---- 11. from the bouncers' side of the rope: a gulp; then the FINALE ticket held up to them
-        l.add(new Take(GULP - 6, GULL - 4, "showticket", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(12.8, y + 2.0, 565.4),
+        // ---- 6. from the bouncers' side of the rope: the FINALE ticket held up to them
+        l.add(new Take(ARRIVE + 30, GULL - 4, "showticket", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(12.8, y + 2.0, 565.4),
                 him(t).lerp(Rope.ticketHeld(t), 0.3 * Cam.ramp(t, TICKET, TICKET + 10)), 48F), t -> List.of(ghost(t)), Set.of()));
-        // ---- 12. a seagull: snatched, off with it. "...No. No, no, no..."
+        // ---- 7. a seagull: snatched, off with it. "...No. No, no, no..."
         l.add(new Take(GULL - 4, saidEnd(NONO) + 4, "gull", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(11.0, y + 5.2, 556.0),
                 mid(t).lerp(at("gull", t, 0.5), 0.45), 56F), t -> List.of(ghostMid(t), rope("gull", t, 0.5)), Set.of()));
-        // ---- 13. up on the marquee, pecking at it
+        // ---- 8. up on the marquee, pecking at it
         l.add(new Take(saidEnd(NONO) + 4, GENTLEMEN - 4, "perch", Size.MEDIUM, (c, k, t) -> Cam.look(Rope.PERCH.add(-1.1, 0.35, -1.2),
                 Rope.PERCH.add(0, 0.3, 0), 44F), t -> List.of(rope("gull", t, 0.5)), Set.of()));
-        // ---- 14. "Gentlemen. Papon. The FINAL boss."
+        // ---- 9. "Gentlemen. Papon. The FINAL boss."
         l.add(new Take(GENTLEMEN - 4, LOOKAT + 2, "gentlemen", Size.CLOSE, (c, k, t) -> Cam.look(new Vec3(14.77, y + 1.47, 563.88), him(t).add(0, -0.1, 0), 46F),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 15. from behind him, low: the two of them look at each other, down at him, and to the back of the line
+        // ---- 10. from behind him, low: the two of them look at each other, down at him, and to the back of the line
         l.add(new Take(LOOKAT + 2, FINALBOSS - 4, "bouncers", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(13.6, y + 1.1, 556.4),
                 new Vec3(13.5, y + 2.4, 563.3), 64F), t -> List.of(rope("bouncerW", t, 0.85), rope("bouncerE", t, 0.85), ghostMid(t)), Set.of("ghost")));
-        // ---- 16. "I am the FINAL. BOSS. Without me, there IS no finale!" "Do you know who I AM?!"
+        // ---- 11. "I am the FINAL. BOSS. Without me, there IS no finale!" "Do you know who I AM?!"
         l.add(new Take(FINALBOSS - 4, SCRUFF, "ego", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(11.0, y + 1.5, 563.8), new Vec3(11.2, y + 1.5, 563.5),
                 mid(t).lerp(at("bouncerE", t, 0.9), 0.4), k, 50F), t -> List.of(ghost(t), rope("bouncerE", t, 0.85)), Set.of()));
-        // ---- 17. up by the scruff, hanging from its fist
+        // ---- 12. up by the scruff, hanging from its fist
         l.add(new Take(SCRUFF, CARRY + 22, "scruff", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(15.0, y + 2.6, 553.0),
                 at("bouncerE", t, 0.8).lerp(mid(t), 0.5), 56F), t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 18. high and wide: walked down the whole line, every head following
+        // ---- 13. high and wide: walked down the whole line, every head following
         l.add(new Take(CARRY + 22, DROP + 10, "haul", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(27.0, y + 8.0, 545.0),
                 at("bouncerE", t, 0.8), 56F), t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 19. set down at the very back, behind the huge slime: "Fine. I will WAIT."
+        // ---- 14. set down at the very back, behind the huge slime: "Fine. I will WAIT."
         l.add(new Take(DROP + 10, SIDLE - 4, "wait", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(29.6, y + 2.0, 548.9),
-                mid(t).lerp(at("slime", t, 0.6), 0.35), 56F), t -> List.of(ghost(t), rope("slime", t, 0.6)), Set.of()));
-        // ---- 20. three quarters behind him: a lean round it one way, it hops into his way; the other, it hops again; he pokes it
+                mid(t).lerp(at("slime", t, 0.6), 0.2), 56F), t -> List.of(ghost(t), rope("slime", t, 0.6)), Set.of()));
+        // ---- 15. three quarters behind him: a lean round it one way, it hops into his way; the other, it hops again; he pokes it
         l.add(new Take(SIDLE - 4, SPLIT + 4, "sidle", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(30.6, y + 2.8, 540.6),
                 new Vec3(34.4, y + 1.4, 548.6), 56F), t -> List.of(ghostMid(t), rope("slime", t, 0.5)), Set.of()));
-        // ---- 21. it splits in four, every one a place ahead of him
-        l.add(new Take(SPLIT + 4, PERFECTO - 6, "split", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(29.0, y + 3.4, 546.6),
-                new Vec3(34.5, y + 0.9, 549.6), 56F), t -> List.of(ghostMid(t), rope("slime1", t, 0.5)), Set.of()));
-        // ---- 22. "...Perfecto."
+        // ---- 16. it splits in four, every one a place ahead of him
+        l.add(new Take(SPLIT + 4, PERFECTO - 6, "split", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(29.2, y + 3.0, 546.4),
+                new Vec3(33.8, y + 0.9, 549.0), 60F), t -> List.of(ghostMid(t)), Set.of()));
+        // ---- 17. "...Perfecto."
         l.add(new Take(PERFECTO - 6, CLAPS, "perfecto", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(31.0, y + 1.9, 549.0), him(t).add(0, -0.1, 0), 46F),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 23. the doors: the number ends in applause; a trumpeter out for air, mopping his brow; a double take
+        // ---- 18. the doors: the number ends in applause; a trumpeter out for air, mopping his brow; a double take
         l.add(new Take(CLAPS, DOUBLE + 8, "doors", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(16.4, y + 2.2, 558.6),
                 at("trumpeter", t, 0.6).lerp(new Vec3(13.5, y + 2.4, 566.0), 0.25), 54F), t -> List.of(rope("trumpeter", t, 0.75)), Set.of()));
-        // ---- 24. "¿JEFE?! What are you doing out there? Get in here!"
+        // ---- 19. "¿JEFE?! What are you doing out there? Get in here!"
         l.add(new Take(DOUBLE + 8, saidEnd(JEFE) + 2, "jefe", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(13.6, y + 1.5, 560.6),
                 at("trumpeter", t, 0.7), 46F), t -> List.of(rope("trumpeter", t, 0.75)), Set.of()));
-        // ---- 25. at the back of the line, he perks up
-        l.add(new Take(saidEnd(JEFE) + 2, BACKUP + 14, "perk", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(31.4, y + 1.9, 549.6), him(t).add(0, -0.1, 0), 48F),
+        // ---- 20. at the back of the line, he perks up
+        l.add(new Take(saidEnd(JEFE) + 2, BACKUP + 14, "perk", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(31.2, y + 2.9, 549.4), him(t).add(0, -0.1, 0), 48F),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 26. high and wide: back up the line past all of them, chin up
+        // ---- 21. high and wide: back up the line past all of them, chin up
         l.add(new Take(BACKUP + 14, GULL_LOOK - 6, "upline", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(24.0, y + 7.5, 549.0),
                 mid(t).lerp(FinaleSet.VENUE_DOORS.add(0, 1, 0), 0.2), 58F), t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 27. low, the two of them: a look up at the gull on the marquee, his ticket under its feet
+        // ---- 22. low, the two of them: a look up at the gull on the marquee, his ticket under its feet
         l.add(new Take(GULL_LOOK - 6, TOLD - 6, "glare", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(16.6, y + 5.0, 556.6),
                 him(t).lerp(at("gull", t, 0.5), 0.4), 60F), t -> List.of(ghost(t), rope("gull", t, 0.5)), Set.of()));
-        // ---- 28. at the rope, from the doors' side: "See? I told you."
-        l.add(new Take(TOLD - 6, ENTER + 4, "told", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(14.8, y + 1.9, 564.6),
-                him(t).add(0, -0.12, 0), 48F), t -> List.of(ghost(t)), Set.of()));
-        // ---- 29. in he goes with the trumpeter; the doors swing shut on the line; the bouncers look at each other
+        // ---- 23. at the rope, from the doors' side: "See? I told you."
+        l.add(new Take(TOLD - 6, ENTER + 4, "told", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(15.4, y + 2.0, 565.3),
+                him(t).add(0, -0.12, 0), 50F), t -> List.of(ghost(t)), Set.of()));
+        // ---- 24. in he goes with the trumpeter; the doors swing shut on the line; the bouncers look at each other
         l.add(new Take(ENTER + 4, END, "enter", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(13.5, y + 3.0, 550.5), new Vec3(13.5, y + 2.6, 552.5),
                 new Vec3(13.5, y + 2.0, 565.0), k, 56F), t -> List.of(ghostMid(t), rope("bouncerW", t), rope("bouncerE", t)), Set.of()));
     }

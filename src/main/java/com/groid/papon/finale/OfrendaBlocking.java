@@ -440,8 +440,8 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.COAST, "g_wheel");
         // Act III, the line (Rope)
         G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.CHEER, "g_stand")
-                .put(Ofrenda.THUMP, "g_vip").put(Ofrenda.ARRIVE - 4, "g_stand").put(Ofrenda.ROAR - 2, "g_listen").put(Ofrenda.SCARY - 4, "g_snoutpat")
-                .put(Ofrenda.DEFLATE_N, "g_stand").put(Ofrenda.ROPE_GO, "g_vip").put(Ofrenda.ROPE_AT - 4, "g_stand").put(Ofrenda.GULP - 4, "g_flinch").put(Ofrenda.TICKET, "g_present")
+                .put(Ofrenda.THUMP, "g_vip").put(Ofrenda.ARRIVE - 6, "g_stand")
+                .put(Ofrenda.TICKET, "g_present")
                 .put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen").put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.FINALBOSS - 2, "g_ego")
                 .put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle").put(Ofrenda.DROP, "g_plonk").put(Ofrenda.WAIT_LINE - 4, "g_crossed")
                 .put(Ofrenda.SIDLE - 2, "g_sidle").put(Ofrenda.SPLIT - 12, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto").put(Ofrenda.JEFE + 4, "g_perk")

@@ -336,20 +336,23 @@ Creeper is just stupid... it just stands in place", "cheesy", the song "always o
   slam, hop, flap). No mob is given a name card.
 - **Every line answers what is in front of him**, nothing that is not there (no stage out here).
 - **Nobody stands still while something happens to them**: walkers walk with their legs, fliers flap, the band member moves like the band.
-- **The band plays once**, through the walls: one number, low under him, ending in applause; the trumpeter comes out in that pause, and the
-  next number starts as the doors open for Papon.
+- ~~The band plays once~~ **No music** (third pass): Papon is not the finale, he is going TO it: the finale is the four players' concert
+  (he must be there: without the final boss it would not be the finale). Inside is only the crowd waiting.
 - Cut: the Old Creeper and its lines, the carpet of spiders and kobolds ("Permiso"), "In LINE", "I can't see the stage", the swoop over
   the line to the gull.
+
+**Third pass (the user, 2026-12-18: "the skyvern is really bad and it gets exploded into a huge star", "stop with the music", "make the
+scene shorter... cut some things out like the skyvern or the creeper getting onto Papon").** Cut the Skyvern beat and the Nehemoth
+stepping out to roar at him ("Yes, yes. Very scary."): the Nehemoth only stands in line and watches him. No music. Pauses tightened.
 
 | # | Beat | Line |
 |---|---|---|
 | | **Arrival** | |
-| 1 | Wide: the van coasts into the lot, coughing, and dies beside the Skyline. The band through the venue's walls; a line of the pack's mobs from the doors round the corner. | |
+| 1 | Wide: the van coasts into the lot, coughing, and dies beside the Skyline. The crowd inside; a line of the pack's mobs from the doors round the corner. | |
 | 2 | He gets out and sees the Skyline: the four's now, polished, its underglow on. Looks back at his dusty van. Pats its roof. | PAPON: *"Hm. It looks good on them."* |
-| 3 | A cheer inside. He turns to the venue: it has started without him. Straightens up, chin high, and floats past the line toward the doors without a glance at it. Heads turn as he passes. | PAPON: *"Excuse me. Pardon. Final boss, coming through."* |
-| 4 | Near the front, the Nehemoth (From the Shadows) steps into his way and roars in his face (its own roar). He waits it out, unmoved, pats its snout and goes round it. It stares after him. | PAPON: *"Yes, yes. Very scary."* |
+| 3 | A cheer inside. He turns to the venue. Straightens up, chin high, and floats past the line toward the doors without a glance at it. Heads turn as he passes. | PAPON: *"Excuse me. Pardon. Final boss, coming through."* |
 | | **The rope** | |
-| 5 | The doors, the rope, two Mutant Zombie bouncers. As he arrives a Skyvern (Opposing Force) dives low over the line for the doors; the west bouncer smashes it out of the air (its own ground slam) without looking. It lies in a heap. He stops. Swallows. Composes himself. | |
+| 5 | He arrives at the rope: the doors, two Mutant Zombie bouncers. | |
 | 6 | He takes the FINALE ticket out and holds it up to them. A seagull (Alex's Mobs: they steal what you hold) swoops down, snatches it, and flaps up onto the marquee. | PAPON: *"...No. No, no, no..."* |
 | 7 | He turns back to the bouncers, a hand on his chest. They look at each other, then down at him: a little see-through potato with no ticket. Both turn their heads to the back of the line. | PAPON: *"Gentlemen. Papon. The FINAL boss."* |
 | 8 | Nothing. | PAPON: *"I am the FINAL. BOSS. Without me, there IS no finale!"* |
@@ -359,15 +362,14 @@ Creeper is just stupid... it just stands in place", "cheesy", the song "always o
 | 11 | Set down at the very back, behind a huge Slime. Arms crossed. | PAPON: **NEW** *"Fine. I will WAIT."* |
 | 12 | Two seconds. He leans to slip past it on the left: it hops left, into his way. Right: it hops right. He pokes it. It splits in four, and the four hop into line ahead of him. | PAPON: *"...Perfecto."* |
 | | **Rescue** | |
-| 13 | Inside, the number ends: applause. A door opens and the trumpeter steps out for air, mopping his brow, trumpet in hand. He looks down the line... and back again: the boss, at the very back. | |
+| 13 | Inside, the crowd cheers. A door opens and the trumpeter steps out for air, mopping his brow, trumpet in hand. He looks down the line... and back again: the boss, at the very back. | |
 | 14 | He waves him in with both arms. | TRUMPETER: *"¿JEFE?! What are you doing out there? Get in here!"* |
 | 15 | Papon brightens. He floats back up the line, slowly, chin up, past the four slimes and the Nehemoth. At the rope he stops and gives the seagull on the marquee a look. | |
 | 16 | Between the bouncers he looks up at each of them. | PAPON: *"See? I told you."* |
-| 17 | He goes in, an arm round the trumpeter; the next number starts as the doors swing shut. The bouncers look at each other. | |
+| 17 | He goes in, an arm round the trumpeter; a roar inside as the doors swing shut. The bouncers look at each other. | |
 
-**Who moves how.** Bouncers: idle, the slam, a real walk (legs by their speed: the carry walks, it never glides; he hangs from its fist,
-not held in the throw pose, which locks its legs). Nehemoth: walk a step, roar, head follows him. Skyvern: flies (wing beat), slammed,
-heap. Seagull: flaps on the way down and up, lands, pecks at the ticket. Slimes: hop (squish) into his way and into line. Trumpeter: walks
+**Who moves how.** Bouncers: idle, a real walk (legs by their speed: the carry walks, it never glides; he hangs from its fist, not held
+in the throw pose, which locks its legs). Nehemoth: in line, its head follows him. Seagull: flaps on the way down and up, lands, pecks at the ticket. Slimes: hop (squish) into his way and into line. Trumpeter: walks
 out, mops his brow, double take, waves both arms, walks in (new band clips in `gen_band_anims.py`, standing ones: never the floor
 startle). The line: idle, heads turning as he passes. Him: his own clips for each beat.
 
@@ -383,7 +385,7 @@ for the simulator, `act(t)`; props `Rope.props`: stanchions, rope, the doors), t
 `g_sidle` new), moods `OfrendaFace` (`sulky` new), 29 takes `OfrendaCamera.actThree`, cues `Ofrenda.actThree`. The number plays once
 through the walls (`Ofrenda.number`: the song's segments back to back so its ending lands on `CLAPS`, low, under his lines), then the
 intro as he goes in; never a loop. In game `finale/client/LineCast`: each mob a client copy of the pack's own by id; legs from its speed
-(`walkAnimation`), the Mutant Zombies' slam (no animation otherwise, or their legs lock), the Nehemoth's roar, the seagull's wings
+(`walkAnimation`), the Mutant Zombies walking (no animation, or their legs lock), the seagull's wings
 (`flyProgress/flapAmount`) and peck, the slime's squish; the trumpeter's clips `fin_mop/fin_double/fin_wave` (`BandState` FIN_*,
 appended) and his lip sync (`TacoNpc.actorSpeech`). A mob whose act fails logs `[finale] <id> cannot act` once; each cast member logs its
 id and size. The trumpeter's line is `Ofrenda.SAID` (voice `voice.band.finale_jefe` at his pitch, subtitle `speech.papon.band.*`). His

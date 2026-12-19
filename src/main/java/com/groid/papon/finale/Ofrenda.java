@@ -192,35 +192,29 @@ public final class Ofrenda {
      *  the driver's door open), looks from the Skyline to his van and pats its roof (LOOKS, PAT_ROOF): "Hm. It looks good on them." */
     public static final int PARKED = COAST + 70, KEY_OFF = PARKED + 8, OUT = KEY_OFF + 16, OUT_T = 26, LOOKS = OUT + OUT_T + 8,
             PAT_ROOF = LOOKS + 40, LOOKSGOOD = PAT_ROOF + 10;
-    /** A cheer inside (CHEER): he turns to the venue, straightens up and floats off past the line toward the doors (THUMP, over STROLL_T):
-     *  "Excuse me. Pardon. Final boss, coming through." (EXCUSE) */
-    public static final int CHEER = LOOKSGOOD + len("finale_looksgood", 40) + 8, THUMP = CHEER + 26, STROLL_T = 154, EXCUSE = THUMP + 60;
-    /** The Nehemoth steps into his way (STEP_OUT) and roars in his face (ROAR); he waits it out and pats its snout: "Yes, yes. Very scary."
-     *  (SCARY); he goes round it, and it steps back into line (DEFLATE_N). */
-    public static final int ARRIVE = THUMP + STROLL_T, STEP_OUT = ARRIVE - 8, ROAR = ARRIVE + 4, ROAR_T = 44, SCARY = ROAR + ROAR_T + 6,
-            DEFLATE_N = SCARY + len("finale_scary", 44) + 4;
-    /** On to the rope (ROPE_GO, at ROPE_AT). A Skyvern dives at the doors (SKYVERN); the west bouncer slams it out of the air (SWAT), into a
-     *  heap (HEAP); he swallows (GULP). He holds up the FINALE ticket (TICKET); a seagull snatches it (GULL): "...No. No, no, no..." (NONO). */
-    public static final int ROPE_GO = DEFLATE_N + 28, ROPE_AT = ROPE_GO + 52, SKYVERN = ROPE_AT - 10, SWAT = SKYVERN + 56, HEAP = SWAT + 18,
-            GULP = HEAP + 14, TICKET = GULP + 30, GULL = TICKET + 28, NONO = GULL + 4;
+    /** A cheer inside (CHEER): he turns to the venue, straightens up and floats off past the line to the doors (THUMP, over STROLL_T):
+     *  "Excuse me. Pardon. Final boss, coming through." (EXCUSE); at the rope (ARRIVE). He holds up the FINALE ticket (TICKET); a seagull
+     *  snatches it (GULL): "...No. No, no, no..." (NONO). */
+    public static final int CHEER = LOOKSGOOD + len("finale_looksgood", 40) + 8, THUMP = CHEER + 26, STROLL_T = 138, EXCUSE = THUMP + 82,
+            ARRIVE = THUMP + STROLL_T, TICKET = ARRIVE + 32, GULL = TICKET + 28, NONO = GULL + 4;
     /** "Gentlemen. Papon. The FINAL boss." (GENTLEMEN). The bouncers look at each other, down at him, and to the back of the line
      *  (LOOKAT, BACK_LOOK). "I am the FINAL. BOSS. Without me, there IS no finale!" (FINALBOSS) "Do you know who I AM?!" (WHOAMI) */
-    public static final int GENTLEMEN = NONO + len("finale_nono", 40) + 40, LOOKAT = GENTLEMEN + len("finale_gentlemen", 64) + 6,
+    public static final int GENTLEMEN = NONO + len("finale_nono", 40) + 30, LOOKAT = GENTLEMEN + len("finale_gentlemen", 64) + 6,
             BACK_LOOK = LOOKAT + 40, FINALBOSS = BACK_LOOK + 24, WHOAMI = FINALBOSS + len("finale_finalboss", 84) + 8;
     /** The east bouncer picks him up (SCRUFF) and walks him down the line, him hanging from its fist (CARRY, over HAUL_T), and sets him
      *  down at the very back, behind a huge Slime (DROP). */
     public static final int SCRUFF = WHOAMI + len("finale_whoami", 40) + 6, CARRY = SCRUFF + 16, HAUL_T = 124, DROP = CARRY + HAUL_T;
     /** "Fine. I will WAIT." (WAIT_LINE), arms crossed. Two seconds; he leans to slip past it on the left, it hops into his way (SIDLE);
      *  on the right, it hops again (SIDLE2); he slaps it (SLAP): it splits in four (SPLIT), each a place ahead of him. "...Perfecto." */
-    public static final int WAIT_LINE = DROP + 22, SIDLE = WAIT_LINE + len("finale_wait", 36) + 36, SIDLE2 = SIDLE + 30, SLAP = SIDLE2 + 34,
-            SPLIT = SLAP + 5, PERFECTO = SPLIT + 40;
-    /** The number inside ends (CLAPS). A door opens: the trumpeter steps out for air (OUTSIDE), mops his brow (MOP), looks down the line
+    public static final int WAIT_LINE = DROP + 22, SIDLE = WAIT_LINE + len("finale_wait", 36) + 22, SIDLE2 = SIDLE + 30, SLAP = SIDLE2 + 34,
+            SPLIT = SLAP + 5, PERFECTO = SPLIT + 32;
+    /** The crowd inside cheers (CLAPS). A door opens: the trumpeter steps out for air (OUTSIDE), mops his brow (MOP), looks down the line
      *  and back again (DOUBLE): "¿JEFE?! What are you doing out there? Get in here!" (JEFE, his own voice, waving him in). */
-    public static final int CLAPS = PERFECTO + len("finale_perfecto", 28) + 12, OUTSIDE = CLAPS + 34, MOP = OUTSIDE + 26,
-            DOUBLE = MOP + 30, JEFE = DOUBLE + 14;
+    public static final int CLAPS = PERFECTO + len("finale_perfecto", 28) + 12, OUTSIDE = CLAPS + 24, MOP = OUTSIDE + 22,
+            DOUBLE = MOP + 26, JEFE = DOUBLE + 14;
     /** He brightens (BACKUP) and floats back up the line past them all (over UP_T), between the bouncers (TOLD_AT), a look up at the gull on the
      *  marquee (GULL_LOOK): "See? I told you." (TOLD) In he goes (ENTER); the doors swing shut (SHUT). */
-    public static final int BACKUP = JEFE + len("finale_jefe", 72) + 22, UP_T = 120, TOLD_AT = BACKUP + UP_T, GULL_LOOK = TOLD_AT + 2,
+    public static final int BACKUP = JEFE + len("finale_jefe", 72) + 16, UP_T = 104, TOLD_AT = BACKUP + UP_T, GULL_LOOK = TOLD_AT + 2,
             TOLD = GULL_LOOK + 36, ENTER = TOLD + len("finale_told", 34) + 10, SHUT = ENTER + 40;
     public static final int FADE_OUT = SHUT + 20, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
@@ -246,7 +240,7 @@ public final class Ofrenda {
             new Line(ECTO, "finale_ectoplasm"), new Line(COMEON, "finale_comeon"), new Line(RIDE, "finale_ride"),
             new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"),
             // Act III
-            new Line(LOOKSGOOD, "finale_looksgood"), new Line(EXCUSE, "finale_excuse"), new Line(SCARY, "finale_scary"),
+            new Line(LOOKSGOOD, "finale_looksgood"), new Line(EXCUSE, "finale_excuse"),
             new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FINALBOSS, "finale_finalboss"),
             new Line(WHOAMI, "finale_whoami"), new Line(WAIT_LINE, "finale_wait"), new Line(PERFECTO, "finale_perfecto"), new Line(TOLD, "finale_told"));
 
@@ -499,23 +493,13 @@ public final class Ofrenda {
         l.add(new Cue(OUT - 2, "papon:caravan.door_open", "van", 0.8F, 1.0F));
         l.add(new Cue(OUT + OUT_T - 4, "papon:caravan.door_close", "van", 0.7F, 1.0F));
         for (int i = 0; i < 3; i++) l.add(new Cue(PAT_ROOF + 4 + i * 4, "minecraft:block.metal.hit", "van", 0.45F, 1.25F - 0.05F * i));
-        // a cheer inside: it has started without him
+        // a cheer inside: the crowd waiting for the show (theirs: the four players' concert)
         l.add(new Cue(CHEER, "papon:crowd.roar", "venue", 0.45F, 1.0F));
         // the line as he goes by: a hiss, a groan, a cackle
-        l.add(new Cue(EXCUSE + 30, "minecraft:entity.witch.ambient", "rope:witch", 0.4F, 1.0F));
-        l.add(new Cue(EXCUSE + 52, "minecraft:entity.enderman.ambient", "rope:enderman", 0.35F, 1.0F));
-        l.add(new Cue(ARRIVE - 30, "minecraft:entity.spider.ambient", "rope:spider0", 0.35F, 1.5F));
-        // the Nehemoth steps out and roars in his face; the pats; it grumbles back into line
-        l.add(new Cue(STEP_OUT, "minecraft:entity.ravager.step", "rope:nehemoth", 0.6F, 0.9F));
-        l.add(new Cue(ROAR, "minecraft:entity.ravager.roar", "rope:nehemoth", 1.0F, 0.8F));
-        l.add(new Cue(ROAR + 2, "minecraft:entity.ender_dragon.growl", "rope:nehemoth", 0.4F, 1.3F));
-        for (int d : new int[]{len("finale_scary", 44) - 14, len("finale_scary", 44) - 8}) l.add(new Cue(SCARY + d, "minecraft:entity.player.attack.nodamage", "rope:nehemoth", 0.4F, 1.5F));
-        l.add(new Cue(DEFLATE_N, "minecraft:entity.ravager.ambient", "rope:nehemoth", 0.5F, 1.4F));
-        // the Skyvern's dive, slammed out of the air, in a heap
-        l.add(new Cue(SKYVERN + 8, "minecraft:entity.phantom.swoop", "rope:skyvern", 1.0F, 0.8F));
-        l.add(new Cue(SWAT - 2, "minecraft:entity.zombie.attack_iron_door", "rope:bouncerW", 0.9F, 0.6F));
-        l.add(new Cue(SWAT + 1, "minecraft:entity.phantom.hurt", "rope:skyvern", 0.8F, 0.8F));
-        l.add(new Cue(HEAP, "papon:finale.thud", "rope:skyvern", 0.8F, 0.9F));
+        l.add(new Cue(THUMP + 30, "minecraft:entity.witch.ambient", "rope:witch", 0.4F, 1.0F));
+        l.add(new Cue(THUMP + 52, "minecraft:entity.enderman.ambient", "rope:enderman", 0.35F, 1.0F));
+        l.add(new Cue(EXCUSE + 30, "minecraft:entity.spider.ambient", "rope:spider0", 0.35F, 1.5F));
+        l.add(new Cue(EXCUSE + 10, "minecraft:entity.ravager.ambient", "rope:nehemoth", 0.4F, 1.3F));
         // the ticket, the gull, its pecking up on the marquee
         l.add(new Cue(TICKET, "minecraft:item.book.page_turn", "ghost", 0.6F, 1.2F));
         l.add(new Cue(GULL - 14, "minecraft:entity.parrot.fly", "rope:gull", 0.8F, 0.8F));
@@ -535,7 +519,7 @@ public final class Ofrenda {
         l.add(new Cue(SLAP, "minecraft:entity.player.attack.weak", "rope:slime", 0.8F, 1.0F));
         l.add(new Cue(SPLIT - 1, "minecraft:entity.slime.death", "rope:slime", 0.9F, 0.8F));
         for (int i = 0; i < 4; i++) l.add(new Cue(SPLIT + 6 + i * 4, "minecraft:entity.slime.jump", "rope:slime" + i, 0.5F, 1.0F + 0.08F * i));
-        // the number ends: applause; the door, the trumpeter out for air; the next number as he goes in; shut behind him
+        // the crowd inside cheers (the warm-up); the door, the trumpeter out for air; a roar as he goes in; shut behind him
         l.add(new Cue(CLAPS, "papon:crowd.clap", "doors", 0.6F, 1.0F));
         l.add(new Cue(CLAPS + 6, "papon:crowd.roar", "doors", 0.4F, 1.0F));
         l.add(new Cue(OUTSIDE - 4, "minecraft:block.wooden_door.open", "doors", 0.8F, 0.9F));
@@ -546,25 +530,6 @@ public final class Ofrenda {
 
     /** How open the doors are (0..1): from the trumpeter stepping out until they shut behind the two of them. */
     private static float doorsOpen(float t) { return window(t, OUTSIDE - 4, OUTSIDE + 4, SHUT - 14, SHUT); }
-
-    /** The band's number through the walls (Canción del Mariachi's sections in order, gen_song's segments; their lengths in ticks):
-     *  played once, the last of it ending in the applause; then the next number's intro as he goes in. */
-    private static final String[] NUMBER = {"verse1", "verse2", "climax1", "climax2", "ending"};
-    private static final int[] NUMBER_T = {465, 459, 306, 235, 208};
-
-    private static void number(java.util.List<Bed> l) {
-        int at = CLAPS + 2;
-        for (int i = NUMBER.length - 1; i >= 0; i--) {
-            int from = at - NUMBER_T[i], to = at;
-            if (from < COAST + 20) break;
-            String id = NUMBER[i];
-            boolean last = i == NUMBER.length - 1;
-            l.add(new Bed("papon:music.song." + id, from, "doors", t -> 0.22F * window(t, from, from + 3, to - (last ? 30 : 3), to) * duck(t), t -> 1F));
-            at = from;
-        }
-        // the next one, out through the open doors as he goes in, muffled once they shut
-        l.add(new Bed("papon:music.song.intro", ENTER - 16, "doors", t -> (0.12F + 0.5F * doorsOpen(t)) * window(t, ENTER - 16, ENTER - 10, FADE_OUT, FADE_OUT + FADE_T), t -> 1F));
-    }
 
     /** A sound held under a stretch of the scene (CineSound.ramp in game, a loop in the animatic): from {@code from}, its volume
      *  and pitch by the scene's time; {@code at} null: heard in your head, else from that source (Cue's who). */
@@ -596,9 +561,9 @@ public final class Ofrenda {
             new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> (0.45F + 0.35F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, FADE_OUT, FADE_OUT + FADE_T), t -> 1F));
 
     private static java.util.List<Bed> beds(Bed... road) {
-        java.util.List<Bed> l = new java.util.ArrayList<>(java.util.List.of(road));
-        number(l);
-        return java.util.List.copyOf(l);
+        // (2026-12-18, the user: "stop with the music now because papon ISNT the finale, hes going TO the finale": the finale is the
+        // four players' concert) no music in Act III: the crowd inside only
+        return java.util.List.of(road);
     }
 
     /** The van's speed against its cruise, 0..1. */

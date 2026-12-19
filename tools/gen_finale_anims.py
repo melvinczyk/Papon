@@ -1320,7 +1320,7 @@ def g_sidle():
     return a
 
 
-ACT3 = [g_getout, g_cars, g_roofpat, g_vip, g_snoutpat, g_listen, g_flinch, g_present, g_snatched,
+ACT3 = [g_getout, g_cars, g_roofpat, g_vip, g_present, g_snatched,
         g_gentlemen, g_wait, g_ego, g_whoami, g_dangle, g_plonk, g_crossed, g_sidle, g_poke, g_perfecto, g_glare, g_told]
 
 GHOST = [g_stuck, g_entrance, g_pop, g_fly, g_tada, g_preen, g_bow, g_glance, g_glide, g_pat, g_dead, g_vain, g_candle, g_wish, g_blow, g_proud, g_aside,
