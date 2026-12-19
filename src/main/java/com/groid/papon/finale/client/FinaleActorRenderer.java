@@ -19,7 +19,6 @@ import software.bernie.geckolib.util.RenderUtils;
  * No speech bubbles: the scene subtitles.
  */
 public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
-    private static final String[] HATS = {"sombrero", "cap"};
     /** How much of him there is. */
     private static final float ALPHA = com.groid.papon.finale.FinaleLook.GHOST_ALPHA;
 
@@ -46,16 +45,8 @@ public class FinaleActorRenderer extends GeoEntityRenderer<FinaleActorEntity> {
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
         if (!ghost) {
             if (!reRender) actor.flameView = null;
-            int hat = actor.hat();
-            for (int i = 0; i < HATS.length; i++) {
-                int index = i;
-                model.getBone(HATS[i]).ifPresent(bone -> bone.setHidden(hat != index + 1));
-            }
-            // the candle and the taco are the rig's own: shown while held
-            String held = actor.holding();
-            model.getBone("candle").ifPresent(bone -> bone.setHidden(!held.startsWith("candle")));
-            model.getBone("flame").ifPresent(bone -> bone.setHidden(!held.equals("candle")));      // "candle_out": he blew it out
-            model.getBone("taco").ifPresent(bone -> bone.setHidden(!held.equals("taco")));
+            // the hat, and the rig's own candle and taco while held
+            com.groid.papon.finale.Posing.dress(n -> model.getBone(n).orElse(null), actor.hat(), actor.holding());
             float s = actor.size();
             if (!reRender) pose.scale(s, s, s);
         }

@@ -18,7 +18,6 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 
 import javax.annotation.Nullable;
@@ -41,6 +40,8 @@ public class FinaleActorEntity extends TacoNpc {
 
     /** Client: its face this frame (finale/OfrendaFace), set by the scene before it is drawn (client/FinaleFace). */
     @Nullable public transient OfrendaFace.Face face;
+    /** Client: the acting on top of its clip this frame (finale/Acting), set with the face. */
+    @Nullable public transient Acting.Add acting;
     /** Client: where its lit candle's flame was drawn last frame, in the frame's view space (null: no lit candle). */
     @Nullable public transient org.joml.Vector3f flameView;
 
@@ -155,31 +156,21 @@ public class FinaleActorEntity extends TacoNpc {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", (int) Ofrenda.BLEND, this::animate).setSoundKeyframeHandler(this::onSoundCue));
+        controllers.add(new com.groid.cine.perform.ClipController<>(this, "main", (int) Ofrenda.BLEND, this::animate).setSoundKeyframeHandler(this::onSoundCue));
     }
 
     private static final java.util.Set<String> STUCK = new java.util.HashSet<>();
-    private int playedId = -1;
-    private String playedClip = "";
+    /** The scene's time now and when the script has the clip asked for starting (OfrendaScript.dress): where a cold start picks it up. */
+    public transient float sceneTime, clipFrom;
+    private final com.groid.cine.perform.ClipDriver driver = new com.groid.cine.perform.ClipDriver((int) Ofrenda.BLEND);
 
+    /**
+     * The engine's ClipDriver, shared with the simulator's actors (2026-12-18, the user: "none of their limbs move": a controller fallen to
+     * STOPPED is built again).
+     */
     private PlayState animate(AnimationState<FinaleActorEntity> event) {
         String clip = clip();
-        if (clip.isEmpty()) return PlayState.STOP;
-        var ctrl = event.getController();
-        // (2026-12-18, the user: "none of their limbs move") now and then GeckoLib's controller fell to STOPPED on a clip change with
-        // its queue spent, and as the clip asked for equals the one it holds it never built it again: every actor froze in its rest
-        // pose for the rest of the scene. Every clip here loops or holds (a held one ends PAUSED), so STOPPED with a clip is that:
-        // build it again
-        if (ctrl.getAnimationState() == software.bernie.geckolib.core.animation.AnimationController.State.STOPPED) {
-            if (playedId == stateId() && STUCK.add(clip)) com.groid.papon.PaponMod.LOG.warn("[finale] {} controller stopped on {}: restarted", isGhost() ? "ghost" : "mourner", clip);
-            ctrl.forceAnimationReset();
-        }
-        if (playedId != stateId()) {
-            // the same clip asked for again starts over; a new one blends in from the last
-            if (clip.equals(playedClip)) ctrl.forceAnimationReset();
-            playedId = stateId();
-            playedClip = clip;
-        }
-        return event.setAndContinue(RawAnimation.begin().thenPlay((isGhost() ? "animation.papon_finale." : "animation.papon_mourner.") + clip));
+        return driver.drive(event, clip, stateId(), sceneTime - clipFrom, isGhost() ? "animation.papon_finale." : "animation.papon_mourner.",
+                c -> { if (STUCK.add(c)) com.groid.papon.PaponMod.LOG.warn("[finale] {} controller stopped on {}: restarted", isGhost() ? "ghost" : "mourner", c); });
     }
 }

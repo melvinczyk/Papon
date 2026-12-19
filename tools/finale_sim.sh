@@ -13,13 +13,19 @@ CPF=build/finale/sim.classpath
 OUT=build/finale/simclasses
 if [ ! -f "$CPF" ] || [ build.gradle -nt "$CPF" ]; then ./gradlew -q simClasspath; fi
 # the source resources first: the animations, sounds and lang as generated now, not as the last Gradle build copied them
-CP="$OUT:src/main/resources:$(cat "$CPF")"
+# GeckoLib's MoLang values (mclib) ride nested in its jar: the simulator's actors (the engine's GeoSim) need them on the class path
+MCLIB=build/finale/lib/mclib-20.jar
+if [ ! -f "$MCLIB" ]; then mkdir -p build/finale/lib; unzip -o -q -j "$(tr ':' '\n' < "$CPF" | grep -m1 geckolib)" 'META-INF/jarjar/mclib-*.jar' -d build/finale/lib; fi
+CP="$OUT:src/main/resources:$MCLIB:$(cat "$CPF")"
 SRC=(src/main/java/com/groid/papon/finale/Ofrenda.java src/main/java/com/groid/papon/finale/OfrendaBlocking.java
      src/main/java/com/groid/papon/finale/FinaleSet.java src/main/java/com/groid/papon/finale/OfrendaFace.java
      src/main/java/com/groid/papon/finale/OfrendaFx.java src/main/java/com/groid/papon/finale/Road.java
-     src/main/java/com/groid/papon/finale/Rope.java src/main/java/com/groid/papon/finale/FinaleLook.java
+     src/main/java/com/groid/papon/finale/Rope.java src/main/java/com/groid/papon/finale/FinaleLook.java src/main/java/com/groid/papon/finale/Acting.java src/main/java/com/groid/papon/finale/Posing.java
      src/main/java/com/groid/papon/finale/client/OfrendaCamera.java
-     src/test/java/com/groid/papon/finale/OfrendaSimTest.java)
+     src/test/java/com/groid/papon/finale/OfrendaSimTest.java src/test/java/com/groid/papon/finale/FinalePoses.java src/test/java/com/groid/papon/finale/FinaleScene.java)
+# the engine's camera and acting sources, when its checkout is beside this one (newer than the jar while they are worked on)
+ENGINE=../GroidCinematics/CinematicEngine/src/main/java/com/groid/cine
+if [ -d "$ENGINE" ]; then SRC+=("$ENGINE/client/Cam.java" "$ENGINE/client/Frame.java" "$ENGINE/perform/Gaze.java" "$ENGINE/perform/Life.java" "$ENGINE/perform/ClipDriver.java" "$ENGINE"/sim/*.java "$ENGINE"/sim/geo/*.java); fi
 STAMP="$OUT/.stamp"
 mkdir -p "$OUT"
 for f in "${SRC[@]}"; do if [ ! -f "$STAMP" ] || [ "$f" -nt "$STAMP" ]; then NEED=1; fi; done

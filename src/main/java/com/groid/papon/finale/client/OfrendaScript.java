@@ -105,12 +105,13 @@ public final class OfrendaScript {
      * Puts the blocking's clip and prop on an actor copy (a new clip, or the same one started again, plays from its start): {@code next}
      * is its pose {@link com.groid.papon.finale.Ofrenda#BLEND} later, so that the clip, blended into, starts on its tick.
      */
-    private static void dress(FinaleActorEntity a, OfrendaBlocking.Pose now, OfrendaBlocking.Pose next) {
-        OfrendaBlocking.Pose p = next.shown() ? next : now;
-        String clip = p.clip() + "@" + (int) p.clipFrom();
+    private static void dress(FinaleActorEntity a, float time, OfrendaBlocking.Pose now, OfrendaBlocking.Pose next) {
+        a.sceneTime = time;
+        String clip = com.groid.papon.finale.Posing.clipKey(now, next);
         if (!clip.equals(a.getPersistentData().getString("clip"))) {
             a.getPersistentData().putString("clip", clip);
-            a.play(p.clip());
+            a.clipFrom = com.groid.papon.finale.Posing.fromOf(now, next);
+            a.play(com.groid.papon.finale.Posing.clipOf(now, next));
         }
         if (!now.hold().equals(a.holding()) && !a.isGhost()) a.hold(now.hold());
     }
@@ -378,10 +379,11 @@ public final class OfrendaScript {
         for (Map.Entry<Mourner, FinaleActorEntity> e : MOURNERS.entrySet()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
             if (!p.shown()) continue;
-            dress(e.getValue(), p, OfrendaBlocking.mourner(e.getKey(), time + BLEND));
+            dress(e.getValue(), time, p, OfrendaBlocking.mourner(e.getKey(), time + BLEND));
             int from = Actor.light(p.at()), light = LightTexture.pack(Math.max(LightTexture.block(from),
                     Math.min(15, (int) (shine - 0.8 * p.at().distanceTo(g.at())))), LightTexture.sky(from));
             e.getValue().face = OfrendaFace.mourner(e.getKey(), time, cam);
+            e.getValue().acting = com.groid.papon.finale.Acting.mourner(e.getKey(), time);
             Actor.draw(e.getValue(), p.at(), p.yaw(), 1F, time, light, 0F, pose, buffers, cam, null);
             org.joml.Vector3f f = e.getValue().flameView;
             if (f != null) {
@@ -529,8 +531,9 @@ public final class OfrendaScript {
 
     private static void drawGhost(OfrendaBlocking.Pose g, float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
         if (ghost != null && g.shown()) {
-            dress(ghost, g, OfrendaBlocking.ghost(time + BLEND));
+            dress(ghost, time, g, OfrendaBlocking.ghost(time + BLEND));
             ghost.face = OfrendaFace.ghost(time, cam);
+            ghost.acting = com.groid.papon.finale.Acting.ghost(time);
             Actor.draw(ghost, g.at(), g.yaw(), OfrendaBlocking.GHOST_SCALE, time, LightTexture.FULL_BRIGHT, 0F, pose, buffers, cam, null);
         }
         // the ticket's ghost, hanging in the air in front of him

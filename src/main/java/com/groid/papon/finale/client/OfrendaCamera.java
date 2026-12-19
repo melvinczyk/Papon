@@ -1,6 +1,7 @@
 package com.groid.papon.finale.client;
 
 import com.groid.cine.client.Cam;
+import com.groid.cine.client.Frame;
 import com.groid.cine.client.SceneCtx;
 import com.groid.cine.client.Shot;
 import com.groid.cine.client.Storyboard;
@@ -78,109 +79,132 @@ public final class OfrendaCamera {
 
     public static List<Take> takes() {
         List<Take> l = new ArrayList<>();
-        // ---- his photo, filling the frame: half turned away, smirking, a wink (TING); then the camera backs off, straight down the
-        // middle, until the whole ofrenda is in it
+        // (2026-12-19, the revamp: the user found the cinematics "stiff, bland": every shot here is composed by intent (Frame: who, how
+        // big, from which side, how low, where on screen), every camera breathes (drift) and every move eases (between, follow), and
+        // the heads in them turn to what matters (finale/Acting))
+        // ---- his photo, filling the frame, the camera breathing on it; a wink (TING); then it eases back and drifts round and up
+        // until the whole ofrenda is in it, the lot opening out behind
         l.add(new Take(0, PORTRAIT_END, "portrait", Size.INSERT, (c, k, t) -> {
-            float u = ramp(t, PULL, PORTRAIT_END);
-            return Cam.look(new Vec3(4.56, 65.66, 8.42 - 0.12 * ramp(t, OPEN, PULL)).lerp(new Vec3(4.5, 66.3, 11.7), u),
-                    PHOTO_MID.lerp(new Vec3(4.5, 65.35, 7.6), u), Mth.lerp(u, 46F, 56F));
+            Shot near = Cam.look(new Vec3(4.56, 65.66, 8.42 - 0.16 * ramp(t, OPEN, PULL)), PHOTO_MID, 46F);
+            Shot far = Cam.look(new Vec3(3.4, 66.7, 12.2), new Vec3(4.6, 65.3, 7.6), 54F);
+            return Cam.drift(Cam.between(near, far, Cam.k(t, PULL, PORTRAIT_END)), 0.012F + 0.03F * ramp(t, PULL, PORTRAIT_END), t);
         }, t -> List.of(photo()), Set.of()));
-        // ---- the lot at night: wide, a slow push in; the five at the altar, the bearers walking in
-        l.add(new Take(PORTRAIT_END, PLATE_PLACE - 10, "mourners", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(0.9, 66.3, 17.0), new Vec3(1.6, 66.1, 15.8),
-                new Vec3(4.6, 65.0, 9.0), k, 50F), 0.03F, t),
+        // ---- the lot at night: wide and low over the marigolds, craning down and round as the bearers walk in from the dark
+        l.add(new Take(PORTRAIT_END, PLATE_PLACE - 10, "mourners", Size.WIDE, (c, k, t) -> Cam.drift(Cam.between(
+                Cam.look(new Vec3(-0.6, 67.4, 17.6), new Vec3(4.4, 64.9, 9.4), 52F),
+                Cam.look(new Vec3(1.7, 65.6, 15.9), new Vec3(4.7, 65.0, 9.0), 48F), k), 0.06F, t),
                 t -> List.of(altar(), mourner(Mourner.FLAG, t), mourner(Mourner.BIG, t)), Set.of()));
-        // ---- the offerings laid down, from high off the altar's west corner (their faces, three-quarters): the plate, the marigold, the first taco taken back
-        l.add(new Take(PLATE_PLACE - 10, SNACK + 9, "offerings", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(1.3, 66.2, 7.7), new Vec3(1.4, 66.15, 7.75),
-                chest(Mourner.PLATE, t).lerp(chest(Mourner.FLOWER, t), 0.4), k, 40F), t -> List.of(face(Mourner.PLATE, t), mourner(Mourner.FLOWER, t)), Set.of()));
-        // ---- the small one's HONK, the plate's one stuffing its face beside it (turned away from the altar to us, to eat in secret): both faces
-        l.add(new Take(SNACK + 9, SNACK + SNACK_T + 1, "honk", Size.MEDIUM, (c, k, t) -> Cam.dolly(OfrendaBlocking.HONK_CAM.add(0, 1.35, 0), OfrendaBlocking.HONK_CAM.add(-0.1, 1.32, -0.15),
-                chest(Mourner.SMALL, t).lerp(chest(Mourner.PLATE, t), 0.45), k, 46F), t -> List.of(face(Mourner.SMALL, t), face(Mourner.PLATE, t)), Set.of()));
-        // ---- over the five's heads, down the road: the procession of candles coming out of the dark
-        l.add(new Take(SNACK + SNACK_T + 1, W_FLOWER - 6, "procession", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(1.0, 66.6, 8.9), new Vec3(1.1, 66.5, 9.0),
-                new Vec3(4.4, 64.6, 15.0).lerp(new Vec3(4.4, 64.7, 12.4), ramp(t, SNACK + SNACK_T, W_FLOWER - 6)), k, 52F),
+        // ---- the offerings laid down: low, the plate's bearer on the right third, the marigold coming into the left of frame
+        l.add(new Take(PLATE_PLACE - 10, SNACK + 9, "offerings", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(1.15, 66.35, 7.6),
+                new Vec3(1.45, 66.05, 7.85), chest(Mourner.PLATE, t).lerp(chest(Mourner.FLOWER, t), 0.4).add(0, 0.1, 0), Cam.ease(k), 42F), 0.025F, t),
+                t -> List.of(face(Mourner.PLATE, t), mourner(Mourner.FLOWER, t)), Set.of()));
+        // ---- the small one's HONK, the plate's one stuffing its face beside it: a two-shot from their level, the lens punching in on
+        // the honk
+        l.add(new Take(SNACK + 9, SNACK + SNACK_T + 1, "honk", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.punch(Cam.dolly(
+                OfrendaBlocking.HONK_CAM.add(0, 1.2, 0), OfrendaBlocking.HONK_CAM.add(-0.15, 1.15, -0.25),
+                chest(Mourner.SMALL, t).lerp(chest(Mourner.PLATE, t), 0.45).add(0, 0.15, 0), Cam.ease(k), 46F), t, HONK + 16, 7F), 0.025F, t),
+                t -> List.of(face(Mourner.SMALL, t), face(Mourner.PLATE, t)), Set.of()));
+        // ---- over the five's heads, down the road: the candles coming out of the dark, the camera following them in, a little late
+        l.add(new Take(SNACK + SNACK_T + 1, W_FLOWER - 6, "procession", Size.WIDE, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.look(
+                new Vec3(0.8, 66.75, 8.7).lerp(new Vec3(1.3, 66.45, 9.3), Cam.ease(Cam.k(u, SNACK + SNACK_T, W_FLOWER))),
+                chest(Mourner.CANDLE4, u).lerp(chest(Mourner.CANDLE1, u), 0.5).add(0, -0.3, 0), 50F), t, 3F, 9F), 0.05F, t),
                 t -> List.of(mourner(Mourner.CANDLE1, t), mourner(Mourner.CANDLE4, t)), Set.of()));
-        // ---- the one-upping: the marigold's throws itself across the altar's step...
-        l.add(new Take(W_FLOWER - 6, W_BIG - 4, "drape", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(1.55, 64.95, 8.35),
-                new Vec3(1.7, 64.92, 8.4), chest(Mourner.FLOWER, t).add(0, -0.1, -0.3), k, 46F), 0.04F, t),
+        // ---- the one-upping: the marigold's throws itself across the altar's step (low, tilted with it)...
+        l.add(new Take(W_FLOWER - 6, W_BIG - 4, "drape", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dutch(Cam.dolly(new Vec3(1.55, 64.85, 8.35),
+                new Vec3(1.8, 64.8, 8.45), chest(Mourner.FLOWER, t).add(0, -0.1, -0.3), Cam.ease(k), 46F), -6F), 0.04F, t),
                 t -> List.of(mourner(Mourner.FLOWER, t)), Set.of()));
-        // ...the big one howls on its knees, the small one windmills
-        l.add(new Take(W_BIG - 4, W_BACK - 4, "outdo", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(5.3, 65.6, 8.35), new Vec3(5.15, 65.55, 8.4),
-                chest(Mourner.BIG, t).lerp(chest(Mourner.SMALL, t), 0.45), k, 50F), 0.03F, t),
+        // ...the big one howls on its knees, the small one windmills: from down low, looking up at the big one's despair
+        l.add(new Take(W_BIG - 4, W_BACK - 4, "outdo", Size.MEDIUM, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(5.35, 64.95, 8.25), new Vec3(5.2, 64.9, 8.45),
+                chest(Mourner.BIG, t).lerp(chest(Mourner.SMALL, t), 0.4).add(0, 0.25, 0), Cam.ease(k), 52F), 0.03F, t),
                 t -> List.of(mourner(Mourner.BIG, t), mourner(Mourner.SMALL, t)), Set.of()));
-        // ---- all twelve howling at the sky, the camera shaking with it; one after another they stop dead and look up
-        l.add(new Take(W_BACK - 4, TRACK, "crescendo", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(0.6, 66.9, 8.4),
-                new Vec3(0.75, 66.8, 8.5), new Vec3(4.9, 64.85, 10.6), k, 54F), 0.03F + 0.04F * Cam.window(t, CRESCENDO, CRESCENDO + 10, NOTICE - 10, NOTICE), t),
-                t -> List.of(mourner(Mourner.BIG, t), mourner(Mourner.FLAG, t), mourner(Mourner.CANDLE1, t), mourner(Mourner.PLATE, t)), Set.of()));
-        // ---- a ticket drifts down out of the night, like a leaf: from behind the candles, every head following it
-        l.add(new Take(TRACK, INSERT, "leaf", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(5.2, 65.9, 13.4),
-                OfrendaBlocking.ticket(t).at().lerp(FinaleSet.PHOTO.add(0, 0.4, 0), ramp(t, TICKET_LAND - 30, TICKET_LAND) * 0.5),
-                Mth.lerp(ramp(t, TRACK, TICKET_LAND), 48F, 38F)), t -> List.of(ticket(t)), Set.of()));
-        // ---- insert: FINALE. The candles flare blue, and the camera tilts up off the ticket to his photo: the shut eye opens; he
-        // glances one way, the other, and winks
+        // ---- all twelve howling at the sky (the middle one leads the frame: the big one has had its shot): high, the camera arcing round them, shaking with it; one after another they stop dead
+        l.add(new Take(W_BACK - 4, TRACK, "crescendo", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.bank(u -> Cam.look(
+                new Vec3(0.2, 67.2, 9.2).lerp(new Vec3(0.9, 66.8, 7.4), Cam.ease(Cam.k(u, W_BACK - 4, TRACK))), new Vec3(4.9, 64.85, 10.6), 54F), t, 5F),
+                0.03F + 0.05F * Cam.window(t, CRESCENDO, CRESCENDO + 10, NOTICE - 10, NOTICE), t),
+                t -> List.of(mourner(Mourner.CANDLE1, t), mourner(Mourner.BIG, t), mourner(Mourner.FLAG, t), mourner(Mourner.PLATE, t)), Set.of()));
+        // ---- a ticket drifts down out of the night, like a leaf: from behind the candles, the camera catching it up a beat late
+        l.add(new Take(TRACK, INSERT, "leaf", Size.WIDE, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.look(new Vec3(5.2, 65.9, 13.4),
+                OfrendaBlocking.ticket(u).at().lerp(FinaleSet.PHOTO.add(0, 0.4, 0), ramp(u, TICKET_LAND - 30, TICKET_LAND) * 0.5),
+                Mth.lerp(ramp(u, TRACK, TICKET_LAND), 48F, 38F)), t, 0F, 5F), 0.03F, t), t -> List.of(ticket(t)), Set.of()));
+        // ---- insert: FINALE. The candles flare blue; the camera eases up off the ticket to his photo: the shut eye opens; he glances
+        // one way, the other, and winks
         l.add(new Take(INSERT, LEAN_IN, "insert", Size.INSERT, (c, k, t) -> {
-            float u = ramp(t, GLOW + 1, GLOW + 13);
-            Vec3 low = FinaleSet.TICKET.add(0, 0.85, 0.72).lerp(FinaleSet.TICKET.add(0, 0.72, 0.6), ramp(t, INSERT, GLOW));
-            return Cam.look(low.lerp(new Vec3(4.56, 65.68, 8.42 - 0.14 * ramp(t, EYE_OPEN, LEAN_IN)), u), FinaleSet.TICKET.add(0, 0.02, -0.05).lerp(PHOTO_MID, u),
-                    Mth.lerp(u, 38F, 46F));
+            Vec3 low = FinaleSet.TICKET.add(0, 0.85, 0.72).lerp(FinaleSet.TICKET.add(0, 0.72, 0.6), Cam.ease(Cam.k(t, INSERT, GLOW)));
+            Shot a = Cam.look(low, FinaleSet.TICKET.add(0, 0.02, -0.05), 38F);
+            Shot b = Cam.look(new Vec3(4.56, 65.68, 8.42 - 0.16 * ramp(t, EYE_OPEN, LEAN_IN)), PHOTO_MID, 46F);
+            return Cam.drift(Cam.between(a, b, Cam.k(t, GLOW + 1, GLOW + 15)), 0.01F, t);
         }, t -> List.of(t < GLOW + 7 ? ticket(t) : photo()), Set.of()));
         // ---- what the photo sees: all of them crowding in on it, closer, closer; the frame starts to rattle
-        l.add(new Take(LEAN_IN, RISE, "lean", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(4.45, 65.95, 7.75), new Vec3(4.45, 65.9, 7.95),
-                new Vec3(4.45, 64.95, 10.0), k, 66F), 0.02F + 0.05F * ramp(t, RATTLE, RATTLE + 6), t),
+        l.add(new Take(LEAN_IN, RISE, "lean", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(4.45, 65.95, 7.67), new Vec3(4.45, 65.9, 7.92),
+                new Vec3(4.45, 64.95, 10.0), 0.4F + 0.6F * Cam.ease(k), 66F), 0.02F + 0.05F * ramp(t, RATTLE, RATTLE + 6), t),
                 t -> List.of(face(Mourner.CANDLE1, t), face(Mourner.BIG, t), face(Mourner.FLOWER, t)), Set.of()));
-        // ---- his head comes out of the photo, his arms... and he sticks at the hips
-        l.add(new Take(RISE, STUCK_LINE - 3, "rise", Size.WIDE, (c, k, t) -> Cam.dolly(new Vec3(1.0, 66.9, 11.2), new Vec3(1.1, 66.85, 11.0),
-                PHOTO_MID.add(0, 0.05, 0.4), k, 48F), t -> List.of(photo()), Set.of("ghost")));
-        // ---- "One moment, please! ...I am making an ENTRANCE!", over their hats
-        l.add(new Take(STUCK_LINE - 3, POP, "stuck", Size.CLOSE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(4.3, 66.05, 10.75), new Vec3(4.35, 66.0, 10.3),
-                OfrendaBlocking.face(t).add(0, -0.15, 0), k, 42F), 0.02F, t), t -> List.of(ghost(t)), Set.of()));
+        // ---- his head comes out of the photo, his arms... and he sticks at the hips: low and from the side, pushing in
+        l.add(new Take(RISE, STUCK_LINE - 3, "rise", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(1.2, 65.2, 11.0), new Vec3(1.7, 65.25, 10.3),
+                PHOTO_MID.add(0, 0.35, 0.4), Cam.ease(k), 50F), 0.02F, t), t -> List.of(photo()), Set.of("ghost")));
+        // ---- "One moment, please! ...I am making an ENTRANCE!": a close-up from a little below, him on the left third looking into
+        // the room he is talking to, their hats soft in the foreground
+        l.add(new Take(STUCK_LINE - 3, POP, "stuck", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.push(
+                Frame.on(OfrendaBlocking.face(u), 0F).height(1.55).angle(-24).tilt(9).place(-0.3F, 0.12F).fov(42).shot(),
+                0.35 * Cam.ease(Cam.k(u, STUCK_LINE, POP))), t, 5F, 3F), 0.02F, t), t -> List.of(ghost(t)), Set.of()));
         // ---- POP: out like a cork in a blast of light, over their heads, up past the roof, round against the moon: one shot from the
-        // road, the camera swinging after him
-        l.add(new Take(POP, LAND - 3, "pop", Size.WIDE, (c, k, t) -> {
-            Vec3 aim = OfrendaBlocking.middle(t).add(OfrendaBlocking.middle(t - 3)).add(OfrendaBlocking.middle(t - 6)).scale(1 / 3.0);
-            aim = new Vec3(4.5, 65.6, 8.2).lerp(aim, ramp(t, POP + 3, POP + 14));
-            return Cam.handheld(Cam.look(new Vec3(3.9, 65.0, 21.5), aim, Mth.lerp(ramp(t, POP, POP + 16), 42F, 52F)),
-                    0.03F + 0.12F * (1 - ramp(t, POP, POP + 14)), t);
-        }, t -> List.of(t < POP + 4 ? photo() : ghostMid(t)), Set.of("ghost")));
-        // ---- TA-DA. Dead still, dead centre, low. He holds it. Crickets. Only his eyes move
-        l.add(new Take(LAND - 3, HUSH + 32, "tada", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(4.5, 65.45, 15.0), new Vec3(4.5, 65.85, 10.4), 42F),
+        // road, the camera whipping after him, lagging, leaning into the turn
+        l.add(new Take(POP, LAND - 3, "pop", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.bank(u -> {
+            Vec3 aim = new Vec3(4.5, 65.6, 8.2).lerp(OfrendaBlocking.middle(u), ramp(u, POP + 2, POP + 10));
+            return Cam.look(new Vec3(3.9, 65.0, 21.5).lerp(new Vec3(4.6, 64.8, 19.0), Cam.ease(Cam.k(u, POP, LAND))), aim,
+                    Mth.lerp(ramp(u, POP, POP + 16), 42F, 54F));
+        }, t, 6F).withCut(false), 0.02F + 0.12F * (1 - ramp(t, POP, POP + 14)), t), t -> List.of(t < POP + 4 ? photo() : ghostMid(t)), Set.of("ghost")));
+        // ---- TA-DA. Low, heroic, dead centre; the camera creeps in on him while he holds it. Crickets. Only his eyes move
+        l.add(new Take(LAND - 3, HUSH + 32, "tada", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(
+                Frame.on(OfrendaBlocking.face(LAND), 0F).height(3.7).angle(0).tilt(14).place(0F, 0.02F).fov(42).shot(), 0.7 * Cam.ease(k)), 0.015F, t),
                 t -> List.of(ghostMid(t)), Set.of()));
-        // ---- them, from where he is: not one of them has moved
-        l.add(new Take(HUSH + 32, TADA2 - 10, "gawk", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(4.7, 66.2, 9.8), new Vec3(4.95, 64.85, 12.4), 50F),
+        // ---- them, from where he is, over his shoulder: not one of them has moved
+        l.add(new Take(HUSH + 32, TADA2 - 10, "gawk", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(new Vec3(4.7, 66.2, 9.8),
+                new Vec3(4.95, 64.85, 12.4), 50F), 0.02F, t),
                 t -> List.of(face(Mourner.CANDLE1, t), face(Mourner.CANDLE2, t), face(Mourner.CANDLE3, t)), Set.of("ghost")));
-        // ---- ...the brows; a second, smaller "ta-da?"
-        l.add(new Take(TADA2 - 10, SHOCK - 2, "tada2", Size.CLOSE, (c, k, t) -> Cam.dolly(new Vec3(4.5, 66.05, 13.95), new Vec3(4.5, 66.05, 13.75),
-                OfrendaBlocking.face(t).add(0, -0.15, 0), k, 42F), t -> List.of(ghost(t)), Set.of()));
-        // ---- all twelve scream at once; the small one into the big one's arms
-        l.add(new Take(SHOCK - 2, APPLAUSE - 5, "shock", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.dolly(new Vec3(1.6, 67.1, 15.6), new Vec3(1.8, 66.95, 15.2),
-                new Vec3(5.0, 65.1, 10.6), k, 52F), 0.02F + 0.09F * Cam.window(t, SHOCK, SHOCK + 2, SHOCK + 8, SHOCK + 22), t),
+        // ---- ...the brows; a second, smaller "ta-da?": closer, on the right third now, a little from above (smaller)
+        l.add(new Take(TADA2 - 10, SHOCK - 2, "tada2", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(
+                Frame.on(OfrendaBlocking.face(TADA2), 0F).height(2.5).angle(18).tilt(-6).place(0.25F, 0.02F).fov(42).shot(), 0.25 * Cam.ease(k)), 0.015F, t),
+                t -> List.of(ghost(t)), Set.of()));
+        // ---- all twelve scream at once; the small one into the big one's arms: the camera jolted back with them
+        l.add(new Take(SHOCK - 2, APPLAUSE - 5, "shock", Size.WIDE, (c, k, t) -> Cam.handheld(Cam.punch(Cam.push(Cam.look(new Vec3(1.6, 67.1, 15.6),
+                new Vec3(5.0, 65.1, 10.6), 62F), -0.8 * Cam.ease(Cam.k(t, SHOCK, SHOCK + 10))), t, SHOCK, -8F),
+                0.02F + 0.1F * Cam.window(t, SHOCK, SHOCK + 2, SHOCK + 8, SHOCK + 22), t),
                 t -> List.of(ghostMid(t), mourner(Mourner.SMALL, t), mourner(Mourner.FLAG, t), mourner(Mourner.CANDLE1, t)), Set.of()));
-        // ---- the screaming is an ovation: "Oh, thank you! Thank you! Please... no applause."
-        l.add(new Take(APPLAUSE - 5, BOW, "applause", Size.CLOSE, (c, k, t) -> Cam.dolly(new Vec3(4.1, 66.15, 13.95), new Vec3(4.15, 66.1, 13.6),
-                OfrendaBlocking.face(t).add(0, -0.2, 0), k, 42F), t -> List.of(ghost(t)), Set.of()));
-        // ---- the grand bow; the big one goes over backwards, the small one dropped
-        l.add(new Take(BOW, SWOOP1 - 1, "bow", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(3.0, 66.9, 14.8), new Vec3(3.1, 66.85, 14.5),
-                OfrendaBlocking.middle(t).lerp(chest(Mourner.BIG, BOW), 0.45), k, 50F), t -> List.of(ghostMid(t), mourner(Mourner.SMALL, t)), Set.of("ghost")));
-        // ---- there, there: a pat on the small one's head... his hand goes clean through it. Twice
-        l.add(new Take(SWOOP1 - 1, DEAD - 8, "pat", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(6.75, 65.6, 13.1), new Vec3(6.75, 65.55, 12.9),
-                new Vec3(6.45, 65.3, 9.5), k, 46F),
+        // ---- the screaming is an ovation: "Oh, thank you! Thank you! Please... no applause.": the camera arcs round him as he basks
+        l.add(new Take(APPLAUSE - 5, BOW, "applause", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.follow(u -> Frame.on(OfrendaBlocking.face(u), 0F)
+                .height(2.5).angle(Mth.lerp(Cam.ease(Cam.k(u, APPLAUSE - 5, BOW)), 30F, 8F)).tilt(7).place(-0.22F, 0.0F).fov(42).shot(), t, 4F, 2F),
+                0.015F, t), t -> List.of(ghost(t)), Set.of()));
+        // ---- the grand bow, side on, from a little above: behind him the big one goes over backwards, the small one dropped
+        l.add(new Take(BOW, SWOOP1 - 1, "bow", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(1.2, 66.6, 12.6), new Vec3(1.35, 66.5, 12.3),
+                OfrendaBlocking.middle(BOW).lerp(chest(Mourner.BIG, BOW), 0.45), Cam.ease(k), 52F), 0.02F, t),
+                t -> List.of(ghostMid(t), mourner(Mourner.SMALL, t)), Set.of("ghost")));
+        // ---- there, there: a pat on the small one's head... his hand goes clean through it. Twice. The camera eases after him
+        l.add(new Take(SWOOP1 - 1, DEAD - 8, "pat", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.look(
+                new Vec3(6.75, 65.6, 13.1).lerp(new Vec3(6.75, 65.5, 12.85), Cam.ease(Cam.k(u, SWOOP1, DEAD))),
+                new Vec3(6.45, 65.3, 9.5).lerp(OfrendaBlocking.middle(u).lerp(chest(Mourner.SMALL, u), 0.5), 0.35), 46F), t, 4F, 6F), 0.02F, t),
                 t -> t < SWOOP1 + 6 ? List.of(face(Mourner.SMALL, t)) : List.of(ghostMid(t), face(Mourner.SMALL, t)), Set.of("mourners")));
-        // ---- "Huh... I am dead." A beat. "...And I STILL look fantastic!"
-        l.add(new Take(DEAD - 8, SWOOP2 + 9, "dead", Size.CLOSE, (c, k, t) -> Cam.dolly(by(DEAD + 6, 3.3, -0.2, 2.15), by(DEAD + 6, 2.9, -0.15, 2.1),
-                OfrendaBlocking.face(t).add(0, -0.15, 0), k, 42F), t -> List.of(ghost(t)), Set.of("mourners")));
-        // ---- "A candle? For ME? Oh... you shouldn't have!": him and it, eye to eye
-        l.add(new Take(SWOOP2 + 9, WISH - 2, "candle", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(8.75, 65.95, 10.35), new Vec3(8.55, 65.9, 10.45),
-                OfrendaBlocking.CANDLE_SPOT.lerp(OfrendaBlocking.mourner(OfrendaBlocking.CANDLE_FAN, CANDLE).at(), 0.45).add(0, 1.3, 0), k, 50F),
+        // ---- "Huh... I am dead.": a slow push into his face. A beat. "...And I STILL look fantastic!": the lens punches in
+        l.add(new Take(DEAD - 8, SWOOP2 + 9, "dead", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.dolly(by(DEAD + 6, 3.4, -0.35, 2.05),
+                by(DEAD + 6, 2.85, -0.25, 2.1), OfrendaBlocking.face(t).add(0, -0.12, 0), Cam.ease(Cam.k(t, DEAD - 8, FANTASTIC)), 42F), t, FANTASTIC + 2, 5F), 0.015F, t),
+                t -> List.of(ghost(t)), Set.of("mourners")));
+        // ---- "A candle? For ME? Oh... you shouldn't have!": the two of them nose to nose, side on
+        l.add(new Take(SWOOP2 + 9, WISH - 2, "candle", Size.MEDIUM, (c, k, t) -> {
+            Vec3 him = OfrendaBlocking.face(CANDLE + 4), fan = OfrendaBlocking.eyes(OfrendaBlocking.CANDLE_FAN, CANDLE + 4);
+            Vec3 mid = him.lerp(fan, 0.5).add(0, -0.15, 0);
+            return Cam.drift(Cam.dolly(new Vec3(9.9, 66.2, 9.7), new Vec3(9.45, 66.05, 9.95), mid, Cam.ease(k), 50F), 0.02F, t);
+        },
                 t -> List.of(ghostMid(t), face(OfrendaBlocking.CANDLE_FAN, t)), Set.of("mourners")));
-        // ---- the wish, the breath, out
-        l.add(new Take(WISH - 2, BLOWN + 8, "wish", Size.CLOSE, (c, k, t) -> Cam.dolly(new Vec3(8.3, 65.95, 10.75), new Vec3(8.15, 65.95, 10.8),
-                OfrendaBlocking.CANDLE_SPOT.add(0.35, 1.75, 0.2), k, 36F), t -> List.of(ghost(t)), Set.of("mourners")));
-        // ---- it looks at the smoke. At him. And goes over
-        l.add(new Take(BLOWN + 8, CFAINT_LANDS + 4, "smoke", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(7.75, 65.35, 10.95),
-                OfrendaBlocking.mourner(OfrendaBlocking.CANDLE_FAN, CANDLE).at().add(-0.1, 0.8, 0), 44F),
+        // ---- the wish, the breath, out: an extreme close-up, creeping in
+        l.add(new Take(WISH - 2, BLOWN + 8, "wish", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(8.3, 65.95, 10.75), new Vec3(8.05, 65.95, 10.82),
+                OfrendaBlocking.CANDLE_SPOT.add(0.35, 1.75, 0.2), Cam.ease(k), 36F), 0.01F, t), t -> List.of(ghost(t)), Set.of("mourners")));
+        // ---- it looks at the smoke. At him. And goes over: from down low with it, the camera dropping with the fall
+        l.add(new Take(BLOWN + 8, CFAINT_LANDS + 4, "smoke", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(new Vec3(7.75, 65.35, 10.95),
+                OfrendaBlocking.mourner(OfrendaBlocking.CANDLE_FAN, CANDLE).at().add(-0.1, 0.8 - 0.3 * Cam.ease(Cam.k(t, CFAINT, CFAINT_LANDS)), 0), 44F), 0.015F, t),
                 t -> List.of(face(OfrendaBlocking.CANDLE_FAN, t)), Set.of("ghost")));
-        // ---- "It happens. I have that effect on people." (and a wink to us)
-        l.add(new Take(CFAINT_LANDS + 4, SPOT, "effect", Size.CLOSE, (c, k, t) -> Cam.dolly(by(EFFECT + 4, 3.3, -0.5, 2.2), by(EFFECT + 4, 3.0, -0.4, 2.12),
-                OfrendaBlocking.face(t).add(0, -0.15, 0), k, 42F), t -> List.of(ghost(t)), Set.of("mourners")));
+        // ---- "It happens. I have that effect on people." To us: straight down the lens, the wink punched
+        l.add(new Take(CFAINT_LANDS + 4, SPOT, "effect", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.dolly(by(EFFECT + 4, 3.3, -0.5, 2.2),
+                by(EFFECT + 4, 2.95, -0.4, 2.12), OfrendaBlocking.face(t).add(0, -0.15, 0), Cam.ease(k), 42F), t, WINK_AT, 4F), 0.015F, t),
+                t -> List.of(ghost(t)), Set.of("mourners")));
         // ---- the glint on the altar: "Oh? A ticket... for me?"; he glides over and calls it up out of itself
         l.add(new Take(SPOT, READ - 2, "spot", Size.MEDIUM, (c, k, t) -> Cam.dolly(new Vec3(7.8, 66.2, 8.35), new Vec3(7.55, 66.1, 8.35),
                 OfrendaBlocking.middle(t).add(-0.2, 0.1, -0.25), k, 46F), t -> List.of(ghostMid(t)), Set.of("mourners")));

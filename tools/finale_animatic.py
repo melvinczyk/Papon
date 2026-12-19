@@ -494,7 +494,7 @@ class Rig:
             out[k, i] = ch.at(t)
         return out
 
-    def pose(self, clip, secs, hidden=(), face=None, before=None, blend=1.0):
+    def pose(self, clip, secs, hidden=(), face=None, before=None, blend=1.0, act=None):
         """Bone matrices (geo px) and whether each is drawn. {@code before}: the pose (clip, secs) it blends from, GeckoLib's way.
         {@code face}: bone -> the nine channels OfrendaFace set, which replace the clip's, as client/FinaleFace does."""
         L = self.local(clip, secs)
@@ -503,11 +503,34 @@ class Rig:
         for n, f in (face or {}).items():
             if n in self.index:
                 L[:, self.index[n]] = np.array(f, float).reshape(3, 3)
+        for n, r in (act or {}).items():          # finale/Acting: added to the clip's rotation (client/FinaleFace)
+            if n in self.index:
+                L[0, self.index[n]] += np.array(r, float)
         hide = np.zeros(len(self.names), bool)
         for n in hidden:
             if n in self.index:
                 hide[self.index[n]] = True
         return R.hierarchy(self.parent, self.pivot, L[0] + self.rest, L[1], L[2], hide)
+
+    def pose_game(self, ch, hid, names, hidden=()):
+        """Bone matrices from GeckoLib's own bone values (Poses.get): its rotation (radians, rest included; X and Y mirrored) and offset
+        (X mirrored) back into the rig's terms."""
+        Rr, P, Sc = np.zeros((len(self.names), 3)), np.zeros((len(self.names), 3)), np.ones((len(self.names), 3))
+        Rr[:] = self.rest
+        hide = np.zeros(len(self.names), bool)
+        for j, n in enumerate(names):
+            i = self.index.get(n)
+            if i is None:
+                continue
+            c = ch[j]
+            Rr[i] = np.degrees([-c[0], -c[1], c[2]])
+            P[i] = (-c[3], c[4], c[5])
+            Sc[i] = c[6:9]
+            hide[i] = hid[j]
+        for n in hidden:
+            if n in self.index:
+                hide[self.index[n]] = True
+        return R.hierarchy(self.parent, self.pivot, Rr, P, Sc, hide)
 
     def world(self, entity, M, vis):
         """(P, UV, shade) of the posed rig's faces; entity = T(at) Ry(180-yaw) S(scale)."""
@@ -521,6 +544,42 @@ class Rig:
     def pivot_game(self, name):
         p = self.pivot[self.index[name]]
         return (-p[0], p[1], p[2])
+
+
+class Poses:
+    """The actors as GeckoLib itself posed them (the simulator's act1_poses: the engine's GeoSim/PoseTrack, the game's own clip driver,
+    faces and acting), so the animatic's limbs are the game's. Absent (an old run, --no-poses): the clips are evaluated here instead."""
+
+    def __init__(self, out=OUT, prefix='act1'):
+        j = json.load(open(os.path.join(out, prefix + '_poses.json')))
+        self.bin = np.memmap(os.path.join(out, prefix + '_poses.bin'), np.uint8, 'r')
+        self.rigs, self.actors = j['rigs'], [(a['id'], a['rig']) for a in j['actors']]
+        self.frames = {round(f[0] * 2): (f[1], f[2]) for f in j['frames']}
+
+    def get(self, t, who):
+        """(rot (rad), pos (px), scale, hidden) per bone in GeckoLib's terms and the rig's bone names, or None."""
+        f = self.frames.get(round(t * 2))
+        if not f:
+            return None
+        off, n = f
+        for _ in range(n):
+            k = int(self.bin[off]) | int(self.bin[off + 1]) << 8
+            rig = self.actors[k][1]
+            nb = len(self.rigs[rig])
+            size = 4 + nb * 19
+            if self.actors[k][0] == who:
+                ch = np.frombuffer(self.bin[off + 4:off + 4 + nb * 18].tobytes(), '<f2').astype(float).reshape(nb, 9)
+                hid = np.asarray(self.bin[off + 4 + nb * 18:off + size]) > 0
+                return ch, hid, self.rigs[rig]
+            off += size
+        return None
+
+
+def load_poses():
+    try:
+        return Poses()
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 # ---------------------------------------------------------------- the altar's props (meshes/finale_*.json)
@@ -704,6 +763,7 @@ class Scene:
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
         self.blends = self.transitions()
+        self.poses = None if os.environ.get('PAPON_NO_POSES') else load_poses()
         try:
             self.font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(12, H // 24))
             self.small = ImageFont.truetype('/System/Library/Fonts/Menlo.ttc', max(9, H // 40))
@@ -724,13 +784,18 @@ class Scene:
                     seq.append((a['clipFrom'], a['clip'], (last[1], max(0, a['clipFrom'] - BLEND - last[0]) / 20) if last else None))
         return out
 
-    def posed(self, rig, name, a, t, hidden=(), face=None):
-        """The actor's pose as the game has it at t: a new clip is asked for BLEND ticks early and blended into until its start."""
+    def posed(self, rig, name, a, t, hidden=(), face=None, act=None):
+        """The actor's pose as the game has it at t: GeckoLib's own (the simulator's act1_poses), else evaluated here: a new clip is asked for
+        BLEND ticks early and blended into until its start."""
+        if self.poses is not None:
+            got = self.poses.get(t, name)
+            if got is not None:
+                return rig.pose_game(*got, hidden=hidden)
         seq = self.blends.get(name, ())
         nxt = next((s for s in seq if s[0] - BLEND <= t < s[0] and s[2]), None)
         if nxt:
-            return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND)
-        return rig.pose(a['clip'], max(0, t - a['clipFrom']) / 20, hidden, face)
+            return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND, act)
+        return rig.pose(a['clip'], max(0, t - a['clipFrom']) / 20, hidden, face, act=act)
 
     def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1)):
         mesh = self.meshes[name]
@@ -860,7 +925,7 @@ class Scene:
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
         if g['shown']:
-            M, vis = self.posed(self.ghost, 'ghost', g, t, face=fr.get('ghostFace'))
+            M, vis = self.posed(self.ghost, 'ghost', g, t, face=fr.get('ghostFace'), act=fr.get('act', {}).get('ghost'))
             E = T(*g['at']) @ Ry(180 - g['yaw']) @ Rx(g.get('pitch', 0)) @ Rz(g.get('roll', 0)) @ S(g['scale'])
             P, UV, shade = self.ghost.world(E, M, vis)
             # he shines on his own (FinaleActorRenderer lights him fully); his faces keep a little of their shade
@@ -906,7 +971,7 @@ class Scene:
             held = m.get('hold') or ''
             hidden = {1: ('cap',), 2: ('sombrero',)}.get(m['hat'], ('sombrero', 'cap'))
             hidden += tuple(b for b in ('candle', 'taco') if b != held.split('_')[0]) + (('flame',) if held != 'candle' else ())
-            M, vis = self.posed(self.mourner, name, m, t, hidden, fr.get('mournerFaces', {}).get(name))
+            M, vis = self.posed(self.mourner, name, m, t, hidden, fr.get('mournerFaces', {}).get(name), fr.get('act', {}).get(name))
             E = T(*m['at']) @ Ry(180 - m['yaw'])
             P, UV, shade = self.mourner.world(E @ S(m['size']), M, vis)
             lv = block_level(np.array(m['at']) + [0, 0.5, 0])[0]
@@ -1169,7 +1234,7 @@ def pcm(path, pitch=1.0):
     y = np.frombuffer(raw, np.float32).reshape(-1, 2)
     if abs(pitch - 1) > 1e-3:
         at = np.arange(0, len(y) - 1, pitch)
-        i = at.astype(int)
+        i = np.minimum(at.astype(int), len(y) - 2)
         y = y[i] + (y[i + 1] - y[i]) * (at - i)[:, None]
     return y
 

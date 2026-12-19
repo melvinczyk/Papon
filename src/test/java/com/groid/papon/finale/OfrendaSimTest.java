@@ -391,6 +391,19 @@ class OfrendaSimTest {
         } catch (AssertionError e) {
             ok = false;
         }
+        // the actors posed by GeckoLib itself, for the animatic (a whole run only: a stretch keeps the last)
+        if (FROM <= 0 && TO >= END && !argl.contains("--no-poses")) {
+            long p0 = System.nanoTime();
+            List<String> stuck = FinalePoses.write(Path.of(System.getProperty("papon.sim.out", "build/finale")), "act1", OfrendaCamera.takes(), 0, END, DT);
+            System.out.printf(Locale.ROOT, "posed by GeckoLib in %.1f s%s%n", (System.nanoTime() - p0) / 1e9, stuck.isEmpty() ? "" : ", controllers stopped (restarted): " + stuck);
+        }
+        // the engine's critic (CinematicEngine/docs/DIRECTING.md) on the same film: build/finale/critic_report.txt, critic_critic.json
+        if (!argl.contains("--no-critic")) {
+            com.groid.cine.sim.Simulator.Result r = new com.groid.cine.sim.Simulator(new FinaleScene(sim)).step(DT).between(Math.max(0, FROM), Math.min(END, TO)).noFrames()
+                    .out(Path.of(System.getProperty("papon.sim.out", "build/finale")), "critic").run();
+            System.out.printf(Locale.ROOT, "critic: %s, %d failures, %d warnings (build/finale/critic_report.txt), %.1f s%n", r.passes() ? "PASS" : "FAIL",
+                    r.critic().of(com.groid.cine.sim.Critic.Severity.FAIL).size(), r.critic().of(com.groid.cine.sim.Critic.Severity.WARN).size(), r.seconds());
+        }
         if (java.util.Arrays.asList(args).contains("--self")) {
             try {
                 new OfrendaSimTest().catchesBrokenTakes();
@@ -971,6 +984,15 @@ class OfrendaSimTest {
         JsonObject mf = new JsonObject();
         for (Mourner m : Mourner.values()) if (OfrendaBlocking.mourner(m, t).shown()) mf.add(m.name(), face(OfrendaFace.mourner(m, t, s.eye())));
         o.add("mournerFaces", mf);
+        // the acting on top of the clips (finale/Acting): additive rotations the animatic adds as client/FinaleFace does
+        JsonObject act = new JsonObject();
+        Acting.Add ga = Acting.ghost(t);
+        if (!ga.bones().isEmpty()) act.add("ghost", adds(ga));
+        for (Mourner m : Mourner.values()) {
+            Acting.Add ma = Acting.mourner(m, t);
+            if (!ma.bones().isEmpty()) act.add(m.name(), adds(ma));
+        }
+        if (act.size() > 0) o.add("act", act);
         o.addProperty("duck", duck(t));
         JsonArray bv = new JsonArray();
         for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
@@ -1238,6 +1260,16 @@ class OfrendaSimTest {
         }
         if (!stretch) for (int k = chunks; Files.deleteIfExists(dir.resolve("act1_frames_" + k + ".json")); k++) ;
         writeJson(dir.resolve("act1_timeline.json"), root);
+    }
+
+    static JsonObject adds(Acting.Add a) {
+        JsonObject o = new JsonObject();
+        for (Map.Entry<String, float[]> e : a.bones().entrySet()) {
+            JsonArray r = new JsonArray();
+            for (float v : e.getValue()) r.add(v);
+            o.add(e.getKey(), r);
+        }
+        return o;
     }
 
     static final int CHUNK = 1000;
