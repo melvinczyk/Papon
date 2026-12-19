@@ -94,6 +94,8 @@ public final class AutoShot {
     private static final boolean SERPENTS = MODE.equals("serpents");
     /** -Pautoshot=skyline: the Skyline parked in daylight, all the way round and up close (papon_k*.png), then from its driver's seat. */
     private static final boolean SKYLINE = MODE.equals("skyline");
+    /** The van's tour (2026-12-18, its mesh): the Skyline's, of the plain van, up to the test drive. */
+    private static final boolean VAN_TOUR = MODE.equals("van");
     /** -Pautoshot=skyshake: how much the Skyline and your view move frame to frame (2026-10-07, the user: "maybe shaking too
      *  much"): every rendered frame's camera angles, position, the body's lean and the screen shake logged ("[shake]"), parked
      *  and idling, idling from the seat, flat out, coasting; papon_q*.png at consecutive ticks. */
@@ -180,7 +182,7 @@ public final class AutoShot {
             serpents(mc);
             return;
         }
-        if (SKYLINE) {
+        if (SKYLINE || VAN_TOUR) {
             skyline(mc);
             return;
         }
@@ -2562,7 +2564,7 @@ public final class AutoShot {
         if (tick == 80) run("execute at @s run fill ~-16 ~ ~-16 ~16 ~14 ~16 air", "execute at @s run fill ~-16 ~-1 ~-16 ~16 ~-1 ~16 minecraft:smooth_stone",
                 // and a road on ahead of it for the test drive
                 "execute at @s run fill ~-10 ~ ~16 ~10 ~6 ~150 air", "execute at @s run fill ~-10 ~-1 ~16 ~10 ~-1 ~150 minecraft:smooth_stone");
-        if (tick == 90) run("execute at @s run summon papon:caravan ~ ~ ~ {Skyline:1b,Rotation:[0f,0f]}");
+        if (tick == 90) run("execute at @s run summon papon:caravan ~ ~ ~ {" + (VAN_TOUR ? "" : "Skyline:1b,") + "Rotation:[0f,0f]}");
         var car = nearest(mc, com.groid.papon.vehicle.CaravanEntity.class);
         if (tick % 20 == 0) PaponMod.LOG.info("[autoshot] skyline tick {} car {} fps {} me {}", tick, car == null ? "none" : v3(car.position()), mc.getFps(), v3(mc.player.position()));
         // (once it has been seen the tour goes on without it: the fob's part puts it away and summons another)
@@ -2623,6 +2625,7 @@ public final class AutoShot {
         if (k >= 200 && k <= 380 && k % 5 == 0 && car != null) PaponMod.LOG.info("[autoshot] drive k {} rpm {} speed {} braking {}", k,
                 (int) com.groid.papon.client.CaravanSounds.rpm(car), String.format("%.2f", car.getDeltaMovement().horizontalDistance()), car.braking);
         if (k == 260) shot(mc, "k24_driving");
+        if (VAN_TOUR && k == 400) mc.stop();
         // the fob: out of the car, the car put away, pressed in the air: it reforms beside you
         if (k == 400) run("ride @s dismount", "kill @e[type=papon:caravan]", "clear @s", "item replace entity @s weapon.mainhand with papon:skyline_fob");
         if (k == 410) { run("tp @s " + c.x + " " + c.y + " " + (c.z + 30) + " 90 25"); mc.options.setCameraType(CameraType.FIRST_PERSON); }

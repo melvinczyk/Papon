@@ -2,6 +2,7 @@
   "caravan.idle": {"sounds": [{"name": "papon:caravan/idle"}], "subtitle": "subtitles.papon.caravan.idle"},
   "caravan.drive": {"sounds": [{"name": "papon:caravan/drive"}], "subtitle": "subtitles.papon.caravan.drive"},
   "caravan.start": {"sounds": [{"name": "papon:caravan/start"}], "subtitle": "subtitles.papon.caravan.start"},
+  "caravan.crank": {"sounds": [{"name": "papon:caravan/crank"}], "subtitle": "subtitles.papon.caravan.crank"},
   "caravan.rev": {"sounds": [{"name": "papon:caravan/rev"}], "subtitle": "subtitles.papon.caravan.rev"},
   "caravan.horn": {"sounds": [{"name": "papon:caravan/horn"}], "subtitle": "subtitles.papon.caravan.horn"},
   "caravan.screech": {"sounds": [{"name": "papon:caravan/screech"}], "subtitle": "subtitles.papon.caravan.screech"},

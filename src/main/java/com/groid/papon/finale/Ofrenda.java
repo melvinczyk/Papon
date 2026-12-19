@@ -399,7 +399,7 @@ public final class Ofrenda {
         l.add(new Cue(STALL + 2, "minecraft:entity.slime.squish", "van", 0.8F, 0.6F));
         for (int i = 0; i < 3; i++) {
             l.add(new Cue(COMEON + 2 + i * 15, "minecraft:block.dispenser.fail", "van", 0.5F, 1.2F));    // the key, turned dry
-            l.add(new Cue(COMEON + 6 + i * 15, "papon:caravan.start", "van", 0.6F, 0.8F - i * 0.08F));
+            l.add(new Cue(COMEON + 6 + i * 15, "papon:caravan.crank", "van", 0.8F, 1F - i * 0.08F));      // a dying battery: it never catches
         }
         // La Mano: the ground grumbling, the birds off, the field bursting, the grip, the wind of the carry (a bed), down, the flick,
         // the landing, the hand sinking back

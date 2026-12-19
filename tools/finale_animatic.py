@@ -431,6 +431,16 @@ class Rig:
                     P0.append(p)
                     UV.append(uv * scale)
                     bone.append(self.index[b['name']])
+        mesh = os.path.join(ASSETS, 'meshes/%s.json' % geo)
+        if not P0 and os.path.exists(mesh):
+            # a rig with no cubes is drawn by its mesh (the van since 2026-12-18: tools/gen_caravan.py), skinned to one bone a vertex
+            m = json.load(open(mesh))
+            pos = np.array(m['positions'], float).reshape(-1, 3)
+            uv = np.array(m['uvs'], float).reshape(-1, 2)
+            uv[:, 1] = 1 - uv[:, 1]
+            idx = np.array(m['indices'], np.int64).reshape(-1, 4)
+            mb = np.array([self.index[n] for n in m['bones']], np.int64)[np.array(m['joints'], np.int64)[0::2]]
+            P0, UV, bone = list(pos[idx]), list((uv * [tx.shape[1], tx.shape[0]])[idx]), list(mb[idx[:, 0]])
         self.P0, self.UV, self.bone = np.array(P0), np.array(UV), np.array(bone, np.int64)
         self.anims = json.load(open(os.path.join(ASSETS, 'animations/entity/%s.animation.json' % anims)))['animations']
         self.prefix, self.clips = 'animation.%s.' % anims, {}
@@ -646,7 +656,7 @@ class Scene:
         self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
         self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
         self.van = Rig('caravan', 'caravan', 'caravan', a)
-        self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_glowmask.png'))
+        self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_lamps.png'))
         self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
         self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
         self.meshes['altar'] = Mesh('altar', a, ('blue',))

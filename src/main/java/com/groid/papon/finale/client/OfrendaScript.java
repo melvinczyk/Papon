@@ -426,7 +426,7 @@ public final class OfrendaScript {
             pig.tickCount = (int) time;
             // its legs paddle while it floats over to the van, still once it sits
             for (int i = 0; i < ticks; i++) pig.walkAnimation.update(time < PIG_SIT - 6 ? 0.45F : 0F, 0.3F);
-            MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(PIG_SKIN)), 0.42F, 0.66F, 1F, 0.78F);
+            MultiBufferSource blue = type -> new Tinted(buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(ghostSkin())), 1F, 1F, 1F, 0.78F);
             try {
                 Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pig).render(pig, h.yaw(), time - (float) Math.floor(time), pose, blue, LightTexture.FULL_BRIGHT);
             } catch (Throwable ignored) {
@@ -459,6 +459,36 @@ public final class OfrendaScript {
     }
 
     private static final ResourceLocation PIG_SKIN = new ResourceLocation("textures/entity/pig/pig.png");
+    private static ResourceLocation ghostSkin;
+
+    /**
+     * The pig's ghost's skin (2026-12-18, the user: "make the ghost pig blue instead of pink"): the pig's own texture as his ghost's
+     * blue, made once from its brightness (a blue multiply over pink came out pink-purple). Its eyes and snout kept: the contrast
+     * pulled up, as the animatic does it.
+     */
+    private static ResourceLocation ghostSkin() {
+        if (ghostSkin != null) return ghostSkin;
+        ghostSkin = PIG_SKIN;
+        try (var in = Minecraft.getInstance().getResourceManager().open(PIG_SKIN)) {
+            com.mojang.blaze3d.platform.NativeImage img = com.mojang.blaze3d.platform.NativeImage.read(in);
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    int c = img.getPixelRGBA(x, y);                // ABGR
+                    int a = c >>> 24, b = (c >> 16) & 255, g = (c >> 8) & 255, r = c & 255;
+                    float lum = (0.299F * r + 0.587F * g + 0.114F * b) / 255F;
+                    lum = net.minecraft.util.Mth.clamp((lum - 0.55F) * 2.2F + 0.62F, 0F, 1F);
+                    int nr = (int) (255 * net.minecraft.util.Mth.clamp(lum * 0.6F + 0.06F, 0F, 1F));
+                    int ng = (int) (255 * net.minecraft.util.Mth.clamp(lum * 0.86F + 0.06F, 0F, 1F));
+                    int nb = (int) (255 * net.minecraft.util.Mth.clamp(lum * 1.2F + 0.06F, 0F, 1F));
+                    img.setPixelRGBA(x, y, a << 24 | nb << 16 | ng << 8 | nr);
+                }
+            }
+            ghostSkin = Minecraft.getInstance().getTextureManager().register("papon_ghost_pig", new net.minecraft.client.renderer.texture.DynamicTexture(img));
+        } catch (Exception e) {
+            com.groid.papon.PaponMod.LOG.warn("[finale] no ghost pig skin: {}", e.toString());
+        }
+        return ghostSkin;
+    }
 
     /** Every vertex's colour multiplied (the models write colour through the one bulk call). */
     private record Tinted(com.mojang.blaze3d.vertex.VertexConsumer to, float r, float g, float b, float a) implements com.mojang.blaze3d.vertex.VertexConsumer {
