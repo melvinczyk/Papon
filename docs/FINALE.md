@@ -319,7 +319,7 @@ smaller (the cameras ride and aim at them).
 **Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
 then a run in game.
 
-## 7. Act III: The line (agreed 2026-12-18)
+## 7. Act III: The line (agreed 2026-12-18; script revised 2026-12-18, second pass)
 
 The user, 2026-12-18, after four drafts: *"the plot here is that Papon is late to the finale, he is a super important character, he IS
 the FINAL boss so he thinks he can get in but the mutants dont let him, so he has an ego and then has to get set to the back of the line,
@@ -329,38 +329,47 @@ the line: they are all inside already, because he is late. No characters from th
 time has passed). The line is the pack's mobs, and every mob joke does a job in the plot: it shows the bouncers cannot be beaten, takes
 his way in, or punctures his ego. Rejected: Helvar at the rope, Ignis in line (he is inside), jokes that play out alone.
 
+**Second pass (the user, 2026-12-18, after seeing it in game: "his lines make no sense", "why does he say I can't see the stage, there is
+no stage", "the Mutant Zombie doesn't walk, it floats", "the mariachi has the default animation", "the seagull isn't animated", "Old
+Creeper is just stupid... it just stands in place", "cheesy", the song "always on loop").** Rules from it:
+- **Only Papon and the trumpeter speak.** Mobs never talk: they make their own sounds and do what their own animations do (walk, roar,
+  slam, hop, flap). No mob is given a name card.
+- **Every line answers what is in front of him**, nothing that is not there (no stage out here).
+- **Nobody stands still while something happens to them**: walkers walk with their legs, fliers flap, the band member moves like the band.
+- **The band plays once**, through the walls: one number, low under him, ending in applause; the trumpeter comes out in that pause, and the
+  next number starts as the doors open for Papon.
+- Cut: the Old Creeper and its lines, the carpet of spiders and kobolds ("Permiso"), "In LINE", "I can't see the stage", the swoop over
+  the line to the gull.
+
 | # | Beat | Line |
 |---|---|---|
 | | **Arrival** | |
-| 1 | The van coasts in beside the Skyline. He looks from one car to the other, pats the van's roof. | PAPON: **NEW** *"Hm. It looks good on them."* |
-| 2 | Music thumping through the walls: the show has started without him. The line round the block: the whole pack's mobs. | |
-| 3 | He smooths his mustache and floats down the line, chin up. | PAPON: **NEW** *"Excuse me. Pardon. Final boss, coming through."* |
-| | **The walk up** | |
-| 4 | A carpet of **swarm spiders and kobolds** (Twilight Forest: the four farmed them for hours) in the path. He tiptoes through, arms up, they nip at his ankles. | PAPON: **NEW** *"Permiso... permiso... ay, ay..."* |
-| 5 | **Nehemoth** (From the Shadows) rears up in his way, horns and fire, its full roar in his face. | |
-| 6 | Papon, fresh back from the dead, pats its snout. Nehemoth deflates and steps aside. | PAPON: **NEW** *"Yes, yes. Very scary."* |
-| 7 | An old **Creeper** on a cane, hissing. | CREEPER: **NEW** *"Kid... I was blowing up houses before you were even CODE."* |
-| 8 | | PAPON: **NEW** *"...And yet, here you are. In LINE."* |
-| 9 | The Creeper flashes white, swells, everyone flinches... it fizzles out with a wheeze. | |
+| 1 | Wide: the van coasts into the lot, coughing, and dies beside the Skyline. The band through the venue's walls; a line of the pack's mobs from the doors round the corner. | |
+| 2 | He gets out and sees the Skyline: the four's now, polished, its underglow on. Looks back at his dusty van. Pats its roof. | PAPON: *"Hm. It looks good on them."* |
+| 3 | A cheer inside. He turns to the venue: it has started without him. Straightens up, chin high, and floats past the line toward the doors without a glance at it. Heads turn as he passes. | PAPON: *"Excuse me. Pardon. Final boss, coming through."* |
+| 4 | Near the front, the Nehemoth (From the Shadows) steps into his way and roars in his face (its own roar). He waits it out, unmoved, pats its snout and goes round it. It stares after him. | PAPON: *"Yes, yes. Very scary."* |
 | | **The rope** | |
-| 10 | Two **Mutant Zombie** bouncers (Mutant Monsters). A **Skyvern** (Opposing Force: they knocked the four out of the sky all game) swoops over the line to dive over the rope; one bouncer swats it out of the air without looking. It drops in a heap. | |
-| 11 | Papon gulps, straightens, reaches for the FINALE ticket. A **seagull** (Alex's Mobs: it steals what you hold) snatches it out of his fingers and flies off. | PAPON: **NEW** *"...No. No, no, no—"* |
-| 12 | To the bouncers, a hand on his chest. | PAPON: **NEW** *"Gentlemen. Papon. The FINAL boss."* |
-| 13 | They look at each other, then slowly down at him: a little see-through potato with no ticket. Both turn their heads, slowly, to the back of the line. | |
-| 14 | | PAPON: **NEW** *"I am the FINAL. BOSS. Without me, there IS no finale!"* |
-| 15 | Neither moves. | PAPON: **NEW** *"Do you know who I AM?!"* |
-| 16 | One picks him up by the scruff. | |
-| | **The walk back** | |
-| 17 | Carried back down the line, dangling, arms folded. The kobolds squeak with laughter, Nehemoth watches him go by, the Creeper doesn't look up. | CREEPER: **NEW** *"Back of the line, kid."* |
+| 5 | The doors, the rope, two Mutant Zombie bouncers. As he arrives a Skyvern (Opposing Force) dives low over the line for the doors; the west bouncer smashes it out of the air (its own ground slam) without looking. It lies in a heap. He stops. Swallows. Composes himself. | |
+| 6 | He takes the FINALE ticket out and holds it up to them. A seagull (Alex's Mobs: they steal what you hold) swoops down, snatches it, and flaps up onto the marquee. | PAPON: *"...No. No, no, no..."* |
+| 7 | He turns back to the bouncers, a hand on his chest. They look at each other, then down at him: a little see-through potato with no ticket. Both turn their heads to the back of the line. | PAPON: *"Gentlemen. Papon. The FINAL boss."* |
+| 8 | Nothing. | PAPON: *"I am the FINAL. BOSS. Without me, there IS no finale!"* |
+| 9 | Still nothing. | PAPON: *"Do you know who I AM?!"* |
+| 10 | The east bouncer picks him up and walks him down the line (walking, him dangling from its fist), arms folded, dignified. The line watches him go by; the Nehemoth turns its head after him. | |
 | | **The back** | |
-| 18 | Set down behind a huge **Slime** blocking the doors. He leans left, right, hops. | PAPON: **NEW** *"Hey, big guy. I can't see the stage."* |
-| 19 | It doesn't move. He pokes it. It splits into four, each taking a place in line ahead of him. He looks at them. They bounce. | PAPON: **NEW** *"...Perfecto."* |
+| 11 | Set down at the very back, behind a huge Slime. Arms crossed. | PAPON: **NEW** *"Fine. I will WAIT."* |
+| 12 | Two seconds. He leans to slip past it on the left: it hops left, into his way. Right: it hops right. He slaps it. It splits in four, and the four hop into line ahead of him. | PAPON: *"...Perfecto."* |
 | | **Rescue** | |
-| 20 | Inside, a mariachi **trumpeter** glances out of the window and does a double take: the boss, at the back of the line. | |
-| 21 | The front doors bang open; the trumpeter waves both arms. | TRUMPETER: **NEW** *"¿JEFE?! What are you doing out there? Get in here!"* |
-| 22 | Papon lights up. He floats past the four slimes, the Creeper, Nehemoth, the swarm, slowly, and gives the seagull a look as he passes under it, still chewing his ticket. | |
-| 23 | Between the bouncers he smirks at each of them. | PAPON: **NEW** *"See? I told you."* |
-| 24 | He goes in. The doors swing shut on them. | |
+| 13 | Inside, the number ends: applause. A door opens and the trumpeter steps out for air, mopping his brow, trumpet in hand. He looks down the line... and back again: the boss, at the very back. | |
+| 14 | He waves him in with both arms. | TRUMPETER: *"¿JEFE?! What are you doing out there? Get in here!"* |
+| 15 | Papon brightens. He floats back up the line, slowly, chin up, past the four slimes and the Nehemoth (it steps back), and gives the seagull on the marquee a look as he passes under it. | |
+| 16 | Between the bouncers he stops and looks up at each of them. | PAPON: *"See? I told you."* |
+| 17 | He goes in, an arm round the trumpeter; the next number starts as the doors swing shut. The bouncers look at each other. | |
+
+**Who moves how.** Bouncers: idle, the slam, a real walk (legs by their speed: the carry walks, it never glides; he hangs from its fist,
+not held in the throw pose, which locks its legs). Nehemoth: walk a step, roar, head follows him. Skyvern: flies (wing beat), slammed,
+heap. Seagull: flaps on the way down and up, lands, pecks at the ticket. Slimes: hop (squish) into his way and into line. Trumpeter: walks
+out, mops his brow, double take, waves both arms, walks in (new band clips in `gen_band_anims.py`, standing ones: never the floor
+startle). The line: idle, heads turning as he passes. Him: his own clips for each beat.
 
 **Casting.** The mobs are client-only actors made from their own entity types by id (`EntityType.byString`), drawn by their own
 renderers, never spawned: no compile dependency. A mod missing from the pack is replaced by a vanilla stand-in (spider, silverfish,

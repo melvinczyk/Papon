@@ -50,8 +50,33 @@ repositories {
     }
 }
 
+// The pack's mods the finale casts (Act III's line: finale/Rope, client/LineCast draws them by id), in the dev run only: copied out of the
+// pack instance by `./gradlew packLibs` (PAPON_MODS, else the Mac's instance) into libs/<name>-<version>.jar and added when there.
+// Missing ones only fall back to vanilla stand-ins; the jar never depends on them.
+def packMods = [
+        mutantmonsters: ['8.0.4', 'MutantMonsters-v8.0.4-1.20.1-Forge.jar'],
+        puzzleslib    : ['8.1.33', 'PuzzlesLib-v8.1.33-1.20.1-Forge.jar'],
+        fromtheshadows: ['1.45', 'fromtheshadows-1.45.jar'],
+        opposing_force: ['2.0.3', 'Opposing-Force-1.20.1-2.0.3.jar'],
+        twilightforest: ['4.3.2508', 'twilightforest-1.20.1-4.3.2508-universal.jar'],
+        alexsmobs     : ['1.22.9', 'alexsmobs-1.22.9.jar'],
+        citadel       : ['2.6.3', 'citadel-2.6.3-1.20.1.jar'],
+]
+
+tasks.register('packLibs') {
+    doLast {
+        def from = file(System.getenv('PAPON_MODS') ?: "${System.getProperty('user.home')}/Documents/curseforge/minecraft/Instances/Groid Pack OG/mods")
+        packMods.each { name, v ->
+            def src = new File(from, v[1]), dst = file("libs/${name}-${v[0]}.jar")
+            if (!src.exists()) logger.warn("packLibs: ${src} not found (${name} stays a vanilla stand-in)")
+            else if (!dst.exists()) { dst.parentFile.mkdirs(); dst.bytes = src.bytes; logger.lifecycle("packLibs: ${dst.name}") }
+        }
+    }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
     implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
     // the finale's offline simulator (src/test: finale/OfrendaSimTest): checks every tick of a scene and writes its timeline for the animatic
