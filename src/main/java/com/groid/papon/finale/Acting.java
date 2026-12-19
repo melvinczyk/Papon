@@ -87,6 +87,29 @@ public final class Acting {
         }
     }
 
+    /**
+     * (2026-12-19, the user: bodies "move diagonally, especially at the beginning", heads "look the complete wrong way") The turn is on
+     * {@code body}, which pivots at the feet and carries the whole potato: a big turn twists it off its legs, a pitch leans all of it. So
+     * the gaze is a nudge (at most {@link #REACH_YAW} on the potato, a few degrees of pitch), nobody turns while walking, and a look the
+     * staging points away from (a dab played to the side, a sob to the camera) is not taken at all: the blocking's facing wins.
+     */
+    static final float REACH_YAW = 30F, REACH_PITCH = 20F;
+
+    /** Clips that carry the body somewhere: it looks where it goes. */
+    private static boolean moving(String clip) {
+        return clip.startsWith("m_walk") || clip.startsWith("m_procession") || clip.startsWith("m_flee") || clip.startsWith("m_leap")
+                || clip.startsWith("m_jump") || clip.equals("g_walk") || clip.equals("g_fly") || clip.equals("g_glide") || clip.equals("g_rush");
+    }
+
+    /** 1 while the look in force is within an easy turn of the way the blocking faces, fading from 30 to 0 by 60 degrees off. */
+    private static float reach(List<Look> looks, Vec3 eyes, float yaw, float t) {
+        Look in = null;
+        for (Look l : looks) if (l.at() <= t) in = l;
+        if (in == null || in.target() == null) return 1F;
+        float off = Math.abs(Gaze.angles(eyes, yaw, in.target().at(t), 180F, 90F)[0]);
+        return 1F - Cam.ramp(off, 30F, 60F);
+    }
+
     /** How much a mourner's own head is the gaze's (0: the clip's alone). */
     private static float weight(Mourner m, float t) {
         // the ticket tracked down by the clip; the scream; down on the ground
@@ -100,13 +123,14 @@ public final class Acting {
         if (t >= ROAD) return Add.NONE;
         OfrendaBlocking.Pose p = OfrendaBlocking.mourner(m, t);
         if (!p.shown()) return Add.NONE;
-        float w = weight(m, t);
-        float[] g = w > 0 ? Gaze.aim(OfrendaBlocking.eyes(m, t), p.yaw(), MOURNERS.get(m), t, m.ordinal() * 131L + 7, 70F, 35F) : new float[2];
+        float w = moving(p.clip()) ? 0F : weight(m, t);
+        if (w > 0) w *= reach(MOURNERS.get(m), OfrendaBlocking.eyes(m, t), p.yaw(), t);
+        float[] g = w > 0 ? Gaze.aim(OfrendaBlocking.eyes(m, t), p.yaw(), MOURNERS.get(m), t, m.ordinal() * 131L + 7, REACH_YAW, REACH_PITCH) : new float[2];
         float b = Life.breath(t, m.ordinal(), 16F + 10F * Cam.window(t, W_FLOWER, W_FLOWER + 20, CRESCENDO + 40, NOTICE));
         float[] s = Life.sway(t, m.ordinal(), 1.4F * (1F - (float) OfrendaBlocking.down(m, t)));
         Map<String, float[]> out = new HashMap<>();
         // the potato is the head: most of the turn there, a little in the torso under it
-        out.put("body", new float[]{g[1] * 0.55F * w + s[0], -g[0] * 0.6F * w + s[1], s[2]});
+        out.put("body", new float[]{g[1] * 0.3F * w + s[0], -g[0] * 0.6F * w + s[1], s[2]});
         out.put("torso", new float[]{b * 1.2F, -g[0] * 0.25F * w, 0F});
         return new Add(out);
     }
@@ -152,13 +176,14 @@ public final class Acting {
         if (t >= ROAD) return Add.NONE;
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
         if (!g.shown()) return Add.NONE;
-        float w = hisWeight(t);
-        float[] a = w > 0 ? Gaze.aim(OfrendaBlocking.face(t), g.yaw(), HIS, t, 4242L, 60F, 30F) : new float[2];
+        float w = moving(g.clip()) ? 0F : hisWeight(t);
+        if (w > 0) w *= reach(HIS, OfrendaBlocking.face(t), g.yaw(), t);
+        float[] a = w > 0 ? Gaze.aim(OfrendaBlocking.face(t), g.yaw(), HIS, t, 4242L, REACH_YAW + 5F, REACH_PITCH) : new float[2];
         float b = Life.breath(t, 99, 15F);
         // floating: a slower, wider sway than standing
         float[] s = Life.sway(t, 99, 2.2F);
         Map<String, float[]> out = new HashMap<>();
-        out.put("body", new float[]{a[1] * 0.5F * w + s[0] * 0.5F, -a[0] * 0.55F * w, 0F});
+        out.put("body", new float[]{a[1] * 0.3F * w + s[0] * 0.5F, -a[0] * 0.55F * w, 0F});
         out.put("torso", new float[]{b * 1.4F + s[0], -a[0] * 0.2F * w + s[1], s[2]});
         // the wings breathe with him
         float flap = 2.5F * b;
