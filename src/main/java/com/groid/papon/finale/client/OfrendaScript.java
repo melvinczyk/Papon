@@ -133,13 +133,14 @@ public final class OfrendaScript {
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
-    /** Somebody else's line (Act III: the old Creeper, the trumpeter): dialogue like his, their name in their colour. */
+    /** Somebody else's line (Act III: the trumpeter, in the band's voice and at his own pitch): dialogue like his, his name in its colour. */
     private static void said(Said l) {
-        ResourceLocation id = PaponMod.id("voice.finale." + l.id());
+        ResourceLocation id = PaponMod.id("voice.band." + l.id());
         var sounds = Minecraft.getInstance().getSoundManager();
-        if (sounds.getSoundEvent(id) != null) sounds.play(new SimpleSoundInstance(id, SoundSource.VOICE, com.groid.papon.finale.FinaleLook.SAID_VOICE, 1.0F, RANDOM,
+        float pitch = com.groid.papon.boss.MariachiEntity.voicePitch(com.groid.papon.boss.BandRole.byId(com.groid.papon.finale.Rope.who(l.who()).variant()));
+        if (sounds.getSoundEvent(id) != null) sounds.play(new SimpleSoundInstance(id, SoundSource.VOICE, com.groid.papon.finale.FinaleLook.SAID_VOICE, pitch, RANDOM,
                 false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable("speech.papon.finale." + l.id()), l.ticks() + 16);
+        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable("speech.papon.band." + l.id()), l.ticks() + 16);
     }
 
     /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */

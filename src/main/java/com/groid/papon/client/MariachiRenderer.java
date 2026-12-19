@@ -54,6 +54,6 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(11, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));
         super.render(m, yaw, partialTick, pose, buffers, light);
-        SpeechBubble.render(m, m.getSpeech(), 0.6F, pose, buffers, light, entityRenderDispatcher);
+        if (!m.isActor()) SpeechBubble.render(m, m.getSpeech(), 0.6F, pose, buffers, light, entityRenderDispatcher);
     }
 }

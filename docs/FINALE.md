@@ -357,12 +357,12 @@ Creeper is just stupid... it just stands in place", "cheesy", the song "always o
 | 10 | The east bouncer picks him up and walks him down the line (walking, him dangling from its fist), arms folded, dignified. The line watches him go by; the Nehemoth turns its head after him. | |
 | | **The back** | |
 | 11 | Set down at the very back, behind a huge Slime. Arms crossed. | PAPON: **NEW** *"Fine. I will WAIT."* |
-| 12 | Two seconds. He leans to slip past it on the left: it hops left, into his way. Right: it hops right. He slaps it. It splits in four, and the four hop into line ahead of him. | PAPON: *"...Perfecto."* |
+| 12 | Two seconds. He leans to slip past it on the left: it hops left, into his way. Right: it hops right. He pokes it. It splits in four, and the four hop into line ahead of him. | PAPON: *"...Perfecto."* |
 | | **Rescue** | |
 | 13 | Inside, the number ends: applause. A door opens and the trumpeter steps out for air, mopping his brow, trumpet in hand. He looks down the line... and back again: the boss, at the very back. | |
 | 14 | He waves him in with both arms. | TRUMPETER: *"¿JEFE?! What are you doing out there? Get in here!"* |
-| 15 | Papon brightens. He floats back up the line, slowly, chin up, past the four slimes and the Nehemoth (it steps back), and gives the seagull on the marquee a look as he passes under it. | |
-| 16 | Between the bouncers he stops and looks up at each of them. | PAPON: *"See? I told you."* |
+| 15 | Papon brightens. He floats back up the line, slowly, chin up, past the four slimes and the Nehemoth. At the rope he stops and gives the seagull on the marquee a look. | |
+| 16 | Between the bouncers he looks up at each of them. | PAPON: *"See? I told you."* |
 | 17 | He goes in, an arm round the trumpeter; the next number starts as the doors swing shut. The bouncers look at each other. | |
 
 **Who moves how.** Bouncers: idle, the slam, a real walk (legs by their speed: the carry walks, it never glides; he hangs from its fist,
@@ -374,15 +374,21 @@ startle). The line: idle, heads turning as he passes. Him: his own clips for eac
 **Casting.** The mobs are client-only actors made from their own entity types by id (`EntityType.byString`), drawn by their own
 renderers, never spawned: no compile dependency. A mod missing from the pack is replaced by a vanilla stand-in (spider, silverfish,
 ravager, phantom, parrot, zombie), never a hole in the scene. The line's crowd is the pack's common mobs, each from its mod if loaded.
-Voices: Papon's lines in `gen_boss_voice` (`finale_*`), the Creeper and the trumpeter new clones; everyone else makes only their own
-sounds.
+Voices: Papon's lines in `gen_boss_voice` (`finale_*`), the trumpeter's in `gen_band_voice` (`finale_jefe`); everyone else makes only
+their own sounds.
 
-**Built (2026-12-18, simulator PASS; not voiced yet).** Blocking `finale/Rope` (cast `Rope.CAST`: who, id, vanilla stand-in, body for
-the simulator, `act(t)`; props `Rope.props`: stanchions, rope, the doors, the cane), times in `Ofrenda` (OUT … SHUT), his clips
-`gen_finale_anims.py` ACT3, moods `OfrendaFace`, takes `OfrendaCamera.actThree`, sounds `Ofrenda.actThree` (found sounds only) and the
-band through the walls (a bed, louder as the doors open). In game `finale/client/LineCast`: each mob a client copy of the pack's own by
-id, its own act by reflection (Mutant Zombie slam/throw, Nehemoth's roar, the seagull's flight, the creeper's swell, the slime's squish).
-The Creeper's and the trumpeter's lines are `Ofrenda.SAID` (subtitles `speech.papon.finale.*`, voices `voice.finale.*` when made).
+**Built (2026-12-18, second pass: simulator PASS, voiced).** Blocking `finale/Rope` (cast `Rope.CAST`: who, id, vanilla stand-in, body
+for the simulator, `act(t)`; props `Rope.props`: stanchions, rope, the doors), times in `Ofrenda` (OUT … SHUT; Act III's walk is
+`STROLL_T` and the number's end `CLAPS`: Act I has its own `WALK_T`, `APPLAUSE`), his clips `gen_finale_anims.py` ACT3 (`g_crossed`,
+`g_sidle` new), moods `OfrendaFace` (`sulky` new), 29 takes `OfrendaCamera.actThree`, cues `Ofrenda.actThree`. The number plays once
+through the walls (`Ofrenda.number`: the song's segments back to back so its ending lands on `CLAPS`, low, under his lines), then the
+intro as he goes in; never a loop. In game `finale/client/LineCast`: each mob a client copy of the pack's own by id; legs from its speed
+(`walkAnimation`), the Mutant Zombies' slam (no animation otherwise, or their legs lock), the Nehemoth's roar, the seagull's wings
+(`flyProgress/flapAmount`) and peck, the slime's squish; the trumpeter's clips `fin_mop/fin_double/fin_wave` (`BandState` FIN_*,
+appended) and his lip sync (`TacoNpc.actorSpeech`). A mob whose act fails logs `[finale] <id> cannot act` once; each cast member logs its
+id and size. The trumpeter's line is `Ofrenda.SAID` (voice `voice.band.finale_jefe` at his pitch, subtitle `speech.papon.band.*`). His
+voice is a placeholder cloned from the band's built lines (`gen_singer_voice.REFS_FROM_LINES`: the singer's reference is not on the Mac):
+re-clone it from a real reference. The pack's mobs load in the dev run (`./gradlew packLibs` copies them from the pack into `libs/`).
 `-Pautoshot=finale:5140` starts the scene at the coast.
 
 **The simulator's tools.** `tools/finale_sim.sh [--take NAME | --from T --to T]` (a stretch re-simulates only its chunks of

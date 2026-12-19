@@ -14,11 +14,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
@@ -31,8 +29,8 @@ import java.util.Map;
  * Act III's line in the game (finale/Rope, docs/FINALE.md §7): every one of {@link Rope#CAST} a client-side copy of the pack's own mob by
  * its id (the vanilla stand-in, {@link Rope.Who#fallback}, when its mod is not loaded), never added to the level; placed, turned, sized
  * and acted from the blocking each frame. The mods' own animations are driven through their public state where they have one, by
- * reflection (a mod updated out from under it only loses the act, never the scene): the Mutant Zombies' slam and throw (the carry is
- * the throw held overhead), the Nehemoth's roar, the seagull's flight. Also the Skyline parked beside the van, and the forecourt's props.
+ * reflection (a mod updated out from under it only loses the act, never the scene): the Mutant Zombies' slam (and their legs as they
+ * walk), the Nehemoth's roar, the seagull's wings and peck, the trumpeter's clips and lip sync. Also the Skyline parked beside the van, and the forecourt's props.
  */
 public final class LineCast {
     private LineCast() {}
@@ -54,6 +52,7 @@ public final class LineCast {
             if (e instanceof Slime s) s.setSize(Math.max(1, w.variant()), false);
             if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
             CAST.put(w.name(), e);
+            com.groid.papon.PaponMod.LOG.info("[finale] cast {} as {} ({} x {})", w.name(), EntityType.getKey(e.getType()), e.getBbWidth(), e.getBbHeight());
         }
         skyline = ModEntities.CARAVAN.get().create(level);
         if (skyline != null) skyline.setSkyline(true);
@@ -107,21 +106,35 @@ public final class LineCast {
             l.yHeadRot = l.yHeadRotO = a.yaw() - a.headYaw();
             l.setXRot(a.headPitch());
             l.xRotO = a.headPitch();
-            for (int i = 0; i < ticks; i++) l.walkAnimation.update(a.walk() > 0.02F ? Math.min(1F, a.walk() * 4F) : 0F, 0.4F);
+            // its legs by how fast it goes (vanilla's rule: four times its speed, capped), stepped once a tick of scene time
+            float legs = Math.min(1F, a.walk() * 4F);
+            for (int i = 0; i < ticks; i++) l.walkAnimation.update(legs, 0.4F);
         }
         float into = time - a.since();
         try {
-            if (e instanceof Creeper c) swell(c, a.k());
-            else if (e instanceof Slime s) {
+            if (e instanceof Slime s) {
                 s.oSquish = s.squish;
                 s.squish = a.k() * 0.5F;
             } else if (e instanceof MariachiEntity m) {
                 BandState want = switch (a.anim()) {
-                    case "startle" -> BandState.STARTLE;
+                    case "out", "in" -> BandState.FOLLOW;
+                    case "mop" -> BandState.FIN_MOP;
+                    case "double" -> BandState.FIN_DOUBLE;
+                    case "wave" -> BandState.FIN_WAVE;
                     case "hyped" -> BandState.HYPED;
                     default -> BandState.READY;
                 };
                 if (m.getBandState() != want) m.setBandState(want);
+                // his line: the model's lip sync reads the key and how far in he is (scaled back by his pitch: MariachiModel.talk)
+                String said = "";
+                int age = 0;
+                for (com.groid.papon.finale.Ofrenda.Said l : com.groid.papon.finale.Ofrenda.SAID) {
+                    if (l.who().equals(w.name()) && time >= l.at() && time < l.at() + l.ticks() + 4) {
+                        said = "speech.papon.band." + l.id();
+                        age = (int) (time - l.at());
+                    }
+                }
+                m.actorSpeech(said, age);
             } else {
                 String id = w.id();
                 if (id.equals("mutantmonsters:mutant_zombie")) mutantZombie(e, a.anim(), into);
@@ -130,56 +143,33 @@ public final class LineCast {
                     setInt(e, "attackID", a.anim().equals("roar") && roar instanceof Number n ? n.intValue() : 0);
                     setInt(e, "attacktick", (int) into);
                 }
-                else if (id.equals("alexsmobs:seagull")) seagull(e, a);
+                else if (id.equals("alexsmobs:seagull")) seagull(e, a, time);
             }
-        } catch (Throwable ignored) {
-            // the mob draws without its act
+        } catch (Throwable x) {
+            // the mob draws without its act; said once
+            if (FAILED.add(w.id())) com.groid.papon.PaponMod.LOG.warn("[finale] {} cannot act: {}", w.id(), x.toString());
         }
     }
+
+    private static final java.util.Set<String> FAILED = new java.util.HashSet<>();
 
     // ------------------------------------------------------------------ the mods' own acts, by reflection
 
-    private static Field swellF, oldSwellF;
-
-    private static void swell(Creeper c, float k) throws Exception {
-        if (swellF == null) {
-            swellF = ObfuscationReflectionHelper.findField(Creeper.class, "f_32270_");
-            oldSwellF = ObfuscationReflectionHelper.findField(Creeper.class, "f_32269_");
-        }
-        // the white flashes come from getSwelling: maxSwell (30) ticks of swell
-        int v = (int) (k * 28);
-        oldSwellF.setInt(c, v);
-        swellF.setInt(c, v);
-    }
-
     private static final Map<String, Object> STATICS = new HashMap<>();
 
-    /** The Mutant Zombie's own animations: "slam" its ground slam, "grab" its throw held at the top (him overhead), "drop" the throw
-     *  let go; idle otherwise. */
+    /** The Mutant Zombie's own animations: "slam" its ground slam (the Skyvern swatted); none otherwise, so its legs walk by its speed (any
+     *  of its animations holds its legs). */
     private static void mutantZombie(Entity e, String anim, float into) throws Exception {
-        Class<?> c = e.getClass();
-        String which = switch (anim) {
-            case "slam" -> "SLAM_GROUND_ANIMATION";
-            case "grab", "drop" -> "THROW_ANIMATION";
-            default -> null;
-        };
-        Method set = c.getMethod("setAnimation", Class.forName("fuzs.mutantmonsters.animation.Animation"));
+        Class<?> c = e.getClass(), animation = Class.forName("fuzs.mutantmonsters.animation.Animation");
+        Method set = c.getMethod("setAnimation", animation);
         Method tick = c.getMethod("setAnimationTick", int.class);
-        if (which == null) {
-            set.invoke(e, staticOf(Class.forName("fuzs.mutantmonsters.animation.Animation"), "NONE"));
+        if (!anim.equals("slam")) {
+            set.invoke(e, staticOf(animation, "NONE"));
             tick.invoke(e, 0);
             return;
         }
-        set.invoke(e, staticOf(c, which));
-        int t = (int) into;
-        if (anim.equals("grab")) {
-            // held overhead: the throw stopped at the top (its hit never comes)
-            tick.invoke(e, Math.min(t, 15));
-            setInt(e, "throwHitTick", -1);
-        } else if (anim.equals("drop")) {
-            tick.invoke(e, 15 + Math.min(t, 10));
-            setInt(e, "throwHitTick", Math.min(t, 5));
-        } else tick.invoke(e, Math.min(t, 24));
+        set.invoke(e, staticOf(c, "SLAM_GROUND_ANIMATION"));
+        tick.invoke(e, Math.min((int) into, 24));
     }
 
     @Nullable
@@ -211,19 +201,20 @@ public final class LineCast {
         }
     }
 
-    /** The seagull: flying (wings out, flapping) on its way, perched with its ticket after. */
-    private static void seagull(Entity e, Rope.Act a) throws Exception {
+    /** The seagull: wings out and beating on its way (flyProgress 0..5, flapAmount 0..1: what its model reads), sat and pecking after
+     *  (attackProgress, its peck). */
+    private static void seagull(Entity e, Rope.Act a, float time) throws Exception {
         boolean flying = a.anim().equals("fly");
         Class<?> c = e.getClass();
-        float fly = flying ? 5F : 0F;
-        for (String f : new String[]{"flyProgress", "prevFlyProgress"}) {
-            Field x = c.getField(f);
-            x.setFloat(e, fly);
-        }
-        try {
-            c.getMethod("setFlying", boolean.class).invoke(e, flying);
-        } catch (NoSuchMethodException ignored) {
-            // older seagull
-        }
+        float fly = 5F * a.k(), flap = flying ? 1F : 0F;
+        float peck = flying ? 0F : 5F * (float) Math.max(0, Math.sin(time * 0.6));
+        float peckWas = flying ? 0F : 5F * (float) Math.max(0, Math.sin((time - 1) * 0.6));
+        c.getField("flyProgress").setFloat(e, fly);
+        c.getField("prevFlyProgress").setFloat(e, fly);
+        c.getField("flapAmount").setFloat(e, flap);
+        c.getField("prevFlapAmount").setFloat(e, flap);
+        c.getField("attackProgress").setFloat(e, peck);
+        c.getField("prevAttackProgress").setFloat(e, peckWas);
+        c.getMethod("setFlying", boolean.class).invoke(e, flying);
     }
 }

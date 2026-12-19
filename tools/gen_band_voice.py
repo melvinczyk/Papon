@@ -73,6 +73,9 @@ DIRECTION = {
     'p4_hype_ready_a': ('cheer', 'The whole band answering at the top of your lungs, a long fired-up shout: READYYY!'),
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
+    # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
+    'finale_jefe': ('yelp', 'Astonished, then laughing in disbelief, waving both arms: you just spotted your old boss stuck at the '
+                            'very back of a long line outside the club. Loud across the street, warm, urgent: get in here!'),
 }
 # what is spoken where the bubble's text has stage directions or is not a line
 SPOKEN = {

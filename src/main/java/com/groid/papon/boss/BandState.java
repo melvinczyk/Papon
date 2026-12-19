@@ -57,7 +57,11 @@ public enum BandState {
     /** Phase four, his story (2026-10-06, the user: "listening intently to what papon is saying"): still, leaning in, mouths shut. */
     LISTEN(0),
     /** The hired band (HiredMariachiEntity): walking behind El Requinto's owner, his instrument carried ready (march_<kind>). */
-    FOLLOW(0);
+    FOLLOW(0),
+    /** The finale's trumpeter (finale/Rope, client/LineCast), out of the venue's doors: mopping his brow, the double take, waving him in. */
+    FIN_MOP(0),
+    FIN_DOUBLE(0),
+    FIN_WAVE(0);
 
     public final int duration;
 

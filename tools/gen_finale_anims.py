@@ -1293,8 +1293,35 @@ def g_told():
     return a
 
 
-ACT3 = [g_getout, g_cars, g_roofpat, g_mustache, g_vip, g_tiptoe, g_blasted, g_snoutpat, g_listen, g_inline, g_flinch, g_present, g_snatched,
-        g_gentlemen, g_wait, g_ego, g_whoami, g_dangle, g_plonk, g_bigguy, g_poke, g_perfecto, g_glare, g_told]
+def g_crossed():
+    """WAIT_LINE-4..SIDLE-2 (3.6 s): set down at the very back: arms crossed hard, chin up; "Fine." (0.2) a turn of the head away;
+    "I will WAIT." (0.6) a nod on WAIT; then the waiting: a tap of the fingers, a glance up the line, a sigh."""
+    a = ghost('g_crossed', ticks(72), 'hold', [(0, FOLD, None), (3.6, FOLD, None)], lively=0.9)
+    a.rot('arm_r', [(0, [-10, 0, 10]), (0.25, [-66, -52, 0], 'easeOutBack')] + wave(1.6, 3.0, 0.16, [-70, -52, 0], [-62, -48, 0]) + [(3.6, [-66, -52, 0])], 'lin')
+    a.rot('arm_l', [(0, [-10, 0, -10]), (0.25, [-60, 56, 0], 'easeOutBack'), (3.6, [-60, 56, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.2, [-10, -26, 0], 'easeOutBack'), (0.6, [-12, -26, 0]), (0.8, [-4, -26, 0], 'easeOutQuad'), (1.0, [-10, -26, 0]),
+                    (1.6, [-8, -20, 0], 'easeInOutSine'), (2.2, [-6, 18, 0], 'easeInOutSine'), (2.7, [-6, 18, 0]), (3.1, [4, 0, 0], 'easeInOutSine'), (3.6, [2, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.25, [1.04, 1.06, 1.04], 'easeOutBack'), (3.0, [1.04, 1.06, 1.04]), (3.3, [1.05, 0.93, 1.05], 'easeInOutSine'), (3.6, [1, 1, 1])], 'lin')
+    return a
+
+
+def g_sidle():
+    """SIDLE-2..SPLIT-12 (3.0 s): not waiting at all. A lean to his left round the slime (0.1-0.5), up on his toes: it hops into his
+    way (0.9), he jerks back; a lean to the right (1.6-2.0): it hops again (2.4), back again; a long flat look at it (2.5-3.0)."""
+    a = ghost('g_sidle', ticks(60), 'hold', [(0, FOLD, None), (3.0, FOLD, None)], lively=1.1)
+    a.rot('arm_r', [(0, [-66, -52, 0]), (0.3, [-20, 0, 30], 'easeInOutSine'), (0.9, [-20, 0, 30]), (1.0, [-50, -20, 10], 'easeOutBack'), (1.5, [-30, 0, 20], 'easeInOutSine'),
+                    (2.0, [-60, 0, 60], 'easeInOutSine'), (2.4, [-60, 0, 60]), (2.5, [-30, 0, 20], 'easeOutBack'), (3.0, [-20, 0, 14], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-60, 56, 0]), (0.3, [-60, 0, -60], 'easeInOutSine'), (0.9, [-60, 0, -60]), (1.0, [-30, 0, -20], 'easeOutBack'), (1.5, [-30, 0, -20]),
+                    (2.0, [-20, 0, -30], 'easeInOutSine'), (2.4, [-20, 0, -30]), (2.5, [-50, 20, -10], 'easeOutBack'), (3.0, [-20, 0, -14], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.5, [6, 10, -22], 'easeInOutSine'), (0.9, [6, 10, -24]), (1.05, [-10, 0, 4], 'easeOutBack'), (1.5, [-4, 0, 0], 'easeInOutSine'),
+                    (2.0, [6, -10, 22], 'easeInOutSine'), (2.4, [6, -10, 24]), (2.55, [-10, 0, -4], 'easeOutBack'), (3.0, [-2, 0, 0], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.5, [0, 1.5, 0], 'easeInOutSine'), (0.9, [0, 1.5, 0]), (1.05, [0, 0, 0], 'easeOutQuad'), (2.0, [0, 1.5, 0], 'easeInOutSine'), (2.4, [0, 1.5, 0]),
+                   (2.55, [0, 0, 0], 'easeOutQuad'), (3.0, [0, 0, 0])], 'lin')
+    return a
+
+
+ACT3 = [g_getout, g_cars, g_roofpat, g_vip, g_snoutpat, g_listen, g_flinch, g_present, g_snatched,
+        g_gentlemen, g_wait, g_ego, g_whoami, g_dangle, g_plonk, g_crossed, g_sidle, g_poke, g_perfecto, g_glare, g_told]
 
 GHOST = [g_stuck, g_entrance, g_pop, g_fly, g_tada, g_preen, g_bow, g_glance, g_glide, g_pat, g_dead, g_vain, g_candle, g_wish, g_blow, g_proud, g_aside,
          g_spot, g_beckon, g_read, g_outrage, g_rush, g_call, g_slump, g_perk, g_hang, g_unflip, g_time, g_lookup, g_blank, g_fret, g_pockets, g_remember,

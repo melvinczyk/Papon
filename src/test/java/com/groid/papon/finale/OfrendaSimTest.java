@@ -616,7 +616,7 @@ class OfrendaSimTest {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
                         || b.who().startsWith("rope:skyvern") || b.who().equals("rope:gull")
-                        || b.who().startsWith("ghost") && (t >= RISE3 && t < GULL_LOOK || t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
+                        || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
                 if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
@@ -812,6 +812,8 @@ class OfrendaSimTest {
                 if (a.who().startsWith("rope:slime") && b.who().startsWith("rope:slime") && t >= SPLIT - 2 && t < SPLIT + 24) continue;
                 if (a.who().startsWith("rope:skyvern") && b.who().startsWith("rope:skyvern")) continue;
                 if (ab.contains("ghost") && ab.contains("rope:gull") && t >= GULL - 8 && t < GULL + 10) continue;
+                // he leans into the slime round it, and it hops into him: the bit
+                if (ab.contains("ghost") && ab.contains("rope:slime") && t >= SIDLE - 4 && t < SPLIT + 4) continue;
                 if (ab.contains("rope:bouncerW") && (a.who().startsWith("rope:skyvern") || b.who().startsWith("rope:skyvern")) && t >= SWAT - 4 && t < HEAP) continue;
                 if (ab.contains("van") && (a.who().startsWith("hand") || b.who().startsWith("hand")) && t >= GRAB - 12 && t < FLING + 6) continue;
                 if ((a.who().startsWith("hand") || b.who().startsWith("hand")) && (ab.contains("ghost") || ab.contains("pigGhost")) && t >= GRAB - 12 && t < FLING + 6) continue;

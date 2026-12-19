@@ -929,6 +929,60 @@ def lamp_switch():
     return a
 
 
+# ===================================================================== the finale (Act III): the trumpeter out of the venue's doors
+
+def fin_mop():
+    """2.4 s. Out for air between numbers: the trumpet hung from his left hand, a handkerchief-less mop of the brow with the back of his
+    right wrist, a puff of the cheeks, a roll of the shoulders, a fan of the face."""
+    a = state(M('fin_mop', 2.4, 'hold'), True, True)
+    a.rot('arm_l', [(0, [-30, 20, -6]), (0.3, [-10, 10, -10], 'easeInOutSine'), (2.4, [-10, 10, -10])], 'lin')
+    a.rot('trumpet', [(0, [52, 0, 0]), (0.3, [80, 0, 0], 'easeInOutSine'), (2.4, [80, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, -20, 6]), (0.35, [-150, 40, -30], 'easeInOutSine'), (0.55, [-150, 10, -30], 'easeInOutSine'), (0.75, [-150, 40, -30], 'easeInOutSine'),
+                    (1.0, [-150, 10, -30], 'easeInOutSine'), (1.3, [-40, -10, 10], 'easeInOutSine'), (1.5, [-80, 30, 0], 'easeInOutSine'), (1.65, [-80, -10, 0]),
+                    (1.8, [-80, 30, 0]), (1.95, [-80, -10, 0]), (2.4, [-30, -10, 10], 'easeInOutSine')], 'lin')
+    stretch(a, 'arm_l', [(0, 1.2)])
+    stretch(a, 'arm_r', [(0, 1.2), (0.35, 1.35), (1.0, 1.35), (1.3, 1.2), (2.4, 1.2)])
+    a.rot('torso', [(0, [0, 0, 0]), (0.4, [-8, 0, 2], 'easeInOutSine'), (1.0, [-8, 0, 2]), (1.3, [4, 0, -2], 'easeInOutSine'), (2.0, [2, 0, 0]), (2.4, [0, 0, 0])], 'lin')
+    a.rot('body', [(0, [0, 0, 0]), (0.4, [-10, 0, 0], 'easeInOutSine'), (1.0, [-16, 0, 0]), (1.3, [4, 0, 0], 'easeInOutSine'), (2.4, [0, 0, 0])], 'lin')
+    mouth(a, [(0, 0), (1.25, 0), (1.35, 1.4, 'easeOutQuad'), (1.55, 0.2, 'easeInQuad'), (2.4, 0)])
+    brows(a, [(0, 0.6, -2), (0.4, 1.2, -6, 'easeOutQuad'), (1.3, 0.6, -2), (2.4, 0.6, -2)])
+    a.pos('root', [(0, [0, 0, 0]), (2.4, [0, 0, 0])], 'lin')
+    return a
+
+
+def fin_double():
+    """0.9 s. The double take: a glance down the line, back to the street, and the head snapping back, the whole body jolting up, the
+    brows shooting up, the trumpet nearly dropped."""
+    a = state(M('fin_double', 0.9, 'hold'), True, True)
+    a.rot('arm_l', [(0, [-10, 10, -10]), (0.45, [-10, 10, -10]), (0.55, [-50, 30, -20], 'easeOutBack'), (0.9, [-40, 24, -14])], 'lin')
+    a.rot('trumpet', [(0, [80, 0, 0]), (0.45, [80, 0, 0]), (0.55, [30, 0, 0], 'easeOutBack'), (0.9, [44, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, -10, 10]), (0.45, [-30, -10, 10]), (0.55, [-60, -20, 30], 'easeOutBack'), (0.9, [-50, -16, 24])], 'lin')
+    stretch(a, 'arm_l', [(0, 1.2)])
+    stretch(a, 'arm_r', [(0, 1.2)])
+    a.pos('root', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [0, 1.6, 0], 'easeOutQuad'), (0.7, [0, 0, 0], 'easeInQuad'), (0.9, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [-12, 0, 0], 'easeOutBack'), (0.9, [-6, 0, 0])], 'lin')
+    mouth(a, [(0, 0), (0.45, 0), (0.55, 1.6, 'easeOutQuad'), (0.9, 1.2)])
+    brows(a, [(0, 0.6, -2), (0.45, 0.6, -2), (0.55, 1.8, -8, 'easeOutQuad'), (0.9, 1.6, -7)])
+    return a
+
+
+def fin_wave():
+    """1.0 s loop. "¿JEFE?! ...Get in here!": both arms up and waving him in over the heads of the line, the trumpet swinging in one
+    hand, up on his toes on every wave. (The mouth is the line's own, MariachiModel.talk.)"""
+    L = 1.0
+    a = state(M('fin_wave', L, True), True, True)
+    up_r, up_l = [-160, 0, 30], [-160, 0, -30]
+    a.rot('arm_r', [(0, up_r), (0.25, [-120, 0, 10], 'easeInOutSine'), (0.5, up_r, 'easeInOutSine'), (0.75, [-120, 0, 10], 'easeInOutSine'), (L, up_r, 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, up_l), (0.25, [-120, 0, -10], 'easeInOutSine'), (0.5, up_l, 'easeInOutSine'), (0.75, [-120, 0, -10], 'easeInOutSine'), (L, up_l, 'easeInOutSine')], 'lin')
+    stretch(a, 'arm_r', [(0, 1.4)])
+    stretch(a, 'arm_l', [(0, 1.4)])
+    a.rot('trumpet', [(0, [20, 0, 0]), (0.5, [60, 0, 0], 'easeInOutSine'), (L, [20, 0, 0], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.25, [0, 1.0, 0], 'easeOutQuad'), (0.5, [0, 0, 0], 'easeInQuad'), (0.75, [0, 1.0, 0], 'easeOutQuad'), (L, [0, 0, 0], 'easeInQuad')], 'lin')
+    a.rot('torso', [(0, [-6, 0, -4]), (0.5, [-6, 0, 4]), (L, [-6, 0, -4])])
+    brows(a, [(0, 1.4, -6), (L, 1.4, -6)])
+    return a
+
+
 ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
@@ -938,7 +992,8 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        jaw_drop, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),
        lambda: listen('listen_a', 0), lambda: listen('listen_b', 1), lambda: listen('listen_c', 2),
-       lambda: march('guitar'), lambda: march('violin'), lambda: march('trumpet'), lambda: march('coro')]
+       lambda: march('guitar'), lambda: march('violin'), lambda: march('trumpet'), lambda: march('coro'),
+       fin_mop, fin_double, fin_wave]
 
 
 # the ones that start in a chair: written again sitting on the floor (everyone but Gordo)

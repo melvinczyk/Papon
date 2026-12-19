@@ -632,14 +632,12 @@ LINES = {
     # Act III, the line (docs/FINALE.md §7)
     'finale_looksgood': ("Hm. It looks good on them.", 'vain'),
     'finale_excuse': ("Excuse me. Pardon. Final boss, coming through.", 'showman'),
-    'finale_permiso': ("Permiso... permiso... ay, ay...", 'wince'),
     'finale_scary': ("Yes, yes. Very scary.", 'dry'),
-    'finale_inline': ("...And yet, here you are. In LINE.", 'smug'),
     'finale_nono': ("...No. No, no, no...", 'panic'),
     'finale_gentlemen': ("Gentlemen. Papon. The FINAL boss.", 'showman'),
     'finale_finalboss': ("I am the FINAL. BOSS. Without me, there IS no finale!", 'outraged'),
     'finale_whoami': ("Do you know who I AM?!", 'furious'),
-    'finale_bigguy': ("Hey, big guy. I can't see the stage.", 'sulky'),
+    'finale_wait': ("Fine. I will WAIT.", 'sulky'),
     'finale_perfecto': ("...Perfecto.", 'deflated'),
     'finale_told': ("See? I told you.", 'smug'),
 }

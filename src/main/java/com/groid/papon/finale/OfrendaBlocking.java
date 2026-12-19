@@ -439,15 +439,14 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.GRAB - 2, "g_hold").put(Ofrenda.FLING, "g_flat").put(Ofrenda.GRACIAS - 6, "g_dazed").put(Ofrenda.REVEAL, "g_awe")
                 .put(Ofrenda.COAST, "g_wheel");
         // Act III, the line (Rope)
-        G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.THUMP, "g_glide")
-                .put(Ofrenda.THUMP + Ofrenda.BACK_T - 6, "g_stand").put(Ofrenda.SMOOTH, "g_mustache").put(Ofrenda.DOWNLINE, "g_vip").put(Ofrenda.CARPET, "g_tiptoe")
-                .put(Ofrenda.NEHEMOTH_AT - 4, "g_stand").put(Ofrenda.ROAR - 2, "g_blasted").put(Ofrenda.SCARY - 6, "g_snoutpat").put(Ofrenda.ONWARD, "g_glide")
-                .put(Ofrenda.CREEPER_AT - 4, "g_listen").put(Ofrenda.INLINE - 4, "g_inline").put(Ofrenda.FLASH + 2, "g_flinch").put(Ofrenda.ROPE_GO, "g_glide")
-                .put(Ofrenda.ROPE_AT - 4, "g_stand").put(Ofrenda.TICKET, "g_present").put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen")
-                .put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.FINALBOSS - 2, "g_ego").put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle")
-                .put(Ofrenda.DROP, "g_plonk").put(Ofrenda.BIGGUY - 4, "g_bigguy").put(Ofrenda.POKE - 2, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto")
-                .put(Ofrenda.JEFE + 4, "g_perk").put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.RISE3 - 4, "g_fly").put(Ofrenda.RISE3 + 40, "g_glide")
-                .put(Ofrenda.GULL_LOOK - 4, "g_glare").put(Ofrenda.GULL_LOOK + 30, "g_glide").put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
+        G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.CHEER, "g_stand")
+                .put(Ofrenda.THUMP, "g_vip").put(Ofrenda.ARRIVE - 4, "g_stand").put(Ofrenda.ROAR - 2, "g_listen").put(Ofrenda.SCARY - 4, "g_snoutpat")
+                .put(Ofrenda.DEFLATE_N, "g_stand").put(Ofrenda.ROPE_GO, "g_vip").put(Ofrenda.ROPE_AT - 4, "g_stand").put(Ofrenda.GULP - 4, "g_flinch").put(Ofrenda.TICKET, "g_present")
+                .put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen").put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.FINALBOSS - 2, "g_ego")
+                .put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle").put(Ofrenda.DROP, "g_plonk").put(Ofrenda.WAIT_LINE - 4, "g_crossed")
+                .put(Ofrenda.SIDLE - 2, "g_sidle").put(Ofrenda.SPLIT - 12, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto").put(Ofrenda.JEFE + 4, "g_perk")
+                .put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.BACKUP + 6, "g_vip").put(Ofrenda.TOLD_AT - 6, "g_stand").put(Ofrenda.GULL_LOOK, "g_glare")
+                .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
@@ -502,9 +501,8 @@ public final class OfrendaBlocking {
         if (t >= Ofrenda.POP && t < Ofrenda.PREEN) return Cam01.window(t, Ofrenda.POP + 10, Ofrenda.POP + 16, Ofrenda.SHOCK + 4, Ofrenda.SHOCK + 14);
         if (t >= Ofrenda.BOW && t < Ofrenda.FAINT_LANDS + 2) return Cam01.window(t, Ofrenda.BOW + 4, Ofrenda.BOW + 12, Ofrenda.FAINT_LANDS - 6, Ofrenda.FAINT_LANDS + 2);
         if (t >= Ofrenda.SCREAM_AT && t < Ofrenda.CHASE + 6) return Cam01.window(t, Ofrenda.SCREAM_AT, Ofrenda.SCREAM_AT + 6, Ofrenda.CHASE - 8, Ofrenda.CHASE);
-        // Act III: flung open at "Do you know who I AM?!", and for his swoop up over the line
+        // Act III: flung open at "Do you know who I AM?!"
         if (t >= Ofrenda.WHOAMI - 2 && t < Ofrenda.SCRUFF + 6) return Cam01.window(t, Ofrenda.WHOAMI - 2, Ofrenda.WHOAMI + 4, Ofrenda.SCRUFF - 6, Ofrenda.SCRUFF);
-        if (t >= Ofrenda.RISE3 - 4 && t < Ofrenda.GULL_LOOK + 6) return Cam01.window(t, Ofrenda.RISE3 - 4, Ofrenda.RISE3 + 6, Ofrenda.GULL_LOOK - 14, Ofrenda.GULL_LOOK - 2);
         return 0;
     }
 

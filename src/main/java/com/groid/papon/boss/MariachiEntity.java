@@ -538,8 +538,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
      * register, the rounder ones lower, the slim ones higher; the singer as recorded.
      */
     @Override
-    public float voicePitch() {
-        BandRole r = getRole();
+    public float voicePitch() { return voicePitch(getRole()); }
+
+    /** A member's voice, told apart from the rest by pitch (the finale's trumpeter too: finale/client/OfrendaScript.said). */
+    public static float voicePitch(BandRole r) {
         if (r.singer()) return 1.0F;
         return Mth.clamp(1.0F + (1.08F - r.width) * 0.55F + (r.ordinal() % 2 == 0 ? 0.03F : -0.03F), 0.84F, 1.14F);
     }
@@ -621,6 +623,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case HYPED -> loop("hype_" + kind);
             case LISTEN -> loop("listen_" + "abc".charAt(role.ordinal() % 3));
             case FOLLOW -> loop("march_" + kind);
+            case FIN_MOP -> once("fin_mop");
+            case FIN_DOUBLE -> once("fin_double");
+            case FIN_WAVE -> loop("fin_wave");
         };
         return event.setAndContinue(next);
     }
