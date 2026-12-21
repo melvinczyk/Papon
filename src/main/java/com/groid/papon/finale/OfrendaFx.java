@@ -66,7 +66,39 @@ public final class OfrendaFx {
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
         if (t >= ROAD - 40) road(q, g, t, eye);
+        if (t >= SOULFIRE - 2 && t < END) drinks(q, g, t, eye);
         return new Frame(q, g);
+    }
+
+    // ------------------------------------------------------------------ Act IV, the two drinks
+
+    private static final float[] SOUL = {0.35F, 0.85F, 1.0F};
+
+    /** Ignis's soul fire: it catches round Papon's glass (SOULFIRE), holds Ignis's own up (LIFT), burns low on both, and puffs where they
+     *  touch (CLINK). */
+    private static void drinks(List<float[]> q, List<float[]> g, float t, Vec3 eye) {
+        Vec3 his = Room.glass(t).add(0, 0.2, 0), ignis = Room.ignisGlass(t).add(0, 0.2, 0);
+        float flick = 0.85F + 0.15F * (float) Math.sin(t * 0.9), lit = ramp(t, SOULFIRE - 2, SOULFIRE + 4) * (1 - ramp(t, FADE_OUT, FADE_OUT + FADE_T));
+        g.add(glow(his, 0.42F, SOUL, 0.3F * lit * flick));
+        g.add(glow(ignis, 0.42F, SOUL, 0.3F * ramp(t, LIFT, LIFT + 6) * lit * flick));
+        // the curl of it round his glass as it catches: sparks up a turn and a half
+        float c = t - SOULFIRE;
+        for (int i = 0; i < 12; i++) {
+            float s = c - i * 0.9F;
+            if (s < 0 || s > 16) continue;
+            double a = i * 0.75 + s * 0.22, r = 0.24 - 0.008 * s;
+            g.add(glow(his.add(Math.cos(a) * r, -0.2 + s * 0.045, Math.sin(a) * r), 0.13F, SOUL, 0.8F * (1 - s / 16F)));
+        }
+        // the clink
+        float p = hit(t, CLINK, 16);
+        if (p <= 0) return;
+        Vec3 at = Room.glass(CLINK).add(-0.1, 0.32, -0.05);
+        g.add(glow(at, 0.5F + (1 - p) * 0.7F, SOUL, 0.7F * p));
+        for (int i = 0; i < 10; i++) {
+            double a = i * 0.63, r = (1 - p) * (0.35 + 0.35 * rnd(i, 23));
+            g.add(glow(at.add(Math.cos(a) * r, (1 - p) * (0.3 + 0.5 * rnd(i, 29)), Math.sin(a) * r), 0.12F + 0.1F * rnd(i, 31), SOUL, 0.8F * p));
+        }
+        glint(q, g, t - CLINK, at, 0.35F, PALE, eye);
     }
 
     // ------------------------------------------------------------------ Act II, the road

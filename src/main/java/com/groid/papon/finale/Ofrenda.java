@@ -510,6 +510,7 @@ public final class Ofrenda {
         l.add(new Cue(REVEAL + 10, "papon:crowd.clap", "venue", 0.5F, 1.0F));
         l.add(new Cue(COAST + 20, "papon:crowd.chant", "venue", 0.4F, 1.0F));
         actThree(l);
+        actFour(l);
         l.sort(java.util.Comparator.comparingInt(Cue::at));
         return java.util.List.copyOf(l);
     }
@@ -555,6 +556,35 @@ public final class Ofrenda {
         l.add(new Cue(BACKUP + 10, "papon:crowd.roar", "doors", 0.5F, 1.05F));
         l.add(new Cue(SHUT - 2, "minecraft:block.wooden_door.close", "doors", 1.0F, 0.7F));
         l.add(new Cue(SHUT, "papon:finale.thud", "doors", 0.8F, 0.7F));
+    }
+
+    /** Inside (the crowd itself is a bed). Nobody's voice is borrowed for a boss: only what is touched, dropped, lit and cheered. */
+    private static void actFour(java.util.List<Cue> l) {
+        // the cheer he takes for his; the mic stand it was for, set down; the roadie's bow
+        l.add(new Cue(LOVE - 8, "papon:crowd.roar", "ghost", 0.6F, 1.0F));
+        l.add(new Cue(ROADIE - 2, "minecraft:block.metal.place", "rope:roadie", 1.0F, 0.8F));
+        l.add(new Cue(ROADIE + 2, "papon:crowd.clap", "rope:roadie", 0.8F, 1.0F));
+        l.add(new Cue(T_PAT, "minecraft:entity.player.attack.nodamage", "ghost", 0.5F, 0.8F));
+        // the bar: her pat goes through his hand; the clap that does not
+        l.add(new Cue(PAT_HAND + 6, "papon:finale.phase", "ghost", 0.4F, 1.2F));
+        l.add(new Cue(CLAP, "papon:finale.thud", "ghost", 0.9F, 0.9F));
+        l.add(new Cue(CLAP, "minecraft:item.armor.equip_netherite", "rope:ignis", 0.8F, 0.7F));
+        // two glasses along the bar; his hand through his; the soul fire takes it
+        l.add(new Cue(DRINKS - 4, "minecraft:block.glass.step", "ghost", 0.8F, 0.8F));
+        l.add(new Cue(DRINKS + 3, "minecraft:block.glass.place", "ghost", 0.6F, 1.3F));
+        l.add(new Cue(THROUGH4 + 1, "papon:finale.phase", "ghost", 0.5F, 1.0F));
+        l.add(new Cue(SOULFIRE - 1, "minecraft:item.firecharge.use", "rope:ignis", 0.5F, 1.4F));
+        l.add(new Cue(SOULFIRE + 2, "papon:finale.shimmer", "ghost", 0.5F, 1.0F));
+        // the clink
+        l.add(new Cue(CLINK, "minecraft:block.glass.hit", "ghost", 0.9F, 1.6F));
+        l.add(new Cue(CLINK, "minecraft:block.amethyst_block.chime", "ghost", 1.0F, 1.5F));
+        l.add(new Cue(CLINK + 1, "minecraft:item.firecharge.use", "ghost", 0.3F, 1.7F));
+        // somebody nervous drops something behind the BAND ONLY door
+        l.add(new Cue(BANDONLY, "minecraft:block.metal.fall", "bandonly", 1.0F, 0.9F));
+        l.add(new Cue(BANDONLY + 3, "minecraft:block.chain.fall", "bandonly", 1.0F, 0.8F));
+        // his glass pushed along to Ignis, and off he goes
+        l.add(new Cue(HOLDDRINK + 3, "minecraft:block.glass.step", "ghost", 0.8F, 0.9F));
+        l.add(new Cue(GOES + 2, "papon:finale.swoosh", "ghost", 0.5F, 1.0F));
     }
 
     /** How open the doors are (0..1): from the trumpeter stepping out until they shut behind the two of them. */

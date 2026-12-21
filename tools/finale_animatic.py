@@ -88,6 +88,10 @@ def take_look(tl):
 
 
 ROAD_VOICE = SAID_VOICE = 0.9
+MARIACHI = 1.12                # client/MariachiRenderer.SCALE
+# every instrument but his trumpet, and what only the others have or wear (client/MariachiRenderer.preRender)
+MARIACHI_HIDDEN = tuple(i + f for i in ('guitar', 'requinto', 'vihuela', 'guitarron', 'violin', 'maraca', 'hand_mic') for f in ('', '_floor')) + (
+    'bow', 'mic_stand', 'shades', 'chair')
 
 
 def in_van(tl, t):
@@ -752,6 +756,7 @@ class Scene:
         self.chop_tex = a.add('item/porkchop', Tex.vanilla('assets/minecraft/textures/item/porkchop.png'))
         self.ghost = Rig('finale_ghost', 'finale_ghost', 'papon_finale', a)
         self.mourner = Rig('finale_mourner', 'finale_mourner', 'papon_mourner', a)
+        self.mariachi = Rig('mariachi', 'mariachi', 'mariachi', a)
         self.van = Rig('caravan', 'caravan', 'caravan', a)
         self.van_glow = a.add('van_glow', Tex.papon('textures/entity/caravan_lamps.png'))
         self.meshes = {n: Mesh(n, a) for n in ('altar', 'toque', 'mustache', 'plate', 'flower', 'ticket', 'flag', 'hanky')}
@@ -909,6 +914,14 @@ class Scene:
                 Mp, vis = self.mourner.pose(x.get('anim') or 'm_idle', max(0, fr['t'] - x.get('since', 0)) / 20, hidden, x.get('face'))
                 P, UV, shade = self.mourner.world(M @ S(k * (v % 1000) / 100), Mp, vis)
                 cv.quads(P, UV, self.mourner.tid, lit[None, :] * shade[:, None])
+                continue
+            if kind == 'mariachi':
+                # the trumpeter (BandRole.TRUMPET_1) on his own rig, in the clips client/LineCast asks for (a black box until 2026-12-21)
+                clip = {'out': 'march_trumpet', 'in': 'march_trumpet', 'mop': 'fin_mop', 'double': 'fin_double', 'wave': 'fin_wave',
+                        'hyped': 'hype_trumpet'}.get(x.get('anim'), 'ready_trumpet')
+                Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN)
+                P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * k, MARIACHI * 1.02 * k, MARIACHI * k, 1]), Mp, vis)
+                cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])
                 continue
             mob = self.real.get(x['id'])
             if mob is not None:
@@ -1101,8 +1114,10 @@ class Scene:
             text = self.lang['cine.papon.finale.days_later']
             v = int(255 * card)
             d.text((W / 2, H / 2), text, fill=(v, v, v), font=self.card, anchor='mm')
+        # one line at a time: the next one takes the last one's place (CineHud.say)
+        last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
-            if ln['at'] <= t < ln['at'] + ln['ticks'] + 16:
+            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 text = self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']')
                 y = H - H // 7
                 tw = d.textlength('Papon: ' + text, font=self.font)
@@ -1111,7 +1126,7 @@ class Scene:
                 d.text((x, y), 'Papon: ', fill=(255, 196, 60), font=self.font, anchor='lm')
                 d.text((x + d.textlength('Papon: ', font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
         for ln in self.tl.get('said', ()):
-            if ln['at'] <= t < ln['at'] + ln['ticks'] + 16:
+            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 who = ln['name'] + ': '
                 key = 'speech.papon.cast.' + ln['id'][5:] if ln['id'].startswith('cast_') else 'speech.papon.band.' + ln['id']
                 text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
@@ -1356,6 +1371,8 @@ def audio(tl, t0, t1, out):
             return np.add(f['van']['at'], [0, 1.6, 1.8])
         if who == 'field':
             return np.add(f['van']['at'], [-18, 6, 8])
+        if who == 'bandonly':                # behind the BAND ONLY door (Room.DOOR_BAND)
+            return np.array([34.9, 81.5, 591.0])
         if who == 'venue':
             return np.add(tl['anchors'].get('venue', [13.5, 80, 566]), [0, 2, -8])
         if who.startswith('rope:') and who[5:] in (f.get('rope') or {}):

@@ -547,7 +547,7 @@ class OfrendaSimTest {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from " + q.who() + " at " + q.at() + ", which is not there");
                 } else if (Set.of("pig", "pigGhost", "hand", "porkchop").contains(q.who())) {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from the " + q.who() + " at " + q.at() + ", which is not there");
-                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue", "doors", "inside").contains(q.who())) {
+                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue", "doors", "inside", "bandonly").contains(q.who())) {
                     Mourner m = Mourner.valueOf(q.who());
                     if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
                 }

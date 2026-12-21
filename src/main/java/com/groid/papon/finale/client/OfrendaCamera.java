@@ -613,9 +613,10 @@ public final class OfrendaCamera {
         // ---- 1. inside the doors, the roar: "Listen to them. They LOVE me."
         l.add(new Take(ROOM, ROADIE, "love", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(13.6, y + 1.9, 574.2), him(t).add(0, -0.15, 0), 50F), 0.6 * Cam.ease(k)), 0.012F, t),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 2. the reverse, over his shoulder: every back to him; on the stage a roadie has set down the mic stand. It bows.
-        l.add(new Take(ROADIE, T_PAT - 6, "backs", Size.WIDE, (c, k, t) -> Cam.drift(Cam.look(new Vec3(12.6, y + 2.5, 567.3), Room.MIC.add(0, 0.6, 0), 60F), 0.012F, t),
-                t -> List.of(rope("roadie", t, 0.6), ghostMid(t)), Set.of("ghost")));
+        // ---- 2. what they are cheering, over the heads at the stage: a roadie has set down the mic stand. It bows. (2026-12-21: shot over his
+        // shoulder his wings hid the stage and the joke with it)
+        l.add(new Take(ROADIE, T_PAT - 6, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(new Vec3(10.5, y + 3.6, 593.0), Room.MIC.add(0.2, 0.9, 0.9), 22F), 0.5 * Cam.ease(k)),
+                t -> List.of(rope("roadie", t, 0.6)), Set.of()));
         // ---- 3. the trumpeter pats his shoulder and jogs off backstage
         l.add(new Take(T_PAT - 6, WIDE4, "trumpat", Size.MEDIUM, (c, k, t) -> live(13.0, y + 2.0, 574.0, new Vec3(13.0, y + 1.4, 569.6), 56F, k, t),
                 t -> t < T_PAT + 14 ? List.of(ghostMid(t), rope("trumpeter", t, 0.7)) : List.of(ghostMid(t)), Set.of()));
@@ -652,9 +653,10 @@ public final class OfrendaCamera {
         // ---- 14. the clink: a puff of blue fire off the glasses
         l.add(new Take(CLINK - 8, BANDONLY - 4, "clink", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.look(new Vec3(26.1, y + 1.5, 569.2), new Vec3(24.3, y + 1.8, 571.9), 45F), t, CLINK, 3F), 0.01F, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 15. the BAND ONLY door across the room; nervous voices behind it. Him and Ignis look at it, then at each other
-        l.add(new Take(BANDONLY - 4, HOLDDRINK - 4, "bandonly", Size.MEDIUM, (c, k, t) -> look(23.8, y + 2.4, 569.0, Room.DOOR_BAND.add(0, 1.5, 0), 60F, t),
-                t -> List.of(ghostMid(t), rope("ignis", t, 0.6)), Set.of()));
+        // ---- 15. the BAND ONLY door across the room, past him: something is dropped behind it. (2026-12-21: from behind the bar's end; over
+        // his back his wings hid the door)
+        l.add(new Take(BANDONLY - 4, HOLDDRINK - 4, "bandonly", Size.MEDIUM, (c, k, t) -> look(26.6, y + 2.4, 568.4, new Vec3(28.6, y + 1.6, 578.0), 56F, t),
+                t -> List.of(ghost(t)), Set.of()));
         // ---- 16. "Hold my drink."
         l.add(new Take(HOLDDRINK - 4, GOES + 30, "holddrink", Size.MEDIUM, (c, k, t) -> live(25.6, y + 2.5, 567.8, mid(t).lerp(at("ignis", t, 0.7), 0.4), 58F, k, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));

@@ -179,6 +179,7 @@ public final class OfrendaScript {
             case "venue" -> FinaleSet.VENUE_DOORS.add(0, 2, 8);
             case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
             case "doors" -> com.groid.papon.finale.Rope.HINGE_W.lerp(com.groid.papon.finale.Rope.HINGE_E, 0.5).add(0, 2, 0);
+            case "bandonly" -> com.groid.papon.finale.Room.DOOR_BAND.add(0, 1.5, 1);
             default -> who.startsWith("rope:") ? LineCast.chest(who.substring(5), t) : OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
     }

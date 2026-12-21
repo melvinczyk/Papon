@@ -52,6 +52,35 @@ public final class Room {
     /** On the counter in front of him, in front of Ignis. */
     public static final Vec3 HIS_SPOT = new Vec3(25.25, Y + 1, 570.55), IGNIS_SPOT = new Vec3(23.7, Y + 1, 570.55);
 
+    /** Where Ignis's fire holds his glass up. */
+    private static final Vec3 IGNIS_GLASS = new Vec3(23.5, Y + 1.55, 570.75);
+
+    /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
+     *  drink." pushed along to Ignis. */
+    static Vec3 glass(float t) {
+        double lift = smooth(ramp(t, LIFT - 4, LIFT + 6)) * (1 - smooth(ramp(t, CLINK + 22, CLINK + 30)));
+        Vec3 at = HIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0);
+        if (lift > 0) at = at.lerp(hand(t), lift);
+        return at.lerp(IGNIS_SPOT.add(0.45, 0, 0), smooth(ramp(t, HOLDDRINK + 2, HOLDDRINK + 10)));
+    }
+
+    /** Ignis's: a sword in one hand and a shield on the other arm, so his own soul fire holds it, over the bar between them, and to the clink. */
+    static Vec3 ignisGlass(float t) {
+        double up = smooth(ramp(t, LIFT + 4, LIFT + 14)) * (1 - smooth(ramp(t, CLINK + 26, CLINK + 38)));
+        Vec3 at = IGNIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0).lerp(IGNIS_GLASS.add(0, 0.04 * Math.sin(t * 0.13), 0), up);
+        double clink = OfrendaBlocking.Cam01.window(t, CLINK - 8, CLINK, CLINK + 5, CLINK + 14);
+        return clink > 0 ? at.lerp(glass(t).add(-0.2, 0.03, -0.1), clink) : at;
+    }
+
+    /** The end of his left fist (HeldAt, blended from clip to clip as GeckoLib does), where he holds his glass. */
+    private static Vec3 hand(float t) {
+        OfrendaBlocking.Pose p = OfrendaBlocking.ghost(t), next = OfrendaBlocking.ghost(t + BLEND);
+        double[] a = HeldAt.at(p.clip(), t - p.clipFrom()), b = next.clip().equals(p.clip()) ? null : HeldAt.at(next.clip(), 0);
+        if (a == null) a = b != null ? b : HeldAt.at("g_clink", CLINK + 30 - LAUGH);
+        Vec3 at = p.local(a[0], a[1], a[2]);
+        return b == null ? at : at.lerp(p.local(b[0], b[1], b[2]), ramp(t, next.clipFrom() - BLEND, next.clipFrom()));
+    }
+
     /** The props at a time (added to {@link Rope#props}): the room's furniture, and the two drinks. */
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
@@ -74,19 +103,8 @@ public final class Room {
         out.add(new Prop("earmuffs", w.at().add(0, 2.55, 0), w.yaw(), 0F, 0F, 1F));
         // the bar: the two drinks, his lit by Ignis's fire, lifted, clinked, pushed along to Ignis
         if (t >= DRINKS - 6) {
-            double slide = smooth(ramp(t, DRINKS - 6, DRINKS + 4));
-            OfrendaBlocking.Pose p = OfrendaBlocking.ghost(t);
-            double lift = smooth(ramp(t, LIFT, LIFT + 12)) * (1 - smooth(ramp(t, HOLDDRINK - 6, HOLDDRINK + 2)));
-            double clink = OfrendaBlocking.Cam01.window(t, CLINK - 8, CLINK - 1, CLINK + 6, CLINK + 16);
-            Vec3 held = p.local(0.55, 0.3, 1.05), meet = new Vec3(24.4, Y + 2.0, 571.2);
-            Vec3 his = HIS_SPOT.add(1.2 * (1 - slide), 0, 0).lerp(held, lift).lerp(meet.add(0.18, 0, 0), clink * lift);
-            // "Hold my drink.": pushed along the bar to Ignis
-            his = his.lerp(IGNIS_SPOT.add(0.35, 0, 0), smooth(ramp(t, HOLDDRINK + 2, HOLDDRINK + 14)));
-            out.add(new Prop(t >= SOULFIRE ? "glass_blue" : "glass", his, 0F, 0F, 0F, 1F));
-            Act ig = who("ignis").act(t);
-            double up2 = smooth(ramp(t, LIFT + 4, LIFT + 14));
-            Vec3 ignis = IGNIS_SPOT.add(1.2 * (1 - slide), 0, 0).lerp(ig.at().add(0.55, 2.1, -0.6), up2).lerp(meet.add(-0.18, 0, 0), clink * up2);
-            out.add(new Prop("glass", ignis, 0F, 0F, 0F, 1F));
+            out.add(new Prop(t >= SOULFIRE ? "glass_blue" : "glass", glass(t), 0F, 0F, 0F, 1F));
+            out.add(new Prop(t >= LIFT ? "glass_blue" : "glass", ignisGlass(t), 0F, 0F, 0F, 1F));
         }
     }
 
@@ -127,7 +145,7 @@ public final class Room {
         p = turn(p.hold(CLINK + 24), 180F, 12);
         // the door, the look at each other, and off he goes backstage
         p = turn(p.hold(BANDONLY + 4), yaw(STOOL, DOOR_BAND), 14);
-        p = turn(p.hold(BANDONLY + 30), 130F, 10);
+        p = turn(p.hold(BANDONLY + 19), 130F, 8);
         p = go(p.hold(GOES), GOES + 14, g(26.8, 573.8), yaw(STOOL, g(26.8, 573.8)), Ease.IN);
         p = go(p, GOES + 26, g(28.6, 576.0), 0F, Ease.LINEAR);
         p = go(p, GOES + 64, g(28.6, 587.0), 0F, Ease.LINEAR);
@@ -248,7 +266,7 @@ public final class Room {
             new Kind("alexsmobs:capuchin_monkey", "minecraft:fox", 0.33, 0.75), new Kind("legendary_monsters:beheaded_knight", "minecraft:skeleton", 0.75, 4.0)};
 
     /** Where Act IV's cameras stand and what they look at (client/OfrendaCamera.actFour, kept in step): the crowd keeps out of each line. */
-    private static final Vec3[][] SIGHT = {{f(13.6, 574.2), f(13.6, 569.8)}, {f(12.6, 567.3), f(13.5, 601.6)}, {f(13.0, 574.0), f(13.0, 569.6)},
+    private static final Vec3[][] SIGHT = {{f(13.6, 574.2), f(13.6, 569.8)}, {new Vec3(10.5, Y + 3.6, 593.0), MIC}, {f(13.0, 574.0), f(13.0, 569.6)},
             {f(21.5, 579.5), f(16.0, 573.6)}, {f(21.5, 579.5), f(23.6, 573.6)}, {f(25.8, 584.4), f(28.6, 576.0)}, {f(25.8, 584.4), f(28.6, 587.0)}, {f(25.8, 584.4), f(34.9, 588.8)}};
 
     /** The girls' places in the line (behind the Lich) and when each steps in: as the line's own place reaches her stool. */
@@ -267,7 +285,7 @@ public final class Room {
     static {
         // the trumpeter: inside with him, the pat, jogging off backstage
         Path tr = Path.at(SHUT, f(12.6, 568.2), 0F).hold(ROADIE).move(T_PAT - 6, f(12.4, 569.4), 0F, Ease.INOUT);
-        TRUMPET = walk(tr.hold(T_PAT + 8), 0.26, f(11.0, 571.6), f(10.0, 576.0), f(16.0, 579.0), f(27.6, 578.0), f(28.6, 588.6), f(34.9, 589.9), f(34.9, 592.0));
+        TRUMPET = walk(tr.hold(T_PAT + 8), 0.26, f(11.0, 571.6), f(10.0, 576.0), f(14.0, 582.4), f(27.0, 582.4), f(28.6, 588.6), f(34.9, 589.9), f(34.9, 592.0));
         // Ignis: his back to the room at the bar's west end; along to the stool beside him
         IGNIS_P = Path.at(SHUT, IGNIS_END, 180F).hold(CLAP - 24).move(CLAP - 4, IGNIS_BY, 180F, Ease.INOUT);
         // the roadie on the stage
@@ -389,7 +407,7 @@ public final class Room {
             double[] off = MobSizes.offset(w.id(), a.yaw(), w.scale() * a.size());      // where its drawn body is
             taken.add(new Spot(a.at().add(off[0], 0, off[1]), Math.max(w.hx(), w.hz()) * w.scale() * a.size()));
         }
-        Vec3[] trumpet = {f(12.4, 569.4), f(11.0, 571.6), f(10.0, 576.0), f(16.0, 579.0), f(27.6, 578.0), f(28.6, 588.6), f(34.9, 589.9)};
+        Vec3[] trumpet = {f(12.4, 569.4), f(11.0, 571.6), f(10.0, 576.0), f(14.0, 582.4), f(27.0, 582.4), f(28.6, 588.6), f(34.9, 589.9)};
         Vec3[] conga = WAY.toArray(new Vec3[0]);
         int n = 0;
         for (double z = 568.4; z < 599; z += 1.55)
@@ -557,7 +575,7 @@ public final class Room {
         if (t >= HOLA - 4 && t < TAKEN + 30) return at(t < TAKEN ? "girl1" : "orion", t, 0.8);
         if (t >= TAKEN + 30 && t < CLAP) return HIS_SPOT.add(0, -0.2, 0);
         if (t >= DRINKS - 4 && t < LIFT) return HIS_SPOT.add(0, 0.2, 0);
-        if (t >= NOTABLE - 24 && t < NOTABLE) return OfrendaBlocking.ghost(t).local(0.55, 0.3, 1.05);
+        if (t >= NOTABLE - 24 && t < NOTABLE) return hand(t).add(0, 0.2, 0);
         if (t >= BANDONLY && t < BANDONLY + 30) return DOOR_BAND.add(0, 1.6, 0);
         if (t >= CLAP && t < GOES) return at("ignis", t, 0.85);
         if (t >= GOES) return DOOR_BAND.add(0, 1.6, 0);
