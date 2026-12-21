@@ -33,6 +33,11 @@ minecraft {
                 property 'papon.autoshot', (project.property('autoshot') ?: 'true').toString()
                 args '--quickPlaySingleplayer', 'papon_shots'
             }
+            // -Pmobcapture=tools/finale_mobs.txt: record what the game draws for each listed mob (client/dev/MobCapture -> run/mobcapture/)
+            if (project.hasProperty('mobcapture')) {
+                property 'papon.mobcapture', project.property('mobcapture').toString()
+                args '--quickPlaySingleplayer', 'papon_shots'
+            }
         }
         server { args '--nogui', '-mixin.config=cinematicengine.mixins.json' }
     }
@@ -61,6 +66,18 @@ def packMods = [
         twilightforest: ['4.3.2508', 'twilightforest-1.20.1-4.3.2508-universal.jar'],
         alexsmobs     : ['1.22.9', 'alexsmobs-1.22.9.jar'],
         citadel       : ['2.6.3', 'citadel-2.6.3-1.20.1.jar'],
+        // (2026-12-21) the finale's bosses and its crowd, for the game and for client/dev/MobCapture (the animatic's real mobs)
+        lionfishapi   : ['3.0', 'lionfishapi-3.0.jar'],
+        curios        : ['5.14.1', 'curios-forge-5.14.1+1.20.1.jar'],   // Cataclysm needs it and does not say so
+        cataclysm     : ['3.31', 'L_Enders_Cataclysm-3.31.jar'],
+        legendary_monsters: ['2.2.4', 'legendarymonsters-2.2.4 MC 1.20.1.jar'],
+        block_factorys_bosses: ['2.1.2', 'block_factorys_bosses-2.1.2-forge-1.20.1.jar'],
+        vzling        : ['0.98.8', 'vzling-0.98.8-1.20.1-forge.jar'],
+        hadean_breathe: ['0.25.7', 'hadean_breathe-0.25.7-1.20.1-forge.jar'],
+        netherman     : ['1.1.4.12', 'cultofazazelforge-1.1.4.12.jar'],
+        mutantmore    : ['2.0.0', 'mutantmore-1.20.1-early_access-2.0.0.jar'],
+        eeeabsmobs    : ['0.98.1', 'eeeabsmobs-1.20.1-0.98.1.jar'],
+        realmrpg_demons: ['0.9.1', 'realmrpg_imps_and_demons_0.9.1_forge_1.20.1.jar'],
 ]
 
 tasks.register('packLibs') {

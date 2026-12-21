@@ -463,106 +463,36 @@ from who he is, never from a gag laid on top.
 No lyrics are quoted on screen or in this doc. The song's subject (a man who has been lucky, has never had to face the worst, and
 wonders how he would) is sung tonight to a room of the dead, every one of them killed by the band. Nobody comments on it.
 
-## 9. Act IV: The party
+## 9. Act IV: The party (about 45 s)
 
-Rewritten 2026-12-20 (the user: *"a final mashup between all of the characters and they interact with each other in a goofy and
-non serious way, like Helvar and all the bosses just having a good time"*, *"like a cheesy ending to a movie"*). Every boss the four
-ever killed, under one roof, the old wars set aside for one night. Everyone stays who they are (Helvar is still a clerk, Paimon still
-guards a door, Azazel still wants every gem): the joke is them doing it **at a party**. Each table is one gag, he floats through every
-one of them as the host nobody invited, and the act ends on the one beef that matters, Ignis's, set aside at the bar.
+Rewritten 2026-12-21 (the user: *"way way too long ... too many interactions, and most of them should be during the actual song ... we
+don't have all day. All of the funny jokes are supposed to be during the song like cheesy movie"*; *"not enough background mobs"*).
+Act IV only sets the room up and plays the one story beat that has to happen before the song: he is not the star here, and the old enemy
+makes peace. Every gag the room had moved into the song (§11) as a cutaway. Nobody reuses a fight or game line: every boss line is
+new, cloned in that boss's own voice (§13).
 
-**The room** (the venue's inside): the bar along the front wall (a window behind it onto the line outside), the stage at the far end
-with the band's jewelled instruments on stands, a dance floor before it, tables and booths round it, a buffet, a punch bowl, a photo
-booth, a big fireplace on the west wall, Zero's chests stacked to the ceiling down both walls, a *BAND ONLY* door beside the stage.
-Lines from Groid World's bosses are their own recorded ones (↺ `groid:<speaker>.<key>`, `GroidWorld/tools/gen_voice.py`; most of their
-fight lines turn out to be party lines), new ones cloned there in their voices. Expanded 2026-12-20 (the user: *"more more more"*, and
-the Ender Dragon cut). About 4 minutes.
+**The room is packed.** Wall to wall with the dead of the pack, nearly all of them modded (the crowd list: `tools/finale_mobs.txt`):
+Cataclysm's Deeplings and Ignited Revenants, Legendary Monsters' haunted guards and beheaded knights, Block Factory's pirates and soul
+skeletons, Twilight Forest's redcaps and minotaurs, the Imps and Demons, EEEAB's immortals, Azazel's believers, Mutant Monsters, a few
+of Alex's Mobs (a raccoon at the buffet). Dancing, drinking, crowding the bar; the named bosses are in it, not posed apart from it.
 
-**Running through the whole act** (one more beat each time we pass them; never the subject of a shot until their last one):
-- **Sirok the Sandworm** comes up through the dance floor, looks round, sinks again. Then up in the middle of the conga, everyone
-  stepping over it without breaking step. The third time it swallows the Corpse Warlock's chicken (below) and sinks, satisfied.
-- **The chicken**: the Corpse Warlock raises the roast chicken off the buffet; it runs for its life through the background of every
-  shot after, until Sirok.
-- **Orion's conga line** grows every time we see it: his old knights, then the Corrupted Champion, the kobolds, the Mutant Zombie
-  bouncers, the lady Papons at the end.
+| # | ~Time | Beat | Line |
+|---|---|---|---|
+| 1 | 0-4 s | The doors open on the roar. The room is packed. | PAPON: **NEW** *"Listen to them. They LOVE me."* |
+| 2 | 4-11 s | Nobody turns: the cheer is for a roadie setting down a mic stand. One crane move over the crush as he floats through it: the whole cast in one shot, every boss busy with someone (Helvar and the Enforcer squaring up over a table, the Leviathan asleep across three booths, Orion leading a conga that is just starting). No stops. | |
+| 3 | 11-23 s | **The bar. The muchachas**: two lady Papons (full size, skirts, marigolds in their hair) on the next stools. He slides over, elbow on the bar, offers his hand. They look at each other; one pats his hand (it goes through); Orion's conga comes past, an arm out to each, and they go. | PAPON: **NEW** *"Hola, muchachas..."* |
+| 4 | 23-29 s | He folds onto the bar, chin on his hands. | PAPON: **NEW** *"I kept the world warm for ten thousand years... and I cannot get ONE dance."* |
+| 5 | 29-34 s | **Ignis.** A huge hand claps his back and doesn't go through (the dead can touch the dead). Two drinks; Papon's hand goes through his; Ignis wraps it in a curl of blue soul fire and pushes it back: now a ghost can hold it. | IGNIS: **NEW** *"You haven't changed, have you?"* |
+| 6 | 34-41 s | The old grin. Then, quieter, the beef set aside (in the fight he called him *"nothing notable"*). | PAPON: **NEW** *"Ten thousand years, amigo. Why start now?"* / *"For the record... you were VERY notable."* |
+| 7 | 41-45 s | Ignis's big laugh; they clink, a puff of blue fire off the glasses. Across the room, the *BAND ONLY* door; nervous voices behind it. He pushes his glass to Ignis and goes. | PAPON: **NEW** *"Hold my drink."* |
 
-### A. The door
+**Moved into the song** (§11): the arm wrestle and Helvar's ledger, the Harbinger's photo booth, hide and seek with the Obliterator, Maledictus
+and the cloak, the Corpse Warlock's chicken and Sirok, the limbo, the conga, Paimon's punch bowl and the kobolds, Scylla and the sleeping
+Leviathan, the yellow Jarrito. **Cut:** the fear ladder's own scene (they dance in the horn break), the Monstrosity barbecue, the window
+with the has-beens (they arrive in the song's verse 2), the photo strip, the Yeti ice machine and the Kraken busboy (background only).
 
-| # | Beat | Line |
-|---|---|---|
-| 1 | Straight on from Act III: inside the doors, the party of the century roaring. He spreads his arms to it. | PAPON: **NEW** take of *"Listen to them. They LOVE me."* (his fight line's words, recorded fresh in his finale voice) |
-| 2 | Reverse: every back is to him. On the empty stage a Papon roadie has just set down the mic stand, and the room is cheering *that*. It takes a little bow. The trumpeter pats Papon's shoulder and jogs off backstage. | |
-| 3 | **The wide**, no words, the whole party at once before we go table by table: the Twilight table (*RESERVED: TWILIGHT FOREST*) where somebody hands the Hydra three straws; the Ancient Demon Lord up to his waist in Zero's chests, digging for his coat (rotten flesh, cobblestone, saplings, one cake); the fear ladder at the bar (two skeletons shaking because the Mutant Skeleton sat behind them, which shakes because the Mutant Wither Skeleton sat behind it, which pats all three and slides them drinks); the Leviathan asleep across three booths; Sirok's first look round. | |
-
-### B. He works the room
-
-| # | Beat | Line |
-|---|---|---|
-| 4 | **The arm wrestle.** A small table, a ring of the dead round it, coins down: the **Hadean Enforcer** against **Helvar**, nine nights at the gate settled at last. Azazel puts his money on the Enforcer (he pulled Helvar's strings for ages; he knows). Papon slaps a coin down too. | PAPON: **NEW** *"Ten on the big one!"* |
-| 5 | Before they start, the Enforcer looks across the room to Ignis at the bar. | ENFORCER: ↺ `groid:hadean.wake_king` ♪ *"My king. Is it time?"* |
-| 6 | Ignis, not even turning round, raises one finger. The Enforcer slams Helvar's arm through the table. Splinters, a roar from the ring. Helvar, flat on the wreck, takes out his ledger and writes it down. The Enforcer raises his tankard to him: no hard feelings. | HELVAR: ↺ `groid:helvar.entered` ♪ *"...Entered."* / ENFORCER: ↺ `groid:hadean.wake_fire` ♪ *"Hope you can be reborn in fire."* (a toast) |
-| 7 | **The quiet corner.** The Leviathan asleep across three booths, a bubble of snore rising and popping. **Scylla** sits by its head with a cup of tea. The arm wrestle's roar carries over: the Leviathan's eye opens. Scylla turns to the whole room. | SCYLLA: ↺ `groid:scylla.wake_paid` ♪ *"It sleeps because I paid. Do not make me pay again."* |
-| 8 | The whole party goes quiet at once and finishes its sentences in whispers. The Warden, at the next table in earmuffs, gives her a thumbs up. Papon tiptoes past, which he cannot do; he floats on tiptoe anyway. | |
-| 9 | **The buffet.** The **Corpse Warlock** reading two books at once (one in each hand, as in his lair), raising the roast chicken off the platter by accident. It sits up, looks at him, and runs. | |
-| 10 | Beside the buffet, the **Netherite Monstrosity** lies still as a lot of imps roast skewers on its glowing back. It shifts in its sleep; every imp jumps. Papon takes a skewer, sniffs it, pretends to eat it (it goes through), gives a thumbs up to the imps anyway. | |
-| 11 | **The punch bowl.** **Paimon** guards it the way he guards Azazel's door: arms folded, immovable. A kobold reaches for a cup; another; a third. | PAIMON: ↺ `groid:paimon.s_none` ♪ *"None pass. Not while one grain of me remains!"* |
-| 12 | Behind him the Snow Queen pops a bottle of something fizzy. The cork hits Paimon square in the back of the head and he bursts into gem dust all over the floor (as he does when broken). The kobolds scatter with every cup. | PAIMON: ↺ `groid:paimon.a_crack` ♪ *"The dust... it will not hold! I am coming... apart!"* (as he goes) |
-| 13 | **Azazel**, in the next booth, looks down at the dust round his feet, then up at the jewelled instruments on the stage. Paimon pulls himself back together behind him, a kobold still stuck in his chest. | AZAZEL: **NEW** *"Every stone in this room is mine. When the music ends, I take them back."* |
-| 14 | **The limbo.** A broom across two Mutant Zombies' fists. The line goes under, bending back: Orion's knights, the lady Papons, the Lich (his crown knocked off). Azazel stands at the side, arms folded, refusing. | AZAZEL: ↺ `groid:azazel.not_kneel` ♪ *"They kneel. You stand."* (to Helvar, also standing; the two of them the only ones too proud) |
-| 15 | The broom goes lower, to the floor. Nobody can. Then Papon floats up, considers it, lies flat in the air and drifts under at ankle height: he has no legs. The room erupts. He takes a bow. **The only thing he wins all night.** | |
-| 16 | **The photo booth.** The **Harbinger** is the camera: everyone squeezes into frame in front of its red eye (the Lich, two kobolds, the Mutant Wither Skeleton holding the two little skeletons up). | HARBINGER: ↺ `groid:harbinger.scan` ♪ *"Scanning."* |
-| 17 | Flash. Papon slides into the corner of the frame just in time, mid pose. The strip of photos comes out: four frames of him photobombing, the last one just his grin. (The Harbinger takes the group photo at the end of Act VI, the same way.) | |
-| 18 | **Hide and seek.** The **Obliterator**, face to the wall, counting. Kobolds scatter, every one of them under the Twilight table (this is why they are there). It turns round slowly. | OBLITERATOR: ↺ `groid:obliterator.free_see` ♪ *"I see all."* |
-| 19 | It looks straight at the table. The kobolds hold very still. It walks right past. | OBLITERATOR: ↺ `groid:obliterator.free_mark` ♪ *"Marked. You will be found."* (it will not; Act VII's card) |
-| 20 | **The fireplace.** **Maledictus**, hunched at the hearth, warming his hands. Helvar walks past behind him with his ledger. | MALEDICTUS: ↺ `groid:maledictus.mal_cold` ♪ *"So many winters... so cold."* |
-| 21 | He sees who it is. | MALEDICTUS: ↺ `groid:maledictus.mal_helvar` ♪ *"Helvar!"* |
-| 22 | Helvar stops. Looks at him. Takes off his own cloak and drops it round Maledictus's shoulders, and walks on writing something down. Maledictus, stunned, pulls it tight. Then the Snow Queen sits down beside him with her drink, and he gets up and moves to the other side of the fire. | |
-| 23 | **The dance floor.** **Orion**, the Possessed Paladin, out of Helvar's book for good, dancing like nobody is watching, wings out, at the head of the conga. Papon claps along, delighted; Orion spins past him. Sirok comes up under the conga and everyone steps over it. | ORION: ↺ `groid:paladin.f_free` ♪ *"..Am Free.."* |
-
-### C. The bar
-
-| # | Beat | Line |
-|---|---|---|
-| 24 | Papon slides onto a stool, chin up, a snap of the fingers. Helvar sits at the end of the bar with the ledger open: he keeps the tab. | PAPON: **NEW** *"Something STRONG."* |
-| 25 | Behind the bar the bartender Papon scoops ice out of **Skor the Yeti**'s fur (it sits in the corner as the ice machine, unbothered), and a tentacle of **Nerakyss the Kraken** comes up out of the sink and hands over a bottle: the bar's busboy. | |
-| 26 | The bartender slides him a **yellow** Jarrito. His eye twitches (yellow makes him angry: he smashes them). He slaps it off the bar: his hand goes through. Again: through. He leans in nose to nose and *blows*, as he blew out the candle in Act I. It tips and smashes. He sits back, satisfied. At the end of the bar, the pen moves. | HELVAR: ↺ ♪ *"...Entered."* (the bottle, on Papon's tab) |
-| 27 | **The muchachas.** Two lady Papons on the next stools, marigolds in their hair. He slides over, elbow on the bar, and offers his hand. | PAPON: **NEW** *"Hola, muchachas. Ten thousand years on a throne... and tonight, I am FREE. Which one of you wants to DANCE?"* |
-| 28 | They look at each other. At him. One gives his hand a sympathetic pat (it goes through). Then the conga comes past and Orion holds out an arm to each of them, and off they go with him, to the end of the line. | |
-| 29 | He watches them go. In the background, Sirok comes up and swallows the running chicken in one bite and sinks. Slowly Papon folds onto the bar, chin on his arms, see-through and very small. | PAPON: **NEW** *"I kept the world warm for ten thousand years... and I cannot get ONE dance."* |
-| 30 | **Ignis.** The stool beside him creaks. A huge hand claps him on the back, and doesn't go through (the dead can touch the dead). Ignis, the old enemy, holds up two fingers to the bartender. | |
-| 31 | Two drinks. Papon reaches for his: through it. Ignis wraps it in a curl of his blue soul fire and pushes it back: now a ghost can hold it. Papon lifts it, amazed, and looks at him. | IGNIS: **NEW** *"You haven't changed, have you?"* |
-| 32 | A grin, the old one. | PAPON: **NEW** *"Ten thousand years, amigo. Why start now?"* |
-| 33 | A beat, the two of them looking at their drinks. Then, quieter, the beef set aside (in the fight he called him *"nothing notable"*: `p4_ignis`): | PAPON: **NEW** *"For the record... you were VERY notable."* |
-| 34 | Ignis laughs, the big booming laugh, and they clink: a puff of blue fire off the glasses. The bar cheers, the Enforcer loudest. At the end of it, the pen moves. | HELVAR: ↺ ♪ *"...Entered."* (their round) |
-
-### D. The way out
-
-| # | Beat | Line |
-|---|---|---|
-| 35 | **The window** behind the bar, the line outside. Two faces at the glass: the **Cave Dweller** and the **Man from the Fog**, removed from the pack, not let in. The Cave Dweller presses its face to the glass and screams at the room. Nobody inside even turns. They look down the line to **Nehemoth**, still in it from Act III, and beckon: *nobody's scared of you any more either.* It steps out of the line to go with them. Only we see it. | |
-| 36 | Across the room, the *BAND ONLY* door. Behind it, nervous voices. Papon and Ignis look at it, then at each other. The showman knows that sound. He pushes his glass along the bar to Ignis and goes. | PAPON: **NEW** *"Hold my drink."* |
-
-### E. Where it stands (2026-12-21: built, simulator PASS, animatic sent; voices pending)
-
-Built like Acts I-III: `finale/Room` (the room's cast, props and paths), `Ofrenda` ROOM..FADE_OUT, `OfrendaBlocking` G_CLIP (his Act IV
-clips), `OfrendaCamera.actFour` (55 takes), `OfrendaFace`, the props `tools/finale_props/act4/` (+ a bar stool), clips
-`gen_finale_anims.py` ACT4 (him) and MOURN4 (the Papons). Lines laid out from `Ofrenda.FALLBACK` until voiced: his 8 new
-`finale_*` lines (`gen_boss_voice`), `cast_azazel_stones` and `cast_ignis_changed` (Groid World `gen_voice.py`, PADDED, copied to `voice/cast/`).
-`tools/finale_sim.sh` PASS, the engine's critic PASS (0 failures); `python3.11 tools/finale_animatic.py --from 6720 --to 11600`.
-
-Changed from the script above: the fear ladder sits at the foot of the stage (x -7); the limbo-goers are the knights and the Lich; he
-claps in the middle of the conga ring and flies over the line; the order round the room is door, wrestle, photo, seek, fireplace,
-buffet, limbo, conga, punch bowl and the Leviathan, bar, window, BAND ONLY. Not built: the jewelled instruments on stands, the BAND
-ONLY door's nervous voices.
-
-**Acting and camera (2026-12-21, the user: "very very flat and stiff ... don't read like a real cutscene", after BBS2 and
-NarrativeCraft).** Every finale clip goes through `tools/acting.py` when it is generated (springs per bone chasing the keys, the weaker
-arm two ticks behind, wind-ups before fast big moves, holds that drift; contact clips keep their arms in step: `gen_finale_anims.contact`).
-At run time, from Act II on, `Acting.later` adds the engine's `Motion` (lean into a glide, rock back at a stop, bank, the body trailing
-the face), `Talk` (head and chest with his lines, nods on the beats), `Chain` on his tail (turns and speed), breath and sway.
-Act IV's camera: `live` (an operated shot: a few degrees of arc round the subject and a little push over each take, centred on its
-middle), `Cam.settle` on follows, `Cam.shake` on the slam, the cork, the eruption, the flash and Ignis's clap, and `OfrendaCamera.grade`
-(cold round him when the muchachas leave, warm from "You haven't changed" to the clink).
+**The lady Papons** are the Papon rig at full size with a skirt and marigolds, dry-eyed and smiling (not the mourners: not small, not
+crying).
 
 ## 10. Act V: Backstage
 
@@ -575,8 +505,8 @@ middle), `Cam.settle` on follows, `Cam.shake` on the slam, the cork, the eruptio
 | 5 | They look at him: the final boss, the thing that took them months. A little see-through potato, about waist high. | MEX: **NEW** *"...We fought THAT?"* |
 | 6 | He doesn't hear it. He looks through the curtain and back at their faces, and he knows the look: a performer's at the door. It costs him to say it. | PAPON: **NEW** *"Listen to them. Every one of them came back tonight. Not for me..."* (beat) *"...for YOU."* |
 | 7 | Quiet, to the four. | PAPON: **NEW** *"I kept that throne warm for ten thousand years, so somebody could sit in it."* (beat) *"It's warm."* |
-| 8 | Then the showman again, all of him. | PAPON: ↺ `boss2.go` ♪ *"What are you WAITING for?! GO!!!"* |
-| 9 | The singer looks to Papon for the nod, out of habit: *jefe*. Papon shakes his head and points at the four. The singer understands. | SINGER: ↺ `band.p4_listo` ♪ *"...Sí, jefe. One last song."* (he said it in phase four; this time it is.) |
+| 8 | Then the showman again, all of him. | PAPON: **NEW** *"Go on. They're waiting for YOU."* |
+| 9 | The singer looks to Papon for the nod, out of habit: *jefe*. Papon shakes his head and points at the four. The singer understands. | SINGER: **NEW** *"...One last song, jefe."* |
 
 ## 11. Act VI: The show
 
@@ -588,13 +518,14 @@ the song's horn lines.
 |---|---|---|
 | — | Black stage. The singer steps to the mic. | SINGER: ↺ `band.count` ♪ *"¡Un, dos, tres, cuatro!"* |
 | 0:00 | The curtain opens on the horns: the lights come up in a wave across the room. Zero's aura comes on, made of every Skyvern he killed: in the rafters every Skyvern shuffles to the far end of the beam. The front row (every one of them once shredded by a Tempest) sees the Tempests on Zero's and mex's backs and takes one big step back. | |
-| 0:21 | Verse 1. Cutaways: Azazel watching the gems; Helvar's pen; Papon in the wings, alone, mouthing every word. He knows it. | |
-| 0:47 | Chorus 1. On the knock-on-wood line the whole room knocks on the nearest wood on the beat: the bar, the tables, the Lich's walking stick. Papon knocks on the wing's wooden post: through it. | |
-| 0:59 | Horn break: the trumpets' moment. The fear ladder's three skeletons dancing in a row. | |
+| 0:21 | Verse 1. Cutaways (3-5 s each, on the bar lines): **the arm wrestle**: Helvar slams the Enforcer's arm through the table on the downbeat, takes out his ledger and writes. Papon in the wings, alone, mouthing every word. He knows it. | HELVAR: **NEW** *"...Noted."* |
+| 0:36 | Pre-chorus. **The chicken**: the Corpse Warlock, reading two spellbooks at the buffet, raises the roast chicken off its dish; it gets up and runs; Sirok surfaces through the floor and swallows it, gone. | |
+| 0:47 | Chorus 1. On the knock-on-wood line the whole room knocks on the nearest wood on the beat: the bar, the tables, the Lich's walking stick. Papon knocks on the wing's wooden post: through it. **The photo booth**: everyone squeezes in front of the Harbinger's red eye; the flash on the chorus's last hit, and Papon is in the corner of the frame. | HARBINGER: **NEW** *"Hold still. Smile."* |
+| 0:59 | Horn break: the trumpets' moment. The fear ladder's three skeletons dancing in a row. **The limbo** under the Mutant Zombies' broom: the knights and the Lich go under, lower each time; Papon goes under the floor and comes up the other side to a roar. | |
 | 1:09 | Verse 2. **The basement**: the has-beens and Nehemoth climb in through mex's window into his little house built into the basement (a doormat, a flowerpot: Nehemoth knocks it over). In the kitchen, on the wall: the building's power, one big lever. They look at each other. | |
-| 1:24 | Azazel's foot is going. Paimon looks at it. | AZAZEL: **NEW** *"...The gems. They resonate."* |
-| 1:35 | Chorus 2. The floor. Papon can't stand it any more: he floats on behind the four, takes the singer's spare mic and sings backing, a step behind them, by choice. | PAPON: ↺ `boss2.p3_charm2` ♪ *"Every star needs a little background dancer."* (spoken as he takes his place) |
-| 1:47 | The horn peak, the loudest the song gets... | |
+| 1:24 | Pre-chorus. **Hide and seek**: the Obliterator counting at the wall turns, slowly, and walks right past the four kobolds under the table. **Maledictus** hunched at the fire; Helvar drops his cloak on his shoulders; the Snow Queen sits down beside him and he scoots to the other side. Azazel's foot is going. Paimon looks at it. | OBLITERATOR: **NEW** *"Ready or not."* / AZAZEL: **NEW** *"...The gems. They resonate."* |
+| 1:35 | Chorus 2. The floor. Papon can't stand it any more: he floats on behind the four, takes the singer's spare mic and sings backing, a step behind them, by choice. | PAPON: **NEW** *"Every star needs a backup singer."* |
+| 1:47 | The horn peak, the loudest the song gets: **the conga**, Orion at its head, the lady Papons on it, through the whole room; **Paimon's punch bowl**: a kobold surfaces in it, then three... | |
 | **1:55** | **...and Nehemoth pulls the lever.** | |
 
 **The blackout** (the track stopped at 1:55, about 35 s of our own sound):
@@ -602,10 +533,10 @@ the song's horn lines.
 | # | Beat | Line |
 |---|---|---|
 | 1 | Black. The amps die mid-chord. Silence. Then up the basement stairs: the Cave Dweller's scream, fog pouring out, Nehemoth's roar; the three at the top, lit from below, waiting for the panic. | |
-| 2 | Nobody panics. One long, tired groan from the whole room. | DEMON LORD: **NEW** *"Not these two AGAIN."* |
+| 2 | Nobody panics. One long, tired groan from the whole room. | HELVAR: **NEW** *"...Not these two again."* |
 | 3 | The only lights on stage are the four's wisps. mex sends his to melvin. | MEX: **NEW** *"Go with him, buddy."* |
 | 4 | melvin takes his guitar off and follows the cable down the stairs by the wisp's light: the weakest of the four, alone. | |
-| 5 | The room is going: people drifting to the bar. Papon, no mic, the loudest voice in the pack, floats to the edge of the stage. | PAPON: ↺ `boss2.p3_charm0` ♪ *"LOUDER! I cannot hear my FANS!"* (theirs, not his) |
+| 5 | The room is going: people drifting to the bar. Papon, no mic, the loudest voice in the pack, floats to the edge of the stage. | PAPON: **NEW** *"LOUDER! They can't hear YOU!"* |
 | 6 | He knocks on the stage to start the beat: through it. So he claps it, over his head. mex picks it up on the drums (no power needed); the trumpets come in on the horn line (no power needed); and then the room knocks on wood with them, everyone, in the dark. Helvar too, on his ledger's wooden cover. The song keeps going without a single amp. | |
 | 7 | **The basement**: melvin in mex's kitchen with the three. They give him everything: the scream an inch from his face, the fog, the roar. He waits until they're done. | MELVIN: **NEW** *"I know. I made you scary."* / beat / **NEW** *"Then you got annoying."* / beat / **NEW** *"...You want back in?"* |
 | 8 | He holds out three FINALE tickets. The Cave Dweller's lip trembles. The Man from the Fog throws the lever back. | |
@@ -616,13 +547,14 @@ the song's horn lines.
 |---|---|---|
 | 1:55 | The breakdown: the lights come back one bank at a time, up the room toward the stage. The amps hum. | |
 | 2:04 | The build. melvin runs up the stairs, the three behind him; Papon steps back into his place behind the four. | |
-| 2:27 | The horns, the biggest stretch: everything at once. Fog rolls across the stage (the Man from the Fog), fire up both sides (Nehemoth), and the Cave Dweller screams exactly on the beat. The room cheers them: the first time anyone has. | |
+| 2:27 | The horns, the biggest stretch: everything at once. Fog rolls across the stage (the Man from the Fog), fire up both sides (Nehemoth), and the Cave Dweller screams exactly on the beat. The room cheers them: the first time anyone has. **The Leviathan** sleeps through all of it, Scylla shushing anyone near it. | SCYLLA: **NEW** *"Shh. Let it sleep."* |
+| 2:40 | **The yellow Jarrito**: the bartender slides Papon one; his eye twitches; he smashes it on the bar on the beat (his hand goes through; it smashes anyway). | |
 | 2:47 | **The last chorus: every payoff.** The two girl Papons cross the floor. One taps Papon on the shoulder; the other holds her hand out to Ignis, who looks at Papon. | PAPON: **NEW** *"Go, go, GO!"* |
 | | They dance, the four of them, badly; his partner dances with him without touching, like a mirror. | |
 | | Azazel walks to the stage, opens his hand over the tip jar, and a gem drops in. | AZAZEL: **NEW** *"...Keep them."* |
-| | Helvar looks at the stage, writes something under the night's tab (the song's title), and closes the book. | HELVAR: ↺ `helvar.entered` ♪ *"...Entered."* |
+| | Helvar looks at the stage, writes something under the night's tab (the song's title), and closes the book. | HELVAR: **NEW** *"...Paid in full."* |
 | | The Mutant Wither Skeleton lifts the two little skeletons onto its shoulders. The kobolds come out from under the table. | |
-| 3:06 | The last hit: everyone jumps, and the Harbinger, at the front of the stage: ↺ `groid:harbinger.scan` ♪ *"Scanning."* The lights blow white (its flash)... | |
+| 3:06 | The last hit: everyone jumps, and the Harbinger, at the front of the stage, takes the picture. The lights blow white (its flash)... | HARBINGER: **NEW** *"Everyone. Smile."* |
 
 ## 12. Act VII: Dawn
 
@@ -636,7 +568,7 @@ A cut from the white to the first grey of morning. The dead go home at dawn (Dí
 | 4 | Ignis laughs, the big laugh from the bar, and walks out into the light. | |
 | 5 | The four packing up. The sun comes through the doors and across the floor and reaches the stage; where it touches him, his edges start to go. They see it. Nobody says anything for a moment. | |
 | 6 | He looks at the empty room: every one of them had the night of their lives. To the four, quietly, the thing his last words asked of them. | PAPON: **NEW** *"You took care of them."* |
-| 7 | A beat. Then the showman: shoulders back, a brush of his shoulder, a wink. Día de los Muertos comes every year (↺ `p4_charm0`: *"Every year they leave me flowers."*). | PAPON: **NEW** *"...Same time next year?"* |
+| 7 | A beat. Then the showman: shoulders back, a brush of his shoulder, a wink. Día de los Muertos comes every year . | PAPON: **NEW** *"...Same time next year?"* |
 | 8 | He bows, the great bow from Act I, and the light takes him in the middle of it. | |
 | 9 | From the rafters, the FINALE ticket comes down like a leaf, as it did onto his ofrenda, through the light where he stood, and lands on the stage. | |
 | 10 | Black. | |
@@ -682,9 +614,13 @@ took care of them."*, *"...Same time next year?"* (17). The four (GroidVoice, re
 Groid World's voices (`GroidWorld/tools/gen_voice.py`, cloned in their own voices, shipped in Papon as `voice.cast.*`): Ignis *"You
 haven't changed, have you?"*, *"Did they show you a good time?"*; Azazel *"Every stone in
 this room is mine..."*, *"...The gems. They resonate."*, *"...Keep them."*; the Ancient Demon Lord *"Not these two AGAIN."*.
-**Existing, voiced:** `boss2.go`, `boss2.p3_charm0`, `boss2.p3_charm2`, `band.p4_listo`, `band.count`; Groid World's `helvar.entered`,
-`hadean.wake_king`, `hadean.wake_fire`, `paladin.f_free`, `maledictus.mal_cold`, `maledictus.mal_helvar`, `scylla.wake_paid`,
-`paimon.s_none`, `paimon.a_crack`, `azazel.not_kneel`, `harbinger.scan`, `obliterator.free_see`, `obliterator.free_mark` (copied into Papon's sounds, so Papon never needs Groid World loaded).
+**No reused lines (2026-12-21, the user: "I don't want to reuse ANY boss's voice lines because it's cheap and players automatically
+know"):** every line in Acts IV to VII is new, Papon's and the band's included. The bosses' are cloned in their own Groid World voices
+(`GroidWorld/tools/gen_voice.py` VOICES: ignis, helvar, hadean, azazel, paladin, maledictus, scylla, harbinger, obliterator, paimon),
+PADDED, copied into Papon as `voice.cast.*`: Ignis *"You haven't changed, have you?"*, *"Did they show you a good time?"*; Helvar
+*"...Noted."*, *"...Not these two again."*, *"...Paid in full."*; Azazel *"...The gems. They resonate."*, *"...Keep them."*; the
+Harbinger *"Hold still. Smile."*, *"Everyone. Smile."*; the Obliterator *"Ready or not."*; Scylla *"Shh. Let it sleep."*. The singer's
+count-in is the one kept take (`band.count`: it is the band's, not a boss's line). Papon's new lines: `gen_boss_voice` `finale_*`.
 
 **Cut from the 2026-12-14 draft** (for length, or one gag at a time): the football match, Helvar's army at the walls, the Lichblade and
 the wisp that won't light, Zero's dirt block, Don Pollo and EDP445 (truck regulars), Gerbin at the bar, the tequila through his body,
