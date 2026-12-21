@@ -47,6 +47,8 @@ public final class LineCast {
         CAST.clear();
         for (Rope.Who w : Rope.CAST) {
             Entity e = w.id().equals("papon:mariachi") ? MariachiEntity.actor(level, BandRole.byId(w.variant()), BandState.READY) : create(level, w.id());
+            // Act IV's Papons (the roadie, the bartender, the girls): the mourners' rig, hat and size from the variant
+            if (e instanceof com.groid.papon.finale.FinaleActorEntity f) f.look(w.variant() / 1000, w.variant() % 1000);
             if (e == null && !w.fallback().isEmpty()) e = create(level, w.fallback());
             if (e == null) continue;
             if (e instanceof Slime s) s.setSize(Math.max(1, w.variant()), false);
@@ -112,7 +114,16 @@ public final class LineCast {
         }
         float into = time - a.since();
         try {
-            if (e instanceof Slime s) {
+            if (e instanceof com.groid.papon.finale.FinaleActorEntity f) {
+                // its clip from the blocking (a new one, or the same one begun again, plays from its start)
+                f.sceneTime = time;
+                String key = a.anim() + "@" + a.since();
+                if (!a.anim().isEmpty() && !key.equals(f.getPersistentData().getString("clip"))) {
+                    f.getPersistentData().putString("clip", key);
+                    f.clipFrom = a.since();
+                    f.play(a.anim());
+                }
+            } else if (e instanceof Slime s) {
                 s.oSquish = s.squish;
                 s.squish = a.k() * 0.5F;
             } else if (e instanceof MariachiEntity m) {

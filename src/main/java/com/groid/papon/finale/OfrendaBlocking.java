@@ -447,6 +447,59 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.SIDLE - 2, "g_sidle").put(Ofrenda.SPLIT - 12, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto").put(Ofrenda.JEFE + 4, "g_perk")
                 .put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.BACKUP + 6, "g_vip").put(Ofrenda.TOLD_AT - 6, "g_stand").put(Ofrenda.GULL_LOOK, "g_glare")
                 .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
+        // Act IV, the party (Room)
+        G_CLIP.put(Ofrenda.ROOM + 2, "g_love")
+                .put(Ofrenda.ROADIE + 4, "g_huh")
+                .put(Ofrenda.T_PAT + 24, "g_stand")
+                .put(Ofrenda.WIDE4 + 50, "g_vip")
+                .put(Ofrenda.WRESTLE - 8, "g_stand")
+                .put(Ofrenda.TENON - 2, "g_coin")
+                .put(Ofrenda.SLAM, "g_cheer")
+                .put(Ofrenda.ENTERED1 + 20, "g_stand")
+                .put(Ofrenda.PHOTO - 40, "g_vip")
+                .put(Ofrenda.PHOTO - 4, "g_stand")
+                .put(Ofrenda.FLASH - 7, "g_photobomb")
+                .put(Ofrenda.STRIP + 24, "g_glide")
+                .put(Ofrenda.SEEK - 6, "g_stand")
+                .put(Ofrenda.TURN - 6, "g_shh")
+                .put(Ofrenda.MARK + 40, "g_glide")
+                .put(Ofrenda.FIRE - 6, "g_stand")
+                .put(Ofrenda.SCOOT + 8, "g_glide")
+                .put(Ofrenda.BUFFET - 2, "g_stand")
+                .put(Ofrenda.RUN, "g_cheer")
+                .put(Ofrenda.RUN + 32, "g_stand")
+                .put(Ofrenda.SKEWER - 4, "g_skewer")
+                .put(Ofrenda.SKEWER + 44, "g_glide")
+                .put(Ofrenda.LIMBO - 10, "g_stand")
+                .put(Ofrenda.LOWER + 8, "g_limbo")
+                .put(Ofrenda.ERUPT + 4, "g_bow")
+                .put(Ofrenda.ERUPT + 30, "g_glide")
+                .put(Ofrenda.CONGA + 20, "g_clap")
+                .put(Ofrenda.SIROK2 + 30, "g_glide")
+                .put(Ofrenda.PUNCH - 6, "g_stand")
+                .put(Ofrenda.CRACK, "g_cheer")
+                .put(Ofrenda.STONES, "g_stand")
+                .put(Ofrenda.PAID + 20, "g_shh")
+                .put(Ofrenda.TIPTOE, "g_sneak")
+                .put(Ofrenda.BAR - 14, "g_glide")
+                .put(Ofrenda.BAR - 2, "g_snap")
+                .put(Ofrenda.ICE + 30, "g_bar")
+                .put(Ofrenda.TWITCH - 4, "g_jarrito")
+                .put(Ofrenda.ENTERED2 + 20, "g_bar")
+                .put(Ofrenda.HOLA - 4, "g_hola")
+                .put(Ofrenda.PAT_HAND, "g_patted")
+                .put(Ofrenda.TAKEN + 8, "g_bar")
+                .put(Ofrenda.SLUMP, "g_fold")
+                .put(Ofrenda.CLAP, "g_jolt")
+                .put(Ofrenda.DRINKS, "g_reach")
+                .put(Ofrenda.SOULFIRE, "g_amazed")
+                .put(Ofrenda.WHYSTART - 4, "g_grin")
+                .put(Ofrenda.NOTABLE - 24, "g_notable")
+                .put(Ofrenda.LAUGH, "g_clink")
+                .put(Ofrenda.ENTERED3 + 40, "g_bar")
+                .put(Ofrenda.BANDONLY, "g_listen")
+                .put(Ofrenda.HOLDDRINK - 4, "g_holddrink")
+                .put(Ofrenda.GOES, "g_vip");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */
@@ -516,6 +569,7 @@ public final class OfrendaBlocking {
     public static Pose ghost(float t) {
         String clip = G_CLIP.at(t);
         float since = G_CLIP.since(t);
+        if (t >= Ofrenda.SHUT) return new Pose(Room.ghostAt(t), Room.ghostYaw(t), clip, since, "", Room.ghostShown(t));
         if (t >= Ofrenda.OUT) return new Pose(Rope.ghostAt(t), Rope.ghostYaw(t), clip, since, "", Rope.ghostShown(t));
         if (inVan(t)) {
             Van v = van(t);

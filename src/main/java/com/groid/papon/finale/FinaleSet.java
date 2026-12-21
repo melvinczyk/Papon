@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -129,7 +129,12 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X0, y0, VENUE_Z0, VENUE_X0, y1, VENUE_Z1));
         l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z1));
         l.add(new Piece("minecraft:polished_blackstone_bricks", VENUE_X0, y0, VENUE_Z0, dx0 - 1, y1, VENUE_Z0));
-        l.add(new Piece("minecraft:polished_blackstone_bricks", dx1 + 1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z0));
+        // east of the doors, the bar's window (Act IV: x WINDOW_X0..X1, 1 to 4 up) onto the line
+        l.add(new Piece("minecraft:polished_blackstone_bricks", dx1 + 1, y0, VENUE_Z0, WINDOW_X0 - 1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X1 + 1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X0, y0, VENUE_Z0, WINDOW_X1, y0, VENUE_Z0));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X0, y0 + 5, VENUE_Z0, WINDOW_X1, y1, VENUE_Z0));
+        l.add(new Piece("minecraft:glass", WINDOW_X0, y0 + 1, VENUE_Z0, WINDOW_X1, y0 + 4, VENUE_Z0));
         l.add(new Piece("minecraft:polished_blackstone_bricks", dx0, y0 + 5, VENUE_Z0, dx1, y1, VENUE_Z0));
         l.add(new Piece("minecraft:smooth_quartz", VENUE_X0, y1 + 1, VENUE_Z0, VENUE_X1, y1 + 1, VENUE_Z1));
         l.add(new Piece("minecraft:dark_oak_slab", dx0 - 4, y0 + 5, VENUE_Z0 - 4, dx1 + 4, y0 + 5, VENUE_Z0 - 1));
@@ -138,7 +143,6 @@ public final class FinaleSet {
         // front corners with lamps on top (the searchlights stand on them: OfrendaFx.road), a red carpet up to the doors
         int cx = (int) ROAD_X;
         l.add(new Piece("minecraft:glowstone", dx0 - 4, y0 + 4, VENUE_Z0 - 4, dx1 + 4, y0 + 4, VENUE_Z0 - 4));
-        l.add(new Piece("minecraft:ochre_froglight", dx0, y0, VENUE_Z0 + 3, dx1, y0 + 4, VENUE_Z0 + 3));
         l.add(new Piece("minecraft:polished_blackstone_bricks", cx - 16, y1 + 1, VENUE_Z0, cx + 16, y1 + 4, VENUE_Z0));
         // the sign: a white board framed in bulbs, the word in red
         int sy0 = y0 + 7, sy1 = y0 + 15, sx0 = cx - 14, sx1 = cx + 14, sz = VENUE_Z0 - 1;
@@ -175,7 +179,59 @@ public final class FinaleSet {
             l.add(new Piece("minecraft:dark_oak_fence", ROAD_X1 + 2, top, z, ROAD_X1 + 2, top + 2, z));
             l.add(new Piece("minecraft:lantern", ROAD_X1 + 2, top + 3, z, ROAD_X1 + 2, top + 3, z));
         }
+        room(l);
         return l;
+    }
+
+    /** The bar's window in the venue's front wall (x, inclusive), 1 to 4 blocks up. */
+    public static final int WINDOW_X0 = 23, WINDOW_X1 = 27;
+    /** The bar's counter (x, inclusive, at z BAR_Z, one block high), the stage (its front edge z STAGE_Z, two blocks high), the backstage
+     *  wall (x BACK_X from z BACK_Z to the back) with its door (x 34..35 in the wall at z BACK_Z). */
+    public static final int BAR_X0 = 18, BAR_X1 = 34, BAR_Z = 570, STAGE_Z = 600, BACK_X = 31, BACK_Z = 590;
+
+    /**
+     * Act IV's room (docs/FINALE.md §9), inside the venue: a dark oak floor; the bar along the front wall east of the doors, barrels behind
+     * it, the window onto the line; a fireplace on the west wall; Zero's chests stacked up both walls; the stage at the back (footlights,
+     * a red curtain), the backstage wall and its BAND ONLY door beside it; chandeliers. The tables, the punch bowl, the buffet and the
+     * photo booth are the scene's props (finale/Room.props: they break, slide and spill).
+     */
+    private static void room(java.util.List<Piece> l) {
+        int y = TOP, x0 = VENUE_X0 + 1, x1 = VENUE_X1 - 1, z0 = VENUE_Z0 + 1, z1 = VENUE_Z1 - 1;
+        l.add(new Piece("minecraft:dark_oak_planks", x0, y - 1, z0, x1, y - 1, z1));
+        // the bar: the counter, lanterns on it, barrels behind it either side of the window
+        l.add(new Piece("minecraft:dark_oak_planks", BAR_X0, y, BAR_Z, BAR_X1, y, BAR_Z));
+        for (int x : new int[]{BAR_X0 + 1, BAR_X1 - 1}) l.add(new Piece("minecraft:lantern", x, y + 1, BAR_Z, x, y + 1, BAR_Z));
+        l.add(new Piece("minecraft:barrel", BAR_X0, y, z0, WINDOW_X0 - 1, y + 1, z0));
+        l.add(new Piece("minecraft:barrel", WINDOW_X1 + 1, y, z0, BAR_X1, y + 1, z0));
+        // the fireplace on the west wall: brick cheeks and mantel, a fire in it, its chimney up the wall
+        l.add(new Piece("minecraft:bricks", x0, y, 576, x0 + 1, y + 4, 576));
+        l.add(new Piece("minecraft:bricks", x0, y, 580, x0 + 1, y + 4, 580));
+        l.add(new Piece("minecraft:bricks", x0, y + 4, 577, x0 + 1, y + 4, 579));
+        l.add(new Piece("minecraft:bricks", x0, y + 5, 577, x0, y + 16, 579));
+        l.add(new Piece("minecraft:campfire[lit=true]", x0, y, 577, x0, y, 579));
+        // Zero's chests, stacked up the walls (round the fireplace on the west; the east wall to the Leviathan's booths)
+        l.add(new Piece("minecraft:chest[facing=east]", x0, y, z0, x0, y + 10, 574));
+        l.add(new Piece("minecraft:chest[facing=east]", x0, y, 582, x0, y + 10, 598));
+        l.add(new Piece("minecraft:chest[facing=west]", x1, y, 572, x1, y + 10, 576));
+        // the stage: planks, footlights along its front, the curtain at the back, its frame and valance
+        l.add(new Piece("minecraft:dark_oak_planks", -2, y, STAGE_Z, BACK_X - 2, y + 1, z1));
+        for (int x = -1; x <= BACK_X - 2; x += 3) l.add(new Piece("minecraft:glowstone", x, y + 1, STAGE_Z, x, y + 1, STAGE_Z));
+        l.add(new Piece("minecraft:red_wool", -2, y + 2, z1, BACK_X - 2, y + 13, z1));
+        l.add(new Piece("minecraft:red_wool", -4, y, STAGE_Z, -3, y + 13, STAGE_Z));
+        l.add(new Piece("minecraft:red_wool", BACK_X - 1, y, STAGE_Z, BACK_X - 1, y + 13, STAGE_Z));
+        l.add(new Piece("minecraft:red_wool", -4, y + 12, STAGE_Z, BACK_X - 1, y + 13, STAGE_Z));
+        // backstage: its wall beside the stage, the BAND ONLY door in it (a gap two wide, three high), lit inside
+        l.add(new Piece("minecraft:polished_blackstone_bricks", BACK_X, y, BACK_Z, BACK_X, y + 11, z1));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", BACK_X + 1, y, BACK_Z, 33, y + 11, BACK_Z));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", 36, y, BACK_Z, x1, y + 11, BACK_Z));
+        l.add(new Piece("minecraft:polished_blackstone_bricks", 34, y + 4, BACK_Z, 35, y + 11, BACK_Z));
+        l.add(new Piece("minecraft:ochre_froglight", 36, y + 5, 598, 36, y + 5, 598));
+        // chandeliers: a lamp on a chain from the roof
+        for (int cx : new int[]{1, 13, 25})
+            for (int cz : new int[]{578, 590}) {
+                l.add(new Piece("minecraft:chain", cx, y + 8, cz, cx, y + VENUE_H - 1, cz));
+                l.add(new Piece("minecraft:shroomlight", cx, y + 7, cz, cx, y + 7, cz));
+            }
     }
 
     /** A word in blocks, 3 x 5 letters a block apart, centred on {@code cx}, its foot at {@code y}, on the plane z. */
@@ -261,8 +317,21 @@ public final class FinaleSet {
     /** Act II's road set ({@link #roadPieces}), long grass and flowers on its fields. */
     private static void road(ServerLevel level, RandomSource rnd) {
         for (Piece p : roadPieces()) {
-            Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(p.block()));
+            // a block, or a block with its state: minecraft:chest[facing=east]
+            String id = p.block(), props = "";
+            int br = id.indexOf('[');
+            if (br >= 0) {
+                props = id.substring(br + 1, id.length() - 1);
+                id = id.substring(0, br);
+            }
+            Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(id));
             BlockState st = b.defaultBlockState();
+            for (String kv : props.split(",")) {
+                if (kv.isBlank()) continue;
+                String[] a = kv.split("=");
+                var pr = b.getStateDefinition().getProperty(a[0].trim());
+                if (pr != null) st = with(st, pr, a[1].trim());
+            }
             if (st.hasProperty(BlockStateProperties.PERSISTENT)) st = st.setValue(BlockStateProperties.PERSISTENT, true);
             for (int x = p.x0(); x <= p.x1(); x++)
                 for (int y = p.y0(); y <= p.y1(); y++)
@@ -279,6 +348,10 @@ public final class FinaleSet {
                 else if (r == 26) set(level, x, top, z, Blocks.POPPY.defaultBlockState());
             }
         }
+    }
+
+    private static <T extends Comparable<T>> BlockState with(BlockState s, net.minecraft.world.level.block.state.properties.Property<T> p, String v) {
+        return p.getValue(v).map(x -> s.setValue(p, x)).orElse(s);
     }
 
     /** The fence posts the papel picado runs to, from the awning. */

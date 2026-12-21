@@ -2,7 +2,10 @@ package com.groid.papon.finale;
 
 import com.groid.cine.perform.Gaze;
 import com.groid.cine.perform.Gaze.Look;
+import com.groid.cine.perform.Chain;
 import com.groid.cine.perform.Life;
+import com.groid.cine.perform.Motion;
+import com.groid.cine.perform.Talk;
 import com.groid.papon.finale.OfrendaBlocking.Mourner;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -173,7 +176,7 @@ public final class Acting {
     }
 
     public static Add ghost(float t) {
-        if (t >= ROAD) return Add.NONE;
+        if (t >= ROAD) return later(t);
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
         if (!g.shown()) return Add.NONE;
         float w = moving(g.clip()) ? 0F : hisWeight(t);
@@ -191,6 +194,48 @@ public final class Acting {
         out.put("wing_l", new float[]{0F, 0F, flap});
         return new Add(out);
     }
+
+    /**
+     * (2026-12-21, the user: "very very flat and stiff") Acts II to IV had nothing on top of his clips. Now, as NarrativeCraft's actors and
+     * the engine's Motion: he breathes and sways; out of the van he leans into every glide, rocks back when he stops and settles, banks
+     * into a turn, his body trailing his face round it; and through each of his lines his head and chest move with the words (Talk),
+     * a nod as it starts and halfway.
+     */
+    private static Add later(float t) {
+        OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
+        if (!g.shown()) return Add.NONE;
+        float b = Life.breath(t, 99, 15F);
+        float[] s = Life.sway(t, 99, 2.2F);
+        Motion m = OfrendaBlocking.inVan(t) ? Motion.STILL
+                : Motion.of(u -> OfrendaBlocking.ghost(u).at(), u -> OfrendaBlocking.ghost(u).yaw(), t, Motion.FLOAT);
+        float level = 0F, b0 = -100F, b1 = -100F;
+        for (Line l : LINES) {
+            float k = Cam.window(t, l.at() - 2, l.at() + 3, l.at() + l.ticks() - 4, l.at() + l.ticks() + 2);
+            if (k > level) { level = k; b0 = l.at() + 1; b1 = l.at() + l.ticks() * 0.45F; }
+        }
+        float[] head = Talk.head(t, 4243L, level, b0, b1), chest = Talk.chest(t, 4243L, level);
+        Map<String, float[]> out = new HashMap<>();
+        out.put("torso", new float[]{b * 1.4F + s[0] + m.pitch() + chest[0], s[1] + m.lag() + chest[1], s[2] - m.roll() + chest[2]});
+        out.put("body", new float[]{s[0] * 0.5F + head[0] - m.pitch() * 0.35F, -m.lag() * 0.8F + head[1], head[2] + m.roll() * 0.3F});
+        float flap = 2.5F * b, drag = Math.min(14F, m.speed() * 2.2F);
+        out.put("wing_r", new float[]{0F, drag, -flap});
+        out.put("wing_l", new float[]{0F, -drag, flap});
+        // his tail (BBS2's chains): trailing his turns, streaming back with his speed and swinging up when he stops, a breath of air in it
+        if (!OfrendaBlocking.inVan(t)) {
+            float now = g.yaw();
+            float[] side = TAIL_TURN.at(u -> now + Mth.wrapDegrees(OfrendaBlocking.ghost(u).yaw() - now), t);
+            float[] back = TAIL_SPEED.at(u -> {
+                OfrendaBlocking.Pose p = OfrendaBlocking.ghost(u);
+                Vec3 v = Motion.vel(w -> OfrendaBlocking.ghost(w).at(), u);
+                double y = Math.toRadians(p.yaw());
+                return Math.min(30, (v.x * -Math.sin(y) + v.z * Math.cos(y)) * 6);
+            }, t);
+            for (int i = 0; i < 5; i++) out.put("tail" + (i + 1), new float[]{back[i], -side[i], 0F});
+        }
+        return new Add(out);
+    }
+
+    private static final Chain TAIL_TURN = Chain.of(5, 1.8F, 0.55F, 0.4F).wind(1.5F, 2.5F, 77L), TAIL_SPEED = Chain.of(5, 1.6F, 0.55F, 0.4F);
 
     /** Smoothstep envelopes (the engine's, without the client class). */
     private static final class Cam {

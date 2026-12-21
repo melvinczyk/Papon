@@ -152,7 +152,7 @@ def curve(level):
 
 
 LIGHTS, LEVELS = CANDLES, np.full(len(CANDLES), float(CANDLE_LEVEL))
-EMIT = {'lantern': 15, 'glowstone': 15, 'ochre_froglight': 15, 'sea_lantern': 15, 'shroomlight': 15}
+EMIT = {'lantern': 15, 'campfire': 15, 'glowstone': 15, 'ochre_froglight': 15, 'sea_lantern': 15, 'shroomlight': 15}
 
 
 def add_lights(blocks):
@@ -292,6 +292,13 @@ def block_look(state):
         glow = True
     elif name == 'smooth_stone':
         tx = {'top': 'smooth_stone', 'side': 'smooth_stone_slab_side', 'bottom': 'smooth_stone'}
+    elif name == 'chest':                       # Act IV's piles of chests (the game draws it as an entity: planks stand in)
+        tx = dict.fromkeys(tx, 'oak_planks')
+        shape = [(1 / 16, 0, 1 / 16, 15 / 16, 14 / 16, 15 / 16)]
+    elif name == 'glass':
+        mode = 'blend'
+    elif name == 'chain':
+        shape = [(6.5 / 16, 0, 6.5 / 16, 9.5 / 16, 1, 9.5 / 16)]
     elif name == 'iron_bars':
         shape = [(7 / 16, 0, 0, 9 / 16, 1, 1), (0, 0, 7 / 16, 1, 1, 9 / 16)]
     elif name.endswith('_wall_sign'):
@@ -664,7 +671,9 @@ def road_blocks(pieces):
     plain), everything else whole."""
     out = {}
     for x0, y0, z0, x1, y1, z1, b in pieces:
-        name = b.split(':')[1]
+        if '[' in b:                            # a state, the game's way (id[k=v,...]) into the simulator's (id{k=v, ...})
+            b = b[:b.index('[')] + '{' + ', '.join(b[b.index('[') + 1:-1].split(',')) + '}'
+        name = b.split('{')[0].split(':')[1]
         if name == 'dirt':
             continue
         ground = name in ('grass_block', 'dirt_path', 'polished_andesite', 'polished_andesite_slab', 'smooth_stone')
@@ -886,6 +895,14 @@ class Scene:
             lit = light_rgb(block_level(at + [0, 0.5, 0]))[0]
             kind = x['id'].split(':')[1]
             M = T(*at) @ Ry(180 - yaw) @ Rx(-x.get('pitch', 0)) @ Rz(x.get('roll', 0))
+            if kind == 'finale_mourner':
+                # Act IV's Papons (the roadie, the bartender, the girls): the mourners' rig, hat and size from the variant (Room.papon)
+                v = int(x.get('variant', 0))
+                hidden = {1: ('cap', 'candle', 'taco', 'flame'), 2: ('sombrero', 'candle', 'taco', 'flame')}.get(v // 1000, ('sombrero', 'cap', 'candle', 'taco', 'flame'))
+                Mp, vis = self.mourner.pose(x.get('anim') or 'm_idle', max(0, fr['t'] - x.get('since', 0)) / 20, hidden)
+                P, UV, shade = self.mourner.world(M @ S(k * (v % 1000) / 100), Mp, vis)
+                cv.quads(P, UV, self.mourner.tid, lit[None, :] * shade[:, None])
+                continue
             model, tex, sc = None, None, k
             if kind == 'creeper':
                 model, tex = MOBS.creeper(head, walk), 'creeper'
@@ -1037,6 +1054,17 @@ class Scene:
     def overlay(self, img, fr):
         W, H = img.size
         t = fr['t']
+        g = fr.get('grade')                   # OfrendaCamera.grade -> the engine's Grade: wash, then vignette (as OfrendaScript.hud)
+        if g and (g[0] > 0.004 or g[2] > 0.004):
+            a = np.asarray(img).astype(np.float32) / 255
+            wc = np.array([(g[3] >> 16) & 255, (g[3] >> 8) & 255, g[3] & 255], np.float32) / 255
+            a = a * (1 - g[2]) + wc * g[2]
+            yy, xx = np.mgrid[0:H, 0:W]
+            edge = np.minimum(np.minimum(xx / W, 1 - xx / W), np.minimum(yy / H, 1 - yy / H)) / 0.22
+            k = (1 - np.clip(edge, 0, 1)) ** 2 * g[0] * 120 / 255
+            vc = np.array([(g[1] >> 16) & 255, (g[1] >> 8) & 255, g[1] & 255], np.float32) / 255
+            a = a * (1 - k[..., None]) + vc * k[..., None]
+            img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
         black = fr.get('black', 0)
         if black > 0.002:
             img = Image.blend(img, Image.new('RGB', img.size, 0), min(1, black))
@@ -1066,7 +1094,8 @@ class Scene:
         for ln in self.tl.get('said', ()):
             if ln['at'] <= t < ln['at'] + ln['ticks'] + 16:
                 who = ln['name'] + ': '
-                text = self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']')
+                key = 'speech.papon.cast.' + ln['id'][5:] if ln['id'].startswith('cast_') else 'speech.papon.band.' + ln['id']
+                text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
                 y = H - H // 7
                 tw = d.textlength(who + text, font=self.font)
                 d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + H // 36 + 6), fill=(0, 0, 0))
@@ -1341,7 +1370,8 @@ def audio(tl, t0, t1, out):
         else:
             add(papon_sound('voice/boss2/' + ln['id']), ln['at'], 1.0, 1.0, where('ghost', ln['at']), VOICE)
     for ln in tl.get('said', ()):              # Act III's others (OfrendaScript.say): dialogue, as his
-        add(papon_sound('voice/finale/' + ln['id']), ln['at'], SAID_VOICE)
+        cast = ln['id'].startswith('cast_')      # Act IV's bosses in their own recorded voices (Ofrenda.Said.sound)
+        add(papon_sound(('voice/cast/' + ln['id'][5:]) if cast else ('voice/band/' + ln['id'])), ln['at'], SAID_VOICE)
     with wave.open(out, 'wb') as w:
         w.setnchannels(2)
         w.setsampwidth(2)

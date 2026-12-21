@@ -59,6 +59,7 @@ public final class Rope {
         out.add(new Prop("rope", new Vec3(POST_W, Y, ROPE_Z), 0F, 0F, 0F, 1F));
         out.add(new Prop("door", HINGE_W, doorW(t), 0F, 0F, 1F));
         out.add(new Prop("door", HINGE_E, 180F - doorE(t), 0F, 0F, 1F));
+        Room.props(t, out);
         return out;
     }
 
@@ -300,6 +301,8 @@ public final class Rope {
         CAST.add(new Who("gull", "alexsmobs:seagull", "minecraft:parrot", 1F, 0.25, 0.25, 0.6, 0, Rope::gull));
         // the trumpeter (a mariachi: BandRole.TRUMPET_1)
         CAST.add(new Who("trumpeter", "papon:mariachi", "papon:mariachi", 1F, 0.3, 0.3, 1.9, 1, Rope::trumpeter));
+        // Act IV: the party inside
+        Room.cast(CAST);
     }
 
     public static Who who(String name) {
@@ -414,6 +417,7 @@ public final class Rope {
     public static final Vec3 TRUMPET_IN = new Vec3(12.2, Y, 568.0), TRUMPET_OUT = new Vec3(12.3, Y, 564.8), TRUMPET_BACK = new Vec3(12.6, Y, 568.2);
 
     private static Act trumpeter(float t) {
+        if (t >= SHUT) return Room.trumpeter(t);
         Vec3 at;
         float walk = 0;
         if (t < ENTER - 4) {

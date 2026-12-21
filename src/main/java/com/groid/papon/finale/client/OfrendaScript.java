@@ -136,12 +136,13 @@ public final class OfrendaScript {
 
     /** Somebody else's line (Act III: the trumpeter, in the band's voice and at his own pitch): dialogue like his, his name in its colour. */
     private static void said(Said l) {
-        ResourceLocation id = PaponMod.id("voice.band." + l.id());
+        ResourceLocation id = PaponMod.id(l.sound());
         var sounds = Minecraft.getInstance().getSoundManager();
-        float pitch = com.groid.papon.boss.MariachiEntity.voicePitch(com.groid.papon.boss.BandRole.byId(com.groid.papon.finale.Rope.who(l.who()).variant()));
+        // the band at each one's own pitch; the bosses in their own recorded voices
+        float pitch = l.cast() ? 1F : com.groid.papon.boss.MariachiEntity.voicePitch(com.groid.papon.boss.BandRole.byId(com.groid.papon.finale.Rope.who(l.who()).variant()));
         if (sounds.getSoundEvent(id) != null) sounds.play(new SimpleSoundInstance(id, SoundSource.VOICE, com.groid.papon.finale.FinaleLook.SAID_VOICE, pitch, RANDOM,
                 false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable("speech.papon.band." + l.id()), l.ticks() + 16);
+        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.subtitle()), l.ticks() + 16);
     }
 
     /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */
@@ -196,7 +197,7 @@ public final class OfrendaScript {
         return sb
                 // ---- sound
                 .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
-                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, FADE_OUT, FADE_OUT + FADE_T)) * night(time) * duck(time),
+                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, ROOM - 12, ROOM)) * night(time) * duck(time),
                         time -> 1F))
                 .at(POP, (c, t) -> CineFx.shake(FinaleSet.PHOTO, 16F, 0.4F, 14))
                 .at(SCREAM_AT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
@@ -289,7 +290,7 @@ public final class OfrendaScript {
         // a ghost's exhaust: a cough of soul fire as it turns over, then a thin trail of it
         Vec3 pipe = v.local(-0.55, 0.35, -CaravanEntity.HALF_LENGTH - 0.1);
         if (t >= START && t < START + 12) for (int i = 0; i < 3; i++) add(ParticleTypes.SOUL_FIRE_FLAME, pipe, r.nextGaussian() * 0.03, 0.03, -0.04 - r.nextDouble() * 0.05);
-        else if (t >= START + 12 && t < FADE_OUT + FADE_T && t % 2 == 0) add(t % 4 == 0 ? ParticleTypes.SOUL : ParticleTypes.SOUL_FIRE_FLAME, pipe, r.nextGaussian() * 0.01, 0.02, -0.03);
+        else if (t >= START + 12 && t < ROOM && t % 2 == 0) add(t % 4 == 0 ? ParticleTypes.SOUL : ParticleTypes.SOUL_FIRE_FLAME, pipe, r.nextGaussian() * 0.01, 0.02, -0.03);
     }
 
     private static void add(ParticleOptions type, Vec3 at, double vx, double vy, double vz) {
@@ -302,6 +303,9 @@ public final class OfrendaScript {
         float flash = OfrendaFx.flash(time);
         if (flash > 0.004F) g.fill(0, 0, w, h, ((int) (Math.min(1, flash) * 255) & 0xFF) << 24 | 0xC8EBFF);
         if (OfrendaCamera.mirrorShot(time) > 0) mirrorFrame(g, w, h);
+        OfrendaCamera.Grading gr = OfrendaCamera.grade(time);
+        com.groid.cine.client.Grade.wash(g, w, h, gr.wash(), gr.washColor());
+        com.groid.cine.client.Grade.vignette(g, w, h, gr.vignette(), gr.vignetteColor());
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
         float card = OfrendaCamera.card(time);

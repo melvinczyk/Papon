@@ -75,6 +75,10 @@ class OfrendaSimTest {
 
     // ------------------------------------------------------------------ the world
 
+    private static boolean conga(String who) {
+        return who.equals("rope:orion") || who.equals("rope:girl1") || who.equals("rope:girl2") || who.equals("rope:knight1") || who.equals("rope:knight2");
+    }
+
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
     record Box(String what, double x0, double y0, double z0, double x1, double y1, double z1, boolean clear) {
         double dist(Vec3 p) {
@@ -198,10 +202,13 @@ class OfrendaSimTest {
         // Act II's road set (FinaleSet.roadPieces: the fields, the hill to the half block, trees, the venue)
         for (FinaleSet.Piece p : FinaleSet.roadPieces()) {
             String n = p.block().substring(p.block().indexOf(':') + 1);
+            if (n.indexOf('[') >= 0) n = n.substring(0, n.indexOf('['));
             boolean ground = n.equals("dirt") || n.equals("grass_block") || n.equals("dirt_path") || n.equals("polished_andesite") || n.endsWith("_slab") && n.startsWith("polished_andesite")
-                    || n.equals("smooth_stone");
-            double top = n.endsWith("_slab") ? p.y1() + 0.5 : n.endsWith("_carpet") ? p.y1() + 1 / 16.0 : p.y1() + 1;
-            blocks.add(new Box(ground ? "ground" : n, p.x0(), p.y0() - (ground ? 60 : 0), p.z0(), p.x1() + 1, top, p.z1() + 1, false));
+                    || n.equals("smooth_stone") || n.equals("dark_oak_planks") && p.y1() < FinaleSet.TOP;
+            double top = n.endsWith("_slab") ? p.y1() + 0.5 : n.endsWith("_carpet") ? p.y1() + 1 / 16.0 : n.equals("campfire") ? p.y1() + 7 / 16.0 : p.y1() + 1;
+            // glass (the bar's window) and a chandelier's chain: they stop the camera, not the view
+            boolean clear = n.contains("glass") || n.equals("chain");
+            blocks.add(new Box(ground ? "ground" : n, p.x0(), p.y0() - (ground ? 60 : 0), p.z0(), p.x1() + 1, top, p.z1() + 1, clear));
         }
         // the truck, from its structure file, at FinaleSet.TRUCK
         CompoundTag nbt;
@@ -809,7 +816,9 @@ class OfrendaSimTest {
             if (a.who().equals("ghost:wings")) continue;
             // on the ground, never in it
             // (the hill is built to the half block: 0.26 of give; La Mano comes up out of the ground and goes back into it)
-            if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
+            // (Act IV: Sirok comes up through the floor and goes back into it; the Kraken's tentacle out of the sink)
+            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:kraken");
+            if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && !under && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
                 Body b = bodies.get(j);
@@ -820,6 +829,10 @@ class OfrendaSimTest {
                 // the two of them side by side in the front; the ghost van through the pig; La Mano round the van, its arm through its hand
                 if (ab.equals(Set.of("ghost", "pigGhost")) || ab.equals(Set.of("van", "pig")) || ab.equals(Set.of("ghost", "pig"))) continue;
                 if (a.who().startsWith("hand") && b.who().startsWith("hand")) continue;
+                // Act IV: everyone steps over Sirok; the chicken runs between everyone's legs
+                if (ab.contains("rope:sirok") || ab.contains("rope:chicken")) continue;
+                // the conga: hands on the hips of whoever is in front (and joining it)
+                if (t >= Ofrenda.CONGA - 30 && conga(a.who()) && conga(b.who())) continue;
                 // Act III: held over the bouncer's head; the slime's halves out of it; the Skyvern's coil; the gull at his ticket; the swat
                 if (ab.contains("ghost") && ab.contains("rope:bouncerE") && t >= SCRUFF - 8 && t < DROP + 8) continue;
                 if (a.who().startsWith("rope:slime") && b.who().startsWith("rope:slime") && t >= SPLIT - 2 && t < SPLIT + 24) continue;
@@ -836,7 +849,7 @@ class OfrendaSimTest {
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
             }
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
-            if (a.who().startsWith("hand") || a.who().equals("pigGhost")) continue;
+            if (a.who().startsWith("hand") || a.who().equals("pigGhost") || under) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
             for (Box b : near(a.at(), a.at())) if (!b.what().equals("ground") && !b.what().endsWith("_carpet") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
@@ -965,6 +978,15 @@ class OfrendaSimTest {
         o.addProperty("fov", s.fov());
         o.addProperty("roll", s.roll());
         o.addProperty("black", OfrendaCamera.black(t));
+        OfrendaCamera.Grading gr = OfrendaCamera.grade(t);
+        if (gr.vignette() > 0 || gr.wash() > 0) {
+            com.google.gson.JsonArray ga = new com.google.gson.JsonArray();
+            ga.add(gr.vignette());
+            ga.add(gr.vignetteColor());
+            ga.add(gr.wash());
+            ga.add(gr.washColor());
+            o.add("grade", ga);
+        }
         o.addProperty("card", OfrendaCamera.card(t));
         o.addProperty("mirror", OfrendaCamera.mirrorShot(t));
         JsonObject g = pose(OfrendaBlocking.ghost(t));

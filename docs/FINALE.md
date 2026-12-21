@@ -542,6 +542,28 @@ the Ender Dragon cut). About 4 minutes.
 | 35 | **The window** behind the bar, the line outside. Two faces at the glass: the **Cave Dweller** and the **Man from the Fog**, removed from the pack, not let in. The Cave Dweller presses its face to the glass and screams at the room. Nobody inside even turns. They look down the line to **Nehemoth**, still in it from Act III, and beckon: *nobody's scared of you any more either.* It steps out of the line to go with them. Only we see it. | |
 | 36 | Across the room, the *BAND ONLY* door. Behind it, nervous voices. Papon and Ignis look at it, then at each other. The showman knows that sound. He pushes his glass along the bar to Ignis and goes. | PAPON: **NEW** *"Hold my drink."* |
 
+### E. Where it stands (2026-12-21: built, simulator PASS, animatic sent; voices pending)
+
+Built like Acts I-III: `finale/Room` (the room's cast, props and paths), `Ofrenda` ROOM..FADE_OUT, `OfrendaBlocking` G_CLIP (his Act IV
+clips), `OfrendaCamera.actFour` (55 takes), `OfrendaFace`, the props `tools/finale_props/act4/` (+ a bar stool), clips
+`gen_finale_anims.py` ACT4 (him) and MOURN4 (the Papons). Lines laid out from `Ofrenda.FALLBACK` until voiced: his 8 new
+`finale_*` lines (`gen_boss_voice`), `cast_azazel_stones` and `cast_ignis_changed` (Groid World `gen_voice.py`, PADDED, copied to `voice/cast/`).
+`tools/finale_sim.sh` PASS, the engine's critic PASS (0 failures); `python3.11 tools/finale_animatic.py --from 6720 --to 11600`.
+
+Changed from the script above: the fear ladder sits at the foot of the stage (x -7); the limbo-goers are the knights and the Lich; he
+claps in the middle of the conga ring and flies over the line; the order round the room is door, wrestle, photo, seek, fireplace,
+buffet, limbo, conga, punch bowl and the Leviathan, bar, window, BAND ONLY. Not built: the jewelled instruments on stands, the BAND
+ONLY door's nervous voices.
+
+**Acting and camera (2026-12-21, the user: "very very flat and stiff ... don't read like a real cutscene", after BBS2 and
+NarrativeCraft).** Every finale clip goes through `tools/acting.py` when it is generated (springs per bone chasing the keys, the weaker
+arm two ticks behind, wind-ups before fast big moves, holds that drift; contact clips keep their arms in step: `gen_finale_anims.contact`).
+At run time, from Act II on, `Acting.later` adds the engine's `Motion` (lean into a glide, rock back at a stop, bank, the body trailing
+the face), `Talk` (head and chest with his lines, nods on the beats), `Chain` on his tail (turns and speed), breath and sway.
+Act IV's camera: `live` (an operated shot: a few degrees of arc round the subject and a little push over each take, centred on its
+middle), `Cam.settle` on follows, `Cam.shake` on the slam, the cork, the eruption, the flash and Ignis's clap, and `OfrendaCamera.grade`
+(cold round him when the muchachas leave, warm from "You haven't changed" to the clink).
+
 ## 10. Act V: Backstage
 
 | # | Beat | Line |
