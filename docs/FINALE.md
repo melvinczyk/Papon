@@ -7,8 +7,9 @@ off in the ghost of his old van. At the door, a bar full of the dead: every boss
 
 Status: design draft, rewritten 2026-12-13 from the lines the characters actually say (Papon's `lang/en_us.json`, Groid World's
 `cine.groidcinematics.*` lines and voice banks, `GroidWorld/lore/GROID_LORE_BIBLE.md`). Nothing built. Open questions are at the end.
-**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Acts III to VI are still the
-2026-12-13 draft and will be gone through the same way, one at a time.
+**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Act III was agreed 2026-12-18.
+**Acts IV to VII (the room, backstage, the show, dawn) were written 2026-12-20** (§8 to §12) from the 2026-12-14 draft on
+`claude/finale-keys`, cut down and tied to Acts I to III; they are a script, nothing of them is built.
 
 ---
 
@@ -47,7 +48,7 @@ Everything here follows from something already in the game. Inventions are marke
   *muchachos*, and the band's leader is *Maestro*.
 - **Nobody changes character.** Helvar is still a clerk who never jokes. Azazel still wants everything in his hand. Ignis is still
   proud and tired, and still respects only Papon. Scylla is still quiet. The joke is always the situation, never a character winking.
-- **The four never speak.** They play.
+- **The four barely speak** (the user, 2026-12-20: "a few lines"): seven lines in Acts V and VI, in their GroidVoice voices. Otherwise they play.
 - **Titans don't speak.** The Leviathan has lines of its own in Groid World, but here it sleeps.
 - **Ordinary Papons never speak.** The ones mourning him at the ofrenda cry, without a word. The Grown never speak (bible II.7.3).
 - **Never corny** (the user, 2026-12-14). A moment plays straight first; the laugh comes after, from who he is. No narrator, no whoosh,
@@ -58,28 +59,35 @@ already voiced, **NEW** is a new line, *(text)* is a subtitle only, the way that
 
 ## 3. The running gags
 
+Each gag is planted, turned and paid off (the rule of three), and each does a job in the story. Rewritten 2026-12-20: Helvar is not at
+the rope (rejected 2026-12-18), Badlands Chugs and Gerbin are truck regulars (their time has passed), so their beats are gone.
+
 | Gag | 1 | 2 | 3 |
 |---|---|---|---|
-| **Helvar's ledger** | At the rope he tries to enter Papon's soul. It floats up out of his hand. | Three of his own dead walk past him, each with their own line. | At dawn the four sign the ledger: autographs. *"...Entered."* |
-| **The yellow Jarrito** (yellow makes him angry; he smashes it) | Gerbin serves him one at the bar. Smashed. | Badlands Chugs downs one in four seconds. Papon is horrified. | |
-| **The car he gave away** | At the ofrenda his pocket is empty: *"...I should have given them a rental."* | He parks the old van next to the Skyline: *"Hm. It looks good on them."* | |
-| **His vanity lines, turned round** | *"Listen to them. They LOVE me."* Nobody turns round. | *"Every star needs a little background dancer."* That's him now. | *"LOUDER! I cannot hear my FANS!"*, shouted for the band. |
-| **Ignis and the good time** | Ignis's dying words: *"Visit the potato... and show him a good time."* (`ignis.death_thanks`, already in game) | *"Nothing notable."* | *"Did they show you a good time?"* |
+| **The ticket** | Act I: it falls onto the ofrenda like a leaf. | Act III: the seagull steals it at the rope. | Act VII: it falls like a leaf again, through the light where he stood. |
+| **The car he gave away** | Act I: *"...I should have given them a rental."* | Act III: the Skyline, polished: *"Hm. It looks good on them."* | (paid) |
+| **His vanity lines, turned round** | Act IV: ↺ `boss2.charm1` ♪ *"Listen to them. They LOVE me."* Nobody turns. | Act VI: ↺ `boss2.p3_charm2` ♪ *"Every star needs a little background dancer."* That's him now, by choice. | Act VI, the blackout: ↺ `boss2.p3_charm0` ♪ *"LOUDER! I cannot hear my FANS!"*: theirs. |
+| **A ghost's hands** | Act I: through the small one's head. | Act IV: through the yellow Jarrito he tries to smash, and through the girl Papon's hand. | Act VI: through the wood he knocks on; so he claps. |
+| **Ignis and the good time** | His dying words: ↺ `ignis.death_thanks` *"Visit the potato... and show him a good time."* | Act IV, the bar: Ignis, turned down too: *"Nothing notable, was I?"* | Act VII, at the door: *"Did they show you a good time?"* / *"...Nothing notable."* |
+| **Helvar's ledger** | Act IV: alone at a table, the book open at four names, the pen hovering. | Act VI, the blackout: he knocks on its wooden cover with everyone. | Act VI, the last chorus: he writes the song's title instead. ↺ `helvar.entered` ♪ *"...Entered."* |
+| **Azazel's gems** | Act IV: *"Every stone on that stage is mine. When the music ends, I take them back."* | Act VI: his foot is going. *"...The gems. They resonate."* | Act VI: a gem into the tip jar. *"...Keep them."* |
+| **The has-beens** | Act IV: the Cave Dweller screams at the window; nobody inside turns. They take Nehemoth out of the line. | Act VI: they pull the power at the drop. Nobody panics. | Act VI: melvin lets them back in; they are the show's fog, fire and scream, and the room cheers them. |
 
 ## 4. Running order
 
-About **9 minutes**, two songs taking more than half.
+Rewritten 2026-12-20 (the user: *"The Impression That I Get"* is **the last song the band plays**; "Para Siempre" is cut: he sang it
+in phase three, and tonight is the four's). Lengths of IV to VII are the script's, not yet timed.
 
 | Act | | Length | Sound |
 |---|---|---|---|
 | — | **The death** as it plays now, fade to black, **3 DAYS LATER** | 0:08 | silence |
-| I | **The ofrenda** | 1:10 | crickets, candles, the mourners crying |
-| II | **The road** | 0:25 | the old van's engine, the road |
-| III | **The line** | 1:45 | the band through the walls, the line's own sounds |
-| IV | **The show**: the four's song | ~3:30 | the song, full, in the room |
-| V | **The encore**: "Para Siempre" | ~2:00 | his own record |
-| VI | **Dawn** | 1:00 | room tone, then birds |
-| — | **Credits** | 0:45 | a quiet reprise |
+| I | **The ofrenda** | ~2:00 | crickets, candles, the mourners crying |
+| II | **The road** | ~1:40 | the old van, the radio, the fields |
+| III | **The line** | ~1:45 | the crowd inside, the line's own sounds; no music |
+| IV | **The room** | ~1:40 | the crowd, the bar; no music |
+| V | **Backstage** | ~1:20 | the crowd through the curtain |
+| VI | **The show**: *The Impression That I Get* + the blackout | ~3:50 | the song (3:14) in the room, paused ~35 s at the drop |
+| VII | **Dawn**, then the cards | ~2:00 | room tone, birds; the cards silent; melvin's line |
 
 Then everyone is back in the game where they stood.
 
@@ -398,12 +406,206 @@ re-clone it from a real reference. The pack's mobs load in the dev run (`./gradl
 camera (marks: ghost, van, skyline, rope:NAME, x,y,z, +dx,dy,dz) and prints the Java `Cam.look` line; `--clip g_name --poses N` his
 clip from three sides. Shared look constants (ghost alpha, van tint, voice volumes) in `finale/FinaleLook`, exported to the animatic.
 
+## 8. The story of Acts IV to VII (written 2026-12-20)
+
+**Decided with the user (2026-12-20):** *The Impression That I Get* (The Mighty Mighty Bosstones) is the last song the band plays and
+the only song of the night; "Para Siempre" is cut. **The four speak a few lines** (in their GroidVoice voices: melvin0czyk a SpongeBob
+voice pitched way up with a Chinese accent, blindhustler Vegeta, mysteriousmex21 the Nicole voice pitched way down, Zerobarbecue117 the
+plain Adam voice; six lines in all, below), otherwise they play. **The blackout is the has-beens'** (the Cave Dweller and the Man from
+the Fog, removed from the pack, with Nehemoth from Act III's line). **It ends at dawn**, then the cards.
+
+**The spine.** He arrives believing he IS the finale (*"Without me, there IS no finale!"*, Act III). The truth: the finale is the four's
+concert, and every boss in the room came for *them*. What he wants is to be the star; what he needs is to let go, which is what his last
+words already did (*"The throne is yours now, champion. Take care of them... and keep it warm."*, `p4_death`). Each beat follows from the
+one before by *but* or *therefore* (Parker and Stone's rule), never *and then*:
+
+> He walks in to an ovation, **but** it's for a mic stand. **Therefore** he tries the bar and the girls, **but** a ghost can't hold a
+> drink or a hand. **Therefore** he's alone, and hears frightened voices backstage: the four, frozen at the curtain by a room of
+> everything they ever killed. **Therefore** the showman gives them his stage. **But** at the drop the power dies (the has-beens, sure
+> they'll finally scare someone). **Therefore** he keeps the room alive in the dark without a mic, and melvin goes down alone. **But**
+> nobody is scared of the has-beens, least of all the man who made them. **Therefore** they come back in as the show. **But** the sun
+> comes up, and the dead go home. **Therefore** he says goodbye, as himself.
+
+**The show is the five-point finale:** gather the team (backstage), carry out the plan (the song's first half), the surprise in the high
+tower (the blackout), dig deep down (no mic, no power, the room knocking on wood; the weakest of the four goes into the dark alone), the
+new plan carried out (the has-beens as the pyro, the last chorus, every payoff).
+
+**Rules for these acts**, the ones learned on Acts I to III: one gag at a time, played straight first, a silent beat before the
+punchline; every joke does a job; only what is in front of a character is talked about; nobody stands still while something happens to
+them; mobs make their own sounds and never talk; bosses speak only in their own voices and rarely (the bible's *rarity makes weight*);
+ordinary Papons never speak (the girl Papons included). The sincere beats (backstage, dawn) play straight, and the laugh after them comes
+from who he is, never from a gag laid on top.
+
+**The song, measured** (the user's file `tools/src/song/impression.mp3`, 3:14, 92 bpm; demucs vocals + loudness, check by ear):
+
+| Time | Section |
+|---|---|
+| 0:00 | Intro, horns |
+| 0:21 | Verse 1 |
+| 0:36 | Pre-chorus |
+| 0:47 | **Chorus 1** (the knock on wood) |
+| 0:59 | Horn break |
+| 1:09 | Verse 2 |
+| 1:24 | Pre-chorus |
+| 1:35 | **Chorus 2** |
+| 1:47 | Horn peak: the loudest moment of the song |
+| **1:55** | **The drop**: the band falls to a third, the voice nearly alone. **The blackout lands here**: for half a second the room thinks it's the song. |
+| 2:04 | The build back |
+| 2:27 | Horns, no voice: the band's biggest stretch |
+| 2:47 | **Last chorus**, the band thinning under the singing |
+| 3:06 | Outro, last hit |
+
+No lyrics are quoted on screen or in this doc. The song's subject (a man who has been lucky, has never had to face the worst, and
+wonders how he would) is sung tonight to a room of the dead, every one of them killed by the band. Nobody comments on it.
+
+## 9. Act IV: The room
+
+Straight on from Act III: the doors swing shut on the roar.
+
+| # | Beat | Line |
+|---|---|---|
+| 1 | Inside the doors. The roar is still going. He spreads his arms to it. | PAPON: ↺ `boss2.charm1` ♪ *"Listen to them. They LOVE me."* |
+| 2 | Reverse: every back is to him. On the empty stage a Papon roadie has just set the mic stand down, and the room is cheering *that*; it takes a little bow. The trumpeter pats his shoulder and jogs off backstage. | |
+| 3 | **The room**, one travelling shot behind him, no words: everything the four ever killed, under one roof (the crowd is the server's trophies). Zero's chests line every wall to the ceiling; the Ancient Demon Lord digs through them for his coat (rotten flesh, cobblestone, saplings, one cake). A long table, *RESERVED: TWILIGHT FOREST* in a faded font: the Naga, the Lich, the Hydra, the Ur-Ghast and the Snow Queen under blankets; somebody gives the Hydra three straws; kobolds under the table. **The fear ladder**: two skeletons at the bar shaking because the Mutant Skeleton sat behind them; it shakes because the Mutant Wither Skeleton sat behind *it*; that one pats all three on the back and slides them each a drink. | |
+| 4 | Two plants, passed on the way: **Helvar** alone at a table, the ledger open at four names, his pen over them, not writing. **Azazel** in a booth, Paimon at his shoulder, staring at the instruments on their stands, every one set with gems. | AZAZEL: **NEW** *"Every stone on that stage is mine. When the music ends, I take them back."* |
+| 5 | **The bar.** He sits, chin up, and orders by snapping his fingers. | PAPON: **NEW** *"Something STRONG."* |
+| 6 | The bartender Papon slides him a **yellow** Jarrito. His eye twitches (yellow makes him angry: he smashes them). He slaps it off the bar: his hand goes straight through. Again: through. A beat. He leans in nose to nose with it and *blows*, as he blew out the candle in Act I. It wobbles, tips, smashes on the floor. He sits back, satisfied. | |
+| 7 | Two **girl Papons** on the next stools, marigolds in their hair. He slides over, elbow on the bar, and offers his hand. | PAPON: **NEW** *"Hola, muchachas. Ten thousand years on a throne... and tonight, I am FREE. Which one of you wants to DANCE?"* |
+| 8 | One reaches for his hand; hers goes through it. They look at the hand, at each other, a wince, and take their drinks and go. | |
+| 9 | Alone, held. | PAPON: **NEW** *"I kept the world warm for ten thousand years... and I cannot get ONE dance."* |
+| 10 | A huge hand on his shoulder: **Ignis**, on the next stool, not looking at him; a wilted marigold by his glass. Turned down too. | IGNIS: **NEW** *"You are not the only one."* |
+| 11 | Papon looks up at him, and remembers what he said about him in the fight (`p4_ignis`). | IGNIS: **NEW** *"...'Nothing notable', was I?"* (Papon winces.) |
+| 12 | **The window** behind the bar, the line outside. Two faces at the glass: the **Cave Dweller** and the **Man from the Fog**, removed from the pack, not let in. The Cave Dweller presses its face to the glass and screams its scream at the room. Nobody inside even turns. | |
+| 13 | They look down the line to **Nehemoth**, still in it from Act III. They beckon: *nobody is scared of you any more either.* It looks at the doors, at the bouncers, and steps out of the line to go with them. Only we see it. | |
+| 14 | Across the room, a door: *BAND ONLY*. Behind it, nervous voices. The showman knows that sound. He goes. | |
+
+## 10. Act V: Backstage
+
+| # | Beat | Line |
+|---|---|---|
+| 1 | The corridor, Zero's chests on both walls. At the curtain, the **four**, instruments on, not moving. The mariachi band behind them with their trumpets, waiting. | |
+| 2 | They peek through the gap, four faces one above the other. **Their eyes:** the front row is the Mutant Wither Skeleton, looking straight at the curtain. The Ender Dragon folded into a booth too small for her, drinking through a straw. Helvar's pen over their names. The **Cloud Golem** at the bar: a flash of the first weeks of the pack, washed out (four players in leather with stone swords, four deaths in four seconds). Everything they ever killed, looking back. | |
+| 3 | The curtain falls shut. Nobody moves. | MEX: **NEW** *"You go first."* / BLINDHUSTLER: **NEW** *"YOU go first."* |
+| 4 | Papon floats in, arms wide. | PAPON: **NEW** *"Amigos!"* |
+| 5 | They look at him: the final boss, the thing that took them months. A little see-through potato, about waist high. | MEX: **NEW** *"...We fought THAT?"* |
+| 6 | He doesn't hear it. He looks through the curtain and back at their faces, and he knows the look: a performer's at the door. It costs him to say it. | PAPON: **NEW** *"Listen to them. Every one of them came back tonight. Not for me..."* (beat) *"...for YOU."* |
+| 7 | Quiet, to the four. | PAPON: **NEW** *"I kept that throne warm for ten thousand years, so somebody could sit in it."* (beat) *"It's warm."* |
+| 8 | Then the showman again, all of him. | PAPON: ↺ `boss2.go` ♪ *"What are you WAITING for?! GO!!!"* |
+| 9 | The singer looks to Papon for the nod, out of habit: *jefe*. Papon shakes his head and points at the four. The singer understands. | SINGER: ↺ `band.p4_listo` ♪ *"...Sí, jefe. One last song."* (he said it in phase four; this time it is.) |
+
+## 11. Act VI: The show
+
+**Who plays what** (default, to confirm): melvin0czyk vocals and rhythm guitar, blindhustler lead guitar, Zerobarbecue117 bass,
+mysteriousmex21 drums (the drums need no power: the blackout needs that). Papon's mariachi band is the horn section: the trumpets take
+the song's horn lines.
+
+| Time | Beat | Line |
+|---|---|---|
+| — | Black stage. The singer steps to the mic. | SINGER: ↺ `band.count` ♪ *"¡Un, dos, tres, cuatro!"* |
+| 0:00 | The curtain opens on the horns: the lights come up in a wave across the room. Zero's aura comes on, made of every Skyvern he killed: in the rafters every Skyvern shuffles to the far end of the beam. The front row (every one of them once shredded by a Tempest) sees the Tempests on Zero's and mex's backs and takes one big step back. | |
+| 0:21 | Verse 1. Cutaways: Azazel watching the gems; Helvar's pen; Papon in the wings, alone, mouthing every word. He knows it. | |
+| 0:47 | Chorus 1. On the knock-on-wood line the whole room knocks on the nearest wood on the beat: the bar, the tables, the Lich's walking stick. Papon knocks on the wing's wooden post: through it. | |
+| 0:59 | Horn break: the trumpets' moment. The fear ladder's three skeletons dancing in a row. | |
+| 1:09 | Verse 2. **The basement**: the has-beens and Nehemoth climb in through mex's window into his little house built into the basement (a doormat, a flowerpot: Nehemoth knocks it over). In the kitchen, on the wall: the building's power, one big lever. They look at each other. | |
+| 1:24 | Azazel's foot is going. Paimon looks at it. | AZAZEL: **NEW** *"...The gems. They resonate."* |
+| 1:35 | Chorus 2. The floor. Papon can't stand it any more: he floats on behind the four, takes the singer's spare mic and sings backing, a step behind them, by choice. | PAPON: ↺ `boss2.p3_charm2` ♪ *"Every star needs a little background dancer."* (spoken as he takes his place) |
+| 1:47 | The horn peak, the loudest the song gets... | |
+| **1:55** | **...and Nehemoth pulls the lever.** | |
+
+**The blackout** (the track stopped at 1:55, about 35 s of our own sound):
+
+| # | Beat | Line |
+|---|---|---|
+| 1 | Black. The amps die mid-chord. Silence. Then up the basement stairs: the Cave Dweller's scream, fog pouring out, Nehemoth's roar; the three at the top, lit from below, waiting for the panic. | |
+| 2 | Nobody panics. One long, tired groan from the whole room. | DEMON LORD: **NEW** *"Not these two AGAIN."* |
+| 3 | The only lights on stage are the four's wisps. mex sends his to melvin. | MEX: **NEW** *"Go with him, buddy."* |
+| 4 | melvin takes his guitar off and follows the cable down the stairs by the wisp's light: the weakest of the four, alone. | |
+| 5 | The room is going: people drifting to the bar. Papon, no mic, the loudest voice in the pack, floats to the edge of the stage. | PAPON: ↺ `boss2.p3_charm0` ♪ *"LOUDER! I cannot hear my FANS!"* (theirs, not his) |
+| 6 | He knocks on the stage to start the beat: through it. So he claps it, over his head. mex picks it up on the drums (no power needed); the trumpets come in on the horn line (no power needed); and then the room knocks on wood with them, everyone, in the dark. Helvar too, on his ledger's wooden cover. The song keeps going without a single amp. | |
+| 7 | **The basement**: melvin in mex's kitchen with the three. They give him everything: the scream an inch from his face, the fog, the roar. He waits until they're done. | MELVIN: **NEW** *"I know. I made you scary."* / beat / **NEW** *"Then you got annoying."* / beat / **NEW** *"...You want back in?"* |
+| 8 | He holds out three FINALE tickets. The Cave Dweller's lip trembles. The Man from the Fog throws the lever back. | |
+
+**The track resumes at 1:55:**
+
+| Time | Beat | Line |
+|---|---|---|
+| 1:55 | The breakdown: the lights come back one bank at a time, up the room toward the stage. The amps hum. | |
+| 2:04 | The build. melvin runs up the stairs, the three behind him; Papon steps back into his place behind the four. | |
+| 2:27 | The horns, the biggest stretch: everything at once. Fog rolls across the stage (the Man from the Fog), fire up both sides (Nehemoth), and the Cave Dweller screams exactly on the beat. The room cheers them: the first time anyone has. | |
+| 2:47 | **The last chorus: every payoff.** The two girl Papons cross the floor. One taps Papon on the shoulder; the other holds her hand out to Ignis, who looks at Papon. | PAPON: **NEW** *"Go, go, GO!"* |
+| | They dance, the four of them, badly; his partner dances with him without touching, like a mirror. | |
+| | Azazel walks to the stage, opens his hand over the tip jar, and a gem drops in. | AZAZEL: **NEW** *"...Keep them."* |
+| | Helvar looks at the stage, writes something on the page with the four names (the song's title), and closes the book. | HELVAR: ↺ `helvar.entered` ♪ *"...Entered."* |
+| | The Mutant Wither Skeleton lifts the two little skeletons onto its shoulders. The kobolds come out from under the table. | |
+| 3:06 | The last hit: everyone jumps, the lights blow white... | |
+
+## 12. Act VII: Dawn
+
+A cut from the white to the first grey of morning. The dead go home at dawn (Día de los Muertos: an ofrenda calls them for one night).
+
+| # | Beat | Line |
+|---|---|---|
+| 1 | The room after: chairs up on the tables, the stage lights ticking as they cool, grey light at the windows. The guests leave by the front doors into the dawn, and each is gone as they cross into the light. The mariachi band asleep on their instrument cases; Gordo asleep in his chair (they slept on stage the day he arrived in the coliseum). | |
+| 2 | Ignis, the last boss out, stops in the doorway. | IGNIS: **NEW** *"Did they show you a good time?"* |
+| 3 | Papon, at the edge of the stage. A smile. | PAPON: **NEW** *"...Nothing notable."* |
+| 4 | Ignis huffs a laugh and walks out into the light. | |
+| 5 | The four packing up. The sun comes through the doors and across the floor and reaches the stage; where it touches him, his edges start to go. They see it. Nobody says anything for a moment. | |
+| 6 | He looks at the empty room: every one of them had the night of their lives. To the four, quietly, the thing his last words asked of them. | PAPON: **NEW** *"You took care of them."* |
+| 7 | A beat. Then the showman: shoulders back, a brush of his shoulder, a wink. Día de los Muertos comes every year (↺ `p4_charm0`: *"Every year they leave me flowers."*). | PAPON: **NEW** *"...Same time next year?"* |
+| 8 | He bows, the great bow from Act I, and the light takes him in the middle of it. | |
+| 9 | From the rafters, the FINALE ticket comes down like a leaf, as it did onto his ofrenda, through the light where he stood, and lands on the stage. | |
+| 10 | Black. | |
+
+**The cards.** 80s style: each a freeze frame from the night of one character with a white caption under it, a beat each, no sound.
+
+| Freeze frame | Card |
+|---|---|
+| Zerobarbecue117 at the chests | *Still has not built a base. Bought more chests.* |
+| blindhustler | *Is still looking for a better sword. It is in Zero's chests.* |
+| mysteriousmex21 and his wisp | *Still lives in the basement. Fixed the window.* |
+| melvin0czyk | *Is making another modpack. The Cave Dweller is in it.* |
+| Papon, mid bow | *Got his dance. Will be late next year too.* |
+| Ignis | *Took lessons.* |
+| Helvar | *Has one entry in his ledger that is not a soul.* |
+| Azazel | *Denies everything.* |
+| The Cave Dweller and the Man from the Fog | *Back in the pack. Still annoying.* |
+| Nehemoth | *Not scary. Excellent at pyro.* |
+| The Mutant Zombie bouncers | *Still on the door. Still cannot read a ticket.* |
+| The kobolds | *Back under the table.* |
+
+**The last line.** Black. A chat line types itself at the bottom of the screen, `<melvin0czyk> thank you for playing. it's been a
+blast.`, and GroidVoice reads it in his voice, the way it read every message on the server.
+
+## 13. Lines and casting for Acts IV to VII
+
+**New lines.** Papon (`gen_boss_voice` `finale_*`): *"Something STRONG."*, *"Hola, muchachas..."*, *"I kept the world warm..."*,
+*"Amigos!"*, *"Listen to them. Every one of them came back tonight..."*, *"I kept that throne warm..."* / *"It's warm."*, *"Go, go,
+GO!"*, *"...Nothing notable."*, *"You took care of them."*, *"...Same time next year?"* (11). The four (GroidVoice, rendered once and
+shipped): mex *"You go first."*, *"...We fought THAT?"*, *"Go with him, buddy."*; blindhustler *"YOU go first."*; melvin the three in
+the basement (7 lines in all). Ignis *"You are not the only one."*, *"'Nothing notable', was I?"*, *"Did they show you a
+good time?"*; Azazel *"Every stone on that stage is mine..."*, *"...The gems. They resonate."*, *"...Keep them."*; the Ancient Demon Lord
+*"Not these two AGAIN."* (Groid World's `gen_voice.py`, their own voices). **Existing, voiced:** `boss2.charm1`, `boss2.go`,
+`boss2.p3_charm0`, `boss2.p3_charm2`, `band.p4_listo`, `band.count`, `helvar.entered`.
+
+**Cut from the 2026-12-14 draft** (for length, or one gag at a time): the football match, Helvar's army at the walls, the Lichblade and
+the wisp that won't light, Zero's dirt block, Don Pollo and EDP445 (truck regulars), Gerbin at the bar, the tequila through his body,
+the girl Papons' lines (ordinary Papons never speak), the Harbinger and Maledictus at the bar, the players who started (§15).
+
+**To build** (none of it yet): the venue's interior (the room, the bar, the stage, the corridor, the basement with mex's house and the
+lever), the girl Papons (new models), the Cave Dweller and the Man from the Fog (models and sounds from their old mods, or look-alikes:
+they are not in the pack), the four (players' skins, instruments, wisps), a Papon roadie and bartender (the customer rig), the song through
+`gen_song.py --song impression` for the beat map (the cuts, the knocking, the lights), split at 1:55.
+
 ## 15. Open questions (my default in brackets)
 
 1. **The truck after the fight.** Today he comes back to life as the friendly vendor (`TacoVendorEntity.reform`, and the bible's §10
    says the same). That contradicts him staying dead. [Replace it: Gerbin opens the truck with the free menu, as in the stinger]
-2. **The four's song.** Which recording? [needed before the animatic]
+2. **The four's song.** Decided 2026-12-14, confirmed 2026-12-20: *The Impression That I Get* (`tools/src/song/impression.mp3`).
 3. **Who plays what**, and who plays El Requinto? [melvin0czyk vocals, mysteriousmex21 El Requinto, blindhustler bass, Zerobarbecue117 drums]
 4. **The bar's name.** [none] (The ticket says only FINALE: decided 2026-12-14.)
 5. **His ghost's look.** Decided 2026-12-17: the Ascended wings, ghostly blue, no legs: he floats.
 6. **Who watches.** [everyone on the server]
+7. **The players who started** (the 2026-12-14 draft: the first weeks' players who didn't stay to the end, see-through at the back,
+   nodding at the four). Cut for now; if wanted, their place is at dawn, in the doorway, before Ignis. Their names and skins.
+8. **The girl Papons' look**, and whether his dance partner dancing "like a mirror" (no touching) reads.
+9. **Releases:** the song and the four's GroidVoice lines in a public jar. Ship the finale only to the group?
