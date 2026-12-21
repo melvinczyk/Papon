@@ -195,6 +195,17 @@ DIRECTION = {
                             'the voice dropping low and confidential.' % STAR),
     'smug': ('animated', NATURAL + 'You are %s, utterly pleased with yourself: a contented purr, slow and satisfied, a little smile '
                          'you can hear.' % STAR),
+    # Act IV, the party
+    'basking': ('animated', NATURAL + 'You are %s, walking into a party as the whole room roars: eyes shut, basking in it, hushed and '
+                            'thrilled, then gushing with delight on the word MISSED.' % STAR),
+    'suave': ('animated', NATURAL + 'You are %s, sliding up to two ladies at a bar, sure that you are irresistible: low, velvety, purring '
+                          'and slow, an eyebrow raised, the last word trailing off like silk.' % STAR),
+    'fond': ('animated', NATURAL + 'You are %s, sharing a drink with an old enemy who has become a friend: tired, warm and amused, a '
+                         'chuckle under the words, then a playful shrug of a question.' % STAR),
+    'grudging': ('animated', NATURAL + 'You are %s, finally paying an old rival the compliment you owe him: a shy, reluctant start, a '
+                             'pause, then honest, warm and proud, leaning on the word VERY.' % STAR),
+    'scheming': ('animated', NATURAL + 'You are %s, spotting a door you are not allowed through: short, low and mischievous, a grin you '
+                             'can hear.' % STAR),
     'singing': ('excited', NATURAL + 'You are %s, SINGING a mariachi song at the top of your voice in your car: belting it out, '
                            'the long "ay" notes held and swooping, full of joy and vibrato, terribly over the top.' % STAR),
     'furious': ('excited', NATURAL + 'You are %s, yelling out of your car window at someone who just cut you off: outraged, '
@@ -640,6 +651,13 @@ LINES = {
     'finale_wait': ("Fine. I will WAIT.", 'sulky'),
     'finale_perfecto': ("...Perfecto.", 'deflated'),
     'finale_told': ("See? I told you.", 'smug'),
+    # Act IV, the party (docs/FINALE.md §9: every line new, none of the fight's)
+    'finale_love': ("Do you hear that? They MISSED me.", 'basking'),
+    'finale_hola': ("Hola, muchachas...", 'suave'),
+    'finale_onedance': ("I kept the world warm for ten thousand years... and I cannot get ONE dance.", 'deflated'),
+    'finale_whystart': ("Ten thousand years, amigo. Why start now?", 'fond'),
+    'finale_notable': ("For the record... you were VERY notable.", 'grudging'),
+    'finale_holddrink': ("Hold my drink.", 'scheming'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}

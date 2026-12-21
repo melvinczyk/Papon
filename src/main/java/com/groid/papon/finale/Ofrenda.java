@@ -225,17 +225,17 @@ public final class Ofrenda {
     public static final int ROOM = SHUT + 14, LOVE = ROOM + 14, ROADIE = LOVE + len("finale_love", 52) + 8, T_PAT = ROADIE + 34, WIDE4 = ROADIE + 50;
     /** At his stool (BAR). The muchachas: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); Orion's conga takes them off (TAKEN); he slumps
      *  (SLUMP): "...I cannot get ONE dance." (ONEDANCE) */
-    public static final int BAR = WIDE4 + 110, HOLA = BAR + 10, PAT_HAND = HOLA + len("finale_hola", 40) + 30, TAKEN = PAT_HAND + 26,
-            SLUMP = TAKEN + 34, ONEDANCE = SLUMP + 14;
+    public static final int BAR = WIDE4 + 92, HOLA = BAR + 10, PAT_HAND = HOLA + len("finale_hola", 40) + 30, TAKEN = PAT_HAND + 26,
+            SLUMP = TAKEN + 28, ONEDANCE = SLUMP + 8;
     /** Ignis: the clap on the back (CLAP), two fingers (TWO), the drinks (DRINKS), through (THROUGH4), the soul fire (SOULFIRE), lifted
      *  (LIFT): "You haven't changed, have you?" (CHANGED) "Ten thousand years, amigo..." (WHYSTART) "...you were VERY notable." (NOTABLE)
      *  The laugh (LAUGH), the clink (CLINK). */
-    public static final int CLAP = ONEDANCE + len("finale_onedance", 110) + 16, TWO = CLAP + 20, DRINKS = TWO + 20, THROUGH4 = DRINKS + 14,
-            SOULFIRE = THROUGH4 + 16, LIFT = SOULFIRE + 18, CHANGED = LIFT + 10, WHYSTART = CHANGED + len("cast_ignis_changed", 44) + 12,
-            NOTABLE = WHYSTART + len("finale_whystart", 54) + 20, LAUGH = NOTABLE + len("finale_notable", 64) + 8, CLINK = LAUGH + 20;
+    public static final int CLAP = ONEDANCE + len("finale_onedance", 110) + 16, TWO = CLAP + 14, DRINKS = TWO + 14, THROUGH4 = DRINKS + 14,
+            SOULFIRE = THROUGH4 + 16, LIFT = SOULFIRE + 18, CHANGED = LIFT + 10, WHYSTART = CHANGED + len("cast_ignis_changed", 36) + 8,
+            NOTABLE = WHYSTART + len("finale_whystart", 54) + 14, LAUGH = NOTABLE + len("finale_notable", 64) + 8, CLINK = LAUGH + 20;
     /** The BAND ONLY door's nervous voices (BANDONLY): "Hold my drink." (HOLDDRINK); off he goes (GOES). */
-    public static final int BANDONLY = CLINK + 30, HOLDDRINK = BANDONLY + 36, GOES = HOLDDRINK + len("finale_holddrink", 30) + 8;
-    public static final int FADE_OUT = GOES + 70, FADE_T = 46;
+    public static final int BANDONLY = CLINK + 30, HOLDDRINK = BANDONLY + 26, GOES = HOLDDRINK + len("finale_holddrink", 30) + 8;
+    public static final int FADE_OUT = GOES + 58, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
     /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */

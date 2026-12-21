@@ -620,10 +620,10 @@ public final class OfrendaCamera {
         l.add(new Take(T_PAT - 6, WIDE4, "trumpat", Size.MEDIUM, (c, k, t) -> live(13.0, y + 2.0, 574.0, new Vec3(13.0, y + 1.4, 569.6), 56F, k, t),
                 t -> t < T_PAT + 14 ? List.of(ghostMid(t), rope("trumpeter", t, 0.7)) : List.of(ghostMid(t)), Set.of()));
         // ---- 4. THE WIDE: the whole packed party at once, craning in from over the stage as he floats into it
-        l.add(new Take(WIDE4, WIDE4 + 70, "wide", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(9.0, y + 12.5, 607.0), new Vec3(10.0, y + 10.0, 600.0),
+        l.add(new Take(WIDE4, WIDE4 + 54, "wide", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(9.0, y + 9.0, 605.0), new Vec3(10.0, y + 6.6, 598.5),
                 new Vec3(13.0, y + 0.5, 579.0), Cam.ease(k), 64F), 0.02F, t), t -> List.of(rope("enforcer", t, 0.5)), Set.of()));
         // ---- 5. through the crush, from behind the bar: the packed room behind him, every boss busy with someone, faces as he goes by
-        l.add(new Take(WIDE4 + 70, HOLA - 8, "crush", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(21.5, y + 2.4, 579.0), mid(u), 36F), t, 1.4F, 0.62F), 0.015F, t),
+        l.add(new Take(WIDE4 + 54, HOLA - 8, "crush", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(21.5, y + 2.4, 579.0), mid(u), 36F), t, 1.4F, 0.62F), 0.015F, t),
                 t -> List.of(ghostMid(t)), Set.of()));
         // ---- 6. the muchachas: "Hola, muchachas..."
         l.add(new Take(HOLA - 8, PAT_HAND + 4, "hola", Size.MEDIUM, (c, k, t) -> live(26.8, y + 2.2, 568.3, new Vec3(26.4, y + 1.6, 571.8), 54F, k, t),
@@ -631,9 +631,9 @@ public final class OfrendaCamera {
         // ---- 7. the conga comes past; Orion holds out an arm to each, and off they go
         l.add(new Take(PAT_HAND + 4, ONEDANCE - 4, "taken", Size.MEDIUM, (c, k, t) -> look(23.2, y + 3.2, 568.0, new Vec3(26.8, y + 1.3, 572.8), 58F, t),
                 t -> List.of(ghostMid(t), rope("girl1", t, 0.6)), Set.of()));
-        // ---- 8. folded onto the bar: "...and I cannot get ONE dance."
-        l.add(new Take(ONEDANCE - 4, CLAP - 4, "onedance", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(25.6, y + 1.3, 569.6), him(t).add(0, -0.3, 0), 46F), 0.3 * Cam.ease(k)), 0.01F, t),
-                t -> List.of(ghost(t)), Set.of()));
+        // ---- 8. folded onto the bar: "...and I cannot get ONE dance." (his eyes 0.4 under where they stand: the fold is the clip's)
+        l.add(new Take(ONEDANCE - 4, CLAP - 4, "onedance", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(27.0, y + 1.4, 569.6), new Vec3(25.3, y + 1.35, 572.0), 48F), 0.2 * Cam.ease(k)), 0.01F, t),
+                t -> List.of(new Mark("ghost", him(t).add(0, -0.4, 0))), Set.of()));
         // ---- 9. a clap on the back that does not go through: Ignis. Two fingers up; two drinks
         l.add(new Take(CLAP - 4, SOULFIRE - 4, "ignis", Size.MEDIUM, (c, k, t) -> Cam.shake(live(24.3, y + 2.6, 568.2, new Vec3(24.3, y + 2.0, 572.0), 56F, k, t), t, CLAP, 0.3F, 7F),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
@@ -641,13 +641,13 @@ public final class OfrendaCamera {
         l.add(new Take(SOULFIRE - 4, CHANGED - 4, "soulfire", Size.CLOSE, (c, k, t) -> live(24.4, y + 1.8, 569.4, Room.HIS_SPOT.add(0, 0.4, 0).lerp(him(t), 0.3), 44F, k, t),
                 t -> List.of(ghost(t)), Set.of()));
         // ---- 11. "You haven't changed, have you?"
-        l.add(new Take(CHANGED - 4, WHYSTART - 6, "changed", Size.CLOSE, (c, k, t) -> live(22.2, y + 2.7, 569.0, at("ignis", t, 0.86), 34F, k, t),
-                t -> List.of(rope("ignis", t, 0.86)), Set.of()));
+        l.add(new Take(CHANGED - 4, WHYSTART - 7, "changed", Size.CLOSE, (c, k, t) -> live(22.2, y + 2.3, 569.0, at("ignis", t, 0.72), 34F, k, t),
+                t -> List.of(rope("ignis", t, 0.72)), Set.of()));
         // ---- 12. "Ten thousand years, amigo. Why start now?"
-        l.add(new Take(WHYSTART - 6, NOTABLE - 20, "whystart", Size.CLOSE, (c, k, t) -> live(26.6, y + 2.1, 568.8, him(t).add(0, -0.1, 0), 44F, k, t),
+        l.add(new Take(WHYSTART - 7, NOTABLE - 13, "whystart", Size.CLOSE, (c, k, t) -> live(26.6, y + 2.1, 568.8, him(t).add(0, -0.1, 0), 44F, k, t),
                 t -> List.of(ghost(t)), Set.of()));
         // ---- 13. the two of them and their drinks: "For the record... you were VERY notable." Ignis laughs
-        l.add(new Take(NOTABLE - 20, CLINK - 8, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.6, new Vec3(24.4, y + 1.9, 572.0), 50F, k, t),
+        l.add(new Take(NOTABLE - 13, CLINK - 8, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.6, new Vec3(24.4, y + 1.9, 572.0), 50F, k, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.8)), Set.of()));
         // ---- 14. the clink: a puff of blue fire off the glasses
         l.add(new Take(CLINK - 8, BANDONLY - 4, "clink", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.look(new Vec3(26.1, y + 1.5, 569.2), new Vec3(24.3, y + 1.8, 571.9), 45F), t, CLINK, 3F), 0.01F, t),

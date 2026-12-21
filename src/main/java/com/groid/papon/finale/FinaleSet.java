@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -227,8 +227,8 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:polished_blackstone_bricks", 34, y + 4, BACK_Z, 35, y + 11, BACK_Z));
         l.add(new Piece("minecraft:ochre_froglight", 36, y + 5, 598, 36, y + 5, 598));
         // chandeliers: a lamp on a chain from the roof
-        for (int cx : new int[]{1, 13, 25})
-            for (int cz : new int[]{578, 590}) {
+        for (int cx : new int[]{-7, 1, 7, 19, 25, 33})
+            for (int cz : new int[]{574, 582, 588}) {
                 l.add(new Piece("minecraft:chain", cx, y + 8, cz, cx, y + VENUE_H - 1, cz));
                 l.add(new Piece("minecraft:shroomlight", cx, y + 7, cz, cx, y + 7, cz));
             }
