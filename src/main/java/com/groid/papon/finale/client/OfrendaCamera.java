@@ -619,160 +619,46 @@ public final class OfrendaCamera {
         // ---- 3. the trumpeter pats his shoulder and jogs off backstage
         l.add(new Take(T_PAT - 6, WIDE4, "trumpat", Size.MEDIUM, (c, k, t) -> live(13.0, y + 2.0, 574.0, new Vec3(13.0, y + 1.4, 569.6), 56F, k, t),
                 t -> t < T_PAT + 14 ? List.of(ghostMid(t), rope("trumpeter", t, 0.7)) : List.of(ghostMid(t)), Set.of()));
-        // ---- 4. THE WIDE: the whole party at once, craning in from over the stage
-        l.add(new Take(WIDE4, WRESTLE - 10, "wide", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(9.0, y + 12.5, 607.0), new Vec3(9.5, y + 10.0, 601.0),
-                new Vec3(12.0, y + 0.5, 581.0), Cam.ease(k), 64F), 0.02F, t), t -> List.of(rope("enforcer", t, 0.5)), Set.of()));
-        // ---- 5. the arm wrestle: a ring of the dead, coins down. "Ten on the big one!"
-        l.add(new Take(WRESTLE - 10, KING - 4, "wrestle", Size.MEDIUM, (c, k, t) -> live(5.6, y + 2.5, 579.8, new Vec3(5.2, y + 1.7, 573.8), 58F, k, t),
-                t -> List.of(rope("enforcer", t, 0.6), rope("helvar", t, 0.6), ghostMid(t)), Set.of("rope:knight1", "rope:knight2")));
-        // ---- 6. the Enforcer looks across the room: "My king. Is it time?"
-        l.add(new Take(KING - 4, FINGER - 2, "king", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(5.6, y + 3.1, 575.4), at("enforcer", t, 0.88), 50F), 0.3 * Cam.ease(k)), 0.012F, t),
-                t -> List.of(rope("enforcer", t, 0.85)), Set.of()));
-        // ---- 7. Ignis at the bar, his back to it all: one finger up
-        l.add(new Take(FINGER - 2, SLAM - 2, "finger", Size.MEDIUM, (c, k, t) -> live(18.4, y + 3.0, 576.4, at("ignis", t, 0.7), 50F, k, t),
-                t -> List.of(rope("ignis", t, 0.7)), Set.of()));
-        // ---- 8. SLAM: Helvar's arm through the table
-        l.add(new Take(SLAM - 2, ENTERED1 - 4, "slam", Size.WIDE, (c, k, t) -> Cam.shake(Cam.drift(Cam.punch(Cam.look(new Vec3(7.4, y + 2.2, 579.2), new Vec3(4.6, y + 1.2, 574.0), 60F), t, SLAM, 6F), 0.012F, t), t, SLAM, 0.55F, 7F),
-                t -> List.of(rope("helvar", t, 0.5), rope("enforcer", t, 0.5)), Set.of("rope:knight2")));
-        // ---- 9. on the wreck, Helvar takes out his ledger: "...Entered."
-        l.add(new Take(ENTERED1 - 4, REBORN - 4, "entered", Size.CLOSE, (c, k, t) -> live(8.4, y + 1.9, 576.2, at("helvar", t, 0.75), 46F, k, t),
-                t -> List.of(rope("helvar", t, 0.75)), Set.of()));
-        // ---- 10. the tankard raised to him: "Hope you can be reborn in fire."
-        l.add(new Take(REBORN - 4, PHOTO - 36, "toast", Size.MEDIUM, (c, k, t) -> live(4.0, y + 3.8, 579.0, new Vec3(4.2, y + 1.8, 574.0), 56F, k, t),
-                t -> List.of(rope("enforcer", t, 0.8), rope("helvar", t, 0.75)), Set.of("rope:knight1")));
-        // ---- 11. on round to the photo booth
-        l.add(new Take(PHOTO - 36, SCAN - 4, "tobooth", Size.WIDE, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(4.2, y + 4.2, 578.6), mid(u), 56F), t, 1.4F, 0.62F), 0.02F, t),
-                t -> List.of(ghostMid(t)), Set.of("rope:helvar")));
-        // ---- 12. the Harbinger is the camera; everyone squeezes in front of its red eye: "Scanning."
-        l.add(new Take(SCAN - 4, FLASH - 8, "scan", Size.WIDE, (c, k, t) -> live(-1.0, y + 2.6, 574.6, new Vec3(-6.0, y + 1.4, 570.4), 56F, k, t),
-                t -> List.of(rope("harbinger", t, 0.6), rope("lich", t, 0.6)), Set.of()));
-        // ---- 13. its eye's view: the flash, and him in the corner of the frame
-        l.add(new Take(FLASH - 8, STRIP + 4, "flash", Size.MEDIUM, (c, k, t) -> Cam.shake(Cam.look(new Vec3(-6.2, y + 2.2, 573.2), new Vec3(-5.4, y + 1.1, 569.3), 52F), t, FLASH, 0.25F, 7F),
-                t -> t < FLASH - 4 ? List.of(rope("lich", t, 0.6)) : List.of(rope("lich", t, 0.6), ghost(t)), Set.of("rope:harbinger")));
-        // ---- 14. the strip of photos comes out: him in every frame
-        l.add(new Take(STRIP + 4, SEEK - 8, "strip", Size.INSERT, (c, k, t) -> live(-3.0, y + 1.3, 567.4, Room.BOOTH.add(1.75, 0.8, 0.1), 34F, k, t),
-                t -> List.of(), Set.of()));
-        // ---- 15. hide and seek: the Obliterator counting at the wall; every kobold under the Twilight table
-        l.add(new Take(SEEK - 8, TURN - 2, "count", Size.WIDE, (c, k, t) -> live(-2.6, y + 4.4, 588.6, new Vec3(-0.6, y + 1.0, 576.0), 60F, k, t),
-                t -> List.of(rope("obliterator", t, 0.6)), Set.of()));
-        // ---- 16. it turns round slowly: "I see all."
-        l.add(new Take(TURN - 2, PASS, "seeall", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(2.9, y + 2.4, 572.4), at("obliterator", t, 0.8), 50F), 0.4 * Cam.ease(k)), 0.012F, t),
-                t -> List.of(rope("obliterator", t, 0.8)), Set.of()));
-        // ---- 17. under the table: four kobolds holding very still
-        l.add(new Take(PASS, MARK - 4, "under", Size.WIDE, (c, k, t) -> Cam.look(new Vec3(-3.3, y + 0.6, 580.2), new Vec3(-3.3, y + 0.45, 584.5), 60F),
-                t -> List.of(rope("tkobold0", t, 0.5), rope("tkobold1", t, 0.5)), Set.of()));
-        // ---- 18. it walks right past: "Marked. You will be found."
-        l.add(new Take(MARK - 4, saidEnd(MARK) + 4, "marked", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(0.8, y + 2.4, 584.6), at("obliterator", u, 0.7), 32F), t, 1.4F, 0.62F), 0.015F, t),
-                t -> List.of(rope("obliterator", t, 0.7)), Set.of()));
-        // ---- 19. the fireplace: Maledictus hunched at the hearth: "So many winters... so cold."
-        l.add(new Take(saidEnd(MARK) + 4, SHOUT - 4, "hearth", Size.MEDIUM, (c, k, t) -> live(-8.6, y + 2.1, 582.2, at("maledictus", t, 0.6).lerp(at("helvar", t, 0.6), 0.3), 54F, k, t),
-                t -> List.of(rope("maledictus", t, 0.6)), Set.of()));
-        // ---- 20. "Helvar!" and the cloak
-        l.add(new Take(SHOUT - 4, QUEEN - 6, "cloak", Size.MEDIUM, (c, k, t) -> live(-3.2, y + 2.3, 580.4, at("maledictus", t, 0.7).lerp(at("helvar", t, 0.7), 0.5), 54F, k, t),
-                t -> t < CLOAK + 24 ? List.of(rope("maledictus", t, 0.7), rope("helvar", t, 0.7)) : List.of(rope("maledictus", t, 0.7)), Set.of()));
-        // ---- 21. the Snow Queen sits down beside him, and he gets up and moves to the other side of the fire
-        l.add(new Take(QUEEN - 6, SCOOT + 34, "queen", Size.WIDE, (c, k, t) -> live(-3.0, y + 3.0, 583.8, new Vec3(-7.6, y + 1.3, 578.0), 58F, k, t),
-                t -> List.of(rope("maledictus", t, 0.6), rope("queen", t, 0.6)), Set.of()));
-        // ---- 22. the buffet: the Corpse Warlock reading two books, raising the roast chicken off its dish. It runs.
-        l.add(new Take(SCOOT + 34, RUN + 30, "buffet", Size.WIDE, (c, k, t) -> live(-2.4, y + 2.6, 592.6, new Vec3(-7.4, y + 1.3, 590.2), 56F, k, t),
-                t -> List.of(rope("warlock", t, 0.6)), Set.of()));
-        // ---- 23. the barbecue on the Monstrosity's back: it shifts; every imp jumps; his skewer
-        l.add(new Take(RUN + 30, SKEWER + 44, "barbecue", Size.WIDE, (c, k, t) -> live(-5.6, y + 2.4, 597.8, mid(t).lerp(Room.MONSTROSITY.add(0, 1.2, 0), 0.45), 56F, k, t),
-                t -> List.of(ghostMid(t), rope("monstrosity", t, 0.5)), Set.of()));
-        // ---- 24. the limbo: a broom across two Mutant Zombies' fists, the line going under
-        l.add(new Take(SKEWER + 44, KNEEL - 4, "limbo", Size.WIDE, (c, k, t) -> live(16.0, y + 3.0, 588.0, new Vec3(13.0, y + 1.2, 595.6), 58F, k, t),
-                t -> List.of(rope("limboW", t, 0.5), rope("limboE", t, 0.5)), Set.of()));
-        // ---- 25. Azazel, arms folded, to Helvar: "They kneel. You stand."
-        l.add(new Take(KNEEL - 4, LOWER - 4, "kneel", Size.MEDIUM, (c, k, t) -> live(17.2, y + 2.0, 589.0, at("azazel", t, 0.8).lerp(at("helvar", t, 0.8), 0.4), 48F, k, t),
-                t -> List.of(rope("azazel", t, 0.8), rope("helvar", t, 0.8)), Set.of()));
-        // ---- 26. the broom to the floor. He floats up, lies flat in the air, and drifts under it at ankle height
-        l.add(new Take(LOWER - 4, ERUPT + 6, "underbroom", Size.MEDIUM, (c, k, t) -> Cam.shake(Cam.drift(Cam.settle(u -> Cam.look(new Vec3(13.4, y + 0.8, 588.4), mid(u).lerp(new Vec3(13.0, y + 0.4, 595.0), 0.5), 54F), t, 1.7F, 0.62F), 0.01F, t), t, ERUPT, 0.6F, 7F),
-                t -> List.of(ghostMid(t), rope("limboW", t, 0.4)), Set.of()));
-        // ---- 27. the room erupts; his bow. The only thing he wins all night.
-        l.add(new Take(ERUPT + 6, ERUPT + 32, "limbobow", Size.MEDIUM, (c, k, t) -> live(11.4, y + 2.6, 594.0, him(t).add(0, -0.3, 0), 52F, k, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 28. Orion's conga, wings out, him clapping along: "..Am Free.."
-        l.add(new Take(ERUPT + 32, SIROK2 - 6, "conga", Size.WIDE, (c, k, t) -> look(4.2, y + 3.2, 590.0, new Vec3(13.0, y + 1.2, 595.4), 60F, t),
-                t -> List.of(rope("orion", t, 0.6), ghostMid(t)), Set.of()));
-        // ---- 29. Sirok up in the middle of it; everyone steps over it
-        l.add(new Take(SIROK2 - 6, PUNCH - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(15.6, y + 3.0, 588.0, Room.sirok2().add(0, 1.4, 0), 44F, k, t),
-                t -> List.of(new Mark("rope:sirok", Room.sirok2().add(0, 1.2, 0))), Set.of("rope:knight1", "rope:knight2", "rope:orion")));
-        // ---- 30. the punch bowl: Paimon guards it as he guards a door. "None pass. Not while one grain of me remains!"
-        l.add(new Take(PUNCH - 10, CORK - 2, "punch", Size.MEDIUM, (c, k, t) -> live(25.8, y + 2.2, 592.6, at("paimon", t, 0.7), 50F, k, t),
-                t -> List.of(rope("paimon", t, 0.7)), Set.of()));
-        // ---- 31. the cork; he bursts: "The dust... it will not hold! I am coming... apart!"
-        l.add(new Take(CORK - 2, STONES - 4, "cork", Size.WIDE, (c, k, t) -> Cam.shake(Cam.drift(Cam.punch(Cam.look(new Vec3(21.6, y + 2.6, 584.2), new Vec3(25.6, y + 1.4, 587.0), 56F), t, CORK, 5F), 0.012F, t), t, CORK, 0.35F, 7F),
-                t -> List.of(rope("paimon", t, 0.4)), Set.of()));
-        // ---- 32. Azazel looks at the dust at his feet, then up at the stage: "Every stone in this room is mine..."
-        l.add(new Take(STONES - 4, PAID - 4, "stones", Size.MEDIUM, (c, k, t) -> live(20.4, y + 2.2, 588.6, at("azazel", t, 0.8), 46F, k, t),
-                t -> List.of(rope("azazel", t, 0.8)), Set.of()));
-        // ---- 33. the Leviathan's eye is open; Scylla turns to the whole room: "It sleeps because I paid."
-        l.add(new Take(PAID - 4, SHUSH + 10, "paid", Size.MEDIUM, (c, k, t) -> live(26.4, y + 2.4, 579.0, at("scylla", t, 0.75), 50F, k, t),
-                t -> List.of(rope("scylla", t, 0.75)), Set.of()));
-        // ---- 34. the whole party in whispers; the Warden in earmuffs, a thumbs up; him floating on tiptoe
-        l.add(new Take(SHUSH + 10, TIPTOE + 60, "hush", Size.WIDE, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(22.6, y + 4.0, 594.6), mid(u).lerp(at("warden", u, 0.6), 0.4), 58F), t, 1.4F, 0.62F), 0.015F, t),
-                t -> List.of(rope("warden", t, 0.6), ghostMid(t)), Set.of("ghost", "ghost:wings")));
-        // ---- 35. to the bar
-        l.add(new Take(TIPTOE + 60, BAR + 6, "tobar", Size.WIDE, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(21.2, y + 2.8, 579.0), mid(u), 56F), t, 1.4F, 0.62F), 0.015F, t),
+        // ---- 4. THE WIDE: the whole packed party at once, craning in from over the stage as he floats into it
+        l.add(new Take(WIDE4, WIDE4 + 70, "wide", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(9.0, y + 12.5, 607.0), new Vec3(10.0, y + 10.0, 600.0),
+                new Vec3(13.0, y + 0.5, 579.0), Cam.ease(k), 64F), 0.02F, t), t -> List.of(rope("enforcer", t, 0.5)), Set.of()));
+        // ---- 5. through the crush, from behind the bar: the packed room behind him, every boss busy with someone, faces as he goes by
+        l.add(new Take(WIDE4 + 70, HOLA - 8, "crush", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(21.5, y + 2.4, 579.0), mid(u), 36F), t, 1.4F, 0.62F), 0.015F, t),
                 t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 36. from behind the bar: "Something STRONG."
-        l.add(new Take(BAR + 6, ICE - 4, "strong", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.3, 568.1, him(t).add(0, -0.2, 0), 50F, k, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 37. the ice out of the Yeti's fur; a Kraken's tentacle out of the sink with a bottle
-        l.add(new Take(ICE - 4, JARRITO - 8, "ice", Size.WIDE, (c, k, t) -> live(21.6, y + 2.8, 574.6, new Vec3(22.4, y + 1.4, 568.8), 62F, k, t),
-                t -> List.of(rope("bartender", t, 0.6), new Mark("rope:kraken", new Vec3(20.6, y + 1.2, 568.6))), Set.of()));
-        // ---- 38. the yellow Jarrito: the twitch, the slaps, the blow
-        l.add(new Take(JARRITO - 8, ENTERED2 - 4, "jarrito", Size.CLOSE, (c, k, t) -> live(23.6, y + 1.8, 569.4, him(t).add(0, -0.35, 0).lerp(Room.HIS_SPOT, 0.35), 48F, k, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 39. at the end of the bar, the pen moves: "...Entered."
-        l.add(new Take(ENTERED2 - 4, HOLA - 8, "tab", Size.MEDIUM, (c, k, t) -> live(30.2, y + 2.0, 574.9, at("helvar", t, 0.7), 46F, k, t),
-                t -> List.of(rope("helvar", t, 0.7)), Set.of()));
-        // ---- 40. the muchachas: "Hola, muchachas..."
-        l.add(new Take(HOLA - 8, PAT_HAND + 30, "hola", Size.MEDIUM, (c, k, t) -> live(26.8, y + 2.2, 568.3, new Vec3(26.4, y + 1.6, 571.8), 54F, k, t),
+        // ---- 6. the muchachas: "Hola, muchachas..."
+        l.add(new Take(HOLA - 8, PAT_HAND + 4, "hola", Size.MEDIUM, (c, k, t) -> live(26.8, y + 2.2, 568.3, new Vec3(26.4, y + 1.6, 571.8), 54F, k, t),
                 t -> List.of(ghost(t), rope("girl1", t, 0.6)), Set.of()));
-        // ---- 41. the conga comes past; Orion holds out an arm to each, and off they go
-        l.add(new Take(PAT_HAND + 30, CHOMP - 12, "taken", Size.MEDIUM, (c, k, t) -> look(24.0, y + 3.4, 568.6, new Vec3(26.4, y + 1.2, 573.0), 58F, t),
-                t -> List.of(ghostMid(t), rope("orion", t, 0.6)), Set.of()));
-        // ---- 42. behind him, Sirok swallows the chicken in one bite
-        l.add(new Take(CHOMP - 12, ONEDANCE - 4, "chomp", Size.WIDE, (c, k, t) -> look(26.2, y + 2.6, 569.2, new Vec3(20.5, y + 1.4, 577.4), 58F, t),
-                t -> List.of(new Mark("rope:sirok", Room.SIROK3.add(0, 1.2, 0)), ghostMid(t)), Set.of()));
-        // ---- 43. folded onto the bar: "...and I cannot get ONE dance."
+        // ---- 7. the conga comes past; Orion holds out an arm to each, and off they go
+        l.add(new Take(PAT_HAND + 4, ONEDANCE - 4, "taken", Size.MEDIUM, (c, k, t) -> look(23.2, y + 3.2, 568.0, new Vec3(26.8, y + 1.3, 572.8), 58F, t),
+                t -> List.of(ghostMid(t), rope("girl1", t, 0.6)), Set.of()));
+        // ---- 8. folded onto the bar: "...and I cannot get ONE dance."
         l.add(new Take(ONEDANCE - 4, CLAP - 4, "onedance", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(25.6, y + 1.3, 569.6), him(t).add(0, -0.3, 0), 46F), 0.3 * Cam.ease(k)), 0.01F, t),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 44. a clap on the back that does not go through: Ignis. Two fingers up; two drinks
+        // ---- 9. a clap on the back that does not go through: Ignis. Two fingers up; two drinks
         l.add(new Take(CLAP - 4, SOULFIRE - 4, "ignis", Size.MEDIUM, (c, k, t) -> Cam.shake(live(24.3, y + 2.6, 568.2, new Vec3(24.3, y + 2.0, 572.0), 56F, k, t), t, CLAP, 0.3F, 7F),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 45. his hand through his glass; the blue soul fire round it; it holds
+        // ---- 10. his hand through his glass; the blue soul fire round it; it holds
         l.add(new Take(SOULFIRE - 4, CHANGED - 4, "soulfire", Size.CLOSE, (c, k, t) -> live(24.4, y + 1.8, 569.4, Room.HIS_SPOT.add(0, 0.4, 0).lerp(him(t), 0.3), 44F, k, t),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 46. "You haven't changed, have you?"
-        l.add(new Take(CHANGED - 4, WHYSTART - 6, "changed", Size.CLOSE, (c, k, t) -> live(22.2, y + 2.9, 568.6, at("ignis", t, 0.86), 44F, k, t),
+        // ---- 11. "You haven't changed, have you?"
+        l.add(new Take(CHANGED - 4, WHYSTART - 6, "changed", Size.CLOSE, (c, k, t) -> live(22.2, y + 2.7, 569.0, at("ignis", t, 0.86), 34F, k, t),
                 t -> List.of(rope("ignis", t, 0.86)), Set.of()));
-        // ---- 47. "Ten thousand years, amigo. Why start now?"
+        // ---- 12. "Ten thousand years, amigo. Why start now?"
         l.add(new Take(WHYSTART - 6, NOTABLE - 20, "whystart", Size.CLOSE, (c, k, t) -> live(26.6, y + 2.1, 568.8, him(t).add(0, -0.1, 0), 44F, k, t),
                 t -> List.of(ghost(t)), Set.of()));
-        // ---- 48. the two of them and their drinks: "For the record... you were VERY notable." Ignis laughs
+        // ---- 13. the two of them and their drinks: "For the record... you were VERY notable." Ignis laughs
         l.add(new Take(NOTABLE - 20, CLINK - 8, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.6, new Vec3(24.4, y + 1.9, 572.0), 50F, k, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.8)), Set.of()));
-        // ---- 49. the clink: a puff of blue fire off the glasses
-        l.add(new Take(CLINK - 8, ENTERED3 - 4, "clink", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.look(new Vec3(24.0, y + 2.1, 569.2), new Vec3(24.4, y + 1.9, 571.6), 34F), t, CLINK, 3F), 0.01F, t),
+        // ---- 14. the clink: a puff of blue fire off the glasses
+        l.add(new Take(CLINK - 8, BANDONLY - 4, "clink", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.look(new Vec3(26.1, y + 1.5, 569.2), new Vec3(24.3, y + 1.8, 571.9), 45F), t, CLINK, 3F), 0.01F, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 50. the bar cheers; at the end of it, the pen moves: "...Entered."
-        l.add(new Take(ENTERED3 - 4, WINDOW4 - 6, "round", Size.MEDIUM, (c, k, t) -> live(30.2, y + 2.4, 575.4, at("helvar", t, 0.7).lerp(him(t), 0.25), 52F, k, t),
-                t -> List.of(rope("helvar", t, 0.7)), Set.of()));
-        // ---- 51. the window behind the bar: two faces at the glass, the has-beens, not let in. A scream nobody turns round for
-        l.add(new Take(WINDOW4 - 6, BECKON - 4, "window", Size.MEDIUM, (c, k, t) -> live(25.0, y + 2.1, 568.9, new Vec3(25.6, y + 1.9, 565.0), 58F, k, t),
-                t -> List.of(rope("cavedweller", t, 0.7), rope("fogman", t, 0.7)), Set.of()));
-        // ---- 52. outside: they beckon to Nehemoth, and it steps out of the line to go with them
-        l.add(new Take(BECKON - 4, BANDONLY - 4, "beckon", Size.WIDE, (c, k, t) -> live(31.0, y + 3.4, 559.0, new Vec3(25.4, y + 1.6, 564.4), 56F, k, t),
-                t -> t < NEH_OUT - 30 ? List.of(rope("cavedweller", t, 0.6), rope("nehemoth", t, 0.6)) : List.of(rope("nehemoth", t, 0.6)), Set.of()));
-        // ---- 53. the BAND ONLY door across the room; nervous voices behind it. Him and Ignis look at it, then at each other
-        l.add(new Take(BANDONLY - 4, HOLDDRINK - 4, "bandonly", Size.MEDIUM, (c, k, t) -> look(23.0, y + 2.4, 569.0, Room.DOOR_BAND.add(0, 1.5, 0), 60F, t),
+        // ---- 15. the BAND ONLY door across the room; nervous voices behind it. Him and Ignis look at it, then at each other
+        l.add(new Take(BANDONLY - 4, HOLDDRINK - 4, "bandonly", Size.MEDIUM, (c, k, t) -> look(23.8, y + 2.4, 569.0, Room.DOOR_BAND.add(0, 1.5, 0), 60F, t),
                 t -> List.of(ghostMid(t), rope("ignis", t, 0.6)), Set.of()));
-        // ---- 54. "Hold my drink."
+        // ---- 16. "Hold my drink."
         l.add(new Take(HOLDDRINK - 4, GOES + 30, "holddrink", Size.MEDIUM, (c, k, t) -> live(25.6, y + 2.5, 567.8, mid(t).lerp(at("ignis", t, 0.7), 0.4), 58F, k, t),
                 t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 55. and off he goes, through the BAND ONLY door
+        // ---- 17. and off he goes through the crowd, to the BAND ONLY door
         l.add(new Take(GOES + 30, END, "goes", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(25.8, y + 3.4, 584.4), mid(Math.min(u, GOES + 108)), 56F), t, 1.4F, 0.62F), 0.015F, t),
                 t -> t < GOES + 108 ? List.of(ghostMid(t)) : List.of(), Set.of()));
     }

@@ -144,7 +144,12 @@ public final class OfrendaFace {
                 .put(Ofrenda.JEFE + 10, "delighted").put(Ofrenda.BACKUP + 6, "showman").put(Ofrenda.GULL_LOOK - 6, "deadpan").put(Ofrenda.TOLD - 4, "smug")
                 .put(Ofrenda.ENTER, "beaming");
         // Act IV, the party (Room)
-        MOOD.put(Ofrenda.ROOM, "showman").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 22, "deflated").put(Ofrenda.T_PAT - 4, "sheepish").put(Ofrenda.WIDE4 + 40, "curious").put(Ofrenda.WRESTLE, "delighted").put(Ofrenda.TENON - 2, "showman").put(Ofrenda.KING, "expectant").put(Ofrenda.SLAM, "startled").put(Ofrenda.SLAM + 12, "delighted").put(Ofrenda.ENTERED1, "puzzled").put(Ofrenda.REBORN, "touched").put(Ofrenda.PHOTO, "curious").put(Ofrenda.FLASH - 7, "beaming").put(Ofrenda.STRIP, "smug").put(Ofrenda.SEEK, "curious").put(Ofrenda.SEE, "sheepish").put(Ofrenda.PASS, "smug").put(Ofrenda.COLD, "sad").put(Ofrenda.SHOUT, "startled").put(Ofrenda.CLOAK, "touched").put(Ofrenda.QUEEN, "puzzled").put(Ofrenda.SCOOT, "deadpan").put(Ofrenda.BUFFET, "curious").put(Ofrenda.RUN, "startled").put(Ofrenda.SHIFT, "panic").put(Ofrenda.SKEWER, "pondering").put(Ofrenda.SKEWER + 30, "delighted").put(Ofrenda.LIMBO, "curious").put(Ofrenda.KNEEL, "smug").put(Ofrenda.LOWER, "pondering").put(Ofrenda.LOWER + 24, "smug").put(Ofrenda.ERUPT, "bliss").put(Ofrenda.CONGA, "delighted").put(Ofrenda.FREE, "adoring").put(Ofrenda.PUNCH, "curious").put(Ofrenda.NONE, "disbelief").put(Ofrenda.CRACK, "startled").put(Ofrenda.STONES, "sheepish").put(Ofrenda.EYE, "panic").put(Ofrenda.SHUSH, "sheepish").put(Ofrenda.TIPTOE, "awkward").put(Ofrenda.BAR - 10, "vain").put(Ofrenda.STRONG, "grand").put(Ofrenda.JARRITO, "expectant").put(Ofrenda.TWITCH, "outrage").put(Ofrenda.PUFF - 3, "blow").put(Ofrenda.SMASH4, "smug").put(Ofrenda.ENTERED2, "deadpan").put(Ofrenda.HOLA - 4, "showman").put(Ofrenda.HOLA + 60, "vain").put(Ofrenda.PAT_HAND, "puzzled").put(Ofrenda.TAKEN, "disbelief").put(Ofrenda.TAKEN + 30, "sad").put(Ofrenda.SLUMP, "deflated").put(Ofrenda.CLAP, "startled").put(Ofrenda.TWO, "puzzled").put(Ofrenda.DRINKS, "expectant").put(Ofrenda.THROUGH4, "disappointed").put(Ofrenda.SOULFIRE, "dawning").put(Ofrenda.LIFT, "touched").put(Ofrenda.WHYSTART - 2, "smug").put(Ofrenda.NOTABLE - 24, "wistful").put(Ofrenda.NOTABLE, "tender").put(Ofrenda.LAUGH, "delighted").put(Ofrenda.CLINK, "bliss").put(Ofrenda.ENTERED3, "beaming").put(Ofrenda.BANDONLY, "curious").put(Ofrenda.BANDONLY + 30, "realize").put(Ofrenda.HOLDDRINK - 2, "showman").put(Ofrenda.GOES, "proud");
+        MOOD.put(Ofrenda.ROOM, "showman").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 22, "deflated").put(Ofrenda.T_PAT - 4, "sheepish")
+                .put(Ofrenda.WIDE4 + 6, "vain").put(Ofrenda.WIDE4 + 50, "delighted").put(Ofrenda.BAR - 10, "vain").put(Ofrenda.HOLA - 4, "showman").put(Ofrenda.HOLA + 30, "vain")
+                .put(Ofrenda.PAT_HAND, "puzzled").put(Ofrenda.TAKEN, "disbelief").put(Ofrenda.TAKEN + 20, "sad").put(Ofrenda.SLUMP, "deflated").put(Ofrenda.CLAP, "startled")
+                .put(Ofrenda.TWO, "puzzled").put(Ofrenda.DRINKS, "expectant").put(Ofrenda.THROUGH4, "disappointed").put(Ofrenda.SOULFIRE, "dawning").put(Ofrenda.LIFT, "touched")
+                .put(Ofrenda.WHYSTART - 2, "smug").put(Ofrenda.NOTABLE - 24, "wistful").put(Ofrenda.NOTABLE, "tender").put(Ofrenda.LAUGH, "delighted").put(Ofrenda.CLINK, "bliss")
+                .put(Ofrenda.CLINK + 30, "beaming").put(Ofrenda.BANDONLY, "curious").put(Ofrenda.BANDONLY + 30, "realize").put(Ofrenda.HOLDDRINK - 2, "showman").put(Ofrenda.GOES, "proud");
     }
 
     // ------------------------------------------------------------------ theirs
@@ -175,6 +180,50 @@ public final class OfrendaFace {
         THEIRS.put("peer", Look.of(0, 1.4F, -4, -0.4F, 0.9F, 0.8F, 1.6F, 0));
         THEIRS.put("meet", Look.of(0.1F, 0.8F, -2, -0.1F, 0.5F, 0.9F, 1.3F, 0));
         THEIRS.put("dazed", Look.of(0.7F, 0.2F, -4, -0.2F, 0.5F, 1.0F, 1.0F, 0));
+    }
+
+    /** The Papons at the party (Act IV: the roadie, the bartender, the muchachas): glad, dry-eyed. */
+    private static final Map<String, Look> GUESTS = Map.of(
+            "party", Look.of(0, 0.7F, 2, 1.0F, 0.5F, 1.1F, 1.1F, 0),
+            "bow", Look.of(0.3F, 1.0F, -4, 1.0F, 0.9F, 1.1F, 1.0F, 0).teeth(1),
+            "tend", Look.of(0.35F, 0.2F, 2, 0.5F, 0, 1.0F, 1.0F, 0),
+            "perch", Look.of(0.25F, 0.8F, 0, 1.0F, 0, 1.0F, 1.1F, 0),
+            "pity", Look.of(0.2F, 1.2F, -14, 0.5F, 0.3F, 0.9F, 1.15F, 0),
+            "conga", Look.of(0.1F, 1.3F, 0, 1.0F, 1.6F, 1.15F, 1.15F, 0).teeth(1));
+
+    private static String guestMood(String clip) {
+        return switch (clip) {
+            case "m_bow" -> "bow";
+            case "m_tend" -> "tend";
+            case "m_perch" -> "perch";
+            case "m_pity" -> "pity";
+            case "m_conga" -> "conga";
+            default -> "party";
+        };
+    }
+
+    /** A party Papon's face, from its clip: eased in from rest, the eyes on him when he is near, no tears. */
+    public static Face guest(String name, Rope.Act a, float t) {
+        float in = Mth.clamp((t - a.since()) / 5F, 0, 1);
+        String mood = guestMood(a.anim());
+        Look look = GUESTS.get(name.startsWith("girl") ? "perch" : "party").lerp(GUESTS.get(mood), in);
+        int seed = Math.floorMod(name.hashCode(), 97);
+        float open = look.rest;
+        if (mood.equals("conga")) open += 0.6F * Math.max(0, Mth.sin((t + seed) * 0.63F));      // singing along
+        float[] e = {0, 0};
+        Vec3 him = OfrendaBlocking.face(t), eye = a.at().add(0, 1.2, 0);
+        if (!mood.equals("conga") && him.distanceTo(eye) < 6) e = aim(eye, a.yaw(), him);
+        float blink = blink(t, seed);
+        Map<String, Channel> b = new LinkedHashMap<>();
+        lids(b, Math.max(look.lidR, blink), Math.max(look.lidL, blink));
+        eyes(b, e[0], e[1], look.eyes);
+        brows(b, look.browR, look.browL, look.tilt);
+        mouth(b, Math.min(open, MAX_OPEN), look.width, look.teeth, 0, look.cornerR, look.cornerL);
+        for (String side : new String[]{"r", "l"}) {
+            b.put("tear_" + side, Channel.scale(0, 0, 0));
+            b.put("gush_" + side, Channel.scale(0, 0, 0));
+        }
+        return new Face(b);
     }
 
     /** What a mourner's face does, from what it is doing. */

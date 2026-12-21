@@ -15,8 +15,8 @@ import java.util.function.Function;
 public final class Posing {
     private Posing() {}
 
-    /** The mourners' hats, by {@code FinaleActorEntity.hat()} (1, 2; 0 none). */
-    public static final String[] HATS = {"sombrero", "cap"};
+    /** The mourners' hats, by {@code FinaleActorEntity.hat()} (1, 2, 3 the muchachas' skirt and marigolds; 0 none). */
+    public static final String[] HATS = {"sombrero", "cap", "lady"};
 
     /** The clip an actor is asked for and from when: a new key asks for it again (OfrendaScript.dress, the next pose BLEND early). */
     public static String clipKey(OfrendaBlocking.Pose now, OfrendaBlocking.Pose next) {

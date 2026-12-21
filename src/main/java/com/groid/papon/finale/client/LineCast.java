@@ -117,6 +117,7 @@ public final class LineCast {
             if (e instanceof com.groid.papon.finale.FinaleActorEntity f) {
                 // its clip from the blocking (a new one, or the same one begun again, plays from its start)
                 f.sceneTime = time;
+                f.face = com.groid.papon.finale.OfrendaFace.guest(w.name(), a, time);
                 String key = a.anim() + "@" + a.since();
                 if (!a.anim().isEmpty() && !key.equals(f.getPersistentData().getString("clip"))) {
                     f.getPersistentData().putString("clip", key);

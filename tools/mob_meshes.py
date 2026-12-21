@@ -6,6 +6,7 @@ walk loop (FRAMES frames, STEP ticks apart). This loads them for finale_raster: 
 entity's own frame (feet at 0, facing yaw 0 = +Z, as the game draws it), placed by Mob.world(at, yaw, k).
 
     python3.11 tools/mob_meshes.py sheet out.png        every captured mob in a grid, named (check them by eye)
+    python3.11 tools/mob_meshes.py sizes                every captured mob's drawn size -> finale/MobSizes.java (the simulator's bodies)
 """
 import json
 import math
@@ -24,6 +25,25 @@ GLOW = ('eyes', 'energy_swirl', 'entity_translucent_emissive', 'beacon_beam', 'l
 SEE = ('entity_translucent', 'item_entity_translucent', 'translucent')
 
 
+def visible(q, img):
+    """Which quads draw anything: not faded out (vertex alpha), not degenerate, and some texel of their region not clear (models keep
+    hidden parts as quads on empty texture: Azazel's, the Ur-Ghast's spread blocks wide round them)."""
+    keep = q[:, :, 8].max(1) > 0.02
+    area = np.linalg.norm(np.cross(q[:, 1, :3] - q[:, 0, :3], q[:, 2, :3] - q[:, 0, :3]), axis=1)
+    keep &= area > 1e-7
+    h, w = img.shape[:2]
+    uv = q[:, :, 3:5]
+    lo, hi = uv.min(1), uv.max(1)
+    any_ink = np.zeros(len(q), bool)
+    for fx in (0.1, 0.3, 0.5, 0.7, 0.9):                 # a 5 x 5 sample of each quad's texture region
+        for fy in (0.1, 0.3, 0.5, 0.7, 0.9):
+            u = lo + (hi - lo) * [fx, fy]
+            x = np.clip((u[:, 0] * w).astype(int), 0, w - 1)
+            y = np.clip((u[:, 1] * h).astype(int), 0, h - 1)
+            any_ink |= img[y, x, 3] > 0.1
+    return keep & any_ink
+
+
 def dirname(mob_id):
     return os.path.join(ROOT, mob_id.replace(':', '__'))
 
@@ -38,12 +58,13 @@ class Mob:
         m = json.load(open(os.path.join(d, 'mesh.json')))
         self.id, self.height, self.width, self.step = mob_id, m['height'], m['width'], m['step']
         raw = np.fromfile(os.path.join(d, 'frames.bin'), '<f4').reshape(-1, 9)
-        tids = {}
+        tids, imgs = {}, {}
         for name in m['textures']:
             img = np.asarray(Image.open(os.path.join(d, name)).convert('RGBA'), np.float32) / 255
             if img.shape[0] > img.shape[1] * 1.5 and img.shape[0] % img.shape[1] == 0:
                 img = img[:img.shape[1]]          # an animated strip: its first frame
             tids[name] = (atlas.add(mob_id + '/' + name, img), img.shape[1], img.shape[0])
+            imgs[name] = img
         self.clips, at = {}, 0
         for clip, frames in m['clips'].items():
             out = []
@@ -56,6 +77,7 @@ class Mob:
                         continue
                     tid, w, h = tids[L['texture']]
                     q = v[:len(v) // 4 * 4].reshape(-1, 4, 9)
+                    q = q[visible(q, imgs[L['texture']])]
                     kind = L['type']
                     mode = R.ADD if any(g in kind for g in GLOW) else R.BLENDZ if any(s in kind for s in SEE) else R.OPAQUE
                     P.append(q[:, :, :3])
@@ -128,6 +150,61 @@ def sheet(out, cols=10, cell=220):
     print('%d mobs -> %s' % (len(mobs), out))
 
 
+SIZES = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'java', 'com', 'groid', 'papon', 'finale', 'MobSizes.java')
+
+
+def wpct(v, w, q):
+    o = np.argsort(v)
+    c = np.cumsum(w[o])
+    return v[o][min(len(v) - 1, np.searchsorted(c, q * c[-1]))]
+
+
+def body(Q):
+    """Its body's box, (lo, hi): across, the middle 80% of its drawn surface (by area: a sword, a shield, a tail or a wing held out is
+    not its body), up from its feet to the top of all but the last 2% (a crest or a spike); feet at 0."""
+    area = np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1) + 1e-9
+    c = Q.mean(1)
+    lo = np.array([wpct(c[:, 0], area, 0.1), 0.0, wpct(c[:, 2], area, 0.1)])
+    hi = np.array([wpct(c[:, 0], area, 0.9), wpct(Q[:, :, 1].max(1), area, 0.98), wpct(c[:, 2], area, 0.9)])
+    return lo, hi
+
+
+def sizes():
+    """Every captured mob's body as drawn (its idle loop's extent round its feet: half width, half depth, height, at scale 1), written as
+    finale/MobSizes.java: Room and Rope size their bodies by it, so the simulator checks what the game shows, not the hitbox."""
+    ids = [l.strip() for l in open(os.path.join(os.path.dirname(__file__), 'finale_mobs.txt')) if l.strip() and not l.startswith('#')]
+    atlas = R.Atlas()
+    rows = []
+    for i in ids:
+        if not available(i):
+            continue
+        m = Mob(i, atlas)
+        Q = np.concatenate([f[0] for f in m.clips['idle'] if len(f[0])])          # quads, (n, 4, 3)
+        lo, hi = body(Q)
+        rows.append('            Map.entry("%s", new double[]{%.2f, %.2f, %.2f, %.2f, %.2f})' % (i, (hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2, hi[1],
+                                                                                    (hi[0] + lo[0]) / 2, (hi[2] + lo[2]) / 2))
+    with open(SIZES, 'w') as f:
+        f.write('package com.groid.papon.finale;\n\nimport java.util.Map;\n\n'
+                '/** Generated by tools/mob_meshes.py sizes from the captures (client/dev/MobCapture): every finale mob\'s body as the game draws it\n'
+                ' *  (its body: the middle 80% of its drawn surface across, not a held-out sword or tail; half width, half depth, height, and where that\n'
+                ' *  box\'s middle is off its feet: x, z, facing yaw 0 (+z), in blocks at scale 1),\n'
+                ' *  for the simulator. Never edit: recapture and regenerate. */\n'
+                'public final class MobSizes {\n    private MobSizes() {}\n\n    public static final Map<String, double[]> DRAWN = Map.ofEntries(\n'
+                + ',\n'.join(rows) + ');\n\n'
+                '    /** Its drawn body, or the given one when it was never captured. */\n'
+                '    public static double[] of(String id, double hx, double hz, double h) { return DRAWN.getOrDefault(id, new double[]{hx, hz, h, 0, 0}); }\n\n'
+                '    /** Where its drawn body\'s middle is off its feet at a yaw and a scale, {x, z} (the game turns a model by 180 - yaw; captured at 0). */\n'
+                '    public static double[] offset(String id, float yaw, double scale) {\n'
+                '        double[] b = DRAWN.get(id);\n'
+                '        if (b == null) return new double[]{0, 0};\n'
+                '        double a = Math.toRadians(-yaw), c = Math.cos(a), s = Math.sin(a);\n'
+                '        return new double[]{(c * b[3] + s * b[4]) * scale, (-s * b[3] + c * b[4]) * scale};\n'
+                '    }\n}\n')
+    print('%d sizes -> %s' % (len(rows), os.path.normpath(SIZES)))
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'sheet':
         sheet(sys.argv[2])
+    elif sys.argv[1] == 'sizes':
+        sizes()

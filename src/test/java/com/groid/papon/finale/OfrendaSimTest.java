@@ -76,7 +76,7 @@ class OfrendaSimTest {
     // ------------------------------------------------------------------ the world
 
     private static boolean conga(String who) {
-        return who.equals("rope:orion") || who.equals("rope:girl1") || who.equals("rope:girl2") || who.equals("rope:knight1") || who.equals("rope:knight2");
+        return who.equals("rope:orion") || who.equals("rope:girl1") || who.equals("rope:girl2") || who.equals("rope:knight1") || who.equals("rope:knight2") || who.equals("rope:lich");
     }
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
@@ -307,7 +307,9 @@ class OfrendaSimTest {
             Rope.Act a = w.act(t);
             if (!a.shown()) continue;
             double k = w.scale() * a.size();
-            out.add(new Body("rope:" + w.name(), a.at(), a.yaw(), w.hx() * k, w.hz() * k, 0, w.h() * k));
+            // the body where the game draws it (MobSizes: a model's middle is not always over its feet)
+            double[] off = Room.drawn(w) ? MobSizes.offset(w.id(), a.yaw(), k) : new double[]{0, 0};
+            out.add(new Body("rope:" + w.name(), a.at().add(off[0], 0, off[1]), a.yaw(), w.hx() * k, w.hz() * k, 0, w.h() * k));
         }
         if (t >= COAST) out.add(new Body("skyline", Rope.SKYLINE, 0F, 1.08, 2.78, 0, 1.4));
         Road.Hand h = Road.hand(t);
@@ -822,6 +824,9 @@ class OfrendaSimTest {
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
                 Body b = bodies.get(j);
+                // too far apart to touch (their boxes' circles): the exact test and its exceptions only for the near ones
+                double dx = a.at().x - b.at().x, dz = a.at().z - b.at().z, reach = Math.hypot(a.hx(), a.hz()) + Math.hypot(b.hx(), b.hz());
+                if (dx * dx + dz * dz > reach * reach) continue;
                 if (b.who().equals("ghost:wings")) continue;
                 Set<String> ab = new HashSet<>(List.of(a.who(), b.who()));
                 boolean seated = ab.contains("van") && (OfrendaBlocking.inVan(t) && ab.contains("ghost") || ab.contains("pigGhost") && t >= PIG_SIT - 40);
@@ -832,7 +837,7 @@ class OfrendaSimTest {
                 // Act IV: everyone steps over Sirok; the chicken runs between everyone's legs
                 if (ab.contains("rope:sirok") || ab.contains("rope:chicken")) continue;
                 // the conga: hands on the hips of whoever is in front (and joining it)
-                if (t >= Ofrenda.CONGA - 30 && conga(a.who()) && conga(b.who())) continue;
+                if (t >= Ofrenda.SHUT && conga(a.who()) && conga(b.who())) continue;
                 // Act III: held over the bouncer's head; the slime's halves out of it; the Skyvern's coil; the gull at his ticket; the swat
                 if (ab.contains("ghost") && ab.contains("rope:bouncerE") && t >= SCRUFF - 8 && t < DROP + 8) continue;
                 if (a.who().startsWith("rope:slime") && b.who().startsWith("rope:slime") && t >= SPLIT - 2 && t < SPLIT + 24) continue;
@@ -1037,6 +1042,7 @@ class OfrendaSimTest {
             x.addProperty("roll", a.roll());
             x.addProperty("size", a.size() * w.scale());
             x.addProperty("k", a.k());
+            if (w.id().equals("papon:finale_mourner")) x.add("face", face(OfrendaFace.guest(w.name(), a, t)));
             ro.add(w.name(), x);
         }
         o.add("rope", ro);

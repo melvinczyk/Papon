@@ -7,6 +7,7 @@ with a face that acts, driven every frame by finale/OfrendaFace (client/FinaleFa
   tear_r / tear_l                    a stream down each cheek, pivoted under the eye: scaled Y from 0 (dry) to 1 (to the chin)
   gush_r / gush_l                    cartoon fountain tears: an arc of drops out of the outer corner of each eye, shown (scale 1)
                                      while it howls
+  lady                               the muchachas' skirt, marigolds and lashes (Act IV, hat 3; hidden on everyone else)
   candle                             a candle held in both hands at the chest (the procession), its flame a bone of its own (hidden once it is blown out)
 
   python3.11 tools/gen_finale_mourner.py      -> geo/entity/finale_mourner.geo.json, textures/entity/finale_mourner.png
@@ -49,12 +50,51 @@ def candle(m):
               extra=lambda p, f: [p.put(int(f[k][0]), int(f[k][1]) + 1, FLAME_HI) for k in ('front', 'back', 'right', 'left')])]))
 
 
+PINK, PINK_DK, ROSE = (226, 52, 128), (176, 30, 96), (240, 132, 128)
+RIBBONS = ((255, 206, 64), (64, 186, 172), (250, 246, 236))
+MARIGOLD, MARIGOLD_DK, LEAF = (250, 150, 28), (214, 96, 16), (74, 132, 54)
+
+
+def lady(m):
+    """The muchachas at the bar (Act IV, hat 3): a tiered folklorico skirt with ribbon bands, a crown of marigolds, lashes and rosy cheeks."""
+    def tier(ribbon):
+        def paint(p, f):
+            for s in ('front', 'back', 'left', 'right'):
+                x0, y0, x1, y1 = (int(n) for n in f[s])
+                for x in range(x0, x1):
+                    if (x - x0) % 4 == 3:                       # the folds
+                        for y in range(y0, y1):
+                            p.put(x, y, PINK_DK, 0.04)
+                    p.put(x, y1 - 1, ribbon, 0.03)
+        return paint
+
+    def petals(p, f):
+        for r in f.values():
+            x0, y0, x1, y1 = (int(n) for n in r)
+            for x in range(x0, x1):
+                for y in range(y0, y1):
+                    if (x + y) % 2:
+                        p.put(x, y, MARIGOLD_DK, 0.06)
+    cubes = [m.box([-8.5, 6, -8.5], [17, 2, 17], PINK, extra=tier(RIBBONS[0]), noise=0.05),
+             m.box([-9.5, 4, -9.5], [19, 2, 19], PINK, extra=tier(RIBBONS[1]), noise=0.05),
+             m.box([-11, 2, -11], [22, 2, 22], PINK, extra=tier(RIBBONS[2]), noise=0.05)]
+    for x, y, z, s in ((-7.5, 23, -8.6, 3), (-4, 23.8, -9, 3), (-0.5, 24.2, -9.2, 4), (4, 23.8, -9, 3), (7, 23, -8.6, 3), (-8.6, 23, -4, 3), (8.6, 23, -4, 3)):
+        cubes.append(m.box([x - s / 2, y, z], [s, s, s], MARIGOLD, extra=petals, noise=0.06))
+    cubes += [m.box([-9.4, 23.4, -8.4], [2, 1, 6], LEAF, noise=0.08), m.box([7.4, 23.4, -8.4], [2, 1, 6], LEAF, noise=0.08)]
+    for s in (-1, 1):
+        cubes.append(m.box([s * 5.5 - 1, 14.5, -8.1], [2, 1, 1], ROSE, noise=0.03))
+        for k in range(2):                                        # lashes flicked out and up at the outer corners
+            cubes.append(m.box([s * (7.2 + 0.7 * k) - 0.4, 19.7 + 0.6 * k, -8.3], [0.8, 0.8, 0.8], (34, 24, 20), noise=0))
+    m.add(bone('lady', [0, 4, 0], 'body', cubes))
+
+
 def mourner():
-    m = Model('finale_mourner', 77)
+    m = Model('finale_mourner', 77, tex=256)
     customer_papon(m)
     face_rig(m)
     tears(m)
     candle(m)
+    lady(m)
     return m.save()
 
 

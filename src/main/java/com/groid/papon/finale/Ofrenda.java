@@ -218,56 +218,24 @@ public final class Ofrenda {
             TOLD = GULL_LOOK + 36, ENTER = TOLD + len("finale_told", 34) + 10, SHUT = ENTER + 40;
 
     // ------------------------------------------------------------------ Act IV: the party (finale/Room, docs/FINALE.md §9)
+    // (2026-12-21, the user: "way way too long ... most of them should be during the actual song") about 45 s: in through the packed room,
+    // one crane over everyone, the bar. Every gag the room had is a cutaway in the song (§11).
     /** Inside the doors (ROOM): "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE); the
-     *  trumpeter pats him and jogs off backstage (T_PAT). The wide of the whole party (WIDE4). */
-    public static final int ROOM = SHUT + 14, LOVE = ROOM + 14, ROADIE = LOVE + len("finale_love", 52) + 8, T_PAT = ROADIE + 34, WIDE4 = ROADIE + 62;
-    /** The arm wrestle: "Ten on the big one!" (TENON), the Enforcer to Ignis: "My king. Is it time?" (KING), Ignis's finger (FINGER),
-     *  Helvar's arm through the table (SLAM), "...Entered." (ENTERED1), the toast (REBORN). */
-    public static final int WRESTLE = WIDE4 + 150, TENON = WRESTLE + 12, KING = TENON + len("finale_tenon", 30) + 12,
-            FINGER = KING + len("cast_hadean_king", 127) + 10, SLAM = FINGER + 22, ENTERED1 = SLAM + 30, REBORN = ENTERED1 + len("cast_helvar_entered", 63) + 12;
-    /** The photo booth: "Scanning." (SCAN), the flash (FLASH) with him in the corner of it, the strip (STRIP). */
-    public static final int PHOTO = REBORN + len("cast_hadean_fire", 106) + 40, SCAN = PHOTO + 26, FLASH = SCAN + len("cast_harbinger_scan", 33) + 8, STRIP = FLASH + 24;
-    /** Hide and seek: counting at the wall (SEEK), the kobolds under the Twilight table, it turns (TURN): "I see all." (SEE), walks past
-     *  the table (PASS): "Marked. You will be found." (MARK). */
-    public static final int SEEK = STRIP + 56, TURN = SEEK + 56, SEE = TURN + 12, PASS = SEE + len("cast_obliterator_see", 86) + 10,
-            MARK = PASS + 24;
-    /** The fireplace: "So many winters... so cold." (COLD); Helvar passes: "Helvar!" (SHOUT); the cloak (CLOAK); the Snow Queen sits
-     *  (QUEEN), he moves round the fire (SCOOT). */
-    public static final int FIRE = MARK + len("cast_obliterator_mark", 127) + 40, COLD = FIRE + 16, SHOUT = COLD + len("cast_maledictus_cold", 105) + 18,
-            CLOAK = SHOUT + len("cast_maledictus_helvar", 67) + 20, QUEEN = CLOAK + 56, SCOOT = QUEEN + 34;
-    /** The buffet: the chicken raised (RAISE), off it runs (RUN); the Monstrosity barbecue, it shifts (SHIFT), his skewer (SKEWER). */
-    public static final int BUFFET = SCOOT + 100, RAISE = BUFFET + 24, RUN = RAISE + 30, SHIFT = RUN + 44, SKEWER = SHIFT + 30;
-    /** The limbo: under it they go (LIMBO); "They kneel. You stand." (KNEEL); the broom to the floor (LOWER); he drifts under (UNDER),
-     *  the room erupts (ERUPT). */
-    public static final int LIMBO = SKEWER + 110, KNEEL = LIMBO + 64, LOWER = KNEEL + len("cast_azazel_kneel", 43) + 16, UNDER = LOWER + 34,
-            ERUPT = UNDER + 40;
-    /** The dance floor: Orion's conga, "..Am Free.." (FREE), Sirok up under it (SIROK2). */
-    public static final int CONGA = ERUPT + 40, FREE = CONGA + 24, SIROK2 = FREE + len("cast_paladin_free", 30) + 10;
-    /** The punch bowl: "None pass..." (NONE); the cork (CORK) and his burst (CRACK); Azazel (STONES); the Leviathan's eye opens (EYE),
-     *  Scylla: "It sleeps because I paid..." (PAID); the hush (SHUSH), he tiptoes off to the bar (TIPTOE). */
-    public static final int PUNCH = SIROK2 + 110, NONE = PUNCH + 34, CORK = NONE + len("cast_paimon_none", 139) + 16, CRACK = CORK + 2,
-            STONES = CRACK + len("cast_paimon_crack", 159) + 14, EYE = CORK + 8, PAID = STONES + len("cast_azazel_stones", 92) + 14,
-            SHUSH = PAID + len("cast_scylla_paid", 162) + 4, TIPTOE = SHUSH + 30;
-    /** The bar: "Something STRONG." (STRONG); the Yeti's ice and the Kraken's bottle (ICE); the yellow Jarrito slid to him (JARRITO), his
-     *  eye (TWITCH), the two slaps (SLAP1, SLAP2), the blow (PUFF), it smashes (SMASH4), on his tab (ENTERED2). */
-    public static final int BAR = TIPTOE + 110, STRONG = BAR + 8, ICE = STRONG + len("finale_strong", 32) + 6, JARRITO = ICE + 56, TWITCH = JARRITO + 26,
-            SLAP1 = TWITCH + 18, SLAP2 = SLAP1 + 18, PUFF = SLAP2 + 28, SMASH4 = PUFF + 26, ENTERED2 = SMASH4 + 16;
-    /** The muchachas: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); Orion takes them off (TAKEN); Sirok and the chicken (CHOMP); he
-     *  slumps (SLUMP): "...I cannot get ONE dance." (ONEDANCE) */
-    public static final int HOLA = ENTERED2 + len("cast_helvar_entered", 63) + 28, PAT_HAND = HOLA + len("finale_hola", 150) + 24,
-            TAKEN = PAT_HAND + 30, CHOMP = TAKEN + 56, SLUMP = CHOMP + 26, ONEDANCE = SLUMP + 18;
+     *  trumpeter pats him and jogs off backstage (T_PAT). The crane over the whole packed room as he floats through it to the bar (WIDE4). */
+    public static final int ROOM = SHUT + 14, LOVE = ROOM + 14, ROADIE = LOVE + len("finale_love", 52) + 8, T_PAT = ROADIE + 34, WIDE4 = ROADIE + 50;
+    /** At his stool (BAR). The muchachas: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); Orion's conga takes them off (TAKEN); he slumps
+     *  (SLUMP): "...I cannot get ONE dance." (ONEDANCE) */
+    public static final int BAR = WIDE4 + 110, HOLA = BAR + 10, PAT_HAND = HOLA + len("finale_hola", 40) + 30, TAKEN = PAT_HAND + 26,
+            SLUMP = TAKEN + 34, ONEDANCE = SLUMP + 14;
     /** Ignis: the clap on the back (CLAP), two fingers (TWO), the drinks (DRINKS), through (THROUGH4), the soul fire (SOULFIRE), lifted
      *  (LIFT): "You haven't changed, have you?" (CHANGED) "Ten thousand years, amigo..." (WHYSTART) "...you were VERY notable." (NOTABLE)
-     *  The laugh (LAUGH), the clink (CLINK), their round (ENTERED3). */
-    public static final int CLAP = ONEDANCE + len("finale_onedance", 110) + 30, TWO = CLAP + 26, DRINKS = TWO + 30, THROUGH4 = DRINKS + 18,
-            SOULFIRE = THROUGH4 + 20, LIFT = SOULFIRE + 22, CHANGED = LIFT + 14, WHYSTART = CHANGED + len("cast_ignis_changed", 44) + 14,
-            NOTABLE = WHYSTART + len("finale_whystart", 54) + 30, LAUGH = NOTABLE + len("finale_notable", 64) + 10, CLINK = LAUGH + 24,
-            ENTERED3 = CLINK + 24;
-    /** The window: the has-beens at the glass (WINDOW4), the scream (SCREAM4), the beckon (BECKON), Nehemoth out of the line (NEH_OUT).
-     *  The BAND ONLY door's nervous voices (BANDONLY): "Hold my drink." (HOLDDRINK); off he goes (GOES). */
-    public static final int WINDOW4 = ENTERED3 + len("cast_helvar_entered", 63) + 26, SCREAM4 = WINDOW4 + 30, BECKON = SCREAM4 + 50,
-            NEH_OUT = BECKON + 40, BANDONLY = NEH_OUT + 76, HOLDDRINK = BANDONLY + 44, GOES = HOLDDRINK + len("finale_holddrink", 30) + 8;
-    public static final int FADE_OUT = GOES + 104, FADE_T = 46;
+     *  The laugh (LAUGH), the clink (CLINK). */
+    public static final int CLAP = ONEDANCE + len("finale_onedance", 110) + 16, TWO = CLAP + 20, DRINKS = TWO + 20, THROUGH4 = DRINKS + 14,
+            SOULFIRE = THROUGH4 + 16, LIFT = SOULFIRE + 18, CHANGED = LIFT + 10, WHYSTART = CHANGED + len("cast_ignis_changed", 44) + 12,
+            NOTABLE = WHYSTART + len("finale_whystart", 54) + 20, LAUGH = NOTABLE + len("finale_notable", 64) + 8, CLINK = LAUGH + 20;
+    /** The BAND ONLY door's nervous voices (BANDONLY): "Hold my drink." (HOLDDRINK); off he goes (GOES). */
+    public static final int BANDONLY = CLINK + 30, HOLDDRINK = BANDONLY + 36, GOES = HOLDDRINK + len("finale_holddrink", 30) + 8;
+    public static final int FADE_OUT = GOES + 70, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
     /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */
@@ -295,7 +263,7 @@ public final class Ofrenda {
             new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FINALBOSS, "finale_finalboss"),
             new Line(WHOAMI, "finale_whoami"), new Line(WAIT_LINE, "finale_wait"), new Line(PERFECTO, "finale_perfecto"), new Line(TOLD, "finale_told"),
             // Act IV
-            new Line(LOVE, "finale_love"), new Line(TENON, "finale_tenon"), new Line(STRONG, "finale_strong"), new Line(HOLA, "finale_hola"),
+            new Line(LOVE, "finale_love"), new Line(HOLA, "finale_hola"),
             new Line(ONEDANCE, "finale_onedance"), new Line(WHYSTART, "finale_whystart"), new Line(NOTABLE, "finale_notable"), new Line(HOLDDRINK, "finale_holddrink"));
 
     /** A line from someone else, from {@code who} (a {@link Rope} actor's name): Act III's trumpeter (a band member: sound voice.band.ID,
@@ -311,16 +279,8 @@ public final class Ofrenda {
     }
 
     public static final java.util.List<Said> SAID = java.util.List.of(new Said(JEFE, "finale_jefe", "trumpeter", "Trumpeter", 0xE05A4E),
-            // Act IV: their own voices (Helvar's "Entered." three times: the tab)
-            new Said(KING, "cast_hadean_king", "enforcer", "Hadean Enforcer", 0xFF7A2E), new Said(ENTERED1, "cast_helvar_entered", "helvar", "Helvar", 0x8FA3C8),
-            new Said(REBORN, "cast_hadean_fire", "enforcer", "Hadean Enforcer", 0xFF7A2E), new Said(SCAN, "cast_harbinger_scan", "harbinger", "The Harbinger", 0xD0302A),
-            new Said(SEE, "cast_obliterator_see", "obliterator", "The Obliterator", 0xB06CFF), new Said(MARK, "cast_obliterator_mark", "obliterator", "The Obliterator", 0xB06CFF),
-            new Said(COLD, "cast_maledictus_cold", "maledictus", "Maledictus", 0x9ED8F0), new Said(SHOUT, "cast_maledictus_helvar", "maledictus", "Maledictus", 0x9ED8F0),
-            new Said(KNEEL, "cast_azazel_kneel", "azazel", "Azazel", 0xE8C766), new Said(FREE, "cast_paladin_free", "orion", "Orion", 0xC9D6E8),
-            new Said(NONE, "cast_paimon_none", "paimon", "Paimon", 0x7FD6C2), new Said(CRACK, "cast_paimon_crack", "paimon", "Paimon", 0x7FD6C2),
-            new Said(STONES, "cast_azazel_stones", "azazel", "Azazel", 0xE8C766), new Said(PAID, "cast_scylla_paid", "scylla", "Scylla", 0x6FB8E0),
-            new Said(ENTERED2, "cast_helvar_entered", "helvar", "Helvar", 0x8FA3C8), new Said(CHANGED, "cast_ignis_changed", "ignis", "Ignis", 0x4FA8FF),
-            new Said(ENTERED3, "cast_helvar_entered", "helvar", "Helvar", 0x8FA3C8));
+            // Act IV: Ignis, in his own voice (a new line, cloned: no fight line is reused)
+            new Said(CHANGED, "cast_ignis_changed", "ignis", "Ignis", 0x4FA8FF));
 
     static {
         len("finale_excuse", 70);
@@ -628,12 +588,12 @@ public final class Ofrenda {
             new Bed("papon:finale.road_gale", GRAB, null, t -> 0.8F * window(t, GRAB, GRAB + 12, STOP2 - 6, STOP2 + 6), t -> 1F),
             // the venue's crowd, over the crest
             new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> (0.45F + 0.35F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM), t -> 1F),
-            // Act IV: inside, the party all round us (under every line); it drops to whispers when Scylla shushes it, and comes back
+            // Act IV: inside, the party all round us (under every line); it falls back round him at the bar while he is turned down
             new Bed("papon:crowd.ambience", ROOM - 2, null, t -> 0.75F * window(t, ROOM - 2, ROOM, FADE_OUT, FADE_OUT + FADE_T) * hushed(t) * duck(t), t -> 1F),
             new Bed("papon:crowd.chant", ROOM - 2, null, t -> 0.25F * window(t, ROOM - 2, ROOM + 20, FADE_OUT, FADE_OUT + FADE_T) * hushed(t) * duck(t), t -> 1F));
 
-    /** The party's noise: whispers from Scylla's shush until he is at the bar. */
-    public static float hushed(float t) { return 1F - 0.85F * window(t, PAID + 20, SHUSH, BAR - 20, BAR + 40); }
+    /** The party's noise: lower round him from the slump until Ignis's hand lands (the room goes cold: OfrendaCamera.grade). */
+    public static float hushed(float t) { return 1F - 0.5F * window(t, SLUMP - 6, SLUMP + 10, CLAP - 2, CLAP + 6); }
 
     private static java.util.List<Bed> beds(Bed... road) {
         // (2026-12-18, the user: "stop with the music now because papon ISNT the finale, hes going TO the finale": the finale is the

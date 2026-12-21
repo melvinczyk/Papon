@@ -20,7 +20,7 @@ CP="$OUT:src/main/resources:$MCLIB:$(cat "$CPF")"
 SRC=(src/main/java/com/groid/papon/finale/Ofrenda.java src/main/java/com/groid/papon/finale/OfrendaBlocking.java
      src/main/java/com/groid/papon/finale/FinaleSet.java src/main/java/com/groid/papon/finale/OfrendaFace.java
      src/main/java/com/groid/papon/finale/OfrendaFx.java src/main/java/com/groid/papon/finale/Road.java
-     src/main/java/com/groid/papon/finale/Rope.java src/main/java/com/groid/papon/finale/Room.java src/main/java/com/groid/papon/finale/FinaleLook.java src/main/java/com/groid/papon/finale/Acting.java src/main/java/com/groid/papon/finale/Posing.java
+     src/main/java/com/groid/papon/finale/Rope.java src/main/java/com/groid/papon/finale/Room.java src/main/java/com/groid/papon/finale/MobSizes.java src/main/java/com/groid/papon/finale/FinaleLook.java src/main/java/com/groid/papon/finale/Acting.java src/main/java/com/groid/papon/finale/Posing.java
      src/main/java/com/groid/papon/finale/client/OfrendaCamera.java
      src/test/java/com/groid/papon/finale/OfrendaSimTest.java src/test/java/com/groid/papon/finale/FinalePoses.java src/test/java/com/groid/papon/finale/FinaleScene.java)
 # the engine's camera and acting sources, when its checkout is beside this one (newer than the jar while they are worked on)

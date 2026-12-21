@@ -45,6 +45,7 @@ import anim_preview as AP  # noqa: E402
 import finale_raster as R  # noqa: E402
 import finale_mobs as MOBS  # noqa: E402
 import pose_solver as PS  # noqa: E402
+import mob_meshes as MM  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
@@ -764,6 +765,12 @@ class Scene:
         self.mob_tex = {k: a.add('mob/' + k, Tex.vanilla('assets/minecraft/textures/entity/%s.png' % v)) for k, v in
                         (('creeper', 'creeper/creeper'), ('enderman', 'enderman/enderman'), ('zombie', 'zombie/zombie'), ('slime', 'slime/slime'),
                          ('cave_spider', 'spider/cave_spider'), ('piglin', 'piglin/piglin'))}
+        # the pack's own mobs as the game draws them (client/dev/MobCapture -> tools/mob_meshes.py): every captured id in the cast
+        ids = sorted({c['id'] for c in tl.get('cast', {}).values() if c.get('id')})
+        self.real = {i: MM.Mob(i, a) for i in ids if MM.available(i)}
+        missing = [i for i in ids if i not in self.real and not i.startswith('papon:')]
+        if missing:
+            print('animatic: no capture for %s (drawn as stand-ins: ./gradlew runClient -Pmobcapture=tools/finale_mobs.txt)' % ', '.join(missing))
         a.bake()
         self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
@@ -898,10 +905,22 @@ class Scene:
             if kind == 'finale_mourner':
                 # Act IV's Papons (the roadie, the bartender, the girls): the mourners' rig, hat and size from the variant (Room.papon)
                 v = int(x.get('variant', 0))
-                hidden = {1: ('cap', 'candle', 'taco', 'flame'), 2: ('sombrero', 'candle', 'taco', 'flame')}.get(v // 1000, ('sombrero', 'cap', 'candle', 'taco', 'flame'))
-                Mp, vis = self.mourner.pose(x.get('anim') or 'm_idle', max(0, fr['t'] - x.get('since', 0)) / 20, hidden)
+                hidden = tuple(h for i, h in enumerate(('sombrero', 'cap', 'lady')) if v // 1000 != i + 1) + ('candle', 'taco', 'flame')
+                Mp, vis = self.mourner.pose(x.get('anim') or 'm_idle', max(0, fr['t'] - x.get('since', 0)) / 20, hidden, x.get('face'))
                 P, UV, shade = self.mourner.world(M @ S(k * (v % 1000) / 100), Mp, vis)
                 cv.quads(P, UV, self.mourner.tid, lit[None, :] * shade[:, None])
+                continue
+            mob = self.real.get(x['id'])
+            if mob is not None:
+                # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
+                P, UV, tid, C, mode = mob.quads('walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
+                if len(P):
+                    Mw = T(*at) @ Ry(-yaw) @ Rx(x.get('pitch', 0)) @ Rz(-x.get('roll', 0)) @ S(k)
+                    Pw = (P.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]).reshape(-1, 4, 3)
+                    lit_q = np.where((mode == R.ADD)[:, None], 1.0, (lit[None, :] * MM.shade(Pw)[:, None]))
+                    for md in np.unique(mode):
+                        sel = mode == md
+                        cv.quads(Pw[sel], UV[sel], tid[sel].astype(np.int64), C[sel] * lit_q[sel][:, None, :], int(md))
                 continue
             model, tex, sc = None, None, k
             if kind == 'creeper':
@@ -986,7 +1005,7 @@ class Scene:
             if not m['shown']:
                 continue
             held = m.get('hold') or ''
-            hidden = {1: ('cap',), 2: ('sombrero',)}.get(m['hat'], ('sombrero', 'cap'))
+            hidden = {1: ('cap', 'lady'), 2: ('sombrero', 'lady')}.get(m['hat'], ('sombrero', 'cap', 'lady'))
             hidden += tuple(b for b in ('candle', 'taco') if b != held.split('_')[0]) + (('flame',) if held != 'candle' else ())
             M, vis = self.posed(self.mourner, name, m, t, hidden, fr.get('mournerFaces', {}).get(name), fr.get('act', {}).get(name))
             E = T(*m['at']) @ Ry(180 - m['yaw'])
