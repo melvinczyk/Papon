@@ -102,7 +102,9 @@ public final class Room {
     /** The props at a time (added to {@link Rope#props}): the room's furniture, and what each gag needs. */
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
-        prop(out, "mic", MIC, 180, 0, 0, 1);
+        // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), -115, 0, 0, 0.75);
+        else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
         Band.props(t, out);
@@ -213,7 +215,10 @@ public final class Room {
             double yaw = 180, roll = 0, nod = 0;
             if (mirror) {
                 double v = t - MIRROR4, a = smooth((v - 4) / 8) - 2 * smooth((v - 22) / 9) + smooth((v - 40) / 6);
-                yaw = -90 + 38 * a; roll = 9 * a; nod = 10 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 46, MIRROR4 + 52, MIRROR4 + 58, MIRROR4 + 66) * Math.sin((v - 46) * 0.6);
+                // (on his neck, wherever the clip takes it: client/MobParty's "mirror")
+                double turn = Math.toRadians(26 * a), yes = smooth((v - 46) / 5);
+                at = PLEASED.add(0.5 * Math.cos(turn), NECK_UP - 0.09 * Math.abs(a) + 0.07 * yes, -0.5 * Math.sin(turn));
+                yaw = -90 + 32 * a; roll = 9 * a; nod = 10 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 46, MIRROR4 + 52, MIRROR4 + 58, MIRROR4 + 66) * Math.sin((v - 46) * 0.6);
             }
             prop(out, "block:minecraft:carved_pumpkin", at, yaw, nod, roll, 0.95);
         }
@@ -412,6 +417,7 @@ public final class Room {
         clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
         clear("hi", -6, 566, 3.5, 574, "gerbin", "makima", "makimapillow");
         clear("conga,conga2", -4, 582, 40, 597, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
+        clear("reason,card,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
     }
 
@@ -1001,18 +1007,21 @@ public final class Room {
         // right up against the stage, shoulder to shoulder, the small ones (2026-12-22, the user: "add more mobs closer to the stage"): nobody the back rows cannot see over
         List<Kind> small = new ArrayList<>();
         for (Kind k : KINDS) { double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h); if (b[2] < 1.62 && Math.max(b[0], b[1]) < 0.75) small.add(k); }
-        for (double z = 599.1; z > 587.4; z -= 0.98)
-            for (double x = -8.8; x < 30.2; x += 0.98, n++) {
-                Kind k = small.get((int) (rnd(n, 1) * small.size()));
-                Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.35, z + (rnd(n, 3) - 0.5) * 0.3);
-                double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h);
-                double r = Math.max(b[0], b[1]);
-                boolean ok = floor(p.x, p.z, r);
-                for (Spot s : taken) if (Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < r + s.r + 0.04) { ok = false; break; }
-                if (!ok) continue;
-                taken.add(new Spot(p, r));
-                extra(CROWD.size(), k, p, r, b[2]);
-            }
+        for (double z = 599.2; z > 587.4; z -= z > 595.6 ? 0.82 : 0.98)
+            for (double x = -8.8; x < 30.2; x += z > 595.6 ? 0.8 : 0.98, n++)
+                // (whoever fits there: the first of a few it is offered)
+                for (int k = 0; k < (z > 595.6 ? 7 : 2); k++) {
+                    Kind kind = small.get((int) (rnd(n * 7 + k, 1) * small.size()));
+                    double[] b = MobSizes.of(kind.id, kind.hw, kind.hw, kind.h);
+                    double r = Math.max(b[0], b[1]);
+                    Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.3, Math.min(z, 599.65 - r) + (rnd(n, 3) - 0.5) * 0.2);
+                    boolean ok = floor(p.x, p.z, r - 0.1);
+                    for (Spot s : taken) if (Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < (r + s.r) * 0.92) { ok = false; break; }
+                    if (!ok) continue;
+                    taken.add(new Spot(p, r));
+                    extra(CROWD.size(), kind, p, r, b[2]);
+                    break;
+                }
         for (double z = 568.4; z < 599; z += 1.22)
             for (double x = -8.6; x < 36.4; x += 1.22, n++) {
                 Kind k = KINDS[(int) (rnd(n, 1) * KINDS.length)];
