@@ -75,6 +75,12 @@ public final class Room {
         return b == null ? at : at.lerp(p.local(b[0], b[1], b[2]), ramp(t, next.clipFrom() - BLEND, next.clipFrom()));
     }
 
+    /** Whether somebody too big for the door is at the window. */
+    static boolean looksIn(float t) { return t > EYE4 - 20 && t >= cut(EYE4 - 2) && t < cut(CHORUS1) || t > STRAWS - 20 && t >= cut(STRAWS) && t < cut(HI4); }
+
+    /** Where the light on somebody is taken: just over their feet; the giants looking in at the window stand sunk in the ground, so at the window (the animatic's lit_from is this). */
+    public static Vec3 litFrom(Vec3 at) { return at.y < Y - 4 && at.z < FinaleSet.VENUE_Z0 && at.z > FinaleSet.VENUE_Z0 - 12 ? new Vec3(at.x, Y + 2.5, FinaleSet.VENUE_Z0 - 0.5) : at.add(0, 0.5, 0); }
+
     private static void prop(List<Prop> out, String mesh, Vec3 at, double yaw, double pitch, double roll, double k) { out.add(new Prop(mesh, at, (float) yaw, (float) pitch, (float) roll, (float) k)); }
 
     /** The props at a time (added to {@link Rope#props}): the room's furniture, and what each gag needs. */
@@ -115,10 +121,17 @@ public final class Room {
         double sip = OfrendaBlocking.Cam01.window(t, SLIME_SIP + 2, SLIME_SIP + 8, SLIME_SIP + 16, SLIME_SIP + 22);
         if (t >= SLIME_IN - 4) prop(out, "glass", new Vec3(19.2, Y + 1 + 0.35 * sip, 570.9 + 0.5 * sip), 0, -40 * sip, 0, 1);
         // the straw, to the glass
-        if (t >= EYE4 - 2 && t < CHORUS1 || t >= STRAWS - 2 && t < HI4) {
-            prop(out, "tankard", new Vec3(25.0, Y + 2.28 + 0.02 * Math.sin(t * 0.3), 569.6), 90, 0, 0, 1);
-            prop(out, "straw", new Vec3(25.0, Y + 2.4, 569.6), 180, -38, 0, 1.25);
-            if (t >= STRAWS - 2) prop(out, "straw", new Vec3(24.9, Y + 2.4, 569.6), 232, -38, 0, 1.25);
+        if (t >= EYE4 - 2 && t < CHORUS1) {
+            // out through the open pane, and into his mouth (both ends in one picture)
+            double fed = smooth(ramp(t, EYE4 + 14, STRAW4));
+            Vec3 b = new Vec3(26.4, Y + 2.28 + 0.02 * Math.sin(t * 0.3), 569.6);
+            prop(out, "item:minecraft:water_bucket", b, 0, 0, 0, 0.9);
+            prop(out, "straw", b.add(0, 0.12, 0), 193, Mth.lerp(fed, 10, 66), 0, 1.55);
+        }
+        if (t >= STRAWS - 2 && t < HI4) {
+            prop(out, "item:minecraft:water_bucket", new Vec3(26.4, Y + 2.28 + 0.02 * Math.sin(t * 0.3), 569.6), 0, 0, 0, 0.9);
+            prop(out, "straw", new Vec3(26.45, Y + 2.4, 569.6), 182, 66, 0, 1.55);
+            prop(out, "straw", new Vec3(26.35, Y + 2.4, 569.6), 212, 66, 0, 1.75);
         }
         // the buffet
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
@@ -531,14 +544,14 @@ public final class Room {
         for (int i = 0; i < 10; i++) { int n = i; add("pin" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> pin(n, t)); }
         // ---- outside: Tremorzilla did not fit. He dances, and there goes the power; and his father, who has seen it
         add("tremorzilla", "alexscaves:tremorzilla", "minecraft:ravager", 1F, 1.5, 4, 11, t -> {
-            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1) ) return new Act(new Vec3(42.3, Y - 57.5, 559.9), 90F, 0F, 0F, true, "peek", EYE4, 0F, 0F, 0F, 6F, 0F);
-            if (t >= cut(STRAWS) && t < cut(HI4)) return new Act(new Vec3(27.4, Y - 7.6, 560.4), 0F, 0F, 0F, true, "peek", STRAWS, 0F, 0F, 0F, 1.1F, 0F);
+            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1) ) return new Act(new Vec3(25.4, Y - 10.6, 559.1), 0F, 0F, 0F, true, "peek", EYE4, 0F, 0F, 0F, 1.5F, 0F);
+            if (t >= cut(STRAWS) && t < cut(HI4)) return new Act(new Vec3(26.5, Y - 7.6, 560.6), 0F, 0F, 0F, true, "peek", STRAWS, 0F, 0F, 0F, 1.1F, 0F);
             boolean out = t >= OUT4 - 4 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4;
             String does = t < DARK4 - 1 ? "dance" : t < SHAME ? "caught" : t < CAVE ? "shame" : "push";
             return new Act(t < CAVE ? f(33.0, 548.0) : f(34.5, 536.5), t < CAVE ? 0F : 90F, 0F, 0F, out, does, t < DARK4 - 1 ? OUT4 - 9 : t < SHAME ? DARK4 - 1 : t < CAVE ? SHAME : POLE_UP, 0F, 0F, 0F, 1.5F, 0F);
         });
         add("dagonzilla", "benstitans:dagonzilla", "minecraft:ravager", 1F, 5, 16, 47, t -> {
-            if (t >= cut(STRAWS) && t < cut(HI4)) return new Act(new Vec3(25.7, Y - 7.9, 557.6), 0F, 0F, 0F, true, "stern", STRAWS, 0F, 0F, 0F, 0.36F, 0F);
+            if (t >= cut(STRAWS) && t < cut(HI4)) return new Act(new Vec3(24.4, Y - 8.3, 558.95), 0F, 0F, 0F, true, "stern", STRAWS, 0F, 0F, 0F, 0.36F, 0F);
             double up = t < CAVE ? smooth(ramp(t, RISE4 + 2, RISE4 + 66)) : 1;
             return new Act(f(37.0, 498.0).add(0, -40 * (1 - up), 0), 8F, 0F, 0F, t >= RISE4 - 2 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4, t < SHAME + 20 ? "stern" : t < CAVE ? "sigh" : "stern", t < SHAME + 20 ? RISE4 : t < CAVE ? SHAME + 20 : POLE_UP, 0F, 0F, 0F, 1F, 0F);
         });
@@ -551,7 +564,7 @@ public final class Room {
             float seen = CAVE + (float) near[i][2], back = OfrendaBlocking.yawTo(q, CAVE_AT);
             add("fright" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(CAVE - 2, q, 0, "stand"), new S(seen, q, back, "scream"), new S(TORCH + 14, q, back, "stand"), new S(TORCH + 26, q, 0, "cheer"), new S(BURST4)));
         }
-        add("strawkobold", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(EYE4 - 2, new Vec3(25.0, Y + 1, 570.45), 180, "hold"), new S(CHORUS1), new S(STRAWS, new Vec3(25.0, Y + 1, 570.45), 180, "hold"), new S(HI4)));
+        add("strawkobold", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(EYE4 - 2, new Vec3(26.4, Y + 1, 570.45), 190, "hold"), new S(CHORUS1), new S(STRAWS, new Vec3(26.4, Y + 1, 570.45), 190, "hold"), new S(HI4)));
         // ---- Sirok's dinner
         add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 3.2), 0.6, 1.1, 3.2, t -> by(t, new S(SHUT, f(-3.4, 587.7), 180, "")));
         add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(24.6, 596.2), 0)));
@@ -809,7 +822,10 @@ public final class Room {
         if (t >= SUN && t < MICCALL + 6) return FAN_AT.add(0, 2.2, 0);
         if (t >= MICCALL + 6 && t < WIDE4 + 70) return MIC.add(0, 1.2, 0);
         if (t >= SOFT - 6 && t < GROIDS - 4) return Wisps.at(Wisps.W.PURPLE, t).lerp(Wisps.at(Wisps.W.RED, t), 0.5);
-        if (t >= CARD4 && t < SOFT) return OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
+        // over each shoulder for who it means; his own joke, to the room
+        if (t >= CARD4 + 180 && t < CARD4 + 210) return OfrendaBlocking.ghost(t).local(t < CARD4 + 196 ? -3 : 3, 0.9, -2);
+        if (t >= CRAZY + 80 && t < CRAZY + 108) return new Vec3(13.5, Y + 2, 590);
+        if (t >= CARD4 && t < SOFT) return Card.at(t) != null ? Card.at(t).at() : OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
         if (t >= GROIDS && t < DIM) return new Vec3(13.5 + 7 * Math.sin(t * 0.05), Y + 1.6, 590);
         if (t >= BACK4 + 10 && t < ANN_GO - 10) return Ghosts.mid(Ghosts.G.FAST, t);
         if (t >= DIM && t < SONG) return t >= ANN_MELVIN ? MIC.add(0, 1.4, 0.8) : t >= ANN_BLIND ? Band.feet(Band.P.BLIND, IN_BLIND).add(0, 1.4, 0) : t >= ANN_ZERO ? Band.feet(Band.P.ZERO, IN_ZERO).add(0, 1.4, 0) : Band.KIT.add(0, 1.6, 0);

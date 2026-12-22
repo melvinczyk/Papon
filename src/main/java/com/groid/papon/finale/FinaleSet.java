@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 8;
+    private static final int VERSION = 9;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -134,7 +134,9 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X1 + 1, y0, VENUE_Z0, VENUE_X1, y1, VENUE_Z0));
         l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X0, y0, VENUE_Z0, WINDOW_X1, y0, VENUE_Z0));
         l.add(new Piece("minecraft:polished_blackstone_bricks", WINDOW_X0, y0 + 5, VENUE_Z0, WINDOW_X1, y1, VENUE_Z0));
-        l.add(new Piece("minecraft:glass", WINDOW_X0, y0 + 1, VENUE_Z0, WINDOW_X1, y0 + 4, VENUE_Z0));
+        // thrown open in the middle: a straw goes out through it, and those too big for the door look in
+        l.add(new Piece("minecraft:glass", WINDOW_X0, y0 + 1, VENUE_Z0, WINDOW_X0, y0 + 4, VENUE_Z0));
+        l.add(new Piece("minecraft:glass", WINDOW_X1, y0 + 1, VENUE_Z0, WINDOW_X1, y0 + 4, VENUE_Z0));
         l.add(new Piece("minecraft:polished_blackstone_bricks", dx0, y0 + 5, VENUE_Z0, dx1, y1, VENUE_Z0));
         l.add(new Piece("minecraft:smooth_quartz", VENUE_X0, y1 + 1, VENUE_Z0, VENUE_X1, y1 + 1, VENUE_Z1));
         l.add(new Piece("minecraft:dark_oak_slab", dx0 - 4, y0 + 5, VENUE_Z0 - 4, dx1 + 4, y0 + 5, VENUE_Z0 - 1));
@@ -236,21 +238,24 @@ public final class FinaleSet {
             }
     }
 
-    /** A word in blocks, 3 x 5 letters a block apart, centred on {@code cx}, its foot at {@code y}, on the plane z. */
+    /** A word in blocks, letters 5 high (3 wide, the N 4) a block apart, centred on {@code cx}, its foot at {@code y}, on the plane z. */
     private static void letters(java.util.List<Piece> l, String word, int cx, int y, int z, String block) {
         java.util.Map<Character, String[]> font = java.util.Map.of(
                 'F', new String[]{"###", "#..", "##.", "#..", "#.."}, 'I', new String[]{"###", ".#.", ".#.", ".#.", "###"},
-                'N', new String[]{"#.#", "###", "###", "#.#", "#.#"}, 'A', new String[]{".#.", "#.#", "###", "#.#", "#.#"},
+                'N', new String[]{"#..#", "##.#", "#.##", "#..#", "#..#"}, 'A', new String[]{".#.", "#.#", "###", "#.#", "#.#"},
                 'L', new String[]{"#..", "#..", "#..", "#..", "###"}, 'E', new String[]{"###", "#..", "##.", "#..", "###"});
-        int x0 = cx + (word.length() * 4 - 1) / 2;          // read from the road (north, looking south): left to right is east to west
+        int w = -1;
+        for (char ch : word.toCharArray()) w += font.get(ch)[0].length() + 1;
+        int x0 = cx + w / 2;          // read from the road (north, looking south): left to right is east to west
         for (int i = 0; i < word.length(); i++) {
             String[] g = font.get(word.charAt(i));
             for (int r = 0; r < 5; r++)
-                for (int c = 0; c < 3; c++)
+                for (int c = 0; c < g[r].length(); c++)
                     if (g[r].charAt(c) == '#') {
-                        int x = x0 - i * 4 - c;
+                        int x = x0 - c;
                         l.add(new Piece(block, x, y + 4 - r, z, x, y + 4 - r, z));
                     }
+            x0 -= g[0].length() + 1;
         }
     }
 

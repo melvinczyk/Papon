@@ -4,6 +4,7 @@ import com.groid.cine.fx.Actor;
 import com.groid.papon.boss.BandRole;
 import com.groid.papon.boss.BandState;
 import com.groid.papon.boss.MariachiEntity;
+import com.groid.papon.finale.Room;
 import com.groid.papon.finale.Rope;
 import com.groid.papon.registry.ModEntities;
 import com.groid.papon.vehicle.CaravanEntity;
@@ -114,7 +115,7 @@ public final class LineCast {
                 MobActs.act(e, w.id(), clip, clip + a.since());
                 for (int i = 0; i < ticks; i++) { MobActs.tick(e); MobActs.hold(e, w.id(), clip, (int) into); }
             }
-            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(a.at().add(0, 0.5, 0)), a.pitch(), pose, pack ? MobActs.bent(buffers, e, w.id(), clip, into) : buffers, cam, x -> act(x, w, a, time, ticks));
+            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(Room.litFrom(a.at())), a.pitch(), pose, pack ? MobActs.bent(buffers, e, w.id(), clip, into) : buffers, cam, x -> act(x, w, a, time, ticks));
             if (pack) MobActs.straighten(e);
         }
         lit(null, time, buffers);

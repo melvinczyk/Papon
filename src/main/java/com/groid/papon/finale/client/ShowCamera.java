@@ -207,8 +207,12 @@ final class ShowCamera {
     private static void announce() {
         // "...for ONE reason."
         add(CARD4 - 2, "reason", Size.CLOSE, (c, k, t) -> live(15.9, 3.5 + Y, 598.6, him(t).add(0, -0.25, 0), 34F, k, t), t -> List.of(ghost(t)));
-        // the card. Read; read again, closer: "...It's not ME?"
-        add(CRAZY - 2, "card", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(13.0, 3.7, 598.4), v(13.4, 3.45, 603.1), 40F), 0.7 * Cam.ease(k)), t -> List.of(ghost(t)));
+        // the card. His night: read, line by line
+        add(CARD4 + 64, "card", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(13.0, 3.7, 598.4), v(13.4, 3.45, 603.1), 40F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
+        // he stops. Again, closer
+        add(CARD4 + 128, "again4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(11.2, 3.45, 599.4), v(13.4, 3.4, 603.1), 34F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
+        // turned over; and is there somebody behind him? "...It's not ME?"
+        add(CRAZY - 2, "notme", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.2, 3.6, 596.6), v(13.4, 3.35, 603.1), 40F), 0.9 * Cam.ease(k)), t -> List.of(ghost(t)));
         // it cannot say that
         add(SOFT - 4, "crazy", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(17.2, 3.3, 598.0), mid(u).lerp(v(13.5, 3.4, 603.0), 0.4), 46F), t, 0.8F, 0.6F), t -> List.of(ghostMid(t)));
         // who is waiting for him to say it
@@ -277,7 +281,7 @@ final class ShowCamera {
         add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.6, 1.25, 587.4), v(12.4, 1.5, 585.0), 52F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
         on(EYE4, "again", Size.FULL, "bowlder", 0.55, v(11.8, 1.6, 590.2), 40F);
         // somebody who did not fit
-        add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(27.0, 2.0, 575.2), v(25.2, 2.45, 567.5), 46F), 0.8 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
+        add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.4, 2.7, 573.6), v(25.6, 2.7, 566.8), 44F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         move(HYDRA4, "chorus1", Size.WIDE, v(8.4, 3.5, 591.6), v(11.0, 3.8, 593.0), v(13.8, 3.8, 603.6), v(13.8, 3.8, 603.6), 62F, beat(48.12), ShowCamera::all);
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.MEDIUM, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
@@ -365,7 +369,7 @@ final class ShowCamera {
         on(HORNS6 + 3, "banger", Size.MEDIUM, "maledictus", 0.72, v(25.8, 2.1, 598.4), 38F);
         horns(STRAWS, "horns3", -30, -6, 5.0, 4.2, 42F);
         // a drink each
-        add(HI4, "straws", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(26.8, 2.2, 573.4), v(25.9, 2.5, 566.0), 50F), 0.6 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
+        add(HI4, "straws", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.8, 2.5, 573.4), v(25.5, 2.6, 566.8), 46F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         // "hi :)"
         add(PAID4, "hi", Size.FULL, (c, k, t) -> live(-2.6, 1.6 + Y, 573.0, v(-2.85, 1.15, 568.2), 44F, k, t), t -> List.of(one("gerbin", t, 0.6), one("makima", t, 0.6)));
         // "...Paid in full."

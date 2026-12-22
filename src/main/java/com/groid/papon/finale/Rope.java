@@ -78,7 +78,12 @@ public final class Rope {
      * slime's size, a mariachi's role) and where they are.
      */
     public record Who(String name, String id, String fallback, float scale, double hx, double hz, double h, int variant, Function<Float, Act> at) {
-        public Act act(float t) { return at.apply(t); }
+        public Act act(float t) {
+            Act a = at.apply(t);
+            // the queue makes way for whoever is too big for the door (Room.looksIn)
+            return a.shown() && a.at().y > Y - 4 && a.at().z < FinaleSet.VENUE_Z0 && a.at().z > 556 && a.at().x > 21 && a.at().x < 31 && Room.looksIn(t)
+                    ? new Act(a.at(), a.yaw(), a.headYaw(), a.headPitch(), false, a.anim(), a.since(), a.walk(), a.pitch(), a.roll(), a.size(), a.k()) : a;
+        }
     }
 
     /**

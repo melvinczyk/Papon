@@ -1386,7 +1386,9 @@ class Scene:
 
     def lit(self, at):
         s = self.show(at)
-        return np.clip(light_rgb(block_level((at[0], at[1] + 0.5, at[2])))[0] * s[:3] + s[3:], 0, 1)
+        # sunk in the ground outside the window: lit where he looks in (Room.litFrom)
+        q = (at[0], 82.5, 565.5) if at[1] < 76 and 554 < at[2] < 566 else (at[0], at[1] + 0.5, at[2])
+        return np.clip(light_rgb(block_level(q))[0] * s[:3] + s[3:], 0, 1)
 
     def line_actors(self, cv, fr):
         """Act III's line (finale/Rope.CAST, exported per frame as "rope"): the vanilla mobs on their own models and textures (what the
