@@ -94,6 +94,8 @@ public final class MobRig {
     private final Map<Node, List<Node>> twins = new IdentityHashMap<>();
     private boolean first = true;
     private float height;
+    /** What it was read from. */
+    private final Object from;
 
     // ------------------------------------------------------------------ building it
 
@@ -117,6 +119,7 @@ public final class MobRig {
     }
 
     private MobRig(Object model, String id) {
+        from = model;
         if (model instanceof Tops t) {
             base.rotationY(Mth.PI);
             for (GeoBone b : t.of) gecko(b, null);
@@ -508,6 +511,28 @@ public final class MobRig {
 
     /** Not drawn, nor what hangs on it: an arm somebody has run off with. */
     public void hide(String... of) { for (String s : of) { Node n = node(s); if (n != null) { n.raw.show(1); gone.add(n); } } }
+
+    /** What it holds, a model of its own in a field of its model (the mutant skeleton's crossbow, which its layer hangs on the hand): not drawn. */
+    public void drop(String held) {
+        Field f = field(from.getClass(), held);
+        try {
+            Object of = f == null ? null : f.get(from);
+            if (of == null) return;
+            for (Field k : of.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(k.getModifiers()) || k.getType() != ModelPart.class) continue;
+                k.setAccessible(true);
+                ModelPart m = (ModelPart) k.get(of);
+                m.visible = false;
+                gone.add(new Node(k.getName(), null, new Raw() {
+                    @Override public void read(float[] s) {}
+
+                    @Override public void write(float[] s) {}
+
+                    @Override public void show(int how) { m.visible = how != 1; }
+                }, null, null));
+            }
+        } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); }
+    }
 
     /** Nothing drawn but this and what hangs on it, the middle of its boxes (or {@code to}'s far end and its own joint) brought to where the mob stands: a piece of somebody, by itself. */
     public void only(String of, @Nullable String to) {

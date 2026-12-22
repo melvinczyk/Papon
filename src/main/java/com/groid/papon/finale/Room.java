@@ -103,7 +103,10 @@ public final class Room {
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
         // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
-        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), -115, 0, 0, 0.75);
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) {
+            boolean both = t >= cut(CARD4 + 21) && t < cut(ANN_NIGHT - 4);                          // out of the way of his arms while both of them have the card
+            prop(out, "mic", new Vec3(both ? 12.66 : 12.88, Y + 2, both ? 602.06 : 602.0), -114, 0, 0, both ? 0.8 : 0.76);
+        }
         else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
@@ -154,14 +157,14 @@ public final class Room {
         // the straw, to the glass
         if (t >= EYE4 - 2 && t < CHORUS1) {
             // out through the open pane, and into his mouth (both ends in one picture)
-            double fed = smooth(ramp(t, EYE4 + 14, STRAW4));
+            double fed = smooth(ramp(t, SIP4 + 20, SIP4 + 28));
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -8, 28), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, 4, 28), 0, STRAW_K);
         }
         if (t >= STRAWS - 2 && t < PAID4) {
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, 28, 0, STRAW_K);
-            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, 28, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, Mth.lerp(smooth(ramp(t, STRAWS + 12, STRAWS + 20)), 8, 28), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, Mth.lerp(smooth(ramp(t, STRAWS + 16, STRAWS + 24)), 8, 28), 0, STRAW_K);
         }
         // the buffet
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
@@ -258,6 +261,8 @@ public final class Room {
     /** The drink for those who do not fit through the door: on the floor behind the bar, under the window. */
     static final Vec3 KEG_AT = f(25.6, 568.5);
     static final double KEG_K = 1.2, STRAW_K = 0.95;
+    /** When he opens his mouth for it at the window (MobParty's "sip": open by 14, shut on it by 30, and gulps from 32: GULP). */
+    private static final int SIP4 = GULP - 32;
     /** The two mutant skeletons, and where their hands meet; the mutant creeper; the ribs. */
     static final double DAP_APART = 2.5;
     static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 1.9, 0), CREEPER_AT = f(14.6, 577.0);
@@ -359,7 +364,7 @@ public final class Room {
     public static float ghostYaw(float t) { return PATH.yaw(t); }
 
     /** Not in the song but at the bar, in the solo, with the ones from the start, and on the floor for the end of it. */
-    public static boolean ghostShown(float t) { return t < SLIME - 2 || t >= MICCALL - 6 && t < SONG || t >= HOLA - 22 && t < HOLDIN - 2 || t >= AIR4 && t < ARM4 || t >= RIDE4 && t < CHORUS3 || t >= TAP - 40; }
+    public static boolean ghostShown(float t) { return t < SLIME - 2 || t >= MICCALL - 6 && t < SONG || t >= HOLA - 22 && t < cut(HOLDIN - 2) || t >= AIR4 && t < ARM4 || t >= RIDE4 && t < CHORUS3 || t >= TAP - 40 && !(t >= HORNS6 && t < STRAWS); }
 
     // ------------------------------------------------------------------ the cast
 
@@ -403,15 +408,18 @@ public final class Room {
         clear("guard1,atbar", 16.5, 567, 28, 577.4, "maledictus", "aptrgangr", "mimicube", "sneak");
         clear("guard2", 19, 580, 29.5, 591.6, "maledictus", "aptrgangr");
         clear("guard3,prison,unpaid", 8.5, 583.6, 19.4, 594, "maledictus", "aptrgangr");
-        clear("robot,puzzled", 4, 581, 24, 595, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
+        clear("robot,puzzled", 3, 579.4, 25, 596, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
         clear("holdin,disgust", 8, 573.6, 21, 585.5, "mcreeper", "near0", "near1", "near2", "near3", "near4", "near5", "near6", "near7", "near8", "near9", "near10");
         clear("missing", 6, 574.6, 23, 586, "dapper0", "wolf", "arm");
-        clear("chase", 0, 584.6, 28, 595.4, "dapper0", "wolf", "arm");
-        clear("throw", 2, 582, 28, 595, "dapper0", "wolf", "arm", "troll");
+        clear("chase", 0, 583.6, 36, 596.4, "dapper0", "wolf", "arm");
+        clear("throw", 2, 582, 36, 597, "dapper0", "wolf", "arm", "troll");
         clear("airguitar", 13.6, 588.6, 19.4, 597.5);
-        clear("troll,strike,again", 3, 582.2, 26, 588.4, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
-        clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
-        clear("sirok", -9, 580, 3, 592, "sirok", "sirokyeti");
+        clear("troll,strike,again", 2, 580.4, 26, 590.6, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
+        clear("sirok", -12, 576, 8, 595.5, "sirok", "sirokyeti");
+        clear("wrongone,smile", 12, 586, 15.2, 595, "harbinger");
+        clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
+        clear("hi", -6, 566, 3.5, 574, "gerbin", "makima", "makimapillow");
+        clear("conga,conga2", -4, 582, 40, 597, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
         clear("reason,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
         clear("getup", 20.8, 595.4, 25.2, 600);
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
@@ -482,8 +490,8 @@ public final class Room {
                 // the players that weren't there as the main focus": they are in the last row, Ghosts)
                 {"ignis", 8.9, 0.1, 602.9, 172}, {"enforcer", 17.4, 0, 602.0, 186}, {"orion", 19.1, 0.1, 602.7, 190},
                 {"golem", 9.4, 2.9, 607.4, 174}, {"minoshroom", 10.7, 1.3, 604.4, 176}, {"lich", 18.35, 1.3, 604.6, 183}, {"naga", 20.7, 0.5, 604.4, 184}, {"alphayeti", 20.9, 2.0, 606.6, 190}, {"queen", 6.7, 0.3, 602.6, 168}, {"helvar", 16.9, 1.25, 604.6, 180},
-                {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 5.7, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
-                {"wither", 10.9, 4.6, 608.6, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 8.9, 3.1, 605.5, 172},
+                {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 4.9, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
+                {"wither", 10.9, 4.2, 608.2, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 8.9, 3.1, 605.5, 172},
                 // and whoever still fits
                 {"girl1", 21.1, 0, 601.6, 192}, {"girl2", 22.0, 0, 601.9, 194}, {"trumpeter", 5.4, 0, 602.4, 162}, {"trombone", 23.0, 0, 602.3, 196}, {"knight", 23.4, 0.8, 604.0, 196}, {"scylla", 3.2, 0.8, 603.4, 160}, {"maledictus", 0.0, 0.8, 605.4, 160},
                 {"demonlord", 26.2, 1.7, 606.7, 196}, {"nameless", 25.0, 0.8, 604.6, 197}, {"annihilator", 26.9, 0.8, 604.6, 200}, {"immortal", 1.0, 0.8, 603.0, 158}, {"mutant", -2.2, 0.8, 603.0, 158}, {"paimon", 24.2, 1.7, 608.6, 192}};
@@ -667,7 +675,7 @@ public final class Room {
         S laughing = new S(SHUT, f(10.2, 571.4), 30, "laugh"), hushed = new S(BOOM + 8, f(10.2, 571.4), -140, "");
         S scan = new S(SCAN - 2, SCAN_AT, -90, "scan");
         S lens = new S(SQUEEZE, f(13.5, 592.9), 0, "");
-        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.1), 1.0, 1.0, 3.0, t -> robot(t, by(t, new S(SHUT, f(-6.4, 583.0), -20), laughing.moved(SLIME - 2), hushed, scan, new S(LASER - 2, scan, "leanin"), new S(BOMBS, scan, "nodslow"), new S(CUP + 14, scan, "lookover"), new S(CUPNICE, scan, "nodslow"), new S(GUARD4, f(-1.6, 595.8), 0), lens), f(18.8, 585.2)));
+        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.1), 1.0, 1.0, 3.0, t -> robot(t, by(t, new S(SHUT, f(-6.4, 583.0), -20), laughing.moved(SLIME - 2), hushed, scan, new S(LASER - 2, scan, "leanin"), new S(BOMBS, scan, "nodslow"), new S(CUP + 14, scan, "lookover"), new S(CUPNICE, scan, "nodslow"), new S(GUARD4, f(-1.6, 595.8), 0), lens), f(18.1, 584.8)));
         add("mutant", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 2.9), 0.9, 0.9, 3.0, t -> by(t, new S(SHUT, f(20.6, 594.6), 0), new S(SLIME - 2, f(7.0, 572.2), -58, "laugh"), new S(BOOM + 12, f(7.0, 572.2), -130, ""), new S(SCAN, f(20.6, 594.6), 0), new S(FLINCH, f(20.6, 594.6), 0, "recoil"), new S(ANN_ZERO, f(20.6, 594.6), 0)));
         add("mimicube", "alexsmobs:mimicube", "minecraft:slime", 1.15F, 0.45, 0.45, 0.9, t -> {
             Act m = along(SLIME_P, t, t >= SLIME_IN + 6 && t < END);
@@ -676,7 +684,7 @@ public final class Room {
         });
         // ---- "That Zero guy mined a lot of netherite.", and Zero's chest right there
         add("demonlord", "realmrpg_demons:ancient_demon_lord", "minecraft:ravager", 0.97F, 0.7, 0.7, 3.2, t -> by(t, new S(SHUT, f(29.6, 596.4), 0, "x"), new S(NETHERITE - 6, f(5.0, 598.2), -28, "x"), new S(SONG, f(29.6, 596.4), 0, "x")));
-        add("monstrosity", "cataclysm:netherite_monstrosity", "minecraft:ravager", fit("cataclysm:netherite_monstrosity", 3.2), 1.6, 1.6, 3.4, t -> robot(t, by(t, new S(SHUT, f(-6.2, 591.6), 0, "")), f(14.0, 583.6)));
+        add("monstrosity", "cataclysm:netherite_monstrosity", "minecraft:ravager", fit("cataclysm:netherite_monstrosity", 3.2), 1.6, 1.6, 3.4, t -> robot(t, by(t, new S(SHUT, f(-6.2, 591.6), 0, "")), f(14.0, 583.2)));
         // ---- the Twilight Forest's table and others at the party
         add("naga", "twilightforest:naga", "minecraft:silverfish", fit("twilightforest:naga", 1.9), 0.8, 0.8, 1.6, t -> by(t, new S(SHUT, f(13.4, 593.4), 0, ""), new S(FLINCH, f(13.4, 593.4), 0, "recoil"), new S(ANN_ZERO, f(13.4, 593.4), 0, ""), new S(BACK4, f(2.6, 596.0), -20)));
         add("lich", "twilightforest:lich", "minecraft:skeleton", 1.05F, 0.4, 0.4, 2.4, t -> by(t, new S(SHUT, f(16.0, 591.6), 0), new S(FLINCH, f(16.0, 591.6), 0, "recoil"), new S(ANN_ZERO, f(16.0, 591.6), 0)));
@@ -692,7 +700,7 @@ public final class Room {
         S guard = new S(SCAN - 2, CUP_AT, 0, "");
         add("nameless", "eeeabsmobs:nameless_guardian", "minecraft:iron_golem", fit("eeeabsmobs:nameless_guardian", 4.4), 0.8, 0.8, 3.0, t -> by(t, new S(SHUT, f(24.4, 578.0), 20), guard, new S(CUP - 2, guard, "cup"), new S(GUARD4, f(24.4, 578.0), 0)));
         add("immortal", "eeeabsmobs:immortal", "minecraft:wither_skeleton", fit("eeeabsmobs:immortal", 3.1), 0.7, 0.7, 3.0, t -> by(t, new S(SHUT, f(28.2, 582.4), 20), new S(SCAN - 2, f(11.4, 573.8), -20, ""), new S(GUARD4, f(28.2, 582.4), 0)));
-        add("annihilator", "eeeabsmobs:relic_annihilator", "minecraft:iron_golem", fit("eeeabsmobs:relic_annihilator", 2.8), 0.8, 0.8, 2.8, t -> robot(t, by(t, new S(SHUT, f(31.0, 578.4), 20), new S(SCAN - 2, f(17.8, 573.6), 20, ""), new S(GUARD4, f(31.0, 578.4), 0)), f(9.4, 585.2)));
+        add("annihilator", "eeeabsmobs:relic_annihilator", "minecraft:iron_golem", fit("eeeabsmobs:relic_annihilator", 2.8), 0.8, 0.8, 2.8, t -> robot(t, by(t, new S(SHUT, f(31.0, 578.4), 20), new S(SCAN - 2, f(17.8, 573.6), 20, ""), new S(GUARD4, f(31.0, 578.4), 0)), f(9.9, 584.8)));
         // ---- three small ones, holding on to each other
         for (int i = 0; i < SCARED.length; i++) {
             Vec3 q = scared(i);
@@ -707,14 +715,15 @@ public final class Room {
         for (int i = 0; i < 10; i++) { int n = i; add("pin" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> pin(n, t)); }
         // ---- outside: Tremorzilla did not fit. He dances, and there goes the power; and his father, who has seen it
         add("tremorzilla", "alexscaves:tremorzilla", "minecraft:ravager", 1F, 1.5, 4, 11, t -> {
-            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1) ) return new Act(new Vec3(25.4, Y - 10.6, 559.1), 0F, 0F, 0F, true, t < EYE4 + 32 ? "peek" : "sip", t < EYE4 + 32 ? EYE4 : EYE4 + 32, 0F, 0F, 0F, 1.5F, 0F);
-            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(26.5, Y - 7.6, 560.6), 0F, 0F, 0F, true, "sip", STRAWS - 8, 0F, 0F, 0F, 1.1F, 0F);
+            // at the window: a look in; wide open; down over the straw, and shut on it (Room.SIP4: the clip's lean brings its mouth down to the straw's end, so it comes up to meet it)
+            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1)) return new Act(new Vec3(25.6, Y - 8.7 + 1.6 * smooth(ramp(t, SIP4 + 13, SIP4 + 29)), 559.25), 0F, 0F, 0F, true, t < SIP4 ? "peek" : "sip", t < SIP4 ? EYE4 : SIP4, 0F, 0F, 0F, 1.3F, 0F);
+            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(26.38, Y - 5.5 + 1.1 * smooth(ramp(t, STRAWS + 5, STRAWS + 21)), 560.95), 0F, 0F, 0F, true, "sip", STRAWS - 8, 0F, 0F, 0F, 0.95F, 0F);
             boolean out = t >= OUT4 - 4 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4;
             String does = t < DARK4 - 1 ? "dance" : t < SHAME ? "caught" : t < CAVE ? "shame" : "push";
             return new Act(t < CAVE ? f(33.0, 548.0) : f(34.5, 536.5), t < CAVE ? 0F : 90F, 0F, 0F, out, does, t < DARK4 - 1 ? OUT4 - 9 : t < SHAME ? DARK4 - 1 : t < CAVE ? SHAME : POLE_UP, 0F, 0F, 0F, 1.5F, 0F);
         });
         add("dagonzilla", "benstitans:dagonzillaevolved", "minecraft:ravager", 1F, 5, 16, 47, t -> {
-            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(24.4, Y - 8.3, 558.95), 0F, 0F, 0F, true, "sip", STRAWS - 4, 0F, 0F, 0F, 0.36F, 0F);
+            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(24.38, Y - 6.0 + 1.1 * smooth(ramp(t, STRAWS + 9, STRAWS + 25)), 559.95), 0F, 0F, 0F, true, "sip", STRAWS - 4, 0F, 0F, 0F, 0.26F, 0F);
             double up = t < CAVE ? smooth(ramp(t, RISE4 + 2, RISE4 + 66)) : 1;
             return new Act(f(37.0, 498.0).add(0, -40 * (1 - up), 0), 8F, 0F, 0F, t >= RISE4 - 2 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4, t < SHAME + 20 ? "stern" : t < CAVE ? "sigh" : "stern", t < SHAME + 20 ? RISE4 : t < CAVE ? SHAME + 20 : POLE_UP, 0F, 0F, 0F, 1F, 0F);
         });
@@ -738,7 +747,7 @@ public final class Room {
             add("dapper" + i, id, "minecraft:wither_skeleton", fit(id, i == 0 ? 3.5 : 3.8), 0.6, 0.4, 3.5, id.contains("wither") ? t -> by(t, new S(SHUT, off, 0), l, new S(DAPLAUGH, l, "laugh"), new S(DAPS, l, "dap"), new S(CAKE4 - 2, off, 0)) : t -> robbed(t, by(t, new S(SHUT, off, 0), l, new S(DAPLAUGH, l, "laugh"), new S(DAPS, l, "dap"), new S(CAKE4 - 2, off, 0))));
         }
         // ---- somebody very pleased with what it has found; and what that is
-        add("wolf", "twilightforest:winter_wolf", "minecraft:wolf", 1.15F, 0.5, 0.9, 1.9, Room::wolf);
+        add("wolf", "twilightforest:winter_wolf", "minecraft:wolf", 0.9F, 0.4, 0.75, 1.6, Room::wolf);
         add("arm", "mutantmonsters:mutant_skeleton", "minecraft:skeleton", fit("mutantmonsters:mutant_skeleton", 3.5), 0.4, 0.4, 0.4, Room::arm);
         // ---- the conga line
         add("congakobold", "twilightforest:kobold", "minecraft:piglin", 1.1F, 0.3, 0.3, 1.2, t -> congas(t) ? kicks(t, 1, 1) : Act.still(f(9, 585), 0F, false));
@@ -747,7 +756,7 @@ public final class Room {
         add("congayeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 3.6), 0.9, 0.7, 3.6, t -> congas(t) ? kicks(t, 4, 1) : Act.still(f(9, 585), 0F, false));
         // ---- who thinks they are the best dancers they have ever seen
         for (int i = 0; i < 6; i++) {
-            Vec3 q = f(new double[]{6.6, 7.4, 21.2, 22.0, 11.6, 16.6}[i], new double[]{587.2, 584.8, 584.8, 587.2, 581.6, 581.6}[i]);
+            Vec3 q = f(new double[]{10.5, 11.9, 16.1, 17.5, 11.9, 16.2}[i], new double[]{588.0, 588.9, 588.9, 588.0, 581.4, 581.4}[i]);
             String id = com.groid.papon.finale.client.MobParty.GUESTS[i];
             float to = OfrendaBlocking.yawTo(q, f(14, 584.6));
             add("fan" + i, id, "minecraft:piglin", 1F, 0.35, 0.35, 1.2, t -> by(t, new S(SHUT), new S(ROBOT4, q, to, "applause"), new S(NOTABLE - 13)));
@@ -796,7 +805,7 @@ public final class Room {
                 new S(ATBAR4 - 2, f(23.3, 572.6), 180, "atbar"), new S(DAP - 2, pit, ""), new S(SONG, pit, "headbang")));
         // ---- who was his guard in there, and has not been told: his axe comes down on his right
         S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, f(15.2, 585.0), 0, "block").moved(FLOOR4 + 12);
-        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> by(t, post, new S(GUARD4 - 2, f(20.0, 572.9), 180, "guard"), new S(GUARD4 + 18, f(20.0, 572.9), 180, "block"), new S(PUNCH4 - 2, f(22.9, 587.9), 180, "guard"), new S(PUNCH4 + 12, f(22.9, 587.9), 180, "block"),
+        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> by(t, post, new S(GUARD4 - 2, f(20.6, 572.9), 180, "guard"), new S(GUARD4 + 18, f(20.6, 572.9), 180, "block"), new S(PUNCH4 - 2, f(22.9, 587.9), 180, "guard"), new S(PUNCH4 + 12, f(22.9, 587.9), 180, "block"),
                 new S(FLOOR4 - 2, stands.at, 0, "guard"), new S(FLOOR4 + 12, stands, "block"), new S(PRISON - 6, stands.at, 78, "stare"), new S(THINKS4, stands.at, 78, "thinks"),
                 new S(ATBAR4 - 2, f(20.6, 572.9), 180, "guard"), new S(ATBAR4 + 16, f(20.6, 572.9), 180, "block"), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard")));
         add("sneak", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(ATBAR4 - 2, new Vec3(25.0, Y + 0.55, 571.7), 118, "sneakdrink"), new S(DAP - 2)));
@@ -853,7 +862,7 @@ public final class Room {
 
     /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
     private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};
-    private static final double[] BEHIND = {0, 1.5, 2.7, 4.2, 7.0, 10.6};
+    private static final double[] BEHIND = {0, 1.6, 2.9, 4.6, 8.0, 12.0};
 
     /** Somebody in it, {@code by} blocks back: over the floor before the stage, each kick swinging the lot of them to one side, a moment later the further back. */
     private static Vec3 inLine(float t, double by) {
@@ -885,10 +894,13 @@ public final class Room {
 
     /** The arm: across the wolf's mouth; in the troll's hand, and through the air. */
     private static Act arm(float t) {
-        if (t < cut(HORNS6)) { Act w = wolf(t); return new Act(local(w, 0, 1.12 + 0.04 * Math.sin(t * 1.26), 1.35), w.yaw() + 38, 0F, 0F, w.shown(), "arm", 0F, 0F, 0F, (float) (6 * Math.sin(t * 0.63)), 1F, 0F); }
+        if (t < cut(HORNS6)) { Act w = wolf(t); return new Act(local(w, 0, 0.94 + 0.03 * Math.sin(t * 1.26), 1.12), w.yaw() + 38, 0F, 0F, w.shown(), "arm", 0F, 0F, 0F, (float) (6 * Math.sin(t * 0.63)), 1F, 0F); }
         float u = t - HORNS6 - THROWN;
         Vec3 held = THROWS.add(-0.2, 2.3 + 0.12 * Math.sin(t * 0.5), 0.75);
         if (u < 0) return new Act(held, 20F, 0F, 0F, t < cut(STRAWS), "arm", 0F, 0F, (float) (14 * Math.sin(t * 0.5)), 60F, 1F, 0F);
+        Act w = wolf(t);
+        // it has it
+        if (u > 26 && w.at().x < 5.6) return new Act(local(w, 0, 0.94 + 0.03 * Math.sin(t * 1.26), 1.12), w.yaw() + 38, 0F, 0F, w.shown(), "arm", 0F, 0F, 0F, (float) (6 * Math.sin(t * 0.63)), 1F, 0F);
         double k = Math.min(1, u / 26.0);
         return new Act(held.lerp(f(4.5, 588.4).add(0, 0.25, 0), k).add(0, 9 * k * (1 - k), 0), 20F, 0F, 0F, t < cut(STRAWS), "arm", 0F, 0F, (float) (720 * k), 60F, 1F, 0F);
     }
@@ -897,11 +909,11 @@ public final class Room {
     private static Act robbed(float t, Act else_) {
         if (t >= cut(ARM4) && t < cut(HI4)) return Act.still(f(14.6, 576.9), 0F, true).doing("missing", ARM4 + 8);
         if (t >= cut(HORNS5) && t < cut(SOB - 2)) return runs(t, f(1.4, 587.3), 0.27, t - HORNS5, "chase");
-        if (t >= cut(HORNS6) && t < cut(STRAWS)) return new Act(f(26.5 - 0.3 * (t - HORNS6), 584.4), 90F, 0F, 0F, true, "chase", HORNS6, 0.3F, 0F, 0F, 1F, 0F);
+        if (t >= cut(HORNS6) && t < cut(STRAWS)) return new Act(f(27.5 - 0.3 * (t - HORNS6), 585.2), 90F, 0F, 0F, true, "chase", HORNS6, 0.3F, 0F, 0F, 1F, 0F);
         return else_;
     }
 
-    static Vec3 lastInLine(float t) { double by = 13.6; return inLine(t, by).add(0, 1.45 + 0.3 * Math.abs(Math.sin((t - RIDE4 - by) / 26 * Math.PI)), 0.35 * Math.sin((t - RIDE4 - by) / 26 * 2 * Math.PI)); }
+    static Vec3 lastInLine(float t) { double by = 15.2; return new Vec3(inLine(t, by).x, Y + 1.45, 585.3); }
 
     /** Its head and the fourteen pieces that follow it, each a mob of its own as in the game ({@link Sky}); and three on its back. */
     private static void skyvern() {
@@ -932,8 +944,8 @@ public final class Room {
     private static Act bowlhead(float t) {
         float u = t - HEADOFF;
         boolean here = u >= 0 && t < cut(EYE4);
-        double r = 0.58 * BOWLDER_K, x = 21.0 - 0.36 * Math.min(u, 25) - 0.34 * Math.max(0, Math.min(u - 25, 14)), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
-        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) Math.toDegrees((21.0 - x) / r), 0F, 1F, 0F);
+        double r = 0.58 * BOWLDER_K, v = Mth.clamp((u - 25) / 20, 0, 1), x = 21.0 - 0.36 * Math.min(u, 25) - 3.56 * v * (2 - v), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
+        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) ((21.0 - x) / 12.56 * 1440), 0F, 1F, 0F);
     }
 
     /** What is left of him: stood there; feeling for it. */

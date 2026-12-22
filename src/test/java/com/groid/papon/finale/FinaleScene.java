@@ -100,12 +100,13 @@ final class FinaleScene implements SimScene {
     @Override
     public List<Solid.Body> bodies(float t) {
         List<Solid.Body> out = new ArrayList<>();
-        for (OfrendaSimTest.Body b : sim.bodies(t)) out.add(new Solid.Body(b.who(), b.at(), b.yaw(), b.hx(), b.hz(), b.y0(), b.y1()));
+        for (OfrendaSimTest.Body b : sim.bodies(Ofrenda.held(t))) out.add(new Solid.Body(b.who(), b.at(), b.yaw(), b.hx(), b.hz(), b.y0(), b.y1()));
         return out;
     }
 
     @Override
-    public Map<String, Subject> subjects(float t) {
+    public Map<String, Subject> subjects(float clock) {
+        float t = Ofrenda.held(clock);           // (from the picture on, the instant it was taken)
         Map<String, Subject> out = new LinkedHashMap<>();
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
         Subject ghost = Subject.person("ghost", OfrendaBlocking.face(t), g.at(), OfrendaBlocking.GHOST_TOP, g.yaw()).head(FACE * OfrendaBlocking.GHOST_TOP).posed(pose(ghostAnims, "animation.papon_finale.", g, t,

@@ -1639,14 +1639,22 @@ HUH, HUH_L, HUH_T = [-60, -41, -12], [-60, 41, 12], [9, 0, -3]                 #
 TIRED, TIRED_L, TIRED_T = [-56, -41, -12], [-56, 41, 12], [10, 0, 0]           # laughed out
 
 
+from finale_hand import BOTH      # when both fists have it (seconds, how much)
+
+
 def card(name, length, right, left, torso, wings=None, lively=0.6, out=None, body=None):
     """right, left, torso: rotation keys; out: how far the right shoulder is up and forward [(t, up, forward)], always a little off his side."""
     a = ghost(name, length, 'hold', wings or [(0, DROOP, None), (length, DROOP, None)], lively=lively)
     a.rot('arm_r', right, 'lin')
     a.rot('arm_l', left, 'lin')
     a.rot('torso', torso, 'lin')
-    a.pos('arm_r', [(k[0], [-1.0, k[1], -k[2]], *k[3:]) for k in out or [(0, 1, 2), (length, 1, 2)]], 'lin')
-    a.pos('arm_l', [(0, [1, 1, -2]), (length, [1, 1, -2])], 'lin')
+    # with the sheet in both fists they come in before his chest, onto its two edges (held at their own shoulders they were a third of a block off it on either side)
+    keys = out or [(0, 1, 2), (length, 1, 2)]
+    two = BOTH[name]
+    at = lambda t, ks, i: float(np.interp(t, [k[0] for k in ks], [k[i] for k in ks]))
+    times = sorted({round(k[0], 3) for k in keys} | {k[0] for k in two if k[0] <= length} | {0, length})
+    a.pos('arm_r', [(t, [-1.0 + 1.2 * at(t, two, 1), at(t, keys, 1), -at(t, keys, 2) - 4.4 * at(t, two, 1)], *(['easeInOutSine'] if t else [])) for t in times], 'lin')
+    a.pos('arm_l', [(t, [1.0 - 1.2 * at(t, two, 1), 1, -2 - 4.4 * at(t, two, 1)], *(['easeInOutSine'] if t else [])) for t in times], 'lin')
     if body:
         a.scale('body', body, 'lin')
     return a
@@ -1775,7 +1783,9 @@ def g_airguitar():
     """1.3 s loop (two taps). The solo, on a guitar that is not there, back to back with the one that is: bent back over it, the neck up and out on his left, his right going at the strings."""
     a = ghost('g_airguitar', 2.6, True, [(0, SPREAD, None), (1.3, HALF, 'easeInOutSine'), (2.6, SPREAD, 'easeInOutSine')], lively=1.2)
     a.rot('arm_l', [(0, [-72, 0, -56]), (0.4, [-84, 0, -48], 'easeInOutSine'), (0.9, [-66, 0, -62], 'easeInOutSine'), (1.4, [-90, 0, -44], 'easeInOutSine'), (1.9, [-70, 0, -60], 'easeInOutSine'), (2.6, [-72, 0, -56], 'easeInOutSine')], 'lin')
-    a.rot('arm_r', [(round(i * 0.1, 2), [-34 if i % 2 == 0 else -56, -34, 0]) for i in range(27)])
+    # quick at the strings, and twice the whole arm up and down through them
+    quick = lambda at, n: [(round(at + i * 0.1, 2), [-34 if i % 2 == 0 else -56, -34, 0]) for i in range(n)]
+    a.rot('arm_r', quick(0, 9) + [(1.12, [-164, 0, 36], 'easeOutBack'), (1.28, [-22, -30, 0], 'easeInQuad')] + quick(1.4, 6) + [(2.22, [-168, 0, 40], 'easeOutBack'), (2.38, [-20, -30, 0], 'easeInQuad'), (2.6, [-34, -34, 0], 'easeInOutSine')], 'lin')
     a.rot('torso', [(0, [-18, 6, 6]), (0.65, [-24, 2, 0], 'easeInOutSine'), (1.3, [-16, -6, -6], 'easeInOutSine'), (1.95, [-24, 0, 0], 'easeInOutSine'), (2.6, [-18, 6, 6], 'easeInOutSine')], 'lin')
     a.scale('body', [(0, [1.02, 1.05, 1.02]), (1.3, [1.0, 1.0, 1.0]), (2.6, [1.02, 1.05, 1.02])])
     return a

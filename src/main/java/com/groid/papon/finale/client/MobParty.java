@@ -203,7 +203,7 @@ public final class MobParty {
 
         // ---- an arm short of two
         put(to, "mutantmonsters:mutant_skeleton",
-                "arm", once(2, (r, t) -> { r.rest(); r.aim("armR", 1, 0, 0, 1); r.aim("foreR", 1, 0.25F, 0.25F, 1); r.only("armR", "foreR"); }),
+                "arm", once(2, (r, t) -> { r.rest(); r.aim("armR", 1, 0, 0, 1); r.aim("foreR", 1, 0.25F, 0.25F, 1); r.only("armR", "foreR"); r.drop("crossbow"); }),
                 // something is missing. It looks; it looks at who has just gone by; it looks again
                 "missing", once(60, (r, t) -> {
                     float a = ease(t, 6, 13) * (1 - ease(t, 26, 31)), b = ease(t, 27, 32) * (1 - ease(t, 42, 46)), jaw = snap(t, 40, 47);
