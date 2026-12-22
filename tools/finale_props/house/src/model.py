@@ -1013,6 +1013,17 @@ def cake_slice():
     return out
 
 
+def cake_slice_top():
+    """One of the four in the middle: a piece of the upper tier still on it."""
+    out = cake_slice()
+    out.append(_tier(-1.875, 1.875, -6, 6, 10, 18, 5, 'rose'))
+    cutside = Pix(12, 8, 'crust', 4)
+    cutside.rect(0, 0, 12, 2, 'rose', 4).rect(0, 5, 12, 1, 'punch', 3)
+    for sd in (-1, 1):
+        out.append(part((1.9 * sd, 10, -6), (1.9 * sd, 18, 6), {'right' if sd > 0 else 'left': cutside.img()}))
+    return out
+
+
 def cake_plate():
     """A slice on its side on a plate, a cherry on it: for whoever is handed one."""
     out = dish(11, 11)
@@ -1074,6 +1085,20 @@ def mirror():
     return out
 
 
+def mirrorframe():
+    """The same frame, seen through from behind: what a mirror sees."""
+    p = Pix(30, 58)
+    for y in range(58):
+        for x in range(30):
+            d = min(x, y, 29 - x, 57 - y)
+            if d < 3:
+                p.put(x, y, 'brass', (4, 5, 2)[d] - (0 if d == min(x, y) else 1))
+    out = cut(p, -15, 62, -1.4, 1.0, edge=(1, -1, 0, -1), back=p)
+    for s in (-1, 1):
+        out.append(wood((12 * s - 1.5, 0, -6), (12 * s + 1.5, 4, 6), 'oak', 3, 4))
+    return out
+
+
 def helm():
     """A knight's head, all there is in it: the helmet he hands in with his coat. Thirteen across, its middle at the origin, its face to +z."""
     f = Pix(13, 14, 'steel', 4)
@@ -1089,7 +1114,7 @@ def helm():
     return out
 
 
-PROPS = {'cake': cake, 'cake_slice': cake_slice, 'cake_plate': cake_plate, 'coats': coats, 'mirror': mirror, 'helm': helm,
+PROPS = {'cake_slice_top': cake_slice_top, 'mirrorframe': mirrorframe, 'cake': cake, 'cake_slice': cake_slice, 'cake_plate': cake_plate, 'coats': coats, 'mirror': mirror, 'helm': helm,
          'chair': chair, 'stool': stool, 'table_long': table_long, 'table_broken': table_broken, 'bowl': bowl, 'buffet': buffet, 'salad': salad, 'roast': roast, 'glass': glass,
          'glass_blue': glass_blue, 'straw': straw, 'groupcandle': groupcandle, 'ledger': ledger, 'booth': booth, 'bandonly': bandonly, 'door': door, 'stanchion': stanchion, 'rope': rope,
          'pole': pole, 'phone': phone, 'photoframe': photoframe,

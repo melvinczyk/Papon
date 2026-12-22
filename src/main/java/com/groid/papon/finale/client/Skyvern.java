@@ -9,10 +9,10 @@ import net.minecraft.world.entity.Entity;
  * the way the head has flown (finale/Sky), as its mod does it (2026-12-22, the user: "it doesnt look like the way it does when it flies in game"); here each is told which piece it is: a
  * clip's name. All by reflection: the mod may not be there.
  */
-final class Skyvern {
+public final class Skyvern {
     private Skyvern() {}
 
-    static final String ID = "opposing_force:skyvern", SEGMENT = "opposing_force:skyvern_segment";
+    public static final String ID = "opposing_force:skyvern", SEGMENT = "opposing_force:skyvern_segment";
 
     /** {@code doing}: "body", "arms", "arms2" (the other way round), "tail", then @ and since when. */
     static void dress(Entity e, String doing) throws ReflectiveOperationException {

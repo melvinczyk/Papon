@@ -228,13 +228,16 @@ public final class Ofrenda {
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
      *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three bubbles, WTALK apart). */
     public static final int ROOM = SHUT + 14, GREET1 = ROOM + 10, LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
-    /** Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
+    /** The coat check (COAT): the Beheaded Knight hands in his head with his coat; the kobold has only a pumpkin left (HANDED); in the mirror (MIRROR4) he is very happy with it.
+     *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
      *  (OWEME), and Helvar pushes him his own (SLIDE). */
-    public static final int SEAT = THEYALL + 3 * WTALK + 14, SEATQ = SEAT + 44, APOLOGY = SEATQ + castLen("orion_seat", 32) + 36, OWEME = APOLOGY + castLen("helvar_apology", 40) + 24,
+    public static final int COAT = THEYALL + 3 * WTALK + 14, HANDED = COAT + 62, MIRROR4 = COAT + 104;
+    /** (TAKESEAT, 2026-12-22, the user: "The Paladin just slides into sitting in the chair rather than taking a seat in it"): he walks round to it, pulls it out, steps in front of it, sits. And he drinks what he is given. */
+    public static final int SEAT = MIRROR4 + 74, SEATQ = SEAT + 44, APOLOGY = SEATQ + castLen("orion_seat", 32) + 36, TAKESEAT = APOLOGY + castLen("helvar_apology", 40) + 8, OWEME = TAKESEAT + 62,
             SLIDE = OWEME + castLen("orion_drink", 34) + 8;
     /** The support group (GROUP): "Did you guys get farmed too?" (FARMED) "Yeah." (YEAH1) "Yeah." (YEAH2) "...Yeah." (YEAH3) "I lasted twenty-four seconds." (SECS); the
      *  Enforcer pats his back (PATS). */
-    public static final int GROUP = SLIDE + 48, FARMED = GROUP + 14, YEAH1 = FARMED + 66, YEAH2 = YEAH1 + 36, YEAH3 = YEAH2 + 40,
+    public static final int GROUP = SLIDE + 98, FARMED = GROUP + 14, YEAH1 = FARMED + 66, YEAH2 = YEAH1 + 36, YEAH3 = YEAH2 + 40,
             SECS = YEAH3 + castLen("enforcer_yeah", 27) + 8, PATS = SECS + 28;
     /** Papon among them all, and the one boss nobody ever fought, the Sun Spirit (SUN): "And YOU! ...I have no idea who you are. Thank you for coming!" (GREET3) He is delighted. */
     public static final int SUN = PATS + 72, GREET3 = SUN + 24;
@@ -242,14 +245,18 @@ public final class Ofrenda {
      *  small slime (SLIME_IN), over what is left of them, up to the bar for a drink (SLIME_SIP). The Enforcer, on the next stool: a look (LOOKS4), and he moves his stool along (SCOOT), and again (SCOOT2). */
     public static final int SLIME = GREET3 + len("finale_greet3", 100) + 34, BOOM = SLIME + 34, BOOM_T = 96, QUIET4 = BOOM + BOOM_T, SLIME_IN = QUIET4 + 16, SLIME_SIP = SLIME_IN + 108, LOOKS4 = SLIME_SIP + 26,
             SCOOT = LOOKS4 + 26, SCOOT2 = SCOOT + 34, PHEW = SCOOT2 + 36;
-    /** The machines' table (SCAN): "...Nice laser." (LASER) "Thank you. Cool bombs." (BOMBS) "I have a cup holder." (CUP) "...That IS impressive." (CUPNICE) Maledictus
-     *  bends over Helvar's ledger (DEBT): "...What do I owe you?" (OWEQ) It is turned round for him (TURNED). "...Per SOUL?" (PERQ) "Per soul." (PERH) He leaves (LEAVES). Two mutant
+    /** The machines' table (SCAN): "...Nice laser." (LASER) "Thank you. Cool bombs." (BOMBS) "I have a cup holder." (CUP) "...That IS impressive." (CUPNICE) Aptrgangr,
+     *  who was his guard in the Frosted Prison, still is: no drink (GUARD4), no punch (PUNCH4), no dancing (FLOOR4). "The prison is GONE." (PRISON) "...You don't even get PAID." (UNPAID) He thinks (THINKS4).
+     *  At the bar together, and it is somebody else he keeps off (ATBAR4). Two mutant
      *  skeletons, about to kill each other (DAP); they crack up (DAPLAUGH), and the hands meet (DAPS, the clasp CLASP). */
     public static final int SCAN = PHEW + 6, LASER = SCAN + 40, BOMBS = LASER + castLen("harbinger_laser", 34) + 18, CUP = BOMBS + castLen("obliterator_bombs", 50) + 26, CUPNICE = CUP + 62,
-            DEBT = CUPNICE + castLen("harbinger_cup", 44) + 20, OWEQ = DEBT + 32, TURNED = OWEQ + castLen("maledictus_owe", 40) + 6, PERQ = TURNED + 40, PERH = PERQ + castLen("maledictus_per", 34) + 10,
-            LEAVES = PERH + castLen("helvar_per", 26) + 10, DAP = LEAVES + 36, DAPLAUGH = DAP + 72, DAPS = DAPLAUGH + 34, CLASP = DAPS + 18;
+            GUARD4 = CUPNICE + castLen("harbinger_cup", 44) + 20, PUNCH4 = GUARD4 + 54, FLOOR4 = PUNCH4 + 44, PRISON = FLOOR4 + 44, UNPAID = PRISON + castLen("maledictus_gone", 31) + 22, THINKS4 = UNPAID + castLen("maledictus_unpaid", 36) + 6, ATBAR4 = THINKS4 + 68,
+            DAP = ATBAR4 + 74, DAPLAUGH = DAP + 72, DAPS = DAPLAUGH + 34, CLASP = DAPS + 18;
+    /** The cake (2026-12-22, the user's pick): the Roaring Knight takes up his sword over it (SWORD4) and everybody backs away; the dark, and one stroke (SLASH4); nothing; it falls into even slices (FALLS4);
+     *  polite applause; and he serves (SERVE4). */
+    public static final int CAKE4 = DAPS + 60, SWORD4 = CAKE4 + 26, SLASH4 = SWORD4 + 62, FALLS4 = SLASH4 + 34, SERVE4 = FALLS4 + 62;
     /** The trumpeter from the stage (MICCALL); he beams (HAPPY); up over everyone's heads to the stage, the whole party under him (WIDE4). */
-    public static final int MICCALL = DAPS + 60, HAPPY = MICCALL + bandLen("finale_mic", 49) + 6, WIDE4 = HAPPY + 26;
+    public static final int MICCALL = SERVE4 + 62, HAPPY = MICCALL + bandLen("finale_mic", 49) + 6, WIDE4 = HAPPY + 26;
     /** At the mic: "You all came back from the dead tonight... for ONE reason." (ANN_ONE); the card (CARD4), read, and read again, closer: "...It's not ME?" (ANN_NOT). He cannot have
      *  it: over, shaken, up to the light (CRAZY). Then he sees who is waiting (SOFT): "...Well. It IS their night." (ANN_NIGHT). "Ladies and gentlemen... and other things with too many
      *  heads..." (GROIDS; HEADS: some of them look up) "THE GROIDS!" (NAMED) Dark (DIM), and four small lights (LIGHTS4). */
@@ -370,7 +377,7 @@ public final class Ofrenda {
             new Said(SEATQ, "cast_orion_seat", "orion", "Orion", 0xC8D0D8), new Said(APOLOGY, "cast_helvar_apology", "helvar", "Helvar", 0xB0A8C8), new Said(OWEME, "cast_orion_drink", "orion", "Orion", 0xC8D0D8),
             new Said(YEAH3, "cast_enforcer_yeah", "enforcer", "Hadean Enforcer", 0xD05A3C),
             new Said(LASER, "cast_harbinger_laser", "harbinger", "The Harbinger", 0xFF4040), new Said(BOMBS, "cast_obliterator_bombs", "obliterator", "The Obliterator", 0xC05030), new Said(CUPNICE, "cast_harbinger_cup", "harbinger", "The Harbinger", 0xFF4040),
-            new Said(OWEQ, "cast_maledictus_owe", "maledictus", "Maledictus", 0x40D8B0), new Said(PERQ, "cast_maledictus_per", "maledictus", "Maledictus", 0x40D8B0), new Said(PERH, "cast_helvar_per", "helvar", "Helvar", 0xB0A8C8), new Said(MICCALL, "finale_mic", "trumpeter", "Mariachi", 0xE05A4E),
+            new Said(PRISON, "cast_maledictus_gone", "maledictus", "Maledictus", 0x40D8B0), new Said(UNPAID, "cast_maledictus_unpaid", "maledictus", "Maledictus", 0x40D8B0), new Said(MICCALL, "finale_mic", "trumpeter", "Mariachi", 0xE05A4E),
             new Said(ILIKE, "cast_azazel_like", "chariot", "Azazel", 0xFF9A3C), new Said(NOTBAD, "cast_paimon_notbad", "paimon", "Paimon", 0xE0C070), new Said(THREE, "cast_enforcer_three", "enforcer", "Hadean Enforcer", 0xD05A3C),
             new Said(CHANGED, "cast_ignis_changed", "ignis", "Ignis", 0x4FA8FF), new Said(LAUGH, "cast_ignis_laugh", "ignis", "Ignis", 0x4FA8FF),
             new Said(HELD, "cast_enforcer_gate", "enforcer", "Hadean Enforcer", 0xD05A3C), new Said(DOUBT, "cast_ignis_doubt", "ignis", "Ignis", 0x4FA8FF),
@@ -692,8 +699,29 @@ public final class Ofrenda {
         // the machines; the ledger; a pop, and a lantern
         for (int i = 0; i < 4; i++) l.add(new Cue(SCAN + 10 + i * 6, "minecraft:block.note_block.bit", "rope:harbinger", 0.3F, 1.2F + 0.1F * (i % 2)));
         l.add(new Cue(CUP + 4, "minecraft:block.piston.extend", "rope:nameless", 0.6F, 1.5F));
-        for (int i = 0; i < 2; i++) l.add(new Cue(DEBT + 8 + i * 15, "minecraft:item.book.page_turn", "rope:helvar", 0.4F, 0.8F));
-        l.add(new Cue(TURNED + 2, "minecraft:block.wood.step", "rope:helvar", 0.7F, 0.6F));
+        // an axe, put down in front of him; three times; and in front of somebody else
+        for (int at : new int[]{GUARD4 + 26, PUNCH4 + 20, FLOOR4 + 20, ATBAR4 + 24}) { l.add(new Cue(at, "minecraft:block.anvil.land", "rope:aptrgangr", 0.5F, 0.75F)); l.add(new Cue(at - 5, "papon:finale.swoosh", "rope:aptrgangr", 0.6F, 0.8F)); }
+        l.add(new Cue(THINKS4 + 26, "minecraft:item.armor.equip_chain", "rope:aptrgangr", 0.8F, 0.6F));
+        // the coats: a counter's bell, a helmet put down on wood, a pumpkin; and very pleased with it
+        l.add(new Cue(COAT + 3, "minecraft:block.bell.use", "rope:coatkobold", 0.35F, 2.0F));
+        l.add(new Cue(COAT + 14, "minecraft:item.armor.equip_iron", "rope:beheaded", 0.9F, 0.8F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(COAT + 32 + i * 5, "minecraft:block.wood.hit", "rope:coatkobold", 0.7F, 0.8F + 0.15F * i));
+        l.add(new Cue(HANDED - 2, "minecraft:block.pumpkin.carve", "rope:beheaded", 0.6F, 0.9F));
+        l.add(new Cue(HANDED + 20, "minecraft:item.armor.equip_leather", "rope:beheaded", 0.9F, 0.7F));
+        l.add(new Cue(MIRROR4 + 50, "minecraft:entity.player.levelup", "rope:beheaded", 0.3F, 1.5F));
+        // his chair: pulled out, sat on; the drink
+        l.add(new Cue(TAKESEAT + 17, "minecraft:block.grindstone.use", "rope:orion", 0.35F, 0.7F));
+        l.add(new Cue(TAKESEAT + 52, "minecraft:block.wood.step", "rope:orion", 1.0F, 0.6F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(SLIDE + 46 + i * 7, "minecraft:entity.generic.drink", "rope:orion", 0.6F, 0.8F));
+        l.add(new Cue(SLIDE + 79, "minecraft:block.wood.place", "rope:orion", 0.8F, 1.1F));
+        // the cake: the blade, up; everybody out of the way; the dark, one stroke; a second and a half of nothing; eight slices; manners
+        l.add(new Cue(SWORD4 + 4, "minecraft:item.trident.return", "rope:knight", 0.8F, 0.5F));
+        l.add(new Cue(SLASH4 - 10, "minecraft:block.conduit.deactivate", "rope:knight", 0.8F, 0.6F));
+        l.add(new Cue(SLASH4, "minecraft:entity.player.attack.sweep", "rope:knight", 1.0F, 0.5F));
+        l.add(new Cue(SLASH4, "minecraft:item.trident.riptide_3", "rope:knight", 0.8F, 1.2F));
+        for (int i = 0; i < 7; i++) l.add(new Cue(FALLS4 + i * 2, "minecraft:block.honey_block.place", "rope:knight", 0.6F, 1.0F + 0.08F * i));
+        for (int i = 0; i < 24; i++) l.add(new Cue(FALLS4 + 22 + i * 2, "minecraft:entity.player.attack.weak", i % 2 == 0 ? "rope:guest0" : "rope:guest3", 0.35F, 1.5F + 0.13F * (i * 7 % 5)));
+        l.add(new Cue(SERVE4 + 28, "minecraft:entity.experience_orb.pickup", "rope:guest5", 0.4F, 1.4F));
         // two very big skeletons: teeth, bones; and a hand that could break a wall, into another
         for (int i = 0; i < 4; i++) l.add(new Cue(DAP + 6 + i * 16, "minecraft:entity.skeleton.ambient", i % 2 == 0 ? "rope:dapper0" : "rope:dapper1", 0.9F, i % 2 == 0 ? 0.55F : 0.7F));
         for (int i = 0; i < 6; i++) l.add(new Cue(DAPLAUGH + i * 5, i % 2 == 0 ? "minecraft:entity.wither_skeleton.ambient" : "minecraft:entity.skeleton.ambient", i % 2 == 0 ? "rope:dapper1" : "rope:dapper0", 0.7F, 1.0F + 0.06F * i));

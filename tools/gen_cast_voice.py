@@ -114,7 +114,7 @@ REFS = {
 }
 UNROOM = {'ignis', 'maledictus', 'hadean', 'paimon'}
 HALL = {'ignis', 'hadean'}                # and their first recordings were made in a hall of their own: its tail comes off too (untail)
-SAY, DESIGN = {'harbinger': ('Fred', 165, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
+SAY, DESIGN = {'harbinger': ('Daniel', 165, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
 
 
 def unroom(y, sr, v, G):
@@ -286,12 +286,12 @@ def rung(y, sr, words, n):
     return out
 
 
-MACHINE = 92.0                            # the one note he has, Hz (his in the game)
+MACHINE = 80.0                            # the one note he has, Hz (his in the game)
 
 
 def spoken(n, G):
     """The Harbinger. Zarvox sings a chord whose notes come and go with the vowels, so his last word went up every time (2026-12-22, the user: "it needs to sound robotic so just dont do that"): only the
-    shape of the words is the synthesizer's (Fred, flat); the voice under them is one steady buzz, the same note from the first sound to the last, with hiss for the consonants."""
+    shape of the words is the synthesizer's (a clear one's: Fred mumbles); the voice under them is one steady buzz, the same note from the first sound to the last, with hiss for the consonants."""
     from scipy.signal import istft, stft
     voice, rate, base = SAY[LINES[n][0]]
     path = os.path.join(CACHE, n + '.wav')
@@ -303,7 +303,7 @@ def spoken(n, G):
     t = np.arange(len(y)) / sr
     buzz = sum(k * sum(np.sin(2 * np.pi * f * h * t + h) / h ** 0.5 for h in range(1, int(11000 / f))) for f, k in ((MACHINE, 1.0), (MACHINE * 1.004, 0.55), (MACHINE * 2, 0.5)))
     hiss = np.random.default_rng(4).normal(size=len(y))
-    N, hop = 1024, 128
+    N, hop = 768, 96
     Y, B, H = (np.asarray(stft(x, sr, nperseg=N, noverlap=N - hop)[2]) for x in (y, buzz / np.abs(buzz).max(), hiss))
 
     def shape(A):
@@ -314,8 +314,12 @@ def spoken(n, G):
     f = np.arange(e.shape[0]) * sr / N
     p = np.abs(Y) ** 2
     airy = np.clip((p[f > 3000].sum(0) / (p.sum(0) + 1e-9) - 0.35) / 0.3, 0, 1)
-    clear = np.interp(f, [0, 1200, 2200, 6000, 12000], [1, 1, 2.2, 2.4, 1.2])[:, None]                 # (his consonants: "Nice laser" was heard as "He's laser")
-    out = istft(e * clear * ((1 - airy) * B / shape(B) + 1.3 * airy * H / shape(H)), sr, nperseg=N, noverlap=N - hop)[1][:len(y)]
+    lift = np.interp(f, [0, 1000, 2000, 5000, 12000], [1, 1, 1.5, 1.6, 1.2])[:, None]
+    out = istft(e * lift * ((1 - airy) * B / shape(B) + airy * H / shape(H)), sr, nperseg=N, noverlap=N - hop)[1][:len(y)]
+    # his s's, t's and k's as they were said: no note in them, and they are what makes words of it
+    from scipy.signal import butter, sosfiltfilt
+    top = sosfiltfilt(butter(4, 3600, 'high', fs=sr, output='sos'), y)
+    out = out / np.sqrt((out ** 2).mean()) + 1.1 * top / np.sqrt((y ** 2).mean())
     gate = np.interp(t, np.arange(p.shape[1]) * hop / sr, np.clip((10 * np.log10(p.sum(0) / p.sum(0).max() + 1e-9) + 48) / 8, 0, 1))
     out = np.tanh(1.6 * out / np.abs(out).max()) * gate
     return out.astype('float32'), sr

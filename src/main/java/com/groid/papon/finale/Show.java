@@ -138,7 +138,8 @@ public final class Show {
             new Key(12, Y + 3.4, 594.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(20, Y + 3.4, 592.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(9.6, Y + 2.4, 599.2, 6, TRIO - 4, NETHERITE - 6, LIT), new Key(5.4, Y + 3, 599, 6, NETHERITE - 6, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
             new Key(13.6, Y + 3, 568, 9, BACK4 - 2, BACK4 + 60, MOON), new Key(13.6, Y + 4, 590, 10, BACK4 + 30, ANN_GO, WARM), new Key(13.5, Y + 3, 597.5, 8, BACK4 + 60, ANN_GO, WARM),
             // the party's scenes
-            new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(5.2, Y + 2.9, 576.2, 7, SEAT, GROUP, LIT), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, DEBT, WARM), new Key(5.4, Y + 3.2, 575.6, 7, DEBT, DAP, LIT), new Key(14.6, Y + 3, 580.0, 7.5, DAP, MICCALL, LIT), new Key(16.4, Y + 3.4, 575.4, 5.5, DAP, MICCALL, new float[]{2.4F, 1.9F, 1.5F}), new Key(13.6, Y + 2.2, 564.5, 6, SLIME_IN - 2, SLIME_IN + 90, MOON),
+            new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(5.2, Y + 2.9, 576.2, 7, SEAT, GROUP, LIT), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, GUARD4, WARM), new Key(1.6, Y + 2.8, 571.0, 6.5, COAT, SEAT, LIT),
+            new Key(22, Y + 2.6, 570.6, 6.5, GUARD4 - 4, PUNCH4, LIT), new Key(25, Y + 2.8, 584.6, 7, PUNCH4 - 2, FLOOR4, LIT), new Key(13.6, Y + 3, 588.4, 7.5, FLOOR4 - 2, ATBAR4, LIT), new Key(22.4, Y + 2.6, 570.6, 6.5, ATBAR4 - 2, DAP, LIT), new Key(14.7, Y + 3, 579.4, 8, CAKE4 - 2, MICCALL, LIT), new Key(14.6, Y + 3, 580.0, 7.5, DAP, CAKE4, LIT), new Key(16.4, Y + 3.4, 575.4, 5.5, DAP, CAKE4, new float[]{2.4F, 1.9F, 1.5F}), new Key(13.6, Y + 2.2, 564.5, 6, SLIME_IN - 2, SLIME_IN + 90, MOON),
             // outside
             new Key(30, Y + 16, 540, 60, OUT4 - 4, CAVE, MOON), new Key(30, Y + 16, 540, 60, POLE_UP - 6, BURST4 + 6, MOON), new Key(34, Y + 30, 506, 44, OUT4 - 4, BURST4 + 6, new float[]{3.4F, 2.1F, 4.2F}), new Key(27.4, Y - 6, 561, 6, STRAWS - 14, HI4, new float[]{0.7F, 0.8F, 0.95F}), new Key(25.4, Y - 7, 557, 3.4, STRAWS - 14, HI4, new float[]{2.4F, 2.7F, 3.2F}), new Key(42.3, Y - 56, 560, 12, EYE4 - 14, CHORUS1, MOON),
             // the song's
@@ -150,7 +151,15 @@ public final class Show {
             // the picture: a flash's worth of light on every one of them
             new Key(13.5, Y + 4.4, 599.5, 9, LENS, END, new float[]{0.5F, 0.46F, 0.4F}), new Key(13.5, Y + 5, 606, 16, LENS, END, new float[]{0.34F, 0.31F, 0.28F}));
 
+    /** Everything goes dark for one stroke of a sword, and comes slowly back: 1, but for then. */
+    static float stroke(float t) { return Math.max(0.05F, 1 - ramp(t, SLASH4 - 11, SLASH4 - 5) * (1 - ramp(t, SLASH4 + 12, SLASH4 + 24))); }
+
     static float[] keys(Vec3 at, float t) {
+        if (t > SLASH4 - 11 && t < SLASH4 + 24) { float[] k = lamps(at, t), out = {k[0] * stroke(t), k[1] * stroke(t), k[2] * stroke(t)}; return out; }
+        return lamps(at, t);
+    }
+
+    private static float[] lamps(Vec3 at, float t) {
         float[] c = new float[3];
         for (Key k : KEYS) {
             if (t < k.from || t >= k.to) continue;
@@ -162,6 +171,7 @@ public final class Show {
 
     /** How lit something is by where it stands: {r, g, b}, multiplied over its ordinary light. */
     public static float[] light(Vec3 at, float t) {
+        if (t > SLASH4 - 11 && t < SLASH4 + 24 && at.z >= FinaleSet.VENUE_Z0) { float k = stroke(t); return new float[]{k, k, k}; }
         if (t < DIM || at.z < FinaleSet.VENUE_Z0 || t >= END) return WHITE;
         if (at.z >= 599.6) {
             float k = stage(t);

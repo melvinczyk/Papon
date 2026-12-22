@@ -125,8 +125,7 @@ public final class Bosses {
         for (Said l : SAID) if (l.who().equals("helvar")) talk += talk(t, l.at(), l.ticks());
         // Orion at his table: he sees who it is; looks down for the apology; his own drink pushed over with one finger; they drink
         double sees = w(t, SEAT + 22, SEAT + 40, SLIDE + 44, SLIDE + 48), sorry = w(t, APOLOGY - 14, APOLOGY + 6, OWEME - 4, OWEME + 14), slide = w(t, SLIDE - 6, SLIDE + 8, SLIDE + 20, SLIDE + 34);
-        // the ledger turned round for Maledictus: a shoulder into it, and that is all (his hands and eyes are Rigs')
-        double write = 0, turn = w(t, TURNED - 6, TURNED + 3, TURNED + 8, TURNED + 24), debt = w(t, DEBT - 20, DEBT - 8, DAP - 2, DAP), hope = w(t, PAID4 + 40, PAID4 + 50, LAST4 + 6, LAST4 + 16), scratch = write * Math.sin(t * 0.9), lamp = 0, start = 0;
+        double write = 0, turn = 0, debt = 0, hope = w(t, PAID4 + 40, PAID4 + 50, LAST4 + 6, LAST4 + 16), scratch = write * Math.sin(t * 0.9), lamp = 0, start = 0;
         // the arm wrestle (his hands are Rigs'): a shoulder into it, his eyes on his ledger; one look up at who it is, and back; and down at him on the floor, when he asks
         double grip = w(t, bout.lock() - 16, bout.lock() - 4, bout.slam() + 2, bout.slam() + 12), glance = w(t, bout.page() - 26, bout.page() - 20, bout.page() - 13, bout.page() - 7), reads = w(t, bout.lock() - 14, bout.lock() - 2, bout.asks() + 1, bout.asks() + 8) * (1 - glance), him = Math.max(glance, w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110)), down = w(t, bout.slam() - 9, bout.slam(), bout.slam() + 6, bout.slam() + 20);
         // told off by Ignis: his head comes round; and he laughs with him, once, without a sound

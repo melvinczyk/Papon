@@ -196,8 +196,8 @@ class Between:
         return self.near.at(field)
 
     def box(self):
-        (a, b), (c, d) = self.four[1].box(), self.four[2].box()
-        return np.minimum(a, c), np.maximum(b, d)
+        a, b = self.four[1].box(), self.four[2].box()
+        return np.concatenate([np.minimum(a[:3], b[:3]), np.maximum(a[3:], b[3:])])
 
     def __len__(self):
         return 5

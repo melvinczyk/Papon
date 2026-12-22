@@ -186,8 +186,9 @@ public final class Rigs {
                 hand(p, true, 0.2, 0.84 - 0.05 * s, 0.12 - 0.42 * s, 0.3);
                 hand(p, false, 0.2, 0.84 + 0.05 * s, 0.12 + 0.42 * s, 0.3);
             }
-            case "sit", "sittalk", "sitlisten", "sad", "sitpat" -> {
+            case "sit", "sittalk", "sitlisten", "sad", "sitpat", "sitdrink" -> {
                 // down onto it: a look back, the weight goes, and the chair takes it
+                if (!does.equals("sit") && !does.equals("sad")) u += 60;                                  // on it already
                 double down = ramp(u, 2, 13), hit = u > 11 ? Math.exp(-(u - 11) * 0.28) * Math.sin((u - 11) * 0.8) : 0;
                 p[SIT] = down; p[DOWN] = 0.9 * hit; p[AHEAD] = 1.5 * down; p[ASIDE] = 0; p[ROLL] = 1.4 * slow; p[YAW] = 2.5 * slow;
                 p[PITCH] = 20 * window(u, 0, 6, 9, 17) + 5 * ramp(u, 9, 17) + 1.2 * breath + 4 * hit;
@@ -195,6 +196,12 @@ public final class Rigs {
                 hand(p, true, 0.05, 0.62, 0.6, 0.55);           // on his knees
                 hand(p, false, 0.05, 0.62, 0.62, 0.55);
                 if (does.equals("sittalk")) gesture(p, u, t);
+                if (does.equals("sitdrink")) {
+                    // what is slid to him: a look at it; his hand round it; up, his head back, all of it; and down
+                    double v = u - 60, r = window(v, 8, 19, 78, 90), up = window(v, 34, 45, 66, 78), gulp = up * Math.max(0, Math.sin((v - 45) * 0.9));
+                    p[HP] = 3 + 16 * r * (1 - up) - 30 * up - 4 * gulp; p[HY] = 0; p[HR] = 0; p[PITCH] += 9 * r * (1 - up) - 8 * up;
+                    hand(p, true, Mth.lerp(up, Mth.lerp(r, 0.05, -0.08), -0.36), Mth.lerp(up, Mth.lerp(r, 0.62, 0.42), -0.2), Mth.lerp(up, Mth.lerp(r, 0.6, 0.86), 0.62), Mth.lerp(up, 0.55, 1.0));
+                }
                 if (does.equals("sitlisten")) { p[PITCH] += 6; p[HR] = 9 + 2 * slow; p[HY] = 4 * slow; p[HP] = 2 + 6 * Math.max(0, Math.sin(u * 0.16)) * ramp(Math.sin(u * 0.045 + 1), 0.2, 0.6); }
                 if (does.equals("sad") || does.equals("sitpat")) {
                     // his head in what happened to him, both arms on his knees; a sigh now and then goes through all of it
@@ -216,6 +223,13 @@ public final class Rigs {
                 feet(p, 1.4, 5.2, 1.4, 5.8);
                 p[FRU] = 5.2; p[FLU] = 5.6;
                 hand(p, true, -0.05, 0.42, 0.72, 0.9); hand(p, false, -0.05, 0.42, 0.72, 0.9);
+            }
+            case "pull" -> {
+                // a chair by its back: down to it, a hand on it, and his weight goes back with it
+                double k = ramp(u, 0, 5) * (1 - ramp(u, 13, 18)), go = ramp(u, 4, 12);
+                p[PITCH] = 15 * k - 5 * go * k; p[HP] = 14 * k; p[HY] = -20 * k; p[YAW] = -10 * k; p[AHEAD] = 1.2 * k - 2.2 * go * k;
+                feet(p, 1.2, 3 * k, 1.2, -4 * k);
+                hand(p, true, Mth.lerp(k, 0.2, 0.42), Mth.lerp(k, 0.9, 0.62), Mth.lerp(k, 0.16, 0.62 - 0.22 * go), 0.5);
             }
             case "flinch" -> {
                 // back from something swung over the front row, an arm up before his face; and down again when it has gone by
@@ -465,7 +479,6 @@ public final class Rigs {
             Posed p = posed(who, t);
             List<Placed> parts = p.body.place(p.root);
             if (who.equals("hydra")) straws(p, Rope.who(who).act(t), parts);
-            if (who.equals("enforcer")) finger(p, bout(), t, parts);
             float light = Show.level(p.at.add(0, 1.4, 0), t);
             out.add(new Drawn(who, p.at, parts, light, 0xFFFFFF, 1));
             if (who.equals("hydra") && Rope.who(who).act(t).anim().equals("drink")) out.add(cup(p, Rope.who(who).act(t), light));
@@ -512,7 +525,7 @@ public final class Rigs {
         public float sat() { return slam + 15; }
         /** Shakes his head, two and a half times, like a wet dog; then a hand to it. */
         public float shakes() { return slam + 25; }
-        /** Up at Helvar, one finger. */
+        /** Up at Helvar. */
         public float looks() { return asks - 7; }
     }
 
@@ -565,8 +578,8 @@ public final class Rigs {
         double fling = window(t, b.slam + 1, b.slam + 8, b.sat() - 3, b.sat() + 2), prop = ramp(t, b.sat() - 3, b.sat() + 2);
         hand(p, false, Mth.lerp(fling, 0.45, 0.85), Mth.lerp(fling, 0.75, -0.4), Mth.lerp(fling, 0.2, 0.3), 0.6);
         if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.5), Mth.lerp(prop, p[LD], 0.84), Mth.lerp(prop, p[LA], -0.22), 0.6);
-        // the right one: in his lap; one finger
-        hand(p, true, Mth.lerp(look, 0.12, 0.42), Mth.lerp(look, 0.74, -0.42), Mth.lerp(look, 0.42, 0.6), Mth.lerp(look, 0.7, 0.9));
+        // the right one: in his lap; and open, a little, when he asks (2026-12-22, the user: "Dont have the enforcer stick up his finger")
+        hand(p, true, Mth.lerp(look, 0.12, 0.34), Mth.lerp(look, 0.74, 0.55), Mth.lerp(look, 0.42, 0.6), Mth.lerp(look, 0.7, 0.6));
         if (fling > 0 && t < b.sat()) hand(p, true, Mth.lerp(fling, p[RO], 0.75), Mth.lerp(fling, p[RD], 0.2), Mth.lerp(fling, p[RA], 0.5), 0.6);
         // his feet: braced on the stool, one behind the other; off it; out before him on the floor
         double air = window(f, 0.02, 0.35, 0.75, 1), out = ramp(f, 0, 0.7);
@@ -603,15 +616,6 @@ public final class Rigs {
         // up at him, and round enough to the picture to be seen asking
         if (look > 0) gaze(me, "head", b.top.add(2.6, 2.3 - 0.5 * speaks("enforcer", t), -1.9), look, 9);
         return me;
-    }
-
-    /** One finger: his model has a fist. */
-    private static final Puppet.Part FINGER = Puppet.plain("enforcer/finger", 0xA79C94, false, -1.1F, -6.2F, -1.1F, 1.1F, 0, 1.1F);
-
-    static void finger(Posed me, Bout b, float t, List<Placed> out) {
-        double k = ramp(t, b.looks() - 2, b.looks() + 4);
-        if (k <= 0 || !Rope.who("enforcer").act(t).anim().equals("wrestle")) return;
-        out.add(new Placed(FINGER, new Matrix4f(me.root).translate(me.body.at("right_fore", 0, 5.6, 0).add(0, -1.5F, 0)).rotateZ((float) (0.12 + 0.16 * speaks("enforcer", t))).scale(1, (float) k, 1)));
     }
 
     /** His head turned until he looks at something in the world: by {@code k}, on one side by {@code tilt} degrees. */
@@ -681,7 +685,6 @@ public final class Rigs {
             double him = Math.max(window(t, b.lock + 2, b.lock + 10, b.lock + 17, b.lock + 26) * 0, window(t, b.asks + 4, b.asks + 13, b.asks + 90, b.asks + 110));
             gaze(me, "head", ledger(b, t).at().add(0, 0.05, 0).lerp(b.lands().add(0, 1.2, 0), him), free, 0);
         }
-        turnledger(me, t);
         iou(me, t);
         double pic = a.anim().equals("photo") ? smooth((t - a.since()) / 10) : 0;
         if (pic > 0) {
@@ -692,23 +695,6 @@ public final class Rigs {
             me.body.reach("arm_L", "fore_L", FIST, new Vector3f(sl).add(8, 46, 4), new Vector3f(0.8F, 0, 0.6F), false, pic);
         }
         return pictured(me, a, 0, 0);
-    }
-
-    /**
-     * Somebody bends over his ledger to see what he owes (DEBT): Helvar reads on; his right hand pushes the open book round (TURNED: Room moves it) so that the other one can read it, his eyes
-     * still down; and he folds his hands, and waits. He never looks up.
-     */
-    private static void turnledger(Posed me, float t) {
-        double on = window(t, Ofrenda.DEBT - 20, Ofrenda.DEBT - 8, Ofrenda.DAP - 2, Ofrenda.DAP);
-        if (on <= 0) return;
-        double push = ramp(t, Ofrenda.TURNED - 4, Ofrenda.TURNED), round = smooth(ramp(t, Ofrenda.TURNED, Ofrenda.TURNED + 14)), fold = ramp(t, Ofrenda.TURNED + 11, Ofrenda.TURNED + 25), a = Math.toRadians(-100 * Math.min(round, 0.8)), breath = 0.012 * Math.sin(t * 0.055);
-        Vec3 table = Room.TABLE.add(0, 1.425, 0), book = table.add(-0.1 + 0.75 * round, 0, -0.25 + 0.3 * round);
-        // outside its near edge, going round with it
-        double x = -0.7, z = -0.1;
-        Vec3 edge = book.add(x * Math.cos(a) + z * Math.sin(a), 0.3, -x * Math.sin(a) + z * Math.cos(a)), rest = table.add(-0.84, 0.3, -0.42);
-        me.body.reach("arm_R", "fore_R", FIST, me.model(rest.lerp(edge, push).lerp(table.add(-0.27, 0.32 + breath, -0.6), fold)), new Vector3f(-1, 0.7F, 0.3F), false, on);
-        me.body.reach("arm_L", "fore_L", FIST, me.model(table.add(1.15, -0.2, -0.95).lerp(table.add(0.33, 0.33 + breath, -0.58), fold)), new Vector3f(1, 0.7F, 0.3F), false, on);
-        gaze(me, "head", table.add(-0.1, 0, -0.2).lerp(table.add(0.05, 0.1, -0.35), fold), on, 0);
     }
 
     /** The bar's end (PAID4), who he asks, and when: behind his back; out and round with a flourish, and open; a lick of the finger; one page; and he looks up over it. */

@@ -24,6 +24,9 @@ CARD = {'g_card': ([(0.12, -70), (0.34, 180), (0.62, 180), (0.92, 360)], [(0.05,
         'g_card_over': ([(0.2, 0), (0.42, 180), (0.88, 180), (1.1, 360)], [(0, 1)], []), 'g_card_huh': ([], [(0, 1), (0.3, 0.7), (0.95, 0.7), (1.25, 1)], []),
         'g_card_shake': ([], [(0, 1), (0.22, 0.6), (1.5, 0.6)], [(0.02, 0), (0.2, 180), (1.3, 180), (1.5, 360)]), 'g_card_laugh': ([], [(0, 0.6), (0.2, 0.5), (1.4, 0.5), (1.8, 0.9)], []),
         'g_card_lower': ([], [(0, 0.9), (0.8, 0.9)], [])}
+# in both his fists (seconds, how much): hung between them, tipped back to his eyes
+BOTH = {'g_card': [(0.7, 0), (0.95, 1)], 'g_card_near': [(0, 1)], 'g_card_over': [(0, 1)], 'g_card_huh': [(0, 1), (0.25, 0), (1.05, 0), (1.3, 1)], 'g_card_shake': [(0, 1)],
+        'g_card_laugh': [(0, 1), (0.2, 0), (1.2, 0), (1.45, 1)], 'g_card_lower': [(0.6, 1), (0.95, 0)]}
 HANG = {'g_card_lower': [(0.7, 0), (1.45, 1)]}                             # let hang from a lowered fist (seconds, how much), its writing out
 CARD_GRIP = (-10.5, 1.6, -1.0)   # in the right fist, by its edge
 EYES = (0.0, 17.0, 14.0)           # where the sheet faces (geo px, his body): behind his eyes, so it stands half open to the room beside his face and not edge on
@@ -79,6 +82,22 @@ def held_card(rig, clip, secs, M=None):
         face = mat(q / np.linalg.norm(q))
         hold = HOLD * (1 - h) + np.array([-2.0, -4.5, 1.5]) / 16 * h
     turn = np.radians(np.interp(secs, *zip(*keys))) if keys else 0
+    centre, two = at + face @ hold, float(np.interp(secs, *zip(*BOTH[clip]))) if clip in BOTH else 0
+    if two > 0:
+        n = A.MIR @ M[rig.index['fore_l']] @ A.MIR
+        q = (n[:3] @ np.array([CARD_GRIP[0], CARD_GRIP[1], CARD_GRIP[2], 1])) * SCALE / 16
+        b = A.MIR @ M[rig.index['body']] @ A.MIR
+        up, back = b[:3, 1] / np.linalg.norm(b[:3, 1]), b[:3, 2] / np.linalg.norm(b[:3, 2])
+        z = (b[:3] @ np.array([0, 19.5, -8, 1])) * SCALE / 16 - (at + q) / 2
+        z = z / np.linalg.norm(z) + 0.8 * back
+        z /= np.linalg.norm(z)
+        y = up - z * (up @ z)
+        y /= np.linalg.norm(y)
+        flat = np.stack([np.cross(y, z), y, z], 1)
+        q0, q1 = quat(face), quat(flat)
+        g = q0 * (1 - two) + (q1 if q0 @ q1 >= 0 else -q1) * two
+        face = mat(g / np.linalg.norm(g))
+        centre = centre * (1 - two) + ((at + q) / 2 + flat[:, 1] * 0.17) * two
     # turned about the sheet's middle: it goes round between his fingers and ends in them by its other edge
     c, s = np.cos(turn), np.sin(turn)
     spin = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
@@ -87,7 +106,7 @@ def held_card(rig, clip, secs, M=None):
         spin = np.array([[np.cos(r), -np.sin(r), 0], [np.sin(r), np.cos(r), 0], [0, 0, 1]]) @ spin
     out = np.eye(4)
     out[:3, :3] = face @ spin
-    out[:3, 3] = at + face @ (hold - spin @ CARD_MID)
+    out[:3, 3] = centre - face @ (spin @ CARD_MID)
     return out
 
 

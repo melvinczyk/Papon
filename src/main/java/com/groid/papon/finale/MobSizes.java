@@ -36,7 +36,7 @@ public final class MobSizes {
             Map.entry("block_factorys_bosses:kraken_tentacle", new double[]{1.28, 5.10, 21.99, -0.60, 3.91}),
             Map.entry("realmrpg_demons:ancient_demon_lord", new double[]{1.10, 0.55, 3.54, 0.00, -0.34}),
             Map.entry("mutantmonsters:mutant_skeleton", new double[]{0.68, 0.28, 3.67, -0.23, 0.16}),
-            Map.entry("mutantmore:mutant_wither_skeleton", new double[]{0.53, 0.19, 4.47, -0.03, 0.01}),
+            Map.entry("mutantmore:mutant_wither_skeleton", new double[]{0.79, 0.56, 4.15, -0.01, 0.31}),
             Map.entry("fromtheshadows:nehemoth", new double[]{0.73, 0.46, 3.61, -0.02, 0.07}),
             Map.entry("twilightforest:swarm_spider", new double[]{0.27, 0.26, 0.44, -0.00, -0.03}),
             Map.entry("opposing_force:volt", new double[]{0.92, 0.42, 1.64, 0.00, 0.08}),
@@ -211,7 +211,7 @@ public final class MobSizes {
             Map.entry("fromtheshadows:bulldrogioth", new double[]{1.06, 1.72, 3.19, 0.02, 0.63}),
             Map.entry("minecraft:creeper", new double[]{0.23, 0.25, 1.68, 0.00, -0.00}),
             Map.entry("benstitans:dagonzillaevolved", new double[]{5.63, 18.01, 48.72, -0.46, -7.37}),
-            Map.entry("opposing_force:skyvern", new double[]{0.80, 5.43, 1.43, 0.00, -5.89}),
+            Map.entry("opposing_force:skyvern", new double[]{0.74, 0.88, 1.44, 0.01, -0.17}),
             Map.entry("mutantmore:mutant_jungle_zombie", new double[]{1.35, 0.66, 3.21, 0.36, 0.13}),
             Map.entry("mutantmore:mutant_frozen_zombie", new double[]{1.05, 0.50, 4.50, 0.07, 0.41}),
             Map.entry("cataclysm:royal_draugr", new double[]{0.34, 0.17, 2.59, 0.04, 0.06}),
@@ -244,7 +244,8 @@ public final class MobSizes {
             Map.entry("legendary_monsters:chorusling", new double[]{0.56, 0.25, 2.88, -0.06, -0.03}),
             Map.entry("groidcinematics:shy_guy", new double[]{0.45, 0.35, 2.32, 0.00, 0.12}),
             Map.entry("groidcinematics:kept_legionary", new double[]{0.42, 0.17, 2.46, 0.15, 0.00}),
-            Map.entry("netherman:gilded_golem", new double[]{1.22, 0.46, 4.26, 0.00, 0.04}));
+            Map.entry("netherman:gilded_golem", new double[]{1.22, 0.46, 4.26, 0.00, 0.04}),
+            Map.entry("opposing_force:skyvern_segment", new double[]{0.41, 0.41, 1.06, 0.00, 0.03}));
 
     /** Its drawn body, or the given one when it was never captured. */
     public static double[] of(String id, double hx, double hz, double h) { return DRAWN.getOrDefault(id, new double[]{hx, hz, h, 0, 0}); }

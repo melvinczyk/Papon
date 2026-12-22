@@ -85,7 +85,7 @@ public final class Rope {
             Act a = at.apply(t);
             if (Room.dances(name, id, a, t)) a = a.doing("party", Room.danceFrom(name, t));
             // the queue makes way for whoever is too big for the door (Room.looksIn)
-            return a.shown() && a.at().y > Y - 4 && a.at().z < FinaleSet.VENUE_Z0 && a.at().z > 556 && a.at().x > 21 && a.at().x < 31 && Room.looksIn(t)
+            return a.shown() && (Room.cleared(name, a.at(), t) || a.at().y > Y - 4 && a.at().z < FinaleSet.VENUE_Z0 && a.at().z > 556 && a.at().x > 21 && a.at().x < 31 && Room.looksIn(t))
                     ? new Act(a.at(), a.yaw(), a.headYaw(), a.headPitch(), false, a.anim(), a.since(), a.walk(), a.pitch(), a.roll(), a.size(), a.k()) : a;
         }
     }
@@ -236,7 +236,7 @@ public final class Rope {
     /** The bouncers' heads: they look at each other, down at him, then (both at once, deadpan) to the back of the line. */
     private static Act bouncer(boolean east, float t) {
         // whatever hopped in at SLIME_IN had to get past them first
-        if (t >= Room.cut(BOOM + 20)) return Act.still(east ? new Vec3(16.0, Y, 563.5) : new Vec3(11.3, Y, 563.7), east ? -48F : 28F, t < DEBT).doing(east ? "dead2" : "dead", BOOM);
+        if (t >= Room.cut(BOOM + 20)) return Act.still(east ? new Vec3(16.0, Y, 563.5) : new Vec3(11.3, Y, 563.7), east ? -48F : 28F, t < GUARD4).doing(east ? "dead2" : "dead", BOOM);
         Act a = east ? carrier(t) : Act.still(BOUNCER_W, 180F, on(t));
         float side = east ? 1F : -1F;
         double each = OfrendaBlocking.Cam01.window(t, LOOKAT, LOOKAT + 6, LOOKAT + 16, LOOKAT + 22);

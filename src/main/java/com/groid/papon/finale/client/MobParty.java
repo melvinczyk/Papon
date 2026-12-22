@@ -10,11 +10,11 @@ import java.util.Map;
 import static com.groid.papon.finale.client.MobMoves.*;
 
 /** The acts of the fifth draft's gags (docs/FINALE_HANDOFF.md §0, the user's 20 notes and their picks): the axe in everybody's way, the cake, the stolen arm, the conga line, the coat check, the robot. */
-final class MobParty {
+public final class MobParty {
     private MobParty() {}
 
     /** Who comes to look at a cake or a creeper: on two legs; and on four. */
-    static final String[] GUESTS = {"twilightforest:kobold", "twilightforest:redcap", "enemyexpansion:goblin", "realmrpg_demons:chort", "alexscaves:underzealot", "twilightforest:skeleton_druid", "alexscaves:gingerbread_man", "realmrpg_demons:imp_guard"},
+    public static final String[] GUESTS = {"twilightforest:kobold", "twilightforest:redcap", "enemyexpansion:goblin", "realmrpg_demons:chort", "alexscaves:underzealot", "twilightforest:skeleton_druid", "alexscaves:gingerbread_man", "realmrpg_demons:imp_guard"},
             BEASTS = {"enemyexpansion:meature", "alexsmobs:raccoon", "alexsmobs:capuchin_monkey", "twilightforest:helmet_crab", "alexsmobs:roadrunner"};
 
     // ------------------------------------------------------------------ in the way
