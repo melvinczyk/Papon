@@ -126,13 +126,13 @@ public final class Bosses {
         // Orion at his table: he sees who it is; looks down for the apology; his own drink pushed over with one finger; they drink
         double sees = w(t, SEAT + 22, SEAT + 40, SLIDE + 44, SLIDE + 48), sorry = w(t, APOLOGY - 14, APOLOGY + 6, OWEME - 4, OWEME + 14), slide = w(t, SLIDE - 6, SLIDE + 8, SLIDE + 20, SLIDE + 34);
         // the ledger, until the lamp: a look at it, back to his page; and at it again, much faster; then he looks away from it, and stays so
-        double write = w(t, LAMP - 20, LAMP - 10, LAMP_UP - 7, LAMP_UP + 3), scratch = write * Math.sin(t * 0.9), lamp = Math.max(w(t, LAMP_UP - 5, LAMP_UP + 4, LAMP_UP + 9, LAMP_UP + 15), w(t, WASLAMP - 6, WASLAMP - 2, LAMP_EYES - 14, LAMP_EYES - 2)), start = w(t, WASLAMP - 6, WASLAMP - 2, WASLAMP + 1, WASLAMP + 14);
+        double write = w(t, DEBT - 20, DEBT - 10, TURNED - 7, TURNED + 3), scratch = write * Math.sin(t * 0.9), lamp = 0, start = 0;
         // the arm wrestle (his hands are Rigs'): a shoulder into it, his eyes on his ledger; one look up at who it is, and back; and down at him on the floor, when he asks
         double grip = w(t, bout.lock() - 16, bout.lock() - 4, bout.slam() + 2, bout.slam() + 12), glance = w(t, bout.page() - 26, bout.page() - 20, bout.page() - 13, bout.page() - 7), reads = w(t, bout.lock() - 14, bout.lock() - 2, bout.asks() + 1, bout.asks() + 8) * (1 - glance), him = Math.max(glance, w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110)), down = w(t, bout.slam() - 9, bout.slam(), bout.slam() + 6, bout.slam() + 20);
         // told off by Ignis: his head comes round; and he laughs with him, once, without a sound
         double told = w(t, BOX4 - 6, BOX4 + 10, HORNS5 + 40, HORNS5 + 60), ha = w(t, MIRTH, MIRTH + 8, MIRTH + 34, MIRTH + 48);
         // the end of the night: the ledger shut
-        double shut = w(t, PAID4 - 1, PAID4 + 6, LAST4, LAST4 + 10), off = 0, away = w(t, LAMP_EYES - 14, LAMP_EYES - 2, MICCALL, MICCALL + 20);
+        double shut = w(t, PAID4 - 1, PAID4 + 6, LAST4, LAST4 + 10), off = 0, away = 0;
         double pic = t >= LENS ? 1 : 0;
         return switch (b) {
             case "chest" -> Turn.of(1.1 * breath - 6 * start + 4 * sorry + 7 * write + 22 * grip + 3 * down + 5 * shut - 4 * ha, 2.5 * idle * (1 - grip) - 24 * grip + 6 * down, 2 * down);

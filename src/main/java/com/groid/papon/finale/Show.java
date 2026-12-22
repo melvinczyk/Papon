@@ -128,7 +128,7 @@ public final class Show {
     /** A lamp of its own over a gag on the floor, for as long as the cut to it: a soft ball of light. */
     public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
 
-    private static final float[] WARM = {0.68F, 0.52F, 0.34F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.8F, 0.56F, 0.62F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
+    private static final float[] WARM = {0.68F, 0.52F, 0.34F}, LIT = {1.0F, 0.82F, 0.62F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.8F, 0.56F, 0.62F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
     /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
     private static final float[] HALL = {0.42F, 0.36F, 0.29F};
     public static final List<Key> KEYS = List.of(
@@ -138,15 +138,15 @@ public final class Show {
             new Key(12, Y + 3.4, 594.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(20, Y + 3.4, 592.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(9.6, Y + 2, 597.6, 4.5, TRIO - 4, NETHERITE - 6, WARM), new Key(5.4, Y + 3, 599, 6, NETHERITE - 6, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
             new Key(13.6, Y + 3, 568, 9, BACK4 - 2, BACK4 + 60, MOON), new Key(13.6, Y + 4, 590, 10, BACK4 + 30, ANN_GO, WARM), new Key(13.5, Y + 3, 597.5, 8, BACK4 + 60, ANN_GO, WARM),
             // the party's scenes
-            new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(4.8, Y + 3.2, 575.4, 7, SEAT, GROUP, WARM), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, LAMP, WARM), new Key(4.8, Y + 3.2, 575.6, 7, LAMP, MICCALL, WARM),
+            new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(4.8, Y + 3.2, 575.4, 7, SEAT, GROUP, WARM), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, DEBT, WARM), new Key(5.4, Y + 3.2, 575.6, 7, DEBT, DAP, LIT), new Key(14.6, Y + 3, 580.0, 7.5, DAP, MICCALL, LIT), new Key(13.6, Y + 2.2, 564.5, 6, SLIME_IN - 2, SLIME_IN + 90, MOON),
             // outside
             new Key(30, Y + 16, 540, 60, OUT4 - 4, CAVE, MOON), new Key(30, Y + 16, 540, 60, POLE_UP - 6, BURST4 + 6, MOON), new Key(30, Y + 34, 512, 46, OUT4 - 4, BURST4 + 6, new float[]{1.5F, 1.8F, 2.3F}), new Key(27.4, Y - 6, 561, 6, STRAWS - 14, HI4, new float[]{0.7F, 0.8F, 0.95F}), new Key(25.4, Y - 7, 557, 3.4, STRAWS - 14, HI4, new float[]{2.4F, 2.7F, 3.2F}), new Key(42.3, Y - 56, 560, 12, EYE4 - 14, CHORUS1, MOON),
             // the song's
             new Key(15.6, Y + 4, 586, 8.5, BOOTH4, HORNS4, PARTY), new Key(4.5, Y + 2.2, 575, 6.5, WRESTLE4, BOWL4, WARM), new Key(12, Y + 2.4, 585.2, 7, BOWL4, STRIKE + 12, PARTY), new Key(22, Y + 2.4, 585.2, 6, BOWL4, EYE4, PARTY),
             new Key(14.6, Y + 3, 579.4, 8, HYDRA4, CHICKEN4, WARM), new Key(-3, Y + 2.2, 585, 6.5, CHICKEN4, HOLA, WARM),
             new Key(13.5, Y + 3, 594.5, 5.5, CAVE + 20, TORCH, COLD), new Key(13.0, Y + 2.8, 595.4, 9, TORCH, BURST4, new float[]{0.62F, 0.44F, 0.22F}), new Key(14.4, Y + 2.6, 576.4, 7, GATE4, HORNS5, WARM),
-            new Key(19.4, Y + 3, 590.6, 8, SOB, RIDE4, new float[]{0.6F, 0.7F, 0.85F}), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY), new Key(27.6, Y + 2, 594.6, 5, BANGER4, HORNS6, new float[]{0.2F, 0.5F, 0.44F}),
-            new Key(-2.6, Y + 1.6, 570, 5, HI4, PAID4, WARM), new Key(13.5, Y + 3, 594, 6, SMILE4 - 8, LENS, WARM),
+            new Key(19.4, Y + 3, 590.6, 8, SOB, SKYV, new float[]{0.6F, 0.7F, 0.85F}), new Key(12, Y + 4, 586, 10, SKYV, BIGS, LIT), new Key(13.4, Y + 3, 582, 9, BIGS, RIDE4, LIT), new Key(14.6, Y + 2.8, 579.4, 7, HOLDIN, AIR4, LIT), new Key(14.6, Y + 2.8, 579.6, 7, RIBS4, SOLO4, LIT), new Key(32.4, Y + 2.4, 570.6, 5.5, PAID4, LAST4, LIT), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY), new Key(27.6, Y + 2, 594.6, 5, BANGER4, HORNS6, new float[]{0.2F, 0.5F, 0.44F}),
+            new Key(-2.6, Y + 1.6, 570, 5, HI4, PAID4, WARM), new Key(13.5, Y + 3, 594, 6, SQUEEZE, LENS, WARM),
             // the picture: a flash's worth of light on every one of them
             new Key(13.5, Y + 4.4, 599.5, 9, LENS, END, new float[]{0.5F, 0.46F, 0.4F}), new Key(13.5, Y + 5, 606, 16, LENS, END, new float[]{0.34F, 0.31F, 0.28F}));
 
