@@ -207,6 +207,20 @@ DIRECTION = {
                             'you, a delicious pause, then the last words dropped low with a smile.' % STAR),
     'crushed': ('animated', NATURAL + 'You are %s, finding out in front of everybody that they did not come for you: a tiny, puzzled, '
                             'heartbroken question, clearly voiced.' % STAR),
+    # (2026-12-22, the user's notes on draft 2)
+    'overjoyed': ('excited', NATURAL + 'You are %s, bursting through the doors of the greatest party of your life with your arms flung wide: '
+                             'a huge, overjoyed greeting BELLOWED to the whole room, laughing with delight, the last vowel held long and '
+                             'proud, ringing off the walls.' % STAR),
+    'cracking': ('animated', NATURAL + 'You are %s, reading in front of a packed room that tonight is not about you: a stunned, wounded '
+                             'question, the voice climbing and cracking on the last word as your heart breaks.' % STAR),
+    'heartfelt': ('animated', NATURAL + 'You are %s, looking at four old friends and swallowing your pride: a breath, then quiet, low, warm and '
+                              'completely sincere, no show in it at all, leaning gently on "is".' % STAR),
+    'relishing': ('excited', NATURAL + 'You are %s, at the microphone of a packed arena, introducing the drummer like a boxing-ring announcer: '
+                             'huge and thrilled at first, then dropping low and wicked, relishing every word of the weapon they are all too '
+                             'familiar with, a pause, and then his name ROARED at the top of your voice, long and proud.' % STAR),
+    'scandalised': ('excited', NATURAL + 'You are %s, at the microphone of a packed arena, introducing the singer like a boxing-ring announcer: '
+                               'huge and proud at first, then turning on the bass player with a scandalised, outraged accusation, and then the '
+                               'name ROARED at the top of your voice, long and proud.' % STAR),
     'suave': ('animated', NATURAL + 'You are %s, sliding up to two ladies at a bar, sure that you are irresistible: low, velvety, purring '
                           'and slow, an eyebrow raised, the last word trailing off like silk.' % STAR),
     'fond': ('animated', NATURAL + 'You are %s, sharing a drink with an old enemy who has become a friend: tired, warm and amused, a '
@@ -668,14 +682,15 @@ LINES = {
     'finale_notable': ("For the record... you were VERY notable.", 'grudging'),
     'finale_holddrink': ("Hold my drink.", 'scheming'),
     # the show (2026-12-21, the user: he "greets people and stuff", then he announces the band: "these were the 4 main players in the whole game")
-    'finale_greet1': ("Buenas noches! Please, don't get up!", 'greeting'),
+    'finale_greet1': ("BUENAS NOCHES!", 'overjoyed'),
     'finale_greet3': ("And YOU! ...I have no idea who you are. Thank you for coming!", 'greeting'),
     'finale_ann_one': ("You all came back from the dead tonight... for ONE reason.", 'teasing'),
-    'finale_ann_not': ("...It's not me?", 'crushed'),
-    'finale_ann_mex': ("On the drums! Helvar knocked him down EIGHT times... and he got up NINE! MYSTERIOUS MEX!", 'ringmaster'),
+    'finale_ann_not': ("...It's not ME?", 'cracking'),
+    'finale_ann_night': ("...Well. It IS their night.", 'heartfelt'),
+    'finale_ann_mex': ("On the drums! He lives in a CAVE! And he brought a weapon you are ALL too familiar with... MYSTERIOUS MEX!", 'relishing'),
     'finale_ann_zero': ("On the bass! He dug up half the Nether, and beat everyone who lived in it... ZERO BARBECUE!", 'ringmaster'),
     'finale_ann_blind': ("On lead guitar! He died FOUR HUNDRED times... and he NEVER stayed down! BLIND HUSTLER!", 'ringmaster'),
-    'finale_ann_melvin': ("And on the microphone! He's beaten the Wither TWENTY-ONE times! And ONE time, he lost... to a ZOMBIE... MELVIN!", 'ringmaster'),
+    'finale_ann_melvin': ("And on the microphone! He's the one who built Zero's HOUSE! And Zero has NEVER paid rent! MELVIN!", 'scandalised'),
     'finale_ann_go': ("They beat every single one of you... and you came ANYWAY! Make some NOISE!", 'ringmaster'),
     'finale_backup': ("Every star needs a backup singer.", 'smug'),
     'finale_forme': ("...For me?", 'touched'),
@@ -759,10 +774,13 @@ SPOKEN = {
     'finale_venue': "Now that... is a venue.",
     'finale_wait': "Fine! I'll wait.",
     'finale_onedance': "I kept the world warm for ten thousand years... and I can't get one dance.",
-    'finale_ann_mex': "On the drums! Helvar knocked him down eight times... and he got up nine! Mysterious Mex!",
+    'finale_greet1': "Buenaas nocheees!!",
+    'finale_ann_not': "...It's not... me?!",
+    'finale_ann_night': "...Well. It is their night.",
+    'finale_ann_mex': "On the drums! He lives in a cave! And he brought a weapon you are all too familiar with... Mysterious Mex!",
     'finale_ann_zero': "On the bass! He dug up half the Nether, and beat everyone who lived in it... Zero Barbecue!",
     'finale_ann_blind': "On lead guitar! He died four hundred times... and he never stayed down! Blind Hustler!",
-    'finale_ann_melvin': "And on the microphone! He's beaten the Wither twenty-one times! And one time, he lost... to a zombie... Melvin!",
+    'finale_ann_melvin': "And on the microphone! He's the one who built Zero's house! And Zero has never paid rent! Melvin!",
     'finale_ann_go': "They beat every single one of you... and you came anyway! Make some noise!",
     'finale_getup': "Amigos! What are you waiting for? Get up here!",
     'intro': "Nobody sees my bald head and livs to tell!",
@@ -796,7 +814,8 @@ def fold(s):
 
 
 def wer(ref, hyp):
-    r, h = norm(ref), norm(hyp)
+    # (a held vowel, "nocheees", is the same word as "noches")
+    r, h = ([re.sub(r'(.)\1+', r'\1', w) for w in norm(x)] for x in (ref, hyp))
     d = list(range(len(h) + 1))
     for i in range(1, len(r) + 1):
         prev, d[0] = d[0], i
@@ -867,6 +886,18 @@ def cut_reference(span):
                            '-ac', '1', '-ar', '24000', '-f', 'wav', 'pipe:1'], capture_output=True, check=True).stdout
 
 
+def batch_of(lines, more=False):
+    """What voice_modal.clone is asked for these lines: (the takes known so far, how many of each line are kept, the batch)."""
+    meta = json.load(open(meta_path(), encoding='utf-8')) if os.path.exists(meta_path()) else {}
+    have = {k: len(meta[k]['takes']) if more and k in meta else 0 for k in lines}
+    batch = [dict(id=k, seed0=have[k], **signature(k)) for k in lines]
+    for k in lines:
+        if k in BOTH_REFS:
+            sig = signature(k)
+            batch.append(dict(id=k + '@', seed0=have[k], **dict(sig, ref='excited' if sig['ref'] == 'animated' else 'animated')))
+    return meta, have, batch
+
+
 def generate(lines, more=False):
     """Takes for `lines` on the GPU; saved under tools/.cache/voice/takes with what Whisper heard. With
     `more`, TAKES more takes are added to the ones a line already has (new seeds)."""
@@ -876,13 +907,7 @@ def generate(lines, more=False):
     import modal
     import voice_modal
     refs = references()
-    meta = json.load(open(meta_path(), encoding='utf-8')) if os.path.exists(meta_path()) else {}
-    have = {k: len(meta[k]['takes']) if more and k in meta else 0 for k in lines}
-    batch = [dict(id=k, seed0=have[k], **signature(k)) for k in lines]
-    for k in lines:
-        if k in BOTH_REFS:
-            sig = signature(k)
-            batch.append(dict(id=k + '@', seed0=have[k], **dict(sig, ref='excited' if sig['ref'] == 'animated' else 'animated')))
+    meta, have, batch = batch_of(lines, more)
     print('cloning %d lines x %d takes on Modal (%s)...' % (len(batch), TAKES, MODAL_PROFILE or 'active profile'))
     os.makedirs(os.path.join(CACHE, 'takes'), exist_ok=True)
     with modal.enable_output(), voice_modal.app.run():
@@ -892,33 +917,37 @@ def generate(lines, more=False):
         done = {}
         for result in voice_modal.clone.map([refs] * n, chunks, [TAKES] * n):
             done.update(result)
-        for line in [k for k in done if k.endswith('@')]:
-            done[line[:-1]] = done[line[:-1]] + done.pop(line)
-        for result in [done]:
-            for line, takes in result.items():
-                if not have[line]:
-                    for old in glob.glob(take_path(line, '*')):
-                        os.remove(old)
-                    meta[line] = dict(signature(line), takes=[])
-                for k, t in enumerate(takes, start=have[line]):
-                    uncut = False
-                    if line in PADDED:
-                        import io
-                        y, sr = soundfile.read(io.BytesIO(t['wav']), dtype='float32')
-                        said = [w for w in t.get('words', []) if norm(w[0])]
-                        # its own last word as Whisper heard it ("I'm" for "I am" moves the count), else by the count
-                        n_w, last = len(norm(fold(SPOKEN.get(line, LINES[line][0])))), norm(LINES[line][0])[-1]
-                        n_w = max([i + 1 for i, w in enumerate(said) if norm(w[0])[0].startswith(last[:4])] or [n_w])
-                        cut = cut_pad(y, sr, said, n_w)
-                        uncut = cut is None
-                        t['wav'] = wav_bytes(y if uncut else cut, sr)
-                        if len(norm(t['heard'])) > n_w:
-                            t['heard'] = ' '.join(t['heard'].split()[:n_w])
-                    with open(take_path(line, k), 'wb') as f:
-                        f.write(t['wav'])
-                    meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), 'conf': t.get('conf'),
-                                                'minconf': t.get('minconf'), 'uncut': uncut})
-                json.dump(meta, open(meta_path(), 'w'), indent=1)
+    return keep(done, meta, have)
+
+
+def keep(done, meta, have):
+    """The takes voice_modal.clone returned, written to the cache (a padded line cut at its pad) and into `meta`."""
+    for line in [k for k in done if k.endswith('@')]:
+        done[line[:-1]] = done[line[:-1]] + done.pop(line)
+    for line, takes in done.items():
+        if not have[line]:
+            for old in glob.glob(take_path(line, '*')):
+                os.remove(old)
+            meta[line] = dict(signature(line), takes=[])
+        for k, t in enumerate(takes, start=have[line]):
+            uncut = False
+            if line in PADDED:
+                import io
+                y, sr = soundfile.read(io.BytesIO(t['wav']), dtype='float32')
+                said = [w for w in t.get('words', []) if norm(w[0])]
+                # its own last word as Whisper heard it ("I'm" for "I am" moves the count), else by the count
+                n_w, last = len(norm(fold(SPOKEN.get(line, LINES[line][0])))), norm(LINES[line][0])[-1]
+                n_w = max([i + 1 for i, w in enumerate(said) if norm(w[0])[0].startswith(last[:4])] or [n_w])
+                cut = cut_pad(y, sr, said, n_w)
+                uncut = cut is None
+                t['wav'] = wav_bytes(y if uncut else cut, sr)
+                if len(norm(t['heard'])) > n_w:
+                    t['heard'] = ' '.join(t['heard'].split()[:n_w])
+            with open(take_path(line, k), 'wb') as f:
+                f.write(t['wav'])
+            meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), 'conf': t.get('conf'),
+                                        'minconf': t.get('minconf'), 'uncut': uncut})
+        json.dump(meta, open(meta_path(), 'w'), indent=1)
     return meta
 
 

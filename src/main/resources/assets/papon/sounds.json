@@ -599,5 +599,8 @@
   "voice.cast.paimon_pass": {"sounds": [{"name": "papon:voice/cast/paimon_pass"}]},
   "voice.cast.scylla_shh": {"sounds": [{"name": "papon:voice/cast/scylla_shh"}]},
   "voice.cast.maledictus_banger": {"sounds": [{"name": "papon:voice/cast/maledictus_banger"}]},
-  "voice.boss2.finale_getup": {"sounds": [{"name": "papon:voice/boss2/finale_getup"}]}
+  "voice.boss2.finale_getup": {"sounds": [{"name": "papon:voice/boss2/finale_getup"}]},
+  "voice.cast.harbinger_laser": {"sounds": [{"name": "papon:voice/cast/harbinger_laser"}]},
+  "voice.cast.harbinger_cup": {"sounds": [{"name": "papon:voice/cast/harbinger_cup"}]},
+  "voice.cast.harbinger_scan": {"sounds": [{"name": "papon:voice/cast/harbinger_scan"}]}
 }
