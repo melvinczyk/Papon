@@ -65,6 +65,19 @@ public final class Puppet {
         return new Part(id, WHITE, q, rgb, glow);
     }
 
+    /** A piece of a skin's own face, where it is painted (head space: column, row, size in pixels), standing out to {@code z}: its edges in
+     *  the colour of the pixels beside them. */
+    public static Part pixels(String id, String texture, boolean glow, int col, int row, int w, int h, float z) {
+        List<Quad> q = new ArrayList<>();
+        float x0 = col - 4, y0 = row - 8, x1 = x0 + w, y1 = y0 + h, b = -3.98F, u0 = 8 + col, v0 = 8 + row, u1 = u0 + w, v1 = v0 + h;
+        face(q, 64, 64, u0, v0, u1, v1, 0, 0, -1, x1, y0, z, x0, y0, z, x0, y1, z, x1, y1, z);
+        face(q, 64, 64, u0, v0 + 0.3F, u1, v0 + 0.6F, 0, -1, 0, x1, y0, b, x0, y0, b, x0, y0, z, x1, y0, z);
+        face(q, 64, 64, u0, v1 - 0.6F, u1, v1 - 0.3F, 0, 1, 0, x1, y1, z, x0, y1, z, x0, y1, b, x1, y1, b);
+        face(q, 64, 64, u0 + 0.3F, v0, u0 + 0.6F, v1, -1, 0, 0, x0, y0, z, x0, y0, b, x0, y1, b, x0, y1, z);
+        face(q, 64, 64, u1 - 0.6F, v0, u1 - 0.3F, v1, 1, 0, 0, x1, y0, b, x1, y0, z, x1, y1, z, x1, y1, b);
+        return new Part(id, texture, q, 0xFFFFFF, glow);
+    }
+
     // ------------------------------------------------------------------ rigs from files (tools/gen_puppets.py)
 
     public record Bone(String name, int parent, float[] pivot, float[] rot, Part part) {}

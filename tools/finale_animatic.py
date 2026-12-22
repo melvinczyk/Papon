@@ -1622,6 +1622,7 @@ def main():
     ap.add_argument('--to', dest='t1', type=float, default=None)
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--no-audio', action='store_true')
+    ap.add_argument('--crf', default='19', help='the picture\'s quality: 19 fine, 26 a third of the size (to send)')
     ap.add_argument('--no-video', action='store_true')
     ap.add_argument('--no-aa', action='store_true', help='no 2x2 supersampling (about 2x faster)')
     ap.add_argument('--clean', action='store_true', help='no tick, take and size written in the corner')
@@ -1691,7 +1692,7 @@ def main():
     if not a.no_video:
         enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
                                 '-framerate', str(a.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
-                                '-crf', '19', silent], stdin=subprocess.PIPE)
+                                '-crf', a.crf, silent], stdin=subprocess.PIPE)
     shots = []
     jobs = [(i, min(len(tl['frames']) - 1, int(round(t * rate / 20)))) for i, t in enumerate(ticks)]
     with mp.get_context('fork').Pool(a.jobs) as pool:

@@ -53,6 +53,20 @@ def env(y, pct=98):
     return np.clip(e / (np.percentile(e, pct) + 1e-9), 0, 1)
 
 
+FADE = (146.0, 188.0)      # the record fades itself out from here: the last chorus and the last hit were next to silence (2026-12-21)
+FULL = -10.0               # dB of the file: how loud the band is before it
+
+
+def unfade(x, sr):
+    """The gain that keeps the band as loud to the last hit as it was: {seconds, gain}; the last hit's own ring dies by itself."""
+    at = np.arange(FADE[0], FADE[1] + 0.01, 1.0)
+    lv = np.array([20 * np.log10(np.sqrt((x[int((t - 1.5) * sr):int((t + 1.5) * sr)] ** 2).mean()) + 1e-6) for t in at])
+    lv = np.convolve(np.pad(lv, 2, mode='edge'), np.ones(5) / 5, 'valid')
+    g = 10 ** (np.clip(FULL - lv, 0, 16) / 20)
+    g[0] = 1
+    return at, np.maximum(1, g)
+
+
 def hits(y, delta, wait=0.09, floor=0.12):
     """[time s, strength 0..1] of each attack in a band."""
     hop = 128
@@ -116,10 +130,17 @@ def main():
     bars = b[phase::4]
     q = [t for t in bars if 112 < t < 119]
     split = 115.10                      # (2026-12-21) the solo's last ring, just before the quiet verse's first word: he leans in to sing, and the power goes
+    song, sr = sf.read(SRC)
+    at, up = unfade(song, sr)
+    print('unfade dB', np.round(20 * np.log10(up), 0).astype(int).tolist())
+
+    def loud(y):
+        e = env(y)
+        return [round(float(v), 2) for v in np.clip(e * np.interp(np.arange(len(e)) / RATE, at, up), 0, 1)]
     j = dict(title='The Impression That I Get', length=round(librosa.get_duration(path=SRC), 2), rate=RATE, phase=phase, split=round(float(split), 3),
              beats=[round(float(x), 3) for x in b], kick=kick, snare=snare, hat=hat, crash=crash, strum=strum, bass=bass, horn=horn, mouth=mouth(),
-             voice=[round(float(x), 2) for x in env(s['vocals'])], horns=[round(float(x), 2) for x in env(s['other'])],
-             guitar=[round(float(x), 2) for x in env(s['guitar'])])
+             voice=loud(s['vocals']), horns=loud(s['other']),
+             guitar=loud(s['guitar']))
     os.makedirs(os.path.join(ASSETS, 'song'), exist_ok=True)
     with open(os.path.join(ASSETS, 'song/impression.json'), 'w') as f:
         json.dump(j, f, separators=(',', ':'))
@@ -129,9 +150,11 @@ def main():
     if '--audio' in sys.argv or not os.path.exists(out + '/b.ogg'):
         os.makedirs(out, exist_ok=True)
         import pyloudnorm
-        x, sr = sf.read(SRC)
+        from master_music import limit
+        x, sr = song, sr
         gain = 10 ** ((LUFS - pyloudnorm.Meter(sr).integrated_loudness(x)) / 20)
         print('gain %.2f' % gain)
+        x = limit(x * np.interp(np.arange(len(x)) / sr, at, up)[:, None] * gain, sr) / gain
         k = int(split * sr)
         # the power cut is in the recording: its last notes run down like a tape as the amps die
         m = int(0.9 * sr)

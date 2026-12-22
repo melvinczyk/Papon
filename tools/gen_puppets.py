@@ -15,7 +15,9 @@ in Minecraft's model space (y down, -z forward, 16 to a block, feet at y 24), co
                 (geo/entity/mariachi, his own picture) without the band's instruments, and a tenor saxophone or a slide trombone built
                 here in brass (textures/entity/finale/horns.png); played by finale/Horns
 
-  python3.11 tools/gen_puppets.py [ignis,cave_dweller,horns]
+  faces         the four players' skins with their own eyes, brows and mouths painted out (player_<skin>_bare.png): finale/Band moves them
+
+  python3.11 tools/gen_puppets.py [ignis,cave_dweller,horns,faces]
 """
 import json
 import math
@@ -258,6 +260,30 @@ def horns():
         write(name, {'textures': ['papon:textures/entity/mariachi.png', 'papon:textures/entity/finale/horns.png'], 'parts': parts})
 
 
+# what moves on each player's face, as (column, row) of the skin's front: the colour of the skin under it. (2026-12-21, the user: "look at
+# their skins each deeply") blindhustler: brows, one eye open (the other is shut on the skin and stays shut), a small mouth over the collar;
+# Zerobarbecue117: tall eyes, an open mouth with its tongue out; mysteriousmex21: brows, eyes behind red glasses, a moustache and a beard round
+# the mouth; melvin0czyk: the glowing eyes only.
+BARE = {
+    'melvin0czyk': {(c, 3): '000000' for c in (1, 2, 5, 6)},
+    'blindhustler': {**{(c, 3): '907267' for c in (1, 2, 5, 6)}, (5, 4): '907267', (6, 4): '907267', (3, 6): 'C7AC91', (4, 6): 'C7AC91'},
+    'zerobarbecue117': {**{(c, r): h for c in (1, 6) for r, h in ((2, '02AACC'), (3, '06ACCD'), (4, '08ACCD'))}, (3, 5): '22B5D2', (4, 5): '63D222',
+                        (3, 6): '0DAECE', (4, 6): '0DAECE', (3, 7): '0AADCE', (4, 7): '0AADCE'},
+    'mysteriousmex21': {(c, r): '412415' for c, r in ((1, 3), (2, 3), (5, 3), (6, 3), (1, 4), (2, 4), (5, 4), (6, 4), (3, 5), (4, 5), (2, 6), (5, 6))},
+}
+
+
+def faces():
+    """textures/entity/finale/player_<skin>_bare.png: the skin with those painted out; finale/Band puts the skin's own pixels back, moving."""
+    for n, px in BARE.items():
+        from PIL import Image
+        f = os.path.join(ASSETS, 'textures/entity/finale/player_%s' % n)
+        im = Image.open(f + '.png').convert('RGBA')
+        for (c, r), h in px.items():
+            im.putpixel((8 + c, 8 + r), tuple(int(h[k:k + 2], 16) for k in (0, 2, 4)) + (255,))
+        im.save(f + '_bare.png')
+
+
 if __name__ == '__main__':
-    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'cave_dweller', 'horns')):
+    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'cave_dweller', 'horns', 'faces')):
         globals()[n]()
