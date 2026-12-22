@@ -144,7 +144,8 @@ public final class MobSizes {
             Map.entry("minecraft:wither_skeleton", new double[]{0.30, 0.15, 2.40, 0.00, 0.00}),
             Map.entry("papon:body_pillow", new double[]{0.21, 0.33, 61.58, -6001.74, -6086.87}),
             Map.entry("papon:gerbin", new double[]{0.42, 0.18, 1.97, 0.00, 0.03}),
-            Map.entry("papon:makima", new double[]{0.12, 0.11, 1.93, -0.00, 0.01}));
+            Map.entry("papon:makima", new double[]{0.12, 0.11, 1.93, -0.00, 0.01}),
+            Map.entry("benstitans:dagonzilla", new double[]{5.23, 16.79, 47.68, -0.20, -6.95}));
 
     /** Its drawn body, or the given one when it was never captured. */
     public static double[] of(String id, double hx, double hz, double h) { return DRAWN.getOrDefault(id, new double[]{hx, hz, h, 0, 0}); }

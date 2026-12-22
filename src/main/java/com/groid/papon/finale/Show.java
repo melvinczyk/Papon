@@ -96,7 +96,8 @@ public final class Show {
 
     /** What the stage's lamps (z over the stage and the pit) and the dark add to it: {r, g, b}, on top of {@link #light}. */
     public static float[] glow(Vec3 at, float t) {
-        if (t < WISPS || at.z < FinaleSet.VENUE_Z0 || t >= END) return new float[]{0, 0, 0};
+        if (t < WISPS || t >= END) return new float[]{0, 0, 0};
+        if (at.z < FinaleSet.VENUE_Z0) return keys(at, t);         // outside: only the moon on the two big ones
         float[] keys = keys(at, t), wisp = wisps(at, t);
         if (t < DIM) return new float[]{keys[0] + wisp[0], keys[1] + wisp[1], keys[2] + wisp[2]};
         if (dark(t)) return new float[]{0.03F + keys[0] + wisp[0], 0.045F + keys[1] + wisp[1], 0.09F + keys[2] + wisp[2]};  // night, not nothing
@@ -129,17 +130,19 @@ public final class Show {
     /** A lamp of its own over a gag on the floor, for as long as the cut to it: a soft ball of light. */
     public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
 
-    private static final float[] WARM = {0.5F, 0.38F, 0.24F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.55F, 0.36F, 0.42F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F};
+    private static final float[] WARM = {0.5F, 0.38F, 0.24F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.55F, 0.36F, 0.42F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
     /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
     private static final float[] HALL = {0.42F, 0.36F, 0.29F};
     public static final List<Key> KEYS = List.of(
             new Key(2, Y + 5, 577, 15, WISPS, DIM, HALL), new Key(18, Y + 5, 580, 15, WISPS, DIM, HALL), new Key(33, Y + 4, 577, 11, WISPS, DIM, HALL),
             new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
-            new Key(3.5, Y + 1.6, 580.5, 4.5, GROUP, SLIME, CANDLE_), new Key(4.5, Y + 2.2, 574.4, 5.5, EIGHT - 6, ANN_ZERO, WARM), new Key(15.6, Y + 2.2, 575, 6, LEAVES - 4, CLICKS, WARM),
-            new Key(-6, Y + 2, 571, 6, BOOTH4, JUNK, PARTY), new Key(4.5, Y + 2, 575, 6, WRESTLE4, BOWL4, WARM), new Key(12, Y + 2.4, 585.2, 7, BOWL4, STRIKE + 12, PARTY), new Key(22, Y + 2.4, 585.2, 6, BOWL4, EYE4, PARTY),
-            new Key(-5.6, Y + 2, 591, 6, BUFFET4, CHICKEN4, WARM), new Key(-3, Y + 2.2, 585, 6.5, CHICKEN4, HOLA, WARM), new Key(2.2, Y + 1.8, 570.6, 5, BURST4 - 2, PAIMON4, WARM), new Key(26, Y + 2, 586, 6, PAIMON4, BESTPART, PARTY),
-            new Key(32, Y + 1.8, 579.4, 6, SCYLLA4, GHOSTS4, new float[]{0.2F, 0.32F, 0.42F}), new Key(13.5, Y + 2.5, 598, 7.5, GHOSTS4, CHORUS3, new float[]{0.34F, 0.42F, 0.56F}), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY),
-            new Key(27.6, Y + 2, 594.6, 5, BANGER4, WHEELS, new float[]{0.2F, 0.5F, 0.44F}), new Key(16.6, Y + 3, 585.4, 7, WHEELS, HUG4, PARTY), new Key(3.5, Y + 2, 580.5, 6, HUG4, FULL, WARM), new Key(34.6, Y + 2, 573.4, 5, FULL, HI4, WARM),
+            new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SLIME, WARM), new Key(4.8, Y + 3.2, 575.4, 7, SEAT, TAG, WARM), new Key(14.6, Y + 3, 578.4, 6.5, SCAN, LAMP, WARM), new Key(4.8, Y + 3.2, 575.6, 7, LAMP, GREET1, WARM), new Key(4.7, Y + 2.2, 573.8, 7, NINE - 18, ANN_ZERO, new float[]{1.0F, 0.8F, 0.58F}),
+            new Key(30, Y + 16, 540, 60, OUT4 - 4, CAVE, MOON), new Key(30, Y + 16, 540, 60, POLE_UP - 6, BURST4 + 6, MOON), new Key(30, Y + 34, 512, 46, OUT4 - 4, BURST4 + 6, new float[]{1.5F, 1.8F, 2.3F}), new Key(27.4, Y - 6, 561, 6, STRAWS - 14, HI4, new float[]{0.7F, 0.8F, 0.95F}), new Key(25.4, Y - 7, 557, 3.4, STRAWS - 14, HI4, new float[]{2.4F, 2.7F, 3.2F}), new Key(42.3, Y - 56, 560, 12, EYE4 - 14, CHORUS1, MOON), new Key(29.4, Y + 2.0, 595.4, 6, WENT - 10, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
+            new Key(27.6, Y + 2.2, 594.8, 5.5, BURIED - 8, ANN_MELVIN, new float[]{0.45F, 0.8F, 0.7F}), new Key(-6, Y + 2, 571, 6, BOOTH4, JUNK, PARTY), new Key(4.5, Y + 2.2, 575, 6.5, WRESTLE4, BOWL4, WARM), new Key(12, Y + 2.4, 585.2, 7, BOWL4, STRIKE + 12, PARTY),
+            new Key(22, Y + 2.4, 585.2, 6, BOWL4, EYE4, PARTY), new Key(13.5, Y + 2.5, 598, 7.5, BACK4, CHICKEN4, new float[]{0.34F, 0.42F, 0.56F}), new Key(-3, Y + 2.2, 585, 6.5, CHICKEN4, HOLA, WARM),
+            new Key(13.5, Y + 3, 594.5, 5.5, CAVE + 20, TORCH, COLD), new Key(13.0, Y + 2.8, 595.4, 9, TORCH, BURST4, new float[]{0.62F, 0.44F, 0.22F}), new Key(14.4, Y + 2.6, 576.4, 7, GATE4, SCYLLA4, WARM),
+            new Key(31, Y + 2.4, 577.6, 7, SCYLLA4, GHOSTS4, new float[]{0.75F, 0.95F, 1.15F}), new Key(13.5, Y + 2.5, 598, 7.5, GHOSTS4, CHORUS3, new float[]{0.34F, 0.42F, 0.56F}), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY),
+            new Key(27.6, Y + 2, 594.6, 5, BANGER4, WHEELS, new float[]{0.2F, 0.5F, 0.44F}), new Key(16.6, Y + 3, 585.4, 7, WHEELS, HUG4, PARTY), new Key(3.5, Y + 2, 580.5, 6, HUG4, STRAWS, WARM),
             new Key(-2.6, Y + 1.6, 570, 5, HI4, PAID4, WARM), new Key(13.4, Y + 2.4, 588.8, 5, SMILE4 - 8, FLASH4, WARM));
 
     static float[] keys(Vec3 at, float t) {
@@ -217,10 +220,6 @@ public final class Show {
         Band.P[] order = {Band.P.MEX, Band.P.ZERO, Band.P.BLIND, Band.P.MELVIN};
         int[] in = {IN_MEX, IN_ZERO, IN_BLIND, IN_MELVIN};
         for (int i = 0; i < 4; i++) if (t >= in[i] + 3 && t < in[i] + 48) return new Title(order[i].title, order[i].part, Math.min(ramp(t, in[i] + 3, in[i] + 8), 1 - ramp(t, in[i] + 42, in[i] + 48)), t - in[i] - 3);
-        for (Ghosts.G g : Ghosts.G.values()) {
-            int c = Ghosts.card(g) + 2, end = Ghosts.card(g) + CARD_T;
-            if (t >= c && t < end) return new Title(g.title, g.part, ramp(t, c, c + 4), t - c);
-        }
         return null;
     }
 
@@ -277,16 +276,19 @@ public final class Show {
         double him = Math.max(w(t, CLAP - 4, CLAP + 4, TWO - 2, TWO + 6), Math.max(w(t, SOULFIRE, SOULFIRE + 8, CLINK + 10, CLINK + 18), w(t, HOLDDRINK - 6, HOLDDRINK + 2, GOES + 26, GOES + 40)));
         double talk = t >= CHANGED && t < CHANGED + 34 ? Math.sin((t - CHANGED) * 1.15) * Math.sin(Math.PI * (t - CHANGED) / 34) : 0, ha = laugh * Math.sin((t - LAUGH) * 1.5);
         double listen = w(t, WHYSTART, WHYSTART + 8, LAUGH - 8, LAUGH), nod = listen * Math.max(0, Math.sin((t - WHYSTART) * 0.21)) * 5;
+        // his Enforcer on one knee: he looks down at him, a hand to his shoulder; round at Helvar, an arm at him; and then he laughs
+        double down = w(t, GATE4, GATE4 + 10, YOU - 8, YOU), hand = w(t, DOUBT - 6, DOUBT + 10, YOU - 14, YOU - 2), point = w(t, YOU - 3, YOU + 6, BOX4 - 4, BOX4 + 12), round = w(t, YOU - 6, YOU + 4, SCYLLA4 + 40, SCYLLA4 + 60), mirth = w(t, MIRTH - 4, MIRTH + 6, SCYLLA4 + 40, SCYLLA4 + 60), hm = mirth * Math.sin((t - MIRTH) * 1.4);
+        for (Said l : SAID) if (l.who().equals("ignis") && l.at() >= GATE4 && t >= l.at() && t < l.at() + l.ticks()) talk += Math.sin((t - l.at()) * 1.05) * Math.sin(Math.PI * (t - l.at()) / l.ticks());
         return switch (b) {
-            case "upperbody" -> Turn.of(5 + 1.2 * breath - 9 * laugh + 2.5 * ha + 5 * clapOn - 4 * clink, 14 * him + 10 * Math.max(clapUp, clapOn), 2 * sway - 5 * him);
-            case "head" -> Turn.of(8 - 28 * laugh + 5 * ha + 5 * talk + nod - 24 * sip + (t < CLAP ? 6 : 0), 46 * him, 7 * listen - 5 * laugh + 3 * talk);
+            case "upperbody" -> Turn.of(5 + 1.2 * breath - 9 * laugh + 2.5 * ha + 5 * clapOn - 4 * clink + 7 * down - 8 * mirth + 2.5 * hm + 4 * point, 14 * him + 10 * Math.max(clapUp, clapOn) - 26 * round, 2 * sway - 5 * him);
+            case "head" -> Turn.of(8 - 28 * laugh + 5 * ha + 5 * talk + nod - 24 * sip + (t < CLAP ? 6 : 0) + 15 * down - 24 * mirth + 5 * hm, 46 * him - 34 * round, 7 * listen - 5 * laugh + 3 * talk);
             // the right one, Papon's side: up and round for the clap, down on his back; the glass, lifted, clinked, drunk
-            case "right_arm" -> toward(clink, 0, Turn.of(-18 + 2 * breath - 62 * clapUp + 34 * clapOn - 34 * take - 14 * clink - 26 * sip, 10 * clapOn - 4 * take + 10 * clink + 34 * sip, 6 + 30 * clapUp + 62 * clapOn + 2 * take + 16 * clink));
+            case "right_arm" -> toward(clink, 0, Turn.of(-18 + 2 * breath - 62 * clapUp + 34 * clapOn - 34 * take - 14 * clink - 26 * sip - 52 * hand + 8 * mirth, 10 * clapOn - 4 * take + 10 * clink + 34 * sip, 6 + 30 * clapUp + 62 * clapOn + 2 * take + 16 * clink));
             case "right_hand" -> toward(clink, 3, Turn.of(-26 - 18 * clapUp + 8 * clapOn - 46 * take + 18 * clink - 34 * sip, 0, 4 - 10 * clapOn));
             case "right_fist" -> Turn.of(10 * clapOn, 0, 0);
             // the left: on the bar; two fingers for the barman; on his knee when he laughs
-            case "left_arm" -> Turn.of(-4 - 2 * breath - 82 * two + 12 * laugh, -8 * two, -6 - 8 * two - 14 * laugh);
-            case "left_hand" -> Turn.of(-12 - 26 * two - 20 * laugh, 0, -4);
+            case "left_arm" -> Turn.of(-4 - 2 * breath - 82 * two + 12 * laugh - 76 * point + 10 * mirth, -8 * two - 12 * point, -6 - 8 * two - 14 * laugh - 14 * mirth);
+            case "left_hand" -> Turn.of(-12 - 26 * two - 20 * laugh - 10 * point - 18 * mirth, 0, -4);
             case "bodycore" -> Turn.of(0, t * 3.2, 0);
             case "lowerbody" -> Turn.of(2 * sway, 0, 0);
             default -> b.startsWith("fire") ? new Turn(0, 0, 0, 0, 0, 0, (float) (1 + 0.12 * Math.sin(t * 0.5 + b.hashCode()))) : null;
@@ -313,7 +315,7 @@ public final class Show {
     static final float IGNIS_K = 0.86F;
 
     /** Ignis is drawn by his rig here, not as the mob (client/LineCast, the animatic). */
-    public static boolean ignisRig(float t) { return t >= CLAP - 4 && t < DARK4 || t >= SQUEEZE - 2 && t < END; }
+    public static boolean ignisRig(float t) { return t >= CLAP - 4 && t < DARK4 || t >= Room.cut(GATE4 - 2) && t < Room.cut(SCYLLA4) || t >= SQUEEZE - 2 && t < END; }
 
     /** The end of his right fist, where his glass is. */
     public static Vec3 ignisHand(float t) {
@@ -357,9 +359,6 @@ public final class Show {
             out.add(new Prop("lamp", LAMPS[i], (float) Math.toDegrees(Math.atan2(d.x, d.z)), (float) (Math.toDegrees(Math.acos(-d.y)) * -1), 0F, 1.3F));
         }
         out.add(new Prop("banner", new Vec3(13.5, Y + 6.2, 610.8), 180F, 0F, 0F, 1.1F));
-        if (t >= at(95)) out.add(new Prop("mic", Room.BACKUP_MIC, 180F, 0F, 0F, 1F));
-        // the verdict, lit up over the Roaring Knight
-        if (t >= MINUS && t < DARK4) { Vec3 k = Rope.who("knight").act(t).at(); out.add(new Prop("aura", k.add(0, 3.55 + 0.25 * Math.pow(1 - ramp(t, MINUS, MINUS + 6), 2), 0), 180F, 0F, 0F, 1.1F)); }
         if (t >= CARD4 + 4 && t < GROIDS - 4) {
             OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
             out.add(new Prop("card", g.local(1.05, 0.42, 1.12), g.yaw(), -30F, 0F, 1.5F));

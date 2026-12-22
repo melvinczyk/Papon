@@ -598,5 +598,6 @@
   "voice.cast.azazel_like": {"sounds": [{"name": "papon:voice/cast/azazel_like"}]},
   "voice.cast.paimon_pass": {"sounds": [{"name": "papon:voice/cast/paimon_pass"}]},
   "voice.cast.scylla_shh": {"sounds": [{"name": "papon:voice/cast/scylla_shh"}]},
-  "voice.cast.maledictus_banger": {"sounds": [{"name": "papon:voice/cast/maledictus_banger"}]}
+  "voice.cast.maledictus_banger": {"sounds": [{"name": "papon:voice/cast/maledictus_banger"}]},
+  "voice.boss2.finale_getup": {"sounds": [{"name": "papon:voice/boss2/finale_getup"}]}
 }

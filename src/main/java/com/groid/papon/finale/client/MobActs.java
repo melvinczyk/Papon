@@ -98,12 +98,26 @@ public final class MobActs {
     static {
         // vanilla bones: rx - swings an arm forward and up, rx + drops a head; the right arm's rz + is out to its side, the left's -
         put("hadean_breathe:hadean_enforcer",
-                // the height chart: bolt upright, an arm out flat over whoever stands beside him
-                "chart", loop(80, b("right_arm", 0, 0, 84, ON), b("head", 1.5, 0, 0, wave(80, 1, 0))),
-                "talk", loop(40, b("right_arm", 0, 0, 84, ON), b("head", 5, 0, 0, taps(40, 4)), b("body", 0, 2, 0, wave(40, 1, 0))),
-                "sad", once(24, b("head", 34, 0, 0, to(4, 18)), b("body", 9, 0, 0, to(2, 20)), b("right_arm", -10, 0, 0, to(4, 20)), b("left_arm", -10, 0, 0, to(4, 20))),
+                // on a chair, his head in what happened to him; and a hand on somebody's back
+                "sad", once(24, b("right_leg", -84, 9, 0, ON), b("left_leg", -84, -9, 0, ON), b("head", 34, 0, 0, to(4, 18)), b("body", 9, 0, 0, to(2, 20)), b("right_arm", -10, 0, 0, to(4, 20)), b("left_arm", -10, 0, 0, to(4, 20))),
                 "wrestle", loop(40, b("right_arm", -64, -22, 0, ON), b("left_arm", -24, 0, -10, ON), b("body", 14, 0, 0, ON), b("body", 0, 0, 3, wave(40, 4, 0)), b("head", 4, 0, 5, wave(40, 3, 0.2F))),
+                "sitpat", loop(40, b("right_leg", -84, 9, 0, ON), b("left_leg", -84, -9, 0, ON), b("right_arm", -78, 34, 0, ON), b("right_arm", 10, 0, 0, taps(40, 3)), b("left_arm", -30, 0, 0, ON), b("head", 10, 24, 0, ON), b("body", 6, 8, 0, ON)),
+                // down on one knee before his king, a fist to his chest, his head bowed; and up at him
+                "kneel", loop(80, b("right_leg", 64, 0, 0, ON), b("left_leg", -72, 0, 0, ON), b("body", 8, 0, 0, ON), b("head", 28, 0, 0, ON), b("head", 3, 0, 0, wave(80, 1, 0)), b("right_arm", -62, -46, 0, ON), b("left_arm", -34, 0, -4, ON)),
+                "kneelglad", once(60, b("right_leg", 64, 0, 0, ON), b("left_leg", -72, 0, 0, ON), b("body", 8, 0, 0, ON), b("head", 28, 0, 0, t -> 1 - to(4, 20).at(t)), b("head", -26, 0, 5, to(4, 20)), b("right_arm", -62, -46, 0, ON), b("left_arm", -34, 0, -4, ON)),
+                // his fist to his chest, and down, before his king
+                "bow", once(50, b("head", 32, 0, 0, to(6, 24)), b("body", 20, 0, 0, to(4, 28)), b("right_arm", -62, -46, 0, to(0, 16)), b("left_arm", -8, 0, -4, to(4, 20))),
+                // and up again to look at him
+                "glad", once(60, b("head", 32, 0, 0, t -> 1 - to(2, 24).at(t)), b("head", -10, 0, 6, to(8, 28)), b("body", 20, 0, 0, t -> 1 - to(0, 24).at(t)), b("right_arm", -62, -46, 0, ON), b("right_arm", 6, 0, 0, wave(60, 2, 0))),
                 "pat", loop(40, b("right_arm", -70, -12, 0, ON), b("right_arm", 12, 0, 0, taps(40, 4)), b("head", 12, -10, 0, ON)));
+        // (2026-12-22) Orion: weary and easy; his sword up to somebody
+        put("legendary_monsters:posessed_paladin",
+                // on a chair, knees bent; talking there
+                "sit", loop(80, b("rightLeg", -86, 10, 0, ON), b("leftLeg", -86, -10, 0, ON), b("middleright", 84, 0, 0, ON), b("middle", 84, 0, 0, ON), b("head", 4, 0, 5, ON), b("head", 0, 5, 0, wave(80, 1, 0)), b("leftArm", -34, 0, 0, ON)),
+                "sittalk", loop(60, b("rightLeg", -86, 10, 0, ON), b("leftLeg", -86, -10, 0, ON), b("middleright", 84, 0, 0, ON), b("middle", 84, 0, 0, ON), b("head", 5, 0, 0, taps(60, 4)), b("head", 0, 6, 5, ON), b("leftArm", -52, 0, -10, ON), b("leftArm", 10, 0, 0, wave(60, 2, 0))),
+                "talk", loop(60, b("head", 5, 0, 0, taps(60, 4)), b("head", 0, 6, 5, ON), b("leftArm", -28, 0, -14, ON), b("leftArm", 10, 0, 0, wave(60, 2, 0))),
+                "listen", loop(80, b("head", 4, 0, 7, ON), b("head", 0, 4, 0, wave(80, 1, 0))),
+                "raise", once(60, b("leftArm", -118, 0, -12, to(2, 14)), b("head", -8, 0, 0, to(4, 14)), b("leftArm", 5, 0, 0, wave(60, 2, 0))));
         put("minecraft:wither",
                 "talk", loop(60, b("center_head", 7, 0, 0, taps(60, 5)), b("right_head", 6, 24, 0, ON), b("left_head", 6, -24, 0, ON), b("right_head", 3, 0, 0, wave(60, 2, 0))),
                 "sad", once(30, b("center_head", 34, 0, 0, to(8, 24)), b("right_head", 38, 0, 0, to(2, 18)), b("left_head", 38, 0, 0, to(5, 21)), b("ribcage", 6, 0, 0, to(4, 26))),
@@ -136,6 +150,7 @@ public final class MobActs {
                 "cork", once(50, b("rightArm", -62, -26, 0, t -> 1 - 0.3F * to(26, 34).at(t)), b("leftArm", -62, 26, 0, t -> 1 - to(26, 34).at(t)), b("leftArm", -126, 30, 0, to(28, 38)), b("head", 14, 0, 0, t -> 1 - to(22, 26).at(t)), b("head", -10, 0, 0, to(24, 28))));
         put("twilightforest:alpha_yeti", "wait", loop(80, b("head", 4, 16, 0, wave(80, 1, 0)), b("rightArm", 6, 0, 5, wave(80, 1, 0.2F)), b("leftArm", 6, 0, -5, wave(80, 1, 0.6F))));
         put("twilightforest:kobold",
+                "wave", loop(40, b("rightArm", -160, 0, 10, ON), b("rightArm", 0, 0, 22, wave(40, 3, 0)), b("head", -10, 0, 8, ON), b("jaw", 18, 0, 0, taps(40, 2))),
                 "stand", loop(80, b("head", 0, 16, 0, wave(80, 1, 0)), b("rightArm", 6, 0, 3, wave(80, 2, 0)), b("jaw", 6, 0, 0, taps(80, 3))),
                 "cheer", loop(40, b("rightArm", -158, 0, 14, ON), b("leftArm", -158, 0, -14, ON), b("rightArm", 16, 0, 0, wave(40, 3, 0)), b("leftArm", 16, 0, 0, wave(40, 3, 0.5F)), b("jaw", 24, 0, 0, ON)),
                 "scream", loop(20, b("rightArm", -150, 0, 26, ON), b("leftArm", -150, 0, -26, ON), b("jaw", 40, 0, 0, ON), b("head", -14, 0, 0, ON), b("head", 0, 7, 0, wave(20, 4, 0))),
@@ -145,12 +160,18 @@ public final class MobActs {
                 "hold", loop(60, b("rightArm", -148, -10, 0, ON), b("leftArm", -148, 10, 0, ON), b("head", -34, 0, 0, ON), b("rightArm", 3, 0, 0, wave(60, 1, 0)), b("leftArm", 3, 0, 0, wave(60, 1, 0))));
         put("cataclysm:scylla",
                 // a finger up to the lips, slowly, the eyes on the thing asleep
+                "stroke", loop(80, b("r_arm", -52, -10, 0, ON), b("r_arm", 9, 9, 0, wave(80, 2, 0)), b("r_arm2", -20, 0, 0, ON), b("head", 20, 0, 5, ON)),
                 "shh", once(60, b("r_arm", -92, -34, 0, to(6, 20)), b("r_arm2", -62, 0, 0, to(6, 20)), b("head", 6, -12, 0, to(10, 26))));
         put("cataclysm:maledictus",
                 // alone in the pit, very slowly
                 "headbang", loop(80, b("head", 34, 0, 0, t -> 0.5F - 0.5F * Mth.cos(t / 80 * 2 * Mth.TWO_PI)), b("body", 9, 0, 0, t -> 0.5F - 0.5F * Mth.cos((t / 80 * 2 - 0.06F) * Mth.TWO_PI))),
-                "drink", loop(80, b("head", -8, 14, 0, wave(80, 1, 0))));
-        put("cataclysm:the_harbinger", "laugh", loop(40, b("main_head", -12, 0, 0, ON), b("main_head", 7, 0, 0, wave(40, 6, 0)), b("jaw", 22, 0, 0, t -> 0.5F + 0.5F * Mth.sin(t / 40 * 6 * Mth.TWO_PI)), b("righthead", 8, -12, 0, wave(40, 3, 0)), b("lefthead", 8, 12, 0, wave(40, 3, 0.5F))));
+                "drink", loop(80, b("head", -8, 14, 0, wave(80, 1, 0))),
+                "nod", loop(80, b("head", 0, -18, 0, ON), b("head", 12, 0, 0, taps(80, 3))));
+        put("cataclysm:the_harbinger",
+                // the head from side to side of him, and back up; taken aback
+                "scan", loop(80, b("main_head", 6, 0, 0, ON), b("main_head", 0, 22, 0, wave(80, 1, 0)), b("righthead", 0, 16, 0, wave(80, 2, 0)), b("lefthead", 0, 16, 0, wave(80, 2, 0.5F))),
+                "hugged", loop(80, b("main_head", 10, 0, 16, ON), b("main_head", 0, 0, 4, wave(80, 2, 0)), b("righthead", 14, -14, 0, ON), b("lefthead", 14, 14, 0, ON)),
+                "laugh", loop(40, b("main_head", -12, 0, 0, ON), b("main_head", 7, 0, 0, wave(40, 6, 0)), b("jaw", 22, 0, 0, t -> 0.5F + 0.5F * Mth.sin(t / 40 * 6 * Mth.TWO_PI)), b("righthead", 8, -12, 0, wave(40, 3, 0)), b("lefthead", 8, 12, 0, wave(40, 3, 0.5F))));
         put("mutantmonsters:mutant_zombie", "laugh", loop(40, b("head", -16, 0, 0, ON), b("head", 8, 0, 0, wave(40, 6, 0)), b("waist", 4, 0, 0, wave(40, 6, 0.1F)), b("arm1", -30, 0, 0, ON)));
         put("minecraft:warden",
                 "listen", loop(80, b("head", 6, 24, 8, wave(80, 1, 0)), b("body", 0, 4, 0, wave(80, 1, 0))),
@@ -159,8 +180,26 @@ public final class MobActs {
         put("alexscaves:tremorzilla",
                 // his tail keeps time all by itself
                 "tail", loop(26, b("tail1", 0, 20, 0, wave(26, 1, 0)), b("tail2", 0, 26, 0, wave(26, 1, -0.12F)), b("tail3", 0, 28, 0, wave(26, 1, -0.24F)), b("tail4", 0, 30, 0, wave(26, 1, -0.36F)), b("neck", 16, 0, 0, ON), b("head", 8, 0, 0, ON)),
-                "peek", loop(80, b("neck", 14, 0, 0, ON), b("head", 0, 3, 3, wave(80, 1, 0)), b("jaw", 4, 0, 0, wave(80, 1, 0.3F))));
-        put("legendary_monsters:the_obliterator", "peek", once(30, b("head", 24, 0, 0, to(2, 12))), "scream", loop(20, b("head", -20, 0, 0, ON), b("head", 0, 8, 0, wave(20, 4, 0)), b("right_arm", -140, 0, 26, ON), b("left_arm", -140, 0, -26, ON)));
+                "peek", loop(80, b("neck", 14, 0, 0, ON), b("head", 0, 3, 3, wave(80, 1, 0)), b("jaw", 4, 0, 0, wave(80, 1, 0.3F))),
+                // dancing: all of him, side to side
+                "dance", loop(52, b("tail1", 0, 26, 0, wave(52, 2, 0)), b("tail2", 0, 24, 0, wave(52, 2, -0.12F)), b("tail3", 0, 26, 0, wave(52, 2, -0.24F)), b("tail4", 0, 28, 0, wave(52, 2, -0.36F)), b("neck", 6, 0, 10, wave(52, 2, 0.25F)),
+                        b("head", 9, 0, 0, taps(52, 4)), b("head", 0, 0, 9, wave(52, 2, 0.3F)), b("chest", 0, 5, 5, wave(52, 2, 0.25F)), b("leftArm", -34, 0, -12, ON), b("rightArm", -34, 0, 12, ON), b("leftArm", 16, 0, 0, wave(52, 2, 0)), b("rightArm", 16, 0, 0, wave(52, 2, 0.5F))),
+                // what was that? Stock still, the head round over his shoulder
+                "caught", once(50, b("neck", 0, 34, 0, to(10, 24)), b("head", 4, 36, 0, to(12, 26)), b("jaw", 16, 0, 0, to(2, 8)), b("leftArm", -40, 0, -6, to(0, 8)), b("rightArm", -40, 0, 6, to(0, 8))),
+                // putting it back
+                "push", loop(60, b("leftArm", -82, 0, 6, ON), b("rightArm", -82, 0, -6, ON), b("chest", 12, 0, 0, ON), b("neck", 22, 0, 0, ON), b("head", 12, 0, 0, ON), b("chest", 3, 0, 0, wave(60, 2, 0)), b("tail1", 0, 6, 0, wave(60, 1, 0)), b("tail2", 0, 8, 0, wave(60, 1, -0.1F))),
+                // his father has seen it
+                "shame", once(60, b("neck", 40, 0, 0, to(4, 30)), b("head", 36, 0, 0, to(8, 34)), b("chest", 10, 0, 0, to(2, 30)), b("leftArm", -20, 0, 14, to(6, 30)), b("rightArm", -20, 0, -14, to(6, 30)), b("tail1", 0, 16, 0, to(6, 40)), b("tail2", 0, 26, 0, to(8, 42)), b("tail3", 0, 30, 0, to(10, 44)), b("tail4", 0, 32, 0, to(12, 46))));
+        // the Drowned Father (Ben's Titans; he never speaks): looks down at him; and a hand on his head
+        put("benstitans:dagonzilla",
+                "stern", loop(80, b("neck", 26, 0, 0, ON), b("head", 26, 0, 0, ON), b("head", 0, 3, 0, wave(80, 1, 0)), b("jaw", 5, 0, 0, wave(80, 1, 0.3F))),
+                "sigh", once(60, b("neck", 26, 0, 0, ON), b("head", 26, 0, 0, ON), b("chest", -5, 0, 0, there(2, 16, 22, 40)), b("jaw", 20, 0, 0, there(16, 24, 34, 46)), b("head", 0, 16, 0, wave(60, 2, 0))),
+                "pat", loop(40, b("neck", 22, 0, 0, ON), b("head", 24, 0, 6, ON), b("rightArm", -72, 0, 0, ON), b("rightArm", 10, 0, 0, wave(40, 2, 0))));
+        put("legendary_monsters:the_obliterator",
+                "shy", once(40, b("head", 20, 0, 0, to(2, 14)), b("right_arm", -14, 0, 0, to(4, 16)), b("left_arm", -14, 0, 0, to(4, 16))),
+                "open", once(40, b("right_arm", -48, 0, 44, to(0, 16)), b("left_arm", -48, 0, -44, to(0, 16)), b("body", 0, 0, 0, ON)),
+                "hug", loop(80, b("right_arm", -76, -30, 6, ON), b("left_arm", -76, 30, -6, ON), b("body", 5, 0, 0, ON), b("body", 0, 0, 3, wave(80, 2, 0))),
+                "peek", once(30, b("head", 24, 0, 0, to(2, 12))), "scream", loop(20, b("head", -20, 0, 0, ON), b("head", 0, 8, 0, wave(20, 4, 0)), b("right_arm", -140, 0, 26, ON), b("left_arm", -140, 0, -26, ON)));
         // GeckoLib's: the animations their own mods gave them
         put("roaring:roaring_knight", "play", geo("animation.roaring_knight.swing", 40, true), "aura", geo("animation.roaring_knight.aura_farm", 140, false), "point", geo("animation.roaring_knight.point", 140, false));
         put("enemyexpansion:troll", "bowl", geo("attack", 10, false), "roar", geo("roar", 20, true));

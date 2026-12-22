@@ -66,7 +66,7 @@ public final class OfrendaFx {
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
         if (t >= ROAD - 40) road(q, g, t, eye);
-        if (t >= SOULFIRE - 2 && t < TAIL4) drinks(q, g, t, eye);
+        if (t >= SOULFIRE - 2 && t < OUT4) drinks(q, g, t, eye);
         if (t >= WISPS - 4 && t < END) show(q, g, t, eye);
         return new Frame(q, g);
     }
@@ -158,11 +158,12 @@ public final class OfrendaFx {
             if (d < 0 || d > 26) continue;
             for (int i = 0; i < 6; i++) flame(q, g, new Vec3(1.5 + i * 4.8, FLOOR + 2, 600.35), d - (i % 2) * 2, i, eye);
         }
-        // the dust he goes to, and gathers up out of
-        float dust = t - CORK, back = REFORM + 4 - t;
-        if (dust >= 0 && back > 0) for (int i = 0; i < 34; i++) {
-            double a = rnd(i, 61) * Math.PI * 2, out = 1.3 * Math.min(1, Math.min(dust, back) / 12.0) * rnd(i, 62), up = 2.4 * rnd(i, 63) * Math.max(0.12, 1 - Math.min(dust, back) / 16.0);
-            g.add(glow(new Vec3(25.5 + Math.cos(a) * out, FLOOR + 0.12 + up, 587.7 + Math.sin(a) * out), 0.42F, DUST, 0.3F));
+        // two eyes in the dark; and the small light it holds up
+        if (t >= CAVE - 2 && t < BURST4) {
+            float open = ramp(t, CAVE + 2, CAVE + 6) * (t >= CAVE + 14 && t < CAVE + 17 ? 0.1F : 1);
+            for (Vec3 e : Bosses.eyes(t)) { g.add(glow(e, 0.085F, PALE, open)); g.add(glow(e, 0.2F, PALE, 0.3F * open)); }
+            float lit = ramp(t, TORCH, TORCH + 5);
+            if (lit > 0) { Vec3 f = Bosses.hand("dweller", t).add(0, 0.62, 0); g.add(glow(f, 0.4F, FIRE_CORE, 0.9F * lit)); g.add(glow(f, 3.2F + 0.15F * (float) Math.sin(t * 0.9), FIRE, 0.3F * lit)); }
         }
         // the line down: sparks off the pole
         float zap = t - DARK4;
@@ -170,7 +171,7 @@ public final class OfrendaFx {
             float d = zap - rnd(i, 81) * 8;
             if (d < 0 || d > 14) continue;
             double a = rnd(i, 82) * Math.PI * 2, v = 0.12 + 0.22 * rnd(i, 83);
-            g.add(glow(new Vec3(33 + Math.cos(a) * v * d, FLOOR + 9.6 + 0.2 * d * rnd(i, 84) - 0.022 * d * d, 527 + Math.sin(a) * v * d), 0.5F, i % 3 == 0 ? PALE : SOUL, 1 - d / 14));
+            g.add(glow(new Vec3(Room.POLE.x + Math.cos(a) * v * d, FLOOR + 9.6 + 0.2 * d * rnd(i, 84) - 0.022 * d * d, Room.POLE.z + Math.sin(a) * v * d), 0.5F, i % 3 == 0 ? PALE : SOUL, 1 - d / 14));
         }
         // confetti: the drop after the dark, and the end
         confetti(q, t - BURST4, 0.7F);

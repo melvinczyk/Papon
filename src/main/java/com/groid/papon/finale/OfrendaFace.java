@@ -155,9 +155,9 @@ public final class OfrendaFace {
                 .put(Ofrenda.PAT_HAND, "puzzled").put(Ofrenda.TAKEN, "disbelief").put(Ofrenda.TAKEN + 20, "sad").put(Ofrenda.SLUMP, "deflated").put(Ofrenda.CLAP, "startled")
                 .put(Ofrenda.TWO, "puzzled").put(Ofrenda.DRINKS, "expectant").put(Ofrenda.THROUGH4, "disappointed").put(Ofrenda.SOULFIRE, "dawning").put(Ofrenda.LIFT, "touched")
                 .put(Ofrenda.WHYSTART - 2, "smug").put(Ofrenda.NOTABLE - 24, "wistful").put(Ofrenda.NOTABLE, "tender").put(Ofrenda.LAUGH, "delighted").put(Ofrenda.CLINK, "bliss")
-                .put(Ofrenda.CLINK + 30, "beaming").put(Ofrenda.HOLDDRINK - 2, "showman").put(Ofrenda.GOES, "proud").put(Ofrenda.at(103.2), "bliss")
-                .put(Ofrenda.KNIGHT + 8, "deadpan").put(Ofrenda.POSE4 - 2, "vain").put(Ofrenda.AMATEUR, "smug").put(Ofrenda.DARK4 + 4, "startled").put(Ofrenda.GREENLIT + 10, "wistful").put(Ofrenda.LANTERNS + 20, "tender")
-                .put(Ofrenda.ATSTART - 6, "touched").put(Ofrenda.INFRONT - 4, "showman").put(Ofrenda.TAP - 8, "wistful").put(Ofrenda.TAP + 4, "puzzled").put(Ofrenda.TAP + 11, "disbelief").put(Ofrenda.FORME, "touched")
+                .put(Ofrenda.CLINK + 30, "beaming").put(Ofrenda.HOLDDRINK - 2, "showman").put(Ofrenda.GOES, "proud").put(Ofrenda.AIR4 - 2, "bliss")
+                .put(Ofrenda.DARK4 + 4, "startled").put(Ofrenda.LANTERNS + 10, "tender")
+                .put(Ofrenda.GETUP - 6, "showman").put(Ofrenda.UP4, "beaming").put(Ofrenda.TAP - 8, "wistful").put(Ofrenda.TAP + 4, "puzzled").put(Ofrenda.TAP + 11, "disbelief").put(Ofrenda.FORME, "touched")
                 .put(Ofrenda.FORME + 24, "bliss").put(Ofrenda.LASTHIT, "beaming").put(Ofrenda.SQUEEZE - 2, "showman");
     }
 

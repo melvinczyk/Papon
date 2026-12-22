@@ -48,6 +48,23 @@ LINES = {
     'scylla_shh': ('scylla', 'Shh. It is sleeping.', 'Whisper it, urgently and softly, as someone who has just got a very large baby to sleep.', ('end_sea', 'wake_paid', 'deep_no')),
     'maledictus_banger': ('maledictus', 'Banger.', 'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.',
                           ('b_hurt2', 'b_idle1', 'mal_cold')),
+    # (2026-12-22, the user: "more bosses with voice lines because its more fun", "have them all reunite, like the scene with papon and ignis")
+    'orion_seat': ('paladin', 'Is this seat taken?', 'Say it as a weary old knight with two drinks in his hands, stopping at the table of the man who once cursed him: calm, dry, kind, a small smile in it.',
+                   ('o_warden', 'f_thanks', 'f_rest')),
+    'helvar_apology': ('helvar', 'I owe you an apology.', 'Say it as a grave, proud old clerk to a man he wronged long ago: slow, stiff, quiet, very hard for him to say, and sincere.', ('hold', 'entered', 'farmer')),
+    'orion_drink': ('paladin', 'You owe me a drink.', 'Say it as a weary old knight forgiving someone over a table: warm, dry, amused, easy.', ('o_warden', 'f_thanks', 'f_rest')),
+    'helvar_nine': ('helvar', 'Nine. I counted.', 'Say it as a grave clerk raising his glass to an old opponent across a room: dry, slow, respectful, quietly fond.', ('hold', 'entered', 'farmer')),
+    'maledictus_buried': ('maledictus', 'I buried him twice. He came back.', 'Say it as a frozen ancient warrior telling the person beside him about an old rival on the stage: deep, solemn, impressed, fond.',
+                          ('b_hurt2', 'b_idle1', 'mal_cold')),
+    'enforcer_three': ('hadean', 'Best of three?', 'Say it as a gigantic guard lying flat on his face in a broken table after losing an arm wrestle: muffled dignity, hopeful, a rising question.',
+                       ('wake_broke', 'wake_held', 'wake_hold')),
+    'enforcer_gate': ('hadean', 'My king. The gate held.', 'Say it as a loyal old guard who has finally found his king again after ten thousand years: low, deep, full of feeling, close to tears, proud.',
+                      ('wake_king', 'end_gate', 'wake_oath')),
+    'ignis_doubt': ('ignis', 'I never doubted it, old friend.', 'Say it as an old king of fire to his most loyal guard after ten thousand years apart: deep, very warm, gentle, moved.', ('b_idle2', 'death_quiet', 'b_kill3')),
+    'ignis_box': ('ignis', 'And YOU. You locked me in a box.', 'Say it as an old king of fire at a party turning to the man who once imprisoned him: deep, slow, mock stern, amused underneath.', ('b_idle2', 'death_quiet', 'b_kill3')),
+    'helvar_box': ('helvar', 'It was a very good box.', 'Say it as a grave, precise clerk defending his work to the king he once imprisoned: small pause, dry, awkward, completely serious.', ('hold', 'entered', 'farmer')),
+    'harbinger_scan': ('harbinger', 'Scanning. Threat level: maximum.', 'A war machine reading out what it sees: flat, metallic, commanding, precise.', ('scan', 'threat', 'annihilate')),
+    'obliterator_hug': ('obliterator', "Would you like a hug?", 'A vast, terrifying machine asking another machine for a hug: slow, very deep, shy, a small rising question.', ('free_see', 'free_mark', 'door_doom')),
     'helvar_again': ('helvar', 'Not these two again.', 'Say it as a grave, tired clerk whose evening has been interrupted: flat, weary, '
                      'unimpressed, slow, a sigh in the voice.', ('hold', 'entered', 'farmer')),
     'helvar_paid': ('helvar', 'Paid in full.', 'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he '
@@ -100,6 +117,29 @@ def take(names, G):
         json.dump(takes, open(os.path.join(d, 'takes.json'), 'w'), indent=1)
 
 
+# lines whose voice rings on into the pad: no silence between them, but a clear low (rung)
+RINGS = {'ignis_doubt', 'obliterator_hug'}
+
+
+def rung(y, sr, words, n):
+    """Cut at the lowest level between 0.18 s after the line's last word and the pad, faded over 120 ms; None unless it has fallen 20 dB under the line."""
+    if len(words) < n:
+        return None
+    a = int((words[n - 1][2] + 0.18) * sr)
+    b = int((words[n][1] if len(words) > n else min(len(y) / sr, words[n - 1][2] + 0.75)) * sr)
+    h = int(0.02 * sr)
+    if b - a < 3 * h:
+        return None
+    level = [float(np.sqrt(np.mean(y[i:i + h] ** 2))) for i in range(a, b - h, h // 2)]
+    k = int(np.argmin(level))
+    if level[k] > 0.1 * float(np.sqrt(np.mean(y[:a] ** 2))) * 1.6:
+        return None
+    out = y[:a + k * (h // 2) + h].copy()
+    f = min(len(out), int(0.12 * sr))
+    out[-f:] *= np.linspace(1, 0, f) ** 2
+    return out
+
+
 def build(names, G):
     path = os.path.join(ASSETS, 'voice/cast.json')
     lengths = json.load(open(path)) if os.path.exists(path) else {}
@@ -117,6 +157,8 @@ def build(names, G):
                 heard = [w for w in G.norm_words(t['heard']) if w in ('ha', 'haha', 'ah')]
                 want = heard if len(heard) >= 3 else ['ha'] * 3
             cut = G.cut_pad(y, sr, t['words'], len(want))
+            if cut is None and n in RINGS:
+                cut = rung(y, sr, t['words'], len(want))
             good = heard == want and cut is not None
             print('%s %d sim %.3f conf %.2f %s | %s' % (n, k, t['sim'] or 0, t['conf'], 'ok' if good else 'cut' if heard == want else 'words', t['heard']))
             if good and (best is None or t['sim'] + 0.15 * t['conf'] > best[0]):

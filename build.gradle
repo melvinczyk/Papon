@@ -69,6 +69,7 @@ def packMods = [
         // (2026-12-21) the finale's bosses and its crowd, for the game and for client/dev/MobCapture (the animatic's real mobs)
         lionfishapi   : ['3.0', 'lionfishapi-3.0.jar'],
         curios        : ['5.14.1', 'curios-forge-5.14.1+1.20.1.jar'],   // Cataclysm needs it and does not say so
+        benstitans    : ['1.0.0-groid1', 'benstitans-1.0.0-forge-1.20.1-groid1.jar'],   // Dagonzilla (2026-12-22): seen in the dev run and the recordings only, nothing of it is shipped
         cataclysm     : ['3.31', 'L_Enders_Cataclysm-3.31.jar'],
         legendary_monsters: ['2.2.4', 'legendarymonsters-2.2.4 MC 1.20.1.jar'],
         block_factorys_bosses: ['2.1.2', 'block_factorys_bosses-2.1.2-forge-1.20.1.jar'],

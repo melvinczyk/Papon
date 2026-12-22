@@ -447,6 +447,7 @@ public final class Band {
             if (k > 0.01) reach(b, k, g[2] == 0 ? v(-9, 33, 3) : v(-10, 23, 12));
         }
         after(P.MELVIN, b, t);
+        talks(P.MELVIN, b, t);
         return b;
     }
 
@@ -487,13 +488,10 @@ public final class Band {
         b.handR = b.handR.lerp(to.add(b.px, b.py - 12, b.pz), k).add(round(k, -1));
     }
 
-    /** Zero's end stone (docs/FINALE_ACT4.md, C): where the pile stands on his little amp, how many, and his chest. */
-    static final Vec3 AMP = new Vec3(6.55, Y, 603.7), CHEST = new Vec3(7.35, Y, 602.1);
-    private static final double AMP_TOP = 1.31, STONE = 0.3;
+    /** Zero's little amp, and the chest he came in with: full of somebody else's netherite. */
+    static final Vec3 AMP = new Vec3(6.55, Y, 603.7), CHEST = new Vec3(6.7, Y, 602.0);
 
-    static int stones(float t) { return t < PRESENT + 24 ? 0 : t < CHORUS1 - 20 ? 1 : t < SOLO4 ? 3 : t < KEPT + 15 ? 4 : 3; }
-
-    /** The hit rung out, and what comes after it: Zero puts one of his presents away, melvin says good night to his Wisp, and they all stand still for the picture. */
+    /** The hit rung out, and what comes after it: melvin says good night to his Wisp, and they all stand still for the picture. */
     private static void after(P p, B b, float t) {
         double hit = win(t, LASTHIT - 4, LASTHIT + 3, LASTHIT + 30, LASTHIT + 46), pic = smooth(ramp(t, SQUEEZE - 4, SQUEEZE + 8));
         switch (p) {
@@ -518,38 +516,10 @@ public final class Band {
             }
             case ZERO -> {
                 b.rise = Mth.lerp(hit, b.rise, 50);
-                // over to his amp; up at the pile; the top one down, looked at, and into the chest with both hands
-                double go = smooth(ramp(t, LASTHIT + 14, KEPT - 8)), back = smooth(ramp(t, JUNKTOO + 2, SQUEEZE - 6)), look = win(t, KEPT - 12, KEPT - 4, KEPT + 4, KEPT + 14), take = win(t, KEPT + 2, KEPT + 13, KEPT + 58, KEPT + 66), hold = smooth(ramp(t, KEPT + 16, KEPT + 26)), down = win(t, KEPT + 34, KEPT + 44, KEPT + 54, KEPT + 64);
-                if (go > 0) {
-                    Vec3 by = new Vec3(8.15, Y, 602.75);
-                    b.at = b.at.lerp(by, go).lerp(new Vec3(9.6, Y, 601.8), back);
-                    walkFeet(b, go * 2.4 + back * 1.8, 1.1 * (hump(ramp(t, LASTHIT + 14, KEPT - 8), 1) + hump(ramp(t, JUNKTOO + 2, SQUEEZE - 6), 1)));
-                    double face = go * (1 - back);
-                    b.spin = -58 * face;
-                    b.headYaw = Mth.lerp(face, b.headYaw, 6);
-                    b.headPitch = Mth.lerp(face, b.headPitch, -12 * look + 12 * hold + 22 * down);
-                    b.py -= 4.2 * down;
-                    b.lean += 26 * down;
-                    b.brow = (float) Math.max(b.brow, 0.6 * hold * face);
-                }
-                if (take > 0) {
-                    Vec3 top = v(0.5, 34.5, 11), chest = v(0, 17, 8.5), in = v(0, 9.5, 13);
-                    Vec3 h = top.lerp(chest, hold).lerp(in, down).subtract(b.px, b.py - 12, b.pz);
-                    lift(b, take, h.add(-2.6, 0, 0), h.add(2.6, 0, 0));
-                    b.rise = Mth.lerp(take, b.rise, 62);
-                }
                 if (pic > 0) { lift(b, pic, v(-7, 22, 9), null); b.headRoll = 7 * pic; b.headYaw *= 1 - pic; }
             }
             case MEX -> { }
         }
-    }
-
-    /** The end stone in Zero's hands, or null. */
-    private static Vec3 held(float t) {
-        if (t < KEPT + 15 || t >= KEPT + 50) return null;
-        B b = body(P.ZERO, t);
-        Vec3 m = b.handR.lerp(b.handL, 0.5);
-        return b.at.add(tf(world(b), m.x, m.y - 2.0, m.z + 0.6));
     }
 
     /** The strumming hand off the guitar and out to {@code to} by {@code k}. */
@@ -568,7 +538,7 @@ public final class Band {
         b.guitar = true;
         if (t < SONG) {
             // on his knees across the whole stage, sparks off them, the V screaming; stopped dead in his light
-            double u = ramp(t, IN_BLIND - 22, IN_BLIND), e = 1 - (1 - u) * (1 - u), up = smooth(ramp(t, IN_BLIND + 14, IN_BLIND + 34)), sword = win(t, SWORD, SWORD + 6, SHING + 16, SHING + 22);
+            double u = ramp(t, IN_BLIND - 22, IN_BLIND), e = 1 - (1 - u) * (1 - u), up = smooth(ramp(t, IN_BLIND + 14, IN_BLIND + 34));
             b.at = new Vec3(Mth.lerp(e, 28.0, GTR.x), Y, Mth.lerp(e, 604.2, GTR.z));
             b.shown = t >= IN_BLIND - 22;
             b.lean = 2;
@@ -580,15 +550,9 @@ public final class Band {
             b.fret = 5 + 3 * Math.sin(Math.min(t, IN_BLIND + 24) * 0.7);
             b.mouth = (float) (0.6 * win(t, IN_BLIND - 20, IN_BLIND - 10, IN_BLIND + 16, IN_BLIND + 26));
             b.brow = 0.8F * b.mouth - 0.3F;
-            // the better sword: a look at it, a strum of it, a look at who brought it
-            if (sword > 0) {
-                b.rise = Mth.lerp(sword, b.rise, 26);
-                b.headPitch = 20 * sword * (1 - win(t, SHING + 2, SHING + 8, SHING + 20, SHING + 26)) - 4;
-                b.strum = 2.8 - 5.6 * smooth(ramp(t, SHING - 3, SHING + 2));
-                b.brow = (float) sword;
-                b.mouth = (float) (0.5 * win(t, SHING + 2, SHING + 6, SHING + 18, SHING + 24));
-            }
-            b.headYaw = -26 * win(t, SHING + 6, SHING + 14, FLAMINGO + 50, FLAMINGO + 62);
+            // where it went, and back
+            b.headYaw = 22 * win(t, FLAMINGO - 4, FLAMINGO + 6, FLAMINGO + 46, FLAMINGO + 58);
+            b.headPitch -= 8 * win(t, FLAMINGO - 4, FLAMINGO + 6, FLAMINGO + 46, FLAMINGO + 58);
             if (t >= CLICKS && t < SONG) nod(b, t);
             return b;
         }
@@ -622,8 +586,22 @@ public final class Band {
             b.rise = Mth.lerp(play, 6, b.rise);
             b.headYaw = Mth.lerp(play, 34, b.headYaw);
         }
+        b.yaw -= (float) (34 * win(t, AIR4 - 1, AIR4, OUT4 - 40, OUT4 - 10));
         after(P.BLIND, b, t);
+        talks(P.BLIND, b, t);
         return b;
+    }
+
+    /** "We missed you guys.": each of the three who say something: a look down at them, a hand on the way (their mouths stay the song's: it is a bubble); and the hand down to pull them up. */
+    private static void talks(P p, B b, float t) {
+        int i = p == P.MELVIN ? 0 : p == P.ZERO ? 1 : 2;
+        double say = win(t, MISSED + i * MISS_T - 4, MISSED + i * MISS_T + 8, MISSED + (i + 1) * MISS_T - 8, MISSED + (i + 1) * MISS_T + 4), pull = p == P.BLIND ? 0 : win(t, UP4 - 10, UP4 + 2, UP4 + 26, UP4 + 38), k = Math.max(say, pull);
+        if (k <= 0) return;
+        b.headPitch = Mth.lerp(k, b.headPitch, 22);
+        b.headYaw *= 1 - k;
+        b.lean = Mth.lerp(k, b.lean, 9 + 13 * pull);
+        b.brow = (float) Mth.lerp(k, b.brow, 0.6);
+        reach(b, k, v(-5, 17 + 1.2 * Math.sin(t * 0.24), 10.5).lerp(v(-3, 9, 15), pull));
     }
 
     /** Down on his knees, sat back on his heels, by {@code k}. */
@@ -643,28 +621,20 @@ public final class Band {
         b.gy = 3.0;
         b.rise = 22;
         if (t < SONG) {
-            // out of the roof at five frames a second, everybody else smooth, until somebody hits his amp
-            boolean lag = t < SLAPPED;
-            float was = t;
-            if (lag) t = IN_ZERO - 9 + 4 * (float) Math.floor((t - IN_ZERO + 9) / 4);
-            double fall = ramp(t, IN_ZERO - 9, IN_ZERO), down = win(t, IN_ZERO - 1, IN_ZERO + 1, IN_ZERO + 10, IN_ZERO + 26);
+            // down out of the roof on both feet, and up
+            double fall = ramp(t, IN_ZERO - 9, IN_ZERO), down = win(t, IN_ZERO - 1, IN_ZERO + 1, IN_ZERO + 10, IN_ZERO + 26), up = win(t, IN_ZERO + 26, IN_ZERO + 36, WENT, WENT + 14);
             b.shown = t >= IN_ZERO - 9;
             b.at = BAS.add(0, 11 * (1 - fall * fall), 0);
-            b.py = 11.6 - 5.2 * down;
+            b.py = 11.6 - 5.2 * down + 0.12 * Math.sin(t * 0.1);
             b.lean = 4 + 24 * down;
             b.headPitch = 18 * down - 6;
+            b.headYaw = 6 * Math.sin(t * 0.05);
             b.footR = v(-4 - 1.5 * down, 0, 1.5);
             b.footL = v(4 + 1.5 * down, 0, -1);
-            b.strum = lag ? -1.2 + 2.6 * (((int) ((t - IN_ZERO) / 4)) & 1) : 1.0;
+            b.strum = 1.0 + 1.6 * Math.sin((t - IN_ZERO) * 0.9) * win(t, IN_ZERO + 12, IN_ZERO + 15, IN_ZERO + 22, IN_ZERO + 28);
             b.fret = 14;
-            b.brow = -0.5F;
-            if (lag) { b.tip = 5 * (((int) ((t - IN_ZERO) / 8)) & 1); b.headYaw = 24 * Math.sin(t * 0.9); }
-            t = was;
-            // a present
-            double see = win(t, PRESENT + 26, PRESENT + 36, ANN_BLIND + 20, ANN_BLIND + 34);
-            b.headYaw += 58 * see;
-            b.twist = 14 * see;
-            b.brow = (float) Mth.lerp(see, b.brow, 0.8);
+            b.brow = (float) Mth.lerp(up, -0.5, 0.6);
+            if (up > 0) { lift(b, up, v(-9, 31, 3), null); }
             if (t >= CLICKS && t < SONG) nod(b, t);
             return b;
         }
@@ -693,6 +663,7 @@ public final class Band {
             b.headYaw = Mth.lerp(play, 12 * Math.sin(c * 0.2), b.headYaw);
         }
         after(P.ZERO, b, t);
+        talks(P.ZERO, b, t);
         return b;
     }
 
@@ -810,7 +781,7 @@ public final class Band {
         if (on) for (int i = -4; i <= 4; i++) side += (tip(LEFT, s + i * 0.11, v(-6, 20, 7)).x + tip(RIGHT, s + i * 0.11, v(6, 20, 7)).x) / 18;
         side *= smooth(ramp(t, SONG, SONG + 12));
         b.py = 11.8;
-        b.lean = 6 + 5 * hard - 9 * crash + 9 * quiet;
+        b.lean = 6 + 5 * hard - 9 * crash + 3 * quiet;
         b.twist = -1.9 * side;
         b.tip = 0.5 * side;
         b.headPitch = 7 - 18 * crash + 10 * quiet;
@@ -905,21 +876,12 @@ public final class Band {
         for (P p : new P[]{P.MELVIN, P.BLIND, P.ZERO}) {
             if (!shown(p, t)) continue;
             B b = body(p, t);
-            boolean sword = p == P.BLIND && t >= SWORD && t < SHING + 18;
-            out.add(prop(sword ? "bettersword" : p == P.MELVIN ? "strat" : p == P.BLIND ? "flyingv" : "bass", b.at, world(b).mul(guitar(b)), K * 16));
+            out.add(prop(p == P.MELVIN ? "strat" : p == P.BLIND ? "flyingv" : "bass", b.at, world(b).mul(guitar(b)), K * 16));
         }
-        // the one he is not holding is with his Wisp
-        if (t >= SWORD - 12 && t < FLAMINGO + 60) {
-            boolean mine = t >= SWORD && t < SHING + 18;
-            out.add(new Prop(mine ? "flyingv" : "bettersword", Wisps.at(Wisps.W.PURPLE, t).add(0, -0.62, 0), 200F, 0F, 12F + 4F * (float) Math.sin(t * 0.13), (float) (K * 16) * 0.9F));
-        }
-        // the amp, its presents, the chest one of them goes into
+        // the amp, and his chest: down out of the roof with him
         out.add(new Prop("amp", AMP, 180F, 0F, 0F, 0.6F));
-        for (int i = 0; i < stones(t); i++) out.add(new Prop("endstone", AMP.add(0.05 * (i % 2 == 0 ? 1 : -1), AMP_TOP + i * STONE, 0.03 * (i % 3 - 1)), 180F + 9 * (i * 5 % 4 - 1), 0F, 0F, 0.6F));
-        if (t >= PRESENT - 14 && t < PRESENT + 24) out.add(new Prop("endstone", Wisps.at(Wisps.W.RED, t).add(0, -0.7, 0), 180F, 0F, 0F, 0.6F));
-        Vec3 h = held(t);
-        if (h != null) out.add(new Prop("endstone", h, yaw(P.ZERO, t), 0F, 0F, 0.6F));
-        if (t >= SONG) out.add(new Prop(t >= KEPT - 6 && t < KEPT + 56 ? "chestopen" : "chest", CHEST, 140F, 0F, 0F, 0.42F));
+        double chest = ramp(t, IN_ZERO - 5, IN_ZERO + 4);
+        if (chest > 0) out.add(new Prop("chestfull", CHEST.add(0, 11 * (1 - chest * chest), 0), 172F, 0F, 0F, 0.8F));
         if (t >= JUNKTOO - 30 && t < SQUEEZE - 6) {
             B b = body(P.MELVIN, t);
             out.add(new Prop("phone", b.at.add(tf(world(b), b.handR.x + 1.6, b.handR.y + 1.2, b.handR.z + 0.8)), b.yaw, 28F, 0F, 0.42F));

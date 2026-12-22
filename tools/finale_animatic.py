@@ -182,17 +182,17 @@ def show_glow(fr, at):
     for w in fr.get('wisps', ()):             # the four small lamps (Show.wisps)
         d2 = ((at - np.array(w[:3])) ** 2 * [1, 0.55, 1]).sum(1) / w[3] ** 2
         keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * w[4] * np.array(w[5:8])
-    if not li:
-        return np.where((at[:, 2] < 566)[:, None], 0.0, keys)
     for k in fr.get('keys', ()):
         d2 = ((at - np.array(k[:3])) ** 2).sum(1) / k[3] ** 2
         keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * np.array(k[4:7])
+    if not li:
+        return keys
     if len(li) > 6:
         return np.array(li[6:9]) + keys
     if len(li) < 6:
         return keys
     near = np.where(at[:, 2] >= 599.6, 1.0, np.clip((at[:, 2] - 580) / 19, 0, 1) * 0.75 + 0.12)
-    return np.where((at[:, 2] < 566)[:, None], 0.0, near[:, None] * 0.24 * li[2] * np.array(li[3:6]) + keys)
+    return np.where((at[:, 2] < 566)[:, None], keys, near[:, None] * 0.24 * li[2] * np.array(li[3:6]) + keys)
 
 
 def take_look(tl):

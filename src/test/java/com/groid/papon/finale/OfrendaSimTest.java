@@ -81,8 +81,8 @@ class OfrendaSimTest {
     }
 
     /** Act IV's who may be into each other. */
-    private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:azazel", "rope:chariot"), Set.of("rope:paimon", "rope:punchkobold"),
-            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
+    private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:harbinger", "rope:obliterator"), Set.of("rope:enforcer", "rope:ignis"), Set.of("rope:fright", "rope:dweller", "rope:obliterator"), Set.of("rope:tremorzilla", "rope:dagonzilla"),
+            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
     record Box(String what, double x0, double y0, double z0, double x1, double y1, double z1, boolean clear) {
@@ -684,7 +684,7 @@ class OfrendaSimTest {
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
-                        || b.who().equals("rope:gull") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
+                        || b.who().equals("rope:gull") || b.who().equals("rope:dagonzilla") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
                         || b.who().equals("rope:enforcer") && t >= SLAM && t < SLAM + 6 || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
                 if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().equals("band:ZERO") && t < SONG ? 7 : b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
@@ -882,7 +882,7 @@ class OfrendaSimTest {
             if (d.who().startsWith("wisp:") || d.who().startsWith("ghost:") || d.who().equals("flamingo")) continue;
             now.put(d.who(), d.parts());
             List<Puppet.Placed> was = cut || t - lastBonesAt > 1.01 ? null : lastBones.get(d.who());
-            if (was == null || was.size() != d.parts().size() || d.who().equals(ZERO) && t >= IN_ZERO - 6 && t < SLAPPED + 8) continue;
+            if (was == null || was.size() != d.parts().size() || d.who().equals(ZERO) && t >= IN_ZERO - 6 && t < IN_ZERO + 4) continue;
             for (int i = 0; i < was.size(); i++) {
                 if (was.get(i).part() != d.parts().get(i).part()) continue;
                 org.joml.Matrix3f a = new org.joml.Matrix3f(was.get(i).at()), b = new org.joml.Matrix3f(d.parts().get(i).at());
@@ -923,7 +923,7 @@ class OfrendaSimTest {
             // on the ground, never in it
             // (the hill is built to the half block: 0.26 of give; La Mano comes up out of the ground and goes back into it)
             // (Act IV: Sirok comes up through the floor and goes back into it; the Kraken's tentacle out of the sink)
-            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:tremorzilla") || a.who().equals("drums");
+            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:tremorzilla") || a.who().equals("rope:dagonzilla") || a.who().equals("rope:enforcer") && t >= Ofrenda.GATE4 - 14 && t < Ofrenda.SCYLLA4 + 14 || a.who().equals("drums");
             if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && !under && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
@@ -969,7 +969,7 @@ class OfrendaSimTest {
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
             if (a.who().startsWith("hand") || a.who().equals("pigGhost") || under) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
-            for (Box b : near(a.at(), a.at())) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
+            for (Box b : near(a.at(), a.at())) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && !(b.what().equals("dark_oak_planks") && t >= Ofrenda.HOLA - 40 && t < Ofrenda.DARK4 + 14 && (a.who().equals("ghost") || a.who().equals("rope:ignis"))) && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
     }
 

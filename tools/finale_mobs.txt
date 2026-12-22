@@ -138,3 +138,6 @@ minecraft:wither_skeleton
 papon:body_pillow
 papon:gerbin
 papon:makima
+
+# (2026-12-22) Tremorzilla's father, for the power cut
+benstitans:dagonzilla

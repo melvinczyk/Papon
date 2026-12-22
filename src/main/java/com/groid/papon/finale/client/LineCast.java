@@ -133,12 +133,12 @@ public final class LineCast {
     /** The show's light on what is drawn next at {@code at} (null: none), over its ordinary light: the shader's colour, changed between batches. */
     private static void lit(@Nullable Vec3 at, float time, MultiBufferSource.BufferSource buffers) {
         float[] c = PLAIN;
-        if (at != null && time >= com.groid.papon.finale.Ofrenda.DIM) {
+        if (at != null && time >= com.groid.papon.finale.Ofrenda.WISPS) {
             Vec3 chest = at.add(0, 1, 0);
             float[] l = com.groid.papon.finale.Show.light(chest, time), g = com.groid.papon.finale.Show.glow(chest, time);
             c = new float[3];
             // in steps of a 32nd: neighbours under one lamp share a batch
-            for (int i = 0; i < 3; i++) c[i] = Math.round(net.minecraft.util.Mth.clamp(l[i] + g[i], 0.03F, 1.3F) * 32) / 32F;
+            for (int i = 0; i < 3; i++) c[i] = Math.round(net.minecraft.util.Mth.clamp(l[i] + g[i], 0.03F, at.z < com.groid.papon.finale.FinaleSet.VENUE_Z0 ? 3F : 1.3F) * 32) / 32F;
         }
         if (java.util.Arrays.equals(c, tone)) return;
         buffers.endBatch();

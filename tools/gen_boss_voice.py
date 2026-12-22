@@ -613,9 +613,9 @@ LINES = {
     # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket. (2026-12-17) Every line
     # his own; rewritten and retaken with feeling, one feeling a line (the panic and the keys apart, a beat between), PADDED
     # so no last word is cut, finale_master
-    'finale_entrance': ("One moment, please! ...I am making an ENTRANCE!", 'strained'),
+    'finale_entrance': ("One moment, please! ...I'm making an ENTRANCE!", 'strained'),
     'finale_applause': ("Oh, thank you! Thank you! Please... no applause.", 'showman'),
-    'finale_dead': ("Huh... I am dead.", 'realising'),
+    'finale_dead': ("Huh... I'm dead.", 'realising'),
     'finale_fantastic': ("...And I STILL look fantastic!", 'vain'),
     'finale_candle': ("A candle? For ME? Oh... you shouldn't have!", 'touched'),
     'finale_effect': ("It happens. I have that effect on people.", 'aside'),
@@ -657,26 +657,26 @@ LINES = {
     'finale_gentlemen': ("Gentlemen. Papon. The FINAL boss.", 'showman'),
     'finale_finalboss': ("I am the FINAL. BOSS. Without me, there IS no finale!", 'outraged'),
     'finale_whoami': ("Do you know who I AM?!", 'furious'),
-    'finale_wait': ("Fine. I will WAIT.", 'sulky'),
+    'finale_wait': ("Fine. I'll WAIT.", 'sulky'),
     'finale_perfecto': ("...Perfecto.", 'deflated'),
     'finale_told': ("See? I told you.", 'smug'),
     # Act IV, the party (docs/FINALE.md §9: every line new, none of the fight's)
     'finale_love': ("Do you hear that? They MISSED me.", 'basking'),
     'finale_hola': ("Hola, muchachas...", 'suave'),
-    'finale_onedance': ("I kept the world warm for ten thousand years... and I cannot get ONE dance.", 'deflated'),
+    'finale_onedance': ("I kept the world warm for ten thousand years... and I can't get ONE dance.", 'deflated'),
     'finale_whystart': ("Ten thousand years, amigo. Why start now?", 'fond'),
     'finale_notable': ("For the record... you were VERY notable.", 'grudging'),
     'finale_holddrink': ("Hold my drink.", 'scheming'),
     # the show (2026-12-21, the user: he "greets people and stuff", then he announces the band: "these were the 4 main players in the whole game")
-    'finale_greet1': ("Buenas noches! Please, do not get up!", 'greeting'),
+    'finale_greet1': ("Buenas noches! Please, don't get up!", 'greeting'),
     'finale_greet3': ("And YOU! ...I have no idea who you are. Thank you for coming!", 'greeting'),
     'finale_ann_one': ("You all came back from the dead tonight... for ONE reason.", 'teasing'),
-    'finale_ann_not': ("...It is not me?", 'crushed'),
-    'finale_ann_mex': ("On the drums! Lives in a basement, hits like a truck... MYSTERIOUS MEX!", 'ringmaster'),
-    'finale_ann_zero': ("On the bass! A thousand chests, and not ONE house... ZERO BARBECUE!", 'ringmaster'),
-    'finale_ann_blind': ("On lead guitar! He has died FOUR HUNDRED times... and he is STILL looking for a better sword... BLIND HUSTLER!", 'ringmaster'),
-    'finale_ann_melvin': ("And on the microphone! He has beaten the Wither TWENTY-ONE times! And ONE time, he lost... to a ZOMBIE... MELVIN!", 'ringmaster'),
-    'finale_ann_go': ("The ones who beat EVERYTHING! Make some NOISE!", 'ringmaster'),
+    'finale_ann_not': ("...It's not me?", 'crushed'),
+    'finale_ann_mex': ("On the drums! Helvar knocked him down EIGHT times... and he got up NINE! MYSTERIOUS MEX!", 'ringmaster'),
+    'finale_ann_zero': ("On the bass! He dug up half the Nether, and beat everyone who lived in it... ZERO BARBECUE!", 'ringmaster'),
+    'finale_ann_blind': ("On lead guitar! He died FOUR HUNDRED times... and he NEVER stayed down! BLIND HUSTLER!", 'ringmaster'),
+    'finale_ann_melvin': ("And on the microphone! He's beaten the Wither TWENTY-ONE times! And ONE time, he lost... to a ZOMBIE... MELVIN!", 'ringmaster'),
+    'finale_ann_go': ("They beat every single one of you... and you came ANYWAY! Make some NOISE!", 'ringmaster'),
     'finale_backup': ("Every star needs a backup singer.", 'smug'),
     'finale_forme': ("...For me?", 'touched'),
     # the second Act IV (2026-12-21, docs/FINALE_ACT4.md §6)
@@ -684,6 +684,8 @@ LINES = {
     'finale_groids': ("Ladies and gentlemen... and other things with too many heads... THE GROIDS!", 'ringmaster'),
     'finale_amateur': ("Amateur.", 'smug'),
     'finale_start': ("You were here at the START?", 'touched'),
+    # (2026-12-22, the user: the old players "come on stage too"; contractions everywhere)
+    'finale_getup': ("Amigos! What are you waiting for? Get UP here!", 'greeting'),
     'finale_front': ("Then you are in the FRONT, amigos!", 'greeting'),
 }
 
@@ -738,14 +740,14 @@ def cut_pad(y, sr, words, n):
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
     # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
-    'finale_entrance': "One moment, please! ...I am making an entrance!",
+    'finale_entrance': "One moment, please! ...I'm making an entrance!",
     'finale_fantastic': "...And I still look fantastic!",
     'finale_candle': "A candle? For me?! Oh... you shouldn't have!",
     'finale_without': "The finale?! ...Without me?!",
     'finale_autographs': "Wait! Come back! Autographs are free today!",
     'finale_fan': "You stayed! ...A true fan.",
     'finale_generous': "So generous of me... So stupid.",
-    'finale_late': "Ay!! Dios mio!! I am going to be late!!",       # in capitals "late" came out "latey"
+    'finale_late': "Ay!! Dios mio!! I'm going to be late!!",       # in capitals "late" came out "latey"
     'finale_keys': "The keys! The KEYS! Where are the KEYS?!",
     'finale_rehearse2': "No, no. Ladies... and gentlemen...",
     'finale_rehearse3': "Laaaadies... aaaand... gentlemeeeen!",
@@ -755,6 +757,14 @@ SPOKEN = {
     'finale_concert': "I have a concert, you little...!",
     'finale_joke': "No, no, no! It was a joke!",
     'finale_venue': "Now that... is a venue.",
+    'finale_wait': "Fine! I'll wait.",
+    'finale_onedance': "I kept the world warm for ten thousand years... and I can't get one dance.",
+    'finale_ann_mex': "On the drums! Helvar knocked him down eight times... and he got up nine! Mysterious Mex!",
+    'finale_ann_zero': "On the bass! He dug up half the Nether, and beat everyone who lived in it... Zero Barbecue!",
+    'finale_ann_blind': "On lead guitar! He died four hundred times... and he never stayed down! Blind Hustler!",
+    'finale_ann_melvin': "And on the microphone! He's beaten the Wither twenty-one times! And one time, he lost... to a zombie... Melvin!",
+    'finale_ann_go': "They beat every single one of you... and you came anyway! Make some noise!",
+    'finale_getup': "Amigos! What are you waiting for? Get up here!",
     'intro': "Nobody sees my bald head and livs to tell!",
     'upgrade': "It's about time I gave this thing an upgrade.",     # in capitals it came out "upi-grad"
     # the serpents' names as they sound (the bubble keeps the Nahuatl and Maya spellings)

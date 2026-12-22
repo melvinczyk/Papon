@@ -159,6 +159,49 @@ def helvar():
     t = 'assets/block_factorys_bosses/textures/entity/knight_boss'
     geo('helvar', 'block_factorys_bosses', 'assets/block_factorys_bosses/geo/entity/knight_boss.geo.json',
         [picture('block_factorys_bosses', t + '.png', 'helvar'), picture('block_factorys_bosses', t + '_emissive.png', 'helvar_glow')], ('root_skeleton2',))
+    # his throne, his arm down off his sword; and on his feet at the end of his entrance, the same
+    poses('helvar', {'sit': ('animation.intro_animation_pose', 0, {'arm_R': (0, 0, -70)}), 'stand': ('intro_animation', 17, {'arm_R': (68, 0, -8)})}, ('leg_L', 'leg_R'))
+
+
+def poses(name, specs, legs):
+    """What a puppet stands or sits in before it acts (puppets/<name>_poses.json, Puppet.acted): a frame of its mod's own animation, {pose: (clip, seconds, turns about the
+    body's upright axes)}, brought to its own feet: the soles on the floor, the hips over the middle. Per bone a quaternion and a move, in the rig's order of bones."""
+    import numpy as np
+    import bedrock_clip as B
+    from puppet_view import zyx
+    jar, inside = B.SOURCES[name]
+    clips = B.load(os.path.join(ROOT, jar), inside)
+    rig = json.load(open(os.path.join(OUT, name + '.json')))['parts']
+    out = {}
+    for pose, (clip, at, act) in specs.items():
+        got = B.sample(clips[clip], at)
+        M, L = [], []
+        for p in rig:
+            r, v, _ = got.get(p['name'], ((0, 0, 0), (0, 0, 0), 1))
+            up = M[p['parent']] if p['parent'] >= 0 else np.eye(4)
+            m = np.eye(4)
+            m[:3, :3], m[:3, 3] = zyx(np.add(p['rot'], np.radians(r))), np.add(p['pivot'], v)
+            g = up @ m
+            if p['name'] in act:
+                g[:3, :3] = zyx(np.radians(act[p['name']])) @ g[:3, :3]
+            M.append(g)
+            L.append(np.linalg.inv(up) @ g)
+        name_at = {p['name']: i for i, p in enumerate(rig) if '~' not in p['name']}
+        low = max((M[i][:3, :3] @ np.array(q[3 * k:3 * k + 3]) + M[i][:3, 3])[1] for i, p in enumerate(rig) if p['name'] in legs for q in p['quads'] for k in range(4))
+        hip = M[name_at['hips']][:3, 3]
+        L[name_at['root']][:3, 3] += np.linalg.inv(M[name_at['all']][:3, :3]) @ np.array([-hip[0], 24 - low, -hip[2]])
+        d = {}
+        for i, p in enumerate(rig):
+            R = L[i][:3, :3]
+            w = math.sqrt(max(0, 1 + R[0, 0] + R[1, 1] + R[2, 2])) / 2
+            x = math.copysign(math.sqrt(max(0, 1 + R[0, 0] - R[1, 1] - R[2, 2])) / 2, R[2, 1] - R[1, 2])
+            y = math.copysign(math.sqrt(max(0, 1 - R[0, 0] + R[1, 1] - R[2, 2])) / 2, R[0, 2] - R[2, 0])
+            z = math.copysign(math.sqrt(max(0, 1 - R[0, 0] - R[1, 1] + R[2, 2])) / 2, R[1, 0] - R[0, 1])
+            d[p['name']] = [r4(v) for v in (x, y, z, w, *L[i][:3, 3])]
+        out[pose] = d
+        top = min((M[i][:3, :3] @ np.array(q[3 * k:3 * k + 3]) + M[i][:3, 3])[1] for i, p in enumerate(rig) if p['name'] in ('head', 'helmet') for q in p['quads'] for k in range(4))
+        print('%s %s: %.2f blocks tall, seat %.2f' % (name, pose, (low - top) / 16, (low - hip[1]) / 16))
+    json.dump(out, open(os.path.join(OUT, name + '_poses.json'), 'w'), separators=(',', ':'))
 
 
 def azazel():

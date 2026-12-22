@@ -43,8 +43,8 @@ public final class Wisps {
         E(int len) { this.len = len; } }
 
     private static final double Y = FinaleSet.TOP;
-    /** A little over life: seen from across a hall. */
-    static final float K = 1.15F;
+    /** As the game draws it (2026-12-22, the user: "the wisps are way too big, look at how they are in game"). */
+    static final float K = 0.8F;
 
     private record Seg(W w, float from, float to, float in, float out, Function<Float, Vec3> at, Function<Float, Vec3> look, Face face) {}
 
@@ -53,10 +53,10 @@ public final class Wisps {
     private static final List<Seg> SEGS = new ArrayList<>();
     private static final List<Emote> EMOTES = new ArrayList<>();
 
-    /** Where blue is a lamp: Helvar's table; and at the end, his bit of the bar. Where Zero's amp is, for red's presents. */
-    static final Vec3 LAMP_ON = new Vec3(3.55, Y + 0.75, 574.6), LAMP_BAR = new Vec3(31.5, Y + 1.0, 570.5), AMP = Band.AMP;
+    /** Where blue is a lamp: Helvar's table; and at the end, his bit of the bar. */
+    static final Vec3 LAMP_ON = new Vec3(5.2, Y + 1.5, 574.1), LAMP_BAR = new Vec3(31.5, Y + 1.0, 570.5);
     /** Up off what it stands on, on its little stand. */
-    private static final double STAND = 0.36 + 0.53;
+    private static final double STAND = 0.36 + 0.37;
 
     private static Vec3 v(double x, double up, double z) { return new Vec3(x, Y + up, z); }
 
@@ -90,17 +90,17 @@ public final class Wisps {
             float a = WISPS + 2 + i * 4;
             go(w, WISPS - 4, THEYALL - 5, 0, 5, fly(a, THEYALL - 6, v(13.2 + 0.25 * i, 2.3 + 0.12 * i, 565.0), v(12.6 + 0.5 * i, 2.9, 571.5), v(5.0 + i, 4.4, 580), v(4.0 + i, 5.0, 591), v(14 + i, 5.2, 595), v(27 - i, 4.8, 590),
                     v(26 - i, 4.2, 579), v(row[i] + 2, 3.2, 574.4), v(row[i], 2.55 + 0.12 * (i % 2), 572.7)), null, Face.OPEN);
-            still(w, THEYALL - 5, CHART - 4, 5, 26, v(row[i], 2.55 + 0.12 * (i % 2), 572.7), v(13.5, 2.3, 592), Face.HAPPY);
+            still(w, THEYALL - 5, SEAT - 4, 5, 26, v(row[i], 2.55 + 0.12 * (i % 2), 572.7), v(13.5, 2.3, 592), Face.HAPPY);
         }
         emote(W.BLUE, THEYALL + 2, E.BOUNCE);
         emote(W.PURPLE, THEYALL + WTALK + 2, E.SPIN);
         emote(W.RED, THEYALL + 2 * WTALK + 2, E.TWIRL);
         emote(W.GREEN, THEYALL + 2 * WTALK + 24, E.HOP);
-        // chasing each other through somebody else's shot
-        go(W.RED, CHART + 24, CHART + 58, 24, 24, fly(CHART + 20, CHART + 60, v(3.0, 4.3, 570.2), v(6.4, 3.9, 570.0), v(9.6, 4.4, 570.6), v(14.4, 3.7, 572.4)), null, Face.HAPPY);
-        go(W.PURPLE, CHART + 32, CHART + 66, 24, 24, fly(CHART + 28, CHART + 68, v(3.0, 4.1, 570.2), v(6.4, 4.1, 570.2), v(9.6, 4.1, 570.4), v(14.4, 3.9, 572.4)), null, Face.HAPPY);
+        // chasing each other over somebody else's table
+        go(W.RED, SEAT + 6, SEAT + 40, 20, 24, fly(SEAT + 2, SEAT + 42, v(-1.0, 4.9, 571.2), v(3.4, 4.5, 571.0), v(8.6, 4.7, 571.6), v(14.4, 3.9, 572.8)), null, Face.HAPPY);
+        go(W.PURPLE, SEAT + 14, SEAT + 48, 20, 24, fly(SEAT + 10, SEAT + 50, v(-1.0, 4.7, 571.2), v(3.4, 4.7, 571.2), v(8.6, 4.4, 571.4), v(14.4, 4.1, 572.8)), null, Face.HAPPY);
         // green hears about the twenty-four seconds from behind the Wither
-        still(W.GREEN, GROUP + 40, TALLY - 6, 30, 26, v(5.0, 3.75, 577.6), v(3.6, 1.9, 579.4), Face.OPEN);
+        still(W.GREEN, GROUP + 40, SLIME - 8, 30, 26, v(5.0, 3.75, 577.6), v(3.6, 1.9, 579.4), Face.OPEN);
         emote(W.GREEN, FARMED + 8, E.LOOK);
         emote(W.GREEN, SECS + 14, E.DROOP);
         // all four behind the biggest thing they can find
@@ -110,27 +110,21 @@ public final class Wisps {
             emote(w, SLIME_IN - 4, E.SCARED);
         }
         // the lamp: past his table without a care in the world, and then he looks up
-        go(W.BLUE, LAMP - 2, LAMP_UP - 6, 30, 4, fly(LAMP - 2, LAMP_UP - 6, v(-1.2, 3.2, 578), v(1.6, 2.7, 576.2), v(4.6, 3.0, 575.6), v(4.4, 2.4, 574.7), LAMP_ON.add(0, STAND + 0.3, 0)), null, Face.HAPPY);
+        go(W.BLUE, LAMP - 2, LAMP_UP - 6, 30, 4, fly(LAMP - 2, LAMP_UP - 6, v(-1.2, 3.2, 578), v(1.6, 2.7, 576.2), v(5.6, 3.2, 575.6), v(5.3, 2.9, 574.6), LAMP_ON.add(0, STAND + 0.3, 0)), null, Face.HAPPY);
         still(W.BLUE, LAMP_UP - 2, GREET1 - 8, 4, 20, LAMP_ON.add(0, STAND, 0), LAMP_ON.add(0.4, STAND, 3), Face.SHUT);
         // four small lights, and off to the stage with them
         for (W w : all) { int i = w.ordinal(); still(w, LIGHTS4 - 6, ANN_MEX - 28, 0, 30, v(new double[]{12.6, 16.2, 9.0, 19.8}[i], 4.1 + 0.3 * (i % 2), 592.4), v(13.5, 4, 604), Face.OPEN); }
-        // red's present, all the way across the hall with it
-        go(W.RED, PRESENT - 14, PRESENT + 24, 14, 6, fly(PRESENT - 14, PRESENT + 24, v(1.0, 5.2, 598), v(3.6, 5.0, 601), v(6.0, 4.6, 602.6), AMP.add(0, 2.0, 0)), t -> Band.face(Band.P.ZERO, t), Face.HAPPY);
-        go(W.RED, PRESENT + 30, ANN_BLIND + 6, 6, 24, t -> v(7.6, 4.0, 602.4), t -> v(8.6, 3.6, 598), Face.HAPPY);
-        emote(W.RED, PRESENT + 34, E.SPIN);
-        // purple: the better sword in; the guitar back; and gone to look for the flamingo
-        go(W.PURPLE, SWORD - 12, SHING + 20, 12, 8, t -> v(20.2, 4.35, 602.4), t -> Band.face(Band.P.BLIND, t), Face.HAPPY);
-        go(W.PURPLE, SHING + 20, FLAMINGO + 46, 8, 0, t -> v(20.4, 4.1, 602.0), t -> v(18.6, 3.4, 598.6), Face.HAPPY);
-        go(W.PURPLE, FLAMINGO + 46, ANN_MELVIN + 30, 0, 40, fly(FLAMINGO + 46, FLAMINGO + 66, v(20.4, 4.1, 602.0), v(23, 4.4, 600), v(32, 6.5, 590), v(35, 7, 580)), null, Face.HAPPY);
-        emote(W.PURPLE, SHING + 2, E.BOUNCE);
+        // purple, to blindhustler; and gone to look for it
+        go(W.PURPLE, FLAMINGO - 10, FLAMINGO + 50, 10, 0, t -> v(20.35, 4.05, 602.0), t -> v(18.6, 3.5, 598.6), Face.HAPPY);
+        go(W.PURPLE, FLAMINGO + 50, ANN_GO + 60, 0, 40, fly(FLAMINGO + 50, FLAMINGO + 70, v(20.35, 4.05, 602.0), v(23, 4.4, 600), v(32, 6.5, 590), v(35, 7, 580)), null, Face.HAPPY);
         emote(W.PURPLE, FLAMINGO + 4, E.NOD);
         // green saw it happen
-        go(W.GREEN, ISAWIT - 4, ANN_GO - 6, 0, 0, t -> v(14.5, 4.0, 601.9), t -> v(14.2, 3.6, 598), Face.OPEN);
+        go(W.GREEN, ISAWIT - 4, FLAMINGO - 6, 0, 20, t -> v(14.5, 4.0, 601.9), t -> v(14.2, 3.6, 598), Face.OPEN);
         emote(W.GREEN, ISAWIT + 6, E.SHAKE);
         // ---- the song. What is junk?
         for (W w : all) {
             int i = w.ordinal();
-            double[] x = {29.85, 31.05, 30.45, 31.65};
+            double[] x = {30.05, 31.0, 30.525, 31.475};
             int[] by = {JUNK, JUNK + 48, JUNK + 90, JUNK + 132};
             W[] who = {W.GREEN, W.RED, W.PURPLE, W.GREEN};
             go(w, JUNK - 2, WRESTLE4, 0, 0, t -> v(x[i], 1.42, 570.5), t -> {
@@ -146,59 +140,47 @@ public final class Wisps {
         emote(W.RED, JUNK + 60, E.LOOK);
         emote(W.PURPLE, JUNK + 94, E.NOD);
         emote(W.GREEN, JUNK + 133, E.HOP);
-        // the lamp cheers the arm wrestle; and is a lamp (on the loser) by the time anybody looks
-        still(W.BLUE, WRESTLE4 - 2, SLAM, 0, 0, LAMP_ON.add(-0.6, STAND, 0), LAMP_ON.add(3, STAND, 0.2), Face.HAPPY);
-        go(W.BLUE, SLAM, NOTED - 6, 0, 4, t -> LAMP_ON.add(-0.6, STAND + 0.6 + 0.35 * Math.abs(Math.sin((t - SLAM) * 0.3)), 0), t -> LAMP_ON.add(4, 1.6, 0.5), Face.HAPPY);
-        still(W.BLUE, NOTED - 2, BOWL4, 4, 0, new Vec3(3.6, Y + 0.35 + STAND, 575.1), new Vec3(4.4, Y + 1.5, 579), Face.SHUT);
+        // the lamp cheers the arm wrestle on, and is over it when the table goes
+        still(W.BLUE, WRESTLE4 - 2, SLAM, 0, 0, LAMP_ON, LAMP_ON.add(-1.7, 0.6, 0.4), Face.HAPPY);
+        go(W.BLUE, SLAM, BOWL4, 0, 0, t -> LAMP_ON.add(0.5, 0.9 + 0.4 * smooth(ramp(t, SLAM, SLAM + 5)) + 0.25 * Math.abs(Math.sin((t - SLAM) * 0.3)), -0.4), t -> v(3.5, 0.8, 575.6), Face.HAPPY);
         emote(W.BLUE, SLAM + 2, E.SPIN);
+        // the ones from the start are back: they get there first
+        for (W w : all) { int i = w.ordinal(); go(w, BACK4 - 2, CHICKEN4, 0, 0, t -> v(9.4 + 2.55 * i + 0.7 * Math.sin((t - BACK4) * 0.16 + i), 3.15 + 0.3 * Math.sin((t - BACK4) * 0.22 + i * 1.6), 597.4 + 0.5 * Math.cos((t - BACK4) * 0.16 + i)), t -> v(13.5, 3.2, 601.8), Face.HAPPY); }
+        go(W.GREEN, BACK4 - 2, CHICKEN4, 0, 0, t -> v(13.55, 3.1 + 0.1 * Math.sin(t * 0.2), 598.0), t -> v(13.5, 3.2, 601.8), Face.HAPPY);
+        emote(W.GREEN, BACK4 + 10, E.BOUNCE);
+        emote(W.RED, BACK4 + 8, E.TWIRL);
+        emote(W.BLUE, BACK4 + 14, E.SPIN);
         // green, delighted to meet Sirok
         go(W.GREEN, CHICKEN4 - 2, HOLA - 6, 0, 0, fly(CHICKEN4 + 14, CHICKEN4 + 34, v(3.5, 4.6, 581), v(0.8, 3.6, 582.6), v(-1.4, 2.5, 584.4)), t -> t < CHICKEN4 + 30 ? v(-3.4, 2.4, 587) : v(-3.4, 2.6, 586), Face.HAPPY);
         emote(W.GREEN, CHICKEN4 + 38, E.BOUNCE);
         // purple is still looking: under the bar's lanterns, over the solo, behind everything
-        go(W.PURPLE, SOLO4, DARK4 - 2, 0, 0, t -> roam(W.PURPLE, t).add(0, 1.2, 0), null, Face.OPEN);
-        // ---- no power: green first; then all of them, up over the whole hall
+        go(W.PURPLE, AIR4, DARK4 - 2, 0, 0, t -> roam(W.PURPLE, t).add(0, 1.2, 0), null, Face.OPEN);
+        // ---- no power: somebody has held up a light, and that gives them an idea: up over the whole hall
         Vec3[] lantern = {v(15.4, 4.9, 589.0), v(17.9, 5.5, 590.6), v(11.2, 4.95, 589.4), v(13.2, 4.75, 588.4)};
         for (W w : all) {
             int i = w.ordinal();
-            go(w, LANTERNS + 14, READY - 4, 46, 0, t -> lantern[i].add(0.35 * Math.sin(t * 0.031 + i * 2), 0.18 * Math.sin(t * 0.047 + i), 0.3 * Math.cos(t * 0.027 + i * 1.3)), t -> i == 3 ? lantern[2] : i == 2 ? lantern[3] : i == 0 ? lantern[3] : lantern[0], i == 1 ? Face.OPEN : Face.HAPPY);
+            go(w, LANTERNS - 2, BURST4, 0, 0, t -> lantern[i].add(0.35 * Math.sin(t * 0.031 + i * 2), 0.18 * Math.sin(t * 0.047 + i), 0.3 * Math.cos(t * 0.027 + i * 1.3)), t -> i == 3 ? lantern[2] : i == 2 ? lantern[3] : i == 0 ? lantern[3] : lantern[0], i == 1 ? Face.OPEN : Face.HAPPY);
         }
         emote(W.BLUE, REMEMBER4 + 2, E.LOOK);
-        emote(W.RED, REMEMBER4 + 48, E.NOD);
-        emote(W.BLUE, REMEMBER4 + 92, E.WIGGLE);
-        // one of them over the Obliterator
-        still(W.PURPLE, READY - 4, BURST4 - 2, 0, 0, v(3.7, 3.5, 570.6), v(2.0, 2.2, 568.8), Face.OPEN);
-        emote(W.PURPLE, READY + 44, E.SCARED);
-        // the best part, upside down
-        for (W w : new W[]{W.BLUE, W.PURPLE}) {
-            double x = w == W.BLUE ? 20.15 : 18.85;
-            go(w, BESTPART - 2, SCYLLA4, 0, 0, t -> v(x, 6.42 + 0.03 * Math.sin(t * 0.08 + x), 582.5), t -> (t >= BESTPART + 48) == (w == W.PURPLE) ? v(19.5, 6.0, 578) : v(19.5, 6.3, 581.6), Face.HAPPY);
-        }
-        // the ones from the start: they get there first
-        for (W w : all) { int i = w.ordinal(); go(w, GHOSTS4 - 2, CARDS, 0, 0, t -> v(9.2 + 2.6 * i + 0.8 * Math.sin((t - GHOSTS4) * 0.16 + i), 4.15 + 0.35 * Math.sin((t - GHOSTS4) * 0.22 + i * 1.6), 597.2 + 0.7 * Math.cos((t - GHOSTS4) * 0.16 + i)), t -> v(13.5, 3.2, 601.8), Face.HAPPY); }
-        go(W.GREEN, GHOSTS4 - 2, CARDS, 0, 0, t -> v(13.5, 4.0 + 0.1 * Math.sin(t * 0.2), 597.9), t -> v(13.5, 3.2, 601.8), Face.HAPPY);
-        emote(W.GREEN, GHOSTS4 + 6, E.BOUNCE);
-        emote(W.RED, GHOSTS4 + 4, E.TWIRL);
-        emote(W.BLUE, GHOSTS4 + 10, E.SPIN);
+        emote(W.GREEN, REMEMBER4 + 48, E.BOUNCE);
+        // over the stage's edge while the four talk to them; then all round them on their way up
+        for (W w : all) { int i = w.ordinal(); go(w, GHOSTS4 - 2, CHORUS3 - 4, 0, 0, t -> v(8.0 + 3.7 * i + 0.4 * Math.sin(t * 0.05 + i), 4.9 + 0.2 * Math.sin(t * 0.08 + i * 1.6), 599.4), t -> v(8.0 + 3.7 * i, 2, 597), Face.HAPPY); emote(w, UP4 + 6 + i * 5, i % 2 == 0 ? E.SPIN : E.BOUNCE); }
         // FOUND IT
         go(W.PURPLE, CHORUS3 - 2, SURF, 0, 0, fly(CHORUS3 + 4, FOUND + 6, v(33, 6.5, 586), v(27, 5.4, 591), v(21.5, 4.4, 594.6), v(16.6, 3.7, 596.0)), t -> t < FOUND ? null : v(14.5, 3.4, 590), Face.HAPPY);
         go(W.PURPLE, SURF, TAP, 0, 0, t -> flamingo(t).add(-2.1, 0.5, -0.5), t -> flamingo(t).add(-5, 0.4, -3), Face.HAPPY);
         emote(W.PURPLE, FOUND + 10, E.SPIN);
         // the lamp at the bar's end: switched off, and on again when he looks away
         still(W.BLUE, PAID4 - 2, LAST4 - 2, 0, 0, LAMP_BAR.add(0, STAND, 0), LAMP_BAR.add(0.3, STAND, -3), Face.SHUT);
-        // red, when the present is kept
-        still(W.RED, KEPT - 16, JUNKTOO - 20, 24, 20, v(9.4, 4.35, 602.0), v(8.0, 3.6, 602.8), Face.HAPPY);
-        emote(W.RED, KEPT + 40, E.BOUNCE);
-        emote(W.RED, KEPT + 68, E.TWIRL);
         // junk to you too
         still(W.GREEN, JUNKTOO - 2, SQUEEZE - 6, 0, 20, v(14.6, 4.05, 601.8), v(14.0, 3.7, 598), Face.HAPPY);
         emote(W.GREEN, JUNKTOO + 1, E.TWIRL);
         // the picture: right up to the lens, all of them; then in front of it, looking for themselves
         for (W w : all) {
             int i = w.ordinal();
-            Vec3 near = LENS_EYE.add(new Vec3(new double[]{-0.42, 0.95, 0.4, -1.0}[i], new double[]{0.3, 0.26, -0.36, -0.3}[i], 1.75 + 0.12 * (i % 2)));
+            Vec3 near = LENS_EYE.add(new Vec3(new double[]{-0.3, 0.66, 0.28, -0.7}[i], new double[]{0.2, 0.18, -0.26, -0.22}[i], 1.22 + 0.08 * (i % 2)));
             still(w, LENS + 12 + i * 3, FLASH4 + 2, 16, 0, near, LENS_EYE, Face.HAPPY);
             emote(w, LENS + 16 + i * 3, i % 2 == 0 ? E.WIGGLE : E.TWIRL);
-            Vec3 by = LENS_EYE.add(new Vec3(new double[]{-0.55, 1.45, 0.55, -1.4}[i], -0.92 + 0.06 * (i % 2), 2.6));
+            Vec3 by = LENS_EYE.add(new Vec3(new double[]{-0.38, 1.0, 0.38, -0.98}[i], -0.62 + 0.04 * (i % 2), 1.8));
             go(w, FLASH4 + 2, END + 1, 0, 0, t -> by.add(0, -1.6 * (1 - smooth(ramp(t, WHERE4 - 30 + i * 4, WHERE4 - 6 + i * 4))), 0), t -> {
                 boolean mine = i == 0 && t >= WHERE4 - 4 && t < WHERE4 + 52 || i == 2 && t >= WHERE4 + 52 || t >= WHERE4 + 96;
                 return mine ? LENS_EYE.add(0, -0.2, 0) : LENS_EYE.add(by.x > LENS_EYE.x ? -0.6 : 0.6, 0.3, 9);
@@ -242,7 +224,7 @@ public final class Wisps {
         int i = w.ordinal();
         if (t < WISPS || t >= END) return false;
         if (t >= DIM + 10 && t < LIGHTS4 + i * 5) return false;
-        if (t >= DARK4 + 10 && t < (w == W.GREEN ? GREENLIT : LANTERNS - 24 + 7 * i)) return false;
+        if (t >= DARK4 + 10 && t < LANTERNS + 7 * i) return false;
         return !(t >= FLASH4 && t < WHERE4 - 30 + i * 4);
     }
 
@@ -283,8 +265,6 @@ public final class Wisps {
         for (int i = -3; i <= 3; i++) sum = sum.add(dir(w, t + i * 1.5F));
         return OfrendaBlocking.yawTo(Vec3.ZERO, sum.lengthSqr() < 1e-4 ? dir(w, t) : sum);
     }
-
-    private static boolean upside(W w, float t) { return (w == W.BLUE || w == W.PURPLE) && t >= BESTPART - 2 && t < SCYLLA4; }
 
     private static double tri(double u) { return u < 0.5 ? 2 * u : 2 - 2 * u; }
 
@@ -333,17 +313,19 @@ public final class Wisps {
         boolean talking = Bubbles.talking("wisp:" + w, t), open = !talking || Math.sin(age * 1.9) > -0.2 && Math.sin(age * 0.6) > -0.6;
         String show = f == Face.HAPPY ? "happy" : f == Face.SHUT ? "shut" : "open";
         double frx = rx, fry = ry, frz = rz, fy = y, ft = tail;
-        Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw(w, t))).scale(K / 16F).rotateX((float) (upside(w, t) ? 0 : Math.PI));
-        if (upside(w, t)) root.rotateY((float) Math.PI);
+        Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw(w, t))).scale(K / 16F).rotateX((float) Math.PI);
+        java.util.Map<String, Matrix4f> bones = new java.util.HashMap<>();
         List<Puppet.Placed> parts = Puppet.pose("wisp_" + w.name().toLowerCase(java.util.Locale.ROOT), root, b -> switch (b) {
             case "body" -> new Turn((float) frx, (float) fry, (float) frz, 0, (float) fy, 0, 1);
             case "open", "happy", "shut" -> b.equals(show) ? null : Puppet.HIDE;
             case "open_eyes", "happy_eyes", "shut_eyes" -> off ? Puppet.HIDE : null;
             case "mouth" -> open && !off ? new Turn(0, 0, 0, 0, mouthY < 1 ? 0.99F : 0, 0, mouthY < 1 ? 0.55F : 1) : Puppet.HIDE;
-            case "tail" -> new Turn(0, 0, 0, 0, (float) (2.0 * (ft - 1)), 0, 1);
             default -> null;
-        }, null);
-        return new Drawn("wisp:" + w, at(w, t), parts, off ? 0.3F : 1F, 0xFFFFFF, off ? 0.75F : 0.94F);
+        }, bones);
+        // one body, top and bottom (the user: "they arent 2 arts they are 1 whole part"): the tail stretches from where it hangs on, as the mod's own scale does, and never comes off
+        Matrix4f hung = bones.get("tail");
+        for (Puppet.Placed p : parts) if (p.at() == hung) p.at().scale(1, (float) ft, 1);
+        return new Drawn("wisp:" + w, at(w, t), parts, off ? 0.3F : 1F, 0xFFFFFF, off ? 0.75F : 1F);
     }
 
     /** How bright its light is on what is round it: a glow in a lit room, the only light there is in the dark. */

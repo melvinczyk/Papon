@@ -148,4 +148,61 @@ public final class Puppet {
         }
         return out;
     }
+
+    // ------------------------------------------------------------------ acting on top of a pose of its own (2026-12-22)
+
+    private static final Map<String, Map<String, float[]>> POSES = new HashMap<>();
+
+    /** What a rig sits or stands in: a frame of its own mod's animation (tools/gen_puppets.py poses): per bone a quaternion and a place in its parent. */
+    private static Map<String, float[]> base(String rig, String pose) {
+        synchronized (POSES) {
+            if (!POSES.containsKey(rig + "/" + pose)) {
+                try (var in = Puppet.class.getResourceAsStream("/assets/papon/puppets/" + rig + "_poses.json")) {
+                    JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                    for (String p : o.keySet()) {
+                        Map<String, float[]> m = new HashMap<>();
+                        for (var e : o.getAsJsonObject(p).entrySet()) m.put(e.getKey(), floats(e.getValue().getAsJsonArray()));
+                        POSES.put(rig + "/" + p, m);
+                    }
+                } catch (Exception e) {
+                    throw new IllegalStateException("puppets/" + rig + "_poses", e);
+                }
+            }
+            return POSES.get(rig + "/" + pose);
+        }
+    }
+
+    /**
+     * A rig acting: in a pose of its own ({@code pose}, {@code k} of the way to {@code then}; null: as its file has it at rest), each bone turned about the BODY's upright axes at its joint
+     * and moved along them, whatever way the file has it lying: rx - swings a limb forward and up, + drops a head; ry + turns to its right; the right arm's rz + is out to its side.
+     * Whatever hangs on a bone goes with it. ({@link #pose} turns a bone about its own axes: only right for a rig whose bones all stand upright.)
+     */
+    public static List<Placed> acted(String rig, Matrix4f root, String pose, String then, float k, Function<String, Turn> act, Map<String, Matrix4f> bones) {
+        List<Bone> bs = rig(rig);
+        Map<String, float[]> a = pose == null ? null : base(rig, pose), b = then == null ? null : base(rig, then);
+        Matrix4f[] m = new Matrix4f[bs.size()];
+        List<Placed> out = new ArrayList<>();
+        for (int i = 0; i < m.length; i++) {
+            Bone c = bs.get(i);
+            Matrix4f up = c.parent < 0 ? new Matrix4f() : m[c.parent];
+            Turn t = act.apply(c.name);
+            if (up == null || t == HIDE) continue;
+            Matrix4f g = new Matrix4f(up);
+            if (a == null) g.translate(c.pivot[0], c.pivot[1], c.pivot[2]).rotateZ(c.rot[2]).rotateY(c.rot[1]).rotateX(c.rot[0]);
+            else {
+                float[] p = a.get(c.name), q = b == null ? p : b.get(c.name);
+                org.joml.Quaternionf r = new org.joml.Quaternionf(p[0], p[1], p[2], p[3]).slerp(new org.joml.Quaternionf(q[0], q[1], q[2], q[3]), k);
+                g.translate(p[4] + (q[4] - p[4]) * k, p[5] + (q[5] - p[5]) * k, p[6] + (q[6] - p[6]) * k).rotate(r);
+            }
+            if (t != null) {
+                float x = g.m30(), y = g.m31(), z = g.m32();
+                g = new Matrix4f().translate(x + t.x, y + t.y, z + t.z).rotateZ(t.rz).rotateY(t.ry).rotateX(t.rx).translate(-x, -y, -z).mul(g).scale(t.s);
+            }
+            m[i] = g;
+            Matrix4f w = new Matrix4f(root).mul(g);
+            if (bones != null) bones.put(c.name, w);
+            if (!c.part.quads.isEmpty()) out.add(new Placed(c.part, w));
+        }
+        return out;
+    }
 }
