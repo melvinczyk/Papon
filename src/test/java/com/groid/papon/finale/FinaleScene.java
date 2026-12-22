@@ -49,6 +49,8 @@ final class FinaleScene implements SimScene {
             // move faster than a walk on purpose
             for (float t = k.from(); t < k.to(); t += 1) {
                 if (OfrendaBlocking.inVan(t)) { tags.add("see:ghost"); tags.add("see:pigGhost"); }
+                // through the doors
+                if (t >= Ofrenda.ROOM && t < Ofrenda.ROOM + 13) tags.add("break:cont.jump");
                 if (OfrendaBlocking.flying(t) || Road.flung(t) || t >= Ofrenda.SCRUFF && t < Ofrenda.SCRUFF + 12 || t >= Ofrenda.DROP - 2 && t < Ofrenda.DROP + 14
                         || t >= Ofrenda.SET && t < Ofrenda.FLING || t >= Ofrenda.THROUGH && t <= Ofrenda.POOF) tags.add("break:cont.jump");
             }
@@ -87,7 +89,10 @@ final class FinaleScene implements SimScene {
     @Override
     public List<Beat> beats() {
         List<Beat> out = new ArrayList<>();
-        for (Ofrenda.Line l : Ofrenda.LINES) out.add(new Beat(l.at(), l.ticks(), Beat.Kind.LINE, "ghost", l.id()));
+        for (Ofrenda.Line l : Ofrenda.LINES) {
+            // Zero, while the room is told of the rent: the cut is the joke
+            out.add(new Beat(l.at(), l.ticks(), Beat.Kind.LINE, "ghost", l.id(), l.id().equals("finale_ann_melvin") ? Set.of("reaction cut") : Set.of()));
+        }
         for (Ofrenda.Said l : Ofrenda.SAID) out.add(new Beat(l.at(), l.ticks(), Beat.Kind.LINE, "rope:" + l.who(), l.id()));
         return out;
     }

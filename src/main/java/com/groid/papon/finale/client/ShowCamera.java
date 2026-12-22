@@ -128,7 +128,7 @@ final class ShowCamera {
     /** The two horns, at the front of their side of the stage. */
     private static void horns(int to, String name, double a0, double a1, double d0, double d1, float fov) {
         Vec3 h = v(3.6, 2, 603.1);
-        add(to, name, Size.MEDIUM, (c, k, t) -> Cam.look(round(h, lerp(k, a0, a1), lerp(k, d0, d1), 1.5), h.add(0, 1.25, 0), fov), t -> List.of(one("trumpeter", t, 0.6), one("trombone", t, 0.6)));
+        add(to, name, Size.FULL, (c, k, t) -> Cam.look(round(h, lerp(k, a0, a1), lerp(k, d0, d1), 1.5), h.add(0, 1.25, 0), fov), t -> List.of(one("trumpeter", t, 0.6), one("trombone", t, 0.6)));
     }
 
     private static List<Mark> early(float t) {
@@ -166,7 +166,7 @@ final class ShowCamera {
         // a table for two, and one at it: "Is this seat taken?"
         add(APOLOGY - 6, "seat", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(1.5, 2.8, 577.2), v(6.5, 1.95, 574.1), 54F), 0.5 * Cam.ease(k)), t -> t < SEAT + 34 ? List.of(one("helvar", t, 0.6)) : List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));
         on(OWEME - 20, "apology", Size.CLOSE, "helvar", 0.8, v(6.9, 2.7, 577.8), 36F);
-        add(SLIDE - 5, "oweme", Size.MEDIUM, (c, k, t) -> live(1.2, 2.9 + Y, 579.0, v(6.0, 2.0, 574.0), 50F, k, t), t -> List.of(one("orion", t, 0.47)));
+        add(SLIDE - 5, "oweme", Size.MEDIUM, (c, k, t) -> live(1.2, 2.9 + Y, 579.0, v(6.0, 2.0, 574.0), 42F, k, t), t -> List.of(one("orion", t, 0.47)));
         add(GROUP, "slide", Size.MEDIUM, (c, k, t) -> live(6.2, 2.9 + Y, 578.8, v(5.4, 1.9, 573.6), 48F, k, t), t -> List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));
         // the support group
         add(YEAH1 - 28, "farmed", Size.FULL, (c, k, t) -> live(4.6, 2.3 + Y, 586.2, v(4.3, 1.95, 579.2), 50F, k, t), t -> List.of(one("wither", t, 0.7), one("golem", t, 0.7), one("minoshroom", t, 0.7)));
@@ -192,7 +192,7 @@ final class ShowCamera {
         on(CUPNICE - 4, "cup", Size.MEDIUM, "nameless", 0.62, v(15.2, 2.3, 581.4), 38F);
         on(LAMP - 6, "cupnice", Size.MEDIUM, "harbinger", 0.7, v(16.2, 2.2, 580.6), 42F);
         // somebody very interested in his ledger; and a lantern. "...Was that lamp always there?"
-        add(WASLAMP - 5, "ledger", Size.MEDIUM, (c, k, t) -> live(7.0, 3.0 + Y, 579.4, v(5.1, 2.15, 573.4), 38F, k, t), t -> t < LAMP + 10 ? List.of(one("helvar", t, 0.7)) : List.of(one("helvar", t, 0.7), wisp(Wisps.W.BLUE, t)));
+        add(WASLAMP - 5, "ledger", Size.MEDIUM, (c, k, t) -> live(7.0, 3.0 + Y, 579.4, v(5.1, 2.15, 573.4), 38F, k, t), t -> t < LAMP + 16 ? List.of(one("helvar", t, 0.7)) : List.of(one("helvar", t, 0.7), wisp(Wisps.W.BLUE, t)));
         add(MICCALL - 6, "waslamp", Size.CLOSE, (c, k, t) -> live(3.1, 2.8 + Y, 577.3, v(5.1, 2.25, 573.6), 36F, k, t), t -> List.of(one("helvar", t, 0.8), wisp(Wisps.W.BLUE, t)));
         // "¡Jefe! They want you at the microphone!"
         add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.3, 3.3, 597.2), v(12.7, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
@@ -284,7 +284,7 @@ final class ShowCamera {
         add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.4, 2.7, 573.6), v(25.6, 2.7, 566.8), 44F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         move(HYDRA4, "chorus1", Size.WIDE, v(8.4, 3.5, 591.6), v(11.0, 3.8, 593.0), v(13.8, 3.8, 603.6), v(13.8, 3.8, 603.6), 62F, beat(48.12), ShowCamera::all);
         // three heads, one drink
-        add(CHICKEN4, "hydra", Size.MEDIUM, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
+        add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
         add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.9, 2.5 + Y, 580.4, v(-2.9, 2.0, 586.2), 48F, k, t), t -> t < CHICKEN4 + 36 ? List.of(one("sirok", t, 0.6)) : List.of(one("sirok", t, 0.6), wisp(Wisps.W.GREEN, t)));
     }
@@ -379,7 +379,7 @@ final class ShowCamera {
         // "Junk to you too!"
         add(SQUEEZE - 2, "junktoo", Size.MEDIUM, (c, k, t) -> live(12.7, 3.7 + Y, 598.9, v(14.0, 3.9, 602.4), 38F, k, t), t -> t < JUNKTOO - 1 ? List.of(face(P.MELVIN, t)) : List.of(face(P.MELVIN, t), wisp(Wisps.W.GREEN, t)));
         // "Hold still. Smile."
-        on(LENS, "smile", Size.CLOSE, "harbinger", 0.68, v(15.4, 3.2, 598.2), 40F);
+        on(LENS, "smile", Size.CLOSE, "harbinger", 0.68, v(15.4, 3.2, 598.2), 32F);
         // everybody; and the picture
         add(END, "lens", Size.WIDE, (c, k, t) -> Cam.look(LENS_EYE, LENS_EYE.add(0, -0.2, 8.8), 52F), t -> List.of(on(P.MELVIN, t), on(P.ZERO, t), on(P.BLIND, t), on(P.MEX, t)));
     }
