@@ -23,6 +23,7 @@ image = (
 cache = modal.Volume.from_name('papon-voice-cache', create_if_missing=True)
 
 TTS_MODEL = 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'
+DESIGN_MODEL = 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'          # a voice from a description, no recording (the Obliterator)
 
 
 def _whisper():
@@ -64,11 +65,14 @@ def transcribe(audio_bytes: bytes, language: str = None) -> dict:
 
 
 @app.function(image=image, gpu='L40S', volumes={'/data': cache}, timeout=3600)
-def clone(refs: dict, lines: list, takes: int = 4) -> dict:
+def clone(refs: dict, lines: list, takes: int = 4, clips: dict = None) -> dict:
     """refs: {name: [audio bytes, transcript]}, the voices to clone (the same speaker, read calm or worked
     up: the clone copies the delivery of the clip it is given).
     lines: [{'id', 'text', 'ref', 'language' / 'stt' (optional: what the TTS speaks and Whisper hears), 'instruct' (optional), 'gen' (optional sampling kwargs), 'seed0' (optional:
-    the first take's seed index, to add takes to a line without repeating any)}].
+    the first take's seed index, to add takes to a line without repeating any), 'takes' (optional: this line's own number), 'design'
+    (optional: the voice is made from 'instruct' by the VoiceDesign model; 'ref' is then only what its takes are compared with)}].
+    clips: {id: audio bytes}, recordings already made, heard and compared with every ref in the same container; they come back
+    under '#clips': {id: {'heard', 'conf', 'words', 'sims': {ref: cosine}}}.
     Returns {id: [{'wav': bytes, 'heard': str, 'seconds': float, 'sim': float}]}."""
     import os
     os.environ['HF_HOME'] = '/data/hf'
@@ -96,29 +100,50 @@ def clone(refs: dict, lines: list, takes: int = 4) -> dict:
         prompts[name] = model.create_voice_clone_prompt(ref_audio=ref, ref_text=text, x_vector_only_mode=False)
         embs[name] = embedding(model.create_voice_clone_prompt(ref_audio=ref, x_vector_only_mode=True))
     out = {}
+
+    def hear(path, language='en'):
+        r = stt.transcribe(path, language=language, word_timestamps=True)
+        ws = [w for s in r['segments'] for w in s.get('words', [])]
+        return r['text'].strip(), [w['probability'] for w in ws], [[w['word'].strip(), float(w['start']), float(w['end'])] for w in ws]
+
+    if clips:
+        out['#clips'] = {}
+        for cid, audio in clips.items():
+            y, sr = _load(audio)
+            with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+                f.write(_wav_bytes(y, sr))
+                f.flush()
+                heard, probs, words = hear(f.name)
+            e = embedding(model.create_voice_clone_prompt(ref_audio=(y, sr), x_vector_only_mode=True))
+            out['#clips'][cid] = {'heard': heard, 'conf': float(sum(probs) / len(probs)) if probs else 0.0, 'words': words,
+                                  'sims': {n: float(torch.nn.functional.cosine_similarity(e, r, dim=0)) for n, r in embs.items()}}
+            print('clip', cid, '|', heard, flush=True)
+    designer = None
+    if any(line.get('design') for line in lines):
+        designer = Qwen3TTSModel.from_pretrained(DESIGN_MODEL, device_map='cuda:0', dtype=torch.bfloat16, attn_implementation='sdpa')
     for line in lines:
         out[line['id']] = []
         gen = dict(line.get('gen') or {})
-        if line.get('instruct'):
+        if line.get('instruct') and not line.get('design'):
             # the Base model's generate takes an instruction prompt too (the VoiceDesign/CustomVoice models are
             # trained on them): a nudge toward the delivery
             gen['instruct_ids'] = [model._tokenize_texts([model._build_instruct_text(line['instruct'])])[0]]
-        for k in range(line.get('seed0', 0), line.get('seed0', 0) + takes):
+        for k in range(line.get('seed0', 0), line.get('seed0', 0) + line.get('takes', takes)):
             torch.manual_seed(1000 * k + 7)
             np.random.seed(1000 * k + 7)
             if 'temperature' in (line.get('gen') or {}):
                 # each take a little warmer or cooler than the next: more variety in the delivery to pick from
                 gen['temperature'] = line['gen']['temperature'] + 0.07 * ((k % 3) - 1)
-            wavs, sr = model.generate_voice_clone(text=line['text'], language=line.get('language', 'English'),
-                                                  voice_clone_prompt=prompts[line['ref']], **gen)
+            if line.get('design'):
+                wavs, sr = designer.generate_voice_design(text=line['text'], instruct=line['instruct'], language=line.get('language', 'English'), **gen)
+            else:
+                wavs, sr = model.generate_voice_clone(text=line['text'], language=line.get('language', 'English'),
+                                                      voice_clone_prompt=prompts[line['ref']], **gen)
             wav = np.asarray(wavs[0], dtype=np.float32)
             with tempfile.NamedTemporaryFile(suffix='.wav') as f:
                 f.write(_wav_bytes(wav, sr))
                 f.flush()
-                r = stt.transcribe(f.name, language=line.get('stt', 'en'), word_timestamps=True)
-                heard = r['text'].strip()
-                probs = [w['probability'] for s in r['segments'] for w in s.get('words', [])]
-                words = [[w['word'].strip(), float(w['start']), float(w['end'])] for s in r['segments'] for w in s.get('words', [])]
+                heard, probs, words = hear(f.name, line.get('stt', 'en'))
             conf = float(sum(probs) / len(probs)) if probs else 0.0
             minconf = float(min(probs)) if probs else 0.0
             sim = None
