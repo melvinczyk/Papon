@@ -3,7 +3,7 @@ slides along the bar before and after; a point guessed in front of him put it on
 the user: "hes not reading it from his hand its just clipping into hisbody"), which turns with the hand too.
 
     python3.11 tools/finale_hand.py          after gen_finale_anims.py changes any of CLIPS or CARD
-    python3.11 tools/finale_hand.py --look g_card,g_card_over [out.png]     those clips drawn with the card in his hand: front, side, over his shoulder
+    python3.11 tools/finale_hand.py --look g_card,g_card_over [out.png]     those clips drawn with the card in his hand: front, side, from his right front
 """
 import os
 import sys
@@ -18,15 +18,17 @@ SCALE = 1.3                      # OfrendaBlocking.GHOST_SCALE
 END = (10.5, 1.0, 0.0)           # the end of the left fist (geo px, arm hanging)
 GRIP = 0.12                      # the glass stands this far under it (its middle in the fist)
 STEP = 2                         # ticks
-# the card's clips: how its face is turned in his fingers over each (seconds, degrees round its own upright), and how much his wrist turns it to his eyes
-# (seconds, 0 stiff in the fist .. 1 square to them, upright)
-CARD = {'g_card': ([(0.16, -70), (0.42, 180), (0.8, 180), (1.1, 360)], [(0.85, 0), (1.15, 1)]), 'g_card_stop': ([], [(0, 1)]), 'g_card_near': ([], [(0, 1)]),
-        'g_card_over': ([(0.33, 0), (0.6, 180), (1.35, 180), (1.62, 360)], [(0, 1)]), 'g_card_behind': ([], [(0, 1), (0.4, 0.4), (1.6, 0.4), (2.0, 1)]),
-        'g_card_shake': ([], [(0, 1), (0.25, 0.35), (1.8, 0.35)]), 'g_card_light': ([], [(0, 0.35), (0.45, 1)]), 'g_card_laugh': ([], [(0, 1), (0.25, 0.2), (1.4, 0.2), (2.0, 0.7)]),
-        'g_card_lower': ([], [(0, 0.7), (0.6, 0.8), (1.5, 0)])}
+# the card's clips: how its face is turned in his fingers over each (seconds, degrees round its own upright), how much his wrist turns it to his eyes
+# (seconds, 0 stiff in the fist .. 1 square to them, upright), and how far round it is tipped (seconds, degrees: 180 upside down)
+CARD = {'g_card': ([(0.12, -70), (0.34, 180), (0.62, 180), (0.92, 360)], [(0.05, 0), (0.18, 1)], []), 'g_card_near': ([], [(0, 1)], []),
+        'g_card_over': ([(0.2, 0), (0.42, 180), (0.88, 180), (1.1, 360)], [(0, 1)], []), 'g_card_huh': ([], [(0, 1), (0.3, 0.7), (0.95, 0.7), (1.25, 1)], []),
+        'g_card_shake': ([], [(0, 1), (0.22, 0.6), (1.5, 0.6)], [(0.02, 0), (0.2, 180), (1.3, 180), (1.5, 360)]), 'g_card_laugh': ([], [(0, 0.6), (0.2, 0.5), (1.4, 0.5), (1.8, 0.9)], []),
+        'g_card_lower': ([], [(0, 0.9), (0.8, 0.9)], [])}
+HANG = {'g_card_lower': [(0.7, 0), (1.45, 1)]}                             # let hang from a lowered fist (seconds, how much), its writing out
 CARD_GRIP = (-10.5, 1.6, -1.0)   # in the right fist, by its edge
-EYES = (0.0, 17.0, -8.0)          # what he reads with (geo px, his body)
-CARD_MID = np.array([-4.5, 2.5, 0]) / 16                                  # the sheet's middle from there (finale_props/venue card)
+EYES = (0.0, 17.0, 14.0)           # where the sheet faces (geo px, his body): behind his eyes, so it stands half open to the room beside his face and not edge on
+CARD_MID = np.array([-4.5, 2.5, 0]) / 16                                  # the sheet's middle from its origin (finale_props/venue card)
+HOLD = np.array([2.6, 7.6, 1.8]) / 16                                     # the sheet's middle from his fist: out of the top of it on his side, and a little to the outside: clear of his face
 OUT = os.path.join(os.path.dirname(__file__), '../src/main/java/com/groid/papon/finale/HeldAt.java')
 
 
@@ -52,13 +54,13 @@ def held_card(rig, clip, secs, M=None):
     face = np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
     u, _, v = np.linalg.svd(face)
     face = u @ v
-    keys, wrist = CARD[clip]
+    keys, wrist, tip = CARD[clip]
     at = p * SCALE / 16
     k = float(np.interp(secs, *zip(*wrist)))
     if k > 0:
         b = A.MIR @ M[rig.index['body']] @ A.MIR
         eyes, up = (b[:3] @ np.array([*EYES, 1])) * SCALE / 16, b[:3, 1] / np.linalg.norm(b[:3, 1])
-        z = eyes - (at + face @ CARD_MID)
+        z = eyes - (at + face @ HOLD)
         z /= np.linalg.norm(z)
         y = up - z * (up @ z)
         if np.linalg.norm(y) < 0.25:
@@ -68,13 +70,24 @@ def held_card(rig, clip, secs, M=None):
         q0, q1 = quat(face), quat(read)
         q = q0 * (1 - k) + (q1 if q0 @ q1 >= 0 else -q1) * k
         face = mat(q / np.linalg.norm(q))
+    hold, h = HOLD, float(np.interp(secs, *zip(*HANG[clip]))) if clip in HANG else 0
+    if h > 0:
+        z = np.array([0.6, 0, -0.8])
+        y = np.array([0.0, 1, 0])
+        q0, q1 = quat(face), quat(np.stack([np.cross(y, z), y, z], 1))
+        q = q0 * (1 - h) + (q1 if q0 @ q1 >= 0 else -q1) * h
+        face = mat(q / np.linalg.norm(q))
+        hold = HOLD * (1 - h) + np.array([-2.0, -4.5, 1.5]) / 16 * h
     turn = np.radians(np.interp(secs, *zip(*keys))) if keys else 0
     # turned about the sheet's middle: it goes round between his fingers and ends in them by its other edge
     c, s = np.cos(turn), np.sin(turn)
     spin = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+    if tip:
+        r = np.radians(np.interp(secs, *zip(*tip)))
+        spin = np.array([[np.cos(r), -np.sin(r), 0], [np.sin(r), np.cos(r), 0], [0, 0, 1]]) @ spin
     out = np.eye(4)
     out[:3, :3] = face @ spin
-    out[:3, 3] = at + face @ (CARD_MID * [1, 0, 0] - spin @ (CARD_MID * [1, 0, 0]))
+    out[:3, 3] = at + face @ (hold - spin @ CARD_MID)
     return out
 
 
@@ -124,7 +137,7 @@ def look(clips, out, n=8, size=(300, 260)):
     rig = A.Rig('finale_ghost', 'finale_ghost', 'papon_finale', atlas)
     mesh = A.Mesh('card', atlas)
     atlas.bake()
-    views = [((-0.3, 1.75, -4.6), (0, 0.9, 0), 40), ((3.6, 1.5, -1.8), (0, 1.0, -0.4), 40), ((0, 1.65, -0.85), (0.1, 0.8, -1.6), 80)]
+    views = [((-0.3, 1.75, -4.6), (0, 0.9, 0), 40), ((3.6, 1.5, -1.8), (0, 1.0, -0.4), 40), ((2.0, 2.0, -4.2), (0.2, 1.1, 0), 40)]
     W, H = size
     sheet = Image.new('RGB', (W * n, H * len(views) * len(clips)))
     for c, clip in enumerate(clips):

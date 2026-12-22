@@ -259,7 +259,7 @@ def dish(w, d, ramp='steel', tone=5):
     return cut(p, -w / 2, d / 2, 0, 1, tr=[FLAT()], edge=(0, -1, -1, -2))
 
 
-def buffet():
+def buffet(food=True):
     """The buffet: 96 along z, 16 deep, a white cloth sewn with a red and green band, its hem uneven; two box stands (17 up: the salad and the roast go on
     them), tacos, tamales in their leaves, sweet bread, and one dish somebody has already emptied."""
     w, d = 16, 96
@@ -294,6 +294,10 @@ def buffet():
         c.add(0, 0, 1, 14)
         c.put(0, 1, 'iron', 4).put(13, 1, 'iron', 4)
         out.append(box((-7, 14, z - 7), (7, 17, z + 7), {'side': c, 'top': grain(14, 14, 'pine', 5, 4, True)}))
+    if not food:                                             # after the worm: every dish licked clean, not one of them straight any more
+        for w_, d_, r, tone, z, x, yaw, tilt in ((12, 16, 'steel', 6, -14, 0.6, 9, 0), (12, 12, 'steel', 6, 2, -0.8, -16, 5), (12, 10, 'wine', 5, 14, 1, 22, 0), (12, 10, 'steel', 6, 41, -1, -12, 0)):
+            out += moved(turned(clean(w_, d_, r, tone), ((0, 0, 0), (tilt, yaw, 0))), (x, 14.05 + 0.5 * (tilt > 0), z))
+        return out
     out += moved(dish(12, 16), (0, 14, -14))
     for i, z in enumerate((-18.4, -14, -9.6)):
         out += moved(turned(taco(), ((0, 0, 0), (0, (4, -5, 3)[i], 0))), (0, 15, z))
@@ -748,10 +752,214 @@ def photoframe():
     return out + cut(name, -11, -18.5, 1.5, 2.5)
 
 
+def clean(w, d, ramp='steel', tone=6):
+    """A dish licked clean: the tongue's one long shine across the well, a drop, a star of light on the rim."""
+    p = Pix(w, d)
+    for y in range(d):
+        for x in range(w):
+            q = np.hypot((x - (w - 1) / 2) / (w / 2), (y - (d - 1) / 2) / (d / 2))
+            if q <= 1.02:
+                p.put(x, y, ramp, tone - (q < 0.78) - (0.78 < q < 0.92 and x + y > (w + d) / 2))
+                if q < 0.74 and (x - y + (d - w) // 2) in (-3, -2, 1):
+                    p.put(x, y, 'glass', 4 if (x - y + (d - w) // 2) != 1 else 3)
+    p.put(w - 4, d - 4, 'glass', 3)
+    return cut(p, -w / 2, d / 2, 0, 1, tr=[FLAT()], edge=(0, -1, -1, -2))
+
+
+def buffet_empty():
+    """The same buffet after the worm."""
+    return buffet(False)
+
+
+def bigplate_empty():
+    """The great platter (the roast's and the salad's), licked clean."""
+    return clean(18, 14)
+
+
+def keg():
+    """Tremorzilla's drink: a whole barrel with its head knocked out, twenty-one across the belly and twenty-four high, hooped, full to the lip and foaming over it;
+    a slice of orange on the rim the size of a wheel, a paper parasol."""
+    out = []
+    for y0, h, a, k in ((0, 4, 9.2, 0), (4, 5, 10.1, 1), (9, 6, 10.6, 2), (15, 5, 10.1, 3), (20, 4, 9.2, 4)):
+        def stave(i, h=h, k=k):
+            p = V.bark(8, h, 4 - (i % 2 == 0), i * 7 + k)
+            p.t[:, 0] = 2
+            p.t[:, 4] = 1
+            if k in (0, 4):
+                r = 1 if k == 0 else h - 3
+                p.rect(0, r, 8, 1, 'iron', 5 if i in (0, 7, 1) else 4).rect(0, r + 1, 8, 1, 'iron', 2)
+            if k in (1, 3):
+                r = h - 2 if k == 3 else 0
+                p.rect(0, r, 8, 1, 'iron', 5 if i in (0, 7, 1) else 4).rect(0, r + 1, 8, 1, 'iron', 2)
+                p.put(3 if i % 2 else 6, r, 'iron', 5)
+            if k == 4 and i % 2 == 0:
+                p.put(5, 0, 'oak', 5)
+            return p
+        out += tube(stave, a, y0, floor=disc(18, 'oak', 1) if k == 0 else None)
+    # chalked on the belly: how strong it is
+    mark = Pix.art(['#.#.#.#', '.#...#.', '#.#.#.#'], {'#': ('cream', 4)})
+    out.append(part((-3.5, 10.5, 10.68), (3.5, 13.5, 10.68), {'front': mark.img()}))
+    # the drink: a finger under the rim, and foam risen over it in lumps
+    top = disc(18, 'ale', 3)
+    for y in range(18):
+        for x in range(18):
+            if top.on[y, x]:
+                r = np.hypot(x - 8.5, y - 8.5)
+                if r > 5.6 + 1.3 * np.sin(np.arctan2(y - 8.5, x - 8.5) * 5 + 1):
+                    top.put(x, y, 'foam', 3 + (x + y < 15) - ((x * 5 + y * 3) % 7 == 0))
+                elif (x * 3 + y * 7) % 11 == 0:
+                    top.put(x, y, 'ale', 4)
+    out.append(part((-9, 23.2, -9), (9, 23.2, 9), {'top': top.img()}))
+    rng = np.random.default_rng(3)
+    for k in range(11):
+        a = np.radians(k * 360 / 11 + 8)
+        w, h = (4, 3) if k % 3 else (5, 4)
+        f = Pix(w, h, 'foam', 3)
+        f.add(0, 0, 1, w).add(0, h - 1, -1, w)
+        c = Pix(w, w, 'foam', 4)
+        c.put(int(rng.integers(0, w)), int(rng.integers(0, w)), 'foam', 3)
+        r = 7.4 + 0.5 * (k % 2)
+        out.append(box((-w / 2, 0, -w / 2), (w / 2, h, w / 2), {'side': f, 'top': c}, tr=[((0, 0, 0), (0, 25 * k, 0)), ]))
+        out[-1:] = moved(out[-1:], (r * np.cos(a), 22.6 - 0.6 * (k % 2), r * np.sin(a)))
+    for a, n in ((40, 8), (78, 5), (200, 7), (300, 9)):      # and down the outside
+        d = Pix(2, n, 'foam', 3)
+        d.add(0, 0, 1, 1, n)
+        d.r[n - 1, 1] = -1
+        out.append(box((-1, 23.5 - n, 9.6), (1, 23.5, 10.9), {'side': d, 'top': Pix(2, 1, 'foam', 4)}, tr=[((0, 0, 0), (0, a, 0))]))
+    # the orange: a wheel of it, cut to sit on the rim
+    o = disc(11, 'fire', 1)
+    for y in range(11):
+        for x in range(11):
+            r, an = np.hypot(x - 5, y - 5), np.degrees(np.arctan2(y - 5, x - 5)) % 60
+            if o.on[y, x] and r < 4.6:
+                o.put(x, y, 'fire', 3 if r > 3.8 or r < 0.8 or an < 14 else 2)
+    for y in range(8, 11):
+        o.r[y, 5] = -1
+    out += moved(turned(cut(o, -5.5, 5.5, -0.8, 0.8), ((0, 0, 0), (0, 0, -14)), ((0, 0, 0), (0, 62, 0))), (-6.6, 27, 5.6))
+    # the parasol
+    out.append(rod((4.5, 22, -4), (7.2, 33, -6), 0.7, lambda w, n: Pix(w, n, 'straw', 4)))
+    for i in range(8):
+        w = Pix.art(['..#..', '.###.', '.###.', '#####'], {'#': ('punch' if i % 2 else 'cream', 3 if i % 2 else 5)})
+        w.add(0, 3, -1, 5)
+        out.append(dict(part((-2.4, -3.6, 0), (2.4, 0.4, 0), {'front': w.img()}, tr=[((0, 0.4, 0), (-58, 0, 0)), ((0, 0, 0), (0, 45 * i, 0)), ((0, 0, 0), (-10, 0, -14))]), double=True))
+        out[-1:] = moved(out[-1:], (7.3, 33.4, -6.1))
+    return out
+
+
+def straw_big():
+    """The straw for it: 2.4 thick, striped round like a barber's pole, 54 up, the ribs of its bend, then 29 toward +z to his mouth (as straw)."""
+    def stripe(n, off, dt):
+        p = Pix(2, n)
+        for y in range(n):
+            for x in range(2):
+                red = (y + off + x) % 9 < 4
+                p.put(x, y, 'punch' if red else 'cream', (2 if red else 4) + dt + (x == 0))
+        return p
+
+    def pipe(n, tr=()):
+        s = {f: stripe(n, 2 * i, dt) for i, (f, dt) in enumerate((('front', 0), ('right', -1), ('back', -1), ('left', 0)))}
+        return box((-1.2, 0, -1.2), (1.2, n, 1.2), {**s, 'top': Pix.art(['ww', 'wk'], {'w': ('cream', 5), 'k': ('punch', 0)}), 'bottom': Pix(2, 2, 'cream', 3)}, tr=tr)
+    out = [pipe(54)]
+    y, z = 54.0, 0.0
+    for i, a in enumerate((6, 22, 40, 58, 76)):              # ribs, each a little further over
+        w = 1.75 if i % 2 == 0 else 1.3
+        q = Pix(3, 2, 'cream', 5 if i % 2 == 0 else 3)
+        q.add(0, 1, -1, 3)
+        out += moved([box((-w, -0.4, -w), (w, 1.5, w), {'side': q, 'ends': Pix(3, 3, 'cream', 5)}, tr=[((0, 0, 0), (a, 0, 0))])], (0, y, z))
+        y, z = y + 1.25 * np.cos(np.radians(a)), z + 1.25 * np.sin(np.radians(a))
+    out += moved([pipe(26, [((0, 0, 0), (84, 0, 0))])], (0, y, z))
+    return out
+
+
+def mallet():
+    """A xylophone's mallet for a kobold's fist, thirteen long, along +y from the grip: a stick, a wound red ball."""
+    side = Pix.art(['oxx', 'xox', 'xxd'], {'o': ('punch', 4), 'x': ('punch', 2), 'd': ('punch', 1)})
+    out = [box((-0.5, -2, -0.5), (0.5, 9, 0.5), {'side': grain(1, 11, 'maple', 4, 1), 'ends': Pix(1, 1, 'maple', 5)}),
+           box((-0.7, -2, -0.7), (0.7, 1, 0.7), {'side': Pix(1, 3, 'punch', 1), 'ends': Pix(1, 1, 'punch', 2)}),
+           box((-1.5, 9, -1.5), (1.5, 12, 1.5), {'side': side, 'top': Pix(3, 3, 'punch', 3), 'bottom': Pix(3, 3, 'punch', 1)})]
+    for f, t in (((-1.9, 9.6, -0.9), (1.9, 11.4, 0.9)), ((-0.9, 9.6, -1.9), (0.9, 11.4, 1.9)), ((-0.9, 8.6, -0.9), (0.9, 12.4, 0.9))):
+        out.append(box(f, t, {'side': Pix(2, 2, 'punch', 3), 'top': Pix(2, 2, 'punch', 4), 'bottom': Pix(2, 2, 'punch', 1)}))
+    return out
+
+
+def splat():
+    """All of it, back again: a low gravy heap thirty across; a drumstick, half the bird, leaves, tomatoes, a taco, a dish on its edge, a whole fork stood up in it, and
+    a boot nobody remembers serving."""
+    rng = np.random.default_rng(11)
+
+    def pool(w, d, ramp, tone, seed):
+        p = Pix(w, d)
+        for y in range(d):
+            for x in range(w):
+                a = np.arctan2(y - (d - 1) / 2, x - (w - 1) / 2)
+                q = np.hypot((x - (w - 1) / 2) / (w / 2), (y - (d - 1) / 2) / (d / 2))
+                if q < 0.84 + 0.13 * np.sin(a * 5 + seed) + 0.06 * np.sin(a * 11 + seed * 2):
+                    p.put(x, y, ramp, tone + ((x * 5 + y * 7 + seed) % 13 == 0) - ((x * 3 + y * 11) % 17 == 0))
+        return p.bevel(1, 1)
+    out = cut(pool(30, 26, 'crust', 2, 1), -15, 13, 0, 0.8, tr=[FLAT()], edge=(0, -1, 0, -1))
+    out += moved(cut(pool(21, 18, 'crust', 3, 3), -10.5, 9, 0, 1.6, tr=[FLAT()], edge=(0, -1, 0, -1)), (1, 0.8, 0))
+    out += moved(cut(pool(13, 11, 'straw', 3, 5), -6.5, 5.5, 0, 1.8, tr=[FLAT()], edge=(0, -1, 0, -1)), (0, 2.4, -1))
+    leaf = Pix.art(['..##..', '.####.', '######', '######', '.####.', '..##..'], {'#': ('leaf', 2)}).bevel(1, 1)
+    leaf.rect(2, 1, 1, 5, 'leaf', 3)
+    for x, y, z, rx, yaw in ((-8, 1.4, 5, 10, 30), (7.5, 2, 6, -20, 100), (-3, 4.2, 1.5, 24, -50), (9.5, 1, -7, 12, 200), (-11, 0.8, -4, 6, 160), (3, 4, -4.5, -30, 20)):
+        out += moved(turned(cut(leaf, -3, 3, 0, 0.8, tr=[FLAT()]), ((0, 0, 0), (rx, yaw, 0))), (x, y, z))
+    tom = {'side': Pix.art(['oxx', 'xxx', 'xxd'], {'o': ('punch', 4), 'x': ('punch', 2), 'd': ('punch', 1)}), 'top': Pix.art(['oxx', 'xgx', 'xxx'], {'o': ('punch', 4), 'x': ('punch', 3), 'g': ('leaf', 1)})}
+    for x, y, z in ((5.5, 3, 3.6), (-6.4, 2.2, -5), (11.5, 1.4, 1)):
+        out.append(box((x - 1.5, y - 1, z - 1.5), (x + 1.5, y + 2, z + 1.5), tom, tr=[((x, y, z), (14, 40 * x, 11))]))
+    # half the bird, a bite the shape of a mouth out of it; its leg
+    out += moved(turned([q for q in roast()[-14:]], ((0, 4, 0), (18, 0, 26))), (0.5, 2.4, -1.5))
+    # a taco, whole
+    out += moved(turned(taco(), ((0, 0, 0), (0, -35, 0)), ((0, 0, 0), (0, 0, 12))), (-6.8, 2.2, 2.4))
+    # a dish on its edge
+    out += moved(turned(clean(11, 11), ((0, 0, 0), (62, 0, 0)), ((0, 0, 0), (0, 28, 0))), (7.6, 4.8, -4.4))
+    # the fork, stood up in it
+    fork = Pix.art(['#.#.#', '#.#.#', '#.#.#', '#####', '.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..', '.##..', '.##..'], {'#': ('steel', 5)}).bevel(1, 1)
+    out += moved(turned(cut(fork, -2.5, 13, -0.5, 0.5), ((0, 0, 0), (0, 0, 16)), ((0, 0, 0), (0, -14, 0))), (-2.6, 2.6, 2.6))
+    # the boot: heel in the gravy, its sole to the room, one lace undone
+    sole, hide = lambda w, h: Pix(w, h, 'black', 2), lambda w, h, t=3: grain(w, h, 'oak', t, w * h)
+    top = Pix(5, 5, 'oak', 4)
+    top.rect(1, 1, 3, 3, 'black', 0)
+    lace = hide(5, 7, 4)
+    for y in (1, 3, 5):
+        lace.rect(1, y, 3, 1, 'straw', 4)
+    boot = [box((-2.5, 1, -4.5), (2.5, 9, 0.5), {'front': lace, 'back': hide(5, 7, 2), 'left': hide(5, 7), 'right': hide(5, 7, 2), 'top': top}),
+            box((-2.5, 1, 0.5), (2.5, 4.4, 5.5), {'front': hide(5, 3, 4), 'left': hide(5, 3), 'right': hide(5, 3, 2), 'top': hide(5, 5, 5)}),
+            box((-2.8, 0, -4.8), (2.8, 1, 5.9), {'side': sole(5, 1), 'left': sole(11, 1), 'right': sole(11, 1), 'bottom': Pix(5, 11, 'black', 3), 'top': sole(5, 11)}),
+            box((-2.8, 8.6, -4.8), (2.8, 9.4, 0.8), {'side': Pix(5, 1, 'oak', 5), 'top': top})]
+    out += moved(turned(boot, ((0, 0, 0), (-24, 0, 0)), ((0, 0, 0), (0, 38, 0)), ((0, 0, 0), (0, 0, -14))), (6.4, 2.8, 8))
+    for x, z in ((-13.4, 8.5), (13, 9.6), (14.6, -2.8), (-9, -11)):      # it went some way
+        out += moved(cut(pool(4, 4, 'crust', 3, int(rng.integers(9))), -2, 2, 0, 0.7, tr=[FLAT()]), (x, 0, z))
+    return out
+
+
+def iou():
+    """A slip off a pad, eleven by seven, upright on its foot, its writing toward +z: IOU, a line under it, his mark; one corner turned."""
+    f = Pix.art(['ppppppppppp',
+                 'pkpkkkpkpkp',
+                 'pkpkpkpkpkp',
+                 'pkpkpkpkpkp',
+                 'pkpkkkpkkkp',
+                 'ppppppppppp',
+                 'priippiipic'], {'p': ('paper', 5), 'k': ('black', 1), 'i': ('paper', 1), 'r': ('red', 3), 'c': ('paper', 2)})
+    b = Pix(11, 7, 'paper', 3)
+    b.add(0, 0, 1, 11)
+    return [part((-5.5, 0, 0.06), (5.5, 7, 0.06), {'front': f.img()}), part((-5.5, 0, -0.06), (5.5, 7, -0.06), {'back': b.img()})]
+
+
+def sweat():
+    """One fat drop, two across, its middle at the origin: pale blue, a white light on it."""
+    d = Pix.art(['..o..', '.oo..', '.owb.', 'owobd', 'oobbd', '.bdd.'], {'o': ('soul', 4), 'w': ('soul', 5), 'b': ('soul', 3), 'd': ('soul', 2)})
+    out = cut(d, -2.5, 3, -1, 1, edge=(0, -1, 0, -1), glow=True)
+    m = Pix.art(['oob', 'obb', 'bbd'], {'o': ('soul', 4), 'b': ('soul', 3), 'd': ('soul', 2)})
+    out.append(box((-1.5, -2.4, -1.7), (1.5, 0.6, 1.7), {'side': m, 'top': Pix(3, 3, 'soul', 4), 'bottom': Pix(3, 3, 'soul', 2)}, glow=True))
+    return out
+
+
 PROPS = {'chair': chair, 'stool': stool, 'table_long': table_long, 'table_broken': table_broken, 'bowl': bowl, 'buffet': buffet, 'salad': salad, 'roast': roast, 'glass': glass,
          'glass_blue': glass_blue, 'straw': straw, 'groupcandle': groupcandle, 'ledger': ledger, 'booth': booth, 'bandonly': bandonly, 'door': door, 'stanchion': stanchion, 'rope': rope,
-         'pole': pole, 'phone': phone, 'photoframe': photoframe}
-SCALE = {'booth': 1 / 1.4, 'table_broken': 1 / 2.6, 'straw': 1 / 1.25, 'pole': 1 / 1.5, 'phone': 1 / 0.42}
+         'pole': pole, 'phone': phone, 'photoframe': photoframe,
+         'buffet_empty': buffet_empty, 'bigplate_empty': bigplate_empty, 'keg': keg, 'straw_big': straw_big, 'mallet': mallet, 'splat': splat, 'iou': iou, 'sweat': sweat}
+SCALE = {'booth': 1 / 1.4, 'table_broken': 1 / 2.6, 'straw': 1 / 1.25, 'pole': 1 / 1.5, 'phone': 1 / 0.42, 'sweat': 0.32}
 
 
 def build_parts():

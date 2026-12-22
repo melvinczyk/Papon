@@ -792,6 +792,22 @@ public final class Band {
         return wait;
     }
 
+    /** Mex's ring (Simply Swords' Tempest: the user, "you never even show the tempest weapon"): how much of it there is in his right fist, thrust at the roof from under the floor
+     *  until the next is announced. */
+    private static double ring(float t) { return ramp(t, ANN_MEX + 2, ANN_MEX + 6) * (1 - smooth(ramp(t, ANN_ZERO + 4, ANN_ZERO + 14))); }
+
+    private static final double RING = 1.6;
+
+    /** Where he holds it from: his fist, the arm straight up; a punch higher as he lands. */
+    private static Vec3 ringFist(float t) { return v(-6.6, 33.5 + 1.6 * hit(t, IN_MEX, 16) + 0.35 * Math.sin(t * 0.13), 2.5); }
+
+    /** The middle of the ring, held by its rim over his fist; null when he has none (OfrendaFx lights it). */
+    public static Vec3 ringAt(float t) {
+        if (!on(t) || t >= SONG || ring(t) <= 0.02 || !shown(P.MEX, t)) return null;
+        B b = body(P.MEX, t);
+        return b.at.add(tf(world(b), b.handR.x, b.handR.y, b.handR.z)).add(0, RING * 0.42 * ring(t), 0);
+    }
+
     private static Vec3[] entrance(float t) {
         // his entrance: up through the floor, a stick spun in each hand, and both down on the crashes
         double hit = ramp(t, IN_MEX - 7, IN_MEX);
@@ -834,6 +850,13 @@ public final class Band {
         if (on && plays(MEX_PLAYS, s) < 1) b.headPitch = Mth.lerp(plays(MEX_PLAYS, s), -18, b.headPitch);
         b.handR = grip(tips[0], -1);
         b.handL = grip(tips[1], 1);
+        double ring = on ? 0 : ring(t);
+        if (ring > 0) {
+            // up on his feet with it, chest out, his face to it, the other fist down
+            b.handR = b.handR.lerp(ringFist(t), ring);
+            b.at = b.at.add(0, 0.34 * ring, 0);
+            b.lean = Mth.lerp(ring, b.lean, -5);
+        }
         if (!on && t >= CLICKS - 6 && t < SONG) nod(b, t);
         if (!on && t < CLICKS) { b.headPitch = -6; b.mouth = 0.5F * (float) win(t, IN_MEX, IN_MEX + 3, IN_MEX + 30, IN_MEX + 40); }
         return b;
@@ -881,7 +904,11 @@ public final class Band {
 
     static void draw(float t, List<Drawn> out) {
         if (!on(t)) return;
-        for (P p : P.values()) if (shown(p, t)) out.add(drawn(p, body(p, t), Show.lit(p, t), Show.tint(p, t)));
+        for (P p : P.values()) if (shown(p, t)) {
+            // (lit by what he holds up, not by his Wisp)
+            boolean ring = p == P.MEX && ringAt(t) != null;
+            out.add(drawn(p, body(p, t), ring ? 1F : Show.lit(p, t), ring ? 0xFFF1DC : Show.tint(p, t)));
+        }
     }
 
     /** Someone's face, or the middle of them, in the world. */
@@ -953,8 +980,14 @@ public final class Band {
             Vec3[] tips = sticks(t);
             Matrix4f w = world(b);
             for (int i = 0; i < 2; i++) {
+                if (i == 0 && t < SONG && ring(t) > 0.5) continue;       // (the ring is in that hand)
                 Vec3 g = i == 0 ? b.handR : b.handL, a = tf(w, g.x, g.y, g.z), e = tf(w, tips[i].x, tips[i].y, tips[i].z);
                 out.add(aimed("stick", b.at.add(a), e.subtract(a), K * 16));
+            }
+            double ring = t < SONG ? ring(t) : 0;
+            if (ring > 0.02) {
+                // it goes slowly round like a wheel, its face to the room and a little either way
+                out.add(new Prop(Vanilla.TEMPEST, ringAt(t), (float) (180 + 14 * Math.sin(t * 0.07)), 0F, t * 3.2F, (float) (RING * ring)));
             }
         }
     }
