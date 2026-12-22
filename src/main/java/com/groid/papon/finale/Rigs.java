@@ -36,7 +36,7 @@ public final class Rigs {
     /** To 1 from {@code a} to {@code b}, a little past it and back. */
     static double settle(double t, double a, double b) {
         double u = (t - a) / Math.max(1e-3, b - a);
-        return u <= 0 ? 0 : 1 - Math.exp(-4.2 * u) * Math.cos(4.4 * u);
+        return u <= 0 ? 0 : 1 - Math.exp(-4 * u) * (Math.cos(4.2 * u) + 0.95 * Math.sin(4.2 * u));
     }
 
     private static double hash(int seed, int n) {
@@ -130,18 +130,21 @@ public final class Rigs {
 
     // ------------------------------------------------------------------ men in armour
 
-    /** A rig with two arms and two legs: its bones, where a hand and a sole are in the lower ones, how big, and how high its hips are on the chair it gets (blocks off the floor). */
-    private record Man(String rig, float k, String chest, String head, String[] arm, String[] fore, Vector3f palm, String[] leg, String[] shin, float seat) {}
+    /** A rig with two arms and two legs: its bones, where a hand and a sole are in the lower ones, how big its own mod draws it (times Room's scale for him), and how high the seats it gets are
+     *  (a chair, a bar stool: blocks off the floor). */
+    private record Man(String rig, float native_, String chest, String head, String[] arm, String[] fore, Vector3f palm, String[] leg, String[] shin, float seat, float stool) {
+        float k(Who w) { return native_ * w.scale(); }
+    }
 
-    /** Orion stands 2.4 blocks to the top of his helmet, his crest over it; the Enforcer three. */
-    static final float ORION_K = 1.12F, ENFORCER_K = 1.45F;
+    /** The seat of finale/chair and the top of finale/stool and finale/table, at their scale 1, blocks. */
+    private static final float CHAIR = 9.4F / 16, STOOL = 8.75F / 16;
 
-    private static final Man ORION = new Man("paladin", ORION_K, "lowerbody", "head", new String[]{"rightArm", "leftArm"}, new String[]{"lowerarm2", "lowerarm"}, new Vector3f(0, 7.4F, 0), new String[]{"rightLeg", "leftLeg"}, new String[]{"middleright", "middle"}, 1.12F),
-            ENFORCER = new Man("enforcer", ENFORCER_K, "body", "head", new String[]{"right_arm", "left_arm"}, new String[]{"right_fore", "left_fore"}, new Vector3f(0, 5.6F, 0), new String[]{"right_leg", "left_leg"}, new String[]{"right_shin", "left_shin"}, 0.96F);
+    private static final Man ORION = new Man("paladin", 1.75F, "lowerbody", "head", new String[]{"rightArm", "leftArm"}, new String[]{"lowerarm2", "lowerarm"}, new Vector3f(0, 7.4F, 0), new String[]{"rightLeg", "leftLeg"}, new String[]{"middleright", "middle"}, 1.4F * CHAIR, STOOL),
+            ENFORCER = new Man("enforcer", 1.25F, "body", "head", new String[]{"right_arm", "left_arm"}, new String[]{"right_fore", "left_fore"}, new Vector3f(0, 5.6F, 0), new String[]{"right_leg", "left_leg"}, new String[]{"right_shin", "left_shin"}, 0.85F * CHAIR, STOOL);
 
     /** What a pose is made of, so that two of them can be mixed: his hips down, ahead, aside (pixels; DOWN also by SIT: how much he is on his chair); his chest's and head's turns (degrees);
      *  his shoulders up; each hand from its shoulder, in arm's lengths: out to its side, down, ahead, and how far out the elbow is; each foot from where he stands, pixels: out, up, ahead; his wings. */
-    private static final int DOWN = 0, AHEAD = 1, ASIDE = 2, SIT = 3, PITCH = 4, YAW = 5, ROLL = 6, HP = 7, HY = 8, HR = 9, UPR = 10, UPL = 11, RO = 12, RD = 13, RA = 14, RE = 15, LO = 16, LD = 17, LA = 18, LE = 19, FRO = 20, FRU = 21, FRA = 22, FLO = 23, FLU = 24, FLA = 25, WINGS = 26, KNEEL = 27, N = 28;
+    private static final int DOWN = 0, AHEAD = 1, ASIDE = 2, SIT = 3, PITCH = 4, YAW = 5, ROLL = 6, HP = 7, HY = 8, HR = 9, UPR = 10, UPL = 11, RO = 12, RD = 13, RA = 14, RE = 15, LO = 16, LD = 17, LA = 18, LE = 19, FRO = 20, FRU = 21, FRA = 22, FLO = 23, FLU = 24, FLA = 25, WINGS = 26, KNEEL = 27, HIGH = 28, N = 29;
 
     private static void hand(double[] p, boolean right, double out, double down, double ahead, double elbow) { int i = right ? RO : LO; p[i] = out; p[i + 1] = down; p[i + 2] = ahead; p[i + 3] = elbow; }
 
@@ -166,7 +169,7 @@ public final class Rigs {
         switch (does) {
             case "walk" -> {
                 // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
-                double v = w.act(t).walk() * 16 / m.k, stride = 15, d = walked(w, t) * 16 / m.k / stride, go = Math.min(1, v / 1.2);
+                double v = w.act(t).walk() * 16 / m.k(w), stride = 15, d = walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
                 for (int i = 0; i < 2; i++) {
                     double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.62;
                     double z = f < 0.62 ? Mth.lerp(f / 0.62, half, -half) : Mth.lerp(smooth((f - 0.62) / 0.38), -half, half);
@@ -181,7 +184,7 @@ public final class Rigs {
             case "sit", "sittalk", "sitlisten", "sad", "sitpat" -> {
                 // down onto it: a look back, the weight goes, and the chair takes it
                 double down = ramp(u, 2, 13), hit = u > 11 ? Math.exp(-(u - 11) * 0.28) * Math.sin((u - 11) * 0.8) : 0;
-                p[SIT] = down; p[DOWN] = 0.9 * hit; p[AHEAD] = 0; p[ASIDE] = 0; p[ROLL] = 1.4 * slow; p[YAW] = 2.5 * slow;
+                p[SIT] = down; p[DOWN] = 0.9 * hit; p[AHEAD] = 1.5 * down; p[ASIDE] = 0; p[ROLL] = 1.4 * slow; p[YAW] = 2.5 * slow;
                 p[PITCH] = 20 * window(u, 0, 6, 9, 17) + 5 * ramp(u, 9, 17) + 1.2 * breath + 4 * hit;
                 feet(p, 1.6, 6.5, 1.2, 9);
                 hand(p, true, 0.05, 0.62, 0.6, 0.55);           // on his knees
@@ -204,7 +207,7 @@ public final class Rigs {
             case "stool" -> {
                 // at a bar, on a high one: his feet off the floor, his arms on the counter; when it is moved along with him on it, he goes after it
                 double go = late(x -> { Vec3 a = w.act(x - 1).at(), b = w.act(x + 1).at(); return Math.abs(b.x - a.x) + Math.abs(b.z - a.z) > 1 ? 0 : (b.x - a.x) * 0.5 * Math.cos(Math.toRadians(me.yaw())) + (b.z - a.z) * 0.5 * Math.sin(Math.toRadians(me.yaw())); }, t, 1.6);
-                p[SIT] = 1; p[ASIDE] = 0; p[PITCH] = 11 + breath; p[ROLL] = 1.2 * slow + 150 * go; p[HR] = 3 * slow - 90 * go;
+                p[SIT] = 1; p[HIGH] = 1; p[ASIDE] = 0; p[PITCH] = 11 + breath; p[ROLL] = 1.2 * slow + 150 * go; p[HR] = 3 * slow - 90 * go;
                 feet(p, 1.4, 5.2, 1.4, 5.8);
                 p[FRU] = 5.2; p[FLU] = 5.6;
                 hand(p, true, -0.05, 0.42, 0.72, 0.9); hand(p, false, -0.05, 0.42, 0.72, 0.9);
@@ -320,7 +323,8 @@ public final class Rigs {
     private static Body man(Man m, double[] p, Who w, float t) {
         Body b = new Body(m.rig);
         Vector3f[] hips = {b.at(m.leg[0], 0, 0, 0), b.at(m.leg[1], 0, 0, 0)}, sole = soles(m);
-        double seat = 24 - m.seat * 16 / m.k - hips[0].y, low = p[DOWN] + p[SIT] * seat + p[KNEEL] * 4.6;
+        // sat, his hips are a thigh's thickness over the seat
+        double seat = 24 - Mth.lerp(p[HIGH], m.seat, m.stool) * 16 / m.k(w) - 2.6 - hips[0].y, low = p[DOWN] + p[SIT] * seat + p[KNEEL] * 4.6;
         b.shift(p[ASIDE], low, -p[AHEAD]);
         if (m == ORION) b.act(n -> cloak(n, m, p, w, t)); else b.act(n -> plain(n, m, p, w, t));
         for (int i = 0; i < 2; i++) {
@@ -393,8 +397,8 @@ public final class Rigs {
     static Posed posed(Who w, Bout b, float t) {
         Act a = w.act(t);
         return switch (w.name()) {
-            case "orion" -> new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(a.yaw(), ORION_K), a.at(), t);
-            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(a.yaw(), ENFORCER_K), a.at(), t);
+            case "orion" -> new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(a.yaw(), ORION.k(w) * a.size()), a.at(), t);
+            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(a.yaw(), ENFORCER.k(w) * a.size()), a.at(), t);
             case "helvar" -> helvar(w, b, t);
             case "hydra" -> hydra(w, a, t);
             case "naga" -> naga(w, a, t);
@@ -402,8 +406,8 @@ public final class Rigs {
         };
     }
 
-    /** Where and when it is tonight. */
-    static Bout bout() { return new Bout(Room.TABLE.add(0, 1.425, 0.1), Ofrenda.WRESTLE4, Ofrenda.SLAM, Ofrenda.THREE); }
+    /** Where and when it is tonight: at it already when the picture comes to them. */
+    static Bout bout() { return new Bout(Room.TABLE.add(0, 1.425, 0.1), Ofrenda.WRESTLE4 - 16, Ofrenda.SLAM, Ofrenda.THREE); }
 
     static void draw(float t, List<Drawn> out) {
         page(bout(), t, out);
@@ -446,12 +450,14 @@ public final class Rigs {
         /** Helvar's free hand turns a page, then takes his ledger up off the table: he knows. */
         float page() { return slam - 0.52F * (slam - lock); }
         float lifts() { return slam - Math.min(26, 0.26F * (slam - lock)); }
+        /** He is as tall as a player, and the table is Helvar's: what he stands on. */
+        Vec3 stool() { return new Vec3(top.x - 0.12, Room.Y, top.z + 1.16); }
         /** The table's middle goes. */
         public float cracks() { return slam + 5; }
         /** Sat on the floor in it. */
         public float sat() { return slam + 17; }
         /** His own hand held up before him. */
-        public float looks() { return slam + 32; }
+        public float looks() { return slam + 46; }
     }
 
     /** How far over the arms are, degrees from upright, + down on the Enforcer's side. */
@@ -459,20 +465,23 @@ public final class Rigs {
         double len = b.slam - b.lock, u = (t - b.lock) / len, in = ramp(t, b.lock + 4, b.lock + 12);
         // a little his way, back, his way again and he believes it; then as evenly as a door shuts
         double creep = -13 * Math.exp(-Math.pow((u - 0.24) / 0.1, 2)) + 7 * Math.exp(-Math.pow((u - 0.44) / 0.08, 2)) - 19 * Math.exp(-Math.pow((u - 0.68) / 0.12, 2));
-        double shake = (0.8 * Math.sin(t * 2.3) + 0.6 * Math.sin(t * 3.7 + 1)) * in * (1 - ramp(t, b.slam - 9, b.slam - 5)) * (0.6 + 0.9 * ramp(u, 0.4, 0.75));
-        double d = Mth.clamp((t - (b.slam - 9)) / 9, 0, 1);
-        return (creep * in + shake) * (1 - ramp(t, b.slam - 9, b.slam - 3)) + 84 * d * d * (1.6 - 0.6 * d);
+        double shake = (0.8 * Math.sin(t * 2.3) + 0.6 * Math.sin(t * 3.7 + 1)) * in * (1 - ramp(t, b.slam - 13, b.slam - 6)) * (0.6 + 0.9 * ramp(u, 0.4, 0.75));
+        double d = Mth.clamp((t - (b.slam - 13)) / 13, 0, 1);
+        return (creep * in + shake) * (1 - ramp(t, b.slam - 13, b.slam - 4)) + 84 * d * d;
     }
 
     /** The middle of the two hands, and the way up through them. */
-    private static Vec3 elbow(Bout b) { return b.top.add(0.02, 0.2, 0.36); }
+    private static Vec3 elbow(Bout b) { return b.top.add(0.06, 0.12, 0.62); }
 
-    private static final double FOREARM = 5.6 * ENFORCER_K / 16;
+    private static final double FOREARM = 0.33;
 
     static Vec3 grip(Bout b, float t) {
         double a = Math.toRadians(over(b, t));
-        return elbow(b).add(FOREARM * Math.sin(a), FOREARM * Math.cos(a) * 0.96, -0.1);
+        return elbow(b).add(FOREARM * Math.sin(a), FOREARM * Math.cos(a) * 0.94, -0.1);
     }
+
+    /** The middle of Helvar's fist: round the other's hand, which is not much bigger than one of its fingers. */
+    static Vec3 across(Bout b, float t) { double a = Math.toRadians(over(b, t)); return grip(b, t).add(0.13 * Math.sin(a), 0.13 * Math.cos(a), -0.1); }
 
     /** How much the two hold each other: from reaching across until the winner lets go. */
     static double held(Bout b, float t) { return window(t, b.lock - 8, b.lock, b.slam + 2, b.slam + 9); }
@@ -486,28 +495,32 @@ public final class Rigs {
         double sits = ramp(t, b.cracks() + 3, b.sat()), look = ramp(t, b.looks() - 6, b.looks() + 8), breath = Math.sin(t * 0.09), daze = ramp(t, b.sat() - 4, b.sat() + 2) * (1 - look);
         double[] p = new double[N];
         // stood with his feet apart and back, bent over the table, pulling; thrown over to his right; sat, legs out, swaying; and his own hand
-        double hipsAt = (24 - 0.30 * 16 / ENFORCER_K) - 12;
-        p[DOWN] = Mth.lerp(fall, 2.2 * in + 0.7 * strain, hipsAt) - 3.2 * bump * ramp(t, b.sat() - 5, b.sat() - 4);
+        double k = ENFORCER.k(w), hipsAt = (24 - 0.2 * 16 / k) - 12;
+        p[DOWN] = Mth.lerp(fall, 1.0 * in + 0.5 * strain, hipsAt) - 3.2 * bump * ramp(t, b.sat() - 5, b.sat() - 4);
         p[AHEAD] = 1.2 * in * (1 - fall); p[ASIDE] = (1.2 * in + 0.5 * shiver) * (1 - sits);
-        p[PITCH] = Mth.lerp(sits, 21 * in - 8 * strain + 5 * hope + 30 * go, 9 + 6 * daze * Math.sin(t * 0.16) + 6 * look + breath);
-        p[YAW] = (-8 * in + 5 * strain + 26 * sh) * (1 - sits) + 8 * look; p[ROLL] = (3 * strain + 5 * hope - 34 * sh) * (1 - sits) + 7 * daze * Math.sin(t * 0.13 + 1) - 3 * look;
-        p[HP] = Mth.lerp(sits, 6 * in - 14 * hope + 8 * strain - 10 * sh, 8 * daze + 16 * look); p[HY] = -6 * in * (1 - sits) - 10 * look; p[HR] = (6 * shiver + 14 * strain * Math.sin(t * 0.11)) * (1 - sits) + 12 * daze * Math.sin(t * 0.13) + 7 * look;
+        p[PITCH] = Mth.lerp(sits, 37 * in - 7 * strain + 4 * hope + 24 * go, 9 + 6 * daze * Math.sin(t * 0.16) + 6 * look + breath);
+        p[YAW] = (-27 * in + 6 * strain + 40 * sh) * (1 - sits) + 8 * look; p[ROLL] = (3 * strain + 5 * hope - 34 * sh) * (1 - sits) + 7 * daze * Math.sin(t * 0.13 + 1) - 3 * look;
+        p[HP] = Mth.lerp(sits, 6 * in - 14 * hope + 8 * strain - 10 * sh, 8 * daze + 16 * look); p[HY] = (16 * in - 10 * strain) * (1 - sits) - 10 * look; p[HR] = (6 * shiver + 14 * strain * Math.sin(t * 0.11)) * (1 - sits) + 12 * daze * Math.sin(t * 0.13) + 7 * look;
+        // "Best of three?": up and round at him
+        double asks = window(t, b.asks, b.asks + 6, b.looks() - 12, b.looks() - 2);
+        p[HY] -= 58 * asks; p[HP] -= 26 * asks; p[HR] += 6 * asks; p[YAW] -= 12 * asks;
         p[UPR] = 2.6 * strain + 1.5 * hope; p[UPL] = 2.0 * strain;
-        // the other one: his fist white on the table's edge; flung up as he goes; behind him on the floor
-        hand(p, false, 0.12, 0.78, 0.5, 0.9);
+        // the other one: a fist on his hip; flung up as he goes; behind him on the floor
+        hand(p, false, 0.32, 0.72, -0.12, 1.0);
         double fling = window(t, b.slam, b.slam + 5, b.sat() - 5, b.sat() + 1), prop = ramp(t, b.sat() - 4, b.sat() + 3);
         if (fling > 0) hand(p, false, Mth.lerp(fling, p[LO], 0.8), Mth.lerp(fling, p[LD], -0.45), Mth.lerp(fling, p[LA], 0.25), 0.6);
-        if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.42), Mth.lerp(prop, p[LD], 0.86), Mth.lerp(prop, p[LA], -0.3), Mth.lerp(prop, 0.9, 0.6));
+        if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.42), Mth.lerp(prop, p[LD], 0.86), Mth.lerp(prop, p[LA], -0.3), Mth.lerp(prop, 1.0, 0.6));
         // his right: put down in his lap; lifted, turned over before his face
         double turn = Math.sin((t - b.looks()) * 0.1);
+        feet(p, 0, 0, 0, 0);
         hand(p, true, Mth.lerp(look, 0.1, -0.24), Mth.lerp(look, 0.72, 0.12), Mth.lerp(look, 0.5, 0.74 + 0.03 * turn), 0.7);
-        feet(p, 3.0, -4 * in, 3.0, 1.5 * in);
+        feet(p, 0.3, -2.6 * in, 0.3, 1.2 * in);
         double kick = window(t, b.cracks(), b.cracks() + 6, b.sat(), b.sat() + 8);
         for (int i : new int[]{FRO, FLO}) { p[i] = Mth.lerp(sits, p[i], i == FRO ? 3.4 : 2.6); p[i + 1] = 5.5 * kick * (i == FRO ? 1 : 0.7) + 0.6 * sits; p[i + 2] = Mth.lerp(sits, p[i + 2], i == FRO ? 12.4 : 11.8); }
         // where he is: at the table; over it to his right, and down where it was
-        Vec3 stand = new Vec3(b.top.x - 0.34, w.act(t).at().y, b.top.z + 1.12), down = new Vec3(b.top.x + 0.22, stand.y, b.top.z + 0.95);
-        float yaw = (float) (180 - 12 * sh * (1 - 0.2 * sits));
-        Posed me = new Posed(man(ENFORCER, p, w, t), Puppet.root(yaw, ENFORCER_K), stand.lerp(down, smooth(0.35 * sh + 0.65 * fall)), t);
+        Vec3 stand = b.stool().add(0, STOOL * STOOL_K, 0), down = new Vec3(b.top.x + 0.3, Room.Y, b.top.z + 0.62);
+        float yaw = (float) (180 + 12 * sh + 92 * ramp(t, b.slam + 4, b.sat() + 1));         // round over that shoulder: he lands with his back to the ruins of it
+        Posed me = new Posed(man(ENFORCER, p, w, t), Puppet.root(yaw, (float) k), stand.lerp(down, smooth(0.35 * sh + 0.65 * fall)), t);
         // his arm on the table: the elbow where it was put, then dragged along with the hand that is not letting go; let go of as he sits
         double on = in * (1 - ramp(t, b.slam + 5, b.slam + 11));
         if (on > 0) {
@@ -549,7 +562,7 @@ public final class Rigs {
         Act a = w.act(t);
         Posed me = new Posed(new Body("helvar").pose("sit", 1).pose("stand", Bosses.stands(t)).act(n -> Bosses.helvar(n, b, t)), Puppet.root(a.yaw(), Bosses.HELVAR_K), a.at(), t);
         double on = held(b, t);
-        if (on > 0) me.body.reach("arm_R", "fore_R", FIST, me.model(grip(b, t).add(0, 0, -0.08)), new Vector3f(-0.7F, 0.9F, 0.35F), false, on);
+        if (on > 0) me.body.reach("arm_R", "fore_R", FIST, me.model(across(b, t)), new Vector3f(-0.7F, 0.9F, 0.35F), false, on);
         double free = window(t, b.lock - 14, b.lock - 4, b.asks + 90, b.asks + 110);
         if (free > 0) {
             // on the page's corner; over with it; and under the book when he takes it up
@@ -563,7 +576,7 @@ public final class Rigs {
         if (pic > 0) {
             // a thumb up; and that is all anybody is getting
             Vector3f sh = me.body.at("arm_R", 0, 0, 0), sl = me.body.at("arm_L", 0, 0, 0);
-            me.body.reach("arm_R", "fore_R", FIST, new Vector3f(sh).add(6, 6, -38), new Vector3f(-0.8F, 0.9F, 0.2F), false, pic);
+            me.body.reach("arm_R", "fore_R", FIST, new Vector3f(sh).add(-6, 4, -40), new Vector3f(-0.8F, 0.9F, 0.2F), false, pic);
             Quaternionf fore = me.body.turned("fore_R");
             me.body.reach("arm_L", "fore_L", FIST, new Vector3f(sl).add(8, 46, 4), new Vector3f(0.8F, 0, 0.6F), false, pic);
         }
@@ -575,7 +588,7 @@ public final class Rigs {
         out.add(new Placed(THUMB, new Matrix4f(me.root).translate(me.body.at("fore_R", 0, 0, 36)).rotate(new Quaternionf())));
     }
 
-    private static final Puppet.Part THUMB = Puppet.plain("helvar/thumb", 0x2B2A30, false, -2.4F, -17, -2.4F, 2.4F, -5, 2.4F);
+    private static final Puppet.Part THUMB = Puppet.plain("helvar/thumb", 0x7C9096, false, -2.8F, -21, -2.8F, 2.8F, -5, 2.8F);
 
     /** Ignis in the picture (Show.ignisBone's own turns, by {@code u} ticks in): a horned head thrown back in a laugh, one arm out round whoever is at his right, the other fist at the ceiling. */
     public static Turn ignisPhoto(String b, float u) {
@@ -592,9 +605,14 @@ public final class Rigs {
         };
     }
 
+    private static final float STOOL_K = 1F;
+
     /** The table's own part in it: whole until it cracks, then what is left of it, dropping the last of the way. */
     public static void table(Bout b, float t, double k, List<Rope.Prop> out) {
         Vec3 floor = new Vec3(b.top.x, Room.Y, b.top.z);
+        // what he stood on: kicked out from under him, over, and away
+        double tip = Mth.clamp((t - b.cracks()) / 7, 0, 1), rolls = 1 - Math.exp(-Math.max(0, t - b.cracks() - 7) * 0.12);
+        out.add(new Rope.Prop("stool", b.stool().add(0.1 * tip - 0.35 * rolls, 0.28 * Math.sin(Math.PI * tip) + 0.17 * tip, 0.45 * tip + 0.35 * rolls), (float) (50 * rolls), (float) (90 * tip * tip), 0F, STOOL_K));
         if (t < b.cracks()) { out.add(new Rope.Prop("table", floor.add(0, t > b.slam ? -0.02 : 0, 0), 0F, 0F, t > b.slam ? (float) (-1.5 * Math.sin((t - b.slam) * 1.6)) : 0F, (float) k)); return; }
         double u = Mth.clamp((t - b.cracks()) / 5, 0, 1), left = 1 - u * u;
         out.add(new Rope.Prop("table_broken", floor.add(0, 0.1 + 0.85 * left, 0), 90F, (float) (9 * left), (float) (-13 * left), 2.6F));
@@ -848,8 +866,8 @@ public final class Rigs {
 
     // ------------------------------------------------------------------ the Naga
 
-    /** Its head a block and a half. */
-    static final float NAGA_K = 1.5F;
+    /** Its head a block and a fifth; two blocks and a half up. */
+    static final float NAGA_K = 1.2F;
 
     /** Lying in its own coil, its head up out of the middle of it, swaying as they do; the coil never quite stops running. Going somewhere, it goes after its head, from side to side. */
     private static Posed naga(Who w, Act a, float t) {
@@ -861,9 +879,9 @@ public final class Rigs {
         Function<Double, Vector3f> line = s -> {
             double lift = 27 * up, rise = 34;
             Vector3f coil;
-            if (s < rise) { double u = s / rise; coil = new Vector3f((float) (7 * sway * (1 - u) * (1 - u) + 3 * Math.sin(t * 0.06 - 1.3) * u * (1 - u)), (float) (16 - (lift + 5 * back) * (1 - smooth(u))), (float) (-9 * (1 - u) + 9 * u * u + 13 * back * (1 - u) * (1 - u))); }
+            if (s < rise) { double u = s / rise; coil = new Vector3f((float) (7 * sway * (1 - u) * (1 - u) + 3 * Math.sin(t * 0.06 - 1.3) * u * (1 - u)), (float) (16 - (lift + 5 * back) * (1 - smooth(u))), (float) ((-9 + 4 * back) * (1 - u) * (1 - u) + 9 * u * u + 5 * back * u * (1 - u))); }
             else {
-                double c = (s - rise) / 19.5, r = 19 + 0.9 * c, crawl = 0.05 * Math.sin(t * 0.03);
+                double c = (s - rise) / 20.5, r = 18 + 9 * ramp(c, 3.2, 5.4), crawl = 0.05 * Math.sin(t * 0.03) + 0.1 * ramp(c, 3, 5.4) * Math.sin(t * 0.11);
                 coil = new Vector3f((float) (r * Math.sin(c + crawl) * ramp(c, 0, 0.9)), 16, (float) (9 + (r - 9) * ramp(c, 0, 0.9) * Math.cos(c + crawl) * 1 - 9 * ramp(c, 0, 0.9)));
             }
             Vector3f run = new Vector3f((float) (9 * Math.sin((s - gone) * 0.075) * Math.min(1, s / 26 + 0.15)), 16 - (float) (7 * Math.max(0, 1 - s / 20)), (float) (-10 + s * 0.94));
@@ -877,7 +895,7 @@ public final class Rigs {
             Vector3f e = line.apply(s - 5).sub(line.apply(s + 5));
             b.put("seg" + i, line.apply(s), look(e, new Vector3f(0, -1, 0.02F)));
             double thin = i < 6 ? 0.98 - 0.004 * i : 0.96 - 0.075 * (i - 5), swell = 1 + 0.025 * Math.sin(t * 0.05 - i * 0.7);
-            b.stretch("seg" + i, thin * swell, thin * swell, thin);
+            b.stretch("seg" + i, thin * swell, thin * swell, 1);
         }
         return new Posed(b, Puppet.root(a.yaw(), NAGA_K), a.at(), t);
     }
@@ -887,28 +905,22 @@ public final class Rigs {
     /** Five blocks to the top of his wings, his face three up: over everybody (note 14: "in the middle of the crowd and bigger"). */
     static final float CHARIOT_K = 1.0F;
 
-    /** In the crowd, his wings drawn in behind him; "talk": his mouth, and nothing else is in the way of it; "spin": his face goes round as in his own idle, all the way, twice, and stops with a knock. */
+    /** In the crowd, his wings up behind him, hardly moving; "talk": his mouth, and nothing else; "spin": his face goes right round, and then on as in his own idle, for as long as it lasts. */
     private static Posed chariot(Who w, Act a, float t) {
         Body b = new Body("chariot");
-        List<Doing> d = doing(w, t);
-        double quiet = 0, spin = 0, wide = 0;
-        for (Doing x : d) switch (x.does) {
-            case "talk" -> quiet += x.k;
-            case "spin" -> { quiet += x.k; double u = Mth.clamp((x.ticks - 4) / 30, 0, 1); spin = -16 * window(x.ticks, 0, 4, 4, 8) + 720 * (1 - Math.pow(1 - u, 3)) + (x.ticks > 34 ? 9 * Math.exp(-(x.ticks - 34) * 0.25) * Math.sin((x.ticks - 34) * 0.9) : 0); }
-            case "photo" -> { quiet += x.k; wide += x.k; spin = x.k * 38; }
-            default -> {}
+        double own = 0, turn = 0, open = 0, k = 0;
+        for (Doing x : doing(w, t)) {
+            if (x.does.equals("spin")) { own += x.k * ramp(x.ticks, 26, 60); turn += x.k * (-14 * window(x.ticks, 0, 5, 5, 9) + 360 * ramp(x.ticks, 4, 30)); }
+            if (x.does.equals("photo")) { open += x.k; k += x.k; }
         }
-        double says = speaks(w.name(), t), hush = quiet, open = wide, turn = spin;
-        b.clip("idle", t, 1);
-        // his face as his idle has it (45 degrees one way, 22 the other), held still for what he says
-        Quaternionf still = b.turned("main");
-        b.face("mask", still, hush);
+        double says = speaks(w.name(), t), mine = own, spun = turn + 38 * settle(k * 10, 0, 10), wide = 0.12 + 0.5 * open, flap = Math.sin(t * 0.085), lag = Math.sin(t * 0.085 - 0.9);
+        b.clip("idle", t, n -> n.equals("ring") || n.equals("mask") ? mine : 0);
         b.act(n -> {
-            if (n.equals("main")) return Turn.of(3 * Math.sin(t * 0.05), 5 * glance(81, t, 90, 20), 0).move(0, 1.6 * Math.sin(t * 0.07) - 2 * says, 0);
-            if (n.equals("mask")) return Turn.of(0, 0, turn).move(0, 0, -1.2 * says);
-            // drawn in behind him: the crowd stands right beside him
-            if (n.startsWith("wing_left")) return Turn.of(0, -(1 - open) * 58, (1 - open) * -16);
-            if (n.startsWith("wing_right")) return Turn.of(0, (1 - open) * 58, (1 - open) * 16);
+            if (n.equals("main")) return Turn.of(3 * Math.sin(t * 0.05), 5 * glance(81, t, 90, 20) - 0.4 * a.headYaw(), 0).move(0, 1.6 * Math.sin(t * 0.07) - 2 * says, 0);
+            if (n.equals("mask")) return Turn.of(0, 0, spun).move(0, 0, -1.2 * says);
+            // drawn in behind him and up: the crowd stands right beside him
+            if (n.startsWith("wing_")) { double s = n.startsWith("wing_left") ? 1 : -1; return Turn.of(0, -s * (1 - wide) * 74, -s * ((1 - wide) * 26 + 5 * flap)); }
+            if (n.startsWith("wingp")) return Turn.of(0, 0, (n.contains("left") || b.at(n, 0, 0, 0).x > 0 ? -1 : 1) * 4 * lag);
             return null;
         });
         b.stretch("mouth", 1, 1 + 0.75 * says, 1);
@@ -918,7 +930,7 @@ public final class Rigs {
     /** For tools/rig_strip.py: how far the two fists of the arm wrestle are from where they hold each other, blocks; how far each foot is off the floor, pixels. */
     static String probe(Who w, Bout b, float t) {
         Posed p = posed(w, b, t);
-        if (w.name().equals("helvar")) return "helvar's fist off by " + String.format("%.2f", p.world("fore_R", 0, 0, 36).distanceTo(grip(b, t).add(0, 0, -0.08)));
+        if (w.name().equals("helvar")) return "helvar's fist off by " + String.format("%.2f", p.world("fore_R", 0, 0, 36).distanceTo(across(b, t)));
         if (!w.name().equals("orion") && !w.name().equals("enforcer")) return "";
         Man m = w.name().equals("orion") ? ORION : ENFORCER;
         Vector3f[] s = soles(m);

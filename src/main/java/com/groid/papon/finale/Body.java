@@ -135,13 +135,17 @@ final class Body {
     }
 
     /** {@code k} of the way from how it is to its mod's animation {@code name} at {@code ticks} in (round and round if it is a loop, else held at its end). */
-    Body clip(String name, double ticks, double k) {
-        if (k <= 0) return this;
+    Body clip(String name, double ticks, double k) { return k <= 0 ? this : clip(name, ticks, b -> k); }
+
+    /** So much of it a bone. */
+    Body clip(String name, double ticks, java.util.function.ToDoubleFunction<String> how) {
         Clip c = clip(rig, name);
         float t = (float) (ticks / 20);
         if (c.loop && c.length > 0) t = ((t % c.length) + c.length) % c.length;
         for (int i = 0; i < q.length; i++) {
             Bone b = bones.get(i);
+            double k = how.applyAsDouble(b.name());
+            if (k <= 0) continue;
             float[][][] ch = c.bones.get(b.name());
             float[] r = ch == null || ch[0] == null ? new float[3] : key(ch[0], t), m = ch == null || ch[1] == null ? new float[3] : key(ch[1], t);
             q[i].slerp(euler(b.rot(), r[0], r[1], r[2]), (float) k);
