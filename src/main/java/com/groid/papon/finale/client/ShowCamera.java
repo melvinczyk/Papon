@@ -335,7 +335,7 @@ final class ShowCamera {
         move(beat(98.6), "chorus2", Size.WIDE, v(18.8, 5.0, 588.8), v(16.2, 5.1, 590.6), v(13.4, 3.1, 604.0), v(13.4, 3.1, 604.0), 51F, 0, ShowCamera::all);
         // somebody is trying very hard to hold it in
         add(LETGO + 17, "holdin", Size.FULL, (c, k, t) -> Cam.punch(Cam.push(Cam.look(v(14.3, 2.1, 584.7), v(14.4, 1.15, 577.2), 58F), 0.8 * Cam.ease(k)), t, LETGO, 7F), t -> List.of(one("mcreeper", t, 0.6)));
-        add(AIR4, "disgust", Size.MEDIUM, (c, k, t) -> live(16.6, 1.8 + Y, 583.2, v(12.6, 1.05, 577.6), 46F, k, t), t -> List.of(one("near2", t, 0.5)));
+        add(AIR4, "disgust", Size.FULL, (c, k, t) -> live(16.6, 1.8 + Y, 583.2, v(12.6, 1.05, 577.6), 46F, k, t), t -> List.of(one("near2", t, 0.5)));
         // the solo; and beside it, somebody else's, on nothing
         add(ARM4, "airguitar", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(14.4, 2.5, 596.4), v(15.4, 2.2, 595.8), mid(t), Cam.ease(k), 52F), t -> List.of(ghostMid(t)));
         // something is missing; something goes by

@@ -58,7 +58,7 @@ public final class Sky {
     }
 
     /** Low over the floor with three on its back (SKYV). */
-    private static Vec3 ridden(float t) { double u = (t - Room.cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Room.Y + 4.1 + 0.45 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
+    private static Vec3 ridden(float t) { double u = (t - Room.cut(SKYV)) / (BIGS - SKYV); return new Vec3(5.2 + 16.8 * u, Room.Y + 4.1 + 0.45 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
 
     private static Leg[] legs;
 

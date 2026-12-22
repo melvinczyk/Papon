@@ -352,7 +352,7 @@ class OfrendaSimTest {
             // (the Skyvern is eleven blocks long and bends: its body comes after its head along the way it flew, so its front, at every moment, is all of it)
             if (w.name().equals("skyvern")) { out.add(new Body("rope:skyvern", a.at(), a.yaw(), 0.8, 1.0, 0, 1.6)); continue; }
             // flat out on the floor
-            if (Math.abs(a.pitch()) > 60) {
+            if (!w.name().equals("arm") /* (turns over and over about its own middle) */ && Math.abs(a.pitch()) > 60) {
                 out.add(new Body("rope:" + w.name(), a.at().add(Vec3.directionFromRotation(0, a.yaw()).scale(Math.signum(a.pitch()) * w.h() * k / 2)), a.yaw(), w.hx() * k, w.h() * k / 2, 0, 0.8));
                 continue;
             }

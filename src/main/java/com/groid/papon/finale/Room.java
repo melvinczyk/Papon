@@ -905,7 +905,7 @@ public final class Room {
         if (u < 0) return new Act(held, 20F, 0F, 0F, t < cut(STRAWS), "arm", 0F, 0F, (float) (14 * Math.sin(t * 0.5)), 60F, 1F, 0F);
         Act w = wolf(t);
         // it has it
-        float has = u < 26 ? 0 : (float) Mth.clamp((6.4 - w.at().x) / 1.5, 0, 1);
+        float has = u < 26 ? 0 : (float) Mth.clamp((6.6 - w.at().x) / 2.4, 0, 1);
         if (has > 0) return new Act(f(4.5, 588.4).add(0, 0.25, 0).lerp(local(w, 0, 0.94 + 0.03 * Math.sin(t * 1.26), 1.12), has), Mth.rotLerp(has, 20F, w.yaw() + 38), 0F, 0F, w.shown(), "arm", 0F, 0F, 0F, (1 - has) * 60 + (float) (6 * Math.sin(t * 0.63)), 1F, 0F);
         double k = Math.min(1, u / 26.0);
         return new Act(held.lerp(f(4.5, 588.4).add(0, 0.25, 0), k).add(0, 9 * k * (1 - k), 0), 20F, 0F, 0F, t < cut(STRAWS), "arm", 0F, 0F, (float) (720 * k), 60F, 1F, 0F);
@@ -919,7 +919,11 @@ public final class Room {
         return else_;
     }
 
-    static Vec3 lastInLine(float t) { double by = 16.7; return new Vec3(inLine(t, by).x, Y + 1.45, 585.3); }
+    static Vec3 lastInLine(float t) { double by = 16.7; 
+        // round the corner of the hall into it
+        double x = inLine(t, by).x, over = x - 33, a = Math.min(over / 3, Math.PI / 2);
+        return over <= 0 ? new Vec3(x, Y + 1.45, 585.3) : new Vec3(33 + 3 * Math.sin(a), Y + 1.45, 582.3 + 3 * Math.cos(a) - Math.max(0, over - 1.5 * Math.PI));
+    }
 
     /** Its head and the fourteen pieces that follow it, each a mob of its own as in the game ({@link Sky}); and three on its back. */
     private static void skyvern() {
