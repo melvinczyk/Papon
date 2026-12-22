@@ -5,6 +5,8 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 
 ## 0. START HERE: the user watched Act IV (2026-12-21) and wants it reworked
 
+**The new script is drafted: `docs/FINALE_ACT4.md`, waiting for the user's OK. Build none of it before that.**
+
 They watched `build/finale/act4_show.mp4`. **Not approved.** Rework it in the simulator and animatic, send the new video, get their OK, and only then run it in
 game. Their 14 points, in their words where quoted, each with what was found in the code. "Found" was measured; "suspect" was not checked.
 
@@ -44,7 +46,7 @@ drinks, points, argues, eats, shoves, sleeps, looks the wrong way. Dancing only 
   viewer they do not exist. Everyone named needs a shot of their own with something to do.
 - Paimon is `groidcinematics:paimon` and Groid World is not in the dev run, so he is a plain wither skeleton stand-in.
 - Not cast at all: `roaring:roaring_knight` (`roaring-beta-0.3.jar`), `alexscaves:tremorzilla`, `minecraft:wither`, `twilightforest:minoshroom`, `legendary_monsters:cloud_golem` (Cumulonimbus) and
-  `dark_cloud_golem` (called "Cloud Golem" in game: ask which they mean), `fdbosses:chesed/geburah/malkuth`, `twilightforest:alpha_yeti`, `knight_phantom`, `cataclysm:ancient_remnant`, `ender_guardian`,
+  `dark_cloud_golem` (called "Cloud Golem" in game, but nobody has ever killed one; `cloud_golem` was fought 16 times, so it is the one farmed), `fdbosses:chesed/geburah/malkuth`, `twilightforest:alpha_yeti`, `knight_phantom`, `cataclysm:ancient_remnant`, `ender_guardian`,
   `block_factorys_bosses:infernal_dragon`, `kraken`, `netherman:azazel` (the Chariot).
 - Tremorzilla does not fit indoors: the old draft had its tail thumping outside in time and taking out the power line.
 
@@ -78,14 +80,16 @@ the axis conversion of rotations (`rot`, `conv`). View it with `tools/puppet_vie
 `hola`, `taken` and `onedance`. Keep him out of those three shots; he should walk in, or his hand land on Papon's back, at `ignis` (tick 10274). Do not touch the rest of the scene.
 
 **14. The ghosts of players who barely played**: **DonMonk141414, Hey_Zeus77, FastboiOG, st_kip**. See-through, in their own skins, on the four's rig (`Band`'s head, limbs and `drawn` with an alpha; the user wants
-simple mouths and no lips). Suggested bits: at the back in starter gear, nobody recognises them. At least some of these names are in the instance's `kubejs/exported/players.json` (look up there for stats to joke about); no
+simple mouths and no lips). Suggested bits: at the back in starter gear, nobody recognises them. At least some of these names are in the instance's `kubejs/exported/players.json` (stats are in `docs/FINALE_ACT4.md`, from `world_data.json`, `boss_fights.json` and `chat_log.json`); no
 skins are on this Mac, so ask the user for them, or for an OK to fetch them from Mojang.
 
 ### The band
 
 **4. Each instrument must follow its own part of the record.** *"you need to hear what instruments are being played at specific times of the song like bass, vocals, guitar, drums, sax, and trombone."* Found: the stems
 are in `tools/.cache/song_finale/htdemucs_6s/impression/` (vocals, drums, bass, guitar, piano, other). `gen_show_song.py` only finds hits, plus loudness for voice, guitar and horns. Missing: **when each one plays and when it
-rests**, bass loudness, which drum, rhythm against lead guitar, and sax against trombone (both are in `other` and move together now). Build an on/off map per instrument, plot it against the stems, and have the
+rests**, bass loudness, which drum, rhythm against lead guitar, and sax against trombone (both are in `other` and move together now). **Measured, half-second loudness per stem:** voice rests 0:00-0:21, 0:59-1:09, 1:47-1:55, 2:27-2:47; horns play 0:05-0:21, 0:59-1:09, 1:35-1:55 (on and
+  off), 2:04-2:15, 2:24-2:59; guitar mostly rests 0:12-0:36 and 2:27-2:40 (the four play through it now); drums and bass drop out at 1:55, drums back 2:04, bass 2:08.
+  Not yet checked by ear, sax and trombone not yet split. Build an on/off map per instrument, plot it against the stems, and have the
 user check it by ear. Whoever is resting stops playing; the camera goes to whoever leads.
 
 **6. The four move identically.** Found: `Band.groove` is one formula for the three guitarists; `who` only shifts its phase. mex is separate. Write four performers, each with their own stance, moves, energy
@@ -93,11 +97,13 @@ and habits: melvin the frontman, blindhustler the show-off, Zerobarbecue117 loos
 
 **7. Joints spinning or bending the wrong way.** Found, measured on the exported timeline: joints turn **up to 180 degrees in half a tick**. Jumps over 25 degrees: the guitarists' thighs and shins 250 to 630
 times each, mex's right forearm 633, right arm 423. Bad ticks: Zero's legs 8262, 9020, 12263, 12705; blind's legs 9621, 9744, 12600, right arm 11633; melvin's legs 9013, 11541, 12027, 13104, right arm 13003; mex's right arm 9222, 9711, 10775. All
-go through `Band.limb` -> `Ik.solve(root, target, a, b, pole, 0.15)`. Suspect the pole or `front` vector lining up with a nearly straight limb, so knee and elbow flip side. Fix the solver, then **add a
+go through `Band.limb` -> `Ik.solve(root, target, a, b, pole, 0.15)`. **Cause (reproduced in numbers, the solver is fine):** `Band.limb` rolls each bone toward
+  `front * 1.2 - bend * 0.45`; once a knee is bent more than 2.67 px (1.2 / 0.45) the bend wins and the leg's front turns to its back. The bounce crosses that
+  line on every beat. An elbow's roll also flips when `bend.dot(front)` changes sign. Roll by the limb's own hinge (the pole's side), not by the bend, then **add a
 joint-speed and bend-direction rule to `OfrendaSimTest`**: today it passes all this, so its PASS says nothing about joints.
 
 ### Order to work in
-1. Questions for the user, all at once: keep or cut the blackout, which Cloud Golem, the four skins, and a one-page joke list to approve. Script before animation.
+1. The user's OK on `docs/FINALE_ACT4.md` and its §6 questions. Script before animation.
 2. Fix the foundations: ticking mobs (1), no bounce (5), joints (7), instrument map (4). Each with a check that would have caught it.
 3. New mobs and bosses captured (2, 8), ghosts (14), four performers (6).
 4. Re-cut the act (3, 9 to 13), voice the new lines, simulate, **watch it at full speed**, send it.
