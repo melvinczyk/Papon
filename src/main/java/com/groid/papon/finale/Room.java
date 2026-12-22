@@ -1049,13 +1049,15 @@ public final class Room {
         // out of the bowling lane while there is bowling
         boolean lane = Math.abs(at.z - 585.2) < r + 2.2 && at.x > 3 && at.x < 25;
         float bowl = cut(BOWL4), bowled = cut(EYE4);
+        // and out of the place Helvar stands from then on
+        boolean his = Math.abs(at.x + 1.0) < r + 0.75 && Math.abs(at.z - 589.6) < r + 0.75;
         CAST.add(new Who(name, k.id, k.fallback, 1F, b[0], b[1], b[2], 0, t -> {
             double turn = smooth(ramp(t, (float) (WIDE4 + 40 + 14 * rnd(i, 9)), (float) (WIDE4 + 60 + 14 * rnd(i, 9))));
             float front = OfrendaBlocking.yawTo(at, MIC) + (float) (14 * rnd(i, 10) - 7);
             // the roadie's mic stand; then what is behind the doors: every head in the room goes round
             double mic = 1 - ramp(t, (float) (WISPS - 6 + 20 * rnd(i, 11)), (float) (WISPS + 6 + 20 * rnd(i, 11))), door = OfrendaBlocking.Cam01.window(t, (float) (BOOM + 4 + 14 * rnd(i, 12)), (float) (BOOM + 14 + 14 * rnd(i, 12)), (float) (SLIME_SIP + 20 * rnd(i, 13)), (float) (SLIME_SIP + 14 + 20 * rnd(i, 13)));
             float way = Mth.rotLerp((float) Math.max(turn, t < WISPS + 26 ? smooth(mic) : 0), yaw, front);
-            return look(Act.still(at, Mth.rotLerp((float) door, way, OfrendaBlocking.yawTo(at, DOORS)), on(t) && !(lane && t >= bowl && t < bowled) && inShot(i, at, r, h, t)), t, 4.5);
+            return look(Act.still(at, Mth.rotLerp((float) door, way, OfrendaBlocking.yawTo(at, DOORS)), on(t) && !(lane && t >= bowl && t < bowled) && !(his && t >= bowl) && inShot(i, at, r, h, t)), t, 4.5);
         }));
     }
 
