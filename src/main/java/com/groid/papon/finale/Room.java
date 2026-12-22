@@ -102,7 +102,9 @@ public final class Room {
     /** The props at a time (added to {@link Rope#props}): the room's furniture, and what each gag needs. */
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
-        prop(out, "mic", MIC, 180, 0, 0, 1);
+        // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.66, Y + 2, 602.12), 110, 0, 0, 0.75);
+        else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
         Band.props(t, out);
@@ -407,6 +409,7 @@ public final class Room {
         clear("troll,strike,again", 3, 582.2, 26, 588.4, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
         clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
         clear("sirok", -9, 580, 3, 592, "sirok", "sirokyeti");
+        clear("reason,card,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
     }
 
@@ -992,18 +995,21 @@ public final class Room {
         // right up against the stage, shoulder to shoulder, the small ones (2026-12-22, the user: "add more mobs closer to the stage"): nobody the back rows cannot see over
         List<Kind> small = new ArrayList<>();
         for (Kind k : KINDS) { double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h); if (b[2] < 1.62 && Math.max(b[0], b[1]) < 0.75) small.add(k); }
-        for (double z = 599.1; z > 587.4; z -= 0.98)
-            for (double x = -8.8; x < 30.2; x += 0.98, n++) {
-                Kind k = small.get((int) (rnd(n, 1) * small.size()));
-                Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.35, z + (rnd(n, 3) - 0.5) * 0.3);
-                double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h);
-                double r = Math.max(b[0], b[1]);
-                boolean ok = floor(p.x, p.z, r);
-                for (Spot s : taken) if (Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < r + s.r + 0.04) { ok = false; break; }
-                if (!ok) continue;
-                taken.add(new Spot(p, r));
-                extra(CROWD.size(), k, p, r, b[2]);
-            }
+        for (double z = 599.2; z > 587.4; z -= z > 595.6 ? 0.82 : 0.98)
+            for (double x = -8.8; x < 30.2; x += z > 595.6 ? 0.8 : 0.98, n++)
+                // (whoever fits there: the first of a few it is offered)
+                for (int k = 0; k < (z > 595.6 ? 7 : 2); k++) {
+                    Kind kind = small.get((int) (rnd(n * 7 + k, 1) * small.size()));
+                    double[] b = MobSizes.of(kind.id, kind.hw, kind.hw, kind.h);
+                    double r = Math.max(b[0], b[1]);
+                    Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.3, Math.min(z, 599.65 - r) + (rnd(n, 3) - 0.5) * 0.2);
+                    boolean ok = floor(p.x, p.z, r - 0.1);
+                    for (Spot s : taken) if (Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < (r + s.r) * 0.92) { ok = false; break; }
+                    if (!ok) continue;
+                    taken.add(new Spot(p, r));
+                    extra(CROWD.size(), kind, p, r, b[2]);
+                    break;
+                }
         for (double z = 568.4; z < 599; z += 1.22)
             for (double x = -8.6; x < 36.4; x += 1.22, n++) {
                 Kind k = KINDS[(int) (rnd(n, 1) * KINDS.length)];
