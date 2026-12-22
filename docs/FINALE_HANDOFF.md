@@ -1,14 +1,170 @@
-# Handoff: the finale "Last Call" (2026-12-21)
+# Handoff: the finale "Last Call" (2026-12-22)
 
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
-## 0. START HERE: Act IV, third version (2026-12-22)
+## 0. START HERE: the user's 23 notes on Act IV, draft 2 (2026-12-22)
+
+They watched `build/finale/act4_draft2.mp4` (6:44): *"this version is better but still a few glaring issues"*. **Nothing below is done yet: this is the work.** The version they saw is explained in §0a (files, every shot's ticks,
+how to preview a scene in seconds); its script is `docs/FINALE_ACT4.md`. Branch `claude/finale-act1`, all pushed. Never run in game: the animatic goes to them first.
+
+**Their words decide. Anything marked *(proposal)* is mine, not theirs**: put the proposals to them as one list before building or voicing them. They reject jokes that are too direct, obscure or forced, jokes about a character's name,
+and anything that needs explaining. The bar scene with Ignis is still the model.
+
+### Their notes, word for word
+
+1. *"The jokes are good but we are missing some for important characters like Paimon, Azazel, Maledictus, and we are completely missing the mech bosses like The Immortal, The Relic Anihilator, The Nameless Guardian, and others. And we need to cut some or change it like the Demon Lord saying where the netherite went BEFORE Zero even gets on stage, it doesnt make sense, and make sure to use an actual minecraft chest and not one that you made."*
+2. *"Cut the franklin joke, we have no idea what that even means and its stupid."*
+3. *"A lot of bosses dont even have animations like the Possessed Paladin, we need to add them and make them a lot better."*
+4. *"THe slime joke is executed very poorly, it would be more funny if we heared a bunch of explosions and chaos behind the door and groaning from the mutant zombies and then the slime comes in, and beside the bar where hes getting drinks is like a boss and he just awkwardly scoots further away from the slime. Keep the slime in the bar, we dont want him leaving the venue."*
+5. *"It makes no sense for Papon to say his Buenos Noches line after he has been there for 2 minutes, you would think this is the first thing he says like busting through the doors being all excited and stuff."*
+6. *"There is a noticeable lack of the Aether Bosses, like maybe have papon say te "I dont know who you are" line to the Orange fiery Aether boss because we never fought that guy so it makes sense."*
+7. *"You dont render in the Hydra's 3 heads at all from the Twilight Forest."*
+8. *"There is also a notable lack of Twilight Forest boss jokes, like maybe do something with that."*
+9. *"The Paper papon holds when he announces is not rendered good, hes not reading it from his hand its just clipping into hisbody. And this scene needs more emotion and funny to it because he realizes that the star of the show isnt him so he is like crazy and then hes like, "Well, it is their night" or something like that."*
+10. *"And again the introductions are stupid for each player, they only talk about deaths and kills, here is what I want for each: Mysteriousmex21 lives in a cave and had the Tempest weapon which he never left because he killed the bosses with that weapon. So maybe like "A weapon you are all too familiar with" or something, and include Simply Swords in this because it has the actual weapons and sprites. Melvin0czyk built the whole castle, and made the home for the bum Zero barbecue because he was too lazy to make his own house. I liek the one for Zero Barebceue now, its nice because he mined so much of the nether. And for Blindhustler I like his too because he died a lot."*
+11. *"I hate the remarks from the Bosses during the intros for the players because they were mainly all stupid, like Maledictus saying he buried him twice, like it makes no sense and is stupid, maybe have some funny remarks from bosses or enemies. And like how Zero Barbecue was a real demon and killed so much so maybe havea. swarm spider, kobold, and spider all scared because he killed like 100k of them."*
+12. *"And cut the wisp saying "Ill go find the Flamingo" Because its stupid and makes no sense, he should just crowdsurf with the flamingo at the end, because now the wisp is in the front of the flamingo, not the middle"*
+13. *"You dont get the instruments correct for the players or mobs, like you never show the marriachi sax or trombone."*
+14. *"You made the Azazel joke incorrect, you gave him speech bubble then a spoken word, and then made him roll for some reason? Just have him in the middle of the crowd and bigger saying "I actually like this song" and then his face spins like his animation and beside him is Paimon being like "Yeah, its not to bad". And for all of the spoken bosses, get rid of their sfx like reverb or delay and stuff, just have them talk."*
+15. *"The animation with Helvar and the Enforcer Arm wrestling is good but not quite there, the Enforcer just falls to the ground which is bad and not animated well"*
+16. *"The scene with the Tremorzilla through the window is very good but its not clear what is happening, like is he getting a drink? What is going on?"*
+17. *"The scene with the players returning is bad, just have them come back and get on stage and thats the scene and they stay on the sgtage throughout the whole concert."*
+18. *"Cut the Scyla joke"*
+19. *"And the final hold still is bad, this is supposed to be the cheesy 80s freeze frame like all the characters, all the players, all the things in one photo, and its not clear where the players are and theres no good poses, and bosses are kinda just standing there, at least papon is good."*
+20. *"The Obliterator hug joke is stupid, jsut have teh Harbinger and Obliterator compliment their cybernetics or something like "Nice laser", and then like "Cool bombs" or something and then like another boss comes in and is like blah blah something funny."*
+21. *"The lamp joke is kinda dumb because the wisp doesnt even turn into a lamp its just there."*
+22. *"THe props are all garbage, they look really bad, I want you to remake all of them in better style, we have blockbench open mcp and I want you to use the 3dixel and codixel skills to make them props."*
+23. *"You need to add a lot more of the bosses, and enemies into the venue, because it doesnt feel packed enough."*
+
+**What they liked, keep:** the jokes overall, Zero's introduction, blindhustler's introduction, the arm wrestle up to the fall, Tremorzilla at the window, Papon in the photo, the bar.
+
+### Each note: what is there now, why, what to do
+
+Takes are named as in §0a's list. "Found" was read in the code or measured on 2026-12-22.
+
+**1. Missing characters; Zero's chest.**
+- Found: Paimon stands at `PAIMON_AT` all night and no take is about him; Azazel has the booth and `flatout`; Maledictus has `buried` (now cut) and `banger`. The Immortal, the Nameless Guardian and the Relic Annihilator are not in the scene or recorded.
+  Ids: `eeeabsmobs:immortal`, `eeeabsmobs:nameless_guardian`, `eeeabsmobs:relic_annihilator`, and their kin `relic_earthshaker`, `relic_ripper`, `relic_observer`, `realm_warden`. That mod is already in `packMods`. More machines: `cataclysm:ancient_remnant`, `ender_guardian`, `groidcinematics:mech_monstrosity`.
+- Do: Azazel and Paimon share note 14's bit. The machines get a corner together (note 20). *(proposals)* **Maledictus** is a warrior of ice: people hold their warm drinks near him one after another, he looks at the row of cups, then at whoever is beside him, resigned. **The Immortal** catches
+  blindhustler when the crowd drops him and passes him on, gently, without looking. Do not joke on the names *Immortal* or *Nameless*: they said never to build a bit on a name.
+- The netherite: cut the take `chests` (tick 8072) with the bubble `finale4.netherite`, and with it the Monstrosity's sneaking away. After Zero has landed (`in_zero`) with his chest full of netherite, the Demon Lord says it **then**, in the crowd: *"That Zero guy mined a lot of netherite. I wonder where that all went."* and sees the chest. One line; `went` goes.
+- The chest: ours are `finale_chestopen` (`Room.props`) and `finale_chestfull` (`Band.java:884`). Use the vanilla one: in game the block entity's own model with its lid, in the animatic the vanilla jar's `textures/entity/chest/normal.png` on the vanilla model's boxes; real netherite ingots and blocks inside.
+
+**2. Franklin: cut.** Take `franklin`, `TAG`/`FRANKLIN` in `Ofrenda`, his tag in `Bubbles`, `finale_franklin`, the cast member. He is also the zombie of `zombiebow`, which goes with melvin's old introduction (note 10).
+
+**3. Animations.**
+- Found, measured with `python3.11 tools/mob_motion.py` (how far a body moves over a clip, % of its height; under 4 reads as a statue): **69 of the 136 recorded mobs have an idle under 4.** Bosses: Alpha Yeti, Hydra, Naga, Minoshroom, Snow Queen, Skor, the Monstrosity 0; Sirok 1; the Enforcer, Scylla, Dagonzilla, Demon Lord 2; Maledictus, Paimon 3; the Harbinger 4.
+  Even some of our own clips barely move: `sitpat` 3, `kneel` 2, `pat` 3, `minoshroom hug` 2, `obliterator scream` 3, `harbinger hugged` 4, `scylla stroke` 4. Naga, Sirok and Skor do not move when walking either.
+- The Possessed Paladin (Orion) moves 11 at rest and has five clips of ours, but they are a few bones turned on his idle (`MobActs`), so he reads as stiff. His mod has real ones nobody uses.
+- **Use the mods' own animations first.** `MobActs.Clip` already plays them: `geo` (a GeckoLib name) or `state` (an `AnimationState` field). Available:
+  - Paladin (`PosessedPaladinEntity`): idle, sleep, awake, slash, midSlash, combo, combo1, 3, 7, 8, run, postRun, dmg, c9, c10, death.
+  - Cloud Golem: idle, awake, sleep, attackarm1/2, attackarms, stomp, flip, charge, laser, block, blockHitStun, land. Maledictus: idle, shot, swing, spinslashes, uppercut left/right, dash, grab start/loop/success, halberdswing.
+  - Scylla: spin, parry, enchant1/2, wave, summonSnake, spawn. Monstrosity: sleep, awake, smashs, phase, shouldercheck, fire. Ancient Remnant: roars, bite, stomps, tail swing, sleep, awaken.
+  - Azazel's Chariot (GeckoLib): `idle`, `idle_t`, `pray`, `idle_pray`, `wheel`, `defence_stun`, `cinematic_mercy`, `cinematic_spawn`. Paimon: `idle`, `guard`, `rise`, `cast`, `stagger`, `fallen`, `walk`, `fakedeath` and about thirty more.
+- For whoever acts in a scene (Paladin, Enforcer, Maledictus, the Harbinger, the Obliterator, the new ones) a pose of a few bones is not enough: rig them as Ignis and Helvar are (`gen_puppets.py`, `Bosses`, `puppets/helvar_poses.json` read from the mod by `tools/bedrock_clip.py`), with weight, anticipation and overlap.
+- Check: `mob_motion.py` after every new recording, nobody on screen under 4, and look at each boss **moving** (`finale_quick.sh`), not in stills.
+
+**4. The slime.** (`laughing`, `silence`, `hop`, `sip`, `phew`; `SLIME_P` in `Room`.) New order: laughter; from **behind the closed doors** explosions, things breaking and mutant zombies groaning; the room falls silent, everyone looks at the doors; a pause; the doors open and one small end slime hops in
+(`alexsmobs:mimicube`, their earlier note). It hops to the bar and orders. The boss on the next stool looks at it, looks ahead, and scoots his stool away, twice, with the scrape. **It stays at the bar for the rest of the night**: take out `SLIME_OUT` and its walk to the door, and keep it in the later bar shots with its drink. The mutant zombie inside must not be in the room then, or be a different one.
+
+**5. "Buenas noches!" first.** Found: `finale_greet1` is said at tick 8562, 84 s after he comes in (6873). Make it the first thing of the act: the doors burst open, he flies in arms wide, *"BUENAS NOCHES!"*, over the top, and the roar. Retake it louder and happier. Then the roadie turn (*"Listen to them. They LOVE me."*). The take `greet` goes.
+
+**6. The Aether.** The fiery orange one is the **Sun Spirit**, `aether:sun_spirit`. He gets *"And YOU! ...I have no idea who you are. Thank you for coming!"* (`finale_greet3`, now said to a kobold in `kobold`); he is pleased anyway. Also bring `aether:valkyrie_queen`, `aether:slider`, `ancient_aether:ancient_guardian`, `lost_aether_content:aerwhale_king`
+(outside or up in the rafters: it is big). None of these mods are in the dev run: add them to `packMods` (jars `aether-1.20.1-1.4.0-neoforge.jar`, `ancient_aether-0.8.8.jar`, `deep_aether-1.20.1-1.0.2.jar`, `lost_aether_content-1.20.1-1.2.3.jar`), one at a time, since a mod with SRG mixins can kill `runClient` (fix: GroidCinematics' `GroidWorld/tools/dev_remap_mixins.py`).
+
+**7. The Hydra's heads.** Found: in the Twilight Forest its heads and necks are **separate part entities**, so `MobCapture`, which draws only the Hydra itself, got the body alone. `gen_puppets.py` already builds `hydra_head` and `hydra_neck` (used by nothing). Rig the three heads on their necks over the recorded body in `Bosses`: each looks about, blinks and snaps on its own time.
+`Room` also sends it away at `SONG`: keep it in all night. The **Naga** has the same fault (a head without its segments; `naga_segment` exists), and check the Aerwhale King and the Ur-Ghast.
+
+**8. Twilight Forest jokes.** In the scene now: Naga, Lich, Knight Phantom, Ur-Ghast, Alpha Yeti, Snow Queen, Hydra, Minoshroom; only the Minoshroom has a bit. *(proposals, all without words)* The Hydra's three heads share one drink through three straws, and fight for it. The Ur-Ghast cries at the song (it really cries in the game) and the Snow Queen passes it a handkerchief, frozen stiff.
+The Alpha Yeti is the ice machine: glasses are held out, he drops ice in. The Lich sits with his shadow copies at one table, all lifting the same cup at the same time. The Knight Phantoms ride round in their ring as the ring dance. The queue joke with the Naga stays cut.
+
+**9. The card.** Found: it is placed at a fixed point in front of him (`Show.java`, `g.local(1.05, 0.42, 1.12)`), not in his hand, and it crosses his face. Put it in his fist (`HeldAt` by `tools/finale_hand.py`, as his glass is), hold it out and down where he can read it, eyes going along the lines, a new paper (note 22). The scene, longer and played big: he is sure it is his night; reads; stops; reads again, closer; turns it over; looks behind him; *"...It's not ME?"*;
+loses his mind for a moment (shakes the card, checks the back, holds it up to a light, laughs too loudly); breathes; looks at the four Wisps waiting; softens, and means it: *"...Well. It IS their night."* Then he throws his arms out and is the greatest announcer alive. Takes `reason`, `card`, `groids`; clip `g_card`; new line `finale_ann_night`; `finale_ann_not` retaken.
+
+**10. The introductions.** Zero's and blindhustler's lines stay. *(proposed wording for the two new ones)*
+- mysteriousmex21: *"On the drums! He lives in a CAVE! And he brought a weapon that you are ALL too familiar with... MYSTERIOUS MEX!"* He raises **the Tempest**, and the front rows of bosses lean back. It is `simplyswords:tempest` (`simplyswords-forge-neoforge-1.70.2-1.20.1.jar`; model `models/item/tempest.json`, animated texture `item/tempest_anim_01.png`): in game draw the item itself by id, in the animatic read the pack's jar. Nothing of it is shipped by us. Bright, held high, a proper hero shot.
+- melvin0czyk: *"And on the microphone! He built the CASTLE! ALL of it! He even built a house for ZERO BARBECUE... because Zero was too LAZY to build his own! MELVIN!"* Cut to Zero, who shrugs: true. Nothing about making the world, the pack or the game (their older rule).
+- Papon keeps to contractions wherever it sounds natural.
+
+**11. The remarks.** Cut `nine` (Helvar), `buried` (Maledictus), `zombiebow`, `isawit`. After Zero: a **swarm spider, a kobold and a spider** holding on to each other and shaking, trying to get behind one another as he looks their way; no words, only their sounds (`twilightforest:swarm_spider`, `twilightforest:kobold`, `minecraft:spider`; the server's records: 108,494 swarm spiders, 18,545 kobolds and 760 spiders are his). After mex: the bosses flinching at the Tempest is the remark.
+After blindhustler *(proposal)*: a zombie, his most frequent killer (55 times), waves at him like an old friend, and he waves back. If a remark does not make them laugh, no remark.
+
+**12. The flamingo.** Cut the take `flamingo` and its bubble (`FLAMINGO`), and the search behind it (`foundit`, `FOUND IT`). blindhustler crowd-surfs **in** the flamingo at the end, once, clear and long enough. Found: the purple Wisp is placed 2.1 blocks ahead of it (`Wisps.java:170`, `flamingo(t).add(-2.1, 0.5, -0.5)`); it goes in the middle of the ring, with him. Keep the Relics mod's own flamingo model.
+
+**13. Instruments.** Found: a saxophone and a trombone Papon do play (`Horns`), but no take is about either. They stand small at the back left behind the others (x 1.5 and 4.4, z 606), and the trombone is held upright in front of its player's face, so head on it is a stick.
+- Bring them forward onto their own riser, bigger, turned a little sideways so that the bell and the slide show, and give them takes when the record's horns play: ticks 10808 to 11128, 11888 to 12088, 12608 to 13008, 13588 to 14288 (tick = 10708 + 20 x the second in the song). Sax and trombone are not split in the stems: check by ear who leads.
+- Instruments are remade with the props (note 22), true to the real thing: Stratocaster, Flying V, four-string bass, full kit, tenor sax, slide trombone. Then check hands: fretting hand on the neck, picking hand over the strings, sticks on the drum being heard, right hand moving the slide.
+- Whoever the song is on gets the shot. Nobody plays while their part rests (`Beat.LINES`; the list per instrument is in §0b, point 4).
+
+**14. Azazel and Paimon; every boss's voice.**
+- Found: `booth` gives him the bubble *"This is beneath us."*, `ilike` the spoken line, and then a sideways lean and the `wheel` clip roll him. All three takes and `foot` go; so does `flatout`.
+- New: one shot, **in the middle of the crowd**, him clearly **bigger** than everyone near (he is 3 blocks now; about 5), Paimon beside him. AZAZEL, spoken: *"I actually like this song."* Then his face spins, as in his own idle animation (`idle`, `netherman:azazel`). PAIMON, spoken: *"Yeah. It's not too bad."* No bubble. Only the Chariot form, ever.
+- **Voices dry, all of them, the lines already made too.** Found, two sources: `hall()` in `tools/gen_cast_voice.py` (called in `build`, line 171) adds a room to every line: remove it. And the lines they are cloned from carry effects of their own (pitch, sub-octave, drive, room: `VOICES` in Groid World's `gen_voice.py`), which the clone copies.
+  Dry recordings exist for Azazel (all), Helvar (`v_`, `w_`, `g_` lines) and the Paladin (`f_` lines): clone from those instead (`LINES`' last field). None for Ignis, Maledictus, Scylla, the Enforcer, Paimon: take the room off the references first (a dereverberation pass, kept in the cache), or ask the user for the original recordings, which are not on this Mac.
+  The Harbinger is macOS `say` (Zarvox) and can be made again dry; the Obliterator is a designed voice through a vocoder: clone it plain. Listen for the tail with a spectrogram: words, then silence. Bubbles are only for those without a voice, never both on one character.
+
+**15. The arm wrestle.** (`wrestle`, `three`.) Found: the fall is one line, the whole recorded body tipped 84 degrees and pushed through the table (`Room`, the Enforcer, `u`). Animate it on a rig: the arms lock, tremble, creep back and forth; the Enforcer strains, shoulders up; Helvar turns a page with his free hand; then, quite calmly, puts the Enforcer's arm down. The slam takes the elbow, then the shoulder,
+his weight goes over it, the table cracks under his forearm and gives, and he ends **sitting** in the pieces, looking at his own hand. *"Best of three?"* stays.
+
+**16. Tremorzilla at the window.** Yes: he is too big to come in and is being served a drink. Make it readable in the order of things: outside, he is up against the wall, too large for the door, looking in at the party; inside, the bartender fills a **bucket**; the kobold climbs on the counter with a long straw and feeds it out through the open window; the straw reaches his mouth; the level in the bucket drops, fast; his eyes close, happy; the kobold pats the glass.
+Show the straw's **both ends in one shot**. Eye and mouth big in the frame and lit. Takes `window` and later `straws`.
+
+**17. The old players.** (`cameback`, `missed1` to `3`, `getup`, `up`; `Ghosts`.) New: right after the four are on, before the first song note: the doors open and the five walk in, name tags on. Everyone turns. Papon: *"Amigos! What are you waiting for? Get UP here!"* (exists). They go up, the four make room, a fist bump, done. **They are on the stage for the whole concert**, each with something to do (tambourine, clapping, singing along, on the riser beside the drums), and in every wide shot.
+The three *"We missed you guys"* bubbles go: *"thats the scene"*. No jokes on their names. The Wisps' *"You came back!"* may stay if it does not slow it *(proposal)*.
+
+**18. Scylla: cut.** Take `shh`, `cast_scylla_shh`, the music dip. She and the Leviathan stay in the crowd, awake.
+
+**19. The last picture.** Found: in `lens` (14674 to the end) the four Wisps fill the bottom half of the frame, the players are tiny and behind them, two muchachas and the netherite chest cover the band, the old players crouch out of frame, and most bosses stand in their idle.
+- An **80s freeze frame**: everybody jumps or strikes a pose, FLASH, and the picture **stops dead** on the best instant and stays (every actor, light, prop and hair held at one tick), with the song's last ring; border and title like the end of a film.
+- Build it as a group photo, in rows by height: the four **front and centre, big, faces to the lens, instruments up**, Papon where he is, the old players around them, small mobs lying and kneeling in front, bosses behind on the riser and drum stand, giants at the back and looking in at the window. Nobody hides a player. The camera near and low, about 40 degrees, not 57 from far off.
+- **A pose each, made for this**: flexing, back to back, peace sign, Helvar with a thumb up and no smile, Ignis's arm round Papon, the Hydra's three heads grinning three ways, the slime on somebody's head, Azazel's face mid-spin, Tremorzilla's eye in the window.
+- The Harbinger's *"Hold still. Smile."* may stay. The Wisps are in the picture, small, over their own players; *"Where are we?" / "We blinked."* goes with them being in it *(proposal: confirm)*.
+- Check it as one still at 1280x720 before anything else: can you name every player in two seconds?
+
+**20. The machines.** (`scan`, `hugq`, `machines`, and `hug` near the end.) Cut the hug. The Harbinger and the Obliterator side by side at a table, looking each other over: HARBINGER *"...Nice laser."* OBLITERATOR *"Thank you. Cool bombs."* Both nod. Then a third boss leans in with something that is not a cybernetic at all *(proposals, one of these)*: the Minoshroom, proud, *"I have a mushroom."* [T]; or Gerbin, holding it up, *"I have a sponge."* [T].
+They look at it. *"...Nice sponge."* The Immortal, the Nameless Guardian and the Relic Annihilator are at the same table.
+
+**21. The lamp.** (`lamp`, Blue in `wrestle` and `paid`.) Found: the Wisp only holds still; nothing changes shape. Either it visibly **becomes** one or the joke goes. *(proposal: do it once, properly)* Blue is peeking into Helvar's ledger; Helvar starts to look up; Blue panics, snaps shut with a pop into a real vanilla soul lantern on the table; Helvar looks at it a long time: *"...Was that lamp always there?"*; he looks away; the lantern grows two eyes. If that is not clear in the first draft, cut all three.
+
+**22. Every prop again.** With the **3dixel** skill (models), the **codixel** skill (textures) and **Blockbench** through its MCP (it answers on port 3000; `python3 tools/bb_mcp.py list`). Both skills want a reference and the user's look at a preview at each step: show them a sheet of two or three props for the style before doing all.
+- In use in Act IV: mic, amp, truss, lamp (stage), banner, drums, hihat, cymbal, stick, strat, flyingv, bass, horn_sax and horn_trombone (`gen_puppets.py horns`), card, table, table_long, table_broken, chair, stool, booth, buffet, bowl, salad, roast, tankard, glass, glass_blue, straw, groupcandle, ledger, pole, phone, bandonly, door, stanchion, rope. New: bucket, tambourine, the photo's frame.
+- **Use vanilla where vanilla has it**: chest, soul lantern, candle, bucket, item frames, ingots. Sources: `tools/finale_props/{show,party,act4,act3,extras}/src/model.py` -> `tools/gen_finale_props.py` -> `meshes/finale_*.json`. Look at the old ones first (`gen_finale_props.py --sheet out.png`); the new ones need a readable silhouette, chunky pixels at the game's 16 per block, shading, wear, and a size that fits hands (`HeldAt` after any change).
+
+**23. A packed room.** Found: 162 of the crowd are placed, but few are in the picture once the show starts: 11 in `noise`, 10 in `chorus1`, 3 in `burst`, 8 in `lasthit` (132 in `wisps`, 162 in `flight`). Two reasons: the wide shots look at the stage with the floor behind the lens, and `Room.clear` removes everybody near a line from the lens to any player for the whole take.
+- Do: shots from **behind the crowd** with heads and raised hands along the bottom of the frame, and from the stage out over the room; let `clear` keep whoever only covers a player's legs; a tighter grid (1.5 now, and 0.3 between bodies), small ones in front, big ones behind; people on the tables, the bar, the balcony, the rafters.
+- **More bosses and enemies**, each with an idle that moves. Not there yet, all in the pack: `cataclysm:` ancient_remnant, ender_guardian, ender_golem, coralssus, wadjet, kobolediator, aptrgangr, clawdian, hippocamtus, amethyst_crab, the_prowler, koboleton, draugr; `legendary_monsters:` ancient_guardian, overgrown_colossus, frostbitten_golem, lava_eater, endersent, withered_abomination, dune_sentinel, annihilation_pursuer, skeletosaurus, shulker_mimic;
+  `block_factorys_bosses:` infernal_dragon, kraken, yeti (recorded, not cast); `eeeabsmobs:` the seven in note 1, immortal_golem, immortal_shaman, immortal_executioner, corpse_warlock (recorded); `fdbosses:` chesed, malkuth, geburah; `alexscaves:` luxtructosaurus, hullbreaker, atlatitan (outside), gum_worm, licowitch; `mutantmonsters:` mutant_creeper, mutant_enderman, mutant_skeleton; `mutantmore:` mutant_hoglin, mutant_shulker, mutant_blaze, mutant_husk;
+  `skarrier_mobs:` colossadon, hellamander, slither_matriarch, viruleon, endorah_body, grave_construct; `fromtheshadows:` bulldrogioth, nehemoth; `twilightforest:` armored_giant and giant_miner (outside), king_spider, upper_goblin_knight, blockchain_goblin, helmet_crab, troll, quest_ram, raven, penguin; `alexsmobs:` more; `groidcinematics:` mech_monstrosity, charred_knight, standard_bearer; the Aether's (note 6). Not the Gorger or the Warden (cut).
+- About 200 bodies have never been measured **in game**. Skip whoever is behind the camera (`CineFx.seen`, Cinematic Engine 1.7).
+
+### The act's new order *(proposal: put it to them with the list of new jokes)*
+
+1. **He bursts in**: *"BUENAS NOCHES!"*, the roar, the roadie, *"They LOVE me."* 2. The Wisps. 3. Orion and Helvar. 4. The support group. 5. The Sun Spirit. 6. Chaos behind the doors, the slime, the scoot. 7. The machines' table. 8. The lamp. 9. The microphone; the card; *"It IS their night."* 10. mex and the Tempest; Zero, the three scared ones, the Demon Lord and the chest;
+blindhustler; melvin and the castle. 11. The old players come up. 12. **The song**: Azazel and Paimon, junk, the arm wrestle, bowling, the horns, Tremorzilla's drink, Sirok, **the bar**, the air guitar, the blackout, the cave dweller, Ignis and the Enforcer, Twilight Forest bits between, Maledictus *"...Banger."*, *"...For me?"*, the flamingo, Gerbin and Makima, *"Paid in full."* 13. The last hit and **the freeze frame**.
+It is 6:44 now; the cuts free about 60 s. Let bits run as long as they need, never two at once.
+
+### Cut from now on (added to `FINALE_ACT4.md` §4)
+
+Franklin; the Demon Lord before Zero's entrance; the late *"Buenas noches"*; Helvar's *"Nine"*; Maledictus's *"I buried him twice"*; the zombie's bow and the Wisp's *"I saw it"*; *"I'll go find your flamingo"* and *"FOUND IT"*; *"This is beneath us"*, the Chariot's foot, its rolling and its dance; the hug and the group hug; the slime leaving; Scylla's *"Shh"*; the three *"We missed you"* bubbles; our own chests.
+
+### Order to work in
+
+1. **Ask first, once**: the proposals above (Maledictus, the Immortal, Twilight Forest, blindhustler's zombie, the third boss at the machines' table, the two new introductions, the lamp: once or never, the Wisps' last joke). Everything else needs no question.
+2. **Stills of the last picture and a sheet of three props** for their eye, while recording: `packMods`, `./gradlew packLibs`, ids into `tools/finale_mobs.txt`, `./gradlew runClient -Pmobcapture=<list>`, `mob_meshes.py sizes`, `mob_motion.py`.
+3. Rigs and animation (Paladin, Enforcer, Hydra, Azazel and Paimon, the machines). 4. Script into `Ofrenda`, `Room`, `Bubbles`, `ShowCamera`; new lines with stand-in lengths (`len(id, fallback)`). 5. Voices last but one, dry (Modal costs them a little money). 6. `finale_quick.sh` scene by scene, one draft of the act, sent with its faults listed. 7. Checks (`finale_sim.sh --self`) on what they liked.
+
+New lines: his `finale_greet1` (retake), `finale_ann_not` (retake), `finale_ann_night`, `finale_ann_mex`, `finale_ann_melvin`; cast `azazel_like` (dry), `paimon_notbad`, `harbinger_laser`, `obliterator_bombs`, and every other cast line built again dry. Bubbles in `lang` as `speech.papon.finale4.<id>`.
+
+**State of the code**: simulator PASS, critic PASS (0 failures, 192 warnings), self-test PASS on commit `535f2c5`; the drafts draw in about 50 s (11 s when nothing changed). Cinematic Engine 1.7.0 waits on GroidCinematics branch `claude/cine-speed`: not merged, no Groid World boss scene has been played on it.
+Leave alone: `.sync-conflict-copies/`, `logs/` (untracked, not ours).
+
+## 0a. The version those notes are about: Act IV, third version (2026-12-22)
 
 Rebuilt from the user's 14 notes on the first draft and the two after them (below, in their words). Script as built: `docs/FINALE_ACT4.md`. Second rough draft: `build/finale/act4_draft2.mp4` (480x270, 10 fps, sound). **Not
-approved yet, never run in game.** Next: their notes on draft 2, then the clean render, then in game.
+approved, never run in game.** Their notes on it are §0, which wins wherever the two differ.
 
-### The user's 14 notes on the first draft (2026-12-22, their words): the current brief, over everything older
+### The user's 14 notes on the first draft (2026-12-22, their words): still in force where §0 does not change them
 
 1. *"You are being too direct with some jokes like the one with the enforcer being "I am the benchmark" its too in your face and direct, like yeah the joke was that he was really hard and you are strong if you can beat him, not him directly
    saying "I am the benchmark" thats so stupid. Same with the other ones like what is the deal with the Better Minoshroom, just cut that its so stupid. Same thing with giving blindhustler a weapon and giving zero barbeceue a stone, like it makes
@@ -128,7 +284,7 @@ Simulator exemptions added: `TOGETHER` pairs that are meant to touch (hug, wrest
 
 - Emu and creeper have no recording (stand-ins in the preview only).
 - The critic's warnings are taste: many takes measure one size wider than they are called, most are at eye level.
-- Delete, once draft 2 is approved: old cast lines nobody uses (`enforcer_benchmark`, `helvar_again/eight/noted`, `obliterator_ready`, `paimon_pass`), Papon's `finale_backup/amateur/start/front`, props of cut gags, Act VII's cards for the two has-beens.
+- Delete, once an act is approved: old cast lines nobody uses (`enforcer_benchmark`, `helvar_again/eight/noted`, `obliterator_ready`, `paimon_pass`), Papon's `finale_backup/amateur/start/front`, props of cut gags, Act VII's cards for the two has-beens.
 - In game nothing of Acts II to IV has run: bubbles, photo, set going dark, name tags are written, never seen.
 
 ## 0b. The user's 14 points on the first Act IV (2026-12-21): all answered in the new script, kept as the brief
@@ -248,7 +404,7 @@ joint-speed and bend-direction rule to `OfrendaSimTest`**: today it passes all t
 | I | The ofrenda: his ghost comes to his own memorial (FINALE.md §5) | Run in game, approved |
 | II | The road, in his ghost van (§6) | Simulator PASS, voiced; not run in game |
 | III | The line outside the venue (§7) | Simulator PASS, voiced; not run in game |
-| IV | **The show**: he greets the room, announces the four, the whole song as a music video, the bar with Ignis, the blackout (§9; takes in the old V and VI) | Simulator and critic PASS, voiced; rebuilt after the user's 14 points: **§0**; rough draft with the user; never run in game |
+| IV | **The show**: he comes in, announces the four, the whole song as a music video, the bar with Ignis, the blackout (built: `FINALE_ACT4.md`) | Third version simulated, voiced, second draft watched: **23 notes to do, §0**; never run in game |
 | VII | Dawn and the cards (§12) | Script only |
 
 **Act IV was rebuilt on 2026-12-21** when the user said the party made no sense before the band played (their words: FINALE.md §9).
@@ -352,7 +508,7 @@ the frames.
 
 ## 7. Next steps, in order
 
-1. **The user's notes on the draft (§0)**, scene by scene with `finale_quick.sh`, then the clean render and their approval. Nothing below starts before that.
+1. **The user's 23 notes on draft 2 (§0)**, scene by scene with `finale_quick.sh`, then the clean render and their approval. Nothing below starts before that.
 2. **Draw the show in game** :
    - written and compiling, never run: `client/PuppetRenderer` (the four, the horns, Ignis, the has-beens), the show's light on mobs and props
      (`LineCast.lit`: the shader colour between batches), the title cards and the flash (`OfrendaScript.hud`), the `stage` and `lever` cue places;
@@ -361,7 +517,7 @@ the frames.
      shows him (`mob_meshes.STANDING`).
 3. Run Acts II to IV in game: `./gradlew runClient -Pautoshot=finale:<tick>` (Act IV starts at 6782). Look at faces, skirts, mobs whose legs do not
    move, and the frame rate: about 200 mobs in one room has **never been measured**. Free disk first.
-4. Credit the Cave Dweller (MIT) and everything else borrowed in `docs/THIRD_PARTY.md` (it does not exist yet).
+4. Credit everything borrowed in `docs/THIRD_PARTY.md` (it has the Cave Dweller, MIT).
 5. Act VII, dawn and the cards (FINALE.md §12). Open questions for the user: FINALE.md §15.
 
 Weak spots: five ids have no capture and draw as stand-ins in the animatic (emu, Paimon, creeper, enderman, witch); the Naga is a head only; nobody has
@@ -369,5 +525,5 @@ Weak spots: five ids have no capture and draw as stand-ins in the animatic (emu,
 
 ## 8. Last check
 
-2026-12-21, on the version the user rejected: simulator PASS, critic PASS (0 failures, 160 warnings), self-test caught every broken take. No
-`./gradlew build` since the rewrite; Acts II to IV have never run in game. **These checks cover camera and staging only, not whether anything moves well.**
+2026-12-22, commit `535f2c5` (draft 2, speed work merged): simulator PASS, critic PASS (0 failures, 192 warnings), self-test caught every broken take. No `./gradlew build` since the rewrite; Acts II to IV have never run in game.
+**These checks cover camera and staging only**: they passed on statues, a card through his face and a photo nobody could read. Watch it moving.

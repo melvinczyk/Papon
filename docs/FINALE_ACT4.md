@@ -1,5 +1,7 @@
 # Act IV: the script, third version (built 2026-12-22, second draft)
 
+> **Being changed.** The user watched it and sent 23 notes: `FINALE_HANDOFF.md` §0 has them, scene by scene, with the new order of the act. Where the two differ, the handoff wins. This file is the script **as it stands in the code**; rewrite it as the fourth version when the changes are built.
+
 Answers the user's 14 notes on the first draft and *"make it lighthearted and have them all reunite, like the scene with papon and ignis"* (all in `FINALE_HANDOFF.md` §0). The version before it is in git (`483b418`).
 
 **The feel.** Everyone who ever tried to kill everyone, off work, glad to see each other. The bar scene with Ignis is the model: two characters, a want, a turn, faces that act. The humour comes from **what happens**, never from a
@@ -66,6 +68,8 @@ Running gags: **junk** (they think it means hello), **the lamp** (blue freezes o
 
 From the first draft: *"I am the benchmark"*, the Better Minoshroom, the better sword, the end stone presents, *"None shall pass"* and Paimon, the queue and the Naga, *"Ready or not"*, True Azazel, the backup singer, the
 Roaring Knight's aura and *"Amateur"*, the Gorger and the Meature, the ghosts' cards and jokes on their names, "I liked the part where we all died".
+From the second draft (2026-12-22): Franklin; the Demon Lord's line before Zero is on; *"Buenas noches"* late; Helvar's *"Nine. I counted."*; Maledictus's *"I buried him twice"*; the zombie's bow, *"I saw it"*; *"I'll go find your flamingo"*, *"FOUND IT"*; *"This is beneath us"*, the Chariot's foot, rolling and dance;
+the machines' hug and the group hug; the slime leaving; Scylla's *"Shh"*; the *"We missed you guys"* bubbles; our own chests (vanilla's only).
 From before: the Taco Bell bag, boy scout Helvar, the toilet, the dragon and the dummy, *"Godzilla"*, the Warlock behind melvin, Zero's totems, the pirate hats, the Wisp and Papon's legs, battle mode, the Warden, the
 truck regulars, the slurs and sex jokes of the chat, Post Nut Clarity.
 
