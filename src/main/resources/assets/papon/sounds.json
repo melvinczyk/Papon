@@ -602,5 +602,16 @@
   "voice.boss2.finale_getup": {"sounds": [{"name": "papon:voice/boss2/finale_getup"}]},
   "voice.cast.harbinger_laser": {"sounds": [{"name": "papon:voice/cast/harbinger_laser"}]},
   "voice.cast.harbinger_cup": {"sounds": [{"name": "papon:voice/cast/harbinger_cup"}]},
-  "voice.cast.harbinger_scan": {"sounds": [{"name": "papon:voice/cast/harbinger_scan"}]}
+  "voice.cast.harbinger_scan": {"sounds": [{"name": "papon:voice/cast/harbinger_scan"}]},
+  "voice.cast.orion_seat": {"sounds": [{"name": "papon:voice/cast/orion_seat"}]},
+  "voice.cast.helvar_apology": {"sounds": [{"name": "papon:voice/cast/helvar_apology"}]},
+  "voice.cast.orion_drink": {"sounds": [{"name": "papon:voice/cast/orion_drink"}]},
+  "voice.cast.obliterator_bombs": {"sounds": [{"name": "papon:voice/cast/obliterator_bombs"}]},
+  "voice.cast.paimon_notbad": {"sounds": [{"name": "papon:voice/cast/paimon_notbad"}]},
+  "voice.cast.enforcer_three": {"sounds": [{"name": "papon:voice/cast/enforcer_three"}]},
+  "voice.cast.ignis_doubt": {"sounds": [{"name": "papon:voice/cast/ignis_doubt"}]},
+  "voice.cast.enforcer_gate": {"sounds": [{"name": "papon:voice/cast/enforcer_gate"}]},
+  "voice.cast.ignis_box": {"sounds": [{"name": "papon:voice/cast/ignis_box"}]},
+  "voice.cast.helvar_box": {"sounds": [{"name": "papon:voice/cast/helvar_box"}]},
+  "voice.boss2.finale_ann_night": {"sounds": [{"name": "papon:voice/boss2/finale_ann_night"}]}
 }

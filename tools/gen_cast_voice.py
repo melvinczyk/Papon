@@ -84,6 +84,10 @@ LINES = {
 SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.', 'azazel_like': 'I actually like this song.'}
 # takes chosen over the automatic pick: line -> take
 PICKED = {}
+# what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
+SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!'}
+# each voice's speaking pitch (Hz, the median of its references): a take pitched well over it is another man
+HZ = {'maledictus': 120, 'azazel': 102, 'helvar': 93, 'paladin': 103, 'ignis': 74, 'hadean': 91, 'paimon': 69, 'obliterator': 66}
 
 # boss: the shipped lines his voice is cloned from
 REFS = {
@@ -183,7 +187,7 @@ def batch_of(names, G, more):
         boss, text, how = LINES[n]
         path = os.path.join(CACHE, n, 'takes.json')
         have[n] = json.load(open(path)) if more and os.path.exists(path) else []
-        b = {'id': n, 'text': text + PAD, 'ref': boss, 'instruct': how, 'seed0': len(have[n]), 'gen': {'temperature': 0.9, 'max_new_tokens': 400}}
+        b = {'id': n, 'text': SPOKEN.get(n, text) + PAD, 'ref': boss, 'instruct': how, 'seed0': len(have[n]), 'gen': {'temperature': 0.9, 'max_new_tokens': 400}}
         if boss in DESIGN:
             b.update(design=True, instruct=G.MACHINE.replace('resonant and metallic', 'close and dry, no echo') + how, gen={'temperature': 0.85})
         batch.append(b)
@@ -208,6 +212,10 @@ def checked(names):
     """Recordings for Whisper and the speaker comparison: these built lines (Papon's too), and the bosses' shipped lines as they are."""
     clips = {}
     for n in names:
+        if os.path.exists(n):
+            with open(n, 'rb') as f:
+                clips[os.path.basename(n)] = f.read()
+            continue
         with open(os.path.join(ASSETS, 'sounds/voice', 'cast' if n in LINES else 'boss2', n + '.ogg'), 'rb') as f:
             clips[n] = f.read()
     for boss, lines in REFS.items():
@@ -216,7 +224,7 @@ def checked(names):
     return clips
 
 
-def take(names, G, papon=(), more=False, clips=None):
+def take(names, G, papon=(), more=False, clips=None, loud=()):
     """Every line in one container: the bosses', and Papon's (half his takes from each of his two references). clips: {id: audio bytes}
     heard and compared with every reference; written to tools/.cache/cast_voice/clips.json."""
     import modal
@@ -226,11 +234,13 @@ def take(names, G, papon=(), more=False, clips=None):
     refs = {b: reference(b, G) for b in (REFS if clips else {LINES[n][0] for n in names})}
     if papon:
         import gen_boss_voice as P
-        meta, his, lines = P.batch_of(papon, more)
+        meta, his, lines = P.batch_of(papon, more, loud)
         batch += [dict(b, takes=TAKES // 2) for b in lines]
     if papon or clips:
         import gen_boss_voice as P
         refs.update(P.references())
+        if loud:
+            refs['loud'] = P.loud_reference()
     with modal.enable_output(), voice_modal.app.run():
         done = voice_modal.clone.remote(refs, batch, TAKES, clips)
     if clips:
@@ -271,25 +281,43 @@ def spoken(n, G):
     return librosa.resample(y, orig_sr=sr, target_sr=24000), 24000
 
 
+def pitch(y, sr):
+    """The median pitch of a take, Hz; 0 where the voice is too hoarse to have one."""
+    import librosa
+    f0 = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=12000), fmin=45, fmax=400, sr=12000, frame_length=1024, hop_length=240)[0]
+    f0 = f0[~np.isnan(f0)]
+    return float(np.median(f0)) if len(f0) > 8 else 0.0
+
+
 def best_take(n, G):
     want = G.norm_words(LINES[n][1])
     best = None
-    for k, t in enumerate(json.load(open(os.path.join(CACHE, n, 'takes.json')))):
+    path = os.path.join(CACHE, n, 'takes.json')
+    takes = json.load(open(path))
+    for k, t in enumerate(takes):
         y, sr = sf.read(os.path.join(CACHE, n, '%d.wav' % k), dtype='float32')
         heard = G.norm_words(t['heard'])[:len(want)]
-        if n.endswith('_laugh'):                              # a laugh has no words to match: every "ha" heard, up to the pad's "hmm"
-            heard = [w for w in G.norm_words(t['heard']) if w in ('ha', 'haha', 'ah')]
-            want = heard if len(heard) >= 3 else ['ha'] * 3
+        if n.endswith('_laugh'):                              # a laugh has no words to match: every one heard with a "ha" in it, up to the pad's
+            heard = []
+            for w in G.norm_words(' '.join(w[0] for w in t['words'])):
+                if 'ha' not in w and 'ah' not in w:
+                    break
+                heard.append(w)
+            want = heard if ''.join(heard).count('ha') >= 3 else ['ha'] * 3
         cut, how = G.cut_pad(y, sr, t['words'], len(want)), 'ok'
         if cut is None:
             cut, how = rung(y, sr, t['words'], len(want)), 'rung'
         good = heard == want and cut is not None
-        print('%s %d sim %.3f conf %.2f %s | %s' % (n, k, t['sim'] or 0, t['conf'], how if good else 'cut' if heard == want else 'words', t['heard']))
-        score = t['sim'] + 0.15 * t['conf'] - (0.05 if how == 'rung' else 0)
+        if good and 'hz' not in t:
+            t['hz'] = pitch(cut, sr)
+        high = max(0.0, 12 * np.log2(t['hz'] / HZ[LINES[n][0]]) - 4) if t.get('hz') and LINES[n][0] in HZ else 0.0
+        print('%s %d sim %.3f conf %.2f %3d Hz %.2f s %s | %s' % (n, k, t['sim'] or 0, t['conf'], t.get('hz', 0), len(y if cut is None else cut) / sr, how if good else 'cut' if heard == want else 'words', t['heard']))
+        score = t['sim'] + 0.15 * t['conf'] - (0.02 if how == 'rung' else 0) - 0.015 * high
         if PICKED.get(n) == k:
             score += 9
         if good and (best is None or score > best[0]):
             best = (score, k, cut, sr)
+    json.dump(takes, open(path, 'w'), indent=1)
     return best
 
 
@@ -352,6 +380,7 @@ if __name__ == '__main__':
     ap.add_argument('--takes')
     ap.add_argument('--build')
     ap.add_argument('--papon', default='')
+    ap.add_argument('--loud', default='', help='which of --papon are roared: cloned from his loudest lines')
     ap.add_argument('--more', action='store_true')
     ap.add_argument('--check', default='', help='built lines to have heard and compared in the same container (clips.json)')
     ap.add_argument('--prune', action='store_true')
@@ -368,7 +397,7 @@ if __name__ == '__main__':
         for b in REFS:
             reference(b, G)
     if a.takes or a.papon or a.check:
-        take(named(a.takes or ''), G, [n for n in a.papon.split(',') if n], a.more, checked(named(a.check)) if a.check else None)
+        take(named(a.takes or ''), G, [n for n in a.papon.split(',') if n], a.more, checked(named(a.check)) if a.check else None, [n for n in a.loud.split(',') if n])
     if a.build:
         build(named(a.build), G)
     if a.prune:

@@ -729,7 +729,7 @@ ACT = {}
 BOTH_REFS = {k for k in LINES if k.startswith('finale_')}
 
 
-def cut_pad(y, sr, words, n):
+def cut_pad(y, sr, words, n, floor=0.01):
     """A padded take cut after its line: in the first 150 ms of quiet (40 dB under the peak; a final stop's closure is shorter)
     after the end of its n-th word, with the pad's sound after it. None if it stopped in the line itself."""
     if not words or len(words) < n:
@@ -739,7 +739,7 @@ def cut_pad(y, sr, words, n):
     pk = float(np.abs(y).max()) + 1e-9
     frame = int(0.01 * sr)
     rms = np.sqrt(np.convolve(y * y, np.ones(frame) / frame, mode='same') + 1e-12)
-    quiet, need, run = rms < pk * 0.01, int(0.15 * sr), 0
+    quiet, need, run = rms < pk * floor, int(0.15 * sr), 0
     for i in range(max(0, int((end - 0.05) * sr)), int(min(limit, len(y) / sr) * sr)):
         run = run + 1 if quiet[i] else 0
         if run >= need:
@@ -886,8 +886,22 @@ def cut_reference(span):
                            '-ac', '1', '-ar', '24000', '-f', 'wav', 'pipe:1'], capture_output=True, check=True).stdout
 
 
-def batch_of(lines, more=False):
-    """What voice_modal.clone is asked for these lines: (the takes known so far, how many of each line are kept, the batch)."""
+# (2026-12-22) his two references are a man talking; a line to be roared is cloned from his own loudest built ones instead (batch_of's
+# `loud`): the clone copies the delivery it is given
+LOUD = ('finale_ann_go', 'finale_rehearse3')
+
+
+def loud_reference():
+    parts = []
+    for line in LOUD:
+        y, sr = load_mono(os.path.join(ASSETS, 'sounds/voice/boss2/%s.ogg' % line))
+        parts += [trim(y, sr, -36), np.zeros(int(0.35 * sr), np.float32)]
+    return [wav_bytes(np.concatenate(parts), sr), ' '.join(SPOKEN.get(line, LINES[line][0]) for line in LOUD)]
+
+
+def batch_of(lines, more=False, loud=()):
+    """What voice_modal.clone is asked for these lines: (the takes known so far, how many of each line are kept, the batch). `loud`: these
+    from loud_reference() ('loud'), with other seeds than theirs."""
     meta = json.load(open(meta_path(), encoding='utf-8')) if os.path.exists(meta_path()) else {}
     have = {k: len(meta[k]['takes']) if more and k in meta else 0 for k in lines}
     batch = [dict(id=k, seed0=have[k], **signature(k)) for k in lines]
@@ -895,6 +909,9 @@ def batch_of(lines, more=False):
         if k in BOTH_REFS:
             sig = signature(k)
             batch.append(dict(id=k + '@', seed0=have[k], **dict(sig, ref='excited' if sig['ref'] == 'animated' else 'animated')))
+    for b in batch:
+        if b['id'].rstrip('@') in loud:
+            b.update(ref='loud', seed0=b['seed0'] + (20 if b['id'].endswith('@') else 0))
     return meta, have, batch
 
 
@@ -938,7 +955,9 @@ def keep(done, meta, have):
                 # its own last word as Whisper heard it ("I'm" for "I am" moves the count), else by the count
                 n_w, last = len(norm(fold(SPOKEN.get(line, LINES[line][0])))), norm(LINES[line][0])[-1]
                 n_w = max([i + 1 for i, w in enumerate(said) if norm(w[0])[0].startswith(last[:4])] or [n_w])
+                # (2026-12-22) his reference has some noise under it, and so do some takes: quiet may be 30 dB under the peak, if not 40
                 cut = cut_pad(y, sr, said, n_w)
+                cut = cut if cut is not None else cut_pad(y, sr, said, n_w, 0.03)
                 uncut = cut is None
                 t['wav'] = wav_bytes(y if uncut else cut, sr)
                 if len(norm(t['heard'])) > n_w:
@@ -946,7 +965,7 @@ def keep(done, meta, have):
             with open(take_path(line, k), 'wb') as f:
                 f.write(t['wav'])
             meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), 'conf': t.get('conf'),
-                                        'minconf': t.get('minconf'), 'uncut': uncut})
+                                        'minconf': t.get('minconf'), 'uncut': uncut, 'words': t.get('words')})
         json.dump(meta, open(meta_path(), 'w'), indent=1)
     return meta
 
@@ -1004,6 +1023,7 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+          'finale_ann_night': 0,       # low and level, falling on "night"; the others are breathed or turn it into a question
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
@@ -1295,15 +1315,26 @@ def tracks(y, sr):
     return env, pitch, out
 
 
-def rhubarb(wav_path, text):
+def rhubarb_exe():
+    """Rhubarb crashes (exit 139) when the path of its own folder is long, as in a worktree: it is run from a copy with a short one then."""
     if not RHUBARB:
         raise SystemExit('Rhubarb not found in tools/.cache/rhubarb (download Rhubarb-Lip-Sync-1.13.0-macOS.zip)')
+    if os.name == 'nt' or len(RHUBARB[0]) < 170:
+        return RHUBARB[0]
+    import shutil
+    short = os.path.join(tempfile.gettempdir(), 'papon_rhubarb')
+    if not os.path.exists(os.path.join(short, os.path.basename(RHUBARB[0]))):
+        shutil.copytree(os.path.dirname(RHUBARB[0]), short, dirs_exist_ok=True)
+    return os.path.join(short, os.path.basename(RHUBARB[0]))
+
+
+def rhubarb(wav_path, text):
     with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as d:
         d.write(re.sub(r'[^A-Za-z\' ,.!?]+', ' ', text))
     out = d.name[:-4] + '.json'
     try:
         # to a file: the Windows build prints nothing on stdout with -q
-        subprocess.run([RHUBARB[0], '-q', '-f', 'json', '-o', out, '-r', 'pocketSphinx', '--extendedShapes', 'GHX',
+        subprocess.run([rhubarb_exe(), '-q', '-f', 'json', '-o', out, '-r', 'pocketSphinx', '--extendedShapes', 'GHX',
                         '--dialogFile', d.name, wav_path], capture_output=True, text=True, check=True)
         cues = json.load(open(out, encoding='utf-8'))['mouthCues']
     finally:
@@ -1626,7 +1657,8 @@ def build(meta, only=None):
         if line in ACT:
             import voice_act
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
-        y = loudness(trim(y, sr), sr)
+        # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
+        y = loudness(trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:
