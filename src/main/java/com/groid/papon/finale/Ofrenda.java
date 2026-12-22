@@ -310,7 +310,7 @@ public final class Ofrenda {
     /** "Hold still. Smile." (SMILE4); everybody piles in for it (LENS), and the picture (FLASH4): from there to the end the whole room is that one instant ({@link #held}). */
     public static final int SQUEEZE = JUNKTOO + 62, SMILE4 = SQUEEZE + 8, LENS = SMILE4 + castLen("harbinger_smile", 47) + 6, FLASH4 = LENS + 40;
     /** Where the picture is taken from: close, a little over their heads, on the middle of the stage. */
-    public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 4.2, 595.2);
+    public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 4.4, 594.7);
     public static final int FADE_OUT = FLASH4 + 150, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 

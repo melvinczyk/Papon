@@ -35,9 +35,9 @@ public final class Ghosts {
     public static boolean shown(G g, float t) { return t >= BACK4 - 2 && t < END; }
 
     /** Their places on the stage: at its two sides and behind the four, out of the way of whoever is playing. */
-    private static final double[][] UP_AT = {{5.0, 600.9}, {10.1, 605.7}, {17.0, 605.6}, {22.7, 603.8}, {24.5, 602.4}};
-    /** In the picture: either side of the four, and one down on a knee in front. */
-    private static final double[][] PIC = {{9.55, 602.0}, {10.6, 602.2}, {16.6, 602.2}, {17.7, 602.0}, {13.55, 600.4}};
+    private static final double[][] UP_AT = {{-0.4, 604.2}, {10.1, 605.7}, {17.0, 605.6}, {22.7, 603.8}, {24.5, 602.4}};
+    /** In the picture: at the back, all five on the Hydra, waving over everybody (the user: not "the main focus" of it). */
+    private static final double[][] PIC = {{4.2, 607.2}, {5.0, 606.7}, {5.8, 607.2}, {6.6, 606.7}, {7.4, 607.2}};
     /** In at the doors together until {@link #CUT5}; then up to the stage. */
     public static final int CUT5 = BACK4 + 42;
 
@@ -112,9 +112,9 @@ public final class Ghosts {
         if (t >= LENS) {
             // the picture: in from either side, in front of everybody but the four
             double u = OfrendaBlocking.Cam01.ramp(t, LENS + 1 + i * 2, LENS + 17 + i * 2), e = u * u * (3 - 2 * u);
-            boolean knee = g == G.SLAY;
+            boolean knee = false;
             b = new Band.B();
-            b.at = new Vec3(PIC[i][0] + Math.signum(PIC[i][0] - 13.5) * 2.2 * (1 - e), Y + 2, PIC[i][1]);
+            b.at = new Vec3(PIC[i][0] + Math.signum(PIC[i][0] - 13.5) * 2.2 * (1 - e), Y + 5.5, PIC[i][1]);
             b.yaw = 180;
             b.py = knee ? 6.6 : 12;
             b.footR = knee ? v(-3, 0.4, -5.5) : v(-3, 0, 1);

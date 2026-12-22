@@ -155,6 +155,10 @@ They look at it. *"...Nice sponge."* The Immortal, the Nameless Guardian and the
 - **The doors** from inside: `Rope.inward`. **The Enforcer's stool**: `Room.scooted`. **The lantern**: `Wisps.lantern`.
 - Bosses whose clip has no recording yet stand in their idle in the preview: `photo`, `cup`, `leanin`, `lookover`, `nodslow`, `sob`, `offer`, `notbad`, `scared`, `flinch`, `drink`.
 
+**More notes from the user (2026-12-22, while draft 3 was being made):**
+- *"for the picture we dont want the players that werent there as the main focus. And make sure to include Azazel, cloud golem, ignis, possessed paladin, and the enforcer, and the twlight bosses in there too."* → the five from the start are small at the back, on the Hydra; the Paladin, the Enforcer and Ignis either side of the four; Azazel, the Cloud Golem and the Twilight Forest's bosses over them (`Room.PICTURE`, `Ghosts.PIC`).
+- *"possessed paladin is way too tiny and enforcer is too big, the enforcer is as tall as a player for reference"* → the Enforcer 1.95 blocks as drawn, the Paladin at his mod's own size (hitbox 3 blocks). `MobSizes` heights include raised swords and wings: never fit a boss by them without looking at what is on top.
+
 ### The act's new order (as built: `FINALE_ACT4.md`)
 
 1. **He bursts in**: *"BUENAS NOCHES!"*, the roar, the roadie, *"They LOVE me."* 2. The Wisps. 3. Orion and Helvar. 4. The support group. 5. The Sun Spirit. 6. Chaos behind the doors, the slime, the scoot. 7. The machines' table. 8. The lamp. 9. The microphone; the card; *"It IS their night."* 10. mex and the Tempest; Zero, the three scared ones, the Demon Lord and the chest;
