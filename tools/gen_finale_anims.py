@@ -1632,7 +1632,7 @@ def g_ring():
 # ---- the card (2026-12-22, the user: "hes not reading it from his hand its just clipping into hisbody"): in his right fist from the first of these clips
 # to the last (finale/Card, tools/finale_hand.py), so its arm is written as what holds a paper: out in front of him and down, its shoulder brought forward
 # (8 px), in (6) and down (3) to clear his belly. Each clip begins as the one before it ends.
-HELD = [-54, -33, 24]                            # reading: the paper low in front of him, its face to his
+HELD = [-66, -33, 24]                            # reading: the paper low in front of him, its face to his
 READ = [15, -6, 0]                             # his back, bent over it
 
 
@@ -1642,7 +1642,7 @@ def card(name, length, right, left, torso, wings=None, lively=0.6, out=None, bod
     a.rot('arm_r', right, 'lin')
     a.rot('arm_l', left, 'lin')
     a.rot('torso', torso, 'lin')
-    a.pos('arm_r', [(k[0], [-1.4 * max(0, k[2] - 4), k[1], -k[2]], *k[3:]) for k in out or [(0, -3, 8), (length, -3, 8)]], 'lin')
+    a.pos('arm_r', [(k[0], [1.4 * max(0, k[2] - 4), k[1], -k[2]], *k[3:]) for k in out or [(0, -3, 8), (length, -3, 8)]], 'lin')
     if body:
         a.scale('body', body, 'lin')
     return a
@@ -1652,7 +1652,7 @@ def g_card():
     """CARD4+2.. (3.2 s): it is whipped out from behind him with a flourish (0.3), brought down where he can read it, chest out: his night. Along the
     first line, back, along the second (his head going with it), the free hand conducting."""
     return card('g_card', 3.2,
-                [(0, [30, 0, 24]), (0.16, [44, 0, 30], 'easeInOutSine'), (0.42, [-128, 0, 34], 'easeOutBack'), (0.8, [-122, 0, 30]), (1.15, HELD, 'easeInOutSine'), (2.0, [-56, -33, 24]), (3.2, HELD)],
+                [(0, [30, 0, 24]), (0.16, [44, 0, 30], 'easeInOutSine'), (0.42, [-128, 0, 34], 'easeOutBack'), (0.8, [-122, 0, 30]), (1.15, HELD, 'easeInOutSine'), (2.0, [-68, -33, 24]), (3.2, HELD)],
                 [(0, [-20, 0, -20]), (0.42, [-30, 0, -54], 'easeOutBack'), (1.15, [18, -10, -16], 'easeInOutSine'), (1.7, [-50, 0, -34], 'easeInOutSine'), (2.1, [-36, 0, -46]), (2.5, [-54, 0, -30]), (3.2, [-30, 0, -26])],
                 [(0, [-6, 0, 0]), (0.42, [-14, 8, 4], 'easeOutBack'), (0.8, [-13, 7, 4]), (1.15, [9, 5, 0], 'easeInOutSine'), (1.75, [10, -9, 0], 'easeInOutSine'), (1.95, [12, 6, 0], 'easeInOutSine'), (2.55, [13, -8, 0], 'easeInOutSine'),
                  (2.75, [15, 5, 0], 'easeInOutSine'), (3.2, READ, 'easeInOutSine')],
@@ -1663,14 +1663,14 @@ def g_card():
 
 def g_card_stop():
     """He stops (1.4 s): nothing moves for a third of a second; up straight, an inch; the free hand comes slowly to his chest: me?"""
-    return card('g_card_stop', 1.4, [(0, HELD), (0.35, HELD), (0.6, [-58, -31, 24], 'easeOutQuad'), (1.4, [-57, -31, 24])],
+    return card('g_card_stop', 1.4, [(0, HELD), (0.35, HELD), (0.6, [-70, -31, 24], 'easeOutQuad'), (1.4, [-69, -31, 24])],
                 [(0, [-30, 0, -26]), (0.35, [-30, 0, -26]), (1.0, [-66, -34, 0], 'easeInOutSine'), (1.4, [-68, -36, 0])],
                 [(0, READ), (0.35, READ), (0.55, [2, 0, 0], 'easeOutQuad'), (1.4, [4, 0, -2])], lively=0.15)
 
 
 def g_card_near():
     """Again, closer (1.8 s): it is brought up to his eyes, his face goes to it; along the line with his whole head, slowly; back to the start of it."""
-    return card('g_card_near', 1.8, [(0, [-57, -31, 24]), (0.5, [-86, -30, 24], 'easeInOutSine'), (1.1, [-88, -31, 24]), (1.8, [-86, -30, 24])],
+    return card('g_card_near', 1.8, [(0, [-69, -31, 24]), (0.5, [-94, -30, 24], 'easeInOutSine'), (1.1, [-96, -31, 24]), (1.8, [-94, -30, 24])],
                 [(0, [-68, -36, 0]), (0.5, [-20, 0, -20], 'easeInOutSine'), (1.8, [-14, 0, -18])],
                 [(0, [4, 0, -2]), (0.5, [15, 8, 0], 'easeInOutSine'), (1.25, [17, -11, 0], 'easeInOutSine'), (1.45, [17, 8, 0], 'easeInOutSine'), (1.8, [18, 2, 0])],
                 lively=0.3, out=[(0, -3, 8), (0.5, -2, 9, 'easeInOutSine'), (1.8, -2, 9)])
@@ -1678,7 +1678,7 @@ def g_card_near():
 
 def g_card_over():
     """Turned over (2.2 s; it spins at 0.35-0.6: finale_hand.CARD): the back of it: nothing. Turned to the front (1.35-1.6). The same."""
-    return card('g_card_over', 2.2, [(0, [-86, -30, 24]), (0.3, [-68, -23, 24], 'easeInOutSine'), (0.6, [-74, -30, 24], 'easeOutBack'), (1.25, [-76, -31, 24]), (1.6, [-70, -24, 24], 'easeOutBack'), (2.2, [-62, -30, 24], 'easeInOutSine')],
+    return card('g_card_over', 2.2, [(0, [-94, -30, 24]), (0.3, [-68, -23, 24], 'easeInOutSine'), (0.6, [-74, -30, 24], 'easeOutBack'), (1.25, [-76, -31, 24]), (1.6, [-70, -24, 24], 'easeOutBack'), (2.2, [-68, -30, 24], 'easeInOutSine')],
                 [(0, [-14, 0, -18]), (0.35, [-84, -14, 0], 'easeInOutSine'), (0.6, [-78, 0, -36], 'easeOutBack'), (1.2, [-60, 0, -28]), (1.4, [-84, -14, 0], 'easeInOutSine'), (1.65, [-78, 0, -36], 'easeOutBack'), (2.2, [-24, 0, -24], 'easeInOutSine')],
                 [(0, [18, 2, 0]), (0.3, [8, 0, 0], 'easeInOutSine'), (0.7, [16, 4, 10], 'easeInOutSine'), (1.25, [18, -4, 13]), (1.6, [10, 0, -4], 'easeInOutSine'), (2.2, [14, 0, -8], 'easeInOutSine')],
                 lively=0.5, out=[(0, -2, 9), (0.6, -2, 8), (2.2, -3, 8)])
@@ -1686,7 +1686,7 @@ def g_card_over():
 
 def g_card_behind():
     """Is there somebody behind him? (2.0 s) The card held where it is; round over his left shoulder, a beat; round over his right; nobody. Back."""
-    return card('g_card_behind', 2.0, [(0, [-62, -30, 24]), (0.4, [-58, -19, 24], 'easeInOutSine'), (0.9, [-58, -19, 24]), (1.3, [-62, -33, 24], 'easeInOutSine'), (2.0, [-60, -30, 24])],
+    return card('g_card_behind', 2.0, [(0, [-68, -30, 24]), (0.4, [-64, -19, 24], 'easeInOutSine'), (0.9, [-64, -19, 24]), (1.3, [-68, -33, 24], 'easeInOutSine'), (2.0, [-68, -30, 24])],
                 [(0, [-24, 0, -24]), (0.4, [14, 0, -34], 'easeInOutSine'), (0.9, [14, 0, -34]), (1.3, [-20, 0, -30], 'easeInOutSine'), (2.0, [-24, 0, -24])],
                 [(0, [14, 0, -8]), (0.12, [10, 12, 0]), (0.4, [-4, -62, 0], 'easeOutBack'), (0.85, [-4, -66, 0]), (1.3, [-4, 58, 0], 'easeInOutSine'), (1.6, [-4, 62, 0]), (2.0, [4, 0, 0], 'easeInOutSine')],
                 [(0, DROOP, None), (0.4, HALF, 'easeOutBack'), (2.0, FOLD, 'easeInOutSine')], 0.8, out=[(0, -3, 8), (2.0, -3, 8)])
@@ -1696,7 +1696,7 @@ def g_card_shake():
     """His name must be stuck in it (1.8 s): held out and shaken, hard, the other hand under it to catch what falls out; an ear to it; again."""
     hard = [(round(0.3 + 0.07 * i, 3), [-74 + (11 if i % 2 else -11), -24, 28 if i % 2 else 18]) for i in range(8)]
     again = [(round(1.28 + 0.07 * i, 3), [-78 + (13 if i % 2 else -13), -24, 30 if i % 2 else 18]) for i in range(7)]
-    return card('g_card_shake', 1.8, [(0, [-60, -30, 24]), (0.2, [-88, -30, 24], 'easeInOutSine')] + hard + [(0.95, [-104, -26, 24], 'easeInOutSine'), (1.15, [-104, -26, 24])] + again + [(1.8, [-70, -24, 24])],
+    return card('g_card_shake', 1.8, [(0, [-68, -30, 24]), (0.2, [-88, -30, 24], 'easeInOutSine')] + hard + [(0.95, [-104, -26, 24], 'easeInOutSine'), (1.15, [-104, -26, 24])] + again + [(1.8, [-70, -24, 24])],
                 [(0, [-24, 0, -24]), (0.25, [-52, -30, 0], 'easeInOutSine'), (0.86, [-52, -30, 0]), (1.0, [-24, 0, -34]), (1.28, [-54, -30, 0], 'easeInOutSine'), (1.8, [-50, -26, 0])],
                 [(0, [4, 0, 0]), (0.2, [-6, 4, 0], 'easeInOutSine'), (0.55, [12, 0, 4]), (0.86, [10, 0, -4]), (1.0, [4, 24, 12], 'easeInOutSine'), (1.15, [4, 24, 12]), (1.4, [14, 0, -4], 'easeInOutSine'), (1.8, [8, 0, 0])],
                 [(0, FOLD, None), (0.25, HALF, 'easeOutBack'), (1.8, HALF, None)], 1.5, [(0, -3, 8), (0.2, -1, 9), (0.8, -1, 9), (0.95, 4, 6), (1.15, 4, 6), (1.3, -1, 9), (1.8, -2, 9)],
@@ -1705,7 +1705,7 @@ def g_card_shake():
 
 def g_card_light():
     """Up to the light (2.2 s): the arm goes right up, he leans back under it and looks through the paper; tips it one way, the other. No."""
-    return card('g_card_light', 2.2, [(0, [-70, -24, 24]), (0.22, [-112, -20, 30]), (0.45, [-150, 0, 6], 'easeOutBack'), (1.0, [-150, 0, 6]), (1.3, [-146, 0, 18], 'easeInOutSine'), (1.7, [-148, 0, -4], 'easeInOutSine'), (2.2, [-146, 0, 20])],
+    return card('g_card_light', 2.2, [(0, [-70, -24, 24]), (0.22, [-112, -20, 30]), (0.45, [-150, 0, 6], 'easeOutBack'), (1.0, [-150, 0, 6]), (1.3, [-146, 0, 18], 'easeInOutSine'), (1.7, [-148, 0, -4], 'easeInOutSine'), (2.2, [-146, 0, -4])],
                 [(0, [-50, -26, 0]), (0.45, [10, 0, -36], 'easeInOutSine'), (1.3, [-20, 0, -48], 'easeInOutSine'), (2.2, [0, 0, -34])],
                 [(0, [8, 0, 0]), (0.45, [-20, 10, 0], 'easeInOutSine'), (1.0, [-23, 12, 0]), (1.3, [-22, 10, 9], 'easeInOutSine'), (1.7, [-22, 12, -7], 'easeInOutSine'), (2.2, [-20, 10, 0])],
                 [(0, HALF, None), (0.6, DROOP, 'easeInOutSine'), (2.2, DROOP, None)], 0.4, [(0, -2, 9), (0.45, 6, 4), (2.2, 6, 4)])
@@ -1715,17 +1715,17 @@ def g_card_laugh():
     """He laughs, far too loudly (2.0 s): thrown back with it, the card flapping at the room (you got me!), a slap on his own side; it runs down."""
     ha = [(round(0.2 + 0.13 * i, 3), [(-22 if i % 2 else -12) + 1.6 * i, 6 - i, 3 if i % 2 else -3]) for i in range(10)]
     flap = [(round(0.2 + 0.13 * i, 3), [-84 + (12 if i % 2 else -8), 64, 0]) for i in range(9)]
-    return card('g_card_laugh', 2.0, [(0, [-146, 0, 20])] + flap + [(1.6, [-60, -31, 24], 'easeInOutSine'), (2.0, [-52, -33, 24], 'easeInOutSine')],
+    return card('g_card_laugh', 2.0, [(0, [-146, 0, -4]), (0.1, [-125, 45, -6])] + flap + [(1.6, [-66, -31, 24], 'easeInOutSine'), (2.0, [-62, -33, 24], 'easeInOutSine')],
                 [(0, [0, 0, -34]), (0.3, [-70, 0, -60], 'easeOutBack'), (0.62, [-10, 0, -24], 'easeInOutSine'), (0.9, [-60, 0, -52], 'easeOutBack'), (1.2, [-10, 0, -22], 'easeInOutSine'), (2.0, [-6, 0, -16], 'easeInOutSine')],
                 [(0, [-20, 10, 0])] + ha + [(1.65, [2, 0, 0], 'easeInOutSine'), (2.0, [7, 0, 0], 'easeInOutSine')],
-                [(0, DROOP, None), (0.3, SPREAD, 'easeOutBack'), (1.2, HALF, 'easeInOutSine'), (2.0, DROOP, 'easeInOutSine')], 1.6, [(0, 6, 4), (0.3, 4, 3), (1.3, 3, 3), (1.6, -3, 8), (2.0, -3, 8)],
+                [(0, DROOP, None), (0.3, SPREAD, 'easeOutBack'), (1.2, HALF, 'easeInOutSine'), (2.0, DROOP, 'easeInOutSine')], 1.6, [(0, 6, 4), (0.3, 6, 3), (1.3, 3, 3), (1.6, -3, 8), (2.0, -3, 8)],
                 [(0, [1, 1, 1])] + [(round(0.2 + 0.13 * i, 3), [1.04, 0.95, 1.04] if i % 2 else [0.98, 1.06, 0.98]) for i in range(10)] + [(2.0, [1.02, 0.96, 1.02], 'easeInOutSine')])
 
 
 def g_card_lower():
     """"...Well. It IS their night." (3.0 s, held): a breath in, all of him, and out of it; the card sinks to his side; he looks up at the four over it; the free
     hand goes to his heart, and stays."""
-    return card('g_card_lower', 3.0, [(0, [-52, -33, 24]), (0.6, [-58, -33, 24], 'easeInOutSine'), (1.05, [-36, -20, 30]), (1.5, [-14, 0, 16], 'easeOutSine'), (3.0, [-10, 0, 15])],
+    return card('g_card_lower', 3.0, [(0, [-62, -33, 24]), (0.6, [-68, -33, 24], 'easeInOutSine'), (1.05, [-36, -20, 30]), (1.5, [-14, 0, 16], 'easeOutSine'), (3.0, [-10, 0, 15])],
                 [(0, [-6, 0, -16]), (1.5, [-10, 0, -16]), (2.2, [-72, -42, 0], 'easeInOutSine'), (3.0, [-70, -42, 0])],
                 [(0, [7, 0, 0]), (0.6, [-7, 0, 0], 'easeInOutSine'), (1.4, [12, 0, 0], 'easeInOutSine'), (2.2, [-3, 0, 6], 'easeInOutSine'), (3.0, [-4, 0, 7])],
                 [(0, DROOP, None), (0.6, HALF, 'easeInOutSine'), (1.5, DROOP, 'easeInOutSine'), (3.0, FOLD, 'easeInOutSine')], 0.35, [(0, -3, 8), (0.6, -2, 8), (1.5, 0, 2, 'easeInOutSine'), (3.0, 0, 1)],

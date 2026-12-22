@@ -665,6 +665,7 @@ class Rig:
         t = secs % length if loop and length else secs
         for i, k, ch in chans:
             out[k, i] = ch.at(t)
+        out[1, :, 0] *= -1                       # GeckoLib moves a bone by its keyed x along the rig's own +x; R.hierarchy mirrors it (2026-12-22: it went the other way here than in the game)
         return out
 
     def pose(self, clip, secs, hidden=(), face=None, before=None, blend=1.0, act=None):
