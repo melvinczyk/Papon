@@ -7,6 +7,7 @@ entity's own frame (feet at 0, facing yaw 0 = +Z, as the game draws it), placed 
 
     python3.11 tools/mob_meshes.py sheet out.png        every captured mob in a grid, named (check them by eye)
     python3.11 tools/mob_meshes.py acts out.png         every named act of theirs (client/MobActs), at its middle
+    python3.11 tools/mob_meshes.py look out.png id[:clip[:n]] ...   strips: n frames of a clip in a row, from the front, one mob a row, all at one scale
     python3.11 tools/mob_meshes.py sizes                every captured mob's drawn size -> finale/MobSizes.java (the simulator's bodies)
 """
 import hashlib
@@ -230,6 +231,60 @@ def sheet(out, cols=10, cell=220, acts=False):
     print('%d mobs -> %s' % (len(mobs), out))
 
 
+def look(out, wants, cell=200, yaw=25, across=1):
+    """One row a clip: its frames in a row (first to last), seen from ahead and a little to the side, the camera still: what moves is seen to move."""
+    from PIL import ImageDraw
+    atlas, rows, mobs = R.Atlas(), [], {}
+    for w in wants:
+        ns, i, *rest = w.split(':')
+        i, clip, n = ns + ':' + i, rest[0] if rest else 'idle', int(rest[1]) if len(rest) > 1 else 6
+        if not available(i):
+            print('no recording of', i)
+            continue
+        m = mobs.get(i) or mobs.setdefault(i, Mob(i, atlas))
+        if clip in m.clips:
+            rows.append((m, clip, n))
+        else:
+            print(i, 'has no', clip)
+    atlas.bake()
+    wide = max(n for _, _, n in rows)
+    img = Image.new('RGB', (cell * wide * across, -(-len(rows) // across) * cell), (40, 42, 48))
+    dr = ImageDraw.Draw(img)
+    for i, (m, clip, n) in enumerate(rows):
+        x0, y = i % across * wide, i // across
+        fs = m.clips[clip]
+        P = np.concatenate([f[0].reshape(-1, 3) for f in fs if len(f[0])])
+        lo, hi = np.percentile(P, 0.5, 0), np.percentile(P, 99.5, 0)
+        mid, size = (lo + hi) / 2, max(hi - lo) + 0.2
+        dist = size / 2 / math.tan(math.radians(20)) * 1.1
+        d = np.array([math.sin(math.radians(yaw)) * 0.97, 0.12, math.cos(math.radians(yaw)) * 0.97])
+        d /= np.linalg.norm(d)
+        eye, f = mid + d * dist, -d
+        r = np.cross(f, [0, 1, 0])
+        r /= np.linalg.norm(r)
+        u = np.cross(r, f)
+        for x in range(n):
+            P, UV, T, C, M = fs[round(x * (len(fs) - 1) / max(1, n - 1))]
+            color, depth = np.full((cell, cell, 3), 0.24, np.float32), np.full((cell, cell), 1e9, np.float32)
+            gx = np.linspace(lo[0] - 1, hi[0] + 1, 2)
+            floor = np.array([[[gx[0], 0, lo[2] - 1], [gx[1], 0, lo[2] - 1], [gx[1], 0, hi[2] + 1], [gx[0], 0, hi[2] + 1]]], float)
+            if len(P):
+                R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV, float), T.astype(np.int64), np.ascontiguousarray(C * shade(P)[:, None, None], float), M.astype(np.int64),
+                        np.ones((len(P), 4)), atlas.data, atlas.table, eye, r, u, f, (cell / 2) / math.tan(math.radians(20)), color, depth)
+            tile = Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8))
+            # the floor's front edge under its feet, to see them slide or leave it
+            td, k = ImageDraw.Draw(tile), (cell / 2) / math.tan(math.radians(20))
+            pts = []
+            for q in floor[0]:
+                v = q - eye
+                pts.append((cell / 2 + k * (v @ r) / (v @ f), cell / 2 - k * (v @ u) / (v @ f)))
+            td.polygon(pts, outline=(95, 100, 112))
+            img.paste(tile, ((x0 + x) * cell, y * cell))
+        dr.text((x0 * cell + 4, y * cell + 3), '%s %s' % (m.id.split(':')[1], clip), fill=(255, 230, 120))
+    img.save(out)
+    print('%d rows -> %s' % (len(rows), out))
+
+
 SIZES = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'java', 'com', 'groid', 'papon', 'finale', 'MobSizes.java')
 
 
@@ -288,5 +343,7 @@ if __name__ == '__main__':
         sheet(sys.argv[2])
     elif sys.argv[1] == 'acts':
         sheet(sys.argv[2], acts=True)
+    elif sys.argv[1] == 'look':
+        look(sys.argv[2], sys.argv[3:])
     elif sys.argv[1] == 'sizes':
         sizes()

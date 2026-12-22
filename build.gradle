@@ -86,15 +86,54 @@ def packMods = [
         alexscaves    : ['2.0.2', 'alexscaves-2.0.2.jar'],
         groidworld    : ['0.164.1', 'groidworld-0.164.1.jar'],
         playeranim    : ['1.0.2', 'player-animation-lib-forge-1.0.2-rc1+1.20.jar'],
+        // (2026-12-22) the Aether's bosses. Mods packed inside a mod's jar are not renamed for the dev run: 'a.jar!name' takes one out of it, and
+        // the jar it came out of goes in without them (packLibs)
+        terrablender  : ['3.0.1.10', 'TerraBlender-forge-1.20.1-3.0.1.10.jar'],
+        aeroblender   : ['1.0.1', 'aeroblender-1.20.1-1.0.1-neoforge.jar'],
+        structure_gel : ['2.16.2', 'structure_gel-1.20.1-2.16.2.jar'],
+        cumulus       : ['1.0.0', 'aether-1.20.1-1.4.0-neoforge.jar!cumulus_menus-1.20.1-1.0.0-neoforge.jar'],
+        nitrogen      : ['1.0.7', 'aether-1.20.1-1.4.0-neoforge.jar!nitrogen_internals-1.20.1-1.0.7-neoforge.jar'],
+        aether        : ['1.4.0', 'aether-1.20.1-1.4.0-neoforge.jar'],
+        ancient_aether: ['0.8.8', 'ancient_aether-0.8.8.jar'],
+        // (its music mixins read its config before it is loaded, which only the dev run forbids: left out of the copy)
+        lost_aether   : ['1.2.3-dev', 'lost_aether_content-1.20.1-1.2.3.jar', ['MusicManagerMixins$Vanilla', 'MusicManagerMixins$Aether']],
+        // Qliphoth Awakening (Chesed, Malkuth, Geburah)
+        fdlib         : ['1.0.9', 'fdlib-1.0.9-1.20.1.jar'],
+        fdbosses      : ['3.2', 'fdbosses-3.2-1.20.1.jar'],
 ]
 
 tasks.register('packLibs') {
     doLast {
         def from = file(System.getenv('PAPON_MODS') ?: "${System.getProperty('user.home')}/Documents/curseforge/minecraft/Instances/Groid Pack OG/mods")
+        def bytesOf = { zip, entry -> zip.getInputStream(entry).withCloseable { it.bytes } }
         packMods.each { name, v ->
-            def src = new File(from, v[1]), dst = file("libs/${name}-${v[0]}.jar")
+            def at = v[1].split('!'), src = new File(from, at[0]), dst = file("libs/${name}-${v[0]}.jar")
             if (!src.exists()) logger.warn("packLibs: ${src} not found (${name} stays a vanilla stand-in)")
-            else if (!dst.exists()) { dst.parentFile.mkdirs(); dst.bytes = src.bytes; logger.lifecycle("packLibs: ${dst.name}") }
+            else if (!dst.exists()) {
+                dst.parentFile.mkdirs()
+                def out = packMods.values().findAll { it[1].startsWith(at[0] + '!') }.collect { it[1].split('!')[1] }      // what is taken out of it
+                if (at.length == 1 && out.empty && v.size() < 3) dst.bytes = src.bytes
+                else new java.util.zip.ZipFile(src).withCloseable { zip ->
+                    if (at.length > 1) dst.bytes = bytesOf(zip, zip.getEntry("META-INF/jarjar/${at[1]}"))
+                    else new java.util.zip.ZipOutputStream(dst.newOutputStream()).withCloseable { o ->
+                        zip.entries().findAll { e -> !out.any { e.name.endsWith('/' + it) } }.each { e ->
+                            def b = bytesOf(zip, e)
+                            if (e.name == 'META-INF/jarjar/metadata.json') {
+                                def m = new groovy.json.JsonSlurper().parse(b)
+                                m.jars = m.jars.findAll { j -> !out.any { j.path.endsWith('/' + it) } }
+                                b = groovy.json.JsonOutput.toJson(m).bytes
+                            }
+                            if (v.size() > 2 && e.name.endsWith('.mixins.json')) {
+                                def m = new groovy.json.JsonSlurper().parse(b)
+                                ['mixins', 'client', 'server'].each { k -> if (m[k]) m[k] = m[k] - v[2] }
+                                b = groovy.json.JsonOutput.toJson(m).bytes
+                            }
+                            o.putNextEntry(new java.util.zip.ZipEntry(e.name)); o.write(b); o.closeEntry()
+                        }
+                    }
+                }
+                logger.lifecycle("packLibs: ${dst.name}")
+            }
         }
     }
 }

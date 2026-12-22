@@ -57,7 +57,16 @@ public final class MobActs {
      * {@code geo}: a GeckoLib animation's name; {@code state}: an AnimationState field; both null: its own idle. {@code length} ticks (0: the
      * animation's own); played round and round, or once and held.
      */
-    public record Clip(@Nullable String geo, @Nullable String state, List<Bend> bends, int length, boolean loop, float walk) {}
+    public record Clip(@Nullable String geo, @Nullable String state, List<Bend> bends, int length, boolean loop, float walk, @Nullable Pose pose) {
+        public Clip(@Nullable String geo, @Nullable String state, List<Bend> bends, int length, boolean loop, float walk) { this(geo, state, bends, length, loop, walk, null); }
+
+        /** The same, posed over it. */
+        public Clip with(Pose p) { return new Clip(geo, state, bends, length, loop, walk, p); }
+    }
+
+    /** A whole body posed on its skeleton (MobRig) by the ticks into the clip, over its own animation. */
+    @FunctionalInterface
+    public interface Pose { void at(MobRig r, float ticks); }
 
     /** What each does besides "idle" and "walk": by its id, by the clip's name in the blocking. */
     public static final Map<String, Map<String, Clip>> CLIPS = new HashMap<>();
@@ -213,6 +222,8 @@ public final class MobActs {
 
     private static final Clip IDLE = new Clip(null, null, List.of(), 80, true, 0), WALK = new Clip(null, null, List.of(), 40, true, 0.9F);
 
+    static { MobMoves.fill(CLIPS); }
+
     public static Clip clip(String id, String name) {
         Clip c = CLIPS.getOrDefault(id, Map.of()).get(name);
         return c != null ? c : name.equals("walk") ? WALK : IDLE;
@@ -297,18 +308,32 @@ public final class MobActs {
             k.tryTriggerAnimation(now);
             return;
         }
+        if (fd(e)) { FdAnims.play(e, c.geo, c.loop); return; }
+        String state = state(e, c);
         for (Map.Entry<String, AnimationState> s : states(e).entrySet()) {
-            if (s.getKey().equals(c.state)) s.getValue().start(e.tickCount);
-            else if (c.state != null) s.getValue().stop();
+            if (s.getKey().equals(state)) { if (c.state != null || !s.getValue().isStarted()) s.getValue().start(e.tickCount); }
+            else if (state != null) s.getValue().stop();
         }
     }
+
+    /** The AnimationState a clip runs on: its own; else its mob's idle, which some only start once they are awake. */
+    @Nullable
+    private static String state(Entity e, Clip c) {
+        if (c.state != null) return c.state;
+        Map<String, AnimationState> all = states(e);
+        return all.containsKey("idleAnimationState") ? "idleAnimationState" : null;
+    }
+
+    private static boolean fd(Entity e) { return e.getClass().getName().startsWith("com.finderfeed."); }
 
     /** An AnimationState its own tick keeps stopping or starting over ours: put back after every tick. */
     public static void hold(Entity e, String id, String name, int into) {
         Clip c = clip(id, name);
-        if (c.state == null) return;
+        if (e instanceof GeoEntity || fd(e)) return;
+        String state = state(e, c);
+        if (state == null) return;
         for (Map.Entry<String, AnimationState> s : states(e).entrySet()) {
-            if (s.getKey().equals(c.state)) { if (!s.getValue().isStarted()) s.getValue().start(e.tickCount - into); }
+            if (s.getKey().equals(state)) { if (!s.getValue().isStarted()) s.getValue().start(e.tickCount - into); }
             else s.getValue().stop();
         }
     }
@@ -322,6 +347,46 @@ public final class MobActs {
             throw new IllegalStateException(x);
         }
         k.forceAnimationReset();
+    }
+
+    /** Qliphoth Awakening's bosses are moved by a library of its own (fdlib): an animation of theirs by its name (BossAnims' field, small letters), by reflection. */
+    private static final class FdAnims {
+        private static final String AT = "com.finderfeed.fdlib.systems.bedrock.animations.";
+        private static final Map<String, Object> ALL = new java.util.TreeMap<>();
+
+        private static Map<String, Object> all() {
+            if (ALL.isEmpty()) try {
+                for (Field f : Class.forName("com.finderfeed.fdbosses.init.BossAnims").getDeclaredFields()) {
+                    if (!Modifier.isStatic(f.getModifiers())) continue;
+                    f.setAccessible(true);
+                    if (f.get(null) instanceof java.util.function.Supplier<?> s && Class.forName(AT + "Animation").isInstance(s.get())) ALL.put(f.getName().toLowerCase(java.util.Locale.ROOT), s.get());
+                }
+            } catch (ReflectiveOperationException x) {
+                throw new IllegalStateException(x);
+            }
+            return ALL;
+        }
+
+        static Map<String, Double> lengths() {
+            Map<String, Double> m = new java.util.TreeMap<>();
+            all().forEach((n, a) -> { try { m.put(n, ((Number) a.getClass().getMethod("getAnimTime").invoke(a)).doubleValue()); } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); } });
+            return m;
+        }
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static void play(Entity e, @Nullable String name, boolean loop) {
+            try {
+                Object system = e.getClass().getMethod("getAnimationSystem").invoke(e);
+                Class<?> ticker = Class.forName(AT + "animation_system.AnimationTicker"), mode = Class.forName(AT + "Animation$LoopMode"), animation = Class.forName(AT + "Animation");
+                ((Map<?, ?>) system.getClass().getMethod("getTickers").invoke(system)).clear();
+                if (name == null || !all().containsKey(name)) return;
+                Object b = ticker.getMethod("builder", animation).invoke(null, all().get(name));
+                b.getClass().getMethod("setLoopMode", mode).invoke(b, Enum.valueOf((Class) mode, loop ? "LOOP" : "HOLD_ON_LAST_FRAME"));
+                system.getClass().getMethod("startAnimation", String.class, ticker).invoke(system, "MAIN", b.getClass().getMethod("build").invoke(b));
+            } catch (ReflectiveOperationException x) {
+                throw new IllegalStateException(x);
+            }
+        }
     }
 
     /** The last of its controllers: what it plays is laid over the others'. */
@@ -350,10 +415,18 @@ public final class MobActs {
     /** The GeckoLib animations it has, by name, with their lengths in ticks. */
     public static Map<String, Double> animations(Entity e) {
         Map<String, Double> m = new java.util.TreeMap<>();
+        if (fd(e)) return FdAnims.lengths();
         if (!(e instanceof GeoEntity g)) return m;
-        var model = RenderUtils.getGeoModelForEntity(e);
-        if (model == null) return m;
-        @SuppressWarnings({"unchecked", "rawtypes"}) var baked = GeckoLibCache.getBakedAnimations().get(((software.bernie.geckolib.model.GeoModel) model).getAnimationResource(g));
+        ResourceLocation at;
+        try {
+            var model = RenderUtils.getGeoModelForEntity(e);
+            if (model == null) return m;
+            @SuppressWarnings({"unchecked", "rawtypes"}) ResourceLocation r = ((software.bernie.geckolib.model.GeoModel) model).getAnimationResource(g);
+            at = r;
+        } catch (RuntimeException x) {
+            return m;        // (one that only knows its files while it draws: the Kraken's tentacle)
+        }
+        var baked = GeckoLibCache.getBakedAnimations().get(at);
         if (baked != null) for (Map.Entry<String, Animation> a : baked.animations().entrySet()) m.put(a.getKey(), a.getValue().length());
         return m;
     }
@@ -430,12 +503,19 @@ public final class MobActs {
      * finds them turned once, however often it asks; {@link #straighten} puts them back.
      */
     public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
-        List<Bend> bends = clip(id, name).bends;
-        if (bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        Clip clip = clip(id, name);
+        Runnable turned = clip.bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, clip.bends, into);
+        if (clip.pose != null) return posed(to, e, id, clip.pose, into, turned);
+        if (clip.bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        return new Turning(to, turned);
+    }
+
+    /** Its bones turned, once for each run of its own animation. */
+    private static Runnable bends(Entity e, List<Bend> bends, float into) {
         Map<String, Joint> joints = of(e);
         Map<String, float[]> left = new HashMap<>();
         LEFT.put(e, left);
-        return new Turning(to, () -> {
+        return () -> {
             // all the turns of a bone together: some have two (a pose, and what moves in it)
             Map<String, float[]> sum = new LinkedHashMap<>();
             for (Bend b : bends) {
@@ -453,8 +533,37 @@ public final class MobActs {
                 for (int a = 0; a < 3; a++) j.set(a, j.get(a) + add[a]);
                 left.put(bone, new float[]{j.get(0), j.get(1), j.get(2), add[0], add[1], add[2]});
             });
-        });
+        };
     }
+
+    /** Posed on its skeleton: vanilla's kind when it asks for its buffer, GeckoLib's when its bones are about to be walked; once per run of its own animation. */
+    private static MultiBufferSource.BufferSource posed(MultiBufferSource to, Entity e, String id, Pose pose, float into, Runnable turned) {
+        MultiBufferSource.BufferSource plain = to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        MobRig r = MobRig.of(e, id);
+        if (r == null) return plain;
+        boolean[] on = {false};
+        Runnable now = () -> {
+            if (on[0] && r.ours()) return;
+            on[0] = true;
+            turned.run();
+            r.read();
+            pose.at(r, into);
+            r.write();
+            hands = r.hands();
+        };
+        POSED.put(e, r);
+        if (e instanceof GeoEntity g) {
+            MobRig.Tops t = MobRig.hooked(g);
+            if (t != null) t.first = now;
+            return plain;
+        }
+        return new Turning(to, now);
+    }
+
+    /** Where the hands of the one posed last are (MobRig.hands): for the recording. */
+    @Nullable public static float[] hands;
+
+    private static final Map<Entity, MobRig> POSED = new java.util.WeakHashMap<>();
 
     /** A buffer source that does something before anything is drawn into it. */
     private static final class Turning extends MultiBufferSource.BufferSource {
@@ -481,6 +590,11 @@ public final class MobActs {
     private static final Map<Entity, Map<String, float[]>> LEFT = new java.util.WeakHashMap<>();
 
     public static void straighten(Entity e) {
+        MobRig r = POSED.remove(e);
+        if (r != null) {
+            if (e instanceof GeoEntity g) { MobRig.Tops t = MobRig.hooked(g); if (t != null) t.first = null; }
+            r.undo();
+        }
         Map<String, float[]> left = LEFT.remove(e);
         if (left == null) return;
         Map<String, Joint> joints = of(e);
