@@ -52,18 +52,10 @@ public final class Band {
 
     private record Rig(Part head, Part body, Part armR, Part foreR, Part armL, Part foreL, Part thighR, Part shinR, Part thighL, Part shinL, List<Part> face, List<Part> lips) {}
 
-    /** melvin's mouth, his skin having none: his own lip rig (OfrendaFace), the dark inside, the teeth, the tongue, the two lips and the
-     *  corners, each a box one pixel to its unit, put where the mouth's shape says. */
-    private static List<Part> lips(String n, int lip, boolean glow, int in, int teeth, int tongue) {
-        return List.of(Puppet.plain(n + "in", in, false, -1, 0, -4.58F, 1, 1, -4.3F), Puppet.plain(n + "teeth", teeth, false, -1, 0, -4.63F, 1, 1, -4.4F),
-                Puppet.plain(n + "tongue", tongue, false, -1, 0, -4.61F, 1, 1, -4.4F), Puppet.plain(n + "lipU", lip, glow, -1, -0.42F, -4.74F, 1, 0, -4.4F),
-                Puppet.plain(n + "lipL", lip, glow, -1, 0, -4.74F, 1, 0.42F, -4.4F), Puppet.plain(n + "cornR", lip, glow, -0.34F, 0, -4.7F, 0, 1, -4.4F), Puppet.plain(n + "cornL", lip, glow, 0, 0, -4.7F, 0.34F, 1, -4.4F));
-    }
-
-    /** The inside of a mouth that is painted on its skin: flat on the face, under the skin's own pixels round it. */
-    private static List<Part> inside(String n, int in, int teeth, int tongue, Part... own) {
-        List<Part> out = new ArrayList<>(List.of(Puppet.plain(n + "in", in, false, -1, 0, -4.05F, 1, 1, -3.98F), Puppet.plain(n + "teeth", teeth, false, -1, 0, -4.12F, 1, 1, -3.98F),
-                Puppet.plain(n + "tongue", tongue, false, -1, 0, -4.1F, 1, 1, -3.98F)));
+    /** A mouth: one flat opening of one colour on the face (2026-12-21, the user: "don't make lips for any of them just make it a simple
+     *  mouth"), a pixel to its unit, and the skin's own pixels that move with it. */
+    private static List<Part> mouth(String n, int in, boolean glow, Part... own) {
+        List<Part> out = new ArrayList<>(List.of(Puppet.plain(n + "in", in, glow, -1, 0, -4.05F, 1, 1, -3.98F)));
         out.addAll(List.of(own));
         return out;
     }
@@ -99,11 +91,12 @@ public final class Band {
                     limb(n + "armL", t, 32, 48, 48, 48, -2, -2, 7, 0), limb(n + "foreL", t, 32, 48, 48, 48, -2, 0, 6, 6),
                     limb(n + "thighR", t, 0, 16, 0, 32, -2, 0, 6, 0), limb(n + "shinR", t, 0, 16, 0, 32, -2, 0, 6, 6),
                     limb(n + "thighL", t, 16, 48, 0, 48, -2, 0, 6, 0), limb(n + "shinL", t, 16, 48, 0, 48, -2, 0, 6, 6), face, switch (p) {
-                case MELVIN -> lips(n, 0xFF5A10, true, 0x1C0303, 0xFFD9A8, 0xC22818);
-                case BLIND -> inside(n, 0x2A0C10, 0xF4F0E6, 0xC8606A, Puppet.pixels(n + "lip", t, false, 3, 6, 2, 1, -4.16F));
-                case ZERO -> inside(n, 0x232523, 0xF4F0E6, 0xFF566F, Puppet.pixels(n + "tongueOut", t, false, 3, 6, 1, 2, -4.18F));
-                case MEX -> inside(n, 0x24070A, 0xFFFFFF, 0xB84A56, Puppet.pixels(n + "tache", t, false, 3, 5, 2, 1, -4.25F), Puppet.pixels(n + "tacheR", t, false, 2, 6, 1, 1, -4.25F),
-                        Puppet.pixels(n + "tacheL", t, false, 5, 6, 1, 1, -4.25F), Puppet.pixels(n + "chin", t, false, 2, 7, 4, 1, -4.2F), Puppet.plain(n + "lipL", 0x5E3522, false, -1, 0, -4.16F, 1, 0.34F, -3.98F));
+                // lit like his eyes
+                case MELVIN -> mouth(n, 0xFF4A00, true);
+                case BLIND -> mouth(n, 0x4A1A1C, false, Puppet.pixels(n + "line", t, false, 3, 6, 2, 1, -4.03F));
+                case ZERO -> mouth(n, 0x232523, false, Puppet.pixels(n + "tongueOut", t, false, 3, 6, 1, 2, -4.18F));
+                case MEX -> mouth(n, 0x6E1E22, false, Puppet.pixels(n + "tache", t, false, 3, 5, 2, 1, -4.25F), Puppet.pixels(n + "tacheR", t, false, 2, 6, 1, 1, -4.25F),
+                        Puppet.pixels(n + "tacheL", t, false, 5, 6, 1, 1, -4.25F), Puppet.pixels(n + "chin", t, false, 2, 7, 4, 1, -4.2F));
             }));
         }
     }
@@ -205,38 +198,30 @@ public final class Band {
         out.add(new Placed(part, new Matrix4f(head).translate(ax + dx, ay + dy, 0).rotateZ(rad(turn)).scale(sx, sy, 1).translate(-ax, -ay, 0)));
     }
 
-    /** The inside of an open mouth from {@code top} to {@code low}: dark, the upper teeth, the tongue. */
-    private static void inside(List<Placed> out, Matrix4f head, Rig r, float half, float top, float low, float teeth, float tongue) {
-        if (low - top < 0.04F) return;
-        out.add(new Placed(r.lips.get(0), new Matrix4f(head).translate(0, top, 0).scale(half, low - top, 1)));
-        if (teeth > 0.04F) out.add(new Placed(r.lips.get(1), new Matrix4f(head).translate(0, top, 0).scale(half * 0.9F, Math.min(teeth, low - top), 1)));
-        if (tongue > 0.04F) out.add(new Placed(r.lips.get(2), new Matrix4f(head).translate(0, low - tongue, 0).scale(half * 0.6F, tongue, 1)));
+    /** The mouth open from {@code top} to {@code low}. */
+    private static void open(List<Placed> out, Matrix4f head, Rig r, float half, float top, float low) {
+        if (low - top > 0.06F) out.add(new Placed(r.lips.get(0), new Matrix4f(head).translate(0, top, 0).scale(half, low - top, 1)));
     }
 
     /**
      * Their faces (2026-12-21, the user: "look at their skins each deeply"): the mouth, the eyes and the brows painted on each skin are what
-     * moves, in his mouth's shapes; only melvin has a mouth put on him.
+     * moves, in his mouth's shapes; melvin, whose skin has no mouth, has one only while it is open.
      */
     private static void face(List<Placed> out, Matrix4f head, P p, Rig r, B b) {
         float[] l = b.lips != null ? b.lips : new float[]{2.1F * b.mouth, 1.05F, b.mouth > 0.15F ? 1 : 0, 0};
         float up = Math.max(0, b.brow), down = Math.max(0, -b.brow), lid = Math.max(0, 1 - b.shut);
-        float teeth = 0.5F * l[2] * Mth.clamp(l[0], 0, 1), tongue = 0.55F * l[3] * Mth.clamp(l[0] - 0.5F, 0, 1);
         switch (p) {
             case MELVIN -> {
-                float open = Math.min(l[0] * 0.8F, 2.1F), half = 1.5F * l[1], top = -2.9F - 0.12F * open, low = top + open;
-                inside(out, head, r, half, top, low, 1.1F * teeth, 1.1F * tongue);
-                out.add(new Placed(r.lips.get(3), new Matrix4f(head).translate(0, top, 0).scale(half + 0.3F, 1, 1)));
-                out.add(new Placed(r.lips.get(4), new Matrix4f(head).translate(0, low, 0).scale(half + 0.15F - 0.1F * open, 1, 1)));
-                if (open > 0.1F) for (int i = 0; i < 2; i++) out.add(new Placed(r.lips.get(5 + i), new Matrix4f(head).translate(i == 0 ? -half : half, top, 0).scale(1, open, 1)));
+                float open = Math.min(l[0] * 0.62F, 1.7F);
+                open(out, head, r, l[1], -2.3F - 0.5F * open, -2.3F + 0.5F * open);
                 // two lights: shut they are two lines, thrown wide on the big notes, slanted when he means it
                 for (int i = 0; i < 2; i++) put(out, r.face.get(i), head, i == 0 ? -2 : 2, -4.5F, 0, 0, 1, Math.max(0.14F, lid * (1 + 0.5F * up)), (i == 0 ? 9 : -9) * down);
             }
             case BLIND -> {
-                // the collar stands in front of the chin: the mouth opens up from it, its painted line the upper lip
-                float open = Math.min(l[0] * 0.72F, 2F), half = l[1] + 0.12F * open, low = -0.95F, top = low - open;
-                inside(out, head, r, half, top, low, teeth, tongue);
-                float thin = Mth.lerp(Mth.clamp(open * 2, 0, 1), 1, 0.42F);
-                put(out, r.lips.get(3), head, 0, -1, 0, open > 0.04F ? top + 1 : 0, half, thin, 0);
+                // the collar stands in front of the chin: the mouth opens up from it, over the line painted there
+                float open = Math.min(l[0] * 0.72F, 2F);
+                put(out, r.lips.get(1), head, 0, -1, 0, 0, 1, 1, 0);
+                open(out, head, r, l[1] + 0.12F * open, -0.95F - open, -0.95F);
                 // one eye: the other is shut on his skin, and stays shut
                 if (lid > 0.08F) put(out, r.face.get(0), head, 2, -3, 0, 0, 1, lid * (1 + 0.3F * up), 0);
                 for (int i = 0; i < 2; i++) put(out, r.face.get(1 + i), head, i == 0 ? -2 : 2, -4.5F, 0, -0.7F * up + 0.25F * b.shut, 1, 1, (i == 0 ? 14 : -14) * down);
@@ -245,19 +230,18 @@ public final class Band {
                 // open as painted, the tongue out at the side; singing, it shuts on the tongue and opens past where it was
                 float high = Mth.lerp(b.sung, 3 + 0.5F * (b.lips == null ? b.mouth : 0), 0.7F + Math.min(2.9F, l[0] * 1.15F)), half = Mth.lerp(b.sung, 1, 1.12F * l[1]);
                 float top = -Math.max(3, high), low = top + high, hang = 0.95F * Mth.clamp((2.8F - high) / 1.4F, 0, 1), from = Math.max(top + 0.4F, low - 2);
-                inside(out, head, r, half, top, low, b.sung * teeth, 0);
-                put(out, r.lips.get(3), head, -1, -2, 1 - half, from + 2, half, (low + hang - from) / 2, 0);
+                open(out, head, r, half, top, low);
+                put(out, r.lips.get(1), head, -1, -2, 1 - half, from + 2, half, (low + hang - from) / 2, 0);
                 for (int i = 0; i < 2; i++) put(out, r.face.get(i), head, i == 0 ? -2.5F : 2.5F, -3, 0, 0, 1, Math.max(0.1F, lid * (1 + 0.22F * up)), 0);
             }
             case MEX -> {
                 // between the moustache and the beard: the one lifts, the other drops with the jaw
-                float open = Math.min(l[0] * 0.82F, 2.2F), half = l[1], top = -1.5F - 0.45F * open, low = top + open, lift = Math.max(0, -2 - top), jaw = Math.max(0, low + 0.3F + 1) * Mth.clamp(open * 3, 0, 1);
-                inside(out, head, r, half, top, low, teeth, tongue);
-                if (open > 0.1F) out.add(new Placed(r.lips.get(7), new Matrix4f(head).translate(0, low - 0.04F, 0).scale(half, 1, 1)));
-                put(out, r.lips.get(3), head, 0, -2, 0, -lift, 0.5F + 0.5F * half, 1, 0);
-                put(out, r.lips.get(4), head, -1, -2, 1 - half, -0.5F * lift, 1, 1 + 0.3F * open, 0);
-                put(out, r.lips.get(5), head, 1, -2, half - 1, -0.5F * lift, 1, 1 + 0.3F * open, 0);
-                put(out, r.lips.get(6), head, 0, 0, 0, jaw, 1, 1, 0);
+                float open = Math.min(l[0] * 0.82F, 2.2F), half = l[1], top = -1.5F - 0.45F * open, low = top + open, lift = Math.max(0, -2 - top), jaw = Math.max(0, low + 1) * Mth.clamp(open * 3, 0, 1);
+                open(out, head, r, half, top, low);
+                put(out, r.lips.get(1), head, 0, -2, 0, -lift, 0.5F + 0.5F * half, 1, 0);
+                put(out, r.lips.get(2), head, -1, -2, 1 - half, -0.5F * lift, 1, 1 + 0.3F * open, 0);
+                put(out, r.lips.get(3), head, 1, -2, half - 1, -0.5F * lift, 1, 1 + 0.3F * open, 0);
+                put(out, r.lips.get(4), head, 0, 0, 0, jaw, 1, 1, 0);
                 if (lid > 0.08F) for (int i = 0; i < 2; i++) put(out, r.face.get(i), head, i == 0 ? -2 : 2, -3.15F, 0, 0, 1, lid * (1 + 0.15F * up), 0);
                 for (int i = 0; i < 2; i++) put(out, r.face.get(2 + i), head, i == 0 ? -2 : 2, -4.5F, 0, -0.7F * up, 1, 1, (i == 0 ? 14 : -14) * down);
             }
