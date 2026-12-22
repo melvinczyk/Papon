@@ -278,7 +278,7 @@ final class ShowCamera {
         add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(8.8, 2.4 + Y, 578.4, v(4.6, 1.5, 574.0), 46F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
         // bowling
         add(STRIKE - 16, "troll", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(19.6, 1.7, 590.4), v(22.6 - 1.2 * Cam.ease(k), 1.3, 585.2), 48F), t, 1.5F, 0.8F), t -> List.of(one("troll", t, 0.6)));
-        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.6, 1.25, 587.4), v(12.4, 1.5, 585.0), 52F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
+        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.4, 1.3, 582.8), v(12.4, 1.4, 585.4), 52F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
         on(EYE4, "again", Size.FULL, "bowlder", 0.55, v(11.8, 1.6, 590.2), 40F);
         // somebody who did not fit
         add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.4, 2.7, 573.6), v(25.6, 2.7, 566.8), 44F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
@@ -286,7 +286,7 @@ final class ShowCamera {
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
-        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.9, 2.5 + Y, 580.4, v(-2.9, 2.0, 586.2), 48F, k, t), t -> t < CHICKEN4 + 36 ? List.of(one("sirok", t, 0.6)) : List.of(one("sirok", t, 0.6), wisp(Wisps.W.GREEN, t)));
+        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-2.2, 2.7 + Y, 581.5, v(-2.7, 2.0, 586.2), 54F, k, t), t -> t < CHICKEN4 + 36 ? List.of(one("sirok", t, 0.6)) : List.of(one("sirok", t, 0.6), wisp(Wisps.W.GREEN, t)));
     }
 
     // ================================================================== the bar
@@ -351,14 +351,14 @@ final class ShowCamera {
         add(HORNS5, "box", Size.MEDIUM, (c, k, t) -> live(17.0, 3.2 + Y, 579.9, v(14.2, 2.7, 573.8), 46F, k, t), t -> List.of(one("helvar", t, 0.7), one("ignis", t, 0.7)));
         horns(SOB - 2, "horns2", 30, 8, 5.2, 4.6, 42F);
         // something in all of its eyes; and somebody with a handkerchief
-        add(HANKY - 2, "sob", Size.MEDIUM, (c, k, t) -> live(16.9, 2.4 + Y, 596.2, v(20.0, 2.4, 588.6), 46F, k, t), t -> List.of(one("urghast", t, 0.6)));
+        add(HANKY - 2, "sob", Size.MEDIUM, (c, k, t) -> live(16.6, 3.6 + Y, 596.0, v(20.0, 2.7, 588.6), 46F, k, t), t -> List.of(one("urghast", t, 0.6)));
         add(RIDE4, "hanky", Size.MEDIUM, (c, k, t) -> live(24.0, 3.7 + Y, 592.6, v(19.3, 2.2, 590.0), 46F, k, t), t -> List.of(one("queen", t, 0.7), one("urghast", t, 0.6)));
         // the whole room, from the back of it; and him, bent over the solo
         move(beat(163.3), "ride", Size.WIDE, v(11.4, 5.6, 578.6), v(14.4, 5.9, 581.6), v(13.6, 3.0, 602.0), v(13.6, 3.0, 602.0), 50F, 0, t -> List.of(on(P.MELVIN, t)));
         player(CHORUS3, "solo3", Size.MEDIUM, P.BLIND, 34, 12, 3.8, 3.2, 0.6, 0.9, 0.42, 46F);
         move(SURF, "chorus3", Size.WIDE, v(13.4, 3.4, 592.4), v(13.4, 3.6, 594.2), v(13.6, 4.2, 604.0), v(13.6, 4.0, 604.0), 68F, CHORUS3, ShowCamera::all);
         // over all of their heads
-        add(TAP, "surf", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(Wisps.flamingo(u).add(-2.4, 1.7, -7.4), Wisps.flamingo(u).add(0, 0.75, 1.2), 56F), t, 1.2F, 0.8F), t -> List.of(on(P.BLIND, t)));
+        add(TAP, "surf", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(Wisps.flamingo(u).add(-3.4, 3.2, -7.0), Wisps.flamingo(u).add(0, 0.75, 1.2), 56F), t, 1.2F, 0.8F), t -> List.of(on(P.BLIND, t)));
     }
 
     // ================================================================== what everything was for

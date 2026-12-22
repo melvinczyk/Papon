@@ -78,6 +78,15 @@ public final class Room {
     /** Whether somebody too big for the door is at the window. */
     static boolean looksIn(float t) { return t > EYE4 - 20 && t >= cut(EYE4 - 2) && t < cut(CHORUS1) || t > STRAWS - 20 && t >= cut(STRAWS) && t < cut(HI4); }
 
+    /** Whoever has nothing else to do while the band plays dances (MobMoves' "party"): not in the blackout, not our own people or the ones the scene poses itself. */
+    static boolean dances(String name, String id, Act a, float t) {
+        return (t >= SONG + 8 && t < DARK4 - 1 || t >= BURST4 && t < cut(LENS)) && a.shown() && a.walk() < 0.02 && (a.anim().isEmpty() || a.anim().equals("idle"))
+                && a.at().z > FinaleSet.VENUE_Z0 && !id.startsWith("papon:") && !Bosses.rig(name);
+    }
+
+    /** From when: not all on the same foot. */
+    static float danceFrom(String name, float t) { return (t >= BURST4 ? BURST4 : SONG + 8) - Math.floorMod(name.hashCode(), 4) * 16; }
+
     /** Where the light on somebody is taken: just over their feet; the giants looking in at the window stand sunk in the ground, so at the window (the animatic's lit_from is this). */
     public static Vec3 litFrom(Vec3 at) { return at.y < Y - 4 && at.z < FinaleSet.VENUE_Z0 && at.z > FinaleSet.VENUE_Z0 - 12 ? new Vec3(at.x, Y + 2.5, FinaleSet.VENUE_Z0 - 0.5) : at.add(0, 0.5, 0); }
 
@@ -519,7 +528,7 @@ public final class Room {
         add("naga", "twilightforest:naga", "minecraft:silverfish", fit("twilightforest:naga", 1.9), 0.8, 0.8, 1.6, t -> by(t, new S(SHUT, f(13.4, 593.4), 0, ""), new S(FLINCH, f(13.4, 593.4), 0, "flinch"), new S(ANN_ZERO, f(13.4, 593.4), 0, ""), new S(BACK4, f(2.6, 596.0), -20)));
         add("lich", "twilightforest:lich", "minecraft:skeleton", 1.05F, 0.4, 0.4, 2.4, t -> by(t, new S(SHUT, f(16.0, 591.6), 0), new S(FLINCH, f(16.0, 591.6), 0, "flinch"), new S(ANN_ZERO, f(16.0, 591.6), 0)));
         add("phantom", "twilightforest:knight_phantom", "minecraft:skeleton", fit("twilightforest:knight_phantom", 2.9), 0.4, 0.4, 2.6, t -> by(t, new S(SHUT, f(5.4, 595.2), 0), new S(FLINCH, f(5.4, 595.2), 0, "flinch"), new S(ANN_ZERO, f(1.6, 591.4), 0)));
-        add("urghast", "twilightforest:ur_ghast", "minecraft:ghast", fit("twilightforest:ur_ghast", 3.4), 1.4, 1.0, 3.4, t -> { Act a = by(t, new S(SHUT, f(20.2, 588.4), 0, ""), new S(SONG), new S(HORNS5 - 2, f(20.2, 588.4), 0, ""), new S(SOB - 4, f(20.2, 588.4), 0, "sob"), new S(RIDE4, f(20.2, 588.4), 0, "")); return moved(a, a.at().add(0, 0.35 + 0.08 * Math.sin(t * 0.07), 0), a.yaw()); });
+        add("urghast", "twilightforest:ur_ghast", "minecraft:ghast", fit("twilightforest:ur_ghast", 3.4), 1.4, 1.0, 3.4, t -> { Act a = by(t, new S(SHUT, f(20.2, 588.4), 0, ""), new S(SONG), new S(HORNS5 - 2, f(20.2, 588.4), 0, ""), new S(SOB - 4, f(20.2, 588.4), 0, "sob"), new S(RIDE4, f(20.2, 588.4), 0, "")); return moved(a, a.at().add(0, 1.15 + 0.08 * Math.sin(t * 0.07), 0), a.yaw()); });
         add("alphayeti", "twilightforest:alpha_yeti", "minecraft:polar_bear", fit("twilightforest:alpha_yeti", 3.0), 0.9, 0.6, 3.0, t -> by(t, new S(SHUT, f(23.4, 591.6), 0), new S(FLINCH, f(23.4, 591.6), 0, "flinch"), new S(ANN_ZERO, f(23.4, 591.6), 0)));
         add("queen", "twilightforest:snow_queen", "minecraft:stray", 1.05F, 0.35, 0.35, 2.4, t -> by(t, new S(SHUT, f(18.4, 595.4), 0), new S(FLINCH, f(18.4, 595.4), 0, "flinch"), new S(ANN_ZERO, f(18.4, 595.4), 0), new S(HORNS5 - 2, f(14.8, 590.2), 0), new S(HANKY - 2, f(18.6, 591.9), -155, "offer"), new S(RIDE4, f(18.4, 595.4), 0)));
         add("hydra", "twilightforest:hydra", "minecraft:ravager", fit("twilightforest:hydra", 2.9), 1.6, 2.4, 3.0, t -> by(t, new S(SHUT, HYDRA_HOME, 0, ""), new S(FLINCH, HYDRA_HOME, 0, "flinch"), new S(ANN_ZERO, HYDRA_HOME, 0, ""), new S(HYDRA4, HYDRA_AT, 0, "drink"), new S(CHICKEN4, HYDRA_HOME, 0, "")));
