@@ -48,7 +48,9 @@ import java.util.regex.Pattern;
 @Mod.EventBusSubscriber(modid = "papon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MobCapture {
     private static final String LIST = System.getProperty("papon.mobcapture", "");
-    private static final int STEP = 2;
+    /** A frame every so many ticks: every other one; every one of those that move fast and far. */
+    private static final java.util.Set<String> FAST = java.util.Set.of("block_factorys_bosses:sandworm", "block_factorys_bosses:yeti");
+    private static int step(String id) { return FAST.contains(id) ? 1 : 2; }
     private static final Pattern TEXTURE = Pattern.compile("texture\\[Optional\\[([a-z0-9_.\\-]+:[a-z0-9_./\\-]+)\\]");
     private static int wait = 60;
     private static boolean done;
@@ -153,7 +155,7 @@ public final class MobCapture {
                 face(en);
                 if (en instanceof LivingEntity le && k.walk() == 0) le.walkAnimation.setSpeed(0F);
                 en.setDeltaMovement(0, 0, k.walk() > 0 ? 0.12 : 0);
-                if (Math.floorMod(f, STEP) == 0) { List<Layer> l = frame(d, en, id, clip, f + (k.loop() ? 0 : lead)); if (f >= 0) { frames.add(l); if (MobActs.seat != null) seat.add(java.util.Arrays.toString(MobActs.seat)); } }
+                if (Math.floorMod(f, step(id)) == 0) { List<Layer> l = frame(d, en, id, clip, f + (k.loop() ? 0 : lead)); if (f >= 0) { frames.add(l); if (MobActs.seat != null) seat.add(java.util.Arrays.toString(MobActs.seat)); } }
             }
             clips.put(clip, frames);
             if (!seat.isEmpty()) seats.append(seats.length() == 0 ? "" : ",").append('"').append(clip).append("\":").append(seat);
@@ -204,7 +206,7 @@ public final class MobCapture {
 
     private static String write(Minecraft mc, String id, Entity en, Map<String, List<List<Layer>>> clips, Map<String, MobActs.Clip> all, Path dir) throws IOException {
         StringBuilder js = new StringBuilder("{\"id\":\"").append(id).append("\",\"height\":").append(en.getBbHeight()).append(",\"width\":")
-                .append(en.getBbWidth()).append(",\"hold\":[").append(String.join(",", clips.keySet().stream().filter(k -> !all.get(k).loop()).map(k -> "\"" + k + "\"").toList())).append("]").append(",\"step\":").append(STEP).append(",\"clips\":{");
+                .append(en.getBbWidth()).append(",\"hold\":[").append(String.join(",", clips.keySet().stream().filter(k -> !all.get(k).loop()).map(k -> "\"" + k + "\"").toList())).append("]").append(",\"step\":").append(step(id)).append(",\"clips\":{");
         int textures = 0, quads = 0;
         Map<ResourceLocation, String> saved = new LinkedHashMap<>();
         try (OutputStream o = Files.newOutputStream(dir.resolve("frames.bin")); DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(o))) {

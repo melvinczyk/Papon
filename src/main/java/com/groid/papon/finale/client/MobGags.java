@@ -169,36 +169,56 @@ final class MobGags {
         return m;
     }
 
-    /** {@code open}: its mouth, degrees; {@code sway}: from the root up, degrees; {@code late}: where the swaying is in its round. */
-    private static void worm(MobRig r, float[] bend, float open, float roll, float yaw) {
-        r.petals("body1", "head", open, MOUTH);
-        for (int i = 5; i >= 0; i--) r.turn(WORM[i], bend[i], yaw, roll);
+    /** All of it at a moment: its spine's bends (body5 to the head), rolls and yaws, degrees; and how far its mouth is open. */
+    private interface Worm { float[] at(float t); }
+
+    private static float[] worm(float[] bend, float open, float roll, float yaw) {
+        float[] w = new float[19];
+        for (int i = 0; i < 6; i++) { w[i] = bend[i]; w[6 + i] = roll; w[12 + i] = yaw; }
+        w[18] = open;
+        return w;
+    }
+
+    /** A motion of it as a pose: what is further up it comes later, like a rope's end; and out of the motion before ({@code was}, from its tick {@code left} on) over {@code in} ticks, so that nothing jumps where one ends and the next begins. */
+    private static Pose flows(Worm now, Worm was, float left, float in) {
+        return (r, t) -> {
+            float[] w = new float[19];
+            for (int i = 0; i < 6; i++) {
+                float u = t - 0.4F * i, k = was == null ? 1 : ease(t, 0, in);
+                float[] a = now.at(u), b = k < 1 ? was.at(left + u) : a;
+                for (int n = i; n < 18; n += 6) w[n] = b[n] + k * (a[n] - b[n]);
+                if (i == 0) { a = now.at(t); b = k < 1 ? was.at(left + t) : a; w[18] = b[18] + k * (a[18] - b[18]); }
+            }
+            r.petals("body1", "head", w[18], MOUTH);
+            for (int i = 5; i >= 0; i--) r.turn(WORM[i], w[i], w[12 + i], w[6 + i]);
+        };
     }
 
     private static Pose[] sirok() {
-        return new Pose[]{
-                (r, t) -> {
-                    float up = ease(t, 0, 11), down = snap(t, 16, 23), out = ease(t, 27, 37), u = up * (1 - down), d = down * (1 - out);
-                    // what it has taken goes down it: a shudder from the head to the floor
-                    float open = 58 * ease(t, 4, 14) * (1 - ease(t, 22.5F, 25)) + 10 * hill(t, 6, 0) * ease(t, 26, 28) * (1 - ease(t, 36, 40));
-                    worm(r, mix(REAR, u + 0.35F * out * (1 - ease(t, 39, 46)), TABLE, d), open, 0, 0);
-                    for (int i = 0; i < 6; i++) { float g = Math.max(0, 1 - Math.abs(t - 28 - 2.6F * (5 - i)) / 3.2F); r.turn(WORM[i], 7 * g, 0, 6 * g * (i % 2 == 0 ? 1 : -1)); }
-                },
-                (r, t) -> {
-                    float s = sin(t, 40, 0), b = sin(t, 40, 0.2F);
-                    worm(r, mix(REAR, 0.35F + 0.12F * b, GLUM, 0.15F), 5 + 5 * hill(t, 20, 0), 2.6F * s, 1.2F * b);
-                    r.turn("head", 4 * hill(t, 20, 0.2F), 0, 12 * sin(t, 40, -0.12F));
-                },
-                (r, t) -> {
-                    // (the blow: over with it and away from him, at once)
-                    float hit = ease(t, -1, 1.5F) * (1 - ease(t, 3, 8)), heave = ease(t, 3, 8) * (1 - ease(t, 8, 12)), v = ease(t, 7, 12) * (1 - ease(t, 30, 38)), sag = ease(t, 32, 44), j = v * sin(t, 4, 0);
-                    worm(r, mix(REAR, 0.75F * heave, TABLE, 0.35F * hit, OVER, v * (1 + 0.25F * sin(t, 5, 0)), GLUM, 0.7F * sag), 62 * ease(t, 5, 10) * (1 - ease(t, 30, 37)) + 24 * hit + 5 * j + 6 * sag, 1.6F * j + 5 * hit, 1.4F * v * sin(t, 5, 0.3F));
-                },
-                (r, t) -> {
-                    float s = sin(t, 60, 0), b = sin(t, 30, 0);
-                    worm(r, mix(GLUM, 1 + 0.08F * b), 6 + 3 * b, 1.2F * s, 0.8F * s);
-                    r.turn("head", 3 * b, 0, 7 * swap(t, 60, 0.1F));
-                }};
+        Worm gulp = t -> {
+            // up; down on the table with its whole weight, there at 20, and a little further than it meant to
+            float up = ease(t, 0, 12), down = ease(t, 12, 20.5F), out = ease(t, 27, 39), u = up * (1 - down), d = down * (1 - out) + 0.07F * ease(t, 18, 21) * (1 - ease(t, 21, 26));
+            // what it has taken goes down it: a shudder from the head to the floor
+            float open = 58 * ease(t, 3, 14) * (1 - ease(t, 21.5F, 26)) + 10 * hill(t, 6, 0) * ease(t, 26, 29) * (1 - ease(t, 35, 40));
+            float[] w = worm(mix(REAR, u + 0.35F * out, TABLE, d), open, 0, 0);
+            for (int i = 0; i < 6; i++) { float g = Math.max(0, 1 - Math.abs(t - 28 - 3 * (5 - i)) / 4.5F); g = g * g * (3 - 2 * g); w[i] += 7 * g; w[6 + i] += 6 * g * (i % 2 == 0 ? 1 : -1); }
+            return w;
+        }, stuffed = t -> {
+            float s = sin(t, 40, 0), b = sin(t, 40, 0.2F);
+            float[] w = worm(mix(REAR, 0.35F + 0.12F * b, GLUM, 0.15F), 5 + 5 * hill(t, 20, 0), 2.6F * s, 1.2F * b);
+            w[5] += 4 * hill(t, 20, 0.2F); w[11] += 12 * sin(t, 40, -0.12F);
+            return w;
+        }, hurl = t -> {
+            // (the blow: over with it and away from him, at once)
+            float hit = ease(t, -1, 2) * (1 - ease(t, 3, 9)), heave = ease(t, 3, 8.5F) * (1 - ease(t, 8, 14)), v = ease(t, 7, 14) * (1 - ease(t, 29, 40)), sag = ease(t, 31, 46), j = v * sin(t, 6, 0);
+            return worm(mix(REAR, 0.75F * heave, TABLE, 0.35F * hit, OVER, v * (1 + 0.2F * sin(t, 8, 0)), GLUM, sag), 62 * ease(t, 4, 10) * (1 - ease(t, 30, 39)) + 24 * hit + 4 * j + 6 * sag, 1.4F * j + 5 * hit, 1.2F * v * sin(t, 8, 0.3F));
+        }, glum = t -> {
+            float s = sin(t, 60, 0), b = sin(t, 30, 0);
+            float[] w = worm(mix(GLUM, 1 + 0.08F * b), 6 + 3 * b, 1.2F * s, 0.8F * s);
+            w[5] += 3 * b; w[11] += 7 * sin(t, 60, 0.1F);
+            return w;
+        };
+        return new Pose[]{flows(gulp, null, 0, 0), flows(stuffed, gulp, 48, 12), flows(hurl, stuffed, 24, 3), flows(glum, hurl, 44, 14)};
     }
 
     // ------------------------------------------------------------------
@@ -266,7 +286,7 @@ final class MobGags {
             tail(r, t, 14, 40);
         }));
         Pose[] w = sirok();
-        put(to, "block_factorys_bosses:sandworm", "gulp", once(46, w[0]), "stuffed", loop(40, w[1]), "hurl", once(44, w[2]), "glum", loop(60, w[3]));
+        put(to, "block_factorys_bosses:sandworm", "gulp", once(52, w[0]), "stuffed", once(30, w[1]), "hurl", once(48, w[2]), "glum", once(34, w[3]));
         // there, there; and then he cannot help it
         put(to, "twilightforest:alpha_yeti",
                 "patback", loop(20, (r, t) -> {

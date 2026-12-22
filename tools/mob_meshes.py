@@ -233,10 +233,11 @@ def kinds(s):
 
 
 def alike(a, b):
-    """What is the same in two frames: (kind, from, to, from there, to there) of every run of quads that is as long in both, gone no further than a limb does in a tenth of a second."""
+    """What is the same in two frames: (kind, from, to, from there, to there) of every run of quads that is as long in both, gone no further than a limb does in a tenth of a second
+    (by how big it is drawn, not only by its hitbox: the sandworm is 14 blocks of worm on one of 2.5, and every quick move of it fell back to the nearest frame, ten a second)."""
     seen, k = a.mob.__dict__.setdefault('alike', {}), (a.a, b.a)
     if k not in seen:
-        x, y, far = kinds(a), kinds(b), max(1.5, 0.6 * a.mob.height)
+        x, y, far = kinds(a), kinds(b), max(1.5, 0.6 * a.mob.height, 0.5 * a.mob.reach)
         seen[k] = [(n, *r, *y[n]) for n, r in x.items() if n in y and r[1] - r[0] == y[n][1] - y[n][0]
                    and (a is b or np.abs(a.at('P')[r[0]:r[1]] - b.at('P')[y[n][0]:y[n][1]]).max() < far)]
     return seen[k]
