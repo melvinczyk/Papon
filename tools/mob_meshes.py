@@ -9,6 +9,7 @@ entity's own frame (feet at 0, facing yaw 0 = +Z, as the game draws it), placed 
     python3.11 tools/mob_meshes.py acts out.png         every named act of theirs (client/MobActs), at its middle
     python3.11 tools/mob_meshes.py sizes                every captured mob's drawn size -> finale/MobSizes.java (the simulator's bodies)
 """
+import hashlib
 import json
 import math
 import os
@@ -121,7 +122,10 @@ class Mob:
             tmp = '%s.%s.%d.npy' % (base, f, os.getpid())
             np.save(tmp, a.astype(np.int64) if f in 'TM' else a)
             os.replace(tmp, '%s.%s.npy' % (base, f))
-        self.meta = {'stamp': stamp, 'spans': spans, 'reach': float(np.sqrt((data[0].reshape(-1, 3) ** 2).sum(1).max())) if n else 0.0}
+        sig = hashlib.sha1(raw.tobytes() + json.dumps(m, sort_keys=True).encode())       # what it is, whenever it was recorded
+        for name in names:
+            sig.update(imgs[name].tobytes())
+        self.meta = {'stamp': stamp, 'sig': sig.hexdigest(), 'spans': spans, 'reach': float(np.sqrt((data[0].reshape(-1, 3) ** 2).sum(1).max())) if n else 0.0}
         json.dump(self.meta, open(base + '.json', 'w'))
 
     def quads(self, clip, ticks):

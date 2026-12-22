@@ -117,7 +117,10 @@ def polygon(pc, pa, q, qa, md, off, tw, th, data, focal, color, depth):
                 if l2 < -1e-6:
                     continue
                 a0, a1, a2 = l0 * w0, l1 * w1, l2 * w2
-                z = 1 / (a0 + a1 + a2)
+                z = a0 + a1 + a2
+                if z * depth[yy, xx] < 0.999:          # well behind what is there: no need of the exact depth
+                    continue
+                z = 1 / z
                 if z >= depth[yy, xx] * 0.99999:       # the far side of a flat plane never fights its near side
                     continue
                 a0, a1, a2 = a0 * z, a1 * z, a2 * z

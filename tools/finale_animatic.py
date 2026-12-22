@@ -147,6 +147,17 @@ class Heard(Frames):
         return self.got[j]
 
 
+@functools.lru_cache(4096)
+def wide(font, text):
+    """How wide a text is (PIL works it out letter by letter, and every line is measured again every frame)."""
+    return font.getlength(text)
+
+
+@functools.lru_cache(256)
+def impact(px):
+    return ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', px)
+
+
 def load_timeline():
     """The simulator's timeline: act1_timeline.json and its frames in chunks (act1_frames_<k>.json)."""
     tl = json.load(open(TIMELINE))
@@ -631,6 +642,7 @@ class Rig:
             mb = np.array([self.index[n] for n in m['bones']], np.int64)[np.array(m['joints'], np.int64)[0::2]]
             P0, UV, bone = list(pos[idx]), list((uv * [tx.shape[1], tx.shape[0]])[idx]), list(mb[idx[:, 0]])
         self.P0, self.UV, self.bone = np.array(P0), np.array(UV), np.array(bone, np.int64)
+        self.reach = 1.5 * float(np.sqrt((self.P0.reshape(-1, 3) ** 2).sum(1).max())) / 16       # with its doors open and to spare
         self.anims = json.load(open(os.path.join(ASSETS, 'animations/entity/%s.animation.json' % anims)))['animations']
         self.prefix, self.clips = 'animation.%s.' % anims, {}
 
@@ -736,6 +748,15 @@ class Poses:
         return None
 
 
+    def raw(self, t):
+        """Everything of a moment's poses, as kept."""
+        if not hasattr(self, 'ends'):
+            offs = sorted(o for o, _ in self.frames.values()) + [len(self.bin)]
+            self.ends = dict(zip(offs, offs[1:]))
+        off = self.frames.get(round(t * 2), (None,))[0]
+        return b'' if off is None else self.bin[off:self.ends[off]].tobytes()
+
+
 def load_poses():
     try:
         return Poses()
@@ -806,7 +827,7 @@ class Canvas:
 
     def quads(self, P, UV, tid, rgb, mode=R.OPAQUE, alpha=1.0):
         n = len(P)
-        if not n:
+        if not n or n > 64 and R.unseen(R.box_of(P), self.cam, self.wall, self.W, self.H):
             return
         tid = np.full(n, tid, np.int64) if np.ndim(tid) == 0 else tid
         rgb = np.ascontiguousarray(np.broadcast_to(rgb if np.ndim(rgb) == 3 else np.asarray(rgb)[..., None, :], (n, 4, 3)), float)
@@ -958,6 +979,7 @@ class Scene:
             self.meshes.setdefault(n, Mesh(n, a))
         if tl.get('skyline'):
             self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
+        self.used = set()                    # (kind, name) of what the frames drew since it was last emptied (Cuts)
         self.mob_tex = {k: a.add('mob/' + k, Tex.vanilla('assets/minecraft/textures/entity/%s.png' % v)) for k, v in
                         (('creeper', 'creeper/creeper'), ('enderman', 'enderman/enderman'), ('zombie', 'zombie/zombie'), ('slime', 'slime/slime'),
                          ('cave_spider', 'spider/cave_spider'), ('piglin', 'piglin/piglin'))}
@@ -1021,11 +1043,11 @@ class Scene:
             font = self.bubble_font(max(6, int(size)))
             rows = ['']
             for w in self.lang.get(q['key'], q['key']).split(' '):
-                if rows[-1] and not tag and font.getlength(rows[-1] + ' ' + w) > W * 0.34:
+                if rows[-1] and not tag and wide(font, rows[-1] + ' ' + w) > W * 0.34:
                     rows.append('')
                 rows[-1] = (rows[-1] + ' ' + w).strip()
             gap, pad, tail = size * 10 / 9, size * (2 if tag else 5) / 9, 0 if tag else size * 5 / 9
-            bw, bh = max(font.getlength(x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
+            bw, bh = max(wide(font, x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
             x, y, m = (px + 1) / 2 * W, (1 - py) / 2 * H, H * 0.03
             left, top = max(m, min(W - m - bw, x - bw / 2)), max(H * 0.11, min(H * 0.86 - bh, y - bh - tail))
             col = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in q['colors']]
@@ -1048,18 +1070,18 @@ class Scene:
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
         W, H, rows = self.W, self.H, [who]
         for w in text.split(' '):
-            if d.textlength(rows[-1] + w, font=self.font) > W * 0.86:
+            if wide(self.font, rows[-1] + w) > W * 0.86:
                 rows.append('')
             rows[-1] += w + ' '
         rows = [r.rstrip() for r in rows]
-        gap, tw = H // 18, max(d.textlength(r, font=self.font) for r in rows)
+        gap, tw = H // 18, max(wide(self.font, r) for r in rows)
         y = H - H // 7 - gap * (len(rows) - 1)
         d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + gap * (len(rows) - 1) + H // 36 + 6), fill=(0, 0, 0))
         for i, r in enumerate(rows):
-            x = W / 2 - d.textlength(r, font=self.font) / 2
+            x = W / 2 - wide(self.font, r) / 2
             if i == 0:
                 d.text((x, y), who, fill=rgb, font=self.font, anchor='lm')
-                x += d.textlength(who, font=self.font)
+                x += wide(self.font, who)
                 r = r[len(who):]
             d.text((x, y + gap * i), r, fill=(255, 255, 255), font=self.font, anchor='lm')
 
@@ -1113,6 +1135,7 @@ class Scene:
             tint = np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0 * d['light']
             mode, alpha, at = R.OPAQUE if d['alpha'] > 0.99 else R.BLENDZ, float(d['alpha']), d['at']
             for m in d['parts']:
+                self.used.add(('part', m[0]))
                 P, UV, tid, rgb, glow, dark, box = self.parts[m[0]]
                 B = np.array(m[1:], float).reshape(3, 4)
                 A = B.copy()
@@ -1124,6 +1147,7 @@ class Scene:
 
     def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=WHITE, dim=None, neon=False):
         mesh = self.meshes[name]
+        self.used.add(('mesh', name))
         if cv.unseen(mesh.box, m):
             return
         base = light_rgb(np.array([level]))[0]
@@ -1144,6 +1168,8 @@ class Scene:
         pose = self.van_pose if t < c['door'] else self.van.pose('door_open', (t - c['door']) / 20) if t < shut else self.van.pose('door_close', (t - shut) / 20)
         k = v.get('form', 1)
         if k <= 0:
+            return
+        if not cv.sees(v['at'], self.van.reach * v.get('scale', 1)):
             return
         # his summoned ghost of it (OfrendaScript.VAN_TINT, full bright): squashed up from nothing as CaravanRenderer.preRender draws it
         P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ Rx(v.get('pitch', 0)) @ Rz(v.get('roll', 0)) @ S(v.get('scale', 1)) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
@@ -1227,6 +1253,7 @@ class Scene:
             if real is not None and x.get('anim') != 'horn':
                 # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
                 mob = real.quads(x['anim'] if x.get('anim') in real.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
+                self.used.add(('mob', x['id']))
                 A = placed_at(at, -yaw, x.get('pitch', 0), -x.get('roll', 0), k)
                 if len(mob.at('M')) and not cv.unseen(mob.box(), A):
                     P, UV, tid, C, mode = mob
@@ -1440,12 +1467,12 @@ class Scene:
         if ti:                                # OfrendaScript.title: a player's name, slammed on over the lower left
             name, part, al, since = ti
             k = 1 + 0.5 * max(0, 1 - since / 4) ** 2
-            big = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(12, int(H / 7.2 * k)))
-            sm = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(8, H // 20))
+            big = impact(max(12, int(H / 7.2 * k)))
+            sm = impact(max(8, H // 20))
             lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
             ld = ImageDraw.Draw(lay)
             x, y = W // 14 - int(W * 0.05 * max(0, 1 - since / 5)), int(H * 0.80)
-            w = ld.textlength(name, font=big)
+            w = wide(big, name)
             ld.rectangle((0, y - H // 11, x + w + H // 16, y + H // 11), fill=(10, 8, 14, int(150 * al)))
             ld.rectangle((0, y + H // 11, x + w + H // 16, y + H // 11 + max(2, H // 120)), fill=(255, 196, 60, int(255 * al)))
             ld.text((x, y), name, font=big, fill=(255, 255, 255, int(255 * al)), anchor='lm')
@@ -1579,6 +1606,129 @@ def _render(n):
     return _scene.frame(_scene.tl['frames'][n]).tobytes()
 
 
+# ---------------------------------------------------------------- the film in pieces, each kept while nothing in it changes
+
+
+def file_sig(*paths):
+    return [hashlib.sha1(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else '' for p in paths]
+
+
+class Cuts:
+    """The film a take at a time (long ones in parts): each piece is drawn and encoded by one worker, straight into its own file in
+    build/finale/cache/cuts, and kept. A piece is drawn again only when something in it changed: its frames and poses, the lines and words over
+    it, the set, the meshes, puppets and mobs it shows, this script or its modules, the size, rate and quality asked for."""
+
+    DIR, KEEP, LONG = os.path.join(OUT, 'cache', 'cuts'), 3e9, 8 * 20       # bytes kept; the longest piece in ticks
+
+    def __init__(self, scene, tl, fps, crf, fresh=False):
+        self.s, self.tl, self.fps, self.crf, self.fresh, self.sigs = scene, tl, fps, crf, fresh or scene.poses is None, {}
+        os.makedirs(self.DIR, exist_ok=True)
+        here = os.path.dirname(os.path.abspath(__file__))
+        rigs = ['%s/entity/%s' % (d, n) for d, ns in (('geo', ('finale_ghost.geo.json', 'finale_mourner.geo.json', 'mariachi.geo.json', 'caravan.geo.json')),
+                ('animations', ('papon_finale.animation.json', 'papon_mourner.animation.json', 'mariachi.animation.json', 'caravan.animation.json')),
+                ('textures', ('finale_ghost.png', 'finale_mourner.png', 'mariachi.png', 'caravan.png', 'caravan_lamps.png'))) for n in ns]
+        still = {k: tl.get(k) for k in ('anchors', 'photos', 'skyline', 'look', 'cues', 'rate')}
+        base = {k: v for k, v in tl.get('base', {}).items()}
+        self.same = json.dumps([scene.W, scene.H, scene.aa, scene.clean, fps, crf, still, base, tl['cast'] if 'cast' in tl else 0, scene.lang['cine.papon.finale.days_later'],
+                                hashlib.sha1(b''.join(np.ascontiguousarray(a).tobytes() for k in ('opaque', 'blend') for a in scene.set[k])).hexdigest(),
+                                file_sig(*(os.path.join(here, f) for f in ('finale_animatic.py', 'finale_raster.py', 'finale_mobs.py', 'mob_meshes.py', 'pose_solver.py', 'anim_preview.py')),
+                                         *(os.path.join(ASSETS, r) for r in rigs + ['meshes/caravan.json', 'voice/band.json']))], sort_keys=True)
+
+    def pieces(self, ticks, jobs, want):
+        """[(frames to draw, {place in the piece: (tick, label)} for the contact sheet)] in the film's order."""
+        out, k, takes = [], 0, self.tl['takes']
+        start = None
+        for i, t in enumerate(ticks):
+            while k < len(takes) - 1 and t >= takes[k]['to']:
+                k += 1
+            if start is None or start[0] != k or t - start[1] >= self.LONG:
+                start = (k, t)
+                out.append(([], {}))
+            if i in want:
+                out[-1][1][len(out[-1][0])] = want[i]
+            out[-1][0].append(jobs[i])
+        return out
+
+    def sig(self, dep):
+        """What a mesh, a puppet's part or a mob is now."""
+        if dep not in self.sigs:
+            kind, name = dep
+            if kind == 'mob':
+                v = self.s.real[name].meta['sig'] if name in self.s.real else ''
+            elif kind == 'part':
+                q = self.s.parts[name] if name < len(self.s.parts) else None
+                n, w, h = self.s.atlas.info[q[2]] if q else (0, 0, 0)
+                v = hashlib.sha1(b''.join((q[0].tobytes(), q[1].tobytes(), self.s.atlas.data[n:n + w * h].tobytes(), repr((q[3].tolist(), q[4])).encode()))).hexdigest() if q else ''
+            else:
+                f = os.path.join(ASSETS, 'meshes', ('%s.json' if name == 'skyline' else 'finale_%s.json') % name)
+                tex = os.path.join(ASSETS, json.load(open(f))['texture'].split(':')[1]) if os.path.exists(f) else ''
+                v = file_sig(f, *sorted(glob.glob(tex[:-4] + '*.png')))
+            self.sigs[dep] = v
+        return self.sigs[dep]
+
+    def key(self, jobs, want):
+        """The piece's name: a hash of all it is drawn from but what self.used finds as it is drawn (kept beside it: fits)."""
+        tl, fr, h = self.tl, self.tl['frames'], hashlib.sha1(self.same.encode())
+        a, b, words = jobs[0] / 2, jobs[-1] / 2 + 1, set()
+        for j in dict.fromkeys(jobs):
+            k = max(0, min(fr.last, int(j / 2 // fr.chunk)))
+            x, y = fr.index(k)[j]
+            raw = fr.maps[k][x:y].rstrip(b',\r')
+            h.update(raw)
+            words.update(re.findall(rb'"key":"([^"]+)"', raw))
+            h.update(self.s.poses.raw(j / 2) if self.s.poses else b'')
+        near = [q for k in ('lines', 'said') for q in tl.get(k, ()) if a - 600 < q['at'] < b]
+        keys = [w.decode() for w in sorted(words)] + [p + q['id'].replace('cast_', '') for q in near for p in ('speech.papon.boss2.', 'speech.papon.cast.', 'speech.papon.band.', 'speech.papon.finale.')]
+        h.update(json.dumps([jobs, sorted(want.items()), near, [self.s.lang.get(k) for k in keys], [t for t in tl['takes'] if t['from'] < b and t['to'] > a]]).encode())
+        return os.path.join(self.DIR, h.hexdigest()[:24])
+
+    def fits(self, path):
+        """Whether a kept piece shows its meshes, puppets and mobs as they are now."""
+        try:
+            deps = json.load(open(path + '.json'))
+            return not self.fresh and os.path.exists(path + '.mp4') and all(self.sig((k, n)) == v for k, n, v in deps)
+        except (OSError, ValueError):
+            return False
+
+    def draw(self, path, jobs, want):
+        s, tmp = self.s, '%s.%d' % (path, os.getpid())
+        s.used.clear()
+        enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (s.W, s.H), '-framerate', str(self.fps), '-i', '-',
+                                '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-crf', self.crf, '-threads', '1', '-f', 'mp4', tmp + '.mp4'], stdin=subprocess.PIPE)
+        raw = None
+        for i, j in enumerate(jobs):
+            if i == 0 or j != jobs[i - 1]:       # the same frame again (Act IV has whole ticks only) is not drawn again
+                img = s.frame(self.tl['frames'][j])
+                raw = img.tobytes()
+            enc.stdin.write(raw)
+            if i in want:
+                img.save('%s.%d.png' % (path, i), compress_level=1)
+        enc.stdin.close()
+        if enc.wait():
+            raise RuntimeError('ffmpeg failed on ' + path)
+        os.replace(tmp + '.mp4', path + '.mp4')
+        with open(tmp + '.json', 'w') as f:
+            json.dump([(k, n, self.sig((k, n))) for k, n in sorted(s.used, key=str)], f)
+        os.replace(tmp + '.json', path + '.json')
+
+    def tidy(self):
+        """The longest unused go first, over KEEP bytes."""
+        fs = sorted(((st.st_mtime, st.st_size, p) for p in glob.glob(os.path.join(self.DIR, '*')) for st in [os.stat(p)]), reverse=True)
+        total = 0
+        for _, size, p in fs:
+            total += size
+            if total > self.KEEP:
+                os.remove(p)
+
+
+_cuts = None
+
+
+def _piece(q):
+    _cuts.draw(*q)
+    return len(q[1])
+
+
 # ---------------------------------------------------------------- sound
 
 
@@ -1698,10 +1848,11 @@ def audio(tl, t0, t1, out):
     n = int((t1 - t0) / 20 * SR)
     mix = np.zeros((n, 2), np.float32)
     rate, frames = tl.get('rate', 20), Heard(tl)
+    last = len(frames) - 1
     cache = {}
 
     def frame(t):
-        return frames[int(np.clip(round(t * rate / 20), 0, len(frames) - 1))]
+        return frames[max(0, min(last, round(t * rate / 20)))]
 
     def sound(path, pitch):
         if (path, pitch) not in cache:
@@ -1874,6 +2025,7 @@ def main():
     ap.add_argument('--cam', default=None, help='try a camera without touching the Java: "EYE>TARGET[@FOV]" over the frames picked (--frame, '
                     '--strip, --take...), EYE and TARGET x,y,z or a mark (ghost, rope:<name>, van, skyline; +dx,dy,dz after it); prints the '
                     'OfrendaCamera line for it')
+    ap.add_argument('--fresh', action='store_true', help='draw every piece again, whatever is kept in build/finale/cache/cuts')
     ap.add_argument('--clip', default=None, help='his clip on its own: these clips (comma list) in a strip of poses from three sides, '
                     'build/finale/clip_<name>.png, and stop')
     ap.add_argument('--poses', type=int, default=8, help='--clip: how many moments of it')
@@ -1933,44 +2085,48 @@ def main():
     step = 20 / a.fps
     ticks = [a.t0 + i * step for i in range(int((t1 - a.t0) / step))]
     want = {min(range(len(ticks)), key=lambda i: abs(ticks[i] - t)): (t, label) for t, label in picks} if ticks else {}
-    _scene.frame(at(a.t0))                   # compiled before the workers are forked from this process
     wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
     silent = os.path.join(OUT, 'act1_silent.mp4')
-    print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(ticks), W, H, a.fps, a.jobs), flush=True)
-    enc = None
-    if not a.no_video:
-        enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
-                                '-framerate', str(a.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
-                                '-crf', a.crf, silent], stdin=subprocess.PIPE)
-    shots = []
-    # what each picture shows; one that is the same frame as the last (Act IV has whole ticks only) is not drawn again
     fr = tl['frames']
     jobs = [min(len(fr) - 1, int(round(t * rate / 20))) for t in ticks]
-    jobs = [fr.find(j) for j in jobs] if isinstance(fr, Frames) else jobs
-    once = [j for i, j in enumerate(jobs) if i == 0 or j != jobs[i - 1]]
+    global _cuts
+    jobs = [fr.find(j) for j in jobs]
+    _cuts = Cuts(_scene, tl, a.fps, a.crf, a.fresh)
+    cuts = [(_cuts.key(j, w), j, w) for j, w in _cuts.pieces(ticks, jobs, want)]
+    todo = [q for q in cuts if not _cuts.fits(q[0])]
+    # the longest first, so no worker is left with one at the end
+    todo.sort(key=lambda q: -len(q[1]))
+    print('%d frames (%dx%d, %d fps) in %d pieces: %d frames in %d to draw, on %d workers' % (
+        len(ticks), W, H, a.fps, len(cuts), sum(len(q[1]) for q in todo), len(todo), a.jobs), flush=True)
+    if todo:
+        _scene.frame(fr[todo[0][1][0]])      # compiled before the workers are forked from this process
     mixing = None
     if not a.no_audio:
         mixing = mp.get_context('fork').Process(target=audio, args=(tl, a.t0, t1, wav))
         mixing.start()
-    gc.collect()
-    gc.freeze()                              # the workers share the scene's memory: the collector would copy it into each
-    with mp.get_context('fork').Pool(a.jobs) as pool:
-        drawn, raw = pool.imap(_render, once, chunksize=4), None
-        for i, j in enumerate(jobs):
-            raw = next(drawn) if i == 0 or j != jobs[i - 1] else raw
-            if enc:
-                enc.stdin.write(raw)
-            if i in want:
-                shots.append((*want[i], Image.frombytes('RGB', (W, H), raw)))
-    if enc:
-        enc.stdin.close()
-        enc.wait()
+    if todo:
+        gc.collect()
+        gc.freeze()                          # the workers share the scene's memory: the collector would copy it into each
+        with mp.get_context('fork').Pool(min(a.jobs, len(todo))) as pool:
+            for _ in pool.imap_unordered(_piece, todo):
+                pass
+    shots = []
+    for path, _, w in cuts:
+        shots += [(*w[i], Image.open('%s.%d.png' % (path, i)).convert('RGB')) for i in sorted(w)]
+        for f in (path + '.mp4', path + '.json', *('%s.%d.png' % (path, i) for i in w)):
+            os.utime(f)
     sheet(shots, os.path.join(OUT, 'act1_sheet.png'), W, H)
+    if not a.no_video:
+        lst = os.path.join(OUT, 'cache', 'cuts.%d.txt' % os.getpid())
+        with open(lst, 'w') as f:
+            f.writelines("file 'cuts/%s.mp4'\n" % os.path.basename(q[0]) for q in cuts)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-i', lst, '-c', 'copy', silent], check=True)
+        os.remove(lst)
     if mixing:
         mixing.join()
         if mixing.exitcode:
             raise SystemExit('the sound failed (above)')
-    if enc:
+    if not a.no_video:
         if a.no_audio:
             os.replace(silent, mp4)
         else:
@@ -1979,6 +2135,7 @@ def main():
             os.remove(silent)
         print(mp4)
     print(os.path.join(OUT, 'act1_sheet.png'))
+    _cuts.tidy()
     print('%.0f s' % (time.time() - t_start))
 
 
