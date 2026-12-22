@@ -3,7 +3,25 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
-## 0. START HERE: the user's 23 notes on Act IV, draft 2 (2026-12-22)
+## 0. START HERE: the user's 28 notes on Act IV, draft 3 (2026-12-22)
+
+*"This is a lot better but needs more refining, and we dont want to wait 2 hours for the next render."* Their words, shortened only where nothing is lost; what is being done after the arrow. The notes on draft 2 are under this (done).
+
+1. He says "buenos no cheese" → retake `finale_greet1`. 2. Possessed Paladin *slightly* too big → 0.92.
+3. The slime: the doors **bulge** like something is fighting, the mutant zombies **dead on the ground** behind it when they open; the slime shows before the doors even open → fix.
+4. Mutant wither skeleton and mutant skeleton in a scene: intimidate each other, then laugh and a firm **dap up** → new `DAP` scene before the microphone.
+5. Nameless Guardian too small. 6. Cut the lamp; another boss interaction, *"maybe Maledictus and Helvar"* → "What do I owe you?" the ledger turned round; "...Per SOUL?" "Per soul." and he leaves.
+7. The card: arm clips into his body, reads too long, the faces are not good → clips redone, about half as long.
+8. After mex the bosses are all "dabbing", and the Tempest is never shown → a hero shot of the Tempest; `recoil` instead of `flinch`.
+9. The small ones do not look scared of Zero; add a redcap and a baby skeleton druid; all look up at him, shake, sweat, look down.
+10. melvin: too busy building to do anything notable, but he has a nice basement. 11. No names over the five. 12. "Get UP here" sounds like a question → retake.
+13. The arm wrestle again: Enforcer clipping, unreadable, Helvar's book in his arm; the Enforcer may stand on a stool; check in Blockbench; knocked down, **shakes his head**, then "Best of three?". 14. Tremorzilla drinks from a **barrel**, mouth a little open.
+15. The sand worm (Sirok) eats the whole meal in one go; the Yeti pats his back; up it all comes; he is disappointed, the Yeti laughs. 16. Ignis's chest keeps rotating at the bar → fix. 17. "you were VERY notable" sounds like a question → retake.
+18. Another gag instead of "Hold my drink" → the mutant creeper holding it in. 19. Too long on the guitar and him dancing → a gag inside it (a kobold plays the mutant skeleton's ribs). 20. The pole is a little too long. 21. Dagonzilla: the **purple** skin.
+22. Helvar on the box: *"And your throne was uncomfortable"*. 23. The ghast only cries, short; more gags in the time → the Skyvern with kobolds on its back. 24. "Paid in full" → the ledger whipped out: *"Do you take IOUs?"* to a **kobold bartender**.
+25. The Harbinger's laser comes up first: *"Whoops. Wrong setting."*, then the photo. 26. The picture: Helvar is not in it; the Enforcer, the Paladin and Helvar look the wrong way; Papon still moves after it; no Sun Spirit; add the mutant wither skeleton and a Skyvern. 27. Many more mobs: a Skyvern flying around, mutants (wither skeleton, husk, jungle zombie, hoglin...). 28. More in the picture: Ignis looking at the camera, small ones in the middle (redcap, swarm spider).
+
+## 0-old. The user's 23 notes on Act IV, draft 2 (2026-12-22): done in draft 3
 
 They watched `build/finale/act4_draft2.mp4` (6:44): *"this version is better but still a few glaring issues"*. **Being built**: the new script (`docs/FINALE_ACT4.md`, fourth version), clock, staging and cameras are in the code since `9e7c643`; the agents' parts (below) are merged as they finish. The version they saw is explained in §0a (its shot ticks no longer hold; how to preview a scene in seconds still does). Branch `claude/finale-act1`, all pushed. Never run in game: the animatic goes to them first.
 
