@@ -49,16 +49,6 @@ def head(x, ramp, pegs, w=1.0):
     return out
 
 
-def strat():
-    """The singer's: a double-cutaway in crimson with a white guard, three pickups, a maple neck."""
-    b = [box((-7, -3.6, -0.7), (-1, 3.6, 0.9), CRIMSON, 2), box((-8, -2.6, -0.7), (-7, 2.6, 0.9), CRIMSON, 2), box((-1, -2.9, -0.7), (2, 2.9, 0.9), CRIMSON, 2),
-         box((1, 2.2, -0.7), (5, 4.0, 0.9), CRIMSON, 3), box((1, -4.0, -0.7), (3.6, -2.2, 0.9), CRIMSON, 1),
-         box((-4.5, -2.6, 0.9), (2.6, 1.9, 1.05), CLOTH, 4), box((-5.8, -1.3, 0.9), (-4.6, 1.3, 1.3), STEEL, 4)]
-    b += [box((x, -1.1, 1.05), (x + 0.7, 1.1, 1.3), BLACK, 1) for x in (-3.6, -1.6, 0.4)]
-    b += [box((-4.2 + i * 1.1, -2.4, 1.05), (-3.6 + i * 1.1, -1.8, 1.4), CLOTH, 3) for i in range(3)]
-    return b + [neck(2, 16, MAPLE, 6)] + strings(-5, 16, 6) + head(16, MAPLE, 6)
-
-
 def flyingv():
     """The lead's: a black flying V edged in violet that glows, an arrow for a head."""
     out = [box((-2, -2, -0.7), (3, 2, 0.9), BLACK, 3)]
@@ -201,17 +191,6 @@ def lever():
     return [box((-0.8, 0, -0.8), (0.8, 11, 0.8), STEEL, 4), box((-3, 10, -1.2), (3, 13, 1.2), CRIMSON, 3)]
 
 
-def card():
-    """The cue card he reads: 9 x 6, writing on it."""
-    img = rgb(np.full((24, 36), 4), A.PAPER)
-    for r, w in ((4, 26), (8, 20), (12, 28), (16, 14)):
-        img[r:r + 2, 4:4 + w] = np.array(A.SLATE[1])
-    f, t = (-4.5, -3, -0.1), (4.5, 3, 0.1)
-    tex = solid(f, t, A.PAPER, 3)
-    tex['front'] = img
-    return [part(f, t, tex)]
-
-
 def banner():
     """LAST CALL, on the curtain behind the drums: gold on black, a potato-gold border (12 x 4 blocks)."""
     w, h = 96, 32
@@ -231,13 +210,13 @@ def banner():
     return [part(f, t, tex)]
 
 
-PROPS = {'strat': strat, 'flyingv': flyingv, 'bass': bass, 'drums': drums, 'cymbal': cymbal, 'hihat': hihat, 'stick': stick, 'amp': amp, 'lamp': lamp,
-         'truss': truss, 'breaker': breaker, 'lever': lever, 'card': card, 'banner': banner}
+PROPS = {'flyingv': flyingv, 'bass': bass, 'drums': drums, 'cymbal': cymbal, 'hihat': hihat, 'stick': stick, 'amp': amp, 'lamp': lamp,
+         'truss': truss, 'breaker': breaker, 'lever': lever, 'banner': banner}
 
 
 def build_parts():
     out = []
-    for i, fn in enumerate((strat, flyingv, bass, drums, amp, lamp, breaker)):
+    for i, fn in enumerate((flyingv, bass, drums, amp, lamp, breaker)):
         for p in fn():
             q = dict(p)
             dx = (i - 3) * 44

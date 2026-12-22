@@ -77,18 +77,6 @@ def write(img, text, x, y, color):
                     img[y + r, x + i * 4 + c, :3] = color
 
 
-def mic():
-    """The mic stand: a round foot, a pole 26 px, the mic on a short boom, angled at whoever sings."""
-    return [box((-3, 0, -3), (3, 1, 3), STEEL, 2), box((-0.5, 1, -0.5), (0.5, 26, 0.5), STEEL, 3), box((-0.5, 25, -0.5), (0.5, 26, 4), STEEL, 3),
-            box((-1, 24.5, 3.5), (1, 27, 6), STEEL, 1), box((-1.2, 26.4, 5), (1.2, 28.4, 7), STEEL, 4)]
-
-
-def table():
-    """A small round bar table (14 across, 12 high): pedestal, foot, top."""
-    return [box((-4, 0, -4), (4, 1, 4), OAK, 1), box((-1, 1, -1), (1, 11, 1), OAK, 2), box((-7, 11, -5), (7, 12, 5), OAK, 3, streak=3),
-            box((-5, 11, -7), (5, 12, 7), OAK, 3, streak=3)]
-
-
 def table_broken():
     """The same table after Helvar's arm went through it: the top in two halves on the floor, the pedestal over on its side, splinters."""
     out = [part((-7, 0, -5), (0, 1, 5), solid((-7, 0, -5), (0, 1, 5), OAK, 3, streak=3), tr=[((0, 0, 0), (0, 0, 14))]),
@@ -251,12 +239,6 @@ def dust():
     return out
 
 
-def tankard():
-    """The Enforcer's tankard: wooden staves, iron hoops, a head of foam."""
-    return [box((-2.5, 0, -2.5), (2.5, 6, 2.5), OAK, 3, streak=2), box((-2.6, 1, -2.6), (2.6, 2, 2.6), STEEL, 2),
-            box((-2.6, 4, -2.6), (2.6, 5, 2.6), STEEL, 2), box((-2.5, 6, -2.5), (2.5, 7.5, 2.5), FOAM, 3), box((2.5, 2, -0.5), (4.5, 5, 0.5), OAK, 2)]
-
-
 def bandonly():
     """The sign over the backstage door: BAND ONLY, white on red, a brass frame."""
     w, h = 40, 9
@@ -276,15 +258,15 @@ def stool():
     return legs + ring + [box((-4, 8, -4), (4, 9, 4), RED, 2), box((-3.5, 8.5, -4.5), (3.5, 9, 4.5), RED, 3), box((-4.5, 8.5, -3.5), (4.5, 9, 3.5), RED, 3)]
 
 
-PROPS = {'mic': mic, 'table': table, 'table_broken': table_broken, 'table_long': table_long, 'reserved': reserved, 'booth': booth,
+PROPS = {'table_broken': table_broken, 'table_long': table_long, 'reserved': reserved, 'booth': booth,
          'strip': strip, 'bowl': bowl, 'buffet': buffet, 'broom': broom, 'jarrito': jarrito, 'shards': shards, 'glass': glass,
          'glass_blue': glass_blue, 'ledger': ledger, 'cloak': cloak, 'skewer': skewer, 'cork': cork, 'earmuffs': earmuffs, 'dust': dust,
-         'tankard': tankard, 'bandonly': bandonly, 'stool': stool}
+         'bandonly': bandonly, 'stool': stool}
 
 
 def build_parts():
     out = []
-    for i, fn in enumerate((mic, table, table_broken, bowl, booth, jarrito, glass_blue, ledger, tankard, bandonly, dust)):
+    for i, fn in enumerate((table_broken, bowl, booth, jarrito, glass_blue, ledger, bandonly, dust)):
         dx = (i - 5) * 40
         for p in fn():
             q = dict(p)

@@ -21,7 +21,7 @@ CORE = os.path.join(os.path.expanduser('~'), '.claude', 'skills', '3dixel', 'cor
 sys.path.insert(0, CORE)
 from render import OPPOSITE, apply_transforms, box_faces  # noqa: E402
 
-MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src', 'finale_props/show/src', 'finale_props/party/src']
+MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src', 'finale_props/show/src', 'finale_props/party/src', 'finale_props/venue/src']
 
 
 def load(folder):
@@ -82,7 +82,8 @@ def pack(texes):
     return rects, img
 
 
-def export(name, parts, skin=''):
+def export(name, parts, skin='', k=1.0):
+    """k: how much smaller than drawn the mesh is (a prop the scene draws bigger: its texels still come out a sixteenth of a block)."""
     fs = faces(parts)
     order = [i for i, f in enumerate(fs) if not f[2]] + [i for i, f in enumerate(fs) if f[2]]
     fs = [fs[i] for i in order]
@@ -95,7 +96,7 @@ def export(name, parts, skin=''):
         # o, o+v, o+u+v, o+u  ->  texture (0,0), (0,1), (1,1), (1,0) of the face's rect
         for (q, (a, b)) in zip(w, ((0, 0), (0, 1), (1, 1), (1, 0))):
             idx.append(len(pos) // 3)
-            pos += [round(-q[0], 4), round(q[1], 4), round(q[2], 4)]   # SkinnedMesh mirrors x back on load
+            pos += [round(-q[0] * k, 4), round(q[1] * k, 4), round(q[2] * k, 4)]   # SkinnedMesh mirrors x back on load
             nrm += [round(-n[0], 4), round(n[1], 4), round(n[2], 4)]
             uvs += [round((x + a * tw) / S, 6), round(1 - (y + b * th) / S, 6)]
     if skin:
@@ -209,7 +210,7 @@ def main():
             continue
         mod = load(folder)
         for name, fn in mod.PROPS.items():
-            n, S = export(name, fn())
+            n, S = export(name, fn(), k=getattr(mod, 'SCALE', {}).get(name, 1.0))
             names.append(name)
             print(f'{name}: {n} faces, atlas {S}')
         # the pictures his photo turns into (OfrendaBlocking.PHOTOS): the same mesh, other textures (frame_<skin>.png)
