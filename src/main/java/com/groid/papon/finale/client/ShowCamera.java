@@ -158,7 +158,7 @@ final class ShowCamera {
         add(ANN_MEX - 6, "dim", Size.WIDE, (c, k, t) -> Cam.dolly(v(13.5, 7.4, 581.0), v(13.5, 6.8, 583.0), v(14.0, 3.0, 603.0), Cam.ease(k), 58F), t -> List.of(ghostMid(t)));
         // on the drums: him, then up out of the floor
         add(IN_MEX - 12, "ann_mex", Size.MEDIUM, (c, k, t) -> live(24.6, 3.3 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
-        add(ANN_ZERO - 5, "in_mex", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(10.6, 3.7, 601.6), v(12.0, 4.5, 602.2), v(13.5, 4.3, 606.4), Cam.ease(k), 46F), t, IN_MEX, 6F), t -> t < IN_MEX ? List.of() : List.of(on(P.MEX, t)));
+        add(ANN_ZERO - 5, "in_mex", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(13.0, 5.2, 601.2), v(13.3, 5.7, 602.6), v(13.5, 4.6, 606.6), Cam.ease(k), 44F), t, IN_MEX, 6F), t -> t < IN_MEX ? List.of() : List.of(on(P.MEX, t)));
         // on the bass: him, and down out of the roof
         add(IN_ZERO - 12, "ann_zero", Size.MEDIUM, (c, k, t) -> live(28.0, 3.0 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
         add(ANN_BLIND - 5, "in_zero", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(6.4, 2.8, 598.4), v(7.6, 2.9, 598.8), v(8.4, 3.3, 603.4), Cam.ease(k), 44F), t, IN_ZERO, 7F), t -> t < IN_ZERO + 2 ? List.of() : List.of(on(P.ZERO, t)));

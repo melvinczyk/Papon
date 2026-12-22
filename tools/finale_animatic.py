@@ -892,6 +892,25 @@ class Scene:
         except OSError:
             self.font = self.small = self.card = ImageFont.load_default()
 
+    def said(self, d, who, text, rgb):
+        """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
+        W, H, rows = self.W, self.H, [who]
+        for w in text.split(' '):
+            if d.textlength(rows[-1] + w, font=self.font) > W * 0.86:
+                rows.append('')
+            rows[-1] += w + ' '
+        rows = [r.rstrip() for r in rows]
+        gap, tw = H // 18, max(d.textlength(r, font=self.font) for r in rows)
+        y = H - H // 7 - gap * (len(rows) - 1)
+        d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + gap * (len(rows) - 1) + H // 36 + 6), fill=(0, 0, 0))
+        for i, r in enumerate(rows):
+            x = W / 2 - d.textlength(r, font=self.font) / 2
+            if i == 0:
+                d.text((x, y), who, fill=rgb, font=self.font, anchor='lm')
+                x += d.textlength(who, font=self.font)
+                r = r[len(who):]
+            d.text((x, y + gap * i), r, fill=(255, 255, 255), font=self.font, anchor='lm')
+
     def transitions(self):
         """Per actor, its clips in order: [(from, clip, the clip and the time in it that it blends from)]."""
         out = {}
@@ -1260,25 +1279,14 @@ class Scene:
         last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
-                text = self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']')
-                y = H - H // 7
-                tw = d.textlength('Papon: ' + text, font=self.font)
-                d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + H // 36 + 6), fill=(0, 0, 0))
-                x = W / 2 - tw / 2
-                d.text((x, y), 'Papon: ', fill=(255, 196, 60), font=self.font, anchor='lm')
-                d.text((x + d.textlength('Papon: ', font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
+                self.said(d, 'Papon: ', self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'), (255, 196, 60))
         for ln in self.tl.get('said', ()):
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 who = ln['name'] + ': '
                 key = 'speech.papon.cast.' + ln['id'][5:] if ln['id'].startswith('cast_') else 'speech.papon.band.' + ln['id']
                 text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
-                y = H - H // 7
-                tw = d.textlength(who + text, font=self.font)
-                d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + H // 36 + 6), fill=(0, 0, 0))
-                x = W / 2 - tw / 2
                 c = ln['color']
-                d.text((x, y), who, fill=((c >> 16) & 255, (c >> 8) & 255, c & 255), font=self.font, anchor='lm')
-                d.text((x + d.textlength(who, font=self.font), y), text, fill=(255, 255, 255), font=self.font, anchor='lm')
+                self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)
         if self.clean:
             return img

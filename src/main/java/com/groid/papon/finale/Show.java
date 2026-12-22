@@ -108,8 +108,9 @@ public final class Show {
     /** A lamp of its own over a gag on the floor, for as long as the cut to it: a soft ball of light. */
     public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
 
-    private static final float[] GAG_WARM = {0.5F, 0.38F, 0.24F}, GAG_COLD = {0.16F, 0.2F, 0.3F}, GAG_PARTY = {0.55F, 0.36F, 0.42F};
+    private static final float[] GAG_WARM = {0.5F, 0.38F, 0.24F}, GAG_COLD = {0.16F, 0.2F, 0.3F}, GAG_PARTY = {0.55F, 0.36F, 0.42F}, SPOT = {0.62F, 0.58F, 0.5F};
     public static final List<Key> KEYS = List.of(
+            new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
             new Key(4.4, Y + 2, 575, 5.5, Ofrenda.at(26), SLAM + 60, GAG_WARM), new Key(-4.5, Y + 2, 591, 6, CHICKEN - 30, CHICKEN + 70, GAG_WARM), new Key(24, Y + 2, 594, 6.5, LIMBO - 20, LIMBO + 80, GAG_WARM),
             new Key(2.6, Y + 2.4, 570.5, 5, READY - 10, SCREECH, GAG_COLD), new Key(5, Y + 2.6, 575, 5, SCREECH, SAG, new float[]{0.5F, 0.6F, 0.85F}), new Key(28.4, Y + 4, 603.4, 5, SCREECH - 4, THROW + 30, GAG_COLD),
             new Key(14.4, Y + 2.2, 584.6, 8, TAP - 60, FLASH4, GAG_PARTY), new Key(4.4, Y + 2.4, 575, 5, PAID - 40, PAID + 50, new float[]{1.0F, 0.78F, 0.55F}), new Key(-5, Y + 2.4, 576, 5.5, LASTHIT, FLASH4, GAG_WARM));
