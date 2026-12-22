@@ -412,7 +412,8 @@ public final class Room {
         clear("troll,strike,again", 3, 582.2, 26, 588.4, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
         clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
         clear("sirok", -9, 580, 3, 592, "sirok", "sirokyeti");
-        clear("reason,card,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
+        clear("reason,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
+        clear("getup", 20.8, 595.4, 25.2, 600);
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
     }
 
@@ -984,7 +985,7 @@ public final class Room {
         if (z - r < 573.2 && x + r > 17.0) return false;                         // the bar and the stools in front of it
         if (x + r > 30.4 && z + r > 589.4) return false;                         // backstage
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
-        double[][] boxes = {{3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
+        double[][] boxes = {{-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }
