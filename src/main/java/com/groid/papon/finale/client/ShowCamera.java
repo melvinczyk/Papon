@@ -297,19 +297,19 @@ final class ShowCamera {
         add(WRESTLE4 - 2, "junk3", Size.FULL, (c, k, t) -> live(29.9, 1.8 + Y, 573.9, v(30.7, 1.7, 570.5), 34F, k, t), ShowCamera::wisps);
         // the arm wrestle; decided. "Best of three?"
         add(SLAM + 10, "wrestle", Size.CLOSE, (c, k, t) -> Cam.punch(live(9.2, 3.05 + Y, 574.3, v(4.5, 2.18, 573.7), 37F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
-        add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(10.9, 2.2 + Y, 573.6, v(5.35, 1.6, 574.1), 38F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
+        add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(11.7, 2.1 + Y, 575.8, v(5.3, 1.65, 573.9), 36F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
         // bowling
         add(STRIKE - 16, "troll", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(19.6, 1.7, 590.4), v(22.6 - 1.2 * Cam.ease(k), 1.3, 585.2), 48F), t, 1.5F, 0.8F), t -> List.of(one("troll", t, 0.6)));
-        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.0, 2.7, 582.4), v(13.6, 1.1, 585.3), 50F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
+        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.4, 3.3, 585.9), v(14.0, 1.0, 585.3), 50F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
         // his head, very happy; the rest of him, a long way behind it, feeling for it
-        add(EYE4, "again", Size.FULL, (c, k, t) -> live(28.5, 3.0 + Y, 590.5, v(20.3, 1.35, 586.7), 23F, k, t), t -> List.of(one("bowlhead", t, 0.3)));
+        add(EYE4, "again", Size.FULL, (c, k, t) -> live(6.3, 1.35 + Y, 586.6, v(16.0, 0.35, 584.4), 34F, k, t), t -> List.of(one("bowlhead", t, 0.3)));
         // somebody who did not fit
         add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.4, 2.7, 573.6), v(25.6, 2.7, 566.8), 44F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         move(HYDRA4, "chorus1", Size.WIDE, v(8.4, 3.5, 591.6), v(11.0, 3.8, 593.0), v(13.8, 3.8, 603.6), v(13.8, 3.8, 603.6), 62F, beat(48.12), ShowCamera::all);
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
-        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.6, 3.4 + Y, 575.6, v(-1.9, 3.3, 588.0), 52F, k, t), t -> List.of(one("sirok", t, 0.6)));
+        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.2, 3.2 + Y, 577.6, v(-1.6, 3.6, 588.0), 53F, k, t), t -> List.of(one("sirok", t, 0.6)));
     }
 
     // ================================================================== the bar
@@ -399,9 +399,9 @@ final class ShowCamera {
         // fetch
         add(STRAWS, "throw", Size.WIDE, (c, k, t) -> Cam.look(v(13.4, 2.6, 597.0), v(16.0 - 4.5 * Cam.ease(Math.max(0, (t - HORNS6 - THROWN) / 34)), 2.0, 586.4), 56F), t -> List.of(one("wolf", t, 0.6)));
         // a drink each
-        add(PAID4, "straws", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(24.5, 2.75, 571.9), v(24.75, 2.7, 565.6), 44F), 0.4 * Cam.ease(k)), t -> List.of(one("dagonzilla", t, 9.0)));
+        add(PAID4, "straws", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(25.6, 2.95, 572.0), v(25.15, 2.75, 565.6), 44F), 0.4 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         // "How much per drink?" ... "Do you take soul pay?"
-        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> live(30.4, 2.7 + Y, 568.1, v(32.1, 2.35, 571.4), 62F, k, t), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
+        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> Cam.look(v(29.9, 2.9, 568.3), v(31.9, 2.05, 571.2), 62F), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
         // the last hit
         move(JUNKTOO - 30, "lasthit", Size.WIDE, v(13.5, 3.4, 592.8), v(13.5, 3.9, 591.6), v(13.5, 4.2, 604.0), v(13.5, 4.2, 604.0), 66F, LASTHIT, ShowCamera::all);
         // "Junk to you too!"

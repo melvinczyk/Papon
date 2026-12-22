@@ -55,7 +55,7 @@ public final class Room {
     private static final float BOWLDER_K = fit("skarrier_mobs:bowlder", 2.4);
     static final double CAKE_UP = 0.92, CAKE_K = 0.85;
     /** Where the two machines meet; Ignis, the Enforcer and Helvar; the thing out of the caves, before the stage. */
-    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(-0.1, 589.9), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
+    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(0.5, 589.7), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
 
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
@@ -412,7 +412,6 @@ public final class Room {
         clear("airguitar", 13.6, 588.6, 19.4, 597.5);
         clear("troll,strike,again", 2, 580.4, 26, 590.6, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
         clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
-        clear("again", 26, 580.4, 32, 592.5, "bowlder", "troll");
         clear("sirok", -12, 573.5, 8, 595.5, "sirok", "sirokyeti");
         clear("wrongone,smile", 12, 586, 15.2, 595, "harbinger");
         clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
@@ -782,7 +781,7 @@ public final class Room {
         skyvern();
         // ---- Sirok's dinner
         // (2026-12-22, the user: "I meant the yeti from Block Factory's Boses, and also the sandworm is too small")
-        add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 3.7), 0.9, 0.6, 3.7, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 98, ""), new S(PATS4 - 2, YETI_AT, 98, "patback"), new S(PATS4 + 18, YETI_AT, 98, ""), new S(HURL4 + 16, YETI_AT, 98, "laugh"), new S(HOLA)));
+        add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 4.6), 0.9, 0.6, 4.6, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 98, ""), new S(PATS4 - 2, YETI_AT, 98, "patback"), new S(PATS4 + 18, YETI_AT, 98, ""), new S(HURL4 + 16, YETI_AT, 98, "laugh"), new S(HOLA)));
         add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 6.6), 0.6, 1.1, 6.6, t -> by(t, new S(SHUT, WORM_AT, 180, ""), new S(CHICKEN4 - 2, WORM_AT, 180, "gulp"), new S(CHICKEN4 + 46, WORM_AT, 180, "stuffed"), new S(HURL4, WORM_AT, 180, "hurl"), new S(HURL4 + 44, WORM_AT, 180, "glum"), new S(HOLA, WORM_AT, 180, "")));
         add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(22.8, 597.2), 0), new S(CAKE4 - 2, CUTS_AT, 0, ""), new S(SWORD4, CUTS_AT, 0, "raise"), new S(SLASH4 - 1, CUTS_AT, 0, "after"), new S(SERVE4, CUTS_AT, 0, "serve"), new S(MICCALL - 6, f(22.8, 597.2), 0)));
         // ---- a very big machine, at the table; as frightened as anybody in the dark
@@ -935,8 +934,8 @@ public final class Room {
     private static Act bowlhead(float t) {
         float u = t - HEADOFF;
         boolean here = u >= 0 && t < cut(EYE4);
-        double r = 0.58 * BOWLDER_K, v = Mth.clamp((u - 25) / 20, 0, 1), x = 21.0 - 0.36 * Math.min(u, 25) - 3.56 * v * (2 - v), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
-        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) ((21.0 - x) / 12.56 * 1440), 0F, 1F, 0F);
+        double r = 0.58 * BOWLDER_K, v = Mth.clamp((u - 25) / 20, 0, 1), x = 21.0 - 0.36 * Math.min(u, 25) - 2.0 * v * (2 - v), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
+        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) ((21.0 - x) / 11 * 1440), 0F, 1F, 0F);
     }
 
     /** What is left of him: stood there; feeling for it. */
@@ -952,7 +951,7 @@ public final class Room {
         Vec3 at = PINS[i];
         float hit = STRIKE + (float) ((12.4 - at.x) / 0.36 * 0.6);
         if (!here || t < hit) return Act.still(at, -90F, here).doing("cheer", BOWL4 + i * 3);
-        double d = Math.min(t - hit, 22), side = (at.z - 585.2) * 0.9 + 0.35 * (rnd(i, 90) - 0.5), away = 0.12 + 0.1 * rnd(i, 91);
+        double d = Math.min(t - hit, 22), dz = at.z - 585.2, side = 0.15 * dz + (dz > 0.1 || dz > -0.1 && i % 2 == 0 ? 1.15 : -1.15) + 0.2 * (rnd(i, 90) - 0.5), away = 0.08 + 0.07 * rnd(i, 91); // (out of the lane, either side)
         Vec3 p = at.add(-away * d, Math.max(0, 0.36 * d - 0.0164 * d * d), side * 0.085 * d);
         return new Act(p, -90F, 0F, 0F, true, "scream", hit, 0F, (float) (d < 22 ? -330 * d / 22 : -330 - 30), 0F, 1F, 0F);
     }
