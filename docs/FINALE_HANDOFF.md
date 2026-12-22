@@ -53,8 +53,26 @@ never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270,
 | the act's sound | 134 s | 10 s |
 | renderer start-up | 12 to 15 s | 2.5 s |
 
+**Speed, second pass (2026-12-22, branch `claude/cine-speed-51436a`)**, measured on a busy Mac (another session rendering), before and after side by side:
+
+| | before | now |
+|---|---|---|
+| Act IV draft with sound, everything drawn | 273 s (585 s of processor) | 65 s (182) |
+| the same again with nothing changed, or one scene changed | 273 s | a few seconds: only pieces that changed are drawn |
+| a draft frame of Act IV / a clean 1280x720 frame (processor) | 85 ms / 345 ms | 28 ms / 205 ms |
+| `finale_sim.sh --self` (processor) | 214 s | see the engine's row in the report: `check` halved, frames no longer wait for it |
+| his poses (every run) | 18.8 s | 8.2 s |
+
+- **A piece a take** (`finale_animatic.py`, `Cuts`): every take is drawn and encoded on its own into `build/finale/cache/cuts` (3 GB at most, the oldest go first) and joined without encoding again. A piece is drawn again when its frames, poses, words,
+  set, meshes, puppets, mobs or the drawing scripts change; `--fresh` draws everything whatever is kept. Pictures before encoding are the old ones pixel for pixel (273 draft frames, 24 clean ones, strips, stills, `--cam`, `--clip`), the
+  sound bit for bit; the mp4 itself is compressed a piece at a time, so its bytes differ.
+- The set's faces hidden behind other blocks are left out before drawing (`finale_raster.walls`); drawing stays in one compiled `quads`. Mobs' faces are kept solid first, then see-through, then glowing (`mob_meshes.py sheet` therefore draws two of its 135 a little differently).
+- `finale_sim.sh` runs five parts side by side: `check`, `frames` (the timeline for the animatic, even when a rule breaks), `poses`, `critic`, `self`.
+- Left in the finale's own Java (not done, to keep its files free): remember `OfrendaBlocking.ghost(t)` for the last few hundred times asked (`Acting.later` asks it hundreds of times a frame through its springs, in game too),
+  binary search in `OfrendaBlocking.Keys.idx`, keep `Line.ticks()`/`Said.ticks()` instead of a map lookup each call.
+
 - `finale_quick.sh <takes | from to | act1..act4 | all>`: the one command. `STILLS=N` for stills, `DRAW=1` to only draw. It simulates the whole film by itself when the change moved other takes, and stops if Java did not compile.
-- `finale_sim.sh`: checks, poses and critic are three processes side by side (`--no-critic`, `--no-poses`); logs in `build/finale/simclasses/*.log`. The self-test only re-checks Act I.
+- `finale_sim.sh`: its parts are processes side by side (`--no-critic`, `--no-poses`); logs in `build/finale/simclasses/*.log`. The self-test only re-checks Act I.
 - `finale_animatic.py`: frames are read one line at a time from mapped files; decoded sounds are kept in `build/finale/cache/pcm`; mobs worked out once in `build/finale/cache/mobs` (about 500 MB, safe to delete; rebuilt when a capture or `mob_meshes.py` changes);
   off-screen mobs skipped; a repeated frame drawn once; sound mixed beside the picture. Default jobs = cores - 1.
 
