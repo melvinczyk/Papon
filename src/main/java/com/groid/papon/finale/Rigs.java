@@ -440,6 +440,7 @@ public final class Rigs {
             Posed p = posed(who, t);
             List<Placed> parts = p.body.place(p.root);
             if (who.equals("hydra")) straws(p, Rope.who(who).act(t), parts);
+            if (who.equals("enforcer")) finger(p, bout(), t, parts);
             float light = Show.level(p.at.add(0, 1.4, 0), t);
             out.add(new Drawn(who, p.at, parts, light, 0xFFFFFF, 1));
             if (who.equals("hydra") && Rope.who(who).act(t).anim().equals("drink")) out.add(cup(p, Rope.who(who).act(t), light));
@@ -467,104 +468,147 @@ public final class Rigs {
     // ------------------------------------------------------------------ the arm wrestle
 
     /**
-     * Helvar and his Enforcer at a table (note 15): the middle of its top, their hands locked from {@code lock}, his arm put down at {@code slam}, "Best of three?" at {@code asks}; the times between are shares of that, 90 ticks or
-     * more of it let every part of it be seen. Helvar sits at {@code -z} of it, the other stands at {@code +z}.
+     * Helvar and his Enforcer at a table: the middle of its top, their hands locked from {@code lock}, his arm put down at {@code slam}, "Best of three?" at {@code asks}. Helvar sits at {@code -z} of it, his ledger
+     * open on it by his other hand; the other stands on a stool at {@code +z} (2026-12-22, the user: "the enforcer is clipping and you cant even tell whats going on ... have the Enforcer stand on like a chair or stool").
+     * Seen from {@code +x}: the locked hands between the two of them, his arm the near one, and it goes down toward the picture.
      */
     public record Bout(Vec3 top, float lock, float slam, float asks) {
-        /** Helvar's free hand turns a page, then takes his ledger up off the table: he knows. */
-        float page() { return slam - 0.52F * (slam - lock); }
-        float lifts() { return slam - Math.min(26, 0.26F * (slam - lock)); }
-        /** Where he stands at it. */
-        Vec3 stands() { return new Vec3(top.x - 0.12, Room.Y, top.z + 1.12); }
-        /** The table's middle goes. */
-        public float cracks() { return slam + 5; }
-        /** Sat on the floor in it. */
-        public float sat() { return slam + 17; }
-        /** His own hand held up before him. */
-        public float looks() { return slam + 46; }
+        /** He turns a page. */
+        float page() { return slam - 0.56F * (slam - lock); }
+        /** His hand is under his ledger, and takes it up: the table is not going to be there. */
+        float lifts() { return slam - 1; }
+        /** Where he stands at it: on the stool. */
+        Vec3 stands() { return new Vec3(top.x - 0.32, Room.Y + STOOL, top.z + 1.3); }
+        /** Where he sits when it is over: beside what is left of the table, half round to the picture. */
+        public Vec3 lands() { return new Vec3(top.x + 1.62, Room.Y, top.z + 1.06); }
+        /** The table goes, as he goes round the edge of it. */
+        public float cracks() { return slam + 8; }
+        /** Sat on the floor. */
+        public float sat() { return slam + 15; }
+        /** Shakes his head, two and a half times, like a wet dog; then a hand to it. */
+        public float shakes() { return slam + 25; }
+        /** Up at Helvar, one finger. */
+        public float looks() { return asks - 7; }
     }
 
     /** How far over the arms are, degrees from upright, + down on the Enforcer's side. */
     private static double over(Bout b, float t) {
         double len = b.slam - b.lock, u = (t - b.lock) / len, in = ramp(t, b.lock + 4, b.lock + 12);
-        // a little his way, back, his way again and he believes it; then as evenly as a door shuts
-        double creep = -13 * Math.exp(-Math.pow((u - 0.24) / 0.1, 2)) + 7 * Math.exp(-Math.pow((u - 0.44) / 0.08, 2)) - 19 * Math.exp(-Math.pow((u - 0.68) / 0.12, 2));
-        double shake = (0.8 * Math.sin(t * 2.3) + 0.6 * Math.sin(t * 3.7 + 1)) * in * (1 - ramp(t, b.slam - 13, b.slam - 6)) * (0.6 + 0.9 * ramp(u, 0.4, 0.75));
-        double d = Mth.clamp((t - (b.slam - 13)) / 13, 0, 1);
-        return (creep * in + shake) * (1 - ramp(t, b.slam - 13, b.slam - 4)) + 84 * d * d;
+        // nothing; nothing; two inches, and he believes it; they are taken back; and down as a drawer shuts
+        double creep = 5 * Math.exp(-Math.pow((u - 0.36) / 0.06, 2)) - 21 * window(u, 0.42, 0.62, 0.74, 0.83);
+        double shake = (0.8 * Math.sin(t * 2.3) + 0.6 * Math.sin(t * 3.7 + 1)) * in * (1 - ramp(t, b.slam - 11, b.slam - 6)) * (0.6 + 0.9 * ramp(u, 0.4, 0.65));
+        double d = Mth.clamp((t - (b.slam - 11)) / 11, 0, 1);
+        return creep * in + shake + 80 * d * d;
     }
 
-    /** The middle of the two hands, and the way up through them. */
-    private static Vec3 elbow(Bout b) { return b.top.add(0.06, 0.12, 0.62); }
+    /** His elbow, planted on the table. */
+    private static Vec3 elbow(Bout b) { return b.top.add(-0.1, 0.29, 0.22); }
 
-    private static final double FOREARM = 0.42;
+    private static final double FOREARM = 5.6 * 1.25 / 16;
 
+    /** The palm of his hand. */
     static Vec3 grip(Bout b, float t) {
         double a = Math.toRadians(over(b, t));
-        return elbow(b).add(FOREARM * Math.sin(a), FOREARM * Math.cos(a) * 0.94, -0.1);
+        return elbow(b).add(FOREARM * Math.sin(a) * 0.97, FOREARM * Math.cos(a) * 0.97, -0.02);
     }
 
-    /** The middle of Helvar's fist: round the other's hand, which is not much bigger than one of its fingers. */
-    static Vec3 across(Bout b, float t) { double a = Math.toRadians(over(b, t)); return grip(b, t).add(0.13 * Math.sin(a), 0.13 * Math.cos(a), -0.1); }
+    /** The middle of Helvar's fist: palm to palm with it from his own right, so over it when it is down. */
+    static Vec3 across(Bout b, float t) { double a = Math.toRadians(over(b, t)); return grip(b, t).add(-0.27 * Math.cos(a), 0.27 * Math.sin(a) + 0.08, -0.16); }
 
-    /** How much the two hold each other: from reaching across until the winner lets go. */
-    static double held(Bout b, float t) { return window(t, b.lock - 8, b.lock, b.slam + 2, b.slam + 9); }
+    /** How much Helvar's hand is in it: there from before, until he lets go. */
+    static double held(Bout b, float t) { return window(t, b.lock - 8, b.lock, b.slam + 5, b.slam + 16); }
 
-    /** The Enforcer in it: leant in over his arm; and then everything that arm is fastened to. */
+    /** How long he is in the air, 0..1. */
+    private static double flung(Bout b, float t) { return Mth.clamp((t - b.slam - 1) / (b.sat() - b.slam - 1), 0, 1); }
+
+    /** The Enforcer in it: up on the stool, all of him over his arm; then round the table's edge after that arm, and sat on the floor. */
     private static Posed loser(Who w, Bout b, float t) {
-        double len = b.slam - b.lock, u = (t - b.lock) / len, in = ramp(t, b.lock - 10, b.lock + 6), strain = in * (0.45 + 0.55 * ramp(u, 0.15, 0.7)) * (1 - ramp(t, b.slam - 4, b.slam + 2)), hope = window(u, 0.55, 0.68, 0.8, 0.9);
-        double shiver = strain * (0.5 * Math.sin(t * 2.3 + 0.7) + 0.4 * Math.sin(t * 3.1));
-        double el = ramp(t, b.slam - 3, b.slam + 1), sh = ramp(t, b.slam, b.slam + 9), go = ramp(t, b.slam + 2, b.slam + 8);                  // the elbow, the shoulder, his weight
-        double f = Mth.clamp((t - b.cracks()) / (b.sat() - 5 - b.cracks()), 0, 1), fall = f * f, bump = t < b.sat() - 5 ? 0 : Math.exp(-(t - b.sat() + 5) * 0.24) * Math.abs(Math.sin((t - b.sat() + 5) * 0.42));
-        double sits = ramp(t, b.cracks() + 3, b.sat()), look = ramp(t, b.looks() - 6, b.looks() + 8), breath = Math.sin(t * 0.09), daze = ramp(t, b.sat() - 4, b.sat() + 2) * (1 - look);
+        double len = b.slam - b.lock, u = (t - b.lock) / len, in = ramp(t, b.lock - 10, b.lock + 6), hope = window(u, 0.5, 0.62, 0.72, 0.8), dread = window(u, 0.76, 0.83, 0.97, 1.05);
+        double strain = in * (0.55 + 0.45 * ramp(u, 0.2, 0.55)) * (1 - ramp(t, b.slam - 2, b.slam + 3)), shiver = strain * (0.6 * Math.sin(t * 2.3 + 0.7) + 0.45 * Math.sin(t * 3.1)), heave = strain * Math.sin(t * 0.33);
+        double f = flung(b, t), go = smooth(f), bump = t < b.sat() ? 0 : Math.exp(-(t - b.sat()) * 0.3) * Math.abs(Math.sin((t - b.sat()) * 0.45)), k = ENFORCER.k(w), hipsAt = (24 - 0.3 * 16 / k) - 12;
+        double sits = ramp(t, b.slam + 6, b.sat() + 1), breath = Math.sin(t * 0.13), look = ramp(t, b.looks() - 5, b.looks() + 4), daze = ramp(t, b.sat() - 2, b.sat() + 3) * (1 - ramp(t, b.shakes() - 2, b.shakes() + 2));
+        double su = t - b.shakes(), dog = su < 0 || su > 19 ? 0 : Math.sin(su * 2 * Math.PI / 7.6) * Math.min(1, su / 2) * Math.min(1, (19 - su) / 6), rub = window(t, b.shakes() + 17, b.shakes() + 23, b.asks + 60, b.asks + 80);
+        double over = Math.toRadians(Mth.clamp(over(b, t), -40, 90));
         double[] p = new double[N];
-        // stood with his feet apart and back, bent over the table, pulling; thrown over to his right; sat, legs out, swaying; and his own hand
-        double k = ENFORCER.k(w), hipsAt = (24 - 0.3 * 16 / k) - 12;
-        p[DOWN] = Mth.lerp(fall, 1.0 * in + 0.5 * strain, hipsAt) - 3.2 * bump * ramp(t, b.sat() - 5, b.sat() - 4);
-        p[AHEAD] = 1.2 * in * (1 - fall); p[ASIDE] = (1.2 * in + 0.5 * shiver) * (1 - sits);
-        p[PITCH] = Mth.lerp(sits, 37 * in - 7 * strain + 4 * hope + 24 * go, 9 + 6 * daze * Math.sin(t * 0.16) + 6 * look + breath);
-        p[YAW] = (-27 * in + 6 * strain + 40 * sh) * (1 - sits) + 8 * look; p[ROLL] = (3 * strain + 5 * hope - 34 * sh) * (1 - sits) + 7 * daze * Math.sin(t * 0.13 + 1) - 3 * look;
-        p[HP] = Mth.lerp(sits, 6 * in - 14 * hope + 8 * strain - 10 * sh, 8 * daze + 16 * look); p[HY] = (16 * in - 10 * strain) * (1 - sits) - 10 * look; p[HR] = (6 * shiver + 14 * strain * Math.sin(t * 0.11)) * (1 - sits) + 12 * daze * Math.sin(t * 0.13) + 7 * look;
-        // "Best of three?": up and round at him
-        double asks = window(t, b.asks, b.asks + 6, b.looks() - 12, b.looks() - 2);
-        p[HY] -= 58 * asks; p[HP] -= 26 * asks; p[HR] += 6 * asks; p[YAW] -= 12 * asks;
-        p[UPR] = 2.6 * strain + 1.5 * hope; p[UPL] = 2.0 * strain;
-        // the other one: a fist on his hip; flung up as he goes; behind him on the floor
-        hand(p, false, 0.32, 0.72, -0.12, 1.0);
-        double fling = window(t, b.slam, b.slam + 5, b.sat() - 5, b.sat() + 1), prop = ramp(t, b.sat() - 4, b.sat() + 3);
-        if (fling > 0) hand(p, false, Mth.lerp(fling, p[LO], 0.8), Mth.lerp(fling, p[LD], -0.45), Mth.lerp(fling, p[LA], 0.25), 0.6);
-        if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.42), Mth.lerp(prop, p[LD], 0.86), Mth.lerp(prop, p[LA], -0.3), Mth.lerp(prop, 1.0, 0.6));
-        // his right: put down in his lap; lifted, turned over before his face
-        double turn = Math.sin((t - b.looks()) * 0.1);
-        feet(p, 0, 0, 0, 0);
-        hand(p, true, Mth.lerp(look, 0.1, -0.24), Mth.lerp(look, 0.72, 0.12), Mth.lerp(look, 0.5, 0.74 + 0.03 * turn), 0.7);
-        feet(p, 0.3, -2.6 * in, 0.3, 1.2 * in);
-        double kick = window(t, b.cracks(), b.cracks() + 6, b.sat(), b.sat() + 8);
-        double legs = ramp(t, b.cracks() - 3, b.sat() - 8);                                        // out from under him before he is down
-        for (int i : new int[]{FRO, FLO}) { p[i] = Mth.lerp(legs, p[i], i == FRO ? 3.4 : 2.6); p[i + 1] = 5.5 * kick * (i == FRO ? 1 : 0.7) + 2.4 * sits; p[i + 2] = Mth.lerp(legs, p[i + 2], i == FRO ? 12.4 : 11.8); }
-        // where he is: at the table; over it to his right, and down where it was
-        Vec3 stand = b.stands(), down = new Vec3(b.top.x + 0.3, Room.Y, b.top.z + 0.62);
-        float yaw = (float) (180 + 12 * sh + 92 * ramp(t, b.slam + 4, b.sat() + 1));         // round over that shoulder: he lands with his back to the ruins of it
-        Posed me = new Posed(man(ENFORCER, p, w, t), Puppet.root(yaw, (float) k), stand.lerp(down, smooth(0.35 * sh + 0.65 * fall)), t);
-        // his arm on the table: the elbow where it was put, then dragged along with the hand that is not letting go; let go of as he sits
-        double on = in * (1 - ramp(t, b.slam + 5, b.slam + 13));
+        // at it: bent over his arm, his weight thrown the way he wants it to go, his head down into his shoulders
+        p[PITCH] = Mth.lerp(sits, 48 * in - 4 * heave - 3 * hope, 10 + 7 * daze + 2 * breath - 5 * look + 5 * Math.abs(dog));
+        p[YAW] = Mth.lerp(sits, -30 * in + 3 * heave - 6 * hope, 12 * dog * -1 - 14 * look);
+        p[ROLL] = Mth.lerp(sits, 9 * hope - 9 * dread + 2 * shiver - 14 * Math.max(0, Math.sin(over)), 8 * daze * Math.sin(t * 0.3) + 4 * dog);
+        p[HP] = Mth.lerp(sits, -26 * in + 10 * strain - 6 * hope, 15 * daze + 9 * rub * (1 - look) + 4 * Math.abs(dog)); p[HY] = Mth.lerp(sits, 84 * in - 60 * hope + 6 * dread, 54 * dog + 12 * daze * Math.sin(t * 0.3 + 1)); p[HR] = Mth.lerp(sits, 7 * shiver + 8 * hope, 16 * daze * Math.sin(t * 0.3) - 9 * dog);
+        p[UPR] = 1.6 * strain; p[UPL] = 2.2 * strain + 0.8 * heave;
+        // the left one: on the edge of the table, pulling; flung up; behind him on the floor; to his head
+        double fling = window(t, b.slam + 1, b.slam + 5, b.sat() - 3, b.sat() + 2), prop = ramp(t, b.sat() - 3, b.sat() + 2);
+        hand(p, false, Mth.lerp(fling, 0.45, 0.85), Mth.lerp(fling, 0.75, -0.4), Mth.lerp(fling, 0.2, 0.3), 0.6);
+        if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.5), Mth.lerp(prop, p[LD], 0.84), Mth.lerp(prop, p[LA], -0.22), 0.6);
+        // the right one: in his lap; one finger
+        hand(p, true, Mth.lerp(look, 0.12, 0.42), Mth.lerp(look, 0.74, -0.42), Mth.lerp(look, 0.42, 0.6), Mth.lerp(look, 0.7, 0.9));
+        if (fling > 0 && t < b.sat()) hand(p, true, Mth.lerp(fling, p[RO], 0.75), Mth.lerp(fling, p[RD], 0.2), Mth.lerp(fling, p[RA], 0.5), 0.6);
+        // his feet: braced on the stool, one behind the other; off it; out before him on the floor
+        double air = window(f, 0.02, 0.35, 0.75, 1), out = ramp(f, 0.3, 0.95);
+        p[FRO] = Mth.lerp(out, 0.1, 3.2); p[FLO] = Mth.lerp(out, 0.1, 2.6); p[FRA] = Mth.lerp(out, 2.2 * in, 12.4) - 5 * air; p[FLA] = Mth.lerp(out, 1.4 * in, 11.8) - 3 * air; p[FRU] = 1.4 * in * (1 - out) + 3.5 * air + 2.4 * sits + 1.4 * bump; p[FLU] = 2.2 * in * (1 - out) + 5.5 * air + 2.4 * sits + 2.2 * bump;
+        p[DOWN] = Mth.lerp(go, 1.5, hipsAt) - 2.6 * bump; p[ASIDE] = 0; p[AHEAD] = 0;
+        // round the edge of the table, never over it: the way a hammer goes
+        Vec3 from = b.stands(), to = b.lands();
+        double a0 = Math.atan2(from.z - b.top.z, from.x - b.top.x), a1 = Math.atan2(to.z - b.top.z, to.x - b.top.x), r0 = Math.hypot(from.z - b.top.z, from.x - b.top.x), r1 = Math.hypot(to.z - b.top.z, to.x - b.top.x);
+        double a = Mth.lerp(go, a0, a1), r = Mth.lerp(go, r0, r1) + 0.3 * Math.sin(Math.PI * go), skid = 0.16 * (1 - ramp(t, b.sat(), b.sat() + 7));
+        Vec3 at = new Vec3(b.top.x + (r - skid * f) * Math.cos(a), Mth.lerp(f * f, from.y, to.y) + 0.34 * Math.sin(Math.PI * f), b.top.z + (r - skid * f) * Math.sin(a));
+        Matrix4f root = Puppet.root((float) (180 + 60 * go), (float) k);
+        // the arm goes first: that side of him down, his legs up behind it
+        double tip = 62 * window(f, 0, 0.42, 0.5, 1);
+        if (tip > 0) root = new Matrix4f().translate(0, 0.9F, 0).rotate(new Quaternionf().rotationAxis(Turn.rad(-tip), (float) Math.sin(Math.toRadians(-60 * go)), 0, (float) -Math.cos(Math.toRadians(60 * go)))).translate(0, -0.9F, 0).mul(root);
+        double on = in * (1 - ramp(t, b.slam + 2, b.slam + 7));
+        Posed me = new Posed(man(ENFORCER, p, w, t), root, at, t);
         if (on > 0) {
-            Vector3f to = me.model(grip(b, t)), pole = me.model(elbow(b).add(-0.12 * el, -0.6, 0.5)).sub(me.body.at("right_arm", 0, 0, 0));
-            me.body.reach("right_arm", "right_fore", ENFORCER.palm, to, pole, false, on);
+            // his elbow is where it was put: all the rest of him goes by that
+            for (int i = 0; i < 2; i++) {
+                Vector3f off = me.model(elbow(b).add(0.02, 0.2, 0.235)).sub(me.body.at("right_arm", 0, 0, 0)).mul((float) on);
+                p[ASIDE] += off.x; p[DOWN] += off.y; p[AHEAD] -= off.z;
+                me = new Posed(man(ENFORCER, p, w, t), root, at, t);
+            }
+            me.body.reach("right_arm", "right_fore", ENFORCER.palm, me.model(grip(b, t)), me.model(elbow(b)).sub(me.body.at("right_arm", 0, 0, 0)), false, on);
+            // and the free one has the table by its edge
+            me.body.reach("left_arm", "left_fore", ENFORCER.palm, me.model(b.top.add(-0.62, 0.2, 0.52)), new Vector3f(0.9F, 0.2F, 0.5F), false, on);
         }
+        if (rub > 0) me.body.reach("left_arm", "left_fore", ENFORCER.palm, me.body.at("head", 5.5, -4 + 0.5 * Math.sin(t * 0.7), -1), new Vector3f(1, 0.1F, -0.2F), false, rub);
+        // up at him, and round enough to the picture to be seen asking
+        if (look > 0) gaze(me, "head", b.top.add(2.6, 2.3 - 0.5 * speaks("enforcer", t), -1.9), look, 9);
         return me;
     }
 
-    /** His ledger: open at his left on the table; up in his hand before the end of it, and he reads on. */
+    /** One finger: his model has a fist. */
+    private static final Puppet.Part FINGER = Puppet.plain("enforcer/finger", 0xA79C94, false, -1.1F, -6.2F, -1.1F, 1.1F, 0, 1.1F);
+
+    static void finger(Posed me, Bout b, float t, List<Placed> out) {
+        double k = ramp(t, b.looks() - 2, b.looks() + 4);
+        if (k <= 0 || !Rope.who("enforcer").act(t).anim().equals("wrestle")) return;
+        out.add(new Placed(FINGER, new Matrix4f(me.root).translate(me.body.at("right_fore", 0, 5.6, 0).add(0, -1.5F, 0)).rotateZ((float) (0.12 + 0.16 * speaks("enforcer", t))).scale(1, (float) k, 1)));
+    }
+
+    /** His head turned until he looks at something in the world: by {@code k}, on one side by {@code tilt} degrees. */
+    private static void gaze(Posed me, String head, Vec3 what, double k, double tilt) {
+        Quaternionf rest = new Body(me.body.rig()).turned(head);
+        Vector3f way = me.model(what).sub(me.body.at(head, 0, 0, 0));
+        me.body.face(head, look(way, new Vector3f((float) Math.sin(Math.toRadians(tilt)), -1, 0)).mul(rest), k);
+    }
+
+    /** What he stands on: kicked from under him the other way, over, and round once on its side. */
+    public static Rope.Prop stool(Bout b, float t) {
+        Vec3 s = b.stands();
+        double u = Mth.clamp((t - b.slam - 3) / 7, 0, 1), fall = u * u, roll = 90 * fall - (t > b.slam + 10 ? 9 * Math.exp(-(t - b.slam - 10) * 0.3) * Math.abs(Math.sin((t - b.slam - 10) * 0.5)) : 0), a = Math.toRadians(roll), r = 0.28, slide = 0.28 * smooth((t - b.slam - 4) / 12.0);
+        // over the edge of its own foot
+        return new Rope.Prop("stool", new Vec3(s.x - r + r * Math.cos(a) - slide, Room.Y + r * Math.sin(a), s.z), 0F, 0F, (float) roll, 1F);
+    }
+
+    /** His ledger: open flat on the table at his left; on the palm of that hand as the table goes, and he reads on. */
     public static Rope.Prop ledger(Bout b, float t) {
-        double up = ramp(t, b.lifts(), b.lifts() + 14), breath = 0.012 * Math.sin(t * 0.055);
-        Vec3 at = b.top.add(0.42, 0, -0.42).lerp(b.top.add(0.66, 0.74 + breath, -0.74), up).add(0, 0.1 * Math.sin(Math.PI * up), 0);
-        return new Rope.Prop("ledger", at, 0F, (float) (-38 * up), (float) (-6 * up), 0.95F);
+        double up = ramp(t, b.lifts(), b.lifts() + 9);
+        Vec3 at = b.top.add(0.37, 0, -0.46).lerp(b.top.add(1.02, 0.5 + 0.012 * Math.sin(t * 0.055), -0.42), up).add(0, 0.12 * Math.sin(Math.PI * up), 0);
+        return new Rope.Prop("ledger", at, (float) (14 * up), (float) (-24 * up), 0F, 1.05F);
     }
 
     private static Matrix4f book(Bout b, float t) {
         Rope.Prop p = ledger(b, t);
-        return new Matrix4f().rotateX(Turn.rad(p.pitch())).rotateZ(Turn.rad(p.roll())).scale(p.scale() / 16F);
+        return new Matrix4f().rotateY(Turn.rad(p.yaw())).rotateX(Turn.rad(p.pitch())).rotateZ(Turn.rad(p.roll())).scale(p.scale() / 16F);
     }
 
     /** The page he turns, 0..1. */
@@ -586,16 +630,31 @@ public final class Rigs {
     private static Posed helvar(Who w, Bout b, float t) {
         Act a = w.act(t);
         Posed me = new Posed(new Body("helvar").pose("sit", 1).pose("stand", Bosses.stands(t)).act(n -> Bosses.helvar(n, b, t)), Puppet.root(a.yaw(), Bosses.HELVAR_K), a.at(), t);
+        double sat = a.anim().equals("photo") ? 0 : 1 - Bosses.stands(t);
+        if (sat > 0) {
+            // his own mod sits him with one leg out of its hip (nobody sees it on his throne): both of them where they belong, knees apart, his feet on the floor
+            Vector3f hip = me.body.at("hips", 8.5, -4, -2.4);
+            me.body.put("leg_L", hip, me.body.turned("leg_L"));
+            for (int i = 0; i < 2; i++) {
+                double side = i == 0 ? -1 : 1;
+                Vector3f from = me.body.at(i == 0 ? "leg_R" : "leg_L", 0, 0, 0);
+                me.body.reach(i == 0 ? "leg_R" : "leg_L", i == 0 ? "shin_R" : "shin_L", new Vector3f(0, 0, i == 0 ? 31 : 28.5F), new Vector3f((float) (from.x + side * 9), 24, from.z - 40), new Vector3f((float) (side * 0.35), -1, -0.6F), true, sat);
+            }
+        }
         double on = held(b, t);
-        if (on > 0) me.body.reach("arm_R", "fore_R", FIST, me.model(across(b, t)), new Vector3f(-0.7F, 0.9F, 0.35F), false, on);
+        if (on > 0) me.body.reach("arm_R", "fore_R", FIST, me.model(across(b, t)), new Vector3f(-0.9F, (float) (0.5 - 1.1 * ramp(t, b.slam - 10, b.slam - 2)), 0.2F), false, on);
         double free = window(t, b.lock - 14, b.lock - 4, b.asks + 90, b.asks + 110);
         if (free > 0) {
-            // on the page's corner; over with it; and under the book when he takes it up
-            double go = window(t, b.page() - 9, b.page() - 1, b.page() + 13, b.page() + 20), up = ramp(t, b.lifts() - 8, b.lifts());
+            // on his knee; to the page's corner, over with it, and back; and under the book when the table is going
+            double go = window(t, b.page() - 10, b.page() - 1, b.page() + 12, b.page() + 22), up = ramp(t, b.lifts() - 9, b.lifts());
             Vec3 at = ledger(b, t).at();
-            Vector3f edge = leaf(b, t).transformPosition(new Vector3f(4.8F, 0, -1)), rest = book(b, t).transformPosition(new Vector3f(6.5F, 2, 0)), under = book(b, t).transformPosition(new Vector3f(3, -3.4F, -1));
-            Vec3 to = at.add(rest.x, rest.y + 0.12, rest.z).lerp(at.add(edge.x, edge.y + 0.16, edge.z), go).lerp(at.add(under.x, under.y, under.z), up);
-            me.body.reach("arm_L", "fore_L", FIST, me.model(to), new Vector3f(0.9F, 0.8F, 0.3F), false, free);
+            Vector3f edge = leaf(b, t).transformPosition(new Vector3f(4.8F, 0, -1)), under = book(b, t).transformPosition(new Vector3f(0.5F, -5F, -1.5F));
+            double off = 1 - ramp(t, b.lifts(), b.lifts() + 8);
+            Vec3 to = b.top.add(1.2, -0.12, -1.0).lerp(at.add(edge.x + 0.12, edge.y + 0.3, edge.z - 0.22), go).lerp(at.add(under.x + 0.62 * off, under.y, under.z - 0.12 * off), up);
+            me.body.reach("arm_L", "fore_L", FIST, me.model(to), new Vector3f(0.7F, 0.6F, 0.1F), false, free);
+            // his eyes on it; one look at who it is, and at him on the floor when he asks
+            double him = Math.max(window(t, b.lock + 2, b.lock + 10, b.lock + 17, b.lock + 26) * 0, window(t, b.asks + 4, b.asks + 13, b.asks + 90, b.asks + 110));
+            gaze(me, "head", ledger(b, t).at().add(0, 0.05, 0).lerp(b.lands().add(0, 1.2, 0), him), free, 0);
         }
         double pic = a.anim().equals("photo") ? smooth((t - a.since()) / 10) : 0;
         if (pic > 0) {
@@ -635,7 +694,7 @@ public final class Rigs {
         Vec3 floor = new Vec3(b.top.x, Room.Y, b.top.z);
         if (t < b.cracks()) { out.add(new Rope.Prop("table", floor.add(0, t > b.slam ? -0.02 : 0, 0), 0F, 0F, t > b.slam ? (float) (-1.5 * Math.sin((t - b.slam) * 1.6)) : 0F, (float) k)); return; }
         double u = Mth.clamp((t - b.cracks()) / 5, 0, 1), left = 1 - u * u;
-        out.add(new Rope.Prop("table_broken", floor.add(0, 0.1 + 0.85 * left, 0), 90F, (float) (9 * left), (float) (-13 * left), 2.6F));
+        out.add(new Rope.Prop("table_broken", floor.add(0, 0.12 + 0.85 * left, 0), 90F, (float) (9 * left), (float) (-13 * left), (float) k));
     }
 
     // ------------------------------------------------------------------ the Hydra

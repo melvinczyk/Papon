@@ -281,7 +281,7 @@ public final class Ofrenda {
     /** The Chariot in the middle of the crowd (BOOTH4): "I actually like this song." (ILIKE), his face goes round (FACE4); "Yeah. It's not too bad." (NOTBAD) Paimon, beside him. The horns
      *  (HORNS4). Junk (JUNK, four bubbles from it). The arm wrestle decided (SLAM): "Best of three?" (THREE). Bowling (BOWL4, the strike STRIKE). Somebody too big for the door (EYE4): the
      *  straw reaches him (STRAW4), and he drinks (GULP). Three heads and one drink (HYDRA4). Junk, the greeting (CHICKEN4). */
-    public static final int BOOTH4 = beat(8.0), ILIKE = BOOTH4 + 16, FACE4 = ILIKE + castLen("azazel_like", 40) + 2, NOTBAD = FACE4 + 30, HORNS4 = Math.max(beat(15.6), NOTBAD + castLen("paimon_notbad", 40) + 10), JUNK = beat(21.2), WRESTLE4 = beat(30.4), SLAM = beat(32.2), THREE = SLAM + 16,
+    public static final int BOOTH4 = beat(8.0), ILIKE = BOOTH4 + 16, FACE4 = ILIKE + castLen("azazel_like", 40) + 2, NOTBAD = FACE4 + 30, HORNS4 = Math.max(beat(15.6), NOTBAD + castLen("paimon_notbad", 40) + 10), JUNK = beat(21.2), WRESTLE4 = beat(28.6), SLAM = beat(31.0), THREE = SLAM + 52,
             BOWL4 = beat(35.5), STRIKE = beat(38.2), EYE4 = beat(41.4), STRAW4 = EYE4 + 46, GULP = EYE4 + 66, CHORUS1 = beat(47.4), HYDRA4 = beat(50.2), CHICKEN4 = beat(55.6);
     /** The horns: the muchachas at the bar: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); off to dance with somebody alive (TAKEN); he slumps
      *  (SLUMP): "...and I can't get ONE dance." (ONEDANCE) */

@@ -135,9 +135,9 @@ public final class Bosses {
         double shut = w(t, PAID4 - 1, PAID4 + 6, LAST4, LAST4 + 10), off = 0, away = w(t, LAMP_EYES - 14, LAMP_EYES - 2, MICCALL, MICCALL + 20);
         double pic = t >= LENS ? 1 : 0;
         return switch (b) {
-            case "chest" -> Turn.of(1.1 * breath - 6 * start + 4 * sorry + 7 * write + 22 * grip + 3 * down + 5 * shut - 4 * ha, 2.5 * idle * (1 - grip) - 24 * grip + 6 * down, 2 * down);
-            case "head" -> Turn.of(2 + 0.8 * breath + 17 * sorry + 20 * write + 13 * lamp + 4 * talk + 12 * shut + 9 * off - 20 * grip + 24 * reads + 10 * him + 9 * w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110) - 9 * ha + 3 * ha * Math.sin(t * 0.8),
-                    5 * idle * (1 - Math.min(1, sees + write + lamp + grip + him + told + shut)) - 14 * sees * (1 - 0.6 * sorry) - 26 * lamp - 24 * reads + 20 * grip + 30 * told - 22 * off + 30 * away, 3 * lamp + 2 * talk + 5 * him);
+            case "chest" -> Turn.of(1.1 * breath - 6 * start + 4 * sorry + 7 * write + 8 * grip + 9 * down + 5 * shut - 4 * ha, 2.5 * idle * (1 - grip) - 6 * grip - 12 * down, 2 * down);
+            case "head" -> Turn.of(2 + 0.8 * breath + 17 * sorry + 20 * write + 13 * lamp + 4 * talk + 12 * shut + 9 * off - 4 * grip + 24 * reads + 10 * him + 9 * w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110) - 9 * ha + 3 * ha * Math.sin(t * 0.8),
+                    5 * idle * (1 - Math.min(1, sees + write + lamp + grip + him + told + shut)) - 14 * sees * (1 - 0.6 * sorry) - 26 * lamp - 10 * reads + 5 * grip + 30 * told - 22 * off + 30 * away, 3 * lamp + 2 * talk + 5 * him);
             case "jaw" -> Turn.of(15 * talk + 9 * ha, 0, 0);
             case "arm_R" -> Turn.of(-1.5 * breath - 34 * write + 3 * scratch - 40 * shut - 24 * slide * 0, 6 * write + 2 * scratch, 3 - 8 * write);
             case "arm_L" -> Turn.of(1.5 * breath - 46 * slide - 22 * write - 30 * shut - 58 * off + 4 * ha, -8 * slide, -4 + 9 * write - 6 * pic);

@@ -112,7 +112,7 @@ public final class Room {
         prop(out, "chair", f(10.2, 577.0).lerp(CHAIR, chair), 0, 0, 0, 1.15);
         // Helvar's table, his chair and the empty one; the drink he pushes over; his ledger, his glass; and what is left of it all
         Rigs.table(Rigs.bout(), t, BIG_K, out);
-        if (t >= WRESTLE4 - 2 && t < BOWL4) out.add(Rigs.ledger(Rigs.bout(), t));
+        if (t >= WRESTLE4 - 2 && t < BOWL4) { out.add(Rigs.ledger(Rigs.bout(), t)); out.add(Rigs.stool(Rigs.bout(), t)); }
         if (t < BOWL4) { prop(out, "chair", HELVAR_SEAT.add(0, 0, -0.1), 0, 0, 0, 1.75); if (t < WRESTLE4 - 2) prop(out, "chair", ORION_SEAT.add(0.1, 0, 0), -90, 0, 0, 1.4); }
         double over = smooth(ramp(t, SLIDE, SLIDE + 14));
         if (t < LAMP - 4) prop(out, "tankard", new Vec3(Mth.lerp(over, 4.1, 5.15), Y + BIG_UP, Mth.lerp(over, 573.75, 573.95)), 200, 0, 0, 1.3);
@@ -482,7 +482,7 @@ public final class Room {
         // ---- the Hadean Enforcer: one of the group; through the table; on one knee to his king
         // (2026-12-22, the user: "why dont you just use his real size in the game from the mod": its renderer draws him 1.25 times his model, 2.6 blocks to the top of his hood: Rigs.ENFORCER)
         float big = 1F;
-        S group = new S(YEAH2 + 26, CHAIR.add(0, 0, 0.05), 0, "sad"), arm = new S(GREET1, f(4.5, 575.25), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL, 90, "kneel");
+        S group = new S(YEAH2 + 26, CHAIR.add(0, 0, 0.05), 0, "sad"), arm = new S(GREET1, f(4.18, 575.16), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL, 90, "kneel");
         add("enforcer", "hadean_breathe:hadean_enforcer", "minecraft:vindicator", big, 0.6, 0.45, 2.6, t -> {
             Act e = by(t, new S(SHUT, f(0.4, 592.6), 0), new S(YEAH2 - 6, group.at, 0, "sad"), group, new S(PATS, group, "sitpat"), new S(SUN, f(0.4, 592.6), 0), new S(SLIME - 2, f(20.75, 571.75), 180, "stool"), new S(MICCALL, f(0.4, 592.6), 0), new S(WRESTLE4 - 2, arm, "wrestle").moved(WRESTLE4 - 2), new S(BOWL4, f(0.4, 592.6), 0),
                     knee, new S(DOUBT + 10, knee, "kneelglad"), new S(HORNS5, f(0.4, 592.6), 0));
@@ -491,7 +491,7 @@ public final class Room {
             if (t >= YEAH2 + 26 && t < YEAH2 + 36) e = moved(e, CHAIR.add(0, 0, 0.4).lerp(group.at, smooth(ramp(t, YEAH2 + 26, YEAH2 + 36))), 0F);
             if (t < SLAM || t >= BOWL4) return e;
             // over his arm, through the table, and sat in what is left of it (Rigs.loser)
-            return moved(e, arm.at.lerp(f(4.8, 574.72), smooth(ramp(t, SLAM, SLAM + 17))), 180F);
+            return moved(e, arm.at.lerp(f(6.12, 575.16), smooth(ramp(t, SLAM, SLAM + 15))), 180F);
         });
         // ---- Helvar: at his table with his ledger; over the arm wrestle; his tab at the bar's end (posed by Bosses)
         add("helvar", "block_factorys_bosses:underworld_knight", "minecraft:wither_skeleton", fit("block_factorys_bosses:underworld_knight", 2.72), 0.6, 0.6, 3.5, t -> by(t, new S(SHUT, HELVAR_SEAT, 0, "x"), new S(BOWL4, f(-1.0, 589.6), 0, "x"),

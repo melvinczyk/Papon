@@ -18,7 +18,53 @@ import java.util.Map;
 public final class RigStrip {
     private static float T0 = Ofrenda.SHUT + 1500;
 
+    /** A tick of the scene: 11700, or one of Ofrenda's own names with something added: SLAM-4. */
+    static float tick(String s) throws Exception {
+        int i = 0;
+        while (i < s.length() && (Character.isLetterOrDigit(s.charAt(i)) || s.charAt(i) == '_')) i++;
+        if (Character.isDigit(s.charAt(0))) return Float.parseFloat(s);
+        return Ofrenda.class.getField(s.substring(0, i)).getInt(null) + (i < s.length() ? Float.parseFloat(s.substring(i)) : 0);
+    }
+
+    /** "scene": these of the cast as the film has them then, where they are, with the props within three blocks of them. */
+    private static void scene(String out, List<String> who, String ticks) throws Exception {
+        JsonObject o = new JsonObject(), parts = new JsonObject();
+        JsonArray frames = new JsonArray();
+        Map<String, Boolean> met = new HashMap<>();
+        for (String s : ticks.split(",")) {
+            float t = tick(s);
+            JsonObject f = new JsonObject();
+            JsonArray ps = new JsonArray(), props = new JsonArray();
+            List<Vec3> at = new ArrayList<>();
+            for (Puppet.Drawn d : Show.puppets(t)) if (who.contains(d.who()) || d.who().equals("page")) { if (who.contains(d.who())) at.add(d.at()); put(d, met, parts, ps); }
+            for (Rope.Prop p : Rope.props(t)) if (p.mesh().indexOf(':') < 0 && at.stream().anyMatch(v -> Math.hypot(v.x - p.at().x, v.z - p.at().z) < 2.5)) props.add(prop(p));
+            f.addProperty("t", s); f.add("parts", ps); f.add("props", props); frames.add(f);
+        }
+        o.add("parts", parts); o.add("frames", frames);
+        Files.writeString(Path.of(out), o.toString());
+    }
+
+    private static JsonArray prop(Rope.Prop p) { JsonArray m = new JsonArray(); m.add(p.mesh()); for (double v : new double[]{p.at().x, p.at().y - Room.Y, p.at().z, p.yaw(), p.pitch(), p.roll(), p.scale()}) m.add(v); return m; }
+
+    private static void put(Puppet.Drawn d, Map<String, Boolean> met, JsonObject parts, JsonArray ps) {
+        for (Puppet.Placed p : d.parts()) {
+            if (met.putIfAbsent(p.part().id(), true) == null) {
+                JsonObject x = new JsonObject();
+                JsonArray q = new JsonArray();
+                for (Puppet.Quad k : p.part().quads()) { JsonArray r = new JsonArray(); for (float v : k.p()) r.add(v); for (float v : k.uv()) r.add(v); q.add(r); }
+                x.addProperty("tex", p.part().texture()); x.addProperty("rgb", p.part().rgb()); x.addProperty("glow", p.part().glow()); x.add("quads", q);
+                parts.add(p.part().id(), x);
+            }
+            JsonArray m = new JsonArray();
+            m.add(p.part().id()); m.add(d.alpha());
+            float[] v = new Matrix4f().translate((float) d.at().x, (float) (d.at().y - Room.Y), (float) d.at().z).mul(p.at()).get(new float[16]);
+            for (float z : v) m.add(z);
+            ps.add(m);
+        }
+    }
+
     public static void main(String[] a) throws Exception {
+        if (a[2].equals("scene")) { scene(a[0], List.of(a[1].split("\\+")), a[3]); return; }
         String who = a[1];
         String[] clips = a[2].split(" ");
         if (clips[0].startsWith("photo")) T0 = Ofrenda.LENS + 20;
@@ -58,21 +104,8 @@ public final class RigStrip {
             if (who.equals("hydra") && cast.get(0).act(t).anim().equals("drink")) Rigs.hydraProps(Rigs.posed(cast.get(0), b, t), cast.get(0).act(t), pr);
             if (clips[0].startsWith("stool")) pr.add(new Rope.Prop("stool", new Vec3(0, Room.Y, 0), 0, 0, 0, 1));
             if (clips[0].startsWith("sit") || clips[0].startsWith("sad")) pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -0.05), 0, 0, 0, who.equals("orion") ? 1.4F : 1.15F));
-            for (Puppet.Drawn d : all) for (Puppet.Placed p : d.parts()) {
-                if (met.putIfAbsent(p.part().id(), true) == null) {
-                    JsonObject x = new JsonObject();
-                    JsonArray q = new JsonArray();
-                    for (Puppet.Quad k : p.part().quads()) { JsonArray r = new JsonArray(); for (float v : k.p()) r.add(v); for (float v : k.uv()) r.add(v); q.add(r); }
-                    x.addProperty("tex", p.part().texture()); x.addProperty("rgb", p.part().rgb()); x.addProperty("glow", p.part().glow()); x.add("quads", q);
-                    parts.add(p.part().id(), x);
-                }
-                JsonArray m = new JsonArray();
-                m.add(p.part().id()); m.add(d.alpha());
-                float[] v = new Matrix4f().translate((float) d.at().x, (float) (d.at().y - Room.Y), (float) d.at().z).mul(p.at()).get(new float[16]);
-                for (float z : v) m.add(z);
-                ps.add(m);
-            }
-            for (Rope.Prop p : pr) { JsonArray m = new JsonArray(); m.add(p.mesh()); for (double v : new double[]{p.at().x, p.at().y - Room.Y, p.at().z, p.yaw(), p.pitch(), p.roll(), p.scale()}) m.add(v); props.add(m); }
+            for (Puppet.Drawn d : all) put(d, met, parts, ps);
+            for (Rope.Prop p : pr) props.add(prop(p));
             f.addProperty("t", s); f.add("parts", ps); f.add("props", props); frames.add(f);
         }
         o.add("parts", parts); o.add("frames", frames);
