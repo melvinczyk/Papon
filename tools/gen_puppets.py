@@ -10,7 +10,8 @@ in Minecraft's model space (y down, -z forward, 16 to a block, feet at y 24), co
   ignis         Cataclysm's Ignis, read out of its model class (build/finale/ignis/parts.json, tools' bytecode reading of 2026-12-21);
                 its picture stays Cataclysm's own, named here and never copied
   helvar, azazel, demon_lord   the bosses the show poses (2026-12-21): their mods' own Bedrock geometry (libs/), their pictures copied
-  hydra_head, hydra_neck, naga_head, naga_segment, wisp_<colour>, flamingo   from their model classes' boxes
+  wisp_<colour>, flamingo   from their model classes' boxes
+  paladin, enforcer, hydra, naga   by running their mods' model classes (dump); chariot   Azazel's, from his mod's geometry (2026-12-22: finale/Rigs acts them)
 
   horn_sax, horn_trombone  the show's horn section (2026-12-21, the user: "there is a sax and trombone for the song"): the mariachi Papon
                 (geo/entity/mariachi, his own picture) without the band's instruments, and a tenor saxophone or a slide trombone built
@@ -127,8 +128,12 @@ def geo(name, jar, inside, textures, drop=(), glow=()):
         for c in b.get('cubes', []):
             if 'uv' not in c:
                 continue
-            for p, uv in cube_faces(c):
-                uv = [uv[k] for k in (1, 0, 3, 2)]                    # cube_faces has every picture the other way round (checked against the capture)
+            faces_ = cube_faces(c)
+            mirror = c.get('mirror', b.get('mirror')) and not isinstance(c['uv'], dict)
+            if mirror:                                                # its picture the other way round, its two sides changed over
+                faces_ = [(p, faces_[{2: 3, 3: 2}.get(k, k)][1]) for k, (p, _) in enumerate(faces_)]
+            for p, uv in faces_:
+                uv = [uv[k] for k in ((0, 1, 2, 3) if mirror else (1, 0, 3, 2))]      # cube_faces has every picture the other way round (checked against the capture)
                 w = [[v[0] - piv[0], -(v[1] - piv[1]), v[2] - piv[2]] for v in p]
                 e1, e2 = [w[1][i] - w[0][i] for i in range(3)], [w[3][i] - w[0][i] for i in range(3)]
                 nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]
@@ -159,8 +164,16 @@ def helvar():
     t = 'assets/block_factorys_bosses/textures/entity/knight_boss'
     geo('helvar', 'block_factorys_bosses', 'assets/block_factorys_bosses/geo/entity/knight_boss.geo.json',
         [picture('block_factorys_bosses', t + '.png', 'helvar'), picture('block_factorys_bosses', t + '_emissive.png', 'helvar_glow')], ('root_skeleton2',))
+    # (2026-12-22, the arm wrestle) his arms and legs are one stiff piece each in the file: elbows at the seam between shoulder guard and forearm, knees half way
+    f = os.path.join(OUT, 'helvar.json')
+    d = json.load(open(f))
+    for s, m in (('R', -.5), ('L', .5)):
+        cut(d['parts'], 'arm_' + s, 2, 13.5, 'fore_' + s, 5, (m, 0, 0), ('sword', 'right_hand') if s == 'R' else ('dagger', 'left_hand'))
+        cut(d['parts'], 'leg_' + s, 2, 27, 'shin_' + s, 5, (2 if s == 'R' else -2, 0, 0))
+    d['parts'] = ordered(d['parts'])
+    write('helvar', d)
     # his throne, his arm down off his sword; and on his feet at the end of his entrance, the same
-    poses('helvar', {'sit': ('animation.intro_animation_pose', 0, {'arm_R': (0, 0, -70)}), 'stand': ('intro_animation', 17, {'arm_R': (68, 0, -8)})}, ('leg_L', 'leg_R'))
+    poses('helvar', {'sit': ('animation.intro_animation_pose', 0, {'arm_R': (0, 0, -70)}), 'stand': ('intro_animation', 17, {'arm_R': (68, 0, -8)})}, ('leg_L', 'leg_R', 'shin_L', 'shin_R'))
 
 
 def poses(name, specs, legs):
@@ -227,22 +240,257 @@ def boxes(name, textures, tw, th, parts):
     write(name, {'textures': textures, 'parts': out})
 
 
+# ------------------------------------------------------------------ rigs read by running the mods' own model classes (2026-12-22: tools/java/ModelDump.java)
+
+LM = 'net.miauczel.legendary_monsters.entity.'
+PP = LM + 'AnimatedMonster.Animations.PossessedArmor.PossessedPaladin.PossessedPaladinAnimations'
+HB = 'vzling.hadean.breathe.client.model.'
+TF = 'twilightforest.client.model.entity.'
+DUMPS = {'paladin': (LM + 'client.Model.NewPossessedPaladinModel', ','.join([PP + n for n in '12345'] + [LM + 'animations.PPAnims'])),
+         'enforcer': (HB + 'entity.HadeanEnforcerEntityModel', HB + 'animation.HadeanEnforcerEntityAnimation,' + HB + 'animation.HadeanEnforcerEntityAnimation2'),
+         'twilight': (','.join(TF + n for n in ('HydraModel', 'HydraHeadModel', 'HydraNeckModel', 'NagaModel')), '')}
+
+
+def dump(name):
+    """What a model class builds and its AnimationDefinitions hold (build/finale/models/<name>.json), run once against the simulator's class path (./gradlew simClasspath)."""
+    import subprocess
+    f = os.path.join(ROOT, 'build/finale/models', name + '.json')
+    if not os.path.exists(f):
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        home = os.environ.get('JAVA_HOME') or subprocess.check_output(['/usr/libexec/java_home', '-v', '17'], text=True).strip()
+        cp = open(os.path.join(ROOT, 'build/finale/sim.classpath')).read().strip()
+        subprocess.run([os.path.join(home, 'bin/java'), '-cp', cp, os.path.join(ROOT, 'tools/java/ModelDump.java'), f, *[a for a in DUMPS[name] if a]], check=True)
+    return json.load(open(f))
+
+
+def kept(parts, tex, keep=None):
+    """The parts' quads that show anything of a picture: a model carries the shapes of all its layers, blank on the others' pictures."""
+    import numpy as np
+    from PIL import Image
+    im = np.asarray(Image.open(os.path.join(ASSETS, tex.split(':')[1])).convert('RGBA'))[:, :, 3]
+    h, w = im.shape
+    out = {}
+    for p in parts:
+        if keep and p['name'] not in keep:
+            continue
+        q = []
+        for f in p['quads']:
+            us, vs = [f[12 + 2 * i] * w for i in range(4)], [f[13 + 2 * i] * h for i in range(4)]
+            x0, x1, y0, y1 = int(min(us) + .01), int(math.ceil(max(us) - .01)), int(min(vs) + .01), int(math.ceil(max(vs) - .01))
+            if x1 > x0 and y1 > y0 and im[max(0, y0):y1, max(0, x0):x1].max(initial=0) > 25:
+                q.append([r4(v) for v in f])
+        if q:
+            out[p['name']] = q
+    return out
+
+
+def pruned(parts, drop):
+    """Without some parts and all they carry, their parents numbered again; the nameless root and its like left in."""
+    gone, at, out = set(), {}, []
+    for i, p in enumerate(parts):
+        if p['name'] in drop or p['parent'] in gone:
+            gone.add(i)
+            continue
+        at[i] = len(out)
+        out.append({**p, 'parent': at[p['parent']] if p['parent'] >= 0 else -1})
+    return out
+
+
+def layered(parts, layers):
+    """Rig parts out of a dump's: the first picture on the bones themselves, each further one a part of its own on them (<bone>~<name>). layers: (picture, glow, only these bones, name)."""
+    out = [{'name': p['name'], 'parent': p['parent'], 'pivot': [r4(v) for v in p['pivot']], 'rot': [r4(v) for v in p['rot']], 'tex': 0, 'quads': []} for p in parts]
+    for k, (tex, glow, only, name) in enumerate(layers):
+        q = kept(parts, tex, only)
+        for i, p in enumerate(parts):
+            if p['name'] not in q:
+                continue
+            if k == 0:
+                out[i]['quads'] = q[p['name']]
+            else:
+                out.append({'name': p['name'] + '~' + name, 'parent': i, 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': k, 'quads': [[r4(f[j] + 0.03 * f[20 + j % 3]) for j in range(12)] + f[12:] for f in q[p['name']]], **({'glow': 1} if glow else {})})
+    return out
+
+
+def cut(parts, bone, axis, at, name, over, mid=(0, 0, 0), carry=()):
+    """A limb that is one stiff box, given a joint: what of {@code bone} lies past {@code at} along {@code axis} (0 x, 1 y, 2 z) becomes a bone {@code name} of its own, hinged there
+    in the limb's middle ({@code mid}); both ends reach {@code over} past the joint and are closed, so that it bends like two solid pieces, and match when straight. {@code carry}: the bones that go with it."""
+    names = [p['name'] for p in parts]
+    i = names.index(bone)
+    for host in [i] + [k for k, p in enumerate(parts) if p['parent'] == i and '~' in p['name']]:          # its glowing layer too
+        near, far = [], []
+        for f in parts[host]['quads']:
+            c = [f[3 * k:3 * k + 3] for k in range(4)]
+            uv = [f[12 + 2 * k:14 + 2 * k] for k in range(4)]
+            for keep, sign, lim in ((near, 1, at + over), (far, -1, at - over)):
+                inside = [sign * (lim - p[axis]) >= -1e-4 for p in c]
+                if not any(inside):
+                    continue
+                cc, uu = [list(p) for p in c], [list(t) for t in uv]
+                for k in range(4):
+                    if inside[k]:
+                        continue
+                    for j in ((k + 1) % 4, (k - 1) % 4):                 # along the edge that runs over the joint
+                        if inside[j]:
+                            u = (lim - c[j][axis]) / (c[k][axis] - c[j][axis])
+                            cc[k], uu[k] = [a + (b - a) * u for a, b in zip(c[j], c[k])], [a + (b - a) * u for a, b in zip(uv[j], uv[k])]
+                            break
+                keep.append([v for p in cc for v in p] + [v for t in uu for v in t] + f[20:])
+        for keep, sign, lim in ((near, 1, at + over), (far, -1, at - over)):         # the cut end closed, in the colours along its edge
+            side = [f for f in keep if abs(f[20 + axis]) < .5 and sum(abs(f[3 * k + axis] - lim) < 1e-3 for k in range(4)) == 2]
+            by = {}
+            for f in side:
+                size = tuple(round(max(f[3 * k + b] for k in range(4)) - min(f[3 * k + b] for k in range(4)), 1) for b in range(3))
+                by.setdefault(round(max(abs(f[3 * k + b]) for k in range(4) for b in range(3) if b != axis), 1), []).append((f, size))
+            for group in by.values():
+                f = group[0][0]
+                o = [b for b in range(3) if b != axis]
+                pts = [[g[3 * k + b] for b in range(3)] for g, _ in group for k in range(4) if abs(g[3 * k + axis] - lim) < 1e-3]
+                lo, hi = [min(p[b] for p in pts) for b in o], [max(p[b] for p in pts) for b in o]
+                if min(h - l for h, l in zip(hi, lo)) < .5:
+                    continue
+                us = [f[12 + 2 * k:14 + 2 * k] for k in range(4)]
+                on = [k for k in range(4) if abs(f[3 * k + axis] - lim) < 1e-3]
+                off = [k for k in range(4) if k not in on]
+                a, b2 = us[on[0]], us[on[1]]
+                deep = [a[k] + (us[off[0]][k] - a[k]) * min(1, (hi[1] - lo[1]) / max(1e-6, max(abs(f[3 * off[0] + axis] - lim), 1e-6))) for k in range(2)]
+                deep2 = [b2[k] + (deep[k] - a[k]) for k in range(2)]
+                q = []
+                for x, y in ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])):
+                    p = [0, 0, 0]
+                    p[axis], p[o[0]], p[o[1]] = lim - sign * .02, x, y
+                    q += p
+                keep.append(q + a + b2 + deep2 + deep + [sign if k == axis else 0 for k in range(3)])
+        piv = list(mid)
+        piv[axis] = at
+        parts[host]['quads'] = [[r4(v) for v in f] for f in near]
+        low = [[r4(f[k] - piv[k % 3]) if k < 12 else r4(f[k]) for k in range(23)] for f in far]
+        if host == i:
+            parts.append({'name': name, 'parent': i, 'pivot': [r4(v) for v in piv], 'rot': [0, 0, 0], 'tex': parts[i]['tex'], 'quads': low})
+            joint = len(parts) - 1
+            for p in parts:
+                if p['name'] in carry:
+                    p['parent'], p['pivot'] = joint, [r4(a - b) for a, b in zip(p['pivot'], piv)]
+        elif low:
+            parts.append({**parts[host], 'name': name + '~' + parts[host]['name'].split('~')[1], 'parent': joint, 'quads': low})
+
+
+def ordered(parts):
+    """Every bone after its parent."""
+    out, at = [], {}
+
+    def put(i):
+        if i in at:
+            return at[i]
+        up = put(parts[i]['parent']) if parts[i]['parent'] >= 0 else -1
+        at[i] = len(out)
+        out.append({**parts[i], 'parent': up})
+        return at[i]
+
+    for i in range(len(parts)):
+        put(i)
+    return out
+
+
+def clips(name, src, wanted):
+    """Some of a mod's own animations for a puppet (puppets/<name>_clips.json; finale/Body): {clip: {length, loop, bones: {bone: {rot|pos|scale: [[t, x, y, z, smooth]]}}}},
+    radians and model units on top of the rest pose. wanted: {our name: theirs}."""
+    out = {k: src[v] for k, v in wanted.items()}
+    f = os.path.join(OUT, name + '_clips.json')
+    json.dump(out, open(f, 'w'), separators=(',', ':'))
+    print('%s_clips: %s, %.0f KB' % (name, ', '.join(out), os.path.getsize(f) / 1024))
+
+
+def paladin():
+    """The Possessed Paladin, Orion (2026-12-22, the user: "A lot of bosses dont even have animations like the Possessed Paladin"): Legendary Monsters' own model, eyes and wings, and
+    those of its own animations that he can use at a party. finale/Rigs acts him."""
+    d = dump('paladin')
+    t = 'assets/legendary_monsters/textures/entity/posessed_paladin/'
+    pic = lambda f, n: picture('legendary_monsters', t + f + '.png', n)
+    parts = pruned(d['parts']['NewPossessedPaladinModel#createBodyLayer'], ('trident', 'bone2', 'dagger'))
+    wings = {'LeftWing', 'LeftWingEdge', 'RightWing', 'RightWingEdge'}
+    out = layered(parts, [(pic('new_posessed_paladin', 'paladin'), 0, None, ''), (pic('posessed_paladin_glow', 'paladin_glow'), 1, None, 'glow'),
+                          (pic('layer/possessed_paladin_wings_layer', 'paladin_wings'), 1, wings, 'soul')])
+    write('paladin', {'textures': ['papon:textures/entity/finale/paladin%s.png' % s for s in ('', '_glow', '_wings')], 'parts': out})
+    clips('paladin', d['clips'], {'idle': 'newIdle', 'walk': 'walk', 'run': 'run', 'sleep': 'sleep', 'awaken': 'awaken3', 'slash': 'slashFromEnd2', 'combo': 'DoubleSlashVisualEnd4', 'parry': 'parry2'})
+
+
+def enforcer():
+    """The Hadean Enforcer (note 15, the arm wrestle): his own model with elbows and knees cut into its one-piece limbs."""
+    d = dump('enforcer')
+    parts = pruned(d['parts']['HadeanEnforcerEntityModel#createBodyLayer'], ('shadowarm', 'right_item', 'left_item'))
+    out = layered(parts, [(picture('hadean_breathe', 'assets/hadean_breathe/textures/entity/hadean_enforcer.png', 'enforcer'), 0, None, '')])
+    cut(out, 'right_arm', 1, 4, 'right_fore', 2.4, (-1, 0, 0), ('fist',))
+    cut(out, 'left_arm', 1, 4, 'left_fore', 2.4, (1, 0, 0))
+    cut(out, 'right_leg', 1, 6, 'right_shin', 2.4)
+    cut(out, 'left_leg', 1, 6, 'left_shin', 2.4)
+    write('enforcer', {'textures': ['papon:textures/entity/finale/enforcer.png'], 'parts': ordered(out)})
+    clips('enforcer', d['clips'], {'idle': 'IDLE', 'walk': 'WALK'})
+
+
 def hydra():
-    """The Twilight Forest's Hydra, the parts that are entities of their own (HydraHeadModel, HydraNeckModel): a head and its jaw, a length of neck."""
-    t = [picture('twilightforest', 'assets/twilightforest/textures/model/hydra4.png', 'hydra')]
-    boxes('hydra_head', t, 512, 256, [
-        ('head', None, (0, 0, 0), [((272, 0), (-16, -14, -32), (32, 24, 32)), ((272, 56), (-15, -2, -56), (30, 12, 24)), ((272, 132), (-15, 10, -20), (30, 8, 16)),
-                                   ((128, 200), (-2, -30, -12), (4, 24, 24)), ((272, 156), (-12, 10, -49), (2, 5, 2)), ((272, 156), (10, 10, -49), (2, 5, 2)),
-                                   ((280, 156), (-8, 9, -49), (16, 2, 2)), ((280, 160), (-10, 9, -45), (2, 2, 16)), ((280, 160), (8, 9, -45), (2, 2, 16))], 0, 0),
-        ('jaw', 'head', (0, 10, -20), [((272, 92), (-15, 0, -32), (30, 8, 32)), ((272, 156), (-10, -5, -29), (2, 5, 2)), ((272, 156), (8, -5, -29), (2, 5, 2)),
-                                       ((280, 156), (-8, -1, -29), (16, 2, 2)), ((280, 160), (-10, -1, -25), (2, 2, 16)), ((280, 160), (8, -1, -25), (2, 2, 16))], 0, 0),
-        ('frill', 'head', (0, 0, -14), [((272, 200), (-24, -40, 0), (48, 48, 4))], 0, 0)])
-    boxes('hydra_neck', t, 512, 256, [('neck', None, (0, 0, 0), [((128, 136), (-16, -16, -16), (32, 32, 32)), ((128, 200), (-2, -23, 0), (4, 24, 24))], 0, 0)])
+    """The Twilight Forest's Hydra whole (note 7: its heads and necks are entities of their own, so a recording of it is a body without them): its body, legs and tail, and three heads
+    (jaw, frill, eyes that open, shut and look) on five lengths of neck each, laid along their curves by finale/Rigs. Its picture is ours with the eyes painted out: they are bones."""
+    from PIL import Image
+    d = dump('twilight')['parts']
+    tex = picture('twilightforest', 'assets/twilightforest/textures/model/hydra4.png', 'hydra')
+    f = os.path.join(ASSETS, 'textures/entity/finale/hydra.png')
+    im = Image.open(f).convert('RGBA')
+    for x in range(304, 336):
+        for y in range(36, 42):
+            r, g, b, _ = im.getpixel((x, y))
+            if r > g + b * .4 and r > 60:
+                im.putpixel((x, y), im.getpixel((x, 34 + (x + y) % 2)))
+    # what the eyes are made of, in a corner nothing uses
+    for k, c in enumerate(((241, 10, 146), (255, 96, 190), (24, 4, 20), (12, 24, 40))):
+        for x in range(4):
+            for y in range(4):
+                im.putpixel((496 + 4 * k + x, 252 + y), c + (255,))
+    im.save(f)
+
+    def swatch(o, s, k):
+        q = box(o, s, (0, 0), 1, 1)
+        return [p[:12] + [r4((498 + 4 * k + u) / 512) if j % 2 == 0 else r4((254 + u) / 256) for j, u in enumerate((1, -1, -1, -1, -1, 1, 1, 1))] + p[20:] for p in q]
+
+    parts = [{**p, 'quads': kept([p], tex).get(p['name'], [])} for p in pruned(d['HydraModel#create'], tuple('neck_%da' % h for h in (1, 2, 3)) + tuple('head_%d' % h for h in (1, 2, 3)))]
+    out = [{'name': p['name'] or 'root', 'parent': p['parent'], 'pivot': p['pivot'], 'rot': p['rot'], 'tex': 0, 'quads': p['quads']} for p in parts]
+    neck = d['HydraNeckModel#create'][1]
+    head = {p['name']: p for p in d['HydraHeadModel#create']}
+    for h in (1, 2, 3):
+        for i in range(5):
+            out.append({'name': 'neck%d%d' % (h, i), 'parent': 0, 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': 0, 'quads': [[r4(v) for v in q] for q in neck['quads']]})
+        at = len(out)
+        for n in ('head', 'jaw', 'frill'):
+            p = head[n]
+            out.append({'name': n + str(h), 'parent': 0 if n == 'head' else at, 'pivot': p['pivot'], 'rot': p['rot'], 'tex': 0, 'quads': [[r4(v) for v in q] for q in p['quads']]})
+        for side, x in (('r', -6.5), ('l', 6.5)):
+            out.append({'name': 'eye%d%s' % (h, side), 'parent': at, 'pivot': [x, -7, -32], 'rot': [0, 0, 0], 'tex': 0, 'glow': 1, 'quads': swatch((-3.5, -2, -.35), (7, 4, .5), 0)})
+            out.append({'name': 'pupil%d%s' % (h, side), 'parent': at, 'pivot': [x, -7, -32], 'rot': [0, 0, 0], 'tex': 0, 'quads': swatch((-1, -1.5, -.6), (2, 3, .5), 2)})
+            out.append({'name': 'lid%d%s' % (h, side), 'parent': at, 'pivot': [x, -9, -32], 'rot': [0, 0, 0], 'tex': 0, 'quads': swatch((-4, -1, -1.4), (8, 1.5, 1.5), 3)})
+    write('hydra', {'textures': [tex], 'parts': out})
 
 
 def naga():
-    for n, f in (('naga_head', 'nagahead_dazed'), ('naga_segment', 'nagasegment')):
-        boxes(n, [picture('twilightforest', 'assets/twilightforest/textures/model/%s.png' % f, n)], 64, 32, [('body', None, (0, 0, 0), [((0, 0), (-8, -12, -8), (16, 16, 16))], 0, 0)])
+    """The Twilight Forest's Naga, head and body (its segments are entities of their own): twelve lengths laid along its way by finale/Rigs; its eyelids are the mod's own."""
+    d = dump('twilight')['parts']['NagaModel#create']
+    tex = [picture('twilightforest', 'assets/twilightforest/textures/model/%s.png' % f, n) for f, n in (('nagahead', 'naga_head'), ('nagahead_dazed', 'naga_lids'), ('nagasegment', 'naga_segment'))]
+    q = {p['name']: [[r4(v) for v in f] for f in p['quads']] for p in d}
+    # each about its middle, not the point it stands on
+    mid = lambda fs, g=0: [[r4(f[k] + (4 if k % 3 == 1 else 0) + g * f[20 + k % 3]) for k in range(12)] + f[12:] for f in fs]
+    out = [{'name': 'head', 'parent': -1, 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': 0, 'quads': mid(q['head'])},
+           {'name': 'lids', 'parent': 0, 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': 1, 'quads': mid(q['head'], .06)}]
+    out += [{'name': 'seg%d' % i, 'parent': -1, 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': 2, 'quads': mid(q['body'])} for i in range(12)]
+    write('naga', {'textures': tex, 'parts': out})
+
+
+def chariot():
+    """Azazel's Chariot (note 14): the Netherman's own geometry, its idle and its wheel sampled every other tick (their easings kept)."""
+    import zipfile
+    import bedrock_clip as B
+    t = 'assets/netherman/textures/entity/azazel'
+    geo('chariot', 'netherman', 'assets/netherman/geo/azazel.geo.json', [picture('netherman', t + '.png', 'chariot'), picture('netherman', t + '_emissive.png', 'chariot_glow')], ('camera', 'flare'))
+    jar = 'libs/' + sorted(f for f in os.listdir(os.path.join(ROOT, 'libs')) if f.startswith('netherman-'))[-1]
+    all_ = B.load(os.path.join(ROOT, jar), 'assets/netherman/animations/azazel.animation.json')
+    clips('chariot', {n: B.keyed(all_[n]) for n in ('idle', 'wheel')}, {'idle': 'idle', 'wheel': 'wheel'})
 
 
 WISPS = {'blue': '', 'green': '_green', 'red': '_red', 'purple': '_purple'}
@@ -277,75 +525,26 @@ def flamingo():
 
 WORN = ('root', 'torso', 'body', 'brow_r', 'brow_l', 'arm_r', 'arm_r_mesh', 'hand_r', 'arm_l', 'arm_l_mesh', 'hand_l', 'leg_r', 'leg_l', 'mouth', 'lip_up',
         'mouth_in', 'teeth', 'lip_low', 'tongue', 'pant_r', 'pant_l', 'shirt', 'eyelids', 'jacket', 'sleeve_r', 'sleeve_l', 'sombrero', 'cheek_r', 'cheek_l')
-# the swatches of horns.png, 16 px each: colour, highlight, shadow
-SWATCH = {'brass': ((222, 170, 58), (255, 236, 150), (168, 112, 28)), 'dark': ((176, 122, 34), (222, 170, 70), (120, 78, 18)), 'bell': ((120, 74, 16), (160, 104, 30), (70, 40, 8)),
-          'silver': ((196, 200, 210), (246, 248, 255), (128, 134, 148)), 'black': ((30, 28, 32), (74, 72, 82), (14, 12, 16)), 'cork': ((186, 140, 92), (212, 172, 124), (140, 100, 62)),
-          'pearl': ((238, 234, 224), (255, 255, 255), (190, 184, 172)), 'red': ((150, 32, 30), (196, 60, 52), (96, 16, 18))}
 
 
-def swatches():
+def made(fns):
+    """The horns' quads from their boxes (finale_props/stage: horn_sax, horn_trombone, horn_slide), all in one picture, textures/entity/finale/horns.png."""
+    import numpy as np
     from PIL import Image
-    n = list(SWATCH)
-    im = Image.new('RGBA', (16 * len(n), 16))
-    for k, name in enumerate(n):
-        base, hi, lo = SWATCH[name]
-        for y in range(16):
-            for x in range(16):
-                # polished: a bright band down one side, a dark edge on the other, a glint across
-                c = hi if x in (3, 4) else base if x < 11 else tuple((a + b) // 2 for a, b in zip(base, lo)) if x < 14 else lo
-                if y in (0,) and c != hi:
-                    c = tuple((a + b) // 2 for a, b in zip(c, hi))
-                if y == 15:
-                    c = lo
-                im.putpixel((16 * k + x, y), tuple(c) + (255,))
-    im.save(os.path.join(ASSETS, 'textures/entity/finale/horns.png'))
-    return {name: k for k, name in enumerate(n)}
 
-
-def metal(o, s, name, cells):
-    """A box of one metal, the whole swatch on every face. Geo space round the pivot."""
-    k, n = cells[name], len(cells)
-    q = box([o[0], -(o[1] + s[1]), o[2]], s, (0, 0), 1, 1)     # (x as it is: the game mirrors the file's, his left is +x)
-    out = []
-    for f in q:
-        w = [k / n + .001, (k + 1) / n - .001]
-        uv = [w[1], 0.01, w[0], 0.01, w[0], 0.99, w[1], 0.99]
-        pts, nn = [f[i:i + 3] for i in range(0, 12, 3)], f[20:23]
-        out.append([r4(v) for p in pts for v in p] + [r4(v) for v in uv] + [r4(v) for v in nn])
+    import gen_finale_props as G
+    stage = G.load('finale_props/stage/src')
+    fs = [(n, *f) for n in fns for f in G.faces(getattr(stage, n)())]
+    rects, img = G.pack([f[2] for f in fs])
+    Image.fromarray(img).save(os.path.join(ASSETS, 'textures/entity/finale/horns.png'))
+    S, out = img.shape[0], {n: [] for n in fns}
+    for (n, w, _, _), (x, y, tw, th) in zip(fs, rects):
+        nn = np.cross(w[3] - w[0], w[1] - w[0])
+        nn = nn / np.linalg.norm(nn)
+        # (x as it is: the game mirrors the file's, his left is +x; y down)
+        out[n].append([r4(v) for p in w for v in (p[0], -p[1], p[2])] + [r4(v) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0)) for v in ((x + a * tw) / S, (y + b * th) / S)]
+                      + [r4(v) for v in (nn[0], -nn[1], nn[2])])
     return out
-
-
-def sax(C):
-    """A tenor, the mouthpiece at (0, 0, 0) (his lips), forward -Z: the neck, the body down his front, the bow, the bell up and out."""
-    b = lambda o, s, n: metal(o, s, n, C)
-    q = b([-.6, -.7, -2.2], [1.2, 1.2, 2.4], 'black') + b([-.45, -.55, -3.2], [.9, .9, 1.1], 'cork')                         # mouthpiece, cork
-    q += b([-.5, -.5, -5.2], [1, 1, 2.1], 'brass') + b([-.6, -1.6, -5.9], [1.2, 1.9, 1.2], 'brass')                         # the neck and its bend
-    q += b([-.8, -5, -6.1], [1.6, 3.6, 1.6], 'brass') + b([-.95, -5.4, -6.25], [1.9, .6, 1.9], 'silver')                      # the body, its collar
-    q += b([-1, -11.2, -6.3], [2, 6, 2], 'brass') + b([-1.15, -11.6, -6.45], [2.3, .5, 2.3], 'silver')
-    q += b([-1.1, -14, -7.6], [2.2, 2.6, 3.4], 'brass') + b([-1.2, -14.3, -9.8], [2.4, 2.5, 2.6], 'brass')                  # the bow
-    q += b([-1.3, -12.2, -10.6], [2.6, 3.2, 2.6], 'brass') + b([-1.7, -9.2, -11.4], [3.4, 2.6, 3.4], 'brass')             # the bell flaring
-    q += b([-2.4, -6.8, -12.4], [4.8, 1.6, 4.8], 'brass') + b([-3.1, -5.4, -13.2], [6.2, .8, 6.2], 'brass') + b([-2.5, -4.65, -12.6], [5, .1, 5], 'bell')
-    for i, y in enumerate((-4.6, -6.3, -7.9, -9.5)):                                                                      # pads, pearls, a rod
-        q += b([1, y, -6.1], [.6, 1.2, 1.4], 'dark') + b([-1.7, y + .1, -6.0], [.7, .9, 1.1], 'dark') + b([-.4, y + .2, -6.75], [.8, .8, .5], 'pearl')
-    q += b([1.25, -11, -5.2], [.35, 8.6, .35], 'silver') + b([-1.6, -13.4, -8.2], [.5, 1.6, 1.6], 'dark')
-    return {'horn': q}
-
-
-def trombone(C):
-    """The mouthpiece at (0, 0, 0), forward -Z: the inner slide's two tubes one over the other, the outer slide its own part (it runs), the
-    bell's tube back past his left cheek and out in front again."""
-    b = lambda o, s, n: metal(o, s, n, C)
-    q = b([-.6, -.6, -1.0], [1.2, 1.2, 1.0], 'silver') + b([-.4, -.4, -2.6], [.8, .8, 1.8], 'silver')
-    q += b([-.35, -.35, -13], [.7, .7, 10.6], 'silver') + b([-.35, -3.35, -13], [.7, .7, 10.6], 'silver')                  # the inner slide
-    q += b([-.45, -3.2, -3.4], [.9, 3.2, .7], 'brass')                                                                       # the brace his left hand holds
-    q += b([-.35, -3.4, -2.6], [5.2, .8, .8], 'brass') + b([4.0, -3.4, -2.6], [.9, 6.2, .9], 'brass')                        # across to the bell's side
-    q += b([4.0, 2.4, -9.4], [.9, .9, 7.6], 'brass') + b([3.7, 2.1, -6.2], [1.5, 1.5, .6], 'silver')                       # the bell's tube forward
-    q += b([3.75, 2.15, -12.0], [1.4, 1.4, 2.8], 'brass') + b([3.2, 1.6, -13.8], [2.5, 2.5, 1.9], 'brass')
-    q += b([2.35, .75, -15.2], [4.2, 4.2, 1.5], 'brass') + b([1.35, -.25, -16.0], [6.2, 6.2, .9], 'brass') + b([1.95, .35, -16.06], [5, 5, .1], 'bell')
-    s = b([-.55, -.55, -15.4], [1.1, 1.1, 9.6], 'brass') + b([-.55, -3.55, -15.4], [1.1, 1.1, 9.6], 'brass')
-    s += b([-.6, -3.6, -16.4], [1.2, 4.2, 1.2], 'brass') + b([-.7, -2.4, -17.0], [1.4, 1.8, .7], 'silver')                 # the crook, its bumper
-    s += b([-.4, -2.8, -6.8], [.8, 2.6, .8], 'silver')                                                                       # the brace his right hand runs
-    return {'horn': q, 'slide': s}
 
 
 def horns():
@@ -353,9 +552,9 @@ def horns():
     from finale_animatic import cube_faces
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/mariachi.geo.json')))['minecraft:geometry'][0]
     tw, th = g['description']['texture_width'], g['description']['texture_height']
-    C = swatches()
+    Q = made(('horn_sax', 'horn_trombone', 'horn_slide'))
     by = {b['name']: b for b in g['bones']}
-    for name, build in (('horn_sax', sax), ('horn_trombone', trombone)):
+    for name in ('horn_sax', 'horn_trombone'):
         parts, names = [], []
 
         def add(n, parent, piv, rot, tex, quads):
@@ -382,10 +581,9 @@ def horns():
             add(n, par, [piv[0] - pp[0], -(piv[1] - pp[1]), piv[2] - pp[2]], b.get('rotation') or (0, 0, 0), 0, q)
         lips = [0, 10.5, -8.4]
         bp = by['body']['pivot']
-        made = build(C)
-        add('horn', 'body', [lips[0] - bp[0], -(lips[1] - bp[1]), lips[2] - bp[2]], (0, 0, 0), 1, made['horn'])
-        if 'slide' in made:
-            add('slide', 'horn', [0, 0, 0], (0, 0, 0), 1, made['slide'])
+        add('horn', 'body', [lips[0] - bp[0], -(lips[1] - bp[1]), lips[2] - bp[2]], (0, 0, 0), 1, Q[name])
+        if name == 'horn_trombone':
+            add('slide', 'horn', [0, 0, 0], (0, 0, 0), 1, Q['horn_slide'])
         write(name, {'textures': ['papon:textures/entity/mariachi.png', 'papon:textures/entity/finale/horns.png'], 'parts': parts})
 
 
@@ -414,5 +612,5 @@ def faces():
 
 
 if __name__ == '__main__':
-    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'helvar', 'azazel', 'demon_lord', 'hydra', 'naga', 'wisps', 'flamingo', 'horns', 'faces')):
+    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'helvar', 'azazel', 'demon_lord', 'paladin', 'enforcer', 'hydra', 'naga', 'chariot', 'wisps', 'flamingo', 'horns', 'faces')):
         globals()[n]()

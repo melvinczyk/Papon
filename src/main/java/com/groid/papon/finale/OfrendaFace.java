@@ -147,7 +147,7 @@ public final class OfrendaFace {
         MOOD.put(Ofrenda.ROOM - 2, "showman").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 26, "deflated")
                 .put(Ofrenda.SUN - 4, "beaming").put(Ofrenda.GREET3 - 6, "showman").put(Ofrenda.GREET3 + 30, "puzzled").put(Ofrenda.GREET3 + 66, "beaming")
                 .put(Ofrenda.MICCALL + 6, "startled").put(Ofrenda.MICCALL + 30, "dawning").put(Ofrenda.HAPPY, "bliss").put(Ofrenda.WIDE4, "proud")
-                .put(Ofrenda.ANN_ONE - 6, "vain").put(Ofrenda.CARD4 + 4, "curious").put(Ofrenda.CARD4 + 26, "puzzled").put(Ofrenda.ANN_NOT - 4, "disbelief").put(Ofrenda.CRAZY + 60, "deflated").put(Ofrenda.SOFT + 6, "tender").put(Ofrenda.GROIDS - 8, "showman")
+                .put(Ofrenda.ANN_ONE - 6, "vain").put(Ofrenda.CARD4 + 4, "curious").put(Ofrenda.CARD4 + 66, "puzzled").put(Ofrenda.CARD4 + 176, "startled").put(Ofrenda.ANN_NOT - 4, "disbelief").put(Ofrenda.CRAZY + 78, "delighted").put(Ofrenda.CRAZY + 108, "deflated").put(Ofrenda.SOFT + 6, "tender").put(Ofrenda.GROIDS - 8, "showman")
                 .put(Ofrenda.GROIDS + 40, "grand").put(Ofrenda.NAMED - 2, "bliss").put(Ofrenda.DIM, "grand")
                 .put(Ofrenda.ANN_MEX - 4, "showman").put(Ofrenda.ANN_ZERO - 4, "grand").put(Ofrenda.ANN_BLIND - 4, "showman").put(Ofrenda.ANN_MELVIN - 4, "proud").put(Ofrenda.BACK4 + 6, "startled").put(Ofrenda.BACK4 + 30, "touched").put(Ofrenda.GETUP - 6, "showman").put(Ofrenda.UP4, "beaming").put(Ofrenda.ANN_GO - 4, "bliss")
                 .put(Ofrenda.HOLA - 22, "vain").put(Ofrenda.HOLA - 4, "showman").put(Ofrenda.HOLA + 30, "vain")

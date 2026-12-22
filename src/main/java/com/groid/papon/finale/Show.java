@@ -364,10 +364,8 @@ public final class Show {
             out.add(new Prop("lamp", LAMPS[i], (float) Math.toDegrees(Math.atan2(d.x, d.z)), (float) (Math.toDegrees(Math.acos(-d.y)) * -1), 0F, 1.3F));
         }
         out.add(new Prop("banner", new Vec3(13.5, Y + 6.2, 610.8), 180F, 0F, 0F, 1.1F));
-        if (t >= CARD4 + 4 && t < SOFT) {
-            OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
-            out.add(new Prop("card", g.local(1.05, 0.42, 1.12), g.yaw(), -30F, 0F, 1.5F));
-        }
+        Prop card = Card.at(t);
+        if (card != null) out.add(card);
     }
 
     static float ramp(float t, float a, float b) { return (float) OfrendaBlocking.Cam01.ramp(t, a, b); }

@@ -70,3 +70,61 @@ def sample(anim, t):
         m = channel(c['position'], t) if 'position' in c else [0, 0, 0]
         out[b] = (channel(c['rotation'], t) if 'rotation' in c else [0, 0, 0], [m[0], -m[1], m[2]], channel(c['scale'], t) if 'scale' in c else [1, 1, 1])
     return out
+
+
+def eased(kind, args, u):
+    """GeckoLib's easings (easings.net), the ones the Chariot uses; any other a smooth step."""
+    k = kind[4:] if kind.startswith('ease') else kind
+    side, f = next(((s, k[len(s):]) for s in ('InOut', 'In', 'Out') if k.startswith(s)), ('InOut', k))
+
+    def bounce(x):
+        n = 7.5625
+        for lim, off, add in ((1 / 2.75, 0, 0), (2 / 2.75, 1.5 / 2.75, .75), (2.5 / 2.75, 2.25 / 2.75, .9375)):
+            if x < lim:
+                return n * (x - off) ** 2 + add
+        return n * (x - 2.625 / 2.75) ** 2 + .984375
+
+    c = 1.70158 * (args[0] if args else 1)
+    base = {'Back': lambda x: x * x * ((c + 1) * x - c), 'Bounce': lambda x: 1 - bounce(1 - x), 'Sine': lambda x: 1 - math.cos(x * math.pi / 2), 'Quad': lambda x: x * x, 'Cubic': lambda x: x ** 3,
+            'Quart': lambda x: x ** 4, 'Expo': lambda x: 0 if x <= 0 else 2 ** (10 * x - 10)}.get(f)
+    if kind == 'linear':
+        return u
+    if base is None:
+        return u * u * (3 - 2 * u)
+    if side == 'In':
+        return base(u)
+    if side == 'Out':
+        return 1 - base(1 - u)
+    return base(2 * u) / 2 if u < .5 else 1 - base(2 - 2 * u) / 2
+
+
+def keyed(anim, step=0.1):
+    """A clip as finale/Body reads it: every channel sampled each {@code step} seconds, radians and model units (y down)."""
+    n = float(anim['animation_length'])
+    out = {}
+    for b, c in anim['bones'].items():
+        d = {}
+        for ch, name in (('rotation', 'rot'), ('position', 'pos'), ('scale', 'scale')):
+            if ch not in c:
+                continue
+            keys = c[ch]
+            still = not isinstance(keys, dict) or 'vector' in keys
+            ks = []
+            for i in range(1 if still else int(round(n / step)) + 1):
+                t = i * step
+                v = channel(keys, t)
+                if not still:
+                    at = sorted(((float(k), x) for k, x in keys.items()), key=lambda k: k[0])
+                    j = next((j for j in range(1, len(at)) if at[j][0] >= t - 1e-9), None)
+                    if j and isinstance(at[j][1], dict) and 'easing' in at[j][1] and t > at[0][0]:
+                        (t0, a), (t1, e) = at[j - 1], at[j]
+                        u = eased(e['easing'], e.get('easingArgs'), min(1, (t - t0) / max(t1 - t0, 1e-6)))
+                        v = [x + (y - x) * u for x, y in zip(vec(a, t), vec(e, t, 'pre'))]
+                if name == 'rot':
+                    v = [math.radians(x) for x in v]
+                elif name == 'pos':
+                    v = [v[0], -v[1], v[2]]
+                ks.append([round(t, 3)] + [round(x, 5) for x in v] + [0])
+            d[name] = ks
+        out[b] = d
+    return {'length': n, 'loop': bool(anim.get('loop')), 'bones': out}

@@ -251,7 +251,7 @@ public final class Ofrenda {
     /** At the mic: "You all came back from the dead tonight... for ONE reason." (ANN_ONE); the card (CARD4), read, and read again, closer: "...It's not ME?" (ANN_NOT). He cannot have
      *  it: over, shaken, up to the light (CRAZY). Then he sees who is waiting (SOFT): "...Well. It IS their night." (ANN_NIGHT). "Ladies and gentlemen... and other things with too many
      *  heads..." (GROIDS; HEADS: some of them look up) "THE GROIDS!" (NAMED) Dark (DIM), and four small lights (LIGHTS4). */
-    public static final int ANN_ONE = WIDE4 + 92, CARD4 = ANN_ONE + len("finale_ann_one", 100) + 4, ANN_NOT = CARD4 + 62, CRAZY = ANN_NOT + len("finale_ann_not", 30) + 6, SOFT = CRAZY + 84,
+    public static final int ANN_ONE = WIDE4 + 92, CARD4 = ANN_ONE + len("finale_ann_one", 100) + 4, ANN_NOT = CARD4 + 208, CRAZY = ANN_NOT + len("finale_ann_not", 30) + 6, SOFT = CRAZY + 118,
             ANN_NIGHT = SOFT + 28, GROIDS = ANN_NIGHT + len("finale_ann_night", 70) + 22,
             HEADS = GROIDS + 38, NAMED = GROIDS + Math.round(len("finale_groids", 100) * 0.68F), DIM = GROIDS + len("finale_groids", 100) + 10, LIGHTS4 = DIM + 26;
     /** The four, one at a time: the line (ANN_X), and them in their own Wisp's light (IN_X). mex, the Tempest up, and the front rows lean back from it (FLINCH). Zero, and three small

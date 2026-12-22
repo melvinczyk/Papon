@@ -85,8 +85,8 @@ public final class Horns {
         pose.put("leg_l", turn(-6 * Math.max(0, -step), 0, -3));
         // the horn, turned about his lips (+ tips it down); lowered between the lines
         Matrix4f horn;
-        if (bone) horn = new Matrix4f().translate((float) (-1.5 * rest), (float) (2.2 * rest), (float) (-0.6 * rest)).rotateY(rad(9 * sway * up - 14 * rest)).rotateX(rad(-7 + 6 * sway * up - 13 * hit - 26 * roof + 30 * rest)).rotateZ(rad(6 * step * up)).scale(0.9F);
-        else horn = new Matrix4f().translate((float) (-2.4 * rest), (float) (1.6 * rest), (float) (-1.2 * rest)).rotateY(rad(8 * step * up + 10 * rest)).rotateX(rad(-20 - 10 * sway * up - 17 * hit - 34 * roof + 6 * rest)).rotateZ(rad(-9 * up - 24 * rest)).scale(0.78F);
+        if (bone) horn = new Matrix4f().translate((float) (-1.5 * rest), (float) (2.2 * rest), (float) (-0.6 * rest)).rotateY(rad(9 * sway * up - 14 * rest)).rotateX(rad(-7 + 6 * sway * up - 13 * hit - 26 * roof + 30 * rest)).rotateZ(rad(6 * step * up)).scale(1.0F);
+        else horn = new Matrix4f().translate((float) (-2.4 * rest), (float) (0.9 * rest), (float) (-1.2 * rest)).rotateY(rad(8 * step * up + 10 * rest)).rotateX(rad(-20 - 10 * sway * up - 17 * hit - 34 * roof - 9 * rest)).rotateZ(rad(-9 * up - 24 * rest)).scale(0.9F);
         pose.put("horn", horn);
         double out1 = bone ? slide(s) * (on ? 1 : 0.2) * (0.25 + 0.75 * up) : 0;
         pose.put("slide", new Matrix4f().translate(0, 0, (float) (-5.2 * out1)));

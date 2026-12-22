@@ -115,7 +115,7 @@ public final class Wisps {
         emote(W.BLUE, LAMP + 28, E.NOD);
         still(W.BLUE, LAMP_UP, MICCALL, 0, 24, LAMP_ON.add(0, STAND, 0), LAMP_ON.add(0.4, STAND, 3), Face.OPEN);
         // it cannot be their night without them: a row in front of him, waiting
-        for (W w : all) { int i = w.ordinal(); still(w, CRAZY + 50, LIGHTS4 - 12, 30, 20, v(12.0 + new double[]{0, 2, 3, 1}[i], 3.75 + 0.1 * (i % 2), 600.2), v(13.5, 4.0, 604), i == 0 || i == 3 ? Face.HAPPY : Face.OPEN); }
+        for (W w : all) { int i = w.ordinal(); still(w, SOFT - 2, LIGHTS4 - 12, 12, 20, v(12.0 + new double[]{0, 2, 3, 1}[i], 3.75 + 0.1 * (i % 2), 600.2), v(13.5, 4.0, 604), i == 0 || i == 3 ? Face.HAPPY : Face.OPEN); }
         emote(W.BLUE, SOFT + 6, E.HOP);
         emote(W.GREEN, SOFT + 14, E.WIGGLE);
         emote(W.RED, ANN_NIGHT + 44, E.BOUNCE);

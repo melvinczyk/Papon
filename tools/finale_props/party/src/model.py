@@ -63,11 +63,6 @@ def better():
     return [signed(30, 11, 1, PAPER, 3, [('BETTER', 4, 3)], RED[2], border=BLUE[1])]
 
 
-def groupcandle():
-    """One small candle on a saucer."""
-    return [box((-3, 0, -3), (3, 0.7, 3), CLOTH, 2), box((-1, 0.7, -1), (1, 5, 1), CLOTH, 3), part((-0.6, 5, -0.6), (0.6, 7.4, 0.6), solid((-0.6, 5, -0.6), (0.6, 7.4, 0.6), YELLOW, 3, glow=True))]
-
-
 def tally():
     """The Nehemoth's back: tally marks, fives of them, scratched in."""
     w, h = 26, 30
@@ -107,40 +102,6 @@ def bettersword():
     return out
 
 
-def straw():
-    """A very long straw, striped, standing in whatever it is put in, bent toward +z at the top."""
-    out = [box((-0.5, i * 4, -0.5), (0.5, i * 4 + 4, 0.5), CLOTH if i % 2 else RED, 3) for i in range(9)]
-    return out + [box((-0.5, 36, -0.5), (0.5, 37, 5), RED, 3), box((-0.5, 36, 5), (0.5, 37, 14), CLOTH, 3)]
-
-
-def chestbox(k, ox, oy, oz, open_, ramp=CHEST):
-    """A chest k times its size with its foot at (ox, oy, oz), its lid thrown back if open."""
-    def b(f, t, r, s, tr=()):
-        f2, t2 = tuple(k * v + o for v, o in zip(f, (ox, oy, oz))), tuple(k * v + o for v, o in zip(t, (ox, oy, oz)))
-        return part(f2, t2, solid(f2, t2, r, s), tr=[(tuple(k * v + o for v, o in zip(p, (ox, oy, oz))), a) for p, a in tr])
-    if not open_:
-        return [b((-7, 0, -7), (7, 9, 7), ramp, 2), b((-7, 9.4, -7), (7, 14, 7), ramp, 3), b((-7, 9, -7), (7, 9.4, 7), ramp, 0), b((-1, 7, 7), (1, 11, 8), STEEL, 3)]
-    tr = [((0, 9, -7), (-105, 0, 0))]
-    return [b((-7, 0, -7), (7, 1, 7), ramp, 0), b((-7, 0, 6), (7, 9, 7), ramp, 2), b((-7, 0, -7), (7, 9, -6), ramp, 1), b((-7, 0, -6), (-6, 9, 6), ramp, 2), b((6, 0, -6), (7, 9, 6), ramp, 2),
-            b((-7, 9, -7), (7, 14, 7), ramp, 3, tr), b((-1, 7, 7), (1, 9, 7.6), STEEL, 2)]
-
-
-def chest():
-    return chestbox(1.7, 0, 0, 0, False)
-
-
-def chestopen():
-    return chestbox(1.7, 0, 0, 0, True)
-
-
-def chestfull():
-    """Open, and full of chests."""
-    out = chestbox(1.7, 0, 0, 0, True)
-    for x, y, z in ((-5, 9, 4), (0.5, 10, 4), (6, 9, 3.6), (-3, 13.4, -1), (4, 13.6, -1.5), (-6, 11, -4), (0.6, 17, 1)):
-        out += chestbox(0.38, x, y, z, False)
-    return out
-
-
 def aura():
     """-1000 AURA, lit red."""
     w, h = 44, 13
@@ -155,30 +116,8 @@ def aura():
     return [part(f, t, tex)]
 
 
-def chair():
-    out = [box((-5, 8, -5), (5, 9.4, 5), OAK, 3, streak=3), box((-5, 9.4, -5), (5, 20, -3.8), OAK, 2, streak=3)]
-    return out + [box((x, 0, z), (x + 1.4, 8, z + 1.4), OAK, 1) for x in (-5, 3.6) for z in (-5, 3.6)]
-
-
 def fork():
     return [box((-0.5, 0, -0.5), (0.5, 12, 0.5), STEEL, 4), box((-2, 12, -0.5), (2, 13, 0.5), STEEL, 4)] + [box((x, 13, -0.4), (x + 0.8, 17, 0.4), STEEL, 4) for x in (-2, -0.4, 1.2)]
-
-
-def salad():
-    out = [box((-6, 0, -6), (6, 1, 6), CLOTH, 3), box((-7, 1, -7), (7, 3, 7), CLOTH, 4)]
-    rng = np.random.default_rng(3)
-    for _ in range(16):
-        x, z = rng.uniform(-6, 3, 2)
-        out.append(box((x, 3, z), (x + 3, 3.6 + rng.uniform(0, 2.4), z + 3), GREEN, int(rng.integers(1, 4))))
-    return out + [box((-1, 5, 2), (1.6, 7, 4.6), RED, 3), box((2, 5, -3), (4.4, 7, -0.6), RED, 3)]
-
-
-def roast():
-    """A whole roast chicken on its dish."""
-    out = [box((-9, 0, -7), (9, 1, 7), STEEL, 4), box((-5, 1, -4), (5, 7, 4), ROAST, 2), box((-4, 7, -3), (4, 8.4, 3), ROAST, 3)]
-    for s in (-1, 1):
-        out += [box((min(s * 4, s * 7), 1, 2), (max(s * 4, s * 7), 4.4, 5.4), ROAST, 3), box((min(s * 5, s * 6.4), 2, 5.4), (max(s * 5, s * 6.4), 3.4, 9), CLOTH, 3)]
-    return out + [box((-7, 1, -6), (-4, 2.6, -3), GREEN, 2), box((4, 1, -6), (7, 2.6, -3), GREEN, 3)]
 
 
 def banana():
@@ -190,26 +129,8 @@ def coat():
     return [box((-7, -16, -2), (7, 0, 2), LEATHER, 2, streak=5), box((-8, -3, -2.6), (8, 1, 2.6), LEATHER, 3), box((-0.5, -15, 2), (0.5, -2, 2.3), GOLD, 2)]
 
 
-def pole():
-    """The power pole: 7 blocks, a crossarm, three pots, a box that sparks."""
-    out = [box((-3, 0, -3), (3, 112, 3), OAK, 2, streak=3), box((-26, 96, -2), (26, 101, 2), OAK, 3, streak=5), box((-7, 70, 3), (7, 86, 11), STEEL, 2)]
-    for x in (-22, 0, 22):
-        out.append(box((x - 2, 101, -2), (x + 2, 106, 2), TEAL, 3))
-    return out
-
-
 def notebook():
     return [box((-4, 0, -0.6), (4, 10, 0.6), RED, 2), box((-3.6, 0.4, 0.6), (3.6, 9.6, 0.9), PAPER, 4)]
-
-
-def phone():
-    """melvin's keyboard: he types to his Wisp."""
-    f, t = (-9, -1, -3), (9, 0, 3)
-    tex = solid(f, t, BLACK, 2)
-    img = rgb(np.full((6, 18), 2), BLACK)
-    img[1::2, 1::2] = np.array(CLOTH[3])
-    tex['top'] = img
-    return [part(f, t, tex)]
 
 
 def endlamp():
@@ -217,8 +138,8 @@ def endlamp():
     return [box((-3, 0, -3), (3, 1, 3), GOLD, 2), box((-0.6, 1, -0.6), (0.6, 5, 0.6), GOLD, 3), box((-1.6, 5, -1.6), (1.6, 5.8, 1.6), GOLD, 3)]
 
 
-PROPS = {'heightchart': heightchart, 'better': better, 'groupcandle': groupcandle, 'tally': tally, 'endstone': endstone, 'bettersword': bettersword, 'straw': straw, 'chest': chest, 'chestopen': chestopen,
-         'chestfull': chestfull, 'aura': aura, 'chair': chair, 'fork': fork, 'salad': salad, 'roast': roast, 'banana': banana, 'coat': coat, 'pole': pole, 'notebook': notebook, 'phone': phone, 'endlamp': endlamp}
+PROPS = {'heightchart': heightchart, 'better': better, 'tally': tally, 'endstone': endstone, 'bettersword': bettersword, 
+         'aura': aura, 'fork': fork, 'banana': banana, 'coat': coat, 'notebook': notebook, 'endlamp': endlamp}
 
 
 def build_parts():
