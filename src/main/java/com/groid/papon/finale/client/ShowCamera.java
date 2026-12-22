@@ -296,19 +296,20 @@ final class ShowCamera {
         add(JUNK + 130, "junk2", Size.FULL, (c, k, t) -> live(32.0, 1.65 + Y, 572.9, v(30.8, 1.7, 570.6), 36F, k, t), t -> List.of(wisp(Wisps.W.RED, t), wisp(Wisps.W.PURPLE, t)));
         add(WRESTLE4 - 2, "junk3", Size.FULL, (c, k, t) -> live(29.9, 1.8 + Y, 573.9, v(30.7, 1.7, 570.5), 34F, k, t), ShowCamera::wisps);
         // the arm wrestle; decided. "Best of three?"
-        add(SLAM + 10, "wrestle", Size.CLOSE, (c, k, t) -> Cam.punch(live(8.7, 2.75 + Y, 574.1, v(4.5, 1.98, 573.95), 35F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
+        add(SLAM + 10, "wrestle", Size.CLOSE, (c, k, t) -> Cam.punch(live(9.2, 3.05 + Y, 574.3, v(4.5, 2.18, 573.7), 37F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
         add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(10.9, 2.2 + Y, 573.6, v(5.35, 1.6, 574.1), 38F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
         // bowling
         add(STRIKE - 16, "troll", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(19.6, 1.7, 590.4), v(22.6 - 1.2 * Cam.ease(k), 1.3, 585.2), 48F), t, 1.5F, 0.8F), t -> List.of(one("troll", t, 0.6)));
-        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.4, 1.3, 582.8), v(12.4, 1.4, 585.4), 52F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
-        on(EYE4, "again", Size.FULL, "bowlder", 0.55, v(11.8, 1.6, 590.2), 40F);
+        add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.0, 2.7, 582.4), v(13.6, 1.1, 585.3), 50F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());
+        // his head, very happy; the rest of him, a long way behind it, feeling for it
+        add(EYE4, "again", Size.FULL, (c, k, t) -> live(5.0, 2.3 + Y, 582.4, v(10.6, 1.15, 585.3), 38F, k, t), t -> List.of(one("bowlhead", t, 0.3)));
         // somebody who did not fit
         add(CHORUS1, "window", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.4, 2.7, 573.6), v(25.6, 2.7, 566.8), 44F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         move(HYDRA4, "chorus1", Size.WIDE, v(8.4, 3.5, 591.6), v(11.0, 3.8, 593.0), v(13.8, 3.8, 603.6), v(13.8, 3.8, 603.6), 62F, beat(48.12), ShowCamera::all);
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
-        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-2.2, 2.7 + Y, 581.5, v(-2.7, 2.0, 586.2), 54F, k, t), t -> List.of(one("sirok", t, 0.6)));
+        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-1.0, 3.3 + Y, 577.4, v(-1.7, 2.7, 587.0), 50F, k, t), t -> List.of(one("sirok", t, 0.6)));
     }
 
     // ================================================================== the bar
@@ -400,7 +401,7 @@ final class ShowCamera {
         // a drink each
         add(PAID4, "straws", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(22.8, 2.5, 573.4), v(25.5, 2.6, 566.8), 46F), 0.5 * Cam.ease(k)), t -> List.of(one("strawkobold", t, 0.6)));
         // "How much per drink?" ... "Do you take soul pay?"
-        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> live(28.7, 2.7 + Y, 568.3, v(32.4, 2.35, 570.8), 58F, k, t), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
+        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> live(30.3, 2.7 + Y, 567.2, v(32.1, 2.35, 571.0), 58F, k, t), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
         // the last hit
         move(JUNKTOO - 30, "lasthit", Size.WIDE, v(13.5, 3.4, 592.8), v(13.5, 3.9, 591.6), v(13.5, 4.2, 604.0), v(13.5, 4.2, 604.0), 66F, LASTHIT, ShowCamera::all);
         // "Junk to you too!"

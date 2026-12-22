@@ -632,17 +632,18 @@ public final class Rigs {
     /** At the arm wrestle: small, by his left hand, and he reads on, table or no table. */
     static Sheet sheet(Bout b, float t) {
         double in = ramp(t, b.lock() - 30, b.lock() - 18);
-        return new Sheet(b.top.add(0.62, 1.34 + 0.02 * Math.sin(t * 0.06), -0.62), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
+        return new Sheet(b.top.add(1.0, 1.16 + 0.02 * Math.sin(t * 0.06), -1.0), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
     }
 
     /** At the bar (LEDGER4): out from behind him, and it drops open from his hand; null before. */
     static Sheet tabSheet(float t) {
         if (!atBar(t) || t < Ofrenda.LEDGER4 - 2) return null;
         Posed me = posed("helvar", t);
-        Vec3 top = me.world(tab(me, t - Ofrenda.PAID4)).add(0, -0.1, 0);
+        // (hung from his fist)
+        Vec3 top = me.world(me.body.at("fore_L", 0, 0, 38));
         double k = ramp(t, Ofrenda.LEDGER4, Ofrenda.LEDGER4 + 9);
-        Vec3 front = new Vec3(Mth.lerp(k, -0.95, -0.5), 0, Mth.lerp(k, -0.3, -0.87));
-        return new Sheet(top, front, 1.75, 2.15, (float) settle(t, Ofrenda.LEDGER4 + 6, Ofrenda.LEDGER4 + 15), (float) k, 0);
+        Vec3 front = new Vec3(Mth.lerp(k, -0.95, -0.08), 0, Mth.lerp(k, -0.3, -1)).normalize();
+        return new Sheet(top, front, 1.75, 2.15, (float) settle(t, Ofrenda.LEDGER4 + 7, Ofrenda.LEDGER4 + 16), (float) k, 0);
     }
 
     /** The sheets there are at a time: OfrendaFx draws them. */
@@ -679,7 +680,7 @@ public final class Rigs {
         if (free > 0) {
             // on his knee; a finger to the sheet, up it, and back
             double go = window(t, b.page() - 10, b.page() - 1, b.page() + 12, b.page() + 22);
-            Vec3 name = sheet(b, t).top().add(-0.12, -0.78 + 0.5 * turning(b, t), -0.16);
+            Vec3 name = sheet(b, t).top().add(0.12, -0.72 + 0.45 * turning(b, t), -0.32);
             Vec3 to = b.top.add(0.95, -0.5, -1.2).lerp(name, go);
             me.body.reach("arm_L", "fore_L", FIST, me.model(to), new Vector3f(0.7F, 0.6F, 0.1F), false, free);
             // his eyes on it; one look at who it is, and at him on the floor when he asks
@@ -706,8 +707,9 @@ public final class Rigs {
     /** Where the book in his hand is, in his own space: its spine's middle. */
     private static Vector3f tab(Posed me, double u) {
         double k = smooth(ramp(u, OUT - 4, OUT + 11)), v = 1 - k;
-        Vector3f neck = me.body.at("head", 0, 0, 0), behind = new Vector3f(42, 50, 8), side = new Vector3f(72, 4, -22), front = new Vector3f(30, 6, -34);
-        return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k))).add(neck).add(0, (float) (0.5 * Math.sin(u * 0.12)), 0);
+        // from behind his back, round, and out over the bar at his left, clear of his face
+        Vector3f behind = me.body.at("head", 0, 0, 0).add(42, 50, 8), side = me.model(new Vec3(30.4, Room.Y + 2.4, 572.2)), front = me.model(new Vec3(31.1, Room.Y + 3.3 + 0.02 * Math.sin(u * 0.12), 570.7));
+        return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k)));
     }
 
     private static void iou(Posed me, float t) {
