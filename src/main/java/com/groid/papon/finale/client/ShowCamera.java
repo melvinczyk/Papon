@@ -171,7 +171,7 @@ final class ShowCamera {
         on(TAKESEAT - 3, "apology", Size.CLOSE, "helvar", 0.8, v(6.9, 2.7, 577.8), 36F);
         // round to it, out with it, and down
         add(OWEME - 4, "takeseat", Size.FULL, (c, k, t) -> live(7.4, 2.5 + Y, 580.0, v(6.3, 1.35, 574.2), 46F, k, t), t -> List.of(one("orion", t, 0.5)));
-        add(SLIDE - 5, "oweme", Size.MEDIUM, (c, k, t) -> live(1.3, 2.9 + Y, 577.1, v(6.2, 2.0, 574.0), 48F, k, t), t -> List.of(one("orion", t, 0.47)));
+        add(SLIDE - 5, "oweme", Size.FULL, (c, k, t) -> live(1.3, 2.9 + Y, 577.1, v(6.2, 2.0, 574.0), 48F, k, t), t -> List.of(one("orion", t, 0.47)));
         add(GROUP, "slide", Size.MEDIUM, (c, k, t) -> live(6.2, 2.9 + Y, 578.8, v(5.4, 1.9, 573.6), 48F, k, t), t -> List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));
         // the support group
         add(YEAH1 - 28, "farmed", Size.FULL, (c, k, t) -> live(4.6, 2.3 + Y, 586.2, v(4.3, 1.95, 579.2), 50F, k, t), t -> List.of(one("wither", t, 0.7), one("golem", t, 0.7), one("minoshroom", t, 0.7)));
@@ -189,20 +189,20 @@ final class ShowCamera {
         add(SLIME_SIP - 2, "hop", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(v(17.3, 1.9, 578.2), new Vec3(who("mimicube", u, 0).x, Y + 0.9, who("mimicube", u, 0).z), 34F), t, 1.4F, 0.8F), t -> List.of(new Mark("rope:mimicube", new Vec3(who("mimicube", t, 0).x, Y + 0.5, who("mimicube", t, 0).z))));
         // a drink. And whoever has the stool beside it
         on(LOOKS4 - 6, "sip", Size.FULL, "mimicube", 0.6, v(17.7, 1.9, 568.9), 34F);
-        add(SCAN - 2, "scoot", Size.FULL, (c, k, t) -> live(20.5, 2.2 + Y, 568.0, v(20.9, 1.45, 572.0), 46F, k, t), t -> List.of(one("mimicube", t, 0.5), one("enforcer", t, 0.6)));
+        add(SCAN - 2, "scoot", Size.FULL, (c, k, t) -> live(20.5, 2.45 + Y, 568.05, v(20.9, 1.45, 572.0), 46F, k, t), t -> List.of(one("mimicube", t, 0.5), one("enforcer", t, 0.6)));
         // the machines' table: "...Nice laser." "Thank you. Cool bombs."
         add(BOMBS - 4, "laser", Size.MEDIUM, (c, k, t) -> live(14.9, 2.4 + Y, 584.6, v(14.5, 1.85, 576.4), 46F, k, t), t -> List.of(one("harbinger", t, 0.6), one("obliterator", t, 0.6), one("nameless", t, 0.7)));
         on(CUP - 8, "bombs", Size.MEDIUM, "obliterator", 0.7, v(12.6, 2.3, 580.6), 44F);
         // "I have a cup holder." "...That IS impressive."
-        on(CUPNICE - 4, "cup", Size.CLOSE, "nameless", 0.62, v(15.2, 2.3, 581.4), 38F);
+        on(CUPNICE - 4, "cup", Size.CLOSE, "nameless", 0.62, v(15.2, 2.3, 581.4), 35F);
         on(GUARD4 - 4, "cupnice", Size.MEDIUM, "harbinger", 0.7, v(16.2, 2.2, 580.6), 42F);
         // a drink. No. The punch. No. A dance?
         add(PUNCH4 - 2, "guard1", Size.FULL, (c, k, t) -> live(23.2, 2.5 + Y, 567.7, v(21.3, 1.8, 572.8), 52F, k, t), t -> List.of(one("maledictus", t, 0.6), one("aptrgangr", t, 0.3)));
         add(FLOOR4 - 2, "guard2", Size.FULL, (c, k, t) -> live(25.4, 2.4 + Y, 581.6, v(24.4, 1.75, 587.6), 54F, k, t), t -> List.of(one("maledictus", t, 0.6), one("aptrgangr", t, 0.3)));
         add(PRISON - 6, "guard3", Size.FULL, (c, k, t) -> live(13.8, 2.2 + Y, 592.6, v(13.7, 1.7, 585.2), 48F, k, t), t -> List.of(one("maledictus", t, 0.6), one("aptrgangr", t, 0.3)));
         // "The prison is GONE." "...You don't even get PAID."
-        add(UNPAID - 5, "prison", Size.MEDIUM, (c, k, t) -> live(14.3, 2.4 + Y, 590.6, v(13.3, 1.85, 585.2), 44F, k, t), t -> List.of(one("maledictus", t, 0.7)));
-        add(ATBAR4 - 2, "unpaid", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(11.9, 2.3, 589.6), v(14.9, 1.65, 585.1), 42F), 0.8 * Cam.ease(k)), t -> List.of(one("aptrgangr", t, 0.3)));
+        add(UNPAID - 5, "prison", Size.MEDIUM, (c, k, t) -> live(16.7, 2.3 + Y, 589.5, v(12.9, 1.85, 585.2), 44F, k, t), t -> List.of(one("maledictus", t, 0.7)));
+        add(ATBAR4 - 2, "unpaid", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(11.9, 2.3, 589.6), v(14.5, 1.65, 585.1), 42F), 0.8 * Cam.ease(k)), t -> List.of(one("aptrgangr", t, 0.3), one("maledictus", t, 0.6)));
         // the two of them, at the bar; and somebody else who does not get one
         add(DAP - 2, "atbar", Size.FULL, (c, k, t) -> live(21.2, 2.5 + Y, 567.5, v(22.9, 1.75, 572.4), 54F, k, t), t -> List.of(one("maledictus", t, 0.6), one("sneak", t, 0.6)));
         // two of them, about to kill each other
@@ -269,7 +269,7 @@ final class ShowCamera {
         add(Ghosts.CUT5, "five", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(13.9, 2.3, 578.0), v(13.6, 1.5, 567.2), 40F), 0.8 * Cam.ease(k)), t -> t < BACK4 + 24 ? List.of() : early(t));
         add(GETUP - 4, "walkin", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(v(15.4, 4.6, 602.6), Ghosts.mid(Ghosts.G.FAST, u).add(0, 0.2, 0), 52F), t, 1.2F, 0.8F), t -> early(t));
         // "Amigos! What are you waiting for? Get UP here!"
-        add(UP4, "getup", Size.CLOSE, (c, k, t) -> live(22.6, 3.0 + Y, 597.3, him(t).add(0, -0.1, 0), 34F, k, t), t -> List.of(ghost(t)));
+        add(UP4, "getup", Size.CLOSE, (c, k, t) -> live(24.6, 3.0 + Y, 597.0, him(t).add(0, -0.1, 0), 34F, k, t), t -> List.of(ghost(t)));
         // and up they come
         add(ANN_GO - 8, "up", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(13.0, 3.6, 590.6), v(13.6, 3.2, 601.0), 58F), 0.8 * Cam.ease(k)), t -> List.of(ghostly(Ghosts.G.FAST, t), on(P.MELVIN, t)));
         // "They beat every single one of you... Make some NOISE!": all four, over the crowd's heads

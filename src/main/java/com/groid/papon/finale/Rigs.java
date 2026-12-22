@@ -174,7 +174,7 @@ public final class Rigs {
         switch (does) {
             case "walk" -> {
                 // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
-                double v = pace(w, t) * 16 / m.k(w), stride = 15, d = (t >= Ofrenda.LENS ? 0.5 : 1) * walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
+                double v = pace(w, t) * 16 / m.k(w), stride = 15, d = (t >= Ofrenda.LENS ? 0.3 : 1) * walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
                 for (int i = 0; i < 2; i++) {
                     double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.62;
                     double z = f < 0.62 ? Mth.lerp(f / 0.62, half, -half) : Mth.lerp(smooth((f - 0.62) / 0.38), -half, half);
