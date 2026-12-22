@@ -154,7 +154,7 @@ public final class Puppet {
     private static final Map<String, Map<String, float[]>> POSES = new HashMap<>();
 
     /** What a rig sits or stands in: a frame of its own mod's animation (tools/gen_puppets.py poses): per bone a quaternion and a place in its parent. */
-    private static Map<String, float[]> base(String rig, String pose) {
+    static Map<String, float[]> base(String rig, String pose) {
         synchronized (POSES) {
             if (!POSES.containsKey(rig + "/" + pose)) {
                 try (var in = Puppet.class.getResourceAsStream("/assets/papon/puppets/" + rig + "_poses.json")) {
