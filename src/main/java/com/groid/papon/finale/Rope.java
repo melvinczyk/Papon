@@ -42,10 +42,17 @@ public final class Rope {
 
     /** The west door's swing (0 shut .. 90 wide open, toward the street): pushed open by the trumpeter coming out for air, held open,
      *  swung shut behind the two of them. */
-    public static float doorW(float t) { return (float) (80 * smooth(ramp(t, OUTSIDE - 6, OUTSIDE + 4)) * (1 - smooth(ramp(t, SHUT - 14, SHUT)))); }
+    public static float doorW(float t) { return (float) (80 * smooth(ramp(t, OUTSIDE - 6, OUTSIDE + 4)) * (1 - smooth(ramp(t, SHUT - 14, SHUT))) + inward(t)); }
 
     /** The east door: opened for him as he comes up the line. */
-    public static float doorE(float t) { return (float) (80 * smooth(ramp(t, TOLD_AT - 20, TOLD_AT - 6)) * (1 - smooth(ramp(t, SHUT - 14, SHUT)))); }
+    public static float doorE(float t) { return (float) (80 * smooth(ramp(t, TOLD_AT - 20, TOLD_AT - 6)) * (1 - smooth(ramp(t, SHUT - 14, SHUT))) + inward(t)); }
+
+    /** From inside (Act IV): burst open for him; rattled by whatever is going on out there; open, very slowly, for a slime; and for the five from the start. */
+    private static double inward(float t) {
+        double open = OfrendaBlocking.Cam01.window(t, ROOM - 1, ROOM + 4, ROOM + 60, ROOM + 84) + 0.85 * OfrendaBlocking.Cam01.window(t, SLIME_IN, SLIME_IN + 14, SLIME_IN + 50, SLIME_IN + 74) + OfrendaBlocking.Cam01.window(t, BACK4 - 2, BACK4 + 6, BACK4 + 60, BACK4 + 90), shake = 0;
+        for (int b : new int[]{0, 26, 38, 66}) if (t >= BOOM + b && t < BOOM + b + 14) shake += 4.5 * Math.abs(Math.sin((t - BOOM - b) * 1.7)) * (1 - (t - BOOM - b) / 14);
+        return -84 * open - shake;
+    }
 
     /** A prop of the forecourt's (meshes/finale_MESH.json, drawn by client/OfrendaScript and the animatic alike). */
     public record Prop(String mesh, Vec3 at, float yaw, float pitch, float roll, float scale) {}

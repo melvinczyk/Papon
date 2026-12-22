@@ -421,6 +421,7 @@ public final class Band {
             b.strum = 1.4;
             b.brow = -0.6F;
             if (point > 0.01) lift(b, point, v(-9, 34, 2), null);
+            pull(b, t);
             if (t >= CLICKS && t < SONG) nod(b, t);
             return b;
         }
@@ -447,8 +448,7 @@ public final class Band {
             if (k > 0.01) reach(b, k, g[2] == 0 ? v(-9, 33, 3) : v(-10, 23, 12));
         }
         after(P.MELVIN, b, t);
-        talks(P.MELVIN, b, t);
-        return b;
+                return b;
     }
 
     private static void sing(B b, double s, double k) {
@@ -550,9 +550,6 @@ public final class Band {
             b.fret = 5 + 3 * Math.sin(Math.min(t, IN_BLIND + 24) * 0.7);
             b.mouth = (float) (0.6 * win(t, IN_BLIND - 20, IN_BLIND - 10, IN_BLIND + 16, IN_BLIND + 26));
             b.brow = 0.8F * b.mouth - 0.3F;
-            // where it went, and back
-            b.headYaw = 22 * win(t, FLAMINGO - 4, FLAMINGO + 6, FLAMINGO + 46, FLAMINGO + 58);
-            b.headPitch -= 8 * win(t, FLAMINGO - 4, FLAMINGO + 6, FLAMINGO + 46, FLAMINGO + 58);
             if (t >= CLICKS && t < SONG) nod(b, t);
             return b;
         }
@@ -588,20 +585,57 @@ public final class Band {
         }
         b.yaw -= (float) (34 * win(t, AIR4 - 1, AIR4, OUT4 - 40, OUT4 - 10));
         after(P.BLIND, b, t);
-        talks(P.BLIND, b, t);
         return b;
     }
 
-    /** "We missed you guys.": each of the three who say something: a look down at them, a hand on the way (their mouths stay the song's: it is a bubble); and the hand down to pull them up. */
-    private static void talks(P p, B b, float t) {
-        int i = p == P.MELVIN ? 0 : p == P.ZERO ? 1 : 2;
-        double say = win(t, MISSED + i * MISS_T - 4, MISSED + i * MISS_T + 8, MISSED + (i + 1) * MISS_T - 8, MISSED + (i + 1) * MISS_T + 4), pull = p == P.BLIND ? 0 : win(t, UP4 - 10, UP4 + 2, UP4 + 26, UP4 + 38), k = Math.max(say, pull);
+    /** The hand down to the five from the start, to pull them up. */
+    private static void pull(B b, float t) {
+        double k = win(t, UP4 - 10, UP4 + 2, UP4 + 26, UP4 + 38);
         if (k <= 0) return;
         b.headPitch = Mth.lerp(k, b.headPitch, 22);
         b.headYaw *= 1 - k;
-        b.lean = Mth.lerp(k, b.lean, 9 + 13 * pull);
+        b.lean = Mth.lerp(k, b.lean, 22);
         b.brow = (float) Mth.lerp(k, b.brow, 0.6);
-        reach(b, k, v(-5, 17 + 1.2 * Math.sin(t * 0.24), 10.5).lerp(v(-3, 9, 15), pull));
+        reach(b, k, v(-3, 9, 15));
+    }
+
+    /** Where each is in the picture: shoulder to shoulder, in front. */
+    private static final double[] PIC_X = {12.8, 14.3, 11.3, 15.85};
+
+    /** The picture (2026-12-22): in from wherever they were, and each their own pose; blindhustler is in the air when it is taken. */
+    private static void picture(P p, B b, float t) {
+        int i = p.ordinal();
+        double u = smooth(ramp(t, LENS + 2 * i, LENS + 14 + 2 * i)), x = PIC_X[i], side = Math.signum(x - 13.5);
+        b.at = new Vec3(x + side * 1.6 * (1 - u), Y, 601.45);
+        b.yaw = 180;
+        b.spin = b.px = b.pz = b.twist = b.headYaw = 0;
+        b.py = 12;
+        b.lean = -3;
+        b.tip = 3 * side * u;
+        b.headPitch = -3;
+        b.headRoll = 5 * side * u;
+        b.footR = v(-3.2, 0, 1);
+        b.footL = v(3.2, 0, -1);
+        b.lips = null;
+        b.sung = 0;
+        b.shut = 0;
+        b.mouth = 0.55F;
+        b.brow = 0.6F;
+        switch (p) {
+            case MELVIN -> lift(b, u, v(-9, 34, 2), null);
+            case ZERO -> lift(b, u, v(-8, 28, 7), null);
+            case MEX -> { b.handR = v(-7, 12, 2).lerp(v(-7.5, 32, 4), u); b.handL = v(7, 12, 2).lerp(v(7.5, 32, 4), u); }
+            case BLIND -> {
+                double j = Math.sin(Math.PI * ramp(t, FLASH4 - 9, FLASH4 + 9));
+                b.at = b.at.add(0, 0.62 * j, 0);
+                b.rise = 40;
+                b.lean = -9 * j;
+                b.footR = b.footR.add(-0.6, 3.4 * j, -5.5 * j);
+                b.footL = b.footL.add(1.2, 2.0 * j, 3.5 * j);
+                b.mouth = 0.9F;
+                lift(b, u, v(-10, 33, 3), null);
+            }
+        }
     }
 
     /** Down on his knees, sat back on his heels, by {@code k}. */
@@ -622,7 +656,7 @@ public final class Band {
         b.rise = 22;
         if (t < SONG) {
             // down out of the roof on both feet, and up
-            double fall = ramp(t, IN_ZERO - 9, IN_ZERO), down = win(t, IN_ZERO - 1, IN_ZERO + 1, IN_ZERO + 10, IN_ZERO + 26), up = win(t, IN_ZERO + 26, IN_ZERO + 36, WENT, WENT + 14);
+            double fall = ramp(t, IN_ZERO - 9, IN_ZERO), down = win(t, IN_ZERO - 1, IN_ZERO + 1, IN_ZERO + 10, IN_ZERO + 26), up = win(t, IN_ZERO + 26, IN_ZERO + 36, TRIO - 4, TRIO + 8);
             b.shown = t >= IN_ZERO - 9;
             b.at = BAS.add(0, 11 * (1 - fall * fall), 0);
             b.py = 11.6 - 5.2 * down + 0.12 * Math.sin(t * 0.1);
@@ -635,6 +669,13 @@ public final class Band {
             b.fret = 14;
             b.brow = (float) Mth.lerp(up, -0.5, 0.6);
             if (up > 0) { lift(b, up, v(-9, 31, 3), null); }
+            // down at the three at the edge of the stage; and nowhere in particular, when it comes to rent
+            double glance = win(t, TRIO - 10, TRIO, TRIO + 40, TRIO + 54), rent = win(t, RENT4 + 2, RENT4 + 12, IN_MELVIN + 6, IN_MELVIN + 20);
+            b.headYaw = Mth.lerp(glance, b.headYaw, -10);
+            b.headPitch = Mth.lerp(glance, b.headPitch, 24);
+            b.headYaw = Mth.lerp(rent, b.headYaw, 52);
+            b.headPitch = Mth.lerp(rent, b.headPitch, -14);
+            pull(b, t);
             if (t >= CLICKS && t < SONG) nod(b, t);
             return b;
         }
@@ -663,7 +704,6 @@ public final class Band {
             b.headYaw = Mth.lerp(play, 12 * Math.sin(c * 0.2), b.headYaw);
         }
         after(P.ZERO, b, t);
-        talks(P.ZERO, b, t);
         return b;
     }
 
@@ -728,6 +768,7 @@ public final class Band {
     private static Vec3 fromKit(Vec3 k) { return v(-k.x, k.y, SEAT - k.z); }
 
     private static Vec3[] sticks(float t) {
+        if (t >= LENS) return new Vec3[]{v(-2.5, 39, 4), v(2.5, 39, 4)};
         double s = Show.sec(t);
         Vec3 rr = v(6, 20, 7), rl = v(-6, 20, 7);
         if (t >= SONG) {
@@ -777,7 +818,7 @@ public final class Band {
         double kick = on ? Beat.ring(Beat.KICK, s, 0.16) : 0, hard = on ? heat(s) * plays(MEX_PLAYS, s) : 0, crash = on ? big(s) : 0;
         Vec3[] tips = sticks(t);
         // he goes where his hands go: round to the hats, across to the floor tom, up to a cymbal; his own head stays out of it
-        double side = 0, quiet = on ? win(t, SCYLLA4 - 6, SCYLLA4 + 6, GHOSTS4, GHOSTS4 + 10) : 0;
+        double side = 0, quiet = 0;
         if (on) for (int i = -4; i <= 4; i++) side += (tip(LEFT, s + i * 0.11, v(-6, 20, 7)).x + tip(RIGHT, s + i * 0.11, v(6, 20, 7)).x) / 18;
         side *= smooth(ramp(t, SONG, SONG + 12));
         b.py = 11.8;
@@ -808,6 +849,25 @@ public final class Band {
         B b = switch (p) { case MELVIN -> melvin(t); case BLIND -> blind(t); case ZERO -> zero(t); case MEX -> mex(t); };
         b.shut = Math.max(b.shut, blink(p.ordinal(), t));
         if (p != P.MELVIN && t >= SONG) backs(b, Show.sec(t));
+        if (p == P.BLIND && t >= SURF && t < TAP) {
+            // sat back in the ring of a flamingo, over everybody, the V across him
+            Vec3 f = Wisps.flamingo(t), d = f.subtract(Wisps.flamingo(t - 3));
+            b.yaw = OfrendaBlocking.yawTo(Vec3.ZERO, d);
+            b.at = f.add(0, -0.42, 0);
+            b.spin = b.px = b.pz = 0;
+            b.py = 9.5;
+            b.lean = -30;
+            b.twist = 0;
+            b.headYaw = 14 * Math.sin(t * 0.08);
+            b.headPitch = 16;
+            b.footR = v(-3.2, 8.5 + 1.2 * Math.sin(t * 0.31), 12);
+            b.footL = v(3.2, 8.5 + 1.2 * Math.sin(t * 0.31 + 2), 12);
+            b.mouth = 0.8F;
+            b.brow = 0.6F;
+            b.shut = 0;
+            lift(b, 1, v(-9 + 1.5 * Math.sin(t * 0.3), 27, 0), null);
+        }
+        if (t >= LENS) picture(p, b, t);
         return b;
     }
 

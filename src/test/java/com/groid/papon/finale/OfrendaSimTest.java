@@ -955,7 +955,7 @@ class OfrendaSimTest {
             // on the ground, never in it
             // (the hill is built to the half block: 0.26 of give; La Mano comes up out of the ground and goes back into it)
             // (Act IV: Sirok comes up through the floor and goes back into it; the Kraken's tentacle out of the sink)
-            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:tremorzilla") || a.who().equals("rope:dagonzilla") || a.who().equals("rope:enforcer") && t >= Ofrenda.GATE4 - 14 && t < Ofrenda.SCYLLA4 + 14 || a.who().equals("drums");
+            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:tremorzilla") || a.who().equals("rope:dagonzilla") || a.who().equals("rope:enforcer") && t >= Ofrenda.GATE4 - 14 && t < Ofrenda.HORNS5 + 14 || a.who().equals("drums");
             if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && !under && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
@@ -1144,11 +1144,14 @@ class OfrendaSimTest {
             ga.add(gr.washColor());
             o.add("grade", ga);
         }
-        JsonObject g = pose(OfrendaBlocking.ghost(t));
+        // the picture (Ofrenda.held): from the flash on the whole room is at that one instant; the lens, the light on it and the sound are not
+        float h = held(t);
+        JsonObject g = pose(OfrendaBlocking.ghost(h));
+        if (t > h) g.addProperty("clipFrom", OfrendaBlocking.ghost(h).clipFrom() + (t - h));
         g.addProperty("scale", OfrendaBlocking.GHOST_SCALE);
         o.add("ghost", g);
-        o.add("ghostFace", face(OfrendaFace.ghost(t, s.eye())));
-        Acting.Add ga = Acting.ghost(t);
+        o.add("ghostFace", face(OfrendaFace.ghost(h, s.eye())));
+        Acting.Add ga = Acting.ghost(h);
         JsonObject act = new JsonObject();
         if (!ga.bones().isEmpty()) act.add("ghost", adds(ga));
         o.add("act", act);
@@ -1156,10 +1159,10 @@ class OfrendaSimTest {
         JsonArray bv = new JsonArray();
         for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
         o.add("beds", bv);
-        o.addProperty("wings", OfrendaBlocking.wings(t));
+        o.addProperty("wings", OfrendaBlocking.wings(h));
         JsonObject ro = new JsonObject();
         for (Rope.Who w : Rope.CAST) {
-            Rope.Act a = w.act(t);
+            Rope.Act a = w.act(h);
             if (!a.shown()) continue;
             double k = a.size() * w.scale(), rad = Math.max(w.h(), 2 * Math.max(w.hx(), w.hz())) * k;
             if (w.name().startsWith("crowd") && !view.sees(a.at().add(0, w.h() * k / 2, 0), rad)) continue;
@@ -1169,17 +1172,17 @@ class OfrendaSimTest {
             if (a.headYaw() != 0) x.addProperty("headYaw", r4(a.headYaw()));
             if (a.headPitch() != 0) x.addProperty("headPitch", r4(a.headPitch()));
             if (!a.anim().isEmpty()) x.addProperty("anim", a.anim());
-            x.addProperty("since", a.since());
+            x.addProperty("since", a.since() + (t - h));
             if (a.walk() != 0) x.addProperty("walk", r4(a.walk()));
             if (a.pitch() != 0) x.addProperty("pitch", r4(a.pitch()));
             if (a.roll() != 0) x.addProperty("roll", r4(a.roll()));
             x.addProperty("size", r4(k));
-            if (w.id().equals("papon:finale_mourner")) x.add("face", face(OfrendaFace.guest(w.name(), a, t)));
+            if (w.id().equals("papon:finale_mourner")) x.add("face", face(OfrendaFace.guest(w.name(), a, h)));
             ro.add(w.name(), x);
         }
         o.add("rope", ro);
         JsonArray props = new JsonArray();
-        for (Rope.Prop p : Rope.props(t)) {
+        for (Rope.Prop p : Rope.props(h)) {
             if (!view.sees(p.at(), p.mesh().equals("banner") ? 8 : 3)) continue;
             JsonObject x = new JsonObject();
             x.addProperty("mesh", p.mesh());
@@ -1192,7 +1195,7 @@ class OfrendaSimTest {
         }
         o.add("props", props);
         JsonArray pups = new JsonArray();
-        for (Puppet.Drawn d : Show.puppets(t)) {
+        for (Puppet.Drawn d : Show.puppets(h)) {
             if (!view.sees(d.at().add(0, 1.4, 0), 2.6)) continue;
             JsonObject x = new JsonObject();
             x.addProperty("who", d.who());
@@ -1215,22 +1218,22 @@ class OfrendaSimTest {
         o.add("puppets", pups);
         // the show's light where things stand: the hall, the bar, the stage and its wash (Show.light; the animatic's show_light)
         JsonArray li = new JsonArray();
-        if (t >= DIM) {
-            li.add(r4(Show.house(t)));
-            li.add(r4(Show.bar(t)));
-            li.add(r4(Show.stage(t)));
-            for (float f : Show.wash(t)) li.add(r4(f));
-            if (Show.dark(t)) for (float f : Show.glow(new Vec3(13, 200, 600), t)) li.add(r4(f));
+        if (h >= DIM) {
+            li.add(r4(Show.house(h)));
+            li.add(r4(Show.bar(h)));
+            li.add(r4(Show.stage(h)));
+            for (float f : Show.wash(h)) li.add(r4(f));
+            if (Show.dark(h)) for (float f : Show.glow(new Vec3(13, 200, 600), h)) li.add(r4(f));
         }
         o.add("light", li);
         JsonArray keys = new JsonArray();
-        for (Show.Key k : Show.KEYS) if (t >= k.from() && t < k.to()) {
+        for (Show.Key k : Show.KEYS) if (h >= k.from() && h < k.to()) {
             JsonArray a = new JsonArray();
             for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0], k.rgb()[1], k.rgb()[2]}) a.add(r4(v));
             keys.add(a);
         }
         if (!keys.isEmpty()) o.add("keys", keys);
-        Show.Title ti = Show.title(t);
+        Show.Title ti = Show.title(h);
         if (ti != null) {
             JsonArray a = new JsonArray();
             a.add(ti.name());
@@ -1242,21 +1245,21 @@ class OfrendaSimTest {
         // the four small lamps' light (Show.wisps), the bubbles (Bubbles)
         JsonArray wl = new JsonArray();
         for (Wisps.W w : Wisps.W.values()) {
-            float k = Wisps.light(w, t);
+            float k = Wisps.light(w, h);
             if (k <= 0) continue;
             JsonArray a = new JsonArray();
-            Vec3 at = Wisps.at(w, t);
-            for (double v : new double[]{at.x, at.y, at.z, Show.dark(t) ? 13 : t >= DIM && t < SONG ? 6.5 : 3.2, k * (Show.dark(t) ? 0.72 : t >= DIM && t < SONG ? 0.6 : 0.22), w.rgb[0], w.rgb[1], w.rgb[2]}) a.add(r4(v));
+            Vec3 at = Wisps.at(w, h);
+            for (double v : new double[]{at.x, at.y, at.z, Show.dark(h) ? 13 : h >= DIM && h < SONG ? 6.5 : 3.2, k * (Show.dark(h) ? 0.72 : h >= DIM && h < SONG ? 0.6 : 0.22), w.rgb[0], w.rgb[1], w.rgb[2]}) a.add(r4(v));
             wl.add(a);
         }
         if (!wl.isEmpty()) o.add("wisps", wl);
         JsonArray bu = new JsonArray();
-        for (Bubbles.Say q : Bubbles.now(t)) {
+        for (Bubbles.Say q : Bubbles.now(h)) {
             JsonObject x = new JsonObject();
             x.addProperty("key", q.key());
-            x.add("at", arr(Bubbles.anchor(q, t)));
-            x.addProperty("alpha", r4(Bubbles.alpha(q, t)));
-            x.addProperty("pop", r4(Bubbles.pop(q, t)));
+            x.add("at", arr(Bubbles.anchor(q, h)));
+            x.addProperty("alpha", r4(Bubbles.alpha(q, h)));
+            x.addProperty("pop", r4(Bubbles.pop(q, h)));
             x.addProperty("tag", q.tag());
             JsonArray c = new JsonArray();
             for (int v : q.colors()) c.add(v);
