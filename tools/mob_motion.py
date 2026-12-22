@@ -23,7 +23,7 @@ def clips(d):
             for q in layers:
                 v = raw[at:at + q['verts']]
                 at += q['verts']
-                if 'shadow' not in q['texture'] and len(v) > len(big):      # its biggest layer: the body
+                if not q['texture'].endswith('misc_shadow.png') and len(v) > len(big):      # its biggest layer: the body
                     big = v
             body.append(big)
         n = min(map(len, body)) if body else 0
