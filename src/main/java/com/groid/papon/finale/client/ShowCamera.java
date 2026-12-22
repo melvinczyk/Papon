@@ -385,8 +385,8 @@ final class ShowCamera {
         add(RIDE4, "bigs", Size.FULL, (c, k, t) -> live(13.0, 1.9 + Y, 585.6, v(13.4, 1.65, 578.6), 41F, k, t), t -> List.of(one("dancer1", t, 0.6)));
         // the whole room, from the back of it; and him, bent over the solo
         // him; and who is behind him; and who is behind them
-        add(RIDE4 + 66, "conga", Size.WIDE, (c, k, t) -> Cam.look(v(15.6 - 0.072 * (t - RIDE4), 2.5, 594.6), v(19.0 - 0.072 * (t - RIDE4), 2.0, 585.3), 60F), t -> List.of(ghostMid(t)));
-        add(CHORUS3, "conga2", Size.WIDE, (c, k, t) -> Cam.look(v(25.2 - 0.072 * (t - RIDE4), 3.0, 595.8), v(28.2 - 0.072 * (t - RIDE4), 2.1, 585.3), 60F), t -> List.of(one("congayeti", t, 0.6)));
+        add(RIDE4 + 66, "conga", Size.WIDE, (c, k, t) -> Cam.look(v(16.2 - 0.072 * (t - RIDE4), 2.5, 594.8), v(19.5 - 0.072 * (t - RIDE4), 2.0, 585.3), 60F), t -> List.of(ghostMid(t)));
+        add(CHORUS3, "conga2", Size.WIDE, (c, k, t) -> Cam.look(v(25.9 - 0.072 * (t - RIDE4), 3.0, 595.8), v(28.9 - 0.072 * (t - RIDE4), 2.1, 585.3), 60F), t -> List.of(one("congayeti", t, 0.6)));
         move(SURF, "chorus3", Size.WIDE, v(13.4, 4.9, 588.8), v(13.4, 5.0, 591.0), v(13.6, 3.2, 604.0), v(13.6, 3.2, 604.0), 52F, CHORUS3, ShowCamera::all);
         // over all of their heads
         add(TAP, "surf", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(Wisps.flamingo(u).add(-3.4, 3.2, -7.0), Wisps.flamingo(u).add(0, 0.75, 1.2), 56F), t, 1.2F, 0.8F), t -> List.of(on(P.BLIND, t)));

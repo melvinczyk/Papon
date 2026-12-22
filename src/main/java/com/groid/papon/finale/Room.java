@@ -406,7 +406,7 @@ public final class Room {
         clear("guard1,atbar", 16.5, 567, 28, 577.4, "maledictus", "aptrgangr", "mimicube", "sneak");
         clear("guard2", 19, 580, 29.5, 591.6, "maledictus", "aptrgangr");
         clear("guard3,prison,unpaid", 8.5, 583.6, 19.4, 594, "maledictus", "aptrgangr");
-        clear("robot,puzzled", 3, 579.4, 25, 596, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
+        clear("robot,puzzled", 3, 578.4, 34, 596, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
         clear("holdin,disgust", 8, 573.6, 21, 585.5, "mcreeper", "near0", "near1", "near2", "near3", "near4", "near5", "near6", "near7", "near8", "near9", "near10");
         clear("missing", 6, 574.6, 23, 586, "dapper0", "wolf", "arm");
         clear("chase", 0, 583.6, 36, 596.4, "dapper0", "wolf", "arm");
@@ -859,7 +859,7 @@ public final class Room {
 
     /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
     private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};
-    private static final double[] BEHIND = {0, 1.6, 2.9, 4.6, 8.6, 12.8};
+    private static final double[] BEHIND = {0, 2.7, 3.9, 5.4, 9.3, 13.5};
 
     /** Somebody in it, {@code by} blocks back: over the floor before the stage, each kick swinging the lot of them to one side, a moment later the further back. */
     private static Vec3 inLine(float t, double by) {
@@ -911,7 +911,7 @@ public final class Room {
         return else_;
     }
 
-    static Vec3 lastInLine(float t) { double by = 16.0; return new Vec3(inLine(t, by).x, Y + 1.45, 585.3); }
+    static Vec3 lastInLine(float t) { double by = 16.7; return new Vec3(inLine(t, by).x, Y + 1.45, 585.3); }
 
     /** Its head and the fourteen pieces that follow it, each a mob of its own as in the game ({@link Sky}); and three on its back. */
     private static void skyvern() {

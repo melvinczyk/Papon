@@ -151,21 +151,24 @@ public final class Show {
             // the picture: a flash's worth of light on every one of them
             new Key(13.5, Y + 4.4, 599.5, 9, LENS, END, new float[]{0.5F, 0.46F, 0.4F}), new Key(13.5, Y + 5, 606, 16, LENS, END, new float[]{0.34F, 0.31F, 0.28F}))).toList();
 
-    /** On whoever a gag is about, close and bright, and little of it on the crowd behind them. */
+    /** On whoever a gag is about, bright, and little of it on the crowd behind them: each right on them (somebody is lit by where they stand, so one hung a few blocks off is mostly gone by then). */
     private static List<Key> gags() {
-        float[] bright = {1.75F, 1.5F, 1.2F}, gold = {1.9F, 1.35F, 0.6F}, rose = {1.9F, 0.7F, 1.3F}, sky = {0.6F, 1.35F, 1.9F};
+        float[] bright = {1.5F, 1.3F, 1.05F}, gold = {2.4F, 1.75F, 0.9F}, rose = {2.4F, 1.05F, 1.7F}, sky = {0.95F, 1.75F, 2.4F}, dark = {2.3F, 2.0F, 1.7F};
         List<Key> l = new java.util.ArrayList<>();
         // the best robot anybody has ever seen: a dance floor, its colours going round the three of them; then plain light, for the look
         float[][] floor = {gold, rose, sky};
         double[] at = {8.7, 14, 19.3};
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) l.add(new Key(at[j], Y + 3, 588.6, 6.2, ROBOT4 + i * 14.5F, i == 3 ? PUZZLED4 : ROBOT4 + (i + 1) * 14.5F, floor[(i + j) % 3]));
-        for (double x : at) l.add(new Key(x, Y + 3, 589, 6.6, PUZZLED4, NOTABLE - 13, bright));
-        for (double x : new double[]{10.6, 14.6, 18.6}) l.add(new Key(x, Y + 2.4, 580.4, 5.6, HOLDIN - 8, AIR4, bright));
-        l.add(new Key(14.6, Y + 2.6, 580.6, 7, ARM4, HI4, bright));
-        for (double x = 2; x < 25; x += 6) l.add(new Key(x, Y + 2.8, 590, 6.4, HORNS5, SOB, bright));
-        l.add(new Key(13.4, Y + 2.8, 582.2, 7, BIGS, RIDE4, bright));
-        for (int i = 0; i < 7; i++) l.add(new Key(1 + i * 5.5, Y + 2.8, 588.6, 6.4, RIDE4, CHORUS3, i % 2 == 0 ? new float[]{1.8F, 1.35F, 0.95F} : new float[]{1.6F, 1.15F, 1.5F}));
-        for (double x = 2; x < 28; x += 6) l.add(new Key(x, Y + 2.8, 590, 6.4, HORNS6, STRAWS, bright));
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) l.add(new Key(at[j], Y + 1.2, j == 1 ? 584.4 : 586.2, 4.8, ROBOT4 + i * 14.5F, i == 3 ? PUZZLED4 : ROBOT4 + (i + 1) * 14.5F, floor[(i + j) % 3]));
+        for (double x : at) l.add(new Key(x, Y + 1.2, x == 14 ? 584.4 : 586.2, 4.8, PUZZLED4, NOTABLE - 13, dark));
+        for (double x : new double[]{10.8, 14.6, 18.4}) l.add(new Key(x, Y + 1.2, 578.4, 4.6, HOLDIN - 8, AIR4, bright));
+        // (the Annihilator is the darkest of them)
+        l.add(new Key(8.7, Y + 0.8, 585.4, 3.2, ROBOT4, NOTABLE - 13, bright));
+        l.add(new Key(3.4, Y + 0.8, 588.6, 3.4, HORNS6 + THROWN + 14, STRAWS, bright));
+        l.add(new Key(14.6, Y + 1.2, 578.2, 5.4, ARM4, HI4, bright));
+        for (double x = 2; x < 25; x += 6) l.add(new Key(x, Y + 1.2, 588, 5.4, HORNS5, SOB, bright));
+        for (double x : new double[]{11, 15.8}) l.add(new Key(x, Y + 1.2, 579.6, 4.6, BIGS, RIDE4, dark));
+        for (int i = 0; i < 7; i++) l.add(new Key(1 + i * 5.5, Y + 1.2, 586.3, 5.2, RIDE4, CHORUS3, i % 2 == 0 ? new float[]{1.8F, 1.35F, 0.95F} : new float[]{1.6F, 1.15F, 1.5F}));
+        for (double x = 2; x < 28; x += 6) l.add(new Key(x, Y + 1.2, 587, 5.6, HORNS6, STRAWS, bright));
         return l;
     }
 

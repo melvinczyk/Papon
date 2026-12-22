@@ -1775,10 +1775,11 @@ def g_airguitar():
     """1.3 s loop (two taps). The solo, on a guitar that is not there, back to back with the one that is: bent back over it, the neck up and out on his left, his right going at the strings."""
     # the wings out of it: two arms and what is between them
     a = ghost('g_airguitar', 2.6, True, [(0, FOLD, None), (2.6, FOLD, None)], lively=1.2)
-    a.rot('arm_l', [(0, [-34, 0, -98]), (0.4, [-48, 0, -84], 'easeInOutSine'), (0.9, [-30, 0, -104], 'easeInOutSine'), (1.28, [-26, 0, -116], 'easeOutBack'), (1.7, [-50, 0, -82], 'easeInOutSine'), (2.38, [-26, 0, -116], 'easeOutBack'), (2.6, [-34, 0, -98], 'easeInOutSine')], 'lin')
-    # quick at the strings, and twice the whole arm up and down through them
+    a.rot('arm_l', [(0, [-14, 0, -118]), (0.4, [-22, 0, -106], 'easeInOutSine'), (0.9, [-12, 0, -124], 'easeInOutSine'), (1.28, [-8, 0, -136], 'easeOutBack'), (1.7, [-24, 0, -106], 'easeInOutSine'), (2.2, [-12, 0, -126], 'easeInOutSine'), (2.6, [-14, 0, -118], 'easeInOutSine')], 'lin')
+    # (the neck up and out in his left, his right low over the strings: one line from hand to hand)
+    # quick at the strings, and once the whole arm up and down through them
     quick = lambda at, n: [(round(at + i * 0.1, 2), [-34 if i % 2 == 0 else -56, -34, 0]) for i in range(n)]
-    a.rot('arm_r', quick(0, 9) + [(1.12, [-164, 0, 36], 'easeOutBack'), (1.28, [-22, -30, 0], 'easeInQuad')] + quick(1.4, 6) + [(2.22, [-168, 0, 40], 'easeOutBack'), (2.38, [-20, -30, 0], 'easeInQuad'), (2.6, [-34, -34, 0], 'easeInOutSine')], 'lin')
+    a.rot('arm_r', quick(0, 9) + [(1.12, [-164, 0, 36], 'easeOutBack'), (1.28, [-22, -30, 0], 'easeInQuad')] + quick(1.4, 12) + [(2.6, [-34, -34, 0])], 'lin')
     a.rot('torso', [(0, [-18, 6, 6]), (0.65, [-24, 2, 0], 'easeInOutSine'), (1.3, [-16, -6, -6], 'easeInOutSine'), (1.95, [-24, 0, 0], 'easeInOutSine'), (2.6, [-18, 6, 6], 'easeInOutSine')], 'lin')
     a.scale('body', [(0, [1.02, 1.05, 1.02]), (1.3, [1.0, 1.0, 1.0]), (2.6, [1.02, 1.05, 1.02])])
     return a
