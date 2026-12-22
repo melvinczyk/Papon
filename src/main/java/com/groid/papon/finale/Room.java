@@ -166,7 +166,7 @@ public final class Room {
         p = turn(p.hold(HOLDDRINK - 4), 130F, 8);
         p = go(p.hold(GOES), GOES + 16, g(26.4, 574.4).add(0, 1.6, 0), yaw(STOOL, g(26.4, 574.4)), Ease.IN);
         // behind the four
-        p = put(p, Ofrenda.at(103.2), BACKUP_MARK, 180F);
+        p = put(p, Ofrenda.beat(103.4), BACKUP_MARK, 180F);
         // the blackout: at the front of the stage, no mic, the loudest thing in the room; back behind them
         p = put(p, POWEROFF + 6, FRONT, 180F);
         p = put(p, RESUME, BACKUP_MARK, 180F);
@@ -180,7 +180,7 @@ public final class Room {
     public static Vec3 ghostAt(float t) {
         Vec3 at = PATH.at(t).add(0, 0.05 * Math.sin(t * 0.11), 0);
         // on the beat: behind the mic, and on the floor
-        if (Show.playing(t) && (t >= Ofrenda.at(103.2) && t < TAP - 40 || t >= TAP - 40 && t < FLASH4)) {
+        if (Show.playing(t) && (t >= Ofrenda.beat(103.4) && t < TAP - 40 || t >= TAP - 40 && t < FLASH4)) {
             double c = Beat.count(Show.sec(t)), k = t >= DANCE4 ? 1 : 0.55;
             at = at.add(t >= DANCE4 ? 0.5 * Math.sin(Math.PI * c / 2) : 0.12 * Math.sin(Math.PI * c), 0.16 * k * Math.abs(Math.sin(Math.PI * c)), 0);
         }
@@ -195,7 +195,7 @@ public final class Room {
     }
 
     /** Under the stage's edge while he goes beneath the floor at the limbo; about the room otherwise. */
-    public static boolean ghostShown(float t) { return t < SONG || t >= KNOCK - 24 && (t < GOES + 16 || t >= Ofrenda.at(103.2)); }
+    public static boolean ghostShown(float t) { return t < SONG || t >= KNOCK - 24 && (t < GOES + 16 || t >= Ofrenda.beat(103.4)); }
 
     // ------------------------------------------------------------------ the cast
 
@@ -632,7 +632,7 @@ public final class Room {
 
     /** Out of the line and back for him: a tap on his shoulder, a hand held out; the last chorus with him, her sister's with Ignis. */
     private static Act floorGirl(int i, float t) {
-        double c = Beat.count(Show.sec(t)), in = smooth(ramp(t, TAP - 24, TAP - 4));
+        double c = Beat.count(Show.sec(t)), in = smooth(ramp(t, TAP - 36, TAP - 4));
         if (i == 1) {
             Vec3 at = Room.FLOOR2.add(-1.05 + 0.3 * Math.sin(Math.PI * c / 2), 0.1 * Math.abs(Math.sin(Math.PI * c)), 0);
             return anim(new Act(at, -90F, 0F, 0F, on(t), "", 0F, 0F, 0F, (float) (8 * Math.sin(Math.PI * c)), 1F, 0F), "m_conga", TAP - 60);

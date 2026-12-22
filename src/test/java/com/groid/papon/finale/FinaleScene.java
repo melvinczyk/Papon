@@ -119,7 +119,27 @@ final class FinaleScene implements SimScene {
             Subject s = Subject.object(m.who(), m.at(), OfrendaSimTest.height(m.who()));
             out.put(m.who(), OfrendaSimTest.shown(m.who(), t) ? s : s.hidden());
         }
+        // whoever the take names only for a part of it stands where they come in (or were last) for the rest: the critic would measure their first
+        // step from wherever another shot last framed them
+        if (k != null) for (OfrendaCamera.Mark m : named(k)) {
+            if (out.containsKey(m.who())) continue;
+            OfrendaCamera.Mark at = null;
+            for (float d = 0.5F; at == null && d < k.to() - k.from() + 1; d += 0.5F)
+                for (float u : new float[]{t + d, t - d}) if (at == null && u >= k.from() && u < k.to()) at = k.marks().apply(u).stream().filter(o -> o.who().equals(m.who())).findFirst().orElse(null);
+            if (at != null) out.put(m.who(), Subject.object(m.who(), at.at(), OfrendaSimTest.height(m.who())));
+        }
         return out;
+    }
+
+    private final Map<OfrendaCamera.Take, List<OfrendaCamera.Mark>> named = new java.util.IdentityHashMap<>();
+
+    /** Everyone a take names at any time of it. */
+    private List<OfrendaCamera.Mark> named(OfrendaCamera.Take k) {
+        return named.computeIfAbsent(k, q -> {
+            Map<String, OfrendaCamera.Mark> all = new LinkedHashMap<>();
+            for (float t = q.from(); t < q.to(); t += 1) for (OfrendaCamera.Mark m : q.marks().apply(t)) all.putIfAbsent(m.who(), m);
+            return List.copyOf(all.values());
+        });
     }
 
     /** What the body is doing, for act.statue: its clip, how far into it (held once a held clip ends), its acting. */

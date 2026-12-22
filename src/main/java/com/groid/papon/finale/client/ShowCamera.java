@@ -132,7 +132,7 @@ final class ShowCamera {
         // the arm wrestle, him between the two of them
         add(GREET3 - 30, "wrestlers", Size.MEDIUM, (c, k, t) -> live(4.4, 3.5 + Y, 577.6, v(4.5, 1.5, 572.4), 50F, k, t), t -> t < GREET2 - 4 ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(ghostMid(t), one("helvar", t, 0.6), one("enforcer", t, 0.6)));
         // "And YOU!": over one very small kobold
-        add(MICCALL - 6, "fan", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.1, 577.0), v(9.5, 1.35, 572.6), 48F), 0.5 * Cam.ease(k)), t -> t < GREET3 - 18 ? List.of(one("fan", t, 0.6)) : List.of(ghostMid(t), one("fan", t, 0.6)));
+        add(MICCALL - 6, "kobold", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.1, 577.0), v(9.5, 1.35, 572.6), 48F), 0.5 * Cam.ease(k)), t -> t < GREET3 - 18 ? List.of(one("fan", t, 0.6)) : List.of(ghostMid(t), one("fan", t, 0.6)));
         // "¡Jefe! They want you at the microphone!"
         add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.6, 3.3, 597.2), v(13.6, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
         // him: of course they do
@@ -153,7 +153,7 @@ final class ShowCamera {
         // "FOUR of them!": over his shoulder at everyone they beat
         add(ANN_ME - 5, "four", Size.WIDE, (c, k, t) -> Cam.dolly(v(18.2, 5.4, 608.6), v(16.6, 4.8, 608.8), v(12.4, 2.6, 596.0), Cam.ease(k), 60F), t -> List.of(ghostMid(t)));
         // "They even beat ME. ...Once."
-        add(DIM + 2, "once", Size.CLOSE, (c, k, t) -> live(12.2, 3.5 + Y, 599.7, him(t).add(0, -0.2, 0), 36F, k, t), t -> List.of(ghost(t)));
+        add(DIM + 2, "once", Size.CLOSE, (c, k, t) -> live(15.4, 3.4 + Y, 599.9, him(t).add(0, -0.2, 0), 36F, k, t), t -> List.of(ghost(t)));
         // the house goes down, breaker by breaker
         add(ANN_MEX - 6, "dim", Size.WIDE, (c, k, t) -> Cam.dolly(v(13.5, 7.4, 581.0), v(13.5, 6.8, 583.0), v(14.0, 3.0, 603.0), Cam.ease(k), 58F), t -> List.of(ghostMid(t)));
         // on the drums: him, then up out of the floor
@@ -166,12 +166,12 @@ final class ShowCamera {
         add(IN_BLIND - 25, "ann_blind", Size.MEDIUM, (c, k, t) -> live(24.0, 2.7 + Y, 597.6, mid(t).add(0, 0.2, 0), 42F, k, t), t -> List.of(ghostMid(t)));
         add(ANN_MELVIN - 5, "in_blind", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(17.0, 2.7, 598.8), v(18.6, 3.0, 599.2), aim(P.BLIND, t, 0.4), Cam.ease(k), 50F), t -> t < IN_BLIND ? List.of() : List.of(on(P.BLIND, t)));
         // and on the microphone
-        add(IN_MELVIN - 20, "ann_melvin", Size.CLOSE, (c, k, t) -> live(24.8, 3.6 + Y, 598.8, him(t).add(0, -0.25, 0), 38F, k, t), t -> List.of(ghost(t)));
+        add(IN_MELVIN - 12, "ann_melvin", Size.CLOSE, (c, k, t) -> live(24.8, 3.6 + Y, 598.8, him(t).add(0, -0.25, 0), 38F, k, t), t -> List.of(ghost(t)));
         add(ANN_GO - 6, "in_melvin", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(14.6, 2.6, 597.4), v(13.9, 3.2, 598.6), aim(P.MELVIN, t, 0.5), Cam.ease(k), 40F), t, IN_MELVIN, 5F), t -> t < IN_MELVIN ? List.of() : List.of(on(P.MELVIN, t)));
         // "The ones who beat EVERYTHING! Make some NOISE!": all four, over the crowd's heads
-        move(CLICKS - 5, "noise", Size.WIDE, v(7.0, 4.0, 588.5), v(10.0, 4.6, 590.5), v(14.5, 3.4, 603.5), v(14.5, 3.4, 603.5), 52F, 0, ShowCamera::all);
+        move(CLICKS - 5, "noise", Size.WIDE, v(7.0, 4.0, 588.5), v(10.0, 4.6, 590.5), v(15.5, 3.4, 603.5), v(16.0, 3.4, 603.5), 58F, 0, t -> { List<Mark> l = new ArrayList<>(all(t)); l.add(ghostMid(t)); return l; });
         // one, two, three, four
-        player(SONG, "clicks", Size.CLOSE, P.MEX, 38, 26, 3.0, 2.7, 2.6, 2.4, 0.9, 42F);
+        player(SONG, "clicks", Size.MEDIUM, P.MEX, 38, 26, 3.0, 2.7, 2.6, 2.4, 0.9, 42F);
     }
 
     // ================================================================== the song, to the bar
@@ -186,7 +186,7 @@ final class ShowCamera {
         add(beat(10.77), "stabs", Size.WIDE, (c, k, t) -> Cam.look(v(lerp(k, 15.6, 14.6), 5.9, 609.7), v(13.2, lerp(k, 3.4, 3.7), 602.0), 66F), t -> List.of(on(P.MEX, t)));
         // the whole hall: over their heads and in
         move(beat(13.4), "full", Size.WIDE, v(22.0, 7.4, 579.0), v(18.0, 5.6, 585.0), v(12.6, 2.8, 602.0), v(13.4, 3.2, 603.0), 62F, 0, ShowCamera::all);
-        add(beat(16.0), "horns1", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.6, 3.0, 601.6), v(3.8, 3.4, 602.2), v(3.1, 3.4, 606.3), Cam.ease(k), 50F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
+        add(beat(16.0), "horns1", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.6, 3.0, 601.6), v(3.8, 3.4, 602.2), v(3.1, 3.4, 606.3), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
         player(beat(18.6), "spin", Size.MEDIUM, P.ZERO, 34, -20, 4.4, 4.0, 0.5, 1.1, 0.4, 48F);
         // round behind the singer: the hall they are about to sing to
         add(beat(21.2), "tomic", Size.WIDE, (c, k, t) -> Cam.look(round(home(P.MELVIN), lerp(k, 118, 138), 3.0, lerp(k, 2.0, 2.5)), aim(P.MELVIN, t, 0.6).add(-0.6, -0.1, -2.0), 64F), t -> List.of(on(P.MELVIN, t)));
@@ -201,11 +201,11 @@ final class ShowCamera {
         add(CHICKEN + 66, "chicken", Size.SKY, (c, k, t) -> Cam.settle(u -> Cam.look(v(-3.2, 1.6, 591.6), u < CHICKEN + 6 ? v(-7.4, 1.5, 590.9) : who("chicken", Math.min(u, CHICKEN + 60), 0.5), 52F), t, 1.6F, 0.8F), t -> t < CHICKEN + 40 ? List.of(one("chicken", t, 0.5)) : List.of());
         // the two guitars
         move(beat(44.0), "pair", Size.MEDIUM, v(18.6, 3.2, 597.6), v(16.6, 3.4, 598.0), v(16.6, 3.3, 603.2), v(16.2, 3.4, 603.2), 48F, 0, t -> List.of(on(P.BLIND, t), on(P.MELVIN, t)));
-        player(beat(46.4), "drums1", Size.CLOSE, P.MEX, 44, 26, 2.9, 2.6, 2.7, 2.4, 0.8, 44F);
+        player(beat(46.4), "drums1", Size.MEDIUM, P.MEX, 44, 26, 2.9, 2.6, 2.7, 2.4, 0.8, 44F);
         move(KNOCK - 24, "chorus1", Size.WIDE, v(8.4, 3.5, 591.6), v(11.0, 3.8, 593.0), v(13.8, 3.8, 603.6), v(13.8, 3.8, 603.6), 62F, beat(48.12), ShowCamera::all);
         // GAG: they all knock on wood; so does he
         add(beat(53.2), "knock", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(23.6, 2.3, 567.9), v(22.2, 1.45, 571.8), 52F), 0.4 * Cam.ease(k)), t -> List.of(ghostMid(t)));
-        player(LIMBO - 10, "fill", Size.CLOSE, P.MEX, -44, -30, 2.7, 2.4, 2.6, 2.4, 0.7, 42F);
+        player(LIMBO - 10, "fill", Size.MEDIUM, P.MEX, -44, -30, 2.7, 2.4, 2.6, 2.4, 0.7, 42F);
         // GAG: how low can he go
         add(beat(58.4), "limbo", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(24.6, 1.8, 599.4), v(24.4, 2.3, 599.4), v(24.0, 1.4, 593.0), Cam.ease(k), 56F), t -> t > LIMBO + 14 && t < LIMBO + 60 ? List.of() : List.of(ghostMid(t)));
         add(HOLA - 10, "horns2", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(1.4, 2.7, 602.2), v(2.6, 2.7, 602.0), v(3.2, 3.5, 606.3), Cam.ease(k), 50F), t -> List.of(one("trumpeter", t, 0.6)));
@@ -230,7 +230,7 @@ final class ShowCamera {
         player(NOTABLE - 13, "riff2", Size.MEDIUM, P.BLIND, 40, 16, 4.0, 3.6, 0.5, 0.9, 0.4, 46F);
         // "For the record... you were VERY notable." The laugh
         add(LAUGH - 4, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.7, new Vec3(23.9, y + 1.9, 572.0), 56F, k, t), t -> List.of(ghost(t), one("ignis", t, 0.8)));
-        add(CLINK - 3, "laugh", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(25.0, 2.6, 568.0), Show.ignisHead(LAUGH + 10F).add(0.2, -0.45, 0), 40F), 0.3 * Cam.ease(k)), t -> List.of(new Mark("rope:ignis", Show.ignisHead(t))));
+        add(CLINK - 3, "laugh", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(25.0, 2.6, 568.0), Show.ignisHead(LAUGH + 10F).add(0.2, -0.45, 0), 40F), 0.3 * Cam.ease(k)), t -> List.of(new Mark("rope:ignis", Show.ignisHead(t))));
         // the clink, on the chorus
         add(beat(96.6), "clink", Size.INSERT, (c, k, t) -> Cam.punch(Cam.look(v(23.1, 2.7, 568.9), v(23.9, 1.95, 572.2), 40F), t, CLINK, 5F), t -> List.of());
         move(beat(98.6), "chorus2", Size.WIDE, v(17.6, 3.4, 592.6), v(15.0, 3.6, 594.6), v(13.4, 3.9, 604.0), v(13.4, 3.8, 604.0), 64F, 0, ShowCamera::all);
@@ -243,7 +243,7 @@ final class ShowCamera {
         player(beat(110.0), "solo", Size.MEDIUM, P.BLIND, -56, -10, 3.7, 3.3, 0.7, 0.5, 0.4, 48F);
         add(beat(112.6), "solo2", Size.CLOSE, (c, k, t) -> Cam.look(round(stand(P.BLIND, t), lerp(k, 44, 24), 2.7, 1.9), aim(P.BLIND, t, 0.5), 42F), t -> List.of(on(P.BLIND, t)));
         // behind them all: somebody has found the breaker
-        add(POWEROFF + 12, "breaker", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(24.4, 3.6, 602.0), v(24.9, 3.7, 602.3), v(29.4, 3.4, 605.0), Cam.ease(k), 50F), t -> List.of(new Mark("dweller", Show.dweller(t))));
+        add(POWEROFF + 8, "breaker", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(24.4, 3.6, 602.0), v(24.9, 3.7, 602.3), v(29.4, 3.4, 605.0), Cam.ease(k), 50F), t -> List.of(new Mark("dweller", Show.dweller(t))));
     }
 
     // ================================================================== no power
@@ -261,7 +261,7 @@ final class ShowCamera {
         add(CLAPPING + 2, "clapnow", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(8.6, 2.9, 595.2), v(7.9, 3.1, 596.4), v(7.4, 3.3, 601.1), Cam.ease(k), 40F), t -> List.of(ghostMid(t)));
         // and they do: all of them; Mex's sticks
         move(CLAPPING + 34, "claps", Size.SKY, v(16.8, 4.6, 601.0), v(14.4, 5.0, 601.2), v(12.0, 1.5, 588.0), v(12.0, 1.5, 588.0), 62F, 0, t -> List.of());
-        player(OFFER - 16, "sticks", Size.CLOSE, P.MEX, -40, -24, 2.9, 2.6, 2.6, 2.4, 0.8, 42F);
+        player(OFFER - 16, "sticks", Size.MEDIUM, P.MEX, -40, -24, 2.9, 2.6, 2.6, 2.4, 0.8, 42F);
         // a hand held out to the two of them
         add(OFFER + 26, "offer", Size.WIDE, (c, k, t) -> Cam.dolly(v(10.4, 4.3, 601.2), v(11.0, 4.2, 601.1), v(19.4, 3.3, 603.7), Cam.ease(k), 58F), t -> List.of(on(P.MELVIN, t)));
         add(THROW + 10, "throw", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(25.0, 3.7, 601.6), v(29.6, 3.4, 605.0), 50F), 0.5 * Cam.ease(k)), t -> List.of(new Mark("dweller", Show.dweller(t))));
@@ -278,7 +278,7 @@ final class ShowCamera {
         player(beat(127.4), "quiet3", Size.CLOSE, P.ZERO, 26, 4, 2.8, 2.5, 1.2, 1.4, 0.7, 42F);
         // the two of them, trying out dancing
         add(beat(131.3), "friends", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(25.0, 3.4, 600.8), v(25.6, 3.5, 601.2), v(28.8, 3.5, 605.0), Cam.ease(k), 50F), t -> List.of(new Mark("dweller", Show.dweller(t))));
-        player(beat(134.41), "build", Size.CLOSE, P.MEX, 40, 24, 3.2, 2.5, 2.8, 2.3, 0.7, 44F);
+        player(beat(134.41), "build", Size.MEDIUM, P.MEX, 40, 24, 3.2, 2.5, 2.8, 2.3, 0.7, 44F);
         move(beat(137.0), "burst", Size.WIDE, v(13.5, 3.6, 592.6), v(13.5, 3.3, 595.8), v(13.6, 4.4, 604.0), v(13.6, 4.0, 604.0), 70F, beat(134.41), ShowCamera::all);
         player(beat(139.6), "blind3", Size.MEDIUM, P.BLIND, 34, -20, 4.0, 3.6, 0.4, 0.8, 0.4, 48F);
         move(beat(142.4), "pair2", Size.MEDIUM, v(8.6, 3.0, 597.4), v(10.8, 3.4, 597.6), v(11.0, 3.4, 603.0), v(11.2, 3.4, 603.0), 50F, 0, t -> List.of(on(P.ZERO, t), on(P.MELVIN, t)));
@@ -288,7 +288,7 @@ final class ShowCamera {
         // GAG: who is on the fire and the fog now
         add(beat(152.17), "pyro", Size.WIDE, (c, k, t) -> Cam.dolly(v(22.4, 4.2, 607.4), v(23.0, 4.1, 607.0), v(27.6, 3.5, 602.8), Cam.ease(k), 60F), t -> List.of(new Mark("dweller", Show.dweller(t))));
         move(beat(155.0), "wide2", Size.WIDE, v(5.4, 6.2, 584.0), v(9.4, 4.8, 588.0), v(13.8, 3.4, 603.4), v(13.8, 3.6, 603.4), 60F, beat(152.17), ShowCamera::all);
-        add(beat(158.0), "horns3", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.8, 2.6, 602.2), v(4.8, 2.8, 602.0), v(3.2, 3.5, 606.3), Cam.ease(k), 50F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
+        add(beat(158.0), "horns3", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.8, 2.6, 602.2), v(4.8, 2.8, 602.0), v(3.2, 3.5, 606.3), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
         player(TAP - 24, "melvin3", Size.CLOSE, P.MELVIN, -24, 0, 2.7, 2.4, 1.0, 1.5, 0.8, 42F);
         // him on his own on the floor, clapping along; a tap on the shoulder. "...For me?"
         add(DANCE4 - 2, "forme", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.2, 1.9, 582.9), v(12.1, 1.35, 585.2), 60F), 0.35 * Cam.ease(k)), t -> t < TAP - 2 ? List.of(ghostMid(t)) : List.of(ghostMid(t), one("girl1", t, 0.6)));
@@ -301,7 +301,7 @@ final class ShowCamera {
         move(beat(183.6), "pair3", Size.MEDIUM, v(15.0, 2.7, 597.6), v(17.2, 3.2, 597.8), v(16.4, 3.4, 603.1), v(16.4, 3.4, 603.1), 50F, 0, t -> List.of(on(P.MELVIN, t), on(P.BLIND, t)));
         // the whole floor: him and her, Ignis and her, everyone
         move(beat(186.2), "floor", Size.WIDE, v(13.4, 5.6, 597.4), v(13.4, 4.4, 594.8), v(13.4, 1.0, 585.4), v(13.4, 1.2, 585.4), 62F, 0, t -> List.of(ghostMid(t)));
-        player(LASTHIT, "drums3", Size.CLOSE, P.MEX, -34, -14, 3.0, 2.5, 2.8, 2.3, 0.8, 44F);
+        player(LASTHIT, "drums3", Size.MEDIUM, P.MEX, -34, -14, 3.0, 2.5, 2.8, 2.3, 0.8, 44F);
         // the last hit
         move(SMILE4 - 6, "lasthit", Size.WIDE, v(13.5, 3.4, 592.8), v(13.5, 3.9, 591.6), v(13.5, 4.2, 604.0), v(13.5, 4.2, 604.0), 66F, LASTHIT, ShowCamera::all);
         // "Hold still. Smile."

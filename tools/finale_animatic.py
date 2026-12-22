@@ -26,10 +26,12 @@ blocking and timing here are the game's; the look is close:
     the game's round entity shadows; the moon and stars approximate.
 """
 import argparse
+import hashlib
 import json
 import math
 import multiprocessing as mp
 import os
+import pickle
 import subprocess
 import sys
 import time
@@ -801,6 +803,24 @@ JOCKEY = [((-0.2, 0.25, -0.3), (0.2, 0.7, 0.3), (0.95, 0.95, 0.92)), ((-0.12, 0.
 BONE = (0.92, 0.9, 0.82)
 
 
+def cached_set(blocks, atlas):
+    """set_polys, kept in build/finale/cache while the set, this script and the rasterizer are the same (it takes most of a minute)."""
+    h = hashlib.sha1(json.dumps([blocks, sorted(LIGHTS.items()) if isinstance(LIGHTS, dict) else str(LIGHTS)], default=str).encode())
+    for f in (__file__, R.__file__):
+        h.update(open(f, 'rb').read())
+    f = os.path.join(OUT, 'cache', 'set_%s.pickle' % h.hexdigest()[:16])
+    if os.path.exists(f):
+        return pickle.load(open(f, 'rb'))
+    got = set_polys(blocks, atlas), atlas
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    for old in os.listdir(os.path.dirname(f)):
+        if old.startswith('set_') and old.endswith('.pickle'):
+            os.remove(os.path.join(os.path.dirname(f), old))
+    pickle.dump(got, open(f + '.tmp', 'wb'), protocol=4)
+    os.replace(f + '.tmp', f)
+    return got
+
+
 class Scene:
     def __init__(self, tl, W, H, aa=1, clean=False):
         self.tl, self.W, self.H, self.aa, self.clean = tl, W, H, aa, clean
@@ -809,7 +829,8 @@ class Scene:
         self.ground = [a.add('block/' + n, Tex.block(n)) for n in ('grass_block_top', 'dirt_path_top', 'coarse_dirt')]
         road = road_blocks(tl.get('pieces', []))
         add_lights(road)
-        self.set = set_polys(list(tl['set']) + road, a)
+        self.set, self.atlas = cached_set(list(tl['set']) + road, a)
+        a = self.atlas
         self.road = (np.zeros((0, 4, 3)), np.zeros((0, 4, 3)))
         self.pig_model = MOBS.pig()
         self.pig_tex = a.add('mob/pig', Tex.vanilla('assets/minecraft/textures/entity/pig/pig.png'))
@@ -862,7 +883,7 @@ class Scene:
         st[:, 1] = np.abs(st[:, 1]) + 0.08
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
-        self.blends = self.transitions()
+        self._blends = None
         self.poses = None if os.environ.get('PAPON_NO_POSES') else load_poses()
         try:
             self.font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(12, H // 24))
@@ -891,7 +912,9 @@ class Scene:
             got = self.poses.get(t, name)
             if got is not None:
                 return rig.pose_game(*got, hidden=hidden)
-        seq = self.blends.get(name, ())
+        if self._blends is None:                 # reads every frame: only when GeckoLib's own poses do not cover him
+            self._blends = self.transitions()
+        seq = self._blends.get(name, ())
         nxt = next((s for s in seq if s[0] - BLEND <= t < s[0] and s[2]), None)
         if nxt:
             return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND, act)

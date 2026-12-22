@@ -246,7 +246,7 @@ public final class Band {
         for (double j : JUMPS) {
             double u = (s - (j - 0.46)) / 0.46, late = (s - j) / 0.3, before = (s - (j - 0.66)) / 0.2;
             if (u >= 0 && u < 1) return new double[]{(13 + 3 * rnd((int) j, who)) * 4 * u * (1 - u), 0.5 * Math.sin(Math.PI * u)};
-            if (late >= 0 && late < 1) return new double[]{0, 0.8 * (1 - late) * (1 - late)};
+            if (late >= 0 && late < 1) return new double[]{0, 0.8 * (late < 0.25 ? smooth(late * 4) : (1 - late) * (1 - late) / 0.5625)};
             if (before >= 0 && before < 1) return new double[]{0, 0.7 * Math.sin(Math.PI / 2 * before)};
         }
         return new double[]{0, 0};
@@ -496,7 +496,7 @@ public final class Band {
         // back to back with the guitar, or stamping on his own at the front
         double front = win(s, 78, 79, 83, 84);
         b.lean += 8 * front;
-        if (s >= 188.47) b.rise = 50;
+        b.rise = Mth.lerp(smooth(ramp((float) s, 188.35F, 188.6F)), b.rise, 50);
         return b;
     }
 
