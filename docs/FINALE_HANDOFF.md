@@ -159,6 +159,13 @@ They look at it. *"...Nice sponge."* The Immortal, the Nameless Guardian and the
 - *"for the picture we dont want the players that werent there as the main focus. And make sure to include Azazel, cloud golem, ignis, possessed paladin, and the enforcer, and the twlight bosses in there too."* → the five from the start are small at the back, on the Hydra; the Paladin, the Enforcer and Ignis either side of the four; Azazel, the Cloud Golem and the Twilight Forest's bosses over them (`Room.PICTURE`, `Ghosts.PIC`).
 - *"possessed paladin is way too tiny and enforcer is too big, the enforcer is as tall as a player for reference"* → the Enforcer 1.95 blocks as drawn, the Paladin at his mod's own size (hitbox 3 blocks). `MobSizes` heights include raised swords and wings: never fit a boss by them without looking at what is on top.
 
+**Paused 2026-12-22 (usage limit). Where the split work stands:**
+- **Voices: merged here** (21 dry boss lines, Papon's five; reel not heard by anyone yet). Doubts: the shouted "MEX!"/"MELVIN!" are only a little louder than their lines; the Obliterator sounds unlike his fight voice; `helvar_apology` was cut by hand. Cut lines are still in the assets: `gen_cast_voice.py --prune` only after the user's yes.
+- **Mobs, rigs, props: stopped part way, not merged, not reviewed.** Their work is in `.claude/worktrees/agent-aaab57aeb60066bde` (mobs), `agent-aa1437660fe6383f4` (rigs), `agent-a453f7276943d5510` (props), including uncommitted files. Rigs had just started on the new sizes (Paladin scale 1, Enforcer 1.95 blocks) and Orion's and the Enforcer's seats.
+- **Props wait for the user's look at the new style** (Stratocaster, table and tankard, microphone, card, vanilla chest) before the rest are made.
+- **Act IV's check with the real line lengths** (`--no-critic --no-poses`): fails on three small things: `burst` (he fills 0.24 of the frame, meant FULL), `hanky` (1.13, meant MEDIUM), `walkin` (DonMonk hidden by the Hydra for 6 samples). Not run on this version: critic, `--self`, poses, `./gradlew build`, the game.
+- **Next:** finish and merge the three, check, draw draft 3, send it with the voice reel.
+
 ### The act's new order (as built: `FINALE_ACT4.md`)
 
 1. **He bursts in**: *"BUENAS NOCHES!"*, the roar, the roadie, *"They LOVE me."* 2. The Wisps. 3. Orion and Helvar. 4. The support group. 5. The Sun Spirit. 6. Chaos behind the doors, the slime, the scoot. 7. The machines' table. 8. The lamp. 9. The microphone; the card; *"It IS their night."* 10. mex and the Tempest; Zero, the three scared ones, the Demon Lord and the chest;

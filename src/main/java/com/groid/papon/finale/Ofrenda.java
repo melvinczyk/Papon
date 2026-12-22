@@ -380,7 +380,6 @@ public final class Ofrenda {
         castLen("helvar_paid", 34);
         castLen("ignis_laugh", 34);
         castLen("azazel_like", 37);
-        castLen("scylla_shh", 43);
         castLen("maledictus_banger", 27);
         len("finale_getup", 60);
         len("finale_forme", 26);
