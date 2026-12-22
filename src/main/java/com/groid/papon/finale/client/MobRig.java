@@ -45,6 +45,9 @@ public final class MobRig {
         void read(float[] six);
 
         void write(float[] six);
+
+        /** As its modeller left it, under no animation; false: it does not know. */
+        default boolean rest(float[] six) { return false; }
     }
 
     public static final class Node {
@@ -58,6 +61,8 @@ public final class MobRig {
         /** Its own boxes round its pivot, in its own frame; null: none. */
         @Nullable final Vector3f lo, hi;
         boolean touched;
+        /** How low it came in its own animation. */
+        float low;
 
         Node(String name, @Nullable Node parent, Raw raw, @Nullable Vector3f lo, @Nullable Vector3f hi) { this.name = name; this.parent = parent; this.raw = raw; this.lo = lo; this.hi = hi; }
 
@@ -145,6 +150,13 @@ public final class MobRig {
                 b.setRotX(s[3]); b.setRotY(s[4]); b.setRotZ(s[5]);
                 // (GeckoLib forgets the flags itself at the end of its next tick: left up, it would think a controller had moved them)
                 b.resetStateChanges();
+            }
+
+            @Override public boolean rest(float[] s) {
+                var was = b.getInitialSnapshot();
+                s[0] = px - ux; s[1] = py - uy; s[2] = pz - uz;
+                s[3] = was == null ? 0 : was.getRotX(); s[4] = was == null ? 0 : was.getRotY(); s[5] = was == null ? 0 : was.getRotZ();
+                return true;
             }
         }, lo, hi);
         nodes.add(n);
@@ -409,7 +421,19 @@ public final class MobRig {
             height = h != null && h.p.y > 0.2F ? h.p.y * 1.15F : Math.max(0.3F, top());
         }
         lifted = null;
+        for (Node n : nodes) if (n.lo != null) n.low = low(n);
         if (first) { first = false; pairs(); }
+        stood();
+    }
+
+    /** Out of its own animation altogether, stood as it was modelled: for one whose mod only ever has it lying about. */
+    public void rest() {
+        for (Node n : nodes) if (n.raw.rest(n.now)) n.touched = true;
+        solve();
+        stood();
+    }
+
+    private void stood() {
         for (Leg l : legs) {
             l.at.set(l.end(this));
             Node lie = l.foot != null ? l.foot : l.low;
@@ -579,6 +603,54 @@ public final class MobRig {
         if (a == null || at == null || k == 0) return;
         float s = side.equals("R") ? -1 : 1;
         reach(a, node("fore" + side), new Vector3f(out * s, up, ahead).mul(height).add(at.p), new Vector3f(eo * s, eu, ea), k, null);
+    }
+
+    /** Some of its bones turned as one about a place in the middle of it (parts of its height: up, ahead): the man of a centaur about his waist. */
+    public void bust(float pitch, float yaw, float roll, float up, float ahead, String... bones) {
+        Vector3f about = new Vector3f(0, up, ahead).mul(height);
+        Quaternionf r = turned(pitch, yaw, roll);
+        for (String b : bones) { Node n = node(b); if (n != null) set(n, new Quaternionf(r).mul(n.q), new Vector3f(n.p).sub(about).rotate(r).add(about)); }
+    }
+
+    /** The lowest corner of a bone's boxes. */
+    private static float low(Node n) {
+        float y = Float.MAX_VALUE;
+        for (int c = 0; c < 8; c++) y = Math.min(y, corner(n, c).y);
+        return y;
+    }
+
+    /** Off the floor with what a pose has put through it (a low head, a jaw): leaned back out of it, then lifted; the feet left standing. */
+    public void clear() {
+        for (int i = 0; i < 4; i++) {
+            Vector3f worst = null;
+            float down = 0.01F * height;
+            for (Node n : nodes) {
+                boolean leg = n.lo == null;
+                for (Leg l : legs) leg |= n.under(l.up);
+                if (leg) continue;
+                for (int c = 0; c < 8; c++) {
+                    Vector3f at = corner(n, c);
+                    if (Math.min(n.low, 0) - at.y > down) { down = Math.min(n.low, 0) - at.y; worst = at; }
+                }
+            }
+            if (worst == null) return;
+            float ahead = worst.z - hips().z;
+            if (i < 3 && ahead > 0.4F * height) lean(-Math.min(20, 1.1F * down / ahead * Mth.RAD_TO_DEG), 0, 0);
+            else sway(0, Math.min(down, 0.6F * height) / height, 0);
+        }
+    }
+
+    /** Its fists on the floor, not through it: each arm swung up ahead of it until they are. */
+    public void knuckles() {
+        for (String s : new String[]{"R", "L"}) {
+            Node a = node("arm" + s);
+            for (int i = 0; a != null && i < 30; i++) {
+                float y = 0;
+                for (Node n : nodes) if (n.lo != null && n.under(a)) y = Math.min(y, low(n));
+                if (y > -0.02F * height) break;
+                turn("arm" + s, -2, 0, 0);
+            }
+        }
     }
 
     /** Puts its feet back where its own animation had them, knees ahead. */

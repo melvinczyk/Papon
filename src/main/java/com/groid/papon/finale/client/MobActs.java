@@ -185,7 +185,7 @@ public final class MobActs {
         put("minecraft:warden",
                 "listen", loop(80, b("head", 6, 24, 8, wave(80, 1, 0)), b("body", 0, 4, 0, wave(80, 1, 0))),
                 // the coat over one arm
-                "leave", new Clip(null, null, List.of(b("right_arm", -52, -12, 0, ON), b("head", 16, 0, 0, ON)), 40, true, 0.7F));
+                "leave", new Clip(null, null, List.of(b("right_arm", -52, -12, 0, ON), b("head", 16, 0, 0, ON)), 40, true, 0.4716F));
         put("alexscaves:tremorzilla",
                 // his tail keeps time all by itself
                 "tail", loop(26, b("tail1", 0, 20, 0, wave(26, 1, 0)), b("tail2", 0, 26, 0, wave(26, 1, -0.12F)), b("tail3", 0, 28, 0, wave(26, 1, -0.24F)), b("tail4", 0, 30, 0, wave(26, 1, -0.36F)), b("neck", 16, 0, 0, ON), b("head", 8, 0, 0, ON)),
@@ -220,7 +220,10 @@ public final class MobActs {
         put("fromtheshadows:nehemoth", "growl", geo("animation.nehemoth.growl", 60, true));
     }
 
-    private static final Clip IDLE = new Clip(null, null, List.of(), 80, true, 0), WALK = new Clip(null, null, List.of(), 40, true, 0.9F);
+    /** How hard its legs go in a recorded walk: a stroll (0.12 blocks a tick, by vanilla's rule and {@link LineCast}'s), two whole rounds in 40 ticks. */
+    static final float STROLL = (float) (4 * Math.PI / 40 / 0.6662);
+
+    private static final Clip IDLE = new Clip(null, null, List.of(), 80, true, 0), WALK = new Clip(null, null, List.of(), 40, true, STROLL);
 
     static { MobMoves.fill(CLIPS); }
 

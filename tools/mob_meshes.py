@@ -55,7 +55,7 @@ def available(mob_id):
     return os.path.exists(os.path.join(dirname(mob_id), 'mesh.json'))
 
 
-STANDING = ('block_factorys_bosses:underworld_knight', 'block_factorys_bosses:frozen_skeleton')
+STANDING = ('block_factorys_bosses:underworld_knight',)
 
 
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'finale', 'cache', 'mobs')

@@ -90,6 +90,15 @@ public final class MobCapture {
         mc.stop();
     }
 
+    /** Out of a pack GeckoLib puts its example creeper over the game's own: the game's own back, as it is in the pack. */
+    @Mod.EventBusSubscriber(modid = "papon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Vanilla {
+        @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+        public static void onRenderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            if (!net.minecraftforge.fml.loading.FMLEnvironment.production) event.registerEntityRenderer(EntityType.CREEPER, net.minecraft.client.renderer.entity.CreeperRenderer::new);
+        }
+    }
+
     /** One layer: what one render type drew. */
     private static final class Layer {
         final String type;
