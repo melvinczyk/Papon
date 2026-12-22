@@ -104,6 +104,12 @@ def load_timeline():
     return tl
 
 
+def face_shades(P):
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    n = np.abs(n / np.maximum(1e-9, np.linalg.norm(n, axis=1, keepdims=True)))
+    return n[:, 1] * 0.95 + n[:, 2] * 0.8 + n[:, 0] * 0.6
+
+
 def show_light(fr, at):
     """Show.light: what the show's lighting makes of a place (n x 3 places -> n x 3 to multiply its ordinary light by)."""
     li = fr.get('light')
@@ -117,6 +123,22 @@ def show_light(fr, at):
     out = np.where(((at[:, 2] < 574.6) & (at[:, 0] > 16))[:, None], bar * np.array([1, 0.96, 0.88]), out)
     out = np.where((at[:, 2] >= 599.6)[:, None], stage * wash, out)
     return np.where((at[:, 2] < 566)[:, None], 1.0, out)
+
+
+def show_glow(fr, at):
+    """Show.glow: what the stage's lamps and the gags' own lamps (Show.KEYS) add."""
+    li = fr.get('light')
+    at = np.atleast_2d(at)
+    if not li:
+        return np.zeros((len(at), 3))
+    keys = np.zeros((len(at), 3))
+    for k in fr.get('keys', ()):
+        d2 = ((at - np.array(k[:3])) ** 2).sum(1) / k[3] ** 2
+        keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * np.array(k[4:7])
+    if len(li) > 6:
+        return np.array(li[6:9]) + keys
+    near = np.where(at[:, 2] >= 599.6, 1.0, np.clip((at[:, 2] - 580) / 19, 0, 1) * 0.75 + 0.12)
+    return np.where((at[:, 2] < 566)[:, None], 0.0, near[:, None] * 0.24 * li[2] * np.array(li[3:6]) + keys)
 
 
 def take_look(tl):
@@ -886,12 +908,14 @@ class Scene:
                 sh = np.ones((len(W), 1)) if glow else R.shades(W)[:, None]
                 cv.quads(W, UV, tid, rgb * (np.ones(3) if glow else tint) * sh, R.OPAQUE if d['alpha'] > 0.99 else R.BLENDZ, d['alpha'])
 
-    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1), dim=None):
+    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1), dim=None, neon=False):
         mesh = self.meshes[name]
         P = mesh.P @ m[:3, :3].T + m[:3, 3]
         rgb = light_rgb(np.array([level]))[0] * R.shades(P)[:, None]
         if dim is not None:
-            rgb = np.clip(rgb * dim, 0, 1)
+            rgb = np.clip((light_rgb(np.array([level]))[0] * dim[0] + dim[1]) * R.shades(P)[:, None], 0, 1)
+        if neon:
+            rgb = np.ones_like(rgb)
         rgb[mesh.glow] = glow
         cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), rgb, R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
 
@@ -976,7 +1000,7 @@ class Scene:
             at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
             walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
-            lit = np.clip(light_rgb(block_level(at + [0, 0.5, 0]))[0] * show_light(fr, at)[0], 0, 1)
+            lit = np.clip(light_rgb(block_level(at + [0, 0.5, 0]))[0] * show_light(fr, at)[0] + show_glow(fr, at)[0], 0, 1)
             kind = x['id'].split(':')[1]
             M = T(*at) @ Ry(180 - yaw) @ Rx(-x.get('pitch', 0)) @ Rz(x.get('roll', 0))
             if kind == 'finale_mourner':
@@ -1037,7 +1061,7 @@ class Scene:
         """Act III's props (finale/Rope.props: the rope, its posts, the doors, the cane) and the Skyline beside the van."""
         for p in fr.get('props', ()):
             lv = block_level(np.array(p['at']) + [0, 0.5, 0])[0]
-            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=show_light(fr, p['at'])[0] if fr.get('light') else None)
+            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=(show_light(fr, p['at'])[0], show_glow(fr, p['at'])[0]) if fr.get('light') else None, neon=p['mesh'] == 'banner')
         sk = self.tl.get('skyline')
         if sk and fr['t'] >= sk['from']:
             lv = block_level(np.array(sk['at']) + [0, 1, 0])[0]
@@ -1112,7 +1136,9 @@ class Scene:
         self.backdrop(cv, fr)
         P, UV, tid, rgb = self.set['opaque']
         if fr.get('light'):
-            rgb = np.clip(rgb * show_light(fr, self.house['opaque'])[:, None, :], 0, 1)
+            h = self.house['opaque']
+            shade = face_shades(P)
+            rgb = np.clip(rgb * show_light(fr, h)[:, None, :] + (show_glow(fr, h) * shade[:, None])[:, None, :], 0, 1)
         cv.quads(P, UV, tid, rgb)
         an = self.tl['anchors']
         lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]

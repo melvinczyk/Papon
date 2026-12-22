@@ -158,6 +158,17 @@ public final class OfrendaFx {
                 g.add(glow(new Vec3(x, FLOOR + 2.25 + 0.2 * Math.sin(i + t * 0.03), 601.2 + 7.5 * rnd(i, 52)), 1.5F, MIST, 0.12F * in * (float) Math.sin(Math.PI * u)));
             }
         }
+        // little lights held up in the dark, all over the hall, swaying (from the clap until the song comes back up)
+        float up = ramp(t, CLAPNOW + 30, CLAPPING + 60) * (1 - ramp(t, Ofrenda.at(133.4), Ofrenda.at(134.41)));
+        if (up > 0) for (int i = 0; i < 90; i++) {
+            double sway = Math.sin(t * 0.06 + rnd(i, 71)) * 0.22;
+            Vec3 p = new Vec3(-9 + 45 * rnd(i, 72) + sway, FLOOR + 2.5 + 0.8 * rnd(i, 73) + 0.05 * Math.sin(t * 0.11 + i), 575 + 23 * rnd(i, 74));
+            float on = Math.min(1, up * 3 - 2 * rnd(i, 75));
+            if (on <= 0) continue;
+            float[] c = i % 3 == 0 ? SOUL : FIRE_CORE;
+            g.add(glow(p, 0.42F, c, 0.4F * on));
+            g.add(glow(p, 0.1F, c, on));
+        }
         // confetti: the drop after the dark, and the end
         confetti(q, t - Ofrenda.at(134.41), 0.7F);
         confetti(q, t - Ofrenda.at(167.6), 0.8F);
@@ -182,7 +193,7 @@ public final class OfrendaFx {
 
     private static void puffs(List<float[]> g, float d, Vec3 at, double r, int seed) {
         if (d < 0 || d > 26) return;
-        float a = 0.32F * (1 - d / 26);
+        float a = 0.09F * (1 - d / 26);
         for (int i = 0; i < 22; i++) {
             double w = i * 2 * Math.PI / 22 + rnd(i, seed), out = r * (0.4 + (1 - Math.pow(1 - d / 26, 3)) * (0.7 + 0.5 * rnd(i, seed + 7)));
             g.add(glow(at.add(Math.cos(w) * out, 0.15 + 0.03 * d * rnd(i, seed + 9), Math.sin(w) * out), 0.5F + 0.03F * d, PUFF, a));

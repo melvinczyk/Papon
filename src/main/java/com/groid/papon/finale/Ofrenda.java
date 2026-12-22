@@ -270,7 +270,7 @@ public final class Ofrenda {
      *  (NOTABLE) The laugh (LAUGH), the clink on chorus two (CLINK). */
     public static final int CLAP = ONEDANCE + len("finale_onedance", 110) + 12, TWO = CLAP + 14, DRINKS = TWO + 12, THROUGH4 = DRINKS + 12,
             SOULFIRE = THROUGH4 + 14, LIFT = SOULFIRE + 16, CHANGED = LIFT + 10, WHYSTART = CHANGED + castLen("ignis_changed", 36) + 8,
-            NOTABLE = Math.max(WHYSTART + len("finale_whystart", 80) + 54, beat(94.65) - len("finale_notable", 96) - 44), LAUGH = NOTABLE + len("finale_notable", 96) + 6, CLINK = LAUGH + 38;
+            NOTABLE = Math.max(WHYSTART + len("finale_whystart", 80) + 54, beat(94.65) - len("finale_notable", 96) - 46), LAUGH = NOTABLE + len("finale_notable", 96) + 6, CLINK = LAUGH + 40;
     /** "Hold my drink." (HOLDDRINK); off he goes (GOES), up behind the four: "Every star needs a backup singer." (BACKUP4) */
     public static final int HOLDDRINK = beat(100.6), GOES = HOLDDRINK + len("finale_holddrink", 32) + 8, BACKUP4 = beat(104.2);
     /** After the power: the last horns (PYRO: the two of them work the fire and the fog now); a tap on his shoulder (TAP): "...For me?" (FORME). The last

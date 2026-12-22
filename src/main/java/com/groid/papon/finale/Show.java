@@ -53,24 +53,25 @@ public final class Show {
     /** The hall's own light, 1 before the show. */
     static float house(float t) {
         if (t < DIM) return 1;
-        if (t >= POWEROFF && t < RESUME) return t < THROW ? 0.05F + 0.95F * 0.12F * ramp(t, SCREECH, SCREECH + 10) : Mth.lerp(ramp(t, THROW + 20, RESUME), 0.16F, 0.3F);
-        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.16F);
+        if (t >= POWEROFF && t < RESUME) return t < THROW ? 0.1F + 0.2F * ramp(t, READY - 6, READY) : Mth.lerp(ramp(t, THROW + 20, RESUME), 0.3F, 0.5F);
+        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.3F);
         double s = sec(t);
-        if (t >= LASTHIT) return Mth.lerp(ramp(t, LASTHIT, LASTHIT + 14), 0.5F, 0.85F);
-        return 0.24F + 0.1F * (float) Band.heat(s) + 0.3F * accent(s);
+        if (t >= LASTHIT) return Mth.lerp(ramp(t, LASTHIT, LASTHIT + 14), 0.7F, 1F);
+        return 0.5F + 0.2F * (float) Band.heat(s) + 0.3F * accent(s);
     }
 
     /** The bar keeps its lanterns until the power goes. */
-    static float bar(float t) { return t >= POWEROFF && t < RESUME ? house(t) : t < DIM ? 1 : 0.72F; }
+    static float bar(float t) { return t >= POWEROFF && t < RESUME ? house(t) : t < DIM ? 1 : 0.95F; }
 
     /** The stage: dark for the introductions but for their spots, up on the first hit, breathing with the song. */
     static float stage(float t) {
         if (t < DIM) return 1;
         if (t >= POWEROFF && t < RESUME) return t < THROW ? house(t) : Mth.lerp(ramp(t, THROW + 2, RESUME), 0.2F, 0.6F);
-        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.13F) + (t >= ANN_GO ? 0.25F * ramp(t, ANN_GO, ANN_GO + 30) : 0);
+        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.3F) + (t >= ANN_GO ? 0.3F * ramp(t, ANN_GO, ANN_GO + 30) : 0);
         double s = sec(t);
-        if (s < 5.4) return 0.3F;
-        return Math.min(1.15F, 0.42F + 0.38F * (float) Band.heat(s) + 0.12F * Beat.pulse(s) + 0.4F * accent(s));
+        if (s < 5.4) return 0.55F;
+        if (t >= LASTHIT) return 1.35F;
+        return Math.min(1.7F, 0.75F + 0.35F * (float) Band.heat(s) + 0.18F * Beat.pulse(s) + 0.45F * accent(s));
     }
 
     private static final float[] WHITE = {1, 1, 1}, BLUE = {0.5F, 0.62F, 1.15F}, AMBER = {1.12F, 0.86F, 0.55F}, RED = {1.15F, 0.55F, 0.5F}, VIOLET = {0.86F, 0.58F, 1.12F}, TEAL = {0.5F, 1.0F, 0.98F};
@@ -92,6 +93,35 @@ public final class Show {
         if (s < 148) return VIOLET;
         if (s < 167.6) return TEAL;
         return t >= LASTHIT ? WHITE : AMBER;
+    }
+
+    /** What the stage's lamps (z over the stage and the pit) and the dark add to it: {r, g, b}, on top of {@link #light}. */
+    public static float[] glow(Vec3 at, float t) {
+        if (t < DIM || at.z < FinaleSet.VENUE_Z0 || t >= END) return new float[]{0, 0, 0};
+        float[] keys = keys(at, t);
+        if (t >= POWEROFF + 6 && t < THROW + 10) return new float[]{0.05F + keys[0], 0.07F + keys[1], 0.13F + keys[2]};  // night, not nothing
+        float near = at.z >= 599.6 ? 1 : (float) Mth.clamp((at.z - 580) / 19, 0, 1) * 0.75F + 0.12F, k = near * 0.24F * stage(t);
+        float[] w = wash(t);
+        return new float[]{k * w[0] + keys[0], k * w[1] + keys[1], k * w[2] + keys[2]};
+    }
+
+    /** A lamp of its own over a gag on the floor, for as long as the cut to it: a soft ball of light. */
+    public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
+
+    private static final float[] GAG_WARM = {0.5F, 0.38F, 0.24F}, GAG_COLD = {0.16F, 0.2F, 0.3F}, GAG_PARTY = {0.55F, 0.36F, 0.42F};
+    public static final List<Key> KEYS = List.of(
+            new Key(4.4, Y + 2, 575, 5.5, Ofrenda.at(26), SLAM + 60, GAG_WARM), new Key(-4.5, Y + 2, 591, 6, CHICKEN - 30, CHICKEN + 70, GAG_WARM), new Key(24, Y + 2, 594, 6.5, LIMBO - 20, LIMBO + 80, GAG_WARM),
+            new Key(2.6, Y + 2.4, 570.5, 5, READY - 10, SCREECH, GAG_COLD), new Key(5, Y + 2.6, 575, 5, SCREECH, SAG, new float[]{0.5F, 0.6F, 0.85F}), new Key(28.4, Y + 4, 603.4, 5, SCREECH - 4, THROW + 30, GAG_COLD),
+            new Key(14.4, Y + 2.2, 584.6, 8, TAP - 60, FLASH4, GAG_PARTY), new Key(4.4, Y + 2.4, 575, 5, PAID - 40, PAID + 50, new float[]{1.0F, 0.78F, 0.55F}), new Key(-5, Y + 2.4, 576, 5.5, LASTHIT, FLASH4, GAG_WARM));
+
+    static float[] keys(Vec3 at, float t) {
+        float[] c = new float[3];
+        for (Key k : KEYS) {
+            if (t < k.from || t >= k.to) continue;
+            double d = Math.sqrt((at.x - k.x) * (at.x - k.x) + (at.y - k.y) * (at.y - k.y) + (at.z - k.z) * (at.z - k.z)) / k.r;
+            if (d < 1) for (int i = 0; i < 3; i++) c[i] += k.rgb[i] * (float) ((1 - d * d) * (1 - d * d));
+        }
+        return c;
     }
 
     /** How lit something is by where it stands: {r, g, b}, multiplied over its ordinary light. */
@@ -128,7 +158,7 @@ public final class Show {
 
     static float lit(Band.P p, float t) {
         float s = Math.max(stage(t), spot(p, t));
-        return Mth.clamp(s * (0.9F + 0.1F * (playing(t) ? Beat.pulse(sec(t)) : 0)), 0.05F, 1F);
+        return Mth.clamp((0.25F + 0.75F * s) * (0.92F + 0.08F * (playing(t) ? Beat.pulse(sec(t)) : 0)), 0.4F, 1F);
     }
 
     static int tint(Band.P p, float t) {
@@ -185,6 +215,39 @@ public final class Show {
 
     /** Every joint of him by the clock. Degrees in the model's own terms: rx - swings an arm forward and up, the right arm's rz + is out;
      *  the head's ry + turns it to his right (Papon, at the bar). */
+    /** The toast: his arm's six angles (upper arm, forearm) that bring his glass to Papon's, found once. */
+    private static double[] toast;
+
+    /** From {@code a} toward the toast's angles from {@code i} on, by {@code k}. */
+    private static Turn toward(double k, int i, Turn a) {
+        if (k <= 0) return a;
+        double[] q = toast();
+        return Turn.of(Mth.lerp(k, Math.toDegrees(a.rx()), q[i]), Mth.lerp(k, Math.toDegrees(a.ry()), q[i + 1]), Mth.lerp(k, Math.toDegrees(a.rz()), q[i + 2]));
+    }
+
+    private static synchronized double[] toast() {
+        if (toast != null) return toast;
+        double[] rest = {-50, -4, 20, -60, 0, 0}, q = rest.clone();
+        Vec3 to = Room.glass(CLINK).add(-0.2, 0.32, -0.12);
+        toast = q;
+        double best = missed(q, rest, to);
+        for (double step = 24; step > 0.4; step *= 0.7)
+            for (int n = 0; n < 3; n++) for (int i = 0; i < 6; i++) for (int d = -1; d <= 1; d += 2) {
+                q[i] += d * step;
+                double now = missed(q, rest, to);
+                if (now < best) best = now; else q[i] -= d * step;
+            }
+        ignisAt = -1;
+        return toast;
+    }
+
+    private static double missed(double[] q, double[] rest, Vec3 to) {
+        ignisAt = -1;
+        double e = ignisHand(CLINK).distanceToSqr(to) * 40;
+        for (int i = 0; i < 6; i++) e += (q[i] - rest[i]) * (q[i] - rest[i]) * 2e-5;
+        return e;
+    }
+
     private static Turn ignisBone(String b, float t) {
         if (b.equals("sword") || b.equals("shield_root")) return Puppet.HIDE;
         double breath = Math.sin(t * 0.09), sway = Math.sin(t * 0.047 + 1);
@@ -202,12 +265,12 @@ public final class Show {
             case "upperbody" -> Turn.of(5 * still + 1.2 * breath - 9 * laugh + 2.5 * ha + 5 * clapOn + 2.0 * beat * still - 4 * clink, 14 * him * still + 10 * Math.max(clapUp, clapOn) - 12 * tap * floor, 2 * sway + 7 * tap * floor - 5 * him * still);
             case "head" -> Turn.of(8 * still - 28 * laugh + 5 * ha + 5 * talk + nod + 4 * beat * (1 - him) - 24 * sip + (t < CLAP ? 6 : 0) - 4 * floor, 46 * him * still - 6 * tap * floor, 7 * listen - 5 * laugh + 8 * tap * floor + 3 * talk);
             // the right one, Papon's side: up and round for the clap, down on his back; the glass, lifted, clinked, drunk
-            case "right_arm" -> Turn.of(-18 * still + 2 * breath - 62 * clapUp - 46 * clapOn - 34 * take - 14 * clink - 26 * sip - (62 + 26 * beat) * floor, 10 * clapOn - 14 * take + 10 * clink + 34 * sip, 6 + 30 * clapUp + 34 * clapOn + 6 * take + 16 * clink + (26 + 10 * tap) * floor);
-            case "right_hand" -> Turn.of(-26 * still - 18 * clapUp + 8 * clapOn - 46 * take + 18 * clink - 34 * sip - 62 * floor, 0, 4 - 10 * clapOn);
+            case "right_arm" -> toward(clink, 0, Turn.of(-18 * still + 2 * breath - 62 * clapUp + 34 * clapOn - 34 * take - 14 * clink - 26 * sip - (62 + 26 * beat) * floor, 10 * clapOn - 4 * take + 10 * clink + 34 * sip, 6 + 30 * clapUp + 62 * clapOn + 2 * take + 16 * clink + (26 + 10 * tap) * floor));
+            case "right_hand" -> toward(clink, 3, Turn.of(-26 * still - 18 * clapUp + 8 * clapOn - 46 * take + 18 * clink - 34 * sip - 62 * floor, 0, 4 - 10 * clapOn));
             case "right_fist" -> Turn.of(10 * clapOn, 0, 0);
             // the left: on the bar; two fingers for the barman; on his knee when he laughs
-            case "left_arm" -> Turn.of(-22 * still - 2 * breath - 82 * two + 12 * laugh - (62 + 26 * (1 - beat)) * floor, -8 * two, -6 - 8 * two - 14 * laugh - (26 - 10 * tap) * floor);
-            case "left_hand" -> Turn.of(-34 * still - 26 * two - 20 * laugh - 62 * floor, 0, -4);
+            case "left_arm" -> Turn.of(-4 * still - 2 * breath - 82 * two + 12 * laugh - (62 + 26 * (1 - beat)) * floor, -8 * two, -6 - 8 * two - 14 * laugh - (26 - 10 * tap) * floor);
+            case "left_hand" -> Turn.of(-12 * still - 26 * two - 20 * laugh - 62 * floor, 0, -4);
             case "bodycore" -> Turn.of(0, t * 3.2, 0);
             case "lowerbody" -> Turn.of(2 * sway, 0, -6 * tap * floor);
             default -> b.startsWith("fire") ? new Turn(0, 0, 0, 0, 0, 0, (float) (1 + 0.12 * Math.sin(t * 0.5 + b.hashCode()))) : null;
@@ -294,7 +357,7 @@ public final class Show {
             l.add(new Placed(FOG_ARM, new Matrix4f(body).translate(i * 5.6F, 1.5F, 0).rotateZ((float) Math.toRadians(-i * (4 + 26 * scream + 12 * happy))).rotateX((float) Math.toRadians(up))));
             l.add(new Placed(FOG_LEG, new Matrix4f(root).translate(i * 2.1F, 14, 0)));
         }
-        out.add(new Drawn("fogman", FOGMAN, l, Math.max(0.35F, light(FOGMAN, t)[0]), 0xFFFFFF, 1));
+        out.add(new Drawn("fogman", FOGMAN, l, 1F, 0xFFFFFF, 1));
     }
 
     /** The two of them: at the wall until the lever is down, then out at the room. */
@@ -316,7 +379,7 @@ public final class Show {
             out.add(new Drawn("ignis", p.at, p.parts, Mth.clamp((l[0] + l[1] + l[2]) / 3F + 0.2F, 0.2F, 1F), 0xFFFFFF, 1));
         }
         if (hasBeens(t)) {
-            out.add(new Drawn("dweller", DWELLER, Puppet.pose("cave_dweller", Puppet.root(hasYaw(t), 0.95F), b -> dwellerBone(b, t), null), Math.max(0.4F, Math.min(1, light(DWELLER, t)[0])), 0xFFFFFF, 1));
+            out.add(new Drawn("dweller", DWELLER, Puppet.pose("cave_dweller", Puppet.root(hasYaw(t), 0.95F), b -> dwellerBone(b, t), null), Mth.clamp(light(DWELLER, t)[0], t >= SCREECH ? 0.85F : 0.45F, 1F), 0xFFFFFF, 1));
             fogman(t, out);
         }
         return out;
@@ -331,7 +394,7 @@ public final class Show {
             // the lamp's mesh shines down its -y
             out.add(new Prop("lamp", LAMPS[i], (float) Math.toDegrees(Math.atan2(d.x, d.z)), (float) (Math.toDegrees(Math.acos(-d.y)) * -1), 0F, 1.3F));
         }
-        out.add(new Prop("banner", new Vec3(13.5, Y + 6.6, 610.8), 180F, 0F, 0F, 1.1F));
+        out.add(new Prop("banner", new Vec3(13.5, Y + 6.2, 610.8), 180F, 0F, 0F, 1.1F));
         out.add(new Prop("breaker", BREAKER, -90F, 0F, 0F, 1F));
         out.add(new Prop("lever", BREAKER.add(-0.3, 0.9, 0), -90F, lever(t), 0F, 1F));
         if (t >= at(95)) out.add(new Prop("mic", Room.BACKUP_MIC, 180F, 0F, 0F, 1F));

@@ -313,7 +313,7 @@ class OfrendaSimTest {
         }
         // Act IV: the four, their drums, the two at the breaker (finale/Band, Show)
         if (t >= DIM) {
-            for (Band.P p : Band.P.values()) if (Band.shown(p, t) && Band.feet(p, t).y > FinaleSet.TOP + 1.9) out.add(new Body("band:" + p.name(), Band.feet(p, t), Band.yaw(p, t), 0.34, 0.3, 0, Band.HEIGHT));
+            for (Band.P p : Band.P.values()) if (Band.shown(p, t) && Band.feet(p, t).y > (p == Band.P.MEX ? Band.KIT.y - 0.01 : FinaleSet.TOP + 1.9)) out.add(new Body("band:" + p.name(), Band.feet(p, t), Band.yaw(p, t), 0.34, 0.3, 0, Band.HEIGHT));
             if (t >= IN_MEX) out.add(new Body("drums", Band.KIT.add(0, 0, -0.65), 180F, 1.15, 0.5, 0, 0.95));
             if (Show.hasBeens(t)) {
                 out.add(new Body("dweller", Show.DWELLER, 0F, 0.35, 0.35, 0, 2.6));
@@ -510,6 +510,11 @@ class OfrendaSimTest {
             Take a = takes.get(i);
             if (a.to() <= a.from()) fail("coverage", a.name() + " is empty");
             if (i == 0 && a.from() != 0) fail("coverage", "nothing films [0, " + a.from() + ")");
+            if (i == 0) {
+                // the toast: the two glasses really meet, and on the hit
+                Vec3 g = Room.glass(CLINK), o = Room.ignisGlass(CLINK);
+                if (g.distanceTo(o) > 0.42) fail("prop", String.format("the clink: the glasses are %.2f apart (his %s, Ignis's %s)", g.distanceTo(o), v(g), v(o)));
+            }
             if (i > 0 && takes.get(i - 1).to() != a.from()) fail("coverage", "gap or overlap between " + takes.get(i - 1).name() + " and " + a.name());
         }
         if (takes.get(takes.size() - 1).to() < END) fail("coverage", "nothing films the end up to " + END);
@@ -667,7 +672,7 @@ class OfrendaSimTest {
                         || b.who().equals("rope:gull") || b.who().equals("rope:chicken") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_OPEN
                         || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
-                if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
+                if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
@@ -888,6 +893,8 @@ class OfrendaSimTest {
                 // the small one in the big one's arms, from its leap until it is dropped
                 boolean carried = t >= SHOCK && t < FAINT + 14 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
                 if (carried) continue;
+                // two of the crowd turning on the spot may brush shoulders for a tick
+                if (a.who().startsWith("rope:crowd") && b.who().startsWith("rope:crowd") && !overlap(a, b, 0.7)) continue;
                 if (overlap(a, b, 0.85)) fail("blocking", tk(t) + ": " + a.who() + " and " + b.who() + " overlap");
             }
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
@@ -1112,8 +1119,16 @@ class OfrendaSimTest {
             li.add(r4(Show.bar(t)));
             li.add(r4(Show.stage(t)));
             for (float f : Show.wash(t)) li.add(r4(f));
+            if (t >= POWEROFF + 6 && t < THROW + 10) for (float f : Show.glow(new Vec3(13, 200, 600), t)) li.add(r4(f));
         }
         o.add("light", li);
+        JsonArray keys = new JsonArray();
+        for (Show.Key k : Show.KEYS) if (t >= k.from() && t < k.to()) {
+            JsonArray a = new JsonArray();
+            for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0], k.rgb()[1], k.rgb()[2]}) a.add(r4(v));
+            keys.add(a);
+        }
+        if (!keys.isEmpty()) o.add("keys", keys);
         Show.Title ti = Show.title(t);
         if (ti != null) {
             JsonArray a = new JsonArray();

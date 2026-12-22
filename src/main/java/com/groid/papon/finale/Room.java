@@ -48,9 +48,9 @@ public final class Room {
             MIC = new Vec3(13.5, Y + 2, 601.9), BACKUP_MIC = new Vec3(22.8, Y + 2, 602.2), DOOR_BAND = f(34.9, 590.0);
     /** The bar: his stool, the girls', Ignis's (first at the bar's west end, then beside him), Helvar's (the east end, his tab). */
     public static final Vec3 STOOL = g(25.3, 572.3), GIRL1 = new Vec3(27.0, Y + 0.56, 571.7), GIRL2 = new Vec3(28.3, Y + 0.56, 571.7),
-            IGNIS_END = f(19.4, 572.4), IGNIS_BY = f(22.9, 572.4), HELVAR_BAR = f(32.6, 572.0);
+            IGNIS_END = f(19.4, 572.4), IGNIS_BY = f(22.2, 572.4), HELVAR_BAR = f(32.6, 572.0);
     /** On the counter in front of him, in front of Ignis. */
-    public static final Vec3 HIS_SPOT = new Vec3(25.25, Y + 1, 570.55), IGNIS_SPOT = new Vec3(23.7, Y + 1, 570.55);
+    public static final Vec3 HIS_SPOT = new Vec3(25.25, Y + 1, 570.55), IGNIS_SPOT = new Vec3(23.0, Y + 1, 570.55);
 
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
@@ -113,8 +113,8 @@ public final class Room {
     private static final Vec3 LOVE_MARK = g(13.6, 569.8), WRESTLE = g(4.5, 571.2), FAN_MARK4 = g(9.6, 571.6), FAN_AT = f(9.6, 574.4);
     /** At the mic; aside for the introductions; behind the four at the backup mic; at the front of the stage in the dark; on the dance floor; in
      *  the corner of the picture. */
-    private static final Vec3 AT_MIC = stage(13.5, 603.1), ASIDE = stage(23.4, 602.6), BACKUP_MARK = stage(22.8, 603.3), FRONT = stage(11.6, 601.1),
-            FLOOR = g(11.4, 585.2), CORNER = stage(21.6, 601.8), KNOCK_MARK = g(21.6, 572.4), LIMBO_MARK = g(24.0, 591.4);
+    private static final Vec3 AT_MIC = stage(13.5, 603.1), ASIDE = stage(26.0, 601.6), BACKUP_MARK = stage(22.8, 603.3), FRONT = stage(7.4, 601.1),
+            FLOOR = g(11.4, 585.2), CORNER = stage(21.6, 601.8), KNOCK_MARK = g(22.4, 572.4), LIMBO_MARK = g(24.0, 591.4);
     /** His way through the room on the floor (the crowd keeps off it): the doors, the table, the bar. */
     private static final Vec3[] HIS_WAY = {g(13.6, 566.5), LOVE_MARK, FAN_MARK4, WRESTLE, FAN_MARK4, LOVE_MARK, g(16.0, 573.6), g(23.6, 573.6), STOOL};
 
@@ -140,9 +140,9 @@ public final class Room {
         p = turn(p.hold(MICCALL + 8), 0F, 8);
         // up over everyone's heads, a turn in the air, down at the mic, and round to face them all
         p = go(p.hold(WIDE4), WIDE4 + 20, g(9.8, 573.0).add(0, 4.2, 0), 0F, Ease.IN);
-        p = go(p, WIDE4 + 68, g(13.2, 594.0).add(0, 6.4, 0), 0F, Ease.LINEAR);
-        p = go(p, WIDE4 + 88, AT_MIC, 60F, Ease.OUT);
-        p = turn(p, 180F, 10);
+        p = go(p, WIDE4 + 52, g(13.2, 594.0).add(0, 6.4, 0), 90F, Ease.LINEAR);
+        p = go(p, WIDE4 + 78, AT_MIC, 145F, Ease.OUT);
+        p = turn(p, 180F, 7);
         // out of the light: theirs now
         p = turn(p.hold(CARD4 + 2), 150F, 10);
         p = turn(p.hold(ANN_NOT - 6), 180F, 8);
@@ -309,7 +309,7 @@ public final class Room {
     /** Where Act IV's cameras stand and what they look at (client/OfrendaCamera.actFour, kept in step): the crowd keeps out of each line. */
     private static final Vec3[][] SIGHT = {{f(13.6, 574.2), f(13.6, 569.8)}, {new Vec3(10.5, Y + 3.6, 593.0), MIC}, {f(12.4, 575.0), f(12.0, 570.4)},
             {f(4.5, 577.6), f(4.5, 571.0)}, {f(10.8, 577.2), f(9.6, 571.6)}, {f(8.0, 578.2), f(4.5, 574.0)}, {f(8.4, 576.6), f(2.0, 568.6)},
-            {f(24.0, 588.6), f(24.0, 597.0)}, {f(18.6, 588.4), f(24.0, 594.2)}, {f(-3.2, 577.0), f(-6.6, 574.2)}, {f(21.6, 575.6), f(21.6, 570.6)}, {f(-3.0, 588.4), f(-7.5, 591.0)},
+            {f(24.0, 588.6), f(24.0, 597.0)}, {f(18.6, 588.4), f(24.0, 594.2)}, {f(-3.2, 577.0), f(-6.6, 574.2)}, {f(22.4, 575.6), f(22.4, 570.6)}, {f(-3.2, 591.6), f(-7.5, 591.0)}, {f(6.0, 599.4), f(22.5, 599.4)}, {f(14.5, 598.0), f(17.5, 598.0)}, {f(6.5, 597.6), f(9.5, 597.6)}, {f(3.4, 572.4), f(2.0, 568.6)}, {f(24.0, 599.2), f(24.0, 591.0)},
             {f(13.4, 577.6), f(13.4, 585.2)}, {f(8.0, 581.4), f(13.4, 585.2)}, {f(18.8, 581.4), f(13.4, 585.2)}};
 
     /** The girls' places in the line (behind the Lich) and when each steps in: as the line's own place reaches her stool. */
@@ -403,7 +403,7 @@ public final class Room {
         add("fan", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> still(FAN_AT, 180F, t));
         // the horn section: Papon's own trumpets, on the stage's west side
         CAST.add(new Who("trumpet2", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> horn(4.0, 606.4, t)));
-        papon("roadie", 2, 60, t -> anim(Act.still(ROADIE_P.at(t), 180F, on(t) && t < DIM + 20), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
+        papon("roadie", 2, 60, t -> anim(Act.still(ROADIE_P.at(t), 180F, on(t) && t < GREET2), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
         papon("bartender", 0, 66, t -> anim(Act.still(new Vec3(25.2, Y + 0.5, 568.5), 0F, on(t)), "m_tend", SHUT));
         papon("girl1", 3, 100, t -> girl(0, t));
         papon("girl2", 3, 100, t -> girl(1, t));
@@ -415,7 +415,7 @@ public final class Room {
             "girl1", new Vec3(11.4, Y + 2, 601.4), "girl2", new Vec3(15.6, Y + 2, 601.4));
 
     /** The middle of the dance floor for the last chorus: his side of it and Ignis's. */
-    private static final Vec3 FLOOR2 = f(15.4, 585.2);
+    private static final Vec3 FLOOR2 = f(17.3, 585.6);
 
     /** The roast, off its dish as the Warlock reads: up, down off the table's end, and away between everybody's legs. */
     private static Act chicken(float t) {
@@ -496,7 +496,7 @@ public final class Room {
                 boolean ok = true;
                 for (Vec3[] line : SIGHT) if (clearOf(p, line) < r + 0.8) { ok = false; break; }
                 // bodies are boxes: kept apart along both axes, not only by distance
-                for (Spot s : taken) if (ok && Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < r + s.r + 0.25) ok = false;
+                for (Spot s : taken) if (ok && Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < r + s.r + 0.3) ok = false;
                 if (!ok) continue;
                 taken.add(new Spot(p, r));
                 extra(CROWD.size(), k, p);
@@ -647,15 +647,15 @@ public final class Room {
     private static Act horn(double x, double z, float t) {
         boolean blow = Show.playing(t) && Beat.horns(Show.sec(t)) > 0.12F || t >= LASTHIT && t < LASTHIT + 30;
         double s = Show.sec(t), up = Show.playing(t) ? 0.09 * Math.abs(Math.sin(Math.PI * Beat.count(s))) : 0;
-        Act a = Act.still(new Vec3(x, Y + 2 + up, z), 180F, t >= DIM + 20 && t < END);
+        Act a = Act.still(new Vec3(x, Y + 2 + up, z), 180F, t >= ANN_MEX - 6 && t < END);
         return new Act(a.at(), a.yaw(), 0F, 0F, a.shown(), blow ? "play" : Show.playing(t) || t >= LASTHIT ? "hyped" : "", 0F, 0F, 0F, Show.playing(t) ? (float) (5 * Math.sin(Math.PI * Beat.count(s))) : 0F, 1F, 0F);
     }
 
     /** The trumpeter, inside (Rope's from SHUT on): at the mic calling for him, the card handed over, then with the horns. */
     static Act trumpeter(float t) {
-        Vec3 by = new Vec3(13.6, Y + 2, 603.0), side = new Vec3(11.6, Y + 2, 603.6);
+        Vec3 by = new Vec3(13.6, Y + 2, 603.0), side = new Vec3(11.2, Y + 2, 603.6);
         if (t < MICCALL - 20) return Act.still(side, 180F, false);
-        if (t < DIM + 20) {
+        if (t < ANN_MEX - 6) {
             double off = smooth(ramp(t, WIDE4 + 10, WIDE4 + 34));
             Vec3 at = by.lerp(side, off);
             double in = OfrendaBlocking.Cam01.window(t, CARD4 - 6, CARD4 + 6, CARD4 + 22, CARD4 + 34);
@@ -684,7 +684,7 @@ public final class Room {
         if (t >= ANN_NOT + 20 && t < ANN_FOUR - 4) return OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
         if (t >= ANN_OPEN && t < DIM) return new Vec3(13.5 + 7 * Math.sin(t * 0.05), Y + 1.6, 590);
         if (t >= DIM && t < SONG) return t >= ANN_MELVIN ? MIC.add(0, 1.4, 0.8) : t >= ANN_BLIND ? Band.feet(Band.P.BLIND, IN_BLIND).add(0, 1.4, 0) : t >= ANN_ZERO ? Band.feet(Band.P.ZERO, IN_ZERO).add(0, 1.4, 0) : Band.KIT.add(0, 1.6, 0);
-        if (t >= KNOCK - 24 && t < KNOCK + 60) return new Vec3(21.6, Y + 1.0, 570.6);
+        if (t >= KNOCK - 24 && t < KNOCK + 60) return new Vec3(22.4, Y + 1.0, 570.6);
         if (t >= HOLA - 24 && t < TAKEN + 30) return at(t < TAKEN ? "girl1" : "orion", t, 0.8);
         if (t >= TAKEN + 30 && t < CLAP) return HIS_SPOT.add(0, -0.2, 0);
         if (t >= DRINKS - 4 && t < LIFT) return HIS_SPOT.add(0, 0.2, 0);
