@@ -705,7 +705,7 @@ public final class Ofrenda {
         l.add(new Cue(WIDE4 + 20, "papon:finale.cheer", "stage", 0.8F, 1.0F));
         l.add(new Cue(ANN_ONE - 10, "minecraft:block.note_block.bit", "stage", 0.25F, 2.0F));
         l.add(new Cue(CARD4 + 8, "minecraft:item.book.page_turn", "ghost", 0.9F, 1.1F));
-        for (int i = 0; i < 5; i++) l.add(new Cue(CRAZY + 4 + i * 9, "minecraft:item.book.page_turn", "ghost", 0.9F, 1.3F + 0.08F * i));
+        for (int i = 0; i < 3; i++) l.add(new Cue(CRAZY + 2 + i * 8, "minecraft:item.book.page_turn", "ghost", 0.9F, 1.3F + 0.08F * i));
         l.add(new Cue(NAMED + 14, "papon:finale.cheer", "stage", 0.8F, 1.0F));
         // the house lights, breaker by breaker; four small ones
         for (int i = 0; i < 4; i++) l.add(new Cue(DIM + i * 6, "minecraft:block.lever.click", "stage", 1.0F, 0.6F));

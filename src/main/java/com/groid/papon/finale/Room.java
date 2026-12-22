@@ -137,12 +137,12 @@ public final class Room {
             // out through the open pane, and into his mouth (both ends in one picture)
             double fed = smooth(ramp(t, EYE4 + 14, STRAW4));
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -14, 0), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -8, 28), 0, STRAW_K);
         }
         if (t >= STRAWS - 2 && t < HI4) {
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 168, 0, 0, STRAW_K);
-            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 205, 0, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, 28, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, 28, 0, STRAW_K);
         }
         // the buffet
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
@@ -185,7 +185,7 @@ public final class Room {
     private static final String[] DINNER = {"salad", "roast", "roast", "salad"};
     /** The drink for those who do not fit through the door: on the floor behind the bar, under the window. */
     static final Vec3 KEG_AT = f(25.6, 568.5);
-    static final double KEG_K = 1.45, STRAW_K = 1.0;
+    static final double KEG_K = 1.2, STRAW_K = 0.95;
     /** The two mutant skeletons, and where their hands meet; the mutant creeper; the ribs. */
     static final double DAP_APART = 2.5;
     static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 1.9, 0), CREEPER_AT = f(14.6, 577.0), RIBS_AT = f(15.3, 577.2);
@@ -251,11 +251,8 @@ public final class Room {
         p = go(p, WIDE4 + 52, g(13.2, 594.0).add(0, 6.4, 0), 90F, Ease.LINEAR);
         p = go(p, WIDE4 + 76, AT_MIC, 145F, Ease.OUT);
         p = turn(p, 180F, 7);
-        // the card. It cannot say that: over to one side with it, back, once round, up at the light
-        p = turn(p.hold(CARD4 + 2), 150F, 10);
-        p = go(p.hold(CRAZY), CRAZY + 12, stage(11.9, 602.6), 215F, Ease.INOUT);
-        p = go(p.hold(CRAZY + 14), CRAZY + 28, stage(14.7, 602.7), 165F, Ease.INOUT);
-        p = go(p.hold(CRAZY + 34), CRAZY + 48, AT_MIC, 180F, Ease.INOUT);
+        // the card, beside the microphone: nothing between us and his face
+        p = go(p.hold(CARD4 - 6), CARD4 + 8, stage(14.9, 603.1), 150F, Ease.INOUT);
         p = turn(p.hold(SOFT - 4), 180F, 10);
         // out of the light: theirs now
         p = go(p.hold(DIM + 2), DIM + 26, ASIDE, 150F, Ease.INOUT);
@@ -917,8 +914,6 @@ public final class Room {
         if (t >= SUN && t < MICCALL + 6) return FAN_AT.add(0, 2.2, 0);
         if (t >= MICCALL + 6 && t < WIDE4 + 70) return MIC.add(0, 1.2, 0);
         if (t >= SOFT - 6 && t < GROIDS - 4) return Wisps.at(Wisps.W.PURPLE, t).lerp(Wisps.at(Wisps.W.RED, t), 0.5);
-        // out at the room for who it means; his own joke, to them
-        if (t >= ANN_NOT + 10 && t < ANN_NOT + 28 || t >= CRAZY + 32 && t < CRAZY + 60) return new Vec3(13.5, Y + 2, 590);
         if (t >= CARD4 && t < SOFT) return Card.at(t) != null ? Card.at(t).at() : OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
         if (t >= GROIDS && t < DIM) return new Vec3(13.5 + 7 * Math.sin(t * 0.05), Y + 1.6, 590);
         if (t >= BACK4 + 10 && t < ANN_GO - 10) return Ghosts.mid(Ghosts.G.FAST, t);

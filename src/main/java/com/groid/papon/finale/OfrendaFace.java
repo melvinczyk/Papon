@@ -104,6 +104,19 @@ public final class OfrendaFace {
         HIS.put("frantic", Look.of(0, 1.9F, -22, -0.9F, 0.9F, 1.15F, 2.1F, 0).sweat(1).teeth(1));
         HIS.put("grand", Look.of(0.3F, 1.0F, -6, 1.0F, 0, 1.08F, 1.0F, 0.2F));                        // I was too generous
         HIS.put("regret", Look.of(0.45F, 0.7F, -18, -0.7F, 0, 0.95F, 1.0F, -0.35F));
+        // (2026-12-22, the user on the card: "his facial expressions when reading it arent good") it reads his way until it does not
+        HIS.put("mynight", Look.of(0.34F, 1.0F, -4, 1.5F, 1.35F, 1.2F, 1.0F, 0).teeth(1).sides(0.4F, 0.28F, 0.7F, 1.4F, 1.5F, 1.4F));     // beaming at his own name
+        HIS.put("stuck", Look.of(0, 0.7F, 0, 1.45F, 1.3F, 1.2F, 1.15F, 0).teeth(1));                 // the smile still there; nobody behind it
+        HIS.put("onebrow", Look.of(0, 0.8F, 0, 0.8F, 0.75F, 1.05F, 1.35F, 0).teeth(0.6F).sides(0.12F, 0, -0.2F, 2.0F, 0.2F, 1.1F));
+        HIS.put("widening", Look.of(0, 1.5F, -4, 0, 0.3F, 0.72F, 1.8F, 0));
+        HIS.put("tiny", Look.of(0, 1.8F, -8, -0.3F, 0.9F, 0.46F, 2.15F, 0));                         // all eyes, no mouth
+        HIS.put("squint", Look.of(0.5F, -0.1F, 8, -0.4F, 0, 0.7F, 1.0F, 0).sides(0.6F, 0.2F, -0.3F, 1.3F, -0.5F, -0.2F));   // the back of it
+        HIS.put("lost", Look.of(0, 1.5F, -20, -0.8F, 0.35F, 0.62F, 1.7F, 0));
+        HIS.put("shakeout", Look.of(0, -0.2F, 14, -0.7F, 1.3F, 1.15F, 1.6F, 0).teeth(1));
+        HIS.put("manic", Look.of(0, 2.0F, -10, 1.7F, 2.5F, 1.26F, 2.2F, 0).teeth(1).sweat(1));        // the laugh is only in the mouth
+        HIS.put("cracks", Look.of(0, 1.4F, -20, 0.9F, 1.2F, 1.15F, 1.9F, 0).teeth(1).sweat(1));       // the grin left up after it
+        HIS.put("lettinggo", Look.of(0.55F, 0.6F, -16, -0.3F, 0.15F, 0.92F, 0.95F, -0.4F));
+        HIS.put("theirs", Look.of(0.2F, 1.0F, -14, 0.85F, 0, 1.02F, 1.12F, 0));                       // soft, and true
         HIS.put("deflated", Look.of(0.62F, 0.2F, -10, -0.6F, 0, 0.95F, 0.85F, -0.4F));
     }
 
@@ -147,7 +160,12 @@ public final class OfrendaFace {
         MOOD.put(Ofrenda.ROOM - 2, "showman").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 26, "deflated")
                 .put(Ofrenda.SUN - 4, "beaming").put(Ofrenda.GREET3 - 6, "showman").put(Ofrenda.GREET3 + 30, "puzzled").put(Ofrenda.GREET3 + 66, "beaming")
                 .put(Ofrenda.MICCALL + 6, "startled").put(Ofrenda.MICCALL + 30, "dawning").put(Ofrenda.HAPPY, "bliss").put(Ofrenda.WIDE4, "proud")
-                .put(Ofrenda.ANN_ONE - 6, "vain").put(Ofrenda.CARD4 + 4, "curious").put(Ofrenda.CARD4 + 66, "puzzled").put(Ofrenda.CARD4 + 176, "startled").put(Ofrenda.ANN_NOT - 4, "disbelief").put(Ofrenda.CRAZY + 78, "delighted").put(Ofrenda.CRAZY + 108, "deflated").put(Ofrenda.SOFT + 6, "tender").put(Ofrenda.GROIDS - 8, "showman")
+                .put(Ofrenda.ANN_ONE - 6, "vain")
+                // the card (g_card at +2, _near at +50, _over at +82, _huh at +112): the smile stays a beat too long
+                .put(Ofrenda.CARD4 + 2, "mynight").put(Ofrenda.CARD4 + 46, "stuck").put(Ofrenda.CARD4 + 60, "onebrow").put(Ofrenda.CARD4 + 70, "widening").put(Ofrenda.CARD4 + 80, "tiny")
+                .put(Ofrenda.CARD4 + 90, "squint").put(Ofrenda.ANN_NOT - 3, "disbelief").put(Ofrenda.ANN_NOT + 26, "lost")
+                .put(Ofrenda.CRAZY - 2, "shakeout").put(Ofrenda.CRAZY + 27, "manic").put(Ofrenda.CRAZY + 54, "cracks").put(Ofrenda.SOFT + 2, "lettinggo").put(Ofrenda.SOFT + 18, "theirs")
+               .put(Ofrenda.GROIDS - 8, "showman")
                 .put(Ofrenda.GROIDS + 40, "grand").put(Ofrenda.NAMED - 2, "bliss").put(Ofrenda.DIM, "grand")
                 .put(Ofrenda.ANN_MEX - 4, "showman").put(Ofrenda.ANN_ZERO - 4, "grand").put(Ofrenda.ANN_BLIND - 4, "showman").put(Ofrenda.ANN_MELVIN - 4, "proud").put(Ofrenda.BACK4 + 6, "startled").put(Ofrenda.BACK4 + 30, "touched").put(Ofrenda.GETUP - 6, "showman").put(Ofrenda.UP4, "beaming").put(Ofrenda.ANN_GO - 4, "bliss")
                 .put(Ofrenda.HOLA - 22, "vain").put(Ofrenda.HOLA - 4, "showman").put(Ofrenda.HOLA + 30, "vain")
@@ -352,6 +370,14 @@ public final class OfrendaFace {
             ex = u < 16 ? 0 : u < 34 ? -0.95F : 0.95F;
             ey = 0;
         }
+        if (t >= Ofrenda.CARD4 + 20 && t < Ofrenda.CARD4 + 82) {
+            // the card, on his right: along a line, back, along the next... and at +44 they stop where they are; then once more along it, slowly
+            float u = t < Ofrenda.CARD4 + 44 ? (t - Ofrenda.CARD4 - 20) / 11F : 1.8F;
+            u -= (float) Math.floor(u);
+            float along = u < 0.8F ? u / 0.8F : 1 - (u - 0.8F) / 0.2F;
+            if (t >= Ofrenda.CARD4 + 64) along = Math.abs(1 - (t - Ofrenda.CARD4 - 64) / 9F);
+            ex = Mth.lerp(Math.min(1, along), 1, 0.1F) * Math.signum(ex);
+        }
         if (t >= Ofrenda.KEYS && t < Ofrenda.REMEMBER) {
             // the keys: the eyes darting about
             int k = (int) ((t - Ofrenda.KEYS) / 5);
@@ -362,8 +388,9 @@ public final class OfrendaFace {
         float lift = accent * 0.7F;
         if (t >= Ofrenda.HUSH + 44 && t < Ofrenda.TADA2 - 2) lift += 0.9F * Math.abs(Mth.sin((t - Ofrenda.HUSH - 44) * 0.6F));
         // never a blink in the blank stare but the one slow one, or while the camera crashes in
-        boolean stare = t >= Ofrenda.BLANK && t < Ofrenda.LATE;
-        float blink = stare ? window(t, Ofrenda.BLANK + 5, Ofrenda.BLANK + 7, Ofrenda.BLANK + 8, Ofrenda.BLANK + 11) : blink(t, 3);
+        boolean stare = t >= Ofrenda.BLANK && t < Ofrenda.LATE, card = t >= Ofrenda.CARD4 + 40 && t < Ofrenda.CARD4 + 92 || t >= Ofrenda.CRAZY + 24 && t < Ofrenda.SOFT;
+        float blink = stare ? window(t, Ofrenda.BLANK + 5, Ofrenda.BLANK + 7, Ofrenda.BLANK + 8, Ofrenda.BLANK + 11)
+                : card ? window(t, Ofrenda.CARD4 + 55, Ofrenda.CARD4 + 57, Ofrenda.CARD4 + 58, Ofrenda.CARD4 + 60) : blink(t, 3);
         // the wink: to us, at the end of "I have that effect on people"
         int winkAt = Ofrenda.WINK_AT;
         float wink = window(t, winkAt, winkAt + 3, winkAt + 10, winkAt + 14);
@@ -394,6 +421,12 @@ public final class OfrendaFace {
         if (t >= Ofrenda.TIME && t < Ofrenda.LOOKUP) return OfrendaBlocking.ghost(t).local(0.9, -0.5, 0.8);             // his bare wrist
         if (t >= Ofrenda.LOOKUP && t < Ofrenda.BLANK) return OfrendaBlocking.face(t).add(0, 40, 6);
         if (t >= Ofrenda.VAN_LOOK && t < Ofrenda.BOARD) return OfrendaBlocking.van(t).local(0, 1.2, 0);
+        if (t >= Ofrenda.CARD4 && t < Ofrenda.SOFT - 6) {
+            // whipped out at the room; read; "...It's not ME?" out at the room, and back; the laugh at all of them
+            Rope.Prop card = Card.at(t);
+            boolean room = t < Ofrenda.CARD4 + 18 || t >= Ofrenda.CARD4 + 116 && t < Ofrenda.CARD4 + 134 || t >= Ofrenda.CRAZY + 27;
+            return room || card == null ? new Vec3(13.2, FinaleSet.TOP + 3.6, 592) : card.at();
+        }
         if (t >= Ofrenda.ROOM) return Room.eyes(t, camera);
         if (t >= Ofrenda.ROAD) {
             // on the road: his eyes on the road, but where the story is: the pig behind, the mirror, the pig's ghost, the hand, the venue
