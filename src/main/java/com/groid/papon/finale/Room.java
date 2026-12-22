@@ -152,14 +152,14 @@ public final class Room {
         // the straw, to the glass
         if (t >= EYE4 - 2 && t < CHORUS1) {
             // out through the open pane, and into his mouth (both ends in one picture)
-            double fed = smooth(ramp(t, EYE4 + 14, STRAW4));
+            double fed = smooth(ramp(t, SIP4 + 20, SIP4 + 28));
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -8, 28), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, 4, 28), 0, STRAW_K);
         }
         if (t >= STRAWS - 2 && t < PAID4) {
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, 28, 0, STRAW_K);
-            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, 28, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, Mth.lerp(smooth(ramp(t, STRAWS + 12, STRAWS + 20)), 8, 28), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, Mth.lerp(smooth(ramp(t, STRAWS + 16, STRAWS + 24)), 8, 28), 0, STRAW_K);
         }
         // the buffet
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
@@ -253,6 +253,8 @@ public final class Room {
     /** The drink for those who do not fit through the door: on the floor behind the bar, under the window. */
     static final Vec3 KEG_AT = f(25.6, 568.5);
     static final double KEG_K = 1.2, STRAW_K = 0.95;
+    /** When he opens his mouth for it at the window (MobParty's "sip": open by 14, shut on it by 30, and gulps from 32: GULP). */
+    private static final int SIP4 = GULP - 32;
     /** The two mutant skeletons, and where their hands meet; the mutant creeper; the ribs. */
     static final double DAP_APART = 2.5;
     static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 1.9, 0), CREEPER_AT = f(14.6, 577.0);
@@ -404,9 +406,11 @@ public final class Room {
         clear("chase", 0, 584.6, 28, 595.4, "dapper0", "wolf", "arm");
         clear("throw", 2, 582, 28, 595, "dapper0", "wolf", "arm", "troll");
         clear("airguitar", 13.6, 588.6, 19.4, 597.5);
-        clear("troll,strike,again", 3, 582.2, 26, 588.4, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
+        clear("troll,strike,again", 2, 580.4, 26, 590.6, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
         clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
-        clear("sirok", -9, 580, 3, 592, "sirok", "sirokyeti");
+        clear("sirok", -12, 576, 8, 595.5, "sirok", "sirokyeti");
+        clear("wrongone,smile", 12, 586, 15.2, 595, "harbinger");
+        clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
     }
 
@@ -700,14 +704,15 @@ public final class Room {
         for (int i = 0; i < 10; i++) { int n = i; add("pin" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> pin(n, t)); }
         // ---- outside: Tremorzilla did not fit. He dances, and there goes the power; and his father, who has seen it
         add("tremorzilla", "alexscaves:tremorzilla", "minecraft:ravager", 1F, 1.5, 4, 11, t -> {
-            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1) ) return new Act(new Vec3(25.4, Y - 10.6, 559.1), 0F, 0F, 0F, true, t < EYE4 + 32 ? "peek" : "sip", t < EYE4 + 32 ? EYE4 : EYE4 + 32, 0F, 0F, 0F, 1.5F, 0F);
-            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(26.5, Y - 7.6, 560.6), 0F, 0F, 0F, true, "sip", STRAWS - 8, 0F, 0F, 0F, 1.1F, 0F);
+            // at the window: a look in; wide open; down over the straw, and shut on it (Room.SIP4: the clip's lean brings its mouth down to the straw's end, so it comes up to meet it)
+            if (t >= cut(EYE4 - 2) && t < cut(CHORUS1)) return new Act(new Vec3(25.6, Y - 8.7 + 1.6 * smooth(ramp(t, SIP4 + 13, SIP4 + 29)), 559.25), 0F, 0F, 0F, true, t < SIP4 ? "peek" : "sip", t < SIP4 ? EYE4 : SIP4, 0F, 0F, 0F, 1.3F, 0F);
+            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(26.38, Y - 5.5 + 1.1 * smooth(ramp(t, STRAWS + 5, STRAWS + 21)), 560.95), 0F, 0F, 0F, true, "sip", STRAWS - 8, 0F, 0F, 0F, 0.95F, 0F);
             boolean out = t >= OUT4 - 4 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4;
             String does = t < DARK4 - 1 ? "dance" : t < SHAME ? "caught" : t < CAVE ? "shame" : "push";
             return new Act(t < CAVE ? f(33.0, 548.0) : f(34.5, 536.5), t < CAVE ? 0F : 90F, 0F, 0F, out, does, t < DARK4 - 1 ? OUT4 - 9 : t < SHAME ? DARK4 - 1 : t < CAVE ? SHAME : POLE_UP, 0F, 0F, 0F, 1.5F, 0F);
         });
         add("dagonzilla", "benstitans:dagonzillaevolved", "minecraft:ravager", 1F, 5, 16, 47, t -> {
-            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(24.4, Y - 8.3, 558.95), 0F, 0F, 0F, true, "sip", STRAWS - 4, 0F, 0F, 0F, 0.36F, 0F);
+            if (t >= cut(STRAWS) && t < cut(PAID4)) return new Act(new Vec3(24.38, Y - 6.0 + 1.1 * smooth(ramp(t, STRAWS + 9, STRAWS + 25)), 559.95), 0F, 0F, 0F, true, "sip", STRAWS - 4, 0F, 0F, 0F, 0.26F, 0F);
             double up = t < CAVE ? smooth(ramp(t, RISE4 + 2, RISE4 + 66)) : 1;
             return new Act(f(37.0, 498.0).add(0, -40 * (1 - up), 0), 8F, 0F, 0F, t >= RISE4 - 2 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4, t < SHAME + 20 ? "stern" : t < CAVE ? "sigh" : "stern", t < SHAME + 20 ? RISE4 : t < CAVE ? SHAME + 20 : POLE_UP, 0F, 0F, 0F, 1F, 0F);
         });
@@ -925,8 +930,8 @@ public final class Room {
     private static Act bowlhead(float t) {
         float u = t - HEADOFF;
         boolean here = u >= 0 && t < cut(EYE4);
-        double r = 0.58 * BOWLDER_K, x = 21.0 - 0.36 * Math.min(u, 25) - 0.34 * Math.max(0, Math.min(u - 25, 14)), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
-        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) Math.toDegrees((21.0 - x) / r), 0F, 1F, 0F);
+        double r = 0.58 * BOWLDER_K, v = Mth.clamp((u - 25) / 20, 0, 1), x = 21.0 - 0.36 * Math.min(u, 25) - 3.56 * v * (2 - v), y = u < 7 ? Mth.lerp(u / 7, 1.95, r) + 0.9 * (u / 7) * (1 - u / 7) : r + 0.35 * Math.max(0, Math.sin(Math.PI * (u - 7) / 5)) * (u < 12 ? 1 : 0);
+        return new Act(new Vec3(x, Y + y, 585.2), 90F, 0F, 0F, here, "head", HEADOFF, 0F, (float) ((21.0 - x) / 12.56 * 1440), 0F, 1F, 0F);
     }
 
     /** What is left of him: stood there; feeling for it. */
