@@ -100,6 +100,34 @@ class Frames:
         return (self[i] for i in range(self.n))
 
 
+def _heard(k):
+    """What the sound needs of a chunk's frames: where things are, not how they are posed (a chunk is 38 MB of poses)."""
+    keep = ('t', 'eye', 'aim', 'night', 'duck', 'beds', 'ghost', 'van', 'road', 'mourners')
+    out = {}
+    for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k))):
+        g = {q: f[q] for q in keep if q in f}
+        g['rope'] = {n: {'at': x['at'], 'size': x.get('size', 1)} for n, x in (f.get('rope') or {}).items() if 'at' in x}
+        g['puppets'] = [{'who': x['who'], 'at': x['at']} for x in f.get('puppets', ()) if 'at' in x]
+        out[round(f['t'] * 2)] = g
+    return out
+
+
+def heard(tl):
+    """Every frame's _heard, read once by four readers (it was read over and over: minutes for one act's sound)."""
+    fr = tl['frames']
+    if not isinstance(fr, Frames):
+        return fr
+    got = {}
+    with mp.get_context('fork').Pool(4) as pool:
+        for d in pool.imap(_heard, range(fr.last + 1)):
+            got.update(d)
+    out, last = [], None
+    for i in range(fr.n):
+        last = got.get(i, last)
+        out.append({**fr.base, **last} if last and last['puppets'] else last)
+    return out
+
+
 def load_timeline():
     """The simulator's timeline: act1_timeline.json and its frames in chunks (act1_frames_<k>.json)."""
     tl = json.load(open(TIMELINE))
@@ -1567,7 +1595,7 @@ def audio(tl, t0, t1, out):
     import wave
     n = int((t1 - t0) / 20 * SR)
     mix = np.zeros((n, 2), np.float32)
-    rate, frames = tl.get('rate', 20), tl['frames']
+    rate, frames = tl.get('rate', 20), heard(tl)
     cache = {}
 
     def frame(t):
@@ -1720,6 +1748,7 @@ def main():
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--no-audio', action='store_true')
     ap.add_argument('--crf', default='19', help='the picture\'s quality: 19 fine, 26 a third of the size (to send)')
+    ap.add_argument('--sound-for', default=None, help='no drawing: mix the sound of --from/--to (or --take) again and put it on this silent picture')
     ap.add_argument('--no-video', action='store_true')
     ap.add_argument('--no-aa', action='store_true', help='no 2x2 supersampling (about 2x faster)')
     ap.add_argument('--clean', action='store_true', help='no tick, take and size written in the corner')
@@ -1784,6 +1813,11 @@ def main():
     _scene.frame(at(a.t0))                   # compiled before the workers are forked from this process
     wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
     silent = os.path.join(OUT, 'act1_silent.mp4')
+    if a.sound_for:
+        audio(tl, a.t0, t1, wav)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a.sound_for, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4], check=True)
+        print(mp4, '%.0f s' % (time.time() - t_start))
+        return
     print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(ticks), W, H, a.fps, a.jobs), flush=True)
     enc = None
     if not a.no_video:

@@ -56,7 +56,7 @@ public final class Show {
         if (t >= SCYLLA4 && t < GHOSTS4) return 0.55F;
         double s = sec(t);
         if (t >= LASTHIT) return Mth.lerp(ramp(t, LASTHIT, LASTHIT + 14), 0.7F, 1F);
-        return 0.5F + 0.2F * (float) Band.heat(s) + 0.3F * accent(s);
+        return 0.7F + 0.12F * (float) Band.heat(s) + 0.18F * accent(s);
     }
 
     /** The bar keeps its lanterns until the power goes. */
@@ -130,7 +130,10 @@ public final class Show {
     public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
 
     private static final float[] WARM = {0.5F, 0.38F, 0.24F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.55F, 0.36F, 0.42F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F};
+    /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
+    private static final float[] HALL = {0.42F, 0.36F, 0.29F};
     public static final List<Key> KEYS = List.of(
+            new Key(2, Y + 5, 577, 15, WISPS, DIM, HALL), new Key(18, Y + 5, 580, 15, WISPS, DIM, HALL), new Key(33, Y + 4, 577, 11, WISPS, DIM, HALL),
             new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
             new Key(3.5, Y + 1.6, 580.5, 4.5, GROUP, SLIME, CANDLE_), new Key(4.5, Y + 2.2, 574.4, 5.5, EIGHT - 6, ANN_ZERO, WARM), new Key(15.6, Y + 2.2, 575, 6, LEAVES - 4, CLICKS, WARM),
             new Key(-6, Y + 2, 571, 6, BOOTH4, JUNK, PARTY), new Key(4.5, Y + 2, 575, 6, WRESTLE4, BOWL4, WARM), new Key(12, Y + 2.4, 585.2, 7, BOWL4, STRIKE + 12, PARTY), new Key(22, Y + 2.4, 585.2, 6, BOWL4, EYE4, PARTY),

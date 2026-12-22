@@ -13,6 +13,8 @@ never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270,
 1. **Picture first.** A rough draft goes to the user as soon as it can be drawn, with its faults listed. No polishing rules or chasing the critic before they have seen it.
 2. **Only what changed.** `tools/finale_quick.sh lamp,greet` simulates and draws just those takes, with sound, to `build/finale/quick.mp4` (`STILLS=1` for eight stills; `8277 8465` for ticks). Send that, not the act.
 3. **Full checks last**: `tools/finale_sim.sh --self` and the critic once, on what they liked, before the clean render and before any run in game.
+   *Where the two hours went (2026-12-21):* rounds of simulator rules before anybody had seen a frame. The act itself draws in about 6 minutes as a draft; its sound took longer than that because the mixer read 38 MB files
+   again and again (fixed: `heard`, about 2 minutes on a busy Mac). `--sound-for silent.mp4` mixes new sound onto a finished picture without drawing it again.
 4. Notes from the user go into one list, fixed together, then one new draft.
 5. Everything added is written here the same day.
 
@@ -67,7 +69,8 @@ whether a joke lands or a mob looks alive: only the picture can.
 
 ### Known faults and what is left
 
-- **The room is dark** in the party before the song: the Troll, the support group and the queue are hard to read. Lights up there first.
+- **The room is dark** in the first draft. Turned up since (`Show.HALL` lamps over the party, `Show.house` 0.7 instead of 0.5 in the song): compiled, not looked at or simulated yet.
+- Seen in the draft's stills, to look at next: `yeah1` and `tally` hide the Wither behind the Cloud Golem's back; `foot` shows the Chariot's wing more than the foot; `buffet` and `window` are cluttered; the ghosts' cards stand in front of the crowd.
 - Emu and creeper have no recording (stand-ins). `kraken_tentacle` cannot be recorded (not needed).
 - Prop places and sizes seen only in the draft: table broken by the arm wrestle, straw at the window, fork, coat, pole, signs on backs.
 - Delete with the cut gags: `puppets/cave_dweller.json`, `cave_dweller.png` (check nothing else uses them). Act VII's cards for the two has-beens.
