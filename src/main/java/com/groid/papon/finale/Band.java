@@ -50,7 +50,15 @@ public final class Band {
 
     private static final double UPPER = 4.8, LOWER = 5.4, THIGH = 6, SHIN = 6;
 
-    private record Rig(Part head, Part body, Part armR, Part foreR, Part armL, Part foreL, Part thighR, Part shinR, Part thighL, Part shinL, List<Part> face) {}
+    private record Rig(Part head, Part body, Part armR, Part foreR, Part armL, Part foreL, Part thighR, Part shinR, Part thighL, Part shinL, List<Part> face, List<Part> lips) {}
+
+    /** A mouth like his (OfrendaFace's lip rig) on a skin that has none: the dark inside, the teeth, the tongue, the two lips and the corners,
+     *  each a box one pixel to its unit, put where the mouth's shape says. */
+    private static List<Part> lips(String n, int lip, boolean glow, int in, int teeth, int tongue) {
+        return List.of(Puppet.plain(n + "in", in, false, -1, 0, -4.58F, 1, 1, -4.3F), Puppet.plain(n + "teeth", teeth, false, -1, 0, -4.63F, 1, 1, -4.4F),
+                Puppet.plain(n + "tongue", tongue, false, -1, 0, -4.61F, 1, 1, -4.4F), Puppet.plain(n + "lipU", lip, glow, -1, -0.42F, -4.74F, 1, 0, -4.4F),
+                Puppet.plain(n + "lipL", lip, glow, -1, 0, -4.74F, 1, 0.42F, -4.4F), Puppet.plain(n + "cornR", lip, glow, -0.34F, 0, -4.7F, 0, 1, -4.4F), Puppet.plain(n + "cornL", lip, glow, 0, 0, -4.7F, 0.34F, 1, -4.4F));
+    }
 
     private static final Map<P, Rig> RIGS = new EnumMap<>(P.class);
 
@@ -71,16 +79,16 @@ public final class Band {
             Puppet.box(b, -4, -12, -2, 8, 12, 4, 16, 32, 64, 64, 0.25F, false, 0, 12);
             List<Part> face = switch (p) {
                 // the eyes of the skins, that can shut; a mouth where there is none, that can open; brows
-                case MELVIN -> List.of(Puppet.plain(n + "mouth", 0xFF5A10, true, -1.5F, -0.5F, -4.62F, 1.5F, 0.5F, -4.4F), Puppet.plain(n + "lidR", 0x08080A, false, -3.05F, -5.05F, -4.62F, -0.95F, -3.95F, -4.5F),
+                case MELVIN -> List.of(Puppet.plain(n + "lidR", 0x08080A, false, -3.05F, -5.05F, -4.62F, -0.95F, -3.95F, -4.5F),
                         Puppet.plain(n + "lidL", 0x08080A, false, 0.95F, -5.05F, -4.62F, 3.05F, -3.95F, -4.5F), Puppet.plain(n + "browR", 0x5A0A0E, false, -3.2F, -0.3F, -4.8F, -0.8F, 0.3F, -4.4F),
                         Puppet.plain(n + "browL", 0x5A0A0E, false, 0.8F, -0.3F, -4.8F, 3.2F, 0.3F, -4.4F));
-                case BLIND -> List.of(Puppet.plain(n + "mouth", 0x3A1216, false, -1.2F, -0.5F, -4.62F, 1.2F, 0.5F, -4.4F), Puppet.plain(n + "lidR", 0xA88A74, false, -3.05F, -5.05F, -4.62F, -0.95F, -3.95F, -4.5F),
+                case BLIND -> List.of(Puppet.plain(n + "lidR", 0xA88A74, false, -3.05F, -5.05F, -4.62F, -0.95F, -3.95F, -4.5F),
                         Puppet.plain(n + "lidL", 0xA88A74, false, 0.95F, -5.05F, -4.62F, 3.05F, -2.95F, -4.5F), Puppet.plain(n + "browR", 0x14161C, false, -3.2F, -0.3F, -4.8F, -0.8F, 0.3F, -4.4F),
                         Puppet.plain(n + "browL", 0x14161C, false, 0.8F, -0.3F, -4.8F, 3.2F, 0.3F, -4.4F));
-                case ZERO -> List.of(Puppet.plain(n + "mouth", 0x181A18, false, -1.1F, -0.5F, -4.62F, 1.1F, 0.5F, -4.4F), Puppet.plain(n + "lidR", 0x0CA6CC, false, -3.05F, -6.05F, -4.62F, -1.95F, -2.95F, -4.5F),
+                case ZERO -> List.of(Puppet.plain(n + "lidR", 0x0CA6CC, false, -3.05F, -6.05F, -4.62F, -1.95F, -2.95F, -4.5F),
                         Puppet.plain(n + "lidL", 0x0CA6CC, false, 1.95F, -6.05F, -4.62F, 3.05F, -2.95F, -4.5F), Puppet.plain(n + "browR", 0x3C9A10, false, -3.2F, -0.3F, -4.8F, -1.4F, 0.3F, -4.4F),
                         Puppet.plain(n + "browL", 0x3C9A10, false, 1.4F, -0.3F, -4.8F, 3.2F, 0.3F, -4.4F));
-                case MEX -> List.of(Puppet.plain(n + "mouth", 0xF2F2F2, false, -1.6F, -0.5F, -4.62F, 1.6F, 0.5F, -4.4F), Puppet.plain(n + "lidR", 0x3A2014, false, -3.05F, -4.05F, -4.75F, -0.95F, -2.95F, -4.5F),
+                case MEX -> List.of(Puppet.plain(n + "lidR", 0x3A2014, false, -3.05F, -4.05F, -4.75F, -0.95F, -2.95F, -4.5F),
                         Puppet.plain(n + "lidL", 0x3A2014, false, 0.95F, -4.05F, -4.75F, 3.05F, -2.95F, -4.5F), Puppet.plain(n + "browR", 0x0A0A0A, false, -3.2F, -0.3F, -4.8F, -0.8F, 0.3F, -4.4F),
                         Puppet.plain(n + "browL", 0x0A0A0A, false, 0.8F, -0.3F, -4.8F, 3.2F, 0.3F, -4.4F));
             };
@@ -88,7 +96,12 @@ public final class Band {
                     limb(n + "armR", t, 40, 16, 40, 32, -2, -2, 7, 0), limb(n + "foreR", t, 40, 16, 40, 32, -2, 0, 6, 6),
                     limb(n + "armL", t, 32, 48, 48, 48, -2, -2, 7, 0), limb(n + "foreL", t, 32, 48, 48, 48, -2, 0, 6, 6),
                     limb(n + "thighR", t, 0, 16, 0, 32, -2, 0, 6, 0), limb(n + "shinR", t, 0, 16, 0, 32, -2, 0, 6, 6),
-                    limb(n + "thighL", t, 16, 48, 0, 48, -2, 0, 6, 0), limb(n + "shinL", t, 16, 48, 0, 48, -2, 0, 6, 6), face));
+                    limb(n + "thighL", t, 16, 48, 0, 48, -2, 0, 6, 0), limb(n + "shinL", t, 16, 48, 0, 48, -2, 0, 6, 6), face, switch (p) {
+                case MELVIN -> lips(n, 0xFF5A10, true, 0x1C0303, 0xFFD9A8, 0xC22818);
+                case BLIND -> lips(n, 0x9A5E50, false, 0x2A0C10, 0xF4F0E6, 0xC8606A);
+                case ZERO -> lips(n, 0x20241F, false, 0x3A0A12, 0xF4F0E6, 0xFF5670);
+                case MEX -> lips(n, 0x7A3E30, false, 0x2A0A0C, 0xFFFFFF, 0xC8606A);
+            }));
         }
     }
 
@@ -107,6 +120,8 @@ public final class Band {
         boolean guitar, free;
         double strum, fret = 10;
         float mouth, brow, shut;
+        /** The mouth's shape while he sings ({@link Beat#sing}), or null: {@code mouth} is how far it hangs open. */
+        float[] lips;
         boolean shown = true;
     }
 
@@ -181,16 +196,26 @@ public final class Band {
     }
 
     private static void face(List<Placed> out, Matrix4f head, P p, Rig r, B b) {
-        float mouthY = p == P.ZERO ? -2.4F : p == P.MEX ? -1.7F : -1.9F, wide = 1F - 0.25F * b.mouth, tall = 0.25F + 1.9F * b.mouth;
-        if (b.mouth > 0.02F || p == P.MELVIN || p == P.BLIND) out.add(new Placed(r.face.get(0), new Matrix4f(head).translate(0, mouthY + 0.4F * b.mouth, 0).scale(wide, tall, 1)));
-        if (b.shut > 0.05F) for (int i = 1; i <= 2; i++) {
+        float[] l = b.lips != null ? b.lips : new float[]{2.1F * b.mouth, 1.05F, b.mouth > 0.15F ? 1 : 0, 0};
+        float open = Math.min(l[0] * 0.8F, 2.1F), half = 1.5F * l[1], top = (p == P.ZERO ? -2.9F : p == P.MEX ? -2.1F : p == P.BLIND ? -2.6F : -2.9F) - 0.12F * open, low = top + open;
+        // (zero's skin has a mouth of its own painted: his is there only once it opens)
+        if (p != P.ZERO || open > 0.08F) {
+            float teeth = 0.55F * l[2] * Mth.clamp(open, 0, 1), tongue = 0.6F * l[3] * Mth.clamp(open - 0.4F, 0, 1);
+            if (open > 0.03F) out.add(new Placed(r.lips.get(0), new Matrix4f(head).translate(0, top, 0).scale(half, open, 1)));
+            if (teeth > 0.03F) out.add(new Placed(r.lips.get(1), new Matrix4f(head).translate(0, top, 0).scale(half * 0.9F, teeth, 1)));
+            if (tongue > 0.03F) out.add(new Placed(r.lips.get(2), new Matrix4f(head).translate(0, low - tongue, 0).scale(half * 0.6F, tongue, 1)));
+            out.add(new Placed(r.lips.get(3), new Matrix4f(head).translate(0, top, 0).scale(half + 0.3F, 1, 1)));
+            out.add(new Placed(r.lips.get(4), new Matrix4f(head).translate(0, low, 0).scale(half + 0.15F - 0.1F * open, 1, 1)));
+            if (open > 0.1F) for (int i = 0; i < 2; i++) out.add(new Placed(r.lips.get(5 + i), new Matrix4f(head).translate(i == 0 ? -half : half, top, 0).scale(1, open, 1)));
+        }
+        if (b.shut > 0.05F) for (int i = 0; i <= 1; i++) {
             // the lid comes down from the eye's top
-            float top = p == P.ZERO ? -6.05F : p == P.MEX ? -4.05F : -5.05F;
-            out.add(new Placed(r.face.get(i), new Matrix4f(head).translate(0, top, 0).scale(1, b.shut, 1).translate(0, -top, 0)));
+            float lid = p == P.ZERO ? -6.05F : p == P.MEX ? -4.05F : -5.05F;
+            out.add(new Placed(r.face.get(i), new Matrix4f(head).translate(0, lid, 0).scale(1, b.shut, 1).translate(0, -lid, 0)));
         }
         float by = p == P.ZERO ? -6.7F : p == P.MEX ? -4.6F : -5.7F;
-        for (int i = 3; i <= 4; i++) {
-            float s = i == 3 ? 1 : -1;
+        for (int i = 2; i <= 3; i++) {
+            float s = i == 2 ? 1 : -1;
             out.add(new Placed(r.face.get(i), new Matrix4f(head).translate(2 * -s, by - 0.7F * Math.max(0, b.brow), 0).rotateZ(rad(16 * s * Math.min(0, b.brow) * -1)).translate(2 * s, 0, 0)));
         }
     }
@@ -335,13 +360,13 @@ public final class Band {
         double hard = heat(s);
         groove(b, 0, s, c, hard * 0.8);
         double sung = Mth.clamp(Beat.voice(s) * 4, 0, 1);
+        sing(b, s, 1);
         // at the mic while he sings: planted, leaning in to it, the chin up; off it he throws himself about
         b.px *= 1 - 0.6 * sung;
         b.lean = Mth.lerp(sung * 0.75, b.lean, 9 + 3 * Beat.pulse(s));
         b.headPitch = Mth.lerp(sung * 0.85, b.headPitch, -9 - 9 * b.mouth);
         b.headYaw *= 1 - 0.6 * sung;
         b.pz = 1.4 * sung;
-        b.mouth = Beat.mouth(s);
         b.brow = (float) (0.9 * b.mouth - 0.3);
         b.strum = strum(Beat.STRUM, s, 2.6);
         b.fret = fret(0, c, 0);
@@ -355,6 +380,25 @@ public final class Band {
         double up = win(s, 188.47, 188.6, 260, 261);
         if (up > 0) { b.lean = -12; b.headPitch = -20; lift(b, up, v(-10, 35, 2), null); }
         return b;
+    }
+
+    private static void sing(B b, double s, double k) {
+        b.lips = Beat.sing(s);
+        b.lips[0] *= (float) k;
+        b.mouth = Math.min(1, b.lips[0] / 2.4F);
+    }
+
+    /** The choruses: the other three shout them with him (0..1), in the same shapes. */
+    private static double backing(double s) { return Math.max(win(s, 47.9, 48.1, 59.2, 59.5), Math.max(win(s, 94.5, 94.7, 107.0, 107.3), win(s, 167.5, 167.7, 188.0, 188.3))); }
+
+    private static void backs(B b, double s) {
+        double k = backing(s);
+        if (k < 0.02) return;
+        sing(b, s, k);
+        double sung = k * Mth.clamp(Beat.voice(s) * 4, 0, 1);
+        // out at them, chin up
+        b.headPitch = Mth.lerp(sung * 0.6, b.headPitch, -8 - 8 * b.mouth);
+        b.brow = (float) Math.max(b.brow, 0.9 * b.mouth - 0.3);
     }
 
     /** Four clicks of the sticks: heads going with them. */
@@ -615,6 +659,7 @@ public final class Band {
     private static B body(P p, float t) {
         B b = switch (p) { case MELVIN -> melvin(t); case BLIND -> blind(t); case ZERO -> zero(t); case MEX -> mex(t); };
         b.shut = Math.max(b.shut, blink(p.ordinal(), t));
+        if (p != P.MELVIN && Show.playing(t)) backs(b, Show.sec(t));
         return b;
     }
 

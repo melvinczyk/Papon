@@ -158,8 +158,8 @@ def take_look(tl):
 
 ROAD_VOICE = SAID_VOICE = 0.9
 MARIACHI = 1.12                # client/MariachiRenderer.SCALE
-# every instrument but his trumpet, and what only the others have or wear (client/MariachiRenderer.preRender)
-MARIACHI_HIDDEN = tuple(i + f for i in ('guitar', 'requinto', 'vihuela', 'guitarron', 'violin', 'maraca', 'hand_mic') for f in ('', '_floor')) + (
+# every instrument (his trumpet too: it hung in the air, 2026-12-21), and what only the others have or wear (client/MariachiRenderer.preRender)
+MARIACHI_HIDDEN = tuple(i + f for i in ('guitar', 'requinto', 'vihuela', 'guitarron', 'violin', 'trumpet', 'maraca', 'hand_mic') for f in ('', '_floor')) + (
     'bow', 'mic_stand', 'shades', 'chair')
 
 
@@ -939,6 +939,22 @@ class Scene:
             return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND, act)
         return rig.pose(a['clip'], max(0, t - a['clipFrom']) / 20, hidden, face, act=act)
 
+    def band_mouth(self, who, t):
+        """MariachiModel.talk: a band member's mouth on his recorded line, as open as it is loud."""
+        for ln in self.tl.get('said', ()):
+            if ln['who'] == who and ln['at'] <= t < ln['at'] + ln['ticks']:
+                if not hasattr(self, 'band_env'):
+                    d = json.load(open(os.path.join(ASSETS, 'voice/band.json')))
+                    self.band_env = d.get('lines', d)
+                env = self.band_env.get(ln['id'])
+                if not env:
+                    return None
+                v = float(np.interp((t - ln['at']) / ln['ticks'] * (len(env) - 1), range(len(env)), env))
+                o, w = 2.2 * v, 1 - .12 * v
+                tt = min(1, o)
+                return {'lip_low': [0, 0, 0, 0, -o, 0, 1, 1, 1], 'mouth_in': [0] * 6 + [1, max(.001, o - .2), 1], 'mouth': [0] * 6 + [w, 1, 1], 'teeth': [0] * 6 + [tt] * 3}
+        return None
+
     def puppets(self, cv, fr):
         for d in fr.get('puppets', ()):
             c = d['tint']
@@ -1053,11 +1069,13 @@ class Scene:
                 P, UV, shade = self.mourner.world(M @ S(k * (v % 1000) / 100), Mp, vis)
                 cv.quads(P, UV, self.mourner.tid, lit[None, :] * shade[:, None])
                 continue
+            if x.get('anim') == 'horn':
+                continue                      # finale/Horns: a puppet
             if kind == 'mariachi':
                 # the trumpeter (BandRole.TRUMPET_1) on his own rig, in the clips client/LineCast asks for (a black box until 2026-12-21)
                 clip = {'out': 'march_trumpet', 'in': 'march_trumpet', 'mop': 'fin_mop', 'double': 'fin_double', 'wave': 'fin_wave',
-                        'hyped': 'hype_trumpet', 'play': 'play_trumpet'}.get(x.get('anim'), 'ready_trumpet')
-                Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN)
+                        'hyped': 'hype_trumpet'}.get(x.get('anim'), 'ready_trumpet')
+                Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN, self.band_mouth(name, fr['t']))
                 P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * k, MARIACHI * 1.02 * k, MARIACHI * k, 1]), Mp, vis)
                 cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])
                 continue

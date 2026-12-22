@@ -374,6 +374,7 @@ public final class Show {
         List<Drawn> out = new ArrayList<>();
         if (t < SHUT || t >= END) return out;
         Band.draw(t, out);
+        Horns.draw(t, out);
         if (ignisRig(t)) {
             Posed p = ignis(t);
             float[] l = light(p.at, t);

@@ -268,7 +268,7 @@ public final class OfrendaFace {
 
     // ------------------------------------------------------------------ the mouth: Rhubarb's shapes (open px, width, teeth, tongue)
 
-    private record Shape(float open, float width, float teeth, float tongue) {}
+    record Shape(float open, float width, float teeth, float tongue) {}
 
     private static final Map<Character, Shape> SHAPES = new HashMap<>();
 
@@ -283,6 +283,8 @@ public final class OfrendaFace {
         SHAPES.put('G', new Shape(0.8F, 1.0F, 1, 0));         // f v
         SHAPES.put('H', new Shape(1.6F, 0.95F, 1, 1));        // l
     }
+
+    static Shape shape(char c) { return SHAPES.getOrDefault(c, SHAPES.get('X')); }
 
     /** The rig never opens wider than this (past it the lower lip sinks behind the body). */
     private static final float MAX_OPEN = 2.6F;

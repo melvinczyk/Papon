@@ -39,7 +39,7 @@ def main():
         else:
             pose = {k.split(':')[0]: [math.radians(float(v)) for v in k.split(':')[1].split(',')] for k in a.split()}
     M = []
-    P, UV = [], []
+    P, UV, TX = [], [], []
     gone = []
     for p in m['parts']:
         L = np.eye(4)
@@ -53,12 +53,14 @@ def main():
             c = np.array(q[:12]).reshape(4, 3) @ M[-1][:3, :3].T + M[-1][:3, 3]
             P.append(np.stack([c[:, 0], 24 - c[:, 1], -c[:, 2]], -1) / 16)
             UV.append(np.array(q[12:20]).reshape(4, 2))
+            TX.append(p['tex'])
     P, UV = np.array(P), np.array(UV)
     at = R.Atlas()
-    img = picture(m['textures'][0])
-    if img.shape[0] > img.shape[1] * 1.5:
-        img = img[:img.shape[1]]
-    tid = at.add('t', img)
+    imgs = [picture(x) for x in m['textures']]
+    imgs = [i[:i.shape[1]] if i.shape[0] > i.shape[1] * 1.5 else i for i in imgs]
+    tids = np.array([at.add('t%d' % k, i) for k, i in enumerate(imgs)], np.int64)
+    TX = np.array(TX)
+    UV = UV * np.array([[i.shape[1], i.shape[0]] for i in imgs], float)[TX][:, None, :]
     at.bake()
     lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
     print('from', lo.round(2), 'to', hi.round(2))
@@ -77,7 +79,7 @@ def main():
         n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
         sh = .6 + .4 * np.abs(n @ np.array([.2, .9, .4]))
         rgb = np.ascontiguousarray(np.broadcast_to(sh[:, None, None], (len(P), 4, 3)), float)
-        R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV * [img.shape[1], img.shape[0]], float), np.full(len(P), tid, np.int64), rgb,
+        R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV, float), tids[TX], rgb,
                 np.zeros(len(P), np.int64), np.ones((len(P), 4)), at.data, at.table, eye, r, u, f, N / 2 / math.tan(math.radians(20)), col, dep)
         out.paste(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)), (k * N, 0))
     out.save(sys.argv[2])

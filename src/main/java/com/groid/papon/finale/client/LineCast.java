@@ -104,6 +104,8 @@ public final class LineCast {
             if (e == null || !a.shown()) continue;
             // at the bar he is our own rig, posed by the show (finale/Show.ignisBone); without Cataclysm his stand-in is all there is
             if (w.name().equals("ignis") && rigged && com.groid.papon.finale.Show.ignisRig(time)) continue;
+            // the horn section is ours too (finale/Horns)
+            if (a.anim().equals("horn")) continue;
             lit(a.at(), time, buffers);
             Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(a.at().add(0, 0.5, 0)), a.pitch(), pose, buffers, cam, x -> act(x, w, a, time, ticks));
         }
@@ -161,7 +163,6 @@ public final class LineCast {
                     case "mop" -> BandState.FIN_MOP;
                     case "double" -> BandState.FIN_DOUBLE;
                     case "wave" -> BandState.FIN_WAVE;
-                    case "play" -> BandState.PLAY;
                     case "hyped" -> BandState.HYPED;
                     default -> BandState.READY;
                 };

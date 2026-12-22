@@ -121,16 +121,42 @@ public final class Beat {
 
     public static float guitar(double s) { return curve(GUITAR, s); }
 
-    /** How open the singer's mouth is (Rhubarb's shapes), 0..1, eased between them. */
-    public static float mouth(double s) {
+    /**
+     * The singer's mouth at {@code s} as his own is done (OfrendaFace.ghost, 2026-12-21, the user: "animate their mouths the same way
+     * papon is"): Rhubarb's shapes off the vocal stem, eased over 0.06 s, as open as he is loud: {open px, width, teeth, tongue}.
+     * Singing holds its vowels: a held shape opens a step further than the same one spoken.
+     */
+    public static float[] sing(double s) {
         int i = last(MOUTH_AT, s);
-        if (i < 0) return 0;
-        float was = open(i > 0 ? MOUTH[i - 1] : 'X'), now = open(MOUTH[i]);
-        return Mth.lerp((float) Mth.clamp((s - MOUTH_AT[i]) / 0.06, 0, 1), was, now) * Mth.clamp(voice(s) * 5F, 0F, 1F);
+        if (i < 0) return new float[]{0, 1, 0, 0};
+        OfrendaFace.Shape was = OfrendaFace.shape(i > 0 ? held(i - 1) : 'X'), now = OfrendaFace.shape(held(i));
+        float e = (float) Mth.clamp((s - MOUTH_AT[i]) / 0.06, 0, 1);
+        e = e * e * (3 - 2 * e);
+        float loud = voice(s), o = Mth.lerp(e, was.open(), now.open()) * (0.55F + 0.75F * loud) * Mth.clamp(loud * 6F, 0F, 1F);
+        return new float[]{o, Mth.lerp(e, was.width(), now.width()), Mth.lerp(e, was.teeth(), now.teeth()), Mth.lerp(e, was.tongue(), now.tongue())};
     }
 
-    private static float open(char c) {
-        return switch (c) { case 'D' -> 1F; case 'C' -> 0.7F; case 'E' -> 0.65F; case 'F' -> 0.35F; case 'B', 'G' -> 0.3F; case 'H' -> 0.55F; default -> 0F; };
+    private static char held(int i) {
+        double len = (i + 1 < MOUTH.length ? MOUTH_AT[i + 1] : LENGTH) - MOUTH_AT[i];
+        char c = MOUTH[i];
+        return len > 0.15 && (c == 'B' || c == 'G') ? 'C' : len > 0.2 && c == 'C' ? 'D' : c;
+    }
+
+    /** The horns' lines in the record: {from, to} seconds, a breath shorter than a second not splitting one. */
+    public static final java.util.List<double[]> LINES = new java.util.ArrayList<>();
+
+    static {
+        double from = -1, end = -9;
+        for (int i = 0; i <= HORNS.length; i++) {
+            boolean on = i < HORNS.length && HORNS[i] > 0.12F;
+            double at = i / RATE;
+            if (on && from < 0) from = at;
+            if (on) end = at;
+            else if (from >= 0 && (at - end > 0.7 || i == HORNS.length)) {
+                if (end - from > 0.35) LINES.add(new double[]{from, end});
+                from = -1;
+            }
+        }
     }
 
     /** The bass's note at a time, as how far up its neck (0 the nut, 1 the body). */

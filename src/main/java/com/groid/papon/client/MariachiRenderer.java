@@ -33,6 +33,7 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         this.scaleHeight = SCALE * role.height;
         for (String inst : INSTRUMENTS) {
             boolean mine = (inst.equals(role.instrument) || role.coro() && inst.equals("hand_mic"))
+                    && !m.isActor()              // the finale's: his trumpet hung in the air by his hand (2026-12-21, the user: "it's just floating")
                     && !(m.robbed() && inst.equals(m.getRole().instrument));                    // phase three: it is in the boss's hands
             model.getBone(inst).ifPresent(bone -> bone.setHidden(!mine));
             model.getBone(inst + "_floor").ifPresent(bone -> bone.setHidden(!mine));

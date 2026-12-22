@@ -401,8 +401,8 @@ public final class Room {
         add("witherskel", "mutantmore:mutant_wither_skeleton", "minecraft:wither_skeleton", fit("mutantmore:mutant_wither_skeleton", 3.2), 0.7, 0.7, 3.4, t -> Act.still(f(-7.0, 607.2), 180F, on(t)));
         // the Papons: the roadie, the bartender, the muchachas (full size, skirts and marigolds, dry-eyed: the user, 2026-12-21)
         add("fan", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> still(FAN_AT, 180F, t));
-        // the horn section: Papon's own trumpets, on the stage's west side
-        CAST.add(new Who("trumpet2", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> horn(4.0, 606.4, t)));
+        // the horn section, Papon's own men, on the stage's west side: the saxophone (the one who came out for him) and the trombone (finale/Horns)
+        CAST.add(new Who("trombone", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> horn(4.4, 606.5, t)));
         papon("roadie", 2, 60, t -> anim(Act.still(ROADIE_P.at(t), 180F, on(t) && t < GREET2), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
         papon("bartender", 0, 66, t -> anim(Act.still(new Vec3(25.2, Y + 0.5, 568.5), 0F, on(t)), "m_tend", SHUT));
         papon("girl1", 3, 100, t -> girl(0, t));
@@ -643,17 +643,15 @@ public final class Room {
         return anim(new Act(at.add(0.5 * Math.sin(Math.PI * c / 2), 0.1 * Math.abs(Math.sin(Math.PI * c)), 0), 90F, 0F, 0F, on(t), "", 0F, 0F, 0F, (float) (9 * Math.sin(Math.PI * c)), 1F, 0F), "m_conga", DANCE4);
     }
 
-    /** One of the horn section: resting, up on every horn line of the record. */
+    /** One of the horn section: where he stands. "horn": he is finale/Horns' own rig, not the band's (client/LineCast and the animatic leave him out). */
     private static Act horn(double x, double z, float t) {
-        boolean blow = Show.playing(t) && Beat.horns(Show.sec(t)) > 0.12F || t >= LASTHIT && t < LASTHIT + 30;
-        double s = Show.sec(t), up = Show.playing(t) ? 0.09 * Math.abs(Math.sin(Math.PI * Beat.count(s))) : 0;
-        Act a = Act.still(new Vec3(x, Y + 2 + up, z), 180F, t >= ANN_MEX - 6 && t < END);
-        return new Act(a.at(), a.yaw(), 0F, 0F, a.shown(), blow ? "play" : Show.playing(t) || t >= LASTHIT ? "hyped" : "", 0F, 0F, 0F, Show.playing(t) ? (float) (5 * Math.sin(Math.PI * Beat.count(s))) : 0F, 1F, 0F);
+        Act a = Act.still(new Vec3(x, Y + 2, z), 180F, t >= ANN_MEX - 6 && t < END);
+        return new Act(a.at(), a.yaw(), 0F, 0F, a.shown(), "horn", 0F, 0F, 0F, 0F, 1F, 0F);
     }
 
-    /** The trumpeter, inside (Rope's from SHUT on): at the mic calling for him, the card handed over, then with the horns. */
+    /** The band member who fetched him, inside (Rope's from SHUT on): at the mic calling for him, the card handed over, then up with his saxophone. */
     static Act trumpeter(float t) {
-        Vec3 by = new Vec3(13.6, Y + 2, 603.0), side = new Vec3(11.2, Y + 2, 603.6);
+        Vec3 by = new Vec3(12.3, Y + 2, 603.0), side = new Vec3(11.2, Y + 2, 603.6);
         if (t < MICCALL - 20) return Act.still(side, 180F, false);
         if (t < ANN_MEX - 6) {
             double off = smooth(ramp(t, WIDE4 + 10, WIDE4 + 34));
@@ -662,7 +660,7 @@ public final class Room {
             Act a = Act.still(at.add(0.35 * in, 0, 0), 180F - 70F * (float) in, on(t));
             return anim(a, t < MICCALL + 50 ? "wave" : "", t < MICCALL + 50 ? MICCALL - 2 : WIDE4);
         }
-        return horn(2.3, 606.2, t);
+        return horn(1.5, 605.9, t);
     }
 
     // ------------------------------------------------------------------ his eyes

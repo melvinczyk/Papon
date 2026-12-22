@@ -324,9 +324,9 @@ public final class Ofrenda {
         public String subtitle() { return cast() ? "speech.papon.cast." + id.substring(5) : "speech.papon.band." + id; }
     }
 
-    public static final java.util.List<Said> SAID = java.util.List.of(new Said(JEFE, "finale_jefe", "trumpeter", "Trumpeter", 0xE05A4E),
+    public static final java.util.List<Said> SAID = java.util.List.of(new Said(JEFE, "finale_jefe", "trumpeter", "Mariachi", 0xE05A4E),
             // Act IV: the bosses in their own voices (new lines, cloned: no fight line is reused)
-            new Said(MICCALL, "finale_mic", "trumpeter", "Trumpeter", 0xE05A4E), new Said(NOTED, "cast_helvar_noted", "helvar", "Helvar", 0xB0A8C8),
+            new Said(MICCALL, "finale_mic", "trumpeter", "Mariachi", 0xE05A4E), new Said(NOTED, "cast_helvar_noted", "helvar", "Helvar", 0xB0A8C8),
             new Said(CHANGED, "cast_ignis_changed", "ignis", "Ignis", 0x4FA8FF), new Said(LAUGH, "cast_ignis_laugh", "ignis", "Ignis", 0x4FA8FF),
             new Said(READY, "cast_obliterator_ready", "obliterator", "The Obliterator", 0xC05030), new Said(AGAIN, "cast_helvar_again", "helvar", "Helvar", 0xB0A8C8),
             new Said(PAID, "cast_helvar_paid", "helvar", "Helvar", 0xB0A8C8), new Said(SMILE4, "cast_harbinger_smile", "harbinger", "The Harbinger", 0xFF4040));

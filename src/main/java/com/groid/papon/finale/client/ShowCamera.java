@@ -134,7 +134,7 @@ final class ShowCamera {
         // "And YOU!": over one very small kobold
         add(MICCALL - 6, "kobold", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.1, 577.0), v(9.5, 1.35, 572.6), 48F), 0.5 * Cam.ease(k)), t -> t < GREET3 - 18 ? List.of(one("fan", t, 0.6)) : List.of(ghostMid(t), one("fan", t, 0.6)));
         // "¡Jefe! They want you at the microphone!"
-        add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.6, 3.3, 597.2), v(13.6, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
+        add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.3, 3.3, 597.2), v(12.7, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
         // him: of course they do
         add(WIDE4 + 2, "ofcourse", Size.CLOSE, (c, k, t) -> Cam.look(v(8.9, 1.9, 574.6), him(t).add(0, -0.1, 0), 40F), t -> List.of(ghost(t)));
         // the whole party at once, and him over the top of it, down to the microphone
@@ -186,7 +186,7 @@ final class ShowCamera {
         add(beat(10.77), "stabs", Size.WIDE, (c, k, t) -> Cam.look(v(lerp(k, 15.6, 14.6), 5.9, 609.7), v(13.2, lerp(k, 3.4, 3.7), 602.0), 66F), t -> List.of(on(P.MEX, t)));
         // the whole hall: over their heads and in
         move(beat(13.4), "full", Size.WIDE, v(22.0, 7.4, 579.0), v(18.0, 5.6, 585.0), v(12.6, 2.8, 602.0), v(13.4, 3.2, 603.0), 62F, 0, ShowCamera::all);
-        add(beat(16.0), "horns1", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.6, 3.0, 601.6), v(3.8, 3.4, 602.2), v(3.1, 3.4, 606.3), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
+        add(beat(16.0), "horns1", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.6, 3.0, 601.6), v(3.6, 3.4, 601.8), v(3.0, 3.4, 606.2), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trombone", t, 0.6)));
         player(beat(18.6), "spin", Size.MEDIUM, P.ZERO, 34, -20, 4.4, 4.0, 0.5, 1.1, 0.4, 48F);
         // round behind the singer: the hall they are about to sing to
         add(beat(21.2), "tomic", Size.WIDE, (c, k, t) -> Cam.look(round(home(P.MELVIN), lerp(k, 118, 138), 3.0, lerp(k, 2.0, 2.5)), aim(P.MELVIN, t, 0.6).add(-0.6, -0.1, -2.0), 64F), t -> List.of(on(P.MELVIN, t)));
@@ -208,7 +208,7 @@ final class ShowCamera {
         player(LIMBO - 10, "fill", Size.MEDIUM, P.MEX, -44, -30, 2.7, 2.4, 2.6, 2.4, 0.7, 42F);
         // GAG: how low can he go
         add(beat(58.4), "limbo", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(24.6, 1.8, 599.4), v(24.4, 2.3, 599.4), v(24.0, 1.4, 593.0), Cam.ease(k), 56F), t -> t > LIMBO + 14 && t < LIMBO + 60 ? List.of() : List.of(ghostMid(t)));
-        add(HOLA - 10, "horns2", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(1.4, 2.7, 602.2), v(2.6, 2.7, 602.0), v(3.2, 3.5, 606.3), Cam.ease(k), 50F), t -> List.of(one("trumpeter", t, 0.6)));
+        add(HOLA - 10, "horns2", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(1.4, 2.7, 601.9), v(2.6, 2.7, 601.7), v(3.0, 3.5, 606.2), Cam.ease(k), 50F), t -> List.of(one("trumpeter", t, 0.6)));
     }
 
     // ================================================================== the bar
@@ -288,7 +288,7 @@ final class ShowCamera {
         // GAG: who is on the fire and the fog now
         add(beat(152.17), "pyro", Size.WIDE, (c, k, t) -> Cam.dolly(v(22.4, 4.2, 607.4), v(23.0, 4.1, 607.0), v(27.6, 3.5, 602.8), Cam.ease(k), 60F), t -> List.of(new Mark("dweller", Show.dweller(t))));
         move(beat(155.0), "wide2", Size.WIDE, v(5.4, 6.2, 584.0), v(9.4, 4.8, 588.0), v(13.8, 3.4, 603.4), v(13.8, 3.6, 603.4), 60F, beat(152.17), ShowCamera::all);
-        add(beat(158.0), "horns3", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.8, 2.6, 602.2), v(4.8, 2.8, 602.0), v(3.2, 3.5, 606.3), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trumpet2", t, 0.6)));
+        add(beat(158.0), "horns3", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(5.8, 2.6, 601.9), v(4.8, 2.8, 601.7), v(3.0, 3.5, 606.2), Cam.ease(k), 40F), t -> List.of(one("trumpeter", t, 0.6), one("trombone", t, 0.6)));
         player(TAP - 24, "melvin3", Size.CLOSE, P.MELVIN, -24, 0, 2.7, 2.4, 1.0, 1.5, 0.8, 42F);
         // him on his own on the floor, clapping along; a tap on the shoulder. "...For me?"
         add(DANCE4 - 2, "forme", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.2, 1.9, 582.9), v(12.1, 1.35, 585.2), 60F), 0.35 * Cam.ease(k)), t -> t < TAP - 2 ? List.of(ghostMid(t)) : List.of(ghostMid(t), one("girl1", t, 0.6)));
