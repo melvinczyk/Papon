@@ -59,14 +59,13 @@ final class MobCastMoves {
             block_factorys_bosses:pirate_rook       stand     -        twist    thinker
             block_factorys_bosses:pirate_captain    stand     -        cool     hero
             block_factorys_bosses:soul_skeleton     -         -        robot    peace
-            block_factorys_bosses:frozen_skeleton   stand     walk     twist    tada
             block_factorys_bosses:soul_knight_wither_skeleton stand -  fist     crossed
             twilightforest:redcap                   stand     -        chicken  hooray
             twilightforest:minotaur                 stand     -        bang     biceps
             twilightforest:lower_goblin_knight      stand     -        twist    hooray
             twilightforest:skeleton_druid           stand     -        wave     peace
             mutantmonsters:mutant_snow_golem        stand     -        roof     tada
-            fromtheshadows:cleric                   -         -        stir     thinker
+            fromtheshadows:cleric                   -         -        stir     tada
             opposing_force:terror                   -         -        romp     grin
             opposing_force:rambler                  paws.8    -        romp     grin
             realmrpg_demons:imp_guard               -         -        clap     crab
@@ -138,6 +137,7 @@ final class MobCastMoves {
             minecraft:vindicator                    stand     -        chicken  crossed
             minecraft:witch                         stand     walk     wave     pals
             minecraft:wither_skeleton               stand     -        robot    guns
+            minecraft:slime                         hover.7   hop      hop      grin
             minecraft:creeper                       paws      walk     howl     grin
             papon:gerbin                            -         walk     chicken  hooray
             aether:sun_spirit                       hover     hover    cheer    guns
@@ -153,7 +153,6 @@ final class MobCastMoves {
             eeeabsmobs:relic_observer               -         -        spin     swoop
             eeeabsmobs:realm_warden                 stand     -        robot    crossed
             eeeabsmobs:immortal_golem               stand     -        chicken  tada
-            eeeabsmobs:immortal_shaman              stand     -        stir     thinker
             eeeabsmobs:immortal_executioner         hover.6   slide    fist     crab
             cataclysm:ancient_remnant               paws.6    -        howl     grin
             cataclysm:ender_guardian                stand     -        roof     biceps
@@ -180,7 +179,6 @@ final class MobCastMoves {
             alexscaves:licowitch                    stand     walk     twist    model
             alexscaves:hullbreaker                  -         -        drift    grin
             alexscaves:luxtructosaurus              paws.8    walk     howl     grin
-            alexscaves:gummy_bear                   paws      -        romp     grin
             mutantmonsters:mutant_creeper           paws      -        romp     grin
             mutantmonsters:mutant_enderman          stand     -        wave     pals
             mutantmore:mutant_hoglin                paws      walk     romp     grin
@@ -260,6 +258,8 @@ final class MobCastMoves {
         MobRig.ROLES.put("eeeabsmobs:relic_annihilator", new String[]{"foreR", "rightHand", "foreL", "leftHand", "body", "upper"});
         MobRig.ROLES.put("legendary_monsters:posessed_paladin", new String[]{"foreR", "lowerarm2", "foreL", "lowerarm"});
         MobRig.ROLES.put("groidcinematics:mech_monstrosity", new String[]{"armR", "arml", "foreR", "arml03", "armL", "arml2", "foreL", "arml4", "head", "head", "legR", "legL", "legL", "legR"});
+        // (their "legs" hang from the foot: the thigh is the second bone)
+        for (String n : new String[]{"crossbow_pirate", "pirate_rook", "pirate_captain"}) MobRig.ROLES.put("block_factorys_bosses:" + n, new String[]{"legR", "RightLeg2", "shinR", "none", "legL", "LeftLeg2", "shinL", "none"});
         for (String line : TABLE.split("\n")) {
             String[] w = line.trim().split("\\s+");
             if (w.length < 5) continue;

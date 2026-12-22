@@ -544,13 +544,14 @@ final class MobMoves {
     static Pose scared(float s, boolean paws) {
         return (r, t) -> {
             float j = sin(t, 4, 0), q = sin(t, 5, 0.3F), c = hill(t, 40, 0);
-            r.sway(0.03F * s * c + 0.008F * j, (paws ? -0.10F : -0.03F) - 0.03F * c, -0.05F - 0.03F * c);
-            r.lean(paws ? -5 : 14, 18 * s * c + 2 * j, 5 * s * c + 1.5F * q);
+            float x = swap(t, 40, 0);       // behind this one; no, behind that one
+            r.sway((paws ? 0.11F : 0.05F) * s * x + 0.012F * j, (paws ? -0.10F : -0.03F) - 0.04F * c, -0.05F - 0.05F * c);
+            r.lean(paws ? -9 - 5 * c : 14, 18 * s * x + 3 * j, 6 * s * x + 2 * q);
             r.aim("armR", -0.1F, 0.12F, 1, 0.9F);
             r.aim("armL", -0.1F, 0.12F, 1, 0.9F);
             r.turn("armR", 4 * j, 0, 4 * q);
             r.turn("armL", 4 * q, 0, 4 * j);
-            r.turn("head", (paws ? 6 : -10) + 2 * q, -14 * s * c + 3 * j, 5 * s);
+            r.turn("head", (paws ? 6 : -10) + 2 * q, -20 * s * x + 3 * j, 5 * s);
             r.turn("jaw", 12 + 7 * j, 0, 0);
         };
     }
@@ -559,6 +560,9 @@ final class MobMoves {
         Map<String, Clip> m = to.computeIfAbsent(id, k -> new LinkedHashMap<>());
         for (int i = 0; i < c.length; i += 2) m.put((String) c[i], (Clip) c[i + 1]);
     }
+
+    /** A clip it has already, with the rest of its body in it. */
+    private static void over(Map<String, Map<String, Clip>> to, String id, String clip, Pose p) { Map<String, Clip> m = to.get(id); m.put(clip, m.get(clip).with(p)); }
 
     private static Clip loop(int len, Pose p) { return new Clip(null, null, List.of(), len, true, 0, p); }
 
@@ -640,11 +644,40 @@ final class MobMoves {
             crossed(r, k);
             r.turn("head", -7 * k + 17 * n, 14 * k * (1 - ease(t, 16, 24)) - 10 * ease(t, 42, 54), 5 * k);
         }));
+        // those of the last draft that hardly moved: the same acts, the rest of the body in them
+        over(to, "hadean_breathe:hadean_enforcer", "sitpat", (r, t) -> { float s = sin(t, 40, 0), h = Math.max(0, sin(t, 40, 0.1F)); r.lean(5 * s, 7 * sin(t, 40, 0.1F), 4 * s); r.turn("armR", 24 * Math.max(0, sin(t, 13.333F, 0)) - 8, 8 * s, 0); r.turn("head", 8 * h, 8 * s, 7); });
+        over(to, "hadean_breathe:hadean_enforcer", "kneel", (r, t) -> { float b = sin(t, 40, 0); r.lean(7 + 4.5F * b, 4 * sin(t, 80, 0), 3 * sin(t, 80, 0.1F)); r.turn("armL", -6 * b, 0, 0); r.turn("head", 5 * sin(t, 40, -0.1F), 0, 4 * sin(t, 80, 0.2F)); });
+        over(to, "hadean_breathe:hadean_enforcer", "pat", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.025F * s, 0, 0.02F); r.lean(7 + 3 * s, 9 * s - 6, 4 * s); r.turn("armR", 26 * Math.max(0, sin(t, 20, 0)) - 9, 0, 0); r.turn("head", 7 * Math.max(0, sin(t, 20, 0.1F)), 0, 8); });
+        over(to, "twilightforest:minoshroom", "hug", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.05F * s, 0, 0); r.lean(6, 9 * s, 7 * s); r.turn("armR", 9 * hill(t, 20, 0), 0, 0); r.turn("armL", 9 * hill(t, 20, 0.2F), 0, 0); r.turn("head", 0, 0, 8 * sin(t, 40, -0.1F)); });
+        over(to, "legendary_monsters:the_obliterator", "scream", (r, t) -> { float j = sin(t, 5, 0), s = sin(t, 20, 0); r.go(0.008F * j, 0.03F * hill(t, 10, 0), 0); r.lean(-10 + 5 * sin(t, 10, 0), 12 * s, 6 * s + 2 * j); r.turn("armR", 22 * sin(t, 10, 0), 0, 8 * j); r.turn("armL", 22 * sin(t, 10, 0.5F), 0, 8 * j); });
+        over(to, "legendary_monsters:the_obliterator", "peek", (r, t) -> { float k = snap(t, 0, 12); r.lean(16 * k, 14 * k, 9 * k); r.go(0, 0, 0.03F * k); });
+        over(to, "cataclysm:the_harbinger", "hugged", (r, t) -> { float s = sin(t, 40, 0), b = Math.max(0, sin(t, 20, 0)); r.go(0.02F * s, 0.012F * b, 0); r.tilt(4 + 4 * b, 8 * s, 8 * s); r.turn("armR", 9 * b, 0, 0); r.turn("armL", 9 * hill(t, 20, 0.4F), 0, 0); });
+        over(to, "cataclysm:scylla", "stroke", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.02F * sin(t, 80, 0), 0, 0.01F); r.lean(9 + 4 * s, 7 * s, 3 * s); r.turn("armR", 8 * s, 13 * sin(t, 40, 0.1F), 0); r.turn("head", 3 * s, 6 * s, 5 * sin(t, 80, 0)); });
+        over(to, "legendary_monsters:posessed_paladin", "sit", (r, t) -> { float b = sin(t, 40, 0); r.lean(4 + 2.5F * b, 6 * sin(t, 80, 0), 4 * sin(t, 80, 0.2F)); r.turn("head", 0, 14 * swap(t, 80, 0.1F), 0); });
+        over(to, "legendary_monsters:posessed_paladin", "sittalk", (r, t) -> { float s = sin(t, 60, 0); r.lean(3 + 4 * sin(t, 30, 0), 9 * s, 4 * s); r.turn("armL", 16 * sin(t, 30, 0.2F), 10 * s, 0); });
+        over(to, "legendary_monsters:posessed_paladin", "talk", (r, t) -> { float s = sin(t, 60, 0); r.sway(0.025F * s, 0, 0); r.lean(3 * sin(t, 30, 0), 9 * s, 4 * s); r.turn("armL", 20 * sin(t, 30, 0.2F), 10 * s, 0); });
+        over(to, "legendary_monsters:posessed_paladin", "listen", stand(0.9F, 0.3F));
+        over(to, "twilightforest:alpha_yeti", "wait", stand(1, 0.2F));
+        over(to, "benstitans:dagonzilla", "stern", (r, t) -> { r.lean(3 * sin(t, 40, 0), 5 * sin(t, 80, 0), 2.5F * sin(t, 80, 0.2F)); tail(r, t, 20, 80); });
+        over(to, "alexscaves:tremorzilla", "peek", (r, t) -> { r.lean(3 * sin(t, 40, 0), 3 * sin(t, 80, 0), 2 * sin(t, 80, 0.2F)); tail(r, t, 9, 80); });
+        over(to, "groidcinematics:paimon", "talk", (r, t) -> { float s = sin(t, 80, 0), g = 0.5F + 0.5F * swap(t, 40, 0); r.lean(-3 + 3 * sin(t, 40, 0), 9 * s, 3 * s); r.aim("armR", 0.45F, -0.55F + 0.35F * g, 0.8F, 0.9F); r.aim("foreR", 0.35F - 0.5F * g, 0.25F + 0.4F * g, 0.9F, 0.9F); r.turn("head", 6 * sin(t, 20, 0), 10 * s, 5 * s); });
+        put(to, "roaring:roaring_knight", "point", once(60, (r, t) -> {
+            float w = ease(t, 0, 10) * (1 - ease(t, 10, 17)), k = snap(t, 9, 22);
+            r.sway(0, -0.02F * k, 0.03F * k);
+            r.lean(-12 * w + 9 * k, 24 * w - 26 * k, 0);
+            r.aim("armR", 0.6F - 0.5F * k, 0.6F * w + 0.05F, 0.9F * k + 0.1F, Math.max(w, k));
+            r.aim("foreR", -0.3F + 0.3F * k, 0.7F * w + 0.04F, 1, Math.max(w, k));
+            r.aim("armL", 0.7F, -0.55F, -0.5F, k);
+            r.turn("head", -8 * k + 5 * hill(t, 14, 0) * ease(t, 26, 30) * (1 - ease(t, 40, 44)), 24 * k, 0);
+        }));
+        // his blade over his shoulder: his own rest runs it through the floor
+        Pose carry = (r, t) -> { r.aim("armR", 0.62F, -0.62F, 0.45F, 1); r.aim("foreR", 0.05F, 0.75F, 0.5F, 1); r.aim("armL", 0.5F, -0.9F, 0.15F, 1); r.aim("foreL", 0.15F, -0.9F, 0.45F, 1); };
+        put(to, "cataclysm:kobolediator", "idle", loop(80, (r, t) -> { carry.at(r, t); stand(1, 0.3F).at(r, t); }), "walk", new Clip(null, null, List.of(), 40, true, 0.9F, (r, t) -> { carry.at(r, t); walk(0.8F).at(r, t); }));
         // the mods' own dances, where they have one
-        put(to, "mutantmore:mutant_hoglin", "party", new Clip(null, "danceAnimationState", List.of(), 64, true, 0));
+        put(to, "mutantmore:mutant_hoglin", "party", new Clip(null, "danceAnimationState", List.of(), 64, true, 0, romp(0.2F)));
         put(to, "fromtheshadows:cleric", "party", new Clip("animation.cultist.celebrate", null, List.of(), 60, true, 0));
-        put(to, "fdbosses:chesed", "idle", new Clip("chesed_idle", null, List.of(), 80, true, 0), "party", new Clip("chesed_roll_roll", null, List.of(), 64, true, 0), "photo", new Clip("chesed_cast", null, List.of(), 24, false, 0));
-        put(to, "fdbosses:malkuth", "idle", new Clip("malkuth_idle", null, List.of(), 60, true, 0), "party", new Clip("malkuth_float", null, List.of(), 40, true, 0), "photo", new Clip("malkuth_sword_forward", null, List.of(), 20, false, 0));
+        put(to, "fdbosses:chesed", "idle", new Clip("chesed_idle", null, List.of(), 80, true, 0), "walk", new Clip("chesed_roll_roll", null, List.of(), 60, true, 0.9F), "party", new Clip("chesed_roll_roll", null, List.of(), 64, true, 0), "photo", new Clip("chesed_cast", null, List.of(), 24, false, 0));
+        put(to, "fdbosses:malkuth", "idle", new Clip("malkuth_idle", null, List.of(), 60, true, 0), "party", new Clip("malkuth_carousel_slash_1", null, List.of(), 55, true, 0), "photo", new Clip("malkuth_sword_forward", null, List.of(), 20, false, 0));
         for (String w : new String[]{"fdbosses:fire_malkuth_warrior", "fdbosses:ice_malkuth_warrior"})
             put(to, w, "idle", new Clip("malkuth_warrior_idle", null, List.of(), 40, true, 0), "walk", new Clip("malkuth_warrior_walk", null, List.of(), 40, true, 0.9F), "party", new Clip("malkuth_warrior_attack", null, List.of(), 30, true, 0),
                     "photo", new Clip("malkuth_warrior_slam_earth", null, List.of(), 20, false, 0));

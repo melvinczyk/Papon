@@ -89,7 +89,8 @@ public final class MobRig {
 
     // ------------------------------------------------------------------ building it
 
-    private static final Map<Object, MobRig> RIGS = new java.util.WeakHashMap<>();
+    /** By which model it is, not by what is in it (two skeletons with the same bones are not one). */
+    private static final Map<Object, MobRig> RIGS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** The skeleton of what draws it (one for all who share the model), or null. */
     @Nullable

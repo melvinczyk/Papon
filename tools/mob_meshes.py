@@ -231,7 +231,7 @@ def sheet(out, cols=10, cell=220, acts=False):
     print('%d mobs -> %s' % (len(mobs), out))
 
 
-def look(out, wants, cell=200, yaw=25):
+def look(out, wants, cell=200, yaw=25, across=1):
     """One row a clip: its frames in a row (first to last), seen from ahead and a little to the side, the camera still: what moves is seen to move."""
     from PIL import ImageDraw
     atlas, rows, mobs = R.Atlas(), [], {}
@@ -247,9 +247,11 @@ def look(out, wants, cell=200, yaw=25):
         else:
             print(i, 'has no', clip)
     atlas.bake()
-    img = Image.new('RGB', (cell * max(n for _, _, n in rows), len(rows) * cell), (40, 42, 48))
+    wide = max(n for _, _, n in rows)
+    img = Image.new('RGB', (cell * wide * across, -(-len(rows) // across) * cell), (40, 42, 48))
     dr = ImageDraw.Draw(img)
-    for y, (m, clip, n) in enumerate(rows):
+    for i, (m, clip, n) in enumerate(rows):
+        x0, y = i % across * wide, i // across
         fs = m.clips[clip]
         P = np.concatenate([f[0].reshape(-1, 3) for f in fs if len(f[0])])
         lo, hi = np.percentile(P, 0.5, 0), np.percentile(P, 99.5, 0)
@@ -277,8 +279,8 @@ def look(out, wants, cell=200, yaw=25):
                 v = q - eye
                 pts.append((cell / 2 + k * (v @ r) / (v @ f), cell / 2 - k * (v @ u) / (v @ f)))
             td.polygon(pts, outline=(95, 100, 112))
-            img.paste(tile, (x * cell, y * cell))
-        dr.text((4, y * cell + 3), '%s %s' % (m.id.split(':')[1], clip), fill=(255, 230, 120))
+            img.paste(tile, ((x0 + x) * cell, y * cell))
+        dr.text((x0 * cell + 4, y * cell + 3), '%s %s' % (m.id.split(':')[1], clip), fill=(255, 230, 120))
     img.save(out)
     print('%d rows -> %s' % (len(rows), out))
 

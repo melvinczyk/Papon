@@ -417,10 +417,10 @@ public final class MobActs {
         Map<String, Double> m = new java.util.TreeMap<>();
         if (fd(e)) return FdAnims.lengths();
         if (!(e instanceof GeoEntity g)) return m;
-        var model = RenderUtils.getGeoModelForEntity(e);
-        if (model == null) return m;
         ResourceLocation at;
         try {
+            var model = RenderUtils.getGeoModelForEntity(e);
+            if (model == null) return m;
             @SuppressWarnings({"unchecked", "rawtypes"}) ResourceLocation r = ((software.bernie.geckolib.model.GeoModel) model).getAnimationResource(g);
             at = r;
         } catch (RuntimeException x) {
@@ -504,13 +504,18 @@ public final class MobActs {
      */
     public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
         Clip clip = clip(id, name);
-        List<Bend> bends = clip.bends;
-        if (clip.pose != null) return posed(to, e, id, clip.pose, into);
-        if (bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        Runnable turned = clip.bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, clip.bends, into);
+        if (clip.pose != null) return posed(to, e, id, clip.pose, into, turned);
+        if (clip.bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        return new Turning(to, turned);
+    }
+
+    /** Its bones turned, once for each run of its own animation. */
+    private static Runnable bends(Entity e, List<Bend> bends, float into) {
         Map<String, Joint> joints = of(e);
         Map<String, float[]> left = new HashMap<>();
         LEFT.put(e, left);
-        return new Turning(to, () -> {
+        return () -> {
             // all the turns of a bone together: some have two (a pose, and what moves in it)
             Map<String, float[]> sum = new LinkedHashMap<>();
             for (Bend b : bends) {
@@ -528,11 +533,11 @@ public final class MobActs {
                 for (int a = 0; a < 3; a++) j.set(a, j.get(a) + add[a]);
                 left.put(bone, new float[]{j.get(0), j.get(1), j.get(2), add[0], add[1], add[2]});
             });
-        });
+        };
     }
 
     /** Posed on its skeleton: vanilla's kind when it asks for its buffer, GeckoLib's when its bones are about to be walked; once per run of its own animation. */
-    private static MultiBufferSource.BufferSource posed(MultiBufferSource to, Entity e, String id, Pose pose, float into) {
+    private static MultiBufferSource.BufferSource posed(MultiBufferSource to, Entity e, String id, Pose pose, float into, Runnable turned) {
         MultiBufferSource.BufferSource plain = to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
         MobRig r = MobRig.of(e, id);
         if (r == null) return plain;
@@ -540,6 +545,7 @@ public final class MobActs {
         Runnable now = () -> {
             if (on[0] && r.ours()) return;
             on[0] = true;
+            turned.run();
             r.read();
             pose.at(r, into);
             r.write();

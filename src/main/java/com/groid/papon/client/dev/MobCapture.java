@@ -79,6 +79,7 @@ public final class MobCapture {
                 r = capture(mc, id, out);
             } catch (Throwable ex) {
                 r = "FAILED " + ex;
+                ex.printStackTrace(System.out);
             }
             System.out.println("[mobcapture] " + id + ": " + r);
             report.append(id).append('\t').append(r).append('\n');
@@ -118,6 +119,7 @@ public final class MobCapture {
         Files.writeString(dir.resolve("can.txt"), MobActs.describe(en));
         com.groid.papon.finale.client.MobRig rig = com.groid.papon.finale.client.MobRig.of(en, id);
         if (rig != null) Files.writeString(dir.resolve("rig.json"), rig.json());
+        if (en.isMultipartEntity() && en.getParts() != null) System.out.println("[mobcapture] " + id + " is in parts: " + java.util.Arrays.stream(en.getParts()).map(p -> p.getClass().getSimpleName() + (d.getRenderer(p) instanceof net.minecraft.client.renderer.entity.NoopRenderer ? "" : " (" + d.getRenderer(p) + ")")).distinct().toList());
         Map<String, MobActs.Clip> all = MobActs.all(id);
         for (Map.Entry<String, MobActs.Clip> c : all.entrySet()) {
             String clip = c.getKey();

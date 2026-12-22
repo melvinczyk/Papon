@@ -156,7 +156,6 @@ aether:slider
 ancient_aether:ancient_guardian
 lost_aether_content:aerwhale_king
 eeeabsmobs:immortal_golem
-eeeabsmobs:immortal_shaman
 eeeabsmobs:immortal_executioner
 cataclysm:ancient_remnant
 cataclysm:ender_guardian
@@ -187,7 +186,6 @@ fdbosses:ice_malkuth_warrior
 alexscaves:licowitch
 alexscaves:hullbreaker
 alexscaves:luxtructosaurus
-alexscaves:gummy_bear
 mutantmonsters:mutant_creeper
 mutantmonsters:mutant_enderman
 mutantmore:mutant_hoglin
