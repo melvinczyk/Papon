@@ -82,7 +82,7 @@ class OfrendaSimTest {
 
     /** Act IV's who may be into each other. */
     private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:harbinger", "rope:obliterator"), Set.of("rope:enforcer", "rope:ignis"), Set.of("rope:fright", "rope:dweller", "rope:obliterator"), Set.of("rope:tremorzilla", "rope:dagonzilla"),
-            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:skyvern", "rope:rider"), Set.of("rope:mimicube", "rope:scared"), Set.of("rope:ribskobold", "rope:dapper"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
+            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:skyvern", "rope:sky", "rope:rider"), Set.of("rope:mimicube", "rope:scared"), Set.of("rope:ribskobold", "rope:dapper"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
     record Box(String what, double x0, double y0, double z0, double x1, double y1, double z1, boolean clear) {
@@ -356,6 +356,8 @@ class OfrendaSimTest {
                 out.add(new Body("rope:" + w.name(), a.at().add(Vec3.directionFromRotation(0, a.yaw()).scale(Math.signum(a.pitch()) * w.h() * k / 2)), a.yaw(), w.hx() * k, w.h() * k / 2, 0, 0.8));
                 continue;
             }
+            // (Maledictus is drawn seven blocks wide by his wings, of soul fire: as a ghost's, anybody may stand in them and be seen through them)
+            if (w.name().equals("maledictus")) { out.add(new Body("rope:maledictus", a.at(), a.yaw(), 0.6, 0.6, 0, w.h() * k)); continue; }
             out.add(new Body("rope:" + w.name(), a.at().add(off[0], 0, off[1]), a.yaw(), w.hx() * k, w.hz() * k, 0, w.h() * k));
         }
         // Act IV: the four, their drums, (finale/Band)
@@ -603,6 +605,8 @@ class OfrendaSimTest {
             }
         }
 
+        ending(takes);
+
         Set<String> missing = new HashSet<>();
         // ---- clips
         for (float t = 0; t < END; t += 1) {
@@ -647,9 +651,11 @@ class OfrendaSimTest {
             for (Take k : takes) if (t >= k.from() && t < k.to()) take = k;
             if (take == null) continue;
             Shot s = take.at(t);
+            // whoever is in it is where the picture has them, once it is taken
+            float h = held(t);
             Frame fr = Frame.of(s);
             boolean cut = prevTake != take;
-            List<Body> bodies = bodies(t);
+            List<Body> bodies = bodies(h);
             double[] st = stats.computeIfAbsent(take.name(), k -> new double[]{1e9, -1e9, 0, 0, 1e9});
 
             // the camera's place
@@ -662,10 +668,10 @@ class OfrendaSimTest {
             if (Math.abs(pitch) > 88) fail("camera", tk(t) + " " + take.name() + ": looking straight up or down (the view spins)");
 
             // what it must show
-            List<Mark> marks = take.marks().apply(t);
+            List<Mark> marks = take.marks().apply(h);
             boolean first = true;
             for (Mark m : marks) {
-                if (!shown(m.who(), t)) continue;
+                if (!shown(m.who(), h)) continue;
                 double[] p = fr.project(m.at());
                 if (p == null || Math.abs(p[0]) > 0.92 || Math.abs(p[1]) > 0.92) {
                     fail("framing", tk(t) + " " + take.name() + ": " + m.who() + " off screen " + (p == null ? "(behind)" : String.format(Locale.ROOT, "(%.2f, %.2f)", p[0], p[1])));
@@ -674,7 +680,7 @@ class OfrendaSimTest {
                 } else if (take.size() == Size.CLOSE && m.who().equals("ghost") && (p[1] > 0.8 || p[1] < -0.5)) {
                     fail("framing", tk(t) + " " + take.name() + String.format(Locale.ROOT, ": his eyes at %.2f of the height (close-ups keep them between -0.5 and 0.8)", p[1]));
                 }
-                String hidden = blocker(s.eye(), m, bodies, take.seeThrough(), t);
+                String hidden = blocker(s.eye(), m, bodies, take.seeThrough(), h);
                 // the take's first mark is never hidden for longer than a blink (passing behind a post); the others (a crowd) may be, for
                 // under 40% of the take
                 int[] run = partial.computeIfAbsent("run|" + take.name() + "|" + m.who(), k -> new int[2]);
@@ -716,18 +722,18 @@ class OfrendaSimTest {
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
-                        || b.who().equals("rope:gull") || b.who().equals("rope:dagonzilla") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
+                        || b.who().equals("rope:gull") || b.who().startsWith("rope:sky") /* (a turn runs down it like a rope: its tail goes faster than its head) */ || b.who().equals("rope:dagonzilla") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
                         || b.who().equals("rope:enforcer") && t >= SLAM && t < SLAM + 6 || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
                 if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().equals("band:ZERO") && t < SONG ? 7 : b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
-            if (t >= ROOM) { joints(t, cut); bubbles(t, take, fr); }
+            if (t >= ROOM) { joints(h, cut); bubbles(h, take, fr); }
             seenLast.clear();
             for (Body b : bodies) seenLast.add(b.who());
 
-            blocking(t, bodies);
+            blocking(h, bodies);
             OfrendaBlocking.Ticket tkt = OfrendaBlocking.ticket(t);
             if (tkt.shown() && t < TICKET_LAND) for (Box b : blocks) if (b.dist(tkt.at()) < 0.08) fail("ticket", tk(t) + ": the falling ticket passes through " + b.what());
             if (tkt.shown() && t >= TICKET_FALL) ticketMesh(t, tkt);
@@ -871,7 +877,7 @@ class OfrendaSimTest {
             if (b.hit(eye, end) >= 0) return "the " + b.what();
         }
         for (Body b : bodies) {
-            String whose = b.who().startsWith("ghost") ? "ghost" : b.who().startsWith("hand") ? "hand" : b.who().startsWith("rope:skyvern") ? "rope:skyvern" : b.who();
+            String whose = b.who().startsWith("ghost") ? "ghost" : b.who().startsWith("hand") ? "hand" : b.who().startsWith("rope:sky") && !b.who().equals("rope:skyline") ? "rope:skyvern" : b.who();
             if (whose.equals(m.who()) || see.contains(whose) || (see.contains("mourners") && b.who().startsWith("mourner:"))) continue;
             // in the van he is part of it
             if (m.who().equals("van") && (b.who().equals("ghost") || b.who().equals("pigGhost")) && OfrendaBlocking.inVan(t)) continue;
@@ -1127,6 +1133,35 @@ class OfrendaSimTest {
 
     static double r4(double v) { return Math.round(v * 1e4) / 1e4; }
 
+    /** What goes on after the picture: the clock, the sound, the flash, the lettering, the black. Everything else of a frame is the picture. */
+    private static final List<String> LIVE = List.of("t", "cut", "black", "duck", "beds", "white", "logo", "thanks");
+
+    /** The end (the user, 2026-12-22): the picture is still from the flash to the black, the title is all there well before the black and nothing speaks over it, the last words are on the black. */
+    void ending(List<Take> takes) {
+        Take last = takes.get(takes.size() - 1);
+        if (last.from() > FLASH4) fail("ending", "cut to " + last.name() + " after the picture is taken");
+        String was = null;
+        for (float t = FLASH4; t < FADE_OUT + FADE_T; t += t < FLASH4 + 12 ? 1 : 7) {
+            Shot s = last.at(t);
+            JsonObject f = showFrame(t, last, s, false, Frame.of(s));
+            for (String k : LIVE) f.remove(k);
+            String now = json(f);
+            if (was != null && !now.equals(was)) { fail("ending", tk(t) + ": something in the picture still moves"); break; }
+            was = now;
+        }
+        for (float t = 0; t < END; t += 1) {
+            boolean black = OfrendaCamera.black(t) >= 1;
+            if (OfrendaCamera.thanks(t) > 0 && !black) fail("ending", tk(t) + ": the last words before it is black");
+            if (OfrendaCamera.logo(t) > 0 && t < FLASH4 + 30) fail("ending", tk(t) + ": the title over the flash");
+            if (t >= FADE_OUT + FADE_T && !black) fail("ending", tk(t) + ": the picture is back");
+        }
+        if (FADE_OUT - LOGO - LOGO_T < 40) fail("ending", "the title is whole for under two seconds");
+        if (THANKS_OUT - THANKS - THANKS_T < 60) fail("ending", "the last words are up for under three seconds");
+        if (OfrendaCamera.thanks(END - 1) > 0) fail("ending", "the last words are cut off by the end");
+        for (Said l : SAID) if (l.at() + l.ticks() > FLASH4) fail("ending", l.id() + " is said over the picture");
+        for (Line l : LINES) if (l.at() + l.ticks() > FLASH4) fail("ending", l.id() + " is said over the picture");
+    }
+
     /** A frame of the show: only what is in it and on camera (the rest is the base frame's: tools/finale_animatic.py). */
     JsonObject showFrame(float t, Take take, Shot s, boolean cut, Frame view) {
         JsonObject o = new JsonObject();
@@ -1150,7 +1185,6 @@ class OfrendaSimTest {
         // the picture (Ofrenda.held): from the flash on the whole room is at that one instant; the lens, the light on it and the sound are not
         float h = held(t);
         JsonObject g = pose(OfrendaBlocking.ghost(h));
-        if (t > h) g.addProperty("clipFrom", OfrendaBlocking.ghost(h).clipFrom() + (t - h));
         g.addProperty("scale", OfrendaBlocking.GHOST_SCALE);
         o.add("ghost", g);
         o.add("ghostFace", face(OfrendaFace.ghost(h, s.eye())));
@@ -1175,7 +1209,7 @@ class OfrendaSimTest {
             if (a.headYaw() != 0) x.addProperty("headYaw", r4(a.headYaw()));
             if (a.headPitch() != 0) x.addProperty("headPitch", r4(a.headPitch()));
             if (!a.anim().isEmpty()) x.addProperty("anim", a.anim());
-            x.addProperty("since", a.since() + (t - h));
+            x.addProperty("since", a.since());
             if (a.walk() != 0) x.addProperty("walk", r4(a.walk()));
             if (a.pitch() != 0) x.addProperty("pitch", r4(a.pitch()));
             if (a.roll() != 0) x.addProperty("roll", r4(a.roll()));
@@ -1272,9 +1306,11 @@ class OfrendaSimTest {
         if (!bu.isEmpty()) o.add("bubbles", bu);
         if (Show.flash(t) > 0) o.addProperty("white", Show.flash(t));
         if (Show.photo(t)) o.addProperty("photograph", true);
-        o.add("ghostEye", arr(OfrendaBlocking.face(t)));
-        o.addProperty("night", night(t));
-        OfrendaFx.Frame fx = OfrendaFx.at(t, s.eye());
+        if (OfrendaCamera.logo(t) > 0) o.addProperty("logo", OfrendaCamera.logo(t));
+        if (OfrendaCamera.thanks(t) > 0) o.addProperty("thanks", OfrendaCamera.thanks(t));
+        o.add("ghostEye", arr(OfrendaBlocking.face(h)));
+        o.addProperty("night", night(h));
+        OfrendaFx.Frame fx = OfrendaFx.at(h, s.eye());
         JsonObject fo = new JsonObject();
         fo.add("quads", rows(fx.quads()));
         fo.add("glows", rows(fx.glows()));
@@ -1536,6 +1572,8 @@ class OfrendaSimTest {
         look.addProperty("roadVoice", FinaleLook.ROAD_VOICE);
         look.addProperty("film", FinaleLook.FILM);
         look.addProperty("saidVoice", FinaleLook.SAID_VOICE);
+        look.addProperty("logo", FinaleLook.LOGO);
+        look.addProperty("logoDim", FinaleLook.LOGO_DIM);
         look.addProperty("blend", OfrendaBlocking.BLEND);
         look.addProperty("rumpBack", Road.RUMP_BACK);
         look.addProperty("rumpUp", Road.RUMP_UP);
@@ -1572,7 +1610,7 @@ class OfrendaSimTest {
         }
         root.add("said", said);
         JsonObject cues = new JsonObject();
-        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}, {"road", "" + ROAD}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
+        for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}, {"flash4", "" + FLASH4}, {"logo", "" + LOGO}, {"thanks", "" + THANKS}, {"road", "" + ROAD}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         cues.addProperty("out", Ofrenda.OUT);
         cues.addProperty("room", ROOM);
         root.add("cues", cues);
