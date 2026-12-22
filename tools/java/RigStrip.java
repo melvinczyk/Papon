@@ -47,10 +47,10 @@ public final class RigStrip {
             JsonObject f = new JsonObject();
             JsonArray ps = new JsonArray(), props = new JsonArray();
             List<Puppet.Drawn> all = new ArrayList<>();
-            for (Who w : cast) { Rigs.Posed p = Rigs.posed(w, b, t); List<Puppet.Placed> pl = p.body().place(p.root()); if (w.act(t).anim().equals("photo") && w.name().equals("helvar")) Rigs.thumb(p, pl); if (w.name().equals("hydra")) { Rigs.straws(p, w.act(t), pl); if (w.act(t).anim().equals("share")) all.add(Rigs.cup(p, w.act(t), 1)); } all.add(new Puppet.Drawn(w.name(), p.at(), pl, 1, 0xFFFFFF, 1)); if (a.length > 4) System.out.println(s + " " + Rigs.probe(w, b, t)); }
+            for (Who w : cast) { Rigs.Posed p = Rigs.posed(w, b, t); List<Puppet.Placed> pl = p.body().place(p.root()); if (w.act(t).anim().equals("photo") && w.name().equals("helvar")) Rigs.thumb(p, pl); if (w.name().equals("hydra")) { Rigs.straws(p, w.act(t), pl); if (w.act(t).anim().equals("drink")) all.add(Rigs.cup(p, w.act(t), 1)); } all.add(new Puppet.Drawn(w.name(), p.at(), pl, 1, 0xFFFFFF, 1)); if (a.length > 4) System.out.println(s + " " + Rigs.probe(w, b, t)); }
             List<Rope.Prop> pr = new ArrayList<>();
             if (bout) { Rigs.table(b, t, 1.9, pr); pr.add(Rigs.ledger(b, t)); pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -1.75), 0, 0, 0, 1.75F)); Rigs.page(b, t, all); }
-            if (who.equals("hydra") && cast.get(0).act(t).anim().equals("share")) Rigs.hydraProps(Rigs.posed(cast.get(0), b, t), cast.get(0).act(t), pr);
+            if (who.equals("hydra") && cast.get(0).act(t).anim().equals("drink")) Rigs.hydraProps(Rigs.posed(cast.get(0), b, t), cast.get(0).act(t), pr);
             if (clips[0].startsWith("sit")) pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -0.05), 0, 0, 0, who.equals("orion") ? 1.4F : 1.15F));
             for (Puppet.Drawn d : all) for (Puppet.Placed p : d.parts()) {
                 if (met.putIfAbsent(p.part().id(), true) == null) {

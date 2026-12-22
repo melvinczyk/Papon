@@ -124,24 +124,22 @@ public final class Bosses {
         double talk = 0;
         for (Said l : SAID) if (l.who().equals("helvar")) talk += talk(t, l.at(), l.ticks());
         // Orion at his table: he sees who it is; looks down for the apology; his own drink pushed over with one finger; they drink
-        double sees = w(t, SEAT + 22, SEAT + 40, TAG - 4, TAG), sorry = w(t, APOLOGY - 14, APOLOGY + 6, OWEME - 4, OWEME + 14), slide = w(t, SLIDE - 6, SLIDE + 8, SLIDE + 20, SLIDE + 34);
-        // the ledger, until the lamp; the lamp on his table
-        double write = w(t, LAMP - 20, LAMP - 10, LAMP_UP - 7, LAMP_UP + 3), scratch = write * Math.sin(t * 0.9), lamp = w(t, LAMP_UP - 5, LAMP_UP + 5, GREET1 - 20, GREET1);
-        // his glass to mex
-        double raise = w(t, NINE - 16, NINE - 2, ANN_ZERO, ANN_ZERO + 14);
+        double sees = w(t, SEAT + 22, SEAT + 40, SLIDE + 44, SLIDE + 48), sorry = w(t, APOLOGY - 14, APOLOGY + 6, OWEME - 4, OWEME + 14), slide = w(t, SLIDE - 6, SLIDE + 8, SLIDE + 20, SLIDE + 34);
+        // the ledger, until the lamp: a look at it, back to his page; and at it again, much faster; then he looks away from it, and stays so
+        double write = w(t, LAMP - 20, LAMP - 10, LAMP_UP - 7, LAMP_UP + 3), scratch = write * Math.sin(t * 0.9), lamp = Math.max(w(t, LAMP_UP - 5, LAMP_UP + 4, LAMP_UP + 9, LAMP_UP + 15), w(t, WASLAMP - 6, WASLAMP - 2, LAMP_EYES - 14, LAMP_EYES - 2)), start = w(t, WASLAMP - 6, WASLAMP - 2, WASLAMP + 1, WASLAMP + 14);
         // the arm wrestle (his hands are Rigs'): a shoulder into it, his eyes on his ledger; one look up at who it is, and back; and down at him on the floor, when he asks
         double grip = w(t, bout.lock() - 16, bout.lock() - 4, bout.slam() + 2, bout.slam() + 12), glance = w(t, bout.page() - 26, bout.page() - 20, bout.page() - 13, bout.page() - 7), reads = w(t, bout.lock() - 14, bout.lock() - 2, bout.asks() + 1, bout.asks() + 8) * (1 - glance), him = Math.max(glance, w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110)), down = w(t, bout.slam() - 9, bout.slam(), bout.slam() + 6, bout.slam() + 20);
         // told off by Ignis: his head comes round; and he laughs with him, once, without a sound
-        double told = w(t, BOX4 - 6, BOX4 + 10, SCYLLA4 + 40, SCYLLA4 + 60), ha = w(t, MIRTH, MIRTH + 8, MIRTH + 34, MIRTH + 48);
-        // the end of the night: the ledger shut, a look down at the lamp, away, and back
-        double shut = w(t, PAID4 - 1, PAID4 + 6, PAID + 14, PAID + 22), off = w(t, PAID + 20, PAID + 28, PAID + 32, PAID + 40), away = w(t, PAID + 34, PAID + 42, SQUEEZE - 6, SQUEEZE - 2);
-        double pic = t >= SQUEEZE - 2 ? 1 : 0;
+        double told = w(t, BOX4 - 6, BOX4 + 10, HORNS5 + 40, HORNS5 + 60), ha = w(t, MIRTH, MIRTH + 8, MIRTH + 34, MIRTH + 48);
+        // the end of the night: the ledger shut
+        double shut = w(t, PAID4 - 1, PAID4 + 6, LAST4, LAST4 + 10), off = 0, away = w(t, LAMP_EYES - 14, LAMP_EYES - 2, MICCALL, MICCALL + 20);
+        double pic = t >= LENS ? 1 : 0;
         return switch (b) {
-            case "chest" -> Turn.of(1.1 * breath + 4 * sorry + 7 * write + 13 * grip + 3 * down + 5 * shut - 4 * ha, 2.5 * idle * (1 - grip) - 7 * grip + 6 * down, 2 * down);
-            case "head" -> Turn.of(2 + 0.8 * breath + 17 * sorry + 20 * write + 13 * lamp - 5 * raise + 4 * talk + 12 * shut + 9 * off - 13 * grip + 24 * reads + 10 * him + 9 * w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110) - 9 * ha + 3 * ha * Math.sin(t * 0.8),
-                    5 * idle * (1 - Math.min(1, sees + write + lamp + raise + grip + him + told + shut)) - 14 * sees * (1 - 0.6 * sorry) - 26 * lamp - 24 * reads + 30 * told - 22 * off + 30 * away, 3 * lamp + 2 * talk + 5 * him);
+            case "chest" -> Turn.of(1.1 * breath - 6 * start + 4 * sorry + 7 * write + 13 * grip + 3 * down + 5 * shut - 4 * ha, 2.5 * idle * (1 - grip) - 7 * grip + 6 * down, 2 * down);
+            case "head" -> Turn.of(2 + 0.8 * breath + 17 * sorry + 20 * write + 13 * lamp + 4 * talk + 12 * shut + 9 * off - 13 * grip + 24 * reads + 10 * him + 9 * w(t, bout.asks() + 2, bout.asks() + 11, bout.asks() + 90, bout.asks() + 110) - 9 * ha + 3 * ha * Math.sin(t * 0.8),
+                    5 * idle * (1 - Math.min(1, sees + write + lamp + grip + him + told + shut)) - 14 * sees * (1 - 0.6 * sorry) - 26 * lamp - 24 * reads + 30 * told - 22 * off + 30 * away, 3 * lamp + 2 * talk + 5 * him);
             case "jaw" -> Turn.of(15 * talk + 9 * ha, 0, 0);
-            case "arm_R" -> Turn.of(-1.5 * breath - 34 * write + 3 * scratch - 74 * raise - 40 * shut - 24 * slide * 0, 6 * write + 2 * scratch, 3 - 8 * write);
+            case "arm_R" -> Turn.of(-1.5 * breath - 34 * write + 3 * scratch - 40 * shut - 24 * slide * 0, 6 * write + 2 * scratch, 3 - 8 * write);
             case "arm_L" -> Turn.of(1.5 * breath - 46 * slide - 22 * write - 30 * shut - 58 * off + 4 * ha, -8 * slide, -4 + 9 * write - 6 * pic);
             case "cape", "cape_dampen" -> Turn.of(1.5 + 1.2 * breath + 5 * up, 0, 0.8 * idle);
             default -> null;
@@ -149,8 +147,8 @@ public final class Bosses {
     }
 
     private static Turn lord(String b, float t) {
-        double breath = Math.sin(t * 0.08), in = w(t, CHESTS - 40, CHESTS - 28, NETHERITE - 8, NETHERITE + 6), dig = in * Math.sin(t * 0.55), talk = talk(t, NETHERITE, 74), wonder = w(t, NETHERITE + 34, NETHERITE + 48, SCAN - 8, SCAN);
-        double found = w(t, WENT - 4, WENT + 6, WENT + 60, WENT + 74), shake = found * Math.sin((t - WENT) * 0.9);
+        double breath = Math.sin(t * 0.08), in = 0, dig = 0, talk = talk(t, NETHERITE, 74), wonder = w(t, NETHERITE + 34, NETHERITE + 48, NETHERITE + 60, NETHERITE + 70);
+        double found = w(t, NETHERITE + 66, NETHERITE + 74, NETHERITE + 120, NETHERITE + 130), shake = found * Math.sin(t * 0.9);
         double idle = Math.sin(t * 0.037);
         return switch (b) {
             case "torso" -> Turn.of(4 + 1.5 * breath + 52 * in + 3 * dig - 8 * found + 8 * wonder * 0, 9 * dig + 4 * idle, 2 * shake);

@@ -161,6 +161,8 @@ public final class Rigs {
         hand(p, true, 0.2, 0.9, 0.16 + 0.03 * breath, 0.35);
         hand(p, false, 0.2, 0.92, 0.1 - 0.03 * breath, 0.35);
         feet(p, 0.9, 0.2, 0.9, 0.9);
+        Act me = w.act(t);
+        if (me.headYaw() != 0 || me.headPitch() != 0) { p[HY] = 0.25 * p[HY] - me.headYaw(); p[HP] = 0.4 * p[HP] + me.headPitch(); p[YAW] -= 0.18 * me.headYaw(); }
         switch (does) {
             case "walk" -> {
                 // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
@@ -198,6 +200,20 @@ public final class Rigs {
                         hand(p, true, Mth.lerp(r, -0.12, 0.72), Mth.lerp(r, 0.72, 0.1 + 0.13 * pat), Mth.lerp(r, 0.5, 0.58), 0.6);
                     }
                 }
+            }
+            case "stool" -> {
+                // at a bar, on a high one: his feet off the floor, his arms on the counter; when it is moved along with him on it, he goes after it
+                double go = late(x -> { Vec3 a = w.act(x - 1).at(), b = w.act(x + 1).at(); return Math.abs(b.x - a.x) + Math.abs(b.z - a.z) > 1 ? 0 : (b.x - a.x) * 0.5 * Math.cos(Math.toRadians(me.yaw())) + (b.z - a.z) * 0.5 * Math.sin(Math.toRadians(me.yaw())); }, t, 1.6);
+                p[SIT] = 1; p[ASIDE] = 0; p[PITCH] = 11 + breath; p[ROLL] = 1.2 * slow + 150 * go; p[HR] = 3 * slow - 90 * go;
+                feet(p, 1.4, 5.2, 1.4, 5.8);
+                p[FRU] = 5.2; p[FLU] = 5.6;
+                hand(p, true, -0.05, 0.42, 0.72, 0.9); hand(p, false, -0.05, 0.42, 0.72, 0.9);
+            }
+            case "flinch" -> {
+                // back from something swung over the front row, an arm up before his face; and down again when it has gone by
+                double k = settle(u, 0, 7) * (1 - ramp(u, 26, 44));
+                p[PITCH] = -17 * k + breath; p[HP] = 9 * k; p[HY] *= 1 - k; p[HR] = 8 * k; p[AHEAD] = -2.2 * k; p[DOWN] = 1.2 * k; p[UPR] = p[UPL] = 1.6 * k; feet(p, 1.4, 1.5 * k, 1.4, -5 * k);
+                hand(p, true, Mth.lerp(k, 0.2, -0.3), Mth.lerp(k, 0.9, -0.4), Mth.lerp(k, 0.16, 0.6), 0.9); hand(p, false, Mth.lerp(k, 0.2, 0.5), Mth.lerp(k, 0.92, 0.35), Mth.lerp(k, 0.1, 0.45), 0.6);
             }
             case "talk" -> gesture(p, u, t);
             case "listen" -> {
@@ -398,7 +414,7 @@ public final class Rigs {
             if (who.equals("hydra")) straws(p, Rope.who(who).act(t), parts);
             float light = Show.level(p.at.add(0, 1.4, 0), t);
             out.add(new Drawn(who, p.at, parts, light, 0xFFFFFF, 1));
-            if (who.equals("hydra") && Rope.who(who).act(t).anim().equals("share")) out.add(cup(p, Rope.who(who).act(t), light));
+            if (who.equals("hydra") && Rope.who(who).act(t).anim().equals("drink")) out.add(cup(p, Rope.who(who).act(t), light));
         }
     }
 
@@ -591,7 +607,7 @@ public final class Rigs {
     /** Where its necks come out of it, and what its heads are doing there: 1 its right, 2 the middle, 3 its left. */
     private static final float[][] NECKS = {{-40, -44, 2}, {0, -50, 0}, {40, -44, 2}}, HEADS = {{-84, -96, -50}, {0, -128, -42}, {84, -96, -50}};
 
-    /** The shared drink (approved 2026-12-22): one glass, three straws, from the tick its act "share" starts: all sip; the middle one faster (FASTER); an eye each on it (NOTICE); the tug
+    /** The shared drink (approved 2026-12-22): one glass, three straws, from the tick its act "drink" starts: all sip; the middle one faster (FASTER); an eye each on it (NOTICE); the tug
      *  (TUG); the snap (SNAP); all three stare at what is left (STARE); 100 ticks, and it holds. */
     public static final int FASTER = 34, NOTICE = 46, TUG = 58, SNAP = 78, STARE = 86;
 
@@ -686,13 +702,22 @@ public final class Rigs {
         return Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, c * 2.2))), 2) * (u > TUG && h != 1 ? 0.3 : 1);
     }
 
-    private static Head head(int h, String does, double u, float t) { return switch (does) { case "share" -> share(h, u, t); case "photo" -> grin(h, t); default -> idle(h, t); }; }
+    /** All three back from it, each its own way, eyes wide; and forward again, the middle one last. */
+    private static Head flinch(int h, double u, float t) {
+        Head d = idle(h, t), b = new Head();
+        double k = settle(u, h * 1.5, 8 + h * 1.5) * (1 - ramp(u, 26 + (h == 1 ? 9 : 3 * h), 42 + (h == 1 ? 6 : 0)));
+        b.at.set(HEADS[h][0] * 1.12F, HEADS[h][1] - 6 + (h == 1 ? -8 : 0), HEADS[h][2] + 34);
+        b.ry = 14 * (h - 1); b.rx = 4; b.rz = 10 * (h - 1) + (h == 1 ? 8 : 0); b.jaw = 17; b.frown = -1; b.frill = -22;
+        return Head.mix(d, b, Mth.clamp(k, 0, 1.1));
+    }
+
+    private static Head head(int h, String does, double u, float t) { return switch (does) { case "flinch" -> flinch(h, u, t); case "drink" -> share(h, u, t); case "photo" -> grin(h, t); default -> idle(h, t); }; }
 
     private static Posed hydra(Who w, Act a, float t) {
         Body b = new Body("hydra");
         List<Doing> d = doing(w, t);
         Doing now = d.get(d.size() - 1);
-        double breath = Math.sin(t * 0.045), wag = now.does.equals("share") ? 0.5 : 1;
+        double breath = Math.sin(t * 0.045), wag = now.does.equals("drink") ? 0.5 : 1;
         b.act(n -> switch (n) {
             case "body" -> Turn.of(1.2 * breath, 0, 0);
             case "tail_1" -> Turn.of(2 * breath, 11 * wag * Math.sin(t * 0.05), 0);
@@ -701,6 +726,7 @@ public final class Rigs {
         });
         for (int h = 0; h < 3; h++) {
             Head x = head(h, now.does, now.ticks, t);
+            if (now.does.isEmpty() || now.does.equals("idle")) x.ry -= 0.45 * a.headYaw();
             // into sharing it: they are there already when the picture starts on them
             if (d.size() > 1) x = Head.mix(head(h, d.get(0).does, d.get(0).ticks, t), x, now.k);
             String n = "" + (h + 1);
@@ -717,7 +743,7 @@ public final class Rigs {
                 // its way is -z, its spines on top: x square to both
                 Quaternionf r = look(e, new Vector3f(side * 0.35F, -1, 0.45F));
                 b.put("neck" + n + i, p, r);
-                double g = now.does.equals("share") ? 1 + 0.13 * now.k * gulp(h, now.ticks, 1 - s) : 1, thin = Mth.lerp(s, 1.0, 0.86);
+                double g = now.does.equals("drink") ? 1 + 0.13 * now.k * gulp(h, now.ticks, 1 - s) : 1, thin = Mth.lerp(s, 1.0, 0.86);
                 b.stretch("neck" + n + i, thin * g, thin * g, 1);
             }
         }
@@ -761,7 +787,7 @@ public final class Rigs {
     public static Glass hydraGlass(float t) { return glass(posed("hydra", t), Rope.who("hydra").act(t)); }
 
     private static Glass glass(Posed me, Act a) {
-        double u = a.anim().equals("share") ? me.t - a.since() : 0;
+        double u = a.anim().equals("drink") ? me.t - a.since() : 0;
         double[] g = tug(u);
         return new Glass(me.world(new Vector3f(GLASS).add((float) g[0], (float) -g[1], 0)), (float) g[2], (float) (1 - 0.45 * Mth.clamp(u / FASTER, 0, 1) - 0.55 * Mth.clamp((u - FASTER) / (SNAP - 6 - FASTER), 0, 1)));
     }
@@ -769,7 +795,7 @@ public final class Rigs {
     /** The table under the glass, while they share it ({@link Room}'s props). */
     public static void hydraProps(float t, List<Rope.Prop> out) {
         Act a = Rope.who("hydra").act(t);
-        if (a.shown() && a.anim().equals("share")) hydraProps(posed("hydra", t), a, out);
+        if (a.shown() && a.anim().equals("drink")) hydraProps(posed("hydra", t), a, out);
     }
 
     static void hydraProps(Posed me, Act a, List<Rope.Prop> out) {
@@ -785,7 +811,7 @@ public final class Rigs {
     /** What is in the glass, and the three straws: each with its bend, from the bottom of the glass into its mouth; when they tear at it the outer two let go, and the middle one is left with its own
      *  between its teeth. */
     static void straws(Posed me, Act a, List<Placed> out) {
-        if (!a.anim().equals("share")) return;
+        if (!a.anim().equals("drink")) return;
         double u = me.t - a.since(), let = ramp(u, SNAP - 5, SNAP - 1);
         Glass g = glass(me, a);
         Vector3f foot = new Vector3f((float) (g.at.x - me.at.x), (float) (g.at.y - me.at.y), (float) (g.at.z - me.at.z));
@@ -829,12 +855,13 @@ public final class Rigs {
     private static Posed naga(Who w, Act a, float t) {
         Body b = new Body("naga");
         double go = Mth.clamp(late(x -> (double) w.act(x).walk(), t, 1) * 14, 0, 1), sway = Math.sin(t * 0.06), up = 1 - 0.75 * go, gone = walked(w, t) * 16 / NAGA_K;
-        double yaw = 26 * glance(71, t, 63, 14), nod = 9 * glance(72, t, 77, 14);
+        double back = a.anim().equals("flinch") ? settle(t - a.since(), 0, 8) * (1 - ramp(t - a.since(), 26, 44)) : 0;
+        double yaw = 26 * glance(71, t, 63, 14) * (1 - back) - 0.5 * a.headYaw(), nod = 9 * glance(72, t, 77, 14);
         // the line it lies along, by the length from its head back
         Function<Double, Vector3f> line = s -> {
             double lift = 27 * up, rise = 34;
             Vector3f coil;
-            if (s < rise) { double u = s / rise; coil = new Vector3f((float) (7 * sway * (1 - u) * (1 - u) + 3 * Math.sin(t * 0.06 - 1.3) * u * (1 - u)), (float) (16 - lift * (1 - smooth(u))), (float) (-9 * (1 - u) + 9 * u * u)); }
+            if (s < rise) { double u = s / rise; coil = new Vector3f((float) (7 * sway * (1 - u) * (1 - u) + 3 * Math.sin(t * 0.06 - 1.3) * u * (1 - u)), (float) (16 - (lift + 5 * back) * (1 - smooth(u))), (float) (-9 * (1 - u) + 9 * u * u + 13 * back * (1 - u) * (1 - u))); }
             else {
                 double c = (s - rise) / 19.5, r = 19 + 0.9 * c, crawl = 0.05 * Math.sin(t * 0.03);
                 coil = new Vector3f((float) (r * Math.sin(c + crawl) * ramp(c, 0, 0.9)), 16, (float) (9 + (r - 9) * ramp(c, 0, 0.9) * Math.cos(c + crawl) * 1 - 9 * ramp(c, 0, 0.9)));
@@ -843,8 +870,8 @@ public final class Rigs {
             return coil.lerp(run, (float) go);
         };
         Vector3f h = line.apply(0.0);
-        b.put("head", h, new Quaternionf().rotationZYX(Turn.rad(4 * sway * up), Turn.rad(yaw * up + 14 * go * Math.sin(-gone * 0.075)), Turn.rad(4 + nod - 6 * Math.max(0, sway) * up)));
-        if (blink(73, t, 88) < 0.35) b.hide("lids");
+        b.put("head", h, new Quaternionf().rotationZYX(Turn.rad(4 * sway * up), Turn.rad(yaw * up + 14 * go * Math.sin(-gone * 0.075)), Turn.rad(4 + nod + 10 * back - 6 * Math.max(0, sway) * up)));
+        if (blink(73, t, 88) < 0.35 || back > 0.2) b.hide("lids");
         for (int i = 0; i < 12; i++) {
             double s = 12.5 + i * 11.5;
             Vector3f e = line.apply(s - 5).sub(line.apply(s + 5));

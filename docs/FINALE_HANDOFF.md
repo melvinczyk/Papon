@@ -11,6 +11,15 @@ how to preview a scene in seconds); its script is `docs/FINALE_ACT4.md`. Branch 
 **Their words decide. Anything marked *(proposal)* is mine, not theirs**: put the proposals to them as one list before building or voicing them. They reject jokes that are too direct, obscure or forced, jokes about a character's name,
 and anything that needs explaining. The bar scene with Ignis is still the model.
 
+**The user's answers on the proposals (2026-12-22); they win over the text below:**
+- New gags **yes**: the Hydra's three heads share one drink and fight for it; the Ur-Ghast sobs at the song and the Snow Queen passes it a handkerchief frozen stiff. **No**: Maledictus chilling drinks, the Alpha Yeti as an ice machine, the Immortal catching blindhustler.
+- The third boss at the machines' table is the **Nameless Guardian**: *"I have a cup holder."* [T]; they are truly impressed.
+- mysteriousmex21's introduction: as written in note 10. melvin0czyk's: *not* the castle; **he built Zero's house and Zero never paid rent**: *"And on the microphone! He's the one who built Zero's HOUSE! And Zero has NEVER paid rent! MELVIN!"*
+- The lamp: done once, properly (note 21).
+
+**The work is split (2026-12-22)** between four agents by files, each on its own branch from `c795361`, merged by the lead: `claude/act4-mobs` (recordings, `MobActs`, sizes), `claude/act4-rigs` (`gen_puppets.py`, `Bosses`: Hydra, Naga, Enforcer, Paladin, Azazel), `claude/act4-props` (props, instruments, card, chest, Tempest), `claude/act4-voices` (dry voices, new lines).
+The lead has `Ofrenda`, `Room`, `Show`, `Ghosts`, `Wisps`, `Bubbles`, `client/ShowCamera`.
+
 ### Their notes, word for word
 
 1. *"The jokes are good but we are missing some for important characters like Paimon, Azazel, Maledictus, and we are completely missing the mech bosses like The Immortal, The Relic Anihilator, The Nameless Guardian, and others. And we need to cut some or change it like the Demon Lord saying where the netherite went BEFORE Zero even gets on stage, it doesnt make sense, and make sure to use an actual minecraft chest and not one that you made."*

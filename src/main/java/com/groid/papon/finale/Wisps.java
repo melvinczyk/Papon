@@ -54,7 +54,7 @@ public final class Wisps {
     private static final List<Emote> EMOTES = new ArrayList<>();
 
     /** Where blue is a lamp: Helvar's table; and at the end, his bit of the bar. */
-    static final Vec3 LAMP_ON = new Vec3(5.2, Y + 1.5, 574.1), LAMP_BAR = new Vec3(31.5, Y + 1.0, 570.5);
+    static final Vec3 LAMP_ON = new Vec3(5.2, Y + 1.5, 574.1);
     /** Up off what it stands on, on its little stand. */
     private static final double STAND = 0.36 + 0.37;
 
@@ -106,21 +106,22 @@ public final class Wisps {
         // all four behind the biggest thing they can find
         for (W w : all) {
             int i = w.ordinal();
-            still(w, SLIME_IN - 6, PHEW, 0, 30, v(8.6 + 0.62 * i, 3.55 + 0.22 * (i % 2), 568.4), v(14, 0.4, 571), Face.OPEN);
-            emote(w, SLIME_IN - 4, E.SCARED);
+            still(w, BOOM + 14, SCOOT, 16, 30, v(8.6 + 0.62 * i, 3.75 + 0.22 * (i % 2), 572.9), v(14, 0.8, 567), Face.OPEN);
+            emote(w, BOOM + 28, E.SCARED);
+            emote(w, BOOM + 68, E.SCARED);
         }
-        // the lamp: past his table without a care in the world, and then he looks up
-        go(W.BLUE, LAMP - 2, LAMP_UP - 6, 30, 4, fly(LAMP - 2, LAMP_UP - 6, v(-1.2, 3.2, 578), v(1.6, 2.7, 576.2), v(5.6, 3.2, 575.6), v(5.3, 2.9, 574.6), LAMP_ON.add(0, STAND + 0.3, 0)), null, Face.HAPPY);
-        still(W.BLUE, LAMP_UP - 2, GREET1 - 8, 4, 20, LAMP_ON.add(0, STAND, 0), LAMP_ON.add(0.4, STAND, 3), Face.SHUT);
+        // the lamp: his ledger, over his arm, very interesting; he starts to look up
+        go(W.BLUE, LAMP - 6, LAMP_UP, 30, 0, fly(LAMP - 6, LAMP + 22, v(7.6, 4.4, 577.0), v(6.6, 3.4, 575.6), LAMP_ON.add(-0.35, STAND + 0.55, 0.1)), t -> LAMP_ON.add(-0.9, 0, -0.35), Face.HAPPY);
+        emote(W.BLUE, LAMP + 28, E.NOD);
+        still(W.BLUE, LAMP_UP, MICCALL, 0, 24, LAMP_ON.add(0, STAND, 0), LAMP_ON.add(0.4, STAND, 3), Face.OPEN);
+        // it cannot be their night without them: a row in front of him, waiting
+        for (W w : all) { int i = w.ordinal(); still(w, CRAZY + 50, LIGHTS4 - 12, 30, 20, v(12.0 + new double[]{0, 2, 3, 1}[i], 3.75 + 0.1 * (i % 2), 600.2), v(13.5, 4.0, 604), i == 0 || i == 3 ? Face.HAPPY : Face.OPEN); }
+        emote(W.BLUE, SOFT + 6, E.HOP);
+        emote(W.GREEN, SOFT + 14, E.WIGGLE);
+        emote(W.RED, ANN_NIGHT + 44, E.BOUNCE);
+        emote(W.PURPLE, ANN_NIGHT + 38, E.TWIRL);
         // four small lights, and off to the stage with them
         for (W w : all) { int i = w.ordinal(); still(w, LIGHTS4 - 6, ANN_MEX - 28, 0, 30, v(new double[]{12.6, 16.2, 9.0, 19.8}[i], 4.1 + 0.3 * (i % 2), 592.4), v(13.5, 4, 604), Face.OPEN); }
-        // purple, to blindhustler; and gone to look for it
-        go(W.PURPLE, FLAMINGO - 10, FLAMINGO + 50, 10, 0, t -> v(20.35, 4.05, 602.0), t -> v(18.6, 3.5, 598.6), Face.HAPPY);
-        go(W.PURPLE, FLAMINGO + 50, ANN_GO + 60, 0, 40, fly(FLAMINGO + 50, FLAMINGO + 70, v(20.35, 4.05, 602.0), v(23, 4.4, 600), v(32, 6.5, 590), v(35, 7, 580)), null, Face.HAPPY);
-        emote(W.PURPLE, FLAMINGO + 4, E.NOD);
-        // green saw it happen
-        go(W.GREEN, ISAWIT - 4, FLAMINGO - 6, 0, 20, t -> v(14.5, 4.0, 601.9), t -> v(14.2, 3.6, 598), Face.OPEN);
-        emote(W.GREEN, ISAWIT + 6, E.SHAKE);
         // ---- the song. What is junk?
         for (W w : all) {
             int i = w.ordinal();
@@ -140,21 +141,9 @@ public final class Wisps {
         emote(W.RED, JUNK + 60, E.LOOK);
         emote(W.PURPLE, JUNK + 94, E.NOD);
         emote(W.GREEN, JUNK + 133, E.HOP);
-        // the lamp cheers the arm wrestle on, and is over it when the table goes
-        still(W.BLUE, WRESTLE4 - 2, SLAM, 0, 0, LAMP_ON, LAMP_ON.add(-1.7, 0.6, 0.4), Face.HAPPY);
-        go(W.BLUE, SLAM, BOWL4, 0, 0, t -> LAMP_ON.add(0.5, 0.9 + 0.4 * smooth(ramp(t, SLAM, SLAM + 5)) + 0.25 * Math.abs(Math.sin((t - SLAM) * 0.3)), -0.4), t -> v(3.5, 0.8, 575.6), Face.HAPPY);
-        emote(W.BLUE, SLAM + 2, E.SPIN);
-        // the ones from the start are back: they get there first
-        for (W w : all) { int i = w.ordinal(); go(w, BACK4 - 2, CHICKEN4, 0, 0, t -> v(9.4 + 2.55 * i + 0.7 * Math.sin((t - BACK4) * 0.16 + i), 3.15 + 0.3 * Math.sin((t - BACK4) * 0.22 + i * 1.6), 597.4 + 0.5 * Math.cos((t - BACK4) * 0.16 + i)), t -> v(13.5, 3.2, 601.8), Face.HAPPY); }
-        go(W.GREEN, BACK4 - 2, CHICKEN4, 0, 0, t -> v(13.55, 3.1 + 0.1 * Math.sin(t * 0.2), 598.0), t -> v(13.5, 3.2, 601.8), Face.HAPPY);
-        emote(W.GREEN, BACK4 + 10, E.BOUNCE);
-        emote(W.RED, BACK4 + 8, E.TWIRL);
-        emote(W.BLUE, BACK4 + 14, E.SPIN);
         // green, delighted to meet Sirok
         go(W.GREEN, CHICKEN4 - 2, HOLA - 6, 0, 0, fly(CHICKEN4 + 14, CHICKEN4 + 34, v(3.5, 4.6, 581), v(0.8, 3.6, 582.6), v(-1.4, 2.5, 584.4)), t -> t < CHICKEN4 + 30 ? v(-3.4, 2.4, 587) : v(-3.4, 2.6, 586), Face.HAPPY);
         emote(W.GREEN, CHICKEN4 + 38, E.BOUNCE);
-        // purple is still looking: under the bar's lanterns, over the solo, behind everything
-        go(W.PURPLE, AIR4, DARK4 - 2, 0, 0, t -> roam(W.PURPLE, t).add(0, 1.2, 0), null, Face.OPEN);
         // ---- no power: somebody has held up a light, and that gives them an idea: up over the whole hall
         Vec3[] lantern = {v(15.4, 4.9, 589.0), v(17.9, 5.5, 590.6), v(11.2, 4.95, 589.4), v(13.2, 4.75, 588.4)};
         for (W w : all) {
@@ -163,33 +152,20 @@ public final class Wisps {
         }
         emote(W.BLUE, REMEMBER4 + 2, E.LOOK);
         emote(W.GREEN, REMEMBER4 + 48, E.BOUNCE);
-        // over the stage's edge while the four talk to them; then all round them on their way up
-        for (W w : all) { int i = w.ordinal(); go(w, GHOSTS4 - 2, CHORUS3 - 4, 0, 0, t -> v(8.0 + 3.7 * i + 0.4 * Math.sin(t * 0.05 + i), 4.9 + 0.2 * Math.sin(t * 0.08 + i * 1.6), 599.4), t -> v(8.0 + 3.7 * i, 2, 597), Face.HAPPY); emote(w, UP4 + 6 + i * 5, i % 2 == 0 ? E.SPIN : E.BOUNCE); }
-        // FOUND IT
-        go(W.PURPLE, CHORUS3 - 2, SURF, 0, 0, fly(CHORUS3 + 4, FOUND + 6, v(33, 6.5, 586), v(27, 5.4, 591), v(21.5, 4.4, 594.6), v(16.6, 3.7, 596.0)), t -> t < FOUND ? null : v(14.5, 3.4, 590), Face.HAPPY);
-        go(W.PURPLE, SURF, TAP, 0, 0, t -> flamingo(t).add(-2.1, 0.5, -0.5), t -> flamingo(t).add(-5, 0.4, -3), Face.HAPPY);
-        emote(W.PURPLE, FOUND + 10, E.SPIN);
-        // the lamp at the bar's end: switched off, and on again when he looks away
-        still(W.BLUE, PAID4 - 2, LAST4 - 2, 0, 0, LAMP_BAR.add(0, STAND, 0), LAMP_BAR.add(0.3, STAND, -3), Face.SHUT);
+        // round the five as they go up, over their heads; and down the middle of the room with them before that
+        for (W w : all) { int i = w.ordinal(); go(w, BACK4 + 20, UP4 + 40, 24, 30, t -> v(10.4 + 2.1 * i + 0.4 * Math.sin(t * 0.05 + i), 4.5 + 0.2 * Math.sin(t * 0.08 + i * 1.6), Mth.clamp(586.5 + 0.17 * (t - BACK4 - 42), 584, 598.2)), t -> v(10.4 + 2.1 * i, 2, Mth.clamp(584 + 0.17 * (t - BACK4 - 42), 582, 597)), Face.HAPPY); emote(w, UP4 + 6 + i * 5, i % 2 == 0 ? E.SPIN : E.BOUNCE); }
+        // purple, in the middle of his ring
+        go(W.PURPLE, SURF, TAP, 10, 10, t -> flamingo(t).add(ahead(t).scale(0.62)).add(0, 0.42, 0), t -> flamingo(t).add(ahead(t).scale(6)), Face.HAPPY);
+        emote(W.PURPLE, SURF + 12, E.SPIN);
         // junk to you too
         still(W.GREEN, JUNKTOO - 2, SQUEEZE - 6, 0, 20, v(14.6, 4.05, 601.8), v(14.0, 3.7, 598), Face.HAPPY);
         emote(W.GREEN, JUNKTOO + 1, E.TWIRL);
-        // the picture: right up to the lens, all of them; then in front of it, looking for themselves
+        // the picture: each over their own player
         for (W w : all) {
             int i = w.ordinal();
-            Vec3 near = LENS_EYE.add(new Vec3(new double[]{-0.3, 0.66, 0.28, -0.7}[i], new double[]{0.2, 0.18, -0.26, -0.22}[i], 1.22 + 0.08 * (i % 2)));
-            still(w, LENS + 12 + i * 3, FLASH4 + 2, 16, 0, near, LENS_EYE, Face.HAPPY);
+            still(w, LENS + 12 + i * 3, END + 1, 12, 0, v(new double[]{12.35, 14.95, 10.95, 16.3}[i], 4.45 + 0.16 * (i % 2), 601.2), LENS_EYE, Face.HAPPY);
             emote(w, LENS + 16 + i * 3, i % 2 == 0 ? E.WIGGLE : E.TWIRL);
-            Vec3 by = LENS_EYE.add(new Vec3(new double[]{-0.38, 1.0, 0.38, -0.98}[i], -0.62 + 0.04 * (i % 2), 1.8));
-            go(w, FLASH4 + 2, END + 1, 0, 0, t -> by.add(0, -1.6 * (1 - smooth(ramp(t, WHERE4 - 30 + i * 4, WHERE4 - 6 + i * 4))), 0), t -> {
-                boolean mine = i == 0 && t >= WHERE4 - 4 && t < WHERE4 + 52 || i == 2 && t >= WHERE4 + 52 || t >= WHERE4 + 96;
-                return mine ? LENS_EYE.add(0, -0.2, 0) : LENS_EYE.add(by.x > LENS_EYE.x ? -0.6 : 0.6, 0.3, 9);
-            }, Face.OPEN);
         }
-        for (W w : all) go(w, WHERE4 + 60, END + 1, 0, 0, null, null, w == W.RED ? Face.SHUT : Face.OPEN);
-        emote(W.GREEN, WHERE4 - 2, E.LOOK);
-        emote(W.RED, WHERE4 + 62, E.DROOP);
-        emote(W.BLUE, WHERE4 + 20, E.SHAKE);
     }
 
     private static float ramp(float t, float a, float b) { return Mth.clamp((t - a) / Math.max(1e-3F, b - a), 0, 1); }
@@ -210,14 +186,16 @@ public final class Wisps {
         return new Vec3(p.x + 0.5 * Math.sin(t * 0.033 + i * 2), Y + 6.4 + 0.25 * Math.sin(t * 0.051 + i), p.z - 2.3 + 0.35 * Math.cos(t * 0.029 + i));
     }
 
-    /** The Helium Flamingo (the relic, its own model): towed in by purple; then blindhustler's, over the crowd. */
+    /** The Helium Flamingo (the relic, its own model): blindhustler's, over the crowd. */
     public static Vec3 flamingo(float t) {
-        if (t < SURF) { Vec3 p = at(W.PURPLE, t), back = at(W.PURPLE, t - 7); Vec3 d = back.subtract(p); double l = d.length(); return p.add(l < 0.3 ? new Vec3(1.4, 0.1, -0.35) : d.scale(1.5 / l)).add(0, 0.1, 0); }
         double u = (t - SURF) / (TAP - SURF);
-        return v(20.6 - 9.5 * u, 2.95 + 0.14 * Math.sin(t * 0.21), 592.4 - 1.6 * u);
+        return v(20.6 - 9.5 * u, 3.45 + 0.14 * Math.sin(t * 0.21), 592.4 - 1.6 * u);
     }
 
-    public static boolean flamingoShown(float t) { return t >= CHORUS3 - 2 && t < TAP; }
+    /** The way it goes. */
+    private static Vec3 ahead(float t) { return flamingo(t + 2).subtract(flamingo(t - 2)).multiply(1, 0, 1).normalize(); }
+
+    public static boolean flamingoShown(float t) { return t >= SURF && t < TAP; }
 
     /** Up in the lights or not: they come in with him; dark when the house is, and with the power. */
     public static boolean shown(W w, float t) {
@@ -225,11 +203,11 @@ public final class Wisps {
         if (t < WISPS || t >= END) return false;
         if (t >= DIM + 10 && t < LIGHTS4 + i * 5) return false;
         if (t >= DARK4 + 10 && t < LANTERNS + 7 * i) return false;
-        return !(t >= FLASH4 && t < WHERE4 - 30 + i * 4);
+        return true;
     }
 
-    /** Switched off on Helvar's bar for a moment: the body there, no light in it. */
-    static boolean out(W w, float t) { return w == W.BLUE && t >= PAID + 28 && t < PAID + 50; }
+    /** On Helvar's table as a lantern (blue): from the moment he starts to look up until the trumpeter calls. */
+    public static boolean lantern(W w, float t) { return w == W.BLUE && t >= LAMP_UP && t < MICCALL; }
 
     public static Vec3 at(W w, float t) {
         Vec3 p = t < ANN_MEX - 28 ? roam(w, t) : home(w, t);
@@ -272,15 +250,15 @@ public final class Wisps {
         for (W w : W.values()) if (shown(w, t)) out.add(drawn(w, t));
         if (flamingoShown(t)) {
             Vec3 at = flamingo(t), d = at.subtract(flamingo(t - 3));
-            float yaw = t < SURF ? OfrendaBlocking.yawTo(at, at(W.PURPLE, t)) : OfrendaBlocking.yawTo(Vec3.ZERO, d);
-            Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw)).rotateZ((float) (0.07 * Math.sin(t * 0.17))).scale((t < SURF ? 0.075F : 0.11F)).rotateX((float) Math.PI);
+            float yaw = OfrendaBlocking.yawTo(Vec3.ZERO, d);
+            Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw)).rotateZ((float) (0.07 * Math.sin(t * 0.17))).scale(0.11F).rotateX((float) Math.PI);
             out.add(new Drawn("flamingo", at, Puppet.pose("flamingo", root, b -> null, null), Math.max(0.75F, Show.level(at, t)), 0xFFFFFF, 1F));
         }
     }
 
     private static Drawn drawn(W w, float t) {
         Face f = face(w, t);
-        boolean lamp = f == Face.SHUT && t < FLASH4, off = out(w, t);
+        boolean lamp = lantern(w, t), off = false;
         double age = t + 17 * w.ordinal(), sec = age / 20;
         // the mod's own idle: a slow tilt from corner to corner, a bob, the tail
         double rx = 0, rz = 0, y = 0, tail = 1, ry = 0;
@@ -316,10 +294,12 @@ public final class Wisps {
         Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw(w, t))).scale(K / 16F).rotateX((float) Math.PI);
         java.util.Map<String, Matrix4f> bones = new java.util.HashMap<>();
         List<Puppet.Placed> parts = Puppet.pose("wisp_" + w.name().toLowerCase(java.util.Locale.ROOT), root, b -> switch (b) {
+            // a lantern, for now; and then the lantern has eyes
+            case "tail" -> lamp ? Puppet.HIDE : null;
             case "body" -> new Turn((float) frx, (float) fry, (float) frz, 0, (float) fy, 0, 1);
-            case "open", "happy", "shut" -> b.equals(show) ? null : Puppet.HIDE;
-            case "open_eyes", "happy_eyes", "shut_eyes" -> off ? Puppet.HIDE : null;
-            case "mouth" -> open && !off ? new Turn(0, 0, 0, 0, mouthY < 1 ? 0.99F : 0, 0, mouthY < 1 ? 0.55F : 1) : Puppet.HIDE;
+            case "open", "happy", "shut" -> !lamp && b.equals(show) ? null : Puppet.HIDE;
+            case "open_eyes", "happy_eyes", "shut_eyes" -> lamp && (t < LAMP_EYES || !b.equals("open_eyes")) ? Puppet.HIDE : null;
+            case "mouth" -> open && !lamp ? new Turn(0, 0, 0, 0, mouthY < 1 ? 0.99F : 0, 0, mouthY < 1 ? 0.55F : 1) : Puppet.HIDE;
             default -> null;
         }, bones);
         // one body, top and bottom (the user: "they arent 2 arts they are 1 whole part"): the tail stretches from where it hangs on, as the mod's own scale does, and never comes off
@@ -330,7 +310,7 @@ public final class Wisps {
 
     /** How bright its light is on what is round it: a glow in a lit room, the only light there is in the dark. */
     static float light(W w, float t) {
-        if (!shown(w, t) || out(w, t)) return 0;
+        if (!shown(w, t)) return 0;
         float dark = t < DIM ? 0 : 1 - Mth.clamp(Show.house(t), 0, 1);
         return (0.12F + 0.95F * dark) * (0.92F + 0.08F * (float) Math.sin(t * 0.2 + w.ordinal()));
     }

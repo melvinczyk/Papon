@@ -45,16 +45,12 @@ public final class Bubbles {
         wisp(THEYALL + 2, WTALK - 2, blue, "theyall");
         wisp(THEYALL + 2 + WTALK, WTALK - 2, purple, "eventhe");
         wisp(THEYALL + 2 + 2 * WTALK, WTALK + 4, red, "especially");
-        tag(TAG - 4, GROUP - TAG + 4, "franklin", "franklin");
         mob(FARMED, 60, "wither", "farmed", "minecraft:entity.wither.ambient", 0.4F, 1.3F);
         mob(YEAH1, 32, "golem", "yeah1", "legendary_monsters:cloud_golem_ambient", 0.7F, 0.9F);
         mob(YEAH2, 34, "minoshroom", "yeah2", "minecraft:entity.cow.ambient", 0.7F, 0.6F);
         mob(SECS, 56, "wither", "secs", "minecraft:entity.wither.hurt", 0.3F, 1.2F);
+        mob(CUP, 60, "nameless", "cup", "minecraft:entity.iron_golem.repair", 0.5F, 1.4F);
         mob(NETHERITE, 88, "demonlord", "netherite", "minecraft:entity.ravager.ambient", 0.7F, 0.7F);
-        mob(WENT, 58, "demonlord", "went", "minecraft:entity.ravager.ambient", 0.7F, 0.8F);
-        wisp(FLAMINGO, 52, purple, "flamingo");
-        wisp(ISAWIT, 50, green, "isawit");
-        mob(BENEATH, 58, "chariot", "beneath", "minecraft:block.grindstone.use", 0.5F, 0.6F);
         wisp(JUNK + 2, 46, green, "junk1");
         wisp(JUNK + 50, 40, red, "junk2");
         wisp(JUNK + 92, 40, purple, "junk3");
@@ -62,20 +58,13 @@ public final class Bubbles {
         for (Wisps.W w : Wisps.W.values()) wisp(JUNK + 151 + w.ordinal(), 40, w, "junkall");
         mob(STRIKE + 20, 42, "bowlder", "again", "minecraft:entity.iron_golem.repair", 0.8F, 0.7F);
         wisp(CHICKEN4 + 36, 52, green, "junk");
-        wisp(BACK4 + 8, 60, green, "cameback");
         wisp(REMEMBER4 + 2, 44, blue, "firstnight");
         wisp(REMEMBER4 + 46, 44, green, "bestnight");
-        // the ones from the start, by name; and what the four have to say to them
-        for (Ghosts.G g : Ghosts.G.values()) { ALL.add(new Say(BACK4, CHICKEN4 - BACK4, "ghost:" + g, "name." + g.skin, "", 0, 1, 0.95, true)); ALL.add(new Say(MISSED + MISS_T, MISS_T, "ghost:" + g, "name." + g.skin, "", 0, 1, 0.95, true)); }
-        player(MISSED, MISS_T - 2, Band.P.MELVIN, "missed1");
-        player(MISSED + MISS_T, MISS_T - 2, Band.P.ZERO, "missed2");
-        player(MISSED + 2 * MISS_T, MISS_T, Band.P.BLIND, "missed3");
-        wisp(FOUND, 40, purple, "found");
+        // the ones from the start, by name
+        for (Ghosts.G g : Ghosts.G.values()) ALL.add(new Say(BACK4 + 8 + 4 * g.ordinal(), GETUP - 6 - BACK4 - 8 - 4 * g.ordinal(), "ghost:" + g, "name." + g.skin, "", 0, 1, 0.95, true));
         mob(HI, 34, "gerbin", "hi", "realmrpg_demons:chort_idle", 0.5F, 1.2F);
         ALL.add(new Say(JUNKTOO - 16, 34, "player:MELVIN", "wispjunk", "", 0, 1, 0.75, true));
         wisp(JUNKTOO, 56, green, "junktoo");
-        wisp(WHERE4, 52, green, "whereare");
-        wisp(WHERE4 + 58, 60, red, "blinked");
     }
 
     /** Up at a time (a Wisp's fades eight ticks after its last). */
