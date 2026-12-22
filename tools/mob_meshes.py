@@ -130,19 +130,24 @@ class Mob:
         json.dump(self.meta, open(base + '.json', 'w'))
 
     def quads(self, clip, ticks):
-        """The frame nearest `ticks` into `clip` ('idle', 'walk', or one of client/MobActs' own: a loop, or held at its end). An idle's captured stretch is rarely its whole loop: played
+        """How it is `ticks` into `clip` ('idle', 'walk', or one of client/MobActs' own: a loop, or held at its end). An idle's captured stretch is rarely its whole loop: played
         there and back, it never snaps (2026-12-21: Helvar dropped into a lunge and back up every two seconds), without the first frames,
         still on their way from the rest pose; the STANDING ones' idle is a fighting crouch or a heap of bones: their rest pose."""
         frames = self.clips.get(clip) or self.clips['idle']
-        if self.id in STANDING and clip in ('idle', 'walk'):
+        n, u = len(frames), max(0.0, ticks / self.step)
+        if self.id in STANDING and clip in ('idle', 'walk') or n < 2:
             return frames[0]
         if clip in self.hold:
-            return frames[min(max(0, int(round(ticks / self.step))), len(frames) - 1)]
-        if clip == 'idle' and len(frames) > 6:
-            n = len(frames) - 4
-            k = int(round(ticks / self.step)) % (2 * n)
-            return frames[3 + (k if k <= n else 2 * n - k)]
-        return frames[int(round(ticks / self.step)) % len(frames)]
+            pick = lambda k: min(max(0, k), n - 1)
+        elif clip == 'idle' and n > 6:
+            m = n - 4
+            pick = lambda k: 3 + (k % (2 * m) if k % (2 * m) <= m else 2 * m - k % (2 * m))
+        else:
+            pick = lambda k: k % n
+        k = int(math.floor(u + 1e-6))
+        if u - k < 1e-3:
+            return frames[pick(k)]
+        return Between([frames[pick(k + d)] for d in (-1, 0, 1, 2)], u - k)
 
     @staticmethod
     def world(P, at, yaw, k=1.0):
@@ -178,6 +183,63 @@ class Span:
 
     def __iter__(self):
         return (self[k] for k in range(5))
+
+
+class Between:
+    """A mob between two of its recorded frames (2026-12-22, the user: "like they move in 5 fps"): the recording has ten a second, and the nearest was shown. Every vertex goes
+    through the four frames round the moment on a curve (Catmull-Rom); where a frame has other quads than its neighbour (a flame, a part that comes and goes) the nearer one is it."""
+
+    def __init__(self, four, f):
+        self.four, self.f, self.near = four, f, four[1 if f < 0.5 else 2]
+
+    def at(self, field):
+        return self.near.at(field)
+
+    def box(self):
+        (a, b), (c, d) = self.four[1].box(), self.four[2].box()
+        return np.minimum(a, c), np.maximum(b, d)
+
+    def __len__(self):
+        return 5
+
+    def __iter__(self):
+        four, f, near = self.four, self.f, self.near
+        P, UV, tid, C, mode = near
+        P, C = np.array(P), np.array(C)
+        runs = [{r[0]: r for r in alike(near, g)} for g in four]
+        for kind, a, b, _, _ in alike(near, near):
+            q = [four[i][0][runs[i][kind][3]:runs[i][kind][4]] if kind in runs[i] else None for i in range(4)]
+            if q[1] is None or q[2] is None:
+                continue
+            A, B, Cc, D = q[1] if q[0] is None else q[0], q[1], q[2], q[2] if q[3] is None else q[3]
+            P[a:b] = B + 0.5 * f * ((Cc - A) + f * ((2 * A - 5 * B + 4 * Cc - D) + f * (3 * (B - Cc) + D - A)))
+            u, v = four[1][3][runs[1][kind][3]:runs[1][kind][4]], four[2][3][runs[2][kind][3]:runs[2][kind][4]]
+            C[a:b] = u + (v - u) * f
+        return iter((P, UV, tid, C, mode))
+
+
+def kinds(s):
+    """A frame's quads by what they are: {(kind, texture): (from, to)}, each a run (they are kept in the order they are drawn)."""
+    seen = s.mob.__dict__.setdefault('runs', {})
+    if s.a not in seen:
+        k = s.at('M') * 1000 + s.at('T')
+        cut = [0, *(np.flatnonzero(np.diff(k)) + 1).tolist(), len(k)] if len(k) else [0]
+        out, n = {}, {}
+        for a, b in zip(cut, cut[1:]):
+            n[k[a]] = n.get(k[a], 0) + 1
+            out[(int(k[a]), n[k[a]])] = (a, b)
+        seen[s.a] = out
+    return seen[s.a]
+
+
+def alike(a, b):
+    """What is the same in two frames: (kind, from, to, from there, to there) of every run of quads that is as long in both, gone no further than a limb does in a tenth of a second."""
+    seen, k = a.mob.__dict__.setdefault('alike', {}), (a.a, b.a)
+    if k not in seen:
+        x, y, far = kinds(a), kinds(b), max(1.5, 0.6 * a.mob.height)
+        seen[k] = [(n, *r, *y[n]) for n, r in x.items() if n in y and r[1] - r[0] == y[n][1] - y[n][0]
+                   and (a is b or np.abs(a.at('P')[r[0]:r[1]] - b.at('P')[y[n][0]:y[n][1]]).max() < far)]
+    return seen[k]
 
 
 def shade(P):
