@@ -144,6 +144,20 @@ public final class OfrendaFx {
         if (Show.playing(t) && !Show.dark(t)) for (int i = 0; i < 10; i++) g.add(glow(new Vec3(-0.5 + i * 3, FLOOR + 2.1, 600.1), 0.8F, SPOTLIGHT, 0.2F));
         // the way they come in: the floor thrown up round the drums, the stage's dust under Zero, sparks off Blind's knees
         puffs(g, t - IN_MEX, Band.KIT, 1.9, 1);
+        // Mex's ring, flame and frost: its own light round it, sparks thrown off its rim, a flash as it goes up
+        Vec3 ring = Band.ringAt(t);
+        if (ring != null) {
+            float[] flame = {1.0F, 0.5F, 0.16F}, frost = {0.35F, 0.72F, 1.0F};
+            double a = Math.toRadians(t * 3.2);
+            float live = 0.85F + 0.15F * (float) Math.sin(t * 0.9);
+            for (int i = 0; i < 2; i++) g.add(glow(ring.add((i == 0 ? 0.42 : -0.42) * Math.cos(a), (i == 0 ? 0.42 : -0.42) * Math.sin(a), 0.1), 1.15F, i == 0 ? flame : frost, 0.34F * live));
+            for (int i = 0; i < 14; i++) {
+                float s = (t * 0.045F + rnd(i, 61)) % 1;
+                double b = a + i * Math.PI * 2 / 14, r = 0.72 + 0.65 * s;
+                g.add(glow(ring.add(Math.cos(b) * r, Math.sin(b) * r + 0.25 * s, 0), 0.11F * (1 - s) + 0.03F, i % 2 == 0 ? flame : frost, 0.9F * (1 - s)));
+            }
+            glint(q, g, t - IN_MEX, ring, 1.1F, PALE, eye);
+        }
         puffs(g, t - IN_ZERO, new Vec3(8.4, FLOOR + 2, 603.4), 1.6, 2);
         float slide = t - (IN_BLIND - 22);
         if (slide >= 0 && slide < 34) for (int i = 0; i < 40; i++) {
