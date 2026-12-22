@@ -389,7 +389,8 @@ public final class OfrendaScript {
     }
 
     private static void render(SceneCtx c, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
-        float time = c.time(partial);
+        // from the flash on, the picture: everybody at that one instant
+        float time = held(c.time(partial));
         cast();
         int lit = Actor.light(FinaleSet.ALTAR.add(0, 0, 1));
         prop(pose, buffers, cam, "altar", OfrendaFx.flames(time) > 0.5F ? "blue" : "", FinaleSet.ALTAR, 0, 0, 0, 1F, lit, 1F);

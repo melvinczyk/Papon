@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""The finale's bosses (docs/FINALE.md §13): NEW lines only, never a recording from the game (the user, 2026-12-21), each cloned in the
-boss's own Groid World voice from that voice's shipped lines (GroidCinematics/GroidWorld: they already carry its pitch and its hall, so
-the takes get only a level), on Modal (tools/voice_modal.py, one container).
+"""The finale's bosses (docs/FINALE_HANDOFF.md §0, note 14): NEW lines only, never a recording from the game (the user, 2026-12-21), each
+in the boss's own Groid World voice, on Modal (tools/voice_modal.py, one container). (2026-12-22, the user: "for all of the spoken
+bosses, get rid of their sfx like reverb or delay and stuff, just have them talk") No effect is put on any of them, and none is cloned:
 
-  python3.11 tools/gen_cast_voice.py [--takes a,b] [--build a,b]     (no names: every line; both steps by default)
+  clone  the voice from lines Groid World ships without treatment (Azazel; Helvar's v_, w_, g_; the Paladin's f_), or, where every shipped
+         line has a hall on it (UNROOM), from those lines with the hall taken off again: Groid World adds a known impulse response
+         (gen_voice.impulse_sr), so it is divided back out (unroom), and what is left in the pauses is turned down (hush). The cleaned
+         files stay in tools/.cache/cast_voice/refs/.
+  design the Obliterator: Groid World's description of his voice, spoken plainly, with none of its vocoder, echo or hall.
+  say    the Harbinger: macOS Zarvox at the pitch he has in the game, set by the synthesizer itself.
+
+  python3.11 tools/gen_cast_voice.py --takes all|a,b [--papon c,d]   TAKES takes of these lines (and of Papon's own: gen_boss_voice),
+                                                                     in one container; --more adds to the takes there are
+  python3.11 tools/gen_cast_voice.py --build all|a,b                 from the cached takes
       -> sounds/voice/cast/<line>.ogg, voice/cast.json {line: seconds}, sounds.json voice.cast.<line>, lang speech.papon.cast.<line>
+  python3.11 tools/gen_cast_voice.py --prune                         takes out every built line that is no longer in LINES
+  python3.11 tools/gen_cast_voice.py --refs                          only the cleaned references (no GPU)
 
 The clone stops inside its last syllable, so every line is spoken with " Hmm." after it and cut in the quiet before it (Groid World's
 cut_pad). GROID_WORLD points at the GroidWorld folder when it is not beside this repo.
 """
 import argparse
+import glob
 import io
 import json
 import os
@@ -22,103 +34,223 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
 GROID = os.environ.get('GROID_WORLD', os.path.join(ROOT, '../GroidCinematics/GroidWorld'))
 CACHE = os.path.join(ROOT, 'tools/.cache/cast_voice')
-PAD, TAKES, LUFS = ' Hmm.', 10, -17.0
-# line: (boss, text, how, the shipped lines cloned from)
+PAD, TAKES, LUFS = ' Hmm.', 4, -17.0
+# line: (boss, text, how it is said; for the synthesizer, the text as it is given it)
 LINES = {
+    'orion_seat': ('paladin', 'Is this seat taken?',
+        'Say it as a weary old knight with two drinks in his hands, stopping at the table of the man who once cursed him: calm, dry, kind, a small smile in it.'),
+    'helvar_apology': ('helvar', 'I owe you an apology.',
+        'Say it as a grave, proud old clerk to a man he wronged long ago: slow, stiff, quiet, very hard for him to say, and sincere.'),
+    'orion_drink': ('paladin', 'You owe me a drink.',
+        'Say it as a weary old knight forgiving someone over a table: warm, dry, amused, easy.'),
+    'enforcer_yeah': ('hadean', 'Yeah.',
+        'Say it as a gigantic guard at a support group, finally admitting it: low, small, sad, a sigh in it.'),
+    'harbinger_laser': ('harbinger', 'Nice laser.',
+        '[[rate 130]] [[emph +]] nice laser.'),
+    'obliterator_bombs': ('obliterator', 'Thank you. Cool bombs.',
+        'Completely sincere: a flat, courteous thank you, a pause, then a compliment from one machine to another.'),
+    'harbinger_cup': ('harbinger', 'That IS impressive.',
+        '[[rate 140]] That [[emph +]] is [[slnc 60]] impressive.'),
+    'harbinger_scan': ('harbinger', 'Scanning. Threat level: maximum.',
+        '[[rate 195]] Scanning. [[slnc 250]] Threat level: [[slnc 120]] maximum.'),
+    'helvar_lamp': ('helvar', 'Was that lamp always there?',
+        'Say it as a grave, precise clerk who has just looked up from his ledger: slow, flat, suspicious, a small rising question at the end.'),
+    'azazel_like': ('azazel', 'I actually like this song.',
+        'Say it as an ancient, proud god standing in the middle of a dancing crowd, who has just noticed that he is enjoying himself: sincere, soft, unhurried, a little surprised at himself, no mockery at all.'),
+    'paimon_notbad': ('paimon', "Yeah. It's not too bad.",
+        'Say it as a grand old guardian standing beside his master at a concert and conceding a point: flat, dry, casual, a short nod in the voice, a pause after the first word.'),
+    'enforcer_three': ('hadean', 'Best of three?',
+        'Say it as a gigantic guard sitting in the pieces of a table after losing an arm wrestle: wounded dignity, hopeful, a rising question.'),
     'ignis_changed': ('ignis', "You haven't changed, have you?",
-                      'Speak as an old king of fire greeting a former enemy at a bar: vast, deep and slow, but warm and amused, a low chuckle '
-                      'behind the words, no menace at all, the last words a fond, rising question.', ('b_idle2', 'death_quiet', 'b_kill3')),
+        'Speak as an old king of fire greeting a former enemy at a bar: vast, deep and slow, but warm and amused, a low chuckle behind the words, no menace at all, the last words a fond, rising question.'),
     'ignis_laugh': ('ignis', 'Ha! Ha, ha, ha, ha!',
-                    'Laugh out loud as a huge old king of fire at a bar with an old friend: a deep, booming, delighted belly laugh, warm, rolling '
-                    'on and on, no menace.', ('b_idle2', 'b_kill3', 'b_kill1')),
-    'helvar_noted': ('helvar', 'Noted.', 'Say it as a grave, precise clerk who has just won an arm wrestle and is writing it down: flat, dry, '
-                     'satisfied, no emotion at all.', ('hold', 'entered', 'farmer')),
-    'enforcer_benchmark': ('hadean', 'I am the benchmark.', 'Say it as a gigantic armoured guard working the height chart at a fairground, with complete dignity: deep, slow, '
-                           'immensely serious and quietly proud of the job.', ('wake_broke', 'wake_held', 'wake_hold')),
-    'enforcer_yeah': ('hadean', 'Yeah.', 'Say it as a gigantic guard at a support group, finally admitting it: low, small, sad, a sigh in it.',
-                      ('end_weight', 'wake_kept', 'wake_hold')),
-    'helvar_lamp': ('helvar', 'Was that lamp always there?', 'Say it as a grave, precise clerk who has just looked up from his ledger: slow, flat, suspicious, '
-                    'a small rising question at the end.', ('hold', 'entered', 'farmer')),
-    'helvar_eight': ('helvar', 'I got him eight times. In three minutes.', 'Say it as a grave clerk boasting to the person beside him, enormously pleased and trying not to show it: '
-                     'dry, slow, savouring every word.', ('hold', 'entered', 'farmer')),
-    'azazel_like': ('azazel', 'I actually like this song.', 'Say it as an ancient proud god caught tapping his foot: low, reluctant, a little embarrassed, honest.',
-                    ('b_idle1', 'b_idle3', 'b_hurt3')),
-    'paimon_pass': ('paimon', 'None shall pass.', 'Say it as a grand undying guardian who has just been knocked to dust by a bottle cork and is pretending it did not happen: '
-                    'stiff, wounded dignity, slow.', ('a_come', 's_name', 'r_shadow')),
-    'scylla_shh': ('scylla', 'Shh. It is sleeping.', 'Whisper it, urgently and softly, as someone who has just got a very large baby to sleep.', ('end_sea', 'wake_paid', 'deep_no')),
-    'maledictus_banger': ('maledictus', 'Banger.', 'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.',
-                          ('b_hurt2', 'b_idle1', 'mal_cold')),
-    # (2026-12-22, the user: "more bosses with voice lines because its more fun", "have them all reunite, like the scene with papon and ignis")
-    'orion_seat': ('paladin', 'Is this seat taken?', 'Say it as a weary old knight with two drinks in his hands, stopping at the table of the man who once cursed him: calm, dry, kind, a small smile in it.',
-                   ('o_warden', 'f_thanks', 'f_rest')),
-    'helvar_apology': ('helvar', 'I owe you an apology.', 'Say it as a grave, proud old clerk to a man he wronged long ago: slow, stiff, quiet, very hard for him to say, and sincere.', ('hold', 'entered', 'farmer')),
-    'orion_drink': ('paladin', 'You owe me a drink.', 'Say it as a weary old knight forgiving someone over a table: warm, dry, amused, easy.', ('o_warden', 'f_thanks', 'f_rest')),
-    'helvar_nine': ('helvar', 'Nine. I counted.', 'Say it as a grave clerk raising his glass to an old opponent across a room: dry, slow, respectful, quietly fond.', ('hold', 'entered', 'farmer')),
-    'maledictus_buried': ('maledictus', 'I buried him twice. He came back.', 'Say it as a frozen ancient warrior telling the person beside him about an old rival on the stage: deep, solemn, impressed, fond.',
-                          ('b_hurt2', 'b_idle1', 'mal_cold')),
-    'enforcer_three': ('hadean', 'Best of three?', 'Say it as a gigantic guard lying flat on his face in a broken table after losing an arm wrestle: muffled dignity, hopeful, a rising question.',
-                       ('wake_broke', 'wake_held', 'wake_hold')),
-    'enforcer_gate': ('hadean', 'My king. The gate held.', 'Say it as a loyal old guard who has finally found his king again after ten thousand years: low, deep, full of feeling, close to tears, proud.',
-                      ('wake_king', 'end_gate', 'wake_oath')),
-    'ignis_doubt': ('ignis', 'I never doubted it, old friend.', 'Say it as an old king of fire to his most loyal guard after ten thousand years apart: deep, very warm, gentle, moved.', ('b_idle2', 'death_quiet', 'b_kill3')),
-    'ignis_box': ('ignis', 'And YOU. You locked me in a box.', 'Say it as an old king of fire at a party turning to the man who once imprisoned him: deep, slow, mock stern, amused underneath.', ('b_idle2', 'death_quiet', 'b_kill3')),
-    'helvar_box': ('helvar', 'It was a very good box.', 'Say it as a grave, precise clerk defending his work to the king he once imprisoned: small pause, dry, awkward, completely serious.', ('hold', 'entered', 'farmer')),
-    'harbinger_scan': ('harbinger', 'Scanning. Threat level: maximum.', 'A war machine reading out what it sees: flat, metallic, commanding, precise.', ('scan', 'threat', 'annihilate')),
-    'obliterator_hug': ('obliterator', "Would you like a hug?", 'A vast, terrifying machine asking another machine for a hug: slow, very deep, shy, a small rising question.', ('free_see', 'free_mark', 'door_doom')),
-    'helvar_again': ('helvar', 'Not these two again.', 'Say it as a grave, tired clerk whose evening has been interrupted: flat, weary, '
-                     'unimpressed, slow, a sigh in the voice.', ('hold', 'entered', 'farmer')),
-    'helvar_paid': ('helvar', 'Paid in full.', 'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he '
-                    'would never admit to.', ('hold', 'entered', 'farmer')),
-    'harbinger_smile': ('harbinger', 'Hold still. Smile.', 'A war machine taking a photograph: flat, metallic, commanding, two short orders.',
-                        ('scan', 'threat', 'annihilate')),
-    'obliterator_ready': ('obliterator', 'Ready or not. Here I come.', 'A vast machine playing hide and seek with complete seriousness: slow, deep, '
-                          'cold, each word a verdict.', ('free_see', 'free_mark', 'door_doom')),
+        'Laugh out loud as a huge old king of fire at a bar with an old friend: a deep, booming, delighted belly laugh, warm, rolling on and on, no menace.'),
+    'ignis_doubt': ('ignis', 'I never doubted it, old friend.',
+        'Say it as an old king of fire to his most loyal guard after ten thousand years apart: deep, very warm, gentle, moved.'),
+    'enforcer_gate': ('hadean', 'My king. The gate held.',
+        'Say it as a loyal old guard who has finally found his king again after ten thousand years: low, deep, full of feeling, close to tears, proud.'),
+    'ignis_box': ('ignis', 'And YOU. You locked me in a box.',
+        'Say it as an old king of fire at a party turning to the man who once imprisoned him: deep, slow, mock stern, amused underneath.'),
+    'helvar_box': ('helvar', 'It was a very good box.',
+        'Say it as a grave, precise clerk defending his work to the king he once imprisoned: small pause, dry, awkward, completely serious.'),
+    'maledictus_banger': ('maledictus', 'Banger.',
+        'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.'),
+    'helvar_paid': ('helvar', 'Paid in full.',
+        'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he would never admit to.'),
+    'harbinger_smile': ('harbinger', 'Hold still. Smile.',
+        '[[rate 170]] [[emph +]] Hold. [[slnc 60]] Still. [[slnc 300]] Smile.'),
 }
+# the bubble's text where it is not the line's
+SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.'}
+# takes chosen over the automatic pick: line -> take
+PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
+# (line, take): where it is cut, in seconds, when Whisper's word times are too far off to find the quiet before the pad
+CUT = {('helvar_apology', 6): 2.30}
+# what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
+SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!'}
+# each voice's speaking pitch (Hz, the median of its references): a take pitched well over it is another man
+HZ = {'maledictus': 120, 'azazel': 102, 'helvar': 93, 'paladin': 103, 'ignis': 74, 'hadean': 91, 'paimon': 69, 'obliterator': 66}
+
+# boss: the shipped lines his voice is cloned from
+REFS = {
+    'azazel': ('tend', 'took', 'keep', 'b_idle1'), 'helvar': ('w_page', 'w_wisps', 'g_near', 'w_allow'),
+    'paladin': ('f_thanks', 'f_rest', 'f_name', 'f_knights'), 'ignis': ('b_idle2', 'b_low2', 'b_kill1'),
+    'maledictus': ('mal_cold', 'mal_notyou', 'b_kill1', 'mal_end1'), 'hadean': ('wake_sanctum', 'wake_nights', 'end_gate'),
+    'paimon': ('s_call', 's_name', 'p_gear'), 'obliterator': ('free_thanks', 'free_see'),
+}
+UNROOM = {'ignis', 'maledictus', 'hadean', 'paimon'}
+HALL = {'ignis', 'hadean'}                # and their first recordings were made in a hall of their own: its tail comes off too (untail)
+SAY, DESIGN = {'harbinger': ('Zarvox', 215, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
 
 
-def reference(boss, lines, text_of):
-    parts, sr = [], None
-    for l in lines:
-        y, sr = sf.read(os.path.join(GROID, 'src/main/resources/assets/groidcinematics/sounds/voice', boss, l + '.ogg'), dtype='float32')
-        y = y.mean(1) if y.ndim > 1 else y
-        parts += [y, np.zeros(int(0.35 * sr), np.float32)]
+def unroom(y, sr, v, G):
+    """A line of Groid World's without its hall: treat_clone mixes (1 - wet) of the voice with wet of it through impulse_sr, brought to the
+    voice's peak, then limits softly. The limit is undone, the reverb's gain found by iteration, and the mix divided out."""
+    top, knee = v['ceiling'], 0.8 * v['ceiling']
+    a = np.abs(y)
+    y = np.where(a > knee, np.sign(y) * (knee + (top - knee) * np.arctanh(np.clip((a - knee) / (top - knee), 0, 0.995))), y)
+    seconds, wet = v['room']
+    n = len(y)
+    size = 1 << int(np.ceil(np.log2(4 * n)))
+    Y, room = np.fft.rfft(y, size), np.fft.rfft(G.impulse_sr(seconds, sr), size)
+    x = y
+    for _ in range(30):
+        rev = np.fft.irfft(np.fft.rfft(x, size) * room, size)[:n]
+        x = np.fft.irfft(Y / (1 - wet + wet * np.abs(x).max() / np.abs(rev).max() * room), size)[:n]
+    return x[:n - int(seconds * sr)]
+
+
+def untail(y, sr, t60=0.7, ahead=0.05):
+    """The late tail of an unknown hall, taken off by spectral subtraction: in every band what rang 50 ms ago is still there, 60 dB down in
+    t60 seconds; that much is subtracted (never more than 18 dB of anything)."""
+    from scipy.signal import istft, stft
+    size, hop = 768, 192
+    X = stft(y, sr, nperseg=size, noverlap=size - hop)[2]
+    power = np.abs(X) ** 2
+    smooth = power.copy()
+    for i in range(1, power.shape[1]):
+        smooth[:, i] = 0.6 * smooth[:, i - 1] + 0.4 * power[:, i]
+    d = max(1, int(ahead * sr / hop))
+    rings = np.zeros_like(power)
+    rings[:, d:] = np.exp(-13.8 * ahead / t60) * smooth[:, :-d]
+    for i in range(1, power.shape[1]):
+        rings[:, i] = np.maximum(rings[:, i], rings[:, i - 1] * np.exp(-13.8 * hop / sr / t60) * 0.98)
+    gain = np.sqrt(np.maximum(1 - 0.77 * rings / (power + 1e-14), 0.12 ** 2))
+    return istft(X * gain, sr, nperseg=size, noverlap=size - hop)[1][:len(y)]
+
+
+def hush(y, sr, floor=-28.0):
+    """What is left of a room in the pauses, turned down (and the ends trimmed): two dB for each dB a moment is under `floor` below the loud ones."""
+    h = int(0.02 * sr)
+    db = 20 * np.log10(np.sqrt(np.convolve(y * y, np.ones(h) / h, mode='same')) + 1e-9)
+    db -= np.percentile(db, 95)
+    gain = np.clip(2.0 * (db - floor), -40, 0)
+    s = int(0.03 * sr)
+    out = y * 10 ** (np.convolve(gain, np.ones(s) / s, mode='same') / 20)
+    voiced = np.where(db > floor)[0]
+    out = out[max(0, voiced[0] - int(0.05 * sr)):voiced[-1] + int(0.12 * sr)]
+    f = int(0.02 * sr)
+    out[:f] *= np.linspace(0, 1, f)
+    out[-f:] *= np.linspace(1, 0, f)
+    return out
+
+
+def shipped(boss, line):
+    y, sr = sf.read(os.path.join(GROID, 'src/main/resources/assets/groidcinematics/sounds/voice', boss, line + '.ogg'), dtype='float64')
+    return (y.mean(1) if y.ndim > 1 else y), sr
+
+
+def wav(parts, sr):
     buf = io.BytesIO()
     sf.write(buf, np.concatenate(parts), sr, format='WAV', subtype='PCM_16')
-    return [buf.getvalue(), ' '.join(text_of[boss][l] for l in lines)]
+    return buf.getvalue()
 
 
-def hall(y, sr, seconds=1.6, wet=0.22):
-    """The hall let ring out: cutting the pad off cuts his echo dead with it, so a tail of the same kind of room is put back."""
-    n = int(seconds * sr)
-    rng = np.random.default_rng(7)
-    ir = rng.normal(size=n) * np.exp(-5.5 * np.arange(n) / n)
-    ir = np.convolve(ir, np.ones(9) / 9, mode='same')                     # a dark stone room: no hiss in the tail
-    ir /= np.sqrt((ir ** 2).sum())
-    dry = np.concatenate([y, np.zeros(n)])
-    size = len(dry) + n
-    out = dry + wet * np.fft.irfft(np.fft.rfft(dry, size) * np.fft.rfft(ir, size), size)[:len(dry)]
-    f = int(0.5 * n)
-    out[-f:] *= np.linspace(1, 0, f) ** 2
-    return out.astype(np.float32)
+def reference(boss, G):
+    """[wav bytes, transcript]: his lines strung together with a breath between them, dry."""
+    parts, sr = [], None
+    os.makedirs(os.path.join(CACHE, 'refs'), exist_ok=True)
+    for l in REFS[boss]:
+        y, sr = shipped(boss, l)
+        if boss in UNROOM:
+            y = unroom(y, sr, G.VOICES[boss], G)
+            y = hush(untail(y, sr), sr, -26.0) if boss in HALL else hush(y, sr)
+            if (boss, l) == ('ignis', 'b_low2'):
+                y = G.cut_lead_burst(y, sr, most=0.9)              # a grunt before the words
+        y = y / np.abs(y).max() * 0.7
+        sf.write(os.path.join(CACHE, 'refs', '%s_%s.wav' % (boss, l)), y, sr, subtype='PCM_16')
+        parts += [y, np.zeros(int(0.35 * sr))]
+    return [wav(parts, sr), ' '.join(G.LINES[boss][l] for l in REFS[boss])]
 
 
-def take(names, G):
-    import modal
-    import voice_modal
-    refs = {n: reference(LINES[n][0], LINES[n][3], G.LINES) for n in names}
-    batch = [{'id': n, 'text': LINES[n][1] + PAD, 'ref': n, 'instruct': LINES[n][2], 'gen': {'temperature': 0.9, 'max_new_tokens': 400}} for n in names]
-    with modal.enable_output(), voice_modal.app.run():
-        done = voice_modal.clone.remote(refs, batch, TAKES)
-    for n, takes in done.items():
+def batch_of(names, G, more):
+    batch, have = [], {}
+    for n in names:
+        boss, text, how = LINES[n]
+        path = os.path.join(CACHE, n, 'takes.json')
+        have[n] = json.load(open(path)) if more and os.path.exists(path) else []
+        b = {'id': n, 'text': SPOKEN.get(n, text) + PAD, 'ref': boss, 'instruct': how, 'seed0': len(have[n]), 'gen': {'temperature': 0.9, 'max_new_tokens': 400}}
+        if boss in DESIGN:
+            b.update(design=True, instruct=G.MACHINE.replace('resonant and metallic', 'close and dry, no echo') + how, gen={'temperature': 0.85})
+        batch.append(b)
+    return batch, have
+
+
+def keep(done, have):
+    for n in have:
         d = os.path.join(CACHE, n)
         os.makedirs(d, exist_ok=True)
-        for k, t in enumerate(takes):
-            open(os.path.join(d, '%d.wav' % k), 'wb').write(t.pop('wav'))
-        json.dump(takes, open(os.path.join(d, 'takes.json'), 'w'), indent=1)
+        if not have[n]:
+            for old in glob.glob(os.path.join(d, '*.wav')):
+                os.remove(old)
+        for k, t in enumerate(done[n], start=len(have[n])):
+            with open(os.path.join(d, '%d.wav' % k), 'wb') as f:
+                f.write(t.pop('wav'))
+            have[n].append(t)
+        json.dump(have[n], open(os.path.join(d, 'takes.json'), 'w'), indent=1)
 
 
-# lines whose voice rings on into the pad: no silence between them, but a clear low (rung)
-RINGS = {'ignis_doubt', 'obliterator_hug'}
+def checked(names):
+    """Recordings for Whisper and the speaker comparison: these built lines (Papon's too), and the bosses' shipped lines as they are."""
+    clips = {}
+    for n in names:
+        if os.path.exists(n):
+            with open(n, 'rb') as f:
+                clips[os.path.basename(n)] = f.read()
+            continue
+        with open(os.path.join(ASSETS, 'sounds/voice', 'cast' if n in LINES else 'boss2', n + '.ogg'), 'rb') as f:
+            clips[n] = f.read()
+    for boss, lines in REFS.items():
+        parts = [shipped(boss, l) for l in lines]
+        clips['shipped:' + boss] = wav([y / np.abs(y).max() * 0.7 for y, _ in parts], parts[0][1])
+    return clips
+
+
+def take(names, G, papon=(), more=False, clips=None, loud=()):
+    """Every line in one container: the bosses', and Papon's (half his takes from each of his two references). clips: {id: audio bytes}
+    heard and compared with every reference; written to tools/.cache/cast_voice/clips.json."""
+    import modal
+    import voice_modal
+    names = [n for n in names if LINES[n][0] not in SAY]
+    batch, have = batch_of(names, G, more)
+    refs = {b: reference(b, G) for b in (REFS if clips else {LINES[n][0] for n in names})}
+    if papon:
+        import gen_boss_voice as P
+        meta, his, lines = P.batch_of(papon, more, loud)
+        batch += [dict(b, takes=TAKES // 2) for b in lines]
+    if papon or clips:
+        import gen_boss_voice as P
+        refs.update(P.references())
+        if loud:
+            refs['loud'] = P.loud_reference()
+    with modal.enable_output(), voice_modal.app.run():
+        done = voice_modal.clone.remote(refs, batch, TAKES, clips)
+    if clips:
+        json.dump(done.pop('#clips'), open(os.path.join(CACHE, 'clips.json'), 'w'), indent=1)
+    keep({n: done.pop(n) for n in names}, have)
+    if papon:
+        os.makedirs(os.path.join(P.CACHE, 'takes'), exist_ok=True)
+        P.keep(done, meta, his)
 
 
 def rung(y, sr, words, n):
@@ -140,54 +272,138 @@ def rung(y, sr, words, n):
     return out
 
 
+def spoken(n, G):
+    """The Harbinger, as the synthesizer says it."""
+    voice, rate, pitch = SAY[LINES[n][0]]
+    path = os.path.join(CACHE, n + '.wav')
+    os.makedirs(CACHE, exist_ok=True)
+    G.tts_say('[[pbas %d]] %s' % (pitch, LINES[n][2]), voice, rate, path)
+    y, sr = sf.read(path, dtype='float32')
+    import librosa
+    return librosa.resample(y, orig_sr=sr, target_sr=24000), 24000
+
+
+def pitch(y, sr):
+    """The median pitch of a take, Hz; 0 where the voice is too hoarse to have one."""
+    import librosa
+    f0 = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=12000), fmin=45, fmax=400, sr=12000, frame_length=1024, hop_length=240)[0]
+    f0 = f0[~np.isnan(f0)]
+    return float(np.median(f0)) if len(f0) > 8 else 0.0
+
+
+def best_take(n, G):
+    want = G.norm_words(LINES[n][1])
+    best = None
+    path = os.path.join(CACHE, n, 'takes.json')
+    takes = json.load(open(path))
+    for k, t in enumerate(takes):
+        y, sr = sf.read(os.path.join(CACHE, n, '%d.wav' % k), dtype='float32')
+        heard = G.norm_words(t['heard'])[:len(want)]
+        if n.endswith('_laugh'):                              # a laugh has no words to match: every one heard with a "ha" in it, up to the pad's
+            heard = []
+            for w in G.norm_words(' '.join(w[0] for w in t['words'])):
+                if 'ha' not in w and 'ah' not in w:
+                    break
+                heard.append(w)
+            want = heard if ''.join(heard).count('ha') >= 3 else ['ha'] * 3
+        cut, how = G.cut_pad(y, sr, t['words'], len(want)), 'ok'
+        if (n, k) in CUT:
+            cut, how = y[:int(CUT[n, k] * sr)].copy(), 'hand'
+            cut[-int(0.06 * sr):] *= np.linspace(1, 0, int(0.06 * sr)) ** 2
+        elif cut is None:
+            cut, how = rung(y, sr, t['words'], len(want)), 'rung'
+        good = heard == want and cut is not None
+        if good and 'hz' not in t:
+            t['hz'] = pitch(cut, sr)
+        high = max(0.0, 12 * np.log2(t['hz'] / HZ[LINES[n][0]]) - 4) if t.get('hz') and LINES[n][0] in HZ else 0.0
+        print('%s %d sim %.3f conf %.2f %3d Hz %.2f s %s | %s' % (n, k, t['sim'] or 0, t['conf'], t.get('hz', 0), len(y if cut is None else cut) / sr, how if good else 'cut' if heard == want else 'words', t['heard']))
+        score = t['sim'] + 0.15 * t['conf'] - (0.02 if how == 'rung' else 0) - 0.015 * high
+        if PICKED.get(n) == k:
+            score += 9
+        if good and (best is None or score > best[0]):
+            best = (score, k, cut, sr)
+    json.dump(takes, open(path, 'w'), indent=1)
+    return best
+
+
 def build(names, G):
     path = os.path.join(ASSETS, 'voice/cast.json')
     lengths = json.load(open(path)) if os.path.exists(path) else {}
-    sys.path.insert(0, os.path.join(ROOT, 'tools'))
     from geo_util import read_sounds, write_sounds
     sounds = read_sounds()
+    lang_path = os.path.join(ASSETS, 'lang/en_us.json')
+    lang = json.load(open(lang_path, encoding='utf-8'))
+    missing = []
     for n in names:
-        boss, text = LINES[n][:2]
-        want = G.norm_words(text)
-        best = None
-        for k, t in enumerate(json.load(open(os.path.join(CACHE, n, 'takes.json')))):
-            y, sr = sf.read(os.path.join(CACHE, n, '%d.wav' % k), dtype='float32')
-            heard = G.norm_words(t['heard'])[:len(want)]
-            if n.endswith('_laugh'):                              # a laugh has no words to match: every "ha" heard, up to the pad's "hmm"
-                heard = [w for w in G.norm_words(t['heard']) if w in ('ha', 'haha', 'ah')]
-                want = heard if len(heard) >= 3 else ['ha'] * 3
-            cut = G.cut_pad(y, sr, t['words'], len(want))
-            if cut is None and n in RINGS:
-                cut = rung(y, sr, t['words'], len(want))
-            good = heard == want and cut is not None
-            print('%s %d sim %.3f conf %.2f %s | %s' % (n, k, t['sim'] or 0, t['conf'], 'ok' if good else 'cut' if heard == want else 'words', t['heard']))
-            if good and (best is None or t['sim'] + 0.15 * t['conf'] > best[0]):
-                best = (t['sim'] + 0.15 * t['conf'], k, cut, sr)
-        if best is None:
-            raise SystemExit(n + ': no usable take')
-        _, k, y, sr = best
-        y = G.trim(G.ring_out(y, sr), sr)
+        if LINES[n][0] in SAY:
+            y, sr = spoken(n, G)
+            k = 'say'
+        else:
+            best = best_take(n, G)
+            if best is None:
+                missing.append(n)
+                continue
+            _, k, y, sr = best
+        y = G.trim(y, sr)
         said = G.speech_ticks_sr(y, sr) / 20
-        y = G.loud(hall(y, sr), sr, LUFS)
-        out = os.path.join(ASSETS, 'sounds/voice/cast', n + '.ogg')
-        sf.write(out, y, sr, format='OGG', subtype='VORBIS')
+        y = G.loud(y, sr, LUFS)
+        sf.write(os.path.join(ASSETS, 'sounds/voice/cast', n + '.ogg'), y, sr, format='OGG', subtype='VORBIS')
         lengths[n] = round(said, 2)
         sounds['voice.cast.' + n] = {'sounds': [{'name': 'papon:voice/cast/' + n}]}
-        print('%s: take %d, %.2f s' % (n, k, lengths[n]))
+        lang.setdefault('speech.papon.cast.' + n, SUBTITLES.get(n, LINES[n][1]))
+        print('%s: take %s, %.2f s' % (n, k, lengths[n]))
     json.dump(lengths, open(path, 'w'), separators=(',', ':'), sort_keys=True)
     write_sounds(sounds)
+    write_lang(lang_path, lang)
+    if missing:
+        raise SystemExit('no usable take: ' + ','.join(missing))
+
+
+def write_lang(path, lang):
+    with open(path, 'w', newline='\n', encoding='utf-8') as f:
+        json.dump(lang, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+
+
+def prune():
+    from geo_util import read_sounds, write_sounds
+    path, lang_path = os.path.join(ASSETS, 'voice/cast.json'), os.path.join(ASSETS, 'lang/en_us.json')
+    lengths, sounds, lang = json.load(open(path)), read_sounds(), json.load(open(lang_path, encoding='utf-8'))
+    for n in [n for n in lengths if n not in LINES]:
+        print('gone:', n)
+        os.remove(os.path.join(ASSETS, 'sounds/voice/cast', n + '.ogg'))
+        del lengths[n]
+        sounds.pop('voice.cast.' + n, None)
+        lang.pop('speech.papon.cast.' + n, None)
+    json.dump(lengths, open(path, 'w'), separators=(',', ':'), sort_keys=True)
+    write_sounds(sounds)
+    write_lang(lang_path, lang)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--takes')
     ap.add_argument('--build')
+    ap.add_argument('--papon', default='')
+    ap.add_argument('--loud', default='', help='which of --papon are roared: cloned from his loudest lines')
+    ap.add_argument('--more', action='store_true')
+    ap.add_argument('--check', default='', help='built lines to have heard and compared in the same container (clips.json)')
+    ap.add_argument('--prune', action='store_true')
+    ap.add_argument('--refs', action='store_true')
     a = ap.parse_args()
     sys.path.insert(0, os.path.join(GROID, 'tools'))
     import gen_voice as G
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
     sys.modules.pop('voice_modal', None)
-    every = not a.takes and not a.build
-    if a.takes or every:
-        take(a.takes.split(',') if a.takes else list(LINES), G)
-    build((a.build or a.takes).split(',') if not every else list(LINES), G)
+
+    def named(arg):
+        return list(LINES) if arg == 'all' else [n for n in arg.split(',') if n]
+    if a.refs:
+        for b in REFS:
+            reference(b, G)
+    if a.takes or a.papon or a.check:
+        take(named(a.takes or ''), G, [n for n in a.papon.split(',') if n], a.more, checked(named(a.check)) if a.check else None, [n for n in a.loud.split(',') if n])
+    if a.build:
+        build(named(a.build), G)
+    if a.prune:
+        prune()
