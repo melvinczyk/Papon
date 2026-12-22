@@ -678,7 +678,7 @@ public final class Room {
     }
 
     /** Where it flies: round the hall under the roof, wings out; low over the floor with three on its back (SKYV). */
-    static final String SKYVERN = "PLACEHOLDER:skyvern";
+    static final String SKYVERN = "opposing_force:skyvern";
 
     static Vec3 skyAt(float t) {
         if (t >= cut(SKYV) && t < cut(BIGS)) { double u = (t - cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Y + 3.5 + 0.35 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
