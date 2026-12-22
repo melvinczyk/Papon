@@ -236,11 +236,34 @@ public final class Room {
     /** From the floor to where his head was. */
     private static final double NECK_UP = 2.27;
 
-    /** What Maledictus does not get: a drink, the punch; and his own, at last. */
-    private static void guarded(float t, List<Prop> out) {
-        if (t >= GUARD4 - 4 && t < PUNCH4) prop(out, "glass_blue", new Vec3(22.7, Y + 1, 570.9), 0, 0, 0, 1.4);
-        if (t >= ATBAR4 - 2 && t < DAP) { prop(out, "glass_blue", new Vec3(23.6, Y + 1, 570.9), 0, 0, 0, 1.4); prop(out, "tankard", new Vec3(20.9, Y + 1, 570.9), 20, 0, 0, 1.3); prop(out, "stool", f(25.0, 571.7), 0, 0, 0, 1); }
+    /** Maledictus, everywhere he goes in it, always side on to the lens and to its left: up to the bar; at somebody's dinner; dancing; at the bar again. */
+    public static final Vec3 AT_BAR = f(24.8, 573.75), AT_DINNER = f(15.2, 587.5), AT_DANCE = f(12.6, 585.0), HIS_DRINK = f(24.8, 572.55);
+
+    /** A step behind a prisoner turned that way, to his right, so that what comes down over his shoulder comes down in front of him. */
+    private static Vec3 behind(Vec3 at, float yaw, double by) { double a = Math.toRadians(yaw), s = Math.sin(a), c = Math.cos(a); return at.add(s * by - c * 0.45, 0, -c * by - s * 0.45); }
+
+    /** Up to the bar, the one; and the other, at the same pace, stopping when he stops. */
+    public static Vec3 walked(float t) { return AT_BAR.add(0, 0, 0.08 * Mth.clamp(GUARD4 + 28 - t, 0, 32)); }
+
+    private static Act prisoner(float t, Act else_) { return t >= cut(GUARD4 - 2) && t < GUARD4 + 28 ? new Act(walked(t), 180F, 0F, 0F, true, "stroll", GUARD4 - 2, 0.12F, 0F, 0F, 1F, 0F) : else_; }
+
+    private static Act warder(float t, Act else_) {
+        if (t < cut(GUARD4 - 2) || t >= cut(PUNCH4 - 2)) return else_;
+        double up = smooth(ramp(t, GUARD4 + 28, GUARD4 + 36));
+        Vec3 at = behind(walked(t), 180F, Mth.lerp(up, 2.1, 1.5));
+        float yaw = 180F - 14F * (float) up;
+        return t < GUARD4 + 34 ? new Act(at, yaw, 0F, 0F, true, "march", GUARD4 - 2, 0.12F, 0F, 0F, 1F, 0F) : Act.still(at, yaw, true).doing("chop", AXE1 - 12);
     }
+
+    /** What Maledictus does not get: a drink, a dinner; and his own, at last. */
+    private static void guarded(float t, List<Prop> out) {
+        if (t >= GUARD4 - 4 && t < PUNCH4) prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE1), 570.8), 0, 0, 0, 1.5);
+        if (t >= PUNCH4 - 4 && t < FLOOR4) { prop(out, "table", f(17.95, 587.5), 0, 0, 0, 1.2); prop(out, "roast", f(17.95, 587.5).add(0, 0.9 + hop(t, AXE2), 0), 90, 0, 0, 1.25); }
+        if (t >= ATBAR4 - 2 && t < DAP) { prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE4), 571.2), 0, 0, 0, 1.5); prop(out, "tankard", new Vec3(25.7, Y + 1 + hop(t, AXE4), 571.1), 20, 0, 0, 1.3); prop(out, "stool", f(24.8, 569.3), 0, 0, 0, 1); }
+    }
+
+    /** Off the table for a moment, when something very heavy comes down next to it. */
+    private static double hop(float t, float when) { double u = (t - when) / 7; return u <= 0 || u >= 1 ? 0 : 0.5 * u * (1 - u); }
 
     /** The cake: whole; and, a moment after it has been cut, not. */
     private static void cake(float t, List<Prop> out) {
@@ -269,8 +292,8 @@ public final class Room {
     /** When he opens his mouth for it at the window (MobParty's "sip": open by 14, shut on it by 30, and gulps from 32: GULP). */
     private static final int SIP4 = GULP - 32;
     /** The two mutant skeletons, and where their hands meet; the mutant creeper; the ribs. */
-    static final double DAP_APART = 2.5;
-    static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 1.9, 0), CREEPER_AT = f(14.6, 577.0);
+    static final double DAP_APART = 4.4;
+    static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 2.5, 0), CREEPER_AT = f(14.6, 577.0);
     /** Who looks up at Zero: where, how tall. */
     private static final String[] SCARED = {"twilightforest:swarm_spider", "twilightforest:kobold", "minecraft:spider", "twilightforest:redcap", "twilightforest:skeleton_druid"};
     private static final double[] SCARED_UP = {0.6, 1.1, 0.7, 1.35, 1.1};
@@ -410,9 +433,11 @@ public final class Room {
     static {
         clear("coats", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
         clear("mirror4", 0.9, 567, 9, 573.4, "beheaded", "coatkobold");
-        clear("guard1,atbar", 16.5, 567, 28, 577.4, "maledictus", "aptrgangr", "mimicube", "sneak");
-        clear("guard2", 19, 580, 29.5, 591.6, "maledictus", "aptrgangr");
-        clear("guard3,prison,unpaid", 8.5, 583.6, 19.4, 594, "maledictus", "aptrgangr");
+        clear("guard1,atbar", 19.7, 567, 29.5, 580, "maledictus", "aptrgangr", "sneak");
+        clear("guard2", 9.5, 580, 21.5, 591.5, "maledictus", "aptrgangr");
+        clear("guard3", 5.5, 581.5, 19.4, 594, "maledictus", "aptrgangr", "partner0", "partner1");
+        clear("prison,unpaid", 7.5, 581.5, 19.4, 594, "maledictus", "aptrgangr");
+        clear("loom,faceoff,dap", 8, 570, 21.2, 583.4, "dapper0", "dapper1");
         clear("robot,puzzled", 3, 578.4, 34, 596, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
         clear("holdin,disgust", 8, 573.6, 21, 585.5, "mcreeper", "near0", "near1", "near2", "near3", "near4", "near5", "near6", "near7", "near8", "near9", "near10");
         clear("missing", 6, 574.6, 23, 586, "dapper0", "wolf", "arm");
@@ -459,6 +484,8 @@ public final class Room {
         /** The same place, doing something else. */
         S(float from, S as, String anim) { this(from, as.at, as.yaw, anim, from, false); }
         S moved(float when) { return new S(when, at, yaw, anim, when, look); }
+        /** There from its own time on, doing it from then. */
+        S since(float when) { return new S(from, at, yaw, anim, when, look); }
     }
 
     /** Moved, come or gone from one to the next: across the nearest cut then. */
@@ -805,15 +832,16 @@ public final class Room {
         add("leviathan", "cataclysm:the_leviathan", "minecraft:guardian", fit("cataclysm:the_leviathan", 2.3), 1.6, 1.6, 2.2, t -> Act.still(LEVIATHAN, 90F, on(t)));
         add("scylla", "cataclysm:scylla", "minecraft:drowned", fit("cataclysm:scylla", 2.8), 0.45, 0.45, 2.6, t -> by(t, new S(SHUT, f(30.6, 583.4), 0, "")));
         // ---- "...Banger."
-        S pit = new S(SHUT, f(27.6, 594.0), 0), floor = new S(FLOOR4 - 2, f(12.5, 585.2), 0, "dancein"), tells = new S(PRISON - 6, floor.at, -78, "fedup");
-        add("maledictus", "cataclysm:maledictus", "minecraft:stray", fit("cataclysm:maledictus", 2.7), 0.6, 0.6, 2.6, t -> by(t, pit, new S(GUARD4 - 2, f(22.7, 572.7), 180, "reach").moved(GUARD4 + 4), new S(PUNCH4 - 2, f(25.6, 587.6), 180, "reach"), floor, tells, new S(THINKS4, tells, ""),
-                new S(ATBAR4 - 2, f(23.3, 572.6), 180, "atbar"), new S(DAP - 2, pit, ""), new S(SONG, pit, "headbang")));
-        // ---- who was his guard in there, and has not been told: his axe comes down on his right
-        S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, f(15.2, 585.0), 0, "block").moved(FLOOR4 + 12);
-        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> by(t, post, new S(GUARD4 - 2, f(20.6, 572.9), 180, "guard"), new S(GUARD4 + 18, f(20.6, 572.9), 180, "block"), new S(PUNCH4 - 2, f(22.9, 587.9), 180, "guard"), new S(PUNCH4 + 12, f(22.9, 587.9), 180, "block"),
-                new S(FLOOR4 - 2, stands.at, 0, "guard"), new S(FLOOR4 + 12, stands, "block"), new S(PRISON - 6, stands.at, 78, "stare"), new S(THINKS4, stands.at, 78, "thinks"),
-                new S(ATBAR4 - 2, f(20.6, 572.9), 180, "guard"), new S(ATBAR4 + 16, f(20.6, 572.9), 180, "block"), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard")));
-        add("sneak", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(ATBAR4 - 2, new Vec3(25.0, Y + 0.55, 571.7), 118, "sneakdrink"), new S(DAP - 2)));
+        S pit = new S(SHUT, f(27.6, 594.0), 0), bar = new S(GUARD4 + 28, AT_BAR, 180, "reach"), dinner = new S(PUNCH4 - 2, AT_DINNER, -90, "reach").since(AXE2 - 18), floor = new S(FLOOR4 - 2, AT_DANCE, 90, "dancein").since(AXE3 - 24), tells = new S(PRISON - 6, f(11.9, 585.5), -58, "fedup"), asks = new S(UNPAID - 5, f(12.35, 586.0), -120, "fedup");
+        add("maledictus", "cataclysm:maledictus", "minecraft:stray", fit("cataclysm:maledictus", 2.7), 0.6, 0.6, 2.6, t -> prisoner(t, by(t, pit, bar, dinner, floor, tells, asks, new S(THINKS4, asks, "waits"),
+                new S(ATBAR4 - 2, HIS_DRINK, 180, "atbar").since(AXE4 - 28), new S(DAP - 2, pit, ""), new S(SONG, pit, "headbang"))));
+        // ---- who was his guard in there, and has not been told: a step behind him, and his axe comes down in front of him
+        S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, behind(AT_DANCE, 90, 1.5), 76, "chop").since(AXE3 - 12), asked = new S(UNPAID - 5, f(14.4, 584.6), 48, "chop").since(AXE3 - 12);
+        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> warder(t, by(t, post, new S(PUNCH4 - 2, behind(AT_DINNER, -90, 1.5), -104, "chop").since(AXE2 - 12), stands, asked, new S(THINKS4, asked, "thinks"),
+                new S(ATBAR4 - 2, behind(HIS_DRINK, 180, 1.35), 166, "chop").since(AXE4 - 12), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard"))));
+        // (somebody he would have liked to dance with)
+        for (int i = 0; i < 2; i++) { Vec3 q = f(i == 0 ? 9.3 : 9.2, i == 0 ? 583.2 : 585.9); add("partner" + i, i == 0 ? "enemyexpansion:goblin" : "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.2, t -> by(t, new S(SHUT), new S(FLOOR4 - 2, q, -70, "party"), new S(PRISON - 6))); }
+        add("sneak", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(ATBAR4 - 2, new Vec3(24.8, Y + 0.56, 569.35), 0, "sneakdrink").since(AXE4 - 20), new S(DAP - 2)));
         // ---- his head, please, with the coat
         add("beheaded", "legendary_monsters:beheaded_knight", "minecraft:skeleton", fit("legendary_monsters:beheaded_knight", 3.0), 0.6, 0.45, 2.7, t -> by(t, new S(SHUT), new S(COAT - 2, COAT_BY, 180, "handover").moved(COAT), new S(HANDED + 2, COAT_BY, 180, "puton"), new S(MIRROR4 - 2, PLEASED, -90, "mirror").moved(MIRROR4), new S(SEAT)));
         add("coatkobold", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(COAT - 2, new Vec3(COATS.x, Y + 0.5, 568.1), 0, "coats").moved(COAT), new S(SEAT)));

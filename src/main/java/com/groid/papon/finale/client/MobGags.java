@@ -84,22 +84,21 @@ final class MobGags {
 
     // ------------------------------------------------------------------ the two skeletons
 
-    /** Chest out, right up to the other one's face: the head on one side, on the other; one shoulder, the other. (60) */
-    static Pose loom() {
+    /** Squaring up, a good way apart: chest out, arms wide of the body, fists; rolls its shoulders, its head over on one side, the other; and at {@code feint} a step at the other one, as if. (72) */
+    static Pose loom(float feint) {
         return (r, t) -> {
-            float s = sin(t, 60, 0), h = swap(t, 60, 0.1F), b = sin(t, 30, 0);
-            r.sway(0.02F * s, 0.012F * b, 0.045F);
-            r.lean(9 + 3 * b, 15 * s, 4 * s);
+            float s = sin(t, 60, 0), h = swap(t, 60, 0.1F), b = sin(t, 30, 0), f = snap(t, feint, feint + 5) * (1 - ease(t, feint + 9, feint + 17));
+            r.go(0, 0, 0.09F * f);
+            r.sway(0.02F * s, 0.012F * b - 0.02F * f, 0.02F * f);
+            r.lean(-4 + 2 * b + 15 * f, 11 * s, 4 * s);
             for (String a : new String[]{"R", "L"}) {
                 float w = a.equals("R") ? hill(t, 60, 0) : hill(t, 60, 0.5F);
-                r.shift("arm" + a, 0, 0.022F * w, 0.012F * w);
-                r.aim("arm" + a, 0.62F, -0.85F, -0.12F + 0.22F * w, 0.95F);
-                r.aim("fore" + a, 0.25F, -0.8F, 0.55F, 0.95F);
+                r.shift("arm" + a, 0, 0.022F * w, 0.006F * w);
+                r.aim("arm" + a, 0.8F, -0.75F, -0.10F + 0.15F * w - 0.5F * f, 0.95F);
+                r.aim("fore" + a, 0.35F, -0.8F, 0.5F + 0.5F * f, 0.95F);
             }
-            r.shift("head", 0, -0.008F, 0.03F);
-            r.turn("neck", 6, 0, 0);
-            r.turn("head", 2 + 4 * b, -10 * s, 19 * h);
-            r.turn("jaw", 7 + 5 * hill(t, 30, 0.2F), 0, 0);
+            r.turn("head", 8 + 3 * b - 14 * f, -6 * s, 17 * h * (1 - f));
+            r.turn("jaw", 5 + 5 * hill(t, 30, 0.2F) + 24 * f, 0, 0);
         };
     }
 
@@ -121,28 +120,31 @@ final class MobGags {
         };
     }
 
-    /** Where the two right hands meet, in blocks as drawn at scale 1: the floor to there, and half the way between the two. */
-    static final float DAP_UP = 2.55F, DAP_HALF = 1.30F;
+    /** Where the two right hands meet, in blocks as drawn at scale 1: the floor to there, half the way between the two where they stand (Room.DAP_APART), and how far they step up. */
+    static final float DAP_UP = 2.55F, DAP_HALF = 2.2F, DAP_STEP = 0.58F;
 
-    /** The firm one: wound up, in, clasped at 18, pulled in to the shoulder at 30, three on the back with the free hand, and off. (50) {@code size}: a block of its
-     *  rig as drawn, in parts of its height; {@code bump}: how far to the other's shoulder. */
-    static Pose dap(float size, float bump, String hand) {
+    /** The firm one, at arm's length: wound up, a stride in, clasped at 18; it holds, two arms that could break walls; pumped twice (26..38), a nod; and off. (60) {@code size}: a block of its
+     *  rig as drawn, in parts of its height. */
+    static Pose dap(float size, String hand) {
         return (r, t) -> {
-            float w = ease(t, 0, 11) * (1 - ease(t, 12, 17)), in = ease(t, 12, 18), out = ease(t, 43, 50), c = in * (1 - out);
-            float p = snap(t, 21, 31) * (1 - ease(t, 42, 50)), hit = 0.5F * Math.max(0, 1 - Math.abs(t - 19.5F) / 2.5F), b = hill(t - 31, 4, 0) * ease(t, 31, 33) * (1 - ease(t, 42, 43));
-            r.go(0, 0, 0.45F * bump * p);
-            r.sway(0.012F * p, -0.02F * w - 0.012F * hit, -0.02F * w + 0.02F * c + 0.30F * bump * p);
-            r.lean(-5 * w + 6 * c + 6 * p + 2 * hit, -26 * w + 10 * c + 13 * p, -5 * w + 3 * p);
-            r.aim("armR", 1, -0.25F, -0.75F, w);
-            r.aim("foreR", 0.8F, 0.05F, 0.15F, w);
-            r.reach("R", 0, (DAP_UP + 0.10F * p - 0.06F * hit) * size, DAP_HALF * size, 0.8F, -0.7F, -0.1F, c, hand);
-            // round the other's back, flat
-            float g = ease(t, 24, 31) * (1 - ease(t, 42, 48));
-            r.reach("L", 0.36F * size, (2.75F - 0.10F * b) * size, (DAP_HALF + 0.62F + 0.16F * (1 - b)) * size, 1, 0.25F, 0.2F, g, null);
-            r.turn("head", -3 * w + 3 * c + 4 * hit, 14 * w - 8 * c + 16 * p, 9 * p - 4 * w);
-            r.turn("jaw", 8 * c + 10 * p + 8 * b, 0, 0);
+            float w = ease(t, 0, 10) * (1 - ease(t, 12, 17)), c = ease(t, 12, 18), walk = ease(t, 4, 18), hit = Math.max(0, 1 - Math.abs(t - 19.5F) / 2.5F);
+            float pump = hill(t - 26, 6, 0) * (t > 26 && t < 38 ? 1 : 0), n = hill(t - 40, 10, 0) * (t > 40 && t < 50 ? 1 : 0), st = hill(t - 4, 14, 0) * (t > 4 && t < 18 ? 1 : 0);
+            r.lift("legR"); r.turn("legR", -26 * st, 0, 0); r.turn("shinR", 30 * st, 0, 0); r.lift(null);
+            r.go(0, 0.012F * st, DAP_STEP * size * walk);
+            r.sway(0, -0.02F * w - 0.012F * hit, -0.02F * w + 0.03F * c);
+            r.lean(-6 * w + 2 * c + 2 * hit, -26 * w + 26 * c, -4 * w);
+            r.aim("armR", 1, 0.15F, -0.65F, w);
+            r.aim("foreR", 0.6F, 0.7F, 0.15F, w);
+            r.reach("R", 0, (DAP_UP - 0.10F * hit - 0.20F * pump) * size, DAP_HALF * size, 0.5F, -1, -0.1F, c, hand);
+            // the other one a fist, low
+            r.aim("armL", 0.55F, -0.85F, -0.2F, 0.95F); r.aim("foreL", 0.2F, -0.5F, 0.85F, 0.95F);
+            r.turn("head", -4 * w + 4 * hit + 13 * n - 3 * c, 14 * w - 12 * c, 7 * c * (1 - n));
+            r.turn("jaw", 12 * c + 8 * pump, 0, 0);
         };
     }
+
+    /** Without its crossbow. */
+    private static Pose unarmed(Pose p) { return (r, t) -> { p.at(r, t); r.drop("crossbow"); }; }
 
     /** His ribs lent to the band: arms out of the way, stock still, only the head keeps time. (32) */
     static Pose ribs() {
@@ -229,8 +231,8 @@ final class MobGags {
                     r.go(0, 0, -0.5F);
                     r.settle();
                 }));
-        put(to, "mutantmonsters:mutant_skeleton", "loom", loop(60, loom()), "laugh", loop(40, laugh()), "dap", once(50, dap(1 / 3.5727F, 0.75F / 3.5727F * 1F, null)), "ribs", loop(32, ribs()));
-        put(to, "mutantmore:mutant_wither_skeleton", "loom", loop(60, loom()), "laugh", loop(40, laugh()), "dap", once(50, dap(1 / (1.2F * 3.5949F), 0.62F / (1.2F * 3.5949F), "rightHand")));
+        put(to, "mutantmonsters:mutant_skeleton", "loom", once(72, unarmed(loom(40))), "laugh", loop(40, unarmed(laugh())), "dap", once(60, unarmed(dap(1 / (0.954F * 3.5727F), null))), "ribs", loop(32, ribs()));
+        put(to, "mutantmore:mutant_wither_skeleton", "loom", once(72, loom(56)), "laugh", loop(40, laugh()), "dap", once(60, dap(1 / (0.916F * 1.2F * 3.5949F), "rightHand")));
         // one stick, the other stick, on whatever is in front of its face (MobActs.dress puts them in its hands)
         put(to, "twilightforest:kobold",
                 "mallets", loop(16, (r, t) -> {

@@ -246,12 +246,12 @@ public final class Ofrenda {
     public static final int SLIME = GREET3 + len("finale_greet3", 100) + 34, BOOM = SLIME + 34, BOOM_T = 96, QUIET4 = BOOM + BOOM_T, SLIME_IN = QUIET4 + 16, SLIME_SIP = SLIME_IN + 108, LOOKS4 = SLIME_SIP + 26,
             SCOOT = LOOKS4 + 26, SCOOT2 = SCOOT + 34, PHEW = SCOOT2 + 36;
     /** The machines' table (SCAN): "...Nice laser." (LASER) "Thank you. Cool bombs." (BOMBS) "I have a cup holder." (CUP) "...That IS impressive." (CUPNICE) Aptrgangr,
-     *  who was his guard in the Frosted Prison, still is: no drink (GUARD4), no punch (PUNCH4), no dancing (FLOOR4). "The prison is GONE." (PRISON) "...You don't even get PAID." (UNPAID) He thinks (THINKS4).
+     *  who was his guard in the Frosted Prison, still is, a step behind him: no drink (GUARD4), no dinner (PUNCH4), no dancing (FLOOR4); the axe comes down between him and each (AXE1..3). "The prison is GONE." (PRISON) "...You don't even get PAID." (UNPAID) He thinks (THINKS4).
      *  At the bar together, and it is somebody else he keeps off (ATBAR4). Two mutant
      *  skeletons, about to kill each other (DAP); they crack up (DAPLAUGH), and the hands meet (DAPS, the clasp CLASP). */
     public static final int SCAN = PHEW + 6, LASER = SCAN + 40, BOMBS = LASER + castLen("harbinger_laser", 34) + 18, CUP = BOMBS + castLen("obliterator_bombs", 50) + 26, CUPNICE = CUP + 62,
-            GUARD4 = CUPNICE + castLen("harbinger_cup", 44) + 20, PUNCH4 = GUARD4 + 54, FLOOR4 = PUNCH4 + 44, PRISON = FLOOR4 + 44, UNPAID = PRISON + castLen("maledictus_gone", 31) + 22, THINKS4 = UNPAID + castLen("maledictus_unpaid", 36) + 6, ATBAR4 = THINKS4 + 68,
-            DAP = ATBAR4 + 74, DAPLAUGH = DAP + 72, DAPS = DAPLAUGH + 34, CLASP = DAPS + 18;
+            GUARD4 = CUPNICE + castLen("harbinger_cup", 44) + 20, AXE1 = GUARD4 + 46, PUNCH4 = GUARD4 + 82, AXE2 = PUNCH4 + 16, FLOOR4 = PUNCH4 + 42, AXE3 = FLOOR4 + 22, PRISON = FLOOR4 + 50, UNPAID = PRISON + castLen("maledictus_gone", 31) + 22, THINKS4 = UNPAID + castLen("maledictus_unpaid", 36) + 6, ATBAR4 = THINKS4 + 68, AXE4 = ATBAR4 + 26,
+            DAP = ATBAR4 + 78, DAPLAUGH = DAP + 72, DAPS = DAPLAUGH + 34, CLASP = DAPS + 18;
     /** The cake (2026-12-22, the user's pick): the Roaring Knight takes up his sword over it (SWORD4) and everybody backs away; the dark, and one stroke (SLASH4); nothing; it falls into even slices (FALLS4);
      *  polite applause; and he serves (SERVE4). */
     public static final int CAKE4 = DAPS + 60, SWORD4 = CAKE4 + 26, SLASH4 = SWORD4 + 62, FALLS4 = SLASH4 + 34, SERVE4 = FALLS4 + 62;
@@ -704,7 +704,8 @@ public final class Ofrenda {
         for (int i = 0; i < 4; i++) l.add(new Cue(SCAN + 10 + i * 6, "minecraft:block.note_block.bit", "rope:harbinger", 0.3F, 1.2F + 0.1F * (i % 2)));
         l.add(new Cue(CUP + 4, "minecraft:block.piston.extend", "rope:nameless", 0.6F, 1.5F));
         // an axe, put down in front of him; three times; and in front of somebody else
-        for (int at : new int[]{GUARD4 + 26, PUNCH4 + 20, FLOOR4 + 20, ATBAR4 + 24}) { l.add(new Cue(at, "minecraft:block.anvil.land", "rope:aptrgangr", 0.5F, 0.75F)); l.add(new Cue(at - 5, "papon:finale.swoosh", "rope:aptrgangr", 0.6F, 0.8F)); }
+        for (int i = 0; i < 4; i++) l.add(new Cue(GUARD4 + 2 + i * 8, "minecraft:item.armor.equip_netherite", "rope:aptrgangr", 0.6F, 0.6F + 0.08F * (i % 2)));
+        for (int at : new int[]{AXE1, AXE2, AXE3, AXE4}) { l.add(new Cue(at, "minecraft:block.anvil.land", "rope:aptrgangr", 0.55F, 0.7F)); l.add(new Cue(at, "papon:finale.thud", "rope:aptrgangr", 0.9F, 0.9F)); l.add(new Cue(at - 5, "papon:finale.swoosh", "rope:aptrgangr", 0.6F, 0.8F)); }
         l.add(new Cue(THINKS4 + 26, "minecraft:item.armor.equip_chain", "rope:aptrgangr", 0.8F, 0.6F));
         // the coats: a counter's bell, a helmet put down on wood, a pumpkin; and very pleased with it
         l.add(new Cue(COAT + 3, "minecraft:block.bell.use", "rope:coatkobold", 0.35F, 2.0F));

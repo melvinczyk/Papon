@@ -39,6 +39,11 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - Weakest (known): the air guitar reads mostly by its movement; the Roaring Knight is a black model, an outline even when lit; the body pillow on the chair in `hi` is not drawn by the animatic. Not run in game.
 - 18: `OfrendaFx` draws the beam in the colours of Cataclysm's textures; the sounds are its own (`cataclysm:death_laser`).
 
+**Two notes on draft 5 (2026-12-22), answered** (`build/finale/act4_draft6_guard_dap.mp4`, `guard1`..`dap` only; the whole act has not been drawn again; from there on everything is 36 ticks later):
+- *"The mutant wither and skeleton scene looks awkward, they are too close and look like they are kissing"*: `Room.DAP_APART` 2.5 -> 4.4, `MobGags.loom(feint)` upright, `dap` a clasp at arm's length (no hug), the crossbow gone. A hand's target in `reach` is measured from where the mob stands, not from where `go` has taken it.
+- *"why is he shooting his axe, it doesn't make sense"*: the axe was held level over Maledictus, pointing at nothing. Now `Room.behind` puts Aptrgangr a step behind him and `MobParty.chop` lands between him and the thing (`AXE1..4`), always seen from his left. Maledictus has no weapons and half his wings in it (`offduty`): they hid everything.
+- `S.moved(t)` also moves when somebody gets there; `S.since(t)` only when the clip starts. `live(...)` picks its side by where the eye is: never give it a moving eye. A recording needs the display awake (`caffeinate -d -u -t 100 &` first, or the client hangs on "Failed to find a primary monitor").
+
 ## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
 
 *"This is a lot better but needs more refining, and we dont want to wait 2 hours for the next render."* Their words, shortened only where nothing is lost; what is being done after the arrow. The notes on draft 2 are under this (done).

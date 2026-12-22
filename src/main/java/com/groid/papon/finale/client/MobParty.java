@@ -19,7 +19,7 @@ public final class MobParty {
 
     // ------------------------------------------------------------------ in the way
 
-    /** The axe from upright to across somebody's way at {@code at} (in four ticks, a bounce), and there; {@code up}: how high it is held to start with, 0 or 1. */
+    /** The axe upright beside him ({@code k} 0), a guard's. */
     private static void bar(MobRig r, float k, float bounce) {
         r.aim("armR", Mth.lerp(k, 0.35F, 0.75F), Mth.lerp(k, -0.25F, -0.12F) + 0.1F * bounce, Mth.lerp(k, 0.45F, 0.8F), 1);
         r.aim("foreR", Mth.lerp(k, 0.1F, 0.6F), Mth.lerp(k, 0.35F, -0.05F) + 0.1F * bounce, 0.8F, 1);
@@ -28,14 +28,25 @@ public final class MobParty {
         r.aim("foreL", 0.12F, -1, 0.15F, 0.9F);
     }
 
-    private static Pose blocks(float from) {
+    /** The axe up over his shoulder and straight down in front of whoever is ahead of him, blade to the floor: a wall. Down at 12; {@code k}: 0 upright, 1 down and there. */
+    private static void chop(MobRig r, float wind, float k, float bounce) {
+        r.sway(0, 0.02F * wind - 0.05F * k, 0.05F * k - 0.03F * wind);
+        r.lean(-9 * wind + 13 * k - 3 * bounce, 10 * wind - 6 * k, 0);
+        bar(r, 0, 0);
+        float w = Math.max(wind, k);
+        r.reach("R", Mth.lerp(k, -0.20F, -0.06F), Mth.lerp(k, 0.98F, 0.56F) + 0.03F * bounce, Mth.lerp(k, 0.12F, 0.40F), 0.8F, -0.5F, 0, w, null);
+        // (over the top: up and back, up, ahead, and down)
+        float a = (Mth.lerp(k, 90 + 28 * wind, -4) + 9 * bounce) * Mth.DEG_TO_RAD;
+        r.aimBy("axe", "axe_head", 0.02F, Mth.sin(a), Mth.cos(a), 1);
+    }
+
+    /** A guard doing his job: 12 ticks to down; and stands there. */
+    private static Pose chops() {
         return (r, t) -> {
-            float k = Mth.clamp((t - from) / 4, 0, 1), b = t > from + 4 ? (float) Math.exp(-(t - from - 4) * 0.35F) * Mth.sin((t - from - 4) * 1.3F) : 0, br = sin(t, 60, 0);
-            k *= k;
-            r.lean(2 + 5 * k + 0.8F * br - 2 * b, -12 * k, 0);
-            r.sway(0, -0.01F * k, 0.01F * k);
-            bar(r, k, b);
-            r.turn("head", 4, 0, 0);
+            float w = ease(t, 0, 7), k = ease(t, 8, 12), b = t > 12 ? (float) Math.exp(-(t - 12) * 0.4F) * Mth.sin((t - 12) * 1.4F) : 0, br = sin(t, 60, 0) * ease(t, 20, 30);
+            chop(r, w * (1 - k), k * k, b);
+            r.lean(0.7F * br, 0, 0);
+            r.turn("head", 6 - 8 * ease(t, 18, 26), 0, 0);
         };
     }
 
@@ -138,40 +149,67 @@ public final class MobParty {
         // ---- the guard of an empty prison: axe up; across; and, asked what for, down to the floor with it, and he thinks
         put(to, "cataclysm:aptrgangr",
                 "guard", loop(80, (r, t) -> { float b = sin(t, 80, 0); r.lean(1 + 1.2F * b, 0, 0); bar(r, 0, 0.12F * b); r.turn("head", 3, 0, 0); }),
-                "block", once(30, blocks(6)),
-                "stare", loop(80, (r, t) -> { float b = sin(t, 80, 0); r.lean(1 + b, 0, 0); bar(r, 0, 0.08F * b); r.turn("head", 6, 46, 0); }),
+                "march", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, (r, t) -> { float b = hill(t, 10, 0); r.go(0, 0.012F * b, 0); r.lean(1, 0, 1.5F * sin(t, 20, 0)); bar(r, 0, 0.1F * b); r.turn("head", 5, 0, 0); }),
+                "chop", once(46, chops()),
+                // nobody has ever put it like that. Up with it, down on its head beside him; his own head over on one side; and he looks at the ceiling
                 "thinks", once(70, (r, t) -> {
-                    float d = ease(t, 6, 40), c = ease(t, 34, 48), look = ease(t, 40, 52);
-                    r.lean(1 + 3 * d - 4 * look, 0, 3 * c);
-                    r.aim("armR", Mth.lerp(d, 0.35F, 0.35F), Mth.lerp(d, -0.25F, -1), Mth.lerp(d, 0.45F, 0.2F), 1);
-                    r.aim("foreR", Mth.lerp(d, 0.1F, 0.15F), Mth.lerp(d, 0.35F, -0.9F), Mth.lerp(d, 0.8F, 0.5F), 1);
-                    r.aimBy("axe", "axe_head", 0.15F, Mth.lerp(d, 1, -0.55F), Mth.lerp(d, 0.05F, 0.9F), 1);
-                    r.aim("armL", 0.25F, Mth.lerp(c, -1, -0.45F), Mth.lerp(c, 0.05F, 0.75F), 1);
-                    r.aim("foreL", Mth.lerp(c, 0.12F, -0.7F), Mth.lerp(c, -1, 0.75F), Mth.lerp(c, 0.15F, 0.35F), 1);
-                    r.turn("head", 6 * (1 - look) - 16 * look, 46 * (1 - ease(t, 0, 20)) - 14 * look, 9 * c);
+                    float d = ease(t, 8, 34), c = ease(t, 36, 48), look = ease(t, 42, 54);
+                    chop(r, 0, 1 - d, 0);
+                    r.lean(-3 * look, 5 * look, 3 * c);
+                    r.reach("R", -0.34F, 0.60F, 0.20F, 0.9F, -0.4F, -0.2F, d, null);
+                    // (from ahead of him, round to his side, its head to the floor)
+                    r.aimBy("axe", "axe_head", 0.10F + 0.45F * hill(d, 1, 0), Mth.lerp(d, -0.07F, -1), Mth.lerp(d, 1, 0.12F), 1);
+                    r.turn("head", -2 * (1 - look) - 18 * look, 16 * look, 14 * c);
                 }),
                 "nodding", loop(52, (r, t) -> { float n = hill(t, 26, 0), s = sin(t, 52, 0); r.lean(5 * n, 5 * s, 3 * s); bar(r, 0, 0.2F * n); r.turn("head", 12 * n, 0, 4 * s); }));
         put(to, "cataclysm:maledictus",
-                // a hand out for it; and back with that hand, at once
-                "reach", once(40, (r, t) -> {
-                    float g = ease(t, 0, 9), off = snap(t, 10, 15), k = g * (1 - off);
-                    r.lean(13 * k - 7 * off, 10 * k - 6 * off, 0);
-                    r.aim("armR", 0.12F, -0.15F + 0.5F * off, 1 - 0.4F * off, Math.max(k, off));
-                    r.aim("foreR", -0.05F, -0.05F + 0.9F * off, 1, Math.max(k, off));
-                    weapons(r, 1);
-                    r.turn("head", 12 * k - 4 * off, 40 * ease(t, 20, 26), 6 * ease(t, 20, 26));
+                // off duty: nothing in his hands, his wings folded; that hand out for it, nearly there (18); and back with it. He looks at what is in the way; and round at whose it is
+                "stroll", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, (r, t) -> { float a = sin(t, 20, 0); offduty(r); r.lean(3, 4 * a, 0); r.aim("armR", 0.2F, -1, 0.25F * a, 0.9F); r.aim("armL", 0.2F, -1, -0.25F * a, 0.9F); r.aim("foreR", 0.1F, -1, 0.3F + 0.2F * a, 0.9F); r.aim("foreL", 0.1F, -1, 0.3F - 0.2F * a, 0.9F); r.turn("head", 2 * hill(t, 10, 0), 0, 3 * a); }),
+                "reach", once(56, (r, t) -> {
+                    float g = ease(t, 2, 15), off = snap(t, 18, 23), k = g * (1 - ease(t, 18, 22)), drop = ease(t, 34, 42), round = ease(t, 30, 38), see = ease(t, 21, 25) * (1 - round);
+                    offduty(r);
+                    r.sway(0, 0, 0.05F * k - 0.05F * off * (1 - 0.6F * drop)); r.lean(15 * k - 9 * off * (1 - 0.7F * drop), -14 * k + 10 * round, 0);
+                    r.aim("armR", 0.25F, -1, 0.1F, 0.9F); r.aim("foreR", 0.1F, -1, 0.35F, 0.9F);
+                    r.aim("armL", 0.25F, -1, 0.1F, 0.9F); r.aim("foreL", 0.1F, -1, 0.35F, 0.9F);
+                    r.aim("armL", 0.08F, -0.12F, 1, k); r.aim("foreL", 0, 0.05F, 1, k);
+                    float up = off * (1 - drop);
+                    r.aim("armL", 0.35F, -0.35F, 0.6F, up); r.aim("foreL", 0.35F, 0.95F, 0.25F, up);
+                    r.turn("head", 9 * k + 14 * see - 5 * round, 74 * round, 5 * round);
                 }),
                 // he has said this before: both arms thrown at it, let drop, the other way
                 "fedup", loop(60, (r, t) -> {
                     float u = ease(t, 2, 9) * (1 - ease(t, 24, 34)), v = ease(t, 34, 41) * (1 - ease(t, 50, 58)), b = hill(t, 10, 0) * Math.max(u, v);
+                    offduty(r);
                     r.lean(5 * v - 7 * u + 2 * b, 8 * u - 8 * v, 3 * u);
                     r.aim("armR", 0.6F, -0.65F + 0.75F * u + 0.1F * b, 0.6F, 1); r.aim("foreR", 0.55F, -0.3F + 0.8F * u, 0.7F, 1);
                     r.aim("armL", 0.6F, -0.65F + 0.75F * Math.max(u, v) + 0.1F * b, 0.6F, 1); r.aim("foreL", 0.55F, -0.3F + 0.8F * Math.max(u, v), 0.7F, 1);
-                    weapons(r, 1);
-                    r.turn("head", 7 * b - 6 * u, 0, 9 * u - 7 * v);
+                    r.turn("head", 7 * b - 6 * u - 6, 0, 9 * u - 7 * v);
                 }),
-                "dancein", loop(26, (r, t) -> { float s = sin(t, 26, 0), b = hill(t, 13, 0); r.sway(0.03F * s, -0.02F * b, 0); r.lean(4, 12 * s, 7 * s); r.aim("armR", 0.7F, 0.1F + 0.5F * b, 0.5F, 1); r.aim("armL", 0.7F, 0.6F - 0.5F * b, 0.5F, 1); weapons(r, 1); r.turn("head", 9 * b, 0, -8 * s); }),
-                "atbar", loop(80, (r, t) -> { float s = sin(t, 80, 0), n = hill(t, 40, 0); r.lean(12 + n, 4 * s, 2 * s); r.aim("armR", 0.15F, -0.5F, 0.8F, 1); r.aim("foreR", -0.15F, -0.1F, 1, 1); r.aim("armL", 0.35F, -0.7F, 0.55F, 1); r.aim("foreL", 0.1F, -0.2F, 0.9F, 1); weapons(r, 1); r.turn("head", 6 + 3 * n, 8 * s, 0); }));
+                // well? Hands on his hips
+                "waits", loop(80, (r, t) -> { float s = sin(t, 80, 0); offduty(r); r.lean(-3, 3 * s, 2); for (String a : new String[]{"R", "L"}) { r.aim("arm" + a, 0.8F, -0.8F, -0.25F, 1); r.aim("fore" + a, -0.75F, -0.5F, 0.45F, 1); } r.turn("head", -8 + 2 * s, 0, 10); }),
+                // very much enjoying himself; (24) one foot in the air
+                "dancein", once(60, (r, at) -> {
+                    float t = Math.min(at, 24), off = snap(at, 24, 29), drop = ease(at, 40, 48), s = sin(t, 16, 0), b = hill(t, 8, 0), k = 1 - ease(at, 24, 28);
+                    offduty(r);
+                    r.go(0, 0.05F * b * k, -0.10F * off);
+                    r.sway(0.05F * s * k, -0.03F * (1 - b) * k, 0); r.lean(5 * k - 9 * off * (1 - drop), 16 * s * k, 9 * s * k);
+                    for (String a : new String[]{"R", "L"}) {
+                        float o = a.equals("R") ? s : -s, up = off * (1 - drop);
+                        r.aim("arm" + a, 0.7F, 0.45F + 0.45F * o, 0.45F, k); r.aim("fore" + a, 0.1F, 1, 0.45F, k);
+                        r.aim("arm" + a, 0.55F, -0.2F, 0.6F, up); r.aim("fore" + a, 0.35F, 1, 0.2F, up);
+                        r.aim("arm" + a, 0.25F, -1, 0.1F, drop); r.aim("fore" + a, 0.1F, -1, 0.35F, drop);
+                    }
+                    r.turn("head", 10 * b * k + 14 * ease(at, 27, 31) * (1 - drop), 70 * ease(at, 36, 43), -10 * s * k);
+                }),
+                // at last: his elbow on the bar, his hand round it. (28) He does not even look; a nod
+                "atbar", once(78, (r, t) -> {
+                    float s = sin(t, 80, 0), n = hill(t - 44, 12, 0) * (t > 44 && t < 56 ? 1 : 0), j = t > 28 ? (float) Math.exp(-(t - 28) * 0.3F) * Mth.sin((t - 28) * 1.5F) : 0;
+                    offduty(r);
+                    r.lean(12 + 2 * s - 2 * j, -8, 0);
+                    r.aim("armL", 0.2F, -0.42F, 0.9F, 1); r.aim("foreL", -0.05F, 0.05F, 1, 1);
+                    r.aim("armR", 0.35F, -0.7F, 0.55F, 1); r.aim("foreR", -0.3F, -0.1F, 0.9F, 1);
+                    r.turn("head", 2 + 15 * n, 30 * ease(t, 34, 42) * (1 - ease(t, 60, 68)), 5 * s);
+                }));
         put(to, "twilightforest:kobold",
                 // up on its toes for somebody's drink; and it thinks better of it
                 "sneakdrink", once(50, (r, t) -> { float g = ease(t, 0, 16), off = snap(t, 20, 25), k = g * (1 - off), j = off * sin(t, 4, 0); r.lean(12 * k - 13 * off, 0, 0); r.sway(0.01F * j, 0.03F * k - 0.05F * off, 0); r.go(0, 0, -0.2F * off); r.aim("armR", 0.1F, 0.25F, 1, k); r.aim("armR", 0.8F, 0.9F, 0.1F, off); r.aim("armL", 0.8F, 0.9F, 0.1F, off); r.turn("head", -6 * k, 0, 0); r.turn("jaw", 26 * off, 0, 0); }),
@@ -306,6 +344,12 @@ public final class MobParty {
     }
 
     private static void wag(MobRig r, float t, float k) { r.turn("tail", -30 * k, 42 * k * sin(t, 5, 0), 0); }
+
+    /** Maledictus with the evening off: his weapons left at the door, his wings folded: only their near halves show, up behind him. */
+    private static void offduty(MobRig r) {
+        r.hide("halberd", "left_mace", "right_mace", "bow", "right_wing2", "left_wing2");
+        for (String w : new String[]{"right_wing", "left_wing"}) r.aimBy(w, w + "2", 0.30F, 0.45F, -0.85F, 1);
+    }
 
     /** Both his weapons out of everybody's way, and off the floor. */
     private static void weapons(MobRig r, float k) { r.aimBy("halberd", "halberd2", 0.75F, 0.45F, -0.55F, k); r.aimBy("left_mace", "cube_r19", 0.85F, 0.35F, -0.45F, k); }
