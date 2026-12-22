@@ -525,75 +525,26 @@ def flamingo():
 
 WORN = ('root', 'torso', 'body', 'brow_r', 'brow_l', 'arm_r', 'arm_r_mesh', 'hand_r', 'arm_l', 'arm_l_mesh', 'hand_l', 'leg_r', 'leg_l', 'mouth', 'lip_up',
         'mouth_in', 'teeth', 'lip_low', 'tongue', 'pant_r', 'pant_l', 'shirt', 'eyelids', 'jacket', 'sleeve_r', 'sleeve_l', 'sombrero', 'cheek_r', 'cheek_l')
-# the swatches of horns.png, 16 px each: colour, highlight, shadow
-SWATCH = {'brass': ((222, 170, 58), (255, 236, 150), (168, 112, 28)), 'dark': ((176, 122, 34), (222, 170, 70), (120, 78, 18)), 'bell': ((120, 74, 16), (160, 104, 30), (70, 40, 8)),
-          'silver': ((196, 200, 210), (246, 248, 255), (128, 134, 148)), 'black': ((30, 28, 32), (74, 72, 82), (14, 12, 16)), 'cork': ((186, 140, 92), (212, 172, 124), (140, 100, 62)),
-          'pearl': ((238, 234, 224), (255, 255, 255), (190, 184, 172)), 'red': ((150, 32, 30), (196, 60, 52), (96, 16, 18))}
 
 
-def swatches():
+def made(fns):
+    """The horns' quads from their boxes (finale_props/stage: horn_sax, horn_trombone, horn_slide), all in one picture, textures/entity/finale/horns.png."""
+    import numpy as np
     from PIL import Image
-    n = list(SWATCH)
-    im = Image.new('RGBA', (16 * len(n), 16))
-    for k, name in enumerate(n):
-        base, hi, lo = SWATCH[name]
-        for y in range(16):
-            for x in range(16):
-                # polished: a bright band down one side, a dark edge on the other, a glint across
-                c = hi if x in (3, 4) else base if x < 11 else tuple((a + b) // 2 for a, b in zip(base, lo)) if x < 14 else lo
-                if y in (0,) and c != hi:
-                    c = tuple((a + b) // 2 for a, b in zip(c, hi))
-                if y == 15:
-                    c = lo
-                im.putpixel((16 * k + x, y), tuple(c) + (255,))
-    im.save(os.path.join(ASSETS, 'textures/entity/finale/horns.png'))
-    return {name: k for k, name in enumerate(n)}
 
-
-def metal(o, s, name, cells):
-    """A box of one metal, the whole swatch on every face. Geo space round the pivot."""
-    k, n = cells[name], len(cells)
-    q = box([o[0], -(o[1] + s[1]), o[2]], s, (0, 0), 1, 1)     # (x as it is: the game mirrors the file's, his left is +x)
-    out = []
-    for f in q:
-        w = [k / n + .001, (k + 1) / n - .001]
-        uv = [w[1], 0.01, w[0], 0.01, w[0], 0.99, w[1], 0.99]
-        pts, nn = [f[i:i + 3] for i in range(0, 12, 3)], f[20:23]
-        out.append([r4(v) for p in pts for v in p] + [r4(v) for v in uv] + [r4(v) for v in nn])
+    import gen_finale_props as G
+    stage = G.load('finale_props/stage/src')
+    fs = [(n, *f) for n in fns for f in G.faces(getattr(stage, n)())]
+    rects, img = G.pack([f[2] for f in fs])
+    Image.fromarray(img).save(os.path.join(ASSETS, 'textures/entity/finale/horns.png'))
+    S, out = img.shape[0], {n: [] for n in fns}
+    for (n, w, _, _), (x, y, tw, th) in zip(fs, rects):
+        nn = np.cross(w[3] - w[0], w[1] - w[0])
+        nn = nn / np.linalg.norm(nn)
+        # (x as it is: the game mirrors the file's, his left is +x; y down)
+        out[n].append([r4(v) for p in w for v in (p[0], -p[1], p[2])] + [r4(v) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0)) for v in ((x + a * tw) / S, (y + b * th) / S)]
+                      + [r4(v) for v in (nn[0], -nn[1], nn[2])])
     return out
-
-
-def sax(C):
-    """A tenor, the mouthpiece at (0, 0, 0) (his lips), forward -Z: the neck, the body down his front, the bow, the bell up and out."""
-    b = lambda o, s, n: metal(o, s, n, C)
-    q = b([-.6, -.7, -2.2], [1.2, 1.2, 2.4], 'black') + b([-.45, -.55, -3.2], [.9, .9, 1.1], 'cork')                         # mouthpiece, cork
-    q += b([-.5, -.5, -5.2], [1, 1, 2.1], 'brass') + b([-.6, -1.6, -5.9], [1.2, 1.9, 1.2], 'brass')                         # the neck and its bend
-    q += b([-.8, -5, -6.1], [1.6, 3.6, 1.6], 'brass') + b([-.95, -5.4, -6.25], [1.9, .6, 1.9], 'silver')                      # the body, its collar
-    q += b([-1, -11.2, -6.3], [2, 6, 2], 'brass') + b([-1.15, -11.6, -6.45], [2.3, .5, 2.3], 'silver')
-    q += b([-1.1, -14, -7.6], [2.2, 2.6, 3.4], 'brass') + b([-1.2, -14.3, -9.8], [2.4, 2.5, 2.6], 'brass')                  # the bow
-    q += b([-1.3, -12.2, -10.6], [2.6, 3.2, 2.6], 'brass') + b([-1.7, -9.2, -11.4], [3.4, 2.6, 3.4], 'brass')             # the bell flaring
-    q += b([-2.4, -6.8, -12.4], [4.8, 1.6, 4.8], 'brass') + b([-3.1, -5.4, -13.2], [6.2, .8, 6.2], 'brass') + b([-2.5, -4.65, -12.6], [5, .1, 5], 'bell')
-    for i, y in enumerate((-4.6, -6.3, -7.9, -9.5)):                                                                      # pads, pearls, a rod
-        q += b([1, y, -6.1], [.6, 1.2, 1.4], 'dark') + b([-1.7, y + .1, -6.0], [.7, .9, 1.1], 'dark') + b([-.4, y + .2, -6.75], [.8, .8, .5], 'pearl')
-    q += b([1.25, -11, -5.2], [.35, 8.6, .35], 'silver') + b([-1.6, -13.4, -8.2], [.5, 1.6, 1.6], 'dark')
-    return {'horn': q}
-
-
-def trombone(C):
-    """The mouthpiece at (0, 0, 0), forward -Z: the inner slide's two tubes one over the other, the outer slide its own part (it runs), the
-    bell's tube back past his left cheek and out in front again."""
-    b = lambda o, s, n: metal(o, s, n, C)
-    q = b([-.6, -.6, -1.0], [1.2, 1.2, 1.0], 'silver') + b([-.4, -.4, -2.6], [.8, .8, 1.8], 'silver')
-    q += b([-.35, -.35, -13], [.7, .7, 10.6], 'silver') + b([-.35, -3.35, -13], [.7, .7, 10.6], 'silver')                  # the inner slide
-    q += b([-.45, -3.2, -3.4], [.9, 3.2, .7], 'brass')                                                                       # the brace his left hand holds
-    q += b([-.35, -3.4, -2.6], [5.2, .8, .8], 'brass') + b([4.0, -3.4, -2.6], [.9, 6.2, .9], 'brass')                        # across to the bell's side
-    q += b([4.0, 2.4, -9.4], [.9, .9, 7.6], 'brass') + b([3.7, 2.1, -6.2], [1.5, 1.5, .6], 'silver')                       # the bell's tube forward
-    q += b([3.75, 2.15, -12.0], [1.4, 1.4, 2.8], 'brass') + b([3.2, 1.6, -13.8], [2.5, 2.5, 1.9], 'brass')
-    q += b([2.35, .75, -15.2], [4.2, 4.2, 1.5], 'brass') + b([1.35, -.25, -16.0], [6.2, 6.2, .9], 'brass') + b([1.95, .35, -16.06], [5, 5, .1], 'bell')
-    s = b([-.55, -.55, -15.4], [1.1, 1.1, 9.6], 'brass') + b([-.55, -3.55, -15.4], [1.1, 1.1, 9.6], 'brass')
-    s += b([-.6, -3.6, -16.4], [1.2, 4.2, 1.2], 'brass') + b([-.7, -2.4, -17.0], [1.4, 1.8, .7], 'silver')                 # the crook, its bumper
-    s += b([-.4, -2.8, -6.8], [.8, 2.6, .8], 'silver')                                                                       # the brace his right hand runs
-    return {'horn': q, 'slide': s}
 
 
 def horns():
@@ -601,9 +552,9 @@ def horns():
     from finale_animatic import cube_faces
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/mariachi.geo.json')))['minecraft:geometry'][0]
     tw, th = g['description']['texture_width'], g['description']['texture_height']
-    C = swatches()
+    Q = made(('horn_sax', 'horn_trombone', 'horn_slide'))
     by = {b['name']: b for b in g['bones']}
-    for name, build in (('horn_sax', sax), ('horn_trombone', trombone)):
+    for name in ('horn_sax', 'horn_trombone'):
         parts, names = [], []
 
         def add(n, parent, piv, rot, tex, quads):
@@ -630,10 +581,9 @@ def horns():
             add(n, par, [piv[0] - pp[0], -(piv[1] - pp[1]), piv[2] - pp[2]], b.get('rotation') or (0, 0, 0), 0, q)
         lips = [0, 10.5, -8.4]
         bp = by['body']['pivot']
-        made = build(C)
-        add('horn', 'body', [lips[0] - bp[0], -(lips[1] - bp[1]), lips[2] - bp[2]], (0, 0, 0), 1, made['horn'])
-        if 'slide' in made:
-            add('slide', 'horn', [0, 0, 0], (0, 0, 0), 1, made['slide'])
+        add('horn', 'body', [lips[0] - bp[0], -(lips[1] - bp[1]), lips[2] - bp[2]], (0, 0, 0), 1, Q[name])
+        if name == 'horn_trombone':
+            add('slide', 'horn', [0, 0, 0], (0, 0, 0), 1, Q['horn_slide'])
         write(name, {'textures': ['papon:textures/entity/mariachi.png', 'papon:textures/entity/finale/horns.png'], 'parts': parts})
 
 

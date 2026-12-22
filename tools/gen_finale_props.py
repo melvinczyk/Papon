@@ -1,4 +1,4 @@
-"""The finale's props, from their 3dixel models (tools/finale_props/{src,ticket/src,altar/src,extras/src}/model.py: PROPS) into
+"""The finale's props, from their 3dixel models (tools/finale_props/{src,ticket/src,altar/src,extras/src}/model.py: PROPS; those the finale's Act IV uses are in venue, stage and house, on pix.py) into
 the game: one quad mesh per prop (assets/papon/meshes/finale_<prop>.json, the SkinnedMesh format, one bone) and its texture atlas
 (textures/entity/finale/<prop>.png). Every face is placed with the same transforms the 3dixel renderer uses, so the game shows
 exactly the previews. Faces drawn unlit in 3dixel (alpha > 1.5: candle flames) go in the mesh's "glow" group, the rest in "lit".
@@ -21,7 +21,7 @@ CORE = os.path.join(os.path.expanduser('~'), '.claude', 'skills', '3dixel', 'cor
 sys.path.insert(0, CORE)
 from render import OPPOSITE, apply_transforms, box_faces  # noqa: E402
 
-MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src', 'finale_props/show/src', 'finale_props/party/src']
+MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src', 'finale_props/show/src', 'finale_props/party/src', 'finale_props/venue/src', 'finale_props/stage/src', 'finale_props/house/src']
 
 
 def load(folder):
@@ -82,7 +82,8 @@ def pack(texes):
     return rects, img
 
 
-def export(name, parts, skin=''):
+def export(name, parts, skin='', k=1.0):
+    """k: how much smaller than drawn the mesh is (a prop the scene draws bigger: its texels still come out a sixteenth of a block)."""
     fs = faces(parts)
     order = [i for i, f in enumerate(fs) if not f[2]] + [i for i, f in enumerate(fs) if f[2]]
     fs = [fs[i] for i in order]
@@ -95,7 +96,7 @@ def export(name, parts, skin=''):
         # o, o+v, o+u+v, o+u  ->  texture (0,0), (0,1), (1,1), (1,0) of the face's rect
         for (q, (a, b)) in zip(w, ((0, 0), (0, 1), (1, 1), (1, 0))):
             idx.append(len(pos) // 3)
-            pos += [round(-q[0], 4), round(q[1], 4), round(q[2], 4)]   # SkinnedMesh mirrors x back on load
+            pos += [round(-q[0] * k, 4), round(q[1] * k, 4), round(q[2] * k, 4)]   # SkinnedMesh mirrors x back on load
             nrm += [round(-n[0], 4), round(n[1], 4), round(n[2], 4)]
             uvs += [round((x + a * tw) / S, 6), round(1 - (y + b * th) / S, 6)]
     if skin:
@@ -204,22 +205,25 @@ def R_quads(quads, name, size=(300, 300), yaw=-35, pitch=24):
 def main():
     names = []
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''      # a folder: --only show
+    want = sys.argv[sys.argv.index('--names') + 1].split(',') if '--names' in sys.argv else None      # some props: --names amp,chair
     for folder in MODELS:
         if only and only not in folder.split('/'):
             continue
         mod = load(folder)
         for name, fn in mod.PROPS.items():
-            n, S = export(name, fn())
+            if want and name not in want:
+                continue
+            n, S = export(name, fn(), k=getattr(mod, 'SCALE', {}).get(name, 1.0))
             names.append(name)
             print(f'{name}: {n} faces, atlas {S}')
         # the pictures his photo turns into (OfrendaBlocking.PHOTOS): the same mesh, other textures (frame_<skin>.png)
-        if 'frame' in mod.PROPS:
+        if 'frame' in mod.PROPS and not want:
             for skin in ('left', 'right', 'empty'):
                 mod.PHOTO = '_' + skin
                 export('frame', mod.PROPS['frame'](), skin)
             mod.PHOTO = ''
         # the altar's candles while the photo is alive (OfrendaFx.flames): altar_blue.png
-        if 'altar' in mod.PROPS:
+        if 'altar' in mod.PROPS and not want:
             was, mod.FLAME = mod.FLAME, mod.pal('#1c3cb0', '#2e78f0', '#58b8ff', '#b4ecff', '#ffffff')
             export('altar', mod.PROPS['altar'](), 'blue')
             mod.FLAME = was
