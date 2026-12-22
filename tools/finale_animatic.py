@@ -788,6 +788,148 @@ class Mesh:
         self.box = R.box_of(self.P)
 
 
+# the game's own things among the props (finale/Vanilla: "item:NS:PATH", "block:NS:PATH[k=v]", "chest:OPEN"), out of the vanilla jar and the pack's (read only)
+MODS = os.environ.get('PAPON_MODS', os.path.expanduser('~/Documents/curseforge/minecraft/Instances/Groid Pack OG/mods'))
+
+
+class Real:
+    """One of them as quads like a Mesh's: P (blocks), UV (texels), tex (a texture id a quad); an item whose picture moves has one set a tick (frames)."""
+    jars = {}
+
+    @classmethod
+    def read(cls, ns, path):
+        """A file of a mod's assets, or None: the vanilla jar, else the jar in the pack's mods (or libs/) that has the namespace in its name."""
+        if ns not in cls.jars:
+            names = [j for j in MC_JARS if j and os.path.exists(j)][:1] if ns == 'minecraft' else \
+                    [j for d in (MODS, os.path.join(ROOT, 'libs')) for j in sorted(glob.glob(os.path.join(d, '*.jar'))) if ns in re.sub('[^a-z]', '', os.path.basename(j).lower())]
+            cls.jars[ns] = [zipfile.ZipFile(j) for j in names]
+        for z in cls.jars[ns]:
+            try:
+                return z.read('assets/%s/%s' % (ns, path))
+            except KeyError:
+                pass
+        return None
+
+    @classmethod
+    def model(cls, ref):
+        """A model with its parents' elements and textures."""
+        ns, path = ref.split(':') if ':' in ref else ('minecraft', ref)
+        raw = cls.read(ns, 'models/%s.json' % path)
+        if raw is None:
+            return {'textures': {}, 'elements': []}
+        m = json.loads(raw)
+        up = cls.model(m['parent']) if 'parent' in m and not m['parent'].startswith('builtin') else {'textures': {}, 'elements': []}
+        return {'textures': {**up['textures'], **m.get('textures', {})}, 'elements': m.get('elements') or up['elements']}
+
+    def __init__(self, name, atlas):
+        self.glow, self.solid = name == TEMPEST, True
+        kind, rest = name.split(':', 1)
+        self.frames = {'item': self.item, 'block': self.block, 'chest': self.chest}[kind](rest, atlas)
+        self.box = R.box_of(np.concatenate([f[0] for f in self.frames]))
+
+    @staticmethod
+    def picture(ref):
+        ns, path = ref.split(':') if ':' in ref else ('minecraft', ref)
+        raw = Real.read(ns, 'textures/%s.png' % path)
+        if raw is None:
+            return None, None
+        im = np.asarray(Image.open(BytesIO(raw)).convert('RGBA'), np.float32) / 255
+        meta = Real.read(ns, 'textures/%s.png.mcmeta' % path)
+        return im, json.loads(meta).get('animation', {}) if meta else {}
+
+    def item(self, rest, atlas):
+        """A flat item as the game makes it: its picture front and back, a texel's thickness between them."""
+        ns, path = rest.split(':')
+        ref = self.model('%s:item/%s' % (ns, path))['textures'].get('layer0')
+        im, meta = self.picture(ref) if ref else (None, None)
+        if im is None:
+            m = Mesh('chakram', atlas)            # the mod is not there: ours (FinaleProps does the same)
+            self.glow = False
+            return [(m.P, m.UV, np.full(len(m.P), m.tid['']))]
+        w = im.shape[1]
+        order = [f if isinstance(f, int) else f['index'] for f in meta.get('frames', range(im.shape[0] // w))]
+        frames = []
+        for f in order:
+            tex = im[f * w:f * w + w]
+            tid, on, P, UV = atlas.add('real/%s/%d' % (ref, f), tex), np.pad(tex[..., 3] > 0.05, 1), [], []
+            a, d = 0.5, 0.5 / 16
+            for z, x0, x1 in ((d, -a, a), (-d, a, -a)):
+                u = (0, w) if z > 0 else (w, 0)
+                P.append([(x0, -a, z), (x1, -a, z), (x1, a, z), (x0, a, z)])
+                UV.append([(u[0], w), (u[1], w), (u[1], 0), (u[0], 0)])
+            for y in range(w):
+                for x in range(w):
+                    if not on[y + 1, x + 1]:
+                        continue
+                    X0, X1, Y1, Y0 = x / w - a, (x + 1) / w - a, a - y / w, a - (y + 1) / w
+                    for dx, dy, q in ((0, -1, [(X0, Y1, d), (X1, Y1, d), (X1, Y1, -d), (X0, Y1, -d)]), (0, 1, [(X0, Y0, -d), (X1, Y0, -d), (X1, Y0, d), (X0, Y0, d)]),
+                                      (-1, 0, [(X0, Y0, -d), (X0, Y0, d), (X0, Y1, d), (X0, Y1, -d)]), (1, 0, [(X1, Y0, d), (X1, Y0, -d), (X1, Y1, -d), (X1, Y1, d)])):
+                        if not on[y + 1 + dy, x + 1 + dx]:
+                            P.append(q)
+                            UV.append([(x + 0.1, y + 0.1), (x + 0.9, y + 0.1), (x + 0.9, y + 0.9), (x + 0.1, y + 0.9)])
+            frames += [(np.array(P), np.array(UV), np.full(len(P), tid))] * int(meta.get('frametime', 1) if meta else 1)
+        return frames
+
+    def block(self, rest, atlas):
+        ident, _, st = rest.partition('[')
+        ns, path = ident.split(':')
+        want = dict(kv.split('=') for kv in st.rstrip(']').split(',')) if st else {}
+        vs = json.loads(self.read(ns, 'blockstates/%s.json' % path))['variants']
+        v = next((v for k, v in vs.items() if all(want.get(a.split('=')[0], 'false') == a.split('=')[1] for a in k.split(',') if a)), next(iter(vs.values())))
+        m = self.model((v[0] if isinstance(v, list) else v)['model'])
+        P, UV, T_ = [], [], []
+        for e in m['elements']:
+            lo, hi = np.array(e['from'], float), np.array(e['to'], float)
+            Q, _ = box_quads(lo, hi)
+            for (face, (corners, n)), q in zip(FACES.items(), Q):
+                fc = e['faces'].get(face)
+                if not fc:
+                    continue
+                tex = fc['texture']
+                while tex.startswith('#'):
+                    tex = m['textures'][tex[1:]]
+                im, _m = self.picture(tex)
+                w = im.shape[1]
+                x, y, z = q[:, 0], q[:, 1], q[:, 2]
+                # the texture across the face as the game lays it (seen from outside)
+                full = {'up': (x, z), 'down': (x, 16 - z), 'north': (16 - x, 16 - y), 'south': (x, 16 - y), 'west': (z, 16 - y), 'east': (16 - z, 16 - y)}[face]
+                uv = np.stack(full, 1)
+                if 'uv' in fc:
+                    a, b = uv.min(0), uv.max(0)
+                    u = np.array(fc['uv'], float)
+                    uv = u[:2] + (uv - a) / np.where(b > a, b - a, 1) * (u[2:] - u[:2])
+                if 'rotation' in e:
+                    r = e['rotation']
+                    q = (q - r['origin']) @ {'x': Rx, 'y': Ry, 'z': Rz}[r['axis']](r['angle'])[:3, :3].T + r['origin']
+                P.append((q - [8, 0, 8]) / 16)
+                UV.append(uv * w / 16)
+                T_.append(atlas.add('real/' + tex, im[:w]))
+        return [(np.array(P), np.array(UV), np.array(T_))]
+
+    def chest(self, rest, atlas):
+        """The vanilla chest (ChestRenderer.createSingleBodyLayer): the box, the lid and the lock on it hinged at the back, up by OPEN as it eases it."""
+        im, _ = self.picture('entity/chest/normal')
+        tid = atlas.add('real/chest', im)
+        up = -(1 - (1 - float(rest)) ** 3) * 90
+        P, UV = [], []
+        for lo, size, (u, v), lid in (((1, 0, 1), (14, 10, 14), (0, 19), False), ((1, 0, 0), (14, 5, 14), (0, 0), True), ((7, -2, 14), (2, 4, 1), (0, 0), True)):
+            w, h, d = size
+            Q, _n = box_quads(np.array(lo, float), np.array(lo, float) + size)
+            for (face, _c), q in zip(FACES.items(), Q):
+                # ModelPart's unfolding: its "down" face is the lower y (drawn here the right way up), its "north" the lower z
+                x, y, z = q[:, 0] - lo[0], q[:, 1] - lo[1], q[:, 2] - lo[2]
+                uv = {'down': (u + d + x, v + d - z), 'up': (u + d + w + x, v + d - z), 'west': (u + d - z, v + d + y), 'north': (u + d + x, v + d + y),
+                      'east': (u + d + w + z, v + d + y), 'south': (u + d + w + d + w - x, v + d + y)}[face]
+                if lid:
+                    q = (q @ Rx(up)[:3, :3].T) + [0, 9, 1]
+                P.append((q - [8, 0, 8]) / 16)
+                UV.append(np.stack(uv, 1))
+        return [(np.array(P), np.array(UV), np.full(len(P), tid))]
+
+
+TEMPEST = 'item:simplyswords:tempest'         # finale/Vanilla.TEMPEST
+
+
 # ---------------------------------------------------------------- the scene
 
 
@@ -976,7 +1118,9 @@ class Scene:
         self.meshes['altar'] = Mesh('altar', a, ('blue',))
         # Act III: every prop the timeline names (finale/Rope.props), the Skyline, the vanilla mobs in the line
         for n in tl.get('propMeshes') or sorted({p['mesh'] for fr in tl['frames'] for p in fr.get('props', ())}):
-            self.meshes.setdefault(n, Mesh(n, a))
+            self.meshes.setdefault(n, Real(n, a) if ':' in n else Mesh(n, a))
+        for k in range(101 if any(n.startswith('chest:') for n in self.meshes) else 0):      # (a lid on its way: every step finale/Vanilla.chest writes)
+            self.meshes.setdefault('chest:%.2f' % (k / 100), Real('chest:%.2f' % (k / 100), a))
         if tl.get('skyline'):
             self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
         self.used = set()                    # (kind, name) of what the frames drew since it was last emptied (Cuts)
@@ -1153,6 +1297,11 @@ class Scene:
         base = light_rgb(np.array([level]))[0]
         if dim is not None:
             base = base * dim[:3] + dim[3:]
+        if isinstance(mesh, Real):
+            P, UV, tid = mesh.frames[int(self.now) % len(mesh.frames)]
+            P = P @ m[:3, :3].T + m[:3, 3]
+            cv.quads(P, UV, tid, R.paint(P, WHITE if mesh.glow else base, dim is not None, mesh.glow, np.zeros(len(P), bool), glow), R.BLENDZ if mesh.glow else R.OPAQUE, 1.0)
+            return
         P = mesh.P @ m[:3, :3].T + m[:3, 3]
         cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), R.paint(P, WHITE if neon else base, dim is not None, neon, mesh.glow, glow),
                  R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
@@ -1311,6 +1460,7 @@ class Scene:
 
     def line_props(self, cv, fr):
         """Act III's props (finale/Rope.props: the rope, its posts, the doors, the cane) and the Skyline beside the van."""
+        self.now = fr['t']
         for p in fr.get('props', ()):
             lv = block_level(np.array(p['at']) + [0, 0.5, 0])[0]
             self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=self.show(p['at']) if fr.get('light') else None, neon=p['mesh'] == 'banner')

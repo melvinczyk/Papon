@@ -118,15 +118,15 @@ def planks(d, seed=3):
         a, b = edges[k], edges[k + 1]
         base = (4, 3, 4, 4, 3)[k]
         p.t[a:b] = base
-        p.t[b - 1] = 1                                       # the gap to the next
+        p.t[b - 1] = 2                                       # the gap to the next
         p.t[a] += 1                                          # its arris
         for y in range(a + 1, b - 1):                        # grain: long strokes, a tone down, their ends staggered
             x = int(rng.integers(-6, 3))
             while x < d:
-                n = int(rng.integers(4, 9))
-                if (y - a) % 2 == 1:
+                n = int(rng.integers(5, 11))
+                if (y - a) % 3 == 1:
                     p.add(max(0, x), y, -1, max(0, min(n, x + n)))
-                x += n + int(rng.integers(3, 6))
+                x += n + int(rng.integers(5, 10))
     # a butted joint in two of them, a knot, rings where cups have stood, two cuts of a knife
     for x, k in ((9, 1), (17, 3)):
         p.t[edges[k]:edges[k + 1] - 1, x] = 1
@@ -340,12 +340,12 @@ def card():
                      'pppiiiiippp',
                      'cccccccccccc'[:11],
                      'prrpiiiiipp',
-                     'prrpppppppp',
+                     'ppppppppppp',
                      'pvvpiiiippp',
+                     'ppppppppppp',
                      'pttpiiiiipp',
-                     'pttpppppppp',
-                     'poopiiippwp',
-                     'pppppppppww'], {'p': ('paper', 4), 'c': ('paper', 2), 'k': ('red', 2), 'i': ('paper', 0), 'r': ('leaf', 2), 'v': ('violet', 2), 't': ('teal', 2), 'o': ('red', 4), 'w': ('red', 3)})
+                     'ppppppppppw',
+                     'poopiiippww'], {'p': ('paper', 4), 'c': ('paper', 2), 'k': ('red', 2), 'i': ('paper', 0), 'r': ('leaf', 2), 'v': ('violet', 2), 't': ('teal', 2), 'o': ('red', 4), 'w': ('red', 3)})
     for x in (2, 4, 6, 8):
         front.put(x, 1, 'paper', 5)                          # the heading, cut out of its bar
     for x in (3, 5, 7):
@@ -355,7 +355,7 @@ def card():
     back.t[4] = 4
     for y in (8, 9, 11):
         back.add(3, y, -1, 4)
-    back.put(0, 12, 'red', 2).put(1, 12, 'red', 1).put(1, 11, 'red', 2)       # the seal's wax, through it
+    back.put(0, 12, 'red', 2).put(1, 12, 'red', 1).put(0, 11, 'red', 2)       # the seal's wax, through it
     back.add(0, 0, 1, 11)
     fold = [((0, 4, 0), (-13, 0, 0))]
     out = []
@@ -366,7 +366,22 @@ def card():
     return out
 
 
-PROPS = {'card': card, 'strat': strat, 'table': table, 'tankard': tankard, 'mic': mic}
+# ------------------------------------------------------------------ Mex's ring, when Simply Swords is not installed (finale/Vanilla.TEMPEST: the real one is that mod's item)
+
+def chakram():
+    """A plain steel ring with four small blades, 16 px, its middle at the origin."""
+    p = Pix(16, 16)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = float(np.hypot(dx, dy))
+            blade = min(abs(dx), abs(dy)) < 1.6 and r < 8.2
+            if 4.6 < r < 6.9 or (blade and r > 6):
+                p.put(x, y, 'steel', int(np.clip(round(2.4 - (dx + dy) / 6 + (0.8 if r > 6 else -0.6)), 0, 4)))
+    return cut(p, -8, 8, -0.5, 0.5)
+
+
+PROPS = {'chakram': chakram, 'card': card, 'strat': strat, 'table': table, 'tankard': tankard, 'mic': mic}
 # how big the scene draws them (finale/Room, Band): the mesh is made that much smaller, so a texel is a sixteenth of a block in the world
 SCALE = {'table': 12 / TABLE_H, 'tankard': 0.8}
 
