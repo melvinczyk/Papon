@@ -786,7 +786,7 @@ public final class Rigs {
         out.add(new Placed(THUMB, new Matrix4f(me.root).translate(me.body.at("fore_R", 0, 0, 36)).rotate(new Quaternionf())));
     }
 
-    private static final Puppet.Part THUMB = Puppet.plain("helvar/thumb", 0x7C9096, false, -2.8F, -21, -2.8F, 2.8F, -5, 2.8F);
+    private static final Puppet.Part THUMB = Puppet.plain("helvar/thumb", 0xB4C8CC, false, -4F, -25, -4F, 4F, -5, 4F);
 
     /** What each of Ignis's joints does in the picture, about his upright axes. */
     private static Turn ignisPhoto(String b, float u, double k) {

@@ -128,7 +128,7 @@ public final class Room {
         }
         // the stool the Enforcer moves along on
         if (t >= SLIME && t < DEBT) prop(out, "stool", scooted(t).add(0, 0, 0.1), 0, 0, 0, 1);
-        if (t >= PAID4 - 2 && t < LAST4) prop(out, "iou", new Vec3(32.0, Y + 1.01, 570.2), 160, 0, 0, 1.4);
+        if (t >= PAID4 - 2 && t < LAST4) prop(out, "iou", new Vec3(32.0, Y + 1.01, 570.2), 215, 0, 0, 1.4);
         // the slime's drink, on the bar
         double sip = OfrendaBlocking.Cam01.window(t, SLIME_SIP + 2, SLIME_SIP + 8, SLIME_SIP + 16, SLIME_SIP + 22);
         if (t >= SLIME_IN - 4) prop(out, "glass", new Vec3(19.2, Y + 1 + 0.35 * sip, 570.9 + 0.5 * sip), 0, -40 * sip, 0, 1);

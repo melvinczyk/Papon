@@ -387,7 +387,7 @@ final class ShowCamera {
         // "hi :)"
         add(PAID4, "hi", Size.FULL, (c, k, t) -> live(-2.6, 1.6 + Y, 573.0, v(-2.85, 1.15, 568.2), 44F, k, t), t -> List.of(one("gerbin", t, 0.6), one("makima", t, 0.6)));
         // "...Do you take IOUs?"
-        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> live(28.9, 2.6 + Y, 568.3, v(32.5, 1.95, 570.6), 52F, k, t), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
+        add(LAST4, "paid", Size.MEDIUM, (c, k, t) -> live(28.7, 2.7 + Y, 568.3, v(32.4, 2.35, 570.8), 58F, k, t), t -> List.of(one("helvar", t, 0.76), one("barkobold", t, 0.6)));
         // the last hit
         move(JUNKTOO - 30, "lasthit", Size.WIDE, v(13.5, 3.4, 592.8), v(13.5, 3.9, 591.6), v(13.5, 4.2, 604.0), v(13.5, 4.2, 604.0), 66F, LASTHIT, ShowCamera::all);
         // "Junk to you too!"
