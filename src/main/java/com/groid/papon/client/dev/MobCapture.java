@@ -116,6 +116,8 @@ public final class MobCapture {
         // alive a while first: whatever it does on arriving is over
         for (int i = 0; i < 80; i++) { MobActs.tick(en); face(en); if (i % 4 == 0) frame(d, en, id, "idle", i); }
         Files.writeString(dir.resolve("can.txt"), MobActs.describe(en));
+        com.groid.papon.finale.client.MobRig rig = com.groid.papon.finale.client.MobRig.of(en, id);
+        if (rig != null) Files.writeString(dir.resolve("rig.json"), rig.json());
         Map<String, MobActs.Clip> all = MobActs.all(id);
         for (Map.Entry<String, MobActs.Clip> c : all.entrySet()) {
             String clip = c.getKey();
