@@ -29,6 +29,19 @@ RAMPS = {
     'teal':   ['#0c3440', '#136a70', '#2aa89c', '#7ce0c4'],
     'leaf':   ['#0e3a24', '#1f6a34', '#46a848', '#9ade74'],
     'tape':   ['#5a1226', '#8c1f2c', '#c43a34', '#e8604a'],
+    'brass':  ['#3a1f0c', '#6b3f10', '#9c6a18', '#cf9a2c', '#f0c955', '#ffedaa', '#fffbe6'],
+    'burst':  ['#120609', '#2e0f0a', '#5c220c', '#9a4710', '#d68420', '#f7be48', '#ffe694'],
+    'plum':   ['#170a2a', '#271342', '#3c205c', '#56327e', '#7a50a4', '#a67ccb'],
+    'wine':   ['#1f0310', '#3d0819', '#651024', '#931c2f', '#c03440', '#e46a60'],
+    'crust':  ['#3a1206', '#6a260a', '#9c4210', '#cb6a1c', '#ec9a38', '#ffcf78'],
+    'punch':  ['#4a0614', '#8a0f22', '#c8243a', '#f05a5a', '#ffaaa0'],
+    'soul':   ['#0c2a6a', '#1c55c0', '#2e90f0', '#6ccbff', '#c8f4ff', '#ffffff'],
+    'glass':  ['#36506a', '#5f87a0', '#9cc2cf', '#d2ebec', '#ffffff'],
+    'fire':   ['#8a2a06', '#e0620e', '#ffa726', '#ffe070', '#fffbe0'],
+    'neon':   ['#4a18b0', '#7a30f0', '#a45cff', '#cda0ff', '#f4e6ff'],
+    'straw':  ['#4e3414', '#7d5a20', '#ab8433', '#d3b052', '#eed58a'],
+    'pine':   ['#1c1216', '#33211e', '#4d3429', '#694a36', '#866347', '#a5815d'],
+    'black2': ['#05050a', '#0c0c14', '#15151f', '#20202c', '#30313f'],
 }
 PAL = {k: np.array([hexc(h) for h in v]) for k, v in RAMPS.items()}
 KEYS = list(PAL)
@@ -106,12 +119,12 @@ class Pix:
         return out
 
 
-def cut(p, x0, y1, z0, z1, back=None, tr=(), edge=(1, -1, 0, -1), only=None):
+def cut(p, x0, y1, z0, z1, back=None, tr=(), edge=(1, -1, 0, -1), glow=False):
     """A picture with a thickness: its top left texel's corner at (x0, y1), its face at z1, its back at z0. edge: tones added to the
-    pixels' own along the top, bottom, left and right edges."""
+    pixels' own along the top, bottom, left and right edges. glow: drawn unlit."""
     q = back or p.flip()
     h, w = p.h, p.w
-    out = [part((x0, y1 - h, z1), (x0 + w, y1, z1), {'front': p.img()}, tr=tr), part((x0, y1 - h, z0), (x0 + w, y1, z0), {'back': q.img()}, tr=tr)]
+    out = [part((x0, y1 - h, z1), (x0 + w, y1, z1), {'front': p.img(0, glow)}, tr=tr), part((x0, y1 - h, z0), (x0 + w, y1, z0), {'back': q.img(0, glow)}, tr=tr)]
     d = max(1, int(round(z1 - z0)))
     o = np.pad(p.on, 1)
 
@@ -121,7 +134,7 @@ def cut(p, x0, y1, z0, z1, back=None, tr=(), edge=(1, -1, 0, -1), only=None):
         for i, (y, x) in enumerate(cells):
             for k in range(d):
                 s.r[k, i], s.t[k, i] = p.r[y, x], p.t[y, x] + dt - (0 if k == d - 1 else 1)
-        return s.img() if across else s.img().transpose(1, 0, 2)
+        return s.img(0, glow) if across else s.img(0, glow).transpose(1, 0, 2)
     for y in range(h):
         for name, open_, dt in (('top', ~o[y, 1:-1], edge[0]), ('bottom', ~o[y + 2, 1:-1], edge[1])):
             x = 0
@@ -153,13 +166,13 @@ def cut(p, x0, y1, z0, z1, back=None, tr=(), edge=(1, -1, 0, -1), only=None):
     return out
 
 
-def box(f, t, tex, tr=()):
+def box(f, t, tex, tr=(), glow=False):
     """A box from Pix faces: {'front': Pix, ...}; 'side' stands for the four around, 'ends' for top and bottom, 'all' for the rest."""
     out = {}
     for face in FACES:
         p = tex.get(face, tex.get('side' if face not in ('top', 'bottom') else 'ends', tex.get('all')))
         if p is not None:
-            out[face] = p.img({'top': 1, 'front': 0, 'left': 0, 'right': -1, 'back': -1, 'bottom': -2}[face] if face not in tex else 0)
+            out[face] = p.img({'top': 1, 'front': 0, 'left': 0, 'right': -1, 'back': -1, 'bottom': -2}[face] if face not in tex and not glow else 0, glow)
     return part(f, t, out, tr=tr)
 
 
@@ -190,6 +203,48 @@ def disc(d, ramp, tone):
     return p
 
 
+def grain(w, h, ramp='oak', base=3, seed=0, across=False):
+    """Wood: strokes along the grain (down; across: along x), a tone up here, a tone down there."""
+    if across:
+        q = grain(h, w, ramp, base, seed)
+        p = Pix(w, h)
+        p.r, p.t = q.r.T.copy(), q.t.T.copy()
+        return p
+    rng = np.random.default_rng(int(seed) % 9973)
+    p = Pix(w, h, ramp, base)
+    for x in range(w):
+        y = int(rng.integers(-3, 3))
+        while y < h:
+            n = int(rng.integers(3, 8))
+            d = (-1, 0, 1, 0, -1)[(x * 2 + y) % 5]
+            p.t[max(0, y):max(0, y + n), x] += d
+            y += n + int(rng.integers(1, 4))
+    return p
+
+
+def lathe(rings, w, tex, tr=(), at=(0, 0)):
+    """Something turned: rings of (half width in texels of a side, y0, y1), each an eight-sided tube; tex(w, h, i) -> Pix of side i. w is unused where a ring says its own."""
+    out = []
+    for n, y0, y1 in rings:
+        out += tube(lambda i, n=n, h=int(round(y1 - y0)): tex(n, h, i), n * 1.2071, y0, at=at, tr=tr)
+    return out
+
+
+def moved(parts, d):
+    out = []
+    for p in parts:
+        q = dict(p)
+        q['from'], q['to'] = tuple(np.add(p['from'], d)), tuple(np.add(p['to'], d))
+        q['tr'] = [(tuple(np.add(pv, d)), r) for pv, r in p['tr']]
+        out.append(q)
+    return out
+
+
+def turned(parts, *tr):
+    """Outer turns [(pivot, (rx, ry, rz)), ...] after a part's own."""
+    return [{**p, 'tr': [*p['tr'], *tr]} for p in parts]
+
+
 FLAT = lambda at=(0, 0, 0): (at, (-90, 0, 0))      # a picture drawn in x, y laid on the floor: its top away from the front  # noqa: E731
 
 
@@ -214,7 +269,8 @@ def rod(p0, p1, w, tex, d=None, hint=(0, 0, 1), tr=()):
     d = d or w
     L = max(1, int(round(n)))
     if callable(tex):
-        tex = {'front': tex(w, L), 'back': tex(w, L), 'left': tex(d, L), 'right': tex(d, L), 'ends': Pix(w, d, KEYS[tex(w, L).r[0, 0]], tex(w, L).t[0, 0])}
+        a, b = max(1, int(round(w))), max(1, int(round(d)))
+        tex = {'front': tex(a, L), 'back': tex(a, L), 'left': tex(b, L), 'right': tex(b, L), 'ends': Pix(a, b, KEYS[tex(a, L).r[0, 0]], tex(a, L).t[0, 0])}
         side = {k: v for k, v in tex.items() if k != 'ends'}
         for k, dt in (('left', 0), ('right', -1), ('back', -1)):
             side[k].t += dt

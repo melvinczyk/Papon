@@ -77,29 +77,6 @@ def write(img, text, x, y, color):
                     img[y + r, x + i * 4 + c, :3] = color
 
 
-def table_broken():
-    """The same table after Helvar's arm went through it: the top in two halves on the floor, the pedestal over on its side, splinters."""
-    out = [part((-7, 0, -5), (0, 1, 5), solid((-7, 0, -5), (0, 1, 5), OAK, 3, streak=3), tr=[((0, 0, 0), (0, 0, 14))]),
-           part((1, 0, -5), (8, 1, 5), solid((1, 0, -5), (8, 1, 5), OAK, 2, streak=3), tr=[((1, 0, 0), (0, 25, -10))]),
-           box((-1, 0, 2), (9, 2, 4), OAK, 2)]
-    for x, z in ((-9, -3), (-4, 7), (6, -8), (10, 5), (2, -6)):
-        out.append(box((x, 0, z), (x + 2, 0.5, z + 1), OAK, 4))
-    return out
-
-
-def table_long():
-    """The Twilight table: 9 blocks along x, 2 deep, 18 px high (room underneath for kobolds), a cloth over it hanging 5 px."""
-    out = [box((-72, 17, -16), (72, 18, 16), OAK, 3, streak=4)]
-    for x in (-68, 66):
-        for z in (-13, 11):
-            out.append(box((x, 0, z), (x + 2, 17, z + 2), OAK, 1))
-    tex = solid((-73, 13, -17), (73, 18.5, 17), PURPLE, 2)
-    tex['top'] = rgb(np.full(tex['top'].shape[:2], 3), PURPLE)
-    tex['bottom'] = None
-    out.append(part((-73, 13, -17), (73, 18.5, 17), tex))
-    return out
-
-
 def reserved():
     """The card on the Twilight table: RESERVED / TWILIGHT FOREST, in a faded font, on a little stand."""
     w, h = 64, 17
@@ -113,24 +90,6 @@ def reserved():
     return [part((-w / 2, 0, -1), (w / 2, h, 0), tex, tr=[((0, 0, 0), (-12, 0, 0))])]
 
 
-def booth():
-    """The photo booth: two side panels, a roof with FOTOS on it, a starry purple backdrop at the back; open in front (+z)."""
-    out = [box((-26, 0, -18), (-24, 40, 2), RED, 2), box((24, 0, -18), (26, 40, 2), RED, 2), box((-26, 40, -18), (26, 44, 2), RED, 3)]
-    back = rgb(np.full((40, 48), 1), PURPLE)
-    rng = np.random.default_rng(4)
-    for _ in range(40):
-        back[rng.integers(0, 40), rng.integers(0, 48)] = np.array(YELLOW[3])
-    tex = solid((-24, 0, -18), (24, 40, -17), PURPLE, 1)
-    tex['front'] = back
-    out.append(part((-24, 0, -18), (24, 40, -17), tex))
-    sign = rgb(np.full((4, 52), 3), RED)
-    write(sign, 'FOTOS', 16, -1, YELLOW[3])
-    t2 = solid((-26, 40, 1.9), (26, 44, 2.4), RED, 3)
-    t2['front'] = sign
-    out.append(part((-26, 40, 1.9), (26, 44, 2.4), t2))
-    return out
-
-
 def strip():
     """The strip of photos out of the booth: white, four frames down it (him in every one, as a gold grin)."""
     img = rgb(np.full((18, 5), 4), CLOTH)
@@ -141,29 +100,6 @@ def strip():
     tex['front'] = img
     tex['back'] = img[:, ::-1]
     return [part((-2.5, 0, 0), (2.5, 18, 0.2), tex)]
-
-
-def bowl():
-    """The punch bowl on its table: a glass bowl of red punch, a ladle, cups round it."""
-    out = table()
-    out += [box((-5, 12, -5), (5, 13, 5), CLOTH, 2), box((-5, 13, -5), (5, 17, 5), CLOTH, 1), box((-4, 16, -4), (4, 16.5, 4), RED, 3),
-            box((3, 16, -0.5), (4, 21, 0.5), STEEL, 3)]
-    for x, z in ((-6.5, 3), (5.5, 4.5), (-6, -5)):
-        out.append(box((x, 12, z), (x + 1.5, 14, z + 1.5), RED, 4))
-    return out
-
-
-def buffet():
-    """The buffet: a long table along z (16 deep, 96 along), a white cloth, platters (the roast chicken's empty one in the middle)."""
-    out = [box((-8, 13, -48), (8, 14, 48), CLOTH, 3)]
-    for z in (-46, 44):
-        out.append(box((-7, 0, z), (-5, 13, z + 2), OAK, 1))
-        out.append(box((5, 0, z), (7, 13, z + 2), OAK, 1))
-    for z, ramp in ((-34, MEAT), (-18, YELLOW), (-2, STEEL), (14, AMBER), (30, MEAT)):
-        out.append(box((-5, 14, z), (5, 15, z + 8), STEEL, 4))
-        if ramp is not STEEL:
-            out.append(box((-3, 15, z + 1), (3, 17, z + 7), ramp, 3))
-    return out
 
 
 def broom():
@@ -181,30 +117,6 @@ def shards():
     out = [box((-5, 0, -4), (5, 0.2, 4), YELLOW, 2)]
     for x, z in ((-3, -2), (2, 1), (-1, 3), (4, -3), (0, -1)):
         out.append(box((x, 0.2, z), (x + 1, 0.8, z + 1), YELLOW, 4))
-    return out
-
-
-def glass():
-    """A tumbler of something strong."""
-    return [box((-1.5, 0, -1.5), (1.5, 4, 1.5), AMBER, 3), box((-1.5, 4, -1.5), (1.5, 4.2, 1.5), AMBER, 4)]
-
-
-def glass_blue():
-    """The tumbler in Ignis's blue soul fire, the one thing a ghost can hold: glowing, a lick of flame off its rim."""
-    return [box((-1.5, 0, -1.5), (1.5, 4, 1.5), BLUE, 3, glow=True), box((-1, 4, -1), (1, 6, 1), BLUE, 4, glow=True),
-            box((-0.5, 6, -0.5), (0.5, 8, 0.5), BLUE, 4, glow=True)]
-
-
-def ledger():
-    """Helvar's ledger, open: red leather, two pages of ruled names."""
-    out = [box((-6, 0, -4), (6, 1, 4), RED, 1)]
-    for side in (-1, 1):
-        f, t = ((0 if side > 0 else -5.5), 1, -3.5), ((5.5 if side > 0 else 0), 1.6, 3.5)
-        tex = solid(f, t, PAPER, 3)
-        img = tex['top'].copy()
-        img[::2, 1:-1] = np.array(PAPER[1])
-        tex['top'] = img
-        out.append(part(f, t, tex))
     return out
 
 
@@ -239,34 +151,15 @@ def dust():
     return out
 
 
-def bandonly():
-    """The sign over the backstage door: BAND ONLY, white on red, a brass frame."""
-    w, h = 40, 9
-    img = rgb(np.full((h, w), 2), RED)
-    img[0, :] = img[-1, :] = img[:, 0] = img[:, -1] = np.array(YELLOW[2])
-    write(img, 'BAND ONLY', 3, 2, CLOTH[4])
-    tex = solid((-w / 2, 0, 0), (w / 2, h, 1), RED, 2)
-    tex['front'] = img
-    return [part((-w / 2, 0, 0), (w / 2, h, 1), tex)]
-
-
-def stool():
-    """A bar stool: four dark legs, a ring to rest the feet on, a round red seat (its top 9 px up)."""
-    legs = [box((x - 0.5, 0, z - 0.5), (x + 0.5, 8, z + 0.5), OAK, 1) for x in (-3, 3) for z in (-3, 3)]
-    ring = [box((-3.5, 3, -3.5), (3.5, 3.6, -2.5), STEEL, 2), box((-3.5, 3, 2.5), (3.5, 3.6, 3.5), STEEL, 2),
-            box((-3.5, 3, -2.5), (-2.5, 3.6, 2.5), STEEL, 2), box((2.5, 3, -2.5), (3.5, 3.6, 2.5), STEEL, 2)]
-    return legs + ring + [box((-4, 8, -4), (4, 9, 4), RED, 2), box((-3.5, 8.5, -4.5), (3.5, 9, 4.5), RED, 3), box((-4.5, 8.5, -3.5), (4.5, 9, 3.5), RED, 3)]
-
-
-PROPS = {'table_broken': table_broken, 'table_long': table_long, 'reserved': reserved, 'booth': booth,
-         'strip': strip, 'bowl': bowl, 'buffet': buffet, 'broom': broom, 'jarrito': jarrito, 'shards': shards, 'glass': glass,
-         'glass_blue': glass_blue, 'ledger': ledger, 'cloak': cloak, 'skewer': skewer, 'cork': cork, 'earmuffs': earmuffs, 'dust': dust,
-         'bandonly': bandonly, 'stool': stool}
+PROPS = {'reserved': reserved, 
+         'strip': strip, 'broom': broom, 'jarrito': jarrito, 'shards': shards, 
+         'cloak': cloak, 'skewer': skewer, 'cork': cork, 'earmuffs': earmuffs, 'dust': dust,
+         }
 
 
 def build_parts():
     out = []
-    for i, fn in enumerate((table_broken, bowl, booth, jarrito, glass_blue, ledger, bandonly, dust)):
+    for i, fn in enumerate((jarrito, broom, skewer, cork, dust)):
         dx = (i - 5) * 40
         for p in fn():
             q = dict(p)
