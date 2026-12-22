@@ -81,7 +81,7 @@ LINES = {
         '[[rate 170]] [[emph +]] Hold. [[slnc 60]] Still. [[slnc 300]] Smile.'),
 }
 # the bubble's text where it is not the line's
-SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.', 'azazel_like': 'I actually like this song.'}
+SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.'}
 # takes chosen over the automatic pick: line -> take
 PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
 # (line, take): where it is cut, in seconds, when Whisper's word times are too far off to find the quiet before the pad
