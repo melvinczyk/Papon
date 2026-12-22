@@ -1535,6 +1535,8 @@ class Scene:
 
     def draw(self, fr):
         """The scene itself (no lettering) as H x W x 3 bytes."""
+        # from the picture on, everything is at the instant it was taken (Ofrenda.held): every clip, mouth, recorded mob and clock below reads this time
+        fr = {**fr, 't': min(fr['t'], self.tl['cues'].get('flash4', 1e9))}
         aa, t = self.aa, fr['t']
         cv = Canvas(self.W * aa, self.H * aa, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0), self.atlas)
         R.ground(cv.cam, cv.depth)
@@ -1588,6 +1590,18 @@ class Scene:
     def frame(self, fr):
         return self.overlay(Image.fromarray(self.draw(fr)), fr)
 
+    def logo(self, img, k):
+        look = self.tl.get('look') or {}
+        W, H = img.size
+        if not hasattr(self, 'logo_art'):
+            art = Image.open(os.path.join(ASSETS, 'textures/gui/groid_pack_og.png')).convert('RGBA')
+            w = int(min(W * look.get('logo', 0.62), H * 0.8 * art.width / art.height))
+            self.logo_art = art.resize((w, w * art.height // art.width), Image.LANCZOS)
+        art = self.logo_art
+        img = Image.blend(img, Image.new('RGB', img.size, 0), k * look.get('logoDim', 0.35)).convert('RGB')
+        img.paste(art, ((W - art.width) // 2, (H - art.height) // 2), art.getchannel('A').point(lambda a: int(a * k)))
+        return img
+
     def overlay(self, img, fr):
         W, H = img.size
         t = fr['t']
@@ -1602,9 +1616,6 @@ class Scene:
             vc = np.array([(g[1] >> 16) & 255, (g[1] >> 8) & 255, g[1] & 255], np.float32) / 255
             a = a * (1 - k[..., None]) + vc * k[..., None]
             img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
-        black = fr.get('black', 0)
-        if black > 0.002:
-            img = Image.blend(img, Image.new('RGB', img.size, 0), min(1, black))
         if fr.get('mirror'):                  # OfrendaScript.mirrorFrame: the rear-view mirror round the picture
             m = Image.new('L', img.size, 255)
             md = ImageDraw.Draw(m)
@@ -1613,8 +1624,6 @@ class Scene:
             img = Image.composite(Image.new('RGB', img.size, (21, 24, 28)), img, m)
             ImageDraw.Draw(img).rounded_rectangle(((W - ww) // 2, (H - wh) // 2, (W + ww) // 2, (H + wh) // 2), radius=wh // 2,
                                                   outline=(110, 130, 150), width=max(1, H // 360))
-        if fr.get('white'):                   # the Harbinger's flash
-            img = Image.blend(img, Image.new('RGB', img.size, (255, 255, 255)), min(1, fr['white']))
         d = ImageDraw.Draw(img)
         ti = fr.get('title')
         if ti:                                # OfrendaScript.title: a player's name, slammed on over the lower left
@@ -1634,12 +1643,24 @@ class Scene:
             d = ImageDraw.Draw(img)
         if fr.get('bubbles'):
             img = self.bubbles(img, fr)
-            d = ImageDraw.Draw(img)
+        if fr.get('white'):                   # the Harbinger's flash
+            img = Image.blend(img, Image.new('RGB', img.size, (255, 255, 255)), min(1, fr['white']))
+        if fr.get('logo', 0) > 0.004:         # OfrendaScript.logo: the pack's title over the still picture, the picture darker behind it
+            img = self.logo(img, fr['logo'])
+        black = fr.get('black', 0)
+        if black > 0.002:
+            img = Image.blend(img, Image.new('RGB', img.size, 0), min(1, black))
+        d = ImageDraw.Draw(img)
         card = fr.get('card', 0)
         if card > 0.02:
             text = self.lang['cine.papon.finale.days_later']
             v = int(255 * card)
             d.text((W / 2, H / 2), text, fill=(v, v, v), font=self.card, anchor='mm')
+        if fr.get('thanks', 0) > 0.02:        # OfrendaScript.words: the last words, on the black
+            text, v, font = self.lang['cine.papon.finale.thanks'], int(255 * fr['thanks']), self.card
+            if wide(font, text) > W * 0.9:
+                font = font.font_variant(size=int(font.size * W * 0.9 / wide(font, text)))
+            d.text((W / 2, H / 2), text, fill=(v, v, v), font=font, anchor='mm')
         # one line at a time: the next one takes the last one's place (CineHud.say)
         last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:

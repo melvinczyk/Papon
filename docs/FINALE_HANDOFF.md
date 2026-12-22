@@ -5,7 +5,7 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 
 ## 0. START HERE: the user's 20 notes on Act IV, draft 4 (2026-12-22)
 
-*"A lot better but still some glaring issues."* Their words, shortened only where nothing is lost. Their picks from my gag ideas are under it. **Being built as draft 5.**
+*"A lot better but still some glaring issues."* Their words, shortened only where nothing is lost. Their picks from my gag ideas are under it. **Answered in draft 5 (`build/finale/act4_draft5.mp4`): with the user; what is where is under the picks.**
 
 1. The Skyvern does not fly as it does in game. 2. The Paladin slides into the chair: he must walk to it and take a seat; still a little too big; he takes the drink and **drinks** it.
 3. The Harbinger's last word is always pitched up: robotic, flat. 4. Cut Maledictus and Helvar's ledger gag → Maledictus and **Aptrgangr** (below).
@@ -26,6 +26,15 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - Turned down: Limbo, the shy Enderman, the snack table, the mosh pit bunny, the fan, the headbanger.
 
 **Causes found:** the recordings keep every second tick and the animatic showed the nearest one: 10 pictures a second (`MobCapture.STEP`, `Mob.frame`). The Mutant Wither Skeleton runs on Mutant More's own `EntityAdvancedAnimation`s, which nothing starts on a client copy: bind pose, ribs spread.
+
+**How draft 5 answers them, where it is not obvious:**
+- 1: `finale/Sky` flies it: the head and fourteen links, each a mob of its own as in the game (`client/Skyvern`), following the head's path. 2: `Room` "orion", `Rigs` `pull`/`sitdrink`.
+- 3: the Harbinger is macOS's *Daniel* through the vocoder on one note (`MACHINE` 80 Hz, `gen_cast_voice.py`): there is no pitch left to go up.
+- 5: `Mob.Between` blends the recordings between their frames, layer by layer. The ledger is `Rigs.Sheet` (where, how open) + `OfrendaFx.sheet` (the look of `HelvarFx.ledger`, letters in quads).
+- 7: `finale_hand.BOTH` hangs the card between both fists, tipped to his eyes; the clips are `gen_finale_anims.py` `g_card*`; run `finale_hand.py` after them. `finale_hand.py --look g_card,... out.png` shows it from three sides.
+- 8: `Room.crowd()` packs the small ones up to the stage first (under 1.62 blocks), then everybody else.
+- New gags: `Room.clear("take,...", x0, z0, x1, z1, who...)` keeps a shot's floor to its own cast: use it for every new one. The arm is a mob of its own (clip `arm`: the skeleton with everything else hidden), the Bowlder's head the same (`head`).
+- 18: `OfrendaFx` draws the beam in the colours of Cataclysm's textures; the sounds are its own (`cataclysm:death_laser`).
 
 ## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
 

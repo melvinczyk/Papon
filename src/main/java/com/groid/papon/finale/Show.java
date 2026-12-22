@@ -131,7 +131,7 @@ public final class Show {
     private static final float[] WARM = {0.68F, 0.52F, 0.34F}, LIT = {1.0F, 0.82F, 0.62F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.8F, 0.56F, 0.62F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
     /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
     private static final float[] HALL = {0.42F, 0.36F, 0.29F};
-    public static final List<Key> KEYS = List.of(
+    public static final List<Key> KEYS = java.util.stream.Stream.concat(gags().stream(), java.util.stream.Stream.of(
             new Key(2, Y + 5, 577, 15, SHUT, DIM, HALL), new Key(18, Y + 5, 580, 15, SHUT, DIM, HALL), new Key(33, Y + 4, 577, 11, SHUT, DIM, HALL), new Key(13.5, Y + 4, 570, 9, SHUT, DIM, HALL),
             // the introductions: them, and who is looking at them
             new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
@@ -146,10 +146,28 @@ public final class Show {
             new Key(15.6, Y + 4, 586, 8.5, BOOTH4, HORNS4, PARTY), new Key(6.6, Y + 2.7, 574.2, 6.5, WRESTLE4, BOWL4, LIT), new Key(12, Y + 2.4, 585.2, 7, BOWL4, STRIKE + 12, PARTY), new Key(22, Y + 2.4, 585.2, 6, BOWL4, EYE4, PARTY),
             new Key(14.6, Y + 3, 579.4, 8, HYDRA4, CHICKEN4, WARM), new Key(-3, Y + 2.2, 585, 6.5, CHICKEN4, HOLA, WARM),
             new Key(13.5, Y + 3, 594.5, 5.5, CAVE + 20, TORCH, COLD), new Key(13.0, Y + 2.8, 595.4, 9, TORCH, BURST4, new float[]{0.62F, 0.44F, 0.22F}), new Key(14.4, Y + 2.6, 576.4, 7, GATE4, HORNS5, WARM),
-            new Key(19.4, Y + 3, 590.6, 8, SOB, SKYV, new float[]{0.6F, 0.7F, 0.85F}), new Key(12, Y + 4, 586, 10, SKYV, BIGS, LIT), new Key(13.4, Y + 3, 582, 9, BIGS, RIDE4, LIT), new Key(14.4, Y + 3, 579.6, 8.5, HOLDIN - 8, AIR4, LIT), new Key(11, Y + 2.2, 581, 6, HOLDIN - 8, AIR4, LIT), new Key(18, Y + 2.2, 581, 6, HOLDIN - 8, AIR4, LIT), new Key(16.4, Y + 3, 593.4, 6.5, AIR4, ARM4, PARTY), new Key(18, Y + 3.2, 590, 8.5, HORNS6, STRAWS, LIT), new Key(9.5, Y + 3.2, 590, 8.5, HORNS6, STRAWS, LIT), new Key(24, Y + 3.2, 588, 7, HORNS6, STRAWS, LIT), new Key(4, Y + 3, 590.5, 7.5, HORNS6, STRAWS, LIT), new Key(14.6, Y + 3, 580.4, 8, ARM4, HI4, LIT), new Key(14.6, Y + 2, 582.4, 7, ARM4, HI4, LIT), new Key(10, Y + 3.2, 588, 8.5, ROBOT4, NOTABLE - 13, LIT), new Key(18, Y + 3.2, 588, 8.5, ROBOT4, NOTABLE - 13, LIT), new Key(14, Y + 3.2, 587.4, 8, ROBOT4, NOTABLE - 13, LIT), new Key(8, Y + 3.4, 590, 8.5, HORNS5, SOB, LIT), new Key(17, Y + 3.4, 590, 8.5, HORNS5, SOB, LIT), new Key(9, Y + 3.4, 589, 9, RIDE4, CHORUS3, LIT), new Key(17, Y + 3.4, 589, 9, RIDE4, CHORUS3, LIT), new Key(25, Y + 3.4, 589, 9, RIDE4, CHORUS3, LIT), new Key(9, Y + 3.4, 590, 8.5, HORNS6, STRAWS, LIT), new Key(18, Y + 3.4, 590, 8.5, HORNS6, STRAWS, LIT), new Key(32.4, Y + 2.4, 570.6, 5.5, PAID4, LAST4, LIT), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY), new Key(27.6, Y + 2, 594.6, 5, BANGER4, HORNS6, new float[]{0.2F, 0.5F, 0.44F}),
+            new Key(19.4, Y + 3, 590.6, 8, SOB, SKYV, new float[]{0.6F, 0.7F, 0.85F}), new Key(12, Y + 4, 586, 10, SKYV, BIGS, LIT), new Key(16.4, Y + 3, 593.4, 6.5, AIR4, ARM4, PARTY), new Key(32.4, Y + 2.4, 570.6, 5.5, PAID4, LAST4, LIT), new Key(12.4, Y + 2.2, 585, 7, TAP - 4, BANGER4, PARTY), new Key(27.6, Y + 2, 594.6, 5, BANGER4, HORNS6, new float[]{0.2F, 0.5F, 0.44F}),
             new Key(-2.6, Y + 1.6, 570, 5, HI4, OUT4, WARM), new Key(13.5, Y + 3, 594, 6, SQUEEZE, LENS, WARM),
             // the picture: a flash's worth of light on every one of them
-            new Key(13.5, Y + 4.4, 599.5, 9, LENS, END, new float[]{0.5F, 0.46F, 0.4F}), new Key(13.5, Y + 5, 606, 16, LENS, END, new float[]{0.34F, 0.31F, 0.28F}));
+            new Key(13.5, Y + 4.4, 599.5, 9, LENS, END, new float[]{0.5F, 0.46F, 0.4F}), new Key(13.5, Y + 5, 606, 16, LENS, END, new float[]{0.34F, 0.31F, 0.28F}))).toList();
+
+    /** On whoever a gag is about, close and bright, and little of it on the crowd behind them. */
+    private static List<Key> gags() {
+        float[] bright = {1.75F, 1.5F, 1.2F}, gold = {1.9F, 1.35F, 0.6F}, rose = {1.9F, 0.7F, 1.3F}, sky = {0.6F, 1.35F, 1.9F};
+        List<Key> l = new java.util.ArrayList<>();
+        // the best robot anybody has ever seen: a dance floor, its colours going round the three of them; then plain light, for the look
+        float[][] floor = {gold, rose, sky};
+        double[] at = {8.7, 14, 19.3};
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) l.add(new Key(at[j], Y + 3, 588.6, 6.2, ROBOT4 + i * 14.5F, i == 3 ? PUZZLED4 : ROBOT4 + (i + 1) * 14.5F, floor[(i + j) % 3]));
+        for (double x : at) l.add(new Key(x, Y + 3, 589, 6.6, PUZZLED4, NOTABLE - 13, bright));
+        for (double x : new double[]{10.6, 14.6, 18.6}) l.add(new Key(x, Y + 2.4, 580.4, 5.6, HOLDIN - 8, AIR4, bright));
+        l.add(new Key(14.6, Y + 2.6, 580.6, 7, ARM4, HI4, bright));
+        for (double x = 2; x < 25; x += 6) l.add(new Key(x, Y + 2.8, 590, 6.4, HORNS5, SOB, bright));
+        l.add(new Key(13.4, Y + 2.8, 582.2, 7, BIGS, RIDE4, bright));
+        for (int i = 0; i < 7; i++) l.add(new Key(1 + i * 5.5, Y + 2.8, 588.6, 6.4, RIDE4, CHORUS3, i % 2 == 0 ? new float[]{1.8F, 1.35F, 0.95F} : new float[]{1.6F, 1.15F, 1.5F}));
+        for (double x = 2; x < 28; x += 6) l.add(new Key(x, Y + 2.8, 590, 6.4, HORNS6, STRAWS, bright));
+        return l;
+    }
 
     /** Everything goes dark for one stroke of a sword, and comes slowly back: 1, but for then. */
     static float stroke(float t) { return Math.max(0.05F, 1 - ramp(t, SLASH4 - 11, SLASH4 - 5) * (1 - ramp(t, SLASH4 + 12, SLASH4 + 24))); }

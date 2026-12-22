@@ -51,18 +51,18 @@ final class FinalePoses {
                 while (ti < takes.size() - 1 && t >= takes.get(ti).to()) ti++;
                 Shot s = takes.get(ti).at(t);
                 Vec3 eye = s == null ? Vec3.ZERO : s.eye();
-                float time = t;
+                float time = Ofrenda.held(t);      // (from the picture on, the instant it was taken)
                 for (; next < to && acting.size() < 256; next += dt) {
-                    float at = next;
+                    float at = Ofrenda.held(next);
                     acting.add(ahead.submit(() -> Acting.ghost(at)));
                 }
                 java.util.concurrent.Future<Acting.Add> his = acting.remove();
                 track.frame(t);
                 for (Map.Entry<Mourner, GeoSim.Actor> e : mourners.entrySet()) {
-                    OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), t);
+                    OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
                     if (!p.shown()) continue;
                     GeoSim.Actor a = e.getValue();
-                    ask(a, keys, p, OfrendaBlocking.mourner(e.getKey(), t + Ofrenda.BLEND));
+                    ask(a, keys, p, OfrendaBlocking.mourner(e.getKey(), time + Ofrenda.BLEND));
                     if (!p.hold().equals(held.get(a))) held.put(a, p.hold());
                     OfrendaFace.Face face = OfrendaFace.mourner(e.getKey(), time, eye);
                     Acting.Add act = Acting.mourner(e.getKey(), time);
@@ -71,16 +71,16 @@ final class FinalePoses {
                         Posing.after(n -> m.getBone(n).orElse(null), face, act);
                         Posing.dress(n -> m.getBone(n).orElse(null), e.getKey().hat, h);
                     });
-                    a.pose(t);
+                    a.pose(time);
                     track.pose(e.getKey().name(), a);
                 }
-                OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
+                OfrendaBlocking.Pose g = OfrendaBlocking.ghost(time);
                 if (g.shown()) {
-                    ask(ghost, keys, g, OfrendaBlocking.ghost(t + Ofrenda.BLEND));
+                    ask(ghost, keys, g, OfrendaBlocking.ghost(time + Ofrenda.BLEND));
                     OfrendaFace.Face face = OfrendaFace.ghost(time, eye);
                     Acting.Add act = his.get();
                     ghost.custom(m -> Posing.after(n -> m.getBone(n).orElse(null), face, act));
-                    ghost.pose(t);
+                    ghost.pose(time);
                     track.pose("ghost", ghost);
                 }
             }

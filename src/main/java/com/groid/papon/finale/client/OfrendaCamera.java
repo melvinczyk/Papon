@@ -664,6 +664,15 @@ public final class OfrendaCamera {
         return Cam.window(time, CARD_IN, CARD_IN + 18, CARD_OUT - 18, CARD_OUT);
     }
 
+    /** How much of the pack's title shows over the still picture, 0..1 (it goes with the picture, to black). */
+    public static float logo(float time) {
+        float k = Cam.ramp(time, LOGO, LOGO + LOGO_T);
+        return time < FADE_OUT + FADE_T ? k * k * (3 - 2 * k) : 0;
+    }
+
+    /** How much of the last words shows, on the black, 0..1. */
+    public static float thanks(float time) { return Cam.window(time, THANKS, THANKS + THANKS_T, THANKS_OUT, THANKS_OUT + THANKS_T); }
+
     /** The takes as the engine's storyboard (the client adds the cues, the card and the props: OfrendaScript). */
     /**
      * The takes as the engine's board, every shot exact and free: the camera is placed where the take says on every frame, never eased

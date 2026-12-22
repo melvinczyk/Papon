@@ -93,6 +93,7 @@ public final class OfrendaScript {
 
     private static void uncast() {
         LineCast.uncast();
+        StillPicture.drop();
         castIn = null;
         ghost = null;
         van = null;
@@ -226,7 +227,7 @@ public final class OfrendaScript {
      */
     private static void particles(int t) {
         var level = Minecraft.getInstance().level;
-        if (level == null) return;
+        if (level == null || com.groid.papon.finale.Show.photo(t)) return;
         RandomSource r = RANDOM;
         Vec3 photo = FinaleSet.PHOTO.add(0, 0.5, 0.1);
         // the photo coming alive: blue sparks drifting up off it
@@ -304,30 +305,52 @@ public final class OfrendaScript {
     }
 
     private static void hud(SceneCtx c, net.minecraft.client.gui.GuiGraphics g, int w, int h, float partial) {
-        float time = c.time(partial);
-        float flash = OfrendaFx.flash(time);
+        float time = c.time(partial), still = held(time);
+        if (com.groid.papon.finale.Show.photo(time)) StillPicture.draw(g, w, h);
+        else StillPicture.drop();
+        float flash = OfrendaFx.flash(still);
         if (flash > 0.004F) g.fill(0, 0, w, h, ((int) (Math.min(1, flash) * 255) & 0xFF) << 24 | 0xC8EBFF);
-        if (OfrendaCamera.mirrorShot(time) > 0) mirrorFrame(g, w, h);
-        OfrendaCamera.Grading gr = OfrendaCamera.grade(time);
+        if (OfrendaCamera.mirrorShot(still) > 0) mirrorFrame(g, w, h);
+        OfrendaCamera.Grading gr = OfrendaCamera.grade(still);
         com.groid.cine.client.Grade.wash(g, w, h, gr.wash(), gr.washColor());
         com.groid.cine.client.Grade.vignette(g, w, h, gr.vignette(), gr.vignetteColor());
+        title(g, w, h, still);
+        FinaleBubbles.draw(g, w, h, still);
         float white = com.groid.papon.finale.Show.flash(time);        // the Harbinger's flash
         if (white > 0.004F) g.fill(0, 0, w, h, (int) (Math.min(1, white) * 255) << 24 | 0xFFFFFF);
-        title(g, w, h, time);
-        FinaleBubbles.draw(g, w, h, time);
+        logo(g, w, h, OfrendaCamera.logo(time));
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
-        float card = OfrendaCamera.card(time);
-        if (card > 0.02F) {
-            var font = Minecraft.getInstance().font;
-            String text = Component.translatable("cine.papon.finale.days_later").getString();
-            g.pose().pushPose();
-            g.pose().translate(w / 2F, h / 2F, 0);
-            g.pose().scale(1.5F, 1.5F, 1F);
-            int a = Math.max(4, (int) (card * 255));
-            g.drawString(font, text, -font.width(text) / 2, -4, (a << 24) | 0xFFFFFF, false);
-            g.pose().popPose();
-        }
+        words(g, w, h, "cine.papon.finale.days_later", OfrendaCamera.card(time));
+        words(g, w, h, "cine.papon.finale.thanks", OfrendaCamera.thanks(time));
+    }
+
+    /** White words in the middle of the black, {@code k} of the way in; half as big again as the chat's, less if the window is too narrow for them. */
+    private static void words(net.minecraft.client.gui.GuiGraphics g, int w, int h, String key, float k) {
+        if (k <= 0.02F) return;
+        var font = Minecraft.getInstance().font;
+        String text = Component.translatable(key).getString();
+        float big = Math.min(1.5F, w * 0.9F / font.width(text));
+        g.pose().pushPose();
+        g.pose().translate(w / 2F, h / 2F, 0);
+        g.pose().scale(big, big, 1F);
+        g.drawString(font, text, -font.width(text) / 2, -4, Math.max(4, (int) (k * 255)) << 24 | 0xFFFFFF, false);
+        g.pose().popPose();
+    }
+
+    private static final ResourceLocation LOGO_ART = PaponMod.id("textures/gui/groid_pack_og.png");
+    private static final int LOGO_W = 868, LOGO_H = 288;
+
+    /** The pack's own title over the still picture (FinaleLook.LOGO of the window wide), the picture a little darker behind it. */
+    private static void logo(net.minecraft.client.gui.GuiGraphics g, int w, int h, float k) {
+        if (k <= 0.004F) return;
+        g.fill(0, 0, w, h, (int) (k * com.groid.papon.finale.FinaleLook.LOGO_DIM * 255) << 24);
+        int lw = (int) Math.min(w * com.groid.papon.finale.FinaleLook.LOGO, h * 0.8F * LOGO_W / LOGO_H), lh = lw * LOGO_H / LOGO_W;
+        Minecraft.getInstance().getTextureManager().getTexture(LOGO_ART).setFilter(true, false);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.setColor(1F, 1F, 1F, k);
+        g.blit(LOGO_ART, (w - lw) / 2, (h - lh) / 2, lw, lh, 0F, 0F, LOGO_W, LOGO_H, LOGO_W, LOGO_H);
+        g.setColor(1F, 1F, 1F, 1F);
     }
 
     /** A player's name slammed on over the lower left as he comes on ({@link com.groid.papon.finale.Show#title}), his part over it. */

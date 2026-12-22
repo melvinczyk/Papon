@@ -1784,6 +1784,17 @@ def g_airguitar():
     return a
 
 
+def g_conga():
+    """2.6 s loop (four taps): at the head of the line: hands out before him, hips one way and the other, and up on the fourth; the wings folded (from the side, spread, they are one thin line)."""
+    a = ghost('g_conga', 2.6, True, [(0, FOLD, None), (2.6, FOLD, None)], lively=1.5)
+    q = 0.65
+    for s, k in (('r', 1), ('l', -1)):
+        a.rot('arm_' + s, [(0, [-84, 0, 8 * k]), (q, [-70, 0, 14 * k], 'easeInOutSine'), (2 * q, [-84, 0, 8 * k], 'easeInOutSine'), (3 * q, [-150, 0, 26 * k], 'easeOutBack'), (4 * q, [-84, 0, 8 * k], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [6, 10, 16]), (q, [6, -10, -16], 'easeInOutSine'), (2 * q, [6, 10, 16], 'easeInOutSine'), (3 * q, [-12, -8, -14], 'easeOutBack'), (4 * q, [6, 10, 16], 'easeInOutSine')], 'lin')
+    a.scale('body', [(round(i * q / 2, 3), [1.0, 1.07, 1.0] if i % 2 == 0 else [1.05, 0.94, 1.05]) for i in range(9)])
+    return a
+
+
 def g_salsa():
     """2.6 s loop (four taps): dancing with somebody: hips one way and the other, a hand held up for hers, the other at her back; low, high."""
     a = ghost('g_salsa', 2.6, True, [(0, HALF, None), (1.3, SPREAD, 'easeInOutSine'), (2.6, HALF, 'easeInOutSine')], lively=1.5)
@@ -1795,7 +1806,7 @@ def g_salsa():
     return a
 
 
-ACT4 = [g_greet, g_little, g_ring, *CARDS, g_mc, g_fling, g_knock, g_backup, g_airguitar, g_salsa, g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
+ACT4 = [g_greet, g_little, g_ring, *CARDS, g_mc, g_fling, g_knock, g_backup, g_airguitar, g_conga, g_salsa, g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
         g_amazed, g_grin, g_notable, g_clink, g_listen, g_holddrink]
 
 
