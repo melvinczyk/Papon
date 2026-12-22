@@ -912,6 +912,7 @@ class OfrendaSimTest {
             if (was == null || was.size() != d.parts().size() || d.who().equals(ZERO) && t >= IN_ZERO - 6 && t < IN_ZERO + 4) continue;
             for (int i = 0; i < was.size(); i++) {
                 if (was.get(i).part() != d.parts().get(i).part()) continue;
+                if (d.parts().get(i).part() != null && d.parts().get(i).part().id().startsWith("hydra/straw")) continue;       // no joint: a straw torn about between three heads
                 org.joml.Matrix3f a = new org.joml.Matrix3f(was.get(i).at()), b = new org.joml.Matrix3f(d.parts().get(i).at());
                 for (org.joml.Matrix3f m : List.of(a, b)) for (int c = 0; c < 3; c++) { org.joml.Vector3f v = m.getColumn(c, new org.joml.Vector3f()); if (v.length() > 1e-5) v.normalize(); m.setColumn(c, v); }
                 double swing = Math.toDegrees(a.getColumn(1, new org.joml.Vector3f()).angle(b.getColumn(1, new org.joml.Vector3f())));

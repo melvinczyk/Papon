@@ -57,7 +57,7 @@ public final class RigStrip {
             if (bout) { Rigs.table(b, t, 1.9, pr); pr.add(Rigs.ledger(b, t)); pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -1.75), 0, 0, 0, 1.75F)); Rigs.page(b, t, all); }
             if (who.equals("hydra") && cast.get(0).act(t).anim().equals("drink")) Rigs.hydraProps(Rigs.posed(cast.get(0), b, t), cast.get(0).act(t), pr);
             if (clips[0].startsWith("stool")) pr.add(new Rope.Prop("stool", new Vec3(0, Room.Y, 0), 0, 0, 0, 1));
-            if (clips[0].startsWith("sit") || clips[0].startsWith("sad")) pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -0.05), 0, 0, 0, who.equals("orion") ? 1.4F : 0.85F));
+            if (clips[0].startsWith("sit") || clips[0].startsWith("sad")) pr.add(new Rope.Prop("chair", new Vec3(0, Room.Y, -0.05), 0, 0, 0, who.equals("orion") ? 1.4F : 1.15F));
             for (Puppet.Drawn d : all) for (Puppet.Placed p : d.parts()) {
                 if (met.putIfAbsent(p.part().id(), true) == null) {
                     JsonObject x = new JsonObject();
@@ -79,5 +79,5 @@ public final class RigStrip {
         Files.writeString(Path.of(a[0]), o.toString());
     }
 
-    private static Who who(String n, java.util.function.Function<Float, Act> f) { return new Who(n, "", "", n.equals("enforcer") ? 0.757F : 1F, 1, 1, 2, 0, f); }
+    private static Who who(String n, java.util.function.Function<Float, Act> f) { return new Who(n, "", "", 1F, 1, 1, 2, 0, f); }
 }

@@ -140,7 +140,7 @@ public final class Rigs {
     private static final float CHAIR = 9.4F / 16, STOOL = 8.75F / 16;
 
     private static final Man ORION = new Man("paladin", 1.75F, "lowerbody", "head", new String[]{"rightArm", "leftArm"}, new String[]{"lowerarm2", "lowerarm"}, new Vector3f(0, 7.4F, 0), new String[]{"rightLeg", "leftLeg"}, new String[]{"middleright", "middle"}, 1.4F * CHAIR, STOOL),
-            ENFORCER = new Man("enforcer", 1.25F, "body", "head", new String[]{"right_arm", "left_arm"}, new String[]{"right_fore", "left_fore"}, new Vector3f(0, 5.6F, 0), new String[]{"right_leg", "left_leg"}, new String[]{"right_shin", "left_shin"}, 0.85F * CHAIR, STOOL);
+            ENFORCER = new Man("enforcer", 1.25F, "body", "head", new String[]{"right_arm", "left_arm"}, new String[]{"right_fore", "left_fore"}, new Vector3f(0, 5.6F, 0), new String[]{"right_leg", "left_leg"}, new String[]{"right_shin", "left_shin"}, 1.15F * CHAIR, STOOL);
 
     /** What a pose is made of, so that two of them can be mixed: his hips down, ahead, aside (pixels; DOWN also by SIT: how much he is on his chair); his chest's and head's turns (degrees);
      *  his shoulders up; each hand from its shoulder, in arm's lengths: out to its side, down, ahead, and how far out the elbow is; each foot from where he stands, pixels: out, up, ahead; his wings. */
@@ -165,11 +165,12 @@ public final class Rigs {
         hand(p, false, 0.2, 0.92, 0.1 - 0.03 * breath, 0.35);
         feet(p, 0.9, 0.2, 0.9, 0.9);
         Act me = w.act(t);
-        if (me.headYaw() != 0 || me.headPitch() != 0) { p[HY] = 0.25 * p[HY] - me.headYaw(); p[HP] = 0.4 * p[HP] + me.headPitch(); p[YAW] -= 0.18 * me.headYaw(); }
+        double aside = facing(w, t)[1];
+        if (Math.abs(aside) > 0.5 || me.headPitch() != 0) { p[HY] = 0.25 * p[HY] - aside; p[HP] = 0.4 * p[HP] + me.headPitch(); p[YAW] -= 0.18 * aside; }
         switch (does) {
             case "walk" -> {
                 // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
-                double v = w.act(t).walk() * 16 / m.k(w), stride = 15, d = walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
+                double v = pace(w, t) * 16 / m.k(w), stride = 15, d = (t >= Ofrenda.LENS ? 0.5 : 1) * walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
                 for (int i = 0; i < 2; i++) {
                     double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.62;
                     double z = f < 0.62 ? Mth.lerp(f / 0.62, half, -half) : Mth.lerp(smooth((f - 0.62) / 0.38), -half, half);
@@ -333,7 +334,9 @@ public final class Rigs {
             // a kneeling one: his right knee on the floor, that foot behind him
             Vector3f foot = new Vector3f((float) (hips[i].x + side * p[f]), (float) (24 - p[f + 1]), (float) (hips[i].z - p[f + 2]));
             if (p[KNEEL] > 0) foot.lerp(new Vector3f(hips[i].x, i == 0 ? 23.2F : 24, i == 0 ? 10 : -6.5F), (float) p[KNEEL]);
-            b.reach(m.leg[i], m.shin[i], sole[i], foot, new Vector3f((float) (side * (0.12 + 0.03 * p[f])), 0, -1), true, 1);
+            // the knee ahead of the leg, wherever the leg points: down, or straight out on the floor
+            Vector3f n = new Vector3f(foot).sub(b.at(m.leg[i], 0, 0, 0)).normalize();
+            b.reach(m.leg[i], m.shin[i], sole[i], foot, new Vector3f((float) (side * (0.12 + 0.03 * p[f])), n.z, -n.y), true, 1);
             Vector3f from = b.at(m.arm[i], 0, 0, 0);
             float len = b.at(m.fore[i], 0, 0, 0).distance(from) + m.palm.length();
             Quaternionf chest = b.turned(m.chest);
@@ -394,11 +397,28 @@ public final class Rigs {
         return p;
     }
 
+    /** How fast he goes, over the last six ticks: he starts and stops walking in a step, not in a tick. */
+    private static double pace(Who w, float t) { double v = 0; for (int i = 0; i < 6; i++) v += w.act(t - i).walk(); return v / 6; }
+
+    /** Which way he faces, {his yaw, his head's against it}: he comes round over eight ticks, never all at once (a change of place starts afresh). */
+    private static float[] facing(Who w, float t) {
+        Act a = w.act(t), was = a;
+        double yaw = 0, head = 0, all = 0;
+        for (int i = 0; i <= 8; i++) {
+            Act b = i == 0 ? a : w.act(t - i);
+            if (!b.shown() || b.at().distanceTo(was.at()) > 1) break;
+            double k = 1 - Math.abs(i - 3.5) / 5;
+            yaw += k * Mth.wrapDegrees(b.yaw() - a.yaw()); head += k * b.headYaw(); all += k;
+            was = b;
+        }
+        return new float[]{(float) (a.yaw() + yaw / all), (float) (head / all)};
+    }
+
     static Posed posed(Who w, Bout b, float t) {
         Act a = w.act(t);
         return switch (w.name()) {
-            case "orion" -> new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(a.yaw(), ORION.k(w) * a.size()), a.at(), t);
-            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(a.yaw(), ENFORCER.k(w) * a.size()), a.at(), t);
+            case "orion" -> new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(facing(w, t)[0], ORION.k(w) * a.size()), a.at(), t);
+            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(facing(w, t)[0], ENFORCER.k(w) * a.size()), a.at(), t);
             case "helvar" -> helvar(w, b, t);
             case "hydra" -> hydra(w, a, t);
             case "naga" -> naga(w, a, t);
@@ -450,8 +470,8 @@ public final class Rigs {
         /** Helvar's free hand turns a page, then takes his ledger up off the table: he knows. */
         float page() { return slam - 0.52F * (slam - lock); }
         float lifts() { return slam - Math.min(26, 0.26F * (slam - lock)); }
-        /** He is as tall as a player, and the table is Helvar's: what he stands on. */
-        Vec3 stool() { return new Vec3(top.x - 0.12, Room.Y, top.z + 1.16); }
+        /** Where he stands at it. */
+        Vec3 stands() { return new Vec3(top.x - 0.12, Room.Y, top.z + 1.12); }
         /** The table's middle goes. */
         public float cracks() { return slam + 5; }
         /** Sat on the floor in it. */
@@ -473,7 +493,7 @@ public final class Rigs {
     /** The middle of the two hands, and the way up through them. */
     private static Vec3 elbow(Bout b) { return b.top.add(0.06, 0.12, 0.62); }
 
-    private static final double FOREARM = 0.33;
+    private static final double FOREARM = 0.42;
 
     static Vec3 grip(Bout b, float t) {
         double a = Math.toRadians(over(b, t));
@@ -490,12 +510,12 @@ public final class Rigs {
     private static Posed loser(Who w, Bout b, float t) {
         double len = b.slam - b.lock, u = (t - b.lock) / len, in = ramp(t, b.lock - 10, b.lock + 6), strain = in * (0.45 + 0.55 * ramp(u, 0.15, 0.7)) * (1 - ramp(t, b.slam - 4, b.slam + 2)), hope = window(u, 0.55, 0.68, 0.8, 0.9);
         double shiver = strain * (0.5 * Math.sin(t * 2.3 + 0.7) + 0.4 * Math.sin(t * 3.1));
-        double el = ramp(t, b.slam - 3, b.slam + 1), sh = ramp(t, b.slam, b.slam + 5), go = ramp(t, b.slam + 2, b.slam + 8);                  // the elbow, the shoulder, his weight
+        double el = ramp(t, b.slam - 3, b.slam + 1), sh = ramp(t, b.slam, b.slam + 9), go = ramp(t, b.slam + 2, b.slam + 8);                  // the elbow, the shoulder, his weight
         double f = Mth.clamp((t - b.cracks()) / (b.sat() - 5 - b.cracks()), 0, 1), fall = f * f, bump = t < b.sat() - 5 ? 0 : Math.exp(-(t - b.sat() + 5) * 0.24) * Math.abs(Math.sin((t - b.sat() + 5) * 0.42));
         double sits = ramp(t, b.cracks() + 3, b.sat()), look = ramp(t, b.looks() - 6, b.looks() + 8), breath = Math.sin(t * 0.09), daze = ramp(t, b.sat() - 4, b.sat() + 2) * (1 - look);
         double[] p = new double[N];
         // stood with his feet apart and back, bent over the table, pulling; thrown over to his right; sat, legs out, swaying; and his own hand
-        double k = ENFORCER.k(w), hipsAt = (24 - 0.2 * 16 / k) - 12;
+        double k = ENFORCER.k(w), hipsAt = (24 - 0.3 * 16 / k) - 12;
         p[DOWN] = Mth.lerp(fall, 1.0 * in + 0.5 * strain, hipsAt) - 3.2 * bump * ramp(t, b.sat() - 5, b.sat() - 4);
         p[AHEAD] = 1.2 * in * (1 - fall); p[ASIDE] = (1.2 * in + 0.5 * shiver) * (1 - sits);
         p[PITCH] = Mth.lerp(sits, 37 * in - 7 * strain + 4 * hope + 24 * go, 9 + 6 * daze * Math.sin(t * 0.16) + 6 * look + breath);
@@ -516,13 +536,14 @@ public final class Rigs {
         hand(p, true, Mth.lerp(look, 0.1, -0.24), Mth.lerp(look, 0.72, 0.12), Mth.lerp(look, 0.5, 0.74 + 0.03 * turn), 0.7);
         feet(p, 0.3, -2.6 * in, 0.3, 1.2 * in);
         double kick = window(t, b.cracks(), b.cracks() + 6, b.sat(), b.sat() + 8);
-        for (int i : new int[]{FRO, FLO}) { p[i] = Mth.lerp(sits, p[i], i == FRO ? 3.4 : 2.6); p[i + 1] = 5.5 * kick * (i == FRO ? 1 : 0.7) + 0.6 * sits; p[i + 2] = Mth.lerp(sits, p[i + 2], i == FRO ? 12.4 : 11.8); }
+        double legs = ramp(t, b.cracks() - 3, b.sat() - 8);                                        // out from under him before he is down
+        for (int i : new int[]{FRO, FLO}) { p[i] = Mth.lerp(legs, p[i], i == FRO ? 3.4 : 2.6); p[i + 1] = 5.5 * kick * (i == FRO ? 1 : 0.7) + 2.4 * sits; p[i + 2] = Mth.lerp(legs, p[i + 2], i == FRO ? 12.4 : 11.8); }
         // where he is: at the table; over it to his right, and down where it was
-        Vec3 stand = b.stool().add(0, STOOL * STOOL_K, 0), down = new Vec3(b.top.x + 0.3, Room.Y, b.top.z + 0.62);
+        Vec3 stand = b.stands(), down = new Vec3(b.top.x + 0.3, Room.Y, b.top.z + 0.62);
         float yaw = (float) (180 + 12 * sh + 92 * ramp(t, b.slam + 4, b.sat() + 1));         // round over that shoulder: he lands with his back to the ruins of it
         Posed me = new Posed(man(ENFORCER, p, w, t), Puppet.root(yaw, (float) k), stand.lerp(down, smooth(0.35 * sh + 0.65 * fall)), t);
         // his arm on the table: the elbow where it was put, then dragged along with the hand that is not letting go; let go of as he sits
-        double on = in * (1 - ramp(t, b.slam + 5, b.slam + 11));
+        double on = in * (1 - ramp(t, b.slam + 5, b.slam + 13));
         if (on > 0) {
             Vector3f to = me.model(grip(b, t)), pole = me.model(elbow(b).add(-0.12 * el, -0.6, 0.5)).sub(me.body.at("right_arm", 0, 0, 0));
             me.body.reach("right_arm", "right_fore", ENFORCER.palm, to, pole, false, on);
@@ -605,14 +626,9 @@ public final class Rigs {
         };
     }
 
-    private static final float STOOL_K = 1F;
-
     /** The table's own part in it: whole until it cracks, then what is left of it, dropping the last of the way. */
     public static void table(Bout b, float t, double k, List<Rope.Prop> out) {
         Vec3 floor = new Vec3(b.top.x, Room.Y, b.top.z);
-        // what he stood on: kicked out from under him, over, and away
-        double tip = Mth.clamp((t - b.cracks()) / 7, 0, 1), rolls = 1 - Math.exp(-Math.max(0, t - b.cracks() - 7) * 0.12);
-        out.add(new Rope.Prop("stool", b.stool().add(0.1 * tip - 0.35 * rolls, 0.28 * Math.sin(Math.PI * tip) + 0.17 * tip, 0.45 * tip + 0.35 * rolls), (float) (50 * rolls), (float) (90 * tip * tip), 0F, STOOL_K));
         if (t < b.cracks()) { out.add(new Rope.Prop("table", floor.add(0, t > b.slam ? -0.02 : 0, 0), 0F, 0F, t > b.slam ? (float) (-1.5 * Math.sin((t - b.slam) * 1.6)) : 0F, (float) k)); return; }
         double u = Mth.clamp((t - b.cracks()) / 5, 0, 1), left = 1 - u * u;
         out.add(new Rope.Prop("table_broken", floor.add(0, 0.1 + 0.85 * left, 0), 90F, (float) (9 * left), (float) (-13 * left), 2.6F));
@@ -830,7 +846,7 @@ public final class Rigs {
      *  between its teeth. */
     static void straws(Posed me, Act a, List<Placed> out) {
         if (!a.anim().equals("drink")) return;
-        double u = me.t - a.since(), let = ramp(u, SNAP - 5, SNAP - 1);
+        double u = me.t - a.since(), let = ramp(u, SNAP - 5, SNAP - 1), slack = ramp(u, SNAP - 11, SNAP - 2);
         Glass g = glass(me, a);
         Vector3f foot = new Vector3f((float) (g.at.x - me.at.x), (float) (g.at.y - me.at.y), (float) (g.at.z - me.at.z));
         Matrix4f glass = new Matrix4f().translate(foot).rotateY(Turn.rad(-a.yaw())).rotateZ(Turn.rad(-g.lean)).scale(GLASS_K / 16);
@@ -841,9 +857,9 @@ public final class Rigs {
             Vector3f rim = glass.transformPosition(new Vector3f(0.9F * side, 6.6F, h == 1 ? -1.0F : 0.3F)), rest = glass.transformPosition(new Vector3f(1.9F * side, 7.6F, h == 1 ? -1.8F : 0.6F));
             if (h == 1 && let > 0) {
                 // hanging out of its mouth, as long as it was
-                Vector3f bend = me.root.transformPosition(me.body.at("head2", 0, MOUTH_Y + 2, MOUTH_Z - 16)), end = new Vector3f(bend).add(0.05F * (float) Math.sin(u * 0.3), -0.75F, 0);
-                rod(STRAWS[h], mouth, new Vector3f(rim).lerp(bend, (float) let), out);
-                rod(STRAWS[h], new Vector3f(rim).lerp(bend, (float) let), new Vector3f(low).lerp(end, (float) let), out);
+                Vector3f bend = me.root.transformPosition(me.body.at("head2", 0, MOUTH_Y + 2, MOUTH_Z - 16)), knee = new Vector3f(mouth).add(swung(new Vector3f(rim).sub(mouth), new Vector3f(bend).sub(mouth), slack));
+                rod(STRAWS[h], mouth, knee, out);
+                rod(STRAWS[h], knee, new Vector3f(knee).add(swung(new Vector3f(low).sub(rim), new Vector3f(0.05F * (float) Math.sin(u * 0.3), -0.75F, 0), slack)), out);
                 continue;
             }
             rod(STRAWS[h], low, rim, out);
@@ -856,6 +872,12 @@ public final class Rigs {
         Glass g = glass(me, a);
         Matrix4f m = new Matrix4f().rotateY(Turn.rad(-a.yaw())).rotateZ(Turn.rad(-g.lean)).scale(GLASS_K / 16);
         return new Drawn("hydraglass", g.at, List.of(new Placed(SOLE, m), new Placed(CUP, m)), light, 0xFFFFFF, 0.38F);
+    }
+
+    /** From one way to another by turning, its length going along with it. */
+    private static Vector3f swung(Vector3f a, Vector3f b, double k) {
+        float la = a.length(), lb = b.length();
+        return new Quaternionf().slerp(new Quaternionf().rotationTo(a, b), (float) k).transform(new Vector3f(a)).mul(Mth.lerp((float) k, la, lb) / la);
     }
 
     /** A straw's length from one point to another, half a pixel or so thick. */
@@ -872,7 +894,7 @@ public final class Rigs {
     /** Lying in its own coil, its head up out of the middle of it, swaying as they do; the coil never quite stops running. Going somewhere, it goes after its head, from side to side. */
     private static Posed naga(Who w, Act a, float t) {
         Body b = new Body("naga");
-        double go = Mth.clamp(late(x -> (double) w.act(x).walk(), t, 1) * 14, 0, 1), sway = Math.sin(t * 0.06), up = 1 - 0.75 * go, gone = walked(w, t) * 16 / NAGA_K;
+        double go = t >= Ofrenda.LENS ? 0 : Mth.clamp(late(x -> (double) w.act(x).walk(), t, 1) * 14, 0, 1), sway = Math.sin(t * 0.06), up = 1 - 0.75 * go, gone = walked(w, t) * 16 / NAGA_K;
         double back = a.anim().equals("flinch") ? settle(t - a.since(), 0, 8) * (1 - ramp(t - a.since(), 26, 44)) : 0;
         double yaw = 26 * glance(71, t, 63, 14) * (1 - back) - 0.5 * a.headYaw(), nod = 9 * glance(72, t, 77, 14);
         // the line it lies along, by the length from its head back
