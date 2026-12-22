@@ -173,12 +173,12 @@ public final class Rigs {
         if (Math.abs(aside) > 0.5 || me.headPitch() != 0) { p[HY] = 0.25 * p[HY] - aside; p[HP] = 0.4 * p[HP] + me.headPitch(); p[YAW] -= 0.18 * aside; }
         switch (does) {
             case "walk" -> {
-                // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
+                // a foot down is still on the floor under him as he goes over it: 0.54 of a stride down, the rest in the air (0.62 threw his thigh forward at 70 degrees a tick)
                 double v = pace(w, t) * 16 / m.k(w), stride = 15, d = (t >= Ofrenda.LENS ? 0.3 : 1) * walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
                 for (int i = 0; i < 2; i++) {
-                    double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.62;
-                    double z = f < 0.62 ? Mth.lerp(f / 0.62, half, -half) : Mth.lerp(smooth((f - 0.62) / 0.38), -half, half);
-                    p[i == 0 ? FRA : FLA] = z * go; p[i == 0 ? FRU : FLU] = f < 0.62 ? 0 : 3.2 * Math.sin(Math.PI * (f - 0.62) / 0.38) * go; p[i == 0 ? FRO : FLO] = 0.3;
+                    double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.54;
+                    double z = f < 0.54 ? Mth.lerp(f / 0.54, half, -half) : Mth.lerp(smooth((f - 0.54) / 0.46), -half, half);
+                    p[i == 0 ? FRA : FLA] = z * go; p[i == 0 ? FRU : FLU] = f < 0.54 ? 0 : 3.2 * Math.sin(Math.PI * (f - 0.54) / 0.46) * go; p[i == 0 ? FRO : FLO] = 0.3;
                 }
                 double c = d * Math.PI;                       // both legs once: a turn
                 p[DOWN] = (0.9 - 0.8 * Math.cos(2 * c)) * go; p[AHEAD] = 0.8; p[ASIDE] = -0.8 * Math.sin(c - 0.6) * go; p[PITCH] = 6; p[YAW] = 7 * Math.cos(c) * go; p[ROLL] = 2 * Math.sin(c) * go; p[HY] = -5 * Math.cos(c) * go; p[HP] = -2; p[HR] = 0;

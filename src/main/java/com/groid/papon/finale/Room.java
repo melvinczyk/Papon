@@ -103,7 +103,10 @@ public final class Room {
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
         // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
-        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), -115, 0, 0, 0.75);
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) {
+            boolean both = t >= cut(CARD4 + 21) && t < cut(ANN_NIGHT - 4);                          // out of the way of his arms while both of them have the card
+            prop(out, "mic", new Vec3(both ? 12.66 : 12.88, Y + 2, both ? 602.06 : 602.0), -114, 0, 0, both ? 0.8 : 0.76);
+        }
         else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
@@ -421,7 +424,8 @@ public final class Room {
         clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
         clear("hi", -6, 566, 3.5, 574, "gerbin", "makima", "makimapillow");
         clear("conga,conga2", -4, 582, 40, 597, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
-        clear("reason,card,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
+        clear("reason,again4,notme,crazy,theirs", 8, 600.5, 20, 608);
+        clear("getup", 20.8, 595.4, 25.2, 600);
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
     }
 
@@ -998,7 +1002,7 @@ public final class Room {
         if (z - r < 573.2 && x + r > 17.0) return false;                         // the bar and the stools in front of it
         if (x + r > 30.4 && z + r > 589.4) return false;                         // backstage
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
-        double[][] boxes = {{3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
+        double[][] boxes = {{-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }
