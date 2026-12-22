@@ -21,7 +21,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 
 ## 2. The introductions
 
-9. The trumpeter calls him up. *"You all came back from the dead tonight... for ONE reason."* The card. He reads it, and again, closer: *"...It's not ME?"* He takes it left, right, once round, up to the light. The four Wisps are waiting in a row. *"...Well. It IS their night."*
+9. The trumpeter calls him up. *"You all came back from the dead tonight... for ONE reason."* The card. He reads it, stops, reads again, closer, turns it over, looks behind him: *"...It's not ME?"* He takes it left, right, once round, up to the light. The four Wisps are waiting in a row. *"...Well. It IS their night."*
 10. *"Ladies and gentlemen... and other things with too many heads... THE GROIDS!"* over all those heads. Dark; four small lights.
 11. **mysteriousmex21**, drums: the Tempest up, lightning; the front rows lean back from it.
 12. **Zerobarbecue117**, bass: three small ones at the edge of the stage hold on to each other. DEMON LORD [T] *"That Zero guy mined a lot of netherite. I wonder where that all went."* The chest beside the amp is full of it.
