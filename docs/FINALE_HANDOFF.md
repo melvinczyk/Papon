@@ -34,6 +34,9 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - 7: `finale_hand.BOTH` hangs the card between both fists, tipped to his eyes; the clips are `gen_finale_anims.py` `g_card*`; run `finale_hand.py` after them. `finale_hand.py --look g_card,... out.png` shows it from three sides.
 - 8: `Room.crowd()` packs the small ones up to the stage first (under 1.62 blocks), then everybody else.
 - New gags: `Room.clear("take,...", x0, z0, x1, z1, who...)` keeps a shot's floor to its own cast: use it for every new one. The arm is a mob of its own (clip `arm`: the skeleton with everything else hidden), the Bowlder's head the same (`head`).
+- 19: from `FLASH4` everything is drawn at the time of the flash (`Ofrenda.held`, `client/StillPicture` in game: untested there); `OfrendaCamera.logo/black/thanks`; the simulator's `[ending]` rule keeps it still.
+- Working in parallel (2026-12-22): four agents, each in its own worktree with `cp -cR` copies of `libs`, `run/mobcapture`, `tools/.cache`, the ignored `tools/src/*` and `build`, merged by git; the clip file merges animation by animation. A whole render of Act IV is about 4 minutes on a quiet Mac, a changed shot seconds.
+- Weakest (known): the air guitar reads mostly by its movement; the Roaring Knight is a black model, an outline even when lit; the body pillow on the chair in `hi` is not drawn by the animatic. Not run in game.
 - 18: `OfrendaFx` draws the beam in the colours of Cataclysm's textures; the sounds are its own (`cataclysm:death_laser`).
 
 ## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
