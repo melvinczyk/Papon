@@ -209,8 +209,8 @@ DIRECTION = {
                             'heartbroken question, clearly voiced.' % STAR),
     # (2026-12-22, the user's notes on draft 2)
     'overjoyed': ('excited', NATURAL + 'You are %s, bursting through the doors of the greatest party of your life with your arms flung wide: '
-                             'a huge, overjoyed greeting BELLOWED to the whole room, laughing with delight, the last vowel held long and '
-                             'proud, ringing off the walls.' % STAR),
+                             'a huge, overjoyed greeting in Spanish BELLOWED to the whole room, the open vowels rolled out loud, "no" the '
+                             'highest and longest, falling to the end of "ches".' % STAR),
     'cracking': ('animated', NATURAL + 'You are %s, reading in front of a packed room that tonight is not about you: a stunned, wounded '
                              'question, the voice climbing and cracking on the last word as your heart breaks.' % STAR),
     'heartfelt': ('animated', NATURAL + 'You are %s, looking at four old friends and swallowing your pride: a breath, then quiet, low, warm and '
@@ -218,9 +218,13 @@ DIRECTION = {
     'relishing': ('excited', NATURAL + 'You are %s, at the microphone of a packed arena, introducing the drummer like a boxing-ring announcer: '
                              'huge and thrilled at first, then dropping low and wicked, relishing every word of the weapon they are all too '
                              'familiar with, a pause, and then his name ROARED at the top of your voice, long and proud.' % STAR),
-    'scandalised': ('excited', NATURAL + 'You are %s, at the microphone of a packed arena, introducing the singer like a boxing-ring announcer: '
-                               'huge and proud at first, then turning on the bass player with a scandalised, outraged accusation, and then the '
-                               'name ROARED at the top of your voice, long and proud.' % STAR),
+    'confiding': ('animated', NATURAL + 'You are %s, at the microphone of a packed arena, leaning in to share a little secret about the '
+                              'singer: amused, quick and gossipy, a grin in the voice, a pause, then a warm, impressed "nice basement", stated '
+                              'as a fact, the pitch falling at the end.' % STAR),
+    'name': ('excited', NATURAL + 'You are %s, a boxing-ring announcer roaring the name of the champion to a packed arena: huge, proud, '
+                         'certain, the first syllable the highest, falling to the end. It is an announcement, never a question.' % STAR),
+    'order': ('excited', NATURAL + 'You are %s, on a stage, ordering your old friends up to join you: a loud, joyful COMMAND shouted across the '
+                          'room, "up" the highest and strongest, the pitch falling hard on "here". It is an order, never a question.' % STAR),
     'suave': ('animated', NATURAL + 'You are %s, sliding up to two ladies at a bar, sure that you are irresistible: low, velvety, purring '
                           'and slow, an eyebrow raised, the last word trailing off like silk.' % STAR),
     'fond': ('animated', NATURAL + 'You are %s, sharing a drink with an old enemy who has become a friend: tired, warm and amused, a '
@@ -690,7 +694,7 @@ LINES = {
     'finale_ann_mex': ("On the drums! He lives in a CAVE! And he brought a weapon you are ALL too familiar with... MYSTERIOUS MEX!", 'relishing'),
     'finale_ann_zero': ("On the bass! He dug up half the Nether, and beat everyone who lived in it... ZERO BARBECUE!", 'ringmaster'),
     'finale_ann_blind': ("On lead guitar! He died FOUR HUNDRED times... and he NEVER stayed down! BLIND HUSTLER!", 'ringmaster'),
-    'finale_ann_melvin': ("And on the microphone! He's the one who built Zero's HOUSE! And Zero has NEVER paid rent! MELVIN!", 'scandalised'),
+    'finale_ann_melvin': ("And on the microphone! He was too busy BUILDING to do anything notable... but he's got a NICE basement! MELVIN!", 'ringmaster'),
     'finale_ann_go': ("They beat every single one of you... and you came ANYWAY! Make some NOISE!", 'ringmaster'),
     'finale_backup': ("Every star needs a backup singer.", 'smug'),
     'finale_forme': ("...For me?", 'touched'),
@@ -704,14 +708,37 @@ LINES = {
     'finale_front': ("Then you are in the FRONT, amigos!", 'greeting'),
 }
 
+# (2026-12-22) Lines whose deliveries turn too far for one take ("Get UP here!" came out a question behind "What are you waiting for?"):
+# each part taken by itself, picked, and joined (`joined`) with this many seconds between. {line: [(text, mood, gap after)]}
+PARTS = {
+    'finale_getup': [("Amigos! What are you waiting for?", 'greeting', 0.10), ("Get up here!", 'order', 0)],
+    'finale_ann_melvin': [("And on the microphone!", 'ringmaster', 0.30),
+                          ("He was too busy building to do anything notable... but he's got a nice basement!", 'confiding', 0.35), ("Melvin!", 'name', 0)],
+}
+LIFT = {'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
+PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
+# spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
+SPANISH = {'finale_greet1'}
+# other spellings of a line, given takes beside its own
+ALSO = {'finale_greet1': ["¡Bueeenas... nooooches!"], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
+# (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
+# (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
+FALLS = {'finale_greet1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
+
+
+def script(line):
+    """(text, mood) of a line or of a part of one."""
+    return LINES[line] if line in LINES else PART[line]
+
+
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith('finale_')}
+FRESH |= {k for k in LINES if k.startswith('finale_')} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith('finale_')}
+PADDED = {k for k in LINES if k.startswith('finale_')} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -726,7 +753,7 @@ ACT_OFF = {
 }
 ACT = {}
 # half of these lines' takes are cloned from the calm reference too, the other half from the worked-up one: the pick compares them
-BOTH_REFS = {k for k in LINES if k.startswith('finale_')}
+BOTH_REFS = set(PADDED)
 
 
 def cut_pad(y, sr, words, n, floor=0.01):
@@ -774,13 +801,13 @@ SPOKEN = {
     'finale_venue': "Now that... is a venue.",
     'finale_wait': "Fine! I'll wait.",
     'finale_onedance': "I kept the world warm for ten thousand years... and I can't get one dance.",
-    'finale_greet1': "Buenaas nocheees!!",
+    'finale_greet1': "¡Buenas noches!",                            # ("nocheees" was read as English: "cheese")
     'finale_ann_not': "...It's not... me?!",
     'finale_ann_night': "...Well. It is their night.",
     'finale_ann_mex': "On the drums! He lives in a cave! And he brought a weapon you are all too familiar with... Mysterious Mex!",
     'finale_ann_zero': "On the bass! He dug up half the Nether, and beat everyone who lived in it... Zero Barbecue!",
     'finale_ann_blind': "On lead guitar! He died four hundred times... and he never stayed down! Blind Hustler!",
-    'finale_ann_melvin': "And on the microphone! He's the one who built Zero's house! And Zero has never paid rent! Melvin!",
+    'finale_ann_melvin': "And on the microphone! He was too busy building to do anything notable... but he's got a nice basement! Melvin!",
     'finale_ann_go': "They beat every single one of you... and you came anyway! Make some noise!",
     'finale_getup': "Amigos! What are you waiting for? Get up here!",
     'intro': "Nobody sees my bald head and livs to tell!",
@@ -835,7 +862,7 @@ def meta_path():
 
 def signature(line):
     """What a line's takes were made from: if any of it changes, the line is taken again."""
-    text, mood = LINES[line]
+    text, mood = script(line)
     if line in CLEAR:
         ref, direction = DIRECTION[mood]
         if line.startswith('p4_'):
@@ -848,7 +875,8 @@ def signature(line):
     if line.startswith('p4_'):
         return {'text': SPOKEN.get(line, text), 'ref': 'animated', 'instruct': direction, 'gen': P4_GEN}
     if line in PADDED:
-        return {'text': SPOKEN.get(line, text) + PAD, 'ref': ref, 'instruct': direction, 'gen': GEN}
+        sig = {'text': SPOKEN.get(line, text) + PAD, 'ref': ref, 'instruct': direction, 'gen': GEN}
+        return dict(sig, language='Spanish', stt='es', ear='en') if line in SPANISH else sig
     return {'text': SPOKEN.get(line, text), 'ref': ref, 'instruct': direction, 'gen': GEN}
 
 
@@ -909,9 +937,12 @@ def batch_of(lines, more=False, loud=()):
         if k in BOTH_REFS:
             sig = signature(k)
             batch.append(dict(id=k + '@', seed0=have[k], **dict(sig, ref='excited' if sig['ref'] == 'animated' else 'animated')))
+            for i, text in enumerate(ALSO.get(k, ())):
+                batch += [dict(b, id='%s@%d' % (b['id'], i), text=text + PAD) for b in batch if b['id'] in (k, k + '@')]
+    batch = [b for b in batch if '@@' not in b['id'] or b['id'].split('@')[0] not in loud]          # (one reference: the same takes twice)
     for b in batch:
-        if b['id'].rstrip('@') in loud:
-            b.update(ref='loud', seed0=b['seed0'] + (20 if b['id'].endswith('@') else 0))
+        if b['id'].split('@')[0] in loud:
+            b.update(ref='loud', seed0=b['seed0'] + (20 if '@' in b['id'] else 0))
     return meta, have, batch
 
 
@@ -939,8 +970,8 @@ def generate(lines, more=False):
 
 def keep(done, meta, have):
     """The takes voice_modal.clone returned, written to the cache (a padded line cut at its pad) and into `meta`."""
-    for line in [k for k in done if k.endswith('@')]:
-        done[line[:-1]] = done[line[:-1]] + done.pop(line)
+    for line in [k for k in done if '@' in k]:
+        done[line.split('@')[0]] = done[line.split('@')[0]] + done.pop(line)
     for line, takes in done.items():
         if not have[line]:
             for old in glob.glob(take_path(line, '*')):
@@ -953,7 +984,7 @@ def keep(done, meta, have):
                 y, sr = soundfile.read(io.BytesIO(t['wav']), dtype='float32')
                 said = [w for w in t.get('words', []) if norm(w[0])]
                 # its own last word as Whisper heard it ("I'm" for "I am" moves the count), else by the count
-                n_w, last = len(norm(fold(SPOKEN.get(line, LINES[line][0])))), norm(LINES[line][0])[-1]
+                n_w, last = len(norm(fold(SPOKEN.get(line, script(line)[0])))), norm(script(line)[0])[-1]
                 n_w = max([i + 1 for i, w in enumerate(said) if norm(w[0])[0].startswith(last[:4])] or [n_w])
                 # (2026-12-22) his reference has some noise under it, and so do some takes: quiet may be 30 dB under the peak, if not 40
                 cut = cut_pad(y, sr, said, n_w)
@@ -965,7 +996,7 @@ def keep(done, meta, have):
             with open(take_path(line, k), 'wb') as f:
                 f.write(t['wav'])
             meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), 'conf': t.get('conf'),
-                                        'minconf': t.get('minconf'), 'uncut': uncut, 'words': t.get('words')})
+                                        'minconf': t.get('minconf'), 'uncut': uncut, 'words': t.get('words'), **({'ear': t['ear']} if 'ear' in t else {})})
         json.dump(meta, open(meta_path(), 'w'), indent=1)
     return meta
 
@@ -1013,6 +1044,27 @@ def expressiveness(y, sr):
     return {'range': rng, 'dyn': dyn, 'pauses': pauses, 'bright': bright, 'f0': med}
 
 
+def ending(y, sr, span=0.5):
+    """How the pitch moves over the last `span` seconds of the voice: {'slope': semitones a second, 'end': where it stops against the line's
+    median, 'fall': how far under the highest of that half second it stops}; None when it has no pitch to measure."""
+    import librosa
+    y = librosa.resample(trim(y, sr, -36), orig_sr=sr, target_sr=16000)
+    f0, voiced, _ = librosa.pyin(y, fmin=60, fmax=500, sr=16000, frame_length=1024, hop_length=160)
+    at = np.where(voiced)[0]
+    if len(at) < 10:
+        return None
+    st = 12 * np.log2(np.where(voiced, f0, np.nan))
+    last = st[max(0, at[-1] - int(span * 100)):at[-1] + 1]
+    t = np.where(~np.isnan(last))[0]
+    end = float(np.median(last[t][-6:]))
+    return {'slope': float(np.polyfit(t / 100, last[t], 1)[0]), 'end': end - float(np.nanmedian(st)), 'fall': float(last[t].max()) - end}
+
+
+def rises(e):
+    """A question's ending: climbing, or left hanging at its height."""
+    return e is None or e['slope'] > 0 or e['fall'] < 2 or e['end'] > 1
+
+
 def heard_energy(heard):
     """What Whisper's transcript gives away about the delivery: exclamation marks, words in capitals, a
     stretched vowel (a yell)."""
@@ -1023,10 +1075,15 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
-          # (2026-12-22) the held "nocheees" climbs furthest; his voice cracks up on "me"; level and voiced, falling on "night" (others are
-          # breathed, or turn it into a question); lowest on "all too familiar with", highest on the name; the name shouted, not asked
-          'finale_greet1': 4, 'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7, 'finale_ann_melvin': 3,
+          # (2026-12-22) his voice cracks up on "me"; level and voiced, falling on "night" (others are
+          # breathed, or turn it into a question); lowest on "all too familiar with", highest on the name
+          # (2026-12-22) shouted, "ches" said long with an open e (first two formants 510 / 1890 Hz; the "cheese" had 350 / 2250), falling; the
+          # order in one breath, falling; "VERY" the loudest, longest and highest word, falling; the name loud and falling
+          'finale_greet1': 30, 'finale_getup.1': 17, 'finale_notable': 27, 'finale_ann_melvin.1': 1, 'finale_ann_melvin.2': 19,
+          'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
+# (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
+CUT = {('finale_greet1', 30): 1.20, ('finale_ann_melvin.2', 19): 0.97}
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 
@@ -1083,7 +1140,7 @@ def pick_finale(line, info):
     """(2026-12-17, the user: the finale's lines "flat", the thank-you "pitched up too high and dont sound like him") Of the takes
     that say the line whole and are not cut off: the one whose voice moves most (pitch range, then loudness swing), never one pitched
     well over his own speaking voice, never one that sounds like someone else."""
-    text, mood = LINES[line]
+    text, mood = script(line)
     said = SPOKEN.get(line, text)
     sims = [t.get('sim') for t in info['takes'] if t.get('sim')]
     gate = max(sims) - 0.03 if sims else -1
@@ -1097,6 +1154,8 @@ def pick_finale(line, info):
             y, sr = load_mono(path)
             t['expr2'] = expressiveness(trim(y, sr), sr)
             t['clipped'] = bool(t.get('uncut') or clipped(y, sr))
+        if line in FALLS and 'ending' not in t:
+            t['ending'] = ending(*load_mono(path))
         e = t['expr2']
         err = wer(said, t['heard'])
         high = max(0.0, e['f0'] - (his_pitch() + tol))
@@ -1105,7 +1164,7 @@ def pick_finale(line, info):
             score += 4.0 * t.get('seconds', 0)
         # ("I'm" for "I am" is a fifth of a short line: allowed; a word wrong is paid for in the score)
         # (2026-12-18) a whisper (no voiced pitch at all: "...Show off." came out breathed) never wins
-        cands.append(((t.get('sim') or 1) < gate, t['clipped'], err > 0.25, e['f0'] == 0, high > 4, -score, k))
+        cands.append(((t.get('sim') or 1) < gate, t['clipped'], err > 0.25, line in FALLS and rises(t['ending']), e['f0'] == 0, high > 4, -score, k))
     if not cands:
         return None, None
     best = min(cands)
@@ -1619,6 +1678,32 @@ def beats(lengths):
     return b
 
 
+def taken(line, k):
+    """A take's audio, cut by hand where CUT says so."""
+    y, sr = load_mono(take_path(line, k))
+    if (line, k) in CUT:
+        y, f = y[:int(CUT[line, k] * sr)].copy(), int(0.05 * sr)
+        y[-f:] *= np.linspace(1, 0, f) ** 2
+    return y, sr
+
+
+def joined(line, meta):
+    """A line of PARTS: every part's best take, brought to one loudness, joined with its gap. (audio, rate, {part: take}) or None."""
+    import pyloudnorm
+    out, takes = [], {}
+    for i, (_, _, gap) in enumerate(PARTS[line]):
+        part = '%s.%d' % (line, i)
+        info = meta.get(part)
+        if not info or any(info.get(k) != v for k, v in signature(part).items()):
+            return None
+        takes[part] = pick(part, info)[0]
+        y, sr = taken(part, takes[part])
+        y = trim(y, sr, -36, 0.03, 0.12 if gap else 0.25)
+        level = pyloudnorm.Meter(sr, block_size=min(0.4, 0.9 * len(y) / sr)).integrated_loudness(y)
+        out += [y * 10 ** ((-20 + LIFT.get(part, 0) - level) / 20), np.zeros(int(gap * sr), np.float32)]
+    return np.concatenate(out).astype(np.float32), sr, takes
+
+
 def build(meta, only=None):
     out_dir = os.path.join(ASSETS, 'sounds/voice/boss2')
     os.makedirs(out_dir, exist_ok=True)
@@ -1646,16 +1731,23 @@ def build(meta, only=None):
         if line not in FRESH and line in built and LINES[line][0] == lang.get('speech.papon.boss2.' + line):
             data['lines'][line] = built[line]               # as built (its audio untouched)
             continue
-        if not info or any(info.get(k) != v for k, v in signature(line).items()):
+        parts = joined(line, meta) if line in PARTS else None
+        if parts is None and (not info or any(info.get(k) != v for k, v in signature(line).items())):
             if line in built and LINES[line][0] == lang.get('speech.papon.boss2.' + line):
                 data['lines'][line] = built[line]           # as built before (no takes in this checkout)
             else:
                 print('  (no takes for %s yet)' % line)
             continue
-        k, key = pick(line, info)
-        if k is None:
-            continue
-        y, sr = load_mono(take_path(line, k))
+        if parts:
+            y, sr, takes = parts
+            print('%s: %s' % (line, takes))
+            k, key = 0, (0,)
+            info = {'takes': [{'heard': ' '.join(meta[p]['takes'][i]['heard'] for p, i in takes.items())}]}
+        else:
+            k, key = pick(line, info)
+            if k is None:
+                continue
+            y, sr = taken(line, k)
         if line in ACT:
             import voice_act
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
