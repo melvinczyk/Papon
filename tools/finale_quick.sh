@@ -42,7 +42,7 @@ sim() { tools/finale_sim.sh --no-critic "$@" > build/finale/quick.log 2>&1 || tr
 if [ -z "$DRAW" ]; then
   WAS=$(plan)
   cp "$R" build/finale/full_report.txt
-  if [ "$(python3.11 -c "print(int($B-$A > 3000))")" = 1 ]; then sim; else
+  if [ "$(python3.11 -c "print(int($B-$A > 3000))")" = 1 ]; then sim; AB=$(plan "$@"); read -r A B <<< "$AB"; else
     sim --from "$A" --to "$B"
     if [ "$(plan)" != "$WAS" ]; then
       echo "(this moved other takes: the whole film again)"; sim; AB=$(plan "$@"); read -r A B <<< "$AB"

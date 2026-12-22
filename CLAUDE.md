@@ -378,7 +378,7 @@ Blockbench 5.2.1 + MCP plugin 1.10.0 serves `http://localhost:3000/bb-mcp` while
 (or `claude mcp add --transport http blockbench http://localhost:3000/bb-mcp`); open Blockbench first, reconnect from `/mcp`.
 Fallback: `python3 tools/bb_mcp.py list | schema <tool> | <tool> '<json>'`. Tools: `create_project` (`geckolib_model`),
 `from_geo_json`, `create_texture`, `risky_eval`, `create_offscreen_view`, `set_camera_angle`. Helpers `tools/bb_preview.py`
-(`sheet`/`anim`/`save`, `BB_KEEP=1`), `bb_frames.py`, `bb_pose.py`. Save `.bbmodel` to `tools/blockbench/`.
+(`sheet`/`anim`/`save`; leaves every open project open), `bb_frames.py`, `bb_pose.py`. Save `.bbmodel` to `tools/blockbench/`.
 - **Never send big files through MCP calls** (a 700 KB animation in `risky_eval` segfaulted it): have Blockbench read/write
   files itself via `require("fs")`.
 - **Never run a JS loop waiting on `Project.close()`** in `risky_eval`: it is async and freezes Blockbench.

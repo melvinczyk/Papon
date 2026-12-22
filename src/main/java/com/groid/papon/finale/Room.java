@@ -239,7 +239,9 @@ public final class Room {
         Path p = Path.at(SHUT, new Vec3(13.6, Y + HOV, 568.0), 0F);
         p = put(p, ROOM, new Vec3(13.6, Y + HOV, 563.6), 0F).hold(ROOM + 1);
         p = go(p, ROOM + 13, LOVE_MARK, 0F, Ease.OUT);
-        // among them; and the one nobody knows
+        // off among them, while the Wisps look
+        p = put(p, THEYALL - 4, g(24.0, 580.5), -60F);
+        // and the one nobody knows
         p = put(p, SUN - 2, g(15.4, 570.2), -100F);
         p = go(p, GREET3 - 4, FAN_MARK4, 0F, Ease.INOUT);
         // the slime's scene and the machines' are theirs; then the trumpeter calls
@@ -368,7 +370,7 @@ public final class Room {
                 {"ignis", 8.9, 0.1, 602.9, 172}, {"enforcer", 17.4, 0, 602.0, 186}, {"orion", 19.1, 0.1, 602.7, 190},
                 {"golem", 9.4, 2.9, 607.4, 174}, {"minoshroom", 10.7, 1.3, 604.4, 176}, {"lich", 18.35, 1.3, 604.6, 183}, {"naga", 20.7, 0.5, 604.4, 184}, {"alphayeti", 20.9, 2.0, 606.6, 190}, {"queen", 6.7, 0.3, 602.6, 168}, {"helvar", 16.9, 1.25, 604.6, 180},
                 {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 5.7, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
-                {"wither", 11.9, 4.9, 609.2, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 23.5, 3.5, 608.8, 190}, {"skyvern", 20.9, 7.0, 608.2, 188},
+                {"wither", 10.9, 4.6, 608.6, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 6.9, 2.3, 605.6, 172}, {"skyvern", 14.4, 6.2, 606.4, 228},
                 // and whoever still fits
                 {"girl1", 21.1, 0, 601.6, 192}, {"girl2", 22.0, 0, 601.9, 194}, {"trumpeter", 5.4, 0, 602.4, 162}, {"trombone", 23.0, 0, 602.3, 196}, {"knight", 23.4, 0.8, 604.0, 196}, {"scylla", 3.2, 0.8, 603.4, 160}, {"maledictus", 0.0, 0.8, 605.4, 160},
                 {"demonlord", 26.2, 1.7, 606.7, 196}, {"nameless", 25.0, 0.8, 604.6, 197}, {"annihilator", 26.9, 0.8, 604.6, 200}, {"immortal", 1.0, 0.8, 603.0, 158}, {"mutant", -2.2, 0.8, 603.0, 158}, {"paimon", 24.2, 1.7, 608.6, 192}};
@@ -382,7 +384,8 @@ public final class Room {
         int h = (int) Math.min(9, Math.abs(p.x - 13.5) * 0.9);
         double u = smooth(ramp(t, LENS + 1 + h, LENS + 15 + h));
         Vec3 at = new Vec3(p.x + Math.signum(p.x - 13.5) * 2.4 * (1 - u), Y + 2 + p.up, p.z);
-        return new Act(at, OfrendaBlocking.yawTo(at, LENS_EYE), 0F, 0F, true, u < 1 ? "walk" : "photo", u < 1 ? LENS : LENS + 15 + h, u > 0 && u < 1 ? 0.16F : 0F, 0F, 0F, 1F, 0F);
+        // (the Skyvern in three quarters: from straight ahead its mane is a flat square with a mouth in it)
+        return new Act(at, name.equals("skyvern") ? p.yaw : OfrendaBlocking.yawTo(at, LENS_EYE), 0F, 0F, true, u < 1 ? "walk" : "photo", u < 1 ? LENS : LENS + 15 + h, u > 0 && u < 1 ? 0.16F : 0F, 0F, 0F, 1F, 0F);
     }
 
     private static final java.util.Map<Float, Float> CUTS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -471,7 +474,18 @@ public final class Room {
             new Kind("enemyexpansion:silverqueen", "minecraft:silverfish", 0.6, 1.9), new Kind("enemyexpansion:slugger", "minecraft:zombie", 0.5, 2.0), new Kind("skarrier_mobs:carnager", "minecraft:ravager", 0.6, 2.2),
             new Kind("skarrier_mobs:rager", "minecraft:zombie", 0.5, 2.1), new Kind("skarrier_mobs:sorcerer", "minecraft:evoker", 0.4, 2.0), new Kind("skarrier_mobs:trawler", "minecraft:drowned", 0.5, 2.0),
             new Kind("skarrier_mobs:stone_golem", "minecraft:iron_golem", 0.8, 2.4), new Kind("opposing_force:trembler", "minecraft:zombie", 0.5, 2.0), new Kind("opposing_force:umber_spider", "minecraft:spider", 0.7, 1.0),
-            new Kind("opposing_force:dicer", "minecraft:enderman", 0.5, 2.6), new Kind("opposing_force:slug", "minecraft:slime", 0.5, 0.8), new Kind("opposing_force:whizz", "minecraft:bee", 0.3, 0.6)};
+            new Kind("opposing_force:dicer", "minecraft:enderman", 0.5, 2.6), new Kind("opposing_force:slug", "minecraft:slime", 0.5, 0.8), new Kind("opposing_force:whizz", "minecraft:bee", 0.3, 0.6),
+            // (2026-12-22, the user: "You need to add more mobs too, like a lot of them ... more mutants ... just more variety")
+            new Kind("mutantmore:mutant_jungle_zombie", "minecraft:zombie", 1.0, 3.2), new Kind("mutantmore:mutant_frozen_zombie", "minecraft:zombie", 1.0, 3.4), new Kind("mutantmore:mutant_shulker", "minecraft:shulker", 1.0, 3.4),
+            new Kind("mutantmonsters:spider_pig", "minecraft:pig", 0.7, 1.4), new Kind("cataclysm:royal_draugr", "minecraft:drowned", 0.35, 2.5), new Kind("cataclysm:koboleton", "minecraft:skeleton", 0.4, 1.6),
+            new Kind("cataclysm:the_watcher", "minecraft:vex", 0.45, 1.4), new Kind("alexscaves:gingerbread_man", "minecraft:piglin", 0.2, 1.0), new Kind("alexscaves:caniac", "minecraft:zombie", 0.55, 2.5), new Kind("alexscaves:candicorn", "minecraft:horse", 0.6, 2.4),
+            new Kind("alexscaves:vallumraptor", "minecraft:fox", 0.5, 1.8), new Kind("alexscaves:underzealot", "minecraft:piglin", 0.4, 1.5), new Kind("alexscaves:brainiac", "minecraft:zombie", 0.8, 2.6), new Kind("alexscaves:gummy_bear", "minecraft:polar_bear", 0.6, 1.4),
+            new Kind("alexsmobs:tiger", "minecraft:ocelot", 0.6, 1.4), new Kind("alexsmobs:froststalker", "minecraft:fox", 0.5, 1.5), new Kind("alexsmobs:bunfungus", "minecraft:rabbit", 0.6, 2.7), new Kind("alexsmobs:warped_mosco", "minecraft:hoglin", 1.0, 3.8),
+            new Kind("alexsmobs:kangaroo", "minecraft:rabbit", 0.5, 2.0), new Kind("alexsmobs:emu", "minecraft:chicken", 0.4, 2.0), new Kind("alexsmobs:roadrunner", "minecraft:chicken", 0.3, 1.0),
+            new Kind("twilightforest:king_spider", "minecraft:spider", 1.0, 1.7), new Kind("twilightforest:upper_goblin_knight", "minecraft:piglin", 0.4, 1.9), new Kind("twilightforest:helmet_crab", "minecraft:spider", 0.4, 0.7), new Kind("twilightforest:quest_ram", "minecraft:sheep", 0.7, 3.0),
+            new Kind("twilightforest:penguin", "minecraft:chicken", 0.25, 0.9), new Kind("twilightforest:winter_wolf", "minecraft:wolf", 0.6, 1.8), new Kind("twilightforest:carminite_golem", "minecraft:iron_golem", 0.7, 2.8),
+            new Kind("aether:moa", "minecraft:chicken", 0.4, 2.3), new Kind("aether:cockatrice", "minecraft:chicken", 0.4, 2.3), new Kind("aether:valkyrie", "minecraft:pillager", 0.3, 2.0), new Kind("legendary_monsters:mossy_golem", "minecraft:iron_golem", 0.5, 1.6),
+            new Kind("legendary_monsters:chorusling", "minecraft:enderman", 0.5, 2.8), new Kind("groidcinematics:kept_legionary", "minecraft:skeleton", 0.4, 2.4), new Kind("skarrier_mobs:hellamander", "minecraft:strider", 0.8, 1.4)};
 
     /** Ten of them, stood up like pins; where they land. */
     private static final Vec3[] PINS = new Vec3[10];
@@ -586,7 +600,7 @@ public final class Room {
             String does = t < DARK4 - 1 ? "dance" : t < SHAME ? "caught" : t < CAVE ? "shame" : "push";
             return new Act(t < CAVE ? f(33.0, 548.0) : f(34.5, 536.5), t < CAVE ? 0F : 90F, 0F, 0F, out, does, t < DARK4 - 1 ? OUT4 - 9 : t < SHAME ? DARK4 - 1 : t < CAVE ? SHAME : POLE_UP, 0F, 0F, 0F, 1.5F, 0F);
         });
-        add("dagonzilla", "benstitans:dagonzilla", "minecraft:ravager", 1F, 5, 16, 47, t -> {
+        add("dagonzilla", "benstitans:dagonzillaevolved", "minecraft:ravager", 1F, 5, 16, 47, t -> {
             if (t >= cut(STRAWS) && t < cut(HI4)) return new Act(new Vec3(24.4, Y - 8.3, 558.95), 0F, 0F, 0F, true, "stern", STRAWS, 0F, 0F, 0F, 0.36F, 0F);
             double up = t < CAVE ? smooth(ramp(t, RISE4 + 2, RISE4 + 66)) : 1;
             return new Act(f(37.0, 498.0).add(0, -40 * (1 - up), 0), 8F, 0F, 0F, t >= RISE4 - 2 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4, t < SHAME + 20 ? "stern" : t < CAVE ? "sigh" : "stern", t < SHAME + 20 ? RISE4 : t < CAVE ? SHAME + 20 : POLE_UP, 0F, 0F, 0F, 1F, 0F);
@@ -680,10 +694,14 @@ public final class Room {
     /** Where it flies: round the hall under the roof, wings out; low over the floor with three on its back (SKYV). */
     static final String SKYVERN = "opposing_force:skyvern";
 
+    /** The shots it keeps out of: its feet hung into them, or it was over what they are of. */
+    private static final java.util.Set<String> NOT_IN = java.util.Set.of("backs", "oweme", "yeah3", "noidea", "laughing", "hush", "small", "hop", "scoot", "cup", "cupnice", "leaves", "loom", "faceoff", "dap", "waiting", "sob", "ribs", "hydra", "sirok",
+            "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance");
+
     static Vec3 skyAt(float t) {
         if (t >= cut(SKYV) && t < cut(BIGS)) { double u = (t - cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Y + 3.5 + 0.35 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
         double a = t * 0.022;
-        return new Vec3(13.0 + 14.5 * Math.cos(a), Y + 5.05 + 0.25 * Math.sin(t * 0.05), 583.0 + 8.0 * Math.sin(a));
+        return new Vec3(13.0 + 14.5 * Math.cos(a), Y + 6.5 + 0.25 * Math.sin(t * 0.05), 583.0 + 8.0 * Math.sin(a));
     }
 
     private static void skyvern() {
@@ -691,7 +709,7 @@ public final class Room {
             Vec3 a = skyAt(t), b = skyAt(t + 1);
             boolean low = t >= cut(SKYV) && t < cut(BIGS);
             if (low) b = a.add(skyAt(Math.min(t, cut(BIGS) - 2)).subtract(skyAt(Math.min(t, cut(BIGS) - 2) - 1)));
-            return new Act(a, OfrendaBlocking.yawTo(a, b), 0F, 0F, on(t), "fly", SHUT, 0F, 0F, low ? 0F : -12F, 1F, 0F);
+            return new Act(a, OfrendaBlocking.yawTo(a, b), 0F, 0F, on(t) && !NOT_IN.contains(com.groid.papon.finale.client.OfrendaCamera.name(t)), "fly", SHUT, 0F, 0F, low ? 0F : -12F, 1F, 0F);
         };
         add("skyvern", SKYVERN, "minecraft:phantom", fit(SKYVERN, 1.7), 1.2, 1.2, 1.7, fly);
         for (int i = 0; i < 3; i++) {
@@ -835,11 +853,13 @@ public final class Room {
         for (Who w : CAST) {
             if (!w.name().startsWith("crowd")) continue;
             Vec3 p = w.at().apply(-1F).at();
-            double r = Math.max(w.hx(), w.hz()), top = Y + w.h();
+            double r = Math.max(w.hx(), w.hz());
             boolean gone = false;
             for (Spot q : cast) if (Math.max(Math.abs(q.at.x - p.x), Math.abs(q.at.z - p.z)) < r + q.r + 0.35) { gone = true; break; }
             for (int n = 0; n < lines.size() - 1 && !gone; n++) {
                 Vec3 e = lines.get(n)[0], m = lines.get(n)[1];
+                // (arms up while the band plays: over their heads in a near shot)
+                double top = Y + w.h() + (span.x >= SONG && e.distanceTo(m) < 10 ? 0.9 : 0);
                 if (Math.hypot(e.x - p.x, e.z - p.z) < r + 1.3 && e.y < top + 1.2) { gone = true; break; }
                 // over their head? how high the line is where it passes them
                 double dx = m.x - e.x, dz = m.z - e.z, l = dx * dx + dz * dz, u = l < 1e-6 ? 0 : Mth.clamp(((p.x - e.x) * dx + (p.z - e.z) * dz) / l, 0, 1);

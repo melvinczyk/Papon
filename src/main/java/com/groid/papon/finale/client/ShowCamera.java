@@ -158,7 +158,7 @@ final class ShowCamera {
         // "Listen to them. They LOVE me."
         add(ROADIE, "love", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.9, 573.4), him(t).add(0, -0.15, 0), 50F), 0.6 * Cam.ease(k)), t -> List.of(ghost(t)));
         // what they are cheering: a roadie has set down the mic stand. It bows
-        add(WISPS, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(11.6, 4.0, 586.4), Room.MIC.add(0.1, 0.2, 0.6), 27F), 0.7 * Cam.ease(k)), t -> List.of(one("roadie", t, 0.6)));
+        add(WISPS, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(9.6, 4.7, 588.6), Room.MIC.add(0.1, 0.2, 0.6), 30F), 0.7 * Cam.ease(k)), t -> List.of(one("roadie", t, 0.6)));
         // past his ear and round the whole hall, the camera turning after them
         add(THEYALL - 4, "wisps", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(v(15.2, 2.9, 566.9), v(13.2, 2.6, 580).lerp(Wisps.at(Wisps.W.PURPLE, u), 0.35 * Cam.ease(k) + 0.1), 64F), t, 1.4F, 0.8F), t -> List.of());
         // stopped dead in a row before everybody
@@ -166,7 +166,7 @@ final class ShowCamera {
         // a table for two, and one at it: "Is this seat taken?"
         add(APOLOGY - 6, "seat", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(1.5, 2.8, 577.2), v(6.5, 1.95, 574.1), 54F), 0.5 * Cam.ease(k)), t -> t < SEAT + 34 ? List.of(one("helvar", t, 0.6)) : List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));
         on(OWEME - 20, "apology", Size.CLOSE, "helvar", 0.8, v(6.9, 2.7, 577.8), 36F);
-        add(SLIDE - 5, "oweme", Size.MEDIUM, (c, k, t) -> live(1.2, 2.9 + Y, 579.0, v(6.0, 2.0, 574.0), 42F, k, t), t -> List.of(one("orion", t, 0.47)));
+        add(SLIDE - 5, "oweme", Size.MEDIUM, (c, k, t) -> live(1.3, 2.9 + Y, 577.1, v(6.2, 2.0, 574.0), 48F, k, t), t -> List.of(one("orion", t, 0.47)));
         add(GROUP, "slide", Size.MEDIUM, (c, k, t) -> live(6.2, 2.9 + Y, 578.8, v(5.4, 1.9, 573.6), 48F, k, t), t -> List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));
         // the support group
         add(YEAH1 - 28, "farmed", Size.FULL, (c, k, t) -> live(4.6, 2.3 + Y, 586.2, v(4.3, 1.95, 579.2), 50F, k, t), t -> List.of(one("wither", t, 0.7), one("golem", t, 0.7), one("minoshroom", t, 0.7)));
@@ -176,12 +176,12 @@ final class ShowCamera {
         add(SUN - 2, "secs", Size.MEDIUM, (c, k, t) -> live(3.0, 2.5 + Y, 586.0, v(3.9, 1.8, 579.2), 46F, k, t), t -> List.of(one("wither", t, 0.7), one("golem", t, 0.7), one("enforcer", t, 0.7)));
         // "And YOU! ...I have no idea who you are. Thank you for coming!"
         add(SLIME - 30, "you4", Size.MEDIUM, (c, k, t) -> live(5.2, 2.3 + Y, 575.2, v(9.6, 1.9, 572.8), 48F, k, t), t -> t < GREET3 - 14 ? List.of(one("sunspirit", t, 0.6)) : List.of(ghostMid(t), one("sunspirit", t, 0.6)));
-        add(SLIME - 2, "noidea", Size.MEDIUM, (c, k, t) -> live(12.4, 2.3 + Y, 568.4, v(9.6, 1.9, 573.8), 46F, k, t), t -> List.of(one("sunspirit", t, 0.6)));
+        add(SLIME - 2, "noidea", Size.MEDIUM, (c, k, t) -> live(12.1, 2.3 + Y, 570.7, v(9.7, 1.95, 574.4), 44F, k, t), t -> List.of(one("sunspirit", t, 0.6)));
         // laughing; and then whatever that is, on the other side of the doors
         add(BOOM + 20, "laughing", Size.MEDIUM, (c, k, t) -> live(10.6, 1.8 + Y, 577.6, v(8.6, 1.7, 571.6), 48F, k, t), t -> List.of(one("harbinger", t, 0.6), one("mutant", t, 0.7)));
         add(SLIME_IN - 4, "hush", Size.WIDE, (c, k, t) -> { var s = Cam.push(Cam.look(v(13.2, 3.2, 578.6), v(13.6, 2.0, 567.0), 44F), 1.6 * Cam.ease(k)); for (int b : new int[]{26, 38, 66}) s = Cam.punch(s, t, BOOM + b, 5F); return s; }, t -> List.of());
         add(SLIME_IN + 54, "small", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(13.3, 1.75, 572.6), v(13.6, 0.75, 564.4), 48F), 0.6 * Cam.ease(k)), t -> t < SLIME_IN + 28 ? List.of() : List.of(one("mimicube", t, 0.5)));
-        add(SLIME_SIP - 2, "hop", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(who("mimicube", u, 0).x - 0.2, Y + 0.95, 574.8 + 0.24 * (who("mimicube", u, 0).z - 567)), new Vec3(who("mimicube", u, 0).x, Y + 0.95, who("mimicube", u, 0).z), 32F), t, 1.6F, 0.8F), t -> List.of(new Mark("rope:mimicube", new Vec3(who("mimicube", t, 0).x, Y + 0.5, who("mimicube", t, 0).z))));
+        add(SLIME_SIP - 2, "hop", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(v(17.3, 1.9, 578.2), new Vec3(who("mimicube", u, 0).x, Y + 0.9, who("mimicube", u, 0).z), 34F), t, 1.4F, 0.8F), t -> List.of(new Mark("rope:mimicube", new Vec3(who("mimicube", t, 0).x, Y + 0.5, who("mimicube", t, 0).z))));
         // a drink. And whoever has the stool beside it
         on(LOOKS4 - 6, "sip", Size.FULL, "mimicube", 0.6, v(17.7, 1.9, 568.9), 34F);
         add(SCAN - 2, "scoot", Size.FULL, (c, k, t) -> live(20.5, 2.2 + Y, 568.0, v(20.9, 1.45, 572.0), 46F, k, t), t -> List.of(one("mimicube", t, 0.5), one("enforcer", t, 0.6)));
@@ -194,13 +194,13 @@ final class ShowCamera {
         // somebody bent over his ledger: "...What do I owe you?" It is turned round for him
         add(PERQ - 8, "debt", Size.MEDIUM, (c, k, t) -> live(6.3, 2.7 + Y, 579.6, v(5.7, 2.05, 573.6), 46F, k, t), t -> List.of(one("helvar", t, 0.7), one("maledictus", t, 0.72)));
         // "...Per SOUL?" "Per soul."
-        add(PERH - 4, "persoul", Size.CLOSE, (c, k, t) -> live(3.0, 2.6 + Y, 576.6, v(6.9, 2.35, 574.2), 36F, k, t), t -> List.of(one("maledictus", t, 0.8)));
+        add(PERH - 4, "persoul", Size.CLOSE, (c, k, t) -> live(3.1, 2.9 + Y, 576.9, v(6.9, 1.75, 574.2), 38F, k, t), t -> List.of(one("maledictus", t, 0.8)));
         add(DAP - 2, "leaves", Size.MEDIUM, (c, k, t) -> live(6.9, 2.8 + Y, 579.2, v(5.9, 2.0, 573.5), 48F, k, t), t -> List.of(one("helvar", t, 0.7)));
         // two of them, about to kill each other
-        add(DAP + 36, "loom", Size.MEDIUM, (c, k, t) -> live(14.6, 2.1 + Y, 584.6, v(14.6, 1.95, 577.6), 42F, k, t), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
-        add(DAPLAUGH - 4, "faceoff", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(16.7, 2.9, 581.2), v(14.5, 2.85, 577.5), 38F), 0.7 * Cam.ease(k)), t -> List.of(one("dapper0", t, 0.85), one("dapper1", t, 0.85)));
+        add(DAP + 36, "loom", Size.MEDIUM, (c, k, t) -> live(14.6, 2.1 + Y, 571.4, v(14.6, 2.0, 577.6), 42F, k, t), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
+        add(DAPLAUGH - 4, "faceoff", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(13.2, 2.9, 573.7), v(14.6, 2.85, 577.6), 40F), 0.7 * Cam.ease(k)), t -> List.of(one("dapper0", t, 0.85), one("dapper1", t, 0.85)));
         // no they are not
-        add(MICCALL - 6, "dap", Size.MEDIUM, (c, k, t) -> Cam.punch(live(12.6, 1.9 + Y, 583.4, v(14.6, 1.95, 577.6), 44F, k, t), t, CLASP, 9F), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
+        add(MICCALL - 6, "dap", Size.MEDIUM, (c, k, t) -> Cam.punch(live(15.4, 2.0 + Y, 572.0, v(14.6, 2.0, 577.6), 43F, k, t), t, CLASP, 9F), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
         // "¡Jefe! They want you at the microphone!"
         add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.3, 3.3, 597.2), v(12.7, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
         // him: of course they do
@@ -236,7 +236,7 @@ final class ShowCamera {
         // what he has brought with him
         add(FLINCH - 4, "tempest", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.6, 8.2, 603.0), v(13.6, 5.9, 606.5), 38F), 0.3 * Cam.ease(k)), t -> List.of(on(P.MEX, t)));
         // the front rows
-        add(ANN_ZERO - 8, "flinch", Size.WIDE, (c, k, t) -> live(12.6, 5.0 + Y, 603.8, v(16.0, 1.9, 593.8), 54F, k, t), t -> List.of(one("queen", t, 0.7), one("wither", t, 0.7), one("lich", t, 0.7)));
+        add(ANN_ZERO - 8, "flinch", Size.WIDE, (c, k, t) -> live(12.9, 4.1 + Y, 601.2, v(16.6, 2.0, 592.8), 50F, k, t), t -> List.of(one("queen", t, 0.7), one("wither", t, 0.7), one("lich", t, 0.7)));
         // on the bass: him, and down out of the roof, with his chest
         add(IN_ZERO - 12, "ann_zero", Size.MEDIUM, (c, k, t) -> live(28.0, 3.0 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
         add(TRIO - 4, "in_zero", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(6.4, 2.8, 598.4), v(7.2, 3.0, 598.4), v(8.2, 3.3, 603.4), Cam.ease(k), 44F), t, IN_ZERO, 7F), t -> t < IN_ZERO + 6 ? List.of() : List.of(on(P.ZERO, t)));
@@ -276,14 +276,14 @@ final class ShowCamera {
         add(FACE4 - 2, "ilike", Size.MEDIUM, (c, k, t) -> live(13.6, 4.2 + Y, 595.6, v(16.0, 3.0, 584.8), 38F, k, t), t -> List.of(one("chariot", t, 0.7), one("paimon", t, 0.8)));
         add(NOTBAD - 4, "face4", Size.CLOSE, (c, k, t) -> live(14.6, 4.0 + Y, 592.4, v(15.2, 2.9, 584.8), 32F, k, t), t -> List.of(one("chariot", t, 0.58)));
         // "Yeah. It's not too bad."
-        on(HORNS4, "notbad", Size.MEDIUM, "paimon", 0.78, v(17.4, 2.7, 592.4), 34F);
+        on(HORNS4, "notbad", Size.MEDIUM, "paimon", 0.62, v(17.3, 2.7, 591.4), 31F);
         horns(JUNK, "horns1", -16, 14, 6.0, 5.2, 44F);
         // what is junk?
         add(JUNK + 48, "junk1", Size.FULL, (c, k, t) -> live(30.5, 1.75 + Y, 573.9, v(30.75, 1.7, 570.5), 33F, k, t), ShowCamera::wisps);
         add(JUNK + 130, "junk2", Size.FULL, (c, k, t) -> live(32.0, 1.65 + Y, 572.9, v(30.8, 1.7, 570.6), 36F, k, t), t -> List.of(wisp(Wisps.W.RED, t), wisp(Wisps.W.PURPLE, t)));
         add(WRESTLE4 - 2, "junk3", Size.FULL, (c, k, t) -> live(29.9, 1.8 + Y, 573.9, v(30.7, 1.7, 570.5), 34F, k, t), ShowCamera::wisps);
         // the arm wrestle; decided. "Best of three?"
-        add(SLAM + 10, "wrestle", Size.MEDIUM, (c, k, t) -> Cam.punch(live(10.2, 3.1 + Y, 574.9, v(4.55, 1.85, 574.2), 34F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
+        add(SLAM + 10, "wrestle", Size.MEDIUM, (c, k, t) -> Cam.punch(live(8.7, 2.75 + Y, 574.1, v(4.5, 1.98, 573.95), 35F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
         add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(10.9, 2.2 + Y, 573.6, v(5.35, 1.6, 574.1), 38F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
         // bowling
         add(STRIKE - 16, "troll", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(19.6, 1.7, 590.4), v(22.6 - 1.2 * Cam.ease(k), 1.3, 585.2), 48F), t, 1.5F, 0.8F), t -> List.of(one("troll", t, 0.6)));

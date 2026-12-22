@@ -629,6 +629,9 @@ public final class OfrendaCamera {
         return lo;
     }
 
+    /** The take on at a time. */
+    public static String name(float t) { return all().get(index(t)).name(); }
+
     /** The cut nearest to {@code t}, within {@code reach} ticks of it; else {@code t}. */
     public static float nearest(float t, float reach) {
         int i = index(t);

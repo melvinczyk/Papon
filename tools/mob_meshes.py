@@ -24,7 +24,7 @@ import finale_raster as R  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'run', 'mobcapture')
 # render types that glow (drawn additive, unlit) and the ones drawn see-through
-GLOW = ('eyes', 'energy_swirl', 'entity_translucent_emissive', 'beacon_beam', 'lightning', 'glow')
+GLOW = ('eyes', 'eye_', 'blinding', 'flickering', 'glowing', 'energy_swirl', 'entity_translucent_emissive', 'beacon_beam', 'lightning', 'glow')
 SEE = ('entity_translucent', 'item_entity_translucent', 'translucent')
 
 
