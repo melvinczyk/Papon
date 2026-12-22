@@ -5,7 +5,7 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 
 ## 0. START HERE: the user watched Act IV (2026-12-21) and wants it reworked
 
-**The new script is drafted: `docs/FINALE_ACT4.md`, waiting for the user's OK. Build none of it before that.**
+**The new script is `docs/FINALE_ACT4.md`: approved with changes on 2026-12-21, being built.**
 Fourth draft, 2026-12-21: the Wisps all through it, many more short gags from the group's own chat (*"chill and happy and goofy"*); mobs without a voice get a text bubble and their own sound; the ghosts' skins are in `tools/src/skins/`.
 
 They watched `build/finale/act4_show.mp4`. **Not approved.** Rework it in the simulator and animatic, send the new video, get their OK, and only then run it in
