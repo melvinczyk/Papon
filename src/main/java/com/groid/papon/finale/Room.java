@@ -544,7 +544,7 @@ public final class Room {
         });
         // ---- no lights; two eyes; and everybody near them
         S cave = new S(CAVE - 2, CAVE_AT, 0, "x");
-        add("dweller", "cave_dweller:cave_dweller", "minecraft:enderman", 1F, 0.5, 0.5, 2.6, t -> by(t, new S(SHUT), cave, new S(BURST4, f(4.6, 591.0), 0, "x")));
+        add("dweller", "cave_dweller:cave_dweller", "minecraft:enderman", 1F, 0.5, 0.5, 2.6, t -> by(t, new S(SHUT), cave, new S(BURST4, f(9.0, 590.6), 0, "x")));
         double[][] near = {{11.3, 596.0, 24, 0}, {15.4, 596.3, 27, 0}, {12.4, 597.2, 30, 0}, {16.4, 594.2, 26, 0}};
         for (int i = 0; i < near.length; i++) {
             Vec3 q = f(near[i][0], near[i][1]);
@@ -611,7 +611,7 @@ public final class Room {
         float hit = STRIKE + (float) ((12.4 - at.x) / 0.375 * 0.6);
         if (!here || t < hit) return Act.still(at, -90F, here).doing("cheer", BOWL4 + i * 3);
         double d = Math.min(t - hit, 22), side = (at.z - 585.2) * 0.9 + 0.35 * (rnd(i, 90) - 0.5), away = 0.12 + 0.1 * rnd(i, 91);
-        Vec3 p = at.add(-away * d, Math.max(0, 0.36 * d - 0.0164 * d * d), side * 0.12 * d);
+        Vec3 p = at.add(-away * d, Math.max(0, 0.36 * d - 0.0164 * d * d), side * 0.085 * d);
         return new Act(p, -90F, 0F, 0F, true, "scream", hit, 0F, (float) (d < 22 ? -330 * d / 22 : -330 - 30), 0F, 1F, 0F);
     }
 
@@ -648,7 +648,7 @@ public final class Room {
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
         // the front row
         if (z + r > 595.4 && x + r > 6.6 && x - r < 20.6) return false;
-        double[][] boxes = {{3.4, 589.8, 7.0, 595.0}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
+        double[][] boxes = {{3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }

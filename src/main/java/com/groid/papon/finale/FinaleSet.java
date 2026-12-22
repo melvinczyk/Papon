@@ -200,7 +200,7 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:dark_oak_planks", x0, y - 1, z0, x1, y - 1, z1));
         // the bar: the counter, lanterns on it, barrels behind it either side of the window
         l.add(new Piece("minecraft:dark_oak_planks", BAR_X0, y, BAR_Z, BAR_X1, y, BAR_Z));
-        for (int x : new int[]{BAR_X0 + 1, BAR_X1 - 1}) l.add(new Piece("minecraft:lantern", x, y + 1, BAR_Z, x, y + 1, BAR_Z));
+        for (int x : new int[]{BAR_X0 + 11, BAR_X1 - 1}) l.add(new Piece("minecraft:lantern", x, y + 1, BAR_Z, x, y + 1, BAR_Z));
         l.add(new Piece("minecraft:barrel", BAR_X0, y, z0, WINDOW_X0 - 1, y + 1, z0));
         l.add(new Piece("minecraft:barrel", WINDOW_X1 + 1, y, z0, BAR_X1, y + 1, z0));
         // the fireplace on the west wall: brick cheeks and mantel, a fire in it, its chimney up the wall

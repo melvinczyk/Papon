@@ -94,11 +94,15 @@ public final class Rigs {
     private static List<Doing> doing(Who w, float t) {
         Act a = w.act(t);
         double in = t - a.since();
-        if (in >= 0 && in < BLEND && a.since() > 0) {
-            Act b = w.act(a.since() - 0.05F);
-            if (b.shown() && !b.anim().equals(a.anim()) && b.at().distanceTo(w.act(a.since()).at()) < 1.2) {
-                double k = smooth(in / BLEND);
-                return List.of(new Doing(b.anim(), t - b.since(), 1 - k), new Doing(a.anim(), in, k));
+        float since = a.since();
+        // along a path (Room.along) every moment says it has just begun: since when it really is
+        if (in < 0.01 || since <= 0) for (int j = 1; j <= BLEND; j++) { if (!w.act(t - j).anim().equals(a.anim())) { since = t - j + 1; in = j - 1; break; } if (j == (int) BLEND) { since = -1; in = 200; } }
+        if (in >= 0 && in < BLEND && since > 0) {
+            Act b = w.act(since - 0.05F);
+            if (b.anim().equals(a.anim())) b = w.act(since - 1);
+            if (b.shown() && !b.anim().equals(a.anim()) && b.at().distanceTo(w.act(since).at()) < 1.2) {
+                double k = smooth(in / BLEND), was = t - b.since() < 0.01 || b.since() >= since - 1.01 ? 200 + in : t - b.since();
+                return List.of(new Doing(b.anim(), was, 1 - k), new Doing(a.anim(), in, k));
             }
         }
         return List.of(new Doing(a.anim(), Math.max(0, in), 1));
