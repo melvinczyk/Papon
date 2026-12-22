@@ -3,7 +3,31 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
-## 0. START HERE: the user's 28 notes on Act IV, draft 3 (2026-12-22)
+## 0. START HERE: the user's 20 notes on Act IV, draft 4 (2026-12-22)
+
+*"A lot better but still some glaring issues."* Their words, shortened only where nothing is lost. Their picks from my gag ideas are under it. **Being built as draft 5.**
+
+1. The Skyvern does not fly as it does in game. 2. The Paladin slides into the chair: he must walk to it and take a seat; still a little too big; he takes the drink and **drinks** it.
+3. The Harbinger's last word is always pitched up: robotic, flat. 4. Cut Maledictus and Helvar's ledger gag → Maledictus and **Aptrgangr** (below).
+5. Helvar's ledger must be Groid World's (`HelvarFx.ledger`: the glowing soul-blue scroll of names). Many characters are stiff, "like they move in 5 fps".
+6. The Mutant Wither Skeleton is in its T-pose: use its real animations. 7. Papon's card: not centred on him, he does not look at it, and he does not speak into the microphone.
+8. Too few mobs close to the stage, above all when they play. 9. The Enforcer does not stick up his finger. 10. Bowling: the Troll knocks the Bowlder's **head** off and the head rolls, not the whole mob.
+11. Tremorzilla still does not open his mouth for the straw; the same with Dagonzilla. 12. The Yeti is **Block Factory's Bosses'**; the sand worm is too small and looks like 5 fps.
+13. The mutant creeper: those round it are scared it will blow up; it farts; they are disgusted. More small mobs from all the mods there (a Meature, Enemy Expansion).
+14. Another gag than the kobold on the mutant skeleton's ribs → the Roaring Knight (below). 15. Too long on the band and on blindhustler at the end: more gags. 16. Papon stays **off the stage**.
+17. The IOU goes: Helvar asks "How much per drink?", scratches his head, "Do you take soul pay?", and whips out his ledger. 18. The Harbinger's laser: its own beam and its own sound.
+19. Papon still moves once the photo is taken. The Groid Pack OG logo fades in slowly, then black: **"Thank you for playing, I love all you guys"**. 20. Ideas for gags first (done).
+
+**Their picks (2026-12-22):**
+- **Aptrgangr, "blocked from everything"**: quick cuts, he reaches for a drink: the axe drops before it; the snacks: axe; the dance floor: axe. MALEDICTUS *"The prison is GONE."* Nothing. *"...You don't even get PAID."* Aptrgangr slowly lowers the axe and thinks. Next we see them at the bar together, and he blocks somebody else from Maledictus's drink.
+- **The Roaring Knight's cake**: all back away as he raises the blade; dark, one huge slash, silence; the cake falls into perfectly even slices; polite applause; he hands a kobold a plate.
+- **The stolen arm**: a Winter Wolf trots past with a bone; the Mutant Skeleton's arm is missing; the chase; somebody throws it: fetch. **The conga line**: each bigger than the last (kobold, goblin, minotaur, Yeti, golem), and at the end the Skyvern, a line by itself.
+- **Coat check**: the Beheaded Knight hands in his head with his coat, gets a pumpkin back, looks in a mirror, is happy with it. **The robot**: the **Netherite Monstrosity, the Relic Annihilator and the Harbinger** do the robot (it is how they move); the crowd loses its mind; they do not know why.
+- Turned down: Limbo, the shy Enderman, the snack table, the mosh pit bunny, the fan, the headbanger.
+
+**Causes found:** the recordings keep every second tick and the animatic showed the nearest one: 10 pictures a second (`MobCapture.STEP`, `Mob.frame`). The Mutant Wither Skeleton runs on Mutant More's own `EntityAdvancedAnimation`s, which nothing starts on a client copy: bind pose, ribs spread.
+
+## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
 
 *"This is a lot better but needs more refining, and we dont want to wait 2 hours for the next render."* Their words, shortened only where nothing is lost; what is being done after the arrow. The notes on draft 2 are under this (done).
 
