@@ -211,7 +211,7 @@ final class ShowCamera {
         // no they are not
         add(CAKE4 - 2, "dap", Size.MEDIUM, (c, k, t) -> Cam.punch(live(15.4, 2.0 + Y, 572.0, v(14.6, 2.0, 577.6), 43F, k, t), t, CLASP, 9F), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
         // the cake; who is cutting it; and that is how it is cut
-        add(FALLS4 - 6, "cake", Size.FULL, (c, k, t) -> Cam.punch(Cam.push(Cam.look(v(14.7, 2.4, 584.6), v(14.7, 1.95, 575.8), 50F), 0.9 * Cam.ease(k)), t, SLASH4, 6F), t -> List.of(one("knight", t, 0.6)));
+        add(FALLS4 - 6, "cake", Size.FULL, (c, k, t) -> Cam.punch(Cam.push(Cam.look(v(16.1, 3.9, 581.7), v(14.7, 2.0, 575.4), 48F), 0.7 * Cam.ease(k)), t, SLASH4, 6F), t -> List.of(one("knight", t, 0.6)));
         add(SERVE4 - 2, "slices", Size.CLOSE, (c, k, t) -> live(15.3, 2.7 + Y, 580.9, v(14.7, 1.6, 576.6), 44F, k, t), t -> List.of());
         add(MICCALL - 6, "serve", Size.MEDIUM, (c, k, t) -> live(17.3, 1.9 + Y, 580.6, v(15.7, 1.55, 575.6), 44F, k, t), t -> List.of(one("knight", t, 0.6)));
         // "¡Jefe! They want you at the microphone!"
@@ -230,7 +230,7 @@ final class ShowCamera {
         // the card. His night: read, line by line
         add(CARD4 + 19, "card", Size.CLOSE, (c, k, t) -> Cam.look(v(15.8, 4.45, 599.6), v(13.45, 3.3, 602.7), 38F), t -> List.of(ghost(t)));
         // out of his eyes: what it says
-        add(CARD4 + 50, "reads", Size.INSERT, (c, k, t) -> Cam.look(v(13.62, 4.62, 602.3), v(13.5, 3.15, 602.02), 52F), t -> List.of());
+        add(CARD4 + 50, "reads", Size.INSERT, (c, k, t) -> Cam.look(v(13.5, 4.62, 602.34), v(13.5, 3.15, 602.02), 52F), t -> List.of());
         // he stops. Again, closer
         add(CARD4 + 110, "again4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.0, 4.2, 599.0), v(13.4, 3.4, 602.7), 38F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
         // turned over; and is there somebody behind him? "...It's not ME?"

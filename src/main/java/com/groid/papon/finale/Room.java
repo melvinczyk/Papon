@@ -103,7 +103,7 @@ public final class Room {
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
         // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
-        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.66, Y + 2, 602.12), 110, 0, 0, 0.75);
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), 115, 0, 0, 0.75);
         else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
@@ -215,7 +215,10 @@ public final class Room {
             double yaw = 180, roll = 0, nod = 0;
             if (mirror) {
                 double v = t - MIRROR4, a = smooth((v - 4) / 8) - 2 * smooth((v - 22) / 9) + smooth((v - 40) / 6);
-                yaw = -90 + 38 * a; roll = 9 * a; nod = 10 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 46, MIRROR4 + 52, MIRROR4 + 58, MIRROR4 + 66) * Math.sin((v - 46) * 0.6);
+                // (on his neck, wherever the clip takes it: client/MobParty's "mirror")
+                double turn = Math.toRadians(26 * a), yes = smooth((v - 46) / 5);
+                at = PLEASED.add(0.5 * Math.cos(turn), NECK_UP - 0.09 * Math.abs(a) + 0.07 * yes, -0.5 * Math.sin(turn));
+                yaw = -90 + 32 * a; roll = 9 * a; nod = 10 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 46, MIRROR4 + 52, MIRROR4 + 58, MIRROR4 + 66) * Math.sin((v - 46) * 0.6);
             }
             prop(out, "block:minecraft:carved_pumpkin", at, yaw, nod, roll, 0.95);
         }
