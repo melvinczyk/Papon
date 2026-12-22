@@ -467,7 +467,7 @@ def ledger():
 def booth():
     """The photo booth, drawn at 72 x 62 (1.4 of the mesh): red panels edged in cream, FOTOS in bulbs over it, a velvet curtain drawn to the sides, a night of
     stars at the back, a strip of somebody's photos stuck to it."""
-    H, D, W = 56, 28, 72
+    H, D, W = 56, 18, 72      # (the wall behind it is 16 off its origin: BOOTH, the house's front)
     out = []
 
     def panel(lit):
@@ -478,11 +478,11 @@ def booth():
             for y in range(a, H - a):
                 p.put(a, y, r, t).put(D - 1 - a, y, r, t - 1)
         # the strip of photos, the slot for coins
-        p.rect(9, 14, 7, 21, 'cream', 5)
+        p.rect(4, 14, 7, 21, 'cream', 5)
         for k in range(4):
-            p.rect(10, 15 + 5 * k, 5, 4, ('plum', 'teal', 'plum', 'teal')[k], 2)
-            p.rect(11 + k % 2, 16 + 5 * k, 3, 3, ('straw', 'leaf', 'fire', 'straw')[k], 3).put(12 + k % 2, 17 + 5 * k, 'black', 1)
-        p.rect(18, 40, 5, 7, 'steel', 3).add(18, 40, 1, 5).rect(20, 42, 1, 3, 'black', 0)
+            p.rect(5, 15 + 5 * k, 5, 4, ('plum', 'teal', 'plum', 'teal')[k], 2)
+            p.rect(6 + k % 2, 16 + 5 * k, 3, 3, ('straw', 'leaf', 'fire', 'straw')[k], 3).put(7 + k % 2, 17 + 5 * k, 'black', 1)
+        p.rect(9, 40, 5, 7, 'steel', 3).add(9, 40, 1, 5).rect(11, 42, 1, 3, 'black', 0)
         return p
     edge = grain(3, H, 'wine', 4, 7)
     inside = grain(D, H, 'plum', 1, 8)
