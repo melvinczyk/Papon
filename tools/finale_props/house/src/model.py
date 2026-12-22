@@ -1099,22 +1099,7 @@ def mirrorframe():
     return out
 
 
-def helm():
-    """A knight's head, all there is in it: the helmet he hands in with his coat. Thirteen across, its middle at the origin, its face to +z."""
-    f = Pix(13, 14, 'steel', 4)
-    f.rect(1, 5, 11, 2, 'black', 0).rect(6, 1, 1, 12, 'steel', 6).rect(0, 0, 13, 1, 'steel', 6)
-    for y in range(9, 13):
-        for x in (2, 4, 8, 10):
-            f.put(x, y, 'black', 1)
-    s = Pix(13, 14, 'steel', 3)
-    s.rect(9, 5, 4, 2, 'black', 0).rect(0, 0, 13, 1, 'steel', 5)
-    out = [box((-6.5, -7, -6.5), (6.5, 7, 6.5), {'front': f, 'back': Pix(13, 14, 'steel', 2), 'left': s, 'right': s, 'top': Pix(13, 13, 'steel', 5), 'bottom': Pix(13, 13, 'black', 0)}),
-           box((-5, 7, -5), (5, 9, 5), {'side': Pix(10, 2, 'steel', 4), 'top': Pix(10, 10, 'steel', 6)}),
-           box((-1, 8, -7), (1, 13, 6), {'side': Pix(13, 5, 'wine', 3), 'front': Pix(2, 5, 'wine', 3), 'back': Pix(2, 5, 'wine', 2), 'top': Pix(2, 13, 'wine', 4)})]
-    return out
-
-
-PROPS = {'cake_slice_top': cake_slice_top, 'mirrorframe': mirrorframe, 'cake': cake, 'cake_slice': cake_slice, 'cake_plate': cake_plate, 'coats': coats, 'mirror': mirror, 'helm': helm,
+PROPS = {'cake_slice_top': cake_slice_top, 'mirrorframe': mirrorframe, 'cake': cake, 'cake_slice': cake_slice, 'cake_plate': cake_plate, 'coats': coats, 'mirror': mirror,
          'chair': chair, 'stool': stool, 'table_long': table_long, 'table_broken': table_broken, 'bowl': bowl, 'buffet': buffet, 'salad': salad, 'roast': roast, 'glass': glass,
          'glass_blue': glass_blue, 'straw': straw, 'groupcandle': groupcandle, 'ledger': ledger, 'booth': booth, 'bandonly': bandonly, 'door': door, 'stanchion': stanchion, 'rope': rope,
          'pole': pole, 'phone': phone, 'photoframe': photoframe,

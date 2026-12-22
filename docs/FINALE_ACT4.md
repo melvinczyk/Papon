@@ -12,7 +12,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 
 1. **The doors burst open**: PAPON *"BUENAS NOCHES!"*, arms out, the roar. *"Listen to them. They LOVE me."* Reverse: every back in the room is turned; the cheer was for the roadie and a mic stand.
 2. The Wisps over his shoulder: *"They ALL came!"* *"Even the scary ones!"* *"ESPECIALLY the scary ones!"* [T]
-   **The coat check.** The Beheaded Knight hands in his head with everybody else's coats, and gets a pumpkin back. He puts it on the wrong way round, and spins it to the front. He looks at himself in the mirror: better.
+   **The coat check.** The Beheaded Knight hands in his broken sword; the kobold drags it under. It looks up for his face, to one side, to the other: there is none. He puts a hand up to feel: nope. The kobold has the very thing under the counter: a pumpkin. He puts it on the wrong way round, and spins it to the front. He looks at himself in the mirror: better.
 3. **Orion and Helvar.** *"Is this seat taken?"* *"I owe you an apology."* *"You owe me a drink."* Helvar slides him his own.
    He walks round to the chair, pulls it out, sits down, and drinks it.
 4. **The support group.** WITHER *"Did you guys get farmed too?"* *"Yeah."* *"Yeah."* ENFORCER *"...Yeah."* WITHER *"I lasted twenty-four seconds."* They pat his back.

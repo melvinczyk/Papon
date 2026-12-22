@@ -219,8 +219,17 @@ public final class MobParty {
         put(to, "twilightforest:kobold",
                 // up on its toes for somebody's drink; and it thinks better of it
                 "sneakdrink", once(50, (r, t) -> { float g = ease(t, 0, 16), off = snap(t, 20, 25), k = g * (1 - off), j = off * sin(t, 4, 0); r.lean(12 * k - 13 * off, 0, 0); r.sway(0.01F * j, 0.03F * k - 0.05F * off, 0); r.go(0, 0, -0.2F * off); r.aim("armR", 0.1F, 0.25F, 1, k); r.aim("armR", 0.8F, 0.9F, 0.1F, off); r.aim("armL", 0.8F, 0.9F, 0.1F, off); r.turn("head", -6 * k, 0, 0); r.turn("jaw", 26 * off, 0, 0); }),
-                // over a counter: takes what it is given; ducks down with it; and up with something else, held out
-                "coats", once(90, (r, t) -> { float take = ease(t, 4, 12) * (1 - ease(t, 22, 30)), duck = ease(t, 26, 33) * (1 - ease(t, 42, 49)), give = snap(t, 46, 54); r.go(0, -0.55F * duck, 0); r.lean(4 * take + 5 * give, 0, 0); float a = Math.max(take, give); r.aim("armR", 0.05F, 0.2F, 1, a); r.aim("armL", 0.05F, 0.2F, 1, a); r.turn("head", -6 * a, 0, 7 * give * sin(t, 40, 0)); r.turn("jaw", 14 * give, 0, 0); }),
+                // over a counter: drags off it what is much too big for it, and down with it; up; looks for his face, further up, on one side: no; one finger, it has the very thing; down; up with it
+                "coats", once(182, (r, t) -> {
+                    float n = t - 92, take = ease(t, 14, 21) * (1 - ease(t, 33, 38)), duck = ease(t, 30, 37) * (1 - ease(t, 43, 50)) + ease(t, 118, 124) * (1 - ease(n, 42, 49)), give = snap(n, 46, 54);
+                    float look = ease(t, 48, 54) * (1 - ease(t, 115, 119)), side = ease(t, 57, 62) - 2 * ease(t, 66, 71) + ease(t, 100, 104), idea = snap(t, 108, 113) * (1 - ease(t, 117, 121)), pull = take * ease(t, 24, 33);
+                    r.go(0, -0.55F * duck + 0.09F * idea * (t < 114 ? hill(t - 108, 6, 0) : 0), 0);
+                    r.lean(9 * take - 16 * pull + 5 * give - 5 * look, 0, 8 * side);
+                    float a = Math.max(take, give);
+                    r.aim("armR", 0.05F, 0.2F, 1, a); r.aim("armL", 0.05F, 0.2F, 1, a);
+                    r.aim("armR", 0.15F, 1, 0.15F, idea);
+                    r.turn("head", -6 * a - 22 * look, 0, 20 * side + 7 * give * sin(t, 40, 0)); r.turn("jaw", 14 * give + 20 * idea + 8 * Math.abs(side), 0, 0);
+                }),
                 // a slice as big as it is
                 "plate", once(40, (r, t) -> { float g = snap(t, 6, 14), h = g * hill(t, 8, 0); r.go(0, 0.06F * h, 0); r.lean(-6 * g, 0, 4 * g * sin(t, 16, 0)); r.aim("armR", 0.05F, 0.3F, 1, g); r.aim("armL", 0.05F, 0.3F, 1, g); r.turn("head", -14 * g, 0, 0); r.turn("jaw", 24 * g, 0, 0); }),
                 "conga", new Clip(null, null, List.of(), 52, true, 0, conga(0.15F)));
@@ -276,12 +285,21 @@ public final class MobParty {
 
         // ---- a knight who takes his head off with his coat, and what he is given for it
         put(to, "legendary_monsters:beheaded_knight",
-                // both fists round what it is, over the counter with it, and let go; he waits; and it is his turn to take: up off the wood, to his chest
-                "handover", once(64, (r, t) -> {
-                    float give = 1 - ease(t, 18, 25), take = ease(t, 45, 52), out = t < 30 ? ease(t, 8, 17) : 1 - ease(t, 53, 61);
-                    r.hide("broken_sword");
-                    r.lean(9 * ease(t, 7, 16) * (1 - ease(t, 19, 28)) + 9 * ease(t, 44, 51) * (1 - ease(t, 54, 62)), 0, 0);
-                    grip(r, Mth.lerp(out, 2.55F, 2.2F), Mth.lerp(out, 1.45F, 2.05F), 0, Math.max(give, take));
+                // his own broken sword, the only thing he has to hand in: laid across the counter, let go, and dragged off it and under. He waits. What is it looking at? A hand up to where
+                // his face would be: nothing there, twice. And then it is his turn to take: up off the wood, to his chest
+                "handover", once(156, (r, t) -> {
+                    float lay = ease(t, 4, 15), off = ease(t, 19, 27), feel = ease(t, 80, 87) * (1 - ease(t, 98, 106)), pat = Math.abs(sin(t - 87, 10, 0)) * (t > 87 && t < 97 ? 1 : 0), n = t - 92;
+                    float take = ease(n, 45, 52), out = 1 - ease(n, 53, 61), drag = ease(t, 27, 33), down = ease(t, 31, 38);
+                    r.lean(9 * lay * (1 - off) + 9 * ease(n, 44, 51) * (1 - ease(n, 54, 62)) - 3 * feel, 0, 0);
+                    float k = lay * (1 - off);
+                    r.reach("R", Mth.lerp(lay, -1.2F, -1.05F) / 4.759F, Mth.lerp(lay, 1.4F, 1.72F) / 4.759F, Mth.lerp(lay, 1.0F, 2.0F) / 4.759F, 1, -0.2F, -0.3F, k, "fist");
+                    r.reach("R", -0.12F / 4.759F, (3.95F - 0.22F * pat) / 4.759F, 0.95F / 4.759F, 1, 0.1F, 0, feel, "fist");
+                    if (t < 38) {
+                        // (flat, its point along the counter to his left)
+                        r.aimBy("broken_sword", "cube_r10", -1, 0, 0.02F, lay); r.turn("broken_sword", 90 * lay, 0, 0);
+                        r.bring("broken_sword", -1.05F / 4.759F, (1.63F - 1.9F * down) / 4.759F, (2.05F + 0.75F * drag) / 4.759F, ease(t, 13, 16));
+                    } else r.hide("broken_sword");
+                    if (n > 40) grip(r, Mth.lerp(out, 2.55F, 2.2F), Mth.lerp(out, 1.45F, 2.05F), 0, take);
                 }),
                 // up in front of him, over, down on his neck (Room: the wrong way round); a flick of both hands, and it is the right way round
                 "puton", once(42, (r, t) -> {

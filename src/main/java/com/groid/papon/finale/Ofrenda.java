@@ -228,10 +228,10 @@ public final class Ofrenda {
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
      *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three bubbles, WTALK apart). */
     public static final int ROOM = SHUT + 14, GREET1 = ROOM + 10, LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
-    /** The coat check (COAT): the Beheaded Knight hands in his head with his coat; the kobold has only a pumpkin left (HANDED); in the mirror (MIRROR4) he is very happy with it.
+    /** The coat check (COAT): the Beheaded Knight hands in his sword; the kobold sees that he has no head, and has just the thing under the counter (HANDED); in the mirror (MIRROR4) he is very happy with it.
      *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
      *  (OWEME), and Helvar pushes him his own (SLIDE). */
-    public static final int COAT = THEYALL + 3 * WTALK + 14, HANDED = COAT + 62, MIRROR4 = COAT + 104;
+    public static final int COAT = THEYALL + 3 * WTALK + 14, HANDED = COAT + 154, MIRROR4 = COAT + 196;
     /** (TAKESEAT, 2026-12-22, the user: "The Paladin just slides into sitting in the chair rather than taking a seat in it"): he walks round to it, pulls it out, steps in front of it, sits. And he drinks what he is given. */
     public static final int SEAT = MIRROR4 + 74, SEATQ = SEAT + 44, APOLOGY = SEATQ + castLen("orion_seat", 32) + 36, TAKESEAT = APOLOGY + castLen("helvar_apology", 40) + 8, OWEME = TAKESEAT + 62,
             SLIDE = OWEME + castLen("orion_drink", 34) + 8;
@@ -709,8 +709,14 @@ public final class Ofrenda {
         l.add(new Cue(THINKS4 + 26, "minecraft:item.armor.equip_chain", "rope:aptrgangr", 0.8F, 0.6F));
         // the coats: a counter's bell, a helmet put down on wood, a pumpkin; and very pleased with it
         l.add(new Cue(COAT + 3, "minecraft:block.bell.use", "rope:coatkobold", 0.35F, 2.0F));
-        l.add(new Cue(COAT + 14, "minecraft:item.armor.equip_iron", "rope:beheaded", 0.9F, 0.8F));
-        for (int i = 0; i < 3; i++) l.add(new Cue(COAT + 32 + i * 5, "minecraft:block.wood.hit", "rope:coatkobold", 0.7F, 0.8F + 0.15F * i));
+        l.add(new Cue(COAT + 16, "minecraft:item.trident.hit_ground", "rope:beheaded", 0.8F, 0.7F));
+        l.add(new Cue(COAT + 58, "twilightforest:entity.twilightforest.kobold.ambient", "rope:coatkobold", 0.6F, 1.1F));
+        l.add(new Cue(COAT + 140, "minecraft:block.wood.place", "rope:coatkobold", 0.9F, 0.7F));
+        l.add(new Cue(COAT + 28, "minecraft:block.grindstone.use", "rope:coatkobold", 0.3F, 1.5F));
+        l.add(new Cue(COAT + 38, "minecraft:block.anvil.land", "rope:coatkobold", 0.35F, 1.4F));
+        for (int i = 0; i < 2; i++) l.add(new Cue(COAT + 91 + i * 5, "minecraft:item.armor.equip_chain", "rope:beheaded", 0.6F, 0.8F));
+        l.add(new Cue(COAT + 110, "minecraft:block.note_block.bell", "rope:coatkobold", 0.4F, 1.6F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(COAT + 122 + i * 4, "minecraft:block.wood.hit", "rope:coatkobold", 0.7F, 0.8F + 0.15F * i));
         l.add(new Cue(HANDED + 16, "minecraft:block.pumpkin.carve", "rope:beheaded", 0.6F, 0.9F));
         l.add(new Cue(HANDED + 24, "minecraft:item.armor.equip_leather", "rope:beheaded", 0.9F, 0.8F));
         l.add(new Cue(MIRROR4 + 50, "minecraft:entity.player.levelup", "rope:beheaded", 0.3F, 1.5F));

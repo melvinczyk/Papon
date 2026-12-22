@@ -208,15 +208,14 @@ public final class Room {
         }
     }
 
-    /** The coat check: his head, over the counter and down under it; a pumpkin, up and over; and on. The mirror. */
+    /** The coat check: a pumpkin, up from under the counter and over; and on. The mirror. (What he hands in is his own sword: client/MobParty's "handover".) */
     private static void coats(float t, List<Prop> out) {
         if (t < COAT - 4 || t >= SEAT) return;
         prop(out, "coats", COATS, 0, 0, 0, 1);
         boolean mirror = t >= MIRROR4;
-        double u = t - COAT, v = t - HANDED - 2, m = t - MIRROR4;
-        double[] n = mirror ? NeckAt.at("mirror", (float) m) : v >= 0 ? NeckAt.at("puton", (float) v) : NeckAt.at("handover", (float) u);
+        double u = t - COAT - 92, v = t - HANDED - 2, m = t - MIRROR4;
+        double[] n = mirror ? NeckAt.at("mirror", (float) m) : v >= 0 ? NeckAt.at("puton", (float) v) : NeckAt.at("handover", (float) u + 92);
         Vec3 on = mirror ? PLEASED : COAT_BY, under = COATS.add(0, 0.7, -0.35), wood = COATS.add(0, 1.19, 0.05), held = ofKnight(on, mirror ? -90 : 180, n[7], n[8], n[9]);
-        if (u < 34) prop(out, "helm", held.lerp(wood.add(0, 0.42, 0), smooth((u - 15) / 4)).lerp(under, smooth((u - 24) / 9)), 180, -14 * smooth((u - 8) / 9), 0, 0.95);
         if (u >= 40) {
             // up onto the counter, its face to him; between his fists; over and on, so the wrong way round; and round. After that it is his head: on his neck wherever that goes, and quicker than the rest of him
             double worn = mirror ? 1 : smooth((v - 12) / 3), round = mirror ? 1 : smooth((v - 21) / 5) + 0.09 * OfrendaBlocking.Cam01.window((float) v, 23, 26, 26, 30);
@@ -433,7 +432,7 @@ public final class Room {
     private static void clear(String takes, double x0, double z0, double x1, double z1, String... keep) { for (String k : takes.split(",")) CLEAR.put(k, new Clear(k, x0, z0, x1, z1, java.util.Set.of(keep))); }
 
     static {
-        clear("coats,puton4", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
+        clear("coats,whatface4,nohead4,lost4,puton4", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
         clear("mirror4", 0.9, 567, 9, 573.4, "beheaded", "coatkobold");
         clear("guard1,atbar", 19.7, 567, 29.5, 580, "maledictus", "aptrgangr", "sneak");
         clear("guard2", 9.5, 580, 21.5, 591.5, "maledictus", "aptrgangr");
@@ -893,7 +892,7 @@ public final class Room {
 
     /** The shots it keeps out of: its feet hung into them, or it was over what they are of. */
     private static final java.util.Set<String> NOT_IN = java.util.Set.of("bombs", "ilike", "backs", "oweme", "yeah3", "noidea", "laughing", "hush", "small", "hop", "scoot", "cup", "cupnice", "leaves", "loom", "faceoff", "dap", "waiting", "sob", "missing", "chase", "throw", "holdin", "disgust", "robot", "puzzled", "airguitar", "paid", "hi", "hydra", "sirok",
-            "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance", "coats", "puton4", "mirror4", "takeseat", "guard1", "guard2", "guard3", "prison", "unpaid", "atbar", "cake", "slices", "serve");
+            "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance", "coats", "whatface4", "nohead4", "lost4", "puton4", "mirror4", "takeseat", "guard1", "guard2", "guard3", "prison", "unpaid", "atbar", "cake", "slices", "serve");
 
     /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
     private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};

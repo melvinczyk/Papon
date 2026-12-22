@@ -588,6 +588,12 @@ public final class MobRig {
         if (n != null) set(n, new Quaternionf(n.q), new Vector3f(x, y, z).mul(height).add(n.p));
     }
 
+    /** Its joint brought to a place of the mob's frame (parts of its height: to its left, up, ahead), as it is turned: a thing it holds, put down. */
+    public void bring(String bone, float x, float y, float z, float k) {
+        Node n = node(bone);
+        if (n != null && k != 0) set(n, new Quaternionf(n.q), new Vector3f(n.p).lerp(new Vector3f(x, y, z).mul(height), k));
+    }
+
     /** The far end of a bone: the middle of the end of its own boxes, or its first child. */
     private Vector3f tip(Node n) {
         // (Block Factory's Yeti is drawn at another size than its boxes say: by its joints; its left forearm has none, so as its right one, the other way round)
