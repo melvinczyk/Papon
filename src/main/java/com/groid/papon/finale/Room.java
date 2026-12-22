@@ -44,39 +44,35 @@ public final class Room {
     // ------------------------------------------------------------------ the room's things
 
     public static final Vec3 TABLE = f(4.5, 574.0), BOOTH = f(-6.5, 568.2), TWILIGHT = f(-3.5, 584.5), BUFFET_AT = f(-7.5, 591.0),
-            MONSTROSITY = f(-1.0, 594.5), LIMBO_AT = f(13.0, 595.0), BOWL = f(25.5, 586.0), LEVIATHAN = f(34.6, 581.0),
-            MIC = new Vec3(13.5, Y + 2, 601.6), DOOR_BAND = f(34.9, 590.0);
+            MONSTROSITY = f(-1.0, 594.5), LIMBO_AT = f(24.0, 594.2), BOWL = f(25.5, 586.0), LEVIATHAN = f(34.6, 581.0),
+            MIC = new Vec3(13.5, Y + 2, 601.9), BACKUP_MIC = new Vec3(22.8, Y + 2, 602.2), DOOR_BAND = f(34.9, 590.0);
     /** The bar: his stool, the girls', Ignis's (first at the bar's west end, then beside him), Helvar's (the east end, his tab). */
     public static final Vec3 STOOL = g(25.3, 572.3), GIRL1 = new Vec3(27.0, Y + 0.56, 571.7), GIRL2 = new Vec3(28.3, Y + 0.56, 571.7),
             IGNIS_END = f(19.4, 572.4), IGNIS_BY = f(22.9, 572.4), HELVAR_BAR = f(32.6, 572.0);
     /** On the counter in front of him, in front of Ignis. */
     public static final Vec3 HIS_SPOT = new Vec3(25.25, Y + 1, 570.55), IGNIS_SPOT = new Vec3(23.7, Y + 1, 570.55);
 
-    /** Where Ignis's fire holds his glass up. */
-    private static final Vec3 IGNIS_GLASS = new Vec3(23.5, Y + 1.55, 570.75);
-
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
     static Vec3 glass(float t) {
-        double lift = smooth(ramp(t, LIFT - 4, LIFT + 6)) * (1 - smooth(ramp(t, CLINK + 22, CLINK + 30)));
+        double lift = smooth(ramp(t, LIFT - 4, LIFT + 6)) * (1 - smooth(ramp(t, HOLDDRINK - 14, HOLDDRINK - 4)));
         Vec3 at = HIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0);
         if (lift > 0) at = at.lerp(hand(t), lift);
         return at.lerp(IGNIS_SPOT.add(0.45, 0, 0), smooth(ramp(t, HOLDDRINK + 2, HOLDDRINK + 10)));
     }
 
-    /** Ignis's: a sword in one hand and a shield on the other arm, so his own soul fire holds it, over the bar between them, and to the clink. */
+    /** Ignis's: on the bar until he picks it up; in his right fist (Show.ignisHand) from then on. */
     static Vec3 ignisGlass(float t) {
-        double up = smooth(ramp(t, LIFT + 4, LIFT + 14)) * (1 - smooth(ramp(t, CLINK + 26, CLINK + 38)));
-        Vec3 at = IGNIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0).lerp(IGNIS_GLASS.add(0, 0.04 * Math.sin(t * 0.13), 0), up);
-        double clink = OfrendaBlocking.Cam01.window(t, CLINK - 8, CLINK, CLINK + 5, CLINK + 14);
-        return clink > 0 ? at.lerp(glass(t).add(-0.2, 0.03, -0.1), clink) : at;
+        Vec3 at = IGNIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0);
+        double up = smooth(ramp(t, LIFT - 5, LIFT + 1)) * (1 - smooth(ramp(t, HOLDDRINK + 34, HOLDDRINK + 42)));
+        return up > 0 ? at.lerp(Show.ignisHand(t).add(0, -0.2, 0), up) : at;
     }
 
     /** The end of his left fist (HeldAt, blended from clip to clip as GeckoLib does), where he holds his glass. */
     private static Vec3 hand(float t) {
         OfrendaBlocking.Pose p = OfrendaBlocking.ghost(t), next = OfrendaBlocking.ghost(t + BLEND);
         double[] a = HeldAt.at(p.clip(), t - p.clipFrom()), b = next.clip().equals(p.clip()) ? null : HeldAt.at(next.clip(), 0);
-        if (a == null) a = b != null ? b : HeldAt.at("g_clink", CLINK + 30 - LAUGH);
+        if (a == null) a = b != null ? b : HeldAt.at("g_clink", 60);
         Vec3 at = p.local(a[0], a[1], a[2]);
         return b == null ? at : at.lerp(p.local(b[0], b[1], b[2]), ramp(t, next.clipFrom() - BLEND, next.clipFrom()));
     }
@@ -85,6 +81,8 @@ public final class Room {
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
         out.add(new Prop("mic", MIC, 180F, 0F, 0F, 1F));
+        Band.props(t, out);
+        Show.props(t, out);
         out.add(new Prop("table", TABLE, 0F, 0F, 0F, 1F));
         out.add(new Prop("table_long", TWILIGHT, 0F, 0F, 0F, 1F));
         out.add(new Prop("reserved", TWILIGHT.add(0, 18.0 / 16, 0), 0F, 0F, 0F, 0.4F));
@@ -94,15 +92,16 @@ public final class Room {
         out.add(new Prop("bandonly", DOOR_BAND.add(0, 4.35, -0.08), 180F, 0F, 0F, 0.9F));
         for (Vec3 s : new Vec3[]{GIRL1, GIRL2, new Vec3(STOOL.x, Y, STOOL.z)}) out.add(new Prop("stool", new Vec3(s.x, Y, s.z + 0.1), 0F, 0F, 0F, 1F));
         // the arm wrestle about to start: the Enforcer's tankard on the table; Helvar's ledger at the bar's end (his tab)
-        out.add(new Prop("tankard", TABLE.add(-0.9, 12.0 / 16, 0.5), 0F, 0F, 0F, 1F));
+        double fly = ramp(t, SLAM, SLAM + 16);
+        out.add(new Prop("tankard", TABLE.add(-0.9, 12.0 / 16, 0.5).add(fly < 1 ? new Vec3(-0.8 * fly, 5.2 * fly * (1 - fly) - 0.75 * fly, -2.2 * fly) : new Vec3(-0.8, -0.65, -2.2)), (float) (300 * fly), (float) (90 * fly), 0F, 1F));
         out.add(new Prop("ledger", new Vec3(HELVAR_BAR.x, Y + 1, 570.55), 180F, 0F, 0F, 0.8F));
-        // the limbo broom across the two Mutant Zombies' fists, waiting for the song
+        // the limbo broom across the two Mutant Zombies' fists
         out.add(new Prop("broom", LIMBO_AT.add(0.2, 1.55, 0), 0F, 0F, 0F, 1F));
         // the Warden's earmuffs
         Act w = who("warden").act(t);
         out.add(new Prop("earmuffs", w.at().add(0, 2.55, 0), w.yaw(), 0F, 0F, 1F));
         // the bar: the two drinks, his lit by Ignis's fire, lifted, clinked, pushed along to Ignis
-        if (t >= DRINKS - 6) {
+        if (t >= DRINKS - 6 && t < POWEROFF) {
             out.add(new Prop(t >= SOULFIRE ? "glass_blue" : "glass", glass(t), 0F, 0F, 0F, 1F));
             out.add(new Prop(t >= LIFT ? "glass_blue" : "glass", ignisGlass(t), 0F, 0F, 0F, 1F));
         }
@@ -111,10 +110,15 @@ public final class Room {
     // ------------------------------------------------------------------ him
 
     private static final Path PATH;
-    private static final Vec3 LOVE_MARK = g(13.6, 569.8), CRUSH1 = g(16.0, 573.6), CRUSH2 = g(23.6, 573.6), BACKSTAGE = g(34.9, 591.8);
-    /** His way through the room: the door, his mark, along the crush to the bar, and out to the BAND ONLY door (the crowd keeps off it). */
-    private static final Vec3[] HIS_WAY = {g(13.6, 566.5), LOVE_MARK, CRUSH1, CRUSH2, STOOL, g(26.8, 573.8), g(28.6, 576.0), g(28.6, 587.0),
-            g(30.6, 588.6), g(34.9, 588.8), BACKSTAGE};
+    private static final Vec3 LOVE_MARK = g(13.6, 569.8), WRESTLE = g(4.5, 571.2), FAN_MARK4 = g(9.6, 571.6), FAN_AT = f(9.6, 574.4);
+    /** At the mic; aside for the introductions; behind the four at the backup mic; at the front of the stage in the dark; on the dance floor; in
+     *  the corner of the picture. */
+    private static final Vec3 AT_MIC = stage(13.5, 603.1), ASIDE = stage(23.4, 602.6), BACKUP_MARK = stage(22.8, 603.3), FRONT = stage(11.6, 601.1),
+            FLOOR = g(11.4, 585.2), CORNER = stage(21.6, 601.8), KNOCK_MARK = g(21.6, 572.4), LIMBO_MARK = g(24.0, 591.4);
+    /** His way through the room on the floor (the crowd keeps off it): the doors, the table, the bar. */
+    private static final Vec3[] HIS_WAY = {g(13.6, 566.5), LOVE_MARK, FAN_MARK4, WRESTLE, FAN_MARK4, LOVE_MARK, g(16.0, 573.6), g(23.6, 573.6), STOOL};
+
+    private static Vec3 stage(double x, double z) { return new Vec3(x, Y + 2 + HOV, z); }
 
     /** Moved on to {@code at} by {@code t}, turned the short way round to {@code yaw}. */
     private static Path go(Path p, float t, Vec3 at, float yaw, Ease e) { return p.move(t, at, p.lastYaw() + Mth.wrapDegrees(yaw - p.lastYaw()), e); }
@@ -123,46 +127,75 @@ public final class Room {
 
     private static float yaw(Vec3 from, Vec3 to) { return OfrendaBlocking.yawTo(from, to); }
 
+    /** Somewhere else from {@code t} on: only ever across a cut. */
+    private static Path put(Path p, float t, Vec3 at, float yaw) { return p.hold(t - 0.5F).move(t - 0.01F, at, yaw, Ease.LINEAR); }
+
     static {
         Path p = Path.at(SHUT, new Vec3(13.6, Y + HOV, 568.0), 0F).hold(ROOM);
         p = go(p, LOVE - 2, LOVE_MARK, 0F, Ease.INOUT);
-        // the trumpeter's pat on the shoulder (to his right), a look after him
-        p = turn(p.hold(T_PAT - 4), 45F, 8);
-        p = turn(p.hold(T_PAT + 24), 0F, 12);
-        // through the crush to the bar, working the room as he goes (the crane: WIDE4)
-        p = go(p.hold(WIDE4 + 6), WIDE4 + 34, CRUSH1, yaw(LOVE_MARK, CRUSH1), Ease.IN);
-        p = go(p, BAR - 20, CRUSH2, -90F, Ease.LINEAR);
-        p = go(p, BAR - 2, STOOL, 180F, Ease.OUT);
+        // along to the arm wrestle, greeting all the way; the two of them; the little one
+        p = go(p.hold(GREET1 - 10), GREET1 + 12, g(12.0, 570.4), 20F, Ease.INOUT);
+        p = go(p.hold(GREET2 - 38), GREET2 - 6, WRESTLE, 0F, Ease.INOUT);
+        p = go(p.hold(GREET3 - 32), GREET3 - 6, FAN_MARK4, 0F, Ease.INOUT);
+        p = turn(p.hold(MICCALL + 8), 0F, 8);
+        // up over everyone's heads, a turn in the air, down at the mic, and round to face them all
+        p = go(p.hold(WIDE4), WIDE4 + 20, g(9.8, 573.0).add(0, 4.2, 0), 0F, Ease.IN);
+        p = go(p, WIDE4 + 68, g(13.2, 594.0).add(0, 6.4, 0), 0F, Ease.LINEAR);
+        p = go(p, WIDE4 + 88, AT_MIC, 60F, Ease.OUT);
+        p = turn(p, 180F, 10);
+        // out of the light: theirs now
+        p = turn(p.hold(CARD4 + 2), 150F, 10);
+        p = turn(p.hold(ANN_NOT - 6), 180F, 8);
+        p = go(p.hold(DIM + 2), DIM + 26, ASIDE, 150F, Ease.INOUT);
+        // the song: chorus one at the bar, the limbo, his stool
+        p = put(p, KNOCK - 24, KNOCK_MARK, 180F);
+        p = put(p, LIMBO - 10, LIMBO_MARK, 0F);
+        p = go(p.hold(LIMBO + 4), LIMBO + 24, LIMBO_MARK.add(0, -2.3, 0.6), 0F, Ease.IN);
+        p = go(p, LIMBO + 52, g(24.0, 597.0).add(0, -2.3, 0), 0F, Ease.LINEAR);
+        p = go(p, LIMBO + 66, g(24.0, 597.2), 180F, Ease.OUT);
+        p = put(p, HOLA - 22, STOOL, 180F);
         // the girls (to his right, east), after them, slumped at the bar, to Ignis (left, west)
-        p = turn(p.hold(HOLA - 4), -135F, 10);
-        p = turn(p.hold(TAKEN + 8), -80F, 16);
-        p = turn(p.hold(SLUMP - 4), 180F, 12);
+        p = turn(p.hold(HOLA - 6), -135F, 10);
+        p = turn(p.hold(TAKEN + 8), -80F, 14);
+        p = turn(p.hold(SLUMP - 4), 180F, 10);
         p = turn(p.hold(CLAP + 4), 135F, 10);
         p = turn(p.hold(DRINKS - 4), 180F, 8);
         p = turn(p.hold(CHANGED - 4), 150F, 10);
         p = turn(p.hold(NOTABLE - 16), 180F, 12);
         p = turn(p.hold(NOTABLE + 20), 145F, 12);
-        p = turn(p.hold(CLINK + 24), 180F, 12);
-        // the door, the look at each other, and off he goes backstage
-        p = turn(p.hold(BANDONLY + 4), yaw(STOOL, DOOR_BAND), 14);
-        p = turn(p.hold(BANDONLY + 19), 130F, 8);
-        p = go(p.hold(GOES), GOES + 14, g(26.8, 573.8), yaw(STOOL, g(26.8, 573.8)), Ease.IN);
-        p = go(p, GOES + 26, g(28.6, 576.0), 0F, Ease.LINEAR);
-        p = go(p, GOES + 64, g(28.6, 587.0), 0F, Ease.LINEAR);
-        // squared up to the door before he goes through it (diagonal, his corners went into the wall)
-        p = go(p, GOES + 76, g(30.6, 588.6), yaw(g(28.6, 587.0), g(30.6, 588.6)), Ease.LINEAR);
-        p = go(p, GOES + 90, g(34.9, 588.8), -90F, Ease.LINEAR);
-        p = turn(p, 0F, 6);
-        p = go(p, GOES + 104, g(34.9, 590.6), 0F, Ease.IN);
-        PATH = go(p, GOES + 112, BACKSTAGE, 0F, Ease.OUT);
+        p = turn(p.hold(HOLDDRINK - 4), 130F, 8);
+        p = go(p.hold(GOES), GOES + 16, g(26.4, 574.4).add(0, 1.6, 0), yaw(STOOL, g(26.4, 574.4)), Ease.IN);
+        // behind the four
+        p = put(p, Ofrenda.at(103.2), BACKUP_MARK, 180F);
+        // the blackout: at the front of the stage, no mic, the loudest thing in the room; back behind them
+        p = put(p, POWEROFF + 6, FRONT, 180F);
+        p = put(p, RESUME, BACKUP_MARK, 180F);
+        // down on the floor for the last of it: clapping along on his own, a tap on the shoulder, and he dances
+        p = put(p, TAP - 40, FLOOR, 180F);
+        p = turn(p.hold(TAP + 10), -90F, 10);
+        // the picture
+        PATH = put(p, FLASH4, CORNER, 176F);
     }
 
-    public static Vec3 ghostAt(float t) { return PATH.at(t).add(0, 0.05 * Math.sin(t * 0.11), 0); }
+    public static Vec3 ghostAt(float t) {
+        Vec3 at = PATH.at(t).add(0, 0.05 * Math.sin(t * 0.11), 0);
+        // on the beat: behind the mic, and on the floor
+        if (Show.playing(t) && (t >= Ofrenda.at(103.2) && t < TAP - 40 || t >= TAP - 40 && t < FLASH4)) {
+            double c = Beat.count(Show.sec(t)), k = t >= DANCE4 ? 1 : 0.55;
+            at = at.add(t >= DANCE4 ? 0.5 * Math.sin(Math.PI * c / 2) : 0.12 * Math.sin(Math.PI * c), 0.16 * k * Math.abs(Math.sin(Math.PI * c)), 0);
+        }
+        return at;
+    }
 
-    public static float ghostYaw(float t) { return PATH.yaw(t); }
+    public static float ghostYaw(float t) {
+        // a turn under his own arm every other bar of the last chorus
+        double spin = 0;
+        if (t >= DANCE4 && t < LASTHIT) { double u = Beat.count(Show.sec(t)) / 8; spin = 360 * smooth((u - Math.floor(u)) * 3.2 - 1.1); }
+        return PATH.yaw(t) + (float) spin;
+    }
 
-    /** Through the BAND ONLY door, gone. */
-    public static boolean ghostShown(float t) { return t < GOES + 110; }
+    /** Under the stage's edge while he goes beneath the floor at the limbo; about the room otherwise. */
+    public static boolean ghostShown(float t) { return t < SONG || t >= KNOCK - 24 && (t < GOES + 16 || t >= Ofrenda.at(103.2)); }
 
     // ------------------------------------------------------------------ the cast
 
@@ -200,7 +233,15 @@ public final class Room {
     public static boolean drawn(Who w) { return CAST.contains(w); }
 
     /** Stands (sits) still at {@code at} facing {@code yaw}, the head on the room's focus. */
-    private static Act still(Vec3 at, float yaw, float t) { return look(Act.still(at, yaw, on(t)), t, 6.5); }
+    private static Act still(Vec3 at, float yaw, float t) { return look(Act.still(at.add(0, bounce(at, t), 0), yaw, on(t)), t, 6.5); }
+
+    /** How far off the floor the song has someone (blocks): on the foot-tap, each a little their own way, as hard as the song is. */
+    private static double bounce(Vec3 at, float t) {
+        if (t >= CLAPPING && t < RESUME) return 0.05 * (1 - Show.clapping(t));
+        if (!Show.playing(t)) return 0;
+        double s = Show.sec(t), lag = 0.04 * Math.sin(at.x * 7 + at.z * 3);
+        return (0.05 + 0.17 * Band.heat(s) * Band.heat(s)) * Math.abs(Math.sin(Math.PI * Beat.count(s - lag)));
+    }
 
     /** Along a path, its legs going by how fast. */
     private static Act along(Path p, float t, boolean shown) {
@@ -211,9 +252,9 @@ public final class Room {
 
     /** What the room looks at: the mic stand on the stage (the cheer is for it), him at the clink; otherwise him when he is near. */
     private static Vec3 focus(Vec3 at, float t, double reach) {
-        if (t >= ROOM && t < WIDE4) return MIC.add(0, 1, 0);
+        if (t >= ROOM && t < GREET1 || t >= ANN_OPEN - 40 && !(at.z < 574 && at.x > 16 && t < POWEROFF)) return t >= SCREECH && t < SAG + 10 ? Show.DWELLER.add(0, 1.5, 0) : MIC.add(0, 1.4, 0);
         Vec3 him = OfrendaBlocking.ghost(t).at().add(0, 1.2, 0);
-        if (t >= CLINK && t < CLINK + 40 && at.distanceTo(him) < 14) return him;
+        if (t >= WIDE4 && t < ANN_OPEN) return him;
         return him.distanceTo(at) < reach ? him : null;
     }
 
@@ -266,15 +307,17 @@ public final class Room {
             new Kind("alexsmobs:capuchin_monkey", "minecraft:fox", 0.33, 0.75), new Kind("legendary_monsters:beheaded_knight", "minecraft:skeleton", 0.75, 4.0)};
 
     /** Where Act IV's cameras stand and what they look at (client/OfrendaCamera.actFour, kept in step): the crowd keeps out of each line. */
-    private static final Vec3[][] SIGHT = {{f(13.6, 574.2), f(13.6, 569.8)}, {new Vec3(10.5, Y + 3.6, 593.0), MIC}, {f(13.0, 574.0), f(13.0, 569.6)},
-            {f(21.5, 579.5), f(16.0, 573.6)}, {f(21.5, 579.5), f(23.6, 573.6)}, {f(25.8, 584.4), f(28.6, 576.0)}, {f(25.8, 584.4), f(28.6, 587.0)}, {f(25.8, 584.4), f(34.9, 588.8)}};
+    private static final Vec3[][] SIGHT = {{f(13.6, 574.2), f(13.6, 569.8)}, {new Vec3(10.5, Y + 3.6, 593.0), MIC}, {f(12.4, 575.0), f(12.0, 570.4)},
+            {f(4.5, 577.6), f(4.5, 571.0)}, {f(10.8, 577.2), f(9.6, 571.6)}, {f(8.0, 578.2), f(4.5, 574.0)}, {f(8.4, 576.6), f(2.0, 568.6)},
+            {f(24.0, 588.6), f(24.0, 597.0)}, {f(18.6, 588.4), f(24.0, 594.2)}, {f(-3.2, 577.0), f(-6.6, 574.2)}, {f(21.6, 575.6), f(21.6, 570.6)}, {f(-3.0, 588.4), f(-7.5, 591.0)},
+            {f(13.4, 577.6), f(13.4, 585.2)}, {f(8.0, 581.4), f(13.4, 585.2)}, {f(18.8, 581.4), f(13.4, 585.2)}};
 
     /** The girls' places in the line (behind the Lich) and when each steps in: as the line's own place reaches her stool. */
     private static final double[] GIRL_LAG = {4.8, 6.0};
 
     private static final Vec3[] IMPS = {f(1.2, 592.4), f(1.4, 596.6), f(-2.6, 598.0)};
     private static final Vec3[] KOBOLDS = {f(24.2, 588.3), f(25.4, 588.4), f(26.6, 588.3), f(-5.5, 569.4)};
-    private static final Path TRUMPET, IGNIS_P, ROADIE_P;
+    private static final Path IGNIS_P, ROADIE_P;
 
     /** Walks a list of points at a speed from {@code t}. */
     private static Path walk(Path p, double v, Vec3... to) {
@@ -283,11 +326,8 @@ public final class Room {
     }
 
     static {
-        // the trumpeter: inside with him, the pat, jogging off backstage
-        Path tr = Path.at(SHUT, f(12.6, 568.2), 0F).hold(ROADIE).move(T_PAT - 6, f(12.4, 569.4), 0F, Ease.INOUT);
-        TRUMPET = walk(tr.hold(T_PAT + 8), 0.26, f(11.0, 571.6), f(10.0, 576.0), f(14.0, 582.4), f(27.0, 582.4), f(28.6, 588.6), f(34.9, 589.9), f(34.9, 592.0));
         // Ignis: his back to the room at the bar's west end; along to the stool beside him
-        IGNIS_P = Path.at(SHUT, IGNIS_END, 180F).hold(CLAP - 24).move(CLAP - 4, IGNIS_BY, 180F, Ease.INOUT);
+        IGNIS_P = Path.at(SHUT, IGNIS_END, 180F).hold(CLAP - 30).move(CLAP - 10, IGNIS_BY, 180F, Ease.INOUT);
         // the roadie on the stage
         ROADIE_P = Path.at(SHUT, new Vec3(13.5, Y + 2, 603.4), 180F);
         buildConga();
@@ -295,25 +335,36 @@ public final class Room {
         // every boss at their own table, busy with someone (their gags are the song's cutaways: docs/FINALE.md §11)
         // the arm wrestle about to start: Helvar and the Enforcer squared up over the table, elbows down
         add("enforcer", "hadean_breathe:hadean_enforcer", "minecraft:vindicator", fit("hadean_breathe:hadean_enforcer", 3.2), 0.7, 0.7, 3.4, t -> {
+            if (t >= FLASH4) return Act.still(Room.PHOTO.get("enforcer"), 180F, on(t));
             Act e = still(f(2.4, 574.0), -90F, t);
-            return anim(lean(e, 18F, 0F), t >= CLINK - 4 && t < CLINK + 40 ? "roar" : "", CLINK - 4);
+            // this way, that way, on the bass; and over he goes, table's edge and all
+            double push = t >= Ofrenda.at(26) && t < SLAM ? Math.sin((t - Ofrenda.at(26)) * 0.33) : 0, over = OfrendaBlocking.Cam01.window(t, SLAM - 3, SLAM + 2, SLAM + 70, SLAM + 90);
+            return lean(e, 18F - 10F * (float) over, (float) (9 * push + 46 * over));
         });
-        add("helvar", "block_factorys_bosses:underworld_knight", "minecraft:wither_skeleton", fit("block_factorys_bosses:underworld_knight", 3.0), 0.45, 0.45, 2.6, t -> lean(still(f(6.6, 574.0), 90F, t), 18F, 0F));
+        add("helvar", "block_factorys_bosses:underworld_knight", "minecraft:wither_skeleton", fit("block_factorys_bosses:underworld_knight", 3.0), 0.45, 0.45, 2.6, t -> {
+            if (t >= FLASH4) return Act.still(Room.PHOTO.get("helvar"), 180F, on(t));
+            Act h = still(f(6.6, 574.0), 90F, t);
+            double push = t >= Ofrenda.at(26) && t < SLAM ? Math.sin((t - Ofrenda.at(26)) * 0.33) : 0, up = OfrendaBlocking.Cam01.window(t, SLAM + 8, SLAM + 18, END, END + 1), down = OfrendaBlocking.Cam01.window(t, SLAM - 3, SLAM + 1, SLAM + 6, SLAM + 14);
+            double talk = (t >= NOTED && t < NOTED + 29 || t >= AGAIN && t < AGAIN + 49 || t >= PAID && t < PAID + 34 || t >= GREET2 + 20 && t < GREET2 + 60) ? Math.sin(t * 0.9) : 0;
+            h = lean(h, (float) (18 - 16 * up + 14 * down), (float) (9 * push * (1 - up)));
+            // written down: his eyes on the page
+            double page = OfrendaBlocking.Cam01.window(t, NOTED - 8, NOTED, NOTED + 26, NOTED + 40) + OfrendaBlocking.Cam01.window(t, PAID - 30, PAID - 22, PAID + 10, PAID + 24);
+            return h.head(h.headYaw() * (float) (1 - page), (float) (h.headPitch() + 26 * page + 5 * talk));
+        });
+        // Ignis is posed by the scene itself (Show.ignis): this is only where he is, for the crowd, the camera and the marks
         add("ignis", "cataclysm:ignis", "minecraft:blaze", fit("cataclysm:ignis", 2.8), 0.75, 0.75, 3.3, t -> {
-            Act i = along(IGNIS_P, t, on(t));
-            // his back to the room; turned to him from the clap
-            Vec3 him = OfrendaBlocking.ghost(t).at();
-            float to = Mth.wrapDegrees(OfrendaBlocking.yawTo(i.at(), him) - i.yaw());
-            double turned = OfrendaBlocking.Cam01.window(t, CLAP - 2, CLAP + 6, BANDONLY, BANDONLY + 6) + OfrendaBlocking.Cam01.window(t, BANDONLY + 30, BANDONLY + 36, END, END + 1);
-            double laugh = OfrendaBlocking.Cam01.window(t, LAUGH, LAUGH + 4, CLINK - 4, CLINK);
-            i = i.head((float) (-Mth.clamp(to, -70, 70) * turned), (float) (-25 * laugh));
-            if (t >= BANDONLY + 4 && t < BANDONLY + 30) i = i.head(-Mth.clamp(Mth.wrapDegrees(OfrendaBlocking.yawTo(i.at(), DOOR_BAND) - i.yaw()), -80F, 80F), 0F);
-            return anim(i, t >= LAUGH && t < CLINK ? "laugh" : "", LAUGH);
+            if (t >= FLASH4) return Act.still(Room.PHOTO.get("ignis"), 180F, on(t));
+            if (t >= TAP - 60) return moved(Act.still(Room.FLOOR2.add(1.15, 0, 0), 90F, on(t)), Room.FLOOR2.add(1.15 + 0.3 * Math.sin(Math.PI * Beat.count(Show.sec(t)) / 2), 0, 0));
+            return along(IGNIS_P, t, on(t));
         });
         add("azazel", "netherman:azazel_human", "minecraft:evoker", fit("netherman:azazel_human", 3.2), 0.4, 0.4, 2.0, t -> still(f(23.0, 586.2), -90F, t));
-        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.2), 1.0, 1.0, 3.0, t -> Act.still(f(-6.6, 574.2), 180F, on(t)).head(0F, 10F));
+        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.2), 1.0, 1.0, 3.0, t -> Act.still(f(-6.6, 574.2), 180F, on(t)).head(0F, t >= SMILE4 && t < FLASH4 ? (float) (4 + 5 * Math.sin(t * 0.8)) : 10F));
         // hide and seek, counting at the wall
-        add("obliterator", "legendary_monsters:the_obliterator", "minecraft:iron_golem", fit("legendary_monsters:the_obliterator", 3.4), 0.7, 0.7, 3.0, t -> Act.still(f(2.0, 568.3), 180F, on(t)));
+        add("obliterator", "legendary_monsters:the_obliterator", "minecraft:iron_golem", fit("legendary_monsters:the_obliterator", 3.4), 0.7, 0.7, 3.0, t -> {
+            // still counting; round he turns, in the dark, to nobody
+            double round = t < POWEROFF ? 0 : smooth(ramp(t, READY + 6, READY + 40));
+            return lean(Act.still(f(2.0, 568.6), 180F + 172F * (float) round, on(t)), 0F, 0F).head(0F, t >= READY && t < SCREECH - 12 ? (float) (4 * Math.sin(t * 0.7)) : 0F);
+        });
         add("maledictus", "cataclysm:maledictus", "minecraft:stray", fit("cataclysm:maledictus", 3.0), 0.5, 0.5, 2.6, t -> lean(Act.still(f(-7.6, 578.5), 90F, on(t)), 24F, 0F));
         add("queen", "twilightforest:snow_queen", "minecraft:stray", 1F, 0.35, 0.35, 2.2, t -> still(f(-1.0, 582.2), 0F, t));
         add("naga", "twilightforest:naga", "minecraft:silverfish", fit("twilightforest:naga", 1.8), 0.8, 0.8, 1.6, t -> still(f(-6.4, 582.2), 0F, t));
@@ -324,14 +375,14 @@ public final class Room {
             add("tkobold" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> still(at, i2yaw(at, BOWL), t));
         }
         add("warlock", "eeeabsmobs:corpse_warlock", "minecraft:evoker", 1F, 0.45, 0.45, 2.2, t -> anim(still(f(-9.2, 591.0), -90F, t), "read", SHUT));
-        add("chicken", "minecraft:chicken", "minecraft:chicken", 1F, 0.2, 0.2, 0.7, t -> Act.still(new Vec3(-7.5, Y + 0.9, 591.0), 90F, on(t)));
+        add("chicken", "minecraft:chicken", "minecraft:chicken", 1F, 0.2, 0.2, 0.7, Room::chicken);
         add("monstrosity", "cataclysm:netherite_monstrosity", "minecraft:ravager", fit("cataclysm:netherite_monstrosity", 3.4), 1.6, 1.6, 3.6, t -> Act.still(MONSTROSITY, 90F, on(t)));
         for (int i = 0; i < IMPS.length; i++) {
             Vec3 at = IMPS[i];
             add("imp" + i, "realmrpg_demons:imp", "minecraft:vex", 1F, 0.3, 0.3, 1.0, t -> look(Act.still(at, OfrendaBlocking.yawTo(at, MONSTROSITY), on(t)), t, 5));
         }
-        add("limboW", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 3.0), 0.9, 0.9, 3.2, t -> look(Act.still(f(9.6, 595.0), -90F, on(t)), t, 8));
-        add("limboE", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 3.0), 0.9, 0.9, 3.2, t -> look(Act.still(f(16.4, 595.0), 90F, on(t)), t, 8));
+        add("limboW", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 3.0), 0.9, 0.9, 3.2, t -> look(Act.still(f(20.6, 594.2), -90F, on(t)), t, 8));
+        add("limboE", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 3.0), 0.9, 0.9, 3.2, t -> look(Act.still(f(27.4, 594.2), 90F, on(t)), t, 8));
         // Orion's conga, just starting: the two Haunted Knights and the Lich behind him
         add("orion", "legendary_monsters:posessed_paladin", "minecraft:vindicator", fit("legendary_monsters:posessed_paladin", 2.8), 0.45, 0.45, 2.4, t -> member(t, "orion", 0));
         add("knight1", "legendary_monsters:haunted_knight", "minecraft:skeleton", fit("legendary_monsters:haunted_knight", 2.4), 0.4, 0.4, 2.2, t -> member(t, "knight1", 1.2));
@@ -349,11 +400,33 @@ public final class Room {
         add("mutantskel", "mutantmonsters:mutant_skeleton", "minecraft:skeleton", fit("mutantmonsters:mutant_skeleton", 3.0), 0.6, 0.6, 3.0, t -> shake(Act.still(f(-7.0, 604.8), 180F, on(t)), t, 0.7F));
         add("witherskel", "mutantmore:mutant_wither_skeleton", "minecraft:wither_skeleton", fit("mutantmore:mutant_wither_skeleton", 3.2), 0.7, 0.7, 3.4, t -> Act.still(f(-7.0, 607.2), 180F, on(t)));
         // the Papons: the roadie, the bartender, the muchachas (full size, skirts and marigolds, dry-eyed: the user, 2026-12-21)
-        papon("roadie", 2, 60, t -> anim(Act.still(ROADIE_P.at(t), 180F, on(t)), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
+        add("fan", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> still(FAN_AT, 180F, t));
+        // the horn section: Papon's own trumpets, on the stage's west side
+        CAST.add(new Who("trumpet2", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> horn(4.0, 606.4, t)));
+        papon("roadie", 2, 60, t -> anim(Act.still(ROADIE_P.at(t), 180F, on(t) && t < DIM + 20), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
         papon("bartender", 0, 66, t -> anim(Act.still(new Vec3(25.2, Y + 0.5, 568.5), 0F, on(t)), "m_tend", SHUT));
         papon("girl1", 3, 100, t -> girl(0, t));
         papon("girl2", 3, 100, t -> girl(1, t));
         crowd();
+    }
+
+    /** Everyone's place in the Harbinger's picture. */
+    private static final java.util.Map<String, Vec3> PHOTO = java.util.Map.of("enforcer", new Vec3(5.4, Y + 2, 602.6), "helvar", new Vec3(2.9, Y + 2, 602.6), "ignis", new Vec3(18.9, Y + 2, 605.6),
+            "girl1", new Vec3(11.4, Y + 2, 601.4), "girl2", new Vec3(15.6, Y + 2, 601.4));
+
+    /** The middle of the dance floor for the last chorus: his side of it and Ignis's. */
+    private static final Vec3 FLOOR2 = f(15.4, 585.2);
+
+    /** The roast, off its dish as the Warlock reads: up, down off the table's end, and away between everybody's legs. */
+    private static Act chicken(float t) {
+        Vec3 dish = new Vec3(-7.5, Y + 0.9, 591.0);
+        if (t < CHICKEN) return Act.still(dish, 90F, on(t));
+        double up = ramp(t, CHICKEN, CHICKEN + 14), run = Math.max(0, t - CHICKEN - 26) * 0.2;
+        Vec3 land = f(-5.0, 589.6);
+        if (t < CHICKEN + 14) return Act.still(dish.add(0, 0.9 * up, 0), 90F + 360F * (float) up, true);
+        double drop = Math.min(1, (t - CHICKEN - 14) / 12.0);
+        Vec3 at = run > 0 ? land.add(run, 0, 0.35 * Math.sin(run * 1.7)) : dish.add(0, 0.9, 0).lerp(land, drop).add(0, 1.2 * drop * (1 - drop), 0);
+        return new Act(at, -90F, 0F, 0F, on(t) && run < 14, "walk", CHICKEN, run > 0 ? 0.2F : 0F, 0F, 0F, 1F, 0F);
     }
 
     private static float i2yaw(Vec3 from, Vec3 to) { return OfrendaBlocking.yawTo(from, to); }
@@ -390,7 +463,7 @@ public final class Room {
         if (x + r > 30.4 && z + r > 589.4) return false;                         // backstage
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
         double[][] boxes = {{2.6, 572.4, 6.4, 575.6}, {-9.4, 566.0, -3.8, 570.2}, {-7.4, 583.2, 0.4, 585.8}, {-9.4, 588.8, -5.6, 593.2},
-                {31.6, 577.8, 37.0, 584.4}, {23.8, 584.4, 27.2, 587.8}};
+                {31.6, 577.8, 37.0, 584.4}, {23.8, 584.4, 27.2, 587.8}, {9.2, 583.2, 17.4, 587.4}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }
@@ -402,12 +475,12 @@ public final class Room {
     private static void crowd() {
         List<Spot> taken = new ArrayList<>();
         for (Who w : CAST) {
-            Act a = w.act(BAR);
+            Act a = w.act(ROADIE);
             if (!a.shown()) continue;
             double[] off = MobSizes.offset(w.id(), a.yaw(), w.scale() * a.size());      // where its drawn body is
             taken.add(new Spot(a.at().add(off[0], 0, off[1]), Math.max(w.hx(), w.hz()) * w.scale() * a.size()));
         }
-        Vec3[] trumpet = {f(12.4, 569.4), f(11.0, 571.6), f(10.0, 576.0), f(14.0, 582.4), f(27.0, 582.4), f(28.6, 588.6), f(34.9, 589.9)};
+        Vec3[] run = {f(-5.0, 589.6), f(3.0, 589.6)};
         Vec3[] conga = WAY.toArray(new Vec3[0]);
         int n = 0;
         for (double z = 568.4; z < 599; z += 1.55)
@@ -416,8 +489,10 @@ public final class Room {
                 Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.7, z + (rnd(n, 3) - 0.5) * 0.7);
                 double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h);
                 double r = Math.max(b[0], b[1]);
+                // the pit before the stage: nobody the back rows cannot see over
+                if (p.z > 587 && b[2] > 2.5) continue;
                 if (!floor(p.x, p.z, r) || rnd(n, 4) < 0.12) continue;
-                if (clearOf(p, HIS_WAY) < r + 1.5 || clearOf(p, trumpet) < r + 1.0 || clearOf(p, conga) < r + 1.1) continue;
+                if (clearOf(p, HIS_WAY) < r + 1.5 || clearOf(p, run) < r + 0.45 || clearOf(p, conga) < r + 1.1) continue;
                 boolean ok = true;
                 for (Vec3[] line : SIGHT) if (clearOf(p, line) < r + 0.8) { ok = false; break; }
                 // bodies are boxes: kept apart along both axes, not only by distance
@@ -437,6 +512,14 @@ public final class Room {
         double phase = rnd(i, 7) * Math.PI * 2, rate = 0.25 + 0.1 * rnd(i, 8);
         double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h);
         CAST.add(new Who(name, k.id, k.fallback, 1F, b[0], b[1], b[2], 0, t -> {
+            // the show: everyone turned to the stage, and on the foot-tap
+            double turn = smooth(ramp(t, (float) (ANN_OPEN - 46 + 14 * rnd(i, 9)), (float) (ANN_OPEN - 28 + 14 * rnd(i, 9))));
+            float front = OfrendaBlocking.yawTo(at, MIC) + (float) (14 * rnd(i, 10) - 7);
+            if (turn > 0) {
+                boolean go = Show.playing(t);
+                double c = go ? Beat.count(Show.sec(t)) : 0, side = go ? Math.sin(Math.PI * c + phase * 0.12) * Band.heat(Show.sec(t)) : 0;
+                return look(new Act(at.add(0, bounce(at, t) * (0.7 + 0.6 * rnd(i, 11)), 0), Mth.rotLerp((float) turn, yaw, front), 0F, 0F, on(t), go ? "walk" : "", SHUT, go && dancer ? 0.05F : 0F, 0F, (float) (6 * side), 1F, 0F), t, 4.5);
+            }
             Act a = Act.still(at, yaw, on(t));
             if (!dancer) return look(a, t, 4.5);
             // on the spot: a bob, a sway, the legs going
@@ -452,9 +535,9 @@ public final class Room {
      *  the girls at TAKEN), back, more laps. */
     private static double[] cum;
     private static double speed, startS;
-    private static final double EX = 6.5, EZ = 2.9;
+    private static final double EX = 6.6, EZ = 3.4;
 
-    private static Vec3 ellipse(double th) { return f(13.0 + EX * Math.cos(th), 595.5 + EZ * Math.sin(th)); }
+    private static Vec3 ellipse(double th) { return f(13.4 + EX * Math.cos(th), 585.2 + EZ * Math.sin(th)); }
 
     private static void lap(double from, int n) {
         for (int i = 0; i < n * 48; i++) WAY.add(ellipse(from - i * Math.PI * 2 / 48));
@@ -464,23 +547,23 @@ public final class Room {
         double depart = -Math.acos(4.0 / EX);
         lap(depart, 1);
         int before = WAY.size();
-        List<Vec3> out = List.of(f(17.0, 591.0), f(17.0, 576.0), f(17.6, 573.8), f(27.0, 573.8));
+        List<Vec3> out = List.of(f(17.4, 580.0), f(17.4, 576.0), f(18.4, 573.9), f(27.0, 573.9));
         double perim = 0;
         for (int i = 0; i < 48; i++) perim += ellipse(depart - i * Math.PI / 24).distanceTo(ellipse(depart - (i + 1) * Math.PI / 24));
         double toGirls = ellipse(depart).distanceTo(out.get(0));
         for (int i = 1; i < out.size(); i++) toGirls += out.get(i - 1).distanceTo(out.get(i));
         // the laps before it leaves the floor: as many as keep it near 0.11 a tick
-        int laps = Math.max(1, (int) Math.round((0.11 * (TAKEN - SHUT) - toGirls) / perim));
+        int laps = Math.max(1, (int) Math.round((0.11 * danced(TAKEN) - toGirls) / perim));
         lap(depart, laps);
         WAY.add(ellipse(depart));
         WAY.addAll(out);
         int girls = WAY.size() - 1;
-        WAY.addAll(List.of(f(28.6, 574.4), f(28.6, 589.6), f(21.4, 590.6), f(19.5, 594.0)));
-        lap(0, 12);
+        WAY.addAll(List.of(f(28.6, 574.8), f(28.6, 580.0), f(21.6, 580.6), f(20.4, 583.0)));
+        lap(0, 16);
         cum = new double[WAY.size()];
         for (int i = 1; i < WAY.size(); i++) cum[i] = cum[i - 1] + WAY.get(i - 1).distanceTo(WAY.get(i));
         startS = cum[before];
-        speed = (cum[girls] - startS) / (TAKEN - SHUT);
+        speed = (cum[girls] - startS) / danced(TAKEN);
     }
 
     private static Vec3 way(double s) {
@@ -496,14 +579,24 @@ public final class Room {
     }
 
     /** Where the head of the line is along the way at a time. */
-    private static double head(float t) { return startS + speed * (t - SHUT); }
+    private static double head(float t) { return startS + speed * danced(t); }
+
+    /** How long the line has been going round: it stops for the announcement and for the blackout. */
+    private static double danced(float t) {
+        double d = Math.min(t, ANN_OPEN - 30) - SHUT;
+        if (t > SONG) d += Math.min(t, POWEROFF + 8) - SONG;
+        if (t > RESUME) d += t - RESUME;
+        return d;
+    }
+
+    private static boolean dancing(float t) { return t < ANN_OPEN - 30 || t > SONG && t < POWEROFF + 8 || t > RESUME; }
 
     /** One of the conga, {@code lag} blocks behind Orion, on the way from the start (the girls join it at TAKEN). */
     private static Act member(float t, String name, double lag) {
         double s = head(t) - lag;
         Vec3 p = way(s), q = way(s + 0.3);
         float yaw = OfrendaBlocking.yawTo(way(s - 0.3), q);
-        Act a = new Act(p, yaw, 0F, 0F, on(t), "walk", SHUT, (float) speed, 0F, (float) (6 * Math.sin(t * 0.33 + lag)), 1F, 0F);
+        Act a = new Act(p, yaw, 0F, 0F, on(t), dancing(t) ? "walk" : "", SHUT, dancing(t) ? (float) speed : 0F, 0F, dancing(t) ? (float) (6 * Math.sin(t * 0.33 + lag)) : 0F, 1F, 0F);
         return name.startsWith("girl") ? anim(a, "m_conga", TAKEN - 10) : look(a, t, 4);
     }
 
@@ -516,6 +609,8 @@ public final class Room {
     /** The girls: on their stools, chatting; turned to him; a look at each other, the pat; off with Orion into the conga. */
     private static Act girl(int i, float t) {
         Vec3 seat = i == 0 ? GIRL1 : GIRL2;
+        if (t >= FLASH4) return anim(Act.still(Room.PHOTO.get("girl" + (i + 1)), 180F, on(t)), "m_pity", FLASH4 - 6);
+        if (t >= TAP - 60) return floorGirl(i, t);
         float join = joins(i);
         if (t >= join - 20) {
             // off the stool and into the line where Orion took her: the line's place at her stool, then on with it
@@ -535,15 +630,40 @@ public final class Room {
         return anim(a, i == 0 && t >= PAT_HAND - 6 && t < PAT_HAND + 30 ? "m_pity" : "m_perch", i == 0 && t >= PAT_HAND - 6 ? PAT_HAND - 6 : SHUT);
     }
 
-    /** The trumpeter, inside (Rope's from SHUT on): beside him, a pat on the shoulder, and away backstage at a jog. */
-    static Act trumpeter(float t) {
-        Act a = along(TRUMPET, t, t < T_PAT + 8 + TRUMPET_RUN);
-        String act = t >= T_PAT - 6 && t < T_PAT + 8 ? "wave" : a.walk() > 0.02 ? "in" : "";
-        return anim(a, act, t >= T_PAT + 8 ? T_PAT + 8 : T_PAT - 6);
+    /** Out of the line and back for him: a tap on his shoulder, a hand held out; the last chorus with him, her sister's with Ignis. */
+    private static Act floorGirl(int i, float t) {
+        double c = Beat.count(Show.sec(t)), in = smooth(ramp(t, TAP - 24, TAP - 4));
+        if (i == 1) {
+            Vec3 at = Room.FLOOR2.add(-1.05 + 0.3 * Math.sin(Math.PI * c / 2), 0.1 * Math.abs(Math.sin(Math.PI * c)), 0);
+            return anim(new Act(at, -90F, 0F, 0F, on(t), "", 0F, 0F, 0F, (float) (8 * Math.sin(Math.PI * c)), 1F, 0F), "m_conga", TAP - 60);
+        }
+        // to his left hand side, from behind
+        Vec3 at = f(13.6, 588.0).lerp(f(13.35, 585.2), in);
+        if (t < DANCE4) return anim(new Act(at, (float) Mth.lerp(in, 170, 90), 0F, 0F, on(t), "", 0F, in > 0 && in < 1 ? 0.1F : 0F, 0F, 0F, 1F, 0F), t < TAP - 4 ? "m_walk" : "m_pity", t < TAP - 4 ? TAP - 60 : TAP - 4);
+        return anim(new Act(at.add(0.5 * Math.sin(Math.PI * c / 2), 0.1 * Math.abs(Math.sin(Math.PI * c)), 0), 90F, 0F, 0F, on(t), "", 0F, 0F, 0F, (float) (9 * Math.sin(Math.PI * c)), 1F, 0F), "m_conga", DANCE4);
     }
 
-    /** How long his jog backstage takes. */
-    private static final float TRUMPET_RUN = 120;
+    /** One of the horn section: resting, up on every horn line of the record. */
+    private static Act horn(double x, double z, float t) {
+        boolean blow = Show.playing(t) && Beat.horns(Show.sec(t)) > 0.12F || t >= LASTHIT && t < LASTHIT + 30;
+        double s = Show.sec(t), up = Show.playing(t) ? 0.09 * Math.abs(Math.sin(Math.PI * Beat.count(s))) : 0;
+        Act a = Act.still(new Vec3(x, Y + 2 + up, z), 180F, t >= DIM + 20 && t < END);
+        return new Act(a.at(), a.yaw(), 0F, 0F, a.shown(), blow ? "play" : Show.playing(t) || t >= LASTHIT ? "hyped" : "", 0F, 0F, 0F, Show.playing(t) ? (float) (5 * Math.sin(Math.PI * Beat.count(s))) : 0F, 1F, 0F);
+    }
+
+    /** The trumpeter, inside (Rope's from SHUT on): at the mic calling for him, the card handed over, then with the horns. */
+    static Act trumpeter(float t) {
+        Vec3 by = new Vec3(13.6, Y + 2, 603.0), side = new Vec3(11.6, Y + 2, 603.6);
+        if (t < MICCALL - 20) return Act.still(side, 180F, false);
+        if (t < DIM + 20) {
+            double off = smooth(ramp(t, WIDE4 + 10, WIDE4 + 34));
+            Vec3 at = by.lerp(side, off);
+            double in = OfrendaBlocking.Cam01.window(t, CARD4 - 6, CARD4 + 6, CARD4 + 22, CARD4 + 34);
+            Act a = Act.still(at.add(0.35 * in, 0, 0), 180F - 70F * (float) in, on(t));
+            return anim(a, t < MICCALL + 50 ? "wave" : "", t < MICCALL + 50 ? MICCALL - 2 : WIDE4);
+        }
+        return horn(2.3, 606.2, t);
+    }
 
     // ------------------------------------------------------------------ his eyes
 
@@ -553,32 +673,26 @@ public final class Room {
         return a.at().add(0, w.h() * w.scale() * a.size() * up, 0);
     }
 
-    /** Where he looks (OfrendaFace): the mic, the trumpeter, the room he works on his way through, the girls, Ignis, the door. */
+    /** Where he looks (OfrendaFace): the mic, whoever he greets, the room, the card, the four, the girls, Ignis. */
     static Vec3 eyes(float t, Vec3 camera) {
-        if (t >= ROADIE && t < T_PAT - 6) return MIC.add(0, 1.2, 0);
-        if (t >= T_PAT - 6 && t < T_PAT + 24) return at("trumpeter", t, 0.85);
-        if (t >= WIDE4 + 6 && t < BAR - 20) {
-            // working the room: whoever is nearest ahead of him, a new face every second
-            Vec3 me = OfrendaBlocking.ghost(t).at();
-            Who best = null;
-            double bd = 1e9;
-            int pick = (int) (t / 20);
-            for (int i = 0; i < CROWD.size(); i++) {
-                Who w = Rope.who(CROWD.get(i));
-                Vec3 a = w.act(t).at();
-                double d = a.distanceTo(me) + 3 * rnd(i, pick);
-                if (a.x > me.x - 0.5 && d < bd) { bd = d; best = w; }
-            }
-            if (best != null) return at(best.name(), t, 0.85);
-        }
-        if (t >= BAR - 2 && t < HOLA - 4) return at("bartender", t, 0.8);
-        if (t >= HOLA - 4 && t < TAKEN + 30) return at(t < TAKEN ? "girl1" : "orion", t, 0.8);
+        if (t >= ROADIE && t < GREET1 - 8) return MIC.add(0, 1.2, 0);
+        if (t >= GREET1 - 8 && t < GREET2 - 30) return f(11.0 + 5 * Math.sin(t * 0.09), 578.0).add(0, 1.6, 0);
+        if (t >= GREET2 - 30 && t < GREET3 - 28) return at(t < GREET2 + 18 ? "helvar" : t < GREET2 + 42 ? "enforcer" : "helvar", t, 0.85);
+        if (t >= GREET3 - 28 && t < MICCALL + 6) return FAN_AT.add(0, 0.8, 0);
+        if (t >= MICCALL + 6 && t < WIDE4 + 70) return MIC.add(0, 1.2, 0);
+        if (t >= CARD4 && t < ANN_NOT - 4) return OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
+        if (t >= ANN_NOT + 20 && t < ANN_FOUR - 4) return OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
+        if (t >= ANN_OPEN && t < DIM) return new Vec3(13.5 + 7 * Math.sin(t * 0.05), Y + 1.6, 590);
+        if (t >= DIM && t < SONG) return t >= ANN_MELVIN ? MIC.add(0, 1.4, 0.8) : t >= ANN_BLIND ? Band.feet(Band.P.BLIND, IN_BLIND).add(0, 1.4, 0) : t >= ANN_ZERO ? Band.feet(Band.P.ZERO, IN_ZERO).add(0, 1.4, 0) : Band.KIT.add(0, 1.6, 0);
+        if (t >= KNOCK - 24 && t < KNOCK + 60) return new Vec3(21.6, Y + 1.0, 570.6);
+        if (t >= HOLA - 24 && t < TAKEN + 30) return at(t < TAKEN ? "girl1" : "orion", t, 0.8);
         if (t >= TAKEN + 30 && t < CLAP) return HIS_SPOT.add(0, -0.2, 0);
         if (t >= DRINKS - 4 && t < LIFT) return HIS_SPOT.add(0, 0.2, 0);
         if (t >= NOTABLE - 24 && t < NOTABLE) return hand(t).add(0, 0.2, 0);
-        if (t >= BANDONLY && t < BANDONLY + 30) return DOOR_BAND.add(0, 1.6, 0);
-        if (t >= CLAP && t < GOES) return at("ignis", t, 0.85);
-        if (t >= GOES) return DOOR_BAND.add(0, 1.6, 0);
+        if (t >= CLAP && t < GOES) return Show.ignisHead(t);
+        if (t >= GOES && t < GOES + 20) return MIC;
+        if (t >= SCREECH && t < CLAPNOW - 6) return Show.DWELLER.add(0, 1.6, 0);
+        if (t >= TAP && t < LASTHIT) return at("girl1", t, 0.75);
         return camera;
     }
 

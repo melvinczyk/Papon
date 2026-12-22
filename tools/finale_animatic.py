@@ -66,12 +66,57 @@ PIG_WALK = math.hypot(6.0, 1.6)  # Road.PIG_FROM to the pig's mark: how far it w
 SHADOW = 0.55                  # the mourners' shadowRadius
 
 
+class Frames:
+    """The timeline's frames, two a tick, their chunks (act1_frames_<k>.json) read as they are asked for. The show's (Act IV) are on whole
+    ticks and only what is in the picture: the half tick after one is the same, and what it leaves out is the base frame's."""
+
+    def __init__(self, tl):
+        self.n, self.chunk, self.base = int(tl['end'] * 2), tl['chunk'], tl.get('base', {})
+        self.chunks, self.last = {}, tl['chunks'] - 1
+
+    def __len__(self):
+        return self.n
+
+    def read(self, k):
+        if k not in self.chunks:
+            while len(self.chunks) > 3:
+                self.chunks.pop(next(iter(self.chunks)))
+            self.chunks[k] = {round(f['t'] * 2): f for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k)))}
+        return self.chunks[k]
+
+    def __getitem__(self, i):
+        i = max(0, min(self.n - 1, i if i >= 0 else self.n + i))
+        for j in (i, i - 1, i - 2, i + 1):
+            f = self.read(max(0, min(self.last, int(j / 2 // self.chunk)))).get(j)
+            if f is not None:
+                return {**self.base, **f} if 'puppets' in f else f
+        raise KeyError('no frame at tick %.1f' % (i / 2))
+
+    def __iter__(self):
+        return (self[i] for i in range(self.n))
+
+
 def load_timeline():
     """The simulator's timeline: act1_timeline.json and its frames in chunks (act1_frames_<k>.json)."""
     tl = json.load(open(TIMELINE))
     if 'frames' not in tl:
-        tl['frames'] = [f for k in range(tl['chunks']) for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k)))]
+        tl['frames'] = Frames(tl)
     return tl
+
+
+def show_light(fr, at):
+    """Show.light: what the show's lighting makes of a place (n x 3 places -> n x 3 to multiply its ordinary light by)."""
+    li = fr.get('light')
+    at = np.atleast_2d(at)
+    if not li:
+        return np.ones((len(at), 3))
+    house, bar, stage = li[:3]
+    wash = np.array(li[3:6])
+    near = np.clip((at[:, 2] - 588) / 11, 0, 1) * 0.35 * stage
+    out = house + near[:, None] * wash
+    out = np.where(((at[:, 2] < 574.6) & (at[:, 0] > 16))[:, None], bar * np.array([1, 0.96, 0.88]), out)
+    out = np.where((at[:, 2] >= 599.6)[:, None], stage * wash, out)
+    return np.where((at[:, 2] < 566)[:, None], 1.0, out)
 
 
 def take_look(tl):
@@ -763,7 +808,7 @@ class Scene:
         self.meshes['frame'] = Mesh('frame', a, tl.get('photos', ()))
         self.meshes['altar'] = Mesh('altar', a, ('blue',))
         # Act III: every prop the timeline names (finale/Rope.props), the Skyline, the vanilla mobs in the line
-        for n in sorted({p['mesh'] for fr in tl['frames'] for p in fr.get('props', ())}):
+        for n in tl.get('propMeshes') or sorted({p['mesh'] for fr in tl['frames'] for p in fr.get('props', ())}):
             self.meshes.setdefault(n, Mesh(n, a))
         if tl.get('skyline'):
             self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
@@ -776,7 +821,19 @@ class Scene:
         missing = [i for i in ids if i not in self.real and not i.startswith('papon:')]
         if missing:
             print('animatic: no capture for %s (drawn as stand-ins: ./gradlew runClient -Pmobcapture=tools/finale_mobs.txt)' % ', '.join(missing))
+        # Act IV's puppets (finale/Puppet: the four, Ignis, the dweller, the man from the fog): their parts, in pixels
+        self.parts = []
+        pf = os.path.join(OUT, 'act1_parts.json')
+        for q in json.load(open(pf)) if os.path.exists(pf) else ():
+            ns, path = q['texture'].split(':')
+            f = os.path.join(ASSETS, path) if ns == 'papon' else os.path.join(ROOT, 'run/mobcapture/cataclysm__ignis', ns + '__' + path.replace('/', '_'))
+            tex = _rgba(Image.open(f)) if os.path.exists(f) else np.ones((1, 1, 4), np.float32)
+            arr = np.array(q['quads'], float).reshape(-1, 20)
+            c = q['rgb']
+            self.parts.append((arr[:, :12].reshape(-1, 4, 3), arr[:, 12:].reshape(-1, 4, 2) * [tex.shape[1], tex.shape[0]], a.add('puppet/' + q['texture'], tex),
+                               np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0, q['glow']))
         a.bake()
+        self.house = {k: v[0].mean(1) for k, v in self.set.items()}
         self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
         st = rng.normal(size=(500, 3))
@@ -818,10 +875,23 @@ class Scene:
             return rig.pose(nxt[1], 0, hidden, face, nxt[2], (t - nxt[0] + BLEND) / BLEND, act)
         return rig.pose(a['clip'], max(0, t - a['clipFrom']) / 20, hidden, face, act=act)
 
-    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1)):
+    def puppets(self, cv, fr):
+        for d in fr.get('puppets', ()):
+            c = d['tint']
+            tint = np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0 * d['light']
+            for m in d['parts']:
+                P, UV, tid, rgb, glow = self.parts[m[0]]
+                A = np.array(m[1:], float).reshape(3, 4)
+                W = P @ A[:, :3].T + A[:, 3] + np.array(d['at'])
+                sh = np.ones((len(W), 1)) if glow else R.shades(W)[:, None]
+                cv.quads(W, UV, tid, rgb * (np.ones(3) if glow else tint) * sh, R.OPAQUE if d['alpha'] > 0.99 else R.BLENDZ, d['alpha'])
+
+    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1), dim=None):
         mesh = self.meshes[name]
         P = mesh.P @ m[:3, :3].T + m[:3, 3]
         rgb = light_rgb(np.array([level]))[0] * R.shades(P)[:, None]
+        if dim is not None:
+            rgb = np.clip(rgb * dim, 0, 1)
         rgb[mesh.glow] = glow
         cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), rgb, R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
 
@@ -900,11 +970,13 @@ class Scene:
         game draws, or its stand-in when the mob's mod is missing: Who.fallback), the modded ones as boxes the simulator's size."""
         cast = self.tl.get('cast', {})
         for name, x in (fr.get('rope') or {}).items():
+            if name == 'ignis' and any(d['who'] == 'ignis' for d in fr.get('puppets', ())):
+                continue                                     # posed by the scene itself (Show.ignis)
             x = {**cast.get(name, {}), **x}
             at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
             walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
-            lit = light_rgb(block_level(at + [0, 0.5, 0]))[0]
+            lit = np.clip(light_rgb(block_level(at + [0, 0.5, 0]))[0] * show_light(fr, at)[0], 0, 1)
             kind = x['id'].split(':')[1]
             M = T(*at) @ Ry(180 - yaw) @ Rx(-x.get('pitch', 0)) @ Rz(x.get('roll', 0))
             if kind == 'finale_mourner':
@@ -918,7 +990,7 @@ class Scene:
             if kind == 'mariachi':
                 # the trumpeter (BandRole.TRUMPET_1) on his own rig, in the clips client/LineCast asks for (a black box until 2026-12-21)
                 clip = {'out': 'march_trumpet', 'in': 'march_trumpet', 'mop': 'fin_mop', 'double': 'fin_double', 'wave': 'fin_wave',
-                        'hyped': 'hype_trumpet'}.get(x.get('anim'), 'ready_trumpet')
+                        'hyped': 'hype_trumpet', 'play': 'play_trumpet'}.get(x.get('anim'), 'ready_trumpet')
                 Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN)
                 P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * k, MARIACHI * 1.02 * k, MARIACHI * k, 1]), Mp, vis)
                 cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])
@@ -965,7 +1037,7 @@ class Scene:
         """Act III's props (finale/Rope.props: the rope, its posts, the doors, the cane) and the Skyline beside the van."""
         for p in fr.get('props', ()):
             lv = block_level(np.array(p['at']) + [0, 0.5, 0])[0]
-            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv)
+            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=show_light(fr, p['at'])[0] if fr.get('light') else None)
         sk = self.tl.get('skyline')
         if sk and fr['t'] >= sk['from']:
             lv = block_level(np.array(sk['at']) + [0, 1, 0])[0]
@@ -1039,6 +1111,8 @@ class Scene:
         cv = Canvas(self.W * aa, self.H * aa, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0), self.atlas)
         self.backdrop(cv, fr)
         P, UV, tid, rgb = self.set['opaque']
+        if fr.get('light'):
+            rgb = np.clip(rgb * show_light(fr, self.house['opaque'])[:, None, :], 0, 1)
         cv.quads(P, UV, tid, rgb)
         an = self.tl['anchors']
         lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]
@@ -1063,6 +1137,7 @@ class Scene:
         self.road_actors(cv, fr)
         self.line_props(cv, fr)
         self.line_actors(cv, fr)
+        self.puppets(cv, fr)
         self.mourners(cv, fr, t)
         # the van and him, both see-through: drawn as OfrendaScript does (the farther first; in the van, him first)
         v, g = fr['van'], fr['ghost']
@@ -1108,7 +1183,25 @@ class Scene:
             img = Image.composite(Image.new('RGB', img.size, (21, 24, 28)), img, m)
             ImageDraw.Draw(img).rounded_rectangle(((W - ww) // 2, (H - wh) // 2, (W + ww) // 2, (H + wh) // 2), radius=wh // 2,
                                                   outline=(110, 130, 150), width=max(1, H // 360))
+        if fr.get('white'):                   # the Harbinger's flash
+            img = Image.blend(img, Image.new('RGB', img.size, (255, 255, 255)), min(1, fr['white']))
         d = ImageDraw.Draw(img)
+        ti = fr.get('title')
+        if ti:                                # OfrendaScript.title: a player's name, slammed on over the lower left
+            name, part, al, since = ti
+            k = 1 + 0.5 * max(0, 1 - since / 4) ** 2
+            big = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(12, int(H / 7.2 * k)))
+            sm = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(8, H // 20))
+            lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+            ld = ImageDraw.Draw(lay)
+            x, y = W // 14 - int(W * 0.05 * max(0, 1 - since / 5)), int(H * 0.80)
+            w = ld.textlength(name, font=big)
+            ld.rectangle((0, y - H // 11, x + w + H // 16, y + H // 11), fill=(10, 8, 14, int(150 * al)))
+            ld.rectangle((0, y + H // 11, x + w + H // 16, y + H // 11 + max(2, H // 120)), fill=(255, 196, 60, int(255 * al)))
+            ld.text((x, y), name, font=big, fill=(255, 255, 255, int(255 * al)), anchor='lm')
+            ld.text((x, y - H // 11 - H // 60), part, font=sm, fill=(255, 196, 60, int(255 * al)), anchor='ls')
+            img = Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
+            d = ImageDraw.Draw(img)
         card = fr.get('card', 0)
         if card > 0.02:
             text = self.lang['cine.papon.finale.days_later']
@@ -1378,6 +1471,10 @@ def audio(tl, t0, t1, out):
         if who.startswith('rope:') and who[5:] in (f.get('rope') or {}):
             r = f['rope'][who[5:]]
             return np.add(r['at'], [0, tl['cast'][who[5:]]['h'] * r['size'] * 0.8, 0])
+        if who == 'stage':
+            return np.add(f['eye'], 0.6 * (np.array([13.5, f['eye'][1], 603.0]) - np.array(f['eye'])))
+        if who == 'lever':
+            return np.add(f['eye'], 0.6 * (np.array([30.9, f['eye'][1], 605.0]) - np.array(f['eye'])))
         if who == 'doors':
             return [13.5, 82, 566]
         if who in f.get('road', {}):

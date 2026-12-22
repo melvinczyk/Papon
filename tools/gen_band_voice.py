@@ -74,6 +74,7 @@ DIRECTION = {
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
     # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
+    'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     'finale_jefe': ('yelp', 'Astonished, then laughing in disbelief, waving both arms: you just spotted your old boss stuck at the '
                             'very back of a long line outside the club. Loud across the street, warm, urgent: get in here!'),
 }

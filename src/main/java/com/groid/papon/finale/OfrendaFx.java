@@ -66,7 +66,8 @@ public final class OfrendaFx {
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
         if (t >= ROAD - 40) road(q, g, t, eye);
-        if (t >= SOULFIRE - 2 && t < END) drinks(q, g, t, eye);
+        if (t >= SOULFIRE - 2 && t < POWEROFF) drinks(q, g, t, eye);
+        if (t >= DIM - 2 && t < END) show(q, g, t, eye);
         return new Frame(q, g);
     }
 
@@ -99,6 +100,119 @@ public final class OfrendaFx {
             g.add(glow(at.add(Math.cos(a) * r, (1 - p) * (0.3 + 0.5 * rnd(i, 29)), Math.sin(a) * r), 0.12F + 0.1F * rnd(i, 31), SOUL, 0.8F * p));
         }
         glint(q, g, t - CLINK, at, 0.35F, PALE, eye);
+    }
+
+    // ------------------------------------------------------------------ Act IV, the show
+
+    private static final double FLOOR = FinaleSet.TOP;
+    private static final float[] SPOTLIGHT = {1.0F, 0.95F, 0.82F}, FIRE = {1.0F, 0.55F, 0.16F}, FIRE_CORE = {1.0F, 0.9F, 0.55F}, MIST = {0.55F, 0.6F, 0.75F};
+    private static final float[][] CONFETTI = {{0.95F, 0.25F, 0.2F}, {0.2F, 0.75F, 0.35F}, {0.98F, 0.95F, 0.9F}, {1.0F, 0.75F, 0.15F}, {0.75F, 0.35F, 0.95F}};
+
+    /** The players' spots, the lamps' beams off the truss, the fire along the lip of the stage on the hits, the fog the two of them work, what
+     *  each player comes in with, the confetti of the last hit. */
+    private static void show(List<float[]> q, List<float[]> g, float t, Vec3 eye) {
+        for (Band.P p : Band.P.values()) {
+            float k = Show.spot(p, t);
+            if (k <= 0.02F) continue;
+            Vec3 at = Band.shown(p, t) ? Band.feet(p, t) : p == Band.P.MEX ? Band.KIT : p == Band.P.ZERO ? new Vec3(8.4, FLOOR + 2, 603.4) : null;
+            if (at == null) continue;
+            double floor = FLOOR + (p == Band.P.MEX ? 3 : 2);
+            spot(q, g, new Vec3(at.x, floor, at.z), k, eye);
+        }
+        // his own, at the side, while he calls them on
+        if (t >= DIM + 12 && t < SONG - 20) {
+            Vec3 h = OfrendaBlocking.ghost(t).at();
+            spot(q, g, new Vec3(h.x, FLOOR + 2, h.z), 0.6F * ramp(t, DIM + 12, DIM + 24) * (1 - ramp(t, ANN_GO + 20, SONG - 20)), eye);
+        }
+        float lamps = Show.lamps(t);
+        if (lamps > 0.03F) for (int i = 0; i < Show.LAMPS.length; i++) {
+            Vec3 from = Show.LAMPS[i].add(0, -0.3, 0), to = Show.lampAt(i, t), d = to.subtract(from);
+            float[] c = Show.lampRgb(i, t);
+            beam(q, from, d.normalize(), d.length(), 0.12, 1.15, c, 0.16F * lamps, eye);
+            g.add(glow(from, 0.7F, c, 0.7F * Math.min(1, lamps)));
+            pool(q, new Vec3(to.x, to.y + 0.03, to.z), 1.4, c, 0.2F * lamps);
+        }
+        // the banner's and the footlights' warmth breathing with the song
+        if (Show.playing(t)) for (int i = 0; i < 10; i++) g.add(glow(new Vec3(-0.5 + i * 3, FLOOR + 2.1, 600.1), 0.8F, SPOTLIGHT, 0.1F + 0.2F * Beat.pulse(Show.sec(t))));
+        // the way they come in: the floor thrown up round the drums, the stage's dust under Zero, sparks off Blind's knees
+        puffs(g, t - IN_MEX, Band.KIT, 1.9, 1);
+        puffs(g, t - IN_ZERO, new Vec3(8.4, FLOOR + 2, 603.4), 1.6, 2);
+        float slide = t - (IN_BLIND - 22);
+        if (slide >= 0 && slide < 34) for (int i = 0; i < 40; i++) {
+            float born = rnd(i, 41) * 22, d = slide - born;
+            if (d < 0 || d > 12) continue;
+            Vec3 from = Band.feet(Band.P.BLIND, IN_BLIND - 22 + born);
+            g.add(glow(from.add(0.1 * d * (0.5 + rnd(i, 42)), 0.1 + 0.16 * d * rnd(i, 43) - 0.012 * d * d, (rnd(i, 44) - 0.5) * 0.12 * d), 0.13F, FIRE_CORE, 0.9F * (1 - d / 12)));
+        }
+        // fire along the lip of the stage
+        for (int at : Show.BLASTS) {
+            float d = t - at;
+            if (d < 0 || d > 26) continue;
+            for (int i = 0; i < 6; i++) flame(q, g, new Vec3(1.5 + i * 4.8, FLOOR + 2, 600.35), d - (i % 2) * 2, i, eye);
+        }
+        // the fog, from their corner, once it is theirs
+        if (t >= PYRO - 40) {
+            float in = ramp(t, PYRO - 40, PYRO + 30) * (1 - ramp(t, SMILE4 - 20, SMILE4));
+            for (int i = 0; i < 26; i++) {
+                double u = ((t * 0.004 + rnd(i, 51)) % 1 + 1) % 1, x = 28 - 27 * u;
+                g.add(glow(new Vec3(x, FLOOR + 2.25 + 0.2 * Math.sin(i + t * 0.03), 601.2 + 7.5 * rnd(i, 52)), 1.5F, MIST, 0.12F * in * (float) Math.sin(Math.PI * u)));
+            }
+        }
+        // confetti: the drop after the dark, and the end
+        confetti(q, t - Ofrenda.at(134.41), 0.7F);
+        confetti(q, t - Ofrenda.at(167.6), 0.8F);
+        confetti(q, t - LASTHIT, 1F);
+    }
+
+    private static void spot(List<float[]> q, List<float[]> g, Vec3 floor, float k, Vec3 eye) {
+        Vec3 from = new Vec3(floor.x * 0.8 + 13.5 * 0.2, FLOOR + 10.4, floor.z - 3.2), d = floor.subtract(from);
+        beam(q, from, d.normalize(), d.length(), 0.16, 1.5, SPOTLIGHT, 0.22F * k, eye);
+        pool(q, floor.add(0, 0.03, 0), 1.7, SPOTLIGHT, 0.34F * k);
+        g.add(glow(from, 0.8F, SPOTLIGHT, 0.8F * k));
+    }
+
+    /** A soft disc of light on the floor. */
+    private static void pool(List<float[]> q, Vec3 c, double r, float[] rgb, float a) {
+        for (int i = 0; i < 12; i++) {
+            Vec3 p = on(c, i * Math.PI / 6, r, true), n = on(c, (i + 1) * Math.PI / 6, r, true), pi = on(c, i * Math.PI / 6, r * 0.7, true), ni = on(c, (i + 1) * Math.PI / 6, r * 0.7, true);
+            q.add(quad(c, c, ni, pi, rgb, a, a, true));
+            q.add(quad(pi, ni, n, p, rgb, a, 0, true));
+        }
+    }
+
+    private static void puffs(List<float[]> g, float d, Vec3 at, double r, int seed) {
+        if (d < 0 || d > 26) return;
+        float a = 0.32F * (1 - d / 26);
+        for (int i = 0; i < 22; i++) {
+            double w = i * 2 * Math.PI / 22 + rnd(i, seed), out = r * (0.4 + (1 - Math.pow(1 - d / 26, 3)) * (0.7 + 0.5 * rnd(i, seed + 7)));
+            g.add(glow(at.add(Math.cos(w) * out, 0.15 + 0.03 * d * rnd(i, seed + 9), Math.sin(w) * out), 0.5F + 0.03F * d, PUFF, a));
+        }
+    }
+
+    private static void flame(List<float[]> q, List<float[]> g, Vec3 at, float d, int i, Vec3 eye) {
+        if (d < 0 || d > 24) return;
+        double h = 4.6 * Math.min(1, d / 4) * (d < 14 ? 1 : 1 - (d - 14) / 10) * (0.9 + 0.1 * Math.sin(d * 2.3 + i));
+        if (h < 0.05) return;
+        beam(q, at, new Vec3(0, 1, 0), h, 0.34, 0.08, FIRE, 0.75F, eye);
+        beam(q, at, new Vec3(0, 1, 0), h * 0.7, 0.16, 0.04, FIRE_CORE, 0.9F, eye);
+        for (int k = 0; k < 7; k++) g.add(glow(at.add(0.16 * Math.sin(d * 1.3 + k * 2), h * (k + 0.5) / 7, 0.1 * Math.cos(d + k)), (float) (0.62 - 0.05 * k), k < 3 ? FIRE_CORE : FIRE, 0.45F));
+    }
+
+    private static void confetti(List<float[]> q, float d, float amount) {
+        if (d < 0 || d > 150) return;
+        int n = (int) (150 * amount);
+        for (int i = 0; i < n; i++) {
+            float late = 10 * rnd(i, 61), s = d - late;
+            if (s < 0) continue;
+            double up = Math.min(1, s / 14), y = FLOOR + 3 + 6.5 * rnd(i, 62) * (1 - (1 - up) * (1 - up)) - Math.max(0, s - 14) * (0.035 + 0.02 * rnd(i, 63));
+            if (y < FLOOR + 0.1) continue;
+            Vec3 at = new Vec3(-1 + 30 * rnd(i, 64) + 0.5 * Math.sin(s * 0.09 + i), y, 588 + 19 * rnd(i, 65) + 0.4 * Math.cos(s * 0.08 + i));
+            double a = s * (0.15 + 0.2 * rnd(i, 66)) + i, b = i * 1.7;
+            Vec3 u = new Vec3(Math.cos(b), 0, Math.sin(b)).scale(0.07), w = new Vec3(-Math.sin(b) * Math.cos(a), Math.sin(a), Math.cos(b) * Math.cos(a)).scale(0.045);
+            float[] c = CONFETTI[i % CONFETTI.length];
+            float fade = 1 - ramp(d, 120, 150);
+            q.add(quad(at.subtract(u).subtract(w), at.add(u).subtract(w), at.add(u).add(w), at.subtract(u).add(w), c, 0.95F * fade, 0.95F * fade, false));
+        }
     }
 
     // ------------------------------------------------------------------ Act II, the road

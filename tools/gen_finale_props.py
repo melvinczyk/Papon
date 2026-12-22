@@ -21,7 +21,7 @@ CORE = os.path.join(os.path.expanduser('~'), '.claude', 'skills', '3dixel', 'cor
 sys.path.insert(0, CORE)
 from render import OPPOSITE, apply_transforms, box_faces  # noqa: E402
 
-MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src']
+MODELS = ['finale_props/src', 'finale_props/ticket/src', 'finale_props/altar/src', 'finale_props/extras/src', 'finale_props/act3/src', 'finale_props/act4/src', 'finale_props/show/src']
 
 
 def load(folder):
@@ -203,7 +203,10 @@ def R_quads(quads, name, size=(300, 300), yaw=-35, pitch=24):
 
 def main():
     names = []
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''      # a folder: --only show
     for folder in MODELS:
+        if only and only not in folder.split('/'):
+            continue
         mod = load(folder)
         for name, fn in mod.PROPS.items():
             n, S = export(name, fn())

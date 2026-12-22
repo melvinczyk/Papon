@@ -44,9 +44,9 @@ public final class OfrendaCamera {
         }
     }
 
-    private static Mark ghost(float t) { return new Mark("ghost", OfrendaBlocking.face(t)); }
+    static Mark ghost(float t) { return new Mark("ghost", OfrendaBlocking.face(t)); }
 
-    private static Mark ghostMid(float t) { return new Mark("ghost", OfrendaBlocking.middle(t)); }
+    static Mark ghostMid(float t) { return new Mark("ghost", OfrendaBlocking.middle(t)); }
 
     private static Mark mourner(Mourner m, float t) { return new Mark("mourner:" + m.name(), OfrendaBlocking.chest(m, t)); }
 
@@ -278,7 +278,7 @@ public final class OfrendaCamera {
                 OfrendaBlocking.van(u).local(0, 0.9, 0), 50F), t, 0F, 4F), t -> List.of(van(t)), Set.of()));
         actTwo(l);
         actThree(l);
-        actFour(l);
+        ShowCamera.takes(l);
         return l;
     }
 
@@ -478,21 +478,21 @@ public final class OfrendaCamera {
     // ================================================================== Act III: the line (Rope; docs/FINALE.md §7)
 
     /** One of the line's cast, at its chest (or {@code up} of its height). */
-    private static Mark rope(String name, float t, double up) {
+    static Mark rope(String name, float t, double up) {
         Rope.Who w = Rope.who(name);
         Rope.Act a = w.act(t);
         return new Mark("rope:" + name, a.at().add(0, w.h() * a.size() * up, 0));
     }
 
-    private static Mark rope(String name, float t) { return rope(name, t, 0.6); }
+    static Mark rope(String name, float t) { return rope(name, t, 0.6); }
 
     private static Mark skyline() { return new Mark("skyline", Rope.SKYLINE.add(0, 0.8, 0)); }
 
-    private static Vec3 him(float t) { return OfrendaBlocking.face(t); }
+    static Vec3 him(float t) { return OfrendaBlocking.face(t); }
 
-    private static Vec3 mid(float t) { return OfrendaBlocking.middle(t); }
+    static Vec3 mid(float t) { return OfrendaBlocking.middle(t); }
 
-    private static Vec3 at(String name, float t, double up) { return rope(name, t, up).at(); }
+    static Vec3 at(String name, float t, double up) { return rope(name, t, up).at(); }
 
     private static int saidEnd(int at) {
         for (Said s : SAID) if (s.at() == at) return at + s.ticks();
@@ -593,76 +593,19 @@ public final class OfrendaCamera {
         return new Grading(0, 0, 0, 0);
     }
 
-    private static Shot look(double x, double y, double z, Vec3 at, float fov, float t) { return Cam.drift(Cam.look(new Vec3(x, y, z), at, fov), 0.012F, t); }
+    static Shot look(double x, double y, double z, Vec3 at, float fov, float t) { return Cam.drift(Cam.look(new Vec3(x, y, z), at, fov), 0.012F, t); }
 
     /**
      * (2026-12-21, the user: "very very flat and stiff") an operated shot, never locked off: over the take the eye travels a few degrees
      * round its subject on a curved track and in a little, eased, centred on the take's middle (where the critic measures, so the framing
      * there is the one written), its side picked by where the camera stands.
      */
-    private static Shot live(double x, double y, double z, Vec3 at, float fov, float k, float t) {
+    static Shot live(double x, double y, double z, Vec3 at, float fov, float k, float t) {
         Vec3 d = new Vec3(x, y, z).subtract(at);
         double side = (((int) Math.floor(x * 7 + z * 3)) & 1) == 0 ? 1 : -1;
         double e = Cam.ease(k) - 0.5, ang = Math.toRadians(7.0 * side * e), c = Math.cos(ang), sn = Math.sin(ang);
         Vec3 r = new Vec3(d.x * c - d.z * sn, d.y, d.x * sn + d.z * c).scale(1.0 - 0.07 * e);
         return Cam.drift(Cam.look(at.add(r), at, fov), 0.012F, t);
-    }
-
-    private static void actFour(List<Take> l) {
-        double y = Room.Y;
-        // ---- 1. inside the doors, the roar: "Listen to them. They LOVE me."
-        l.add(new Take(ROOM, ROADIE, "love", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(13.6, y + 1.9, 574.2), him(t).add(0, -0.15, 0), 50F), 0.6 * Cam.ease(k)), 0.012F, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 2. what they are cheering, over the heads at the stage: a roadie has set down the mic stand. It bows. (2026-12-21: shot over his
-        // shoulder his wings hid the stage and the joke with it)
-        l.add(new Take(ROADIE, T_PAT - 6, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(new Vec3(10.5, y + 3.6, 593.0), Room.MIC.add(0.2, 0.9, 0.9), 22F), 0.5 * Cam.ease(k)),
-                t -> List.of(rope("roadie", t, 0.6)), Set.of()));
-        // ---- 3. the trumpeter pats his shoulder and jogs off backstage
-        l.add(new Take(T_PAT - 6, WIDE4, "trumpat", Size.MEDIUM, (c, k, t) -> live(13.0, y + 2.0, 574.0, new Vec3(13.0, y + 1.4, 569.6), 56F, k, t),
-                t -> t < T_PAT + 14 ? List.of(ghostMid(t), rope("trumpeter", t, 0.7)) : List.of(ghostMid(t)), Set.of()));
-        // ---- 4. THE WIDE: the whole packed party at once, craning in from over the stage as he floats into it
-        l.add(new Take(WIDE4, WIDE4 + 54, "wide", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(9.0, y + 9.0, 605.0), new Vec3(10.0, y + 6.6, 598.5),
-                new Vec3(13.0, y + 0.5, 579.0), Cam.ease(k), 64F), 0.02F, t), t -> List.of(rope("enforcer", t, 0.5)), Set.of()));
-        // ---- 5. through the crush, from behind the bar: the packed room behind him, every boss busy with someone, faces as he goes by
-        l.add(new Take(WIDE4 + 54, HOLA - 8, "crush", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(21.5, y + 2.4, 579.0), mid(u), 36F), t, 1.4F, 0.62F), 0.015F, t),
-                t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 6. the muchachas: "Hola, muchachas..."
-        l.add(new Take(HOLA - 8, PAT_HAND + 4, "hola", Size.MEDIUM, (c, k, t) -> live(26.8, y + 2.2, 568.3, new Vec3(26.4, y + 1.6, 571.8), 54F, k, t),
-                t -> List.of(ghost(t), rope("girl1", t, 0.6)), Set.of()));
-        // ---- 7. the conga comes past; Orion holds out an arm to each, and off they go
-        l.add(new Take(PAT_HAND + 4, ONEDANCE - 4, "taken", Size.MEDIUM, (c, k, t) -> look(23.2, y + 3.2, 568.0, new Vec3(26.8, y + 1.3, 572.8), 58F, t),
-                t -> List.of(ghostMid(t), rope("girl1", t, 0.6)), Set.of()));
-        // ---- 8. folded onto the bar: "...and I cannot get ONE dance." (his eyes 0.4 under where they stand: the fold is the clip's)
-        l.add(new Take(ONEDANCE - 4, CLAP - 4, "onedance", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(27.0, y + 1.4, 569.6), new Vec3(25.3, y + 1.35, 572.0), 48F), 0.2 * Cam.ease(k)), 0.01F, t),
-                t -> List.of(new Mark("ghost", him(t).add(0, -0.4, 0))), Set.of()));
-        // ---- 9. a clap on the back that does not go through: Ignis. Two fingers up; two drinks
-        l.add(new Take(CLAP - 4, SOULFIRE - 4, "ignis", Size.MEDIUM, (c, k, t) -> Cam.shake(live(24.3, y + 2.6, 568.2, new Vec3(24.3, y + 2.0, 572.0), 56F, k, t), t, CLAP, 0.3F, 7F),
-                t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 10. his hand through his glass; the blue soul fire round it; it holds
-        l.add(new Take(SOULFIRE - 4, CHANGED - 4, "soulfire", Size.CLOSE, (c, k, t) -> live(24.4, y + 1.8, 569.4, Room.HIS_SPOT.add(0, 0.4, 0).lerp(him(t), 0.3), 44F, k, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 11. "You haven't changed, have you?"
-        l.add(new Take(CHANGED - 4, WHYSTART - 7, "changed", Size.CLOSE, (c, k, t) -> live(22.2, y + 2.3, 569.0, at("ignis", t, 0.72), 34F, k, t),
-                t -> List.of(rope("ignis", t, 0.72)), Set.of()));
-        // ---- 12. "Ten thousand years, amigo. Why start now?"
-        l.add(new Take(WHYSTART - 7, NOTABLE - 13, "whystart", Size.CLOSE, (c, k, t) -> live(26.6, y + 2.1, 568.8, him(t).add(0, -0.1, 0), 44F, k, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 13. the two of them and their drinks: "For the record... you were VERY notable." Ignis laughs
-        l.add(new Take(NOTABLE - 13, CLINK - 8, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.6, new Vec3(24.4, y + 1.9, 572.0), 50F, k, t),
-                t -> List.of(ghost(t), rope("ignis", t, 0.8)), Set.of()));
-        // ---- 14. the clink: a puff of blue fire off the glasses
-        l.add(new Take(CLINK - 8, BANDONLY - 4, "clink", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.punch(Cam.look(new Vec3(26.1, y + 1.5, 569.2), new Vec3(24.3, y + 1.8, 571.9), 45F), t, CLINK, 3F), 0.01F, t),
-                t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 15. the BAND ONLY door across the room, past him: something is dropped behind it. (2026-12-21: from behind the bar's end; over
-        // his back his wings hid the door)
-        l.add(new Take(BANDONLY - 4, HOLDDRINK - 4, "bandonly", Size.MEDIUM, (c, k, t) -> look(26.6, y + 2.4, 568.4, new Vec3(28.6, y + 1.6, 578.0), 56F, t),
-                t -> List.of(ghost(t)), Set.of()));
-        // ---- 16. "Hold my drink."
-        l.add(new Take(HOLDDRINK - 4, GOES + 30, "holddrink", Size.MEDIUM, (c, k, t) -> live(25.6, y + 2.5, 567.8, mid(t).lerp(at("ignis", t, 0.7), 0.4), 58F, k, t),
-                t -> List.of(ghost(t), rope("ignis", t, 0.7)), Set.of()));
-        // ---- 17. and off he goes through the crowd, to the BAND ONLY door
-        l.add(new Take(GOES + 30, END, "goes", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(new Vec3(25.8, y + 3.4, 584.4), mid(Math.min(u, GOES + 108)), 56F), t, 1.4F, 0.62F), 0.015F, t),
-                t -> t < GOES + 108 ? List.of(ghostMid(t)) : List.of(), Set.of()));
     }
 
     /** Where "sorry" and "delicious" are filmed from: in front of his face as he leans out of his window, looking back at the porkchop. */

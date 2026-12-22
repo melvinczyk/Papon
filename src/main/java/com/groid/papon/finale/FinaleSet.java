@@ -36,7 +36,7 @@ public final class FinaleSet {
         static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, PaponMod.id("finale"));
     }
     /** Bumped whenever the build below changes. */
-    private static final int VERSION = 7;
+    private static final int VERSION = 8;
 
     /** The truck template's origin (its window then faces south, at x 4.5, z 7). */
     public static final BlockPos TRUCK = new BlockPos(0, 64, 0);
@@ -220,6 +220,8 @@ public final class FinaleSet {
         l.add(new Piece("minecraft:red_wool", -4, y, STAGE_Z, -3, y + 13, STAGE_Z));
         l.add(new Piece("minecraft:red_wool", BACK_X - 1, y, STAGE_Z, BACK_X - 1, y + 13, STAGE_Z));
         l.add(new Piece("minecraft:red_wool", -4, y + 12, STAGE_Z, BACK_X - 1, y + 13, STAGE_Z));
+        // the drums' riser
+        l.add(new Piece("minecraft:black_concrete", 11, y + 2, 605, 15, y + 2, 608));
         // backstage: its wall beside the stage, the BAND ONLY door in it (a gap two wide, three high), lit inside
         l.add(new Piece("minecraft:polished_blackstone_bricks", BACK_X, y, BACK_Z, BACK_X, y + 11, z1));
         l.add(new Piece("minecraft:polished_blackstone_bricks", BACK_X + 1, y, BACK_Z, 33, y + 11, BACK_Z));

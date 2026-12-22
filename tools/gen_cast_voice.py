@@ -28,6 +28,19 @@ LINES = {
     'ignis_changed': ('ignis', "You haven't changed, have you?",
                       'Speak as an old king of fire greeting a former enemy at a bar: vast, deep and slow, but warm and amused, a low chuckle '
                       'behind the words, no menace at all, the last words a fond, rising question.', ('b_idle2', 'death_quiet', 'b_kill3')),
+    'ignis_laugh': ('ignis', 'Ha! Ha, ha, ha, ha!',
+                    'Laugh out loud as a huge old king of fire at a bar with an old friend: a deep, booming, delighted belly laugh, warm, rolling '
+                    'on and on, no menace.', ('b_idle2', 'b_kill3', 'b_kill1')),
+    'helvar_noted': ('helvar', 'Noted.', 'Say it as a grave, precise clerk who has just won an arm wrestle and is writing it down: flat, dry, '
+                     'satisfied, no emotion at all.', ('hold', 'entered', 'farmer')),
+    'helvar_again': ('helvar', 'Not these two again.', 'Say it as a grave, tired clerk whose evening has been interrupted: flat, weary, '
+                     'unimpressed, slow, a sigh in the voice.', ('hold', 'entered', 'farmer')),
+    'helvar_paid': ('helvar', 'Paid in full.', 'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he '
+                    'would never admit to.', ('hold', 'entered', 'farmer')),
+    'harbinger_smile': ('harbinger', 'Hold still. Smile.', 'A war machine taking a photograph: flat, metallic, commanding, two short orders.',
+                        ('scan', 'threat', 'annihilate')),
+    'obliterator_ready': ('obliterator', 'Ready or not. Here I come.', 'A vast machine playing hide and seek with complete seriousness: slow, deep, '
+                          'cold, each word a verdict.', ('free_see', 'free_mark', 'door_doom')),
 }
 
 
@@ -85,6 +98,9 @@ def build(names, G):
         for k, t in enumerate(json.load(open(os.path.join(CACHE, n, 'takes.json')))):
             y, sr = sf.read(os.path.join(CACHE, n, '%d.wav' % k), dtype='float32')
             heard = G.norm_words(t['heard'])[:len(want)]
+            if n.endswith('_laugh'):                              # a laugh has no words to match: every "ha" heard, up to the pad's "hmm"
+                heard = [w for w in G.norm_words(t['heard']) if w in ('ha', 'haha', 'ah')]
+                want = heard if len(heard) >= 3 else ['ha'] * 3
             cut = G.cut_pad(y, sr, t['words'], len(want))
             good = heard == want and cut is not None
             print('%s %d sim %.3f conf %.2f %s | %s' % (n, k, t['sim'] or 0, t['conf'], 'ok' if good else 'cut' if heard == want else 'words', t['heard']))

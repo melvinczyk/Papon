@@ -1591,7 +1591,111 @@ def g_sneak():
     return a
 
 
-ACT4 = [g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
+def g_greet():
+    """GREET1-4..GREET2-34 (3.4 s): working the room: one hand up and round at everybody (0.2), a sweeping bow with the other folded across him
+    (1.0-1.7), up again, both hands patting the air: please, please, stay as you are."""
+    a = ghost('g_greet', 3.4, 'hold', [(0, FOLD, None), (0.3, HALF, 'easeOutBack'), (1.2, FOLD, 'easeInOutSine'), (1.9, HALF, 'easeOutBack'), (3.4, HALF, None)], lively=1.2)
+    a.rot('arm_r', [(0, [-70, -20, 30]), (0.25, [-164, 0, 30], 'easeOutBack'), (0.42, [-160, 0, 6]), (0.6, [-164, 0, 40]), (0.78, [-160, 0, 8]), (1.2, [-70, -40, 10], 'easeInOutSine'), (1.7, [-70, -44, 10]),
+                    (2.05, [-104, 0, 34], 'easeOutBack')] + wave(2.3, 3.2, 0.22, [-88, 0, 34], [-106, 0, 34]) + [(3.4, [-92, 0, 30])], 'lin')
+    a.rot('arm_l', [(0, [30, -30, -14]), (0.9, [30, -30, -14]), (1.3, [40, -20, -44], 'easeInOutSine'), (1.7, [40, -20, -44]), (2.1, [-104, 0, -34], 'easeOutBack')]
+          + wave(2.4, 3.2, 0.22, [-88, 0, -34], [-106, 0, -34]) + [(3.4, [-92, 0, -30])], 'lin')
+    a.rot('torso', [(0, [-6, 0, 0]), (0.25, [-10, 16, 0], 'easeOutBack'), (0.8, [-8, -16, 0], 'easeInOutSine'), (1.35, [40, -6, 0], 'easeInOutSine'), (1.7, [42, -6, 0]), (2.05, [-12, 0, 0], 'easeOutBack'),
+                    (2.7, [-6, 12, 0], 'easeInOutSine'), (3.4, [-6, -10, 0], 'easeInOutSine')], 'lin')
+    a.scale('body', [(0, [1.02, 1.05, 1.02]), (1.35, [1.05, 0.94, 1.05], 'easeInOutSine'), (2.05, [1.04, 1.09, 1.04], 'easeOutBack'), (3.4, [1.02, 1.05, 1.02])], 'lin')
+    return a
+
+
+def g_little():
+    """GREET3-4..MICCALL (4.8 s), FORME-4 (2 s): bent right down to someone very small, a hand to his heart, the other held out to them; a tilt
+    of the head."""
+    a = ghost('g_little', 4.8, 'hold', [(0, FOLD, None), (0.6, DROOP, 'easeInOutSine'), (4.8, DROOP, None)], lively=0.9)
+    a.rot('torso', [(0, [-6, 0, 0]), (0.5, [28, 0, 0], 'easeInOutSine'), (1.5, [30, 4, 7], 'easeInOutSine'), (2.7, [26, -4, -6], 'easeInOutSine'), (3.6, [32, 0, 5], 'easeInOutSine'), (4.8, [26, 0, 0], 'easeInOutSine')], 'lin')
+    a.rot('arm_r', [(0, [-70, -20, 30]), (0.6, [-74, 58, 0], 'easeOutBack'), (2.4, [-70, 56, 0]), (3.0, [-84, 0, 6], 'easeInOutSine'), (3.25, [-96, 0, 6], 'easeOutQuad'), (3.5, [-84, 0, 6]), (4.8, [-80, 0, 8])], 'lin')
+    a.rot('arm_l', [(0, [30, -30, -14]), (0.8, [-58, 0, -30], 'easeInOutSine'), (2.0, [-64, 0, -36]), (3.2, [-50, 0, -26], 'easeInOutSine'), (4.8, [-54, 0, -30])], 'lin')
+    a.scale('body', [(0, [1.02, 1.05, 1.02]), (0.6, [1.04, 0.95, 1.04], 'easeInOutSine'), (4.8, [1, 1, 1], 'easeInOutSine')], 'lin')
+    return a
+
+
+def g_ring():
+    """2.6 s loop, a beat of the song a quarter. The ringmaster at the microphone: one hand on the stand, the other sweeping the house: out, up,
+    round, a fist on the big words; leaning over it, rearing back."""
+    a = ghost('g_ring', 2.6, True, [(0, HALF, None), (1.3, SPREAD, 'easeInOutSine'), (2.6, HALF, 'easeInOutSine')], lively=1.2)
+    a.rot('arm_r', [(0, [-150, 0, 40]), (0.65, [-96, 0, 74], 'easeOutBack'), (1.3, [-164, 0, 26], 'easeOutBack'), (1.95, [-104, -36, 10], 'easeOutBack'), (2.6, [-150, 0, 40], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-78, 10, -6]), (0.65, [-82, 14, -6]), (1.3, [-74, 8, -6]), (1.95, [-84, 14, -6]), (2.6, [-78, 10, -6])])
+    a.rot('torso', [(0, [-10, -8, 0]), (0.65, [10, 14, 3], 'easeOutBack'), (1.3, [-14, -6, -3], 'easeOutBack'), (1.95, [14, -14, 3], 'easeOutBack'), (2.6, [-10, -8, 0], 'easeInOutSine')], 'lin')
+    a.scale('body', [(0, [1.03, 1.07, 1.03]), (0.65, [1.0, 1.0, 1.0]), (1.3, [1.05, 1.1, 1.05], 'easeOutBack'), (1.95, [1.01, 0.98, 1.01]), (2.6, [1.03, 1.07, 1.03])])
+    return a
+
+
+def g_card():
+    """CARD4+2..ANN_NOT (2.2 s, held): the card taken (0.3), brought up under his nose; in, closer; turned over; turned back."""
+    a = ghost('g_card', 2.2, 'hold', [(0, HALF, None), (0.4, FOLD, 'easeInOutSine'), (2.2, DROOP, 'easeInOutSine')], lively=0.6)
+    a.rot('arm_r', [(0, [-60, 0, 50]), (0.3, [-70, 20, 0], 'easeOutBack'), (0.9, [-78, 26, 0], 'easeInOutSine'), (1.35, [-74, 20, 26], 'easeInOutSine'), (1.7, [-78, 26, 0], 'easeInOutSine'), (2.2, [-76, 26, 0])], 'lin')
+    a.rot('arm_l', [(0, [-60, 0, -30]), (0.5, [-70, -24, 0], 'easeInOutSine'), (1.1, [-76, -26, 0]), (2.2, [-74, -26, 0])], 'lin')
+    a.rot('torso', [(0, [-8, 0, 0]), (0.45, [6, 0, 0], 'easeInOutSine'), (1.1, [18, 0, 0], 'easeInOutSine'), (1.5, [20, 0, 9], 'easeInOutSine'), (2.2, [16, 0, -3], 'easeInOutSine')], 'lin')
+    a.scale('body', [(0, [1.02, 1.05, 1.02]), (1.1, [1, 0.97, 1]), (2.2, [1.03, 0.94, 1.03], 'easeInOutSine')], 'lin')
+    return a
+
+
+def g_mc():
+    """ANN_X-4..IN_X-4 (4.6 s): the build-up: low and close, a hand by his mouth as if to tell them a secret; rising with it, the arm winding
+    back behind him."""
+    a = ghost('g_mc', 4.6, 'hold', [(0, FOLD, None), (2.6, FOLD, None), (4.6, HALF, 'easeInOutSine')], lively=1.1)
+    a.rot('arm_r', [(0, [-60, 0, 30]), (0.4, [-108, -44, 0], 'easeOutBack'), (1.5, [-104, -40, 0]), (2.1, [-70, 0, 62], 'easeInOutSine'), (2.7, [-84, 0, 50], 'easeOutBack'), (3.4, [-60, 0, 66], 'easeInOutSine'), (4.6, [24, 0, 62], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-40, 0, -20]), (0.4, [20, -30, -20], 'easeInOutSine'), (2.0, [-60, 0, -50], 'easeInOutSine'), (2.7, [-86, 0, -60], 'easeOutBack'), (3.5, [-70, 0, -40], 'easeInOutSine'), (4.6, [-96, 0, -20], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.4, [22, -10, 0], 'easeInOutSine'), (1.5, [20, 10, 0], 'easeInOutSine'), (2.7, [6, -8, 0], 'easeInOutSine'), (4.6, [-12, 26, 0], 'easeInOutSine')], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.4, [1.03, 0.94, 1.03], 'easeInOutSine'), (2.7, [1.02, 1.03, 1.02]), (4.6, [1.05, 1.1, 1.05], 'easeInOutSine')], 'lin')
+    return a
+
+
+def g_fling():
+    """IN_X-4 (2.4 s, held): the name: the arm comes round and flung at them (0.12), everything after it; held, shaking; a fist up."""
+    a = ghost('g_fling', 2.4, 'hold', [(0, HALF, None), (0.2, SPREAD, 'easeOutExpo'), (2.4, SPREAD, None)], lively=1.5)
+    a.rot('arm_r', [(0, [24, 0, 62]), (0.16, [-98, 0, 46], 'easeOutExpo')] + shake(0.3, 0.9, [-96, 0, 46], [3, 0, 2]) + [(1.3, [-170, 0, 20], 'easeOutBack'), (1.55, [-150, 0, 20]), (1.8, [-172, 0, 20]), (2.4, [-164, 0, 20])], 'lin')
+    a.rot('arm_l', [(0, [-96, 0, -20]), (0.16, [16, 0, -56], 'easeOutExpo'), (1.2, [12, 0, -50]), (1.5, [-150, 0, -30], 'easeOutBack'), (2.4, [-150, 0, -30])], 'lin')
+    a.rot('torso', [(0, [-12, 26, 0]), (0.16, [16, -24, 0], 'easeOutExpo'), (0.9, [12, -22, 0]), (1.3, [-20, 0, 0], 'easeOutBack'), (2.4, [-16, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.05, 1.1, 1.05]), (0.16, [0.97, 1.05, 0.97], 'easeOutExpo'), (1.3, [1.06, 1.12, 1.06], 'easeOutBack'), (2.4, [1.05, 1.1, 1.05])], 'lin')
+    return a
+
+
+def g_knock():
+    """KNOCK-24..LIMBO-10 (4.6 s): along with the room (knock at 1.4, 1.72, 2.05 s) on the bar's top; pleased; a fourth, for luck, harder
+    (3.0): the fist goes clean through the wood, and him after it to the shoulder; he looks at where his arm was."""
+    k = 1.4
+    a = ghost('g_knock', 4.6, 'hold', [(0, FOLD, None), (3.0, FOLD, None), (3.15, SPREAD, 'easeOutExpo'), (4.6, HALF, 'easeInOutSine')], lively=1.2)
+    a.rot('arm_r', [(0, [-60, 0, 20]), (0.9, [-128, 0, 10], 'easeInOutSine')] + [q for i in range(3) for q in ((round(k + 0.325 * i, 3), [-66, 0, 4], 'easeInQuad'), (round(k + 0.325 * i + 0.16, 3), [-100, 0, 6], 'easeOutQuad'))]
+          + [(2.75, [-158, 0, 16], 'easeInOutSine'), (3.02, [-40, 0, 4], 'easeInQuad'), (3.9, [-34, 0, 4]), (4.6, [-34, 0, 4])], 'lin')
+    a.rot('arm_l', [(0, [-40, 0, -20]), (2.7, [-46, 0, -24]), (3.1, [-120, 0, -60], 'easeOutBack'), (4.6, [-96, 0, -50], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.9, [-8, 0, 0], 'easeInOutSine')] + [q for i in range(3) for q in ((round(k + 0.325 * i, 3), [12, 0, 0], 'easeInQuad'), (round(k + 0.325 * i + 0.16, 3), [2, 0, 0], 'easeOutQuad'))]
+          + [(2.75, [-16, 0, 0], 'easeInOutSine'), (3.02, [34, 0, 10], 'easeInQuad'), (3.4, [40, 0, 14]), (4.6, [34, 0, 12], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (2.9, [0, 0, 0]), (3.05, [0, -3, -1], 'easeInQuad'), (4.6, [0, -3, -1])], 'lin')
+    return a
+
+
+def g_backup():
+    """2.6 s loop (four taps of the song): the backup singer: step, sway, a hand out along the line; the other way; a turn of both wrists; the fist
+    pulled down."""
+    a = ghost('g_backup', 2.6, True, [(0, HALF, None), (1.3, FOLD, 'easeInOutSine'), (2.6, HALF, 'easeInOutSine')], lively=1.3)
+    q = 0.65
+    a.rot('arm_r', [(0, [-84, 0, 60]), (q, [-84, -30, 10], 'easeOutBack'), (2 * q, [-150, 0, 36], 'easeOutBack'), (3 * q, [-70, -44, 0], 'easeOutBack'), (4 * q, [-84, 0, 60], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-84, 30, -10]), (q, [-84, 0, -60], 'easeOutBack'), (2 * q, [-70, 40, 0], 'easeOutBack'), (3 * q, [-150, 0, -36], 'easeOutBack'), (4 * q, [-84, 30, -10], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [0, 16, 12]), (q, [0, -16, -12], 'easeInOutSine'), (2 * q, [-8, 14, 12], 'easeInOutSine'), (3 * q, [-8, -14, -12], 'easeInOutSine'), (4 * q, [0, 16, 12], 'easeInOutSine')], 'lin')
+    a.scale('body', [(round(i * q / 2, 3), [1.0, 1.05, 1.0] if i % 2 == 0 else [1.04, 0.96, 1.04]) for i in range(9)])
+    return a
+
+
+def g_salsa():
+    """2.6 s loop (four taps): dancing with somebody: hips one way and the other, a hand held up for hers, the other at her back; low, high."""
+    a = ghost('g_salsa', 2.6, True, [(0, HALF, None), (1.3, SPREAD, 'easeInOutSine'), (2.6, HALF, 'easeInOutSine')], lively=1.5)
+    q = 0.65
+    a.rot('arm_r', [(0, [-90, 0, 14]), (q, [-104, 0, 24]), (2 * q, [-150, 0, 20], 'easeOutBack'), (3 * q, [-110, 0, 10]), (4 * q, [-90, 0, 14])], 'lin')
+    a.rot('arm_l', [(0, [-70, 20, 0]), (q, [-76, 0, -20]), (2 * q, [-60, 0, -46], 'easeOutBack'), (3 * q, [-80, 10, -10]), (4 * q, [-70, 20, 0])], 'lin')
+    a.rot('torso', [(0, [-4, 10, 16]), (q, [-4, -12, -16], 'easeInOutSine'), (2 * q, [-14, 12, 14], 'easeInOutSine'), (3 * q, [4, -12, -16], 'easeInOutSine'), (4 * q, [-4, 10, 16], 'easeInOutSine')], 'lin')
+    a.scale('body', [(round(i * q / 2, 3), [1.0, 1.07, 1.0] if i % 2 == 0 else [1.05, 0.94, 1.05]) for i in range(9)])
+    return a
+
+
+ACT4 = [g_greet, g_little, g_ring, g_card, g_mc, g_fling, g_knock, g_backup, g_salsa, g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
         g_amazed, g_grin, g_notable, g_clink, g_listen, g_holddrink]
 
 
