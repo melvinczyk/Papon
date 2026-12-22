@@ -46,7 +46,7 @@ LINES = {
     'enforcer_yeah': ('hadean', 'Yeah.',
         'Say it as a gigantic guard at a support group, finally admitting it: low, small, sad, a sigh in it.'),
     'harbinger_laser': ('harbinger', 'Nice laser.',
-        '[[rate 150]] Nice [[slnc 40]] laser.'),
+        '[[rate 130]] [[emph +]] nice laser.'),
     'obliterator_bombs': ('obliterator', 'Thank you. Cool bombs.',
         'Completely sincere: a flat, courteous thank you, a pause, then a compliment from one machine to another.'),
     'harbinger_cup': ('harbinger', 'That IS impressive.',
@@ -78,12 +78,14 @@ LINES = {
     'helvar_paid': ('helvar', 'Paid in full.',
         'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he would never admit to.'),
     'harbinger_smile': ('harbinger', 'Hold still. Smile.',
-        '[[rate 185]] Hold still. [[slnc 300]] Smile.'),
+        '[[rate 170]] [[emph +]] Hold. [[slnc 60]] Still. [[slnc 300]] Smile.'),
 }
 # the bubble's text where it is not the line's
 SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.', 'azazel_like': 'I actually like this song.'}
 # takes chosen over the automatic pick: line -> take
-PICKED = {}
+PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
+# (line, take): where it is cut, in seconds, when Whisper's word times are too far off to find the quiet before the pad
+CUT = {('helvar_apology', 6): 2.30}
 # what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
 SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!'}
 # each voice's speaking pitch (Hz, the median of its references): a take pitched well over it is another man
@@ -305,7 +307,10 @@ def best_take(n, G):
                 heard.append(w)
             want = heard if ''.join(heard).count('ha') >= 3 else ['ha'] * 3
         cut, how = G.cut_pad(y, sr, t['words'], len(want)), 'ok'
-        if cut is None:
+        if (n, k) in CUT:
+            cut, how = y[:int(CUT[n, k] * sr)].copy(), 'hand'
+            cut[-int(0.06 * sr):] *= np.linspace(1, 0, int(0.06 * sr)) ** 2
+        elif cut is None:
             cut, how = rung(y, sr, t['words'], len(want)), 'rung'
         good = heard == want and cut is not None
         if good and 'hz' not in t:

@@ -1023,7 +1023,9 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
-          'finale_ann_night': 0,       # low and level, falling on "night"; the others are breathed or turn it into a question
+          # (2026-12-22) the held "nocheees" climbs furthest; his voice cracks up on "me"; level and voiced, falling on "night" (others are
+          # breathed, or turn it into a question); lowest on "all too familiar with", highest on the name; the name shouted, not asked
+          'finale_greet1': 4, 'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7, 'finale_ann_melvin': 3,
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
@@ -1672,7 +1674,7 @@ def build(meta, only=None):
         data['lines'][line] = {'len': round(len(y) / sr, 3), 'mood': mood, 'mouth': mouth,
                                'env': [round(float(v), 3) for v in env], 'pitch': [round(float(v), 2) for v in pitch],
                                'accent': [round(float(v), 3) for v in acc]}
-        e = info['takes'][k]['expr2']
+        e = info['takes'][k].get('expr2') or expressiveness(y, sr)          # (a PICKED take was not measured)
         report.append('%-10s %5.2fs take %d  range %4.1f dyn %4.1f pauses %d bright %4d%s | %s' % (
             line, len(y) / sr, k, e['range'], e['dyn'], e['pauses'], e['bright'], '  CLIPPED' if key[0] else '', info['takes'][k]['heard']))
     json.dump(meta, open(meta_path(), 'w'), indent=1)          # with the expressiveness, for next time
