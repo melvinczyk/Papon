@@ -475,8 +475,8 @@ public final class Room {
                 // the players that weren't there as the main focus": they are in the last row, Ghosts)
                 {"ignis", 8.9, 0.1, 602.9, 172}, {"enforcer", 17.4, 0, 602.0, 186}, {"orion", 19.1, 0.1, 602.7, 190},
                 {"golem", 9.4, 2.9, 607.4, 174}, {"minoshroom", 10.7, 1.3, 604.4, 176}, {"lich", 18.35, 1.3, 604.6, 183}, {"naga", 20.7, 0.5, 604.4, 184}, {"alphayeti", 20.9, 2.0, 606.6, 190}, {"queen", 6.7, 0.3, 602.6, 168}, {"helvar", 16.9, 1.25, 604.6, 180},
-                {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 5.7, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
-                {"wither", 10.9, 4.6, 608.6, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 8.9, 3.1, 605.5, 172},
+                {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 4.9, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
+                {"wither", 10.9, 4.2, 608.2, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 8.9, 3.1, 605.5, 172},
                 // and whoever still fits
                 {"girl1", 21.1, 0, 601.6, 192}, {"girl2", 22.0, 0, 601.9, 194}, {"trumpeter", 5.4, 0, 602.4, 162}, {"trombone", 23.0, 0, 602.3, 196}, {"knight", 23.4, 0.8, 604.0, 196}, {"scylla", 3.2, 0.8, 603.4, 160}, {"maledictus", 0.0, 0.8, 605.4, 160},
                 {"demonlord", 26.2, 1.7, 606.7, 196}, {"nameless", 25.0, 0.8, 604.6, 197}, {"annihilator", 26.9, 0.8, 604.6, 200}, {"immortal", 1.0, 0.8, 603.0, 158}, {"mutant", -2.2, 0.8, 603.0, 158}, {"paimon", 24.2, 1.7, 608.6, 192}};
@@ -789,7 +789,7 @@ public final class Room {
                 new S(ATBAR4 - 2, f(23.3, 572.6), 180, "atbar"), new S(DAP - 2, pit, ""), new S(SONG, pit, "headbang")));
         // ---- who was his guard in there, and has not been told: his axe comes down on his right
         S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, f(15.2, 585.0), 0, "block").moved(FLOOR4 + 12);
-        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> by(t, post, new S(GUARD4 - 2, f(20.0, 572.9), 180, "guard"), new S(GUARD4 + 18, f(20.0, 572.9), 180, "block"), new S(PUNCH4 - 2, f(22.9, 587.9), 180, "guard"), new S(PUNCH4 + 12, f(22.9, 587.9), 180, "block"),
+        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> by(t, post, new S(GUARD4 - 2, f(20.6, 572.9), 180, "guard"), new S(GUARD4 + 18, f(20.6, 572.9), 180, "block"), new S(PUNCH4 - 2, f(22.9, 587.9), 180, "guard"), new S(PUNCH4 + 12, f(22.9, 587.9), 180, "block"),
                 new S(FLOOR4 - 2, stands.at, 0, "guard"), new S(FLOOR4 + 12, stands, "block"), new S(PRISON - 6, stands.at, 78, "stare"), new S(THINKS4, stands.at, 78, "thinks"),
                 new S(ATBAR4 - 2, f(20.6, 572.9), 180, "guard"), new S(ATBAR4 + 16, f(20.6, 572.9), 180, "block"), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard")));
         add("sneak", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(ATBAR4 - 2, new Vec3(25.0, Y + 0.55, 571.7), 118, "sneakdrink"), new S(DAP - 2)));
