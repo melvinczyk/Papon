@@ -230,7 +230,7 @@ final class ShowCamera {
         // the card. His night: read, line by line
         add(CARD4 + 19, "card", Size.CLOSE, (c, k, t) -> Cam.look(v(15.8, 4.45, 599.6), v(13.45, 3.3, 602.7), 38F), t -> List.of(ghost(t)));
         // out of his eyes: what it says
-        add(CARD4 + 50, "reads", Size.INSERT, (c, k, t) -> Cam.look(v(13.5, 4.62, 602.34), v(13.5, 3.15, 602.02), 52F), t -> List.of());
+        add(CARD4 + 50, "reads", Size.INSERT, (c, k, t) -> Cam.look(v(13.5, 4.62, 602.18), v(13.5, 3.15, 602.02), 52F), t -> List.of());
         // he stops. Again, closer
         add(CARD4 + 110, "again4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.0, 4.2, 599.0), v(13.4, 3.4, 602.7), 38F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
         // turned over; and is there somebody behind him? "...It's not ME?"

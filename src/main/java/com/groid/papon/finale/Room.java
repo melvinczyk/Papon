@@ -103,7 +103,7 @@ public final class Room {
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
         // (while he reads: let down to his mouth, the stand off to one side and its boom in from there: the card is before his chest, and neither goes through the other)
-        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), 115, 0, 0, 0.75);
+        if (t >= cut(ANN_ONE - 6) && t < cut(DIM + 2)) prop(out, "mic", new Vec3(12.86, Y + 2, 602.0), -115, 0, 0, 0.75);
         else prop(out, "mic", MIC, 180, 0, 0, 1);
         // his own, for the introductions
         if (t >= DIM + 2 && t < SONG) prop(out, "mic", HIS_MIC, 160, 0, 0, 1);
