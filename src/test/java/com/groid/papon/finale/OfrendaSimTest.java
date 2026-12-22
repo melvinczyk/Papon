@@ -1096,6 +1096,12 @@ class OfrendaSimTest {
         return a;
     }
 
+    static JsonArray pictures(List<OfrendaFx.Picture> l) {
+        JsonArray a = new JsonArray();
+        for (OfrendaFx.Picture p : l) { JsonObject o = new JsonObject(); o.addProperty("texture", p.texture()); o.add("at", rows(List.of(p.at())).get(0)); a.add(o); }
+        return a;
+    }
+
     static JsonArray rows(List<float[]> l) {
         JsonArray a = new JsonArray();
         for (float[] r : l) {
@@ -1214,6 +1220,7 @@ class OfrendaSimTest {
             if (a.pitch() != 0) x.addProperty("pitch", r4(a.pitch()));
             if (a.roll() != 0) x.addProperty("roll", r4(a.roll()));
             x.addProperty("size", r4(k));
+            if (Show.own(w.name(), h)) x.addProperty("own", true);
             if (w.id().equals("papon:finale_mourner")) x.add("face", face(OfrendaFace.guest(w.name(), a, h)));
             ro.add(w.name(), x);
         }
@@ -1262,11 +1269,13 @@ class OfrendaSimTest {
             for (float f : Show.wash(h)) li.add(r4(f));
             if (Show.dark(h)) for (float f : Show.glow(new Vec3(13, 200, 600), h)) li.add(r4(f));
         }
+        float gone = h > SLASH4 - 11 && h < SLASH4 + 24 ? Show.stroke(h) : 1;
+        if (gone < 1) for (int i = 0; i < 6; i++) { float v = i < 3 ? gone : 1; if (i < li.size()) li.set(i, new com.google.gson.JsonPrimitive(li.get(i).getAsFloat() * v)); else li.add(v); }
         o.add("light", li);
         JsonArray keys = new JsonArray();
         for (Show.Key k : Show.KEYS) if (h >= k.from() && h < k.to()) {
             JsonArray a = new JsonArray();
-            for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0], k.rgb()[1], k.rgb()[2]}) a.add(r4(v));
+            for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0] * (gone < 1 && h < DIM ? 0 : gone), k.rgb()[1] * (gone < 1 && h < DIM ? 0 : gone), k.rgb()[2] * (gone < 1 && h < DIM ? 0 : gone)}) a.add(r4(v));
             keys.add(a);
         }
         if (!keys.isEmpty()) o.add("keys", keys);
@@ -1314,6 +1323,7 @@ class OfrendaSimTest {
         JsonObject fo = new JsonObject();
         fo.add("quads", rows(fx.quads()));
         fo.add("glows", rows(fx.glows()));
+        if (!fx.pictures().isEmpty()) fo.add("pictures", pictures(fx.pictures()));
         o.add("fx", fo);
         return o;
     }
@@ -1469,6 +1479,7 @@ class OfrendaSimTest {
         JsonObject fo = new JsonObject();
         fo.add("quads", rows(fx.quads()));
         fo.add("glows", rows(fx.glows()));
+        if (!fx.pictures().isEmpty()) fo.add("pictures", pictures(fx.pictures()));
         o.add("fx", fo);
         o.addProperty("flagDown", OfrendaBlocking.flagDropped(t));
         o.addProperty("plate", t >= PLATE_DOWN);

@@ -164,7 +164,9 @@ final class ShowCamera {
         // stopped dead in a row before everybody
         add(COAT, "theyall", Size.FULL, (c, k, t) -> live(13.9, 2.75 + Y, 576.6, v(13.55, 2.95, 572.7), 28F, k, t), t -> t < COAT - 8 ? wisps(t) : List.of());
         // the coat check: he hands it all in. And in the mirror
-        add(MIRROR4, "coats", Size.MEDIUM, (c, k, t) -> live(5.6, 2.3 + Y, 569.7, v(0.8, 1.75, 569.35), 41F, k, t), t -> List.of(one("coatkobold", t, 0.7)));
+        add(HANDED - 2, "coats", Size.MEDIUM, (c, k, t) -> live(5.6, 2.3 + Y, 569.7, v(0.8, 1.75, 569.35), 41F, k, t), t -> List.of(one("coatkobold", t, 0.7)));
+        // (over the counter, from beside the kobold: from the side his own shoulder is in front of all of it)
+        add(MIRROR4, "puton4", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(2.6, 2.9, 567.7), v(0.8, 2.25, 570.4), 60F), 0.15 * Cam.ease(k)), t -> List.of(one("beheaded", t, 0.75)));
         add(SEAT, "mirror4", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(7.9, 2.75, 569.7), v(3.1, 2.55, 569.7), 50F), 0.25 * Cam.ease(k)), t -> List.of(one("beheaded", t, 0.75)));
         // a table for two, and one at it: "Is this seat taken?"
         add(APOLOGY - 6, "seat", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(1.5, 2.8, 577.2), v(6.5, 1.95, 574.1), 54F), 0.5 * Cam.ease(k)), t -> t < SEAT + 34 ? List.of(one("helvar", t, 0.6)) : List.of(one("helvar", t, 0.6), one("orion", t, 0.42)));

@@ -107,7 +107,7 @@ public final class LineCast {
             if (w.name().equals("ignis") && rigged && com.groid.papon.finale.Show.ignisRig(time)) continue;
             // the horn section is ours too (finale/Horns)
             if (a.anim().equals("horn")) continue;
-            lit(a.at(), time, buffers);
+            lit(com.groid.papon.finale.Show.own(w.name(), time) ? null : a.at(), time, buffers);
             boolean pack = pack(e);
             String clip = a.anim().isEmpty() ? "idle" : a.anim();
             float into = Math.max(0, time - a.since());

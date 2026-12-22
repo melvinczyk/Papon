@@ -44,6 +44,11 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - *"why is he shooting his axe, it doesn't make sense"*: the axe was held level over Maledictus, pointing at nothing. Now `Room.behind` puts Aptrgangr a step behind him and `MobParty.chop` lands between him and the thing (`AXE1..4`), always seen from his left. Maledictus has no weapons and half his wings in it (`offduty`): they hid everything.
 - `S.moved(t)` also moves when somebody gets there; `S.since(t)` only when the clip starts. `live(...)` picks its side by where the eye is: never give it a moving eye. A recording needs the display awake (`caffeinate -d -u -t 100 &` first, or the client hangs on "Failed to find a primary monitor").
 
+**Two more (2026-12-22), answered** (`build/finale/act4_draft7_knights.mp4`, `coats`..`mirror4` and `cake`..`serve` only):
+- *"use the mods own sounds and have the actual textures and slash for when it slashes"*: the Roaring Knight plays his mod's `slash_prepare` and `slash` (`MobParty` "coil", "cut"); `OfrendaFx.stroke` draws his mod's red line (`slash.geo`, "west_east"), crescent (`particle/slash_1..6`) and squares (`charge_1..3`) by `OfrendaFx.Picture`: a texture read out of the mod at run time, nothing copied, nothing drawn without it. Sounds `roaring:entity.knight.*`. The simulator now exports the dark of the stroke (it never had), and `Show.own` keeps him bright in it.
+- *"fix the placement of the pumpkin head and animation on the headless knight"*: the recorder writes where his neck and fists are in every clip (`neck.json`) -> `tools/finale_neck.py` -> `finale/NeckAt`; run it after any change to his clips. Helm and pumpkin go by his fists, then by his neck (`Room.coats`). A take of its own for putting it on (`puton4`): from the side his shoulder hid it.
+- In game the show's light only falls on actors and props: the hall's blocks do not go dark yet.
+
 ## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
 
 *"This is a lot better but needs more refining, and we dont want to wait 2 hours for the next render."* Their words, shortened only where nothing is lost; what is being done after the arrow. The notes on draft 2 are under this (done).

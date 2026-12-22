@@ -175,6 +175,9 @@ public final class Show {
     /** Everything goes dark for one stroke of a sword, and comes slowly back: 1, but for then. */
     static float stroke(float t) { return Math.max(0.05F, 1 - ramp(t, SLASH4 - 11, SLASH4 - 5) * (1 - ramp(t, SLASH4 + 12, SLASH4 + 24))); }
 
+    /** Drawn as bright as ever while everything round it is dark: whose stroke it is, black in his white outline. */
+    public static boolean own(String who, float t) { return who.equals("knight") && t > SLASH4 - 11 && t < SLASH4 + 24; }
+
     static float[] keys(Vec3 at, float t) {
         if (t > SLASH4 - 11 && t < SLASH4 + 24) { float[] k = lamps(at, t), out = {k[0] * stroke(t), k[1] * stroke(t), k[2] * stroke(t)}; return out; }
         return lamps(at, t);

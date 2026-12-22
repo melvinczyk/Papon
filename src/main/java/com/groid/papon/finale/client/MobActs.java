@@ -621,6 +621,7 @@ public final class MobActs {
             pose.at(r, into);
             r.write();
             hands = r.hands();
+            seat = r.seat("ghostArmRoot", "upper_body", "fist", "fist7");
         };
         POSED.put(e, r);
         if (e instanceof GeoEntity g) {
@@ -633,6 +634,8 @@ public final class MobActs {
 
     /** Where the hands of the one posed last are (MobRig.hands): for the recording. */
     @Nullable public static float[] hands;
+    /** And the neck and fists of the one without a head (MobRig.seat; tools/finale_neck.py makes finale/NeckAt of them). */
+    @Nullable public static float[] seat;
 
     private static final Map<Entity, MobRig> POSED = new java.util.WeakHashMap<>();
 

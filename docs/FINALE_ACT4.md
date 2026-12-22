@@ -12,7 +12,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 
 1. **The doors burst open**: PAPON *"BUENAS NOCHES!"*, arms out, the roar. *"Listen to them. They LOVE me."* Reverse: every back in the room is turned; the cheer was for the roadie and a mic stand.
 2. The Wisps over his shoulder: *"They ALL came!"* *"Even the scary ones!"* *"ESPECIALLY the scary ones!"* [T]
-   **The coat check.** The Beheaded Knight hands in his head with everybody else's coats, and gets a pumpkin back. He looks at himself in the mirror: better.
+   **The coat check.** The Beheaded Knight hands in his head with everybody else's coats, and gets a pumpkin back. He puts it on the wrong way round, and spins it to the front. He looks at himself in the mirror: better.
 3. **Orion and Helvar.** *"Is this seat taken?"* *"I owe you an apology."* *"You owe me a drink."* Helvar slides him his own.
    He walks round to the chair, pulls it out, sits down, and drinks it.
 4. **The support group.** WITHER *"Did you guys get farmed too?"* *"Yeah."* *"Yeah."* ENFORCER *"...Yeah."* WITHER *"I lasted twenty-four seconds."* They pat his back.
@@ -21,7 +21,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 7. **The machines' table.** HARBINGER *"...Nice laser."* OBLITERATOR *"Thank you. Cool bombs."* NAMELESS GUARDIAN [T] *"I have a cup holder."* HARBINGER *"...That IS impressive."*
 8. **Maledictus is still guarded.** Aptrgangr was his guard in the Frosted Prison and nobody has told him it is over: he marches a step behind him, axe up. Maledictus walks up to the bar and reaches for a drink: the axe comes down over his shoulder, a wall between his hand and the glass. A roast: the axe. A dance: the axe. (The same picture three times, side on.) He turns round: *"The prison is GONE."* Nothing. *"...You don't even get PAID."* The axe comes down to his side, slowly; he looks at the ceiling. Then that picture again, at the bar: Maledictus has his drink, a kobold behind the bar reaches for it: the axe.
    **Two mutant skeletons** (the skeleton, the wither skeleton) square up four blocks apart; one feints, the other feints; they crack up; a stride in, and a firm clasp at arm's length.
-   **The cake.** The Roaring Knight has the knife. Everybody backs away as his sword goes up. Dark; one stroke; silence. The cake falls into eight even slices. Polite applause; a kobold gets a plate.
+   **The cake.** The Roaring Knight has the knife. Everybody backs away as he draws it back. A red line is laid through the cake; dark, but for his outline; one stroke (his own mod's: animation, crescent, line, sounds); silence. The cake falls into eight even slices. Polite applause; a kobold gets a plate.
 
 ## 2. The introductions
 

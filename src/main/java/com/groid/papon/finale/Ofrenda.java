@@ -711,8 +711,8 @@ public final class Ofrenda {
         l.add(new Cue(COAT + 3, "minecraft:block.bell.use", "rope:coatkobold", 0.35F, 2.0F));
         l.add(new Cue(COAT + 14, "minecraft:item.armor.equip_iron", "rope:beheaded", 0.9F, 0.8F));
         for (int i = 0; i < 3; i++) l.add(new Cue(COAT + 32 + i * 5, "minecraft:block.wood.hit", "rope:coatkobold", 0.7F, 0.8F + 0.15F * i));
-        l.add(new Cue(HANDED - 2, "minecraft:block.pumpkin.carve", "rope:beheaded", 0.6F, 0.9F));
-        l.add(new Cue(HANDED + 20, "minecraft:item.armor.equip_leather", "rope:beheaded", 0.9F, 0.7F));
+        l.add(new Cue(HANDED + 16, "minecraft:block.pumpkin.carve", "rope:beheaded", 0.6F, 0.9F));
+        l.add(new Cue(HANDED + 24, "minecraft:item.armor.equip_leather", "rope:beheaded", 0.9F, 0.8F));
         l.add(new Cue(MIRROR4 + 50, "minecraft:entity.player.levelup", "rope:beheaded", 0.3F, 1.5F));
         // his chair: pulled out, sat on; the drink
         l.add(new Cue(TAKESEAT + 17, "minecraft:block.grindstone.use", "rope:orion", 0.35F, 0.7F));
@@ -720,10 +720,13 @@ public final class Ofrenda {
         for (int i = 0; i < 3; i++) l.add(new Cue(SLIDE + 46 + i * 7, "minecraft:entity.generic.drink", "rope:orion", 0.6F, 0.8F));
         l.add(new Cue(SLIDE + 79, "minecraft:block.wood.place", "rope:orion", 0.8F, 1.1F));
         // the cake: the blade, up; everybody out of the way; the dark, one stroke; a second and a half of nothing; eight slices; manners
-        l.add(new Cue(SWORD4 + 4, "minecraft:item.trident.return", "rope:knight", 0.8F, 0.5F));
-        l.add(new Cue(SLASH4 - 10, "minecraft:block.conduit.deactivate", "rope:knight", 0.8F, 0.6F));
-        l.add(new Cue(SLASH4, "minecraft:entity.player.attack.sweep", "rope:knight", 1.0F, 0.5F));
-        l.add(new Cue(SLASH4, "minecraft:item.trident.riptide_3", "rope:knight", 0.8F, 1.2F));
+        // (all his own mod's, when it plays them: his breath, the sword, what gathers in it; the line laid; the stroke, and the lower one under it that the line itself has)
+        l.add(new Cue(CAKE4 + 4, "roaring:entity.knight.breath", "rope:knight", 0.6F, 1.0F));
+        l.add(new Cue(SWORD4, "roaring:entity.knight.draw_sword", "rope:knight", 0.9F, 1.0F));
+        l.add(new Cue(SWORD4 + 12, "roaring:entity.knight.draw_power", "rope:knight", 0.8F, 1.0F));
+        l.add(new Cue(SLASH4 - 20, "roaring:entity.knight.prepare_slash", "rope:knight", 1.0F, 1.0F));
+        l.add(new Cue(SLASH4, "roaring:entity.knight.slash", "rope:knight", 1.0F, 1.0F));
+        l.add(new Cue(SLASH4, "roaring:entity.knight.slash", "rope:knight", 0.7F, 0.65F));
         for (int i = 0; i < 7; i++) l.add(new Cue(FALLS4 + i * 2, "minecraft:block.honey_block.place", "rope:knight", 0.6F, 1.0F + 0.08F * i));
         for (int i = 0; i < 24; i++) l.add(new Cue(FALLS4 + 22 + i * 2, "minecraft:entity.player.attack.weak", i % 2 == 0 ? "rope:guest0" : "rope:guest3", 0.35F, 1.5F + 0.13F * (i * 7 % 5)));
         l.add(new Cue(SERVE4 + 28, "minecraft:entity.experience_orb.pickup", "rope:guest5", 0.4F, 1.4F));

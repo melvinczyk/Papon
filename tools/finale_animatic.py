@@ -1124,6 +1124,12 @@ class Scene:
             self.meshes.setdefault('chest:%.2f' % (k / 100), Real('chest:%.2f' % (k / 100), a))
         if tl.get('skyline'):
             self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
+        # the pictures OfrendaFx.stroke draws, out of the mod they are of
+        self.pictures = {}
+        for n in ['entities/slash'] + ['particle/slash_%d' % i for i in range(1, 7)] + ['particle/charge_%d' % i for i in (1, 2, 3)]:
+            im, _ = Real.picture('roaring:' + n)
+            if im is not None:
+                self.pictures['roaring:textures/%s.png' % n] = (a.add('roaring/' + n, im), im.shape[1], im.shape[0])
         self.used = set()                    # (kind, name) of what the frames drew since it was last emptied (Cuts)
         self.mob_tex = {k: a.add('mob/' + k, Tex.vanilla('assets/minecraft/textures/entity/%s.png' % v)) for k, v in
                         (('creeper', 'creeper/creeper'), ('enderman', 'enderman/enderman'), ('zombie', 'zombie/zombie'), ('slime', 'slime/slime'),
@@ -1410,7 +1416,7 @@ class Scene:
                 if len(mob.at('M')) and not cv.unseen(mob.box(), A):
                     P, UV, tid, C, mode = mob
                     P = (P.reshape(-1, 3) @ A[:3, :3].T + A[:3, 3]).reshape(-1, 4, 3)
-                    cv.quads(P, UV, tid, R.paint_mob(P, C, mode, self.lit(at)), mode)
+                    cv.quads(P, UV, tid, R.paint_mob(P, C, mode, WHITE if x.get('own') else self.lit(at)), mode)
                 continue
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
             walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
@@ -1493,6 +1499,11 @@ class Scene:
                 b = a[a[:, 17] == add]
                 alpha = np.stack([b[:, 15], b[:, 15], b[:, 16], b[:, 16]], -1)
                 cv.quads(b[:, :12].reshape(-1, 4, 3), np.zeros((len(b), 4, 2)), self.white, b[:, 12:15], R.ADD if add else R.BLEND, alpha)
+        for p in f.get('pictures') or []:     # another mod's own: 4 corners, a u v each (OfrendaFx.Picture)
+            tid, w, h = self.pictures.get(p['texture'], (None, 0, 0))
+            if tid is not None:
+                b = np.array(p['at'], float)
+                cv.quads(b[:12].reshape(1, 4, 3), (b[12:].reshape(4, 2) * (w, h))[None], tid, np.ones((1, 3)), R.BLEND, 1.0)
         g = f.get('glows') or []
         if g:
             a = np.array(g, float)

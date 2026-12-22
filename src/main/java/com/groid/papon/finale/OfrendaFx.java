@@ -20,8 +20,12 @@ public final class OfrendaFx {
     /**
      * Quads: four corners (x y z), r g b, the alpha at the first two corners and at the last two, 1 for added light (0: solid paint).
      * Glows: round soft lights facing the eye: x y z, radius, r g b, alpha.
+     * Pictures: another mod's own, full bright, seen from both sides ({@link Picture}).
      */
-    public record Frame(List<float[]> quads, List<float[]> glows) {}
+    public record Frame(List<float[]> quads, List<float[]> glows, List<Picture> pictures) {}
+
+    /** A piece of a texture (a file of a mod's assets) on four corners: x y z each, then u v each (0..1). */
+    public record Picture(String texture, float[] at) {}
 
     private static final float[] BLUE = {0.45F, 0.78F, 1.0F}, PALE = {0.82F, 0.94F, 1.0F}, GOLD = {1.0F, 0.93F, 0.7F};
     /** Marigold petals (two in three), and scraps of papel picado. */
@@ -68,7 +72,65 @@ public final class OfrendaFx {
         if (t >= ROAD - 40) road(q, g, t, eye);
         if (t >= SOULFIRE - 2 && t < OUT4) drinks(q, g, t, eye);
         if (t >= WISPS - 4 && t < END) show(q, g, t, eye);
-        return new Frame(q, g);
+        List<Picture> p = new ArrayList<>();
+        if (t >= SLASH4 - 20 && t < SLASH4 + 16) stroke(p, t, eye);
+        return new Frame(q, g, p);
+    }
+
+    // ------------------------------------------------------------------ Act IV, the Roaring Knight's stroke
+
+    /**
+     * The Roaring Knight's slash as his own mod draws it: the red line laid through what will be cut, turning into place as it thins (its slash.geo and slash.animation, "west_east", twenty ticks
+     * before), the line itself shooting in along it, the black crescent of the sword (its "slash" particle, six pictures) and the white squares that fly off the cut (its "charge").
+     */
+    private static void stroke(List<Picture> out, float t, Vec3 eye) {
+        float s = (t - SLASH4) / 20F + 1;
+        Vec3 mid = Room.CAKE_AT.add(0, Room.CAKE_UP + 0.62, 0);
+        float turn = (float) Math.toRadians(-45 - 135 * out2(s / 0.875F)), laid = (float) Math.sin(Math.min(1, s / 0.9583F) * Math.PI / 2);
+        if (s < 0.9583F) line(out, mid, turn, 0, 25 + 35 * laid, 2.8F * (1 - laid), 3.2F * (1 - laid), 0, 0.1F);
+        if (s >= 0.9583F) {
+            float in = Math.min(1, (s - 0.8333F) / 0.2084F), far = (float) (-333 / 16.0 * (1 - Math.sqrt(1 - (in - 1) * (in - 1))));
+            float w = s < 1 ? 4 * back((s - 0.9583F) / 0.0417F) : s < 1.125F ? 4 : 4 * (1 - out2((s - 1.125F) / 0.5417F));
+            float len = s < 1 ? 16 + 24 * back((s - 0.9583F) / 0.0417F) : s < 1.125F ? 40 + 30 * out2((s - 1) / 0.125F) : 70 - 6.3F * out2((s - 1.125F) / 0.5417F);
+            if (w > 0) line(out, mid, turn, far, len, w, w, 4, 0);
+        }
+        float d = t - SLASH4;
+        if (d < 0) return;
+        // (his particle lives five ticks; here it has nine, to be seen)
+        if (d < 9) board(out, "roaring:textures/particle/slash_" + (1 + Math.min(5, (int) (d / 1.5F))) + ".png", Room.CAKE_AT.add(-0.1, 1.75, 1.1), 2.6, 0.06 * d, eye);
+        for (int i = 0; i < 44 && d < 12; i++) {
+            Vec3 from = mid.add((i - 21.5) * 0.3, 1.2 * (rnd(i, 61) - 0.3), 1.4 * (rnd(i, 62) - 0.5));
+            double go = 1 - Math.pow(0.8, d);
+            board(out, "roaring:textures/particle/charge_" + (1 + Math.min(2, (int) (d / 4))) + ".png", from.add(2 * (rnd(i, 63) - 0.5) * go, 2 * (rnd(i, 64) - 0.2) * go, 2 * (rnd(i, 65) - 0.5) * go), 0.16, 0, eye);
+        }
+    }
+
+    private static float out2(float u) { u = Math.max(0, Math.min(1, u)); return 1 - (1 - u) * (1 - u); }
+
+    private static float back(float u) { float v = u - 1; return 1 + 2.70158F * v * v * v + 1.70158F * v * v; }
+
+    /** The mod's slash box (16 x 2 x 2 pixels of its geo), stretched, turned about the upright, slid along itself; its pixels start at {@code v0} in the picture. */
+    private static void line(List<Picture> out, Vec3 mid, float turn, float slid, float len, float high, float deep, int v0, float inflate) {
+        double x = (0.5 + inflate / 16) * len, y = (1 + inflate) / 16 * high, z = (1 + inflate) / 16 * deep;
+        Vec3 along = new Vec3(Math.cos(turn), 0, -Math.sin(turn)), side = new Vec3(Math.sin(turn), 0, Math.cos(turn)), up = new Vec3(0, y, 0);
+        Vec3 c = mid.add(along.scale(slid)), a = c.subtract(along.scale(x)), b = c.add(along.scale(x)), s = side.scale(z);
+        String tex = "roaring:textures/entities/slash.png";
+        picture(out, tex, a.add(up).subtract(s), b.add(up).subtract(s), b.subtract(up).subtract(s), a.subtract(up).subtract(s), 2, v0 + 2, 18, v0 + 4, 64);
+        picture(out, tex, a.add(up).add(s), b.add(up).add(s), b.subtract(up).add(s), a.subtract(up).add(s), 20, v0 + 2, 36, v0 + 4, 64);
+        picture(out, tex, a.add(up).subtract(s), b.add(up).subtract(s), b.add(up).add(s), a.add(up).add(s), 2, v0, 18, v0 + 2, 64);
+        picture(out, tex, a.subtract(up).subtract(s), b.subtract(up).subtract(s), b.subtract(up).add(s), a.subtract(up).add(s), 18, v0, 34, v0 + 2, 64);
+    }
+
+    /** A whole picture facing the eye, as a particle does. */
+    private static void board(List<Picture> out, String tex, Vec3 at, double half, double roll, Vec3 eye) {
+        Vec3 to = at.subtract(eye).normalize(), r = to.cross(new Vec3(0, 1, 0)).normalize(), u = r.cross(to);
+        Vec3 a = r.scale(Math.cos(roll) * half).add(u.scale(Math.sin(roll) * half)), b = u.scale(Math.cos(roll) * half).subtract(r.scale(Math.sin(roll) * half));
+        picture(out, tex, at.subtract(a).add(b), at.add(a).add(b), at.add(a).subtract(b), at.subtract(a).subtract(b), 0, 0, 1, 1, 1);
+    }
+
+    private static void picture(List<Picture> out, String tex, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u0, float v0, float u1, float v1, float of) {
+        out.add(new Picture(tex, new float[]{(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z, (float) c.x, (float) c.y, (float) c.z, (float) d.x, (float) d.y, (float) d.z,
+                u0 / of, v0 / of, u1 / of, v0 / of, u1 / of, v1 / of, u0 / of, v1 / of}));
     }
 
     // ------------------------------------------------------------------ Act IV, the two drinks

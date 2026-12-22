@@ -212,29 +212,31 @@ public final class Room {
     private static void coats(float t, List<Prop> out) {
         if (t < COAT - 4 || t >= SEAT) return;
         prop(out, "coats", COATS, 0, 0, 0, 1);
-        double u = t - COAT;
-        Vec3 his = COAT_BY.add(0, 1.42, -1.2), its = COATS.add(0, 1.5, -0.35), under = COATS.add(0, 0.7, -0.35);
-        if (u < 34) prop(out, "helm", his.lerp(its, smooth((u - 8) / 9)).lerp(under, smooth((u - 24) / 9)), 180, -14 * smooth((u - 8) / 9), 0, 0.95);
+        boolean mirror = t >= MIRROR4;
+        double u = t - COAT, v = t - HANDED - 2, m = t - MIRROR4;
+        double[] n = mirror ? NeckAt.at("mirror", (float) m) : v >= 0 ? NeckAt.at("puton", (float) v) : NeckAt.at("handover", (float) u);
+        Vec3 on = mirror ? PLEASED : COAT_BY, under = COATS.add(0, 0.7, -0.35), wood = COATS.add(0, 1.19, 0.05), held = ofKnight(on, mirror ? -90 : 180, n[7], n[8], n[9]);
+        if (u < 34) prop(out, "helm", held.lerp(wood.add(0, 0.42, 0), smooth((u - 15) / 4)).lerp(under, smooth((u - 24) / 9)), 180, -14 * smooth((u - 8) / 9), 0, 0.95);
         if (u >= 40) {
-            boolean mirror = t >= MIRROR4 - 2;
-            double on = smooth((t - HANDED - 4) / 15);
-            Vec3 on1 = mirror ? PLEASED : COAT_BY;
-            Vec3 at = under.lerp(its, smooth((u - 40) / 9)).lerp(his, smooth((u - 50) / 10)).add(0, -0.4, 0).lerp(on1.add(mirror ? 0.5 : 0, NECK_UP, mirror ? 0 : -0.5), mirror ? 1 : on);
-            double yaw = 180, roll = 0, nod = 0;
-            if (mirror) {
-                double v = t - MIRROR4, a = smooth((v - 4) / 8) - 2 * smooth((v - 22) / 9) + smooth((v - 40) / 6);
-                // (on his neck, wherever the clip takes it: client/MobParty's "mirror")
-                double turn = Math.toRadians(26 * a), yes = smooth((v - 46) / 5);
-                at = PLEASED.add(0.5 * Math.cos(turn), NECK_UP - 0.09 * Math.abs(a) + 0.07 * yes, -0.5 * Math.sin(turn));
-                yaw = -90 + 32 * a; roll = 9 * a; nod = 10 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 46, MIRROR4 + 52, MIRROR4 + 58, MIRROR4 + 66) * Math.sin((v - 46) * 0.6);
-            }
-            prop(out, "block:minecraft:carved_pumpkin", at, yaw, nod, roll, 0.95);
+            // up onto the counter, its face to him; between his fists; over and on, so the wrong way round; and round. After that it is his head: on his neck wherever that goes, and quicker than the rest of him
+            double worn = mirror ? 1 : smooth((v - 12) / 3), round = mirror ? 1 : smooth((v - 21) / 5) + 0.09 * OfrendaBlocking.Cam01.window((float) v, 23, 26, 26, 30);
+            double a = smooth((m - 2) / 8) - 2 * smooth((m - 20) / 9) + smooth((m - 38) / 6), nod = 9 * OfrendaBlocking.Cam01.window(t, MIRROR4 + 50, MIRROR4 + 54, MIRROR4 + 64, MIRROR4 + 72) * Math.sin((m - 50) * 0.6);
+            Vec3 at = under.lerp(wood, smooth((u - 40) / 8)).lerp(held.add(0, -0.475, 0), smooth((u - 51) / 3)).lerp(ofKnight(on, mirror ? -90 : 180, n[0], n[1] - NECK_IN, n[2]), worn);
+            org.joml.Vector3f e = new org.joml.Quaternionf().rotationY((float) Math.toRadians(mirror ? 90 : -180)).mul(new org.joml.Quaternionf().slerp(new org.joml.Quaternionf((float) n[3], (float) n[4], (float) n[5], (float) n[6]).normalize(), (float) worn))
+                    .rotateY((float) Math.toRadians(180 * round + (mirror ? 12 * a : 0))).rotateX((float) Math.toRadians(mirror ? -nod : 0)).getEulerAnglesYXZ(new org.joml.Vector3f());
+            prop(out, "block:minecraft:carved_pumpkin", at, Math.toDegrees(e.y), Math.toDegrees(e.x), Math.toDegrees(e.z), 0.95);
         }
-        if (t >= MIRROR4 - 2) prop(out, "mirrorframe", MIRROR_AT, -90, 0, 0, 1);
+        if (mirror) prop(out, "mirrorframe", MIRROR_AT, -90, 0, 0, 1);
     }
 
-    /** From the floor to where his head was. */
-    private static final double NECK_UP = 2.27;
+    /** How far a pumpkin goes down over his neck (the model's blocks). */
+    private static final double NECK_IN = 0.26, KNIGHT_K = fit("legendary_monsters:beheaded_knight", 3.0);
+
+    /** A place on the headless knight (NeckAt: his model's blocks, facing +z), standing there, turned that way. */
+    private static Vec3 ofKnight(Vec3 at, float yaw, double x, double y, double z) {
+        double a = Math.toRadians(yaw), s = Math.sin(a), c = Math.cos(a);
+        return at.add(KNIGHT_K * (x * c - z * s), KNIGHT_K * y, KNIGHT_K * (x * s + z * c));
+    }
 
     /** Maledictus, everywhere he goes in it, always side on to the lens and to its left: up to the bar; at somebody's dinner; dancing; at the bar again. */
     public static final Vec3 AT_BAR = f(24.8, 573.75), AT_DINNER = f(15.2, 587.5), AT_DANCE = f(12.6, 585.0), HIS_DRINK = f(24.8, 572.55);
@@ -431,7 +433,7 @@ public final class Room {
     private static void clear(String takes, double x0, double z0, double x1, double z1, String... keep) { for (String k : takes.split(",")) CLEAR.put(k, new Clear(k, x0, z0, x1, z1, java.util.Set.of(keep))); }
 
     static {
-        clear("coats", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
+        clear("coats,puton4", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
         clear("mirror4", 0.9, 567, 9, 573.4, "beheaded", "coatkobold");
         clear("guard1,atbar", 19.7, 567, 29.5, 580, "maledictus", "aptrgangr", "sneak");
         clear("guard2", 9.5, 580, 21.5, 591.5, "maledictus", "aptrgangr");
@@ -822,7 +824,7 @@ public final class Room {
         // (2026-12-22, the user: "I meant the yeti from Block Factory's Boses, and also the sandworm is too small")
         add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 4.6), 0.9, 0.6, 4.6, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 98, ""), new S(PATS4 - 2, YETI_AT, 98, "patback"), new S(PATS4 + 18, YETI_AT, 98, ""), new S(HURL4 + 16, YETI_AT, 98, "laugh"), new S(HOLA)));
         add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 6.6), 0.6, 1.1, 6.6, t -> by(t, new S(SHUT, WORM_AT, 180, ""), new S(CHICKEN4 - 2, WORM_AT, 180, "gulp"), new S(CHICKEN4 + 46, WORM_AT, 180, "stuffed"), new S(HURL4, WORM_AT, 180, "hurl"), new S(HURL4 + 44, WORM_AT, 180, "glum"), new S(HOLA, WORM_AT, 180, "")));
-        add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(22.8, 597.2), 0), new S(CAKE4 - 2, CUTS_AT, 0, ""), new S(SWORD4, CUTS_AT, 0, "raise"), new S(SLASH4 - 1, CUTS_AT, 0, "after"), new S(SERVE4, CUTS_AT, 0, "serve"), new S(MICCALL - 6, f(22.8, 597.2), 0)));
+        add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(22.8, 597.2), 0), new S(CAKE4 - 2, CUTS_AT, 0, ""), new S(SWORD4, CUTS_AT, 0, "coil"), new S(SLASH4, CUTS_AT, 0, "cut"), new S(SLASH4 + 20, CUTS_AT, 0, ""), new S(SERVE4, CUTS_AT, 0, "serve"), new S(MICCALL - 6, f(22.8, 597.2), 0)));
         // ---- a very big machine, at the table; as frightened as anybody in the dark
         S home = new S(DAP, f(27.2, 585.6), 20), at = new S(SCAN - 2, BOMBS_AT, 90, ""), scared = new S(CAVE - 2, f(17.6, 591.6), 0, "");
         add("obliterator", "legendary_monsters:the_obliterator", "minecraft:iron_golem", fit("legendary_monsters:the_obliterator", 3.2), 0.9, 0.6, 3.0, t -> by(t, new S(SHUT, f(27.2, 585.6), 20), at, new S(LASER + 6, at, "lookover"), new S(BOMBS - 2, at, "leanin"),
@@ -891,7 +893,7 @@ public final class Room {
 
     /** The shots it keeps out of: its feet hung into them, or it was over what they are of. */
     private static final java.util.Set<String> NOT_IN = java.util.Set.of("bombs", "ilike", "backs", "oweme", "yeah3", "noidea", "laughing", "hush", "small", "hop", "scoot", "cup", "cupnice", "leaves", "loom", "faceoff", "dap", "waiting", "sob", "missing", "chase", "throw", "holdin", "disgust", "robot", "puzzled", "airguitar", "paid", "hi", "hydra", "sirok",
-            "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance", "coats", "mirror4", "takeseat", "guard1", "guard2", "guard3", "prison", "unpaid", "atbar", "cake", "slices", "serve");
+            "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance", "coats", "puton4", "mirror4", "takeseat", "guard1", "guard2", "guard3", "prison", "unpaid", "atbar", "cake", "slices", "serve");
 
     /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
     private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};

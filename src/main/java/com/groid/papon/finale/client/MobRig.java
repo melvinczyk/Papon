@@ -624,6 +624,14 @@ public final class MobRig {
         if (n != null && e != null && k != 0) point(n, tip(e), new Vector3f(out * out(bone, n), up, ahead).normalize(), k);
     }
 
+    /** What is set on its shoulders and what it holds between its fists, as it stands now, in the model's own blocks: where the neck is, how the trunk is turned (a quaternion), the middle between the fists. Null: no such bones. */
+    @Nullable
+    public float[] seat(String neck, String trunk, String right, String left) {
+        Node n = named(neck), b = named(trunk), r = named(right), l = named(left);
+        if (n == null || b == null || r == null || l == null) return null;
+        return new float[]{n.p.x, n.p.y, n.p.z, b.q.x, b.q.y, b.q.z, b.q.w, (r.p.x + l.p.x) / 2, (r.p.y + l.p.y) / 2, (r.p.z + l.p.z) / 2};
+    }
+
     /** Its two hands as it stands now (right, left; six numbers), in the model's own blocks: for what is put in them. Null: it has none. */
     @Nullable
     public float[] hands() {

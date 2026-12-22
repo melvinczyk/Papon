@@ -142,6 +142,12 @@ public final class MobParty {
 
     // ------------------------------------------------------------------
 
+    /** The headless knight's fists either side of something a pumpkin's size, its middle that high and that far in front of him (the model's blocks), turned round it by {@code turn} degrees. */
+    private static void grip(MobRig r, float y, float z, float turn, float k) {
+        float a = turn * Mth.DEG_TO_RAD, x = 0.72F * Mth.cos(a) / 4.759F, d = 0.72F * Mth.sin(a) / 4.759F;
+        r.reach("R", -x, y / 4.759F, z / 4.759F + d, 1, -0.35F, -0.2F, k, "fist"); r.reach("L", x, y / 4.759F, z / 4.759F - d, 1, -0.35F, -0.2F, k, "fist7");
+    }
+
     static void acts(Map<String, Map<String, Clip>> to) {
         for (int i = 0; i < GUESTS.length; i++) put(to, GUESTS[i], "backoff", once(40, backoff(0.55F, false)), "cower", once(60, cower(false)), "disgust", once(60, disgust(false, i % 2 == 0 ? 1 : -1)), "applause", loop(32, applause(i * 0.13F)));
         for (int i = 0; i < BEASTS.length; i++) put(to, BEASTS[i], "backoff", once(40, backoff(0.45F, true)), "cower", once(60, cower(true)), "disgust", once(60, disgust(true, i % 2 == 0 ? 1 : -1)));
@@ -221,16 +227,9 @@ public final class MobParty {
 
         // ---- the cake: up over his head with it, slow, all the way; and down; and then the manners of a waiter
         put(to, "roaring:roaring_knight",
-                "raise", once(60, (r, t) -> {
-                    float k = ease(t, 0, 34), j = ease(t, 34, 44) * sin(t, 3, 0);
-                    r.lift(null);
-                    r.sway(0, 0.02F * k, -0.03F * k); r.lean(-14 * k + 0.6F * j, -10 * k, 0);
-                    r.aim("armR", 0.2F, Mth.lerp(k, -0.8F, 1), Mth.lerp(k, 0.3F, -0.05F), k); r.aim("foreR", -0.1F, 1, -0.15F, k);
-                    r.aim("armL", 0.2F, Mth.lerp(k, -0.8F, 0.95F), 0.2F, k); r.aim("foreL", -0.3F, 1, -0.1F, k);
-                    r.aimBy("Weapom2", "Weapom2", 0.25F, 1, -0.35F + 0.02F * j, k); r.aimBy("Weapom", "Weapom", 0.25F, 1, -0.35F + 0.02F * j, k);
-                    r.turn("head", 12 * k, 8 * k, 0);
-                }),
-                "after", once(40, (r, t) -> { float k = 1 - ease(t, 22, 38); r.sway(0, -0.10F * k, 0.05F * k); r.lean(30 * k, 14 * k, 0); r.aim("armR", 0.3F, -0.7F, 0.75F, k); r.aim("foreR", 0.1F, -0.5F, 0.9F, k); r.aimBy("Weapom2", "Weapom2", -0.4F, -0.05F, 1, k); r.aimBy("Weapom", "Weapom", 0.5F, -0.2F, 1, k); r.turn("head", 8 * k, 0, 0); }),
+                // its own mod's: the sword drawn back low, and held there, humming; and the stroke
+                "coil", new MobActs.Clip("animation.roaring_knight.slash_prepare", null, List.of(), 62, false, 0).with((r, t) -> r.go(0, 0.004F * ease(t, 20, 60) * sin(t, 3, 0), 0)),
+                "cut", new MobActs.Clip("animation.roaring_knight.slash", null, List.of(), 20, false, 0),
                 "serve", once(70, (r, t) -> {
                     float g = ease(t, 4, 26), n = hill(t - 34, 14, 0) * (t > 34 && t < 48 ? 1 : 0);
                     r.sway(0, -0.06F * g, 0.03F * g); r.lean(34 * g + 6 * n, -8 * g, 0);
@@ -277,26 +276,26 @@ public final class MobParty {
 
         // ---- a knight who takes his head off with his coat, and what he is given for it
         put(to, "legendary_monsters:beheaded_knight",
-                "handover", once(90, (r, t) -> {
-                    // both out over the counter with it; back, waiting, one hand on the wood; and it is his turn to take
-                    float k = 1 - ease(t, 12, 24), g = ease(t, 52, 62), a = Math.max(k, g);
+                // both fists round what it is, over the counter with it, and let go; he waits; and it is his turn to take: up off the wood, to his chest
+                "handover", once(64, (r, t) -> {
+                    float give = 1 - ease(t, 18, 25), take = ease(t, 45, 52), out = t < 30 ? ease(t, 8, 17) : 1 - ease(t, 53, 61);
                     r.hide("broken_sword");
-                    r.lean(12 * k + 12 * g, 0, 0);
-                    r.reach("R", -0.13F, 0.40F, 0.40F, 1, -0.5F, -0.3F, a, "fist"); r.reach("L", 0.13F, 0.40F, 0.40F, 1, -0.5F, -0.3F, a, "fist7");
+                    r.lean(9 * ease(t, 7, 16) * (1 - ease(t, 19, 28)) + 9 * ease(t, 44, 51) * (1 - ease(t, 54, 62)), 0, 0);
+                    grip(r, Mth.lerp(out, 2.55F, 2.2F), Mth.lerp(out, 1.45F, 2.05F), 0, Math.max(give, take));
                 }),
-                "puton", once(40, (r, t) -> {
-                    float k = ease(t, 2, 16), off = ease(t, 24, 34), y = Mth.lerp(k, 0.40F, 0.86F), z = Mth.lerp(k, 0.40F, 0.14F);
+                // up in front of him, over, down on his neck (Room: the wrong way round); a flick of both hands, and it is the right way round
+                "puton", once(42, (r, t) -> {
+                    float up = ease(t, 0, 8), over = ease(t, 6, 11), down = ease(t, 10, 14), y = Mth.lerp(down, Mth.lerp(up, 2.55F, 4.5F), 3.87F), z = Mth.lerp(over, 1.45F, 0.79F);
                     r.hide("broken_sword");
-                    r.lean(12 * (1 - k), 0, 0);
-                    r.reach("R", -0.14F, y, z, 1, 0.1F, -0.3F, 1 - off, "fist"); r.reach("L", 0.14F, y, z, 1, 0.1F, -0.3F, 1 - off, "fist7");
+                    r.sway(0, -0.014F * hill(t - 13, 8, 0) * (t > 13 && t < 21 ? 1 : 0), 0);
+                    grip(r, y, z, -25 * ease(t, 17, 20) + 80 * ease(t, 21, 25), 1 - ease(t, 28, 37));
                 }),
-                // this side; that side; oh, yes
+                // this side; that side; fists on his hips: oh, yes
                 "mirror", once(80, (r, t) -> {
-                    float a = ease(t, 4, 12) - 2 * ease(t, 22, 31) + ease(t, 40, 46), yes = snap(t, 46, 54), h = yes * hill(t, 9, 0);
+                    float a = ease(t, 4, 12) - 2 * ease(t, 22, 31) + ease(t, 40, 46), yes = ease(t, 44, 53);
                     r.hide("broken_sword");
-                    r.sway(0.02F * a, 0.02F * h, 0); r.lean(3 * Math.abs(a) - 5 * yes, 26 * a, 4 * a);
-                    r.aim("armR", 0.6F, -0.8F + 0.1F * h, 0.2F, 1); r.aim("foreR", -0.7F, -0.3F + 1.2F * yes, 0.5F, 1);
-                    r.aim("armL", 0.6F, -0.8F + 0.1F * h, 0.2F, 1); r.aim("foreL", -0.7F, -0.3F + 1.2F * yes, 0.5F, 1);
+                    r.lean(2 * Math.abs(a) - 5 * yes, 24 * a, 0);
+                    r.reach("R", -0.125F, 0.435F, 0.10F, 1, -0.1F, -0.35F, yes, "fist"); r.reach("L", 0.125F, 0.435F, 0.10F, 1, -0.1F, -0.35F, yes, "fist7");
                 }));
 
         // ---- the robot: three of them, who do not know that is what it is

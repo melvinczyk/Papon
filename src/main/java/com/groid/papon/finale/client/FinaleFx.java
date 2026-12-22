@@ -4,11 +4,18 @@ import com.groid.papon.client.PaponRenderTypes;
 import com.groid.papon.finale.OfrendaFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /** Draws Act I's light and paper as {@link OfrendaFx} works them out: solid paint first, then everything that only adds light. */
 final class FinaleFx {
@@ -20,17 +27,33 @@ final class FinaleFx {
 
     static void draw(float time, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam) {
         OfrendaFx.Frame f = OfrendaFx.at(time, cam);
-        if (f.quads().isEmpty() && f.glows().isEmpty()) return;
+        if (f.quads().isEmpty() && f.glows().isEmpty() && f.pictures().isEmpty()) return;
         Matrix4f mat = pose.last().pose();
         VertexConsumer paint = buffers.getBuffer(RenderType.debugQuads());
         for (float[] q : f.quads()) if (q[17] == 0) quad(mat, paint, q, cam);
         buffers.endBatch(RenderType.debugQuads());
+        for (OfrendaFx.Picture p : f.pictures()) picture(pose, buffers, p, cam);
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
         // rays and rings face any way: both windings, so whichever side is seen is drawn (the glow type culls back faces)
         for (float[] q : f.quads()) if (q[17] != 0) { quad(mat, light, q, cam); back(mat, light, q, cam); }
         for (float[] g : f.glows()) glow(mat, light, g, cam);
         buffers.endBatch(PaponRenderTypes.glow());
     }
+
+    /** Another mod's picture, full bright; nothing when that mod is not there. */
+    private static void picture(PoseStack pose, MultiBufferSource.BufferSource buffers, OfrendaFx.Picture p, Vec3 cam) {
+        ResourceLocation tex = new ResourceLocation(p.texture());
+        if (!THERE.computeIfAbsent(tex, r -> Minecraft.getInstance().getResourceManager().getResource(r).isPresent())) return;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(tex));
+        float[] a = p.at();
+        for (int i = 0; i < 4; i++) {
+            vc.vertex(pose.last().pose(), (float) (a[i * 3] - cam.x), (float) (a[i * 3 + 1] - cam.y), (float) (a[i * 3 + 2] - cam.z)).color(255, 255, 255, 255).uv(a[12 + i * 2], a[13 + i * 2])
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0, 1, 0).endVertex();
+        }
+        buffers.endBatch(RenderType.entityTranslucentEmissive(tex));
+    }
+
+    private static final Map<ResourceLocation, Boolean> THERE = new HashMap<>();
 
     private static void quad(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
         for (int i = 0; i < 4; i++) {
