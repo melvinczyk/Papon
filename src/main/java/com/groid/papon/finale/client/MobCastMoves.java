@@ -200,6 +200,40 @@ final class MobCastMoves {
             aether:aerbunny                         paws      -        romp     grin
             alexsmobs:kangaroo                      -         walk     box      crab
             fromtheshadows:bulldrogioth             -         -        romp     grin
+            mutantmore:mutant_jungle_zombie         stand     -        bang     biceps
+            mutantmore:mutant_frozen_zombie         stand     -        stir     crab
+            benstitans:dagonzillaevolved            paws      -        howl     grin
+            cataclysm:royal_draugr                  stand     -        fist     biceps
+            cataclysm:koboleton                     stand     -        twist    guns
+            cataclysm:the_watcher                   -         -        drift    swoop
+            alexscaves:gingerbread_man              stand     -        chicken  hooray
+            alexscaves:caniac                       stand     -        robot    fever
+            alexscaves:candicorn                    paws      -        romp     grin
+            alexscaves:vallumraptor                 paws      -        romp     grin
+            alexscaves:grottoceratops               paws      -        howl     grin
+            alexscaves:underzealot                  stand     -        cheer    hooray
+            alexscaves:deep_one_mage                stand     -        wave     tada
+            alexscaves:brainiac                     stand     -        bang     crab
+            alexsmobs:crocodile                     paws      -        howl     grin
+            alexsmobs:tiger                         paws      -        romp     grin
+            alexsmobs:elephant                      paws      -        howl     grin
+            alexsmobs:froststalker                  paws      -        romp     grin
+            alexsmobs:bunfungus                     paws      -        chicken  grin
+            alexsmobs:warped_mosco                  stand     -        roof     biceps
+            alexsmobs:roadrunner                    paws      -        romp     grin
+            twilightforest:winter_wolf              paws      -        howl     grin
+            twilightforest:armored_giant            stand     -        roof     biceps
+            twilightforest:carminite_golem          stand     -        robot    crab
+            twilightforest:deer                     paws      -        romp     grin
+            aether:moa                              paws      -        romp     grin
+            aether:cockatrice                       paws      -        chicken  grin
+            aether:valkyrie                         stand     -        cheer    hero
+            legendary_monsters:skeloraptor          paws      -        romp     grin
+            legendary_monsters:mossy_golem          stand     -        stir     tada
+            legendary_monsters:chorusling           -         -        hop      grin
+            groidcinematics:shy_guy                 stand     -        twist    tada
+            groidcinematics:kept_legionary          stand     -        fist     hero
+            netherman:gilded_golem                  stand     -        robot    biceps
             """;
 
     private static final Map<String, Move> MOVES = new HashMap<>();
