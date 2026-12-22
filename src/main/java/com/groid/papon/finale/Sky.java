@@ -66,11 +66,12 @@ public final class Sky {
         float[] at = {SHUT, Room.cut(SKYV), Room.cut(BIGS), Room.cut(RIDE4), Room.cut(CHORUS3), LENS + 2};
         Way[] way = {Sky::round, Sky::ridden, Sky::round, Room::lastInLine, Sky::round};
         Leg[] l = new Leg[way.length];
-        for (int i = 0; i < l.length; i++) l[i] = fly((int) at[i], (int) Math.ceil(at[i + 1]) + 1, way[i]);
+        for (int i = 0; i < l.length; i++) l[i] = fly((int) at[i], (int) Math.ceil(at[i + 1]) + 1, way[i], i == 3);
         return legs = l;
     }
 
-    private static Leg fly(int from, int to, Way way) {
+    /** {@code line}: last in the conga, along the floor, the steps going down it from its head to its tail (its way is straight: a slow one that sways would swing the whole of it round). */
+    private static Leg fly(int from, int to, Way way, boolean line) {
         int lead = 60;
         float[][] out = new float[to - from + 1][(LINKS + 1) * 5];
         Vec3[] p = new Vec3[LINKS + 1];
@@ -88,6 +89,12 @@ public final class Sky {
                 face[i] = p[i - 1].subtract(p[i]).normalize();
             }
             if (t < from) continue;
+            if (line) {
+                Vec3[] w = new Vec3[LINKS + 1];
+                for (int i = 0; i <= LINKS; i++) { double s = (t - RIDE4 - i * 3.2) / 26 * Math.PI; w[i] = p[i].add(0, 0.3 * Math.sin(s) * Math.sin(s), 0.3 * Math.sin(2 * s)); }
+                for (int i = 0; i <= LINKS; i++) put(out[t - from], i, w[i], (i == 0 ? w[0].subtract(w[1]) : w[i - 1].subtract(w[i])).normalize());
+                continue;
+            }
             for (int i = 0; i <= LINKS; i++) put(out[t - from], i, p[i], face[i]);
         }
         return new Leg(from, to, way, out);

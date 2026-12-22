@@ -19,4 +19,6 @@ public final class FinaleLook {
     public static final double FILM = 3.5;
     /** The others' lines (Act III's Creeper and trumpeter): as his. */
     public static final float SAID_VOICE = 0.9F;
+    /** The pack's title over the last picture: how much of the window's width, and how much darker the picture goes behind it. */
+    public static final float LOGO = 0.62F, LOGO_DIM = 0.35F;
 }

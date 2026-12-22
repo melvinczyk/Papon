@@ -321,8 +321,11 @@ public final class Ofrenda {
     public static final int SQUEEZE = JUNKTOO + 62, CHARGE4 = SQUEEZE + 4, ZAP = CHARGE4 + 26, WHOOPS = ZAP + 22, SMILE4 = WHOOPS + castLen("harbinger_whoops", 46) + 12, LENS = SMILE4 + castLen("harbinger_smile", 47) + 6, FLASH4 = LENS + 40;
     /** Where the picture is taken from: close, a little over their heads, on the middle of the stage. */
     public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 4.4, 594.7);
-    public static final int FADE_OUT = FLASH4 + 150, FADE_T = 46;
-    public static final int END = FADE_OUT + FADE_T + 10;
+    /** Over the still picture the pack's own title comes up, slowly (LOGO, over LOGO_T), and stays a while; then all of it goes to black (FADE_OUT), and on the black the last words
+     *  (THANKS .. THANKS_OUT): "Thank you for playing, I love all you guys" (the user, 2026-12-22). */
+    public static final int LOGO = FLASH4 + 40, LOGO_T = 80, FADE_OUT = LOGO + LOGO_T + 60, FADE_T = 46;
+    public static final int THANKS = FADE_OUT + FADE_T + 14, THANKS_T = 30, THANKS_OUT = THANKS + THANKS_T + 100;
+    public static final int END = THANKS_OUT + THANKS_T + 14;
 
     /** The time everybody in the scene is at: the clock's, until the picture; then the instant it was taken, for good (the user, 2026-12-22: "the cheesy 80s freeze frame"). The camera, the
      *  sounds, the flash and the fade go on. */
@@ -858,6 +861,10 @@ public final class Ofrenda {
         l.add(new Cue(SMILE4 - 8, "minecraft:block.lever.click", "rope:harbinger", 1.0F, 1.4F));
         l.add(new Cue(FLASH4, "minecraft:entity.firework_rocket.twinkle", "stage", 1.0F, 1.6F));
         l.add(new Cue(FLASH4, "minecraft:block.dispenser.dispense", "stage", 1.0F, 1.6F));
+        // the title coming up, and the last words
+        l.add(new Cue(LOGO + 10, "minecraft:block.bell.resonate", "stage", 0.5F, 0.8F));
+        l.add(new Cue(LOGO + LOGO_T - 20, "minecraft:block.amethyst_block.chime", "stage", 0.9F, 0.7F));
+        l.add(new Cue(THANKS + 6, "minecraft:block.amethyst_block.chime", "stage", 0.7F, 0.6F));
         Bubbles.cues(l);
     }
 
