@@ -789,7 +789,9 @@ public final class Ofrenda {
         l.add(new Cue(CHICKEN4 + 16, "minecraft:entity.ravager.attack", "rope:sirok", 0.8F, 0.7F));
         l.add(new Cue(CHICKEN4 + 24, "minecraft:entity.generic.eat", "rope:sirok", 1.0F, 0.5F));
         l.add(new Cue(CHICKEN4 + 38, "minecraft:entity.player.burp", "rope:sirok", 0.9F, 0.6F));
-        for (int i = 0; i < 3; i++) l.add(new Cue(PATS4 + 2 + i * 7, "minecraft:entity.player.attack.strong", "rope:sirokyeti", 0.9F, 0.6F));
+        l.add(new Cue(HURL4 - 9, "block_factorys_bosses:entity.yeti.handswipe", "rope:sirokyeti", 0.8F, 1.0F));
+        l.add(new Cue(HURL4, "block_factorys_bosses:entity.yeti.punch", "rope:sirokyeti", 1.0F, 1.0F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(HURL4 + 34 + i * 14, "block_factorys_bosses:entity.yeti.footstep", "rope:sirokyeti", 0.7F, 0.9F));
         l.add(new Cue(HURL4 + 8, "minecraft:entity.llama.spit", "rope:sirok", 1.0F, 0.5F));
         for (int i = 0; i < 4; i++) l.add(new Cue(HURL4 + 12 + i * 5, "minecraft:entity.slime.squish", "rope:sirok", 0.9F, 0.7F + 0.08F * i));
         for (int i = 0; i < 3; i++) l.add(new Cue(HURL4 + 26 + i * 9, "minecraft:entity.ravager.celebrate", "rope:sirokyeti", 0.6F, 1.1F + 0.1F * i));

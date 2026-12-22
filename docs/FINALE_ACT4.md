@@ -46,7 +46,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 | troll, strike, again | bowling: the Troll knocks the Bowlder's **head** off, and it rolls into ten kobolds; the rest of him feels for it. [T] *"Again!"* |
 | window | Tremorzilla did not fit: a kobold, a barrel and a very long straw in his open mouth; he drinks |
 | hydra | three heads, three straws, one drink |
-| sirok | Sirok eats the whole meal in one go; the Yeti pats his back; it all comes up. He is disappointed, the Yeti laughs |
+| sirok | Sirok eats the whole meal in one go, and is stuffed; the Yeti hauls his fist of ice up over his head and slams it into his side; it all comes up. He is disappointed; the Yeti points at him and laughs, beating the floor |
 | hola to clink | **the bar**; and in the middle of it (robot, puzzled) the Netherite Monstrosity, the Relic Annihilator and the Harbinger do the robot: it is how they move. The room loses its mind; they do not know why |
 | holdin, disgust | the mutant creeper swells; everybody small round it backs off and covers its head: it is going to blow. It farts. They are disgusted |
 | airguitar | Papon's solo, on nothing, down on the floor |

@@ -278,9 +278,23 @@ public final class MobParty {
         put(to, "enemyexpansion:goblin", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(0.35F)));
         put(to, "twilightforest:minotaur", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(-0.05F)));
         put(to, "block_factorys_bosses:yeti", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(-0.25F)),
-                // there, there; and then he cannot help it
-                "patback", loop(20, (r, t) -> { float u = (float) Math.pow(hill(t, 10, 0.5F), 0.8), s = sin(t, 20, 0); r.lean(10 - 4 * u, 7 - 4 * u, 2 * s); r.aim("armR", 0.25F, -0.35F + 0.4F * u, 1, 1); r.aim("foreR", -0.1F, -0.1F + 0.5F * u, 1, 1); r.aim("armL", 0.4F, -1, 0.05F, 1); r.aim("foreL", 0.1F, -1, 0.2F, 1); r.turn("head", 10, 6 * s, 0); }),
-                "laugh", loop(40, (r, t) -> { float ha = hill(t, 8, 0), s = sin(t, 40, 0), b = hill(t, 40, 0); r.sway(0.02F * s, 0.02F * ha - 0.02F, 0); r.lean(-14 + 9 * b - 3 * ha, 7 * s, 5 * s); r.aim("armR", 0.35F, -0.75F, 0.5F, 1); r.aim("foreR", -1, -0.05F + 0.08F * ha, 0.55F, 1); r.aim("armL", 0.35F, -0.75F, 0.5F, 1); r.aim("foreL", -1, -0.15F + 0.08F * ha, 0.55F, 1); r.turn("head", -14 + 8 * b - 4 * ha, 6 * s, 7 * s); }));
+                // on his knuckles, as his own mod has him: looks up at it, worried
+                "watch", new Clip("animation.idle", null, List.of(), 139, true, 0, (r, t) -> r.turn("head", -14 + 3 * sin(t, 46, 0), 0, 9 * swap(t, 64, 0.1F))),
+                // his own overhead blow with the fist of ice (up at 20, down at 25): into its side, and it stays there, not through it to the floor
+                "smack", new Clip("animation.hand_punch_1", null, List.of(), 40, false, 0, (r, t) -> {
+                    float k = ease(t, 23.5F, 25) * (1 - ease(t, 32, 38)), rub = ease(t, 26, 28) * sin(t, 3, 0) * (1 - ease(t, 28, 32));
+                    r.reach("L", 0.05F, 0.86F + 0.012F * rub, 0.74F, 0.5F, 1, -0.2F, k, null);
+                    r.turn("head", -20 * k, 0, 0);
+                }),
+                // and cannot help it: turned to us, thrown back, shaking with it, the fist of ice pointing at it and then down to hold him up, the other beating the floor
+                "laugh", new Clip("animation.idle", null, List.of(), 60, false, 0, (r, t) -> {
+                    float g = ease(t, 0, 7), ha = hill(t, 6, 0), p = t < 9 ? 0 : (t - 9) % 14 / 14, up = p < 0.6F ? ease(p, 0, 0.5F) : 1 - ease(p, 0.6F, 0.78F), at = ease(t, 5, 11) * (1 - ease(t, 27, 32));
+                    r.sway(0, 0.022F * g * ha, -0.03F * g);
+                    r.lean(g * (-24 + 7 * ha + 9 * (1 - up)), g * 6 * sin(t, 28, 0), g * 5 * sin(t, 28, 0.2F));
+                    r.reach("L", 0.5F + 0.14F * at, 0.075F + (0.6F + 0.04F * ha) * at, 0.3F + 0.06F * at, 0.8F, 0.4F, -0.5F, g, null);
+                    r.reach("R", -0.42F, 0.075F + 0.5F * up, 0.36F + 0.1F * up, 0.8F, 0.4F, -0.5F, g, null);
+                    r.turn("head", g * (-27 + 13 * ha), g * 7 * sin(t, 14, 0), g * 10 * sin(t, 28, 0));
+                }));
         put(to, "legendary_monsters:cloud_golem", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(-0.3F)));
 
         // ---- a knight who takes his head off with his coat, and what he is given for it

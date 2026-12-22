@@ -193,6 +193,8 @@ public final class OfrendaFx {
         if (t >= SLIME_IN - 2 && t < SLIME_IN + 90) for (int i = 0; i < 9; i++) g.add(glow(new Vec3(10.6 + 0.75 * i, FLOOR + 0.5 + 0.02 * (t - SLIME_IN) + 0.4 * rnd(i, 5), 564.2 + 0.6 * Math.sin(i * 2.1)), 1.1F, PUFF, 0.07F * (1 - ramp(t, SLIME_IN + 40, SLIME_IN + 90))));
         // two hands that could break walls; what the creeper was holding in; the wrong setting
         puffs(g, (t - CLASP) * 1.6F, Room.CLASP_AT, 0.8, 11);
+        // the Yeti's fist in Sirok's side
+        puffs(g, (t - HURL4) * 1.4F, new Vec3(-2.3, FLOOR + 3.9, 591.4), 1.1, 17);
         if (t >= LETGO && t < LETGO + 60) for (int i = 0; i < 16; i++) g.add(glow(Room.CREEPER_AT.add(1.1 * Math.sin(i * 2.4) * (0.4 + 0.02 * (t - LETGO)), 0.6 + 0.05 * i + 0.012 * (t - LETGO), -0.6 + 0.9 * Math.cos(i * 1.7)), 0.9F, STINK, 0.17F * ramp(t, LETGO, LETGO + 5) * (1 - ramp(t, LETGO + 30, LETGO + 60))));
         if (t >= CHARGE4 && t < ZAP + 12) {
             Vec3 e = Room.LASER_EYE;

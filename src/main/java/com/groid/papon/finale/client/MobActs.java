@@ -498,6 +498,10 @@ public final class MobActs {
             return m;        // (one that only knows its files while it draws: the Kraken's tentacle)
         }
         var baked = GeckoLibCache.getBakedAnimations().get(at);
+        // (Block Factory's Bosses keeps its own in a cache of its own)
+        if (baked == null && e.getClass().getName().startsWith("net.unusual.")) try {
+            baked = (software.bernie.geckolib.loading.object.BakedAnimations) ((Map<?, ?>) Class.forName("net.unusual.block_factorys_bosses.geckolib.util.BossesRiseAnimationCache").getMethod("getBakedAnimations").invoke(null)).get(at);
+        } catch (ReflectiveOperationException x) { return m; }
         if (baked != null) for (Map.Entry<String, Animation> a : baked.animations().entrySet()) m.put(a.getKey(), a.getValue().length());
         return m;
     }

@@ -190,8 +190,9 @@ final class MobGags {
                     r.turn("head", 4 * hill(t, 20, 0.2F), 0, 12 * sin(t, 40, -0.12F));
                 },
                 (r, t) -> {
-                    float heave = ease(t, 0, 7) * (1 - ease(t, 8, 12)), v = ease(t, 7, 12) * (1 - ease(t, 30, 38)), sag = ease(t, 32, 44), j = v * sin(t, 4, 0);
-                    worm(r, mix(REAR, 0.75F * heave, OVER, v * (1 + 0.25F * sin(t, 5, 0)), GLUM, 0.7F * sag), 62 * ease(t, 5, 10) * (1 - ease(t, 30, 37)) + 5 * j + 6 * sag, 1.6F * j, 1.4F * v * sin(t, 5, 0.3F));
+                    // (the blow: over with it and away from him, at once)
+                    float hit = ease(t, -1, 1.5F) * (1 - ease(t, 3, 8)), heave = ease(t, 3, 8) * (1 - ease(t, 8, 12)), v = ease(t, 7, 12) * (1 - ease(t, 30, 38)), sag = ease(t, 32, 44), j = v * sin(t, 4, 0);
+                    worm(r, mix(REAR, 0.75F * heave, TABLE, 0.35F * hit, OVER, v * (1 + 0.25F * sin(t, 5, 0)), GLUM, 0.7F * sag), 62 * ease(t, 5, 10) * (1 - ease(t, 30, 37)) + 24 * hit + 5 * j + 6 * sag, 1.6F * j + 5 * hit, 1.4F * v * sin(t, 5, 0.3F));
                 },
                 (r, t) -> {
                     float s = sin(t, 60, 0), b = sin(t, 30, 0);

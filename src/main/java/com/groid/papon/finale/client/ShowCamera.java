@@ -315,7 +315,7 @@ final class ShowCamera {
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
-        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.2, 3.2 + Y, 577.6, v(-1.6, 3.6, 588.0), 53F, k, t), t -> List.of(one("sirok", t, 0.6)));
+        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-0.2, 3.2 + Y, 577.6, v(-1.35, 4.25, 589.0), 48F, k, t), t -> List.of(one("sirok", t, 0.6)));
     }
 
     // ================================================================== the bar

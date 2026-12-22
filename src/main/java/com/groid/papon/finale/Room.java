@@ -55,7 +55,7 @@ public final class Room {
     private static final float BOWLDER_K = fit("skarrier_mobs:bowlder", 2.4);
     static final double CAKE_UP = 0.92, CAKE_K = 0.85;
     /** Where the two machines meet; Ignis, the Enforcer and Helvar; the thing out of the caves, before the stage. */
-    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(0.5, 589.7), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
+    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(0.8, 592.8), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
 
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
@@ -821,7 +821,7 @@ public final class Room {
         skyvern();
         // ---- Sirok's dinner
         // (2026-12-22, the user: "I meant the yeti from Block Factory's Boses, and also the sandworm is too small")
-        add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 4.6), 0.9, 0.6, 4.6, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 98, ""), new S(PATS4 - 2, YETI_AT, 98, "patback"), new S(PATS4 + 18, YETI_AT, 98, ""), new S(HURL4 + 16, YETI_AT, 98, "laugh"), new S(HOLA)));
+        add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 5.6), 1.4, 1.2, 4.0, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 115, "watch"), new S(HURL4 - 25, YETI_AT, 115, "smack"), new S(HURL4 + 15, YETI_AT, 160, "laugh"), new S(HOLA)));
         add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 6.6), 0.6, 1.1, 6.6, t -> by(t, new S(SHUT, WORM_AT, 180, ""), new S(CHICKEN4 - 2, WORM_AT, 180, "gulp"), new S(CHICKEN4 + 46, WORM_AT, 180, "stuffed"), new S(HURL4, WORM_AT, 180, "hurl"), new S(HURL4 + 44, WORM_AT, 180, "glum"), new S(HOLA, WORM_AT, 180, "")));
         add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(22.8, 597.2), 0), new S(CAKE4 - 2, CUTS_AT, 0, ""), new S(SWORD4, CUTS_AT, 0, "coil"), new S(SLASH4, CUTS_AT, 0, "cut"), new S(SLASH4 + 20, CUTS_AT, 0, ""), new S(SERVE4, CUTS_AT, 0, "serve"), new S(MICCALL - 6, f(22.8, 597.2), 0)));
         // ---- a very big machine, at the table; as frightened as anybody in the dark
