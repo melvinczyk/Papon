@@ -126,6 +126,20 @@ public final class OfrendaFx {
             beam(q, at, d.normalize(), d.length(), 0.1, 1.25, w.rgb, 0.2F * k * Math.min(1, 0.45F + l), eye);
             pool(q, to.add(0, 0.03, 0), 1.35, w.rgb, 0.24F * k);
         }
+        // the doors: dust off them at every blow; and the smoke still hanging where the slime comes from
+        for (int b : new int[]{0, 26, 38, 66}) puffs(g, t - BOOM - b, new Vec3(13.6, FLOOR + 1.6, 567.0), 1.7, 3 + b);
+        if (t >= SLIME_IN - 2 && t < SLIME_IN + 90) for (int i = 0; i < 9; i++) g.add(glow(new Vec3(10.6 + 0.75 * i, FLOOR + 0.5 + 0.02 * (t - SLIME_IN) + 0.4 * rnd(i, 5), 564.2 + 0.6 * Math.sin(i * 2.1)), 1.1F, PUFF, 0.07F * (1 - ramp(t, SLIME_IN + 40, SLIME_IN + 90))));
+        // two hands that could break walls; what the creeper was holding in; the wrong setting
+        puffs(g, (t - CLASP) * 1.6F, Room.CLASP_AT, 0.8, 11);
+        if (t >= LETGO && t < LETGO + 60) for (int i = 0; i < 16; i++) g.add(glow(Room.CREEPER_AT.add(1.1 * Math.sin(i * 2.4) * (0.4 + 0.02 * (t - LETGO)), 0.6 + 0.05 * i + 0.012 * (t - LETGO), -0.6 + 0.9 * Math.cos(i * 1.7)), 0.9F, STINK, 0.17F * ramp(t, LETGO, LETGO + 5) * (1 - ramp(t, LETGO + 30, LETGO + 60))));
+        if (t >= CHARGE4 && t < ZAP + 12) {
+            Vec3 e = Room.LASER_EYE;
+            float c = ramp(t, CHARGE4, ZAP), shot = ramp(t, ZAP - 1, ZAP + 1) * (1 - ramp(t, ZAP + 5, ZAP + 12));
+            g.add(glow(e, 0.3F + 0.9F * c + 1.6F * shot, RED, 0.35F + 0.5F * c));
+            g.add(glow(e, 0.12F + 0.3F * c + 0.7F * shot, FIRE_CORE, 0.6F + 0.3F * c));
+            for (int i = 0; i < 10; i++) { double u = 1 - ((t * 0.07 + i * 0.1) % 1), w = i * 2.4; g.add(glow(e.add(Math.cos(w) * 1.3 * u, Math.sin(w) * 1.3 * u, 0.2 * u), 0.1F, RED, 0.8F * c * (1 - shot))); }
+            if (shot > 0.02F) { Vec3 d = new Vec3(0.25, 0.62, 1).normalize(); beam(q, e, d, 16, 0.42, 0.42, RED, 0.8F * shot, eye); beam(q, e, d, 16, 0.18, 0.18, FIRE_CORE, 0.95F * shot, eye); }
+        }
         if (t < DIM - 2) return;
         // his own, at the side, while he calls them on
         if (t >= DIM + 12 && t < SONG - 20) {
@@ -233,7 +247,7 @@ public final class OfrendaFx {
     // ------------------------------------------------------------------ Act II, the road
 
     private static final float[] WARM = {1.0F, 0.86F, 0.55F}, EARTH = {0.36F, 0.25F, 0.15F}, GRASS = {0.3F, 0.45F, 0.2F},
-            SLIME = {0.45F, 1.0F, 0.7F}, PUFF = {0.92F, 0.92F, 0.95F};
+            SLIME = {0.45F, 1.0F, 0.7F}, PUFF = {0.92F, 0.92F, 0.95F}, STINK = {0.42F, 0.72F, 0.2F}, RED = {1.0F, 0.12F, 0.08F};
 
     /**
      * (2026-12-18, the user: Act II "doesnt even fit together coherently") What ties the road together: the venue's two searchlights

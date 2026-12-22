@@ -49,8 +49,8 @@ public final class Rope {
 
     /** From inside (Act IV): burst open for him; rattled by whatever is going on out there; open, very slowly, for a slime; and for the five from the start. */
     private static double inward(float t) {
-        double open = OfrendaBlocking.Cam01.window(t, ROOM - 1, ROOM + 4, ROOM + 60, ROOM + 84) + 0.85 * OfrendaBlocking.Cam01.window(t, SLIME_IN, SLIME_IN + 14, SLIME_IN + 50, SLIME_IN + 74) + OfrendaBlocking.Cam01.window(t, BACK4 - 2, BACK4 + 6, BACK4 + 60, BACK4 + 90), shake = 0;
-        for (int b : new int[]{0, 26, 38, 66}) if (t >= BOOM + b && t < BOOM + b + 14) shake += 4.5 * Math.abs(Math.sin((t - BOOM - b) * 1.7)) * (1 - (t - BOOM - b) / 14);
+        double open = OfrendaBlocking.Cam01.window(t, ROOM - 1, ROOM + 4, ROOM + 60, ROOM + 84) + OfrendaBlocking.Cam01.window(t, SLIME_IN, SLIME_IN + 16, SLIME_IN + 74, SLIME_IN + 98) + OfrendaBlocking.Cam01.window(t, BACK4 - 2, BACK4 + 6, BACK4 + 60, BACK4 + 90), shake = 0;
+        for (int b : new int[]{0, 26, 38, 66}) if (t >= BOOM + b && t < BOOM + b + 22) shake += 17 * Math.exp(-(t - BOOM - b) / 7) * Math.min(1, (t - BOOM - b) / 1.5) * (0.62 + 0.38 * Math.cos((t - BOOM - b) * 1.25));
         return -84 * open - shake;
     }
 
@@ -61,9 +61,12 @@ public final class Rope {
     public static List<Prop> props(float t) {
         List<Prop> out = new ArrayList<>();
         if (!on(t)) return out;
-        out.add(new Prop("stanchion", new Vec3(POST_W, Y, ROPE_Z), 0F, 0F, 0F, 1F));
-        out.add(new Prop("stanchion", new Vec3(POST_E, Y, ROPE_Z), 0F, 0F, 0F, 1F));
-        out.add(new Prop("rope", new Vec3(POST_W, Y, ROPE_Z), 0F, 0F, 0F, 1F));
+        // the rope: gone with everything else out there once the slime has been
+        if (t < BOOM) {
+            out.add(new Prop("stanchion", new Vec3(POST_W, Y, ROPE_Z), 0F, 0F, 0F, 1F));
+            out.add(new Prop("stanchion", new Vec3(POST_E, Y, ROPE_Z), 0F, 0F, 0F, 1F));
+            out.add(new Prop("rope", new Vec3(POST_W, Y, ROPE_Z), 0F, 0F, 0F, 1F));
+        }
         out.add(new Prop("door", HINGE_W, doorW(t), 0F, 0F, 1F));
         out.add(new Prop("door", HINGE_E, 180F - doorE(t), 0F, 0F, 1F));
         Room.props(t, out);
@@ -232,6 +235,8 @@ public final class Rope {
 
     /** The bouncers' heads: they look at each other, down at him, then (both at once, deadpan) to the back of the line. */
     private static Act bouncer(boolean east, float t) {
+        // whatever hopped in at SLIME_IN had to get past them first
+        if (t >= Room.cut(BOOM + 20)) return Act.still(east ? new Vec3(16.0, Y, 563.5) : new Vec3(11.3, Y, 563.7), east ? -48F : 28F, t < DEBT).doing(east ? "dead2" : "dead", BOOM);
         Act a = east ? carrier(t) : Act.still(BOUNCER_W, 180F, on(t));
         float side = east ? 1F : -1F;
         double each = OfrendaBlocking.Cam01.window(t, LOOKAT, LOOKAT + 6, LOOKAT + 16, LOOKAT + 22);

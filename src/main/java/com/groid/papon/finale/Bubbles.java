@@ -57,11 +57,8 @@ public final class Bubbles {
         wisp(JUNK + 134, 16, green, "junk4");
         for (Wisps.W w : Wisps.W.values()) wisp(JUNK + 151 + w.ordinal(), 40, w, "junkall");
         mob(STRIKE + 20, 42, "bowlder", "again", "minecraft:entity.iron_golem.repair", 0.8F, 0.7F);
-        wisp(CHICKEN4 + 36, 52, green, "junk");
         wisp(REMEMBER4 + 2, 44, blue, "firstnight");
         wisp(REMEMBER4 + 46, 44, green, "bestnight");
-        // the ones from the start, by name
-        for (Ghosts.G g : Ghosts.G.values()) ALL.add(new Say(BACK4 + 8 + 4 * g.ordinal(), GETUP - 6 - BACK4 - 8 - 4 * g.ordinal(), "ghost:" + g, "name." + g.skin, "", 0, 1, 0.95, true));
         mob(HI, 34, "gerbin", "hi", "realmrpg_demons:chort_idle", 0.5F, 1.2F);
         ALL.add(new Say(JUNKTOO - 16, 34, "player:MELVIN", "wispjunk", "", 0, 1, 0.75, true));
         wisp(JUNKTOO, 56, green, "junktoo");

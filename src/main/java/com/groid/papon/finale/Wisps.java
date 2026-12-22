@@ -54,7 +54,6 @@ public final class Wisps {
     private static final List<Emote> EMOTES = new ArrayList<>();
 
     /** Where blue is a lamp: Helvar's table; and at the end, his bit of the bar. */
-    static final Vec3 LAMP_ON = new Vec3(5.2, Y + 1.5, 574.1);
     /** Up off what it stands on, on its little stand. */
     private static final double STAND = 0.36 + 0.37;
 
@@ -110,10 +109,6 @@ public final class Wisps {
             emote(w, BOOM + 28, E.SCARED);
             emote(w, BOOM + 68, E.SCARED);
         }
-        // the lamp: his ledger, over his arm, very interesting; he starts to look up
-        go(W.BLUE, LAMP - 6, LAMP_UP, 30, 0, fly(LAMP - 6, LAMP_UP - 6, v(7.6, 4.4, 577.0), v(6.6, 3.4, 575.6), LAMP_ON.add(-0.35, STAND + 0.55, 0.1), LAMP_ON.add(0, STAND, 0)), t -> LAMP_ON.add(-0.9, 0, -0.35), Face.HAPPY);
-        emote(W.BLUE, LAMP + 28, E.NOD);
-        still(W.BLUE, LAMP_UP, MICCALL, 0, 24, LAMP_ON.add(0, STAND, 0), LAMP_ON.add(0.4, STAND, 3), Face.OPEN);
         // it cannot be their night without them: a row in front of him, waiting
         for (W w : all) { int i = w.ordinal(); still(w, SOFT - 6, LIGHTS4 - 12, 16, 20, v(12.0 + new double[]{0, 2, 3, 1}[i], 3.75 + 0.1 * (i % 2), 600.2), v(13.5, 4.0, 604), i == 0 || i == 3 ? Face.HAPPY : Face.OPEN); }
         emote(W.BLUE, SOFT + 6, E.HOP);
@@ -141,9 +136,6 @@ public final class Wisps {
         emote(W.RED, JUNK + 60, E.LOOK);
         emote(W.PURPLE, JUNK + 94, E.NOD);
         emote(W.GREEN, JUNK + 133, E.HOP);
-        // green, delighted to meet Sirok
-        go(W.GREEN, CHICKEN4 - 2, HOLA - 6, 0, 0, fly(CHICKEN4 + 14, CHICKEN4 + 34, v(3.5, 4.6, 581), v(0.8, 3.6, 582.6), v(-1.4, 2.5, 584.4)), t -> t < CHICKEN4 + 30 ? v(-3.4, 2.4, 587) : v(-3.4, 2.6, 586), Face.HAPPY);
-        emote(W.GREEN, CHICKEN4 + 38, E.BOUNCE);
         // ---- no power: somebody has held up a light, and that gives them an idea: up over the whole hall
         Vec3[] lantern = {v(15.4, 4.9, 589.0), v(17.9, 5.5, 590.6), v(11.2, 4.95, 589.4), v(13.2, 4.75, 588.4)};
         for (W w : all) {
@@ -207,7 +199,7 @@ public final class Wisps {
     }
 
     /** On Helvar's table as a lantern (blue): from the moment he starts to look up until the trumpeter calls. */
-    public static boolean lantern(W w, float t) { return w == W.BLUE && t >= LAMP_UP && t < MICCALL; }
+    public static boolean lantern(W w, float t) { return false; }
 
     public static Vec3 at(W w, float t) {
         Vec3 p = t < ANN_MEX - 28 ? roam(w, t) : home(w, t);
@@ -298,7 +290,7 @@ public final class Wisps {
             case "tail" -> lamp ? Puppet.HIDE : null;
             case "body" -> new Turn((float) frx, (float) fry, (float) frz, 0, (float) fy, 0, 1);
             case "open", "happy", "shut" -> !lamp && b.equals(show) ? null : Puppet.HIDE;
-            case "open_eyes", "happy_eyes", "shut_eyes" -> lamp && (t < LAMP_EYES || !b.equals("open_eyes")) ? Puppet.HIDE : null;
+            case "open_eyes", "happy_eyes", "shut_eyes" -> lamp ? Puppet.HIDE : null;
             case "mouth" -> open && !lamp ? new Turn(0, 0, 0, 0, mouthY < 1 ? 0.99F : 0, 0, mouthY < 1 ? 0.55F : 1) : Puppet.HIDE;
             default -> null;
         }, bones);
