@@ -1781,13 +1781,25 @@ def g_backup():
 
 def g_airguitar():
     """1.3 s loop (two taps). The solo, on a guitar that is not there, back to back with the one that is: bent back over it, the neck up and out on his left, his right going at the strings."""
-    a = ghost('g_airguitar', 2.6, True, [(0, SPREAD, None), (1.3, HALF, 'easeInOutSine'), (2.6, SPREAD, 'easeInOutSine')], lively=1.2)
-    a.rot('arm_l', [(0, [-72, 0, -56]), (0.4, [-84, 0, -48], 'easeInOutSine'), (0.9, [-66, 0, -62], 'easeInOutSine'), (1.4, [-90, 0, -44], 'easeInOutSine'), (1.9, [-70, 0, -60], 'easeInOutSine'), (2.6, [-72, 0, -56], 'easeInOutSine')], 'lin')
+    # the wings out of it: two arms and what is between them
+    a = ghost('g_airguitar', 2.6, True, [(0, FOLD, None), (2.6, FOLD, None)], lively=1.2)
+    a.rot('arm_l', [(0, [-34, 0, -98]), (0.4, [-48, 0, -84], 'easeInOutSine'), (0.9, [-30, 0, -104], 'easeInOutSine'), (1.28, [-26, 0, -116], 'easeOutBack'), (1.7, [-50, 0, -82], 'easeInOutSine'), (2.38, [-26, 0, -116], 'easeOutBack'), (2.6, [-34, 0, -98], 'easeInOutSine')], 'lin')
     # quick at the strings, and twice the whole arm up and down through them
     quick = lambda at, n: [(round(at + i * 0.1, 2), [-34 if i % 2 == 0 else -56, -34, 0]) for i in range(n)]
     a.rot('arm_r', quick(0, 9) + [(1.12, [-164, 0, 36], 'easeOutBack'), (1.28, [-22, -30, 0], 'easeInQuad')] + quick(1.4, 6) + [(2.22, [-168, 0, 40], 'easeOutBack'), (2.38, [-20, -30, 0], 'easeInQuad'), (2.6, [-34, -34, 0], 'easeInOutSine')], 'lin')
     a.rot('torso', [(0, [-18, 6, 6]), (0.65, [-24, 2, 0], 'easeInOutSine'), (1.3, [-16, -6, -6], 'easeInOutSine'), (1.95, [-24, 0, 0], 'easeInOutSine'), (2.6, [-18, 6, 6], 'easeInOutSine')], 'lin')
     a.scale('body', [(0, [1.02, 1.05, 1.02]), (1.3, [1.0, 1.0, 1.0]), (2.6, [1.02, 1.05, 1.02])])
+    return a
+
+
+def g_conga():
+    """2.6 s loop (four taps): at the head of the line: hands out before him, hips one way and the other, and up on the fourth; the wings folded (from the side, spread, they are one thin line)."""
+    a = ghost('g_conga', 2.6, True, [(0, FOLD, None), (2.6, FOLD, None)], lively=1.5)
+    q = 0.65
+    for s, k in (('r', 1), ('l', -1)):
+        a.rot('arm_' + s, [(0, [-84, 0, 8 * k]), (q, [-70, 0, 14 * k], 'easeInOutSine'), (2 * q, [-84, 0, 8 * k], 'easeInOutSine'), (3 * q, [-150, 0, 26 * k], 'easeOutBack'), (4 * q, [-84, 0, 8 * k], 'easeInOutSine')], 'lin')
+    a.rot('torso', [(0, [6, 10, 16]), (q, [6, -10, -16], 'easeInOutSine'), (2 * q, [6, 10, 16], 'easeInOutSine'), (3 * q, [-12, -8, -14], 'easeOutBack'), (4 * q, [6, 10, 16], 'easeInOutSine')], 'lin')
+    a.scale('body', [(round(i * q / 2, 3), [1.0, 1.07, 1.0] if i % 2 == 0 else [1.05, 0.94, 1.05]) for i in range(9)])
     return a
 
 
@@ -1802,7 +1814,7 @@ def g_salsa():
     return a
 
 
-ACT4 = [g_greet, g_little, g_ring, *CARDS, g_mc, g_fling, g_knock, g_backup, g_airguitar, g_salsa, g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
+ACT4 = [g_greet, g_little, g_ring, *CARDS, g_mc, g_fling, g_knock, g_backup, g_airguitar, g_conga, g_salsa, g_sneak, g_love, g_huh, g_coin, g_cheer, g_photobomb, g_shh, g_skewer, g_limbo, g_clap, g_snap, g_bar, g_jarrito, g_hola, g_patted, g_fold, g_jolt, g_reach,
         g_amazed, g_grin, g_notable, g_clink, g_listen, g_holddrink]
 
 
