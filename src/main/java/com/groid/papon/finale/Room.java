@@ -942,6 +942,7 @@ public final class Room {
     private static Act bowlder(float t) {
         S rest = new S(SHUT, f(30.4, 588.0), 60);
         if (t < BOWL4 - 4 || t >= cut(EYE4)) return by(t, rest);
+        if (t >= cut(STRIKE + 18)) return Act.still(f(17.4, 587.3), (float) (90 + 35 * smooth(ramp(t, STRIKE + 18, STRIKE + 50))), true).doing("headless", HEADOFF); // (gone looking, the wrong way)
         return Act.still(f(21.4, 585.2), 90F, true).doing(t < HEADOFF ? "" : "headless", HEADOFF);
     }
 
@@ -951,7 +952,7 @@ public final class Room {
         Vec3 at = PINS[i];
         float hit = STRIKE + (float) ((12.4 - at.x) / 0.36 * 0.6);
         if (!here || t < hit) return Act.still(at, -90F, here).doing("cheer", BOWL4 + i * 3);
-        double d = Math.min(t - hit, 22), dz = at.z - 585.2, side = 0.15 * dz + (dz > 0.1 || dz > -0.1 && i % 2 == 0 ? 1.15 : -1.15) + 0.2 * (rnd(i, 90) - 0.5), away = 0.08 + 0.07 * rnd(i, 91); // (out of the lane, either side)
+        double d = Math.min(t - hit, 22), dz = at.z - 585.2, side = 0.15 * dz + (dz > 0.1 || dz > -0.1 && i == 0 ? 1.15 : -1.15) + 0.2 * (rnd(i, 90) - 0.5), away = 0.05 + 0.05 * rnd(i, 91); // (out of the lane, either side)
         Vec3 p = at.add(-away * d, Math.max(0, 0.36 * d - 0.0164 * d * d), side * 0.085 * d);
         return new Act(p, -90F, 0F, 0F, true, "scream", hit, 0F, (float) (d < 22 ? -330 * d / 22 : -330 - 30), 0F, 1F, 0F);
     }

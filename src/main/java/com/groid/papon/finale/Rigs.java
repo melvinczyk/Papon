@@ -632,7 +632,7 @@ public final class Rigs {
     /** At the arm wrestle: small, by his left hand, and he reads on, table or no table. */
     static Sheet sheet(Bout b, float t) {
         double in = ramp(t, b.lock() - 30, b.lock() - 18);
-        return new Sheet(b.top.add(1.0, 1.16 + 0.02 * Math.sin(t * 0.06), -1.0), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
+        return new Sheet(b.top.add(0.62, 1.09 + 0.02 * Math.sin(t * 0.06), -0.62), new Vec3(0.85, 0, 0.53), 0.9, 1.03, (float) in, 1F, 4 * turning(b, t));
     }
 
     /** At the bar (LEDGER4): out from behind him, and it drops open from his hand; null before. */
@@ -708,7 +708,7 @@ public final class Rigs {
     private static Vector3f tab(Posed me, double u) {
         double k = smooth(ramp(u, OUT - 4, OUT + 11)), v = 1 - k;
         // from behind his back, round, and out over the bar at his left, clear of his face
-        Vector3f behind = me.body.at("head", 0, 0, 0).add(42, 50, 8), side = me.model(new Vec3(30.4, Room.Y + 2.4, 572.2)), front = me.model(new Vec3(31.1, Room.Y + 3.3 + 0.02 * Math.sin(u * 0.12), 570.7));
+        Vector3f behind = me.body.at("head", 0, 0, 0).add(42, 50, 8), side = me.model(new Vec3(30.4, Room.Y + 2.4, 572.2)), front = me.model(new Vec3(30.95, Room.Y + 3.1 + 0.02 * Math.sin(u * 0.12), 570.7));
         return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k)));
     }
 

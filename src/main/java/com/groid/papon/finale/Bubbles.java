@@ -56,7 +56,7 @@ public final class Bubbles {
         wisp(JUNK + 92, 40, purple, "junk3");
         wisp(JUNK + 134, 16, green, "junk4");
         for (Wisps.W w : Wisps.W.values()) wisp(JUNK + 151 + w.ordinal(), 21, w, "junkall");
-        mob(STRIKE + 24, 38, "bowlhead", "again", "minecraft:entity.iron_golem.repair", 0.8F, 0.7F);
+        ALL.add(new Say(STRIKE + 20, 38, "rope:bowlhead", "again", "minecraft:entity.iron_golem.repair", 0.8F, 0.7F, -0.2, false)); // (just over it: the camera is on the floor)
         wisp(REMEMBER4 + 2, 44, blue, "firstnight");
         wisp(REMEMBER4 + 46, 44, green, "bestnight");
         mob(HI, 34, "gerbin", "hi", "realmrpg_demons:chort_idle", 0.5F, 1.2F);
