@@ -9,6 +9,7 @@ entity's own frame (feet at 0, facing yaw 0 = +Z, as the game draws it), placed 
     python3.11 tools/mob_meshes.py acts out.png         every named act of theirs (client/MobActs), at its middle
     python3.11 tools/mob_meshes.py sizes                every captured mob's drawn size -> finale/MobSizes.java (the simulator's bodies)
 """
+import hashlib
 import json
 import math
 import os
@@ -86,7 +87,7 @@ class Mob:
             fresh = False
         if not fresh:
             self.work_out(d, m, imgs, base, stamp)
-        self.data = [np.load('%s.%s.npy' % (base, f), mmap_mode='r') for f in FIELDS]
+        self.data = [np.load('%s.%s.npy' % (base, f), mmap_mode='r').view(np.ndarray) for f in FIELDS]
         self.reach, spans = self.meta['reach'], iter(self.meta['spans'])
         self.clips = {c: [Span(self, *next(spans)) for _ in fs] for c, fs in m['clips'].items()}
 
@@ -112,12 +113,19 @@ class Mob:
                 spans.append((first, n))
         empty = ((0, 4, 3), (0, 4, 2), (0,), (0, 4, 3), (0,))
         data = [np.concatenate(o) if o else np.zeros(e) for o, e in zip(out, empty)]
+        for a, b in spans:                       # in the order they are drawn: its solid faces, then the see-through ones, then what glows
+            o = a + np.argsort(data[4][a:b], kind='stable')
+            for f in data:
+                f[a:b] = f[o]
         os.makedirs(CACHE, exist_ok=True)
         for f, a in zip(FIELDS, data):
             tmp = '%s.%s.%d.npy' % (base, f, os.getpid())
             np.save(tmp, a.astype(np.int64) if f in 'TM' else a)
             os.replace(tmp, '%s.%s.npy' % (base, f))
-        self.meta = {'stamp': stamp, 'spans': spans, 'reach': float(np.sqrt((data[0].reshape(-1, 3) ** 2).sum(1).max())) if n else 0.0}
+        sig = hashlib.sha1(raw.tobytes() + json.dumps(m, sort_keys=True).encode())       # what it is, whenever it was recorded
+        for name in names:
+            sig.update(imgs[name].tobytes())
+        self.meta = {'stamp': stamp, 'sig': sig.hexdigest(), 'spans': spans, 'reach': float(np.sqrt((data[0].reshape(-1, 3) ** 2).sum(1).max())) if n else 0.0}
         json.dump(self.meta, open(base + '.json', 'w'))
 
     def quads(self, clip, ticks):
@@ -148,11 +156,21 @@ class Span:
     """One frame of a mob: (P, UV, tid, rgb, mode), out of the mapped arrays when asked for."""
 
     def __init__(self, mob, a, b):
-        self.mob, self.a, self.b = mob, a, b
+        self.mob, self.a, self.b, self._box = mob, a, b, None
 
     def __getitem__(self, k):
         v = self.mob.data[k][self.a:self.b]
         return self.mob.tids[v] if k == 2 else np.asarray(v)
+
+    def at(self, field):
+        """One of FIELDS as it is kept (T: which of the mob's own textures), mapped, not copied."""
+        return self.mob.data[FIELDS.index(field)][self.a:self.b]
+
+    def box(self):
+        """The box round it, (lo, hi) in the mob's frame."""
+        if self._box is None:
+            self._box = R.box_of(self.at('P'))
+        return self._box
 
     def __len__(self):
         return 5

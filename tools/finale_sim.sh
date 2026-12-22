@@ -40,16 +40,18 @@ if [ -n "$NEED" ]; then
   fi
   touch "$STAMP"
 fi
-# the checks, the poses and the critic side by side, each its own process (they share nothing); their words in that order
-sim() { "$JAVA_HOME/bin/java" -Xmx3g -Dpapon.sim.out=build/finale -cp "$CP" com.groid.papon.finale.OfrendaSimTest "$@"; }
+# the checks, the timeline's frames, the poses, the critic and the self-test side by side, each its own process (they share nothing); their words
+# in the order they always had
+sim() { "$JAVA_HOME/bin/java" -Xmx3g -XX:+UseParallelGC -XX:ParallelGCThreads=2 -Dpapon.sim.out=build/finale -cp "$CP" com.groid.papon.finale.OfrendaSimTest "$@"; }
 PIDS=()
-for part in poses critic; do
-  case " $* " in *" --no-$part "*) : > "$OUT/$part.log"; continue;; esac
-  ARGS=(); for x in "$@"; do [ "$x" = --self ] || ARGS+=("$x"); done
+ARGS=(); for x in "$@"; do [ "$x" = --self ] || ARGS+=("$x"); done
+for part in frames poses critic self; do
+  : > "$OUT/$part.log"
+  case "$part, $* " in self,*" --self "*) ;; self,*|*" --no-$part "*) continue;; esac
   sim --only $part "${ARGS[@]}" > "$OUT/$part.log" 2>&1 & PIDS+=($!)
 done
 BAD=0
-sim --only check "$@" > "$OUT/check.log" 2>&1 || BAD=1
+sim --only check "${ARGS[@]}" > "$OUT/check.log" 2>&1 || BAD=1
 for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done
-cat "$OUT/check.log" "$OUT/poses.log" "$OUT/critic.log" | grep -v "WARN Advanced terminal"
+cat "$OUT/check.log" "$OUT/self.log" "$OUT/frames.log" "$OUT/poses.log" "$OUT/critic.log" | grep -v "WARN Advanced terminal"
 exit $BAD

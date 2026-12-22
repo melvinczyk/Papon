@@ -35,6 +35,10 @@ final class FinalePoses {
         Map<GeoSim.Actor, String> keys = new java.util.HashMap<>();
         Map<GeoSim.Actor, String> held = new java.util.HashMap<>();
         List<String> stuck = new java.util.ArrayList<>();
+        // his acting is most of the work and a pure function of the time: worked out a little ahead on three threads, taken in order
+        java.util.concurrent.ExecutorService ahead = java.util.concurrent.Executors.newFixedThreadPool(3);
+        java.util.ArrayDeque<java.util.concurrent.Future<Acting.Add>> acting = new java.util.ArrayDeque<>();
+        float next = from;
         try (PoseTrack track = new PoseTrack(dir, prefix)) {
             track.actor("ghost", "finale_ghost", ghost);
             for (Mourner m : Mourner.values()) {
@@ -48,6 +52,11 @@ final class FinalePoses {
                 Shot s = takes.get(ti).at(t);
                 Vec3 eye = s == null ? Vec3.ZERO : s.eye();
                 float time = t;
+                for (; next < to && acting.size() < 256; next += dt) {
+                    float at = next;
+                    acting.add(ahead.submit(() -> Acting.ghost(at)));
+                }
+                java.util.concurrent.Future<Acting.Add> his = acting.remove();
                 track.frame(t);
                 for (Map.Entry<Mourner, GeoSim.Actor> e : mourners.entrySet()) {
                     OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), t);
@@ -69,13 +78,15 @@ final class FinalePoses {
                 if (g.shown()) {
                     ask(ghost, keys, g, OfrendaBlocking.ghost(t + Ofrenda.BLEND));
                     OfrendaFace.Face face = OfrendaFace.ghost(time, eye);
-                    Acting.Add act = Acting.ghost(time);
+                    Acting.Add act = his.get();
                     ghost.custom(m -> Posing.after(n -> m.getBone(n).orElse(null), face, act));
                     ghost.pose(t);
                     track.pose("ghost", ghost);
                 }
             }
-        }
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException(e);
+        } finally { ahead.shutdownNow(); }
         stuck.addAll(ghost.stuck.stream().map(c -> "ghost " + c).toList());
         for (Map.Entry<Mourner, GeoSim.Actor> e : mourners.entrySet()) stuck.addAll(e.getValue().stuck.stream().map(c -> e.getKey() + " " + c).toList());
         return stuck;

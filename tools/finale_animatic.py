@@ -27,7 +27,9 @@ blocking and timing here are the game's; the look is close:
 """
 import argparse
 import hashlib
+import functools
 import gc
+import inspect
 import threading
 import json
 import mmap
@@ -145,6 +147,17 @@ class Heard(Frames):
         return self.got[j]
 
 
+@functools.lru_cache(4096)
+def wide(font, text):
+    """How wide a text is (PIL works it out letter by letter, and every line is measured again every frame)."""
+    return font.getlength(text)
+
+
+@functools.lru_cache(256)
+def impact(px):
+    return ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', px)
+
+
 def load_timeline():
     """The simulator's timeline: act1_timeline.json and its frames in chunks (act1_frames_<k>.json)."""
     tl = json.load(open(TIMELINE))
@@ -154,45 +167,16 @@ def load_timeline():
 
 
 def face_shades(P):
+    """How much of the show's own lamps each face of the set takes, by the way it looks."""
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     n = np.abs(n / np.maximum(1e-9, np.linalg.norm(n, axis=1, keepdims=True)))
     return n[:, 1] * 0.95 + n[:, 2] * 0.8 + n[:, 0] * 0.6
 
 
-def show_light(fr, at):
-    """Show.light: what the show's lighting makes of a place (n x 3 places -> n x 3 to multiply its ordinary light by)."""
-    li = fr.get('light')
-    at = np.atleast_2d(at)
-    if not li:
-        return np.ones((len(at), 3))
-    house, bar, stage = li[:3]
-    wash = np.array(li[3:6])
-    near = np.clip((at[:, 2] - 588) / 11, 0, 1) * 0.35 * stage
-    out = house + near[:, None] * wash
-    out = np.where(((at[:, 2] < 574.6) & (at[:, 0] > 16))[:, None], bar * np.array([1, 0.96, 0.88]), out)
-    out = np.where((at[:, 2] >= 599.6)[:, None], stage * wash, out)
-    return np.where((at[:, 2] < 566)[:, None], 1.0, out)
-
-
-def show_glow(fr, at):
-    """Show.glow: what the stage's lamps and the gags' own lamps (Show.KEYS) add."""
-    li = fr.get('light')
-    at = np.atleast_2d(at)
-    keys = np.zeros((len(at), 3))
-    for w in fr.get('wisps', ()):             # the four small lamps (Show.wisps)
-        d2 = ((at - np.array(w[:3])) ** 2 * [1, 0.55, 1]).sum(1) / w[3] ** 2
-        keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * w[4] * np.array(w[5:8])
-    for k in fr.get('keys', ()):
-        d2 = ((at - np.array(k[:3])) ** 2).sum(1) / k[3] ** 2
-        keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * np.array(k[4:7])
-    if not li:
-        return keys
-    if len(li) > 6:
-        return np.array(li[6:9]) + keys
-    if len(li) < 6:
-        return keys
-    near = np.where(at[:, 2] >= 599.6, 1.0, np.clip((at[:, 2] - 580) / 19, 0, 1) * 0.75 + 0.12)
-    return np.where((at[:, 2] < 566)[:, None], keys, near[:, None] * 0.24 * li[2] * np.array(li[3:6]) + keys)
+def lamps(fr):
+    """What lights the show in a frame, for R.lights: (the hall, the bar, the stage and its wash; the Wisps' four small lamps; the gags' lamps)."""
+    li, wi, ke = fr.get('light') or (), fr.get('wisps') or (), fr.get('keys') or ()
+    return np.array(li, float).reshape(-1), np.array(wi, float).reshape(-1, 8), np.array(ke, float).reshape(-1, 7)
 
 
 def take_look(tl):
@@ -293,12 +277,7 @@ def add_lights(blocks):
 
 
 def block_level(p):
-    p = np.atleast_2d(p)
-    out = np.zeros(len(p))
-    for i in range(0, len(p), 4096):
-        d = np.abs(p[i:i + 4096, None, :] - LIGHTS[None]).sum(-1)
-        out[i:i + 4096] = (LEVELS[None] - d).max(1)
-    return np.clip(out, 0, 15)
+    return R.block_level(np.atleast_2d(np.asarray(p, float)), LIGHTS, LEVELS)
 
 
 def light_rgb(level):
@@ -344,7 +323,22 @@ def Rz(deg):
     return m
 
 
+@functools.lru_cache(8192)
+def turned(yaw, pitch, roll, s):
+    """Ry Rx Rz S, 4 x 4 (never write into it: it is kept)."""
+    return Ry(yaw) @ Rx(pitch) @ Rz(roll) @ S(s)
+
+
+def placed_at(at, yaw, pitch, roll, s, dy=0.0):
+    """T(at) Ry(yaw) Rx(pitch) Rz(roll) S(s)."""
+    m = turned(yaw, pitch, roll, s).copy()
+    m[:3, 3] = at[0], at[1] + dy, at[2]
+    return m
+
+
 MIR = np.diag([-1.0, 1, 1, 1])
+WHITE = np.ones(3)
+NO_LAMPS = np.zeros(0), np.zeros((0, 8)), np.zeros((0, 7))
 
 
 # ---------------------------------------------------------------- the set: blocks
@@ -446,40 +440,42 @@ FACES = {  # name: (corner list over the unit box (lo, hi) picks, normal), corne
 NEIGHBOUR = {'up': (0, 1, 0), 'down': (0, -1, 0), 'north': (0, 0, -1), 'south': (0, 0, 1), 'west': (-1, 0, 0), 'east': (1, 0, 0)}
 
 
-def ao(full, cell, n, c):
-    """Vanilla's corner shade: the four cells meeting at corner c (of the block, 0/1 per axis) in front of the face; each solid one
-    darkens it (1 -> 0.2, averaged)."""
-    front = np.add(cell, n)
-    axes = [i for i in range(3) if n[i] == 0]
-    a, b = np.zeros(3, int), np.zeros(3, int)
-    a[axes[0]] = 1 if c[axes[0]] else -1
-    b[axes[1]] = 1 if c[axes[1]] else -1
-    s1, s2 = tuple(front + a) in full, tuple(front + b) in full
-    s3 = tuple(front + a + b) in full or (s1 and s2)
-    return (1 + sum(0.2 if v else 1.0 for v in (s1, s2, s3))) / 4
-
-
 def face_shade(n):
     return 0.6 * n[0] ** 2 + 0.8 * n[2] ** 2 + (1.0 if n[1] > 0 else 0.5) * n[1] ** 2
 
 
 def set_polys(blocks, atlas):
-    """The set's faces as arrays (P, UV, tid, rgb per corner), the solid ones and the glass apart."""
-    full, looks = set(), {}
-    for x, y, z, st in blocks:
-        looks[(x, y, z)] = block_look(st)
-        sh, _, mode, _ = looks[(x, y, z)]
+    """The set's faces as arrays (P, UV, tid, rgb per corner), the solid ones and the glass apart, in the blocks' own order; with them the
+    walls the solid blocks make (merged into large rectangles, R.walls)."""
+    at = {(x, y, z): st for x, y, z, st in blocks}
+    cells = np.array(list(at), np.int64).reshape(-1, 3)
+    states = {}
+    for i, st in enumerate(at.values()):
+        states.setdefault(st, []).append(i)
+    looks = {st: block_look(st) for st in states}
+    lo0 = cells.min(0) - 3
+    full = np.zeros(cells.max(0) - lo0 + 4, bool)
+
+    def clear(name):
+        return Tex.block(name)[..., 3].min() <= 0.1
+    for st, ix in states.items():
+        sh, _, mode, _ = looks[st]
         if sh == [FULL] and mode == 'opaque':
-            full.add((x, y, z))
-    kinds = {'opaque': ([], [], [], []), 'blend': ([], [], [], [])}
-    for (x, y, z), (shape, tx, mode, glow) in looks.items():
-        for box in shape:
+            full[tuple((cells[ix] - lo0).T)] = True
+    got = {'opaque': [], 'blend': []}
+    for st, ix in states.items():
+        shape, tx, mode, glow = looks[st]
+        ix = np.array(ix)
+        for bi, box in enumerate(shape):
             lo, hi = np.array(box[:3]), np.array(box[3:])
-            for fname, (corners, n) in FACES.items():
-                if box == FULL and tuple(np.add((x, y, z), NEIGHBOUR[fname])) in full:
+            for fi, (fname, (corners, n)) in enumerate(FACES.items()):
+                use = ix
+                if box == FULL:
+                    use = ix[~full[tuple((cells[ix] + NEIGHBOUR[fname] - lo0).T)]]
+                if not len(use):
                     continue
                 local = np.array([[(hi if c[i] else lo)[i] for i in range(3)] for c in corners], float)
-                pts = local + (x, y, z)
+                pts = local[None] + cells[use][:, None, :]
                 key = 'top' if fname == 'up' else 'bottom' if fname == 'down' else 'side'
                 if 'front' in tx and fname == tx.get('facing'):
                     key = 'front'
@@ -489,18 +485,61 @@ def set_polys(blocks, atlas):
                 if fname in ('north', 'east'):
                     uv[:, 0] = 16 - uv[:, 0]
                 if glow:
-                    rgb = np.ones((4, 3))
+                    rgb = np.ones((len(use), 4, 3))
                 else:
-                    rgb = light_rgb(block_level(pts + np.array(n) * 0.5)) * face_shade(np.array(n, float))
+                    rgb = light_rgb(block_level((pts + np.array(n) * 0.5).reshape(-1, 3)).reshape(-1, 4)) * face_shade(np.array(n, float))
                     if box == FULL:
-                        rgb = rgb * np.array([ao(full, (x, y, z), n, c) for c in corners])[:, None]
+                        # vanilla's corner shade: the cells meeting at each corner in front of the face, each solid one darkens it (1 -> 0.2, averaged)
+                        front, axes = cells[use] + n - lo0, [i for i in range(3) if n[i] == 0]
+                        for k, c in enumerate(corners):
+                            a, b = np.zeros(3, int), np.zeros(3, int)
+                            a[axes[0]], b[axes[1]] = 1 if c[axes[0]] else -1, 1 if c[axes[1]] else -1
+                            s1, s2 = full[tuple((front + a).T)], full[tuple((front + b).T)]
+                            s3 = full[tuple((front + a + b).T)] | (s1 & s2)
+                            rgb[:, k] *= ((1 + ((0 + np.where(s1, 0.2, 1.0)) + np.where(s2, 0.2, 1.0) + np.where(s3, 0.2, 1.0))) / 4)[:, None]
                 if tx[key] in ('grass_block_top', 'oak_leaves'):
                     rgb = rgb * GRASS_TINT
-                out = kinds[mode]
-                for lst, v in zip(out, (pts, uv, atlas.add('block/' + tx[key], Tex.block(tx[key])), rgb)):
-                    lst.append(v)
-    return {k: (np.array(P).reshape(-1, 4, 3), np.array(UV).reshape(-1, 4, 2), np.array(tid, np.int64), np.array(rgb).reshape(-1, 4, 3))
-            for k, (P, UV, tid, rgb) in kinds.items()}
+                tid = atlas.add('block/' + tx[key], Tex.block(tx[key]))
+                wall = box == FULL and mode == 'opaque' and not clear(tx[key])
+                got[mode].append((use * 64 + bi * 8 + fi, pts, np.broadcast_to(uv, (len(use), 4, 2)), np.full(len(use), tid, np.int64), rgb,
+                                  np.full(len(use), fi if wall else -1), cells[use]))
+    out = {}
+    for k, parts in got.items():
+        if not parts:
+            out[k] = (np.zeros((0, 4, 3)), np.zeros((0, 4, 2)), np.zeros(0, np.int64), np.zeros((0, 4, 3)))
+            continue
+        o = np.argsort(np.concatenate([q[0] for q in parts]), kind='stable')
+        P, UV, tid, rgb, wall, cell = (np.concatenate([q[i] for q in parts])[o] for i in range(1, 7))
+        out[k] = (np.ascontiguousarray(P), np.ascontiguousarray(UV), tid, np.ascontiguousarray(rgb))
+        if k == 'opaque':
+            out['walls'] = wall_rects(wall, cell)
+    return out
+
+
+def wall_rects(kind, cell):
+    """The solid blocks' faces, side by side in one plane, as few large rectangles as come easily: (n, 4, 3) corners as FACES lists them."""
+    out, order = [], list(FACES.values())
+    for fi, (corners, n) in enumerate(order):
+        ax = next(i for i in range(3) if n[i])
+        u, v = [i for i in range(3) if i != ax]
+        planes = {}
+        for c in cell[kind == fi].tolist():
+            planes.setdefault(c[ax], set()).add((c[u], c[v]))
+        for d, left in planes.items():
+            for a, b in sorted(left):
+                if (a, b) not in left:
+                    continue
+                w = h = 1
+                while (a + w, b) in left:
+                    w += 1
+                while all((a + i, b + h) in left for i in range(w)):
+                    h += 1
+                left.difference_update((a + i, b + j) for i in range(w) for j in range(h))
+                lo, hi = [0] * 3, [0] * 3
+                lo[ax], lo[u], lo[v] = d, a, b
+                hi[ax], hi[u], hi[v] = d + 1, a + w, b + h
+                out.append([[(hi if c[i] else lo)[i] for i in range(3)] for c in corners])
+    return np.array(out, float).reshape(-1, 4, 3)
 
 
 # ---------------------------------------------------------------- geo models and their animations
@@ -603,6 +642,7 @@ class Rig:
             mb = np.array([self.index[n] for n in m['bones']], np.int64)[np.array(m['joints'], np.int64)[0::2]]
             P0, UV, bone = list(pos[idx]), list((uv * [tx.shape[1], tx.shape[0]])[idx]), list(mb[idx[:, 0]])
         self.P0, self.UV, self.bone = np.array(P0), np.array(UV), np.array(bone, np.int64)
+        self.reach = 1.5 * float(np.sqrt((self.P0.reshape(-1, 3) ** 2).sum(1).max())) / 16       # with its doors open and to spare
         self.anims = json.load(open(os.path.join(ASSETS, 'animations/entity/%s.animation.json' % anims)))['animations']
         self.prefix, self.clips = 'animation.%s.' % anims, {}
 
@@ -708,6 +748,15 @@ class Poses:
         return None
 
 
+    def raw(self, t):
+        """Everything of a moment's poses, as kept."""
+        if not hasattr(self, 'ends'):
+            offs = sorted(o for o, _ in self.frames.values()) + [len(self.bin)]
+            self.ends = dict(zip(offs, offs[1:]))
+        off = self.frames.get(round(t * 2), (None,))[0]
+        return b'' if off is None else self.bin[off:self.ends[off]].tobytes()
+
+
 def load_poses():
     try:
         return Poses()
@@ -735,7 +784,8 @@ class Mesh:
         idx = np.array(m['indices'], int).reshape(-1, 4)
         self.P, self.UV = pos[idx], (uv * [tex.shape[1], tex.shape[0]])[idx]
         a, n = m.get('groups', {}).get('glow', [0, 0])
-        self.glow = np.array([a <= i * 4 < a + n for i in range(len(idx))])
+        self.glow = np.array([a <= i * 4 < a + n for i in range(len(idx))], bool)
+        self.box = R.box_of(self.P)
 
 
 # ---------------------------------------------------------------- the scene
@@ -759,6 +809,8 @@ class Canvas:
         self.focal = (H / 2) / math.tan(math.radians(fov) / 2)
         self.color = np.zeros((H, W, 3), np.float32)
         self.depth = np.full((H, W), 1e9, np.float32)
+        self.cam = np.concatenate([self.eye, r, u, f, [self.focal]])
+        self.wall = np.zeros(((H + R.TILE - 1) // R.TILE, (W + R.TILE - 1) // R.TILE), np.float32)      # nothing hides anything yet
 
     def sees(self, at, r):
         """Whether any of a ball round `at` can be in the picture."""
@@ -769,14 +821,18 @@ class Canvas:
         tx, ty = self.W / 2 / self.focal, self.H / 2 / self.focal
         return abs(d @ self.r) - tx * z <= r * math.hypot(1, tx) and abs(d @ self.u) - ty * z <= r * math.hypot(1, ty)
 
+    def unseen(self, box, A=None):
+        """Whether nothing in a box (lo, hi: 6 numbers, placed by A) can be in the picture: outside it, or behind the set's walls."""
+        return R.unseen(box if A is None else R.placed_box(box, A), self.cam, self.wall, self.W, self.H)
+
     def quads(self, P, UV, tid, rgb, mode=R.OPAQUE, alpha=1.0):
         n = len(P)
-        if not n:
+        if not n or n > 64 and R.unseen(R.box_of(P), self.cam, self.wall, self.W, self.H):
             return
         tid = np.full(n, tid, np.int64) if np.ndim(tid) == 0 else tid
         rgb = np.ascontiguousarray(np.broadcast_to(rgb if np.ndim(rgb) == 3 else np.asarray(rgb)[..., None, :], (n, 4, 3)), float)
         alpha = np.ascontiguousarray(np.broadcast_to(alpha, (n, 4)), float)
-        R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV, float), tid, rgb, np.full(n, mode, np.int64), alpha,
+        R.quads(np.ascontiguousarray(P, float), np.ascontiguousarray(UV, float), tid, rgb, np.full(n, mode, np.int64) if np.ndim(mode) == 0 else mode, alpha,
                 self.atlas.data, self.atlas.table, self.eye, self.r, self.u, self.f, self.focal, self.color, self.depth)
 
 
@@ -865,20 +921,28 @@ BONE = (0.92, 0.9, 0.82)
 
 
 def cached_set(blocks, atlas):
-    """set_polys, kept in build/finale/cache while the set, this script and the rasterizer are the same (it takes most of a minute)."""
-    h = hashlib.sha1(json.dumps([blocks, sorted(LIGHTS.items()) if isinstance(LIGHTS, dict) else str(LIGHTS)], default=str).encode())
-    for f in (__file__, R.__file__):
-        h.update(open(f, 'rb').read())
+    """set_polys, kept in build/finale/cache while the set, what makes it of its blocks and the game's textures are the same."""
+    h = hashlib.sha1(json.dumps([blocks, LIGHTS.tolist(), LEVELS.tolist(), NIGHT_SKY.tolist(), WARM.tolist(), next(j for j in MC_JARS if j and os.path.exists(j))]).encode())
+    for f in (block_look, set_polys, wall_rects, face_shade, light_rgb, curve, _rgba, cached_set):
+        h.update(inspect.getsource(f).encode())
     f = os.path.join(OUT, 'cache', 'set_%s.pickle' % h.hexdigest()[:16])
     if os.path.exists(f):
-        return pickle.load(open(f, 'rb'))
-    got = set_polys(blocks, atlas), atlas
-    os.makedirs(os.path.dirname(f), exist_ok=True)
-    for old in os.listdir(os.path.dirname(f)):
-        if old.startswith('set_') and old.endswith('.pickle'):
-            os.remove(os.path.join(os.path.dirname(f), old))
-    pickle.dump(got, open(f + '.tmp', 'wb'), protocol=4)
-    os.replace(f + '.tmp', f)
+        got, texs = pickle.load(open(f, 'rb'))
+        ids = np.array([atlas.add(k, t) for k, t in texs], np.int64)
+    else:
+        own = R.Atlas()
+        got, texs = set_polys(blocks, own), None
+        texs = [(k, own.parts[i].reshape(own.info[i][2], own.info[i][1], 4)) for k, i in own.ids.items()]
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        for old in glob.glob(os.path.join(os.path.dirname(f), 'set_*.pickle')):
+            os.remove(old)
+        tmp = '%s.%d' % (f, os.getpid())
+        pickle.dump((got, texs), open(tmp, 'wb'), protocol=4)
+        os.replace(tmp, f)
+        ids = np.array([atlas.add(k, t) for k, t in texs], np.int64)
+    for k in ('opaque', 'blend'):
+        P, UV, tid, rgb = got[k]
+        got[k] = P, UV, ids[tid] if len(tid) else tid, rgb
     return got
 
 
@@ -890,8 +954,7 @@ class Scene:
         self.ground = [a.add('block/' + n, Tex.block(n)) for n in ('grass_block_top', 'dirt_path_top', 'coarse_dirt')]
         road = road_blocks(tl.get('pieces', []))
         add_lights(road)
-        self.set, self.atlas = cached_set(list(tl['set']) + road, a)
-        a = self.atlas
+        self.set = cached_set(list(tl['set']) + road, a)
         self.road = (np.zeros((0, 4, 3)), np.zeros((0, 4, 3)))
         self.pig_model = MOBS.pig()
         self.pig_tex = a.add('mob/pig', Tex.vanilla('assets/minecraft/textures/entity/pig/pig.png'))
@@ -916,6 +979,7 @@ class Scene:
             self.meshes.setdefault(n, Mesh(n, a))
         if tl.get('skyline'):
             self.meshes['skyline'] = Mesh('skyline', a, file='meshes/skyline.json')
+        self.used = set()                    # (kind, name) of what the frames drew since it was last emptied (Cuts)
         self.mob_tex = {k: a.add('mob/' + k, Tex.vanilla('assets/minecraft/textures/entity/%s.png' % v)) for k, v in
                         (('creeper', 'creeper/creeper'), ('enderman', 'enderman/enderman'), ('zombie', 'zombie/zombie'), ('slime', 'slime/slime'),
                          ('cave_spider', 'spider/cave_spider'), ('piglin', 'piglin/piglin'))}
@@ -934,17 +998,20 @@ class Scene:
             tex = _rgba(Image.open(f)) if os.path.exists(f) else np.ones((1, 1, 4), np.float32)
             arr = np.array(q['quads'], float).reshape(-1, 20)
             c = q['rgb']
-            self.parts.append((arr[:, :12].reshape(-1, 4, 3), arr[:, 12:].reshape(-1, 4, 2) * [tex.shape[1], tex.shape[0]], a.add('puppet/' + q['texture'], tex),
-                               np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0, q['glow']))
+            P = np.ascontiguousarray(arr[:, :12].reshape(-1, 4, 3))
+            self.parts.append((P, np.ascontiguousarray(arr[:, 12:].reshape(-1, 4, 2) * [tex.shape[1], tex.shape[0]]), a.add('puppet/' + q['texture'], tex),
+                               np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0, bool(q['glow']), np.zeros(len(P), bool), R.box_of(P)))
         a.bake()
-        self.house = {k: v[0].mean(1) for k, v in self.set.items()}
+        P = self.set['opaque'][0]
+        # its middles, the way each face looks, the runs of it that are left out together, the walls that hide the rest
+        self.house = P.mean(1), face_shades(P), R.runs(P)
         self.van_pose = self.van.pose('', 0)
         rng = np.random.default_rng(3)
         st = rng.normal(size=(500, 3))
         st[:, 1] = np.abs(st[:, 1]) + 0.08
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
-        self._blends = None
+        self._blends, self._lt = None, np.zeros(6)
         self.poses = None if os.environ.get('PAPON_NO_POSES') else load_poses()
         try:
             self.font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(12, H // 24))
@@ -976,11 +1043,11 @@ class Scene:
             font = self.bubble_font(max(6, int(size)))
             rows = ['']
             for w in self.lang.get(q['key'], q['key']).split(' '):
-                if rows[-1] and not tag and font.getlength(rows[-1] + ' ' + w) > W * 0.34:
+                if rows[-1] and not tag and wide(font, rows[-1] + ' ' + w) > W * 0.34:
                     rows.append('')
                 rows[-1] = (rows[-1] + ' ' + w).strip()
             gap, pad, tail = size * 10 / 9, size * (2 if tag else 5) / 9, 0 if tag else size * 5 / 9
-            bw, bh = max(font.getlength(x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
+            bw, bh = max(wide(font, x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
             x, y, m = (px + 1) / 2 * W, (1 - py) / 2 * H, H * 0.03
             left, top = max(m, min(W - m - bw, x - bw / 2)), max(H * 0.11, min(H * 0.86 - bh, y - bh - tail))
             col = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in q['colors']]
@@ -1003,18 +1070,18 @@ class Scene:
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
         W, H, rows = self.W, self.H, [who]
         for w in text.split(' '):
-            if d.textlength(rows[-1] + w, font=self.font) > W * 0.86:
+            if wide(self.font, rows[-1] + w) > W * 0.86:
                 rows.append('')
             rows[-1] += w + ' '
         rows = [r.rstrip() for r in rows]
-        gap, tw = H // 18, max(d.textlength(r, font=self.font) for r in rows)
+        gap, tw = H // 18, max(wide(self.font, r) for r in rows)
         y = H - H // 7 - gap * (len(rows) - 1)
         d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + gap * (len(rows) - 1) + H // 36 + 6), fill=(0, 0, 0))
         for i, r in enumerate(rows):
-            x = W / 2 - d.textlength(r, font=self.font) / 2
+            x = W / 2 - wide(self.font, r) / 2
             if i == 0:
                 d.text((x, y), who, fill=rgb, font=self.font, anchor='lm')
-                x += d.textlength(who, font=self.font)
+                x += wide(self.font, who)
                 r = r[len(who):]
             d.text((x, y + gap * i), r, fill=(255, 255, 255), font=self.font, anchor='lm')
 
@@ -1066,26 +1133,32 @@ class Scene:
         for d in fr.get('puppets', ()):
             c = d['tint']
             tint = np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.0 * d['light']
+            mode, alpha, at = R.OPAQUE if d['alpha'] > 0.99 else R.BLENDZ, float(d['alpha']), d['at']
             for m in d['parts']:
-                P, UV, tid, rgb, glow = self.parts[m[0]]
-                A = np.array(m[1:], float).reshape(3, 4)
-                W = P @ A[:, :3].T + A[:, 3] + np.array(d['at'])
-                sh = np.ones((len(W), 1)) if glow else R.shades(W)[:, None]
-                cv.quads(W, UV, tid, rgb * (np.ones(3) if glow else tint) * sh, R.OPAQUE if d['alpha'] > 0.99 else R.BLENDZ, d['alpha'])
+                self.used.add(('part', m[0]))
+                P, UV, tid, rgb, glow, dark, box = self.parts[m[0]]
+                B = np.array(m[1:], float).reshape(3, 4)
+                A = B.copy()
+                A[:, 3] += at
+                if cv.unseen(box, A):
+                    continue
+                W = P @ B[:, :3].T + B[:, 3] + np.array(at)
+                cv.quads(W, UV, tid, R.paint(W, rgb if glow else rgb * tint, False, glow, dark, WHITE), mode, alpha)
 
-    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=(1, 1, 1), dim=None, neon=False):
+    def prop(self, cv, name, m, level, alpha=1.0, skin='', glow=WHITE, dim=None, neon=False):
         mesh = self.meshes[name]
-        P = mesh.P @ m[:3, :3].T + m[:3, 3]
-        rgb = light_rgb(np.array([level]))[0] * R.shades(P)[:, None]
+        self.used.add(('mesh', name))
+        if cv.unseen(mesh.box, m):
+            return
+        base = light_rgb(np.array([level]))[0]
         if dim is not None:
-            rgb = np.clip((light_rgb(np.array([level]))[0] * dim[0] + dim[1]) * R.shades(P)[:, None], 0, 1)
-        if neon:
-            rgb = np.ones_like(rgb)
-        rgb[mesh.glow] = glow
-        cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), rgb, R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
+            base = base * dim[:3] + dim[3:]
+        P = mesh.P @ m[:3, :3].T + m[:3, 3]
+        cv.quads(P, mesh.UV, mesh.tid.get(skin, mesh.tid['']), R.paint(P, WHITE if neon else base, dim is not None, neon, mesh.glow, glow),
+                 R.OPAQUE if alpha >= 0.999 else R.BLENDZ, alpha)
 
     def placed(self, p, scale=1.0, dy=0.0):
-        return T(p['at'][0], p['at'][1] + dy, p['at'][2]) @ Ry(p['yaw']) @ Rx(p['pitch']) @ Rz(p['roll']) @ S(scale)
+        return placed_at(p['at'], p['yaw'], p['pitch'], p['roll'], scale, dy)
 
     def draw_van(self, cv, fr):
         v = fr['van']
@@ -1095,6 +1168,8 @@ class Scene:
         pose = self.van_pose if t < c['door'] else self.van.pose('door_open', (t - c['door']) / 20) if t < shut else self.van.pose('door_close', (t - shut) / 20)
         k = v.get('form', 1)
         if k <= 0:
+            return
+        if not cv.sees(v['at'], self.van.reach * v.get('scale', 1)):
             return
         # his summoned ghost of it (OfrendaScript.VAN_TINT, full bright): squashed up from nothing as CaravanRenderer.preRender draws it
         P, UV, shade = self.van.world(T(*v['at']) @ Ry(180 - v['yaw']) @ Rx(v.get('pitch', 0)) @ Rz(v.get('roll', 0)) @ S(v.get('scale', 1)) @ np.diag([k, k * (0.8 + 0.2 * k) if k < 1 else 1, k, 1]), *pose)
@@ -1154,6 +1229,15 @@ class Scene:
             g = r['pigGhost']
             mob(MOBS.pig(0.0, g.get('headPitch', 0), -g.get('headYaw', 0)), g, self.pig_ghost_tex, (1, 1, 1), R.BLENDZ, 0.82, rump=True)
 
+    def show(self, at):
+        """The show's light at a place: its first three multiply the ordinary light, the last three add (R.lights)."""
+        R.lights(float(at[0]), float(at[1]), float(at[2]), *self.lamps, self._lt)
+        return self._lt
+
+    def lit(self, at):
+        s = self.show(at)
+        return np.clip(light_rgb(block_level((at[0], at[1] + 0.5, at[2])))[0] * s[:3] + s[3:], 0, 1)
+
     def line_actors(self, cv, fr):
         """Act III's line (finale/Rope.CAST, exported per frame as "rope"): the vanilla mobs on their own models and textures (what the
         game draws, or its stand-in when the mob's mod is missing: Who.fallback), the modded ones as boxes the simulator's size."""
@@ -1162,13 +1246,23 @@ class Scene:
             if any(d['who'] == name for d in fr.get('puppets', ())):
                 continue                                     # posed by the scene itself (Show.ignis, Bosses.rig)
             x = {**cast.get(name, {}), **x}
-            at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
+            at, yaw, k = x['at'], x['yaw'], x['size']
             real = self.real.get(x['id'])
             if real is not None and x.get('anim') != 'horn' and not cv.sees(at, real.reach * k):
                 continue                                     # nowhere in the picture
+            if real is not None and x.get('anim') != 'horn':
+                # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
+                mob = real.quads(x['anim'] if x.get('anim') in real.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
+                self.used.add(('mob', x['id']))
+                A = placed_at(at, -yaw, x.get('pitch', 0), -x.get('roll', 0), k)
+                if len(mob.at('M')) and not cv.unseen(mob.box(), A):
+                    P, UV, tid, C, mode = mob
+                    P = (P.reshape(-1, 3) @ A[:3, :3].T + A[:3, 3]).reshape(-1, 4, 3)
+                    cv.quads(P, UV, tid, R.paint_mob(P, C, mode, self.lit(at)), mode)
+                continue
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
             walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
-            lit = np.clip(light_rgb(block_level(at + [0, 0.5, 0]))[0] * show_light(fr, at)[0] + show_glow(fr, at)[0], 0, 1)
+            lit = self.lit(at)
             kind = x['id'].split(':')[1]
             M = T(*at) @ Ry(180 - yaw) @ Rx(-x.get('pitch', 0)) @ Rz(x.get('roll', 0))
             if kind == 'finale_mourner':
@@ -1188,18 +1282,6 @@ class Scene:
                 Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN, self.band_mouth(name, fr['t']))
                 P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * k, MARIACHI * 1.02 * k, MARIACHI * k, 1]), Mp, vis)
                 cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])
-                continue
-            mob = self.real.get(x['id'])
-            if mob is not None:
-                # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
-                P, UV, tid, C, mode = mob.quads(x['anim'] if x.get('anim') in mob.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
-                if len(P):
-                    Mw = T(*at) @ Ry(-yaw) @ Rx(x.get('pitch', 0)) @ Rz(-x.get('roll', 0)) @ S(k)
-                    Pw = (P.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]).reshape(-1, 4, 3)
-                    lit_q = np.where((mode == R.ADD)[:, None], 1.0, (lit[None, :] * MM.shade(Pw)[:, None]))
-                    for md in np.unique(mode):
-                        sel = mode == md
-                        cv.quads(Pw[sel], UV[sel], tid[sel].astype(np.int64), C[sel] * lit_q[sel][:, None, :], int(md))
                 continue
             model, tex, sc = None, None, k
             if kind == 'creeper':
@@ -1231,7 +1313,7 @@ class Scene:
         """Act III's props (finale/Rope.props: the rope, its posts, the doors, the cane) and the Skyline beside the van."""
         for p in fr.get('props', ()):
             lv = block_level(np.array(p['at']) + [0, 0.5, 0])[0]
-            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=(show_light(fr, p['at'])[0], show_glow(fr, p['at'])[0]) if fr.get('light') else None, neon=p['mesh'] == 'banner')
+            self.prop(cv, p['mesh'], self.placed(p, p.get('scale', 1)), lv, dim=self.show(p['at']) if fr.get('light') else None, neon=p['mesh'] == 'banner')
         sk = self.tl.get('skyline')
         if sk and fr['t'] >= sk['from']:
             lv = block_level(np.array(sk['at']) + [0, 1, 0])[0]
@@ -1263,11 +1345,12 @@ class Scene:
             a = np.array(g, float)
             R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
 
-    def backdrop(self, cv, fr):
+    def backdrop(self, cv, fr, bare):
+        """The sky, the stars and the ground, where the set left them open (bare: how far they are)."""
         ms = [m for m in fr['mourners'].values() if m['shown'] and m['at'][1] < 66]
         sh = np.array([(m['at'][0], m['at'][2], SHADOW * m['size'] * 1.3, 0.5 * max(0, 1 - (m['at'][1] - 64) / 2)) for m in ms] or [(0, 0, 1, 0)], float)
         off = [int(self.atlas.table[i, 0]) for i in self.ground]
-        R.backdrop(cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth, self.atlas.data, *off, GRASS_TINT.astype(float),
+        R.backdrop(cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth, bare, self.atlas.data, *off, GRASS_TINT.astype(float),
                    NIGHT_SKY.astype(float), WARM.astype(float), CANDLES.astype(float), float(CANDLE_LEVEL), sh)
         c = self.stars * 100
         z = c @ cv.f
@@ -1275,9 +1358,7 @@ class Scene:
         px = (cv.W / 2 + cv.focal * (c @ cv.r)[ok] / z[ok]).astype(int)
         py = (cv.H / 2 - cv.focal * (c @ cv.u)[ok] / z[ok]).astype(int)
         b = np.linspace(0.3, 0.8, len(c))[ok]
-        for x, y, v in zip(px, py, b):
-            if 0 <= x < cv.W - 1 and 0 <= y < cv.H - 1 and cv.depth[y, x] > 1e8:
-                cv.color[y:y + self.aa, x:x + self.aa] = np.maximum(cv.color[y:y + self.aa, x:x + self.aa], v)
+        R.stars(px, py, b, self.aa, cv.color, cv.depth, bare)
 
     def mourners(self, cv, fr, t):
         for name, m in fr['mourners'].items():
@@ -1300,16 +1381,17 @@ class Scene:
                 self.prop(cv, held, k @ S(16), lv)
 
     def draw(self, fr):
-        """The scene itself (no lettering) as H x W x 3 floats."""
+        """The scene itself (no lettering) as H x W x 3 bytes."""
         aa, t = self.aa, fr['t']
         cv = Canvas(self.W * aa, self.H * aa, fr['eye'], fr['aim'], fr['fov'], fr.get('roll', 0), self.atlas)
-        self.backdrop(cv, fr)
+        R.ground(cv.cam, cv.depth)
+        bare = cv.depth.copy()
+        self.lamps = lamps(fr)
+        cv.wall = R.walls(self.set['walls'], cv.cam, cv.W, cv.H)
         P, UV, tid, rgb = self.set['opaque']
-        if fr.get('light'):
-            h = self.house['opaque']
-            shade = face_shades(P)
-            rgb = np.clip(rgb * show_light(fr, h)[:, None, :] + (show_glow(fr, h) * shade[:, None])[:, None, :], 0, 1)
-        cv.quads(P, UV, tid, rgb)
+        mid, shade, box = self.house
+        cv.quads(*R.house(P, UV, tid, rgb, mid, shade, box, *(self.lamps if fr.get('light') else NO_LAMPS), cv.wall, cv.cam, cv.W, cv.H))
+        self.backdrop(cv, fr, bare)
         an = self.tl['anchors']
         lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]
         blue = fr.get('flames', 0)
@@ -1348,11 +1430,10 @@ class Scene:
         cv.quads(P[o], UV[o], tid[o], rgb[o], R.BLEND)
         self.fx(cv, fr)
         R.finish(cv.color, cv.depth, float(fr.get('flash', 0)), np.array([0.78, 0.92, 1.0]))
-        return R.halve(cv.color) if aa == 2 else cv.color
+        return R.bytes_of(cv.color, aa)
 
     def frame(self, fr):
-        img = Image.fromarray((np.clip(self.draw(fr), 0, 1) * 255).astype(np.uint8))
-        return self.overlay(img, fr)
+        return self.overlay(Image.fromarray(self.draw(fr)), fr)
 
     def overlay(self, img, fr):
         W, H = img.size
@@ -1386,12 +1467,12 @@ class Scene:
         if ti:                                # OfrendaScript.title: a player's name, slammed on over the lower left
             name, part, al, since = ti
             k = 1 + 0.5 * max(0, 1 - since / 4) ** 2
-            big = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(12, int(H / 7.2 * k)))
-            sm = ImageFont.truetype('/System/Library/Fonts/Supplemental/Impact.ttf', max(8, H // 20))
+            big = impact(max(12, int(H / 7.2 * k)))
+            sm = impact(max(8, H // 20))
             lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
             ld = ImageDraw.Draw(lay)
             x, y = W // 14 - int(W * 0.05 * max(0, 1 - since / 5)), int(H * 0.80)
-            w = ld.textlength(name, font=big)
+            w = wide(big, name)
             ld.rectangle((0, y - H // 11, x + w + H // 16, y + H // 11), fill=(10, 8, 14, int(150 * al)))
             ld.rectangle((0, y + H // 11, x + w + H // 16, y + H // 11 + max(2, H // 120)), fill=(255, 196, 60, int(255 * al)))
             ld.text((x, y), name, font=big, fill=(255, 255, 255, int(255 * al)), anchor='lm')
@@ -1525,6 +1606,129 @@ def _render(n):
     return _scene.frame(_scene.tl['frames'][n]).tobytes()
 
 
+# ---------------------------------------------------------------- the film in pieces, each kept while nothing in it changes
+
+
+def file_sig(*paths):
+    return [hashlib.sha1(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else '' for p in paths]
+
+
+class Cuts:
+    """The film a take at a time (long ones in parts): each piece is drawn and encoded by one worker, straight into its own file in
+    build/finale/cache/cuts, and kept. A piece is drawn again only when something in it changed: its frames and poses, the lines and words over
+    it, the set, the meshes, puppets and mobs it shows, this script or its modules, the size, rate and quality asked for."""
+
+    DIR, KEEP, LONG = os.path.join(OUT, 'cache', 'cuts'), 3e9, 8 * 20       # bytes kept; the longest piece in ticks
+
+    def __init__(self, scene, tl, fps, crf, fresh=False):
+        self.s, self.tl, self.fps, self.crf, self.fresh, self.sigs = scene, tl, fps, crf, fresh or scene.poses is None, {}
+        os.makedirs(self.DIR, exist_ok=True)
+        here = os.path.dirname(os.path.abspath(__file__))
+        rigs = ['%s/entity/%s' % (d, n) for d, ns in (('geo', ('finale_ghost.geo.json', 'finale_mourner.geo.json', 'mariachi.geo.json', 'caravan.geo.json')),
+                ('animations', ('papon_finale.animation.json', 'papon_mourner.animation.json', 'mariachi.animation.json', 'caravan.animation.json')),
+                ('textures', ('finale_ghost.png', 'finale_mourner.png', 'mariachi.png', 'caravan.png', 'caravan_lamps.png'))) for n in ns]
+        still = {k: tl.get(k) for k in ('anchors', 'photos', 'skyline', 'look', 'cues', 'rate')}
+        base = {k: v for k, v in tl.get('base', {}).items()}
+        self.same = json.dumps([scene.W, scene.H, scene.aa, scene.clean, fps, crf, still, base, tl['cast'] if 'cast' in tl else 0, scene.lang['cine.papon.finale.days_later'],
+                                hashlib.sha1(b''.join(np.ascontiguousarray(a).tobytes() for k in ('opaque', 'blend') for a in scene.set[k])).hexdigest(),
+                                file_sig(*(os.path.join(here, f) for f in ('finale_animatic.py', 'finale_raster.py', 'finale_mobs.py', 'mob_meshes.py', 'pose_solver.py', 'anim_preview.py')),
+                                         *(os.path.join(ASSETS, r) for r in rigs + ['meshes/caravan.json', 'voice/band.json']))], sort_keys=True)
+
+    def pieces(self, ticks, jobs, want):
+        """[(frames to draw, {place in the piece: (tick, label)} for the contact sheet)] in the film's order."""
+        out, k, takes = [], 0, self.tl['takes']
+        start = None
+        for i, t in enumerate(ticks):
+            while k < len(takes) - 1 and t >= takes[k]['to']:
+                k += 1
+            if start is None or start[0] != k or t - start[1] >= self.LONG:
+                start = (k, t)
+                out.append(([], {}))
+            if i in want:
+                out[-1][1][len(out[-1][0])] = want[i]
+            out[-1][0].append(jobs[i])
+        return out
+
+    def sig(self, dep):
+        """What a mesh, a puppet's part or a mob is now."""
+        if dep not in self.sigs:
+            kind, name = dep
+            if kind == 'mob':
+                v = self.s.real[name].meta['sig'] if name in self.s.real else ''
+            elif kind == 'part':
+                q = self.s.parts[name] if name < len(self.s.parts) else None
+                n, w, h = self.s.atlas.info[q[2]] if q else (0, 0, 0)
+                v = hashlib.sha1(b''.join((q[0].tobytes(), q[1].tobytes(), self.s.atlas.data[n:n + w * h].tobytes(), repr((q[3].tolist(), q[4])).encode()))).hexdigest() if q else ''
+            else:
+                f = os.path.join(ASSETS, 'meshes', ('%s.json' if name == 'skyline' else 'finale_%s.json') % name)
+                tex = os.path.join(ASSETS, json.load(open(f))['texture'].split(':')[1]) if os.path.exists(f) else ''
+                v = file_sig(f, *sorted(glob.glob(tex[:-4] + '*.png')))
+            self.sigs[dep] = v
+        return self.sigs[dep]
+
+    def key(self, jobs, want):
+        """The piece's name: a hash of all it is drawn from but what self.used finds as it is drawn (kept beside it: fits)."""
+        tl, fr, h = self.tl, self.tl['frames'], hashlib.sha1(self.same.encode())
+        a, b, words = jobs[0] / 2, jobs[-1] / 2 + 1, set()
+        for j in dict.fromkeys(jobs):
+            k = max(0, min(fr.last, int(j / 2 // fr.chunk)))
+            x, y = fr.index(k)[j]
+            raw = fr.maps[k][x:y].rstrip(b',\r')
+            h.update(raw)
+            words.update(re.findall(rb'"key":"([^"]+)"', raw))
+            h.update(self.s.poses.raw(j / 2) if self.s.poses else b'')
+        near = [q for k in ('lines', 'said') for q in tl.get(k, ()) if a - 600 < q['at'] < b]
+        keys = [w.decode() for w in sorted(words)] + [p + q['id'].replace('cast_', '') for q in near for p in ('speech.papon.boss2.', 'speech.papon.cast.', 'speech.papon.band.', 'speech.papon.finale.')]
+        h.update(json.dumps([jobs, sorted(want.items()), near, [self.s.lang.get(k) for k in keys], [t for t in tl['takes'] if t['from'] < b and t['to'] > a]]).encode())
+        return os.path.join(self.DIR, h.hexdigest()[:24])
+
+    def fits(self, path):
+        """Whether a kept piece shows its meshes, puppets and mobs as they are now."""
+        try:
+            deps = json.load(open(path + '.json'))
+            return not self.fresh and os.path.exists(path + '.mp4') and all(self.sig((k, n)) == v for k, n, v in deps)
+        except (OSError, ValueError):
+            return False
+
+    def draw(self, path, jobs, want):
+        s, tmp = self.s, '%s.%d' % (path, os.getpid())
+        s.used.clear()
+        enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (s.W, s.H), '-framerate', str(self.fps), '-i', '-',
+                                '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-crf', self.crf, '-threads', '1', '-f', 'mp4', tmp + '.mp4'], stdin=subprocess.PIPE)
+        raw = None
+        for i, j in enumerate(jobs):
+            if i == 0 or j != jobs[i - 1]:       # the same frame again (Act IV has whole ticks only) is not drawn again
+                img = s.frame(self.tl['frames'][j])
+                raw = img.tobytes()
+            enc.stdin.write(raw)
+            if i in want:
+                img.save('%s.%d.png' % (path, i), compress_level=1)
+        enc.stdin.close()
+        if enc.wait():
+            raise RuntimeError('ffmpeg failed on ' + path)
+        os.replace(tmp + '.mp4', path + '.mp4')
+        with open(tmp + '.json', 'w') as f:
+            json.dump([(k, n, self.sig((k, n))) for k, n in sorted(s.used, key=str)], f)
+        os.replace(tmp + '.json', path + '.json')
+
+    def tidy(self):
+        """The longest unused go first, over KEEP bytes."""
+        fs = sorted(((st.st_mtime, st.st_size, p) for p in glob.glob(os.path.join(self.DIR, '*')) for st in [os.stat(p)]), reverse=True)
+        total = 0
+        for _, size, p in fs:
+            total += size
+            if total > self.KEEP:
+                os.remove(p)
+
+
+_cuts = None
+
+
+def _piece(q):
+    _cuts.draw(*q)
+    return len(q[1])
+
+
 # ---------------------------------------------------------------- sound
 
 
@@ -1644,10 +1848,11 @@ def audio(tl, t0, t1, out):
     n = int((t1 - t0) / 20 * SR)
     mix = np.zeros((n, 2), np.float32)
     rate, frames = tl.get('rate', 20), Heard(tl)
+    last = len(frames) - 1
     cache = {}
 
     def frame(t):
-        return frames[int(np.clip(round(t * rate / 20), 0, len(frames) - 1))]
+        return frames[max(0, min(last, round(t * rate / 20)))]
 
     def sound(path, pitch):
         if (path, pitch) not in cache:
@@ -1820,6 +2025,7 @@ def main():
     ap.add_argument('--cam', default=None, help='try a camera without touching the Java: "EYE>TARGET[@FOV]" over the frames picked (--frame, '
                     '--strip, --take...), EYE and TARGET x,y,z or a mark (ghost, rope:<name>, van, skyline; +dx,dy,dz after it); prints the '
                     'OfrendaCamera line for it')
+    ap.add_argument('--fresh', action='store_true', help='draw every piece again, whatever is kept in build/finale/cache/cuts')
     ap.add_argument('--clip', default=None, help='his clip on its own: these clips (comma list) in a strip of poses from three sides, '
                     'build/finale/clip_<name>.png, and stop')
     ap.add_argument('--poses', type=int, default=8, help='--clip: how many moments of it')
@@ -1879,44 +2085,48 @@ def main():
     step = 20 / a.fps
     ticks = [a.t0 + i * step for i in range(int((t1 - a.t0) / step))]
     want = {min(range(len(ticks)), key=lambda i: abs(ticks[i] - t)): (t, label) for t, label in picks} if ticks else {}
-    _scene.frame(at(a.t0))                   # compiled before the workers are forked from this process
     wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
     silent = os.path.join(OUT, 'act1_silent.mp4')
-    print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(ticks), W, H, a.fps, a.jobs), flush=True)
-    enc = None
-    if not a.no_video:
-        enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
-                                '-framerate', str(a.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
-                                '-crf', a.crf, silent], stdin=subprocess.PIPE)
-    shots = []
-    # what each picture shows; one that is the same frame as the last (Act IV has whole ticks only) is not drawn again
     fr = tl['frames']
     jobs = [min(len(fr) - 1, int(round(t * rate / 20))) for t in ticks]
-    jobs = [fr.find(j) for j in jobs] if isinstance(fr, Frames) else jobs
-    once = [j for i, j in enumerate(jobs) if i == 0 or j != jobs[i - 1]]
+    global _cuts
+    jobs = [fr.find(j) for j in jobs]
+    _cuts = Cuts(_scene, tl, a.fps, a.crf, a.fresh)
+    cuts = [(_cuts.key(j, w), j, w) for j, w in _cuts.pieces(ticks, jobs, want)]
+    todo = [q for q in cuts if not _cuts.fits(q[0])]
+    # the longest first, so no worker is left with one at the end
+    todo.sort(key=lambda q: -len(q[1]))
+    print('%d frames (%dx%d, %d fps) in %d pieces: %d frames in %d to draw, on %d workers' % (
+        len(ticks), W, H, a.fps, len(cuts), sum(len(q[1]) for q in todo), len(todo), a.jobs), flush=True)
+    if todo:
+        _scene.frame(fr[todo[0][1][0]])      # compiled before the workers are forked from this process
     mixing = None
     if not a.no_audio:
         mixing = mp.get_context('fork').Process(target=audio, args=(tl, a.t0, t1, wav))
         mixing.start()
-    gc.collect()
-    gc.freeze()                              # the workers share the scene's memory: the collector would copy it into each
-    with mp.get_context('fork').Pool(a.jobs) as pool:
-        drawn, raw = pool.imap(_render, once, chunksize=4), None
-        for i, j in enumerate(jobs):
-            raw = next(drawn) if i == 0 or j != jobs[i - 1] else raw
-            if enc:
-                enc.stdin.write(raw)
-            if i in want:
-                shots.append((*want[i], Image.frombytes('RGB', (W, H), raw)))
-    if enc:
-        enc.stdin.close()
-        enc.wait()
+    if todo:
+        gc.collect()
+        gc.freeze()                          # the workers share the scene's memory: the collector would copy it into each
+        with mp.get_context('fork').Pool(min(a.jobs, len(todo))) as pool:
+            for _ in pool.imap_unordered(_piece, todo):
+                pass
+    shots = []
+    for path, _, w in cuts:
+        shots += [(*w[i], Image.open('%s.%d.png' % (path, i)).convert('RGB')) for i in sorted(w)]
+        for f in (path + '.mp4', path + '.json', *('%s.%d.png' % (path, i) for i in w)):
+            os.utime(f)
     sheet(shots, os.path.join(OUT, 'act1_sheet.png'), W, H)
+    if not a.no_video:
+        lst = os.path.join(OUT, 'cache', 'cuts.%d.txt' % os.getpid())
+        with open(lst, 'w') as f:
+            f.writelines("file 'cuts/%s.mp4'\n" % os.path.basename(q[0]) for q in cuts)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-i', lst, '-c', 'copy', silent], check=True)
+        os.remove(lst)
     if mixing:
         mixing.join()
         if mixing.exitcode:
             raise SystemExit('the sound failed (above)')
-    if enc:
+    if not a.no_video:
         if a.no_audio:
             os.replace(silent, mp4)
         else:
@@ -1925,6 +2135,7 @@ def main():
             os.remove(silent)
         print(mp4)
     print(os.path.join(OUT, 'act1_sheet.png'))
+    _cuts.tidy()
     print('%.0f s' % (time.time() - t_start))
 
 
