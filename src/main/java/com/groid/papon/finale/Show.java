@@ -310,6 +310,13 @@ public final class Show {
         Rope.Who w = Rope.who("ignis");
         Rope.Act a = w.act(t);
         Map<String, Matrix4f> bones = new HashMap<>();
+        if (a.anim().equals("photo")) {
+            Rigs.Posed p = Rigs.ignisPhoto(w, IGNIS_K, t);
+            for (String b : new String[]{"right_fist", "head"}) bones.put(b, new Matrix4f(p.root()).translate(p.body().at(b, 0, 0, 0)).rotate(p.body().turned(b)));
+            ignisPose = new Posed(p.body().place(p.root()), bones, a.at());
+            ignisAt = t;
+            return ignisPose;
+        }
         List<Placed> parts = Puppet.pose("ignis", Puppet.root(a.yaw(), IGNIS_K), b -> ignisBone(b, t), bones);
         ignisPose = new Posed(parts, bones, a.at());
         ignisAt = t;

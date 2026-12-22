@@ -143,7 +143,7 @@ public final class Rigs {
     /** The seat of finale/chair and the top of finale/stool and finale/table, at their scale 1, blocks. */
     private static final float CHAIR = 9.4F / 16, STOOL = 8.75F / 16;
 
-    private static final Man ORION = new Man("paladin", 1.75F, "lowerbody", "head", new String[]{"rightArm", "leftArm"}, new String[]{"lowerarm2", "lowerarm"}, new Vector3f(0, 7.4F, 0), new String[]{"rightLeg", "leftLeg"}, new String[]{"middleright", "middle"}, 1.4F * CHAIR, STOOL),
+    private static final Man ORION = new Man("paladin", 1.61F, "lowerbody", "head", new String[]{"rightArm", "leftArm"}, new String[]{"lowerarm2", "lowerarm"}, new Vector3f(0, 7.4F, 0), new String[]{"rightLeg", "leftLeg"}, new String[]{"middleright", "middle"}, 1.4F * CHAIR, STOOL),
             ENFORCER = new Man("enforcer", 1.25F, "body", "head", new String[]{"right_arm", "left_arm"}, new String[]{"right_fore", "left_fore"}, new Vector3f(0, 5.6F, 0), new String[]{"right_leg", "left_leg"}, new String[]{"right_shin", "left_shin"}, 1.15F * CHAIR, STOOL);
 
     /** What a pose is made of, so that two of them can be mixed: his hips down, ahead, aside (pixels; DOWN also by SIT: how much he is on his chair); his chest's and head's turns (degrees);
@@ -277,11 +277,11 @@ public final class Rigs {
                 p[YAW] = 0; p[HY] = 0; p[ASIDE] = 0;
                 if (orion) {
                     // the cover of his own album: a boot forward, a fist on his hip, the other at the ceiling, wings wide, chin up
-                    p[PITCH] = -7 * in; p[ROLL] = -6 * in; p[YAW] = -14 * in; p[HP] = -12 * in; p[HY] = 12 * in; p[HR] = -5 * in; p[WINGS] = in; p[ASIDE] = 1.4 * in; p[UPR] = 1.6 * in;
+                    p[PITCH] = -7 * in; p[ROLL] = -6 * in; p[YAW] = -8 * in; p[HP] = -12 * in; p[HR] = -5 * in; p[WINGS] = in; p[ASIDE] = 1.4 * in; p[UPR] = 1.6 * in;
                     hand(p, true, 0.42, Mth.lerp(in, 0.9, -0.86), 0.12, 0.6); hand(p, false, 0.04, 0.6, 0.06, 1.5); feet(p, 1.4, -1.5, 2.4, 5.5);
                 } else {
-                    // both arms up and in, flexing: the arm that lost shown off first; he checks that it is seen
-                    p[PITCH] = -6 * in; p[ROLL] = 7 * in; p[YAW] = 9 * in; p[HP] = 4 * in; p[HY] = 26 * in; p[HR] = 6 * in; p[ASIDE] = -1.6 * in; p[UPR] = p[UPL] = 1.4 * in; p[DOWN] = 1.2 * in;
+                    // both arms up and in, flexing: the arm that lost shown off first
+                    p[PITCH] = -6 * in; p[ROLL] = 7 * in; p[YAW] = 9 * in; p[HP] = 4 * in; p[HR] = 6 * in; p[ASIDE] = -1.6 * in; p[UPR] = p[UPL] = 1.4 * in; p[DOWN] = 1.2 * in;
                     hand(p, true, Mth.lerp(in, 0.2, 0.42), Mth.lerp(in, 0.9, -0.4), 0.18, 3.2); hand(p, false, Mth.lerp(in, 0.2, 0.42), Mth.lerp(in, 0.92, -0.36), 0.18, 3.2); feet(p, 3, 0.5, 3, 1.5);
                 }
             }
@@ -421,13 +421,37 @@ public final class Rigs {
     static Posed posed(Who w, Bout b, float t) {
         Act a = w.act(t);
         return switch (w.name()) {
-            case "orion" -> new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(facing(w, t)[0], ORION.k(w) * a.size()), a.at(), t);
-            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(facing(w, t)[0], ENFORCER.k(w) * a.size()), a.at(), t);
+            case "orion" -> pictured(new Posed(man(ORION, stance(w, ORION, t), w, t), Puppet.root(faces(w, t), ORION.k(w) * a.size()), a.at(), t), a, 0.5, -6);
+            case "enforcer" -> a.anim().equals("wrestle") ? loser(w, b, t) : pictured(new Posed(man(ENFORCER, stance(w, ENFORCER, t), w, t), Puppet.root(faces(w, t), ENFORCER.k(w) * a.size()), a.at(), t), a, 0, 10);
             case "helvar" -> helvar(w, b, t);
             case "hydra" -> hydra(w, a, t);
             case "naga" -> naga(w, a, t);
             default -> chariot(w, a, t);
         };
+    }
+
+    /** How much he is in the last picture by now, 0..1. */
+    static double posing(Act a, float t) { return a.anim().equals("photo") ? smooth((t - a.since()) / 10) : 0; }
+
+    /** The way from somewhere to the last picture's lens: a yaw. */
+    static float toLens(Vec3 at) { Vec3 d = Ofrenda.LENS_EYE.subtract(at); return (float) Math.toDegrees(Math.atan2(-d.x, d.z)); }
+
+    /** Which way he faces; round to the lens for the picture, wherever he stands. */
+    static float faces(Who w, float t) { Act a = w.act(t); float yaw = facing(w, t)[0]; return yaw + (float) posing(a, t) * Mth.wrapDegrees(toLens(a.at()) - yaw); }
+
+    /** In the picture his eyes are on the lens ({@code up} over it: a chin held high), his head on one side by {@code tilt}. */
+    private static Posed pictured(Posed me, Act a, double up, double tilt) {
+        double k = posing(a, me.t);
+        if (k > 0) gaze(me, "head", Ofrenda.LENS_EYE.add(0, up, 0), k, tilt);
+        return me;
+    }
+
+    /** Ignis in the picture: leant in to it, roaring with laughter, a fist on his hip and the other arm out round whoever is at that side of him. */
+    static Posed ignisPhoto(Who w, float k, float t) {
+        Act a = w.act(t);
+        double u = t - a.since(), in = settle(u, 0, 10);
+        Posed me = new Posed(new Body("ignis").act(b -> ignisPhoto(b, (float) u, in)), Puppet.root(faces(w, t), k), a.at(), t);
+        return pictured(me, a, 0, 9);
     }
 
     /** Where and when it is tonight: at it already when the picture comes to them. */
@@ -629,7 +653,7 @@ public final class Rigs {
     /** Helvar: as {@link Bosses#helvar} acts him, and his hands where they really are: the Enforcer's, and the ledger's page. */
     private static Posed helvar(Who w, Bout b, float t) {
         Act a = w.act(t);
-        Posed me = new Posed(new Body("helvar").pose("sit", 1).pose("stand", Bosses.stands(t)).act(n -> Bosses.helvar(n, b, t)), Puppet.root(a.yaw(), Bosses.HELVAR_K), a.at(), t);
+        Posed me = new Posed(new Body("helvar").pose("sit", 1).pose("stand", Bosses.stands(t)).act(n -> Bosses.helvar(n, b, t)), Puppet.root(faces(w, t), Bosses.HELVAR_K), a.at(), t);
         double sat = a.anim().equals("photo") ? 0 : 1 - Bosses.stands(t);
         if (sat > 0) {
             // his own mod sits him with one leg out of its hip (nobody sees it on his throne): both of them where they belong, knees apart, his feet on the floor
@@ -664,7 +688,7 @@ public final class Rigs {
             Quaternionf fore = me.body.turned("fore_R");
             me.body.reach("arm_L", "fore_L", FIST, new Vector3f(sl).add(8, 46, 4), new Vector3f(0.8F, 0, 0.6F), false, pic);
         }
-        return me;
+        return pictured(me, a, 0, 0);
     }
 
     /** The middle of Helvar's thumb in the picture is nothing his model has: one of its colour, stood on his fist. */
@@ -674,17 +698,15 @@ public final class Rigs {
 
     private static final Puppet.Part THUMB = Puppet.plain("helvar/thumb", 0x7C9096, false, -2.8F, -21, -2.8F, 2.8F, -5, 2.8F);
 
-    /** Ignis in the picture (Show.ignisBone's own turns, by {@code u} ticks in): a horned head thrown back in a laugh, one arm out round whoever is at his right, the other fist at the ceiling. */
-    public static Turn ignisPhoto(String b, float u) {
-        double k = settle(u, 0, 10), ha = Math.sin(u * 0.9) * k;
+    /** What each of Ignis's joints does in the picture, about his upright axes. */
+    private static Turn ignisPhoto(String b, float u, double k) {
         return switch (b) {
             case "sword", "shield_root" -> Puppet.HIDE;
-            case "upperbody" -> Turn.of(-7 * k + 1.5 * ha, 8 * k, -7 * k);
-            case "head" -> Turn.of(-17 * k + 3 * ha, 14 * k, 9 * k);
-            case "right_arm" -> Turn.of(-24 * k, 0, 6 + 74 * k);
-            case "right_hand" -> Turn.of(-38 * k, 0, -8 * k);
-            case "left_arm" -> Turn.of(-150 * k + 4 * ha, 0, -6 - 14 * k);
-            case "left_hand" -> Turn.of(-12 - 8 * k, 0, 0);
+            case "upperbody" -> Turn.of(6 * k, 0, -8 * k);
+            case "right_arm" -> Turn.of(-10 * k, 0, 6 + 70 * k);
+            case "right_hand" -> Turn.of(-30 * k, 0, 6 * k);
+            case "left_arm" -> Turn.of(14 * k, 0, -6 - 44 * k);
+            case "left_hand" -> Turn.of(-12 - 6 * k, 0, 74 * k);
             default -> b.startsWith("fire") ? new Turn(0, 0, 0, 0, 0, 0, (float) (1.15 + 0.12 * Math.sin(u * 0.5 + b.hashCode()))) : null;
         };
     }

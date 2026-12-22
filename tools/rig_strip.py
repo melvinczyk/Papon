@@ -34,9 +34,8 @@ def ticks(s):
     return ','.join(out)
 
 
-def main():
-    out, who, clips, ts = sys.argv[1:5]
-    o = dict(a.split('=', 1) if '=' in a else (a, '1') for a in sys.argv[5:])
+def frames(who, clips, ts, probe=False):
+    """What tools/java/RigStrip.java makes of it: the parts, and where each is, a frame."""
     java = os.path.join(subprocess.check_output(['/usr/libexec/java_home', '-v', '17'], text=True).strip(), 'bin')
     cls = os.path.join(ROOT, 'build/finale/simclasses')
     cp = ':'.join([cls, os.path.join(ROOT, 'src/main/resources'), os.path.join(ROOT, 'build/finale/lib/mclib-20.jar'), open(os.path.join(ROOT, 'build/finale/sim.classpath')).read().strip()])
@@ -45,9 +44,16 @@ def main():
     if not os.path.exists(k) or os.path.getmtime(k) < max(os.path.getmtime(src), os.path.getmtime(os.path.join(cls, 'com/groid/papon/finale/Rigs.class'))):
         subprocess.check_call([java + '/javac', '-nowarn', '-proc:none', '-d', cls, '-cp', cp, src])
     js = os.path.join(ROOT, 'build/finale/rig_strip_%d.json' % os.getpid())
-    subprocess.check_call([java + '/java', '-cp', cp, 'com.groid.papon.finale.RigStrip', js, who, clips, ts if clips == 'scene' else ticks(ts)] + (['probe'] if 'probe' in o else []))
+    subprocess.check_call([java + '/java', '-cp', cp, 'com.groid.papon.finale.RigStrip', js, who, clips, ts if clips == 'scene' else ticks(ts)] + (['probe'] if probe else []))
     d = json.load(open(js))
     os.remove(js)
+    return d
+
+
+def main():
+    out, who, clips, ts = sys.argv[1:5]
+    o = dict(a.split('=', 1) if '=' in a else (a, '1') for a in sys.argv[5:])
+    d = frames(who, clips, ts, 'probe' in o)
     at = R.Atlas()
     white = at.add('white', np.ones((1, 1, 4), np.float32))
     tex, parts = {}, {}

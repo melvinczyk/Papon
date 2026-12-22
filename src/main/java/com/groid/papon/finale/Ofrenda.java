@@ -724,7 +724,7 @@ public final class Ofrenda {
         // his face, round and round; the table; the bowling
         for (int i = 0; i < 3; i++) l.add(new Cue(FACE4 + i * 9, "minecraft:block.grindstone.use", "rope:chariot", 0.16F, 1.2F + 0.1F * i));
         l.add(new Cue(SLAM, "papon:finale.thud", "rope:enforcer", 1.0F, 0.8F));
-        l.add(new Cue(SLAM + 1, "minecraft:entity.zombie.break_wooden_door", "rope:enforcer", 0.6F, 0.8F));
+        l.add(new Cue(SLAM + 8, "minecraft:entity.zombie.break_wooden_door", "rope:enforcer", 0.6F, 0.8F));
         for (int i = 0; i < 5; i++) l.add(new Cue(STRIKE - 24 + i * 5, "minecraft:entity.iron_golem.step", "rope:bowlder", 0.8F, 0.6F + 0.06F * i));
         l.add(new Cue(STRIKE, "papon:finale.thud", "rope:bowlder", 1.0F, 1.2F));
         for (int i = 0; i < 5; i++) l.add(new Cue(STRIKE + 1 + i * 2, "minecraft:block.bamboo_wood.break", "rope:bowlder", 0.8F, 0.8F + 0.12F * i));
