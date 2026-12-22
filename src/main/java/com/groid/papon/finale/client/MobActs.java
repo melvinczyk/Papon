@@ -549,6 +549,7 @@ public final class MobActs {
             r.read();
             pose.at(r, into);
             r.write();
+            hands = r.hands();
         };
         POSED.put(e, r);
         if (e instanceof GeoEntity g) {
@@ -558,6 +559,9 @@ public final class MobActs {
         }
         return new Turning(to, now);
     }
+
+    /** Where the hands of the one posed last are (MobRig.hands): for the recording. */
+    @Nullable public static float[] hands;
 
     private static final Map<Entity, MobRig> POSED = new java.util.WeakHashMap<>();
 

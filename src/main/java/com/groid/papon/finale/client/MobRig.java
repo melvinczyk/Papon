@@ -533,6 +533,21 @@ public final class MobRig {
         point(n, low != null ? new Vector3f(low.p) : tip(n), new Vector3f(out * out(bone, n), up, ahead).normalize(), k);
     }
 
+    /** Turns a bone until the far end of another that hangs from it points there (a sword of many parts by its blade). */
+    public void aimBy(String bone, String end, float out, float up, float ahead, float k) {
+        Node n = node(bone), e = node(end);
+        if (n != null && e != null && k != 0) point(n, tip(e), new Vector3f(out * out(bone, n), up, ahead).normalize(), k);
+    }
+
+    /** Its two hands as it stands now (right, left; six numbers), in the model's own blocks: for what is put in them. Null: it has none. */
+    @Nullable
+    public float[] hands() {
+        Node r = node(node("foreR") != null ? "foreR" : "armR"), l = node(node("foreL") != null ? "foreL" : "armL");
+        if (r == null || l == null) return null;
+        Vector3f a = tip(r), b = tip(l);
+        return new float[]{a.x, a.y, a.z, b.x, b.y, b.z};
+    }
+
     private void point(Node n, Vector3f end, Vector3f to, float k) {
         Vector3f d = end.sub(n.p);
         if (d.lengthSquared() < 1e-8) return;

@@ -121,6 +121,7 @@ public final class MobCapture {
         if (rig != null) Files.writeString(dir.resolve("rig.json"), rig.json());
         if (en.isMultipartEntity() && en.getParts() != null) System.out.println("[mobcapture] " + id + " is in parts: " + java.util.Arrays.stream(en.getParts()).map(p -> p.getClass().getSimpleName() + (d.getRenderer(p) instanceof net.minecraft.client.renderer.entity.NoopRenderer ? "" : " (" + d.getRenderer(p) + ")")).distinct().toList());
         Map<String, MobActs.Clip> all = MobActs.all(id);
+        StringBuilder hands = new StringBuilder();
         for (Map.Entry<String, MobActs.Clip> c : all.entrySet()) {
             String clip = c.getKey();
             MobActs.Clip k = c.getValue();
@@ -128,6 +129,7 @@ public final class MobCapture {
             if (k.geo() != null && own == null) { System.out.println("[mobcapture] " + id + " has no animation " + k.geo()); continue; }
             int ticks = k.length() > 0 ? k.length() : (int) Math.round(own);
             MobActs.act(en, id, clip, "" + en.tickCount);
+            MobActs.hands = null;
             List<List<Layer>> frames = new ArrayList<>();
             // (a change of clip is blended: a loop is recorded once it is in it)
             int lead = k.loop() ? Math.max(20, k.geo() == null ? 20 : ticks) : 0;
@@ -144,7 +146,10 @@ public final class MobCapture {
                 if (Math.floorMod(f, STEP) == 0) { List<Layer> l = frame(d, en, id, clip, f + (k.loop() ? 0 : lead)); if (f >= 0) frames.add(l); }
             }
             clips.put(clip, frames);
+            if (k.pose() != null && MobActs.hands != null) hands.append(hands.length() == 0 ? "" : ",").append('"').append(clip).append("\":").append(java.util.Arrays.toString(MobActs.hands));
         }
+        // where its hands are at the end of each clip (right x y z, left x y z; the model's own blocks, before its renderer's scale)
+        Files.writeString(dir.resolve("hands.json"), "{" + hands + "}");
         return write(mc, id, en, clips, all, dir);
     }
 

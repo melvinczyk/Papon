@@ -57,7 +57,7 @@ final class MobCastMoves {
             legendary_monsters:resurrected_knight   -         -        stir     guns
             block_factorys_bosses:crossbow_pirate   stand     -        clap     guns
             block_factorys_bosses:pirate_rook       stand     -        twist    thinker
-            block_factorys_bosses:pirate_captain    stand     -        cool     hero
+            block_factorys_bosses:pirate_captain    stand     -        cheer    hooray
             block_factorys_bosses:soul_skeleton     -         -        robot    peace
             block_factorys_bosses:soul_knight_wither_skeleton stand -  fist     crossed
             twilightforest:redcap                   stand     -        chicken  hooray
@@ -72,7 +72,7 @@ final class MobCastMoves {
             realmrpg_demons:demon                   -         -        fist     crossed
             realmrpg_demons:chort                   stand     -        chicken  model
             eeeabsmobs:immortal_skeleton            stand     -        clap     fever
-            eeeabsmobs:immortal_knight              stand     -        disco    hero
+            eeeabsmobs:immortal_knight              stand     -        disco    guns
             eeeabsmobs:immortal_warrior             stand     -        cheer    biceps
             eeeabsmobs:corpse                       -         -        wave     pals
             hadean_breathe:flamed_husk              stand     -        cheer    pals
@@ -141,7 +141,7 @@ final class MobCastMoves {
             minecraft:creeper                       paws      walk     howl     grin
             papon:gerbin                            -         walk     chicken  hooray
             aether:sun_spirit                       hover     hover    cheer    guns
-            aether:valkyrie_queen                   stand     -        cool     hero
+            aether:valkyrie_queen                   stand     -        fist     fever
             aether:slider                           hover.8   slide    spin     swoop
             ancient_aether:ancient_guardian         hover     slide    spin     swoop
             lost_aether_content:aerwhale_king       -         -        drift    swoop
@@ -187,7 +187,7 @@ final class MobCastMoves {
             skarrier_mobs:hellamander               paws      -        romp     grin
             skarrier_mobs:viruleon                  paws      slide    howl     grin
             twilightforest:king_spider              paws      -        romp     grin
-            twilightforest:upper_goblin_knight      stand     -        fist     hero
+            twilightforest:upper_goblin_knight      stand     -        fist     biceps
             twilightforest:blockchain_goblin        stand     walk     bang     crab
             twilightforest:helmet_crab              paws      -        romp     grin
             twilightforest:troll                    stand     -        clap     pals

@@ -505,7 +505,7 @@ final class MobMoves {
             r.turn("head", -8 * k, -16 * s * k, 20 * s * k);
             r.turn("jaw", 26 * k, 0, 0);
             List<MobRig.Node> c = r.chain("tail");
-            for (int i = 0; i < Math.min(6, c.size()); i++) r.turn(c.get(i).name, (i < 2 ? -10 : -3) * k, 12 * s * k, 0);
+            for (int i = 0; i < Math.min(6, c.size()); i++) r.turn(c.get(i).name, (i < 2 ? 10 : 3) * k, 12 * s * k, 0);
         };
     }
 
@@ -656,6 +656,36 @@ final class MobMoves {
         over(to, "legendary_monsters:posessed_paladin", "sit", (r, t) -> { float b = sin(t, 40, 0); r.lean(4 + 2.5F * b, 6 * sin(t, 80, 0), 4 * sin(t, 80, 0.2F)); r.turn("head", 0, 14 * swap(t, 80, 0.1F), 0); });
         over(to, "legendary_monsters:posessed_paladin", "sittalk", (r, t) -> { float s = sin(t, 60, 0); r.lean(3 + 4 * sin(t, 30, 0), 9 * s, 4 * s); r.turn("armL", 16 * sin(t, 30, 0.2F), 10 * s, 0); });
         over(to, "legendary_monsters:posessed_paladin", "talk", (r, t) -> { float s = sin(t, 60, 0); r.sway(0.025F * s, 0, 0); r.lean(3 * sin(t, 30, 0), 9 * s, 4 * s); r.turn("armL", 20 * sin(t, 30, 0.2F), 10 * s, 0); });
+        // his greatsword up to somebody
+        put(to, "legendary_monsters:posessed_paladin", "raise", once(60, (r, t) -> {
+            float w = 0.15F * ease(t, 0, 5) * (1 - ease(t, 5, 12)), k = snap(t, 4, 20), b = sin(t, 60, 0) * ease(t, 24, 34);
+            r.lean(8 * w * 6 - 8 * k + b, -8 * k, -3 * k);
+            r.aim("armR", 0.45F, 0.75F, 0.55F, k);
+            r.aim("foreR", 0.12F, 1, 0.3F, k);
+            r.aimBy("sword", "bone", 0.12F, 1, 0.12F, k);
+            r.hand("L", "legL", 0.10F, 0.06F, 0.02F, 1, 0.1F, -0.5F, k);
+            r.turn("head", -14 * k + b, 6 * k, 0);
+        }));
+        // to the song: the same sword going up and down over everybody; and for the photo, up for good
+        put(to, "legendary_monsters:posessed_paladin", "party", loop(64, (r, t) -> {
+            float u = hill(t, 32, 0.4F), s = sin(t, 64, 0);
+            r.sway(0.035F * s, -0.02F * (1 - u), 0);
+            r.lean(5 - 12 * u, 10 * s, 5 * s);
+            r.aim("armR", 0.65F, 0.1F + 0.8F * u, 0.7F, 1);
+            r.aim("foreR", 0.15F, 1, 0.5F - 0.3F * u, 1);
+            r.aimBy("sword", "bone", 0.15F + 0.35F * s, 1, 0.45F - 0.4F * u, 1);
+            r.hand("L", "legL", 0.10F, 0.06F, 0.02F, 1, 0.1F, -0.5F, 1);
+            r.turn("head", 6 - 18 * u, 8 * s, 5 * s);
+        }), "photo", once(16, (r, t) -> {
+            float k = into(t);
+            r.sway(-0.04F * k, 0, 0);
+            r.lean(-9 * k, 20 * k, 6 * k);
+            r.aim("armR", 0.55F, 0.8F, 0.4F, k);
+            r.aim("foreR", 0.2F, 1, 0.2F, k);
+            r.aimBy("sword", "bone", 0.35F, 1, 0, k);
+            r.hand("L", "legL", 0.10F, 0.06F, 0.02F, 1, 0.1F, -0.5F, k);
+            r.turn("head", -12 * k, -22 * k, 8 * k);
+        }));
         over(to, "legendary_monsters:posessed_paladin", "listen", stand(0.9F, 0.3F));
         over(to, "twilightforest:alpha_yeti", "wait", stand(1, 0.2F));
         over(to, "benstitans:dagonzilla", "stern", (r, t) -> { r.lean(3 * sin(t, 40, 0), 5 * sin(t, 80, 0), 2.5F * sin(t, 80, 0.2F)); tail(r, t, 20, 80); });
@@ -671,7 +701,7 @@ final class MobMoves {
             r.turn("head", -8 * k + 5 * hill(t, 14, 0) * ease(t, 26, 30) * (1 - ease(t, 40, 44)), 24 * k, 0);
         }));
         // his blade over his shoulder: his own rest runs it through the floor
-        Pose carry = (r, t) -> { r.aim("armR", 0.62F, -0.62F, 0.45F, 1); r.aim("foreR", 0.05F, 0.75F, 0.5F, 1); r.aim("armL", 0.5F, -0.9F, 0.15F, 1); r.aim("foreL", 0.15F, -0.9F, 0.45F, 1); };
+        Pose carry = (r, t) -> { r.aim("armR", 0.62F, -0.62F, 0.45F, 1); r.aim("foreR", 0.05F, 0.75F, 0.5F, 1); r.aim("armL", 0.5F, -0.9F, 0.15F, 1); r.aim("foreL", 0.15F, -0.9F, 0.45F, 1); r.aim("golden_greatsword", 0.25F, 0.8F, -0.6F, 1); };
         put(to, "cataclysm:kobolediator", "idle", loop(80, (r, t) -> { carry.at(r, t); stand(1, 0.3F).at(r, t); }), "walk", new Clip(null, null, List.of(), 40, true, 0.9F, (r, t) -> { carry.at(r, t); walk(0.8F).at(r, t); }));
         // the mods' own dances, where they have one
         put(to, "mutantmore:mutant_hoglin", "party", new Clip(null, "danceAnimationState", List.of(), 64, true, 0, romp(0.2F)));
@@ -693,7 +723,7 @@ final class MobMoves {
             put(to, "block_factorys_bosses:sandworm", c, c.equals("photo") ? once(16, rear) : loop(c.equals("walk") ? 40 : c.equals("idle") ? 80 : 64, worm));
         }
         // the Harbinger's own way: he hangs in the air, the two smaller heads are his hands
-        put(to, "cataclysm:the_harbinger", "idle", loop(80, hover(0.9F, 0.2F)),
+        put(to, "cataclysm:the_harbinger", "idle", loop(80, hover(0.9F, 0.2F)), "walk", new Clip(null, null, List.of(), 40, true, 0.9F, slither(0.9F)),
                 "party", loop(64, (r, t) -> { float d = hill(t, 21.333F, 0), s = sin(t, 64, 0); r.go(0.04F * s, 0.03F * sin(t, 32, 0), 0); r.tilt(5 + 9 * d, 10 * s, 6 * s); r.turn("head", 26 * hill(t, 21.333F, -0.1F) - 8, 0, 0); r.turn("armR", 22 * d, 12 * s, 0); r.turn("armL", 22 * hill(t, 21.333F, 0.5F), 12 * s, 0); r.turn("jaw", 18 * d, 0, 0); }),
                 "photo", once(16, (r, t) -> { float k = into(t); r.go(0, 0.03F * k, 0.05F * k); r.tilt(6 * k, 14 * k, 15 * k); r.turn("head", -6 * k, -12 * k, 12 * k); r.turn("armR", -10 * k, 24 * k, 10 * k); r.turn("armL", -10 * k, -34 * k, 10 * k); r.turn("jaw", 30 * k, 0, 0); }));
     }
