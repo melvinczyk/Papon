@@ -653,6 +653,46 @@ public final class MobRig {
         }
     }
 
+    /** Laid on the floor, or stood on it: moved up or down until the lowest of its boxes touches. */
+    public void settle() {
+        float y = Float.MAX_VALUE;
+        for (Node n : nodes) if (n.lo != null) y = Math.min(y, low(n));
+        if (y != Float.MAX_VALUE) go(0, -y / height, 0);
+    }
+
+    /** A limb let fall that way (out, ahead) from where its joint is, straight, until it lies on the floor. */
+    public void drop(String limb, @Nullable String low, float out, float ahead) {
+        Node a = node(limb);
+        for (float u = 0.6F; a != null && u > -1.2F; u -= 0.05F) {
+            aim(limb, out, u, ahead, 1);
+            if (low != null) aim(low, out, u, ahead, 1);
+            float y = Float.MAX_VALUE;
+            for (Node n : nodes) if (n.lo != null && (n == a || n.under(a))) y = Math.min(y, low(n));
+            if (y < 0.012F * height) return;
+        }
+    }
+
+    /** A hand to a place of the mob's own frame (parts of its height: to its left, up, ahead), the elbow toward (out, up, ahead); {@code end}: the bone that is the hand, if the forearm is not. */
+    public void reach(String side, float x, float y, float z, float eo, float eu, float ea, float k, @Nullable String end) {
+        Node a = node("arm" + side);
+        if (a == null || k == 0) return;
+        reach(a, node("fore" + side), new Vector3f(x, y, z).mul(height), new Vector3f(eo * (side.equals("R") ? -1 : 1), eu, ea), k, end == null ? null : node(end));
+    }
+
+    /** A mouth of petals opened: each turned out from the way {@code to} lies from {@code from}, degrees. */
+    public void petals(String from, String to, float deg, String... of) {
+        Node a = node(from), b = node(to);
+        if (a == null || b == null) return;
+        Vector3f way = new Vector3f(b.p).sub(a.p).normalize(), mid = new Vector3f();
+        for (String s : of) mid.add(new Vector3f(node(s).p).div(of.length));
+        for (String s : of) {
+            Node n = node(s);
+            Vector3f out = new Vector3f(n.p).sub(mid);
+            out.sub(new Vector3f(way).mul(out.dot(way))).normalize();
+            set(n, new Quaternionf().rotationAxis(deg * Mth.DEG_TO_RAD, new Vector3f(way).cross(out)).mul(n.q), n.p);
+        }
+    }
+
     /** Puts its feet back where its own animation had them, knees ahead. */
     public void plant() {
         for (Leg l : legs) {

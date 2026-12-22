@@ -285,6 +285,16 @@ public final class MobActs {
                     for (int i = 0; i < 3; i++) l.setItemSlot(slot[i], new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("twilightforest", on[i]))));
                 }
             } else if (type.equals("skarrier_mobs:gorger")) e.getClass().getMethod("setTexture", String.class).invoke(e, "gorger");
+            // two sticks, while it plays
+            else if (type.equals("twilightforest:kobold") && e instanceof LivingEntity l) {
+                boolean plays = DOING.getOrDefault(e, "").startsWith("mallets@");
+                for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) if (l.getItemBySlot(s).is(net.minecraft.world.item.Items.STICK) != plays) l.setItemSlot(s, plays ? new ItemStack(net.minecraft.world.item.Items.STICK) : ItemStack.EMPTY);
+            }
+            // it roars and rolls when it likes: not here
+            else if (type.equals(Skyvern.ID)) {
+                e.setPose(net.minecraft.world.entity.Pose.STANDING);
+                for (String n : new String[]{"roarTicks", "rollTicks"}) { Field f = field(e.getClass(), n); if (f != null) f.setInt(e, 0); }
+            }
         } catch (ReflectiveOperationException x) {
             throw new IllegalStateException(type, x);
         }
@@ -507,6 +517,7 @@ public final class MobActs {
      */
     public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
         Clip clip = clip(id, name);
+        Skyvern.now(e, id, name, into);
         Runnable turned = clip.bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, clip.bends, into);
         if (clip.pose != null) return posed(to, e, id, clip.pose, into, turned);
         if (clip.bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
