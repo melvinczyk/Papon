@@ -18,7 +18,7 @@ Length: about 6:00 (walk-in 1:35, introduction 1:10, song 3:08). The rejected cu
 | | Gag | Real |
 |---|---|---|
 | A | **The Corpse Warlock is always right behind melvin**, holding a drink, in the back of shot after shot. melvin never sees him. | He asked the wisp *"where is warlock"* 15 times |
-| B | **The Wisp and the junk.** It tidies the party. It takes things people are using. | "wisp junk" and "wisp clear junk", about 120 times between them |
+| B | **The Wisp and the junk.** It tidies the party. It takes things people are using. | "wisp junk" and "wisp clear junk", about 90 times in one Mac's logs |
 | C | **Zero's totems.** Every wrong note, one pops, and he plays on. There is a row of them on his amp and it gets shorter. | *"i just lost 5 totems"* |
 | D | **Pirate hats.** Zero throws one into the crowd now and then. More of the room is a pirate every time we look. | *"got pirate costume for everyone"* |
 | E | **blindhustler is looking for something**, and it is right behind him. | *"where helvar at"*, *"where trophy at"*, *"where godzilla at"*, *"where my tail at"* |
@@ -127,7 +127,7 @@ user cut them on 2026-12-18.
 
 ## 6. To record
 
-Papon 8 or 9: Franklin, the bag, the gordita, *"Ladies and gentlemen..."*, blindhustler's and melvin's introductions, *"Amateur."*, and two to the ghosts. Bosses 8: Enforcer x2, Helvar x2, Azazel, Paimon, Scylla, Maledictus.
+Papon 9: Franklin, the bag, the gordita, *"Ladies and gentlemen..."*, blindhustler's and melvin's introductions, *"Amateur."*, and two to the ghosts. Bosses 8: Enforcer x2, Helvar x2, Azazel, Paimon, Scylla, Maledictus.
 All in voices we already have; everyone else is text.
 
 ## 7. Decided
