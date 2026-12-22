@@ -370,7 +370,7 @@ public final class Room {
                 {"ignis", 8.9, 0.1, 602.9, 172}, {"enforcer", 17.4, 0, 602.0, 186}, {"orion", 19.1, 0.1, 602.7, 190},
                 {"golem", 9.4, 2.9, 607.4, 174}, {"minoshroom", 10.7, 1.3, 604.4, 176}, {"lich", 18.35, 1.3, 604.6, 183}, {"naga", 20.7, 0.5, 604.4, 184}, {"alphayeti", 20.9, 2.0, 606.6, 190}, {"queen", 6.7, 0.3, 602.6, 168}, {"helvar", 16.9, 1.25, 604.6, 180},
                 {"hydra", 4.6, 1.4, 606.0, 170}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 5.7, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
-                {"wither", 10.9, 4.6, 608.6, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 6.9, 2.3, 605.6, 172}, {"skyvern", 14.4, 6.2, 606.4, 228},
+                {"wither", 10.9, 4.6, 608.6, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"dapper0", 21.3, 3.3, 608.4, 190}, {"dapper1", 8.9, 3.1, 605.5, 172}, {"skyvern", 14.4, 6.2, 606.4, 228},
                 // and whoever still fits
                 {"girl1", 21.1, 0, 601.6, 192}, {"girl2", 22.0, 0, 601.9, 194}, {"trumpeter", 5.4, 0, 602.4, 162}, {"trombone", 23.0, 0, 602.3, 196}, {"knight", 23.4, 0.8, 604.0, 196}, {"scylla", 3.2, 0.8, 603.4, 160}, {"maledictus", 0.0, 0.8, 605.4, 160},
                 {"demonlord", 26.2, 1.7, 606.7, 196}, {"nameless", 25.0, 0.8, 604.6, 197}, {"annihilator", 26.9, 0.8, 604.6, 200}, {"immortal", 1.0, 0.8, 603.0, 158}, {"mutant", -2.2, 0.8, 603.0, 158}, {"paimon", 24.2, 1.7, 608.6, 192}};
@@ -701,14 +701,14 @@ public final class Room {
     static Vec3 skyAt(float t) {
         if (t >= cut(SKYV) && t < cut(BIGS)) { double u = (t - cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Y + 3.5 + 0.35 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
         double a = t * 0.022;
-        return new Vec3(13.0 + 14.5 * Math.cos(a), Y + 6.5 + 0.25 * Math.sin(t * 0.05), 583.0 + 8.0 * Math.sin(a));
+        return new Vec3(13.0 + 14.0 * Math.cos(a), Y + 5.05 + 0.2 * Math.sin(t * 0.05), 583.0 + 8.0 * Math.sin(a));
     }
 
     private static void skyvern() {
         Function<Float, Act> fly = t -> {
             Vec3 a = skyAt(t), b = skyAt(t + 1);
             boolean low = t >= cut(SKYV) && t < cut(BIGS);
-            if (low) b = a.add(skyAt(Math.min(t, cut(BIGS) - 2)).subtract(skyAt(Math.min(t, cut(BIGS) - 2) - 1)));
+            if (low) { float q = Mth.clamp(t, cut(SKYV) + 1, cut(BIGS) - 2); b = a.add(skyAt(q).subtract(skyAt(q - 1))); }
             return new Act(a, OfrendaBlocking.yawTo(a, b), 0F, 0F, on(t) && !NOT_IN.contains(com.groid.papon.finale.client.OfrendaCamera.name(t)), "fly", SHUT, 0F, 0F, low ? 0F : -12F, 1F, 0F);
         };
         add("skyvern", SKYVERN, "minecraft:phantom", fit(SKYVERN, 1.7), 1.2, 1.2, 1.7, fly);

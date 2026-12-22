@@ -562,15 +562,15 @@ public final class Rigs {
         p[HP] = Mth.lerp(sits, -14 * in + 8 * strain - 12 * hope, 15 * daze + 9 * rub * (1 - look) + 4 * Math.abs(dog)); p[HY] = Mth.lerp(sits, 46 * in - 40 * hope + 14 * dread, 54 * dog + 12 * daze * Math.sin(t * 0.3 + 1)); p[HR] = Mth.lerp(sits, 7 * shiver + 8 * hope, 16 * daze * Math.sin(t * 0.3) - 9 * dog);
         p[UPR] = 1.6 * strain; p[UPL] = 2.2 * strain + 0.8 * heave;
         // the left one: on the edge of the table, pulling; flung up; behind him on the floor; to his head
-        double fling = window(t, b.slam + 1, b.slam + 5, b.sat() - 3, b.sat() + 2), prop = ramp(t, b.sat() - 3, b.sat() + 2);
+        double fling = window(t, b.slam + 1, b.slam + 8, b.sat() - 3, b.sat() + 2), prop = ramp(t, b.sat() - 3, b.sat() + 2);
         hand(p, false, Mth.lerp(fling, 0.45, 0.85), Mth.lerp(fling, 0.75, -0.4), Mth.lerp(fling, 0.2, 0.3), 0.6);
         if (prop > 0) hand(p, false, Mth.lerp(prop, p[LO], 0.5), Mth.lerp(prop, p[LD], 0.84), Mth.lerp(prop, p[LA], -0.22), 0.6);
         // the right one: in his lap; one finger
         hand(p, true, Mth.lerp(look, 0.12, 0.42), Mth.lerp(look, 0.74, -0.42), Mth.lerp(look, 0.42, 0.6), Mth.lerp(look, 0.7, 0.9));
         if (fling > 0 && t < b.sat()) hand(p, true, Mth.lerp(fling, p[RO], 0.75), Mth.lerp(fling, p[RD], 0.2), Mth.lerp(fling, p[RA], 0.5), 0.6);
         // his feet: braced on the stool, one behind the other; off it; out before him on the floor
-        double air = window(f, 0.02, 0.35, 0.75, 1), out = ramp(f, 0.3, 0.95);
-        p[FRO] = Mth.lerp(out, 0.1, 3.2); p[FLO] = Mth.lerp(out, 0.1, 2.6); p[FRA] = Mth.lerp(out, 2.2 * in, 12.4) - 5 * air; p[FLA] = Mth.lerp(out, 1.4 * in, 11.8) - 3 * air; p[FRU] = 1.4 * in * (1 - out) + 3.5 * air + 2.4 * sits + 1.4 * bump; p[FLU] = 2.2 * in * (1 - out) + 5.5 * air + 2.4 * sits + 2.2 * bump;
+        double air = window(f, 0.02, 0.35, 0.75, 1), out = ramp(f, 0, 0.7);
+        p[FRO] = Mth.lerp(out, 0.1, 3.2); p[FLO] = Mth.lerp(out, 0.1, 2.6); p[FRA] = Mth.lerp(out, 2.2 * in, 12.4) - 1.5 * air; p[FLA] = Mth.lerp(out, 1.4 * in, 11.8) + 0.5 * air; p[FRU] = 1.4 * in * (1 - out) + 3.5 * air + 2.4 * sits + 1.4 * bump; p[FLU] = 2.2 * in * (1 - out) + 5.5 * air + 2.4 * sits + 2.2 * bump;
         p[DOWN] = Mth.lerp(go, 1.5, hipsAt) - 2.6 * bump; p[ASIDE] = 0; p[AHEAD] = 0;
         // round the edge of the table, never over it: the way a hammer goes
         Vec3 from = b.stands(), to = b.lands();
@@ -581,7 +581,7 @@ public final class Rigs {
         // the arm goes first: that side of him down, his legs up behind it
         double tip = 62 * window(f, 0, 0.42, 0.5, 1);
         if (tip > 0) root = new Matrix4f().translate(0, 0.9F, 0).rotate(new Quaternionf().rotationAxis(Turn.rad(-tip), (float) Math.sin(Math.toRadians(-60 * go)), 0, (float) -Math.cos(Math.toRadians(60 * go)))).translate(0, -0.9F, 0).mul(root);
-        double on = in * (1 - ramp(t, b.slam + 2, b.slam + 7));
+        double on = in * (1 - ramp(t, b.slam + 2, b.slam + 9));
         Posed me = new Posed(man(ENFORCER, p, w, t), root, at, t);
         if (on > 0) {
             // his elbow is where it was put: all the rest of him goes by that
@@ -593,6 +593,11 @@ public final class Rigs {
             me.body.reach("right_arm", "right_fore", ENFORCER.palm, me.model(grip(b, t)), me.model(elbow(b)).sub(me.body.at("right_arm", 0, 0, 0)), false, on);
             // and the free one has the table by its edge
             me.body.reach("left_arm", "left_fore", ENFORCER.palm, me.model(b.top.add(-0.62, 0.2, 0.52)), new Vector3f(0.9F, 0.2F, 0.5F), false, on);
+        }
+        // in the air his legs and the free arm go from how he stood to how he sits: a foot reached for on the way goes through his own hips, and the leg turns over
+        if (f > 0 && f < 1) {
+            Posed was = loser(w, b, b.slam + 1), will = loser(w, b, b.sat());
+            for (String n : new String[]{"right_leg", "right_shin", "left_leg", "left_shin", "left_arm", "left_fore"}) me.body.face(n, was.body.turned(n).slerp(will.body.turned(n), (float) go), 1);
         }
         if (rub > 0) me.body.reach("left_arm", "left_fore", ENFORCER.palm, me.body.at("head", 5.5, -4 + 0.5 * Math.sin(t * 0.7), -1), new Vector3f(1, 0.1F, -0.2F), false, rub);
         // up at him, and round enough to the picture to be seen asking
@@ -709,12 +714,12 @@ public final class Rigs {
     /** The bar's end (PAID4), who he asks, and when: behind his back; out and round with a flourish, and open; a lick of the finger; one page; and he looks up over it. */
     private static final int OUT = 6, OPENS = 15, LICK = 21, PAGE = 32, HOPES = 42;
 
-    private static boolean atBar(float t) { return t >= Ofrenda.PAID4 - 2 && t < Ofrenda.LAST4 + 10; }
+    private static boolean atBar(float t) { return t >= Room.cut(Ofrenda.PAID4) && t < Room.cut(Ofrenda.LAST4); }
 
     /** Where the book in his hand is, in his own space: its spine's middle. */
     private static Vector3f tab(Posed me, double u) {
-        double k = settle(u, OUT, OUT + 11), v = 1 - k;
-        Vector3f neck = me.body.at("head", 0, 0, 0), behind = new Vector3f(34, 46, 22), side = new Vector3f(66, -16, -14), front = new Vector3f(7, 21, -37);
+        double k = smooth(ramp(u, OUT - 4, OUT + 11)), v = 1 - k;
+        Vector3f neck = me.body.at("head", 0, 0, 0), behind = new Vector3f(42, 50, 8), side = new Vector3f(72, 4, -22), front = new Vector3f(7, 21, -37);
         return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k))).add(neck).add(0, (float) (0.5 * Math.sin(u * 0.12)), 0);
     }
 
@@ -725,7 +730,7 @@ public final class Rigs {
 
     private static void iou(Posed me, float t) {
         if (!atBar(t)) return;
-        double u = t - Ofrenda.PAID4, lick = window(u, LICK - 6, LICK, LICK + 4, LICK + 9), wet = lick * Math.sin(u * 1.1), turn = window(u, PAGE - 5, PAGE, PAGE + 9, PAGE + 14), holds = ramp(u, PAGE + 9, HOPES + 2), hope = ramp(u, HOPES, HOPES + 8);
+        double u = t - Ofrenda.PAID4, lick = window(u, LICK - 9, LICK, LICK + 4, LICK + 9), wet = lick * Math.sin(u * 1.1), turn = window(u, PAGE - 5, PAGE, PAGE + 9, PAGE + 14), holds = ramp(u, PAGE + 9, HOPES + 2), hope = ramp(u, HOPES, HOPES + 8);
         Matrix4f book = tabAt(me, u);
         me.body.reach("arm_L", "fore_L", FIST, book.transformPosition(new Vector3f(8, 8.6F, 11)), new Vector3f(1, 0.8F, 0.2F), false, 1);
         double over = ramp(u, PAGE, PAGE + 9) * Math.PI;

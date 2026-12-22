@@ -21,6 +21,13 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 22. Helvar on the box: *"And your throne was uncomfortable"*. 23. The ghast only cries, short; more gags in the time → the Skyvern with kobolds on its back. 24. "Paid in full" → the ledger whipped out: *"Do you take IOUs?"* to a **kobold bartender**.
 25. The Harbinger's laser comes up first: *"Whoops. Wrong setting."*, then the photo. 26. The picture: Helvar is not in it; the Enforcer, the Paladin and Helvar look the wrong way; Papon still moves after it; no Sun Spirit; add the mutant wither skeleton and a Skyvern. 27. Many more mobs: a Skyvern flying around, mutants (wither skeleton, husk, jungle zombie, hoglin...). 28. More in the picture: Ignis looking at the camera, small ones in the middle (redcap, swarm spider).
 
+**Where it stands (2026-12-22): draft 4 is with the user** (`build/finale/act4_draft4.mp4`, 7:18, 720p). All 28 are answered in it. Wait for their notes. How, where it is not obvious:
+- 13: the Enforcer does **not** stand on a stool (over the table from one, his back hid their hands): he stands upright at it, the stool pushed back behind him (`Rigs.Bout`, `loser`). In the air his legs go from standing to sitting by turning (`Posed.face`), never by reaching for the floor: that turned them over.
+- 4: shot from the door side, the red curtain behind the dark one. 26, 28: `Room.PICTURE`; the Skyvern in three quarters (its own yaw).
+- The Skyvern's body follows its head, so the simulator tests its front only; it flies at 5 up, under the lamps (7), and keeps out of the shots in `Room.NOT_IN`.
+- Looking at it fast: `tools/finale_sheet.py [per take] [takes]` (every take of `quick.mp4` on sheets), `tools/finale_peek.py T,T ["EYE>TARGET@FOV"]` (big stills, a row a camera; floor is y 80). In Blockbench: `tools/bb_scene.py`, his clips `tools/bb_preview.py anims out.png finale_ghost g_card:0.5 ...`.
+- Critic, left on purpose or for later: `nothing` 0.6 s, `notme` cuts inside a line, `cup` measures FULL. Not run in game.
+
 ## 0-old. The user's 23 notes on Act IV, draft 2 (2026-12-22): done in draft 3
 
 They watched `build/finale/act4_draft2.mp4` (6:44): *"this version is better but still a few glaring issues"*. **Being built**: the new script (`docs/FINALE_ACT4.md`, fourth version), clock, staging and cameras are in the code since `9e7c643`; the agents' parts (below) are merged as they finish. The version they saw is explained in §0a (its shot ticks no longer hold; how to preview a scene in seconds still does). Branch `claude/finale-act1`, all pushed. Never run in game: the animatic goes to them first.
