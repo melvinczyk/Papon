@@ -583,5 +583,12 @@
   "voice.cast.helvar_again": {"sounds": [{"name": "papon:voice/cast/helvar_again"}]},
   "voice.cast.helvar_paid": {"sounds": [{"name": "papon:voice/cast/helvar_paid"}]},
   "voice.cast.harbinger_smile": {"sounds": [{"name": "papon:voice/cast/harbinger_smile"}]},
-  "voice.cast.obliterator_ready": {"sounds": [{"name": "papon:voice/cast/obliterator_ready"}]}
+  "voice.cast.obliterator_ready": {"sounds": [{"name": "papon:voice/cast/obliterator_ready"}]},
+  "finale.outside": {"category": "ambient", "sounds": [{"name": "papon:finale/outside", "stream": true}]},
+  "finale.hubbub": {"category": "ambient", "sounds": [{"name": "papon:finale/hubbub", "stream": true}]},
+  "finale.inside": {"category": "ambient", "sounds": [{"name": "papon:finale/inside", "stream": true}]},
+  "finale.after": {"category": "ambient", "sounds": [{"name": "papon:finale/after", "stream": true}]},
+  "finale.cheer_big": {"category": "neutral", "sounds": [{"name": "papon:finale/cheer_big", "stream": true}]},
+  "finale.cheer": {"category": "neutral", "sounds": [{"name": "papon:finale/cheer"}]},
+  "finale.cheer_small": {"category": "neutral", "sounds": [{"name": "papon:finale/cheer_small"}]}
 }

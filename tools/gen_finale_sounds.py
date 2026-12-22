@@ -11,7 +11,8 @@
                  hand going through somebody, the candle, the photo waking, the awkward silence.
 
   python3 tools/gen_finale_sounds.py [--only a,b] [--sheet out.png]
-  python3 tools/gen_finale_sounds.py --crickets <file>     the user's own cricket sound in place of the synthesized one
+  python3 tools/gen_finale_sounds.py --real    the user's own recordings (tools/src/finale/*.mp3, gitignored), 2026-12-21: "we want to use
+                 real sounds": finale.night and crickets (cricket.mp3), outside, hubbub, inside, after (loops), cheer_big, cheer, cheer_small
 """
 import os
 import sys
@@ -311,7 +312,7 @@ def shimmer():
 
 
 def crickets():
-    """The awkward silence: two crickets, taking turns, very near (a stand-in: import_crickets puts the user's own file here)."""
+    """The awkward silence: two crickets, taking turns, very near (a stand-in: REAL has the user's own)."""
     d = 3.4
     y = np.zeros(int(d * SR))
     pulse = int(0.016 * SR)
@@ -326,35 +327,104 @@ def crickets():
     return sfx.norm(sfx.reverb(y, 1.0, 0.2, dark=7000), 0.8)
 
 
-CRICKETS_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'finale', 'crickets.wav')
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'finale')
 
 
-def import_crickets(path):
-    """--crickets <file>: the user's own cricket sound for the awkward silences. Kept (as a wav) in tools/src/finale, gitignored like his
-    songs, and used by every later run; its first 3.4 s from where it starts, faded."""
+def recording(name, start=0.0, end=None, channels=2, rate=1.0):
+    """A stretch of one of the user's recordings, (samples, channels) at SR; {@code rate} under 1 plays it slower and lower."""
     import subprocess
-    os.makedirs(os.path.dirname(CRICKETS_SRC), exist_ok=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-ac', '1', '-ar', str(SR), CRICKETS_SRC], check=True)
+    cut = ['-ss', str(start)] + (['-to', str(end)] if end else [])
+    raw = subprocess.run(['ffmpeg', '-v', 'error', *cut, '-i', os.path.join(SRC, name + '.mp3'), '-ac', str(channels), '-ar', str(int(SR / rate)), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, channels)
 
 
-def crickets_theirs():
+def looped(y, cross):
+    """Seamless: the last {@code cross} s laid over the first, at equal power (a crowd is noise: equal gain would dip in the middle)."""
+    n = int(cross * SR)
+    u = np.linspace(0, np.pi / 2, n)[:, None]
+    out = y[:-n].copy()
+    out[:n] = out[:n] * np.sin(u) + y[-n:] * np.cos(u)
+    return out
+
+
+def faded(y, a, b):
+    """In over {@code a} s, out over {@code b} s (a smooth curve, no edge)."""
+    y = y.copy()
+    i, o = int(a * SR), int(b * SR)
+    y[:i] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, i)))[:, None]
+    y[-o:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, o)))[:, None]
+    return y
+
+
+def tiled(y, seconds):
+    n = int(seconds * SR)
+    return np.tile(y, (n // len(y) + 1, 1))[:n]
+
+
+def levelled(y, lufs, peak=0.89):
+    """To a loudness, never clipping (what will not fit under the peak comes out quieter: said so)."""
+    import pyloudnorm
+    y = y * 10 ** ((lufs - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20)
+    top = np.abs(y).max()
+    if top > peak:
+        print('   (peak: %.1f dB under the level asked)' % (20 * np.log10(top / peak)))
+        y = y * peak / top
+    return y
+
+
+def real_night():
+    """The field: his cricket, and the same one lower, slower and far off, so that the loop is not one insect for two minutes."""
+    near = looped(recording('cricket', 0.1, 9.2), 0.4)
+    far = looped(recording('cricket', 0.1, 9.2, rate=0.86), 0.4)[:, ::-1]
+    d = 3 * len(near) / SR
+    # the far one joined to itself at the loop's end as well
+    return tiled(near, d) + 0.3 * looped(np.roll(tiled(far, d + 0.6), int(3.1 * SR), 0), 0.6)[:int(d * SR)]
+
+
+# name: (samples, LUFS, held loop?). Loops are stereo (heard all round); the rest mono, or the game would not place them
+REAL = {
+    'night': lambda: (real_night(), -24, True),
+    'crickets': lambda: (faded(recording('cricket', 0.12, 3.6, 1), 0.02, 0.5), -20, False),
+    'outside': lambda: (looped(recording('outside'), 1.6), -23, True),
+    'hubbub': lambda: (looped(recording('hubbub', 8, 72), 3), -23, True),
+    'inside': lambda: (looped(recording('crowd', 1, 53), 3), -20, True),
+    'after': lambda: (looped(recording('after', 38, 118), 3), -24, True),
+    'cheer_big': lambda: (faded(recording('cheers', 1.0, 21.0, 1), 0.05, 6.0), -14, False),
+    'cheer': lambda: (faded(recording('cheers', 1.15, 8.2, 1), 0.04, 4.2), -15, False),
+    'cheer_small': lambda: (faded(recording('cheers', 11.0, 14.6, 1), 0.35, 2.2), -18, False),
+}
+
+
+def real(only=None):
     import soundfile as sf
-    y, _ = sf.read(CRICKETS_SRC, dtype='float64')
-    loud = np.abs(y) > 0.06 * np.abs(y).max()
-    y = y[max(0, int(np.argmax(loud)) - int(0.02 * SR)):][:int(3.4 * SR)]
-    return sfx.norm(sfx.fade(y, 0.01, 0.5), 0.8)
+    sounds = geo_util.read_sounds()
+    for name, fn in REAL.items():
+        if only and name not in only:
+            continue
+        y, lufs, bed = fn()
+        y = levelled(y, lufs)
+        with sf.SoundFile(os.path.join(OUT, name + '.ogg'), 'w', SR, y.shape[1], format='OGG', subtype='VORBIS') as f:
+            for i in range(0, len(y), SR):
+                f.write(y[i:i + SR])
+        entry = {'name': 'papon:finale/' + name}
+        if bed or len(y) > 10 * SR:
+            entry['stream'] = True
+        sounds['finale.' + name] = {'category': 'ambient' if bed else 'neutral', 'sounds': [entry]}
+        edge = 20 * np.log10(np.sqrt((y[-SR // 10:] ** 2).mean()) + 1e-9), 20 * np.log10(np.sqrt((y[:SR // 10] ** 2).mean()) + 1e-9)
+        print('finale.%-12s %6.2f s  %d ch  end/start %.1f / %.1f dB' % (name, len(y) / SR, y.shape[1], *edge))
+    geo_util.write_sounds(sounds)
 
 
 MOURNERS = {'ting': ting, 'swoosh': swoosh, 'burst': burst, 'phase': phase, 'blow': blow, 'shimmer': shimmer,
-            'crickets': lambda: crickets_theirs() if os.path.exists(CRICKETS_SRC) else crickets(), 'wail1': wail1, 'wail2': wail2, 'wail3': wail3, 'sob': sob, 'honk': honk, 'sniff': sniff, 'gasp': gasp, 'scream': scream,
+            'crickets': crickets, 'wail1': wail1, 'wail2': wail2, 'wail3': wail3, 'sob': sob, 'honk': honk, 'sniff': sniff, 'gasp': gasp, 'scream': scream,
             'thud': thud, 'pop': pop}
 
 
 def main():
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-    if '--crickets' in sys.argv:
-        import_crickets(sys.argv[sys.argv.index('--crickets') + 1])
-        only = ['crickets']
+    if '--real' in sys.argv:
+        return real(only)
+    only = only or [n for n in ['night', *MOURNERS] if n not in REAL]     # the user's recordings are never written over by synthesized ones
     sounds = geo_util.read_sounds()
     if not only or 'night' in only:
         y = night()

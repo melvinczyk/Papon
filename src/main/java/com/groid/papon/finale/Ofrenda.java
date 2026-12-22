@@ -560,9 +560,8 @@ public final class Ofrenda {
         l.add(new Cue(SINK, "minecraft:block.rooted_dirt.break", "hand", 0.7F, 0.5F));
         l.add(new Cue(SINK + 4, "minecraft:entity.warden.dig", "hand", 0.7F, 0.8F));
         // the venue: its crowd (a bed) and a cheer as he pulls in
-        l.add(new Cue(VENUE + 20, "papon:crowd.roar", "venue", 0.6F, 1.0F));
-        l.add(new Cue(REVEAL + 10, "papon:crowd.clap", "venue", 0.5F, 1.0F));
-        l.add(new Cue(COAST + 20, "papon:crowd.chant", "venue", 0.4F, 1.0F));
+        l.add(new Cue(VENUE + 20, "papon:finale.cheer", "venue", 0.6F, 1.0F));
+        l.add(new Cue(REVEAL + 10, "papon:finale.cheer_small", "venue", 0.6F, 1.0F));
         actThree(l);
         actFour(l);
         l.sort(java.util.Comparator.comparingInt(Cue::at));
@@ -578,7 +577,7 @@ public final class Ofrenda {
         l.add(new Cue(OUT + OUT_T - 4, "papon:caravan.door_close", "van", 0.7F, 1.0F));
         for (int i = 0; i < 3; i++) l.add(new Cue(PAT_ROOF + 4 + i * 4, "minecraft:block.metal.hit", "van", 0.45F, 1.25F - 0.05F * i));
         // a cheer inside: the crowd waiting for the show (theirs: the four players' concert)
-        l.add(new Cue(CHEER, "papon:crowd.roar", "venue", 0.45F, 1.0F));
+        l.add(new Cue(CHEER, "papon:finale.cheer", "venue", 0.6F, 1.0F));
         // the line as he goes by: a hiss, a groan, a cackle
         l.add(new Cue(THUMP + 30, "minecraft:entity.witch.ambient", "rope:witch", 0.4F, 1.0F));
         l.add(new Cue(THUMP + 52, "minecraft:entity.enderman.ambient", "rope:enderman", 0.35F, 1.0F));
@@ -604,10 +603,9 @@ public final class Ofrenda {
         l.add(new Cue(SPLIT - 1, "minecraft:entity.slime.death", "rope:slime", 0.9F, 0.8F));
         for (int i = 0; i < 4; i++) l.add(new Cue(SPLIT + 6 + i * 4, "minecraft:entity.slime.jump", "rope:slime" + i, 0.5F, 1.0F + 0.08F * i));
         // the crowd inside cheers (the warm-up); the door, the trumpeter out for air; a roar as he goes in; shut behind him
-        l.add(new Cue(CLAPS, "papon:crowd.clap", "doors", 0.6F, 1.0F));
-        l.add(new Cue(CLAPS + 6, "papon:crowd.roar", "doors", 0.4F, 1.0F));
+        l.add(new Cue(CLAPS, "papon:finale.cheer_small", "doors", 0.8F, 1.0F));
         l.add(new Cue(OUTSIDE - 4, "minecraft:block.wooden_door.open", "doors", 0.8F, 0.9F));
-        l.add(new Cue(BACKUP + 10, "papon:crowd.roar", "doors", 0.5F, 1.05F));
+        l.add(new Cue(BACKUP + 10, "papon:finale.cheer", "doors", 0.6F, 1.0F));
         l.add(new Cue(SHUT - 2, "minecraft:block.wooden_door.close", "doors", 1.0F, 0.7F));
         l.add(new Cue(SHUT, "papon:finale.thud", "doors", 0.8F, 0.7F));
     }
@@ -719,8 +717,10 @@ public final class Ofrenda {
             new Bed("papon:finale.road_crickets", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 40, ROOM - 12, ROOM) * duck(t), t -> 1F),
             // La Mano's carry and flick: the gale
             new Bed("papon:finale.road_gale", GRAB, null, t -> 0.8F * window(t, GRAB, GRAB + 12, STOP2 - 6, STOP2 + 6), t -> 1F),
-            // the venue's crowd, over the crest
-            new Bed("papon:crowd.ambience", REVEAL - 40, null, t -> (0.45F + 0.35F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM), t -> 1F),
+            // the venue from outside, over the crest (the user's recordings, 2026-12-21: tools/gen_finale_sounds.py --real); the room itself
+            // spills out while the doors are open
+            new Bed("papon:finale.outside", REVEAL - 40, null, t -> (0.7F - 0.25F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * (0.5F + 0.5F * duck(t)), t -> 1F),
+            new Bed("papon:finale.inside", REVEAL - 40, null, t -> (0.02F + 0.5F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * duck(t), t -> 1F),
             // Act IV: inside, the party all round us (under every line); it falls back round him at the bar while he is turned down
             new Bed("papon:crowd.ambience", ROOM - 2, null, t -> 0.75F * window(t, ROOM - 2, ROOM, FADE_OUT, FADE_OUT + FADE_T) * hushed(t) * duck(t), t -> 1F),
             new Bed("papon:crowd.chant", ROOM - 2, null, t -> 0.25F * window(t, ROOM - 2, ROOM + 20, SONG - 20, SONG) * hushed(t) * duck(t), t -> 1F),
