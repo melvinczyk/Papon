@@ -283,8 +283,8 @@ final class ShowCamera {
         add(JUNK + 130, "junk2", Size.FULL, (c, k, t) -> live(32.0, 1.65 + Y, 572.9, v(30.8, 1.7, 570.6), 36F, k, t), t -> List.of(wisp(Wisps.W.RED, t), wisp(Wisps.W.PURPLE, t)));
         add(WRESTLE4 - 2, "junk3", Size.FULL, (c, k, t) -> live(29.9, 1.8 + Y, 573.9, v(30.7, 1.7, 570.5), 34F, k, t), ShowCamera::wisps);
         // the arm wrestle; decided. "Best of three?"
-        add(SLAM + 10, "wrestle", Size.MEDIUM, (c, k, t) -> Cam.punch(live(10.2, 3.1 + Y, 574.9, v(4.6, 1.8, 574.2), 40F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
-        add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(10.9, 2.2 + Y, 573.6, v(5.4, 1.5, 574.1), 44F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
+        add(SLAM + 10, "wrestle", Size.MEDIUM, (c, k, t) -> Cam.punch(live(10.2, 3.1 + Y, 574.9, v(4.55, 1.85, 574.2), 34F, k, t), t, SLAM, 6F), t -> t < SLAM ? List.of(one("helvar", t, 0.6), one("enforcer", t, 0.6)) : List.of(one("helvar", t, 0.6)));
+        add(BOWL4, "three", Size.MEDIUM, (c, k, t) -> live(10.9, 2.2 + Y, 573.6, v(5.35, 1.6, 574.1), 38F, k, t), t -> List.of(one("helvar", t, 0.6), one("enforcer", t, 0.3)));
         // bowling
         add(STRIKE - 16, "troll", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(19.6, 1.7, 590.4), v(22.6 - 1.2 * Cam.ease(k), 1.3, 585.2), 48F), t, 1.5F, 0.8F), t -> List.of(one("troll", t, 0.6)));
         add(STRIKE + 18, "strike", Size.WIDE, (c, k, t) -> Cam.punch(Cam.look(v(5.4, 1.3, 582.8), v(12.4, 1.4, 585.4), 52F), t, STRIKE, 7F), t -> t < STRIKE - 2 ? List.of() : List.of());

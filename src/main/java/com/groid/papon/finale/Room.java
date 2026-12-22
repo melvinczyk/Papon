@@ -120,7 +120,7 @@ public final class Room {
         if (t < DEBT - 4) prop(out, "tankard", new Vec3(Mth.lerp(over, 4.1, 5.15), Y + BIG_UP, Mth.lerp(over, 573.75, 573.95)), 200, 0, 0, 1.3);
         double round = smooth(ramp(t, TURNED, TURNED + 14));
         if (t >= DEBT - 4 && t < WRESTLE4 - 2) prop(out, "ledger", TABLE.add(-0.1 + 0.75 * round, BIG_UP, -0.25 + 0.3 * round), -100 * round, 0, 0, 1.05);
-        if (t >= DEBT - 4 && t < WRESTLE4 - 2) prop(out, "tankard", new Vec3(3.95, Y + BIG_UP, 573.8), 200, 0, 0, 1.3);
+        if (t >= DEBT - 4 && t < WRESTLE4 - 2) prop(out, "tankard", new Vec3(3.95, Y + BIG_UP, 574.4), 200, 0, 0, 1.3);
         // the machines' table, and what is on it
         if (t < DAP - 3) {
             prop(out, "table", MACHINES, 0, 0, 0, BIG_K * 0.8);

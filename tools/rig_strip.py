@@ -54,6 +54,8 @@ def main():
     out, who, clips, ts = sys.argv[1:5]
     o = dict(a.split('=', 1) if '=' in a else (a, '1') for a in sys.argv[5:])
     d = frames(who, clips, ts, 'probe' in o)
+    for f in d['frames']:                     # a prop somebody has not made yet
+        f['props'] = [p for p in f['props'] if os.path.exists(os.path.join(A, 'meshes/finale_%s.json' % p[0]))]
     at = R.Atlas()
     white = at.add('white', np.ones((1, 1, 4), np.float32))
     tex, parts = {}, {}
