@@ -786,7 +786,7 @@ public final class Room {
         add("congakobold", "twilightforest:kobold", "minecraft:piglin", 1.1F, 0.3, 0.3, 1.2, t -> congas(t) ? kicks(t, 1, 1) : Act.still(f(9, 585), 0F, false));
         add("congagoblin", "enemyexpansion:goblin", "minecraft:piglin", fit("enemyexpansion:goblin", 1.6), 0.35, 0.35, 1.6, t -> congas(t) ? kicks(t, 2, 1) : Act.still(f(9, 585), 0F, false));
         add("congamino", "twilightforest:minotaur", "minecraft:zombie", fit("twilightforest:minotaur", 2.5), 0.4, 0.4, 2.5, t -> congas(t) ? kicks(t, 3, 1) : Act.still(f(9, 585), 0F, false));
-        add("congayeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 3.6), 0.9, 0.7, 3.6, t -> congas(t) ? kicks(t, 4, 1) : Act.still(f(9, 585), 0F, false));
+        add("congayeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 4.9), 0.9, 0.7, 3.7, t -> congas(t) ? kicks(t, 4, 1) : Act.still(f(9, 585), 0F, false));
         // ---- who thinks they are the best dancers they have ever seen
         for (int i = 0; i < 6; i++) {
             Vec3 q = f(new double[]{10.5, 11.9, 16.1, 17.5, 11.9, 16.2}[i], new double[]{588.0, 588.9, 588.9, 588.0, 581.4, 581.4}[i]);
@@ -896,7 +896,7 @@ public final class Room {
 
     /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
     private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};
-    private static final double[] BEHIND = {0, 2.7, 3.9, 5.4, 9.3, 13.5};
+    private static final double[] BEHIND = {0, 2.7, 3.9, 5.4, 8.7, 13.0};
 
     /** Somebody in it, {@code by} blocks back: over the floor before the stage, each kick swinging the lot of them to one side, a moment later the further back. */
     private static Vec3 inLine(float t, double by) {

@@ -66,6 +66,8 @@ public final class MobRig {
         boolean touched;
         /** How low it came in its own animation. */
         float low;
+        /** The corners of its boxes as they are drawn, each box turned about its own pivot (GeckoLib), from its joint. */
+        final List<Vector3f> drawn = new ArrayList<>();
 
         Node(String name, @Nullable Node parent, Raw raw, @Nullable Vector3f lo, @Nullable Vector3f hi) { this.name = name; this.parent = parent; this.raw = raw; this.lo = lo; this.hi = hi; }
 
@@ -136,9 +138,13 @@ public final class MobRig {
         GeoBone up = b.getParent();
         float ux = up == null ? 0 : up.getPivotX() / 16, uy = up == null ? 0 : up.getPivotY() / 16, uz = up == null ? 0 : up.getPivotZ() / 16;
         Vector3f lo = null, hi = null;
+        List<Vector3f> drawn = new ArrayList<>();
         for (GeoCube c : b.getCubes()) for (GeoQuad q : c.quads()) {
             if (q == null) continue;
+            Vector3f about = c.pivot().toVector3f().div(16);
+            Quaternionf by = new Quaternionf().rotationZYX((float) c.rotation().z, (float) c.rotation().y, (float) c.rotation().x);
             for (GeoVertex v : q.vertices()) {
+                drawn.add(new Vector3f(v.position()).sub(about).rotate(by).add(about).sub(px, py, pz));
                 Vector3f at = new Vector3f(v.position()).sub(px, py, pz);
                 if (lo == null) { lo = new Vector3f(at); hi = new Vector3f(at); }
                 lo.min(at);
@@ -167,6 +173,7 @@ public final class MobRig {
                 return true;
             }
         }, lo, hi);
+        n.drawn.addAll(drawn);
         nodes.add(n);
         for (GeoBone k : b.getChildBones()) gecko(k, n);
     }
@@ -622,6 +629,22 @@ public final class MobRig {
         if (n == null || k == 0) return;
         Node low = bone.startsWith("arm") ? node("fore" + bone.substring(3)) : bone.startsWith("leg") ? node("shin" + bone.substring(3)) : null;
         point(n, low != null ? new Vector3f(low.p) : tip(n), new Vector3f(out * out(bone, n), up, ahead).normalize(), k);
+    }
+
+    /** Points a leg of boxes that are turned in their bone (the Yeti's) by where it is drawn: out to its side, up, ahead. */
+    public void leg(String bone, float side, float up, float ahead) {
+        Node n = node(bone);
+        if (n == null || n.drawn.isEmpty()) return;
+        Vector3f mid = new Vector3f();
+        for (Vector3f v : n.drawn) mid.add(v);
+        point(n, mid.div(n.drawn.size()).rotate(n.q).add(n.p), new Vector3f(side, up, ahead).normalize(), 1);
+    }
+
+    /** All of it up or down until the lowest of these bones, as drawn, is on the floor. */
+    public void stand(String... on) {
+        float low = Float.MAX_VALUE;
+        for (String s : on) { Node n = node(s); if (n != null) for (Vector3f v : n.drawn) low = Math.min(low, new Vector3f(v).rotate(n.q).add(n.p).y); }
+        if (low < Float.MAX_VALUE) go(0, -low / height, 0);
     }
 
     /** Turns a bone until the far end of another that hangs from it points there (a sword of many parts by its blade). */

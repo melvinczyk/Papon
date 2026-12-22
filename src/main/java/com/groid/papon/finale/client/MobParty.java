@@ -110,6 +110,9 @@ public final class MobParty {
 
     // ------------------------------------------------------------------ in a line
 
+    /** How far the Yeti's leg goes to either side of straight down in the conga, degrees: as far as he is carried on while it stands. */
+    private static final float STRIDE = 36;
+
     /** Both hands on whoever is ahead: one, two, three, kick, all of it swung to that side. A bar is 52 ticks (four of the song's slow beats). */
     private static Pose conga(float arms) {
         return (r, t) -> {
@@ -277,7 +280,23 @@ public final class MobParty {
         // ---- the conga line, by size
         put(to, "enemyexpansion:goblin", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(0.35F)));
         put(to, "twilightforest:minotaur", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(-0.05F)));
-        put(to, "block_factorys_bosses:yeti", "conga", new Clip(null, null, List.of(), 52, true, 0, conga(-0.25F)),
+        put(to, "block_factorys_bosses:yeti", 
+                // up off his knuckles for it: heavy steps that stay where they land (he goes 0.072 a tick), a kick to that side with each, the fist of ice on the shoulder ahead, the other in the air on the beat
+                "conga", new Clip("animation.idle", null, List.of(), 156, false, 0, (r, t) -> {
+                    float s = sin(t, 26, 0), b = hill(t, 13, 0);
+                    // (the hip goes forward with its leg: a longer step on short legs)
+                    r.lean(-17 + 5 * b, -11 * Mth.cos(t / 26 * Mth.TWO_PI), 8 * s);
+                    for (int i = 0; i < 2; i++) {
+                        float p = Mth.positiveModulo(t / 26 + 0.5F * i, 1), kick = p < 0.5F ? (float) Math.pow(Mth.sin(p * Mth.TWO_PI), 2) : 0;
+                        float deg = p < 0.5F ? Mth.lerp(ease(p, 0, 0.5F), -STRIDE, STRIDE) + 46 * kick : (float) Math.asin(Mth.lerp(2 * p - 1, 1, -1) * Mth.sin(STRIDE * Mth.DEG_TO_RAD)) * Mth.RAD_TO_DEG;
+                        float a = deg * Mth.DEG_TO_RAD;
+                        r.leg(i == 0 ? "CTR_leg_right" : "CTR_leg_left", (i == 0 ? -1 : 1) * (0.05F + 0.35F * kick), -Mth.cos(a), Mth.sin(a));
+                    }
+                    r.stand("CTR_leg_right", "CTR_leg_left");
+                    r.reach("L", 0.13F, 0.6F + 0.015F * b, 0.6F, 0.9F, 0.2F, -0.4F, 1, null);
+                    r.reach("R", -0.36F, 0.92F + 0.3F * b, 0.16F + 0.06F * b, 1, -0.4F, -0.2F, 1, null);
+                    r.turn("head", -10 + 12 * b, -6 * s, -12 * s);
+                }),
                 // on his knuckles, as his own mod has him: looks up at it, worried
                 "watch", new Clip("animation.idle", null, List.of(), 139, true, 0, (r, t) -> r.turn("head", -14 + 3 * sin(t, 46, 0), 0, 9 * swap(t, 64, 0.1F))),
                 // his own overhead blow with the fist of ice (up at 20, down at 25): into its side, and it stays there, not through it to the floor
