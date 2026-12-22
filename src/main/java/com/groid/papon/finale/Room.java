@@ -55,7 +55,7 @@ public final class Room {
     private static final float BOWLDER_K = fit("skarrier_mobs:bowlder", 2.4);
     static final double CAKE_UP = 0.92, CAKE_K = 0.85;
     /** Where the two machines meet; Ignis, the Enforcer and Helvar; the thing out of the caves, before the stage. */
-    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(0.6, 587.9), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
+    private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(-0.1, 589.9), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
 
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
@@ -165,13 +165,17 @@ public final class Room {
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
         prop(out, "roast", BUFFET_AT.add(0, 17.0 / 16, -2.1), 20, 0, 0, 0.9);
         // Sirok's dinner: all of it; in one; and all of it again
-        if (t < CHICKEN4 + 22 || t >= HOLA) for (int i = 0; i < DINNER.length; i++) prop(out, DINNER[i], TWILIGHT.add(-1.5 + i, 18.5 / 16, 0.12 * (i % 2)), 40 * i, 0, 0, i == 1 ? 1.15 : 0.85);
+        if (t < CHICKEN4 + 26 || t >= HOLA) for (int i = 0; i < DINNER.length; i++) {
+            // (its mouth is down on the table from CHICKEN4 + 18: up into it, one after the other)
+            double in = t >= HOLA ? 0 : ramp(t, CHICKEN4 + 18 + i, CHICKEN4 + 23 + i);
+            if (in < 1) prop(out, DINNER[i], TWILIGHT.add(-1.5 + i, 18.5 / 16, 0.12 * (i % 2)).lerp(new Vec3(-3.75, Y + 2.3, 584.8), in * in), 40 * i + 90 * in, 40 * in, 0, (i == 1 ? 1.15 : 0.85) * (1 - 0.45 * in));
+        }
         else {
             prop(out, "bigplate_empty", TWILIGHT.add(0, 18.5 / 16, 0), 0, 0, 0, 1);
             for (int i = 0; i < 7; i++) {
                 double u = ramp(t, HURL4 + 10 + 2.2F * i, HURL4 + 24 + 2.2F * i);
                 if (u <= 0 || u >= 1) continue;
-                Vec3 from = new Vec3(-3.4, Y + 2.7, 586.4), to = TWILIGHT.add(-0.9 + 0.3 * i, 18.5 / 16, 0.1 * (i % 3) - 0.1);
+                Vec3 from = new Vec3(-3.75, Y + 4.2, 585.8), to = TWILIGHT.add(-0.9 + 0.3 * i, 18.5 / 16, 0.1 * (i % 3) - 0.1);
                 prop(out, DINNER[i % DINNER.length], from.lerp(to, u).add(0, 1.2 * u * (1 - u), 0), 200 * u + 50 * i, 260 * u, 0, 0.7);
             }
             double heap = smooth(ramp(t, HURL4 + 22, HURL4 + 40));
@@ -408,7 +412,8 @@ public final class Room {
         clear("airguitar", 13.6, 588.6, 19.4, 597.5);
         clear("troll,strike,again", 2, 580.4, 26, 590.6, "troll", "bowlder", "bowlhead", "pin0", "pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9");
         clear("conga,conga2", -4, 582, 36, 594.5, "congakobold", "congagoblin", "congamino", "congayeti", "golem");
-        clear("sirok", -12, 576, 8, 595.5, "sirok", "sirokyeti");
+        clear("again", 26, 580.4, 32, 592.5, "bowlder", "troll");
+        clear("sirok", -12, 573.5, 8, 595.5, "sirok", "sirokyeti");
         clear("wrongone,smile", 12, 586, 15.2, 595, "harbinger");
         clear("paid", 28.2, 566.4, 34.4, 576, "helvar", "barkobold");
         clear("cake,slices,serve", 9.2, 570, 20.3, 584.8, "knight", "guest0", "guest1", "guest2", "guest3", "guest4", "guest5");
@@ -698,7 +703,7 @@ public final class Room {
         }
         add("kobold", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT, f(9.6, 597.4), 0)));
         // ---- bowling
-        add("troll", "enemyexpansion:troll", "minecraft:ravager", fit("enemyexpansion:troll", 2.6), 0.6, 0.6, 2.3, t -> by(t, new S(SHUT, f(24.9, 581.6), 40), new S(BOWL4 - 4, f(23.6, 585.2), 90, ""), new S(HEADOFF - 17, f(23.6, 585.2), 90, "whack"), new S(STRIKE + 4, f(23.6, 585.2), 90, "roar"), new S(EYE4, f(24.9, 581.6), 40), new S(HORNS6, THROWS, 90, "").moved(HORNS6 - 20), new S(HORNS6 + THROWN - 7, THROWS, 90, "bowl"), new S(HORNS6 + THROWN + 8, THROWS, 90, "roar"), new S(STRAWS, f(24.9, 581.6), 40)));
+        add("troll", "enemyexpansion:troll", "minecraft:ravager", fit("enemyexpansion:troll", 2.6), 0.6, 0.6, 2.3, t -> by(t, new S(SHUT, f(24.9, 581.6), 40), new S(BOWL4 - 4, f(23.6, 585.2), 90, ""), new S(HEADOFF - 17, f(23.6, 585.2), 90, "whack"), new S(STRIKE + 4, f(23.6, 585.2), 90, "roar"), new S(EYE4, f(24.9, 581.6), 40), new S(HORNS6, THROWS, 90, "").moved(cut(HORNS6 - 43)), new S(HORNS6 + THROWN - 7, THROWS, 90, "bowl"), new S(HORNS6 + THROWN + 8, THROWS, 90, "roar"), new S(STRAWS, f(24.9, 581.6), 40)));
         add("bowlder", "skarrier_mobs:bowlder", "minecraft:iron_golem", BOWLDER_K, 0.8, 0.5, 2.3, Room::bowlder);
         add("bowlhead", "skarrier_mobs:bowlder", "minecraft:iron_golem", BOWLDER_K, 0.5, 0.5, 1.0, Room::bowlhead);
         for (int i = 0; i < 10; i++) { int n = i; add("pin" + i, "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> pin(n, t)); }
@@ -778,7 +783,7 @@ public final class Room {
         // ---- Sirok's dinner
         // (2026-12-22, the user: "I meant the yeti from Block Factory's Boses, and also the sandworm is too small")
         add("sirokyeti", "block_factorys_bosses:yeti", "minecraft:polar_bear", fit("block_factorys_bosses:yeti", 3.7), 0.9, 0.6, 3.7, t -> by(t, new S(SHUT), new S(CHICKEN4 - 2, YETI_AT, 98, ""), new S(PATS4 - 2, YETI_AT, 98, "patback"), new S(PATS4 + 18, YETI_AT, 98, ""), new S(HURL4 + 16, YETI_AT, 98, "laugh"), new S(HOLA)));
-        add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 5.4), 0.6, 1.1, 5.4, t -> by(t, new S(SHUT, f(-3.4, 587.7), 180, ""), new S(CHICKEN4 - 2, f(-3.4, 587.7), 180, "gulp"), new S(CHICKEN4 + 46, f(-3.4, 587.7), 180, "stuffed"), new S(HURL4, f(-3.4, 587.7), 180, "hurl"), new S(HURL4 + 44, f(-3.4, 587.7), 180, "glum"), new S(HOLA, f(-3.4, 587.7), 180, "")));
+        add("sirok", "block_factorys_bosses:sandworm", "minecraft:ravager", fit("block_factorys_bosses:sandworm", 6.6), 0.6, 1.1, 6.6, t -> by(t, new S(SHUT, WORM_AT, 180, ""), new S(CHICKEN4 - 2, WORM_AT, 180, "gulp"), new S(CHICKEN4 + 46, WORM_AT, 180, "stuffed"), new S(HURL4, WORM_AT, 180, "hurl"), new S(HURL4 + 44, WORM_AT, 180, "glum"), new S(HOLA, WORM_AT, 180, "")));
         add("knight", "roaring:roaring_knight", "minecraft:wither_skeleton", fit("roaring:roaring_knight", 3.0), 0.5, 0.5, 2.8, t -> by(t, new S(SHUT, f(22.8, 597.2), 0), new S(CAKE4 - 2, CUTS_AT, 0, ""), new S(SWORD4, CUTS_AT, 0, "raise"), new S(SLASH4 - 1, CUTS_AT, 0, "after"), new S(SERVE4, CUTS_AT, 0, "serve"), new S(MICCALL - 6, f(22.8, 597.2), 0)));
         // ---- a very big machine, at the table; as frightened as anybody in the dark
         S home = new S(DAP, f(27.2, 585.6), 20), at = new S(SCAN - 2, BOMBS_AT, 90, ""), scared = new S(CAVE - 2, f(17.6, 591.6), 0, "");
