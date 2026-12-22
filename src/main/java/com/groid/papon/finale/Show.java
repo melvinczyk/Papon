@@ -128,14 +128,14 @@ public final class Show {
     /** A lamp of its own over a gag on the floor, for as long as the cut to it: a soft ball of light. */
     public record Key(double x, double y, double z, double r, float from, float to, float[] rgb) {}
 
-    private static final float[] WARM = {0.5F, 0.38F, 0.24F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.55F, 0.36F, 0.42F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
+    private static final float[] WARM = {0.68F, 0.52F, 0.34F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.8F, 0.56F, 0.62F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
     /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
     private static final float[] HALL = {0.42F, 0.36F, 0.29F};
     public static final List<Key> KEYS = List.of(
             new Key(2, Y + 5, 577, 15, SHUT, DIM, HALL), new Key(18, Y + 5, 580, 15, SHUT, DIM, HALL), new Key(33, Y + 4, 577, 11, SHUT, DIM, HALL), new Key(13.5, Y + 4, 570, 9, SHUT, DIM, HALL),
             // the introductions: them, and who is looking at them
             new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
-            new Key(15, Y + 3.4, 594.6, 10, FLINCH - 4, ANN_ZERO, WARM), new Key(9.6, Y + 2, 597.6, 4.5, TRIO - 4, NETHERITE - 6, WARM), new Key(5.4, Y + 3, 599, 6, NETHERITE - 6, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
+            new Key(12, Y + 3.4, 594.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(20, Y + 3.4, 592.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(9.6, Y + 2, 597.6, 4.5, TRIO - 4, NETHERITE - 6, WARM), new Key(5.4, Y + 3, 599, 6, NETHERITE - 6, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
             new Key(13.6, Y + 3, 568, 9, BACK4 - 2, BACK4 + 60, MOON), new Key(13.6, Y + 4, 590, 10, BACK4 + 30, ANN_GO, WARM), new Key(13.5, Y + 3, 597.5, 8, BACK4 + 60, ANN_GO, WARM),
             // the party's scenes
             new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(4.8, Y + 3.2, 575.4, 7, SEAT, GROUP, WARM), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, LAMP, WARM), new Key(4.8, Y + 3.2, 575.6, 7, LAMP, MICCALL, WARM),

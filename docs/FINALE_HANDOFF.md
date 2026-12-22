@@ -5,8 +5,7 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 
 ## 0. START HERE: the user's 23 notes on Act IV, draft 2 (2026-12-22)
 
-They watched `build/finale/act4_draft2.mp4` (6:44): *"this version is better but still a few glaring issues"*. **Nothing below is done yet: this is the work.** The version they saw is explained in §0a (files, every shot's ticks,
-how to preview a scene in seconds); its script is `docs/FINALE_ACT4.md`. Branch `claude/finale-act1`, all pushed. Never run in game: the animatic goes to them first.
+They watched `build/finale/act4_draft2.mp4` (6:44): *"this version is better but still a few glaring issues"*. **Being built**: the new script (`docs/FINALE_ACT4.md`, fourth version), clock, staging and cameras are in the code since `9e7c643`; the agents' parts (below) are merged as they finish. The version they saw is explained in §0a (its shot ticks no longer hold; how to preview a scene in seconds still does). Branch `claude/finale-act1`, all pushed. Never run in game: the animatic goes to them first.
 
 **Their words decide. Anything marked *(proposal)* is mine, not theirs**: put the proposals to them as one list before building or voicing them. They reject jokes that are too direct, obscure or forced, jokes about a character's name,
 and anything that needs explaining. The bar scene with Ignis is still the model.
@@ -147,7 +146,27 @@ They look at it. *"...Nice sponge."* The Immortal, the Nameless Guardian and the
   `skarrier_mobs:` colossadon, hellamander, slither_matriarch, viruleon, endorah_body, grave_construct; `fromtheshadows:` bulldrogioth, nehemoth; `twilightforest:` armored_giant and giant_miner (outside), king_spider, upper_goblin_knight, blockchain_goblin, helmet_crab, troll, quest_ram, raven, penguin; `alexsmobs:` more; `groidcinematics:` mech_monstrosity, charred_knight, standard_bearer; the Aether's (note 6). Not the Gorger or the Warden (cut).
 - About 200 bodies have never been measured **in game**. Skip whoever is behind the camera (`CineFx.seen`, Cinematic Engine 1.7).
 
-### The act's new order *(proposal: put it to them with the list of new jokes)*
+### How the new version is built (lead's part)
+
+- **The freeze**: `Ofrenda.held(t)` gives everybody `FLASH4` from the flash to the end; the camera, sound, flash and fade keep the real time. Used by `OfrendaScript` and the simulator's frames.
+- **The picture**: `Room.PICTURE` (x, up, z, yaw per boss; the drums keep x 11 to 16, z 605 to 609 free), `Band.picture`, `Ghosts.PIC`, `Wisps`; everybody slides in from outside during `LENS`..`FLASH4`. Bodies are far wider than hitboxes (Maledictus 5.2 blocks): place them by `MobSizes`.
+- **The five**: `Ghosts` walk in at `BACK4`, up at `UP4`, on stage at `UP_AT` for the whole song.
+- **The crowd**: a tighter grid; `Room.clear` only hides whoever covers a face or chest, not legs, so the room looks full.
+- **The doors** from inside: `Rope.inward`. **The Enforcer's stool**: `Room.scooted`. **The lantern**: `Wisps.lantern`.
+- Bosses whose clip has no recording yet stand in their idle in the preview: `photo`, `cup`, `leanin`, `lookover`, `nodslow`, `sob`, `offer`, `notbad`, `scared`, `flinch`, `drink`.
+
+**More notes from the user (2026-12-22, while draft 3 was being made):**
+- *"for the picture we dont want the players that werent there as the main focus. And make sure to include Azazel, cloud golem, ignis, possessed paladin, and the enforcer, and the twlight bosses in there too."* → the five from the start are small at the back, on the Hydra; the Paladin, the Enforcer and Ignis either side of the four; Azazel, the Cloud Golem and the Twilight Forest's bosses over them (`Room.PICTURE`, `Ghosts.PIC`).
+- *"possessed paladin is way too tiny and enforcer is too big, the enforcer is as tall as a player for reference"* → the Enforcer 1.95 blocks as drawn, the Paladin at his mod's own size (hitbox 3 blocks). `MobSizes` heights include raised swords and wings: never fit a boss by them without looking at what is on top.
+
+**Paused 2026-12-22 (usage limit). Where the split work stands:**
+- **Voices: merged here** (21 dry boss lines, Papon's five; reel not heard by anyone yet). Doubts: the shouted "MEX!"/"MELVIN!" are only a little louder than their lines; the Obliterator sounds unlike his fight voice; `helvar_apology` was cut by hand. Cut lines are still in the assets: `gen_cast_voice.py --prune` only after the user's yes.
+- **Mobs, rigs, props: stopped part way, not merged, not reviewed.** Their work is in `.claude/worktrees/agent-aaab57aeb60066bde` (mobs), `agent-aa1437660fe6383f4` (rigs), `agent-a453f7276943d5510` (props), including uncommitted files. Rigs had just started on the new sizes (Paladin scale 1, Enforcer 1.95 blocks) and Orion's and the Enforcer's seats.
+- **Props wait for the user's look at the new style** (Stratocaster, table and tankard, microphone, card, vanilla chest) before the rest are made.
+- **Act IV's check with the real line lengths** (`--no-critic --no-poses`): fails on three small things: `burst` (he fills 0.24 of the frame, meant FULL), `hanky` (1.13, meant MEDIUM), `walkin` (DonMonk hidden by the Hydra for 6 samples). Not run on this version: critic, `--self`, poses, `./gradlew build`, the game.
+- **Next:** finish and merge the three, check, draw draft 3, send it with the voice reel.
+
+### The act's new order (as built: `FINALE_ACT4.md`)
 
 1. **He bursts in**: *"BUENAS NOCHES!"*, the roar, the roadie, *"They LOVE me."* 2. The Wisps. 3. Orion and Helvar. 4. The support group. 5. The Sun Spirit. 6. Chaos behind the doors, the slime, the scoot. 7. The machines' table. 8. The lamp. 9. The microphone; the card; *"It IS their night."* 10. mex and the Tempest; Zero, the three scared ones, the Demon Lord and the chest;
 blindhustler; melvin and the castle. 11. The old players come up. 12. **The song**: Azazel and Paimon, junk, the arm wrestle, bowling, the horns, Tremorzilla's drink, Sirok, **the bar**, the air guitar, the blackout, the cave dweller, Ignis and the Enforcer, Twilight Forest bits between, Maledictus *"...Banger."*, *"...For me?"*, the flamingo, Gerbin and Makima, *"Paid in full."* 13. The last hit and **the freeze frame**.

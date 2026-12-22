@@ -109,7 +109,7 @@ public final class Room {
             for (double[] c : new double[][]{{-0.55, 0.1}, {0.6, 0.15}}) prop(out, "tankard", MACHINES.add(c[0], BIG_UP * 0.8, c[1]), 60 * c[0], 0, 0, 1.2);
         }
         // the stool the Enforcer moves along on
-        if (t >= SLIME && t < MICCALL) prop(out, "stool", scooted(t).add(0, 0, 0.1), 0, 0, 0, 1.25);
+        if (t >= SLIME && t < MICCALL) prop(out, "stool", scooted(t).add(0, 0, 0.1), 0, 0, 0, 1);
         if (t >= PAID4 - 4) prop(out, "ledger", new Vec3(HELVAR_BAR.x, Y + 1, 570.55), 180, 0, 0, 0.9);
         // the slime's drink, on the bar
         double sip = OfrendaBlocking.Cam01.window(t, SLIME_SIP + 2, SLIME_SIP + 8, SLIME_SIP + 16, SLIME_SIP + 22);
@@ -163,7 +163,7 @@ public final class Room {
     private static final Path PATH;
     private static final Vec3 LOVE_MARK = g(13.6, 569.8), FAN_MARK4 = g(9.6, 571.6), FAN_AT = f(9.6, 574.4);
     /** At the mic; aside for the introductions; back to back with blindhustler; at the edge of the stage over the ones from the start; on the dance floor; in the corner of the picture. */
-    private static final Vec3 AT_MIC = stage(13.5, 603.1), ASIDE = stage(26.0, 601.6), EDGE = stage(24.6, 601.1), FLOOR = g(11.4, 585.2), HOST = stage(13.6, 603.3).add(0, 1.15, 0);
+    private static final Vec3 AT_MIC = stage(13.5, 603.1), ASIDE = stage(26.0, 601.6), EDGE = stage(24.6, 601.1), FLOOR = g(11.4, 585.2), HOST = stage(13.55, 603.4).add(0, 1.6, 0);
     /** His way through the room on the floor (the crowd keeps off it). */
     private static final Vec3[] SLIMES_WAY = {f(13.6, 567.4), f(15.0, 570.4), f(19.0, 573.2)};
     private static final Vec3[] HIS_WAY = {g(13.6, 566.5), LOVE_MARK, g(15.4, 570.2), FAN_MARK4};
@@ -236,14 +236,14 @@ public final class Room {
     public static float ghostYaw(float t) { return PATH.yaw(t); }
 
     /** Not in the song but at the bar, in the solo, with the ones from the start, and on the floor for the end of it. */
-    public static boolean ghostShown(float t) { return t < SONG || t >= HOLA - 22 && t < GOES + 16 || t >= AIR4 && t < GATE4 || t >= TAP - 40; }
+    public static boolean ghostShown(float t) { return t < SLIME - 2 || t >= MICCALL - 6 && t < SONG || t >= HOLA - 22 && t < GOES + 16 || t >= AIR4 && t < GATE4 || t >= TAP - 40; }
 
     // ------------------------------------------------------------------ the cast
 
     private static final List<Who> CAST = new ArrayList<>();
 
     /** How far down each has to go for his hips to be on the seat (their "sit" clips bend at the hip). */
-    private static final double ENF_SIT = -0.18, ORION_SIT = -0.1;
+    private static final double ENF_SIT = 0.08, ORION_SIT = -0.1;
 
     private static Who who(String name) {
         for (Who w : CAST) if (w.name().equals(name)) return w;
@@ -312,12 +312,18 @@ public final class Room {
 
     static {
         Object[][] p = {
-                {"gerbin", 9.9, 0, 600.8, 172}, {"mimicube", 15.1, 0, 600.6, 184}, {"kobold", 12.2, 0, 600.35, 176}, {"makima", 8.5, 0, 602.6, 170}, {"girl1", 18.7, 0, 602.4, 188}, {"girl2", 19.8, 0, 602.9, 192},
-                {"trumpeter", 7.4, 0, 603.1, 168}, {"trombone", 21.2, 0, 602.9, 194},
-                // (the drums stand between x 11 and 16, z 605 and 609)
-                {"ignis", 9.2, 0, 605.4, 176}, {"helvar", 17.0, 0, 605.3, 184}, {"orion", 6.8, 0, 604.9, 172}, {"enforcer", 19.2, 0, 604.7, 188}, {"queen", 6.2, 0, 603.5, 168}, {"knight", 20.7, 0, 604.0, 190}, {"lich", 21.9, 0, 604.4, 192}, {"scylla", 4.9, 0, 603.3, 164},
-                {"obliterator", 9.2, 0, 607.9, 175}, {"chariot", 18.3, 0, 607.7, 184}, {"wither", 13.5, 2.9, 609.0, 180}, {"sunspirit", 10.9, 3.3, 608.6, 178}, {"dweller", 10.2, 0, 609.5, 178}, {"demonlord", 6.9, 0, 606.7, 171}, {"monstrosity", 22.2, 0, 607.4, 190}, {"urghast", 21.6, 3.7, 609.0, 189},
-                {"maledictus", 3.0, 0, 605.4, 165}, {"golem", 4.9, 0, 607.8, 168}, {"nameless", 25.0, 0, 606.0, 194}, {"immortal", 0.4, 0, 603.6, 160}, {"annihilator", 26.4, 0, 605.0, 198}, {"mutant", 2.7, 0, 603.2, 162}, {"alphayeti", 2.4, 0, 608.4, 162}, {"paimon", 27.6, 0, 607.4, 198}, {"minoshroom", 25.0, 0, 603.6, 196}};
+                // (the back rows stand higher, as on steps: nobody sees their feet from the lens)
+                // at their feet
+                {"gerbin", 9.7, 0, 600.6, 172}, {"mimicube", 15.1, 0, 600.6, 184}, {"kobold", 12.2, 0, 600.35, 176}, {"makima", 8.6, 0, 601.0, 170},
+                // either side of the four (2026-12-22, the user: "make sure to include Azazel, cloud golem, ignis, possessed paladin, and the enforcer, and the twilight bosses"; "we don't want
+                // the players that weren't there as the main focus": they are in the last row, Ghosts)
+                {"ignis", 8.9, 0.1, 602.9, 172}, {"enforcer", 17.4, 0, 602.0, 186}, {"orion", 19.1, 0.1, 602.7, 190},
+                {"golem", 9.4, 2.9, 607.4, 174}, {"minoshroom", 10.7, 1.3, 604.4, 176}, {"lich", 16.4, 0.9, 603.4, 183}, {"naga", 17.0, 0.5, 604.6, 184}, {"alphayeti", 20.9, 2.0, 606.6, 190}, {"queen", 6.7, 0.3, 602.6, 168}, {"helvar", 21.3, 0.5, 604.3, 192},
+                {"hydra", 5.7, 1.0, 603.3, 172}, {"chariot", 18.0, 2.9, 607.7, 184}, {"urghast", 8.2, 5.7, 609.0, 175}, {"phantom", 15.6, 3.8, 609.2, 182},
+                {"wither", 11.9, 4.9, 609.2, 178}, {"obliterator", 26.6, 2.0, 608.4, 196}, {"dweller", 11.4, 1.8, 609.6, 178}, {"sunspirit", 22.3, 5.4, 609.0, 190},
+                // and whoever still fits
+                {"girl1", 21.1, 0, 601.6, 192}, {"girl2", 22.0, 0, 601.9, 194}, {"trumpeter", 5.4, 0, 602.4, 162}, {"trombone", 23.0, 0, 602.3, 196}, {"knight", 23.4, 0.8, 604.0, 196}, {"scylla", 3.2, 0.8, 603.4, 160}, {"maledictus", 0.0, 0.8, 605.4, 160},
+                {"demonlord", 26.2, 1.7, 606.7, 196}, {"nameless", 25.0, 0.8, 604.6, 197}, {"annihilator", 26.9, 0.8, 604.6, 200}, {"immortal", 1.0, 0.8, 603.0, 158}, {"mutant", -2.2, 0.8, 603.0, 158}, {"paimon", 24.2, 1.7, 608.6, 192}};
         for (Object[] o : p) PICTURE.put((String) o[0], new Pic(((Number) o[1]).doubleValue(), ((Number) o[2]).doubleValue(), ((Number) o[3]).doubleValue(), ((Number) o[4]).floatValue()));
     }
 
@@ -453,10 +459,11 @@ public final class Room {
         for (int i = 0, row = 0; row < 4; row++) for (int k = 0; k <= row; k++, i++) PINS[i] = f(12.4 - 1.05 * row, 585.2 + (k - row / 2.0) * 1.0);
 
         // ---- the Hadean Enforcer: one of the group; through the table; on one knee to his king
-        float big = fit("hadean_breathe:hadean_enforcer", 3.0);
-        S group = new S(YEAH2 + 26, CHAIR.add(0, ENF_SIT, 0.05), 0, "sad"), arm = new S(GREET1, f(4.5, 575.65), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL.add(0, -0.36, 0), 90, "kneel");
+        // (2026-12-22, the user: "the enforcer is as tall as a player")
+        float big = fit("hadean_breathe:hadean_enforcer", 1.95);
+        S group = new S(YEAH2 + 26, CHAIR.add(0, ENF_SIT, 0.05), 0, "sad"), arm = new S(GREET1, f(4.5, 575.65), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL.add(0, -0.23, 0), 90, "kneel");
         add("enforcer", "hadean_breathe:hadean_enforcer", "minecraft:vindicator", big, 0.7, 0.7, 3.4, t -> {
-            Act e = by(t, new S(SHUT, f(0.4, 592.6), 0), new S(YEAH2 - 6, group.at, 0, "sad"), group, new S(PATS, group, "sitpat"), new S(SUN, f(0.4, 592.6), 0), new S(SLIME - 2, f(20.75, 571.75).add(0, ENF_SIT + 0.32, 0), 180, "sit"), new S(MICCALL, f(0.4, 592.6), 0), new S(WRESTLE4 - 2, arm, "wrestle").moved(WRESTLE4 - 2), new S(BOWL4, f(0.4, 592.6), 0),
+            Act e = by(t, new S(SHUT, f(0.4, 592.6), 0), new S(YEAH2 - 6, group.at, 0, "sad"), group, new S(PATS, group, "sitpat"), new S(SUN, f(0.4, 592.6), 0), new S(SLIME - 2, f(20.75, 571.75).add(0, ENF_SIT + 0.15, 0), 180, "sit"), new S(MICCALL, f(0.4, 592.6), 0), new S(WRESTLE4 - 2, arm, "wrestle").moved(WRESTLE4 - 2), new S(BOWL4, f(0.4, 592.6), 0),
                     knee, new S(DOUBT + 10, knee, "kneelglad"), new S(HORNS5, f(0.4, 592.6), 0));
             if (t >= SCOOT && t < MICCALL) { Vec3 s = scooted(t); return new Act(new Vec3(s.x, e.at().y, s.z), 180F, 70F, 12F, e.shown(), "sit", e.since(), 0F, 0F, 0F, 1F, 0F); }
             e = walks(t, cut(YEAH2 - 6), YEAH2 + 26, f(10.4, 577.0), CHAIR.add(0, 0, 0.4), e);
@@ -503,11 +510,11 @@ public final class Room {
         add("phantom", "twilightforest:knight_phantom", "minecraft:skeleton", fit("twilightforest:knight_phantom", 2.9), 0.4, 0.4, 2.6, t -> by(t, new S(SHUT, f(5.4, 595.2), 0), new S(FLINCH, f(5.4, 595.2), 0, "flinch"), new S(ANN_ZERO, f(1.6, 591.4), 0)));
         add("urghast", "twilightforest:ur_ghast", "minecraft:ghast", fit("twilightforest:ur_ghast", 3.4), 1.4, 1.0, 3.4, t -> { Act a = by(t, new S(SHUT, f(20.2, 588.4), 0, ""), new S(SONG), new S(HORNS5 - 2, f(20.2, 588.4), 0, ""), new S(SOB - 4, f(20.2, 588.4), 0, "sob"), new S(RIDE4, f(20.2, 588.4), 0, "")); return moved(a, a.at().add(0, 0.35 + 0.08 * Math.sin(t * 0.07), 0), a.yaw()); });
         add("alphayeti", "twilightforest:alpha_yeti", "minecraft:polar_bear", fit("twilightforest:alpha_yeti", 3.0), 0.9, 0.6, 3.0, t -> by(t, new S(SHUT, f(23.4, 591.6), 0), new S(FLINCH, f(23.4, 591.6), 0, "flinch"), new S(ANN_ZERO, f(23.4, 591.6), 0)));
-        add("queen", "twilightforest:snow_queen", "minecraft:stray", 1.05F, 0.35, 0.35, 2.4, t -> by(t, new S(SHUT, f(18.4, 595.4), 0), new S(FLINCH, f(18.4, 595.4), 0, "flinch"), new S(ANN_ZERO, f(18.4, 595.4), 0), new S(HORNS5 - 2, f(14.8, 590.2), 0), new S(HANKY - 2, f(18.0, 590.3), -140, "offer"), new S(RIDE4, f(18.4, 595.4), 0)));
+        add("queen", "twilightforest:snow_queen", "minecraft:stray", 1.05F, 0.35, 0.35, 2.4, t -> by(t, new S(SHUT, f(18.4, 595.4), 0), new S(FLINCH, f(18.4, 595.4), 0, "flinch"), new S(ANN_ZERO, f(18.4, 595.4), 0), new S(HORNS5 - 2, f(14.8, 590.2), 0), new S(HANKY - 2, f(18.6, 591.9), -155, "offer"), new S(RIDE4, f(18.4, 595.4), 0)));
         add("hydra", "twilightforest:hydra", "minecraft:ravager", fit("twilightforest:hydra", 2.9), 1.6, 2.4, 3.0, t -> by(t, new S(SHUT, f(8.6, 592.8), 0, ""), new S(FLINCH, f(8.6, 592.8), 0, "flinch"), new S(ANN_ZERO, f(8.6, 592.8), 0, ""), new S(SONG), new S(HYDRA4, HYDRA_AT, 0, "drink"), new S(CHICKEN4)));
         // ---- the one boss nobody ever fought
-        S sun = new S(SHUT, FAN_AT.add(0, 0.15, 0), 180, "");
-        add("sunspirit", "aether:sun_spirit", "minecraft:blaze", fit("aether:sun_spirit", 2.7), 0.7, 0.7, 2.7, t -> by(t, sun, new S(GREET3 + 74, sun, "cheer"), new S(SLIME, f(19.4, 581.6).add(0, 0.15, 0), 0)));
+        S sun = new S(SUN - 2, FAN_AT.add(0, 0.15, 0), 180, ""), away = new S(SHUT, f(18.8, 581.0).add(0, 0.15, 0), 0, "");
+        add("sunspirit", "aether:sun_spirit", "minecraft:blaze", fit("aether:sun_spirit", 2.7), 0.7, 0.7, 2.7, t -> by(t, away, sun, new S(GREET3 + 74, sun, "cheer"), new S(SLIME, away, "")));
         // ---- the machines' table: one with a cup holder; two who are only there for the evening
         S guard = new S(SCAN - 2, CUP_AT, 0, "");
         add("nameless", "eeeabsmobs:nameless_guardian", "minecraft:iron_golem", fit("eeeabsmobs:nameless_guardian", 3.0), 0.8, 0.8, 3.0, t -> by(t, new S(SHUT, f(24.4, 578.0), 20), guard, new S(CUP - 2, guard, "cup"), new S(MICCALL, f(24.4, 578.0), 0)));
@@ -574,7 +581,8 @@ public final class Room {
         CAST.add(new Who("trombone", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> { Act q = pictured("trombone", t); return q != null ? q.doing("horn", LENS) : horn(4.7, 602.9, t); }));
         papon("roadie", 2, 60, t -> anim(along(ROADIE_P, t, on(t) && t < SEAT), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
         papon("bartender", 0, 66, t -> anim(Act.still(new Vec3(t >= cut(EYE4 - 2) && t < CHORUS1 || t >= cut(STRAWS) && t < cut(HI4) ? 30.4 : 25.2, Y + 0.5, 568.5), 0F, on(t)), "m_tend", SHUT));
-        add("orion", "legendary_monsters:posessed_paladin", "minecraft:vindicator", fit("legendary_monsters:posessed_paladin", 2.8), 0.45, 0.45, 2.4, t -> {
+        // (his own size: 3 blocks to the top of his helm; MobSizes' 5.4 is to the point of the sword he holds up. The user: "way too tiny")
+        add("orion", "legendary_monsters:posessed_paladin", "minecraft:vindicator", 1F, 0.45, 0.45, 3.0, t -> {
             // the empty chair at Helvar's table; then the bar, and the girls; and the picture
             if (t < cut(GROUP)) {
                 S stand = new S(SEATQ - 6, ORION_BY, 90, "talk"), sit = new S(OWEME - 8, ORION_SEAT.add(0, ORION_SIT, 0), 90, "sit");
@@ -677,13 +685,16 @@ public final class Room {
         CROWD.add(name);
         float yaw = (float) (rnd(i, 6) * 360 - 180);
         double[] b = MobSizes.of(k.id, k.hw, k.hw, k.h);
+        // out of the bowling lane while there is bowling
+        boolean lane = Math.abs(at.z - 585.2) < r + 2.2 && at.x > 3 && at.x < 25;
+        float bowl = cut(BOWL4), bowled = cut(EYE4);
         CAST.add(new Who(name, k.id, k.fallback, 1F, b[0], b[1], b[2], 0, t -> {
             double turn = smooth(ramp(t, (float) (WIDE4 + 40 + 14 * rnd(i, 9)), (float) (WIDE4 + 60 + 14 * rnd(i, 9))));
             float front = OfrendaBlocking.yawTo(at, MIC) + (float) (14 * rnd(i, 10) - 7);
             // the roadie's mic stand; then what is behind the doors: every head in the room goes round
             double mic = 1 - ramp(t, (float) (WISPS - 6 + 20 * rnd(i, 11)), (float) (WISPS + 6 + 20 * rnd(i, 11))), door = OfrendaBlocking.Cam01.window(t, (float) (BOOM + 4 + 14 * rnd(i, 12)), (float) (BOOM + 14 + 14 * rnd(i, 12)), (float) (SLIME_SIP + 20 * rnd(i, 13)), (float) (SLIME_SIP + 14 + 20 * rnd(i, 13)));
             float way = Mth.rotLerp((float) Math.max(turn, t < WISPS + 26 ? smooth(mic) : 0), yaw, front);
-            return look(Act.still(at, Mth.rotLerp((float) door, way, OfrendaBlocking.yawTo(at, DOORS)), on(t) && inShot(i, at, r, h, t)), t, 4.5);
+            return look(Act.still(at, Mth.rotLerp((float) door, way, OfrendaBlocking.yawTo(at, DOORS)), on(t) && !(lane && t >= bowl && t < bowled) && inShot(i, at, r, h, t)), t, 4.5);
         }));
     }
 

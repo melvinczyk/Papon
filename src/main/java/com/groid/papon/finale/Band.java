@@ -600,7 +600,7 @@ public final class Band {
     }
 
     /** Where each is in the picture: shoulder to shoulder, in front. */
-    private static final double[] PIC_X = {12.95, 14.25, 11.65, 15.55};
+    private static final double[] PIC_X = {12.8, 14.3, 11.3, 15.85};
 
     /** The picture (2026-12-22): in from wherever they were, and each their own pose; blindhustler is in the air when it is taken. */
     private static void picture(P p, B b, float t) {

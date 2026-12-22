@@ -163,7 +163,7 @@ public final class Wisps {
         // the picture: each over their own player
         for (W w : all) {
             int i = w.ordinal();
-            still(w, LENS + 12 + i * 3, END + 1, 12, 0, v(new double[]{12.35, 14.95, 10.95, 16.3}[i], 4.45 + 0.16 * (i % 2), 601.2), LENS_EYE, Face.HAPPY);
+            still(w, LENS + 12 + i * 3, END + 1, 12, 0, v(new double[]{12.1, 14.95, 10.65, 16.6}[i], 4.5 + 0.16 * (i % 2), 601.6), LENS_EYE, Face.HAPPY);
             emote(w, LENS + 16 + i * 3, i % 2 == 0 ? E.WIGGLE : E.TWIRL);
         }
     }
