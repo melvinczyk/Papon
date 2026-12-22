@@ -173,12 +173,12 @@ public final class Rigs {
         if (Math.abs(aside) > 0.5 || me.headPitch() != 0) { p[HY] = 0.25 * p[HY] - aside; p[HP] = 0.4 * p[HP] + me.headPitch(); p[YAW] -= 0.18 * aside; }
         switch (does) {
             case "walk" -> {
-                // a foot down is still on the floor under him as he goes over it: 0.62 of a stride down, the rest in the air
+                // a foot down is still on the floor under him as he goes over it: 0.54 of a stride down, the rest in the air (0.62 threw his thigh forward at 70 degrees a tick)
                 double v = pace(w, t) * 16 / m.k(w), stride = 15, d = (t >= Ofrenda.LENS ? 0.3 : 1) * walked(w, t) * 16 / m.k(w) / stride, go = Math.min(1, v / 1.2);
                 for (int i = 0; i < 2; i++) {
-                    double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.62;
-                    double z = f < 0.62 ? Mth.lerp(f / 0.62, half, -half) : Mth.lerp(smooth((f - 0.62) / 0.38), -half, half);
-                    p[i == 0 ? FRA : FLA] = z * go; p[i == 0 ? FRU : FLU] = f < 0.62 ? 0 : 3.2 * Math.sin(Math.PI * (f - 0.62) / 0.38) * go; p[i == 0 ? FRO : FLO] = 0.3;
+                    double c = d / 2 + i * 0.5, f = c - Math.floor(c), half = stride * 0.54;
+                    double z = f < 0.54 ? Mth.lerp(f / 0.54, half, -half) : Mth.lerp(smooth((f - 0.54) / 0.46), -half, half);
+                    p[i == 0 ? FRA : FLA] = z * go; p[i == 0 ? FRU : FLU] = f < 0.54 ? 0 : 3.2 * Math.sin(Math.PI * (f - 0.54) / 0.46) * go; p[i == 0 ? FRO : FLO] = 0.3;
                 }
                 double c = d * Math.PI;                       // both legs once: a turn
                 p[DOWN] = (0.9 - 0.8 * Math.cos(2 * c)) * go; p[AHEAD] = 0.8; p[ASIDE] = -0.8 * Math.sin(c - 0.6) * go; p[PITCH] = 6; p[YAW] = 7 * Math.cos(c) * go; p[ROLL] = 2 * Math.sin(c) * go; p[HY] = -5 * Math.cos(c) * go; p[HP] = -2; p[HR] = 0;
@@ -632,7 +632,7 @@ public final class Rigs {
     /** At the arm wrestle: small, by his left hand, and he reads on, table or no table. */
     static Sheet sheet(Bout b, float t) {
         double in = ramp(t, b.lock() - 30, b.lock() - 18);
-        return new Sheet(b.top.add(1.0, 1.16 + 0.02 * Math.sin(t * 0.06), -1.0), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
+        return new Sheet(b.top.add(0.62, 1.09 + 0.02 * Math.sin(t * 0.06), -0.62), new Vec3(0.85, 0, 0.53), 0.9, 1.03, (float) in, 1F, 4 * turning(b, t));
     }
 
     /** At the bar (LEDGER4): out from behind him, and it drops open from his hand; null before. */
@@ -708,23 +708,26 @@ public final class Rigs {
     private static Vector3f tab(Posed me, double u) {
         double k = smooth(ramp(u, OUT - 4, OUT + 11)), v = 1 - k;
         // from behind his back, round, and out over the bar at his left, clear of his face
-        Vector3f behind = me.body.at("head", 0, 0, 0).add(42, 50, 8), side = me.model(new Vec3(30.4, Room.Y + 2.4, 572.2)), front = me.model(new Vec3(31.1, Room.Y + 3.3 + 0.02 * Math.sin(u * 0.12), 570.7));
+        Vector3f behind = me.body.at("head", 0, 0, 0).add(42, 50, 8), side = me.model(new Vec3(30.4, Room.Y + 2.4, 572.2)), front = me.model(new Vec3(30.95, Room.Y + 3.1 + 0.02 * Math.sin(u * 0.12), 570.7));
         return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k)));
     }
 
     private static void iou(Posed me, float t) {
         if (!atBar(t)) return;
-        double u = t - Ofrenda.PAID4, thinks = window(t, Ofrenda.PAID + 30, Ofrenda.PAID + 40, Ofrenda.SOULPAY - 4, Ofrenda.SOULPAY + 8), itch = thinks * Math.sin(u * 0.95), out = ramp(t, Ofrenda.LEDGER4 - 8, Ofrenda.LEDGER4), shown = ramp(t, Ofrenda.LEDGER4 + 8, Ofrenda.LEDGER4 + 18);
+        double u = t - Ofrenda.PAID4, thinks = window(t, Ofrenda.PAID + 24, Ofrenda.PAID + 38, Ofrenda.SOULPAY - 8, Ofrenda.SOULPAY + 8), itch = thinks * Math.sin(u * 0.95), out = ramp(t, Ofrenda.LEDGER4 - 8, Ofrenda.LEDGER4), shown = ramp(t, Ofrenda.LEDGER4 + 8, Ofrenda.LEDGER4 + 18);
         Vector3f head = me.body.at("head", 0, 0, 0), sl = me.body.at("arm_L", 0, 0, 0), sr = me.body.at("arm_R", 0, 0, 0);
         // one hand on the bar, the other up at the side of his head
         Vector3f bar = new Vector3f(sr).add(-6, 34, -26), itches = new Vector3f(head).add((float) (-15 + 1.5 * itch), (float) (-15 + 3.5 * itch), -3), open = new Vector3f(sr).add(-16, 26, -30);
-        me.body.reach("arm_R", "fore_R", FIST, bar.lerp(itches, (float) thinks).lerp(open, (float) shown), new Vector3f(-1, 0.5F, 0.3F), false, 1);
+        me.body.reach("arm_R", "fore_R", FIST, arc(bar.lerp(open, (float) shown), new Vector3f(sr).add(-34, -4, -44), itches, (float) thinks), new Vector3f(-1, 0.5F, 0.3F), false, 1);
         Vector3f rest = new Vector3f(sl).add(8, 44, -6);
         me.body.reach("arm_L", "fore_L", FIST, rest.lerp(tab(me, u), (float) out), new Vector3f(1, 0.6F, 0.2F), false, 1);
         // at who is serving; up, working it out; at him again
         Vec3 who = new Vec3(32.3, Room.Y + 1.5, 569.0), up = me.world(new Vector3f(head).add(-30, -34, -60));
         gaze(me, "head", who.lerp(up, thinks), 1, -9 * thinks + 8 * shown);
     }
+
+    /** From one to the other round a third: a hand that must not pass through its own shoulder. */
+    private static Vector3f arc(Vector3f a, Vector3f by, Vector3f b, float k) { return a.mul((1 - k) * (1 - k)).add(by.mul(2 * k * (1 - k))).add(new Vector3f(b).mul(k * k)); }
 
     /** The middle of Helvar's thumb in the picture is nothing his model has: one of its colour, stood on his fist. */
     static void thumb(Posed me, List<Placed> out) {

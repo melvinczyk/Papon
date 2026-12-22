@@ -81,7 +81,7 @@ class OfrendaSimTest {
     }
 
     /** Act IV's who may be into each other. */
-    private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:harbinger", "rope:obliterator"), Set.of("rope:enforcer", "rope:ignis"), Set.of("rope:fright", "rope:dweller", "rope:obliterator"), Set.of("rope:tremorzilla", "rope:dagonzilla"),
+    private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:bowlhead", "rope:pin", "rope:bowlder"), Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:harbinger", "rope:obliterator"), Set.of("rope:enforcer", "rope:ignis"), Set.of("rope:fright", "rope:dweller", "rope:obliterator"), Set.of("rope:tremorzilla", "rope:dagonzilla"),
             Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:skyvern", "rope:sky", "rope:rider"), Set.of("rope:mimicube", "rope:scared"), Set.of("rope:ribskobold", "rope:dapper"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
@@ -722,7 +722,7 @@ class OfrendaSimTest {
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
-                        || b.who().equals("rope:gull") || b.who().startsWith("rope:sky") /* (a turn runs down it like a rope: its tail goes faster than its head) */ || b.who().equals("rope:dagonzilla") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
+                        || b.who().equals("rope:gull") || b.who().startsWith("rope:sky") /* (a turn runs down it like a rope: its tail goes faster than its head) */ || b.who().equals("rope:dagonzilla") || b.who().startsWith("rope:pin") || b.who().equals("rope:bowlhead") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
                         || b.who().equals("rope:enforcer") && t >= SLAM && t < SLAM + 6 || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
                 if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().equals("band:ZERO") && t < SONG ? 7 : b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
