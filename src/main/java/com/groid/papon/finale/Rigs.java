@@ -632,7 +632,7 @@ public final class Rigs {
     /** At the arm wrestle: small, by his left hand, and he reads on, table or no table. */
     static Sheet sheet(Bout b, float t) {
         double in = ramp(t, b.lock() - 30, b.lock() - 18);
-        return new Sheet(b.top.add(0.62, 1.22 + 0.02 * Math.sin(t * 0.06), -0.62), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
+        return new Sheet(b.top.add(1.0, 1.16 + 0.02 * Math.sin(t * 0.06), -1.0), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
     }
 
     /** At the bar (LEDGER4): out from behind him, and it drops open from his hand; null before. */
