@@ -613,5 +613,10 @@
   "voice.cast.enforcer_gate": {"sounds": [{"name": "papon:voice/cast/enforcer_gate"}]},
   "voice.cast.ignis_box": {"sounds": [{"name": "papon:voice/cast/ignis_box"}]},
   "voice.cast.helvar_box": {"sounds": [{"name": "papon:voice/cast/helvar_box"}]},
-  "voice.boss2.finale_ann_night": {"sounds": [{"name": "papon:voice/boss2/finale_ann_night"}]}
+  "voice.boss2.finale_ann_night": {"sounds": [{"name": "papon:voice/boss2/finale_ann_night"}]},
+  "voice.cast.harbinger_whoops": {"sounds": [{"name": "papon:voice/cast/harbinger_whoops"}]},
+  "voice.cast.maledictus_owe": {"sounds": [{"name": "papon:voice/cast/maledictus_owe"}]},
+  "voice.cast.helvar_iou": {"sounds": [{"name": "papon:voice/cast/helvar_iou"}]},
+  "voice.cast.maledictus_per": {"sounds": [{"name": "papon:voice/cast/maledictus_per"}]},
+  "voice.cast.helvar_per": {"sounds": [{"name": "papon:voice/cast/helvar_per"}]}
 }

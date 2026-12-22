@@ -68,7 +68,8 @@ def transcribe(audio_bytes: bytes, language: str = None) -> dict:
 def clone(refs: dict, lines: list, takes: int = 4, clips: dict = None) -> dict:
     """refs: {name: [audio bytes, transcript]}, the voices to clone (the same speaker, read calm or worked
     up: the clone copies the delivery of the clip it is given).
-    lines: [{'id', 'text', 'ref', 'language' / 'stt' (optional: what the TTS speaks and Whisper hears), 'instruct' (optional), 'gen' (optional sampling kwargs), 'seed0' (optional:
+    lines: [{'id', 'text', 'ref', 'language' / 'stt' (optional: what the TTS speaks and Whisper hears), 'ear' (optional: a second language it is
+    heard in, returned as 'ear'), 'instruct' (optional), 'gen' (optional sampling kwargs), 'seed0' (optional:
     the first take's seed index, to add takes to a line without repeating any), 'takes' (optional: this line's own number), 'design'
     (optional: the voice is made from 'instruct' by the VoiceDesign model; 'ref' is then only what its takes are compared with)}].
     clips: {id: audio bytes}, recordings already made, heard and compared with every ref in the same container; they come back
@@ -144,13 +145,14 @@ def clone(refs: dict, lines: list, takes: int = 4, clips: dict = None) -> dict:
                 f.write(_wav_bytes(wav, sr))
                 f.flush()
                 heard, probs, words = hear(f.name, line.get('stt', 'en'))
+                ear = hear(f.name, line['ear'])[0] if line.get('ear') else None
             conf = float(sum(probs) / len(probs)) if probs else 0.0
             minconf = float(min(probs)) if probs else 0.0
             sim = None
             if embs[line['ref']] is not None:
                 e = embedding(model.create_voice_clone_prompt(ref_audio=(wav, sr), x_vector_only_mode=True))
                 sim = float(torch.nn.functional.cosine_similarity(e, embs[line['ref']], dim=0))
-            out[line['id']].append({'wav': _wav_bytes(wav, sr), 'heard': heard, 'seconds': len(wav) / sr, 'sim': sim, 'conf': conf, 'minconf': minconf, 'words': words})
+            out[line['id']].append({'wav': _wav_bytes(wav, sr), 'heard': heard, 'seconds': len(wav) / sr, 'sim': sim, 'conf': conf, 'minconf': minconf, 'words': words, **({'ear': ear} if ear else {})})
             print(line['id'], k, round(len(wav) / sr, 2), sim and round(sim, 3), round(conf, 2), '|', heard, flush=True)
     cache.commit()
     return out

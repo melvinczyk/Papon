@@ -25,6 +25,7 @@ import glob
 import io
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -71,8 +72,19 @@ LINES = {
         'Say it as a loyal old guard who has finally found his king again after ten thousand years: low, deep, full of feeling, close to tears, proud.'),
     'ignis_box': ('ignis', 'And YOU. You locked me in a box.',
         'Say it as an old king of fire at a party turning to the man who once imprisoned him: deep, slow, mock stern, amused underneath.'),
-    'helvar_box': ('helvar', 'It was a very good box.',
-        'Say it as a grave, precise clerk defending his work to the king he once imprisoned: small pause, dry, awkward, completely serious.'),
+    'helvar_box': ('helvar', 'And your throne is VERY uncomfortable.',
+        'Say it as a grave, precise clerk answering the king he once imprisoned with a complaint of his own: deadpan, dry, completely serious, weight on "very", the pitch falling to the end.'),
+    # (2026-12-22, draft 4) the lost soul's price; the tab
+    'maledictus_owe': ('maledictus', '...What do I owe you?',
+        'Say it as a frozen ancient warrior king at a counter, asking a clerk for the bill: grand, slow, deep, a bit wary.'),
+    'helvar_per': ('helvar', 'Per soul.',
+        'Say it as a grave clerk who does not look up from his ledger: flat, bored, two short words, the pitch falling.'),
+    'maledictus_per': ('maledictus', '...Per SOUL?',
+        'Say it as a frozen ancient warrior king who has just been told an outrageous price: appalled, quieter, almost a whisper, a rising question on "soul".'),
+    'helvar_iou': ('helvar', '...Do you take IOUs?',
+        'Say it as a grave, proud old clerk who cannot pay his bar tab: polite, careful, hopeful, a small rising question.'),
+    'harbinger_whoops': ('harbinger', 'Whoops. Wrong setting.',
+        '[[rate 165]] [[emph +]] Whoops. [[slnc 350]] Wrong [[emph +]] setting.'),
     'maledictus_banger': ('maledictus', 'Banger.',
         'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.'),
     'helvar_paid': ('helvar', 'Paid in full.',
@@ -83,11 +95,13 @@ LINES = {
 # the bubble's text where it is not the line's
 SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.'}
 # takes chosen over the automatic pick: line -> take
-PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
-# (line, take): where it is cut, in seconds, when Whisper's word times are too far off to find the quiet before the pad
-CUT = {('helvar_apology', 6): 2.30}
+PICKED = {'helvar_apology': 6, 'helvar_paid': 2, 'maledictus_per': 6, 'helvar_per': 8, 'maledictus_owe': 11}
+# (line, take): where it is cut (or the span kept), in seconds, when Whisper's word times are too far off to find the quiet before the pad
+CUT = {('helvar_apology', 6): 2.30, ('maledictus_per', 6): (1.50, 2.48), ('helvar_per', 8): (1.00, 1.95)}
 # what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
-SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!'}
+SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!', 'helvar_box': 'And your throne is very uncomfortable.', 'maledictus_per': '...Per soul?'}
+# said before the line and cut off again: a lone "Per soul." lost its P ("Her soul", "A soul", "Personal")
+LEAD = {'helvar_per': 'One coin. ', 'maledictus_per': 'One coin. '}
 # each voice's speaking pitch (Hz, the median of its references): a take pitched well over it is another man
 HZ = {'maledictus': 120, 'azazel': 102, 'helvar': 93, 'paladin': 103, 'ignis': 74, 'hadean': 91, 'paimon': 69, 'obliterator': 66}
 
@@ -189,7 +203,7 @@ def batch_of(names, G, more):
         boss, text, how = LINES[n]
         path = os.path.join(CACHE, n, 'takes.json')
         have[n] = json.load(open(path)) if more and os.path.exists(path) else []
-        b = {'id': n, 'text': SPOKEN.get(n, text) + PAD, 'ref': boss, 'instruct': how, 'seed0': len(have[n]), 'gen': {'temperature': 0.9, 'max_new_tokens': 400}}
+        b = {'id': n, 'text': LEAD.get(n, '') + SPOKEN.get(n, text).lstrip('. ' if n in LEAD else '') + PAD, 'ref': boss, 'instruct': how, 'seed0': len(have[n]), 'gen': {'temperature': 0.9, 'max_new_tokens': 400}}
         if boss in DESIGN:
             b.update(design=True, instruct=G.MACHINE.replace('resonant and metallic', 'close and dry, no echo') + how, gen={'temperature': 0.85})
         batch.append(b)
@@ -226,7 +240,7 @@ def checked(names):
     return clips
 
 
-def take(names, G, papon=(), more=False, clips=None, loud=()):
+def take(names, G, papon=(), more=False, clips=None, loud=(), each=TAKES):
     """Every line in one container: the bosses', and Papon's (half his takes from each of his two references). clips: {id: audio bytes}
     heard and compared with every reference; written to tools/.cache/cast_voice/clips.json."""
     import modal
@@ -237,14 +251,14 @@ def take(names, G, papon=(), more=False, clips=None, loud=()):
     if papon:
         import gen_boss_voice as P
         meta, his, lines = P.batch_of(papon, more, loud)
-        batch += [dict(b, takes=TAKES // 2) for b in lines]
+        batch += [dict(b, takes=each // 2) for b in lines]
     if papon or clips:
         import gen_boss_voice as P
         refs.update(P.references())
         if loud:
             refs['loud'] = P.loud_reference()
     with modal.enable_output(), voice_modal.app.run():
-        done = voice_modal.clone.remote(refs, batch, TAKES, clips)
+        done = voice_modal.clone.remote(refs, batch, each, clips)
     if clips:
         json.dump(done.pop('#clips'), open(os.path.join(CACHE, 'clips.json'), 'w'), indent=1)
     keep({n: done.pop(n) for n in names}, have)
@@ -292,13 +306,14 @@ def pitch(y, sr):
 
 
 def best_take(n, G):
-    want = G.norm_words(LINES[n][1])
+    lead = len(G.norm_words(LEAD.get(n, '')))
+    want = G.norm_words(LEAD.get(n, '') + LINES[n][1])
     best = None
     path = os.path.join(CACHE, n, 'takes.json')
     takes = json.load(open(path))
     for k, t in enumerate(takes):
         y, sr = sf.read(os.path.join(CACHE, n, '%d.wav' % k), dtype='float32')
-        heard = G.norm_words(t['heard'])[:len(want)]
+        heard = G.norm_words(re.sub(r'\bI[. ]?O[. ]?U[.\']?s\b', 'IOUs', t['heard'], flags=re.I))[:len(want)]
         if n.endswith('_laugh'):                              # a laugh has no words to match: every one heard with a "ha" in it, up to the pad's
             heard = []
             for w in G.norm_words(' '.join(w[0] for w in t['words'])):
@@ -308,11 +323,17 @@ def best_take(n, G):
             want = heard if ''.join(heard).count('ha') >= 3 else ['ha'] * 3
         cut, how = G.cut_pad(y, sr, t['words'], len(want)), 'ok'
         if (n, k) in CUT:
-            cut, how = y[:int(CUT[n, k] * sr)].copy(), 'hand'
+            a, b = CUT[n, k] if isinstance(CUT[n, k], tuple) else (0, CUT[n, k])
+            cut, how = y[int(a * sr):int(b * sr)].copy(), 'hand'
             cut[-int(0.06 * sr):] *= np.linspace(1, 0, int(0.06 * sr)) ** 2
         elif cut is None:
             cut, how = rung(y, sr, t['words'], len(want)), 'rung'
         good = heard == want and cut is not None
+        if good and lead and how != 'hand':                                      # from the quietest moment between the lead and the line
+            a, b = int(t['words'][lead - 1][1] * sr), int((t['words'][lead][2] - 0.1) * sr)
+            h = int(0.03 * sr)
+            quiet = min(range(a + (b - a) // 4, b, h // 3), key=lambda i: float(np.sum(cut[i:i + h] ** 2)))
+            cut = cut[quiet:].copy()
         if good and 'hz' not in t:
             t['hz'] = pitch(cut, sr)
         high = max(0.0, 12 * np.log2(t['hz'] / HZ[LINES[n][0]]) - 4) if t.get('hz') and LINES[n][0] in HZ else 0.0
@@ -350,7 +371,8 @@ def build(names, G):
         sf.write(os.path.join(ASSETS, 'sounds/voice/cast', n + '.ogg'), y, sr, format='OGG', subtype='VORBIS')
         lengths[n] = round(said, 2)
         sounds['voice.cast.' + n] = {'sounds': [{'name': 'papon:voice/cast/' + n}]}
-        lang.setdefault('speech.papon.cast.' + n, SUBTITLES.get(n, LINES[n][1]))
+        if lang.get('speech.papon.cast.' + n, '').lstrip('.') != LINES[n][1].lstrip('.'):            # (else as it is: some were given their dots by hand)
+            lang['speech.papon.cast.' + n] = SUBTITLES.get(n, LINES[n][1])
         print('%s: take %s, %.2f s' % (n, k, lengths[n]))
     json.dump(lengths, open(path, 'w'), separators=(',', ':'), sort_keys=True)
     write_sounds(sounds)
@@ -386,6 +408,7 @@ if __name__ == '__main__':
     ap.add_argument('--build')
     ap.add_argument('--papon', default='')
     ap.add_argument('--loud', default='', help='which of --papon are roared: cloned from his loudest lines')
+    ap.add_argument('--each', type=int, default=TAKES, help='takes of each line (half of them from each of his references for --papon)')
     ap.add_argument('--more', action='store_true')
     ap.add_argument('--check', default='', help='built lines to have heard and compared in the same container (clips.json)')
     ap.add_argument('--prune', action='store_true')
@@ -402,7 +425,7 @@ if __name__ == '__main__':
         for b in REFS:
             reference(b, G)
     if a.takes or a.papon or a.check:
-        take(named(a.takes or ''), G, [n for n in a.papon.split(',') if n], a.more, checked(named(a.check)) if a.check else None, [n for n in a.loud.split(',') if n])
+        take(named(a.takes or ''), G, [n for n in a.papon.split(',') if n], a.more, checked(named(a.check)) if a.check else None, [n for n in a.loud.split(',') if n], a.each)
     if a.build:
         build(named(a.build), G)
     if a.prune:
