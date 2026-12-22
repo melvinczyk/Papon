@@ -325,7 +325,7 @@ final class ShowCamera {
         add(ROBOT4, "whystart", Size.CLOSE, (c, k, t) -> live(23.3, y + 2.0, 568.15, him(t).add(0, -0.1, 0), 31F, k, t), t -> List.of(ghost(t)));
         // three machines do the robot; the room loses its mind; they do not know why
         add(PUZZLED4, "robot", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(14.1, 3.0, 593.4), v(14.0, 1.7, 584.4), 54F), 0.7 * Cam.ease(k)), t -> List.of(one("monstrosity", t, 0.6)));
-        add(NOTABLE - 13, "puzzled", Size.FULL, (c, k, t) -> live(14.0, 2.4 + Y, 590.2, v(14.0, 1.9, 584.4), 62F, k, t), t -> List.of(one("monstrosity", t, 0.6)));
+        add(NOTABLE - 13, "puzzled", Size.FULL, (c, k, t) -> live(10.0, 2.3 + Y, 591.6, v(14.2, 1.9, 584.2), 58F, k, t), t -> List.of(one("monstrosity", t, 0.6)));
         // "For the record... you were VERY notable." The laugh
         add(LAUGH - 4, "notable", Size.MEDIUM, (c, k, t) -> live(23.6, y + 2.6, 567.45, new Vec3(23.9, y + 1.9, 571.25), 56F, k, t), t -> List.of(ghost(t), one("ignis", t, 0.8)));
         add(CLINK - 3, "laugh", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(25.0, 2.6, 567.6), Show.ignisHead(LAUGH + 10F).add(0.2, -0.45, 0), 47F), 0.3 * Cam.ease(k)), t -> List.of(new Mark("rope:ignis", Show.ignisHead(t))));
@@ -334,11 +334,11 @@ final class ShowCamera {
         move(beat(98.6), "chorus2", Size.WIDE, v(17.6, 3.4, 592.6), v(15.0, 3.6, 594.6), v(13.4, 3.9, 604.0), v(13.4, 3.8, 604.0), 64F, 0, ShowCamera::all);
         // somebody is trying very hard to hold it in
         add(LETGO + 17, "holdin", Size.FULL, (c, k, t) -> Cam.punch(Cam.push(Cam.look(v(14.3, 2.1, 584.7), v(14.4, 1.15, 577.2), 58F), 0.8 * Cam.ease(k)), t, LETGO, 7F), t -> List.of(one("mcreeper", t, 0.6)));
-        add(AIR4, "disgust", Size.MEDIUM, (c, k, t) -> live(14.9, 1.75 + Y, 581.6, v(11.7, 0.75, 577.6), 48F, k, t), t -> List.of(one("near2", t, 0.5)));
+        add(AIR4, "disgust", Size.MEDIUM, (c, k, t) -> live(16.6, 1.8 + Y, 583.2, v(12.6, 1.05, 577.6), 46F, k, t), t -> List.of(one("near2", t, 0.5)));
         // the solo; and beside it, somebody else's, on nothing
         add(ARM4, "airguitar", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(14.4, 2.5, 596.4), v(15.4, 2.2, 595.8), mid(t), Cam.ease(k), 52F), t -> List.of(ghostMid(t)));
         // something is missing; something goes by
-        add(HI4, "missing", Size.FULL, (c, k, t) -> live(14.2, 2.2 + Y, 583.8, v(14.6, 1.7, 577.2), 52F, k, t), t -> List.of(one("dapper0", t, 0.7)));
+        add(HI4, "missing", Size.FULL, (c, k, t) -> live(14.2, 2.7 + Y, 584.0, v(14.6, 1.65, 577.2), 52F, k, t), t -> List.of(one("dapper0", t, 0.7)));
     }
 
     // ================================================================== the solo, and no power
@@ -373,7 +373,7 @@ final class ShowCamera {
         add(BOX4 - 3, "you", Size.MEDIUM, (c, k, t) -> live(19.2, 4.3 + Y, 578.4, v(13.9, 2.4, 574.9), 42F, k, t), t -> List.of(one("ignis", t, 0.7), one("helvar", t, 0.6)));
         add(HORNS5, "box", Size.MEDIUM, (c, k, t) -> live(17.0, 3.2 + Y, 579.9, v(14.2, 2.7, 573.8), 46F, k, t), t -> List.of(one("helvar", t, 0.7), one("ignis", t, 0.7)));
         // round again, and he has seen who has it
-        add(SOB - 2, "chase", Size.FULL, (c, k, t) -> Cam.look(v(12.4, 2.2, 594.2), v(4.4 + 0.27 * (t - HORNS5), 1.35, 587.4), 50F), t -> List.of(one("wolf", t, 0.6)));
+        add(SOB - 2, "chase", Size.FULL, (c, k, t) -> Cam.look(v(12.4, 2.2, 594.2), v(4.4 + 0.27 * (t - HORNS5), 1.35, 587.4), 43F), t -> List.of(one("wolf", t, 0.6)));
         // something in all of its eyes
         add(SKYV, "sob", Size.MEDIUM, (c, k, t) -> live(16.6, 3.6 + Y, 596.0, v(20.0, 2.7, 588.6), 46F, k, t), t -> List.of(one("urghast", t, 0.6)));
         // the Skyvern has passengers
@@ -382,8 +382,8 @@ final class ShowCamera {
         add(RIDE4, "bigs", Size.FULL, (c, k, t) -> live(13.0, 1.9 + Y, 585.6, v(13.4, 1.65, 578.6), 41F, k, t), t -> List.of(one("dancer1", t, 0.6)));
         // the whole room, from the back of it; and him, bent over the solo
         // him; and who is behind him; and who is behind them
-        add(RIDE4 + 66, "conga", Size.WIDE, (c, k, t) -> Cam.look(v(15.6 - 0.072 * (t - RIDE4), 2.5, 594.6), v(18.4 - 0.072 * (t - RIDE4), 2.0, 585.3), 55F), t -> List.of(ghostMid(t)));
-        add(CHORUS3, "conga2", Size.WIDE, (c, k, t) -> Cam.look(v(24.4 - 0.072 * (t - RIDE4), 3.0, 595.8), v(27.4 - 0.072 * (t - RIDE4), 2.1, 585.3), 60F), t -> List.of(one("congayeti", t, 0.6)));
+        add(RIDE4 + 66, "conga", Size.WIDE, (c, k, t) -> Cam.look(v(15.6 - 0.072 * (t - RIDE4), 2.5, 594.6), v(19.0 - 0.072 * (t - RIDE4), 2.0, 585.3), 60F), t -> List.of(ghostMid(t)));
+        add(CHORUS3, "conga2", Size.WIDE, (c, k, t) -> Cam.look(v(25.2 - 0.072 * (t - RIDE4), 3.0, 595.8), v(28.2 - 0.072 * (t - RIDE4), 2.1, 585.3), 60F), t -> List.of(one("congayeti", t, 0.6)));
         move(SURF, "chorus3", Size.WIDE, v(13.4, 3.4, 592.4), v(13.4, 3.6, 594.2), v(13.6, 4.2, 604.0), v(13.6, 4.0, 604.0), 68F, CHORUS3, ShowCamera::all);
         // over all of their heads
         add(TAP, "surf", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(Wisps.flamingo(u).add(-3.4, 3.2, -7.0), Wisps.flamingo(u).add(0, 0.75, 1.2), 56F), t, 1.2F, 0.8F), t -> List.of(on(P.BLIND, t)));

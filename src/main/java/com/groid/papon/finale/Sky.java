@@ -7,8 +7,9 @@ import static com.groid.papon.finale.Ofrenda.*;
 
 /**
  * Opposing Force's Skyvern in the air, as its mod flies it (2026-12-22, the user: "it doesnt look like the way it does when it flies in game"): a head, and {@link #LINKS} pieces that are
- * each somebody of their own, every one of them making for the place right behind whoever is ahead, eight tenths of the way there a tick. So a turn runs down it like a rope, and a
- * dive goes through it as a wave. Worked out once, a tick at a time, from where the head goes; read back by time. Pure.
+ * each somebody of their own, every one of them making for the place right behind whoever is ahead, and none of them able to turn more than eight degrees a tick: so the whole of it goes
+ * where its head went, and a turn or a dive runs down it like a rope. Here that way itself, measured out behind the head (each placed off how the one ahead was turned swung the tail out
+ * through the walls). Worked out once, from where the head goes; read back by time. Pure.
  */
 public final class Sky {
     private Sky() {}
@@ -29,8 +30,8 @@ public final class Sky {
     /** One stretch of it, cut to cut: where the head's middle is. */
     private record Leg(int from, int to, Way way, float[][] at) {}
 
-    /** Round the hall: down the aisles between the lamps, over the floor before the stage, back along the doors; crossing itself in the middle. */
-    private static final double[][] LAP = {{13, 578}, {13, 587}, {17, 593}, {25, 594}, {33, 592}, {36, 585}, {31, 578.4}, {22, 578}, {13, 578}, {4, 578}, {-5, 578.4}, {-9, 585}, {-6, 592}, {1, 594}, {9, 593}, {13, 587}, {13, 578}, {15, 571.5}, {22, 569.8}, {31, 570}, {36, 574}, {31, 578}, {22, 578}, {13, 578}, {4, 578}, {-5, 577.6}, {-9, 574}, {-5, 570}, {3, 569.8}, {11, 571.5}};
+    /** Round the hall: between the lamps, before the stage, back along the doors; crossing itself in the middle. Clear of the lamps, their chains, the hearth and the store by its own width everywhere, no turn tighter than two and a half. */
+    private static final double[][] LAP = {{13, 578}, {13, 584.5}, {15.6, 589.4}, {20.6, 591.2}, {25.8, 591}, {28.8, 588.2}, {29, 583.4}, {26.6, 579.4}, {22, 578}, {13, 578}, {6, 578}, {0.6, 578.6}, {-2.6, 581.2}, {-3.4, 586}, {-1.4, 590.6}, {3.6, 592.6}, {9, 591}, {12.4, 585.5}, {13, 578}, {15, 572.6}, {20, 570.1}, {27, 570}, {32.8, 570}, {35.7, 571.3}, {36.7, 574}, {35.7, 576.7}, {32.8, 578}, {27, 578.1}, {20, 578}, {13, 578}, {6, 578}, {0.8, 577.9}, {-2.4, 576.6}, {-3.6, 574}, {-2.4, 571.4}, {0.8, 570.1}, {5.6, 570.2}, {10.6, 572.6}};
     private static final double SPEED = 0.30;
     private static final double[] ALONG = new double[LAP.length * 40 + 1];
 
@@ -53,7 +54,7 @@ public final class Sky {
         i = Mth.clamp(i < 0 ? -i - 2 : i, 0, ALONG.length - 2);
         Vec3 p = lap((i + (s - ALONG[i]) / Math.max(1e-6, ALONG[i + 1] - ALONG[i])) / 40);
         // up under the roof, and down over their heads again; its whole length in it
-        return p.add(0, Room.Y + 7.6 + 2.1 * Math.sin(t * 0.031) + 0.7 * Math.sin(t * 0.083 + 1), 0);
+        return p.add(0, Room.Y + 8.4 + 2.0 * Math.sin(t * 0.031) + 0.7 * Math.sin(t * 0.083 + 1), 0);
     }
 
     /** Low over the floor with three on its back (SKYV). */
@@ -70,32 +71,30 @@ public final class Sky {
         return legs = l;
     }
 
-    /** {@code line}: last in the conga, along the floor, the steps going down it from its head to its tail (its way is straight: a slow one that sways would swing the whole of it round). */
+    /** How finely its way is measured, in ticks; and how long before a stretch, for the slowest way to have room for the whole of it. */
+    private static final float FINE = 0.25F;
+    private static final int LEAD = 240;
+
+    /** {@code line}: last in the conga, along the floor, the steps going down it from its head to its tail. */
     private static Leg fly(int from, int to, Way way, boolean line) {
-        int lead = 60;
+        // where its head has been, and how far along
+        int n = (int) ((to - from + LEAD) / FINE) + 1;
+        Vec3[] been = new Vec3[n];
+        double[] far = new double[n];
+        for (int j = 0; j < n; j++) { been[j] = way.at(from - LEAD + j * FINE); far[j] = j == 0 ? 0 : far[j - 1] + been[j].distanceTo(been[j - 1]); }
         float[][] out = new float[to - from + 1][(LINKS + 1) * 5];
-        Vec3[] p = new Vec3[LINKS + 1];
-        for (int i = 0; i <= LINKS; i++) p[i] = way.at(from - lead).add(way.at(from - lead).subtract(way.at(from - lead + 1)).normalize().scale((i * GAP + (i > 0 ? NECK : 0)) * K));
-        Vec3[] face = new Vec3[LINKS + 1];
-        for (int t = from - lead; t <= to; t++) {
-            Vec3 v = way.at(t + 1).subtract(way.at(t - 1)).scale(0.5);
-            double speed = Math.min(1, v.length());
-            p[0] = way.at(t);
-            Vec3 on = v.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : v.normalize();
-            face[0] = face[0] == null ? on : face[0].lerp(on, 0.35).normalize();
-            for (int i = 1; i <= LINKS; i++) {
-                Vec3 want = p[i - 1].subtract((i == 1 ? face[0] : face[i - 1]).scale((GAP + (i == 1 ? NECK : 0)) * (1 - 0.3 * speed) * K));
-                p[i] = p[i].lerp(want, 0.8);
-                face[i] = p[i - 1].subtract(p[i]).normalize();
+        for (int t = from; t <= to; t++) {
+            int j = (int) ((t - from + LEAD) / FINE);
+            double back = far[j], close = (1 - 0.3 * Math.min(1, (far[j] - far[j - 4]))) * K;
+            Vec3[] p = new Vec3[LINKS + 2];
+            for (int i = 0; i <= LINKS + 1; i++) {
+                if (i > 0) back -= (GAP + (i == 1 ? NECK : 0)) * close;
+                while (j > 1 && far[j - 1] > back) j--;
+                p[i] = been[j - 1].lerp(been[j], Mth.clamp((back - far[j - 1]) / Math.max(1e-9, far[j] - far[j - 1]), 0, 1));
+                if (line) { double s = (t - RIDE4 - i * 3.2) / 26 * Math.PI; p[i] = p[i].add(0, 0.3 * Math.sin(s) * Math.sin(s), 0.3 * Math.sin(2 * s)); }
             }
-            if (t < from) continue;
-            if (line) {
-                Vec3[] w = new Vec3[LINKS + 1];
-                for (int i = 0; i <= LINKS; i++) { double s = (t - RIDE4 - i * 3.2) / 26 * Math.PI; w[i] = p[i].add(0, 0.3 * Math.sin(s) * Math.sin(s), 0.3 * Math.sin(2 * s)); }
-                for (int i = 0; i <= LINKS; i++) put(out[t - from], i, w[i], (i == 0 ? w[0].subtract(w[1]) : w[i - 1].subtract(w[i])).normalize());
-                continue;
-            }
-            for (int i = 0; i <= LINKS; i++) put(out[t - from], i, p[i], face[i]);
+            // each looks along the way it is on: from the one behind it to the one ahead
+            for (int i = 0; i <= LINKS; i++) put(out[t - from], i, p[i], p[Math.max(0, i - 1)].subtract(p[i + 1]).normalize());
         }
         return new Leg(from, to, way, out);
     }
