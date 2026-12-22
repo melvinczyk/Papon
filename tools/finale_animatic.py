@@ -28,6 +28,8 @@ blocking and timing here are the game's; the look is close:
 import argparse
 import hashlib
 import json
+import re
+import glob
 import math
 import multiprocessing as mp
 import os
@@ -131,14 +133,19 @@ def show_glow(fr, at):
     """Show.glow: what the stage's lamps and the gags' own lamps (Show.KEYS) add."""
     li = fr.get('light')
     at = np.atleast_2d(at)
-    if not li:
-        return np.zeros((len(at), 3))
     keys = np.zeros((len(at), 3))
+    for w in fr.get('wisps', ()):             # the four small lamps (Show.wisps)
+        d2 = ((at - np.array(w[:3])) ** 2 * [1, 0.55, 1]).sum(1) / w[3] ** 2
+        keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * w[4] * np.array(w[5:8])
+    if not li:
+        return np.where((at[:, 2] < 566)[:, None], 0.0, keys)
     for k in fr.get('keys', ()):
         d2 = ((at - np.array(k[:3])) ** 2).sum(1) / k[3] ** 2
         keys += (np.clip(1 - d2, 0, 1) ** 2)[:, None] * np.array(k[4:7])
     if len(li) > 6:
         return np.array(li[6:9]) + keys
+    if len(li) < 6:
+        return keys
     near = np.where(at[:, 2] >= 599.6, 1.0, np.clip((at[:, 2] - 580) / 19, 0, 1) * 0.75 + 0.12)
     return np.where((at[:, 2] < 566)[:, None], 0.0, near[:, None] * 0.24 * li[2] * np.array(li[3:6]) + keys)
 
@@ -892,6 +899,52 @@ class Scene:
         except OSError:
             self.font = self.small = self.card = ImageFont.load_default()
 
+    def bubbles(self, img, fr):
+        """Act IV's text bubbles, as finale/client/FinaleBubbles draws them: over whoever says them, kept inside the picture."""
+        W, H = img.size
+        eye, look = np.array(fr['eye'], float), np.array(fr['aim'], float)
+        f = look - eye
+        f /= np.linalg.norm(f)
+        rt = np.array([-f[2], 0, f[0]])
+        rt /= np.linalg.norm(rt)
+        up, tan = np.cross(rt, f), math.tan(math.radians(fr['fov'] / 2))
+        lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        for q in fr['bubbles']:
+            v = np.array(q['at'], float) - eye
+            z = v @ f
+            if z < 0.05:
+                continue
+            px, py = v @ rt / (z * tan * W / H), v @ up / (z * tan)
+            if abs(px) > 1.15 or py < -1.1 or py > 1.7:
+                continue
+            size, al, tag = H / (27 if q['tag'] else 24) * q['pop'], q['alpha'], q['tag']
+            font = self.bubble_font(max(6, int(size)))
+            rows = ['']
+            for w in self.lang.get(q['key'], q['key']).split(' '):
+                if rows[-1] and not tag and font.getlength(rows[-1] + ' ' + w) > W * 0.34:
+                    rows.append('')
+                rows[-1] = (rows[-1] + ' ' + w).strip()
+            gap, pad, tail = size * 10 / 9, size * (2 if tag else 5) / 9, 0 if tag else size * 5 / 9
+            bw, bh = max(font.getlength(x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
+            x, y, m = (px + 1) / 2 * W, (1 - py) / 2 * H, H * 0.03
+            left, top = max(m, min(W - m - bw, x - bw / 2)), max(H * 0.11, min(H * 0.86 - bh, y - bh - tail))
+            col = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in q['colors']]
+            if not tag:
+                tx, u = max(left + 6 * size / 9, min(left + bw - 6 * size / 9, x)), size / 9
+                ld.polygon([(tx - 4 * u, top + bh), (tx + 4 * u, top + bh), (tx, top + bh + 5 * u)], fill=col[0] + (int(255 * al),))
+                ld.rounded_rectangle((left - u, top - u, left + bw + u, top + bh + u), radius=2 * u, fill=col[0] + (int(255 * al),))
+            ld.rectangle((left, top, left + bw, top + bh), fill=col[1] + (int(al * (110 if tag else 238)),))
+            for i, x in enumerate(rows):
+                ld.text((left + bw / 2, top + pad + gap * (i + 0.5)), x, fill=col[2] + (int(255 * al),), font=font, anchor='mm')
+        return Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
+
+    def bubble_font(self, px):
+        fonts = self.__dict__.setdefault('_bubble_fonts', {})
+        if px not in fonts:
+            fonts[px] = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', px)
+        return fonts[px]
+
     def said(self, d, who, text, rgb):
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
         W, H, rows = self.W, self.H, [who]
@@ -1052,8 +1105,8 @@ class Scene:
         game draws, or its stand-in when the mob's mod is missing: Who.fallback), the modded ones as boxes the simulator's size."""
         cast = self.tl.get('cast', {})
         for name, x in (fr.get('rope') or {}).items():
-            if name == 'ignis' and any(d['who'] == 'ignis' for d in fr.get('puppets', ())):
-                continue                                     # posed by the scene itself (Show.ignis)
+            if any(d['who'] == name for d in fr.get('puppets', ())):
+                continue                                     # posed by the scene itself (Show.ignis, Bosses.rig)
             x = {**cast.get(name, {}), **x}
             at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
@@ -1082,7 +1135,7 @@ class Scene:
             mob = self.real.get(x['id'])
             if mob is not None:
                 # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
-                P, UV, tid, C, mode = mob.quads('walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
+                P, UV, tid, C, mode = mob.quads(x['anim'] if x.get('anim') in mob.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
                 if len(P):
                     Mw = T(*at) @ Ry(-yaw) @ Rx(x.get('pitch', 0)) @ Rz(-x.get('roll', 0)) @ S(k)
                     Pw = (P.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]).reshape(-1, 4, 3)
@@ -1288,6 +1341,9 @@ class Scene:
             ld.text((x, y - H // 11 - H // 60), part, font=sm, fill=(255, 196, 60, int(255 * al)), anchor='ls')
             img = Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
             d = ImageDraw.Draw(img)
+        if fr.get('bubbles'):
+            img = self.bubbles(img, fr)
+            d = ImageDraw.Draw(img)
         card = fr.get('card', 0)
         if card > 0.02:
             text = self.lang['cine.papon.finale.days_later']
@@ -1407,6 +1463,41 @@ def _render(job):
 
 
 # ---------------------------------------------------------------- sound
+
+
+MOD_JARS, MOD_SOUNDS = {}, os.path.join(OUT, 'modsounds')
+
+
+def mod_sound(ns, event):
+    """A pack mod's sound event's first file, out of its jar in libs/ (kept in build/finale/modsounds), or None."""
+    if not MOD_JARS:
+        for j in sorted(glob.glob(os.path.join(ROOT, 'libs', '*.jar'))):
+            z = zipfile.ZipFile(j)
+            for n in z.namelist():
+                m = re.fullmatch(r'assets/([^/]+)/sounds\.json', n)
+                if m:
+                    MOD_JARS[m.group(1)] = z
+    z = MOD_JARS.get(ns)
+    ev = json.loads(z.read('assets/%s/sounds.json' % ns).decode('utf-8-sig')).get(event) if z else None
+    if not ev:
+        print('animatic: no sound %s:%s' % (ns, event))
+        return None
+    s = ev['sounds'][0]
+    n = s if isinstance(s, str) else s['name']
+    sns, path = n.split(':') if ':' in n else ('minecraft', n)
+    if sns == 'minecraft':
+        return None
+    out = os.path.join(MOD_SOUNDS, sns, path + '.ogg')
+    if not os.path.exists(out):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, 'wb') as f:
+            f.write(MOD_JARS.get(sns, z).read('assets/%s/sounds/%s.ogg' % (sns, path)))
+    return out
+
+
+def event_sound(q):
+    ns, name = q.split(':')
+    return papon_event(name) if ns == 'papon' else vanilla_sound(name) if ns == 'minecraft' else mod_sound(ns, name)
 
 
 def vanilla_sound(event):
@@ -1541,6 +1632,14 @@ def audio(tl, t0, t1, out):
             return np.add(f['van']['at'], [-18, 6, 8])
         if who == 'bandonly':                # behind the BAND ONLY door (Room.DOOR_BAND)
             return np.array([34.9, 81.5, 591.0])
+        if who == 'window':
+            return np.array([26.0, 83.0, 567.0])
+        if who.startswith('wisp:'):
+            w = next((w for w in f.get('puppets', ()) if w['who'] == who), None)
+            return np.array(w['at']) if w else np.add(f['eye'], np.subtract(f['aim'], f['eye']) * 0.5)
+        if who.startswith('player:'):
+            w = next((w for w in f.get('puppets', ()) if w['who'] == who[7:]), None)
+            return np.add(w['at'], [0, 1.6, 0]) if w else np.array([13.5, 82, 603])
         if who == 'venue':
             return np.add(tl['anchors'].get('venue', [13.5, 80, 566]), [0, 2, -8])
         if who.startswith('rope:') and who[5:] in (f.get('rope') or {}):
@@ -1563,11 +1662,9 @@ def audio(tl, t0, t1, out):
     road = c.get('road', 1e9)
     loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t) * (1 - np.clip((t - road + 6) / 10, 0, 1)))
     for k, b in enumerate(tl.get('beds', [])):
-        ns, name = b['sound'].split(':')
-        bed(papon_event(name) if ns == 'papon' else vanilla_sound(name), b['from'], k)
+        bed(event_sound(b['sound']), b['from'], k)
     for q in tl['sounds']:
-        ns, name = q['sound'].split(':')
-        add(papon_event(name) if ns == 'papon' else vanilla_sound(name), q['at'],
+        add(event_sound(q['sound']), q['at'],
             min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'], q['at'] >= road)
     add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
     add(papon_sound('caravan/door_close'), c['door_close'], 1.0, 1.0, where('van', c['door_close']))

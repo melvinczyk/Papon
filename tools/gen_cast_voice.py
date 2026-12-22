@@ -33,6 +33,21 @@ LINES = {
                     'on and on, no menace.', ('b_idle2', 'b_kill3', 'b_kill1')),
     'helvar_noted': ('helvar', 'Noted.', 'Say it as a grave, precise clerk who has just won an arm wrestle and is writing it down: flat, dry, '
                      'satisfied, no emotion at all.', ('hold', 'entered', 'farmer')),
+    'enforcer_benchmark': ('hadean', 'I am the benchmark.', 'Say it as a gigantic armoured guard working the height chart at a fairground, with complete dignity: deep, slow, '
+                           'immensely serious and quietly proud of the job.', ('wake_broke', 'wake_held', 'wake_hold')),
+    'enforcer_yeah': ('hadean', 'Yeah.', 'Say it as a gigantic guard at a support group, finally admitting it: low, small, sad, a sigh in it.',
+                      ('end_weight', 'wake_kept', 'wake_hold')),
+    'helvar_lamp': ('helvar', 'Was that lamp always there?', 'Say it as a grave, precise clerk who has just looked up from his ledger: slow, flat, suspicious, '
+                    'a small rising question at the end.', ('hold', 'entered', 'farmer')),
+    'helvar_eight': ('helvar', 'I got him eight times. In three minutes.', 'Say it as a grave clerk boasting to the person beside him, enormously pleased and trying not to show it: '
+                     'dry, slow, savouring every word.', ('hold', 'entered', 'farmer')),
+    'azazel_like': ('azazel', 'I actually like this song.', 'Say it as an ancient proud god caught tapping his foot: low, reluctant, a little embarrassed, honest.',
+                    ('b_idle1', 'b_idle3', 'b_hurt3')),
+    'paimon_pass': ('paimon', 'None shall pass.', 'Say it as a grand undying guardian who has just been knocked to dust by a bottle cork and is pretending it did not happen: '
+                    'stiff, wounded dignity, slow.', ('a_come', 's_name', 'r_shadow')),
+    'scylla_shh': ('scylla', 'Shh. It is sleeping.', 'Whisper it, urgently and softly, as someone who has just got a very large baby to sleep.', ('end_sea', 'wake_paid', 'deep_no')),
+    'maledictus_banger': ('maledictus', 'Banger.', 'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.',
+                          ('b_hurt2', 'b_idle1', 'mal_cold')),
     'helvar_again': ('helvar', 'Not these two again.', 'Say it as a grave, tired clerk whose evening has been interrupted: flat, weary, '
                      'unimpressed, slow, a sigh in the voice.', ('hold', 'entered', 'farmer')),
     'helvar_paid': ('helvar', 'Paid in full.', 'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he '

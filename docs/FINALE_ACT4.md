@@ -85,7 +85,27 @@ Band shots stay at the landmarks, about 40 s in all. The Wisps are the stage lig
 | 2:33-2:47 | **The five ghosts**, below. | PAPON (NEW) *"You were here at the START?"* They nod. *"Then you are in the FRONT, amigos!"* |
 | 2:47-2:52 | **Band**: last chorus, ghosts in the front row. Purple bursts in, worn out, towing the **Helium Flamingo** (D). He crowd surfs in it. | PURPLE [T] *"FOUND IT"* |
 | 2:52-3:06 | **The payoffs**, a second or two each, below. | |
-| 3:06-end | **Band**: the last hit. **The photo.** Everyone squeezes in: the ghosts in front, Tremorzilla's eye in the window, a wide empty circle round the Mimicube. Three, two... and the four Wisps rush right up to the lens, enormous, grinning, posing. Flash. The picture
+| 3:06-end | **Band**: the last hit. **The photo**, below. | HARBINGER (HAVE) *"Hold still. Smile."* |
+
+**The ghosts** (skins in `tools/src/skins/`), see-through, starter gear, a name card each like the four had. The Wisps know them and get to them first: [T] *"You came back!"*
+- **DonMonk141414**, a monkey in a tank top: *10 HOURS. 83 DEATHS.* He is eating a banana.
+- **Hey_Zeus77**, an anime rival: *3 DEATHS. QUIT WHILE AHEAD.* He powers up, shaking, and nothing happens.
+- **FastboiOG**, a dog: *2 HOURS. 55 DEATHS. FAST.* The tag is up after he has already run through the shot.
+- **st_kip**: *5 KILLS. STILL ON THE RESPAWN SCREEN.* He presses a button that is not there.
+- **Slay_dat_box69**, plain default Steve: *8 DEATHS. NEVER CHANGED HIS SKIN.* The support group take him for somebody famous and ask for an autograph.
+
+**The payoffs:**
+- The muchacha's tap on his shoulder, and he dances. PAPON (HAVE) *"...For me?"*
+- **Maledictus**, alone in the pit, headbanging very slowly. MALEDICTUS (NEW) *"...Banger."*
+- The Chariot spinning flat out on the dance floor, Azazel on top of it, arms up.
+- The support group in one big hug. The Wither uses all three heads.
+- The Demon Lord opens the right chest at last. It is full of chests.
+- **Gerbin**, by the wall in his apron, with his Makima pillow on the chair beside him. The real Makima sits down on the other side of it. She looks at the pillow. She tilts her head. GERBIN [T] *"hi :)"*
+- Helvar shuts his book: (HAVE) *"...Paid in full."* He switches off the lamp. Blue goes out. He looks away. It comes back on.
+- Zero looks at his tower of end stone, and at Red. He puts the top one in his chest, carefully. Red nearly bursts: its happiest face.
+- melvin types to his Wisp: *'wisp junk'*. Green, happier than ever: [T] *"Junk to you too!"*
+
+**The photo.** Everyone squeezes in: the ghosts in front, Tremorzilla's eye in the window, a wide empty circle round the Mimicube. Three, two... and the four Wisps rush right up to the lens, enormous, grinning, posing. Flash. The picture
 develops, and it is a perfect photo of everybody: Wisps are see-through, so in it they are not there at all. The four look at it. GREEN [T] *"...Where are we?"* RED [T] *"We blinked."*
 
 ## 4. Cut

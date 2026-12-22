@@ -70,6 +70,7 @@ class OfrendaSimTest {
                 blocking: no two bodies overlap, no body in a block or the altar (his rise through the photo and his seat in the van excepted)
                 ticket: its fall never passes through a block, its mesh never into the altar or the frame, never turning over 25 deg a tick
                 clips: every clip named exists
+                joints (Act IV): no bone of a player's turns over 60 deg in a tick; bubbles: on the screen three quarters of the time they are up
                 sounds: every cue's sound is registered, and whoever makes it is there""";
     }
 
@@ -78,6 +79,10 @@ class OfrendaSimTest {
     private static boolean conga(String who) {
         return who.equals("rope:orion") || who.equals("rope:girl1") || who.equals("rope:girl2") || who.equals("rope:knight1") || who.equals("rope:knight2") || who.equals("rope:lich") || who.equals("rope:ignis");
     }
+
+    /** Act IV's who may be into each other. */
+    private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:azazel", "rope:chariot"), Set.of("rope:paimon", "rope:punchkobold"),
+            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
     record Box(String what, double x0, double y0, double z0, double x1, double y1, double z1, boolean clear) {
@@ -305,20 +310,22 @@ class OfrendaSimTest {
         // Act III (Rope): the line's cast, the Skyline
         for (Rope.Who w : Rope.CAST) {
             Rope.Act a = w.act(t);
-            if (!a.shown()) continue;
+            // (Tremorzilla six times over outside the window: an eye, not a body)
+            if (!a.shown() || t >= ROOM && a.size() > 3) continue;
             double k = w.scale() * a.size();
             // the body where the game draws it (MobSizes: a model's middle is not always over its feet)
             double[] off = Room.drawn(w) ? MobSizes.offset(w.id(), a.yaw(), k) : new double[]{0, 0};
+            // flat out on the floor
+            if (Math.abs(a.pitch()) > 60) {
+                out.add(new Body("rope:" + w.name(), a.at().add(Vec3.directionFromRotation(0, a.yaw()).scale(Math.signum(a.pitch()) * w.h() * k / 2)), a.yaw(), w.hx() * k, w.h() * k / 2, 0, 0.8));
+                continue;
+            }
             out.add(new Body("rope:" + w.name(), a.at().add(off[0], 0, off[1]), a.yaw(), w.hx() * k, w.hz() * k, 0, w.h() * k));
         }
-        // Act IV: the four, their drums, the two at the breaker (finale/Band, Show)
+        // Act IV: the four, their drums, (finale/Band)
         if (t >= DIM) {
             for (Band.P p : Band.P.values()) if (Band.shown(p, t) && Band.feet(p, t).y > (p == Band.P.MEX ? Band.KIT.y - 0.01 : FinaleSet.TOP + 1.9)) out.add(new Body("band:" + p.name(), Band.feet(p, t), Band.yaw(p, t), 0.34, 0.3, 0, Band.HEIGHT));
             if (t >= IN_MEX) out.add(new Body("drums", Band.KIT.add(0, 0, -0.65), 180F, 1.15, 0.5, 0, 0.95));
-            if (Show.hasBeens(t)) {
-                out.add(new Body("dweller", Show.DWELLER, 0F, 0.35, 0.35, 0, 2.6));
-                out.add(new Body("fogman", Show.FOGMAN, 0F, 0.35, 0.3, 0, 2.6));
-            }
         }
         if (t >= COAST) out.add(new Body("skyline", Rope.SKYLINE, 0F, 1.08, 2.78, 0, 1.4));
         Road.Hand h = Road.hand(t);
@@ -572,7 +579,7 @@ class OfrendaSimTest {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from " + q.who() + " at " + q.at() + ", which is not there");
                 } else if (Set.of("pig", "pigGhost", "hand", "porkchop").contains(q.who())) {
                     if (!shown(q.who(), q.at())) fail("sounds", q.sound() + " from the " + q.who() + " at " + q.at() + ", which is not there");
-                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue", "doors", "inside", "bandonly", "stage", "lever").contains(q.who())) {
+                } else if (!Set.of("altar", "ghost", "van", "field", "radio", "venue", "doors", "inside", "bandonly", "stage", "window").contains(q.who()) && !q.who().startsWith("wisp:") && !q.who().startsWith("player:")) {
                     Mourner m = Mourner.valueOf(q.who());
                     if (!OfrendaBlocking.mourner(m, q.at()).shown()) fail("sounds", q.sound() + " from " + m + " at " + q.at() + ", who has gone");
                 }
@@ -638,7 +645,7 @@ class OfrendaSimTest {
                 if (hidden != null) { seen[1]++; hiddenBy.put(take.name() + "|" + m.who(), hidden); }
                 if (first && p != null) {
                     // medium and close shots are sized by their subject (his 1.3x body is two blocks of potato), the rest by a block
-                    double fill = fr.blockFill(p[2]) * (take.size() == Size.MEDIUM || take.size() == Size.CLOSE || take.size() == Size.EXTREME ? height(m.who()) : 1);
+                    double fill = fr.blockFill(p[2]) * (take.size() == Size.FULL || take.size() == Size.MEDIUM || take.size() == Size.CLOSE || take.size() == Size.EXTREME ? height(m.who()) : 1);
                     st[0] = Math.min(st[0], fill);
                     st[1] = Math.max(st[1], fill);
                     st[2] += fill;
@@ -669,13 +676,14 @@ class OfrendaSimTest {
             for (Body b : bodies) {
                 Vec3 was = lastAt.get(b.who());
                 boolean fast = OfrendaBlocking.flying(t) && b.who().startsWith("ghost") || Road.flung(t) && !b.who().startsWith("hand")
-                        || b.who().equals("rope:gull") || b.who().equals("rope:chicken") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_OPEN
-                        || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
+                        || b.who().equals("rope:gull") || b.who().startsWith("rope:pin") || b.who().startsWith("band:") && t < SONG || b.who().equals("ghost") && t >= WIDE4 && t < ANN_ONE
+                        || b.who().equals("rope:enforcer") && t >= SLAM && t < SLAM + 6 || b.who().startsWith("ghost") && (t >= SCRUFF && t < SCRUFF + 12 || t >= DROP - 2 && t < DROP + 14)
                         || b.who().startsWith("hand") && t >= SET && t < FLING;
-                if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
+                if (was != null && seenLast.contains(b.who()) && was.distanceTo(b.at()) > DT * (b.who().equals("band:ZERO") && t < SONG ? 7 : b.who().startsWith("band:") && t < SONG ? 4 : fast ? 2 : 1) && !cut && fr.project(b.at().add(0, 0.5, 0)) != null)
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
+            if (t >= ROOM) { joints(t, cut); bubbles(t, take, fr); }
             seenLast.clear();
             for (Body b : bodies) seenLast.add(b.who());
 
@@ -695,6 +703,8 @@ class OfrendaSimTest {
             if (c[1] > 0.4 * c[0]) fail("sight", String.format(Locale.ROOT, "%s hidden %.0f%% of the take (by %s)", e.getKey().replace('|', ':'), 100.0 * c[1] / c[0], hiddenBy.get(e.getKey())));
         }
 
+        read.forEach((q, n) -> { if (n[1] < 0.75 * n[0]) fail("bubbles", tk(q.at()) + " " + q.id() + String.format(Locale.ROOT, ": on the screen %.0f%% of the time it is up", 100.0 * n[1] / n[0])); });
+
         // ---- the size of each take, and the report
         report.append(String.format(Locale.ROOT, "%-3s %-10s %-7s %9s %6s %-24s %s%n", "#", "take", "size", "ticks", "secs", "fill (min avg max)", "edge margin"));
         int n = 0;
@@ -706,6 +716,7 @@ class OfrendaSimTest {
             if (st[3] > 0) {
                 boolean ok = switch (k.size()) {
                     case WIDE -> avg <= 0.35;
+                    case FULL -> avg >= 0.25 && avg <= 0.65;
                     case MEDIUM -> avg >= 0.3 && avg <= 0.88;
                     case CLOSE -> avg >= 0.7 && avg <= 1.6;
                     case EXTREME -> avg >= 1.2;
@@ -713,7 +724,7 @@ class OfrendaSimTest {
                     case SKY -> true;
                 };
                 if (!ok) fail("size", String.format(Locale.ROOT, "%s is meant %s, but %s fills %.2f of the frame's height", k.name(), k.size(),
-                        k.size() == Size.MEDIUM || k.size() == Size.CLOSE ? "its subject" : "a block", avg));
+                        k.size() == Size.FULL || k.size() == Size.MEDIUM || k.size() == Size.CLOSE ? "its subject" : "a block", avg));
             }
             if (k.to() - k.from() < 30 && k.size() != Size.INSERT) warns.add(k.name() + " is under 1.5 s");
         }
@@ -785,7 +796,8 @@ class OfrendaSimTest {
         if (who.equals("rope:ignis")) return 3.0;
         if (who.startsWith("rope:")) { Rope.Who w = Rope.who(who.substring(5)); return w.h() * w.scale(); }
         if (who.startsWith("band:")) return Band.HEIGHT;
-        if (who.equals("dweller")) return 2.6;
+        if (who.startsWith("wisp:")) return 0.62;
+        if (who.startsWith("spirit:")) return 1.95;
         if (who.equals("skyline")) return 1.4;
         return 1;
     }
@@ -801,7 +813,7 @@ class OfrendaSimTest {
         if (who.equals("porkchop")) return Road.porkchop(t).shown();
         if (who.startsWith("rope:")) return Rope.who(who.substring(5)).act(t).shown();
         if (who.startsWith("band:")) return Band.shown(Band.P.valueOf(who.substring(5)), t);
-        if (who.equals("dweller")) return Show.hasBeens(t);
+        if (who.startsWith("wisp:")) return Wisps.shown(Wisps.W.valueOf(who.substring(5)), t);
         return true;
     }
 
@@ -846,6 +858,45 @@ class OfrendaSimTest {
         }
     }
 
+    /** Each player's bones as last drawn (bone order is the rig's). */
+    private final Map<String, List<Puppet.Placed>> lastBones = new HashMap<>();
+    private float lastBonesAt;
+    private static final String ZERO = Band.name(Band.P.ZERO);
+
+    /** (2026-12-21, the user: "joints spinning round") nothing on a player or a horn turns faster than an arm can: 60 degrees in a tick against its own body. Zero's own way in, at five frames a second, excepted. */
+    void joints(float t, boolean cut) {
+        Map<String, List<Puppet.Placed>> now = new HashMap<>();
+        for (Puppet.Drawn d : Show.puppets(t)) {
+            if (d.who().startsWith("wisp:") || d.who().startsWith("ghost:") || d.who().equals("flamingo")) continue;
+            now.put(d.who(), d.parts());
+            List<Puppet.Placed> was = cut || t - lastBonesAt > 1.01 ? null : lastBones.get(d.who());
+            if (was == null || was.size() != d.parts().size() || d.who().equals(ZERO) && t >= IN_ZERO - 6 && t < SLAPPED + 8) continue;
+            for (int i = 0; i < was.size(); i++) {
+                if (was.get(i).part() != d.parts().get(i).part()) continue;
+                org.joml.Matrix3f a = new org.joml.Matrix3f(was.get(i).at()), b = new org.joml.Matrix3f(d.parts().get(i).at());
+                for (org.joml.Matrix3f m : List.of(a, b)) for (int c = 0; c < 3; c++) { org.joml.Vector3f v = m.getColumn(c, new org.joml.Vector3f()); if (v.length() > 1e-5) v.normalize(); m.setColumn(c, v); }
+                double swing = Math.toDegrees(a.getColumn(1, new org.joml.Vector3f()).angle(b.getColumn(1, new org.joml.Vector3f())));
+                double tr = a.transpose().mul(b).m00 + a.m11 + a.m22, deg = Math.toDegrees(Math.acos(Mth.clamp((tr - 1) / 2, -1, 1)));
+                if (deg > 61) fail("joints", tk(t) + " " + d.who() + ": its " + (d.parts().get(i).part() == null ? i : d.parts().get(i).part().id()) + String.format(Locale.ROOT, " turns %.0f deg in a tick (swings %.0f)", deg, swing));
+            }
+        }
+        lastBones.clear();
+        lastBones.putAll(now);
+        lastBonesAt = t;
+    }
+
+    private final Map<Bubbles.Say, int[]> read = new LinkedHashMap<>();
+
+    /** A bubble is on the screen to be read (drawn kept inside the picture: whoever says it is in it): at least three quarters of the time it is up. */
+    void bubbles(float t, Take take, Frame fr) {
+        for (Bubbles.Say q : Bubbles.now(t)) {
+            double[] p = fr.project(Bubbles.anchor(q, t));
+            int[] n = read.computeIfAbsent(q, k -> new int[2]);
+            n[0]++;
+            if (p != null && Math.abs(p[0]) < 1 && p[1] > -0.9 && p[1] < 1.5) n[1]++;
+        }
+    }
+
     void blocking(float t, List<Body> bodies) {
         // squeezing out of the photo until he pops
         boolean rising = t < POP + 6;
@@ -856,7 +907,7 @@ class OfrendaSimTest {
             // on the ground, never in it
             // (the hill is built to the half block: 0.26 of give; La Mano comes up out of the ground and goes back into it)
             // (Act IV: Sirok comes up through the floor and goes back into it; the Kraken's tentacle out of the sink)
-            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:kraken") || a.who().equals("drums") || a.who().equals("ghost") && t >= LIMBO && t < LIMBO + 70;
+            boolean under = a.who().equals("rope:sirok") || a.who().equals("rope:tremorzilla") || a.who().equals("drums");
             if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && !under && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
@@ -871,13 +922,13 @@ class OfrendaSimTest {
                 // the two of them side by side in the front; the ghost van through the pig; La Mano round the van, its arm through its hand
                 if (ab.equals(Set.of("ghost", "pigGhost")) || ab.equals(Set.of("van", "pig")) || ab.equals(Set.of("ghost", "pig"))) continue;
                 if (a.who().startsWith("hand") && b.who().startsWith("hand")) continue;
-                // Act IV: everyone steps over Sirok; the chicken runs between everyone's legs
-                if (ab.contains("rope:sirok") || ab.contains("rope:chicken")) continue;
+                // Act IV: everyone steps over Sirok
+                if (ab.contains("rope:sirok")) continue;
+                // Act IV: the Enforcer over Helvar's table, Azazel up on his Chariot, somebody's head out of Paimon, a hug, ten kobolds and what hits them, the Demon Lord in a chest
+                if (t >= ROOM - 14 && TOGETHER.stream().anyMatch(g -> g.contains(a.who().replaceAll("\\d+$", "")) && g.contains(b.who().replaceAll("\\d+$", "")))) continue;
                 // the last chorus: he dances with her, Ignis with her sister; the four round each other at one microphone; the two at the wall
                 if (t >= TAP - 30 && ab.contains("ghost") && ab.contains("rope:girl1")) continue;
-                if (a.who().startsWith("band:") && b.who().startsWith("band:") || ab.contains("drums") || ab.equals(Set.of("dweller", "fogman"))) continue;
-                // under the limbo and the floor
-                if (ab.contains("ghost") && t >= LIMBO && t < LIMBO + 70) continue;
+                if (a.who().startsWith("band:") && b.who().startsWith("band:") || ab.contains("drums")) continue;
                 // the conga: hands on the hips of whoever is in front (and joining it)
                 if (t >= Ofrenda.SHUT && conga(a.who()) && conga(b.who())) continue;
                 // Act III: held over the bouncer's head; the slime's halves out of it; the Skyvern's coil; the gull at his ticket; the swat
@@ -1119,7 +1170,7 @@ class OfrendaSimTest {
             li.add(r4(Show.bar(t)));
             li.add(r4(Show.stage(t)));
             for (float f : Show.wash(t)) li.add(r4(f));
-            if (t >= POWEROFF + 6 && t < THROW + 10) for (float f : Show.glow(new Vec3(13, 200, 600), t)) li.add(r4(f));
+            if (Show.dark(t)) for (float f : Show.glow(new Vec3(13, 200, 600), t)) li.add(r4(f));
         }
         o.add("light", li);
         JsonArray keys = new JsonArray();
@@ -1138,6 +1189,31 @@ class OfrendaSimTest {
             a.add(ti.since());
             o.add("title", a);
         }
+        // the four small lamps' light (Show.wisps), the bubbles (Bubbles)
+        JsonArray wl = new JsonArray();
+        for (Wisps.W w : Wisps.W.values()) {
+            float k = Wisps.light(w, t);
+            if (k <= 0) continue;
+            JsonArray a = new JsonArray();
+            Vec3 at = Wisps.at(w, t);
+            for (double v : new double[]{at.x, at.y, at.z, Show.dark(t) ? 13 : t >= DIM && t < SONG ? 6.5 : 3.2, k * (Show.dark(t) ? 0.72 : t >= DIM && t < SONG ? 0.6 : 0.22), w.rgb[0], w.rgb[1], w.rgb[2]}) a.add(r4(v));
+            wl.add(a);
+        }
+        if (!wl.isEmpty()) o.add("wisps", wl);
+        JsonArray bu = new JsonArray();
+        for (Bubbles.Say q : Bubbles.now(t)) {
+            JsonObject x = new JsonObject();
+            x.addProperty("key", q.key());
+            x.add("at", arr(Bubbles.anchor(q, t)));
+            x.addProperty("alpha", r4(Bubbles.alpha(q, t)));
+            x.addProperty("pop", r4(Bubbles.pop(q, t)));
+            x.addProperty("tag", q.tag());
+            JsonArray c = new JsonArray();
+            for (int v : q.colors()) c.add(v);
+            x.add("colors", c);
+            bu.add(x);
+        }
+        if (!bu.isEmpty()) o.add("bubbles", bu);
         if (Show.flash(t) > 0) o.addProperty("white", Show.flash(t));
         if (Show.photo(t)) o.addProperty("photograph", true);
         o.add("ghostEye", arr(OfrendaBlocking.face(t)));

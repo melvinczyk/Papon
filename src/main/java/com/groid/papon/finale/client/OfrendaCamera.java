@@ -31,7 +31,7 @@ public final class OfrendaCamera {
     private OfrendaCamera() {}
 
     /** How much of the frame the take's first mark is meant to fill (the simulator checks the projected height of its body). */
-    public enum Size { WIDE, MEDIUM, CLOSE, EXTREME, INSERT, SKY }
+    public enum Size { WIDE, FULL, MEDIUM, CLOSE, EXTREME, INSERT, SKY }
 
     /** Something a take must show: who it is (the simulator knows their bodies: ghost, van, ticket, altar, photo, mourner:NAME) and where. */
     public record Mark(String who, Vec3 at) {}
@@ -610,6 +610,46 @@ public final class OfrendaCamera {
 
     /** Where "sorry" and "delicious" are filmed from: in front of his face as he leans out of his window, looking back at the porkchop. */
     private static final Vec3 SORRY_CAM = new Vec3(15.3, 65.8, FinaleSet.Z_PIG + 8.6);
+
+    private static List<Take> all;
+
+    private static synchronized List<Take> all() { return all == null ? all = takes() : all; }
+
+    /** What the camera sees at {@code t}. */
+    static Shot shot(float t) {
+        Take k = all().get(index(t));
+        return k.fn().at(null, (t - k.from()) / (k.to() - k.from()), t);
+    }
+
+    /** Which take films {@code t}. */
+    public static int index(float t) {
+        List<Take> l = all();
+        int lo = 0, hi = l.size() - 1;
+        while (lo < hi) { int mid = (lo + hi + 1) >>> 1; if (l.get(mid).from() <= t) lo = mid; else hi = mid - 1; }
+        return lo;
+    }
+
+    /** The cut nearest to {@code t}, within {@code reach} ticks of it; else {@code t}. */
+    public static float nearest(float t, float reach) {
+        int i = index(t);
+        float a = all().get(i).from(), b = all().get(i).to(), n = t - a < b - t ? a : b;
+        return Math.abs(n - t) <= reach ? n : t;
+    }
+
+    /** A take's lines of sight, {eye, subject} a few times over it, and last {(first tick, last tick, 0)}: {@link com.groid.papon.finale.Room} keeps the crowd out of them. */
+    public static List<Vec3[]> lines(int n) {
+        Take k = all().get(n);
+        List<Vec3[]> out = new java.util.ArrayList<>();
+        for (int s = 0; s <= 4; s++) {
+            float t = k.from() + (k.to() - 0.5F - k.from()) * s / 4F;
+            Vec3 eye = k.fn().at(null, (t - k.from()) / (k.to() - k.from()), t).eye();
+            List<Mark> m = k.marks().apply(t);
+            if (m.isEmpty()) out.add(new Vec3[]{eye, eye});
+            for (Mark q : m) out.add(new Vec3[]{eye, q.at()});
+        }
+        out.add(new Vec3[]{new Vec3(k.from(), k.to() - 0.5, 0)});
+        return out;
+    }
 
     /** How black the screen is at {@code time} (the opening's black and the fade out at the end), 0..1. */
     public static float black(float time) {

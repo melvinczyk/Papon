@@ -222,47 +222,55 @@ public final class Ofrenda {
     public static final int BACKUP = JEFE + len("finale_jefe", 72) + 16, UP_T = 104, TOLD_AT = BACKUP + UP_T, GULL_LOOK = TOLD_AT + 2,
             TOLD = GULL_LOOK + 36, ENTER = TOLD + len("finale_told", 34) + 10, SHUT = ENTER + 40;
 
-    // ------------------------------------------------------------------ Act IV: the show (finale/Room, Show, Band; docs/FINALE.md §9)
-    // (2026-12-21, the user: "he asks for a dance even before the band starts playing. Make it so that when he walks in he greets people and
-    // stuff and then the band starts playing and the whole act of that plays and then in between there's funny gags and him doing the bar scene
-    // with ignis ... have the announcer announce the band ... like a music video"): he greets the room, takes the mic for himself, reads whose
-    // night it is and gives them the introduction of their lives; then the whole song, every gag cut into it, the blackout at its drop.
-    /** Inside the doors (ROOM): "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). */
-    public static final int ROOM = SHUT + 14, LOVE = ROOM + 14, ROADIE = LOVE + len("finale_love", 64) + 8;
-    /** Working the room: nobody has got up (GREET1); the arm wrestle (GREET2); one very small kobold (GREET3). The trumpeter from the stage: they
-     *  want him at the microphone (MICCALL); he beams (HAPPY); up over everyone's heads to the stage, the whole party under him (WIDE4). */
-    public static final int GREET1 = ROADIE + 50, GREET2 = GREET1 + len("finale_greet1", 50) + 40, GREET3 = GREET2 + len("finale_greet2", 90) + 36,
+    // ------------------------------------------------------------------ Act IV: the show (docs/FINALE_ACT4.md; finale/Room, Show, Band, Wisps, Bubbles)
+    // (2026-12-21, the user: "its the final wrap up of the whole modpack", "just the theme of that like its chill and happy and goofy"): he walks in on
+    // everyone who ever tried to kill everyone, off work; reads whose night it is and introduces them; the whole song, the gags and the bar cut into it.
+    /** Inside the doors (ROOM): "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps, in over
+     *  his shoulder (WISPS), stopped dead before the whole party (THEYALL: three bubbles, WTALK apart). */
+    public static final int ROOM = SHUT + 14, LOVE = ROOM + 14, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
+    /** The Enforcer is the height chart (CHART, BENCHMARK). A very long name tag on a very small zombie (TAG, FRANKLIN). */
+    public static final int CHART = THEYALL + 3 * WTALK + 14, BENCHMARK = CHART + 30, TAG = BENCHMARK + castLen("enforcer_benchmark", 40) + 18, FRANKLIN = TAG + 14;
+    /** The support group (GROUP): "Did you guys get farmed too?" (FARMED) "Yeah." (YEAH1) "Yeah." (YEAH2) "...Yeah." (YEAH3) "Twenty-four seconds." (SECS); the
+     *  Nehemoth's back (TALLY), the Wither's drink slid to it. The other Minoshroom sits down (BETTER), and the first one leaves (BETTER_GO). */
+    public static final int GROUP = FRANKLIN + len("finale_franklin", 148) + 10, FARMED = GROUP + 14, YEAH1 = FARMED + 66, YEAH2 = YEAH1 + 36, YEAH3 = YEAH2 + 40,
+            SECS = YEAH3 + castLen("enforcer_yeah", 27) + 8, TALLY = SECS + 62, BETTER = TALLY + 84, BETTER_GO = BETTER + 58;
+    /** The scariest thing in the room: laughing (SLIME), the door (SLIME_IN), a drink (SLIME_SIP), out (SLIME_OUT), and everyone breathes (PHEW). */
+    public static final int SLIME = BETTER_GO + 44, SLIME_IN = SLIME + 26, SLIME_SIP = SLIME_IN + 74, SLIME_OUT = SLIME_SIP + 24, PHEW = SLIME_OUT + 50;
+    /** Zero's chests (CHESTS, NETHERITE); the queue at the bar in progression order (QUEUE, ORDER); the lamp on Helvar's table (LAMP, WASLAMP). */
+    public static final int CHESTS = PHEW + 34, NETHERITE = CHESTS + 14, QUEUE = CHESTS + 124, ORDER = QUEUE + 26, LAMP = QUEUE + 116, LAMP_UP = LAMP + 44, WASLAMP = LAMP_UP + 22;
+    /** The greetings, on the move (GREET1), one tiny kobold (GREET3). The trumpeter from the stage (MICCALL); he beams (HAPPY); up over everyone's heads to the
+     *  stage, the whole party under him (WIDE4). */
+    public static final int GREET1 = WASLAMP + castLen("helvar_lamp", 46) + 24, GREET3 = GREET1 + len("finale_greet1", 50) + 26,
             MICCALL = GREET3 + len("finale_greet3", 100) + 14, HAPPY = MICCALL + bandLen("finale_mic", 49) + 6, WIDE4 = HAPPY + 26;
-    /** At the mic: "Ladies! Gentlemen! ..." (ANN_OPEN) "... for ONE reason." (ANN_ONE); the trumpeter hands him the card (CARD): "...It is not me?"
-     *  (ANN_NOT) "FOUR of them! ..." (ANN_FOUR) "They even beat ME." (ANN_ME). The house lights go down (DIM). */
-    public static final int ANN_OPEN = WIDE4 + 100, ANN_ONE = ANN_OPEN + len("finale_ann_open", 90) + 12, CARD4 = ANN_ONE + len("finale_ann_one", 100) + 4,
-            ANN_NOT = CARD4 + 44, ANN_FOUR = ANN_NOT + len("finale_ann_not", 30) + 26, ANN_ME = ANN_FOUR + len("finale_ann_four", 150) + 10,
-            DIM = ANN_ME + len("finale_ann_me", 60) + 6;
-    /** The four, one at a time: the line (ANN_X), and them in their own spotlight (IN_X): out of the floor, out of the roof, in on his knees,
-     *  turning round. "The ones who beat EVERYTHING! Make some NOISE!" (ANN_GO) Four clicks of the sticks (CLICKS), the song (SONG). */
-    public static final int ANN_MEX = DIM + 30, IN_MEX = ANN_MEX + len("finale_ann_mex", 110) + 16, ANN_ZERO = IN_MEX + 48, IN_ZERO = ANN_ZERO + len("finale_ann_zero", 110) + 14,
-            ANN_BLIND = IN_ZERO + 50, IN_BLIND = ANN_BLIND + len("finale_ann_blind", 100) + 26, ANN_MELVIN = IN_BLIND + 66,
-            IN_MELVIN = ANN_MELVIN + len("finale_ann_melvin", 110) + 16, ANN_GO = IN_MELVIN + 62, CLICKS = ANN_GO + len("finale_ann_go", 70) + 16;
+    /** At the mic: "You all came back from the dead tonight... for ONE reason." (ANN_ONE); the card (CARD4): "...It is not me?" (ANN_NOT). "Ladies and gentlemen... and
+     *  other things with too many heads..." (GROIDS; HEADS: three of them look up) "THE GROIDS!" (NAMED) Dark (DIM), and four small lights (LIGHTS4). */
+    public static final int ANN_ONE = WIDE4 + 92, CARD4 = ANN_ONE + len("finale_ann_one", 100) + 4, ANN_NOT = CARD4 + 44, GROIDS = ANN_NOT + len("finale_ann_not", 30) + 26,
+            HEADS = GROIDS + 38, NAMED = GROIDS + Math.round(len("finale_groids", 100) * 0.68F), DIM = GROIDS + len("finale_groids", 100) + 10, LIGHTS4 = DIM + 26;
+    /** The four, one at a time: the line (ANN_X), and them in their own Wisp's light (IN_X); what somebody has to say about it. mex: "I got him eight times."
+     *  (EIGHT). Zero at five frames a second, until his amp is slapped (SLAPPED), and Red's present (PRESENT). blindhustler: the better sword (SWORD), strummed (SHING),
+     *  "I'll find the flamingo!" (FLAMINGO). melvin: the zombie's bow (ZOMBIEBOW), "I saw it." (ISAWIT) "Make some NOISE!" (ANN_GO), the Warden leaving (LEAVES). */
+    public static final int ANN_MEX = LIGHTS4 + 56, IN_MEX = ANN_MEX + len("finale_ann_mex", 110) + 16, EIGHT = IN_MEX + 58, ANN_ZERO = EIGHT + castLen("helvar_eight", 97) + 22, IN_ZERO = ANN_ZERO + len("finale_ann_zero", 110) + 14,
+            SLAPPED = IN_ZERO + 62, PRESENT = SLAPPED + 34, ANN_BLIND = PRESENT + 62, IN_BLIND = ANN_BLIND + len("finale_ann_blind", 142) + 26, SWORD = IN_BLIND + 40, SHING = SWORD + 26, FLAMINGO = SHING + 28,
+            ANN_MELVIN = FLAMINGO + 58, IN_MELVIN = ANN_MELVIN + len("finale_ann_melvin", 160) + 16, ZOMBIEBOW = IN_MELVIN + 52, ISAWIT = ZOMBIEBOW + 44,
+            ANN_GO = ISAWIT + 56, LEAVES = ANN_GO + len("finale_ann_go", 70) + 12, CLICKS = LEAVES + 52;
     /** A click of the sticks: the song's half-time beat, in ticks. */
     public static final float CLICK_T = 13.0F;
     public static final int SONG = CLICKS + 52;
 
-    /** The blackout (the record stops at Beat.SPLIT): the lever is pulled (POWEROFF); somebody still playing hide and seek (READY); the two who did
-     *  it, screaming (SCREECH), at a room that has seen them before (AGAIN); they droop (SAG). "No power? No PROBLEM! Everybody... CLAP!" (CLAPNOW):
-     *  the room keeps the beat (CLAPPING) while melvin holds a hand out to the two of them (OFFER), and they throw the lever back (THROW). */
-    public static final int POWEROFF = SONG + (int) Math.round(Beat.SPLIT * 20), READY = POWEROFF + 34, SCREECH = READY + castLen("obliterator_ready", 81) + 12, AGAIN = SCREECH + 58,
-            SAG = AGAIN + castLen("helvar_again", 49) + 6, CLAPNOW = SAG + 40, CLAPPING = CLAPNOW + len("finale_clap", 96) + 4, OFFER = CLAPPING + 80, THROW = OFFER + 56, RESUME = THROW + 34;
-
-    /** When the record is {@code s} seconds in, in scene ticks. */
-    public static int at(double s) { return (int) Math.round(s <= Beat.SPLIT ? SONG + s * 20 : RESUME + (s - Beat.SPLIT) * 20); }
+    /** When the record is {@code s} seconds in, in scene ticks (it never stops: the power goes in its own quiet part). */
+    public static int at(double s) { return SONG + (int) Math.round(s * 20); }
 
     /** The same, on the nearest foot-tap: where the picture is cut. */
     public static int beat(double s) { return at(Beat.snap(s)); }
 
-    /** Verse one: the arm wrestle decided (SLAM), Helvar writes it down (NOTED); the chicken leaves the buffet (CHICKEN). Chorus one: the whole room
-     *  knocks on wood, he knocks through it (KNOCK). The limbo (LIMBO). */
-    public static final int SLAM = beat(28.3), NOTED = SLAM + 22, CHICKEN = beat(36.9), KNOCK = beat(50.0), LIMBO = beat(54.6);
-    /** The horns: the muchachas at the bar: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); Orion's conga takes them off (TAKEN); he slumps
+    /** The record's second file takes over from its first. */
+    static final int SPLIT_T = at(Beat.SPLIT);
+
+    /** Azazel's booth (BOOTH4: BENEATH, the foot FOOT, ILIKE). Junk (JUNK, four bubbles from it). The arm wrestle decided (SLAM), written down (NOTED). Bowling (BOWL4, the
+     *  strike STRIKE). The eye in the window (EYE4). The buffet (BUFFET4). Junk, the greeting (CHICKEN4). */
+    public static final int BOOTH4 = beat(8.0), BENEATH = BOOTH4 + 12, FOOT = beat(12.3), ILIKE = beat(15.6), JUNK = beat(21.2), WRESTLE4 = beat(30.4), SLAM = beat(32.2), NOTED = SLAM + 26,
+            BOWL4 = beat(35.5), STRIKE = beat(38.2), EYE4 = beat(41.4), CHORUS1 = beat(47.4), BUFFET4 = beat(50.7), CHICKEN4 = beat(55.6);
+    /** The horns: the muchachas at the bar: "Hola, muchachas..." (HOLA); a pat (PAT_HAND); off to dance with somebody alive (TAKEN); he slumps
      *  (SLUMP): "...I cannot get ONE dance." (ONEDANCE) */
     public static final int HOLA = beat(61.6), PAT_HAND = HOLA + len("finale_hola", 40) + 24, TAKEN = PAT_HAND + 26, SLUMP = TAKEN + 24, ONEDANCE = SLUMP + 8;
     /** Ignis: the clap on the back (CLAP), two fingers (TWO), the drinks (DRINKS), through (THROUGH4), the soul fire (SOULFIRE), lifted
@@ -273,11 +281,24 @@ public final class Ofrenda {
             NOTABLE = Math.max(WHYSTART + len("finale_whystart", 80) + 54, beat(94.65) - len("finale_notable", 96) - 46), LAUGH = NOTABLE + len("finale_notable", 96) + 6, CLINK = LAUGH + 40;
     /** "Hold my drink." (HOLDDRINK); off he goes (GOES), up behind the four: "Every star needs a backup singer." (BACKUP4) */
     public static final int HOLDDRINK = beat(100.6), GOES = HOLDDRINK + len("finale_holddrink", 32) + 8, BACKUP4 = beat(104.2);
-    /** After the power: the last horns (PYRO: the two of them work the fire and the fog now); a tap on his shoulder (TAP): "...For me?" (FORME). The last
-     *  chorus (DANCE4): he dances. "...Paid in full." (PAID) The last hit (LASTHIT); "Hold still. Smile." (SMILE4), the picture (FLASH4). */
-    public static final int PYRO = beat(148.0), TAP = beat(161.4), FORME = TAP + 34, DANCE4 = beat(167.6), PAID = beat(176.6), LASTHIT = beat(188.47), SMILE4 = at(190.4),
-            FLASH4 = SMILE4 + castLen("harbinger_smile", 47) + 8;
-    public static final int FADE_OUT = FLASH4 + 74, FADE_T = 46;
+    /** The solo against the Roaring Knight's (SOLO4, KNIGHT, its pose AURA), his better one: "Amateur." (AMATEUR), the sign (MINUS). Tremorzilla's tail keeps time (TAIL4),
+     *  and the power goes (DARK4) where the drums drop out of the record. One green light (GREENLIT), then the other three over everyone; "Remember the first night?"
+     *  (REMEMBER4, four bubbles from it). "Ready or not. Here I come." (READY) Everything back on (BURST4). */
+    public static final int SOLO4 = beat(107.35), KNIGHT = beat(109.6), AURA = KNIGHT + 22, POSE4 = beat(111.7), AMATEUR = POSE4 + 10, MINUS = AMATEUR + 12,
+            TAIL4 = at(114.3), DARK4 = at(115.1), GREENLIT = at(116.8), LANTERNS = at(119.6), REMEMBER4 = at(121.2), READY = at(130.3), BURST4 = at(134.41);
+    /** Nose to nose, both scream (SCREAM4). Paimon keeps the punch (PAIMON4), the cork (CORK), dust, back with a kobold in him (REFORM): "...None shall pass." (NONE).
+     *  Upside down on a chandelier (BESTPART). "Shh." (SCYLLA4, SHH). The five who came at the start (GHOSTS4: the Wisps get to them; CARDS: a card each, CARD_T apart; ATSTART, INFRONT). */
+    public static final int SCREAM4 = beat(136.6), PAIMON4 = beat(138.3), CORK = PAIMON4 + 14, REFORM = CORK + 22, NONE = REFORM + 14, BESTPART = beat(143.6), SCYLLA4 = beat(148.4), SHH = SCYLLA4 + 14,
+            GHOSTS4 = beat(151.6), CARDS = GHOSTS4 + 42, CARD_T = 30, ATSTART = CARDS + 5 * CARD_T + 2, INFRONT = ATSTART + len("finale_start", 54) + 6;
+    /** The last chorus (CHORUS3): FOUND IT (FOUND), and he surfs in it (SURF). Then what everything was for: her tap (TAP), "...For me?" (FORME), "...Banger." (BANGER), the Chariot flat out (WHEELS), one big
+     *  hug (HUG4), the right chest at last (FULL), Gerbin (HI), "...Paid in full." (PAID). The last hit (LAST4, LASTHIT); and while it rings out, Red's present put away (KEPT) and "Junk to you too!" (JUNKTOO). */
+    public static final int CHORUS3 = beat(167.6), FOUND = CHORUS3 + 24, SURF = CHORUS3 + 54, TAP = beat(172.0), FORME = TAP + 16, BANGER4 = beat(174.7), BANGER = BANGER4 + 14, WHEELS = beat(177.0), HUG4 = beat(178.7), FULL = beat(180.1),
+            HI4 = beat(181.6), HI = HI4 + 10, PAID4 = beat(183.9), PAID = PAID4 + 4, LAST4 = beat(187.4), LASTHIT = beat(188.47), KEPT = LASTHIT + 44, JUNKTOO = KEPT + 98;
+    /** "Hold still. Smile." (SMILE4), the four Wisps right up to the lens (LENS), the picture (FLASH4); and where are they in it (WHERE4, two bubbles)? */
+    public static final int SQUEEZE = JUNKTOO + 62, SMILE4 = SQUEEZE + 8, LENS = SMILE4 + castLen("harbinger_smile", 47) + 6, FLASH4 = LENS + 36, WHERE4 = FLASH4 + 64;
+    /** Where the picture is taken from. */
+    public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.4, FinaleSet.TOP + 4.1, 588.4);
+    public static final int FADE_OUT = WHERE4 + 130, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
     /** GeckoLib blends this long into a new clip and only then starts it: clips are asked for this early (OfrendaScript.dress). */
@@ -305,12 +326,12 @@ public final class Ofrenda {
             new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FINALBOSS, "finale_finalboss"),
             new Line(WHOAMI, "finale_whoami"), new Line(WAIT_LINE, "finale_wait"), new Line(PERFECTO, "finale_perfecto"), new Line(TOLD, "finale_told"),
             // Act IV
-            new Line(LOVE, "finale_love"), new Line(GREET1, "finale_greet1"), new Line(GREET2, "finale_greet2"), new Line(GREET3, "finale_greet3"),
-            new Line(ANN_OPEN, "finale_ann_open"), new Line(ANN_ONE, "finale_ann_one"), new Line(ANN_NOT, "finale_ann_not"), new Line(ANN_FOUR, "finale_ann_four"),
-            new Line(ANN_ME, "finale_ann_me"), new Line(ANN_MEX, "finale_ann_mex"), new Line(ANN_ZERO, "finale_ann_zero"), new Line(ANN_BLIND, "finale_ann_blind"),
+            new Line(LOVE, "finale_love"), new Line(FRANKLIN, "finale_franklin"), new Line(GREET1, "finale_greet1"), new Line(GREET3, "finale_greet3"),
+            new Line(ANN_ONE, "finale_ann_one"), new Line(ANN_NOT, "finale_ann_not"), new Line(GROIDS, "finale_groids"),
+            new Line(ANN_MEX, "finale_ann_mex"), new Line(ANN_ZERO, "finale_ann_zero"), new Line(ANN_BLIND, "finale_ann_blind"),
             new Line(ANN_MELVIN, "finale_ann_melvin"), new Line(ANN_GO, "finale_ann_go"), new Line(HOLA, "finale_hola"),
             new Line(ONEDANCE, "finale_onedance"), new Line(WHYSTART, "finale_whystart"), new Line(NOTABLE, "finale_notable"), new Line(HOLDDRINK, "finale_holddrink"),
-            new Line(BACKUP4, "finale_backup"), new Line(CLAPNOW, "finale_clap"), new Line(FORME, "finale_forme"));
+            new Line(BACKUP4, "finale_backup"), new Line(AMATEUR, "finale_amateur"), new Line(ATSTART, "finale_start"), new Line(INFRONT, "finale_front"), new Line(FORME, "finale_forme"));
 
     /** A line from someone else, from {@code who} (a {@link Rope} actor's name): Act III's trumpeter (a band member: sound voice.band.ID,
      *  subtitle speech.papon.band.ID); Act IV's bosses, "cast_X" (sound voice.cast.X, subtitle speech.papon.cast.X: Groid World's own
@@ -326,16 +347,24 @@ public final class Ofrenda {
 
     public static final java.util.List<Said> SAID = java.util.List.of(new Said(JEFE, "finale_jefe", "trumpeter", "Mariachi", 0xE05A4E),
             // Act IV: the bosses in their own voices (new lines, cloned: no fight line is reused)
-            new Said(MICCALL, "finale_mic", "trumpeter", "Mariachi", 0xE05A4E), new Said(NOTED, "cast_helvar_noted", "helvar", "Helvar", 0xB0A8C8),
+            new Said(BENCHMARK, "cast_enforcer_benchmark", "enforcer", "Hadean Enforcer", 0xD05A3C), new Said(YEAH3, "cast_enforcer_yeah", "enforcer", "Hadean Enforcer", 0xD05A3C),
+            new Said(WASLAMP, "cast_helvar_lamp", "helvar", "Helvar", 0xB0A8C8), new Said(MICCALL, "finale_mic", "trumpeter", "Mariachi", 0xE05A4E),
+            new Said(EIGHT, "cast_helvar_eight", "helvar", "Helvar", 0xB0A8C8), new Said(ILIKE, "cast_azazel_like", "azazel", "Azazel", 0xFF9A3C), new Said(NOTED, "cast_helvar_noted", "helvar", "Helvar", 0xB0A8C8),
             new Said(CHANGED, "cast_ignis_changed", "ignis", "Ignis", 0x4FA8FF), new Said(LAUGH, "cast_ignis_laugh", "ignis", "Ignis", 0x4FA8FF),
-            new Said(READY, "cast_obliterator_ready", "obliterator", "The Obliterator", 0xC05030), new Said(AGAIN, "cast_helvar_again", "helvar", "Helvar", 0xB0A8C8),
-            new Said(PAID, "cast_helvar_paid", "helvar", "Helvar", 0xB0A8C8), new Said(SMILE4, "cast_harbinger_smile", "harbinger", "The Harbinger", 0xFF4040));
+            new Said(READY, "cast_obliterator_ready", "obliterator", "The Obliterator", 0xC05030), new Said(NONE, "cast_paimon_pass", "paimon", "Paimon", 0xE0A040), new Said(SHH, "cast_scylla_shh", "scylla", "Scylla", 0x58B8D8),
+            new Said(BANGER, "cast_maledictus_banger", "maledictus", "Maledictus", 0x40D8B0), new Said(PAID, "cast_helvar_paid", "helvar", "Helvar", 0xB0A8C8), new Said(SMILE4, "cast_harbinger_smile", "harbinger", "The Harbinger", 0xFF4040));
 
     static {
         len("finale_excuse", 70);
         castLen("helvar_noted", 29);
         castLen("helvar_paid", 34);
         castLen("ignis_laugh", 34);
+        castLen("azazel_like", 37);
+        castLen("paimon_pass", 37);
+        castLen("scylla_shh", 43);
+        castLen("maledictus_banger", 27);
+        castLen("obliterator_ready", 81);
+        len("finale_front", 58);
         len("finale_backup", 45);
         len("finale_forme", 26);
     }
@@ -610,44 +639,74 @@ public final class Ofrenda {
         l.add(new Cue(SHUT, "papon:finale.thud", "doors", 0.8F, 0.7F));
     }
 
-    /** Inside (the crowd itself is a bed). Nobody's voice is borrowed for a boss: only what is touched, dropped, lit and cheered. */
+    /** Inside (the crowd itself is a bed; every roar the user's own recordings). What is touched, dropped, lit and cheered; what the ones with no voice say is
+     *  their own sound, once a bubble (Bubbles.cues). */
     private static void actFour(java.util.List<Cue> l) {
-        // the cheer he takes for his; the mic stand it was for, set down; the roadie's bow
-        l.add(new Cue(LOVE - 8, "papon:crowd.roar", "ghost", 0.6F, 1.0F));
+        l.add(new Cue(LOVE - 8, "papon:finale.cheer", "stage", 0.8F, 1.0F));
         l.add(new Cue(ROADIE - 2, "minecraft:block.metal.place", "rope:roadie", 1.0F, 0.8F));
-        l.add(new Cue(ROADIE + 2, "papon:crowd.clap", "rope:roadie", 0.8F, 1.0F));
-        // up over their heads
+        l.add(new Cue(ROADIE + 2, "papon:finale.cheer_small", "rope:roadie", 0.8F, 1.0F));
+        // the four of them past his ear and round the room
+        for (int i = 0; i < 4; i++) l.add(new Cue(WISPS + 2 + i * 4, "minecraft:entity.allay.item_given", "wisp:" + Wisps.W.values()[i], 0.7F, 1.5F + 0.1F * i));
+        l.add(new Cue(WISPS + 6, "papon:finale.swoosh", "ghost", 0.4F, 1.6F));
+        // the support group: a chair pulled up, a tankard down the table
+        l.add(new Cue(YEAH2 + 10, "minecraft:block.wood.step", "rope:enforcer", 1.0F, 0.6F));
+        l.add(new Cue(TALLY + 48, "minecraft:block.glass.step", "rope:wither", 0.9F, 0.7F));
+        l.add(new Cue(BETTER + 18, "minecraft:entity.cow.ambient", "rope:better", 0.7F, 0.8F));
+        l.add(new Cue(BETTER_GO, "minecraft:entity.cow.hurt", "rope:minoshroom", 0.4F, 0.6F));
+        // laughter; the door; nothing at all but one slime hopping
+        l.add(new Cue(SLIME + 2, "minecraft:entity.ravager.celebrate", "rope:harbinger", 0.5F, 0.8F));
+        l.add(new Cue(SLIME_IN, "minecraft:block.wooden_door.open", "doors", 0.9F, 0.9F));
+        for (int i = 0; i < 6; i++) l.add(new Cue(SLIME_IN + 12 + i * 10, "minecraft:entity.slime.jump_small", "rope:mimicube", 1.0F, 1.1F));
+        l.add(new Cue(SLIME_SIP + 4, "minecraft:entity.generic.drink", "rope:mimicube", 0.9F, 1.5F));
+        for (int i = 0; i < 4; i++) l.add(new Cue(SLIME_OUT + 4 + i * 10, "minecraft:entity.slime.jump_small", "rope:mimicube", 0.9F, 1.1F));
+        l.add(new Cue(PHEW - 4, "minecraft:block.wooden_door.close", "doors", 0.9F, 0.8F));
+        // up to the waist in a chest; somebody very heavy tiptoeing off; a snore in the queue
+        for (int i = 0; i < 3; i++) l.add(new Cue(CHESTS + 4 + i * 22, i == 0 ? "minecraft:block.chest.open" : "minecraft:block.gravel.step", "rope:demonlord", 0.8F, 0.8F));
+        for (int i = 0; i < 4; i++) l.add(new Cue(CHESTS + 84 + i * 9, "minecraft:block.netherite_block.step", "rope:monstrosity", 0.8F, 0.6F));
+        l.add(new Cue(QUEUE + 6, "minecraft:entity.fox.sleep", "rope:naga", 1.0F, 0.6F));
+        l.add(new Cue(QUEUE + 78, "minecraft:entity.fox.sleep", "rope:naga", 1.0F, 0.6F));
+        for (int i = 0; i < 3; i++) l.add(new Cue(LAMP + 4 + i * 12, "minecraft:item.book.page_turn", "rope:helvar", 0.4F, 0.8F));
+        l.add(new Cue(LAMP_UP - 2, "minecraft:block.lantern.place", "wisp:BLUE", 0.9F, 1.3F));
+        // up over their heads; the mic: a thump and a breath of feedback; the card
         l.add(new Cue(WIDE4 + 8, "papon:finale.swoosh", "ghost", 0.7F, 0.9F));
-        l.add(new Cue(WIDE4 + 20, "papon:crowd.roar", "stage", 0.6F, 1.0F));
-        // the mic: a thump and a breath of feedback; the card
-        l.add(new Cue(ANN_OPEN - 10, "minecraft:block.note_block.bit", "stage", 0.25F, 2.0F));
+        l.add(new Cue(WIDE4 + 20, "papon:finale.cheer", "stage", 0.8F, 1.0F));
+        l.add(new Cue(ANN_ONE - 10, "minecraft:block.note_block.bit", "stage", 0.25F, 2.0F));
         l.add(new Cue(CARD4 + 8, "minecraft:item.book.page_turn", "ghost", 0.9F, 1.1F));
-        l.add(new Cue(ANN_ME + 4, "papon:crowd.roar", "stage", 0.4F, 1.1F));
-        // the house lights, breaker by breaker
+        l.add(new Cue(NAMED + 14, "papon:finale.cheer", "stage", 0.8F, 1.0F));
+        // the house lights, breaker by breaker; four small ones
         for (int i = 0; i < 4; i++) l.add(new Cue(DIM + i * 6, "minecraft:block.lever.click", "stage", 1.0F, 0.6F));
-        // each of them: the spot slams on, and what they come in with
-        for (int at : new int[]{IN_MEX, IN_ZERO, IN_BLIND, IN_MELVIN}) {
-            l.add(new Cue(at - 1, "minecraft:block.piston.extend", "stage", 0.8F, 0.6F));
-            l.add(new Cue(at + 5, "papon:crowd.roar", "stage", 0.9F, 1.05F));
-        }
+        for (int i = 0; i < 4; i++) l.add(new Cue(LIGHTS4 + i * 5, "minecraft:block.amethyst_block.chime", "stage", 1.0F, 1.0F + 0.15F * i));
+        // each of them: what they come in with
+        for (int at : new int[]{IN_MEX, IN_ZERO, IN_BLIND, IN_MELVIN}) l.add(new Cue(at + 5, "papon:finale.cheer", "stage", 0.9F, 1.0F));
         l.add(new Cue(IN_MEX, "papon:finale.thud", "stage", 1.0F, 1.1F));
         l.add(new Cue(IN_MEX, "minecraft:block.anvil.land", "stage", 0.35F, 1.8F));
         l.add(new Cue(IN_ZERO, "papon:finale.thud", "stage", 1.0F, 0.6F));
-        l.add(new Cue(IN_ZERO, "minecraft:entity.generic.explode", "stage", 0.35F, 0.7F));
-        l.add(new Cue(IN_ZERO + 26, "minecraft:block.note_block.bass", "stage", 1.0F, 0.5F));
+        for (int i = 0; i < 8; i++) l.add(new Cue(IN_ZERO + 14 + i * 6, "minecraft:block.note_block.bass", "stage", 0.8F, 0.5F));          // the same note, stuck
+        l.add(new Cue(SLAPPED, "minecraft:entity.player.attack.strong", "stage", 1.0F, 0.7F));
+        l.add(new Cue(SLAPPED + 4, "minecraft:block.note_block.bass", "stage", 1.0F, 0.75F));
+        l.add(new Cue(PRESENT + 30, "minecraft:block.stone.place", "stage", 0.9F, 0.8F));
         l.add(new Cue(IN_BLIND - 20, "minecraft:entity.player.attack.sweep", "stage", 0.8F, 0.6F));
         for (int i = 0; i < 9; i++) l.add(new Cue(IN_BLIND - 18 + i * 5, "minecraft:block.note_block.guitar", "stage", 0.8F, new float[]{1.0F, 1.19F, 1.33F, 1.5F, 1.78F, 2.0F, 1.78F, 1.5F, 2.0F}[i]));
-        l.add(new Cue(ANN_GO + 40, "papon:crowd.roar", "stage", 1.0F, 1.0F));
+        l.add(new Cue(SWORD, "minecraft:item.armor.equip_gold", "stage", 1.0F, 1.2F));
+        l.add(new Cue(SHING, "minecraft:item.trident.return", "stage", 1.0F, 1.6F));
+        l.add(new Cue(SHING, "minecraft:block.anvil.place", "stage", 0.5F, 2.0F));
+        l.add(new Cue(SHING + 20, "minecraft:item.armor.equip_leather", "stage", 1.0F, 1.0F));
+        l.add(new Cue(ZOMBIEBOW + 2, "minecraft:entity.zombie.ambient", "rope:franklin", 0.8F, 1.0F));
+        l.add(new Cue(ANN_GO + 44, "papon:finale.cheer_big", "stage", 0.9F, 1.0F));
+        l.add(new Cue(LEAVES + 14, "minecraft:entity.warden.nervous_close", "rope:warden", 1.0F, 1.0F));
+        l.add(new Cue(LEAVES + 24, "minecraft:item.armor.equip_leather", "rope:warden", 1.0F, 0.6F));
         for (int i = 0; i < 4; i++) l.add(new Cue(CLICKS + Math.round(i * CLICK_T), "minecraft:block.wooden_button.click_on", "stage", 1.0F, 1.6F));
-        // verse one: the table goes; a pen; the chicken
+        // the wheels, against its will; the table; the bowling
+        for (int i = 0; i < 4; i++) l.add(new Cue(ILIKE + 44 + i * 8, "minecraft:block.grindstone.use", "rope:chariot", 0.18F + 0.05F * i, 0.7F + 0.1F * i));
         l.add(new Cue(SLAM, "papon:finale.thud", "rope:enforcer", 1.0F, 0.8F));
-        l.add(new Cue(SLAM + 1, "minecraft:entity.zombie.attack_wooden_door", "rope:enforcer", 0.6F, 0.8F));
-        l.add(new Cue(CHICKEN, "minecraft:entity.chicken.hurt", "rope:chicken", 1.0F, 1.0F));
-        l.add(new Cue(CHICKEN + 26, "minecraft:entity.chicken.ambient", "rope:chicken", 1.0F, 1.2F));
-        // chorus one: wood, and his hand through it
-        for (int i = 0; i < 3; i++) l.add(new Cue(KNOCK + 4 + Math.round(i * CLICK_T / 2), "minecraft:block.wood.hit", "ghost", 1.0F, 0.8F));
-        l.add(new Cue(KNOCK + 36, "papon:finale.phase", "ghost", 0.7F, 1.0F));
-        l.add(new Cue(LIMBO + 34, "papon:finale.phase", "ghost", 0.5F, 0.8F));
+        l.add(new Cue(SLAM + 1, "minecraft:entity.zombie.break_wooden_door", "rope:enforcer", 0.6F, 0.8F));
+        for (int i = 0; i < 5; i++) l.add(new Cue(STRIKE - 24 + i * 5, "minecraft:entity.iron_golem.step", "rope:bowlder", 0.8F, 0.6F + 0.06F * i));
+        l.add(new Cue(STRIKE, "papon:finale.thud", "rope:bowlder", 1.0F, 1.2F));
+        for (int i = 0; i < 5; i++) l.add(new Cue(STRIKE + 1 + i * 2, "minecraft:block.bamboo_wood.break", "rope:bowlder", 0.8F, 0.8F + 0.12F * i));
+        for (int i = 0; i < 6; i++) l.add(new Cue(EYE4 + 4 + i * 5, "minecraft:block.glass.hit", "window", 0.7F, 1.3F + 0.08F * (i % 3)));
+        l.add(new Cue(EYE4 + 74, "minecraft:entity.generic.drink", "window", 1.0F, 0.5F));
+        l.add(new Cue(BUFFET4 + 70, "minecraft:entity.generic.eat", "rope:gorger", 0.7F, 0.7F));
+        l.add(new Cue(CHICKEN4 + 84, "minecraft:block.metal.step", "rope:sirok", 0.8F, 0.8F));
         // the bar: her pat goes through his hand; the clap that does not
         l.add(new Cue(PAT_HAND + 6, "papon:finale.phase", "ghost", 0.4F, 1.2F));
         l.add(new Cue(CLAP, "papon:finale.thud", "ghost", 0.9F, 0.9F));
@@ -665,27 +724,43 @@ public final class Ofrenda {
         // his glass pushed along to Ignis, and off he goes
         l.add(new Cue(HOLDDRINK + 3, "minecraft:block.glass.step", "ghost", 0.8F, 0.9F));
         l.add(new Cue(GOES + 2, "papon:finale.swoosh", "ghost", 0.5F, 1.0F));
-        // the blackout: the breaker, everything winding down, one groan from the whole room; the two of them
-        l.add(new Cue(POWEROFF - 1, "minecraft:block.iron_door.close", "lever", 1.0F, 0.6F));
-        l.add(new Cue(POWEROFF, "minecraft:block.beacon.deactivate", "stage", 1.0F, 0.7F));
-        l.add(new Cue(SCREECH, "minecraft:entity.ghast.scream", "lever", 0.7F, 0.6F));
-        l.add(new Cue(SCREECH, "minecraft:entity.lightning_bolt.thunder", "lever", 0.35F, 1.4F));
-        l.add(new Cue(SCREECH + 40, "papon:finale.crickets", "stage", 0.8F, 1.0F));
-        l.add(new Cue(SAG + 4, "minecraft:block.wool.fall", "lever", 1.0F, 0.6F));
-        for (int i = 0; CLAPPING + i * CLICK_T < RESUME - 4; i++) {
-            l.add(new Cue(CLAPPING + Math.round(i * CLICK_T), "papon:crowd.clap", "stage", Math.min(1F, 0.5F + 0.08F * i), 1.0F));
-            l.add(new Cue(CLAPPING + Math.round(i * CLICK_T), "minecraft:block.wood.hit", "stage", 1.0F, 0.9F));
-        }
-        l.add(new Cue(THROW, "minecraft:block.iron_door.open", "lever", 1.0F, 0.7F));
-        for (int i = 0; i < 4; i++) l.add(new Cue(THROW + 6 + i * 7, "minecraft:block.piston.extend", "stage", 0.7F, 0.6F + 0.1F * i));
-        l.add(new Cue(THROW + 6, "minecraft:block.beacon.activate", "stage", 0.8F, 1.0F));
-        l.add(new Cue(RESUME - 2, "papon:crowd.roar", "stage", 0.6F, 1.0F));
-        // the two of them on the fire and the fog; the hits the fire goes up on
+        // two poses and a verdict; the tail, the pole, everything winding down
+        l.add(new Cue(AURA, "minecraft:item.trident.riptide_1", "rope:knight", 0.7F, 0.8F));
+        l.add(new Cue(MINUS, "minecraft:block.note_block.didgeridoo", "rope:knight", 1.0F, 0.6F));
+        l.add(new Cue(DARK4 - 4, "papon:finale.swoosh", "window", 1.0F, 0.6F));
+        l.add(new Cue(DARK4 - 1, "minecraft:entity.zombie.break_wooden_door", "window", 1.0F, 0.6F));
+        l.add(new Cue(DARK4, "minecraft:entity.lightning_bolt.impact", "window", 0.7F, 1.4F));
+        l.add(new Cue(DARK4 + 1, "minecraft:block.beacon.deactivate", "stage", 1.0F, 0.7F));
+        l.add(new Cue(GREENLIT, "minecraft:block.amethyst_block.chime", "wisp:GREEN", 1.0F, 1.0F));
+        for (int i = 1; i < 4; i++) l.add(new Cue(LANTERNS - 24 + i * 7, "minecraft:block.amethyst_block.chime", "wisp:" + Wisps.W.values()[i], 0.9F, 1.0F + 0.15F * i));
+        l.add(new Cue(BURST4 - 3, "minecraft:block.beacon.activate", "stage", 0.8F, 1.0F));
+        l.add(new Cue(BURST4 + 2, "papon:finale.cheer", "stage", 0.9F, 1.0F));
+        l.add(new Cue(SCREAM4 + 8, "minecraft:entity.ghast.scream", "rope:obliterator", 0.6F, 0.6F));
+        l.add(new Cue(SCREAM4 + 8, "minecraft:entity.fox.screech", "rope:hider", 0.9F, 1.4F));
+        // the cork, the dust, the kobold
+        l.add(new Cue(CORK - 3, "minecraft:block.dispenser.launch", "rope:queen", 1.0F, 1.5F));
+        l.add(new Cue(CORK, "minecraft:block.sand.break", "rope:paimon", 1.0F, 0.7F));
+        l.add(new Cue(REFORM - 8, "minecraft:block.sand.place", "rope:paimon", 1.0F, 0.6F));
+        l.add(new Cue(SCYLLA4 + 2, "minecraft:entity.elder_guardian.ambient", "rope:leviathan", 0.5F, 0.6F));
+        // the ones from the start: a chime a card
+        for (int i = 0; i < 5; i++) l.add(new Cue(CARDS + i * CARD_T + 2, "minecraft:block.amethyst_block.chime", "stage", 0.7F, 0.8F + 0.1F * i));
+        l.add(new Cue(INFRONT + 40, "papon:finale.cheer_small", "stage", 0.8F, 1.0F));
+        l.add(new Cue(FOUND, "minecraft:entity.allay.item_given", "wisp:PURPLE", 1.0F, 1.6F));
+        // what everything was for
+        for (int i = 0; i < 4; i++) l.add(new Cue(WHEELS + i * 7, "minecraft:block.grindstone.use", "rope:chariot", 0.4F, 1.2F + 0.1F * i));
+        l.add(new Cue(HUG4 + 8, "minecraft:item.armor.equip_leather", "rope:wither", 1.0F, 0.6F));
+        l.add(new Cue(FULL + 6, "minecraft:block.chest.open", "rope:demonlord", 1.0F, 0.8F));
+        l.add(new Cue(PAID + 20, "minecraft:item.book.put", "rope:helvar", 1.0F, 0.8F));
+        l.add(new Cue(PAID + 28, "minecraft:block.lever.click", "rope:helvar", 0.8F, 1.4F));
+        l.add(new Cue(KEPT + 14, "minecraft:block.chest.close", "stage", 0.8F, 1.1F));
+        for (int i = 0; i < 5; i++) l.add(new Cue(JUNKTOO - 14 + i * 3, "minecraft:block.stone_button.click_on", "stage", 0.5F, 1.7F));
         for (int at : Show.BLASTS) l.add(new Cue(at, "minecraft:entity.firework_rocket.large_blast", "stage", 0.7F, 0.8F));
-        l.add(new Cue(LASTHIT + 6, "papon:crowd.roar", "stage", 1.0F, 1.0F));
-        l.add(new Cue(LASTHIT + 24, "papon:crowd.clap", "stage", 1.0F, 1.0F));
+        l.add(new Cue(LASTHIT + 4, "papon:finale.cheer_big", "stage", 1.0F, 1.0F));
+        // three, two, the four of them, the flash
+        for (int i = 0; i < 4; i++) l.add(new Cue(LENS + 4 + i * 3, "minecraft:entity.allay.item_given", "wisp:" + Wisps.W.values()[i], 0.9F, 1.6F + 0.08F * i));
         l.add(new Cue(FLASH4, "minecraft:entity.firework_rocket.twinkle", "stage", 1.0F, 1.6F));
         l.add(new Cue(FLASH4, "minecraft:block.dispenser.dispense", "stage", 1.0F, 1.6F));
+        Bubbles.cues(l);
     }
 
     /** How open the doors are (0..1): from the trumpeter stepping out until they shut behind the two of them. */
@@ -721,18 +796,19 @@ public final class Ofrenda {
             // spills out while the doors are open
             new Bed("papon:finale.outside", REVEAL - 40, null, t -> (0.7F - 0.25F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * (0.5F + 0.5F * duck(t)), t -> 1F),
             new Bed("papon:finale.inside", REVEAL - 40, null, t -> (0.02F + 0.5F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * duck(t), t -> 1F),
-            // Act IV: inside, the party all round us (under every line); it falls back round him at the bar while he is turned down
-            new Bed("papon:crowd.ambience", ROOM - 2, null, t -> 0.75F * window(t, ROOM - 2, ROOM, FADE_OUT, FADE_OUT + FADE_T) * hushed(t) * duck(t), t -> 1F),
-            new Bed("papon:crowd.chant", ROOM - 2, null, t -> 0.25F * window(t, ROOM - 2, ROOM + 20, SONG - 20, SONG) * hushed(t) * duck(t), t -> 1F),
-            // the show: the record in its two halves (the first runs down like a tape as the power goes), under anyone who speaks
-            new Bed("papon:music.impression.a", SONG, null, t -> window(t, SONG - 1, SONG, POWEROFF + 18, POWEROFF + 20) * under(t), t -> 1F),
-            new Bed("papon:music.impression.b", RESUME, null, t -> window(t, RESUME - 1, RESUME, FADE_OUT, FADE_OUT + FADE_T) * under(t), t -> 1F));
+            // Act IV, the user's recordings: a full room before a concert; the same room once it has begun; and after it
+            new Bed("papon:finale.hubbub", ROOM - 2, null, t -> 0.8F * window(t, ROOM - 2, ROOM, DIM + 10, DIM + 50) * hushed(t) * duck(t), t -> 1F),
+            new Bed("papon:finale.inside", DIM - 10, null, t -> 0.6F * window(t, DIM - 10, DIM + 30, LASTHIT + 30, LASTHIT + 90) * hushed(t) * duck(t), t -> 1F),
+            new Bed("papon:finale.after", LASTHIT + 20, null, t -> 0.8F * window(t, LASTHIT + 20, LASTHIT + 80, FADE_OUT, FADE_OUT + FADE_T) * (0.4F + 0.6F * duck(t)), t -> 1F),
+            // the show: the record, whole, in its two files, under anyone who speaks
+            new Bed("papon:music.impression.a", SONG, null, t -> window(t, SONG - 1, SONG, SPLIT_T, SPLIT_T + 1) * under(t), t -> 1F),
+            new Bed("papon:music.impression.b", SPLIT_T, null, t -> window(t, SPLIT_T - 1, SPLIT_T, FADE_OUT, FADE_OUT + FADE_T) * under(t), t -> 1F));
 
-    /** The room's noise: the card is read to a silence; down under the record; gone with the lights, and round the two of them. */
+    /** The room's noise: silence for the slime, the card and in the dark; down under the record. */
     public static float hushed(float t) {
-        float card = 1F - 0.9F * window(t, CARD4 + 10, CARD4 + 20, ANN_FOUR - 4, ANN_FOUR + 20), song = 1F - 0.75F * window(t, SONG - 4, SONG, POWEROFF, POWEROFF + 1) - 0.65F * window(t, RESUME - 4, RESUME, LASTHIT, LASTHIT + 10);
-        float dim = 1F - 0.5F * window(t, DIM, DIM + 20, SONG - 4, SONG), dark = 1F - 0.92F * window(t, POWEROFF + 10, POWEROFF + 22, CLAPPING, CLAPPING + 40);
-        return card * song * dim * dark;
+        float slime = 1F - 0.96F * window(t, SLIME_IN - 2, SLIME_IN + 4, PHEW, PHEW + 14), card = 1F - 0.9F * window(t, CARD4 + 10, CARD4 + 20, GROIDS - 4, GROIDS + 20);
+        float dim = 1F - 0.5F * window(t, DIM, DIM + 20, SONG - 4, SONG), song = 1F - 0.8F * window(t, SONG - 4, SONG, LASTHIT, LASTHIT + 10), dark = 1F - 0.8F * window(t, DARK4 + 10, DARK4 + 40, BURST4 - 10, BURST4);
+        return slime * card * dim * song * dark;
     }
 
     /** The record under a line in the room (never as far down as the rest: it is the show). */

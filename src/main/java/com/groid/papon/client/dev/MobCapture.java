@@ -1,5 +1,6 @@
 package com.groid.papon.client.dev;
 
+import com.groid.papon.finale.client.MobActs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -10,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
  * (2026-12-21, the user: "when you make the renders and simulations you need to include the actual mobs and mods they are from") the
  * finale's animatic drew every modded mob as a grey box. This records what the game actually draws for a mob: its renderer is run into a
  * recording buffer (whatever it is: vanilla parts, GeckoLib, Cataclysm's own models, layers and glows included), every vertex kept
- * (posed position, texture uv, colour) with the texture each render type binds, over an idle loop and a walk loop. The animatic
+ * (posed position, texture uv, colour) with the texture each render type binds, over an idle, a walk and what it does in the finale (finale/client/MobActs). The animatic
  * (tools/finale_animatic.py, tools/mob_meshes.py) draws those quads.
  *
  * <pre>
@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
 @Mod.EventBusSubscriber(modid = "papon", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MobCapture {
     private static final String LIST = System.getProperty("papon.mobcapture", "");
-    private static final int FRAMES = 20, STEP = 2;
+    private static final int STEP = 2;
     private static final Pattern TEXTURE = Pattern.compile("texture\\[Optional\\[([a-z0-9_.\\-]+:[a-z0-9_./\\-]+)\\]");
     private static int wait = 60;
     private static boolean done;
@@ -109,38 +109,66 @@ public final class MobCapture {
             le.yBodyRot = le.yBodyRotO = 0;
             le.yHeadRot = le.yHeadRotO = 0;
         }
-        if (en instanceof Mob m) m.setNoAi(true);
         Path dir = out.resolve(id.replace(":", "__"));
         Files.createDirectories(dir);
         EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
         Map<String, List<List<Layer>>> clips = new LinkedHashMap<>();
-        for (String clip : new String[]{"idle", "walk"}) {
+        // alive a while first: whatever it does on arriving is over
+        for (int i = 0; i < 80; i++) { MobActs.tick(en); face(en); if (i % 4 == 0) frame(d, en, id, "idle", i); }
+        Files.writeString(dir.resolve("can.txt"), MobActs.describe(en));
+        Map<String, MobActs.Clip> all = MobActs.all(id);
+        for (Map.Entry<String, MobActs.Clip> c : all.entrySet()) {
+            String clip = c.getKey();
+            MobActs.Clip k = c.getValue();
+            Double own = k.geo() == null ? null : MobActs.animations(en).get(k.geo());
+            if (k.geo() != null && own == null) { System.out.println("[mobcapture] " + id + " has no animation " + k.geo()); continue; }
+            int ticks = k.length() > 0 ? k.length() : (int) Math.round(own);
+            MobActs.act(en, id, clip, "" + en.tickCount);
             List<List<Layer>> frames = new ArrayList<>();
-            for (int f = 0; f < FRAMES; f++) {
-                en.tickCount = f * STEP + 100;
+            // (a change of clip is blended: a loop is recorded once it is in it)
+            int lead = k.loop() ? Math.max(20, k.geo() == null ? 20 : ticks) : 0;
+            for (int f = -lead; f < ticks; f++) {
                 if (en instanceof LivingEntity le) {
-                    if (clip.equals("walk")) {
-                        le.walkAnimation.setSpeed(0.9F);
-                        for (int k = 0; k < STEP; k++) le.walkAnimation.update(0.9F, 1F);
-                        en.setDeltaMovement(0, 0, 0.12);
-                    } else {
-                        le.walkAnimation.setSpeed(0F);
-                        en.setDeltaMovement(0, 0, 0);
-                    }
+                    le.walkAnimation.setSpeed(k.walk());
+                    le.walkAnimation.update(k.walk(), 1F);
                 }
-                Map<String, Layer> layers = new LinkedHashMap<>();
-                MultiBufferSource src = rt -> {
-                    String name = rt.toString();
-                    Layer l = layers.computeIfAbsent(name, k -> new Layer(kind(name), texture(name)));
-                    return new Recorder(l);
-                };
-                PoseStack pose = new PoseStack();
-                d.render(en, 0, 0, 0, 0F, 0F, pose, src, 0xF000F0);
-                frames.add(new ArrayList<>(layers.values()));
+                MobActs.tick(en);
+                MobActs.hold(en, id, clip, f + lead);
+                face(en);
+                if (en instanceof LivingEntity le && k.walk() == 0) le.walkAnimation.setSpeed(0F);
+                en.setDeltaMovement(0, 0, k.walk() > 0 ? 0.12 : 0);
+                if (Math.floorMod(f, STEP) == 0) { List<Layer> l = frame(d, en, id, clip, f + (k.loop() ? 0 : lead)); if (f >= 0) frames.add(l); }
             }
             clips.put(clip, frames);
         }
-        return write(mc, id, en, clips, dir);
+        return write(mc, id, en, clips, all, dir);
+    }
+
+    private static void face(Entity en) {
+        en.setYRot(0);
+        en.yRotO = 0;
+        en.setXRot(0);
+        en.xRotO = 0;
+        en.setPosRaw(en.getX(), en.getY(), en.getZ());
+        en.xo = en.xOld = en.getX();
+        en.yo = en.yOld = en.getY();
+        en.zo = en.zOld = en.getZ();
+        if (en instanceof LivingEntity le) {
+            le.yBodyRot = le.yBodyRotO = 0;
+            le.yHeadRot = le.yHeadRotO = 0;
+        }
+    }
+
+    private static List<Layer> frame(EntityRenderDispatcher d, Entity en, String id, String clip, float into) {
+        Map<String, Layer> layers = new LinkedHashMap<>();
+        MultiBufferSource src = rt -> {
+            String name = rt.toString();
+            Layer l = layers.computeIfAbsent(name, k -> new Layer(kind(name), texture(name)));
+            return new Recorder(l);
+        };
+        d.render(en, 0, 0, 0, 0F, 0F, new PoseStack(), MobActs.bent(src, en, id, clip, into), 0xF000F0);
+        MobActs.straighten(en);
+        return new ArrayList<>(layers.values());
     }
 
     private static String kind(String rt) {
@@ -153,9 +181,9 @@ public final class MobCapture {
         return m.find() ? new ResourceLocation(m.group(1)) : null;
     }
 
-    private static String write(Minecraft mc, String id, Entity en, Map<String, List<List<Layer>>> clips, Path dir) throws IOException {
+    private static String write(Minecraft mc, String id, Entity en, Map<String, List<List<Layer>>> clips, Map<String, MobActs.Clip> all, Path dir) throws IOException {
         StringBuilder js = new StringBuilder("{\"id\":\"").append(id).append("\",\"height\":").append(en.getBbHeight()).append(",\"width\":")
-                .append(en.getBbWidth()).append(",\"frames\":").append(FRAMES).append(",\"step\":").append(STEP).append(",\"clips\":{");
+                .append(en.getBbWidth()).append(",\"hold\":[").append(String.join(",", clips.keySet().stream().filter(k -> !all.get(k).loop()).map(k -> "\"" + k + "\"").toList())).append("]").append(",\"step\":").append(STEP).append(",\"clips\":{");
         int textures = 0, quads = 0;
         Map<ResourceLocation, String> saved = new LinkedHashMap<>();
         try (OutputStream o = Files.newOutputStream(dir.resolve("frames.bin")); DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(o))) {
@@ -194,7 +222,7 @@ public final class MobCapture {
         }
         js.append("}}");
         Files.writeString(dir.resolve("mesh.json"), js.toString());
-        return "OK " + quads / Math.max(1, FRAMES * clips.size()) + " quads a frame, " + saved.size() + " textures";
+        return "OK " + quads / Math.max(1, clips.values().stream().mapToInt(List::size).sum()) + " quads a frame, " + saved.size() + " textures, " + clips.keySet();
     }
 
     /** The texture's PNG next to the mesh (by the resource manager: dynamic textures that are not resources are left out). */

@@ -179,11 +179,12 @@ public final class OfrendaScript {
             case "venue" -> FinaleSet.VENUE_DOORS.add(0, 2, 8);
             case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
             case "doors" -> com.groid.papon.finale.Rope.HINGE_W.lerp(com.groid.papon.finale.Rope.HINGE_E, 0.5).add(0, 2, 0);
-            // the show's: over the front of the stage, and the breaker on its side wall
+            // the show's: over the front of the stage, and the street side window
             case "stage" -> new Vec3(13.5, FinaleSet.TOP + 4, 604);
-            case "lever" -> com.groid.papon.finale.Show.BREAKER.add(0, 1, 0);
+            case "window" -> new Vec3(25, FinaleSet.TOP + 3, 565);
             case "bandonly" -> com.groid.papon.finale.Room.DOOR_BAND.add(0, 1.5, 1);
-            default -> who.startsWith("rope:") ? LineCast.chest(who.substring(5), t) : OfrendaBlocking.chest(Mourner.valueOf(who), t);
+            default -> who.startsWith("wisp:") ? com.groid.papon.finale.Wisps.at(com.groid.papon.finale.Wisps.W.valueOf(who.substring(5)), t) : who.startsWith("player:") ? com.groid.papon.finale.Band.feet(com.groid.papon.finale.Band.P.valueOf(who.substring(7)), t).add(0, 1.6, 0)
+                    : who.startsWith("rope:") ? LineCast.chest(who.substring(5), t) : OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
     }
 
@@ -313,6 +314,7 @@ public final class OfrendaScript {
         float white = com.groid.papon.finale.Show.flash(time);        // the Harbinger's flash
         if (white > 0.004F) g.fill(0, 0, w, h, (int) (Math.min(1, white) * 255) << 24 | 0xFFFFFF);
         title(g, w, h, time);
+        FinaleBubbles.draw(g, w, h, time);
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
         float card = OfrendaCamera.card(time);

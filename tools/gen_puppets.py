@@ -9,7 +9,8 @@ in Minecraft's model space (y down, -z forward, 16 to a block, feet at y 24), co
 
   ignis         Cataclysm's Ignis, read out of its model class (build/finale/ignis/parts.json, tools' bytecode reading of 2026-12-21);
                 its picture stays Cataclysm's own, named here and never copied
-  cave_dweller  the Cave Dweller 1.6.4 (MIT): geometry converted from its Bedrock file, its picture copied (docs/THIRD_PARTY.md)
+  helvar, azazel, demon_lord   the bosses the show poses (2026-12-21): their mods' own Bedrock geometry (libs/), their pictures copied
+  hydra_head, hydra_neck, naga_head, naga_segment, wisp_<colour>, flamingo   from their model classes' boxes
 
   horn_sax, horn_trombone  the show's horn section (2026-12-21, the user: "there is a sax and trombone for the song"): the mariachi Papon
                 (geo/entity/mariachi, his own picture) without the band's instruments, and a tenor saxophone or a slide trombone built
@@ -17,7 +18,7 @@ in Minecraft's model space (y down, -z forward, 16 to a block, feet at y 24), co
 
   faces         the four players' skins with their own eyes, brows and mouths painted out (player_<skin>_bare.png): finale/Band moves them
 
-  python3.11 tools/gen_puppets.py [ignis,cave_dweller,horns,faces]
+  python3.11 tools/gen_puppets.py [names: every one below that has a function]
 """
 import json
 import math
@@ -81,67 +82,152 @@ def ignis():
     write('ignis', {'textures': ['cataclysm:textures/entity/ignis/ignis_idle_0.png'], 'parts': out})
 
 
-def cave_dweller():
-    base = os.path.join(ROOT, 'build/finale/cave/assets/cave_dweller')
-    g = json.load(open(base + '/geo/cave_dweller.geo.json'))['minecraft:geometry'][0]
+def picture(jar, inside, name):
+    """A picture out of one of the pack's jars (libs/), kept as our own copy: textures/entity/finale/<name>.png; its path."""
+    import glob
+    import zipfile
+    dst = os.path.join(ASSETS, 'textures/entity/finale', name + '.png')
+    with zipfile.ZipFile(sorted(glob.glob(os.path.join(ROOT, 'libs', jar + '-*.jar')))[-1]) as z, z.open(inside) as f, open(dst, 'wb') as o:
+        shutil.copyfileobj(f, o)
+    return 'papon:textures/entity/finale/%s.png' % name
+
+
+def geo(name, jar, inside, textures, drop=(), glow=()):
+    """A mob's own Bedrock geometry as a rig: model space is the file's with y turned down (x and the rotations as they are: GeckoLib
+    turns both, the game turns both back). {@code textures}: its picture and, drawn over it full bright, its glowing one."""
+    import glob
+    import zipfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from finale_animatic import cube_faces
+    with zipfile.ZipFile(sorted(glob.glob(os.path.join(ROOT, 'libs', jar + '-*.jar')))[-1]) as z:
+        g = json.loads(z.read(inside))['minecraft:geometry'][0]
     tw, th = g['description']['texture_width'], g['description']['texture_height']
-    names = [b['name'] for b in g['bones']]
-    out = []
+    by = {b['name']: b for b in g['bones']}
+    order, seen = [], set()
 
-    def conv(p, piv=(0, 24, 0)):
-        # Bedrock (y up, x mirrored) to model space (y down) -> from a pivot; the root's pivot is the model's own origin
-        return [-(p[0] - piv[0]), -(p[1] - piv[1]), p[2] - piv[2]]
+    def put(n):
+        if n in seen:
+            return
+        if by[n].get('parent') in by:
+            put(by[n]['parent'])
+        seen.add(n)
+        order.append(n)
 
-    def rot(r):
-        return [math.radians(r[0]), -math.radians(r[1]), -math.radians(r[2])]    # file space turned half round Z
-
-    def spin(v, r):
-        x, y, z = v
-        c, s = math.cos(r[0]), math.sin(r[0])
-        y, z = y * c - z * s, y * s + z * c
-        c, s = math.cos(r[1]), math.sin(r[1])
-        x, z = x * c + z * s, -x * s + z * c
-        c, s = math.cos(r[2]), math.sin(r[2])
-        return [x * c - y * s, x * s + y * c, z]
-
-    for b in g['bones']:
-        par = b.get('parent')
+    for n in by:
+        put(n)
+    out, names = [], []
+    for n in order:
+        b = by[n]
+        par = b.get('parent') if b.get('parent') in by else None
+        if n in drop or (par and par not in names):
+            continue
         piv = b.get('pivot', [0, 0, 0])
-        ppiv = next(x for x in g['bones'] if x['name'] == par).get('pivot', [0, 0, 0]) if par else [0, 24, 0]
+        pp = by[par].get('pivot', [0, 0, 0]) if par else [0, 24, 0]
         q = []
         for c in b.get('cubes', []):
-            inf = c.get('inflate', 0)
-            o, s = c['origin'], c['size']
-            lo, hi = [o[i] - inf for i in range(3)], [o[i] + s[i] + inf for i in range(3)]
-            x0, y0, z0 = lo
-            x1, y1, z1 = hi
-            # corners per face as Bedrock's per-face uv reads them: top left, top right, bottom right, bottom left from outside
-            F = {'north': (((x1, y1, z0), (x0, y1, z0), (x0, y0, z0), (x1, y0, z0)), (0, 0, -1)), 'south': (((x0, y1, z1), (x1, y1, z1), (x1, y0, z1), (x0, y0, z1)), (0, 0, 1)),
-                 'east': (((x0, y1, z0), (x0, y1, z1), (x0, y0, z1), (x0, y0, z0)), (-1, 0, 0)), 'west': (((x1, y1, z1), (x1, y1, z0), (x1, y0, z0), (x1, y0, z1)), (1, 0, 0)),
-                 'up': (((x1, y1, z1), (x0, y1, z1), (x0, y1, z0), (x1, y1, z0)), (0, 1, 0)), 'down': (((x1, y0, z0), (x0, y0, z0), (x0, y0, z1), (x1, y0, z1)), (0, -1, 0))}
-            for f, uv in c['uv'].items():
-                co, n = F[f]
-                (u, v), (us, vs) = uv['uv'], uv['uv_size']
-                uv4 = ((u, v), (u + us, v), (u + us, v + vs), (u, v + vs))
-                nn = [-n[0], -n[1], n[2]]
-                pts = []
-                for p in co:
-                    if c.get('rotation'):
-                        k = c.get('pivot', [0, 0, 0])
-                        r = rot(c['rotation'])
-                        w = spin([-(p[0] - k[0]), -(p[1] - k[1]), p[2] - k[2]], r)
-                        kk = conv(k, piv)
-                        pts.append([w[i] + kk[i] for i in range(3)])
-                    else:
-                        pts.append(conv(p, piv))
-                if c.get('rotation'):
-                    nn = spin(nn, rot(c['rotation']))
-                q.append([r4(x) for p in pts for x in p] + [r4(a / m) for t in uv4 for a, m in zip(t, (tw, th))] + [r4(x) for x in nn])
-        out.append({'name': b['name'], 'parent': names.index(par) if par else -1, 'pivot': [r4(v) for v in conv(piv, ppiv)],
-                    'rot': [r4(v) for v in rot(b.get('rotation') or (0, 0, 0))], 'tex': 0, 'quads': q})
-    dst = os.path.join(ASSETS, 'textures/entity/finale/cave_dweller.png')
-    shutil.copyfile(base + '/textures/entity/cave_dweller_texture.png', dst)
-    write('cave_dweller', {'textures': ['papon:textures/entity/finale/cave_dweller.png'], 'parts': out})
+            if 'uv' not in c:
+                continue
+            for p, uv in cube_faces(c):
+                uv = [uv[k] for k in (1, 0, 3, 2)]                    # cube_faces has every picture the other way round (checked against the capture)
+                w = [[v[0] - piv[0], -(v[1] - piv[1]), v[2] - piv[2]] for v in p]
+                e1, e2 = [w[1][i] - w[0][i] for i in range(3)], [w[3][i] - w[0][i] for i in range(3)]
+                nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]
+                ln = math.sqrt(sum(v * v for v in nn))
+                if ln < 1e-9:
+                    continue
+                q.append([r4(v) for k in w for v in k] + [r4(v) for k in uv for v in (k[0] / tw, k[1] / th)] + [r4(v / ln) for v in nn])
+        names.append(n)
+        r = b.get('rotation') or (0, 0, 0)
+        out.append({'name': n, 'parent': names.index(par) if par else -1, 'pivot': [r4(piv[0] - pp[0]), r4(-(piv[1] - pp[1])), r4(piv[2] - pp[2])],
+                    'rot': [r4(math.radians(v)) for v in r], 'tex': 0, 'quads': q})
+    if len(textures) > 1:                                             # what shines, over it: the same faces, only where that picture has any
+        from PIL import Image
+        im = Image.open(os.path.join(ASSETS, textures[1].split(':')[1])).convert('RGBA')
+        for p in [dict(p) for p in out]:
+            q = []
+            for f in p['quads']:
+                us, vs = [f[12 + 2 * i] * im.width for i in range(4)], [f[13 + 2 * i] * im.height for i in range(4)]
+                x0, x1, y0, y1 = int(max(0, min(us))), int(math.ceil(max(us))), int(max(0, min(vs))), int(math.ceil(max(vs)))
+                if x1 > x0 and y1 > y0 and im.crop((x0, y0, x1, y1)).getextrema()[3][1] > 60:
+                    q.append([r4(f[i] + 0.03 * f[20 + i % 3]) for i in range(12)] + f[12:])
+            if q:
+                out.append({'name': p['name'] + '~glow', 'parent': names.index(p['name']), 'pivot': [0, 0, 0], 'rot': [0, 0, 0], 'tex': 1, 'quads': q, 'glow': 1})
+    write(name, {'textures': textures, 'parts': out})
+
+
+def helvar():
+    t = 'assets/block_factorys_bosses/textures/entity/knight_boss'
+    geo('helvar', 'block_factorys_bosses', 'assets/block_factorys_bosses/geo/entity/knight_boss.geo.json',
+        [picture('block_factorys_bosses', t + '.png', 'helvar'), picture('block_factorys_bosses', t + '_emissive.png', 'helvar_glow')], ('root_skeleton2',))
+
+
+def azazel():
+    t = 'assets/netherman/textures/entity/azazel_human'
+    geo('azazel', 'netherman', 'assets/netherman/geo/azazel_human.geo.json', [picture('netherman', t + '.png', 'azazel'), picture('netherman', t + '_emissive.png', 'azazel_glow')])
+
+
+def demon_lord():
+    t = 'assets/realmrpg_demons/textures/entities/ancient_demon_lord'
+    geo('demon_lord', 'realmrpg_demons', 'assets/realmrpg_demons/geo/demon_lord.geo.json',
+        [picture('realmrpg_demons', t + '.png', 'demon_lord'), picture('realmrpg_demons', t + '_glow.png', 'demon_lord_glow')])
+
+
+def boxes(name, textures, tw, th, parts):
+    """A rig from plain boxes: (name, parent, pivot, [(uv, corner, size, grown, mirrored)], texture, glow)."""
+    out, names = [], []
+    for n, par, piv, bs, tex, glow in parts:
+        q = []
+        for b in bs:
+            q += box(b[1], b[2], b[0], tw, th, b[3] if len(b) > 3 else 0, len(b) > 4 and b[4])
+        names.append(n)
+        out.append({'name': n, 'parent': names.index(par) if par else -1, 'pivot': list(piv), 'rot': [0, 0, 0], 'tex': tex, 'quads': q, **({'glow': 1} if glow else {})})
+    write(name, {'textures': textures, 'parts': out})
+
+
+def hydra():
+    """The Twilight Forest's Hydra, the parts that are entities of their own (HydraHeadModel, HydraNeckModel): a head and its jaw, a length of neck."""
+    t = [picture('twilightforest', 'assets/twilightforest/textures/model/hydra4.png', 'hydra')]
+    boxes('hydra_head', t, 512, 256, [
+        ('head', None, (0, 0, 0), [((272, 0), (-16, -14, -32), (32, 24, 32)), ((272, 56), (-15, -2, -56), (30, 12, 24)), ((272, 132), (-15, 10, -20), (30, 8, 16)),
+                                   ((128, 200), (-2, -30, -12), (4, 24, 24)), ((272, 156), (-12, 10, -49), (2, 5, 2)), ((272, 156), (10, 10, -49), (2, 5, 2)),
+                                   ((280, 156), (-8, 9, -49), (16, 2, 2)), ((280, 160), (-10, 9, -45), (2, 2, 16)), ((280, 160), (8, 9, -45), (2, 2, 16))], 0, 0),
+        ('jaw', 'head', (0, 10, -20), [((272, 92), (-15, 0, -32), (30, 8, 32)), ((272, 156), (-10, -5, -29), (2, 5, 2)), ((272, 156), (8, -5, -29), (2, 5, 2)),
+                                       ((280, 156), (-8, -1, -29), (16, 2, 2)), ((280, 160), (-10, -1, -25), (2, 2, 16)), ((280, 160), (8, -1, -25), (2, 2, 16))], 0, 0),
+        ('frill', 'head', (0, 0, -14), [((272, 200), (-24, -40, 0), (48, 48, 4))], 0, 0)])
+    boxes('hydra_neck', t, 512, 256, [('neck', None, (0, 0, 0), [((128, 136), (-16, -16, -16), (32, 32, 32)), ((128, 200), (-2, -23, 0), (4, 24, 24))], 0, 0)])
+
+
+def naga():
+    for n, f in (('naga_head', 'nagahead_dazed'), ('naga_segment', 'nagasegment')):
+        boxes(n, [picture('twilightforest', 'assets/twilightforest/textures/model/%s.png' % f, n)], 64, 32, [('body', None, (0, 0, 0), [((0, 0), (-8, -12, -8), (16, 16, 16))], 0, 0)])
+
+
+WISPS = {'blue': '', 'green': '_green', 'red': '_red', 'purple': '_purple'}
+
+
+def wisps():
+    """Groid World's Wisp in the four players' colours (wisp/client/WispRenderer): body, mouth and tail; a body per face (open eyes, happy ^ ^,
+    half shut), its eyes lit over it; the scene shows one at a time."""
+    base = os.path.join(ROOT, '../GroidCinematics/GroidWorld/src/main/resources/assets/groidcinematics/textures/entity/wisp')
+    for c, suffix in WISPS.items():
+        t = []
+        for f in ('', '_happy', '_sad'):
+            for kind, src in (('', suffix + f), ('_glow', '_glow' + f)):
+                shutil.copyfile(base + src + '.png', os.path.join(ASSETS, 'textures/entity/finale/wisp_%s%s%s.png' % (c, f, kind)))
+                t.append('papon:textures/entity/finale/wisp_%s%s%s.png' % (c, f, kind))
+        body = [((0, 0), (-4, -4.5, -4), (8, 9, 8))]
+        parts = [('body', None, (0, 0, 0), [], 0, 0)]
+        for i, f in enumerate(('open', 'happy', 'shut')):
+            parts += [(f, 'body', (0, 0, 0), body, 2 * i, 0), (f + '_eyes', f, (0, 0, 0), [(body[0][0], body[0][1], body[0][2], 0.03)], 2 * i + 1, 1)]
+        parts += [('mouth', 'body', (0, 0, 0), [((0, 28), (-1, 1.5, -4.06), (2, 3, 1))], 0, 1), ('tail', 'body', (0, 4.5, 0), [((0, 17), (-4, 0, -4), (8, 3, 8))], 0, 0)]
+        boxes('wisp_' + c, t, 32, 32, parts)
+
+
+def flamingo():
+    """The Helium Flamingo (Artifacts, worn round the waist: BeltModel.createHeliumFlamingo)."""
+    boxes('flamingo', [picture('artifacts', 'assets/artifacts/textures/entity/wearable/helium_flamingo.png', 'flamingo')], 64, 64, [
+        ('body', None, (0, 0, 0), [((16, 36), (-1, 1, -14), (2, 3, 5)), ((0, 18), (4, 9, -7), (4, 4, 14)), ((0, 0), (-8, 9, -7), (4, 4, 14)), ((36, 0), (-4, 9, 3), (8, 4, 4)),
+                                   ((36, 8), (-4, 9, -7), (8, 4, 4)), ((0, 36), (-2, 1, -9), (4, 11, 4))], 0, 0)])
 
 
 # ------------------------------------------------------------------ the horn section
@@ -285,5 +371,5 @@ def faces():
 
 
 if __name__ == '__main__':
-    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'cave_dweller', 'horns', 'faces')):
+    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else ('ignis', 'helvar', 'azazel', 'demon_lord', 'hydra', 'naga', 'wisps', 'flamingo', 'horns', 'faces')):
         globals()[n]()

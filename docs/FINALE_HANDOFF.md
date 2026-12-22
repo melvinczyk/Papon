@@ -3,7 +3,77 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
-## 0. START HERE: the user watched Act IV (2026-12-21) and wants it reworked
+## 0. START HERE: Act IV, second version (2026-12-21, late)
+
+Act IV was rewritten and rebuilt from the user's 14 points (kept in §0b). Script: `docs/FINALE_ACT4.md` (*"We like all of these but make sure to make it good"*). **It has never been approved as a picture and
+never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270, 10 fps, with sound).
+
+### How we work now (the user, 2026-12-21: *"why does this take so long, we need to seriously revise how we do this... almost 2 hours for 1 view of the render"*)
+
+1. **Picture first.** A rough draft goes to the user as soon as it can be drawn, with its faults listed. No polishing rules or chasing the critic before they have seen it.
+2. **Only what changed.** `tools/finale_quick.sh lamp,greet` simulates and draws just those takes, with sound, to `build/finale/quick.mp4` (`STILLS=1` for eight stills; `8277 8465` for ticks). Send that, not the act.
+3. **Full checks last**: `tools/finale_sim.sh --self` and the critic once, on what they liked, before the clean render and before any run in game.
+4. Notes from the user go into one list, fixed together, then one new draft.
+5. Everything added is written here the same day.
+
+Only `finale_quick.sh` for one scene at a time: it writes into `build/finale`, so never while a render is reading it. A change that moves later beats (a new voice line, a constant in `Ofrenda`) needs one full
+`tools/finale_sim.sh` (`--no-critic` skips the slowest part; run it in the background).
+
+### What was added, file by file (`src/main/java/com/groid/papon/finale/`)
+
+| File | What it does now |
+|---|---|
+| `Ofrenda` | Act IV's clock from `ROOM` (tick 6782) to `END` (14897); every gag's beat is a named constant (`THEYALL`, `CHART`, `TAG`, `FARMED`, `YEAH1..3`, `SECS`, `BETTER`, `SLIME_IN`, `CHESTS`, `NETHERITE`, `QUEUE`, `ORDER`, `LAMP`, `GREET1`, `ANN_*`, `IN_*`, `SLAPPED`, `PRESENT`, `SWORD`, `SHING`, `FLAMINGO`, `ISAWIT`, `LEAVES`, `CLICKS`, `SONG`, `BOOTH4`, `FOOT`, `ILIKE`, `JUNK`, `WRESTLE4`, `BOWL4`, `STRIKE`, `BUFFET4`, `CHICKEN4`, `HOLA`, `DARK4`, `REMEMBER4`, `BURST4`, `PAIMON4`, `BESTPART`, `SCYLLA4`, `GHOSTS4`, `CARDS`, `ATSTART`, `INFRONT`, `CHORUS3`, `FOUND`, `TAP`, `BANGER4`, `WHEELS`, `HUG4`, `FULL`, `HI4`, `PAID4`, `LASTHIT`, `KEPT`, `JUNKTOO`, `SMILE4`, `FLASH4`, `WHERE4`). `beat(seconds)` puts one on the record. `WTALK` = one Wisp line |
+| `Wisps` | **New.** The four Wisps: `W.GREEN/PURPLE/RED/BLUE` = melvin/blindhustler/Zero/mex. `roam` (round the hall), `home` (over their player), `SEGS` via `go/still/fly` (where they go when), `emote` (Groid World's body language: spin, twirl, flip, nod, shake, hop, bounce, wiggle, look, scared, droop), faces `OPEN`, `HAPPY`, `SHUT` (the half-lidded one), the mouth blinking while the words last, `light` and `beam` (they are the show's lamps and the players' spotlights), the flamingo |
+| `Bubbles` | **New.** Every text line: who, when, its sound; colours, pop and fade. Text in `en_us.json` as `speech.papon.finale4.<id>` |
+| `Bosses` | **New.** Helvar, Azazel and the Demon Lord on their own rigs, posed by the clock (`helvar`, `azazel`, `lord`); `rig(name)` says who is posed by us (Ignis is in `Show`), `top` = where their head is |
+| `Ghosts` | **New.** DON (banana), ZEUS (powers up, nothing), FAST (runs through before his card), KIP (presses a button that is not there), SLAY (plain Steve): their skins see-through on the four's rig, `card(g)` = when |
+| `Room` | Rewritten: every mob's schedule is `by(t, new S(from, at, yaw, clip, since, look), ...)`; changes of place snap to the nearest camera cut within 14 ticks (`cut`), turns ease over 8. `walks` overlays a walk. No bouncing anywhere. The crowd is hidden per shot when it is at the lens, in the way, or where the cast stands (`inShot`, `clear`): no more `SIGHT` list |
+| `Show` | Song clock never stops (the blackout is Tremorzilla's tail). `dark(t)` = the blackout, `KEYS` = lamps over gags, `wisps(at, t)` = the Wisps' light, `title` = name cards and the ghosts' cards |
+| `Band` | Four different performers (stance, moves, jumps, who rests when), instruments follow their own part of the record; limbs turn on one hinge (`limb`), so a knee or elbow only opens and shuts. Hands travel **round** the shoulder (`round`), the sticks' way is smoothed (`stroke`), the count-in eases in from the wait |
+| `Horns` | The sax and trombone Papons: no bouncing, no clap |
+| `client/ShowCamera` | All of Act IV's takes. New helpers `on`, `wisp`, `wisps`, `ghostly`. New size `FULL` between `WIDE` and `MEDIUM` |
+| `client/OfrendaCamera` | `all()` (cached), `index(t)`, `nearest(t, reach)`, `lines(n)` (its sight lines, for the crowd), `shot(t)` |
+| `client/MobActs` | **New.** What a mob does: its mod's own named animation, or its idle with bones we turn. The same code plays in game (`LineCast`) and is recorded for the preview (`MobCapture`) |
+| `client/FinaleBubbles` | **New.** Draws the bubbles on the picture, kept inside it. Never run in game |
+| `client/OfrendaScript` | Sounds can come from `window`, `wisp:GREEN`, `player:MELVIN`; draws the bubbles |
+
+**Mob clips** (`S(..., "clip")`): enforcer `chart talk sad wrestle pat`; wither `talk sad up hug`; cloud golem `sad yeah hug`; minoshroom `sad yeah look hug`; zombie `stand bow`; monstrosity `lookdown sneak`; lich `talk
+wait`; snow queen `wait cork`; alpha yeti `wait`; kobold `stand cheer scream offended hold`; scylla `shh`; maledictus `headbang drink`; harbinger `laugh`; mutant zombie `laugh`; warden `listen leave`; tremorzilla
+`tail peek`; obliterator `peek scream`; roaring knight `play aura point`; troll `bowl roar`; bowlder `spin`; gorger `eat`; meature `bobble`; chariot `wheel shocked`; paimon `dust rise guard talk`; nehemoth `growl`.
+`"x"` = posed by us. In Act IV the Nehemoth is called `tallied` (Act III has its own `nehemoth`).
+
+**Tools and assets**
+- `gen_puppets.py`: rigs for the four Wisps (three faces and a glow each), flamingo (the Relics mod's own model), Helvar, Azazel, Demon Lord, the Naga and Hydra parts, the ghosts' skins.
+- `gen_finale_props.py` + `tools/finale_props/party`: height chart, BETTER sign, better sword, chair, Zero's chest (shut, open, full of chests), coat, end stone and lamp, fork, group candle, notebook, phone, power pole, roast, salad, straw, tally marks,
+  banana, the -1000 AURA sign.
+- `tools/finale_mobs.txt`, `MobCapture`, `mob_meshes.py`: mobs are now **ticked** while recorded; 135 of them, with Skarrier, Enemy Expansion, Opposing Force, Alex's Caves, Roaring, Groid World, the vanilla crowd, Gerbin, Makima and her
+  pillow. Shadow quads are left out. `sizes` rewrites `MobSizes`: **rerun it after every recording, then the simulator** (bodies change, and so do overlaps). Mobs we pose ourselves use their given size, not the recorded one.
+- `build.gradle`: the new jars for `./gradlew packLibs`.
+- `finale_animatic.py`: mobs' named clips, bubbles, the Wisps' light, pack mods' sounds out of `libs/*.jar` (kept in `build/finale/modsounds`), sounds from the window, a Wisp or a player.
+- `finale_quick.sh`: the quick look (above).
+- Real recordings (crickets, outside the venue, hubbub, concert crowd, cheers, after the concert) in `tools/src/finale/` (gitignored), cut by `gen_finale_sounds.py --real`, used in Acts I to IV.
+- Ghosts' skins from Mojang in `tools/src/skins/`.
+
+**Lines recorded** (Papon, `gen_boss_voice.py`): `finale_franklin`, `finale_groids`, `finale_ann_blind`, `finale_ann_melvin`, `finale_amateur`, `finale_start`, `finale_front`. (Bosses, `gen_cast_voice.py`): `enforcer_benchmark`, `enforcer_yeah`,
+`helvar_lamp`, `helvar_eight`, `azazel_like`, `paimon_pass`, `scylla_shh`, `maledictus_banger`. Nobody has listened to them yet, only measured them.
+
+**New rules in the simulator** (`OfrendaSimTest`): `joints` (no bone of a player's turns over 60 degrees in a tick), `bubbles` (whoever speaks is in the picture three quarters of the time), `TOGETHER` (who may stand touching). It cannot judge
+whether a joke lands or a mob looks alive: only the picture can.
+
+### Every shot of Act IV, by name and tick
+
+`wisps` 6912-6970, `theyall` 6970-7132, `chart` 7132-7216, `franklin` 7216-7392, `farmed` 7392-7444, `yeah1` 7444-7505, `yeah2` 7505-7540, `yeah3` 7540-7579, `secs` 7579-7639, `tally` 7639-7721, `better` 7721-7829, `laughing` 7829-7859, `silence` 7859-7885, `hop` 7885-7929, `sip` 7929-7957, `phew` 7957-8037, `chests` 8037-8161, `queue` 8161-8277, `lamp` 8277-8405, `greet` 8405-8465, `kobold` 8465-8589, `mic` 8589-8650, `ofcourse` 8650-8678, `flight` 8678-8762, `reason` 8762-8849, `card` 8849-8957, `groids` 8957-9075, `lights4` 9075-9149, `ann_mex` 9149-9257, `in_mex` 9257-9321, `eight` 9321-9438, `ann_zero` 9438-9577, `in_zero` 9577-9637, `slap` 9637-9679, `present` 9679-9741, `ann_blind` 9741-9891, `in_blind` 9891-9942, `sword` 9942-10062, `ann_melvin` 10062-10232, `in_melvin` 10232-10290, `zombiebow` 10290-10336, `isawit` 10336-10390, `noise` 10390-10469, `leaves` 10469-10521, `clicks` 10521-10577, `strings` 10577-10633, `riff` 10633-10685, `hit` 10685-10736, `booth` 10736-10826, `foot` 10826-10884, `ilike` 10884-10932, `wheels` 10932-10998, `junk1` 10998-11046, `junk2` 11046-11128, `junk3` 11128-11182, `wrestle` 11182-11246, `noted` 11246-11292, `troll` 11292-11329, `strike` 11329-11363, `again` 11363-11399, `window` 11399-11519, `chorus1` 11519-11586, `buffet` 11586-11693, `sirok` 11693-11801, `hola` 11801-11870, `taken` 11870-11920, `onedance` 11920-12041, `ignis` 12041-12093, `soulfire` 12093-12119, `changed` 12119-12163, `whystart` 12163-12251, `verse2` 12251-12277, `riff2` 12277-12308, `notable` 12308-12419, `laugh` 12419-12460, `clink` 12460-12503, `chorus2` 12503-12544, `bass2` 12544-12580, `holddrink` 12580-12651, `backup` 12651-12731, `solo` 12731-12758, `knight` 12758-12791, `aura` 12791-12863, `tail` 12863-12889, `greenlit` 12889-12963, `lanterns` 12963-13089, `bestnight` 13089-13181, `ready` 13181-13265, `burst` 13265-13303, `found` 13303-13337, `cork` 13337-13377, `none` 13377-13444, `bestpart` 13444-13548, `shh` 13548-13614, `cameback` 13614-13654, `card_don` 13654-13684, `card_zeus` 13684-13714, `card_fast` 13714-13744, `card_kip` 13744-13774, `card_slay` 13774-13804, `atstart` 13804-13866, `infront` 13866-13950, `foundit` 13950-13982, `surf` 13982-14015, `forme` 14015-14071, `banger` 14071-14113, `flatout` 14113-14150, `hug` 14150-14176, `full` 14176-14215, `hi` 14215-14254, `paid` 14254-14320, `lasthit` 14320-14384, `kept` 14384-14464, `junktoo` 14464-14548, `smile` 14548-14611, `lens` 14611-14897
+
+### Known faults and what is left
+
+- **The room is dark** in the party before the song: the Troll, the support group and the queue are hard to read. Lights up there first.
+- Emu and creeper have no recording (stand-ins). `kraken_tentacle` cannot be recorded (not needed).
+- Prop places and sizes seen only in the draft: table broken by the arm wrestle, straw at the window, fork, coat, pole, signs on backs.
+- Delete with the cut gags: `puppets/cave_dweller.json`, `cave_dweller.png` (check nothing else uses them). Act VII's cards for the two has-beens.
+- `./gradlew build` not run since the rewrite. In game: nothing of Acts II to IV has run; the set going dark, the photo and the bubbles are written, never seen.
+
+## 0b. The user's 14 points on the first Act IV (2026-12-21): all answered in the new script, kept as the brief
 
 **The new script is `docs/FINALE_ACT4.md`: approved with changes on 2026-12-21, being built.**
 Fourth draft, 2026-12-21: the Wisps all through it, many more short gags from the group's own chat (*"chill and happy and goofy"*); mobs without a voice get a text bubble and their own sound; the ghosts' skins are in `tools/src/skins/`.
@@ -120,7 +190,7 @@ joint-speed and bend-direction rule to `OfrendaSimTest`**: today it passes all t
 | I | The ofrenda: his ghost comes to his own memorial (FINALE.md §5) | Run in game, approved |
 | II | The road, in his ghost van (§6) | Simulator PASS, voiced; not run in game |
 | III | The line outside the venue (§7) | Simulator PASS, voiced; not run in game |
-| IV | **The show**: he greets the room, announces the four, the whole song as a music video, the bar with Ignis, the blackout (§9; takes in the old V and VI) | Simulator and critic PASS, voiced; **the user watched it and wants it reworked: §0**; never run in game |
+| IV | **The show**: he greets the room, announces the four, the whole song as a music video, the bar with Ignis, the blackout (§9; takes in the old V and VI) | Simulator and critic PASS, voiced; rebuilt after the user's 14 points: **§0**; rough draft with the user; never run in game |
 | VII | Dawn and the cards (§12) | Script only |
 
 **Act IV was rebuilt on 2026-12-21** when the user said the party made no sense before the band played (their words: FINALE.md §9).
@@ -224,7 +294,7 @@ the frames.
 
 ## 7. Next steps, in order
 
-1. **§0, all of it**, then a new video and the user's approval. Nothing below starts before that.
+1. **The user's notes on the draft (§0)**, scene by scene with `finale_quick.sh`, then the clean render and their approval. Nothing below starts before that.
 2. **Draw the show in game** :
    - written and compiling, never run: `client/PuppetRenderer` (the four, the horns, Ignis, the has-beens), the show's light on mobs and props
      (`LineCast.lit`: the shader colour between batches), the title cards and the flash (`OfrendaScript.hud`), the `stage` and `lever` cue places;

@@ -6,6 +6,7 @@ walk loop (FRAMES frames, STEP ticks apart). This loads them for finale_raster: 
 entity's own frame (feet at 0, facing yaw 0 = +Z, as the game draws it), placed by Mob.world(at, yaw, k).
 
     python3.11 tools/mob_meshes.py sheet out.png        every captured mob in a grid, named (check them by eye)
+    python3.11 tools/mob_meshes.py acts out.png         every named act of theirs (client/MobActs), at its middle
     python3.11 tools/mob_meshes.py sizes                every captured mob's drawn size -> finale/MobSizes.java (the simulator's bodies)
 """
 import json
@@ -60,6 +61,7 @@ class Mob:
         d = dirname(mob_id)
         m = json.load(open(os.path.join(d, 'mesh.json')))
         self.id, self.height, self.width, self.step = mob_id, m['height'], m['width'], m['step']
+        self.hold = set(m.get('hold', []))        # played once, then held on its last frame (client/MobActs.once)
         raw = np.fromfile(os.path.join(d, 'frames.bin'), '<f4').reshape(-1, 9)
         tids, imgs = {}, {}
         for name in m['textures']:
@@ -76,7 +78,7 @@ class Mob:
                 for L in layers:
                     v = raw[at:at + L['verts']]
                     at += L['verts']
-                    if L['texture'] not in tids or len(v) < 4 or len(v) % 4:
+                    if L['texture'] not in tids or L['texture'].endswith('misc_shadow.png') or len(v) < 4 or len(v) % 4:
                         continue
                     tid, w, h = tids[L['texture']]
                     q = v[:len(v) // 4 * 4].reshape(-1, 4, 9)
@@ -92,12 +94,14 @@ class Mob:
             self.clips[clip] = out
 
     def quads(self, clip, ticks):
-        """The frame nearest `ticks` into a loop of `clip` ('idle' or 'walk'). An idle's captured stretch is rarely its whole loop: played
+        """The frame nearest `ticks` into `clip` ('idle', 'walk', or one of client/MobActs' own: a loop, or held at its end). An idle's captured stretch is rarely its whole loop: played
         there and back, it never snaps (2026-12-21: Helvar dropped into a lunge and back up every two seconds), without the first frames,
         still on their way from the rest pose; the STANDING ones' idle is a fighting crouch or a heap of bones: their rest pose."""
         frames = self.clips.get(clip) or self.clips['idle']
-        if self.id in STANDING:
+        if self.id in STANDING and clip in ('idle', 'walk'):
             return frames[0]
+        if clip in self.hold:
+            return frames[min(max(0, int(round(ticks / self.step))), len(frames) - 1)]
         if clip == 'idle' and len(frames) > 6:
             n = len(frames) - 4
             k = int(round(ticks / self.step)) % (2 * n)
@@ -121,18 +125,21 @@ def shade(P):
     return light
 
 
-def sheet(out, cols=10, cell=220):
+def sheet(out, cols=10, cell=220, acts=False):
+    """Every captured mob in a grid; `acts`: every named act of theirs instead, at its middle."""
     ids = [l.strip() for l in open(os.path.join(os.path.dirname(__file__), 'finale_mobs.txt')) if l.strip() and not l.startswith('#')]
     ids = [i for i in ids if available(i)]
     atlas = R.Atlas()
-    mobs = [Mob(i, atlas) for i in ids]
+    mobs = [(Mob(i, atlas), 'idle') for i in ids]
+    if acts:
+        mobs = [(m, c) for m, _ in mobs for c in m.clips if c not in ('idle', 'walk')]
     atlas.bake()
     rows = (len(mobs) + cols - 1) // cols
     img = Image.new('RGB', (cols * cell, rows * (cell + 18)), (40, 42, 48))
     from PIL import ImageDraw
     dr = ImageDraw.Draw(img)
-    for n, mob in enumerate(mobs):
-        P, UV, T, C, M = mob.quads('idle', 0)
+    for n, (mob, clip) in enumerate(mobs):
+        P, UV, T, C, M = mob.clips[clip][len(mob.clips[clip]) // 2] if acts else mob.quads('idle', 0)
         if not len(P):
             continue
         lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
@@ -156,7 +163,7 @@ def sheet(out, cols=10, cell=220):
                 M.astype(np.int64), alpha, atlas.data, atlas.table, eye, r, u, f, (cell / 2) / math.tan(math.radians(fov / 2)), color, depth)
         x, y = n % cols * cell, n // cols * (cell + 18)
         img.paste(Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8)), (x, y))
-        dr.text((x + 3, y + cell + 2), mob.id.split(':')[1][:30], fill=(230, 230, 230))
+        dr.text((x + 3, y + cell + 2), (mob.id.split(':')[1] + ('' if clip == 'idle' else ' ' + clip))[:34], fill=(230, 230, 230))
     img.save(out)
     print('%d mobs -> %s' % (len(mobs), out))
 
@@ -217,5 +224,7 @@ def sizes():
 if __name__ == '__main__':
     if sys.argv[1] == 'sheet':
         sheet(sys.argv[2])
+    elif sys.argv[1] == 'acts':
+        sheet(sys.argv[2], acts=True)
     elif sys.argv[1] == 'sizes':
         sizes()

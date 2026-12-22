@@ -64,6 +64,7 @@ final class FinaleScene implements SimScene {
     static Take.Size size(OfrendaCamera.Size s) {
         return switch (s) {
             case WIDE -> Take.Size.WIDE;
+            case FULL -> Take.Size.FULL;
             case MEDIUM -> Take.Size.MEDIUM;
             case CLOSE -> Take.Size.CLOSE;
             case EXTREME -> Take.Size.EXTREME;

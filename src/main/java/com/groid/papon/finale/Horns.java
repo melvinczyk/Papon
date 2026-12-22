@@ -19,7 +19,7 @@ import static com.groid.papon.finale.Ofrenda.*;
  * member"): two of Papon's band, one with a tenor saxophone (the one who fetched him at the doors), one with a slide trombone
  * (puppets/horn_sax, horn_trombone: tools/gen_puppets.py). They play what the record's horns play ({@link Beat#LINES}, {@link Beat#HORN}): up
  * on their lips a breath before each line, the cheeks blown out as loud as it is, the slide in a new place on every note, the horn thrown up
- * on the hard ones; between the lines they are the band's biggest fans.
+ * on the hard ones; between the lines the horn is down and they listen (nobody bounces to the beat: the user, 2026-12-21).
  */
 public final class Horns {
     private Horns() {}
@@ -41,7 +41,7 @@ public final class Horns {
     /** The horn on his lips: up half a second before a line of the record's, down once it is over. */
     private static double up(float t) {
         if (t >= LASTHIT - 8) return smooth(ramp(t, LASTHIT - 8, LASTHIT)) * (1 - smooth(ramp(t, LASTHIT + 34, LASTHIT + 46)));
-        if (!Show.playing(t)) return t > SONG ? 1 - smooth(ramp(t, POWEROFF + 10, POWEROFF + 24)) : 0;
+        if (!Show.playing(t)) return 0;
         double s = Show.sec(t), k = 0;
         for (double[] l : Beat.LINES) k = Math.max(k, win(s, l[0] - 0.5, l[0] - 0.12, l[1] + 0.15, l[1] + 0.55));
         return k;
@@ -70,20 +70,19 @@ public final class Horns {
         Rope.Act a = Rope.who(who).act(t);
         if (!a.shown() || !a.anim().equals("horn")) return;
         boolean on = Show.playing(t);
-        double s = Show.sec(t), c = on ? Beat.count(s) : 0, up = up(t), rest = 1 - up, side = bone ? -1 : 1;
-        float p = on ? Beat.pulse(s) : 0, blow = (float) (blow(t) * up), hit = on ? Beat.ring(Beat.HORN, s, 0.22) * blow : 0;
-        double hard = on ? Band.heat(s) : 0, sway = on ? Math.sin(Math.PI * c / 2) : 0, step = on ? Math.sin(Math.PI * c) : 0;
+        double s = Show.sec(t), up = up(t), rest = 1 - up, side = bone ? -1 : 1;
+        float p = 0, blow = (float) (blow(t) * up), hit = on ? Beat.ring(Beat.HORN, s, 0.22) * blow : 0;
+        double hard = on ? Band.heat(s) : 0, sway = Math.sin(t * 0.043 + side) * 0.8, step = Math.sin(t * 0.029 + 1.7 * side) * 0.6;
         // on the last hit, and holding it: the horns to the roof
         double roof = win(t, LASTHIT - 4, LASTHIT + 2, LASTHIT + 34, LASTHIT + 48), idle = Math.sin(t * 0.09 + side);
-        // off the horn in the loud parts he is a fan: a fist going on every beat
-        double fan = rest * smooth((hard - 0.55) * 4), clap = t >= CLAPPING && t < RESUME ? 1 : 0;
+        double fan = rest * 0.0, clap = 0;
         Map<String, Matrix4f> pose = new HashMap<>();
-        // the knees go on the beat, both together: he drops into it and leans back out of it
-        pose.put("root", new Matrix4f().translate(0, (float) (0.5 * p * hard * up - (0.9 + 1.3 * fan) * Math.abs(step) * hard), 0));
-        pose.put("torso", turn(-5 * up + 9 * p * hard - 10 * hit - 13 * roof + 3 * rest + 1.2 * idle, 16 * sway * (0.4 + 0.6 * up) * side, 6 * step * hard));
-        pose.put("body", turn(-3 * hit + 5 * p * hard, 5 * sway * side, 0));
-        pose.put("leg_r", turn(-16 * Math.max(0, step) * hard, 0, 3));
-        pose.put("leg_l", turn(-16 * Math.max(0, -step) * hard, 0, -3));
+        // his weight over from one leg to the other, as he likes; leaned back into the long notes
+        pose.put("root", new Matrix4f().translate(0, (float) (-0.35 * hit), 0));
+        pose.put("torso", turn(-5 * up - 5 * hit - 13 * roof + 3 * rest + 1.2 * idle, 16 * sway * (0.4 + 0.6 * up) * side, 3.5 * step));
+        pose.put("body", turn(-2 * hit, 4 * sway * side, 0));
+        pose.put("leg_r", turn(-6 * Math.max(0, step), 0, 3));
+        pose.put("leg_l", turn(-6 * Math.max(0, -step), 0, -3));
         // the horn, turned about his lips (+ tips it down); lowered between the lines
         Matrix4f horn;
         if (bone) horn = new Matrix4f().translate((float) (-1.5 * rest), (float) (2.2 * rest), (float) (-0.6 * rest)).rotateY(rad(9 * sway * up - 14 * rest)).rotateX(rad(-7 + 6 * sway * up - 13 * hit - 26 * roof + 30 * rest)).rotateZ(rad(6 * step * up)).scale(0.9F);

@@ -669,21 +669,22 @@ LINES = {
     'finale_holddrink': ("Hold my drink.", 'scheming'),
     # the show (2026-12-21, the user: he "greets people and stuff", then he announces the band: "these were the 4 main players in the whole game")
     'finale_greet1': ("Buenas noches! Please, do not get up!", 'greeting'),
-    'finale_greet2': ("Helvar! Enforcer! Still fighting. Beautiful.", 'greeting'),
     'finale_greet3': ("And YOU! ...I have no idea who you are. Thank you for coming!", 'greeting'),
-    'finale_ann_open': ("Ladies! Gentlemen! Things with too many heads!", 'ringmaster'),
     'finale_ann_one': ("You all came back from the dead tonight... for ONE reason.", 'teasing'),
     'finale_ann_not': ("...It is not me?", 'crushed'),
-    'finale_ann_four': ("FOUR of them! They came into this world with NOTHING. And they beat every single one of you!", 'ringmaster'),
-    'finale_ann_me': ("They even beat ME. ...Once.", 'grudging'),
     'finale_ann_mex': ("On the drums! Lives in a basement, hits like a truck... MYSTERIOUS MEX!", 'ringmaster'),
     'finale_ann_zero': ("On the bass! A thousand chests, and not ONE house... ZERO BARBECUE!", 'ringmaster'),
-    'finale_ann_blind': ("On lead guitar! Still looking for a better sword... BLIND HUSTLER!", 'ringmaster'),
-    'finale_ann_melvin': ("And on the microphone! The one who MADE this world... MELVIN!", 'ringmaster'),
+    'finale_ann_blind': ("On lead guitar! He has died FOUR HUNDRED times... and he is STILL looking for a better sword... BLIND HUSTLER!", 'ringmaster'),
+    'finale_ann_melvin': ("And on the microphone! He has beaten the Wither TWENTY-ONE times! And ONE time, he lost... to a ZOMBIE... MELVIN!", 'ringmaster'),
     'finale_ann_go': ("The ones who beat EVERYTHING! Make some NOISE!", 'ringmaster'),
-    'finale_clap': ("No power? No PROBLEM! Everybody... CLAP!", 'ringmaster'),
     'finale_backup': ("Every star needs a backup singer.", 'smug'),
     'finale_forme': ("...For me?", 'touched'),
+    # the second Act IV (2026-12-21, docs/FINALE_ACT4.md §6)
+    'finale_franklin': ("Father Franklin the Ninja, with Franklin's Giant Slaying Zircon... ...Franklin! Welcome!", 'greeting'),
+    'finale_groids': ("Ladies and gentlemen... and other things with too many heads... THE GROIDS!", 'ringmaster'),
+    'finale_amateur': ("Amateur.", 'smug'),
+    'finale_start': ("You were here at the START?", 'touched'),
+    'finale_front': ("Then you are in the FRONT, amigos!", 'greeting'),
 }
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}

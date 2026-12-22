@@ -449,19 +449,17 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
         // Act IV, the show (Room)
         G_CLIP.put(Ofrenda.ROOM + 2, "g_love").put(Ofrenda.ROADIE + 4, "g_huh")
-                .put(Ofrenda.GREET1 - 4, "g_greet").put(Ofrenda.GREET2 - 34, "g_vip").put(Ofrenda.GREET2 - 4, "g_told").put(Ofrenda.GREET3 - 30, "g_vip").put(Ofrenda.GREET3 - 4, "g_little")
+                .put(Ofrenda.TAG - 4, "g_huh").put(Ofrenda.FRANKLIN + 104, "g_little").put(Ofrenda.GREET1 - 14, "g_greet").put(Ofrenda.GREET3 - 24, "g_vip").put(Ofrenda.GREET3 - 4, "g_little")
                 .put(Ofrenda.MICCALL + 6, "g_perk").put(Ofrenda.HAPPY, "g_love").put(Ofrenda.WIDE4, "g_vip")
-                .put(Ofrenda.ANN_OPEN - 6, "g_ring").put(Ofrenda.ANN_ONE - 2, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.ANN_NOT + 22, "g_card")
-                .put(Ofrenda.ANN_FOUR - 4, "g_ring").put(Ofrenda.ANN_ME - 4, "g_told")
+                .put(Ofrenda.ANN_ONE - 6, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.ANN_NOT + 22, "g_card").put(Ofrenda.GROIDS - 8, "g_ring")
                 .put(Ofrenda.DIM + 4, "g_vip").put(Ofrenda.ANN_MEX - 4, "g_mc").put(Ofrenda.IN_MEX - 4, "g_fling").put(Ofrenda.ANN_ZERO - 4, "g_mc").put(Ofrenda.IN_ZERO - 4, "g_fling")
                 .put(Ofrenda.ANN_BLIND - 4, "g_mc").put(Ofrenda.IN_BLIND - 4, "g_fling").put(Ofrenda.ANN_MELVIN - 4, "g_mc").put(Ofrenda.IN_MELVIN - 4, "g_fling").put(Ofrenda.ANN_GO - 4, "g_ring")
-                .put(Ofrenda.KNOCK - 24, "g_knock").put(Ofrenda.LIMBO - 10, "g_limbo").put(Ofrenda.LIMBO + 52, "g_tada")
                 .put(Ofrenda.HOLA - 22, "g_bar").put(Ofrenda.HOLA - 4, "g_hola").put(Ofrenda.PAT_HAND, "g_patted").put(Ofrenda.TAKEN + 8, "g_bar").put(Ofrenda.SLUMP, "g_fold")
                 .put(Ofrenda.CLAP, "g_jolt").put(Ofrenda.DRINKS, "g_reach").put(Ofrenda.SOULFIRE, "g_amazed").put(Ofrenda.WHYSTART - 4, "g_grin")
                 .put(Ofrenda.NOTABLE - 24, "g_notable").put(Ofrenda.CLINK - 30, "g_clink").put(Ofrenda.HOLDDRINK - 4, "g_holddrink").put(Ofrenda.GOES, "g_vip")
-                .put(Ofrenda.beat(102.9), "g_backup").put(Ofrenda.POWEROFF + 6, "g_listen").put(Ofrenda.CLAPNOW - 6, "g_ring").put(Ofrenda.CLAPPING - 4, "g_clap")
-                .put(Ofrenda.RESUME, "g_backup").put(Ofrenda.TAP - 40, "g_clap").put(Ofrenda.TAP, "g_huh").put(Ofrenda.FORME - 4, "g_little").put(Ofrenda.DANCE4, "g_salsa")
-                .put(Ofrenda.LASTHIT, "g_cheer").put(Ofrenda.FLASH4, "g_photobomb");
+                .put(Ofrenda.beat(102.9), "g_backup").put(Ofrenda.KNIGHT + 8, "g_huh").put(Ofrenda.POSE4 - 2, "g_tada").put(Ofrenda.TAIL4 + 4, "g_backup")
+                .put(Ofrenda.DARK4 + 12, "g_listen").put(Ofrenda.ATSTART - 6, "g_huh").put(Ofrenda.INFRONT - 2, "g_ring").put(Ofrenda.TAP - 6, "g_listen").put(Ofrenda.TAP + 2, "g_huh").put(Ofrenda.FORME - 2, "g_little")
+                .put(Ofrenda.FORME + 26, "g_salsa").put(Ofrenda.LASTHIT, "g_cheer").put(Ofrenda.SQUEEZE - 2, "g_photobomb");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */

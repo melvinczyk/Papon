@@ -66,8 +66,8 @@ public final class OfrendaFx {
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
         if (t >= ROAD - 40) road(q, g, t, eye);
-        if (t >= SOULFIRE - 2 && t < POWEROFF) drinks(q, g, t, eye);
-        if (t >= DIM - 2 && t < END) show(q, g, t, eye);
+        if (t >= SOULFIRE - 2 && t < TAIL4) drinks(q, g, t, eye);
+        if (t >= WISPS - 4 && t < END) show(q, g, t, eye);
         return new Frame(q, g);
     }
 
@@ -105,20 +105,28 @@ public final class OfrendaFx {
     // ------------------------------------------------------------------ Act IV, the show
 
     private static final double FLOOR = FinaleSet.TOP;
-    private static final float[] SPOTLIGHT = {1.0F, 0.95F, 0.82F}, FIRE = {1.0F, 0.55F, 0.16F}, FIRE_CORE = {1.0F, 0.9F, 0.55F}, MIST = {0.55F, 0.6F, 0.75F};
+    private static final float[] SPOTLIGHT = {1.0F, 0.95F, 0.82F}, FIRE = {1.0F, 0.55F, 0.16F}, FIRE_CORE = {1.0F, 0.9F, 0.55F}, DUST = {0.62F, 0.5F, 0.34F};
     private static final float[][] CONFETTI = {{0.95F, 0.25F, 0.2F}, {0.2F, 0.75F, 0.35F}, {0.98F, 0.95F, 0.9F}, {1.0F, 0.75F, 0.15F}, {0.75F, 0.35F, 0.95F}};
 
-    /** The players' spots, the lamps' beams off the truss, the fire along the lip of the stage on the hits, the fog the two of them work, what
-     *  each player comes in with, the confetti of the last hit. */
+    /** The four Wisps' glow and the light each throws down on its player, the lamps' beams off the truss, the fire along the lip of the stage on the hits, what each player comes in with, Paimon's dust, the sparks off
+     *  the pole, the confetti of the last hit. */
     private static void show(List<float[]> q, List<float[]> g, float t, Vec3 eye) {
-        for (Band.P p : Band.P.values()) {
-            float k = Show.spot(p, t);
+        for (Wisps.W w : Wisps.W.values()) {
+            float l = Wisps.light(w, t), k = Wisps.beam(w, t);
+            if (l <= 0) continue;
+            Vec3 at = Wisps.at(w, t);
+            boolean lens = at.distanceTo(eye) < 3;
+            if (!lens) { g.add(glow(at, 0.75F + 0.5F * l, w.rgb, 0.2F + 0.32F * l)); g.add(glow(at, 2.4F * l, w.rgb, 0.16F * l)); }
             if (k <= 0.02F) continue;
-            Vec3 at = Band.shown(p, t) ? Band.feet(p, t) : p == Band.P.MEX ? Band.KIT : p == Band.P.ZERO ? new Vec3(8.4, FLOOR + 2, 603.4) : null;
-            if (at == null) continue;
-            double floor = FLOOR + (p == Band.P.MEX ? 3 : 2);
-            spot(q, g, new Vec3(at.x, floor, at.z), k, eye);
+            Band.P p = w.player();
+            Vec3 to = Band.shown(p, t) ? Band.feet(p, t) : p == Band.P.MEX ? Band.KIT : null;
+            if (to == null) continue;
+            to = new Vec3(to.x, FLOOR + (p == Band.P.MEX ? 3 : 2), to.z);
+            Vec3 d = to.subtract(at);
+            beam(q, at, d.normalize(), d.length(), 0.1, 1.25, w.rgb, 0.2F * k * Math.min(1, 0.45F + l), eye);
+            pool(q, to.add(0, 0.03, 0), 1.35, w.rgb, 0.24F * k);
         }
+        if (t < DIM - 2) return;
         // his own, at the side, while he calls them on
         if (t >= DIM + 12 && t < SONG - 20) {
             Vec3 h = OfrendaBlocking.ghost(t).at();
@@ -133,7 +141,7 @@ public final class OfrendaFx {
             pool(q, new Vec3(to.x, to.y + 0.03, to.z), 1.4, c, 0.2F * lamps);
         }
         // the banner's and the footlights' warmth breathing with the song
-        if (Show.playing(t)) for (int i = 0; i < 10; i++) g.add(glow(new Vec3(-0.5 + i * 3, FLOOR + 2.1, 600.1), 0.8F, SPOTLIGHT, 0.1F + 0.2F * Beat.pulse(Show.sec(t))));
+        if (Show.playing(t) && !Show.dark(t)) for (int i = 0; i < 10; i++) g.add(glow(new Vec3(-0.5 + i * 3, FLOOR + 2.1, 600.1), 0.8F, SPOTLIGHT, 0.2F));
         // the way they come in: the floor thrown up round the drums, the stage's dust under Zero, sparks off Blind's knees
         puffs(g, t - IN_MEX, Band.KIT, 1.9, 1);
         puffs(g, t - IN_ZERO, new Vec3(8.4, FLOOR + 2, 603.4), 1.6, 2);
@@ -150,27 +158,22 @@ public final class OfrendaFx {
             if (d < 0 || d > 26) continue;
             for (int i = 0; i < 6; i++) flame(q, g, new Vec3(1.5 + i * 4.8, FLOOR + 2, 600.35), d - (i % 2) * 2, i, eye);
         }
-        // the fog, from their corner, once it is theirs
-        if (t >= PYRO - 40) {
-            float in = ramp(t, PYRO - 40, PYRO + 30) * (1 - ramp(t, SMILE4 - 20, SMILE4));
-            for (int i = 0; i < 26; i++) {
-                double u = ((t * 0.004 + rnd(i, 51)) % 1 + 1) % 1, x = 28 - 27 * u;
-                g.add(glow(new Vec3(x, FLOOR + 2.25 + 0.2 * Math.sin(i + t * 0.03), 601.2 + 7.5 * rnd(i, 52)), 1.5F, MIST, 0.12F * in * (float) Math.sin(Math.PI * u)));
-            }
+        // the dust he goes to, and gathers up out of
+        float dust = t - CORK, back = REFORM + 4 - t;
+        if (dust >= 0 && back > 0) for (int i = 0; i < 34; i++) {
+            double a = rnd(i, 61) * Math.PI * 2, out = 1.3 * Math.min(1, Math.min(dust, back) / 12.0) * rnd(i, 62), up = 2.4 * rnd(i, 63) * Math.max(0.12, 1 - Math.min(dust, back) / 16.0);
+            g.add(glow(new Vec3(25.5 + Math.cos(a) * out, FLOOR + 0.12 + up, 587.7 + Math.sin(a) * out), 0.42F, DUST, 0.3F));
         }
-        // little lights held up in the dark, all over the hall, swaying (from the clap until the song comes back up)
-        float up = ramp(t, CLAPNOW + 30, CLAPPING + 60) * (1 - ramp(t, Ofrenda.at(133.4), Ofrenda.at(134.41)));
-        if (up > 0) for (int i = 0; i < 90; i++) {
-            double sway = Math.sin(t * 0.06 + rnd(i, 71)) * 0.22;
-            Vec3 p = new Vec3(-9 + 45 * rnd(i, 72) + sway, FLOOR + 2.5 + 0.8 * rnd(i, 73) + 0.05 * Math.sin(t * 0.11 + i), 575 + 23 * rnd(i, 74));
-            float on = Math.min(1, up * 3 - 2 * rnd(i, 75));
-            if (on <= 0) continue;
-            float[] c = i % 3 == 0 ? SOUL : FIRE_CORE;
-            g.add(glow(p, 0.42F, c, 0.4F * on));
-            g.add(glow(p, 0.1F, c, on));
+        // the line down: sparks off the pole
+        float zap = t - DARK4;
+        if (zap >= 0 && zap < 24) for (int i = 0; i < 46; i++) {
+            float d = zap - rnd(i, 81) * 8;
+            if (d < 0 || d > 14) continue;
+            double a = rnd(i, 82) * Math.PI * 2, v = 0.12 + 0.22 * rnd(i, 83);
+            g.add(glow(new Vec3(33 + Math.cos(a) * v * d, FLOOR + 9.6 + 0.2 * d * rnd(i, 84) - 0.022 * d * d, 527 + Math.sin(a) * v * d), 0.5F, i % 3 == 0 ? PALE : SOUL, 1 - d / 14));
         }
         // confetti: the drop after the dark, and the end
-        confetti(q, t - Ofrenda.at(134.41), 0.7F);
+        confetti(q, t - BURST4, 0.7F);
         confetti(q, t - Ofrenda.at(167.6), 0.8F);
         confetti(q, t - LASTHIT, 1F);
     }

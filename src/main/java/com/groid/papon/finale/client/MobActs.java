@@ -1,0 +1,459 @@
+package com.groid.papon.finale.client;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.minecraftforge.registries.ForgeRegistries;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.core.animation.Animation;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.RenderUtils;
+
+import javax.annotation.Nullable;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What the pack's mobs do at the party (2026-12-21, the user: the mobs "are static"): the same code acts them in the game ({@link LineCast})
+ * and records them for the animatic (client/dev/MobCapture), so what is approved is what plays. A mob is ticked as if it lived (NoAI: most
+ * mods start their idle there), and does a {@link Clip}: one of its mod's own named animations (GeckoLib's by name, vanilla's by the
+ * AnimationState field), or its ordinary idle with some of its bones turned by us ({@link Bend}).
+ */
+public final class MobActs {
+    private MobActs() {}
+
+    /** A bone's turn by the ticks into the clip, degrees, on top of what its own animation gives it. */
+    public record Bend(String bone, float rx, float ry, float rz, Curve k) {}
+
+    @FunctionalInterface
+    public interface Curve { float at(float ticks); }
+
+    /**
+     * {@code geo}: a GeckoLib animation's name; {@code state}: an AnimationState field; both null: its own idle. {@code length} ticks (0: the
+     * animation's own); played round and round, or once and held.
+     */
+    public record Clip(@Nullable String geo, @Nullable String state, List<Bend> bends, int length, boolean loop, float walk) {}
+
+    /** What each does besides "idle" and "walk": by its id, by the clip's name in the blocking. */
+    public static final Map<String, Map<String, Clip>> CLIPS = new HashMap<>();
+
+    // ------------------------------------------------------------------ who does what (docs/FINALE_ACT4.md)
+
+    /** There by {@code a}..{@code b}, eased, and stays. */
+    private static Curve to(float a, float b) { return t -> { float u = Mth.clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; }
+
+    /** There by {@code b}, back between {@code c} and {@code d}. */
+    private static Curve there(float a, float b, float c, float d) { Curve in = to(a, b), out = to(c, d); return t -> in.at(t) * (1 - out.at(t)); }
+
+    /** Round and round, {@code n} whole times in {@code len} ticks: -1 .. 1. */
+    private static Curve wave(float len, int n, float phase) { return t -> Mth.sin((t / len * n + phase) * Mth.TWO_PI); }
+
+    /** The same, only its upper half: nods, taps, laughs. */
+    private static Curve taps(float len, int n) { return t -> Math.max(0, Mth.sin(t / len * n * Mth.TWO_PI)); }
+
+    private static final Curve ON = t -> 1;
+
+    private static Bend b(String bone, double rx, double ry, double rz, Curve k) { return new Bend(bone, (float) rx, (float) ry, (float) rz, k); }
+
+    /** Its own idle with bones turned by us: round and round. */
+    private static Clip loop(int len, Bend... b) { return new Clip(null, null, List.of(b), len, true, 0); }
+
+    /** The same, once, and held. */
+    private static Clip once(int len, Bend... b) { return new Clip(null, null, List.of(b), len, false, 0); }
+
+    /** One of its mod's own animations: round and round, or once and held. */
+    private static Clip geo(String name, int len, boolean loop) { return new Clip(name, null, List.of(), len, loop, 0); }
+
+    private static void put(String id, Object... c) {
+        Map<String, Clip> m = new LinkedHashMap<>();
+        for (int i = 0; i < c.length; i += 2) m.put((String) c[i], (Clip) c[i + 1]);
+        CLIPS.put(id, m);
+    }
+
+    static {
+        // vanilla bones: rx - swings an arm forward and up, rx + drops a head; the right arm's rz + is out to its side, the left's -
+        put("hadean_breathe:hadean_enforcer",
+                // the height chart: bolt upright, an arm out flat over whoever stands beside him
+                "chart", loop(80, b("right_arm", 0, 0, 84, ON), b("head", 1.5, 0, 0, wave(80, 1, 0))),
+                "talk", loop(40, b("right_arm", 0, 0, 84, ON), b("head", 5, 0, 0, taps(40, 4)), b("body", 0, 2, 0, wave(40, 1, 0))),
+                "sad", once(24, b("head", 34, 0, 0, to(4, 18)), b("body", 9, 0, 0, to(2, 20)), b("right_arm", -10, 0, 0, to(4, 20)), b("left_arm", -10, 0, 0, to(4, 20))),
+                "wrestle", loop(40, b("right_arm", -64, -22, 0, ON), b("left_arm", -24, 0, -10, ON), b("body", 14, 0, 0, ON), b("body", 0, 0, 3, wave(40, 4, 0)), b("head", 4, 0, 5, wave(40, 3, 0.2F))),
+                "pat", loop(40, b("right_arm", -70, -12, 0, ON), b("right_arm", 12, 0, 0, taps(40, 4)), b("head", 12, -10, 0, ON)));
+        put("minecraft:wither",
+                "talk", loop(60, b("center_head", 7, 0, 0, taps(60, 5)), b("right_head", 6, 24, 0, ON), b("left_head", 6, -24, 0, ON), b("right_head", 3, 0, 0, wave(60, 2, 0))),
+                "sad", once(30, b("center_head", 34, 0, 0, to(8, 24)), b("right_head", 38, 0, 0, to(2, 18)), b("left_head", 38, 0, 0, to(5, 21)), b("ribcage", 6, 0, 0, to(4, 26))),
+                "up", once(14, b("center_head", -16, 0, 0, to(6, 12)), b("right_head", -12, 0, 0, to(0, 6)), b("left_head", -12, 0, 0, to(3, 9))),
+                "hug", loop(80, b("center_head", 20, 0, 6, ON), b("right_head", 20, -34, 14, ON), b("left_head", 20, 34, -14, ON), b("center_head", 0, 0, 4, wave(80, 1, 0))));
+        put("legendary_monsters:cloud_golem",
+                "sad", once(30, b("head", 32, 0, 0, to(6, 24)), b("body", 10, 0, 0, to(4, 26))),
+                "yeah", once(30, b("head", 32, 0, 0, ON), b("body", 10, 0, 0, ON), b("head", 12, 0, 0, there(2, 7, 9, 15))),
+                "hug", loop(80, b("right_arm", -58, -30, 0, ON), b("left_arm", -58, 30, 0, ON), b("head", 14, 0, 9, ON), b("body", 0, 0, 3, wave(80, 1, 0))));
+        put("twilightforest:minoshroom",
+                "sad", once(30, b("head", 34, 0, 0, to(6, 22)), b("hat", 34, 0, 0, to(6, 22)), b("rightArm", -26, 0, 0, to(4, 22)), b("leftArm", -26, 0, 0, to(4, 22))),
+                "yeah", once(30, b("head", 34, 0, 0, ON), b("head", 12, 0, 0, there(2, 7, 9, 15)), b("rightArm", -26, 0, 0, ON), b("leftArm", -26, 0, 0, ON)),
+                "look", once(30, b("head", 4, 54, 0, there(0, 8, 22, 30))),
+                "hug", loop(80, b("rightArm", -78, -26, 0, ON), b("leftArm", -78, 26, 0, ON), b("head", 16, 0, -10, ON), b("head", 0, 0, 3, wave(80, 1, 0.3F))));
+        put("minecraft:zombie",
+                "stand", loop(80, b("rightArm", 78, 0, 4, ON), b("leftArm", 78, 0, -4, ON), b("rightArm", 3, 0, 0, wave(80, 1, 0)), b("head", 0, 9, 0, wave(80, 1, 0))),
+                // off with the hand across the chest and down
+                "bow", once(50, b("rightArm", 40, -30, 0, there(2, 10, 36, 48)), b("leftArm", 96, 0, -26, there(2, 10, 36, 48)), b("rightArm", 78, 0, 4, t -> 1 - to(2, 10).at(t) + to(36, 48).at(t)),
+                        b("leftArm", 78, 0, -4, t -> 1 - to(2, 10).at(t) + to(36, 48).at(t)), b("head", 26, 0, 0, there(6, 14, 34, 46))));
+        put("cataclysm:netherite_monstrosity",
+                // down at himself; up again, at nobody
+                "lookdown", once(44, b("head", 40, 0, 0, there(2, 12, 30, 38)), b("leftarmjoint", -26, 0, -6, there(4, 14, 30, 40)), b("rightarmjoint", -26, 0, 6, there(4, 14, 30, 40)), b("jaw", 14, 0, 0, there(16, 20, 60, 70))),
+                "sneak", loop(40, b("head", -6, 30, 0, wave(40, 1, 0)), b("rightarmjoint", -20, 0, 10, ON), b("leftarmjoint", -20, 0, -10, ON)));
+        put("twilightforest:lich",
+                "talk", loop(60, b("rightArm", -76, -8, 0, ON), b("rightArm", 9, 0, 0, taps(60, 4)), b("head", 0, 9, 0, wave(60, 3, 0)), b("hat", 0, 9, 0, wave(60, 3, 0)), b("collar", 0, 0, 0, ON)),
+                "wait", loop(80, b("rightArm", -44, -36, 0, ON), b("leftArm", -44, 36, 0, ON), b("head", 3, 14, 0, wave(80, 1, 0)), b("hat", 3, 14, 0, wave(80, 1, 0))));
+        put("twilightforest:snow_queen",
+                "wait", loop(80, b("rightArm", -44, -36, 0, ON), b("leftArm", -44, 36, 0, ON), b("head", -6, 12, 6, wave(80, 1, 0.2F))),
+                // the cork: thumbs on the bottle; gone; a hand to her mouth
+                "cork", once(50, b("rightArm", -62, -26, 0, t -> 1 - 0.3F * to(26, 34).at(t)), b("leftArm", -62, 26, 0, t -> 1 - to(26, 34).at(t)), b("leftArm", -126, 30, 0, to(28, 38)), b("head", 14, 0, 0, t -> 1 - to(22, 26).at(t)), b("head", -10, 0, 0, to(24, 28))));
+        put("twilightforest:alpha_yeti", "wait", loop(80, b("head", 4, 16, 0, wave(80, 1, 0)), b("rightArm", 6, 0, 5, wave(80, 1, 0.2F)), b("leftArm", 6, 0, -5, wave(80, 1, 0.6F))));
+        put("twilightforest:kobold",
+                "stand", loop(80, b("head", 0, 16, 0, wave(80, 1, 0)), b("rightArm", 6, 0, 3, wave(80, 2, 0)), b("jaw", 6, 0, 0, taps(80, 3))),
+                "cheer", loop(40, b("rightArm", -158, 0, 14, ON), b("leftArm", -158, 0, -14, ON), b("rightArm", 16, 0, 0, wave(40, 3, 0)), b("leftArm", 16, 0, 0, wave(40, 3, 0.5F)), b("jaw", 24, 0, 0, ON)),
+                "scream", loop(20, b("rightArm", -150, 0, 26, ON), b("leftArm", -150, 0, -26, ON), b("jaw", 40, 0, 0, ON), b("head", -14, 0, 0, ON), b("head", 0, 7, 0, wave(20, 4, 0))),
+                // the hands to its hips, chin away
+                "offended", once(40, b("rightArm", -18, 0, 34, to(6, 14)), b("leftArm", -18, 0, -34, to(6, 14)), b("head", -12, 44, 0, to(8, 18)), b("jaw", 20, 0, 0, there(0, 4, 8, 14))),
+                // holding a drink up over its head
+                "hold", loop(60, b("rightArm", -148, -10, 0, ON), b("leftArm", -148, 10, 0, ON), b("head", -34, 0, 0, ON), b("rightArm", 3, 0, 0, wave(60, 1, 0)), b("leftArm", 3, 0, 0, wave(60, 1, 0))));
+        put("cataclysm:scylla",
+                // a finger up to the lips, slowly, the eyes on the thing asleep
+                "shh", once(60, b("r_arm", -92, -34, 0, to(6, 20)), b("r_arm2", -62, 0, 0, to(6, 20)), b("head", 6, -12, 0, to(10, 26))));
+        put("cataclysm:maledictus",
+                // alone in the pit, very slowly
+                "headbang", loop(80, b("head", 34, 0, 0, t -> 0.5F - 0.5F * Mth.cos(t / 80 * 2 * Mth.TWO_PI)), b("body", 9, 0, 0, t -> 0.5F - 0.5F * Mth.cos((t / 80 * 2 - 0.06F) * Mth.TWO_PI))),
+                "drink", loop(80, b("head", -8, 14, 0, wave(80, 1, 0))));
+        put("cataclysm:the_harbinger", "laugh", loop(40, b("main_head", -12, 0, 0, ON), b("main_head", 7, 0, 0, wave(40, 6, 0)), b("jaw", 22, 0, 0, t -> 0.5F + 0.5F * Mth.sin(t / 40 * 6 * Mth.TWO_PI)), b("righthead", 8, -12, 0, wave(40, 3, 0)), b("lefthead", 8, 12, 0, wave(40, 3, 0.5F))));
+        put("mutantmonsters:mutant_zombie", "laugh", loop(40, b("head", -16, 0, 0, ON), b("head", 8, 0, 0, wave(40, 6, 0)), b("waist", 4, 0, 0, wave(40, 6, 0.1F)), b("arm1", -30, 0, 0, ON)));
+        put("minecraft:warden",
+                "listen", loop(80, b("head", 6, 24, 8, wave(80, 1, 0)), b("body", 0, 4, 0, wave(80, 1, 0))),
+                // the coat over one arm
+                "leave", new Clip(null, null, List.of(b("right_arm", -52, -12, 0, ON), b("head", 16, 0, 0, ON)), 40, true, 0.7F));
+        put("alexscaves:tremorzilla",
+                // his tail keeps time all by itself
+                "tail", loop(26, b("tail1", 0, 20, 0, wave(26, 1, 0)), b("tail2", 0, 26, 0, wave(26, 1, -0.12F)), b("tail3", 0, 28, 0, wave(26, 1, -0.24F)), b("tail4", 0, 30, 0, wave(26, 1, -0.36F)), b("neck", 16, 0, 0, ON), b("head", 8, 0, 0, ON)),
+                "peek", loop(80, b("neck", 14, 0, 0, ON), b("head", 0, 3, 3, wave(80, 1, 0)), b("jaw", 4, 0, 0, wave(80, 1, 0.3F))));
+        put("legendary_monsters:the_obliterator", "peek", once(30, b("head", 24, 0, 0, to(2, 12))), "scream", loop(20, b("head", -20, 0, 0, ON), b("head", 0, 8, 0, wave(20, 4, 0)), b("right_arm", -140, 0, 26, ON), b("left_arm", -140, 0, -26, ON)));
+        // GeckoLib's: the animations their own mods gave them
+        put("roaring:roaring_knight", "play", geo("animation.roaring_knight.swing", 40, true), "aura", geo("animation.roaring_knight.aura_farm", 140, false), "point", geo("animation.roaring_knight.point", 140, false));
+        put("enemyexpansion:troll", "bowl", geo("attack", 10, false), "roar", geo("roar", 20, true));
+        put("skarrier_mobs:bowlder", "spin", geo("attack_spin", 41, true));
+        put("skarrier_mobs:gorger", "eat", geo("attack", 30, false));
+        put("enemyexpansion:meature", "bobble", geo("bobble", 20, true));
+        put("netherman:azazel", "wheel", geo("wheel", 90, true), "shocked", geo("defence_stun", 100, true));
+        put("groidcinematics:paimon", "dust", geo("ash_form", 100, false), "rise", geo("dust_rise", 60, false), "guard", geo("guard", 20, false), "talk", geo("idle", 80, true));
+        put("fromtheshadows:nehemoth", "growl", geo("animation.nehemoth.growl", 60, true));
+    }
+
+    private static final Clip IDLE = new Clip(null, null, List.of(), 80, true, 0), WALK = new Clip(null, null, List.of(), 40, true, 0.9F);
+
+    public static Clip clip(String id, String name) {
+        Clip c = CLIPS.getOrDefault(id, Map.of()).get(name);
+        return c != null ? c : name.equals("walk") ? WALK : IDLE;
+    }
+
+    /** The clips to record of a mob. */
+    public static Map<String, Clip> all(String id) {
+        Map<String, Clip> m = new LinkedHashMap<>();
+        m.put("idle", clip(id, "idle"));
+        m.put("walk", clip(id, "walk"));
+        m.putAll(CLIPS.getOrDefault(id, Map.of()));
+        return m;
+    }
+
+    // ------------------------------------------------------------------ living
+
+    private static final Set<String> DEAD = new HashSet<>();
+
+    /** One tick of its life where it stands: its own tick, then back where it was, unmoved, unhurt. */
+    public static void tick(Entity e) {
+        String type = net.minecraft.world.entity.EntityType.getKey(e.getType()).toString();
+        Vec3 at = e.position();
+        float yaw = e.getYRot(), pitch = e.getXRot();
+        if (DEAD.contains(type)) { e.tickCount++; return; }
+        int was = e.tickCount;
+        try {
+            if (e instanceof Mob m) m.setNoAi(true);
+            e.setNoGravity(true);
+            e.setSilent(true);
+            e.tick();
+        } catch (Throwable x) {
+            // it cannot live outside a level: its clock runs all the same
+            DEAD.add(type);
+            com.groid.papon.PaponMod.LOG.warn("[finale] {} cannot tick: {}", type, x.toString());
+        }
+        dress(e, type);
+        e.tickCount = was + 1;
+        e.setPos(at);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.setYRot(yaw);
+        e.setXRot(pitch);
+        if (e instanceof LivingEntity l) l.yBodyRot = yaw;
+    }
+
+    /** What the game's own spawning gives some of them, which a mob made by us never gets: the Knight Phantom's armour (he is only seen while
+     *  he charges), the Gorger's skin (it starts as the one it burrows in). */
+    private static void dress(Entity e, String type) {
+        try {
+            if (type.equals("twilightforest:knight_phantom") && e instanceof LivingEntity l) {
+                Method m = e.getClass().getDeclaredMethod("setChargingAtPlayer", boolean.class);
+                m.setAccessible(true);
+                m.invoke(e, true);
+                if (l.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+                    String[] on = {"phantom_helmet", "phantom_chestplate", "knightmetal_sword"};
+                    EquipmentSlot[] slot = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.MAINHAND};
+                    for (int i = 0; i < 3; i++) l.setItemSlot(slot[i], new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("twilightforest", on[i]))));
+                }
+            } else if (type.equals("skarrier_mobs:gorger")) e.getClass().getMethod("setTexture", String.class).invoke(e, "gorger");
+        } catch (ReflectiveOperationException x) {
+            throw new IllegalStateException(type, x);
+        }
+    }
+
+    // ------------------------------------------------------------------ doing
+
+    private static final Map<Entity, String> DOING = new java.util.WeakHashMap<>();
+
+    /** Starts (or keeps on with) a clip of its own; {@code key} changes when it is to begin again. */
+    public static void act(Entity e, String id, String name, String key) {
+        Clip c = clip(id, name);
+        String now = name + "@" + key;
+        if (now.equals(DOING.get(e))) return;
+        boolean first = !DOING.containsKey(e);
+        DOING.put(e, now);
+        if (e instanceof GeoEntity g) {
+            if (c.geo == null && first) return;
+            AnimationController<?> k = controller(g);
+            if (k == null) return;
+            if (c.geo == null) { stop(k); return; }
+            stop(k);
+            k.triggerableAnim(now, c.loop ? RawAnimation.begin().thenLoop(c.geo) : RawAnimation.begin().thenPlayAndHold(c.geo));
+            k.tryTriggerAnimation(now);
+            return;
+        }
+        for (Map.Entry<String, AnimationState> s : states(e).entrySet()) {
+            if (s.getKey().equals(c.state)) s.getValue().start(e.tickCount);
+            else if (c.state != null) s.getValue().stop();
+        }
+    }
+
+    /** An AnimationState its own tick keeps stopping or starting over ours: put back after every tick. */
+    public static void hold(Entity e, String id, String name, int into) {
+        Clip c = clip(id, name);
+        if (c.state == null) return;
+        for (Map.Entry<String, AnimationState> s : states(e).entrySet()) {
+            if (s.getKey().equals(c.state)) { if (!s.getValue().isStarted()) s.getValue().start(e.tickCount - into); }
+            else s.getValue().stop();
+        }
+    }
+
+    private static void stop(AnimationController<?> k) {
+        try {
+            Field f = AnimationController.class.getDeclaredField("triggeredAnimation");
+            f.setAccessible(true);
+            f.set(k, null);
+        } catch (ReflectiveOperationException x) {
+            throw new IllegalStateException(x);
+        }
+        k.forceAnimationReset();
+    }
+
+    /** The last of its controllers: what it plays is laid over the others'. */
+    @Nullable
+    private static AnimationController<?> controller(GeoEntity g) {
+        AnimationController<?> k = null;
+        for (AnimationController<?> c : g.getAnimatableInstanceCache().getManagerForId(((Entity) g).getId()).getAnimationControllers().values()) k = c;
+        return k;
+    }
+
+    public static Map<String, AnimationState> states(Entity e) {
+        Map<String, AnimationState> m = new LinkedHashMap<>();
+        for (Class<?> c = e.getClass(); c != null && c != Entity.class; c = c.getSuperclass())
+            for (Field f : c.getDeclaredFields()) {
+                if (f.getType() != AnimationState.class || Modifier.isStatic(f.getModifiers())) continue;
+                try {
+                    f.setAccessible(true);
+                    if (f.get(e) instanceof AnimationState s) m.putIfAbsent(f.getName(), s);
+                } catch (ReflectiveOperationException ignored) {
+                    // not to be had
+                }
+            }
+        return m;
+    }
+
+    /** The GeckoLib animations it has, by name, with their lengths in ticks. */
+    public static Map<String, Double> animations(Entity e) {
+        Map<String, Double> m = new java.util.TreeMap<>();
+        if (!(e instanceof GeoEntity g)) return m;
+        var model = RenderUtils.getGeoModelForEntity(e);
+        if (model == null) return m;
+        @SuppressWarnings({"unchecked", "rawtypes"}) var baked = GeckoLibCache.getBakedAnimations().get(((software.bernie.geckolib.model.GeoModel) model).getAnimationResource(g));
+        if (baked != null) for (Map.Entry<String, Animation> a : baked.animations().entrySet()) m.put(a.getKey(), a.getValue().length());
+        return m;
+    }
+
+    // ------------------------------------------------------------------ its bones
+
+    /** A bone of a model that is not GeckoLib's: vanilla's ModelPart, or Citadel's and LionfishAPI's boxes (rotateAngleX). */
+    private interface Joint {
+        float get(int axis);
+
+        void set(int axis, float v);
+    }
+
+    private record Vanilla(ModelPart p) implements Joint {
+        @Override public float get(int a) { return a == 0 ? p.xRot : a == 1 ? p.yRot : p.zRot; }
+
+        @Override public void set(int a, float v) { if (a == 0) p.xRot = v; else if (a == 1) p.yRot = v; else p.zRot = v; }
+    }
+
+    private record Boxed(Object o, Field[] f) implements Joint {
+        @Override public float get(int a) { try { return f[a].getFloat(o); } catch (IllegalAccessException x) { return 0; } }
+
+        @Override public void set(int a, float v) { try { f[a].setFloat(o, v); } catch (IllegalAccessException ignored) { /* stays */ } }
+    }
+
+    private static final Map<Object, Map<String, Joint>> JOINTS = new java.util.WeakHashMap<>();
+
+    /** Every bone of its model by name (none for a GeckoLib mob). */
+    public static Map<String, ?> joints(Entity e) { return of(e); }
+
+    private static Map<String, Joint> of(Entity e) {
+        EntityRenderer<?> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+        if (!(r instanceof LivingEntityRenderer<?, ?> l)) return Map.of();
+        return JOINTS.computeIfAbsent(l.getModel(), m -> {
+            Map<String, Joint> out = new LinkedHashMap<>();
+            for (Class<?> c = m.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+                for (Field f : c.getDeclaredFields()) {
+                    if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(m);
+                        if (v instanceof ModelPart p) { out.putIfAbsent(f.getName(), new Vanilla(p)); children(p, out); }
+                        else if (v instanceof ModelPart[] ps) for (int i = 0; i < ps.length; i++) out.putIfAbsent(f.getName() + i, new Vanilla(ps[i]));
+                        else if (v != null && field(v.getClass(), "rotateAngleX") != null) out.putIfAbsent(f.getName(), new Boxed(v, new Field[]{field(v.getClass(), "rotateAngleX"), field(v.getClass(), "rotateAngleY"), field(v.getClass(), "rotateAngleZ")}));
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // not to be had
+                    }
+                }
+            return out;
+        });
+    }
+
+    private static void children(ModelPart p, Map<String, Joint> out) {
+        Map<String, ModelPart> kids = ObfuscationReflectionHelper.getPrivateValue(ModelPart.class, p, "f_104213_");
+        if (kids != null) kids.forEach((n, k) -> { out.putIfAbsent(n, new Vanilla(k)); children(k, out); });
+    }
+
+    @Nullable
+    private static Field field(Class<?> c, String n) {
+        for (; c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(n);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+                // look further up
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Turns its bones on their way to being drawn: a renderer poses its model, then asks for the buffer it draws into. Every layer that asks
+     * finds them turned once, however often it asks; {@link #straighten} puts them back.
+     */
+    public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
+        List<Bend> bends = clip(id, name).bends;
+        if (bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+        Map<String, Joint> joints = of(e);
+        Map<String, float[]> left = new HashMap<>();
+        LEFT.put(e, left);
+        return new Turning(to, () -> {
+            // all the turns of a bone together: some have two (a pose, and what moves in it)
+            Map<String, float[]> sum = new LinkedHashMap<>();
+            for (Bend b : bends) {
+                float k = b.k.at(into) * Mth.DEG_TO_RAD;
+                float[] a = sum.computeIfAbsent(b.bone, n -> new float[3]);
+                a[0] += b.rx * k;
+                a[1] += b.ry * k;
+                a[2] += b.rz * k;
+            }
+            sum.forEach((bone, add) -> {
+                Joint j = joints.get(bone);
+                if (j == null) return;
+                float[] was = left.get(bone);
+                if (was != null && was[0] == j.get(0) && was[1] == j.get(1) && was[2] == j.get(2)) return;
+                for (int a = 0; a < 3; a++) j.set(a, j.get(a) + add[a]);
+                left.put(bone, new float[]{j.get(0), j.get(1), j.get(2), add[0], add[1], add[2]});
+            });
+        });
+    }
+
+    /** A buffer source that does something before anything is drawn into it. */
+    private static final class Turning extends MultiBufferSource.BufferSource {
+        /** Never drawn into: one for all (a builder's memory is never given back). */
+        private static final BufferBuilder NONE = new BufferBuilder(256);
+        private final MultiBufferSource to;
+        private final Runnable first;
+
+        Turning(MultiBufferSource to, Runnable first) {
+            super(NONE, Map.of());
+            this.to = to;
+            this.first = first;
+        }
+
+        @Override public VertexConsumer getBuffer(RenderType type) { first.run(); return to.getBuffer(type); }
+
+        @Override public void endLastBatch() { if (to instanceof MultiBufferSource.BufferSource b) b.endLastBatch(); }
+
+        @Override public void endBatch() { if (to instanceof MultiBufferSource.BufferSource b) b.endBatch(); }
+
+        @Override public void endBatch(RenderType type) { if (to instanceof MultiBufferSource.BufferSource b) b.endBatch(type); }
+    }
+
+    private static final Map<Entity, Map<String, float[]>> LEFT = new java.util.WeakHashMap<>();
+
+    public static void straighten(Entity e) {
+        Map<String, float[]> left = LEFT.remove(e);
+        if (left == null) return;
+        Map<String, Joint> joints = of(e);
+        left.forEach((n, v) -> { for (int a = 0; a < 3; a++) if (joints.get(n).get(a) == v[a]) joints.get(n).set(a, v[a] - v[3 + a]); });
+    }
+
+    /** What a mob can be asked for, for the capture's report. */
+    public static String describe(Entity e) {
+        List<String> l = new ArrayList<>();
+        l.add(e instanceof GeoEntity ? "geckolib" : "model");
+        animations(e).forEach((n, t) -> l.add(n + ":" + Math.round(t)));
+        if (!(e instanceof GeoEntity)) { l.add("states " + states(e).keySet()); l.add("bones " + of(e).keySet()); }
+        return String.join(" ", l);
+    }
+}

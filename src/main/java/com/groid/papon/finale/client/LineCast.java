@@ -107,10 +107,24 @@ public final class LineCast {
             // the horn section is ours too (finale/Horns)
             if (a.anim().equals("horn")) continue;
             lit(a.at(), time, buffers);
-            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(a.at().add(0, 0.5, 0)), a.pitch(), pose, buffers, cam, x -> act(x, w, a, time, ticks));
+            boolean pack = pack(e);
+            String clip = a.anim().isEmpty() ? "idle" : a.anim();
+            float into = Math.max(0, time - a.since());
+            if (pack) {
+                MobActs.act(e, w.id(), clip, clip + a.since());
+                for (int i = 0; i < ticks; i++) { MobActs.tick(e); MobActs.hold(e, w.id(), clip, (int) into); }
+            }
+            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(a.at().add(0, 0.5, 0)), a.pitch(), pose, pack ? MobActs.bent(buffers, e, w.id(), clip, into) : buffers, cam, x -> act(x, w, a, time, ticks));
+            if (pack) MobActs.straighten(e);
         }
         lit(null, time, buffers);
         PuppetRenderer.draw(time, pose, buffers, cam);
+    }
+
+    /** One of the pack's (or vanilla's) mobs, that lives and acts by {@link MobActs}: not ours, and not one acted here through its mod's fields. */
+    private static boolean pack(Entity e) {
+        String id = EntityType.getKey(e.getType()).toString();
+        return !id.startsWith("papon:") && !(e instanceof Slime) && !id.equals("alexsmobs:seagull");
     }
 
     private static final float[] PLAIN = {1, 1, 1};
