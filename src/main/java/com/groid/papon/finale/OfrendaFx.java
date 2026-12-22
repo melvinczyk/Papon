@@ -135,11 +135,20 @@ public final class OfrendaFx {
         if (t >= CHARGE4 && t < ZAP + 12) {
             Vec3 e = Room.LASER_EYE;
             float c = ramp(t, CHARGE4, ZAP), shot = ramp(t, ZAP - 1, ZAP + 1) * (1 - ramp(t, ZAP + 5, ZAP + 12));
-            g.add(glow(e, 0.3F + 0.9F * c + 1.6F * shot, RED, 0.35F + 0.5F * c));
-            g.add(glow(e, 0.12F + 0.3F * c + 0.7F * shot, FIRE_CORE, 0.6F + 0.3F * c));
-            for (int i = 0; i < 10; i++) { double u = 1 - ((t * 0.07 + i * 0.1) % 1), w = i * 2.4; g.add(glow(e.add(Math.cos(w) * 1.3 * u, Math.sin(w) * 1.3 * u, 0.2 * u), 0.1F, RED, 0.8F * c * (1 - shot))); }
-            if (shot > 0.02F) { Vec3 d = new Vec3(0.25, 0.62, 1).normalize(); beam(q, e, d, 16, 0.42, 0.42, RED, 0.8F * shot, eye); beam(q, e, d, 16, 0.18, 0.18, FIRE_CORE, 0.95F * shot, eye); }
+            // Cataclysm's own death laser (its textures/entity/harbinger/death_laser_beam.png and laser_beam.png, in quads: an amber ball in a crimson rim, growing by steps; a bar of crimson, orange down its middle)
+            float grown = 0.12F + 0.42F * (float) Math.ceil(c * 6) / 6F * (1 - 0.6F * ramp(t, ZAP + 5, ZAP + 12));
+            Vec3 d = new Vec3(0.25, 0.62, 1).normalize(), to = e.add(d.scale(16));
+            for (int k = 0; k < 3; k++) disc(q, e.add(eye.subtract(e).normalize().scale(0.05 + 0.02 * k)), grown * new float[]{1F, 0.8F, 0.6F}[k], LASER_[k], eye);
+            for (int i = 0; i < 10; i++) { double u = 1 - ((t * 0.07 + i * 0.1) % 1), w = i * 2.4; g.add(glow(e.add(Math.cos(w) * 1.3 * u, Math.sin(w) * 1.3 * u, 0.2 * u), 0.1F, LASER_[1], 0.8F * c * (1 - shot))); }
+            g.add(glow(e, 0.5F + 0.9F * c + 1.2F * shot, LASER_[1], 0.3F + 0.35F * c));
+            if (shot > 0.02F) {
+                double wob = 1 + 0.12 * Math.sin(t * 2.6);
+                for (int k = 0; k < 3; k++) bar(q, e, to, new double[]{0.4, 0.24, 0.1}[k] * shot * wob, LASER_[k], eye.add(0, 0, 0), 0.02 * k);
+                bar(q, e, to, 0.9 * shot, LASER_[0], eye, -0.02, 0.35F);
+                for (int k = 0; k < 14; k++) { double a = rnd(k, 71) * Math.PI * 2, v = (0.06 + 0.12 * rnd(k, 72)) * (t - ZAP + 1); g.add(glow(to.add(Math.cos(a) * v, -0.3 - 0.03 * v * (t - ZAP), Math.sin(a) * v), 0.22F, k % 2 == 0 ? LASER_[1] : LASER_[2], 0.9F * shot)); }
+            }
         }
+        for (Rigs.Sheet s : Rigs.sheets(t)) sheet(q, g, s, t);
         if (t < DIM - 2) return;
         // his own, at the side, while he calls them on
         if (t >= DIM + 12 && t < SONG - 20) {
@@ -205,6 +214,63 @@ public final class OfrendaFx {
         confetti(q, t - BURST4, 0.7F);
         confetti(q, t - Ofrenda.at(167.6), 0.8F);
         confetti(q, t - LASTHIT, 1F);
+    }
+
+    private static final float[][] LASER_ = {{0.66F, 0.1F, 0.17F}, {1.0F, 0.42F, 0.1F}, {1.0F, 0.76F, 0.16F}};
+
+    /** A solid bar between two points, turned to the eye. */
+    private static void bar(List<float[]> q, Vec3 a, Vec3 b, double w, float[] c, Vec3 eye, double near) { bar(q, a, b, w, c, eye, near, -1F); }
+
+    private static void bar(List<float[]> q, Vec3 a, Vec3 b, double w, float[] c, Vec3 eye, double near, float glow) {
+        Vec3 to = eye.subtract(a).normalize().scale(near), side = b.subtract(a).cross(a.subtract(eye)).normalize().scale(w);
+        a = a.add(to); b = b.add(to);
+        q.add(quad(a.add(side), a.subtract(side), b.subtract(side), b.add(side), c, glow < 0 ? 1 : glow, glow < 0 ? 1 : glow, glow >= 0));
+    }
+
+    /** A flat disc of eight sides, turned to the eye. */
+    private static void disc(List<float[]> q, Vec3 c, double r, float[] rgb, Vec3 eye) {
+        Vec3 n = eye.subtract(c).normalize(), x = n.cross(new Vec3(0, 1, 0)).normalize(), y = x.cross(n);
+        for (int i = 0; i < 4; i++) {
+            Vec3[] p = new Vec3[3];
+            for (int k = 0; k < 3; k++) { double a = (i * 2 + k + 0.5) * Math.PI / 4; p[k] = c.add(x.scale(r * Math.cos(a))).add(y.scale(r * Math.sin(a))); }
+            q.add(quad(c, p[0], p[1], p[2], rgb, 1, 1, false));
+        }
+    }
+
+    /** Three by five, a row of bits a line: enough to write a name with. */
+    private static final int[] LETTERS = {025755, 065656, 034443, 065556, 074647, 074644, 034553, 055755, 072227, 011152, 055655, 044447, 057755, 065555, 025552, 065644, 025573, 065655, 034216, 072222, 055557, 055552, 055775, 055255, 055222, 071247};
+    private static final String[] NAMES = {"NAGA", "LICH", "MINOSHROOM", "HYDRA", "UR GHAST", "ALPHA YETI", "SNOW QUEEN", "WITHER", "MALEDICTUS", "SCYLLA", "LEVIATHAN", "MONSTROSITY", "SUN SPIRIT", "SIROK"};
+    private static final float[] INK = {0.55F, 1.0F, 1.0F}, STRUCK = {1.0F, 0.2F, 0.12F}, LEAF_ = {0.25F, 0.75F, 0.9F}, ROD = {0.35F, 0.95F, 1.0F};
+
+    /** Helvar's ledger, as Groid World draws it (HelvarFx.ledger): a sheet of light between two rods, a rule down each side, names written down it a line at a time, some of them struck out and burning. */
+    private static void sheet(List<float[]> q, List<float[]> g, Rigs.Sheet s, float t) {
+        if (s.open() < 0.01F) return;
+        Vec3 r = new Vec3(s.front().z, 0, -s.front().x).normalize(), up = new Vec3(0, 1, 0), tl = s.top().subtract(r.scale(s.w() / 2));
+        double h = s.h() * s.open(), w = s.w(), k = w / 3.4;
+        pane(q, tl, r, up, 0, 0, w, h, LEAF_, 0.2F * s.light());
+        pane(q, tl, r, up, 0, -0.06 * k * 1.4, w, 0.06 * k * 1.4, ROD, 0.85F * s.light());
+        pane(q, tl, r, up, 0, h - 0.04 * k, w, h + 0.1 * k, ROD, 0.85F * s.light());
+        pane(q, tl, r, up, 0.1 * k, 0, 0.13 * k, h, ROD, 0.3F * s.light());
+        pane(q, tl, r, up, w - 0.13 * k, 0, w - 0.1 * k, h, ROD, 0.3F * s.light());
+        double px = w / 50, line = px * 7.4;
+        for (int n = 0; n < NAMES.length; n++) {
+            double y = 0.26 * k + (n - s.scroll()) * line;
+            if (y < 0.1 * k || y + 5 * px > h - 0.1 * k) continue;
+            boolean struck = n % 5 == 1 || n == 8;
+            String name = NAMES[n];
+            for (int i = 0; i < name.length(); i++) {
+                int c = name.charAt(i) - 'A';
+                if (c < 0) continue;
+                for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++) if ((LETTERS[c] >> (3 * (4 - row)) >> (2 - col) & 1) == 1)
+                    pane(q, tl.add(s.front().scale(0.012)), r, up, 0.24 * k + px * (4 * i + col), y + px * row, 0.24 * k + px * (4 * i + col + 1), y + px * (row + 1), struck ? STRUCK : INK, (struck ? 0.65F : 0.95F) * s.light());
+            }
+            if (struck) pane(q, tl.add(s.front().scale(0.016)), r, up, 0.2 * k, y + 2 * px, 0.3 * k + px * 4 * name.length(), y + 3 * px, STRUCK, 0.95F * s.light());
+        }
+        g.add(glow(s.top().add(0, -h / 2, 0), (float) (0.75 * w), LEAF_, 0.13F * s.light()));
+    }
+
+    private static void pane(List<float[]> q, Vec3 tl, Vec3 r, Vec3 up, double x0, double y0, double x1, double y1, float[] c, float a) {
+        q.add(quad(tl.add(r.scale(x0)).add(up.scale(-y0)), tl.add(r.scale(x1)).add(up.scale(-y0)), tl.add(r.scale(x1)).add(up.scale(-y1)), tl.add(r.scale(x0)).add(up.scale(-y1)), c, a, a, true));
     }
 
     private static void spot(List<float[]> q, List<float[]> g, Vec3 floor, float k, Vec3 eye) {

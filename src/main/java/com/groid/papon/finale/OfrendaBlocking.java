@@ -458,7 +458,7 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.HOLA - 22, "g_bar").put(Ofrenda.HOLA - 4, "g_hola").put(Ofrenda.PAT_HAND, "g_patted").put(Ofrenda.TAKEN + 8, "g_bar").put(Ofrenda.SLUMP, "g_fold")
                 .put(Ofrenda.CLAP, "g_jolt").put(Ofrenda.DRINKS, "g_reach").put(Ofrenda.SOULFIRE, "g_amazed").put(Ofrenda.WHYSTART - 4, "g_grin")
                 .put(Ofrenda.NOTABLE - 24, "g_notable").put(Ofrenda.CLINK - 30, "g_clink").put(Ofrenda.GOES, "g_vip")
-                .put(Ofrenda.AIR4 - 4, "g_airguitar")
+                .put(Ofrenda.AIR4 - 4, "g_airguitar").put(Ofrenda.RIDE4 - 4, "g_salsa")
                 .put(Ofrenda.DARK4 + 12, "g_listen").put(Ofrenda.TAP - 6, "g_listen").put(Ofrenda.TAP + 2, "g_huh").put(Ofrenda.FORME - 2, "g_little")
                 .put(Ofrenda.FORME + 26, "g_salsa").put(Ofrenda.LASTHIT, "g_cheer").put(Ofrenda.LENS - 2, "g_photobomb");
     }

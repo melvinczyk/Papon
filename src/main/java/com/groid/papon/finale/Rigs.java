@@ -472,8 +472,6 @@ public final class Rigs {
     static Bout bout() { return new Bout(Room.TABLE.add(0, 1.425, 0.1), Ofrenda.WRESTLE4 - 16, Ofrenda.SLAM, Ofrenda.THREE); }
 
     static void draw(float t, List<Drawn> out) {
-        page(bout(), t, out);
-        tab(t, out);
         for (String who : ACTING) {
             if (!Rope.who(who).act(t).shown()) continue;
             Posed p = posed(who, t);
@@ -628,29 +626,34 @@ public final class Rigs {
     /** What he was sitting on until now: pushed back from the table (he is upright at it on his own feet: over it from a stool, his back was in front of their hands). */
     public static Rope.Prop stool(Bout b, float t) { return new Rope.Prop("stool", b.stands().add(-0.15, 0, 0.95), 25F, 0F, 0F, 1F); }
 
-    /** His ledger: open flat on the table at his left; on the palm of that hand as the table goes, and he reads on. */
-    public static Rope.Prop ledger(Bout b, float t) {
-        double up = ramp(t, b.lifts(), b.lifts() + 9);
-        Vec3 at = b.top.add(0.37, 0, -0.46).lerp(b.top.add(1.02, 0.5 + 0.012 * Math.sin(t * 0.055), -0.42), up).add(0, 0.12 * Math.sin(Math.PI * up), 0);
-        return new Rope.Prop("ledger", at, (float) (14 * up), (float) (-24 * up), 0F, 1.05F);
+    /** His ledger is Groid World's (its HelvarFx; 2026-12-22, the user: "You didnt use Helvar's ledger"): a sheet of soul light hung in the air, names written down it, some of them struck out. */
+    public record Sheet(Vec3 top, Vec3 front, double w, double h, float open, float light, double scroll) {}
+
+    /** At the arm wrestle: small, by his left hand, and he reads on, table or no table. */
+    static Sheet sheet(Bout b, float t) {
+        double in = ramp(t, b.lock() - 30, b.lock() - 18);
+        return new Sheet(b.top.add(0.62, 1.34 + 0.02 * Math.sin(t * 0.06), -0.62), new Vec3(0.8, 0, -0.6), 1.0, 1.15, (float) in, 1F, 4 * turning(b, t));
     }
 
-    private static Matrix4f book(Bout b, float t) {
-        Rope.Prop p = ledger(b, t);
-        return new Matrix4f().rotateY(Turn.rad(p.yaw())).rotateX(Turn.rad(p.pitch())).rotateZ(Turn.rad(p.roll())).scale(p.scale() / 16F);
+    /** At the bar (LEDGER4): out from behind him, and it drops open from his hand; null before. */
+    static Sheet tabSheet(float t) {
+        if (!atBar(t) || t < Ofrenda.LEDGER4 - 2) return null;
+        Posed me = posed("helvar", t);
+        Vec3 top = me.world(tab(me, t - Ofrenda.PAID4)).add(0, -0.1, 0);
+        double k = ramp(t, Ofrenda.LEDGER4, Ofrenda.LEDGER4 + 9);
+        Vec3 front = new Vec3(Mth.lerp(k, -0.95, -0.5), 0, Mth.lerp(k, -0.3, -0.87));
+        return new Sheet(top, front, 1.75, 2.15, (float) settle(t, Ofrenda.LEDGER4 + 6, Ofrenda.LEDGER4 + 15), (float) k, 0);
     }
 
-    /** The page he turns, 0..1. */
+    /** The sheets there are at a time: OfrendaFx draws them. */
+    public static List<Sheet> sheets(float t) {
+        if (t >= Ofrenda.WRESTLE4 - 2 && t < Ofrenda.BOWL4) return List.of(sheet(bout(), t));
+        Sheet s = tabSheet(t);
+        return s == null ? List.of() : List.of(s);
+    }
+
+    /** How far his finger has it on, 0..1. */
     private static double turning(Bout b, float t) { return ramp(t, b.page(), b.page() + 13); }
-
-    private static Matrix4f leaf(Bout b, float t) { double u = turning(b, t); return book(b, t).translate(0, 1.5F, 0).rotateZ((float) (Math.PI * (0.03 + 0.94 * u))); }
-
-    private static final Puppet.Part LEAF = Puppet.plain("ledger/leaf", 0xE8DDBE, false, 0, -0.05F, -3.5F, 5.2F, 0.05F, 3.5F);
-
-    static void page(Bout b, float t, List<Drawn> out) {
-        double u = turning(b, t);
-        if (u > 0 && u < 1) { Vec3 at = ledger(b, t).at(); out.add(new Drawn("page", at, List.of(new Placed(LEAF, leaf(b, t))), Show.level(at.add(0, 0.4, 0), t), 0xFFFFFF, 1)); }
-    }
 
     /** The end of his arms: the middle of a fist, along the forearm. */
     private static final Vector3f FIST = new Vector3f(0, 0, 36);
@@ -674,16 +677,14 @@ public final class Rigs {
         if (on > 0) me.body.reach("arm_R", "fore_R", FIST, me.model(across(b, t)), new Vector3f(-0.9F, (float) (0.5 - 1.1 * ramp(t, b.slam - 10, b.slam - 2)), 0.2F), false, on);
         double free = window(t, b.lock - 14, b.lock - 4, b.asks + 90, b.asks + 110);
         if (free > 0) {
-            // on his knee; to the page's corner, over with it, and back; and under the book when the table is going
-            double go = window(t, b.page() - 10, b.page() - 1, b.page() + 12, b.page() + 22), up = ramp(t, b.lifts() - 9, b.lifts());
-            Vec3 at = ledger(b, t).at();
-            Vector3f edge = leaf(b, t).transformPosition(new Vector3f(4.8F, 0, -1)), under = book(b, t).transformPosition(new Vector3f(0.5F, -5F, -1.5F));
-            double off = 1 - ramp(t, b.lifts(), b.lifts() + 8);
-            Vec3 to = b.top.add(0.95, -0.5, -1.2).lerp(at.add(edge.x + 0.12, edge.y + 0.3, edge.z - 0.22), go).lerp(at.add(under.x + 0.62 * off, under.y, under.z - 0.12 * off), up);
+            // on his knee; a finger to the sheet, up it, and back
+            double go = window(t, b.page() - 10, b.page() - 1, b.page() + 12, b.page() + 22);
+            Vec3 name = sheet(b, t).top().add(-0.12, -0.78 + 0.5 * turning(b, t), -0.16);
+            Vec3 to = b.top.add(0.95, -0.5, -1.2).lerp(name, go);
             me.body.reach("arm_L", "fore_L", FIST, me.model(to), new Vector3f(0.7F, 0.6F, 0.1F), false, free);
             // his eyes on it; one look at who it is, and at him on the floor when he asks
             double him = Math.max(window(t, b.lock + 2, b.lock + 10, b.lock + 17, b.lock + 26) * 0, window(t, b.asks + 4, b.asks + 13, b.asks + 90, b.asks + 110));
-            gaze(me, "head", ledger(b, t).at().add(0, 0.05, 0).lerp(b.lands().add(0, 1.2, 0), him), free, 0);
+            gaze(me, "head", sheet(b, t).top().add(0, -0.45, 0).lerp(b.lands().add(0, 1.2, 0), him), free, 0);
         }
         iou(me, t);
         double pic = a.anim().equals("photo") ? smooth((t - a.since()) / 10) : 0;
@@ -697,74 +698,30 @@ public final class Rigs {
         return pictured(me, a, 0, 0);
     }
 
-    /** The bar's end (PAID4), who he asks, and when: behind his back; out and round with a flourish, and open; a lick of the finger; one page; and he looks up over it. */
-    private static final int OUT = 6, OPENS = 15, LICK = 21, PAGE = 32, HOPES = 42;
+    /** The bar's end (PAID4): "How much per drink?"; he scratches his head over it; "Do you take soul pay?"; and out with it from behind his back (LEDGER4), and it drops open. */
+    private static final int OUT = Ofrenda.LEDGER4 - Ofrenda.PAID4 + 3;
 
     private static boolean atBar(float t) { return t >= Room.cut(Ofrenda.PAID4) && t < Room.cut(Ofrenda.LAST4); }
 
     /** Where the book in his hand is, in his own space: its spine's middle. */
     private static Vector3f tab(Posed me, double u) {
         double k = smooth(ramp(u, OUT - 4, OUT + 11)), v = 1 - k;
-        Vector3f neck = me.body.at("head", 0, 0, 0), behind = new Vector3f(42, 50, 8), side = new Vector3f(72, 4, -22), front = new Vector3f(7, 21, -37);
+        Vector3f neck = me.body.at("head", 0, 0, 0), behind = new Vector3f(42, 50, 8), side = new Vector3f(72, 4, -22), front = new Vector3f(30, 6, -34);
         return behind.mul((float) (v * v)).add(side.mul((float) (2 * v * k))).add(front.mul((float) (k * k))).add(neck).add(0, (float) (0.5 * Math.sin(u * 0.12)), 0);
-    }
-
-    private static Matrix4f tabAt(Posed me, double u) {
-        double k = ramp(u, OUT, OUT + 9), up = ramp(u, HOPES - 4, HOPES + 6);
-        return new Matrix4f().translate(tab(me, u)).rotateY(Turn.rad(-70 * (1 - k))).rotateZ(Turn.rad(-60 * (1 - k))).rotateX(Turn.rad(-52 + 14 * up));
     }
 
     private static void iou(Posed me, float t) {
         if (!atBar(t)) return;
-        double u = t - Ofrenda.PAID4, lick = window(u, LICK - 9, LICK, LICK + 4, LICK + 9), wet = lick * Math.sin(u * 1.1), turn = window(u, PAGE - 5, PAGE, PAGE + 9, PAGE + 14), holds = ramp(u, PAGE + 9, HOPES + 2), hope = ramp(u, HOPES, HOPES + 8);
-        Matrix4f book = tabAt(me, u);
-        me.body.reach("arm_L", "fore_L", FIST, book.transformPosition(new Vector3f(8, 8.6F, 11)), new Vector3f(1, 0.8F, 0.2F), false, 1);
-        double over = ramp(u, PAGE, PAGE + 9) * Math.PI;
-        Vector3f corner = book.transformPosition(new Vector3f((float) (15 * Math.cos(over)), (float) (-9 - 15 * Math.sin(over)), 6)), mouth = me.body.at("head", 0, 0, 0).add(-4, -2 + (float) wet, -19), under = book.transformPosition(new Vector3f(-8, 8.6F, 11)), down = me.body.at("arm_R", 0, 0, 0).add(-8, 44, -8);
-        me.body.reach("arm_R", "fore_R", FIST, down.lerp(mouth, (float) lick).lerp(corner, (float) turn).lerp(under, (float) holds), new Vector3f(-1, 0.8F, 0.2F), false, 1);
-        // down into it; and up over it, hoping
-        Vec3 what = me.world(book.transformPosition(new Vector3f(0, -2, 0))), who = new Vec3(32.3, Room.Y + 1.5, 569.0);
-        gaze(me, "head", what.lerp(who, hope), ramp(u, OUT + 4, OUT + 12), 11 * hope);
-    }
-
-    private static Puppet.Part leather(String id, int rgb, float x0, float y0, float z0, float x1, float y1, float z1) { return Puppet.plain("iou/" + id, rgb, false, x0, y0, z0, x1, y1, z1); }
-
-    private static final int RED = 0x8E1F2C, GOLD = 0xE2B84A, PAPER = 0xEFE4C4, INK = 0x5A4636;
-    /** Each half of the book, spine at x 0, its pages up (-y), its head away from who reads it (-z): of Helvar's own pixels. */
-    private static final List<Puppet.Part> HALF_L = half(1), HALF_R = half(-1);
-    private static final Puppet.Part SPINE = leather("spine", 0x6E1722, -3F, 0.2F, -11.4F, 3F, 1.7F, 11.4F), TURNING = leather("leaf", PAPER, 0, -0.15F, -10, 14.6F, 0.15F, 10);
-
-    private static List<Puppet.Part> half(int s) {
-        String n = s > 0 ? "l" : "r";
-        List<Puppet.Part> out = new java.util.ArrayList<>();
-        out.add(box(n + "cover", RED, s, 0, 0, -11.4F, 16.4F, 1.6F, 11.4F));
-        out.add(box(n + "pages", PAPER, s, 0.2F, -2.6F, -10.3F, 15.2F, 0, 10.3F));
-        // gold at its corners and in the middle of its back, for who sits across from him
-        out.add(box(n + "corner1", GOLD, s, 13.2F, -0.2F, -11.7F, 16.8F, 2, -8.2F));
-        out.add(box(n + "corner2", GOLD, s, 13.2F, -0.2F, 8.2F, 16.8F, 2, 11.7F));
-        if (s < 0) out.add(box(n + "title", GOLD, s, 4, 1.4F, -6, 12.4F, 2.1F, -1.4F));
-        for (int i = 0; i < 6; i++) { out.add(box(n + "ink" + i, i == 5 ? 0xB02A2A : INK, s, 2, -2.75F, -8 + 3 * i, i % 3 == 1 ? 7.5F : 9.4F, -2.55F, -7 + 3 * i)); out.add(box(n + "sum" + i, i == 5 ? 0xB02A2A : INK, s, 11, -2.75F, -8 + 3 * i, 13.6F, -2.55F, -7 + 3 * i)); }
-        return out;
-    }
-
-    private static Puppet.Part box(String id, int rgb, int s, float x0, float y0, float z0, float x1, float y1, float z1) { return leather(id, rgb, s > 0 ? x0 : -x1, y0, z0, s > 0 ? x1 : -x0, y1, z1); }
-
-    /** The book itself, while he has it out. */
-    static void tab(float t, List<Drawn> out) {
-        if (!atBar(t) || !Rope.who("helvar").act(t).shown()) return;
-        double u = t - Ofrenda.PAID4;
-        if (u < OUT) return;
-        Posed me = posed("helvar", t);
-        Matrix4f m = new Matrix4f(me.root).mul(tabAt(me, u));
-        double shut = 86 * (1 - settle(u, OPENS, OPENS + 7)), over = ramp(u, PAGE, PAGE + 9);
-        List<Placed> parts = new java.util.ArrayList<>();
-        parts.add(new Placed(SPINE, m));
-        float gap = (float) (0.4 + 2.4 * shut / 86);
-        Matrix4f l = new Matrix4f(m).translate(gap, 0, 0).rotateZ(Turn.rad(-7 - shut)), r = new Matrix4f(m).translate(-gap, 0, 0).rotateZ(Turn.rad(7 + shut));
-        for (Puppet.Part p : HALF_L) parts.add(new Placed(p, l));
-        for (Puppet.Part p : HALF_R) parts.add(new Placed(p, r));
-        if (over > 0 && over < 1) parts.add(new Placed(TURNING, new Matrix4f(m).translate(0, -2.8F, 0).rotateZ((float) (-Math.PI * (0.05 + 0.9 * over)))));
-        out.add(new Drawn("page", me.at, parts, Show.level(me.at.add(0, 2, 0), t), 0xFFFFFF, 1));
+        double u = t - Ofrenda.PAID4, thinks = window(t, Ofrenda.PAID + 30, Ofrenda.PAID + 40, Ofrenda.SOULPAY - 4, Ofrenda.SOULPAY + 8), itch = thinks * Math.sin(u * 0.95), out = ramp(t, Ofrenda.LEDGER4 - 8, Ofrenda.LEDGER4), shown = ramp(t, Ofrenda.LEDGER4 + 8, Ofrenda.LEDGER4 + 18);
+        Vector3f head = me.body.at("head", 0, 0, 0), sl = me.body.at("arm_L", 0, 0, 0), sr = me.body.at("arm_R", 0, 0, 0);
+        // one hand on the bar, the other up at the side of his head
+        Vector3f bar = new Vector3f(sr).add(-6, 34, -26), itches = new Vector3f(head).add((float) (-15 + 1.5 * itch), (float) (-15 + 3.5 * itch), -3), open = new Vector3f(sr).add(-16, 26, -30);
+        me.body.reach("arm_R", "fore_R", FIST, bar.lerp(itches, (float) thinks).lerp(open, (float) shown), new Vector3f(-1, 0.5F, 0.3F), false, 1);
+        Vector3f rest = new Vector3f(sl).add(8, 44, -6);
+        me.body.reach("arm_L", "fore_L", FIST, rest.lerp(tab(me, u), (float) out), new Vector3f(1, 0.6F, 0.2F), false, 1);
+        // at who is serving; up, working it out; at him again
+        Vec3 who = new Vec3(32.3, Room.Y + 1.5, 569.0), up = me.world(new Vector3f(head).add(-30, -34, -60));
+        gaze(me, "head", who.lerp(up, thinks), 1, -9 * thinks + 8 * shown);
     }
 
     /** The middle of Helvar's thumb in the picture is nothing his model has: one of its colour, stood on his fist. */
