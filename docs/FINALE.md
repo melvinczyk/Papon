@@ -492,7 +492,7 @@ titles, the photo; **Ignis's acting `ignisBone`**, his toast solved so the glass
 it, the crowd, the gags), `client/ShowCamera` (100 takes). The song runs on `Show.sec(t)`: it stops at POWEROFF and goes on at RESUME, so a cut is
 placed in seconds of the record (`beat(48.12)`).
 
-**Where it stands (2026-12-21):** simulator and critic PASS, every line voiced and new, `build/finale/act4_show.mp4` rendered for the user's OK.
+**The user watched it and wants it reworked: `docs/FINALE_HANDOFF.md` §0 (2026-12-21) overrides this section.** Before that: simulator and critic PASS, every line voiced and new, `build/finale/act4_show.mp4` rendered for the user's OK.
 **Not yet drawn in game**: the client still needs the puppets, the show's light, the titles and the flash (`docs/FINALE_HANDOFF.md` §7).
 
 **The lady Papons** are the Papon rig at full size with a skirt and marigolds, dry-eyed and smiling. Bodies are the size the game draws
