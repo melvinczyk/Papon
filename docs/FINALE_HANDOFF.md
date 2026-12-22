@@ -60,7 +60,8 @@ never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270,
 | Act IV draft with sound, everything drawn | 273 s (585 s of processor) | 65 s (182) |
 | the same again with nothing changed, or one scene changed | 273 s | a few seconds: only pieces that changed are drawn |
 | a draft frame of Act IV / a clean 1280x720 frame (processor) | 85 ms / 345 ms | 28 ms / 205 ms |
-| `finale_sim.sh --self` (processor) | 214 s | see the engine's row in the report: `check` halved, frames no longer wait for it |
+| `finale_sim.sh --self` (processor) | 214 s | 178 s; frames no longer wait for the checks |
+| the critic, with Cinematic Engine 1.7 | 33 s | 17 s, same verdicts |
 | his poses (every run) | 18.8 s | 8.2 s |
 
 - **A piece a take** (`finale_animatic.py`, `Cuts`): every take is drawn and encoded on its own into `build/finale/cache/cuts` (3 GB at most, the oldest go first) and joined without encoding again. A piece is drawn again when its frames, poses, words,
@@ -70,6 +71,10 @@ never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270,
 - `finale_sim.sh` runs five parts side by side: `check`, `frames` (the timeline for the animatic, even when a rule breaks), `poses`, `critic`, `self`.
 - Left in the finale's own Java (not done, to keep its files free): remember `OfrendaBlocking.ghost(t)` for the last few hundred times asked (`Acting.later` asks it hundreds of times a frame through its springs, in game too),
   binary search in `OfrendaBlocking.Keys.idx`, keep `Line.ticks()`/`Said.ticks()` instead of a map lookup each call.
+- **In game: Cinematic Engine 1.7.0** (GroidCinematics branch `claude/cine-speed`, not merged or released): Act I ran on it for 80 s, no error, on time. To take it up: its jar into `libs/`,
+  `cinematicengine_version=1.7.0`. It keeps picture and sound together after a hang, moves zooms and rolls every frame, and logs each slow frame with its take (`[cine] slow: ...`).
+  Worth adding in `OfrendaScript` then: `.preload(p -> p.sounds(...))` with the lines and effects (the first playing of a sound is otherwise 16 to 410 ms late), and
+  `CineFx.seen(at, 3)` before drawing the mourners, the crowd and the props behind the camera (actors are 23% of the frame in Act I, props 7%; keep the takes' first ticks in mind: a GeckoLib clip starts when it is first drawn).
 
 - `finale_quick.sh <takes | from to | act1..act4 | all>`: the one command. `STILLS=N` for stills, `DRAW=1` to only draw. It simulates the whole film by itself when the change moved other takes, and stops if Java did not compile.
 - `finale_sim.sh`: its parts are processes side by side (`--no-critic`, `--no-poses`); logs in `build/finale/simclasses/*.log`. The self-test only re-checks Act I.
