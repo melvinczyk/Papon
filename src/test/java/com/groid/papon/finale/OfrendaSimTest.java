@@ -82,7 +82,7 @@ class OfrendaSimTest {
 
     /** Act IV's who may be into each other. */
     private static final List<Set<String>> TOGETHER = List.of(Set.of("rope:enforcer", "rope:helvar"), Set.of("rope:harbinger", "rope:obliterator"), Set.of("rope:enforcer", "rope:ignis"), Set.of("rope:fright", "rope:dweller", "rope:obliterator"), Set.of("rope:tremorzilla", "rope:dagonzilla"),
-            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
+            Set.of("rope:wither", "rope:golem", "rope:minoshroom", "rope:enforcer"), Set.of("rope:pin", "rope:bowlder"), Set.of("rope:skyvern", "rope:rider"), Set.of("rope:mimicube", "rope:scared"), Set.of("rope:ribskobold", "rope:dapper"), Set.of("rope:pin", "rope:crowd"), Set.of("rope:tremorzilla", "rope:slime"), Set.of("rope:tremorzilla", "rope:spider"), Set.of("rope:dagonzilla", "rope:bouncerW"), Set.of("rope:dagonzilla", "rope:gull"), Set.of("rope:makima", "rope:makimapillow", "rope:gerbin"));
 
     /** An axis-aligned box: a block, a tier of the altar. {@code clear}: glass (blocks the camera, not the view). */
     record Box(String what, double x0, double y0, double z0, double x1, double y1, double z1, boolean clear) {

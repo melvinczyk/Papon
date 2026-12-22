@@ -767,7 +767,7 @@ public final class Ofrenda {
         l.add(new Cue(HOLDIN + 4, "minecraft:entity.creeper.primed", "rope:mcreeper", 1.0F, 0.6F));
         l.add(new Cue(LETGO, "minecraft:entity.player.burp", "rope:mcreeper", 1.0F, 0.5F));
         l.add(new Cue(LETGO + 2, "minecraft:block.fire.extinguish", "rope:mcreeper", 0.5F, 0.8F));
-        for (int i = 0; i < 9; i++) l.add(new Cue(RIBS4 + 4 + i * 8, "minecraft:block.note_block.xylophone", "rope:ribskobold", 1.0F, new float[]{1.0F, 1.19F, 1.33F, 1.5F, 1.33F, 1.19F, 1.0F, 1.5F, 2.0F}[i]));
+        for (int i = 0; i < 9; i++) l.add(new Cue(RIBS4 + 2 + i * 8, "minecraft:block.note_block.xylophone", "rope:ribskobold", 1.0F, new float[]{1.0F, 1.19F, 1.33F, 1.5F, 1.33F, 1.19F, 1.0F, 1.5F, 2.0F}[i]));
         // the tail, the pole, everything winding down; something very big standing up; and nothing
         for (int i = 0; i < 4; i++) l.add(new Cue(OUT4 + 4 + i * 13, "minecraft:entity.ravager.step", "window", 1.0F, 0.5F));
         l.add(new Cue(DARK4 - 4, "papon:finale.swoosh", "window", 1.0F, 0.6F));

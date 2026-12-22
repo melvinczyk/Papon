@@ -180,8 +180,8 @@ final class ShowCamera {
         // laughing; and then whatever that is, on the other side of the doors
         add(BOOM + 20, "laughing", Size.MEDIUM, (c, k, t) -> live(10.6, 1.8 + Y, 577.6, v(8.6, 1.7, 571.6), 48F, k, t), t -> List.of(one("harbinger", t, 0.6), one("mutant", t, 0.7)));
         add(SLIME_IN - 4, "hush", Size.WIDE, (c, k, t) -> { var s = Cam.push(Cam.look(v(13.2, 3.2, 578.6), v(13.6, 2.0, 567.0), 44F), 1.6 * Cam.ease(k)); for (int b : new int[]{26, 38, 66}) s = Cam.punch(s, t, BOOM + b, 5F); return s; }, t -> List.of());
-        add(SLIME_IN + 54, "small", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(13.3, 1.75, 572.6), v(13.6, 0.75, 564.4), 48F), 0.6 * Cam.ease(k)), t -> t < SLIME_IN + 28 ? List.of() : List.of(one("mimicube", t, 0.5)));
-        add(SLIME_SIP - 2, "hop", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(who("mimicube", u, 0).x - 0.2, Y + 0.85, 577.2), new Vec3(who("mimicube", u, 0).x, Y + 0.95, who("mimicube", u, 0).z), 32F), t, 1.6F, 0.8F), t -> List.of(new Mark("rope:mimicube", new Vec3(who("mimicube", t, 0).x, Y + 0.5, who("mimicube", t, 0).z))));
+        add(SLIME_IN + 54, "small", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(13.3, 1.75, 572.6), v(13.6, 0.75, 564.4), 48F), 0.6 * Cam.ease(k)), t -> t < SLIME_IN + 28 ? List.of() : List.of(one("mimicube", t, 0.5)));
+        add(SLIME_SIP - 2, "hop", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(who("mimicube", u, 0).x - 0.2, Y + 0.95, 574.8 + 0.24 * (who("mimicube", u, 0).z - 567)), new Vec3(who("mimicube", u, 0).x, Y + 0.95, who("mimicube", u, 0).z), 32F), t, 1.6F, 0.8F), t -> List.of(new Mark("rope:mimicube", new Vec3(who("mimicube", t, 0).x, Y + 0.5, who("mimicube", t, 0).z))));
         // a drink. And whoever has the stool beside it
         on(LOOKS4 - 6, "sip", Size.FULL, "mimicube", 0.6, v(17.7, 1.9, 568.9), 34F);
         add(SCAN - 2, "scoot", Size.FULL, (c, k, t) -> live(20.5, 2.2 + Y, 568.0, v(20.9, 1.45, 572.0), 46F, k, t), t -> List.of(one("mimicube", t, 0.5), one("enforcer", t, 0.6)));
@@ -197,10 +197,10 @@ final class ShowCamera {
         add(PERH - 4, "persoul", Size.CLOSE, (c, k, t) -> live(3.0, 2.6 + Y, 576.6, v(6.9, 2.35, 574.2), 36F, k, t), t -> List.of(one("maledictus", t, 0.8)));
         add(DAP - 2, "leaves", Size.MEDIUM, (c, k, t) -> live(6.9, 2.8 + Y, 579.2, v(5.9, 2.0, 573.5), 48F, k, t), t -> List.of(one("helvar", t, 0.7)));
         // two of them, about to kill each other
-        add(DAP + 36, "loom", Size.FULL, (c, k, t) -> live(14.6, 2.1 + Y, 584.6, v(14.6, 1.95, 577.6), 42F, k, t), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
+        add(DAP + 36, "loom", Size.MEDIUM, (c, k, t) -> live(14.6, 2.1 + Y, 584.6, v(14.6, 1.95, 577.6), 42F, k, t), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
         add(DAPLAUGH - 4, "faceoff", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(16.7, 2.9, 581.2), v(14.5, 2.85, 577.5), 38F), 0.7 * Cam.ease(k)), t -> List.of(one("dapper0", t, 0.85), one("dapper1", t, 0.85)));
         // no they are not
-        add(MICCALL - 6, "dap", Size.FULL, (c, k, t) -> Cam.punch(live(12.6, 1.9 + Y, 583.4, v(14.6, 1.95, 577.6), 44F, k, t), t, CLASP, 9F), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
+        add(MICCALL - 6, "dap", Size.MEDIUM, (c, k, t) -> Cam.punch(live(12.6, 1.9 + Y, 583.4, v(14.6, 1.95, 577.6), 44F, k, t), t, CLASP, 9F), t -> List.of(one("dapper0", t, 0.7), one("dapper1", t, 0.7)));
         // "¡Jefe! They want you at the microphone!"
         add(HAPPY, "mic", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.3, 3.3, 597.2), v(12.7, 3.3, 603.0), 34F), 0.4 * Cam.ease(k)), t -> List.of(one("trumpeter", t, 0.6)));
         // him: of course they do
@@ -250,7 +250,7 @@ final class ShowCamera {
         // and on the microphone
         add(RENT4 - 2, "ann_melvin", Size.CLOSE, (c, k, t) -> live(24.8, 3.6 + Y, 598.8, him(t).add(0, -0.25, 0), 38F, k, t), t -> List.of(ghost(t)));
         // "...but he's got a NICE basement!": between us
-        add(IN_MELVIN - 14, "basement", Size.CLOSE, (c, k, t) -> live(28.4, 3.5 + Y, 597.2, him(t).add(0, -0.2, 0), 34F, k, t), t -> List.of(ghost(t)));
+        add(IN_MELVIN - 14, "basement", Size.MEDIUM, (c, k, t) -> live(28.4, 3.5 + Y, 597.2, him(t).add(0, -0.2, 0), 34F, k, t), t -> List.of(ghost(t)));
         add(BACK4 - 4, "in_melvin", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(14.6, 2.6, 597.4), v(13.9, 3.2, 598.6), aim(P.MELVIN, t, 0.5), Cam.ease(k), 40F), t, IN_MELVIN, 5F), t -> t < IN_MELVIN ? List.of() : List.of(on(P.MELVIN, t)));
         // the doors again: the ones who were there at the start
         add(Ghosts.CUT5, "five", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(13.9, 2.3, 578.0), v(13.6, 1.5, 567.2), 40F), 0.8 * Cam.ease(k)), t -> t < BACK4 + 24 ? List.of() : early(t));
@@ -295,7 +295,7 @@ final class ShowCamera {
         // three heads, one drink
         add(CHICKEN4, "hydra", Size.FULL, (c, k, t) -> live(14.0, 2.3 + Y, 585.4, v(14.5, 1.9, 578.4), 50F, k, t), t -> List.of(one("hydra", t, 0.6)));
         // "Junk!"
-        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-2.2, 2.7 + Y, 581.5, v(-2.7, 2.0, 586.2), 54F, k, t), t -> t < CHICKEN4 + 36 ? List.of(one("sirok", t, 0.6)) : List.of(one("sirok", t, 0.6), wisp(Wisps.W.GREEN, t)));
+        add(HOLA - 10, "sirok", Size.MEDIUM, (c, k, t) -> live(-2.2, 2.7 + Y, 581.5, v(-2.7, 2.0, 586.2), 54F, k, t), t -> List.of(one("sirok", t, 0.6)));
     }
 
     // ================================================================== the bar
@@ -327,7 +327,7 @@ final class ShowCamera {
         // the solo; and beside it, somebody else's, on nothing
         add(RIBS4, "airguitar", Size.MEDIUM, (c, k, t) -> Cam.dolly(v(21.6, 3.0, 596.0), v(20.4, 3.2, 595.6), aim(P.BLIND, t, 0.45).lerp(mid(t), 0.5), Cam.ease(k), 44F), t -> List.of(ghostMid(t), on(P.BLIND, t)));
         // and somebody's on a mutant skeleton
-        add(SOLO4, "ribs", Size.FULL, (c, k, t) -> live(14.4, 2.0 + Y, 583.0, v(14.7, 1.85, 577.2), 40F, k, t), t -> List.of(one("dapper0", t, 0.7), one("ribskobold", t, 0.6)));
+        add(SOLO4, "ribs", Size.MEDIUM, (c, k, t) -> live(14.4, 2.0 + Y, 583.0, v(14.7, 1.85, 577.2), 40F, k, t), t -> List.of(one("dapper0", t, 0.7), one("ribskobold", t, 0.6)));
     }
 
     // ================================================================== the solo, and no power
@@ -364,7 +364,7 @@ final class ShowCamera {
         // something in all of its eyes
         add(SKYV, "sob", Size.MEDIUM, (c, k, t) -> live(16.6, 3.6 + Y, 596.0, v(20.0, 2.7, 588.6), 46F, k, t), t -> List.of(one("urghast", t, 0.6)));
         // the Skyvern has passengers
-        add(BIGS, "skyvern", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(v(9.0, 2.6, 591.4), one("skyvern", u, 0.6).at().add(0, 0.3, 0), 50F), t, 1.4F, 0.8F), t -> List.of(one("skyvern", t, 0.6)));
+        add(BIGS, "skyvern", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(v(12.5, 3.2, 592.6), one("skyvern", Math.max(u, com.groid.papon.finale.Room.cut(SKYV)), 0.6).at().add(0, 0.3, 0), 38F), t, 1.0F, 0.9F), t -> List.of(one("skyvern", t, 0.6)));
         // three dancers
         add(RIDE4, "bigs", Size.FULL, (c, k, t) -> live(13.0, 1.9 + Y, 585.6, v(13.4, 1.65, 578.6), 41F, k, t), t -> List.of(one("dancer1", t, 0.6)));
         // the whole room, from the back of it; and him, bent over the solo
@@ -393,7 +393,7 @@ final class ShowCamera {
         // "Junk to you too!"
         add(SQUEEZE - 2, "junktoo", Size.MEDIUM, (c, k, t) -> live(12.7, 3.7 + Y, 598.9, v(14.0, 3.9, 602.4), 38F, k, t), t -> t < JUNKTOO - 1 ? List.of(face(P.MELVIN, t)) : List.of(face(P.MELVIN, t), wisp(Wisps.W.GREEN, t)));
         // the camera, up. That is not the camera. "Whoops. Wrong setting."
-        add(SMILE4 - 6, "wrongone", Size.CLOSE, (c, k, t) -> Cam.punch(live(12.2, 2.9 + Y, 598.8, v(13.5, 2.35, 593.4), 40F, k, t), t, ZAP, 8F), t -> List.of(one("harbinger", t, 0.7)));
+        add(SMILE4 - 6, "wrongone", Size.CLOSE, (c, k, t) -> Cam.punch(live(14.5, 2.75 + Y, 598.0, v(13.5, 2.25, 593.2), 42F, k, t), t, ZAP, 8F), t -> List.of(one("harbinger", t, 0.7)));
         // "Hold still. Smile."
         on(LENS, "smile", Size.CLOSE, "harbinger", 0.68, v(15.4, 3.2, 598.2), 32F);
         // everybody; and the picture

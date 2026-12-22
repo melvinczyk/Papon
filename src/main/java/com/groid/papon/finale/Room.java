@@ -391,7 +391,7 @@ public final class Room {
     private static final java.util.Map<Float, Float> CUTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The cut nearest to a time (within fourteen ticks of it, else the time itself): whoever changes place does it there, never in the picture. */
-    static float cut(float t) { return t <= SHUT || t >= END ? t : CUTS.computeIfAbsent(t, q -> com.groid.papon.finale.client.OfrendaCamera.nearest(q, 14)); }
+    public static float cut(float t) { return t <= SHUT || t >= END ? t : CUTS.computeIfAbsent(t, q -> com.groid.papon.finale.client.OfrendaCamera.nearest(q, 14)); }
 
     /** A walk from {@code from}, at an even pace, arriving at {@code to}: over the schedule for as long as it lasts. */
     private static Act walks(float t, float from, float to, Vec3 a, Vec3 b, Act rest) {
@@ -627,9 +627,9 @@ public final class Room {
         add("barkobold", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(PAID4 - 2, new Vec3(32.3, Y + 0.7, 569.0), 0, "stand"), new S(LAST4)));
         // ---- three dancers
         for (int i = 0; i < 3; i++) {
-            Vec3 q = f(13.4 + 2.3 * (i - 1), 579.0 - 0.8 * (i % 2 == 0 ? 1 : 0)), off = f(new double[]{-7.6, 30.6, 33.4}[i], new double[]{587.2, 575.2, 574.2}[i]);
+            Vec3 q = f(13.4 + 2.3 * (i - 1), 579.0 - 0.8 * (i % 2 == 0 ? 1 : 0)), off = f(new double[]{-7.6, 29.6, 33.4}[i], new double[]{587.2, 575.2, 574.2}[i]);
             String id = new String[]{"mutantmore:mutant_husk", "twilightforest:redcap", "mutantmore:mutant_hoglin"}[i];
-            add("dancer" + i, id, "minecraft:husk", i == 1 ? 1F : fit(id, 3.1), 0.8, 0.8, 2.8, t -> by(t, new S(SHUT, off, 0), new S(BIGS - 2, q, 0F, "party", BIGS - 24, false), new S(RIDE4, off, 0)));
+            add("dancer" + i, id, "minecraft:husk", i == 1 ? 1F : fit(id, 3.1), 0.8, 0.8, 2.8, t -> by(t, off.x == 29.6 ? new S(SHUT) : new S(SHUT, off, 0), new S(BIGS - 2, q, 0F, "party", BIGS - 24, false), off.x == 29.6 ? new S(RIDE4) : new S(RIDE4, off, 0)));
         }
         // ---- the Skyvern, over everybody all night; and with passengers
         skyvern();
@@ -686,7 +686,7 @@ public final class Room {
     static Vec3 skyAt(float t) {
         if (t >= cut(SKYV) && t < cut(BIGS)) { double u = (t - cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Y + 3.5 + 0.35 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
         double a = t * 0.022;
-        return new Vec3(13.0 + 14.5 * Math.cos(a), Y + 7.4 + 0.5 * Math.sin(t * 0.05), 584.0 + 9.5 * Math.sin(a));
+        return new Vec3(13.0 + 14.5 * Math.cos(a), Y + 5.05 + 0.25 * Math.sin(t * 0.05), 583.0 + 8.0 * Math.sin(a));
     }
 
     private static void skyvern() {
