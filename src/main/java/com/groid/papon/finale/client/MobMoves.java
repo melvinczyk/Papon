@@ -358,6 +358,22 @@ final class MobMoves {
         };
     }
 
+    /** One arm up and bent, the other left with the great thing it carries on its shoulder. */
+    static Pose flex() {
+        return (r, t) -> {
+            float k = into(t);
+            r.sway(-0.03F * k, 0, 0);
+            r.lean(-5 * k, -14 * k, 3 * k);
+            r.aim("armL", 1, 0.18F, 0.1F, k);
+            r.aim("foreL", -0.28F, 1, 0.12F, k);
+            r.turn("head", -8 * k, 34 * k, -7 * k);
+            r.turn("jaw", 14 * k, 0, 0);
+        };
+    }
+
+    /** A pose, and nothing of it through the floor. */
+    static Pose off(Pose p) { return (r, t) -> { p.at(r, t); r.clear(); }; }
+
     /** Fists together low, shoulders up, everything tensed. */
     static Pose crab() {
         return (r, t) -> {
@@ -489,7 +505,7 @@ final class MobMoves {
         return (r, t) -> {
             float k = into(t);
             r.lean(-8 * k, 0, 3 * k);
-            for (String s : new String[]{"R", "L"}) { r.aim("arm" + s, 0.55F, 1, 0.15F, k); r.aim("fore" + s, 0.35F, 1, 0.1F, k); }
+            for (String s : new String[]{"R", "L"}) { r.aim("arm" + s, r.node("fore" + s) == null ? 0.95F : 0.55F, r.node("fore" + s) == null ? 0.85F : 1, 0.15F, k); r.aim("fore" + s, 0.35F, 1, 0.1F, k); }
             r.turn("head", -12 * k, 0, 10 * k);
             r.turn("jaw", 24 * k, 0, 0);
         };
@@ -524,18 +540,21 @@ final class MobMoves {
 
     // ------------------------------------------------------------------ acts
 
-    /** Back from something bright and bad: a jolt, an arm up before the face, back on the heels; and still there, peering over it. (30) */
+    /** A gown to the floor: the legs straight down in it, whatever its own walk does with them. */
+    private static Pose gown(Pose p) { return (r, t) -> { r.aim("legR", 0, -1, 0, 1); r.aim("legL", 0, -1, 0, 1); p.at(r, t); }; }
+
+    /** Back from something bright and bad: a jolt, an arm up before the face, back on the heels; and still there, shaking, peering over it. (60) */
     static Pose flinch(float s) {
         return (r, t) -> {
-            float k = snap(t, 0, 9), tr = 0.6F * sin(t, 5, 0) * (1 - ease(t, 10, 30));
+            float k = snap(t, 0, 9), peer = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), tr = 0.7F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40));
             String a = s > 0 ? "R" : "L", b = s > 0 ? "L" : "R";
             r.sway(0.6F * tr * 0.01F, -0.02F * k, -0.05F * k);
-            r.lean(-17 * k + tr, 14 * s * k, 5 * s * k);
-            r.aim("arm" + a, 0.25F, 0.35F, 1, k);
+            r.lean(-17 * k + 4 * peer + tr, 14 * s * k, 5 * s * k);
+            r.aim("arm" + a, 0.25F, 0.35F - 0.2F * peer, 1, k);
             r.aim("fore" + a, -0.8F, 0.75F, 0.35F, k);
             r.aim("arm" + b, 0.75F, -0.45F, -0.35F, k);
             r.aim("fore" + b, 0.5F, 0.2F, 0.6F, k);
-            r.turn("head", 10 * k - 6 * ease(t, 16, 26), 26 * s * k - 12 * s * ease(t, 16, 26), 9 * s * k);
+            r.turn("head", 10 * k - 8 * peer + tr, 26 * s * k - 16 * s * peer, 9 * s * k);
             r.turn("jaw", 18 * k * (1 - 0.5F * ease(t, 14, 26)), 0, 0);
         };
     }
@@ -596,13 +615,95 @@ final class MobMoves {
         // back from the Tempest
         String[] front = {"cataclysm:maledictus", "hadean_breathe:hadean_enforcer", "legendary_monsters:posessed_paladin", "groidcinematics:paimon", "cataclysm:scylla", "cataclysm:netherite_monstrosity", "twilightforest:minoshroom",
                 "eeeabsmobs:nameless_guardian", "cataclysm:ender_guardian", "aether:valkyrie_queen", "twilightforest:lich", "realmrpg_demons:ancient_demon_lord", "cataclysm:ignis", "aether:sun_spirit"};
-        for (int i = 0; i < front.length; i++) put(to, front[i], "flinch", once(30, flinch(i % 2 == 0 ? 1 : -1)));
-        put(to, "cataclysm:the_harbinger", "flinch", once(30, (r, t) -> { float k = snap(t, 0, 9); r.go(0, 0.02F * k, -0.05F * k); r.tilt(-14 * k, 10 * k, 0); r.turn("head", 8 * k, 18 * k, 8 * k); r.turn("jaw", 18 * k, 0, 0); }));
-        put(to, "legendary_monsters:the_obliterator", "flinch", once(30, flinch(1)));
+        for (int i = 0; i < front.length; i++) put(to, front[i], "flinch", once(60, flinch(i % 2 == 0 ? 1 : -1)));
+        for (String more : new String[]{"mutantmonsters:mutant_zombie", "twilightforest:knight_phantom"}) put(to, more, "flinch", once(60, flinch(1)));
+        put(to, "twilightforest:alpha_yeti", "flinch", once(60, flinch(-1)));
+        put(to, "cataclysm:the_harbinger", "flinch", once(60, (r, t) -> { float k = snap(t, 0, 9), p = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), j = 0.8F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40)); r.go(0, 0.02F * k, -0.05F * k + 0.02F * p); r.tilt(-14 * k + 4 * p + j, 10 * k, 0); r.turn("head", 8 * k + j, 18 * k - 14 * p, 8 * k); r.turn("jaw", 18 * k, 0, 0); r.turn("armR", 2 * j, 14 * k, 0); r.turn("armL", 2 * j, -14 * k, 0); }));
+        // all three heads the other way; one of them looks back
+        put(to, "minecraft:wither", "flinch", once(60, (r, t) -> { float k = snap(t, 0, 9), p = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), j = 0.8F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40)); r.go(0, 0.02F * k, -0.06F * k); r.tilt(-13 * k + j, 14 * k, 5 * k); r.turn("head", 6 * k + j, 30 * k - 26 * p, 8 * k); r.turn("right_head", 10 * k - j, 44 * k, 10 * k); r.turn("left_head", 14 * k + j, 30 * k, -8 * k); }));
+        // the axe stays on his shoulder: the free arm goes up before his face
+        put(to, "eeeabsmobs:nameless_guardian", "flinch", once(60, (r, t) -> { float k = snap(t, 0, 9), p = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), j = 0.7F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40)); r.sway(0, -0.02F * k, -0.05F * k); r.lean(-13 * k + 4 * p + j, -12 * k, -4 * k); r.aim("armL", 0.45F, 0.15F - 0.25F * p, 1, k); r.aim("foreL", -0.35F, 0.9F - 0.4F * p, 0.55F, k); r.turn("head", 9 * k - 6 * p + j, -24 * k + 16 * p, -8 * k); }));
+        // a man to the waist: only he goes back, the cow stays where it stands
+        put(to, "twilightforest:minoshroom", "flinch", once(60, (r, t) -> {
+            float k = snap(t, 0, 9), p = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), j = 0.8F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40));
+            r.bust(-16 * k + 5 * p + j, 12 * k, 4 * k, 0.53F, 0.26F, "body", "head", "hat", "armR", "armL");
+            r.aim("armR", -0.15F, 0.35F - 0.3F * p, 1, k);
+            r.aim("armL", 0.55F, -0.25F, 0.75F, k);
+            r.turn("head", 6 * k - 6 * p + j, 24 * k - 14 * p, 9 * k);
+        }));
+        // both his weapons out of everybody's way, and off the floor
+        put(to, "cataclysm:maledictus", "flinch", once(60, (r, t) -> { flinch(1).at(r, t); float k = snap(t, 0, 9); r.turn("left_wing", 0, 0, 17 * k); r.aimBy("halberd", "halberd2", -0.7F, 0.75F, 0.3F, k); r.aimBy("left_mace", "cube_r19", 1, 0.35F, 0.2F, k); }),
+                "party", loop(64, (r, t) -> {
+                    float u = hill(t, 32, 0.1F), v = 1 - u, s = sin(t, 64, 0);
+                    r.sway(0.03F * s, -0.02F * Math.abs(s), 0);
+                    r.lean(4 - 5 * u, 12 * (u - v), 5 * s);
+                    r.aim("armR", 0.75F, -0.35F + 0.9F * u, 0.55F, 1);
+                    r.aim("foreR", 0.45F, 0.35F + 0.65F * u, 0.45F, 1);
+                    r.aimBy("halberd", "halberd2", 0.55F, 0.9F, 0.25F - 0.2F * u, 1);
+                    r.aim("armL", 0.75F, -0.35F + 0.9F * v, 0.55F, 1);
+                    r.aim("foreL", 0.45F, 0.35F + 0.65F * v, 0.45F, 1);
+                    r.aimBy("left_mace", "cube_r19", 0.55F, 0.9F, 0.25F - 0.2F * v, 1);
+                    r.turn("head", 14 * hill(t, 32, 0.35F) - 6, 9 * s, 5 * s);
+                }),
+                "photo", once(16, (r, t) -> {
+                    float k = into(t);
+                    r.lean(-7 * k, 10 * k, 0);
+                    for (String s : new String[]{"R", "L"}) { r.aim("arm" + s, 0.85F, 0.45F, 0.3F, k); r.aim("fore" + s, 0.35F, 1, 0.25F, k); }
+                    r.aimBy("halberd", "halberd2", 0.45F, 1, 0, k);
+                    r.aimBy("left_mace", "cube_r19", 0.45F, 1, 0, k);
+                    r.turn("head", -10 * k, -10 * k, 6 * k);
+                }));
+        over(to, "cataclysm:maledictus", "headbang", (r, t) -> { float d = 0.5F - 0.5F * Mth.cos((t / 80 * 2 - 0.04F) * Mth.TWO_PI), s = sin(t, 80, 0); r.sway(0.02F * s, -0.012F * d, 0); r.lean(9 * d - 1, 6 * s, 3 * s); r.aimBy("halberd", "halberd2", 0.75F, 0.55F, 0.6F, 1); r.aimBy("left_mace", "cube_r19", 0.75F, 0.55F, 0.6F, 1); r.turn("head", 8 * d, 0, 0); });
+        // her gown goes to the floor and does not bend: all of her sways, her legs inside it
+        put(to, "twilightforest:snow_queen",
+                "idle", loop(80, gown((r, t) -> { float w = sin(t, 80, 0), b = sin(t, 40, 0.1F); r.tilt(0.8F * b, 6 * sin(t, 80, -0.12F), 2.4F * w); r.turn("armR", -6 * sin(t, 80, -0.2F) - 2 * b, 0, 2 + 2 * b); r.turn("armL", 6 * sin(t, 80, -0.2F) - 2 * b, 0, -2 - 2 * b); r.turn("head", 3 * b, 15 * swap(t, 80, 0.3F), -2.5F * w); })),
+                "walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, gown((r, t) -> { float s = sin(t, 20, 0); r.go(0, 0.008F * hill(t, 10, 0), 0); r.tilt(2, 5 * s, 2 * s); r.turn("head", 0, -4 * s, 0); })),
+                "party", loop(64, gown((r, t) -> { float a = sin(t, 64, 0), l = sin(t, 64, -0.07F); r.tilt(-1, 10 * sin(t, 64, 0.2F), -7 * a); r.aim("armR", 0.4F - 0.6F * l, 1, 0.12F, 1); r.aim("armL", 0.4F + 0.6F * l, 1, 0.12F, 1); r.turn("head", -7, 0, -9 * l); })),
+                "photo", once(16, gown((r, t) -> { float k = into(t); r.tilt(-2 * k, -16 * k, 5 * k); r.aim("armL", 0.75F, 0.85F, 0, k); r.hand("R", "body", 0.2F, -0.3F, 0.1F, 1, 0.1F, -0.4F, k); r.turn("head", -8 * k, 12 * k, 15 * k); })),
+                "flinch", once(60, gown((r, t) -> { float k = snap(t, 0, 9), p = ease(t, 20, 32) - 0.8F * ease(t, 40, 46), j = 0.8F * sin(t, 5, 0) * (1 - 0.7F * ease(t, 10, 40)); r.go(0, 0, -0.03F * k); r.tilt(-7 * k + j, 14 * k, 3 * k); r.aim("armR", -0.25F, 0.4F - 0.3F * p, 1, k); r.aim("armL", 0.5F, -0.7F, 0.6F, k); r.turn("head", 6 * k - 5 * p + j, 26 * k - 18 * p, 8 * k); })));
+        put(to, "legendary_monsters:the_obliterator", "flinch", once(60, flinch(1)));
         // the three who have met Zero before
         put(to, "twilightforest:swarm_spider", "scared", loop(40, scared(1, true)));
         put(to, "minecraft:spider", "scared", loop(40, scared(-1, true)));
         put(to, "twilightforest:kobold", "scared", loop(40, scared(1, false)));
+        // (its head is as wide as it is: arms go up beside it or before it, never through)
+        put(to, "twilightforest:kobold",
+                "cheer", loop(40, (r, t) -> { float s = sin(t, 40, 0), u = hill(t, 20, 0); r.sway(0.03F * s, -0.03F * (1 - u), 0); r.lean(-6, 9 * s, 6 * s); r.aim("armR", 1, 0.35F + 0.75F * u, 0.2F, 1); r.aim("armL", 1, 0.35F + 0.75F * hill(t, 20, 0.3F), 0.2F, 1); r.turn("head", -6, 8 * s, 6 * s); r.turn("jaw", 16 + 8 * s, 0, 0); }),
+                "scream", loop(20, (r, t) -> { float j = sin(t, 5, 0), q = sin(t, 4, 0.2F); r.sway(0.012F * j, -0.02F, -0.03F); r.lean(-10 + 2 * q, 5 * j, 2 * q); r.aim("armR", 1, 0.75F + 0.12F * j, 0.25F, 1); r.aim("armL", 1, 0.75F + 0.12F * q, 0.25F, 1); r.turn("head", -8, 7 * j, 0); r.turn("jaw", 40, 0, 0); }),
+                "hold", loop(60, (r, t) -> { float s = sin(t, 60, 0), b = sin(t, 30, 0); r.sway(0.012F * s, 0.008F * b, 0); r.lean(-6 + 1.5F * b, 2 * s, 2 * s); r.aim("armR", 0.2F, 0.75F, 0.8F, 1); r.aim("armL", 0.2F, 0.75F, 0.8F, 1); r.turn("head", -26, 4 * s, 3 * s); r.turn("jaw", 8 + 4 * b, 0, 0); }));
+        // the frozen dead: set down as a heap or caught in mid-step; here stood up straight, stiff in the joints
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            Pose own = i < 2 ? stand(1.1F, 0.4F) : i == 2 ? bang(0.4F) : biceps();
+            put(to, "block_factorys_bosses:frozen_skeleton", new String[]{"idle", "walk", "party", "photo"}[i], new Clip(null, null, List.of(), new int[]{80, 40, 64, 16}[i], i < 3, i == 1 ? MobActs.STROLL : 0, (r, t) -> {
+                float s = n == 1 ? 0.45F * sin(t, 20, 0) : 0;
+                r.rest();
+                r.aim("legR", 0.02F, -1, s, 1); r.aim("legL", 0.02F, -1, -s, 1); r.aim("armR", 0.15F, -1, 0.12F - s, 1); r.aim("armL", 0.15F, -1, 0.12F + s, 1);
+                if (n != 1) own.at(r, t);
+            }));
+        }
+        put(to, "groidcinematics:charred_knight", "photo", once(16, (r, t) -> { float k = into(t); biceps().at(r, t); r.aimBy("broken_sword", "cube_r10", 0.5F, 1, 0.15F, Math.max(0.01F, k)); }));
+        put(to, "legendary_monsters:resurrected_knight", "photo", once(16, (r, t) -> { float k = into(t); r.go(0, 0.03F * k, 0); r.lean(-9 * k, -14 * k, 5 * k); r.turn("armL", -14 * k, 0, -16 * k); r.turn("head", -6 * k, 18 * k, -10 * k); }));
+        // very pleased, whoever he is
+        put(to, "aether:sun_spirit", "cheer", loop(64, cheer(0.2F)));
+        // the drinks at the bar: on a stool, his arms on the counter
+        put(to, "hadean_breathe:hadean_enforcer", "sit", new Clip(null, null, List.of(new MobActs.Bend("right_leg", -84, 9, 0, t -> 1), new MobActs.Bend("left_leg", -84, -9, 0, t -> 1)), 80, true, 0, (r, t) -> { float b = sin(t, 40, 0), w = sin(t, 80, 0); r.lean(7 + 2 * b, 5 * w, 3 * w); r.aim("armR", 0.15F, -0.45F, 0.9F, 1); r.aim("armL", 0.15F, -0.45F, 0.9F, 1); r.turn("head", 4 * b, 12 * swap(t, 80, 0.2F), 0); }));
+        // the seagull (the game moves its own: LineCast): wings out and beating; sat and pecking
+        put(to, "alexsmobs:seagull", "fly", loop(8, (r, t) -> { float u = sin(t, 8, 0), l = sin(t, 8, -0.15F); r.go(0, -0.04F * u, 0); for (String w : new String[]{"right", "left"}) { r.aim(w + "_wing", 1, 0.75F * u + 0.1F, -0.1F, 1); r.aim(w + "_wingtip", 1, 0.75F * l, -0.25F, 1); } r.aim("legR", 0, -0.3F, -1, 1); r.aim("legL", 0, -0.3F, -1, 1); }),
+                "perch", loop(21, (r, t) -> { float p = Math.max(0, sin(t, 10.5F, 0)), s = sin(t, 21, 0); r.lean(16 * p, 0, 2 * s); r.turn("head", 20 + 34 * p, 0, 5 * s); }));
+        // a swimmer in the air: held up off the floor
+        for (String c : new String[]{"idle", "walk", "party", "photo"}) {
+            Pose p = c.equals("party") ? drift(0.3F) : c.equals("photo") ? swoop(1) : hover(1, 0.3F);
+            put(to, "opposing_force:terror", c, new Clip(null, null, List.of(), c.equals("idle") ? 80 : c.equals("walk") ? 40 : c.equals("party") ? 64 : 16, !c.equals("photo"), c.equals("walk") ? MobActs.STROLL : 0, (r, t) -> { p.at(r, t); r.go(0, c.equals("walk") ? 0.9F : 0.6F, 0); }));
+        }
+        // these two carry their blades down through the floor: held out ahead of them, level
+        for (String w : new String[]{"legendary_monsters:beheaded_knight", "groidcinematics:charred_knight"}) {
+            Map<String, Clip> has = to.get(w);
+            Pose blade = (r, t) -> r.aimBy("broken_sword", "cube_r10", 0.35F, 0.3F, 1, 1);
+            put(to, w, "idle", loop(80, (r, t) -> { stand(0.6F, 0.2F).at(r, t); blade.at(r, t); }), "walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, blade));
+            Pose photo = has.get("photo").pose();
+            put(to, w, "photo", once(16, (r, t) -> { blade.at(r, t); photo.at(r, t); }));
+        }
         // the machines' table. He holds his cup holder out: there is a drink in it
         put(to, "eeeabsmobs:nameless_guardian", "cup", once(60, (r, t) -> {
             float k = ease(t, 0, 5) * 0.12F * (1 - ease(t, 5, 12)), g = snap(t, 6, 20), n = 0.4F * hill(t, 18, 0) * ease(t, 26, 32) * (1 - ease(t, 46, 56));
@@ -649,7 +750,7 @@ final class MobMoves {
         over(to, "hadean_breathe:hadean_enforcer", "kneel", (r, t) -> { float b = sin(t, 40, 0); r.lean(7 + 4.5F * b, 4 * sin(t, 80, 0), 3 * sin(t, 80, 0.1F)); r.turn("armL", -6 * b, 0, 0); r.turn("head", 5 * sin(t, 40, -0.1F), 0, 4 * sin(t, 80, 0.2F)); });
         over(to, "hadean_breathe:hadean_enforcer", "pat", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.025F * s, 0, 0.02F); r.lean(7 + 3 * s, 9 * s - 6, 4 * s); r.turn("armR", 26 * Math.max(0, sin(t, 20, 0)) - 9, 0, 0); r.turn("head", 7 * Math.max(0, sin(t, 20, 0.1F)), 0, 8); });
         over(to, "twilightforest:minoshroom", "hug", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.05F * s, 0, 0); r.lean(6, 9 * s, 7 * s); r.turn("armR", 9 * hill(t, 20, 0), 0, 0); r.turn("armL", 9 * hill(t, 20, 0.2F), 0, 0); r.turn("head", 0, 0, 8 * sin(t, 40, -0.1F)); });
-        over(to, "legendary_monsters:the_obliterator", "scream", (r, t) -> { float j = sin(t, 5, 0), s = sin(t, 20, 0); r.go(0.008F * j, 0.03F * hill(t, 10, 0), 0); r.lean(-10 + 5 * sin(t, 10, 0), 12 * s, 6 * s + 2 * j); r.turn("armR", 22 * sin(t, 10, 0), 0, 8 * j); r.turn("armL", 22 * sin(t, 10, 0.5F), 0, 8 * j); });
+        put(to, "legendary_monsters:the_obliterator", "scream", loop(20, (r, t) -> { float j = sin(t, 5, 0), s = sin(t, 20, 0), q = sin(t, 4, 0.3F); r.go(0.008F * j, 0.03F * hill(t, 10, 0), 0); r.lean(-9 + 3 * sin(t, 10, 0), 9 * s, 4 * s + 2 * j); r.aim("armR", 1, 0.55F + 0.15F * j, 0.25F, 1); r.aim("armL", 1, 0.55F + 0.15F * q, 0.25F, 1); r.aim("foreR", 0.35F + 0.2F * q, 1, 0.15F, 1); r.aim("foreL", 0.35F + 0.2F * j, 1, 0.15F, 1); }));
         over(to, "legendary_monsters:the_obliterator", "peek", (r, t) -> { float k = snap(t, 0, 12); r.lean(16 * k, 14 * k, 9 * k); r.go(0, 0, 0.03F * k); });
         over(to, "cataclysm:the_harbinger", "hugged", (r, t) -> { float s = sin(t, 40, 0), b = Math.max(0, sin(t, 20, 0)); r.go(0.02F * s, 0.012F * b, 0); r.tilt(4 + 4 * b, 8 * s, 8 * s); r.turn("armR", 9 * b, 0, 0); r.turn("armL", 9 * hill(t, 20, 0.4F), 0, 0); });
         over(to, "cataclysm:scylla", "stroke", (r, t) -> { float s = sin(t, 40, 0); r.sway(0.02F * sin(t, 80, 0), 0, 0.01F); r.lean(9 + 4 * s, 7 * s, 3 * s); r.turn("armR", 8 * s, 13 * sin(t, 40, 0.1F), 0); r.turn("head", 3 * s, 6 * s, 5 * sin(t, 80, 0)); });
@@ -702,14 +803,15 @@ final class MobMoves {
         }));
         // his blade over his shoulder: his own rest runs it through the floor
         Pose carry = (r, t) -> { r.aim("armR", 0.62F, -0.62F, 0.45F, 1); r.aim("foreR", 0.05F, 0.75F, 0.5F, 1); r.aim("armL", 0.5F, -0.9F, 0.15F, 1); r.aim("foreL", 0.15F, -0.9F, 0.45F, 1); r.aim("golden_greatsword", 0.25F, 0.8F, -0.6F, 1); };
-        put(to, "cataclysm:kobolediator", "idle", loop(80, (r, t) -> { carry.at(r, t); stand(1, 0.3F).at(r, t); }), "walk", new Clip(null, null, List.of(), 40, true, 0.9F, (r, t) -> { carry.at(r, t); walk(0.8F).at(r, t); }));
+        put(to, "cataclysm:kobolediator", "idle", loop(80, (r, t) -> { carry.at(r, t); stand(1, 0.3F).at(r, t); }), "walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, (r, t) -> { carry.at(r, t); walk(0.8F).at(r, t); }));
+        put(to, "cataclysm:kobolediator", "photo", once(16, (r, t) -> { carry.at(r, t); biceps().at(r, t); r.aim("golden_greatsword", 0.55F, 1, 0, into(t)); }));
         // the mods' own dances, where they have one
         put(to, "mutantmore:mutant_hoglin", "party", new Clip(null, "danceAnimationState", List.of(), 64, true, 0, romp(0.2F)));
         put(to, "fromtheshadows:cleric", "party", new Clip("animation.cultist.celebrate", null, List.of(), 60, true, 0));
-        put(to, "fdbosses:chesed", "idle", new Clip("chesed_idle", null, List.of(), 80, true, 0), "walk", new Clip("chesed_roll_roll", null, List.of(), 60, true, 0.9F), "party", new Clip("chesed_roll_roll", null, List.of(), 64, true, 0), "photo", new Clip("chesed_cast", null, List.of(), 24, false, 0));
+        put(to, "fdbosses:chesed", "idle", new Clip("chesed_idle", null, List.of(), 80, true, 0), "walk", new Clip("chesed_roll_roll", null, List.of(), 60, true, MobActs.STROLL), "party", new Clip("chesed_roll_roll", null, List.of(), 64, true, 0), "photo", new Clip("chesed_cast", null, List.of(), 24, false, 0));
         put(to, "fdbosses:malkuth", "idle", new Clip("malkuth_idle", null, List.of(), 60, true, 0), "party", new Clip("malkuth_carousel_slash_1", null, List.of(), 55, true, 0), "photo", new Clip("malkuth_sword_forward", null, List.of(), 20, false, 0));
         for (String w : new String[]{"fdbosses:fire_malkuth_warrior", "fdbosses:ice_malkuth_warrior"})
-            put(to, w, "idle", new Clip("malkuth_warrior_idle", null, List.of(), 40, true, 0), "walk", new Clip("malkuth_warrior_walk", null, List.of(), 40, true, 0.9F), "party", new Clip("malkuth_warrior_attack", null, List.of(), 30, true, 0),
+            put(to, w, "idle", new Clip("malkuth_warrior_idle", null, List.of(), 40, true, 0), "walk", new Clip("malkuth_warrior_walk", null, List.of(), 40, true, MobActs.STROLL), "party", new Clip("malkuth_warrior_attack", null, List.of(), 30, true, 0),
                     "photo", new Clip("malkuth_warrior_slam_earth", null, List.of(), 20, false, 0));
         // Sirok: a worm out of the floor, swaying from the root up
         for (String c : new String[]{"idle", "walk", "party", "photo"}) {
@@ -723,7 +825,7 @@ final class MobMoves {
             put(to, "block_factorys_bosses:sandworm", c, c.equals("photo") ? once(16, rear) : loop(c.equals("walk") ? 40 : c.equals("idle") ? 80 : 64, worm));
         }
         // the Harbinger's own way: he hangs in the air, the two smaller heads are his hands
-        put(to, "cataclysm:the_harbinger", "idle", loop(80, hover(0.9F, 0.2F)), "walk", new Clip(null, null, List.of(), 40, true, 0.9F, slither(0.9F)),
+        put(to, "cataclysm:the_harbinger", "idle", loop(80, hover(0.9F, 0.2F)), "walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, slither(0.9F)),
                 "party", loop(64, (r, t) -> { float d = hill(t, 21.333F, 0), s = sin(t, 64, 0); r.go(0.04F * s, 0.03F * sin(t, 32, 0), 0); r.tilt(5 + 9 * d, 10 * s, 6 * s); r.turn("head", 26 * hill(t, 21.333F, -0.1F) - 8, 0, 0); r.turn("armR", 22 * d, 12 * s, 0); r.turn("armL", 22 * hill(t, 21.333F, 0.5F), 12 * s, 0); r.turn("jaw", 18 * d, 0, 0); }),
                 "photo", once(16, (r, t) -> { float k = into(t); r.go(0, 0.03F * k, 0.05F * k); r.tilt(6 * k, 14 * k, 15 * k); r.turn("head", -6 * k, -12 * k, 12 * k); r.turn("armR", -10 * k, 24 * k, 10 * k); r.turn("armL", -10 * k, -34 * k, 10 * k); r.turn("jaw", 30 * k, 0, 0); }));
     }

@@ -43,6 +43,8 @@ final class MobCastMoves {
             mutantmonsters:spider_pig               paws      -        romp     grin
             fromtheshadows:froglin                  -         -        chicken  biceps
             alexsmobs:seagull                       paws      -        romp     grin
+            alexsmobs:emu                           paws      -        romp     grin
+            fromtheshadows:nehemoth                 -         -        romp     grin
             minecraft:warden                        -         -        cool     crab
             minecraft:skeleton                      stand     -        disco    fever
             minecraft:chicken                       -         -        romp     grin
@@ -54,7 +56,7 @@ final class MobCastMoves {
             legendary_monsters:haunted_guard        -         -        clap     crossed
             legendary_monsters:beheaded_knight      -         -        roof     hero
             legendary_monsters:flameborn_warrior    -         -        fist     biceps
-            legendary_monsters:resurrected_knight   -         -        stir     guns
+            legendary_monsters:resurrected_knight   -         -        stir     hooray
             block_factorys_bosses:crossbow_pirate   stand     -        clap     guns
             block_factorys_bosses:pirate_rook       stand     -        twist    thinker
             block_factorys_bosses:pirate_captain    stand     -        cheer    hooray
@@ -84,7 +86,7 @@ final class MobCastMoves {
             mutantmore:mutant_blaze                 -         -        drift    swoop
             alexsmobs:raccoon                       paws      -        romp     grin
             alexsmobs:gorilla                       paws      -        romp     grin
-            alexsmobs:capuchin_monkey               -         -        romp     grin
+            alexsmobs:capuchin_monkey               paws      -        romp     grin
             minecraft:wither                        -         -        drift    swoop
             minecraft:zombie                        stand     -        wave     pals
             legendary_monsters:cloud_golem          -         -        cheer    pals
@@ -146,8 +148,8 @@ final class MobCastMoves {
             ancient_aether:ancient_guardian         hover     slide    spin     swoop
             lost_aether_content:aerwhale_king       -         -        drift    swoop
             eeeabsmobs:immortal                     hover.6   slide    fist     biceps
-            eeeabsmobs:nameless_guardian            stand     -        roof     hero
-            eeeabsmobs:relic_annihilator            stand.6   walk     robot    guns
+            eeeabsmobs:nameless_guardian            stand     -        roof     flex
+            eeeabsmobs:relic_annihilator            stand.6   walk     robot    hooray
             eeeabsmobs:relic_earthshaker            -         -        roof     crab
             eeeabsmobs:relic_ripper                 -         -        robot    fever
             eeeabsmobs:relic_observer               -         -        spin     swoop
@@ -160,7 +162,7 @@ final class MobCastMoves {
             cataclysm:coralssus                     stand     -        clap     hooray
             cataclysm:wadjet                        hover.6   slide    cheer    model
             cataclysm:kobolediator                  stand     -        bang     fever
-            cataclysm:aptrgangr                     stand     -        fist     hero
+            cataclysm:aptrgangr                     stand     -        fist     flex
             cataclysm:clawdian                      paws      -        cheer    guns
             cataclysm:hippocamtus                   -         -        wave     hero
             cataclysm:amethyst_crab                 paws.6    -        romp     grin
@@ -207,7 +209,7 @@ final class MobCastMoves {
 
     static {
         MOVES.put("stand", (k, p, s) -> MobMoves.stand(k, p));
-        MOVES.put("paws", (k, p, s) -> MobMoves.paws(k, p));
+        MOVES.put("paws", (k, p, s) -> MobMoves.off(MobMoves.paws(k, p)));
         MOVES.put("hover", (k, p, s) -> MobMoves.hover(k, p));
         MOVES.put("walk", (k, p, s) -> MobMoves.walk(k));
         MOVES.put("slide", (k, p, s) -> MobMoves.slither(k));
@@ -224,16 +226,17 @@ final class MobCastMoves {
         MOVES.put("chicken", (k, p, s) -> MobMoves.chicken(p));
         MOVES.put("roof", (k, p, s) -> MobMoves.roof(p));
         MOVES.put("cool", (k, p, s) -> MobMoves.cool(p));
-        MOVES.put("romp", (k, p, s) -> MobMoves.romp(p));
-        MOVES.put("howl", (k, p, s) -> MobMoves.howl(p));
+        MOVES.put("romp", (k, p, s) -> MobMoves.off(MobMoves.romp(p)));
+        MOVES.put("howl", (k, p, s) -> MobMoves.off(MobMoves.howl(p)));
         MOVES.put("drift", (k, p, s) -> MobMoves.drift(p));
         MOVES.put("spin", (k, p, s) -> MobMoves.spin(p));
-        MOVES.put("nod", (k, p, s) -> MobMoves.nod(p));
+        MOVES.put("nod", (k, p, s) -> MobMoves.off(MobMoves.nod(p)));
         MOVES.put("box", (k, p, s) -> MobMoves.box(p));
         MOVES.put("biceps", (k, p, s) -> MobMoves.biceps());
         MOVES.put("crab", (k, p, s) -> MobMoves.crab());
         MOVES.put("crossed", (k, p, s) -> MobMoves.crossedArms(s));
         MOVES.put("peace", (k, p, s) -> MobMoves.peace(s));
+        MOVES.put("flex", (k, p, s) -> MobMoves.flex());
         MOVES.put("fever", (k, p, s) -> MobMoves.fever(s));
         MOVES.put("guns", (k, p, s) -> MobMoves.guns());
         MOVES.put("tada", (k, p, s) -> MobMoves.tada());
@@ -242,7 +245,7 @@ final class MobCastMoves {
         MOVES.put("thinker", (k, p, s) -> MobMoves.thinker());
         MOVES.put("pals", (k, p, s) -> MobMoves.pals());
         MOVES.put("hooray", (k, p, s) -> MobMoves.hooray());
-        MOVES.put("grin", (k, p, s) -> MobMoves.grin(s));
+        MOVES.put("grin", (k, p, s) -> MobMoves.off(MobMoves.grin(s)));
         MOVES.put("swoop", (k, p, s) -> MobMoves.swoop(s));
     }
 
@@ -253,6 +256,7 @@ final class MobCastMoves {
         MobRig.ROLES.put("mutantmonsters:mutant_zombie", new String[]{"armR", "arm1", "foreR", "fore_arm1", "armL", "arm2", "foreL", "fore_arm2", "legR", "leg1", "shinR", "fore_leg1", "legL", "leg2", "shinL", "fore_leg2", "body", "waist"});
         MobRig.ROLES.put("mutantmonsters:mutant_skeleton", new String[]{"armR", "arm1", "foreR", "fore_arm1", "armL", "arm2", "foreL", "fore_arm2", "legR", "leg1", "shinR", "fore_leg1", "legL", "leg2", "shinL", "fore_leg2", "body", "waist"});
         MobRig.ROLES.put("mutantmonsters:mutant_snow_golem", new String[]{"armR", "arm1", "foreR", "fore_arm1", "armL", "arm2", "foreL", "fore_arm2", "legR", "leg1", "shinR", "fore_leg1", "legL", "leg2", "shinL", "fore_leg2", "body", "abdomen"});
+        MobRig.ROLES.put("skarrier_mobs:trawler", new String[]{"jaw", "none"});       // (its jaw is half of it: it comes off when it opens)
         MobRig.ROLES.put("minecraft:wither", new String[]{"head", "center_head"});
         MobRig.ROLES.put("cataclysm:the_harbinger", new String[]{"head", "main_head", "armR", "righthead", "armL", "lefthead"});
         MobRig.ROLES.put("eeeabsmobs:relic_annihilator", new String[]{"foreR", "rightHand", "foreL", "leftHand", "body", "upper"});
@@ -270,9 +274,23 @@ final class MobCastMoves {
                 if (w[i + 1].equals("-")) continue;
                 String[] n = w[i + 1].split("\\.");
                 Pose p = MOVES.get(n[0]).of(n.length > 1 ? Integer.parseInt(n[1]) / 10F : 1, phase, side);
-                m.put(CLIP[i], new Clip(null, null, List.of(), LONG[i], i < 3, i == 1 ? 0.9F : 0, p));
+                m.put(CLIP[i], new Clip(null, null, List.of(), LONG[i], i < 3, i == 1 ? MobActs.STROLL : 0, p));
             }
         }
         MobMoves.acts(to);
+        // these stand or hang a little through the floor by themselves: up out of it (degrees back, parts of their height up)
+        up(to, "mutantmonsters:spider_pig", -7, 0.14F);
+        up(to, "opposing_force:whizz", 0, 0.24F);
+        up(to, "opposing_force:umber_spider", -4, 0.06F);
+        // its fists hang a block through the floor in its own idle
+        to.get("cataclysm:netherite_monstrosity").putIfAbsent("walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL));
+        to.get("cataclysm:netherite_monstrosity").replaceAll((n, c) -> { Pose p = c.pose(); return c.with((r, t) -> { if (p != null) p.at(r, t); r.knuckles(); }); });
+    }
+
+    private static void up(Map<String, Map<String, Clip>> to, String id, float back, float by) {
+        Map<String, Clip> m = to.get(id);
+        m.putIfAbsent("idle", new Clip(null, null, List.of(), 80, true, 0));
+        m.putIfAbsent("walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL));
+        m.replaceAll((n, c) -> { Pose p = c.pose(); return c.with((r, t) -> { if (p != null) p.at(r, t); r.tilt(back, 0, 0); r.go(0, by, 0); }); });
     }
 }

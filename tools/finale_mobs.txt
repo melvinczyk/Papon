@@ -34,6 +34,7 @@ opposing_force:frowzy
 mutantmonsters:spider_pig
 fromtheshadows:froglin
 alexsmobs:seagull
+alexsmobs:emu
 minecraft:warden
 minecraft:skeleton
 minecraft:chicken
