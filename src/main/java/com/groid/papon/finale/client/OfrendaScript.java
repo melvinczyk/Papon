@@ -179,6 +179,9 @@ public final class OfrendaScript {
             case "venue" -> FinaleSet.VENUE_DOORS.add(0, 2, 8);
             case "hand" -> com.groid.papon.finale.Road.hand(t).wrist();
             case "doors" -> com.groid.papon.finale.Rope.HINGE_W.lerp(com.groid.papon.finale.Rope.HINGE_E, 0.5).add(0, 2, 0);
+            // the show's: over the front of the stage, and the breaker on its side wall
+            case "stage" -> new Vec3(13.5, FinaleSet.TOP + 4, 604);
+            case "lever" -> com.groid.papon.finale.Show.BREAKER.add(0, 1, 0);
             case "bandonly" -> com.groid.papon.finale.Room.DOOR_BAND.add(0, 1.5, 1);
             default -> who.startsWith("rope:") ? LineCast.chest(who.substring(5), t) : OfrendaBlocking.chest(Mourner.valueOf(who), t);
         };
@@ -307,6 +310,9 @@ public final class OfrendaScript {
         OfrendaCamera.Grading gr = OfrendaCamera.grade(time);
         com.groid.cine.client.Grade.wash(g, w, h, gr.wash(), gr.washColor());
         com.groid.cine.client.Grade.vignette(g, w, h, gr.vignette(), gr.vignetteColor());
+        float white = com.groid.papon.finale.Show.flash(time);        // the Harbinger's flash
+        if (white > 0.004F) g.fill(0, 0, w, h, (int) (Math.min(1, white) * 255) << 24 | 0xFFFFFF);
+        title(g, w, h, time);
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
         float card = OfrendaCamera.card(time);
@@ -320,6 +326,30 @@ public final class OfrendaScript {
             g.drawString(font, text, -font.width(text) / 2, -4, (a << 24) | 0xFFFFFF, false);
             g.pose().popPose();
         }
+    }
+
+    /** A player's name slammed on over the lower left as he comes on ({@link com.groid.papon.finale.Show#title}), his part over it. */
+    private static void title(net.minecraft.client.gui.GuiGraphics g, int w, int h, float time) {
+        var ti = com.groid.papon.finale.Show.title(time);
+        if (ti == null || ti.alpha() < 0.02F) return;
+        var font = Minecraft.getInstance().font;
+        Component name = Component.literal(ti.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
+        float in = Math.max(0, 1 - ti.since() / 4F), big = h / 7.2F / 9F * (1 + 0.5F * in * in), small = h / 20F / 9F;
+        int a = Math.max(4, (int) (ti.alpha() * 255)), y = (int) (h * 0.8F), half = h / 11, line = Math.max(1, h / 120);
+        float x = w / 14F - w * 0.05F * Math.max(0, 1 - ti.since() / 5F);
+        int right = (int) (x + font.width(name) * big + h / 16F);
+        g.fill(0, y - half, right, y + half, (int) (150 * ti.alpha()) << 24 | 0x0A080E);
+        g.fill(0, y + half, right, y + half + line, a << 24 | 0xFFC43C);
+        g.pose().pushPose();
+        g.pose().translate(x, y - 4F * big, 0);
+        g.pose().scale(big, big, 1F);
+        g.drawString(font, name, 0, 0, a << 24 | 0xFFFFFF, false);
+        g.pose().popPose();
+        g.pose().pushPose();
+        g.pose().translate(x, y - half - 10F * small, 0);
+        g.pose().scale(small, small, 1F);
+        g.drawString(font, ti.part(), 0, 0, a << 24 | 0xFFC43C, false);
+        g.pose().popPose();
     }
 
     /** The rear-view mirror's frame round the picture: dark plastic, a wide window with round ends, a thin bright rim of glass. */

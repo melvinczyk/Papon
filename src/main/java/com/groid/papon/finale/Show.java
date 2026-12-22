@@ -316,7 +316,7 @@ public final class Show {
     // ------------------------------------------------------------------ the two who used to be scary
 
     /** At the breaker on the wall at the stage's side: the dweller, and the man from the fog behind it. */
-    static final Vec3 BREAKER = new Vec3(30.97, Y + 2.7, 605.0), DWELLER = new Vec3(28.5, Y + 2, 604.0), FOGMAN = new Vec3(29.2, Y + 2, 606.3);
+    public static final Vec3 BREAKER = new Vec3(30.97, Y + 2.7, 605.0), DWELLER = new Vec3(28.5, Y + 2, 604.0), FOGMAN = new Vec3(29.2, Y + 2, 606.3);
 
     /** The dweller's chest. */
     public static Vec3 dweller(float t) { return DWELLER.add(0, 1.5, 0); }

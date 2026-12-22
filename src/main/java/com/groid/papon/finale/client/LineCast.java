@@ -39,6 +39,8 @@ public final class LineCast {
     @Nullable private static CaravanEntity skyline;
     @Nullable private static Object castIn;
     private static float last;
+    /** Ignis is Cataclysm's own (his rig's picture is there). */
+    private static boolean rigged;
 
     static void cast() {
         Level level = Minecraft.getInstance().level;
@@ -56,6 +58,7 @@ public final class LineCast {
             CAST.put(w.name(), e);
             com.groid.papon.PaponMod.LOG.info("[finale] cast {} as {} ({} x {})", w.name(), EntityType.getKey(e.getType()), e.getBbWidth(), e.getBbHeight());
         }
+        rigged = CAST.get("ignis") != null && EntityType.getKey(CAST.get("ignis").getType()).getNamespace().equals("cataclysm");
         skyline = ModEntities.CARAVAN.get().create(level);
         if (skyline != null) skyline.setSkyline(true);
     }
@@ -92,14 +95,39 @@ public final class LineCast {
             Actor.draw(skyline, Rope.SKYLINE, 0F, 1F, time, Actor.light(Rope.SKYLINE.add(0, 1, 0)), 0F, pose, buffers, cam, null);
         }
         for (Rope.Prop p : Rope.props(time)) {
+            lit(p.mesh().equals("banner") ? null : p.at(), time, buffers);
             OfrendaScript.drawProp(pose, buffers, cam, p.mesh(), p.at(), p.yaw(), p.pitch(), p.roll(), p.scale(), Actor.light(p.at().add(0, 0.5, 0)));
         }
         for (Rope.Who w : Rope.CAST) {
             Entity e = CAST.get(w.name());
             Rope.Act a = w.act(time);
             if (e == null || !a.shown()) continue;
+            // at the bar he is our own rig, posed by the show (finale/Show.ignisBone); without Cataclysm his stand-in is all there is
+            if (w.name().equals("ignis") && rigged && com.groid.papon.finale.Show.ignisRig(time)) continue;
+            lit(a.at(), time, buffers);
             Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(a.at().add(0, 0.5, 0)), a.pitch(), pose, buffers, cam, x -> act(x, w, a, time, ticks));
         }
+        lit(null, time, buffers);
+        PuppetRenderer.draw(time, pose, buffers, cam);
+    }
+
+    private static final float[] PLAIN = {1, 1, 1};
+    private static float[] tone = PLAIN;
+
+    /** The show's light on what is drawn next at {@code at} (null: none), over its ordinary light: the shader's colour, changed between batches. */
+    private static void lit(@Nullable Vec3 at, float time, MultiBufferSource.BufferSource buffers) {
+        float[] c = PLAIN;
+        if (at != null && time >= com.groid.papon.finale.Ofrenda.DIM) {
+            Vec3 chest = at.add(0, 1, 0);
+            float[] l = com.groid.papon.finale.Show.light(chest, time), g = com.groid.papon.finale.Show.glow(chest, time);
+            c = new float[3];
+            // in steps of a 32nd: neighbours under one lamp share a batch
+            for (int i = 0; i < 3; i++) c[i] = Math.round(net.minecraft.util.Mth.clamp(l[i] + g[i], 0.03F, 1.3F) * 32) / 32F;
+        }
+        if (java.util.Arrays.equals(c, tone)) return;
+        buffers.endBatch();
+        tone = c;
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(c[0], c[1], c[2], 1F);
     }
 
     /** Its head, legs and act for this frame. */
@@ -133,6 +161,7 @@ public final class LineCast {
                     case "mop" -> BandState.FIN_MOP;
                     case "double" -> BandState.FIN_DOUBLE;
                     case "wave" -> BandState.FIN_WAVE;
+                    case "play" -> BandState.PLAY;
                     case "hyped" -> BandState.HYPED;
                     default -> BandState.READY;
                 };
