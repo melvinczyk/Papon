@@ -114,7 +114,7 @@ public final class Room {
         prop(out, "chair", f(10.2, 577.0).lerp(CHAIR, chair), 0, 0, 0, 1.15);
         // Helvar's table, his chair and the empty one; the drink he pushes over; his ledger, his glass; and what is left of it all
         Rigs.table(Rigs.bout(), t, BIG_K, out);
-        if (t >= WRESTLE4 - 2 && t < BOWL4) out.add(Rigs.ledger(Rigs.bout(), t));
+        if (t >= WRESTLE4 - 2 && t < BOWL4) { out.add(Rigs.ledger(Rigs.bout(), t)); out.add(Rigs.stool(Rigs.bout(), t)); }
         if (t < BOWL4) { prop(out, "chair", HELVAR_SEAT.add(0, 0, -0.1), 0, 0, 0, 1.75); if (t < WRESTLE4 - 2) prop(out, "chair", ORION_SEAT.add(0.1, 0, 0), -90, 0, 0, 1.4); }
         double over = smooth(ramp(t, SLIDE, SLIDE + 14));
         if (t < DEBT - 4) prop(out, "tankard", new Vec3(Mth.lerp(over, 4.1, 5.15), Y + BIG_UP, Mth.lerp(over, 573.75, 573.95)), 200, 0, 0, 1.3);
@@ -251,11 +251,8 @@ public final class Room {
         p = go(p, WIDE4 + 52, g(13.2, 594.0).add(0, 6.4, 0), 90F, Ease.LINEAR);
         p = go(p, WIDE4 + 76, AT_MIC, 145F, Ease.OUT);
         p = turn(p, 180F, 7);
-        // the card. It cannot say that: over to one side with it, back, once round, up at the light
-        p = turn(p.hold(CARD4 + 2), 150F, 10);
-        p = go(p.hold(CRAZY), CRAZY + 12, stage(11.9, 602.6), 215F, Ease.INOUT);
-        p = go(p.hold(CRAZY + 14), CRAZY + 28, stage(14.7, 602.7), 165F, Ease.INOUT);
-        p = go(p.hold(CRAZY + 34), CRAZY + 48, AT_MIC, 180F, Ease.INOUT);
+        // the card, beside the microphone: nothing between us and his face
+        p = go(p.hold(CARD4 - 6), CARD4 + 8, stage(14.9, 603.1), 150F, Ease.INOUT);
         p = turn(p.hold(SOFT - 4), 180F, 10);
         // out of the light: theirs now
         p = go(p.hold(DIM + 2), DIM + 26, ASIDE, 150F, Ease.INOUT);
@@ -512,7 +509,7 @@ public final class Room {
         // ---- the Hadean Enforcer: one of the group; through the table; on one knee to his king
         // (2026-12-22, the user: "why dont you just use his real size in the game from the mod": its renderer draws him 1.25 times his model, 2.6 blocks to the top of his hood: Rigs.ENFORCER)
         float big = 1F;
-        S group = new S(YEAH2 + 26, CHAIR.add(0, 0, 0.05), 0, "sad"), arm = new S(GREET1, f(4.5, 575.25), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL, 90, "kneel");
+        S group = new S(YEAH2 + 26, CHAIR.add(0, 0, 0.05), 0, "sad"), arm = new S(GREET1, f(4.18, 575.16), 180, "wrestle"), knee = new S(GATE4 - 2, KNEEL, 90, "kneel");
         add("enforcer", "hadean_breathe:hadean_enforcer", "minecraft:vindicator", big, 0.6, 0.45, 2.6, t -> {
             Act e = by(t, new S(SHUT, f(0.4, 592.6), 0), new S(YEAH2 - 6, group.at, 0, "sad"), group, new S(PATS, group, "sitpat"), new S(SUN, f(0.4, 592.6), 0), new S(SLIME - 2, f(20.75, 571.75), 180, "stool"), new S(DEBT, f(0.4, 592.6), 0), new S(WRESTLE4 - 2, arm, "wrestle").moved(WRESTLE4 - 2), new S(BOWL4, f(0.4, 592.6), 0),
                     knee, new S(DOUBT + 10, knee, "kneelglad"), new S(HORNS5, f(0.4, 592.6), 0));
@@ -521,7 +518,7 @@ public final class Room {
             if (t >= YEAH2 + 26 && t < YEAH2 + 36) e = moved(e, CHAIR.add(0, 0, 0.4).lerp(group.at, smooth(ramp(t, YEAH2 + 26, YEAH2 + 36))), 0F);
             if (t < SLAM || t >= BOWL4) return e;
             // over his arm, through the table, and sat in what is left of it (Rigs.loser)
-            return moved(e, arm.at.lerp(f(4.8, 574.72), smooth(ramp(t, SLAM, SLAM + 17))), 180F);
+            return moved(e, arm.at.lerp(f(6.12, 575.16), smooth(ramp(t, SLAM, SLAM + 15))), 180F);
         });
         // ---- Helvar: at his table with his ledger; over the arm wrestle; his tab at the bar's end (posed by Bosses)
         add("helvar", "block_factorys_bosses:underworld_knight", "minecraft:wither_skeleton", fit("block_factorys_bosses:underworld_knight", 2.72), 0.6, 0.6, 3.5, t -> by(t, new S(SHUT, HELVAR_SEAT, 0, "x"), new S(BOWL4, f(-1.0, 589.6), 0, "x"),
@@ -917,8 +914,6 @@ public final class Room {
         if (t >= SUN && t < MICCALL + 6) return FAN_AT.add(0, 2.2, 0);
         if (t >= MICCALL + 6 && t < WIDE4 + 70) return MIC.add(0, 1.2, 0);
         if (t >= SOFT - 6 && t < GROIDS - 4) return Wisps.at(Wisps.W.PURPLE, t).lerp(Wisps.at(Wisps.W.RED, t), 0.5);
-        // out at the room for who it means; his own joke, to them
-        if (t >= ANN_NOT + 10 && t < ANN_NOT + 28 || t >= CRAZY + 32 && t < CRAZY + 60) return new Vec3(13.5, Y + 2, 590);
         if (t >= CARD4 && t < SOFT) return Card.at(t) != null ? Card.at(t).at() : OfrendaBlocking.ghost(t).local(1.05, 0.42, 1.12);
         if (t >= GROIDS && t < DIM) return new Vec3(13.5 + 7 * Math.sin(t * 0.05), Y + 1.6, 590);
         if (t >= BACK4 + 10 && t < ANN_GO - 10) return Ghosts.mid(Ghosts.G.FAST, t);

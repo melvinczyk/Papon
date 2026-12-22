@@ -2,6 +2,8 @@
 """The acting bosses (finale/Rigs, Body) in motion, out of the room: consecutive frames in a sheet, in a few seconds.
 python3.11 tools/rig_strip.py out.png orion "talk@0 cheer@60" 0,4,8,12 [side=35] [up=0.15] [n=6] [size=300] [fit=6.5] [aim=x,y,z] [probe]
 "wrestle:90" draws Helvar, the Enforcer, the table and the ledger (90 ticks from the hands locked to the slam). A walk: "walk=0.09@0". 0-60/4 = every fourth tick.
+"orion+helvar" scene SLAM-8,SLAM,SLAM+4 eye=x,y,z aim=x,y,z fov=40: those of the cast as the film has them then, with the props round them (heights from the floor; lens: eye and aim of the
+last picture); yaw= turns the eye round the aim, w= the picture's width over its height.
 Uses the simulator's classes (tools/finale_sim.sh compiles them): build/finale/simclasses."""
 import json
 import math
@@ -43,7 +45,7 @@ def main():
     if not os.path.exists(k) or os.path.getmtime(k) < max(os.path.getmtime(src), os.path.getmtime(os.path.join(cls, 'com/groid/papon/finale/Rigs.class'))):
         subprocess.check_call([java + '/javac', '-nowarn', '-proc:none', '-d', cls, '-cp', cp, src])
     js = os.path.join(ROOT, 'build/finale/rig_strip_%d.json' % os.getpid())
-    subprocess.check_call([java + '/java', '-cp', cp, 'com.groid.papon.finale.RigStrip', js, who, clips, ticks(ts)] + (['probe'] if 'probe' in o else []))
+    subprocess.check_call([java + '/java', '-cp', cp, 'com.groid.papon.finale.RigStrip', js, who, clips, ts if clips == 'scene' else ticks(ts)] + (['probe'] if 'probe' in o else []))
     d = json.load(open(js))
     os.remove(js)
     at = R.Atlas()
@@ -83,8 +85,9 @@ def main():
             P.append(m.P @ M[:3, :3].T + M[:3, 3]); UV.append(m.UV); T.append(np.full(len(m.P), m.tid[''])); C.append(np.ones((len(m.P), 3))); G.append(np.zeros(len(m.P), bool))
         # the floor, squares a block wide
         g = 7
-        for i in range(-g, g):
-            for j in range(-g, g + 6):
+        ox, oz = (int(b[:, 0].mean()), int(b[:, 2].mean())) if clips == 'scene' else (0, 0)
+        for i in range(ox - g, ox + g):
+            for j in range(oz - g, oz + g + 6):
                 P.append(np.array([[[i, 0, j], [i + 1, 0, j], [i + 1, 0, j + 1], [i, 0, j + 1]]], float)); UV.append(np.zeros((1, 4, 2)) + .5); T.append(np.full(1, -1)); C.append(np.full((1, 3), .42 if (i + j) % 2 else .5)); G.append(np.zeros(1, bool))
         scenes.append([np.concatenate(v) for v in (P, UV, T, C, G)] + [glass])
     mid, size = (lo + hi) / 2, fit or float(max(hi - lo))
@@ -93,10 +96,18 @@ def main():
     a = math.radians(side)
     v = np.array([math.sin(a), up, math.cos(a)])
     eye = mid + v / np.linalg.norm(v) * size * 1.55
+    fov, W = float(o.get('fov', 40)), int(N * float(o.get('w', 1)))
+    if 'lens' in o:
+        eye, mid, fov = np.array([13.5, 4.4, 594.7]), np.array([13.5, 4.2, 603.5]), 52
+    if 'eye' in o:
+        eye = np.array([float(v) for v in o['eye'].split(',')])
+        r = math.radians(float(o.get('yaw', 0)))
+        d3 = eye - mid
+        eye = mid + np.array([d3[0] * math.cos(r) + d3[2] * math.sin(r), d3[1], -d3[0] * math.sin(r) + d3[2] * math.cos(r)])
     n = int(o.get('n', 6))
-    sheet = Image.new('RGB', (N * min(n, len(scenes)), N * ((len(scenes) + n - 1) // n)))
+    sheet = Image.new('RGB', (W * min(n, len(scenes)), N * ((len(scenes) + n - 1) // n)))
     for i, (P, UV, T, C, G, glass) in enumerate(scenes):
-        cv = F.Canvas(N, N, eye, mid, 40, 0, at)
+        cv = F.Canvas(W, N, eye, mid, fov, 0, at)
         cv.color[:] = (.20, .21, .26)
         nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
         nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
@@ -109,7 +120,7 @@ def main():
             cv.quads(p, uv, tid, c, R.BLEND, al)
         im = Image.fromarray((np.clip(cv.color, 0, 1) * 255).astype(np.uint8))
         ImageDraw.Draw(im).text((4, 4), d['frames'][i]['t'], fill=(255, 255, 0))
-        sheet.paste(im, (N * (i % n), N * (i // n)))
+        sheet.paste(im, (W * (i % n), N * (i // n)))
     sheet.save(out)
     print(out, 'from', lo.round(2), 'to', hi.round(2))
 

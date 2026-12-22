@@ -243,6 +243,8 @@ final class Body {
         return gq[i].transform(new Vector3f((float) x, (float) y, (float) z)).add(gp[i]);
     }
 
+    String rig() { return rig; }
+
     Quaternionf turned(String bone) { return new Quaternionf(gq[i(bone)]); }
 
     /**

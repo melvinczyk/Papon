@@ -215,26 +215,26 @@ final class ShowCamera {
         // "...for ONE reason."
         add(CARD4 - 2, "reason", Size.CLOSE, (c, k, t) -> live(15.9, 3.5 + Y, 598.6, him(t).add(0, -0.25, 0), 34F, k, t), t -> List.of(ghost(t)));
         // the card. His night: read, line by line
-        add(CARD4 + 50, "card", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(13.0, 3.7, 598.4), v(13.4, 3.45, 603.1), 40F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
+        add(CARD4 + 50, "card", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(14.4, 3.7, 598.4), v(15.0, 3.45, 603.1), 40F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
         // he stops. Again, closer
-        add(CARD4 + 82, "again4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(11.2, 3.45, 599.4), v(13.4, 3.4, 603.1), 34F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
+        add(CARD4 + 110, "again4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(13.0, 3.45, 599.2), v(15.1, 3.4, 603.1), 38F), 0.5 * Cam.ease(k)), t -> List.of(ghost(t)));
         // turned over; and is there somebody behind him? "...It's not ME?"
-        add(CRAZY - 2, "notme", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(12.2, 3.6, 596.6), v(13.4, 3.35, 603.1), 40F), 0.9 * Cam.ease(k)), t -> List.of(ghost(t)));
+        add(CRAZY - 2, "notme", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(13.2, 3.6, 596.6), v(14.4, 3.35, 603.1), 40F), 0.9 * Cam.ease(k)), t -> List.of(ghost(t)));
         // it cannot say that
-        add(SOFT - 4, "crazy", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(17.2, 3.3, 598.0), mid(u).lerp(v(13.5, 3.4, 603.0), 0.4), 46F), t, 0.8F, 0.6F), t -> List.of(ghostMid(t)));
+        add(SOFT - 8, "crazy", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(12.0, 3.7, 599.4), mid(u).add(0, 0.1, 0), 46F), t, 0.8F, 0.6F), t -> List.of(ghostMid(t)));
         // who is waiting for him to say it
         add(ANN_NIGHT - 4, "waiting", Size.FULL, (c, k, t) -> live(10.4, 4.1 + Y, 602.5, v(13.3, 3.75, 600.2), 38F, k, t), ShowCamera::wisps);
         // "...Well. It IS their night."
-        add(GROIDS - 6, "theirs", Size.CLOSE, (c, k, t) -> live(12.3, 3.2 + Y, 600.75, him(t).add(0, -0.1, 0), 50F, k, t), t -> List.of(ghost(t)));
+        add(GROIDS - 6, "theirs", Size.CLOSE, (c, k, t) -> live(13.9, 3.7 + Y, 600.9, v(14.9, 3.55, 603.1), 50F, k, t), t -> List.of(ghost(t)));
         // "Ladies and gentlemen... and other things with too many heads...": over all those heads, and up to him: "THE GROIDS!"
         add(DIM + 2, "groids", Size.WIDE, (c, k, t) -> Cam.punch(Cam.dolly(v(12.4, 5.0, 587.4), v(13.2, 4.0, 592.6), v(13.5, 3.4, 603.0), Cam.ease(Math.min(1F, k * 1.25F)), 40F), t, NAMED, 6F), t -> List.of(ghostMid(t)));
         // dark; four small lights over everybody, and away to the stage
         add(ANN_MEX - 6, "lights4", Size.WIDE, (c, k, t) -> Cam.dolly(v(13.9, 6.4, 580.6), v(13.9, 5.8, 583.4), v(14.2, 3.9, 599.0), Cam.ease(k), 56F), t -> t < LIGHTS4 + 18 ? List.of() : wisps(t));
         // on the drums: him, then up out of the floor
         add(IN_MEX - 12, "ann_mex", Size.MEDIUM, (c, k, t) -> live(24.6, 3.3 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
-        add(IN_MEX + 34, "in_mex", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(13.0, 5.2, 601.2), v(13.3, 5.7, 602.6), v(13.5, 4.6, 606.6), Cam.ease(k), 44F), t, IN_MEX, 6F), t -> t < IN_MEX ? List.of() : List.of(on(P.MEX, t)));
+        add(IN_MEX + 34, "in_mex", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(12.0, 7.6, 600.4), v(12.0, 8.4, 601.6), v(13.5, 5.5, 606.4), Cam.ease(k), 46F), t, IN_MEX, 6F), t -> t < IN_MEX ? List.of() : List.of(on(P.MEX, t)));
         // what he has brought with him
-        add(FLINCH - 4, "tempest", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.4, 4.0, 602.4), v(13.2, 5.6, 606.4), 46F), 0.6 * Cam.ease(k)), t -> List.of(on(P.MEX, t)));
+        add(FLINCH - 4, "tempest", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.6, 8.2, 603.0), v(13.75, 5.75, 606.5), 50F), 0.3 * Cam.ease(k)), t -> List.of(on(P.MEX, t)));
         // the front rows
         add(ANN_ZERO - 8, "flinch", Size.WIDE, (c, k, t) -> live(12.6, 5.0 + Y, 603.8, v(16.0, 1.9, 593.8), 54F, k, t), t -> List.of(one("queen", t, 0.7), one("wither", t, 0.7), one("lich", t, 0.7)));
         // on the bass: him, and down out of the roof, with his chest

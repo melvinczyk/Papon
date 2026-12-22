@@ -294,8 +294,8 @@ public final class Show {
             // the left: on the bar; two fingers for the barman; on his knee when he laughs
             case "left_arm" -> Turn.of(-4 - 2 * breath - 82 * two + 12 * laugh - 76 * point + 10 * mirth, -8 * two - 12 * point, -6 - 8 * two - 14 * laugh - 14 * mirth);
             case "left_hand" -> Turn.of(-12 - 26 * two - 20 * laugh - 10 * point - 18 * mirth, 0, -4);
-            case "bodycore" -> Turn.of(0, t * 3.2, 0);
             case "lowerbody" -> Turn.of(2 * sway, 0, 0);
+            // (the plate over his heart, "bodycore", stays on it: it went round and round him, the user's note 16)
             default -> b.startsWith("fire") ? new Turn(0, 0, 0, 0, 0, 0, (float) (1 + 0.12 * Math.sin(t * 0.5 + b.hashCode()))) : null;
         };
     }

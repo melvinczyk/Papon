@@ -113,6 +113,7 @@ public final class Wisps {
         for (W w : all) { int i = w.ordinal(); still(w, SOFT - 6, LIGHTS4 - 12, 16, 20, v(12.0 + new double[]{0, 2, 3, 1}[i], 3.75 + 0.1 * (i % 2), 600.2), v(13.5, 4.0, 604), i == 0 || i == 3 ? Face.HAPPY : Face.OPEN); }
         emote(W.BLUE, SOFT + 6, E.HOP);
         emote(W.GREEN, SOFT + 14, E.WIGGLE);
+        still(W.BLUE, ANN_MEX + 4, ANN_ZERO, 16, 20, v(11.9, 5.3, 605.8), v(14, 6.6, 605), Face.OPEN);
         emote(W.RED, ANN_NIGHT + 44, E.BOUNCE);
         emote(W.PURPLE, ANN_NIGHT + 38, E.TWIRL);
         // four small lights, and off to the stage with them
