@@ -95,6 +95,9 @@ public final class MobActs {
     /** The same, once, and held. */
     private static Clip once(int len, Bend... b) { return new Clip(null, null, List.of(b), len, false, 0); }
 
+    /** One of Mutant More's own ({@link MutantMore}), once. */
+    static Clip own(String state, int len) { return new Clip(null, state, List.of(), len, false, 0); }
+
     /** One of its mod's own animations: round and round, or once and held. */
     private static Clip geo(String name, int len, boolean loop) { return new Clip(name, null, List.of(), len, loop, 0); }
 
@@ -291,6 +294,7 @@ public final class MobActs {
                 for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) if (l.getItemBySlot(s).is(net.minecraft.world.item.Items.STICK) != plays) l.setItemSlot(s, plays ? new ItemStack(net.minecraft.world.item.Items.STICK) : ItemStack.EMPTY);
             }
             // it roars and rolls when it likes: not here
+            else if (type.equals(Skyvern.SEGMENT)) Skyvern.dress(e, DOING.getOrDefault(e, "@"));
             else if (type.equals(Skyvern.ID)) {
                 e.setPose(net.minecraft.world.entity.Pose.STANDING);
                 for (String n : new String[]{"roarTicks", "rollTicks"}) { Field f = field(e.getClass(), n); if (f != null) f.setInt(e, 0); }
@@ -343,6 +347,7 @@ public final class MobActs {
     public static void hold(Entity e, String id, String name, int into) {
         Clip c = clip(id, name);
         if (e instanceof GeoEntity || fd(e)) return;
+        if (MutantMore.has(e)) { MutantMore.play(e, c, into); return; }
         String state = state(e, c);
         if (state == null) return;
         for (Map.Entry<String, AnimationState> s : states(e).entrySet()) {
@@ -360,6 +365,59 @@ public final class MobActs {
             throw new IllegalStateException(x);
         }
         k.forceAnimationReset();
+    }
+
+    /**
+     * Mutant More moves its Wither Skeleton by animations of its own that only a server starts: on a copy that lives nowhere none ever ran, and it stood in its bind pose, its ribs
+     * spread like wings (2026-12-22, the user: "you are using the T-pose version"). Here its clocks are set by hand after every tick: its idle or its walk round and round, its legs set
+     * apart, and over them one of its own by name ({@code state}: intro, attack_left, block, wither_breath ...), once.
+     */
+    private static final class MutantMore {
+        private static final String AT = "com.alexander.mutantmore.advanced_animation_utils.animation_utils.animation_trackers.";
+        private static Field looping, loopTime, length, time, amount, amountO, before, transition, animations;
+        private static Method tracker, update;
+        private static Class<?> with;
+
+        static boolean has(Entity e) {
+            if (!e.getClass().getName().equals("com.alexander.mutantmore.entities.MutantWitherSkeleton")) return false;
+            if (with == null) try {
+                Class<?> a = Class.forName(AT + "AbstractAdvancedAnimation");
+                looping = field(a, "looping"); loopTime = field(a, "loopTime"); length = field(a, "animationLength"); time = field(a, "animationTime");
+                amount = field(a, "amount"); amountO = field(a, "amountO"); before = field(a, "progressO"); transition = field(a, "transitionTicks");
+                animations = field(Class.forName(AT + "AdvancedAnimationTracker"), "animations");
+                tracker = e.getClass().getMethod("getAnimationTracker");
+                update = a.getMethod("clientUpdate");
+                with = a;
+            } catch (ReflectiveOperationException x) {
+                throw new IllegalStateException(x);
+            }
+            return true;
+        }
+
+        static void play(Entity e, Clip c, int into) {
+            boolean walks = c.walk > 0;
+            e.setOnGround(true);
+            try {
+                for (Map.Entry<?, ?> a : ((Map<?, ?>) animations.get(tracker.invoke(e))).entrySet()) {
+                    Object k = a.getValue();
+                    boolean own = a.getKey().equals(c.state), on = own || a.getKey().equals("offset_legs") || a.getKey().equals(walks ? "walk" : "idle");
+                    float all = c.length / 20F, at = own && !c.loop ? Math.min(into / 20F, all - 0.001F) : e.tickCount;
+                    looping.setBoolean(k, on && !(own && !c.loop));
+                    loopTime.setFloat(k, at);
+                    length.setFloat(k, own && !c.loop ? all : 0);
+                    time.setFloat(k, own && !c.loop ? all - at : 0);
+                    before.setFloat(k, at);
+                    transition.setInt(k, 0);
+                    // (in over three ticks, out over the last four)
+                    float w = !on ? 0 : own && !c.loop ? Mth.clamp(Math.min(into / 3F, (c.length - into) / 4F), 0, 1) : 1;
+                    amount.setFloat(k, w);
+                    amountO.setFloat(k, w);
+                    if (on) update.invoke(k);
+                }
+            } catch (ReflectiveOperationException x) {
+                throw new IllegalStateException(x);
+            }
+        }
     }
 
     /** Qliphoth Awakening's bosses are moved by a library of its own (fdlib): an animation of theirs by its name (BossAnims' field, small letters), by reflection. */
@@ -517,7 +575,6 @@ public final class MobActs {
      */
     public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
         Clip clip = clip(id, name);
-        Skyvern.now(e, id, name, into);
         Runnable turned = clip.bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, clip.bends, into);
         if (clip.pose != null) return posed(to, e, id, clip.pose, into, turned);
         if (clip.bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});

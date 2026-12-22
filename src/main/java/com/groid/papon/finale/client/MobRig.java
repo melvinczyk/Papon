@@ -46,6 +46,9 @@ public final class MobRig {
 
         void write(float[] six);
 
+        /** Drawn: 0 as ever, 1 not at all, 2 without its own boxes (what hangs on it stays). */
+        default void show(int how) {}
+
         /** As its modeller left it, under no animation; false: it does not know. */
         default boolean rest(float[] six) { return false; }
     }
@@ -152,6 +155,8 @@ public final class MobRig {
                 b.resetStateChanges();
             }
 
+            @Override public void show(int how) { b.setHidden(how != 0); b.setChildrenHidden(how == 1); }
+
             @Override public boolean rest(float[] s) {
                 var was = b.getInitialSnapshot();
                 s[0] = px - ux; s[1] = py - uy; s[2] = pz - uz;
@@ -206,12 +211,17 @@ public final class MobRig {
             @Override public void read(float[] s) { s[0] = m.x / 16; s[1] = m.y / 16; s[2] = m.z / 16; s[3] = m.xRot; s[4] = m.yRot; s[5] = m.zRot; }
 
             @Override public void write(float[] s) { m.x = s[0] * 16; m.y = s[1] * 16; m.z = s[2] * 16; m.xRot = s[3]; m.yRot = s[4]; m.zRot = s[5]; }
+
+            @Override public void show(int how) { m.visible = how != 1; m.skipDraw = how == 2; }
         };
         else {
             String[] n = {"rotationPointX", "rotationPointY", "rotationPointZ", "rotateAngleX", "rotateAngleY", "rotateAngleZ"};
             Field[] f = new Field[6];
             for (int i = 0; i < 6; i++) f[i] = field(o.getClass(), n[i]);
+            Field shown = field(o.getClass(), "showModel");
             raw = new Raw() {
+                @Override public void show(int how) { try { if (shown != null) shown.setBoolean(o, how != 1); } catch (IllegalAccessException x) { throw new IllegalStateException(x); } }
+
                 @Override public void read(float[] s) { try { for (int i = 0; i < 6; i++) s[i] = f[i].getFloat(o) / (i < 3 ? 16 : 1); } catch (IllegalAccessException x) { throw new IllegalStateException(x); } }
 
                 @Override public void write(float[] s) { try { for (int i = 0; i < 6; i++) f[i].setFloat(o, s[i] * (i < 3 ? 16 : 1)); } catch (IllegalAccessException x) { throw new IllegalStateException(x); } }
@@ -414,6 +424,7 @@ public final class MobRig {
 
     /** Reads where its own animation left it. */
     void read() {
+        seen();
         for (Node n : nodes) { n.raw.read(n.was); System.arraycopy(n.was, 0, n.now, 0, 6); n.touched = false; }
         solve();
         if (height == 0) {
@@ -489,7 +500,25 @@ public final class MobRig {
         return true;
     }
 
-    void undo() { if (ours()) for (Node n : nodes) if (n.touched) n.raw.write(n.was); }
+    void undo() { seen(); if (ours()) for (Node n : nodes) if (n.touched) n.raw.write(n.was); }
+
+    private final List<Node> gone = new ArrayList<>();
+
+    private void seen() { for (Node n : gone) n.raw.show(0); gone.clear(); }
+
+    /** Not drawn, nor what hangs on it: an arm somebody has run off with. */
+    public void hide(String... of) { for (String s : of) { Node n = node(s); if (n != null) { n.raw.show(1); gone.add(n); } } }
+
+    /** Nothing drawn but this and what hangs on it, the middle of its boxes (or {@code to}'s far end and its own joint) brought to where the mob stands: a piece of somebody, by itself. */
+    public void only(String of, @Nullable String to) {
+        Node a = node(of), b = to == null ? null : node(to);
+        if (a == null) return;
+        for (Node n : nodes) if (!n.under(a)) { n.raw.show(2); gone.add(n); }
+        Vector3f mid = new Vector3f(a.p);
+        if (b != null) mid.lerp(tip(b), 0.5F);
+        else if (a.lo != null) mid.add(new Vector3f(a.lo).add(a.hi).mul(0.5F).rotate(a.q));
+        go(-mid.x / height, -mid.y / height, -mid.z / height);
+    }
 
     /** Turned to this in the mob's frame, its pivot there, and what it wears with it. */
     private void set(Node n, Quaternionf q, Vector3f p) {
@@ -536,7 +565,14 @@ public final class MobRig {
 
     /** The far end of a bone: the middle of the end of its own boxes, or its first child. */
     private Vector3f tip(Node n) {
-        if (n.lo != null) {
+        // (Block Factory's Yeti is drawn at another size than its boxes say: by its joints; its left forearm has none, so as its right one, the other way round)
+        boolean joints = n.name.startsWith("CTR_");
+        if (joints && n.name.equals("CTR_lowerarm_left") && node("CTR_lowerarm_right") != null) {
+            Node o = node("CTR_lowerarm_right");
+            Vector3f v = tip(o).sub(o.p).rotate(new Quaternionf(o.q).conjugate());
+            return new Vector3f(-v.x, v.y, v.z).rotate(n.q).add(n.p);
+        }
+        if (n.lo != null && !joints) {
             float[] far = {-n.lo.x, n.hi.x, -n.lo.y, n.hi.y, -n.lo.z, n.hi.z};
             int k = 0;
             for (int i = 1; i < 6; i++) if (far[i] > far[k]) k = i;

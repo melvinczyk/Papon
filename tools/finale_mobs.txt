@@ -244,3 +244,6 @@ legendary_monsters:chorusling
 groidcinematics:shy_guy
 groidcinematics:kept_legionary
 netherman:gilded_golem
+
+# (2026-12-22, the fifth draft) its body follows its head (finale/Sky)
+opposing_force:skyvern_segment

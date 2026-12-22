@@ -698,6 +698,18 @@ public final class Room {
     private static final java.util.Set<String> NOT_IN = java.util.Set.of("backs", "oweme", "yeah3", "noidea", "laughing", "hush", "small", "hop", "scoot", "cup", "cupnice", "leaves", "loom", "faceoff", "dap", "waiting", "sob", "ribs", "hydra", "sirok",
             "three", "troll", "whystart", "laugh", "lanterns", "bestnight", "box", "surf", "straws", "forme", "wrongone", "onedance");
 
+    /** The conga line (RIDE4, 2026-12-22, the user's pick): how far behind the front of it each of them is, him first; the Skyvern last, and a whole line by itself. */
+    private static final String[] LINE = {"", "congakobold", "congagoblin", "congamino", "congayeti", "golem"};
+    private static final double[] BEHIND = {0, 1.5, 2.7, 4.2, 7.0, 10.6};
+
+    /** Somebody in it, {@code by} blocks back: over the floor before the stage, each kick swinging the lot of them to one side, a moment later the further back. */
+    private static Vec3 inLine(float t, double by) {
+        double at = t - cut(RIDE4) - by * 1.2;
+        return new Vec3(11.6 - 0.072 * (t - cut(RIDE4)) + by, Y, 585.3 + 0.22 * Math.sin(at / 26 * 2 * Math.PI));
+    }
+
+    static Vec3 lastInLine(float t) { double by = 13.6; return inLine(t, by).add(0, 1.45 + 0.3 * Math.abs(Math.sin((t - cut(RIDE4) - by) / 26 * Math.PI)), 0.35 * Math.sin((t - cut(RIDE4) - by) / 26 * 2 * Math.PI)); }
+
     static Vec3 skyAt(float t) {
         if (t >= cut(SKYV) && t < cut(BIGS)) { double u = (t - cut(SKYV)) / (BIGS - SKYV); return new Vec3(3.0 + 19.0 * u, Y + 3.5 + 0.35 * Math.sin(t * 0.12), 583.5 + 1.5 * Math.sin(u * 3)); }
         double a = t * 0.022;

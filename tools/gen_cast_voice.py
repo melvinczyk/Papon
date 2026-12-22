@@ -8,7 +8,7 @@ bosses, get rid of their sfx like reverb or delay and stuff, just have them talk
          (gen_voice.impulse_sr), so it is divided back out (unroom), and what is left in the pauses is turned down (hush). The cleaned
          files stay in tools/.cache/cast_voice/refs/.
   design the Obliterator: Groid World's description of his voice, spoken plainly, with none of its vocoder, echo or hall.
-  say    the Harbinger: macOS Zarvox at the pitch he has in the game, set by the synthesizer itself.
+  say    the Harbinger: macOS Fred's words on one steady note, the one he has in the game (spoken).
 
   python3.11 tools/gen_cast_voice.py --takes all|a,b [--papon c,d]   TAKES takes of these lines (and of Papon's own: gen_boss_voice),
                                                                      in one container; --more adds to the takes there are
@@ -47,11 +47,11 @@ LINES = {
     'enforcer_yeah': ('hadean', 'Yeah.',
         'Say it as a gigantic guard at a support group, finally admitting it: low, small, sad, a sigh in it.'),
     'harbinger_laser': ('harbinger', 'Nice laser.',
-        '[[rate 130]] [[emph +]] nice laser.'),
+        '[[rate 130]] Nice laser.'),
     'obliterator_bombs': ('obliterator', 'Thank you. Cool bombs.',
         'Completely sincere: a flat, courteous thank you, a pause, then a compliment from one machine to another.'),
     'harbinger_cup': ('harbinger', 'That IS impressive.',
-        '[[rate 140]] That [[emph +]] is [[slnc 60]] impressive.'),
+        '[[rate 135]] That is [[slnc 60]] impressive.'),
     'harbinger_scan': ('harbinger', 'Scanning. Threat level: maximum.',
         '[[rate 195]] Scanning. [[slnc 250]] Threat level: [[slnc 120]] maximum.'),
     'helvar_lamp': ('helvar', 'Was that lamp always there?',
@@ -74,34 +74,34 @@ LINES = {
         'Say it as an old king of fire at a party turning to the man who once imprisoned him: deep, slow, mock stern, amused underneath.'),
     'helvar_box': ('helvar', 'And your throne is VERY uncomfortable.',
         'Say it as a grave, precise clerk answering the king he once imprisoned with a complaint of his own: deadpan, dry, completely serious, weight on "very", the pitch falling to the end.'),
-    # (2026-12-22, draft 4) the lost soul's price; the tab
-    'maledictus_owe': ('maledictus', '...What do I owe you?',
-        'Say it as a frozen ancient warrior king at a counter, asking a clerk for the bill: grand, slow, deep, a bit wary.'),
-    'helvar_per': ('helvar', 'Per soul.',
-        'Say it as a grave clerk who does not look up from his ledger: flat, bored, two short words, the pitch falling.'),
-    'maledictus_per': ('maledictus', '...Per SOUL?',
-        'Say it as a frozen ancient warrior king who has just been told an outrageous price: appalled, quieter, almost a whisper, a rising question on "soul".'),
-    'helvar_iou': ('helvar', '...Do you take IOUs?',
-        'Say it as a grave, proud old clerk who cannot pay his bar tab: polite, careful, hopeful, a small rising question.'),
+    # (2026-12-22, draft 5) a guard with nothing left to guard; the tab
+    'maledictus_gone': ('maledictus', 'The prison is GONE.',
+        'Say it as a frozen ancient warrior king whose old prison guard still will not leave him alone at a party: exasperated, slow, every word pressed out, weight on "gone", the pitch falling.'),
+    'maledictus_unpaid': ('maledictus', "You don't even get PAID.",
+        'Say it as a frozen ancient warrior king trying to reason with a stubborn guard: tired, baffled, a little pleading, weight on "paid", the pitch falling.'),
+    'helvar_howmuch': ('helvar', 'How much per drink?',
+        'Say it as a grave, proud old clerk at a bar who has never bought a drink before: careful, puzzled, polite, a rising question.'),
+    'helvar_soulpay': ('helvar', 'Do you take soul pay?',
+        'Say it as a grave, proud old clerk asking a bartender whether a rather unusual card is accepted: hopeful, completely serious, a rising question.'),
     'harbinger_whoops': ('harbinger', 'Whoops. Wrong setting.',
-        '[[rate 165]] [[emph +]] Whoops. [[slnc 350]] Wrong [[emph +]] setting.'),
+        '[[rate 150]] Whoops. [[slnc 250]] Wrong setting.'),
     'maledictus_banger': ('maledictus', 'Banger.',
         'Say it as a frozen ancient warrior nodding slowly at a rock concert: deep, solemn, total approval.'),
     'helvar_paid': ('helvar', 'Paid in full.',
         'Say it as a grave clerk closing his book for good: slow, quiet, final, a little warmth he would never admit to.'),
     'harbinger_smile': ('harbinger', 'Hold still. Smile.',
-        '[[rate 170]] [[emph +]] Hold. [[slnc 60]] Still. [[slnc 300]] Smile.'),
+        '[[rate 140]] Hold still. [[slnc 250]] Smile.'),
 }
 # the bubble's text where it is not the line's
-SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.'}
+SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.', 'maledictus_unpaid': "...You don't even get PAID."}
 # takes chosen over the automatic pick: line -> take
-PICKED = {'helvar_apology': 6, 'helvar_paid': 2, 'maledictus_per': 6, 'helvar_per': 8, 'maledictus_owe': 11}
+PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
 # (line, take): where it is cut (or the span kept), in seconds, when Whisper's word times are too far off to find the quiet before the pad
-CUT = {('helvar_apology', 6): 2.30, ('maledictus_per', 6): (1.50, 2.48), ('helvar_per', 8): (1.00, 1.95)}
+CUT = {('helvar_apology', 6): 2.30}
 # what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
-SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!', 'helvar_box': 'And your throne is very uncomfortable.', 'maledictus_per': '...Per soul?'}
+SPOKEN = {'ignis_laugh': 'Hahahahaha! Ahahahaha!', 'helvar_box': 'And your throne is very uncomfortable.', 'maledictus_gone': 'The prison is gone.', 'maledictus_unpaid': "You don't even get paid."}
 # said before the line and cut off again: a lone "Per soul." lost its P ("Her soul", "A soul", "Personal")
-LEAD = {'helvar_per': 'One coin. ', 'maledictus_per': 'One coin. '}
+LEAD = {}
 # each voice's speaking pitch (Hz, the median of its references): a take pitched well over it is another man
 HZ = {'maledictus': 120, 'azazel': 102, 'helvar': 93, 'paladin': 103, 'ignis': 74, 'hadean': 91, 'paimon': 69, 'obliterator': 66}
 
@@ -114,7 +114,7 @@ REFS = {
 }
 UNROOM = {'ignis', 'maledictus', 'hadean', 'paimon'}
 HALL = {'ignis', 'hadean'}                # and their first recordings were made in a hall of their own: its tail comes off too (untail)
-SAY, DESIGN = {'harbinger': ('Zarvox', 215, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
+SAY, DESIGN = {'harbinger': ('Fred', 165, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
 
 
 def unroom(y, sr, v, G):
@@ -286,15 +286,39 @@ def rung(y, sr, words, n):
     return out
 
 
+MACHINE = 92.0                            # the one note he has, Hz (his in the game)
+
+
 def spoken(n, G):
-    """The Harbinger, as the synthesizer says it."""
-    voice, rate, pitch = SAY[LINES[n][0]]
+    """The Harbinger. Zarvox sings a chord whose notes come and go with the vowels, so his last word went up every time (2026-12-22, the user: "it needs to sound robotic so just dont do that"): only the
+    shape of the words is the synthesizer's (Fred, flat); the voice under them is one steady buzz, the same note from the first sound to the last, with hiss for the consonants."""
+    from scipy.signal import istft, stft
+    voice, rate, base = SAY[LINES[n][0]]
     path = os.path.join(CACHE, n + '.wav')
     os.makedirs(CACHE, exist_ok=True)
-    G.tts_say('[[pbas %d]] %s' % (pitch, LINES[n][2]), voice, rate, path)
+    G.tts_say('[[pbas %d]] [[pmod 0]] %s' % (base, LINES[n][2]), voice, rate, path)
     y, sr = sf.read(path, dtype='float32')
     import librosa
-    return librosa.resample(y, orig_sr=sr, target_sr=24000), 24000
+    y, sr = librosa.resample(y if y.ndim == 1 else y.mean(1), orig_sr=sr, target_sr=24000), 24000
+    t = np.arange(len(y)) / sr
+    buzz = sum(k * sum(np.sin(2 * np.pi * f * h * t + h) / h ** 0.5 for h in range(1, int(11000 / f))) for f, k in ((MACHINE, 1.0), (MACHINE * 1.004, 0.55), (MACHINE * 2, 0.5)))
+    hiss = np.random.default_rng(4).normal(size=len(y))
+    N, hop = 1024, 128
+    Y, B, H = (np.asarray(stft(x, sr, nperseg=N, noverlap=N - hop)[2]) for x in (y, buzz / np.abs(buzz).max(), hiss))
+
+    def shape(A):
+        c = np.fft.irfft(np.log(np.abs(A) + 1e-5), axis=0)
+        c[64:-64] = 0
+        return np.exp(np.fft.rfft(c, axis=0).real)
+    e = shape(Y)
+    f = np.arange(e.shape[0]) * sr / N
+    p = np.abs(Y) ** 2
+    airy = np.clip((p[f > 3000].sum(0) / (p.sum(0) + 1e-9) - 0.35) / 0.3, 0, 1)
+    clear = np.interp(f, [0, 1200, 2200, 6000, 12000], [1, 1, 2.2, 2.4, 1.2])[:, None]                 # (his consonants: "Nice laser" was heard as "He's laser")
+    out = istft(e * clear * ((1 - airy) * B / shape(B) + 1.3 * airy * H / shape(H)), sr, nperseg=N, noverlap=N - hop)[1][:len(y)]
+    gate = np.interp(t, np.arange(p.shape[1]) * hop / sr, np.clip((10 * np.log10(p.sum(0) / p.sum(0).max() + 1e-9) + 48) / 8, 0, 1))
+    out = np.tanh(1.6 * out / np.abs(out).max()) * gate
+    return out.astype('float32'), sr
 
 
 def pitch(y, sr):

@@ -36,7 +36,7 @@ final class MobCastMoves {
             block_factorys_bosses:yeti              stand     walk     chicken  tada
             realmrpg_demons:ancient_demon_lord      stand     -        cool     guns
             mutantmonsters:mutant_skeleton          stand     -        robot    thinker
-            mutantmore:mutant_wither_skeleton       stand     walk     disco    fever
+            mutantmore:mutant_wither_skeleton       -         -        disco    fever
             twilightforest:swarm_spider             paws      -        romp     grin
             opposing_force:volt                     -         -        drift    swoop
             opposing_force:frowzy                   -         -        cheer    hooray

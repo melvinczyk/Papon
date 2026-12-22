@@ -767,6 +767,7 @@ final class MobMoves {
             put(to, "block_factorys_bosses:sandworm", c, c.equals("photo") ? once(16, rear) : loop(c.equals("walk") ? 40 : c.equals("idle") ? 80 : 64, worm));
         }
         MobGags.acts(to);
+        MobParty.acts(to);
         // the Harbinger's own way: he hangs in the air, the two smaller heads are his hands
         put(to, "cataclysm:the_harbinger", "idle", loop(80, hover(0.9F, 0.2F)), "walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL, slither(0.9F)),
                 "party", loop(64, (r, t) -> { float d = hill(t, 21.333F, 0), s = sin(t, 64, 0); r.go(0.04F * s, 0.03F * sin(t, 32, 0), 0); r.tilt(5 + 9 * d, 10 * s, 6 * s); r.turn("head", 26 * hill(t, 21.333F, -0.1F) - 8, 0, 0); r.turn("armR", 22 * d, 12 * s, 0); r.turn("armL", 22 * hill(t, 21.333F, 0.5F), 12 * s, 0); r.turn("jaw", 18 * d, 0, 0); }),

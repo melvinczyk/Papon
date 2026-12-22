@@ -615,8 +615,8 @@
   "voice.cast.helvar_box": {"sounds": [{"name": "papon:voice/cast/helvar_box"}]},
   "voice.boss2.finale_ann_night": {"sounds": [{"name": "papon:voice/boss2/finale_ann_night"}]},
   "voice.cast.harbinger_whoops": {"sounds": [{"name": "papon:voice/cast/harbinger_whoops"}]},
-  "voice.cast.maledictus_owe": {"sounds": [{"name": "papon:voice/cast/maledictus_owe"}]},
-  "voice.cast.helvar_iou": {"sounds": [{"name": "papon:voice/cast/helvar_iou"}]},
-  "voice.cast.maledictus_per": {"sounds": [{"name": "papon:voice/cast/maledictus_per"}]},
-  "voice.cast.helvar_per": {"sounds": [{"name": "papon:voice/cast/helvar_per"}]}
+  "voice.cast.maledictus_gone": {"sounds": [{"name": "papon:voice/cast/maledictus_gone"}]},
+  "voice.cast.maledictus_unpaid": {"sounds": [{"name": "papon:voice/cast/maledictus_unpaid"}]},
+  "voice.cast.helvar_howmuch": {"sounds": [{"name": "papon:voice/cast/helvar_howmuch"}]},
+  "voice.cast.helvar_soulpay": {"sounds": [{"name": "papon:voice/cast/helvar_soulpay"}]}
 }

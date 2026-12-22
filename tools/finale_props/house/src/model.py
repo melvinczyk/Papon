@@ -17,7 +17,7 @@ _s = importlib.util.spec_from_file_location('venue_model', os.path.join(HERE, '.
 V = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(V)
 
-FONT = {'A': ['.#.', '#.#', '###', '#.#', '#.#'], 'B': ['##.', '#.#', '##.', '#.#', '##.'], 'D': ['##.', '#.#', '#.#', '#.#', '##.'], 'F': ['###', '#..', '##.', '#..', '#..'],
+FONT = {'C': ['###', '#..', '#..', '#..', '###'], 'A': ['.#.', '#.#', '###', '#.#', '#.#'], 'B': ['##.', '#.#', '##.', '#.#', '##.'], 'D': ['##.', '#.#', '#.#', '#.#', '##.'], 'F': ['###', '#..', '##.', '#..', '#..'],
         'L': ['#..', '#..', '#..', '#..', '###'], 'N': ['#..#', '##.#', '#.##', '#..#', '#..#'], 'O': ['###', '#.#', '#.#', '#.#', '###'], 'S': ['###', '#..', '###', '..#', '###'],
         'T': ['###', '.#.', '.#.', '.#.', '.#.'], 'Y': ['#.#', '#.#', '.#.', '.#.', '.#.'], ' ': ['..'] * 5}
 
@@ -955,7 +955,142 @@ def sweat():
     return out
 
 
-PROPS = {'chair': chair, 'stool': stool, 'table_long': table_long, 'table_broken': table_broken, 'bowl': bowl, 'buffet': buffet, 'salad': salad, 'roast': roast, 'glass': glass,
+# ------------------------------------------------------------------ (2026-12-22, draft 5) the cake; the coats
+
+def _icing(w, h, seed, ramp='cream', drip=True):
+    """A side of the cake: icing over sponge, run down in fingers of different lengths, a line of jam in the middle."""
+    p = Pix(w, h, 'crust', 4)
+    p.rect(0, h // 2, w, 1, 'punch', 2)
+    for x in range(w):
+        n = 2 + int(2.2 + 1.6 * np.sin(x * 0.9 + seed) + 1.2 * np.sin(x * 2.3 + seed * 2)) if drip else h
+        p.rect(x, 0, 1, min(h, max(2, n)), ramp, 5)
+        p.put(x, min(h, max(2, n)) - 1, ramp, 3)
+    return p.add(0, 0, 0, w)
+
+
+def _tier(x0, x1, z0, z1, y0, y1, seed, ramp='cream'):
+    w, d, h = int(x1 - x0), int(z1 - z0), int(y1 - y0)
+    top = Pix(w, d, ramp, 5)
+    for k in range(w * d // 9):
+        top.put((k * 7 + seed) % w, (k * 5 + seed * 3) % d, ('punch', 'leaf', 'soul', 'straw')[k % 4], 3)
+    f = lambda n, s, dt=0: (lambda q: q.add(0, 0, dt, q.t.shape[1], q.t.shape[0]) if dt else q)(_icing(n, h, s, ramp))  # noqa: E731
+    return box((x0, y0, z0), (x1, y1, z1), {'front': f(w, seed), 'back': f(w, seed + 1, -1), 'left': f(d, seed + 2), 'right': f(d, seed + 3, -1), 'top': top, 'bottom': Pix(w, d, 'crust', 2)})
+
+
+def _candle(x, y, z, ramp):
+    f = Pix.art(['.o.', 'olo', '.w.'], {'o': ('fire', 1), 'l': ('fire', 3), 'w': ('fire', 4)})
+    out = [box((x - 0.5, y, z - 0.5), (x + 0.5, y + 4, z + 0.5), {'side': Pix.art(['a', 'b', 'a', 'b'], {'a': (ramp, 3), 'b': ('cream', 5)}), 'top': Pix(1, 1, 'cream', 5)})]
+    for t in (45, 135):
+        out += moved([dict(part((-1.5, 4, 0), (1.5, 7, 0), {'front': f.img(0, True)}, tr=[((0, 0, 0), (0, t, 0))]), double=True)], (x, y, z))
+    return out
+
+
+def cake():
+    """The cake: thirty across and two tiers, iced and dripping, sprinkled, cherries round it, seven candles. (cake_slice: an eighth of it, for when it has been cut.)"""
+    out = dish(34, 24)
+    out.append(_tier(-15, 15, -10, 10, 1, 11, 1))
+    out.append(_tier(-9, 9, -6, 6, 11, 19, 5, 'rose'))
+    ball = {'side': Pix.art(['ox', 'xd'], {'o': ('punch', 4), 'x': ('punch', 2), 'd': ('punch', 1)}), 'top': Pix(2, 2, 'punch', 3)}
+    for i in range(8):
+        x, z = -12.5 + 25 * (i % 4) / 3, (-8, 8)[i // 4]
+        out.append(box((x - 1, 11, z - 1), (x + 1, 13, z + 1), ball))
+    for i in range(7):
+        out += _candle(-6 + 2 * i, 19, (-2, 2)[i % 2], ('punch', 'leaf', 'soul')[i % 3])
+    return out
+
+
+def cake_slice():
+    """An eighth of the cake, stood as it was: 3.75 wide, the cut side all sponge and jam; its icing on top. Its middle at the origin."""
+    out = [_tier(-1.875, 1.875, -10, 10, 0, 10, 2)]
+    cutside = Pix(20, 10, 'crust', 4)
+    for y in (3, 7):
+        cutside.rect(0, y, 20, 1, 'punch', 3)
+    cutside.rect(0, 0, 20, 2, 'cream', 5)
+    for k in range(18):
+        cutside.put((k * 7) % 20, 2 + (k * 3) % 8, 'crust', 3)
+    for s in (-1, 1):
+        out.append(part((1.9 * s, 0, -10), (1.9 * s, 10, 10), {'right' if s > 0 else 'left': cutside.img()}))
+    return out
+
+
+def cake_plate():
+    """A slice on its side on a plate, a cherry on it: for whoever is handed one."""
+    out = dish(11, 11)
+    side = Pix.art(['ccccccc.', 'sssssscc', 'jjjjjjjc', 'ssssssss', 'ssssssss'], {'c': ('cream', 5), 's': ('crust', 4), 'j': ('punch', 3)})
+    out.append(box((-4, 1, -1.8), (4, 6, 1.8), {'front': side, 'back': side, 'left': Pix(4, 5, 'crust', 4), 'right': Pix(4, 5, 'cream', 4), 'top': Pix(8, 4, 'cream', 5), 'bottom': Pix(8, 4, 'crust', 2)}))
+    out.append(box((-3, 6, -1), (-1, 8, 1), {'side': Pix.art(['ox', 'xd'], {'o': ('punch', 4), 'x': ('punch', 2), 'd': ('punch', 1)}), 'top': Pix(2, 2, 'punch', 3)}))
+    return out
+
+
+def coats():
+    """The coat check: a counter forty across and nineteen high with a hatch in it, a rail of coats behind it, tickets on nails, the sign over the lot."""
+    out = [box((-20, 0, -3), (20, 17, 3), {'front': wood_panels(40, 17), 'back': Pix(40, 17, 'oak', 2), 'left': grain(6, 17, 'oak', 3, 1), 'right': grain(6, 17, 'oak', 2, 2)}),
+           box((-21.5, 17, -4.5), (21.5, 19, 4.5), {'front': grain(43, 2, 'maple', 4, 3, True), 'back': grain(43, 2, 'maple', 2, 3, True), 'left': grain(9, 2, 'maple', 3, 4, True), 'right': grain(9, 2, 'maple', 3, 5, True), 'top': grain(43, 9, 'maple', 5, 6, True)})]
+    # the rail, on two posts, and what hangs on it
+    for x in (-19, 19):
+        out.append(wood((x - 1, 0, -22), (x + 1, 46, -20), 'oak', 2, 7))
+    out.append(wood((-20, 44, -22), (20, 46, -20), 'oak', 4, 8, True))
+    for i, (ramp, t, n) in enumerate((('wine', 3, 22), ('black', 3, 26), ('leaf', 1, 20), ('straw', 3, 24), ('soul', 1, 26), ('punch', 1, 19), ('oak', 4, 23))):
+        x = -15 + 5 * i
+        p = Pix(8, n, ramp, t)
+        p.rect(0, 0, 2, 1, 'oak', 1).rect(3, 2, 1, n - 2, ramp, max(0, t - 1)).add(0, 0, 1, 1, n)
+        for y in range(4, n, 5):
+            p.put(4, y, 'brass', 5)
+        out.append(box((x - 4, 42 - n, -23), (x + 4, 42, -19), {'front': p, 'back': Pix(8, n, ramp, max(0, t - 1)), 'left': Pix(4, n, ramp, t), 'right': Pix(4, n, ramp, max(0, t - 1)), 'top': Pix(8, 4, ramp, t)}, tr=[((x, 42, -21), (0, 58 + 9 * (i % 3), 0))]))
+        out.append(box((x - 0.4, 42, -21.4), (x + 0.4, 45, -20.6), {'side': Pix(1, 3, 'steel', 5)}))
+    # the sign, between the posts, over whoever is behind the counter
+    b = Pix(34, 9, 'wine', 1).bevel(1, 1)
+    write(b, 'COATS', 5, 2, 'cream', 5)
+    out += moved(cut(b, -17, 54.5, -0.8, 0.8, edge=(1, -1, 0, -1)), (0, 0, -20))
+    return out
+
+
+def wood_panels(w, h):
+    p = Pix(w, h, 'oak', 3)
+    for x in range(0, w, 8):
+        p.rect(x, 0, 1, h, 'oak', 1).rect(x + 1, 0, 1, h, 'oak', 4)
+        p.rect(x + 3, 3, 4, h - 6, 'oak', 2).rect(x + 3, 3, 4, 1, 'oak', 1)
+    return p.rect(0, h - 2, w, 2, 'oak', 1).rect(0, 0, w, 1, 'oak', 5)
+
+
+def mirror():
+    """A tall looking-glass in a gilt frame on two feet: 30 across, 62 high, clear of the floor by four, leaned back a little; what is in it is the scene's (its glass at z 0, 24 x 50)."""
+    p = Pix(30, 58)
+    for y in range(58):
+        for x in range(30):
+            d = min(x, y, 29 - x, 57 - y)
+            if d < 3:
+                p.put(x, y, 'brass', (4, 5, 2)[d] - (0 if d == min(x, y) else 1))
+    out = cut(p, -15, 62, -1.4, 1.0, edge=(1, -1, 0, -1))
+    g = Pix(24, 52, 'glass', 2)
+    for y in range(52):
+        for x in range(24):
+            if (x + y) % 37 in (3, 4, 5, 9):
+                g.put(x, y, 'glass', 3)
+    out.append(part((-12, 7, -0.6), (12, 59, -0.6), {'front': g.img()}))
+    out.append(box((-15, 4, -1.6), (15, 62, -1.2), {'back': grain(30, 58, 'oak', 2, 5), 'side': Pix(1, 1, 'oak', 2)}))
+    for s in (-1, 1):
+        out.append(wood((12 * s - 1.5, 0, -6), (12 * s + 1.5, 4, 6), 'oak', 3, 4))
+    return out
+
+
+def helm():
+    """A knight's head, all there is in it: the helmet he hands in with his coat. Thirteen across, its middle at the origin, its face to +z."""
+    f = Pix(13, 14, 'steel', 4)
+    f.rect(1, 5, 11, 2, 'black', 0).rect(6, 1, 1, 12, 'steel', 6).rect(0, 0, 13, 1, 'steel', 6)
+    for y in range(9, 13):
+        for x in (2, 4, 8, 10):
+            f.put(x, y, 'black', 1)
+    s = Pix(13, 14, 'steel', 3)
+    s.rect(9, 5, 4, 2, 'black', 0).rect(0, 0, 13, 1, 'steel', 5)
+    out = [box((-6.5, -7, -6.5), (6.5, 7, 6.5), {'front': f, 'back': Pix(13, 14, 'steel', 2), 'left': s, 'right': s, 'top': Pix(13, 13, 'steel', 5), 'bottom': Pix(13, 13, 'black', 0)}),
+           box((-5, 7, -5), (5, 9, 5), {'side': Pix(10, 2, 'steel', 4), 'top': Pix(10, 10, 'steel', 6)}),
+           box((-1, 8, -7), (1, 13, 6), {'side': Pix(13, 5, 'wine', 3), 'front': Pix(2, 5, 'wine', 3), 'back': Pix(2, 5, 'wine', 2), 'top': Pix(2, 13, 'wine', 4)})]
+    return out
+
+
+PROPS = {'cake': cake, 'cake_slice': cake_slice, 'cake_plate': cake_plate, 'coats': coats, 'mirror': mirror, 'helm': helm,
+         'chair': chair, 'stool': stool, 'table_long': table_long, 'table_broken': table_broken, 'bowl': bowl, 'buffet': buffet, 'salad': salad, 'roast': roast, 'glass': glass,
          'glass_blue': glass_blue, 'straw': straw, 'groupcandle': groupcandle, 'ledger': ledger, 'booth': booth, 'bandonly': bandonly, 'door': door, 'stanchion': stanchion, 'rope': rope,
          'pole': pole, 'phone': phone, 'photoframe': photoframe,
          'buffet_empty': buffet_empty, 'bigplate_empty': bigplate_empty, 'keg': keg, 'straw_big': straw_big, 'mallet': mallet, 'splat': splat, 'iou': iou, 'sweat': sweat}
