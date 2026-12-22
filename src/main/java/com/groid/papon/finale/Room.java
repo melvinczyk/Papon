@@ -137,12 +137,12 @@ public final class Room {
             // out through the open pane, and into his mouth (both ends in one picture)
             double fed = smooth(ramp(t, EYE4 + 14, STRAW4));
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -14, 0), 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, -8, 28), 0, STRAW_K);
         }
         if (t >= STRAWS - 2 && t < HI4) {
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
-            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 168, 0, 0, STRAW_K);
-            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 205, 0, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, 28, 0, STRAW_K);
+            prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, 28, 0, STRAW_K);
         }
         // the buffet
         prop(out, "salad", BUFFET_AT.add(0.05, 17.0 / 16, 1.7), 0, 0, 0, 1);
@@ -185,7 +185,7 @@ public final class Room {
     private static final String[] DINNER = {"salad", "roast", "roast", "salad"};
     /** The drink for those who do not fit through the door: on the floor behind the bar, under the window. */
     static final Vec3 KEG_AT = f(25.6, 568.5);
-    static final double KEG_K = 1.45, STRAW_K = 1.0;
+    static final double KEG_K = 1.2, STRAW_K = 0.95;
     /** The two mutant skeletons, and where their hands meet; the mutant creeper; the ribs. */
     static final double DAP_APART = 2.5;
     static final Vec3 DAP_AT = f(14.6, 577.6), CLASP_AT = f(14.6, 577.6).add(0, 1.9, 0), CREEPER_AT = f(14.6, 577.0), RIBS_AT = f(15.3, 577.2);

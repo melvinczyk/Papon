@@ -234,14 +234,14 @@ final class ShowCamera {
         add(IN_MEX - 12, "ann_mex", Size.MEDIUM, (c, k, t) -> live(24.6, 3.3 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
         add(IN_MEX + 34, "in_mex", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(12.0, 7.6, 600.4), v(12.0, 8.4, 601.6), v(13.5, 5.5, 606.4), Cam.ease(k), 46F), t, IN_MEX, 6F), t -> t < IN_MEX ? List.of() : List.of(on(P.MEX, t)));
         // what he has brought with him
-        add(FLINCH - 4, "tempest", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.6, 8.2, 603.0), v(13.75, 5.75, 606.5), 50F), 0.3 * Cam.ease(k)), t -> List.of(on(P.MEX, t)));
+        add(FLINCH - 4, "tempest", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(14.6, 8.2, 603.0), v(13.6, 5.9, 606.5), 38F), 0.3 * Cam.ease(k)), t -> List.of(on(P.MEX, t)));
         // the front rows
         add(ANN_ZERO - 8, "flinch", Size.WIDE, (c, k, t) -> live(12.6, 5.0 + Y, 603.8, v(16.0, 1.9, 593.8), 54F, k, t), t -> List.of(one("queen", t, 0.7), one("wither", t, 0.7), one("lich", t, 0.7)));
         // on the bass: him, and down out of the roof, with his chest
         add(IN_ZERO - 12, "ann_zero", Size.MEDIUM, (c, k, t) -> live(28.0, 3.0 + Y, 597.6, mid(t).add(0, 0.2, 0), 40F, k, t), t -> List.of(ghostMid(t)));
         add(TRIO - 4, "in_zero", Size.MEDIUM, (c, k, t) -> Cam.punch(Cam.dolly(v(6.4, 2.8, 598.4), v(7.2, 3.0, 598.4), v(8.2, 3.3, 603.4), Cam.ease(k), 44F), t, IN_ZERO, 7F), t -> t < IN_ZERO + 6 ? List.of() : List.of(on(P.ZERO, t)));
         // five small ones: up at him; and down
-        add(NETHERITE - 6, "trio", Size.FULL, (c, k, t) -> live(9.3, 3.35 + Y, 600.4, v(9.45, 0.75, 598.3), 64F, k, t), t -> List.of(one("scared1", t, 0.6), one("scared3", t, 0.6)));
+        add(NETHERITE - 6, "trio", Size.FULL, (c, k, t) -> live(9.3, 3.35 + Y, 600.4, v(9.45, 0.7, 598.3), 50F, k, t), t -> List.of(one("scared1", t, 0.6), one("scared3", t, 0.6)));
         // "That Zero guy mined a lot of netherite. I wonder where that all went."
         add(ANN_BLIND - 6, "netherite", Size.MEDIUM, (c, k, t) -> live(10.6, 3.9 + Y, 598.1, v(5.9, 2.6, 599.3), 46F, k, t), t -> List.of(one("demonlord", t, 0.7)));
         // on lead guitar: him, and in on their knees
