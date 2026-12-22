@@ -52,6 +52,9 @@ def available(mob_id):
     return os.path.exists(os.path.join(dirname(mob_id), 'mesh.json'))
 
 
+STANDING = ('block_factorys_bosses:underworld_knight', 'block_factorys_bosses:frozen_skeleton')
+
+
 class Mob:
     def __init__(self, mob_id, atlas):
         d = dirname(mob_id)
@@ -89,8 +92,16 @@ class Mob:
             self.clips[clip] = out
 
     def quads(self, clip, ticks):
-        """The frame nearest `ticks` into a loop of `clip` ('idle' or 'walk')."""
+        """The frame nearest `ticks` into a loop of `clip` ('idle' or 'walk'). An idle's captured stretch is rarely its whole loop: played
+        there and back, it never snaps (2026-12-21: Helvar dropped into a lunge and back up every two seconds), without the first frames,
+        still on their way from the rest pose; the STANDING ones' idle is a fighting crouch or a heap of bones: their rest pose."""
         frames = self.clips.get(clip) or self.clips['idle']
+        if self.id in STANDING:
+            return frames[0]
+        if clip == 'idle' and len(frames) > 6:
+            n = len(frames) - 4
+            k = int(round(ticks / self.step)) % (2 * n)
+            return frames[3 + (k if k <= n else 2 * n - k)]
         return frames[int(round(ticks / self.step)) % len(frames)]
 
     @staticmethod
