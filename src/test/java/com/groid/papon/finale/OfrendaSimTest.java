@@ -149,20 +149,54 @@ class OfrendaSimTest {
 
     final List<Box> blocks = new ArrayList<>();
     /** The blocks by 16 blocks of z (a box in every slice it reaches): the road set is long, a sight line short. */
-    final Map<Integer, List<Box>> slices = new HashMap<>();
+    final Map<Integer, Slice> slices = new HashMap<>();
+
+    /** A slice's boxes, in the set's order, and which of them reach each CELL x CELL square of the ground. */
+    static final class Slice {
+        static final int CELL = 4;
+        final List<Box> boxes = new ArrayList<>();
+        final Map<Long, java.util.BitSet> cells = new HashMap<>();
+
+        static int cell(double v) { return (int) Math.floor(v / CELL); }
+
+        static long key(int x, int z) { return (long) x << 32 | z & 0xFFFFFFFFL; }
+
+        void add(Box b) {
+            for (int x = cell(b.x0()); x <= cell(b.x1()); x++) for (int z = cell(b.z0()); z <= cell(b.z1()); z++) cells.computeIfAbsent(key(x, z), k -> new java.util.BitSet()).set(boxes.size());
+            boxes.add(b);
+        }
+
+        void near(double x0, double z0, double x1, double z1, List<Box> into) {
+            java.util.BitSet got = null;
+            boolean own = false;
+            for (int x = cell(x0); x <= cell(x1); x++) for (int z = cell(z0); z <= cell(z1); z++) {
+                java.util.BitSet c = cells.get(key(x, z));
+                if (c == null) continue;
+                if (got == null) { got = c; continue; }
+                if (!own) { got = (java.util.BitSet) got.clone(); own = true; }
+                got.or(c);
+            }
+            if (got != null) for (int i = got.nextSetBit(0); i >= 0; i = got.nextSetBit(i + 1)) into.add(boxes.get(i));
+        }
+    }
 
     void slice() {
         slices.clear();
         for (Box b : blocks)
-            for (int i = (int) Math.floor(b.z0() / 16); i <= (int) Math.floor(b.z1() / 16); i++) slices.computeIfAbsent(i, k -> new ArrayList<>()).add(b);
+            for (int i = (int) Math.floor(b.z0() / 16); i <= (int) Math.floor(b.z1() / 16); i++) slices.computeIfAbsent(i, k -> new Slice()).add(b);
     }
 
-    /** The blocks that may be between two points (or near one). */
-    List<Box> near(Vec3 a, Vec3 b) {
+    /** The blocks that may be between two points (or within a block of one). */
+    List<Box> near(Vec3 a, Vec3 b) { return near(a, b, 1); }
+
+    /** The blocks of the slices a sight line passes that come within {@code pad} of the ground under it: a slice after the other, each in the set's order. */
+    List<Box> near(Vec3 a, Vec3 b, double pad) {
         int i0 = (int) Math.floor((Math.min(a.z, b.z) - 1) / 16), i1 = (int) Math.floor((Math.max(a.z, b.z) + 1) / 16);
-        if (i0 == i1) return slices.getOrDefault(i0, List.of());
         List<Box> l = new ArrayList<>();
-        for (int i = i0; i <= i1; i++) l.addAll(slices.getOrDefault(i, List.of()));
+        for (int i = i0; i <= i1; i++) {
+            Slice s = slices.get(i);
+            if (s != null) s.near(Math.min(a.x, b.x) - pad, Math.min(a.z, b.z) - pad, Math.max(a.x, b.x) + pad, Math.max(a.z, b.z) + pad, l);
+        }
         return l;
     }
     final List<Box> altar = new ArrayList<>();
@@ -419,8 +453,9 @@ class OfrendaSimTest {
         }
         long t0 = System.nanoTime();
         boolean ok = true;
-        // --only check|poses|critic: one part of a run (tools/finale_sim.sh runs the three side by side)
+        // --only check|frames|poses|critic|self: one part of a run (tools/finale_sim.sh runs them side by side: they share nothing)
         String only = argl.contains("--only") ? argl.get(argl.indexOf("--only") + 1) : "";
+        if (only.isEmpty() || only.equals("frames")) sim.frames(OfrendaCamera.takes());
         if (only.isEmpty() || only.equals("check")) try {
             sim.check(OfrendaCamera.takes(), true);
         } catch (AssertionError e) {
@@ -439,7 +474,7 @@ class OfrendaSimTest {
             System.out.printf(Locale.ROOT, "critic: %s, %d failures, %d warnings (build/finale/critic_report.txt), %.1f s%n", r.passes() ? "PASS" : "FAIL",
                     r.critic().of(com.groid.cine.sim.Critic.Severity.FAIL).size(), r.critic().of(com.groid.cine.sim.Critic.Severity.WARN).size(), r.seconds());
         }
-        if (java.util.Arrays.asList(args).contains("--self")) {
+        if (only.equals("self") || only.isEmpty() && argl.contains("--self")) {
             try {
                 new OfrendaSimTest().catchesBrokenTakes();
                 System.out.println("self-test: every rule caught its broken take");
@@ -455,6 +490,7 @@ class OfrendaSimTest {
     @Test
     void act1() throws Exception {
         buildSet();
+        frames(OfrendaCamera.takes());
         check(OfrendaCamera.takes(), true);
     }
 
@@ -508,7 +544,7 @@ class OfrendaSimTest {
         return l;
     }
 
-    /** Runs every rule over the takes; with {@code out} writes the report and the timeline and fails on any broken rule. */
+    /** Runs every rule over the takes; with {@code out} writes the report and fails on any broken rule. */
     Map<String, Integer> check(List<Take> takes, boolean out) throws Exception {
         fails.clear();
         warns.clear();
@@ -594,12 +630,6 @@ class OfrendaSimTest {
         }
 
         // ---- every half tick
-        // each frame turned to text as it is made, on the other cores, and let go: a whole film of them as objects is gigabytes
-        List<java.util.concurrent.CompletableFuture<Line2>> frames = new ArrayList<>();
-        parts.clear();
-        partIds.clear();
-        for (float t = IN_BLIND; t < END; t += 97)
-            for (Puppet.Drawn d : Show.puppets(t)) for (Puppet.Placed q : d.parts()) if (q.part() != null && !q.part().quads().isEmpty()) partIds.computeIfAbsent(q.part().id(), k -> { parts.add(q.part()); return parts.size() - 1; });
         Map<String, int[]> partial = new LinkedHashMap<>();
         Map<String, Vec3> lastAt = new HashMap<>();
         Set<String> seenLast = new HashSet<>();
@@ -700,11 +730,6 @@ class OfrendaSimTest {
             if (tkt.shown() && t < TICKET_LAND) for (Box b : blocks) if (b.dist(tkt.at()) < 0.08) fail("ticket", tk(t) + ": the falling ticket passes through " + b.what());
             if (tkt.shown() && t >= TICKET_FALL) ticketMesh(t, tkt);
 
-            if (out) {
-                JsonObject f = t >= ROOM ? showFrame(t, take, s, cut, fr) : frame(t, take, s, cut);
-                float at = t;
-                frames.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> new Line2(at, json(f), json(heard(f)))));
-            }
             prev = s;
             prevTake = take;
         }
@@ -750,7 +775,9 @@ class OfrendaSimTest {
         for (String w : warns) report.append("  ").append(w).append('\n');
 
         if (!out) return new LinkedHashMap<>(failCount);
-        write(report.toString(), frames, takes);
+        Path dir = Path.of(System.getProperty("papon.sim.out", "build/finale"));
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("act1_report.txt"), report);
         System.out.println(report);
         assertTrue(fails.isEmpty(), "Act I breaks " + failCount.size() + " rule(s): see build/finale/act1_report.txt\n" + String.join("\n", fails));
         return failCount;
@@ -913,8 +940,13 @@ class OfrendaSimTest {
         // squeezing out of the photo until he pops
         boolean rising = t < POP + 6;
         // the circle round each: what is outside it cannot touch, and nearly everything is
-        double[] round = new double[bodies.size()];
-        for (int i = 0; i < round.length; i++) round[i] = Math.sqrt(bodies.get(i).hx() * bodies.get(i).hx() + bodies.get(i).hz() * bodies.get(i).hz()) + 1e-6;
+        double[] round = new double[bodies.size()], x = new double[round.length], z = new double[round.length];
+        for (int i = 0; i < round.length; i++) {
+            Body b = bodies.get(i);
+            round[i] = Math.sqrt(b.hx() * b.hx() + b.hz() * b.hz()) + 1e-6;
+            x[i] = b.at().x;
+            z[i] = b.at().z;
+        }
         for (int i = 0; i < bodies.size(); i++) {
             Body a = bodies.get(i);
             double ax = a.at().x, az = a.at().z, ar = round[i];
@@ -927,10 +959,10 @@ class OfrendaSimTest {
             if (!a.who().startsWith("hand") && !a.who().equals("pigGhost") && !under && a.at().y + a.y0() < (a.at().z > 89 ? FinaleSet.ground(a.at().z) - 0.26 : 64) - 0.01)
                 fail("blocking", tk(t) + ": " + a.who() + " sinks into the ground");
             for (int j = i + 1; j < bodies.size(); j++) {
-                Body b = bodies.get(j);
                 // too far apart to touch (their boxes' circles): the exact test and its exceptions only for the near ones
-                double dx = a.at().x - b.at().x, dz = a.at().z - b.at().z, reach = ar + round[j];
+                double dx = ax - x[j], dz = az - z[j], reach = ar + round[j];
                 if (dx * dx + dz * dz > reach * reach) continue;
+                Body b = bodies.get(j);
                 if (b.who().equals("ghost:wings")) continue;
                 // the exact test before the exceptions: it is far cheaper than they are, and almost nobody touches
                 if (!overlap(a, b, 0.85)) continue;
@@ -969,7 +1001,7 @@ class OfrendaSimTest {
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
             if (a.who().startsWith("hand") || a.who().equals("pigGhost") || under) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
-            for (Box b : near(a.at(), a.at())) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
+            for (Box b : near(a.at(), a.at(), ar)) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
     }
 
@@ -1415,13 +1447,35 @@ class OfrendaSimTest {
         return o;
     }
 
+    /** The timeline for the animatic (its own part of a run: nothing of it is checked, nothing of the checks is in it). */
+    void frames(List<Take> takes) throws Exception {
+        // each frame turned to text as it is made, on the other cores, and let go: a whole film of them as objects is gigabytes
+        List<java.util.concurrent.CompletableFuture<Line2>> frames = new ArrayList<>();
+        parts.clear();
+        partIds.clear();
+        for (float t = IN_BLIND; t < END; t += 97)
+            for (Puppet.Drawn d : Show.puppets(t)) for (Puppet.Placed q : d.parts()) if (q.part() != null && !q.part().quads().isEmpty()) partIds.computeIfAbsent(q.part().id(), k -> { parts.add(q.part()); return parts.size() - 1; });
+        Take was = null;
+        for (float t = Math.max(0, Math.round(FROM / DT) * DT); t < Math.min(END, TO); t += DT) {
+            if (t >= ROOM && t != Math.floor(t)) continue;
+            Take take = null;
+            for (Take k : takes) if (t >= k.from() && t < k.to()) take = k;
+            if (take == null) continue;
+            Shot s = take.at(t);
+            JsonObject f = t >= ROOM ? showFrame(t, take, s, was != take, Frame.of(s)) : frame(t, take, s, was != take);
+            was = take;
+            float at = t;
+            frames.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> new Line2(at, json(f), json(heard(f)))));
+        }
+        write(frames, takes);
+    }
+
     /** A frame as its lines in act1_frames_<k>.json and act1_heard_<k>.json. */
     record Line2(float t, String frame, String heard) { }
 
-    void write(String report, List<java.util.concurrent.CompletableFuture<Line2>> frames, List<Take> takes) throws Exception {
+    void write(List<java.util.concurrent.CompletableFuture<Line2>> frames, List<Take> takes) throws Exception {
         Path dir = Path.of(System.getProperty("papon.sim.out", "build/finale"));
         Files.createDirectories(dir);
-        Files.writeString(dir.resolve("act1_report.txt"), report);
         JsonObject root = new JsonObject();
         root.addProperty("end", END);
         root.addProperty("rate", (int) (20 / DT));
@@ -1624,28 +1678,56 @@ class OfrendaSimTest {
     static void writeJson(Path file, JsonElement el) throws Exception { Files.writeString(file, json(el)); }
 
     static String json(JsonElement el) {
-        java.io.StringWriter out = new java.io.StringWriter(1 << 17);
-        try {
-            com.google.gson.stream.JsonWriter w = new com.google.gson.stream.JsonWriter(out) {
-                @Override
-                public com.google.gson.stream.JsonWriter value(Number n) throws java.io.IOException {
-                    if (n instanceof Integer || n instanceof Long) return super.value(n);
-                    double d = n.doubleValue();
-                    if (!Double.isFinite(d)) return super.value(0);
-                    long q = Math.round(d * 10000);
-                    if (q % 10000 == 0) return super.value(q / 10000);
-                    StringBuilder b = new StringBuilder(16);
-                    if (q < 0) { b.append('-'); q = -q; }
-                    b.append(q / 10000).append('.');
-                    String frac = Long.toString(10000 + q % 10000).substring(1);
-                    int end = frac.length();
-                    while (frac.charAt(end - 1) == '0') end--;
-                    b.append(frac, 0, end);
-                    return jsonValue(b.toString());
-                }
-            };
-            com.google.gson.internal.Streams.write(el, w);
-        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        StringBuilder out = new StringBuilder(1 << 16);
+        json(el, out);
         return out.toString();
+    }
+
+    private static void json(JsonElement el, StringBuilder out) {
+        if (el instanceof JsonObject o) {
+            char c = '{';
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                out.append(c);
+                c = ',';
+                json(e.getKey(), out);
+                out.append(':');
+                json(e.getValue(), out);
+            }
+            if (c == '{') out.append(c);
+            out.append('}');
+        } else if (el instanceof JsonArray a) {
+            char c = '[';
+            for (int i = 0; i < a.size(); i++) {
+                out.append(c);
+                c = ',';
+                json(a.get(i), out);
+            }
+            if (c == '[') out.append(c);
+            out.append(']');
+        } else if (el instanceof com.google.gson.JsonPrimitive v) {
+            if (v.isNumber()) json(v.getAsNumber(), out);
+            else if (v.isBoolean()) out.append(v.getAsBoolean());
+            else json(v.getAsString(), out);
+        } else out.append("null");
+    }
+
+    private static void json(Number n, StringBuilder out) {
+        if (n instanceof Integer || n instanceof Long) { out.append(n.longValue()); return; }
+        double d = n.doubleValue();
+        if (!Double.isFinite(d)) { out.append('0'); return; }
+        long q = Math.round(d * 10000);
+        if (q < 0) { out.append('-'); q = -q; }
+        out.append(q / 10000);
+        int f = (int) (q % 10000);
+        if (f == 0) return;
+        out.append('.');
+        for (int k = 1000; f > 0; k /= 10) { out.append((char) ('0' + f / k)); f %= k; }
+    }
+
+    private static void json(String s, StringBuilder out) {
+        boolean plain = true;
+        for (int i = 0; plain && i < s.length(); i++) { char c = s.charAt(i); plain = c >= ' ' && c != '"' && c != '\\' && c != '\u2028' && c != '\u2029'; }
+        // (anything to escape is left to Gson, which writes it as it always did)
+        if (plain) out.append('"').append(s).append('"'); else out.append(new com.google.gson.GsonBuilder().disableHtmlEscaping().create().toJson(s));
     }
 }
