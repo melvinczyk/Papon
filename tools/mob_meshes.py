@@ -56,42 +56,69 @@ def available(mob_id):
 STANDING = ('block_factorys_bosses:underworld_knight', 'block_factorys_bosses:frozen_skeleton')
 
 
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'finale', 'cache', 'mobs')
+FIELDS = ('P', 'UV', 'T', 'C', 'M')
+
+
 class Mob:
+    """A captured mob. Working out what its frames show takes most of a tenth of a second a mob: done once a capture and kept (CACHE), one file a field,
+    mapped into memory, so loading a hundred of them is nothing and every worker shares them."""
+
     def __init__(self, mob_id, atlas):
         d = dirname(mob_id)
         m = json.load(open(os.path.join(d, 'mesh.json')))
         self.id, self.height, self.width, self.step = mob_id, m['height'], m['width'], m['step']
         self.hold = set(m.get('hold', []))        # played once, then held on its last frame (client/MobActs.once)
-        raw = np.fromfile(os.path.join(d, 'frames.bin'), '<f4').reshape(-1, 9)
-        tids, imgs = {}, {}
+        tids, imgs = [], {}
         for name in m['textures']:
             img = np.asarray(Image.open(os.path.join(d, name)).convert('RGBA'), np.float32) / 255
             if img.shape[0] > img.shape[1] * 1.5 and img.shape[0] % img.shape[1] == 0:
                 img = img[:img.shape[1]]          # an animated strip: its first frame
-            tids[name] = (atlas.add(mob_id + '/' + name, img), img.shape[1], img.shape[0])
+            tids.append(atlas.add(mob_id + '/' + name, img))
             imgs[name] = img
-        self.clips, at = {}, 0
+        self.tids = np.array(tids, np.int64)
+        stamp = '%d-%d-%d' % tuple(os.stat(p).st_mtime_ns for p in (os.path.join(d, 'mesh.json'), os.path.join(d, 'frames.bin'), os.path.abspath(__file__)))
+        base = os.path.join(CACHE, mob_id.replace(':', '__'))
+        try:
+            self.meta = json.load(open(base + '.json'))
+            fresh = self.meta['stamp'] == stamp
+        except (OSError, ValueError, KeyError):
+            fresh = False
+        if not fresh:
+            self.work_out(d, m, imgs, base, stamp)
+        self.data = [np.load('%s.%s.npy' % (base, f), mmap_mode='r') for f in FIELDS]
+        self.reach, spans = self.meta['reach'], iter(self.meta['spans'])
+        self.clips = {c: [Span(self, *next(spans)) for _ in fs] for c, fs in m['clips'].items()}
+
+    def work_out(self, d, m, imgs, base, stamp):
+        raw = np.fromfile(os.path.join(d, 'frames.bin'), '<f4').reshape(-1, 9)
+        names, out, spans, at, n = list(m['textures']), [[] for _ in FIELDS], [], 0, 0
         for clip, frames in m['clips'].items():
-            out = []
             for layers in frames:
-                P, UV, T, C, M = [], [], [], [], []
+                first = n
                 for L in layers:
                     v = raw[at:at + L['verts']]
                     at += L['verts']
-                    if L['texture'] not in tids or L['texture'].endswith('misc_shadow.png') or len(v) < 4 or len(v) % 4:
+                    if L['texture'] not in imgs or L['texture'].endswith('misc_shadow.png') or len(v) < 4 or len(v) % 4:
                         continue
-                    tid, w, h = tids[L['texture']]
+                    h, w = imgs[L['texture']].shape[:2]
                     q = v[:len(v) // 4 * 4].reshape(-1, 4, 9)
                     q = q[visible(q, imgs[L['texture']])]
                     kind = L['type']
                     mode = R.ADD if any(g in kind for g in GLOW) else R.BLENDZ if any(s in kind for s in SEE) else R.OPAQUE
-                    P.append(q[:, :, :3])
-                    UV.append(q[:, :, 3:5] * [w, h])
-                    T.append(np.full(len(q), tid))
-                    C.append(q[:, :, 5:8])
-                    M.append(np.full(len(q), mode))
-                out.append(tuple(np.concatenate(a) if a else np.zeros((0, 4, 3)) for a in (P, UV, T, C, M)))
-            self.clips[clip] = out
+                    for o, a in zip(out, (q[:, :, :3], q[:, :, 3:5] * [w, h], np.full(len(q), names.index(L['texture'])), q[:, :, 5:8], np.full(len(q), mode))):
+                        o.append(a)
+                    n += len(q)
+                spans.append((first, n))
+        empty = ((0, 4, 3), (0, 4, 2), (0,), (0, 4, 3), (0,))
+        data = [np.concatenate(o) if o else np.zeros(e) for o, e in zip(out, empty)]
+        os.makedirs(CACHE, exist_ok=True)
+        for f, a in zip(FIELDS, data):
+            tmp = '%s.%s.%d.npy' % (base, f, os.getpid())
+            np.save(tmp, a.astype(np.int64) if f in 'TM' else a)
+            os.replace(tmp, '%s.%s.npy' % (base, f))
+        self.meta = {'stamp': stamp, 'spans': spans, 'reach': float(np.sqrt((data[0].reshape(-1, 3) ** 2).sum(1).max())) if n else 0.0}
+        json.dump(self.meta, open(base + '.json', 'w'))
 
     def quads(self, clip, ticks):
         """The frame nearest `ticks` into `clip` ('idle', 'walk', or one of client/MobActs' own: a loop, or held at its end). An idle's captured stretch is rarely its whole loop: played
@@ -115,6 +142,23 @@ class Mob:
         c, s = math.cos(a), math.sin(a)
         Rm = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]) * k
         return P @ Rm.T + np.asarray(at, float)
+
+
+class Span:
+    """One frame of a mob: (P, UV, tid, rgb, mode), out of the mapped arrays when asked for."""
+
+    def __init__(self, mob, a, b):
+        self.mob, self.a, self.b = mob, a, b
+
+    def __getitem__(self, k):
+        v = self.mob.data[k][self.a:self.b]
+        return self.mob.tids[v] if k == 2 else np.asarray(v)
+
+    def __len__(self):
+        return 5
+
+    def __iter__(self):
+        return (self[k] for k in range(5))
 
 
 def shade(P):

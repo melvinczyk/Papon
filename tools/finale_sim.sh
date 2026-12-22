@@ -3,6 +3,7 @@
 #   tools/finale_sim.sh [--self] [--from T --to T | --take NAME]
 #     --self: also the self-test (each rule must catch a take broken on purpose)
 #     --from/--to, --take: check only that stretch (fast); its frames go into the last full timeline
+#     --no-critic, --no-poses: leave that part out
 # Compiles only the finale's timeline (Ofrenda, OfrendaBlocking, Road, OfrendaFace, OfrendaFx, FinaleSet, OfrendaCamera) and the test with javac against the last
 # Gradle build's classes; run ./gradlew simClasspath again after changing dependencies or anything else the timeline uses.
 # Out: build/finale/act1_report.txt and act1_timeline.json (for tools/finale_animatic.py).
@@ -39,4 +40,16 @@ if [ -n "$NEED" ]; then
   fi
   touch "$STAMP"
 fi
-"$JAVA_HOME/bin/java" -Dpapon.sim.out=build/finale -cp "$CP" com.groid.papon.finale.OfrendaSimTest "$@" | grep -v "WARN Advanced terminal"
+# the checks, the poses and the critic side by side, each its own process (they share nothing); their words in that order
+sim() { "$JAVA_HOME/bin/java" -Xmx3g -Dpapon.sim.out=build/finale -cp "$CP" com.groid.papon.finale.OfrendaSimTest "$@"; }
+PIDS=()
+for part in poses critic; do
+  case " $* " in *" --no-$part "*) : > "$OUT/$part.log"; continue;; esac
+  ARGS=(); for x in "$@"; do [ "$x" = --self ] || ARGS+=("$x"); done
+  sim --only $part "${ARGS[@]}" > "$OUT/$part.log" 2>&1 & PIDS+=($!)
+done
+BAD=0
+sim --only check "$@" > "$OUT/check.log" 2>&1 || BAD=1
+for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done
+cat "$OUT/check.log" "$OUT/poses.log" "$OUT/critic.log" | grep -v "WARN Advanced terminal"
+exit $BAD

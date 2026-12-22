@@ -8,6 +8,32 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 Act IV was rewritten and rebuilt from the user's 14 points (kept in §0b). Script: `docs/FINALE_ACT4.md` (*"We like all of these but make sure to make it good"*). **It has never been approved as a picture and
 never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270, 10 fps, with sound).
 
+### The user's 14 notes on the first draft (2026-12-22, their words): the current brief, over everything older
+
+1. *"You are being too direct with some jokes like the one with the enforcer being "I am the benchmark" its too in your face and direct, like yeah the joke was that he was really hard and you are strong if you can beat him, not him directly
+   saying "I am the benchmark" thats so stupid. Same with the other ones like what is the deal with the Better Minoshroom, just cut that its so stupid. Same thing with giving blindhustler a weapon and giving zero barbeceue a stone, like it makes
+   no sense and its too direct and forced. Like Paimon saying none shall pass, what even is this its so dumb."*
+2. *"The wisps are way too big, look at how they are in game. You also render them correctly, they arent 2 arts they are 1 whole part, bottom and top."* (read as: rendered **in**correctly; one whole body, top and bottom joined)
+3. *"Don't use Azazel's true form, just only use the charriot form."*
+4. *"You make too many jokes that make no sesne and have no real plot points and dont get it. Like whats the joke with "We cant order yet the naga hasnt" it makes no sense and is so stupid, same thing with the Obliterator saying he will find them
+   like what does this mean? They dont flow together and just seem like jokes you would need to really look into to understand."*
+5. *"Cut the junk with Papon being the backup singer because he literally doesnt even sing and it just is really stupid."*
+6. *"Papon should use wording like "can't" and "won't" and "wouldnt" instead of "cannot" and things like that."*
+7. *"For the intros they are stupid and make no sense, like Helvar is the big bad guy, you would think he would be in a little more scenes. And so would Ignis and others."*
+8. *"We like the playful scene like the boulder being run into the kobolds"*
+9. *"The scene with the gorger and the meature makes 0 sense, we barely saw a gorger so just cut that mob from it."*
+10. *"Papon doesnt even grab the bar in his bar scene, he just floats."*
+11. *"The stupid roaring knight with aura is stupid and a bad joke, we want more bosses with voice lines because its more fun. Also the Tremorzilla scene is too fast and we dont know whats going on, maybe make it so that it cuts the power out and
+    then the Dragonzilla comes and Tremorzilla is scared and holds its ehad down in shame."*
+12. *"The scene with the old players is so stupid, dont ever make a theme based on the name of the character name, its so dumb and makes no sense. Just have them in the front and be like "We missed you guys, it wasa lot of fun but we are glad you
+    could play with us" or something and have them come on stage too."*
+13. *"The music loops over, you made it so that the song loops which isnt correct"*
+14. *"We still want a cave dweller scene."*
+
+### And one more (2026-12-22, while the notes were being worked on)
+
+*"We want to make it lighthearted and have them all reunite, like the scene with papon and ignis, also you dont animate Helvar correctly and hes too small too, and you need to make sure you are animating all of them correctly."*
+
 ### How we work now (the user, 2026-12-21: *"why does this take so long, we need to seriously revise how we do this... almost 2 hours for 1 view of the render"*)
 
 1. **Picture first.** A rough draft goes to the user as soon as it can be drawn, with its faults listed. No polishing rules or chasing the critic before they have seen it.
@@ -17,6 +43,20 @@ never run in game.** First rough draft: `build/finale/act4_draft1.mp4` (480x270,
    again and again (fixed: `heard`, about 2 minutes on a busy Mac). `--sound-for silent.mp4` mixes new sound onto a finished picture without drawing it again.
 4. Notes from the user go into one list, fixed together, then one new draft.
 5. Everything added is written here the same day.
+
+**Speed (2026-12-22; output checked identical to the old: 22 frames pixel for pixel, the sound bit for bit, the simulator's report the same):**
+
+| | before | now |
+|---|---|---|
+| one scene, edit to video (`tools/finale_quick.sh farmed,tally`, 16 s of film) | minutes | about 25 s; `DRAW=1` (draw only) 9 s |
+| simulator, `--self` with the critic | 3 min and more | 35 s; `--no-critic` 20 s |
+| the act's sound | 134 s | 10 s |
+| renderer start-up | 12 to 15 s | 2.5 s |
+
+- `finale_quick.sh <takes | from to | act1..act4 | all>`: the one command. `STILLS=N` for stills, `DRAW=1` to only draw. It simulates the whole film by itself when the change moved other takes, and stops if Java did not compile.
+- `finale_sim.sh`: checks, poses and critic are three processes side by side (`--no-critic`, `--no-poses`); logs in `build/finale/simclasses/*.log`. The self-test only re-checks Act I.
+- `finale_animatic.py`: frames are read one line at a time from mapped files; decoded sounds are kept in `build/finale/cache/pcm`; mobs worked out once in `build/finale/cache/mobs` (about 500 MB, safe to delete; rebuilt when a capture or `mob_meshes.py` changes);
+  off-screen mobs skipped; a repeated frame drawn once; sound mixed beside the picture. Default jobs = cores - 1.
 
 Only `finale_quick.sh` for one scene at a time: it writes into `build/finale`, so never while a render is reading it. A change that moves later beats (a new voice line, a constant in `Ofrenda`) needs one full
 `tools/finale_sim.sh` (`--no-critic` skips the slowest part; run it in the background).

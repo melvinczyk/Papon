@@ -27,7 +27,10 @@ blocking and timing here are the game's; the look is close:
 """
 import argparse
 import hashlib
+import gc
+import threading
 import json
+import mmap
 import re
 import glob
 import math
@@ -71,61 +74,75 @@ SHADOW = 0.55                  # the mourners' shadowRadius
 
 
 class Frames:
-    """The timeline's frames, two a tick, their chunks (act1_frames_<k>.json) read as they are asked for. The show's (Act IV) are on whole
-    ticks and only what is in the picture: the half tick after one is the same, and what it leaves out is the base frame's."""
+    """The timeline's frames, two a tick, in chunks (act1_frames_<k>.json: a JSON list, a frame a line). Only the frame asked for is read and parsed
+    (its line, off a mapped file): a chunk is 38 MB, and every worker used to load them whole. The show's (Act IV) are on whole ticks and only what
+    is in the picture: the half tick after one is the same, and what it leaves out is the base frame's."""
 
-    def __init__(self, tl):
+    def __init__(self, tl, kind='frames'):
+        self.kind = kind
         self.n, self.chunk, self.base = int(tl['end'] * 2), tl['chunk'], tl.get('base', {})
-        self.chunks, self.last = {}, tl['chunks'] - 1
+        self.maps, self.lines, self.got, self.last = {}, {}, {}, tl['chunks'] - 1
 
     def __len__(self):
         return self.n
 
-    def read(self, k):
-        if k not in self.chunks:
-            while len(self.chunks) > 3:
-                self.chunks.pop(next(iter(self.chunks)))
-            self.chunks[k] = {round(f['t'] * 2): f for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k)))}
-        return self.chunks[k]
+    def index(self, k):
+        """Where each frame's line is in chunk k: {twice its tick: (from, to)}."""
+        if k not in self.lines:
+            with open(os.path.join(OUT, 'act1_%s_%d.json' % (self.kind, k)), 'rb') as f:
+                m = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+            at, out = 0, {}
+            while at < len(m):
+                e = m.find(b'\n', at)
+                e = len(m) if e < 0 else e
+                h = re.match(rb'\{"t":([-\d.]+)', m[at:at + 24])
+                if h:
+                    out[round(float(h.group(1)) * 2)] = (at, e)
+                at = e + 1
+            self.maps[k], self.lines[k] = m, out
+        return self.lines[k]
 
-    def __getitem__(self, i):
+    def find(self, i):
+        """The frame that stands for number i (its own, or the whole tick's before it), or None."""
         i = max(0, min(self.n - 1, i if i >= 0 else self.n + i))
         for j in (i, i - 1, i - 2, i + 1):
-            f = self.read(max(0, min(self.last, int(j / 2 // self.chunk)))).get(j)
-            if f is not None:
-                return {**self.base, **f} if 'puppets' in f else f
-        raise KeyError('no frame at tick %.1f' % (i / 2))
+            if j in self.index(max(0, min(self.last, int(j / 2 // self.chunk)))):
+                return j
+        return None
+
+    def raw(self, j):
+        k = max(0, min(self.last, int(j / 2 // self.chunk)))
+        a, b = self.index(k)[j]
+        return json.loads(self.maps[k][a:b].rstrip(b',\r'))
+
+    def __getitem__(self, i):
+        j = self.find(i)
+        if j is None:
+            raise KeyError('no frame at tick %.1f' % (i / 2))
+        if j not in self.got:
+            while len(self.got) > 7:
+                self.got.pop(next(iter(self.got)))
+            f = self.raw(j)
+            self.got[j] = {**self.base, **f} if 'puppets' in f else f
+        return self.got[j]
 
     def __iter__(self):
         return (self[i] for i in range(self.n))
 
 
-def _heard(k):
-    """What the sound needs of a chunk's frames: where things are, not how they are posed (a chunk is 38 MB of poses)."""
-    keep = ('t', 'eye', 'aim', 'night', 'duck', 'beds', 'ghost', 'van', 'road', 'mourners')
-    out = {}
-    for f in json.load(open(os.path.join(OUT, 'act1_frames_%d.json' % k))):
-        g = {q: f[q] for q in keep if q in f}
-        g['rope'] = {n: {'at': x['at'], 'size': x.get('size', 1)} for n, x in (f.get('rope') or {}).items() if 'at' in x}
-        g['puppets'] = [{'who': x['who'], 'at': x['at']} for x in f.get('puppets', ()) if 'at' in x]
-        out[round(f['t'] * 2)] = g
-    return out
+class Heard(Frames):
+    """What the sound needs of the frames (act1_heard_<k>.json): where things are, not how they are posed. Each read once."""
 
+    def __init__(self, tl):
+        super().__init__(tl, 'heard')
+        self.base = {k: self.base[k] for k in ('night', 'duck', 'beds', 'ghost', 'van', 'road', 'mourners') if k in self.base}
 
-def heard(tl):
-    """Every frame's _heard, read once by four readers (it was read over and over: minutes for one act's sound)."""
-    fr = tl['frames']
-    if not isinstance(fr, Frames):
-        return fr
-    got = {}
-    with mp.get_context('fork').Pool(4) as pool:
-        for d in pool.imap(_heard, range(fr.last + 1)):
-            got.update(d)
-    out, last = [], None
-    for i in range(fr.n):
-        last = got.get(i, last)
-        out.append({**fr.base, **last} if last and last['puppets'] else last)
-    return out
+    def __getitem__(self, i):
+        j = self.find(i)
+        if j not in self.got:
+            f = self.raw(j)
+            self.got[j] = {**self.base, **f} if f.get('show') else f
+        return self.got[j]
 
 
 def load_timeline():
@@ -743,6 +760,15 @@ class Canvas:
         self.color = np.zeros((H, W, 3), np.float32)
         self.depth = np.full((H, W), 1e9, np.float32)
 
+    def sees(self, at, r):
+        """Whether any of a ball round `at` can be in the picture."""
+        d = np.asarray(at, float) - self.eye
+        z = d @ self.f
+        if z < -r:
+            return False
+        tx, ty = self.W / 2 / self.focal, self.H / 2 / self.focal
+        return abs(d @ self.r) - tx * z <= r * math.hypot(1, tx) and abs(d @ self.u) - ty * z <= r * math.hypot(1, ty)
+
     def quads(self, P, UV, tid, rgb, mode=R.OPAQUE, alpha=1.0):
         n = len(P)
         if not n:
@@ -1137,6 +1163,9 @@ class Scene:
                 continue                                     # posed by the scene itself (Show.ignis, Bosses.rig)
             x = {**cast.get(name, {}), **x}
             at, yaw, k = np.array(x['at'], float), x['yaw'], x['size']
+            real = self.real.get(x['id'])
+            if real is not None and x.get('anim') != 'horn' and not cv.sees(at, real.reach * k):
+                continue                                     # nowhere in the picture
             head = (x.get('headPitch', 0), x.get('headYaw', 0))
             walk = 0.6 * math.sin(fr['t'] * 0.7) if x.get('walk', 0) > 0.02 else 0.0
             lit = np.clip(light_rgb(block_level(at + [0, 0.5, 0]))[0] * show_light(fr, at)[0] + show_glow(fr, at)[0], 0, 1)
@@ -1485,9 +1514,15 @@ def clip_sheet(scene, tl, clip, n, W, H):
 _scene = None
 
 
-def _render(job):
-    i, n = job
-    return i, _scene.frame(_scene.tl['frames'][n]).tobytes()
+_tries = []                                 # frames made by hand (--cam), for the workers
+
+
+def _try(i):
+    return _scene.frame(_tries[i]).tobytes()
+
+
+def _render(n):
+    return _scene.frame(_scene.tl['frames'][n]).tobytes()
 
 
 # ---------------------------------------------------------------- sound
@@ -1577,11 +1612,24 @@ SR = 44100
 VOICE = 1.6                                  # OfrendaScript.VOICE: how far his voice carries (x 16 blocks)
 
 
+def decoded(path):
+    """The file's samples, decoded once and kept (build/finale/cache/pcm, by its path, size and time), mapped rather than read."""
+    st = os.stat(path)
+    key = hashlib.sha1(('%s|%d|%d|%d' % (os.path.abspath(path), st.st_size, st.st_mtime_ns, SR)).encode()).hexdigest()
+    f = os.path.join(OUT, 'cache', 'pcm', key + '.npy')
+    if not os.path.exists(f):
+        raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-af', 'aformat=sample_rates=%d:channel_layouts=stereo' % SR, '-f', 'f32le', '-'],
+                             check=True, capture_output=True).stdout
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        tmp = '%s.%d.%d.npy' % (f[:-4], os.getpid(), threading.get_ident())
+        np.save(tmp, np.frombuffer(raw, np.float32).reshape(-1, 2))
+        os.replace(tmp, f)
+    return np.load(f, mmap_mode='r')
+
+
 def pcm(path, pitch=1.0):
     """A sound file as floats, stereo, 44.1 kHz, pitched as the game does (faster)."""
-    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-af', 'aformat=sample_rates=%d:channel_layouts=stereo' % SR, '-f', 'f32le', '-'],
-                         check=True, capture_output=True).stdout
-    y = np.frombuffer(raw, np.float32).reshape(-1, 2)
+    y = decoded(path)
     if abs(pitch - 1) > 1e-3:
         at = np.arange(0, len(y) - 1, pitch)
         i = np.minimum(at.astype(int), len(y) - 2)
@@ -1595,7 +1643,7 @@ def audio(tl, t0, t1, out):
     import wave
     n = int((t1 - t0) / 20 * SR)
     mix = np.zeros((n, 2), np.float32)
-    rate, frames = tl.get('rate', 20), heard(tl)
+    rate, frames = tl.get('rate', 20), Heard(tl)
     cache = {}
 
     def frame(t):
@@ -1609,6 +1657,8 @@ def audio(tl, t0, t1, out):
         return cache[path, pitch]
 
     def add(path, t, gain, pitch=1.0, pos=None, reach=1.0, film=False):
+        if t >= t1 or path and os.path.exists(path) and t + len(decoded(path)) / SR * 20 / pitch < t0:
+            return                           # not heard in this stretch
         y = sound(path, pitch)
         if y is None:
             return
@@ -1628,23 +1678,30 @@ def audio(tl, t0, t1, out):
         if b > a:
             mix[a:b] += (y[a - s0:b - s0] * gain * gains).astype(np.float32)
 
+    ts = np.arange(t0, t1 + 1)
+
+    def under(y, vol, shift, first):
+        """y round and round (from sample `shift` on) at the volumes given a tick, from sample `first`: only where it is not silent."""
+        on = np.flatnonzero(np.asarray(vol) > 0)
+        if not len(on):
+            return
+        a, b = max(first, int((on[0] - 1) / 20 * SR)), min(n, int((on[-1] + 1) / 20 * SR) + 1)
+        if b > a:
+            i = np.arange(a, b)
+            mix[a:b] += (y[(i + shift) % len(y)] * np.interp(i / SR * 20 + t0, ts, vol)[:, None]).astype(np.float32)
+
     def bed(path, start, k):                 # OfrendaScript's beds (CineSound.ramp): from its start, by the timeline's volume
         y = sound(path, 1.0)
         if y is None:
             return
-        ts = np.arange(t0, t1 + 1)
-        e = np.interp(np.arange(n) / SR * 20 + t0, ts, [frame(t)['beds'][k][0] for t in ts])
-        i = np.arange(n) - int((start - t0) / 20 * SR)
-        e = np.where(i >= 0, e, 0)
-        mix[:] += (y[i % len(y)] * e[:, None]).astype(np.float32)
+        s0 = int((start - t0) / 20 * SR)
+        under(y, [frame(t)['beds'][k][0] for t in ts], -s0, max(0, s0))
 
     def loop(path, env, pitch=1.0):          # env(frame's time) for every tick, played round and round
         y = sound(path, pitch)
         if y is None:
             return
-        ts = np.arange(t0, t1 + 1)
-        e = np.interp(np.arange(n) / SR * 20 + t0, ts, [env(t) for t in ts])
-        mix[:] += (y[(np.arange(n) + int(t0 / 20 * SR)) % len(y)] * e[:, None]).astype(np.float32)
+        under(y, [env(t) for t in ts], int(t0 / 20 * SR), 0)
 
     def where(who, t):
         f = frame(t)
@@ -1692,6 +1749,8 @@ def audio(tl, t0, t1, out):
     for k, b in enumerate(tl.get('beds', [])):
         bed(event_sound(b['sound']), b['from'], k)
     for q in tl['sounds']:
+        if q['at'] >= t1 or q['at'] < t0 - 6000:
+            continue
         add(event_sound(q['sound']), q['at'],
             min(1, q['volume'] * frame(q['at'])['duck']), q['pitch'], where(q['who'], q['at']), q['volume'], q['at'] >= road)
     add(papon_sound('caravan/door_open'), c['door'], 1.0, 1.0, where('van', c['door']))
@@ -1745,7 +1804,7 @@ def main():
     ap.add_argument('--size', default='1280x720')
     ap.add_argument('--from', dest='t0', type=float, default=0)
     ap.add_argument('--to', dest='t1', type=float, default=None)
-    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--no-audio', action='store_true')
     ap.add_argument('--crf', default='19', help='the picture\'s quality: 19 fine, 26 a third of the size (to send)')
     ap.add_argument('--sound-for', default=None, help='no drawing: mix the sound of --from/--to (or --take) again and put it on this silent picture')
@@ -1781,6 +1840,12 @@ def main():
     if a.line:
         ln = next(k for k in tl['lines'] if k['id'] in (a.line, 'finale_' + a.line))
         a.t0, a.t1 = max(0, ln['at'] - 20), min(tl['end'], ln['at'] + ln['ticks'] + 20)
+    if a.sound_for:                          # needs no picture: before anything is loaded to draw
+        wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
+        audio(tl, a.t0, a.t1 if a.t1 is not None else tl['end'], wav)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a.sound_for, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4], check=True)
+        print(mp4, '%.0f s' % (time.time() - t_start))
+        return
     _scene = Scene(tl, W, H, 1 if a.no_aa else 2, a.clean)
     at = lambda t: tl['frames'][min(len(tl['frames']) - 1, int(round(t * rate / 20)))]  # noqa: E731
     if a.clip:
@@ -1802,7 +1867,11 @@ def main():
             ts = list(np.arange(lo, hi + 1e-6, float(step)))
         else:
             ts = [float(t) for t in a.strip.split(',')]
-        sheet([(t, '', _scene.frame(at(t))) for t in ts], os.path.join(OUT, 'strip.png'), W, H, min(4, len(ts)))
+        _tries[:] = [at(t) for t in ts] if a.cam else [at(ts[0])]
+        gc.freeze()
+        with mp.get_context('fork').Pool(min(a.jobs, len(ts))) as pool:
+            raws = pool.map(_try, range(len(ts)), chunksize=1) if a.cam else pool.map(_render, [min(len(tl['frames']) - 1, int(round(t * rate / 20))) for t in ts], chunksize=1)
+        sheet([(t, '', Image.frombytes('RGB', (W, H), raw)) for t, raw in zip(ts, raws)], os.path.join(OUT, 'strip.png'), W, H, min(4, len(ts)))
         print(os.path.join(OUT, 'strip.png'))
         return
     t1 = a.t1 if a.t1 is not None else tl['end']
@@ -1813,11 +1882,6 @@ def main():
     _scene.frame(at(a.t0))                   # compiled before the workers are forked from this process
     wav, mp4 = os.path.join(OUT, 'act1_audio.wav'), a.out or os.path.join(OUT, 'act1_animatic.mp4')
     silent = os.path.join(OUT, 'act1_silent.mp4')
-    if a.sound_for:
-        audio(tl, a.t0, t1, wav)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a.sound_for, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4], check=True)
-        print(mp4, '%.0f s' % (time.time() - t_start))
-        return
     print('rendering %d frames (%dx%d, %d fps) on %d workers' % (len(ticks), W, H, a.fps, a.jobs), flush=True)
     enc = None
     if not a.no_video:
@@ -1825,9 +1889,21 @@ def main():
                                 '-framerate', str(a.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
                                 '-crf', a.crf, silent], stdin=subprocess.PIPE)
     shots = []
-    jobs = [(i, min(len(tl['frames']) - 1, int(round(t * rate / 20)))) for i, t in enumerate(ticks)]
+    # what each picture shows; one that is the same frame as the last (Act IV has whole ticks only) is not drawn again
+    fr = tl['frames']
+    jobs = [min(len(fr) - 1, int(round(t * rate / 20))) for t in ticks]
+    jobs = [fr.find(j) for j in jobs] if isinstance(fr, Frames) else jobs
+    once = [j for i, j in enumerate(jobs) if i == 0 or j != jobs[i - 1]]
+    mixing = None
+    if not a.no_audio:
+        mixing = mp.get_context('fork').Process(target=audio, args=(tl, a.t0, t1, wav))
+        mixing.start()
+    gc.collect()
+    gc.freeze()                              # the workers share the scene's memory: the collector would copy it into each
     with mp.get_context('fork').Pool(a.jobs) as pool:
-        for i, raw in pool.imap(_render, jobs, chunksize=4):
+        drawn, raw = pool.imap(_render, once, chunksize=4), None
+        for i, j in enumerate(jobs):
+            raw = next(drawn) if i == 0 or j != jobs[i - 1] else raw
             if enc:
                 enc.stdin.write(raw)
             if i in want:
@@ -1836,8 +1912,10 @@ def main():
         enc.stdin.close()
         enc.wait()
     sheet(shots, os.path.join(OUT, 'act1_sheet.png'), W, H)
-    if not a.no_audio:
-        audio(tl, a.t0, t1, wav)
+    if mixing:
+        mixing.join()
+        if mixing.exitcode:
+            raise SystemExit('the sound failed (above)')
     if enc:
         if a.no_audio:
             os.replace(silent, mp4)
