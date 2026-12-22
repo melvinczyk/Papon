@@ -470,12 +470,12 @@ band starts playing. Make it so that when he walks in he greets people and stuff
 plays and then in between there's funny gags and him doing the bar scene with ignis, but you never animated him too. And we want to have the
 announcer announce the band and make it nice like these were the 4 main players in the whole game. And make it like a music video of them
 playing and epic cinematic."* Their decisions: **Papon announces them**; melvin0czyk vocals and rhythm guitar, blindhustler lead guitar,
-Zerobarbecue117 bass, mysteriousmex21 drums, Papon's trumpets the horn section; **the blackout stays; backstage is cut**.
+Zerobarbecue117 bass, mysteriousmex21 drums; the record's horns are **a saxophone and a trombone Papon** (the same day, the user: *"there is a sax and trombone for the song so make it so that it's a papon mariachi member"*), the saxophone being the one who fetched him at the doors (he carries nothing until then: his trumpet *"is just floating"*); **the blackout stays; backstage is cut**.
 
 | When | Beat | Line |
 |---|---|---|
 | walk in, 35 s | The doors, the roar: *for a roadie with a mic stand*. He greets the room all the way through it: the arm wrestle, one very small kobold. | *"Do you hear that? They MISSED me." "Buenas noches! Please, do not get up!" "Helvar! Enforcer! Still fighting. Beautiful." "And YOU! ...I have no idea who you are. Thank you for coming!"* |
-| the mic, 27 s | The trumpeter calls him to the microphone; he flies there over their heads. He thinks the night is his; he is handed the card. | TRUMPETER *"¡Jefe! They want you at the microphone!"* PAPON *"Ladies! Gentlemen! Things with too many heads!" "You all came back from the dead tonight... for ONE reason."* (reads) *"...It is not me?" "FOUR of them! They came into this world with NOTHING. And they beat every single one of you!" "They even beat ME. ...Once."* |
+| the mic, 27 s | The mariachi who fetched him calls him to the microphone; he flies there over their heads. He thinks the night is his; he is handed the card. | MARIACHI *"¡Jefe! They want you at the microphone!"* PAPON *"Ladies! Gentlemen! Things with too many heads!" "You all came back from the dead tonight... for ONE reason."* (reads) *"...It is not me?" "FOUR of them! They came into this world with NOTHING. And they beat every single one of you!" "They even beat ME. ...Once."* |
 | the four, 40 s | Dark. A spotlight, an entrance and a title each: mex up through the riser, Zero down out of the roof, blind sliding in on his knees, melvin last, fist up. | *"On the drums! Lives in a basement, hits like a truck... MYSTERIOUS MEX!" "On the bass! A thousand chests, and not ONE house... ZERO BARBECUE!" "On lead guitar! Still looking for a better sword... BLIND HUSTLER!" "And on the microphone! The one who MADE this world... MELVIN!" "The ones who beat EVERYTHING! Make some NOISE!"* |
 | the song, 0:00-0:48 | mex's sticks, the opening riff, the lights on the first hit. Verse one: Helvar puts the Enforcer over the table on the bass; the chicken gets up off its dish. | HELVAR *"...Noted."* |
 | 0:48-1:09 | Chorus one. He knocks on wood, and through it. The limbo: under the floor. | |
@@ -487,7 +487,7 @@ Zerobarbecue117 bass, mysteriousmex21 drums, Papon's trumpets the horn section; 
 | 3:08 | The last hit, flames; the Harbinger's camera; the group photo. | HARBINGER *"Hold still. Smile."* |
 
 **How it is built.** `finale/Beat` (the record's hits, measured: `tools/gen_show_song.py`), `Band` (the four's playing: every strum, fret,
-hit and mouth from the record), `Puppet` (posing a rig from Java), `Show` (lights, spots, lamps, lamps of a gag's own `KEYS`, flames,
+hit from the record; **their mouths are his own lip rig and shapes**, `Beat.sing`: lips, teeth, tongue, as loud as the voice, the other three on the choruses), `Horns` (the two horn men: up on every horn line, the slide on every note, cheeks, a fist in the air between lines), `Puppet` (posing a rig from Java), `Show` (lights, spots, lamps, lamps of a gag's own `KEYS`, flames,
 titles, the photo; **Ignis's acting `ignisBone`**, his toast solved so the glasses really meet; the two has-beens), `Room` (his way through
 it, the crowd, the gags), `client/ShowCamera` (100 takes). The song runs on `Show.sec(t)`: it stops at POWEROFF and goes on at RESUME, so a cut is
 placed in seconds of the record (`beat(48.12)`).

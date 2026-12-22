@@ -113,11 +113,12 @@ the frames.
 ## 7. Next steps, in order
 
 1. The user's answer on `build/finale/act4_show.mp4` (their approval comes **before** any run in game).
-2. **Draw the show in game** (nothing of it is on the client yet except the cameras and `OfrendaFx.show`):
-   - a renderer for `Show.puppets(t)` (the four, Ignis, the two has-beens; `LineCast` must skip the Ignis mob while `Show.ignisRig(t)`);
-   - `Show.light` + `Show.glow` on mobs, props and actors, and the set's own light for the dark house (`NightLight`);
-   - `Show.title` cards, the white `Show.flash` and the photo in `OfrendaScript.hud`; the `stage` and `lever` cue places in `OfrendaScript.source`;
-   - `LineCast` acts `play` and `hyped` for `trumpet2`; the Cave Dweller's eyes layer.
+2. **Draw the show in game** :
+   - written and compiling, never run: `client/PuppetRenderer` (the four, the horns, Ignis, the has-beens), the show's light on mobs and props
+     (`LineCast.lit`: the shader colour between batches), the title cards and the flash (`OfrendaScript.hud`), the `stage` and `lever` cue places;
+   - still to write: **the set going dark** (`NightLight` only knows the coliseum), the group photo's frame, the Cave Dweller's eyes layer;
+   - Helvar (`block_factorys_bosses:underworld_knight`): his own idle is a fighting crouch; at the table he must hold his rest pose, as the animatic
+     shows him (`mob_meshes.STANDING`).
 3. Run Acts II to IV in game: `./gradlew runClient -Pautoshot=finale:<tick>` (Act IV starts at 6782). Look at faces, skirts, mobs whose legs do not
    move, and the frame rate: about 200 mobs in one room has **never been measured**. Free disk first.
 4. Credit the Cave Dweller (MIT) and everything else borrowed in `docs/THIRD_PARTY.md` (it does not exist yet).
