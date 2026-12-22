@@ -239,7 +239,7 @@ public final class Ofrenda {
     /** Papon among them all, and the one boss nobody ever fought, the Sun Spirit (SUN): "And YOU! ...I have no idea who you are. Thank you for coming!" (GREET3) He is delighted. */
     public static final int SUN = PATS + 72, GREET3 = SUN + 24;
     /** The scariest thing in the room. Laughing (SLIME); behind the doors, explosions, things breaking, mutant zombies groaning (BOOM); nothing (QUIET4); the doors open and in hops one
-     *  small slime (SLIME_IN), up to the bar for a drink (SLIME_SIP). Maledictus, on the next stool: a look (LOOKS4), and he moves his stool along (SCOOT), and again (SCOOT2). */
+     *  small slime (SLIME_IN), up to the bar for a drink (SLIME_SIP). The Enforcer, on the next stool: a look (LOOKS4), and he moves his stool along (SCOOT), and again (SCOOT2). */
     public static final int SLIME = GREET3 + len("finale_greet3", 100) + 34, BOOM = SLIME + 34, BOOM_T = 96, QUIET4 = BOOM + BOOM_T, SLIME_IN = QUIET4 + 22, SLIME_SIP = SLIME_IN + 78, LOOKS4 = SLIME_SIP + 26,
             SCOOT = LOOKS4 + 26, SCOOT2 = SCOOT + 34, PHEW = SCOOT2 + 36;
     /** The machines' table (SCAN): "...Nice laser." (LASER) "Thank you. Cool bombs." (BOMBS) "I have a cup holder." (CUP) "...That IS impressive." (CUPNICE) Blue reads over Helvar's
@@ -309,8 +309,8 @@ public final class Ofrenda {
             HI4 = beat(181.6), HI = HI4 + 10, PAID4 = beat(183.9), PAID = PAID4 + 4, LAST4 = beat(187.4), LASTHIT = beat(188.47), JUNKTOO = LASTHIT + 74;
     /** "Hold still. Smile." (SMILE4); everybody piles in for it (LENS), and the picture (FLASH4): from there to the end the whole room is that one instant ({@link #held}). */
     public static final int SQUEEZE = JUNKTOO + 62, SMILE4 = SQUEEZE + 8, LENS = SMILE4 + castLen("harbinger_smile", 47) + 6, FLASH4 = LENS + 40;
-    /** Where the picture is taken from: low, close, on the middle of the stage. */
-    public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 3.3, 592.6);
+    /** Where the picture is taken from: close, a little over their heads, on the middle of the stage. */
+    public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 4.2, 595.2);
     public static final int FADE_OUT = FLASH4 + 150, FADE_T = 46;
     public static final int END = FADE_OUT + FADE_T + 10;
 
