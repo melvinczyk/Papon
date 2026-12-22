@@ -350,9 +350,9 @@ def card():
         front.put(x, 1, 'paper', 5)                          # the heading, cut out of its bar
     for x in (3, 5, 7):
         front.put(x, 2, 'paper', 4)
-    back = Pix(11, 13, 'paper', 3)
-    back.t[5] = 1
-    back.t[4] = 4
+    back = Pix(11, 13, 'paper', 4)
+    back.t[5] = 2
+    back.t[4] = 5
     for y in (8, 9, 11):
         back.add(3, y, -1, 4)
     back.put(0, 12, 'red', 2).put(1, 12, 'red', 1).put(0, 11, 'red', 2)       # the seal's wax, through it
