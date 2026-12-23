@@ -28,18 +28,22 @@ public final class Marks {
 
     /** P2_WAIT's clock once the guitarron's chair is kicked: he paces on until they are ready (never the first wait's beats again). */
     public static final int WAIT_ON = 1000;
-    private static final int PACE = 120, PACE_DONE = 24, PACE_TILL = 60;
+    private static final int PACE = 120, PACE_DONE = 22, PACE_TILL = 60, BOUND = 9;
     /** Where he is when a scene's challengers are put on their marks. */
     private static final double[] YOU_P2 = {0, 7}, YOU_P3 = {5, 5}, YOU_P4 = {6, 4}, YOU_DEAD = {0, 14}, YOU_LAST = {3, -12}, YOU_END = {0, 6.5};
     private static final double NEAR_BAND_DEAD = -29.6;
-    /** Over the singer, from his side: open to a lens at the end of the stage, never his back or the side of his head. */
-    private static final double OVER_X = 1.9, OVER_Z = -13.4;
+    /** What one of his steps covers, px of his model (legs of 4, 46 degrees each way: gen_boss_anims.walk_legs); ticks GeckoLib takes to blend into a clip. */
+    private static final double STEP = 5.755;
+    private static final int SETTLE = 5;
+    /** Over the singer, up on the stage with him ({@code STAGE} high, its edge a block past there), from his side: open to a lens at the end of it. */
+    private static final double OVER_X = 2.0, OVER_Z = -14.2, STAGE = 1;
 
     private Marks() {}
 
     // ------------------------------------------------------------------ a walk
 
-    private record Leg(float from, float to, double x, double y, double z) {}
+    /** {@code bounds}: 0 an even pace with a step into it and out of it, -1 as his feet go, -2 there at once, or so many leaps. */
+    private record Leg(float from, float to, double x, double y, double z, int bounds, double high) {}
     private record Hop(float from, float to, double h) {}
     private record Turn(float from, float to, float yaw) {}
 
@@ -49,6 +53,7 @@ public final class Marks {
         final List<Leg> legs = new ArrayList<>();
         final List<Turn> turns = new ArrayList<>();
         final List<Hop> hops = new ArrayList<>();
+        final List<Hop> levels = new ArrayList<>();
         /** Its length (0: the state's own). */
         int length;
 
@@ -68,13 +73,54 @@ public final class Marks {
 
         /** Moved there, facing as he does. */
         Track slide(float from, float to, double tx, double ty, double tz) {
-            legs.add(new Leg(from, to, tx, ty, tz));
+            legs.add(new Leg(from, to, tx, ty, tz, 0, 0));
+            return this;
+        }
+
+        /**
+         * On his own feet, {@code steps} of them landing evenly between two ticks: as far as his legs reach and no farther ({@link #STEP}: gen_boss_anims.walk_legs plants
+         * each foot), the last of it at the place given. The scene cuts to it at {@code cut}: wherever he was, he is then that far short of it.
+         */
+        Track steps(float cut, float from, float to, double steps, double size, double tx, double tz, double fx, double fz) {
+            double d = Math.max(1e-3, Math.hypot(fx - tx, fz - tz)), far = steps * STEP * size / 16;
+            double sx = tx + (fx - tx) / d * far, sz = tz + (fz - tz) / d * far;
+            legs.add(new Leg(cut, cut, sx, 0, sz, -2, 0));
+            legs.add(new Leg(from, to, tx, 0, tz, -1, 0));
+            float way = toward(sx, sz, tx, tz);
+            return face(cut - 0.01F, cut, way);
+        }
+
+        /** On his own feet from where he is, toward a place, as far as so many steps take him. */
+        Track walkOn(float from, float to, double steps, double size, double tx, double tz) {
+            Mark m = at(from);
+            double d = Math.max(1e-3, Math.hypot(tx - m.x, tz - m.z)), far = Math.min(1, steps * STEP * size / 16 / d);
+            face(Math.max(0, from - 5), from + 6, toward(m.x, m.z, tx, tz));
+            legs.add(new Leg(from, to, m.x + (tx - m.x) * far, m.y, m.z + (tz - m.z) * far, -1, 0));
+            return this;
+        }
+
+        /** In leaps of {@link #BOUND} ticks: he is still on the ground between them, and never slides. */
+        Track bounds(float from, int n, double tx, double tz, double high) { return bounds(from, n, tx, 0, tz, high); }
+
+        /** The last of them up onto something {@code ty} high (the first of them down off it). */
+        Track bounds(float from, int n, double tx, double ty, double tz, double high) {
+            Mark m = at(from);
+            // he springs round in the air as he goes: the farther round, the longer it takes him
+            float way = toward(m.x, m.z, tx, tz), round = Mth.degreesDifferenceAbs(m.yaw, way);
+            face(from - 1, from + Math.max(5, round / 11), way);
+            legs.add(new Leg(from, from + n * BOUND, tx, ty, tz, n, high));
             return this;
         }
 
         /** Through the air as he goes, {@code h} high in the middle of it. */
         Track hop(float from, float to, double h) {
             hops.add(new Hop(from, to, h));
+            return this;
+        }
+
+        /** On foot onto something {@code h} high (or down off it), between two ticks: a hop of a step. */
+        Track level(float from, float to, double h) {
+            levels.add(new Hop(from, to, h));
             return this;
         }
 
@@ -91,11 +137,23 @@ public final class Marks {
         Mark at(float t) {
             double px = x, py = y, pz = z;
             for (Leg l : legs) {
-                if (t <= l.from) break;
-                double k = stride(Mth.clamp((t - l.from) / Math.max(1e-3F, l.to - l.from), 0, 1));
+                if (l.bounds == -2 ? t < l.from : t <= l.from) break;
+                double k = Mth.clamp((t - l.from) / Math.max(1e-3F, l.to - l.from), 0, 1);
+                if (l.bounds > 0) py = Mth.lerp(Mth.clamp(k * l.bounds - (l.y > py ? l.bounds - 1 : 0), 0, 1), py, l.y);
+                if (l.bounds == -2) k = 1;
+                else if (l.bounds == 0) k = stride(k);
+                else if (l.bounds > 0 && k < 1) {
+                    double i = Math.floor(k * l.bounds), f = Mth.clamp((k * l.bounds - i) / 0.82, 0, 1);
+                    py += l.high * 4 * f * (1 - f);
+                    k = (i + f) / l.bounds;
+                }
                 px = Mth.lerp(k, px, l.x);
-                py = Mth.lerp(k, py, l.y);
+                if (l.bounds == 0) py = Mth.lerp(k, py, l.y);
                 pz = Mth.lerp(k, pz, l.z);
+            }
+            for (Hop h : levels) if (t > h.from) {
+                double k = Math.min(1, (t - h.from) / (h.to - h.from));
+                py = Mth.lerp(k, py, h.h) + 1.6 * k * (1 - k);
             }
             for (Hop h : hops) if (t > h.from && t < h.to) py += h.h * Math.sin(Math.PI * (t - h.from) / (h.to - h.from));
             float w = yaw;
@@ -134,26 +192,26 @@ public final class Marks {
                 .face(musica - 6, musica + 12, 180));
         float over = toward(OVER_X, OVER_Z, 0, -15.4);
         m.put(BossState.P2_NOTICE, still(0, 0, 180).face(resting - 14, resting, you));
-        m.put(BossState.P2_MARCH, still(0, 0, you).walk(0, 46, OVER_X, OVER_Z).lasts(46));
+        m.put(BossState.P2_MARCH, still(0, 0, you).bounds(0, 5, OVER_X, STAGE, OVER_Z, 1.1).lasts(46));
         // the whack at the singer; then round along the front of the stage, to shout at the lot of them
         int bellow = beat("wake.line", 42);
-        m.put(BossState.P2_WAKE, still(OVER_X, OVER_Z, over).face(bellow - 8, bellow + 4, toward(0, 0, -1, -0.3)));
+        m.put(BossState.P2_WAKE, new Track(OVER_X, STAGE, OVER_Z, over).face(bellow - 8, bellow + 4, toward(0, 0, -1, -0.3)));
         // up and down in front of them; a finger up to you; then the guitarron's chair
         int ay = beat("wait.ay", 40);
-        double gx = 5.8, gz = -14.55;
-        m.put(BossState.P2_WAIT, still(OVER_X, OVER_Z, over).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(64, 70, you).face(75, 83, 180)
-                .walk(ay + 20, ay + 54, gx, gz).face(ay + 48, ay + 56, toward(gx, gz, 6.8, -17.7)).lasts(ay + 56));
-        m.put(BossState.P2_KICK, still(gx, gz, toward(gx, gz, 6.8, -17.7)));
-        waitOn = still(gx, gz, toward(gx, gz, 6.8, -17.7)).walk(2, PACE_DONE, 3.2, -11.4).face(PACE_DONE, PACE_DONE + 8, 160);
+        double gx = 7.7, gz = -15.2;             // up beside him: no leg of his reaches a chair from the sand
+        m.put(BossState.P2_WAIT, new Track(OVER_X, STAGE, OVER_Z, over).bounds(2, 1, 3.2, -11.4, 0.6).face(12, 24, you).bounds(44, 3, -3.2, -11.4, 0.7).face(66, 76, you).face(82, 96, 180)
+                .bounds(ay + 21, 3, 6.6, -12.1, 0.8).bounds(ay + 21 + 3 * BOUND, 1, gx, STAGE, gz, 0.9).face(ay + 53, ay + 61, toward(gx, gz, 7.8, -17.8)).lasts(ay + 61));
+        m.put(BossState.P2_KICK, new Track(gx, STAGE, gz, toward(gx, gz, 7.8, -17.8)));
+        waitOn = new Track(gx, STAGE, gz, toward(gx, gz, 7.8, -17.8)).bounds(2, 1, 7, -12.1, 0.6).bounds(2 + BOUND, 1, 3.2, -11.4, 0.6).face(PACE_DONE, PACE_DONE + 8, 160);
         for (int i = 0; i < 12; i++) {
             int o = i * PACE;
-            waitOn.walk(o + PACE_TILL, o + PACE_TILL + 24, -3.2, -11.4).face(o + PACE_TILL + 24, o + PACE_TILL + 32, -160)
-                    .walk(o + PACE, o + PACE + 24, 3.2, -11.4).face(o + PACE + 24, o + PACE + 32, 160);
+            waitOn.bounds(o + PACE_TILL, 3, -3.2, -11.4, 0.6).face(o + PACE_TILL + 25, o + PACE_TILL + 33, -160)
+                    .bounds(o + PACE, 3, 3.2, -11.4, 0.6).face(o + PACE + 25, o + PACE + 33, 160);
         }
-        float toSinger = toward(4.5, -12.9, 0, -15.4);
-        m.put(BossState.P2_COUNT, still(3.2, -11.4, 160).slide(0, 14, 4.5, 0, -12.9).face(0, 14, toSinger));
-        m.put(BossState.P2_SHOWTIME, still(4.5, -12.9, toSinger));
-        m.put(BossState.P2_APOLOGY, still(4.5, -12.9, toSinger).walk(2, 46, 0, 1).face(40, 50, you));
+        float toSinger = toward(4.5, -12.05, 0, -15.4);
+        m.put(BossState.P2_COUNT, still(3.2, -11.4, 160).slide(0, 14, 4.5, 0, -12.05).face(0, 14, toSinger));
+        m.put(BossState.P2_SHOWTIME, still(4.5, -12.05, toSinger));
+        m.put(BossState.P2_APOLOGY, still(4.5, -12.05, toSinger).steps(0, 7, 45, 5, 1.75, 0, 1, 4.5, -12.05).face(40, 50, you));
         m.put(BossState.P2_RESUME, still(0, 1, you));
         m.put(BossState.P2_HYPE, still(0, 1, you).face(0, 14, -90).face(44, 72, 90).face(120, 134, you));
 
@@ -163,9 +221,9 @@ public final class Marks {
         Track fly = new Track(1.5, 0, 4, back).slide(0, 14, -5.4, 0, 2.8).slide(14, 26, -9, 0, 2).hop(0, 14, 1.6);
         m.put(BossState.P3_KNOCKBACK, fly);
         m.put(BossState.P3_GLARE, still(-9, 2, back).face(0, noise * 0.4F, back + 22).face(noise * 0.4F, noise, back - 18).face(noise, noise + 34, band));
-        m.put(BossState.P3_STALK, still(-9, 2, band).walk(0, 96, OVER_X, OVER_Z).face(80, 96, over).lasts(96));
-        m.put(BossState.P3_SNATCH, still(OVER_X, OVER_Z, over));
-        m.put(BossState.P3_RETURN, still(OVER_X, OVER_Z, over).walk(4, 66, 0, 0).face(62, 74, 180).lasts(74));
+        m.put(BossState.P3_STALK, still(-9, 2, band).walkOn(5, 32, 3, 1.75, OVER_X, OVER_Z).steps(32, 32, 91, 59 / 9.0, 1.75, OVER_X, OVER_Z, -9, 2).level(53, 61, STAGE).face(80, 96, over).lasts(96));
+        m.put(BossState.P3_SNATCH, new Track(OVER_X, STAGE, OVER_Z, over));
+        m.put(BossState.P3_RETURN, new Track(OVER_X, STAGE, OVER_Z, over).walkOn(5, 40, 35 / 9.0, 1.75, 0, 0).level(31, 38, 0).steps(40, 40, 63, 23 / 9.0, 1.75, 0, 0, OVER_X, OVER_Z).face(60, 74, 180).lasts(74));
         for (BossState s : new BossState[]{BossState.P3_BLACKOUT, BossState.P3_ASCEND, BossState.P3_POWER, BossState.P3_SERENADE}) m.put(s, still(0, 0, 180));
         float at3 = toward(0, 0, YOU_P3[0], YOU_P3[1]);
         int said = beat("verdict.end", 97);
@@ -187,7 +245,7 @@ public final class Marks {
         m.put(BossState.P4_FALL, new Track(3, 0, 3.4, hurt).slide(0, land, -6, 0, 2.3).slide(land, land + 10, -8.4, 0, 2).hop(0, land, 3.2));
         m.put(BossState.P4_RISEUP, still(-8.4, 2, hurt));
         m.put(BossState.P4_IGNIS, still(-8.4, 2, hurt));
-        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, stop - 6, 0, 0).face(stop - 6, stop + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
+        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walkOn(9, stop - 1, 12, 2, 0, 0).face(stop - 6, stop + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
         int mistake = beat("p4.mistake", 395), moon = beat("p4.moon", 573);
         m.put(BossState.P4_THRONE, still(0, 0, at4).face(0, 40, at4 + 42).face(mistake - 30, mistake - 12, at4).face(moon, moon + 16, 180));
         int grant = beat("p4.grant", 114), flash = beat("p4.flash", 136);
@@ -204,7 +262,7 @@ public final class Marks {
         m.put(BossState.P4_SERPENTS, sky);
         float last = sky.at(9999).yaw;
         m.put(BossState.P4_TALKING, still(0, 0, last).face(0, 14, 0));
-        m.put(BossState.P4_TOBAND, still(0, 0, 0).walk(0, 134, 0, NEAR_BAND_DEAD).lasts(136));
+        m.put(BossState.P4_TOBAND, still(0, 0, 0).walkOn(5, 72, 6.7, 2.25, 0, NEAR_BAND_DEAD).steps(72, 72, 136, 6.4, 2.25, 0, NEAR_BAND_DEAD, 0, 0).lasts(136));
         // he cannot say it to them: out to the house; "all of you": round to them
         int truck = beat("p4.truck", 14), honor = beat("p4.honor", 190), all = Math.round(truck + (honor - truck) * 0.7F);
         m.put(BossState.P4_HONOR, still(0, NEAR_BAND_DEAD, 180).face(0, 22, -16).face(all - 8, all + 18, 180));
@@ -213,17 +271,16 @@ public final class Marks {
         float open = openTo(her, Vec3.ZERO);
         int rise = beat("p4.rise", 60), twirl = beat("p4.twirl", 112);
         m.put(BossState.DEATH, still(0, 0, 0));
-        m.put(BossState.P4_MUCHACHAS, still(0, NEAR_BAND_DEAD, 180).face(0, 20, 0).walk(rise + 4, twirl - 6, reach.x, reach.z).face(twirl - 8, twirl + 2, open));
+        m.put(BossState.P4_MUCHACHAS, still(0, NEAR_BAND_DEAD, 180).face(0, 20, 0).steps(rise + 4, rise + 9, twirl - 1, 5, 2.25, reach.x, reach.z, reach.x + 0.01, reach.z - 9).face(twirl - 8, twirl + 2, open));
         float atLast = toward(reach.x, reach.z, YOU_LAST[0], YOU_LAST[1]);
-        double nx = YOU_LAST[0] + (reach.x - YOU_LAST[0]) * 0.62, nz = YOU_LAST[1] + (reach.z - YOU_LAST[1]) * 0.62;
-        m.put(BossState.P4_GOODTIME, still(reach.x, reach.z, open).face(0, 14, atLast).slide(14, 44, nx, 0, nz));
+        m.put(BossState.P4_GOODTIME, still(reach.x, reach.z, open).face(0, 14, atLast).walkOn(24, 54, 3, 2.25, YOU_LAST[0], YOU_LAST[1]));
         return tracks = m;
     }
 
     /** Where he dances with her: at her side, she on his left, the two of them open to {@code house} (face to face, she hid his from everyone). */
     public static Vec3 beside(Vec3 her, Vec3 house) {
         Vec3 f = house.subtract(her).multiply(1, 0, 1).normalize();
-        return her.subtract(new Vec3(f.z, 0, -f.x).scale(2.5)).subtract(f.scale(0.3));
+        return her.subtract(new Vec3(f.z, 0, -f.x).scale(3.4)).subtract(f.scale(0.3));
     }
 
     /** The way he faces there: between her and the house. */
@@ -277,6 +334,20 @@ public final class Marks {
         Track k = tracks().get(s);
         if (k == null) return null;
         return s == BossState.P2_WAIT && t >= WAIT_ON ? waitOn.at(t - WAIT_ON) : k.at(t);
+    }
+
+    /** Whether he is on his way somewhere at {@code t}: which of a scene's two loops plays (walks a blend early, or his first step slides). */
+    public static boolean moving(BossState s, float t) {
+        Track k = s == BossState.P2_WAIT && t >= WAIT_ON ? waitOn() : tracks().get(s);
+        if (k == null) return false;
+        float u = s == BossState.P2_WAIT && t >= WAIT_ON ? t - WAIT_ON : t;
+        for (Leg l : k.legs) if (l.bounds != -2 && u >= l.from - (l.bounds == -1 ? SETTLE : 0) && u < l.to) return true;
+        return false;
+    }
+
+    private static Track waitOn() {
+        tracks();
+        return waitOn;
     }
 
     /** How long a walk of his lasts (a scene with a length of its own: 0). */

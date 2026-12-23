@@ -24,8 +24,8 @@ public class SalsaDancerRenderer extends GeoEntityRenderer<SalsaDancerEntity> {
             @Override
             public void setCustomAnimations(SalsaDancerEntity e, long id, software.bernie.geckolib.core.animation.AnimationState<SalsaDancerEntity> state) {
                 super.setCustomAnimations(e, id, state);
-                BodyGuard.before(getAnimationProcessor()::getBone);
-                BodyGuard.arms(getAnimationProcessor()::getBone);
+                BodyGuard.before(getAnimationProcessor()::getBone, false);
+                BodyGuard.arms(getAnimationProcessor()::getBone, e, e.tickCount + state.getPartialTick());
             }
         });
         withScale(1.6F);

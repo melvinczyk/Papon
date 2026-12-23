@@ -1803,17 +1803,48 @@ def b_p2_notice():
     return a
 
 
+def walk_legs(a, t0, t1, cycle=1.4, swing=46, out=4):
+    """Steps that plant: each foot goes down in front and stays where it is on the ground while he passes over it (even in time, for boss/Marks.PACE:
+    his marks move him exactly as far as his legs do), then is picked up and swung through. A step every cycle / 2; feet together by t1 + 0.2 (a loop: t1 None)."""
+    loop = t1 is None
+    n = 2 if loop else max(2, int(round((t1 - t0) / (cycle / 2))))
+    half = cycle / 2 if loop else (t1 - t0) / n
+    for leg, first, sgn in (('leg_r', 0, 1), ('leg_l', 1, -1)):
+        rot, pos = ([], []) if loop or t0 <= 0.01 else ([(0, [0, 0, out * sgn]), (t0, [0, 0, out * sgn])], [(0, [0, 0, 0]), (t0, [0, 0, 0])])
+        for i in range(n + 1):
+            t, down = round(t0 + i * half, 3), i % 2 == first       # down: this foot lands here, in front
+            if not (i == 0 and rot): rot.append((t, [-swing if down else swing, 0, out * sgn]))
+            if not (i == 0 and pos): pos.append((t, [0, 0, 0]))
+            if i < n and not down:
+                rot.append((round(t + half * 0.5, 3), [-swing * 0.15, 0, out * sgn]))
+                pos.append((round(t + half * 0.45, 3), [0, 1.8, 0]))
+        if not loop:
+            rot.append((round(t1 + 0.2, 2), [0, 0, out * sgn]))
+            pos.append((round(t1 + 0.2, 2), [0, 0, 0]))
+            rot.append((max(a.length, round(t1 + 0.25, 2)) if hasattr(a, 'length') else round(t1 + 0.25, 2), [0, 0, out * sgn]))
+        a.rot(leg, rot, 'lin')
+        a.pos(leg, pos, 'lin')
+
+
 def b_p2_march():
-    """0.7 s loop. Storming over: high stamping steps, fists pumping, leaning into it."""
-    a = angry(B('p2_march', 0.7, True))
-    a.rot('leg_r', [(0, [-40, 0, 4]), (0.35, [24, 0, 4]), (0.7, [-40, 0, 4])])
-    a.rot('leg_l', [(0, [24, 0, -4]), (0.35, [-40, 0, -4]), (0.7, [24, 0, -4])])
-    a.rot('arm_r', [(0, [30, 0, 22]), (0.35, [-60, 0, 22]), (0.7, [30, 0, 22])])
-    a.rot('arm_l', [(0, [-60, 0, -22]), (0.35, [30, 0, -22]), (0.7, [-60, 0, -22])])
-    a.rot('torso', [(0, [14, 0, -4]), (0.35, [14, 0, 4]), (0.7, [14, 0, -4])])
-    a.pos('root', [(0, [0, 0, 0]), (0.1, [0, -0.8, 0]), (0.25, [0, 1.6, 0]), (0.35, [0, 0, 0]), (0.45, [0, -0.8, 0]),
-                   (0.6, [0, 1.6, 0]), (0.7, [0, 0, 0])])
-    a.sound(0.1, 'thud').sound(0.45, 'thud')
+    """0.45 s loop: one bound (boss/Marks.Track.bounds moves him through the air, still while he is down). His legs are far too short to run at
+    this pace: he springs at them, knees up, fists thrown back at the top, a squash as he lands. The clip starts 5 ticks into a bound (GeckoLib blends into it for 5)."""
+    a = angry(B('p2_march', 0.45, True))
+    ph = lambda f: round(((f - 5 / 9) % 1.0) * 0.45, 3)          # a point of the bound (0 off the ground .. 1 down again) in the clip
+    def ring(poses):
+        k = sorted((ph(f), v) for f, v in poses)
+        # joined over the seam by the straight line between its last pose and its first
+        (t0, v0), (t1, v1) = k[-1], k[0]
+        u = (0.45 - t0) / (0.45 - t0 + t1) if t1 > 0 else 1
+        seam = [p + (q - p) * u for p, q in zip(v0, v1)]
+        return ([(0, seam)] if t1 > 0 else []) + k + ([(0.45, seam)] if t0 < 0.45 else [])
+    for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, ring([(0.0, [34, 0, 6 * sgn]), (0.3, [-10, 0, 8 * sgn]), (0.6, [-62, 0, 8 * sgn]), (0.88, [-26, 0, 6 * sgn]), (0.95, [0, 0, 6 * sgn])]), 'lin')
+        a.rot('arm_' + leg[-1], ring([(0.0, [-70 - 8 * sgn, 0, 26 * sgn]), (0.3, [-20, 0, 44 * sgn]), (0.58, [44 + 6 * sgn, 0, 50 * sgn]), (0.9, [10, 0, 34 * sgn])]), 'lin')
+    a.rot('torso', ring([(0.0, [20, 0, 0]), (0.35, [4, 0, 0]), (0.7, [-6, 0, 0]), (0.92, [16, 0, 0])]), 'lin')
+    a.scale('body', ring([(0.0, [0.96, 1.07, 0.96]), (0.35, [0.98, 1.04, 0.98]), (0.8, [1, 1, 1]), (0.93, [1.1, 0.88, 1.1])]), 'lin')
+    a.pos('root', [(0, [0, 0, 0])], 'lin')
+    a.sound(ph(0.9), 'thud')
     return a
 
 
@@ -1850,8 +1881,8 @@ def b_p2_wake():
                     (round(yell + 0.1, 2), [-100, 20, -8], 'easeOutBack'), (down, [-100, 20, -8]), (round(down + 0.5, 2), [-20, 0, -30], 'easeInOutSine'),
                     (max(end, round(down + 0.5, 2)), [-20, 0, -30])], 'lin')
     stretch(a, 'arm_l', [(0, 1), (round(yell - 0.15, 2), 1), (round(yell + 0.1, 2), 1.7), (down, 1.7), (round(down + 0.5, 2), 1)])
-    a.rot('torso', [(0, [10, 0, 0]), (0.45, [-24, 10, 0], 'easeOutQuad'), (0.55, [-26, 10, 0]), (0.7, [42, -4, 0], 'easeInExpo'),
-                    (0.85, [30, -2, 0]), (1.2, [6, 0, 0], 'easeInOutSine'), (round(yell - 0.1, 2), [-4, 0, 0]),
+    a.rot('torso', [(0, [10, 0, 0]), (0.45, [-24, 10, 0], 'easeOutQuad'), (0.55, [-26, 10, 0]), (0.7, [17, -4, 0], 'easeInExpo'),
+                    (0.85, [11, -2, 0]), (1.2, [6, 0, 0], 'easeInOutSine'), (round(yell - 0.1, 2), [-4, 0, 0]),
                     (round(yell + 0.15, 2), [16, 0, 0], 'easeOutQuad'), (round(yell + 1.0, 2), [12, 0, 0]), (round(yell + 1.5, 2), [18, 0, 0]),
                     (down, [10, 0, 0]), (max(end, round(down + 0.3, 2)), [2, 0, 0])], 'lin')
     a.pos('root', [(0, [0, 0, 0]), (0.45, [0, 1.6, 0], 'easeOutQuad'), (0.7, [0, -2.0, 0], 'easeInExpo'), (0.9, [0, 0, 0]),
@@ -1946,9 +1977,7 @@ def b_p2_apology():
     say = round(aura - 0.4 - ln, 2)                  # how long the apology is
     q = lambda f: round(ln + say * f, 2)              # a point through the line
     a = B('p2_apology', end, 'hold')
-    steps = [(round(i * 0.42, 2), [22 if i % 2 else -22, 0, 0]) for i in range(6)]
-    a.rot('leg_r', steps + [(2.6, [0, 0, 0]), (end, [0, 0, 0])])
-    a.rot('leg_l', [(tt, [-v[0], 0, 0]) for tt, v in steps] + [(2.6, [0, 0, 0]), (end, [0, 0, 0])])
+    walk_legs(a, 0.1, 2.0, 0.76)
     h0, h1, h2, h3 = round(aura + 0.8, 2), round(aura + 1.3, 2), round(aura + 1.7, 2), round(aura + 2.1, 2)
     roll = round(min(end - 1.0, aura + 4.5), 2)
     a.rot('arm_r', [(0, [-10, 0, 20]), (max(0.1, round(ln - 0.1, 2)), [-10, 0, 20]), (round(ln + 0.3, 2), [-82, -62, 0], 'easeInOutSine'),
@@ -1967,8 +1996,9 @@ def b_p2_apology():
                     (q(0.42), [-10, 0, 0], 'easeOutBack'), (q(0.6), [-8, 0, 0]), (q(0.7), [4, 0, -6], 'easeInOutSine'),
                     (round(aura - 0.2, 2), [0, 0, -4]), (round(aura + 0.4, 2), [-8, 0, 0], 'easeInOutSine'),
                     (round(h3 - 0.2, 2), [-8, 0, 0]), (round(h3 + 0.3, 2), [-10, -12, 0], 'easeInOutSine'),
-                    (roll, [-10, -12, 0]), (round(roll + 0.4, 2), [-13, -12, 4], 'easeInOutSine'), (round(roll + 0.8, 2), [-10, -12, -2], 'easeInOutSine'),
-                    (end, [-10, -12, 0])], 'lin')
+                    (roll, [-10, -12, 0]), (round(roll + 0.4, 2), [-13, -12, 4], 'easeInOutSine'), (round(roll + 0.8, 2), [-10, -12, -2], 'easeInOutSine')]
+          # and on through the cheers, drinking them in from one end of the bowl to the other
+          + [(round(roll + 2.2 + 1.5 * n, 2), [-15, 8, 4] if n % 2 == 0 else [-9, -16, -3], 'easeInOutSine') for n in range(int((end - 0.4 - roll - 2.2) / 1.5) + 1)] + [(end, [-11, -8, 0], 'easeInOutSine')], 'lin')
     # (2026-10-06) square on to the stands he plays to (the entity turns to them): no more turning his back to the camera
     a.rot('root', [(0, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (aura, [1, 1, 1]), (round(aura + 0.5, 2), [1.05, 1.05, 1.05], 'easeInOutSine'),
@@ -2595,19 +2625,18 @@ def b_p3_glare_hold():
 
 
 def b_p3_stalk():
-    """1.2 s loop. The walk to the band stand: slow, heavy, head down and eyes up, fists, each foot planted (a
-    step every 0.6 s: the thuds are the server's)."""
-    a = angry(B('p3_stalk', 1.2, True))
-    a.rot('leg_r', [(0, [26, 0, 4]), (0.6, [-22, 0, 4], 'easeInOutSine'), (1.2, [26, 0, 4], 'easeInOutSine')])
-    a.rot('leg_l', [(0, [-22, 0, -4]), (0.6, [26, 0, -4], 'easeInOutSine'), (1.2, [-22, 0, -4], 'easeInOutSine')])
-    a.rot('arm_r', [(0, [-14, 0, 18]), (0.6, [12, 0, 22]), (1.2, [-14, 0, 18])])
-    a.rot('arm_l', [(0, [12, 0, -22]), (0.6, [-14, 0, -18]), (1.2, [12, 0, -22])])
-    a.rot('torso', [(0, [12, 3, 0]), (0.6, [12, -3, 0]), (1.2, [12, 3, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (0.15, [0, -0.6, 0], 'easeOutQuad'), (0.45, [0, 0.4, 0]), (0.6, [0, 0, 0]),
-                   (0.75, [0, -0.6, 0], 'easeOutQuad'), (1.05, [0, 0.4, 0]), (1.2, [0, 0, 0])], 'lin')
-    a.rot('root', [(0, [0, 0, -3]), (0.6, [0, 0, 3]), (1.2, [0, 0, -3])])
-    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.15, [1.06, 0.94, 1.06]), (0.45, [0.99, 1.02, 0.99]), (0.6, [1.04, 0.96, 1.04]),
-                     (0.75, [1.06, 0.94, 1.06]), (1.05, [0.99, 1.02, 0.99]), (1.2, [1.04, 0.96, 1.04])])
+    """0.9 s loop. The walk to the band stand: slow, heavy, head down and eyes up, fists, each foot planted (a
+    step every 0.45 s: the thuds are the server's)."""
+    a = angry(B('p3_stalk', 0.9, True))
+    a.rot('arm_r', [(0, [-14, 0, 18]), (0.45, [12, 0, 22]), (0.9, [-14, 0, 18])])
+    a.rot('arm_l', [(0, [12, 0, -22]), (0.45, [-14, 0, -18]), (0.9, [12, 0, -22])])
+    a.rot('torso', [(0, [12, 3, 0]), (0.45, [12, -3, 0]), (0.9, [12, 3, 0])])
+    a.pos('root', [(0, [0, 0, 0]), (0.112, [0, -0.6, 0], 'easeOutQuad'), (0.338, [0, 0.4, 0]), (0.45, [0, 0, 0]),
+                   (0.562, [0, -0.6, 0], 'easeOutQuad'), (0.788, [0, 0.4, 0]), (0.9, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, -3]), (0.45, [0, 0, 3]), (0.9, [0, 0, -3])])
+    a.scale('body', [(0, [1.04, 0.96, 1.04]), (0.112, [1.06, 0.94, 1.06]), (0.338, [0.99, 1.02, 0.99]), (0.45, [1.04, 0.96, 1.04]),
+                     (0.562, [1.06, 0.94, 1.06]), (0.788, [0.99, 1.02, 0.99]), (0.9, [1.04, 0.96, 1.04])])
+    walk_legs(a, 0, None, 0.9)
     return a
 
 
@@ -2651,16 +2680,15 @@ def guitar_slung(a, t0=0):
 def b_p3_carry():
     """1.2 s loop. Back to the middle of the sand with the requinto slung on his belly, the left hand on its
     neck: an unhurried walk, chin up, the free arm swinging."""
-    a = B('p3_carry', 1.2, True)
+    a = B('p3_carry', 0.9, True)
     guitar_slung(a)
-    a.rot('leg_r', [(0, [22, 0, 4]), (0.6, [-20, 0, 4], 'easeInOutSine'), (1.2, [22, 0, 4], 'easeInOutSine')])
-    a.rot('leg_l', [(0, [-20, 0, -4]), (0.6, [22, 0, -4], 'easeInOutSine'), (1.2, [-20, 0, -4], 'easeInOutSine')])
-    a.rot('arm_r', [(0, [-24, 0, 20]), (0.6, [10, 0, 22]), (1.2, [-24, 0, 20])])
-    a.rot('torso', [(0, [-4, 3, 0]), (0.6, [-4, -3, 0]), (1.2, [-4, 3, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0.6, 0]), (0.6, [0, 0, 0]), (0.9, [0, 0.6, 0]), (1.2, [0, 0, 0])])
+    a.rot('arm_r', [(0, [-24, 0, 20]), (0.45, [10, 0, 22]), (0.9, [-24, 0, 20])])
+    a.rot('torso', [(0, [-4, 3, 0]), (0.45, [-4, -3, 0]), (0.9, [-4, 3, 0])])
     for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
         a.pos(brow, [(0, [0, -0.3, 0])], 'lin')
         a.rot(brow, [(0, [0, 0, 8 * sgn])], 'lin')
+    walk_legs(a, 0, None, 0.9)
+    a.pos('root', [(0, [0, 0, 0])], 'lin')
     return a
 
 
@@ -2965,8 +2993,8 @@ def b_p3_power():
     a = B('p3_power', end, 'hold')
     guitar_slung(a)
     a.scale('p3_guitar', [(0, SHOWN_G), (end, SHOWN_G)], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (0.1, [-14, 0, 0], 'easeOutExpo'), (0.4, [-10, 0, 8]), (0.75, [-14, 0, -10]), (1.1, [-18, 0, 6]),
-                   (1.3, [-4, 0, 0], 'easeOutBack'), (end, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (0.3, [-14, 0, 0], 'easeOutQuad'), (0.5, [-10, 0, 8]), (0.75, [-14, 0, -10]), (1.1, [-18, 0, 6]),
+                   (1.65, [-4, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
     a.pos('root', [(0, [0, 0, 0]), (0.4, [0, -0.6, 0]), (0.75, [0, 0.4, 0]), (1.1, [0, -0.8, 0]), (1.3, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 4 * sgn]), (0.4, [30 if sgn > 0 else -20, 0, 8 * sgn]), (0.75, [-20 if sgn > 0 else 30, 0, 8 * sgn]),
@@ -2979,9 +3007,9 @@ def b_p3_power():
                     (grin, [-60, -30 * sgn, 6 * sgn], 'easeInOutSine'), (round(grin + 0.5, 2), [-20, 0, 34 * sgn], 'easeOutBack'),
                     (end, [-20, 0, 32 * sgn])], 'lin')
         stretch(a, arm, [(0, 1), (0.1, 1.3), (1.3, 1), (look, 1.5), (grin, 1.4), (round(grin + 0.5, 2), 1), (end, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.1, [-18, 0, 0], 'easeOutExpo'), (1.3, [6, 0, 0]), (look, [22, 0, 0], 'easeInOutSine'),
+    a.rot('torso', [(0, [0, 0, 0]), (0.3, [-18, 0, 0], 'easeOutQuad'), (1.6, [6, 0, 0]), (look, [22, 0, 0], 'easeInOutSine'),
                     (grin, [10, 0, 0]), (round(grin + 0.5, 2), [-12, 0, 0], 'easeOutBack'), (end, [-10, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.1, [1.12, 1.1, 1.12], 'easeOutExpo'), (0.5, [1.02, 1.02, 1.02]), (grin, [1.02, 1.02, 1.02]),
+    a.scale('body', [(0, [1, 1, 1]), (0.3, [1.12, 1.1, 1.12], 'easeOutQuad'), (0.5, [1.02, 1.02, 1.02]), (grin, [1.02, 1.02, 1.02]),
                      (round(grin + 0.5, 2), [1.1, 1.06, 1.1], 'easeOutBack'), (end, [1.07, 1.05, 1.07])], 'lin')
     a.sound(0.1, 'whoosh').sound(0.4, 'thud').sound(0.75, 'thud').sound(1.1, 'thud')
     return a
@@ -3510,16 +3538,6 @@ def pained(a, t0, t1=None):
         a.rot(brow, [(t0, [0, 0, -14 * sgn])] + ([(t1, [0, 0, -14 * sgn])] if t1 else []), 'lin')
 
 
-def walk_legs(a, t0, t1, cycle=1.4, swing=20):
-    for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
-        keys = []
-        t, i = t0, 0
-        while t <= t1 + 1e-6:
-            keys.append((round(t, 2), [swing * sgn * (1 if i % 2 == 0 else -1), 0, 4 * sgn]))
-            t += cycle / 2
-            i += 1
-        keys.append((round(t1 + 0.3, 2), [0, 0, 4 * sgn]))
-        a.rot(leg, keys)
 
 
 SCAR_L = [-58, 46, -6]          # his left hand flat over the scar (low on his front)
@@ -3751,14 +3769,13 @@ def b_p4_talking():
 
 
 def b_p4_walk():
-    """1.2 s loop: the Final Guardian walking, unhurried: long strides, shoulders back, arms swinging a little."""
-    a = god(B('p4_walk', 1.2, True))
-    a.rot('leg_r', [(0, [24, 0, 4]), (0.6, [-24, 0, 4]), (1.2, [24, 0, 4])])
-    a.rot('leg_l', [(0, [-24, 0, -4]), (0.6, [24, 0, -4]), (1.2, [-24, 0, -4])])
-    a.rot('arm_r', [(0, [-16, 0, 14]), (0.6, [16, 0, 16]), (1.2, [-16, 0, 14])])
-    a.rot('arm_l', [(0, [16, 0, -16]), (0.6, [-16, 0, -14]), (1.2, [16, 0, -16])])
-    a.rot('torso', [(0, [-6, 4, 0]), (0.6, [-6, -4, 0]), (1.2, [-6, 4, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0.9, 0]), (0.6, [0, 0, 0]), (0.9, [0, 0.9, 0]), (1.2, [0, 0, 0])])
+    """1.0 s loop: the Final Guardian walking, unhurried: long strides, shoulders back, arms swinging a little."""
+    a = god(B('p4_walk', 1, True))
+    a.rot('arm_r', [(0, [-16, 0, 14]), (0.5, [16, 0, 16]), (1, [-16, 0, 14])])
+    a.rot('arm_l', [(0, [16, 0, -16]), (0.5, [-16, 0, -14]), (1, [16, 0, -16])])
+    a.rot('torso', [(0, [-6, 4, 0]), (0.5, [-6, -4, 0]), (1, [-6, 4, 0])])
+    walk_legs(a, 0, None, 1.0)
+    a.pos('root', [(0, [0, 0, 0])], 'lin')
     return a
 
 
@@ -3825,7 +3842,7 @@ def b_p4_muchachas():
     a.pos('root', [(0, [0, 0, 0]), (round(dip - 0.3, 2), [0, 0, 0]), (dip, [0, -2.2, 0], 'easeInOutSine'), (round(dip + 1.1, 2), [0, -2.2, 0]),
                    (round(dip + 1.6, 2), [0, 0, 0], 'easeInOutSine')] + [(round(dip + 1.6 + 0.47 * i, 2), [0, 0.6 if i % 2 else 0, 0])
                                                                     for i in range(int((end - dip - 1.6) / 0.47) + 1)], 'lin')
-    walk_legs(a, round(rise + 0.4, 2), round(twirl - 0.4, 2), 1.2, 20)
+    walk_legs(a, round(rise + 0.2, 2), round(twirl - 0.3, 2), 0.84)
     a.sound(c1, 'clap').sound(c2, 'clap')
     return a
 
@@ -3838,7 +3855,7 @@ def b_p4_goodtime():
     dance = beat('p4.dance', 24)
     end = round(erupt + 6.0, 2)
     a = god(B('p4_goodtime', end, 'hold'))
-    walk_legs(a, 0.0, round(line - 0.3, 2), 1.0, 24)
+    walk_legs(a, 0.95, 2.45, 1.0)
     come = round(line + 1.0, 2)
     beck = [(round(come + 0.25 * i, 2), [-84 if i % 2 else -112, 0, 52 if i % 2 else 40]) for i in range(1, 6)]      # out at his side: across, the hand covered his mouth
     stance = round(erupt + 1.4, 2)
@@ -4254,7 +4271,7 @@ def b_p4_prophecy():
                     (round(look + 0.8, 2), [-22, 0, 0], 'easeInOutSine'), (round(heart + 0.4, 2), [-14, 0, 0]), (carved, [4, 0, 0], 'easeInOutSine'),
                     (round(carved + 2.6, 2), [8, 0, 0]), (fist, [-6, 0, 0]), (carry, [16, 0, 0], 'easeInOutSine'), (round(carry + 1.6, 2), [18, 0, 0]),
                     (end, [6, 0, 0], 'easeInOutSine')], 'lin')
-    walk_legs(a, 0.4, round(stop - 0.3, 2), 1.7, 16)
+    walk_legs(a, 0.2, round(stop - 0.3, 2), 0.84)
     a.pos('root', [(round(0.4 + 0.42 * i, 2), [0, 0.5 if i % 2 else 0, 0]) for i in range(int((stop - 0.6) / 0.42))] + [(stop, [0, 0, 0]), (look, [0, 0, 0]),
                    (carry, [0, 0, 0]), (round(carry + 0.4, 2), [0, -1.2, 0], 'easeOutQuad'), (round(carry + 1.6, 2), [0, -1.4, 0]), (end, [0, 0, 0])], 'lin')
     a.scale('body', pants(0, round(look, 2), 0.5) + [(end, [1, 1, 1])], 'lin')

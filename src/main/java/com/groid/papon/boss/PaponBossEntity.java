@@ -1055,6 +1055,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         super.tick();
         if (level().isClientSide) {
             clientStateTicks++;
+            clientMarks();
             if (isArmored() && !getBossState().cutscene() && tickCount % 3 == 0) {
                 // the shimmer round him while nothing can touch him
                 double a = random.nextDouble() * Math.PI * 2;
@@ -1360,6 +1361,34 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         yBodyRot = getYRot();
         return walked;
     }
+
+    /**
+     * The same marks on his challengers' side, by their own clock (the camera's): what the simulator filmed is what they see, and where a scene skips the dull part of a
+     * walk behind a cut he is there at once, never dragged across the picture by the three ticks an entity takes to catch up.
+     */
+    private void clientMarks() {
+        BossState s = getBossState();
+        if (!s.cutscene() || !inColiseum() || s == BossState.P2_HYPE) return;
+        Marks.Mark m = Marks.him(s, ticksInState());
+        if (m == null || Double.isNaN(m.y())) return;
+        Vec3 c = fightCenter(), at = m.from(c), was = position();
+        if (at.distanceToSqr(was) > 40 * 40) return;            // no word yet of where his coliseum is
+        setPos(at.x, at.y, at.z);
+        lerpSteps = 0;
+        float yaw = m.yaw();
+        boolean cut = new Vec3(xo, yo, zo).distanceToSqr(at) > 1.6 * 1.6;
+        if (cut) {
+            xo = xOld = at.x;
+            yo = yOld = at.y;
+            zo = zOld = at.z;
+            yRotO = yBodyRotO = yHeadRotO = yaw;
+        }
+        setYRot(yaw);
+        yBodyRot = yHeadRot = yaw;
+    }
+
+    /** Which of a walking scene's two loops plays: by his marks, or where he has none by whether he moves. */
+    private boolean walking(boolean moving) { return inColiseum() && Marks.length(getBossState()) + (getBossState() == BossState.P2_WAIT ? 1 : 0) > 0 ? Marks.moving(getBossState(), ticksInState()) : moving; }
 
     /** The coliseum's cutscenes are played on their marks, wherever the fight was when they began: he is moved along them. */
     private void onMarks(ServerLevel level) {
@@ -4172,7 +4201,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 2.5 ? 1.15 : 0.6 + d * 0.2);
         MariachiEntity singer = singer(level);
         if (d < 4 && singer != null) turnToward(singer.position(), 12F);
-        if (stateTicks % 7 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.0F, 1.2F);
+        if (stateTicks % 9 == 8) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.0F, 1.2F);
     }
 
     /**
@@ -4809,7 +4838,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         getNavigation().stop();
         getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 2.5 ? 1.05 : 0.45 + d * 0.24);
         if (singer != null && d < 5) turnToward(singer.position(), 8F);
-        if (stateTicks % 12 == 6) {
+        if (stateTicks % 9 == 5) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.6F, 0.55F);
             PaponNetwork.shake(level, position(), 40, 0.14F, 5);
             Fx.dust(level, position(), 0.6, 2);
@@ -4853,7 +4882,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 c = arena != null ? arena.centerVec() : position();
         Vec3 to = new Vec3(c.x, arena != null ? arena.floorY() : getY(), c.z);
         double d = horizontalDist(to);
-        double f = returnFrom <= 0.1 ? 1 : Mth.clamp(1 - d / returnFrom, 0, 1);
+        double f = staged() ? Mth.clamp(stateTicks / (double) Math.max(1, Marks.length(BossState.P3_RETURN)), 0, 1) : returnFrom <= 0.1 ? 1 : Mth.clamp(1 - d / returnFrom, 0, 1);
         lightsOut(level, (int) Math.floor(f * 0.8 * braziers.size()));
         entityData.set(DATA_NIGHT, (float) (f * 0.35));
         if (walked(d < 0.6 || stateTicks > 400)) {
@@ -4867,7 +4896,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         getNavigation().stop();
         getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 2 ? 1.0 : 0.4 + d * 0.3);
-        if (stateTicks % 12 == 6) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
+        if (stateTicks % 9 == 5) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
     }
 
     /** Puts braziers out in order round the bowl until {@code upTo} are out, each with a hiss and a puff of smoke. */
@@ -10045,7 +10074,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         getNavigation().stop();
         getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 3 ? 0.85 : 0.4 + d * 0.15);
         if (singer != null && d < 6) turnToward(singer.position(), 6F);
-        if (stateTicks % 14 == 7) level.playSound(null, getX(), getY(), getZ(), SoundEvents.SKELETON_STEP, SoundSource.HOSTILE, 1.4F, 0.6F);
+        if (stateTicks % 10 == 5) level.playSound(null, getX(), getY(), getZ(), SoundEvents.SKELETON_STEP, SoundSource.HOSTILE, 1.4F, 0.6F);
     }
 
     /** P4_HONOR: softly, to the band, a hand on his heart: one last song. The singer nods; they strike up Persona Ideal. */
@@ -14443,9 +14472,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P2_SCREAM -> A_P2_SCREAM;
             case P2_ARRIVE -> inColiseum() ? A_P2_ARRIVE_SKY : A_P2_ARRIVE;
             case P2_NOTICE -> A_P2_NOTICE;
-            case P2_MARCH -> event.isMoving() ? A_P2_MARCH : A_P2_WAIT;
+            case P2_MARCH -> walking(event.isMoving()) ? A_P2_MARCH : A_P2_WAIT;
             case P2_WAKE -> A_P2_WAKE;
-            case P2_WAIT -> event.isMoving() ? A_P2_MARCH : A_P2_WAIT;
+            case P2_WAIT -> walking(event.isMoving()) ? A_P2_MARCH : A_P2_WAIT;
             case P2_KICK -> A_P2_KICK;
             case P2_COUNT -> A_P2_COUNT;
             case P2_SHOWTIME -> A_P2_GROOVE;
@@ -14489,16 +14518,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P2_GRAVITY -> A_GRAVITY;
             case P3_KNOCKBACK -> A_P3_KNOCKBACK;
             case P3_GLARE -> A_P3_GLARE;
-            case P3_STALK -> event.isMoving() ? A_P3_STALK : A_P3_GLARE_HOLD;
+            case P3_STALK -> walking(event.isMoving()) ? A_P3_STALK : A_P3_GLARE_HOLD;
             case P3_SNATCH -> A_P3_SNATCH;
-            case P3_RETURN -> event.isMoving() ? A_P3_CARRY : A_P3_CARRY_HOLD;
+            case P3_RETURN -> walking(event.isMoving()) ? A_P3_CARRY : A_P3_CARRY_HOLD;
             case P3_BLACKOUT -> A_P3_BLACKOUT;
             case P3_SERENADE -> A_P3_SERENADE;
             case P3_VERDICT -> A_P3_VERDICT;
             case P3_TOSS -> A_P3_TOSS;
             case P3_DANCE -> A_P3_DANCE;
             case P3_FELT -> A_P3_FELT;
-            case P3_TO_CAR -> event.isMoving() ? A_P3_STALK : A_P3_GLARE_HOLD;
+            case P3_TO_CAR -> walking(event.isMoving()) ? A_P3_STALK : A_P3_GLARE_HOLD;
             case P3_CRUSH -> A_P3_CRUSH;
             case P3_SHOWCAR -> A_P3_SHOWCAR;
             case P3_GO -> A_P3_GO;

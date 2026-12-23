@@ -75,7 +75,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
         if (boss.getBossState().cutscene()) {
-            BodyGuard.arms(this::bone);
+            BodyGuard.arms(this::bone, boss, boss.tickCount + state.getPartialTick());
             BodyGuard.floor(this::bone);
         }
     }

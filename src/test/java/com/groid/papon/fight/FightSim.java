@@ -268,16 +268,22 @@ class FightSim implements SimScene {
                 ignis, sa, sb, smoke, dancers, open ? "" : s == P4_RAGE ? name.equals("storm") ? "2" : "3" : "arena");
     }
 
-    /** Where one of the band faces: out to the house, but in their goodbyes whoever speaks (PaponBossEntity.farewell). */
+    /** Where one of the band faces: out to the house, but in their goodbyes whoever speaks, and Gordo at his line (PaponBossEntity.tickP4Honor); eased from one to the next. */
     private static float turned(BossState s, float t, BandRole r, Vec3 at, int b) {
-        float out = Marks.toward(at.x, at.z, 0, 4);
+        float out = Marks.toward(at.x, at.z, 0, 4), yaw = out;
         if (s != P4_HONOR) return out;
-        int fa = beat("p4.farewell_a", 139), fb = beat("p4.farewell_b", 225), fc = beat("p4.farewell_c", 302);
-        if (t < fa || t >= fc + 12) return out;
-        boolean first = t < fb;
-        Vec3 violin = Coliseum.bandPlace(BandRole.VIOLIN_2.ordinal(), b), singer = Coliseum.bandPlace(0, b);
-        Vec3 to = r == BandRole.VIOLIN_2 ? singer : r == BandRole.SINGER ? violin : first ? violin : singer;
-        return Mth.rotLerp(Mth.clamp((t - (first ? fa : fb)) / 12, 0, 1), first ? out : at.equals(singer) || at.equals(violin) ? Marks.toward(at.x, at.z, to.x, to.z) : Marks.toward(at.x, at.z, violin.x, violin.z), t >= fc ? out : Marks.toward(at.x, at.z, to.x, to.z));
+        Vec3 violin = Coliseum.bandPlace(BandRole.VIOLIN_2.ordinal(), b), singer = Coliseum.bandPlace(0, b), gordo = Coliseum.bandPlace(BandRole.GUITARRON.ordinal(), b);
+        int fc = beat("p4.farewell_c", 302), late = r.ordinal() * 5 % 9;
+        Object[][] turns = {{beat("p4.farewell_a", 139), r == BandRole.VIOLIN_2 ? singer : violin}, {beat("p4.farewell_b", 225), r == BandRole.SINGER ? violin : singer}, {fc, null},
+                {beat("p4.gordo", 250) + 4, r == BandRole.GUITARRON ? null : gordo}, {beat("p4.gordo", 250) + 72, null}};
+        for (Object[] turn : turns) {
+            float u = t - (int) turn[0] - late;
+            if (u <= 0) break;
+            float to = turn[1] instanceof Vec3 v ? Marks.toward(at.x, at.z, v.x, v.z) : out, d = Mth.wrapDegrees(to - yaw);
+            float q = Mth.clamp(u / Math.max(10, Math.abs(d) / 5.5F), 0, 1);
+            yaw += d * q * q * (3 - 2 * q);
+        }
+        return yaw;
     }
 
     /** Ticks the serpents have been out as {@code t} of a later state comes. */
@@ -330,8 +336,7 @@ class FightSim implements SimScene {
     }
 
     static String clip(BossState s, float t) {
-        Marks.Mark a = Marks.him(s, t), b = Marks.him(s, t + 1);
-        boolean moving = a != null && !Double.isNaN(a.y()) && Math.hypot(b.x() - a.x(), b.z() - a.z()) > 0.02;
+        boolean moving = Marks.moving(s, t);
         String n = switch (s) {
             case P2_ARRIVE -> "p2_arrive_sky";
             case P2_SHOWTIME -> "p2_groove";
@@ -541,6 +546,14 @@ class FightSim implements SimScene {
         if (s.car() != null) out.add(new Solid.Body("car", s.car().pos(), s.car().yaw(), CaravanEntity.HALF_WIDTH, CaravanEntity.HALF_LENGTH, 0, 1.6));
         return out;
     }
+
+    private final HarshRules harsh = new HarshRules();
+
+    @Override
+    public void sample(com.groid.cine.sim.Critic c, com.groid.cine.sim.Sample s) { harsh.sample(s); }
+
+    @Override
+    public void check(com.groid.cine.sim.Critic c) { harsh.check(c, this); }
 
     // ------------------------------------------------------------------ run
 

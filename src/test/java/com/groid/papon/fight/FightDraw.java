@@ -367,14 +367,14 @@ final class FightDraw {
         GeoSim.Actor worn = f;
         Vec3 bandAt = st.band().isEmpty() ? null : st.bandMiddle();
         a.custom(m -> {
-            com.groid.papon.client.BodyGuard.before(a::bone);
+            com.groid.papon.client.BodyGuard.before(a::bone, !window);
             if (worn != null) wear(a, worn, w);
             if (!window) model.offline(a.getAnimationProcessor(), s, tick, form, prop(s, tick, form), s == P3_SERENADE ? (tick - beat("serenade.start", 4)) / 20.0 : Double.NaN);
             boolean apron = truck || scene.equals("salt") && (s == P2_KNEEL || s == P2_TALK);
             // the rage's third break has its own look, as in the fight (BossFace)
             BossFace.offline(a.getAnimationProcessor(), time, k, tick, line, said, s == P3_SERENADE ? (tick - beat("serenade.start", 4)) / 20.0 : Double.NaN, st.him().yaw(), st.face(), st.you().add(0, 1.6, 0),
                     bandAt, apron, lens);
-            com.groid.papon.client.BodyGuard.arms(a::bone);
+            com.groid.papon.client.BodyGuard.arms(a::bone, a, time);
             if (!window) com.groid.papon.client.BodyGuard.floor(a::bone);
         });
         a.pose(time);
@@ -530,7 +530,7 @@ final class FightDraw {
                         float open = mine ? 0.6F + 1.4F * Math.abs(Mth.sin(time * 1.3F)) : 0;
                         q.custom(m -> {
                             com.groid.papon.client.BodyGuard.before(q::bone);
-                            com.groid.papon.client.BodyGuard.arms(q::bone);
+                            com.groid.papon.client.BodyGuard.arms(q::bone, q, time);
                             com.groid.papon.client.BodyGuard.floor(q::bone);
                             if (open == 0) return;
                             GeoBone lip = q.bone("lip_low"), in = q.bone("mouth_in");
@@ -551,8 +551,8 @@ final class FightDraw {
                         else ask("girl " + i, girls[i], rising ? "rise" : "salsa_" + "abc".charAt(i % 3), rising ? up : up + 40);
                         GeoSim.Actor g = girls[i];
                         g.custom(m -> {
-                            com.groid.papon.client.BodyGuard.before(g::bone);
-                            com.groid.papon.client.BodyGuard.arms(g::bone);
+                            com.groid.papon.client.BodyGuard.before(g::bone, false);
+                            com.groid.papon.client.BodyGuard.arms(g::bone, g, time);
                         });
                         g.pose(time);
                     }
@@ -638,6 +638,10 @@ final class FightDraw {
                         st.band().forEach(b -> fl.add(sim.floor(b.pos())));
                         st.dancers().forEach(b -> fl.add(sim.floor(b.pos())));
                         o.add("floors", fl);
+                        // and the highest of it under any part of him: a stage's edge he stands in
+                        double most = -99, w = st.him().h() * 0.3;
+                        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) most = Math.max(most, sim.floor(st.him().pos().add(i * w, 0.6, j * w)));
+                        o.addProperty("step", most);
                     }
                     if (band && !BODIES) {
                         // the stands: forty fans' poses, dealt out over the seats

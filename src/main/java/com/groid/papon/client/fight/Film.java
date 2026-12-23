@@ -46,7 +46,7 @@ public final class Film {
     public Frame at(Stage.Reel r, float t) {
         Take k = on(t);
         if (k == null) return null;
-        Shot plain = k.fn.at(r, t);
+        Shot plain = k.fn.at(r.since(k.from), t);
         if (plain == null) return null;
         Vec3 sharp = k.focus != null ? k.focus.at(r.at(t)) : plain.lookAt();
         Shot s = shot(k, r, t);
@@ -70,7 +70,7 @@ public final class Film {
 
     /** {@code k}'s camera as it is operated (its sway and its punches; the jolts and the whips are laid over it): what the simulator's critic films. */
     public Shot shot(Take k, Stage.Reel r, float t) {
-        Shot s = k.fn.at(r, t);
+        Shot s = k.fn.at(r.since(k.from), t);
         if (k.hand > 0) s = Cam.drift(s, k.hand, t);
         for (Take.Hit h : k.punches) s = Cam.punch(s, t, h.at(), h.strength());
         return s;

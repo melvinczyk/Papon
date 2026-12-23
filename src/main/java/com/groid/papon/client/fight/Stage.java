@@ -51,6 +51,7 @@ public record Stage(String key, float t, Body him, Vec3 face, Vec3 handR, Vec3 h
         if (k >= 1) return o;
         // a cut in the world (the coliseum swapped in the flash) is a cut: nobody slides through it
         if (!band.isEmpty() && band.size() == o.band.size() && band.get(0).pos.distanceToSqr(o.band.get(0).pos) > 25) return this;
+        if (Math.abs(o.t - t) < 1.5F && him.pos.distanceToSqr(o.him.pos) > 1.6 * 1.6) return this;         // nor him, put farther along his walk behind a cut (boss/Marks.steps)
         return new Stage(key, Mth.lerp(k, t, o.t), him.lerp(o.him, k), face.lerp(o.face, k), handR.lerp(o.handR, k), handL.lerp(o.handL, k), scar.lerp(o.scar, k),
                 bodies(band, o.band, k), Mth.rotLerp(k, stageYaw, o.stageYaw), you.lerp(o.you, k), Mth.rotLerp(k, youYaw, o.youYaw), centre.lerp(o.centre, k), a, b,
                 moon.lerp(o.moon, k), throne, car == null || o.car == null ? o.car : car.lerp(o.car, k), v(guitar, o.guitar, k), v(ignis, o.ignis, k),
@@ -69,6 +70,16 @@ public record Stage(String key, float t, Body him, Vec3 face, Vec3 handR, Vec3 h
     /** The stages of one state over its time (a time before the first or after the last is held). */
     public interface Reel {
         Stage at(float t);
+
+        /** As a take that begins at {@code from} sees it: from before then (its camera's spring coming to rest), not if he was somewhere else altogether. */
+        default Reel since(float from) {
+            return u -> {
+                Stage s = at(u);
+                if (u >= from) return s;
+                Stage f = at(from);
+                return s.him.pos.distanceTo(f.him.pos) > 1.2 + (from - u) * 0.9 ? f : s;
+            };
+        }
 
         static Reel of(List<Stage> l) {
             return t -> {

@@ -70,10 +70,20 @@ public final class BodyGuard {
     }
 
     /** The bones as the animations left them: before anything reads or adds to them this frame. */
-    public static void before(Function<String, ? extends CoreGeoBone> rig) {
+    public static void before(Function<String, ? extends CoreGeoBone> rig) { before(rig, true); }
+
+    /**
+     * {@code stretches}: whether this rig's clips key its sleeves' lengths and its hands' places. What no clip keys is put to rest here: GeckoLib eases an unkeyed
+     * channel back over some ticks from whatever it last saw there (ours), and the next correction went on top of the last.
+     */
+    public static void before(Function<String, ? extends CoreGeoBone> rig, boolean stretches) {
         for (String n : new String[]{"arm_r", "arm_l", "arm_r_mesh", "arm_l_mesh", "fore_r", "fore_l", "hand_r", "hand_l", "root"}) {
             CoreGeoBone b = rig.apply(n);
-            if (b != null) fresh(b);
+            if (b == null) continue;
+            fresh(b);
+            if (n.length() == 5 && n.startsWith("arm")) b.updatePosition(0, 0, 0);
+            else if (!stretches && n.endsWith("mesh")) b.updateScale(1, 1, 1);
+            else if (!stretches && n.startsWith("hand")) b.updatePosition(0, 0, 0);
         }
     }
 
@@ -204,23 +214,66 @@ public final class BodyGuard {
         }
     }
 
-    private static void arm(Function<String, ? extends CoreGeoBone> rig, String s) {
+    /**
+     * What was done to somebody's two arms as he was last drawn: the next is eased from it. Two ways round him can be as good as each other, and an arm that
+     * changed its mind between two ticks was a jump worse than the one put right.
+     */
+    private static final class Held {
+        float time = Float.NEGATIVE_INFINITY;
+        final org.joml.Quaternionf[] turn = {new org.joml.Quaternionf(), new org.joml.Quaternionf()};
+        final float[] dz = new float[2], k = {1, 1}, way = new float[2];
+        final int[] out = new int[2];
+    }
+
+    private static final Map<Object, Held> HELD = new WeakHashMap<>();
+    /** The fastest an arm is moved aside, radians a tick: only a change of mind (the other way round him) is ever slowed by it. */
+    private static final float QUICK = 0.6F;
+
+    /** The way out found, taken as far as {@code dt} ticks allow. */
+    private static void ease(Arm q, Held h, int i, float dt, boolean clear) {
+        var want = clear ? new org.joml.Quaternionf() : new org.joml.Quaternionf().setFromNormalized(new Matrix3f(q.rb).mul(new Matrix3f(q.ra).transpose()));
+        float dz = clear ? 0 : q.at.z - q.joint.z, k = clear ? 1 : q.k;
+        if (dt >= 0 && dt < 6) {
+            float off = 2 * (float) Math.acos(Math.min(1, Math.abs(h.turn[i].dot(want)))), u = off <= QUICK * dt ? 1 : QUICK * dt / off;
+            want = new org.joml.Quaternionf(h.turn[i]).slerp(want, u);
+            dz = h.dz[i] + Mth.clamp(dz - h.dz[i], -4 * dt, 4 * dt);
+            k = h.k[i] + Mth.clamp(k - h.k[i], -0.25F * dt, 0.25F * dt);
+        }
+        h.turn[i].set(want);
+        h.dz[i] = dz;
+        h.k[i] = k;
+        if (Math.abs(want.w) > 0.99999F && Math.abs(dz) < 0.01F && Math.abs(k - 1) < 0.002F) return;
+        q.rb = want.get(new Matrix3f()).mul(q.ra);
+        q.at = new Vector3f(q.joint).add(0, 0, dz);
+        q.k = k;
+        q.put();
+    }
+
+    private static void arm(Function<String, ? extends CoreGeoBone> rig, String s, Held h, float dt) {
+        int side = s.equals("r") ? 0 : 1;
         CoreGeoBone body = rig.apply("body");
         if (body == null || rig.apply("arm_" + s) == null) return;
         Arm q = new Arm(rig, s);
         if (Math.min(q.a[7], q.m[7]) < 0.2F) return;
         Matrix4f into = local(body, read(body)).invert();
         Vector3f no = new Vector3f();
-        if (q.tried(into, 0, no, 0) <= TOUCH) return;
+        if (q.tried(into, 0, no, 0) <= TOUCH) {
+            ease(q, h, side, dt, true);
+            return;
+        }
         // toward the hand: to his front for one in front of him
         Vector3f fist = into.transformPosition(new Vector3f(q.end));
-        float way = fist.z <= 2 ? -1 : 1, lo = 0, hi = SLIDE, best = q.tried(into, way * SLIDE, no, 0), at = SLIDE;
+        // (and the way it went before, unless it is well past him by now)
+        float way = fist.z <= 2 ? -1 : 1;
+        if (dt >= 0 && dt < 6 && h.way[side] != 0 && fist.z > -4 && fist.z < 7) way = h.way[side];
+        h.way[side] = way;
+        float lo = 0, hi = SLIDE, best = q.tried(into, way * SLIDE, no, 0), at = SLIDE;
         for (int i = 1; i <= 8; i++) {
             float d = q.tried(into, way * SLIDE * i / 8, no, 0);
-            if (d <= TOUCH || d < best - 0.05F) {
+            if (d <= TOUCH) {               // (short of that, all the way along: a little here and a lot there was a jump between two ticks)
                 best = d;
                 at = SLIDE * i / 8;
-                if (d <= TOUCH) break;
+                break;
             }
         }
         if (best <= TOUCH) {
@@ -232,38 +285,52 @@ public final class BodyGuard {
                 else lo = mid;
             }
             q.tried(into, way * hi, no, 0);
-            q.put();
+            ease(q, h, side, dt, false);
             return;
         }
         // the hand is in him, or against him: straight out of the side of him it is nearest, no farther than clears it
         // (one across him to the far side: out in front of him, never on through)
         float nx = Mth.clamp(fist.x * q.side / 8, 0, 1.6F), nz = Mth.clamp(fist.z / 8, -1.6F, 1.6F);
-        Vector3f out = new Vector3f((nx * nx * nx + 0.05F) * q.side, fist.y > 23 ? 0.5F : 0, nz * nz * nz * 1.6F + way * 0.12F).normalize();
-        lo = 0;
-        hi = PUSH;
-        // the first way far enough round that is clear (a way right through him and out again is none)
-        for (int i = 1; i <= 10; i++) {
-            float w = PUSH * i / 10, d = q.tried(into, way * at, out, w);
-            if (d < best - 0.05F) {
+        Vector3f[] ways = {new Vector3f((nx * nx * nx + 0.05F) * q.side, fist.y > 23 ? 0.5F : 0, nz * nz * nz * 1.6F + way * 0.12F).normalize(),
+                new Vector3f(q.side, 0, 0.35F * way).normalize(), new Vector3f(0.45F * q.side, 0, way).normalize(), new Vector3f(0.8F * q.side, 0.6F, 0.2F * way).normalize()};
+        // the first way far enough round that is clear (a way right through him and out again is none); the one it took before, unless another is far shorter
+        float least = Float.MAX_VALUE;
+        int took = 0;
+        for (int n = 0; n < ways.length; n++) {
+            float d = 99, w = 0;
+            for (int i = 1; i <= 10 && d > TOUCH; i++) {
+                float e = q.tried(into, way * at, ways[n], PUSH * i / 10);
+                if (e < d - 0.05F) {
+                    d = e;
+                    w = PUSH * i / 10;
+                }
+            }
+            float cost = w + Math.max(0, d - TOUCH) * 3 + (n == h.out[side] ? 0 : 0.5F);
+            if (cost < least) {
+                least = cost;
                 best = d;
                 hi = w;
+                took = n;
             }
-            if (d <= TOUCH) break;
         }
+        h.out[side] = took;
         lo = Math.max(0, hi - PUSH / 10);
         if (best <= TOUCH) for (int i = 0; i < 6; i++) {
             float mid = (lo + hi) / 2;
-            if (q.tried(into, way * at, out, mid) <= TOUCH) hi = mid;
+            if (q.tried(into, way * at, ways[took], mid) <= TOUCH) hi = mid;
             else lo = mid;
         }
-        q.tried(into, way * at, out, hi);
-        q.put();
+        q.tried(into, way * at, ways[took], hi);
+        ease(q, h, side, dt, false);
     }
 
-    /** Both arms out of him. */
-    public static void arms(Function<String, ? extends CoreGeoBone> rig) {
-        arm(rig, "r");
-        arm(rig, "l");
+    /** Both arms out of him. {@code who} (drawn with bones he shares with others) at {@code time}, in ticks. */
+    public static void arms(Function<String, ? extends CoreGeoBone> rig, Object who, float time) {
+        Held h = HELD.computeIfAbsent(who, w -> new Held());
+        float dt = time - h.time;
+        h.time = time;
+        arm(rig, "r", h, dt);
+        arm(rig, "l", h, dt);
     }
 
     /** Knees, seat and the bottom of him on the floor he stands on, never through it: he is lifted by as much as he would sink. */

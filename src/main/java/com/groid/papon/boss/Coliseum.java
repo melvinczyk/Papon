@@ -778,18 +778,18 @@ public final class Coliseum {
     public static Vec3 bandPlace(int i, int b) {
         double[][] spots = {
                 {0, 1, 5.6},      // the singer, front and centre, at his microphone
-                {-5.6, 2, 1.4},   // trumpets on the riser, stage right
-                {-3.4, 2, 1.0},
-                {-1.2, 2, 1.0},
-                {-6.6, 1, 3.4},   // violins
-                {-5.0, 1, 4.6},
-                {-3.3, 1, 3.8},
-                {3.4, 1, 3.8},    // guitar
-                {5.0, 1, 4.6},    // vihuela
-                {6.8, 1, 3.3},    // guitarron
-                {1.2, 2, 1.0},    // the coro on the riser, stage left
-                {3.4, 2, 1.0},
-                {5.6, 2, 1.4},
+                {-6.5, 2, 1.4},   // trumpets on the riser, stage right
+                {-4.0, 2, 1.0},
+                {-1.4, 2, 1.0},
+                {-7.6, 1, 3.3},   // violins
+                {-5.1, 1, 4.4},
+                {-2.7, 1, 3.8},
+                {2.7, 1, 3.8},    // guitar
+                {5.1, 1, 4.4},    // vihuela
+                {7.8, 1, 3.2},    // guitarron
+                {1.4, 2, 1.0},    // the coro on the riser, stage left
+                {4.0, 2, 1.0},
+                {6.5, 2, 1.4},
         };
         double[] s = spots[Mth.clamp(i, 0, spots.length - 1)];
         return new Vec3(s[0], s[1], -b + s[2]);

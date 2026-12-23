@@ -394,14 +394,14 @@ def count():
     env = voice['env']
     D = round(len(env) / rate, 2)       # the downbeat (the envelope runs from the count's start to it)
     a = state(M('count', D, 'hold'), True, True, shades=True)
-    up = [-172, 0, -10]
-    keys = [(0, [-30, 26, -10]), (0.5, [-40, 20, -12]), (1.1, up, 'easeOutBack'), (1.7, [-178, 0, -8])]
+    up = [-172, 0, 9]
+    keys = [(0, [-30, 26, -10]), (0.5, [-40, 20, -12]), (1.1, up, 'easeInOutSine'), (1.7, [-178, 0, 8])]
     for i, c in enumerate(words):
         last = i == len(words) - 1
-        keys += [(round(c - 0.1, 2), [-178, 0, -8], 'easeOutQuad'), (round(c, 2), [-132 if not last else -158, 0, -16], 'easeOutBack'),
-                 (round(c + 0.16, 2), [-160 if not last else -176, 0, -10])]
+        keys += [(round(c - 0.1, 2), [-176, 0, 8], 'easeOutQuad'), (round(c, 2), [-140 if not last else -160, 0, 4], 'easeOutQuad'),
+                 (round(c + 0.16, 2), [-160 if not last else -176, 0, 8])]
     # "cuatro" held up high while it rings, then down onto the requinto for the downbeat
-    keys += [(round(D - 0.5, 2), [-166, 0, -10]), (round(D - 0.28, 2), [-150, 0, -12]),
+    keys += [(round(D - 0.5, 2), [-166, 0, 8]), (round(D - 0.28, 2), [-150, 0, 2]),
              (round(D - 0.14, 2), REQ['low']['rot'], 'easeInOutSine'), (D, REQ['low']['rot'])]
     a.rot('arm_l', keys, 'lin')
     stretch(a, 'arm_l', [(0, 1.2), (1.1, 1.45), (round(D - 0.28, 2), 1.45), (round(D - 0.14, 2), REQ['low']['k'])])
@@ -743,8 +743,8 @@ def shocked(name, hands):
     a.scale('body', [(0, [1, 1, 1]), (1.2, [1.015, 1.02, 1.015]), (L, [1, 1, 1])])
     if hands:
         # the heels of his hands to his temples, fingers up under the brim
-        a.rot('arm_r', [(0, [-156, -30, 30]), (1.2, [-154, -32, 32]), (L, [-156, -30, 30])])
-        a.rot('arm_l', [(0, [-156, 30, -30]), (1.2, [-154, 32, -32]), (L, [-156, 30, -30])])
+        a.rot('arm_r', [(0, [-136, 0, 4]), (1.2, [-133, 0, 6]), (L, [-136, 0, 4])])
+        a.rot('arm_l', [(0, [-136, 0, -4]), (1.2, [-133, 0, -6]), (L, [-136, 0, -4])])
         stretch(a, 'arm_r', [(0, 1.5)])
         stretch(a, 'arm_l', [(0, 1.5)])
     else:

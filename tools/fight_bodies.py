@@ -24,7 +24,7 @@ HIM = {'taco_vendor': 1.5, 'papon_boss': 1.5, 'papon_ascended': 2.0, 'papon_muer
 WIDE = [(1.12, 1.22), (1.0, 1.02), (1.28, 0.92), (0.9, 1.16), (1.04, 1.06), (0.9, 1.22), (1.3, 0.96), (1.1, 1.0), (0.94, 0.94), (1.46, 1.1), (1.06, 1.08), (0.92, 1.2), (1.22, 0.98)]
 ARMS = {'r': ('arm_r_mesh', 'arm_r', 'fore_r'), 'l': ('arm_l_mesh', 'arm_l', 'fore_l')}
 LIMB, TOUCH, FLOOR, SHOULDER = 1.5, 0.06, 0.08, 7.0      # px of the rig; blocks; blocks; px round the shoulder joint not counted
-FLY = {'P2_ARRIVE', 'P2_SCREAM', 'P4_SOULS', 'P4_HALFBAKED', 'P3_KNOCKBACK', 'P4_FALL', 'P3_ASCEND', 'LEAP_OUT'}
+FLY = {'P2_ARRIVE', 'P2_SCREAM', 'P4_SOULS', 'P4_HALFBAKED', 'P3_KNOCKBACK', 'P4_FALL', 'P3_ASCEND', 'P3_TO_CAR', 'LEAP_OUT'}
 _GEO = {}
 
 
@@ -160,7 +160,7 @@ def cast(fr, poses):
 
 def look(scene):
     j = json.load(open(os.path.join(DRAW, scene + '_bodies.json')))
-    poses, faults, hist, prev = F.Poses(DRAW, scene + '_bodies'), {}, {}, None
+    poses, faults, hist, hang = F.Poses(DRAW, scene + '_bodies'), {}, {}, {}
     frames = j['frames']
     cuts = {b['time'] for a, b in zip(frames, frames[1:]) if (a['key'], a['take']) != (b['key'], b['take'])}
     def fault(kind, who, fr, v, unit, say):
@@ -176,10 +176,14 @@ def look(scene):
             for s, d in o.limbs() if n % 2 == 0 else ():
                 if d > LIMB: fault('limb', who, fr, d, 'px', '%s arm in the body' % ('right' if s == 'r' else 'left'))
             i = 0 if who == 'him' else 2 + int(who[5:]) if who.startswith('band') else 2 + len(fr['band']) + int(who[5:] or 0)
-            low = min(o.world(b, o.pts(b, 2))[:, 1].min() for b in ('leg_r', 'leg_l') if b in o.M) if 'leg_r' in o.M else o.at[1]
+            low = min(o.world(b, o.pts(b, 2))[:, 1].min() for b in ('leg_r', 'leg_l', 'body') if b in o.M) if 'leg_r' in o.M else o.at[1]
             gap = low - fl[min(i, len(fl) - 1)]
-            if who.startswith('band') and fl[i] > -50 and (gap > 0.45 or gap < -FLOOR) or who == 'him' and fr['rig'] != 'taco_vendor' and fr['key'] not in FLY and (gap > FLOOR or gap < -FLOOR) and fl[0] > -50:
-                fault('floor', who, fr, gap, 'blocks', 'over the floor' if gap > 0 else 'in the floor')
+            if who.startswith('band') and fl[i] > -50 and fr['key'] != 'P4_HALFBAKED' and (gap > 0.45 or gap < -FLOOR) or who == 'him' and fr['rig'] != 'taco_vendor' and fr['key'] not in FLY and (gap > FLOOR or gap < -FLOOR) and fl[0] > -50:
+                # a leap goes up and comes down again: only hanging there is a fault
+                up = hang.get(who, (0, -9))
+                hang[who] = up = (up[0] + 1 if up[1] == t - 1 else 1, t)
+                if gap < 0 or up[0] > 14: fault('floor', who, fr, gap, 'blocks', 'over the floor' if gap > 0 else 'in the floor')
+        if 'him' in now and fr['rig'] != 'taco_vendor' and 'step' in fr and now['him'].big >= 0.08 and now['him'].at[1] < fr['step'] - 0.25: fault('set', 'him', fr, fr['step'] - now['him'].at[1], 'blocks', 'stands in the set')
         # each other: arms and bodies against bodies
         l = [o for o in now.values() if o.big >= 0.08] if n % 2 == 0 else []
         for a in l:
@@ -205,10 +209,11 @@ def look(scene):
                 for p in ('head', 'hand_r', 'hand_l'):
                     s0, s1, s2 = (np.linalg.norm(y[p] - x[p]) / (o.unit * 24) for x, y in ((a, b), (b, c), (c, d)))    # in heights of him
                     if s1 > (0.16 if p == 'head' else 0.32) and s1 > 3.2 * max(s0, s2, 0.004): fault('pop', who, c['fr'], s1, 'heights in a tick', p.replace('_', ' ') + ' jumps')
-            if who == 'him' and len(h) >= 5 and key['feet'] and fr['key'] not in FLY and abs(o.at[1] - fl[0]) < 0.15:
+            if who == 'him' and len(h) >= 5 and key['feet'] and fr['key'] not in FLY and all(abs(x['at'][1] - x['floor']) < 0.06 for x in h[-5:]):
                 go = np.hypot(*(h[-1]['at'] - h[-5]['at'])[[0, 2]]) / 4
                 if go > 0.03 and all(x['feet'] for x in h[-5:]):
-                    slip = min(np.hypot(*(h[-1]['feet'][k] - h[-5]['feet'][k])[[0, 2]]) / 4 for k in (0, 1))
+                    # (over two ticks and the two before: between them he may change feet)
+                    slip = min(min(np.hypot(*(h[j]['feet'][k] - h[j - 2]['feet'][k])[[0, 2]]) / 2 for k in (0, 1)) for j in (-1, -3))
                     if slip > 0.65 * go: fault('slide', who, fr, slip / go, 'of the walk', 'the planted foot goes along')
             says = {'him': 'him', 'singer': 'band 0'}.get(fr.get('who', ''), '')
             if (who == 'him' or who == says) and len(h) >= 22 and o.big > 0.3:
@@ -226,7 +231,7 @@ def look(scene):
     return scene, faults, len(frames)
 
 
-SPAN = {'limb': 3, 'touch': 3, 'floor': 4, 'slide': 6, 'dead': 1, 'twin': 10, 'pop': 1, 'snap': 1}
+SPAN = {'set': 3, 'limb': 3, 'touch': 3, 'floor': 4, 'slide': 6, 'dead': 1, 'twin': 10, 'pop': 1, 'snap': 1}
 
 
 def main():

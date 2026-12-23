@@ -117,6 +117,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** Someone he turns to look at for a while (the farewell before the last song), or null: his place's way. */
     @Nullable private Vec3 turnAt;
     private int lookTicks, lookDelay;
+    private float turning;
 
     /** Turns to look at {@code at} for {@code ticks} ({@code delay} ticks from now), then back to the front. Null: back now. */
     public void turnTo(@Nullable Vec3 at, int ticks, int delay) {
@@ -367,7 +368,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             lookTicks--;
             want = (float) (Mth.atan2(turnAt.z - getZ(), turnAt.x - getX()) * Mth.RAD_TO_DEG) - 90F;
         }
-        float yaw = Mth.approachDegrees(getYRot(), want, 9F);
+        // into the turn and out of it, never at one speed
+        turning = Math.min(turning + 1.4F, Math.min(9F, 0.8F + Mth.degreesDifferenceAbs(getYRot(), want) * 0.2F));
+        float yaw = Mth.approachDegrees(getYRot(), want, turning);
+        if (yaw == want) turning = 0;
         setYRot(yaw);
         yBodyRot = yaw;
         setYHeadRot(yaw);

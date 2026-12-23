@@ -44,9 +44,9 @@ public class CrowdModel<T extends TacoNpc> extends GeoModel<T> {
     @Override
     public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> state) {
         if (animatable instanceof com.groid.papon.entity.npc.TacoVendorEntity v) {
-            BodyGuard.before(getAnimationProcessor()::getBone);
+            BodyGuard.before(getAnimationProcessor()::getBone, false);
             BossFace.vendor(getAnimationProcessor(), v, state.getPartialTick());
-            BodyGuard.arms(getAnimationProcessor()::getBone);
+            BodyGuard.arms(getAnimationProcessor()::getBone, v, v.tickCount + state.getPartialTick());
         }
         face(animatable, state.getPartialTick());
         if (!turnsHead) return;
