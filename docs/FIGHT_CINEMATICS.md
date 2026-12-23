@@ -56,6 +56,7 @@ Sizes are measured, not hoped for. For him the critic's fill is `2.46 / tall`:
 - Shake is a jolt of 3-8 ticks on an impact, never a state. The pictures are 1.22 wider than asked for the black bars (`Lens.ROOM`).
 - Details with no face in them are INSERTs without `show`.
 - A night scene still needs faces: `.lit(k)` takes that much of the night off everything for one take (`NightLight.fill`; the sky stays black).
+- `.clear(k)` takes that much of the fog off for the take (`NightLight.clear`): the mist is thick enough to hide the stands, so any shot *about* something in it needs it.
 - `BossFace` also moves the rest of him: breath, weight from foot to foot, and arms on the stressed words (`hands(state)`: a showman's in phase two,
   hardly any as the guardian, none while he holds something).
 

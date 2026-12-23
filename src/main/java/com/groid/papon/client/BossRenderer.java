@@ -132,7 +132,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         if (s == BossState.P3_DANCE) {
             float drop = com.groid.papon.boss.VoiceLines.beat("dance.drop", 42);
             if (t < drop) return 0;
-            return (t < drop + 20 ? 0.7F - (t - drop) / 20F * 0.42F : 0.28F) * pulse;
+            return (t < drop + 20 ? 0.6F - (t - drop) / 20F * 0.46F : 0.14F) * pulse;
         }
         // phase four: the souls' green light gathering in him, flaring through the transformation, burning on after
         if (s == BossState.P4_SOULS) return 0.34F * boss.glow() * pulse;              // (his face is seen through it)

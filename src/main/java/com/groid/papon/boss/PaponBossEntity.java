@@ -910,7 +910,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         VoiceLines.Line v = VoiceLines.line(line);
         // in the fight a line waits for the last one to finish and settle (the cutscenes are timed by hand)
         BossState st = getBossState();
-        boolean scripted = st.cutscene() || st.intro() || st == BossState.DEATH || st == BossState.PHASE;
+        // his stage breaks are scenes: their one line is always said, and nothing else over it
+        boolean breaking = st == BossState.P4_RAGE;
+        if (breaking && !line.startsWith("p4_stage")) return;
+        boolean scripted = breaking || st.cutscene() || st.intro() || st == BossState.DEATH || st == BossState.PHASE;
         // in a QTE he talks to you as it goes: a line only has to wait for the last to finish, not to settle
         boolean qte = st.qte() || st == BossState.P3_DUEL;
         if (!scripted && tickCount < (qte ? voiceEnd : voiceFree)) return;
@@ -10068,7 +10071,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         MariachiEntity violin = member(level, BandRole.VIOLIN_1), trumpet = member(level, BandRole.TRUMPET_1);
         if (t == fa && violin != null) farewell(level, violin, singer, "p4_honor_a", fb - fa);
         if (t == fb && singer != null) farewell(level, singer, violin, "p4_honor_b", fc - fb);
-        if (t == fc && trumpet != null) farewell(level, trumpet, null, "p4_honor_c", nod - fc);
+        if (t == fc && trumpet != null) {
+            // for all of them, and all of them out to the house with it
+            trumpet.blurt("p4_honor_c", Math.max(30, nod - fc - 6));
+            for (MariachiEntity m : band(level)) m.turnTo(null, 0, random.nextInt(8));
+        }
         if (t == nod) for (MariachiEntity m : band(level)) m.turnTo(null, 0, random.nextInt(8));
         if (t == nod && singer != null) singer.blurt("p4_listo", 40);
         if (t == beat("p4.song", 128)) {
@@ -11423,6 +11430,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         flyTo(new Vec3(Mth.lerp(0.35, getX(), c.x), floor + 10, Mth.lerp(0.35, getZ(), c.z)), 0.6);
         if (target != null) turnToward(target.position(), 6F);
         if (t == 1) {
+            entityData.set(DATA_P4PROP, 0);                  // his hands are for his head: the hammer goes (IDLE gives it back)
+            discardFoils(level);
             cine(level, ModSounds.CINE_SWELL.get(), position(), st >= 3 ? 0.6F : 0.75F);
             crowdReact(level, CrowdMood.GASP, 60);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 4.0F, 0.4F);
@@ -11451,7 +11460,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Fx.shock(level, new Vec3(getX(), floor, getZ()), 26F, st >= 3 ? 0xFF3A3A : JADE);
             for (int i = 0; i < 24; i++) {
                 double a = i * Math.PI / 12;
-                Fx.jet(level, position().add(0, getBbHeight() * 0.6, 0), new Vec3(Math.cos(a) * 0.9, 0.2, Math.sin(a) * 0.9), 3F, i % 2 == 0 ? JADE : 0xFF8A1E);
+                Fx.jet(level, position().add(0, getBbHeight() * 0.6, 0), new Vec3(Math.cos(a) * 0.9, 0.2, Math.sin(a) * 0.9), 1.5F, i % 2 == 0 ? JADE : 0xFF8A1E);
             }
             crowdReact(level, CrowdMood.ROAR, 50);
             for (int k = 0; k < 2; k++) {

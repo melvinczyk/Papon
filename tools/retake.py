@@ -47,7 +47,7 @@ SCENES = {
            'roll p4b', 'until P4_GOODTIME 5000', 'until END 600', 'cut'],
     # after p4, the fight on: his two breaks, and his end
     'rage': STAGE(2) + ['roll storm', 'cmd papon bossstate P4_RAGE', 'until P4_RAGE 60', 'until END 400', 'cut']
-          + STAGE(3) + ['roll end', 'cmd papon bossstate P4_RAGE', 'until P4_RAGE 60', 'until END 400', 'cut', 'cmd papon bossstate IDLE'],
+          + ['cmd papon bossstate IDLE', 'wait 10', 'roll end', 'cmd papon bossstate P4_JUICIO', 'until P4_RAGE 60', 'until END 400', 'cut', 'cmd papon bossstate IDLE'],
     'death': ['roll death', 'cmd kill @e[type=papon:papon_boss]', 'until DEATH 60', 'until END 700', 'cut'],
 }
 
