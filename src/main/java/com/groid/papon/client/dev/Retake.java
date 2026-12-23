@@ -140,7 +140,7 @@ public final class Retake {
                 case "clear" -> {
                     // (a boss killed would have his end played: this takes the last run's away without it)
                     var server = mc.getSingleplayerServer();
-                    if (server != null) server.execute(() -> { for (var l : server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof com.groid.papon.boss.PaponBossEntity) e.discard(); });
+                    if (server != null) server.execute(() -> { for (var l : server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof com.groid.papon.boss.PaponBossEntity || e instanceof com.groid.papon.entity.WanderingPaponEntity || e != null && e.getClass().getName().startsWith("com.groid.papon.entity.npc.")) e.discard(); });
                     wait = 5;
                     return;
                 }

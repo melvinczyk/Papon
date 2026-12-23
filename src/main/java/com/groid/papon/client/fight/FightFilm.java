@@ -129,10 +129,10 @@ public final class FightFilm {
                 return s;
             }
         }
-        TacoVendorEntity v = near(mc, TacoVendorEntity.class, me, VENDOR_RANGE).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(me))).orElse(null);
+        // the one with a scene on, not the nearest: another truck may stand by
+        TacoVendorEntity v = near(mc, TacoVendorEntity.class, me, VENDOR_RANGE).stream().filter(e -> FightTakes.KEYS.contains("V_" + e.getVendorState().name())).min(Comparator.comparingDouble(e -> e.distanceToSqr(me))).orElse(null);
         if (v == null) return null;
         String k = "V_" + v.getVendorState().name();
-        if (!FightTakes.KEYS.contains(k)) return null;
         subject = v;
         Stage.Body him = new Stage.Body(-1, v.position(), v.getYRot(), v.getBbHeight());
         Vec3 face = com.groid.papon.client.VendorRenderer.facePos(v);

@@ -37,7 +37,7 @@ ARENA = ground(-2585, -2375) + BOSS + ['wait 60', 'cmd papon bossstate IDLE', 'w
 SCENES = {
     'lots': lot(-2585, -2305) + lot(-2585, -2375),   # once: two level clearings in the plains
     # the truck's window: the vendor found out, unmasked, out of the window and into the fight
-    'truck': ground(-2585, -2305) + ['cmd papon escort true', 'cmd execute rotated 0 0 run papon tacoline', 'wait 60', 'cmd papon fraud', 'roll truck', 'until V_EXPOSED 900', 'until ROAR 900', 'wait 60', 'cut'],
+    'truck': ground(-2585, -2305) + ['cmd papon escort true', 'cmd execute rotated 0 0 run papon tacoline', 'wait 60', 'cmd papon fraud', 'roll truck', 'until V_INSPECTING 2400', 'until V_EXPOSED 900', 'until ROAR 900', 'wait 60', 'cut'],
     'intro': ground(-2585, -2375) + ['roll intro'] + BOSS + ['until ROAR 600', 'wait 60', 'cut'],
     'p2': ARENA + ['roll p2', 'cmd papon bossstate P2_KNEEL', 'until P2_HYPE 4000', 'until END 900', 'cut'],
     'p3': ['roll p3', 'cmd papon bossstate P3_KNOCKBACK', 'until P3_DANCE 5000', 'until END 600', 'cut'],
