@@ -1,7 +1,5 @@
 package com.groid.papon.client.dev;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import com.groid.papon.PaponMod;
 import com.groid.papon.client.fight.FightFilm;
 import com.groid.papon.client.fight.Film;
@@ -25,7 +23,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,22 +37,19 @@ import java.util.function.Function;
  * run/retake/ask.txt (a line each: {@code cmd <command>}, {@code wait <ticks>}, {@code until <KEY> [timeout]}, {@code roll <name>},
  * {@code cut}, {@code shot <name>}, {@code reload} (the takes, newly compiled into build/takes, without a restart), {@code quit}) and writes
  * run/retake/done.txt when they are carried out. Rolling, every take is photographed near its start, its middle and its end
- * (run/retake/&lt;name&gt;/&lt;n&gt;_&lt;KEY&gt;_&lt;take&gt;_&lt;1..3&gt;.png) and every tick of the scene and of the camera noted down (trace.jsonl), what the
- * engine's simulator films the takes over (src/test: FightSim).
+ * (run/retake/&lt;name&gt;/&lt;n&gt;_&lt;KEY&gt;_&lt;take&gt;_&lt;1..3&gt;.png). The simulator films the same takes without the game (src/test: FightSim).
  */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class Retake {
     private static final String BOOK = System.getProperty("papon.retake", "");
     private static final boolean ON = !BOOK.isEmpty();
-    private static final Gson GSON = new Gson();
     private static final float[] AT = {0.12F, 0.52F, 0.93F};
 
     private static final Deque<String> orders = new ArrayDeque<>();
     private static int wait, idle, ticks, n, snapped;
     private static String until = "", rolling = "", what = "";
-    private static PrintWriter trace;
     private static String asked;
-    private static boolean opened;
+    private static boolean opened, hidden;
 
     private Retake() {}
 
@@ -65,6 +59,11 @@ public final class Retake {
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (!ON || event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        // out of the way: the pictures come from the render target, not the window
+        if (!hidden && !Boolean.getBoolean("papon.retake.window")) {
+            hidden = true;
+            org.lwjgl.glfw.GLFW.glfwHideWindow(mc.getWindow().getWindow());
+        }
         if (mc.level == null || mc.player == null) {
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;
@@ -78,7 +77,6 @@ public final class Retake {
         }
         if (mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen) mc.player.respawn();
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
-        if (trace != null) record(mc);
         try {
             step(mc);
         } catch (Exception e) {
@@ -152,19 +150,14 @@ public final class Retake {
         cut();
         rolling = name;
         Files.createDirectories(dir().resolve(name));
-        trace = new PrintWriter(Files.newBufferedWriter(dir().resolve(name).resolve("trace.jsonl")));
         n = 0;
         what = "";
-        traced = null;
-        built = null;
         FightFilm.watch = Retake::note;
     }
 
     private static void cut() {
         FightFilm.watch = null;
         rolling = "";
-        if (trace != null) trace.close();
-        trace = null;
     }
 
     private static Film.Frame last;
@@ -173,57 +166,6 @@ public final class Retake {
     private static void note(Stage s, Film.Frame f) {
         last = f;
         lastStage = s;
-    }
-
-    /** The scene as it was this tick: everything the takes are pure functions of, and what everybody is saying. */
-    private static void record(Minecraft mc) {
-        List<Stage> l = FightFilm.stages();
-        if (l.isEmpty() || l.get(l.size() - 1) == traced) return;
-        Stage s = traced = l.get(l.size() - 1);
-        boolean arena = !s.extra().isEmpty() && !s.extra().equals("0.0") || s.centre().y > 200;
-        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(s.centre());
-        if (!at.equals(built)) {
-            built = at;
-            set(mc, at, arena);
-        }
-        JsonObject o = new JsonObject();
-        o.add("stage", GSON.toJsonTree(s));
-        JsonObject said = new JsonObject();
-        String his = "";
-        for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at).inflate(90)))
-            if ((e instanceof com.groid.papon.boss.PaponBossEntity || e instanceof com.groid.papon.entity.npc.TacoVendorEntity)
-                    && !((com.groid.papon.entity.Speech.Speaker) e).getSpeech().isEmpty()) his = ((com.groid.papon.entity.Speech.Speaker) e).getSpeech();
-        if (!his.isEmpty()) said.addProperty("him", his);
-        for (var m : mc.level.getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, new net.minecraft.world.phys.AABB(at).inflate(90)))
-            if (!m.hired() && !m.getSpeech().isEmpty()) said.addProperty(m.getRole().singer() ? "singer" : "band:" + m.getRole(), m.getSpeech());
-        if (said.size() > 0) o.add("said", said);
-        trace.println(GSON.toJson(o));
-    }
-
-    private static Stage traced;
-    private static net.minecraft.core.BlockPos built;
-
-    /** The solid set round {@code at}, its outer blocks only: "x,y,z" from there. */
-    private static void set(Minecraft mc, net.minecraft.core.BlockPos at, boolean arena) {
-        int far = arena ? 78 : 30, up = arena ? 44 : 22;
-        StringBuilder b = new StringBuilder();
-        var p = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (int y = -5; y <= up; y++) for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
-            if (!solid(mc, p.setWithOffset(at, x, y, z))) continue;
-            boolean seen = false;
-            for (var d : net.minecraft.core.Direction.values()) if (!solid(mc, p.setWithOffset(at, x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()))) { seen = true; break; }
-            if (seen) b.append(x).append(',').append(y).append(',').append(z).append(' ');
-        }
-        JsonObject o = new JsonObject();
-        o.addProperty("set", at.getX() + "," + at.getY() + "," + at.getZ());
-        o.addProperty("blocks", b.toString());
-        trace.println(GSON.toJson(o));
-    }
-
-    private static boolean solid(Minecraft mc, net.minecraft.core.BlockPos p) {
-        var st = mc.level.getBlockState(p);
-        return !st.isAir() && !st.getCollisionShape(mc.level, p, net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty()
-                && !net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(st.getBlock()).getPath().contains("barrier");
     }
 
     /** After the frame with its bars and grade: the pictures. */

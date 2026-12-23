@@ -1350,6 +1350,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     // ------------------------------------------------------------------ the cutscenes' blocking (Marks)
 
+    /** Vanilla's body lags up to 75 degrees behind a turn on the spot: in a cutscene he faces where his marks say, or the camera finds his ear. */
+    @Override
+    protected float tickHeadTurn(float yaw, float walked) {
+        if (!getBossState().cutscene()) return super.tickHeadTurn(yaw, walked);
+        yBodyRot = getYRot();
+        return walked;
+    }
+
     /** The coliseum's cutscenes are played on their marks, wherever the fight was when they began: he is moved along them. */
     private void onMarks(ServerLevel level) {
         if (!staged()) return;
@@ -4997,7 +5005,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             crowdReact(level, CrowdMood.SWOON, 60);
             for (MariachiEntity m : band(level)) m.awe();
         }
-        if (t == beat("ascend.god", 162) + VoiceLines.ticks("p3_god", 60) * 3 / 4) title(level, "title.papon.god", 34);
+        if (t == beat("ascend.god", 162) + VoiceLines.ticks("p3_god", 60) * 2 / 5) title(level, "title.papon.god", 34);
         if (t == beat("ascend.god", 162)) {
             // risen, and done playing: "No more games, amigo. Behold... the POTATO GOD."
             sayPlain("p3_god", 80);

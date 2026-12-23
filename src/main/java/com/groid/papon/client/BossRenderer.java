@@ -80,14 +80,15 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float k = Math.min(1F, (t - 14) / 14F) * 0.7F;
             if (t > 64) k = 0.8F;
             if (t > 76 && t < 92) k = 0.8F + 0.8F * (1 - Math.abs(t - 82) / 10F);
+            if (t >= 92) k = 0.3F;                       // his face, close: seen through it
             return k * pulse;
         }
-        if (s == BossState.P2_SCREAM) return Math.max(0, 1F - t / 40F) * pulse;
+        if (s == BossState.P2_SCREAM) return Math.max(0, 1F - t / 40F) * 0.35F * pulse;
         // phase three: crimson, flaring as the band crashes in and the fire comes back, then smouldering on him all fight
         if (s == BossState.P3_DANCE) {
             float drop = com.groid.papon.boss.VoiceLines.beat("dance.drop", 42);
             if (t < drop) return 0;
-            return (t < drop + 20 ? 1.0F - (t - drop) / 20F * 0.55F : 0.45F) * pulse;
+            return (t < drop + 20 ? 0.7F - (t - drop) / 20F * 0.42F : 0.28F) * pulse;
         }
         // phase four: the souls' green light gathering in him, flaring through the transformation, burning on after
         if (s == BossState.P4_SOULS) return 0.9F * boss.glow() * pulse;

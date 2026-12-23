@@ -131,7 +131,7 @@ public final class FightFilm {
         if (!FightTakes.KEYS.contains(k)) return null;
         subject = v;
         Stage.Body him = new Stage.Body(-1, v.position(), v.getYRot(), v.getBbHeight());
-        Vec3 face = v.position().add(0, 1.55, 0);
+        Vec3 face = com.groid.papon.client.VendorRenderer.facePos(v);
         return new Stage(k, v.ticksInState(), him, face, him.local(0.7, 1, 0.3), him.local(-0.7, 1, 0.3), him.up(0.4), List.of(), v.getYRot(), me, mc.player.getYRot(),
                 v.position(), 20, 20, v.position().add(0, 60, 0), face, null, null, null, null, null, null, List.of(), "");
     }

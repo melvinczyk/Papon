@@ -284,8 +284,11 @@ class FightSim implements SimScene {
         float p = in ? 0 : k.equals("LEAP_OUT") ? Mth.clamp((t - 7) / 13, 0, 1) : 1;
         Vec3 at = in ? from : from.lerp(to, p).add(0, Math.sin(Math.PI * p) * 1.5 + (1 - p) * 0.3, 0);
         Stage.Body him = body(-1, at, 0, in ? 1.5F : 2.4F);
-        Vec3 face = at.add(0, 1.55, 0), hr = him.local(0.7, 1, 0.3), hl = him.local(-0.7, 1, 0.3);
-        if (!in) {
+        Vec3 face = at.add(0, 1.83, 0), hr = him.local(0.7, 1, 0.3), hl = him.local(-0.7, 1, 0.3);
+        if (in) {
+            poser.pose("taco_vendor", "papon_npc.vendor_" + k.substring(2).toLowerCase(Locale.ROOT), t);
+            face = poser.eyes(him, 1.5F);
+        } else {
             poser.pose("papon_boss", "papon_boss." + k.toLowerCase(Locale.ROOT), t);
             face = poser.eyes(him, 1.5F);
             hr = poser.bone(him, 1.5F, "hand_r");
@@ -326,7 +329,7 @@ class FightSim implements SimScene {
             try {
                 on = actors.get(rig);
                 if (on == null) {
-                    BakedAnimations a = GeoSim.animations("assets/papon/animations/entity/papon_boss.animation.json");
+                    BakedAnimations a = GeoSim.animations("assets/papon/animations/entity/" + clip.substring(0, clip.indexOf('.')) + ".animation.json");
                     actors.put(rig, on = new GeoSim.Actor("assets/papon/geo/entity/" + rig + ".geo.json", a, "animation.", 5));
                 }
             } catch (IOException e) { throw new IllegalStateException(e); }

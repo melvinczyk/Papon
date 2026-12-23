@@ -371,7 +371,7 @@ public final class FightTakes {
 
     /** Where his mouth and his eyes are both in it (his face is most of him): the singing is framed here. */
     private static final Who SUNG = HIM.at(-0.1);
-    private static final Who HANDS = new Who(s -> s.handR().lerp(s.handL(), 0.4), s -> s.him().yaw(), s -> 1.0F);
+    private static final Who HANDS = new Who(s -> s.face().add(s.him().local(0, -0.3 * s.him().h(), 0.5).subtract(s.him().pos())), s -> s.him().yaw(), s -> 1.0F);
 
     static {
         SCENES.put("P3_KNOCKBACK", (b, s) -> {
@@ -408,7 +408,7 @@ public final class FightTakes {
         });
         SCENES.put("P3_SNATCH", (b, s) -> {
             float grab = beat("snatch.grab", 34);
-            b.take("gimme", 0, grab + 8, MEDIUM, over(0, SINGER, HIM.at(-0.05), 2.7, 1.35, 0.55, 46)).jolt(grab, 0.35F).free().show("him", "singer");
+            b.take("gimme", 0, grab + 8, MEDIUM, over(0, SINGER, HIM.at(-0.05), 2.0, 2.5, 0.75, 46)).jolt(grab, 0.35F).free().show("him", "singer");
             b.take("they_cower", grab + 8, ON, FULL, crane(grab + 8, grab + 48, q -> pit(q, 6.4, 1.8, -4.6), q -> pit(q, 5.6, 1.7, -3.4), q -> pit(q, 0, 1.3, -0.4), q -> pit(q, 0, 1.3, 0.4), 46, 42)).free().show("band");
         });
         SCENES.put("P3_RETURN", (b, s) -> {
@@ -448,15 +448,15 @@ public final class FightTakes {
             b.take("all_of_them", t3 - 2, ON, FULL, crane(t3, t3 + 50, q -> pit(q, 7.2, 1.7, 3.6), q -> pit(q, 5.8, 1.6, 1.8), q -> pit(q, 0, 1.4, 0), q -> pit(q, 0, 1.4, 0), 44, 42)).free().show("band");
         });
         SCENES.put("P3_ASCEND", (b, s) -> {
-            float cut = beat("ascend.cut", 48), burst = beat("ascend.burst", 98), roar = beat("ascend.roar", 104), god = beat("ascend.god", 162), crowd = beat("ascend.crowd", 241), band = beat("ascend.band", 275);
+            float cut = beat("ascend.cut", 48), burst = beat("ascend.burst", 98), roar = beat("ascend.roar", 104), god = beat("ascend.god", 162), crowd = beat("ascend.crowd", 241);
             b.take("something_wrong", 0, cut, CLOSE, move(0, 0, cut, HIM, view(1.3, 26, 3), view(0.78, 14, 4))).hand(0.03F).vignette(0.55F).show("him");
             b.take("the_band_sees", cut, burst - 18, FULL, crane(cut, burst - 18, q -> pit(q, 6.4, 1.3, -3.6), q -> pit(q, 5.4, 1.3, -2.6), q -> pit(q, 0, 1.5, 0), q -> pit(q, 0, 1.5, 0), 44, 40)).free().show("band");
             b.take("splitting", burst - 18, roar - 2, EXTREME, move(burst - 18, burst - 18, burst, HIM, view(0.7, 22, 8), view(0.56, 16, 9))).flash(burst(burst, 6, 1)).jolt(burst, 1F, 6).grade(BLOOD, 0.15F).show("him");
             // the lens is thrown back off him
             b.take("ascended", roar - 2, god - 2, FULL, move(roar, roar - 2, roar + 40, BODY, view(2.2, 20, 14).at(-0.15, 0.05).fov(60), view(4.4, 30, 15).at(-0.2, 0.0).fov(62))).jolt(roar + 9, 0.6F, 8).grade(GOLD, 0.1F).show("him");
             b.take("potato_god", god - 2, crowd - 4, CLOSE, move(god, god - 2, crowd - 4, HIM, view(1.35, 26, 16), view(0.74, 12, 14))).grade(GOLD, 0.1F).show("him");
-            b.take("on_their_feet", crowd - 4, crowd + 38, WIDE, crane(crowd, crowd + 38, q -> bowl(q, 2, 1.6, q.a() - 9), q -> bowl(q, 4, 2.0, q.a() - 7), q -> bowl(q, 6, 7.5, q.a() + 7), q -> bowl(q, 10, 9, q.a() + 7), 58, 54)).jolt(crowd, 0.2F, 6).free();
-            b.take("struck_dumb", crowd + 38, ON, FULL, crane(crowd + 38, band + 60, q -> pit(q, 7.0, 1.5, 3.2), q -> pit(q, 5.4, 1.5, 1.6), q -> pit(q, 0, 1.5, 0), q -> pit(q, 0, 1.5, 0), 44, 38)).free().show("band");
+            // and the whole black bowl gets to its feet behind him
+            b.take("on_their_feet", crowd - 4, ON, WIDE, move(crowd, crowd - 4, crowd + 70, BODY, view(6.6, -30, 12).at(-0.24, -0.1).fov(60), view(5.6, -20, 11).at(-0.24, -0.08).fov(58))).jolt(crowd, 0.2F, 6).show("him");
         });
         SCENES.put("P3_POWER", (b, s) -> {
             float grin = beat("power.grin", 84), hair = beat("power.hair", 124);
