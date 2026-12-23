@@ -64,7 +64,7 @@ public final class Film {
             whipped = u * u;
         }
         float focus = k.pov ? 0 : (float) sharp.subtract(s.eye()).dot(s.lookAt().subtract(s.eye()).normalize());
-        return new Frame(s, k, Math.max(0.5F, focus), k.pov ? 0 : k.bokehOr(), k.vignette, k.vignetteColor, k.tintStrength, k.tint,
+        return new Frame(s, k, Math.max(0.5F, focus), k.pov ? 0 : k.bokehOr(), k.vignetteAt != null ? k.vignetteAt.at(t) : k.vignette, k.vignetteColor, k.tintAt != null ? k.tintAt.at(t) : k.tintStrength, k.tint,
                 (k.blur == null ? 0 : k.blur.at(t)) + 5F * whipped, k.flash == null ? 0 : Mth.clamp(k.flash.at(t), 0, 1), k.dim == null ? 0 : Mth.clamp(k.dim.at(t), 0, 1));
     }
 

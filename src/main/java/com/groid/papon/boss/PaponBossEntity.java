@@ -4906,7 +4906,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY() + 8, getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0F, 0.5F);
             PaponNetwork.shake(level, position(), 48, 0.18F, 6);
         }
-        if (t >= BossState.P3_BLACKOUT.duration) setBossState(BossState.P3_ASCEND);
+        if (t >= BossState.P3_BLACKOUT.duration) setBossState(BossState.P3_SERENADE);
     }
 
     /**
@@ -4924,11 +4924,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (t == 2) crowd.setMood(CrowdMood.LIGHTERS);
             crowd.setLighters(Mth.clamp((t - 30) / 170F, 0F, 1F));
         }
-        if (t >= beat("serenade.end", BossState.P3_SERENADE.duration)) setBossState(BossState.P3_VERDICT);
+        if (t >= beat("serenade.end", BossState.P3_SERENADE.duration)) setBossState(BossState.P3_ASCEND);
     }
 
     /**
-     * The ascension, in the spotlight before his song: he doubles over, the guitar swinging, and groans (ascend.groan1),
+     * The ascension, his song still ringing (2026-12-23: the song is what does it, the gold cracks spread from his strumming hand
+     * all through it: BossRenderer.cracks): his hand comes down out of the sky, full of light; he looks at it; he doubles over, the guitar swinging, and groans (ascend.groan1),
      * worse (groan2), his back heaving, the light coming out of him in cracks, lightning round the bowl; then the
      * wings tear out of his back (ascend.burst): a flash, a thunderclap, his new form; and the roar (ascend.roar),
      * the wings spreading. The band and the stands can only watch.
@@ -4937,11 +4938,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int t = stateTicks;
         getNavigation().stop();
         int g1 = beat("ascend.groan1", 14), g2 = beat("ascend.groan2", 60), burst = beat("ascend.burst", 100), roar = beat("ascend.roar", 108);
-        if (t == 2) {
-            crowdReact(level, CrowdMood.GASP, 60);
-            for (MariachiEntity m : band(level)) m.scare(random.nextInt(8));
+        if (t == beat("ascend.hand", 12) + 14) {
+            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 2.0F, 0.6F);
+            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.6F);
         }
         if (t == g1) {
+            crowdReact(level, CrowdMood.GASP, 60);
+            for (MariachiEntity m : band(level)) m.scare(random.nextInt(8));
             sayPlain("groan1", 40);
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.RAVAGER_HURT, SoundSource.HOSTILE, 1.6F, 0.5F);
         }
@@ -4949,7 +4952,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             sayPlain("groan2", 40);
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.6F, 0.5F);
         }
-        if (t < burst && t % 7 == 3) {
+        if (t >= g1 && t < burst && t % 7 == 3) {
             // his back heaving: a crunch, sparks off it, the shake growing
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 1.0F, 0.5F + t / (float) burst * 0.3F);
             Fx.spark(level, position().add(0, getBbHeight() * 0.6, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(-0.9)), 4, 0.4, 0.3F, 0xFFE07A);
@@ -5017,7 +5020,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /**
      * Just ascended, the power goes through him and nearly puts him down: he staggers back, catches himself on one foot,
-     * looks at his hands, "Whoa, WHOA... so much POWER.", and the grin spreads; then his serenade.
+     * looks at his hands, "Whoa, WHOA... so much POWER.", and the grin spreads: "THIS... is more my style."
      */
     private void tickP3Power(ServerLevel level) {
         int t = stateTicks;
@@ -5040,8 +5043,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_NEARBY_CLOSER, SoundSource.HOSTILE, 1.2F, 0.8F);
             crowdReact(level, CrowdMood.GASP, 20);
         }
-        if (t == beat("power.hair", -1)) sayPlain("hair", 70);
-        if (t >= beat("power.end", BossState.P3_POWER.duration)) setBossState(BossState.P3_SERENADE);
+        if (t >= beat("power.end", BossState.P3_POWER.duration)) setBossState(BossState.P3_VERDICT);
     }
 
     /** Ascended Papon (phase three, from his serenade on): the better potato, white eyes, eagle wings. */
@@ -9637,14 +9639,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     private void tickP4Prophecy(ServerLevel level) {
         int t = stateTicks;
-        int years = beat("p4.years", 10), truck = beat("p4.truck", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
+        int years = beat("p4.years", 10), stop = beat("p4.stop", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
         // (2026-10-06, the user: "the band is animated singing while papon monologues... they should be listening intently") the
         // shock wears off as his story starts and they listen: still, leaning in, mouths shut, eyes on him, each in his own time
         // (the hype is for after he has risen: tickP4HalfBaked on)
         if (t == 20) for (MariachiEntity m : band(level)) m.listen(random.nextInt(50));
         if (t > 20 && t % 25 == 0) bandWatch(level);
         Vec3 c = onSand(p4Center());
-        if (t < truck - 6 && horizontalDist(c) > 3) {
+        if (t < stop - 6 && horizontalDist(c) > 3) {
             getNavigation().stop();
             getMoveControl().setWantedPosition(c.x, c.y, c.z, 0.26);
         } else {
@@ -9655,7 +9657,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t >= look && t < carved - 10) turnToward(throneSpot(), 3F);
         else if (t >= carved - 10 && target != null) turnToward(target.position(), 3F);
         if (t == years) sayPlain("p4_years", 100);
-        if (t == truck) sayPlain("p4_truck", 110);
         if (t == beat("p4.throne", 133)) sayPlain("p4_throne", 100);
         if (t == carved) sayPlain("p4_carved", 100);
         if (t == beat("p4.warrior", 368)) sayPlain("p4_warrior", 170);
@@ -10039,10 +10040,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         MariachiEntity singer = singer(level);
         if (singer != null) face(singer.position());
         if (t == 1) for (MariachiEntity m : band(level)) m.settle();      // quiet now: he is talking to them
-        if (t == beat("p4.honor", 10)) {
-            sayPlain("p4_honor", 110);
+        // (2026-12-23) what they are to him: "...so I bought a truck. Nobody to sing with... so I found all of you."
+        if (t == beat("p4.truck", 14)) {
+            sayPlain("p4_truck", 150);
             crowdMood(level, CrowdMood.HUSH);
         }
+        if (t == beat("p4.honor", 10)) sayPlain("p4_honor", 110);
         // (2026-10-06, the user: "the band needs to look at each other and say something like 'it's been an honor to be a
         // mariachi in this life': the last song they will ever play, a big moment for them") a violinist turns to the singer;
         // the singer answers him; a trumpeter to all of them; each time the rest turn to whoever speaks. Then back to him.

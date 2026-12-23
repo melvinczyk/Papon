@@ -68,6 +68,50 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                 }
             }
         });
+        // the gold cracks his own song opens in him, from the strumming hand on (tools/gen_cracks.py)
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
+            @Override
+            public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                               VertexConsumer buffer, float partialTick, int light, int overlay) {
+                float k = cracks(boss, partialTick) * CRACKS.length;
+                if (k <= 0) return;
+                int i = Math.min((int) k, CRACKS.length - 1);
+                float next = Math.min(1F, k - i), glow = crackGlow(boss, partialTick);
+                for (int j = Math.max(0, i - 1); j <= i; j++) {
+                    float g = glow * (j < i ? 1 - next : i > 0 ? next : Math.min(1F, k));
+                    if (g < 0.01F) continue;
+                    RenderType eyes = RenderType.eyes(CRACKS[j]);
+                    getRenderer().reRender(model, pose, buffers, boss, eyes, buffers.getBuffer(eyes), partialTick, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, g, g, g, 1F);
+                }
+            }
+        });
+    }
+
+    private static final ResourceLocation[] CRACKS = java.util.stream.IntStream.range(0, 10).mapToObj(i -> PaponMod.id("textures/entity/papon_cracks_" + i + ".png")).toArray(ResourceLocation[]::new);
+
+    /** How far they have run, 0 none .. 1 all over him: a surge at every bar of the song, all of him by its last chord. */
+    private static float cracks(PaponBossEntity boss, float partialTick) {
+        BossState s = boss.getBossState();
+        if (s == BossState.P3_ASCEND) return boss.ticksInState() < com.groid.papon.boss.VoiceLines.beat("ascend.burst", 100) ? 1 : 0;
+        double t = boss.serenadeTime(partialTick);
+        if (Double.isNaN(t) || t < CRACK_FROM) return 0;
+        double bar = (t - CRACK_FROM) / CRACK_BAR, n = Math.floor(bar), in = net.minecraft.util.Mth.clamp((bar - n) * 3, 0, 1);
+        return (float) net.minecraft.util.Mth.clamp((n + in * in * (3 - 2 * in)) * CRACK_BAR / (CRACK_ALL - CRACK_FROM), 0, 1);
+    }
+
+    /** Seconds into the song: the first crack, all of them, a bar of the 6/8. */
+    private static final double CRACK_FROM = 1.7, CRACK_ALL = 18.2, CRACK_BAR = 1.74;
+
+    /** Brighter as each bar opens them further; beating like a heart, and faster, once the song is over. */
+    private static float crackGlow(PaponBossEntity boss, float partialTick) {
+        float t = boss.ticksInState() + partialTick;
+        if (boss.getBossState() == BossState.P3_ASCEND) {
+            float k = Math.min(1F, t / com.groid.papon.boss.VoiceLines.beat("ascend.burst", 100));
+            return Math.min(1F, 0.7F + 0.3F * k + (0.25F - 0.15F * k) * net.minecraft.util.Mth.sin(t * (0.35F + 0.5F * k)));
+        }
+        double bar = (boss.serenadeTime(partialTick) - CRACK_FROM) / CRACK_BAR;
+        return 0.62F + 0.38F * (float) Math.exp(-3 * (bar - Math.floor(bar)));
     }
 
     /** How strong the seasoning aura is now: builds with the salt, flares when he bakes, fades through the scream. */

@@ -625,6 +625,8 @@
   "voice.boss2.apron": {"sounds": [{"name": "papon:voice/boss2/apron"}]},
   "voice.boss2.resting": {"sounds": [{"name": "papon:voice/boss2/resting"}]},
   "voice.boss2.breakfast": {"sounds": [{"name": "papon:voice/boss2/breakfast"}]},
-  "voice.boss2.hair": {"sounds": [{"name": "papon:voice/boss2/hair"}]},
-  "voice.boss2.p4_truck": {"sounds": [{"name": "papon:voice/boss2/p4_truck"}]}
+  "voice.boss2.p4_truck": {"sounds": [{"name": "papon:voice/boss2/p4_truck"}]},
+  "voice.boss2.vendor_real": {"sounds": [{"name": "papon:voice/boss2/vendor_real"}]},
+  "voice.boss2.vendor_free": {"sounds": [{"name": "papon:voice/boss2/vendor_free"}]},
+  "voice.boss2.vendor_fraud2": {"sounds": [{"name": "papon:voice/boss2/vendor_fraud2"}]}
 }

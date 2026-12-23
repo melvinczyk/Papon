@@ -38,6 +38,7 @@ public final class Take {
     float bokeh = -1, vignette = 0.28F;
     int tint, vignetteColor;
     float tintStrength;
+    Curve vignetteAt, tintAt;
     Curve blur, flash, dim;
     Point focus;
     boolean pov, free, near;
@@ -73,6 +74,11 @@ public final class Take {
     public Take grade(int rgb, float strength) { tint = rgb; tintStrength = strength; return this; }
 
     public Take vignette(float k) { vignette = k; return this; }
+
+    /** The dark round the edges, or the grade, changing over the take. */
+    public Take vignette(Curve c) { vignetteAt = c; return this; }
+
+    public Take grade(int rgb, Curve c) { tint = rgb; tintAt = c; return this; }
 
     public Take vignette(float k, int rgb) { vignette = k; vignetteColor = rgb; return this; }
 

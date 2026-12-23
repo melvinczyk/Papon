@@ -23,6 +23,14 @@ public class EchoRenderer extends GeoEntityRenderer<PaponEchoEntity> {
 
             @Override
             public ResourceLocation getTextureResource(PaponEchoEntity e) { return e.isDancer() ? DANCER_TEX : super.getTextureResource(e); }
+
+            /** His forearms are their own bones (gen_vendor.elbows): at the end of the stretched arm, as on him. */
+            @Override
+            public void setCustomAnimations(PaponEchoEntity e, long id, software.bernie.geckolib.core.animation.AnimationState<PaponEchoEntity> state) {
+                super.setCustomAnimations(e, id, state);
+                BossModel.forearm(getAnimationProcessor(), "r");
+                BossModel.forearm(getAnimationProcessor(), "l");
+            }
         });
         withScale(1.5F);
         this.shadowRadius = 0F;

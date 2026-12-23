@@ -242,7 +242,7 @@ def wings():
 
 # ===================================================================== the model
 
-DROP = {'apron', 'butter', 'fry_crown', 'wing_r', 'wing_l'} | {'fry_%s%d' % (s, i) for s in 'rl' for i in range(1, 8)}
+DROP = {'fore_r', 'fore_l', 'apron', 'butter', 'fry_crown', 'wing_r', 'wing_l'} | {'fry_%s%d' % (s, i) for s in 'rl' for i in range(1, 8)}
 
 
 def build():

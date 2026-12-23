@@ -64,7 +64,7 @@ class FightSim implements SimScene {
         SCENES.put("unmasking", List.of("V_INSPECTING", "V_FRAUD", "V_EXPOSED", "V_UNMASK", "V_REALIZE", "V_RAGE", "LEAP_OUT", "CHUG", "ROAR"));
         SCENES.put("salt", names(P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM));
         SCENES.put("coliseum", names(P2_ARRIVE, P2_NOTICE, P2_MARCH, P2_WAKE, P2_WAIT, P2_KICK, P2_WAIT, P2_COUNT, P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
-        SCENES.put("siempre", names(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_ASCEND, P3_POWER, P3_SERENADE, P3_VERDICT, P3_TOSS, P3_FELT,
+        SCENES.put("siempre", names(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_POWER, P3_VERDICT, P3_TOSS, P3_FELT,
                 P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO, P3_DANCE));
         SCENES.put("guardian", names(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN, P4_SOULS, P4_HALFBAKED));
         SCENES.put("last_song", names(P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME));
@@ -160,8 +160,8 @@ class FightSim implements SimScene {
     private static final Map<String, Object[][]> SAID = new LinkedHashMap<>();
 
     static {
-        SAID.put("V_INSPECTING", new Object[][]{{34, "vendor_inspect"}, {168, "vendor_real"}, {206, "vendor_free"}});
-        SAID.put("V_FRAUD", new Object[][]{{0, "vendor_fraud"}, {124, "vendor_fraud2"}});
+        SAID.put("V_INSPECTING", new Object[][]{{44, "vendor_inspect"}, {166, "vendor_real"}, {200, "vendor_free"}});
+        SAID.put("V_FRAUD", new Object[][]{{0, "vendor_fraud"}, {119, "vendor_fraud2"}});
         SAID.put("V_EXPOSED", new Object[][]{{42, "vendor_exposed"}});
         SAID.put("V_UNMASK", new Object[][]{{18, "vendor_unmask"}});
         SAID.put("V_REALIZE", new Object[][]{{40, "vendor_realize"}});
@@ -182,7 +182,7 @@ class FightSim implements SimScene {
         SAID.put("P3_GLARE", new Object[][]{{"glare.noise", "p3_noise"}, {"glare.notstyle", "notstyle"}, {"glare.realplay", "realplay"}});
         SAID.put("P3_SNATCH", new Object[][]{{"snatch.gimme", "gimme"}});
         SAID.put("P3_ASCEND", new Object[][]{{"ascend.groan1", "groan1"}, {"ascend.groan2", "groan2"}, {"ascend.roar", "ascend"}, {"ascend.god", "p3_god"}});
-        SAID.put("P3_POWER", new Object[][]{{"power.line", "p3_power"}, {"power.hair", "hair"}});
+        SAID.put("P3_POWER", new Object[][]{{"power.line", "p3_power"}});
         SAID.put("P3_VERDICT", new Object[][]{{"verdict.line", "mystyle"}});
         SAID.put("P3_FELT", new Object[][]{{"felt.line", "felt"}});
         SAID.put("P3_CRUSH", new Object[][]{{"crush.upgrade", "upgrade"}, {"crush.out", "p3_out"}});
@@ -192,14 +192,14 @@ class FightSim implements SimScene {
         SAID.put("P4_FALL", new Object[][]{{"p4.scar", "p4_scar"}});
         SAID.put("P4_RISEUP", new Object[][]{{"p4.howgot", "p4_howgot"}});
         SAID.put("P4_IGNIS", new Object[][]{{"p4.ignis", "p4_ignis"}, {"p4.met", "p4_met"}});
-        SAID.put("P4_PROPHECY", new Object[][]{{"p4.years", "p4_years"}, {"p4.truck", "p4_truck"}, {"p4.throne", "p4_throne"}, {"p4.carved", "p4_carved"}, {"p4.warrior", "p4_warrior"}});
+        SAID.put("P4_PROPHECY", new Object[][]{{"p4.years", "p4_years"}, {"p4.throne", "p4_throne"}, {"p4.carved", "p4_carved"}, {"p4.warrior", "p4_warrior"}});
         SAID.put("P4_THRONE", new Object[][]{{"p4.moctezuma", "p4_moctezuma"}, {"p4.gates", "p4_gates"}, {"p4.mistake", "p4_mistake"}, {"p4.prophecy", "p4_prophecy"}, {"p4.lunaknows", "p4_lunaknows"}});
         SAID.put("P4_BRETHREN", new Object[][]{{"p4.brethren", "p4_brethren"}, {"p4.grant", "p4_grant"}});
         SAID.put("P4_SOULS", new Object[][]{{"p4.feel", "p4_feel"}});
         SAID.put("P4_HALFBAKED", new Object[][]{{"p4.halfbaked", "p4_halfbaked"}, {"p4.burst", "p4_burst"}, {"p4.guardian", "p4_guardian"}});
         SAID.put("P4_BOW", new Object[][]{{"p4.bowline", "p4_bow"}});
         SAID.put("P4_TALKING", new Object[][]{{"p4.talking", "p4_talking"}});
-        SAID.put("P4_HONOR", new Object[][]{{"p4.honor", "p4_honor"}, {"p4.farewell_a", "p4_honor_a", BandRole.VIOLIN_1}, {"p4.farewell_b", "p4_honor_b", BandRole.SINGER}, {"p4.farewell_c", "p4_honor_c", BandRole.TRUMPET_1}});
+        SAID.put("P4_HONOR", new Object[][]{{"p4.truck", "p4_truck"}, {"p4.honor", "p4_honor"}, {"p4.farewell_a", "p4_honor_a", BandRole.VIOLIN_1}, {"p4.farewell_b", "p4_honor_b", BandRole.SINGER}, {"p4.farewell_c", "p4_honor_c", BandRole.TRUMPET_1}});
         SAID.put("P4_MUCHACHAS", new Object[][]{{"p4.muchachas", "p4_muchachas"}, {"p4.twirl_line", "p4_twirl"}});
         SAID.put("P4_GOODTIME", new Object[][]{{"p4.dance", "p4_dance"}, {"p4.goodtime", "p4_goodtime"}});
     }
@@ -213,7 +213,7 @@ class FightSim implements SimScene {
         if (k.startsWith("V_") || k.equals("LEAP_OUT") || k.equals("CHUG") || k.equals("ROAR")) return atTruck(k, t);
         BossState s = BossState.valueOf(k);
         boolean open = name.equals("salt"), dead = name.equals("last_song") || s == P4_HALFBAKED && t >= beat("p4.flash", 136) + 8;
-        int form = s.name().startsWith("P4") ? dead ? 4 : 3 : s.name().startsWith("P3") ? s.ordinal() == P3_ASCEND.ordinal() && t < beat("ascend.burst", 100) || List.of(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT).contains(s) ? 2 : 3
+        int form = s.name().startsWith("P4") ? dead ? 4 : 3 : s.name().startsWith("P3") ? s.ordinal() == P3_ASCEND.ordinal() && t < beat("ascend.burst", 100) || List.of(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_SERENADE).contains(s) ? 2 : 3
                 : open ? s == P2_SCREAM && t >= 15 ? 2 : 1 : 2;
         Marks.Mark m = open ? new Marks.Mark(0, 0, 0, 0) : Marks.him(s, t);
         double y = !Double.isNaN(m.y()) ? m.y() : s == P4_SOULS ? Math.min(3, t / 200 * 3) : t < beat("p4.flash", 136) + 8 ? 3 : 0;

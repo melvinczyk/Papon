@@ -1567,7 +1567,9 @@ def beats(lengths):
     # the ascension (before the song, in the spotlight): bent double, a groan, a worse one, the wings tear out of his
     # back (ascend.burst: the flash, his new form), the roar
     # one groan (the second made it 15 s of groaning): the wings tear out on its last cry
-    b['ascend.groan1'] = 10
+    # (2026-12-23) after the song now: the hand comes down out of the sky, split with light, and he looks at it (ascend.hand)
+    b['ascend.hand'] = 12
+    b['ascend.groan1'] = 56
     b['ascend.groan2'] = -1
     b['ascend.burst'] = b['ascend.groan1'] + L('groan1') - 8
     b['ascend.roar'] = b['ascend.burst'] + 6
@@ -1582,9 +1584,7 @@ def beats(lengths):
     # so much POWER.", and the grin; then the serenade
     b['power.line'] = 22
     b['power.grin'] = b['power.line'] + L('p3_power') + 4
-    # (2026-12-22) then he sees the guitar on his belly and the grin goes soft: "I wrote this one... when I still had hair."
-    b['power.hair'] = b['power.grin'] + 40
-    b['power.end'] = b['power.hair'] + L('hair') + 20
+    b['power.end'] = b['power.grin'] + 42
     # the guitar down from his chin, the chord dying: "THIS... is more my style. Learn, muchachos."
     b['verdict.line'] = 10
     b['verdict.end'] = b['verdict.line'] + L('mystyle') + 10
@@ -1660,9 +1660,9 @@ def beats(lengths):
     # P4_PROPHECY: walking toward the middle, "Ten thousand years..."; he stops, looks up at his throne (p4.throne_look) and
     # tells you why he sat on it; turns to you: the stone, the warrior. In daylight (2026-10-05: the fog comes with the moon)
     b['p4.years'] = 10
-    # (2026-12-22) he stops: "Ten thousand years is a long time, with nobody to cook for. So... I bought a truck."
-    b['p4.truck'] = b['p4.years'] + L('p4_years') + 18
-    b['p4.throne_look'] = b['p4.truck'] + L('p4_truck') + 24
+    # (2026-12-23) he stops, and it hangs there (the truck line is his goodbye to the band now: p4.truck)
+    b['p4.stop'] = b['p4.years'] + L('p4_years') + 10
+    b['p4.throne_look'] = b['p4.stop'] + 30
     b['p4.throne'] = b['p4.throne_look'] + 14
     b['p4.carved'] = b['p4.throne'] + L('p4_throne') + 30
     b['p4.warrior'] = b['p4.carved'] + L('p4_carved') + 16
@@ -1704,7 +1704,9 @@ def beats(lengths):
     b['p4.talking'] = 6
     b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 24
     # P4_HONOR: soft, to the band; the singer nods; they strike up (the song's downbeat); the trumpets
-    b['p4.honor'] = 14
+    # (2026-12-23) first what they are to him: "...so I bought a truck. Nobody to sing with... so I found all of you."
+    b['p4.truck'] = 14
+    b['p4.honor'] = b['p4.truck'] + L('p4_truck') + 22
     # (2026-10-06) the band's farewell to each other before the singer answers him: a violinist to the singer, the singer back,
     # a trumpeter to them all
     b['p4.farewell_a'] = b['p4.honor'] + L('p4_honor') + 10

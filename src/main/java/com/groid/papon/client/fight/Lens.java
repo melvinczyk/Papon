@@ -52,9 +52,9 @@ public final class Lens {
      * {@code x, y}: where they sit in it, -1..1 (a third is 0.33).
      */
     public record View(float tall, float angle, float tilt, float x, float y, float fov, float roll) {
-        /** On a third, with the room on the side they look into, the eyes in the upper half (a wider picture carries them higher). */
+        /** On a third, with the room on the side they look into, the eyes in the upper half (a wider picture carries them higher, and so does one so close that his mouth would go under the bar). */
         public static View of(double tall, double angle, double tilt) {
-            return new View((float) tall, (float) angle, (float) tilt, (float) (-0.3 * Mth.clamp(angle / 14, -1, 1)), (float) (0.2 + 0.1 * Mth.clamp(tall - 1.2, 0, 1)), 38F, 0F);
+            return new View((float) tall, (float) angle, (float) tilt, (float) (-0.3 * Mth.clamp(angle / 14, -1, 1)), (float) (tall < 0.95 ? Mth.clamp(0.9 / tall - 1, 0.2, 0.42) : 0.2 + 0.1 * Mth.clamp(tall - 1.2, 0, 1)), 38F, 0F);
         }
         public View at(double x, double y) { return new View(tall, angle, tilt, (float) x, (float) y, fov, roll); }
         public View fov(double f) { return new View(tall, angle, tilt, x, y, (float) f, roll); }

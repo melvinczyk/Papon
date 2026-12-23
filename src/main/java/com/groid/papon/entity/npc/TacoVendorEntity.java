@@ -75,7 +75,7 @@ public class TacoVendorEntity extends TacoNpc {
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_FRIENDLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** INSPECTING: "it's real", "for free?"; FRAUD: said again, the mustache pressed back on (tools/gen_npc_anims.py v_inspect, v_fraud). */
-    public static final int REAL = 168, FREE = 206, FRAUD_AGAIN = 124;
+    public static final int REAL = 166, FREE = 200, FRAUD_AGAIN = 119;
     /** Ticks of cooking a free taco takes. */
     private static final int FREE_COOK = 50;
 
@@ -371,7 +371,7 @@ public class TacoVendorEntity extends TacoNpc {
                     break;
                 }
                 // (2026-12-23) bitten, weighed against a taco, held to the light: it is real, and it says one taco, for free
-                if (stateTicks == 34) line(ChatFormatting.GOLD, "inspect", false, true, 50);
+                if (stateTicks == 44) line(ChatFormatting.GOLD, "inspect", false, true, 50);
                 if (stateTicks == REAL) line(ChatFormatting.GOLD, "real", false, true, 34);
                 if (stateTicks == FREE) line(ChatFormatting.GOLD, "free", false, true, 40);
                 if (stateTicks >= VendorState.INSPECTING.duration) {

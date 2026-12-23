@@ -177,11 +177,11 @@ public final class Marks {
 
         // ---- phase four: thrown on his back; to the middle under his throne
         float hurt = toward(-8.4, 2, YOU_P4[0], YOU_P4[1]), at4 = toward(0, 0, YOU_P4[0], YOU_P4[1]);
-        int land = beat("p4.land", 14), truck = beat("p4.truck", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
+        int land = beat("p4.land", 14), stop = beat("p4.stop", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
         m.put(BossState.P4_FALL, new Track(3, 0, 3.4, hurt).slide(0, land, -6, 0, 2.3).slide(land, land + 10, -8.4, 0, 2).hop(0, land, 3.2));
         m.put(BossState.P4_RISEUP, still(-8.4, 2, hurt));
         m.put(BossState.P4_IGNIS, still(-8.4, 2, hurt));
-        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, truck - 6, 0, 0).face(truck - 6, truck + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
+        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, stop - 6, 0, 0).face(stop - 6, stop + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
         int mistake = beat("p4.mistake", 395), moon = beat("p4.moon", 573);
         m.put(BossState.P4_THRONE, still(0, 0, at4).face(0, 40, at4 + 42).face(mistake - 30, mistake - 12, at4).face(moon, moon + 16, 180));
         int grant = beat("p4.grant", 114), flash = beat("p4.flash", 136);

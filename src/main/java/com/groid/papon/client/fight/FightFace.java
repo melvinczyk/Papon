@@ -198,8 +198,8 @@ public final class FightFace {
     private static void write() {
         int a, c, d;
         // ---- the unmasking (TacoVendorEntity: his lines at 36, 18, 40, 34)
-        score("V_INSPECTING").at(0, "hears").at(32, "gracious").at(52, "sly").at(84, "savour").at(100, "finds").at(114, "sly").at(158, "aiming").at(168, "finds").at(180, "beaming").at(200, "gracious")
-                .at(in(206, "vendor_free", 0.5), "disbelief").at(in(206, "vendor_free", 1), "drops").at(238, "deadpan").at(254, "boil").at(262, "inhale");
+        score("V_INSPECTING").at(0, "hears").at(32, "gracious").at(52, "sly").at(84, "savour").at(100, "finds").at(114, "sly").at(158, "aiming").at(168, "finds").at(180, "beaming").at(198, "gracious")
+                .at(in(200, "vendor_free", 0.5), "disbelief").at(in(200, "vendor_free", 0.95), "drops").at(270, "deadpan").at(288, "boil").at(300, "inhale");
         score("V_FRAUD").at(0, "inhale").at(7, "bellow").at(40, "furious").at(64, "frozen").at(84, "caught").at(94, "shifty").at(112, "covering").at(122, "deadpan").at(150, "shifty");
         score("V_EXPOSED").at(0, "caught").at(13, "shifty").at(37, "nervous").at(72, "cornered").at(82, "nervous");
         score("V_UNMASK").at(0, "cornered").at(13, "inhale").at(18, "defiant").at(40, "boil").at(46, "defiant").at(68, "bare").at(98, "draught");
@@ -260,14 +260,13 @@ public final class FightFace {
         a = b("ascend.groan1", 10);
         c = b("ascend.burst", 98);
         d = b("ascend.god", 162);
-        score("P3_ASCEND").at(0, "spent").at(a - 3, "grit").at(in(a, "groan1", 0.45), "agony").at(c - 4, "scream").at(d - 8, "evil").at(d, "god").at(in(d, "p3_god", 0.6), "evil");
+        score("P3_ASCEND").at(0, "ecstasy").at(b("ascend.hand", 12) + 4, "spent").at(b("ascend.hand", 12) + 16, "wonder").at(a - 14, "disbelief").at(a - 3, "grit").at(in(a, "groan1", 0.45), "agony").at(c - 4, "scream").at(d - 8, "evil").at(d, "god").at(in(d, "p3_god", 0.6), "evil");
         a = b("power.line", 22);
-        c = b("power.hair", 116);
-        score("P3_POWER").at(0, "surge").at(a, "surge").at(in(a, "p3_power", 0.5), "wonder").at(b("power.grin", 84), "evil").at(c - 14, "ache").at(in(c, "hair", 0.5), "far").at(in(c, "hair", 0.75), "ache");
+        score("P3_POWER").at(0, "surge").at(a, "surge").at(in(a, "p3_power", 0.5), "wonder").at(b("power.grin", 84), "evil");
         a = b("serenade.end", 384);
-        score("P3_SERENADE").at(0, "spent").at(90, "ache").at(150, "croon").at(a - 40, "spent").at(a - 16, "basking");
+        score("P3_SERENADE").at(0, "spent").at(96, "ache").at(168, "lonely").at(214, "croon").at(a - 44, "ache").at(a - 16, "ecstasy");
         a = b("verdict.line", 10);
-        score("P3_VERDICT").at(0, "basking").at(a, "savour").at(in(a, "mystyle", 0.5), "smug").at(in(a, "mystyle", 0.7), "contempt");
+        score("P3_VERDICT").at(0, "evil").at(a, "savour").at(in(a, "mystyle", 0.5), "smug").at(in(a, "mystyle", 0.7), "contempt");
         score("P3_TOSS").at(0, "smug").at(b("toss.throw", 20), "deadpan");
         a = b("felt.line", 14);
         score("P3_FELT").at(0, "savour").at(a, "savour").at(in(a, "felt", 0.35), "god").at(b("felt.smile", 80) - 4, "evil");
@@ -286,9 +285,8 @@ public final class FightFace {
         c = b("p4.met", 180);
         score("P4_IGNIS").at(0, "grave").at(b("p4.head_out", 26), "dry").at(a, "far").at(in(a, "p4_ignis", 0.4), "rueful").at(in(a, "p4_ignis", 0.72), "dry").at(b("p4.throw", 170) - 3, "contempt").at(c - 4, "dry").at(in(c, "p4_met", 1) + 6, "grave");
         a = b("p4.years", 10);
-        c = b("p4.truck", 120);
         d = b("p4.throne", 250);
-        score("P4_PROPHECY").at(0, "grave").at(in(a, "p4_years", 0.5), "far").at(in(a, "p4_years", 1), "lonely").at(in(c, "p4_truck", 0.62), "deadpan").at(in(c, "p4_truck", 1) + 6, "dry")
+        score("P4_PROPHECY").at(0, "grave").at(in(a, "p4_years", 0.5), "far").at(in(a, "p4_years", 1), "lonely")
                 .at(b("p4.throne_look", 236), "reverent").at(in(d, "p4_throne", 0.6), "lonely").at(in(d, "p4_throne", 0.9), "tender").at(b("p4.carved", 370) - 6, "grave").at(b("p4.warrior", 480) - 4, "reverent")
                 .at(in(b("p4.warrior", 480), "p4_warrior", 0.45), "resolute").at(in(b("p4.warrior", 480), "p4_warrior", 0.9), "far");
         a = b("p4.moctezuma", 18);
@@ -311,7 +309,8 @@ public final class FightFace {
         score("P4_TALKING").at(0, "inhale").at(b("p4.talking", 6), "thrilled").at(in(b("p4.talking", 6), "p4_talking", 1), "evil");
         score("P4_TOBAND").at(0, "smug").at(50, "tender").at(90, "farewell");
         a = b("p4.honor", 14);
-        score("P4_HONOR").at(0, "farewell").at(in(a, "p4_honor", 0.55), "tender").at(in(a, "p4_honor", 0.8), "farewell").at(b("p4.nod", 260), "relief").at(b("p4.song", 290), "savour").at(b("p4.song", 290) + 22, "thrilled");
+        c = b("p4.truck", 14);
+        score("P4_HONOR").at(0, "farewell").at(in(c, "p4_truck", 0.25), "lonely").at(in(c, "p4_truck", 0.38), "dry").at(in(c, "p4_truck", 0.52), "lonely").at(in(c, "p4_truck", 0.72), "tender").at(a - 6, "farewell").at(in(a, "p4_honor", 0.55), "tender").at(in(a, "p4_honor", 0.8), "farewell").at(b("p4.nod", 260), "relief").at(b("p4.song", 290), "savour").at(b("p4.song", 290) + 22, "thrilled");
         a = b("p4.muchachas", 4);
         score("P4_MUCHACHAS").at(0, "searching").at(b("p4.clap", 60), "showman").at(b("p4.rise", 70), "thrilled").at(b("p4.twirl", 122), "smoulder").at(b("p4.twirl_line", 136), "beaming").at(b("p4.dip", 180), "smoulder");
         a = b("p4.dance", 24);

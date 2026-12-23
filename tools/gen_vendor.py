@@ -20,6 +20,7 @@ papon_boss    Chef Papon after the unmasking, the boss (256x256): no toque, no f
               draining liquid, giant spatula, molotov, lighter, van keys, and his phase-two form.
               See papon_boss().
 """
+import math
 import os
 
 from PIL import Image
@@ -511,6 +512,27 @@ def rig_hands(m):
         m.bones[i + 1:i + 1] = [mesh, h]
 
 
+def elbows(m):
+    """Splits each arm at the elbow (2026-12-23: he plays his serenade in this body): the forearm on `fore_*`, off the arm and not
+    off the stretched mesh, exactly as gen_ascended does it (same pivot); client/BossModel slides and stretches it with the arm
+    every frame, so an animation that only stretches the arm looks as it did. The same texels as before, cut across."""
+    for side, s in (('r', -1), ('l', 1)):
+        i = next(k for k, b in enumerate(m.bones) if b['name'] == 'arm_%s_mesh' % side)
+        c = m.bones[i]['cubes'][0]
+        u, v = c['uv']
+        x, w, h, d = c['origin'][0], 4, 8, 6
+        f = faces(u, v, w, h, d)
+
+        def part(y0, y1, inflate):
+            uv = {k: {'uv': [f[k][0], f[k][1] + (12 - y1)], 'uv_size': [f[k][2] - f[k][0], int(math.ceil(y1 - y0))]} for k in ('north', 'south', 'east', 'west')}
+            uv.update({k: {'uv': [f[k][0], f[k][1]], 'uv_size': [w, d]} for k in ('up', 'down')})
+            q = cube([x, y0, -3], [w, y1 - y0, d], [0, 0], inflate=inflate)
+            q['uv'] = uv
+            return q
+        m.bones[i]['cubes'] = [part(7, 12, 0)]
+        m.bones.insert(i + 1, bone('fore_' + side, [s * 10.5, 7, 0], 'arm_' + side, [part(4, 7, -0.02)]))
+
+
 def papon_boss():
     """Chef Papon after the reveal, as the boss: toque and fake mustache gone for good, Norwood 7 out
     in the open, his own thin mustache (the fake one took nothing with it: no marks). Rendered at 1.5x (1.0 in the van) with a
@@ -819,6 +841,7 @@ def papon_boss():
 
     phase_three(m)
     rig_hands(m)
+    elbows(m)
     out = m.save()
     base = os.path.join(ASSETS, 'textures/entity/')
     baked(Image.open(base + 'papon_boss.png').convert('RGBA'), lids).save(base + 'papon_boss_baked.png')

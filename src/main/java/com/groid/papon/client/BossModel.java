@@ -241,8 +241,10 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         forearm("l");
     }
 
-    private void forearm(String side) {
-        CoreGeoBone mesh = getAnimationProcessor().getBone("arm_" + side + "_mesh"), fore = getAnimationProcessor().getBone("fore_" + side);
+    private void forearm(String side) { forearm(getAnimationProcessor(), side); }
+
+    static void forearm(software.bernie.geckolib.core.animation.AnimationProcessor<?> of, String side) {
+        CoreGeoBone mesh = of.getBone("arm_" + side + "_mesh"), fore = of.getBone("fore_" + side);
         if (mesh != null && fore != null) {
             var rest = fore.getInitialSnapshot();
             fore.setRotX(rest.getRotX());

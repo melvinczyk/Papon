@@ -2725,7 +2725,7 @@ def b_p3_serenade():
 
 
 def b_p3_verdict():
-    """BossState.P3_VERDICT (beats verdict.*). The strumming hand comes down off the sky onto the strings (the
+    """BossState.P3_VERDICT (beats verdict.*). His fists open and find the strings again (the
     guitar stays slung); "THIS...": that hand flat on his chest, his chin up; "...is more my style.";
     "Learn, muchachos.": a finger raised and wagged over his shoulder at the band behind him."""
     ln, end = beat('verdict.line', 10), beat('verdict.end', 80)
@@ -2734,12 +2734,15 @@ def b_p3_verdict():
     a = B('p3_verdict', end, 'hold')
     guitar_slung(a)
     st = gp('strum')
-    a.rot('arm_r', [(0, [-170, -6, 44]), (0.45, st[:3], 'easeInOutSine'), (q(0.05), st[:3]), (q(0.15), [-84, -62, 0], 'easeInOutSine'),
+    md = gp('mid')
+    a.rot('arm_l', [(0, [-20, 0, -32]), (0.45, md[:3], 'easeInOutSine'), (end, md[:3])], 'lin')
+    stretch(a, 'arm_l', [(0, 1), (0.45, md[3]), (end, md[3])])
+    a.rot('arm_r', [(0, [-20, 0, 32]), (0.45, st[:3], 'easeInOutSine'), (q(0.05), st[:3]), (q(0.15), [-84, -62, 0], 'easeInOutSine'),
                     (q(0.5), [-84, -62, 0]), (q(0.62), [-150, 30, 30], 'easeInOutSine')]
           + [(q(0.62 + 0.06 * i), [-150, 30 + (12 if i % 2 else -12), 30]) for i in range(1, 6)]
           + [(q(1.0), [-150, 30, 30]), (end, [-150, 30, 30])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.5), (0.45, st[3]), (q(0.05), st[3]), (q(0.15), 1.3), (q(0.5), 1.3), (q(0.62), 1.4), (end, 1.4)])
-    a.rot('torso', [(0, [-20, 0, 0]), (0.5, [-4, 0, 0], 'easeInOutSine'), (q(0.15), [-10, 0, 0]), (q(0.5), [-6, 0, 0]),
+    stretch(a, 'arm_r', [(0, 1), (0.45, st[3]), (q(0.05), st[3]), (q(0.15), 1.3), (q(0.5), 1.3), (q(0.62), 1.4), (end, 1.4)])
+    a.rot('torso', [(0, [-10, 0, 0]), (0.5, [-4, 0, 0], 'easeInOutSine'), (q(0.15), [-10, 0, 0]), (q(0.5), [-6, 0, 0]),
                     (q(0.62), [-4, -14, 0], 'easeInOutSine'), (end, [-4, -14, 0])], 'lin')
     for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
         a.pos(brow, [(0, [0, 0.4, 0]), (q(0.5), [0, 0.4, 0]), (q(0.62), [0, 0.9 if sgn > 0 else -0.2, 0]), (end, [0, 0.9 if sgn > 0 else -0.2, 0])], 'lin')
@@ -2908,7 +2911,8 @@ def b_p3_dance():
 
 
 def b_p3_ascend():
-    """BossState.P3_ASCEND (beats ascend.*). In the spotlight, the requinto slung on his belly: he doubles over,
+    """BossState.P3_ASCEND (beats ascend.*). The last chord still ringing, his hand in the sky: it comes down in front of his face and
+    he looks at the light in it (ascend.hand), turns it over; it shakes; then he doubles over,
     hands on his knees, groaning (groan1), his back heaving (the body swelling and shuddering), worse (groan2), a
     hand clawing at his back; then the wings tear out of it (ascend.burst): thrown upright, arms flung back, chest
     out; the roar (ascend.roar), head back, arms wide; and he settles, his hands finding the guitar's strings."""
@@ -2916,28 +2920,33 @@ def b_p3_ascend():
     if g2 <= g1:
         g2 = round(g1 + (burst - g1) * 0.45, 2)          # one groan now (gen_boss_voice.beats): the hand to his back halfway through it
     st = gp('strum')
+    hand = beat('ascend.hand', 12)
     a = B('p3_ascend', end, 'hold')
     guitar_slung(a)
     pre = round(burst - 0.3, 2)
     heave = [(round(0.3 + 0.35 * i, 2), [1.05, 0.95, 1.05] if i % 2 else [0.98, 1.04, 0.98]) for i in range(int((pre - 0.3) / 0.35))]
-    a.scale('body', [(0, [1, 1, 1])] + heave + [(pre, [1.1, 0.9, 1.1]), (burst, [0.92, 1.12, 0.92], 'easeOutExpo'),
+    heave = [h for h in heave if h[0] > g1]
+    a.scale('body', [(0, [1.05, 1.05, 1.05]), (hand + 0.6, [1, 1, 1], 'easeInOutSine'), (g1, [1, 1, 1])] + heave + [(pre, [1.1, 0.9, 1.1]), (burst, [0.92, 1.12, 0.92], 'easeOutExpo'),
                                                 (round(burst + 0.4, 2), [1.04, 1.04, 1.04]), (roar, [1.06, 1.08, 1.06]), (end, [1.03, 1.03, 1.03])], 'lin')
     shudder = [(round(g1 + 0.1 * i, 2), [34, 0, 3 if i % 2 else -3]) for i in range(int((pre - g1) / 0.1))]
-    a.rot('torso', [(0, [0, 0, 0]), (g1, [32, 0, 0], 'easeOutQuad')] + shudder
+    a.rot('torso', [(0, [-20, 0, 0]), (hand, [-18, 0, 0]), (round(hand + 0.7, 2), [8, 0, 3], 'easeInOutSine'), (round(g1 - 0.35, 2), [10, 0, 3]), (g1, [32, 0, 0], 'easeInQuad')] + shudder
           + [(burst, [-24, 0, 0], 'easeOutExpo'), (round(burst + 0.3, 2), [-16, 0, 0]), (roar, [-30, 0, 0], 'easeOutBack'),
              (round(roar + 1.2, 2), [-26, 0, 0]), (end, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (g1, [0, -2, 0], 'easeOutQuad'), (pre, [0, -2.4, 0]), (burst, [0, 0.6, 0], 'easeOutExpo'), (end, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0.6, 0]), (round(hand + 0.7, 2), [0, 0, 0], 'easeInOutSine'), (round(g1 - 0.35, 2), [0, 0, 0]), (g1, [0, -2, 0], 'easeInQuad'), (pre, [0, -2.4, 0]), (burst, [0, 0.6, 0], 'easeOutExpo'), (end, [0, 0, 0])], 'lin')
     claw = round((g2 + pre) / 2, 2)
-    a.rot('arm_r', [(0, [-14, 0, 20]), (g1, [-50, -20, 10], 'easeOutQuad'), (g2, [-46, -20, 10]), (claw, [-170, 30, 30], 'easeInOutSine'),
+    look = round(hand + 0.75, 2)
+    shake = [(round(look + 0.55 + 0.06 * i, 2), [-98, -34 + (3 if i % 2 else -3), 4]) for i in range(max(0, int((g1 - 0.4 - look - 0.55) / 0.06)))]
+    a.rot('arm_r', [(0, [-170, -6, 44]), (hand, [-170, -6, 44]), (look, [-98, -34, 4], 'easeInOutSine'), (round(look + 0.5, 2), [-98, -34, 4])] + shake
+                    + [(round(g1 - 0.35, 2), [-98, -34, 4]), (g1, [-50, -20, 10], 'easeInQuad'), (g2, [-46, -20, 10]), (claw, [-170, 30, 30], 'easeInOutSine'),
                     (pre, [-160, 40, 30]), (burst, [30, 0, 70], 'easeOutExpo'), (roar, [-60, 0, 100], 'easeOutBack'), (round(roar + 1.2, 2), [-60, 0, 100]),
                     (end, st[:3], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (g1, 1.3), (claw, 1.6), (pre, 1.6), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, st[3])])
+    stretch(a, 'arm_r', [(0, 1.5), (hand, 1.5), (look, 1.5), (round(g1 - 0.35, 2), 1.5), (g1, 1.3), (claw, 1.6), (pre, 1.6), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, st[3])])
     md = gp('mid')
-    a.rot('arm_l', [(0, md[:3]), (g1, [-50, 20, -10], 'easeOutQuad'), (pre, [-50, 20, -10]), (burst, [30, 0, -70], 'easeOutExpo'),
+    a.rot('arm_l', [(0, md[:3]), (round(g1 - 0.35, 2), md[:3]), (g1, [-50, 20, -10], 'easeInQuad'), (pre, [-50, 20, -10]), (burst, [30, 0, -70], 'easeOutExpo'),
                     (roar, [-60, 0, -100], 'easeOutBack'), (round(roar + 1.2, 2), [-60, 0, -100]), (end, md[:3], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, md[3]), (g1, 1.3), (pre, 1.3), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, md[3])])
+    stretch(a, 'arm_l', [(0, md[3]), (round(g1 - 0.35, 2), md[3]), (g1, 1.3), (pre, 1.3), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, md[3])])
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (g1, [-20, 0, 12 * sgn], 'easeOutQuad'), (pre, [-20, 0, 12 * sgn]), (burst, [0, 0, 16 * sgn], 'easeOutExpo'),
+        a.rot(leg, [(0, [-8, 0, 8] if sgn > 0 else [0, 0, 0]), (round(g1 - 0.35, 2), [0, 0, 0], 'easeInOutSine'), (g1, [-20, 0, 12 * sgn], 'easeInQuad'), (pre, [-20, 0, 12 * sgn]), (burst, [0, 0, 16 * sgn], 'easeOutExpo'),
                     (end, [0, 0, 6 * sgn])], 'lin')
     for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
         a.pos(brow, [(0, [0, 0, 0]), (g1, [0, -0.6, 0]), (burst, [0, 1.0, 0]), (end, [0, -0.6, 0])], 'lin')
@@ -2952,7 +2961,6 @@ def b_p3_power():
     turning them over, flexing ("Whoa, WHOA... so much POWER.", power.line); and the grin, the fists closing slowly
     (power.grin), the chest swelling. The requinto stays slung on his belly."""
     line, grin, end = beat('power.line', 22), beat('power.grin', 60), beat('power.end', 86)
-    hair = beat('power.hair', 110)           # (2026-12-22) head down to the guitar, the left hand laid on its strings, the right on its waist
     a = B('p3_power', end, 'hold')
     guitar_slung(a)
     a.scale('p3_guitar', [(0, SHOWN_G), (end, SHOWN_G)], 'lin')
@@ -2968,14 +2976,12 @@ def b_p3_power():
                     (1.3, [-20, 0, 40 * sgn], 'easeOutQuad'), (look, [-70, -40 * sgn, 10 * sgn], 'easeInOutSine'),
                     (round(look + 0.6, 2), [-70, -46 * sgn, 22 * sgn]), (round(look + 1.2, 2), [-74, -36 * sgn, 0]),
                     (grin, [-60, -30 * sgn, 6 * sgn], 'easeInOutSine'), (round(grin + 0.5, 2), [-20, 0, 34 * sgn], 'easeOutBack'),
-                    (round(hair - 0.9, 2), [-20, 0, 32 * sgn]), (round(hair + 0.1, 2), [-46, -30 * sgn, 10 * sgn], 'easeInOutSine'),
-                    (round(hair + 1.6, 2), [-50 if sgn > 0 else -44, -36 * sgn, 6 * sgn], 'easeInOutSine'), (end, [-46, -32 * sgn, 8 * sgn], 'easeInOutSine')], 'lin')
-        stretch(a, arm, [(0, 1), (0.1, 1.3), (1.3, 1), (look, 1.5), (grin, 1.4), (round(grin + 0.5, 2), 1), (round(hair - 0.9, 2), 1), (round(hair + 0.1, 2), 1.3), (end, 1.3)])
+                    (end, [-20, 0, 32 * sgn])], 'lin')
+        stretch(a, arm, [(0, 1), (0.1, 1.3), (1.3, 1), (look, 1.5), (grin, 1.4), (round(grin + 0.5, 2), 1), (end, 1)])
     a.rot('torso', [(0, [0, 0, 0]), (0.1, [-18, 0, 0], 'easeOutExpo'), (1.3, [6, 0, 0]), (look, [22, 0, 0], 'easeInOutSine'),
-                    (grin, [10, 0, 0]), (round(grin + 0.5, 2), [-12, 0, 0], 'easeOutBack'), (round(hair - 0.9, 2), [-10, 0, 0]),
-                    (round(hair, 2), [18, 0, 4], 'easeInOutSine'), (round(hair + 1.8, 2), [16, 0, -3], 'easeInOutSine'), (end, [12, 0, 0], 'easeInOutSine')], 'lin')
+                    (grin, [10, 0, 0]), (round(grin + 0.5, 2), [-12, 0, 0], 'easeOutBack'), (end, [-10, 0, 0])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (0.1, [1.12, 1.1, 1.12], 'easeOutExpo'), (0.5, [1.02, 1.02, 1.02]), (grin, [1.02, 1.02, 1.02]),
-                     (round(grin + 0.5, 2), [1.1, 1.06, 1.1], 'easeOutBack'), (round(hair - 0.9, 2), [1.07, 1.05, 1.07]), (round(hair + 0.2, 2), [1, 0.99, 1], 'easeInOutSine'), (end, [1, 1, 1])], 'lin')
+                     (round(grin + 0.5, 2), [1.1, 1.06, 1.1], 'easeOutBack'), (end, [1.07, 1.05, 1.07])], 'lin')
     a.sound(0.1, 'whoosh').sound(0.4, 'thud').sound(0.75, 'thud').sound(1.1, 'thud')
     return a
 
@@ -3762,17 +3768,24 @@ def b_p4_honor():
     up (p4.song): he steps back, arms opening, head nodding on the beat, eyes closed."""
     line, nod, song, end = beat('p4.honor', 10), beat('p4.nod', 112), beat('p4.song', 128), beat('p4.honor_end', 172)
     fa = beat('p4.farewell_a', round(nod - 2.0, 2))
+    # (2026-12-23) first "so I bought a truck..." to his own feet, a small shrug; "so I found all of you": the open hand along the lot of them
+    truck = beat('p4.truck', 14)
+    said = line - truck
+    you_all = round(truck + said * 0.72, 2)
     a = B('p4_honor', end, 'hold')
     offer = round(line + 2.6, 2)
-    a.rot('arm_r', [(0, [-20, 0, 16]), (round(line - 0.1, 2), HEART_R, 'easeInOutSine'), (offer, HEART_R), (round(offer + 0.6, 2), PALM_UP_R, 'easeInOutSine'),
+    a.rot('arm_r', [(0, [-20, 0, 16]), (round(truck + said * 0.28, 2), [-20, 0, 16]), (round(truck + said * 0.36, 2), PALM_UP_R, 'easeInOutSine'), (round(truck + said * 0.46, 2), [-24, 0, 18], 'easeInOutSine'),
+                    (round(you_all - 0.3, 2), [-24, 0, 18]), (round(you_all + 0.3, 2), [-84, -34, 30], 'easeInOutSine'), (round(you_all + 1.4, 2), [-84, 22, 48], 'easeInOutSine'), (round(line - 0.1, 2), HEART_R, 'easeInOutSine'), (offer, HEART_R), (round(offer + 0.6, 2), PALM_UP_R, 'easeInOutSine'),
                     (fa, PALM_UP_R), (round(fa + 0.8, 2), HEART_R, 'easeInOutSine'), (round(nod - 0.2, 2), HEART_R), (nod, PALM_UP_R, 'easeInOutSine'),
                     (song, PALM_UP_R), (round(song + 0.6, 2), [-60, 0, 60], 'easeInOutSine'), (end, [-62, 0, 62])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (round(line - 0.1, 2), 1.2), (round(offer + 0.6, 2), 1.4), (fa, 1.4), (round(fa + 0.8, 2), 1.2), (round(nod - 0.2, 2), 1.2),
+    stretch(a, 'arm_r', [(0, 1), (round(you_all - 0.3, 2), 1), (round(you_all + 0.3, 2), 1.4), (round(you_all + 1.4, 2), 1.4), (round(line - 0.1, 2), 1.2), (round(offer + 0.6, 2), 1.4), (fa, 1.4), (round(fa + 0.8, 2), 1.2), (round(nod - 0.2, 2), 1.2),
                          (nod, 1.4), (song, 1.4), (round(song + 0.6, 2), 1.3), (end, 1.3)])
     a.rot('arm_l', [(0, [-10, 0, -20]), (song, [-10, 0, -20]), (round(song + 0.6, 2), [-60, 0, -60], 'easeInOutSine'), (end, [-62, 0, -62])], 'lin')
     stretch(a, 'arm_l', [(0, 1), (song, 1), (round(song + 0.6, 2), 1.3), (end, 1.3)])
     groove = [(round(song + 0.6 + 0.47 * i, 2), [6 if i % 2 else -2, 0, 0]) for i in range(int((end - song - 0.6) / 0.47))]
-    a.rot('torso', [(0, [0, 0, 0]), (round(line + 0.6, 2), [16, 0, 0], 'easeInOutSine'), (round(offer - 0.2, 2), [14, 0, 0]),
+    a.rot('torso', [(0, [0, 0, 0]), (round(truck + 0.6, 2), [12, 0, 0], 'easeInOutSine'), (round(truck + said * 0.28, 2), [10, 0, 0]), (round(truck + said * 0.38, 2), [4, 0, 6], 'easeInOutSine'),
+                    (round(truck + said * 0.5, 2), [11, 0, 0], 'easeInOutSine'), (round(you_all - 0.3, 2), [11, 0, 0]), (round(you_all + 0.3, 2), [2, 12, 0], 'easeInOutSine'), (round(you_all + 1.4, 2), [2, -14, 0], 'easeInOutSine'),
+                    (round(line + 0.6, 2), [16, 0, 0], 'easeInOutSine'), (round(offer - 0.2, 2), [14, 0, 0]),
                     (round(offer + 0.6, 2), [4, 0, 0], 'easeInOutSine'), (round(fa + 0.8, 2), [12, 0, 0], 'easeInOutSine'),
                     (round(nod - 0.2, 2), [12, 0, 0]), (nod, [6, 0, 0], 'easeInOutSine'), (round(song + 0.6, 2), [-8, 0, 0])] + groove, 'lin')
     for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
@@ -4156,8 +4169,7 @@ def b_p4_prophecy():
     fist raised slowly, then both arms up and out as if a weight were on them: "carry the whole world on their back"."""
     years, look, line, carved, warrior, end = (beat('p4.years', 10), beat('p4.throne_look', 119), beat('p4.throne', 133),
                                                beat('p4.carved', 262), beat('p4.warrior', 368), beat('p4.prophecy_end', 563))
-    truck = beat('p4.truck', 120)            # (2026-12-22) he stops walking here; an open palm and a shrug on "I bought a truck"
-    stop, shrug = round(truck - 0.2, 2), round(truck + (look - truck) * 0.6, 2)
+    stop = beat('p4.stop', 112)              # he stops walking here, and it hangs there
     a = B('p4_prophecy', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     behind_r, behind_l = [38, -36, 6], [38, 36, -6]
@@ -4167,8 +4179,7 @@ def b_p4_prophecy():
     w = warrior
     fist = round(w + 2.2, 2)
     carry = round(w + 5.0, 2)
-    a.rot('arm_r', [(0, PALM_UP_R), (0.6, behind_r, 'easeInOutSine'), (round(shrug - 0.5, 2), behind_r), (round(shrug + 0.1, 2), PALM_UP_R, 'easeInOutSine'),
-                    (round(shrug + 1.1, 2), PALM_UP_R), (round(look - 0.1, 2), [-20, 0, 16], 'easeInOutSine'), (round(line + 0.5, 2), reach, 'easeInOutSine'),
+    a.rot('arm_r', [(0, PALM_UP_R), (0.6, behind_r, 'easeInOutSine'), (round(stop + 0.5, 2), behind_r), (round(look - 0.1, 2), [-20, 0, 16], 'easeInOutSine'), (round(line + 0.5, 2), reach, 'easeInOutSine'),
                     (round(heart - 0.4, 2), [-120, -14, 22]), (heart, HEART_R, 'easeInOutSine'), (round(carved - 0.5, 2), HEART_R),
                     (round(carved + 0.6, 2), tablet_r, 'easeInOutSine'), (round(carved + 2.6, 2), [-58, -40, 50], 'easeInOutSine'),
                     (round(w - 0.1, 2), [-50, -20, 30]), (fist, [-128, -20, 30], 'easeInOutSine'), (round(fist + 1.2, 2), [-132, -20, 26]),
@@ -4178,8 +4189,7 @@ def b_p4_prophecy():
                     (round(carved + 2.6, 2), [-58, 40, -50], 'easeInOutSine'), (round(carry - 0.4, 2), [-40, 20, -30]),
                     (carry, [-160, 0, -54], 'easeInOutSine'), (round(carry + 1.6, 2), [-156, 0, -58]), (end, SCAR_L, 'easeInOutSine')], 'lin')
     stretch(a, 'arm_l', [(0, 1.3), (0.6, 1.1), (round(carved + 0.6, 2), 1.4), (carry, 1.5), (end, 1.3)])
-    a.rot('torso', [(0, [10, 0, 0]), (years, [18, 0, 0], 'easeInOutSine'), (round(years + 3.0, 2), [14, 0, 0]), (stop, [10, 0, 0], 'easeInOutSine'), (round(shrug - 0.4, 2), [8, 0, 0]),
-                    (round(shrug + 0.1, 2), [0, 0, 7], 'easeInOutSine'), (round(shrug + 1.1, 2), [0, 0, 6]), (look, [2, 0, 0], 'easeInOutSine'),
+    a.rot('torso', [(0, [10, 0, 0]), (years, [18, 0, 0], 'easeInOutSine'), (round(years + 3.0, 2), [14, 0, 0]), (stop, [10, 0, 0], 'easeInOutSine'), (round(stop + 0.7, 2), [15, 0, 0], 'easeInOutSine'), (look, [2, 0, 0], 'easeInOutSine'),
                     (round(look + 0.8, 2), [-22, 0, 0], 'easeInOutSine'), (round(heart + 0.4, 2), [-14, 0, 0]), (carved, [4, 0, 0], 'easeInOutSine'),
                     (round(carved + 2.6, 2), [8, 0, 0]), (fist, [-6, 0, 0]), (carry, [16, 0, 0], 'easeInOutSine'), (round(carry + 1.6, 2), [18, 0, 0]),
                     (end, [6, 0, 0], 'easeInOutSine')], 'lin')
