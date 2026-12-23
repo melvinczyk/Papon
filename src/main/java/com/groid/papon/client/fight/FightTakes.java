@@ -853,7 +853,7 @@ public final class FightTakes {
             b.take("one_last_song", honor - 4, fa - 5, MEDIUM, both).lit(0.4F).free().bokeh(0.1F).show("him", "singer");
             b.take("goodbye_violin", fa - 5, fb - 4, CLOSE, move(fa - 5, fa - 5, fb - 4, member(BandRole.VIOLIN_1.ordinal()), view(1.35, -20, 3), view(1.2, -15, 3))).lit(0.4F).free().show("band:VIOLIN_1");
             b.take("goodbye_singer", fb - 4, fc - 4, CLOSE, move(fb - 4, fb - 4, fc - 4, SINGER, view(1.05, 74, 3).fov(44), view(0.95, 68, 3).fov(44))).lit(0.4F).free().show("singer");
-            b.take("goodbye_all", fc - 4, nod - 4, FULL, faces(fc - 4, nod + 4, 6.6, 5.2, 46, 40)).lit(0.4F).free().bokeh(0.1F).show("band", "band:TRUMPET_1");
+            b.take("goodbye_all", fc - 4, nod - 4, FULL, crane(fc - 4, nod + 4, q -> pit(q, 5.0, 1.9, -4.6), q -> pit(q, 4.0, 1.8, -3.4), q -> pit(q, -2.5, 1.6, 0), q -> pit(q, -2.5, 1.6, 0), 52, 46)).lit(0.4F).free().bokeh(0.1F).show("band", "band:TRUMPET_1");
             b.take("si_jefe", nod - 4, song - 2, MEDIUM, both).lit(0.4F).free().bokeh(0.1F).show("him", "singer");
             b.take("the_brass", song - 2, ON, FULL, move(song, song - 2, end, member(BandRole.TRUMPET_2.ordinal()), view(2.7, 14, 5), view(3.3, 12, 5))).lit(0.4F).free().bokeh(0.1F).show("band:TRUMPET_2");
         });
