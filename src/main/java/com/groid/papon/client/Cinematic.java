@@ -207,7 +207,12 @@ public final class Cinematic {
         if (!active || subject == null || !subject.isAlive()) return null;
         String his = subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
         if (!his.isEmpty()) return new Said(net.minecraft.network.chat.Component.translatable("speech.papon.name.papon"), 0xFFB040, his);
-        if (!filmed || !(subject instanceof PaponBossEntity)) return null;
+        if (!filmed) return null;
+        if (!(subject instanceof PaponBossEntity)) {
+            // at the truck: the little one with the coupon
+            return subject.level().getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, subject.getBoundingBox().inflate(12), w -> !w.getSpeech().isEmpty()).stream().findFirst()
+                    .map(w -> new Said(net.minecraft.network.chat.Component.translatable("speech.papon.name.little"), 0xFFE08A, w.getSpeech())).orElse(null);
+        }
         // he is quiet: the band's voice (no cards over their heads in a film either)
         return subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(90), m -> !m.hired() && !m.getSpeech().isEmpty()).stream()
                 .min(Comparator.comparingInt(m -> m.getRole().ordinal()))

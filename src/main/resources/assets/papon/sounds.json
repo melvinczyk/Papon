@@ -632,5 +632,8 @@
   "voice.boss2.vendor_free": {"sounds": [{"name": "papon:voice/boss2/vendor_free"}]},
   "voice.boss2.vendor_fraud2": {"sounds": [{"name": "papon:voice/boss2/vendor_fraud2"}]},
   "voice.boss2.p4_death2": {"sounds": [{"name": "papon:voice/boss2/p4_death2"}]},
-  "voice.boss2.p4_death3": {"sounds": [{"name": "papon:voice/boss2/p4_death3"}]}
+  "voice.boss2.p4_death3": {"sounds": [{"name": "papon:voice/boss2/p4_death3"}]},
+  "voice.boss2.p4_gordo": {"sounds": [{"name": "papon:voice/boss2/p4_gordo"}]},
+  "voice.band.p4_adios": {"sounds": [{"name": "papon:voice/band/p4_adios", "attenuation_distance": 48}]},
+  "voice.band.p4_jefe": {"sounds": [{"name": "papon:voice/band/p4_jefe", "attenuation_distance": 48}]}
 }

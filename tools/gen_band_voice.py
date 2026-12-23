@@ -55,6 +55,8 @@ DIRECTION = {
     'p4_bones': ('cheer', 'Surprised to see your own skeleton, then absolutely delighted, laughing.'),
     'p4_ay': ('cheer', 'A joyful mariachi grito, loud and long, full of party.'),
     'p4_listo': ('moved', 'Moved, quiet and proud, a lump in your throat: your boss asked for one last song.'),
+    'p4_jefe': ('scared', 'Barely a whisper, frightened for him: your boss, who nothing has ever hurt, is bleeding on the floor. One word, a question, the voice nearly gone.'),
+    'p4_adios': ('moved', 'Very quiet and tender, almost a whisper: hat in your hands, saying good night to your old boss for the last time, slow, steady, sad and warm.'),
     'p4_hype_last': ('cheer', 'Rallying your bandmates before the last song of your lives: loud, fired up, a shout.'),
     'p4_hype_andale': ('cheer', 'Pumped up and excited, egging the band on, fast.'),
     'p4_hype_eso': ('cheer', 'Fired up, a big shout, fist in the air.'),

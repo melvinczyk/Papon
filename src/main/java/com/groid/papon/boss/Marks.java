@@ -31,7 +31,9 @@ public final class Marks {
     private static final int PACE = 120, PACE_DONE = 24, PACE_TILL = 60;
     /** Where he is when a scene's challengers are put on their marks. */
     private static final double[] YOU_P2 = {0, 7}, YOU_P3 = {5, 5}, YOU_P4 = {6, 4}, YOU_DEAD = {0, 14}, YOU_LAST = {3, -12}, YOU_END = {0, 6.5};
-    private static final double NEAR_BAND = -12.8, NEAR_BAND_DEAD = -31.4;
+    private static final double NEAR_BAND_DEAD = -29.6;
+    /** Over the singer, from his side: open to a lens at the end of the stage, never his back or the side of his head. */
+    private static final double OVER_X = 1.9, OVER_Z = -13.4;
 
     private Marks() {}
 
@@ -130,13 +132,16 @@ public final class Marks {
         int musica = beat("arrive.musica", 74), resting = beat("notice.resting", 48), you = 0;
         m.put(BossState.P2_ARRIVE, new Track(0, 12, 0, you).slide(beat("arrive.down", 62), beat("arrive.down", 62) + 36, 0, 0, 0).face(beat("arrive.welcome", 108) + 16, beat("arrive.welcome", 108) + 38, -62).face(beat("arrive.listos", 100) - 2, beat("arrive.listos", 100) + 24, 58)
                 .face(musica - 6, musica + 12, 180));
+        float over = toward(OVER_X, OVER_Z, 0, -15.4);
         m.put(BossState.P2_NOTICE, still(0, 0, 180).face(resting - 14, resting, you));
-        m.put(BossState.P2_MARCH, still(0, 0, you).walk(0, 46, 0, NEAR_BAND).lasts(46));
-        m.put(BossState.P2_WAKE, still(0, NEAR_BAND, 180));
+        m.put(BossState.P2_MARCH, still(0, 0, you).walk(0, 46, OVER_X, OVER_Z).lasts(46));
+        // the whack at the singer; then round along the front of the stage, to shout at the lot of them
+        int bellow = beat("wake.line", 42);
+        m.put(BossState.P2_WAKE, still(OVER_X, OVER_Z, over).face(bellow - 8, bellow + 4, toward(0, 0, -1, -0.3)));
         // up and down in front of them; a finger up to you; then the guitarron's chair
         int ay = beat("wait.ay", 40);
         double gx = 5.8, gz = -14.55;
-        m.put(BossState.P2_WAIT, still(0, NEAR_BAND, 180).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(64, 70, you).face(75, 83, 180)
+        m.put(BossState.P2_WAIT, still(OVER_X, OVER_Z, over).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(64, 70, you).face(75, 83, 180)
                 .walk(ay + 20, ay + 54, gx, gz).face(ay + 48, ay + 56, toward(gx, gz, 6.8, -17.7)).lasts(ay + 56));
         m.put(BossState.P2_KICK, still(gx, gz, toward(gx, gz, 6.8, -17.7)));
         waitOn = still(gx, gz, toward(gx, gz, 6.8, -17.7)).walk(2, PACE_DONE, 3.2, -11.4).face(PACE_DONE, PACE_DONE + 8, 160);
@@ -158,9 +163,9 @@ public final class Marks {
         Track fly = new Track(1.5, 0, 4, back).slide(0, 14, -5.4, 0, 2.8).slide(14, 26, -9, 0, 2).hop(0, 14, 1.6);
         m.put(BossState.P3_KNOCKBACK, fly);
         m.put(BossState.P3_GLARE, still(-9, 2, back).face(0, noise * 0.4F, back + 22).face(noise * 0.4F, noise, back - 18).face(noise, noise + 34, band));
-        m.put(BossState.P3_STALK, still(-9, 2, band).walk(0, 96, 0, NEAR_BAND).face(80, 96, 180).lasts(96));
-        m.put(BossState.P3_SNATCH, still(0, NEAR_BAND, 180));
-        m.put(BossState.P3_RETURN, still(0, NEAR_BAND, 180).walk(4, 66, 0, 0).face(62, 74, 180).lasts(74));
+        m.put(BossState.P3_STALK, still(-9, 2, band).walk(0, 96, OVER_X, OVER_Z).face(80, 96, over).lasts(96));
+        m.put(BossState.P3_SNATCH, still(OVER_X, OVER_Z, over));
+        m.put(BossState.P3_RETURN, still(OVER_X, OVER_Z, over).walk(4, 66, 0, 0).face(62, 74, 180).lasts(74));
         for (BossState s : new BossState[]{BossState.P3_BLACKOUT, BossState.P3_ASCEND, BossState.P3_POWER, BossState.P3_SERENADE}) m.put(s, still(0, 0, 180));
         float at3 = toward(0, 0, YOU_P3[0], YOU_P3[1]);
         int said = beat("verdict.end", 97);
@@ -200,16 +205,37 @@ public final class Marks {
         float last = sky.at(9999).yaw;
         m.put(BossState.P4_TALKING, still(0, 0, last).face(0, 14, 0));
         m.put(BossState.P4_TOBAND, still(0, 0, 0).walk(0, 134, 0, NEAR_BAND_DEAD).lasts(136));
-        m.put(BossState.P4_HONOR, still(0, NEAR_BAND_DEAD, 180));
+        // he cannot say it to them: out to the house; "all of you": round to them
+        int truck = beat("p4.truck", 14), honor = beat("p4.honor", 190), all = Math.round(truck + (honor - truck) * 0.7F);
+        m.put(BossState.P4_HONOR, still(0, NEAR_BAND_DEAD, 180).face(0, 22, -16).face(all - 8, all + 18, 180));
         Vec3 her = muchachas(true).get(PARTNER);
-        Vec3 reach = her.subtract(her.subtract(0, 0, NEAR_BAND_DEAD).normalize().scale(2.4));
+        Vec3 reach = beside(her, Vec3.ZERO);
+        float open = openTo(her, Vec3.ZERO);
         int rise = beat("p4.rise", 60), twirl = beat("p4.twirl", 112);
         m.put(BossState.DEATH, still(0, 0, 0));
-        m.put(BossState.P4_MUCHACHAS, still(0, NEAR_BAND_DEAD, 180).face(0, 20, 0).walk(rise + 4, twirl - 2, reach.x, reach.z));
+        m.put(BossState.P4_MUCHACHAS, still(0, NEAR_BAND_DEAD, 180).face(0, 20, 0).walk(rise + 4, twirl - 6, reach.x, reach.z).face(twirl - 8, twirl + 2, open));
         float atLast = toward(reach.x, reach.z, YOU_LAST[0], YOU_LAST[1]);
         double nx = YOU_LAST[0] + (reach.x - YOU_LAST[0]) * 0.62, nz = YOU_LAST[1] + (reach.z - YOU_LAST[1]) * 0.62;
-        m.put(BossState.P4_GOODTIME, still(reach.x, reach.z, toward(0, NEAR_BAND_DEAD, her.x, her.z)).face(0, 14, atLast).slide(14, 44, nx, 0, nz));
+        m.put(BossState.P4_GOODTIME, still(reach.x, reach.z, open).face(0, 14, atLast).slide(14, 44, nx, 0, nz));
         return tracks = m;
+    }
+
+    /** Where he dances with her: at her side, she on his left, the two of them open to {@code house} (face to face, she hid his from everyone). */
+    public static Vec3 beside(Vec3 her, Vec3 house) {
+        Vec3 f = house.subtract(her).multiply(1, 0, 1).normalize();
+        return her.subtract(new Vec3(f.z, 0, -f.x).scale(2.5)).subtract(f.scale(0.3));
+    }
+
+    /** The way he faces there: between her and the house. */
+    public static float openTo(Vec3 her, Vec3 house) {
+        Vec3 f = house.subtract(her).multiply(1, 0, 1).normalize();
+        return toward(0, 0, f.x * 0.82 + f.z * 0.57, f.z * 0.82 - f.x * 0.57);
+    }
+
+    /** And the way she faces, the same the other way: half to him, half to the house (squarely at him, she danced with her back to everyone). */
+    public static float herOpenTo(Vec3 her, Vec3 house) {
+        Vec3 f = house.subtract(her).multiply(1, 0, 1).normalize();
+        return toward(0, 0, f.x * 0.82 - f.z * 0.57, f.z * 0.82 + f.x * 0.57);
     }
 
     /** The muchacha he twirls. */

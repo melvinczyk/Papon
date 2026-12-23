@@ -178,7 +178,7 @@ class FightSim implements SimScene {
         SAID.put("P2_SEASON", new Object[][]{{"season.salt", "salt"}, {"season.golden", "golden"}});
         SAID.put("P2_ARRIVE", new Object[][]{{"arrive.welcome", "welcome"}, {"arrive.listos", "listos"}, {"arrive.musica", "musica"}});
         SAID.put("P2_NOTICE", new Object[][]{{"notice.maestro", "maestro"}, {"notice.resting", "resting"}});
-        SAID.put("P2_WAKE", new Object[][]{{"wake.line", "despierten"}});
+        SAID.put("P2_WAKE", new Object[][]{{14, "ouch", BandRole.SINGER}, {"wake.line", "despierten"}});
         SAID.put("P2_WAIT", new Object[][]{{"wait.momentito", "momentito"}, {"wait.ay", "ay"}});
         SAID.put("P2_KICK", new Object[][]{{"kick.gordo", "gordo"}});
         SAID.put("P2_APOLOGY", new Object[][]{{"apology.line", "apology"}});
@@ -195,7 +195,7 @@ class FightSim implements SimScene {
         SAID.put("P3_SHOWCAR", new Object[][]{{"showcar.line", "p3_new"}});
         SAID.put("P3_GO", new Object[][]{{"go.line", "go"}});
         SAID.put("P3_DANCE", new Object[][]{{"dance.line", "dance"}});
-        SAID.put("P4_FALL", new Object[][]{{"p4.scar", "p4_scar"}});
+        SAID.put("P4_FALL", new Object[][]{{"p4.scar", "p4_scar"}, {"p4.jefe", "p4_jefe", BandRole.SINGER}});
         SAID.put("P4_RISEUP", new Object[][]{{"p4.howgot", "p4_howgot"}});
         SAID.put("P4_IGNIS", new Object[][]{{"p4.ignis", "p4_ignis"}, {"p4.met", "p4_met"}});
         SAID.put("P4_PROPHECY", new Object[][]{{"p4.years", "p4_years"}, {"p4.throne", "p4_throne"}, {"p4.carved", "p4_carved"}, {"p4.warrior", "p4_warrior"}});
@@ -205,9 +205,9 @@ class FightSim implements SimScene {
         SAID.put("P4_HALFBAKED", new Object[][]{{"p4.halfbaked", "p4_halfbaked"}, {"p4.burst", "p4_burst"}, {"p4.guardian", "p4_guardian"}});
         SAID.put("P4_BOW", new Object[][]{{"p4.bowline", "p4_bow"}});
         SAID.put("P4_RAGE", new Object[][]{{4, "p4_stage2"}, {4, "p4_stage3"}});
-        SAID.put("DEATH", new Object[][]{{"death.true", "p4_death"}, {"death.throne", "p4_death2"}, {"death.them", "p4_death3"}});
+        SAID.put("DEATH", new Object[][]{{"death.true", "p4_death"}, {"death.throne", "p4_death2"}, {"death.them", "p4_death3"}, {"death.adios", "p4_adios", BandRole.SINGER}});
         SAID.put("P4_TALKING", new Object[][]{{"p4.talking", "p4_talking"}});
-        SAID.put("P4_HONOR", new Object[][]{{"p4.truck", "p4_truck"}, {"p4.honor", "p4_honor"}, {"p4.farewell_a", "p4_honor_a", BandRole.VIOLIN_1}, {"p4.farewell_b", "p4_honor_b", BandRole.SINGER}, {"p4.farewell_c", "p4_honor_c", BandRole.TRUMPET_1}, {"p4.nod", "p4_listo", BandRole.SINGER}});
+        SAID.put("P4_HONOR", new Object[][]{{"p4.truck", "p4_truck"}, {"p4.honor", "p4_honor"}, {"p4.farewell_a", "p4_honor_a", BandRole.VIOLIN_2}, {"p4.farewell_b", "p4_honor_b", BandRole.SINGER}, {"p4.farewell_c", "p4_honor_c", BandRole.TRUMPET_1}, {"p4.gordo", "p4_gordo"}, {"p4.nod", "p4_listo", BandRole.SINGER}});
         SAID.put("P4_MUCHACHAS", new Object[][]{{"p4.muchachas", "p4_muchachas"}, {"p4.twirl_line", "p4_twirl"}});
         SAID.put("P4_GOODTIME", new Object[][]{{"p4.dance", "p4_dance"}, {"p4.goodtime", "p4_goodtime"}});
     }
@@ -260,7 +260,10 @@ class FightSim implements SimScene {
             guitar = him.up(0.85).lerp(band.get(0).up(0.6), q).add(0, 4 * q * (1 - q) * 3, 0);
         }
         List<Stage.Body> dancers = new ArrayList<>();
-        if (s == P4_MUCHACHAS && t >= beat("p4.rise", 60) || s == P4_GOODTIME) for (Vec3 at : Marks.muchachas(true)) dancers.add(body(-1, at, Marks.toward(at.x, at.z, 0, 0), 1.9F));
+        if (s == P4_MUCHACHAS && t >= beat("p4.rise", 60) || s == P4_GOODTIME) for (Vec3 at : Marks.muchachas(true)) {
+            boolean his = dancers.size() == Marks.PARTNER && s == P4_MUCHACHAS && t >= beat("p4.twirl", 112);      // SalsaDancerEntity.TWIRLED: half to him, half to the house
+            dancers.add(body(-1, at, his ? Marks.herOpenTo(at, Vec3.ZERO) : Marks.toward(at.x, at.z, 0, 0), 1.9F));
+        }
         return new Stage(k, t, him, face, handR, handL, scar, band, open ? 180 : 0, you, Marks.toward(you.x, you.z, him.pos().x, him.pos().z), Vec3.ZERO, a, b, moon, throne, car(s, t, him), guitar,
                 ignis, sa, sb, smoke, dancers, open ? "" : s == P4_RAGE ? name.equals("storm") ? "2" : "3" : "arena");
     }
@@ -272,8 +275,8 @@ class FightSim implements SimScene {
         int fa = beat("p4.farewell_a", 139), fb = beat("p4.farewell_b", 225), fc = beat("p4.farewell_c", 302);
         if (t < fa || t >= fc + 12) return out;
         boolean first = t < fb;
-        Vec3 violin = Coliseum.bandPlace(BandRole.VIOLIN_1.ordinal(), b), singer = Coliseum.bandPlace(0, b);
-        Vec3 to = r == BandRole.VIOLIN_1 ? singer : r == BandRole.SINGER ? violin : first ? violin : singer;
+        Vec3 violin = Coliseum.bandPlace(BandRole.VIOLIN_2.ordinal(), b), singer = Coliseum.bandPlace(0, b);
+        Vec3 to = r == BandRole.VIOLIN_2 ? singer : r == BandRole.SINGER ? violin : first ? violin : singer;
         return Mth.rotLerp(Mth.clamp((t - (first ? fa : fb)) / 12, 0, 1), first ? out : at.equals(singer) || at.equals(violin) ? Marks.toward(at.x, at.z, to.x, to.z) : Marks.toward(at.x, at.z, violin.x, violin.z), t >= fc ? out : Marks.toward(at.x, at.z, to.x, to.z));
     }
 
@@ -498,6 +501,12 @@ class FightSim implements SimScene {
     @Override public List<Beat> beats() { return beats; }
 
     @Override public Solid set() { return set; }
+    /** The top of whatever is under somebody standing at {@code p} (a step up counts). */
+    double floor(Vec3 p) {
+        double y = -99;
+        for (Solid.Box b : set.near(p.add(0, 1, 0), p.add(0, -6, 0))) if (p.x >= b.x0() && p.x < b.x1() && p.z >= b.z0() && p.z < b.z1() && b.y1() <= p.y + 0.9) y = Math.max(y, b.y1());
+        return y;
+    }
 
     /** A Papon is all head: his face is this much of his height (finale/FinaleScene). */
     private static final double FACE = 0.4;

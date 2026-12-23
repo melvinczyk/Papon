@@ -1020,6 +1020,8 @@ def main():
     data = {'format_version': '1.8.0', 'animations': {}}
     for a in [fn() for fn in ALL] + floor_variants():
         data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())
+    import fight_acting
+    fight_acting.perform(data, 'mariachi')
     with open(OUT, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
     print(OUT, len(data['animations']), 'animations')

@@ -66,15 +66,15 @@ public final class FightTakes {
         float burst = beat(last ? "p4r.burst3" : "p4r.burst2", 102);
         Who you = toward(HIM, Stage::you), body = toward(BODY, Stage::you);
         if (last) {
-            b.take("no_no_no", 0, 30, CLOSE, ride(0, 30, you, view(1.3, -26, 5), view(1.0, -20, 5))).vignette(0.4F).show("him");
-            b.take("ten_thousand_years", 30, 74, MEDIUM, move(30, 30, 74, you, view(2.3, 20, 10), view(1.55, 12, 9))).vignette(0.4F).show("him");
-            b.take("not_tonight", 74, burst - 12, FULL, move(74, 74, burst - 12, body, view(3.6, -34, 20).fov(60), view(3.0, -28, 20).fov(58))).free().show("him");
-            b.take("not_to_you", burst - 12, burst + 14, CLOSE, move(burst - 12, burst - 12, burst + 14, you, view(1.05, 0, 6), view(0.8, 0, 6))).vignette(0.5F).show("him");
+            b.take("no_no_no", 0, 30, MEDIUM, ride(0, 30, you, view(1.56, -26, 5), view(1.3, -20, 5))).vignette(0.4F).show("him");
+            b.take("ten_thousand_years", 30, 74, MEDIUM, move(30, 30, 74, you, view(2.62, 20, 10), view(1.78, 12, 9))).vignette(0.4F).show("him");
+            b.take("not_tonight", 74, burst - 12, FULL, move(74, 74, burst - 12, body, view(4.1, -20, 20).fov(60), view(3.42, -14, 20).fov(58))).free().show("him");
+            b.take("not_to_you", burst - 12, burst + 14, MEDIUM, move(burst - 12, burst - 12, burst + 14, you, view(1.34, 0, 6), view(1.12, 0, 6))).vignette(0.5F).show("him");
         } else {
-            b.take("enough", 0, 26, CLOSE, ride(0, 26, you, view(1.3, 26, 5), view(0.95, 18, 5))).show("him");
+            b.take("enough", 0, 26, MEDIUM, ride(0, 26, you, view(1.56, 26, 5), view(1.26, 18, 5))).show("him");
             // the names, and each of them over his shoulder
-            b.take("each_by_name", 26, 68, WIDE, move(26, 26, 68, body, view(6.2, 30, 24).at(-0.2, -0.12).fov(68), view(5.6, 20, 24).at(-0.2, -0.12).fov(68))).free().bokeh(0).show("him");
-            b.take("with_me", 68, burst + 12, MEDIUM, move(68, 68, burst + 12, you, view(2.4, 16, 9), view(1.5, 6, 9))).show("him");
+            b.take("each_by_name", 26, 68, WIDE, move(26, 26, 68, body, view(7.07, 30, 24).at(-0.2, -0.12).fov(68), view(6.38, 20, 24).at(-0.2, -0.12).fov(68))).free().bokeh(0).show("him");
+            b.take("with_me", 68, burst + 12, MEDIUM, move(68, 68, burst + 12, you, view(2.74, 16, 9), view(1.74, 6, 9))).show("him");
         }
         b.take("it_answers", burst + (last ? 14 : 12), ON, WIDE, crane(burst + 12, burst + 50, q -> bowl(q, q.b() * 0.86, 16, q.a() * 0.3), q -> bowl(q, q.b() * 0.94, 20, q.a() * 0.38), q -> q.him().up(0.1), q -> q.him().up(-0.3), 66, 72))
                 .jolt(burst + 14, 0.6F, 8).free().bokeh(0).show("him");
@@ -83,20 +83,24 @@ public final class FightTakes {
     /** The Final Guardian's death: no hurry in it, and at the end of it nothing moves. */
     private static void death(Book b, Stage s) {
         float land = beat("death.land", 16), up = beat("death.up", 44), knees = beat("death.knees", 96), tru = beat("death.true", 128), thr = beat("death.throne", 174), them = beat("death.them", 240),
-                last = beat("death.last", 306), still = beat("death.still", 340);
+                last = beat("death.last", 306), still = beat("death.still", 340), ad = beat("death.adios", 322);
         // the same high place the scar was opened from
         b.take("thrown", 0, up - 2, WIDE, still(0, q -> bowl(q, 13, 11, -7), q -> q.centre().add(0, 2, 0), 66)).jolt(land, 0.7F, 6).free().show("him");
-        b.take("the_music_goes", up - 2, up + 38, FULL, faces(up - 2, up + 50, 6.0, 5.0, 44, 40)).free().bokeh(0.2F).show("band");
-        b.take("knees", up + 38, tru - 6, FULL, move(knees, up + 38, tru - 6, BODY, view(3.6, -34, 2).at(0, 0.1), view(3.1, -28, 2).at(0, 0.1))).jolt(knees, 0.25F, 5).show("him");
-        b.take("it_was_true", tru - 6, thr - 8, CLOSE, move(tru - 6, tru - 6, thr - 8, HIM, view(1.15, -16, -1), view(0.88, -10, 0))).vignette(0.36F).show("him");
-        b.take("yours_now", thr - 8, them - 12, FULL, over(thr, YOU, HIM.at(-0.1), 5.2, -2.2, 0.5, 44)).tag("you").show("him", "you");
+        b.take("the_music_goes", up - 2, up + 38, WIDE, faces(up - 2, up + 50, 6.0, 5.0, 44, 40)).free().bokeh(0.2F).show("band");
+        b.take("knees", up + 38, tru - 6, FULL, move(knees, up + 38, tru - 6, BODY, view(4.1, -34, -15).at(0.24, 0.05), view(3.53, -28, -15).at(0.24, 0.05))).jolt(knees, 0.25F, 5).show("him");
+        b.take("it_was_true", tru - 6, thr - 8, CLOSE, move(tru - 6, tru - 6, thr - 8, HIM, view(1.43, -16, -17), view(1.2, -10, -16))).vignette(0.36F).show("him");
+        b.take("yours_now", thr - 8, them - 12, MEDIUM, over(thr, YOU, HIM.at(-0.1), 5.2, -2.2, 0.5, 44)).tag("you").tag("dominant").show("him", "you");
         // them behind him, and in to him: one breath, one shot
-        b.take("keep_it_warm", them - 12, still - 6, MEDIUM, ride(them - 12, still - 6, HIM, view(3.4, 16, 3).at(-0.12, 0.1), view(0.8, 5, 1))).vignette(t -> 0.36F * Mth.clamp((t - them) / 60, 0, 1)).show("him");
-        b.take("nothing_moves", still - 6, ON, WIDE, still(still, q -> q.centre().add(moonward(q).scale(-25)).add(Lens.right(moonward(q)).scale(4.6)).add(0, 1.6, 0), q -> q.him().up(1.6), 46)).free().bokeh(0).tag("locked").tag("you").show("him");
+        b.take("keep_it_warm", them - 12, ad - 8, MEDIUM, ride(them - 12, ad - 8, HIM, view(3.88, 16, 3).at(-0.12, 0.1), view(1.12, 5, 1))).vignette(t -> 0.36F * Mth.clamp((t - them) / 60, 0, 1)).show("him");
+        // every hat in the band down, and the singer's last, for all of them
+        b.take("good_night", ad - 8, still - 6, FULL, move(ad - 8, ad - 8, still - 6, SINGER, view(1.9, 26, 13), view(1.5, 18, 14))).lit(0.35F).free().bokeh(0.1F).show("band", "singer");
+        b.take("nothing_moves", still - 6, ON, WIDE, still(still, q -> q.centre().add(moonward(q).scale(-25)).add(Lens.right(moonward(q)).scale(4.6)).add(0, 1.6, 0), q -> q.him().up(2.7), 56)).free().bokeh(0).tag("locked").tag("you").show("him");
     }
 
     /** Out over the counter, looking down at whoever is at the window. */
     /** A place about the little Papon at the window: to his right, up, before him. */
+    private static Vec3 fromTheCounter(Stage q, double back, double up) { return q.him().up(0).add(q.him().forward().scale(1.45 - back)).add(q.him().right().scale(-0.35)).add(0, up, 0); }
+
     private static Vec3 little(Stage q, double right, double up, double forward) { return q.dancers().isEmpty() ? q.face() : q.dancers().get(0).local(right, up, forward); }
 
     private static float beat(String k, int or) { return VoiceLines.beat(k, or); }
@@ -106,7 +110,6 @@ public final class FightTakes {
     /** The little Papon at the truck's window. */
     private static final Who LITTLE = dancer(0);
     private static final int FREE = com.groid.papon.entity.npc.TacoVendorEntity.FREE;
-    private static final Who FEET = new Who(s -> s.him().up(0.08), s -> s.him().yaw(), s -> s.him().h());
 
     private static final int GOLD = 0xFFB040, BLOOD = 0x7A0A0A, COLD = 0x20304A, NIGHT = 0x101A3A, JADE = 0x1E6B4A, DUSK = 0x7A3A18;
 
@@ -123,42 +126,42 @@ public final class FightTakes {
     static {
         // (2026-12-23) the tests: he wants it to be fake so badly. All from his left, the coupon's side, till he looks down at the plate
         SCENES.put("V_INSPECTING", (b, s) -> {
-            b.take("one_coupon", 0, 42, FULL, crane(0, 42, q -> q.him().local(-5.4, 0.8, 5.6), q -> q.him().local(-4.9, 0.8, 5.0), q -> q.him().local(0, 0.75, 1.4), q -> q.him().local(0, 0.85, 1.1), 50, 46)).free().show("him", "little");
-            b.take("reads_it", 42, 84, CLOSE, move(42, 42, 84, HIM, view(1.35, -30, 3), view(1.05, -22, 3))).show("him");
-            b.take("bites_it", 84, 114, MEDIUM, move(84, 84, 114, HIM, view(1.85, 14, 4).at(0, 0.1), view(1.75, 12, 4).at(0, 0.1))).show("him");
-            b.take("weighs_it", 114, 157, FULL, over(114, LITTLE, HIM, 2.8, 1.5, 0.5, 46)).free().show("him");
-            b.take("to_the_light", 157, FREE - 2, MEDIUM, move(157, 157, FREE - 2, HIM, view(1.7, -36, 14), view(1.4, -30, 12))).show("him");
-            b.take("for_free", FREE - 2, 262, CLOSE, move(FREE - 2, FREE - 2, 250, HIM, view(1.05, 2, 2), view(0.76, 0, 3))).show("him");
+            b.take("one_coupon", 0, 42, WIDE, crane(0, 42, q -> q.him().local(-10.6, 2.4, 11.6), q -> q.him().local(-7.6, 1.4, 8.2), q -> q.him().local(0, 0.75, 1.4), q -> q.him().local(0, 0.85, 1.1), 50, 46)).free().show("him", "little");
+            b.take("reads_it", 42, 84, MEDIUM, move(42, 42, 84, HIM, view(1.61, -34, 3), view(1.44, -26, 3))).show("him");
+            b.take("bites_it", 84, 114, MEDIUM, move(84, 84, 114, HIM, view(1.5, 6, 13).at(0, 0.12), view(1.36, 4, 13).at(0, 0.12))).show("him");
+            b.take("weighs_it", 114, 157, FULL, over(114, LITTLE, HIM, 4.8, 2.4, 0.5, 46)).free().show("him");
+            b.take("to_the_light", 157, FREE - 2, MEDIUM, move(157, 157, FREE - 2, HIM, view(1.94, -36, 14), view(1.65, -30, 12))).show("him");
+            b.take("for_free", FREE - 2, 262, CLOSE, move(FREE - 2, FREE - 2, 250, HIM, view(1.34, 2, 3), view(1.15, 0, 3))).show("him");
             // down there: the plate
-            b.take("the_plate", 262, 288, CLOSE, crane(262, 288, q -> little(q, 0.45, 2.0, 1.45), q -> little(q, 0.3, 1.9, 1.2), q -> little(q, 0, 1.12, 0.4), q -> little(q, 0, 1.18, 0.4), 40, 34)).free().show("little");
-            b.take("breathes_in", 288, ON, CLOSE, move(288, 288, 312, HIM, view(0.84, -10, 3), view(0.7, -8, 4))).show("him");
+            b.take("the_plate", 262, 288, MEDIUM, crane(262, 288, q -> fromTheCounter(q, 0.1, 1.75), q -> fromTheCounter(q, 0, 1.6), q -> little(q, 0, 0.95, 0.2), q -> little(q, 0, 1.05, 0.2), 66, 56)).free().show("little");
+            b.take("breathes_in", 288, ON, CLOSE, move(288, 288, 312, HIM, view(1.16, -10, 3), view(1.04, -8, 4))).show("him");
         });
         SCENES.put("V_FRAUD", (b, s) -> {
-            b.take("fraud", 0, 50, MEDIUM, move(0, 6, 30, HIM, view(1.4, -16, 6).fov(52), view(2.2, -22, 8).fov(56))).jolt(8, 0.5F, 5).jolt(20, 0.4F, 6).show("him");
+            b.take("fraud", 0, 50, MEDIUM, move(0, 6, 30, HIM, view(1.65, -16, 6).fov(52), view(2.51, -22, 8).fov(56))).jolt(8, 0.5F, 5).jolt(20, 0.4F, 6).show("him");
             // it comes off in the middle of the word, and nobody moves
-            b.take("it_slips", 50, 84, CLOSE, hold(50, HIM, view(1.05, -4, 2))).show("him");
-            b.take("he_saw", 84, 108, CLOSE, crane(84, 108, q -> little(q, -0.5, 1.8, 1.05), q -> little(q, -0.42, 1.75, 0.95), q -> little(q, 0, 1.24, 0.4), q -> little(q, 0, 1.26, 0.4), 36, 33)).free().show("little");
-            b.take("back_on", 108, ON, CLOSE, move(108, 130, 170, HIM, view(1.05, -4, 2), view(0.86, -4, 3))).show("him");
+            b.take("it_slips", 50, 84, CLOSE, hold(50, HIM, view(1.34, -4, 2))).show("him");
+            b.take("he_saw", 84, 108, CLOSE, crane(84, 108, q -> fromTheCounter(q, 0, 1.6), q -> fromTheCounter(q, -0.15, 1.5), q -> little(q, 0, 1.08, 0.2), q -> little(q, 0, 1.15, 0.2), 54, 46)).free().show("little");
+            b.take("back_on", 108, ON, CLOSE, move(108, 130, 170, HIM, view(1.34, -4, -13), view(1.2, -4, -13))).show("him");
         });
         SCENES.put("V_EXPOSED", (b, s) -> {
             // the street: his lit window, everyone gone, and you
-            b.take("caught", 0, 40, WIDE, move(0, 0, 40, HIM, view(7.4, -34, -4).fov(46), view(5.4, -25, -2).fov(44))).show("him");
-            b.take("sweat", 40, 86, CLOSE, vertigo(40, 41, 84, HIM, view(0.95, -5, 1), 26, 58)).grade(COLD, 0.10F).hand(0.02F).show("him");
+            b.take("caught", 0, 40, WIDE, move(0, 0, 40, HIM, view(8.44, -34, -4).fov(46), view(6.16, -25, -2).fov(44))).show("him");
+            b.take("sweat", 40, 86, CLOSE, vertigo(40, 41, 84, HIM, view(1.26, -5, -13), 26, 58)).grade(COLD, 0.10F).hand(0.02F).show("him");
         });
         SCENES.put("V_UNMASK", (b, s) -> {
             b.take("fingers", 0, 14, INSERT, move(0, 0, 14, HIM.at(-0.12), view(0.6, -34, -4).fov(34), view(0.52, -28, -3).fov(34))).show("him");
-            b.take("rip", 14, 73, CLOSE, move(14, 16, 70, HIM, view(1.25, -12, 3).fov(50), view(0.92, -5, 5).fov(46))).punch(20, 6).jolt(20, 0.3F).show("him");
+            b.take("rip", 14, 73, CLOSE, move(14, 16, 70, HIM, view(1.52, -12, 3).fov(50), view(1.23, -5, 5).fov(46))).punch(20, 6).jolt(20, 0.3F).show("him");
             // the light comes off it
-            b.take("norwood", 73, ON, MEDIUM, move(73, 73, 106, HIM.at(0.12), view(1.75, -42, -8).fov(74), view(1.42, -36, -13).fov(74))).grade(GOLD, 0.10F).flash(burst(74, 6, 0.4F)).show("him");
+            b.take("norwood", 73, ON, MEDIUM, move(73, 73, 106, HIM.at(0.12), view(1.99, -42, -8).fov(74), view(1.67, -36, -13).fov(74))).grade(GOLD, 0.10F).flash(burst(74, 6, 0.4F)).show("him");
         });
         SCENES.put("V_REALIZE", (b, s) -> {
-            b.take("a_draught", 0, 37, FULL, move(0, 0, 37, HIM, view(3.4, -8, 2).fov(70), view(2.9, -5, 2).fov(70))).grade(COLD, 0.08F).show("him");
-            b.take("everyone_saw", 37, ON, EXTREME, (r, t) -> Cam.dutch(vertigo(37, 40, 86, HIM, view(0.66, 4, 2), 58, 24).at(r, t), 7 * Cam.ease(Mth.clamp((t - 38) / 44, 0, 1))))
+            b.take("a_draught", 0, 37, FULL, move(0, 0, 37, HIM, view(3.88, -8, 2).fov(70), view(3.31, -5, 2).fov(70))).grade(COLD, 0.08F).show("him");
+            b.take("everyone_saw", 37, ON, CLOSE, (r, t) -> Cam.dutch(vertigo(37, 40, 86, HIM, view(1.15, 4, -14), 58, 24).at(r, t), 7 * Cam.ease(Mth.clamp((t - 38) / 44, 0, 1))))
                     .grade(COLD, 0.14F).vignette(0.45F).tag("dutch").show("him");
         });
         SCENES.put("V_RAGE", (b, s) -> {
-            b.take("boil", 0, 31, CLOSE, move(0, 0, 31, HIM, view(1.05, -36, 4), view(0.8, -28, 5))).hand(0.03F).grade(BLOOD, 0.2F).vignette(0.6F, 0x3A0000).show("him");
-            b.take("bellow", 31, ON, MEDIUM, move(31, 32, 46, HIM, view(1.4, -8, 6).fov(56), view(2.1, -12, 8).fov(60))).jolt(34, 0.6F, 5).show("him");
+            b.take("boil", 0, 31, CLOSE, move(0, 0, 31, HIM, view(1.34, -36, 13), view(1.2, -28, 14))).hand(0.03F).grade(BLOOD, 0.2F).vignette(0.6F, 0x3A0000).show("him");
+            b.take("bellow", 31, ON, MEDIUM, move(31, 32, 46, HIM, view(1.65, -8, 13).fov(56), view(2.39, -12, 14).fov(60))).jolt(34, 0.6F, 5).show("him");
         });
 
         // -------------------------------------------------------------- his entrance
@@ -166,20 +169,20 @@ public final class FightTakes {
             // from the kerb, low: out through the window at you
             b.take("out", 0, 30, MEDIUM, still(0, q -> q.you().add(q.him().right().scale(-4.4)).add(q.him().forward().scale(-0.4)).add(0, 0.55, 0), q -> q.him().up(0.42), 44)).jolt(20, 0.5F).show("him"));
         SCENES.put("CHUG", (b, s) -> {
-            b.take("bottle", 0, 34, FULL, move(0, 0, 34, HIM, view(3.6, -56, 5), view(2.9, -44, 6))).show("him");
-            b.take("glug", 34, 72, CLOSE, move(34, 34, 72, HIM, view(1.25, -34, 15), view(0.95, -24, 19))).grade(GOLD, 0.08F).show("him");
+            b.take("bottle", 0, 34, FULL, move(0, 0, 34, HIM, view(3.4, -52, 8), view(2.9, -40, 9))).show("him");
+            b.take("glug", 34, 72, MEDIUM, move(34, 34, 72, HIM, view(1.52, -34, 15), view(1.26, -24, 19))).grade(GOLD, 0.08F).show("him");
             b.take("empty", 72, 102, MEDIUM, over(72, YOU, HIM, 2.2, -1.2, 0.25, 40)).jolt(89, 0.25F).tag("you").show("him");
-            b.take("breakfast", 102, ON, CLOSE, move(102, 102, 144, HIM, view(1.05, -12, 4), view(0.78, -5, 5))).hand(0.03F).show("him");
+            b.take("breakfast", 102, ON, CLOSE, move(102, 102, 144, HIM, view(1.34, -12, 13), view(1.15, -5, 13))).hand(0.03F).show("him");
         });
         SCENES.put("ROAR", (b, s) ->
-            b.take("roar", 0, ROAR_LENGTH, MEDIUM, move(0, 3, 20, HIM, view(1.45, -14, 14).fov(50), view(2.3, -20, 18).fov(58))).jolt(5, 0.7F, 5).show("him"));
+            b.take("roar", 0, ROAR_LENGTH, MEDIUM, move(0, 3, 20, HIM, view(1.7, -14, 14).fov(50), view(2.62, -20, 18).fov(58))).jolt(5, 0.7F, 5).show("him"));
     }
 
     // ------------------------------------------------------------------ phase two, on the ground
 
     static {
         SCENES.put("P2_KNEEL", (b, s) -> {
-            b.take("knee", 0, 42, FULL, move(0, 0, 42, HIM, view(4.2, 40, 2).fov(50), view(2.9, 30, 1).fov(48))).jolt(11, 0.3F).show("him");
+            b.take("knee", 0, 42, WIDE, move(0, 0, 42, HIM, view(7.4, 40, -13).fov(50), view(5.2, 30, -13).fov(48))).jolt(11, 0.3F).show("him");
             b.take("his_eyes", 42, ON, EXTREME, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(u);
                 Body h = q.him();
@@ -193,23 +196,23 @@ public final class FightTakes {
         });
         SCENES.put("P2_TALK", (b, s) -> {
             float apron = beat("talk.apron", 79), enough = beat("talk.enough", 133), rip = beat("talk.rip", 191), end = beat("talk.end", 233);
-            b.take("blood", 0, apron - 8, EXTREME, move(0, 0, apron - 8, HIM, view(0.64, 22, 2), view(0.48, 15, 3))).show("him");
+            b.take("blood", 0, apron - 8, CLOSE, move(0, 0, apron - 8, HIM, view(0.98, 22, 2), view(0.84, 15, 3))).show("him");
             // down his front with his eyes: the apron, and what is on it
-            b.take("good_apron", apron - 8, enough - 8, MEDIUM, move(apron - 8, apron - 8, enough - 8, HIM.at(-0.1), view(1.75, 40, -14).fov(36), view(1.45, 34, -10).fov(36))).show("him");
-            b.take("enough", enough - 8, rip - 4, CLOSE, ride(enough - 8, rip - 4, HIM, view(1.15, 12, 4), view(0.75, 6, 7))).show("him");
-            b.take("apron", rip - 4, end + ON, MEDIUM, move(rip, rip - 4, end, HIM.at(-0.05), view(1.7, 26, 7), view(2.3, 19, 9))).punch(rip, 5).jolt(rip, 0.3F).show("him");
+            b.take("good_apron", apron - 8, enough - 8, MEDIUM, move(apron - 8, apron - 8, enough - 8, HIM.at(-0.1), view(1.99, 40, -14).fov(36), view(1.7, 34, -10).fov(36))).show("him");
+            b.take("enough", enough - 8, rip - 4, CLOSE, ride(enough - 8, rip - 4, HIM, view(1.43, 12, 13), view(1.12, 6, 14))).show("him");
+            b.take("apron", rip - 4, end + ON, MEDIUM, move(rip, rip - 4, end, HIM.at(-0.05), view(1.94, 26, 7), view(2.62, 19, 9))).punch(rip, 5).jolt(rip, 0.3F).show("him");
         });
         SCENES.put("P2_SEASON", (b, s) -> {
             float golden = beat("season.golden", 84), kiss = beat("season.kiss", 118);
-            b.take("shaker", 0, 42, FULL, move(0, 0, 42, HIM.at(0.5), view(3.6, 32, 7).at(-0.2, 0), view(3.0, 22, 9).at(-0.2, 0))).show("him");
-            b.take("salt", 42, golden - 8, MEDIUM, move(42, 42, golden - 8, HIM.at(0.1), view(2.3, 20, -46).at(-0.2, 0.32).fov(44), view(1.6, 46, -40).at(-0.2, 0.32).fov(44))).show("him");
-            b.take("golden", golden - 8, ON, CLOSE, ride(golden - 8, kiss + 8, HIM, view(1.2, 24, 4), view(0.76, 7, 7))).grade(GOLD, 0.2F).flash(burst(golden - 4, 9, 0.75F))
+            b.take("shaker", 0, 42, FULL, move(0, 0, 42, HIM.at(0.5), view(4.1, 32, 7).at(-0.2, 0), view(3.42, 22, 9).at(-0.2, 0))).show("him");
+            b.take("salt", 42, golden - 8, MEDIUM, move(42, 42, golden - 8, HIM.at(0.1), view(2.62, 20, -46).at(-0.2, 0.32).fov(44), view(1.82, 46, -40).at(-0.2, 0.32).fov(44))).show("him");
+            b.take("golden", golden - 8, ON, CLOSE, ride(golden - 8, kiss + 8, HIM, view(1.48, 24, 4), view(1.09, 7, 7))).grade(GOLD, 0.2F).flash(burst(golden - 4, 9, 0.75F))
                     .jolt(golden - 4, 0.4F).punch(kiss + 2, 4).show("him");
         });
         SCENES.put("P2_SCREAM", (b, s) -> {
             float out = beat("scream.end", 70) - 14;
-            b.take("scream", 0, 30, MEDIUM, move(0, 13, 26, HIM, view(1.4, 30, 12).fov(50), view(2.2, 25, 17).fov(58))).jolt(15, 0.8F, 6).grade(GOLD, 0.15F).vignette(0.4F).show("him");
-            b.take("wings", 30, ON, FULL, move(30, 30, out + 14, HIM, view(2.9, 20, 16).fov(56), view(4.6, 12, 20).fov(58))).jolt(38, 0.3F, 6).grade(GOLD, 0.2F).flash(rise(out, 12)).show("him");
+            b.take("scream", 0, 30, MEDIUM, move(0, 13, 26, HIM, view(1.65, 30, 12).fov(50), view(2.51, 25, 17).fov(58))).jolt(15, 0.8F, 6).grade(GOLD, 0.15F).vignette(0.4F).show("him");
+            b.take("wings", 30, ON, FULL, move(30, 30, out + 14, HIM, view(3.31, 20, 16).fov(56), view(5.24, 12, 20).fov(58))).jolt(38, 0.3F, 6).grade(GOLD, 0.2F).flash(rise(out, 12)).show("him");
         });
     }
 
@@ -219,6 +222,19 @@ public final class FightTakes {
     private static Vec3 bowl(Stage s, double out, double up, double side) {
         Vec3 f = s.stageForward();
         return s.centre().add(f.scale(out)).add(Lens.right(f).scale(side)).add(0, up, 0);
+    }
+
+    /** Between him and the singer, at their faces. */
+    private static Vec3 twoOfThem(Stage s) {
+        Body m = s.member(0);
+        return m == null ? s.face() : s.him().up(0.6).lerp(m.up(0.6), 0.35);
+    }
+
+    /** About the guitarron's chair: {@code out} to its open side along the stage. */
+    private static Vec3 gordo(Stage s, double out, double up, double front) {
+        Body g = s.member(BandRole.GUITARRON.ordinal());
+        Vec3 f = s.stageForward(), at = g == null ? s.bandMiddle() : g.pos();
+        return at.add(Lens.right(f).scale(-out)).add(0, up, 0).add(f.scale(front));
     }
 
     /** A place by the band stand: in front of its middle, along it. */
@@ -240,7 +256,7 @@ public final class FightTakes {
     static {
         SCENES.put("P2_ARRIVE", (b, s) -> {
             if (!s.extra().equals("arena")) {
-                b.take("clears", 0, ON, FULL, move(0, 0, 60, BODY, view(3, 12, 14), view(1.8, 4, 10))).flash(burst(0, 14, 1)).show("him");
+                b.take("clears", 0, ON, FULL, move(0, 0, 60, BODY, view(3.42, 12, 14), view(2.05, 4, 10))).flash(burst(0, 14, 1)).show("him");
                 return;
             }
             float wel = beat("arrive.welcome", 46), r1 = beat("arrive.roar1", 89), lis = beat("arrive.listos", 105), r2 = beat("arrive.roar2", 135), mus = beat("arrive.musica", 161),
@@ -248,42 +264,37 @@ public final class FightTakes {
             Who band = HIM.facing(q -> q.stageYaw() + 180);
             float on = beat("arrive.lights", 48);
             // nothing: you, and a great many of them breathing
-            b.take("in_the_dark", 0, on, FULL, crane(0, on, q -> q.you().add(away(q).scale(4.6)).add(0, 1.9, 0), q -> q.you().add(away(q).scale(3.6)).add(0, 1.7, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.5, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.6, 0), 56, 52)).flash(burst(0, 16, 1)).free().tag("you").show("you");
+            b.take("in_the_dark", 0, on, WIDE, crane(0, on, q -> q.you().add(away(q).scale(4.6)).add(0, 1.9, 0), q -> q.you().add(away(q).scale(3.6)).add(0, 1.7, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.5, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.6, 0), 56, 52)).flash(burst(0, 16, 1)).free().tag("you").show("you");
             // somebody throws the switch on the sun
             b.take("bowl", on, wel - 3, WIDE, crane(on + 6, wel + 6, q -> bowl(q, q.b() + 2, 15, -11), q -> bowl(q, q.b() - 5, 6, -6), q -> q.centre().add(0, 5, 0), q -> q.him().up(0.7), 66, 46))
                     .flash(burst(on, 10, 0.7F)).free().show("him");
             // the welcome, and the roar that comes back: the lens gives ground to it
-            b.take("welcome", wel - 3, lis - 1, MEDIUM, move(wel, wel - 3, lis - 1, HIM.facing(q -> q.stageYaw() - 24), view(1.6, -22, 9), view(2.4, -14, 15))).jolt(r1 + 1, 0.2F, 6).show("him");
-            b.take("listos", lis - 1, r2 + 1, CLOSE, move(lis, lis - 1, r2, HIM.facing(q -> q.stageYaw() + 24), view(1.25, 16, 6), view(0.95, 9, 8))).show("him");
+            b.take("welcome", wel - 3, lis - 1, MEDIUM, move(wel, wel - 3, lis - 1, HIM.facing(q -> q.stageYaw() - 24), view(1.9, -22, 14), view(2.8, -14, 17))).jolt(r1 + 1, 0.2F, 6).show("him");
+            b.take("listos", lis - 1, r2 + 1, CLOSE, move(lis, lis - 1, r2, HIM.facing(q -> q.stageYaw() + 24), view(1.52, 18, 13), view(1.26, 10, 15))).show("him");
             // from in among them
             b.take("from_the_rows", r2 + 1, mus - 5, WIDE, crane(r2, mus - 5, q -> seat(q, 14, 4.4), q -> seat(q, 11, 4.0), q -> q.him().up(0.7), q -> q.him().up(0.7), 40, 32)).jolt(r2 + 2, 0.2F, 6).free().show("him");
             // he throws it to the band: seen from where they lie
-            b.take("musica", mus - 5, hush, MEDIUM, move(mus + 6, mus - 5, hush, band, view(1.8, -26, -2).fov(20), view(1.45, -21, -2).fov(20))).bokeh(0.35F).show("him");
-            b.take("smile_dies", hush, ON, CLOSE, move(hush, hush, hush + 34, band, view(0.95, -10, 2), view(0.72, -6, 3))).show("him");
+            b.take("musica", mus - 5, hush, MEDIUM, move(mus + 6, mus - 5, hush, band, view(2.05, -26, -2).fov(20), view(1.7, -21, -2).fov(20))).bokeh(0.35F).show("him");
+            b.take("smile_dies", hush, ON, CLOSE, move(hush, hush, hush + 34, band, view(1.26, -10, 2), view(1.05, -6, 3))).show("him");
         });
         SCENES.put("P2_NOTICE", (b, s) -> {
             float res = beat("notice.resting", 90), fume = beat("notice.fume", 167);
             Who band = HIM.facing(q -> q.stageYaw() + 180), house = HIM.facing(Stage::stageYaw);
             b.take("asleep", 0, 18, INSERT, crane(0, 20, q -> pit(q, 5.6, 1.7, -2.8), q -> pit(q, 5.0, 1.6, -1.6), q -> pit(q, 0, 1.2, -2.0), q -> pit(q, 0, 1.2, -1.0), 40, 38)).free().bokeh(0.4F).show("band");
-            b.take("maestro", 18, res - 14, CLOSE, move(18, 18, res - 14, band, view(1.3, -30, 4), view(1.0, -20, 4))).show("him");
+            b.take("maestro", 18, res - 14, MEDIUM, move(18, 18, res - 14, band, view(1.56, -30, 4), view(1.3, -20, 4))).show("him");
             // round to his public with that smile: head on, nowhere to hide
-            b.take("meditating", res - 14, fume - 3, CLOSE, move(res + 2, res - 14, fume - 3, house, view(1.35, 13, 2).fov(34), view(0.8, 5, 2).fov(34))).show("him");
-            b.take("fume", fume - 3, ON, EXTREME, move(fume - 3, fume - 3, fume + 22, house, view(0.66, -12, 5).fov(48), view(0.54, -7, 6).fov(48))).grade(BLOOD, 0.16F).vignette(0.5F, 0x300000).show("him");
+            b.take("meditating", res - 14, fume - 3, CLOSE, move(res + 2, res - 14, fume - 3, house, view(1.61, 13, 2).fov(34), view(1.12, 5, 2).fov(34))).show("him");
+            b.take("fume", fume - 3, ON, CLOSE, move(fume - 3, fume - 3, fume + 22, house, view(1.2, -34, 13).fov(46), view(1.02, -28, 15).fov(46))).grade(BLOOD, 0.16F).vignette(0.5F, 0x300000).show("him");
         });
         SCENES.put("P2_MARCH", (b, s) ->
             // down a long lens from the foot of the stage: he comes at them
-            b.take("march", 0, ON, MEDIUM, still(0, q -> pit(q, 5.4, 1.5, -6.4), q -> q.him().up(0.5), 34)).free().bokeh(0.4F).show("him"));
+            b.take("march", 0, ON, FULL, crane(0, 46, q -> pit(q, -0.6, 5.4, 3.6), q -> pit(q, 0.2, 4.7, 3.0), q -> q.him().up(0.1), q -> q.him().up(0.3), 50, 46)).free().bokeh(0.2F).show("him"));
         SCENES.put("P2_WAKE", (b, s) -> {
-            float line = beat("wake.line", 42), end = beat("wake.end", 130), cut = line + 50;
+            float line = beat("wake.line", 42), end = beat("wake.end", 130), cut = line + 46;
             Who band = HIM.facing(q -> q.stageYaw() + 180);
-            b.take("whack", 0, line - 2, MEDIUM, (r, t) -> Cam.settle(u -> {
-                Stage q = r.at(0), n = r.at(u);
-                Body m = q.member(0);
-                Vec3 at = m == null ? q.bandMiddle() : m.pos(), d = flat(at.subtract(q.him().pos())), mid = q.him().pos().lerp(at, 0.5);
-                float k = Cam.ease(Mth.clamp(u / 40, 0, 1));
-                return new Shot(mid.add(Lens.right(d).scale(5.4 - 0.7 * k)).subtract(d.scale(0.3)).add(0, 1.7, 0), mid.lerp(n.him().pos(), 0.2).add(0, 1.25, 0), 46, 0, false);
-            }, t, 1.6F, 0.7F)).free().jolt(17, 0.35F).jolt(27, 0.35F).jolt(37, 0.5F).show("him", "singer");
-            b.take("despierten", line - 2, cut, CLOSE, move(line, line - 2, cut, HIM, view(1.35, -66, 1).at(0.1, 0).fov(60), view(1.15, -58, 1).at(0.1, 0).fov(60))).free().jolt(line + 2, 0.35F, 5).show("him");
+            // the two of them from the end of the stage: the sleeper near, him over him, the bowl behind
+            b.take("whack", 0, line - 2, MEDIUM, crane(0, line, q -> pit(q, 6.6, 3.2, 6.4), q -> pit(q, 6.0, 2.8, 5.4), FightTakes::twoOfThem, FightTakes::twoOfThem, 44, 40)).free().jolt(17, 0.35F).jolt(27, 0.35F).jolt(37, 0.5F).show("him", "singer");
+            b.take("despierten", line - 2, cut, CLOSE, crane(line - 2, cut, q -> pit(q, 7.0, 0.6, 6.6), q -> pit(q, 6.7, 0.6, 5.6), q -> q.him().up(0.6), q -> q.him().up(0.6), 32, 30)).free().jolt(line + 2, 0.35F, 5).show("him");
             b.take("scramble", cut, ON, FULL, crane(cut, end, q -> pit(q, 7.0, 2.6, 4.4), q -> pit(q, 5.8, 2.1, 2.4), q -> pit(q, 0, 1.5, 0.6), q -> pit(q, 0, 1.5, -0.6), 50, 46)).free().show("band");
         });
         SCENES.put("P2_WAIT", (b, s) -> {
@@ -293,54 +304,54 @@ public final class FightTakes {
             b.take("momentito", 0, ay - 14, MEDIUM, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(u);
                 float k = Cam.ease(Mth.clamp(u / (ay - 14), 0, 1));
-                return new Shot(pit(q, 13.4 - 1.6 * k, 1.8, 1.4), pit(q, 3.2, 0.7, 0).lerp(q.him().up(0.3), 0.6), 40, 0, false);
+                return new Shot(pit(q, 15.4 - 1.4 * k, 1.8, 1.6), pit(q, 3.2, 0.7, 0).lerp(q.him().up(0.3), 0.6), 40, 0, false);
             }, t, 1.6F, 0.8F)).free().show("him");
-            b.take("oh_no", ay - 14, ay + 22, CLOSE, ride(ay - 14, ay + 22, band, view(1.3, -34, -4).fov(62), view(0.98, -24, -3).fov(62))).show("him");
-            b.take("dead_to_the_world", ay + 22, com.groid.papon.boss.Marks.WAIT_ON, INSERT, move(ay + 22, ay + 22, ay + 56, member(BandRole.GUITARRON.ordinal()), view(1.7, -16, 0), view(1.35, -10, 0))).free().show("band:GUITARRON");
+            b.take("oh_no", ay - 14, ay + 22, CLOSE, ride(ay - 14, ay + 22, band, view(1.56, -34, -4).fov(62), view(1.28, -24, -3).fov(62))).show("him");
+            b.take("dead_to_the_world", ay + 22, com.groid.papon.boss.Marks.WAIT_ON, INSERT, move(ay + 22, ay + 22, ay + 56, member(BandRole.GUITARRON.ordinal()), view(2.6, -30, -24), view(2.2, -24, -22))).free().show("band:GUITARRON");
             // the second wait: dressing, his foot, his smile, a sombrero, all of them
             float w = com.groid.papon.boss.Marks.WAIT_ON;
-            b.take("dressing", w, w + 91, FULL, crane(w, w + 84, q -> pit(q, 8.4, 5.0, 4.0), q -> pit(q, 7.6, 4.8, 1.4), q -> pit(q, 0, 1.4, 1.8), q -> pit(q, 0, 1.4, -0.4), 44, 42)).free().bokeh(0.3F).show("band");
-            b.take("everything_is_fine", w + 91, w + 122, CLOSE, move(w + 93, w + 91, w + 122, HIM, view(1.2, 26, -4).fov(62), view(0.95, 16, -3).fov(62))).show("him");
-            b.take("finery", w + 122, w + 170, MEDIUM, move(w + 122, w + 122, w + 170, member(BandRole.TRUMPET_1.ordinal()), view(2.4, 24, 2), view(1.8, 14, 3))).free().bokeh(0.4F).show("band:TRUMPET_1");
+            b.take("dressing", w, w + 95, WIDE, crane(w, w + 84, q -> pit(q, 8.4, 5.0, 4.0), q -> pit(q, 7.6, 4.8, 1.4), q -> pit(q, 0, 1.4, 1.8), q -> pit(q, 0, 1.4, -0.4), 44, 42)).free().bokeh(0.3F).show("band");
+            b.take("everything_is_fine", w + 95, w + 122, CLOSE, move(w + 95, w + 95, w + 122, HIM, view(1.4, 26, -4).fov(74), view(1.15, 16, -3).fov(74))).show("him");
+            b.take("finery", w + 122, w + 170, MEDIUM, move(w + 122, w + 122, w + 170, member(BandRole.TRUMPET_1.ordinal()), view(2.74, 24, 2), view(2.05, 14, 3))).free().bokeh(0.4F).show("band:TRUMPET_1");
             b.take("nearly", w + 170, ON, FULL, crane(w + 170, w + 264, q -> pit(q, 7.6, 1.6, -5.4), q -> pit(q, 6.2, 1.7, -3.6), q -> pit(q, 0, 1.7, -1.6), q -> pit(q, 0, 1.7, 0), 44, 42)).free().show("band");
         });
         SCENES.put("P2_KICK", (b, s) -> {
             // both of them: the sleeper, and over him the face
             float boot = beat("kick.boot", 32);
-            b.take("gordo", 0, ON, MEDIUM, move(0, 0, boot, HIM, view(2.0, 72, 0).at(-0.18, 0).fov(58), view(1.6, 62, 0).at(-0.18, 0).fov(58))).jolt(boot, 0.45F).free().show("him");
+            b.take("gordo", 0, ON, MEDIUM, crane(0, boot, q -> gordo(q, 5.6, 3.0, 3.4), q -> gordo(q, 5.0, 2.7, 3.0), q -> q.him().up(0.6).lerp(gordo(q, 0, 1.2, 0), 0.35), q -> q.him().up(0.6).lerp(gordo(q, 0, 1.2, 0), 0.35), 52, 48)).jolt(boot, 0.45F).free().show("him");
         });
         SCENES.put("P2_COUNT", (b, s) ->
             // one medium close-up, steady: his whole head, his mouth on every number, his fist (the user, 2026-10-05)
-            b.take("count", 0, ON, CLOSE, move(0, 0, 112, SINGER.at(-0.03), view(1.35, -17, 5).fov(34), view(1.05, -9, 7).fov(34))).free().show("singer"));
+            b.take("count", 0, ON, MEDIUM, move(0, 0, 112, SINGER.at(-0.03), view(1.61, -17, 5).fov(34), view(1.34, -9, 7).fov(34))).free().show("singer"));
         SCENES.put("P2_SHOWTIME", (b, s) -> {
             b.take("all_of_them", 0, 40, WIDE, crane(0, 40, q -> pit(q, 12.0, 0.9, 4.2), q -> pit(q, 9.0, 1.2, 2.4), q -> pit(q, 0, 2.6, 0.4), q -> pit(q, 0, 2.4, 0), 50, 46)).jolt(1, 0.25F, 6).free().show("band");
-            b.take("star", 40, ON, CLOSE, move(40, 40, 68, SINGER, view(1.3, -34, 16), view(1.0, -20, 12))).grade(GOLD, 0.1F).free().show("singer");
+            b.take("star", 40, ON, MEDIUM, move(40, 40, 68, SINGER, view(1.56, -34, 16), view(1.3, -20, 12))).grade(GOLD, 0.1F).free().show("singer");
         });
         SCENES.put("P2_APOLOGY", (b, s) -> {
             float line = beat("apology.line", 12), aura = beat("apology.aura", 134), wink = beat("apology.wink", 174), end = beat("apology.end", 346);
             float half = (line + aura) / 2 + 6, close = Math.max(aura + 32, wink - 7), stands = wink + 24, wide = Math.max(stands + 44, end - 92);
             Who show = HIM.facing(Stage::stageYaw);
             b.take("walks_over", 0, line + 34, FULL, over(line, YOU, HIM.at(-0.1), 2.6, -1.3, 0.3, 46)).tag("you").show("him", "you");
-            b.take("hospitality", line + 34, half, CLOSE, move(line + 36, line + 34, half, show, view(1.2, 42, 3), view(0.98, 30, 3))).show("him");
-            b.take("sincere", half, aura, EXTREME, move(half, half, aura, show, view(0.66, 9, 1).fov(28), view(0.5, 5, 2).fov(28))).show("him");
-            b.take("aura", aura, close, MEDIUM, move(aura, aura, close, show, view(2.2, 30, 14), view(1.6, 18, 16))).grade(GOLD, 0.14F).show("him");
-            b.take("wink", close, stands, EXTREME, move(close, close, stands, show, view(0.66, 8, 4), view(0.54, 4, 5))).punch(wink + 1, 5).grade(GOLD, 0.14F).show("him");
+            b.take("hospitality", line + 34, half, MEDIUM, move(line + 36, line + 34, half, show, view(1.6, 46, 3), view(1.4, 36, 3))).show("him");
+            b.take("sincere", half, aura, CLOSE, move(half, half, aura, show, view(1.16, -2, -13).fov(32), view(0.98, -5, -13).fov(32))).show("him");
+            b.take("aura", aura, close, MEDIUM, move(aura, aura, close, show, view(2.51, 30, 14), view(1.82, 18, 16))).grade(GOLD, 0.14F).show("him");
+            b.take("wink", close, stands, CLOSE, move(close, close, stands, show, view(1.12, 6, 13), view(0.96, 3, 14))).punch(wink + 1, 5).grade(GOLD, 0.14F).show("him");
             b.take("they_swoon", stands, wide, WIDE, crane(stands, wide, q -> bowl(q, q.b() - 17, 2.2, -8), q -> bowl(q, q.b() - 15, 2.8, 2), q -> bowl(q, q.b() + 10, 11, -7), q -> bowl(q, q.b() + 10, 12, 5), 36, 32)).free();
-            b.take("whole_bowl", wide, ON, FULL, crane(wide, end, q -> bowl(q, 14, 7.5, 7), q -> bowl(q, 9.8, 1.8, 3.0), q -> q.him().up(0.9), q -> q.him().up(0.55), 58, 40)).free().show("him");
+            b.take("whole_bowl", wide, ON, FULL, crane(wide, end, q -> bowl(q, 14, 7.5, 7), q -> bowl(q, 12.4, 1.8, 3.8), q -> q.him().up(0.9), q -> q.him().up(0.55), 58, 40)).free().show("him");
         });
-        SCENES.put("P2_RESUME", (b, s) -> b.take("where_were_we", 0, ON, CLOSE, move(0, 0, beat("resume.total", 39), HIM, view(1.15, 32, 4), view(0.78, 8, 6))).show("him"));
+        SCENES.put("P2_RESUME", (b, s) -> b.take("where_were_we", 0, ON, CLOSE, move(0, 0, beat("resume.total", 39), HIM, view(1.43, 30, 13), view(1.15, 10, 14))).show("him"));
         SCENES.put("P2_HYPE", (b, s) -> {
             // a hand to his ear, one side; what comes back; the other side; then you
             Who left = HIM.facing(q -> q.stageYaw() - 90), right = HIM.facing(q -> q.stageYaw() + 90), house = HIM.facing(Stage::stageYaw);
-            b.take("cant_hear_you", 0, 50, MEDIUM, move(6, 0, 50, left, view(2.3, 26, 8), view(1.6, 16, 9))).show("him");
-            b.take("we_can", 50, 77, CLOSE, crane(50, 80, q -> seat(q, -6.5, -4.2, 2.4), q -> seat(q, -4.8, -4.2, 2.2), q -> seat(q, -4, 0.4, 1.6), q -> seat(q, -2.3, 0.4, 1.6), 46, 42)).jolt(52, 0.25F, 6).free();
-            b.take("louder", 77, 123, MEDIUM, move(78, 77, 123, right, view(1.7, -24, 12), view(2.4, -15, 17))).jolt(100, 0.2F, 6).show("him");
-            b.take("you", 123, ON, CLOSE, move(134, 123, 158, house, view(1.25, -14, 6).fov(66), view(0.85, -4, 8).fov(56))).jolt(149, 0.4F, 6).show("him");
+            b.take("cant_hear_you", 0, 50, MEDIUM, move(6, 0, 50, left, view(2.62, 26, 13), view(1.82, 16, 14))).show("him");
+            b.take("we_can", 50, 77, WIDE, crane(50, 80, q -> seat(q, -6.5, -4.2, 2.4), q -> seat(q, -4.8, -4.2, 2.2), q -> seat(q, -4, 0.4, 1.6), q -> seat(q, -2.3, 0.4, 1.6), 46, 42)).jolt(52, 0.25F, 6).free();
+            b.take("louder", 77, 123, MEDIUM, move(78, 77, 123, right, view(1.94, -24, 14), view(2.74, -15, 17))).jolt(100, 0.2F, 6).show("him");
+            b.take("you", 123, ON, CLOSE, move(134, 123, 158, house, view(1.52, -14, 13).fov(66), view(1.17, -4, 14).fov(56))).jolt(149, 0.4F, 6).show("him");
         });
         SCENES.put("P2_SOLO", (b, s) -> {
             Who hands = member(BandRole.GUITAR.ordinal()).at(-0.32);
             b.take("fingers", 0, 22, INSERT, move(0, 0, 22, hands, view(0.62, 34, 8).fov(34), view(0.5, 24, 6).fov(34))).free();
-            b.take("face", 22, 42, CLOSE, move(22, 22, 42, SINGER, view(1.0, -22, 12), view(0.82, -14, 10))).whip(50).free().show("singer");
+            b.take("face", 22, 42, CLOSE, move(22, 22, 42, SINGER, view(1.3, -22, 12), view(1.14, -14, 10))).whip(50).free().show("singer");
             b.take("to_the_sand", 42, ON, WIDE, (r, t) -> new Shot(r.at(42).member(0) == null ? r.at(42).face() : r.at(42).member(0).local(1.3, 2.3, -1.7), r.at(t).him().up(0.5), 48, 0, false)).free().show("him");
         });
         SCENES.put("P2_CUTAWAY", FightTakes::cutaway);
@@ -378,7 +389,7 @@ public final class FightTakes {
     static {
         SCENES.put("X_QTE", (b, s) ->
             // off his shoulder, his face and you in his fist both in frame; closing as it goes on
-            b.take("held", 0, ON, MEDIUM, move(0, 0, 80, HIM.at(-0.05), view(1.35, 38, -10).at(0.1, 0.1).fov(44), view(0.95, 32, -8).at(0.1, 0.1).fov(40))).tag("you").bokeh(0.35F).show("him", "you"));
+            b.take("held", 0, ON, MEDIUM, move(0, 0, 80, HIM.at(-0.05), view(1.61, 38, -10).at(0.1, 0.1).fov(44), view(1.26, 32, -8).at(0.1, 0.1).fov(40))).tag("you").bokeh(0.35F).show("him", "you"));
         SCENES.put("X_DUEL", (b, s) ->
             b.take("duel", 0, ON, FULL, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(u);
@@ -465,9 +476,9 @@ public final class FightTakes {
             float knee = beat("knock.knee", 76), hurt = beat("knock.hurt", 84);
             // off the sand by the stands, long and low: he goes the whole width of it, and stays where he lands
             b.take("blown_back", 0, 42, WIDE, still(0, q -> bowl(q, 15.6, 1.1, 1.4), q -> q.him().up(0.45), 66)).jolt(14, 0.7F, 4).free().show("him");
-            b.take("the_arm_gives", 42, knee, MEDIUM, move(46, 42, knee, BODY, view(1.9, 62, 5).at(-0.2, 0.12), view(1.6, 50, 5).at(-0.2, 0.12))).show("him");
-            b.take("that_hurt", knee, hurt + 53, CLOSE, move(knee + 6, knee, hurt + 53, HIM, view(1.15, 18, 6), view(0.72, 8, 6))).hand(0.025F).show("him");
-            b.take("on_his_feet", hurt + 53, ON, MEDIUM, ride(hurt + 53, hurt + 86, HIM, view(1.5, 28, 14), view(1.9, 22, 16))).hand(0.04F).show("him");
+            b.take("the_arm_gives", 42, knee, MEDIUM, move(46, 42, knee, BODY, view(2.17, 62, 5).at(-0.2, 0.12), view(1.82, 50, 5).at(-0.2, 0.12))).show("him");
+            b.take("that_hurt", knee, hurt + 51, CLOSE, move(knee + 6, knee, hurt + 51, HIM, view(1.5, 20, -14), view(1.12, 10, -13))).hand(0.025F).show("him");
+            b.take("on_his_feet", hurt + 51, ON, MEDIUM, ride(hurt + 53, hurt + 86, HIM, view(1.74, 28, 14), view(2.17, 22, 16))).hand(0.04F).show("him");
         });
         SCENES.put("P3_GLARE", (b, s) -> {
             float noise = beat("glare.noise", 34), focus = beat("glare.focus", 85), scare = beat("glare.scare", 115), face = beat("glare.face", 149), rp = beat("glare.realplay", 244), end = beat("glare.end", 302);
@@ -485,34 +496,28 @@ public final class FightTakes {
             // and what they see looking back: the maraca goes
             b.take("he_heard", scare, face, FULL, crane(scare, face, q -> pit(q, 8.0, 1.5, -4.0), q -> pit(q, 6.4, 1.5, -2.6), q -> pit(q, 0, 1.4, 0.6), q -> pit(q, 0, 1.4, 1.2), 46, 42)).jolt(scare, 0.2F).free().show("band");
             Who band = toward(HIM, Stage::bandMiddle);
-            b.take("who_am_i", face, rp - 6, CLOSE, move(face, face, rp - 10, band, view(1.3, 22, 4), view(0.72, 8, 7))).grade(BLOOD, 0.12F).vignette(0.45F, 0x2A0000).show("him");
-            b.take("really_play", rp - 6, ON, EXTREME, move(rp - 6, rp - 6, end, band, view(0.66, 28, 6), view(0.52, 16, 8))).grade(BLOOD, 0.08F).show("him");
+            b.take("who_am_i", face, rp - 6, CLOSE, move(face, face, rp - 10, band, view(1.56, 22, 13), view(1.1, 10, 15))).grade(BLOOD, 0.12F).vignette(0.45F, 0x2A0000).show("him");
+            b.take("really_play", rp - 6, ON, CLOSE, move(rp - 6, rp - 6, end, band, view(1.16, -28, 13), view(0.98, -22, 14))).grade(BLOOD, 0.08F).show("him");
         });
         SCENES.put("P3_STALK", (b, s) -> {
-            b.take("boots", 0, 24, INSERT, ride(0, 24, FEET.at(0.14), view(0.95, 64, -2).fov(56), view(0.85, 52, -2).fov(56)));
+            b.take("no_hurry", 0, 32, MEDIUM, ride(0, 32, HIM, view(2.5, -30, 14), view(2.1, -24, 15))).vignette(0.3F).show("him");
             // from in among them, over the singer: he does not hurry
-            b.take("he_comes", 24, ON, FULL, crane(24, 96, q -> pit(q, -1.6, 5.6, 3.4), q -> pit(q, -1.2, 5.2, 2.8), q -> q.him().up(0.35), q -> q.him().up(0.3), 48, 54)).free().show("him");
+            b.take("he_comes", 32, ON, FULL, crane(32, 96, q -> pit(q, -0.6, 5.4, 3.8), q -> pit(q, 2.6, 5.7, 3.4), q -> q.him().up(0.1), q -> q.him().up(0.3), 44, 54)).free().show("him");
         });
         SCENES.put("P3_SNATCH", (b, s) -> {
             float grab = beat("snatch.grab", 34);
-            // from beside the two of them: his face coming down on the singer's, and the guitar between
-            b.take("gimme", 0, grab + 8, MEDIUM, (r, t) -> Cam.settle(u -> {
-                Stage q = r.at(0);
-                Body m = q.member(0);
-                Vec3 at = m == null ? q.bandMiddle() : m.pos(), d = flat(at.subtract(q.him().pos())), mid = q.him().pos().lerp(at, 0.45);
-                float k = Cam.ease(Mth.clamp(u / (grab + 8), 0, 1));
-                return new Shot(mid.add(Lens.right(d).scale(-5.6 + 0.9 * k)).add(d.scale(1.5)).add(0, 1.4, 0), mid.add(0, 1.3, 0), 44, 0, false);
-            }, t, 1.4F, 0.8F)).jolt(grab, 0.35F).free().show("him", "singer");
-            b.take("they_cower", grab + 8, ON, FULL, crane(grab + 8, grab + 48, q -> pit(q, 6.2, 0.35, -3.6), q -> pit(q, 5.4, 0.35, -2.2), q -> pit(q, 0, 1.45, -0.6), q -> pit(q, 0, 1.45, 0.2), 50, 46)).free().show("band");
+            // from the end of the stage, low: his face coming down on the singer's, the guitar between, the whole bowl watching
+            b.take("gimme", 0, grab + 6, MEDIUM, crane(0, grab + 8, q -> pit(q, 6.6, 2.3, 6.2), q -> pit(q, 6.0, 2.1, 5.2), FightTakes::twoOfThem, FightTakes::twoOfThem, 44, 40)).jolt(grab, 0.35F).free().show("him", "singer");
+            b.take("they_cower", grab + 6, ON, WIDE, crane(grab + 8, grab + 48, q -> pit(q, 7.0, 0.5, 4.6), q -> pit(q, 6.2, 0.5, 3.4), q -> pit(q, 0, 1.8, -0.6), q -> pit(q, 0, 1.8, 0.2), 50, 46)).free().show("band");
         });
         SCENES.put("P3_RETURN", (b, s) -> {
             b.take("lights_out", 0, 40, WIDE, crane(0, 60, q -> bowl(q, q.b() + 8, 17, -7), q -> bowl(q, q.b() + 5, 14, -4), q -> q.him().up(0.5), q -> q.him().up(0.5), 58, 50)).free().show("him");
             // up to the lens and round, his back to all of you
-            b.take("into_the_dark", 40, ON, MEDIUM, ride(40, 74, HIM.facing(Stage::stageYaw), view(2.2, 18, 7), view(1.7, 14, 8))).vignette(0.4F).show("him");
+            b.take("into_the_dark", 40, ON, MEDIUM, ride(40, 74, HIM.facing(Stage::stageYaw), view(2.51, 18, 13), view(1.94, 14, 14))).vignette(0.4F).show("him");
         });
         SCENES.put("P3_BLACKOUT", (b, s) -> {
-            b.take("breath", 0, 29, CLOSE, move(0, 0, 29, HIM, view(1.15, 9, 4), view(1.0, 4, 5))).vignette(0.6F).show("him");
-            b.take("spotlight", 29, ON, FULL, move(30, 30, 72, BODY, view(3.9, 26, 14).at(-0.22, -0.25).fov(50), view(3.1, 20, 12).at(-0.22, -0.2).fov(48))).jolt(30, 0.3F).show("him");
+            b.take("breath", 0, 29, CLOSE, move(0, 0, 29, HIM, view(1.43, 9, 13), view(1.3, 4, 14))).vignette(0.6F).show("him");
+            b.take("spotlight", 29, ON, FULL, move(30, 30, 72, BODY, view(4.45, 22, 14).at(-0.22, -0.25).fov(66), view(3.53, 18, 13).at(-0.22, -0.2).fov(62))).jolt(30, 0.3F).show("him");
         });
         // (2026-12-23) one shot, start to finish. It opens on the strings, with him a shape in the dark over them; goes slowly round him while the first
         // cracks run up his arm; is in front of him, and close, when he sings; and backs away as the arm goes up, till he is alone in the light again
@@ -521,68 +526,69 @@ public final class FightTakes {
             View[] v = {view(1.5, 88, 2).at(0, 0.05).fov(34), view(1.9, 62, 4).at(-0.1, 0.05).fov(35), view(2.5, 34, 6).at(-0.16, 0.0).fov(37), view(1.5, 12, 3).at(-0.05, 0.08).fov(37),
                     view(1.12, -8, 1).at(0.04, 0.1).fov(37), view(1.02, -26, 2).at(0.1, 0.12).fov(38), view(1.9, -40, 9).at(0.12, 0.05).fov(44), view(3.9, -52, 13).at(0.18, -0.1).fov(50)};
             float[] at = {0, 60, 130, sing - 22, sing + 30, sing + 92, 352, end};
-            b.take("para_siempre", 0, ON, FULL, round(at, v)).vignette(t -> 0.55F - 0.3F * Mth.clamp((t - 40) / 160, 0, 1)).grade(GOLD, t -> 0.14F * Mth.clamp((t - 60) / 300, 0, 1)).tag("oner").show("him");
+            b.take("para_siempre", 0, ON, MEDIUM, round(at, v)).vignette(t -> 0.55F - 0.3F * Mth.clamp((t - 40) / 160, 0, 1)).grade(GOLD, t -> 0.14F * Mth.clamp((t - 60) / 300, 0, 1)).tag("oner").show("him");
         });
         SCENES.put("P3_VERDICT", (b, s) ->
             // to the band, from where they stand
-            b.take("my_style", 0, ON, CLOSE, move(0, 0, beat("verdict.end", 97) - 14, HIM.facing(q -> q.stageYaw() + 180), view(1.35, 26, 4), view(0.8, 12, 5))).show("him"));
+            b.take("my_style", 0, ON, CLOSE, move(0, 0, beat("verdict.end", 97) - 14, HIM.facing(q -> q.stageYaw() + 180), view(1.61, 26, 13), view(1.16, 12, 14))).show("him"));
         SCENES.put("P3_TOSS", (b, s) -> {
             float cat = beat("toss.catch", 42), gl = beat("toss.glance", 58), t2 = beat("toss.talk2", 97), t3 = beat("toss.talk3", 126);
+            gl += 8;                                                                  // his face when he has it back, long enough to read
             // over his shoulder: the guitar goes the whole way home in one piece of film
-            b.take("there_you_go", 0, cat - 1, WIDE, over(0, HIM, SINGER, 6.4, -3.6, 0.7, 36)).free().show("singer");
-            b.take("caught", cat - 1, gl + 4, CLOSE, move(cat, cat - 1, gl + 4, SINGER.at(-0.05), view(1.35, -14, 3), view(1.2, -10, 3))).jolt(cat, 0.15F).lit(0.35F).free().show("singer");
-            b.take("whispers", gl + 4, t2 - 2, MEDIUM, two(gl + 4, t2, BandRole.GUITAR, BandRole.VIHUELA, 1.35, -14)).lit(0.35F).free().show("band:GUITAR");
-            b.take("whispers_back", t2 - 2, t3 - 2, CLOSE, two(t2, t3, BandRole.VIHUELA, BandRole.GUITAR, 1.0, 20)).lit(0.35F).free().show("band:VIHUELA");
+            b.take("there_you_go", 0, cat - 1, WIDE, crane(0, cat, q -> q.him().up(1.5).add(flat(q.him().pos().subtract(q.bandMiddle())).scale(8.5)).add(Lens.right(q.stageForward()).scale(6.5)), q -> q.him().up(1.4).add(flat(q.him().pos().subtract(q.bandMiddle())).scale(7.5)).add(Lens.right(q.stageForward()).scale(5.6)), q -> pit(q, 3.4, 1.6, 0), q -> pit(q, 2.4, 1.5, 0), 46, 40)).free().show("singer");
+            b.take("caught", cat - 1, gl + 4, MEDIUM, move(cat, cat - 1, gl + 4, SINGER.at(-0.05), view(1.61, -14, 3), view(1.48, -10, 3))).jolt(cat, 0.15F).lit(0.35F).free().show("singer");
+            b.take("whispers", gl + 4, t2 - 2, MEDIUM, two(gl + 4, t2, BandRole.GUITAR, BandRole.VIHUELA, 1.8, -14)).lit(0.35F).free().show("band:GUITAR");
+            b.take("whispers_back", t2 - 2, t3 - 2, CLOSE, two(t2, t3, BandRole.VIHUELA, BandRole.GUITAR, 1.3, 22)).lit(0.35F).free().show("band:VIHUELA");
             b.take("all_of_them", t3 - 2, ON, FULL, crane(t3, t3 + 50, q -> pit(q, 7.2, 1.7, 3.6), q -> pit(q, 5.8, 1.6, 1.8), q -> pit(q, 0, 1.4, 0), q -> pit(q, 0, 1.4, 0), 44, 42)).free().lit(0.5F).show("band");
         });
         SCENES.put("P3_ASCEND", (b, s) -> {
             float cut = beat("ascend.cut", 48), groan = beat("ascend.groan1", 56), hand = beat("ascend.hand", 12), burst = beat("ascend.burst", 98), roar = beat("ascend.roar", 104), god = beat("ascend.god", 162), crowd = beat("ascend.crowd", 241);
             // still the last chord: his hand comes down into the picture, and he looks at what is in it
-            b.take("the_light_in_it", 0, groan - 4, CLOSE, move(hand + 14, 0, groan - 8, HIM.at(-0.06), view(1.5, -16, 2), view(0.95, -10, 1))).vignette(0.5F).show("him");
-            b.take("something_wrong", groan - 4, cut, MEDIUM, move(groan, groan - 4, cut, HIM.at(-0.1), view(2.1, -44, 3), view(1.6, -38, 3))).hand(0.03F).vignette(0.55F).show("him");
-            b.take("the_band_sees", cut, burst - 18, FULL, crane(cut, burst - 18, q -> pit(q, 6.0, 0.35, 3.4), q -> pit(q, 5.2, 0.35, 2.2), q -> pit(q, 0, 1.5, 0.4), q -> pit(q, 0, 1.5, 0), 50, 46)).free().lit(0.55F).show("band");
-            b.take("splitting", burst - 18, roar - 2, CLOSE, move(burst - 18, burst - 18, burst, HIM, view(0.95, -26, 6).at(0.05, 0), view(0.8, -20, 6).at(0.05, 0))).flash(burst(burst, 6, 1)).jolt(burst, 1F, 6).grade(BLOOD, 0.15F).show("him");
+            b.take("the_light_in_it", 0, groan - 4, CLOSE, move(hand + 14, 0, groan - 8, HIM.at(-0.06), view(1.44, -16, -13), view(1.22, -10, -13))).vignette(0.5F).show("him");
+            b.take("something_wrong", groan - 4, cut, MEDIUM, move(groan, groan - 4, cut, HIM.at(-0.1), view(2.39, -44, -14), view(1.82, -38, -13))).hand(0.03F).vignette(0.55F).show("him");
+            b.take("the_band_sees", cut, burst - 18, WIDE, crane(cut, burst - 18, q -> pit(q, 8.2, 0.6, 3.8), q -> pit(q, 7.2, 0.6, 2.8), q -> pit(q, 0, 1.5, 0.4), q -> pit(q, 0, 1.5, 0), 50, 46)).free().lit(0.55F).show("band");
+            b.take("splitting", burst - 18, roar - 2, CLOSE, move(burst - 18, burst - 18, burst, HIM, view(1.4, -26, 13).at(0.05, 0.16), view(1.24, -20, 13).at(0.05, 0.16))).flash(burst(burst, 6, 1)).jolt(burst, 1F, 6).grade(BLOOD, 0.15F).show("him");
             // the lens is thrown back off him
-            b.take("ascended", roar - 2, god - 2, FULL, move(roar, roar - 2, roar + 40, BODY, view(2.2, -20, 14).at(0.15, 0.05).fov(60), view(4.4, -30, 15).at(0.2, 0.0).fov(62))).jolt(roar + 9, 0.6F, 8).grade(GOLD, 0.1F).show("him");
-            b.take("potato_god", god - 2, crowd - 4, CLOSE, move(god, god - 2, crowd - 4, HIM, view(1.35, -46, 10), view(0.8, -10, 9))).grade(GOLD, 0.1F).show("him");
+            b.take("ascended", roar - 2, god - 2, FULL, move(roar, roar - 2, roar + 40, BODY, view(2.51, -20, 14).at(0.15, 0.05).fov(60), view(5.02, -30, 15).at(0.2, 0.0).fov(62))).jolt(roar + 9, 0.6F, 8).grade(GOLD, 0.1F).show("him");
+            b.take("potato_god", god - 2, crowd - 4, MEDIUM, move(god, god - 2, crowd - 4, HIM, view(1.7, -44, 14), view(1.2, -10, 15))).grade(GOLD, 0.1F).show("him");
             // and the whole black bowl gets to its feet behind him
-            b.take("on_their_feet", crowd - 4, ON, WIDE, crane(crowd - 4, crowd + 70, q -> bowl(q, -8.6, 0.9, -8.4), q -> bowl(q, -7.4, 0.9, -7.2), q -> q.him().up(0.95), q -> q.him().up(1.15), 72, 68)).free().lit(0.45F).jolt(crowd, 0.2F, 6).show("him");
+            b.take("on_their_feet", crowd - 4, ON, FULL, crane(crowd - 4, crowd + 70, q -> bowl(q, -8.6, 0.9, 8.4), q -> bowl(q, -7.4, 0.9, 7.2), q -> q.him().up(0.95), q -> q.him().up(1.15), 72, 68)).free().lit(0.45F).jolt(crowd, 0.2F, 6).show("him");
         });
         SCENES.put("P3_POWER", (b, s) -> {
             float grin = beat("power.grin", 84);
-            b.take("so_much_power", 0, grin, MEDIUM, move(0, 0, grin, HIM, view(2.3, 48, 8), view(1.45, 30, 12))).jolt(2, 0.4F, 5).grade(GOLD, 0.08F).show("him");
-            b.take("grin", grin, ON, CLOSE, move(grin, grin, grin + 40, HIM, view(0.92, 14, 5), view(0.72, 7, 6))).show("him");
+            b.take("so_much_power", 0, grin, MEDIUM, move(0, 0, grin, HIM, view(2.62, -40, 13), view(1.7, -28, 15))).jolt(2, 0.4F, 5).grade(GOLD, 0.08F).show("him");
+            b.take("grin", grin, ON, CLOSE, move(grin, grin, grin + 40, HIM, view(1.23, -10, 13), view(1.05, -4, 14))).show("him");
         });
         SCENES.put("P3_FELT", (b, s) -> {
             float sm = beat("felt.smile", 80);
-            b.take("felt", 0, sm, CLOSE, move(0, 0, sm, HIM, view(1.35, 40, 8), view(0.95, 26, 8))).show("him");
-            b.take("smile", sm, ON, EXTREME, move(sm, sm, sm + 26, HIM, view(0.62, 1, 5), view(0.54, -2, 6))).show("him");
+            b.take("felt", 0, sm, MEDIUM, move(0, 0, sm, HIM, view(1.8, 40, 13), view(1.4, 28, 14))).show("him");
+            b.take("smile", sm, ON, CLOSE, move(sm, sm, sm + 26, HIM, view(1.16, -8, 13), view(1.0, -12, 15))).show("him");
         });
         SCENES.put("P3_TO_CAR", (b, s) -> // from beside the van: he comes at it through the air, out of the light
             b.take("to_the_van", 0, ON, FULL, still(0, q -> q.centre().add(com.groid.papon.boss.Marks.van(false)).add(1.4, 1.1, -6.6), q -> q.him().up(0.55), 58)).free().show("him"));
         SCENES.put("P3_CRUSH", (b, s) -> {
             float out = beat("crush.out", 77), lifted = beat("crush.lifted", 87), ball = beat("crush.ball", 126), ref = beat("crush.reform", 136), down = beat("crush.down", 150);
-            b.take("an_upgrade", 0, out - 3, MEDIUM, move(0, 0, out - 3, HIM, view(2.1, -74, 1).at(0.14, 0).fov(50), view(1.6, -68, 2).at(0.14, 0).fov(48))).show("him");
-            b.take("up_it_goes", out - 3, ball - 10, FULL, move(out, out - 3, lifted + 14, BODY, view(3.0, -50, 9).at(0.2, -0.05).fov(54), view(3.7, -44, 11).at(0.2, -0.15).fov(58))).jolt(lifted, 0.4F).jolt(beat("crush.squeeze", 102), 0.3F).show("him");
+            b.take("an_upgrade", 0, out - 3, MEDIUM, move(0, 0, out - 3, HIM, view(3.0, -46, -13).fov(66), view(2.6, -40, -13).fov(62))).free().show("him");
+            b.take("up_it_goes", out - 3, ball - 10, FULL, move(out, out - 3, lifted + 14, BODY, view(3.42, -50, 18).at(0.2, -0.05).fov(54), view(4.22, -44, 20).at(0.2, -0.15).fov(58))).jolt(lifted, 0.4F).jolt(beat("crush.squeeze", 102), 0.3F).show("him");
             Who fist = new Who(q -> q.him().up(1.08).add(q.him().forward().scale(0.6)), q -> q.him().yaw(), q -> 1F);
-            b.take("the_ball", ball - 10, ref - 1, INSERT, move(ball, ball - 10, ref - 1, fist, view(3.0, -50, 6).fov(34), view(1.8, -40, 6).fov(34))).hand(0.03F);
-            b.take("slammed_down", ref - 1, ON, FULL, move(ref, ref, down + 4, BODY, view(3.2, -76, 7).at(0.3, 0.0).fov(58), view(3.9, -70, 7).at(0.3, 0.0).fov(60))).flash(burst(ref, 6, 1)).jolt(down, 0.9F, 5).show("him");
+            b.take("the_ball", ball - 10, ref - 1, INSERT, move(ball, ball - 10, ref - 1, fist, view(3.8, -50, 6).fov(36), view(2.7, -40, 6).fov(36))).hand(0.03F);
+            b.take("slammed_down", ref - 1, ON, FULL, move(ref, ref, down + 4, BODY, view(3.6, -52, -10).at(0.2, 0.0).fov(58), view(4.4, -46, -9).at(0.2, 0.0).fov(60))).flash(burst(ref, 6, 1)).jolt(down, 0.9F, 5).free().show("him");
         });
         SCENES.put("P3_SHOWCAR", (b, s) -> showcar(b));
         SCENES.put("P3_GO", (b, s) -> {
             Who band = s.band().isEmpty() ? HIM : toward(HIM, Stage::bandMiddle);
-            b.take("go", 0, ON, CLOSE, move(0, 0, 60, band, view(1.3, -18, 8).fov(46), view(0.9, -9, 9).fov(46))).jolt(beat("go.line", 8), 0.4F, 5).show("him");
+            b.take("go", 0, ON, CLOSE, move(0, 0, 60, band, view(1.56, -18, 13).fov(46), view(1.21, -9, 14).fov(46))).jolt(beat("go.line", 8), 0.4F, 5).show("him");
         });
         SCENES.put("P3_DANCE", (b, s) -> {
             Who you = toward(HIM, Stage::you);
             if (s.band().isEmpty()) {
-                b.take("dance", 0, ON, CLOSE, move(0, 0, 100, you, view(1.3, 14, 8), view(0.6, 5, 8))).show("him");
+                b.take("dance", 0, ON, CLOSE, move(0, 0, 100, you, view(1.56, 14, 8), view(0.95, 5, 8))).show("him");
                 return;
             }
             float drop = beat("dance.drop", 42), ln = beat("dance.line", 76), end = beat("dance.end", 131);
-            b.take("pickup", 0, drop, CLOSE, move(0, 0, drop, SINGER, view(1.35, 18, 6), view(0.95, 9, 8))).free().show("singer");
+            b.take("pickup", 0, drop, MEDIUM, move(0, 0, drop, SINGER, view(1.61, 18, 6), view(1.26, 9, 8))).free().show("singer");
             b.take("the_fire_comes_back", drop, ln - 1, WIDE, crane(drop, ln, q -> bowl(q, 5, 1.4, 3), q -> bowl(q, 1, 5.2, 0), q -> bowl(q, -q.b() - 4, 7, -4), q -> bowl(q, -q.b() - 4, 9, 2), 66, 70)).jolt(drop, 0.6F, 6).free();
-            b.take("lets_dance", ln - 1, ON, CLOSE, move(ln - 1, ln - 1, end - 4, you, view(1.3, 16, 8), view(0.56, 4, 9))).grade(BLOOD, 0.08F).show("him");
+            b.take("lets_dance", ln - 1, ON, CLOSE, move(ln - 1, ln - 1, end - 4, you, view(1.56, 16, 13), view(1.0, 4, 15))).grade(BLOOD, 0.08F).show("him");
         });
     }
 
@@ -661,40 +667,40 @@ public final class FightTakes {
 
     static {
         SCENES.put("P4_FALL", (b, s) -> {
-            float look = beat("p4.look", 86), line = beat("p4.scar", 112);
+            float look = beat("p4.look", 86), line = beat("p4.scar", 112), jefe = beat("p4.jefe", 164);
             // from high over the sand: how far he goes, and how small he is at the end of it
             b.take("thrown", 0, 44, WIDE, still(0, q -> bowl(q, 13, 11, -5), q -> q.him().up(0.3), 68)).jolt(beat("p4.land", 14), 0.8F, 5).free().show("him");
-            b.take("breathing", 44, look, MEDIUM, move(46, 44, look, BODY, view(1.95, 70, 4).at(-0.2, 0.12), view(1.6, 56, 5).at(-0.2, 0.12))).hand(0.03F).grade(COLD, 0.12F).show("him");
+            b.take("breathing", 44, look, MEDIUM, move(46, 44, look, BODY, view(2.22, 70, 4).at(-0.2, 0.12), view(1.82, 56, 5).at(-0.2, 0.12))).hand(0.03F).grade(COLD, 0.12F).show("him");
             Who scar = new Who(Stage::scar, q -> q.him().yaw(), q -> 1F);
             b.take("the_scar", look, line - 4, INSERT, move(look + 6, look, line - 4, scar, view(2.0, 22, -16).fov(34), view(1.25, 14, -10).fov(34))).grade(BLOOD, 0.08F);
-            b.take("it_reopened", line - 4, line + 42, CLOSE, move(line, line - 4, line + 42, HIM, view(1.2, 30, 3), view(0.85, 18, 4))).show("him");
-            b.take("jaws", line + 42, ON, FULL, faces(line + 42, line + 76, 5.6, 4.0, 44, 38)).free().bokeh(0.2F).show("band");
+            b.take("it_reopened", line - 4, jefe - 10, CLOSE, move(line, line - 4, jefe - 10, HIM, view(1.48, 30, 3), view(1.17, 18, 4))).show("him");
+            b.take("jaws", jefe - 10, ON, FULL, faces(jefe - 10, jefe + 44, 5.6, 4.0, 44, 38)).free().bokeh(0.2F).show("band", "singer");
         });
         SCENES.put("P4_RISEUP", (b, s) -> {
             float cough = beat("p4.cough", 52), line = beat("p4.howgot", 92), end = beat("p4.riseup_end", 183);
-            b.take("struggles_up", 0, line - 6, MEDIUM, move(20, 0, line - 6, HIM, view(2.5, 44, 7), view(1.6, 30, 9))).jolt(cough + 1, 0.15F).hand(0.02F).show("him");
+            b.take("struggles_up", 0, line - 6, MEDIUM, move(20, 0, line - 6, HIM, view(3.0, 44, -15), view(2.0, 32, -13))).jolt(cough + 1, 0.15F).hand(0.02F).show("him");
             // one long slow close on a face that is enjoying this
-            b.take("how_i_got_it", line - 6, ON, CLOSE, move(line - 6, line - 6, end - 6, HIM, view(1.35, 20, 5), view(0.7, 7, 7))).show("him");
+            b.take("how_i_got_it", line - 6, ON, CLOSE, move(line - 6, line - 6, end - 6, HIM, view(1.5, -4, 13), view(1.1, 2, 14))).show("him");
         });
         SCENES.put("P4_IGNIS", (b, s) -> {
             float line = beat("p4.ignis", 50), thr = beat("p4.throw", 171), thud = beat("p4.thud", 184), met = beat("p4.met", 210), end = beat("p4.ignis_end", 283);
-            b.take("reaches_back", 0, line - 6, FULL, move(0, 0, line - 6, HIM, view(3.0, 34, 6).at(0, -0.12), view(2.4, 44, 6).at(0, -0.12))).show("him");
+            b.take("reaches_back", 0, line - 6, FULL, move(0, 0, line - 6, HIM, view(3.6, -40, 6).at(0.1, 0.08), view(3.0, -34, 6).at(0.1, 0.08))).show("him");
             // the two faces of them, his and the one in his fist
-            b.take("he_remembers", line - 6, line + 54, MEDIUM, move(line - 6, line - 6, line + 54, HIM, view(1.9, -14, 6).at(0.08, -0.1).fov(50), view(1.5, -20, 6).at(0.08, -0.08).fov(50))).show("him");
-            b.take("nothing_notable", line + 54, thr - 2, CLOSE, move(line + 54, line + 54, thr - 2, HIM, view(1.1, -5, 4), view(0.76, -8, 5))).show("him");
-            b.take("at_your_feet", thr - 2, met - 2, FULL, (r, t) -> Cam.settle(u -> {
+            b.take("he_remembers", line - 6, line + 54, MEDIUM, move(line - 6, line - 6, line + 54, HIM, view(2.5, -12, 8).at(0.08, 0.12).fov(50), view(2.1, -18, 8).at(0.08, 0.12).fov(50))).show("him");
+            b.take("nothing_notable", line + 54, thr - 5, CLOSE, move(line + 54, line + 54, thr - 2, HIM, view(1.39, -5, 4), view(1.09, -8, 5))).show("him");
+            b.take("at_your_feet", thr - 5, met - 2, FULL, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(thr - 2), n = r.at(u);
                 Vec3 at = n.ignis() != null ? n.ignis() : q.him().local(0, 0.4, 4.5);
-                return new Shot(q.him().local(2.4, 0.6, 9.4), at.lerp(n.face(), u < thud + 4 ? 0.3 : 0.45), 58, 0, false);
+                return new Shot(q.him().local(3.6, 0.6, 12.4), at.lerp(n.face(), u < thud + 4 ? 0.3 : 0.45), 58, 0, false);
             }, t, 2.2F, 0.75F)).jolt(thud, 0.4F).bokeh(0.1F).show("him");
             b.take("you_two_have_met", met - 2, met + 41, MEDIUM, over(met, YOU, HIM.at(-0.05), 1.9, -1.0, 0.25, 32)).tag("you").show("him", "you");
-            b.take("no", met + 41, ON, CLOSE, move(met + 41, met + 41, end, HIM, view(1.05, 16, 6), view(0.8, 9, 7))).show("him");
+            b.take("no", met + 41, ON, CLOSE, move(met + 41, met + 41, end, HIM, view(1.34, 16, 6), view(1.12, 9, 7))).show("him");
         });
         SCENES.put("P4_PROPHECY", (b, s) -> {
             float look = beat("p4.throne_look", 119), thr = beat("p4.throne", 133), carved = beat("p4.carved", 262), war = beat("p4.warrior", 368), end = beat("p4.prophecy_end", 562);
             Who up = toward(HIM, Stage::throne), you = toward(HIM, Stage::you);
-            b.take("alone_with_it", 0, 54, WIDE, crane(0, 54, q -> bowl(q, 14.4, 1.4, -2), q -> bowl(q, 13.4, 1.5, -1), q -> q.him().up(0.5), q -> q.him().up(0.5), 74, 70)).free().show("him");
-            b.take("ten_thousand_years", 54, look - 14, CLOSE, ride(54, look - 14, HIM, view(1.35, 64, 4), view(1.0, 56, 5))).show("him");
+            b.take("alone_with_it", 0, 54, WIDE, move(0, 0, 54, BODY, view(7.8, 40, 3).at(-0.3, -0.16).fov(66), view(6.6, 34, 3).at(-0.3, -0.16).fov(64))).free().bokeh(0).show("him");
+            b.take("ten_thousand_years", 54, look - 14, MEDIUM, ride(54, look - 14, HIM, view(2.3, 38, 3), view(1.7, 30, 4))).show("him");
             b.take("his_throne", look - 14, thr + 26, FULL, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(look - 14);
                 Vec3 d = flat(q.throne().subtract(q.him().pos())), side = Lens.right(d);
@@ -702,24 +708,24 @@ public final class FightTakes {
                 float k = Cam.ease(Mth.clamp((u - look + 14) / 56, 0, 1));
                 return new Shot(q.him().pos().subtract(d.scale(h * (3.6 + 0.3 * k))).add(side.scale(h * 1.9)).add(0, h * (0.35 + 0.7 * k), 0), q.throne().lerp(q.face(), 0.35), 54, 0, false);
             }, t, 1.2F, 0.85F)).free().bokeh(0).show("him", "throne");
-            b.take("kept_warm", thr + 26, carved - 4, CLOSE, move(thr + 26, thr + 26, carved - 4, up, view(1.3, 34, 5), view(0.78, 18, 8))).show("him");
-            b.take("to_you", carved - 4, carved + 48, MEDIUM, over(carved - 4, YOU, HIM.at(-0.05), 2.0, -1.0, 0.25, 34)).tag("you").show("him", "you");
-            b.take("they_listen", carved + 48, war - 4, FULL, faces(carved + 48, war, 6.0, 4.4, 44, 38)).free().bokeh(0.2F).show("band");
-            b.take("the_warrior", war - 4, war + 88, FULL, move(war - 4, war - 4, war + 88, new Who(BODY.point(), you.yaw(), BODY.h()), view(4.6, 36, 4).at(-0.25, -0.18).fov(58), view(3.8, 26, 4).at(-0.24, -0.15).fov(58))).bokeh(0).show("him");
-            b.take("carry_the_world", war + 88, ON, CLOSE, move(war + 88, war + 88, end, you, view(1.15, 0, 5).fov(54), view(0.72, -3, 6).fov(46))).show("him");
+            b.take("kept_warm", thr + 26, carved - 4, CLOSE, move(thr + 26, thr + 26, carved - 4, up, view(1.56, 34, 13), view(1.15, 18, 14))).show("him");
+            b.take("to_you", carved - 4, carved + 60, MEDIUM, over(carved - 4, YOU, HIM.at(-0.05), 2.8, -1.3, 0.25, 36)).tag("you").show("him", "you");
+            b.take("they_listen", carved + 60, war - 4, WIDE, faces(carved + 60, war, 6.0, 4.4, 44, 38)).free().bokeh(0.2F).show("band");
+            b.take("the_warrior", war - 4, war + 88, FULL, move(war - 4, war - 4, war + 88, new Who(BODY.point(), you.yaw(), BODY.h()), view(5.24, 36, 4).at(-0.25, -0.18).fov(58), view(4.33, 26, 4).at(-0.24, -0.15).fov(58))).bokeh(0).show("him");
+            b.take("carry_the_world", war + 88, ON, CLOSE, move(war + 88, war + 88, end, you, view(1.43, 0, 13).fov(54), view(1.1, -3, 14).fov(46))).show("him");
         });
         SCENES.put("P4_THRONE", (b, s) -> {
             float moct = beat("p4.moctezuma", 18), gates = beat("p4.gates", 249), mis = beat("p4.mistake", 395), moon = beat("p4.moon", 581), lit = beat("p4.moonlit", 701), pro = beat("p4.prophecy", 747),
                     luna = beat("p4.lunaknows", 842), end = beat("p4.throne_end", 921);
             Who you = toward(HIM, Stage::you), story = HIM.facing(q -> yawOf(flat(q.you().subtract(q.him().pos()))) + 42), m = toward(HIM, Stage::moon);
-            b.take("a_friend_once", 0, moct + 62, FULL, move(0, 0, moct + 62, new Who(BODY.point(), story.yaw(), BODY.h()), view(5.0, 34, 4).at(-0.25, -0.2).fov(64), view(4.0, 26, 4).at(-0.25, -0.18).fov(58))).free().bokeh(0).show("him");
-            b.take("moctezuma", moct + 62, moct + 146, MEDIUM, move(moct + 62, moct + 62, moct + 146, story, view(2.2, 44, 4).at(-0.2, 0.15), view(1.6, 32, 5).at(-0.18, 0.15))).show("him");
-            b.take("he_saw_a_god", moct + 146, gates - 6, CLOSE, move(moct + 146, moct + 146, gates - 6, story, view(1.2, 10, 8), view(0.76, 3, 9))).grade(DUSK, 0.06F).show("him");
-            b.take("opened_the_gates", gates - 6, gates + 66, FULL, move(gates - 6, gates - 6, gates + 66, new Who(BODY.point(), story.yaw(), BODY.h()), view(4.9, 24, 3).at(-0.28, -0.18).fov(60), view(3.9, 32, 3).at(-0.27, -0.16).fov(58))).free().bokeh(0).show("him");
-            b.take("they_took_everything", gates + 66, mis - 8, CLOSE, move(gates + 66, gates + 66, mis - 8, story, view(1.3, 26, 4), view(0.85, 14, 5))).show("him");
+            b.take("a_friend_once", 0, moct + 62, FULL, move(0, 0, moct + 62, new Who(BODY.point(), story.yaw(), BODY.h()), view(5.7, 34, 4).at(-0.25, -0.2).fov(64), view(4.56, 26, 4).at(-0.25, -0.18).fov(58))).free().bokeh(0).show("him");
+            b.take("moctezuma", moct + 62, moct + 146, MEDIUM, move(moct + 62, moct + 62, moct + 146, story, view(2.51, 44, 4).at(-0.2, 0.15), view(1.82, 32, 5).at(-0.18, 0.15))).show("him");
+            b.take("he_saw_a_god", moct + 146, gates - 6, CLOSE, move(moct + 146, moct + 146, gates - 6, story, view(1.48, -2, 14), view(1.12, -6, 15))).grade(DUSK, 0.06F).show("him");
+            b.take("opened_the_gates", gates - 6, gates + 66, FULL, move(gates - 6, gates - 6, gates + 66, new Who(BODY.point(), story.yaw(), BODY.h()), view(5.59, 24, 3).at(-0.28, -0.18).fov(60), view(4.45, 32, 3).at(-0.27, -0.16).fov(58))).free().bokeh(0).show("him");
+            b.take("they_took_everything", gates + 66, mis - 8, CLOSE, move(gates + 66, gates + 66, mis - 8, story, view(1.56, 26, 4), view(1.17, 14, 5))).show("him");
             // cold, controlled: nothing moves
-            b.take("not_his_mistake", mis - 8, mis + 80, MEDIUM, hold(mis - 8, you, view(1.65, 9, 3).fov(30))).tag("locked").vignette(0.4F).show("him");
-            b.take("take_it_from_me", mis + 80, moon - 3, EXTREME, move(mis + 80, mis + 80, moon - 3, you, view(0.68, 5, 5).fov(28), view(0.48, 2, 5).fov(28))).vignette(0.5F).show("him");
+            b.take("not_his_mistake", mis - 8, mis + 80, MEDIUM, hold(mis - 8, you, view(1.88, 9, 3).fov(30))).tag("locked").vignette(0.4F).show("him");
+            b.take("take_it_from_me", mis + 80, moon - 3, CLOSE, move(mis + 80, mis + 80, moon - 3, you, view(1.16, 5, 13).fov(30), view(0.96, 2, 14).fov(30))).vignette(0.5F).show("him");
             b.take("dark_moon", moon - 3, moon + 46, WIDE, behind(moon - 3, moon + 46, 2.3, 1.5, 0.5, 0.9, 0.75, 46, 42)).free().bokeh(0).show("moon");
             b.take("the_mist", moon + 46, lit - 14, WIDE, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(moon + 46);
@@ -730,9 +736,9 @@ public final class FightTakes {
             }, t, 1.1F, 0.9F)).free().bokeh(0).show("him");
             b.take("she_lights", lit - 14, pro - 6, INSERT, (r, t) -> new Shot(r.at(lit - 14).him().pos().subtract(moonward(r.at(lit - 14)).scale(4)).add(0, 4, 0), r.at(lit - 14).moon(), Mth.lerp(Cam.ease((t - lit + 14) / 54), 24, 16), 0, false))
                     .free().bokeh(0).vignette(0.5F).show("moon");
-            b.take("fulfilled", pro - 6, luna - 6, CLOSE, move(pro - 6, pro - 6, luna - 6, m, view(1.35, 30, 8), view(0.85, 16, 10))).grade(NIGHT, 0.08F).show("him");
-            b.take("la_luna_knows", luna - 6, luna + 47, EXTREME, move(luna - 6, luna - 6, luna + 47, m, view(0.66, -6, 6), view(0.54, -9, 7))).grade(NIGHT, 0.08F).show("him");
-            b.take("under_her", luna + 47, ON, WIDE, (r, t) -> Cam.settle(u -> {
+            b.take("fulfilled", pro - 6, luna - 6, MEDIUM, move(pro - 6, pro - 6, luna - 6, m, view(1.9, 46, 13), view(1.4, 36, 15))).grade(NIGHT, 0.08F).show("him");
+            b.take("la_luna_knows", luna - 6, luna + 47, CLOSE, move(luna - 6, luna - 6, luna + 47, m, view(1.12, 6, 13), view(0.98, 3, 14))).grade(NIGHT, 0.08F).show("him");
+            b.take("under_her", luna + 47, ON, FULL, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(luna + 47);
                 Vec3 d = moonward(q);
                 float k = Cam.ease(Mth.clamp((u - luna - 47) / Math.max(1, end - luna - 47), 0, 1));
@@ -742,11 +748,11 @@ public final class FightTakes {
         SCENES.put("P4_BRETHREN", (b, s) -> {
             float line = beat("p4.brethren", 20), grant = beat("p4.grant", 139), turn = beat("p4.turn", 186), end = beat("p4.brethren_end", 246);
             Who you = toward(HIM, Stage::you), m = toward(HIM, Stage::moon);
-            b.take("my_brethren", 0, line + 48, MEDIUM, move(0, 0, line + 48, you, view(2.3, -36, 8), view(1.5, -24, 9))).grade(NIGHT, 0.08F).show("him");
+            b.take("my_brethren", 0, line + 48, MEDIUM, move(0, 0, line + 48, you, view(2.62, -36, 13), view(1.8, -24, 15))).grade(NIGHT, 0.08F).show("him");
             // the ones he is talking to
             b.take("every_face", line + 48, grant - 5, WIDE, crane(line + 48, grant - 5, q -> bowl(q, q.b() - 15, 2.6, 7), q -> bowl(q, q.b() - 17, 2.2, -3), q -> bowl(q, q.b() + 10, 12, 6), q -> bowl(q, q.b() + 10, 11, -6), 38, 34)).free().clear(0.85F).lit(0.4F).bokeh(0.1F).grade(NIGHT, 0.08F);
-            b.take("grant_me", grant - 5, turn + 8, FULL, move(grant - 5, grant - 5, turn + 8, new Who(BODY.point(), m.yaw(), BODY.h()), view(3.0, -30, 14).at(0.22, 0.05).fov(52), view(3.8, -22, 16).at(0.22, 0.05).fov(54))).clear(0.35F).grade(JADE, 0.08F).show("him");
-            b.take("the_dead_moon", turn + 8, ON, WIDE, behind(turn + 8, end, 4.8, 4.3, 0.12, 0.3, 1.5, 60, 54)).free().clear(0.45F).bokeh(0).show("him", "moon");
+            b.take("grant_me", grant - 5, turn + 8, FULL, move(grant - 5, grant - 5, turn + 8, new Who(BODY.point(), m.yaw(), BODY.h()), view(2.9, -30, 14).at(0.22, 0.05).fov(70), view(3.6, -22, 16).at(0.22, 0.05).fov(74))).clear(0.35F).grade(JADE, 0.08F).show("him");
+            b.take("the_dead_moon", turn + 8, ON, FULL, behind(turn + 8, end, 4.8, 4.3, 0.12, 0.3, 1.5, 60, 54)).free().clear(0.45F).bokeh(0).show("him", "moon");
         });
         SCENES.put("P4_SOULS", (b, s) -> {
             float feel = beat("p4.feel", 214), end = beat("p4.souls_end", 366);
@@ -759,31 +765,31 @@ public final class FightTakes {
             }, t, 1.1F, 0.9F)).free().clear(0.6F).bokeh(0).show("him");
             b.take("bone_left_behind", 60, 108, WIDE, crane(60, 108, q -> bowl(q, q.b() - 16, 2.2, -8), q -> bowl(q, q.b() - 14, 2.8, 1), q -> bowl(q, q.b() + 10, 11, -7), q -> bowl(q, q.b() + 10, 12, 4), 38, 32)).free().bokeh(0).clear(0.5F).lit(0.35F).grade(JADE, 0.08F);
             // the one who slept through everything is the first on his feet for him
-            b.take("gordo_first", 108, 150, MEDIUM, move(108, 108, 150, member(BandRole.GUITARRON.ordinal()), view(2.3, 24, 3), view(1.6, 14, 4))).free().grade(JADE, 0.08F).lit(0.4F);
-            b.take("the_band_gives", 150, feel - 8, FULL, faces(150, feel - 8, 6.4, 4.8, 44, 40)).lit(0.3F).free().bokeh(0.1F).grade(JADE, 0.08F).show("band");
-            b.take("i_feel_them", feel - 8, feel + 74, CLOSE, move(feel - 8, feel - 8, feel + 70, you, view(1.35, 22, 8), view(0.78, 8, 10))).jolt(feel, 0.5F, 8).grade(JADE, 0.16F).show("him");
-            b.take("all_of_them", feel + 74, ON, FULL, move(feel + 74, feel + 74, end, new Who(BODY.point(), you.yaw(), BODY.h()), view(2.9, 20, 12).at(-0.2, 0).fov(54), view(4.4, 34, 9).at(-0.25, 0).fov(58))).free().clear(0.6F).grade(JADE, 0.12F).show("him");
+            b.take("gordo_first", 108, 150, MEDIUM, move(108, 108, 150, member(BandRole.GUITARRON.ordinal()), view(2.62, 24, 3), view(1.82, 14, 4))).free().grade(JADE, 0.08F).lit(0.4F);
+            b.take("the_band_gives", 150, feel - 8, WIDE, faces(150, feel - 8, 6.4, 4.8, 44, 40)).lit(0.3F).free().bokeh(0.1F).grade(JADE, 0.08F).show("band");
+            b.take("i_feel_them", feel - 8, feel + 74, CLOSE, move(feel - 8, feel - 8, feel + 70, you, view(1.61, 22, 13), view(1.15, 8, 15))).jolt(feel, 0.5F, 8).grade(JADE, 0.16F).show("him");
+            b.take("all_of_them", feel + 74, ON, FULL, move(feel + 74, feel + 74, end, new Who(BODY.point(), you.yaw(), BODY.h()), view(3.31, 20, 12).at(-0.2, 0).fov(54), view(5.02, 34, 9).at(-0.25, 0).fov(58))).free().clear(0.6F).grade(JADE, 0.12F).show("him");
         });
         SCENES.put("P4_HALFBAKED", (b, s) -> {
             float burst = beat("p4.burst", 112), flash = beat("p4.flash", 196), clear = beat("p4.clear", 222), gua = beat("p4.guardian", 266), end = beat("p4.halfbaked_end", 375);
             Who you = toward(HIM, Stage::you);
-            b.take("half_baked", 0, burst - 3, CLOSE, move(0, 0, burst - 3, you, view(1.3, 24, 7), view(0.8, 9, 9))).grade(JADE, 0.12F).show("him");
-            b.take("burst", burst - 3, burst + 40, MEDIUM, move(burst - 3, burst, burst + 14, you, view(1.45, 20, 12).fov(56), view(2.5, 28, 14).fov(62))).jolt(burst, 1F, 8).grade(JADE, 0.2F).show("him");
-            b.take("it_takes_him", burst + 40, flash + 8, CLOSE, move(burst + 40, burst + 40, flash, you, view(1.2, 12, 9), view(0.72, 5, 9))).hand(0.04F).grade(JADE, 0.24F).flash(rise(flash - 6, 10)).show("him");
+            b.take("half_baked", 0, burst - 3, CLOSE, move(0, 0, burst - 3, you, view(1.56, 24, 7), view(1.12, 9, 9))).grade(JADE, 0.12F).show("him");
+            b.take("burst", burst - 3, burst + 40, MEDIUM, move(burst - 3, burst, burst + 14, you, view(1.7, 20, 12).fov(56), view(2.85, 28, 14).fov(62))).jolt(burst, 1F, 8).grade(JADE, 0.2F).show("him");
+            b.take("it_takes_him", burst + 40, flash + 8, CLOSE, move(burst + 40, burst + 40, flash, you, view(1.48, 12, 9), view(1.05, 5, 9))).hand(0.04F).grade(JADE, 0.24F).flash(rise(flash - 6, 10)).show("him");
             // the light goes, and somebody else is standing there
-            b.take("the_guardian", flash + 8, gua - 6, FULL, move(flash + 9, flash + 9, gua - 6, new Who(BODY.point(), q -> 0F, q -> 3.5F), view(4.3, -42, 9).at(0.22, 0.05).fov(54), view(3.1, -24, 12).at(0.22, 0.05).fov(50))).flash(burst(flash + 8, 14, 1)).show("him");
-            b.take("his_name", gua - 6, gua + 58, CLOSE, move(gua - 6, gua - 6, gua + 58, HIM, view(1.35, -20, 10), view(0.8, -7, 11))).grade(JADE, 0.06F).show("him");
+            b.take("the_guardian", flash + 8, gua - 6, FULL, move(flash + 9, flash + 9, gua - 6, new Who(BODY.point(), q -> 0F, q -> 3.5F), view(4.9, -42, 9).at(0.22, 0.05).fov(54), view(3.53, -24, 12).at(0.22, 0.05).fov(50))).flash(burst(flash + 8, 14, 1)).show("him");
+            b.take("his_name", gua - 6, gua + 58, MEDIUM, move(gua - 6, gua - 6, gua + 58, HIM, view(1.61, -20, 13), view(1.2, -7, 15))).grade(JADE, 0.06F).show("him");
             b.take("the_dead_coliseum", gua + 58, ON, WIDE, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(gua + 58);
                 float k = Cam.ease(Mth.clamp((u - gua - 58) / Math.max(1, end - gua - 58), 0, 1));
                 Vec3 f = q.him().forward();
-                return new Shot(q.him().pos().add(f.scale(13 + 5 * k)).add(q.him().right().scale(-6 - 2 * k)).add(0, 2.0 + 8 * k, 0), q.him().up(0.7 + 0.5 * k), 60, 0, false);
+                return new Shot(q.him().pos().add(f.scale(16.5 + 2.5 * k)).add(q.him().right().scale(-6 - 2 * k)).add(0, 2.0 + 7 * k, 0), q.him().up(0.7 + 0.5 * k), 66, 0, false);
             }, t, 1.1F, 0.9F)).free().bokeh(0).show("him");
         });
         SCENES.put("P4_BOW", (b, s) -> {
             float loose = PaponBossEntity.BOW_LOOSE, hit = PaponBossEntity.BOW_HIT, smoke = PaponBossEntity.BOW_SMOKE, call = beat("p4.bowline", 112), end = beat("p4.bow_end", 245);
             // he turns up into the lens and draws on what is behind it
-            b.take("draws", 0, loose, MEDIUM, move(0, 0, loose, toward(HIM, Stage::moon), view(2.5, 34, 9), view(1.5, 20, 11))).grade(JADE, 0.08F).show("him");
+            b.take("draws", 0, loose, FULL, move(0, 0, loose, toward(HIM, Stage::moon), view(5.0, 30, 13), view(2.3, 20, 14))).grade(JADE, 0.08F).show("him");
             b.take("looses", loose, call - 4, WIDE, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(loose), n = r.at(u);
                 Vec3 d = moonward(q), eye = q.him().pos().subtract(d.scale(q.him().h() * 3.6)).add(Lens.right(d).scale(q.him().h() * 1.4)).add(0, q.him().h() * 0.45, 0);
@@ -792,9 +798,9 @@ public final class FightTakes {
                 Vec3 look = q.moon().subtract(eye).normalize().lerp(tear.subtract(eye).normalize(), k);
                 return new Shot(eye, eye.add(look.scale(60)), Mth.lerp(Cam.ease((u - loose) / Math.max(1, hit - loose)), 52, 34) + 16 * k, 0, false);
             }, t, 1.2F, 0.8F)).free().bokeh(0).jolt(loose, 0.3F).jolt(hit, 0.6F, 6).show("moon");
-            b.take("calls_them_down", call - 4, call + 66, MEDIUM, move(call - 4, call - 4, call + 66, HIM, view(2.3, 32, 14), view(1.5, 18, 14))).show("him");
+            b.take("calls_them_down", call - 4, call + 66, MEDIUM, move(call - 4, call - 4, call + 66, HIM, view(2.62, 32, 14), view(1.74, 18, 14))).show("him");
             // nothing to see yet but what it does to the sand (MuertosSky.shadows)
-            b.take("something_over_us", call + 66, ON, WIDE, crane(call + 66, end, q -> q.centre().add(moonward(q).scale(-13)).add(0, 21, 0), q -> q.centre().add(moonward(q).scale(-9)).add(0, 15, 0),
+            b.take("something_over_us", call + 66, ON, WIDE, crane(call + 66, end, q -> q.centre().add(moonward(q).scale(-15)).add(0, 27, 0), q -> q.centre().add(moonward(q).scale(-11)).add(0, 21, 0),
                     q -> q.him().up(0.4), q -> q.him().up(0.6), 62, 56)).free().bokeh(0).lit(0.35F).show("him");
         });
         SCENES.put("P4_SERPENTS", (b, s) -> {
@@ -814,55 +820,57 @@ public final class FightTakes {
                 Vec3 at = q.serpentB() == null ? q.moon() : q.serpentB(), at0 = q0.serpentB() == null ? q0.moon() : q0.serpentB();
                 return new Shot(q0.centre().add(0, 30, 0).add(at0.subtract(q0.centre()).multiply(1, 0, 1).scale(0.35)), at, 30, 0, false);
             }, t, 1.3F, 0.75F)).free().bokeh(0);
-            if (!s.band().isEmpty()) b.take("the_band_is_up", 178, ON, FULL, faces(178, 250, 6.4, 4.2, 46, 40)).lit(0.4F).free().bokeh(0.2F).show("band");
+            if (!s.band().isEmpty()) b.take("the_band_is_up", 178, ON, WIDE, faces(178, 250, 6.4, 4.2, 46, 40)).lit(0.4F).free().bokeh(0.2F).show("band");
             else b.take("circling", 178, ON, WIDE, (r, t) -> {
                 Stage q = r.at(t);
                 return new Shot(q.centre().add(moonward(q).scale(q.a() * 1.7)).add(0, 58, 0), q.centre().add(0, 14, 0), 62, 0, false);
             }).free().bokeh(0);
         });
-        SCENES.put("P4_TALKING", (b, s) -> b.take("now_we_are_talking", 0, ON, CLOSE, move(0, 0, beat("p4.talking_end", 54), toward(HIM, q -> q.him().pos().add(q.stageForward())), view(1.4, 16, 7), view(0.9, 7, 8))).punch(beat("p4.talking", 6) + 4, 3).show("him"));
+        SCENES.put("P4_TALKING", (b, s) -> b.take("now_we_are_talking", 0, ON, CLOSE, move(0, 0, beat("p4.talking_end", 54), toward(HIM, q -> q.him().pos().add(q.stageForward())), view(1.65, 16, 7), view(1.21, 7, 8))).punch(beat("p4.talking", 6) + 4, 3).show("him"));
         SCENES.put("P4_TOBAND", (b, s) -> {
             Who band = HIM.facing(q -> q.stageYaw() + 180);
             // not his back through a silent crowd: his face, and what he is walking up to
-            b.take("to_the_band", 0, 72, MEDIUM, ride(4, 72, band, view(2.4, -28, 6).fov(56), view(1.7, -20, 6).fov(56))).show("him");
+            b.take("to_the_band", 0, 72, MEDIUM, ride(4, 72, band, view(2.74, -28, 6).fov(56), view(1.94, -20, 6).fov(56))).show("him");
             b.take("they_see_him", 72, ON, FULL, crane(72, 136, q -> pit(q, -2.4, 6.4, 4.6), q -> pit(q, -1.6, 5.8, 4.2), q -> q.him().up(0.45), q -> q.him().up(0.45), 50, 60)).free().show("him");
         });
         SCENES.put("P4_HONOR", (b, s) -> {
-            // steady (the user, 2026-10-05): the two of them, then those saying goodbye one by one, then the two of them; the side is the stage's
-            float truck = beat("p4.truck", 14), honor = beat("p4.honor", 190), song = beat("p4.song", 263), fa = beat("p4.farewell_a", 139), fb = beat("p4.farewell_b", 225), fc = beat("p4.farewell_c", 302), nod = beat("p4.nod", 232), end = beat("p4.honor_end", 311);
-            // to his own feet, and then to them
-            float all = truck + (honor - truck) * 0.7F;
-            b.take("nobody_to_cook_for", 0, all, CLOSE, move(truck, 0, all, HIM, view(1.35, -24, 3).fov(66), view(0.95, -14, 4).fov(66))).lit(0.4F).show("him");
-            b.take("all_of_you", all, honor - 4, FULL, faces(all, honor, 6.4, 5.4, 46, 42)).lit(0.4F).free().bokeh(0.15F).show("band");
+            // he cannot say it to their faces: out to the empty house, with all of them behind him; then round to them
+            float truck = beat("p4.truck", 14), honor = beat("p4.honor", 190), song = beat("p4.song", 263), fa = beat("p4.farewell_a", 139), fb = beat("p4.farewell_b", 225), fc = beat("p4.farewell_c", 302), gor = beat("p4.gordo", 330), nod = beat("p4.nod", 232), end = beat("p4.honor_end", 311);
+            float all = truck + (honor - truck) * 0.7F - 9;
+            b.take("nobody_to_cook_for", 0, all, MEDIUM, crane(0, all, q -> pit(q, 21.5, 2.6, 5.2), q -> pit(q, 19.0, 2.3, 3.4), q -> q.him().up(0.3).add(Lens.right(q.stageForward()).scale(-1.2)), q -> q.him().up(0.4).add(Lens.right(q.stageForward()).scale(-0.9)), 54, 44)).lit(0.4F).free().bokeh(0.12F).show("him");
+            b.take("all_of_you", all, honor - 4, FULL, crane(all, honor, q -> pit(q, -2.2, 5.6, 4.4), q -> pit(q, -1.8, 5.2, 3.4), q -> q.him().up(0.2), q -> q.him().up(0.3), 58, 54)).lit(0.4F).free().bokeh(0).show("him");
             float ask = honor + (fa - honor) * 0.5F;
-            b.take("an_honor", honor - 4, ask, MEDIUM, over(honor, SINGER, HIM, 2.2, 1.7, 0.5, 48)).lit(0.4F).free().show("him");
-            b.take("one_last_song", ask, fa - 5, CLOSE, move(ask, ask, fa - 5, HIM, view(1.0, 22, 4).fov(66), view(0.76, 12, 4).fov(66))).lit(0.4F).free().show("him");
-            b.take("goodbye_violin", fa - 5, fb - 4, CLOSE, move(fa - 5, fa - 5, fb - 4, member(BandRole.VIOLIN_1.ordinal()), view(1.35, -20, 3), view(1.2, -15, 3))).lit(0.4F).free().show("band:VIOLIN_1");
-            b.take("goodbye_singer", fb - 4, fc - 4, CLOSE, move(fb - 4, fb - 4, fc - 4, SINGER, view(1.25, 28, 3).fov(56), view(1.1, 22, 3).fov(56))).lit(0.4F).free().show("singer");
-            b.take("goodbye_all", fc - 4, nod - 4, FULL, crane(fc - 4, nod + 4, q -> pit(q, 5.0, 1.9, -4.6), q -> pit(q, 4.0, 1.8, -3.4), q -> pit(q, -2.5, 1.6, 0), q -> pit(q, -2.5, 1.6, 0), 52, 46)).lit(0.4F).free().bokeh(0.1F).show("band", "band:TRUMPET_1");
-            b.take("si_jefe", nod - 4, song - 2, CLOSE, move(nod - 4, nod - 4, song - 2, SINGER, view(1.3, 26, 4).fov(56), view(1.05, 16, 4).fov(56))).lit(0.4F).free().show("singer");
-            b.take("the_brass", song - 2, ON, FULL, move(song, song - 2, end, member(BandRole.TRUMPET_2.ordinal()), view(2.7, 14, 5), view(3.3, 12, 5))).lit(0.4F).free().bokeh(0.1F).show("band:TRUMPET_2");
+            b.take("an_honor", honor - 4, ask, MEDIUM, move(honor, honor - 4, ask, HIM, view(2.2, -28, 2).fov(66), view(1.95, -22, 3).fov(66))).lit(0.4F).free().show("him");
+            b.take("one_last_song", ask, fa - 5, CLOSE, move(ask, ask, fa - 5, HIM, view(1.35, -8, -13).fov(60), view(1.15, -4, -13).fov(60))).lit(0.4F).free().show("him");
+            b.take("goodbye_violin", fa - 5, fb - 4, MEDIUM, move(fa, fa - 5, fb - 4, member(BandRole.VIOLIN_2.ordinal()), view(1.8, -32, 3), view(1.45, -24, 4))).lit(0.4F).free().show("band:VIOLIN_2");
+            b.take("goodbye_singer", fb - 4, fc - 4, MEDIUM, move(fb, fb - 4, fc - 4, SINGER.facing(q -> Lens.yawOf(flat(member(BandRole.VIOLIN_2.ordinal()).point().apply(q).subtract(SINGER.point().apply(q))))), view(1.9, -46, 3), view(1.55, -38, 4))).lit(0.4F).free().show("singer");
+            b.take("goodbye_all", fc - 4, gor - 4, WIDE, crane(fc - 4, gor + 4, q -> pit(q, 7.0, 2.8, -4.6), q -> pit(q, 6.0, 2.6, -3.4), q -> pit(q, -2.5, 1.6, 0), q -> pit(q, -2.5, 1.6, 0), 52, 46)).lit(0.4F).free().bokeh(0.1F).show("band", "band:TRUMPET_1");
+            // the one who slept through all of it: him, and then Gordo, wide awake
+            b.take("stay_awake", gor - 4, nod - 35, CLOSE, move(gor, gor - 4, nod - 35, HIM, view(1.5, 24, 13).fov(66), view(1.3, 17, 13).fov(66))).lit(0.4F).free().show("him");
+            b.take("wide_awake", nod - 35, nod - 4, MEDIUM, move(nod - 35, nod - 35, nod - 4, member(BandRole.GUITARRON.ordinal()), view(2.2, -26, 3), view(1.9, -20, 3))).lit(0.4F).free().show("band:GUITARRON");
+            b.take("si_jefe", nod - 4, song - 2, MEDIUM, move(nod - 4, nod - 4, song - 2, SINGER, view(1.56, 26, -13).fov(56), view(1.34, 16, -14).fov(56))).lit(0.4F).free().show("singer");
+            b.take("the_brass", song - 2, ON, FULL, move(song, song - 2, end, member(BandRole.TRUMPET_2.ordinal()), view(3.08, 14, 5), view(3.76, 12, 5))).lit(0.4F).free().bokeh(0.1F).show("band:TRUMPET_2");
         });
         SCENES.put("P4_MUCHACHAS", (b, s) -> {
             float clap = beat("p4.clap", 61), rise = beat("p4.rise", 71), twirl = beat("p4.twirl", 123), dip = beat("p4.dip", 181), line = beat("p4.twirl_line", 137);
             Who m = HIM.facing(Stage::stageYaw);
-            b.take("where_are_they", 0, rise + 4, CLOSE, move(0, 0, clap, m, view(1.9, 22, 6), view(1.4, 12, 7))).punch(clap, 5).show("him");
+            b.take("where_are_they", 0, rise + 4, MEDIUM, move(0, 0, clap, m, view(2.17, 22, 13), view(1.75, 12, 14))).punch(clap, 5).show("him");
             b.take("they_rise", rise + 4, twirl, WIDE, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(Math.max(u, rise + 2));
                 Vec3 at = q.dancers().isEmpty() ? q.bandMiddle() : Stage.middle(q.dancers()), in = flat(q.centre().subtract(at));
                 float k = Cam.ease(Mth.clamp((u - rise - 4) / Math.max(1, twirl - rise - 4), 0, 1));
                 return new Shot(at.add(in.scale(11.5 - 2 * k)).add(Lens.right(in).scale(4.5 - 3 * k)).add(0, 0.7 + 0.9 * k, 0), at.add(0, 1.4, 0), 50, 0, false);
             }, t, 1.2F, 0.85F)).free().bokeh(0.1F).grade(JADE, 0.08F).show("dancers");
-            b.take("twirl", twirl, line + 50, MEDIUM, move(twirl, twirl, line + 50, HIM, view(2.2, 54, 3).at(-0.12, 0), view(1.7, 42, 3).at(-0.12, 0))).free().bokeh(0.3F).show("him");
-            b.take("dip", line + 50, ON, CLOSE, pair(line + 50, line + 100, 7.6, 6.4, 1.5, 0.5, 58)).free().bokeh(0.45F).show("him");
+            b.take("twirl", twirl, line + 50, FULL, move(twirl, twirl, line + 50, HIM, view(3.0, 6, 8).at(-0.2, 0.05), view(2.6, -4, 9).at(-0.2, 0.05))).free().bokeh(0.1F).lit(0.45F).show("him");
+            b.take("dip", line + 50, ON, MEDIUM, move(line + 50, line + 50, line + 100, HIM, view(2.0, 28, 13).at(-0.2, 0.05).fov(66), view(1.8, 23, 14).at(-0.2, 0.05).fov(66))).free().bokeh(0.1F).lit(0.45F).show("him");
         });
         SCENES.put("P4_GOODTIME", (b, s) -> {
             float dance = beat("p4.dance", 24), line = beat("p4.goodtime", 125), erupt = beat("p4.erupt", 164);
             float cut = dance + 26;
-            b.take("he_comes", 0, cut, MEDIUM, (r, t) -> over(t, YOU, BODY.at(0.2), 2.0, 1.1, 0.1, 46).at(r, t)).tag("you").bokeh(0.1F).show("him", "you");
-            b.take("a_dance", cut, line - 4, CLOSE, move(cut, cut, line - 4, toward(HIM, Stage::you), view(1.45, -26, 8), view(0.95, -14, 9))).show("him");
-            b.take("show_me", line - 4, erupt + 3, EXTREME, move(line - 4, line - 4, line + 8, toward(HIM, Stage::you), view(0.78, 0, 7), view(0.66, 3, 8))).jolt(line + 4, 0.4F, 7).grade(JADE, 0.1F).show("him");
-            b.take("erupts", erupt + 3, ON, FULL, move(erupt + 3, erupt + 3, erupt + 60, new Who(BODY.point(), toward(HIM, Stage::you).yaw(), BODY.h()), view(3.0, 16, 14).at(-0.15, 0).fov(62), view(4.8, 34, 13).at(-0.2, 0).fov(64))).jolt(erupt + 4, 0.6F, 8).free().bokeh(0).show("him");
+            b.take("he_comes", 0, cut, FULL, (r, t) -> over(t, YOU, BODY.at(0.2), 6.4, 2.6, -0.6, 46).at(r, t)).tag("you").tag("dominant").bokeh(0.1F).show("him", "you");
+            b.take("a_dance", cut, line - 4, MEDIUM, move(cut, cut, line - 4, toward(HIM, Stage::you), view(2.0, -44, 13), view(1.6, -28, 15))).show("him");
+            b.take("show_me", line - 4, erupt + 3, CLOSE, move(line - 4, line - 4, line + 8, toward(HIM, Stage::you), view(1.25, 6, 13), view(1.08, 8, 15))).jolt(line + 4, 0.4F, 7).grade(JADE, 0.1F).show("him");
+            b.take("erupts", erupt + 3, ON, FULL, move(erupt + 3, erupt + 3, erupt + 60, new Who(BODY.point(), toward(HIM, Stage::you).yaw(), BODY.h()), view(3.42, 16, 14).at(-0.15, 0).fov(62), view(5.47, 34, 13).at(-0.2, 0).fov(64))).jolt(erupt + 4, 0.6F, 8).free().bokeh(0).show("him");
         });
     }
 

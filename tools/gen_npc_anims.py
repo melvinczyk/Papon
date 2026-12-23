@@ -1106,6 +1106,9 @@ def write(name, fns, prefix):
         a = fn()
         c = guard_brows(a.compile())
         data['animations'][prefix + a.name] = rest_mourner(c) if a.name.startswith('mourn_') else c
+    if name == 'papon_npc':
+        import fight_acting
+        fight_acting.perform(data, name)
     path = os.path.join(OUT_DIR, name + '.animation.json')
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(path, 'w', newline='\n') as f:

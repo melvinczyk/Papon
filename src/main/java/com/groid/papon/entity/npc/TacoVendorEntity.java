@@ -483,7 +483,7 @@ public class TacoVendorEntity extends TacoNpc {
     private void fraud(ServerLevel level, WanderingPaponEntity wanderer) {
         line(ChatFormatting.RED, "fraud", true, true, 70);
         wanderer.busted();
-        PaponNetwork.card(level, position(), 64, "title.papon.fraud", 60);
+        PaponNetwork.card(level, position(), 64, "title.papon.fraud", 44);       // gone before the mustache slips
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6F, 1.3F);
         // Everyone still around scatters.
         for (Entity e : level.getEntitiesOfClass(TacoCustomerEntity.class, getBoundingBox().inflate(48))) {

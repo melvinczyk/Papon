@@ -54,6 +54,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     @Override
     public void setCustomAnimations(PaponBossEntity boss, long instanceId, AnimationState<PaponBossEntity> state) {
         super.setCustomAnimations(boss, instanceId, state);
+        BodyGuard.before(this::bone);
         // No animation keys the body's rotation, and both the groove and BossFace add onto it: put it back to rest each
         // frame, or each one's take-back misses the other's addition and the potato spins further every frame.
         CoreGeoBone body = bone("body");
@@ -73,6 +74,10 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         else if (boss.muertosFight()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
+        if (boss.getBossState().cutscene()) {
+            BodyGuard.arms(this::bone);
+            BodyGuard.floor(this::bone);
+        }
     }
 
     /** The rig being set: the game's own, or the simulator's (offline). */

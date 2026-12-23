@@ -538,7 +538,7 @@ class Picture:
             M, vis = rig.pose('', 0)
             P, UV, sh = rig.world(F.T(*c[:3]) @ F.Ry(180 - c[3]), M, vis)
             self.cv.quads(P, UV, rig.tid, (0.4 + 0.6 * sh)[:, None] * self.lit((c[0], c[1] + 1, c[2]), 11 if n > 0.25 else 0))
-        if hasattr(k, 'steve') and not fr['pov']:
+        if hasattr(k, 'steve') and fr['seen']:
             y = fr['you']
             E = F.T(*y[:3]) @ F.Ry(180 - y[3]) @ F.S(0.9375 / 16) @ F.MIR
             P = k.steve[0] @ E[:3, :3].T + E[:3, 3]

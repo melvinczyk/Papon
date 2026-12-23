@@ -2931,8 +2931,8 @@ def b_p3_ascend():
                                                 (round(burst + 0.4, 2), [1.04, 1.04, 1.04]), (roar, [1.06, 1.08, 1.06]), (end, [1.03, 1.03, 1.03])], 'lin')
     shudder = [(round(g1 + 0.1 * i, 2), [34, 0, 3 if i % 2 else -3]) for i in range(int((pre - g1) / 0.1))]
     a.rot('torso', [(0, [-20, 0, 0]), (hand, [-18, 0, 0]), (round(hand + 0.7, 2), [8, 0, 3], 'easeInOutSine'), (round(g1 - 0.35, 2), [10, 0, 3]), (g1, [32, 0, 0], 'easeInQuad')] + shudder
-          + [(burst, [-24, 0, 0], 'easeOutExpo'), (round(burst + 0.3, 2), [-16, 0, 0]), (roar, [-30, 0, 0], 'easeOutBack'),
-             (round(roar + 1.2, 2), [-26, 0, 0]), (end, [0, 0, 0], 'easeInOutSine')], 'lin')
+          + [(burst, [-20, 0, 0], 'easeOutExpo'), (round(burst + 0.4, 2), [-6, 0, 0], 'easeInOutSine'), (roar, [2, 0, 0], 'easeInOutSine'), (round(roar + 0.25, 2), [-12, 0, 0], 'easeOutBack'),
+             (round(roar + 1.4, 2), [-9, 0, 0]), (round(roar + 2.6, 2), [4, 0, 0], 'easeInOutSine'), (end, [0, 0, 0], 'easeInOutSine')], 'lin')
     a.pos('root', [(0, [0, 0.6, 0]), (round(hand + 0.7, 2), [0, 0, 0], 'easeInOutSine'), (round(g1 - 0.35, 2), [0, 0, 0]), (g1, [0, -2, 0], 'easeInQuad'), (pre, [0, -2.4, 0]), (burst, [0, 0.6, 0], 'easeOutExpo'), (end, [0, 0, 0])], 'lin')
     claw = round((g2 + pre) / 2, 2)
     look = round(hand + 0.75, 2)
@@ -3769,6 +3769,7 @@ def b_p4_honor():
     up (p4.song): he steps back, arms opening, head nodding on the beat, eyes closed."""
     line, nod, song, end = beat('p4.honor', 10), beat('p4.nod', 112), beat('p4.song', 128), beat('p4.honor_end', 172)
     fa = beat('p4.farewell_a', round(nod - 2.0, 2))
+    gordo = beat('p4.gordo', round(nod - 2.6, 2))
     # (2026-12-23) first "so I bought a truck..." to his own feet, a small shrug; "so I found all of you": the open hand along the lot of them
     truck = beat('p4.truck', 14)
     said = line - truck
@@ -3777,7 +3778,7 @@ def b_p4_honor():
     offer = round(line + 2.6, 2)
     a.rot('arm_r', [(0, [-20, 0, 16]), (round(truck + said * 0.28, 2), [-20, 0, 16]), (round(truck + said * 0.36, 2), PALM_UP_R, 'easeInOutSine'), (round(truck + said * 0.46, 2), [-24, 0, 18], 'easeInOutSine'),
                     (round(you_all - 0.3, 2), [-24, 0, 18]), (round(you_all + 0.3, 2), [-84, -34, 30], 'easeInOutSine'), (round(you_all + 1.4, 2), [-84, 22, 48], 'easeInOutSine'), (round(line - 0.1, 2), HEART_R, 'easeInOutSine'), (offer, HEART_R), (round(offer + 0.6, 2), PALM_UP_R, 'easeInOutSine'),
-                    (fa, PALM_UP_R), (round(fa + 0.8, 2), HEART_R, 'easeInOutSine'), (round(nod - 0.2, 2), HEART_R), (nod, PALM_UP_R, 'easeInOutSine'),
+                    (fa, PALM_UP_R), (round(fa + 0.8, 2), HEART_R, 'easeInOutSine'), (round(gordo - 0.2, 2), HEART_R), (round(gordo + 0.4, 2), [-88, -30, 14], 'easeInOutSine'), (round(gordo + 1.0, 2), [-82, -30, 14], 'easeInOutSine'), (round(gordo + 1.5, 2), [-88, -30, 14], 'easeInOutSine'), (round(gordo + 2.3, 2), HEART_R, 'easeInOutSine'), (round(nod - 0.2, 2), HEART_R), (nod, PALM_UP_R, 'easeInOutSine'),
                     (song, PALM_UP_R), (round(song + 0.6, 2), [-60, 0, 60], 'easeInOutSine'), (end, [-62, 0, 62])], 'lin')
     stretch(a, 'arm_r', [(0, 1), (round(you_all - 0.3, 2), 1), (round(you_all + 0.3, 2), 1.4), (round(you_all + 1.4, 2), 1.4), (round(line - 0.1, 2), 1.2), (round(offer + 0.6, 2), 1.4), (fa, 1.4), (round(fa + 0.8, 2), 1.2), (round(nod - 0.2, 2), 1.2),
                          (nod, 1.4), (song, 1.4), (round(song + 0.6, 2), 1.3), (end, 1.3)])
@@ -3796,7 +3797,7 @@ def b_p4_honor():
 
 
 def b_p4_muchachas():
-    """BossState.P4_MUCHACHAS. Hands up, looking round: "Hey! Where are the muchachas?" (p4.muchachas); two claps over his head
+    """BossState.P4_MUCHACHAS. Hands up, looking round: "Hey! Where are the muchachas?" (p4.muchachas); two claps in front of his chest (over his head they went through his face)
     (p4.clap); he watches them rise (p4.rise) and walks over to the nearest; the twirl (p4.twirl): his left hand high over her
     head, circling, his right on his hip ("Ha ha! Still got it!"); the dip (p4.dip): leaning over her, his right arm under her
     back, his left flung out; up, and a few salsa steps with her, the hips going."""
@@ -3804,15 +3805,15 @@ def b_p4_muchachas():
                                          beat('p4.dip', 170), beat('p4.muchachas_end', 222))
     a = god(B('p4_muchachas', end, 'hold'))
     c1, c2 = clap, round(clap + 0.3, 2)
-    a.rot('arm_r', [(0, [-60, 0, 60]), (round(line + 0.2, 2), [-100, 0, 70], 'easeOutBack'), (round(clap - 0.2, 2), [-140, -20, 30]),
-                    (c1, [-150, -50, 6], 'easeOutQuad'), (round(c1 + 0.15, 2), [-140, -20, 30]), (c2, [-150, -50, 6], 'easeOutQuad'),
+    a.rot('arm_r', [(0, [-60, 0, 60]), (round(line + 0.2, 2), [-100, 0, 70], 'easeOutBack'), (round(clap - 0.2, 2), [-58, 14, 40]),
+                    (c1, [-52, -34, 6], 'easeOutQuad'), (round(c1 + 0.15, 2), [-56, 4, 32]), (c2, [-52, -34, 6], 'easeOutQuad'),
                     (round(c2 + 0.4, 2), [-20, 0, 18], 'easeInOutSine'), (round(twirl - 0.2, 2), [-20, 0, 18]), (twirl, [12, -40, 44], 'easeInOutSine'),
                     (round(dip - 0.3, 2), [12, -40, 44]), (dip, [-72, -22, 12], 'easeInOutSine'), (round(dip + 1.1, 2), [-72, -22, 12]),
                     (round(dip + 1.6, 2), [-60, 0, 50], 'easeInOutSine'), (end, [-60, 0, 50])], 'lin')
     stretch(a, 'arm_r', [(0, 1.3), (c1, 1.6), (round(c2 + 0.4, 2), 1), (twirl, 1.1), (dip, 1.5), (round(dip + 1.1, 2), 1.5), (end, 1.2)])
     circle = [(round(twirl + 0.3 + 0.25 * i, 2), [-172, (14 if i % 2 else -14), -8]) for i in range(int((dip - twirl - 0.6) / 0.25))]
-    a.rot('arm_l', [(0, [-60, 0, -60]), (round(line + 0.2, 2), [-100, 0, -70], 'easeOutBack'), (round(clap - 0.2, 2), [-140, 20, -30]),
-                    (c1, [-150, 50, -6], 'easeOutQuad'), (round(c1 + 0.15, 2), [-140, 20, -30]), (c2, [-150, 50, -6], 'easeOutQuad'),
+    a.rot('arm_l', [(0, [-60, 0, -60]), (round(line + 0.2, 2), [-100, 0, -70], 'easeOutBack'), (round(clap - 0.2, 2), [-58, -14, -40]),
+                    (c1, [-52, 34, -6], 'easeOutQuad'), (round(c1 + 0.15, 2), [-56, -4, -32]), (c2, [-52, 34, -6], 'easeOutQuad'),
                     (round(c2 + 0.4, 2), [-20, 0, -18], 'easeInOutSine'), (round(twirl - 0.2, 2), [-60, 0, -20]), (round(twirl + 0.3, 2), [-172, 0, -8], 'easeOutBack')]
           + circle + [(dip, [-84, 0, -66], 'easeInOutSine'), (round(dip + 1.1, 2), [-86, 0, -70]), (round(dip + 1.6, 2), [-60, 0, -50], 'easeInOutSine'),
                       (end, [-60, 0, -50])], 'lin')
@@ -3839,7 +3840,7 @@ def b_p4_goodtime():
     a = god(B('p4_goodtime', end, 'hold'))
     walk_legs(a, 0.0, round(line - 0.3, 2), 1.0, 24)
     come = round(line + 1.0, 2)
-    beck = [(round(come + 0.25 * i, 2), [-96, -10 if i % 2 else -40, 26 if i % 2 else 10]) for i in range(1, 6)]
+    beck = [(round(come + 0.25 * i, 2), [-84 if i % 2 else -112, 0, 52 if i % 2 else 40]) for i in range(1, 6)]      # out at his side: across, the hand covered his mouth
     stance = round(erupt + 1.4, 2)
     # (2026-10-04) "This was never a fight, amigo. It is a dance.": a hand opened to you, a turn of the wrist, a finger wagged on "or fall"
     talk = [(round(dance + 0.4, 2), PALM_UP_R, 'easeInOutSine'), (round(dance + 1.6, 2), [-70, -30, 40], 'easeInOutSine'),
@@ -4489,6 +4490,9 @@ def write(name, fns, prefix):
     for fn in fns:
         a = fn()
         data['animations'][prefix + a.name] = guard_brows(a.compile())
+    if name == 'papon_boss':
+        import fight_acting
+        fight_acting.perform(data, name)       # the cutscenes' clips act
     path = os.path.join(OUT_DIR, name + '.animation.json')
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))

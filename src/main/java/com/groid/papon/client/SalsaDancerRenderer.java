@@ -21,6 +21,12 @@ public class SalsaDancerRenderer extends GeoEntityRenderer<SalsaDancerEntity> {
         super(ctx, new DefaultedEntityGeoModel<SalsaDancerEntity>(PaponMod.id("salsa_dancer")) {
             @Override
             public ResourceLocation getTextureResource(SalsaDancerEntity e) { return LOOKS[e.look()]; }
+            @Override
+            public void setCustomAnimations(SalsaDancerEntity e, long id, software.bernie.geckolib.core.animation.AnimationState<SalsaDancerEntity> state) {
+                super.setCustomAnimations(e, id, state);
+                BodyGuard.before(getAnimationProcessor()::getBone);
+                BodyGuard.arms(getAnimationProcessor()::getBone);
+            }
         });
         withScale(1.6F);
         shadowRadius = 0.7F;

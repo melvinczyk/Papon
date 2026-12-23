@@ -65,6 +65,8 @@ import static com.groid.papon.fight.FightSim.beat;
 final class FightDraw {
     private static final float[] AT = {0.1F, 0.5F, 0.9F};
     private static final Path DIR = Path.of("build/fight/draw");
+    /** For tools/fight_bodies.py: every tick of a scene, poses and places only, in files of its own. */
+    private static final boolean BODIES = System.getenv("SIM_BODIES") != null;
 
     private final FightSim sim;
     private final String scene;
@@ -83,7 +85,7 @@ final class FightDraw {
             long at = System.nanoTime();
             String s = a.contains(":") ? a.substring(0, a.indexOf(':')) : a;
             FightDraw d = new FightDraw(s);
-            int n = d.write(a.contains(":") ? a.substring(a.indexOf(':') + 1) : "");
+            int n = d.write(a.contains(":") ? a.substring(a.indexOf(':') + 1) : BODIES ? "@0-99999" : "");
             System.out.printf(Locale.ROOT, "%-18s %d pictures posed, %.1f s%n", a, n, (System.nanoTime() - at) / 1e9);
         }
     }
@@ -272,7 +274,7 @@ final class FightDraw {
                     chain(i, -400, BandState.PLAY);
                     chain(i, singer ? 34 : 8 + Math.floorMod(i * 7, 24), BandState.SHOCKED);
                     chain(i, at("DEATH", beat("death.knees", 120) + 10), BandState.READY);
-                    chain(i, at("DEATH", beat("death.last", 306)), BandState.BOW);
+                    chain(i, at("DEATH", singer ? beat("death.still", 340) - 4 : beat("death.last", 306)), BandState.BOW);
                 }
                 default -> chain(i, -400, BandState.PLAY);
             }
@@ -365,12 +367,15 @@ final class FightDraw {
         GeoSim.Actor worn = f;
         Vec3 bandAt = st.band().isEmpty() ? null : st.bandMiddle();
         a.custom(m -> {
+            com.groid.papon.client.BodyGuard.before(a::bone);
             if (worn != null) wear(a, worn, w);
             if (!window) model.offline(a.getAnimationProcessor(), s, tick, form, prop(s, tick, form), s == P3_SERENADE ? (tick - beat("serenade.start", 4)) / 20.0 : Double.NaN);
             boolean apron = truck || scene.equals("salt") && (s == P2_KNEEL || s == P2_TALK);
             // the rage's third break has its own look, as in the fight (BossFace)
             BossFace.offline(a.getAnimationProcessor(), time, k, tick, line, said, s == P3_SERENADE ? (tick - beat("serenade.start", 4)) / 20.0 : Double.NaN, st.him().yaw(), st.face(), st.you().add(0, 1.6, 0),
                     bandAt, apron, lens);
+            com.groid.papon.client.BodyGuard.arms(a::bone);
+            if (!window) com.groid.papon.client.BodyGuard.floor(a::bone);
         });
         a.pose(time);
         return a;
@@ -489,7 +494,8 @@ final class FightDraw {
         GeoSim.Actor[] players = new GeoSim.Actor[roles.length], girls = new GeoSim.Actor[8];
         GeoSim.Actor small = null;
         long geoAt = 0;
-        try (PoseTrack track = new PoseTrack(DIR, scene); OutputStream geo = new java.io.BufferedOutputStream(Files.newOutputStream(DIR.resolve(scene + "_geo.bin")), 1 << 20)) {
+        String file = scene + (BODIES ? "_bodies" : "");
+        try (PoseTrack track = new PoseTrack(DIR, file); OutputStream geo = new java.io.BufferedOutputStream(Files.newOutputStream(DIR.resolve(file + "_geo.bin")), 1 << 20)) {
             for (String[] r : new String[][]{{"taco_vendor", "papon_npc"}, {"papon_boss", "papon_boss"}, {"papon_ascended", "papon_boss"}, {"papon_muertos", "papon_boss"}})
                 track.actor("him " + r[0], r[0], actor(him, r[0], r[1], 5));
             boolean band = !this.band.isEmpty();
@@ -522,7 +528,11 @@ final class FightDraw {
                         boolean mine = b != null && b.who().equals(i == 0 ? "singer" : "band:" + roles[i]);
                         GeoSim.Actor q = players[i];
                         float open = mine ? 0.6F + 1.4F * Math.abs(Mth.sin(time * 1.3F)) : 0;
-                        q.custom(open == 0 ? null : m -> {
+                        q.custom(m -> {
+                            com.groid.papon.client.BodyGuard.before(q::bone);
+                            com.groid.papon.client.BodyGuard.arms(q::bone);
+                            com.groid.papon.client.BodyGuard.floor(q::bone);
+                            if (open == 0) return;
                             GeoBone lip = q.bone("lip_low"), in = q.bone("mouth_in");
                             if (lip != null) lip.setPosY(lip.getPosY() - open);
                             if (in != null) in.setScaleY(Math.max(0.001F, open - 0.2F));
@@ -536,8 +546,15 @@ final class FightDraw {
                     if (soon && girls[0] != null) for (int i = 0; i < Math.min(girls.length, st.dancers().size()); i++) {
                         int up = at("P4_MUCHACHAS", beat("p4.rise", 60));
                         boolean rising = time < up + 40;
-                        ask("girl " + i, girls[i], rising ? "rise" : "salsa_" + "abc".charAt(i % 3), rising ? up : up + 40);
-                        girls[i].pose(time);
+                        int tw = at("P4_MUCHACHAS", beat("p4.twirl", 112));
+                        if (i == com.groid.papon.boss.Marks.PARTNER && time >= tw && time < tw + 110) ask("girl " + i, girls[i], "twirled", tw);
+                        else ask("girl " + i, girls[i], rising ? "rise" : "salsa_" + "abc".charAt(i % 3), rising ? up : up + 40);
+                        GeoSim.Actor g = girls[i];
+                        g.custom(m -> {
+                            com.groid.papon.client.BodyGuard.before(g::bone);
+                            com.groid.papon.client.BodyGuard.arms(g::bone);
+                        });
+                        g.pose(time);
                     }
                     if (pick == null || f == null) continue;
                     // ---- the picture
@@ -581,6 +598,7 @@ final class FightDraw {
                     o.addProperty("form", form);
                     o.add("him", body(st.him()));
                     o.add("face", v(st.face()));
+                    o.addProperty("seen", f.take().tags().contains("you"));      // Cinematic.showsYou
                     o.add("you", body(new Stage.Body(-1, st.you(), st.youYaw(), 1.8F)));
                     JsonArray l = new JsonArray();
                     st.band().forEach(b -> l.add(body(b)));
@@ -613,7 +631,15 @@ final class FightDraw {
                         o.addProperty("who", says.who());
                         o.addProperty("line", says.id());
                     }
-                    if (band) {
+                    if (BODIES) {
+                        JsonArray fl = new JsonArray();
+                        fl.add(sim.floor(st.him().pos()));
+                        fl.add(sim.floor(st.you()));
+                        st.band().forEach(b -> fl.add(sim.floor(b.pos())));
+                        st.dancers().forEach(b -> fl.add(sim.floor(b.pos())));
+                        o.add("floors", fl);
+                    }
+                    if (band && !BODIES) {
                         // the stands: forty fans' poses, dealt out over the seats
                         Mood m = mood(time);
                         o.addProperty("mood", m.mood.name());
@@ -629,7 +655,7 @@ final class FightDraw {
                         o.add("fans", fans);
                     }
                     float age = s == null || st.serpentA() == null ? -1 : s == P4_BOW ? tick - PaponBossEntity.BOW_SMOKE : FightSim.since(s, tick);
-                    if (age >= 0 && scene.equals("last_song")) {
+                    if (age >= 0 && scene.equals("last_song") && !BODIES) {
                         JsonArray gs = new JsonArray();
                         for (int w = 0; w < 2; w++) for (Map.Entry<String, Quads> e : serpent(w, age).entrySet()) {
                             List<float[]> q = e.getValue().v;
@@ -650,13 +676,13 @@ final class FightDraw {
             }
         }
         out.add("frames", frames);
-        if (!band.isEmpty()) for (boolean dead : new boolean[]{false, true}) {
+        if (!band.isEmpty() && !BODIES) for (boolean dead : new boolean[]{false, true}) {
             int q = dead ? Coliseum.DEAD_SCALE : 1;
             JsonArray l = new JsonArray();
             for (Coliseum.Seat x : Coliseum.seats(12345, Coliseum.A * q, Coliseum.B * q)) if (!ColiseumCrowdRenderer.empty(x.seed())) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
             out.add(dead ? "seatsDead" : "seats", l);
         }
-        Files.writeString(DIR.resolve(scene + ".json"), out.toString());
+        Files.writeString(DIR.resolve(file + ".json"), out.toString());
         return frames.size();
     }
 

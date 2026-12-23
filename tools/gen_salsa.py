@@ -304,6 +304,8 @@ def write_anims():
     for fn in ANIMS:
         a = fn()
         data['animations']['animation.salsa_dancer.' + a.name] = guard_brows(a.compile())
+    import fight_acting
+    fight_acting.perform(data, 'salsa_dancer')
     with open(OUT_ANIM, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
     return OUT_ANIM

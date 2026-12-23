@@ -9567,6 +9567,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (t == look) level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.HONEY_DRINK, SoundSource.HOSTILE, 1.0F, 0.5F);
         if (t == beat("p4.scar", 76)) sayPlain("p4_scar", 60);
+        if (t == beat("p4.jefe", 164)) bandShout(level, BandRole.SINGER, "p4_jefe", 30);
         if (t >= beat("p4.fall_end", BossState.P4_FALL.duration)) setBossState(BossState.P4_RISEUP);
     }
 
@@ -10065,13 +10066,19 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // mariachi in this life': the last song they will ever play, a big moment for them") a violinist turns to the singer;
         // the singer answers him; a trumpeter to all of them; each time the rest turn to whoever speaks. Then back to him.
         int fa = beat("p4.farewell_a", 104), fb = beat("p4.farewell_b", 160), fc = beat("p4.farewell_c", 214), nod = beat("p4.nod", 270);
-        MariachiEntity violin = member(level, BandRole.VIOLIN_1), trumpet = member(level, BandRole.TRUMPET_1);
+        MariachiEntity violin = member(level, BandRole.VIOLIN_2), trumpet = member(level, BandRole.TRUMPET_1);
         if (t == fa && violin != null) farewell(level, violin, singer, "p4_honor_a", fb - fa);
         if (t == fb && singer != null) farewell(level, singer, violin, "p4_honor_b", fc - fb);
         if (t == fc && trumpet != null) {
             // for all of them, and all of them out to the house with it
             trumpet.blurt("p4_honor_c", Math.max(30, nod - fc - 6));
             for (MariachiEntity m : band(level)) m.turnTo(null, 0, random.nextInt(8));
+        }
+        // (2026-12-23) and one for the guitarron, who slept through everything
+        if (t == beat("p4.gordo", 250)) {
+            sayPlain("p4_gordo", 50);
+            MariachiEntity gordo = member(level, BandRole.GUITARRON);
+            if (gordo != null) for (MariachiEntity m : band(level)) if (m != gordo) m.turnTo(gordo.position(), 60, 6 + random.nextInt(10));
         }
         if (t == nod) for (MariachiEntity m : band(level)) m.turnTo(null, 0, random.nextInt(8));
         if (t == nod && singer != null) singer.blurt("p4_listo", 40);
@@ -10145,21 +10152,21 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         SalsaDancerEntity partner = partner(level);
         if (t > rise && t < twirl && partner != null) {
-            // over to her, to stand an arm's length in front of her
-            Vec3 to = partner.position().add(partner.position().subtract(position()).multiply(1, 0, 1).normalize().scale(-2.4));
+            // over to her side, the two of them open to the house
+            Vec3 to = Marks.beside(partner.position(), p4Center());
             double d = horizontalDist(to);
             getNavigation().stop();
             if (d > 0.4) getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.7);
-            turnToward(partner.position(), 10F);
+            if (d > 1.2) turnToward(to, 10F);
+            else turnToward(position().add(Vec3.directionFromRotation(0, Marks.openTo(partner.position(), p4Center())).scale(4)), 10F);
         } else {
             getNavigation().stop();
             setDeltaMovement(0, getDeltaMovement().y, 0);
         }
         if (t == twirl && partner != null) {
-            face(partner.position());
             partner.twirl(this);
         }
-        if (t > twirl && partner != null) face(partner.position());
+        if (t >= twirl && partner != null) face(position().add(Vec3.directionFromRotation(0, Marks.openTo(partner.position(), p4Center())).scale(4)));
         if (t == beat("p4.twirl_line", 126)) sayPlain("p4_twirl", 50);
         if (t == beat("p4.dip", 170)) crowdReact(level, CrowdMood.CHEER, 40);
         if (t >= beat("p4.muchachas_end", BossState.P4_MUCHACHAS.duration)) {
@@ -14285,7 +14292,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == beat("death.throne", 174)) say("p4_death2", 70);
         if (t == beat("death.them", 240)) say("p4_death3", 80);
         // hats off to him: the whole band, together, when he has said it
-        if (t == beat("death.last", 306)) for (MariachiEntity m : band(level)) m.bow();
+        if (t == beat("death.last", 306)) for (MariachiEntity m : band(level)) if (m.getRole() != BandRole.SINGER) m.bow();
+        if (t == beat("death.adios", 322)) bandShout(level, BandRole.SINGER, "p4_adios", 40);
+        MariachiEntity singer = t == beat("death.still", 340) - 4 ? member(level, BandRole.SINGER) : null;
+        if (singer != null) singer.bow();
         // what they gave him goes home to the stands, a light at a time
         if (t > knees && t < beat("death.still", 340) && t % 9 == 0) Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 1, 0.4, -0.05F, 0x7FE8D8);
     }

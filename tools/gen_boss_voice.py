@@ -659,6 +659,8 @@ LINES = {
     # (2026-12-23) three lines, each with its own silence round it (DEATH)
     'p4_death':  ("So... it was true.", 'sincere'),
     'p4_death2': ("The throne is yours now, champion.", 'sincere'),
+    # (2026-12-23) the one who slept through everything, before the last song he will ever play: a small warm smile in it
+    'p4_gordo':  ("Gordo... stay awake for this one.", 'sincere'),
     'p4_death3': ("Take care of them... and keep it warm.", 'sincere'),
     # (2026-10-05) phase four in stages, the user: "a major escalation and the true climax... the boss losing control"
     'p4_stage2': ("Enough! Gigante, Quetzalcóatl, Kukulcán... all of you, with me! No more holding back!", 'cry'),
@@ -1517,7 +1519,7 @@ def beats(lengths):
     b['notice.end'] = b['notice.fume'] + 24
     # three clangs on the comal, then the bellow
     b['wake.clang1'], b['wake.clang2'], b['wake.clang3'] = 17, 27, 37
-    b['wake.line'] = 42
+    b['wake.line'] = max(42, 14 + BL('ouch') + 4)       # the singer's "¡¡AY!!" first, and one look at him
     b['wake.end'] = b['wake.line'] + L('despierten') + 16
     # foot tapping: "One moment, amigo..."; only after it does he spot the guitarron asleep again ("Oh... NO!!!")
     b['wait.momentito'] = 22
@@ -1581,7 +1583,7 @@ def beats(lengths):
     b['ascend.roar'] = b['ascend.burst'] + 6
     # (main) risen, the god speaks, low: "No more games, amigo. Behold... the POTATO GOD."; (2026-10-04) cutaways while he
     # groans (the band clutching each other) and after it (the stands on their feet, screaming; the band backing away)
-    b['ascend.cut'] = b['ascend.groan1'] + max(10, L('groan1') // 2 - 10)
+    b['ascend.cut'] = b['ascend.groan1'] + max(10, L('groan1') // 2 - 18)
     b['ascend.god'] = b['ascend.roar'] + L('ascend') + 2
     b['ascend.crowd'] = b['ascend.god'] + L('p3_god') + 6
     b['ascend.band'] = b['ascend.crowd'] + 34
@@ -1621,7 +1623,7 @@ def beats(lengths):
     b['crush.reform'] = b['crush.ball'] + 10
     b['crush.down'] = b['crush.reform'] + 14
     b['crush.rev'] = -1
-    b['crush.end'] = b['crush.down'] + 14
+    b['crush.end'] = b['crush.down'] + 24
     # the Skyline, shown off (a montage on its rev): the fob (keys), the engine and lamps (lamps), the underglow
     # stuttering on (glow), the rev (rev: the sound is 4.6 s, blips, flat out, the blow-off at bov), then him by it:
     # "...and in with the NEW." (line), the stands (roar)
@@ -1650,7 +1652,9 @@ def beats(lengths):
     b['p4.elbow'] = 66
     b['p4.look'] = 86
     b['p4.scar'] = 112
-    b['p4.fall_end'] = b['p4.scar'] + L('p4_scar') + 34
+    # (2026-12-23) not one of them has ever seen him bleed: the singer, barely: "¿Jefe...?"
+    b['p4.jefe'] = b['p4.scar'] + L('p4_scar') + 16
+    b['p4.fall_end'] = b['p4.jefe'] + BL('p4_jefe') + 18
     # P4_RISEUP: up in two goes, the cough of blood, a breath, "Do you want to know how I got this scar?"
     b['p4.knee'] = 22
     b['p4.cough'] = 52
@@ -1684,7 +1688,7 @@ def beats(lengths):
     b['p4.moonlit'] = b['p4.moon'] + 120
     b['p4.prophecy'] = b['p4.moonlit'] + 46
     b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 26
-    b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 34
+    b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 46
     # P4_BRETHREN: the arms open to the stands; the two lines; the moon turns on the last word
     b['p4.brethren'] = 20
     b['p4.grant'] = b['p4.brethren'] + L('p4_brethren') + 24
@@ -1718,7 +1722,9 @@ def beats(lengths):
     b['p4.farewell_a'] = b['p4.honor'] + L('p4_honor') + 10
     b['p4.farewell_b'] = b['p4.farewell_a'] + BL('p4_honor_a') + 3
     b['p4.farewell_c'] = b['p4.farewell_b'] + BL('p4_honor_b') + 3
-    b['p4.nod'] = b['p4.farewell_c'] + BL('p4_honor_c') + 6
+    # (2026-12-23) then his to the guitarron, who slept through everything: "Gordo... stay awake for this one."; and Gordo's face
+    b['p4.gordo'] = b['p4.farewell_c'] + BL('p4_honor_c') + 8
+    b['p4.nod'] = b['p4.gordo'] + L('p4_gordo') + 38
     b['p4.song'] = b['p4.nod'] + max(18, BL('p4_listo') + 4)          # the singer's "...Sí, jefe. One last song." first
     b['p4.honor_end'] = b['p4.song'] + 48
     # P4_MUCHACHAS: "Hey! Where are my muchachas?", the clap, the dancers rise, he goes to one and twirls her
@@ -1758,7 +1764,9 @@ def beats(lengths):
     b['death.throne'] = b['death.true'] + L('p4_death') + 22
     b['death.them'] = b['death.throne'] + L('p4_death2') + 26
     b['death.last'] = b['death.them'] + L('p4_death3') + 16
-    b['death.still'] = b['death.last'] + 34
+    # (2026-12-23) their hats off to him, and the singer, quietly: "Buenas noches, jefe."
+    b['death.adios'] = b['death.last'] + 16
+    b['death.still'] = b['death.adios'] + BL('p4_adios') + 14
     b['death.end'] = b['death.still'] + 64
     return b
 

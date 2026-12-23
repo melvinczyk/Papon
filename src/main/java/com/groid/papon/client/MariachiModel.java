@@ -94,6 +94,13 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     @Override
     public void setCustomAnimations(MariachiEntity m, long instanceId, AnimationState<MariachiEntity> state) {
+        BodyGuard.before(this::bone);
+        perform(m, state);
+        BodyGuard.arms(this::bone);
+        BodyGuard.floor(this::bone);
+    }
+
+    private void perform(MariachiEntity m, AnimationState<MariachiEntity> state) {
         float partial = state.getPartialTick();
         BandState s = m.getBandState();
         blink(m, partial, s);

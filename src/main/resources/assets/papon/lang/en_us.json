@@ -789,6 +789,8 @@
   "speech.papon.band.p4_honor_a": "Compadre... it has been an honor to be a mariachi in this life.",
   "speech.papon.band.p4_honor_b": "El honor fue mío, hermano. Every single night.",
   "speech.papon.band.p4_honor_c": "Then let the last one be the best one. ¡Vámonos!",
+  "speech.papon.band.p4_jefe": "¿Jefe...?",
+  "speech.papon.band.p4_adios": "Buenas noches, jefe.",
   "speech.papon.band.p4_hype_last": "¡La última, muchachos! ¡Con TODO!",
   "speech.papon.band.p4_hype_andale": "¡Ándale, ándale!",
   "speech.papon.band.p4_hype_eso": "¡ESO! ¡Vámonos!",
@@ -1105,6 +1107,7 @@
   "speech.papon.cast.helvar_box": "And your throne is VERY uncomfortable.",
   "speech.papon.cast.harbinger_scan": "Scanning. Threat level: maximum.",
   "speech.papon.cast.obliterator_hug": "Would you like a hug?",
+  "speech.papon.name.little": "Little Papon",
   "speech.papon.name.papon": "Papon",
   "speech.papon.name.singer": "El Cantante",
   "speech.papon.name.gordo": "Gordo",
@@ -1135,5 +1138,6 @@
   "speech.papon.boss2.vendor_free": "One taco... for... free?",
   "speech.papon.boss2.vendor_fraud2": "Ahem... Fraud.",
   "speech.papon.boss2.p4_death2": "The throne is yours now, champion.",
-  "speech.papon.boss2.p4_death3": "Take care of them... and keep it warm."
+  "speech.papon.boss2.p4_death3": "Take care of them... and keep it warm.",
+  "speech.papon.boss2.p4_gordo": "Gordo... stay awake for this one."
 }

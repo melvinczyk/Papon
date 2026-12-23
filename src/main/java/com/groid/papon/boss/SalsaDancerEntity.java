@@ -125,7 +125,7 @@ public class SalsaDancerEntity extends TacoNpc {
     protected void serverStep(ServerLevel level) {
         getNavigation().stop();
         State s = getDancerState();
-        if (s == State.TWIRLED && level.getEntity(partnerId) instanceof PaponBossEntity boss) face(boss.position());
+        if (s == State.TWIRLED && level.getEntity(partnerId) instanceof PaponBossEntity boss) face(faceTo == null ? boss.position() : position().add(Vec3.directionFromRotation(0, Marks.herOpenTo(position(), faceTo)).scale(4)));
         else if (faceTo != null) face(faceTo);
         if (s == State.RISE && stateTicks == 1) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, net.minecraft.sounds.SoundSource.NEUTRAL, 1.6F, 1.2F);

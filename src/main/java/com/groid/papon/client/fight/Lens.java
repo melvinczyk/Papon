@@ -81,7 +81,7 @@ public final class Lens {
     /** From view {@code a} to view {@code b} between {@code t0} and {@code t1}, eased, about where they are at {@code at}. */
     public static Take.Fn move(float at, float t0, float t1, Who w, View a, View b) {
         return (r, t) -> Cam.settle(u -> {
-            Stage s = r.at(at);
+            Stage s = r.at(Math.min(at, u));          // before then it goes with them, and comes to rest through the spring
             Shot f = frame(s, w, a.mix(b, Cam.ease(Mth.clamp((u - t0) / Math.max(1, t1 - t0), 0, 1))));
             Vec3 off = f.lookAt().subtract(w.point.apply(s));
             return new Shot(f.eye(), w.point.apply(r.at(u)).add(off), f.fov(), f.roll(), false);
@@ -113,7 +113,7 @@ public final class Lens {
      */
     public static Take.Fn over(float at, Who near, Who far, double back, double side, double up, float fov) {
         return (r, t) -> Cam.settle(u -> {
-            Stage s = r.at(at), n = r.at(u);
+            Stage s = r.at(Math.min(at, u)), n = r.at(u);
             Vec3 a = near.point.apply(s), b = far.point.apply(s), d = flat(b.subtract(a));
             Vec3 eye = a.subtract(d.scale(back)).add(right(d).scale(side)).add(0, up, 0);
             Vec3 look = far.point.apply(n);

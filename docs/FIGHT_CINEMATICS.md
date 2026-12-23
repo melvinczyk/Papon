@@ -85,6 +85,16 @@ Title cards: `client/fight/TitleCard`, one per form of him, slammed on across th
 1. Beats come from the voice lines (`tools/gen_boss_voice.py --beats`, then `tools/gen_boss_anims.py`). Never type a tick a beat could give.
 2. Edit `FightTakes`, then `tools/fight_sim.sh <scene>` (about 10 s): `build/fight/<scene>_report.txt`. **No failures**; read the warnings. After
    changing anything outside `client/fight` and `Marks`: `./gradlew simClasspath --offline -q` first.
-3. In the game: `./gradlew runClient -Pretake`, then `python3.11 tools/retake.py play <scene>` (`truck p2 p3 p3car p4 rage death`, in that order; `death` ends in the finale: quit after it) (three pictures a take on contact sheets,
-   `run/retake/<scene>/`); `retake.py takes` swaps recompiled takes into the running client. The window is hidden (`-Dpapon.retake.window=true` shows it).
-   Do not compile while it records: the client loads classes as it goes and stalls. `tools/fight_sim.sh` is safe (its own classes).
+3. Look at it: `tools/fight_draw.sh <scene>[:STATE[.take],...]` (three pictures a take: `build/fight/<scene>_sheet_<n>.jpg`, picks `_pick_1.jpg`; his own rigs, the
+   band, the real sets, blends and faces as the game poses them). `STATE@tick --around=him|<role>|dancer0 --tall=.. --fov=.. --tilt=..` = that moment from
+   twelve sides (`_around.jpg`): pick `view`'s angle from it. `tools/fight_audit.py` after a full draw: how much is close, what is side-on.
+   **Never run a client or a server to judge a shot (the user).** Not drawn: particles, spell effects, El Gigante, the cards.
+4. `tools/fight_limbs.py`: no arm through him (what `finale_limbs.py` is for the ending). `gen_boss_anims.py` turns them out of him by itself
+   (`unclip`, cached in `build/fight/limbs.json`); clips whose hands are on a prop are in `KEEP`.
+
+What the pictures taught (2026-12-23, the user: "too close, only the side profiles, no cinematography"):
+- Not every shot a close-up (close 15-40% of a scene), never past 50 degrees off his face unless the shot is about something else. Open on where we are.
+- Low (tilt 13+) when he has the power, high (-13 or less) when he has not; eye level the rest, under 70% of a scene.
+- Two people: open both to the lens (`Marks.beside/openTo/herOpenTo`: the dance); face to face, one hides the other. Somebody in the way of every angle:
+  move or turn *him* in `Marks` (P2_WAKE turns along the stage to bellow), do not hunt for a hole.
+- In the goodbyes each faces who he talks to: aim off `Who.facing(...)` at that one, not off his seat.
