@@ -132,6 +132,43 @@ final class MobLine {
         };
     }
 
+    /** Both fists shaken over its head at him, one and then the other, its whole body behind each. (20) */
+    private static Pose rage() {
+        return (r, t) -> {
+            float a = hill(t, 10, 0), b = hill(t, 10, 0.5F), s = sin(t, 20, 0);
+            r.lean(6 + 10 * a, 7 * s, 4 * s);
+            r.aim("armR", 0.42F, 0.45F + 0.55F * a, 0.75F, 1); r.aim("foreR", 0.12F, 1, 0.45F - 0.5F * a, 1);
+            r.aim("armL", 0.42F, 0.45F + 0.55F * b, 0.75F, 1); r.aim("foreL", 0.12F, 1, 0.45F - 0.5F * b, 1);
+            r.turn("head", -10 + 12 * a, 9 * sin(t, 10, 0.2F), 5 * s);
+            r.turn("jaw", 16 + 14 * a, 0, 0);
+        };
+    }
+
+    /** On all fours: its head thrown at him, and back. (20) */
+    private static Pose bark() {
+        return (r, t) -> {
+            float a = (float) Math.pow(hill(t, 10, 0), 1.5), s = sin(t, 20, 0);
+            r.sway(0, 0, 0.03F * a);
+            r.lean(-5 + 12 * a, 5 * s, 0);
+            r.turn("neck", 12 * a, 0, 0);
+            r.turn("head", -16 + 26 * a, 8 * s, 7 * s);
+            r.turn("jaw", 6 + 24 * a, 0, 0);
+            tail(r, t, 24, 10);
+        };
+    }
+
+    /** Both arms straight up, waved from side to side: at last, some justice. (24) */
+    private static Pose cheer() {
+        return (r, t) -> {
+            float s = sin(t, 24, 0), u = hill(t, 12, 0);
+            r.lean(-7 - 3 * u, 5 * s, 7 * s);
+            r.aim("armR", 0.38F + 0.22F * s, 1, 0.15F, 1); r.aim("foreR", 0.12F + 0.3F * s, 1, 0.1F, 1);
+            r.aim("armL", 0.38F - 0.22F * s, 1, 0.15F, 1); r.aim("foreL", 0.12F - 0.3F * s, 1, 0.1F, 1);
+            r.turn("head", -15 + 5 * u, 8 * s, 9 * s);
+            r.turn("jaw", 18 + 10 * u, 0, 0);
+        };
+    }
+
     static void acts(Map<String, Map<String, Clip>> to) {
         put(to, "mutantmonsters:mutant_zombie", "guard", loop(80, guard(0, 0)), "lookright", once(40, guard(62, 4)), "lookleft", once(40, guard(-62, 4)), "lookdown", once(40, guard(0, 26)),
                 "palm", once(40, palm()), "usher", loop(32, usher()), "heave", loop(26, heave(1)), "heave2", loop(26, heave(-1)), "dust", loop(16, dust()), "point", once(50, point(0)), "point2", once(50, point(5)),
@@ -143,5 +180,7 @@ final class MobLine {
         put(to, "fromtheshadows:nehemoth", "laugh", loop(40, MobGags.laugh()), "huff", once(40, huff()));
         put(to, "opposing_force:volt", "laugh", loop(40, MobGags.laugh()));
         put(to, "minecraft:creeper", "fuse", loop(40, fuse()));
+        for (String id : new String[]{"fromtheshadows:froglin", "minecraft:witch", "minecraft:enderman", "fromtheshadows:nehemoth", "opposing_force:volt", "twilightforest:kobold"}) put(to, id, "rage", loop(20, rage()), "cheer", loop(24, cheer()));
+        for (String id : new String[]{"mutantmore:mutant_hoglin", "mutantmonsters:spider_pig", "alexsmobs:raccoon", "alexsmobs:emu", "twilightforest:swarm_spider"}) put(to, id, "rage", loop(20, bark()));
     }
 }

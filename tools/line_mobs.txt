@@ -7,3 +7,8 @@ minecraft:enderman
 fromtheshadows:nehemoth
 opposing_force:volt
 minecraft:creeper
+twilightforest:kobold
+mutantmonsters:spider_pig
+alexsmobs:raccoon
+alexsmobs:emu
+twilightforest:swarm_spider

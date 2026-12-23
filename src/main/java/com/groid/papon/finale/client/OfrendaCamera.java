@@ -517,13 +517,19 @@ public final class OfrendaCamera {
         // ---- 4. the wide: a cheer inside, the line round the block; he turns to it and sets off
         l.add(new Take(CHEER + 16, THUMP + 88, "cheer", Size.WIDE, (c, k, t) -> Cam.drift(Cam.dolly(new Vec3(8.6, y + 5.0, 532.8), new Vec3(9.2, y + 4.7, 534.0), new Vec3(16.6, y + 3.6, 556.0), Cam.ease(k), 58F), 0.015F, t), t -> List.of(ghostMid(t), rope("bouncerE", t)), Set.of("van")));
         // ---- 5. in at the corner and all the way up the front of the line, the camera going backwards before him: "Excuse me. Pardon. Final boss, coming through." Every one of them has been waiting longer than he has
-        l.add(new Take(THUMP + 88, saidEnd(EXCUSE) + 1, "vip", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(Math.max(8.9, him(u).x - 4.8), y + 2.0, him(u).z - 0.8), him(u).add(0.4, -0.1, 0.55), 58F), t, 2.4F, 0.8F), t -> List.of(ghostMid(t)), Set.of()));
+        l.add(new Take(THUMP + 88, UPROAR - 2, "vip", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(Math.max(8.9, him(u).x - 4.8), y + 2.0, him(u).z - 0.8), him(u).add(0.4, -0.1, 0.55), 58F), t, 2.4F, 0.8F), t -> List.of(ghostMid(t)), Set.of()));
         // ---- 6. from the bouncers' side of the rope: the FINALE ticket held up to them
-        l.add(new Take(saidEnd(EXCUSE) + 1, GULL - 4, "showticket", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.punch(on(TICKET + 10, t, 3.6, -30, 0.8, 0.3, 0.3, 50F), t, TICKET, 4F), 0.012F, t), t -> List.of(ghost(t)), Set.of()));
-        // ---- 7. a seagull: snatched, off with it. "...No. No, no, no..."
+        // ---- he has gone in front of all of them: side on, the whole line going up like one
+        l.add(new Take(UPROAR - 2, AUTOGRAPH - 14, "uproar", Size.WIDE, (c, k, t) -> Cam.shake(Cam.push(Cam.look(new Vec3(25.0, y + 2.2, 552.3), new Vec3(27.5, y + 1.6, 562.0), 60F), 0.7 * Cam.ease(k)), t, UPROAR, 0.5F, 12F), t -> List.of(rope("hoglin", t, 0.5), rope("nehemoth", t, 0.5)), Set.of()));
+        // ---- "Yes, yes, I love you TOO! ...Autographs AFTER the show."
+        l.add(new Take(AUTOGRAPH - 14, BOO2 + 1, "adored", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(on(AUTOGRAPH + 10, t, 3.5, 24, 0.35, -0.2, 0.2, 50F), 0.3 * Cam.ease(k)), 0.012F, t), t -> List.of(ghost(t)), Set.of()));
+        // ---- and that does it: over all their heads, him waving at the far end
+        l.add(new Take(BOO2 + 1, TICKET - 8, "boo", Size.WIDE, (c, k, t) -> Cam.shake(Cam.push(Cam.look(new Vec3(31.0, y + 5.0, 556.0), new Vec3(21.0, y + 1.2, 561.5), 58F), 0.5 * Cam.ease(k)), t, BOO2 + 1, 0.6F, 14F), t -> List.of(ghostMid(t), rope("hoglin", t, 0.5)), Set.of()));
+        l.add(new Take(TICKET - 8, GULL - 4, "showticket", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.punch(on(TICKET + 10, t, 3.6, -30, 0.8, 0.3, 0.3, 50F), t, TICKET, 4F), 0.012F, t), t -> List.of(ghost(t)), Set.of()));
+        // ---- 7. a seagull: snatched, off with it. "HEY! That's MY ticket!"
         l.add(new Take(GULL - 4, WAIL - 2, "gull", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(on(GULL + 8, GULL + 8, 4.4, -20, -0.5, 0, 0, 62F).eye(), him(GULL + 8).lerp(him(u), 0.6).add(0, 0.55 - 0.45 * Cam.ramp(u, GULL + 24, GULL + 44), 0), Mth.lerp(Cam.ramp(u, GULL + 24, GULL + 48), 62F, 50F)), t, 1.8F, 0.6F), 0.01F, t), t -> List.of(ghost(t)), Set.of()));
-        // ---- "NOOOOOO!": from over the doors, down at him, pulling away as he howls at the sky
-        l.add(new Take(WAIL - 2, saidEnd(NONO) + 4, "wail", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(13.0, y + 3.0 + 0.6 * Cam.ease(k), 563.3 + 1.7 * Cam.ease(k)), him(WAIL + 12).add(0, -0.35, 0), 52F), t -> List.of(ghost(t)), Set.of()));
+        // ---- "...You don't even LIKE music!": from up where it is, down at him
+        l.add(new Take(WAIL - 2, saidEnd(NONO) + 4, "music", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(13.0, y + 3.0 + 0.6 * Cam.ease(k), 563.3 + 1.7 * Cam.ease(k)), him(WAIL + 12).add(0, -0.35, 0), 52F), t -> List.of(ghost(t)), Set.of()));
         // ---- 8. up on the marquee, pecking at it
         l.add(new Take(saidEnd(NONO) + 4, GENTLEMEN - 4, "perch", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(Rope.PERCH.add(-1.1, 0.35, -1.2),
                 Rope.PERCH.add(0, 0.3, 0), 44F), 0.015F, t), t -> List.of(rope("gull", t, 0.5)), Set.of()));
@@ -551,11 +557,14 @@ public final class OfrendaCamera {
         // ---- 18. alongside: carried past everybody he pushed in front of, and it is the best thing that has happened all night
         l.add(new Take(CARRY + 12, CARRY + 58, "haul", Size.FULL, (c, k, t) -> Cam.settle(u -> Cam.look(new Vec3(mid(u).x + 1.6, y + 1.9, 553.2), mid(u).add(0.9, 0.5, 1.6), 54F), t, 2.2F, 0.8F), t -> List.of(ghostMid(t)), Set.of()));
         // ---- 19. high and wide: round the corner and all the way to the end of it
-        l.add(new Take(CARRY + 58, DROP + 10, "totheback", Size.WIDE, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.look(new Vec3(22.6, y + 5.4, 533.4),
+        l.add(new Take(CARRY + 58, HOORAY + 2, "totheback", Size.WIDE, (c, k, t) -> Cam.drift(Cam.follow(u -> Cam.look(new Vec3(22.6, y + 5.4, 533.4),
                 at("bouncerE", u, 0.8).add(1.6, 0.6, 0), 50F), t, 0F, 5F), 0.02F, t), t -> List.of(ghostMid(t)), Set.of("rope:bouncerE")));
         // ---- 14. set down at the very back, behind the huge slime: "Fine. I will WAIT."
-        l.add(new Take(DROP + 10, SIDLE - 4, "wait", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(new Vec3(29.6, y + 2.0, 548.9),
-                mid(t).lerp(at("slime", t, 0.6), 0.2), 56F), 0.015F, t), t -> List.of(ghost(t), rope("slime", t, 0.6)), Set.of()));
+        // ---- and all the way up the line, every one of them: hooray!
+        l.add(new Take(HOORAY + 2, HOORAY + 48, "hooray", Size.WIDE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(28.0, y + 1.8, 551.5), new Vec3(33.5, y + 1.5, 561.0), 60F), 0.7 * Cam.ease(k)), 0.015F, t), t -> List.of(rope("witch", t, 0.5), rope("nehemoth", t, 0.5)), Set.of()));
+        // ---- him, listening to it. "Fine. I'll WAIT."
+        l.add(new Take(HOORAY + 48, SIDLE - 4, "wait", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(new Vec3(30.2, y + 1.9, 548.3),
+                mid(t).lerp(at("slime", t, 0.6), 0.16), 58F), 0.015F, t), t -> List.of(ghost(t), rope("slime", t, 0.6)), Set.of()));
         // ---- 15. three quarters behind him: a lean round it one way, it hops into his way; the other, it hops again; he pokes it
         l.add(new Take(SIDLE - 4, SPLIT + 4, "sidle", Size.WIDE, (c, k, t) -> Cam.drift(Cam.look(new Vec3(30.6, y + 2.8, 540.6),
                 new Vec3(34.4, y + 1.4, 548.6), 56F), 0.02F, t), t -> List.of(ghostMid(t), rope("slime", t, 0.5)), Set.of()));
@@ -589,7 +598,7 @@ public final class OfrendaCamera {
         l.add(new Take(TOLD - 4, ENTER + 2, "told", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(14.0, y + 2.1, 564.95), him(t).add(0, -0.2, 0), 54F), 0.2 * Cam.ease(k)), 0.012F, t), t -> List.of(ghost(t)), Set.of()));
         // ---- 25. over the rope to the open door
         l.add(new Take(ENTER + 2, CLOSEIT - 5, "sill", Size.WIDE, (c, k, t) -> Cam.drift(Cam.look(new Vec3(15.2, y + 2.3, 556.2), new Vec3(12.6, y + 1.9, 564.2), 52F), 0.015F, t), t -> List.of(ghostMid(t)), Set.of()));
-        // ---- 26. from inside the door, over the trumpeter's hat: "No, no, no. Close it. ...I'm making an ENTRANCE."
+        // ---- 26. from inside the door, over the trumpeter's hat: "Wait, wait. Close it. ...I'm making an ENTRANCE."
         l.add(new Take(CLOSEIT - 5, DOORSHUT - 9, "closeit", Size.CLOSE, (c, k, t) -> Cam.drift(Cam.push(Cam.look(new Vec3(11.2, y + 2.05, 567.9), him(CLOSEIT + 20).add(0.05, -0.3, 0), 46F), 0.3 * Cam.ease(k)), 0.012F, t), t -> List.of(ghost(t)), Set.of("rope:trumpeter")));
         // ---- 27. shut. Out front, by himself, between the two of them: he gets ready. Still, and symmetrical
         l.add(new Take(DOORSHUT - 9, ROOM, "ready", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(new Vec3(13.55, y + 1.9, 555.2), new Vec3(13.55, y + 1.9, 564.0), 54F), 0.6 * Cam.ease(k)), t -> List.of(ghostMid(t), rope("bouncerW", t, 0.8), rope("bouncerE", t, 0.8)), Set.of()));

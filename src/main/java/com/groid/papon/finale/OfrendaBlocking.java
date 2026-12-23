@@ -441,7 +441,7 @@ public final class OfrendaBlocking {
         // Act III, the line (Rope)
         G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.CHEER, "g_stand")
                 .put(Ofrenda.THUMP, "g_vip").put(Ofrenda.ARRIVE - 6, "g_stand")
-                .put(Ofrenda.TICKET, "g_present")
+                .put(Ofrenda.AUTOGRAPH - 18, "g_adored").put(Ofrenda.BOO2 + 2, "g_royal").put(Ofrenda.TICKET, "g_present")
                 .put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen").put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.NEXT + 3, "g_thanks").put(Ofrenda.PALM - 2, "g_palmed").put(Ofrenda.HOGGO + 11, "g_duck")
                 .put(Ofrenda.JAM - 6, "g_stand").put(Ofrenda.FIT - 4, "g_fit").put(Ofrenda.BACK_LOOK + 6, "g_huh").put(Ofrenda.FINALBOSS - 2, "g_ego")
                 .put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle").put(Ofrenda.DROP, "g_plonk").put(Ofrenda.WAIT_LINE - 4, "g_crossed")

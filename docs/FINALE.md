@@ -361,11 +361,14 @@ III, clips with the user, not yet run in game.**
 - **The back of the line:** carried past everybody he cut in front of, who laugh. The huge slime hops into his way whichever way he leans, he pokes it, it splits
   into four who queue. *"...Perfecto."* Then somebody very small gets in line behind him: he is not last.
 - **The ticket:** he glares at the gull, it lets go, and the ticket lands flat on the west bouncer's face, where it stays.
-- **He is let in, and will not have it:** *"NO! No, no, no, no. ...Close it. I'm making an ENTRANCE."* The doors shut, he gets ready alone between the bouncers, and
+- **He is let in, and will not have it:** *"Wait, wait. Close it. ...I'm making an ENTRANCE."* The doors shut, he gets ready alone between the bouncers, and
   bursts in (Act IV's `burst`, `buenas`, `missme`): *"BUENAS NOCHES! ...Did you MISS me?!"*
-- **The "no"s (2026-12-23, the user: "not emphasized, it's just him saying no a bunch"):** every "no" is its own take (`gen_boss_voice.PARTS`): the gull
-  *"...No. No! No, no, no! NOOOOO!"* (`WAIL`: from over the doors, pulling away as he howls), the door *"NO! No, no, no, no. ...Close it."*; also split:
-  *"Ay, Dios mío! / LATE!"*, *"Seeee? / I TOLD you."* Held cries keep the mouth open (`WIDE`). Act II's *"NO NO NO, it was a JOKE!"* waits for that half's rewrite.
+- **Fifth pass (2026-12-22, the user: "just make him say something", "more interaction from the line"):** the chains of "no" are gone. The gull: *"HEY! That's MY
+  ticket! ...You don't even LIKE music!"*; the door: *"Wait, wait. Close it. ...I'm making an ENTRANCE."*; *"I'm going to be LATE!"* is the first take again (keep it).
+  He cuts, and the whole line jumps, waves and shouts at him (`UPROAR`); he takes it for love: *"Yes, yes, I love you TOO! ...Autographs AFTER the show."*
+  (`AUTOGRAPH`); they boo (`BOO2`), he waves back. Set down at the end of the line, they all cheer (`HOORAY`), him sulking under it. `Rope.mad/glad/hops`, `MobLine.rage/bark/cheer`.
+- **Voices:** a take is picked by hand at the voice's own pitch (his about 144 Hz, the band's about 120 Hz): the picker likes a wide range and took squeaky ones. No
+  stretched spellings ("Bueeenas"). A bake of `gen_finale_anims.py` writes his clips only once they are unclipped (`papon_finale_new`): a stopped one left arms in him.
 - **Code:** what the line does is clips now (`client/MobLine`: guard, usher, palm, heave, dust, point, carry, hold, blind, jammed, laugh, huff, fuse), scheduled in
   `Rope`; record them with `-Pmobcapture=tools/line_mobs.txt` (the display must be awake: `caffeinate -d`). His: `g_polite … g_missme` in `gen_finale_anims.py`.
 

@@ -200,10 +200,11 @@ public final class Ofrenda {
     public static final int PARKED = COAST + 70, KEY_OFF = PARKED + 8, OUT = KEY_OFF + 16, OUT_T = 26, LOOKS = OUT + OUT_T + 8,
             PAT_ROOF = LOOKS + 40, LOOKSGOOD = PAT_ROOF + 10;
     /** A cheer inside (CHEER): he turns to the venue, straightens up and floats off past the line to the doors (THUMP, over STROLL_T):
-     *  "Excuse me. Pardon. Final boss, coming through." (EXCUSE); at the rope (ARRIVE). He holds up the FINALE ticket (TICKET); a seagull
-     *  snatches it (GULL): "No. ...No! No, no, no! NOOOOO!" (NONO; WAIL: the last of it, howled at the sky). */
+     *  "Excuse me. Pardon. Final boss, coming through." (EXCUSE); at the rope (ARRIVE). The whole line goes up: roaring, jumping up and down (UPROAR).
+     *  He turns to them, touched: "Yes, yes, I love you TOO! ...Autographs AFTER the show." (AUTOGRAPH) Louder still (BOO2). He holds up the FINALE ticket (TICKET); a seagull
+     *  snatches it (GULL): "HEY! That's MY ticket! ...You don't even LIKE music!" (NONO; WAIL: the second half of it, up at the bird). */
     public static final int CHEER = LOOKSGOOD + len("finale_looksgood", 40) + 8, THUMP = CHEER + 26, STROLL_T = 166, EXCUSE = THUMP + 91,
-            ARRIVE = THUMP + STROLL_T, TICKET = ARRIVE + 32, GULL = TICKET + 28, NONO = GULL + 4, WAIL = NONO + (int) (len("finale_nono", 90) * 0.55F);
+            ARRIVE = THUMP + STROLL_T, UPROAR = ARRIVE + 14, AUTOGRAPH = UPROAR + 54, BOO2 = AUTOGRAPH + len("finale_autograph", 84) + 2, TICKET = BOO2 + 50, GULL = TICKET + 28, NONO = GULL + 4, WAIL = NONO + (int) (len("finale_nono", 68) * 0.53F);
     /** "Gentlemen. Papon. The FINAL boss." (GENTLEMEN). The bouncers look at each other (LOOKAT). Down goes the rope, open goes the door (NEXT): he is
      *  touched, he steps up... a flat hand (PALM). It is for whoever is next in line: a Mutant Hoglin, over the top of him (HOGGO). It gets as far as its
      *  shoulders (JAM). They put theirs to it: "HIM?! He doesn't even FIT!" (FIT); in it goes like a cork (UNJAM). The two of them dust their hands off and
@@ -213,12 +214,12 @@ public final class Ofrenda {
             UNJAM = HEAVE + 6 + 13 * (int) Math.ceil((FIT + len("finale_fit", 50) + 2 - HEAVE - 6) / 13.0), BACK_LOOK = UNJAM + 30,
             FINALBOSS = BACK_LOOK + 30, WHOAMI = FINALBOSS + len("finale_finalboss", 84) + 8;
     /** The east bouncer picks him up (SCRUFF) and walks him down the line, him hanging from its fist (CARRY, over HAUL_T), and sets him
-     *  down at the very back, behind a huge Slime (DROP). */
-    public static final int SCRUFF = WHOAMI + len("finale_whoami", 40) + 6, CARRY = SCRUFF + 16, HAUL_T = 106, DROP = CARRY + HAUL_T;
+     *  down at the very back, behind a huge Slime (DROP). The whole line cheers (HOORAY). */
+    public static final int SCRUFF = WHOAMI + len("finale_whoami", 40) + 6, CARRY = SCRUFF + 16, HAUL_T = 106, DROP = CARRY + HAUL_T, HOORAY = DROP + 4;
     /** "Fine. I will WAIT." (WAIT_LINE), arms crossed. Two seconds; he leans to slip past it on the left, it hops into his way (SIDLE);
      *  on the right, it hops again (SIDLE2); he slaps it (SLAP): it splits in four (SPLIT), each a place ahead of him. "...Perfecto."
      *  At least he is not last any more: something very small hops into line behind him (TINY; Act IV's Mimicube: it gets in too). */
-    public static final int WAIT_LINE = DROP + 22, SIDLE = WAIT_LINE + len("finale_wait", 36) + 22, SIDLE2 = SIDLE + 30, SLAP = SIDLE2 + 34,
+    public static final int WAIT_LINE = DROP + 72, SIDLE = WAIT_LINE + len("finale_wait", 36) + 22, SIDLE2 = SIDLE + 30, SLAP = SIDLE2 + 34,
             SPLIT = SLAP + 5, PERFECTO = SPLIT + 32;
     /** The crowd inside cheers (CLAPS). A door opens: the trumpeter steps out for air (OUTSIDE), mops his brow (MOP), looks down the line
      *  and back again (DOUBLE): "¿JEFE?! What are you doing out there? Get in here!" (JEFE, his own voice, waving him in). */
@@ -228,7 +229,7 @@ public final class Ofrenda {
      *  on the marquee (GULL_LOOK): it drops the ticket (LETFALL), which comes down over the west bouncer's face (ONFACE): "See? I told you." (TOLD) In he goes (ENTER). */
     public static final int BACKUP = JEFE + len("finale_jefe", 72) + 16, UP_T = 92, TOLD_AT = BACKUP + UP_T, GULL_LOOK = TOLD_AT + 2, LETFALL = GULL_LOOK + 21, ONFACE = LETFALL + 26,
             TOLD = ONFACE + 6, ENTER = TOLD + len("finale_told", 34) + 10;
-    /** At the sill the trumpeter holds the door for him. "NO! No, no, no, no. ...Close it. I'm making an ENTRANCE." (CLOSEIT). It is closed (DOORSHUT). He shakes himself out (PREP), and
+    /** At the sill the trumpeter holds the door for him. "Wait, wait. Close it. ...I'm making an ENTRANCE." (CLOSEIT). It is closed (DOORSHUT). He shakes himself out (PREP), and
      *  winds up (SHUT: Act IV's people are in their places from here). */
     public static final int CLOSEIT = ENTER + 30, DOORSHUT = CLOSEIT + len("finale_closeit", 74) + 16, PREP = DOORSHUT + 2, SHUT = PREP + 50;
 
@@ -237,7 +238,7 @@ public final class Ofrenda {
     // everyone who ever tried to kill everyone, off work; reads whose night it is and introduces them; the whole song, the gags and the bar cut into it.
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
      *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three bubbles, WTALK apart). */
-    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.61F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
+    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
     /** The coat check (COAT): the Beheaded Knight hands in his sword; the kobold sees that he has no head, and has just the thing under the counter (HANDED); in the mirror (MIRROR4) he is very happy with it.
      *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
      *  (OWEME), and Helvar pushes him his own (SLIDE). */
@@ -363,7 +364,7 @@ public final class Ofrenda {
             new Line(GIGANTE, "finale_gigante"), new Line(JOKE, "finale_joke"), new Line(GRACIAS, "finale_gracias"), new Line(VENUE, "finale_venue"),
             // Act III
             new Line(LOOKSGOOD, "finale_looksgood"), new Line(EXCUSE, "finale_excuse"),
-            new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FIT, "finale_fit"), new Line(FINALBOSS, "finale_finalboss"),
+            new Line(AUTOGRAPH, "finale_autograph"), new Line(NONO, "finale_nono"), new Line(GENTLEMEN, "finale_gentlemen"), new Line(FIT, "finale_fit"), new Line(FINALBOSS, "finale_finalboss"),
             new Line(WHOAMI, "finale_whoami"), new Line(WAIT_LINE, "finale_wait"), new Line(PERFECTO, "finale_perfecto"), new Line(TOLD, "finale_told"),
             new Line(CLOSEIT, "finale_closeit"),
             // Act IV
@@ -658,6 +659,16 @@ public final class Ofrenda {
         l.add(new Cue(Rope.passes("creeper") + 2, "minecraft:entity.creeper.primed", "rope:creeper", 0.7F, 1.0F));
         l.add(new Cue(Rope.passes("nehemoth") + 4, "minecraft:entity.ravager.ambient", "rope:nehemoth", 0.5F, 1.2F));
         l.add(new Cue(Rope.passes("hoglin") + 4, "minecraft:entity.hoglin.ambient", "rope:hoglin", 0.7F, 0.7F));
+        // he has gone in front of all of them: every one in its own voice; a hush for his answer; and again, louder. And every one of them again, delighted, as he is set down at the back
+        String[][] mad = {{"nehemoth", "minecraft:entity.ravager.roar", "0.9", "0.8"}, {"hoglin", "minecraft:entity.hoglin.angry", "1.0", "0.7"}, {"witch", "minecraft:entity.witch.hurt", "0.8", "0.9"}, {"kobold1", "minecraft:entity.piglin.angry", "0.8", "1.5"},
+                {"froglin", "minecraft:entity.frog.hurt", "0.9", "0.6"}, {"enderman", "minecraft:entity.enderman.scream", "0.7", "0.9"}, {"creeper", "minecraft:entity.creeper.primed", "0.6", "1.1"}, {"spiderpig", "minecraft:entity.pig.hurt", "0.8", "0.8"},
+                {"spider0", "minecraft:entity.spider.hurt", "0.6", "1.4"}, {"volt", "minecraft:entity.blaze.hurt", "0.6", "0.9"}, {"kobold3", "minecraft:entity.piglin.angry", "0.7", "1.7"}};
+        for (int i = 0; i < mad.length; i++) for (int at : new int[]{UPROAR + i * 2 % 7, UPROAR + 24 + i * 3 % 11, BOO2 + i % 5, BOO2 + 20 + i * 3 % 13})
+            l.add(new Cue(at, mad[i][1], "rope:" + mad[i][0], Float.parseFloat(mad[i][2]), Float.parseFloat(mad[i][3])));
+        String[][] glad = {{"witch", "minecraft:entity.witch.celebrate", "1.0", "1.0"}, {"nehemoth", "minecraft:entity.ravager.celebrate", "1.0", "0.9"}, {"kobold1", "minecraft:entity.piglin.celebrate", "0.9", "1.5"}, {"kobold3", "minecraft:entity.piglin.celebrate", "0.8", "1.7"},
+                {"volt", "minecraft:entity.vindicator.celebrate", "0.9", "1.1"}, {"enderman", "minecraft:entity.pillager.celebrate", "0.9", "0.8"}, {"slime", "minecraft:entity.slime.jump", "0.8", "0.8"}, {"raccoon", "minecraft:entity.fox.ambient", "0.8", "1.2"}};
+        for (int i = 0; i < glad.length; i++) for (int at : new int[]{HOORAY + i * 3 % 8, HOORAY + 30 + i * 3 % 11}) l.add(new Cue(at, glad[i][1], "rope:" + glad[i][0], Float.parseFloat(glad[i][2]), Float.parseFloat(glad[i][3])));
+        l.add(new Cue(HOORAY, "papon:finale.cheer_small", "rope:raccoon", 1.0F, 1.1F));
         // the ticket, the gull, its pecking up on the marquee
         l.add(new Cue(TICKET, "minecraft:item.book.page_turn", "ghost", 0.6F, 1.2F));
         l.add(new Cue(GULL - 14, "minecraft:entity.parrot.fly", "rope:gull", 0.8F, 0.8F));

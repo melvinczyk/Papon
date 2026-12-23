@@ -153,11 +153,13 @@ public final class Rope {
                 // off past the line, chin up: out between the two cars, across the lot to the line, along its front to the rope
                 // (even pace, 0.3 a tick: each eased end twice as long as the same distance at speed)
                 .hold(THUMP).move(THUMP + 32, W1, OfrendaBlocking.yawTo(pat, W1), Ease.IN).move(THUMP + 80, W3, OfrendaBlocking.yawTo(W1, W3), Ease.LINEAR)
-                .move(THUMP + 88, W4, 80F, Ease.LINEAR).move(ARRIVE, ROPE_MARK, 90F, Ease.OUT).turnTo(0F, 10)
+                .move(THUMP + 88, W4, 80F, Ease.LINEAR).move(ARRIVE, ROPE_MARK, 90F, Ease.OUT).turnTo(0F, 8)
+                // what a noise! For him? Round to them; and, much moved, back to the door
+                .hold(UPROAR + 20).turnTo(-84F, 14).hold(BOO2 - 2).turnTo(-118F, 8).hold(BOO2 + 40).turnTo(0F, 10)
                 // the ticket held up, then the gull
                 .hold(TICKET - 4).move(TICKET + 6, ROPE_MARK.add(0, 0.1, 0.2), 0F, Ease.INOUT)
-                // the gull: up on his toes after it
-                .hold(NONO + 18).move(NONO + 26, ROPE_MARK.add(-0.3, 0.35, 0.1), -10F, Ease.OUT).hold(WAIL).move(WAIL + 8, ROPE_MARK.add(-0.2, 0, 0), 0F, Ease.INOUT).hold(WAIL + 40).move(GENTLEMEN - 4, ROPE_MARK, 0F, Ease.INOUT)
+                // the gull: up on his toes after it; down again, hurt
+                .hold(NONO + 4).move(NONO + 14, ROPE_MARK.add(-0.2, 0.45, 0.1), -6F, Ease.OUT).hold(WAIL - 8).move(WAIL + 6, ROPE_MARK.add(-0.2, 0, 0), 0F, Ease.INOUT).hold(GENTLEMEN - 22).move(GENTLEMEN - 4, ROPE_MARK, 0F, Ease.INOUT)
                 // for him! A step up; no. Out of its way; back, to see it try
                 .hold(NEXT + 10).move(PALM - 2, STEP_MARK, 6F, Ease.INOUT).hold(HOGGO + 12).move(HOGGO + 27, BACK_MARK, -80F, Ease.INOUT)
                 .hold(HOGGO + 30).move(JAM - 6, SIDE_MARK, OfrendaBlocking.yawTo(SIDE_MARK, new Vec3(11.9, Y, 563.4)), Ease.INOUT)
@@ -180,7 +182,7 @@ public final class Rope {
         c.walk(new Vec3(18.6, Y, 559.2), CARRY_V).walk(new Vec3(30.4, Y, 559.0), CARRY_V).walk(new Vec3(31.6, Y, 548.4), CARRY_V).walk(DROP_AT, CARRY_V);
         float drop = c.end();
         c.turnTo(OfrendaBlocking.yawTo(DROP_AT, SET_MARK), 4).hold(DROP + 30);
-        c.walk(new Vec3(28.4, Y, 546.4), 0.2).walk(new Vec3(28.4, Y, 558.8), 0.2).walk(new Vec3(18.6, Y, 559.2), 0.2).walk(BOUNCER_E, 0.2).turnTo(180F, 10);
+        c.walk(new Vec3(26.6, Y, 546.2), 0.2).walk(new Vec3(26.6, Y, 558.8), 0.2).walk(new Vec3(18.6, Y, 559.2), 0.2).walk(BOUNCER_E, 0.2).turnTo(180F, 10);
         CARRIER = c;
         // the west one: over to him with its hand up, out of the way, a shoulder to it, and home
         WEST = Path.at(COAST, BOUNCER_W, 180F).hold(NEXT + 6);
@@ -237,7 +239,8 @@ public final class Rope {
         if (t < DROP + 12) return Mth.rotLerp((float) smooth(ramp(t, DROP, DROP + 12)), carrier(DROP).yaw(), 0F);
         if (t < BACKUP) {
             // a look over the line's heads to the trumpeter
-            return (float) (40 * OfrendaBlocking.Cam01.window(t, JEFE + 2, JEFE + 12, BACKUP - 10, BACKUP));
+            // (his face to us while they cheer: he will not look at them)
+            return (float) (58 * OfrendaBlocking.Cam01.window(t, HOORAY + 30, HOORAY + 44, SIDLE - 16, SIDLE - 5) + 40 * OfrendaBlocking.Cam01.window(t, JEFE + 2, JEFE + 12, BACKUP - 10, BACKUP));
         }
         if (t < TOLD_AT) return UP.yaw(t);
         // the smirk to the east bouncer, then the west, then in
@@ -331,6 +334,28 @@ public final class Rope {
         return who.startsWith("kobold") ? "offended" : switch (who) { case "froglin", "witch", "enderman" -> "huff"; case "nehemoth" -> "growl"; case "creeper" -> "fuse"; default -> ""; };
     }
 
+    /** Beside themselves: he has gone in front of all of them, and again once they have heard what he makes of it. */
+    static boolean mad(float t) { return t >= UPROAR && t < AUTOGRAPH - 6 || t >= BOO2 && t < TICKET + 10; }
+
+    /** And delighted: he is at the back. */
+    static boolean glad(float t) { return t >= HOORAY && t < WAIT_LINE - 8; }
+
+    /** Up and down on the spot, each at its own pace, whole hops only: how high. */
+    private static double hops(String name, float t) {
+        int from = !mad(t) && !glad(t) ? -1 : t < BOO2 ? UPROAR : t < HOORAY ? BOO2 : HOORAY, to = from == UPROAR ? AUTOGRAPH - 6 : from == BOO2 ? TICKET + 10 : WAIT_LINE - 8;
+        if (from < 0) return 0;
+        int id = Math.floorMod(name.hashCode() * 31, 997), every = 9 + id % 4, late = id / 4 % 6;
+        double n = (t - from - late) / every;
+        if (n < 0 || n >= (to - from - late) / every) return 0;
+        double h = switch (name) { case "hoglin", "nehemoth" -> 0.3; case "enderman" -> 0.4; case "spiderpig", "raccoon" -> 0.7; default -> 0.55; };
+        return h * (0.75 + 0.25 * Math.sin(Math.floor(n) * 2.3 + id)) * Math.sin(Math.PI * (n - Math.floor(n)));
+    }
+
+    /** What it does with the rest of itself meanwhile (client/MobLine; the four-legged ones cheer as they dance). */
+    private static String shout(String who, boolean glad) {
+        return glad ? switch (who) { case "froglin", "witch", "enderman", "nehemoth", "volt" -> "cheer"; case "creeper" -> ""; default -> who.startsWith("kobold") ? "cheer" : "party"; } : who.equals("creeper") ? "fuse" : "rage";
+    }
+
     /** Somebody who has been waiting longer than he has: a look round at him as he pushes past (their whole body, and what they think of it), at him being carried off again (everybody's favourite bit),
      *  at the door when his name is called, and at him, going by a second time. */
     private static Act liner(String name, Vec3 at, float yaw, float t) {
@@ -340,21 +365,23 @@ public final class Rope {
         int first = passes(name), second = again(name);
         double huff = OfrendaBlocking.Cam01.window(t, first - 8, first, first + 30, first + 42), carried = OfrendaBlocking.Cam01.window(t, CARRY + 4, CARRY + 14, DROP + 16, DROP + 34) * (d < 13 ? 1 : 0.5),
                 call = OfrendaBlocking.Cam01.window(t, JEFE + 2, JEFE + 10, BACKUP + 6, BACKUP + 18), by = OfrendaBlocking.Cam01.window(t, second - 10, second, second + 20, second + 34),
-                hog = OfrendaBlocking.Cam01.window(t, JAM, JAM + 8, UNJAM + 14, UNJAM + 30);
-        double near = Math.min(1, Math.max(Math.max(huff, carried), Math.max(Math.max(call, by), hog)));
-        Vec3 look = call > 0.3 || hog > 0.3 ? FinaleSet.VENUE_DOORS.add(0, 2, 0) : him;
-        float toward = Mth.wrapDegrees(OfrendaBlocking.yawTo(at, look) - yaw), body = (float) (Mth.clamp(toward, -100F, 100F) * 0.62 * near), rest = toward - body;
+                hog = OfrendaBlocking.Cam01.window(t, JAM, JAM + 8, UNJAM + 14, UNJAM + 30),
+                loud = Math.max(OfrendaBlocking.Cam01.window(t, UPROAR - 3, UPROAR + 5, GULL + 30, GULL + 50), OfrendaBlocking.Cam01.window(t, HOORAY - 4, HOORAY + 6, WAIT_LINE - 4, WAIT_LINE + 12));
+        double near = Math.min(1, Math.max(loud, Math.max(Math.max(huff, carried), Math.max(Math.max(call, by), hog))));
+        Vec3 look = loud < 0.3 && (call > 0.3 || hog > 0.3) ? FinaleSet.VENUE_DOORS.add(0, 2, 0) : him;
+        float toward = Mth.wrapDegrees(OfrendaBlocking.yawTo(at, look) - yaw), body = (float) (Mth.clamp(toward, -150F, 150F) * (0.62 + 0.3 * loud) * near), rest = toward - body;
         float hy = (float) (Mth.clamp(rest, -60F, 60F) * near);
         double flat = Math.hypot(look.x - at.x, look.z - at.z);
         float hp = (float) (Mth.clamp(-Math.toDegrees(Math.atan2(look.y - at.y - 1.2, flat)), -50, 40) * near);
         String act = "";
         float since = 0;
-        if (t >= first && t < first + 40 && !huffs(name).isEmpty()) { act = huffs(name); since = first; }
+        if (mad(t) || glad(t)) { act = shout(name, glad(t)); since = (mad(t) ? t < BOO2 ? UPROAR : BOO2 : HOORAY) - Math.floorMod(name.hashCode(), 7); }
+        else if (t >= first && t < first + 40 && !huffs(name).isEmpty()) { act = huffs(name); since = first; }
         else if (t >= CARRY + 8 && t < DROP + 24 && !laughs(name).isEmpty()) { act = laughs(name); since = CARRY + 8 - Math.floorMod(name.hashCode(), 17); }
         else if (t >= second && t < second + 40 && !huffs(name).isEmpty()) { act = huffs(name); since = second; }
         // the creeper takes it hardest
         float swell = !name.equals("creeper") ? 1 : 1 + 0.24F * (float) (Math.pow(OfrendaBlocking.Cam01.window(t, first + 2, first + 26, first + 28, first + 40), 2) + 0.6 * OfrendaBlocking.Cam01.window(t, second + 2, second + 20, second + 22, second + 34));
-        return new Act(at, yaw + body, -hy, hp, on(t), act, since, 0F, 0F, 0F, swell, 0F);
+        return new Act(at.add(0, hops(name, t), 0), yaw + body, -hy, hp, on(t), act, since, 0F, 0F, 0F, swell, 0F);
     }
 
     private static Who liner(String name, String id, String fallback, float scale, double hx, double h, Vec3 at, float yaw) {
@@ -452,7 +479,8 @@ public final class Rope {
     private static Act bigSlime(float t) {
         double l = hop(t, SIDLE + 6, SIDLE + 16), back1 = hop(t, SIDLE + 26, SIDLE2 + 2), r = hop(t, SIDLE2 + 6, SIDLE2 + 16);
         double x = 0.75 * l - 0.75 * back1 - 0.75 * r;
-        double air = hopArc(t, SIDLE + 6, SIDLE + 16) + hopArc(t, SIDLE + 26, SIDLE2 + 2) + hopArc(t, SIDLE2 + 6, SIDLE2 + 16);
+        double air = hopArc(t, UPROAR + 4, UPROAR + 18) + hopArc(t, UPROAR + 24, UPROAR + 38) + hopArc(t, BOO2 + 4, BOO2 + 18) + hopArc(t, HOORAY + 4, HOORAY + 18) + hopArc(t, HOORAY + 24, HOORAY + 38) + hopArc(t, HOORAY + 44, HOORAY + 58)
+                + hopArc(t, SIDLE + 6, SIDLE + 16) + hopArc(t, SIDLE + 26, SIDLE2 + 2) + hopArc(t, SIDLE2 + 6, SIDLE2 + 16);
         float squish = (float) (0.12 * Math.sin(t * 0.13) - 0.5 * air + 0.6 * OfrendaBlocking.Cam01.window(t, SLAP, SLAP + 1, SLAP + 3, SPLIT));
         return new Act(SLIME.add(x, 0.9 * air, 0), 0F, 0F, 0F, on(t) && t < SPLIT, "squish", 0F, 0F, 0F, 0F, 1F, squish);
     }
