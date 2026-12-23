@@ -8,10 +8,9 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T = json.load(open('build/finale/act1_timeline.json'))
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 2
 only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-start = T['cues']['room']
+start = float(os.environ.get('START') or T['cues']['room'])        # where the video starts (START=0 for one of the whole film)
 takes = [k for k in T['takes'] if k['to'] > start and k['from'] < T['end']]
 if only: takes = [k for k in takes if k['name'] in only]
-if os.environ.get('START'): start = float(os.environ['START'])
 cells = [(k['name'], k['from'] + (k['to'] - k['from']) * (i + .5) / n) for k in takes for i in range(n)]
 V, COLS, ROWS = os.environ.get('VIDEO', 'build/finale/quick.mp4'), 4, 6
 def grab(c):

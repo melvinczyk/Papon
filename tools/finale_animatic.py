@@ -1225,9 +1225,10 @@ class Scene:
                 rows.append('')
             rows[-1] += w + ' '
         rows = [r.rstrip() for r in rows]
-        gap, tw = H // 18, max(wide(self.font, r) for r in rows)
-        y = H - H // 7 - gap * (len(rows) - 1)
-        d.rectangle((W / 2 - tw / 2 - 8, y - H // 36 - 6, W / 2 + tw / 2 + 8, y + gap * (len(rows) - 1) + H // 36 + 6), fill=(0, 0, 0))
+        gap = H // 18
+        high = max(H * 0.11, gap * len(rows) + 8)       # in the lower bar, which grows for a second row (CineHud.drawLine)
+        y = H - high / 2 - gap * (len(rows) - 1) / 2
+        d.rectangle((0, H - high, W, H), fill=(0, 0, 0))
         for i, r in enumerate(rows):
             x = W / 2 - wide(self.font, r) / 2
             if i == 0:
@@ -1406,12 +1407,14 @@ class Scene:
             x = {**cast.get(name, {}), **x}
             at, yaw, k = x['at'], x['yaw'], x['size']
             real = self.real.get(x['id'])
-            if real is not None and x.get('anim') != 'horn' and not cv.sees(at, real.reach * k):
+            if real is not None and x.get('anim') != 'horn' and not cv.sees(at, real.reach * k * (max(1, x.get('variant', 1)) if x['id'] == 'minecraft:slime' else 1)):
                 continue                                     # nowhere in the picture
             if real is not None and x.get('anim') != 'horn':
                 # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
                 mob = real.quads(x['anim'] if x.get('anim') in real.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
                 self.used.add(('mob', x['id']))
+                if x['id'] == 'minecraft:slime':
+                    k *= max(1, x.get('variant', 1))         # recorded at size 1: LineCast sets the size (Slime.setSize)
                 A = placed_at(at, -yaw, x.get('pitch', 0), -x.get('roll', 0), k)
                 if len(mob.at('M')) and not cv.unseen(mob.box(), A):
                     P, UV, tid, C, mode = mob
@@ -1662,6 +1665,10 @@ class Scene:
         if black > 0.002:
             img = Image.blend(img, Image.new('RGB', img.size, 0), min(1, black))
         d = ImageDraw.Draw(img)
+        bar = round(H * 0.11 * min(1, t * 0.12))        # CineHud's letterbox: what it covers is not in the picture
+        if bar:
+            d.rectangle((0, 0, W, bar - 1), fill=(0, 0, 0))
+            d.rectangle((0, H - bar, W, H), fill=(0, 0, 0))
         card = fr.get('card', 0)
         if card > 0.02:
             text = self.lang['cine.papon.finale.days_later']

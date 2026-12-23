@@ -75,7 +75,7 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - 13: the Enforcer does **not** stand on a stool (over the table from one, his back hid their hands): he stands upright at it, the stool pushed back behind him (`Rigs.Bout`, `loser`). In the air his legs go from standing to sitting by turning (`Posed.face`), never by reaching for the floor: that turned them over.
 - 4: shot from the door side, the red curtain behind the dark one. 26, 28: `Room.PICTURE`; the Skyvern in three quarters (its own yaw).
 - The Skyvern's body follows its head, so the simulator tests its front only; it flies at 5 up, under the lamps (7), and keeps out of the shots in `Room.NOT_IN`.
-- Looking at it fast: `tools/finale_sheet.py [per take] [takes]` (every take of `quick.mp4` on sheets), `tools/finale_peek.py T,T ["EYE>TARGET@FOV"]` (big stills, a row a camera; floor is y 80). In Blockbench: `tools/bb_scene.py`, his clips `tools/bb_preview.py anims out.png finale_ghost g_card:0.5 ...`.
+- Looking at it fast: `tools/finale_sheet.py [per take] [takes]` (every take of `quick.mp4` on sheets), `tools/finale_peek.py T,T ["EYE>TARGET@FOV"]` (big stills, a row a camera; floor is y 80). **Choosing a camera**: `tools/finale_try.py -c 5 "TICK EYE>TARGET@FOV" "TICK r DIST ANGLE UP AIM_UP ASIDE @FOV"` draws many side by side in about 3 s (`r` = `on`, `v` = `cabin` in `OfrendaCamera`; marks `ghost`, `van`, `skyline`, `rope:NAME`). In Blockbench: `tools/bb_scene.py`, his clips `tools/bb_preview.py anims out.png finale_ghost g_card:0.5 ...`.
 - Critic, left on purpose or for later: `nothing` 0.6 s, `notme` cuts inside a line, `cup` measures FULL. Not run in game.
 
 ## 0-old. The user's 23 notes on Act IV, draft 2 (2026-12-22): done in draft 3
@@ -505,9 +505,9 @@ joint-speed and bend-direction rule to `OfrendaSimTest`**: today it passes all t
 
 | Act | What | State |
 |---|---|---|
-| I | The ofrenda: his ghost comes to his own memorial (FINALE.md §5) | Run in game, approved |
-| II | The road, in his ghost van (§6) | Simulator PASS, voiced; not run in game |
-| III | The line outside the venue (§7) | Simulator PASS, voiced; not run in game |
+| I | The ofrenda: his ghost comes to his own memorial (FINALE.md §5) | Run in game, approved; camera shot again 2026-12-22 (§5, top), that version not run in game |
+| II | The road, in his ghost van (§6) | Simulator PASS, voiced; shot again 2026-12-22; not run in game |
+| III | The line outside the venue (§7) | Simulator PASS, voiced; shot again 2026-12-22; not run in game |
 | IV | **The show**: he comes in, announces the four, the whole song as a music video, the bar with Ignis, the blackout (built: `FINALE_ACT4.md`) | Third version simulated, voiced, second draft watched: **23 notes to do, §0**; never run in game |
 | VII | Dawn and the cards (§12) | Script only |
 

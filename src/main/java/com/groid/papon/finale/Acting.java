@@ -182,16 +182,14 @@ public final class Acting {
         float w = moving(g.clip()) ? 0F : hisWeight(t);
         if (w > 0) w *= reach(HIS, OfrendaBlocking.face(t), g.yaw(), t);
         float[] a = w > 0 ? Gaze.aim(OfrendaBlocking.face(t), g.yaw(), HIS, t, 4242L, REACH_YAW + 5F, REACH_PITCH) : new float[2];
-        float b = Life.breath(t, 99, 15F);
-        // floating: a slower, wider sway than standing
-        float[] s = Life.sway(t, 99, 2.2F);
-        Map<String, float[]> out = new HashMap<>();
-        out.put("body", new float[]{a[1] * 0.3F * w + s[0] * 0.5F, -a[0] * 0.55F * w, 0F});
-        out.put("torso", new float[]{b * 1.4F + s[0], -a[0] * 0.2F * w + s[1], s[2]});
-        // the wings breathe with him
-        float flap = 2.5F * b;
-        out.put("wing_r", new float[]{0F, 0F, -flap});
-        out.put("wing_l", new float[]{0F, 0F, flap});
+        // (2026-12-22) the same body as in the later acts (weight in his glides, the words in his head and chest, the tail), under the gaze;
+        // none of the lean where the clip flies or hangs him itself (the pop and its loop, upside down with the big one)
+        float loose = Math.min(1F - Cam.window(t, POP - 4, POP, LAND, LAND + 10), 1F - Cam.window(t, SWOOP3, SWOOP3 + 6, UPRIGHT, UPRIGHT + 12));
+        Map<String, float[]> out = layers(t, loose);
+        float[] body = out.get("body"), torso = out.get("torso");
+        body[0] += a[1] * 0.3F * w;
+        body[1] -= a[0] * 0.55F * w;
+        torso[1] -= a[0] * 0.2F * w;
         return new Add(out);
     }
 
@@ -203,10 +201,15 @@ public final class Acting {
      */
     private static Add later(float t) {
         OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
-        if (!g.shown()) return Add.NONE;
+        return g.shown() ? new Add(layers(t, 1F)) : Add.NONE;
+    }
+
+    /** {@code loose}: how much of his weight shows (0: the clip carries him). */
+    private static Map<String, float[]> layers(float t, float loose) {
+        OfrendaBlocking.Pose g = OfrendaBlocking.ghost(t);
         float b = Life.breath(t, 99, 15F);
         float[] s = Life.sway(t, 99, 2.2F);
-        Motion m = OfrendaBlocking.inVan(t) ? Motion.STILL
+        Motion m = OfrendaBlocking.inVan(t) || loose <= 0 ? Motion.STILL
                 : Motion.of(u -> OfrendaBlocking.ghost(u).at(), u -> OfrendaBlocking.ghost(u).yaw(), t, Motion.FLOAT);
         float level = 0F, b0 = -100F, b1 = -100F;
         for (Line l : LINES) {
@@ -215,13 +218,13 @@ public final class Acting {
         }
         float[] head = Talk.head(t, 4243L, level, b0, b1), chest = Talk.chest(t, 4243L, level);
         Map<String, float[]> out = new HashMap<>();
-        out.put("torso", new float[]{b * 1.4F + s[0] + m.pitch() + chest[0], s[1] + m.lag() + chest[1], s[2] - m.roll() + chest[2]});
-        out.put("body", new float[]{s[0] * 0.5F + head[0] - m.pitch() * 0.35F, -m.lag() * 0.8F + head[1], head[2] + m.roll() * 0.3F});
+        out.put("torso", new float[]{b * 1.4F + s[0] + m.pitch() * loose + chest[0], s[1] + m.lag() * loose + chest[1], s[2] - m.roll() * loose + chest[2]});
+        out.put("body", new float[]{s[0] * 0.5F + head[0] - m.pitch() * loose * 0.35F, -m.lag() * loose * 0.8F + head[1], head[2] + m.roll() * loose * 0.3F});
         float flap = 2.5F * b, drag = Math.min(14F, m.speed() * 2.2F);
         out.put("wing_r", new float[]{0F, drag, -flap});
         out.put("wing_l", new float[]{0F, -drag, flap});
         // his tail (BBS2's chains): trailing his turns, streaming back with his speed and swinging up when he stops, a breath of air in it
-        if (!OfrendaBlocking.inVan(t)) {
+        if (!OfrendaBlocking.inVan(t) && loose > 0) {
             float now = g.yaw();
             float[] side = TAIL_TURN.at(u -> now + Mth.wrapDegrees(OfrendaBlocking.ghost(u).yaw() - now), t);
             float[] back = TAIL_SPEED.at(u -> {
@@ -230,9 +233,9 @@ public final class Acting {
                 double y = Math.toRadians(p.yaw());
                 return Math.min(30, (v.x * -Math.sin(y) + v.z * Math.cos(y)) * 6);
             }, t);
-            for (int i = 0; i < 5; i++) out.put("tail" + (i + 1), new float[]{back[i], -side[i], 0F});
+            for (int i = 0; i < 5; i++) out.put("tail" + (i + 1), new float[]{back[i] * loose, -side[i] * loose, 0F});
         }
-        return new Add(out);
+        return out;
     }
 
     private static final Chain TAIL_TURN = Chain.of(5, 1.8F, 0.55F, 0.4F).wind(1.5F, 2.5F, 77L), TAIL_SPEED = Chain.of(5, 1.6F, 0.55F, 0.4F);

@@ -98,6 +98,18 @@ Then everyone is back in the game where they stood.
 
 ## 5. Act I: The ofrenda
 
+**Acts I to III shot again (2026-12-22, not yet run in game)**: the user, *"go back and improve acts 1-3 given all of the advancements in
+the engine given cinematography"*. Same beats, lines and timing; about 45 weak takes recomposed in `OfrendaCamera` (where a camera below
+differs, the code wins). How:
+- `on` / `cabin` / `onVan`: a camera placed round his face (distance, angle, height), standing still in the world, in the van's frame, or
+  with the van but level with the ground; the aim follows with `Cam.settle`. Faces first: turned to the lens, clear of wheel and pillars.
+- The size changes from take to take, and a shot that turns less than 30 degrees at the same lens is a jump cut. A crossed line is reset by
+  a frontal shot: in `rumble` he looks off right, and La Mano comes out of the field on the right.
+- Wide shots show the whole gag: van and hand in one frame, the whole FINALE sign over the line.
+- `early(t)` grades them: warm wake, cold haunting, dark edges on the ticket and the van, blue road, warm venue.
+- He breathes, sways and talks with his body in Act I too (`Acting.layers`), still during the pop and the swoops.
+- Still in force: no handheld or drift on the road; one short jolt on the rumble.
+
 **The death.** The fight ends as it does now: his last line, *"So it was true... The throne is yours now, champion. Take care of
 them... and keep it warm."* (`p4_death`), the band's bow, his body. The line plays out in full (today the move home at 5 s cuts off its
 last words). A beat on the body, nothing moving.
