@@ -679,8 +679,7 @@ public final class FightTakes {
             float line = beat("p4.ignis", 50), thr = beat("p4.throw", 171), thud = beat("p4.thud", 184), met = beat("p4.met", 210), end = beat("p4.ignis_end", 283);
             b.take("reaches_back", 0, line - 6, FULL, move(0, 0, line - 6, HIM, view(3.4, 34, 6), view(2.8, 44, 6))).show("him");
             // the two faces of them, his and the one in his fist
-            b.take("he_remembers", line - 6, line + 54, MEDIUM, move(line - 6, line - 6, line + 54, new Who(q -> q.face().lerp(q.ignis() != null ? q.ignis() : q.handR(), 0.3), q -> q.him().yaw(), q -> q.him().h()),
-                    view(1.8, 24, 4).at(-0.1, 0.15), view(1.4, 18, 5).at(-0.1, 0.15))).show("him");
+            b.take("he_remembers", line - 6, line + 54, FULL, move(line - 6, line - 6, line + 54, BODY, view(4.4, 32, 4).at(-0.24, 0.08).fov(56), view(3.4, 26, 5).at(-0.22, 0.08).fov(56))).bokeh(0).show("him");
             b.take("nothing_notable", line + 54, thr - 2, CLOSE, move(line + 54, line + 54, thr - 2, HIM, view(1.1, -5, 4), view(0.76, -8, 5))).show("him");
             b.take("at_your_feet", thr - 2, met - 2, FULL, (r, t) -> Cam.settle(u -> {
                 Stage q = r.at(thr - 2), n = r.at(u);
@@ -705,23 +704,17 @@ public final class FightTakes {
             b.take("kept_warm", thr + 26, carved - 4, CLOSE, move(thr + 26, thr + 26, carved - 4, up, view(1.3, 34, 5), view(0.78, 18, 8))).show("him");
             b.take("to_you", carved - 4, carved + 48, MEDIUM, over(carved - 4, YOU, HIM.at(-0.05), 2.0, -1.0, 0.25, 34)).tag("you").show("him", "you");
             b.take("they_listen", carved + 48, war - 4, FULL, faces(carved + 48, war, 6.0, 4.4, 44, 38)).free().bokeh(0.2F).show("band");
-            b.take("the_warrior", war - 4, war + 88, MEDIUM, move(war - 4, war - 4, war + 88, you, view(2.4, 58, 8), view(1.5, 24, 9))).show("him");
+            b.take("the_warrior", war - 4, war + 88, FULL, move(war - 4, war - 4, war + 88, new Who(BODY.point(), you.yaw(), BODY.h()), view(5.0, 36, 4).at(-0.25, 0.08).fov(58), view(3.8, 26, 4).at(-0.24, 0.08).fov(58))).bokeh(0).show("him");
             b.take("carry_the_world", war + 88, ON, CLOSE, move(war + 88, war + 88, end, you, view(1.15, 0, 5).fov(54), view(0.72, -3, 6).fov(46))).show("him");
         });
         SCENES.put("P4_THRONE", (b, s) -> {
             float moct = beat("p4.moctezuma", 18), gates = beat("p4.gates", 249), mis = beat("p4.mistake", 395), moon = beat("p4.moon", 581), lit = beat("p4.moonlit", 701), pro = beat("p4.prophecy", 747),
                     luna = beat("p4.lunaknows", 842), end = beat("p4.throne_end", 921);
             Who you = toward(HIM, Stage::you), story = HIM.facing(q -> yawOf(flat(q.you().subtract(q.him().pos()))) + 42), m = toward(HIM, Stage::moon);
-            b.take("a_friend_once", 0, moct + 62, WIDE, move(0, 0, moct + 62, new Who(BODY.point(), story.yaw(), BODY.h()), view(6.8, 34, 4).at(-0.25, 0.1).fov(68), view(5.8, 26, 4).at(-0.25, 0.1).fov(60))).free().bokeh(0.1F).show("him");
-            b.take("moctezuma", moct + 62, moct + 146, MEDIUM, move(moct + 62, moct + 62, moct + 146, story, view(2.1, 60, 4), view(1.45, 34, 5))).show("him");
+            b.take("a_friend_once", 0, moct + 62, WIDE, move(0, 0, moct + 62, new Who(BODY.point(), story.yaw(), BODY.h()), view(6.8, 34, 4).at(-0.25, 0.1).fov(68), view(5.6, 26, 4).at(-0.25, 0.1).fov(62))).free().bokeh(0).show("him");
+            b.take("moctezuma", moct + 62, moct + 146, MEDIUM, move(moct + 62, moct + 62, moct + 146, story, view(2.2, 44, 4).at(-0.2, 0.15), view(1.6, 32, 5).at(-0.18, 0.15))).show("him");
             b.take("he_saw_a_god", moct + 146, gates - 6, CLOSE, move(moct + 146, moct + 146, gates - 6, story, view(1.2, 10, 8), view(0.76, 3, 9))).grade(DUSK, 0.06F).show("him");
-            b.take("opened_the_gates", gates - 6, gates + 66, WIDE, (r, t) -> Cam.settle(u -> {
-                Stage q = r.at(gates - 6);
-                Vec3 d = flat(q.throne().subtract(q.him().pos())), side = Lens.right(d);
-                double h = q.him().h();
-                float k = Cam.ease(Mth.clamp((u - gates + 6) / 72, 0, 1));
-                return new Shot(q.him().pos().subtract(d.scale(h * 4.9)).add(side.scale(h * (1.9 - 0.5 * k))).add(0, h * 0.7, 0), q.throne().lerp(q.face(), 0.7), 58 - 4 * k, 0, false);
-            }, t, 1.2F, 0.85F)).free().bokeh(0).show("him", "throne");
+            b.take("opened_the_gates", gates - 6, gates + 66, WIDE, move(gates - 6, gates - 6, gates + 66, new Who(BODY.point(), story.yaw(), BODY.h()), view(6.0, 24, 3).at(-0.28, 0.1).fov(62), view(4.6, 32, 3).at(-0.27, 0.1).fov(62))).free().bokeh(0).show("him");
             b.take("they_took_everything", gates + 66, mis - 8, CLOSE, move(gates + 66, gates + 66, mis - 8, story, view(1.3, 26, 4), view(0.85, 14, 5))).show("him");
             // cold, controlled: nothing moves
             b.take("not_his_mistake", mis - 8, mis + 80, MEDIUM, hold(mis - 8, you, view(1.65, 9, 3).fov(30))).tag("locked").vignette(0.4F).show("him");
