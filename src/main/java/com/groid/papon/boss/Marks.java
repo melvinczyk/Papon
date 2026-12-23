@@ -183,7 +183,7 @@ public final class Marks {
         m.put(BossState.P4_IGNIS, still(-8.4, 2, hurt));
         m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, truck - 6, 0, 0).face(truck - 6, truck + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
         int mistake = beat("p4.mistake", 395), moon = beat("p4.moon", 573);
-        m.put(BossState.P4_THRONE, still(0, 0, at4).face(0, 40, at4 + 42).face(mistake - 10, mistake + 8, at4).face(moon, moon + 16, 180));
+        m.put(BossState.P4_THRONE, still(0, 0, at4).face(0, 40, at4 + 42).face(mistake - 30, mistake - 12, at4).face(moon, moon + 16, 180));
         int grant = beat("p4.grant", 114), flash = beat("p4.flash", 136);
         m.put(BossState.P4_BRETHREN, still(0, 0, 180).face(0, 40, at4).face(grant, grant + 40, 180));
         m.put(BossState.P4_SOULS, new Track(0, Double.NaN, 0, 180).face(0, 70, at4));

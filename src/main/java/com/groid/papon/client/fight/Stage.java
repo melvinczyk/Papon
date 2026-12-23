@@ -49,6 +49,8 @@ public record Stage(String key, float t, Body him, Vec3 face, Vec3 handR, Vec3 h
     public Stage lerp(Stage o, float k) {
         if (k <= 0) return this;
         if (k >= 1) return o;
+        // a cut in the world (the coliseum swapped in the flash) is a cut: nobody slides through it
+        if (!band.isEmpty() && band.size() == o.band.size() && band.get(0).pos.distanceToSqr(o.band.get(0).pos) > 25) return this;
         return new Stage(key, Mth.lerp(k, t, o.t), him.lerp(o.him, k), face.lerp(o.face, k), handR.lerp(o.handR, k), handL.lerp(o.handL, k), scar.lerp(o.scar, k),
                 bodies(band, o.band, k), Mth.rotLerp(k, stageYaw, o.stageYaw), you.lerp(o.you, k), Mth.rotLerp(k, youYaw, o.youYaw), centre.lerp(o.centre, k), a, b,
                 moon.lerp(o.moon, k), throne, car == null || o.car == null ? o.car : car.lerp(o.car, k), v(guitar, o.guitar, k), v(ignis, o.ignis, k),

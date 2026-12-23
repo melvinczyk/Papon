@@ -195,7 +195,7 @@ public enum BossState {
     /** Back to the middle of the sand with it, the braziers going out round the bowl one by one behind him. */
     P3_RETURN(0),
     /** Dark: a beat of nothing, then the spotlight slams on him (1.5 s), head bowed, the guitar coming round. */
-    P3_BLACKOUT(50),
+    P3_BLACKOUT(72),
     /** He plays the song's opening and sings its first lines himself, ascended, in the spotlight; the stands light lighters. */
     P3_SERENADE(390),
     /** "THIS... is more my style. Learn, muchachos." */
