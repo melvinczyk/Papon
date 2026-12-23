@@ -70,7 +70,7 @@ class OfrendaSimTest {
                 blocking: no two bodies overlap, no body in a block or the altar (his rise through the photo and his seat in the van excepted)
                 ticket: its fall never passes through a block, its mesh never into the altar or the frame, never turning over 25 deg a tick
                 clips: every clip named exists
-                joints (Act IV): no bone of a player's turns over 60 deg in a tick; bubbles: on the screen three quarters of the time they are up
+                joints (Act IV): no bone of a player's turns over 60 deg in a tick
                 sounds: every cue's sound is registered, and whoever makes it is there""";
     }
 
@@ -669,12 +669,13 @@ class OfrendaSimTest {
             double pitch = Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, fr.f().y))));
             if (Math.abs(pitch) > 88) fail("camera", tk(t) + " " + take.name() + ": looking straight up or down (the view spins)");
 
-            // what it must show
+            // what it must show, between the black bars
+            Frame inside = Frame.of(OfrendaCamera.composed(s));
             List<Mark> marks = take.marks().apply(h);
             boolean first = true;
             for (Mark m : marks) {
                 if (!shown(m.who(), h)) continue;
-                double[] p = fr.project(m.at());
+                double[] p = inside.project(m.at());
                 if (p == null || Math.abs(p[0]) > 0.92 || Math.abs(p[1]) > 0.92) {
                     fail("framing", tk(t) + " " + take.name() + ": " + m.who() + " off screen " + (p == null ? "(behind)" : String.format(Locale.ROOT, "(%.2f, %.2f)", p[0], p[1])));
                 } else if (take.size() == Size.EXTREME && Math.abs(p[1]) > 0.7) {
@@ -693,7 +694,7 @@ class OfrendaSimTest {
                 if (hidden != null) { seen[1]++; hiddenBy.put(take.name() + "|" + m.who(), hidden); }
                 if (first && p != null) {
                     // medium and close shots are sized by their subject (his 1.3x body is two blocks of potato), the rest by a block
-                    double fill = fr.blockFill(p[2]) * (take.size() == Size.FULL || take.size() == Size.MEDIUM || take.size() == Size.CLOSE || take.size() == Size.EXTREME ? height(m.who()) : 1);
+                    double fill = inside.blockFill(p[2]) * (take.size() == Size.FULL || take.size() == Size.MEDIUM || take.size() == Size.CLOSE || take.size() == Size.EXTREME ? height(m.who()) : 1);
                     st[0] = Math.min(st[0], fill);
                     st[1] = Math.max(st[1], fill);
                     st[2] += fill;
@@ -731,7 +732,7 @@ class OfrendaSimTest {
                     fail("continuity", tk(t) + " " + take.name() + ": " + b.who() + " jumps " + String.format(Locale.ROOT, "%.2f", was.distanceTo(b.at())));
                 lastAt.put(b.who(), b.at());
             }
-            if (t >= ROOM) { joints(h, cut); bubbles(h, take, fr); }
+            if (t >= ROOM) { joints(h, cut); }
             seenLast.clear();
             for (Body b : bodies) seenLast.add(b.who());
 
@@ -749,8 +750,6 @@ class OfrendaSimTest {
             int[] c = e.getValue();
             if (c[1] > 0.4 * c[0]) fail("sight", String.format(Locale.ROOT, "%s hidden %.0f%% of the take (by %s)", e.getKey().replace('|', ':'), 100.0 * c[1] / c[0], hiddenBy.get(e.getKey())));
         }
-
-        read.forEach((q, n) -> { if (n[1] < 0.75 * n[0]) fail("bubbles", tk(q.at()) + " " + q.id() + String.format(Locale.ROOT, ": on the screen %.0f%% of the time it is up", 100.0 * n[1] / n[0])); });
 
         // ---- the size of each take, and the report
         report.append(String.format(Locale.ROOT, "%-3s %-10s %-7s %9s %6s %-24s %s%n", "#", "take", "size", "ticks", "secs", "fill (min avg max)", "edge margin"));
@@ -933,18 +932,6 @@ class OfrendaSimTest {
         lastBones.clear();
         lastBones.putAll(now);
         lastBonesAt = t;
-    }
-
-    private final Map<Bubbles.Say, int[]> read = new LinkedHashMap<>();
-
-    /** A bubble is on the screen to be read (drawn kept inside the picture: whoever says it is in it): at least three quarters of the time it is up. */
-    void bubbles(float t, Take take, Frame fr) {
-        for (Bubbles.Say q : Bubbles.now(t)) {
-            double[] p = fr.project(Bubbles.anchor(q, t));
-            int[] n = read.computeIfAbsent(q, k -> new int[2]);
-            n[0]++;
-            if (p != null && Math.abs(p[0]) < 1 && p[1] > -0.9 && p[1] < 1.5) n[1]++;
-        }
     }
 
     void blocking(float t, List<Body> bodies) {
@@ -1146,7 +1133,7 @@ class OfrendaSimTest {
     static double r4(double v) { return Math.round(v * 1e4) / 1e4; }
 
     /** What goes on after the picture: the clock, the sound, the flash, the lettering, the black. Everything else of a frame is the picture. */
-    private static final List<String> LIVE = List.of("t", "cut", "black", "duck", "beds", "white", "logo", "thanks");
+    private static final List<String> LIVE = List.of("t", "cut", "black", "duck", "bed", "beds", "white", "logo", "thanks");
 
     /** The end (the user, 2026-12-22): the picture is still from the flash to the black, the title is all there well before the black and nothing speaks over it, the last words are on the black. */
     void ending(List<Take> takes) {
@@ -1205,6 +1192,7 @@ class OfrendaSimTest {
         if (!ga.bones().isEmpty()) act.add("ghost", adds(ga));
         o.add("act", act);
         o.addProperty("duck", duck(t));
+        o.addProperty("bed", bed(t));
         JsonArray bv = new JsonArray();
         for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
         o.add("beds", bv);
@@ -1294,7 +1282,7 @@ class OfrendaSimTest {
             a.add(ti.since());
             o.add("title", a);
         }
-        // the four small lamps' light (Show.wisps), the bubbles (Bubbles)
+        // the four small lamps' light (Show.wisps)
         JsonArray wl = new JsonArray();
         for (Wisps.W w : Wisps.W.values()) {
             float k = Wisps.light(w, h);
@@ -1305,20 +1293,6 @@ class OfrendaSimTest {
             wl.add(a);
         }
         if (!wl.isEmpty()) o.add("wisps", wl);
-        JsonArray bu = new JsonArray();
-        for (Bubbles.Say q : Bubbles.now(h)) {
-            JsonObject x = new JsonObject();
-            x.addProperty("key", q.key());
-            x.add("at", arr(Bubbles.anchor(q, h)));
-            x.addProperty("alpha", r4(Bubbles.alpha(q, h)));
-            x.addProperty("pop", r4(Bubbles.pop(q, h)));
-            x.addProperty("tag", q.tag());
-            JsonArray c = new JsonArray();
-            for (int v : q.colors()) c.add(v);
-            x.add("colors", c);
-            bu.add(x);
-        }
-        if (!bu.isEmpty()) o.add("bubbles", bu);
         if (Show.flash(t) > 0) o.addProperty("white", Show.flash(t));
         if (Show.photo(t)) o.addProperty("photograph", true);
         if (OfrendaCamera.logo(t) > 0) o.addProperty("logo", OfrendaCamera.logo(t));
@@ -1382,6 +1356,7 @@ class OfrendaSimTest {
         }
         if (act.size() > 0) o.add("act", act);
         o.addProperty("duck", duck(t));
+        o.addProperty("bed", bed(t));
         JsonArray bv = new JsonArray();
         for (Bed b : BEDS) { JsonArray x = new JsonArray(); x.add(b.volume().at(t)); x.add(b.pitch().at(t)); bv.add(x); }
         o.add("beds", bv);
@@ -1634,6 +1609,18 @@ class OfrendaSimTest {
             said.add(so);
         }
         root.add("said", said);
+        // the ones with no voice: their words in the same bar
+        JsonArray texts = new JsonArray();
+        for (Texts.Say l : Texts.ALL) {
+            JsonObject so = new JsonObject();
+            so.addProperty("key", l.key());
+            so.addProperty("at", l.at());
+            so.addProperty("ticks", l.ticks());
+            so.addProperty("name", l.name());
+            so.addProperty("color", l.color());
+            texts.add(so);
+        }
+        root.add("texts", texts);
         JsonObject cues = new JsonObject();
         for (String[] c : new String[][]{{"crickets", "" + CRICKETS}, {"board", "" + BOARD}, {"door", "" + DOOR_OPEN}, {"door_close", "" + (DOOR_SHUT + 6)}, {"start", "" + START}, {"drive", "" + (DRIVE - 6)}, {"fade_out", "" + FADE_OUT}, {"flash4", "" + FLASH4}, {"logo", "" + LOGO}, {"thanks", "" + THANKS}, {"road", "" + ROAD}}) cues.addProperty(c[0], Integer.parseInt(c[1]));
         cues.addProperty("out", Ofrenda.OUT);
@@ -1727,7 +1714,7 @@ class OfrendaSimTest {
     /** What the sound needs of a frame (tools/finale_animatic.py, Heard): where things are, not how they are posed. */
     static JsonObject heard(JsonObject f) {
         JsonObject o = new JsonObject();
-        for (String k : List.of("t", "eye", "aim", "night", "duck", "beds", "ghost", "van", "road", "mourners")) if (f.has(k)) o.add(k, f.get(k));
+        for (String k : List.of("t", "eye", "aim", "night", "duck", "bed", "beds", "ghost", "van", "road", "mourners")) if (f.has(k)) o.add(k, f.get(k));
         JsonObject rope = new JsonObject();
         if (f.has("rope")) for (Map.Entry<String, JsonElement> e : f.getAsJsonObject("rope").entrySet()) rope.add(e.getKey(), some(e.getValue().getAsJsonObject(), "at", "size"));
         o.add("rope", rope);

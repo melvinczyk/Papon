@@ -51,7 +51,13 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
 - *"the yeti is too awkward with its animation"* (`build/finale/act4_draft9_yeti.mp4`): he had been posed over his bind pose, because Block Factory's Bosses keeps its animations in a cache of its own (`BossesRiseAnimationCache`), not GeckoLib's; `MobActs.animations` reads it now, so any of that mod's animations can be a `Clip` by name. "watch" is his own idle, "smack" his own `hand_punch_1` with the fist stopped on the worm's side (contact = `HURL4`), "laugh" posed over his idle. His "idle", "party" and "conga" elsewhere are still over the bind pose.
 - *"the sand worm is very laggy and looks like it's moving at low fps"* (`build/finale/act4_draft10_worm.mp4`): two causes. The preview's blending between recorded frames (`mob_meshes.alike`) gave up on any move bigger than the mob's hitbox allows, so every quick move of the 14-block worm showed at 10 fps: it goes by the drawn size now. And its clips did not meet: `MobGags.flows` carries each out of the one before and lets the head come after the root. `MobCapture.FAST` mobs are recorded every tick. Send clips at 40 fps (the animatic's default), not 20.
 - *"now fix the yeti in the conga line too"* (`build/finale/act4_draft11_conga.mp4`): his conga is on his own mod's idle now, not the bind pose, and at 4.9 (was 3.6). His leg boxes are turned inside their bones, so `MobRig.aim` cannot point them: `MobRig.leg` aims by the drawn box and `MobRig.stand` puts the lower sole on the floor. `MobParty.STRIDE` is matched to the line's 0.072 a tick (the feet slide 0.03 at most): change one, change the other.
-- In game the show's light only falls on actors and props: the hall's blocks do not go dark yet.
+- **Run in game by the user (2026-12-22)**, and put right: bosses with rigs of their own were drawn a second time as the mob itself (`LineCast` leaves `PuppetRenderer.shown` out); the game's
+  light is the preview's (`Lamps` = `Show.light/glow`; `client/FinaleLight`: the scene's own light map, the hall's blocks redrawn in the show's light, a light-map slot per actor); the set's
+  lamps are lit at the start (`FinaleSet.lamps`: chunks put away as they were built had lost their light); every shot 1.2 wider for the black bars (`OfrendaCamera.ROOM_FOR_BARS`; the rules
+  check what is between the bars) and no other mod's FOV on top (`client/FinaleEvents`); crowd beds run on across cuts and a cue keeps the place it was heard from (`OfrendaScript.heard`,
+  `Ofrenda.bed`); no speech boxes: `Texts`, in the subtitle bar. Frames of chosen ticks: `-Pautoshot=finale:T,T,...`. Who snaps from pose to pose: `tools/finale_pops.sh [from to]`
+  (642 at first, 40-odd left, nearly all drum hits, slide and strums). What makes them: something sampled at `t - i` while it changes in a step (sample on whole ticks and weigh the ends:
+  `Rigs.facing/pace/late`, `Rope.eased`, `Room.look`, `Wisps.yaw`), and a limb's front taken from its pole as it passes it (`Band.loose`).
 
 ## 0-draft3. The user's 28 notes on Act IV, draft 3 (2026-12-22): answered in draft 4
 
@@ -92,7 +98,7 @@ and anything that needs explaining. The bar scene with Ignis is still the model.
 - The lamp: done once, properly (note 21).
 
 **The work is split (2026-12-22)** between four agents by files, each on its own branch from `c795361`, merged by the lead: `claude/act4-mobs` (recordings, `MobActs`, sizes), `claude/act4-rigs` (`gen_puppets.py`, `Bosses`: Hydra, Naga, Enforcer, Paladin, Azazel), `claude/act4-props` (props, instruments, card, chest, Tempest), `claude/act4-voices` (dry voices, new lines).
-The lead has `Ofrenda`, `Room`, `Show`, `Ghosts`, `Wisps`, `Bubbles`, `client/ShowCamera`.
+The lead has `Ofrenda`, `Room`, `Show`, `Ghosts`, `Wisps`, `Texts`, `client/ShowCamera`.
 
 ### Their notes, word for word
 
@@ -370,7 +376,7 @@ Only `finale_quick.sh` for one scene at a time: it writes into `build/finale`, s
 | `Room` | everybody's place and clip over time: `by(t, new S(from, at, yaw, clip, since, look), ...)`; `cut` snaps a change of place to a camera cut within 14 ticks. Papon's `PATH`. Giants outside the window: `STRAWS`. The crowd is cleared from the lens and round the cast (`inShot`, `clear`) |
 | `Bosses` | Helvar, Orion's helpers, Demon Lord, Chariot, the cave dweller: rigs posed by the clock; `hand` = where a held thing sits |
 | `Ghosts` | the five old players: front row, wave, nod, hop on stage |
-| `Wisps`, `Bubbles` | the four Wisps (where, face, body language, light); every text line and the players' name tags |
+| `Wisps`, `Texts` | the four Wisps (where, face, body language, light); every text line, in the subtitle bar |
 | `Show` | the record's clock, `dark(t)`, `KEYS` (lamps over scenes; lit by the actor's **feet**, so a giant's lamp goes down at its feet), Ignis's rig |
 | `Band`, `Horns`, `Puppet` | the four, the sax and trombone, how they hold and play |
 | `client/ShowCamera` | the takes; `v(x, up, z)`; helpers `on`, `wisp`, `wisps`, `ghostly`, `live` |
@@ -389,7 +395,6 @@ Simulator exemptions added: `TOGETHER` pairs that are meant to touch (hug, wrest
 - Emu and creeper have no recording (stand-ins in the preview only).
 - The critic's warnings are taste: many takes measure one size wider than they are called, most are at eye level.
 - Delete, once an act is approved: old cast lines nobody uses (`enforcer_benchmark`, `helvar_again/eight/noted`, `obliterator_ready`, `paimon_pass`), Papon's `finale_backup/amateur/start/front`, props of cut gags, Act VII's cards for the two has-beens.
-- In game nothing of Acts II to IV has run: bubbles, photo, set going dark, name tags are written, never seen.
 
 ## 0b. The user's 14 points on the first Act IV (2026-12-21): all answered in the new script, kept as the brief
 

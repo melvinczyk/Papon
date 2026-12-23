@@ -177,9 +177,26 @@ public final class Band {
         double k = Mth.clamp(root.distanceTo(target) / (a + b) * 1.01, 1, 1.22);
         Ik.Reach r = Ik.solve(root, target, a * k, b * k, pole, 0.15);
         Vec3 line = r.end().subtract(root), to = pole.subtract(root);
-        Vec3 f = to.subtract(line.scale(to.dot(line) / Math.max(1e-6, line.lengthSqr()))).normalize().scale(front);
+        Vec3 f = to.subtract(line.scale(to.dot(line) / Math.max(1e-6, line.lengthSqr())));
+        f = f.normalize().scale(front);
         out.add(new Placed(up, bone(w, root, r.joint(), f, a)));
         out.add(new Placed(low, bone(w, r.joint(), r.end(), f, b)));
+    }
+
+    /**
+     * An arm that goes anywhere (up, out, down again): bent toward {@code pole} too, but its front is carried along with it, the shortest way round from how it hangs, and the lower one's with the
+     * upper one's. By the pole it would turn right over about itself every time it goes past where the pole is.
+     */
+    private static void loose(List<Placed> out, Matrix4f w, Matrix4f c, Part up, Part low, Vec3 root, Vec3 target, double a, double b, Vec3 pole, int side) {
+        double k = Mth.clamp(root.distanceTo(target) / (a + b) * 1.01, 1, 1.22);
+        Ik.Reach r = Ik.solve(root, target, a * k, b * k, pole, 0.15);
+        // (from out ahead of him and down: its other end, up behind him, is where no arm goes)
+        Vector3f rest = c.transformDirection(new Vector3f(side * 0.5F, -0.7F, 0.5F)).normalize(), front = c.transformDirection(new Vector3f(0, 0.5F, 0.7F)).normalize();
+        Vector3f u = r.joint().subtract(root).toVector3f().normalize(), l = r.end().subtract(r.joint()).toVector3f().normalize();
+        new org.joml.Quaternionf().rotationTo(rest, u).transform(front);
+        out.add(new Placed(up, bone(w, root, r.joint(), new Vec3(front), a)));
+        new org.joml.Quaternionf().rotationTo(u, l).transform(front);
+        out.add(new Placed(low, bone(w, r.joint(), r.end(), new Vec3(front), b)));
     }
 
     static String name(P p) { return p.skin; }
@@ -201,8 +218,14 @@ public final class Band {
             hR = tf(g, -0.4, 0.6 + b.strum, 2.3);
             hL = tf(g, b.fret, -1.2, 0.2);
         }
-        limb(out, w, r.armR, r.foreR, sR, hR, UPPER, LOWER, sR.add(tf(c, -9, 1, -7).subtract(tf(c, 0, 10, 0))), -1);
-        limb(out, w, r.armL, r.foreL, sL, hL, UPPER, LOWER, sL.add(tf(c, 9, 1, -6).subtract(tf(c, 0, 10, 0))), -1);
+        Vec3 eR = sR.add(tf(c, -9, 1, -7).subtract(tf(c, 0, 10, 0))), eL = sL.add(tf(c, 9, 1, -6).subtract(tf(c, 0, 10, 0)));
+        if (p == null) {
+            loose(out, w, c, r.armR, r.foreR, sR, hR, UPPER, LOWER, eR, -1);
+            loose(out, w, c, r.armL, r.foreL, sL, hL, UPPER, LOWER, eL, 1);
+        } else {
+            limb(out, w, r.armR, r.foreR, sR, hR, UPPER, LOWER, eR, -1);
+            limb(out, w, r.armL, r.foreL, sL, hL, UPPER, LOWER, eL, -1);
+        }
         Vec3 jR = tf(c, -2, 0, 0), jL = tf(c, 2, 0, 0);
         limb(out, w, r.thighR, r.shinR, jR, b.footR, THIGH, SHIN, jR.add(-1.5, -4, 12), 1);
         limb(out, w, r.thighL, r.shinL, jL, b.footL, THIGH, SHIN, jL.add(1.5, -4, 12), 1);
@@ -287,7 +310,8 @@ public final class Band {
         if (i < 0) return reach;
         double next = i + 1 < at.length ? at[i + 1] : at[i] + 2, len = Math.min(next - at[i], 0.7), u = (s - at[i]) / len;
         double side = i % 2 == 0 ? -1 : 1;
-        return u >= 1 ? 0.4 * side * reach * Math.max(0, 1 - (u - 1)) : side * reach * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.min(1, len / 0.3));
+        // (up off the strings and down to them again by the next: never there from one instant to the next)
+        return u >= 1 ? 0.4 * side * reach * Math.max(0, 1 - (u - 1)) * smooth((u - 1) * 4) * smooth((next - s) / 0.15) : side * reach * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.min(1, len / 0.3));
     }
 
     private static double rnd(int i, int k) {
@@ -314,7 +338,7 @@ public final class Band {
     private static double[] jump(double s, int who) {
         for (double j : JUMPS[who]) {
             double u = (s - (j - 0.46)) / 0.46, late = (s - j) / 0.3, before = (s - (j - 0.66)) / 0.2;
-            if (u >= 0 && u < 1) return new double[]{(13 + 3 * rnd((int) j, who)) * 4 * u * (1 - u), 0.5 * Math.sin(Math.PI * u)};
+            if (u >= 0 && u < 1) return new double[]{(13 + 3 * rnd((int) j, who)) * 4 * u * (1 - u), 0.5 * Math.sin(Math.PI * u) + 0.7 * smooth(1 - u * 5)};
             if (late >= 0 && late < 1) return new double[]{0, 0.8 * (late < 0.25 ? smooth(late * 4) : (1 - late) * (1 - late) / 0.5625)};
             if (before >= 0 && before < 1) return new double[]{0, 0.7 * Math.sin(Math.PI / 2 * before)};
         }
@@ -388,18 +412,13 @@ public final class Band {
 
     /** How hard the band is going at it by the song's own shape. */
     static double heat(double s) {
-        if (s < 5.4) return 0.35;
-        if (s < 20.7) return 1;
-        if (s < 36.3) return 0.5;
-        if (s < 47.4) return 0.7;
-        if (s < 69.5) return 1;
-        if (s < 84) return 0.5;
-        if (s < 95) return 0.7;
-        if (s < Beat.SPLIT) return 1;
-        if (s < 124) return 0.15;
-        if (s < 134.4) return 0.6;
-        return 1;
+        double h = 0.35;
+        // (from one to the next in the third of a second before it)
+        for (double[] k : HEATS) { if (s < k[0] - 0.33) break; h = Mth.lerp(smooth((s - k[0]) / 0.33 + 1), h, k[1]); }
+        return h;
     }
+
+    private static final double[][] HEATS = {{5.4, 1}, {20.7, 0.5}, {36.3, 0.7}, {47.4, 1}, {69.5, 0.5}, {84, 0.7}, {95, 1}, {Beat.SPLIT, 0.15}, {124, 0.6}, {134.4, 1}};
 
     /** Before the song: stood in their light, the instrument low, waiting, and the look each of them comes on with. */
     private static B melvin(float t) {
@@ -864,7 +883,7 @@ public final class Band {
 
     /** The few crashes that are events (not the ones he rides through the choruses): 1 as it lands, gone in seven tenths of a second. */
     private static double big(double s) {
-        for (double a : new double[]{10.77, 20.68, 58.11, 68.6, 94.65, 134.4, 152.17, 188.47}) if (s >= a && s < a + 0.7) return Math.pow(1 - (s - a) / 0.7, 2);
+        for (double a : new double[]{10.77, 20.68, 58.11, 68.6, 94.65, 134.4, 152.17, 188.47}) if (s >= a - 0.07 && s < a + 0.7) return s < a ? smooth((s - a) / 0.07 + 1) : Math.pow(1 - (s - a) / 0.7, 2);
         return 0;
     }
 
@@ -924,7 +943,9 @@ public final class Band {
     /** Where someone stands, or will (the lights look for them there before they are on). */
     static Vec3 place(P p, float t) {
         if (p == P.MEX) return KIT.add(0, 0, SEAT * K);
-        return shown(p, t) && t >= switch (p) { case BLIND -> IN_BLIND - 22; case ZERO -> IN_ZERO + 2; default -> 0; } ? feet(p, t) : p == P.MELVIN ? MIC : p == P.BLIND ? GTR : BAS;
+        float from = switch (p) { case BLIND -> IN_BLIND - 22; case ZERO -> IN_ZERO + 2; default -> IN_MELVIN - 34; };
+        Vec3 spot = p == P.MELVIN ? MIC : p == P.BLIND ? GTR : BAS;
+        return shown(p, t) && t >= from ? spot.lerp(feet(p, t), smooth(ramp(t, from, from + 12))) : spot;
     }
 
     /** The strings under the strumming hand. */
@@ -992,7 +1013,7 @@ public final class Band {
         }
     }
 
-    private static double hit(float t, float at, float len) { return t < at || t > at + len ? 0 : Math.pow(1 - (t - at) / len, 2); }
+    private static double hit(float t, float at, float len) { return t < at - 1.4F || t > at + len ? 0 : t < at ? smooth((t - at) / 1.4 + 1) : Math.pow(1 - (t - at) / len, 2); }
 
     private static void cymbal(List<Prop> out, String mesh, Vec3 k, double roll, double pitch) {
         // the kit is turned to the room: its left is the world's right

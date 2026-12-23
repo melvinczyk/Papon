@@ -4,7 +4,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 
 **The feel.** Everyone who ever tried to kill everyone, off work, glad to see each other. The bar scene with Ignis is the model: two characters, a want, a turn, faces that act. The humour comes from **what happens**, never from a line that explains it.
 
-**Who talks.** Voiced: Papon and the bosses Groid World has voices for (all new recordings, dry: no hall). Everyone else: a text bubble and their own sound [T]. Papon speaks in contractions, always.
+**Who talks.** Voiced: Papon and the bosses Groid World has voices for (all new recordings, dry: no hall). Everyone else: the subtitle bar and their own sound [T] (no boxes over heads: the user, 2026-12-22). Papon speaks in contractions, always.
 
 **The Wisps.** Green is melvin0czyk's, purple blindhustler's, red Zerobarbecue117's, blue mysteriousmex21's. Never still, mostly talking to each other. Running gag: **junk** (they think it means hello).
 

@@ -356,10 +356,25 @@ public final class Rope {
         return glad ? switch (who) { case "froglin", "witch", "enderman", "nehemoth", "volt" -> "cheer"; case "creeper" -> ""; default -> who.startsWith("kobold") ? "cheer" : "party"; } : who.equals("creeper") ? "fuse" : "rage";
     }
 
-    /** Somebody who has been waiting longer than he has: a look round at him as he pushes past (their whole body, and what they think of it), at him being carried off again (everybody's favourite bit),
-     *  at the door when his name is called, and at him, going by a second time. */
-    private static Act liner(String name, Vec3 at, float yaw, float t) {
-        SPOTS.putIfAbsent(name, at);
+    private static final java.util.Map<String, float[]> TURNS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * How far it has turned to what it looks at: body, head, nod. The mean of {@link #turned} over the last nine ticks and the next, so nobody is ever facing another way from one tick to
+     * the next (2026-12-22, the user: "smoother animations": what it looked at went round behind it, or it was somewhere else it looked).
+     */
+    private static float[] eased(String name, Vec3 at, float yaw, float t) {
+        float[] o = new float[3];
+        int n = 10, i0 = Mth.floor(t) - n + 1;
+        float f = t - Mth.floor(t);
+        for (int j = 0; j <= n; j++) {
+            float[] r = TURNS.computeIfAbsent(name + '|' + (i0 + j), k -> turned(name, at, yaw, Integer.parseInt(k.substring(k.indexOf('|') + 1))));
+            float w = (j == 0 ? 1 - f : j == n ? f : 1) / n;
+            for (int i = 0; i < 3; i++) o[i] += w * r[i];
+        }
+        return o;
+    }
+
+    private static float[] turned(String name, Vec3 at, float yaw, float t) {
         Vec3 him = OfrendaBlocking.ghost(t).at().add(0, 1, 0);
         double d = him.distanceTo(at);
         int first = passes(name), second = again(name);
@@ -373,6 +388,16 @@ public final class Rope {
         float hy = (float) (Mth.clamp(rest, -60F, 60F) * near);
         double flat = Math.hypot(look.x - at.x, look.z - at.z);
         float hp = (float) (Mth.clamp(-Math.toDegrees(Math.atan2(look.y - at.y - 1.2, flat)), -50, 40) * near);
+        return new float[]{body, hy, hp};
+    }
+
+    /** Somebody who has been waiting longer than he has: a look round at him as he pushes past (their whole body, and what they think of it), at him being carried off again (everybody's favourite bit),
+     *  at the door when his name is called, and at him, going by a second time. */
+    private static Act liner(String name, Vec3 at, float yaw, float t) {
+        SPOTS.putIfAbsent(name, at);
+        int first = passes(name), second = again(name);
+        float[] turn = eased(name, at, yaw, t);
+        float body = turn[0], hy = turn[1], hp = turn[2];
         String act = "";
         float since = 0;
         if (mad(t) || glad(t)) { act = shout(name, glad(t)); since = (mad(t) ? t < BOO2 ? UPROAR : BOO2 : HOORAY) - Math.floorMod(name.hashCode(), 7); }
@@ -460,14 +485,27 @@ public final class Rope {
         Vec3 home = new Vec3(c[0], Y, c[1]);
         double ph = i * 1.7, r = 0.08;
         Vec3 at = home.add(r * Math.sin(t * 0.09 + ph), 0, r * Math.cos(t * 0.07 + ph));
-        Vec3 was = home.add(r * Math.sin((t - 1) * 0.09 + ph), 0, r * Math.cos((t - 1) * 0.07 + ph));
-        float yaw = OfrendaBlocking.yawTo(was, at);
+        // shifting from foot to foot, looking about; and at him, for as long as there is anything to look at (turning to it, and back)
         String name = (c[2] > 0 ? "kobold" : "spider") + i;
         SPOTS.putIfAbsent(name, home);
         Act a = liner(name, home, 90F, t);
-        // still, and at him, for as long as there is anything to look at
-        if (!a.anim().isEmpty()) return a;
-        return new Act(at, yaw, a.headYaw(), a.headPitch(), on(t), "walk", 0F, (float) Math.max(0.03, at.distanceTo(was)), 0F, 0F, 1F, 0F);
+        float yaw = 90F + (float) (38 * Math.sin(t * 0.031 + ph) + 14 * Math.sin(t * 0.083 + 2 * ph)), k = 0;
+        for (int j = 0; j < 8; j++) k += excited(name, t - j) / 8;
+        k = k * k * (3 - 2 * k);
+        yaw = Mth.rotLerp(k, yaw, a.yaw());
+        at = at.lerp(a.at(), k);
+        return a.anim().isEmpty() ? new Act(at, yaw, a.headYaw(), a.headPitch(), on(t), "walk", 0F, 0.03F, 0F, 0F, 1F, 0F)
+                : new Act(new Vec3(at.x, a.at().y, at.z), yaw, a.headYaw(), a.headPitch(), a.shown(), a.anim(), a.since(), 0F, 0F, 0F, a.size(), 0F);
+    }
+
+    /** 1 while it is at something ({@link #liner}), easing over the tick it starts or stops in. */
+    private static float excited(String name, float t) {
+        int i = Mth.floor(t);
+        return Mth.lerp(t - i, does(name, i) ? 1F : 0F, does(name, i + 1) ? 1F : 0F);
+    }
+
+    private static boolean does(String who, float t) {
+        return mad(t) || glad(t) || !huffs(who).isEmpty() && (t >= passes(who) && t < passes(who) + 40 || t >= again(who) && t < again(who) + 40) || !laughs(who).isEmpty() && t >= CARRY + 8 && t < DROP + 24;
     }
 
     // ------------------------------------------------------------------ the slimes
@@ -527,13 +565,16 @@ public final class Rope {
     private static Act gull(float t) {
         Vec3 at = gullRaw(t);
         boolean flying = t >= GULL - 30 && t < GULL + 28;
-        Vec3 ahead = gullRaw(t + 1), behind = gullRaw(t - 1);
-        float yaw = flying && ahead.distanceToSqr(behind) > 1e-6 ? OfrendaBlocking.yawTo(behind, ahead) : 180F + (float) (20 * Math.sin(t * 0.05));
+        // (round in a turn at the ticket, not on the spot; and round to the street as it lands)
+        Vec3 ahead = gullRaw(t + 6), behind = gullRaw(t - 6);
+        float sat = 180F + (float) (20 * Math.sin(t * 0.05)), yaw = Mth.rotLerp((float) smooth(ramp(t, GULL + 20, GULL + 32)), flying || t < GULL + 32 ? OfrendaBlocking.yawTo(behind, ahead) : sat, sat);
+        behind = gullRaw(t - 1);
         float k = (float) (flying ? 1 : 1 - smooth(ramp(t, GULL + 28, GULL + 34)));
         // sat: its head down to the ticket and up, pecking; a look at him as he goes by under it
         float pitch = t >= GULL + 32 ? 20F + 22F * (float) Math.max(0, Math.sin(t * 0.6)) : 0F;
         Act a = new Act(at, yaw, 0F, pitch, t >= GULL - 30 && t < END, k > 0.5F ? "fly" : "perch", GULL - 30, (float) (flying ? at.distanceTo(behind) * 0.5 : 0), 0F, 0F, 1F, k);
-        if (t >= GULL_LOOK - 10 && t < ENTER) a = a.head(Mth.wrapDegrees(OfrendaBlocking.yawTo(PERCH, OfrendaBlocking.ghost(t).at()) - yaw) * -1F, 30F);
+        float at4 = (float) OfrendaBlocking.Cam01.window(t, GULL_LOOK - 12, GULL_LOOK - 4, ENTER - 8, ENTER);
+        if (at4 > 0) a = a.head(Mth.wrapDegrees(OfrendaBlocking.yawTo(PERCH, OfrendaBlocking.ghost(t).at()) - yaw) * -at4, Mth.lerp(at4, pitch, 30F));
         return a;
     }
 
@@ -590,7 +631,9 @@ public final class Rope {
         // out facing the street; turned toward him from the double take on; back in, facing the doors
         float toHim = OfrendaBlocking.yawTo(at, him);
         double turned = OfrendaBlocking.Cam01.window(t, DOUBLE + 8, DOUBLE + 16, ENTER - 6, ENTER);
-        float yaw = t >= ENTER - 4 ? Mth.rotLerp((float) smooth(ramp(t, ENTER + 18, ENTER + 26)), 0F, toHim) : Mth.rotLerp((float) turned, 180F, toHim);
+        float out = Mth.rotLerp((float) turned, 180F, toHim), back = Mth.rotLerp((float) smooth(ramp(t, ENTER + 18, ENTER + 26)), 0F, toHim);
+        // (always the same way round: it is half a turn, near enough)
+        float yaw = out + (float) smooth(ramp(t, ENTER - 7, ENTER + 5)) * (Mth.wrapDegrees(back - out - 90F) + 90F);
         boolean shown = t >= OUTSIDE - 6 && t < DOORSHUT + 2;
         String act;
         float since;
@@ -605,7 +648,9 @@ public final class Rope {
         // his head: down the line at the double take (a look, away, and back), on him after
         float look = Mth.wrapDegrees(toHim - yaw);
         double glance = OfrendaBlocking.Cam01.window(t, DOUBLE, DOUBLE + 4, DOUBLE + 7, DOUBLE + 9) + smooth(ramp(t, DOUBLE + 11, DOUBLE + 14));
-        float hy = (float) -Mth.clamp(look * Math.min(1, glance), -70, 70);
+        // (off him while he turns his back on him: he would look over the one shoulder and then, at once, over the other)
+        glance = Math.min(1, glance) * (1 - OfrendaBlocking.Cam01.window(t, ENTER - 14, ENTER - 7, ENTER + 16, ENTER + 24));
+        float hy = (float) -Mth.clamp(look * glance, -70, 70);
         return new Act(at, yaw, hy, -8F, shown, act, since, walk, 0F, 0F, 1F, 0F);
     }
 

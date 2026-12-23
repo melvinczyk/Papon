@@ -4,12 +4,15 @@ import com.groid.cine.fx.Actor;
 import com.groid.papon.boss.BandRole;
 import com.groid.papon.boss.BandState;
 import com.groid.papon.boss.MariachiEntity;
+import com.groid.papon.finale.Puppet;
 import com.groid.papon.finale.Room;
 import com.groid.papon.finale.Rope;
+import com.groid.papon.finale.Show;
 import com.groid.papon.registry.ModEntities;
 import com.groid.papon.vehicle.CaravanEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +26,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -40,8 +45,6 @@ public final class LineCast {
     @Nullable private static CaravanEntity skyline;
     @Nullable private static Object castIn;
     private static float last;
-    /** Ignis is Cataclysm's own (his rig's picture is there). */
-    private static boolean rigged;
 
     static void cast() {
         Level level = Minecraft.getInstance().level;
@@ -59,7 +62,6 @@ public final class LineCast {
             CAST.put(w.name(), e);
             com.groid.papon.PaponMod.LOG.info("[finale] cast {} as {} ({} x {})", w.name(), EntityType.getKey(e.getType()), e.getBbWidth(), e.getBbHeight());
         }
-        rigged = CAST.get("ignis") != null && EntityType.getKey(CAST.get("ignis").getType()).getNamespace().equals("cataclysm");
         skyline = ModEntities.CARAVAN.get().create(level);
         if (skyline != null) skyline.setSkyline(true);
     }
@@ -92,59 +94,79 @@ public final class LineCast {
         cast();
         int ticks = (int) Math.min(3, Math.max(0, Math.floor(time) - Math.floor(last)));
         last = time;
-        if (skyline != null && time >= com.groid.papon.finale.Ofrenda.COAST) {
-            Actor.draw(skyline, Rope.SKYLINE, 0F, 1F, time, Actor.light(Rope.SKYLINE.add(0, 1, 0)), 0F, pose, buffers, cam, null);
-        }
-        for (Rope.Prop p : Rope.props(time)) {
-            lit(p.mesh().equals("banner") ? null : p.at(), time, buffers);
-            OfrendaScript.drawProp(pose, buffers, cam, p.mesh(), p.at(), p.yaw(), p.pitch(), p.roll(), p.scale(), Actor.light(p.at().add(0, 0.5, 0)));
-        }
+        List<Puppet.Drawn> puppets = PuppetRenderer.shown(time);
+        java.util.Set<String> posed = new java.util.HashSet<>();
+        for (Puppet.Drawn d : puppets) posed.add(d.who());
+        // everybody's light first (each has a texel of the light map: FinaleLight), then everybody
+        FinaleLight.people(time);
+        List<Rope.Prop> props = Rope.props(time);
+        int[] by = new int[props.size()];
+        for (int i = 0; i < by.length; i++) { Vec3 at = props.get(i).at(); by[i] = props.get(i).mesh().equals("banner") ? LightTexture.FULL_BRIGHT : FinaleLight.light(at, at.add(0, 0.5, 0), true); }
+        List<Shown> shown = new ArrayList<>();
         for (Rope.Who w : Rope.CAST) {
             Entity e = CAST.get(w.name());
+            // posed by the show itself (the four, Ignis, Orion, Helvar... and the horn section): never the mob as well. (2026-12-22, the user: "all the bosses have their real mob inside of them
+            // with their AI": only Ignis was left out here, the preview leaves out all of them)
+            if (e == null || posed.contains(w.name())) continue;
             Rope.Act a = w.act(time);
-            if (e == null || !a.shown()) continue;
-            // at the bar he is our own rig, posed by the show (finale/Show.ignisBone); without Cataclysm his stand-in is all there is
-            if (w.name().equals("ignis") && rigged && com.groid.papon.finale.Show.ignisRig(time)) continue;
-            // the horn section is ours too (finale/Horns)
-            if (a.anim().equals("horn")) continue;
-            lit(com.groid.papon.finale.Show.own(w.name(), time) ? null : a.at(), time, buffers);
+            if (!a.shown() || a.anim().equals("horn")) continue;
+            shown.add(new Shown(w, e, a, Show.own(w.name(), time) ? LightTexture.FULL_BRIGHT : FinaleLight.light(a.at(), Room.litFrom(a.at()), true)));
+        }
+        int parked = FinaleLight.light(Rope.SKYLINE, Rope.SKYLINE.add(0, 1, 0), true);
+        buffers.endBatch();
+        FinaleLight.lit();
+        if (skyline != null && time >= com.groid.papon.finale.Ofrenda.COAST) Actor.draw(skyline, Rope.SKYLINE, 0F, 1F, time, parked, 0F, pose, buffers, cam, null);
+        for (int i = 0; i < by.length; i++) {
+            Rope.Prop p = props.get(i);
+            OfrendaScript.drawProp(pose, buffers, cam, p.mesh(), p.at(), p.yaw(), p.pitch(), p.roll(), p.scale(), by[i]);
+        }
+        for (Shown s : shown) {
+            Entity e = s.e;
+            Rope.Who w = s.w;
+            Rope.Act a = s.a;
             boolean pack = pack(e);
             String clip = a.anim().isEmpty() ? "idle" : a.anim();
             float into = Math.max(0, time - a.since());
             if (pack) {
                 MobActs.act(e, w.id(), clip, clip + a.since());
-                for (int i = 0; i < ticks; i++) { MobActs.tick(e); MobActs.hold(e, w.id(), clip, (int) into); }
+                for (int i = 0; i < ticks; i++) { live(e); MobActs.hold(e, w.id(), clip, (int) into); }
             }
-            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, Actor.light(Room.litFrom(a.at())), a.pitch(), pose, pack ? MobActs.bent(buffers, e, w.id(), clip, into) : buffers, cam, x -> act(x, w, a, time, ticks));
+            Actor.draw(e, a.at(), a.yaw(), w.scale() * a.size(), time, s.light, a.pitch(), pose, pack ? MobActs.bent(buffers, e, w.id(), clip, into) : buffers, cam, x -> act(x, w, a, time, ticks));
             if (pack) MobActs.straighten(e);
         }
-        lit(null, time, buffers);
-        PuppetRenderer.draw(time, pose, buffers, cam);
+        PuppetRenderer.draw(puppets, pose, buffers, cam);
+        buffers.endBatch();
+        FinaleLight.unlit();
+    }
+
+    private record Shown(Rope.Who w, Entity e, Rope.Act a, int light) {}
+
+    /** One of the copies is living a tick: whatever its mod would do to the world by it (a sound, another mob, a boss's bar) is stopped (client/FinaleEvents). */
+    static boolean living;
+
+    private static void live(Entity e) {
+        living = true;
+        try {
+            MobActs.tick(e);
+        } finally {
+            living = false;
+        }
+        if (EntityType.getKey(e.getType()).getNamespace().equals("roaring")) unbar(e);
+    }
+
+    /** The Roaring Knight's own bar, which its mod puts up for any knight that lives. */
+    private static void unbar(Entity e) {
+        try {
+            Class.forName("net.mcreator.roaring.client.boss.RoaringKnightBossBar").getMethod("remove", java.util.UUID.class).invoke(null, e.getUUID());
+        } catch (Throwable x) {
+            if (FAILED.add("bar")) com.groid.papon.PaponMod.LOG.warn("[finale] the knight's bar stays: {}", x.toString());
+        }
     }
 
     /** One of the pack's (or vanilla's) mobs, that lives and acts by {@link MobActs}: not ours, and not one acted here through its mod's fields. */
     private static boolean pack(Entity e) {
         String id = EntityType.getKey(e.getType()).toString();
         return !id.startsWith("papon:") && !(e instanceof Slime) && !id.equals("alexsmobs:seagull");
-    }
-
-    private static final float[] PLAIN = {1, 1, 1};
-    private static float[] tone = PLAIN;
-
-    /** The show's light on what is drawn next at {@code at} (null: none), over its ordinary light: the shader's colour, changed between batches. */
-    private static void lit(@Nullable Vec3 at, float time, MultiBufferSource.BufferSource buffers) {
-        float[] c = PLAIN;
-        if (at != null && (time >= com.groid.papon.finale.Ofrenda.WISPS || at.z < com.groid.papon.finale.FinaleSet.VENUE_Z0)) {
-            Vec3 chest = at.add(0, 1, 0);
-            float[] l = com.groid.papon.finale.Show.light(chest, time), g = com.groid.papon.finale.Show.glow(chest, time);
-            c = new float[3];
-            // in steps of a 32nd: neighbours under one lamp share a batch
-            for (int i = 0; i < 3; i++) c[i] = Math.round(net.minecraft.util.Mth.clamp(l[i] + g[i], 0.03F, at.z < com.groid.papon.finale.FinaleSet.VENUE_Z0 ? 3F : 1.3F) * 32) / 32F;
-        }
-        if (java.util.Arrays.equals(c, tone)) return;
-        buffers.endBatch();
-        tone = c;
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(c[0], c[1], c[2], 1F);
     }
 
     /** Its head, legs and act for this frame. */

@@ -93,13 +93,6 @@ public final class Bosses {
         };
     }
 
-    /** Over the head of one of these, for a bubble (null: not one of them). */
-    static Vec3 top(String who, float t) {
-        if (who.equals("ignis")) return Show.ignisHead(t).add(0, 0.7, 0);
-        if (Rigs.ACTING.contains(who)) return Rigs.top(who, t);
-        return rig(who) ? bone(who, "head", t, 0, 0, 0).add(0, who.equals("helvar") ? 0.75 : 0.95, 0) : null;
-    }
-
     /** Words in his jaw: {@code at} the line's start, {@code len} its length. */
     private static double talk(float t, int at, int len) {
         if (t < at || t >= at + len) return 0;

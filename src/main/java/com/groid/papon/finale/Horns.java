@@ -40,17 +40,17 @@ public final class Horns {
 
     /** The horn on his lips: up half a second before a line of the record's, down once it is over. */
     private static double up(float t) {
-        if (t >= LASTHIT - 8) return smooth(ramp(t, LASTHIT - 8, LASTHIT)) * (1 - smooth(ramp(t, LASTHIT + 34, LASTHIT + 46)));
-        if (!Show.playing(t)) return 0;
-        double s = Show.sec(t), k = 0;
+        double last = win(t, LASTHIT - 8, LASTHIT, LASTHIT + 34, LASTHIT + 46);
+        if (!Show.playing(t)) return last;
+        double s = Show.sec(t), k = last;
         for (double[] l : Beat.LINES) k = Math.max(k, win(s, l[0] - 0.5, l[0] - 0.12, l[1] + 0.15, l[1] + 0.55));
         return k;
     }
 
     /** How hard he blows, 0..1. */
     private static float blow(float t) {
-        if (t >= LASTHIT) return (float) (1 - ramp(t, LASTHIT + 24, LASTHIT + 34));
-        return Show.playing(t) ? Mth.clamp(Beat.horns(Show.sec(t)) * 1.6F, 0, 1) : 0;
+        float last = (float) win(t, LASTHIT - 3, LASTHIT, LASTHIT + 24, LASTHIT + 34);
+        return t < LASTHIT && Show.playing(t) ? Math.max(last, Mth.clamp(Beat.horns(Show.sec(t)) * 1.6F, 0, 1)) : last;
     }
 
     /** The slide (0 in .. 1 out): a place for every note, there in a twelfth of a second. */

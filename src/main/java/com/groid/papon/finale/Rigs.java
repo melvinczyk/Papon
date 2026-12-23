@@ -64,9 +64,11 @@ public final class Rigs {
     /** What hangs follows late and swings past: {@code f} as it was over the last second, on a spring of {@code hz}. */
     private static double late(Function<Float, Double> f, float t, double hz) {
         double sum = 0, all = 0;
-        for (int j = 0; j < 14; j++) {
-            double s = j * 1.5 / 20, h = Math.exp(-4.5 * hz * s) * Math.sin(2 * Math.PI * hz * s + 0.25);
-            sum += h * f.apply((float) (t - j * 1.5)); all += h;
+        // (asked at the same moments whatever t is, each coming in from nothing: what changes all at once is not felt all at once)
+        float last = (float) (Math.floor(t / 1.5) * 1.5);
+        for (int j = 0; j < 15; j++) {
+            double at = last - j * 1.5, s = (t - at) / 20, h = Math.exp(-4.5 * hz * s) * Math.sin(2 * Math.PI * hz * s + 0.25) * Math.min(1, (t - at) / 1.5 + 1e-4);
+            sum += h * f.apply((float) at); all += h;
         }
         return sum / all;
     }
@@ -96,7 +98,17 @@ public final class Rigs {
         double in = t - a.since();
         float since = a.since();
         // along a path (Room.along) every moment says it has just begun: since when it really is
-        if (in < 0.01 || since <= 0) for (int j = 1; j <= BLEND; j++) { if (!w.act(t - j).anim().equals(a.anim())) { since = t - j + 1; in = j - 1; break; } if (j == (int) BLEND) { since = -1; in = 200; } }
+        if (in < 0.01 || since <= 0) {
+            since = -1;
+            // (to the moment, not the tick: a blend that starts over between two ticks goes by twenty steps a second)
+            for (int j = 0, m = Mth.floor(t); j <= BLEND; j++) if (!w.act(m - j).anim().equals(a.anim())) {
+                float lo = m - j, hi = Math.min(t, m - j + 1);
+                for (int n = 0; n < 5; n++) { float mid = (lo + hi) / 2; if (w.act(mid).anim().equals(a.anim())) hi = mid; else lo = mid; }
+                since = hi;
+                break;
+            }
+            in = since < 0 ? 200 : t - since;
+        }
         if (in >= 0 && in < BLEND && since > 0) {
             Act b = w.act(since - 0.05F);
             if (b.anim().equals(a.anim())) b = w.act(since - 1);
@@ -407,7 +419,7 @@ public final class Rigs {
 
     static final List<String> ACTING = List.of("orion", "enforcer", "hydra", "naga", "chariot");
 
-    /** Somebody of the cast's, the last one kept: hands, mouths and bubbles ask for him again. */
+    /** Somebody of the cast's, the last one kept: hands and mouths ask for him again. */
     static Posed posed(String who, float t) {
         synchronized (LAST) { Posed l = LAST.get(who); if (l != null && l.t == t) return l; }
         Posed p = posed(Rope.who(who), bout(), t);
@@ -416,16 +428,21 @@ public final class Rigs {
     }
 
     /** How fast he goes, over the last six ticks: he starts and stops walking in a step, not in a tick. */
-    private static double pace(Who w, float t) { double v = 0; for (int i = 0; i < 6; i++) v += w.act(t - i).walk(); return v / 6; }
+    private static double pace(Who w, float t) {
+        int m = Mth.floor(t);
+        double f = t - m, v = 0;
+        for (int i = 0; i <= 6; i++) v += w.act(m - i + (i == 0 ? (float) f : 0)).walk() * (i == 0 ? f : i == 6 ? 1 - f : 1);
+        return v / 6;
+    }
 
     /** Which way he faces, {his yaw, his head's against it}: he comes round over eight ticks, never all at once (a change of place starts afresh). */
     private static float[] facing(Who w, float t) {
         Act a = w.act(t), was = a;
         double yaw = 0, head = 0, all = 0;
-        for (int i = 0; i <= 8; i++) {
-            Act b = i == 0 ? a : w.act(t - i);
+        for (int i = 0, m = Mth.floor(t); i <= 8; i++) {
+            Act b = w.act(m - i);
             if (!b.shown() || b.at().distanceTo(was.at()) > 1) break;
-            double k = 1 - Math.abs(i - 3.5) / 5;
+            double k = Math.max(1e-6, 1 - Math.abs(t - m + i - 4) / 4);
             yaw += k * Mth.wrapDegrees(b.yaw() - a.yaw()); head += k * b.headYaw(); all += k;
             was = b;
         }
@@ -487,18 +504,6 @@ public final class Rigs {
     static Vec3 hand(String who, float t, boolean right) {
         Man m = who.equals("orion") ? ORION : ENFORCER;
         return posed(who, t).world(m.fore[right ? 0 : 1], m.palm.x, m.palm.y + 1, m.palm.z - 1);
-    }
-
-    /** Over somebody's head, for a bubble. */
-    static Vec3 top(String who, float t) {
-        Posed p = posed(who, t);
-        return switch (who) {
-            case "orion" -> p.world("head", 0, -16, 0).add(0, 0.45, 0);
-            case "enforcer" -> p.world("head", 0, -9, 0).add(0, 0.5, 0);
-            case "hydra" -> p.world("head2", 0, -40, 0).add(0, 0.4, 0);
-            case "naga" -> p.world("head", 0, -8, 0).add(0, 0.5, 0);
-            default -> p.world("body", 0, -30, 0).add(0, 0.5, 0);
-        };
     }
 
     // ------------------------------------------------------------------ the arm wrestle

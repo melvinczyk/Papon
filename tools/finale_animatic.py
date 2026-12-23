@@ -137,7 +137,7 @@ class Heard(Frames):
 
     def __init__(self, tl):
         super().__init__(tl, 'heard')
-        self.base = {k: self.base[k] for k in ('night', 'duck', 'beds', 'ghost', 'van', 'road', 'mourners') if k in self.base}
+        self.base = {k: self.base[k] for k in ('night', 'duck', 'bed', 'beds', 'ghost', 'van', 'road', 'mourners') if k in self.base}
 
     def __getitem__(self, i):
         j = self.find(i)
@@ -1171,52 +1171,6 @@ class Scene:
         except OSError:
             self.font = self.small = self.card = ImageFont.load_default()
 
-    def bubbles(self, img, fr):
-        """Act IV's text bubbles, as finale/client/FinaleBubbles draws them: over whoever says them, kept inside the picture."""
-        W, H = img.size
-        eye, look = np.array(fr['eye'], float), np.array(fr['aim'], float)
-        f = look - eye
-        f /= np.linalg.norm(f)
-        rt = np.array([-f[2], 0, f[0]])
-        rt /= np.linalg.norm(rt)
-        up, tan = np.cross(rt, f), math.tan(math.radians(fr['fov'] / 2))
-        lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
-        ld = ImageDraw.Draw(lay)
-        for q in fr['bubbles']:
-            v = np.array(q['at'], float) - eye
-            z = v @ f
-            if z < 0.05:
-                continue
-            px, py = v @ rt / (z * tan * W / H), v @ up / (z * tan)
-            if abs(px) > 1.15 or py < -1.1 or py > 1.7:
-                continue
-            size, al, tag = H / (27 if q['tag'] else 24) * q['pop'], q['alpha'], q['tag']
-            font = self.bubble_font(max(6, int(size)))
-            rows = ['']
-            for w in self.lang.get(q['key'], q['key']).split(' '):
-                if rows[-1] and not tag and wide(font, rows[-1] + ' ' + w) > W * 0.34:
-                    rows.append('')
-                rows[-1] = (rows[-1] + ' ' + w).strip()
-            gap, pad, tail = size * 10 / 9, size * (2 if tag else 5) / 9, 0 if tag else size * 5 / 9
-            bw, bh = max(wide(font, x) for x in rows) + 2 * pad, len(rows) * gap + 2 * pad
-            x, y, m = (px + 1) / 2 * W, (1 - py) / 2 * H, H * 0.03
-            left, top = max(m, min(W - m - bw, x - bw / 2)), max(H * 0.11, min(H * 0.86 - bh, y - bh - tail))
-            col = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in q['colors']]
-            if not tag:
-                tx, u = max(left + 6 * size / 9, min(left + bw - 6 * size / 9, x)), size / 9
-                ld.polygon([(tx - 4 * u, top + bh), (tx + 4 * u, top + bh), (tx, top + bh + 5 * u)], fill=col[0] + (int(255 * al),))
-                ld.rounded_rectangle((left - u, top - u, left + bw + u, top + bh + u), radius=2 * u, fill=col[0] + (int(255 * al),))
-            ld.rectangle((left, top, left + bw, top + bh), fill=col[1] + (int(al * (110 if tag else 238)),))
-            for i, x in enumerate(rows):
-                ld.text((left + bw / 2, top + pad + gap * (i + 0.5)), x, fill=col[2] + (int(255 * al),), font=font, anchor='mm')
-        return Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
-
-    def bubble_font(self, px):
-        fonts = self.__dict__.setdefault('_bubble_fonts', {})
-        if px not in fonts:
-            fonts[px] = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', px)
-        return fonts[px]
-
     def said(self, d, who, text, rgb):
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
         W, H, rows = self.W, self.H, [who]
@@ -1655,8 +1609,6 @@ class Scene:
             ld.text((x, y - H // 11 - H // 60), part, font=sm, fill=(255, 196, 60, int(255 * al)), anchor='ls')
             img = Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
             d = ImageDraw.Draw(img)
-        if fr.get('bubbles'):
-            img = self.bubbles(img, fr)
         if fr.get('white'):                   # the Harbinger's flash
             img = Image.blend(img, Image.new('RGB', img.size, (255, 255, 255)), min(1, fr['white']))
         if fr.get('logo', 0) > 0.004:         # OfrendaScript.logo: the pack's title over the still picture, the picture darker behind it
@@ -1680,7 +1632,7 @@ class Scene:
                 font = font.font_variant(size=int(font.size * W * 0.9 / wide(font, text)))
             d.text((W / 2, H / 2), text, fill=(v, v, v), font=font, anchor='mm')
         # one line at a time: the next one takes the last one's place (CineHud.say)
-        last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) if ln['at'] <= t), default=-1)
+        last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) + list(self.tl.get('texts', ())) if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 self.said(d, 'Papon: ', self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'), (255, 196, 60))
@@ -1691,6 +1643,10 @@ class Scene:
                 text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
                 c = ln['color']
                 self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
+        for ln in self.tl.get('texts', ()):   # the ones with no voice (finale/Texts)
+            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
+                c = ln['color']
+                self.said(d, ln['name'] + ': ', self.lang.get(ln['key'], ln['key']), ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)
         if self.clean:
             return img
@@ -2139,7 +2095,7 @@ def audio(tl, t0, t1, out):
         return np.add(f['mourners'][who]['at'], [0, 0.7, 0])
 
     c = tl['cues']
-    loop(papon_sound('finale/night'), lambda t: 0.6 * frame(t)['night'] * frame(t)['duck'])
+    loop(papon_sound('finale/night'), lambda t: 0.6 * frame(t)['night'] * frame(t)['bed'])
     off = lambda t: 1 - np.clip((t - c['fade_out'] + 20) / 66, 0, 1)  # noqa: E731
     road = c.get('road', 1e9)
     loop(papon_sound('caravan/drive'), lambda t: 0.5 * np.clip((t - c['drive']) / 6, 0, 1) * off(t) * (1 - np.clip((t - road + 6) / 10, 0, 1)))

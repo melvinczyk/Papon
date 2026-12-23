@@ -98,16 +98,20 @@ public final class Beat {
     public static float pulse(double s) {
         double u = count(s);
         u -= Math.floor(u);
-        return (float) ((1 - u) * (1 - u));
+        return (float) Math.max((1 - u) * (1 - u), rise((u - 0.88) / 0.12));
     }
 
-    /** A hit's ring: 1 as it lands, gone in {@code len} seconds. */
+    /** A hit's ring: 1 as it lands, gone in {@code len} seconds; up to it in the {@link #WIND} before (nobody is somewhere else from one instant to the next). */
     public static float ring(double[] at, double s, double len) {
         int i = last(at, s);
-        if (i < 0) return 0;
-        double u = (s - at[i]) / len;
-        return u >= 1 ? 0 : (float) ((1 - u) * (1 - u));
+        double u = i < 0 ? 1 : Math.min(1, (s - at[i]) / len), up = i + 1 < at.length ? rise((s - at[i + 1]) / WIND + 1) : 0;
+        return (float) Math.max((1 - u) * (1 - u), up);
     }
+
+    /** What a hit is wound up in, seconds. */
+    private static final double WIND = 0.07;
+
+    private static double rise(double u) { u = Mth.clamp(u, 0, 1); return u * u * (3 - 2 * u); }
 
     private static float curve(float[] c, double s) {
         double x = Mth.clamp(s * RATE, 0, c.length - 1.001);

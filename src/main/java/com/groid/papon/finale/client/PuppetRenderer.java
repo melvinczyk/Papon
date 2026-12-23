@@ -4,6 +4,7 @@ import com.groid.papon.finale.Puppet;
 import com.groid.papon.finale.Show;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,8 +29,17 @@ final class PuppetRenderer {
 
     private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
 
-    static void draw(float time, PoseStack pose, MultiBufferSource buffers, Vec3 cam) {
-        for (Puppet.Drawn d : Show.puppets(time)) {
+    private static final Map<String, Boolean> THERE = new HashMap<>();
+
+    /** The puppets of a time that can be drawn: a boss's picture is its own mod's, and without the mod its stand-in plays the part (LineCast). */
+    static List<Puppet.Drawn> shown(float time) {
+        List<Puppet.Drawn> out = new ArrayList<>(Show.puppets(time));
+        out.removeIf(d -> !d.parts().isEmpty() && !THERE.computeIfAbsent(d.parts().get(0).part().texture(), k -> Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(k)).isPresent()));
+        return out;
+    }
+
+    static void draw(List<Puppet.Drawn> puppets, PoseStack pose, MultiBufferSource buffers, Vec3 cam) {
+        for (Puppet.Drawn d : puppets) {
             pose.pushPose();
             pose.translate(d.at().x - cam.x, d.at().y - cam.y, d.at().z - cam.z);
             boolean see = d.alpha() < 0.999F;

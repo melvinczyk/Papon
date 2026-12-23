@@ -148,7 +148,7 @@ public final class Room {
             // pushed over to him; in his hand from when it is round it; put down empty
             Vec3 slid = new Vec3(Mth.lerp(over, 4.1, 5.45), Y + BIG_UP, Mth.lerp(over, 573.75, 573.85));
             double held = smooth(ramp(t, SLIDE + 24, SLIDE + 32)) * (1 - smooth(ramp(t, SLIDE + 76, SLIDE + 82))), tip = OfrendaBlocking.Cam01.window(t, SLIDE + 40, SLIDE + 48, SLIDE + 64, SLIDE + 72);
-            prop(out, "tankard", held > 0 ? slid.lerp(Rigs.hand("orion", t, true).add(-0.05, -0.2, 0), held) : slid, 200 - 110 * held, 0, 62 * tip, 1.3);
+            prop(out, "tankard", held > 0 ? slid.lerp(Rigs.hand("orion", t, true).add(-0.05, -0.2, 0), held) : slid, 200 - 110 * held, 62 * tip, 0, 1.3);
         }
         if (t >= GUARD4 - 4 && t < WRESTLE4 - 2) prop(out, "tankard", new Vec3(3.95, Y + BIG_UP, 574.4), 200, 0, 0, 1.3);
         coats(t, out);
@@ -255,7 +255,7 @@ public final class Room {
     private static Act warder(float t, Act else_) {
         if (t < cut(GUARD4 - 2) || t >= cut(PUNCH4 - 2)) return else_;
         double up = smooth(ramp(t, GUARD4 + 28, GUARD4 + 36));
-        Vec3 at = behind(walked(t), 180F, Mth.lerp(up, 2.1, 1.5));
+        Vec3 at = behind(walked(t), 180F, Mth.lerp(up, 2.7, 2.0));
         float yaw = 180F - 14F * (float) up;
         return t < GUARD4 + 34 ? new Act(at, yaw, 0F, 0F, true, "march", GUARD4 - 2, 0.12F, 0F, 0F, 1F, 0F) : Act.still(at, yaw, true).doing("chop", AXE1 - 12);
     }
@@ -568,23 +568,32 @@ public final class Room {
     /** The hall's doors, from inside. */
     private static final Vec3 DOORS = f(13.6, 566.4).add(0, 1.2, 0);
 
+    private static final java.util.Map<Integer, Vec3> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** What the room looks at: the mic stand on the stage, him when he is near; the stage from the introductions on. */
-    private static Vec3 focus(Vec3 at, float t, double reach) {
+    private static Vec3 focus(Vec3 at, int t, double reach) {
         if (t >= BOOM + 6 && t < SLIME_IN + 8) return DOORS;
-        if (t >= BACK4 && t < UP4) return Ghosts.mid(Ghosts.G.FAST, t);
-        if (t >= ROOM && t < WISPS || t >= WIDE4 + 60) return MIC.add(0, 1.4, 0);
-        Vec3 him = OfrendaBlocking.ghost(t).at().add(0, 1.2, 0);
+        if (t >= ROOM && t < WISPS || t >= WIDE4 + 60 && !(t >= BACK4 && t < UP4)) return MIC.add(0, 1.4, 0);
+        // (six hundred of them ask, about the same few ticks)
+        Vec3 him = SEEN.computeIfAbsent(t, k -> k >= BACK4 && k < UP4 ? Ghosts.mid(Ghosts.G.FAST, k) : OfrendaBlocking.ghost(k).at().add(0, 1.2, 0));
+        if (t >= BACK4 && t < UP4) return him;
         if (t >= WIDE4) return him;
         return him.distanceTo(at) < reach ? him : null;
     }
 
+    /** Its head round to that, over nine ticks when it is suddenly something else (or behind its other shoulder): the mean of where it would have looked in them. */
     private static Act look(Act a, float t, double reach) {
-        Vec3 to = focus(a.at(), t, reach);
-        if (to == null) return a;
-        float toward = Mth.wrapDegrees(OfrendaBlocking.yawTo(a.at(), to) - a.yaw());
-        double flat = Math.hypot(to.x - a.at().x, to.z - a.at().z);
-        float pitch = (float) Mth.clamp(-Math.toDegrees(Math.atan2(to.y - a.at().y - 1.4, flat)), -40, 40);
-        return a.head(-Mth.clamp(toward, -70F, 70F), pitch);
+        int n = 9, i0 = Mth.floor(t) - n + 1;
+        float f = t - Mth.floor(t), yaw = 0, pitch = 0;
+        for (int j = 0; j <= n; j++) {
+            Vec3 to = focus(a.at(), i0 + j, reach);
+            if (to == null) continue;
+            float w = (j == 0 ? 1 - f : j == n ? f : 1) / n, toward = Mth.wrapDegrees(OfrendaBlocking.yawTo(a.at(), to) - a.yaw());
+            double flat = Math.hypot(to.x - a.at().x, to.z - a.at().z);
+            yaw -= w * Mth.clamp(toward, -70F, 70F);
+            pitch += w * (float) Mth.clamp(-Math.toDegrees(Math.atan2(to.y - a.at().y - 1.4, flat)), -40, 40);
+        }
+        return a.head(yaw, pitch);
     }
 
     private static Act lean(Act a, float pitch, float roll) {
@@ -841,9 +850,9 @@ public final class Room {
         add("maledictus", "cataclysm:maledictus", "minecraft:stray", fit("cataclysm:maledictus", 2.7), 0.6, 0.6, 2.6, t -> prisoner(t, by(t, pit, bar, dinner, floor, tells, asks, new S(THINKS4, asks, "waits"),
                 new S(ATBAR4 - 2, HIS_DRINK, 180, "atbar").since(AXE4 - 28), new S(DAP - 2, pit, ""), new S(SONG, pit, "headbang"))));
         // ---- who was his guard in there, and has not been told: a step behind him, and his axe comes down in front of him
-        S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, behind(AT_DANCE, 90, 1.5), 76, "chop").since(AXE3 - 12), asked = new S(UNPAID - 5, f(14.4, 584.6), 48, "chop").since(AXE3 - 12);
-        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 5.0), 0.9, 0.7, 2.7, t -> warder(t, by(t, post, new S(PUNCH4 - 2, behind(AT_DINNER, -90, 1.5), -104, "chop").since(AXE2 - 12), stands, asked, new S(THINKS4, asked, "thinks"),
-                new S(ATBAR4 - 2, behind(HIS_DRINK, 180, 1.35), 166, "chop").since(AXE4 - 12), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard"))));
+        S post = new S(SHUT, f(25.0, 593.9), 0, "guard"), stands = new S(FLOOR4 - 2, behind(AT_DANCE, 90, 2.0), 76, "chop").since(AXE3 - 12), asked = new S(UNPAID - 5, f(14.4, 584.6), 48, "chop").since(AXE3 - 12);
+        add("aptrgangr", "cataclysm:aptrgangr", "minecraft:iron_golem", fit("cataclysm:aptrgangr", 6.2), 0.9, 0.7, 3.3, t -> warder(t, by(t, post, new S(PUNCH4 - 2, behind(AT_DINNER, -90, 2.0), -104, "chop").since(AXE2 - 12), stands, asked, new S(THINKS4, asked, "thinks"),
+                new S(ATBAR4 - 2, behind(HIS_DRINK, 180, 1.9), 166, "chop").since(AXE4 - 12), new S(DAP - 2, post, "guard"), new S(BANGER4 - 2, post, "nodding"), new S(HORNS6, post, "guard"))));
         // (somebody he would have liked to dance with)
         for (int i = 0; i < 2; i++) { Vec3 q = f(i == 0 ? 9.3 : 9.2, i == 0 ? 583.2 : 585.9); add("partner" + i, i == 0 ? "enemyexpansion:goblin" : "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.2, t -> by(t, new S(SHUT), new S(FLOOR4 - 2, q, -70, "party"), new S(PRISON - 6))); }
         add("sneak", "twilightforest:kobold", "minecraft:piglin", 1F, 0.3, 0.3, 1.1, t -> by(t, new S(SHUT), new S(ATBAR4 - 2, new Vec3(24.8, Y + 0.56, 569.35), 0, "sneakdrink").since(AXE4 - 20), new S(DAP - 2)));

@@ -21,16 +21,16 @@ import static com.groid.papon.finale.Ofrenda.*;
 public final class Wisps {
     private Wisps() {}
 
-    /** In the players' order ({@link Band.P}). {@code rgb}: its light; {@code rim}, {@code fill}: its bubble. */
+    /** In the players' order ({@link Band.P}). {@code rgb}: its light; {@code rim}: its name's in the subtitles. */
     public enum W {
-        GREEN(new float[]{0.45F, 1.0F, 0.55F}, 0x8FFFA0, 0x0A3C1C, 1.72F), PURPLE(new float[]{0.8F, 0.4F, 1.0F}, 0xD08FFF, 0x240A3C, 1.6F),
-        RED(new float[]{1.0F, 0.35F, 0.35F}, 0xFF8F8F, 0x3C0A0A, 1.66F), BLUE(new float[]{0.36F, 0.89F, 0.92F}, 0x8FF0F2, 0x0A2E30, 1.85F);
+        GREEN(new float[]{0.45F, 1.0F, 0.55F}, 0x8FFFA0, 1.72F), PURPLE(new float[]{0.8F, 0.4F, 1.0F}, 0xD08FFF, 1.6F),
+        RED(new float[]{1.0F, 0.35F, 0.35F}, 0xFF8F8F, 1.66F), BLUE(new float[]{0.36F, 0.89F, 0.92F}, 0x8FF0F2, 1.85F);
 
         public final float[] rgb;
-        public final int rim, fill;
+        public final int rim;
         public final float pitch;
 
-        W(float[] rgb, int rim, int fill, float pitch) { this.rgb = rgb; this.rim = rim; this.fill = fill; this.pitch = pitch; }
+        W(float[] rgb, int rim, float pitch) { this.rgb = rgb; this.rim = rim; this.pitch = pitch; }
 
         public Band.P player() { return Band.P.values()[ordinal()]; }
     }
@@ -151,7 +151,7 @@ public final class Wisps {
         go(W.PURPLE, SURF, TAP, 10, 10, t -> flamingo(t).add(ahead(t).scale(0.62)).add(0, 0.42, 0), t -> flamingo(t).add(ahead(t).scale(6)), Face.HAPPY);
         emote(W.PURPLE, SURF + 12, E.SPIN);
         // junk to you too
-        still(W.GREEN, JUNKTOO - 2, SQUEEZE - 6, 0, 20, v(14.6, 4.05, 601.8), v(14.0, 3.7, 598), Face.HAPPY);
+        still(W.GREEN, JUNKTOO - 2, SQUEEZE - 6, 14, 20, v(14.6, 4.05, 601.8), v(14.0, 3.7, 598), Face.HAPPY);
         emote(W.GREEN, JUNKTOO + 1, E.TWIRL);
         // the picture: each over their own player
         for (W w : all) {
@@ -232,9 +232,14 @@ public final class Wisps {
     }
 
     public static float yaw(W w, float t) {
-        Vec3 sum = Vec3.ZERO;
-        for (int i = -3; i <= 3; i++) sum = sum.add(dir(w, t + i * 1.5F));
-        return OfrendaBlocking.yawTo(Vec3.ZERO, sum.lengthSqr() < 1e-4 ? dir(w, t) : sum);
+        // the mean of the ways it looks, over a dozen ticks, each on from the last: round it goes, never over
+        int m = Mth.floor(t);
+        float was = OfrendaBlocking.yawTo(Vec3.ZERO, dir(w, m - 6)), sum = was * (1 - (t - m));
+        for (int i = -5; i <= 6; i++) {
+            was += Mth.wrapDegrees(OfrendaBlocking.yawTo(Vec3.ZERO, dir(w, m + i)) - was);
+            sum += was * (i == 6 ? t - m : 1);
+        }
+        return sum / 12;
     }
 
     private static double tri(double u) { return u < 0.5 ? 2 * u : 2 - 2 * u; }
@@ -281,7 +286,7 @@ public final class Wisps {
                 case DROOP -> { rx += 0.45 * ease; y += 1.5 * ease; }
             }
         }
-        boolean talking = Bubbles.talking("wisp:" + w, t), open = !talking || Math.sin(age * 1.9) > -0.2 && Math.sin(age * 0.6) > -0.6;
+        boolean talking = Texts.talking("wisp:" + w, t), open = !talking || Math.sin(age * 1.9) > -0.2 && Math.sin(age * 0.6) > -0.6;
         String show = f == Face.HAPPY ? "happy" : f == Face.SHUT ? "shut" : "open";
         double frx = rx, fry = ry, frz = rz, fy = y, ft = tail;
         Matrix4f root = new Matrix4f().rotateY((float) Math.toRadians(-yaw(w, t))).scale(K / 16F).rotateX((float) Math.PI);

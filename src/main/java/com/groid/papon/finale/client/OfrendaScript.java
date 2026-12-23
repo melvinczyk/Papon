@@ -91,7 +91,14 @@ public final class OfrendaScript {
         chop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PORKCHOP));
     }
 
+    /** The scene's time in this frame (stopped at the picture), -1 when it is not playing. */
+    static float time(float partial) {
+        SceneCtx c = ClientScenes.ctx();
+        return c == null ? -1 : held(c.time(partial));
+    }
+
     private static void uncast() {
+        FinaleLight.end();
         LineCast.uncast();
         StillPicture.drop();
         castIn = null;
@@ -129,9 +136,8 @@ public final class OfrendaScript {
         Vec3 at = OfrendaBlocking.face(t);
         // (2026-12-18, the user: Act II's voices "still sound off": "NO NO NO, it was a JOKE!" was said 22 blocks off, a whisper) on
         // the road the camera is anywhere from his window to a hill away: his lines are the film's dialogue, heard as from the seat
-        boolean road = t >= com.groid.papon.finale.Ofrenda.ROAD;
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, road ? ROAD_VOICE : VOICE, 1.0F, RANDOM,
-                false, 0, road ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, road));
+        if (t < ROAD) heard(id.toString(), SoundSource.VOICE, at, t, VOICE, 1F);
+        else Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, ROAD_VOICE, 1.0F, RANDOM, false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
         CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
@@ -151,18 +157,21 @@ public final class OfrendaScript {
     /** On the road: not by distance, as near as his voice in Act I's close shots. */
     private static final float ROAD_VOICE = com.groid.papon.finale.FinaleLook.ROAD_VOICE;
 
-    /** Where a cue's sound comes from. */
     /**
-     * Where a cue is played from (2026-12-18, the user: Act II "no real sound effects"): in Act II as film sound, never further than
-     * FILM blocks from the camera, toward where it is made (a wide shot from a hill away left every cue under vanilla's 16 blocks x
-     * its volume: silent). Act I by distance as it was.
+     * A sound of the scene from {@code at}, as the shot it begins in hears it: how near and on which side are settled there and stay (2026-12-22, the user: "sound inconsistencies...
+     * it cuts off and on"). As sounds in the world they were heard from wherever the camera had cut to since: a cheer begun beside it was gone in the next shot, and back in the one after.
+     * From the road on as film sound (2026-12-18), never further than FILM blocks off.
      */
-    private static Vec3 heard(Vec3 at, float t) {
-        if (t < ROAD) return at;
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 d = at.subtract(cam);
-        double l = d.length();
-        return l <= FILM ? at : cam.add(d.scale(FILM / l));
+    private static void heard(String id, SoundSource kind, Vec3 at, float t, float volume, float pitch) {
+        var shot = OfrendaCamera.shot(t);
+        Vec3 d = at.subtract(shot.eye()), ahead = shot.lookAt().subtract(shot.eye()).normalize(), right = ahead.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(ahead);
+        double far = d.length();
+        float gain = Math.min(1, volume) * (float) Math.max(0, 1 - (t < ROAD ? far : Math.min(far, FILM)) / (16 * Math.max(1, volume)));
+        if (gain < 0.005F) return;
+        // half as far to the side as it is: nobody is only in one ear
+        d = d.scale(1 / Math.max(1, far));
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(new ResourceLocation(id), kind, gain, pitch, RANDOM, false, 0, SoundInstance.Attenuation.NONE,
+                d.dot(right) * 0.5, d.dot(up) * 0.5, -1, true));
     }
 
     private static final double FILM = com.groid.papon.finale.FinaleLook.FILM;
@@ -196,18 +205,19 @@ public final class OfrendaScript {
         Storyboard sb = OfrendaCamera.board();
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
         for (Said l : SAID) sb.at(l.at(), (c, t) -> said(l));
+        for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
-        for (Cue q : CUES) sb.at(q.at(), (c, t) -> CineSound.at(q.sound(), heard(source(q.who(), t), t), q.volume() * duck(t), q.pitch()));
+        for (Cue q : CUES) sb.at(q.at(), (c, t) -> heard(q.sound(), SoundSource.HOSTILE, source(q.who(), t), t, q.volume() * duck(t), q.pitch()));
         // the held sounds: the radio, the road, the gale, the venue's crowd
         for (Bed b : BEDS) sb.at(b.from(), (c, t) -> CineSound.ramp(b.sound(), b.at() == null ? null : source(b.at(), t), b.volume()::at, b.pitch()::at));
         return sb
                 // ---- sound
                 .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
-                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, ROOM - 12, ROOM)) * night(time) * duck(time),
+                        time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, ROOM - 12, ROOM)) * night(time) * bed(time),
                         time -> 1F))
                 .at(POP, (c, t) -> CineFx.shake(FinaleSet.PHOTO, 16F, 0.4F, 14))
                 .at(SCREAM_AT, (c, t) -> CineFx.shake(OfrendaBlocking.face(t), 16F, 0.5F, 26))
-                .at(START, (c, t) -> CineSound.at("papon:caravan.start", OfrendaBlocking.van(t).local(0, 1, 1.5), 1.0F, 1.0F))
+                .at(START, (c, t) -> heard("papon:caravan.start", SoundSource.HOSTILE, OfrendaBlocking.van(t).local(0, 1, 1.5), t, 1.0F, 1.0F))
                 .at(DRIVE - 6, (c, t) -> CineSound.ramp("papon:caravan.drive", null,
                         // (Act II has its own engine by the van's speed and stall: Ofrenda.BEDS) handed over as the road begins
                         time -> 0.8F * (1F - Cam.ramp(time, ROAD - 6, ROAD + 4)),
@@ -314,8 +324,10 @@ public final class OfrendaScript {
         OfrendaCamera.Grading gr = OfrendaCamera.grade(still);
         com.groid.cine.client.Grade.wash(g, w, h, gr.wash(), gr.washColor());
         com.groid.cine.client.Grade.vignette(g, w, h, gr.vignette(), gr.vignetteColor());
+        // (the grade is the picture's: the bars stay black)
+        int bar = Math.round(h * 0.11F * com.groid.cine.client.CineCamera.bars(partial));
+        if (bar > 0 && (gr.wash() > 0.004F || gr.vignette() > 0.004F)) { g.fill(0, 0, w, bar, 0xFF000000); g.fill(0, h - bar, w, h, 0xFF000000); }
         title(g, w, h, still);
-        FinaleBubbles.draw(g, w, h, still);
         float white = com.groid.papon.finale.Show.flash(time);        // the Harbinger's flash
         if (white > 0.004F) g.fill(0, 0, w, h, (int) (Math.min(1, white) * 255) << 24 | 0xFFFFFF);
         logo(g, w, h, OfrendaCamera.logo(time));
@@ -414,6 +426,7 @@ public final class OfrendaScript {
     private static void render(SceneCtx c, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         // from the flash on, the picture: everybody at that one instant
         float time = held(c.time(partial));
+        FinaleLight.on = true;
         cast();
         int lit = Actor.light(FinaleSet.ALTAR.add(0, 0, 1));
         prop(pose, buffers, cam, "altar", OfrendaFx.flames(time) > 0.5F ? "blue" : "", FinaleSet.ALTAR, 0, 0, 0, 1F, lit, 1F);

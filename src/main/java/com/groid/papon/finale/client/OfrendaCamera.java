@@ -121,6 +121,21 @@ public final class OfrendaCamera {
     /** A place by the van, along the world's axes. */
     private static Vec3 off(float t, double x, double y, double z) { return vn(t).at().add(x, y, z); }
 
+    /**
+     * Every shot a little wider than it was composed (2026-12-22, the user, having seen it in the game: "a lot is cut off from the black lines, like the final photo and other things"):
+     * the shots were composed on the whole picture, and the black bars take an eleventh of it above and as much below. This much of it is given back.
+     */
+    public static final double ROOM_FOR_BARS = 1.2;
+
+    private static Take roomy(Take k) { return new Take(k.from(), k.to(), k.name(), k.size(), (c, u, t) -> lens(k.fn().at(c, u, t), ROOM_FOR_BARS), k.marks(), k.seeThrough()); }
+
+    /** The shot as it was composed: about what is left of it between the bars (the simulator's rules on size and place are for that). */
+    public static Shot composed(Shot s) { return lens(s, 1 / ROOM_FOR_BARS); }
+
+    private static Shot lens(Shot s, double by) {
+        return new Shot(s.eye(), s.lookAt(), (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(s.fov() / 2)) * by)), s.roll(), s.cut(), s.free(), s.exact());
+    }
+
     public static List<Take> takes() {
         List<Take> l = new ArrayList<>();
         // (2026-12-19, the revamp: the user found the cinematics "stiff, bland": every shot here is composed by intent (Frame: who, how
@@ -290,6 +305,7 @@ public final class OfrendaCamera {
         actTwo(l);
         actThree(l);
         ShowCamera.takes(l);
+        l.replaceAll(OfrendaCamera::roomy);
         return l;
     }
 

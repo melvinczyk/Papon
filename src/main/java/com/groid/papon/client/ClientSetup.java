@@ -105,7 +105,10 @@ public final class ClientSetup {
     public static void clientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(com.groid.papon.registry.ModMenus.TRASH_CAN.get(), TrashCanScreen::new));
         // the finale's scenes, only with the Cinematic Engine (finale/Ofrenda)
-        if (com.groid.papon.finale.Ofrenda.available()) com.groid.papon.finale.client.OfrendaScript.register();
+        if (com.groid.papon.finale.Ofrenda.available()) {
+            com.groid.papon.finale.client.OfrendaScript.register();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.groid.papon.finale.client.FinaleEvents.class);
+        }
     }
 
     /** Models no blockstate names: the trash can's lid and happy face (client/TrashCanRenderer). */

@@ -129,8 +129,11 @@ public final class AutoShot {
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
     private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:");
-    /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there. */
-    private static final int FINALE_FROM = MODE.startsWith("finale:") ? Integer.parseInt(MODE.substring(7)) : 0;
+    /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there; finale:T,T,...: only those
+     *  ticks (papon_f*_TAKE_tT.png), jumping from one to the next. */
+    private static final int[] FINALE_AT = MODE.startsWith("finale:") ? java.util.Arrays.stream(MODE.substring(7).split(",")).mapToInt(Integer::parseInt).sorted().toArray() : new int[]{0};
+    private static final int FINALE_FROM = FINALE_AT.length > 1 ? Math.max(1, FINALE_AT[0] - 30) : FINALE_AT[0];
+    private static int finaleNext;
     private static boolean finaleSought;
     private static int tick;
     private static final Set<String> taken = new HashSet<>();
@@ -2170,6 +2173,9 @@ public final class AutoShot {
     private static void finale(Minecraft mc) {
         if (tick == 40) run("ride @s dismount", "gamemode creative", "papon finale");
         mc.options.hideGui = false;
+        // (it goes on behind other windows)
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
         var c = com.groid.cine.client.ClientScenes.ctx();
         if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.finale.Ofrenda.KEY)) {
             if (finaleSeen > 0 && tick > finaleSeen + 60) mc.stop();
@@ -2179,20 +2185,33 @@ public final class AutoShot {
         finaleSeen = tick;
         if (FINALE_FROM > 0 && !finaleSought) {
             finaleSought = true;
-            var server = mc.getSingleplayerServer();
-            if (server != null) server.execute(() -> {
-                for (var s : com.groid.cine.scene.SceneManager.active())
-                    if (s.key.equals(com.groid.papon.finale.Ofrenda.KEY)) com.groid.cine.scene.SceneManager.seek(s, FINALE_FROM);
-            });
+            finaleSeek(mc, FINALE_FROM);
             return;
         }
         if (t < FINALE_FROM) return;
+        if (FINALE_AT.length > 1) {
+            if (finaleNext >= FINALE_AT.length) { mc.stop(); return; }
+            int at = FINALE_AT[finaleNext];
+            if (t < at) return;
+            shot(mc, String.format("f%03d_%s_t%d", finaleNext, com.groid.papon.finale.client.OfrendaCamera.takes().stream().filter(k -> t >= k.from() && t < k.to()).findFirst().map(k -> k.name()).orElse("x"), t));
+            // (a moment before each, for the clips to be in their stride)
+            if (++finaleNext < FINALE_AT.length && FINALE_AT[finaleNext] - 60 > t) finaleSeek(mc, FINALE_AT[finaleNext] - 50);
+            return;
+        }
         // a frame from the middle of every take (finale/client/OfrendaCamera)
         var takes = com.groid.papon.finale.client.OfrendaCamera.takes();
         for (int i = 0; i < takes.size(); i++) {
             var k = takes.get(i);
             if (k.to() > FINALE_FROM && t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
         }
+    }
+
+    private static void finaleSeek(Minecraft mc, int to) {
+        var server = mc.getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            for (var s : com.groid.cine.scene.SceneManager.active())
+                if (s.key.equals(com.groid.papon.finale.Ofrenda.KEY)) com.groid.cine.scene.SceneManager.seek(s, to);
+        });
     }
 
     private static int bandAt = -1;

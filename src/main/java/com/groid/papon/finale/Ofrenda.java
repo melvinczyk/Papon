@@ -233,11 +233,11 @@ public final class Ofrenda {
      *  winds up (SHUT: Act IV's people are in their places from here). */
     public static final int CLOSEIT = ENTER + 30, DOORSHUT = CLOSEIT + len("finale_closeit", 74) + 16, PREP = DOORSHUT + 2, SHUT = PREP + 50;
 
-    // ------------------------------------------------------------------ Act IV: the show (docs/FINALE_ACT4.md; finale/Room, Show, Band, Wisps, Bubbles)
+    // ------------------------------------------------------------------ Act IV: the show (docs/FINALE_ACT4.md; finale/Room, Show, Band, Wisps, Texts)
     // (2026-12-21, the user: "its the final wrap up of the whole modpack", "just the theme of that like its chill and happy and goofy"): he walks in on
     // everyone who ever tried to kill everyone, off work; reads whose night it is and introduces them; the whole song, the gags and the bar cut into it.
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
-     *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three bubbles, WTALK apart). */
+     *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three lines, WTALK apart). */
     public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
     /** The coat check (COAT): the Beheaded Knight hands in his sword; the kobold sees that he has no head, and has just the thing under the counter (HANDED); in the mirror (MIRROR4) he is very happy with it.
      *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
@@ -299,7 +299,7 @@ public final class Ofrenda {
     static final int RECORD_END = at(193.5);
 
     /** The Chariot in the middle of the crowd (BOOTH4): "I actually like this song." (ILIKE), his face goes round (FACE4); "Yeah. It's not too bad." (NOTBAD) Paimon, beside him. The horns
-     *  (HORNS4). Junk (JUNK, four bubbles from it). The arm wrestle decided (SLAM): "Best of three?" (THREE). Bowling (BOWL4, the strike STRIKE). Somebody too big for the door (EYE4): the
+     *  (HORNS4). Junk (JUNK, four lines from it). The arm wrestle decided (SLAM): "Best of three?" (THREE). Bowling (BOWL4, the strike STRIKE). Somebody too big for the door (EYE4): the
      *  straw reaches him (STRAW4), and he drinks (GULP). Three heads and one drink (HYDRA4). Junk, the greeting (CHICKEN4). */
     public static final int BOOTH4 = beat(8.0), ILIKE = BOOTH4 + 16, FACE4 = ILIKE + castLen("azazel_like", 40) + 2, NOTBAD = FACE4 + 30, HORNS4 = Math.max(beat(15.6), NOTBAD + castLen("paimon_notbad", 40) + 10), JUNK = beat(19.4), WRESTLE4 = beat(28.6), SLAM = beat(31.0), THREE = SLAM + 52,
             BOWL4 = beat(35.5), STRIKE = beat(38.2), HEADOFF = STRIKE - 25, EYE4 = beat(41.4), STRAW4 = EYE4 + 46, GULP = EYE4 + 66, CHORUS1 = beat(47.4), HYDRA4 = beat(49.6), CHICKEN4 = beat(54.6), PATS4 = CHICKEN4 + 48, HURL4 = PATS4 + 22, GLUM4 = HURL4 + 40;
@@ -431,6 +431,17 @@ public final class Ofrenda {
         for (Said l : SAID) d = Math.min(d, ducked(t, l.at(), l.ticks()));
         return d;
     }
+
+    /** What is always there (a crowd, a street, crickets) under the talk: a little down, slowly, and it stays down from one line to the next, so that it never seems to stop and start
+     *  (2026-12-22, the user: "you would think the background sound for crowds and stuff would continue to play"). */
+    public static float bed(float t) {
+        float d = 0;
+        for (Line l : LINES) d = Math.max(d, near(t, l.at(), l.ticks()));
+        for (Said l : SAID) d = Math.max(d, near(t, l.at(), l.ticks()));
+        return 1F - 0.35F * d;
+    }
+
+    private static float near(float t, int at, int ticks) { return window(t, at - 14, at, at + ticks + 16, at + ticks + 50); }
 
     /**
      * A sound at a time, from someone (a mourner's name, "ghost", "altar", "van"): the mourners never speak, they wail, sob, honk,
@@ -722,7 +733,7 @@ public final class Ofrenda {
     }
 
     /** Inside (the crowd itself is a bed; every roar the user's own recordings). What is touched, dropped, lit and cheered; what the ones with no voice say is
-     *  their own sound, once a bubble (Bubbles.cues). */
+     *  their own sound, once a line (Texts.cues). */
     private static void actFour(java.util.List<Cue> l) {
         // both doors, hard; and they go wild
         l.add(new Cue(ROOM, "minecraft:block.wooden_door.open", "doors", 1.0F, 0.7F));
@@ -930,7 +941,7 @@ public final class Ofrenda {
         l.add(new Cue(LOGO + 10, "minecraft:block.bell.resonate", "stage", 0.5F, 0.8F));
         l.add(new Cue(LOGO + LOGO_T - 20, "minecraft:block.amethyst_block.chime", "stage", 0.9F, 0.7F));
         l.add(new Cue(THANKS + 6, "minecraft:block.amethyst_block.chime", "stage", 0.7F, 0.6F));
-        Bubbles.cues(l);
+        Texts.cues(l);
     }
 
     /** How open the doors are (0..1): from the trumpeter stepping out until they shut behind the two of them. */
@@ -959,25 +970,25 @@ public final class Ofrenda {
             new Bed("papon:caravan.idle", COAST - 10, null, t -> 0.3F * window(t, COAST - 10, COAST, KEY_OFF - 2, KEY_OFF + 4), t -> 0.9F),
             // the road: wind past the van by its speed, the fields' crickets
             new Bed("papon:finale.road_wind", ROAD, null, t -> 0.35F * Math.max(0.05F, pace(t)) * (1 - ramp(t, ROOM - 12, ROOM)), t -> 1F),
-            new Bed("papon:finale.road_crickets", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 40, ROOM - 12, ROOM) * duck(t), t -> 1F),
+            new Bed("papon:finale.road_crickets", ROAD, null, t -> 0.3F * window(t, ROAD, ROAD + 40, ROOM - 12, ROOM) * bed(t), t -> 1F),
             // La Mano's carry and flick: the gale
             new Bed("papon:finale.road_gale", GRAB, null, t -> 0.8F * window(t, GRAB, GRAB + 12, STOP2 - 6, STOP2 + 6), t -> 1F),
             // the venue from outside, over the crest (the user's recordings, 2026-12-21: tools/gen_finale_sounds.py --real); the room itself
             // spills out while the doors are open
-            new Bed("papon:finale.outside", REVEAL - 40, null, t -> (0.7F - 0.25F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * (0.5F + 0.5F * duck(t)), t -> 1F),
-            new Bed("papon:finale.inside", REVEAL - 40, null, t -> (0.02F + 0.5F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * duck(t), t -> 1F),
+            new Bed("papon:finale.outside", REVEAL - 40, null, t -> (0.7F - 0.25F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * bed(t), t -> 1F),
+            new Bed("papon:finale.inside", REVEAL - 40, null, t -> (0.02F + 0.5F * doorsOpen(t)) * window(t, REVEAL - 40, REVEAL + 20, ROOM - 2, ROOM) * bed(t), t -> 1F),
             // Act IV, the user's recordings: a full room before a concert; the same room once it has begun; and after it
-            new Bed("papon:finale.hubbub", ROOM - 2, null, t -> 0.8F * window(t, ROOM - 2, ROOM, DIM + 10, DIM + 50) * hushed(t) * duck(t), t -> 1F),
-            new Bed("papon:finale.inside", DIM - 10, null, t -> 0.6F * window(t, DIM - 10, DIM + 30, LASTHIT + 30, LASTHIT + 90) * hushed(t) * duck(t), t -> 1F),
-            new Bed("papon:finale.after", LASTHIT + 20, null, t -> 0.8F * window(t, LASTHIT + 20, LASTHIT + 80, FADE_OUT, FADE_OUT + FADE_T) * (0.4F + 0.6F * duck(t)), t -> 1F),
+            new Bed("papon:finale.hubbub", ROOM - 2, null, t -> 0.8F * window(t, ROOM - 2, ROOM, DIM + 10, DIM + 50) * hushed(t) * bed(t), t -> 1F),
+            new Bed("papon:finale.inside", DIM - 10, null, t -> 0.6F * window(t, DIM - 10, DIM + 30, LASTHIT + 30, LASTHIT + 90) * hushed(t) * bed(t), t -> 1F),
+            new Bed("papon:finale.after", LASTHIT + 20, null, t -> 0.8F * window(t, LASTHIT + 20, LASTHIT + 80, FADE_OUT, FADE_OUT + FADE_T) * bed(t), t -> 1F),
             // the show: the record, whole, in its two files, under anyone who speaks
             new Bed("papon:music.impression.a", SONG, null, t -> window(t, SONG - 1, SONG, SPLIT_T, SPLIT_T + 1) * under(t), t -> 1F),
             new Bed("papon:music.impression.b", SPLIT_T, null, t -> window(t, SPLIT_T - 1, SPLIT_T, RECORD_END - 6, RECORD_END - 1) * under(t), t -> 1F));
 
-    /** The room's noise: silence for the slime, the card and in the dark; down under the record. */
+    /** The room's noise: down for the slime, the card and in the dark, and under the record; never gone. */
     public static float hushed(float t) {
-        float slime = 1F - 0.96F * window(t, BOOM + 6, QUIET4, PHEW - 6, PHEW + 14), card = 1F - 0.9F * window(t, CARD4 + 10, CARD4 + 20, GROIDS - 4, GROIDS + 20);
-        float dim = 1F - 0.5F * window(t, DIM, DIM + 20, SONG - 4, SONG), song = 1F - 0.8F * window(t, SONG - 4, SONG, LASTHIT, LASTHIT + 10), dark = 1F - 0.8F * window(t, DARK4 + 10, DARK4 + 40, BURST4 - 10, BURST4);
+        float slime = 1F - 0.7F * window(t, BOOM + 6, QUIET4, PHEW - 6, PHEW + 14), card = 1F - 0.6F * window(t, CARD4 + 10, CARD4 + 30, GROIDS - 4, GROIDS + 20);
+        float dim = 1F - 0.35F * window(t, DIM, DIM + 40, SONG - 4, SONG), song = 1F - 0.7F * window(t, SONG - 4, SONG, LASTHIT, LASTHIT + 10), dark = 1F - 0.45F * window(t, DARK4 + 10, DARK4 + 40, BURST4 - 10, BURST4);
         return slime * card * dim * song * dark;
     }
 

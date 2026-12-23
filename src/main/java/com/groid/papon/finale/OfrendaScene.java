@@ -28,6 +28,7 @@ public final class OfrendaScene {
             return null;
         }
         FinaleSet.ensure(level);
+        FinaleSet.lamp = 0;
         // the viewers wait out of shot, by the road (spectators: never seen), close enough to have the whole lot loaded
         Vec3 view = new Vec3(FinaleSet.ROAD_X - 6, 70, 30);
         java.util.List<ServerPlayer> watching = java.util.List.copyOf(viewers);
@@ -49,6 +50,7 @@ public final class OfrendaScene {
      * are loaded wherever the camera is.
      */
     private static void follow(ServerLevel level, java.util.List<ServerPlayer> viewers, int t) {
+        FinaleSet.lamps(level);
         if (t < Ofrenda.ROAD - 20 || t % 20 != 0) return;
         Vec3 v = OfrendaBlocking.van(Math.min(t + 20, Ofrenda.END)).at();
         for (ServerPlayer p : viewers) {

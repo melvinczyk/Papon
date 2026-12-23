@@ -279,6 +279,36 @@ public final class FinaleSet {
         PaponMod.LOG.info("[finale] sets built (v{}) in {} ms", VERSION, (System.nanoTime() - t0) / 1_000_000);
     }
 
+    /** The set's chunks that something shines in, the altar's first. */
+    @Nullable private static java.util.List<net.minecraft.world.level.ChunkPos> lampChunks;
+    /** The next of them to be seen to; from the first again at every showing ({@link OfrendaScene}). */
+    static int lamp;
+
+    /**
+     * Sees to it that the set's lamps are lit (2026-12-22, the user: "the lighting isn't consistent with the simulation, it's a lot worse"): a chunk that was built and put away in the
+     * same breath lost its light before it was worked out, so the altar's candles and most of the road's lanterns shone on nothing. A chunk a tick from the scene's start, long before the
+     * camera is there; one that has its light is left alone.
+     */
+    static void lamps(ServerLevel level) {
+        if (lampChunks == null) {
+            java.util.Set<net.minecraft.world.level.ChunkPos> s = new java.util.LinkedHashSet<>();
+            for (int[] p : CANDLES) s.add(new net.minecraft.world.level.ChunkPos(TRUCK.offset(p[0], p[1], p[2])));
+            for (Piece p : roadPieces()) {
+                int c = p.block().indexOf(':'), b = p.block().indexOf('[');
+                if (!Lamps.shines(p.block().substring(c + 1, b < 0 ? p.block().length() : b))) continue;
+                for (int x = p.x0() >> 4; x <= p.x1() >> 4; x++) for (int z = p.z0() >> 4; z <= p.z1() >> 4; z++) s.add(new net.minecraft.world.level.ChunkPos(x, z));
+            }
+            lampChunks = java.util.List.copyOf(s);
+        }
+        if (lamp >= lampChunks.size()) return;
+        net.minecraft.world.level.ChunkPos at = lampChunks.get(lamp++);
+        // (kept loaded for fifteen seconds: the light is worked out on another thread)
+        level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, at, 2, at.getWorldPosition());
+        level.getChunk(at.x, at.z).findBlocks(s -> s.getLightEmission() > 0, (p, s) -> {
+            if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p) < s.getLightEmission()) level.getChunkSource().getLightEngine().checkBlock(p.immutable());
+        });
+    }
+
     private static void set(ServerLevel level, int x, int y, int z, BlockState s) {
         level.setBlock(new BlockPos(x, y, z), s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
@@ -388,6 +418,9 @@ public final class FinaleSet {
         }
     }
 
+    /** Where the altar's candlelight comes from, off the truck's corner. */
+    private static final int[][] CANDLES = {{3, 1, 8}, {6, 1, 8}, {4, 0, 10}};
+
     private static void ofrenda(ServerLevel level) {
         int ox = TRUCK.getX(), oy = TRUCK.getY(), oz = TRUCK.getZ();
         // orange flowers either side of the altar and in front of it (2026-12-17, the user: "what are those random orange blocks": the
@@ -397,6 +430,6 @@ public final class FinaleSet {
             set(level, ox + at[i][0], oy, oz + at[i][1], (i % 2 == 0 ? Blocks.TORCHFLOWER : Blocks.ORANGE_TULIP).defaultBlockState());
         // the candlelight the altar's candles are drawn giving (unseen light blocks round it)
         BlockState light = Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 11);
-        for (int[] p : new int[][]{{3, 1, 8}, {6, 1, 8}, {4, 0, 10}}) set(level, ox + p[0], oy + p[1], oz + p[2], light);
+        for (int[] p : CANDLES) set(level, ox + p[0], oy + p[1], oz + p[2], light);
     }
 }

@@ -79,7 +79,8 @@ public final class Ghosts {
         b.handL = v(6.6, 11.4, 1.0);
         if (go > 0 && go < 1) { double u = Math.sin(Math.PI * go); b.handR = b.handR.lerp(v(-7, 26, 8), u); b.handL = b.handL.lerp(v(7, 26, 8), u); }
         // in through the room: walking, looking about at who else is here
-        double pace = Math.min(1, way(g, t + 1).distanceTo(way(g, t - 1)) / 0.3);
+        float a0 = t >= CUT5 ? Math.max(CUT5, t - 1) : t - 1, a1 = t < CUT5 ? Math.min(CUT5 - 0.01F, t + 1) : t + 1;
+        double pace = Math.min(1, way(g, a1).distanceTo(way(g, a0)) / (a1 - a0) / 0.15);
         if (pace > 0.03 && go <= 0) {
             double a = t * 0.42 + i * 1.7;
             b.footR = b.footR.add(0, 2.4 * pace * Math.max(0, Math.sin(a)), 4.4 * pace * Math.cos(a));

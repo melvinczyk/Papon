@@ -57,7 +57,7 @@ final class FinaleScene implements SimScene {
                 if (OfrendaBlocking.flying(t) || Road.flung(t) || t >= Ofrenda.SCRUFF && t < Ofrenda.SCRUFF + 12 || t >= Ofrenda.DROP - 2 && t < Ofrenda.DROP + 14
                         || t >= Ofrenda.SET && t < Ofrenda.FLING || t >= Ofrenda.THROUGH && t <= Ofrenda.POOF) tags.add("break:cont.jump");
             }
-            takes.add(new Take(k.from(), k.to(), k.name(), size(k.size()), k::at, t -> {
+            takes.add(new Take(k.from(), k.to(), k.name(), size(k.size()), t -> OfrendaCamera.composed(k.at(t)), t -> {
                 Set<String> who = new LinkedHashSet<>();
                 for (OfrendaCamera.Mark m : k.marks().apply(t)) who.add(m.who());
                 return new ArrayList<>(who);
