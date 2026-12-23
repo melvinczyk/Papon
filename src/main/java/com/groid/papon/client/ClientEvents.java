@@ -129,7 +129,7 @@ public final class ClientEvents {
     public static void onRenderFog(ViewportEvent.RenderFog event) {
         var b = foggy();
         if (b != null && event.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) {
-            float k = b.fog();
+            float k = b.fog() * (1 - NightLight.clear);
             event.setNearPlaneDistance(Mth.lerp(k, event.getNearPlaneDistance(), 0F));
             event.setFarPlaneDistance(Mth.lerp(k * k * (3 - 2 * k), event.getFarPlaneDistance(), 32F));
             event.setCanceled(true);

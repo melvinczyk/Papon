@@ -4643,6 +4643,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.2F, 1.4F);
         Fx.hit(level, position().add(0, getBbHeight() * 0.6, 0), 2.2F, Fx.WHITE);
         PaponNetwork.shake(level, position(), 48, 0.6F, 14);
+        discardFoils(level);                            // (they glittered on all through his scene)
         setBossState(BossState.P3_KNOCKBACK);
         seat(level, BossState.P3_KNOCKBACK);
         onMarks(level);
@@ -9548,6 +9549,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4F, 0.4F);
             Fx.land(level, position(), 4F);
             Fx.dust(level, position(), 2.5, 24);
+            entityData.set(DATA_SPOT, false);                       // the show stops: his spotlight goes out on him
             PaponNetwork.shake(level, position(), 64, 0.8F, 18);
         }
         // he pants: a breath in and out, hard and ragged on his back, then slower
@@ -9855,7 +9857,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             for (int i = 0; i < 6; i++) {
                 double a = random.nextDouble() * Math.PI * 2;
                 Vec3 at = position().add(Math.cos(a) * getBbWidth(), random.nextDouble() * getBbHeight(), Math.sin(a) * getBbWidth());
-                Fx.spark(level, at, 2, 0.3, 0.5F, 0x52FF84);
+                Fx.spark(level, at, 1, 0.3, 0.2F, 0x52FF84);
             }
             if (t == burst) {
                 sayPlain("p4_burst", 60);

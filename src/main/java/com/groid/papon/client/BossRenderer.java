@@ -135,12 +135,12 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return (t < drop + 20 ? 0.7F - (t - drop) / 20F * 0.42F : 0.28F) * pulse;
         }
         // phase four: the souls' green light gathering in him, flaring through the transformation, burning on after
-        if (s == BossState.P4_SOULS) return 0.9F * boss.glow() * pulse;
+        if (s == BossState.P4_SOULS) return 0.34F * boss.glow() * pulse;              // (his face is seen through it)
         if (s == BossState.P4_HALFBAKED) {
             float burst = com.groid.papon.boss.VoiceLines.beat("p4.burst", 106), clear = com.groid.papon.boss.VoiceLines.beat("p4.clear", 162);
-            if (t < burst) return 0.75F * pulse;
-            if (t < clear) return Math.min(1.0F, 0.75F + (t - burst) / 40F) * pulse;
-            return Math.max(0.25F, 0.9F - (t - clear) / 30F) * pulse;
+            if (t < burst) return 0.34F * pulse;
+            if (t < clear) return Math.min(1.0F, 0.34F + (t - burst) / 60F) * pulse;
+            return Math.max(0.1F, 0.9F - (t - clear) / 26F) * pulse;
         }
         // (2026-10-04, the user: "we can't see his texture... his green aura is masking it") a thin glow at his edges only
         if (boss.isMuertos()) {
@@ -152,6 +152,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             else if (boss.p4StageShown() == 2) base *= 1.15F;
             return base;
         }
+        // beaten: the crimson gutters out of him as he falls, and he tells his story without it
+        if (s == BossState.P4_FALL) return Math.max(0, 1 - t / 40F) * 0.32F * pulse;
+        if (s.phaseFour()) return 0;
         if (boss.isPhaseThree() && !s.phaseThree()) return 0.32F * pulse;
         return 0;
     }

@@ -163,7 +163,8 @@ public final class Marks {
         m.put(BossState.P3_RETURN, still(0, NEAR_BAND, 180).walk(4, 66, 0, 0).face(62, 74, 180).lasts(74));
         for (BossState s : new BossState[]{BossState.P3_BLACKOUT, BossState.P3_ASCEND, BossState.P3_POWER, BossState.P3_SERENADE}) m.put(s, still(0, 0, 180));
         float at3 = toward(0, 0, YOU_P3[0], YOU_P3[1]);
-        m.put(BossState.P3_VERDICT, still(0, 0, 180).face(4, 34, at3));
+        int said = beat("verdict.end", 97);
+        m.put(BossState.P3_VERDICT, still(0, 0, 180).face(said - 14, said, at3));       // said to the band, and round from them
         m.put(BossState.P3_TOSS, still(0, 0, at3));
         m.put(BossState.P3_FELT, still(0, 0, at3));
         // through the air to his van, parked at the east end; the Skyline comes down past it

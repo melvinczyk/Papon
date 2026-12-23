@@ -86,6 +86,7 @@ public final class FightFilm {
         film = null;
         take = null;
         com.groid.papon.client.NightLight.fill = 0;
+        com.groid.papon.client.NightLight.clear = 0;
         seen = new ArrayList<>();
         subject = null;
     }
@@ -102,6 +103,7 @@ public final class FightFilm {
         if (f.take() != take) {
             take = f.take();
             com.groid.papon.client.NightLight.fill = take.lit;
+            com.groid.papon.client.NightLight.clear = take.clear;
             pick = Pick.of(mc, take, r, t, film.key);
         }
         Shot s = pick.on(f.shot());

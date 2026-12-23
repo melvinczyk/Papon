@@ -39,7 +39,7 @@ public final class Take {
     int tint, vignetteColor;
     float tintStrength;
     Curve vignetteAt, tintAt;
-    float lit;
+    float lit, clear;
     Curve blur, flash, dim;
     Point focus;
     boolean pov, free, near;
@@ -85,6 +85,9 @@ public final class Take {
 
     /** A film light: this much of the night taken off everything for the take (client/NightLight.fill), so a dark house still has faces in it. */
     public Take lit(float k) { lit = k; return this; }
+
+    /** This much of the fog taken off for the take: the mist is still in it, and so is what it is about. */
+    public Take clear(float k) { clear = k; return this; }
 
     public Take blur(Curve c) { blur = c; return this; }
 

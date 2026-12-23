@@ -51,6 +51,8 @@ public final class NightLight {
 
     /** Off the night for the shot on screen (the fight's films, Take.lit): on the lightmap only, the sky stays black. */
     public static float fill;
+    /** Off the fog for the shot on screen (Take.clear). */
+    public static float clear;
 
     private NightLight() {}
 
