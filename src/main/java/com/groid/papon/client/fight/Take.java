@@ -39,7 +39,7 @@ public final class Take {
     int tint, vignetteColor;
     float tintStrength;
     Curve vignetteAt, tintAt;
-    float lit, clear;
+    public float lit, clear;
     Curve blur, flash, dim;
     Point focus;
     boolean pov, free, near;

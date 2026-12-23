@@ -31,7 +31,7 @@ public final class Marks {
     private static final int PACE = 120, PACE_DONE = 24, PACE_TILL = 60;
     /** Where he is when a scene's challengers are put on their marks. */
     private static final double[] YOU_P2 = {0, 7}, YOU_P3 = {5, 5}, YOU_P4 = {6, 4}, YOU_DEAD = {0, 14}, YOU_LAST = {3, -12}, YOU_END = {0, 6.5};
-    private static final double NEAR_BAND = -12.8, NEAR_BAND_DEAD = -33.8;
+    private static final double NEAR_BAND = -12.8, NEAR_BAND_DEAD = -31.4;
 
     private Marks() {}
 
@@ -284,5 +284,11 @@ public final class Marks {
     public static Vec3 you(double[] mark, int i, int n) {
         double s = n <= 1 ? 0 : (i - (n - 1) / 2.0) * Math.min(1.6, 12.0 / (n - 1));
         return new Vec3(mark[0] + s, 0, mark[1] + Math.abs(s) * 0.15);
+    }
+
+    /** When (P4_SOULS) the band's {@code i}th gives his soul up: Gordo first, then the rest one after another. */
+    public static int soulAt(int i) {
+        int gordo = BandRole.GUITARRON.ordinal();
+        return i == gordo ? 120 : 150 + (i > gordo ? i - 1 : i) * 4;
     }
 }

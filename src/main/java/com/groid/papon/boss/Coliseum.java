@@ -291,6 +291,12 @@ public final class Coliseum {
     }
 
     /** Every block of the coliseum, in build order (the floor and the wall first). */
+    /** Its blocks round 0 0 0 with no world: {packed position, state id, (a flag's kind, its facing)} (the simulator's pictures: src/test, fight/FightSets). */
+    public static List<long[]> offline(boolean dead) {
+        int k = dead ? DEAD_SCALE : 1;
+        return new Coliseum(BlockPos.ZERO, Vec3.ZERO, A * k, B * k, dead).blocks();
+    }
+
     private List<long[]> blocks() {
         Plan p = new Plan();
         RandomSource rng = RandomSource.create(center.asLong());

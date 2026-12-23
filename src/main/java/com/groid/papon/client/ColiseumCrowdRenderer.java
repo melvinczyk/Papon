@@ -176,7 +176,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
 
     private final Pose pa = new Pose(), pb = new Pose(), pose = new Pose();
     /** Phase three: the share of fans with a lighter up (ColiseumCrowdEntity.lighters), and this frame's flames (view space). */
-    private float lightersNow;
+    private static float lightersNow;
     private final List<Vector3f> flames = new java.util.ArrayList<>();
     @Nullable private Vector3f flameAt;
     private boolean wantFlame;
@@ -204,7 +204,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     }
 
     /** Whether this fan has his lighter up yet (they spread through the stands as the share grows). */
-    private boolean lighter(int seed) { return rnd(seed, 13) < lightersNow; }
+    private static boolean lighter(int seed) { return rnd(seed, 13) < lightersNow; }
 
     private static float rnd(int seed, int k) {
         int h = seed * 0x9E3779B1 + k * 0x85EBCA6B;
@@ -220,17 +220,26 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         return k == 2 ? 1 : k >= 3 && k <= 7 ? 2 : k == 8 ? 3 : 0;
     }
 
+    /** A fan's pose with no game (the simulator's pictures: src/test, fight/FightDraw): what {@link #apply} puts on his bones, his hat, his prop, his jersey. */
+    public static float[] offline(CrowdMood mood, int seed, float t, double beat, float angle, float moodT, float lighters) {
+        lightersNow = lighters;
+        Pose p = new Pose();
+        moodPose(p, mood, seed, t, beat, angle, moodT);
+        return new float[]{p.rootY, p.yaw, p.torsoX, p.torsoZ, p.bodyS, p.armRX, p.armRY, p.armRZ, p.armLX, p.armLY, p.armLZ, p.leg, p.brow, p.mouth, (int) (rnd(seed, 10) * 5), prop(seed),
+                rnd(seed, 12) > 0.33F ? 0 : 1, (int) (rnd(seed, 8) * SKINS.length) % SKINS.length, 0.78F + rnd(seed, 7) * 0.16F, lighters > 0 && lighter(seed) ? 1 : 0, threshold(seed)};
+    }
+
     private static void seated(Pose p) {
         p.rootY = -4;
         p.leg = -88;
     }
 
-    private void moodPose(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
+    private static void moodPose(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
         moodPoseBase(p, mood, seed, t, beat, angle, moodT);
         lively(p, mood, seed, t, prop(seed) == 2);
     }
 
-    private void moodPoseBase(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
+    private static void moodPoseBase(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
         float r1 = rnd(seed, 1), r2 = rnd(seed, 2), r3 = rnd(seed, 3), r4 = rnd(seed, 4), r5 = rnd(seed, 5), r6 = rnd(seed, 6);
         boolean flag = prop(seed) == 2;
         p.rootY = 0;

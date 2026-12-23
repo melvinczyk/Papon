@@ -1,0 +1,788 @@
+#!/usr/bin/env python3.11
+"""Draws the fight's cutscenes from what the simulator wrote (tools/fight_draw.sh runs both; src/test: fight/FightDraw). No game.
+
+The camera, its grade, the poses, his face and the stands' poses are the game's own code; the sets are the game's blocks. Drawn here: blocks from
+their models with a light flood and corner shade, the actors, the crowd, the serpents, the van, the moon, the picture's bars and subtitles.
+NOT drawn: particles, El Gigante, spell effects (the names of what a take shows are under each picture's title); sounds. Those still want the game."""
+import json
+import math
+import multiprocessing as mp
+import os
+import sys
+import time
+
+# one thread a picture: the pictures are what runs side by side
+os.environ['NUMBA_NUM_THREADS'] = os.environ['OMP_NUM_THREADS'] = os.environ['VECLIB_MAXIMUM_THREADS'] = '1'
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+from numba import njit  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import finale_animatic as F  # noqa: E402
+import finale_raster as R  # noqa: E402
+
+cv2.setNumThreads(0)
+ROOT = F.ROOT
+OUT = os.path.join(ROOT, 'build/fight')
+DRAW = os.path.join(OUT, 'draw')
+CELL = (480, 270)
+AA = 2
+BAR = 0.105                                   # each black bar, of the picture's height (client/Cinematic)
+LANG = json.load(open(os.path.join(F.ASSETS, 'lang/en_us.json')))
+SKY_TOP, SKY_LOW = np.array([0.47, 0.65, 1.0]), np.array([0.72, 0.83, 1.0])
+DEAD_FOG = np.array([0.05, 0.06, 0.10])
+
+
+# ---------------------------------------------------------------- blocks, from their models
+
+
+def asset(ref, kind, ext):
+    ns, path = ref.split(':') if ':' in ref else ('minecraft', ref)
+    if ns == 'papon':
+        f = os.path.join(F.ASSETS, kind, path + ext)
+        return open(f, 'rb').read() if os.path.exists(f) else None
+    return F.Real.read(ns, '%s/%s%s' % (kind, path, ext))
+
+
+def model(ref):
+    raw = asset(ref, 'models', '.json')
+    if raw is None:
+        return {'textures': {}, 'elements': []}
+    m = json.loads(raw)
+    up = model(m['parent']) if 'parent' in m and not m['parent'].startswith('builtin') else {'textures': {}, 'elements': []}
+    return {'textures': {**up['textures'], **m.get('textures', {})}, 'elements': m.get('elements') or up['elements']}
+
+
+def picture(ref):
+    from io import BytesIO
+    raw = asset(ref, 'textures', '.png')
+    if raw is None:
+        return None
+    im = np.asarray(Image.open(BytesIO(raw)).convert('RGBA'), np.float32) / 255
+    return im[:im.shape[1]]
+
+
+def models_of(state):
+    """(model name, x, y) of a block state."""
+    name, _, st = state.partition('{')
+    props = dict(kv.split('=') for kv in st.rstrip('}').split(', ')) if st else {}
+    raw = asset(name, 'blockstates', '.json')
+    if raw is None:
+        return []
+    j = json.loads(raw)
+    one = lambda v: v[0] if isinstance(v, list) else v
+    out = []
+    if 'variants' in j:
+        for k, v in j['variants'].items():
+            if all(props.get(a.split('=')[0]) == a.split('=')[1] for a in k.split(',') if a):
+                out.append(one(v))
+                break
+    for part in j.get('multipart', []):
+        w = part.get('when')
+        test = lambda c: all(props.get(k, 'false') in str(v).split('|') for k, v in c.items())
+        if not w or (any(test(c) for c in w['OR']) if 'OR' in w else test(w)):
+            out.append(one(part['apply']))
+    return [(v['model'], v.get('x', 0), v.get('y', 0)) for v in out]
+
+
+def rotation(x, y):
+    return F.Ry(-y)[:3, :3] @ F.Rx(-x)[:3, :3]
+
+
+GLOW = {'lantern': 15, 'campfire': 15, 'glowstone': 15, 'sea_lantern': 15, 'shroomlight': 15, 'ochre_froglight': 15, 'smoker': 13, 'arena_brazier': 15, 'spirit_brazier': 15,
+        'muertos_candles': 14, 'ectoplasm': 12, 'muertos_skull': 7, 'potato_eye': 15, 'redstone_lamp': 15, 'end_rod': 14, 'torch': 14, 'wall_torch': 14, 'soul_lantern': 10}
+TINT = {'grass_block': F.GRASS_TINT, 'oak_leaves': np.array([0.35, 0.6, 0.2]), 'short_grass': F.GRASS_TINT, 'grass': F.GRASS_TINT}
+
+
+def baked(state):
+    """The faces of a state: [(corners 4x3 in the block, uv 4x2 (0..1), texture ref, normal, on the block's edge, tinted)], whole cube?"""
+    faces, whole = [], False
+    for ref, rx, ry in models_of(state):
+        m = model(ref)
+        M = rotation(rx, ry)
+        for e in m['elements']:
+            lo, hi = np.array(e['from'], float), np.array(e['to'], float)
+            Q, _ = F.box_quads(lo, hi)
+            if (lo == 0).all() and (hi == 16).all() and len(e['faces']) == 6:
+                whole = True
+            for (face, (_, n)), q in zip(F.FACES.items(), Q):
+                fc = e['faces'].get(face)
+                if not fc:
+                    continue
+                tex = fc['texture']
+                for _k in range(8):
+                    if not tex.startswith('#'):
+                        break
+                    tex = m['textures'].get(tex[1:], 'minecraft:block/stone')
+                x, y, z = q[:, 0], q[:, 1], q[:, 2]
+                uv = np.stack({'up': (x, z), 'down': (x, 16 - z), 'north': (16 - x, 16 - y), 'south': (x, 16 - y), 'west': (z, 16 - y), 'east': (16 - z, 16 - y)}[face], 1)
+                if 'uv' in fc:
+                    a, b, u = uv.min(0), uv.max(0), np.array(fc['uv'], float)
+                    uv = u[:2] + (uv - a) / np.where(b > a, b - a, 1) * (u[2:] - u[:2])
+                edge = abs((q @ np.abs(n))[0] - (16 if sum(n) > 0 else 0)) < 1e-6
+                if 'rotation' in e:
+                    r = e['rotation']
+                    q = (q - r['origin']) @ {'x': F.Rx, 'y': F.Ry, 'z': F.Rz}[r['axis']](r['angle'])[:3, :3].T + r['origin']
+                    edge = False
+                faces.append(((q / 16 - 0.5) @ M.T + 0.5, uv / 16, tex, np.rint(M @ np.array(n, float)).astype(int), edge, 'tintindex' in fc))
+    return faces, whole
+
+
+@njit(cache=True)
+def flood(solid, start):
+    """Light spread from cell to cell, a level lost at each, none through what is solid (sources may be solid)."""
+    X, Y, Z = solid.shape
+    lv = start.copy()
+    q = np.empty((X * Y * Z * 2, 3), np.int32)
+    n = 0
+    for x in range(X):
+        for y in range(Y):
+            for z in range(Z):
+                if lv[x, y, z] > 1:
+                    q[n, 0], q[n, 1], q[n, 2] = x, y, z
+                    n += 1
+    i = 0
+    while i < n:
+        x, y, z = q[i]
+        i += 1
+        v = lv[x, y, z] - 1
+        for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            p, r, s = x + a, y + b, z + c
+            if 0 <= p < X and 0 <= r < Y and 0 <= s < Z and not solid[p, r, s] and lv[p, r, s] < v and n < q.shape[0]:
+                lv[p, r, s] = v
+                if v > 1:
+                    q[n, 0], q[n, 1], q[n, 2] = p, r, s
+                    n += 1
+    return lv
+
+
+class Set:
+    """A set's faces with the block and sky light at each corner, in chunks for the camera to look through."""
+
+    def __init__(self, name, atlas):
+        j = json.load(open(os.path.join(OUT, 'set_%s.json' % name)))
+        off = np.array(j.get('at', [0, 0, 0]), float)
+        b = np.array(j['blocks'], np.int64).reshape(-1, 4)
+        palette = list(j['palette'])
+        if name in ('truck', 'field'):
+            grass, dirt = len(palette), len(palette) + 1
+            palette += ['minecraft:grass_block{snowy=false}', 'minecraft:dirt']
+            if name == 'field':
+                b = b[:0]
+            g = np.arange(-46, 56)
+            gx, gz = [v.ravel() for v in np.meshgrid(g, g)]
+            b = np.concatenate([b, np.stack([gx, np.full_like(gx, -1), gz, np.full_like(gx, grass)], 1)])
+        kinds = [baked(s) for s in palette]
+        names = [s.split('{')[0].split(':')[1] for s in palette]
+        texs = {}
+        clear = []
+        for fs, _ in kinds:
+            c = False
+            for f in fs:
+                if f[2] not in texs:
+                    im = picture(f[2])
+                    texs[f[2]] = im if im is not None else np.ones((16, 16, 4), np.float32) * [1, 0, 1, 1]
+                c |= texs[f[2]][..., 3].min() < 0.9
+            clear.append(c)
+        lo = b[:, :3].min(0) - 2
+        dim = b[:, :3].max(0) - lo + 4
+        self.lo, self.off = lo, off
+        solid, glow = np.zeros(dim, bool), np.zeros(dim, np.int32)
+        for i, (fs, whole) in enumerate(kinds):
+            at = tuple((b[b[:, 3] == i][:, :3] - lo).T)
+            if whole and not clear[i]:
+                solid[at] = True
+            lit = GLOW.get(names[i], 0)
+            if lit and 'lit=false' not in palette[i]:
+                glow[at] = lit
+        sky = np.where(np.cumsum(solid[:, ::-1], 1)[:, ::-1] == 0, 15, 0).astype(np.int32)
+        self.solid, self.sky, self.block = solid, flood(solid, sky), flood(solid, glow)
+        P, UV, T, L, S, C = [], [], [], [], [], []
+        for i, (fs, whole) in enumerate(kinds):
+            cells = b[b[:, 3] == i][:, :3]
+            for q, uv, tex, n, edge, tinted in fs:
+                use = cells
+                if edge:
+                    use = cells[~solid[tuple((cells + n - lo).T)]]
+                if not len(use):
+                    continue
+                im = texs[tex]
+                tid = atlas.add('set/' + tex, im)
+                front = use - lo + (n if edge else 0)
+                lt = np.repeat(np.stack([self.sky[tuple(front.T)], self.block[tuple(front.T)]], 1)[:, None].astype(float), 4, 1)
+                shade = np.full((len(use), 4), F.face_shade(n.astype(float)) if names[i] not in ('ectoplasm', 'muertos_candles') else 1.0)
+                if whole and edge:
+                    axes = [k for k in range(3) if n[k] == 0]
+                    for k in range(4):
+                        a, c = np.zeros(3, int), np.zeros(3, int)
+                        a[axes[0]], c[axes[1]] = 1 if q[k][axes[0]] > 0.5 else -1, 1 if q[k][axes[1]] > 0.5 else -1
+                        cs = [front, front + a, front + c, front + a + c]
+                        so = [solid[tuple(v.T)] for v in cs]
+                        so[3] = so[3] | (so[1] & so[2])
+                        sm = np.zeros((len(use), 2))
+                        for v, s in zip(cs, so):
+                            here = np.stack([self.sky[tuple(v.T)], self.block[tuple(v.T)]], 1).astype(float)
+                            sm += np.where(s[:, None], lt[:, k] if v is not front else here, here)
+                        shade[:, k] *= (1 + sum(np.where(s, 0.2, 1.0) for s in so[1:])) / 4
+                        lt[:, k] = sm / 4
+                if GLOW.get(names[i], 0) >= 14 and not whole:
+                    lt[:, :, 1] = 15
+                col = np.ones(3) if not tinted else TINT.get(names[i], F.GRASS_TINT)
+                P.append(q[None] + use[:, None] + off)
+                UV.append(np.broadcast_to(uv * im.shape[1], (len(use), 4, 2)))
+                T.append(np.full(len(use), tid, np.int64))
+                L.append(lt)
+                S.append(shade[..., None] * col)
+                C.append(use)
+        P, UV, T, L, S, C = (np.concatenate(v) for v in (P, UV, T, L, S, C))
+        key = (C // 12) @ [1, 1000, 1000000]
+        o = np.argsort(key, kind='stable')
+        self.P, self.UV, self.T, self.L, self.S = (np.ascontiguousarray(v[o]) for v in (P, UV, T, L, S))
+        key = key[o]
+        cut = np.flatnonzero(np.diff(key)) + 1
+        self.chunks = [(a, z, R.box_of(self.P[a:z])) for a, z in zip(np.r_[0, cut], np.r_[cut, len(key)])]
+        self.flags = j['flags']
+        self.name = name
+
+    def level(self, at):
+        c = np.floor(np.asarray(at, float) - self.off).astype(int) - self.lo
+        if (c < 0).any() or (c >= self.solid.shape).any():
+            return 15.0, 0.0
+        if self.solid[tuple(c)]:
+            c[1] = min(c[1] + 1, self.solid.shape[1] - 1)
+        return float(self.sky[tuple(c)]), float(self.block[tuple(c)])
+
+
+# ---------------------------------------------------------------- light
+
+
+class Light:
+    """The lightmap (vanilla's by day, darkened as client/NightLight does)."""
+
+    def __init__(self, fr):
+        self.n = fr.get('night', 0) * (1 - fr['lit'])
+        k, l = fr['key'], fr.get('moonlit', 0)
+        self.dead, self.crimson = l == 2, k.startswith('P3_') and fr['form'] >= 3
+
+    def rgb(self, sky, block):
+        sky, block = np.asarray(sky, float), np.asarray(block, float)
+        s = F.curve(sky)
+        b = F.curve(block)
+        c = np.stack([s + b, s + b * 0.85, s + b * 0.65], -1)
+        c = np.clip(0.03 + c * 0.97, 0, 1)
+        bl = block / 15
+        keep = 1 + ((0.04 + 0.96 * bl ** 1.5) - 1) * self.n
+        c = c * keep[..., None]
+        w = np.where((block > 0) & (block < 15), bl * self.n, 0)
+        if self.crimson:
+            c = c * np.stack([np.ones_like(w), 1 - 0.38 * w, 1 - 0.45 * w], -1)
+        if self.dead:
+            c = c * np.stack([1 - 0.45 * w, 1 - 0.08 * w, np.ones_like(w)], -1)
+        return c
+
+
+# ---------------------------------------------------------------- everything there is to draw
+
+
+HIM = {'taco_vendor': 1.5, 'papon_boss': 1.5, 'papon_ascended': 2.0, 'papon_muertos': 2.25}
+ROLES = [('requinto', 1.12, 1.22), ('trumpet', 1.0, 1.02), ('trumpet', 1.28, 0.92), ('trumpet', 0.9, 1.16), ('violin', 1.04, 1.06), ('violin', 0.9, 1.22), ('violin', 1.3, 0.96),
+         ('guitar', 1.1, 1.0), ('vihuela', 0.94, 0.94), ('guitarron', 1.46, 1.1), ('maraca', 1.06, 1.08), ('maraca', 0.92, 1.2), ('maraca', 1.22, 0.98)]
+INSTRUMENTS = ['guitar', 'vihuela', 'guitarron', 'trumpet', 'violin', 'requinto', 'maraca', 'hand_mic']
+HATS = ['sombrero', 'cap', 'foam_hat']
+PROPS = {1: ['foam_finger'], 2: ['flag'], 3: ['maraca_r', 'maraca_l']}
+SKINS = np.array([[1, 1, 1], [0.84, 0.68, 0.52], [1, 0.74, 0.68], [1, 0.96, 0.84], [0.8, 0.64, 0.84], [0.9, 0.8, 0.62]])
+STEVE = [('head', [-4, 24, -4], [8, 8, 8], [0, 0]), ('hat', [-4, 24, -4], [8, 8, 8], [32, 0]), ('body', [-4, 12, -2], [8, 12, 4], [16, 16]), ('arm_r', [-8, 12, -2], [4, 12, 4], [40, 16]),
+         ('arm_l', [4, 12, -2], [4, 12, 4], [32, 48]), ('leg_r', [-4, 0, -2], [4, 12, 4], [0, 16]), ('leg_l', [0, 0, -2], [4, 12, 4], [16, 48])]
+
+
+class Stock:
+    """Everything loaded, once for all the pictures of a run (the workers share it)."""
+
+    def __init__(self, names):
+        self.atlas = a = R.Atlas()
+        want = set()
+        for n in names:
+            want |= {'truck'} if n == 'unmasking' else {'field'} if n == 'salt' else {'papa', 'muertos'} if n == 'guardian' else {'muertos'} if n in ('last_song', 'storm', 'end_of_the_world', 'farewell') else {'papa'}
+        if 'field' in want:
+            json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
+        self.sets = {n: Set(n, a) for n in want}
+        self.rigs, self.tex, self.glow = {}, {}, {}
+        for geo, anims in (('taco_vendor', 'papon_npc'), ('papon_boss', 'papon_boss'), ('papon_ascended', 'papon_boss'), ('papon_muertos', 'papon_boss'), ('mariachi', 'mariachi'),
+                           ('wandering_papon', 'wandering_papon'), ('salsa_dancer', 'salsa_dancer'), ('arena_fan', 'mariachi'), ('caravan', 'caravan'), ('skyline', 'caravan')):
+            self.rigs[geo] = F.Rig(geo, geo, anims, a)
+        for t in ('papon_boss_baked', 'mariachi_muertos', 'arena_fan_muertos', 'salsa_dancer_0', 'salsa_dancer_1', 'salsa_dancer_2', 'salsa_dancer_3', 'potato_flag', 'potato_flag_muertos'):
+            self.add(t)
+        for t in ('papon_boss', 'papon_boss_baked', 'papon_ascended', 'papon_muertos'):
+            self.glows(t)
+        for k in ('ouros', 'boros'):
+            for p in ('head', 'body'):
+                self.add('serpent_%s_%s' % (k, p))
+                self.add('serpent_%s_%s_glow' % (k, p))
+        self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
+        self.white = a.add('white', np.ones((1, 1, 4), np.float32))
+        st = asset('minecraft:entity/player/wide/steve', 'textures', '.png')
+        if st:
+            from io import BytesIO
+            self.tex['steve'] = a.add('steve', np.asarray(Image.open(BytesIO(st)).convert('RGBA'), np.float32) / 255)
+            faces = [f for _, o, s, uv in STEVE for f in F.cube_faces({'origin': o, 'size': s, 'uv': uv, 'inflate': 0.5 if _ == 'hat' else 0})]
+            self.steve = np.array([p for p, _ in faces]), np.array([u for _, u in faces])
+        a.bake()
+        self.font = {}
+
+    def add(self, name):
+        self.tex[name] = self.atlas.add(name, F.Tex.papon('textures/entity/%s.png' % name))
+
+    def glows(self, name):
+        """A texture without what glows, and what glows alone."""
+        base = F.Tex.papon('textures/entity/%s.png' % name)
+        f = os.path.join(F.ASSETS, 'textures/entity/%s_glowmask.png' % name)
+        if not os.path.exists(f):
+            self.tex[name] = self.atlas.add(name, base)
+            return
+        g = F.Tex.papon('textures/entity/%s_glowmask.png' % name)
+        on = g[..., 3] > 0.05
+        rest, only = base.copy(), base.copy()
+        rest[on, 3] = 0
+        only[~on] = 0
+        only[on, 3] = 1
+        self.tex[name] = self.atlas.add(name + ' rest', rest)
+        self.glow[name] = self.atlas.add(name + ' glow', only)
+
+
+class Picture:
+    def __init__(self, stock, scene, fr, poses, W, H):
+        self.k, self.scene, self.fr = stock, scene, fr
+        self.W, self.H = W, H
+        self.cv = F.Canvas(W, H, fr['eye'], fr['aim'], fr['fov'], fr['roll'], stock.atlas)
+        self.light = Light(fr)
+        self.poses = poses
+        name = scene['scene']
+        self.set = stock.sets['truck' if name == 'unmasking' else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
+
+    # ---- pieces
+
+    def lit(self, at, least=0):
+        s, b = self.set.level(at)
+        return self.light.rgb(s, max(b, least))
+
+    def rig(self, geo, who, at, yaw, scale, tid=None, hidden=(), least=0, glow=None, bright=False, only=None):
+        g = self.poses.get(self.fr['time'], who)
+        if g is None:
+            return
+        rig = self.k.rigs[geo]
+        M, vis = rig.pose_game(*g, hidden)
+        E = F.T(*at) @ F.Ry(180 - yaw)
+        E = E @ (np.diag([scale[0], scale[1], scale[0], 1.0]) if np.ndim(scale) else F.S(scale))
+        P, UV, shade = rig.world(E, M, vis)
+        if only:
+            idx = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
+            keep = np.array([rig.names[b].startswith(only) for b in rig.bone[idx]])
+            P, UV, shade = np.ascontiguousarray(P[keep]), np.ascontiguousarray(UV[keep]), np.ascontiguousarray(shade[keep])
+        c = np.ones(3) if bright else self.lit((at[0], at[1] + 0.8, at[2]), least)
+        rgb = np.clip((0.35 + 0.65 * shade)[:, None] * c, 0, 1)
+        self.cv.quads(P, UV, rig.tid if tid is None else tid, rgb)
+        if glow is not None:
+            self.cv.quads(P, UV, glow, np.ones((len(P), 3)))
+        return E, M
+
+    def disc(self, at, r, rgb, alpha=1.0):
+        c = self.cv
+        R.glows(np.array([at], float), np.array([r], float), np.array([rgb], float), np.array([alpha], float), c.eye, c.r, c.u, c.f, c.focal, c.color, c.depth)
+
+    # ---- the picture
+
+    def sky(self):
+        cv, n, fr = self.cv, self.fr.get('night', 0), self.fr
+        ys, xs = np.mgrid[0:self.H, 0:self.W]
+        d = cv.f[None, None] + ((xs + 0.5 - self.W / 2) / cv.focal)[..., None] * cv.r - ((ys + 0.5 - self.H / 2) / cv.focal)[..., None] * cv.u
+        up = np.clip(d[..., 1] / np.linalg.norm(d, axis=-1), 0, 1)[..., None] ** 0.6
+        c = SKY_LOW * (1 - up) + SKY_TOP * up
+        c = c * (1 - min(1, n * 1.1)) + np.array([0.012, 0.014, 0.03]) * min(1, n * 1.1)
+        cv.color[:] = c
+        if fr.get('moonlit', 0):
+            m = np.array(fr['moon'], float) - cv.eye
+            m /= np.linalg.norm(m)
+            r = np.cross(m, [0, 1, 0])
+            r /= np.linalg.norm(r)
+            u = np.cross(r, m)
+            q = np.array([[m * 90 + r * a * 15 + u * b * 15 + cv.eye for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))]])
+            im = self.k.atlas.info[self.k.moon]
+            uv = np.array([[(0, 0), (im[1], 0), (im[1], im[2]), (0, im[2])]], float)
+            if fr['moonlit'] == 2:
+                self.disc(m * 90 + cv.eye, 34, (0.35, 0.45, 0.6), 0.5)
+            cv.quads(q, uv, self.k.moon, np.ones((1, 3)) * (1 if fr['moonlit'] == 2 else 0.12), R.BLEND)
+            cv.depth[:] = 1e9
+
+    def stage(self):
+        s, cv = self.set, self.cv
+        for a, z, box in s.chunks:
+            if cv.unseen(box):
+                continue
+            L = s.L[a:z]
+            cv.quads(s.P[a:z], s.UV[a:z], s.T[a:z], self.light.rgb(L[..., 0], L[..., 1]) * s.S[a:z])
+        dead = s.name == 'muertos'
+        tid = self.k.tex.get('potato_flag_muertos' if dead else 'potato_flag')
+        w0, h0 = self.k.atlas.info[tid][1:]
+        for x, y, z, kind, phi in s.flags:
+            if int(kind) & 15 > 2 or kind > 31:
+                continue
+            w, h, top, off = [(4.2, 2.4, 1.0, 0.62), (2.8, 1.6, 0.0, 0.62), (7.0, 4.0, 1.6, 0.54)][int(kind) & 15]
+            n, r = np.array([math.cos(phi), 0, math.sin(phi)]), np.array([math.sin(phi), 0, -math.cos(phi)])
+            c = np.array([x + 0.5, y + top, z + 0.5]) + n * (off + 0.03)
+            q = np.array([[c - r * w / 2, c + r * w / 2, c + r * w / 2 - [0, h, 0], c - r * w / 2 - [0, h, 0]]])
+            cv.quads(q, np.array([[(0, 0), (w0, 0), (w0, h0), (0, h0)]], float), tid, [self.lit(c + n) * 0.95])
+
+    def fans(self):
+        fr, sc = self.fr, self.scene
+        if 'fans' not in fr:
+            return
+        rig, cv = self.k.rigs['arena_fan'], self.cv
+        seats = np.array(sc['seatsDead' if fr['dead'] else 'seats'], float).reshape(-1, 5)
+        d = seats[:, :3] + [0, 0.8, 0] - cv.eye
+        z = d @ cv.f
+        tx, ty = self.W / 2 / cv.focal, self.H / 2 / cv.focal
+        seats = seats[(z > 0.3) & (np.abs(d @ cv.r) < tx * z + 1.5) & (np.abs(d @ cv.u) < ty * z + 1.5)]
+        if not len(seats):
+            return
+        him = np.array(fr['him'][:3], float)
+        want = np.degrees(np.arctan2(him[2] - seats[:, 2], him[0] - seats[:, 0])) - 90
+        turn = np.clip((want - seats[:, 3] + 180) % 360 - 180, -42, 42)
+        ids = np.abs(seats[:, 4].astype(np.int64)) % len(fr['fans'])
+        n = fr.get('night', 0)
+        ix = rig.index
+        body = [ix[b] for b in ('body', 'arm_r', 'arm_l', 'leg_r', 'leg_l', 'brow_r', 'brow_l') if b in ix]
+        flames = []
+        for i, p in enumerate(fr['fans']):
+            mine = np.flatnonzero(ids == i)
+            if not len(mine):
+                continue
+            rootY, yaw, tX, tZ, bS, aRX, aRY, aRZ, aLX, aLY, aLZ, leg, brow, mouth, hat, prop, jersey, skin, size, flame, soul = p
+            Ro, Po, Sc = rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3))
+            for b, r in (('torso', (tX, 0, tZ)), ('arm_r', (aRX, aRY, aRZ)), ('arm_l', (aLX, aLY, aLZ)), ('leg_r', (leg, 0, 0)), ('leg_l', (leg, 0, 0))):
+                Ro[ix[b]] += r
+            Po[ix['root'], 1] = rootY
+            Sc[ix['body'], 1] = bS
+            hide = np.zeros(len(rig.names), bool)
+            for b in ('brow_r', 'brow_l'):
+                if b in ix:
+                    Po[ix[b], 1] = brow
+            if 'mouth_in' in ix:
+                Sc[ix['mouth_in'], 1] = max(0.01, mouth)
+                hide[ix['mouth_in']] = mouth < 0.2
+            for h, b in enumerate(HATS):
+                hide[ix[b]] = int(hat) != h + 1
+            for q, bs in PROPS.items():
+                for b in bs:
+                    if b in ix:
+                        hide[ix[b]] = int(prop) != q
+            if 'jersey' in ix:
+                hide[ix['jersey']] = not jersey
+            M, vis = R.hierarchy(rig.parent, rig.pivot, Ro, Po, Sc, hide)
+            P, idx, _ = R.skin(F.S(size / 16), M, vis, rig.P0, rig.bone, -1.0)
+            dead = fr['dead'] or soul < fr.get('souls', 0)
+            tint = np.where(np.isin(rig.bone[idx], body)[:, None], SKINS[int(skin)] if not dead else np.ones(3), 1.0)
+            if int(prop) == 2:
+                # the flag off the stick's tip
+                c = rig.P0[rig.bone == ix['flag']].reshape(-1, 3)
+                tip = (M[ix['flag']] @ np.r_[c[c[:, 1] < c[:, 1].min() + 0.01].mean(0), 1])[:3] * [-1, 1, 1] * size / 16
+                f = self.k.tex['potato_flag_muertos' if dead else 'potato_flag']
+                w0, h0 = self.k.atlas.info[f][1:]
+            a = np.radians(180 - (seats[mine, 3] + turn[mine] + yaw))
+            co, si = np.cos(a), np.sin(a)
+            Rm = np.zeros((len(mine), 3, 3))
+            Rm[:, 0, 0], Rm[:, 0, 2], Rm[:, 2, 0], Rm[:, 2, 2], Rm[:, 1, 1] = co, si, -si, co, 1
+            W = np.einsum('sij,qkj->sqki', Rm, P) + seats[mine, None, None, :3]
+            nf = len(P)
+            W = W.reshape(-1, 4, 3)
+            lt = np.array([self.lit(s[:3] + [0, 0.6, 0], (13 if flame else 9) if n > 0.2 else 0) for s in seats[mine]])
+            sh = R.shades(W)
+            rgb = np.repeat(lt, nf, 0) * np.tile(tint, (len(mine), 1)) * (0.4 + 0.6 * sh)[:, None]
+            # those turned from the camera are not there to be drawn
+            cv.quads(W, np.tile(rig.UV[idx], (len(mine), 1, 1)), self.k.tex['arena_fan_muertos'] if dead else rig.tid, rgb)
+            if int(prop) == 2:
+                q = np.array([tip, tip + [0, 0, -0.7], tip + [0, -0.4, -0.7], tip + [0, -0.4, 0]])
+                W = np.einsum('sij,kj->ski', Rm, q) + seats[mine, None, :3]
+                cv.quads(W, np.tile(np.array([(0, 0), (w0, 0), (w0, h0), (0, h0)], float), (len(mine), 1, 1)), f, lt)
+            if flame:
+                flames.append(np.einsum('sij,j->si', Rm, np.array([-0.3, 1.75, 0]) * size) + seats[mine, :3])
+        if flames:
+            at = np.concatenate(flames)
+            for r, rgb, al in ((0.4, (1, 0.5, 0.12), 0.35), (0.12, (1, 0.92, 0.62), 1.0)):
+                R.glows(at, np.full(len(at), r), np.tile(np.array(rgb, float), (len(at), 1)), np.full(len(at), al), cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
+
+    def himself(self):
+        fr, k, n = self.fr, self.k, self.fr.get('night', 0)
+        geo, him = fr['rig'], fr['him']
+        name = geo if fr['form'] in (0, 3, 4) else 'papon_boss_baked'
+        scale = {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
+        if not fr['pov'] or fr['key'] == 'P2_KNEEL' and 56 <= fr['tick'] <= 106:
+            self.rig(geo, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=('arm_l', 'fore_l', 'hand_l') if fr['pov'] else None)
+
+    def actors(self):
+        fr, k, n = self.fr, self.k, self.fr.get('night', 0)
+        for i, b in enumerate(fr['band']):
+            inst, w, h = ROLES[i]
+            hide = [x + e for x in INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic') or fr['robbed'] and i == 0 and x == inst]
+            hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
+            self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 11 if n > 0.3 else 0)
+        for i, b in enumerate(fr['dancers']):
+            if fr['rig'] and self.scene['scene'] == 'unmasking':
+                self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
+            else:
+                self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=10 if n > 0.3 else 0)
+        if fr.get('car'):
+            c = fr['car']
+            rig = k.rigs['skyline' if c[5] == 1 else 'caravan']
+            M, vis = rig.pose('', 0)
+            P, UV, sh = rig.world(F.T(*c[:3]) @ F.Ry(180 - c[3]), M, vis)
+            self.cv.quads(P, UV, rig.tid, (0.4 + 0.6 * sh)[:, None] * self.lit((c[0], c[1] + 1, c[2]), 11 if n > 0.25 else 0))
+        if hasattr(k, 'steve') and not fr['pov']:
+            y = fr['you']
+            E = F.T(*y[:3]) @ F.Ry(180 - y[3]) @ F.S(0.9375 / 16) @ F.MIR
+            P = k.steve[0] @ E[:3, :3].T + E[:3, 3]
+            self.cv.quads(P, k.steve[1], k.tex['steve'], (0.4 + 0.6 * R.shades(np.ascontiguousarray(P)))[:, None] * self.lit((y[0], y[1] + 1, y[2]), 7 if n > 0.3 else 0))
+
+    def serpents(self, geo):
+        for name, at, n in self.fr.get('geo', []):
+            q = np.frombuffer(geo[at:at + n * 80], '<f4').reshape(n, 4, 5).astype(float)
+            tid = self.k.tex[name]
+            _, w, h = self.k.atlas.info[tid]
+            P, UV = np.ascontiguousarray(q[..., :3]), q[..., 3:] * [w, h]
+            self.cv.quads(P, UV, tid, (0.55 + 0.45 * R.shades(P))[:, None] * np.ones(3))
+            self.cv.quads(P + (self.cv.eye - P) * 1e-3, UV, self.k.tex[name + '_glow'], np.ones((n, 3)), R.ADD, 0.8)
+
+    def lights(self):
+        fr, n = self.fr, self.fr.get('night', 0)
+        if fr.get('spot') and n > 0.2:
+            # his spotlight: a shaft from over the stands down on him
+            h = np.array(fr['him'][:3], float)
+            top = h + [0, 26, 0]
+            q = []
+            for i in range(24):
+                a, b = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24
+                A, B = np.array([math.cos(a), 0, math.sin(a)]), np.array([math.cos(b), 0, math.sin(b)])
+                q.append([top + A * 0.6, top + B * 0.6, h + B * 3.4 + [0, 0.05, 0], h + A * 3.4 + [0, 0.05, 0]])
+            al = np.tile(np.array([0.02, 0.02, 0.09, 0.09]) * n, (24, 1))
+            self.cv.quads(np.array(q), np.zeros((24, 4, 2)), self.k.white, np.ones((24, 3)) * [1, 0.95, 0.8], R.ADD, al)
+        if fr.get('ignis'):
+            self.disc(fr['ignis'], 0.9, (1.0, 0.45, 0.1), 0.9)
+        if fr.get('guitar'):
+            self.disc(fr['guitar'], 0.5, (0.9, 0.55, 0.2), 0.9)
+        if fr.get('smoke') and fr['key'] in ('P4_BOW', 'P4_SERPENTS'):
+            self.disc(fr['smoke'], 9, (0.2, 0.1, 0.3), 0.8)
+
+    # ---- over the picture
+
+    def grade(self):
+        fr, cv = self.fr, self.cv
+        c, z, n = cv.color, cv.depth, fr.get('night', 0)
+        fog = fr.get('fog', 0) * (1 - fr['clear'])
+        far = 1 - np.exp(-np.clip(z, 0, 160) * (0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * fog))
+        far = np.where(z > 1e8, 0.75 * fog, far)[..., None]
+        c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.55, 0.6, 0.65])) * far
+        if fr['bokeh'] > 0.02:
+            coc = np.clip(fr['bokeh'] * np.abs(1 - fr['focus'] / np.clip(z, 0.05, 300)) * self.H / 60, 0, self.H / 60)
+            for s in (1.0, 2.5, 5.0):
+                s *= self.H / 540
+                b = cv2.GaussianBlur(c.astype(np.float32), (0, 0), s)
+                k = np.clip((cv2.GaussianBlur(coc.astype(np.float32), (0, 0), 1.5) - s * 0.5) / (s * 0.6), 0, 1)[..., None]
+                c = c * (1 - k) + b * k
+        if fr['blur'] > 0.05:
+            c = cv2.GaussianBlur(c.astype(np.float32), (0, 0), fr['blur'] * self.H / 400)
+        rgb = lambda v: np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255]) / 255
+        if fr['tint'] > 0:
+            c = c * (1 - fr['tint']) + rgb(fr['tintColor']) * fr['tint']
+        if fr['vignette'] > 0:
+            ys, xs = np.mgrid[-1:1:self.H * 1j, -1:1:self.W * 1j]
+            k = (np.clip((xs ** 2 + ys ** 2) / 1.6, 0, 1) ** 1.2 * fr['vignette'])[..., None]
+            c = c * (1 - k) + rgb(fr['vignetteColor']) * k
+        c = c * (1 - fr['dim'])
+        return c * (1 - fr['flash']) + fr['flash']
+
+    def said(self, img):
+        fr = self.fr
+        if 'line' not in fr:
+            return
+        him = fr['who'] == 'him'
+        text = LANG.get('speech.papon.%s.%s' % ('boss2' if him else 'band', fr['line']), fr['line'])
+        who = 'Papon: ' if him else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
+        d = ImageDraw.Draw(img)
+        W, H = img.size
+        f = self.k.font.setdefault(H, ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(9, H // 26)))
+        rows, room = [''], W * 0.9 - d.textlength(who, f)
+        for w in text.split():
+            if d.textlength(rows[-1] + ' ' + w, f) > room:
+                rows.append(w)
+            else:
+                rows[-1] = (rows[-1] + ' ' + w).strip()
+        y = H * (1 - BAR / 2) - H / 48 * len(rows)
+        for i, row in enumerate(rows):
+            w0 = d.textlength(who, f) if i == 0 else 0
+            x = (W - w0 - d.textlength(row, f)) / 2
+            if i == 0:
+                d.text((x, y), who, (255, 190, 60), f)
+            d.text((x + w0, y + i * H / 24), row, (255, 255, 255), f)
+
+    def blocked(self, him):
+        """What spoils the shot, by the drawn picture: something right on the lens, or whoever it is about hidden behind somebody."""
+        z, fr, out = self.cv.depth, self.fr, []
+        b = int(self.H * BAR)
+        z, him = z[b:-b], him[b:-b]
+        seen = np.isfinite(him) & (him < 1e8)
+        over = z < him - 0.02
+        junk = (over & (z < (1.3 if 'him' in fr['show'] else 0.6))).mean()
+        if junk > 0.3:
+            out.append('%d%% of it is something right on the lens' % (junk * 100))
+        if 'him' in fr['show'] and not fr['pov']:
+            if not seen.any() or seen.mean() < 0.002:
+                out.append('he is not in it')
+            elif (over & seen).sum() > 0.45 * seen.sum():
+                out.append('%d%% of him is behind somebody' % ((over & seen).sum() * 100 / seen.sum()))
+        return out
+
+    def draw(self, geo):
+        self.sky()
+        self.stage()
+        before = self.cv.depth.copy()
+        self.himself()
+        him = np.where(self.cv.depth < before - 1e-6, self.cv.depth, np.inf)
+        # over him: only what moves (the set's own walls are the simulator's business)
+        self.actors()
+        self.fans()
+        self.wrong = self.blocked(him)
+        self.serpents(geo)
+        self.lights()
+        c = np.clip(self.grade(), 0, 1)
+        b = int(self.H * BAR)
+        c[:b] = c[self.H - b:] = 0
+        im = (c * 255).astype(np.uint8)
+        img = Image.fromarray(im)
+        return img
+
+
+# ---------------------------------------------------------------- running it
+
+
+STOCK, SCENES = None, {}
+
+
+def shoot(job):
+    name, i, size = job
+    scene, poses, geo = SCENES[name]
+    fr = scene['frames'][i]
+    p = Picture(STOCK, scene, fr, poses, size[0] * AA, size[1] * AA)
+    img = p.draw(geo).resize(size, Image.BOX)
+    p.said(img)
+    return name, i, np.asarray(img), p.wrong
+
+
+def sheets(name, shots, size, kind='sheet'):
+    """Contact sheets as tools/retake.py makes them: a take is a run of up to three pictures, two takes a row."""
+    frames = SCENES[name][0]['frames']
+    takes = []
+    for i, fr in enumerate(frames):
+        k = (fr['key'], fr['take'], fr['time'] - fr['i'] * 0)
+        if fr['i'] == 0 or not takes:
+            takes.append([])
+        takes[-1].append(i)
+    w, h, top, per = size[0], size[1], 16, 16
+    f = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', 13)
+    out = []
+    for s in range(0, len(takes), per):
+        part = takes[s:s + per]
+        rows = (len(part) + 1) // 2
+        im = Image.new('RGB', (w * 6 + 8, rows * (h + top)), 'white')
+        d = ImageDraw.Draw(im)
+        for j, t in enumerate(part):
+            x, y = (j % 2) * (w * 3 + 8), j // 2 * (h + top)
+            fr = frames[t[0]]
+            d.text((x + 3, y + 1), '%03d %s %s  [%s, %d-%d]' % (s + j + 1, fr['key'], fr['take'], fr['size'].lower(), fr['from'], fr['to']), 'black', f)
+            for c, i in enumerate(t):
+                im.paste(Image.fromarray(shots[name, i]), (x + c * w, y + top))
+        p = os.path.join(OUT, '%s_%s_%d.jpg' % (name, kind, s // per + 1))
+        im.save(p, quality=88)
+        out.append(p)
+    n = len(out) + 1
+    while os.path.exists(os.path.join(OUT, '%s_%s_%d.jpg' % (name, kind, n))):
+        os.remove(os.path.join(OUT, '%s_%s_%d.jpg' % (name, kind, n)))
+        n += 1
+    return out
+
+
+def around(fr, on, tall, fov, tilt):
+    """The same moment from every side of somebody's face: view(tall, angle, tilt).fov(fov) as FightTakes writes it, angle by angle."""
+    who = fr['him'] if on == 'him' else fr['dancers'][int(on[6:] or 0)] if on.startswith('dancer') else next(b for b in fr['band'] if b[5] == int(on))
+    x, y, z, yaw, h, _ = who
+    at = fr['face'] if on == 'him' else [x, y + h * 0.76, z]
+    f, d = (-math.sin(math.radians(yaw)), math.cos(math.radians(yaw))), tall * h / 2 / math.tan(math.radians(fov / 2))
+    for a in range(-82, 90, 15):
+        c, s, e = math.cos(math.radians(a)), math.sin(math.radians(a)), math.radians(tilt)
+        eye = [at[0] + d * math.cos(e) * (f[0] * c - f[1] * s), at[1] - d * math.sin(e), at[2] + d * math.cos(e) * (f[1] * c + f[0] * s)]
+        yield a, dict(fr, eye=eye, aim=at, fov=fov, roll=0, focus=d, flash=0, dim=0, blur=0, pov=False)
+
+
+def main():
+    global STOCK
+    t0 = time.time()
+    big = '--big' in sys.argv
+    picks = [a for a in sys.argv[1:] if not a.startswith('--')] or [f[:-5] for f in sorted(os.listdir(DRAW)) if f.endswith('.json') and not f.endswith('_poses.json')]
+    names = list(dict.fromkeys(a.split(':')[0] for a in picks))
+    for n in names:
+        geo = os.path.join(DRAW, n + '_geo.bin')
+        SCENES[n] = json.load(open(os.path.join(DRAW, n + '.json'))), F.Poses(DRAW, n), np.memmap(geo, np.uint8, 'r') if os.path.getsize(geo) else b''
+    opts = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
+    if 'around' in opts:
+        n = names[0]
+        S = SCENES[n][0]
+        fr = S['frames'][len(S['frames']) // 2]
+        ring = list(around(fr, opts['around'], float(opts.get('tall', 1.6)), float(opts.get('fov', 60)), float(opts.get('tilt', 3))))
+        S['frames'] = [f for _, f in ring]
+    STOCK = Stock(names)
+    size = (960, 540) if big else CELL
+    jobs = [(n, i, size) for n in names for i in range(len(SCENES[n][0]['frames']))]
+    t1 = time.time()
+    if len(jobs) > 3:
+        with mp.get_context('fork').Pool(6) as pool:
+            got = list(pool.imap_unordered(shoot, jobs, 4))
+    else:
+        got = list(map(shoot, jobs))
+    shots = {(n, i): im for n, i, im, _ in got}
+    for n, i, _, wrong in sorted(got, key=lambda g: (names.index(g[0]), g[1])):
+        fr = SCENES[n][0]['frames'][i]
+        for w in wrong:
+            print('  ! %s %s.%s@%d: %s' % (n, fr['key'], fr['take'], fr['tick'], w))
+    if 'around' in opts:
+        page = Image.new('RGB', (4 * size[0], 3 * (size[1] + 16)), (255, 255, 255))
+        for i, (a, f) in enumerate(ring):
+            x, y = i % 4 * size[0], i // 4 * (size[1] + 16)
+            page.paste(Image.fromarray(shots[n, i]), (x, y + 16))
+            ImageDraw.Draw(page).text((x + 4, y + 2), '%s.%s@%d  angle %d' % (f['key'], f['take'], f['tick'], a), (0, 0, 0))
+        p = os.path.join(OUT, n + '_around.jpg')
+        page.save(p, quality=88)
+        print(p)
+        return
+    for a in picks:
+        n = a.split(':')[0]
+        fs = SCENES[n][0]['frames']
+        if '@' in a and len(fs) > 3:
+            p = os.path.join(OUT, n + '_clip.mp4')
+            v = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*'avc1'), 20, size)
+            for i in range(len(fs)):
+                v.write(shots[n, i][..., ::-1])
+            v.release()
+            print(p)
+        elif big or '@' in a:
+            for i, fr in enumerate(fs):
+                p = os.path.join(OUT, '%s_%s_%s_%d.png' % (n, fr['key'], fr['take'], fr['tick']))
+                Image.fromarray(shots[n, i]).save(p)
+                print(p)
+        else:
+            for p in sheets(n, shots, size, 'pick' if ':' in a else 'sheet'):
+                print(p)
+    print('%d pictures: loaded in %.1f s, drawn in %.1f s' % (len(jobs), t1 - t0, time.time() - t1))
+
+
+if __name__ == '__main__':
+    main()

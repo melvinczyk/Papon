@@ -45,11 +45,10 @@ public class VendorRenderer extends CrowdRenderer<TacoVendorEntity> {
     private static final String[] EYES = {"eye_r", "eye_l"};
     private static final java.util.Map<Integer, Vec3> FACES = new java.util.HashMap<>();
 
-    /** Between his eyes, as drawn last (the tracked bones leave out the render scale: put back, about his feet). */
+    /** Between his eyes, as drawn last. Unlike the boss's (BossRenderer.scaled) his tracked bones have the render scale in them: only a layer drawn over a model takes it out. */
     public static Vec3 facePos(TacoVendorEntity v) {
         Vec3 o = v.position(), rest = o.add(0, EYE_HEIGHT, 0), f = FACES.get(v.getId());
         if (f == null) return rest;
-        f = o.add(f.subtract(o).scale(SCALE));
         return f.distanceTo(rest) > 1.6 ? rest : f;
     }
 

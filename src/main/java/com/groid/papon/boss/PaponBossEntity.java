@@ -9783,10 +9783,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** The tick in P4_SOULS band member {@code i}'s soul leaves him (stage order). */
     /** When each of the band gives his soul: Gordo first and alone (he looks round at the others, and does it), then all of them after him. */
-    public static int soulAt(int i) {
-        int gordo = BandRole.GUITARRON.ordinal();
-        return i == gordo ? 120 : 150 + (i > gordo ? i - 1 : i) * 4;
-    }
+    public static int soulAt(int i) { return Marks.soulAt(i); }
 
     private void tickP4Souls(ServerLevel level) {
         int t = stateTicks;

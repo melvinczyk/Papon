@@ -29,7 +29,7 @@ public final class SerpentModel {
     private final Map<String, ModelPart> parts = new HashMap<>();
     private static final Map<String, SerpentModel> CACHE = new HashMap<>();
 
-    private SerpentModel(JsonObject j) {
+    public SerpentModel(JsonObject j) {
         MeshDefinition mesh = new MeshDefinition();
         Map<String, PartDefinition> defs = new HashMap<>();
         Map<String, String> parentOf = new HashMap<>();
