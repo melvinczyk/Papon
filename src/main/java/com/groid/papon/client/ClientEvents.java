@@ -51,7 +51,8 @@ public final class ClientEvents {
     /** After the frame: the Skyline's mirrors drawn for the next one. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) SkylineMirrors.render(event.renderTickTime);
+        if (event.phase == TickEvent.Phase.START) Cinematic.frame(event.renderTickTime);
+        else SkylineMirrors.render(event.renderTickTime);
     }
 
     /** The crowd renderer culls its fans against the level's own frustum. */
@@ -59,13 +60,13 @@ public final class ClientEvents {
     public static void onRenderSpotlights(net.minecraftforge.client.event.RenderLevelStageEvent event) {
         if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
             ColiseumCrowdRenderer.frustum = event.getFrustum();
-        }
+        } else if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL && Cinematic.isFilmed()) { LensFx.render(event.getPartialTick()); }
     }
 
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (Cinematic.isActive()) event.setRoll(event.getRoll() + Cinematic.roll());
-        ScreenShake.apply(event);
+        ScreenShake.apply(event, Cinematic.isFilmed() ? 0.22F : 1F);
         PillowClient.camera(event);
         MakimaRider.camera(event);
         SkylineCockpit.camera(event);
@@ -237,11 +238,17 @@ public final class ClientEvents {
         }
     }
 
+    /** Nobody's name floats in a cutscene. */
+    @SubscribeEvent
+    public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        if (Cinematic.isActive()) event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     @SubscribeEvent
     public static void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
         // the cutscene camera stands where it likes; the player's own body must not block the shot
         // (except in his point-of-view shot, where the camera is his eyes and you are what he sees)
-        if (Cinematic.isActive() && !Cinematic.povActive() && !Cinematic.qteActive() && event.getEntity() == Minecraft.getInstance().player) {
+        if (Cinematic.isActive() && !Cinematic.povActive() && !Cinematic.qteActive() && !Cinematic.showsYou() && event.getEntity() == Minecraft.getInstance().player) {
             event.setCanceled(true);
         }
     }
@@ -293,6 +300,7 @@ public final class ClientEvents {
                 g.fill(ix, h - iy - (int) (h * 0.22F / bands) - 1, w - ix, h - iy, col);
             }
         }
+        Cinematic.grade(g, w, h);
         float fl = Cinematic.flash(pt);
         if (fl > 0) g.fill(0, 0, w, h, ((int) (Math.min(1F, fl) * 255) << 24) | 0xFFF6E0);
         float k = Cinematic.bars(pt);
@@ -300,10 +308,13 @@ public final class ClientEvents {
         int bar = Math.round(h * 0.11F * k);
         g.fill(0, 0, w, bar, 0xFF000000);
         g.fill(0, h - bar, w, h, 0xFF000000);
-        // the line goes in his bubble; only through his own eyes (no bubble in shot) does it go in the bottom bar
-        if (!Cinematic.povActive()) return;
-        var line = com.groid.papon.entity.Speech.decode(Cinematic.subjectSpeech());
-        if (line == null || k < 1) return;
+        // his line goes in the bottom bar (SpeechBubble leaves his card out through a cutscene: it cluttered the close-ups)
+        Cinematic.Said said = Cinematic.said();
+        var words = said == null ? null : com.groid.papon.entity.Speech.decode(said.speech());
+        if (words == null || k < 1) return;
+        // who speaks, as in every other cutscene of the pack (the engine's CineHud): the name in bold in his colour, then the line
+        var line = net.minecraft.network.chat.Component.empty().append(said.who().copy().withStyle(s -> s.withColor(said.color()).withBold(true)))
+                .append(":  ").append(words.copy().withStyle(s -> s.withColor(0xF2EDE4)));
         var font = Minecraft.getInstance().font;
         int y = h - bar + 4;
         for (var row : font.split(line, w - 40)) {

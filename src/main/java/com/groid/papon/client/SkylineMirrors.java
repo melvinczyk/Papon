@@ -223,7 +223,7 @@ public final class SkylineMirrors {
     }
 
     /** Fabulous graphics and shader packs draw through screen-sized targets of their own: their mirrors stay painted. */
-    private static boolean supported() {
+    static boolean supported() {
         if (Minecraft.useShaderTransparency()) return false;
         try {
             if (!irisLooked) {

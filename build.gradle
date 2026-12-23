@@ -33,6 +33,11 @@ minecraft {
                 property 'papon.autoshot', (project.property('autoshot') ?: 'true').toString()
                 args '--quickPlaySingleplayer', 'papon_shots'
             }
+            // -Pretake: the fight's cutscenes, played and photographed take by take on orders (client/dev/Retake; tools/retake.py)
+            if (project.hasProperty('retake')) {
+                property 'papon.retake', layout.buildDirectory.dir('takes').get().asFile.absolutePath
+                args '--width', '1280', '--height', '720'
+            }
             // -Pmobcapture=tools/finale_mobs.txt: record what the game draws for each listed mob (client/dev/MobCapture -> run/mobcapture/)
             if (project.hasProperty('mobcapture')) {
                 property 'papon.mobcapture', project.property('mobcapture').toString()
@@ -140,12 +145,18 @@ tasks.register('packLibs') {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
+    if (!project.hasProperty('retake')) packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
     implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
     // the finale's offline simulator (src/test: finale/OfrendaSimTest): checks every tick of a scene and writes its timeline for the animatic
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+// tools/retake.py compiles the takes on their own against this
+tasks.register('takesClasspath') {
+    def out = layout.buildDirectory.file('retake.classpath').get().asFile
+    doLast { out.parentFile.mkdirs(); out.text = (sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath).files.join(File.pathSeparator) }
 }
 
 // tools/finale_sim.sh runs the finale simulator without Gradle: it needs the test runtime classpath once

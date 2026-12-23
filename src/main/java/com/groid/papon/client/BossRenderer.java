@@ -130,6 +130,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public boolean shouldRender(PaponBossEntity boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        if (Cinematic.isFilmed() && Cinematic.isSubject(boss) && !Cinematic.isPovOf(boss)) return true;      // his bones stay fresh for the next shot of him
         return (!Cinematic.isPovOf(boss) || handInView(boss)) && super.shouldRender(boss, frustum, x, y, z);
     }
 

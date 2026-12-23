@@ -42,9 +42,10 @@ public final class ScreenShake {
         return Math.min(total, 1.5F);
     }
 
-    public static void apply(ViewportEvent.ComputeCameraAngles event) {
+    /** {@code scale}: how much of it reaches the camera (a film keeps its own few jolts: a cutscene hardly shakes). */
+    public static void apply(ViewportEvent.ComputeCameraAngles event, float scale) {
         if (SHAKES.isEmpty()) return;
-        float k = strength(event.getCamera().getPosition(), (float) event.getPartialTick());
+        float k = strength(event.getCamera().getPosition(), (float) event.getPartialTick()) * scale;
         if (k <= 0) return;
         Minecraft mc = Minecraft.getInstance();
         float t = (mc.level == null ? 0 : mc.level.getGameTime()) + (float) event.getPartialTick();

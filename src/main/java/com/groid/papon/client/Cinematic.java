@@ -74,7 +74,7 @@ public final class Cinematic {
      */
     public static boolean hidden(Entity e) {
         if (!active || !(subject instanceof PaponBossEntity b) || e == b || !b.getBossState().silent()) return false;
-        if (e instanceof net.minecraft.world.entity.player.Player && povActive()) return false;
+        if (e instanceof net.minecraft.world.entity.player.Player && (povActive() || showsYou)) return false;
         return e.distanceToSqr(b) <= 10 * 10;
     }
 
@@ -120,12 +120,98 @@ public final class Cinematic {
     }
 
     /** Whether the cutscene is about {@code e} (its lines are in the letterbox's subtitles, not in a bubble over its head). */
-    public static boolean isSubject(Entity e) { return active && subject == e; }
+    public static boolean isSubject(Entity e) { return active && subject == e && !duelShot; }
 
-    /** The encoded speech line of whoever the cutscene is about ("" when quiet). */
-    public static String subjectSpeech() {
-        if (!active || subject == null || !subject.isAlive()) return "";
-        return subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
+    /** The running cutscene is one of the fight's films (client/fight), not one of the shots below. */
+    private static boolean filmed;
+    /** The take on screen has your own body in it (over your shoulder, you in his fist). */
+    private static boolean showsYou;
+
+    public static boolean isFilmed() { return active && filmed; }
+
+    public static boolean showsYou() { return active && showsYou; }
+
+    /** The Cinematic Engine is installed: every cutscene of the fight is filmed on it ({@link com.groid.papon.client.fight.FightFilm}). */
+    private static boolean engine() { return com.groid.papon.finale.Ofrenda.available(); }
+
+    /** Everything that touches the engine, in a class only loaded with it. */
+    private static final class Filmed {
+        private static com.groid.papon.client.fight.Film.Frame now;
+
+        /** Whether a film runs this tick; the camera is on it from its first one. */
+        static boolean tick(Minecraft mc) {
+            Entity e = com.groid.papon.client.fight.FightFilm.tick(mc);
+            if (e == null) return false;
+            subject = e;
+            lost = 0;
+            filmed = true;
+            if (!active) start(mc, new Shot(mc.player.getEyePosition(), mc.player.getEyePosition().add(mc.player.getLookAngle()), 70, 0, true));
+            String k = com.groid.papon.client.fight.FightFilm.key();
+            qte = k.equals("X_QTE") || k.equals("X_GRAB");
+            duelShot = k.equals("X_DUEL") || k.equals("X_TANGO");
+            frame(mc, 0);
+            return true;
+        }
+
+        /** Exactly where the film is at this instant. */
+        static void frame(Minecraft mc, float partial) {
+            var f = com.groid.papon.client.fight.FightFilm.frame(mc, partial);
+            if (f == null || camera == null) return;                // between two scenes the last picture stays
+            now = f;
+            Vec3 eye = f.shot().eye(), d = f.shot().lookAt().subtract(eye);
+            float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+            camera.setPos(eye.x, eye.y, eye.z);
+            camera.xo = camera.xOld = eye.x;
+            camera.yo = camera.yOld = eye.y;
+            camera.zo = camera.zOld = eye.z;
+            camera.setYRot(yaw);
+            camera.setXRot(pitch);
+            camera.yRotO = yaw;
+            camera.xRotO = pitch;
+            fov = f.shot().fov();
+            roll = f.shot().roll();
+            pov = f.take().isPov() && subject instanceof PaponBossEntity b ? b : null;
+            showsYou = f.take().isPov() || f.take().tags().contains("you");
+            LensFx.set(f.focus(), PaponConfig.DEPTH_OF_FIELD.get() ? f.bokeh() : 0, f.blur());
+        }
+
+        static void hud(net.minecraft.client.gui.GuiGraphics g, int w, int h) {
+            if (now == null) return;
+            com.groid.cine.client.Grade.wash(g, w, h, now.tint(), now.tintColor());
+            com.groid.cine.client.Grade.vignette(g, w, h, now.vignette(), now.vignetteColor());
+            com.groid.cine.client.Grade.wash(g, w, h, now.dim(), 0);
+            com.groid.cine.client.Grade.wash(g, w, h, now.flash(), 0xFFF6E0);
+        }
+
+        static void stop() {
+            now = null;
+            com.groid.papon.client.fight.FightFilm.stop();
+        }
+    }
+
+    /** Every frame, before it is drawn: a film's camera is placed for that very instant. */
+    public static void frame(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (active && filmed && mc.level != null && mc.player != null && !mc.isPaused()) Filmed.frame(mc, partial);
+    }
+
+    /** A film's grade, under the bars. */
+    public static void grade(net.minecraft.client.gui.GuiGraphics g, int w, int h) { if (isFilmed()) Filmed.hud(g, w, h); }
+
+    /** A line in the bottom bar: who says it (name and colour as in the finale's subtitles) and its encoded text. */
+    public record Said(net.minecraft.network.chat.Component who, int color, String speech) {}
+
+    /** What is being said in the cutscene: his line, or while he is quiet the band's; null when nobody speaks. */
+    @Nullable
+    public static Said said() {
+        if (!active || subject == null || !subject.isAlive()) return null;
+        String his = subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
+        if (!his.isEmpty()) return new Said(net.minecraft.network.chat.Component.translatable("speech.papon.name.papon"), 0xFFB040, his);
+        if (!filmed || !(subject instanceof PaponBossEntity)) return null;
+        // he is quiet: the band's voice (no cards over their heads in a film either)
+        return subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(90), m -> !m.hired() && !m.getSpeech().isEmpty()).stream()
+                .min(Comparator.comparingInt(m -> m.getRole().ordinal()))
+                .map(m -> new Said(net.minecraft.network.chat.Component.translatable("speech.papon.name." + (m.getRole().singer() ? "singer" : m.getRole().dozer() ? "gordo" : "mariachi")), 0xE05A4E, m.getSpeech())).orElse(null);
     }
 
     private static double smooth(double k) {
@@ -142,22 +228,25 @@ public final class Cinematic {
         barsO = bars;
         vignetteO = vignette;
         flashO = flash;
-        pov = null;
+        if (!filmed) pov = null;
         if (mc.level == null || mc.player == null || !PaponConfig.CINEMATICS.get()) {
             if (active) stop(mc);
             bars = Math.max(0, bars - 0.1F);
             return;
         }
         blurWant = 0;
-        Shot shot = mc.player.isAlive() ? findShot(mc) : null;
-        if (shot != null) {
+        boolean film = engine() && mc.player.isAlive() && Filmed.tick(mc);
+        Shot shot = film || engine() || !mc.player.isAlive() ? null : findShot(mc);
+        if (film) {
+            // the film has placed the camera
+        } else if (shot != null) {
             lost = 0;
             if (!active) start(mc, shot);
             moveCamera(shot);
         } else if (active && ++lost > GRACE) { stop(mc); }
         bars = Mth.clamp(bars + (active && !duelShot ? 0.12F : -0.15F), 0, 1);
         if (!active) pov = null;
-        vignette = Mth.clamp(vignette + (pov != null ? 0.1F : -0.1F), 0, 1);
+        vignette = Mth.clamp(vignette + (pov != null && !filmed ? 0.1F : -0.1F), 0, 1);
         if (flashTarget < 0) flash = Math.max(0, flash - 0.08F);
         else flash = flashTarget;
         flashTarget = -1;
@@ -1977,6 +2066,10 @@ public final class Cinematic {
 
     private static void stop(Minecraft mc) {
         active = false;
+        if (filmed) Filmed.stop();
+        filmed = showsYou = qte = duelShot = false;
+        pov = null;
+        LensFx.off();
         leapStart = null;
         lastBossState = -1;
         if (mc.player != null) mc.setCameraEntity(mc.player);

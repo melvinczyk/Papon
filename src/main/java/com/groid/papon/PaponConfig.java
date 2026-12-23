@@ -25,6 +25,7 @@ public final class PaponConfig {
     public static final ForgeConfigSpec.DoubleValue BURST_CAP;
     public static final ForgeConfigSpec.DoubleValue ARMOR_PIERCE;
     public static final ForgeConfigSpec.BooleanValue CINEMATICS;
+    public static final ForgeConfigSpec.BooleanValue DEPTH_OF_FIELD;
     public static final ForgeConfigSpec.BooleanValue BOSS_MUSIC;
     public static final ForgeConfigSpec.IntValue MIRROR_PASSES;
     public static final ForgeConfigSpec.DoubleValue MIRROR_RESOLUTION;
@@ -92,6 +93,8 @@ public final class PaponConfig {
                 .defineInRange("armorPierceFraction", 0.06, 0.0, 1.0);
         CINEMATICS = b.comment("Play the unmasking and the boss intro as cutscenes (camera, letterbox) for players nearby.")
                 .define("cinematics", true);
+        DEPTH_OF_FIELD = b.comment("Cutscenes: the background out of focus behind whoever a shot is of (one post pass; client side).")
+                .define("cinematicDepthOfField", true);
         BOSS_MUSIC = b.comment("Play the mariachi boss music during the fight.")
                 .define("bossMusic", true);
         b.pop();

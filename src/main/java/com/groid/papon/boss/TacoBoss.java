@@ -40,6 +40,14 @@ public final class TacoBoss {
         PaponBossEntity boss = spawn(level, from, vendor.getYRot(), van);
         if (boss == null) return;
         boss.begin(from, to, van);
+        // he lands in front of the window: whoever was standing in the line watches it from across the lane, never from under him
+        Vec3 ahead = to.subtract(from).multiply(1, 0, 1).normalize(), beside = new Vec3(-ahead.z, 0, ahead.x);
+        int n = 0;
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            if (!p.isAlive() || p.isSpectator() || p.distanceToSqr(to) > 5 * 5) continue;
+            Vec3 at = to.add(ahead.scale(6)).add(beside.scale(((n + 1) / 2) * 1.5 * (n++ % 2 == 0 ? 1 : -1)));
+            p.connection.teleport(at.x, to.y, at.z, Marks.toward(at.x, at.z, to.x, to.z), 0F);
+        }
         if (line != null) boss.setTruck(line);
         vendor.discard();
         PaponMod.LOG.info("[boss] Chef Papon is loose at {} (van {})", boss.blockPosition(), van == null ? "none" : van.blockPosition());

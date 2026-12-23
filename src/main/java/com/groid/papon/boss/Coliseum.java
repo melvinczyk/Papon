@@ -766,7 +766,10 @@ public final class Coliseum {
     // ------------------------------------------------------------------ the band and the crowd
 
     /** The band's places on the stage (centre of the stage's floor = y 1), in Band.Role order. */
-    public Vec3 bandSpot(int i) {
+    public Vec3 bandSpot(int i) { return centerVec().add(bandPlace(i, b)); }
+
+    /** The same from the middle of a floor {@code b} deep. */
+    public static Vec3 bandPlace(int i, int b) {
         double[][] spots = {
                 {0, 1, 5.6},      // the singer, front and centre, at his microphone
                 {-5.6, 2, 1.4},   // trumpets on the riser, stage right
@@ -783,7 +786,7 @@ public final class Coliseum {
                 {5.6, 2, 1.4},
         };
         double[] s = spots[Mth.clamp(i, 0, spots.length - 1)];
-        return Vec3.atBottomCenterOf(center).add(s[0], s[1], -b + s[2]);
+        return new Vec3(s[0], s[1], -b + s[2]);
     }
 
     /** Where everyone faces from the stage: the middle of the sand. */
