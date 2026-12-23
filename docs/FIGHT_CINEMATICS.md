@@ -72,7 +72,7 @@ New since the revamp in **bold**. Lines the user dictated are all there, unchang
 | Para Siempre | the act drops; the singer under it | flung the width of the sand; "who do you think I AM?!"; the guitar; dark; **the serenade as he is, beaten, in one unbroken shot**, gold cracks out of his strumming hand; the last chord splits him: **PAPON, The Ascended Potato God**; the guitar thrown home; the Skyline |
 | The Final Guardian | an old thing, telling the truth | thrown, silent bowl; the scar; Ignis's head, **and the blow in the smoke behind him**; ten thousand years walked in one line; the throne; **the warrior, Moctezuma, the gates, what was left, in the smoke**; "I will not make his mistake" with nothing moving; the moon; the brethren, **Gordo first**; half baked; his name |
 | The last song | goodbye | the bow; **two shadows over the sand before anybody looks up**; the serpents; to the band, "So... I bought a truck"; the farewells one at a time; the muchachas; "SHOW ME A GOOD TIME" |
-| His rage (17%, 8.5%) | he is losing hold of it | `FightTakes.rage`, scores `P4_RAGE`, `P4_RAGE_END`; nobody can be hurt while it runs (`CommonEvents.onFilmed`) |
+| His rage (17%, 8.5%) | he is losing hold of it | hands empty (hammer and foils gone), `FightTakes.rage` rides up with him, scores `P4_RAGE`, `P4_RAGE_END`; nobody can be hurt while it runs (`CommonEvents.onFilmed`) |
 | His death | a throne handed over | `FightTakes.death`, `PaponBossEntity.tickLastStand`: the band stops an instrument at a time (`tools/gen_death_music.py`), one guitar, his three lines, the band bows, nothing moves |
 
 The pictures in the smoke: `client/Visions` (when, where), `tools/gen_visions.py` (what). They stand 30 degrees round to his right, so the take has
@@ -87,3 +87,4 @@ Title cards: `client/fight/TitleCard`, one per form of him, slammed on across th
    changing anything outside `client/fight` and `Marks`: `./gradlew simClasspath --offline -q` first.
 3. In the game: `./gradlew runClient -Pretake`, then `python3.11 tools/retake.py play <scene>` (`truck p2 p3 p3car p4 rage death`, in that order; `death` ends in the finale: quit after it) (three pictures a take on contact sheets,
    `run/retake/<scene>/`); `retake.py takes` swaps recompiled takes into the running client. The window is hidden (`-Dpapon.retake.window=true` shows it).
+   Do not compile while it records: the client loads classes as it goes and stalls. `tools/fight_sim.sh` is safe (its own classes).
