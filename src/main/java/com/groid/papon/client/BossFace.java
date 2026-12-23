@@ -109,7 +109,7 @@ public final class BossFace {
 
     /** What drives a face this frame, whoever's it is. */
     private record Cue(int id, double now, VoiceLines.Line line, double t, Look want, float yaw, Vec3 eyes, @Nullable Vec3 you, @Nullable Vec3 band, boolean apron,
-                       @Nullable float[] song, boolean gape, float hands) {}
+                       @Nullable float[] song, boolean gape, float hands, Vec3 lens) {}
 
     private enum Ch { POS_Y, ROT_X, ROT_Z }
 
@@ -148,20 +148,44 @@ public final class BossFace {
         Look scored = st == BossState.DEATH && !boss.isPhaseFour() ? null : FightFace.at(st == BossState.P4_RAGE && boss.p4StageShown() >= 3 ? "P4_RAGE_END" : st.name(), boss.ticksInState() + partial);
         Look want = scored != null ? scored : saying ? mood(line.mood()) : silentLook(boss);
         // phase three's serenade: he sings the song's opening (the record's own voice), on the song's mouth shapes
-        double song = boss.serenadeTime(partial);
-        com.groid.papon.boss.Song ps = Double.isNaN(song) ? null : com.groid.papon.boss.Song.get(com.groid.papon.boss.Song.PARA_SIEMPRE);
-        float[] sung = null;
-        if (!saying && ps != null && song >= 0 && ps.voiceAt(song) > 0.02F) {
-            sung = shape(ps.mouthAt(song), ps.mouthBefore(song), ps.mouthSince(song), ps.voiceAt(song));
-            sung[4] = ps.pitchAt(song);
-            sung[5] = Math.max(0, ps.voiceAt(song) - 0.6F);
-        }
+        float[] sung = saying ? null : sung(boss.serenadeTime(partial));
         Vec3 at = new Vec3(Mth.lerp(partial, boss.xo, boss.getX()), Mth.lerp(partial, boss.yo, boss.getY()), Mth.lerp(partial, boss.zo, boss.getZ()));
         // the apron: torn off in P2_TALK (its animation flings it), gone for good
         boolean apron = !boss.isPhaseTwo() || st == BossState.P2_KNEEL || st == BossState.P2_TALK;
         if (!apron) scale(anim.getBone("apron"), 0);
         draw(anim, new Cue(boss.getId(), boss.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot), at.add(0, boss.getBbHeight() * 0.75, 0),
-                challenger(boss), band(boss), apron, sung, st == BossState.P2_SCREAM && boss.ticksInState() < 62, hands(st)));
+                challenger(boss), band(boss), apron, sung, st == BossState.P2_SCREAM && boss.ticksInState() < 62, hands(st), lens()));
+    }
+
+    private static Vec3 lens() { return net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(); }
+
+    /**
+     * His face with no game: the simulator's pictures (src/test: fight/FightSim). {@code score}: the look's key and its clock; {@code line} he is
+     * {@code said} seconds into, or null; {@code serenade} seconds into the song, or NaN.
+     */
+    public static void offline(AnimationProcessor<?> rig, double now, String score, float at, @Nullable String line, double said, double serenade, float yaw, Vec3 eyes, Vec3 you,
+                               @Nullable Vec3 band, boolean apron, Vec3 lens) {
+        VoiceLines.Line l = line == null ? null : VoiceLines.line(line);
+        boolean saying = l != null && said >= 0 && said <= l.length() + 0.1;
+        Look scored = FightFace.at(score, at);
+        BossState st = score.startsWith("V_") ? null : BossState.valueOf(score.equals("P4_RAGE_END") ? "P4_RAGE" : score);
+        if (!apron) scale(rig.getBone("apron"), 0);
+        draw(rig, new Cue(0, now, saying ? l : null, said, scored != null ? scored : saying ? mood(l.mood()) : FightFace.named("neutral"), yaw, eyes, you, band, apron,
+                saying ? null : sung(serenade), st == BossState.P2_SCREAM && at < 62, st == null ? -1 : hands(st), lens));
+    }
+
+    /** A new scene: nothing left over on his face. */
+    public static void offlineReset() { FACES.clear(); }
+
+    /** His mouth on the serenade {@code song} seconds in (the record's own voice, on its mouth shapes), or null. */
+    @Nullable
+    private static float[] sung(double song) {
+        com.groid.papon.boss.Song ps = Double.isNaN(song) ? null : com.groid.papon.boss.Song.get(com.groid.papon.boss.Song.PARA_SIEMPRE);
+        if (ps == null || song < 0 || ps.voiceAt(song) <= 0.02F) return null;
+        float[] sung = shape(ps.mouthAt(song), ps.mouthBefore(song), ps.mouthSince(song), ps.voiceAt(song));
+        sung[4] = ps.pitchAt(song);
+        sung[5] = Math.max(0, ps.voiceAt(song) - 0.6F);
+        return sung;
     }
 
     /** How much of a line goes into his hands: a showman's arms, less as he turns serious, hardly any as the guardian; -1 not a scene of his to breathe in. */
@@ -187,7 +211,7 @@ public final class BossFace {
             default -> v.isFriendly() ? "gracious" : "neutral";
         });
         Vec3 at = new Vec3(Mth.lerp(partial, v.xo, v.getX()), Mth.lerp(partial, v.yo, v.getY()) + v.getBbHeight() * 0.75, Mth.lerp(partial, v.zo, v.getZ()));
-        draw(anim, new Cue(v.getId(), v.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, v.yBodyRotO, v.yBodyRot), at, challenger(v), null, true, null, false, -1));
+        draw(anim, new Cue(v.getId(), v.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, v.yBodyRotO, v.yBodyRot), at, challenger(v), null, true, null, false, -1, lens()));
     }
 
     @Nullable
@@ -313,8 +337,7 @@ public final class BossFace {
      * a moment on a stressed word.
      */
     private static void eyes(AnimationProcessor<?> anim, Face f, Cue q, boolean saying, float accent) {
-        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 at = switch (q.want.gaze) {
+        Vec3 cam = q.lens, at = switch (q.want.gaze) {
             case YOU -> q.you == null ? cam : q.you;
             case BAND -> q.band == null ? cam : q.band;
             default -> cam;

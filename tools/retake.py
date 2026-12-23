@@ -12,7 +12,7 @@ HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(HOME, 'run', 'retake')
 
 UP = ['cmd gamemode creative', 'cmd time set 5000', 'cmd weather clear', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doMobSpawning false',
-      'cmd gamerule doWeatherCycle false', 'cmd gamerule sendCommandFeedback false', 'clear', 'cmd kill @e[type=!player]']
+      'cmd gamerule doWeatherCycle false', 'cmd gamerule sendCommandFeedback false', 'clear', 'cmd kill @e[type=!player,type=!papon:papon_boss]']
 SAFE = ['cmd gamemode survival', 'cmd effect give @s minecraft:resistance infinite 4 true', 'cmd effect give @s minecraft:regeneration infinite 4 true',
         'cmd effect give @s minecraft:fire_resistance infinite 0 true', 'cmd effect give @s minecraft:saturation infinite 0 true']
 

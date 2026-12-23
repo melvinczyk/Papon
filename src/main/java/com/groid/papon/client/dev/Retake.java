@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -140,7 +141,13 @@ public final class Retake {
                 case "clear" -> {
                     // (a boss killed would have his end played: this takes the last run's away without it)
                     var server = mc.getSingleplayerServer();
-                    if (server != null) server.execute(() -> { for (var l : server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof com.groid.papon.boss.PaponBossEntity || e instanceof com.groid.papon.entity.WanderingPaponEntity || e != null && e.getClass().getName().startsWith("com.groid.papon.entity.npc.")) e.discard(); });
+                    if (server != null) server.execute(() -> {
+                        // listed first: taken away as they are walked, some are skipped
+                        List<net.minecraft.world.entity.Entity> old = new ArrayList<>();
+                        for (var l : server.getAllLevels()) for (var e : l.getAllEntities())
+                            if (e instanceof com.groid.papon.boss.PaponBossEntity || e instanceof com.groid.papon.entity.WanderingPaponEntity || e != null && e.getClass().getName().startsWith("com.groid.papon.entity.npc.")) old.add(e);
+                        old.forEach(net.minecraft.world.entity.Entity::discard);
+                    });
                     wait = 5;
                     return;
                 }

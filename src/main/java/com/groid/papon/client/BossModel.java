@@ -56,7 +56,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         super.setCustomAnimations(boss, instanceId, state);
         // No animation keys the body's rotation, and both the groove and BossFace add onto it: put it back to rest each
         // frame, or each one's take-back misses the other's addition and the potato spins further every frame.
-        CoreGeoBone body = getAnimationProcessor().getBone("body");
+        CoreGeoBone body = bone("body");
         if (body != null) {
             var rest = body.getInitialSnapshot();
             body.setRotX(rest.getRotX());
@@ -65,14 +65,33 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         }
         playing = false;
         forearms();
-        if (boss.getBossState() == BossState.P3_SERENADE) serenade(boss, state.getPartialTick());
+        if (boss.getBossState() == BossState.P3_SERENADE) serenade(boss.serenadeTime(state.getPartialTick()));
         if (boss.getBossState() == BossState.P3_DUEL || boss.getBossState() == BossState.P4_GIGANTE) shred(boss, state.getPartialTick());
         if (!playing) restingOnGuitar();
-        if (boss.isMuertos() || boss.getBossState().phaseFour()) spiritProps(boss, state.getPartialTick());
+        if (boss.isMuertos() || boss.getBossState().phaseFour()) spiritProps(boss.getBossState(), boss.ticksInState() + state.getPartialTick(), boss.isMuertos(), boss.spiritProp());
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
         else if (boss.muertosFight()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
+    }
+
+    /** The rig being set: the game's own, or the simulator's (offline). */
+    @org.jetbrains.annotations.Nullable private software.bernie.geckolib.core.animation.AnimationProcessor<?> rig;
+
+    private CoreGeoBone bone(String name) { return rig != null ? rig.getBone(name) : getAnimationProcessor().getBone(name); }
+
+    /**
+     * What {@link #setCustomAnimations} does to him in a cutscene, with no entity and no game: the simulator's pictures (src/test: fight/FightSim).
+     * {@code serenade}: seconds into the serenade, or NaN; {@code prop}: what he holds (PaponBossEntity.spiritProp).
+     */
+    public void offline(software.bernie.geckolib.core.animation.AnimationProcessor<?> on, BossState s, float t, int form, int prop, double serenade) {
+        rig = on;
+        playing = false;
+        if (form >= 3) forearms();
+        if (s == BossState.P3_SERENADE) serenade(serenade);
+        if (!playing) restingOnGuitar();
+        if (form == 4 || s.phaseFour()) spiritProps(s, t, form == 4, prop);
+        rig = null;
     }
 
     // ------------------------------------------------------------------ the Final Guardian dances (2026-10-04)
@@ -84,7 +103,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     private enum Ch { POS_Y, POS_X, POS_Z, ROT_X, ROT_Y, ROT_Z }
 
     private void add(PaponBossEntity boss, String name, Ch ch, float amount) {
-        CoreGeoBone b = getAnimationProcessor().getBone(name);
+        CoreGeoBone b = bone(name);
         if (b == null) return;
         String key = boss.getId() + name + ch;
         float cur = switch (ch) {
@@ -195,8 +214,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         set("r", -104, -10, 18, 1.7F, k * 0.9F);
     }
 
-    private void serenade(PaponBossEntity boss, float partial) {
-        double t = boss.serenadeTime(partial);
+    private void serenade(double t) {
         Song song = Song.get(Song.PARA_SIEMPRE);
         if (Double.isNaN(t) || song == null) return;
         // in over the first half second (the animation brings the guitar round), out after the last chord
@@ -229,7 +247,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     /** Set while he plays this frame (the serenade, the duel): the hands are this class's, not the animation's. */
     private boolean playing;
 
-    private boolean hasForearms() { return getAnimationProcessor().getBone("fore_r") != null; }
+    private boolean hasForearms() { return bone("fore_r") != null; }
 
     /**
      * The forearms (their own bones, hinged at the elbow) follow the arm's stretch as one stick, as they did when they were
@@ -241,7 +259,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         forearm("l");
     }
 
-    private void forearm(String side) { forearm(getAnimationProcessor(), side); }
+    private void forearm(String side) { forearm(rig != null ? rig : getAnimationProcessor(), side); }
 
     static void forearm(software.bernie.geckolib.core.animation.AnimationProcessor<?> of, String side) {
         CoreGeoBone mesh = of.getBone("arm_" + side + "_mesh"), fore = of.getBone("fore_" + side);
@@ -278,7 +296,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
      * with the straight poses; wherever an arm is (near enough) there, it is bent the same way instead.
      */
     private void restingOnGuitar() {
-        CoreGeoBone guitar = getAnimationProcessor().getBone("p3_guitar");
+        CoreGeoBone guitar = bone("p3_guitar");
         if (guitar == null || guitar.getScaleY() < 0.05F || !hasForearms()) return;
         float r = near("r", STRUM), l = near("l", FRET_MID);
         if (r > 0) bend("r", STRUM_MID, 0, r);
@@ -287,7 +305,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
 
     /** How nearly arm_{side} is at the straight pose {@code p} (1 there, 0 from 14 degrees off). */
     private float near(String side, float[] p) {
-        CoreGeoBone arm = getAnimationProcessor().getBone("arm_" + side);
+        CoreGeoBone arm = bone("arm_" + side);
         if (arm == null) return 0;
         var rest = arm.getInitialSnapshot();
         float d = Mth.RAD_TO_DEG;
@@ -300,8 +318,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
 
     /** An arm bent at the elbow to pose {@code p}, the forearm {@code dip} degrees further in, blended {@code k} of the way. */
     private void bend(String side, float[] p, float dip, float k) {
-        CoreGeoBone arm = getAnimationProcessor().getBone("arm_" + side), mesh = getAnimationProcessor().getBone("arm_" + side + "_mesh"),
-                fore = getAnimationProcessor().getBone("fore_" + side);
+        CoreGeoBone arm = bone("arm_" + side), mesh = bone("arm_" + side + "_mesh"),
+                fore = bone("fore_" + side);
         if (arm == null || mesh == null || fore == null || k <= 0) return;
         float d = Mth.DEG_TO_RAD;
         var ar = arm.getInitialSnapshot();
@@ -352,10 +370,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
      * his Aztec bow (3: swelling in out of the light), the penacho on the Final Guardian, and the scar: torn open and
      * bleeding from his fall (P4_FALL, the drips running longer) until his truest form, where it burns green.
      */
-    private void spiritProps(PaponBossEntity boss, float partial) {
-        int prop = boss.spiritProp();
-        BossState s = boss.getBossState();
-        float t = boss.ticksInState() + partial;
+    private void spiritProps(BossState s, float t, boolean muertos, int prop) {
         scale("spirit_hammer", prop == 1 ? 1 : 0);
         float bow = prop == 3 ? 1 : 0;
         if (prop == 3 && s == BossState.P4_BOW) {
@@ -363,10 +378,10 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
             bow = k >= 1 ? 1 : (float) Math.max(0.05, Mth.sin(k * Mth.PI * 0.5F) * (1 + 0.25F * Mth.sin(k * Mth.PI)));
         }
         scale("aztec_bow", bow);
-        scale("penacho", boss.isMuertos() ? 1 : 0);
-        boolean scarred = boss.isMuertos() || s.phaseFour();
+        scale("penacho", muertos ? 1 : 0);
+        boolean scarred = muertos || s.phaseFour();
         scale("scar", scarred ? 1 : 0);
-        CoreGeoBone drips = getAnimationProcessor().getBone("scar_blood");
+        CoreGeoBone drips = bone("scar_blood");
         if (drips != null) {
             float run = s == BossState.P4_FALL ? Mth.clamp((t - com.groid.papon.boss.VoiceLines.beat("p4.look", 58) + 20) / 60F, 0.15F, 1) : 1;
             drips.setScaleX(scarred ? 1 : 0);
@@ -376,7 +391,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     }
 
     private void scale(String name, float k) {
-        CoreGeoBone bone = getAnimationProcessor().getBone(name);
+        CoreGeoBone bone = bone(name);
         if (bone == null) return;
         bone.setScaleX(k);
         bone.setScaleY(k);
@@ -388,9 +403,9 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
 
     /** An arm outright (blended {@code k} of the way from what the animation has), as a keyframe would set it. */
     private void set(String side, float x, float y, float z, float stretch, float k) {
-        CoreGeoBone arm = getAnimationProcessor().getBone("arm_" + side);
-        CoreGeoBone mesh = getAnimationProcessor().getBone("arm_" + side + "_mesh");
-        CoreGeoBone hand = getAnimationProcessor().getBone("hand_" + side);
+        CoreGeoBone arm = bone("arm_" + side);
+        CoreGeoBone mesh = bone("arm_" + side + "_mesh");
+        CoreGeoBone hand = bone("hand_" + side);
         if (arm == null) return;
         var rest = arm.getInitialSnapshot();
         arm.setRotX(Mth.lerp(k, arm.getRotX(), rest.getRotX() - x * Mth.DEG_TO_RAD));
