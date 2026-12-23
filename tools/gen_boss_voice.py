@@ -425,6 +425,9 @@ LINES = {
     'vendor_serve2': ("Enjoy it, my friend!", 'warm'),
     'vendor_inspect': ("A coupon? Let me see, let me SEE...", 'warm'),
     'vendor_suspicious': ("Hmm... this does NOT look right.", 'sly'),
+    'vendor_real': ("Huh... it's real!", 'surprised'),                                  # (2026-12-23) it passed everything
+    'vendor_free': ("One taco... for... free?", 'mortified'),                            # and then he reads it
+    'vendor_fraud2': ("Ahem... Fraud.", 'cold'),                                         # the mustache pressed back on
     'vendor_fraud': ("A FAKE coupon?! FRAUD!!! NOBODY steals MY tacos!", 'angry'),
     'vendor_exposed': ("Heh. Heh heh. Heh.", 'sly'),
     'vendor_unmask': ("You want the TRUTH? HERE is the truth!", 'angry'),
@@ -453,7 +456,6 @@ LINES = {
     # the car before he crushes it
     'p3_hurt':   ("Ugh... okay. That one hurt.", 'pained'),
     'p3_noise':  ("What... what is that noise?", 'contempt'),
-    'hair':      ("I wrote this one... when I still had hair.", 'sincere'),          # to the guitar, in the spotlight
     'p3_power':  ("Whoa. Whoa, whoa... so much power.", 'surprised'),
     'upgrade':   ("You know what? It's about time I gave this thing an upgrade.", 'menace'),
     # the QTEs: his charm while he has you (the squeeze reacts to how you mash)
@@ -573,7 +575,7 @@ LINES = {
     'p4_ignis':  ("He gave it to me, a long time ago. I remember he did a little damage... but nothing notable.", 'grave'),
     'p4_met':    ("I assume you two have met before, no?", 'dry'),
     # the prophecy, walking to the middle in the fog
-    'p4_truck':  ("Ten thousand years is a long time, with nobody to cook for. So... I bought a truck.", 'dry'),
+    'p4_truck':  ("Ten thousand years, with nobody to cook for... so I bought a truck. Nobody to sing with... so I found all of you.", 'sincere'),
     'p4_years':  ("Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.", 'grave'),
     'p4_throne': ("You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.", 'grave'),
     'p4_carved': ("The oldest potatoes carved it in stone, before the first sun ever rose.", 'prophet'),
@@ -780,7 +782,7 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {'apron', 'resting', 'hair', 'breakfast'}
+FRESH |= {'apron', 'resting', 'breakfast', 'vendor_real', 'vendor_free', 'vendor_fraud2'}
 FRESH |= {k for k in LINES if k.startswith('finale_')} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding

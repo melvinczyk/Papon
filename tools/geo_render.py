@@ -88,12 +88,14 @@ VIEWS = {'front34': (-35, 18), 'rear34': (145, 18), 'side': (90, 4), 'top': (0, 
          'otherside': (-90, 4), 'low34': (-30, -4), 'rearlow': (160, 2)}
 
 
-def render(geo, tex, yaw, pitch, size=(640, 400)):
+def render(geo, tex, yaw, pitch, size=(640, 400), about=None):
     W, H = size
     qs = quads(geo)
     allp = np.concatenate([q[0] for q in qs])
     centre = (allp.min(0) + allp.max(0)) / 2
     radius = np.linalg.norm(allp.max(0) - allp.min(0)) / 2
+    if about is not None:
+        centre, radius = np.asarray(about[0], float), about[1]          # a fixed frame (tools/pose_sheet.py)
     a, e = math.radians(yaw), math.radians(pitch)
     # camera on a sphere, looking at the centre (yaw 0 = in front of the nose: -Z)
     fwd = -np.array([math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)])

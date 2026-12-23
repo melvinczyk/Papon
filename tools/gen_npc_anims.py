@@ -467,65 +467,83 @@ def v_serve():
     return a
 
 
+L_STACHE = [-92, 42, 0]           # the left hand at his mouth (arm stretched 1.5x)
+SQUASHED = [-3.2, -2.6, -0.4]     # the mustache come loose on the yell: hanging off his right side
+HANGING = [6, 0, 38]
+CROOKED = [0, 0.4, 0]             # ...and pressed back on, not quite where it was
+CROOKED_R = [0, 0, -7]
+
+
 def v_inspect():
-    """7.5 s. Takes the coupon. Reads it. Magnifying glass. Holds it to the light. It is a fake."""
-    a = P('vendor_inspect', 7.5, 'hold')
-    take = [-98, 24, 0]
-    close = [-124, 36, 0]
-    light = [-172, 10, -10]
-    a.rot('arm_l', [(0, [0, 0, -2]), (1.25, [0, 0, -2]), (1.6, take, 'easeOutBack'), (1.7, take), (2.1, close, 'easeInOutSine'),
-                    (4.8, close), (5.2, light, 'easeInOutSine'), (5.7, light), (6.0, [-110, 28, 0], 'easeInQuad'),
-                    (7.5, [-110, 28, 0])], 'lin')
+    """13.6 s (VendorState.INSPECTING 272). (2026-12-23) He takes the coupon and tries everything he knows on it: bites it, weighs it
+    against a taco, holds it to the light. It is real. He is delighted; he reads it: one taco, for... free. It sinks in. He looks
+    down at the plate. At the coupon. He breathes in."""
+    a = P('vendor_inspect', 13.6, 'hold')
+    take, close, light = [-92, 20, 0], [-62, 38, 0], [-142, 14, -6]
+    scale_l, scale_r = [-78, 8, -16], [-78, -8, 16]
+    # the left arm has the coupon: taken, read, bitten (4.6), weighed (6.0-7.6), up to the light (8.0-9.0), read again (9.6-12.9)
+    a.rot('arm_l', [(0, [0, 0, -2]), (1.25, [0, 0, -2]), (1.6, take, 'easeOutBack'), (1.75, take), (2.2, close, 'easeInOutSine'), (3.9, close),
+                    (4.35, L_STACHE, 'easeInOutSine'), (4.6, L_STACHE), (4.72, [-86, 38, 0], 'easeOutQuad'), (4.84, L_STACHE), (4.96, [-84, 36, 0], 'easeOutQuad'),
+                    (5.1, [-70, 10, -10], 'easeOutBack'), (5.7, scale_l, 'easeInOutSine'), (6.1, [-90, 8, -16], 'easeInOutSine'), (6.5, [-66, 8, -16], 'easeInOutSine'),
+                    (6.9, [-84, 8, -16], 'easeInOutSine'), (7.2, [-74, 8, -16], 'easeInOutSine'), (7.6, scale_l), (8.05, light, 'easeInOutSine'), (9.0, light),
+                    (9.5, close, 'easeInOutSine'), (11.4, close), (11.9, [-50, 34, 0], 'easeInOutSine'), (12.7, [-50, 34, 0]), (13.0, close, 'easeInOutSine'), (13.6, close)], 'lin')
+    stretch(a, 'arm_l', [(0, 1), (1.6, 1.2), (2.2, 1.45), (3.9, 1.45), (4.35, 1.5, 'easeInOutSine'), (4.96, 1.5), (5.1, 1.15), (7.6, 1.15), (8.05, 1.5), (13.6, 1.45)])
     a.vis('fraud_coupon', False, [(1.6, True)])
-    a.scale('fraud_coupon', [(0, [0, 0, 0]), (1.6 - EPS, [0, 0, 0]), (1.6, [1, 1, 1]), (6.6, [1, 1, 1]),
-                             (6.85, [0.55, 0.8, 0.45], 'easeOutBack'), (7.5, [0.5, 0.8, 0.4])], 'lin')
-    a.vis('magnifier', False, [(3.2, True), (5.05, False)])
-    a.rot('arm_r', [(0, [0, 0, 2]), (3.0, [0, 0, 2]), (3.3, [-122, -34, 0], 'easeOutBack'), (3.6, [-122, -20, 0]),
-                    (3.9, [-122, -44, 0]), (4.2, [-126, -20, 0]), (4.5, [-122, -44, 0]), (4.8, [-122, -32, 0]),
-                    (5.1, [0, 0, 2], 'easeInOutSine'), (5.9, [0, 0, 2]), (6.1, [-30, 0, 24], 'easeOutQuad'),
-                    (7.5, [-30, 0, 24])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.6, [6, 0, 0]), (1.6, [10, 0, 0]), (2.1, [2, 0, 0]), (2.6, [2, 0, 5]), (3.1, [2, 0, -5]),
-                    (3.4, [12, 0, 0]), (4.8, [12, 0, 0]), (5.2, [-10, 0, 0]), (5.7, [-10, 0, 0]), (6.0, [4, 0, 0])]
-           + [(round(6.1 + 0.1 * i, 2), [4, 0, 2.5 if i % 2 == 0 else -2.5]) for i in range(14)], 'cat')
-    # brows: curious, then suspicious, then furious
-    a.pos('brow_r', [(0, [0, 0, 0]), (0.6, [0, 1.0, 0]), (2.2, [0, 0.4, 0]), (3.4, [0, -0.3, 0]), (5.2, [0, 0.8, 0]),
-                     (5.7, [0, 0.8, 0]), (5.85, [0, -0.7, 0], 'easeOutQuad'), (7.5, [0, -0.7, 0])], 'lin')
-    a.pos('brow_l', [(0, [0, 0, 0]), (0.6, [0, 1.0, 0]), (2.2, [0, 0.8, 0]), (3.4, [0, 0.2, 0]), (5.2, [0, 0.8, 0]),
-                     (5.7, [0, 0.8, 0]), (5.85, [0, -0.7, 0], 'easeOutQuad'), (7.5, [0, -0.7, 0])], 'lin')
-    a.rot('brow_r', [(0, [0, 0, 0]), (3.4, [0, 0, 8]), (5.7, [0, 0, 0]), (5.85, ANGRY_R, 'easeOutQuad'), (7.5, ANGRY_R)], 'lin')
-    a.rot('brow_l', [(0, [0, 0, 0]), (3.4, [0, 0, 0]), (5.7, [0, 0, 0]), (5.85, ANGRY_L, 'easeOutQuad'), (7.5, ANGRY_L)], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (5.8, [1, 1, 1])]
-            + [(round(6.0 + 0.12 * i, 2), [1.03, 1.03, 1.03] if i % 2 == 0 else [1, 1, 1]) for i in range(13)], 'lin')
-    a.rot('mustache', [(0, [0, 0, 0]), (5.8, [0, 0, 0])]
-          + [(round(6.0 + 0.1 * i, 2), [0, 0, 4 if i % 2 == 0 else -4]) for i in range(15)])
-    a.sound(1.6, 'paper').sound(2.6, 'squint').sound(3.25, 'pop').sound(4.4, 'squint').sound(5.85, 'gasp')
-    a.sound(6.1, 'rumble').sound(6.8, 'crumple')
+    # the taco it is weighed against
+    a.vis('served_taco', False, [(5.55, True), (7.75, False)])
+    a.rot('arm_r', [(0, [0, 0, 2]), (5.1, [0, 0, 2]), (5.4, [34, 0, 16], 'easeInOutSine'), (5.8, scale_r, 'easeOutBack'), (6.1, [-66, -8, 16], 'easeInOutSine'),
+                    (6.5, [-90, -8, 16], 'easeInOutSine'), (6.9, [-74, -8, 16], 'easeInOutSine'), (7.2, [-82, -8, 16], 'easeInOutSine'), (7.5, scale_r), (7.8, [34, 0, 16], 'easeInOutSine'),
+                    (8.2, [0, 0, 4], 'easeInOutSine'), (13.0, [0, 0, 4]), (13.6, [-24, 0, 20], 'easeInQuad')], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.6, [6, 0, 0]), (1.6, [10, 0, 0]), (2.2, [3, 0, 0]), (2.9, [3, 0, 4]), (3.6, [3, 0, -3]), (4.35, [8, 0, 0]), (4.6, [9, 0, 0]),
+                    (4.96, [-4, 0, 0]), (5.4, [0, 0, 0]), (6.1, [2, 0, 4]), (6.5, [2, 0, -4]), (6.9, [2, 0, 3]), (7.4, [2, 0, 0]), (8.05, [-13, 0, 0]), (9.0, [-13, 0, 0]),
+                    (9.5, [4, 0, 0]), (10.9, [4, 0, 0]), (11.4, [7, 0, 0]), (11.9, [15, 0, 0]), (12.7, [15, 0, 0]), (13.0, [7, 0, 0]), (13.6, [-7, 0, 0])], 'cat')
+    # pleased with it (9.0: a bounce); then smaller and smaller; then the breath in
+    a.scale('body', [(0, [1, 1, 1]), (4.6, [1, 1, 1]), (4.72, [1.03, 0.97, 1.03]), (4.96, [0.98, 1.03, 0.98]), (5.2, [1, 1, 1]), (9.0, [1, 1, 1]), (9.15, [1.04, 0.95, 1.04], 'easeOutQuad'),
+                     (9.35, [0.98, 1.04, 0.98], 'easeOutQuad'), (9.6, [1, 1, 1]), (11.2, [1, 1, 1]), (12.0, [0.98, 0.955, 0.98], 'easeInOutSine'), (13.0, [0.98, 0.955, 0.98]),
+                     (13.6, [1.06, 1.08, 1.06], 'easeInOutSine')], 'lin')
+    for brow, s in (('brow_r', 1), ('brow_l', -1)):
+        a.pos(brow, [(0, [0, 0, 0]), (0.6, [0, 1.0, 0]), (2.2, [0, 0.4, 0]), (4.4, [0, -0.3, 0]), (5.2, [0, 0.8, 0]), (6.5, [0, 0.4, 0]), (8.05, [0, 0.8, 0]), (9.1, [0, 1.6, 0], 'easeOutBack'),
+                     (10.9, [0, 1.6, 0]), (11.4, [0, 0.4, 0], 'easeInOutSine'), (13.0, [0, 0.2, 0]), (13.6, [0, 0.9, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (4.4, [0, 0, 8 * s]), (5.2, [0, 0, 0]), (13.0, [0, 0, 0]), (13.6, [0, 0, 8 * s])], 'lin')
+    a.rot('mustache', [(0, [0, 0, 0]), (4.6, [0, 0, 0]), (4.72, [0, 0, 5]), (4.96, [0, 0, -5]), (5.2, [0, 0, 0]), (9.0, [0, 0, 0]), (9.15, [-6, 0, 0]), (9.5, [0, 0, 0]), (13.6, [0, 0, 0])])
+    a.sound(1.6, 'paper').sound(2.6, 'squint').sound(4.6, 'bite').sound(4.96, 'pop').sound(6.1, 'paper').sound(6.5, 'paper').sound(8.1, 'paper').sound(9.6, 'paper')
+    a.sound(11.5, 'gulp').sound(13.1, 'rumble')
     return a
 
 
 def v_fraud():
-    """3.0 s. Both fists slam the counter, the toque blasts off, he roars."""
-    a = P('vendor_fraud', 3.0, 'hold')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-30, 0, 24 * s]), (0.3, [-172, 0, 22 * s], 'easeOutQuad'), (0.45, [-60, 0, 8 * s], 'easeInQuad'),
-                    (0.7, [-64, 0, 8 * s]), (1.0, [-150, 0, 40 * s], 'easeOutBack'), (2.0, [-150, 0, 40 * s]),
-                    (2.4, [-20, 0, 26 * s], 'easeInOutSine'), (3.0, [-20, 0, 26 * s])], 'lin')
-    a.rot('torso', [(0, [4, 0, 0]), (0.3, [-10, 0, 0]), (0.45, [22, 0, 0], 'easeInQuad'), (0.8, [16, 0, 0]),
-                    (1.0, [-14, 0, 0], 'easeOutBack'), (2.0, [-14, 0, 0]), (2.4, [4, 0, 0]), (3.0, [4, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.45, [1, 1, 1]), (0.5, [1.12, 0.86, 1.12], 'easeOutQuad'), (0.7, [1, 1, 1]),
-                     (1.0, [0.92, 1.16, 0.92], 'easeOutBack')]
+    """8.0 s (VendorState.FRAUD 160). Both fists slam the counter and he roars it, the coupon crumpled in his left; at 3.1 s, mid-roar, the
+    mustache comes off on one side. He goes on for one word. He stops. Down at it, up at everybody; his hand comes up (5.4) and presses it
+    back on (5.7-6.2), a little crooked. He clears his throat, draws himself up and points (6.8): "...Fraud." """
+    a = P('vendor_fraud', 8.0, 'hold')
+    slip, hand, on = 3.1, 5.4, 5.7
+    stretch(a, 'arm_l', [(0, 1.45), (0.25, 1), (8.0, 1)])
+    a.rot('arm_l', [(0, [-62, 38, 0]), (0.25, [-172, 0, -22], 'easeOutQuad'), (0.42, [-60, 0, -8], 'easeInQuad'), (0.7, [-64, 0, -8]), (1.0, [-150, 0, -40], 'easeOutBack'),
+                    (2.0, [-150, 0, -40]), (2.4, [-20, 0, -30], 'easeInOutSine'), (slip, [-26, 0, -32]), (3.6, [-14, 0, -14], 'easeInOutSine'), (8.0, [-10, 0, -10])], 'lin')
+    a.rot('arm_r', [(0, [-24, 0, 20]), (0.25, [-172, 0, 22], 'easeOutQuad'), (0.42, [-60, 0, 8], 'easeInQuad'), (0.7, [-64, 0, 8]), (1.0, [-150, 0, 40], 'easeOutBack'),
+                    (2.0, [-150, 0, 40]), (2.4, [-84, 0, 24], 'easeInOutSine'), (2.7, [-96, 0, 20]), (3.0, [-80, 0, 24]), (3.6, [-22, 0, 14], 'easeInOutSine'), (5.0, [-22, 0, 14]),
+                    (hand, TO_STACHE, 'easeInOutSine'), (on, [-94, -44, 0]), (5.84, [-90, -40, 3]), (5.98, [-94, -44, -3]), (6.2, TO_STACHE), (6.6, [-16, 0, 14], 'easeInOutSine'),
+                    (6.85, [-92, -6, 6], 'easeOutBack'), (8.0, [-88, -6, 6])], 'lin')
+    stretch(a, 'arm_r', [(0, 1), (5.0, 1), (hand, 1.5, 'easeInOutSine'), (6.2, 1.5), (6.6, 1, 'easeInOutSine'), (6.85, 1.25), (8.0, 1.2)])
+    a.vis('fraud_coupon', True, [])
+    a.scale('fraud_coupon', [(0, [1, 1, 1]), (0.3, [1, 1, 1]), (0.5, [0.5, 0.8, 0.4], 'easeOutQuad'), (8.0, [0.5, 0.8, 0.4])], 'lin')
+    a.rot('torso', [(0, [-7, 0, 0]), (0.25, [-12, 0, 0]), (0.42, [22, 0, 0], 'easeInQuad'), (0.8, [16, 0, 0]), (1.0, [-14, 0, 0], 'easeOutBack'), (2.0, [-14, 0, 0]),
+                    (2.4, [8, 0, 0]), (2.7, [12, 0, 4]), (slip, [10, 0, -4]), (3.35, [2, 0, 0], 'easeOutQuad'), (4.9, [2, 0, 0]), (hand, [8, 0, 0], 'easeInOutSine'), (6.2, [8, 0, 0]),
+                    (6.6, [-4, 0, 0], 'easeInOutSine'), (6.85, [6, 0, 0], 'easeOutBack'), (8.0, [4, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.06, 1.08, 1.06]), (0.42, [1, 1, 1]), (0.47, [1.12, 0.86, 1.12], 'easeOutQuad'), (0.7, [1, 1, 1]), (1.0, [0.92, 1.16, 0.92], 'easeOutBack')]
             + [(round(1.1 + 0.1 * i, 2), [0.94, 1.14, 0.94] if i % 2 == 0 else [0.9, 1.18, 0.9]) for i in range(10)]
-            + [(2.4, [1.04, 1.04, 1.04], 'easeInOutSine'), (3.0, [1, 1, 1])], 'lin')
-    # the toque jolts with the slam but stays put: it comes off on purpose, later (vendor_unmask)
-    a.pos('toque', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [0, 3, 0], 'easeOutQuad'), (0.8, [0, 0, 0], 'easeOutBounce'),
-                    (3.0, [0, 0, 0])], 'lin')
-    a.rot('toque', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [-6, 0, 8]), (0.9, [0, 0, 0], 'easeOutBounce'),
-                    (3.0, [0, 0, 0])], 'lin')
-    for brow, ang in (('brow_r', ANGRY_R), ('brow_l', ANGRY_L)):
-        a.pos(brow, [(0, [0, -0.7, 0]), (1.0, [0, -1.0, 0]), (3.0, [0, -0.7, 0])])
-        a.rot(brow, [(0, ang), (1.0, [0, 0, ang[2] * 1.4]), (3.0, ang)])
-    a.rot('mustache', [(0, [0, 0, 0]), (1.0, [-12, 0, 0]), (2.0, [-12, 0, 0]), (2.4, [0, 0, 0]), (3.0, [0, 0, 0])])
-    a.sound(0.45, 'slam').sound(0.75, 'pop').sound(1.0, 'roar').sound(1.3, 'plop')
+            + [(2.4, [1.04, 1.04, 1.04], 'easeInOutSine'), (slip, [1.04, 1.04, 1.04]), (3.35, [0.97, 0.96, 0.97], 'easeOutQuad'), (6.2, [0.97, 0.96, 0.97]), (6.45, [1.05, 1.06, 1.05], 'easeOutQuad'), (8.0, [1.02, 1.02, 1.02])], 'lin')
+    a.pos('toque', [(0, [0, 0, 0]), (0.42, [0, 0, 0]), (0.52, [0, 3, 0], 'easeOutQuad'), (0.8, [0, 0, 0], 'easeOutBounce'), (8.0, [0, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (0.42, [0, 0, 0]), (0.52, [-6, 0, 8]), (0.9, [0, 0, 0], 'easeOutBounce'), (8.0, [0, 0, 0])], 'lin')
+    for brow, ang, s in (('brow_r', ANGRY_R, 1), ('brow_l', ANGRY_L, -1)):
+        a.pos(brow, [(0, [0, -0.7, 0]), (1.0, [0, -1.0, 0]), (slip, [0, -0.7, 0]), (3.4, [0, 1.4, 0], 'easeOutBack'), (6.2, [0, 1.2, 0]), (6.8, [0, -0.7, 0], 'easeInOutSine'), (8.0, [0, -0.7, 0])], 'lin')
+        a.rot(brow, [(0, ang), (1.0, [0, 0, ang[2] * 1.4]), (slip, ang), (3.4, [0, 0, -8 * s]), (6.2, [0, 0, -8 * s]), (6.8, ang), (8.0, ang)], 'lin')
+    # it lets go on his right, swings like a shop sign, and hangs there
+    a.pos('mustache', [(0, [0, 0, 0]), (slip, [0, 0, 0]), (slip + 0.12, SQUASHED, 'easeInQuad'), (hand, SQUASHED), (on, CROOKED, 'easeOutQuad'), (8.0, CROOKED)], 'lin')
+    a.rot('mustache', [(0, [0, 0, 0]), (1.0, [-12, 0, 0]), (2.0, [-12, 0, 0]), (2.4, [0, 0, 3]), (2.7, [0, 0, -4]), (slip, [0, 0, 4]), (slip + 0.12, [6, 0, 58], 'easeInQuad'),
+                       (3.45, [6, 0, 22], 'easeInOutSine'), (3.68, [6, 0, 48], 'easeInOutSine'), (3.92, [6, 0, 32], 'easeInOutSine'), (4.15, HANGING, 'easeInOutSine'), (hand, HANGING),
+                       (on, CROOKED_R, 'easeOutQuad'), (5.84, [0, 0, -3]), (5.98, [0, 0, -10]), (6.2, CROOKED_R), (8.0, CROOKED_R)], 'lin')
+    a.sound(0.42, 'slam').sound(0.75, 'pop').sound(1.0, 'roar').sound(slip, 'rip').sound(3.9, 'squint').sound(on, 'plop').sound(5.98, 'squint')
     return a
 
 
@@ -539,7 +557,8 @@ def v_furious():
     for brow, ang in (('brow_r', ANGRY_R), ('brow_l', ANGRY_L)):
         a.pos(brow, [(0, [0, -0.7, 0])], 'lin')
         a.rot(brow, [(0, ang)], 'lin')
-    a.rot('mustache', [(0, [0, 0, 0]), (0.5, [0, 0, 3]), (1.0, [0, 0, 0]), (1.5, [0, 0, -3]), (2.0, [0, 0, 0])])
+    a.pos('mustache', [(0, CROOKED)], 'lin')
+    a.rot('mustache', [(0, CROOKED_R), (0.5, [0, 0, -4]), (1.0, CROOKED_R), (1.5, [0, 0, -10]), (2.0, CROOKED_R)])
     return a
 
 
@@ -596,8 +615,9 @@ def v_exposed():
     nervous_brows(a, 0.3, 3.0)
     a.vis('sweat', False, [(0.45, True)])
     a.pos('sweat', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (3.0, [0, -2.5, 0])], 'lin')
-    a.rot('mustache', [(0, [0, 0, 0]), (0.4, [8, 0, 0]), (2.6, [8, 0, 0])]
-          + [(round(2.6 + 0.07 * i, 2), [8, 0, 3 if i % 2 == 0 else -3]) for i in range(24)])
+    a.pos('mustache', [(0, CROOKED)], 'lin')
+    a.rot('mustache', [(0, CROOKED_R), (0.4, [8, 0, -7]), (2.6, [8, 0, -7])]
+          + [(round(2.6 + 0.07 * i, 2), [8, 0, -4 if i % 2 == 0 else -10]) for i in range(24)])
     # the weak laugh: three little hops
     a.pos('root', [(0, [0, 0, 0]), (2.5, [0, 0, 0]), (2.6, [0, 0.6, 0]), (2.7, [0, 0, 0]), (2.8, [0, 0.6, 0]),
                    (2.9, [0, 0, 0]), (3.0, [0, 0, 0]), (3.3, [0, 0, 0.6]), (4.3, [0, 0, 1.6], 'easeInOutSine')], 'lin')
@@ -618,9 +638,9 @@ def v_unmask():
                     (3.6, LIFT_L, 'easeInOutSine'), (3.9, LIFT_L), (4.25, [-60, 0, -70], 'easeInQuad'),
                     (4.45, [-20, 0, -30], 'easeOutQuad'), (5.0, [-20, 0, -34])], 'lin')
     # the mustache comes away in his hand, hangs there while he winces, then flies out the window
-    a.pos('mustache', [(0, [0, 0, 0]), (0.9, [0, 0, 0]), (0.95, [-11, -1, 6], 'easeOutExpo'), (1.5, [-11, -1.5, 6]),
+    a.pos('mustache', [(0, CROOKED), (0.9, CROOKED), (0.95, [-11, -1, 6], 'easeOutExpo'), (1.5, [-11, -1.5, 6]),
                        (1.75, [-8, 12, 2], 'easeInQuad'), (2.2, [-4, 18, -40], 'easeOutQuad')], 'lin')
-    a.rot('mustache', [(0, [0, 0, 0]), (0.9, [0, 0, 0]), (0.95, [0, 50, 70], 'easeOutExpo'), (1.5, [0, 50, 76]),
+    a.rot('mustache', [(0, CROOKED_R), (0.9, CROOKED_R), (0.95, [0, 50, 70], 'easeOutExpo'), (1.5, [0, 50, 76]),
                        (2.2, [360, 90, 300], 'easeOutQuad')], 'lin')
     a.scale('mustache', [(0, SHOWN), (2.0, SHOWN), (2.2, HIDDEN, 'easeInQuad'), (5.0, HIDDEN)], 'lin')
     stretch(a, 'arm_r', [(0, 1), (0.55, 1.5, 'easeInOutSine'), (0.9, 1.5), (0.95, 1.2, 'easeOutExpo'), (1.5, 1.2),

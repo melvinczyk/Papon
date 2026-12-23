@@ -61,6 +61,7 @@
   "bar.papon.queued": "Taco line - %s ahead of the Wandering Papon",
   "bar.papon.presenting": "The Wandering Papon hands over his Taco Coupon...",
   "bar.papon.busted": "FRAUD!",
+  "bar.papon.eating": "One taco.",
   "status.papon.line.papon": "In line for tacos: %s ahead of the Wandering Papon",
   "status.papon.line.you": "In line for tacos: %s ahead of you",
   "status.papon.line.join": "Get in line behind the Wandering Papon. Nobody gets served until you do.",

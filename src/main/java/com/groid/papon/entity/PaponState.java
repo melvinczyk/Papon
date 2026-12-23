@@ -43,8 +43,10 @@ public enum PaponState {
     WAKING(80),
     ANGRY_WAKE(52),
     QUEUED(0),
-    PRESENTING(48),
-    BUSTED(0);
+    PRESENTING(72),
+    BUSTED(0),
+    /** Long after the fight: the taquero puts the taco he came for on his plate. */
+    EATING(100);
 
     /** Ticks this state lasts before it advances on its own; 0 = until something else moves it on. */
     public final int duration;
@@ -66,7 +68,7 @@ public enum PaponState {
     public boolean isAsleep() { return this == SLEEP_SETUP || this == SLEEPING || this == SLEEP_FLINCH; }
 
     /** States at the Taco Truck, where he is done travelling (and may stand under its awning). */
-    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED; }
+    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED || this == EATING; }
 
     public static PaponState byId(int id) {
         PaponState[] all = values();

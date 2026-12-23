@@ -74,6 +74,8 @@ public class TacoVendorEntity extends TacoNpc {
     private static final RawAnimation WAVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_wave");
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_FRIENDLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** INSPECTING: "it's real", "for free?"; FRAUD: said again, the mustache pressed back on (tools/gen_npc_anims.py v_inspect, v_fraud). */
+    public static final int REAL = 168, FREE = 206, FRAUD_AGAIN = 124;
     /** Ticks of cooking a free taco takes. */
     private static final int FREE_COOK = 50;
 
@@ -91,7 +93,7 @@ public class TacoVendorEntity extends TacoNpc {
     /** Friendly: the orders off his menu (player, taco) still to make; the one on the grill. */
     private final java.util.ArrayDeque<int[]> orderTacos = new java.util.ArrayDeque<>();
     private final java.util.ArrayDeque<UUID> orderBy = new java.util.ArrayDeque<>();
-    @Nullable private UUID cookingFor;
+    @Nullable private UUID cookingFor, treat;
     private int cookingTaco;
     /** Friendly: players being brought back to the window (ticks since), and those he has welcomed. */
     private final Map<UUID, Integer> invites = new HashMap<>();
@@ -162,7 +164,12 @@ public class TacoVendorEntity extends TacoNpc {
         switch (getVendorState()) {
             case IDLE -> {
                 if (stateTicks < 6) break;
-                if (!orderBy.isEmpty()) {
+                // the first taco of the new menu is the little one's, once there is somebody back at the window to see it
+                WanderingPaponEntity w = stateTicks >= 40 && !greeted.isEmpty() && invites.isEmpty() ? stillWaiting(level) : null;
+                if (w != null && level.getNearestPlayer(this, 12) != null) {
+                    treat = w.getUUID();
+                    setVendorState(VendorState.COOKING);
+                } else if (!orderBy.isEmpty()) {
                     cookingFor = orderBy.poll();
                     cookingTaco = orderTacos.poll()[0];
                     setVendorState(VendorState.COOKING);
@@ -173,7 +180,9 @@ public class TacoVendorEntity extends TacoNpc {
                 if (stateTicks >= FREE_COOK) setVendorState(VendorState.SERVING);
             }
             case SERVING -> {
-                if (stateTicks == 18) {
+                if (stateTicks == 18 && treat != null) {
+                    if (level.getEntity(treat) instanceof WanderingPaponEntity w) w.treat();
+                } else if (stateTicks == 18) {
                     Player p = cookingFor == null ? null : level.getPlayerByUUID(cookingFor);
                     ItemStack taco = new ItemStack(com.groid.papon.registry.ModItems.TACOS.get(cookingTaco).get());
                     if (p != null && p.distanceToSqr(this) < 16 * 16) {
@@ -187,6 +196,7 @@ public class TacoVendorEntity extends TacoNpc {
                 }
                 if (stateTicks >= Customer.SERVE) {
                     cookingFor = null;
+                    treat = null;
                     setVendorState(VendorState.IDLE);
                 }
             }
@@ -207,6 +217,14 @@ public class TacoVendorEntity extends TacoNpc {
         }
     }
 
+    /** The Wandering Papon still at the window with his plate out, or null. */
+    @Nullable
+    private WanderingPaponEntity stillWaiting(ServerLevel level) {
+        for (WanderingPaponEntity w : level.getEntitiesOfClass(WanderingPaponEntity.class, new net.minecraft.world.phys.AABB(line.slot(0), line.slot(0)).inflate(4)))
+            if (w.getPaponState() == com.groid.papon.entity.PaponState.BUSTED) return w;
+        return null;
+    }
+
     /**
      * The ones he is bringing back: the screen fades out (PaponNetwork.Fade), they are put in front of
      * his window facing him while it is dark, it fades back in, and he gives them a wave and a welcome.
@@ -224,7 +242,7 @@ public class TacoVendorEntity extends TacoNpc {
             }
             if (t == 1) PaponNetwork.fade(p, 14, 16, 24);
             if (t == 15) {
-                Vec3 at = line.slot(0);
+                Vec3 at = line.slot(stillWaiting(level) != null ? 1 : 0);
                 float yaw = line.out().getOpposite().toYRot();
                 if (p.isPassenger()) p.stopRiding();
                 p.teleportTo(level, at.x, at.y, at.z, yaw, 0);
@@ -352,8 +370,10 @@ public class TacoVendorEntity extends TacoNpc {
                     setVendorState(VendorState.IDLE);
                     break;
                 }
-                if (stateTicks == 34) { line(ChatFormatting.GOLD, "inspect", false, true, 50); }
-                if (stateTicks == 92) { line(ChatFormatting.GOLD, "suspicious", false, true, 40); }
+                // (2026-12-23) bitten, weighed against a taco, held to the light: it is real, and it says one taco, for free
+                if (stateTicks == 34) line(ChatFormatting.GOLD, "inspect", false, true, 50);
+                if (stateTicks == REAL) line(ChatFormatting.GOLD, "real", false, true, 34);
+                if (stateTicks == FREE) line(ChatFormatting.GOLD, "free", false, true, 40);
                 if (stateTicks >= VendorState.INSPECTING.duration) {
                     setVendorState(VendorState.FRAUD);
                     fraud(level, w);
@@ -361,6 +381,7 @@ public class TacoVendorEntity extends TacoNpc {
             }
             case FRAUD -> {
                 if (stateTicks == 12) { level.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + 2.6, getZ(), 12, 0.8, 0.4, 0.8, 0); }
+                if (stateTicks == FRAUD_AGAIN) line(ChatFormatting.GOLD, "fraud2", true, false, 36);
                 if (stateTicks >= VendorState.FRAUD.duration) setVendorState(VendorState.EXPOSED);
             }
             case FURIOUS -> {
@@ -533,12 +554,12 @@ public class TacoVendorEntity extends TacoNpc {
         else Speech.say(this, color, "speech.papon.vendor." + id, chat, gloss, ticks);
     }
 
-    /** Admin skip (/papon reveal): straight to the moment the coupon is found to be a fake. */
+    /** Admin skip (/papon reveal): straight to the coupon at the window. */
     public void skipToFraud(ServerLevel level) {
         for (Entity e : resolveQueue(level)) {
             if (e instanceof WanderingPaponEntity w) {
-                setVendorState(VendorState.FRAUD);
-                fraud(level, w);
+                setVendorState(VendorState.INSPECTING);
+                w.presentCoupon();
                 return;
             }
         }

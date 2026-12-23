@@ -112,8 +112,9 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     private static final RawAnimation CELEBRATE_THEN_IDLE = RawAnimation.begin().thenPlay(ANIM + "celebrate").thenLoop(ANIM + "idle");
     private static final RawAnimation QUEUE_IDLE = RawAnimation.begin().thenLoop(ANIM + "queue_idle");
     private static final RawAnimation PRESENT = RawAnimation.begin().thenPlayAndHold(ANIM + "present_coupon");
-    private static final RawAnimation BUSTED_THEN_NERVOUS = RawAnimation.begin().thenPlay(ANIM + "busted").thenLoop(ANIM + "nervous");
-    private static final RawAnimation NERVOUS = RawAnimation.begin().thenLoop(ANIM + "nervous");
+    private static final RawAnimation BUSTED_THEN_NERVOUS = RawAnimation.begin().thenPlay(ANIM + "busted").thenLoop(ANIM + "waiting_plate");
+    private static final RawAnimation NERVOUS = RawAnimation.begin().thenLoop(ANIM + "waiting_plate");
+    private static final RawAnimation EAT = RawAnimation.begin().thenPlayAndHold(ANIM + "eat_taco");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop(ANIM + "run");
     private static final RawAnimation BOARD_THEN_ROW = RawAnimation.begin().thenPlay(ANIM + "raft_board").thenLoop(ANIM + "raft");
     private static final RawAnimation ROW = RawAnimation.begin().thenLoop(ANIM + "raft");
@@ -356,6 +357,13 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
                 getNavigation().stop();
                 if (line != null) faceCounter();
             }
+            case EATING -> {
+                getNavigation().stop();
+                if (line != null) faceCounter();
+                if (stateTicks == 35) server.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.PLAYER_BURP, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1.4F);
+                if (stateTicks == 68) server.sendParticles(ParticleTypes.HEART, getX(), getY() + 2, getZ(), 8, 0.5, 0.3, 0.5, 0);
+                if (stateTicks >= state.duration) setPaponState(PaponState.WAITING);
+            }
             case RAFT_BOARDING -> {
                 raft.tick(false);
                 if (stateTicks >= state.duration) setPaponState(PaponState.RAFTING);
@@ -552,6 +560,9 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         Speech.say(this, ChatFormatting.YELLOW, "speech.papon.wandering.busted", true, true, 50);
     }
 
+    /** The taco he came for, months of walking and one war later. */
+    public void treat() { if (getPaponState() == PaponState.BUSTED) setPaponState(PaponState.EATING); }
+
     private void tickQueued() {
         if (line == null) {
             getNavigation().stop();
@@ -698,7 +709,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         }
         PaponState state = getPaponState();
         if (state == PaponState.WAITING || state == PaponState.QUEUED || state == PaponState.PRESENTING
-                || state == PaponState.BUSTED) {
+                || state == PaponState.BUSTED || state == PaponState.EATING) {
             if (!level().isClientSide) {
                 String key = state == PaponState.WAITING ? "message.papon.waiting"
                         : state == PaponState.QUEUED ? "message.papon.queued" : "message.papon.busted";
@@ -769,6 +780,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case QUEUED -> Component.translatable("bar.papon.queued", lineSlot);
             case PRESENTING -> Component.translatable("bar.papon.presenting");
             case BUSTED -> Component.translatable("bar.papon.busted");
+            case EATING -> Component.translatable("bar.papon.eating");
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> Component.translatable("bar.papon.rafting", left);
             case RAFT_IDLE -> Component.translatable("bar.papon.raft_idle", left);
             case DRINKING -> Component.translatable("bar.papon.drinking", left);
@@ -783,11 +795,11 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case SITTING_DOWN, GRILLING, RAFT_IDLE, SMASHING, ANGRY_WAKE, BUSTED -> BossEvent.BossBarColor.RED;
             case SLEEP_SETUP, SLEEPING, SLEEP_FLINCH, WAKING -> BossEvent.BossBarColor.PURPLE;
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> BossEvent.BossBarColor.BLUE;
-            case QUEUED, PRESENTING -> BossEvent.BossBarColor.GREEN;
+            case QUEUED, PRESENTING, EATING -> BossEvent.BossBarColor.GREEN;
             default -> isBoosted() ? BossEvent.BossBarColor.GREEN : BossEvent.BossBarColor.YELLOW;
         });
         journeyBar.setProgress(switch (state) {
-            case ARRIVED, WAITING, PRESENTING, BUSTED -> 1F;
+            case ARRIVED, WAITING, PRESENTING, BUSTED, EATING -> 1F;
             // the line is the countdown to the fight: it fills as the people ahead of him are served
             case QUEUED -> lineTotal <= 1 ? 1F : Mth.clamp(1F - (float) lineSlot / (lineTotal - 1), 0F, 1F);
             default -> Mth.clamp(1F - (float) (left / journeyLength), 0F, 1F);
@@ -880,6 +892,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case QUEUED -> event.isMoving() ? WALK : QUEUE_IDLE;
             case PRESENTING -> PRESENT;
             case BUSTED -> PRESENT.equals(current) || BUSTED_THEN_NERVOUS.equals(current) ? BUSTED_THEN_NERVOUS : NERVOUS;
+            case EATING -> EAT;
             case RAFT_BOARDING -> BOARD_THEN_ROW;
             case RAFTING -> BOARD_THEN_ROW.equals(current) ? BOARD_THEN_ROW : ROW;
             case RAFT_IDLE -> LOUNGE;

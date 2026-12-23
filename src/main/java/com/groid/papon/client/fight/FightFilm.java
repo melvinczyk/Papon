@@ -133,7 +133,13 @@ public final class FightFilm {
         Stage.Body him = new Stage.Body(-1, v.position(), v.getYRot(), v.getBbHeight());
         Vec3 face = com.groid.papon.client.VendorRenderer.facePos(v);
         return new Stage(k, v.ticksInState(), him, face, him.local(0.7, 1, 0.3), him.local(-0.7, 1, 0.3), him.up(0.4), List.of(), v.getYRot(), me, mc.player.getYRot(),
-                v.position(), 20, 20, v.position().add(0, 60, 0), face, null, null, null, null, null, null, List.of(), "");
+                v.position(), 20, 20, v.position().add(0, 60, 0), face, null, null, null, null, null, null, plate(mc, v.position()), "");
+    }
+
+    /** The little Papon at the window, plate out, through all of it (the truck's scenes: he is {@link Stage#dancers} 0). */
+    private static List<Stage.Body> plate(Minecraft mc, Vec3 at) {
+        return near(mc, com.groid.papon.entity.WanderingPaponEntity.class, at, 9).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at)))
+                .map(e -> List.of(new Stage.Body(-1, e.position(), e.yBodyRot, 1.9F))).orElse(List.of());
     }
 
     private static int own;
@@ -193,6 +199,7 @@ public final class FightFilm {
         // his bones are where they were last drawn: not yet, or not since he was far off, and they are his body's best guess
         if (face == null || face.distanceTo(him.up(0.76)) > b.getBbHeight() * 1.6) face = him.up(0.76);
         List<Stage.Body> dancers = near(mc, SalsaDancerEntity.class, at, 80).stream().sorted(Comparator.comparingInt(Entity::getId)).map(d -> new Stage.Body(-1, d.position(), d.yBodyRot, d.getBbHeight())).toList();
+        if (dancers.isEmpty() && !arena) dancers = plate(mc, at);
         return new Stage(k, t, him, face, hr != null ? hr : him.local(b.getBbHeight() * 0.4, b.getBbHeight() * 0.4, 0.5), hl != null ? hl : him.local(-b.getBbHeight() * 0.4, b.getBbHeight() * 0.4, 0.5),
                 scar != null ? scar : him.local(0, b.getBbHeight() * 0.3, b.getBbHeight() * 0.35),
                 band.stream().map(m -> new Stage.Body(m.getRole().ordinal(), m.position(), m.getYRot(), m.getBbHeight() * m.getRole().height)).toList(),

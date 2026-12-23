@@ -198,6 +198,9 @@ public final class FightFace {
     private static void write() {
         int a, c, d;
         // ---- the unmasking (TacoVendorEntity: his lines at 36, 18, 40, 34)
+        score("V_INSPECTING").at(0, "hears").at(32, "gracious").at(52, "sly").at(84, "savour").at(100, "finds").at(114, "sly").at(158, "aiming").at(168, "finds").at(180, "beaming").at(200, "gracious")
+                .at(in(206, "vendor_free", 0.5), "disbelief").at(in(206, "vendor_free", 1), "drops").at(238, "deadpan").at(254, "boil").at(262, "inhale");
+        score("V_FRAUD").at(0, "inhale").at(7, "bellow").at(40, "furious").at(64, "frozen").at(84, "caught").at(94, "shifty").at(112, "covering").at(122, "deadpan").at(150, "shifty");
         score("V_EXPOSED").at(0, "caught").at(13, "shifty").at(37, "nervous").at(72, "cornered").at(82, "nervous");
         score("V_UNMASK").at(0, "cornered").at(13, "inhale").at(18, "defiant").at(40, "boil").at(46, "defiant").at(68, "bare").at(98, "draught");
         score("V_REALIZE").at(0, "draught").at(12, "mortified").at(36, "inhale").at(40, "mortified").at(74, "shame");

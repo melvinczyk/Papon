@@ -61,7 +61,7 @@ class FightSim implements SimScene {
     static final Map<String, List<String>> SCENES = new LinkedHashMap<>();
 
     static {
-        SCENES.put("unmasking", List.of("V_EXPOSED", "V_UNMASK", "V_REALIZE", "V_RAGE", "LEAP_OUT", "CHUG", "ROAR"));
+        SCENES.put("unmasking", List.of("V_INSPECTING", "V_FRAUD", "V_EXPOSED", "V_UNMASK", "V_REALIZE", "V_RAGE", "LEAP_OUT", "CHUG", "ROAR"));
         SCENES.put("salt", names(P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM));
         SCENES.put("coliseum", names(P2_ARRIVE, P2_NOTICE, P2_MARCH, P2_WAKE, P2_WAIT, P2_KICK, P2_WAIT, P2_COUNT, P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
         SCENES.put("siempre", names(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_ASCEND, P3_POWER, P3_SERENADE, P3_VERDICT, P3_TOSS, P3_FELT,
@@ -160,6 +160,8 @@ class FightSim implements SimScene {
     private static final Map<String, Object[][]> SAID = new LinkedHashMap<>();
 
     static {
+        SAID.put("V_INSPECTING", new Object[][]{{34, "vendor_inspect"}, {168, "vendor_real"}, {206, "vendor_free"}});
+        SAID.put("V_FRAUD", new Object[][]{{0, "vendor_fraud"}, {124, "vendor_fraud2"}});
         SAID.put("V_EXPOSED", new Object[][]{{42, "vendor_exposed"}});
         SAID.put("V_UNMASK", new Object[][]{{18, "vendor_unmask"}});
         SAID.put("V_REALIZE", new Object[][]{{40, "vendor_realize"}});
@@ -286,7 +288,7 @@ class FightSim implements SimScene {
         Stage.Body him = body(-1, at, 0, in ? 1.5F : 2.4F);
         Vec3 face = at.add(0, 1.83, 0), hr = him.local(0.7, 1, 0.3), hl = him.local(-0.7, 1, 0.3);
         if (in) {
-            poser.pose("taco_vendor", "papon_npc.vendor_" + k.substring(2).toLowerCase(Locale.ROOT), t);
+            poser.pose("taco_vendor", "papon_npc.vendor_" + (k.equals("V_INSPECTING") ? "inspect" : k.substring(2).toLowerCase(Locale.ROOT)), t);
             face = poser.eyes(him, 1.5F);
         } else {
             poser.pose("papon_boss", "papon_boss." + k.toLowerCase(Locale.ROOT), t);
@@ -295,7 +297,7 @@ class FightSim implements SimScene {
             hl = poser.bone(him, 1.5F, "hand_l");
         }
         Vec3 you = new Vec3(0, 0, in ? 3 : 11);
-        return new Stage(k, t, him, face, hr, hl, him.up(0.4), List.of(), in ? 0 : 180, you, 180, Vec3.ZERO, 20, 20, new Vec3(0, 60, 0), new Vec3(0, 40, 40), null, null, null, null, null, null, List.of(), "");
+        return new Stage(k, t, him, face, hr, hl, him.up(0.4), List.of(), in ? 0 : 180, you, 180, Vec3.ZERO, 20, 20, new Vec3(0, 60, 0), new Vec3(0, 40, 40), null, null, null, null, null, null, List.of(body(-1, new Vec3(0, 0, 0), 180, 1.9F)), "");
     }
 
     private static String clip(BossState s, float t) {

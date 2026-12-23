@@ -61,6 +61,9 @@ public final class FightTakes {
 
     private static final Who YOU = new Who(s -> s.you().add(0, 1.55, 0), Stage::youYaw, s -> 1.8F);
     private static final Who SINGER = member(BandRole.SINGER.ordinal());
+    /** The little Papon at the truck's window. */
+    private static final Who LITTLE = dancer(0);
+    private static final int FREE = com.groid.papon.entity.npc.TacoVendorEntity.FREE;
     private static final Who FEET = new Who(s -> s.him().up(0.08), s -> s.him().yaw(), s -> s.him().h());
 
     private static final int GOLD = 0xFFB040, BLOOD = 0x7A0A0A, COLD = 0x20304A, NIGHT = 0x101A3A, JADE = 0x1E6B4A, DUSK = 0x7A3A18;
@@ -76,6 +79,25 @@ public final class FightTakes {
     // ------------------------------------------------------------------ the unmasking
 
     static {
+        // (2026-12-23) the tests: he wants it to be fake so badly. All from his left, the coupon's side, till he looks down at the plate
+        SCENES.put("V_INSPECTING", (b, s) -> {
+            b.take("one_coupon", 0, 34, FULL, still(0, q -> q.him().local(-4.4, 1.0, 2.6), q -> q.him().local(0, 0.75, 1.1), 46)).free().show("him", "little");
+            b.take("reads_it", 34, 86, CLOSE, move(34, 34, 86, HIM, view(1.35, -30, 3), view(1.05, -22, 3))).show("him");
+            b.take("bites_it", 86, 112, MEDIUM, move(86, 86, 112, HIM, view(1.75, 14, 4).at(0, 0.1), view(1.65, 12, 4).at(0, 0.1))).show("him");
+            b.take("weighs_it", 112, 157, MEDIUM, over(112, LITTLE, HIM, 1.7, 1.0, 0.45, 40)).free().show("him");
+            b.take("to_the_light", 157, FREE - 4, MEDIUM, move(157, 157, FREE - 4, HIM, view(1.7, -36, 14), view(1.4, -26, 12))).show("him");
+            b.take("for_free", FREE - 4, 236, CLOSE, move(FREE - 4, FREE - 4, 236, HIM, view(1.05, -6, 2), view(0.76, -4, 3))).show("him");
+            // down there: the plate
+            b.take("the_plate", 236, 254, CLOSE, still(236, q -> q.face().add(q.him().forward().scale(0.75)).add(0, 0.1, 0), q -> LITTLE.p(u -> q, 236).subtract(0, 0.12, 0), 34)).free().tag("quick").show("little");
+            b.take("breathes_in", 254, ON, EXTREME, move(254, 254, 272, HIM, view(0.74, -10, 3), view(0.66, -8, 4))).show("him");
+        });
+        SCENES.put("V_FRAUD", (b, s) -> {
+            b.take("fraud", 0, 50, MEDIUM, move(0, 6, 30, HIM, view(1.4, -16, 6).fov(52), view(2.2, -22, 8).fov(56))).jolt(8, 0.5F, 5).jolt(20, 0.4F, 6).show("him");
+            // it comes off in the middle of the word, and nobody moves
+            b.take("it_slips", 50, 84, CLOSE, hold(50, HIM, view(1.05, -4, 2))).show("him");
+            b.take("he_saw", 84, 108, CLOSE, move(84, 84, 108, LITTLE, view(1.2, 24, -4), view(1.1, 22, -4))).free().show("little");
+            b.take("back_on", 108, ON, CLOSE, move(108, 122, 160, HIM, view(1.05, -4, 2), view(0.86, -4, 3))).show("him");
+        });
         SCENES.put("V_EXPOSED", (b, s) -> {
             // the street: his lit window, everyone gone, and you
             b.take("caught", 0, 40, WIDE, move(0, 0, 40, HIM, view(7.4, -34, -4).fov(46), view(5.4, -25, -2).fov(44))).show("him");

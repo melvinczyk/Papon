@@ -71,6 +71,9 @@ BONES = [
         cube([9.5, -2, -0.5], [1, 6, 1], [100, 84]),
         cube([8.5, -6, -0.25], [3, 4, 0.5], [104, 96]),
     ]),
+    # the plate he holds out at the window (and, long after, the taco on it)
+    bone('plate', [0, 7, -13], 'torso', [cube([-7, 7, -19], [14, 1, 10], [192, 64]), cube([-5, 8.02, -17], [10, 0, 6], [192, 76])]),
+    bone('plate_taco', [0, 8, -14], 'plate', [cube([-2, 8, -15], [4, 3, 2], [40, 96])]),
     bone('leg_r', [-4, 4, 0], 'root', [cube([-7, 0, -3], [6, 4, 6], [0, 36])]),
     bone('leg_l', [4, 4, 0], 'root', [cube([1, 0, -3], [6, 4, 6], [0, 36])]),
     # Ground props live outside root so sitting (which lowers root) leaves them put.
@@ -137,7 +140,7 @@ BONES = [
     ]),
 ]
 
-PROP_BONES = ['grill', 'grill_hand', 'shaker', 'coupon', 'spatula', 'eyelids', 'raft', 'paddle_r', 'paddle_l',
+PROP_BONES = ['plate', 'plate_taco', 'grill', 'grill_hand', 'shaker', 'coupon', 'spatula', 'eyelids', 'raft', 'paddle_r', 'paddle_l',
               'jarrito_red', 'jarrito_orange', 'jarrito_yellow', 'jarrito_green', 'backpack_ground',
               'sleeping_bag']
 JARRITOS = ['jarrito_red', 'jarrito_orange', 'jarrito_yellow', 'jarrito_green']
@@ -437,12 +440,28 @@ def paint_journey_kit(im):
                 px[x, y] = shade(ROPE, (1.08, 0.94, 0.82)[twist])
 
 
+def paint_plate(im):
+    """A white tin plate with a chipped blue rim: he brought his own."""
+    px = im.load()
+    white, blue = (236, 236, 228), (52, 92, 170)
+    for r in faces(192, 64, 14, 1, 10).values():
+        x0, y0, x1, y1 = (int(n) for n in r)
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                rim = x in (x0, x1 - 1) or y in (y0, y1 - 1)
+                px[x, y] = shade(blue if rim and (x * 7 + y * 3) % 11 else white, 1.0)
+    for y in range(76, 82):          # the dish, a shade deeper
+        for x in range(192 + 6, 192 + 26):
+            px[x, y] = shade(white, 0.9 if (x + y) % 5 else 0.84)
+
+
 def write_texture():
     base = Image.open(os.path.join(ROOT, 'tools/src/papon_base.png')).convert('RGBA')
     im = Image.new('RGBA', (TEX_W, TEX_H), (0, 0, 0, 0))
     im.paste(base, (0, 0))
     paint(im)
     paint_journey_kit(im)
+    paint_plate(im)
     path = os.path.join(ASSETS, 'textures/entity/wandering_papon.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path)
