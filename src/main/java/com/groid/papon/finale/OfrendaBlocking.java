@@ -417,7 +417,7 @@ public final class OfrendaBlocking {
                 .move(Ofrenda.CLIMB + Ofrenda.CLIMB_T * 0.5F, doorway, -270F, Ease.IN)
                 .move(Ofrenda.BOARD, seat, -360F, Ease.OUT);
         G_PATH = p;
-        G_CLIP.put(Ofrenda.RISE, "g_stuck").put(Ofrenda.STUCK_LINE, "g_entrance").put(Ofrenda.POP, "g_pop").put(Ofrenda.POP + 12, "g_fly").put(Ofrenda.LAND - 2, "g_tada")
+        G_CLIP.put(Ofrenda.RISE, "g_stuck").put(Ofrenda.STUCK_LINE, "g_polite").put(Ofrenda.HEAVE1, "g_heave").put(Ofrenda.POP, "g_pop").put(Ofrenda.POP + 12, "g_fly").put(Ofrenda.LAND - 2, "g_tada")
                 .put(Ofrenda.SHOCK + 4, "g_preen").put(Ofrenda.BOW, "g_bow").put(Ofrenda.FAINT_LANDS + 2, "g_glance").put(Ofrenda.SWOOP1, "g_glide")
                 .put(Ofrenda.PAT - 2, "g_pat").put(Ofrenda.DEAD - 8, "g_dead").put(Ofrenda.FANTASTIC - 4, "g_vain").put(Ofrenda.SWOOP2, "g_glide")
                 .put(Ofrenda.CANDLE - 2, "g_candle").put(Ofrenda.WISH, "g_wish").put(Ofrenda.BLOW - 8, "g_blow").put(Ofrenda.BLOWN + 14, "g_proud")
@@ -442,13 +442,14 @@ public final class OfrendaBlocking {
         G_CLIP.put(Ofrenda.OUT - 2, "g_getout").put(Ofrenda.LOOKS, "g_cars").put(Ofrenda.PAT_ROOF - 6, "g_roofpat").put(Ofrenda.CHEER, "g_stand")
                 .put(Ofrenda.THUMP, "g_vip").put(Ofrenda.ARRIVE - 6, "g_stand")
                 .put(Ofrenda.TICKET, "g_present")
-                .put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen").put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.FINALBOSS - 2, "g_ego")
+                .put(Ofrenda.GULL, "g_snatched").put(Ofrenda.GENTLEMEN - 4, "g_gentlemen").put(Ofrenda.LOOKAT + 4, "g_wait").put(Ofrenda.NEXT + 3, "g_thanks").put(Ofrenda.PALM - 2, "g_palmed").put(Ofrenda.HOGGO + 11, "g_duck")
+                .put(Ofrenda.JAM - 6, "g_stand").put(Ofrenda.FIT - 4, "g_fit").put(Ofrenda.BACK_LOOK + 6, "g_huh").put(Ofrenda.FINALBOSS - 2, "g_ego")
                 .put(Ofrenda.WHOAMI - 2, "g_whoami").put(Ofrenda.SCRUFF, "g_dangle").put(Ofrenda.DROP, "g_plonk").put(Ofrenda.WAIT_LINE - 4, "g_crossed")
-                .put(Ofrenda.SIDLE - 2, "g_sidle").put(Ofrenda.SPLIT - 12, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto").put(Ofrenda.JEFE + 4, "g_perk")
-                .put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.BACKUP + 6, "g_vip").put(Ofrenda.TOLD_AT - 6, "g_stand").put(Ofrenda.GULL_LOOK, "g_glare")
-                .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide");
+                .put(Ofrenda.SIDLE - 2, "g_sidle").put(Ofrenda.SPLIT - 12, "g_poke").put(Ofrenda.PERFECTO - 4, "g_perfecto").put(Ofrenda.TINY + 14, "g_notlast").put(Ofrenda.JEFE + 4, "g_perk")
+                .put(Ofrenda.JEFE + 16, "g_stand").put(Ofrenda.BACKUP + 6, "g_royal").put(Ofrenda.TOLD_AT - 6, "g_stand").put(Ofrenda.GULL_LOOK, "g_glare")
+                .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide").put(Ofrenda.CLOSEIT - 3, "g_closeit").put(Ofrenda.PREP, "g_ready");
         // Act IV, the show (Room)
-        G_CLIP.put(Ofrenda.ROOM - 2, "g_love").put(Ofrenda.GREET1 - 4, "g_fling").put(Ofrenda.LOVE - 6, "g_love").put(Ofrenda.ROADIE + 4, "g_huh")
+        G_CLIP.put(Ofrenda.ROOM - 8, "g_charge").put(Ofrenda.GREET1 - 5, "g_buenas").put(Ofrenda.MISSME - 3, "g_missme").put(Ofrenda.LOVE - 6, "g_love").put(Ofrenda.ROADIE + 4, "g_huh")
                 .put(Ofrenda.SUN - 2, "g_vip").put(Ofrenda.GREET3 - 4, "g_fling").put(Ofrenda.GREET3 + 34, "g_huh").put(Ofrenda.GREET3 + 66, "g_vip")
                 .put(Ofrenda.MICCALL + 6, "g_perk").put(Ofrenda.HAPPY, "g_love").put(Ofrenda.WIDE4, "g_vip")
                 .put(Ofrenda.ANN_ONE - 6, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.CARD4 + 50, "g_card_near").put(Ofrenda.CARD4 + 82, "g_card_over").put(Ofrenda.CARD4 + 112, "g_card_huh")

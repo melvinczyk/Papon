@@ -67,6 +67,7 @@ public final class OfrendaFace {
 
     static {
         HIS.put("strain", Look.of(0.85F, -0.3F, 16, -0.4F, 0, 0.8F, 0.7F, 0));                       // squeezing through the frame
+        HIS.put("heave", Look.of(0.7F, -0.6F, 20, -0.9F, 0.9F, 1.2F, 0.8F, 0).teeth(1).sweat(1));           // with everything he has
         HIS.put("startled", Look.of(0, 1.5F, -4, -0.3F, 1.8F, 0.9F, 2.0F, 0));                       // POP!
         HIS.put("beaming", Look.of(0.1F, 1.1F, -4, 1.4F, 1.1F, 1.18F, 1.2F, 0).teeth(1));            // ta-da: his public!
         HIS.put("flattered", Look.of(0.38F, 0.9F, -10, 1.1F, 0, 1.06F, 1.0F, 0.1F));                 // oh, stop it
@@ -125,7 +126,7 @@ public final class OfrendaFace {
     private static final float EASE = 5F;
 
     static {
-        MOOD.put(0, "strain").put(Ofrenda.STUCK_LINE - 2, "awkward").put(Ofrenda.POP, "startled").put(Ofrenda.POP + 14, "delighted").put(Ofrenda.LAND - 6, "beaming")
+        MOOD.put(0, "strain").put(Ofrenda.STUCK_LINE - 2, "awkward").put(Ofrenda.HEAVE1, "heave").put(Ofrenda.POP, "startled").put(Ofrenda.POP + 14, "delighted").put(Ofrenda.LAND - 6, "beaming")
                 .put(Ofrenda.HUSH + 26, "expectant").put(Ofrenda.TADA2 - 2, "beaming").put(Ofrenda.SHOCK + 2, "startled").put(Ofrenda.SHOCK + 12, "delighted")
                 .put(Ofrenda.PREEN, "flattered").put(Ofrenda.APPLAUSE, "showman").put(Ofrenda.BOW + 8, "bliss").put(Ofrenda.FAINT + 10, "puzzled")
                 .put(Ofrenda.SWOOP1 + 4, "tender").put(Ofrenda.PAT + 16, "puzzled").put(Ofrenda.PAT + 30, "pondering").put(Ofrenda.FANTASTIC - 4, "vain")
@@ -151,13 +152,14 @@ public final class OfrendaFace {
         MOOD.put(Ofrenda.OUT, "deadpan").put(Ofrenda.LOOKS, "wistful").put(Ofrenda.PAT_ROOF, "tender").put(Ofrenda.CHEER, "startled").put(Ofrenda.CHEER + 16, "vain")
                 .put(Ofrenda.THUMP, "showman").put(Ofrenda.ARRIVE - 10, "expectant")
                 .put(Ofrenda.TICKET, "proud").put(Ofrenda.GULL, "startled").put(Ofrenda.NONO, "panic")
-                .put(Ofrenda.GENTLEMEN - 2, "grand").put(Ofrenda.LOOKAT + 10, "expectant").put(Ofrenda.BACK_LOOK + 8, "disbelief").put(Ofrenda.FINALBOSS - 2, "outrage")
+                .put(Ofrenda.GENTLEMEN - 2, "grand").put(Ofrenda.LOOKAT + 10, "expectant").put(Ofrenda.NEXT + 2, "touched").put(Ofrenda.PALM - 1, "blank").put(Ofrenda.HOGGO + 9, "startled")
+                .put(Ofrenda.JAM - 2, "puzzled").put(Ofrenda.FIT - 3, "outrage").put(Ofrenda.UNJAM, "startled").put(Ofrenda.UNJAM + 14, "deadpan").put(Ofrenda.BACK_LOOK + 8, "disbelief").put(Ofrenda.FINALBOSS - 2, "outrage")
                 .put(Ofrenda.SCRUFF + 4, "deflated").put(Ofrenda.DROP + 6, "deadpan").put(Ofrenda.WAIT_LINE - 2, "sulky").put(Ofrenda.SIDLE, "sheepish")
-                .put(Ofrenda.SIDLE2 + 14, "deadpan").put(Ofrenda.SPLIT, "startled").put(Ofrenda.PERFECTO - 2, "deadpan").put(Ofrenda.DOUBLE + 12, "curious")
+                .put(Ofrenda.SIDLE2 + 14, "deadpan").put(Ofrenda.SPLIT, "startled").put(Ofrenda.PERFECTO - 2, "deadpan").put(Ofrenda.TINY + 18, "puzzled").put(Ofrenda.TINY + 30, "proud").put(Ofrenda.DOUBLE + 12, "curious")
                 .put(Ofrenda.JEFE + 10, "delighted").put(Ofrenda.BACKUP + 6, "showman").put(Ofrenda.GULL_LOOK - 6, "deadpan").put(Ofrenda.TOLD - 4, "smug")
-                .put(Ofrenda.ENTER, "beaming");
+                .put(Ofrenda.ENTER, "beaming").put(Ofrenda.CLOSEIT - 4, "disbelief").put(Ofrenda.CLOSEIT + 34, "smug").put(Ofrenda.PREP, "strain").put(Ofrenda.PREP + 26, "wish").put(Ofrenda.PREP + 40, "manic");
         // Act IV, the show (Room)
-        MOOD.put(Ofrenda.ROOM - 2, "showman").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 26, "deflated")
+        MOOD.put(Ofrenda.ROOM - 2, "delighted").put(Ofrenda.MISSME - 4, "adoring").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 26, "deflated")
                 .put(Ofrenda.SUN - 4, "beaming").put(Ofrenda.GREET3 - 6, "showman").put(Ofrenda.GREET3 + 30, "puzzled").put(Ofrenda.GREET3 + 66, "beaming")
                 .put(Ofrenda.MICCALL + 6, "startled").put(Ofrenda.MICCALL + 30, "dawning").put(Ofrenda.HAPPY, "bliss").put(Ofrenda.WIDE4, "proud")
                 .put(Ofrenda.ANN_ONE - 6, "vain")

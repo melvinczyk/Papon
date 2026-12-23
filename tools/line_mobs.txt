@@ -1,0 +1,9 @@
+# The line outside (Act III, client/MobLine): what to record again when its acts change (./gradlew packLibs runClient -Pmobcapture=tools/line_mobs.txt)
+mutantmonsters:mutant_zombie
+mutantmore:mutant_hoglin
+fromtheshadows:froglin
+minecraft:witch
+minecraft:enderman
+fromtheshadows:nehemoth
+opposing_force:volt
+minecraft:creeper

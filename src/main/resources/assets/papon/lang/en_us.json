@@ -997,7 +997,7 @@
   "speech.papon.boss2.finale_effect": "It happens. I have that effect on people.",
   "speech.papon.boss2.finale_ticket": "Oh? A ticket... for me?",
   "speech.papon.boss2.finale_autographs": "Wait! Come back! Autographs are FREE today!",
-  "speech.papon.boss2.finale_entrance": "One moment, please! ...I'm making an ENTRANCE!",
+  "speech.papon.boss2.finale_entrance": "One moment, please! ...I'm making... an ENTRANCE!",
   "speech.papon.boss2.finale_dead": "Huh... I'm dead.",
   "speech.papon.boss2.finale_fantastic": "...And I STILL look fantastic!",
   "speech.papon.boss2.finale_candle": "A candle? For ME? Oh... you shouldn't have!",
@@ -1049,7 +1049,7 @@
   "speech.papon.cast.ignis_laugh": "Ha! Ha, ha, ha, ha!",
   "speech.papon.cast.helvar_paid": "...Paid in full.",
   "speech.papon.cast.harbinger_smile": "Hold still. Smile.",
-  "speech.papon.boss2.finale_greet1": "BUENAS NOCHES!",
+  "speech.papon.boss2.finale_greet1": "BUENAS NOCHES! ...Did you MISS me?!",
   "speech.papon.boss2.finale_greet3": "And YOU! ...I have no idea who you are. Thank you for coming!",
   "speech.papon.boss2.finale_ann_one": "You all came back from the dead tonight... for ONE reason.",
   "speech.papon.boss2.finale_ann_not": "...It's not ME?",
@@ -1114,5 +1114,7 @@
   "speech.papon.cast.maledictus_gone": "The prison is GONE.",
   "speech.papon.cast.maledictus_unpaid": "...You don't even get PAID.",
   "speech.papon.cast.helvar_howmuch": "How much per drink?",
-  "speech.papon.cast.helvar_soulpay": "Do you take soul pay?"
+  "speech.papon.cast.helvar_soulpay": "Do you take soul pay?",
+  "speech.papon.boss2.finale_fit": "HIM?! He doesn't even FIT!",
+  "speech.papon.boss2.finale_closeit": "No, no, no. Close it. ...I'm making an ENTRANCE."
 }

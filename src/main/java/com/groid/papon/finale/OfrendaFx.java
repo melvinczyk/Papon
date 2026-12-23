@@ -70,6 +70,13 @@ public final class OfrendaFx {
         OfrendaBlocking.Ticket k = OfrendaBlocking.ghostTicket(t);
         if (k.shown()) g.add(glow(k.at().add(0, 0.12, 0), 0.75F, BLUE, 0.22F));
         if (t >= ROAD - 40) road(q, g, t, eye);
+        // Act III: the dust off whoever is through the door like a cork, and off whoever lands; him through both of them
+        if (t >= HOGGO && t < ROOM + 40) {
+            puffs(g, t - JAM, new Vec3(11.8, FinaleSet.TOP + 2.2, 565.6), 1.3, 21);
+            puffs(g, (t - UNJAM) * 1.2F, new Vec3(11.8, FinaleSet.TOP + 1.4, 566.4), 1.9, 23);
+            puffs(g, (t - DROP - 6) * 1.6F, Rope.SET_MARK.add(0, -0.3, 0), 0.7, 25);
+            for (int i = 0; i < 2; i++) puffs(g, t - ROOM + 1, new Vec3(11.8 + 3.5 * i, FinaleSet.TOP + 0.9 + 0.8 * i, 566.8), 1.9, 27 + i);
+        }
         if (t >= SOULFIRE - 2 && t < OUT4) drinks(q, g, t, eye);
         if (t >= WISPS - 4 && t < END) show(q, g, t, eye);
         List<Picture> p = new ArrayList<>();

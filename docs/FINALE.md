@@ -139,7 +139,7 @@ animation (`tools/gen_finale_anims.py`), every line (`gen_boss_voice.LINES` `fin
 | mourners, offerings, honk | Five grieving at the top of their lungs; two bring tacos and a marigold; the plate's bearer takes a taco back and eats it in secret, sobbing; the HONK. | *(wails, HONK)* |
 | procession, drape, outdo, crescendo | Seven more with candles; the one-upping; all twelve howling at the sky with fountain tears, and stopping dead one by one. | |
 | leaf, insert | A ticket falls like a leaf, every head after it. **FINALE**. The candles go blue, the crickets stop, and above it the picture opens its eyes: a look left, a look right, a smirk. | |
-| lean, rise, stuck | They lean in. He squeezes out of the photo to the shoulders and sticks. | *"One moment, please! ...I am making an ENTRANCE!"* |
+| lean, rise, stuck | They lean in. He squeezes out of the photo to the shoulders and sticks. | *"One moment, please! ...I'm making... an ENTRANCE!"* (2026-12-23: polite, then straining, then out with a bang on the word: `HEAVE1`, `POP` are fractions of the line) |
 | pop, tada | Out like a cork in a blue blast: flash, rings, petals and papel picado over everybody, a loop over the truck trailing light, down: TA-DA. | |
 | gawk, tada2 | Dead silence, crickets. Out of his eyes: twelve jaws on the floor. A smaller, hopeful "ta-da?" | |
 | shock, applause, bow | They scream; he takes it for an ovation. His bow bowls the big one over in a faint. | *"Oh, thank you! Thank you! Please... no applause."* |
@@ -351,6 +351,20 @@ gets in and smirks at the mutants like 'see I told you'. This is the main plot."
 the line: they are all inside already, because he is late. No characters from the Papon mod's early days** (the truck regulars: their
 time has passed). The line is the pack's mobs, and every mob joke does a job in the plot: it shows the bouncers cannot be beaten, takes
 his way in, or punctures his ego. Rejected: Helvar at the rope, Ignis in line (he is inside), jokes that play out alone.
+
+**Fourth pass (2026-12-23, the user: "heavily improve act 3... there is no power pole in there yet it's in there in the act 4 scenes. And improve the
+jokes there too... animations too and cinematography"): overrides the passes below where they differ. Simulator PASS, the critic clean on Acts I to
+III, clips with the user, not yet run in game.**
+- **One forecourt for Acts II to IV:** `Room.pole` stands from the moment he drives up (drawn by `Rope.props`), lit by the moon and a lamp (`Show.KEYS`, "outside").
+- **The door is for somebody else:** the rope drops, the door opens, he nods his thanks and gets a flat hand in the face. Past him goes a mutant hoglin (one of
+  Act IV's dancers), who jams in the doorway; the two bouncers heave. *"HIM?! He doesn't even FIT!"* In he goes; both dust off their hands and point: back there.
+- **The back of the line:** carried past everybody he cut in front of, who laugh. The huge slime hops into his way whichever way he leans, he pokes it, it splits
+  into four who queue. *"...Perfecto."* Then somebody very small gets in line behind him: he is not last.
+- **The ticket:** he glares at the gull, it lets go, and the ticket lands flat on the west bouncer's face, where it stays.
+- **He is let in, and will not have it:** *"No, no, no. Close it. ...I'm making an ENTRANCE."* The doors shut, he gets ready alone between the bouncers, and
+  bursts in (Act IV's `burst`, `buenas`, `missme`): *"BUENAS NOCHES! ...Did you MISS me?!"*
+- **Code:** what the line does is clips now (`client/MobLine`: guard, usher, palm, heave, dust, point, carry, hold, blind, jammed, laugh, huff, fuse), scheduled in
+  `Rope`; record them with `-Pmobcapture=tools/line_mobs.txt` (the display must be awake: `caffeinate -d`). His: `g_polite … g_missme` in `gen_finale_anims.py`.
 
 **Second pass (the user, 2026-12-18, after seeing it in game: "his lines make no sense", "why does he say I can't see the stage, there is
 no stage", "the Mutant Zombie doesn't walk, it floats", "the mariachi has the default animation", "the seagull isn't animated", "Old

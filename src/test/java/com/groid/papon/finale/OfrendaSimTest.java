@@ -585,6 +585,8 @@ class OfrendaSimTest {
             if (end > FADE_OUT) fail("lines", l.id() + " runs into the fade out");
             // over the hall's loudspeakers: the introductions are cut between him and who they are about
             boolean speakers = l.id().startsWith("finale_ann_");
+            // his two entrances are said across the action: he comes out of the frame, and through the doors, on the words themselves
+            if (l.id().equals("finale_entrance") || l.id().equals("finale_greet1")) continue;
             for (Take t : takes) {
                 if (speakers && t.marks().apply((float) l.at()).stream().noneMatch(m -> m.who().equals("ghost"))) continue;
                 if (!speakers && t.from() > l.at() && t.from() < end) fail("lines", "cut to " + t.name() + " at " + t.from() + " inside " + l.id() + " [" + l.at() + "-" + end + "]");
@@ -994,6 +996,10 @@ class OfrendaSimTest {
                 if (ab.contains("ghost") && ab.contains("rope:bouncerE") && t >= SCRUFF - 8 && t < DROP + 8) continue;
                 if (a.who().startsWith("rope:slime") && b.who().startsWith("rope:slime") && t >= SPLIT - 2 && t < SPLIT + 24) continue;
                 if (ab.contains("ghost") && ab.contains("rope:gull") && t >= GULL - 8 && t < GULL + 10) continue;
+                // the next in line: over the top of him, a shoulder from each of them on the back of it, through a door as wide as half of it
+                if (ab.contains("rope:hoglin") && t >= HOGGO && t < UNJAM + 22 && (ab.contains("ghost") || ab.contains("rope:bouncerE") || ab.contains("rope:bouncerW"))) continue;
+                // the flat hand he walks into; the slime's little brother, behind him
+                if (ab.contains("ghost") && ab.contains("rope:bouncerW") && t >= PALM - 4 && t < HOGGO + 12) continue;
                 // he leans into the slime round it, and it hops into him: the bit
                 if (ab.contains("ghost") && ab.contains("rope:slime") && t >= SIDLE - 4 && t < SPLIT + 4) continue;
                 if (ab.contains("van") && (a.who().startsWith("hand") || b.who().startsWith("hand")) && t >= GRAB - 12 && t < FLING + 6) continue;
@@ -1010,7 +1016,7 @@ class OfrendaSimTest {
             if (a.who().equals("ghost") && (rising || OfrendaBlocking.flying(t) || OfrendaBlocking.inVan(t))) continue;
             if (a.who().startsWith("hand") || a.who().equals("pigGhost") || under) continue;
             for (Box b : altar) if (overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in the " + b.what());
-            for (Box b : near(a.at(), a.at(), ar)) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && !(b.what().equals("dark_oak_planks") && t >= Ofrenda.HOLA - 40 && t < Ofrenda.DARK4 + 14 && (a.who().equals("ghost") || a.who().equals("rope:ignis"))) && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
+            for (Box b : near(a.at(), a.at(), ar)) if (b.x0() < ax + ar && b.x1() > ax - ar && b.z0() < az + ar && b.z1() > az - ar && !b.what().equals("ground") && !b.what().endsWith("_carpet") && !(a.who().equals("rope:hoglin") && t >= HOGGO && t < UNJAM + 22 /* it does not fit: the bit */) && !(b.what().equals("dark_oak_planks") && t >= Ofrenda.HOLA - 40 && t < Ofrenda.DARK4 + 14 && (a.who().equals("ghost") || a.who().equals("rope:ignis"))) && overlap(a, b)) fail("blocking", tk(t) + ": " + a.who() + " stands in " + b.what() + " at " + v(new Vec3(b.x0(), b.y0(), b.z0())));
         }
     }
 
@@ -1227,7 +1233,7 @@ class OfrendaSimTest {
         o.add("rope", ro);
         JsonArray props = new JsonArray();
         for (Rope.Prop p : Rope.props(h)) {
-            if (!view.sees(p.at(), p.mesh().equals("banner") ? 8 : 3)) continue;
+            if (!view.sees(p.at(), p.mesh().equals("banner") ? 8 : p.mesh().equals("pole") ? 16 : 3)) continue;
             JsonObject x = new JsonObject();
             x.addProperty("mesh", p.mesh());
             x.add("at", arr(p.at()));
@@ -1412,6 +1418,14 @@ class OfrendaSimTest {
             x.addProperty("scale", p.scale());
             props.add(x);
         }
+        // the forecourt's moon and lamp
+        JsonArray keys = new JsonArray();
+        for (Show.Key k : Show.KEYS) if (t >= k.from() && t < k.to()) {
+            JsonArray a = new JsonArray();
+            for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0], k.rgb()[1], k.rgb()[2]}) a.add(r4(v));
+            keys.add(a);
+        }
+        if (!keys.isEmpty()) o.add("keys", keys);
         o.add("props", props);
         o.add("ghostEye", arr(OfrendaBlocking.face(t)));
         o.addProperty("doorW", Rope.doorW(t));

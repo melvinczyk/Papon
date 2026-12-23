@@ -99,6 +99,15 @@ public final class Room {
 
     private static void prop(List<Prop> out, String mesh, Vec3 at, double yaw, double pitch, double roll, double k) { out.add(new Prop(mesh, at, (float) yaw, (float) pitch, (float) roll, (float) k)); }
 
+    /** The power pole out front: snapped by a tail, and stood back up by its owner. (2026-12-23, the user: "there is no power pole in there yet it's in there in the act 4 scenes") It has stood
+     *  there since before he drove up, whenever outside is seen. */
+    public static void pole(float t, List<Prop> out) {
+        if (t < SHUT + 20 || t >= OUT4 - 4 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4) {
+            double down = t < DARK4 - 4 ? 0 : t < CAVE ? ramp(t, DARK4 - 3, DARK4 + 9) : 1 - smooth(ramp(t, POLE_UP + 12, POLE_UP + 46));
+            prop(out, "pole", POLE, 90, 0, 80 * (t < CAVE ? down * down : down), 1.5);
+        }
+    }
+
     /** The props at a time (added to {@link Rope#props}): the room's furniture, and what each gag needs. */
     public static void props(float t, List<Prop> out) {
         if (!on(t)) return;
@@ -194,11 +203,6 @@ public final class Room {
         }
         // the two chairs by the wall
         for (double x : new double[]{-2.9, -1.9}) prop(out, "chair", f(x, 568.0), 0, 0, 0, 1);
-        // the power pole: snapped by a tail, and stood back up by its owner
-        if (t >= OUT4 - 4 && t < CAVE || t >= POLE_UP - 4 && t < BURST4 + 4) {
-            double down = t < CAVE ? ramp(t, DARK4 - 3, DARK4 + 9) : 1 - smooth(ramp(t, POLE_UP + 12, POLE_UP + 46));
-            prop(out, "pole", POLE, 90, 0, 80 * (t < CAVE ? down * down : down), 1.5);
-        }
         // a small light, held up
         if (t >= TORCH - 2) prop(out, "groupcandle", Bosses.hand("dweller", t), 0, 0, 0, 1.5);
         // the bar: the two drinks, his lit by Ignis's fire, lifted, clinked, pushed along to Ignis
@@ -342,7 +346,7 @@ public final class Room {
 
     static {
         // both doors, and in, arms out
-        Path p = Path.at(SHUT, new Vec3(13.6, Y + HOV, 568.0), 0F);
+        Path p = Path.at(SHUT, Rope.READY_MARK, 0F).hold(ROOM - 8).move(ROOM - 1, Rope.READY_MARK.add(0, 0, -1.1), 0F, Ease.INOUT);
         p = put(p, ROOM, new Vec3(13.6, Y + HOV, 563.6), 0F).hold(ROOM + 1);
         p = go(p, ROOM + 13, LOVE_MARK, 0F, Ease.OUT);
         // off among them, while the Wisps look

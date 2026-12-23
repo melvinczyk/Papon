@@ -618,5 +618,7 @@
   "voice.cast.maledictus_gone": {"sounds": [{"name": "papon:voice/cast/maledictus_gone"}]},
   "voice.cast.maledictus_unpaid": {"sounds": [{"name": "papon:voice/cast/maledictus_unpaid"}]},
   "voice.cast.helvar_howmuch": {"sounds": [{"name": "papon:voice/cast/helvar_howmuch"}]},
-  "voice.cast.helvar_soulpay": {"sounds": [{"name": "papon:voice/cast/helvar_soulpay"}]}
+  "voice.cast.helvar_soulpay": {"sounds": [{"name": "papon:voice/cast/helvar_soulpay"}]},
+  "voice.boss2.finale_fit": {"sounds": [{"name": "papon:voice/boss2/finale_fit"}]},
+  "voice.boss2.finale_closeit": {"sounds": [{"name": "papon:voice/boss2/finale_closeit"}]}
 }

@@ -208,6 +208,29 @@ DIRECTION = {
     'crushed': ('animated', NATURAL + 'You are %s, finding out in front of everybody that they did not come for you: a tiny, puzzled, '
                             'heartbroken question, clearly voiced.' % STAR),
     # (2026-12-22, the user's notes on draft 2)
+    # (2026-12-23, the user: his entrance "really stale and his line for that is very bland and doesn't have emotion") the two entrances, a
+    # feeling a part (PARTS)
+    'arena': ('excited', NATURAL + 'You are %s, kicking open the doors of a packed arena and ROARING your greeting to ten thousand fans: enormous, '
+                         'joyful, from the bottom of your lungs, rolling the r, the vowels held long and proud, the voice swooping up and crashing '
+                         'down triumphantly on the last word.' % STAR),
+    'missme': ('excited', NATURAL + 'You are %s, arms flung wide before ten thousand fans, laughing with joy, teasing them at the top of your voice, '
+                          'begging for the roar: playful, breathless, hungry for love, the voice leaping up high on the last words.' % STAR),
+    'stuckpolite': ('animated', NATURAL + 'You are %s, stuck fast in a tiny window with an audience watching, pretending nothing is wrong: bright, '
+                                'sing-song, over-polite, a nervous little laugh hiding in it.' % STAR),
+    'heave': ('excited', NATURAL + 'You are %s, stuck fast in a tiny window and heaving with all your strength: teeth gritted, the voice squeezed, '
+                         'shaking and rising with the effort, every word pushed out.' % STAR),
+    'burstout': ('excited', NATURAL + 'You are %s, at last tearing free into the spotlight: a triumphant, operatic ROAR, the last word enormous, '
+                            'stretched and glorious.' % STAR),
+    'hushed': ('animated', NATURAL + 'You are %s, a star stopping his assistant just before the show: a quick, urgent, fussy stage whisper, with your '
+                           'real voice in it, scandalised that anyone would let you simply walk in.' % STAR),
+    'savour': ('animated', NATURAL + 'You are %s, about to do your favourite thing in the world: low, thrilled, savouring every syllable, a wicked '
+                           'grin growing in the voice.' % STAR),
+    'incredulous': ('excited', NATURAL + 'You are %s, watching somebody absurd being waved in ahead of you: the first word a shrill, disbelieving '
+                               'squawk, then a wounded, spluttering protest that climbs and cracks on the last word.' % STAR),
+    'thunder': ('excited', NATURAL + 'You are %s, insulted at the door of your own party: chest out, slow, thunderous and theatrical, every word a '
+                           'hammer blow, shaking with wounded pride.' % STAR),
+    'cracking_up': ('excited', NATURAL + 'You are %s, shouting that they cannot start without you: furious, desperate, the voice climbing and '
+                               'breaking with hurt.' % STAR),
     'overjoyed': ('excited', NATURAL + 'You are %s, bursting through the doors of the greatest party of your life with your arms flung wide: '
                              'a huge, overjoyed greeting in Spanish BELLOWED to the whole room, the open vowels rolled out loud, "no" the '
                              'highest and longest, falling to the end of "ches".' % STAR),
@@ -631,7 +654,7 @@ LINES = {
     # (2026-12-14) the finale's Act I (docs/FINALE.md): his ghost at his own ofrenda, the FINALE ticket. (2026-12-17) Every line
     # his own; rewritten and retaken with feeling, one feeling a line (the panic and the keys apart, a beat between), PADDED
     # so no last word is cut, finale_master
-    'finale_entrance': ("One moment, please! ...I'm making an ENTRANCE!", 'strained'),
+    'finale_entrance': ("One moment, please! ...I'm making... an ENTRANCE!", 'strained'),
     'finale_applause': ("Oh, thank you! Thank you! Please... no applause.", 'showman'),
     'finale_dead': ("Huh... I'm dead.", 'realising'),
     'finale_fantastic': ("...And I STILL look fantastic!", 'vain'),
@@ -678,6 +701,8 @@ LINES = {
     'finale_wait': ("Fine. I'll WAIT.", 'sulky'),
     'finale_perfecto': ("...Perfecto.", 'deflated'),
     'finale_told': ("See? I told you.", 'smug'),
+    'finale_fit': ("HIM?! He doesn't even FIT!", 'incredulous'),
+    'finale_closeit': ("No, no, no. Close it. ...I'm making an ENTRANCE.", 'hushed'),
     # Act IV, the party (docs/FINALE.md §9: every line new, none of the fight's)
     'finale_love': ("Do you hear that? They MISSED me.", 'basking'),
     'finale_hola': ("Hola, muchachas...", 'suave'),
@@ -686,7 +711,7 @@ LINES = {
     'finale_notable': ("For the record... you were VERY notable.", 'grudging'),
     'finale_holddrink': ("Hold my drink.", 'scheming'),
     # the show (2026-12-21, the user: he "greets people and stuff", then he announces the band: "these were the 4 main players in the whole game")
-    'finale_greet1': ("BUENAS NOCHES!", 'overjoyed'),
+    'finale_greet1': ("BUENAS NOCHES! ...Did you MISS me?!", 'overjoyed'),
     'finale_greet3': ("And YOU! ...I have no idea who you are. Thank you for coming!", 'greeting'),
     'finale_ann_one': ("You all came back from the dead tonight... for ONE reason.", 'teasing'),
     'finale_ann_not': ("...It's not ME?", 'cracking'),
@@ -711,19 +736,23 @@ LINES = {
 # (2026-12-22) Lines whose deliveries turn too far for one take ("Get UP here!" came out a question behind "What are you waiting for?"):
 # each part taken by itself, picked, and joined (`joined`) with this many seconds between. {line: [(text, mood, gap after)]}
 PARTS = {
+    'finale_greet1': [("¡Buenas noches!", 'arena', 0.28), ("Did you miss me?!", 'missme', 0)],
+    'finale_entrance': [("One moment, please!", 'stuckpolite', 0.25), ("I'm... making...", 'heave', 0.12), ("an entrance!", 'burstout', 0)],
+    'finale_closeit': [("No, no, no. Close it.", 'hushed', 0.4), ("I'm making an entrance.", 'savour', 0)],
+    'finale_finalboss': [("I am the final. Boss.", 'thunder', 0.3), ("Without me, there is no finale!", 'cracking_up', 0)],
     'finale_getup': [("Amigos! What are you waiting for?", 'greeting', 0.10), ("Get up here!", 'order', 0)],
     'finale_ann_melvin': [("And on the microphone!", 'ringmaster', 0.30),
                           ("He was too busy building to do anything notable... but he's got a nice basement!", 'confiding', 0.35), ("Melvin!", 'name', 0)],
 }
-LIFT = {'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
+LIFT = {'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
-SPANISH = {'finale_greet1'}
+SPANISH = {'finale_greet1.0'}
 # other spellings of a line, given takes beside its own
-ALSO = {'finale_greet1': ["¡Bueeenas... nooooches!"], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
+ALSO = {'finale_greet1.0': ["¡Bueeenas... nooooches!", "¡¡BUENAAAS NOCHEEES!!"], 'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
-FALLS = {'finale_greet1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
+FALLS = {'finale_greet1.0', 'finale_entrance.2', 'finale_closeit.0', 'finale_closeit.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
 
 
 def script(line):
@@ -782,7 +811,6 @@ def cut_pad(y, sr, words, n, floor=0.01):
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
     # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
-    'finale_entrance': "One moment, please! ...I'm making an entrance!",
     'finale_fantastic': "...And I still look fantastic!",
     'finale_candle': "A candle? For me?! Oh... you shouldn't have!",
     'finale_without': "The finale?! ...Without me?!",
@@ -801,7 +829,7 @@ SPOKEN = {
     'finale_venue': "Now that... is a venue.",
     'finale_wait': "Fine! I'll wait.",
     'finale_onedance': "I kept the world warm for ten thousand years... and I can't get one dance.",
-    'finale_greet1': "¡Buenas noches!",                            # ("nocheees" was read as English: "cheese")
+    'finale_fit': "Him?! He doesn't even fit!",
     'finale_ann_not': "...It's not... me?!",
     'finale_ann_night': "...Well. It is their night.",
     'finale_ann_mex': "On the drums! He lives in a cave! And he brought a weapon you are all too familiar with... Mysterious Mex!",
@@ -1079,11 +1107,11 @@ PICKED = {
           # breathed, or turn it into a question); lowest on "all too familiar with", highest on the name
           # (2026-12-22) shouted, "ches" said long with an open e (first two formants 510 / 1890 Hz; the "cheese" had 350 / 2250), falling; the
           # order in one breath, falling; "VERY" the loudest, longest and highest word, falling; the name loud and falling
-          'finale_greet1': 30, 'finale_getup.1': 17, 'finale_notable': 27, 'finale_ann_melvin.1': 1, 'finale_ann_melvin.2': 19,
+          'finale_getup.1': 17, 'finale_notable': 27, 'finale_ann_melvin.1': 1, 'finale_ann_melvin.2': 19,
           'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
-CUT = {('finale_greet1', 30): 1.20, ('finale_ann_melvin.2', 19): 0.97}
+CUT = {('finale_ann_melvin.2', 19): 0.97}
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 

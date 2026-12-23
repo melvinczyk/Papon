@@ -1559,7 +1559,7 @@ class Scene:
         cv.wall = R.walls(self.set['walls'], cv.cam, cv.W, cv.H)
         P, UV, tid, rgb = self.set['opaque']
         mid, shade, box = self.house
-        cv.quads(*R.house(P, UV, tid, rgb, mid, shade, box, *(self.lamps if fr.get('light') else NO_LAMPS), cv.wall, cv.cam, cv.W, cv.H))
+        cv.quads(*R.house(P, UV, tid, rgb, mid, shade, box, *(self.lamps if fr.get('light') or fr.get('keys') else NO_LAMPS), cv.wall, cv.cam, cv.W, cv.H))
         self.backdrop(cv, fr, bare)
         an = self.tl['anchors']
         lit = block_level(np.array(an['altar']) + [0, 0, 1])[0]

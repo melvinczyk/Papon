@@ -153,8 +153,12 @@ final class ShowCamera {
     // ================================================================== he walks in
 
     private static void hello() {
-        // the doors, and him: "BUENAS NOCHES!"
-        add(LOVE - 7, "burst", Size.FULL, (c, k, t) -> Cam.push(Cam.look(v(13.6, 2.1, 576.0), v(13.6, 1.75, 569.4), 38F), 0.9 * Cam.ease(k)), t -> t < ROOM + 7 ? List.of() : List.of(ghost(t)));
+        // both doors off the wall, and him out of the dust of them, seen over the whole party: every head comes round
+        add(GREET1 - 3, "burst", Size.WIDE, (c, k, t) -> Cam.shake(Cam.look(v(13.6, 3.0, 581.5), v(13.6, 2.1, 568.0), 46F), t, ROOM + 1, 1.3F, 7F), t -> t < ROOM + 7 ? List.of() : List.of(new Mark("ghost", him(t))));
+        // "¡BUENAS NOCHES!": from the floor, all of him, the camera thrown at him and stopped dead
+        add(MISSME - 4, "buenas", Size.FULL, (c, k, t) -> Cam.shake(Cam.push(Cam.look(v(13.2, 0.8, 577.4), him(GREET1 + 12).add(0, 0.0, 0), 44F), 1.5 * (1 - Math.pow(1 - Math.min(1, k * 2.6), 3))), t, GREET1 + 6, 0.8F, 7F), t -> List.of(ghost(t)));
+        // "Did you MISS me?!": round the front of him, close
+        add(LOVE - 7, "missme", Size.MEDIUM, (c, k, t) -> Cam.arc(Cam.look(v(11.0, 1.7, 573.6), him(MISSME + 12).add(0, -0.1, 0), 44F), Cam.look(v(12.3, 1.55, 574.3), him(MISSME + 12).add(0, -0.1, 0), 44F), him(MISSME + 12), Cam.ease(k)), t -> List.of(ghost(t)));
         // "Listen to them. They LOVE me."
         add(ROADIE, "love", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.9, 573.4), him(t).add(0, -0.15, 0), 50F), 0.6 * Cam.ease(k)), t -> List.of(ghost(t)));
         // what they are cheering: a roadie has set down the mic stand. It bows
