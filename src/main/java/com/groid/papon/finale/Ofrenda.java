@@ -201,9 +201,9 @@ public final class Ofrenda {
             PAT_ROOF = LOOKS + 40, LOOKSGOOD = PAT_ROOF + 10;
     /** A cheer inside (CHEER): he turns to the venue, straightens up and floats off past the line to the doors (THUMP, over STROLL_T):
      *  "Excuse me. Pardon. Final boss, coming through." (EXCUSE); at the rope (ARRIVE). He holds up the FINALE ticket (TICKET); a seagull
-     *  snatches it (GULL): "...No. No, no, no..." (NONO). */
+     *  snatches it (GULL): "No. ...No! No, no, no! NOOOOO!" (NONO; WAIL: the last of it, howled at the sky). */
     public static final int CHEER = LOOKSGOOD + len("finale_looksgood", 40) + 8, THUMP = CHEER + 26, STROLL_T = 166, EXCUSE = THUMP + 91,
-            ARRIVE = THUMP + STROLL_T, TICKET = ARRIVE + 32, GULL = TICKET + 28, NONO = GULL + 4;
+            ARRIVE = THUMP + STROLL_T, TICKET = ARRIVE + 32, GULL = TICKET + 28, NONO = GULL + 4, WAIL = NONO + (int) (len("finale_nono", 90) * 0.55F);
     /** "Gentlemen. Papon. The FINAL boss." (GENTLEMEN). The bouncers look at each other (LOOKAT). Down goes the rope, open goes the door (NEXT): he is
      *  touched, he steps up... a flat hand (PALM). It is for whoever is next in line: a Mutant Hoglin, over the top of him (HOGGO). It gets as far as its
      *  shoulders (JAM). They put theirs to it: "HIM?! He doesn't even FIT!" (FIT); in it goes like a cork (UNJAM). The two of them dust their hands off and
@@ -228,7 +228,7 @@ public final class Ofrenda {
      *  on the marquee (GULL_LOOK): it drops the ticket (LETFALL), which comes down over the west bouncer's face (ONFACE): "See? I told you." (TOLD) In he goes (ENTER). */
     public static final int BACKUP = JEFE + len("finale_jefe", 72) + 16, UP_T = 92, TOLD_AT = BACKUP + UP_T, GULL_LOOK = TOLD_AT + 2, LETFALL = GULL_LOOK + 21, ONFACE = LETFALL + 26,
             TOLD = ONFACE + 6, ENTER = TOLD + len("finale_told", 34) + 10;
-    /** At the sill the trumpeter holds the door for him. "No, no, no. Close it. ...I'm making an ENTRANCE." (CLOSEIT). It is closed (DOORSHUT). He shakes himself out (PREP), and
+    /** At the sill the trumpeter holds the door for him. "NO! No, no, no, no. ...Close it. I'm making an ENTRANCE." (CLOSEIT). It is closed (DOORSHUT). He shakes himself out (PREP), and
      *  winds up (SHUT: Act IV's people are in their places from here). */
     public static final int CLOSEIT = ENTER + 30, DOORSHUT = CLOSEIT + len("finale_closeit", 74) + 16, PREP = DOORSHUT + 2, SHUT = PREP + 50;
 

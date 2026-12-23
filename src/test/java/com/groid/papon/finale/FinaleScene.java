@@ -46,7 +46,7 @@ final class FinaleScene implements SimScene {
             if (OfrendaBlocking.pov((k.from() + k.to()) / 2F)) tags.add("pov");
             if (i == 0) tags.add("establishing");
             // his two entrances are cut on their own words: out of the frame, and through the doors (one second of dust, and every head round)
-            if (Set.of("heave", "pop", "missme").contains(k.name())) tags.add("break:edit.line_cut");
+            if (Set.of("heave", "pop", "missme", "wail").contains(k.name())) tags.add("break:edit.line_cut");
             if (k.name().equals("burst")) tags.add("break:edit.length");
             // what the finale's own checks allow: he and the pig's ghost are part of the van they ride in; flights, flings and grabs
             // move faster than a walk on purpose

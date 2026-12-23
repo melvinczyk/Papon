@@ -231,6 +231,25 @@ DIRECTION = {
                            'hammer blow, shaking with wounded pride.' % STAR),
     'cracking_up': ('excited', NATURAL + 'You are %s, shouting that they cannot start without you: furious, desperate, the voice climbing and '
                                'breaking with hurt.' % STAR),
+    # (2026-12-23, the user: "no, no no no" is "not emphasized it's just him saying no a bunch") every "no" its own reading
+    'frozenno': ('animated', NATURAL + 'You are %s, watching a seagull fly off with your only ticket: one small, stunned, hollow word, the breath gone out '
+                             'of you, refusing to believe it.' % STAR),
+    'pleadno': ('excited', NATURAL + 'You are %s, begging a seagull to give your ticket back: quick, rising, cracking, on the edge of tears, each word '
+                           'higher and more desperate than the one before.' % STAR),
+    'wailno': ('excited', NATURAL + 'You are %s, howling at the sky like the end of a tragic opera: one enormous, anguished, drawn-out WAIL from the '
+                          'bottom of your lungs, held long and falling away at the end.' % STAR),
+    'halt': ('excited', NATURAL + 'You are %s, horrified, stopping somebody a second before a disaster: one sharp, loud, scandalised bark.' % STAR),
+    'tutting': ('animated', NATURAL + 'You are %s, wagging a finger at a silly assistant: quick, sing-song, fussy, every word bouncing on its own note, '
+                            'going down like steps.' % STAR),
+    'flatorder': ('animated', NATURAL + 'You are %s, giving a tiny order that is not up for discussion: low, slow, dry, dead serious.' % STAR),
+    'diosmio': ('excited', NATURAL + 'You are %s, suddenly seeing what time it is: a huge gasp of horror in Spanish, the voice shooting up and wobbling, hands on '
+                           'your head.' % STAR),
+    'latewail': ('excited', NATURAL + 'You are %s, about to miss the biggest night of your life: frantic, tripping over the words, then the last one '
+                            'wailed high, long and cracking.' % STAR),
+    'gloatsee': ('animated', NATURAL + 'You are %s, proven right in front of the doorman who threw you out: one long, sweet, sing-song word, sliding up, '
+                             'smiling.' % STAR),
+    'gloattold': ('animated', NATURAL + 'You are %s, proven right in front of the doorman who threw you out: slow, delicious, unbearably smug, leaning hard on '
+                              '"told", a chuckle under it.' % STAR),
     'overjoyed': ('excited', NATURAL + 'You are %s, bursting through the doors of the greatest party of your life with your arms flung wide: '
                              'a huge, overjoyed greeting in Spanish BELLOWED to the whole room, the open vowels rolled out loud, "no" the '
                              'highest and longest, falling to the end of "ches".' % STAR),
@@ -694,15 +713,15 @@ LINES = {
     'finale_looksgood': ("Hm. It looks good on them.", 'vain'),
     'finale_excuse': ("Excuse me. Pardon. Final boss, coming through.", 'showman'),
     'finale_scary': ("Yes, yes. Very scary.", 'dry'),
-    'finale_nono': ("...No. No, no, no...", 'panic'),
+    'finale_nono': ("...No. No! No, no, no! NOOOOO!", 'panic'),
     'finale_gentlemen': ("Gentlemen. Papon. The FINAL boss.", 'showman'),
     'finale_finalboss': ("I am the FINAL. BOSS. Without me, there IS no finale!", 'outraged'),
     'finale_whoami': ("Do you know who I AM?!", 'furious'),
     'finale_wait': ("Fine. I'll WAIT.", 'sulky'),
     'finale_perfecto': ("...Perfecto.", 'deflated'),
-    'finale_told': ("See? I told you.", 'smug'),
+    'finale_told': ("Seeee? I TOLD you.", 'smug'),
     'finale_fit': ("HIM?! He doesn't even FIT!", 'incredulous'),
-    'finale_closeit': ("No, no, no. Close it. ...I'm making an ENTRANCE.", 'hushed'),
+    'finale_closeit': ("NO! No, no, no, no. ...Close it. I'm making an ENTRANCE.", 'hushed'),
     # Act IV, the party (docs/FINALE.md §9: every line new, none of the fight's)
     'finale_love': ("Do you hear that? They MISSED me.", 'basking'),
     'finale_hola': ("Hola, muchachas...", 'suave'),
@@ -738,21 +757,27 @@ LINES = {
 PARTS = {
     'finale_greet1': [("¡Buenas noches!", 'arena', 0.28), ("Did you miss me?!", 'missme', 0)],
     'finale_entrance': [("One moment, please!", 'stuckpolite', 0.25), ("I'm... making...", 'heave', 0.12), ("an entrance!", 'burstout', 0)],
-    'finale_closeit': [("No, no, no. Close it.", 'hushed', 0.4), ("I'm making an entrance.", 'savour', 0)],
+    'finale_closeit': [("No!", 'halt', 0.12), ("No, no, no, no.", 'tutting', 0.3), ("Close it.", 'flatorder', 0.4), ("I'm making an entrance.", 'savour', 0)],
+    'finale_nono': [("No.", 'frozenno', 0.45), ("No, no...", 'pleadno', 0.1), ("Noooooo!", 'wailno', 0)],
+    'finale_late': [("¡Ay, Dios mío!", 'diosmio', 0.15), ("I'm going to be late!", 'latewail', 0)],
+    'finale_told': [("See?", 'gloatsee', 0.22), ("I told you.", 'gloattold', 0)],
     'finale_finalboss': [("I am the final. Boss.", 'thunder', 0.3), ("Without me, there is no finale!", 'cracking_up', 0)],
     'finale_getup': [("Amigos! What are you waiting for?", 'greeting', 0.10), ("Get up here!", 'order', 0)],
     'finale_ann_melvin': [("And on the microphone!", 'ringmaster', 0.30),
                           ("He was too busy building to do anything notable... but he's got a nice basement!", 'confiding', 0.35), ("Melvin!", 'name', 0)],
 }
-LIFT = {'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
+LIFT = {'finale_nono.0': -5.0, 'finale_nono.2': 3.0, 'finale_closeit.0': 3.0, 'finale_closeit.2': -1.5, 'finale_late.1': 1.5, 'finale_told.0': -1.0,
+        'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
-SPANISH = {'finale_greet1.0'}
+SPANISH = {'finale_greet1.0', 'finale_late.0'}
 # other spellings of a line, given takes beside its own
-ALSO = {'finale_greet1.0': ["¡Bueeenas... nooooches!", "¡¡BUENAAAS NOCHEEES!!"], 'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
+ALSO = {'finale_nono.0': ["...No..."], 'finale_nono.1': ["No! No, no, no!"], 'finale_nono.2': ["NOOOOOOOOO!!"], 'finale_closeit.0': ["NO!!", "No, NO!"], 'finale_late.1': ["I'm going to be LAAATE!!"],
+        'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
+        'finale_greet1.0': ["¡Bueeenas... nooooches!", "¡¡BUENAAAS NOCHEEES!!"], 'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
-FALLS = {'finale_greet1.0', 'finale_entrance.2', 'finale_closeit.0', 'finale_closeit.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
+FALLS = {'finale_greet1.0', 'finale_entrance.2', 'finale_closeit.0', 'finale_closeit.1', 'finale_closeit.2', 'finale_closeit.3', 'finale_nono.0', 'finale_nono.2', 'finale_late.1', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
 
 
 def script(line):
@@ -1103,6 +1128,10 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+          # (2026-12-23) stunned and low; the begging one, four of them rising; the bark, falling; the tuts, going down; low and dry; the gasp that
+          # climbs an octave and more; "late" wailed two seconds; "Seeee?" sliding up; "TOLD" leant on, falling
+          'finale_nono.0': 11, 'finale_nono.1': 24, 'finale_nono.2': 12, 'finale_closeit.0': 60, 'finale_closeit.1': 21, 'finale_closeit.2': 13, 'finale_late.0': 4, 'finale_late.1': 37,
+          'finale_told.0': 38, 'finale_told.1': 24,
           # (2026-12-22) his voice cracks up on "me"; level and voiced, falling on "night" (others are
           # breathed, or turn it into a question); lowest on "all too familiar with", highest on the name
           # (2026-12-22) shouted, "ches" said long with an open e (first two formants 510 / 1890 Hz; the "cheese" had 350 / 2250), falling; the
@@ -1111,7 +1140,7 @@ PICKED = {
           'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
-CUT = {('finale_ann_melvin.2', 19): 0.97}
+CUT = {('finale_ann_melvin.2', 19): 0.97, ('finale_nono.2', 12): 1.88}
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 
@@ -1161,7 +1190,7 @@ def his_pitch():
 
 
 # (2026-12-18, the user: Act II's voices "still sound off") lines whose vowels are held: the big announcement, the sung one
-HELD = {'finale_rehearse3', 'finale_sing'}
+HELD = {'finale_rehearse3', 'finale_sing', 'finale_nono.2'}
 
 
 def pick_finale(line, info):
@@ -1185,7 +1214,8 @@ def pick_finale(line, info):
         if line in FALLS and 'ending' not in t:
             t['ending'] = ending(*load_mono(path))
         e = t['expr2']
-        err = wer(said, t['heard'])
+        plain = lambda s: re.sub(r'([a-zA-Z])\1{2,}', r'\1', s)                       # ("Nooooo" is "No")
+        err = wer(plain(said), plain(t['heard']))
         high = max(0.0, e['f0'] - (his_pitch() + tol))
         score = min(e['range'], 18) + 0.3 * min(e['dyn'], 24) - 4.0 * high + 1.0 * min(heard_energy(t['heard'])[0], 2) - 20 * err
         if line in HELD:                         # the held, stretched ones: the longer the better
@@ -1706,6 +1736,10 @@ def beats(lengths):
     return b
 
 
+# a held cry's mouth: open all through it (Rhubarb shuts it half way): {line: [(from, to, shape)]}
+WIDE = {'finale_nono': [(2.75, 3.85, 'D'), (3.86, 4.2, 'E')], 'finale_late': [(2.05, 2.8, 'D')]}
+
+
 def taken(line, k):
     """A take's audio, cut by hand where CUT says so."""
     y, sr = load_mono(take_path(line, k))
@@ -1787,6 +1821,9 @@ def build(meta, only=None):
             wav = os.path.join(tmp, 'l.wav')
             soundfile.write(wav, y, sr, subtype='PCM_16')
             mouth = rhubarb(wav, SPOKEN.get(line, text) if line.startswith('p4_') else text)
+        for a, b, shape in WIDE.get(line, ()):
+            after = [s for s in mouth if s[0] <= b][-1][1]
+            mouth = [s for s in mouth if s[0] < a] + [[a, shape], [b, after]] + [s for s in mouth if s[0] > b]
         env, pitch, acc = tracks(y, sr)
         soundfile.write(os.path.join(out_dir, line + '.ogg'), y, sr, format='OGG', subtype='VORBIS')
         sounds['voice.boss2.' + line] = {'sounds': [{'name': 'papon:voice/boss2/' + line}]}

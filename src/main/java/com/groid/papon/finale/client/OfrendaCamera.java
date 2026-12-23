@@ -521,7 +521,9 @@ public final class OfrendaCamera {
         // ---- 6. from the bouncers' side of the rope: the FINALE ticket held up to them
         l.add(new Take(saidEnd(EXCUSE) + 1, GULL - 4, "showticket", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.punch(on(TICKET + 10, t, 3.6, -30, 0.8, 0.3, 0.3, 50F), t, TICKET, 4F), 0.012F, t), t -> List.of(ghost(t)), Set.of()));
         // ---- 7. a seagull: snatched, off with it. "...No. No, no, no..."
-        l.add(new Take(GULL - 4, saidEnd(NONO) + 4, "gull", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(on(GULL + 8, GULL + 8, 4.4, -20, -0.5, 0, 0, 62F).eye(), him(GULL + 8).lerp(him(u), 0.6).add(0, 0.55 - 0.45 * Cam.ramp(u, GULL + 24, GULL + 44), 0), Mth.lerp(Cam.ramp(u, GULL + 24, GULL + 48), 62F, 50F)), t, 1.8F, 0.6F), 0.01F, t), t -> List.of(ghost(t)), Set.of()));
+        l.add(new Take(GULL - 4, WAIL - 2, "gull", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.settle(u -> Cam.look(on(GULL + 8, GULL + 8, 4.4, -20, -0.5, 0, 0, 62F).eye(), him(GULL + 8).lerp(him(u), 0.6).add(0, 0.55 - 0.45 * Cam.ramp(u, GULL + 24, GULL + 44), 0), Mth.lerp(Cam.ramp(u, GULL + 24, GULL + 48), 62F, 50F)), t, 1.8F, 0.6F), 0.01F, t), t -> List.of(ghost(t)), Set.of()));
+        // ---- "NOOOOOO!": from over the doors, down at him, pulling away as he howls at the sky
+        l.add(new Take(WAIL - 2, saidEnd(NONO) + 4, "wail", Size.MEDIUM, (c, k, t) -> Cam.look(new Vec3(13.0, y + 3.0 + 0.6 * Cam.ease(k), 563.3 + 1.7 * Cam.ease(k)), him(WAIL + 12).add(0, -0.35, 0), 52F), t -> List.of(ghost(t)), Set.of()));
         // ---- 8. up on the marquee, pecking at it
         l.add(new Take(saidEnd(NONO) + 4, GENTLEMEN - 4, "perch", Size.MEDIUM, (c, k, t) -> Cam.drift(Cam.look(Rope.PERCH.add(-1.1, 0.35, -1.2),
                 Rope.PERCH.add(0, 0.3, 0), 44F), 0.015F, t), t -> List.of(rope("gull", t, 0.5)), Set.of()));

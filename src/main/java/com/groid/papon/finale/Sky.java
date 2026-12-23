@@ -48,7 +48,8 @@ public final class Sky {
         for (int i = 1; i < ALONG.length; i++) ALONG[i] = ALONG[i - 1] + lap((i - 1) / 40.0).distanceTo(lap(i / 40.0));
     }
 
-    private static Vec3 round(float t) {
+    private static Vec3 round(float film) {
+        float t = film - ROOM + 7140;                      // by the party's own clock: a line made longer in an earlier act does not move it into somebody
         double all = ALONG[ALONG.length - 1], s = ((t * SPEED) % all + all) % all;
         int i = java.util.Arrays.binarySearch(ALONG, s);
         i = Mth.clamp(i < 0 ? -i - 2 : i, 0, ALONG.length - 2);

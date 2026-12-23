@@ -157,7 +157,7 @@ public final class Rope {
                 // the ticket held up, then the gull
                 .hold(TICKET - 4).move(TICKET + 6, ROPE_MARK.add(0, 0.1, 0.2), 0F, Ease.INOUT)
                 // the gull: up on his toes after it
-                .hold(NONO).move(NONO + 10, ROPE_MARK.add(-0.3, 0.35, 0.1), -10F, Ease.OUT).hold(NONO + 26).move(GENTLEMEN - 4, ROPE_MARK, 0F, Ease.INOUT)
+                .hold(NONO + 18).move(NONO + 26, ROPE_MARK.add(-0.3, 0.35, 0.1), -10F, Ease.OUT).hold(WAIL).move(WAIL + 8, ROPE_MARK.add(-0.2, 0, 0), 0F, Ease.INOUT).hold(WAIL + 40).move(GENTLEMEN - 4, ROPE_MARK, 0F, Ease.INOUT)
                 // for him! A step up; no. Out of its way; back, to see it try
                 .hold(NEXT + 10).move(PALM - 2, STEP_MARK, 6F, Ease.INOUT).hold(HOGGO + 12).move(HOGGO + 27, BACK_MARK, -80F, Ease.INOUT)
                 .hold(HOGGO + 30).move(JAM - 6, SIDE_MARK, OfrendaBlocking.yawTo(SIDE_MARK, new Vec3(11.9, Y, 563.4)), Ease.INOUT)

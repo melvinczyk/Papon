@@ -586,7 +586,7 @@ class OfrendaSimTest {
             // over the hall's loudspeakers: the introductions are cut between him and who they are about
             boolean speakers = l.id().startsWith("finale_ann_");
             // his two entrances are said across the action: he comes out of the frame, and through the doors, on the words themselves
-            if (l.id().equals("finale_entrance") || l.id().equals("finale_greet1")) continue;
+            if (Set.of("finale_entrance", "finale_greet1", "finale_nono").contains(l.id())) continue;
             for (Take t : takes) {
                 if (speakers && t.marks().apply((float) l.at()).stream().noneMatch(m -> m.who().equals("ghost"))) continue;
                 if (!speakers && t.from() > l.at() && t.from() < end) fail("lines", "cut to " + t.name() + " at " + t.from() + " inside " + l.id() + " [" + l.at() + "-" + end + "]");
