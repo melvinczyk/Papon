@@ -8,7 +8,7 @@ import static com.groid.papon.finale.Ofrenda.*;
 /**
  * What the ones with no voice of their own say in Act IV (the user, 2026-12-21: "if the mob doesnt have a voice, just make it text and play their say.ogg"): who and when, each with a
  * sound of theirs, their words in the bar under the picture like everyone's (2026-12-22, the user: "cut the text boxes for the mobs when they talk, just use the normal text bar
- * underneath"). Text: {@code speech.papon.finale4.<id>}.
+ * underneath"). But the Wisps, whose words are over their heads as in the game ({@link Say#over}: client/WispWords; 2026-12-23). Text: {@code speech.papon.finale4.<id>}.
  */
 public final class Texts {
     private Texts() {}
@@ -16,11 +16,31 @@ public final class Texts {
     /** {@code name}, {@code color}: as the bar has them. */
     public record Say(int at, int ticks, String who, String name, int color, String id, String sound, float volume, float pitch) {
         public String key() { return "speech.papon.finale4." + id; }
+
+        /** A Wisp's (or all of theirs): in the bubble over its head, not in the bar. */
+        public boolean over() { return who.startsWith("wisp"); }
+
+        public boolean by(Wisps.W w) { return who.equals("wisps") || who.equals("wisp:" + w); }
+
+        /** When the bubble has gone. */
+        public float until() { return at + ticks + 6; }
+
+        /** All four at once, side by side: every other one's bubble over the next one's. */
+        public double lift(Wisps.W w) { return who.equals("wisps") && w.ordinal() >= 2 ? 0.5 : 0; }
     }
+
+    /** A bubble's pixels are the game's, but never smaller on the screen than those of one six blocks off in the game, nor bigger than four blocks off (parts of half the picture's height). */
+    public static final double PIXEL = 0.022, LEAST = 0.0053, MOST = 0.0080, TOP = 0.75;
+
+    /** How many times the game's size, {@code deep} blocks in front of the lens. */
+    public static double grown(double deep, float fov) { double half = deep * Math.tan(Math.toRadians(fov / 2)) / PIXEL; return Math.max(half * LEAST, Math.min(1, half * MOST)); }
 
     public static final List<Say> ALL = new ArrayList<>();
 
-    private static void wisp(int at, int ticks, Wisps.W w, String id) { ALL.add(new Say(at, ticks, "wisp:" + w, "Wisp", w.rim, id, "minecraft:entity.allay.ambient_without_item", 0.8F, w.pitch)); }
+    /** The allay's, as in the game, but at its full level: vanilla has it at a quarter, and in the game it is right beside you (2026-12-23, the user: "too quiet"). */
+    private static final String WISP = "papon:finale.wisp";
+
+    private static void wisp(int at, int ticks, Wisps.W w, String id) { ALL.add(new Say(at, ticks, "wisp:" + w, "Wisp", w.rim, id, WISP, 3F, w.pitch)); }
 
     private static void mob(int at, int ticks, String who, String name, int color, String id, String sound, float volume, float pitch) { ALL.add(new Say(at, ticks, "rope:" + who, name, color, id, sound, volume, pitch)); }
 
@@ -56,6 +76,6 @@ public final class Texts {
 
     static void cues(List<Cue> l) {
         for (Say s : ALL) if (!s.sound.isEmpty()) l.add(new Cue(s.at, s.sound, s.who, s.volume, s.pitch));
-        for (Wisps.W w : Wisps.W.values()) l.add(new Cue(JUNK + 151 + w.ordinal(), "minecraft:entity.allay.ambient_without_item", "wisp:" + w, 0.5F, w.pitch));
+        for (Wisps.W w : Wisps.W.values()) l.add(new Cue(JUNK + 151 + w.ordinal(), WISP, "wisp:" + w, 1F, w.pitch));
     }
 }

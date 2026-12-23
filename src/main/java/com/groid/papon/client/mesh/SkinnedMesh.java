@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -76,6 +77,53 @@ public final class SkinnedMesh {
     }
 
     public int vertexCount() { return positions.length / 3; }
+
+    /** A mesh as seen from across a hall: corners like {@link #indices}, and which polygon of the whole each polygon was. */
+    public record Far(int[] indices, int[] of) {}
+
+    private final Map<Integer, Far> far = new HashMap<>();
+
+    /**
+     * The polygons from index {@code start} on ({@code count} indices) with the corners closer together than a sixtieth of the mesh made one, and what that leaves without a face left out:
+     * about 40% of them, the same skinned vertices. For whoever is far enough for that to be a pixel or two.
+     */
+    public synchronized Far far(int start, int count) {
+        return far.computeIfAbsent(start * 31 + count, k -> {
+            float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+            float size = 0;
+            for (int c = 0; c < 3; c++, lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE) {
+                for (int i = c; i < positions.length; i += 3) { lo = Math.min(lo, positions[i]); hi = Math.max(hi, positions[i]); }
+                size = Math.max(size, hi - lo);
+            }
+            float cell = size / 60;
+            // one of each: the same bone, place, side and part of the picture
+            Map<List<Integer>, Integer> first = new HashMap<>();
+            int[] rep = new int[vertexCount()];
+            for (int v = 0; v < rep.length; v++) {
+                Integer one = first.putIfAbsent(List.of(joints[v * influences], net.minecraft.util.Mth.floor(positions[v * 3] / cell), net.minecraft.util.Mth.floor(positions[v * 3 + 1] / cell), net.minecraft.util.Mth.floor(positions[v * 3 + 2] / cell),
+                        Math.round(normals[v * 3] * 1.2F), Math.round(normals[v * 3 + 1] * 1.2F), Math.round(normals[v * 3 + 2] * 1.2F), net.minecraft.util.Mth.floor(uvs[v * 2] * 16), net.minecraft.util.Mth.floor(uvs[v * 2 + 1] * 16)), v);
+                rep[v] = one == null ? v : one;
+            }
+            List<Integer> out = new java.util.ArrayList<>(), of = new java.util.ArrayList<>();
+            java.util.Set<java.util.Set<Integer>> seen = new java.util.HashSet<>();
+            for (int i = start; i + corners <= start + count; i += corners) {
+                java.util.Set<Integer> q = new java.util.HashSet<>();
+                for (int c = 0; c < corners; c++) q.add(rep[indices[i + c]]);
+                if (q.size() < 3 || !seen.add(q)) continue;
+                for (int c = 0; c < corners; c++) out.add(rep[indices[i + c]]);
+                of.add(i / corners);
+            }
+            return new Far(out.stream().mapToInt(i -> i).toArray(), of.stream().mapToInt(i -> i).toArray());
+        });
+    }
+
+    /** The finale is being drawn (OfrendaScript): the only place {@link #far} is used. */
+    public static boolean scene;
+
+    /** Whether what this pose puts down (from the camera) is far enough off for {@link #far}. */
+    public static boolean isFar(org.joml.Matrix4f pose) {
+        return scene && pose.m30() * pose.m30() + pose.m31() * pose.m31() + pose.m32() * pose.m32() > 15 * 15;
+    }
 
     @Nullable
     public static synchronized SkinnedMesh get(String name) {

@@ -32,7 +32,7 @@ import java.util.UUID;
  * Everything Chef Papon throws, summons or leaves lying about, one entity with a {@link Kind}: it flies
  * (server-driven, both sides moving it by its velocity so it looks smooth), and when it touches someone
  * it hands them to the boss ({@link PaponBossEntity#propHit}), who decides what that costs them. Drawn
- * by client/PropRenderer with the models from tools/gen_props.py. Never saved: a reload clears the air.
+ * by client/PropRenderer with the models from tools/gen_weapons.py. Never saved: a reload clears the air.
  */
 public class BossProp extends Entity {
     public enum Kind {

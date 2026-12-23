@@ -1,0 +1,23 @@
+{
+  "vertex": "papon:finale_hall",
+  "fragment": "papon:finale_hall",
+  "attributes": ["Position", "Color", "UV0", "UV2"],
+  "samplers": [{ "name": "Sampler0" }],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1] },
+    { "name": "Corner", "type": "float", "count": 3, "values": [0,0,0] },
+    { "name": "House", "type": "float", "count": 4, "values": [1,1,1,0] },
+    { "name": "Wash", "type": "float", "count": 3, "values": [1,1,1] },
+    { "name": "Lamps", "type": "float", "count": 1, "values": [0] },
+    { "name": "At0", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "At1", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "At2", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "At3", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "Hue0", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "Hue1", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "Hue2", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+    { "name": "Hue3", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] }
+  ]
+}

@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderType;
  * the spotlight"). A glow should only ever add light.
  */
 public final class PaponRenderTypes extends RenderType {
-    private static final RenderType GLOW = create("papon_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
+    private static final RenderType GLOW = create("papon_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
             CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setWriteMaskState(COLOR_WRITE)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY).setOutputState(WEATHER_TARGET).createCompositeState(false));
 

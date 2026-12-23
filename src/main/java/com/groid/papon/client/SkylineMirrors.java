@@ -223,8 +223,10 @@ public final class SkylineMirrors {
     }
 
     /** Fabulous graphics and shader packs draw through screen-sized targets of their own: their mirrors stay painted. */
-    private static boolean supported() {
-        if (Minecraft.useShaderTransparency()) return false;
+    public static boolean supported() { return !Minecraft.useShaderTransparency() && !packed(); }
+
+    /** Whether a shader pack is on. */
+    public static boolean packed() {
         try {
             if (!irisLooked) {
                 irisLooked = true;
@@ -232,11 +234,11 @@ public final class SkylineMirrors {
                 irisApi = api.getMethod("getInstance");
                 irisInUse = api.getMethod("isShaderPackInUse");
             }
-            if (irisApi != null && (Boolean) irisInUse.invoke(irisApi.invoke(null))) return false;
+            if (irisApi != null) return (Boolean) irisInUse.invoke(irisApi.invoke(null));
         } catch (Throwable ignored) {
             irisApi = null;
         }
-        return true;
+        return false;
     }
 
     /** One mirror's pass: the level drawn from the reflected eye into its framebuffer. False if it failed (mirrors off). */

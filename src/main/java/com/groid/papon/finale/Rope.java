@@ -92,7 +92,8 @@ public final class Rope {
     public record Who(String name, String id, String fallback, float scale, double hx, double hz, double h, int variant, Function<Float, Act> at) {
         public Act act(float t) {
             Act a = at.apply(t);
-            if (Room.dances(name, id, a, t)) a = a.doing("party", Room.danceFrom(name, t));
+            if (Room.dances(name, id, a, t)) a = a.doing(Room.dance(name, t), Room.danceFrom(name, t));
+            else a = Room.about(name, id, a, t);
             // the queue makes way for whoever is too big for the door (Room.looksIn)
             return a.shown() && (Room.cleared(name, a.at(), t) || a.at().y > Y - 4 && a.at().z < FinaleSet.VENUE_Z0 && a.at().z > 556 && a.at().x > 21 && a.at().x < 31 && Room.looksIn(t))
                     ? new Act(a.at(), a.yaw(), a.headYaw(), a.headPitch(), false, a.anim(), a.since(), a.walk(), a.pitch(), a.roll(), a.size(), a.k()) : a;

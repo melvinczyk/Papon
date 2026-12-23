@@ -38,8 +38,12 @@ final class PuppetRenderer {
         return out;
     }
 
+    /** The farthest any of them comes from its place, blocks: the biggest are drawn from the middle of their feet. */
+    private static final double REACH = 14;
+
     static void draw(List<Puppet.Drawn> puppets, PoseStack pose, MultiBufferSource buffers, Vec3 cam) {
         for (Puppet.Drawn d : puppets) {
+            if (!FinaleLight.sees(d.at().add(0, 1.5, 0), REACH)) continue;
             pose.pushPose();
             pose.translate(d.at().x - cam.x, d.at().y - cam.y, d.at().z - cam.z);
             boolean see = d.alpha() < 0.999F;
@@ -59,13 +63,14 @@ final class PuppetRenderer {
         Matrix3f n = new Matrix3f(pose.last().normal()).mul(new Matrix3f(p.at()));
         int c = p.part().rgb();
         int r = (int) ((c >> 16 & 255) * (tint >> 16 & 255) / 255F * light), g = (int) ((c >> 8 & 255) * (tint >> 8 & 255) / 255F * light), b = (int) ((c & 255) * (tint & 255) / 255F * light);
-        org.joml.Vector3f nv = new org.joml.Vector3f();
+        org.joml.Vector3f nv = new org.joml.Vector3f(), v = new org.joml.Vector3f();
+        float rf = r / 255F, gf = g / 255F, bf = b / 255F, af = a / 255F;
         for (Puppet.Quad q : p.part().quads()) {
             n.transform(q.n()[0], q.n()[1], q.n()[2], nv);
             if (nv.lengthSquared() > 1e-9F) nv.normalize();
             for (int i = 0; i < 4; i++) {
-                vc.vertex(m, q.p()[i * 3], q.p()[i * 3 + 1], q.p()[i * 3 + 2]).color(r, g, b, a).uv(q.uv()[i * 2], q.uv()[i * 2 + 1])
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nv.x, nv.y, nv.z).endVertex();
+                m.transformPosition(q.p()[i * 3], q.p()[i * 3 + 1], q.p()[i * 3 + 2], v);
+                vc.vertex(v.x, v.y, v.z, rf, gf, bf, af, q.uv()[i * 2], q.uv()[i * 2 + 1], OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, nv.x, nv.y, nv.z);
             }
         }
     }

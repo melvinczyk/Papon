@@ -674,7 +674,7 @@ public final class OfrendaCamera {
 
     private static List<Take> all;
 
-    private static synchronized List<Take> all() { return all == null ? all = takes() : all; }
+    public static synchronized List<Take> all() { return all == null ? all = takes() : all; }
 
     /** What the camera sees at {@code t}. */
     static Shot shot(float t) {

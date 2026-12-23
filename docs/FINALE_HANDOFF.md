@@ -3,6 +3,17 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
+## 0-now. Steadier, livelier, lighter (2026-12-22, after the in-game round `8d96c84`)
+
+*"make things more consistent in animation and higher quality, so more unique things and maybe performance too so that players don't have issues and get lagged behind or get frozen"*
+
+- **Everybody has more than one thing to do**: three dances a kind (`MobMoves` `shuffle/sing/air/chase/bow/bob`, dealt out by `MobCastMoves.DANCES` as `party/party2/party3`), another at every section of the song (`Room.verse`), two idles more (`idle2` talks or sniffs, `idle3` listens), taken in turns by each one's own clock, a cheer for each of the four (`Room.about`). Whoever a shot is about is left alone.
+- **From one act into the next in five ticks** within a shot (`LineCast.did`, `MobActs.bent`; `acting()` in the animatic).
+- **What it costs**: `-Pautoshot=finaleperf:FROM-TO,...` (`client/dev/FinalePerf`: times by part and by body, every freeze). `finale/client/Ahead` makes and rehearses everything during the black opening; `Batch` joins the draws; `FinaleLight` relights only what changed and bakes the hall ahead; out of the picture is not worked out (`FinaleLight.sees`, `seesCar`); `SkinnedMesh.far` thins Makima and the cars across the hall; `Far` keeps the back of the crowd a picture or two, only on a machine under about 48 frames a second.
+- **Lighter again (2026-12-23)**: the cost was the render thread's, not the graphics card's. `finale/client/Quick` writes bodies' and glows' corners straight to memory, 256 at a time (off under a shader pack), and `Quick.FAR_FIRST` puts see-through faces in the game's own order ten times as fast; the hall's blocks are kept on the card and lit there (`shaders/core/finale_hall`: `Lamps.light` again in GLSL, **change the two together**; `FinaleLight` falls back to the old way with a shader pack, Fabulous or no shader); the van's sheen is worked out once a corner; the crowd live their ticks spread over the pictures; from the street only those a window or the doorway shows are drawn (`FinaleLight.seesIn`); the hall practises off the screen during the line (`LineCast.practice`), or its first pictures stutter. Compare before and after by `-Pautoshot=finale:T,T,...` frames.
+  Measured (mean ms a picture, before -> after): the road 18.8 -> 11, the line 14.5 -> 8.7, into the hall 40.3 -> 22, the machines' table 29.5 -> 18, the bowling 24 -> 15.5, the lamps out 35.8 -> 21.5, the conga 29.1 -> 17, the last picture 26.1 -> 18; all of it played through: no picture over 85 ms (it was 200 and more). Time it with nothing else running: another client makes every number three to five times as long.
+- **The user's notes of 2026-12-23, done and looked at in game**: the Wisps talk as in the game (`client/WispWords`: a bubble over the head, kept inside the picture; `finale.wisp` = vanilla's allay at its full level, vanilla plays it at a quarter). The hall has no holes: a gag's floor (`Room.clear`) empties only round its own people and before the lens (`Room.needed`), and the crowd also stands on his way and from the doors to the middle, stepping out shot by shot. The Netherite Monstrosity and the Realm Warden were asleep (`MobActs.awake`; both recorded again); the Realm Warden does the robot with the other three.
+
 ## 0. START HERE: the user's 20 notes on Act IV, draft 4 (2026-12-22)
 
 *"A lot better but still some glaring issues."* Their words, shortened only where nothing is lost. Their picks from my gag ideas are under it. **Answered in draft 5 (`build/finale/act4_draft5.mp4`): with the user; what is where is under the picks.**
@@ -55,7 +66,7 @@ map). Branch `claude/finale-act1`; never work on `main`. Everything here is abou
   light is the preview's (`Lamps` = `Show.light/glow`; `client/FinaleLight`: the scene's own light map, the hall's blocks redrawn in the show's light, a light-map slot per actor); the set's
   lamps are lit at the start (`FinaleSet.lamps`: chunks put away as they were built had lost their light); every shot 1.2 wider for the black bars (`OfrendaCamera.ROOM_FOR_BARS`; the rules
   check what is between the bars) and no other mod's FOV on top (`client/FinaleEvents`); crowd beds run on across cuts and a cue keeps the place it was heard from (`OfrendaScript.heard`,
-  `Ofrenda.bed`); no speech boxes: `Texts`, in the subtitle bar. Frames of chosen ticks: `-Pautoshot=finale:T,T,...`. Who snaps from pose to pose: `tools/finale_pops.sh [from to]`
+  `Ofrenda.bed`); no speech boxes: `Texts`, in the subtitle bar, but the Wisps', in Groid World's own bubble over their heads (`client/WispWords`, 2026-12-23). Frames of chosen ticks: `-Pautoshot=finale:T,T,...`. Who snaps from pose to pose: `tools/finale_pops.sh [from to]`
   (642 at first, 40-odd left, nearly all drum hits, slide and strums). What makes them: something sampled at `t - i` while it changes in a step (sample on whole ticks and weigh the ends:
   `Rigs.facing/pace/late`, `Rope.eased`, `Room.look`, `Wisps.yaw`), and a limb's front taken from its pole as it passes it (`Band.loose`).
 
@@ -376,7 +387,7 @@ Only `finale_quick.sh` for one scene at a time: it writes into `build/finale`, s
 | `Room` | everybody's place and clip over time: `by(t, new S(from, at, yaw, clip, since, look), ...)`; `cut` snaps a change of place to a camera cut within 14 ticks. Papon's `PATH`. Giants outside the window: `STRAWS`. The crowd is cleared from the lens and round the cast (`inShot`, `clear`) |
 | `Bosses` | Helvar, Orion's helpers, Demon Lord, Chariot, the cave dweller: rigs posed by the clock; `hand` = where a held thing sits |
 | `Ghosts` | the five old players: front row, wave, nod, hop on stage |
-| `Wisps`, `Texts` | the four Wisps (where, face, body language, light); every text line, in the subtitle bar |
+| `Wisps`, `Texts` | the four Wisps (where, face, body language, light); every text line, in the subtitle bar; the Wisps' over their heads (`Say.over`, `client/WispWords`, the animatic's `bubbles`) |
 | `Show` | the record's clock, `dark(t)`, `KEYS` (lamps over scenes; lit by the actor's **feet**, so a giant's lamp goes down at its feet), Ignis's rig |
 | `Band`, `Horns`, `Puppet` | the four, the sax and trombone, how they hold and play |
 | `client/ShowCamera` | the takes; `v(x, up, z)`; helpers `on`, `wisp`, `wisps`, `ghostly`, `live` |

@@ -23,6 +23,12 @@ public class EchoRenderer extends GeoEntityRenderer<PaponEchoEntity> {
 
             @Override
             public ResourceLocation getTextureResource(PaponEchoEntity e) { return e.isDancer() ? DANCER_TEX : super.getTextureResource(e); }
+
+            @Override
+            public void setCustomAnimations(PaponEchoEntity e, long id, software.bernie.geckolib.core.animation.AnimationState<PaponEchoEntity> state) {
+                super.setCustomAnimations(e, id, state);
+                BossFace.apron(getAnimationProcessor(), true);           // Los Tres Chefs: three cooks, three aprons
+            }
         });
         withScale(1.5F);
         this.shadowRadius = 0F;

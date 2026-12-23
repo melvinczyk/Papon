@@ -266,6 +266,15 @@ final class MobCastMoves {
         MOVES.put("spin", (k, p, s) -> MobMoves.spin(p));
         MOVES.put("nod", (k, p, s) -> MobMoves.off(MobMoves.nod(p)));
         MOVES.put("box", (k, p, s) -> MobMoves.box(p));
+        MOVES.put("shuffle", (k, p, s) -> MobMoves.shuffle(p));
+        MOVES.put("sing", (k, p, s) -> MobMoves.sing(p));
+        MOVES.put("air", (k, p, s) -> MobMoves.air(p));
+        MOVES.put("chase", (k, p, s) -> MobMoves.off(MobMoves.chase(p)));
+        MOVES.put("bow", (k, p, s) -> MobMoves.off(MobMoves.bow(p)));
+        MOVES.put("bob", (k, p, s) -> MobMoves.bob(p));
+        MOVES.put("chat", (k, p, s) -> MobMoves.chat(p));
+        MOVES.put("listen", (k, p, s) -> MobMoves.listen(p));
+        MOVES.put("sniff", (k, p, s) -> MobMoves.off(MobMoves.sniff(p)));
         MOVES.put("biceps", (k, p, s) -> MobMoves.biceps());
         MOVES.put("crab", (k, p, s) -> MobMoves.crab());
         MOVES.put("crossed", (k, p, s) -> MobMoves.crossedArms(s));
@@ -281,6 +290,20 @@ final class MobCastMoves {
         MOVES.put("hooray", (k, p, s) -> MobMoves.hooray());
         MOVES.put("grin", (k, p, s) -> MobMoves.off(MobMoves.grin(s)));
         MOVES.put("swoop", (k, p, s) -> MobMoves.swoop(s));
+    }
+
+    /** Who dances on what: on two legs, on four, in the air. Each has three of its kind's dances, its own ("party") and the two after it but some ("party2", "party3"): nobody does the same thing for
+     *  the whole song, nor the same as everybody else of their kind (Room.dance). */
+    private static final List<List<String>> DANCES = List.of(List.of("cheer", "shuffle", "fist", "sing", "clap", "disco", "air", "wave", "twist", "bang", "roof", "stir", "chicken", "cool", "robot", "box"),
+            List.of("romp", "howl", "bow", "chase"), List.of("drift", "spin", "bob"));
+
+    /** {@code n} more like that one, never the same. */
+    private static String another(String dance, int n, int h) {
+        for (List<String> of : DANCES) {
+            int i = of.indexOf(dance), m = of.size();
+            if (i >= 0) return of.get((i + (m < 6 ? n : n == 1 ? 1 + (h & 3) : 6 + (h >> 2 & 7))) % m);
+        }
+        return dance;
     }
 
     private static final String[] CLIP = {"idle", "walk", "party", "photo"};
@@ -311,7 +334,25 @@ final class MobCastMoves {
                 m.put(CLIP[i], new Clip(null, null, List.of(), LONG[i], i < 3, i == 1 ? MobActs.STROLL : 0, p));
             }
         }
+        // what the table gave each to dance; whose own act takes its place (MobMoves.acts: a gown, a skeleton of its own) keeps to that
+        Map<String, Clip> given = new HashMap<>();
+        to.forEach((id, m) -> { if (m.get("party") != null) given.put(id, m.get("party")); });
         MobMoves.acts(to);
+        for (String line : TABLE.split("\n")) {
+            String[] w = line.trim().split("\\s+");
+            if (w.length < 5 || !MOVES.containsKey(w[3])) continue;
+            Map<String, Clip> m = to.get(w[0]);
+            int h = w[0].hashCode() >>> 5;
+            float phase = (h & 63) / 64F;
+            // whoever stands about talks and listens too: with its hands if it has any, over its own mod's idle if that is how it stands
+            if (w[1].startsWith("paws")) m.putIfAbsent("idle2", talk("sniff", phase));
+            else for (String[] of : new String[][]{{"idle2", "chat"}, {"idle3", "listen"}}) {
+                Pose hands = MOVES.get(of[1]).of(1, phase, 1), eyes = MobMoves.peek(phase + (of[0].equals("idle2") ? 0 : 0.4F));
+                m.putIfAbsent(of[0], new Clip(null, null, List.of(), 80, true, 0, w[1].startsWith("stand") ? hands : (r, t) -> (r.node("armR") != null && r.node("armL") != null ? hands : eyes).at(r, t)));
+            }
+            if (m.get("party") != given.get(w[0])) continue;
+            for (int n = 1; n <= 2; n++) m.putIfAbsent("party" + (n + 1), new Clip(null, null, List.of(), 64, true, 0, MOVES.get(another(w[3], n, h)).of(1, phase, 1)));
+        }
         // these stand or hang a little through the floor by themselves: up out of it (degrees back, parts of their height up)
         up(to, "mutantmonsters:spider_pig", -7, 0.14F);
         up(to, "opposing_force:whizz", 0, 0.24F);
@@ -320,6 +361,8 @@ final class MobCastMoves {
         to.get("cataclysm:netherite_monstrosity").putIfAbsent("walk", new Clip(null, null, List.of(), 40, true, MobActs.STROLL));
         to.get("cataclysm:netherite_monstrosity").replaceAll((n, c) -> { Pose p = c.pose(); return c.with((r, t) -> { if (p != null) p.at(r, t); r.knuckles(); }); });
     }
+
+    private static Clip talk(String move, float phase) { return new Clip(null, null, List.of(), 80, true, 0, MOVES.get(move).of(1, phase, 1)); }
 
     private static void up(Map<String, Map<String, Clip>> to, String id, float back, float by) {
         Map<String, Clip> m = to.get(id);

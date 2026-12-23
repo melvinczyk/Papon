@@ -128,7 +128,7 @@ public final class AutoShot {
     private static final boolean BAND = MODE.equals("band");
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
-    private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:");
+    private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:") || MODE.startsWith("finaleperf:");
     /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there; finale:T,T,...: only those
      *  ticks (papon_f*_TAKE_tT.png), jumping from one to the next. */
     private static final int[] FINALE_AT = MODE.startsWith("finale:") ? java.util.Arrays.stream(MODE.substring(7).split(",")).mapToInt(Integer::parseInt).sorted().toArray() : new int[]{0};
@@ -923,6 +923,13 @@ public final class AutoShot {
         if (k == 560) run("papon bossstate ARENA_HECKLE");
         if (s == BossState.ARENA_HECKLE && t == 30) shot(mc, "a11_heckle");
         if (k == 610) shot(mc, "a12_heckle_rain");
+        // what they throw, close: the nearest thing in the air
+        if (k > 566 && k < 636) for (var p : mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, mc.player.getBoundingBox().inflate(7))) {
+            if (p.kind() != com.groid.papon.boss.BossProp.Kind.PRODUCE || p.distanceTo(mc.player) < 2.5) continue;
+            lookAtPoint(mc, p.position());
+            once(mc, "a12_thrown_" + Math.floorMod(p.getId(), 4));
+            break;
+        }
         if (k == 640) {
             run("gamemode survival");
             run("execute as @e[type=papon:papon_boss,limit=1] at @s run tp @p ^ ^ ^3");
@@ -950,7 +957,12 @@ public final class AutoShot {
         if (k == 930) shot(mc, "a20_stampede_warn");
         if (k == 950) shot(mc, "a21_stampede_roll");
         if (k == 985) shot(mc, "a22_stampede_volley2");
-        if (k == 1040) run("kill @e[type=papon:papon_boss]");
+        if (k == 1000) run("papon bossstate P2_MASH");
+        if (s == BossState.P2_MASH && (t == 22 || t == 30 || t == 40)) {
+            tpLook(c.add(4, 0, 17), c.add(0, 0, -4));
+            shot(mc, "a23_mash_" + t);
+        }
+        if (k == 1060) run("kill @e[type=papon:papon_boss]");
         if (k == 1100) PaponMod.LOG.info("[arena] portals after his fall: {}", mc.level.getEntitiesOfClass(com.groid.papon.boss.ArenaPortalEntity.class,
                 mc.player.getBoundingBox().inflate(512)).size());
         if (k == 1120) mc.stop();
@@ -2170,6 +2182,22 @@ public final class AutoShot {
 
     private static int finaleSeen = -1;
 
+    /** -Pautoshot=finaleperf:FROM-TO,FROM-TO...: those stretches played through and their frame times logged (FinalePerf). */
+    private static final int[][] PERF = MODE.startsWith("finaleperf:") ? java.util.Arrays.stream(MODE.substring(11).split(",")).map(s -> new int[]{Integer.parseInt(s.split("-")[0]), Integer.parseInt(s.split("-")[1])}).toArray(int[][]::new) : new int[0][];
+    private static int perfAt = -1;
+
+    private static void finalePerf(Minecraft mc, int t) {
+        if (perfAt >= PERF.length) return;
+        if (perfAt < 0 || FinalePerf.on && t >= PERF[perfAt][1]) {
+            if (perfAt >= 0) FinalePerf.report(PERF[perfAt][0] + "-" + PERF[perfAt][1]);
+            FinalePerf.on = false;
+            if (++perfAt >= PERF.length) { mc.stop(); return; }
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            if (Math.abs(PERF[perfAt][0] - t) > 30) finaleSeek(mc, PERF[perfAt][0] - 10);
+        } else if (!FinalePerf.on && t >= PERF[perfAt][0] - 10 && t < PERF[perfAt][1]) FinalePerf.on = true;
+    }
+
     private static void finale(Minecraft mc) {
         if (tick == 40) run("ride @s dismount", "gamemode creative", "papon finale");
         mc.options.hideGui = false;
@@ -2183,6 +2211,7 @@ public final class AutoShot {
         }
         int t = c.t();
         finaleSeen = tick;
+        if (PERF.length > 0) { finalePerf(mc, t); return; }
         if (FINALE_FROM > 0 && !finaleSought) {
             finaleSought = true;
             finaleSeek(mc, FINALE_FROM);

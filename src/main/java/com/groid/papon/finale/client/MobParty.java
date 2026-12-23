@@ -349,13 +349,17 @@ public final class MobParty {
                     r.reach("R", -0.125F, 0.435F, 0.10F, 1, -0.1F, -0.35F, yes, "fist"); r.reach("L", 0.125F, 0.435F, 0.10F, 1, -0.1F, -0.35F, yes, "fist7");
                 }));
 
-        // ---- the robot: three of them, who do not know that is what it is
+        // ---- the robot: four of them, who do not know that is what it is
         put(to, "cataclysm:netherite_monstrosity",
                 "robot", loop(104, (r, t) -> { float y = jerk(t, -16, 0, 16, 16, 0, -16, 0, 0), a = jerk(t, 0, 1, 1, 0, 0, 0, 1, 0), b = jerk(t, 0, 0, 1, 1, 0, 1, 1, 0); r.lean(jerk(t, 0, 6, 0, 0, 6, 0, 0, 6), y, 0); r.turn("armR", -58 * a, 0, 0); r.turn("armL", -58 * b, 0, 0); r.turn("foreR", -24 * a, 0, 0); r.turn("foreL", -24 * b, 0, 0); r.turn("head", 0, jerk(t, 0, 24, 24, -24, -24, 0, 24, -24), 0); r.turn("jaw", 14 * jerk(t, 0, 1, 0, 1, 0, 1, 0, 1), 0, 0); }),
                 "puzzled", once(52, (r, t) -> { float w = whom(t, 1); r.lean(0, 8 * w, 0); r.turn("head", 0, 38 * w, 9 * Math.abs(w)); }));
         put(to, "eeeabsmobs:relic_annihilator",
                 "robot", loop(104, (r, t) -> { float a = jerk(t, 1, 1, -1, -1, 1, -1, 1, -1), b = jerk(t, -1, 1, 1, -1, -1, 1, -1, 1); r.lean(0, jerk(t, 0, 24, 24, 0, -24, -24, 0, 0), 0); r.aim("armR", 1, -0.08F, 0.1F, 1); r.aim("armL", 1, -0.08F, 0.1F, 1); r.aim("foreR", 0.12F, a, 0.2F, 1); r.aim("foreL", 0.12F, b, 0.2F, 1); r.turn("head", 0, jerk(t, 0, -30, 30, 30, 0, 30, -30, 0), 0); }),
                 "puzzled", once(52, (r, t) -> { float w = whom(t, -1), d = ease(t, 0, 5); r.lean(0, 8 * w, 0); r.aim("armR", 0.6F, -0.8F, 0.3F, d); r.aim("armL", 0.6F, -0.8F, 0.3F, d); r.aim("foreR", 0.5F, -0.4F, 0.8F, d); r.aim("foreL", 0.5F, -0.4F, 0.8F, d); r.turn("head", 0, 38 * w, 8 * Math.abs(w)); }));
+        // (2026-12-23, the user: "have the Realm Warden as a robot doing the dance") the one of them who is good at it: elbows out, a forearm up and the other down, a fist at a time, bowing from the waist between
+        put(to, "eeeabsmobs:realm_warden",
+                "robot", loop(104, (r, t) -> { float a = jerk(t, 1, -1, -1, 1, 1, -1, 1, -1), b = jerk(t, -1, -1, 1, 1, -1, 1, 1, -1); r.lean(jerk(t, 0, 0, 14, 0, 0, 0, 14, 0), jerk(t, -20, 0, 0, 20, 20, 0, 0, -20), 0); r.aim("armR", 1, -0.12F, 0.12F, 1); r.aim("armL", 1, -0.12F, 0.12F, 1); r.aim("foreR", 0.15F, a, 0.3F, 1); r.aim("foreL", 0.15F, b, 0.3F, 1); r.turn("head", 0, jerk(t, 32, 0, 0, -32, 0, 32, 0, -32), 0); }),
+                "puzzled", once(52, (r, t) -> { float w = whom(t, 1), d = ease(t, 0, 5); r.lean(0, 8 * w, 0); r.aim("armR", 0.55F, -0.8F, 0.25F, d); r.aim("armL", 0.55F, -0.8F, 0.25F, d); r.aim("foreR", 0.4F, -0.3F, 0.85F, d); r.aim("foreL", 0.4F, -0.3F, 0.85F, d); r.turn("head", 0, 36 * w, 9 * Math.abs(w)); }));
         put(to, "cataclysm:the_harbinger",
                 "robot", loop(104, (r, t) -> { r.go(0, 0.03F * jerk(t, 0, 1, 0, 1, 0, 1, 0, 1), 0); r.tilt(0, jerk(t, 0, 28, 28, 0, -28, -28, 0, 0), jerk(t, 0, 0, 8, 8, 0, 0, -8, 0)); r.turn("head", jerk(t, 0, 12, 0, 0, 12, 0, -8, 0), jerk(t, 0, -34, 34, 0, 34, -34, 0, 0), 0); r.turn("armR", jerk(t, 0, -40, 0, 40, 0, -40, 40, 0), 0, 0); r.turn("armL", jerk(t, 0, 40, 0, -40, -40, 0, 40, 0), 0, 0); r.turn("jaw", 13 * jerk(t, 0, 1, 1, 0, 1, 0, 1, 0), 0, 0); }),
                 "puzzled", once(52, (r, t) -> { float w = whom(t, 1); r.go(0, 0.01F * sin(t, 40, 0), 0); r.tilt(0, 9 * w, 0); r.turn("head", 0, 40 * w, 10 * w); }));

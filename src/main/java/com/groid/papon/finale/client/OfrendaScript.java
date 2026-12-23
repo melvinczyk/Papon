@@ -9,6 +9,7 @@ import com.groid.cine.client.SceneCtx;
 import com.groid.cine.client.Storyboard;
 import com.groid.cine.fx.Actor;
 import com.groid.papon.PaponMod;
+import com.groid.papon.client.dev.FinalePerf;
 import com.groid.papon.boss.VoiceLines;
 import com.groid.papon.finale.FinaleActorEntity;
 import com.groid.papon.finale.FinaleSet;
@@ -99,6 +100,7 @@ public final class OfrendaScript {
 
     private static void uncast() {
         FinaleLight.end();
+        Ahead.drop();
         LineCast.uncast();
         StillPicture.drop();
         castIn = null;
@@ -205,7 +207,7 @@ public final class OfrendaScript {
         Storyboard sb = OfrendaCamera.board();
         for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
         for (Said l : SAID) sb.at(l.at(), (c, t) -> said(l));
-        for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
+        for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) if (!l.over()) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> heard(q.sound(), SoundSource.HOSTILE, source(q.who(), t), t, q.volume() * duck(t), q.pitch()));
         // the held sounds: the radio, the road, the gale, the venue's crowd
@@ -408,6 +410,7 @@ public final class OfrendaScript {
 
     private static void prop(PoseStack pose, MultiBufferSource buffers, Vec3 cam, String name, String skin, Vec3 at, float yaw, float pitch,
                              float roll, float scale, int light, float alpha) {
+        if (!FinaleLight.sees(at, FinaleProps.reach(name) * scale)) return;
         pose.pushPose();
         pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
@@ -423,11 +426,33 @@ public final class OfrendaScript {
         prop(pose, buffers, cam, name, "", at, yaw, pitch, roll, scale, light, 1F);
     }
 
+    /** Farther than this from the camera, squared, the ones at the altar are not drawn: they are out of the picture from the road on. */
+    private static final double FAR = 160 * 160;
+
     private static void render(SceneCtx c, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
+        com.groid.papon.client.mesh.SkinnedMesh.scene = true;
+        Quick.picture();
+        var sorted = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
+        var projection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(projection, Quick.FAR_FIRST);
+        Quick.Source quick = Quick.Source.ALL.of(buffers);
+        try {
+            all(c, pose, quick, cam, partial);
+        } finally {
+            quick.endBatch();
+            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(projection, sorted);
+            com.groid.papon.client.mesh.SkinnedMesh.scene = false;
+        }
+    }
+
+    private static void all(SceneCtx c, PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         // from the flash on, the picture: everybody at that one instant
         float time = held(c.time(partial));
+        FinalePerf.frame(OfrendaCamera.name(time) + " " + time);
+        long clock = FinalePerf.now();
         FinaleLight.on = true;
         cast();
+        Ahead.work(time);
         int lit = Actor.light(FinaleSet.ALTAR.add(0, 0, 1));
         prop(pose, buffers, cam, "altar", OfrendaFx.flames(time) > 0.5F ? "blue" : "", FinaleSet.ALTAR, 0, 0, 0, 1F, lit, 1F);
         // the photo comes alive, glowing until he is out of it
@@ -452,7 +477,7 @@ public final class OfrendaScript {
         FLAMES.clear();
         for (Map.Entry<Mourner, FinaleActorEntity> e : MOURNERS.entrySet()) {
             OfrendaBlocking.Pose p = OfrendaBlocking.mourner(e.getKey(), time);
-            if (!p.shown()) continue;
+            if (!p.shown() || p.at().distanceToSqr(cam) > FAR) continue;
             dress(e.getValue(), time, p, OfrendaBlocking.mourner(e.getKey(), time + BLEND));
             int from = Actor.light(p.at()), light = LightTexture.pack(Math.max(LightTexture.block(from),
                     Math.min(15, (int) (shine - 0.8 * p.at().distanceTo(g.at())))), LightTexture.sky(from));
@@ -474,7 +499,7 @@ public final class OfrendaScript {
         int ticks = (int) Math.min(3, Math.max(0, Math.floor(time) - Math.floor(walkedAt)));
         walkedAt = time;
         if (pigIn) pigGhost(time, ticks, pose, buffers, cam);
-        if (van != null && v.form() > 0) {
+        if (van != null && v.form() > 0 && FinaleLight.seesCar(v.at(), v.yaw(), v.scale(), cam)) {
             CaravanEntity car = van;
             // nose up a hill (Act II) or swinging from La Mano's grip: the whole van tipped round its feet (Actor's tilt: + is nose down)
             Actor.draw(car, v.at(), v.yaw(), v.scale(), time, LightTexture.FULL_BRIGHT, -v.pitch(), pose, buffers, cam, e -> {
@@ -490,8 +515,12 @@ public final class OfrendaScript {
         if (!ghostFirst) drawGhost(g, time, pose, buffers, cam);
         if (time >= ROAD) road(time, ticks, pose, buffers, cam);
         if (time >= ROAD && !pigIn) pigGhost(time, ticks, pose, buffers, cam);
+        FinalePerf.part("altar, mourners, him, the van", clock);
         if (time >= COAST) LineCast.draw(time, pose, buffers, cam);
+        clock = FinalePerf.now();
         FinaleFx.draw(time, pose, buffers, cam);
+        FinalePerf.part("fx", clock);
+        WispWords.draw(time, pose, buffers, cam);
     }
 
     /** The pig's ghost (2026-12-18, the user: "the pig never appears in the car"): see-through like him, so drawn before the van once

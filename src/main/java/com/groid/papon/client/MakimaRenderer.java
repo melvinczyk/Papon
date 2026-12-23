@@ -364,13 +364,21 @@ public class MakimaRenderer extends GeoEntityRenderer<MakimaEntity> {
         int end = blush == null ? idx.length : blush[0];
         boolean[] lit = irises(mesh);
         int eyes = eyeLight(light);
+        // across a hall: fewer of her triangles, and only the ones that face this way (she was a fifth of the finale's whole room to draw)
+        SkinnedMesh.Far far = SkinnedMesh.isFar(m[0]) ? mesh.far(0, end) : null;
+        if (far != null) {
+            idx = far.indices();
+            end = idx.length;
+        }
         for (int t = 0; t < end; t += 3) {
-            int lt = lit[t / 3] ? eyes : light;
+            if (far != null && away(idx[t], idx[t + 1], idx[t + 2])) continue;
+            int lt = lit[(far == null ? t : far.of()[t / 3] * 3) / 3] ? eyes : light;
             put(out, mesh, idx[t], lt, overlay, r, g, b, a);
             put(out, mesh, idx[t + 1], lt, overlay, r, g, b, a);
             put(out, mesh, idx[t + 2], lt, overlay, r, g, b, a);
             put(out, mesh, idx[t + 2], lt, overlay, r, g, b, a);
         }
+        idx = mesh.indices;
         if (blush != null && face.blush > 0.02F) {
             // her blush over her cheeks, as strong as she is flushed
             VertexConsumer over = buffers.getBuffer(RenderType.entityTranslucent(mesh.texture));
@@ -492,6 +500,16 @@ public class MakimaRenderer extends GeoEntityRenderer<MakimaEntity> {
     /** Block light at least 11 (of 15) on her irises. */
     private static int eyeLight(int light) {
         return Math.max(light & 0xFFFF, 0xB0) | (light & 0xFFFF0000);
+    }
+
+    /** Whether a triangle shows the camera (which is at nought here) its back. */
+    private boolean away(int a, int b, int c) {
+        float ax = px[a * 3], ay = px[a * 3 + 1], az = px[a * 3 + 2];
+        float ux = px[b * 3] - ax, uy = px[b * 3 + 1] - ay, uz = px[b * 3 + 2] - az, vx = px[c * 3] - ax, vy = px[c * 3 + 1] - ay, vz = px[c * 3 + 2] - az;
+        float x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+        // (which way round the mesh is wound: by the side its own normals are on)
+        float s = x * nx[a * 3] + y * nx[a * 3 + 1] + z * nx[a * 3 + 2];
+        return (x * ax + y * ay + z * az) * s > 0;
     }
 
     private void put(VertexConsumer out, SkinnedMesh mesh, int v, int light, int overlay, float r, float g, float b, float a) {

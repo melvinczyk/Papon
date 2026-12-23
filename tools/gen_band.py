@@ -577,3 +577,6 @@ def arena_fan():
 if __name__ == '__main__':
     for p in mariachi() + arena_fan():
         print(p)
+    import gen_weapons                       # (2026-12-22) the instruments and the chair as drawn now; here only their bones and pivots count
+    import instruments
+    instruments.patch(gen_weapons.Sheet, gen_weapons.cube)

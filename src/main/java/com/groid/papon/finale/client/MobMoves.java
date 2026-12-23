@@ -276,6 +276,157 @@ final class MobMoves {
         };
     }
 
+    /** Step and together, step and together, the arms swung across after the feet. */
+    static Pose shuffle(float p) {
+        return (r, t) -> {
+            float s = sin(t, 64, p), l = sin(t, 64, p - 0.08F), up = hill(t, 32, p + 0.25F);
+            r.lift(null);
+            r.lean(4, 10 * l, 5 * s);
+            r.turn("legR", -9 * up, 0, 11 * Math.max(0, -s));
+            r.turn("legL", -9 * up, 0, -11 * Math.max(0, s));
+            r.go(0.05F * s, 0.012F * up, 0);
+            for (String h : new String[]{"R", "L"}) {
+                float o = h.equals("R") ? -1 : 1;
+                r.aim("arm" + h, 0.4F + 0.5F * o * l, -0.65F, 0.45F + 0.2F * up, 1);
+                r.aim("fore" + h, 0.1F + 0.8F * o * l, -0.05F + 0.25F * up, 0.8F, 1);
+            }
+            r.turn("head", -3, 12 * s, 8 * l);
+            tail(r, t, 20, 32);
+        };
+    }
+
+    /** Knows all the words: a hand on the heart, the other out to the stage, the head back for the long notes. */
+    static Pose sing(float p) {
+        return (r, t) -> {
+            float o = 0.5F + 0.5F * swap(t, 64, p), n = hill(t, 64, p - 0.05F), w = sin(t, 64, p + 0.25F);
+            r.sway(0.03F * w, 0, 0.02F * n);
+            r.lean(3 - 9 * n, 6 * w, 3 * w);
+            r.aim("armR", 0.25F + 0.55F * o, -0.35F + 0.75F * o, 0.85F, 1);
+            r.aim("foreR", -0.2F + 0.5F * o, 0.1F + 0.45F * o, 1, 1);
+            r.aim("armL", 0.45F, -0.65F, 0.5F, 1);
+            r.aim("foreL", -0.75F, 0.35F, 0.5F, 1);
+            r.turn("head", 5 - 20 * n, 7 * w, 9 * w);
+            r.turn("jaw", 6 + 20 * hill(t, 16, p) * (0.4F + 0.6F * n), 0, 0);
+            tail(r, t, 14, 64);
+        };
+    }
+
+    /** The guitar that is not there: strummed low, the neck of it up on the high ones. */
+    static Pose air(float p) {
+        return (r, t) -> {
+            float s = sin(t, 8, p), h = 0.5F + 0.5F * swap(t, 64, p), w = sin(t, 32, p);
+            r.sway(0.02F * w, -0.03F, -0.02F * h);
+            r.lean(6 - 13 * h, -12 + 5 * w, 6 * h);
+            r.aim("armR", 0.45F, -0.85F, 0.3F, 1);
+            r.aim("foreR", -0.55F, -0.25F + 0.4F * s, 0.75F, 1);
+            r.aim("armL", 0.75F, -0.4F + 0.5F * h, 0.6F, 1);
+            r.aim("foreL", 0.35F + 0.1F * w, 0.45F + 0.4F * h, 0.6F, 1);
+            r.turn("head", 12 - 26 * h, -10 * h, 7 * w);
+            tail(r, t, 16, 32);
+        };
+    }
+
+    /** On four feet: round and round after its own tail, a stop to think about it, and round again. */
+    static Pose chase(float p) {
+        return (r, t) -> {
+            float u = round(((t / 64 + p) % 1 + 1) % 1), s = sin(t, 8, 0) * Mth.sin(u * Mth.PI);
+            r.lean(5, 0, 4 * s);
+            r.turn("neck", 0, 22, 0);
+            r.turn("head", 8, 34, 10 * s);
+            r.turn("legR", 16 * s, 0, 0);
+            r.turn("legL", -16 * s, 0, 0);
+            r.tilt(0, 360 * u, 0);
+            tail(r, t, 30, 16);
+        };
+    }
+
+    /** 0 to 1, and stood there at both ends of it. */
+    private static float round(float u) { return ease(u, 0.12F, 0.88F); }
+
+    /** On four feet: down in front, the tail up and going, and up out of it with a shake. */
+    static Pose bow(float p) {
+        return (r, t) -> {
+            float d = ease(t, 4, 14) * (1 - ease(t, 34, 42)), k = ease(t, 38, 44) * (1 - ease(t, 54, 62)), s = sin(t, 6, p);
+            r.lean(20 * d, 5 * sin(t, 32, p), 7 * k * s);
+            r.sway(0, -0.05F * d, 0.02F * d);
+            r.turn("neck", -10 * d, 0, 0);
+            r.turn("head", -20 * d, 12 * d * sin(t, 32, p) + 10 * k * s, 16 * k * s);
+            r.turn("jaw", 14 * d, 0, 0);
+            tail(r, t, 14 + 24 * d, 8);
+        };
+    }
+
+    /** In the air: down, and up over the top of it. */
+    static Pose bob(float p) {
+        return (r, t) -> {
+            float s = sin(t, 32, p), c = sin(t, 32, p + 0.25F), w = sin(t, 64, p);
+            r.go(0.03F * w, 0.09F * s, 0.03F * c);
+            r.tilt(-14 * c, 12 * w, 7 * w);
+            r.aim("armR", 0.6F, 0.2F - 0.7F * c, 0.35F, 0.8F);
+            r.aim("armL", 0.6F, 0.2F - 0.7F * c, 0.35F, 0.8F);
+            r.turn("head", 10 * c, 10 * w, 0);
+            r.turn("jaw", 9 + 9 * s, 0, 0);
+            tail(r, t, 18, 32);
+        };
+    }
+
+    /** Telling somebody something: a hand that explains it, a shrug, a look round to see who else heard. */
+    static Pose chat(float p) {
+        return (r, t) -> {
+            float a = sin(t, 27, p), b = sin(t, 40, p + 0.3F), k = 0.5F + 0.5F * swap(t, 80, p), g = ease(t, 58, 63) * (1 - ease(t, 70, 77)), w = sin(t, 80, p);
+            r.sway(0.022F * w, 0.01F * g, 0);
+            r.lean(2 + 2 * b, 6 * w, 2.5F * w);
+            r.aim("armR", 0.35F + 0.3F * g, -0.75F + 0.15F * a * k, 0.45F + 0.25F * k, 0.9F);
+            r.aim("foreR", 0.1F + 0.5F * g + 0.25F * a * k, 0.15F + 0.35F * k + 0.2F * b * k, 0.85F, 0.9F);
+            r.aim("armL", 0.35F + 0.3F * g, -0.85F, 0.25F + 0.2F * g, 0.9F);
+            r.aim("foreL", 0.1F + 0.6F * g, -0.45F + 0.7F * g, 0.6F, 0.9F);
+            // (an arm all in one piece does the talking itself)
+            if (r.node("foreR") == null) {
+                r.aim("armR", 0.3F + 0.25F * a * k + 0.4F * g, -0.7F + 0.75F * k + 0.22F * b * k, 0.8F, 1);
+                r.aim("armL", 0.3F + 0.5F * g, -1 + 0.9F * g, 0.3F + 0.3F * g, 1);
+            }
+            r.turn("head", 5 * a * k - 3, 12 * swap(t, 80, p + 0.3F), 6 * b - 5 * g);
+            r.turn("jaw", 9 * hill(t, 10, p) * k, 0, 0);
+            tail(r, t, 12, 80);
+        };
+    }
+
+    /** All ears: a hand to the chin, nodding; then that is a good one, and it shakes. */
+    static Pose listen(float p) {
+        return (r, t) -> {
+            float u = ((t / 80 + p) % 1 + 1) % 1 * 80, l = ease(u, 46, 52) * (1 - ease(u, 68, 76)), j = l * sin(t, 5, 0), n = hill(t, 20, p) * (1 - l), w = sin(t, 80, p);
+            r.sway(0.018F * w, -0.012F * l, 0);
+            r.lean(3 + 7 * l + 1.5F * j, 4 * w, -2 * w);
+            r.aim("armR", 0.3F, -0.6F, 0.65F, 0.9F);
+            r.aim("foreR", -0.35F, 0.85F - 0.5F * l, 0.45F, 0.9F);
+            r.aim("armL", 0.3F, -0.8F, 0.35F, 0.9F);
+            r.aim("foreL", -0.8F, 0.05F, 0.55F, 0.9F);
+            if (r.node("foreR") == null) {
+                r.aim("armR", -0.35F + 0.5F * l, 0.35F - 0.6F * l + 0.06F * j, 0.85F, 1);
+                r.aim("armL", -0.5F, -0.4F + 0.06F * j, 0.7F, 1);
+            }
+            r.turn("head", 7 * n - 12 * l + 3 * j, 6 * w, 7);
+            r.turn("jaw", 16 * l, 0, 0);
+            tail(r, t, 12, 80);
+        };
+    }
+
+    /** No hands to talk with: it looks from one of its neighbours to the other, and nods at what it hears. */
+    static Pose peek(float p) {
+        return (r, t) -> r.turn("head", 6 * hill(t, 16, p) * (0.5F + 0.5F * swap(t, 80, p + 0.2F)) - 2, 20 * swap(t, 80, p), 5 * sin(t, 40, p));
+    }
+
+    /** On four feet: sat back a little, a good scratch behind the ear, a look at who saw. */
+    static Pose sniff(float p) {
+        return (r, t) -> {
+            float u = ((t / 80 + p) % 1 + 1) % 1 * 80, d = ease(u, 6, 16) * (1 - ease(u, 40, 50)), s = sin(t, 7, 0) * d, up = ease(u, 48, 56) * (1 - ease(u, 72, 80));
+            r.lean(8 * d - 5 * up, 6 * sin(t, 80, p), 2 * sin(t, 80, p + 0.2F));
+            r.turn("neck", 12 * d - 6 * up, 0, 0);
+            r.turn("head", 20 * d + 3 * s - 14 * up, 24 * sin(t, 40, p) * d + 16 * up, 9 * up);
+            tail(r, t, 12 + 14 * up, 40);
+        };
+    }
+
     /** Too important to dance: a slow sway, arms crossed, the head giving it away. */
     static Pose cool(float p) {
         return (r, t) -> {

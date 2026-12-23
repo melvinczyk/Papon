@@ -4,7 +4,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 
 **The feel.** Everyone who ever tried to kill everyone, off work, glad to see each other. The bar scene with Ignis is the model: two characters, a want, a turn, faces that act. The humour comes from **what happens**, never from a line that explains it.
 
-**Who talks.** Voiced: Papon and the bosses Groid World has voices for (all new recordings, dry: no hall). Everyone else: the subtitle bar and their own sound [T] (no boxes over heads: the user, 2026-12-22). Papon speaks in contractions, always.
+**Who talks.** Voiced: Papon and the bosses Groid World has voices for (all new recordings, dry: no hall). Everyone else: the subtitle bar and their own sound [T] (no boxes over heads: the user, 2026-12-22; but the Wisps talk as in the game, a bubble over the head: the user, 2026-12-23). Papon speaks in contractions, always.
 
 **The Wisps.** Green is melvin0czyk's, purple blindhustler's, red Zerobarbecue117's, blue mysteriousmex21's. Never still, mostly talking to each other. Running gag: **junk** (they think it means hello).
 
@@ -47,7 +47,7 @@ Their notes word for word, with cause and fix: `FINALE_HANDOFF.md` §0. The vers
 | window | Tremorzilla did not fit: a kobold, a barrel and a very long straw in his open mouth; he drinks |
 | hydra | three heads, three straws, one drink |
 | sirok | Sirok eats the whole meal in one go, and is stuffed; the Yeti hauls his fist of ice up over his head and slams it into his side; it all comes up. He is disappointed; the Yeti points at him and laughs, beating the floor |
-| hola to clink | **the bar**; and in the middle of it (robot, puzzled) the Netherite Monstrosity, the Relic Annihilator and the Harbinger do the robot: it is how they move. The room loses its mind; they do not know why |
+| hola to clink | **the bar**; and in the middle of it (robot, puzzled) the Netherite Monstrosity (stood up), the Relic Annihilator, the Realm Warden and the Harbinger do the robot: it is how they move. The room loses its mind; they do not know why |
 | holdin, disgust | the mutant creeper swells; everybody small round it backs off and covers its head: it is going to blow. It farts. They are disgusted |
 | airguitar | Papon's solo, on nothing, down on the floor |
 | missing, chase, throw | **the stolen arm**: the mutant skeleton has one arm; a Winter Wolf trots past with the other. Later: the chase. Later still the Troll throws it: fetch |

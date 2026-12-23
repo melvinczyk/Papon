@@ -59,15 +59,29 @@ public final class FinaleProps {
         }
     }
 
+    private static final Map<String, Float> REACH = new HashMap<>();
+
+    /** How far a prop comes from its place at most, blocks. */
+    static float reach(String name) {
+        if (name.indexOf(':') > 0) return 2F;
+        return REACH.computeIfAbsent(name, k -> {
+            SkinnedMesh m = SkinnedMesh.get("finale_" + k);
+            float far = 0;
+            if (m != null) for (int i = 0; i < m.positions.length; i += 3) far = Math.max(far, org.joml.Vector3f.lengthSquared(m.positions[i], m.positions[i + 1], m.positions[i + 2]));
+            return (float) Math.sqrt(far);
+        });
+    }
+
     private static void quads(PoseStack pose, VertexConsumer vc, SkinnedMesh m, int start, int count, int light, float alpha) {
         Matrix4f mat = pose.last().pose();
         Matrix3f nm = pose.last().normal();
-        int a = (int) (alpha * 255);
+        org.joml.Vector3f p = new org.joml.Vector3f(), n = new org.joml.Vector3f();
+        // (a vertex in one call: a value at a time was most of the furniture's cost)
         for (int i = start; i < start + count; i++) {
             int v = m.indices[i];
-            vc.vertex(mat, m.positions[v * 3], m.positions[v * 3 + 1], m.positions[v * 3 + 2]).color(255, 255, 255, a)
-                    .uv(m.uvs[v * 2], m.uvs[v * 2 + 1]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                    .normal(nm, m.normals[v * 3], m.normals[v * 3 + 1], m.normals[v * 3 + 2]).endVertex();
+            mat.transformPosition(m.positions[v * 3], m.positions[v * 3 + 1], m.positions[v * 3 + 2], p);
+            nm.transform(m.normals[v * 3], m.normals[v * 3 + 1], m.normals[v * 3 + 2], n);
+            vc.vertex(p.x, p.y, p.z, 1F, 1F, 1F, alpha, m.uvs[v * 2], m.uvs[v * 2 + 1], OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
         }
     }
 

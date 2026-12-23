@@ -1136,6 +1136,7 @@ class Scene:
                          ('cave_spider', 'spider/cave_spider'), ('piglin', 'piglin/piglin'))}
         # the pack's own mobs as the game draws them (client/dev/MobCapture -> tools/mob_meshes.py): every captured id in the cast
         ids = sorted({c['id'] for c in tl.get('cast', {}).values() if c.get('id')})
+        self.did, self.cuts = {}, [k['from'] for k in tl['takes']]
         self.real = {i: MM.Mob(i, a) for i in ids if MM.available(i)}
         missing = [i for i in ids if i not in self.real and not i.startswith('papon:')]
         if missing:
@@ -1170,6 +1171,42 @@ class Scene:
             self.card = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(16, H // 14))
         except OSError:
             self.font = self.small = self.card = ImageFont.load_default()
+
+    def bubbles(self, img, fr, ln, t):
+        """A Wisp's words over its head, as the game draws them (finale/client/WispWords: the same numbers)."""
+        W, H = img.size
+        eye, aim = np.array(fr['eye'], float), np.array(fr['aim'], float)
+        f = (aim - eye) / np.linalg.norm(aim - eye)
+        r = np.cross(f, [0, 1, 0])
+        r /= max(1e-6, np.linalg.norm(r))
+        u, tan = np.cross(r, f), math.tan(math.radians(fr['fov'] / 2))
+        age = t - ln['at']
+        al = min(1, age / 6) * min(1, max(0, (ln['until'] - t) / 8))
+        text = self.lang.get(ln['key'], ln['key'])
+        lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        for o in ln['over']:
+            v = np.array(o['at'][min(len(o['at']) - 1, int(age))]) - eye
+            z = float(v @ f)
+            if z < 0.1 or al < 0.03:
+                continue
+            px = max(0.0053, min(0.022 / (z * tan), 0.0080))          # Texts.grown
+            k = px * (1 + 0.12 * math.sin(min(1, age / 6) * math.pi)) * H / 2       # a pixel of the font's on the screen
+            x, y = W / 2 + float(v @ r) / (z * tan) * H / 2, H / 2 - float(v @ u) / (z * tan) * H / 2
+            font = self.font.font_variant(size=max(6, int(9 * k)))
+            tw = wide(font, text)
+            y = max(y, H / 2 * (1 - 0.75) + 27 * k)
+            x = min(max(x, tw / 2 + 6 * k + 0.015 * H), W - tw / 2 - 6 * k - 0.015 * H)
+            c, fill = o['rim'], {'GREEN': (10, 60, 28), 'PURPLE': (36, 10, 60), 'RED': (60, 10, 10)}.get(o['w'], (10, 46, 48))
+            rim = ((c >> 16) & 255, (c >> 8) & 255, c & 255, int(235 * al))
+            box = (x - tw / 2 - 5 * k, y - 26 * k, x + tw / 2 + 5 * k, y - 8 * k)
+            d.polygon([(x - 3 * k, box[3]), (x + 3 * k, box[3]), (x, y - k)], fill=rim)
+            d.rounded_rectangle(box, radius=k, fill=(*fill, int(225 * al)), outline=rim, width=max(1, round(k)))
+            d.text((x, y - 17 * k), text, font=font, fill=(255, 255, 255, int(255 * al)), anchor='mm')
+        bar = round(H * 0.11)
+        lay.paste((0, 0, 0, 0), (0, 0, W, bar))
+        lay.paste((0, 0, 0, 0), (0, H - bar, W, H))
+        return Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
 
     def said(self, d, who, text, rgb):
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
@@ -1351,6 +1388,21 @@ class Scene:
         q = (at[0], 82.5, 565.5) if at[1] < 76 and 554 < at[2] < 566 else (at[0], at[1] + 0.5, at[2])
         return np.clip(light_rgb(block_level(q))[0] * s[:3] + s[3:], 0, 1)
 
+    def acting(self, real, name, x, t):
+        """A mob in its act at `t`, blended out of the one before for five ticks when it changes within a shot (client/LineCast.did)."""
+        clip, since = x.get('anim') or '', x.get('since', 0)
+        if clip not in real.clips and clip.rstrip('23') in real.clips:
+            clip = clip.rstrip('23')                         # another of its dances, and it has but the one (client/MobActs.clip)
+        clip = clip if clip in real.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle'
+        take = bisect_right(self.cuts, t)
+        d = self.did.get(name)
+        if d is None or d[0] != clip or d[1] != since:
+            on = d is not None and 0 <= t - d[3] < 4 and take == d[4]
+            d = self.did[name] = [clip, since, t, t, take, d[0] if on else None, d[1] if on else 0]
+        d[3], d[4] = t, take
+        now = real.quads(clip, t - since)
+        return MM.Into(real.quads(d[5], t - d[6]), now, (t - d[2]) / 5) if d[5] is not None and t - d[2] < 5 else now
+
     def line_actors(self, cv, fr):
         """Act III's line (finale/Rope.CAST, exported per frame as "rope"): the vanilla mobs on their own models and textures (what the
         game draws, or its stand-in when the mob's mod is missing: Who.fallback), the modded ones as boxes the simulator's size."""
@@ -1365,7 +1417,7 @@ class Scene:
                 continue                                     # nowhere in the picture
             if real is not None and x.get('anim') != 'horn':
                 # the real mob: its own quads at this moment of its idle or walk loop, turned and leaned as the act says
-                mob = real.quads(x['anim'] if x.get('anim') in real.clips else 'walk' if x.get('walk', 0) > 0.02 else 'idle', fr['t'] - x.get('since', 0))
+                mob = self.acting(real, name, x, fr['t'])
                 self.used.add(('mob', x['id']))
                 if x['id'] == 'minecraft:slime':
                     k *= max(1, x.get('variant', 1))         # recorded at size 1: LineCast sets the size (Slime.setSize)
@@ -1632,7 +1684,7 @@ class Scene:
                 font = font.font_variant(size=int(font.size * W * 0.9 / wide(font, text)))
             d.text((W / 2, H / 2), text, fill=(v, v, v), font=font, anchor='mm')
         # one line at a time: the next one takes the last one's place (CineHud.say)
-        last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) + list(self.tl.get('texts', ())) if ln['at'] <= t), default=-1)
+        last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) + [x for x in self.tl.get('texts', ()) if 'over' not in x] if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 self.said(d, 'Papon: ', self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'), (255, 196, 60))
@@ -1644,7 +1696,11 @@ class Scene:
                 c = ln['color']
                 self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         for ln in self.tl.get('texts', ()):   # the ones with no voice (finale/Texts)
-            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
+            if 'over' in ln:
+                if ln['at'] <= t < ln['until']:
+                    img = self.bubbles(img, fr, ln, t)
+                    d = ImageDraw.Draw(img)
+            elif ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 c = ln['color']
                 self.said(d, ln['name'] + ': ', self.lang.get(ln['key'], ln['key']), ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)
@@ -1841,6 +1897,7 @@ class Cuts:
     def draw(self, path, jobs, want):
         s, tmp = self.s, '%s.%d' % (path, os.getpid())
         s.used.clear()
+        s.did.clear()
         enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (s.W, s.H), '-framerate', str(self.fps), '-i', '-',
                                 '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-crf', self.crf, '-threads', '1', '-f', 'mp4', tmp + '.mp4'], stdin=subprocess.PIPE)
         raw = None
@@ -1939,6 +1996,16 @@ def vanilla_sound(event):
     return None
 
 
+def vanilla_file(name):
+    """One of vanilla's sound files by its name, or None."""
+    for idx in ('5.json', '5 2.json'):
+        p = os.path.join(MC_ASSETS, 'indexes', idx)
+        o = json.load(open(p))['objects'].get('minecraft/sounds/%s.ogg' % name.split(':')[-1]) if os.path.exists(p) else None
+        if o:
+            return os.path.join(MC_ASSETS, 'objects', o['hash'][:2], o['hash'])
+    return None
+
+
 def papon_sound(rel):
     return os.path.join(ASSETS, 'sounds', rel + '.ogg')
 
@@ -1957,6 +2024,8 @@ def papon_event(name):
         return papon_sound(name.replace('.', '/', 1))
     first = ev['sounds'][0]
     first = first['name'] if isinstance(first, dict) else first
+    if first.startswith('minecraft:'):        # one of vanilla's own files, under a name of ours
+        return vanilla_file(first)
     return papon_sound(first.split(':', 1)[1])
 
 

@@ -45,6 +45,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     private final java.util.Map<String, Matrix4f> poses = new java.util.HashMap<>();
     private final java.util.Map<String, Matrix3f> normalPoses = new java.util.HashMap<>();
     private float[] px = new float[0], nx = new float[0];
+    private int[] coat = new int[0];
     private final Vector4f p4 = new Vector4f();
     private final Vector3f q3 = new Vector3f();
 
@@ -67,6 +68,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
                             float partialTick, int light, int overlay, float r, float g, float b, float a) {
         super.renderFinal(pose, van, model, buffers, buffer, partialTick, light, overlay, r, g, b, a);
         if (van.isInvisible()) return;
+        away = SkinnedMesh.isFar(pose.last().pose());
         if (van.isSkyline()) drawSkyline(van, buffers, partialTick, light, overlay, r, g, b, a);
         else drawVan(van, buffers, partialTick, light, overlay, r, g, b, a);
     }
@@ -93,7 +95,8 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             if (van.braking) group(lit, mesh, "brake", FULL, overlay, 1, 1, 1, 1);
         }
         // its clear coat mostly gone: a dull sheen, not the Skyline's mirror
-        if (!SkylineMirrors.rendering()) clearCoat(buffers.getBuffer(PaponRenderTypes.glow()), mesh, light, partial, see ? 0.15F : 0.35F);
+        // (a ghost's is hardly there: not from across a car park, where it is a third of what the van costs)
+        if (!SkylineMirrors.rendering() && !(see && away)) clearCoat(buffers.getBuffer(PaponRenderTypes.glow()), mesh, light, partial, see ? 0.15F : 0.35F);
     }
 
     /** The mesh's vertices through the bones' matrices caught this frame (px, nx); false when a bone was not drawn. */
@@ -112,9 +115,9 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         }
         for (int v = 0; v < count; v++) {
             int j = mesh.joints[v * 2];
-            m[j].transform(p4.set(mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2], 1F));
+            m[j].transformPosition(q3.set(mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2]));
+            px[v * 3] = q3.x; px[v * 3 + 1] = q3.y; px[v * 3 + 2] = q3.z;
             n[j].transform(q3.set(mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2])).normalize();
-            px[v * 3] = p4.x; px[v * 3 + 1] = p4.y; px[v * 3 + 2] = p4.z;
             nx[v * 3] = q3.x; nx[v * 3 + 1] = q3.y; nx[v * 3 + 2] = q3.z;
         }
         return true;
@@ -239,10 +242,17 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         }
     }
 
+    /** This one is parked across the car park or the hall in a cutscene: drawn by {@link SkinnedMesh#far}. */
+    private boolean away;
+
     private void group(VertexConsumer out, SkinnedMesh mesh, String name, int light, int overlay, float r, float g, float b, float a) {
         int[] run = mesh.groups.get(name);
         if (run == null) return;
         int[] idx = mesh.indices;
+        if (away && run[1] > 3000) {
+            idx = mesh.far(run[0], run[1]).indices();
+            run = new int[]{0, idx.length};
+        }
         // the whole vertex in one call: BufferBuilder writes it straight (element by element it went through the format's
         // element list for each, most of a mirror's pass)
         for (int i = run[0], end = run[0] + run[1]; i < end; i++) {
@@ -271,8 +281,12 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         amb *= k;
         if (amb < 0.02F) return;
         int[] idx = mesh.indices;
+        // each vertex once (two or three polygons share it)
+        if (coat.length < mesh.vertexCount()) coat = new int[mesh.vertexCount()];
+        java.util.Arrays.fill(coat, -1);
         for (int i = run[0], end = run[0] + run[1]; i < end; i++) {
             int v = idx[i];
+            if (coat[v] >= 0) continue;
             float x = px[v * 3], y = px[v * 3 + 1], z = px[v * 3 + 2];
             float len = Math.max(1e-4F, Mth.sqrt(x * x + y * y + z * z));
             float vx = -x / len, vy = -y / len, vz = -z / len;           // toward the eye
@@ -294,7 +308,17 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             float om = 1 - ndv;
             float fres = 0.04F + 0.96F * om * om * om * om * om;
             float in = Math.min(1F, (fres * env * 0.95F + 0.035F * env + s * 1.5F) * amb);
-            out.vertex(x, y, z).color(200, 214, 255, (int) (in * 255)).endVertex();
+            coat[v] = (int) (in * 255);
+        }
+        int corners = mesh.corners;
+        for (int i = run[0], end = run[0] + run[1]; i + corners <= end; i += corners) {
+            int shines = 0;
+            for (int c = 0; c < corners; c++) shines |= coat[idx[i + c]];
+            if (shines == 0) continue;
+            for (int c = 0; c < corners; c++) {
+                int v = idx[i + c];
+                out.vertex(px[v * 3], px[v * 3 + 1], px[v * 3 + 2]).color(200, 214, 255, coat[v]).endVertex();
+            }
         }
     }
 

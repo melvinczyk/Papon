@@ -1614,6 +1614,22 @@ class OfrendaSimTest {
         for (Texts.Say l : Texts.ALL) {
             JsonObject so = new JsonObject();
             so.addProperty("key", l.key());
+            if (l.over()) {
+                // over their heads (client/WispWords): where each of them is, tick by tick
+                so.addProperty("until", l.until());
+                JsonArray by = new JsonArray();
+                for (Wisps.W w : Wisps.W.values()) {
+                    if (!l.by(w)) continue;
+                    JsonObject one = new JsonObject();
+                    one.addProperty("w", w.name());
+                    one.addProperty("rim", w.rim);
+                    JsonArray at = new JsonArray();
+                    for (float t = l.at(); t <= l.until() + 1; t++) { Vec3 p = Wisps.at(w, t).add(0, 0.85 + l.lift(w), 0); JsonArray v = new JsonArray(); v.add(p.x); v.add(p.y); v.add(p.z); at.add(v); }
+                    one.add("at", at);
+                    by.add(one);
+                }
+                so.add("over", by);
+            }
             so.addProperty("at", l.at());
             so.addProperty("ticks", l.ticks());
             so.addProperty("name", l.name());

@@ -26,6 +26,9 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) { com.groid.papon.finale.client.FinaleLight.shaders(event); }
+
+    @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.SNOOZE.get(), SnoozeParticle.Provider::new);
         fx(event, ModParticles.FIRE.get(), FxParticle.Mode.FIRE);

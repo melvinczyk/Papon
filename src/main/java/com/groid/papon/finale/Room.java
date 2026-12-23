@@ -91,8 +91,73 @@ public final class Room {
                 && a.at().z > FinaleSet.VENUE_Z0 && !id.startsWith("papon:") && !Bosses.rig(name);
     }
 
+    /** The second chorus. */
+    private static final int SECOND = beat(98.6);
+
+    /** When they change what they dance, each at a cut of the song's: its choruses, and the lights coming back. */
+    private static float verse(float t) { return t >= cut(CHORUS3) ? cut(CHORUS3) : t >= BURST4 ? BURST4 : t >= cut(SECOND) ? cut(SECOND) : t >= cut(CHORUS1) ? cut(CHORUS1) : SONG + 8; }
+
+    /** Which of its kind's three dances (client/MobCastMoves): not the one it did before, and not all of a kind the same. */
+    static String dance(String name, float t) {
+        float v = verse(t);
+        int n = v >= cut(CHORUS3) ? 4 : v >= BURST4 ? 3 : v >= cut(SECOND) ? 2 : v >= cut(CHORUS1) ? 1 : 0, h = name.hashCode() * 0x9E3779B1 >>> 8;
+        int k = Math.floorMod(h + n * (1 + (h >>> 4 & 1)), 3);
+        return k == 0 ? "party" : "party" + (k + 1);
+    }
+
     /** From when: not all on the same foot. */
-    static float danceFrom(String name, float t) { return (t >= BURST4 ? BURST4 : SONG + 8) - Math.floorMod(name.hashCode(), 4) * 16; }
+    static float danceFrom(String name, float t) { return verse(t) - Math.floorMod(name.hashCode() * 0x9E3779B1 >>> 11, 16) * 4; }
+
+    /** Between 0 and 1, by who it is and what it is for. */
+    private static double of(String name, int salt) { return rnd(name.hashCode(), salt); }
+
+    /**
+     * What whoever has nothing else to do does with itself until the band plays (2026-12-22, the user: "more unique things"; before, half of the night was one idle round and round for each
+     * of them): talks a while, listens a while, only stands there, each by its own clock; listens once he is at the mic, and keeps still while he reads the card; and for each of the four as
+     * they are called on, most of them make themselves heard, each in its own time and way. Whoever a shot is about is left alone: a gag is not talked over with the hands.
+     */
+    static Act about(String name, String id, Act a, float t) {
+        if (t < SHUT || t >= SONG + 8 || !a.shown() || a.walk() > 0.02 || !(a.anim().isEmpty() || a.anim().equals("idle")) || a.at().z < FinaleSet.VENUE_Z0 || id.startsWith("papon:") || Bosses.rig(name)) return a;
+        for (int[] c : CHEERED) {
+            float from = c[0] + (float) (12 * of(name, 21)), to = c[1] - (float) (26 * of(name, 22));
+            if (t >= from && t < to && of(name, 23 + c[0]) < 0.8) return a.doing(dance(name, t), from - (float) (64 * of(name, 25)));
+        }
+        if (t >= CARD4 - 10 && t < GROIDS || subject(a.at(), t)) return a;
+        // turns of nine seconds or so, begun at its own moment
+        float turn = 150 + (float) (70 * of(name, 26)), from = SHUT - turn * (float) of(name, 27);
+        int n = (int) ((t - from) / turn);
+        double k = of(name, 100 + n);
+        if (t >= WIDE4 + 60) return k < 0.4 ? a.doing("idle3", from + n * turn) : a;
+        return k < 0.4 ? a.doing("idle2", from + n * turn) : k < 0.7 ? a.doing("idle3", from + n * turn) : a;
+    }
+
+    private static final java.util.Map<Integer, List<Vec3>> SUBJECTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final ThreadLocal<Boolean> ASKING = new ThreadLocal<>();
+
+    /** Whether the shot on at {@code t} is of what is there. */
+    private static boolean subject(Vec3 at, float t) {
+        int k = com.groid.papon.finale.client.OfrendaCamera.index(t);
+        List<Vec3> l = SUBJECTS.get(k);
+        if (l == null) {
+            // (what a shot is of is asked of whoever it is of, who ask this)
+            if (ASKING.get() != null) return false;
+            ASKING.set(true);
+            l = new ArrayList<>();
+            try {
+                List<Vec3[]> q = com.groid.papon.finale.client.OfrendaCamera.lines(k);
+                for (int i = 0; i < q.size() - 1; i++) l.add(q.get(i)[1]);
+            } finally {
+                ASKING.remove();
+            }
+            SUBJECTS.put(k, l);
+        }
+        for (Vec3 q : l) if (Math.hypot(q.x - at.x, q.z - at.z) < 3.2) return true;
+        return false;
+    }
+
+    /** From when to when the crowd is loud, before the song and after it. */
+    private static final int[][] CHEERED = {{IN_MEX, IN_MEX + 70}, {IN_ZERO, IN_ZERO + 60}, {IN_BLIND, IN_BLIND + 58}, {IN_MELVIN, IN_MELVIN + 60}, {ANN_GO + 40, CLICKS - 4}};
 
     /** Where the light on somebody is taken: just over their feet; the giants looking in at the window stand sunk in the ground, so at the window (the animatic's lit_from is this). */
     public static Vec3 litFrom(Vec3 at) { return at.y < Y - 4 && at.z < FinaleSet.VENUE_Z0 && at.z > FinaleSet.VENUE_Z0 - 12 ? new Vec3(at.x, Y + 2.5, FinaleSet.VENUE_Z0 - 0.5) : at.add(0, 0.5, 0); }
@@ -428,7 +493,8 @@ public final class Room {
         CAST.add(new Who(name, "papon:finale_mourner", "", 1F, 0.62 * s, 0.5 * s, (hat == 1 || hat == 2 ? 1.875 : 1.5) * s, hat * 1000 + size, t -> { Act p = pictured(name, t); return p != null ? p.doing("m_pity", LENS) : at.apply(t); }));
     }
 
-    /** Shots nobody else walks into: a take, the floor it needs to itself (x0, z0, x1, z1), who may be on it. */
+    /** Shots nobody else walks into: a take, the floor it needs to itself (x0, z0, x1, z1), who may be on it. (2026-12-23, the user: "a huge gap with no mobs even though the venue is
+     *  packed") Of that floor only what the gag uses is emptied: round whoever is in it, wherever they go while the take lasts, and between them and the lens ({@link #needed}). */
     private record Clear(String take, double x0, double z0, double x1, double z1, java.util.Set<String> keep) {}
 
     private static final java.util.Map<String, Clear> CLEAR = new java.util.HashMap<>();
@@ -443,7 +509,7 @@ public final class Room {
         clear("guard3", 5.5, 581.5, 19.4, 594, "maledictus", "aptrgangr", "partner0", "partner1");
         clear("prison,unpaid", 7.5, 581.5, 19.4, 594, "maledictus", "aptrgangr");
         clear("loom,faceoff,dap", 8, 570, 21.2, 583.4, "dapper0", "dapper1");
-        clear("robot,puzzled", 3, 578.4, 34, 596, "monstrosity", "annihilator", "harbinger", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
+        clear("robot,puzzled", 3, 578.4, 34, 596, "monstrosity", "annihilator", "harbinger", "warden", "fan0", "fan1", "fan2", "fan3", "fan4", "fan5");
         clear("holdin,disgust", 8, 573.6, 21, 585.5, "mcreeper", "near0", "near1", "near2", "near3", "near4", "near5", "near6", "near7", "near8", "near9", "near10");
         clear("missing", 6, 574.6, 23, 586, "dapper0", "wolf", "arm");
         clear("chase", 0, 583.6, 36, 596.4, "dapper0", "wolf", "arm");
@@ -463,7 +529,78 @@ public final class Room {
     static boolean cleared(String name, Vec3 at, float t) {
         if (at.y < Y - 4 || t < SHUT || t >= LENS) return false;
         Clear c = CLEAR.get(com.groid.papon.finale.client.OfrendaCamera.name(t));
-        return c != null && !name.startsWith("sky") && !name.startsWith("rider") && at.x > c.x0 && at.x < c.x1 && at.z > c.z0 && at.z < c.z1 && !c.keep.contains(name);
+        return c != null && !name.startsWith("sky") && !name.startsWith("rider") && at.x > c.x0 && at.x < c.x1 && at.z > c.z0 && at.z < c.z1 && !c.keep.contains(name) && need(c, t).who.computeIfAbsent(name, k -> needed(need(c, t), k));
+    }
+
+    /** What a take of {@link #CLEAR} uses, worked out once (client/Ahead: before it is on). */
+    private record Need(List<Vec3[]> lines, Vec3 span, List<Spot> used, java.util.Map<String, Boolean> who) {}
+
+    private static final java.util.Map<String, Need> NEEDS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, Who> BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Need need(Clear c, float t) {
+        Need n = NEEDS.get(c.take);
+        if (n != null) return n;
+        List<Vec3[]> lines = com.groid.papon.finale.client.OfrendaCamera.lines(com.groid.papon.finale.client.OfrendaCamera.index(t));
+        Vec3 span = lines.get(lines.size() - 1)[0];
+        NEEDS.put(c.take, n = new Need(lines, span, used(c, span), new java.util.concurrent.ConcurrentHashMap<>()));
+        return n;
+    }
+
+    /** Whether somebody stands where a take's own people are at any time in it, or before one of them: all of it or none, nobody goes in the middle of a shot. */
+    private static boolean needed(Need need, String name) {
+        List<Vec3[]> lines = need.lines;
+        Vec3 span = need.span;
+        List<Spot> used = need.used;
+        if (BY_NAME.isEmpty()) for (Who w : CAST) BY_NAME.put(w.name(), w);
+        Who me = BY_NAME.get(name);
+        if (me == null) return true;
+        // (the crowd never move from where they stand)
+        boolean still = name.startsWith("crowd");
+        for (int s = still ? 8 : 0; s <= 8; s++) {
+            float u = (float) (span.x + (span.y - span.x) * s / 8.0);
+            Act a = me.at().apply(u);
+            if (!a.shown() && !still) continue;
+            double k = me.scale() * a.size(), r = Math.max(me.hx(), me.hz()) * k, top = a.at().y + me.h() * k;
+            double[] off = MobSizes.offset(me.id(), a.yaw(), k);
+            Vec3 p = a.at().add(off[0], 0, off[1]);
+            for (Spot q : used) if (Math.hypot(q.at.x - p.x, q.at.z - p.z) < r + q.r + 0.7) return true;
+            for (int n = 0; n < lines.size() - 1; n++) {
+                Vec3 e = lines.get(n)[0];
+                if (before(e, lines.get(n)[1], p, r, top, 0.5)) return true;
+                for (Spot q : used) if (before(e, q.at.add(0, 1.0, 0), p, r, top, 0.5 + 0.5 * q.r)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Where a take's own people are while it lasts: those it is kept for, him, the four. */
+    private static List<Spot> used(Clear c, Vec3 span) {
+        List<Spot> out = new ArrayList<>();
+        for (int s = 0; s <= 16; s++) {
+            float u = (float) (span.x + (span.y - span.x) * s / 16.0);
+            for (Who w : CAST) {
+                if (!c.keep.contains(w.name()) && !w.name().startsWith("sky")) continue;     // (and the Skyvern, wherever it flies)
+                Act a = w.at().apply(u);
+                if (!a.shown() || a.at().x < c.x0 - 2 || a.at().x > c.x1 + 2 || a.at().z < c.z0 - 2 || a.at().z > c.z1 + 2) continue;
+                double[] off = MobSizes.offset(w.id(), a.yaw(), w.scale() * a.size());
+                out.add(new Spot(a.at().add(off[0], 0, off[1]), Math.max(w.hx(), w.hz()) * w.scale() * a.size()));
+            }
+            OfrendaBlocking.Pose g = OfrendaBlocking.ghost(u);
+            if (g.shown() && g.at().y < Y + 1.6) out.add(new Spot(g.at(), 1.0));
+            for (Ghosts.G h : Ghosts.G.values()) if (Ghosts.shown(h, u) && Ghosts.feet(h, u).y < Y + 1.5) out.add(new Spot(Ghosts.feet(h, u), 0.55));
+        }
+        // those who stand still, once
+        List<Spot> once = new ArrayList<>();
+        for (Spot q : out) if (once.stream().noneMatch(o -> o.r == q.r && o.at.distanceToSqr(q.at) < 0.01)) once.add(q);
+        return once;
+    }
+
+    /** Whether somebody that wide, up to {@code top}, stands at the lens {@code e}, or hides {@code m} from it (its legs may be covered). */
+    private static boolean before(Vec3 e, Vec3 m, Vec3 p, double r, double top, double wide) {
+        if (Math.hypot(e.x - p.x, e.z - p.z) < r + 1.3 && e.y < top + 1.2) return true;
+        double dx = m.x - e.x, dz = m.z - e.z, l = dx * dx + dz * dz, u = l < 1e-6 ? 0 : Mth.clamp(((p.x - e.x) * dx + (p.z - e.z) * dz) / l, 0, 1);
+        return u < 0.97 && Math.hypot(p.x - e.x - u * dx, p.z - e.z - u * dz) < r + wide * u + 0.1 && e.y + (m.y - e.y) * u - 0.3 * u < top;
     }
 
     /** One of those at the cake: waiting for it; well back; clapping; and one of them is served. */
@@ -721,7 +858,7 @@ public final class Room {
         S laughing = new S(SHUT, f(10.2, 571.4), 30, "laugh"), hushed = new S(BOOM + 8, f(10.2, 571.4), -140, "");
         S scan = new S(SCAN - 2, SCAN_AT, -90, "scan");
         S lens = new S(SQUEEZE, f(13.5, 592.9), 0, "");
-        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.1), 1.0, 1.0, 3.0, t -> robot(t, by(t, new S(SHUT, f(-6.4, 583.0), -20), laughing.moved(SLIME - 2), hushed, scan, new S(LASER - 2, scan, "leanin"), new S(BOMBS, scan, "nodslow"), new S(CUP + 14, scan, "lookover"), new S(CUPNICE, scan, "nodslow"), new S(GUARD4, f(-1.6, 595.8), 0), lens), f(19.3, 585.2)));
+        add("harbinger", "cataclysm:the_harbinger", "minecraft:iron_golem", fit("cataclysm:the_harbinger", 3.1), 1.0, 1.0, 3.0, t -> robot(t, by(t, new S(SHUT, f(-6.4, 583.0), -20), laughing.moved(SLIME - 2), hushed, scan, new S(LASER - 2, scan, "leanin"), new S(BOMBS, scan, "nodslow"), new S(CUP + 14, scan, "lookover"), new S(CUPNICE, scan, "nodslow"), new S(GUARD4, f(-1.6, 595.8), 0), lens), f(20.4, 585.4)));
         add("mutant", "mutantmonsters:mutant_zombie", "minecraft:zombie", fit("mutantmonsters:mutant_zombie", 2.9), 0.9, 0.9, 3.0, t -> by(t, new S(SHUT, f(20.6, 594.6), 0), new S(SLIME - 2, f(7.0, 572.2), -58, "laugh"), new S(BOOM + 12, f(7.0, 572.2), -130, ""), new S(SCAN, f(20.6, 594.6), 0), new S(FLINCH, f(20.6, 594.6), 0, "recoil"), new S(ANN_ZERO, f(20.6, 594.6), 0)));
         add("mimicube", "alexsmobs:mimicube", "minecraft:slime", 1.15F, 0.45, 0.45, 0.9, t -> {
             Act m = along(SLIME_P, t, t >= SLIME_IN + 6 && t < END);
@@ -730,7 +867,9 @@ public final class Room {
         });
         // ---- "That Zero guy mined a lot of netherite.", and Zero's chest right there
         add("demonlord", "realmrpg_demons:ancient_demon_lord", "minecraft:ravager", 0.97F, 0.7, 0.7, 3.2, t -> by(t, new S(SHUT, f(29.6, 596.4), 0, "x"), new S(NETHERITE - 6, f(5.0, 598.2), -28, "x"), new S(SONG, f(29.6, 596.4), 0, "x")));
-        add("monstrosity", "cataclysm:netherite_monstrosity", "minecraft:ravager", fit("cataclysm:netherite_monstrosity", 3.2), 1.6, 1.6, 3.4, t -> robot(t, by(t, new S(SHUT, f(-6.2, 591.6), 0, "")), f(14.0, 583.2)));
+        add("monstrosity", "cataclysm:netherite_monstrosity", "minecraft:ravager", fit("cataclysm:netherite_monstrosity", 3.2), 1.6, 1.6, 3.4, t -> robot(t, by(t, new S(SHUT, f(-6.2, 591.6), 0, "")), f(11.4, 583.6)));
+        // (2026-12-23, the user: "have the Realm Warden as a robot doing the dance")
+        add("warden", "eeeabsmobs:realm_warden", "minecraft:iron_golem", fit("eeeabsmobs:realm_warden", 3.4), 1.1, 0.5, 3.4, t -> robot(t, by(t, new S(SHUT, f(-7.4, 598.0), 0, "")), f(16.4, 583.6)));
         // ---- the Twilight Forest's table and others at the party
         add("naga", "twilightforest:naga", "minecraft:silverfish", fit("twilightforest:naga", 1.9), 0.8, 0.8, 1.6, t -> by(t, new S(SHUT, f(13.4, 593.4), 0, ""), new S(FLINCH, f(13.4, 593.4), 0, "recoil"), new S(ANN_ZERO, f(13.4, 593.4), 0, ""), new S(BACK4, f(2.6, 596.0), -20)));
         add("lich", "twilightforest:lich", "minecraft:skeleton", 1.05F, 0.4, 0.4, 2.4, t -> by(t, new S(SHUT, f(16.0, 591.6), 0), new S(FLINCH, f(16.0, 591.6), 0, "recoil"), new S(ANN_ZERO, f(16.0, 591.6), 0)));
@@ -746,7 +885,7 @@ public final class Room {
         S guard = new S(SCAN - 2, CUP_AT, 0, "");
         add("nameless", "eeeabsmobs:nameless_guardian", "minecraft:iron_golem", fit("eeeabsmobs:nameless_guardian", 4.4), 0.8, 0.8, 3.0, t -> by(t, new S(SHUT, f(24.4, 578.0), 20), guard, new S(CUP - 2, guard, "cup"), new S(GUARD4, f(24.4, 578.0), 0)));
         add("immortal", "eeeabsmobs:immortal", "minecraft:wither_skeleton", fit("eeeabsmobs:immortal", 3.1), 0.7, 0.7, 3.0, t -> by(t, new S(SHUT, f(28.2, 582.4), 20), new S(SCAN - 2, f(11.4, 573.8), -20, ""), new S(GUARD4, f(28.2, 582.4), 0)));
-        add("annihilator", "eeeabsmobs:relic_annihilator", "minecraft:iron_golem", fit("eeeabsmobs:relic_annihilator", 2.8), 0.8, 0.8, 2.8, t -> robot(t, by(t, new S(SHUT, f(31.0, 578.4), 20), new S(SCAN - 2, f(17.8, 573.6), 20, ""), new S(GUARD4, f(31.0, 578.4), 0)), f(8.7, 585.2)));
+        add("annihilator", "eeeabsmobs:relic_annihilator", "minecraft:iron_golem", fit("eeeabsmobs:relic_annihilator", 2.8), 0.8, 0.8, 2.8, t -> robot(t, by(t, new S(SHUT, f(31.0, 578.4), 20), new S(SCAN - 2, f(17.8, 573.6), 20, ""), new S(GUARD4, f(31.0, 578.4), 0)), f(7.4, 585.4)));
         // ---- three small ones, holding on to each other
         for (int i = 0; i < SCARED.length; i++) {
             Vec3 q = scared(i);
@@ -986,7 +1125,7 @@ public final class Room {
 
     private static boolean congas(float t) { return t >= RIDE4 && t < CHORUS3; }
 
-    /** One of three machines, at a party, moving the way they move (ROBOT4): the best robot anybody has ever seen; they look at each other. */
+    /** One of four machines, at a party, moving the way they move (ROBOT4): the best robot anybody has ever seen; they look at each other. */
     private static Act robot(float t, Act else_, Vec3 at) {
         if (t < cut(ROBOT4) || t >= cut(NOTABLE - 13)) return else_;
         return Act.still(at, 0F, true).doing(t < PUZZLED4 ? "robot" : "puzzled", t < PUZZLED4 ? ROBOT4 : PUZZLED4);
@@ -1045,12 +1184,17 @@ public final class Room {
     }
 
     /** Free floor: in the room, off the bar, the stage, backstage, the fireplace and the furniture. */
-    private static boolean floor(double x, double z, double r) {
+    private static boolean floor(double x, double z, double r) { return open(x, z, r) && off(x, z, r, 11.7, 566.0, 15.9, 574.4) && off(x, z, r, 11.4, 574.4, 17.8, 582.8); }
+
+    private static boolean off(double x, double z, double r, double x0, double z0, double x1, double z1) { return !(x + r > x0 && x - r < x1 && z + r > z0 && z - r < z1); }
+
+    /** The same, with nothing kept free from the doors to the middle of the room but the mat and the table there: that floor is somebody's only now and then. */
+    private static boolean open(double x, double z, double r) {
         if (x - r < -9.4 || x + r > 36.6 || z - r < 567.4 || z + r > 599.7) return false;
         if (z - r < 573.2 && x + r > 17.0) return false;                         // the bar and the stools in front of it
         if (x + r > 30.4 && z + r > 589.4) return false;                         // backstage
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
-        double[][] boxes = {{-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.7, 566.0, 15.9, 574.4}, {11.4, 574.4, 17.8, 582.8}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
+        double[][] boxes = {{-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.4, 566.0, 16.0, 569.2}, {13.2, 575.4, 16.2, 578.4}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }
@@ -1079,7 +1223,8 @@ public final class Room {
                     extra(CROWD.size(), kind, p, r, b[2]);
                     break;
                 }
-        for (double z = 568.4; z < 599; z += 1.22)
+        // then his own way through them, and from the doors to the middle of the room: they make way shot by shot for whoever is there, and stand there the rest of the evening
+        for (int pass = 0; pass < 2; pass++) for (double z = 568.4; z < 599; z += 1.22)
             for (double x = -8.6; x < 36.4; x += 1.22, n++) {
                 Kind k = KINDS[(int) (rnd(n, 1) * KINDS.length)];
                 Vec3 p = f(x + (rnd(n, 2) - 0.5) * 0.7, z + (rnd(n, 3) - 0.5) * 0.7);
@@ -1087,7 +1232,7 @@ public final class Room {
                 double r = Math.max(b[0], b[1]);
                 // the pit before the stage: nobody the back rows cannot see over
                 if (p.z > 587 && b[2] > 2.5) continue;
-                if (!floor(p.x, p.z, r) || clearOf(p, HIS_WAY) < r + 1.0 || clearOf(p, SLIMES_WAY) < r + 0.6) continue;
+                if (!(pass == 0 ? floor(p.x, p.z, r) : open(p.x, p.z, r)) || pass == 0 && clearOf(p, HIS_WAY) < r + 1.0 || clearOf(p, SLIMES_WAY) < r + 0.6) continue;
                 boolean ok = true;
                 // bodies are boxes: kept apart along both axes, not only by distance
                 for (Spot s : taken) if (Math.max(Math.abs(s.at.x - p.x), Math.abs(s.at.z - p.z)) < r + s.r + 0.12) { ok = false; break; }
@@ -1130,6 +1275,13 @@ public final class Room {
             b = hidden.computeIfAbsent(k, n -> clear(com.groid.papon.finale.client.OfrendaCamera.lines(n)));
         }
         return !b.get(i);
+    }
+
+    /** A shot's, worked out before it is on (client/Ahead). */
+    public static void ready(int take) {
+        var k = com.groid.papon.finale.client.OfrendaCamera.all().get(take);
+        inShot(0, Vec3.ZERO, 0, 0, k.from() + 0.5F);
+        if (CLEAR.containsKey(k.name())) for (Who w : CAST) for (float t : new float[]{k.from() + 0.5F, k.to() - 0.5F}) { Act a = w.at().apply(t); if (a.shown()) cleared(w.name(), a.at(), t); }
     }
 
     /** {@code lines}: eye and subject pairs of a shot, then its first and last tick (x, y of the last entry). */

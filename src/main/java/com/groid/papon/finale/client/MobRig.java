@@ -496,6 +496,38 @@ public final class MobRig {
         }
     }
 
+    /** Between two poses, each over its own animation as it stands: {@code k} 0 the first, 1 the second. */
+    void between(@Nullable Runnable a, @Nullable Runnable b, float k) {
+        float[][] plain = now();
+        if (a != null) a.run();
+        seen();
+        float[][] from = now();
+        for (int i = 0; i < plain.length; i++) System.arraycopy(plain[i], 0, nodes.get(i).now, 0, 6);
+        lifted = null;
+        solve();
+        if (b != null) b.run();
+        Quaternionf q = new Quaternionf(), r = new Quaternionf();
+        Matrix3f m = new Matrix3f();
+        for (int i = 0; i < from.length; i++) {
+            Node n = nodes.get(i);
+            if (!n.touched) continue;
+            float[] f = from[i], t = n.now;
+            for (int j = 0; j < 3; j++) t[j] = Mth.lerp(k, f[j], t[j]);
+            q.rotationZYX(f[5], f[4], f[3]).slerp(r.rotationZYX(t[5], t[4], t[3]), k).normalize().get(m);
+            turns(m, t);
+        }
+        solve();
+    }
+
+    private float[][] now() { float[][] s = new float[nodes.size()][]; for (int i = 0; i < s.length; i++) s[i] = nodes.get(i).now.clone(); return s; }
+
+    /** A turn as the three a bone keeps. */
+    private static void turns(Matrix3f m, float[] to) {
+        to[3] = (float) Mth.atan2(m.m12(), m.m22());
+        to[4] = (float) Math.asin(Mth.clamp(-m.m02(), -1, 1));
+        to[5] = (float) Mth.atan2(m.m01(), m.m00());
+    }
+
     /** Writes the poses into its model. Returns nothing: {@link #undo} knows. */
     void write() { for (Node n : nodes) if (n.touched) n.raw.write(n.now); }
 
@@ -566,9 +598,7 @@ public final class MobRig {
         n.now[0] = at.x;
         n.now[1] = at.y;
         n.now[2] = at.z;
-        n.now[3] = (float) Mth.atan2(m.m12(), m.m22());
-        n.now[4] = (float) Math.asin(Mth.clamp(-m.m02(), -1, 1));
-        n.now[5] = (float) Mth.atan2(m.m01(), m.m00());
+        turns(m, n.now);
         n.touched = true;
     }
 

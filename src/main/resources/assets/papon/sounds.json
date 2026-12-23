@@ -621,5 +621,6 @@
   "voice.cast.helvar_soulpay": {"sounds": [{"name": "papon:voice/cast/helvar_soulpay"}]},
   "voice.boss2.finale_fit": {"sounds": [{"name": "papon:voice/boss2/finale_fit"}]},
   "voice.boss2.finale_closeit": {"sounds": [{"name": "papon:voice/boss2/finale_closeit"}]},
-  "voice.boss2.finale_autograph": {"sounds": [{"name": "papon:voice/boss2/finale_autograph"}]}
+  "voice.boss2.finale_autograph": {"sounds": [{"name": "papon:voice/boss2/finale_autograph"}]},
+  "finale.wisp": {"category": "neutral", "sounds": ["minecraft:mob/allay/idle_without_item1", "minecraft:mob/allay/idle_without_item2", "minecraft:mob/allay/idle_without_item3", "minecraft:mob/allay/idle_without_item4"]}
 }

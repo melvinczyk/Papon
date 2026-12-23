@@ -525,110 +525,134 @@ def flag():
 
 # ===================================================================== the band and the crowd, turned
 
-def turned(name):
-    """mariachi.png / arena_fan.png as the dead (MariachiModel, ColiseumCrowdRenderer): every potato pixel bone (its light and
-    shade kept, gen_muertos_papon.to_bone), the face a sugar skull with glowing blue eyes in its sockets; the band's gold
-    botonadura and trim turned silver, a marigold band on their sombreros; the fans' straw hats and jerseys in the fiesta's
-    colours. Same layout as the living texture (the same geo draws both)."""
-    import types
+def turned(name, look='marigold'):
+    """mariachi.png / arena_fan.png / salsa_dancer.png as the dead (MariachiModel, ColiseumCrowdRenderer, SalsaDancerRenderer): sugar
+    skulls on old bone, all of them (tools/calavera.py; 2026-12-22), in their own clothes. The band's charro suits black and silver, roses
+    embroidered down them, marigolds round their sombreros; the fans' hats and jerseys in the fiesta's colours, by {@code look}.
+    Same layout as the living texture (the same geo draws both)."""
+    import colorsys
     import numpy as np
+    import calavera as cal
     import gen_muertos_papon as gmp
     tex = os.path.join(ASSETS, 'textures/entity/%s.png' % name)
     img = np.asarray(Image.open(tex).convert('RGBA')).copy()
-    gmp.S = types.SimpleNamespace(img=img, glow=np.zeros_like(img))
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/%s.geo.json' % name)))['minecraft:geometry'][0]
     by = {b['name']: b for b in g['bones']}
-    skin = []
-    for n in ('body', 'leg_r', 'leg_l', 'arm_r', 'arm_l', 'arm_r_mesh', 'arm_l_mesh', 'eyelids', 'cheek_r', 'cheek_l'):
-        if n in by:
-            skin += gmp.rect_list(by[n].get('cubes', []))
-    gmp.bone_over(skin)
-    body = by['body']['cubes'][0]
-    u0, v0 = (int(v) for v in body['uv'])
-    w, h, d = (int(v) for v in body['size'])
-    # the face wiped to bone first (the potato's painted eyes and mouth bar), then the skull painted on
-    for y in range(v0 + d, v0 + d + h):
-        for x in range(u0 + d, u0 + d + w):
-            if img[y, x, 3]:
-                img[y, x, :3] = gmp.to_bone(img[y, x]).astype(np.uint8)
-    gmp.scrub(body)
-    gmp.face_paint(body)
-    gmp.back_paint(body)
-    fx, fy = u0 + d, v0 + d
-    for ex in (-4.5, 4.5):                      # the eyes: a blue light deep in each socket
-        cx, cy = fx + (8 - ex), fy + (24 - 19.5)
-        for yy in range(int(cy) - 1, int(cy) + 1):
-            for xx in range(int(cx) - 1, int(cx) + 1):
-                img[yy, xx, :3] = ECTO
-        img[int(cy) - 1, int(cx) - 1, :3] = ECTO_HI
+
+    def rects(*names):
+        return [r for n in names if n in by for r in gmp.rect_list(by[n].get('cubes', []))]
+    cal.bleach(img, rects('body', 'leg_r', 'leg_l', 'arm_r', 'arm_l', 'arm_r_mesh', 'arm_l_mesh', 'eyelids', 'cheek_r', 'cheek_l'))
+    cal.face(img, 0, 0, chin=name != 'mariachi')
+    cal.ribs(img, 0, 0)
+    a, hi, b, c = cal.FIESTA[look]
+    # what moves on the face: a bone lid with its lower edge dark, teeth on the lips
+    for x0, y0, ww, hh in rects('eyelids'):
+        img[y0:y0 + hh, x0:x0 + ww, :3] = cal.BONE[3]
+        img[y0 + hh - 1, x0:x0 + ww, :3] = cal.BONE[0]
     for n in ('lip_up', 'lip_low', 'mouth_in'):
-        if n in by:
-            for (x0, y0, ww, hh) in gmp.rect_list(by[n].get('cubes', [])):
-                img[y0:y0 + hh, x0:x0 + ww, :3] = INK
-                if n != 'mouth_in':
-                    img[y0:y0 + hh, x0:x0 + ww:2, :3] = BONE_DK
-    if 'teeth' in by:
-        for (x0, y0, ww, hh) in gmp.rect_list(by['teeth']['cubes']):
-            img[y0:y0 + hh, x0:x0 + ww, :3] = BONE_HI
-            img[y0:y0 + hh, x0:x0 + ww:2, :3] = BONE_DK
+        for x0, y0, ww, hh in rects(n):
+            img[y0:y0 + hh, x0:x0 + ww, :3] = INK
+            if n != 'mouth_in':
+                img[y0:y0 + hh, x0:x0 + ww:2, :3] = cal.BONE[1]
+    for x0, y0, ww, hh in rects('teeth'):
+        img[y0:y0 + hh, x0:x0 + ww, :3] = cal.BONE[4]
+        img[y0:y0 + hh, x0:x0 + ww:2, :3] = cal.BONE[1]
+    if name == 'salsa_dancer':
+        return Image.fromarray(img, 'RGBA')
 
     def recolour(names, fn):
         for n in names:
-            if n not in by:
-                continue
-            for (x0, y0, ww, hh) in gmp.rect_list(by[n].get('cubes', [])):
+            for (x0, y0, ww, hh) in gmp.rect_list(by[n].get('cubes', [])) if n in by else ():
                 for y in range(y0, min(img.shape[0], y0 + hh)):
                     for x in range(x0, min(img.shape[1], x0 + ww)):
                         if img[y, x, 3]:
                             img[y, x, :3] = fn(img[y, x], x, y)
 
-    import colorsys
-
     def hsv(px):
-        return colorsys.rgb_to_hsv(*(c / 255 for c in px[:3]))
+        return colorsys.rgb_to_hsv(*(v / 255 for v in px[:3]))
 
     def silver(px, x, y):
         hh, ss, vv = hsv(px)
         if 0.08 <= hh <= 0.18 and ss > 0.35 and vv > 0.45:          # gold to silver, a glint of blue
-            k = vv
-            return (int(150 + 90 * k), int(160 + 88 * k), int(176 + 79 * k))
-        if vv < 0.3:                                                  # the black cloth a touch purple
-            return (int(px[0] * 0.9 + 6), int(px[1] * 0.8), int(px[2] * 0.9 + 12))
+            return (int(150 + 90 * vv), int(160 + 88 * vv), int(176 + 79 * vv))
+        if vv < 0.3:                                                  # the black cloth a touch purple, flat
+            k = 1.25 if vv > 0.17 else 1.0
+            return (int(32 * k), int(24 * k), int(44 * k))
         return tuple(px[:3])
+
+    def rose(x, y, col=cal.ROSA):
+        """A rose in thread, four wide: its light on the upper left, a dark heart, a leaf either side."""
+        for dy, row in enumerate(('.hh.', 'hkmm', 'mmkd', '.dd.')):
+            for dx, k in enumerate(row):
+                if k != '.':
+                    cal.put(img, x + dx, y + dy, {'h': col[2], 'm': col[1], 'd': col[0], 'k': INK}[k])
+        cal.put(img, x - 1, y + 2, cal.LEAF[1])
+        cal.put(img, x + 4, y + 2, cal.LEAF[1])
 
     if name == 'mariachi':
         recolour(('jacket', 'sleeve_r', 'sleeve_l', 'pant_r', 'pant_l', 'jacket_chair', 'jacket_floor', 'shirt', 'shades'), silver)
+        # down the back of the jacket: two roses and a silver calavera between them
+        jk = by['jacket']['cubes'][0]
+        u, v = (int(n) for n in jk['uv'])
+        w, h, d = (int(math.ceil(n)) for n in jk['size'])
+        bx, y0 = u + 2 * d + w, v + d
+        img[y0:y0 + h - 1, bx:bx + w, :3] = (32, 24, 44)
+        rose(bx + 1, y0)
+        rose(bx + w - 5, y0)
+        for dy, row in enumerate(('.sss.', 'sksks', 'ssKss', '.sks.')):
+            for dx, k in enumerate(row):
+                if k != '.':
+                    cal.put(img, bx + w // 2 - 2 + dx, y0 + dy, (222, 228, 236) if k == 's' else INK)
         hats = ('sombrero', 'sombrero_floor')
         recolour(hats, silver)
-        for n in hats:                          # a marigold band round the crown, rosa in every third pixel
+        for n in hats:
             cubes = by[n].get('cubes', [])
-            if len(cubes) > 2:
-                crown = max(cubes, key=lambda c: c['size'][1])
-                (x0, y0, ww, hh) = gmp.rect_list([crown])[0]
-                cd = int(math.ceil(crown['size'][2]))
-                yb = y0 + cd + int(math.ceil(crown['size'][1])) - 2
-                for x in range(x0, x0 + ww):
-                    if 0 <= yb < img.shape[0] and img[yb, x, 3]:
-                        img[yb, x, :3] = PINK if x % 3 == 0 else MARIGOLD
+            crown = max(cubes, key=lambda q: q['size'][1])
+            u, v = (int(k) for k in crown['uv'])
+            w, h, d = (int(math.ceil(k)) for k in crown['size'])
+            for (x0, y0, ww, hh) in cal.sides(u, v, w, h, d):       # a garland of marigolds round the crown, a rose at the front
+                for x in range(ww):
+                    k = x % 3
+                    for r, row in enumerate(('oho', 'hgh', 'dod')):
+                        cal.put(img, x0 + x, y0 + hh - 3 + r, {'o': cal.MARIGOLD[1], 'h': cal.MARIGOLD[2], 'g': cal.MARIGOLD[0], 'd': cal.MARIGOLD[0]}[row[k]])
+            rose(u + d + w // 2 - 2, v + d + h - 4)
+            brim = cubes[0]                                          # the brim: silver scrollwork between its two braids
+            u, v = (int(k) for k in brim['uv'])
+            w, h, d = (int(math.ceil(k)) for k in brim['size'])
+            c0 = w / 2
+            for y in range(d):
+                for x in range(w):
+                    q = int(max(abs(x + 0.5 - c0), abs(y + 0.5 - c0)))
+                    along = x if abs(y + 0.5 - c0) > abs(x + 0.5 - c0) else y
+                    if q in (8, 9, 10):
+                        k = (along - int(c0)) % 6
+                        on = (q == 9 and k in (0, 5)) or (q == 8 and k in (1, 4)) or (q == 10 and k in (2, 3))
+                        if on:
+                            cal.put(img, u + d + x, v + y, (196, 204, 216))
+                        elif q == 9 and k in (2, 3):
+                            cal.put(img, u + d + x, v + y, cal.ROSA[1])
     else:
+        cloth = {'marigold': cal.PURPLE, 'turquesa': cal.ROSA, 'rosa': cal.TURQ}[look]
+        straw_c = {'marigold': [(44, 30, 58), (66, 46, 80), (92, 66, 104)], 'turquesa': [(150, 100, 60), (196, 146, 84), (226, 184, 116)],
+                   'rosa': [(44, 30, 58), (66, 46, 80), (92, 66, 104)]}[look]
+
         def straw(px, x, y):
             hh, ss, vv = hsv(px)
-            if hh < 0.05 or hh > 0.9:                                  # the red band: rosa mexicano
-                return PINK
-            if 0.2 < hh < 0.5:                                         # the green band: marigold
-                return MARIGOLD
-            k = vv
-            return (int(30 + 40 * k), int(22 + 30 * k), int(40 + 46 * k))   # a black straw hat
+            if hh < 0.05 or hh > 0.9:
+                return a if x % 3 else hi                              # the brim's edge: pompons
+            if 0.2 < hh < 0.5:
+                return b
+            return straw_c[1] if (x + y) % 4 else straw_c[2 if (x // 4 + y // 4) % 2 else 0]       # the weave: a fleck every fourth straw
         recolour(('sombrero',), straw)
 
         def jersey(px, x, y):
             hh, ss, vv = hsv(px)
             if ss < 0.2 and vv > 0.7:
-                return BONE_HI
-            return (int(PURPLE[0] * (0.6 + 0.6 * vv)), int(PURPLE[1] * (0.6 + 0.6 * vv)), int(PURPLE[2] * (0.6 + 0.5 * vv)))
+                return cal.BONE[4]
+            return cloth[1] if y % 3 else cloth[0]
         recolour(('jersey', 'cap'), jersey)
-        recolour(('foam_hat',), lambda px, x, y: MARIGOLD_HI if (x + y) % 5 == 0 else MARIGOLD)
-        recolour(('foam_finger',), lambda px, x, y: BONE_HI if hsv(px)[1] < 0.2 else PINK)
+        recolour(('foam_hat',), lambda px, x, y: cal.MARIGOLD[2] if (x + 2 * (y // 2)) % 4 < 2 and y % 2 else cal.MARIGOLD[1])
+        recolour(('foam_finger',), lambda px, x, y: cal.BONE[4] if hsv(px)[1] < 0.2 else a)
     return Image.fromarray(img, 'RGBA')
 
 
@@ -816,4 +840,5 @@ if __name__ == '__main__':
         save(guardian_aura(), 'textures/entity/papon_aura_guardian.png')
     if 'band' in what:
         save(turned('mariachi'), 'textures/entity/mariachi_muertos.png')
-        save(turned('arena_fan'), 'textures/entity/arena_fan_muertos.png')
+        for i, look in enumerate(('marigold', 'turquesa', 'rosa')):        # three in the stands (ColiseumCrowdRenderer.TEX_DEAD)
+            save(turned('arena_fan', look), 'textures/entity/arena_fan_muertos%s.png' % ('_%d' % i if i else ''))

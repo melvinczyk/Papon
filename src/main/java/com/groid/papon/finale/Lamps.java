@@ -61,6 +61,45 @@ public final class Lamps {
         }
     }
 
+    /** What there is of this light in a box {@code size} a side: the same number, the same light on everything in it. */
+    public int on(double x, double y, double z, double size) {
+        int h = java.util.Objects.hash(inside, plain, dark, house, bar, stage, java.util.Arrays.hashCode(wash));
+        double cx = x + size / 2, cy = y + size / 2, cz = z + size / 2, far = size * 0.87;
+        for (double[][] of : new double[][][]{keys, wisps}) for (double[] k : of) {
+            double dx = cx - k[0], dy = (cy - k[1]) * 0.74, dz = cz - k[2], d = k[7] + far;
+            if (dx * dx + dy * dy + dz * dz < d * d) h = h * 31 + java.util.Arrays.hashCode(k);
+        }
+        return h;
+    }
+
+    /** The most lamps that light one part of the hall at once. */
+    public static final int MOST = 16;
+
+    /** For the card (shaders/core/finale_hall.vsh does {@link #light} there): the lamps that reach a box {@code size} a side, four numbers each: where and 1 over the reach squared; colour and how tall. */
+    public int near(double x, double y, double z, double size, float[] at, float[] hue) {
+        double cx = x + size / 2, cy = y + size / 2, cz = z + size / 2, far = size * 0.87;
+        int n = 0;
+        for (double[][] of : new double[][][]{keys, wisps}) {
+            double tall = of == keys ? 1 : 0.55;
+            for (double[] k : of) {
+                double dx = cx - k[0], dy = (cy - k[1]) * 0.74, dz = cz - k[2], d = k[7] + far;
+                if (n == MOST || dx * dx + dy * dy + dz * dz >= d * d) continue;
+                for (int i = 0; i < 4; i++) at[n * 4 + i] = (float) k[i];
+                for (int i = 0; i < 3; i++) hue[n * 4 + i] = (float) k[4 + i];
+                hue[n++ * 4 + 3] = (float) tall;
+            }
+        }
+        return n;
+    }
+
+    /** The house's, the bar's and the stage's light, and how it goes: 0 nobody in yet, 1 plain, 2 the show, 3 the blackout. */
+    public float[] house() { return new float[]{house, bar, stage, !inside ? 0 : plain ? 1 : dark ? 3 : 2}; }
+
+    public float[] wash() { return wash; }
+
+    /** Which of the hall's lights a place is under: 0 out on the street, 1 on the stage, 2 at the bar, 3 in the hall. */
+    public static int part(double x, double z) { return z < FinaleSet.VENUE_Z0 ? 0 : z >= 599.6 ? 1 : z < 574.6 && x > 16 ? 2 : 3; }
+
     private static void ball(double[] k, double x, double y, double z, double tall, float[] out) {
         double dx = x - k[0], dy = y - k[1], dz = z - k[2], d = (dx * dx + tall * dy * dy + dz * dz) * k[3];
         if (d >= 1) return;

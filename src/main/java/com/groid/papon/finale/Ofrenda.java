@@ -313,7 +313,7 @@ public final class Ofrenda {
             SOULFIRE = THROUGH4 + 14, LIFT = SOULFIRE + 16, CHANGED = LIFT + 10, WHYSTART = CHANGED + castLen("ignis_changed", 36) + 8,
             NOTABLE = Math.max(WHYSTART + len("finale_whystart", 80) + 54, beat(94.65) - len("finale_notable", 96) - 46), LAUGH = NOTABLE + len("finale_notable", 96) + 6, CLINK = LAUGH + 40;
     /** The mutant creeper, trying to hold it in (HOLDIN, and he does not: LETGO; Papon has left the bar meanwhile, HOLDDRINK..GOES, unseen). Papon beside blindhustler, back to back, on a guitar
-     *  that is not there (AIR4); a wolf goes by with a mutant skeleton's arm (ARM4); Gerbin says hi (HI). While he talks to Ignis, three machines do the robot (ROBOT4), and do not know why everybody is clapping (PUZZLED4). */
+     *  that is not there (AIR4); a wolf goes by with a mutant skeleton's arm (ARM4); Gerbin says hi (HI). While he talks to Ignis, four machines do the robot (ROBOT4), and do not know why everybody is clapping (PUZZLED4). */
     public static final int HOLDIN = beat(98.6) + 8, LETGO = HOLDIN + 40, HOLDDRINK = HOLDIN, GOES = HOLDDRINK + 40, AIR4 = beat(103.9), ARM4 = beat(106.2), HI4 = beat(110.0), HI = HI4 + 10, ROBOT4 = WHYSTART + 84, PUZZLED4 = ROBOT4 + 58;
     /** Outside, Tremorzilla dances to it (OUT4), and his tail takes the power pole with it (DARK4: the drums drop out of the record there). He freezes; something very big stands up
      *  behind him (RISE4), and he hangs his head (SHAME). In the dark: two eyes (CAVE), everybody frightened; a torch (TORCH), held up so the band can see. The four Wisps are lanterns
@@ -880,7 +880,7 @@ public final class Ofrenda {
         for (int i = 0; i < 3; i++) l.add(new Cue(HOLDIN + 14 + i * 7, "minecraft:entity.fox.screech", "rope:near" + i * 3, 0.5F, 1.2F + 0.15F * i));
         for (int i = 0; i < 4; i++) l.add(new Cue(LETGO + 16 + i * 5, "minecraft:entity.villager.no", "rope:near" + i, 0.7F, 1.3F + 0.1F * i));
         // the machines: a joint a beat; and the room goes wild for it
-        for (int i = 0; i < 9; i++) l.add(new Cue(ROBOT4 + i * 7, i % 2 == 0 ? "minecraft:block.piston.extend" : "minecraft:block.piston.contract", i % 3 == 0 ? "rope:monstrosity" : i % 3 == 1 ? "rope:annihilator" : "rope:harbinger", 0.7F, 1.0F + 0.12F * (i % 4)));
+        for (int i = 0; i < 9; i++) l.add(new Cue(ROBOT4 + i * 7, i % 2 == 0 ? "minecraft:block.piston.extend" : "minecraft:block.piston.contract", i % 3 == 0 ? "rope:monstrosity" : i % 3 == 1 ? "rope:annihilator" : i % 2 == 0 ? "rope:warden" : "rope:harbinger", 0.7F, 1.0F + 0.12F * (i % 4)));
         l.add(new Cue(ROBOT4 + 22, "papon:finale.cheer", "rope:monstrosity", 0.8F, 1.1F));
         l.add(new Cue(PUZZLED4 + 14, "cataclysm:harbinger_idle", "rope:harbinger", 0.6F, 1.0F));
         // somebody's arm, going by; by again, with somebody after it; thrown, and fetched

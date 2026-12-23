@@ -82,6 +82,9 @@ public final class ModItems {
     public static final RegistryObject<Item> FX_CANDY = prop("fx_candy");
     public static final RegistryObject<Item> FX_SOMBRERO = prop("fx_sombrero");
     public static final RegistryObject<Item> FX_CALAVERA = prop("fx_calavera");
+    public static final RegistryObject<Item> FX_TOMATO = prop("fx_tomato");
+    public static final RegistryObject<Item> FX_CARROT = prop("fx_carrot");
+    public static final RegistryObject<Item> FX_CABBAGE = prop("fx_cabbage");
     /** Ignis's head (the pack's Ignis trophy, tools/gen_ignis_head.py): held and thrown down in phase four. */
     public static final RegistryObject<Item> FX_IGNIS_HEAD = prop("fx_ignis_head");
 

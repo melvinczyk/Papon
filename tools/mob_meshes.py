@@ -232,6 +232,32 @@ def kinds(s):
     return seen[s.a]
 
 
+class Into:
+    """A mob on its way from one act into the next (client/LineCast's BLEND): every vertex between the two, by `k`; what only the next has is simply there."""
+
+    def __init__(self, old, new, k):
+        self.old, self.new, self.k = old, new, k * k * (3 - 2 * k)
+
+    def at(self, field):
+        return self.new.at(field)
+
+    def box(self):
+        a, b = self.old.box(), self.new.box()
+        return np.concatenate([np.minimum(a[:3], b[:3]), np.maximum(a[3:], b[3:])])
+
+    def __len__(self):
+        return 5
+
+    def __iter__(self):
+        P, UV, tid, C, mode = self.new
+        P, Q = np.array(P), self.old[0] if isinstance(self.old, Span) else next(iter(self.old))
+        x, y = kinds(getattr(self.new, 'near', self.new)), kinds(getattr(self.old, 'near', self.old))
+        for n, (a, b) in x.items():
+            if n in y and y[n][1] - y[n][0] == b - a:
+                P[a:b] += (1 - self.k) * (Q[y[n][0]:y[n][1]] - P[a:b])
+        return iter((P, UV, tid, C, mode))
+
+
 def alike(a, b):
     """What is the same in two frames: (kind, from, to, from there, to there) of every run of quads that is as long in both, gone no further than a limb does in a tenth of a second
     (by how big it is drawn, not only by its hitbox: the sandworm is 14 blocks of worm on one of 2.5, and every quick move of it fell back to the nearest frame, ten a second)."""

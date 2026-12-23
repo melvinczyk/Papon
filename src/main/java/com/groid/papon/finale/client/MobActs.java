@@ -231,7 +231,10 @@ public final class MobActs {
     static { MobMoves.fill(CLIPS); }
 
     public static Clip clip(String id, String name) {
-        Clip c = CLIPS.getOrDefault(id, Map.of()).get(name);
+        Map<String, Clip> its = CLIPS.getOrDefault(id, Map.of());
+        Clip c = its.get(name);
+        // (another of its dances, another way of standing about: the first, if it has no other)
+        if (c == null && (name.startsWith("party") || name.startsWith("idle"))) c = its.get(name.startsWith("party") ? "party" : "idle");
         return c != null ? c : name.equals("walk") ? WALK : IDLE;
     }
 
@@ -247,13 +250,18 @@ public final class MobActs {
     // ------------------------------------------------------------------ living
 
     private static final Set<String> DEAD = new HashSet<>();
+    private static final Map<net.minecraft.world.entity.EntityType<?>, String> TYPES = new java.util.IdentityHashMap<>();
+
+    /** What it is, by its id. */
+    static String type(Entity e) { return TYPES.computeIfAbsent(e.getType(), t -> net.minecraft.world.entity.EntityType.getKey(t).toString()); }
 
     /** One tick of its life where it stands: its own tick, then back where it was, unmoved, unhurt. */
     public static void tick(Entity e) {
-        String type = net.minecraft.world.entity.EntityType.getKey(e.getType()).toString();
+        String type = type(e);
         Vec3 at = e.position();
         float yaw = e.getYRot(), pitch = e.getXRot();
-        if (DEAD.contains(type)) { e.tickCount++; return; }
+        // (the Sun Spirit looks at every block round it for water, every tick: as much time as sixty of the crowd. Its flames now and then are all of that that shows)
+        if (DEAD.contains(type) || type.equals("aether:sun_spirit") && e.tickCount % 6 != 0) { e.tickCount++; return; }
         int was = e.tickCount;
         try {
             if (e instanceof Mob m) m.setNoAi(true);
@@ -287,7 +295,11 @@ public final class MobActs {
                     EquipmentSlot[] slot = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.MAINHAND};
                     for (int i = 0; i < 3; i++) l.setItemSlot(slot[i], new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("twilightforest", on[i]))));
                 }
-            } else if (type.equals("skarrier_mobs:gorger")) e.getClass().getMethod("setTexture", String.class).invoke(e, "gorger");
+            }
+            // asleep until somebody hits it or comes near: on its belly, slumped (2026-12-23, the user: "its supposed to be standing up")
+            else if (type.equals("cataclysm:netherite_monstrosity")) awake(e, "getIsAwaken", "setIsAwaken");
+            else if (type.equals("eeeabsmobs:realm_warden")) awake(e, "isActive", "setActive");
+            else if (type.equals("skarrier_mobs:gorger")) e.getClass().getMethod("setTexture", String.class).invoke(e, "gorger");
             // two sticks, while it plays
             else if (type.equals("twilightforest:kobold") && e instanceof LivingEntity l) {
                 boolean plays = DOING.getOrDefault(e, "").startsWith("mallets@");
@@ -302,6 +314,10 @@ public final class MobActs {
         } catch (ReflectiveOperationException x) {
             throw new IllegalStateException(type, x);
         }
+    }
+
+    private static void awake(Entity e, String is, String set) throws ReflectiveOperationException {
+        if (!(boolean) e.getClass().getMethod(is).invoke(e)) e.getClass().getMethod(set, boolean.class).invoke(e, true);
     }
 
     // ------------------------------------------------------------------ doing
@@ -468,7 +484,12 @@ public final class MobActs {
         return k;
     }
 
-    public static Map<String, AnimationState> states(Entity e) {
+    /** Kept: looked for afresh, twice a tick for every body, it was most of what they cost to keep alive. */
+    private static final Map<Entity, Map<String, AnimationState>> STATES = new java.util.WeakHashMap<>();
+
+    public static Map<String, AnimationState> states(Entity e) { return STATES.computeIfAbsent(e, MobActs::find); }
+
+    private static Map<String, AnimationState> find(Entity e) {
         Map<String, AnimationState> m = new LinkedHashMap<>();
         for (Class<?> c = e.getClass(); c != null && c != Entity.class; c = c.getSuperclass())
             for (Field f : c.getDeclaredFields()) {
@@ -577,11 +598,28 @@ public final class MobActs {
      * Turns its bones on their way to being drawn: a renderer poses its model, then asks for the buffer it draws into. Every layer that asks
      * finds them turned once, however often it asks; {@link #straighten} puts them back.
      */
-    public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) {
-        Clip clip = clip(id, name);
-        Runnable turned = clip.bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, clip.bends, into);
-        if (clip.pose != null) return posed(to, e, id, clip.pose, into, turned);
-        if (clip.bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
+    public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into) { return bent(to, e, id, name, into, null, 0, 1); }
+
+    /** Whether it can go undrawn for a while and be as it should when it is seen again: not in the middle of one of its mod's own animations, which only run as they are drawn. */
+    static boolean steady(String id, String name) { Clip c = clip(id, name); return c.loop || c.geo == null && c.state == null; }
+
+    /** {@code was}: what it did before, {@code wasInto} ticks in, blended out of as {@code in} goes from 0 to 1. */
+    public static MultiBufferSource.BufferSource bent(MultiBufferSource to, Entity e, String id, String name, float into, @Nullable String was, float wasInto, float in) {
+        Clip clip = clip(id, name), old = was == null ? null : clip(id, was);
+        float k = old == null ? 1 : in * in * (3 - 2 * in);
+        List<Bend> bends = clip.bends;
+        if (old != null && !(e instanceof GeoEntity) && !(clip.bends.isEmpty() && old.bends.isEmpty())) {
+            // both of them, each by its share (the old one's as they were, whatever the clock of the new one says)
+            bends = new ArrayList<>();
+            for (Bend b : clip.bends) bends.add(new Bend(b.bone, b.rx * k, b.ry * k, b.rz * k, b.k));
+            for (Bend b : old.bends) bends.add(new Bend(b.bone, b.rx * (1 - k), b.ry * (1 - k), b.rz * (1 - k), t -> b.k.at(wasInto)));
+        }
+        Runnable turned = bends.isEmpty() || e instanceof GeoEntity ? () -> {} : bends(e, bends, into);
+        if (clip.pose != null || old != null && old.pose != null) {
+            Pose now = clip.pose, then = old == null ? null : old.pose;
+            return posed(to, e, id, old == null ? now : (r, t) -> r.between(then == null ? null : () -> then.at(r, wasInto), now == null ? null : () -> now.at(r, t), k), into, turned);
+        }
+        if (bends.isEmpty() || e instanceof GeoEntity) return to instanceof MultiBufferSource.BufferSource b ? b : new Turning(to, () -> {});
         return new Turning(to, turned);
     }
 

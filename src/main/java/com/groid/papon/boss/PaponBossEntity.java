@@ -8987,7 +8987,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return;
         }
         if (p.kind() == BossProp.Kind.PRODUCE) {
-            com.groid.papon.fx.Fx.splat(level, at, 0.7F, Math.floorMod(p.getId(), 4) == 0 ? 0xC0281C : 0xD9AA51, 80);
+            int juice = new int[]{0xC0281C, 0xD9AA51, 0xF08422, 0x76B04E}[Math.floorMod(p.getId(), 4)];      // PropRenderer's four, in its order
+            com.groid.papon.fx.Fx.splat(level, at, 0.7F, juice, 80);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_SQUISH_SMALL, SoundSource.HOSTILE, 1.0F, 0.9F + random.nextFloat() * 0.3F);
             return;
         }
@@ -14055,7 +14056,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (deathTime == 60) for (MariachiEntity m : band(level)) m.bow();
             // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
             // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
-            boolean finale = com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
+            // (a dev tour's boss dying, or one left over from the last run, must not take its camera away)
+            boolean tour = !java.util.Set.of("", "ending").contains(System.getProperty("papon.autoshot", ""));
+            boolean finale = !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
             int hold = Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
             if (finale && deathTime == hold) {
                 for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 110, 1, true);

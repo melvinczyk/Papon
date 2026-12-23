@@ -540,13 +540,14 @@ def papon_boss():
     takes glowmasked pixels out of the normal pass, so nothing he wears in phase one may be in it.
     """
     m = Model('papon_boss', 1945, tex=256)
+    # (2026-12-22) everything he holds is drawn again at the end by gen_weapons.patch (gear.py): here only its bones and pivots count
     m.glow = Painter(256, 256, 7)
     apron(m)
     bald_parts(m)
     lids = face_rig(m)
     phase_two(m)
 
-    # ---- the tequila (gen_props.tequila is the item): a squat añejo bottle, clear glass, gold
+    # ---- the tequila (rations.py makes the item): a squat añejo bottle, clear glass, gold
     # tequila, a cream label with a red band and a blue agave, a wooden ball cork under a green stamp.
     # Both bottles hang from the fist by the neck (cork at the hand, body below), so with the arm
     # raised to his mouth the cork is at his lips and the bottle points up and away: a chug. Their
@@ -640,39 +641,9 @@ def papon_boss():
         m.box([16.5, -0.5, -3], [1, 2, 6], iron_hi, noise=0.05),
     ]))
 
-    # ---- the cleavers (one in each fist): Dungeons Delight's iron cleaver (gen_props.cleaver_sprite, the
-    # thrown one too) in 3D, a box per run of one colour in each row of its sprite, half a unit a pixel;
-    # turned so the grip lies in his fist along the arm and the edge faces forward
-    from gen_props import cleaver_sprite
-    sprite, wood = cleaver_sprite()
-    spx = sprite.load()
-    PX = 1.2         # a giant butcher's cleaver: ~1.9 blocks long on him at 1.5x
-
-    def q(c):
-        return tuple(min(255, (v + 8) // 16 * 16) for v in c[:3])
-    for side, hx in (('r', -10.0), ('l', 10.0)):
-        cubes = []
-        yc, zc = 2.0 - 6.36 * PX, 0.0      # the grip (4.5 px from the sprite's middle, turned) in his fist
-        for v in range(sprite.size[1]):
-            u = 0
-            while u < sprite.size[0]:
-                if not spx[u, v][3]:
-                    u += 1
-                    continue
-                col, hd = q(spx[u, v]), (u, v) in wood
-                u1 = u
-                while u1 < sprite.size[0] and spx[u1, v][3] and q(spx[u1, v]) == col and ((u1, v) in wood) == hd:
-                    u1 += 1
-                t = 2.0 if hd else 1.2
-                size = [t, PX, (u1 - u) * PX]
-                # one colour all over, so the box UV can be packed whole-pixel and the cube keep its real size
-                c = m.box([hx - t / 2, yc - (v + 1 - 8) * PX, zc + (u - 8) * PX], [max(1, round(n + 0.49)) for n in size], col, noise=0)
-                c['size'] = [float(n) for n in size]
-                c['pivot'] = [hx, yc, zc]
-                c['rotation'] = [-135, 0, 0]
-                cubes.append(c)
-                u = u1
-        m.add(bone('cleaver_' + side, HAND_R if side == 'r' else HAND_L, 'arm_' + side, cubes))
+    # ---- the cleavers (one in each fist), and the spatula's looks: tools/gen_weapons.py puts their cubes in (patch, below)
+    m.add(bone('cleaver_r', HAND_R, 'arm_r', []))
+    m.add(bone('cleaver_l', HAND_L, 'arm_l', []))
 
     # ---- the tortilla (right hand): a huge flour tortilla, held up flat over his head for the wrap
     def tortilla(p, f):
@@ -822,6 +793,8 @@ def papon_boss():
     base = os.path.join(ASSETS, 'textures/entity/')
     baked(Image.open(base + 'papon_boss.png').convert('RGBA'), lids).save(base + 'papon_boss_baked.png')
     m.glow.im.save(base + 'papon_boss_baked_glowmask.png')
+    import gen_weapons
+    gen_weapons.patch()
     return out + [base + 'papon_boss_baked.png', base + 'papon_boss_baked_glowmask.png']
 
 
@@ -983,3 +956,6 @@ if __name__ == '__main__':
     for fn in (vendor, customer_papon, papon_boss, aura, foil_potato):
         for path in fn():
             print(path)
+    import gen_weapons                       # (2026-12-22) the foil potato as drawn now
+    import rations
+    rations.foil(gen_weapons.Sheet, gen_weapons.cube, gen_weapons.turned)
