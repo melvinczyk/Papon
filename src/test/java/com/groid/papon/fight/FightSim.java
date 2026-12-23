@@ -28,8 +28,6 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.junit.jupiter.api.DynamicTest;
-import org.junit.jupiter.api.TestFactory;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 
 import java.io.IOException;
@@ -518,16 +516,6 @@ class FightSim implements SimScene {
     // ------------------------------------------------------------------ run
 
     static Simulator.Result run(String scene) throws IOException { return new Simulator(new FightSim(scene)).step(0.5F).noFrames().out(Path.of("build/fight"), scene).run(); }
-
-    @TestFactory
-    Collection<DynamicTest> critic() {
-        List<DynamicTest> l = new ArrayList<>();
-        for (String s : SCENES.keySet()) l.add(DynamicTest.dynamicTest(s, () -> {
-            Simulator.Result r = run(s);
-            assertTrue(r.passes(), r.report());
-        }));
-        return l;
-    }
 
     public static void main(String[] args) throws Exception {
         boolean ok = true;

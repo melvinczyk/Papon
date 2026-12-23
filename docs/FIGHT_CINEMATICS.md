@@ -55,6 +55,9 @@ Sizes are measured, not hoped for. For him the critic's fill is `2.46 / tall`:
 - Faces first; the band and the crowd are the reaction, never the filler. Never trail his back through a silent crowd; aura from the front.
 - Shake is a jolt of 3-8 ticks on an impact, never a state. The pictures are 1.22 wider than asked for the black bars (`Lens.ROOM`).
 - Details with no face in them are INSERTs without `show`.
+- A night scene still needs faces: `.lit(k)` takes that much of the night off everything for one take (`NightLight.fill`; the sky stays black).
+- `BossFace` also moves the rest of him: breath, weight from foot to foot, and arms on the stressed words (`hands(state)`: a showman's in phase two,
+  hardly any as the guardian, none while he holds something).
 
 ## 5. The scenes
 
@@ -62,12 +65,17 @@ New since the revamp in **bold**. Lines the user dictated are all there, unchang
 
 | Scene | What it is about | The beats |
 |---|---|---|
-| The unmasking | a man losing his disguise a piece at a time | the lit window; dolly zoom on the sweat; fingers on the mustache; RIP; the light comes off the head; "is there a draught?"; everyone saw; out of the window; the bottle; **"Ahh... breakfast."**; the roar, **CHEF PAPON** slammed across it |
-| The salt | hurt, then seasoned | the knee; through his eyes, his own hand red; **"And on my good apron, too."**; "okay, enough playing around"; the apron off; salt; golden; the scream |
-| El Coliseo Papa | a host whose band is asleep | down into the bowl; welcome; the smile dies; **"Heh. They are, ah... meditating."**; the face when he turns round; the march; the whack; he plays host in front of them dressing; Gordo; the count; the star; the apology, straight to you; the bowl fed side by side |
-| Para Siempre | the act drops; the singer under it | flung the width of the sand; the band comes into focus and drops a maraca; "who do you think I AM?!"; the guitar; dark; it splits him; the god, **PAPON, The Ascended Potato God**; **"I wrote this one... when I still had hair."**, from above the head in question; the serenade; the throw home over his shoulder; the Skyline |
-| The Final Guardian | an old thing, telling the truth | thrown, silent bowl; the scar; Ignis's head; ten thousand years walked in one line; **"...So I bought a truck."** in a flat, square frame; the throne; Moctezuma; "I will not make his mistake" with nothing moving at all; the moon; the brethren; half baked; his name |
-| The last song | goodbye | the bow; the serpents; to the band, his face not his back; the farewells one at a time; the muchachas; "SHOW ME A GOOD TIME" |
+| The unmasking | a man losing his disguise a piece at a time | the little Papon hands up the coupon and a plate; bitten, weighed, held to the light: "Huh... it's real."; "One taco, for... free?"; **"FRAUD!"**; the mustache slips and is pressed back; RIP; the light comes off the head; everyone saw; out of the window; the bottle; the roar, **CHEF PAPON** slammed across it |
+| The salt | hurt, then seasoned | the knee; through his eyes, his own hand red; "okay, enough playing around"; the apron off; salt; golden; the scream |
+| El Coliseo Papa | a host whose band is asleep | dark sand and a crowd only heard; the lamps; he comes down into them; the smile dies; the march; the whack; he plays host in front of them dressing; Gordo; the count; the star; the apology, straight to you; the bowl fed side by side |
+| Para Siempre | the act drops; the singer under it | flung the width of the sand; "who do you think I AM?!"; the guitar; dark; **the serenade as he is, beaten, in one unbroken shot**, gold cracks out of his strumming hand; the last chord splits him: **PAPON, The Ascended Potato God**; the guitar thrown home; the Skyline |
+| The Final Guardian | an old thing, telling the truth | thrown, silent bowl; the scar; Ignis's head, **and the blow in the smoke behind him**; ten thousand years walked in one line; the throne; **the warrior, Moctezuma, the gates, what was left, in the smoke**; "I will not make his mistake" with nothing moving; the moon; the brethren, **Gordo first**; half baked; his name |
+| The last song | goodbye | the bow; **two shadows over the sand before anybody looks up**; the serpents; to the band, "So... I bought a truck"; the farewells one at a time; the muchachas; "SHOW ME A GOOD TIME" |
+| His rage (17%, 8.5%) | he is losing hold of it | `FightTakes.rage`, scores `P4_RAGE`, `P4_RAGE_END`; nobody can be hurt while it runs (`CommonEvents.onFilmed`) |
+| His death | a throne handed over | `FightTakes.death`, `PaponBossEntity.tickLastStand`: the band stops an instrument at a time (`tools/gen_death_music.py`), one guitar, his three lines, the band bows, nothing moves |
+
+The pictures in the smoke: `client/Visions` (when, where), `tools/gen_visions.py` (what). They stand 30 degrees round to his right, so the take has
+him on the left of the frame and the smoke on the right.
 
 Title cards: `client/fight/TitleCard`, one per form of him, slammed on across the frame in the act's colour (`PaponNetwork.card`).
 
@@ -76,5 +84,5 @@ Title cards: `client/fight/TitleCard`, one per form of him, slammed on across th
 1. Beats come from the voice lines (`tools/gen_boss_voice.py --beats`, then `tools/gen_boss_anims.py`). Never type a tick a beat could give.
 2. Edit `FightTakes`, then `tools/fight_sim.sh <scene>` (about 10 s): `build/fight/<scene>_report.txt`. **No failures**; read the warnings. After
    changing anything outside `client/fight` and `Marks`: `./gradlew simClasspath --offline -q` first.
-3. In the game: `./gradlew runClient -Pretake`, then `python3.11 tools/retake.py play <scene>` (three pictures a take on contact sheets,
+3. In the game: `./gradlew runClient -Pretake`, then `python3.11 tools/retake.py play <scene>` (`truck p2 p3 p3car p4 rage death`, in that order; `death` ends in the finale: quit after it) (three pictures a take on contact sheets,
    `run/retake/<scene>/`); `retake.py takes` swaps recompiled takes into the running client. The window is hidden (`-Dpapon.retake.window=true` shows it).

@@ -1052,7 +1052,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         super.tick();
         if (level().isClientSide) {
             clientStateTicks++;
-            if (isArmored() && tickCount % 3 == 0) {
+            if (isArmored() && !getBossState().cutscene() && tickCount % 3 == 0) {
                 // the shimmer round him while nothing can touch him
                 double a = random.nextDouble() * Math.PI * 2;
                 level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_OFF, getX() + Math.cos(a) * getBbWidth() * 0.7,
@@ -1366,12 +1366,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Marks.Mark m = Marks.him(s, t);
         if (m == null) return;
         getNavigation().stop();
-        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
         if (!Double.isNaN(m.y())) {
             Vec3 at = m.from(arena.centerVec());
             setPos(at.x, at.y, at.z);
             setDeltaMovement(Vec3.ZERO);
         }
+        // where he is now, not where he was before the step: MoveControl runs after this and turns him to face it (he walked every mark backwards)
+        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
         setYRot(m.yaw());
         yBodyRot = m.yaw();
         yHeadRot = m.yaw();
@@ -9776,8 +9777,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public static final int SOULS_STANDS = 10, SOULS_STANDS_END = 110;
 
     /** The tick in P4_SOULS band member {@code i}'s soul leaves him (stage order). */
+    /** When each of the band gives his soul: Gordo first and alone (he looks round at the others, and does it), then all of them after him. */
     public static int soulAt(int i) {
-        return 124 + i * 7;
+        int gordo = BandRole.GUITARRON.ordinal();
+        return i == gordo ? 120 : 150 + (i > gordo ? i - 1 : i) * 4;
     }
 
     private void tickP4Souls(ServerLevel level) {
@@ -9820,7 +9823,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 level.playSound(null, m.getX(), m.getY(), m.getZ(), SoundEvents.SKELETON_AMBIENT, SoundSource.HOSTILE, 1.4F, 0.8F);
             }
         }
-        if (t == soulAt(0) + 26) {
+        if (t == soulAt(0) + 12) {
             MariachiEntity singer = singer(level);
             if (singer != null) singer.blurt("p4_bones", 50);              // in the band's shot: his own bones, and he loves it
         }

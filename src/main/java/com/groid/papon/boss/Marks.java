@@ -136,7 +136,7 @@ public final class Marks {
         // up and down in front of them; a finger up to you; then the guitarron's chair
         int ay = beat("wait.ay", 40);
         double gx = 5.8, gz = -14.55;
-        m.put(BossState.P2_WAIT, still(0, NEAR_BAND, 180).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(70, 80, 180)
+        m.put(BossState.P2_WAIT, still(0, NEAR_BAND, 180).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(68, 76, you).face(84, 92, 180)
                 .walk(ay + 20, ay + 54, gx, gz).face(ay + 48, ay + 56, toward(gx, gz, 6.8, -17.7)).lasts(ay + 56));
         m.put(BossState.P2_KICK, still(gx, gz, toward(gx, gz, 6.8, -17.7)));
         waitOn = still(gx, gz, toward(gx, gz, 6.8, -17.7)).walk(2, PACE_DONE, 3.2, -11.4).face(PACE_DONE, PACE_DONE + 8, 160);

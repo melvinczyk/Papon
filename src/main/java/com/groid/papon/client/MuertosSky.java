@@ -236,6 +236,10 @@ public final class MuertosSky {
         if (s == BossState.P4_PETALOS) petals(vc, m, b, t, partial, cam);
         if (storm >= 2) bolts(vc, m, b, storm, partial, cam);
         buffers.endBatch(PaponRenderTypes.glow());
+        if (s == BossState.P4_BOW) {
+            shadows(buffers.getBuffer(PaponRenderTypes.shade()), m, b, t);
+            buffers.endBatch(PaponRenderTypes.shade());
+        }
         pose.popPose();
     }
 
@@ -394,6 +398,47 @@ public final class MuertosSky {
         ribbon(vc, m, tailAt, headAt, cam, 0.7F, 230, 255, 236, (int) (240 * fade));
         // the trail it leaves, lingering
         ribbon(vc, m, from, tailAt, cam, 0.5F, 82, 255, 132, (int) (60 * fade));
+    }
+
+    /** Before anybody sees them: the two of them pass between the moon and the sand, first one way and then the other, right over him. */
+    private static void shadows(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t) {
+        float call = com.groid.papon.boss.VoiceLines.beat("p4.bowline", 112) + 64, end = com.groid.papon.boss.VoiceLines.beat("p4.bow_end", 245);
+        if (t < call) return;
+        Vec3 c = b.position(), d = b.moonPos().subtract(c).multiply(1, 0, 1).normalize(), side = new Vec3(-d.z, 0, d.x);
+        for (int k = 0; k < 2; k++) {
+            int way = k == 0 ? 1 : -1;
+            float u = (t - call - k * 20) / Math.max(20, end - call - 24);
+            if (u < 0 || u > 1.4F) continue;
+            Vec3 along = side.scale(way).add(d.scale(k == 0 ? 0.25 : -0.4)).normalize(), over = new Vec3(-along.z, 0, along.x);
+            double head = -34 + 92 * u;
+            int n = 44;
+            Vec3 pl = null, pr = null, ol = null, or = null;
+            for (int i = 0; i <= n; i++) {
+                double back = i * 1.15, s = head - back;
+                double wave = Math.sin(s * 0.21 + k * 2) * 2.6;
+                // a blunt head, a neck, a long body, a tail to nothing
+                double w = i < 4 ? 1.7 + 0.35 * i : i < 7 ? 2.2 : 2.7 * Math.pow(1 - (i - 7) / (double) (n - 7), 0.55) + 0.1;
+                Vec3 at = c.add(along.scale(s)).add(over.scale(wave + (k == 0 ? 1.0 : -2.0))).add(0, 0.07, 0);
+                Vec3 l = at.add(over.scale(w)), r = at.subtract(over.scale(w)), l2 = at.add(over.scale(w + 1.3)), r2 = at.subtract(over.scale(w + 1.3));
+                if (pl != null) {
+                    shade(vc, m, pl, l, r, pr, 205, 205);
+                    shade(vc, m, ol, l2, l, pl, 0, 205);
+                    shade(vc, m, pr, r, r2, or, 205, 0);
+                }
+                pl = l;
+                pr = r;
+                ol = l2;
+                or = r2;
+            }
+        }
+    }
+
+    /** One quad of a shadow: a and b its one edge, c and d the other, each edge as dark as said. */
+    private static void shade(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ab, int cd) {
+        vc.vertex(m, (float) a.x, (float) a.y, (float) a.z).color(4, 6, 12, ab).endVertex();
+        vc.vertex(m, (float) b.x, (float) b.y, (float) b.z).color(4, 6, 12, ab).endVertex();
+        vc.vertex(m, (float) c.x, (float) c.y, (float) c.z).color(4, 6, 12, cd).endVertex();
+        vc.vertex(m, (float) d.x, (float) d.y, (float) d.z).color(4, 6, 12, cd).endVertex();
     }
 
     /** The marigold spirals: a petal per arm per send, glowing orange, gold and pink as they turn. */

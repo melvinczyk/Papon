@@ -39,6 +39,7 @@ public final class Take {
     int tint, vignetteColor;
     float tintStrength;
     Curve vignetteAt, tintAt;
+    float lit;
     Curve blur, flash, dim;
     Point focus;
     boolean pov, free, near;
@@ -81,6 +82,9 @@ public final class Take {
     public Take grade(int rgb, Curve c) { tint = rgb; tintAt = c; return this; }
 
     public Take vignette(float k, int rgb) { vignette = k; vignetteColor = rgb; return this; }
+
+    /** A film light: this much of the night taken off everything for the take (client/NightLight.fill), so a dark house still has faces in it. */
+    public Take lit(float k) { lit = k; return this; }
 
     public Take blur(Curve c) { blur = c; return this; }
 

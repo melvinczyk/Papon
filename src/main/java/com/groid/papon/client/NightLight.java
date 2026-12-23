@@ -49,6 +49,9 @@ public final class NightLight {
     private static Field updateFlag, pixels, texture;
     private static boolean reflectionFailed;
 
+    /** Off the night for the shot on screen (the fight's films, Take.lit): on the lightmap only, the sky stays black. */
+    public static float fill;
+
     private NightLight() {}
 
     /** How dark it is now, 0..1 (eased). */
@@ -100,7 +103,7 @@ public final class NightLight {
         float n = night(event.getPartialTick());
         if (n <= 0) dirty = false;
         else {
-            darkenLightmap(n);
+            darkenLightmap(n * (1 - fill));
             dirty = true;
             coverSky(event.getPoseStack(), n);
         }

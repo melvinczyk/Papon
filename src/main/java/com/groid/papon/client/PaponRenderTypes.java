@@ -16,6 +16,13 @@ public final class PaponRenderTypes extends RenderType {
             CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setWriteMaskState(COLOR_WRITE)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY).setOutputState(WEATHER_TARGET).createCompositeState(false));
 
+    private static final RenderType SHADE = create("papon_shade", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, false, false,
+            CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setWriteMaskState(COLOR_WRITE).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL).setLayeringState(POLYGON_OFFSET_LAYERING).createCompositeState(false));
+
+    /** A shadow laid on the ground: takes light away, writes no depth. */
+    public static RenderType shade() { return SHADE; }
+
     private PaponRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort, Runnable setup,
                              Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);

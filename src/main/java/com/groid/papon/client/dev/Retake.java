@@ -53,6 +53,8 @@ public final class Retake {
 
     private Retake() {}
 
+    private static net.minecraft.client.gui.screens.Screen answered;
+
     private static Path dir() { return Minecraft.getInstance().gameDirectory.toPath().toAbsolutePath().normalize().resolve("retake"); }
 
     @SubscribeEvent
@@ -68,6 +70,13 @@ public final class Retake {
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;
                 open(mc);
+            }
+            // "this world was made with other registries": its own test world, go on
+            if (opened && (mc.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen || mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) && answered != mc.screen) {
+                answered = mc.screen;
+                PaponMod.LOG.info("[retake] {}: {}", mc.screen.getClass().getSimpleName(), mc.screen.getTitle().getString());
+                var buttons = mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button).map(c -> (net.minecraft.client.gui.components.Button) c).toList();
+                buttons.get(mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ? 1 : 0).onPress();
             }
             return;
         }
@@ -128,6 +137,13 @@ public final class Retake {
                     return;
                 }
                 case "roll" -> roll(a);
+                case "clear" -> {
+                    // (a boss killed would have his end played: this takes the last run's away without it)
+                    var server = mc.getSingleplayerServer();
+                    if (server != null) server.execute(() -> { for (var l : server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof com.groid.papon.boss.PaponBossEntity) e.discard(); });
+                    wait = 5;
+                    return;
+                }
                 case "cut" -> cut();
                 case "look" -> { String[] u = a.split(" "); mc.player.setYRot(Float.parseFloat(u[0])); mc.player.setXRot(Float.parseFloat(u[1])); }
                 case "shot" -> asked = a;

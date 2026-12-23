@@ -87,6 +87,7 @@ public final class BossFace {
         int asideSign = 1;
         double last = Double.NaN, minded = -99; // when he last changed his mind: he blinks on it
         Look was;
+        float hand;                             // how far the last stressed word has got into his arms
         float mouth;                            // the eased opening, px (after the line ends it closes softly)
         /** Per bone channel: the value it was left at and what was added to get there (see {@link #add}). */
         final Map<String, float[]> added = new HashMap<>();
@@ -108,7 +109,7 @@ public final class BossFace {
 
     /** What drives a face this frame, whoever's it is. */
     private record Cue(int id, double now, VoiceLines.Line line, double t, Look want, float yaw, Vec3 eyes, @Nullable Vec3 you, @Nullable Vec3 band, boolean apron,
-                       @Nullable float[] song, boolean gape) {}
+                       @Nullable float[] song, boolean gape, float hands) {}
 
     private enum Ch { POS_Y, ROT_X, ROT_Z }
 
@@ -160,7 +161,17 @@ public final class BossFace {
         boolean apron = !boss.isPhaseTwo() || st == BossState.P2_KNEEL || st == BossState.P2_TALK;
         if (!apron) scale(anim.getBone("apron"), 0);
         draw(anim, new Cue(boss.getId(), boss.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot), at.add(0, boss.getBbHeight() * 0.75, 0),
-                challenger(boss), band(boss), apron, sung, st == BossState.P2_SCREAM && boss.ticksInState() < 62));
+                challenger(boss), band(boss), apron, sung, st == BossState.P2_SCREAM && boss.ticksInState() < 62, hands(st)));
+    }
+
+    /** How much of a line goes into his hands: a showman's arms, less as he turns serious, hardly any as the guardian; -1 not a scene of his to breathe in. */
+    private static float hands(BossState s) {
+        return switch (s) {
+            case P2_NOTICE, P2_APOLOGY, P2_RESUME, P2_HYPE -> 1;
+            case P3_GLARE, P3_STALK, P3_RETURN, P3_DANCE, P4_GOODTIME, P4_TALKING -> 0.6F;
+            case P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_HONOR -> 0.22F;
+            default -> s.cutscene() ? 0 : -1;
+        };
     }
 
     /** At his window: Chef Papon before the fight, on the same rig (his model is every vendor's: set whole each frame). */
@@ -176,7 +187,7 @@ public final class BossFace {
             default -> v.isFriendly() ? "gracious" : "neutral";
         });
         Vec3 at = new Vec3(Mth.lerp(partial, v.xo, v.getX()), Mth.lerp(partial, v.yo, v.getY()) + v.getBbHeight() * 0.75, Mth.lerp(partial, v.zo, v.getZ()));
-        draw(anim, new Cue(v.getId(), v.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, v.yBodyRotO, v.yBodyRot), at, challenger(v), null, true, null, false));
+        draw(anim, new Cue(v.getId(), v.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, v.yBodyRotO, v.yBodyRot), at, challenger(v), null, true, null, false, -1));
     }
 
     @Nullable
@@ -273,6 +284,19 @@ public final class BossFace {
         CoreGeoBone body = anim.getBone("body");
         add(f, body, Ch.ROT_X, -(accent * 4.5F + loud * 1.8F) * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
         add(f, body, Ch.ROT_Z, (f.get(C.LEAN) + (m != null ? 1.4F * Mth.sin((float) now * 0.16F) : 0) + 0.5F * quiver) * Mth.DEG_TO_RAD);
+        // ---- and the rest of him: he breathes, his weight goes from one foot to the other, and a stressed word gets into his hands
+        if (q.hands >= 0) {
+            float breath = Mth.sin((float) now * 0.105F), shift = Mth.sin((float) now * 0.031F + q.id) + 0.5F * Mth.sin((float) now * 0.053F);
+            add(f, anim.getBone("torso"), Ch.ROT_X, 0.7F * breath * Mth.DEG_TO_RAD);
+            add(f, anim.getBone("torso"), Ch.ROT_Z, 1.0F * shift * Mth.DEG_TO_RAD);
+            f.hand += (accent * q.hands - f.hand) * (1F - (float) Math.exp(-dt * (accent * q.hands > f.hand ? 0.55F : 0.16F)));
+            float out = (1.1F * breath + 15F * f.hand) * Mth.DEG_TO_RAD, fore = 9F * f.hand * Mth.DEG_TO_RAD;
+            CoreGeoBone r = anim.getBone("arm_r"), l = anim.getBone("arm_l");
+            add(f, r, Ch.ROT_Z, out);
+            add(f, l, Ch.ROT_Z, -out * 0.8F);
+            add(f, r, Ch.ROT_X, fore);
+            add(f, l, Ch.ROT_X, fore * 0.7F);
+        }
         if (f.get(C.SWEAT) > 0.5F) scale(anim.getBone("sweat"), 1);
         CoreGeoBone tears = anim.getBone("tears");
         if (tears != null && f.get(C.TEARS) > 0.05F) {

@@ -12,7 +12,7 @@ HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(HOME, 'run', 'retake')
 
 UP = ['cmd gamemode creative', 'cmd time set 5000', 'cmd weather clear', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doMobSpawning false',
-      'cmd gamerule doWeatherCycle false', 'cmd gamerule sendCommandFeedback false', 'cmd kill @e[type=!player]']
+      'cmd gamerule doWeatherCycle false', 'cmd gamerule sendCommandFeedback false', 'clear', 'cmd kill @e[type=!player]']
 SAFE = ['cmd gamemode survival', 'cmd effect give @s minecraft:resistance infinite 4 true', 'cmd effect give @s minecraft:regeneration infinite 4 true',
         'cmd effect give @s minecraft:fire_resistance infinite 0 true', 'cmd effect give @s minecraft:saturation infinite 0 true']
 
@@ -29,6 +29,9 @@ def lot(x, z):
                  'cmd execute at @s run fill ~-24 ~12 ~-24 ~24 ~22 ~24 air', 'cmd setworldspawn', 'wait 10']
 
 
+STAGE = lambda n: ['cmd papon bossstate IDLE', 'wait 10', 'cmd data merge entity @e[type=papon:papon_boss,limit=1] {P4Stage:%d}' % n, 'wait 5']
+
+
 # a fight with the coliseum up: his whole second phase first
 ARENA = ground(-2585, -2375) + BOSS + ['wait 60', 'cmd papon bossstate IDLE', 'wait 10']
 SCENES = {
@@ -42,6 +45,10 @@ SCENES = {
     'p4': ['roll p4', 'cmd papon bossstate P4_FALL', 'until P4_BOW 9000',
            # (the dead's coliseum stands from here on: a set, and a recording, of its own)
            'roll p4b', 'until P4_GOODTIME 5000', 'until END 600', 'cut'],
+    # after p4, the fight on: his two breaks, and his end
+    'rage': STAGE(2) + ['roll storm', 'cmd papon bossstate P4_RAGE', 'until P4_RAGE 60', 'until END 400', 'cut']
+          + STAGE(3) + ['roll end', 'cmd papon bossstate P4_RAGE', 'until P4_RAGE 60', 'until END 400', 'cut', 'cmd papon bossstate IDLE'],
+    'death': ['roll death', 'cmd kill @e[type=papon:papon_boss]', 'until DEATH 60', 'until END 700', 'cut'],
 }
 
 

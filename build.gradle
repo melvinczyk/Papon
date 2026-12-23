@@ -168,6 +168,17 @@ tasks.register('simClasspath') {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    // GeckoLib's MoLang values ride nested in its jar, where only the game's loader finds them (as tools/finale_sim.sh)
+    doFirst {
+        def mclib = file('build/finale/lib/mclib-20.jar')
+        if (!mclib.exists()) copy {
+            from zipTree(classpath.files.find { it.name.contains('geckolib') && it.name.endsWith('.jar') }).matching { include 'META-INF/jarjar/mclib-*.jar' }
+            eachFile { it.path = 'mclib-20.jar' }
+            includeEmptyDirs = false
+            into mclib.parentFile
+        }
+        classpath += files(mclib)
+    }
     systemProperty 'papon.sim.out', layout.buildDirectory.dir('finale').get().asFile.absolutePath
     maxHeapSize = '3g'          // the timeline it exports: every half tick, every actor and face
     testLogging { events 'failed'; exceptionFormat 'full'; showStandardStreams = true }
