@@ -789,7 +789,7 @@ public final class Coliseum {
                 {7.8, 1, 3.2},    // guitarron
                 {1.4, 2, 1.0},    // the coro on the riser, stage left
                 {4.0, 2, 1.0},
-                {6.5, 2, 1.4},
+                {6.4, 2, 1.15},
         };
         double[] s = spots[Mth.clamp(i, 0, spots.length - 1)];
         return new Vec3(s[0], s[1], -b + s[2]);

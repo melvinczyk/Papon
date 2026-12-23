@@ -89,8 +89,23 @@ Title cards: `client/fight/TitleCard`, one per form of him, slammed on across th
    band, the real sets, blends and faces as the game poses them). `STATE@tick --around=him|<role>|dancer0 --tall=.. --fov=.. --tilt=..` = that moment from
    twelve sides (`_around.jpg`): pick `view`'s angle from it. `tools/fight_audit.py` after a full draw: how much is close, what is side-on.
    **Never run a client or a server to judge a shot (the user).** Not drawn: particles, spell effects, El Gigante, the cards.
-4. `tools/fight_limbs.py`: no arm through him (what `finale_limbs.py` is for the ending). `gen_boss_anims.py` turns them out of him by itself
-   (`unclip`, cached in `build/fight/limbs.json`); clips whose hands are on a prop are in `KEEP`.
+4. `python3.11 tools/fight_bodies.py [scene ...] [--all]` (a minute a scene, after the sources compile; never next to `fight_sim.sh`): every body, every tick,
+   as the game poses it -> `build/fight/<scene>_bodies.txt`. `limb` an arm in its own body, `touch` one in another, `set` standing inside the set, `floor`
+   over or in it, `slide` feet that skate, `pop` a hand, foot or head that jumps, `dead` nothing moves, `twin` both arms as one.
+
+### The harsh critic (2026-12-23, the user: "redo everything... clipping, incorrect positioning"; "harsh critiques")
+- `HarshRules` (test sources) on top of the engine's critic, failures not warnings: `harsh.back`, `profile` (past 55 degrees), `tight`, `again` (the last shot
+  over again: size, side and angle), `formula` (every shot the same move), `trace`, `air` (seconds with nothing said), `where`, `close`, `flat` (nobody nearer or
+  farther than him), and the engine's composition warnings. A shot that breaks one on purpose is tagged `break:<rule>` and shows as a note.
+- `client/BodyGuard`: the last word on arms in the game and in both critics: after the clip, the face and the hands' additions it turns an arm out of the
+  body it is in, the same frame. Only a *change of side* is slowed. It puts the shoulder to rest first (`before`): GeckoLib eases a channel no clip keys back from
+  the last value it saw, so corrections piled up on themselves.
+- `tools/fight_acting.py` (run by `gen_boss_anims.py`): arms thrown up lean out past his head, and `LATE` clips have one arm behind the other.
+- `Marks`: he walks by planted steps (`steps`, `walkOn`: never faster than his legs) or bounds (`bounds`); the stage is one block up (`STAGE`), and at the singer
+  and at Gordo's chair he stands on it.
+- A take never sees him from before its own start (`Reel.since`): a new mark on the cut does not drag the camera.
+- Both critics pass shots that still look wrong. Draw them and look: heads cropped, a face behind a hat, half the frame empty grass, the moon out of the top.
+- Subtitles over 84 characters turn in pages with the voice (`Subtitles`).
 
 What the pictures taught (2026-12-23, the user: "too close, only the side profiles, no cinematography"):
 - Not every shot a close-up (close 15-40% of a scene), never past 50 degrees off his face unless the shot is about something else. Open on where we are.

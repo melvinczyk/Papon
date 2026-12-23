@@ -159,7 +159,7 @@ public final class FightTakes {
         });
         SCENES.put("V_RAGE", (b, s) -> {
             b.take("boil", 0, 31, MEDIUM, move(0, 0, 31, HIM, view(2.1, -34, 14), view(1.62, -26, 15))).hand(0.03F).grade(BLOOD, 0.2F).vignette(0.6F, 0x3A0000).show("him");
-            b.take("bellow", 31, ON, FULL, move(31, 32, 46, HIM, view(2.9, -6, 15).fov(58), view(4.0, -12, 18).fov(62))).jolt(34, 0.6F, 5).show("him");
+            b.take("bellow", 31, ON, FULL, move(31, 32, 46, HIM, view(2.9, -32, 4).fov(58), view(3.8, -36, 3).fov(62))).jolt(34, 0.6F, 5).show("him");
         });
 
         // -------------------------------------------------------------- his entrance
@@ -305,7 +305,7 @@ public final class FightTakes {
                 return new Shot(pit(q, 15.4 - 1.4 * k, 1.8, 1.6), pit(q, 3.2, 0.7, 0).lerp(q.him().up(0.3), 0.6), 40, 0, false);
             }, t, 1.6F, 0.8F)).free().show("him");
             b.take("oh_no", ay - 9, ay + 22, CLOSE, ride(ay - 9, ay + 22, band, view(1.45, -34, -4).fov(62), view(1.24, -24, -3).fov(62))).tag("break:cont.direction").show("him");
-            b.take("dead_to_the_world", ay + 22, com.groid.papon.boss.Marks.WAIT_ON, MEDIUM, crane(ay + 22, ay + 56, q -> gordo(q, 2.4, 3.0, 5.0), q -> gordo(q, 2.2, 2.7, 4.3), q -> gordo(q, -0.5, 1.0, 0.8), q -> gordo(q, -0.5, 1.0, 0.8), 60, 58)).free().tag("break:harsh.profile").show("band:GUITARRON");
+            b.take("dead_to_the_world", ay + 22, com.groid.papon.boss.Marks.WAIT_ON, MEDIUM, crane(ay + 22, ay + 56, q -> gordo(q, 3.8, 3.0, 3.9), q -> gordo(q, 3.5, 2.7, 3.3), q -> gordo(q, -0.5, 1.0, 0.8), q -> gordo(q, -0.5, 1.0, 0.8), 60, 58)).free().tag("break:harsh.profile").show("band:GUITARRON");
             // the second wait: dressing, his foot, his smile, a sombrero, all of them
             float w = com.groid.papon.boss.Marks.WAIT_ON;
             b.take("dressing", w, w + 95, WIDE, crane(w, w + 84, q -> pit(q, 8.4, 5.0, 4.0), q -> pit(q, 7.6, 4.8, 1.4), q -> pit(q, 0, 1.4, 1.8), q -> pit(q, 0, 1.4, -0.4), 44, 42)).free().bokeh(0.3F).show("band");
