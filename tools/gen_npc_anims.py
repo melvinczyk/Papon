@@ -27,6 +27,7 @@ gen_celeb_anims.py, with poses solved on their models by pose_solver.py.
   vendor_wave 2.5 s = GREETING (beaten and friendly: the welcome back)
 """
 import json
+import math
 import os
 
 from gen_anims import guard_brows, EPS, Anim
@@ -726,16 +727,365 @@ def v_wave():
     return a
 
 
+# ---- the finale, Act I (docs/FINALE.md, finale/OfrendaScene): the Papons who mourn him (his ghost: tools/gen_finale_anims.py)
+
+SAD_R = [0, 0, -16]           # brows with their inner ends up
+SAD_L = [0, 0, 16]
+
+
+def sad_brows(a, length, lift=1.0):
+    for brow, ang in (('brow_r', SAD_R), ('brow_l', SAD_L)):
+        a.pos(brow, [(0, [0, 0.6 * lift, 0]), (length, [0, 0.6 * lift, 0])], 'lin')
+        a.rot(brow, [(0, ang), (length, ang)], 'lin')
+
+
+def m_idle():
+    """4.0 s loop. A mourner: head bowed, hands together in front."""
+    a = P('mourn_idle', 4.0, True)
+    a.rot('torso', [(0, [16, 0, 0]), (2.0, [19, 0, 0]), (4.0, [16, 0, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (2.0, [1.02, 1.03, 1.02]), (4.0, [1, 1, 1])])
+    a.rot('arm_r', [(0, [-30, -34, 0]), (2.0, [-32, -34, 0]), (4.0, [-30, -34, 0])])
+    a.rot('arm_l', [(0, [-30, 34, 0]), (2.0, [-32, 34, 0]), (4.0, [-30, 34, 0])])
+    sad_brows(a, 4.0)
+    return a
+
+
+def m_sob():
+    """1.6 s loop. Crying into both hands, the shoulders heaving."""
+    a = P('mourn_sob', 1.6, True)
+    a.rot('torso', [(0, [26, 0, 0]), (0.3, [30, 0, 0]), (0.5, [24, 0, 0]), (0.8, [30, 0, 0]), (1.6, [26, 0, 0])])
+    a.rot('arm_r', [(0, [-118, -40, 0]), (0.3, [-122, -40, 0]), (0.8, [-116, -40, 0]), (1.6, [-118, -40, 0])])
+    a.rot('arm_l', [(0, [-118, 40, 0]), (0.3, [-122, 40, 0]), (0.8, [-116, 40, 0]), (1.6, [-118, 40, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (0.15, [1.05, 0.95, 1.05]), (0.3, [1, 1, 1]), (0.45, [1.05, 0.95, 1.05]), (0.7, [1, 1, 1]),
+                     (1.6, [1, 1, 1])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.15, [0, 0.4, 0]), (0.3, [0, 0, 0]), (0.45, [0, 0.4, 0]), (0.7, [0, 0, 0]), (1.6, [0, 0, 0])], 'lin')
+    sad_brows(a, 1.6, 1.4)
+    a.vis('tears', True, [])
+    return a
+
+
+def m_hug():
+    """2.0 s loop. The little one crying into the big one's middle, arms round it."""
+    a = m_sob()
+    a.name = 'mourn_hug'
+    a.length = 2.0
+    a.rot('arm_r', [(0, [-80, -46, 0]), (1.0, [-84, -46, 0]), (2.0, [-80, -46, 0])])
+    a.rot('arm_l', [(0, [-80, 46, 0]), (1.0, [-84, 46, 0]), (2.0, [-80, 46, 0])])
+    return a
+
+
+def m_comfort():
+    """2.0 s loop. The big one patting the little one's back, head bowed over it."""
+    a = P('mourn_comfort', 2.0, True)
+    a.rot('torso', [(0, [22, 0, 0]), (2.0, [22, 0, 0])])
+    a.rot('arm_r', [(0, [-56, -40, 0]), (0.25, [-66, -40, 0]), (0.5, [-56, -40, 0]), (0.75, [-66, -40, 0]), (1.0, [-56, -40, 0]),
+                    (2.0, [-56, -40, 0])], 'lin')
+    a.rot('arm_l', [(0, [-50, 40, 0]), (2.0, [-50, 40, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (1.0, [1.02, 1.02, 1.02]), (2.0, [1, 1, 1])])
+    sad_brows(a, 2.0)
+    return a
+
+
+def m_place():
+    """3.0 s, held. Kneels at the altar and sets something down on the step (a plate of tacos: the taco shows till 1.5 s),
+    a moment with head bowed, then back up."""
+    a = P('mourn_place', 3.0, 'hold')
+    a.rot('torso', [(0, [10, 0, 0]), (0.8, [44, 0, 0], 'easeInOutSine'), (2.0, [44, 0, 0]), (2.7, [18, 0, 0], 'easeInOutSine'),
+                    (3.0, [16, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.8, [0, -2.5, 0], 'easeInOutSine'), (2.0, [0, -2.5, 0]), (2.7, [0, 0, 0], 'easeInOutSine'),
+                   (3.0, [0, 0, 0])], 'lin')
+    for leg, x in (('leg_r', -60), ('leg_l', 30)):
+        a.rot(leg, [(0, [0, 0, 0]), (0.8, [x, 0, 0], 'easeInOutSine'), (2.0, [x, 0, 0]), (2.7, [0, 0, 0], 'easeInOutSine'), (3.0, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, P_HOLD), (0.8, [-80, -6, 0], 'easeInOutSine'), (1.5, [-80, -6, 0]), (2.2, [-30, -34, 0], 'easeInOutSine'),
+                    (3.0, [-30, -34, 0])], 'lin')
+    a.rot('arm_l', [(0, [-20, 0, -4]), (0.8, [-60, 6, 0], 'easeInOutSine'), (1.5, [-60, 6, 0]), (2.2, [-30, 34, 0], 'easeInOutSine'),
+                    (3.0, [-30, 34, 0])], 'lin')
+    a.vis('taco', True, [(1.5, False)])
+    sad_brows(a, 3.0)
+    return a
+
+
+def m_walk():
+    """1.2 s loop. Walking home slowly, head down."""
+    a = P('mourn_walk', 1.2, True)
+    a.rot('leg_r', [(0, [16, 0, 0]), (0.6, [-16, 0, 0]), (1.2, [16, 0, 0])])
+    a.rot('leg_l', [(0, [-16, 0, 0]), (0.6, [16, 0, 0]), (1.2, [-16, 0, 0])])
+    a.rot('arm_r', [(0, [-8, 0, 2]), (0.6, [8, 0, 2]), (1.2, [-8, 0, 2])])
+    a.rot('arm_l', [(0, [8, 0, -2]), (0.6, [-8, 0, -2]), (1.2, [8, 0, -2])])
+    a.rot('torso', [(0, [18, 2, 0]), (0.6, [18, -2, 0]), (1.2, [18, 2, 0])])
+    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0.6, 0]), (0.6, [0, 0, 0]), (0.9, [0, 0.6, 0]), (1.2, [0, 0, 0])])
+    sad_brows(a, 1.2)
+    return a
+
+
+# ---- the comedy (2026-12-17): they grieve at the top of their lungs, follow the ticket down, jump out of their skins when he comes
+# out of his photo, one faints (twice), the rest run screaming. Timings in step with finale/Ofrenda + OfrendaBlocking (the faint's
+# fall 0.4-1.0 s = OfrendaBlocking.down; mourn_track's sway and tilt = the ticket's fall from Ofrenda.TRACK).
+
+KNEEL_Y = -3.5                # on its knees: the root down, the legs folded back under it
+UP_R, UP_L = [-14, 0, 138], [-14, 0, -138]     # a V out to the sides (straight up, they hide in the potato)
+
+
+def shake(t0, t1, step, base, amp, axis=2):
+    """Keys trembling round `base` by +-amp on one axis every `step`."""
+    keys, t, i = [], t0, 0
+    while t <= t1 + 1e-6:
+        v = list(base)
+        v[axis] += amp if i % 2 == 0 else -amp
+        keys.append((round(t, 3), v))
+        t += step
+        i += 1
+    return keys
+
+
+def kneel(a, length):
+    a.pos('root', [(0, [0, KNEEL_Y, 0]), (length, [0, KNEEL_Y, 0])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [88, 0, 0]), (length, [88, 0, 0])], 'lin')
+
+
+def m_wail():
+    """2.0 s loop. On its knees, arms flung up at the sky, face up, shaking with every howl."""
+    a = P('mourn_wail', 2.0, True)
+    kneel(a, 2.0)
+    a.rot('torso', shake(0, 2.0, 0.1, [-16, 0, 0], 3), 'lin')
+    a.rot('arm_r', shake(0, 2.0, 0.1, UP_R, 6), 'lin')
+    a.rot('arm_l', shake(0, 2.0, 0.1, UP_L, 6), 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.5, [1.04, 1.07, 1.04], 'easeOutQuad'), (1.0, [1, 0.98, 1]), (1.5, [1.04, 1.07, 1.04], 'easeOutQuad'),
+                     (2.0, [1, 1, 1])], 'lin')
+    sad_brows(a, 2.0, 1.8)
+    a.vis('tears', True, [])
+    return a
+
+
+def m_bawl():
+    """2.0 s loop. Still on its knees, the small one in its arms, its head thrown back, bawling louder."""
+    a = P('mourn_bawl', 2.0, True)
+    kneel(a, 2.0)
+    a.rot('torso', shake(0, 2.0, 0.125, [-34, 0, 0], 4, 0), 'lin')
+    a.rot('arm_r', [(0, [-72, -42, 0]), (0.5, [-78, -46, 0]), (1.0, [-72, -42, 0]), (1.5, [-78, -46, 0]), (2.0, [-72, -42, 0])])
+    a.rot('arm_l', [(0, [-72, 42, 0]), (0.5, [-78, 46, 0]), (1.0, [-72, 42, 0]), (1.5, [-78, 46, 0]), (2.0, [-72, 42, 0])])
+    a.scale('body', [(0, [1, 1, 1]), (0.25, [1.06, 1.08, 1.06]), (0.5, [1, 1, 1]), (0.75, [1.06, 1.08, 1.06]), (1.0, [1, 1, 1]), (2.0, [1, 1, 1])], 'lin')
+    sad_brows(a, 2.0, 2.0)
+    a.vis('tears', True, [])
+    return a
+
+
+def m_flagsob():
+    """1.6 s loop. Sobbing into its left hand, the little flag in its right waving limply, out of time."""
+    a = m_sob()
+    a.name = 'mourn_flagsob'
+    a.rot('arm_r', [(0, [-52, -10, 8]), (0.4, [-48, -10, 26]), (0.8, [-52, -10, 8]), (1.2, [-48, -10, 22]), (1.6, [-52, -10, 8])])
+    return a
+
+
+def m_blow():
+    """2.0 s, held. The hanky up to its face, a deep breath in, and an almighty HONK (0.8 s) that throws its head back."""
+    a = P('mourn_blow', 2.0, 'hold')
+    a.rot('arm_r', [(0, [-118, -40, 0]), (0.3, [-112, -30, 0]), (0.8, [-112, -30, 0]), (0.85, [-100, -30, 0]), (1.4, [-112, -30, 0]),
+                    (2.0, [-118, -40, 0])], 'lin')
+    a.rot('arm_l', [(0, [-118, 40, 0]), (0.3, [-108, 30, 0]), (1.4, [-108, 30, 0]), (2.0, [-118, 40, 0])], 'lin')
+    a.rot('torso', [(0, [26, 0, 0]), (0.7, [10, 0, 0], 'easeInQuad'), (0.8, [-22, 0, 0], 'easeOutBack'), (1.1, [-16, 0, 0]),
+                    (1.5, [24, 0, 0], 'easeInOutSine'), (2.0, [26, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.7, [1.06, 1.1, 1.06], 'easeInQuad'), (0.8, [1.16, 0.84, 1.16], 'easeOutBack'),
+                     (1.0, [0.96, 1.05, 0.96]), (1.3, [1, 1, 1]), (2.0, [1, 1, 1])], 'lin')
+    for brow, ang in (('brow_r', SAD_R), ('brow_l', SAD_L)):
+        a.pos(brow, [(0, [0, 0.8, 0]), (0.8, [0, 2.4, 0], 'easeOutBack'), (1.4, [0, 1.0, 0]), (2.0, [0, 0.8, 0])], 'lin')
+        a.rot(brow, [(0, ang), (2.0, ang)], 'lin')
+    return a
+
+
+def m_drape():
+    """1.0 s loop. Thrown across the altar's step, face down, both fists pounding it, legs kicking."""
+    a = P('mourn_drape', 1.0, True)
+    a.rot('torso', [(0, [78, 0, 0]), (0.25, [74, 0, 4]), (0.5, [78, 0, 0]), (0.75, [74, 0, -4]), (1.0, [78, 0, 0])])
+    a.pos('root', [(0, [0, -1.0, 0]), (1.0, [0, -1.0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-150, -8, 0]), (0.25, [-118, -8, 0]), (0.5, [-150, -8, 0]), (1.0, [-150, -8, 0])], 'lin')
+    a.rot('arm_l', [(0, [-150, 8, 0]), (0.5, [-150, 8, 0]), (0.75, [-118, 8, 0]), (1.0, [-150, 8, 0])], 'lin')
+    a.rot('leg_r', [(0, [-10, 0, 0]), (0.25, [30, 0, 0]), (0.5, [-10, 0, 0]), (1.0, [-10, 0, 0])], 'lin')
+    a.rot('leg_l', [(0, [-10, 0, 0]), (0.5, [-10, 0, 0]), (0.75, [30, 0, 0]), (1.0, [-10, 0, 0])], 'lin')
+    sad_brows(a, 1.0, 1.8)
+    a.vis('tears', True, [])
+    return a
+
+
+def m_notice():
+    """0.6 s, held. It stops dead mid-howl and snaps upright, staring straight up (on its feet again)."""
+    a = P('mourn_notice', 0.6, 'hold')
+    a.rot('torso', [(0, [10, 0, 0]), (0.12, [-38, 0, 0], 'easeOutBack'), (0.6, [-34, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 10]), (0.12, [0, 0, 6], 'easeOutQuad'), (0.6, [0, 0, 4])], 'lin')
+    a.rot('arm_l', [(0, [-30, 0, -10]), (0.12, [0, 0, -6], 'easeOutQuad'), (0.6, [0, 0, -4])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.12, [0.92, 1.1, 0.92], 'easeOutBack'), (0.6, [0.97, 1.04, 0.97])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0.6, 0]), (0.12, [0, 2.2, 0], 'easeOutBack'), (0.6, [0, 1.8, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.6, [0, 0, 0])], 'lin')
+    return a
+
+
+TICKET_FALL, TRACK, TICKET_LAND = 480, 520, 570     # finale/Ofrenda: keep in step
+
+
+def m_track():
+    """2.5 s, held. All five follow the ticket down together, their whole bodies swaying with it as it rocks like a leaf."""
+    a = P('mourn_track', (TICKET_LAND - TRACK) / 20, 'hold')
+    length = (TICKET_LAND - TRACK) / 20
+    tilt, sway = [], []
+    n = 20
+    for i in range(n + 1):
+        s_ = length * i / n
+        k = (TRACK - TICKET_FALL + 20 * s_) / (TICKET_LAND - TICKET_FALL)
+        down = 1 - (1 - k) ** 2 * (1 - 0.25 * k)
+        y = 71.6 + (65.125 - 71.6) * down - 65.0
+        d = 0.6 + 2.0 * min(1, max(0, (k - 0.15) / 0.85))
+        tilt.append((round(s_, 3), [round(-math.degrees(math.atan2(y, d)) * 0.55 + 4, 1), round(math.sin(k * math.pi * 3.5) * (1 - k) * 14, 1), 0]))
+    a.rot('torso', tilt, 'lin')
+    a.rot('arm_r', [(0, [0, 0, 4]), (length, [-10, 0, 8])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -4]), (length, [-10, 0, -8])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 1.8, 0]), (length, [0, 1.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (length, [0, 0, 0])], 'lin')
+    return a
+
+
+def m_lean():
+    """0.8 s, held. The photo glows: they lean in, closer, closer, necks out."""
+    a = P('mourn_lean', 0.8, 'hold')
+    a.rot('torso', [(0, [10, 0, 0]), (0.8, [30, 0, 0], 'easeOutQuad')], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (0.8, [0.94, 1.1, 0.94], 'easeOutQuad')], 'lin')
+    a.rot('arm_r', [(0, [-10, 0, 8]), (0.8, [24, 0, 10])], 'lin')
+    a.rot('arm_l', [(0, [-10, 0, -8]), (0.8, [24, 0, -10])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.8, [0, 0, -1.5])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 1.6, 0]), (0.8, [0, 1.2, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.8, [0, 0, 0])], 'lin')
+    return a
+
+
+def m_shock():
+    """0.6 s, held. Out of its skin: a hop back (the blocking carries it 0.3 s), arms flung up, stretched tall, brows off its head."""
+    a = P('mourn_shock', 0.6, 'hold')
+    a.pos('root', [(0, [0, 0, 0]), (0.12, [0, 5, 0], 'easeOutQuad'), (0.3, [0, 0, 0], 'easeInQuad'), (0.6, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [24, 0, 10]), (0.1, [-10, 0, 132], 'easeOutBack'), (0.6, [-12, 0, 126])], 'lin')
+    a.rot('arm_l', [(0, [24, 0, -10]), (0.1, [-10, 0, -132], 'easeOutBack'), (0.6, [-12, 0, -126])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, 0]), (0.12, [-30, 0, 12]), (0.3, [0, 0, 0]), (0.6, [0, 0, 0])], 'lin')
+    a.rot('leg_l', [(0, [0, 0, 0]), (0.12, [30, 0, -12]), (0.3, [0, 0, 0]), (0.6, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [30, 0, 0]), (0.1, [-20, 0, 0], 'easeOutBack'), (0.6, [-12, 0, 0])], 'lin')
+    a.scale('body', [(0, [0.94, 1.1, 0.94]), (0.1, [0.82, 1.28, 0.82], 'easeOutBack'), (0.3, [1.1, 0.9, 1.1]), (0.6, [0.95, 1.08, 0.95])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 1.2, 0]), (0.1, [0, 3.0, 0], 'easeOutBack'), (0.6, [0, 2.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.6, [0, 0, 0])], 'lin')
+    return a
+
+
+def m_tremble():
+    """0.3 s loop. Frozen, arms still up, shaking like a leaf."""
+    a = P('mourn_tremble', 0.3, True)
+    a.rot('arm_r', shake(0, 0.3, 0.05, [-12, 0, 126], 4), 'lin')
+    a.rot('arm_l', shake(0, 0.3, 0.05, [-12, 0, -126], 4), 'lin')
+    a.rot('torso', [(0, [-12, 0, 0]), (0.3, [-12, 0, 0])], 'lin')
+    a.pos('root', shake(0, 0.3, 0.05, [0, 0, 0], 0.3, 0), 'lin')
+    a.scale('body', [(0, [0.95, 1.08, 0.95]), (0.15, [0.97, 1.06, 0.97]), (0.3, [0.95, 1.08, 0.95])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 2.6, 0]), (0.3, [0, 2.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.3, [0, 0, 0])], 'lin')
+    return a
+
+
+def m_cower():
+    """0.4 s loop. The small one crouched behind the big one, chewing its hanky, shaking."""
+    a = P('mourn_cower', 0.4, True)
+    a.pos('root', shake(0, 0.4, 0.05, [0, -2.0, 0], 0.3, 0), 'lin')
+    for leg, z in (('leg_r', 10), ('leg_l', -10)):
+        a.rot(leg, [(0, [-50, 0, z]), (0.4, [-50, 0, z])], 'lin')
+    a.rot('torso', [(0, [26, 0, 0]), (0.4, [26, 0, 0])], 'lin')
+    a.rot('arm_r', shake(0, 0.4, 0.05, [-128, -36, 0], 5, 0), 'lin')
+    a.rot('arm_l', shake(0, 0.4, 0.05, [-128, 36, 0], 5, 0), 'lin')
+    sad_brows(a, 0.4, 3.0)
+    return a
+
+
+def m_faint():
+    """1.4 s, held. A wobble, the eyes roll, and it goes over backward stiff as a board (lands at 1.0 s), arms out, a bounce."""
+    a = P('mourn_faint', 1.4, 'hold')
+    a.rot('root', [(0, [0, 0, 0]), (0.15, [0, 0, 6]), (0.3, [0, 0, -5]), (0.4, [2, 0, 0]), (1.0, [-90, 0, 0], 'easeInQuad'),
+                   (1.1, [-82, 0, 0], 'easeOutQuad'), (1.22, [-90, 0, 0], 'easeInQuad'), (1.4, [-90, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-12, 0, 126]), (0.35, [-20, 0, 20], 'easeInOutSine'), (0.7, [-10, 0, 80]), (1.4, [-10, 0, 84])], 'lin')
+    a.rot('arm_l', [(0, [-12, 0, -126]), (0.35, [-20, 0, -20], 'easeInOutSine'), (0.7, [-10, 0, -80]), (1.4, [-10, 0, -84])], 'lin')
+    a.rot('torso', [(0, [-12, 0, 0]), (0.4, [0, 0, 0]), (1.4, [0, 0, 0])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [0, 0, 0]), (1.4, [0, 0, 0])], 'lin')
+    for brow, z in (('brow_r', 20), ('brow_l', -20)):
+        a.pos(brow, [(0, [0, 2.6, 0]), (0.35, [0, -0.6, 0]), (1.4, [0, -0.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.35, [0, 0, z]), (1.4, [0, 0, z])], 'lin')
+    return a
+
+
+def m_wake():
+    """3.4 s, held. Flat out; sits up (0.4-1.2 s) rubbing its head, turns to the road, sees the van go by with HIM in it, arms up
+    (2.0 s), and over it goes again (2.6-2.9 s)."""
+    a = P('mourn_wake', 3.4, 'hold')
+    a.rot('root', [(0, [-90, 0, 0]), (0.4, [-90, 0, 0]), (1.2, [0, 0, 0], 'easeInOutSine'), (1.6, [0, 0, 0]), (1.9, [0, -110, 0], 'easeInOutSine'),
+                   (2.6, [0, -110, 0]), (2.9, [-90, 0, 0], 'easeInQuad'), (3.0, [-84, 0, 0]), (3.12, [-90, 0, 0]), (3.4, [-90, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, 0, 0]), (1.2, [0, -4, 0], 'easeInOutSine'), (2.6, [0, -4, 0]), (2.9, [0, 0, 0]), (3.4, [0, 0, 0])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [0, 0, 0]), (0.4, [0, 0, 0]), (1.2, [-88, 0, 0], 'easeInOutSine'), (2.6, [-88, 0, 0]), (2.9, [0, 0, 0]), (3.4, [0, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-10, 0, 84]), (0.4, [-10, 0, 84]), (1.2, [-150, -30, 0], 'easeInOutSine')] + shake(1.25, 1.55, 0.1, [-150, -30, 0], 10, 1)
+          + [(1.8, [-10, 0, 10]), (2.0, [-10, 0, 132], 'easeOutBack'), (2.6, [-12, 0, 126]), (2.9, [-10, 0, 84]), (3.4, [-10, 0, 84])], 'lin')
+    a.rot('arm_l', [(0, [-10, 0, -84]), (0.4, [-10, 0, -84]), (1.2, [-20, 0, -10], 'easeInOutSine'), (1.8, [-20, 0, -10]),
+                    (2.0, [-10, 0, -132], 'easeOutBack'), (2.6, [-12, 0, -126]), (2.9, [-10, 0, -84]), (3.4, [-10, 0, -84])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.95, [1, 1, 1]), (2.0, [0.84, 1.24, 0.84], 'easeOutBack'), (2.4, [0.95, 1.08, 0.95]), (3.4, [1, 1, 1])], 'lin')
+    for brow, z in (('brow_r', 20), ('brow_l', -20)):
+        a.pos(brow, [(0, [0, -0.6, 0]), (1.0, [0, 0.4, 0]), (1.95, [0, 0.4, 0]), (2.0, [0, 3.0, 0], 'easeOutBack'), (2.7, [0, 2.6, 0]),
+                     (2.9, [0, -0.6, 0]), (3.4, [0, -0.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, z]), (1.0, [0, 0, 0]), (2.8, [0, 0, 0]), (2.9, [0, 0, z]), (3.4, [0, 0, z])], 'lin')
+    return a
+
+
+def m_flee():
+    """0.4 s loop. Running for its life: legs going, arms flailing over its head, wobbling."""
+    a = P('mourn_flee', 0.4, True)
+    a.rot('leg_r', [(0, [50, 0, 0]), (0.2, [-50, 0, 0]), (0.4, [50, 0, 0])])
+    a.rot('leg_l', [(0, [-50, 0, 0]), (0.2, [50, 0, 0]), (0.4, [-50, 0, 0])])
+    a.rot('arm_r', [(0, [-30, 0, 150]), (0.1, [30, 0, 96]), (0.2, [-30, 0, 150]), (0.3, [30, 0, 96]), (0.4, [-30, 0, 150])])
+    a.rot('arm_l', [(0, [30, 0, -96]), (0.1, [-30, 0, -150]), (0.2, [30, 0, -96]), (0.3, [-30, 0, -150]), (0.4, [30, 0, -96])])
+    a.rot('torso', [(0, [-8, 10, 0]), (0.2, [-8, -10, 0]), (0.4, [-8, 10, 0])])
+    a.pos('root', [(0, [0, 0, 0]), (0.1, [0, 1.4, 0]), (0.2, [0, 0, 0]), (0.3, [0, 1.4, 0]), (0.4, [0, 0, 0])])
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 2.6, 0]), (0.4, [0, 2.6, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (0.4, [0, 0, 0])], 'lin')
+    return a
+
+
+FINALE = [m_idle, m_sob, m_hug, m_comfort, m_place, m_walk, m_wail, m_bawl, m_flagsob, m_blow, m_drape, m_notice, m_track, m_lean,
+          m_shock, m_tremble, m_cower, m_faint, m_wake, m_flee]
+
+
 PAPON = [p_walk, p_walk_taco, p_hold_taco, p_idle, p_order, p_receive, p_react,
          v_idle, v_take_order, v_cook, v_serve, v_inspect, v_fraud, v_furious,
-         v_exposed, v_unmask, v_realize, v_rage, v_wave]
+         v_exposed, v_unmask, v_realize, v_rage, v_wave] + FINALE
+
+
+# every bone a mourner clip moves, at rest: the five mourners share one baked model, and GeckoLib leaves an unkeyed bone as the last
+# actor drawn left it (a faint would lay every other mourner down)
+MOURN_REST = {'root': {'rotation': [0, 0, 0], 'position': [0, 0, 0]}, 'torso': {'rotation': [0, 0, 0]}, 'body': {'scale': [1, 1, 1]},
+              'arm_r': {'rotation': [0, 0, 0]}, 'arm_l': {'rotation': [0, 0, 0]}, 'leg_r': {'rotation': [0, 0, 0]},
+              'leg_l': {'rotation': [0, 0, 0]}, 'brow_r': {'rotation': [0, 0, 0], 'position': [0, 0, 0]},
+              'brow_l': {'rotation': [0, 0, 0], 'position': [0, 0, 0]}}
+
+
+def rest_mourner(compiled):
+    for bone, chans in MOURN_REST.items():
+        for ch, v in chans.items():
+            compiled['bones'].setdefault(bone, {}).setdefault(ch, {'0.0': {'vector': v}})
+    return compiled
 
 
 def write(name, fns, prefix):
     data = {'format_version': '1.8.0', 'animations': {}}
     for fn in fns:
         a = fn()
-        data['animations'][prefix + a.name] = guard_brows(a.compile())
+        c = guard_brows(a.compile())
+        data['animations'][prefix + a.name] = rest_mourner(c) if a.name.startswith('mourn_') else c
     path = os.path.join(OUT_DIR, name + '.animation.json')
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(path, 'w', newline='\n') as f:

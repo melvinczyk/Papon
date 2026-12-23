@@ -4,7 +4,7 @@
 Writes Ogg Vorbis files under src/main/resources/assets/papon/sounds/:
   caravan/idle.ogg        V6 at 720 rpm, a seamless 2 s loop (pitched up with speed by CaravanSounds)
   caravan/drive.ogg       V6 at 2400 rpm under load, road and wind noise, seamless loop
-  caravan/start.ogg       starter motor cranking, the engine catching, a rev, settling to idle
+  caravan/start.ogg       (written by gen_van_start.py: a worn engine that barely starts)
   caravan/rev.ogg         a blip of the throttle to 4500 rpm and back (the boss's wind-up)
   caravan/horn.ogg        a dual-tone car horn
   caravan/screech.ogg     tyre squeal
@@ -189,7 +189,7 @@ def caravan_sounds():
 
     eng = rpm_sweep(rpm_c, total, load_c)
     eng[:nc] *= np.linspace(0, 1, nc) ** 6
-    save('caravan/start.ogg', fade(crank * 0.8 + eng * 0.9, 0.005, 0.25))
+    # (caravan/start.ogg is tools/gen_van_start.py's since 2026-12-18: this one sounded like a healthy car)
 
     def rpm_r(tt):
         up = 760 + 3800 * np.clip((tt - 0.15) / 0.45, 0, 1) ** 0.6

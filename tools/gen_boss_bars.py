@@ -1,544 +1,706 @@
 #!/usr/bin/env python3
-"""The boss bars of phases two, three and four (client/BossBarRenderer; phase one keeps gen_ui.py's taco shell).
+"""The four boss bars (client/BossBarRenderer): textures/gui/bar_p1.png to bar_p4.png.
 
-(2026-10-06, the user: "each phase needs its own distinct, creative, tasteful health-bar artwork... not the same bar recoloured
-four times"; two: still the charismatic potato boss; three: the potato god, imposing, divine, ancient; four: the Final Guardian,
-Dia de los Muertos, sugar skulls, the most serious bar of the fight, never tacky.)
+(2026-12-22, the user: "redo each boss bar for each phase a lot better using your codixel skill") Pixel art, one texel to a GUI
+pixel, every pixel placed; his face on each is his own (the front of his head in that phase's skin, `portrait`), so the bar shows
+the man you are fighting. Each sheet is 288x256:
+  frame      0,0    288x40   the bar; its channel (the fill's place) at 40,19 204x10
+  fill       0,40   288x10   four frames, one under the other, tiling every 32 px (scrolled sideways by code)
+  medallion  0,80   48x48    centred on (20, 24) of the frame
+  overlay    48,80  48x48    a light over it, faded in and out by code
+  sprites    96,80           what rides the fill's tip, and each bar's own small things (SPRITES below)
+  rays       0,128  52x52    three only: the sun's rays, eight frames of one step round
 
-Each sheet is 512x256 texels drawn at two texels to a GUI pixel (BossBarRenderer draws it at half scale), painted at four times
-that and filtered down. GUI-pixel layout of every sheet:
-  frame       0,0    256x40   the bar's body; its channel (where the fill goes) at 40,19 204x10, dark
-  fill        0,40   256x10   the fill, tiling every 32 GUI px (scrolled sideways)
-  medallion   0,52   48x48    on the bar's left end, centred on (20, 24) of the frame
-  overlay     48,52  48x48    drawn over the medallion by code: three, the sun's rays (turned slowly); four, a soft glow
-  sprites     96,52  16x16 each: two, a sparkle; four, a candle flame (two frames) and a marigold petal
+  p1  El Calvo: a taco the length of the bar, lettuce, tomato and cheese spilling over; salsa for the fill, a tortilla chip
+      scooping at its edge; his face on a talavera plate; a toothpick flag and a lime at the end
+  p2  El Papa Horneado: a baked potato split along its length in torn foil, papel picado strung over it; melted butter; his baked
+      face in a sunburst of fries; the shaker that salted him at the end
+  p3  Para Siempre: gold and crimson enamel, a step fret, rubies, a golden wing swept off the end; divine fire; the god on a sun
+      stone, its rays turning
+  p4  The Final Guardian: obsidian and old bone, a garland of cempasuchil, candles; skulls in the dark of the channel; marigold
+      fire over rose and violet with the dead's light at its edge; his calavera in his penacho, marigolds under it
 
-  bar_p2  El Papa Horneado: a baked potato skin bezel, papel picado strung over it in fiesta colours, a salt shaker at
-          the end (the shaker that baked him); melted butter for the fill, salt glinting in it; his baked face in a crown
-          of fries on the medallion
-  bar_p3  Para Siempre: a blade of polished gold with a step-fret engraved along it and a crimson enamel channel, golden
-          rays rising off it toward a sun disc, a feathered tip; divine fire for the fill, a white-hot core; the medallion
-          a sun stone round the golden god
-  bar_p4  The Final Guardian: obsidian and bone, stepped corners, a xicalcoliuhqui fret carved in bone along its foot,
-          cempasuchil on its brow, a candle at its end; the fill marigold fire over magenta; the medallion his sugar skull
-          (the user's, tools/src/sugar_skull.webp) on a ring of marigold petals
-
-  python tools/gen_boss_bars.py
+  python3.11 tools/gen_boss_bars.py [--out <dir>]
 """
+import json
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import calavera as cal
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'src/main/resources/assets/papon/textures/gui')
-SS = 8          # painted at 8 px to a GUI px, saved at 2
-W, H = 256, 128
+ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
+CH = (40, 19, 204, 10)          # the channel: x, y, w, h
+PERIOD = 32                     # the fill tiles at this
 
-rng = np.random.default_rng(2026)
+SHELL = [(104, 50, 30), (158, 86, 34), (204, 132, 44), (234, 176, 72), (250, 214, 122), (255, 238, 172)]
+LETTUCE = [(28, 74, 50), (48, 118, 48), (96, 168, 54), (160, 210, 84)]
+TOMATO = [(118, 18, 38), (190, 34, 36), (228, 78, 50), (250, 142, 100)]
+CHEESE = [(196, 104, 24), (244, 164, 40), (255, 212, 88)]
+CREMA = [(196, 176, 156), (240, 228, 206), (255, 250, 236)]
+SKIN = [(58, 30, 30), (94, 52, 34), (136, 82, 42), (176, 114, 54), (212, 152, 78)]
+FLESH = [(214, 168, 96), (246, 218, 146), (255, 244, 200)]
+FOIL = [(58, 66, 92), (98, 110, 136), (148, 162, 180), (200, 210, 216), (246, 248, 242)]
+FRY = [(150, 78, 24), (214, 142, 36), (246, 196, 72), (255, 232, 134)]
+GOLD = [(82, 34, 26), (140, 72, 24), (196, 124, 28), (236, 176, 48), (252, 218, 100), (255, 246, 186)]
+ENAMEL = [(56, 6, 26), (104, 10, 34), (164, 22, 42), (216, 48, 50)]
+OBS = [(12, 9, 20), (24, 18, 38), (42, 32, 64), (70, 54, 104), (112, 92, 156)]
+BONE = cal.BONE
+WAX = [(150, 120, 104), (208, 186, 156), (240, 226, 196), (255, 248, 226)]
+FLAME = [(214, 70, 24), (250, 146, 30), (255, 214, 88), (255, 250, 214)]
+SOUL = [(18, 86, 116), (34, 168, 180), (110, 232, 214), (222, 255, 244)]
+FIESTA = [((236, 46, 140), (166, 22, 108)), ((255, 160, 36), (204, 96, 24)), ((40, 176, 180), (24, 112, 140)), ((250, 214, 72), (206, 150, 34)),
+          ((66, 168, 74), (30, 110, 68)), ((140, 66, 190), (88, 34, 136))]
 
 
-class Canvas:
-    def __init__(self):
-        self.h, self.w = H * SS, W * SS
-        self.rgb = np.zeros((self.h, self.w, 3))
-        self.a = np.zeros((self.h, self.w))
-        ys, xs = np.mgrid[0:self.h, 0:self.w]
-        self.x = (xs + 0.5) / SS            # GUI px
-        self.y = (ys + 0.5) / SS
+# ------------------------------------------------------------------ pixels
 
-    def paint(self, mask, colour, alpha=1.0):
-        """Over-composite colour (an rgb array or tuple) where mask (0..1) says."""
-        m = np.clip(mask, 0, 1) * alpha
-        c = np.asarray(colour, float)
-        if c.ndim == 1:
-            c = c[None, None, :] / 255.0
-        else:
-            c = c / 255.0
-        self.rgb = self.rgb * (1 - m[..., None]) + c * m[..., None] * np.ones_like(self.rgb)
-        self.a = self.a + m * (1 - self.a)
+class Sheet:
+    def __init__(self, w=288, h=256):
+        self.a = np.zeros((h, w, 4), np.uint8)
 
-    def cut(self, mask):
-        m = np.clip(mask, 0, 1)
-        self.a *= 1 - m
+    def px(self, x, y, c, over=True):
+        x, y = int(x), int(y)
+        if 0 <= y < self.a.shape[0] and 0 <= x < self.a.shape[1] and c is not None and (over or not self.a[y, x, 3]):
+            self.a[y, x] = (*c[:3], c[3] if len(c) > 3 else 255)
 
-    def save(self, name):
-        img = np.dstack([self.rgb * 255, self.a * 255]).clip(0, 255).astype(np.uint8)
-        im = Image.fromarray(img, 'RGBA')
-        # premultiply for a clean filter down, then back
-        arr = np.asarray(im, float)
-        arr[..., :3] *= arr[..., 3:4] / 255
-        small = Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA').resize((W * 2, H * 2), Image.LANCZOS)
-        s = np.asarray(small, float)
-        a = s[..., 3:4]
-        s[..., :3] = np.where(a > 0, s[..., :3] * 255 / np.maximum(a, 1), 0)
-        out = Image.fromarray(s.clip(0, 255).astype(np.uint8), 'RGBA')
-        path = os.path.join(OUT, name)
-        out.save(path)
+    def rect(self, x, y, w, h, c):
+        for j in range(h):
+            for i in range(w):
+                self.px(x + i, y + j, c)
+
+    def art(self, x, y, rows, pal):
+        for j, r in enumerate(rows):
+            for i, k in enumerate(r):
+                if k in pal: self.px(x + i, y + j, pal[k])
+
+    def paste(self, x, y, im):
+        for j in range(im.shape[0]):
+            for i in range(im.shape[1]):
+                if im[j, i, 3]: self.px(x + i, y + j, im[j, i])
+
+    def outline(self, x0, y0, w, h, c, diag=False):
+        """A one-pixel line round everything painted inside this rectangle."""
+        m = self.a[y0:y0 + h, x0:x0 + w, 3] > 0
+        for j in range(h):
+            for i in range(w):
+                if m[j, i]: continue
+                near = [(0, 1), (0, -1), (1, 0), (-1, 0)] + ([(1, 1), (1, -1), (-1, 1), (-1, -1)] if diag else [])
+                if any(0 <= j + b < h and 0 <= i + a < w and m[j + b, i + a] for a, b in near): self.px(x0 + i, y0 + j, c)
+
+    def save(self, path):
+        Image.fromarray(self.a).save(path)
         print(path)
 
 
-def aa(d, soft=1.0):
-    """Coverage from a signed distance (GUI px, negative inside)."""
-    return np.clip(0.5 - d * SS / (2 * soft), 0, 1)
+def rnd(*k):
+    v = 1469598103
+    for i in k: v = ((v ^ (int(i) & 0xFFFFFFFF)) * 16777619 + 0x9E37) & 0xFFFFFFFF
+    v ^= v >> 13
+    v = v * 0x5BD1E995 & 0xFFFFFFFF
+    return ((v ^ (v >> 15)) & 0xFFFF) / 65536
 
 
-def rrect(cv, x0, y0, x1, y1, r):
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    hx, hy = (x1 - x0) / 2 - r, (y1 - y0) / 2 - r
-    qx, qy = np.abs(cv.x - cx) - hx, np.abs(cv.y - cy) - hy
-    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+def band(ramp, v, x, y, strip=0.18):
+    """A flat step of the ramp for v (0..1); only a thin strip where two steps meet is mixed, checkered."""
+    f = max(0, min(0.9999, v)) * len(ramp)
+    i, r = int(f), f - int(f)
+    if r > 1 - strip and (x + y) % 2 and i + 1 < len(ramp): i += 1
+    elif r < strip and (x + y) % 2 == 0 and i > 0: i -= 1
+    return ramp[i]
 
 
-def circle(cv, cx, cy, r):
-    return np.hypot(cv.x - cx, cv.y - cy) - r
+def inside(pts, x, y):
+    c = False
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: c = not c
+    return c
 
 
-def ellipse(cv, cx, cy, rx, ry):
-    return (np.hypot((cv.x - cx) / rx, (cv.y - cy) / ry) - 1) * min(rx, ry)
+def wave(n, k, x, f):
+    """A ripple that tiles at PERIOD and comes round in four frames."""
+    return math.sin(2 * math.pi * (n * x / PERIOD + k * f / 4))
 
 
-def poly(cv, pts):
-    """Signed distance to a polygon (GUI px)."""
-    x, y = cv.x, cv.y
-    d = np.full(x.shape, np.inf)
-    s = np.ones(x.shape)
-    n = len(pts)
-    for i in range(n):
-        ax, ay = pts[i]
-        bx, by = pts[i - 1]
-        ex, ey = bx - ax, by - ay
-        wx, wy = x - ax, y - ay
-        t = np.clip((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1)
-        d = np.minimum(d, np.hypot(wx - ex * t, wy - ey * t))
-        c1 = (y >= ay)
-        c2 = (y < by)
-        c3 = (ex * wy > ey * wx)
-        flip = (c1 & c2 & c3) | (~c1 & ~c2 & ~c3)
-        s = np.where(flip, -s, s)
-    return s * d
-
-
-def box(cv, x0, y0, x1, y1):
-    return rrect(cv, x0, y0, x1, y1, 0.001)
-
-
-def lerp(a, b, k):
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    k = np.asarray(k, float)[..., None]
-    return a + (b - a) * k
-
-
-def vgrad(cv, y0, y1, stops):
-    """A vertical gradient through colour stops [(k, rgb)] between y0 and y1."""
-    k = np.clip((cv.y - y0) / (y1 - y0), 0, 1)
-    out = np.zeros(cv.y.shape + (3,))
-    for (k0, c0), (k1, c1) in zip(stops, stops[1:]):
-        m = (k >= k0) & (k <= k1)
-        t = (k - k0) / max(1e-6, k1 - k0)
-        out[m] = lerp(c0, c1, t)[m]
-    out[k < stops[0][0]] = stops[0][1]
-    out[k > stops[-1][0]] = stops[-1][1]
+def portrait(model, tex, hair=True):
+    """The front of his head as the game draws it, a texel to a pixel: rows of RGBA, 18 wide (his hair shows a pixel each side)."""
+    g = json.load(open(os.path.join(ASSETS, f'geo/entity/{model}.geo.json')))['minecraft:geometry'][0]
+    im = np.asarray(Image.open(os.path.join(ASSETS, f'textures/entity/{tex}.png')).convert('RGBA'))
+    keep = {'body', 'brow_r', 'brow_l', 'wisps', 'lip_up', 'mouth_in', 'teeth', 'lip_low', 'eye_r', 'eye_l', 'mouth_corner_r', 'mouth_corner_l'}
+    w, h, top = 18, 23, 27
+    out, zb = np.zeros((h, w, 4), np.uint8), np.full((h, w), 1e9)
+    for b in g['bones']:
+        if b['name'] not in keep: continue
+        for c in b.get('cubes', []):
+            (ox, oy, oz), (sx, sy, sz) = c['origin'], c['size']
+            if isinstance(c['uv'], dict):
+                if 'north' not in c['uv']: continue
+                (u, v), (uw, vh) = c['uv']['north']['uv'], c['uv']['north']['uv_size']
+            else:
+                d = 1 if 0 < sz < 1 else int(sz)
+                u, v, uw, vh = c['uv'][0] + d, c['uv'][1] + d, max(1, int(sx)), max(1, int(sy))
+            for j in range(h):
+                for i in range(w):
+                    fx, fy = (i - w / 2 + 0.5 - ox) / sx, (oy + sy - (top - j - 0.5)) / sy
+                    if 0 <= fx < 1 and 0 <= fy < 1 and oz < zb[j, i]:
+                        t = im[int(v + fy * vh), int(u + fx * uw)]
+                        if t[3] > 40: out[j, i], zb[j, i] = t, oz
+    if hair:
+        for i in (0, w - 1):
+            for j, c in ((9, (62, 44, 36)), (10, (44, 30, 30)), (11, (34, 24, 26))): out[j, i] = (*c, 255)
     return out
 
 
-def noise(cv, scale, seed):
-    """Smooth value noise (0..1) at a GUI-px scale."""
-    r = np.random.default_rng(seed)
-    gx, gy = int(W / scale) + 3, int(H / scale) + 3
-    g = r.random((gy, gx))
-    fx, fy = cv.x / scale, cv.y / scale
-    x0, y0 = np.floor(fx).astype(int), np.floor(fy).astype(int)
-    tx, ty = fx - x0, fy - y0
-    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
-    a = g[y0, x0] * (1 - tx) + g[y0, x0 + 1] * tx
-    b = g[y0 + 1, x0] * (1 - tx) + g[y0 + 1, x0 + 1] * tx
-    return a * (1 - ty) + b * ty
+def channel(s, deep, line, lip):
+    """The dark the fill runs in: a line round it, a shadow under its top edge."""
+    x, y, w, h = CH
+    s.rect(x - 1, y - 1, w + 2, h + 2, line)
+    s.rect(x, y, w, h, deep[1])
+    s.rect(x, y, w, 2, deep[0])
+    for i in range(x, x + w): s.px(i, y + h, lip)
 
 
-def region(cv, x0, y0, x1, y1):
-    return (cv.x >= x0) & (cv.x < x1) & (cv.y >= y0) & (cv.y < y1)
+# ------------------------------------------------------------------ one: El Calvo
+
+def taco(s):
+    x0, x1, y0, y1 = 31, 257, 14, 36
+    # the far half of the shell behind the filling, then the filling, then the near half
+    for x in range(x0 + 5, x1 - 4):
+        t = 8 + round(0.9 * math.sin(x * 0.11) + 0.5 * math.sin(x * 0.31))
+        for y in range(t, 18): s.px(x, y, SHELL[3] if y == t else SHELL[2] if y == t + 1 else SHELL[1])
+    x = x0 + 7
+    k = 0
+    while x < x1 - 14:                              # lettuce: ruffled leaves, each a lit edge over a dark fold
+        w = 9 + int(rnd(k, 1) * 5)
+        top = 7 + int(rnd(k, 2) * 3)
+        for i in range(w):
+            u = (i + 0.5) / w * 2 - 1
+            t = top + round(3.2 * u * u) + (1 if (i % 4) == 2 else 0)
+            for y in range(t, 18):
+                d = y - t
+                s.px(x + i, y, LETTUCE[3] if d == 0 else LETTUCE[2] if d < 3 and i % 4 != 2 else LETTUCE[1] if d < 6 else LETTUCE[0])
+        x += w - 2
+        k += 1
+    for i, tx in enumerate((50, 77, 103, 128, 156, 181, 209, 232)):       # diced tomato, sat in the leaves
+        ty = 8 + (i * 5) % 3
+        s.art(tx, ty, ['.hrr.', 'hrrrd', 'rrrrd', 'rrrdd', '.ddd.'], {'h': TOMATO[3], 'r': TOMATO[2] if i % 2 else TOMATO[1], 'd': TOMATO[0]})
+    # the near half
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            cx = min(x - x0, x1 - 1 - x)
+            r = 11
+            if y > y1 - r and cx < r and (r - cx - 0.5) ** 2 + (y - (y1 - r) + 0.5) ** 2 > r * r: continue
+            if cx < 2 - (y - y0) // 2: continue
+            v = 0.9 - 0.66 * (y - y0) / (y1 - y0) + 0.05 * math.sin(x * 0.13) + 0.04 * math.sin(x * 0.37 + 2) - 0.03 * max(0, 5 - cx)
+            s.px(x, y, band(SHELL[1:5], v, x, y, 0))
+    for x in range(x0 + 2, x1 - 2): s.px(x, y0, SHELL[5] if x % 9 else SHELL[4])
+    for i, (bx, by) in enumerate(((44, 32), (63, 31), (86, 33), (104, 31), (129, 32), (151, 33), (170, 31), (196, 32), (218, 33), (236, 31), (58, 16), (118, 16), (187, 16))):
+        s.art(bx, by, (['.bb.', 'bddb', '.bb.'], ['.bbb.', 'bddb.'], ['bb.', 'bdb'])[i % 3], {'b': SHELL[1], 'd': SHELL[0]})     # toasted blisters
+    channel(s, ((30, 12, 16), (52, 20, 22)), SHELL[0], SHELL[4])
+    for i, cx in enumerate((46, 61, 72, 90, 111, 121, 140, 149, 168, 178, 199, 221, 229)):      # cheese, melting down over the lip
+        ln = 4 + int(rnd(i, 7) * 3)
+        lean = 1 if i % 2 else -1
+        for j in range(ln):
+            q = cx + (j // 2) * lean
+            s.px(q, 11 + j, CHEESE[2])
+            s.px(q + 1, 11 + j, CHEESE[1])
+        s.px(q + (1 if lean > 0 else 0), 11 + ln, CHEESE[0])
+    s.outline(0, 0, 288, 40, (58, 24, 24))
+    # a lime wedge leaning on the end
+    s.art(249, 27, ['...kkkkkk...', '..kgggggGk..', '.kgwllwlgGk.', 'kgwllwllwgGk', 'kgllwlwllgGk', 'kglwllllwgGk', '.kgggggggGk.', '..kkkkkkkk..'],
+          {'k': (24, 58, 40), 'g': (86, 160, 52), 'G': (44, 110, 50), 'w': (240, 250, 200), 'l': (184, 222, 96)})
+    # the flag on its toothpick: a potato smiling where the eagle goes
+    s.rect(243, 1, 1, 14, (214, 160, 96))
+    s.px(243, 0, (250, 214, 150))
+    s.art(244, 1, ['kkkkkkkkkkkkkkk.', 'gggGwwwwwwWrrrRk', 'gggGwwyyywWrrrRk', 'gggGwykykyWrrrRk', 'gggGwyyyyyWrrrRk', 'gggGwykkkyWrrrRk', 'gggGwwyyywWrrrRk', 'gGGGwWWWWWWrRRRk', '.kkkkkkkkkkkkkk.'],
+          {'k': (44, 26, 34), 'g': (34, 138, 76), 'G': (22, 96, 66), 'w': (250, 244, 226), 'W': (208, 196, 188), 'r': (214, 44, 48), 'R': (150, 24, 44), 'y': (222, 170, 82)})
 
 
-CH = (40, 19, 244, 29)       # the channel
+def plate(s, cx, cy):
+    """A talavera plate, his face on it."""
+    blue, sky, white, sh = (30, 62, 150), (92, 146, 218), (248, 244, 230), (204, 206, 216)
+    for y in range(48):
+        for x in range(48):
+            dx, dy = x + 0.5 - 24, y + 0.5 - 24
+            r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if r > 22: continue
+            low = dx + dy > 10
+            if r > 20.8: c = blue
+            elif r > 14.6:
+                p = (a / (2 * math.pi) * 12) % 1 - 0.5                       # twelve petals round the rim, a yellow dot between them
+                q = (r - 17.7) / 2.7
+                c = sh if low else white
+                if (p / 0.27) ** 2 + q * q < 1: c = sky if (p / 0.12) ** 2 + (q / 0.5) ** 2 < 1 else blue
+                elif abs(abs(p) - 0.5) < 0.07 and abs(r - 18.4) < 1.1: c = (246, 176, 44)
+            elif r > 13.6: c = blue
+            else: c = (228, 96, 60) if ((x // 3) + (y // 3)) % 2 else (250, 236, 206)     # the red check of the paper under him
+            s.px(cx - 24 + x, cy - 24 + y, c)
+    face(s, cx, cy, portrait('papon_boss', 'papon_boss'))
 
 
-def channel(cv, base, line):
-    d = box(cv, *CH)
-    cv.paint(aa(d), base)
-    # an inner shadow along its top, a fine line round it
-    k = np.clip((cv.y - CH[1]) / 2.5, 0, 1)
-    cv.paint(aa(d) * (1 - k) * 0.6, (0, 0, 0))
-    ring = np.abs(d + 0.0) - 0.35
-    cv.paint(aa(ring) * 0.9, line)
+def face(s, cx, cy, im, dy=0, rim=(46, 24, 26)):
+    """His head, a dark line round it, set on the middle of the medallion."""
+    h, w = im.shape[:2]
+    x0, y0 = cx - w // 2, cy - 13 + dy
+    m = np.pad(im[..., 3] > 0, 1)
+    for j in range(h + 2):
+        for i in range(w + 2):
+            if not m[j, i] and any(0 <= j + b < h + 2 and 0 <= i + a < w + 2 and m[j + b, i + a] for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                s.px(x0 + i - 1, y0 + j - 1, rim)
+    s.paste(x0, y0, im)
 
 
-# ====================================================================== phase two: El Papa Horneado
-def p2():
-    cv = Canvas()
-    # the bezel: baked potato skin, mottled, the odd eye, a crust rim, light off its top
-    bez = rrect(cv, 34, 14, 250, 34, 6)
-    n1, n2 = noise(cv, 3.0, 1), noise(cv, 1.1, 2)
-    skin = vgrad(cv, 14, 34, [(0, (232, 176, 92)), (0.35, (204, 140, 64)), (1, (150, 92, 40))])
-    skin = skin * (0.86 + 0.22 * n1[..., None]) * (0.95 + 0.1 * n2[..., None])
-    cv.paint(aa(bez), skin)
-    for ex, ey in [(52, 31), (96, 16.5), (131, 31.5), (178, 16.2), (219, 31), (240, 17)]:
-        cv.paint(aa(ellipse(cv, ex, ey, 1.4, 0.8)), (110, 66, 30), 0.85)
-        cv.paint(aa(ellipse(cv, ex - 0.3, ey - 0.3, 0.6, 0.35)), (240, 196, 120), 0.6)
-    cv.paint(aa(np.abs(bez + 0.5) - 0.55), (86, 46, 20))
-    cv.paint(aa(np.abs(rrect(cv, 35.2, 15.2, 248.8, 32.8, 5) + 0.3) - 0.3) * (cv.y < 19), (255, 226, 150), 0.7)
-    # coarse salt on the skin
-    for i in range(70):
-        sx, sy = 36 + rng.random() * 212, 15 + rng.random() * 18
-        if CH[1] - 0.5 < sy < CH[3] + 0.5 and CH[0] - 0.5 < sx < CH[2] + 0.5:
-            continue
-        cv.paint(aa(circle(cv, sx, sy, 0.32)), (255, 252, 240), 0.9)
-    channel(cv, (38, 20, 10), (92, 52, 22))
-    # papel picado strung over the bar: a string sagging between pegs, cut-paper flags with punched patterns
-    cols = [(34, 158, 78), (244, 242, 232), (214, 40, 48), (238, 92, 164), (250, 156, 40), (60, 170, 220)]
-    xs = np.linspace(44, 236, 13)
-    for i, fx in enumerate(xs):
-        sag = 1.6 * math.sin(math.pi * ((fx - 40) % 64) / 64)
-        top = 3.6 + sag
-        fw, fh = 13.0, 10.5
-        x0, x1 = fx - fw / 2, fx + fw / 2
-        base = box(cv, x0, top, x1, top + fh)
-        # the scalloped foot
-        for k in range(5):
-            base = np.maximum(base, -circle(cv, x0 + fw * (k + 0.5) / 5, top + fh + 0.35, fw / 10.5))
-        col = cols[i % len(cols)]
-        shade = vgrad(cv, top, top + fh, [(0, col), (1, tuple(int(c * 0.82) for c in col))])
-        cv.paint(aa(base), shade)
-        # punched: a little flower in the middle, diamonds either side, a row of holes along the top
-        cx, cy = fx, top + fh * 0.55
-        for a in range(6):
-            ang = a * math.pi / 3
-            cv.cut(aa(circle(cv, cx + math.cos(ang) * 1.35, cy + math.sin(ang) * 1.35, 0.62)))
-        cv.cut(aa(circle(cv, cx, cy, 0.55)))
-        for s in (-1, 1):
-            dx = cx + s * 4.2
-            cv.cut(aa(poly(cv, [(dx, cy - 1.4), (dx + 0.9, cy), (dx, cy + 1.4), (dx - 0.9, cy)])))
-        for k in range(4):
-            cv.cut(aa(circle(cv, x0 + 2 + k * 3, top + 1.6, 0.4)))
-    # the string over them
-    sx = np.linspace(38, 246, 400)
-    for i in range(len(sx) - 1):
-        pass
-    sag = 1.6 * np.sin(np.pi * ((cv.x - 40) % 64) / 64)
-    string = np.abs(cv.y - (3.4 + sag)) - 0.28
-    cv.paint(aa(string) * region(cv, 37, 0, 247, 12), (240, 230, 210))
-    # the salt shaker at the end (the one that baked him): glass, salt, a steel cap with holes, tilted
-    sh = poly(cv, [(243, 13), (253, 13), (254.5, 33), (241.5, 33)])
-    cv.paint(aa(sh), (214, 226, 232), 0.55)
-    salt = poly(cv, [(242.6, 21), (253.6, 21), (254.3, 32.4), (242.0, 32.4)])
-    cv.paint(aa(salt) * aa(sh), (250, 250, 246), 0.95)
-    for i in range(30):
-        cv.paint(aa(circle(cv, 243 + rng.random() * 10.5, 21.5 + rng.random() * 10.5, 0.25)), (200, 206, 214), 0.8)
-    cv.paint(aa(np.abs(sh) - 0.3), (120, 132, 142))
-    cv.paint(aa(box(cv, 244.5, 14, 245.5, 31.5)), (255, 255, 255), 0.55)
-    cap = rrect(cv, 242, 8.5, 254, 13.5, 1.5)
-    cv.paint(aa(cap), vgrad(cv, 8.5, 13.5, [(0, (236, 240, 244)), (0.5, (170, 176, 186)), (1, (110, 116, 126))]))
-    for hx in (245, 248, 251):
-        cv.paint(aa(circle(cv, hx, 10, 0.45)), (50, 54, 60))
-    # ---- the fill: melted butter, a sheen along its top, melt streaks leaning back, salt glinting (tiles every 32)
-    fy0 = 40
-    reg = region(cv, 0, fy0, 256, fy0 + 10)
-    k = (cv.y - fy0) / 10
-    butter = vgrad(cv, fy0, fy0 + 10, [(0, (255, 242, 170)), (0.18, (255, 214, 92)), (0.6, (244, 168, 40)), (1, (196, 108, 22))])
-    streak = 0.5 + 0.5 * np.sin((cv.x + (cv.y - fy0) * 1.4) * 2 * math.pi / 8)
-    butter = butter * (0.92 + 0.12 * streak[..., None])
-    cv.paint(reg, butter)
-    cv.paint(reg & (k < 0.12), (255, 252, 226), 0.8)
-    for i in range(10):
-        sx, sy = (i * 3.2 + 1.1) % 32, fy0 + 2.5 + (i * 2.3) % 6
-        for rep in range(8):
-            cv.paint(aa(circle(cv, sx + rep * 32, sy, 0.34)) * reg, (255, 255, 255), 0.95)
-    # ---- the medallion: his baked face in a crown of fries, on a fiesta sunburst, ringed with crust
-    mx, my = 24, 76
-    disc = circle(cv, mx, my, 21)
-    ang = np.arctan2(cv.y - my, cv.x - mx)
-    burst = (np.sin(ang * 12) > 0)
-    back = np.where(burst[..., None], np.array([238, 92, 52]) / 1.0, np.array([250, 140, 50]) / 1.0)
-    cv.paint(aa(disc), back)
-    cv.paint(aa(disc) * np.clip(1 - np.hypot(cv.x - mx, cv.y - my) / 21, 0, 1), (255, 220, 120), 0.6)
-    # fries, fanned up behind his head
-    for i in range(7):
-        a = math.radians(-90 + (i - 3) * 17)
-        x0, y0 = mx + math.cos(a) * 6, my - 2 + math.sin(a) * 6
-        x1, y1 = mx + math.cos(a) * 19.5, my - 2 + math.sin(a) * 19.5
-        dx, dy = x1 - x0, y1 - y0
-        L = math.hypot(dx, dy)
-        nx, ny = -dy / L * 1.5, dx / L * 1.5
-        f = poly(cv, [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)])
-        cv.paint(aa(f), (255, 236, 140))
-        cv.paint(aa(np.abs(f) - 0.4), (120, 62, 14))
-        cv.paint(aa(circle(cv, x1, y1, 1.5)) * aa(f + 0.2), (226, 150, 50))
-    # the potato: baked gold, shaded, a shine on his bald head
-    head = ellipse(cv, mx, my + 2.5, 11.5, 13.5)
-    hs = vgrad(cv, my - 11, my + 16, [(0, (255, 224, 140)), (0.5, (236, 176, 76)), (1, (176, 108, 40))])
-    hs = hs * (0.9 + 0.12 * noise(cv, 1.4, 7)[..., None])
-    cv.paint(aa(head), hs)
-    cv.paint(aa(np.abs(head) - 0.45), (110, 62, 24))
-    cv.paint(aa(ellipse(cv, mx - 3.5, my - 6.5, 3.2, 1.8)), (255, 246, 210), 0.75)
-    # the face: confident brows, eyes with a glint, a showman's grin
-    for s in (-1, 1):
-        ex = mx + s * 4.2
-        cv.paint(aa(ellipse(cv, ex, my + 2, 2.2, 2.6)), (255, 255, 250))
-        cv.paint(aa(circle(cv, ex + 0.3 * s, my + 2.4, 1.3)), (34, 22, 16))
-        cv.paint(aa(circle(cv, ex + 0.7 * s - 0.4, my + 1.8, 0.45)), (255, 255, 255))
-        brow = poly(cv, [(ex - 3 * s, my - 2.4 + (0.6 if s > 0 else 0)), (ex + 2.8 * s, my - 1.2), (ex + 2.8 * s, my - 0.1), (ex - 3 * s, my - 1.2)])
-        cv.paint(aa(brow), (70, 40, 20))
-    smile = np.abs(np.hypot(cv.x - mx, (cv.y - (my + 6.2)) * 1.4) - 4.6) - 0.6
-    cv.paint(aa(smile) * (cv.y > my + 8.6), (110, 40, 26))
-    cv.paint(aa(ellipse(cv, mx, my + 10.4, 3.2, 1.1)) * (cv.y > my + 10.1), (250, 248, 240), 0.9)
-    # salt on him
-    for i in range(20):
-        a, r = rng.random() * 6.28, rng.random() * 11
-        cv.paint(aa(circle(cv, mx + math.cos(a) * r, my + 2 + math.sin(a) * r * 1.1, 0.28)), (255, 255, 255), 0.9)
-    # the crust ring round it all: braided
-    ring = np.abs(disc) - 1.6
-    braid = 0.5 + 0.5 * np.sin(ang * 18 + np.hypot(cv.x - mx, cv.y - my) * 2)
-    rc = lerp((140, 80, 30), (236, 176, 90), braid)
-    cv.paint(aa(ring), rc)
-    cv.paint(aa(np.abs(disc - 1.6) - 0.3), (70, 36, 14))
-    cv.paint(aa(np.abs(disc + 1.6) - 0.3), (70, 36, 14))
-    # sprite: a sparkle (four points)
-    sxc, syc = 104, 60
-    star = np.minimum(poly(cv, [(sxc, syc - 7), (sxc + 1.2, syc), (sxc, syc + 7), (sxc - 1.2, syc)]),
-                      poly(cv, [(sxc - 7, syc), (sxc, syc - 1.2), (sxc + 7, syc), (sxc, syc + 1.2)]))
-    cv.paint(aa(star), (255, 255, 255))
-    cv.save('bar_p2.png')
+def salsa(s):
+    bits = [(3, 3, 'T'), (9, 6, 'o'), (14, 3, 'c'), (18, 6, 'T'), (24, 4, 'o'), (28, 7, 'c'), (6, 7, 's'), (21, 2, 's'), (12, 5, 's'), (30, 3, 's')]
+    for f in range(4):
+        for y in range(10):
+            for x in range(288):
+                v = 0.92 - y / 11 + 0.07 * wave(1, 1, x, f) + 0.05 * wave(3, -1, x + y * 2, f)
+                s.px(x, 40 + f * 10 + y, band([(110, 14, 34), (160, 22, 34), (200, 38, 34), (228, 66, 42)], v, x, y))
+            if y == 0:
+                for x in range(288): s.px(x, 40 + f * 10, (255, 150, 104) if wave(2, 1, x, f) > -0.2 else (240, 98, 66))
+        for bx, by, k in bits:
+            for r in range(9):
+                x, y = bx + r * 32, 40 + f * 10 + by
+                if k == 'T': s.art(x, y, ['hrr', 'rrd'], {'h': (255, 170, 126), 'r': (244, 96, 62), 'd': (150, 20, 34)})
+                elif k == 'o': s.art(x, y, ['ww', 'wd'], {'w': (252, 238, 212), 'd': (214, 176, 158)})
+                elif k == 'c': s.art(x, y, ['gG', '.g'], {'g': (92, 172, 62), 'G': (46, 116, 54)})
+                else: s.px(x, y, (255, 206, 96))
 
 
-# ====================================================================== phase three: Para Siempre
-GOLD_HI, GOLD, GOLD_DK = (255, 240, 170), (234, 182, 64), (150, 92, 22)
+def p1(s):
+    taco(s)
+    salsa(s)
+    plate(s, 24, 104)
+    # the chip at the salsa's edge, loaded
+    s.art(96, 80, ['....kkkkkkk...', '...kTTrrwTrk..', '..kTrrgTrrrrk.', '.kLLyyyyyyyyDk', '..kLyyybyyyDk.', '..kLyyyyyybDk.', '...kLyyyyyDk..', '...kLybyyyDk..', '....kLyyyDk...', '....kLyyyDk...',
+                    '.....kLyDk....', '.....kLyDk....', '......kDk.....', '......kDk.....', '.......k......'],
+          {'k': (70, 30, 24), 'T': (250, 142, 100), 'r': (212, 48, 40), 'g': (92, 172, 62), 'w': (252, 238, 212), 'L': (255, 236, 160), 'y': (244, 194, 88), 'D': (196, 122, 40), 'b': (182, 104, 40)})
 
 
-def gold(cv, y0, y1):
-    return vgrad(cv, y0, y1, [(0, GOLD_HI), (0.3, (250, 214, 110)), (0.55, GOLD), (0.8, (198, 132, 36)), (1, GOLD_DK)])
+# ------------------------------------------------------------------ two: El Papa Horneado
+
+PUNCH = [['.............', '.............', '...o..o..o...', '....o.o.o....', '..oo.o.o.oo..', '....o.o.o....', '...o..o..o...', '.............', 'x.x.x.x.x.x.x'],       # a flower
+         ['.............', '.............', '...oo...oo...', '...oo...oo...', '.............', '..o.......o..', '...ooooooo...', '.............', 'x.x.x.x.x.x.x'],       # a potato's grin
+         ['.............', '.............', '......o......', '..o..ooo..o..', '.ooo..o..ooo.', '..o..ooo..o..', '......o......', '.............', 'x.x.x.x.x.x.x']]       # three stars
 
 
-def p3():
-    cv = Canvas()
-    # rays rising off the blade toward the sun, tallest by the medallion
-    for i in range(30):
-        x = 46 + i * 6.6
-        h = 7.0 * (1 - i / 34) ** 1.6 + 1.0
-        ray = poly(cv, [(x - 0.9, 15), (x, 15 - h), (x + 0.9, 15)])
-        cv.paint(aa(ray), (255, 214, 110), 0.85 * (1 - i / 40))
-    # the blade: a long hexagon of polished gold, pointed at its end, a crimson enamel channel set in it
-    blade = poly(cv, [(30, 14), (238, 14), (252, 24), (238, 34), (30, 34)])
-    cv.paint(aa(blade), gold(cv, 14, 34))
-    cv.paint(aa(np.abs(blade) - 0.35), (110, 60, 10))
-    inner = poly(cv, [(33, 16.2), (237, 16.2), (248.6, 24), (237, 31.8), (33, 31.8)])
-    cv.paint(aa(np.abs(inner) - 0.22), (255, 246, 200), 0.8)
-    # a step-fret engraved along it, above and below the channel
-    for band_y in (15.6, 30.2):
-        for i in range(34):
-            x = 40 + i * 6
-            if x > 236:
-                break
-            fret = np.minimum.reduce([box(cv, x, band_y + 1.6, x + 4.2, band_y + 2.3), box(cv, x + 3.5, band_y, x + 4.2, band_y + 2.3),
-                                      box(cv, x + 1.6, band_y, x + 4.2, band_y + 0.7), box(cv, x + 1.6, band_y, x + 2.3, band_y + 1.3)])
-            cv.paint(aa(fret), (168, 100, 24), 0.85)
-    channel(cv, (40, 4, 14), (255, 222, 140))
-    # the feathered tip: three golden feathers swept up off the point
-    for i, (ang, ln) in enumerate([(-38, 15), (-22, 13), (-6, 10)]):
+def baked(s):
+    x0, x1, y0, y1 = 31, 254, 13, 37
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            u = min(x - x0, x1 - 1 - x) + 0.5
+            lump = 0.8 * math.sin(x * 0.09) + 0.5 * math.sin(x * 0.23 + 1)
+            top, bot = y0 + (max(0, 9 - u) ** 2) / 9 + max(0, lump), y1 - (max(0, 9 - u) ** 2) / 9 - max(0, -lump)
+            if not top <= y + 0.5 <= bot: continue
+            v = 0.95 - 0.8 * (y - y0) / (y1 - y0) + 0.08 * math.sin(x * 0.17 + y)
+            s.px(x, y, band(SKIN[1:], v, x, y, 0))
+    for i, (ex, ey) in enumerate(((50, 15), (74, 16), (99, 15), (133, 16), (160, 15), (188, 16), (215, 15), (236, 16))):
+        s.art(ex, ey, ['.ddd', 'dll.'] if i % 2 else ['ddd.', '.lld'], {'d': SKIN[1], 'l': SKIN[4]})     # its eyes
+    # the split: fluffy flesh round the channel
+    x, y, w, h = CH
+    for i in range(x - 4, x + w + 3):
+        e = max(0, x - 1 - i, i - x - w)
+        up = 2 if (i // 5) % 3 else 3
+        for j in range(y - up + e // 2, y + h + 2 - e // 2): s.px(i, j, FLESH[2] if j < y - 1 else FLESH[1] if j < y + h else FLESH[0])
+    channel(s, ((44, 20, 20), (70, 36, 24)), SKIN[1], FLESH[2])
+    # torn foil round its foot
+    for x in range(x0, x1):
+        u = min(x - x0, x1 - 1 - x) + 0.5
+        k = (x * 7 // 5) % 11
+        tear = 31 + (abs(k - 5) + 1) // 2 - (1 if (x // 23) % 2 else 0)
+        for y in range(tear, 40):
+            if y + 0.5 > 39 - (max(0, 10 - u) ** 2) / 10: continue
+            a, b = (x + 2 * y) // 7, (x - 2 * y) // 6
+            v = rnd(a, b, 5)
+            c = FOIL[1] if v < 0.25 else FOIL[2] if v < 0.62 else FOIL[3]
+            if y > 36: c = FOIL[max(0, FOIL.index(c) - 1)]
+            if y == tear: c = FOIL[4]
+            s.px(x, y, c)
+    s.outline(0, 12, 288, 28, (40, 20, 28))
+    # papel picado on a string over it
+    line = {}
+    for x in range(36, 243): line[x] = round(2.3 * math.sin(math.pi * ((x - 36) % 69) / 69))         # three swags
+    hung = {}
+    for i in range(13):
+        fx = 38 + i * 16
+        ty = max(line[fx], line[fx + 12])
+        hung[i] = (fx, ty)
+        hi, lo = FIESTA[i % 6]
+        for j, row in enumerate(PUNCH[i % 3]):
+            for k, o in enumerate(row):
+                if o in 'o' or (o == '.' and j == 8): continue
+                s.px(fx + k, ty + j, lo if j > 6 or k > 10 else hi)
+        for k in range(13): s.px(fx + k, ty, (250, 238, 212))
+    for i in range(12):                              # the string between them, stepping from one to the next
+        (a, ya), (b, yb) = hung[i], hung[i + 1]
+        for k in range(1, 4): s.px(a + 12 + k, round(ya + (yb - ya) * k / 4), (250, 238, 212))
+    for x in range(33, 38): s.px(x, hung[0][1], (250, 238, 212))
+    for x in range(243, 247): s.px(x, hung[12][1], (250, 238, 212))
+    # the shaker
+    s.art(244, 5, ['....kkkkkk....', '...kwSSSSsk...', '..kwSkSkSssk..', '..kwSSSSSssk..', '..kddddddddk..', '...kggggggk...', '..kwg....ggk..', '..kwg....ggk..', '.kwg......ggk.', '.kwgoWoWWogGk.', '.kwWWWWWWWWGk.', '.kwWWOWWWWoGk.',
+                    '.kwWWWWWWoWGk.', '.kwWoWWWOWWGk.', '.kwWWWWWWWoGk.', '.kwWWWoWWWWGk.', '.kwWWWWWOWoGk.', '.kwWOWWWWWWGk.', '.kwWWWWoWWoGk.', '.kwWWWWWWWWGk.', '.kwWWOWWWoWGk.', '.kwWWWWWWoWGk.', '.kgWoWWWoWoGk.', '.kGggggggggGk.', '..kkkkkkkkkk..'],
+          {'k': (44, 48, 72), 'w': (255, 255, 250), 'S': FOIL[3], 's': FOIL[1], 'd': FOIL[1], 'g': (176, 206, 214), 'G': (120, 150, 172), '.': None, 'W': (250, 246, 236), 'o': (222, 216, 214), 'O': (255, 255, 255)})
+    for y, a, b in ((11, 249, 253), (12, 249, 253), (13, 248, 254)):
+        for x in range(a, b): s.px(x, y, (206, 226, 226, 130))
+
+
+def butter(s):
+    for f in range(4):
+        for y in range(10):
+            for x in range(288):
+                v = 0.98 - y / 10.5 + 0.10 * wave(1, 1, x + y, f) + 0.06 * wave(2, -1, x - y, f)
+                s.px(x, 40 + f * 10 + y, band([(190, 96, 22), (226, 140, 28), (248, 182, 48), (255, 214, 88), (255, 236, 140)], v, x, y))
+        for x in range(288):
+            s.px(x, 40 + f * 10, (255, 252, 218) if wave(1, 1, x, f) > -0.55 else (255, 232, 140))
+            if wave(1, 1, x + 7, f) > 0.72: s.px(x, 42 + f * 10, (255, 250, 206))                      # the gloss
+        for bx, by, art in ((4, 5, ['gG.', '.gG']), (15, 3, ['.gG', 'gG.']), (25, 6, ['gGG'])):          # chives
+            for r in range(9): s.art(bx + r * 32, 40 + f * 10 + by, art, {'g': (112, 174, 60), 'G': (56, 122, 50)})
+        for bx, by in ((10, 7), (20, 5), (30, 3)):
+            for r in range(9): s.px(bx + r * 32, 40 + f * 10 + by, (255, 255, 250))
+
+
+def fries(s, cx, cy):
+    """His baked face in a sunburst of fries."""
+    n = 11
+    for order in (1, 0):                             # the short ones behind, the long ones in front
+        for i in range(n):
+            if i % 2 != order: continue
+            a = -math.pi / 2 + (i - n // 2) * math.radians(19)
+            ln = (23.8 if order == 0 else 20.6) - rnd(i, 3) * 1.4
+            ca, sa = math.cos(a), math.sin(a)
+            for y in range(48):
+                for x in range(48):
+                    dx, dy = x + 0.5 - 24, y + 0.5 - 24
+                    d, q = dx * ca + dy * sa, -dx * sa + dy * ca
+                    if not 10 < d < ln or abs(q) > 2.5: continue
+                    lit = q * (1 if ca * -0.7 + sa * -0.7 < 0 else 1)
+                    up = (-sa * -0.7 + ca * -0.7) > 0             # which long side faces the light (top left)
+                    lit = q if up else -q
+                    c = FRY[0] if abs(q) > 1.6 or d > ln - 1 else FRY[3] if lit > 0.5 else FRY[2] if lit > -0.6 else FRY[1]
+                    if d > ln - 3 and c != FRY[0]: c = FRY[1] if lit < 0.5 else FRY[2]
+                    s.px(cx - 24 + x, cy - 24 + y, c)
+    for y in range(48):
+        for x in range(48):
+            dx, dy = x + 0.5 - 24, y + 0.5 - 24
+            r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if r > 16.6: continue
+            if r > 15.6: c = (74, 22, 30)
+            elif r > 13.4: c = (250, 240, 216) if int((a / (2 * math.pi) + 1) * 20) % 2 else (206, 38, 44)      # the paper cone's stripes
+            elif r > 12.6: c = (110, 18, 36)
+            else: c = (168, 28, 40) if dx + dy > 6 else (206, 38, 44)
+            s.px(cx - 24 + x, cy - 24 + y, c)
+    f = portrait('papon_boss', 'papon_boss_baked')
+    face(s, cx, cy, f)
+    for x, y in ((-5, -9), (3, -10), (6, -4), (-7, -1), (1, -8), (5, 3), (-6, 5)): s.px(cx + x, cy + y, (255, 252, 240))      # salted
+    s.art(cx - 4, cy - 12, ['.hbbbbo.', 'hbbbbbbo', 'bb.bo.bo', '.b..o...'], {'h': (255, 252, 206), 'b': (255, 226, 112), 'o': (232, 166, 48)})     # a pat of butter on his crown
+
+
+def p2(s):
+    baked(s)
+    butter(s)
+    fries(s, 24, 104)
+    # the melt's own edge, then the glint, three frames
+    s.art(96, 80, ['hh..', 'bbh.', 'bbbh', 'bbbh', 'bbbo', 'bbbo', 'bboo', 'bbo.', 'boo.', 'oo..'], {'h': (255, 252, 218), 'b': (255, 214, 88), 'o': (226, 140, 28)})
+    for f, n in enumerate((1, 2, 3, 2)):
+        cx, cy = 108 + f * 9, 84
+        for k in range(-n, n + 1):
+            c = (255, 255, 255) if abs(k) < n else (255, 236, 150)
+            s.px(cx + k, cy, c)
+            s.px(cx, cy + k, c)
+        if n == 3:
+            for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)): s.px(cx + a, cy + b, (255, 236, 150))
+
+
+# ------------------------------------------------------------------ three: Para Siempre
+
+FRET = ['GGGGGG..', 'G....G..', 'G.GG.G..', 'G..G.GGG']
+
+
+def gilded(s):
+    x0, x1, y0, y1 = 32, 250, 11, 37
+    # the wing off its end: five golden feathers, crimson at the quill, the longest on top
+    for i, (ang, ln) in enumerate(((8, 15), (-7, 19), (-21, 23), (-35, 26), (-50, 28))):
         a = math.radians(ang)
-        bx, by = 242 - i * 2.5, 22
-        tx, ty = bx + math.cos(a) * ln, by + math.sin(a) * ln
-        nx, ny = -math.sin(a) * 2.2, math.cos(a) * 2.2
-        f = poly(cv, [(bx, by), (bx + (tx - bx) * 0.5 + nx, by + (ty - by) * 0.5 + ny), (tx, ty), (bx + (tx - bx) * 0.5 - nx * 0.4, by + (ty - by) * 0.5 - ny * 0.4)])
-        cv.paint(aa(f) * region(cv, 0, 0, 256, 40), gold(cv, ty, by + 2))
-        cv.paint(aa(np.abs(f) - 0.25) * region(cv, 0, 0, 256, 40), (130, 74, 14))
-    # ---- the fill: divine fire, crimson to scarlet, tongues of gold licking along its top, a white-hot core (tiles every 32)
-    fy0 = 40
-    reg = region(cv, 0, fy0, 256, fy0 + 10)
-    k = (cv.y - fy0) / 10
-    base = vgrad(cv, fy0, fy0 + 10, [(0, (255, 120, 60)), (0.3, (236, 40, 46)), (0.7, (170, 12, 36)), (1, (96, 4, 24))])
-    cv.paint(reg, base)
-    tongue = 0.5 + 0.5 * np.sin(cv.x * 2 * math.pi / 8 + np.sin(cv.x * 2 * math.pi / 32) * 1.5)
-    lick = (k < 0.18 + 0.32 * tongue)
-    cv.paint(reg & lick, lerp((255, 196, 70), (255, 120, 40), np.clip(k / 0.5, 0, 1)), 0.85)
-    core = np.exp(-((k - 0.42) / 0.07) ** 2)
-    cv.paint(reg * core, (255, 248, 220), 0.85)
-    # ---- the medallion: a sun stone round the golden god (its rays are the overlay, turned by code)
-    mx, my = 24, 76
-    d = circle(cv, mx, my, 17)
-    cv.paint(aa(d), (150, 14, 36))
-    rr = np.hypot(cv.x - mx, cv.y - my)
-    ang = np.arctan2(cv.y - my, cv.x - mx)
-    cv.paint(aa(d) * np.clip(1 - rr / 17, 0, 1), (255, 90, 70), 0.5)
-    # rings of glyphs: little gold squares round the rim, a fret ring inside it
-    cv.paint(aa(np.abs(d + 2.5) - 0.35), (255, 220, 130))
-    for i in range(20):
-        a = i * math.pi / 10
-        gx, gy = mx + math.cos(a) * 15.3, my + math.sin(a) * 15.3
-        cv.paint(aa(circle(cv, gx, gy, 0.8)), (255, 226, 140))
-    # (2026-10-06) the god himself, not a serene egg: crimson fire licking round the inside of the stone, a halo, the golden
-    # potato filling the disc, his eyes open and blazing white-gold in rings of crimson, stern brows, the smirk of a god
-    # who is enjoying this, a five-point crown set with rubies
-    for i in range(14):
-        a = i * 2 * math.pi / 14
-        fx, fy = mx + math.cos(a) * 12.6, my + math.sin(a) * 12.6
-        tip = (mx + math.cos(a + 0.18) * 15.6, my + math.sin(a + 0.18) * 15.6)
-        nx_, ny_ = -math.sin(a) * 1.5, math.cos(a) * 1.5
-        flame = poly(cv, [(fx - nx_, fy - ny_), tip, (fx + nx_, fy + ny_)])
-        cv.paint(aa(flame) * (rr < 16.2), (255, 70 + (i % 3) * 30, 40), 0.85)
-    cv.paint(aa(np.abs(circle(cv, mx, my - 1.5, 12.4)) - 0.55), (255, 236, 170), 0.95)
-    head = ellipse(cv, mx, my + 1.6, 9.6, 11.0)
-    cv.paint(aa(head), gold(cv, my - 10, my + 13))
-    # the potato's skin: a few darker eyes (its dimples) and a sheen off the brow
-    for ex_, ey_, er in ((-5.6, 6.0, 0.7), (5.2, 7.4, 0.6), (-3.0, 9.6, 0.55), (6.6, 1.0, 0.5)):
-        cv.paint(aa(circle(cv, mx + ex_, my + ey_, er)), (170, 104, 22), 0.8)
-    cv.paint(aa(ellipse(cv, mx - 3.0, my - 5.2, 2.8, 1.3)), (255, 252, 226), 0.75)
-    cv.paint(aa(np.abs(head) - 0.42), (118, 62, 10))
-    for sgn in (-1, 1):
-        ex_ = mx + sgn * 3.6
-        ey_ = my + 0.2
-        # the glow round each eye, the crimson ring, the white-gold blaze, a hot core
-        cv.paint(np.clip(1 - circle(cv, ex_, ey_, 0.0) / 4.0, 0, 1) ** 2, (255, 120, 60), 0.55)
-        cv.paint(aa(circle(cv, ex_, ey_, 2.15)), (200, 18, 40))
-        cv.paint(aa(circle(cv, ex_, ey_, 1.45)), (255, 236, 150))
-        cv.paint(aa(circle(cv, ex_, ey_, 0.7)), (255, 255, 250))
-        # a stern brow, low at the middle
-        brow = poly(cv, [(ex_ - sgn * 3.0, ey_ - 2.4), (ex_ + sgn * 2.6, ey_ - 4.2), (ex_ + sgn * 2.8, ey_ - 3.3), (ex_ - sgn * 2.8, ey_ - 1.7)])
-        cv.paint(aa(brow), (96, 46, 6))
-    # the smirk: higher on one side
-    smirk = np.abs(np.hypot(cv.x - (mx + 0.8), (cv.y - (my + 4.0)) * 1.7) - 2.6) - 0.36
-    cv.paint(aa(smirk) * (cv.y > my + 4.6) * (cv.x > mx - 2.4), (110, 48, 8))
-    # the crown: five points, a band, rubies
-    crown = poly(cv, [(mx - 7.2, my - 7.8), (mx - 7.8, my - 12.2), (mx - 4.6, my - 10.0), (mx - 2.6, my - 13.6), (mx, my - 10.6),
-                      (mx + 2.6, my - 13.6), (mx + 4.6, my - 10.0), (mx + 7.8, my - 12.2), (mx + 7.2, my - 7.8)])
-    cv.paint(aa(crown), gold(cv, my - 14, my - 7.5))
-    cv.paint(aa(np.abs(crown) - 0.3), (120, 66, 10))
-    cv.paint(aa(box(cv, mx - 7.2, my - 9.4, mx + 7.2, my - 7.8)), (255, 228, 140))
-    for gx_ in (-4.4, 0, 4.4):
-        cv.paint(aa(circle(cv, mx + gx_, my - 8.6, 0.75)), (220, 24, 48))
-    for gx_, gy_ in ((-7.8, -12.2), (-2.6, -13.6), (2.6, -13.6), (7.8, -12.2)):
-        cv.paint(aa(circle(cv, mx + gx_, my + gy_, 0.7)), (255, 246, 200))
-    cv.paint(aa(np.abs(d) - 0.6), (110, 60, 10))
-    cv.paint(aa(np.abs(d - 0.9) - 0.4), (255, 230, 150))
-    # ---- the overlay: the sun's rays, sixteen, long and short (turned slowly by code)
-    ox, oy = 72, 76
-    ang = np.arctan2(cv.y - oy, cv.x - ox)
-    rr = np.hypot(cv.x - ox, cv.y - oy)
-    for i in range(16):
-        a = i * math.pi / 8
-        ln = 23 if i % 2 == 0 else 20.5
-        c, s = math.cos(a), math.sin(a)
-        w = 2.6 if i % 2 == 0 else 1.9
-        p = [(ox + c * 16.5 - s * w, oy + s * 16.5 + c * w), (ox + c * ln, oy + s * ln), (ox + c * 16.5 + s * w, oy + s * 16.5 - c * w)]
-        ray = poly(cv, p)
-        cv.paint(aa(ray), gold(cv, oy - 24, oy + 24) * 0 + np.array(GOLD_HI if i % 2 == 0 else GOLD))
-        cv.paint(aa(np.abs(ray) - 0.22), (140, 80, 14))
-    cv.save('bar_p3.png')
+        bx, by = 246, 29 - i * 1.6
+        ca, sa = math.cos(a), math.sin(a)
+        for y in range(40):
+            for x in range(236, 280):
+                dx, dy = x + 0.5 - bx, y + 0.5 - by
+                d, q = dx * ca + dy * sa, -dx * sa + dy * ca
+                if not 0 < d < ln: continue
+                w = 2.7 * min(1, (ln - d) / 5) ** 0.6
+                if abs(q) > w: continue
+                c = GOLD[0] if abs(q) > w - 0.8 else GOLD[5] if abs(q) < 0.45 else GOLD[4] if q < 0 else GOLD[2]
+                if d < 8 and c not in (GOLD[0], GOLD[5]): c = ENAMEL[3] if q < 0 else ENAMEL[2]
+                s.px(x, y, c)
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            step = 3 if y in (y0, y0 + 1, y1 - 1, y1 - 2) else 0              # stepped corners
+            if x >= x1 - step or x < x0 + step: continue
+            k = (y - y0) / (y1 - y0 - 1)
+            v = 0.98 - 0.8 * k + (0.10 if (x + y) % 46 < 7 else 0)              # polished: a slanted gleam now and then
+            s.px(x, y, band(GOLD[1:5], v, x, y, 0))
+    for x in range(x0 + 3, x1 - 3):
+        s.px(x, y0, GOLD[5])
+        s.px(x, y1 - 1, GOLD[0])
+    # an enamel frieze above, the step fret in gold on it; a plain line of enamel below
+    for y0_, h in ((13, 4), (32, 3)):
+        s.rect(40, y0_, 204, h, ENAMEL[1])
+        for x in range(40, 244): s.px(x, y0_, ENAMEL[0])
+    for i in range(25):
+        x = 42 + i * 8
+        for j, r in enumerate(FRET):
+            for k, o in enumerate(r):
+                if o == 'G' and x + k < 243: s.px(x + k, 13 + j, GOLD[5] if j == 0 else GOLD[4] if j < 3 else GOLD[3])
+    for i in range(25):
+        x = 43 + i * 8
+        s.px(x, 33, GOLD[4])
+        s.px(x + 1, 33, GOLD[3])
+    channel(s, ((30, 2, 16), (54, 6, 26)), GOLD[0], GOLD[5])
+    # three suns set along its brow, a ruby in each
+    for cx in (92, 142, 192):
+        s.art(cx - 7, 7, ['.......h.......', '...h...h...h...', '....h.hhh.h....', '.....hyyyo.....', '..h.hyrRryo.o..', '...hyrWRRryo...', '.hhhyRRRRdyooo.', '...hyrRRdryo...', '..h.hyrdryo.o..', '.....hyyyo.....', '....o.ooo.o....'],
+              {'h': GOLD[5], 'y': GOLD[4], 'o': GOLD[2], 'r': (150, 16, 44), 'R': (226, 40, 58), 'd': (120, 10, 40), 'W': (255, 196, 180)})
+    s.outline(0, 0, 288, 40, (44, 14, 22))
 
 
-# ====================================================================== phase four: the Final Guardian
-BONE, BONE_DK = (238, 226, 200), (170, 152, 124)
-OBS, OBS_HI = (20, 16, 28), (74, 52, 104)
-MARIGOLD, MARI_DK = (255, 150, 26), (206, 84, 10)
+def fire(s):
+    ramp = [(96, 8, 34), (158, 18, 38), (214, 36, 38), (246, 92, 34), (255, 164, 48), (255, 222, 112), (255, 250, 216)]
+    for f in range(4):
+        for x in range(288):
+            tongue = 0.5 + 0.28 * wave(3, 1, x + 1.6 * math.sin(2 * math.pi * x / 32), f) + 0.22 * wave(5, -1, x, f) + 0.12 * wave(2, 2, x, f)
+            for y in range(10):
+                up = (9 - y) / 9                                             # 0 at the foot, 1 at the top
+                v = 0.95 - up * (1.12 - 0.62 * tongue)
+                s.px(x, 40 + f * 10 + y, band(ramp, v, x, y, 0.14))
+        for bx, by in ((5, 7), (16, 4), (26, 6)):                                # sparks rising through it
+            for r in range(9): s.px((bx + r * 32), 40 + f * 10 + (by - 2 * f) % 8, (255, 244, 180))
 
 
-def marigold(cv, x, y, r):
-    for layer, (rad, col) in enumerate([(r, MARI_DK), (r * 0.78, MARIGOLD), (r * 0.5, (255, 196, 70))]):
-        for i in range(10):
-            a = i * math.pi / 5 + layer * 0.3
-            cv.paint(aa(circle(cv, x + math.cos(a) * rad * 0.55, y + math.sin(a) * rad * 0.55, rad * 0.5)), col)
-    cv.paint(aa(circle(cv, x, y, r * 0.22)), (120, 50, 10))
+def sun_stone(s, cx, cy):
+    for y in range(48):
+        for x in range(48):
+            dx, dy = x + 0.5 - 24, y + 0.5 - 24
+            r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if r > 18: continue
+            lit = -(dx + dy) / (r + 0.01) / 1.414
+            if r > 17: c = GOLD[0]
+            elif r > 15.8: c = GOLD[5] if lit > 0.45 else GOLD[4] if lit > -0.3 else GOLD[2]
+            elif r > 13.0:                                                       # the ring of glyphs
+                p = (a / (2 * math.pi) * 20) % 1
+                c = ENAMEL[1] if p < 0.4 else GOLD[3] if lit > -0.2 else GOLD[2]
+            elif r > 12.2: c = GOLD[0]
+            else: c = ENAMEL[3] if r > 10.8 else ENAMEL[2]
+            s.px(cx - 24 + x, cy - 24 + y, c)
+    f = portrait('papon_ascended', 'papon_ascended')
+    for j in range(f.shape[0]):                                                  # gold, not baked: his skin's tones moved up the gold ramp
+        for i in range(1, 17):
+            r, g, b, a = (int(v) for v in f[j, i])
+            if a and r > 150 and r - b > 90: f[j, i, :3] = band(GOLD[2:6], (r - 160) / 84, i, j, 0)
+    face(s, cx, cy, f, 1, GOLD[0])
+    rows = ['h...h...hh...h...h', 'hh.hyh.hyyo.hyo.oo', 'hyhyyohyyyyohyyoyo', 'hyyrryyyRRyyyrryyo', 'hyyrryyyRRyyyrryyo', 'oooooooooooooooooo']
+    crown = lambda x, y: 0 <= y < 6 and 0 <= x < 18 and rows[y][x] != '.'
+    s.art(cx - 9, cy - 15, rows, {'h': GOLD[5], 'y': GOLD[4], 'o': GOLD[2], 'r': (196, 26, 52), 'R': (244, 60, 70)})
+    for x in range(-10, 10):                                                     # a dark line over its points, to lift it off the stone
+        for y in range(-16, -9):
+            if crown(x + 9, y + 15) is False and any(crown(x + 9 + a, y + 15 + b) for a, b in ((0, 1), (1, 0), (-1, 0), (0, -1))): s.px(cx + x, cy + y, GOLD[0])
+    y = cy - 9
+    for x in range(cx - 10, cx + 10): s.px(x, y, GOLD[0])
 
 
-def p4():
-    cv = Canvas()
-    # obsidian with stepped corners, a violet sheen across it
-    pts = [(34, 16), (36, 16), (36, 14), (248, 14), (248, 16), (250, 16), (250, 32), (248, 32), (248, 34), (36, 34), (36, 32), (34, 32)]
-    body = poly(cv, pts)
-    sheen = vgrad(cv, 14, 34, [(0, OBS_HI), (0.25, (40, 30, 56)), (0.6, OBS), (1, (10, 8, 14))])
-    sheen = sheen * (0.9 + 0.2 * noise(cv, 2.0, 11)[..., None])
-    cv.paint(aa(body), sheen)
-    cv.paint(aa(np.abs(body) - 0.4), BONE)
-    inner = poly(cv, [(36.8, 17.4), (37.8, 17.4), (37.8, 15.6), (246.2, 15.6), (246.2, 17.4), (247.2, 17.4), (247.2, 30.6), (246.2, 30.6),
-                      (246.2, 32.4), (37.8, 32.4), (37.8, 30.6), (36.8, 30.6)])
-    cv.paint(aa(np.abs(inner) - 0.2), BONE_DK, 0.8)
-    # a xicalcoliuhqui carved along its foot, bone in the stone
-    for i in range(26):
-        x = 44 + i * 7.8
-        if x > 240:
-            break
-        y = 30.0
-        hook = np.minimum.reduce([box(cv, x, y + 1.6, x + 5.5, y + 2.4), box(cv, x + 4.7, y, x + 5.5, y + 2.4), box(cv, x + 2.4, y, x + 5.5, y + 0.8),
-                                  box(cv, x + 2.4, y, x + 3.2, y + 1.2)])
-        cv.paint(aa(hook), BONE, 0.9)
-    channel(cv, (16, 8, 22), (120, 90, 140))
-    # faint skulls in the dark of the channel (seen as it empties)
-    for i in range(12):
-        x = 50 + i * 16.5
-        cv.paint(aa(ellipse(cv, x, 23.4, 2.4, 2.2)) * aa(box(cv, *CH)), (42, 26, 54))
-        for s in (-1, 1):
-            cv.paint(aa(circle(cv, x + s * 0.95, 23.6, 0.6)), (16, 8, 22))
-    # cempasuchil on its brow
-    for x in (88, 142, 196):
-        marigold(cv, x, 14.2, 3.4)
-    for x in (115, 169):
-        marigold(cv, x, 14.6, 2.2)
-    # a candle at its end, wax run down it (its flame: a sprite, drawn by code)
-    cand = rrect(cv, 248.5, 6.5, 254.5, 22, 0.8)
-    cv.paint(aa(cand), vgrad(cv, 6.5, 22, [(0, (255, 250, 236)), (1, (210, 196, 170))]))
-    cv.paint(aa(ellipse(cv, 249.2, 9.5, 0.8, 2.2)), (250, 244, 228))
-    cv.paint(aa(np.abs(cand) - 0.25), (150, 130, 100))
-    cv.paint(aa(box(cv, 251.3, 4.8, 251.8, 6.6)), (40, 30, 26))
-    # ---- the fill: marigold fire over magenta, petals drifting in it, a bright lip (tiles every 32)
-    fy0 = 40
-    reg = region(cv, 0, fy0, 256, fy0 + 10)
-    k = (cv.y - fy0) / 10
-    base = vgrad(cv, fy0, fy0 + 10, [(0, (255, 226, 130)), (0.15, (255, 168, 40)), (0.55, (238, 96, 30)), (0.85, (200, 30, 110)), (1, (120, 16, 90))])
-    cv.paint(reg, base)
-    for i in range(6):
-        px, py = (i * 5.7 + 2) % 32, fy0 + 3 + (i * 3.1) % 5
-        for rep in range(8):
-            pe = ellipse(cv, px + rep * 32, py, 1.4, 0.7)
-            cv.paint(aa(pe) * reg, (255, 200, 90), 0.75)
-            cv.paint(aa(np.abs(pe) - 0.15) * reg, (190, 70, 10), 0.6)
-    cv.paint(reg & (k < 0.1), (255, 246, 214), 0.8)
-    # ---- the medallion: his sugar skull on obsidian in a ring of marigold petals, bone round it
-    mx, my = 24, 76
-    for i in range(18):
-        a = i * math.pi / 9
-        pe = ellipse(cv, mx + math.cos(a) * 19, my + math.sin(a) * 19, 3.4, 3.4)
-        cv.paint(aa(pe), MARI_DK if i % 2 else MARIGOLD)
-    plate = circle(cv, mx, my, 17.5)
-    cv.paint(aa(plate), (18, 12, 26))
-    cv.paint(aa(np.abs(plate) - 0.7), BONE)
-    skull = Image.open(os.path.join(ROOT, 'tools/src/sugar_skull.webp')).convert('RGBA')
-    sh = 27.0
-    sw = sh * skull.size[0] / skull.size[1]
-    px = int(round(sw * SS)), int(round(sh * SS))
-    sk = np.asarray(skull.resize(px, Image.LANCZOS), float) / 255
-    x0, y0 = int(round((mx - sw / 2) * SS)), int(round((my - sh / 2 + 0.4) * SS))
-    sub = (slice(y0, y0 + px[1]), slice(x0, x0 + px[0]))
-    clip = aa(plate + 0.8)[sub]
-    a = sk[..., 3] * clip
-    cv.rgb[sub] = cv.rgb[sub] * (1 - a[..., None]) + sk[..., :3] * a[..., None]
-    cv.a[sub] = cv.a[sub] + a * (1 - cv.a[sub])
-    # ---- the overlay: a soft glow of the dead round it (code breathes it)
-    ox, oy = 72, 76
-    rr = np.hypot(cv.x - ox, cv.y - oy)
-    glow = np.clip(1 - np.abs(rr - 18) / 6, 0, 1) ** 2 * region(cv, 48, 52, 96, 100)
-    cv.paint(glow, (150, 255, 210), 0.9)
-    # sprites: the candle's flame, two frames, and a marigold petal
-    for f, (fx, lean) in enumerate([(104, 0.0), (120, 0.8)]):
-        fl = poly(cv, [(fx + lean, 53), (fx + 2.6, 61), (fx, 66), (fx - 2.6, 61)])
-        cv.paint(aa(fl), vgrad(cv, 53, 66, [(0, (255, 200, 80)), (0.6, (255, 150, 40)), (1, (255, 250, 220))]))
-        cv.paint(aa(ellipse(cv, fx, 62.5, 1.0, 2.0)), (255, 255, 240))
-    pe = ellipse(cv, 136, 60, 4.5, 2.4)
-    cv.paint(aa(pe), vgrad(cv, 57, 63, [(0, (255, 196, 70)), (1, MARI_DK)]))
-    cv.paint(aa(np.abs(box(cv, 132, 59.8, 140, 60.2))), (190, 80, 10), 0.6)
-    cv.save('bar_p4.png')
+def rays(s):
+    for f in range(8):
+        ox, oy = (f % 4) * 52, 128 + (f // 4) * 52
+        for i in range(16):
+            a = i * math.pi / 8 + f * math.pi / 32
+            ln, w = (25.6, 3.3) if i % 2 == 0 else (22.4, 2.4)
+            ca, sa = math.cos(a), math.sin(a)
+            for y in range(52):
+                for x in range(52):
+                    dx, dy = x + 0.5 - 26, y + 0.5 - 26
+                    d, q = dx * ca + dy * sa, -dx * sa + dy * ca
+                    if not 15.5 < d < ln: continue
+                    e = w * (ln - d) / (ln - 16.5)
+                    if abs(q) > e: continue
+                    side = q * (-sa * -0.7 + ca * -0.7) > 0
+                    s.px(ox + x, oy + y, (GOLD[5] if side else GOLD[3]) if i % 2 == 0 else ((250, 110, 60) if side else ENAMEL[2]))
+        s.outline(ox, oy, 52, 52, GOLD[0])
+
+
+def p3(s):
+    gilded(s)
+    fire(s)
+    sun_stone(s, 24, 104)
+    rays(s)
+    # the fire's edge, four frames of tongues licking ahead of it
+    for f in range(4):
+        for y in range(12):
+            reach = 3.4 + 2.6 * math.sin(y * 1.15 + f * math.pi / 2) + 1.2 * math.sin(y * 2.3 - f * math.pi / 2)
+            for x in range(9):
+                v = 1 - x / max(1, reach)
+                if v > 0: s.px(96 + f * 10 + x, 80 + y, band([(214, 36, 38), (246, 92, 34), (255, 164, 48), (255, 222, 112), (255, 250, 216)], v, x, y))
+
+
+# ------------------------------------------------------------------ four: the Final Guardian
+
+MARI = {7: ['..ooo..', '.ohhoo.', 'ohoyhoo', 'ohyydor', 'oohydor', '.ooorr.', '..rrr..'], 5: ['.oho.', 'ohyoo', 'oyyor', 'ooorr', '.rrr.']}
+MPAL = {'o': (250, 142, 26), 'h': (255, 196, 60), 'y': (255, 230, 124), 'd': (190, 76, 20), 'r': (196, 74, 24)}
+CRANE = ['.bbbbb.', 'bbbbbbb', 'b..b..b', 'b..b..b', 'bbb.bbb', '.bbbbb.', '.b.b.b.']
+
+
+def marigold(s, x, y, n, k=0):
+    r = MARI[n]
+    s.art(x - n // 2, y - n // 2, r if k % 2 == 0 else [q[::-1] for q in r], MPAL)
+
+
+def altar(s):
+    x0, x1, y0, y1 = 32, 256, 12, 38
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            e = min(y - y0, y1 - 1 - y)
+            step = 4 if e < 2 else 2 if e < 4 else 0
+            if x < x0 + step or x >= x1 - step: continue
+            b = min(x - x0 - step, x1 - step - 1 - x, e)
+            if b == 0: c = BONE[3] if y < y0 + 6 else BONE[2] if y < y1 - 4 else BONE[1]
+            elif b == 1: c = OBS[0]
+            else:
+                q = (x * 2 + y * 3) % 61                                         # obsidian: long glassy facets, a hard gleam on their edges
+                c = OBS[3] if q < 3 else OBS[2] if q < 14 or 40 < q < 47 else OBS[1]
+                if y > 30 and c != OBS[1]: c = OBS[OBS.index(c) - 1]
+            s.px(x, y, c)
+    channel(s, ((10, 6, 18), (22, 12, 34)), BONE[1], BONE[2])
+    for i in range(18):                                                           # a wall of skulls in the dark behind the fill
+        for j, r in enumerate(CRANE):
+            for k, o in enumerate(r):
+                if o == 'b': s.px(43 + i * 11 + k, 21 + j, (58, 40, 78) if j < 2 else (46, 30, 64))
+    for i in range(25):                                                           # the fret along its foot, inlaid bone
+        x = 44 + i * 8
+        for j, r in enumerate(FRET):
+            for k, o in enumerate(r):
+                if o == 'G' and x + k < 243: s.px(x + k, 31 + j, BONE[3] if j == 0 else BONE[2] if j < 3 else BONE[1])
+    # the garland: hung in swags off its brow, big heads at the pins, small ones and leaves between
+    pins = [46, 78, 110, 142, 174, 206, 236]
+    for a, b in zip(pins, pins[1:]):
+        for x in range(a, b + 1):
+            y = 12 + round(4 * math.sin(math.pi * (x - a) / (b - a)))
+            s.px(x, y, cal.LEAF[0])
+            if x % 3: s.px(x, y + (1 if x % 2 else -1), cal.LEAF[1] if x % 4 else (96, 180, 84))
+        for n, t in enumerate((0.27, 0.5, 0.73)):
+            x = a + round((b - a) * t)
+            marigold(s, x, 12 + round(4 * math.sin(math.pi * t)), 5, n)
+    for i, x in enumerate(pins):
+        marigold(s, x, 12, 7, i)
+        for k in (-1, 1): s.px(x + 5 * k, 11, ROSE_HI if i % 2 else (112, 224, 196))
+    s.outline(0, 0, 288, 40, (8, 5, 14))
+    # the candles at its end
+    for x, y, w in ((246, 13, 6), (253, 6, 7), (261, 18, 6)):
+        for j in range(y, 39):
+            for i in range(w):
+                c = WAX[3] if i == 1 else WAX[2] if i < w - 2 else WAX[1]
+                if i in (0, w - 1): c = WAX[0]
+                if j == y: c = WAX[3] if 0 < i < w - 1 else WAX[1]
+                if j == 38: c = WAX[0]
+                s.px(x + i, j, c)
+        for i, ln in ((0, 5), (w - 2, 9), (w // 2, 3)):                         # wax run down them
+            for j in range(ln): s.px(x + i, y + j, WAX[3] if j < ln - 1 else WAX[2])
+        s.px(x + w // 2, y - 1, (44, 28, 34))
+        for j in range(y, 39):
+            for i in (x - 1, x + w): s.px(i, j, (24, 14, 26), over=False)
+
+
+ROSE_HI = (255, 96, 170)
+
+
+def offering(s):
+    ramp = [(74, 24, 112), (136, 28, 130), (206, 36, 122), (240, 78, 72), (250, 132, 34), (255, 184, 56)]
+    for f in range(4):
+        for y in range(10):
+            for x in range(288):
+                v = 1.0 - y / 9.6 + 0.09 * wave(1, 1, x, f) + 0.07 * wave(3, -1, x, f)
+                s.px(x, 40 + f * 10 + y, band(ramp, v, x, y, 0.2))
+        for x in range(288): s.px(x, 40 + f * 10, (255, 240, 172) if wave(2, 1, x, f) > -0.4 else (255, 206, 92))
+        for i, (bx, by) in enumerate(((3, 3), (11, 6), (19, 2), (26, 5))):        # petals adrift in it
+            y = by + (1 if (f + i) % 4 == 0 else 0)
+            for r in range(9): s.art(bx + r * 32, 40 + f * 10 + y, ['.hh', 'hoo'] if i % 2 else ['hh.', 'ooh'], {'h': (255, 226, 120), 'o': (255, 166, 44)})
+
+
+def guardian(s, cx, cy):
+    # the penacho: quetzal plumes fanned behind him, rose at the eye, gold at the tip
+    n = 13
+    for order in (1, 0):
+        for i in range(n):
+            if i % 2 != order: continue
+            a = math.radians(-90 + (i - n // 2) * 17.5)
+            ln = 24 if order == 0 else 20.5
+            ca, sa = math.cos(a), math.sin(a)
+            for y in range(48):
+                for x in range(48):
+                    dx, dy = x + 0.5 - 24, y + 0.5 - 24
+                    d, q = dx * ca + dy * sa, -dx * sa + dy * ca
+                    if not 8 < d < ln: continue
+                    w = 3.0 * min(1, (ln - d + 0.6) / 3.2) ** 0.5
+                    if abs(q) > w: continue
+                    lit = q * (-sa * -0.7 + ca * -0.7) > 0
+                    R = cal.JADE if order == 0 else cal.TURQ
+                    c = OBS[0] if abs(q) > w - 0.75 else R[2] if lit else R[1]
+                    if order == 0 and ln - 6.4 < d < ln - 2.4 and abs(q) < 1.7: c = cal.ROSA[1] if d < ln - 3.4 else cal.MARIGOLD[2]
+                    s.px(cx - 24 + x, cy - 24 + y, c)
+    for y in range(48):
+        for x in range(48):
+            r = math.hypot(x + 0.5 - 24, y + 0.5 - 24)
+            if r < 15.4: s.px(cx - 24 + x, cy - 24 + y, BONE[3] if r > 14.4 and x + y < 44 else BONE[1] if r > 14.4 else OBS[0] if r > 13.4 else OBS[2] if x + y < 40 else OBS[1])
+    # cempasuchil heaped round the foot of it
+    for i in range(9):
+        a = math.radians(-8 + i * 24.5)
+        marigold(s, round(cx + math.cos(a) * 17), round(cy + math.sin(a) * 17), 7 if i % 2 == 0 else 5, i)
+    face(s, cx, cy, portrait('papon_muertos', 'papon_muertos', hair=False), 0, OBS[0])
+    # his gold band with its jade
+    s.art(cx - 9, cy - 14, ['......hhhhhh......', '.....hyjJJjyo.....', 'hhhhhyyJWJJyyooooo', 'jyrryjyyjjyyjyrryj', 'oooooooooooooooooo'],
+          {'h': GOLD[5], 'y': GOLD[4], 'o': GOLD[2], 'j': cal.JADE[1], 'J': cal.JADE[2], 'W': cal.JADE[3], 'r': cal.RED[1]})
+
+
+def p4(s):
+    altar(s)
+    offering(s)
+    guardian(s, 24, 104)
+    # overlay: the dead's light along the medallion's own edge
+    m = s.a[80:128, 0:48, 3] > 0
+    for y in range(48):
+        for x in range(48):
+            if m[y, x] and not all(0 <= y + b < 48 and 0 <= x + a < 48 and m[y + b, x + a] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): s.px(48 + x, 80 + y, SOUL[2])
+    # the soul fire at the fill's edge
+    for f in range(4):
+        for y in range(12):
+            reach = 3.2 + 2.6 * math.sin(y * 1.0 + f * math.pi / 2) + 1.3 * math.sin(y * 2.2 - f * math.pi / 2)
+            for x in range(9):
+                v = 1 - x / max(1, reach)
+                if v > 0: s.px(96 + f * 10 + x, 80 + y, band(SOUL, v, x, y))
+    # candle flames, four frames
+    F = [['...o...', '...o...', '..oy...', '..oyo..', '.oyyo..', '.oywyo.', '.oywyo.', '..owo..', '...b...'], ['..o....', '...o...', '..oyo..', '..oyo..', '.oyyyo.', '.oywyo.', '.oywyo.', '..owo..', '...b...'],
+         ['.......', '...o...', '...yo..', '..oyo..', '..oyyo.', '.oywyo.', '.oywyo.', '..owo..', '...b...'], ['....o..', '...o...', '..oyo..', '..oyo..', '.oyyo..', '.oywyo.', '.oywyo.', '..owo..', '...b...']]
+    for f, r in enumerate(F): s.art(96 + f * 8, 96, r, {'o': FLAME[1], 'y': FLAME[2], 'w': FLAME[3], 'b': (70, 120, 200)})
+    # a falling petal, four turns; the bone that marks a stage, whole and broken
+    for f, r in enumerate((['.hho', 'hooo', 'oor.'], ['.ho.', '.hoo', '..or'], ['hho.', 'ooor', '.rr.'], ['..h.', '.hoo', '.or.'])): s.art(96 + f * 6, 110, r, MPAL)
+    bone = ['b.b', 'bbb', '.b.', '.b.', '.b.', '.b.', '.b.', '.b.', '.b.', '.b.', '.b.', '.b.', 'bdb', 'd.d']
+    s.art(140, 80, bone, {'b': BONE[4], 'd': BONE[2]})
+    s.art(146, 80, [r if i not in (6, 7) else '...' for i, r in enumerate(bone)], {'b': BONE[1], 'd': BONE[0]})
+
+
+BARS = {1: p1, 2: p2, 3: p3, 4: p4}
+
+
+def build(out):
+    for k, fn in BARS.items():
+        s = Sheet()
+        fn(s)
+        s.save(os.path.join(out, f'bar_p{k}.png'))
 
 
 if __name__ == '__main__':
-    p2()
-    p3()
-    p4()
+    build(sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.join(ASSETS, 'textures/gui'))

@@ -112,6 +112,19 @@ public abstract class TacoNpc extends PathfinderMob implements GeoEntity, Speech
     /** Client: ticks since the line now showing was said (a recorded line's mouth follows its clip from here). */
     public int speechAge() { return speechAge; }
 
+    /** A cutscene's client-side copy saying a recorded line (the finale's trumpeter): its key ("" for none) and how far into it, in ticks;
+     *  the model's lip sync reads them. */
+    public void actorSpeech(String key, int age) {
+        actor = true;
+        if (!key.equals(getSpeech())) entityData.set(DATA_SPEECH, key);
+        speechAge = age;
+    }
+
+    private boolean actor;
+
+    /** A cutscene's copy: its lines are the scene's subtitles, never a bubble over its head. */
+    public boolean isActor() { return actor; }
+
     /** Pitch and sound used for this character's talking blips. */
     protected abstract Speech.Voice voice();
 

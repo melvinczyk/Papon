@@ -21,12 +21,13 @@ import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
- * The van. Translucent (its windows are glass you can see Papon through), headlights and tail
- * lamps glow while the engine runs (caravan_glowmask.png), and the wheels, steering and body
- * lean are driven here from the van's motion rather than by animations.
+ * The van. Since 2026-12-18 (the user: "redesign the car, make it smoother like the actual other GT car, but still make it look
+ * busted up") a triangle mesh like the Skyline's (tools/gen_caravan.py: meshes/caravan.json on the same rig, its bones caught as
+ * GeckoLib walks them): the body, the glass you see Papon through, the lamps (caravan_lamps.png) while the engine runs, a faded
+ * clear coat; a cutscene's ghost of it washed in pale blue. The wheels, steering and body lean are driven here from the van's
+ * motion rather than by animations.
  *
  * The Skyline (2026-10-06, tools/gen_skyline.py) is a triangle mesh skinned onto the same rig's bones (meshes/skyline.json:
  * the rig has no cubes, its bones' matrices are caught as GeckoLib walks them, as client/mesh/MeshCrowdRenderer does), drawn
@@ -38,28 +39,24 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     private static final ResourceLocation SKY_LAMPS = PaponMod.id("textures/entity/skyline_lamps.png");
+    private static final ResourceLocation VAN_LAMPS = PaponMod.id("textures/entity/caravan_lamps.png");
     private static final int FULL = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+    private static final ResourceLocation GHOST_WASH = new ResourceLocation("textures/misc/white.png");
     private final java.util.Map<String, Matrix4f> poses = new java.util.HashMap<>();
     private final java.util.Map<String, Matrix3f> normalPoses = new java.util.HashMap<>();
     private float[] px = new float[0], nx = new float[0];
+    private int[] coat = new int[0];
     private final Vector4f p4 = new Vector4f();
     private final Vector3f q3 = new Vector3f();
 
     public CaravanRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new Model());
         this.shadowRadius = 1.6F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this) {
-            @Override
-            public void render(PoseStack pose, CaravanEntity van, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
-                               VertexConsumer buffer, float partialTick, int light, int overlay) {
-                if (van.isEngineOn() && !van.isSkyline()) super.render(pose, van, model, renderType, buffers, buffer, partialTick, light, overlay);
-            }
-        });
     }
 
     @Override
     public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
-        if (animatable != null && animatable.isSkyline()) {
+        if (animatable != null) {
             poses.put(bone.getName(), new Matrix4f(pose.last().pose()));
             normalPoses.put(bone.getName(), new Matrix3f(pose.last().normal()));
         }
@@ -70,7 +67,60 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     public void renderFinal(PoseStack pose, CaravanEntity van, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer,
                             float partialTick, int light, int overlay, float r, float g, float b, float a) {
         super.renderFinal(pose, van, model, buffers, buffer, partialTick, light, overlay, r, g, b, a);
-        if (van.isSkyline() && !van.isInvisible()) drawSkyline(van, buffers, partialTick, light, overlay, r, g, b, a);
+        if (van.isInvisible()) return;
+        away = SkinnedMesh.isFar(pose.last().pose());
+        if (van.isSkyline()) drawSkyline(van, buffers, partialTick, light, overlay, r, g, b, a);
+        else drawVan(van, buffers, partialTick, light, overlay, r, g, b, a);
+    }
+
+    // ------------------------------------------------------------------ the van
+
+    private void drawVan(CaravanEntity van, MultiBufferSource buffers, float partial, int light, int overlay, float r, float g, float b, float a) {
+        SkinnedMesh mesh = SkinnedMesh.get("caravan");
+        if (mesh == null || !skin(mesh)) return;
+        ResourceLocation tex = Model.TEX;
+        boolean see = van.isGhost() || van.actorTint != null;
+        group(buffers.getBuffer(see ? RenderType.entityTranslucent(tex) : RenderType.entityCutoutNoCull(tex)), mesh, "opaque", light, overlay, r, g, b, a);
+        group(buffers.getBuffer(RenderType.entityTranslucent(tex)), mesh, "glass", light, overlay, r, g, b, a);
+        // a cutscene's ghost of it (CaravanEntity.actorTint): washed again in pale blue, added on, so it shines like him rather than
+        // reading as a dark see-through van
+        if (van.actorTint != null) {
+            VertexConsumer wash = buffers.getBuffer(RenderType.eyes(GHOST_WASH));
+            group(wash, mesh, "opaque", FULL, overlay, 0.2F, 0.34F, 0.46F, 1F);
+            group(wash, mesh, "glass", FULL, overlay, 0.1F, 0.17F, 0.23F, 1F);     // half on the glass: his face through it
+        }
+        if (van.isEngineOn() && van.squash() > 0.95F && van.engineTicks > 3) {
+            VertexConsumer lit = buffers.getBuffer(RenderType.eyes(VAN_LAMPS));
+            group(lit, mesh, "lamps", FULL, overlay, 1, 1, 1, 1);
+            if (van.braking) group(lit, mesh, "brake", FULL, overlay, 1, 1, 1, 1);
+        }
+        // its clear coat mostly gone: a dull sheen, not the Skyline's mirror
+        // (a ghost's is hardly there: not from across a car park, where it is a third of what the van costs)
+        if (!SkylineMirrors.rendering() && !(see && away)) clearCoat(buffers.getBuffer(PaponRenderTypes.glow()), mesh, light, partial, see ? 0.15F : 0.35F);
+    }
+
+    /** The mesh's vertices through the bones' matrices caught this frame (px, nx); false when a bone was not drawn. */
+    private boolean skin(SkinnedMesh mesh) {
+        Matrix4f[] m = new Matrix4f[mesh.bones.length];
+        Matrix3f[] n = new Matrix3f[mesh.bones.length];
+        for (int i = 0; i < m.length; i++) {
+            m[i] = poses.get(mesh.bones[i]);
+            n[i] = normalPoses.get(mesh.bones[i]);
+            if (m[i] == null) return false;
+        }
+        int count = mesh.vertexCount();
+        if (px.length < count * 3) {
+            px = new float[count * 3];
+            nx = new float[count * 3];
+        }
+        for (int v = 0; v < count; v++) {
+            int j = mesh.joints[v * 2];
+            m[j].transformPosition(q3.set(mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2]));
+            px[v * 3] = q3.x; px[v * 3 + 1] = q3.y; px[v * 3 + 2] = q3.z;
+            n[j].transform(q3.set(mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2])).normalize();
+            nx[v * 3] = q3.x; nx[v * 3 + 1] = q3.y; nx[v * 3 + 2] = q3.z;
+        }
+        return true;
     }
 
     @Override
@@ -84,26 +134,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
 
     private void drawSkyline(CaravanEntity van, MultiBufferSource buffers, float partial, int light, int overlay, float r, float g, float b, float a) {
         SkinnedMesh mesh = SkinnedMesh.get("skyline");
-        if (mesh == null) return;
-        Matrix4f[] m = new Matrix4f[mesh.bones.length];
-        Matrix3f[] n = new Matrix3f[mesh.bones.length];
-        for (int i = 0; i < m.length; i++) {
-            m[i] = poses.get(mesh.bones[i]);
-            n[i] = normalPoses.get(mesh.bones[i]);
-            if (m[i] == null) return;
-        }
-        int count = mesh.vertexCount();
-        if (px.length < count * 3) {
-            px = new float[count * 3];
-            nx = new float[count * 3];
-        }
-        for (int v = 0; v < count; v++) {
-            int j = mesh.joints[v * 2];
-            m[j].transform(p4.set(mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2], 1F));
-            n[j].transform(q3.set(mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2])).normalize();
-            px[v * 3] = p4.x; px[v * 3 + 1] = p4.y; px[v * 3 + 2] = p4.z;
-            nx[v * 3] = q3.x; nx[v * 3 + 1] = q3.y; nx[v * 3 + 2] = q3.z;
-        }
+        if (mesh == null || !skin(mesh)) return;
         boolean ghost = van.isGhost();
         ResourceLocation tex = Model.SKY_TEX;
         group(buffers.getBuffer(ghost ? RenderType.entityTranslucent(tex) : RenderType.entityCutoutNoCull(tex)), mesh, "opaque", light, overlay, r, g, b, a);
@@ -211,10 +242,17 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         }
     }
 
+    /** This one is parked across the car park or the hall in a cutscene: drawn by {@link SkinnedMesh#far}. */
+    private boolean away;
+
     private void group(VertexConsumer out, SkinnedMesh mesh, String name, int light, int overlay, float r, float g, float b, float a) {
         int[] run = mesh.groups.get(name);
         if (run == null) return;
         int[] idx = mesh.indices;
+        if (away && run[1] > 3000) {
+            idx = mesh.far(run[0], run[1]).indices();
+            run = new int[]{0, idx.length};
+        }
         // the whole vertex in one call: BufferBuilder writes it straight (element by element it went through the format's
         // element list for each, most of a mirror's pass)
         for (int i = run[0], end = run[0] + run[1]; i < end; i++) {
@@ -243,8 +281,12 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         amb *= k;
         if (amb < 0.02F) return;
         int[] idx = mesh.indices;
+        // each vertex once (two or three polygons share it)
+        if (coat.length < mesh.vertexCount()) coat = new int[mesh.vertexCount()];
+        java.util.Arrays.fill(coat, -1);
         for (int i = run[0], end = run[0] + run[1]; i < end; i++) {
             int v = idx[i];
+            if (coat[v] >= 0) continue;
             float x = px[v * 3], y = px[v * 3 + 1], z = px[v * 3 + 2];
             float len = Math.max(1e-4F, Mth.sqrt(x * x + y * y + z * z));
             float vx = -x / len, vy = -y / len, vz = -z / len;           // toward the eye
@@ -266,7 +308,17 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             float om = 1 - ndv;
             float fres = 0.04F + 0.96F * om * om * om * om * om;
             float in = Math.min(1F, (fres * env * 0.95F + 0.035F * env + s * 1.5F) * amb);
-            out.vertex(x, y, z).color(200, 214, 255, (int) (in * 255)).endVertex();
+            coat[v] = (int) (in * 255);
+        }
+        int corners = mesh.corners;
+        for (int i = run[0], end = run[0] + run[1]; i + corners <= end; i += corners) {
+            int shines = 0;
+            for (int c = 0; c < corners; c++) shines |= coat[idx[i + c]];
+            if (shines == 0) continue;
+            for (int c = 0; c < corners; c++) {
+                int v = idx[i + c];
+                out.vertex(px[v * 3], px[v * 3 + 1], px[v * 3 + 2]).color(200, 214, 255, coat[v]).endVertex();
+            }
         }
     }
 
@@ -346,6 +398,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     /** Ghost mode (half alive, half dead): see-through and a little green, like a spirit. */
     @Override
     public software.bernie.geckolib.core.object.Color getRenderColor(CaravanEntity entity, float partialTick, int light) {
+        if (entity.actorTint != null) return software.bernie.geckolib.core.object.Color.ofRGBA(entity.actorTint[0], entity.actorTint[1], entity.actorTint[2], entity.actorTint[3]);
         boolean ghost = entity.isGhost();
         return ghost ? software.bernie.geckolib.core.object.Color.ofRGBA(0.72F, 1.0F, 0.86F, 0.5F)
                 : super.getRenderColor(entity, partialTick, light);
@@ -357,7 +410,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
         float k = van.squash();
         this.scaleWidth = k;
-        this.shadowRadius = 1.6F * Math.min(1F, k);
+        this.shadowRadius = van.actorTint != null ? 0F : 1.6F * Math.min(1F, k);
         this.scaleHeight = k < 1 ? k * (0.8F + 0.2F * k) : 1F;
         super.preRender(pose, van, model, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
     }
@@ -472,7 +525,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
 
     static final class Model extends GeoModel<CaravanEntity> {
         private static final ResourceLocation GEO = PaponMod.id("geo/entity/caravan.geo.json");
-        private static final ResourceLocation TEX = PaponMod.id("textures/entity/caravan.png");
+        static final ResourceLocation TEX = PaponMod.id("textures/entity/caravan.png");
         private static final ResourceLocation ANIM = PaponMod.id("animations/entity/caravan.animation.json");
         // Ascended Papon's Skyline (tools/gen_skyline.py): the same rig, so everything below drives it too
         private static final ResourceLocation SKY_GEO = PaponMod.id("geo/entity/skyline.geo.json");

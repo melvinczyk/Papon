@@ -36,6 +36,13 @@ public final class CommonEvents {
 
     /** Taco Coupon on a Papon: he becomes the Wandering Papon and sets off. */
     /** Post Nut Clarity (effect/PostNutClarityEffect): mining at half speed. */
+    /** The finale's set holds nothing but its viewers (its actors are client-side): a van a test left there, a mob, never loads in. */
+    @SubscribeEvent
+    public static void onFinaleJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getLevel().dimension().location().equals(PaponMod.id("finale"))
+                && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onBreakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed event) {
         event.setNewSpeed(com.groid.papon.effect.PostNutClarityEffect.mining(event.getEntity(), event.getNewSpeed()));

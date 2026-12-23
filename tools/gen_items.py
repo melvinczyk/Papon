@@ -701,7 +701,7 @@ def main():
     print(save(chancla_texture(), 'textures/item/chancla.png'))
     print(save_json(chancla_model(), 'models/item/chancla.json'))
     print(snooze())
-    # the tequila item is gen_props.py's now (the bottle that reads as tequila); the old one here is not written
+    # the tequila item is rations.py's now (the bottle that reads as tequila); the old one here is not written
     print(save(keys_icon(), 'textures/item/caravan_keys.png'))
     print(save_json({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'papon:item/caravan_keys'}},
                     'models/item/caravan_keys.json'))

@@ -40,6 +40,8 @@ import java.util.function.Supplier;
  */
 public final class CaravanSounds {
     private static final Map<Integer, Rig> RIGS = new HashMap<>();
+    /** Ticks the van's start sound cranks before the engine catches (tools/gen_van_start.py CATCH). */
+    private static final int VAN_CATCH = 29;
     private static final RandomSource RNG = RandomSource.create();
 
     private CaravanSounds() {}
@@ -225,7 +227,9 @@ public final class CaravanSounds {
             age++;
             sim.tick(van, this);
             in += ((cockpit() ? 1 : 0) - in) * 0.25F;
-            fade = van.isEngineOn() ? Math.min(1, fade + 1 / 20F) : Math.max(0, fade - 1 / 14F);
+            // the van's engine is only heard once it has caught (its start sound: tools/gen_van_start.py CATCH, 1.45 s of cranking)
+            boolean running = van.isEngineOn() && (skyline || van.engineTicks >= VAN_CATCH);
+            fade = running ? Math.min(1, fade + 1 / 20F) : Math.max(0, fade - 1 / 14F);
             float r = sim.rpm;
             if (skyline) mixEngine(r);
             else {

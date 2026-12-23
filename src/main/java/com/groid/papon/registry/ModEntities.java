@@ -48,6 +48,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(PaponMod.id("gerbin").toString()));
 
+    // The finale's actors (finale/OfrendaScene): his ghost, and the Papons who mourn him. Never spawned but by the scene, never saved.
+    public static final RegistryObject<EntityType<com.groid.papon.finale.FinaleActorEntity>> FINALE_GHOST = REGISTRY.register("finale_ghost",
+            () -> EntityType.Builder.of(com.groid.papon.finale.FinaleActorEntity::new, MobCategory.MISC)
+                    .sized(1.35F, 2.4F).fireImmune().noSave().clientTrackingRange(10).updateInterval(1)
+                    .build(PaponMod.id("finale_ghost").toString()));
+    public static final RegistryObject<EntityType<com.groid.papon.finale.FinaleActorEntity>> FINALE_MOURNER = REGISTRY.register("finale_mourner",
+            () -> EntityType.Builder.of(com.groid.papon.finale.FinaleActorEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 1.5F).fireImmune().noSave().clientTrackingRange(10).updateInterval(1)
+                    .build(PaponMod.id("finale_mourner").toString()));
+
     // The boss: the taquero after the unmasking, 1.5x like before.
     public static final RegistryObject<EntityType<PaponBossEntity>> PAPON_BOSS = REGISTRY.register("papon_boss",
             () -> EntityType.Builder.of(PaponBossEntity::new, MobCategory.MONSTER)

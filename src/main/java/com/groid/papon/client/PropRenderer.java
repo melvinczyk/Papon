@@ -21,7 +21,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Draws {@link BossProp}s: each kind is one of the item models from tools/gen_props.py, turned the way
+ * Draws {@link BossProp}s: each kind is one of the item models from tools/gen_weapons.py, turned the way
  * that kind moves (cleavers spin flat, fries point where they fly and shiver while they aim, tots and
  * potatoes tumble, the burrito stands round whoever is in it, the sprouts push up out of the ground). The
  * mash wave is a ring of wall drawn here, at the radius the server gives it.
@@ -199,10 +199,9 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 lit = LightTexture.FULL_BRIGHT;
             }
             case PRODUCE -> {
-                // a tomato (a beetroot will do), a potato, a carrot, a baked potato, tumbling
-                net.minecraft.world.item.Item[] what = {net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.POTATO,
-                        net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.BAKED_POTATO};
-                stack = new ItemStack(what[Math.floorMod(p.getId(), what.length)]);
+                // a tomato, a potato, a carrot, a cabbage, tumbling
+                var what = java.util.List.of(ModItems.FX_TOMATO, ModItems.FX_SPUD, ModItems.FX_CARROT, ModItems.FX_CABBAGE);
+                stack = new ItemStack(what.get(Math.floorMod(p.getId(), what.size())).get());
                 pose.mulPose(Axis.XP.rotationDegrees(age * 23F));
                 pose.mulPose(Axis.YP.rotationDegrees(age * 17F));
                 pose.scale(1.1F, 1.1F, 1.1F);
@@ -781,13 +780,13 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         pose.popPose();
     }
 
-    private static final ResourceLocation METAL = new ResourceLocation("minecraft", "textures/block/iron_block.png");
-    private static final ResourceLocation GRIP = new ResourceLocation("minecraft", "textures/block/stripped_oak_log.png");
+    /** The masher's atlas, 128 x 128, sixteen texels a block (tools/getup.masher: its layout is there). */
+    private static final ResourceLocation MASHER = PaponMod.id("textures/entity/masher.png");
     private static final float PLATE = 1.4F;
 
     /**
      * El Machacador: the plate (boss/Masher's shape: a grid of square holes) one block cell at a time, its
-     * rim, the handle going up out of sight with a wooden grip, and on the sand under it the holes lit green.
+     * rim, the steel shaft going up out of sight to a red wooden grip, and on the sand under it the holes lit green.
      */
     private static void drawMasher(BossProp p, PoseStack pose, MultiBufferSource buffers, int light, float age) {
         float yaw = p.getYRot();
@@ -795,27 +794,37 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         int lit = LightTexture.FULL_BRIGHT;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(METAL));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(MASHER));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         int hx = (int) com.groid.papon.boss.Masher.HALF_X, hz = (int) com.groid.papon.boss.Masher.HALF_Z;
         for (int x = -hx; x < hx; x++) {
             for (int z = -hz; z < hz; z++) {
                 if (!com.groid.papon.boss.Masher.metal(x + 0.5, z + 0.5, v)) continue;
-                // top and bottom of this cell
-                quad(vc, m, n, x, PLATE, z, x, PLATE, z + 1, x + 1, PLATE, z + 1, x + 1, PLATE, z, lit, 0, 1, 0);
-                quad(vc, m, n, x, 0, z, x + 1, 0, z, x + 1, 0, z + 1, x, 0, z + 1, lit, 0, -1, 0);
+                // top and bottom of this cell: the riveted plates on top, the last lot of mash stuck underneath (4 x 4 blocks, tiling)
+                float u = Math.floorMod(x, 4) * 16, w = Math.floorMod(z, 4) * 16, e = Math.floorMod(x + z, 4) * 16;
+                flat(vc, m, n, x, z, x + 1, z + 1, PLATE, lit, u, w, 16, 16, 1);
+                flat(vc, m, n, x, z, x + 1, z + 1, 0, lit, 64 + u, w, 16, 16, -1);
                 // sides where it meets a hole or the edge
-                if (!com.groid.papon.boss.Masher.metal(x - 0.5, z + 0.5, v)) quad(vc, m, n, x, 0, z, x, 0, z + 1, x, PLATE, z + 1, x, PLATE, z, lit, -1, 0, 0);
-                if (!com.groid.papon.boss.Masher.metal(x + 1.5, z + 0.5, v)) quad(vc, m, n, x + 1, 0, z + 1, x + 1, 0, z, x + 1, PLATE, z, x + 1, PLATE, z + 1, lit, 1, 0, 0);
-                if (!com.groid.papon.boss.Masher.metal(x + 0.5, z - 0.5, v)) quad(vc, m, n, x + 1, 0, z, x, 0, z, x, PLATE, z, x + 1, PLATE, z, lit, 0, 0, -1);
-                if (!com.groid.papon.boss.Masher.metal(x + 0.5, z + 1.5, v)) quad(vc, m, n, x, 0, z + 1, x + 1, 0, z + 1, x + 1, PLATE, z + 1, x, PLATE, z + 1, lit, 0, 0, 1);
+                if (!com.groid.papon.boss.Masher.metal(x - 0.5, z + 0.5, v)) side(vc, m, n, x, z, x, z + 1, 0, PLATE, lit, e, 64, 16, 22, -1, 0);
+                if (!com.groid.papon.boss.Masher.metal(x + 1.5, z + 0.5, v)) side(vc, m, n, x + 1, z + 1, x + 1, z, 0, PLATE, lit, e, 64, 16, 22, 1, 0);
+                if (!com.groid.papon.boss.Masher.metal(x + 0.5, z - 0.5, v)) side(vc, m, n, x + 1, z, x, z, 0, PLATE, lit, e, 64, 16, 22, 0, -1);
+                if (!com.groid.papon.boss.Masher.metal(x + 0.5, z + 1.5, v)) side(vc, m, n, x, z + 1, x + 1, z + 1, 0, PLATE, lit, e, 64, 16, 22, 0, 1);
             }
         }
-        // the shaft up to the handle, and the grip across it
-        box(vc, m, n, -1.2F, PLATE, -1.2F, 1.2F, PLATE + 34, 1.2F, lit);
-        VertexConsumer wood = buffers.getBuffer(RenderType.entityCutoutNoCull(GRIP));
-        box(wood, m, n, -9F, PLATE + 34, -1.6F, 9F, PLATE + 37, 1.6F, lit);
+        // the shaft up to the handle, a brass collar at each end, and the red grip across it, worn to the wood where it is held
+        for (int i = 0; i < 5; i++) post(vc, m, n, 1.2F, PLATE + 6.8F * i, PLATE + 6.8F * (i + 1), lit, 64, 80, 16, 48);
+        post(vc, m, n, 1.6F, PLATE, PLATE + 1.6F, lit, 80, 80, 16, 16);
+        post(vc, m, n, 1.6F, PLATE + 32.4F, PLATE + 34, lit, 80, 80, 16, 16);
+        flat(vc, m, n, -1.6F, -1.6F, 1.6F, 1.6F, PLATE + 1.6F, lit, 80, 80, 16, 16, 1);
+        flat(vc, m, n, -1.6F, -1.6F, 1.6F, 1.6F, PLATE + 32.4F, lit, 80, 80, 16, 16, -1);
+        float lo = PLATE + 34, hi = PLATE + 37;
+        flat(vc, m, n, -9, -1.6F, 9, 1.6F, hi, lit, 64, 64, 64, 16, 1);
+        flat(vc, m, n, -9, -1.6F, 9, 1.6F, lo, lit, 64, 64, 64, 16, -1);
+        side(vc, m, n, 9, -1.6F, -9, -1.6F, lo, hi, lit, 64, 64, 64, 16, 0, -1);
+        side(vc, m, n, -9, 1.6F, 9, 1.6F, lo, hi, lit, 64, 64, 64, 16, 0, 1);
+        side(vc, m, n, -9, -1.6F, -9, 1.6F, lo, hi, lit, 64, 64, 4, 16, -1, 0);
+        side(vc, m, n, 9, 1.6F, 9, -1.6F, lo, hi, lit, 64, 64, 4, 16, 1, 0);
         pose.popPose();
         // the holes lit green on the sand below it
         float h = p.radius();
@@ -838,21 +847,36 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         }
     }
 
-    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float y0, float z0, float x1, float y1, float z1,
-                             float x2, float y2, float z2, float x3, float y3, float z3, int light, float nx, float ny, float nz) {
-        vc.vertex(m, x0, y0, z0).color(255, 255, 255, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
-        vc.vertex(m, x1, y1, z1).color(255, 255, 255, 255).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
-        vc.vertex(m, x2, y2, z2).color(255, 255, 255, 255).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
-        vc.vertex(m, x3, y3, z3).color(255, 255, 255, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+    /** A level face of the masher, texels (u, v, w, h) of its atlas laid along x and z; {@code up} 1 or -1. */
+    private static void flat(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float z0, float x1, float z1, float y, int light, float u, float v,
+                             float w, float h, int up) {
+        corner(vc, m, n, x0, y, z0, u, v, light, 0, up, 0);
+        corner(vc, m, n, x0, y, z1, u, v + h, light, 0, up, 0);
+        corner(vc, m, n, x1, y, z1, u + w, v + h, light, 0, up, 0);
+        corner(vc, m, n, x1, y, z0, u + w, v, light, 0, up, 0);
     }
 
-    private static void box(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float y0, float z0, float x1, float y1, float z1, int light) {
-        quad(vc, m, n, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, light, 0, 1, 0);
-        quad(vc, m, n, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, light, 0, -1, 0);
-        quad(vc, m, n, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, light, -1, 0, 0);
-        quad(vc, m, n, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, light, 1, 0, 0);
-        quad(vc, m, n, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, light, 0, 0, -1);
-        quad(vc, m, n, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, light, 0, 0, 1);
+    /** An upright one, from (ax, az) to (bx, bz), the picture the right way up. */
+    private static void side(VertexConsumer vc, Matrix4f m, Matrix3f n, float ax, float az, float bx, float bz, float y0, float y1, int light, float u,
+                             float v, float w, float h, float nx, float nz) {
+        corner(vc, m, n, ax, y0, az, u, v + h, light, nx, 0, nz);
+        corner(vc, m, n, bx, y0, bz, u + w, v + h, light, nx, 0, nz);
+        corner(vc, m, n, bx, y1, bz, u + w, v, light, nx, 0, nz);
+        corner(vc, m, n, ax, y1, az, u, v, light, nx, 0, nz);
+    }
+
+    /** The four sides of a square post round the middle, {@code r} half its width. */
+    private static void post(VertexConsumer vc, Matrix4f m, Matrix3f n, float r, float y0, float y1, int light, float u, float v, float w, float h) {
+        side(vc, m, n, r, -r, -r, -r, y0, y1, light, u, v, w, h, 0, -1);
+        side(vc, m, n, -r, r, r, r, y0, y1, light, u, v, w, h, 0, 1);
+        side(vc, m, n, -r, -r, -r, r, y0, y1, light, u, v, w, h, -1, 0);
+        side(vc, m, n, r, r, r, -r, y0, y1, light, u, v, w, h, 1, 0);
+    }
+
+    private static void corner(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int light, float nx, float ny,
+                               float nz) {
+        vc.vertex(m, x, y, z).color(255, 255, 255, 255).uv(u / 128F, v / 128F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                .normal(n, nx, ny, nz).endVertex();
     }
 
     /** The mash wave: a lumpy wall 1.4 high in a ring of the synced radius, gravy along the top. */
@@ -862,14 +886,14 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(MASH));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
-        int segs = Math.max(16, (int) (r * 5));
+        int segs = Math.max(16, ((int) (r * 5) + 3) / 4 * 4);         // in fours: the picture runs three times over four of them, and must meet itself
         float h = 1.4F;
         for (int i = 0; i < segs; i++) {
             double a0 = Math.PI * 2 * i / segs, a1 = Math.PI * 2 * (i + 1) / segs;
             float x0 = (float) Math.cos(a0) * r, z0 = (float) Math.sin(a0) * r;
             float x1 = (float) Math.cos(a1) * r, z1 = (float) Math.sin(a1) * r;
             float bump0 = h + 0.25F * Mth.sin(i * 1.7F), bump1 = h + 0.25F * Mth.sin((i + 1) * 1.7F);
-            float u0 = (i % 4) / 4F, u1 = u0 + 0.25F;
+            float u0 = i * 0.75F, u1 = u0 + 0.75F;
             float nx = (float) Math.cos((a0 + a1) / 2), nz = (float) Math.sin((a0 + a1) / 2);
             vert(vc, m, n, x0, 0, z0, u0, 1, light, nx, nz);
             vert(vc, m, n, x1, 0, z1, u1, 1, light, nx, nz);
@@ -972,7 +996,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
 
     /**
      * ¡La Ola!: a wall of salsa three and a half blocks high rolling across the sand, its lip curling over and slopping,
-     * chunks of tomato and onion in it (tools/gen_props.salsa_wave), the wall trembling as it goes. Its one gap (the way
+     * chunks of tomato and onion in it (tools/getup.salsa_wave), the wall trembling as it goes. Its one gap (the way
      * through) is a low slop you can step through.
      */
     private static void drawSalsaWave(BossProp p, PoseStack pose, MultiBufferSource buffers, int light, float age) {
@@ -1031,18 +1055,18 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
-        int segs = Math.max(16, (int) (r * 5));
+        int segs = Math.max(16, ((int) (r * 5) + 3) / 4 * 4);         // in fours: the picture runs three times over four of them, and must meet itself
         for (int i = 0; i < segs; i++) {
             double a0 = Math.PI * 2 * i / segs, a1 = Math.PI * 2 * (i + 1) / segs;
             float x0 = (float) Math.cos(a0) * r, z0 = (float) Math.sin(a0) * r;
             float x1 = (float) Math.cos(a1) * r, z1 = (float) Math.sin(a1) * r;
             float bump0 = height + 0.3F * Mth.sin(i * 1.7F), bump1 = height + 0.3F * Mth.sin((i + 1) * 1.7F);
-            float u0 = (i % 4) / 4F, u1 = u0 + 0.25F;
+            float u0 = i * 0.75F, u1 = u0 + 0.75F;
             float nx = (float) Math.cos((a0 + a1) / 2), nz = (float) Math.sin((a0 + a1) / 2);
-            vert(vc, m, n, x0, 0, z0, u0, 1, light, nx, nz);
-            vert(vc, m, n, x1, 0, z1, u1, 1, light, nx, nz);
-            vert(vc, m, n, x1, bump1, z1, u1, 0, light, nx, nz);
-            vert(vc, m, n, x0, bump0, z0, u0, 0, light, nx, nz);
+            vert(vc, m, n, x0, 0, z0, u0, 0.61F, light, nx, nz);
+            vert(vc, m, n, x1, 0, z1, u1, 0.61F, light, nx, nz);
+            vert(vc, m, n, x1, bump1, z1, u1, 0.36F, light, nx, nz);
+            vert(vc, m, n, x0, bump0, z0, u0, 0.36F, light, nx, nz);
         }
     }
 

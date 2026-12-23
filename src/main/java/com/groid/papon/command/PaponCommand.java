@@ -110,7 +110,16 @@ public final class PaponCommand {
                 .then(Commands.literal("cutaway").then(Commands.argument("who", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 java.util.Arrays.stream(PaponBossEntity.Cutaway.values()).map(Enum::name), b))
-                        .executes(c -> cutaway(c, StringArgumentType.getString(c, "who"))))));
+                        .executes(c -> cutaway(c, StringArgumentType.getString(c, "who")))))
+                .then(Commands.literal("finale").executes(PaponCommand::finale)));
+    }
+
+    /** Act I of the finale (his ofrenda), for whoever runs it: the scene he gets after his death. */
+    private static int finale(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.groid.papon.finale.Ofrenda.available()) return fail(c, "The finale needs the Cinematic Engine.");
+        return com.groid.papon.finale.OfrendaScene.play(c.getSource().getServer(), java.util.List.of(p), null) != null ? 1
+                : fail(c, "The finale's level is missing.");
     }
 
     /** El Requinto's band for whoever runs it: all thirteen at once, the next one, or everyone home. */

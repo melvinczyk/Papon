@@ -30,31 +30,16 @@ import os
 import numpy as np
 from PIL import Image
 
+import calavera as cal
+import relics
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
 TEX = 512
 
-BONE = np.array([238, 230, 210])
-BONE_HI = np.array([252, 248, 236])
-BONE_DK = np.array([176, 164, 136])
-INK = np.array([22, 16, 28])
 # (2026-10-04) Papon, the Final Guardian: the souls he took burn jade green in him (eyes, wings, the hammer's light)
 ECTO = np.array([52, 255, 132])
 ECTO_HI = np.array([214, 255, 220])
-MARIGOLD = np.array([255, 150, 24])
-MARIGOLD_HI = np.array([255, 208, 64])
-PINK = np.array([236, 46, 140])
-PURPLE = np.array([122, 44, 186])
-HAT = np.array([26, 22, 30])
-GOLD = np.array([232, 180, 52])
-GOLD_HI = np.array([255, 236, 140])
-GOLD_DK = np.array([150, 96, 22])
-JADE = np.array([24, 170, 120])
-JADE_HI = np.array([120, 236, 184])
-QUETZAL = np.array([20, 150, 80])
-QUETZAL_HI = np.array([96, 230, 120])
-CRIMSON = np.array([200, 30, 36])
-OBSIDIAN = np.array([22, 18, 30])
 BLOOD = np.array([150, 10, 16])
 BLOOD_HI = np.array([216, 40, 40])
 
@@ -109,31 +94,7 @@ def rgba(rgb, a=255):
     return np.concatenate([np.clip(rgb, 0, 255), np.full(rgb.shape[:2] + (1,), a)], -1).astype(np.uint8)
 
 
-def solid(col, noise=0.05, seed=[0]):
-    def paint(face, w, h):
-        seed[0] += 1
-        rng = np.random.default_rng(seed[0] * 31)
-        rgb = np.ones((h, w, 3)) * col * (1 + rng.normal(0, noise, (h, w, 1)))
-        return rgba(rgb)
-    return paint
-
-
-# ===================================================================== bone, from potato
-
-def to_bone(px):
-    """A potato pixel to bone: its light and shade kept, its colour gone."""
-    r, g, b = [v / 255 for v in px[:3]]
-    lum = 0.3 * r + 0.59 * g + 0.11 * b
-    k = np.clip((lum - 0.35) / 0.45, 0, 1)
-    return BONE_DK * (1 - k) + BONE_HI * k
-
-
-def is_potato(px):
-    if px[3] == 0:
-        return False
-    h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in px[:3]))
-    return 0.04 <= h <= 0.16 and s > 0.25 and v > 0.25
-
+# ===================================================================== his skin
 
 def rect_list(cubes):
     """Every face rectangle of these cubes on the sheet (box UV or per-face)."""
@@ -150,92 +111,13 @@ def rect_list(cubes):
     return out
 
 
-def bone_over(rects):
-    for x0, y0, w, h in rects:
-        for y in range(y0, min(TEX, y0 + h)):
-            for x in range(x0, min(TEX, x0 + w)):
-                px = S.img[y, x]
-                if is_potato(px):
-                    S.img[y, x, :3] = to_bone(px).astype(np.uint8)
-                    S.glow[y, x] = 0
-
-
-def ring(cx, cy, r0, r1, colors, x0, y0, w, h, n=10):
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            d = math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.05)
-            if r0 <= d < r1:
-                a = math.atan2(y + 0.5 - cy, x + 0.5 - cx)
-                S.img[y, x, :3] = colors[int((a + math.pi) / (2 * math.pi) * n) % len(colors)]
-
-
-def face_paint(body):
-    """The sugar skull on his face (the body's north face of its box UV: u = 16 + (8 - x), v = 16 + (24 - y))."""
-    u0, v0 = int(body['uv'][0]), int(body['uv'][1])
-    w, h, d = (int(v) for v in body['size'])
-    fx, fy = u0 + d, v0 + d                       # the north face's top-left on the sheet
-
-    def at(x, y):                                 # model (x, y) -> sheet pixel centre
-        return fx + (8 - x), fy + (24 - y)
-    for ex in (-4.5, 4.5):
-        cx, cy = at(ex, 19.5)
-        ring(cx, cy, 2.7, 3.9, [MARIGOLD, PINK], fx, fy, w, h, n=10)
-        for y in range(fy, fy + h):
-            for x in range(fx, fx + w):
-                if math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.05) < 2.7:
-                    S.img[y, x, :3] = INK
-    # the nose: an upside-down heart
-    nx, ny = at(0, 15.5)
-    for dx, dy in ((-1.5, -1), (-0.5, -1), (0.5, -1), (1.5, -1), (-1, 0), (0, 0), (1, 0), (0, 1)):
-        S.img[int(ny + dy), int(nx + dx), :3] = INK
-    # the stitched mouth: a line across under the lips, stitches over and under it
-    mx, my = at(0, 8.5)
-    for x in range(int(mx - 6), int(mx + 7)):
-        S.img[int(my), x, :3] = INK
-        if x % 2 == 0:
-            S.img[int(my) - 1, x, :3] = INK
-            S.img[int(my) + 1, x, :3] = INK
-    # the brow's flower and the cheeks' swirls
-    bx, by = at(0, 23)
-    for dx, dy, c in ((0, 0, PINK), (-1, 0, MARIGOLD), (1, 0, MARIGOLD), (0, -1, MARIGOLD), (0, 1, MARIGOLD)):
-        S.img[int(by + dy), int(bx + dx), :3] = c
-    for side in (-1, 1):
-        cx, cy = at(side * 6.5, 14)
-        for dx, dy in ((0, 0), (1, -1), (-1, 1), (side, 1)):
-            S.img[int(cy + dy), int(cx + dx), :3] = PURPLE
-
-
-def scrub(body):
-    """Whatever colour is left on his body but the face (the flag tattoo, the sprouts on top): bone."""
-    u0, v0 = int(body['uv'][0]), int(body['uv'][1])
-    w, h, d = (int(v) for v in body['size'])
-    for y in range(v0, v0 + d + h):
-        for x in range(u0, u0 + 2 * (w + d)):
-            if u0 + d <= x < u0 + d + w and y >= v0 + d:
-                continue                                  # the face
-            px = S.img[y, x]
-            if px[3] == 0:
-                continue
-            hh, ss, vv = colorsys.rgb_to_hsv(*(c / 255 for c in px[:3]))
-            if ss > 0.18:
-                S.img[y, x, :3] = (BONE * (0.9 + 0.1 * vv)).astype(np.uint8)
-
-
-def back_paint(body):
-    """A spine and ribs inked down his back (the box UV's south face)."""
+def mend_back(body):
+    """The flag inked on his back (gen_ascended.tattoo) taken off: his own skin over it, from the side of him."""
     u0, v0 = int(body['uv'][0]), int(body['uv'][1])
     w, h, d = (int(v) for v in body['size'])
     x0, y0 = u0 + 2 * d + w, v0 + d
-    cx = x0 + w // 2
-    for y in range(y0 + 3, y0 + h - 1):
-        S.img[y, cx - 1:cx + 1, :3] = BONE_DK * 0.6
-        if (y - y0) % 3 == 0:
-            S.img[y, cx - 1:cx + 1, :3] = INK
-    for k in range(5):
-        y = y0 + 5 + k * 3
-        for s in (-1, 1):
-            for i in range(2, 7 - k // 2):
-                S.img[y + i // 3, cx + s * i - (1 if s < 0 else 0), :3] = INK
+    S.img[y0 + 9:y0 + h, x0:x0 + w] = S.img[y0 + 9:y0 + h, u0 + d + w:u0 + d + w + w]
+    S.glow[y0:y0 + h, x0:x0 + w] = 0
 
 
 def eyes(by):
@@ -257,57 +139,17 @@ def flowers(rects):
                 if S.img[y, x, 3] == 0:
                     continue
                 k = rng.random()
-                S.img[y, x, :3] = MARIGOLD_HI if k < 0.3 else MARIGOLD if k < 0.8 else PINK
+                S.img[y, x, :3] = cal.MARIGOLD[2] if k < 0.3 else cal.MARIGOLD[1] if k < 0.8 else cal.ROSA[1]
 
 
 def lips(by):
     for name in ('lip_up', 'lip_low'):
         for (x0, y0, w, h) in rect_list(by[name].get('cubes', [])):
-            S.img[y0:y0 + h, x0:x0 + w, :3] = INK
-            S.img[y0:y0 + h, x0:x0 + w:2, :3] = BONE_DK
+            S.img[y0:y0 + h, x0:x0 + w, :3] = cal.INK
+            S.img[y0:y0 + h, x0:x0 + w:2, :3] = cal.BONE[1]
 
 
 # ===================================================================== the wings
-
-def bone_wing(seg, nseg):
-    """A plane of a bone wing: the arm bone along the top, two finger bones fanning down, spectral feathers between."""
-    def paint(face, w, h):
-        img = np.zeros((h, w, 4))
-        glow = np.zeros((h, w, 4))
-        # feathers of blue light: long tapering shapes hanging from the bone, translucent, a bright rim
-        for x in range(w):
-            u = (x + 0.5) / w
-            top = 2
-            k = x % 3
-            bot = h - 1 - (0 if k == 1 else 2) - int(round(h * 0.18 * (1 - (seg + u) / nseg)))
-            if seg == nseg - 1 and u > 0.55:
-                bot -= int(round((u - 0.55) * h * 0.6))
-            for y in range(top, max(top, bot) + 1):
-                t = (y - top) / max(1, bot - top)
-                col = ECTO * (1 - t) * 0.9 + np.array([12, 104, 76]) * t
-                a = 150 - 60 * t
-                if y >= bot - 1 or k == 0:
-                    col, a = ECTO_HI, 220                       # the feather's edge
-                    glow[y, x] = np.append(ECTO_HI, 255)
-                img[y, x] = np.append(col, a)
-        # the bones: the arm bone along the top (knuckled at its ends), finger bones down to the tip
-        for x in range(w):
-            for y in (0, 1, 2):
-                img[y, x] = np.append(BONE_HI if y == 0 else BONE if y == 1 else BONE_DK, 255)
-                glow[y, x] = 0
-        for end in (0, w - 1):
-            for y in range(0, 4):
-                img[y, end] = np.append(BONE, 255)
-        for f in range(2):
-            x0 = int(w * (0.3 + 0.45 * f))
-            for y in range(3, int(h * (0.7 if f else 0.55))):
-                x = x0 + int((y - 3) * 0.15 * (1 if f else -1))
-                if 0 <= x < w:
-                    img[y, x] = np.append(BONE if y % 5 else BONE_DK, 255)
-                    glow[y, x] = 0
-        return np.clip(img, 0, 255).astype(np.uint8), glow.astype(np.uint8)
-    return paint
-
 
 def repaint_wings(bones):
     for b in bones:
@@ -315,93 +157,30 @@ def repaint_wings(bones):
         if not n.startswith('wing_'):
             continue
         seg = 0 if n in ('wing_r', 'wing_l') else int(n[-1]) - 1
-        flip = n.startswith('wing_r')
         for c in b.get('cubes', []):
             for face, f in c['uv'].items():
                 x, y = (int(v) for v in f['uv'])
                 w, h = (int(math.ceil(v)) for v in f['uv_size'])
-                img, glow = bone_wing(seg, 4)(face, w, h)
-                if flip:
+                img, glow = relics.wing(seg, 4)(face, w, h)
+                if n.startswith('wing_r') == (face == 'north'):         # the same picture from both sides, or the two faces fight
                     img, glow = img[:, ::-1], glow[:, ::-1]
                 S.img[y:y + h, x:x + w] = img
                 S.glow[y:y + h, x:x + w] = glow
 
 
-# ===================================================================== the hat and the hammer
+# ===================================================================== El Mazo de los Muertos
 
-def hat_paint(band=False):
-    def paint(face, w, h):
-        rgb = np.ones((h, w, 3)) * HAT
-        rgb[0, :] = HAT * 1.8
-        if band and face not in ('up', 'down'):
-            rgb[h - 3:h - 1, :] = MARIGOLD
-            rgb[h - 3:h - 1, ::3] = PINK
-        return rgba(rgb)
-    return paint
+def turned(c, pivot, rot):
+    """A cube turned about a point of its own."""
+    c['pivot'], c['rotation'] = [round(float(v), 4) for v in pivot], [round(float(v), 4) for v in rot]
+    return c
 
 
-def flower(face, w, h):
-    rgb = np.ones((h, w, 3)) * MARIGOLD
-    rgb[::2, ::2] = MARIGOLD_HI
-    rgb[h // 2, w // 2] = PINK
-    return rgba(rgb)
-
-
-def hat():
-    """A Catrin's top hat on the top of the potato, tipped forward a touch."""
-    return {'name': 'catrin_hat', 'parent': 'body', 'pivot': [0, 24, 0], 'rotation': [-6, 0, 4], 'cubes': [
-        cube([-8.5, 24, -8.5], [17, 1, 17], hat_paint()),                  # the brim
-        cube([-5, 25, -5], [10, 10, 10], hat_paint(band=True)),            # the crown, banded
-        cube([3.5, 26, -6], [3, 3, 3], flower),                            # marigolds on the band
-        cube([1, 25.5, -6.2], [2.5, 2.5, 2.5], flower),
-        cube([5.6, 28, -2], [0.6, 7, 1.5], solid(PINK, 0.08)),             # a feather up the side
-    ]}
-
-
-def femur(face, w, h):
-    rgb = np.ones((h, w, 3)) * BONE
-    rgb[:, 0] = BONE_HI
-    rgb[:, -1] = BONE_DK
-    return rgba(rgb)
-
-
-def head_face(face, w, h):
-    """The hammer's head: sugar-skull bone, a marigold band round its middle; on each striking end a little calavera."""
-    rgb = np.ones((h, w, 3)) * BONE
-    if face in ('north', 'south'):
-        cx, cy = (w - 1) / 2, (h - 1) / 2
-        for y in range(h):
-            for x in range(w):
-                for sx in (-1.8, 1.8):
-                    if math.hypot(x - cx - sx, y - cy + 0.8) < 1.3:
-                        rgb[y, x] = INK
-                if abs(x - cx) < 0.6 and abs(y - cy - 1.0) < 0.6:
-                    rgb[y, x] = INK
-                if y == h - 2 and 1 <= x < w - 1:
-                    rgb[y, x] = INK if x % 2 else BONE_DK
-        glow = np.zeros((h, w, 4), np.uint8)
-        for sx in (-1.8, 1.8):
-            gx, gy = int(round(cx + sx)), int(round(cy - 0.8))
-            rgb[gy, gx] = ECTO_HI
-            glow[gy, gx] = np.append(ECTO_HI, 255)
-        return rgba(rgb), glow
-    mid = w // 2 if face in ('up', 'down') else w // 2
-    if face in ('east', 'west', 'up', 'down'):
-        rgb[:, max(0, mid - 1):mid + 1] = MARIGOLD
-        rgb[::2, max(0, mid - 1):mid + 1] = PINK
-    return rgba(rgb)
-
-
-def aura(face, w, h):
-    """The shell of blue light round the head: see-through, brighter at its edges, glowing."""
-    img = np.zeros((h, w, 4))
-    glow = np.zeros((h, w, 4))
-    for y in range(h):
-        for x in range(w):
-            edge = x in (0, w - 1) or y in (0, h - 1)
-            img[y, x] = np.append(ECTO_HI if edge else ECTO, 170 if edge else 70)
-            glow[y, x] = np.append(ECTO_HI if edge else ECTO, 255 if edge else 120)
-    return img.astype(np.uint8), glow.astype(np.uint8)
+def sheet_of(origin, size, pic, glow=None):
+    """A card: one face of a cube with no thickness (the renderer culls nothing, so it is seen from both sides)."""
+    flat = size.index(0)
+    keep = {0: 'east', 1: 'up', 2: 'north'}[flat]
+    return cube(origin, size, relics.card(pic, glow), skip=[f for f in FACES if f != keep])
 
 
 def hammer():
@@ -409,106 +188,65 @@ def hammer():
     hand"; then: "the handle on his hand with the shaft going up, a -90 degree angle from the handle to the arm"): the shaft
     runs through the fist at a right angle to the forearm, the head out in front of the knuckles at rest, so with his arm
     held out it stands up to the sky; the pommel peeks out the other side. gen_boss_anims' d_martillo turns the wrist for
-    the swings and the slam. The bone's pivot is the middle of the fist (arm_r_mesh's fist cube: x -12.5..-8.5, y 3.5..7.5)."""
+    the swings and the slam. The bone's pivot is the middle of the fist (arm_r_mesh's fist cube: x -12.5..-8.5, y 3.5..7.5).
+    (2026-12-22) Made again, relics.py: the head no longer a box in a box of green light."""
     gx, gy = -10.5, 5.5
-    return {'name': 'spirit_hammer', 'parent': 'hand_r', 'pivot': [gx, gy, 0], 'rotation': [-90, 0, 0], 'cubes': [
-        cube([gx - 0.9, gy + 2.6, -0.9], [1.8, 1.6, 1.8], femur),        # the pommel, a knuckle of bone over the fist
-        cube([gx - 0.7, gy - 19, -0.7], [1.4, 21.6, 1.4], femur),        # the femur, through the fist
-        cube([gx - 1.4, gy - 20.6, -1.4], [2.8, 2.2, 2.8], femur),       # its knob, into the head
-        cube([gx - 4.5, gy - 30, -7.5], [9, 9.5, 15], head_face),        # the head: striking ends to the front and back
-        cube([gx - 5.3, gy - 30.8, -8.3], [10.6, 11.1, 16.6], aura),     # the light round it
-    ]}
+    blades = relics.teeth(3, 9, 3)
+    left, right = np.rot90(blades, -1), np.rot90(blades, 1)            # points out to -x, and out to +x
+    fire, burn = relics.flame('north', 12, 11)
+    cubes = [
+        cube([gx - 1, gy - 19, -1], [2, 22, 2], relics.femur((11, 21))),                       # the femur, its grip in the fist
+        cube([gx - 1.5, gy + 3, -2.5], [3, 3, 3], relics.knuckle),                              # its two knuckles for a pommel
+        cube([gx - 1.5, gy + 2.5, -0.5], [3, 3, 3], relics.knuckle),
+        cube([gx - 2, gy - 20, -2], [4, 2, 4], relics.gold()),                                  # the collar
+        cube([gx - 4, gy - 29, -4.5], [8, 9, 9], relics.greca),                                 # the drum
+        cube([gx - 5, gy - 30, -5.5], [10, 11, 1], relics.gold(True)),                          # its hoops
+        cube([gx - 5, gy - 30, 4.5], [10, 11, 1], relics.gold(True)),
+        cube([gx - 4.5, gy - 29.5, -8.5], [9, 10, 3], relics.striker('north')),                 # the skulls it strikes with
+        cube([gx - 4.5, gy - 29.5, 5.5], [9, 10, 3], relics.striker('south')),
+        cube([gx - 3, gy - 30, -3.5], [6, 1, 7], relics.steps),                                 # the temple on its top
+        cube([gx - 2, gy - 31, -2.5], [4, 1, 5], relics.steps),
+        turned(sheet_of([gx - 6, gy - 42, 0], [12, 11, 0], fire, burn), [gx, gy - 31, 0], [0, 45, 0]),   # the souls' fire on it
+        turned(sheet_of([gx - 6, gy - 42, 0], [12, 11, 0], fire, burn), [gx, gy - 31, 0], [0, -45, 0]),
+    ]
+    for y in (gy - 22, gy - 27):                                                               # obsidian down its flanks
+        cubes.append(sheet_of([gx - 7, y, -4.5], [3, 0, 9], left))
+        cubes.append(sheet_of([gx + 4, y, -4.5], [3, 0, 9], right))
+    return {'name': 'spirit_hammer', 'parent': 'hand_r', 'pivot': [gx, gy, 0], 'rotation': [-90, 0, 0], 'cubes': cubes}
 
 
 # ===================================================================== the Final Guardian (2026-10-04)
 
-def gold_paint(face, w, h):
-    rgb = np.ones((h, w, 3)) * GOLD
-    rgb[0, :] = GOLD_HI
-    rgb[-1, :] = GOLD_DK
-    rgb[:, ::4] = GOLD_HI * 0.95
-    return rgba(rgb)
-
-
-def band_paint(face, w, h):
-    """The headdress's band: beaten gold, a row of jade studs."""
-    rgb = np.ones((h, w, 3)) * GOLD
-    rgb[0, :] = GOLD_HI
-    rgb[-1, :] = GOLD_DK
-    if face not in ('up', 'down') and h >= 2:
-        rgb[h // 2, 1::3] = JADE_HI
-    return rgba(rgb)
-
-
-def medallion(face, w, h):
-    """A sun disc of gold, a jade stone in its heart (glowing)."""
-    rgb = np.ones((h, w, 3)) * GOLD
-    glow = np.zeros((h, w, 4), np.uint8)
-    cx, cy = (w - 1) / 2, (h - 1) / 2
-    for y in range(h):
-        for x in range(w):
-            d = math.hypot(x - cx, y - cy)
-            if face in ('north', 'south'):
-                if d < 1.2:
-                    rgb[y, x] = JADE_HI
-                    glow[y, x] = np.append(ECTO, 255)
-                elif d < 2.0:
-                    rgb[y, x] = JADE
-                elif abs(d - (min(w, h) / 2 - 0.6)) < 0.5:
-                    rgb[y, x] = GOLD_HI
-                elif (x + y) % 2 == 0:
-                    rgb[y, x] = GOLD_DK * 1.1
-    return rgba(rgb), glow
-
-
-def feather_paint(colors):
-    """A long feather, its quill down the middle: colours from the base (bottom) to the tip."""
-    def paint(face, w, h):
-        img = np.zeros((h, w, 4), np.uint8)
-        for y in range(h):
-            t = 1 - y / max(1, h - 1)            # 1 at the tip (top row)
-            col = colors[min(len(colors) - 1, int(t * len(colors)))]
-            half = (w / 2) * (0.45 + 0.55 * math.sin(math.pi * min(1, 0.1 + t)) ** 0.6)
-            for x in range(w):
-                dx = abs(x + 0.5 - w / 2)
-                if dx > half + 0.01:
-                    continue
-                c = col * (0.85 + 0.15 * (1 - dx / max(0.5, half)))
-                if w >= 3 and dx < 0.6:
-                    c = GOLD_HI if t < 0.3 else c * 1.15
-                img[y, x] = np.append(np.clip(c, 0, 255), 255)
-        return img
-    return paint
-
-
 def penacho():
     """An Aztec feather headdress (a penacho, after Moctezuma's): a band of beaten gold round the top of the potato studded
-    with jade, a sun disc at the front, and a great fan of quetzal feathers standing up behind, green with gold quills and
-    red tips, an inner row of crimson and gold. Bones: penacho > penacho_f0.. (each its own rotation)."""
+    with jade, a sun disc at the front, and a great fan of quetzal feathers standing up behind, crimson at the tips with a turquoise
+    eye in each, an inner row of crimson and gold. Bones: penacho > penacho_f0.. (each its own rotation)."""
     bones = [{'name': 'penacho', 'parent': 'body', 'pivot': [0, 24, 0], 'cubes': [
-        cube([-8.6, 22.2, -8.6], [17.2, 2.4, 0.6], band_paint),             # the band: front, back, sides
-        cube([-8.6, 22.2, 8.0], [17.2, 2.4, 0.6], band_paint),
-        cube([-8.6, 22.2, -8.0], [0.6, 2.4, 16], band_paint),
-        cube([8.0, 22.2, -8.0], [0.6, 2.4, 16], band_paint),
-        cube([-2.6, 23.0, -9.4], [5.2, 5.2, 0.8], medallion),               # the sun disc over his brow
+        cube([-9, 22, -9], [18, 3, 1], relics.band),                        # the band: front, back, sides
+        cube([-9, 22, 8], [18, 3, 1], relics.band),
+        cube([-9, 22, -8], [1, 3, 16], relics.band),
+        cube([8, 22, -8], [1, 3, 16], relics.band),
+        cube([-3.5, 21.5, -10], [7, 7, 1], relics.disc),                    # the sun disc over his brow
     ]}]
     rows = [
-        # (count, length, width, colours base->tip, tilt back, spread degrees, radius)
-        (15, 40, 5, [GOLD, QUETZAL, QUETZAL_HI, QUETZAL, CRIMSON], 24, 210, 7.5),
-        (11, 27, 4, [GOLD, CRIMSON, GOLD_HI, CRIMSON], 14, 170, 6.5),
+        # (count, picture, tilt back, spread degrees, radius)
+        (15, relics.plume(relics.QUETZAL, relics.CRIMSON, 40, eye=cal.TURQ[1]), 24, 210, 7.5),
+        (11, relics.plume(relics.CRIMSON, relics.GOLD[1:], 27), 14, 170, 6.5),
     ]
     k = 0
-    for ri, (count, length, width, colors, tilt, spread, rad) in enumerate(rows):
+    for ri, (count, pic, tilt, spread, rad) in enumerate(rows):
+        length, width = pic.shape[:2]
         for i in range(count):
             phi = math.radians(-spread / 2 + spread * i / (count - 1))       # 0 = straight behind him
             x, z = rad * math.sin(phi), rad * math.cos(phi)
             bones.append({'name': 'penacho_f%d' % k, 'parent': 'penacho', 'pivot': [round(x, 3), 24, round(z, 3)],
-                          'rotation': [round(-tilt - 8 * abs(math.sin(phi)), 2), round(-math.degrees(phi), 2), 0],
-                          'cubes': [cube([x - width / 2, 24, z], [width, length, 0], feather_paint(colors), share=('penacho', ri))]})
+                          'rotation': [round(-tilt - 8 * abs(math.sin(phi)), 2), round(math.degrees(phi), 2), 0],       # leaning out, away from him (they crossed over his head)
+                          'cubes': [cube([x - width / 2, 24, z], [width, length, 0], relics.card(pic), skip=('south', 'east', 'west', 'up', 'down'),
+                                         share=('penacho', ri))]})
             k += 1
     # jade ear spools
     for sx in (-1, 1):
-        bones[0]['cubes'].append(cube([8.0 * sx - (0.8 if sx < 0 else 0), 13.5, -1.6], [0.8, 3.2, 3.2], medallion))
+        bones[0]['cubes'].append(cube([8 if sx > 0 else -9, 13, -1.5], [1, 3, 3], relics.disc))
     return bones
 
 
@@ -548,57 +286,71 @@ def scar(glowing=False):
     return bones
 
 
-def wood(face, w, h):
-    rgb = np.ones((h, w, 3)) * np.array([120, 70, 34])
-    rgb[::3] = GOLD
-    rgb[1::6] = JADE
-    return rgba(rgb)
-
-
-def string_paint(face, w, h):
-    return rgba(np.ones((h, w, 3)) * np.array([236, 230, 206]))
-
-
 def bow():
     """An Aztec war bow in his left fist (aztec_bow: shown by client/BossModel while spiritProp is 3), held across the arm's
-    line: when the arm points at the moon the stave stands upright. Wrapped in gold and jade, its tips curled forward and
-    tipped with feathers; the string straight (bow_string) or drawn back to his right hand (bow_drawn, keyed by p4_bow), and
-    an arrow of the souls' light with an obsidian head (aztec_arrow, keyed by p4_bow)."""
-    hx, hy = 10.0, 4.5
-    out = [{'name': 'aztec_bow', 'parent': 'hand_l', 'pivot': [hx, hy, 0], 'cubes': [
-        cube([hx - 0.7, 1.4, -1.6], [1.4, 2.4, 3.2], solid(CRIMSON, 0.06)),          # the grip, bound in red
+    line: when the arm points at the moon the stave stands upright. A recurve (relics.py): each limb three lengths bent back toward
+    the string and a tip curled away from it, gold at the joints, obsidian teeth down its outer edge, two plumes at the tip; the string
+    straight (bow_string) or drawn back to his right hand (bow_drawn, keyed by p4_bow), and an arrow of the souls' light with an
+    obsidian head (aztec_arrow, keyed by p4_bow)."""
+    hx = 10.0
+    out = [{'name': 'aztec_bow', 'parent': 'hand_l', 'pivot': [hx, 4.5, 0], 'cubes': [
+        cube([hx - 1, 1, -2], [2, 3, 4], relics.grip),                                # the grip, bound in red
+        cube([hx - 1.5, 1, -3], [3, 3, 1], relics.gold()),
+        cube([hx - 1.5, 1, 2], [3, 3, 1], relics.gold()),
+        cube([hx - 1.5, 0, -1.5], [3, 1, 3], relics.sun),                             # a sun on its brow
     ]}]
+    # (length, its angle back toward the string, thickness across, thickness along the shot)
+    segs = [(6, 6, 2, 2), (5, 16, 1, 2), (4, 14, 1, 1), (4, -38, 1, 1)]
+    plume = relics.plume(relics.QUETZAL, relics.CRIMSON, 9, 3)
+    red = relics.plume(relics.CRIMSON, relics.GOLD[1:], 7, 3)
+    nock = None
     for sign, name in ((-1, 'u'), (1, 'l')):
-        L = 12.5
-        out.append({'name': 'bow_limb_' + name, 'parent': 'aztec_bow', 'pivot': [hx, 2.6, 1.5 * sign],
-                    'rotation': [12 * sign, 0, 0],
-                    'cubes': [cube([hx - 0.5, 2.1, 1.5 if sign > 0 else -1.5 - L], [1.0, 1.0, L], wood)]})
-        tz = (1.5 + L * math.cos(math.radians(12))) * sign
-        ty = 2.6 + L * math.sin(math.radians(12))
-        out.append({'name': 'bow_tip_' + name, 'parent': 'bow_limb_' + name, 'pivot': [hx, ty, tz],
-                    'rotation': [-20 if sign > 0 else 20, 0, 0],
-                    'cubes': [cube([hx - 0.4, ty - 0.4, tz if sign > 0 else tz - 3.2], [0.8, 0.8, 3.2], solid(GOLD, 0.05)),
-                              cube([hx - 0.05, ty - 0.2, tz + (2.4 if sign > 0 else -4.4)], [0.1, 3.6, 2.0],
-                                   feather_paint([GOLD, QUETZAL_HI, CRIMSON]))]})
-    tip_z, tip_y = 16.6, 4.6
+        y, z = 2.5, 3.0
+        cubes, tip = [], []
+
+        def rod(L, a, wx, wy, paint, lift=0.0):
+            c = cube([hx - wx / 2, y - wy / 2 + lift, z if sign > 0 else -z - L], [wx, wy, L], paint)
+            return turned(c, [hx, y, z * sign], [a * sign, 0, 0])
+        for i, (L, a, wx, wy) in enumerate(segs):
+            into = tip if i == 3 else cubes
+            into.append(rod(L, a, wx, wy, relics.stave() if i < 3 else relics.gold()))
+            if i < 2:                                                                  # the teeth along its outer edge
+                into.append(turned(sheet_of([hx, y - wy / 2 - 3, z if sign > 0 else -z - L], [0, 3, L], relics.teeth(2, L, 3)), [hx, y, z * sign], [a * sign, 0, 0]))
+            z += L * math.cos(math.radians(a))
+            y += L * math.sin(math.radians(a))
+            if i < 2:                                                                  # gold round the joint
+                b = (3, 2)[i]
+                cubes.append(turned(cube([hx - b / 2, y - 1.5, z * sign - 0.5], [b, 3, 1], relics.gold()), [hx, y, z * sign], [(a + segs[i + 1][1]) / 2 * sign, 0, 0]))
+            if i == 2:
+                nock = (y, z)
+        for pic, a in ((plume, -8), (red, 24)):                                        # the plumes, streaming off the tip
+            n = pic.shape[0]
+            side = np.rot90(pic, 1 if sign > 0 else -1)
+            tip.append(turned(sheet_of([hx + (0.02 if a > 0 else -0.02), nock[0] - 1.5, nock[1] if sign > 0 else -nock[1] - n], [0, 3, n], side),
+                              [hx, nock[0], nock[1] * sign], [a * sign, 0, 0]))
+        out.append({'name': 'bow_limb_' + name, 'parent': 'aztec_bow', 'pivot': [hx, 2.5, 3.0 * sign], 'cubes': cubes})
+        out.append({'name': 'bow_tip_' + name, 'parent': 'bow_limb_' + name, 'pivot': [hx, round(nock[0], 3), round(nock[1] * sign, 3)], 'cubes': tip})
+    tip_y, tip_z = nock
+    top = 14.1                                                                         # where his right hand draws it to (p4_bow)
+    draw = top - tip_y
     out.append({'name': 'bow_string', 'parent': 'aztec_bow', 'pivot': [hx, tip_y, 0], 'cubes': [
-        cube([hx - 0.12, tip_y - 0.12, -tip_z], [0.24, 0.24, 2 * tip_z], string_paint)]})
-    draw = 9.5
+        cube([hx - 0.12, tip_y - 0.12, -tip_z], [0.24, 0.24, 2 * tip_z], relics.cord)]})
     L = math.hypot(tip_z, draw)
     a = math.degrees(math.atan2(draw, tip_z))
     out.append({'name': 'bow_drawn', 'parent': 'aztec_bow', 'pivot': [hx, tip_y, 0], 'cubes': []})
     out.append({'name': 'bow_drawn_u', 'parent': 'bow_drawn', 'pivot': [hx, tip_y, -tip_z], 'rotation': [a, 0, 0],
-                'cubes': [cube([hx - 0.12, tip_y - 0.12, -tip_z], [0.24, 0.24, L], string_paint)]})
+                'cubes': [cube([hx - 0.12, tip_y - 0.12, -tip_z], [0.24, 0.24, L], relics.cord)]})
     out.append({'name': 'bow_drawn_l', 'parent': 'bow_drawn', 'pivot': [hx, tip_y, tip_z], 'rotation': [-a, 0, 0],
-                'cubes': [cube([hx - 0.12, tip_y - 0.12, tip_z - L], [0.24, 0.24, L], string_paint)]})
-    ax = hx + 0.9
-    top = tip_y + draw
+                'cubes': [cube([hx - 0.12, tip_y - 0.12, tip_z - L], [0.24, 0.24, L], relics.cord)]})
+    ax = hx + 1.5                                                                      # past the grip's side, on the knuckle
+    head, vanes = relics.arrowhead(), relics.fletching()
+    hh, hw = head.shape[:2]
     out.append({'name': 'aztec_arrow', 'parent': 'aztec_bow', 'pivot': [ax, top, 0], 'cubes': [
-        cube([ax - 0.25, -4.0, -0.25], [0.5, top + 4.0, 0.5], scar_glow),                    # the shaft: light
-        cube([ax - 0.6, -6.6, -0.6], [1.2, 2.6, 1.2], solid(OBSIDIAN, 0.05)),                # the obsidian head
-        cube([ax - 0.3, -7.6, -0.3], [0.6, 1.0, 0.6], solid(OBSIDIAN, 0.05)),
-        cube([ax, top - 3.2, -1.0], [0.0, 2.8, 2.0], feather_paint([CRIMSON, QUETZAL_HI])),  # the fletching
-        cube([ax - 1.0, top - 3.2, 0.0], [2.0, 2.8, 0.0], feather_paint([CRIMSON, QUETZAL_HI])),
+        cube([ax - 0.5, top - 17, -0.5], [1, 17, 1], relics.shaft),
+        sheet_of([ax - hw / 2, top - 15 - hh, 0], [hw, hh, 0], head),
+        sheet_of([ax, top - 15 - hh, -hw / 2], [0, hh, hw], head),
+        sheet_of([ax - 2.5, top - 8, 0], [5, 7, 0], vanes),
+        sheet_of([ax, top - 8, -2.5], [0, 7, 5], vanes),
     ]})
     return out
 
@@ -624,15 +376,17 @@ def build():
     # Ascended's copies of the bones made here (give_ascended_*) are left out: built again below (they were piling up)
     bones = [b for b in copy.deepcopy(g['bones']) if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')]
     by = {b['name']: b for b in bones}
-    # the eagle wings' glow goes (their rims), the bone takes over the potato
-    skin_rects = rect_list(by['body']['cubes'])
-    for n in ('leg_r', 'leg_l', 'arm_r_mesh', 'arm_l_mesh', 'fore_r', 'fore_l'):
-        skin_rects += rect_list(by[n].get('cubes', []))
-    bone_over(skin_rects)
+    # every inch of him bone, iced (tools/calavera.py)
     body = by['body']['cubes'][0]
-    scrub(body)
-    face_paint(body)
-    back_paint(body)
+    u, v = (int(n) for n in body['uv'])
+    mend_back(body)
+    limbs = ('leg_r', 'leg_l', 'arm_r_mesh', 'arm_l_mesh', 'lid_r', 'lid_l')
+    cal.bleach(S.img, [r for n in ('body',) + limbs for r in rect_list(by[n].get('cubes', []))])
+    for side in 'rl':
+        cal.bleach(S.img, rect_list([by['fore_' + side]['cubes'][i] for i in (0, 2)]))            # not the gold cuff between them
+    S.glow[v:v + 36, u:u + 64] = 0
+    cal.face(S.img, u, v, eyes=None, chin=False, hair=True)          # the sugar skull; his mouth and lips are as they always were
+    cal.ribs(S.img, u, v, hair=True)
     eyes(by)
     lips(by)
     flowers(rect_list(by['hair'].get('cubes', [])) + rect_list(by['wisps'].get('cubes', [])))

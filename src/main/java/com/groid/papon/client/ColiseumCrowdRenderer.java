@@ -58,8 +58,9 @@ import java.util.Map;
 public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private static final ResourceLocation GEO = PaponMod.id("geo/entity/arena_fan.geo.json");
     private static final ResourceLocation TEX = PaponMod.id("textures/entity/arena_fan.png");
-    /** Phase four: the fans as the skeletons they truly are (tools/gen_muertos.py: bone, sugar-skull faces, fiesta colours). */
-    private static final ResourceLocation TEX_DEAD = PaponMod.id("textures/entity/arena_fan_muertos.png");
+    /** Phase four: the fans as the skeletons they truly are (tools/gen_muertos.py: bone, sugar-skull faces, their hats in three of the fiesta's colours). */
+    private static final ResourceLocation[] TEX_DEAD = {PaponMod.id("textures/entity/arena_fan_muertos.png"),
+            PaponMod.id("textures/entity/arena_fan_muertos_1.png"), PaponMod.id("textures/entity/arena_fan_muertos_2.png")};
     private static final String[] HATS = {"sombrero", "cap", "foam_hat"};
     private static final String[] PROPS = {"foam_finger", "flag", "maraca_r", "maraca_l"};
     private static final float[][] SKINS = {{1, 1, 1}, {0.84F, 0.68F, 0.52F}, {1, 0.74F, 0.68F}, {1, 0.96F, 0.84F},
@@ -587,14 +588,15 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             Coliseum.Seat s = seats.get(lightCursor);
             lights[lightCursor] = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x + s.x(), at.y + s.y() + 0.5, at.z + s.z()));
         }
-        // two passes, the living and the dead (each texture its own batch: asking for one buffer ends the other's)
-        for (int pass = 0; pass < 2; pass++) {
-        if (pass == 1 && deadSweep <= 0) break;
+        // a pass for the living and one for each look of the dead (each texture its own batch: asking for one buffer ends the other's)
+        for (int pass = 0; pass <= TEX_DEAD.length; pass++) {
+        if (pass > 0 && deadSweep <= 0) break;
         if (pass == 0 && deadSweep >= 1) continue;
-        drawingDead = pass == 1;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(drawingDead ? TEX_DEAD : TEX));
+        drawingDead = pass > 0;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(drawingDead ? TEX_DEAD[pass - 1] : TEX));
         for (int i = 0; i < seats.size(); i++) {
             Coliseum.Seat s = seats.get(i);
+            if (drawingDead && (int) (rnd(s.seed(), 33) * TEX_DEAD.length) % TEX_DEAD.length != pass - 1) continue;
             double wx = at.x + s.x(), wy = at.y + s.y(), wz = at.z + s.z();
             float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
             if (turned(s.seed(), deadSweep) != drawingDead) continue;

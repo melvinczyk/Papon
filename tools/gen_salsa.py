@@ -2,11 +2,10 @@
 """The muchachas (phase four: "Hey! Where are the muchachas?"): skeleton Papons in salsa dresses who rise out of the floor
 by the band's stage and dance to his last song (boss/SalsaDancerEntity, client/SalsaDancerRenderer).
 
-Model `salsa_dancer` (the wkcr Papon, bone for bone, arms split by rig_hands): long black hair down her back and a crown
-of marigolds with a red rose; gold hoop earrings; a fitted bodice with an off-the-shoulder frill, and a two-tier ruffled
-skirt flaring to the floor (`skirt` > `skirt_2`: animations swing and flare them). Turned to bone like the band of the
-dead (gen_muertos.turned: the sugar-skull face, the eyes aglow), four dresses: salsa_dancer_0 red and black,
-_1 marigold and purple, _2 turquoise and rosa, _3 black and gold.
+Model `salsa_dancer` (the wkcr Papon, bone for bone, arms split by rig_hands), dressed as the muchachas of the finale's bar
+(gen_finale_mourner.lady, Act IV): the tiered folklorico skirt with its ribbons (`skirt` > `skirt_2`: animations swing and flare
+them), a crown of marigolds and one red rose, lashes, rosy cheeks. Turned to bone like the band of the dead (gen_muertos.turned:
+the sugar-skull face, the eyes aglow), four dresses: salsa_dancer_0 Act IV's pink, _1 marigold, _2 turquoise, _3 red.
 
 Animations (salsa_dancer.animation.json), on Persona Ideal's beat (0.47 s):
   salsa_a/_b/_c  loops of 8 counts: the forward-and-back basic, the side basic with a spin, a cross-body shimmy
@@ -28,56 +27,23 @@ from PIL import Image
 
 from gen_anims import guard_brows
 from gen_npc_anims import Pinned
+import gen_finale_mourner as lady
 from gen_vendor import Model, bone, rig_hands, HAND_R, HAND_L
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
 OUT_ANIM = os.path.join(ASSETS, 'animations/entity/salsa_dancer.animation.json')
 
-DRESS = (200, 24, 36)          # painted in this red, recoloured per dress
-TRIM = (24, 20, 26)            # and this black
-HAIR = (26, 20, 24)
-GOLD = (236, 186, 64)
-MARIGOLD = (255, 150, 24)
 ROSE = (200, 20, 40)
+WHITE = lady.RIBBONS[2]
 
+# four of them: the cloth, and the ribbon round each tier. The first is Act IV's own; the others keep the colours these dancers had
 LOOKS = [
-    ((200, 24, 36), (24, 20, 26)),        # red, black ruffles
-    ((255, 150, 24), (122, 44, 186)),     # marigold, purple
-    ((24, 186, 178), (236, 46, 140)),     # turquoise, rosa
-    ((28, 24, 32), (236, 186, 64)),       # black, gold
+    (lady.PINK, lady.RIBBONS),
+    ((255, 150, 24), ((122, 44, 186), (226, 52, 128), WHITE)),        # marigold, purple
+    ((24, 186, 178), ((255, 206, 64), (236, 46, 140), WHITE)),        # turquoise, rosa
+    ((200, 24, 36), ((255, 206, 64), (28, 24, 32), WHITE)),           # red, black and gold
 ]
-
-
-def ruffle(p, f):
-    """A frilled edge: the trim colour scalloped along the bottom rows of each side."""
-    for s in ('front', 'back', 'left', 'right'):
-        x0, y0, x1, y1 = (int(n) for n in f[s])
-        for x in range(x0, x1):
-            for y in range(max(y0, y1 - 2), y1):
-                if (x + (y1 - y)) % 3 != 0:
-                    p.put(x, y, TRIM, 0.04)
-
-
-def bodice(p, f):
-    for s in ('front', 'back', 'left', 'right'):
-        x0, y0, x1, y1 = (int(n) for n in f[s])
-        for x in range(x0, x1):
-            p.put(x, y1 - 1, TRIM, 0.04)
-        # lacing down the front
-        if s == 'front':
-            cx = (x0 + x1) // 2
-            for y in range(y0, y1 - 1, 2):
-                p.put(cx, y, GOLD, 0.03)
-
-
-def hair_paint(p, f):
-    for s in f.values():
-        x0, y0, x1, y1 = (int(n) for n in s)
-        for x in range(x0, x1):
-            for y in range(y0, y1):
-                if (x * 3 + y) % 5 == 0:
-                    p.put(x, y, (52, 40, 48), 0.03)
 
 
 def flower_paint(color):
@@ -95,28 +61,20 @@ def flower_paint(color):
 
 
 def build():
+    """(2026-12-22) The muchachas of the finale's bar (gen_finale_mourner.lady, Act IV), box for box and with their paint, on this
+    rig and on the dead's sugar skull: the tiered folklorico skirt with its ribbons, the crown of marigolds, lashes, rosy cheeks.
+    One rose in the crown: the one they kiss and throw (El Beso de la Muerte)."""
     m = Model('salsa_dancer', 7140, tex=256)
     rig_hands(m)
-    # the dress: a fitted bodice over the lower potato, a frill off the shoulders, the skirt in two ruffled tiers
-    m.add(bone('bodice', [0, 8, 0], 'body', [m.box([-8, 4, -8], [16, 8, 16], DRESS, extra=bodice, inflate=0.3)]))
-    m.add(bone('frill', [0, 12, 0], 'body', [m.box([-9, 11, -9], [18, 2, 18], DRESS, extra=ruffle, inflate=0.1)]))
-    m.add(bone('skirt', [0, 6, 0], 'torso', [m.box([-10, 2, -10], [20, 5, 20], DRESS, extra=ruffle, noise=0.06)]))
-    m.add(bone('skirt_2', [0, 3, 0], 'skirt', [m.box([-12, 0, -12], [24, 3, 24], DRESS, extra=ruffle, noise=0.06)]))
-    # hair: a cap over the top of the potato, long down her back
-    m.add(bone('hair', [0, 22, 4], 'body', [
-        m.box([-8, 22, -8], [16, 3, 16], HAIR, extra=hair_paint, inflate=0.25),
-        m.box([-7, 9, 8], [14, 14, 2], HAIR, extra=hair_paint),
-        m.box([-5, 6, 8.5], [10, 4, 2], HAIR, extra=hair_paint),
-    ]))
-    # a crown of marigolds round the top, a red rose over her left ear
-    flowers = []
-    for x, z in ((-7, -4), (-4, -7), (0, -8), (4, -7), (7, -4), (8, 1), (-8, 1)):
-        flowers.append(m.box([x - 1.5, 24, z - 1.5], [3, 3, 3], MARIGOLD, extra=flower_paint(MARIGOLD)))
-    flowers.append(m.box([6, 20, -6], [4, 4, 4], ROSE, extra=flower_paint(ROSE)))
+    # two tiers off the hips, the hem's hung under them (skirt > skirt_2: the animations swing and flare them)
+    m.add(bone('skirt', [0, 8, 0], 'torso', [m.box([-8.5, 6, -8.5], [17, 2, 17], lady.PINK, extra=lady.tier(lady.RIBBONS[0]), noise=0.05),
+                                             m.box([-9.5, 4, -9.5], [19, 2, 19], lady.PINK, extra=lady.tier(lady.RIBBONS[1]), noise=0.05)]))
+    m.add(bone('skirt_2', [0, 4, 0], 'skirt', [m.box([-11, 2, -11], [22, 2, 22], lady.PINK, extra=lady.tier(lady.RIBBONS[2]), noise=0.05)]))
+    flowers = lady.crown(m, rose=True)
+    flowers.append(m.box([6, 22.5, -9.4], [4, 4, 4], ROSE, extra=flower_paint(ROSE)))
     m.add(bone('flowers', [0, 24, 0], 'body', flowers))
-    # gold hoops
-    m.add(bone('earrings', [0, 14, 0], 'body', [
-        m.box([-8.7, 12, -1], [1, 3, 2], GOLD), m.box([7.7, 12, -1], [1, 3, 2], GOLD)]))
+    m.add(bone('lashes', [0, 19, -8], 'body', lady.makeup(m)))
+    m.add(bone('hair', [0, 22, 4], 'body'))                       # nothing on it now; the animations still key it
     out = m.save()
     looks(m)
     return out
@@ -129,23 +87,17 @@ def looks(m):
     base = np.asarray(gen_muertos.turned('salsa_dancer').convert('RGBA')).copy()
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/salsa_dancer.geo.json')))['minecraft:geometry'][0]
     by = {b['name']: b for b in g['bones']}
-    rects = []
-    for n in ('bodice', 'frill', 'skirt', 'skirt_2'):
-        rects += gmp.rect_list(by[n].get('cubes', []))
-    for i, (dress, trim) in enumerate(LOOKS):
+    for i, (dress, ribbons) in enumerate(LOOKS):
         img = base.copy()
-        for x0, y0, w, h in rects:
+        for x0, y0, w, h in gmp.rect_list(by['skirt'].get('cubes', []) + by['skirt_2'].get('cubes', [])):
             for y in range(y0, min(img.shape[0], y0 + h)):
                 for x in range(x0, min(img.shape[1], x0 + w)):
-                    px = img[y, x]
-                    if not px[3]:
-                        continue
-                    if px[0] > 120 and px[1] < 80:          # the dress red: its shading kept
-                        k = px[0] / DRESS[0]
-                        img[y, x, :3] = np.clip(np.array(dress) * k, 0, 255)
-                    elif px[0] < 60 and px[1] < 60 and px[2] < 60:      # the black trim
-                        k = (int(px[0]) + 8) / (TRIM[0] + 8)
-                        img[y, x, :3] = np.clip(np.array(trim) * k, 0, 255)
+                    if img[y, x, 3] and i:                             # painted in Act IV's colours: each to this dress's, its shading kept
+                        px = img[y, x, :3].astype(float)
+                        painted = (lady.PINK, lady.PINK_DK) + lady.RIBBONS
+                        k = min(range(5), key=lambda q: np.abs(px - painted[q]).sum())
+                        to = np.array(dress if k < 2 else ribbons[k - 2], float)
+                        img[y, x, :3] = np.clip(to * px.sum() / sum(painted[0] if k < 2 else painted[k]), 0, 255)
         Image.fromarray(img, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/salsa_dancer_%d.png' % i))
 
 

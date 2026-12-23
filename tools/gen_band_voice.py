@@ -73,6 +73,12 @@ DIRECTION = {
     'p4_hype_ready_a': ('cheer', 'The whole band answering at the top of your lungs, a long fired-up shout: READYYY!'),
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
+    # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
+    'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
+    # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
+    # speaks at about 120)
+    'finale_jefe': ('cheer', 'A grown man with a deep, warm chest voice, surprised and glad: you just spotted your old boss at the very back of a long line. Call out to him '
+                             'across the street in your normal low speaking voice, never high, never shrill: get in here!'),
 }
 # what is spoken where the bubble's text has stage directions or is not a line
 SPOKEN = {
@@ -147,9 +153,15 @@ def wer(ref, hyp):
     return d[len(h)] / max(1, len(r))
 
 
+# takes chosen over the automatic pick (it likes a wide range: a shout in a woman's register won it): the ones at the band's own pitch
+PICKED = {'finale_jefe': 1, 'finale_mic': 3}
+
+
 def pick(line, info):
     """Said right (Whisper), not cut off, sounding like the reference, then the liveliest."""
     import gen_boss_voice as gbv
+    if line in PICKED:
+        return PICKED[line], (False, 0, 0, PICKED[line])
     cands = []
     for k, t in enumerate(info['takes']):
         y, sr = gbv.load_mono(take_path(line, k))

@@ -94,6 +94,8 @@ public final class AutoShot {
     private static final boolean SERPENTS = MODE.equals("serpents");
     /** -Pautoshot=skyline: the Skyline parked in daylight, all the way round and up close (papon_k*.png), then from its driver's seat. */
     private static final boolean SKYLINE = MODE.equals("skyline");
+    /** The van's tour (2026-12-18, its mesh): the Skyline's, of the plain van, up to the test drive. */
+    private static final boolean VAN_TOUR = MODE.equals("van");
     /** -Pautoshot=skyshake: how much the Skyline and your view move frame to frame (2026-10-07, the user: "maybe shaking too
      *  much"): every rendered frame's camera angles, position, the body's lean and the screen shake logged ("[shake]"), parked
      *  and idling, idling from the seat, flat out, coasting; papon_q*.png at consecutive ticks. */
@@ -124,6 +126,15 @@ public final class AutoShot {
     /** -Pautoshot=band: El Requinto's band on a slab at 7000 7000: the item in hand, all thirteen walking in, the formation
      *  (front and side), the march, the count-in and the song, a creeper's knockout, the buffs logged, the bow home (papon_b*.png). */
     private static final boolean BAND = MODE.equals("band");
+    /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
+     *  (papon_f*.png). */
+    private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:") || MODE.startsWith("finaleperf:");
+    /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there; finale:T,T,...: only those
+     *  ticks (papon_f*_TAKE_tT.png), jumping from one to the next. */
+    private static final int[] FINALE_AT = MODE.startsWith("finale:") ? java.util.Arrays.stream(MODE.substring(7).split(",")).mapToInt(Integer::parseInt).sorted().toArray() : new int[]{0};
+    private static final int FINALE_FROM = FINALE_AT.length > 1 ? Math.max(1, FINALE_AT[0] - 30) : FINALE_AT[0];
+    private static int finaleNext;
+    private static boolean finaleSought;
     private static int tick;
     private static final Set<String> taken = new HashSet<>();
     private static int doneAt = -1;
@@ -177,7 +188,7 @@ public final class AutoShot {
             serpents(mc);
             return;
         }
-        if (SKYLINE) {
+        if (SKYLINE || VAN_TOUR) {
             skyline(mc);
             return;
         }
@@ -203,6 +214,10 @@ public final class AutoShot {
         }
         if (GLOCKE) {
             glocke(mc);
+            return;
+        }
+        if (FINALE) {
+            finale(mc);
             return;
         }
         if (TRASH) {
@@ -908,6 +923,13 @@ public final class AutoShot {
         if (k == 560) run("papon bossstate ARENA_HECKLE");
         if (s == BossState.ARENA_HECKLE && t == 30) shot(mc, "a11_heckle");
         if (k == 610) shot(mc, "a12_heckle_rain");
+        // what they throw, close: the nearest thing in the air
+        if (k > 566 && k < 636) for (var p : mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, mc.player.getBoundingBox().inflate(7))) {
+            if (p.kind() != com.groid.papon.boss.BossProp.Kind.PRODUCE || p.distanceTo(mc.player) < 2.5) continue;
+            lookAtPoint(mc, p.position());
+            once(mc, "a12_thrown_" + Math.floorMod(p.getId(), 4));
+            break;
+        }
         if (k == 640) {
             run("gamemode survival");
             run("execute as @e[type=papon:papon_boss,limit=1] at @s run tp @p ^ ^ ^3");
@@ -935,7 +957,12 @@ public final class AutoShot {
         if (k == 930) shot(mc, "a20_stampede_warn");
         if (k == 950) shot(mc, "a21_stampede_roll");
         if (k == 985) shot(mc, "a22_stampede_volley2");
-        if (k == 1040) run("kill @e[type=papon:papon_boss]");
+        if (k == 1000) run("papon bossstate P2_MASH");
+        if (s == BossState.P2_MASH && (t == 22 || t == 30 || t == 40)) {
+            tpLook(c.add(4, 0, 17), c.add(0, 0, -4));
+            shot(mc, "a23_mash_" + t);
+        }
+        if (k == 1060) run("kill @e[type=papon:papon_boss]");
         if (k == 1100) PaponMod.LOG.info("[arena] portals after his fall: {}", mc.level.getEntitiesOfClass(com.groid.papon.boss.ArenaPortalEntity.class,
                 mc.player.getBoundingBox().inflate(512)).size());
         if (k == 1120) mc.stop();
@@ -2153,6 +2180,69 @@ public final class AutoShot {
         if (a == 580) mc.stop();
     }
 
+    private static int finaleSeen = -1;
+
+    /** -Pautoshot=finaleperf:FROM-TO,FROM-TO...: those stretches played through and their frame times logged (FinalePerf). */
+    private static final int[][] PERF = MODE.startsWith("finaleperf:") ? java.util.Arrays.stream(MODE.substring(11).split(",")).map(s -> new int[]{Integer.parseInt(s.split("-")[0]), Integer.parseInt(s.split("-")[1])}).toArray(int[][]::new) : new int[0][];
+    private static int perfAt = -1;
+
+    private static void finalePerf(Minecraft mc, int t) {
+        if (perfAt >= PERF.length) return;
+        if (perfAt < 0 || FinalePerf.on && t >= PERF[perfAt][1]) {
+            if (perfAt >= 0) FinalePerf.report(PERF[perfAt][0] + "-" + PERF[perfAt][1]);
+            FinalePerf.on = false;
+            if (++perfAt >= PERF.length) { mc.stop(); return; }
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            if (Math.abs(PERF[perfAt][0] - t) > 30) finaleSeek(mc, PERF[perfAt][0] - 10);
+        } else if (!FinalePerf.on && t >= PERF[perfAt][0] - 10 && t < PERF[perfAt][1]) FinalePerf.on = true;
+    }
+
+    private static void finale(Minecraft mc) {
+        if (tick == 40) run("ride @s dismount", "gamemode creative", "papon finale");
+        mc.options.hideGui = false;
+        // (it goes on behind other windows)
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.finale.Ofrenda.KEY)) {
+            if (finaleSeen > 0 && tick > finaleSeen + 60) mc.stop();
+            return;
+        }
+        int t = c.t();
+        finaleSeen = tick;
+        if (PERF.length > 0) { finalePerf(mc, t); return; }
+        if (FINALE_FROM > 0 && !finaleSought) {
+            finaleSought = true;
+            finaleSeek(mc, FINALE_FROM);
+            return;
+        }
+        if (t < FINALE_FROM) return;
+        if (FINALE_AT.length > 1) {
+            if (finaleNext >= FINALE_AT.length) { mc.stop(); return; }
+            int at = FINALE_AT[finaleNext];
+            if (t < at) return;
+            shot(mc, String.format("f%03d_%s_t%d", finaleNext, com.groid.papon.finale.client.OfrendaCamera.takes().stream().filter(k -> t >= k.from() && t < k.to()).findFirst().map(k -> k.name()).orElse("x"), t));
+            // (a moment before each, for the clips to be in their stride)
+            if (++finaleNext < FINALE_AT.length && FINALE_AT[finaleNext] - 60 > t) finaleSeek(mc, FINALE_AT[finaleNext] - 50);
+            return;
+        }
+        // a frame from the middle of every take (finale/client/OfrendaCamera)
+        var takes = com.groid.papon.finale.client.OfrendaCamera.takes();
+        for (int i = 0; i < takes.size(); i++) {
+            var k = takes.get(i);
+            if (k.to() > FINALE_FROM && t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
+        }
+    }
+
+    private static void finaleSeek(Minecraft mc, int to) {
+        var server = mc.getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            for (var s : com.groid.cine.scene.SceneManager.active())
+                if (s.key.equals(com.groid.papon.finale.Ofrenda.KEY)) com.groid.cine.scene.SceneManager.seek(s, to);
+        });
+    }
+
     private static int bandAt = -1;
 
     private static void band(Minecraft mc) {
@@ -2535,7 +2625,7 @@ public final class AutoShot {
         if (tick == 80) run("execute at @s run fill ~-16 ~ ~-16 ~16 ~14 ~16 air", "execute at @s run fill ~-16 ~-1 ~-16 ~16 ~-1 ~16 minecraft:smooth_stone",
                 // and a road on ahead of it for the test drive
                 "execute at @s run fill ~-10 ~ ~16 ~10 ~6 ~150 air", "execute at @s run fill ~-10 ~-1 ~16 ~10 ~-1 ~150 minecraft:smooth_stone");
-        if (tick == 90) run("execute at @s run summon papon:caravan ~ ~ ~ {Skyline:1b,Rotation:[0f,0f]}");
+        if (tick == 90) run("execute at @s run summon papon:caravan ~ ~ ~ {" + (VAN_TOUR ? "" : "Skyline:1b,") + "Rotation:[0f,0f]}");
         var car = nearest(mc, com.groid.papon.vehicle.CaravanEntity.class);
         if (tick % 20 == 0) PaponMod.LOG.info("[autoshot] skyline tick {} car {} fps {} me {}", tick, car == null ? "none" : v3(car.position()), mc.getFps(), v3(mc.player.position()));
         // (once it has been seen the tour goes on without it: the fob's part puts it away and summons another)
@@ -2596,6 +2686,7 @@ public final class AutoShot {
         if (k >= 200 && k <= 380 && k % 5 == 0 && car != null) PaponMod.LOG.info("[autoshot] drive k {} rpm {} speed {} braking {}", k,
                 (int) com.groid.papon.client.CaravanSounds.rpm(car), String.format("%.2f", car.getDeltaMovement().horizontalDistance()), car.braking);
         if (k == 260) shot(mc, "k24_driving");
+        if (VAN_TOUR && k == 400) mc.stop();
         // the fob: out of the car, the car put away, pressed in the air: it reforms beside you
         if (k == 400) run("ride @s dismount", "kill @e[type=papon:caravan]", "clear @s", "item replace entity @s weapon.mainhand with papon:skyline_fob");
         if (k == 410) { run("tp @s " + c.x + " " + c.y + " " + (c.z + 30) + " 90 25"); mc.options.setCameraType(CameraType.FIRST_PERSON); }

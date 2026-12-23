@@ -74,6 +74,14 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         setNoAi(false);
     }
 
+    /** A client-side copy for a cutscene (the finale's trumpeter: finale/client/LineCast), never added to the level. */
+    public static MariachiEntity actor(net.minecraft.world.level.Level level, BandRole role, BandState state) {
+        MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);
+        m.entityData.set(DATA_ROLE, role.ordinal());
+        m.setBandState(state);
+        return m;
+    }
+
     /** A band member at his place, asleep sitting on the stage floor (Gordo, the guitarron: in his chair). */
     public static MariachiEntity spawn(ServerLevel level, BandRole role, Vec3 at, float yaw, java.util.List<net.minecraft.core.BlockPos> lamps) {
         MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);
@@ -530,8 +538,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
      * register, the rounder ones lower, the slim ones higher; the singer as recorded.
      */
     @Override
-    public float voicePitch() {
-        BandRole r = getRole();
+    public float voicePitch() { return voicePitch(getRole()); }
+
+    /** A member's voice, told apart from the rest by pitch (the finale's trumpeter too: finale/client/OfrendaScript.said). */
+    public static float voicePitch(BandRole r) {
         if (r.singer()) return 1.0F;
         return Mth.clamp(1.0F + (1.08F - r.width) * 0.55F + (r.ordinal() % 2 == 0 ? 0.03F : -0.03F), 0.84F, 1.14F);
     }
@@ -613,6 +623,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case HYPED -> loop("hype_" + kind);
             case LISTEN -> loop("listen_" + "abc".charAt(role.ordinal() % 3));
             case FOLLOW -> loop("march_" + kind);
+            case FIN_MOP -> once("fin_mop");
+            case FIN_DOUBLE -> once("fin_double");
+            case FIN_WAVE -> loop("fin_wave");
         };
         return event.setAndContinue(next);
     }

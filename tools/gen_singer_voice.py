@@ -87,8 +87,21 @@ def transcribe_ref():
         print('%6.2f-%6.2f %s' % (s['start'], s['end'], s['text']))
 
 
+# (2026-12-18) without the reference on this machine: the band's own built lines (all cloned from it), joined
+REFS_FROM_LINES = ['p4_honor_a', 'p4_honor_b', 'p4_honor_c']
+
+
 def reference_clip():
     """The liveliest 9-14 s of whole segments of the reference, with their words."""
+    if not os.path.exists(REFERENCE):
+        lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json'), encoding='utf-8'))
+        parts, words = [], []
+        for line in REFS_FROM_LINES:
+            y, _ = load(os.path.join(ASSETS, 'sounds/voice/band/%s.ogg' % line))
+            parts += [y, np.zeros(int(0.3 * SR), dtype=y.dtype)]
+            words.append(lang['speech.papon.band.' + line])
+        print('reference: built lines', REFS_FROM_LINES)
+        return wav_bytes(np.concatenate(parts)), ' '.join(words)
     r = json.load(open(ref_path(), encoding='utf-8'))
     y, _ = load(REFERENCE)
     segs = r['segments']

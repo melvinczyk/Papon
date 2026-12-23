@@ -8,7 +8,10 @@ out/
 *.iml
 tools/.cache/
 tools/__pycache__/
+tools/out/
 tools/src/song/
 tools/src/voice/
 tools/src/crowd/
 tools/src/makima/
+tools/src/finale/
+libs/

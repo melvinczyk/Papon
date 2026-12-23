@@ -26,6 +26,9 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) { com.groid.papon.finale.client.FinaleLight.shaders(event); }
+
+    @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.SNOOZE.get(), SnoozeParticle.Provider::new);
         fx(event, ModParticles.FIRE.get(), FxParticle.Mode.FIRE);
@@ -73,6 +76,8 @@ public final class ClientSetup {
         // Gerbin the dishwasher: a chort at 1.25x; his name tag is vanilla's, his bubble sits above it
         event.registerEntityRenderer(ModEntities.GERBIN.get(), GerbinRenderer::new);
         event.registerEntityRenderer(ModEntities.PAPON_BOSS.get(), BossRenderer::new);
+        event.registerEntityRenderer(ModEntities.FINALE_GHOST.get(), com.groid.papon.finale.client.FinaleActorRenderer::ghost);
+        event.registerEntityRenderer(ModEntities.FINALE_MOURNER.get(), com.groid.papon.finale.client.FinaleActorRenderer::mourner);
         event.registerEntityRenderer(ModEntities.CARAVAN.get(), CaravanRenderer::new);
         event.registerEntityRenderer(ModEntities.FOIL_POTATO.get(), FoilPotatoRenderer::new);
         event.registerEntityRenderer(ModEntities.ARENA_PORTAL.get(), ArenaPortalRenderer::new);
@@ -102,6 +107,11 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void clientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(com.groid.papon.registry.ModMenus.TRASH_CAN.get(), TrashCanScreen::new));
+        // the finale's scenes, only with the Cinematic Engine (finale/Ofrenda)
+        if (com.groid.papon.finale.Ofrenda.available()) {
+            com.groid.papon.finale.client.OfrendaScript.register();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.groid.papon.finale.client.FinaleEvents.class);
+        }
     }
 
     /** Models no blockstate names: the trash can's lid and happy face (client/TrashCanRenderer). */

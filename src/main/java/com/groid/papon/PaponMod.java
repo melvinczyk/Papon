@@ -58,6 +58,8 @@ public class PaponMod {
         event.put(ModEntities.REVIEWBRAH.get(), TacoNpc.createAttributes().build());
         event.put(ModEntities.CUSTOMER_PAPON.get(), TacoNpc.createAttributes().build());
         event.put(ModEntities.GERBIN.get(), TacoNpc.createAttributes().build());
+        event.put(ModEntities.FINALE_GHOST.get(), TacoNpc.createAttributes().build());
+        event.put(ModEntities.FINALE_MOURNER.get(), TacoNpc.createAttributes().build());
         event.put(ModEntities.MARIACHI.get(), TacoNpc.createAttributes().build());
         event.put(ModEntities.HIRED_MARIACHI.get(), TacoNpc.createAttributes().build());
         event.put(ModEntities.SALSA_DANCER.get(), TacoNpc.createAttributes().build());

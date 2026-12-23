@@ -245,7 +245,24 @@ public final class BossFace {
         if (f.sweat > 0.5F) scale(anim.getBone("sweat"), 1);
         // the apron: torn off in P2_TALK (its animation flings it), gone for the rest of phase two
         BossState st = boss.getBossState();
-        if (boss.isPhaseTwo() && st != BossState.P2_KNEEL && st != BossState.P2_TALK) scale(anim.getBone("apron"), 0);
+        if (st != BossState.P2_TALK) apron(anim, !boss.isPhaseTwo() || st == BossState.P2_KNEEL);
+    }
+
+    /**
+     * On him, where it belongs, or gone. Said every frame: only P2_TALK's animation keys this bone, and every Papon of this model shares it,
+     * so one who had torn his off left the next fight's (and his own echoes) without.
+     */
+    static void apron(AnimationProcessor<?> anim, boolean worn) {
+        CoreGeoBone b = anim.getBone("apron");
+        if (b == null) return;
+        var rest = b.getInitialSnapshot();
+        b.setPosX(rest.getOffsetX());
+        b.setPosY(rest.getOffsetY());
+        b.setPosZ(rest.getOffsetZ());
+        b.setRotX(rest.getRotX());
+        b.setRotY(rest.getRotY());
+        b.setRotZ(rest.getRotZ());
+        scale(b, worn ? 1 : 0);
     }
 
     /**

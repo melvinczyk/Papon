@@ -40,3 +40,11 @@ ${mod_description}
     versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
+
+# The Cinematic Engine films the finale (com.groid.papon.finale). Soft: without it the fight ends as it always did.
+[[dependencies.${mod_id}]]
+    modId="cinematicengine"
+    mandatory=false
+    versionRange="[1.5,2)"
+    ordering="AFTER"
+    side="BOTH"

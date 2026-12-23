@@ -399,7 +399,20 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
 
     public boolean isEngineOn() { return entityData.get(DATA_ENGINE); }
 
+    /** A client-only copy of the van drawn as an actor (finale/client/OfrendaScript): its engine, as the scene says. */
+    public void actorEngine(boolean on) { entityData.set(DATA_ENGINE, on); }
+
     public boolean isDoorOpen() { return entityData.get(DATA_DOOR); }
+
+    /** A client-only van's driver's door (the finale's: no server to sync it), swung and heard as a real one's. */
+    /** A cutscene's colour for it (the finale's van ghost: his blue, see-through, no shadow); null: its own. Client side only. */
+    @Nullable public float[] actorTint;
+
+    public void actorDoor(boolean open) {
+        if (open == isDoorOpen()) return;
+        if (open) doorWasOpened = true;
+        entityData.set(DATA_DOOR, open);
+    }
 
     // ------------------------------------------------------------------ geometry
 
@@ -518,8 +531,8 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         if (driver instanceof Player p) {
             throttle = p.zza;
             steer = p.xxa;
-        } else if (driver instanceof PaponBossEntity || (driver == null && bricked)) {
-            top = driver == null ? BOSS_TOP * 0.8 : BOSS_TOP;
+        } else if (driver instanceof PaponBossEntity || driver instanceof com.groid.papon.finale.FinaleActorEntity || (driver == null && bricked)) {
+            top = driver instanceof PaponBossEntity ? BOSS_TOP : BOSS_TOP * 0.8;
             back = BOSS_REVERSE;
             accel = ACCEL * 2.2;
             turn = MAX_TURN * 1.9F;

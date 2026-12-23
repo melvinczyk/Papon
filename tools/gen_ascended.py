@@ -9,7 +9,7 @@ The same potato (his own baked body, face rig and all, papon_boss bones and UVs)
   tattoo      the Mexican flag on the back of the potato, inked: green | white | red, the eagle in the middle
   eyes        white, glowing (glowmask; the renderer adds the lightning)
   wings       eagle wings in the Spiritcaller's style (Illage & Spillage): four chained flat planes a side
-              (wing_r > wing_r2 > wing_r3 > wing_r4), each a stylised shape (a top rising to a point, tiers of
+              (wing_r > wing_r2 > wing_r3 > wing_r4), each a stylised shape (a level top, tiers of
               feathers drawn as lines, the flight feathers' tips scalloping the bottom) with a one-pixel gold rim
               that glows; golden coverts darkening to brown flight feathers. They unfurl a segment at a time (the
               "form" controller's a_wings_* animations).
@@ -145,22 +145,21 @@ def bicep(face, rgb):
 # ===================================================================== the wings
 
 def wing_segment(seg, nseg):
-    """One plane of a wing, drawn as the Spiritcaller's are: a filled shape with a one-pixel rim. The top rises
-    toward the outer edge; inside, the small coverts (scallops), the greater coverts over a dark line, then the
+    """One plane of a wing, drawn as the Spiritcaller's are: a filled shape with a one-pixel rim. x = 0 is by
+    his body: the top runs level into the next plane's, and the feathers are longest by his body, each shorter toward the wing's
+    tip (2026-12-22: they grew the other way, plane by plane, and the wing read backward). Inside, the small coverts (scallops), the greater coverts over a dark line, then the
     flight feathers (a shaft every three pixels) whose tips scallop the bottom edge; the outermost segment's
     primaries part into fingers. Gold coverts darkening to brown; the rim gold and glowing."""
     def paint(face, w, h):
         img = np.zeros((h, w, 4))
         inside = np.zeros((h, w), bool)
+        drop = h - (WING_SEGS[seg + 1][1] if seg + 1 < nseg else h - 5)          # down to where the next plane's feathers begin
         for x in range(w):
-            u = (x + 0.5) / w
-            top = int(round((h * 0.16) * (1 - u) + (h * 0.02) * u + (2 if (seg == 0 and u < 0.3) else 0)))
             k = x % 3
-            bot = h - 1 - (0 if k == 1 else 1) - int(round(h * 0.12 * (1 - (seg + u) / nseg)))
-            if seg == nseg - 1 and u > 0.55:
-                bot -= int(round((u - 0.55) * h * 0.55))          # the wing tip sweeps up
-                if k != 1 and bot > top + 4:
-                    bot -= 3                                      # ...and the primaries part: fingers
+            top = 1 + (2 if seg == 0 and x < 3 else 0)
+            bot = h - 1 - int(round(drop * (x // 3) / (w / 3))) - (0 if k == 1 else 1)
+            if seg == nseg - 1 and x >= 3 and k == 0:
+                bot -= 3                                          # the primaries part: fingers
             inside[top:bot + 1, x] = True
         c1, c2 = int(h * 0.30), int(h * 0.52)
         for y in range(h):
@@ -225,16 +224,16 @@ def wings():
             top = 3 + i
             o = [piv[0] if s > 0 else piv[0] - w, piv[1] + top - h, piv[2]]
             painter = wing_segment(i, len(WING_SEGS))
-            if s < 0:
-                base = painter
 
-                def painter(face, fw, fh, base=base):
-                    img, gl = base(face, fw, fh)
-                    return img[:, ::-1].copy(), gl[:, ::-1].copy()
+            def both(face, fw, fh, base=painter, right=s < 0):
+                img, gl = base(face, fw, fh)
+                if right == (face == 'north'):                    # the same picture from both sides, or the two faces fight
+                    img, gl = img[:, ::-1].copy(), gl[:, ::-1].copy()
+                return img, gl
             rx, ry, rz = WING_REST[i]
             out.append({'name': name, 'parent': parent, 'pivot': [round(v, 4) for v in piv],
                         'rotation': [rx, ry * -s, rz * -s],
-                        'cubes': [cube(o, [w, h, 0], painter, skip=('up', 'down', 'east', 'west'))]})
+                        'cubes': [cube(o, [w, h, 0], both, skip=('up', 'down', 'east', 'west'))]})
             parent = name
             x += w
     return out

@@ -7,8 +7,9 @@ off in the ghost of his old van. At the door, a bar full of the dead: every boss
 
 Status: design draft, rewritten 2026-12-13 from the lines the characters actually say (Papon's `lang/en_us.json`, Groid World's
 `cine.groidcinematics.*` lines and voice banks, `GroidWorld/lore/GROID_LORE_BIBLE.md`). Nothing built. Open questions are at the end.
-**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Acts III to VI are still the
-2026-12-13 draft and will be gone through the same way, one at a time.
+**The opening (the death, the card and Act I) and Act II were agreed with the user on 2026-12-14.** Act III was agreed 2026-12-18.
+**Acts IV to VII (the room, backstage, the show, dawn) were written 2026-12-20** (§8 to §12) from the 2026-12-14 draft on
+`claude/finale-keys`, cut down and tied to Acts I to III; they are a script, nothing of them is built.
 
 ---
 
@@ -47,45 +48,67 @@ Everything here follows from something already in the game. Inventions are marke
   *muchachos*, and the band's leader is *Maestro*.
 - **Nobody changes character.** Helvar is still a clerk who never jokes. Azazel still wants everything in his hand. Ignis is still
   proud and tired, and still respects only Papon. Scylla is still quiet. The joke is always the situation, never a character winking.
-- **The four never speak.** They play.
+- **The four barely speak** (the user, 2026-12-20: "a few lines"): seven lines in Acts V and VI, in their GroidVoice voices. Otherwise they play.
 - **Titans don't speak.** The Leviathan has lines of its own in Groid World, but here it sleeps.
 - **Ordinary Papons never speak.** The ones mourning him at the ofrenda cry, without a word. The Grown never speak (bible II.7.3).
-- **Never corny** (the user, 2026-12-14). A moment plays straight first; the laugh comes after, from who he is. No narrator, no whoosh,
-  no gag on top of a gag.
+- **Never corny** (the user, 2026-12-14) **in Acts I to III. From Act IV on, cheesy on purpose** (the user, 2026-12-20: *"goofy and
+  non serious"*, *"like a cheesy ending to a movie"*): the party, the old enemies making up, the group photo, the cards. Each gag still
+  plays straight first, one at a time; no narrator, no whoosh.
+- **At the party everyone is themselves, having a good time** (the user, 2026-12-20): Helvar still writes everything down, Paimon still
+  guards something, Azazel still wants the gems, Maledictus is still cold. The old beefs are set aside, never denied.
 
 Notation in the script: ↺ `key` is an existing line (Papon's `speech.papon.*`, or Groid World's `cine.groidcinematics.*`), ♪ means it is
 already voiced, **NEW** is a new line, *(text)* is a subtitle only, the way that character already talks.
 
 ## 3. The running gags
 
+(2026-12-21: Act IV was restructured; where this table disagrees with §9, §9 is what is built.)
+
+Each gag is planted, turned and paid off (the rule of three), and each does a job in the story. Rewritten 2026-12-20: Helvar is not at
+the rope (rejected 2026-12-18), Badlands Chugs and Gerbin are truck regulars (their time has passed), so their beats are gone.
+
 | Gag | 1 | 2 | 3 |
 |---|---|---|---|
-| **Helvar's ledger** | At the rope he tries to enter Papon's soul. It floats up out of his hand. | Three of his own dead walk past him, each with their own line. | At dawn the four sign the ledger: autographs. *"...Entered."* |
-| **The yellow Jarrito** (yellow makes him angry; he smashes it) | Gerbin serves him one at the bar. Smashed. | Badlands Chugs downs one in four seconds. Papon is horrified. | |
-| **The car he gave away** | At the ofrenda his pocket is empty: *"...I should have given them a rental."* | He parks the old van next to the Skyline: *"Hm. It looks good on them."* | |
-| **His vanity lines, turned round** | *"Listen to them. They LOVE me."* Nobody turns round. | *"Every star needs a little background dancer."* That's him now. | *"LOUDER! I cannot hear my FANS!"*, shouted for the band. |
-| **Ignis and the good time** | Ignis's dying words: *"Visit the potato... and show him a good time."* (`ignis.death_thanks`, already in game) | *"Nothing notable."* | *"Did they show you a good time?"* |
+| **The ticket** | Act I: it falls onto the ofrenda like a leaf. | Act III: the seagull steals it at the rope. | Act VII: it falls like a leaf again, through the light where he stood. |
+| **The car he gave away** | Act I: *"...I should have given them a rental."* | Act III: the Skyline, polished: *"Hm. It looks good on them."* | (paid) |
+| **His vanity lines, turned round** | Act IV: **NEW** *"Do you hear that? They MISSED me."* Nobody turns. | Act VI: ↺ `boss2.p3_charm2` ♪ *"Every star needs a little background dancer."* That's him now, by choice. | Act VI, the blackout: ↺ `boss2.p3_charm0` ♪ *"LOUDER! I cannot hear my FANS!"*: theirs. |
+| **A ghost's hands** | Act I: through the small one's head. | Act IV: through the yellow Jarrito, through the lady Papon's hand, through his own drink; Ignis's soul fire is the first thing he can hold. | Act VI: through the wood he knocks on; so he claps. |
+| **Ignis and the good time** | His dying words: ↺ `ignis.death_thanks` *"Visit the potato... and show him a good time."* | Act IV, the bar: he buys Papon a drink a ghost can hold. *"You haven't changed, have you?"* / *"For the record... you were VERY notable."* | Act VII, at the door: *"Did they show you a good time?"* / *"...Very notable."* |
+| **Helvar's tab** | Act IV: he loses the arm wrestle and writes it down: *"...Entered."* | Act IV: the smashed Jarrito, on Papon's tab: *"...Entered."* | Act IV: Ignis and Papon's round: *"...Entered."* (Act VI: he writes the song's title, and closes the book.) |
+| **Azazel's gems** | Act IV: Paimon in dust at his feet, the jewelled instruments on stage: *"Every stone in this room is mine. When the music ends, I take them back."* | Act VI: his foot is going. *"...The gems. They resonate."* | Act VI: a gem into the tip jar. *"...Keep them."* |
+| **The has-beens** | Act IV: the Cave Dweller screams at the window; nobody inside turns. They take Nehemoth out of the line. | Act VI: they pull the power at the drop. Nobody panics. | Act VI: melvin lets them back in; they are the show's fog, fire and scream, and the room cheers them. |
 
 ## 4. Running order
 
-About **9 minutes**, two songs taking more than half.
+Rewritten 2026-12-20 (the user: *"The Impression That I Get"* is **the last song the band plays**; "Para Siempre" is cut: he sang it
+in phase three, and tonight is the four's). Lengths of IV to VII are the script's, not yet timed.
 
 | Act | | Length | Sound |
 |---|---|---|---|
 | — | **The death** as it plays now, fade to black, **3 DAYS LATER** | 0:08 | silence |
-| I | **The ofrenda** | 1:10 | crickets, candles, the mourners crying |
-| II | **The road** | 0:25 | the old van's engine, the road |
-| III | **The rope** | 1:20 | the band through the walls |
-| IV | **The show**: the four's song | ~3:30 | the song, full, in the room |
-| V | **The encore**: "Para Siempre" | ~2:00 | his own record |
-| VI | **Dawn** | 1:00 | room tone, then birds |
-| — | **Credits** | 0:45 | a quiet reprise |
+| I | **The ofrenda** | ~2:00 | crickets, candles, the mourners crying |
+| II | **The road** | ~1:40 | the old van, the radio, the fields |
+| III | **The line** | ~1:45 | the crowd inside, the line's own sounds; no music |
+| IV | **The show** (with the old V and VI, 2026-12-21): he greets the room, announces the four, *The Impression That I Get* + the bar + the blackout | ~5:28 | the room; then the song (3:14), stopped 28 s at the drop |
+| VII | **Dawn**, then the cards | ~2:00 | room tone, birds; the cards silent; melvin's line |
 
 Then everyone is back in the game where they stood.
 
 ---
 
 ## 5. Act I: The ofrenda
+
+**Acts I to III shot again (2026-12-22, not yet run in game)**: the user, *"go back and improve acts 1-3 given all of the advancements in
+the engine given cinematography"*. Same beats, lines and timing; about 45 weak takes recomposed in `OfrendaCamera` (where a camera below
+differs, the code wins). How:
+- `on` / `cabin` / `onVan`: a camera placed round his face (distance, angle, height), standing still in the world, in the van's frame, or
+  with the van but level with the ground; the aim follows with `Cam.settle`. Faces first: turned to the lens, clear of wheel and pillars.
+- The size changes from take to take, and a shot that turns less than 30 degrees at the same lens is a jump cut. A crossed line is reset by
+  a frontal shot: in `rumble` he looks off right, and La Mano comes out of the field on the right.
+- Wide shots show the whole gag: van and hand in one frame, the whole FINALE sign over the line.
+- `early(t)` grades them: warm wake, cold haunting, dark edges on the ticket and the van, blue road, warm venue.
+- He breathes, sways and talks with his body in Act I too (`Acting.layers`), still during the pop and the swoops.
+- Still in force: no handheld or drift on the road; one short jolt on the rumble.
 
 **The death.** The fight ends as it does now: his last line, *"So it was true... The throne is yours now, champion. Take care of
 them... and keep it warm."* (`p4_death`), the band's bow, his body. The line plays out in full (today the move home at 5 s cuts off its
@@ -100,308 +123,500 @@ game, after the credits.
 mustache and hat), the mustache and hat he tore off at his unmasking laid beside it, marigolds, candles, papel picado, a plate of tacos.
 Behind the truck, the old van, a ghost. The four are not there.
 
-| Shot | Beat | Line |
+**The comedy (2026-12-17, the user: "the final goofy cutscene", the mourners "very dramatic", "super shocked and one faints"; then,
+the same day: "Papon doesn't even move his legs, isn't goofy", "you never did anything with his facial expressions or make his lips
+move", "you reused lines he says in the fight", "don't copy anything from other cutscenes", "more buildup and more Papons", "he isn't
+as charismatic as he should be").** Twelve mourners: five round the altar and seven who come down the road in a candle procession. They
+never speak: they wail, sob, honk and scream (`tools/gen_finale_sounds.py`). He is a showman to the last, a ghost who has not noticed:
+he takes their screaming for an ovation and their fainting as a compliment. Third pass (the same day, the user: "up the funnyness",
+"more spectacular", "a ghostly blue color and have no legs because he floats", "interact more with the papons", "we like the scene where
+the papon faints and then comes up and faints again"; the picture: "I just dont want him staring"). Everything is its own: every
+animation (`tools/gen_finale_anims.py`), every line (`gen_boss_voice.LINES` `finale_*`), every face (`finale/OfrendaFace`).
+
+| Take | Beat | Line |
 |---|---|---|
-| Wide, slow push | A handful of Papons round the altar, mourning him: his fans from the stands, one still holding its little flag, lowered. One sets down a marigold, one a plate of tacos; a small one cries into a bigger one. | *(sobs, sniffles: no words)* |
-| Wide, held | They go home one by one into the dark. The candles burn on the empty lot. Crickets. | |
-| Close on the altar | A ticket drifts down out of the night, rocking side to side like a falling leaf, and settles against his photo. | |
-| Insert | The ticket. One word: **FINALE**. | |
-| Close | The photo glows, and his ghost pushes out through it: his bald unmasked self, see-through, lit by the candles. He picks up the ticket (its ghost: the real one stays on the altar). | |
-| Close-up, held | He reads it. A beat. His face falls: shock, then distress. | PAPON: **NEW** *"The ending credits?!"* (disbelief, rising) |
-| Close-up | A beat. | PAPON: **NEW** *"...WITHOUT ME?!"* (the scream) |
-| Low, tilting up | He looks up, expecting his sugar-skull moon. It's just the moon, high and plain: the fight is over, the world moved on, it's late. | *(the quiet beat)* |
-| Medium, moving | Already going. | PAPON: **NEW** *"Ay, Dios mío... I am going to be late..."* (fast, panicked, half under his breath) |
-| Medium | He reaches into his pocket for the Skyline's fob. Nothing. He stops. He remembers: he gave it to them. | |
-| Wide | He turns to the old 2001 Caravan behind the truck, see-through like him. He looks at it a long moment, disappointed. | |
-| In the van | He gets in and slumps behind the wheel. | PAPON: **NEW** *"...I should have given them a rental."* (flat, deflated) |
-| Wide | The old van's headlights come on. It pulls out and drives off down the road into the night. | |
+| portrait | The ofrenda, close: his picture (his own face, half turned, a smirk and a wink, looking off to one side). A glint on his tooth, *ting*. Slowly out to the whole altar. | |
+| mourners, offerings, honk | Five grieving at the top of their lungs; two bring tacos and a marigold; the plate's bearer takes a taco back and eats it in secret, sobbing; the HONK. | *(wails, HONK)* |
+| procession, drape, outdo, crescendo | Seven more with candles; the one-upping; all twelve howling at the sky with fountain tears, and stopping dead one by one. | |
+| leaf, insert | A ticket falls like a leaf, every head after it. **FINALE**. The candles go blue, the crickets stop, and above it the picture opens its eyes: a look left, a look right, a smirk. | |
+| lean, rise, stuck | They lean in. He squeezes out of the photo to the shoulders and sticks. | *"One moment, please! ...I'm making... an ENTRANCE!"* (2026-12-23: polite, then straining, then out with a bang on the word: `HEAVE1`, `POP` are fractions of the line) |
+| pop, tada | Out like a cork in a blue blast: flash, rings, petals and papel picado over everybody, a loop over the truck trailing light, down: TA-DA. | |
+| gawk, tada2 | Dead silence, crickets. Out of his eyes: twelve jaws on the floor. A smaller, hopeful "ta-da?" | |
+| shock, applause, bow | They scream; he takes it for an ovation. His bow bowls the big one over in a faint. | *"Oh, thank you! Thank you! Please... no applause."* |
+| pat, dead | He pats the small one's head: his hand goes clean through it. Twice. He looks at the hand; at us. He checks himself over. | *"Huh... I am dead."* ... *"...And I STILL look fantastic!"* |
+| candle, wish, smoke, effect | A candle held out, shaking: he takes it for a birthday. Eyes shut, a wish, and blows it out. The smoke goes up past its bearer's face; it faints. A wink at us. | *"A candle? For ME? Oh... you shouldn't have!"*, *"It happens. I have that effect on people."* |
+| spot, ticket | A glint on the altar. Out of his own eyes: the ticket's ghost hangs in the air before him upside down; his head tips over, further; a flick of the finger rights it. | *"Oh? A ticket... for me?"* |
+| scream, scatter | Stopping on the word. He blows, swollen to twice himself; they run for their lives. | *"The FINALE?! ...Without ME?!"* |
+| autographs | One still shot: him calling after them, deflating; behind him the big one sits up. | *"Wait! Come back! Autographs are FREE today!"* |
+| fan | Down into the picture head first, nose to nose with it. It faints again. | *"You stayed! ...A TRUE fan."* |
+| time, moon, late | Upright again. He looks up: the moon. A blank stare, held. The crash zoom: his eyes go. | *"Wait... what time is it?"*, *"Ay, Dios mío! I'm going to be LATE!"* |
+| keys, right | Patting down a body with no pockets. He stops. He gave the fob to *them*. | *"The keys, the keys... where are the KEYS?!"*, *"...Ah. Right."*, *"So generous of me... So STUPID."* |
+| corner, vanlook, door | Round the truck's corner to where the van was: the lot is empty (he gave it to them). A look; then the showman's flourish, and the van's ghost squashes up out of a ball of soul fire, his blue, see-through (2026-12-17, the user: "make it so that its not there and he summons the ghost version of it instead"; `OfrendaBlocking.vanForm`, `CaravanEntity.actorTint`). Round its nose to the driver's door, shot from high over that side so the door swings out clear of him: (the van's driver door swung *into* the cabin in game, in the fight too: `gen_caravan` door_l +62; the animatic still shows GeckoLib's sign the other way round) he pulls it open (it swings out, its own sound), ducks in behind the wheel, drops onto the seat; the door shuts after him (as he gets in in phase one; 2026-12-17, the user: the walk through it was bad). | |
+| rental, lamps, wake, road | Slumped at the wheel, out of the window. The engine wakes the big one; it sees him drive by, and faints again. | *"...I should have given them a rental."* |
 
-## 6. Act II: The road
+**Directing rules (learned on this act; what the references on comic staging agree on).** A tight shot, then the reveal wide. When the movement
+is the joke the camera stands still, and shows the whole of it (autographs, door). Cut to the reaction after the gag, not during it. A silent
+beat before the punchline; a stare holds 2-3 s, a suspense 0.75 s. A double take is see, ignore, realise, react. The crash zoom is
+for one realisation an act. Their faces are flat fronts: two of them in one shot stand turned out to the camera, as on a stage, never in profile
+to each other. A thing he is looking at: shoot it out of his own eyes (gawk, ticket: `OfrendaBlocking.pov` leaves him out), never over his
+shoulder (he is as wide as the frame). A close-up needs about 3.3 blocks: his arms and the tail are part of the joke.
 
-He is late, so the road is empty: everyone else is already there. Just him and the old van, about 25 seconds, no lines.
+**Light and paper.** `finale/OfrendaFx`: the glint, the photo's rays, the blast, 110 petals and scraps, the trail, the candle smoke, all worked
+out from the clock; drawn by `client/FinaleFx` (its glows wound to face the eye: the glow type culls back faces, and the first in-game run
+showed none of them). On top, real particles (2026-12-17, the user: "no smoke particles or other particles"; `OfrendaScript.particles`): soul
+sparks off the waking photo, the blast of soul fire and sparks, soul fire streaming off him in flight, souls rising off his wisps, the
+landing's dust, a puff where his hand goes through the small one's head, flames burning on the mourners' candles (at the candle bone's tip: `FinaleActorRenderer` reports it), the blown candle's smoke, the van's exhaust. The flowers round the
+altar are vanilla torchflowers and orange tulips (the phase-four marigold block is a full cube: "random orange blocks"; `FinaleSet` v3).
+Props in a mourner's hand are drawn after its body (`FinaleActorRenderer`): asking the buffers for the prop's type mid-model ended the
+body's batch and the rest of the mourner came out in the prop's texture (the green and grey boxes).
 
-| Shot | Beat |
-|---|---|
-| Wide | The ghost van alone on an empty road at night, see-through, its headlights the only light. The old engine straining. |
-| In the van | Him hunched over the wheel, both hands on it, foot to the floor. The FINALE ticket on the dashboard. |
-| Wide, from above | The van comes over a hill. Far ahead, the only lights for miles: the venue. |
+**Faces.** `finale/OfrendaFace` works out every face from the clock too (the client sets the bones in `client/FinaleFace` after the
+animation). His: Rhubarb mouth shapes opened as loud as he is, brows on the stressed syllables, a mood per beat, his eyes on the camera only
+when he plays to us. The ghost is his own rig (`finale_ghost`: blue, see-through 0.86, full bright, wings, wisps for legs). The photo's
+pictures are rendered from his own rig (`tools/finale_props/src/portrait.py`; `frame_left/right/empty.png`), as are the altar's blue
+flames (`altar_blue.png`: `tools/gen_finale_props.py`). The mourners (`tools/gen_finale_mourner.py`): a face per clip. His arms never go
+into him (2026-12-17, the user: "make sure his limbs arent clipping into his body"): `tools/finale_limbs.py` checks every clip every 0.05 s,
+and `unclip` (run by `gen_finale_anims.py`) turns the shoulder (never the elbow: "His arms bend and we dont want that"), as little as clears it (54 degrees at most, 75 in a last pass), wherever a
+hand or forearm would.
 
-## 7. Act III: The rope
+**His voice (2026-12-17, the user: "too loud and sudden... drowns out all the other sounds... doesn't sound coherent, like it's just
+phrases"; "too dry and close", "bad audio quality").** Retaken in the third pass ("no emotion", "some cut off"): each line
+one acted thought, the last word padded so the clone cannot stop inside it; played positional from his face, and everything else ducks
+under him (`Ofrenda.duck`). Fourth pass (2026-12-17, the user: "get rid of the ghostly voice... his normal voice", "all of his lines sound
+flat", the thank-you lines "pitched up too high and dont sound like him", "ME" said "M" "E"): no vocoder acting (`voice_act` shifted him up
+to an octave and made him sound processed) and no reverb (`finale_master`: fades, -16 LUFS, a soft limit); capitals said in lower case
+(`SPOKEN`: capitals read as letters); 48 takes a line from both references, picked by `pick_finale`: said whole, not cut off, his voice,
+the most pitch movement, never more than 3.5 semitones over his own speaking pitch (6 when worked up; `his_pitch`, his fight lines).
 
-The line: Helvar's freed dead, the Corrupted Champion, the Cursed Pharaoh and his bone mobs, illagers, piglins, the coliseum fans (gone to
-skeletons in phase four, still waving their potato flags), Don Pollo on his phone. The bouncers are a **Mutant Zombie** and a **Mutant
-Jungle Zombie**. Beside them, at a lectern with his ledger open, is **Helvar** ✎: *"Every soul that dies here comes to me."*
-(`helvar.b_idle2`), so he's checking in every soul tonight.
+**Testing (Act I, 2026-12-17).** Act I is one pure timeline: `finale/Ofrenda` (the clock, the lines), `OfrendaBlocking` (every actor
+and prop as a function of time), `client/OfrendaCamera` (the takes, each with the marks it must show and its size); the client draws
+client-only actors from it (`client/OfrendaScript`), the server only builds the set and ferries viewers (`OfrendaScene`). Three steps,
+in this order, before the game:
+1. `tools/finale_sim.sh [--self]` (~3 s, ~10 with `--self`: javac on the timeline and the test only, the source resources first; `./gradlew test
+   --tests '*OfrendaSimTest*'` does the same in ~40 s): the simulator samples every half tick against the truck (its .nbt), the altar's
+   boxes and the actors' bodies: camera clearance (and never inside the truck), framing, sight lines, take sizes by subject, motion,
+   jump cuts, the 180-degree line, continuity, lines never cut, blocking overlaps, the ticket's mesh never in the altar or the frame
+   and never snapping, clips that exist. Its self-test breaks a take on purpose for each rule and fails if the rule misses it.
+   Out: `build/finale/act1_report.txt`, `act1_timeline.json` (camera, actors, props per tick).
+2. `python3.11 tools/finale_animatic.py`: the timeline drawn from the real assets (truck blocks with vanilla textures, the geo rigs
+   posed from their animations and their faces, the altar's meshes, see-through as entityTranslucent draws it) with the scene's sound
+   (his voice positional, the rest ducked under it):
+   `build/finale/act1_animatic.mp4` and `act1_sheet.png` (one frame per take and per line). `--draft` the whole act in ~16 s;
+   `--strip t,t,...` chosen ticks on one sheet (`strip.png`), the quickest look; `--take a,b`; `--frame <tick>`. It found
+   what the rules cannot: the close-ups too tight on his 1.3x body, the ticket in his fist hiding his face, the landed ticket sunk in
+   the cloth and under the frame.
+3. In game, only once the animatic is approved: `/papon finale`, `-Pautoshot=finale` for the contact sheet. The scene's camera is exact
+   (`OfrendaCamera.board`: every shot `asExact`, placed each frame): the engine's default eased it and moved it round walls, and the first
+   in-game run came out tighter and swung from what the simulator checked.
 
-| Shot | Beat | Line |
-|---|---|---|
-| The lot | A neon sign, a line round the block. He parks next to the Skyline, the old van beside the new car. He looks at it a moment. | PAPON: **NEW** *"Hm. It looks good on them."* |
-| Along the line | Don Pollo, phone to his ear. | DON POLLO: *(NEW)* *"¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después!"* (his own phone line, `don_pollo.phone`, with *concierto* for *comiendo*) |
-| Front | Papon walks past the whole line to the rope. The line grumbles. | |
-| Close, Helvar | He doesn't look up. | HELVAR: ↺ `helvar.b_idle3` ♪ *"Your name is not in my ledger. Give it to me."* |
-| Two shot | Papon holds up the ticket. | PAPON: **NEW** *"Papon. I am on the list. FRONT row."* |
-| Close | Helvar's hand closes on Papon's soul, to tear it into the page the way he took the farmer in his intro. | HELVAR: ↺ `helvar.hold` ♪ *"Hold still."* |
-| Close | The soul floats up out of his fist and off the page, the way a Grown soul does. The page stays blank. Helvar looks at his empty hand. | HELVAR: ↺ `helvar.c_laugh1` ♪ *"Hm. Amusing."* |
-| Medium | The Mutant Jungle Zombie pats him down. A vine slides right through him. | PAPON: **NEW** *"Get that nasty tentacle OFF of me!"* |
-| Wide | The Mutant Zombie lifts the rope. In he goes. | |
+**Act I: where it stands (2026-12-17, after the in-game runs).** Approved by the user with the door and candle fixes above; nothing outstanding. The rest of this paragraph is the earlier state.
 
-Behind him, the rest of Helvar's night:
-
-| Shot | Beat | Line |
-|---|---|---|
-| Close | Maledictus reaches the rope. | HELVAR: ↺ `helvar.b_idle3` ♪ *"Your name is not in my ledger. Give it to me."* / MALEDICTUS: ↺ `maledictus.mal_end2` ♪ *"I only wish... I remembered my name."* |
-| Close | Maledictus looks closer at the clerk. | MALEDICTUS: ↺ `maledictus.mal_helvar` ♪ *"Helvar!"* |
-| Wide | Both bouncers haul Maledictus inside before it starts. Helvar turns a page. | HELVAR: ↺ `helvar.another` ♪ *"Another one."* |
-| Two shot | Orion, his knights behind him. | HELVAR: ↺ `helvar.orion` ♪ *"Orion, the Paladin. Mine."* / ORION: ↺ `paladin.o_mine` ♪ *"I am not yours."* |
-| Two shot | Scylla. | HELVAR: ↺ `helvar.scylla` ♪ *"Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine."* / SCYLLA: ↺ `scylla.end_ledger` ♪ *"Helvar. The ledger is closed. My debt... is paid."* |
-| Close, the ledger | Three lines crossed out. Helvar looks at them. | HELVAR: ↺ `helvar.felt` ♪ *"So. This is what they felt."* |
-
-## 8. Act IV: The show
-
-Inside. A long bar on one side, booths, a floor, and the stage. Behind the stage, the trophy wall, lit with candles. On stage, the four
-with their instruments (gems set in them, as everything in the pack has) and **the mariachi band behind them**, hired with El Requinto.
-The crowd is everyone on the wall.
-
-| Shot | Beat | Line |
-|---|---|---|
-| Door | Papon walks in, arms wide, waiting for the room to turn. | PAPON: ↺ `boss2.charm1` ♪ *"Listen to them. They LOVE me."* |
-| Reverse | Nobody turns. They're cheering the stage. Even his own fans, flags up, face the band. | |
-| Stage | The singer steps to the mic and counts in, for the four this time. | SINGER: ↺ `band.count` ♪ *"¡Un, dos, tres, cuatro!"* |
-| | **The song starts.** Cutaways through it, one shot each, timed to its sections: | |
-| Back of the room | Maledictus alone, frost melting off him in the heat of the room. | MALEDICTUS: ↺ `maledictus.b_idle3` ♪ *"Do you hear them? The dead are listening."* |
-| A booth | The True Azazel, Paimon standing guard. Azazel looks at the four's guitars, at the gems in them. | AZAZEL: ↺ `azazel.b_idle3` ♪ *"You wear my work. Do you know what it cost?"* |
-| Same | Papon cuts through to the bar. Paimon steps into his way. | PAIMON: ↺ `paimon.s_none` ♪ *"None pass. Not while one grain of me remains!"* |
-| Same | Papon walks straight through him. Paimon looks down at his own chest. | |
-| The bar | Gerbin, washing glasses. He looks up at the ghost of his old boss. | GERBIN: ↺ `gerbin.shocked` *(!!!)* then ↺ `gerbin.wave1` *(hi :))* / PAPON: **NEW** *"Hola, Gerbin."* |
-| Same | Gerbin slides him a drink: a yellow Jarrito. Papon stares at it. He smashes its ghost. Gerbin sweeps up. | |
-| The bar, further down | Badlands Chugs, a yellow Jarrito in his fist. Papon, horrified. | CHUGS: ↺ `badlands_chugs.watch` *(Hold up. Hold up. Watch this.)* / ↺ `badlands_chugs.leave` *(\*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs!)* |
-| Front row | Ignis, arms folded, the Hadean Enforcer a step behind him. Papon sidles up beside him. Neither looks at the other. Ten thousand years. | IGNIS: **NEW** *"Nothing notable."* |
-| Same | | PAPON: **NEW** *"...You heard that."* |
-| Same | | IGNIS: **NEW** *"I was on the floor. I heard every word."* |
-| The sound desk | The Harbinger at the mixing desk, glitching on the beat like a scratched record. | HARBINGER: ↺ `harbinger.glitch` ♪ *"Annihilate. An, an, annihilate. Hold. Annihilate, hold, annihilate, hold hold."* |
-| A table | Scylla, and the Leviathan asleep with its head on the table. A cymbal crash; she flinches. | SCYLLA: ↺ `scylla.b_hurt2` *(Please. Do not wake it.)* |
-| Same | One huge eye opens. She lays a hand on it. It closes. | SCYLLA: ↺ `scylla.b_kill3` *(Sleep. The water is gentle.)* |
-| Over the crowd | The Wandering Eyes hang above the floor like phones held up, filming. | THE OBLITERATOR: *(NEW, its voice)* *"Recorded."* |
-| A table | Reviewbrah, notebook out. | REVIEWBRAH: *(NEW)* *"This band is... simply delicious."* (his `reviewbrah.leave`, with *band* for *taco*) |
-| The pit | EDP445, arms up. | EDP445: *(NEW)* *"Yo this band is heat bro, straight mother fuckin heat bro"* (his `edp445.leave`) |
-| The back | Papon, arms crossed, sulking at the back. His foot is tapping anyway. | PAPON: ↺ `boss2.p3_charm2` ♪ *"Every star needs a little background dancer."* |
-| The booth | Paimon catches Azazel's foot tapping too. Azazel, caught. | AZAZEL: **NEW** *"...I like this song."* |
-| The pit | Papon gives up and dives in. Then he's the loudest one in the room, turning on the crowd, for the band. | PAPON: ↺ `boss2.p3_charm0` ♪ *"LOUDER! I cannot hear my FANS!"* |
-| Wide | The crowd roars. The last chorus. | PAPON: ↺ `boss2.landed1` ♪ *"And the crowd goes WILD!!!"* |
-| The booth | The song ends. Azazel. | AZAZEL: ↺ `azazel.t_l5` ♪ *"But nay. You impressed me."* |
-
-## 9. Act V: The encore
-
-| Shot | Beat | Line |
-|---|---|---|
-| Wide | The crowd wants one more. On stage, the four look out over the room and point at the back. A spotlight (phase three's) finds Papon. The room turns to look at him, finally. | PAPON: **NEW** *"Me?"* |
-| Stage | He comes up. One of the four holds out El Requinto. He grabs it, out of habit, the way he took it off the singer in phase three. The band knows that grab. | PAPON: ↺ `boss2.gimme` ♪ *"Give me THAT."* / BAND: ↺ `band.ay_dios` ♪ *"¡Ay, Dios mío!"* |
-| Close | | PAPON: ↺ `boss2.realplay` ♪ *"Let me show you how to REALLY play."* |
-| Close | He turns to the band. | PAPON: ↺ `boss2.musica` ♪ *"MUSIC, MAESTRO!!!"* |
-| Band | They start at once. The singer, to him: | SINGER: ↺ `band.p4_listo` ♪ *"...Sí, jefe. One last song."* |
-| | **"Para Siempre"**, his own record, lip-synced as in phase three. The room slow-dances. | |
-| Floor | Orion and his knights, swaying in their armour. Ignis alone, not dancing, not leaving either. | |
-| Floor | The muchachas from phase four, skeletal, salsa through the crowd. He twirls one. | PAPON: ↺ `boss2.p4_twirl` ♪ *"Ha ha! I still got it!"* |
-| Floor | He comes down off the stage and pulls one of the four into a dance, as he did in the tango. | PAPON: ↺ `boss2.charm0` ♪ *"Come, amigo. DANCE with me."* |
-| Stage | Last chord. To the band. | PAPON: ↺ `boss2.mystyle` ♪ *"THIS... is more my style. Learn, muchachos."* |
-| Wide | Applause. He tosses El Requinto back to the four and bows. | PAPON: ↺ `boss2.landed0` ♪ *"Gracias, gracias. You are TOO kind."* |
-
-## 10. Act VI: Dawn
-
-Grey light in the windows. The dead go home at dawn, one by one, each with their own last words. Here they just mean goodnight.
-
-| Shot | Beat | Line |
-|---|---|---|
-| Front row | The Hadean Enforcer kneels in front of Ignis. | ENFORCER: ↺ `hadean.wake_king` ♪ *"My king."* (trimmed) / ↺ `hadean.end_gate` ♪ *"...the gate held."* (trimmed) |
-| Same | | IGNIS: **NEW** *"I know."* |
-| The door | Orion, on his way out with his knights, stops by the four. | ORION: ↺ `paladin.f_thanks` ♪ *"Thank you, warrior."* |
-| The table | The Leviathan wakes and goes out with Scylla. | THE LEVIATHAN: ↺ `leviathan.end_return` ♪ *"The tide always returns."* |
-| The window | The Obliterator's eyes go out one by one. | THE OBLITERATOR: ↺ `obliterator.end_nothing` ♪ *"Even nothing... must end."* |
-| The booth | Azazel rises. Over the tip jar on the stage, his fist opens: a gem drops in. | AZAZEL: ↺ `azazel.t_d1` ♪ *"So... the hand opens."* |
-| The door | Maledictus steps out into the first sun and stops there, eyes closed. Warm, at last. | |
-| Outside | Ignis, passing Papon at the door. Neither stops walking at first. Then Ignis does. | IGNIS: **NEW** *"Did they show you a good time?"* |
-| Same | | PAPON: **NEW** *"The best of my life."* / beat / **NEW** *"...and of my death."* |
-| The rope | The four come out last. Helvar holds out his ledger, open at a blank page. | HELVAR: ↺ `helvar.b_idle3` ♪ *"Your name is not in my ledger. Give it to me."* |
-| Close, the ledger | They sign it, one after another, like autographs. Helvar looks at the four names a long moment. Closes the book. | HELVAR: ↺ `helvar.entered` ♪ *"...Entered."* |
-| The lot | The van and the Skyline side by side. Papon and the four. The sky going gold. He pulls a marigold from the light around him, and another, and lays them in their hands. In the fight this line was a threat; now it isn't. | PAPON: ↺ `boss2.p4_charm0` ♪ *"Every year they leave me flowers. This year, I will leave some for you."* |
-| Same | He gets in the van. | PAPON: **NEW** *"Same time next year, amigos."* |
-| Wide | The van follows the marigold path into the sunrise and fades out. | |
-| Close | Petals on the Skyline's hood. | |
-
-## 11. Credits and the stinger
-
-**Credits** over a quiet reprise, written from the server's own ledger (Groid World's `groid/stats.json`), so every server gets its own:
-the four by name and instrument; *special thanks: Papon, who was late*; every boss in the ledger tier by tier, each *first felled by*
-its pioneer; most bosses felled, fastest records, most deaths, most assists. Without the ledger, the credits list the cast.
-
-The last card, white on black:
-
-> REVIEWBRAH: *"Thanks for joining me, everyone. Have a good evening."* (`reviewbrah.signoff`)
-
-**Stinger.** The taco truck, morning. The ofrenda, the candles burnt out, the yellow Jarrito still standing where he smashed its ghost.
-The shutter rolls up: Gerbin, in his apron, puts up the menu. *Para ti, los tacos son gratis. ¡Para siempre!* (`vendor.friend.free`).
-Cut to black. The players are back in the game where they stood.
-
----
-
-## 12. Every line, in order
-
-| # | Who | Line | Source | Voice |
-|---|---|---|---|---|
-| 1 | Papon | The ending credits?! | NEW (your line) | new take |
-| 2 | Papon | ...WITHOUT ME?! | NEW (your line) | new take |
-| 3 | Papon | Ay, Dios mío... I am going to be late... | NEW (your line) | new take |
-| 4 | Papon | ...I should have given them a rental. | NEW (your line) | new take |
-| 5 | Papon | Hm. It looks good on them. | NEW | new take |
-| 6 | Don Pollo | ¿Aló? ¡Es Don Pollo! Estoy en un concierto, ¡llámame después! | NEW (from `don_pollo.phone`) | text |
-| 7 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 8 | Papon | Papon. I am on the list. FRONT row. | NEW | new take |
-| 9 | Helvar | Hold still. | `helvar.hold` | ♪ |
-| 10 | Helvar | Hm. Amusing. | `helvar.c_laugh1` | ♪ |
-| 11 | Papon | Get that nasty tentacle OFF of me! | NEW (your line) | new take |
-| 12 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 13 | Maledictus | I only wish... I remembered my name. | `maledictus.mal_end2` | ♪ |
-| 14 | Maledictus | Helvar! | `maledictus.mal_helvar` | ♪ |
-| 15 | Helvar | Another one. | `helvar.another` | ♪ |
-| 16 | Helvar | Orion, the Paladin. Mine. | `helvar.orion` | ♪ |
-| 17 | Orion | I am not yours. | `paladin.o_mine` | ♪ |
-| 18 | Helvar | Scylla of the sea. She sold me her soul to keep the Leviathan asleep. Mine. | `helvar.scylla` | ♪ |
-| 19 | Scylla | Helvar. The ledger is closed. My debt... is paid. | `scylla.end_ledger` | ♪ |
-| 20 | Helvar | So. This is what they felt. | `helvar.felt` | ♪ |
-| 21 | Papon | Listen to them. They LOVE me. | `boss2.charm1` | ♪ |
-| 22 | Singer | ¡Un, dos, tres, cuatro! | `band.count` | ♪ |
-| 23 | Maledictus | Do you hear them? The dead are listening. | `maledictus.b_idle3` | ♪ |
-| 24 | Azazel | You wear my work. Do you know what it cost? | `azazel.b_idle3` | ♪ |
-| 25 | Paimon | None pass. Not while one grain of me remains! | `paimon.s_none` | ♪ |
-| 26 | Gerbin | !!! / hi :) | `gerbin.shocked`, `gerbin.wave1` | text |
-| 27 | Papon | Hola, Gerbin. | NEW | new take |
-| 28 | Badlands Chugs | Hold up. Hold up. Watch this. / \*BUUUURP\* ...Four seconds flat, baby! Badlands Chugs! | `badlands_chugs.watch`, `.leave` | text |
-| 29 | Ignis | Nothing notable. | NEW | new take |
-| 30 | Papon | ...You heard that. | NEW | new take |
-| 31 | Ignis | I was on the floor. I heard every word. | NEW | new take |
-| 32 | Harbinger | Annihilate. An, an, annihilate. Hold... | `harbinger.glitch` | ♪ |
-| 33 | Scylla | Please. Do not wake it. | `scylla.b_hurt2` | new take |
-| 34 | Scylla | Sleep. The water is gentle. | `scylla.b_kill3` | new take |
-| 35 | Obliterator | Recorded. | NEW | new take |
-| 36 | Reviewbrah | This band is... simply delicious. | NEW (from `reviewbrah.leave`) | text |
-| 37 | EDP445 | Yo this band is heat bro, straight mother fuckin heat bro | NEW (from `edp445.leave`) | text |
-| 38 | Papon | Every star needs a little background dancer. | `boss2.p3_charm2` | ♪ |
-| 39 | Azazel | ...I like this song. | NEW (your line) | new take |
-| 40 | Papon | LOUDER! I cannot hear my FANS! | `boss2.p3_charm0` | ♪ |
-| 41 | Papon | And the crowd goes WILD!!! | `boss2.landed1` | ♪ |
-| 42 | Azazel | But nay. You impressed me. | `azazel.t_l5` | ♪ |
-| 43 | Papon | Me? | NEW | new take |
-| 44 | Papon | Give me THAT. | `boss2.gimme` | ♪ |
-| 45 | Band | ¡Ay, Dios mío! | `band.ay_dios` | ♪ |
-| 46 | Papon | Let me show you how to REALLY play. | `boss2.realplay` | ♪ |
-| 47 | Papon | MUSIC, MAESTRO!!! | `boss2.musica` | ♪ |
-| 48 | Singer | ...Sí, jefe. One last song. | `band.p4_listo` | ♪ |
-| 49 | Papon | Ha ha! I still got it! | `boss2.p4_twirl` | ♪ |
-| 50 | Papon | Come, amigo. DANCE with me. | `boss2.charm0` | ♪ |
-| 51 | Papon | THIS... is more my style. Learn, muchachos. | `boss2.mystyle` | ♪ |
-| 52 | Papon | Gracias, gracias. You are TOO kind. | `boss2.landed0` | ♪ |
-| 53 | Enforcer | My king. ...the gate held. | `hadean.wake_king`, `hadean.end_gate` (trimmed) | ♪ |
-| 54 | Ignis | I know. | NEW | new take |
-| 55 | Orion | Thank you, warrior. | `paladin.f_thanks` | ♪ |
-| 56 | Leviathan | The tide always returns. | `leviathan.end_return` | ♪ |
-| 57 | Obliterator | Even nothing... must end. | `obliterator.end_nothing` | ♪ |
-| 58 | Azazel | So... the hand opens. | `azazel.t_d1` | ♪ |
-| 59 | Ignis | Did they show you a good time? | NEW | new take |
-| 60 | Papon | The best of my life. ...and of my death. | NEW | new take |
-| 61 | Helvar | Your name is not in my ledger. Give it to me. | `helvar.b_idle3` | ♪ |
-| 62 | Helvar | ...Entered. | `helvar.entered` | ♪ |
-| 63 | Papon | Every year they leave me flowers. This year, I will leave some for you. | `boss2.p4_charm0` | ♪ |
-| 64 | Papon | Same time next year, amigos. | NEW | new take |
-| 65 | Reviewbrah | Thanks for joining me, everyone. Have a good evening. | `reviewbrah.signoff` | text |
-
-**65 lines: 44 the characters already say (39 of them already voiced), 21 new.** New voice takes: Papon 12, Ignis 4, Azazel 1,
-the Obliterator 1, and Scylla 2 (lines she already has, never voiced).
-
-## 13. The cast
-
-| Who | From | Where | Speaks |
-|---|---|---|---|
-| Papon (ghost) | Papon | everywhere | yes; sings "Para Siempre" |
-| melvin0czyk, Zerobarbecue117, mysteriousmex21, blindhustler | the server | stage | no |
-| The mariachi band, the singer | Papon | stage | the count-in, two lines |
-| The mourners: ordinary Papons, his fans from the stands | Papon (the coliseum fans) | the ofrenda | no; they cry |
-| The muchachas, the coliseum fans | Papon | line, floor | no |
-| Gerbin | Papon | the bar, the stinger | text |
-| Don Pollo, EDP445, Badlands Chugs, Reviewbrah | Papon | line, bar, pit | text |
-| The old van (ghost) | Papon (`CaravanEntity`, van body) | the truck, the road, the lot | its engine |
-| Helvar | Block Factory's Bosses | the rope | yes |
-| Mutant Zombie, Mutant Jungle Zombie | Mutant Monsters, Mutant More | the rope | their own sounds |
-| Ignis, Maledictus, Scylla, the Leviathan, the Harbinger | Cataclysm | everywhere | yes |
-| The Hadean Enforcer | Hadean Breathe | front row | yes |
-| The True Azazel | Cult of Azazel | the booth | yes |
-| Paimon | Groid World (Wrath of Paimon's body) | the booth | yes |
-| Orion and his knights | Legendary Monsters, the Collapsed Kingdom's knights | rope, floor | yes |
-| The Obliterator, its Wandering Eyes | Legendary Monsters | over the crowd | yes |
-| **The crowd: every other boss on the server's trophy wall** | their mods | the floor | no; they groove |
-
-Every cameo is cast by entity id. If a mod leaves the pack, its cameo and the beats that need it are cut, and the crowd is whatever is
-on the trophy wall.
-
----
-
-## 14. Building it in the Papon mod
-
-**Home.** `com.groid.papon.finale`, data in `data/papon/finale/`. Papon owns the finale; the rest of the pack is its cast.
-
-**Engine.** Camera, audience and casting run on the **Cinematic Engine** (`cinematicengine`, already in the pack): `Storyboard` shots
-and cues, `SceneSpec` with audience `SERVER` and ferrying (everyone brought to the set as a spectator and put back after), the skip vote,
-`PlayerActor` for the four, client-only `Actor`s for the cameos, subtitles. Papon's own `Cinematic` stays for the fight (it runs on
-`BossState`). The engine is an **optional** dependency: everything that touches it lives in `finale/` behind
-`ModList.isLoaded("cinematicengine")`; without it the fight ends as it does now.
-
-**Papon's pieces.** His ghost is his own `BossModel` and face with a ghost flag on the renderer (see-through, marigold rim, no aura or
-forms), lip sync from his voice JSON as in the fight, new one-shots in `gen_boss_anims.py` (rise, stretch, swat, read, drive, pat-down
-flinch, sulk, mosh, dance, bow, lay the flowers). Reused: `MariachiEntity` (play), `GerbinEntity`, `SalsaDancerEntity`,
-`ColiseumCrowdEntity`, `CaravanEntity` in its van body with a ghost flag, `SongPlayer` for "Para Siempre" with its lip sync, the count-in.
-
-**The cast, by id.** `data/papon/finale/cast.json`: each role's entity id, its mark, its pose or groove, its lines. Never a compile
-dependency (as `wkcr:papon` is today). Cameos are client-only actors, never real mobs: no AI, no boss bars, no loot. Grooving is a body
-bob and sway on the beat, added at render time over each model's own idle, so it works for every mod's model.
-
-**The crowd from the trophies.** The server lists which boss trophies the server has (the `kubejs:<ns>_<boss>_trophy` blocks, or the
-ledger), maps each to its entity id, and sends the list with the scene. Each becomes an actor on the floor and a trophy on the wall.
-
-**The four.** Skins and gear from Groid World's Helvar opening (`textures/opening/<name>.png`, `opening/players.json`). New props
-(`gen_props.py`): instruments with set gems, mic stand, the ofrenda and its offerings, the ticket, the ledger, the tip jar.
-
-**The sets.** One small void dimension, `papon:finale`: the truck lot (from `taco_truck.nbt`), a strip of empty road (a hill
-with the venue's lights beyond it), and the bar with its lot, built with the structure MCP and rendered for a yes before any scene work.
-
-**Sound.**
-- Existing lines play by their own sound events: Papon's `papon:voice.boss2.*` and `voice.band.*`, and Groid World's
-  `groidcinematics:voice.<speaker>.<line>` by id (Groid World is in the pack; without it those beats are cut).
-- Papon's new lines: `gen_boss_voice.py`, a `finale_*` group, taken and built on their own (`g.generate(new)`), beats into their own
-  JSON.
-- New lines for Groid World's speakers (Ignis, Azazel, Scylla, the Obliterator): taken with Groid World's own `tools/gen_voice.py`, where
-  their clones live, each in `PADDED` (the clone cuts off the last word), checked on a spectrogram, shipped in Groid World as
-  `voice.<speaker>.finale_*`.
-- Trimming the Enforcer's two lines: a new cut of the existing takes, not a re-encode.
-- The four's song: the recording you supply (`tools/src/song/`, gitignored, never downloaded), `gen_song.py` for the beat map,
-  `master_music.py`. The beat map drives the cuts, the grooving and the lights.
-- Mix (`VoiceDuck`): voices over the music, the music over the room.
-
-**Trigger.** The death plays as now, but held until his last line is over (5.8 s; `DEATH` moves everyone home at 5 s). Then the
-fade and the card, where `tickDeath` today calls `TacoVendorEntity.reform` and `GerbinEntity.reward`; the finale plays, and the
-pillow, El Requinto and the fob are handed over when it hands back.
-
-**Testing.** `/papon finale play|seek <tick>|act <n>`, the engine's director view, then `-Pautoshot=finale` for the contact sheet.
+**Act I, before.** Branch `claude/finale-act1`. The third pass above: simulator PASS with `--self`, the game's code compiles on the
+same timeline, the animatic sent to the user for approval. **Not yet run in game** (step 3). Crickets: the user wants a particular
+recording (a YouTube clip): it cannot be downloaded here; with the file saved, `python3.11 tools/gen_finale_sounds.py --crickets <file>`
+puts it in. Until then a synthesized one plays.
 
 **Build order.** 1. The sets, rendered: yes or no. 2. An animatic with the songs and every existing line in place: yes or no. 3. The
 cast and poses, act by act. 4. The new lines. 5. Polish and the contact sheet.
 
 ---
 
+## 6. Act II: The road (2026-12-17; polished 2026-12-18: in the simulator, not yet run in game)
+
+The user, 2026-12-17: *"Keep it funny, it doesnt have to be short, this is just the ride to the venue"*: the van struggles (*"Running a
+little low on ectoplasm"*), he checks his hair, he runs over a pig, more gags on the way. Then: *"Maybe make a reference to El Gigante,
+like 'I should have asked him for a ride' ... keep him extra and expressive"*, and *"Do B"*: the line, then La Mano's payoff (it takes the
+van up the hill and flicks it to the venue). One scene with Act I, no fade: a cut from the van leaving the lot to the road. **2:00**
+(ROAD 3317 to END 5709 with the fallback lengths). The later acts' draft (the lot, the room, backstage, the show) is on branch
+`claude/finale-keys` (2026-12-14); the venue here is built for its Act III lot.
+
+Each gag plays straight first and gets its beat; one gag at a time. He is extra in all of it: every line acted with his whole body
+(his seat clips, `gen_finale_anims.py` ACT2), never just said.
+
+| # | Take | Beat | Line |
+|---|---|---|---|
+| 1 | moonroad (high, wide) | The road under the moon, the ghost van small on it, crawling toward us. | |
+| 2 | rehearse (windscreen) | **The rehearsal.** One hand off the wheel, presenting to an imagined crowd; then both, chest out. | **NEW** *"Ladies and gentlemen..."* / *"No, no. LADIES... and gentlemen..."* |
+| 3 | finale (off his side) | The biggest: eyes shut, both arms straight up, head back. The van drifts. | **NEW** *"LAAADIES AND GENTLEMEEEN!"* |
+| 4 | pig (low, the verge) | **The pig.** In the road, frozen in the lamps. He sees it, slaps his hands back on the wheel, honks. The van goes straight through it (a ghost). | |
+| 5 | through (wide) | The van stops past it. The pig stands there, fine. A beat. Over it goes, stiff: a puff, a porkchop. Of fright. | |
+| 6 | sorry (out of his window) | Twisted round out of his window, looking back at it. | **NEW** *"Ay. ...Lo siento, amigo."* / *"He was so young."* |
+| 7 | porkchop (insert) | The porkchop on the road. | |
+| 8 | delicious | A sniff of the air, a hand to his chin, a little shrug. | **NEW** *"...Smelled delicious, though."* |
+| 9 | pigrise (wide) | The pig's ghost comes up out of the porkchop, floats over and in through the passenger door, and sits. He has not noticed. | |
+| 10 | oblivious (windscreen) | The two of them; off again. It rides with him the rest of the way (his plus one in Act III). | |
+| 11 | mirror (out of his eyes) | **The hair.** He tips the mirror to himself: the back of the van, the pig's ghost in it... and no him. He pats his hair anyway. | |
+| 12 | gorgeous | Chin up, a hand framing his jaw. | **NEW** *"...Still gorgeous."* |
+| 13 | honestly (two-shot) | He turns to the pig's ghost, palm open. It looks at him. An oink. | **NEW** *"Tell me honestly."* |
+| 14 | iknow | Hand on his chest, a satisfied nod. | **NEW** *"...I know."* |
+| 15 | sing (off the passenger side) | **The radio:** a twist of the knob, a crackle, a thump on the dash; dead (like everything here). So he sings it himself, head back, hand on heart, the other arm up over the held note. The pig's ghost sinks down through its seat, and comes back up when he is done. | **NEW** *"¡Ay, ay, ay, ay! ¡Canta y no llores!"* (Cielito Lindo, traditional, sung) |
+| 16 | jockey (behind, low) | **Overtaken.** A chicken jockey coming up fast on his side. | |
+| 17 | concert | Level with his window, the baby zombie looks at him. He leans out, fist shaking. It pulls away. | **NEW** *"I have a CONCERT, you little—!"* |
+| 18 | showoff | Slumped over the wheel. | **NEW** *"...Show off."* |
+| 19 | hill (from its foot) | The road climbs; the venue's lights over the crest. The van slows on the slope. | |
+| 20 | ecto (windscreen) | **The ectoplasm.** The engine coughs; he leans in and pats the dash. | **NEW** *"Running a little low on ectoplasm..."* |
+| 21 | stall (wide, downhill) | It dies; the van rolls back a little. He turns the key that will not catch, rocking at the wheel. | **NEW** *"Come on, come on, come on..."* |
+| 22 | ride (windscreen, low) | Chin on the wheel, arms round it. | **NEW** *"...I should have asked El Gigante for a ride."* |
+| 23 | rumble (his side, shaking) | The ground rumbles. He sits bolt upright. | **NEW** *"...Gigante?"* |
+| 24 | hand (wide, from below) | **La Mano** bursts out of the field beside the road in a shower of earth and rises over the van. Arms crossing over his head. | **NEW** *"NO NO NO, it was a JOKE!"* |
+| 25 | grab | It closes round the van and lifts it. He grips the wheel, rigid. | |
+| 26 | carry (from the crest) | Carried up over the hill, swinging, the forearm wading through the ground under it (as in the fight). | |
+| 27 | aim | Set down on the crest. The hand goes round behind it, a finger cocked. | |
+| 28 | fling (from the forecourt) | **The flick.** The van shoots over the top at us, him pressed flat, and stops dead at the venue. A thumbs up, and the hand sinks back into the hill. | |
+| 29 | gracias (windscreen) | Unstuck from his seat, wobbling, a weak salute to the sky. | **NEW** *"...Gracias, gordo."* |
+| 30 | reveal (rising behind the van) | He looks up: the venue. | **NEW** *"Now THAT... is a venue."* |
+| 31 | coast (wide) | The van coasts into the lot under the marquee. Fade out (until Act III follows on). | |
+
+**Code** (one timeline with Act I): `Ofrenda` (Act II's clock from ROAD, its LINES and CUES; FADE_OUT/END now after it; a new line's
+length is its fallback, `FALLBACK`, until it is recorded), `Road` (the blocking: the van's drive as a speed profile per stretch, each
+solved so the van is at the set's marks when the clock says; the drift; La Mano's carry and flick; the pig, its ghost, the jockey; his
+turn and lean in his seat), `OfrendaBlocking.van` hands over to `Road.van` from ROAD (`Van` has pitch and roll now), his clips in
+`G_CLIP`, `OfrendaCamera.actTwo` (31 takes), `OfrendaScene.follow` (the ferried viewers ride along 70 over the van, a second at a time,
+so the chunks round the camera are loaded), `OfrendaScript` (the van tipped up the hill: Actor's tilt; cue sources).
+
+**The set** (`FinaleSet`, VERSION 4, `roadPieces()`: pure, built by `road()` and read by the simulator): the road straight on south
+from the lot through fields (x -48..64) and a few trees; the pig at z 150; the hill from z 380 to its crest at 460 (16 up, a smooth
+step: `ground(z)`), paved and built to the half block (slabs); the stall at 420; La Mano sets the van down at 466; the flick stops it at
+518; the venue's lot at 540. **The venue** on the hilltop: walls x -12..39, z 566..612, 18 high, dark brick with a light band at the
+top, doors in the middle of its front under a marquee; a paved forecourt and lot in front (room for the line, the rope, the cars, the
+bouncers: Act III). Its details (neon FINALE sign, searchlights, a stage door, the basement window) are still to come.
+
+**Polish pass (2026-12-18, the user: "awful, it doesn't fit together coherently and the voices still sound off").** The van on the road is
+his size (`Road.VAN_SCALE` = the ghost's 1.3: his head stood out of its roof). He sits up at the wheel (`gen_finale_anims.seat` halves
+every forward lean: the windscreen shots showed his scalp). His face plays the road (`OfrendaFace` Act II moods from the rehearsal's
+bliss to the venue's beaming; his eyes on the road, the pig behind him, the mirror, the pig's ghost, the jockey, the hand, the venue).
+The ghost pig sits up like a dog in a car, hooves on the dash, so it is in every two-shot. The rear-view mirror shot is its picture in a
+mirror frame (`OfrendaCamera.mirrorShot`, `OfrendaScript.mirrorFrame`): the cab behind him, the pig's ghost in it. A close-up of the pig
+for its *"oink"* (`OfrendaCamera` oink). The road's lines play unattenuated (`ROAD_VOICE`): 22 blocks off, *"NO NO NO, it was a
+JOKE!"* was nearly silent. The set: a lamp post every 24 blocks on the road's east side, the venue dressed (marquee lights, a lit lobby,
+**FINALE** in red blocks on a white sign in a light frame, lit windows, corner towers with sea lanterns, a red carpet), two searchlights
+from its towers (`OfrendaFx.road`), ectoplasm exhaust from the stall, earth bursting where La Mano comes up, dust where the van lands.
+32 takes; the simulator passes. Drawn in game: the pig, the porkchop (a dropped item), the chicken jockey (vanilla models), the
+pig's ghost (the pig, blue and see-through: `OfrendaScript.Tinted`), La Mano (`client/LaMano`, the animatic's shapes:
+`tools/finale_mobs.hand`). Voices: *"Laaaadies... aaaand... gentlemeeeen!"* and the sung *"¡Ayyy, ay, ay, ayyyy!"* held
+(`gen_boss_voice.HELD` picks the longest), *"Pfff. Show off."* voiced (it was a whisper), the flat lines given more takes.
+
+**Trim and sound (2026-12-18, the user: "too long and unnecessary, the chicken jockey is too much, the pig scene too... have a song
+on the radio, one of the arena songs, and have him sing along before he hits the pig"; "it feels dead, look for sound effects, I would
+rather you not make your own").** Cut: the rehearsal (three lines), the dead radio and his own "¡Ay, ay, ay!", the chicken jockey and
+"Show off" (their takes are kept in `gen_boss_voice` for Act III). Now: the radio plays Canción del Mariachi's intro over the road
+(`g_groove`), then its first verse and he sings along, eyes shut, his mouth on the song's own lip sync (`OfrendaFace`: `Song.mouthAt`),
+`g_singalong`; the van drifts into the pig and runs it over (the radio cut dead), a puff, a porkchop, its XP; his three lines; the ghost
+floats in and sits (a saddle); the radio back on (verse two) under the mirror bit, dying with the engine on the hill (pitch falling). The
+pig is at z 215 (the drive kept its pace). About 98 s. Sounds are found, never made: vanilla's (warden dig/emerge for the ground, slime
+squelches for the ectoplasm, the XP orb, chimes, anvil, sweep and arrow whooshes), the van's recordings, the crowd's
+stadium recordings for the venue, and field recordings from the pack's AmbientSounds (LGPL-3.0, CreativeMD): crickets, owls, a crow,
+light wind, howling wind (`sounds/finale/road/`). Held sounds are `Ofrenda.BEDS` (CineSound.ramp in game; exported per frame for the
+animatic's mix), one-shots `CUES` (sources `field`, `radio`, `venue` besides the actors).
+
+**Smoother, livelier (2026-12-18, the user: "the pig is awkward in animations, so smooth out all animations and add more sound
+effects").** The pig wanders in off the verge (legs only as fast as it walks: `Road.pigPace`), turns to the lamps and freezes there
+trembling; hit, it goes head over heels over the van onto the verge and lands on its back (`Road.PIG_LAND`), the puff and the porkchop
+there. Its ghost eases into sitting up (no snap at PIG_SIT), breathes, jolts with the road, paddles its legs as it floats. His clips
+(`gen_finale_anims` `GB.smooth`) curve through their keys (catmull-rom) where a pose changes, holds stay still, own easings kept;
+`g_pockets` stays linear (its rummage is meant to jitter; curved it went 3 px into him). More found sounds: the van's own engine
+recordings as beds (`caravan.drive` pitched by its speed, `caravan.idle`), frogs, a bat, a fox and a wolf in the fields, the van
+rattling, the pig's trot and snuffles, its landing, the ghost's allay coos, the radio dial, ectoplasm bloops (lava pops), dry key clicks
+at the stall, the van creaking in La Mano's grip, the venue's applause and chant. A held sound stops for good once silent
+(`CineSound.ramp`): beds by speed keep a floor while the van stands.
+
+**Run in game again (2026-12-18, the user: "use El Gigante's real hand, the pig animation doesn't work, Papon isn't animated, it
+feels awkward with no real sound effects or flow").** La Mano is now the giant's own bone (`SpiritGiantRenderer.drawHand`: the
+fight's hand shapes, paint and blue shell, at 0.88 of its size; `client/LaMano` maps Road.Hand's grip/flick/thumb onto it). The cues
+were inaudible in game: played where they happen with vanilla's falloff (16 blocks x volume) while the camera stood a hill away; in
+Act II they are film sound (`OfrendaScript.heard`: never further than `FILM` 3.5 blocks from the camera, toward their source; the
+animatic mixes them the same), the engine beds flat, Act I's engine loop handed over at ROAD (it droned at 0.8 under all of Act II).
+His seat clips froze on their last key for seconds: each held one runs on to `ALIVE_LEN` 12 s with a living idle round its last
+pose (`GB.live_on`), the groove and the sing-along rebuilt big and on the beat (bounce, squash, sway, arms over his head); his
+wings' feathers hidden too (GeckoLib drew `wing_*2..4` under a wing at scale 0). The pig's legs stepped per frame (three times too
+fast) and now per tick, its head snuffles and trembles; the animatic's pig walks (`finale_mobs.pig(swing)`). Every Act II take
+creeps in 6% and breathes (Cam.handheld 0.035).
+
+**Fixes after the run (2026-12-18).** Every actor now and then froze in its rest pose: GeckoLib's controller stopped on a clip change
+and never restarted (the same clip asked for again is "already playing"); a stopped controller is now reset. His size: the van was 1.3
+in Act II only, so he looked smaller than in Act I, and at Act I's size he went through its roof; now one van at his size in both
+acts (Act I's door marks and two cameras refit), and the pig's ghost in the passenger seat, drawn before the see-through van (it was drawn after, and the
+van's depth hid it). The handheld drift on every Act II take is gone; the stall's shudder and the pig's road bumps are slower and
+smaller (the cameras ride and aim at them).
+
+**Still to do:** his ghost tipped with the van on the hill (his pose has no pitch yet), the venue's stage door and basement window,
+then a run in game.
+
+## 7. Act III: The line (agreed 2026-12-18; script revised 2026-12-18, second pass)
+
+The user, 2026-12-18, after four drafts: *"the plot here is that Papon is late to the finale, he is a super important character, he IS
+the FINAL boss so he thinks he can get in but the mutants dont let him, so he has an ego and then has to get set to the back of the line,
+and then a mariachi member gets noted that Papon is in line so he opens the front door and is like 'JEFE??? Get in here', and then papon
+gets in and smirks at the mutants like 'see I told you'. This is the main plot."* Build up before each turn; not crammed. **No bosses in
+the line: they are all inside already, because he is late. No characters from the Papon mod's early days** (the truck regulars: their
+time has passed). The line is the pack's mobs, and every mob joke does a job in the plot: it shows the bouncers cannot be beaten, takes
+his way in, or punctures his ego. Rejected: Helvar at the rope, Ignis in line (he is inside), jokes that play out alone.
+
+**Fourth pass (2026-12-23, the user: "heavily improve act 3... there is no power pole in there yet it's in there in the act 4 scenes. And improve the
+jokes there too... animations too and cinematography"): overrides the passes below where they differ. Simulator PASS, the critic clean on Acts I to
+III, clips with the user, not yet run in game.**
+- **One forecourt for Acts II to IV:** `Room.pole` stands from the moment he drives up (drawn by `Rope.props`), lit by the moon and a lamp (`Show.KEYS`, "outside").
+- **The door is for somebody else:** the rope drops, the door opens, he nods his thanks and gets a flat hand in the face. Past him goes a mutant hoglin (one of
+  Act IV's dancers), who jams in the doorway; the two bouncers heave. *"HIM?! He doesn't even FIT!"* In he goes; both dust off their hands and point: back there.
+- **The back of the line:** carried past everybody he cut in front of, who laugh. The huge slime hops into his way whichever way he leans, he pokes it, it splits
+  into four who queue. *"...Perfecto."* Then somebody very small gets in line behind him: he is not last.
+- **The ticket:** he glares at the gull, it lets go, and the ticket lands flat on the west bouncer's face, where it stays.
+- **He is let in, and will not have it:** *"Wait, wait. Close it. ...I'm making an ENTRANCE."* The doors shut, he gets ready alone between the bouncers, and
+  bursts in (Act IV's `burst`, `buenas`, `missme`): *"BUENAS NOCHES! ...Did you MISS me?!"*
+- **Fifth pass (2026-12-22, the user: "just make him say something", "more interaction from the line"):** the chains of "no" are gone. The gull: *"HEY! That's MY
+  ticket! ...You don't even LIKE music!"*; the door: *"Wait, wait. Close it. ...I'm making an ENTRANCE."*; *"I'm going to be LATE!"* is the first take again (keep it).
+  He cuts, and the whole line jumps, waves and shouts at him (`UPROAR`); he takes it for love: *"Yes, yes, I love you TOO! ...Autographs AFTER the show."*
+  (`AUTOGRAPH`); they boo (`BOO2`), he waves back. Set down at the end of the line, they all cheer (`HOORAY`), him sulking under it. `Rope.mad/glad/hops`, `MobLine.rage/bark/cheer`.
+- **Voices:** a take is picked by hand at the voice's own pitch (his about 144 Hz, the band's about 120 Hz): the picker likes a wide range and took squeaky ones. No
+  stretched spellings ("Bueeenas"). A bake of `gen_finale_anims.py` writes his clips only once they are unclipped (`papon_finale_new`): a stopped one left arms in him.
+- **Code:** what the line does is clips now (`client/MobLine`: guard, usher, palm, heave, dust, point, carry, hold, blind, jammed, laugh, huff, fuse), scheduled in
+  `Rope`; record them with `-Pmobcapture=tools/line_mobs.txt` (the display must be awake: `caffeinate -d`). His: `g_polite … g_missme` in `gen_finale_anims.py`.
+
+**Second pass (the user, 2026-12-18, after seeing it in game: "his lines make no sense", "why does he say I can't see the stage, there is
+no stage", "the Mutant Zombie doesn't walk, it floats", "the mariachi has the default animation", "the seagull isn't animated", "Old
+Creeper is just stupid... it just stands in place", "cheesy", the song "always on loop").** Rules from it:
+- **Only Papon and the trumpeter speak.** Mobs never talk: they make their own sounds and do what their own animations do (walk, roar,
+  slam, hop, flap). No mob is given a name card.
+- **Every line answers what is in front of him**, nothing that is not there (no stage out here).
+- **Nobody stands still while something happens to them**: walkers walk with their legs, fliers flap, the band member moves like the band.
+- ~~The band plays once~~ **No music** (third pass): Papon is not the finale, he is going TO it: the finale is the four players' concert
+  (he must be there: without the final boss it would not be the finale). Inside is only the crowd waiting.
+- Cut: the Old Creeper and its lines, the carpet of spiders and kobolds ("Permiso"), "In LINE", "I can't see the stage", the swoop over
+  the line to the gull.
+
+**Third pass (the user, 2026-12-18: "the skyvern is really bad and it gets exploded into a huge star", "stop with the music", "make the
+scene shorter... cut some things out like the skyvern or the creeper getting onto Papon").** Cut the Skyvern beat and the Nehemoth
+stepping out to roar at him ("Yes, yes. Very scary."): the Nehemoth only stands in line and watches him. No music. Pauses tightened.
+
+| # | Beat | Line |
+|---|---|---|
+| | **Arrival** | |
+| 1 | Wide: the van coasts into the lot, coughing, and dies beside the Skyline. The crowd inside; a line of the pack's mobs from the doors round the corner. | |
+| 2 | He gets out and sees the Skyline: the four's now, polished, its underglow on. Looks back at his dusty van. Pats its roof. | PAPON: *"Hm. It looks good on them."* |
+| 3 | A cheer inside. He turns to the venue. Straightens up, chin high, and floats past the line toward the doors without a glance at it. Heads turn as he passes. | PAPON: *"Excuse me. Pardon. Final boss, coming through."* |
+| | **The rope** | |
+| 5 | He arrives at the rope: the doors, two Mutant Zombie bouncers. | |
+| 6 | He takes the FINALE ticket out and holds it up to them. A seagull (Alex's Mobs: they steal what you hold) swoops down, snatches it, and flaps up onto the marquee. | PAPON: *"...No. No, no, no..."* |
+| 7 | He turns back to the bouncers, a hand on his chest. They look at each other, then down at him: a little see-through potato with no ticket. Both turn their heads to the back of the line. | PAPON: *"Gentlemen. Papon. The FINAL boss."* |
+| 8 | Nothing. | PAPON: *"I am the FINAL. BOSS. Without me, there IS no finale!"* |
+| 9 | Still nothing. | PAPON: *"Do you know who I AM?!"* |
+| 10 | The east bouncer picks him up and walks him down the line (walking, him dangling from its fist), arms folded, dignified. The line watches him go by; the Nehemoth turns its head after him. | |
+| | **The back** | |
+| 11 | Set down at the very back, behind a huge Slime. Arms crossed. | PAPON: **NEW** *"Fine. I will WAIT."* |
+| 12 | Two seconds. He leans to slip past it on the left: it hops left, into his way. Right: it hops right. He pokes it. It splits in four, and the four hop into line ahead of him. | PAPON: *"...Perfecto."* |
+| | **Rescue** | |
+| 13 | Inside, the crowd cheers. A door opens and the trumpeter steps out for air, mopping his brow, trumpet in hand. He looks down the line... and back again: the boss, at the very back. | |
+| 14 | He waves him in with both arms. | TRUMPETER: *"¿JEFE?! What are you doing out there? Get in here!"* |
+| 15 | Papon brightens. He floats back up the line, slowly, chin up, past the four slimes and the Nehemoth. At the rope he stops and gives the seagull on the marquee a look. | |
+| 16 | Between the bouncers he looks up at each of them. | PAPON: *"See? I told you."* |
+| 17 | He goes in, an arm round the trumpeter; a roar inside as the doors swing shut. The bouncers look at each other. | |
+
+**Who moves how.** Bouncers: idle, a real walk (legs by their speed: the carry walks, it never glides; he hangs from its fist, not held
+in the throw pose, which locks its legs). Nehemoth: in line, its head follows him. Seagull: flaps on the way down and up, lands, pecks at the ticket. Slimes: hop (squish) into his way and into line. Trumpeter: walks
+out, mops his brow, double take, waves both arms, walks in (new band clips in `gen_band_anims.py`, standing ones: never the floor
+startle). The line: idle, heads turning as he passes. Him: his own clips for each beat.
+
+**Casting.** The mobs are client-only actors made from their own entity types by id (`EntityType.byString`), drawn by their own
+renderers, never spawned: no compile dependency. A mod missing from the pack is replaced by a vanilla stand-in (spider, silverfish,
+ravager, phantom, parrot, zombie), never a hole in the scene. The line's crowd is the pack's common mobs, each from its mod if loaded.
+Voices: Papon's lines in `gen_boss_voice` (`finale_*`), the trumpeter's in `gen_band_voice` (`finale_jefe`); everyone else makes only
+their own sounds.
+
+**Built (2026-12-18, second pass: simulator PASS, voiced).** Blocking `finale/Rope` (cast `Rope.CAST`: who, id, vanilla stand-in, body
+for the simulator, `act(t)`; props `Rope.props`: stanchions, rope, the doors), times in `Ofrenda` (OUT … SHUT; Act III's walk is
+`STROLL_T` and the number's end `CLAPS`: Act I has its own `WALK_T`, `APPLAUSE`), his clips `gen_finale_anims.py` ACT3 (`g_crossed`,
+`g_sidle` new), moods `OfrendaFace` (`sulky` new), 29 takes `OfrendaCamera.actThree`, cues `Ofrenda.actThree`. The number plays once
+through the walls (`Ofrenda.number`: the song's segments back to back so its ending lands on `CLAPS`, low, under his lines), then the
+intro as he goes in; never a loop. In game `finale/client/LineCast`: each mob a client copy of the pack's own by id; legs from its speed
+(`walkAnimation`), the Mutant Zombies walking (no animation, or their legs lock), the seagull's wings
+(`flyProgress/flapAmount`) and peck, the slime's squish; the trumpeter's clips `fin_mop/fin_double/fin_wave` (`BandState` FIN_*,
+appended) and his lip sync (`TacoNpc.actorSpeech`). A mob whose act fails logs `[finale] <id> cannot act` once; each cast member logs its
+id and size. The trumpeter's line is `Ofrenda.SAID` (voice `voice.band.finale_jefe` at his pitch, subtitle `speech.papon.band.*`). His
+voice is a placeholder cloned from the band's built lines (`gen_singer_voice.REFS_FROM_LINES`: the singer's reference is not on the Mac):
+re-clone it from a real reference. The pack's mobs load in the dev run (`./gradlew packLibs` copies them from the pack into `libs/`).
+`-Pautoshot=finale:5140` starts the scene at the coast.
+
+**The simulator's tools.** `tools/finale_sim.sh [--take NAME | --from T --to T]` (a stretch re-simulates only its chunks of
+`build/finale/act1_frames_<k>.json`); `finale_animatic.py --take NAME`, `--frame T`, `--strip a,b`; `--cam "EYE>TARGET[@FOV]"` tries a
+camera (marks: ghost, van, skyline, rope:NAME, x,y,z, +dx,dy,dz) and prints the Java `Cam.look` line; `--clip g_name --poses N` his
+clip from three sides. Shared look constants (ghost alpha, van tint, voice volumes) in `finale/FinaleLook`, exported to the animatic.
+
+## 8. The story of Acts IV to VII (written 2026-12-20)
+
+**Decided with the user (2026-12-20):** *The Impression That I Get* (The Mighty Mighty Bosstones) is the last song the band plays and
+the only song of the night; "Para Siempre" is cut. **The four speak a few lines** (in their GroidVoice voices: melvin0czyk a SpongeBob
+voice pitched way up with a Chinese accent, blindhustler Vegeta, mysteriousmex21 the Nicole voice pitched way down, Zerobarbecue117 the
+plain Adam voice; six lines in all, below), otherwise they play. **The blackout is the has-beens'** (the Cave Dweller and the Man from
+the Fog, removed from the pack, with Nehemoth from Act III's line). **It ends at dawn**, then the cards.
+
+**The spine.** He arrives believing he IS the finale (*"Without me, there IS no finale!"*, Act III). The truth: the finale is the four's
+concert, and every boss in the room came for *them*. What he wants is to be the star; what he needs is to let go, which is what his last
+words already did (*"The throne is yours now, champion. Take care of them... and keep it warm."*, `p4_death`). Each beat follows from the
+one before by *but* or *therefore* (Parker and Stone's rule), never *and then*:
+
+> He walks in to the party of the century, **but** the cheer is for a mic stand. **Therefore** he works the room like the host, table by
+> table, **but** everyone already has someone (the old enemies are arm wrestling, dancing, making up). **Therefore** he tries the bar and
+> the girls, **but** they leave with the Paladin. **But** Ignis, the old enemy, buys him a drink a ghost can hold, and the beef is set
+> aside. **Therefore**, with a friend at the bar, he hears frightened voices backstage: the four, frozen at the curtain by a room of
+> everything they ever killed. **Therefore** the showman gives them his stage. **But** at the drop the power dies (the has-beens, sure
+> they'll finally scare someone). **Therefore** he keeps the room alive in the dark without a mic, and melvin goes down alone. **But**
+> nobody is scared of the has-beens, least of all the man who made them. **Therefore** they come back in as the show. **But** the sun
+> comes up, and the dead go home. **Therefore** he says goodbye, as himself.
+
+**The show is the five-point finale:** gather the team (backstage), carry out the plan (the song's first half), the surprise in the high
+tower (the blackout), dig deep down (no mic, no power, the room knocking on wood; the weakest of the four goes into the dark alone), the
+new plan carried out (the has-beens as the pyro, the last chorus, every payoff).
+
+**Rules for these acts**, the ones learned on Acts I to III: one gag at a time, played straight first, a silent beat before the
+punchline; every joke does a job; only what is in front of a character is talked about; nobody stands still while something happens to
+them; mobs make their own sounds and never talk; bosses speak only in their own voices and rarely (the bible's *rarity makes weight*);
+ordinary Papons never speak (the girl Papons included). The sincere beats (backstage, dawn) play straight, and the laugh after them comes
+from who he is, never from a gag laid on top.
+
+**The song, measured** (the user's file `tools/src/song/impression.mp3`, 3:14, 92 bpm; demucs vocals + loudness, check by ear):
+
+| Time | Section |
+|---|---|
+| 0:00 | Intro, horns |
+| 0:21 | Verse 1 |
+| 0:36 | Pre-chorus |
+| 0:47 | **Chorus 1** (the knock on wood) |
+| 0:59 | Horn break |
+| 1:09 | Verse 2 |
+| 1:24 | Pre-chorus |
+| 1:35 | **Chorus 2** |
+| 1:47 | Horn peak: the loudest moment of the song |
+| **1:55** | **The drop**: the band falls to a third, the voice nearly alone. **The blackout lands here**: for half a second the room thinks it's the song. |
+| 2:04 | The build back |
+| 2:27 | Horns, no voice: the band's biggest stretch |
+| 2:47 | **Last chorus**, the band thinning under the singing |
+| 3:06 | Outro, last hit |
+
+No lyrics are quoted on screen or in this doc. The song's subject (a man who has been lucky, has never had to face the worst, and
+wonders how he would) is sung tonight to a room of the dead, every one of them killed by the band. Nobody comments on it.
+
+## 9. Act IV: The show (acts IV, V and VI in one, about 5 min 28 s)
+
+**Restructured 2026-12-21** after the user watched the party on its own: *"This makes no sense, because he asks for a dance even before the
+band starts playing. Make it so that when he walks in he greets people and stuff and then the band starts playing and the whole act of that
+plays and then in between there's funny gags and him doing the bar scene with ignis, but you never animated him too. And we want to have the
+announcer announce the band and make it nice like these were the 4 main players in the whole game. And make it like a music video of them
+playing and epic cinematic."* Their decisions: **Papon announces them**; melvin0czyk vocals and rhythm guitar, blindhustler lead guitar,
+Zerobarbecue117 bass, mysteriousmex21 drums; the record's horns are **a saxophone and a trombone Papon** (the same day, the user: *"there is a sax and trombone for the song so make it so that it's a papon mariachi member"*), the saxophone being the one who fetched him at the doors (he carries nothing until then: his trumpet *"is just floating"*); **the blackout stays; backstage is cut**.
+
+| When | Beat | Line |
+|---|---|---|
+| walk in, 35 s | The doors, the roar: *for a roadie with a mic stand*. He greets the room all the way through it: the arm wrestle, one very small kobold. | *"Do you hear that? They MISSED me." "Buenas noches! Please, do not get up!" "Helvar! Enforcer! Still fighting. Beautiful." "And YOU! ...I have no idea who you are. Thank you for coming!"* |
+| the mic, 27 s | The mariachi who fetched him calls him to the microphone; he flies there over their heads. He thinks the night is his; he is handed the card. | MARIACHI *"¡Jefe! They want you at the microphone!"* PAPON *"Ladies! Gentlemen! Things with too many heads!" "You all came back from the dead tonight... for ONE reason."* (reads) *"...It is not me?" "FOUR of them! They came into this world with NOTHING. And they beat every single one of you!" "They even beat ME. ...Once."* |
+| the four, 40 s | Dark. A spotlight, an entrance and a title each: mex up through the riser, Zero down out of the roof, blind sliding in on his knees, melvin last, fist up. | *"On the drums! Lives in a basement, hits like a truck... MYSTERIOUS MEX!" "On the bass! A thousand chests, and not ONE house... ZERO BARBECUE!" "On lead guitar! Still looking for a better sword... BLIND HUSTLER!" "And on the microphone! The one who MADE this world... MELVIN!" "The ones who beat EVERYTHING! Make some NOISE!"* |
+| the song, 0:00-0:48 | mex's sticks, the opening riff, the lights on the first hit. Verse one: Helvar puts the Enforcer over the table on the bass; the chicken gets up off its dish. | HELVAR *"...Noted."* |
+| 0:48-1:09 | Chorus one. He knocks on wood, and through it. The limbo: under the floor. | |
+| 1:09-1:43 | **The bar**, now that there is something to dance to. The muchachas leave with the conga; Ignis's hand on his back; two drinks, soul fire so a ghost can hold one; the toast lands on the chorus. | *"Hola, muchachas..." "I kept the world warm for ten thousand years... and I cannot get ONE dance."* IGNIS *"You haven't changed, have you?" "Ten thousand years, amigo. Why start now?" "For the record... you were VERY notable."* (Ignis laughs) *"Hold my drink."* |
+| 1:43-1:55 | Behind the singer, somebody else has a microphone. The solo. Someone has found the breaker. | *"Every star needs a backup singer."* |
+| **1:55**, 28 s | **The blackout**: the Cave Dweller and the Man from the Fog do their best. Nobody is frightened. He gets the room clapping; melvin holds out a hand to the two; the lever goes back up. | OBLITERATOR *"Ready or not. Here I come."* HELVAR *"...Not these two again."* PAPON *"No power? No PROBLEM! Everybody... CLAP!"* |
+| 1:55-2:28 | One lamp, melvin, lights held up all over the hall. The build. | |
+| 2:28-3:08 | Everything: flames, confetti, the two of them on fog and fire. The last chorus pays off: a tap on his shoulder, and he dances; so does Ignis. | *"...For me?"* HELVAR *"...Paid in full."* |
+| 3:08 | The last hit, flames; the Harbinger's camera; the group photo. | HARBINGER *"Hold still. Smile."* |
+
+**How it is built.** `finale/Beat` (the record's hits, measured: `tools/gen_show_song.py`), `Band` (the four's playing: every strum, fret,
+hit from the record; **their mouths are his shapes** (`Beat.sing`, as loud as the voice, the other three on the choruses) **on what each skin has painted** (the same day, the user: *"look at their skins each deeply"*): blindhustler's mouth over his collar, one eye shut for good; Zerobarbecue117's open mouth, the tongue always out; mysteriousmex21's between moustache and beard, eyes behind the glass; melvin0czyk, who has none, gets a flat slot lit like his eyes, there only while it is open; **no lips, teeth or outlines on anyone** (the user: *"creepy and bad"*, *"just make it a simple mouth"*); brows and eyes are the skins' own pixels, `gen_puppets.py faces`), `Horns` (the two horn men: up on every horn line, the slide on every note, cheeks, a fist in the air between lines), `Puppet` (posing a rig from Java), `Show` (lights, spots, lamps, lamps of a gag's own `KEYS`, flames,
+titles, the photo; **Ignis's acting `ignisBone`**, his toast solved so the glasses really meet; the two has-beens), `Room` (his way through
+it, the crowd, the gags), `client/ShowCamera` (100 takes). The song runs on `Show.sec(t)`: it stops at POWEROFF and goes on at RESUME, so a cut is
+placed in seconds of the record (`beat(48.12)`).
+
+**The user watched it and wants it reworked: `docs/FINALE_HANDOFF.md` §0 (2026-12-21) overrides this section.** Before that: simulator and critic PASS, every line voiced and new, `build/finale/act4_show.mp4` rendered for the user's OK.
+**Not yet drawn in game**: the client still needs the puppets, the show's light, the titles and the flash (`docs/FINALE_HANDOFF.md` §7).
+
+**The lady Papons** are the Papon rig at full size with a skirt and marigolds, dry-eyed and smiling. Bodies are the size the game draws
+(`finale/MobSizes`, generated); bosses are scaled to about 3 blocks (`Room.fit`).
+
+**Left out of the plan** (ideas not used): Backstage; Paimon's punch bowl; Maledictus's cloak; the yellow Jarrito; the basement and Nehemoth;
+Azazel's gem; Scylla's *"Shh"*.
+
+## 12. Act VII: Dawn
+
+A cut from the white to the first grey of morning. The dead go home at dawn (Día de los Muertos: an ofrenda calls them for one night).
+
+| # | Beat | Line |
+|---|---|---|
+| 1 | The room after: chairs up on the tables, the stage lights ticking as they cool, grey light at the windows. The guests leave by the front doors into the dawn, and each is gone as they cross into the light. The mariachi band asleep on their instrument cases; Gordo asleep in his chair (they slept on stage the day he arrived in the coliseum). | |
+| 2 | Ignis, the last boss out, stops in the doorway. | IGNIS: **NEW** *"Did they show you a good time?"* |
+| 3 | Papon, at the edge of the stage. A smile. | PAPON: **NEW** *"...Very notable."* |
+| 4 | Ignis laughs, the big laugh from the bar, and walks out into the light. | |
+| 5 | The four packing up. The sun comes through the doors and across the floor and reaches the stage; where it touches him, his edges start to go. They see it. Nobody says anything for a moment. | |
+| 6 | He looks at the empty room: every one of them had the night of their lives. To the four, quietly, the thing his last words asked of them. | PAPON: **NEW** *"You took care of them."* |
+| 7 | A beat. Then the showman: shoulders back, a brush of his shoulder, a wink. Día de los Muertos comes every year . | PAPON: **NEW** *"...Same time next year?"* |
+| 8 | He bows, the great bow from Act I, and the light takes him in the middle of it. | |
+| 9 | From the rafters, the FINALE ticket comes down like a leaf, as it did onto his ofrenda, through the light where he stood, and lands on the stage. | |
+| 10 | Black. | |
+| 11 | **The group photo.** The white of the last hit in Act VI was the Harbinger's flash (the photo booth, Act IV): the picture develops out of the black like a Polaroid, everyone in the room in it (the four in front, Papon behind them mid bow, Ignis's arm round him, Helvar writing, Paimon half dust, the kobolds peeking out under the table). It is pinned to the truck's ofrenda next to his portrait from Act I. | |
+
+**The cards.** 80s style: each a freeze frame from the night of one character with a white caption under it, a beat each, no sound.
+
+| Freeze frame | Card |
+|---|---|
+| Zerobarbecue117 at the chests | *Still has not built a base. Bought more chests.* |
+| blindhustler | *Is still looking for a better sword. It is in Zero's chests.* |
+| mysteriousmex21 and his wisp | *Still lives in the basement. Fixed the window.* |
+| melvin0czyk | *Is making another modpack. The Cave Dweller is in it.* |
+| Papon, mid bow | *Got his dance. Will be late next year too.* |
+| Ignis | *Still holding Papon's drink.* |
+| Helvar | *Has still not closed the tab.* |
+| The Hadean Enforcer and Helvar | *Rematch every year. Helvar has not won.* |
+| Orion | *Teaches salsa. The lady Papons are regulars.* |
+| The Harbinger | *Takes every photo now. Papon is in all of them.* |
+| The Obliterator | *Has not found the kobolds.* |
+| Scylla and the Leviathan | *It slept through the whole thing.* |
+| Sirok | *Ate the chicken.* |
+| The Corpse Warlock | *Has been asked to stay away from the buffet.* |
+| Paimon | *Still finding kobolds in himself.* |
+| Maledictus | *Warm.* |
+| Azazel | *Denies everything.* |
+| The Cave Dweller and the Man from the Fog | *Back in the pack. Still annoying.* |
+| Nehemoth | *Not scary. Excellent at pyro.* |
+| The Mutant Zombie bouncers | *Still on the door. Still cannot read a ticket.* |
+| The kobolds | *Still under the table. Still winning.* |
+
+**The last line.** Black. A chat line types itself at the bottom of the screen, `<melvin0czyk> thank you for playing. it's been a
+blast.`, and GroidVoice reads it in his voice, the way it read every message on the server.
+
+## 13. Lines and casting for Acts IV to VII
+
+**New lines** (rewritten 2026-12-20 for the party). Papon (`gen_boss_voice` `finale_*`): *"Do you hear that? They MISSED me."*, *"Ten on the big one!"*, *"Something STRONG."*, *"Hola, muchachas..."*, *"I kept the world warm..."*, *"Ten
+thousand years, amigo. Why start now?"*, *"For the record... you were VERY notable."*, *"Hold my drink."*, *"Amigos!"*, *"Listen to them.
+Every one of them came back tonight..."*, *"I kept that throne warm..."* / *"It's warm."*, *"Go, go, GO!"*, *"...Very notable."*, *"You
+took care of them."*, *"...Same time next year?"* (17). The four (GroidVoice, rendered once and shipped): mex *"You go first."*,
+*"...We fought THAT?"*, *"Go with him, buddy."*; blindhustler *"YOU go first."*; melvin the three in the basement (7 lines in all).
+Groid World's voices (`GroidWorld/tools/gen_voice.py`, cloned in their own voices, shipped in Papon as `voice.cast.*`): Ignis *"You
+haven't changed, have you?"*, *"Did they show you a good time?"*; Azazel *"Every stone in
+this room is mine..."*, *"...The gems. They resonate."*, *"...Keep them."*; the Ancient Demon Lord *"Not these two AGAIN."*.
+**No reused lines (2026-12-21, the user: "I don't want to reuse ANY boss's voice lines because it's cheap and players automatically
+know"):** every line in Acts IV to VII is new, Papon's and the band's included. The bosses' are cloned in their own Groid World voices
+(`GroidWorld/tools/gen_voice.py` VOICES: ignis, helvar, hadean, azazel, paladin, maledictus, scylla, harbinger, obliterator, paimon),
+PADDED, copied into Papon as `voice.cast.*`: Ignis *"You haven't changed, have you?"*, *"Did they show you a good time?"*; Helvar
+*"...Noted."*, *"...Not these two again."*, *"...Paid in full."*; Azazel *"...The gems. They resonate."*, *"...Keep them."*; the
+Harbinger *"Hold still. Smile."*, *"Everyone. Smile."*; the Obliterator *"Ready or not."*; Scylla *"Shh. Let it sleep."*. The singer's
+count-in is the one kept take (`band.count`: it is the band's, not a boss's line). Papon's new lines: `gen_boss_voice` `finale_*`.
+
+**Cut from the 2026-12-14 draft** (for length, or one gag at a time): the football match, Helvar's army at the walls, the Lichblade and
+the wisp that won't light, Zero's dirt block, Don Pollo and EDP445 (truck regulars), Gerbin at the bar, the tequila through his body,
+the girl Papons' lines (ordinary Papons never speak), the Harbinger and Maledictus at the bar, the players who started (§15).
+
+**To build** (none of it yet): the venue's interior (the room, the bar, the stage, the corridor, the basement with mex's house and the
+lever), the girl Papons (new models), the Cave Dweller and the Man from the Fog (models and sounds from their old mods, or look-alikes:
+they are not in the pack), the four (players' skins, instruments, wisps), a Papon roadie and bartender (the customer rig), the song through
+`gen_song.py --song impression` for the beat map (the cuts, the knocking, the lights), split at 1:55.
+
 ## 15. Open questions (my default in brackets)
 
 1. **The truck after the fight.** Today he comes back to life as the friendly vendor (`TacoVendorEntity.reform`, and the bible's §10
    says the same). That contradicts him staying dead. [Replace it: Gerbin opens the truck with the free menu, as in the stinger]
-2. **The four's song.** Which recording? [needed before the animatic]
+2. **The four's song.** Decided 2026-12-14, confirmed 2026-12-20: *The Impression That I Get* (`tools/src/song/impression.mp3`).
 3. **Who plays what**, and who plays El Requinto? [melvin0czyk vocals, mysteriousmex21 El Requinto, blindhustler bass, Zerobarbecue117 drums]
 4. **The bar's name.** [none] (The ticket says only FINALE: decided 2026-12-14.)
-5. **His ghost's look.** [his bald self from the unmasking, not the Final Guardian form]
+5. **His ghost's look.** Decided 2026-12-17: the Ascended wings, ghostly blue, no legs: he floats.
 6. **Who watches.** [everyone on the server]
+7. **The players who started** (the 2026-12-14 draft: the first weeks' players who didn't stay to the end, see-through at the back,
+   nodding at the four). Cut for now; if wanted, their place is at dawn, in the doorway, before Ignis. Their names and skins.
+8. **The girl Papons' look**, and whether his dance partner dancing "like a mirror" (no touching) reads.
+9. **Releases:** the song and the four's GroidVoice lines in a public jar. Ship the finale only to the group?
