@@ -121,6 +121,8 @@ DIRECTION = {
     'grave': ('animated', NATURAL + 'You are %s, an ancient guardian telling the story of your long life: serious, low and '
                           'heavy with memory, unhurried, every sentence flowing into the next, the weight of ten thousand years in '
                           'your voice.' % STAR),
+    'mortified': ('animated', NATURAL + 'You are %s, humiliated in front of a full stadium and covering for it: an awkward little laugh, '
+                              'smiling through clenched teeth, hesitating while you invent an excuse, too bright, too quick.' % STAR),
     'dry': ('animated', NATURAL + 'You are %s: dry, deadpan and knowing, a tired half smile in the voice, understated.' % STAR),
     'awe': ('animated', NATURAL + 'You are %s, quietly overwhelmed: hushed, full of wonder and hope you hardly dare to feel, '
                         'the voice catching, almost a whisper.' % STAR),
@@ -361,6 +363,7 @@ GEN = {'temperature': 1.0}
 LINES = {
     # ---- the transformation (on the ground)
     'bleed':     ("Heh heh... You made me BLEED, amigo.", 'pained'),
+    'apron':     ("And on my good apron, too.", 'dry'),                              # (2026-12-22: why it comes off)
     'enough':    ("Okay, OKAY. Enough playing around.", 'smug'),
     'salt':      ("A little bit of salt...", 'warm'),
     'golden':    ("Mmm, and nice and GOLDEN!", 'warm'),
@@ -368,6 +371,7 @@ LINES = {
     'listos':    ("ARE YOU READY?!", 'shout'),
     'musica':    ("MUSIC, MAESTRO!!!", 'shout'),
     'maestro':   ("Maestro? ...MAESTRO?!", 'surprised'),
+    'resting':   ("Heh. They are, ah... meditating.", 'mortified'),                 # to a full house, through his teeth
     'despierten': ("WAKE UP, you lazy bums! We have an AUDIENCE!", 'angry'),
     'momentito': ("One moment, amigo. Just ONE moment.", 'warm'),
     'ay':        ("Oh, NO!!!", 'surprised'),
@@ -376,6 +380,7 @@ LINES = {
     'resume':    ("Now, where were we?", 'sly'),
     # ---- the fight (his old lines, in English now)
     'salud':     ("CHEERS, amigo!!!", 'shout'),
+    'breakfast': ("Ahh... breakfast.", 'warm'),                                     # the whole bottle, before the fight
     'intro':     ("Nobody sees my bald head and LIVES to tell!", 'angry'),
     'taunt0':    ("I am going to make TACOS out of YOU!", 'sly'),
     'taunt1':    ("My bald head shines BRIGHTER than your FUTURE!", 'smug'),
@@ -448,6 +453,7 @@ LINES = {
     # the car before he crushes it
     'p3_hurt':   ("Ugh... okay. That one hurt.", 'pained'),
     'p3_noise':  ("What... what is that noise?", 'contempt'),
+    'hair':      ("I wrote this one... when I still had hair.", 'sincere'),          # to the guitar, in the spotlight
     'p3_power':  ("Whoa. Whoa, whoa... so much power.", 'surprised'),
     'upgrade':   ("You know what? It's about time I gave this thing an upgrade.", 'menace'),
     # the QTEs: his charm while he has you (the squeeze reacts to how you mash)
@@ -567,6 +573,7 @@ LINES = {
     'p4_ignis':  ("He gave it to me, a long time ago. I remember he did a little damage... but nothing notable.", 'grave'),
     'p4_met':    ("I assume you two have met before, no?", 'dry'),
     # the prophecy, walking to the middle in the fog
+    'p4_truck':  ("Ten thousand years is a long time, with nobody to cook for. So... I bought a truck.", 'dry'),
     'p4_years':  ("Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.", 'grave'),
     'p4_throne': ("You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.", 'grave'),
     'p4_carved': ("The oldest potatoes carved it in stone, before the first sun ever rose.", 'prophet'),
@@ -773,6 +780,7 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
+FRESH |= {'apron', 'resting', 'hair', 'breakfast'}
 FRESH |= {k for k in LINES if k.startswith('finale_')} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
@@ -1472,7 +1480,9 @@ def beats(lengths):
     # on one knee: the chuckle and "You made me... BLEED", then up on "Okay... OKAY. Enough..." and two neck cracks
     # (every line gets a beat of silence after it: he lets them land)
     b['talk.bleed'] = 6
-    b['talk.enough'] = b['talk.bleed'] + L('bleed') + 24
+    # (2026-12-22) he looks down at the blood on his apron, dead flat: "And on my good apron, too." (and so it comes off)
+    b['talk.apron'] = b['talk.bleed'] + L('bleed') + 18
+    b['talk.enough'] = b['talk.apron'] + L('apron') + 22
     b['talk.rip'] = b['talk.enough'] + max(L('enough'), 24) + 6          # tears his apron off and flings it
     b['talk.end'] = b['talk.rip'] + 16 + 26
     # the salt, the bake (80), "Mmm... and nice... and GOLDEN!" with a chef's kiss on the last word
@@ -1488,13 +1498,15 @@ def beats(lengths):
     b['arrive.roar1'] = b['arrive.welcome'] + L('welcome') + 1
     b['arrive.listos'] = b['arrive.roar1'] + 16
     b['arrive.roar2'] = b['arrive.listos'] + L('listos') + 1
-    b['arrive.musica'] = max(74, b['arrive.roar2'] + 26)
+    b['arrive.musica'] = max(74, b['arrive.roar2'] + 46)       # (2026-12-22) long enough to see the whole bowl shout it back
     b['arrive.hush'] = b['arrive.musica'] + L('musica') + 6
-    b['arrive.end'] = max(100, b['arrive.hush'] + 14)
+    b['arrive.end'] = max(100, b['arrive.hush'] + 34)         # ...and to watch the smile die
     # nothing. "Maestro...? ...MAESTRO?!", and he fumes
     b['notice.maestro'] = 20
-    b['notice.fume'] = b['notice.maestro'] + L('maestro') + 8
-    b['notice.end'] = b['notice.fume'] + 14
+    # (2026-12-22) round to his public with an awful smile, covering for them: "Heh. They are, ah... meditating."
+    b['notice.resting'] = b['notice.maestro'] + L('maestro') + 26
+    b['notice.fume'] = b['notice.resting'] + L('resting') + 14
+    b['notice.end'] = b['notice.fume'] + 24
     # three clangs on the comal, then the bellow
     b['wake.clang1'], b['wake.clang2'], b['wake.clang3'] = 17, 27, 37
     b['wake.line'] = 42
@@ -1568,7 +1580,9 @@ def beats(lengths):
     # so much POWER.", and the grin; then the serenade
     b['power.line'] = 22
     b['power.grin'] = b['power.line'] + L('p3_power') + 4
-    b['power.end'] = b['power.grin'] + 26
+    # (2026-12-22) then he sees the guitar on his belly and the grin goes soft: "I wrote this one... when I still had hair."
+    b['power.hair'] = b['power.grin'] + 40
+    b['power.end'] = b['power.hair'] + L('hair') + 20
     # the guitar down from his chin, the chord dying: "THIS... is more my style. Learn, muchachos."
     b['verdict.line'] = 10
     b['verdict.end'] = b['verdict.line'] + L('mystyle') + 10
@@ -1644,7 +1658,9 @@ def beats(lengths):
     # P4_PROPHECY: walking toward the middle, "Ten thousand years..."; he stops, looks up at his throne (p4.throne_look) and
     # tells you why he sat on it; turns to you: the stone, the warrior. In daylight (2026-10-05: the fog comes with the moon)
     b['p4.years'] = 10
-    b['p4.throne_look'] = b['p4.years'] + L('p4_years') + 14
+    # (2026-12-22) he stops: "Ten thousand years is a long time, with nobody to cook for. So... I bought a truck."
+    b['p4.truck'] = b['p4.years'] + L('p4_years') + 18
+    b['p4.throne_look'] = b['p4.truck'] + L('p4_truck') + 24
     b['p4.throne'] = b['p4.throne_look'] + 14
     b['p4.carved'] = b['p4.throne'] + L('p4_throne') + 30
     b['p4.warrior'] = b['p4.carved'] + L('p4_carved') + 16

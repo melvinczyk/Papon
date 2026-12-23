@@ -581,7 +581,7 @@ def nervous_brows(a, t0, t1):
 
 def v_exposed():
     """3.0 s. Found out. The fury drains away: sweat, darting looks, a tug at the collar, a weak laugh."""
-    a = P('vendor_exposed', 3.0, 'hold')
+    a = P('vendor_exposed', 4.3, 'hold')     # (2026-12-22) 4.3 s, not 3: his line has its room
     a.rot('arm_r', [(0, [-20, 0, 26]), (0.35, [-6, 0, 6], 'easeInOutSine'), (3.0, [-6, 0, 6])], 'lin')
     # the collar tug
     a.rot('arm_l', [(0, [-20, 0, -26]), (0.35, [-6, 0, -6], 'easeInOutSine'), (1.5, [-6, 0, -6]),
@@ -597,10 +597,10 @@ def v_exposed():
     a.vis('sweat', False, [(0.45, True)])
     a.pos('sweat', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (3.0, [0, -2.5, 0])], 'lin')
     a.rot('mustache', [(0, [0, 0, 0]), (0.4, [8, 0, 0]), (2.6, [8, 0, 0])]
-          + [(round(2.6 + 0.07 * i, 2), [8, 0, 3 if i % 2 == 0 else -3]) for i in range(6)])
+          + [(round(2.6 + 0.07 * i, 2), [8, 0, 3 if i % 2 == 0 else -3]) for i in range(24)])
     # the weak laugh: three little hops
     a.pos('root', [(0, [0, 0, 0]), (2.5, [0, 0, 0]), (2.6, [0, 0.6, 0]), (2.7, [0, 0, 0]), (2.8, [0, 0.6, 0]),
-                   (2.9, [0, 0, 0]), (3.0, [0, 0, 0])], 'lin')
+                   (2.9, [0, 0, 0]), (3.0, [0, 0, 0]), (3.3, [0, 0, 0.6]), (4.3, [0, 0, 1.6], 'easeInOutSine')], 'lin')
     a.sound(0.4, 'gulp').sound(1.75, 'tie').sound(2.55, 'nervous')
     return a
 
@@ -658,20 +658,20 @@ def v_unmask():
 def v_realize():
     """3.0 s. A breeze. The two hairs on top wave in it. He feels it on his scalp, pats his head,
     and it dawns on him: everyone saw. Blushing, he clamps both hands over his head."""
-    a = unmasked(P('vendor_realize', 3.0, 'hold'))
-    a.rot('wisps', [(round(0.15 * i, 2), [0, 0, 22 if i % 2 == 0 else -22]) for i in range(21)])
+    a = unmasked(P('vendor_realize', 4.6, 'hold'))     # (2026-12-22) 4.6 s, not 3: he says it, and the shame has its moment
+    a.rot('wisps', [(round(0.15 * i, 2), [0, 0, 22 if i % 2 == 0 else -22]) for i in range(31)])
     a.rot('arm_r', [(0, [-20, 0, 34]), (0.5, [-20, 0, 34]), (1.0, [-176, -24, 10], 'easeInOutSine'),
                     (1.15, [-168, -24, 10]), (1.3, [-176, -24, 10]), (1.45, [-168, -24, 10]), (1.75, [-20, 0, 30], 'easeInOutSine'),
                     (2.15, [-20, 0, 30]), (2.35, ON_HEAD_R, 'easeOutBack')]
-          + [(round(2.45 + 0.07 * i, 2), [ON_HEAD_R[0] + (3 if i % 2 else -3), ON_HEAD_R[1], ON_HEAD_R[2]]) for i in range(8)], 'lin')
+          + [(round(2.45 + 0.07 * i, 2), [ON_HEAD_R[0] + (3 if i % 2 else -3), ON_HEAD_R[1], ON_HEAD_R[2]]) for i in range(31)], 'lin')
     a.rot('arm_l', [(0, [-20, 0, -34]), (2.15, [-20, 0, -34]), (2.35, ON_HEAD_L, 'easeOutBack')]
-          + [(round(2.45 + 0.07 * i, 2), [ON_HEAD_L[0] + (3 if i % 2 else -3), ON_HEAD_L[1], ON_HEAD_L[2]]) for i in range(8)], 'lin')
+          + [(round(2.45 + 0.07 * i, 2), [ON_HEAD_L[0] + (3 if i % 2 else -3), ON_HEAD_L[1], ON_HEAD_L[2]]) for i in range(31)], 'lin')
     stretch(a, 'arm_r', [(0, 1), (0.5, 1), (1.0, 2.0, 'easeInOutSine'), (1.45, 2.0), (1.75, 1, 'easeInOutSine'),
                           (2.15, 1), (2.35, 1.8, 'easeOutBack'), (3.0, 1.8)])
     stretch(a, 'arm_l', [(0, 1), (2.15, 1), (2.35, 1.8, 'easeOutBack'), (3.0, 1.8)])
     # he looks down at the crowd... then straight at you
     a.rot('torso', [(0, [-8, 0, 0]), (0.6, [-4, 0, 0]), (1.75, [0, 0, 0]), (2.0, [10, 0, 0]), (2.35, [14, 0, 0], 'easeOutBack'),
-                    (3.0, [14, 0, 0])])
+                    (3.2, [14, 0, 0]), (4.3, [22, 0, 0], 'easeInOutSine'), (4.6, [14, 0, 0])])
     a.rot('root', [(0, [0, 0, 0]), (1.75, [0, 0, 0]), (2.0, [0, -10, 0]), (2.15, [0, 0, 0])])
     a.scale('body', [(0, [1.06, 1.06, 1.06]), (0.6, [1.02, 1.02, 1.02]), (1.9, [1, 1, 1]), (2.15, [0.94, 0.94, 0.94]),
                      (2.4, [0.92, 0.9, 0.92], 'easeOutBack'), (3.0, [0.92, 0.9, 0.92])], 'cat')

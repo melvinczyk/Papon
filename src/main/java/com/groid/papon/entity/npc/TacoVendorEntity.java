@@ -16,9 +16,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -465,15 +462,7 @@ public class TacoVendorEntity extends TacoNpc {
     private void fraud(ServerLevel level, WanderingPaponEntity wanderer) {
         line(ChatFormatting.RED, "fraud", true, true, 70);
         wanderer.busted();
-        Component title = Component.translatable("title.papon.fraud").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-        Component subtitle = Component.translatable("title.papon.fraud.subtitle").withStyle(ChatFormatting.GOLD);
-        for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(this) < 64 * 64) {
-                p.connection.send(new ClientboundSetTitlesAnimationPacket(4, 50, 16));
-                p.connection.send(new ClientboundSetTitleTextPacket(title));
-                p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-            }
-        }
+        PaponNetwork.card(level, position(), 64, "title.papon.fraud", 60);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6F, 1.3F);
         // Everyone still around scatters.
         for (Entity e : level.getEntitiesOfClass(TacoCustomerEntity.class, getBoundingBox().inflate(48))) {
@@ -494,7 +483,7 @@ public class TacoVendorEntity extends TacoNpc {
         double top = getY() + 2.3;
         switch (getVendorState()) {
             case EXPOSED -> {
-                if (t == 36) line(ChatFormatting.GOLD, "exposed", true, false, 40);     // after the fraud line (4.7 s in English)
+                if (t == 42) line(ChatFormatting.GOLD, "exposed", true, false, 40);     // after the fraud line (4.7 s in English)
                 if (t >= VendorState.EXPOSED.duration) setVendorState(VendorState.UNMASK);
             }
             case UNMASK -> {

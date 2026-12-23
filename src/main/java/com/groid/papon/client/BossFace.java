@@ -3,7 +3,15 @@ package com.groid.papon.client;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
+import com.groid.papon.client.fight.FightFace;
+import com.groid.papon.client.fight.FightFace.C;
+import com.groid.papon.client.fight.FightFace.Look;
+import com.groid.papon.entity.npc.TacoVendorEntity;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationProcessor;
 
@@ -11,20 +19,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Chef Papon's face (the rig is gen_vendor.face_rig), laid over his animations every frame by
- * {@link BossModel}:
+ * Chef Papon's face (the rig is gen_vendor.face_rig), laid over his animations every frame by {@link BossModel} and, at his window, by
+ * {@link CrowdModel}:
  *
- *   talking   phase two, a line in his cloned voice (boss/VoiceLines): the lips follow its Rhubarb mouth
- *             shapes (the mariachi singer's, MariachiModel) eased into one another and opened as wide as
- *             he is loud; his brows jump on the high notes and the stressed syllables, and he nods into
- *             them; the line's mood sets his eyes, brows and the corners of his mouth
- *   silent    in phase two a mood from what he is doing (pained on his knee, blissful under the salt,
- *             smouldering through the aura farm, with a wink, fuming at the band); in phase one only
- *             the drunk eyelids
- *   always    a blink every few seconds
+ *   looks     in a cutscene the beat's ({@link FightFace}: a thought at a time); in the fight the line's mood or what he is doing (MOODS)
+ *   talking   a line in his cloned voice (boss/VoiceLines): the lips follow its Rhubarb mouth shapes eased into one another, opened as wide
+ *             as he is loud, both lips, over the look (he snarls, smirks and quivers through the words); his brows jump on the high notes and
+ *             the stressed syllables, his head nods into them, and he breathes in before he speaks
+ *   always    a blink every few seconds, and on every change of mind; the breath in his mouth when he pants
  *
- * Expressions are eased (a fraction a frame, by real time), so moods melt into each other. Angles are in
- * the animation files' convention (rotation X and Y flipped as GeckoLib loads them, Z as is): a brow's
+ * Every channel is a spring of its own pace (the eyes first, then lids and brows, the mouth last), a little under-damped: a brow thrown up
+ * runs past and settles. Angles are in the animation files' convention (rotation X and Y flipped as GeckoLib loads them, Z as is): a brow's
  * tilt is + for a scowl (inner end down), - for worry (inner end up).
  */
 public final class BossFace {
@@ -47,61 +52,63 @@ public final class BossFace {
         SHAPES.put('H', new Shape(1.6F, 0.95F, 1, 1));
     }
 
-    /**
-     * A look: eyelids (0 open .. 1 the eye covered) right / left; the corners of the mouth (px, + up);
-     * brows lifted (px) right / left and tilted (deg); how wide the mouth opens and how wide it stretches;
-     * his whole head (body) tilted to one side (deg); a bead of sweat.
-     */
-    private record Look(float lidR, float lidL, float cornerR, float cornerL, float browR, float browL, float tilt,
-                        float open, float width, float lean, float sweat, float eyes, float aside, float down) {
-        Look(float lidR, float lidL, float cornerR, float cornerL, float browR, float browL, float tilt, float open, float width,
-             float lean, float sweat) {
-            this(lidR, lidL, cornerR, cornerL, browR, browL, tilt, open, width, lean, sweat, 1, 0, 0);
-        }
+    /** The look a line's mood asks for, in the fight (the cutscenes have their own score: FightFace). */
+    private static final Map<String, String> MOODS = Map.ofEntries(
+            Map.entry("warm", "gracious"), Map.entry("smug", "smug"), Map.entry("sly", "sly"), Map.entry("angry", "insulted"), Map.entry("shout", "bellow"),
+            Map.entry("pained", "stung"), Map.entry("surprised", "drops"), Map.entry("sad", "shame"), Map.entry("drunk", "woozy"), Map.entry("bliss", "basking"),
+            Map.entry("smoulder", "smoulder"), Map.entry("croon", "croon"), Map.entry("cold", "cold"), Map.entry("evil", "evil"), Map.entry("menace", "god"),
+            Map.entry("contempt", "contempt"), Map.entry("sincere", "tender"), Map.entry("prophet", "reverent"), Map.entry("scream", "scream"), Map.entry("wounded", "panting"),
+            Map.entry("grave", "grave"), Map.entry("dry", "dry"), Map.entry("awe", "awe"), Map.entry("majestic", "majestic"), Map.entry("joy", "thrilled"),
+            Map.entry("cry", "cry"), Map.entry("intense", "intense"), Map.entry("resolute", "resolute"), Map.entry("mortified", "covering"));
 
-        /** The same look with its eyes: how open (1 as painted, 2 wide with shock, 0.6 narrowed), a glance aside (px), down (px). */
-        Look eyes(float eyes, float aside, float down) {
-            return new Look(lidR, lidL, cornerR, cornerL, browR, browL, tilt, open, width, lean, sweat, eyes, aside, down);
-        }
-    }
+    private static Look mood(String m) { return FightFace.named(MOODS.getOrDefault(m, "neutral")); }
 
-    private static final Look NEUTRAL = new Look(0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0);
-    private static final Map<String, Look> MOODS = new HashMap<>();
+    /** Each channel's spring: how stiff (a share of the way a tick, squared), by what moves first in a real face. */
+    private static final float[] STIFF = new float[FightFace.CHANNELS];
 
     static {
-        MOODS.put("warm", new Look(0.2F, 0.2F, 0.6F, 0.6F, 0.5F, 0.5F, -5, 1, 1.04F, 3, 0).eyes(1.15F, 0, 0));
-        MOODS.put("smug", new Look(0.45F, 0.35F, 0.9F, 0.15F, 0F, 1.0F, 0, 0.95F, 1, -4, 0).eyes(0.8F, 0.6F, 0));
-        MOODS.put("sly", new Look(0.4F, 0.4F, 0.7F, 0.3F, 0.2F, 0.4F, 6, 1, 1, 4, 0).eyes(0.75F, 0.9F, 0));
-        MOODS.put("angry", new Look(0.05F, 0.05F, -0.6F, -0.6F, 0, 0, 14, 1.15F, 1.05F, 0, 0).eyes(0.7F, 0, 0));
-        MOODS.put("shout", new Look(0, 0, -0.2F, -0.2F, 1.2F, 1.2F, 6, 1.3F, 1.1F, 0, 0).eyes(1.8F, 0, 0));
-        MOODS.put("pained", new Look(0.5F, 0.6F, -0.6F, -0.4F, 0.6F, 0.6F, -14, 0.9F, 1, -3, 1).eyes(0.8F, 0, 0.5F));
-        MOODS.put("surprised", new Look(0, 0, -0.3F, -0.3F, 1.4F, 1.4F, -6, 1.1F, 0.95F, 0, 0).eyes(2.0F, 0, 0));
-        MOODS.put("sad", new Look(0.55F, 0.55F, -0.8F, -0.8F, 0.4F, 0.4F, -16, 0.8F, 0.95F, 2, 0).eyes(0.9F, 0, 0.8F));
-        MOODS.put("drunk", new Look(0.6F, 0.35F, 0.4F, -0.3F, 0.3F, 0.8F, 0, 1.05F, 1, 0, 0).eyes(0.9F, 0, 0.3F));
-        MOODS.put("bliss", new Look(1.0F, 1.0F, 0.7F, 0.7F, 0.8F, 0.8F, -6, 1, 1, 2, 0));
-        MOODS.put("smoulder", new Look(0.5F, 0.45F, 0.8F, 0.2F, 0.1F, 0.9F, 2, 1, 1, -5, 0).eyes(0.85F, 0.7F, 0));
-        // phase three: singing his heart out in the spotlight (lids low, brows up and pleading, eyes to the sky)
-        MOODS.put("croon", new Look(0.55F, 0.55F, 0.25F, 0.25F, 1.0F, 1.0F, -10, 1.25F, 1, 3, 0).eyes(0.9F, 0, -0.4F));
-        // ...and cold fury: still, narrow, the mouth a flat line
-        MOODS.put("cold", new Look(0.3F, 0.3F, -0.3F, -0.3F, -0.2F, -0.2F, 10, 0.8F, 1, 0, 0).eyes(0.6F, 0, 0));
-        // the evil smile (Ascended Papon): a wide grin, the corners right up, brows down hard in a V, eyes narrowed
-        MOODS.put("evil", new Look(0.45F, 0.45F, 1.4F, 1.4F, -0.7F, -0.7F, 12, 0.7F, 1.12F, 0, 0).eyes(0.65F, 0, 0.2F));
-        MOODS.put("contempt", new Look(0.35F, 0.15F, -0.2F, 0.4F, -0.4F, 0.6F, 6, 0.9F, 1, -2, 0).eyes(0.7F, 0.4F, 0));
+        for (C c : C.values()) STIFF[c.ordinal()] = switch (c) {
+            case EYES, ASIDE -> 0.8F;
+            case LID_R, LID_L -> 0.62F;
+            case BROW_R, BROW_L, TILT -> 0.5F;
+            case REST, LIFT, TEETH, OPEN -> 0.45F;
+            case CORNER_R, CORNER_L, WIDTH, CROOK -> 0.36F;
+            case QUIVER, TWITCH, SWEAT, TEARS -> 0.3F;
+            case LEAN -> 0.2F;
+        };
     }
 
-    /** What his face is doing now, per boss (eased toward the look he should have). */
+    /** What his face is doing now, one per actor: every channel and its speed. */
     private static final class Face {
-        float lidR, lidL, cornerR, cornerL, browR, browL, tilt, open = 1, width = 1, lean, sweat;
-        float eyes = 1, aside, down;            // the mood's eyes, eased
+        final float[] x = FightFace.named("neutral").v.clone(), vel = new float[FightFace.CHANNELS];
         float eyeX, eyeY;                       // where they are now (px in the socket)
         int dartUntil, nextDart = 40;           // a glance away and back now and then
         float dartX, dartY;
         int asideSign = 1;
-        double last = Double.NaN;
-        float mouth;            // the eased mouth opening, px (after the line ends it closes softly)
+        double last = Double.NaN, minded = -99; // when he last changed his mind: he blinks on it
+        Look was;
+        float mouth;                            // the eased opening, px (after the line ends it closes softly)
         /** Per bone channel: the value it was left at and what was added to get there (see {@link #add}). */
         final Map<String, float[]> added = new HashMap<>();
+
+        float get(C c) { return x[c.ordinal()]; }
+
+        void to(Look want, float dt) {
+            int n = Math.max(1, (int) Math.ceil(dt / 0.25F));
+            float h = dt / n;
+            for (int i = 0; i < x.length; i++) {
+                float w = STIFF[i], k = w * w * 1.6F, c = 1.55F * (float) Math.sqrt(k);      // damping ratio ~0.78
+                for (int s = 0; s < n; s++) {
+                    vel[i] += ((want.v[i] - x[i]) * k - vel[i] * c) * h;
+                    x[i] += vel[i] * h;
+                }
+            }
+        }
     }
+
+    /** What drives a face this frame, whoever's it is. */
+    private record Cue(int id, double now, VoiceLines.Line line, double t, Look want, float yaw, Vec3 eyes, @Nullable Vec3 you, @Nullable Vec3 band, boolean apron,
+                       @Nullable float[] song, boolean gape) {}
 
     private enum Ch { POS_Y, ROT_X, ROT_Z }
 
@@ -133,148 +140,186 @@ public final class BossFace {
     private static final Map<Integer, Face> FACES = new HashMap<>();
 
     public static void apply(AnimationProcessor<PaponBossEntity> anim, PaponBossEntity boss, float partial) {
-        Face f = FACES.computeIfAbsent(boss.getId(), k -> new Face());
-        if (FACES.size() > 16) FACES.keySet().removeIf(id -> id != boss.getId());
-        double now = boss.tickCount + partial;
-        float dt = Double.isNaN(f.last) ? 1F : (float) Mth.clamp(now - f.last, 0, 4);
-        f.last = now;
-
+        BossState st = boss.getBossState();
         VoiceLines.Line line = boss.talking();
         double t = line == null ? -1 : boss.talkTime(partial);
         boolean saying = line != null && t >= 0 && t <= line.length() + 0.1;
-
-        Look want = saying ? MOODS.getOrDefault(line.mood(), NEUTRAL) : silentLook(boss);
-        float k = 1F - (float) Math.exp(-dt * 0.45F);              // ~ a third of the way a tick
-        f.lidR += (want.lidR - f.lidR) * k;
-        f.lidL += (want.lidL - f.lidL) * k;
-        f.cornerR += (want.cornerR - f.cornerR) * k;
-        f.cornerL += (want.cornerL - f.cornerL) * k;
-        f.browR += (want.browR - f.browR) * k;
-        f.browL += (want.browL - f.browL) * k;
-        f.tilt += (want.tilt - f.tilt) * k;
-        f.open += (want.open - f.open) * k;
-        f.width += (want.width - f.width) * k;
-        f.lean += (want.lean - f.lean) * k;
-        f.sweat += (want.sweat - f.sweat) * k;
-        f.eyes += (want.eyes - f.eyes) * k;
-        f.aside += (want.aside - f.aside) * k * 0.5F;
-        f.down += (want.down - f.down) * k;
-
-        // ---- the mouth
-        float open = 0, width = 1, teeth = 0, tongue = 0, pitch = 0, accent = 0, loud = 0;
-        if (saying) {
-            Shape sh = SHAPES.getOrDefault(line.mouthAt(t), SHAPES.get('X'));
-            Shape was = SHAPES.getOrDefault(line.mouthBefore(t), SHAPES.get('X'));
-            float e = (float) Mth.clamp(line.mouthSince(t) / 0.06, 0, 1);
-            e = e * e * (3 - 2 * e);
-            loud = line.envAt(t);
-            open = Mth.lerp(e, was.open, sh.open) * (0.55F + 0.7F * loud) * f.open;
-            if (loud < 0.04F) open *= loud / 0.04F;
-            width = Mth.lerp(e, was.width, sh.width);
-            teeth = Mth.lerp(e, was.teeth, sh.teeth);
-            tongue = Mth.lerp(e, was.tongue, sh.tongue);
-            pitch = line.pitchAt(t);
-            accent = line.accentAt(t);
-        }
+        Look scored = FightFace.at(st.name(), boss.ticksInState() + partial);
+        Look want = scored != null ? scored : saying ? mood(line.mood()) : silentLook(boss);
         // phase three's serenade: he sings the song's opening (the record's own voice), on the song's mouth shapes
         double song = boss.serenadeTime(partial);
         com.groid.papon.boss.Song ps = Double.isNaN(song) ? null : com.groid.papon.boss.Song.get(com.groid.papon.boss.Song.PARA_SIEMPRE);
+        float[] sung = null;
         if (!saying && ps != null && song >= 0 && ps.voiceAt(song) > 0.02F) {
-            Shape sh = SHAPES.getOrDefault(ps.mouthAt(song), SHAPES.get('X'));
-            Shape was = SHAPES.getOrDefault(ps.mouthBefore(song), SHAPES.get('X'));
-            float e = (float) Mth.clamp(ps.mouthSince(song) / 0.07, 0, 1);
-            e = e * e * (3 - 2 * e);
-            loud = ps.voiceAt(song);
-            open = Mth.lerp(e, was.open, sh.open) * (0.6F + 0.8F * loud) * f.open;
-            if (loud < 0.05F) open *= loud / 0.05F;
-            width = Mth.lerp(e, was.width, sh.width);
-            teeth = Mth.lerp(e, was.teeth, sh.teeth);
-            tongue = Mth.lerp(e, was.tongue, sh.tongue);
-            pitch = ps.pitchAt(song);
-            accent = Math.max(0, loud - 0.6F);
+            sung = shape(ps.mouthAt(song), ps.mouthBefore(song), ps.mouthSince(song), ps.voiceAt(song));
+            sung[4] = ps.pitchAt(song);
+            sung[5] = Math.max(0, ps.voiceAt(song) - 0.6F);
         }
-        // the scream has no voice (the roars are it): his mouth gapes through it anyway, shaking
-        if (!saying && boss.getBossState() == BossState.P2_SCREAM) {
-            float st = boss.ticksInState() + partial;
-            if (st > 14 && st < 62) {
-                open = 2.6F * Math.min(1F, (st - 14) / 3F) * (st > 54 ? (62 - st) / 8F : 1F) * (0.92F + 0.08F * Mth.sin(st * 2.3F));
-                width = 1.15F;
-                teeth = 1;
-                tongue = 0.6F;
-            }
+        Vec3 at = new Vec3(Mth.lerp(partial, boss.xo, boss.getX()), Mth.lerp(partial, boss.yo, boss.getY()), Mth.lerp(partial, boss.zo, boss.getZ()));
+        // the apron: torn off in P2_TALK (its animation flings it), gone for good
+        boolean apron = !boss.isPhaseTwo() || st == BossState.P2_KNEEL || st == BossState.P2_TALK;
+        if (!apron) scale(anim.getBone("apron"), 0);
+        draw(anim, new Cue(boss.getId(), boss.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot), at.add(0, boss.getBbHeight() * 0.75, 0),
+                challenger(boss), band(boss), apron, sung, st == BossState.P2_SCREAM && boss.ticksInState() < 62));
+    }
+
+    /** At his window: Chef Papon before the fight, on the same rig (his model is every vendor's: set whole each frame). */
+    public static void vendor(AnimationProcessor<?> anim, TacoVendorEntity v, float partial) {
+        String sp = v.getSpeech(), voice = "speech.papon.boss2.";
+        VoiceLines.Line line = sp.startsWith(voice) ? VoiceLines.line(sp.substring(voice.length())) : null;
+        double t = (v.speechAge() + partial) / 20.0;
+        boolean saying = line != null && t <= line.length() + 0.1;
+        Look scored = v.isFriendly() ? null : FightFace.at("V_" + v.getVendorState().name(), v.ticksInState() + partial);
+        Look want = scored != null ? scored : saying ? mood(line.mood()) : FightFace.named(switch (v.getVendorState()) {
+            case INSPECTING -> "hears";
+            case FRAUD -> "furious";
+            default -> v.isFriendly() ? "gracious" : "neutral";
+        });
+        Vec3 at = new Vec3(Mth.lerp(partial, v.xo, v.getX()), Mth.lerp(partial, v.yo, v.getY()) + v.getBbHeight() * 0.75, Mth.lerp(partial, v.zo, v.getZ()));
+        draw(anim, new Cue(v.getId(), v.tickCount + partial, saying ? line : null, t, want, Mth.rotLerp(partial, v.yBodyRotO, v.yBodyRot), at, challenger(v), null, true, null, false));
+    }
+
+    @Nullable
+    private static Vec3 challenger(Entity of) {
+        Player p = of.level().getNearestPlayer(of, 64);
+        return p == null ? null : p.getEyePosition();
+    }
+
+    /** The band stand's middle: where the singer is. */
+    @Nullable
+    private static Vec3 band(PaponBossEntity boss) {
+        for (var e : boss.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, boss.getBoundingBox().inflate(70, 30, 70)))
+            if (e.getRole() == com.groid.papon.boss.BandRole.SINGER && !e.hired()) return e.getEyePosition();
+        return null;
+    }
+
+    /** {open px, width, teeth, tongue, pitch, accent, loud} of a sung or spoken moment. */
+    private static float[] shape(char now, char before, double since, float loud) {
+        Shape a = SHAPES.getOrDefault(before, SHAPES.get('X')), b = SHAPES.getOrDefault(now, SHAPES.get('X'));
+        float e = (float) Mth.clamp(since / 0.065, 0, 1);
+        e = e * e * (3 - 2 * e);
+        float open = Mth.lerp(e, a.open, b.open) * (0.6F + 0.95F * loud);
+        if (loud < 0.05F) open *= loud / 0.05F;
+        return new float[]{open, Mth.lerp(e, a.width, b.width), Mth.lerp(e, a.teeth, b.teeth), Mth.lerp(e, a.tongue, b.tongue), 0, 0, loud};
+    }
+
+    private static void draw(AnimationProcessor<?> anim, Cue q) {
+        Face f = FACES.computeIfAbsent(q.id, k -> new Face());
+        if (FACES.size() > 24) FACES.keySet().removeIf(id -> id != q.id);
+        double now = q.now;
+        float dt = Double.isNaN(f.last) ? 1F : (float) Mth.clamp(now - f.last, 0, 4);
+        f.last = now;
+        if (q.want != f.was) {
+            f.was = q.want;
+            f.minded = now;
         }
-        // never more than 2.6 px (past that the lower lip would sink behind his apron)
-        open = Math.min(open, 2.6F);
-        f.mouth += (open - f.mouth) * (open > f.mouth ? 1F : 1F - (float) Math.exp(-dt * 1.4F));
+        f.to(q.want, dt);
+
+        // ---- the mouth: the words over the look, both lips
+        boolean saying = q.line != null;
+        float[] m = saying ? shape(q.line.mouthAt(q.t), q.line.mouthBefore(q.t), q.line.mouthSince(q.t), q.line.envAt(q.t)) : q.song;
+        float pitch = saying ? q.line.pitchAt(q.t) : m != null ? m[4] : 0, accent = saying ? q.line.accentAt(q.t) : m != null ? m[5] : 0, loud = m == null ? 0 : m[6];
+        float rest = Math.max(0, f.get(C.REST)), width = f.get(C.WIDTH), teeth = f.get(C.TEETH), tongue = 0, open;
+        float quiver = f.get(C.QUIVER) * Mth.sin((float) now * 2.1F) + 0.4F * f.get(C.QUIVER) * Mth.sin((float) now * 3.7F);
+        if (m != null) {
+            // between words the lips meet; on them the look widens, bares and slants the shape
+            open = m[0] * f.get(C.OPEN) + Math.min(rest, 0.5F) * Math.min(1, loud * 3);
+            width = m[1] * (1 + (width - 1) * 0.8F);
+            teeth = Math.max(m[2], teeth * Math.min(1, open));
+            tongue = m[3];
+        } else open = rest + (rest > 0.6F ? 0.18F * Mth.sin((float) now * 0.42F) : 0) + 0.12F * quiver;         // his breath goes in and out of it
+        if (q.gape) open *= 0.93F + 0.07F * Mth.sin((float) now * 2.3F);
+        // past 2.6 px the lower lip would sink behind his apron: without it he can open right up
+        open = Mth.clamp(open, 0, q.apron ? 2.6F : 4.2F);
+        f.mouth += (open - f.mouth) * (open > f.mouth ? 1F - (float) Math.exp(-dt * 2.6F) : 1F - (float) Math.exp(-dt * 1.7F));
         open = f.mouth;
-        width *= f.width;
-        teeth *= Mth.clamp(open, 0, 1);
+        teeth *= Mth.clamp(open * 1.6F, 0, 1);
         tongue *= Mth.clamp(open - 0.5F, 0, 1);
+        float lift = Math.max(0, f.get(C.LIFT)) * (m != null ? 0.4F + 0.6F * Math.min(1, loud * 2) : 1), up = lift + open * 0.26F, gap = open + lift * 0.8F;
 
-        CoreGeoBone lip = anim.getBone("lip_low");
-        if (lip != null) lip.setPosY(-open);
-        CoreGeoBone in = anim.getBone("mouth_in");
-        if (in != null) in.setScaleY(Math.max(0.001F, open - 0.2F));
-        scale(anim.getBone("teeth"), teeth);
-        scale(anim.getBone("tongue"), tongue);
         CoreGeoBone mouth = anim.getBone("mouth");
-        if (mouth != null) mouth.setScaleX(width);
+        if (mouth != null) {
+            mouth.setPosY(up);
+            mouth.setPosZ(-Math.max(0, 1 - width) * 0.9F);          // an "oo" comes forward
+            mouth.setRotZ(f.get(C.CROOK) * Mth.DEG_TO_RAD);
+            mouth.setScaleX(Mth.clamp(width, 0.45F, 1.35F));
+        }
+        CoreGeoBone low = anim.getBone("lip_low");
+        if (low != null) {
+            low.setPosY(-gap);
+            low.setRotZ(quiver * 2.5F * Mth.DEG_TO_RAD);
+        }
+        CoreGeoBone in = anim.getBone("mouth_in");
+        if (in != null) in.setScaleY(Math.max(0.001F, gap - 0.1F));
+        CoreGeoBone tooth = anim.getBone("teeth");
+        scale(tooth, Math.min(1, teeth));
+        scale(anim.getBone("tongue"), tongue);
         // a smile lifts the corners off the line (and a little out); a scowl drops them, more as he opens up
-        corner(anim.getBone("mouth_corner_r"), f.cornerR, open, -1);
-        corner(anim.getBone("mouth_corner_l"), f.cornerL, open, 1);
+        corner(anim.getBone("mouth_corner_r"), f.get(C.CORNER_R) + 0.25F * quiver, gap, -1);
+        corner(anim.getBone("mouth_corner_l"), f.get(C.CORNER_L) - 0.25F * quiver, gap, 1);
 
-        // ---- the eyes: the mood's lids, a blink now and then (a wink in the aura farm)
-        float blink = blink(boss, now);
-        float wink = wink(boss, partial);
-        lid(anim.getBone("lid_r"), Math.max(f.lidR, blink));
-        lid(anim.getBone("lid_l"), Math.max(f.lidL, Math.max(blink, wink)));
+        // ---- the eyes: the look's lids, a blink now and then and on every change of mind, a nerve jumping under the right one
+        float blink = Math.max(blink(q.id, now), minded((float) (now - f.minded))), nerve = f.get(C.TWITCH) * twitch(q.id, now);
+        lid(anim.getBone("lid_r"), Math.max(f.get(C.LID_R) + nerve * 0.55F, blink));
+        lid(anim.getBone("lid_l"), Math.max(f.get(C.LID_L), blink));
+        eyes(anim, f, q, saying, accent);
 
-        // ---- where he looks: at you (the camera), with a glance aside for a sly look, a dart away now and then
-        eyes(anim, f, boss, partial, saying, accent);
+        // ---- the brows: the look, up on the high notes, a pop on the stressed syllables
+        float jump = Mth.clamp(pitch / 6F, -0.3F, 1F) * Math.min(1F, loud * 2) * 0.8F + accent * 0.6F;
+        brow(f, anim.getBone("brow_r"), f.get(C.BROW_R) + jump + nerve * 0.4F, f.get(C.TILT));
+        brow(f, anim.getBone("brow_l"), f.get(C.BROW_L) + jump * 0.85F, -f.get(C.TILT));
 
-        // ---- the brows: the mood, up on the high notes, a pop on the stressed syllables
-        float lift = (Mth.clamp(pitch / 6F, -0.3F, 1F) * Math.min(1F, loud * 2) + accent * 0.5F);
-        brow(f, anim.getBone("brow_r"), f.browR + lift, f.tilt);
-        brow(f, anim.getBone("brow_l"), f.browL + lift, -f.tilt);
-
-        // ---- the head (his whole body): leaning into the line, a nod on each stress, tilted by the mood
+        // ---- the head (his whole body): leaning into the line, a nod on each stress, tilted by the look
         CoreGeoBone body = anim.getBone("body");
-        float nod = accent * 4F + (saying ? loud * 1.5F : 0);
-        add(f, body, Ch.ROT_X, -nod * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
-        add(f, body, Ch.ROT_Z, f.lean * Mth.DEG_TO_RAD);
-        if (f.sweat > 0.5F) scale(anim.getBone("sweat"), 1);
-        // the apron: torn off in P2_TALK (its animation flings it), gone for the rest of phase two
-        BossState st = boss.getBossState();
-        if (boss.isPhaseTwo() && st != BossState.P2_KNEEL && st != BossState.P2_TALK) scale(anim.getBone("apron"), 0);
+        add(f, body, Ch.ROT_X, -(accent * 4.5F + loud * 1.8F) * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
+        add(f, body, Ch.ROT_Z, (f.get(C.LEAN) + (m != null ? 1.4F * Mth.sin((float) now * 0.16F) : 0) + 0.5F * quiver) * Mth.DEG_TO_RAD);
+        if (f.get(C.SWEAT) > 0.5F) scale(anim.getBone("sweat"), 1);
+        CoreGeoBone tears = anim.getBone("tears");
+        if (tears != null && f.get(C.TEARS) > 0.05F) {
+            float k = Mth.clamp(f.get(C.TEARS), 0, 1);
+            tears.setScaleX(1);
+            tears.setScaleY(k);
+            tears.setScaleZ(1);
+        }
     }
 
     /**
-     * The eyes move about in their sockets (1 px either way, 0.6 up or down): onto whoever is looking at him
-     * (the camera, so in a cutscene he plays to it), plus the mood's glance aside (a side-eye, alternating
-     * sides) or down, and every 2-4 s a quick dart somewhere else and back. Wide or narrowed by the mood,
-     * wider for a moment on a stressed word.
+     * The eyes move about in their sockets (1 px either way, 0.6 up or down): onto what the look is about (whoever he is fighting, the band,
+     * the lens he plays to, the sky, his hands), and every 2-4 s a quick dart somewhere else and back. Wide or narrowed by the look, wider for
+     * a moment on a stressed word.
      */
-    private static void eyes(AnimationProcessor<PaponBossEntity> anim, Face f, PaponBossEntity boss, float partial, boolean saying,
-                             float accent) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-        float yaw = Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot) * Mth.DEG_TO_RAD;
-        double dx = cam.x - Mth.lerp(partial, boss.xo, boss.getX()), dz = cam.z - Mth.lerp(partial, boss.zo, boss.getZ());
-        double dy = cam.y - (Mth.lerp(partial, boss.yo, boss.getY()) + boss.getBbHeight() * 0.75);
-        double fwd = -dx * Mth.sin(yaw) + dz * Mth.cos(yaw);
-        double left = dx * Mth.cos(yaw) + dz * Mth.sin(yaw);          // toward his left (the model's +x)
+    private static void eyes(AnimationProcessor<?> anim, Face f, Cue q, boolean saying, float accent) {
+        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 at = switch (q.want.gaze) {
+            case YOU -> q.you == null ? cam : q.you;
+            case BAND -> q.band == null ? cam : q.band;
+            default -> cam;
+        };
+        float yaw = q.yaw * Mth.DEG_TO_RAD;
+        double dx = at.x - q.eyes.x, dy = at.y - q.eyes.y, dz = at.z - q.eyes.z;
+        double fwd = -dx * Mth.sin(yaw) + dz * Mth.cos(yaw), left = dx * Mth.cos(yaw) + dz * Mth.sin(yaw);          // toward his left (the model's +x)
         float tx = (float) Mth.clamp(Math.atan2(left, Math.max(0.3, fwd)) / 0.9, -1, 1) * EYE_SIDE;
         float ty = (float) Mth.clamp(Math.atan2(dy, Math.max(0.5, Math.hypot(fwd, left))) / 0.8, -0.6, 0.6);
-        if (fwd < 0) tx = 0;                                           // behind him: eyes front
-        int now = boss.tickCount;
-        if (now >= f.nextDart) {
-            f.dartUntil = now + 5 + Math.floorMod(now * 7 + boss.getId(), 9);
-            f.dartX = ((now * 13 + boss.getId()) % 3 - 1) * 1.0F;
-            f.dartY = ((now * 5) % 3 - 1) * 0.4F;
-            f.nextDart = now + (saying ? 70 : 40) + Math.floorMod(now * 31 + boss.getId() * 17, 50);
-            if (f.aside > 0.2F && Math.floorMod(now, 2) == 0) f.asideSign = -f.asideSign;
+        if (fwd < 0) tx = q.want.gaze == FightFace.Gaze.BAND ? Math.signum((float) left) : 0;                       // behind him: out of the corner of his eye, or front
+        switch (q.want.gaze) {
+            case UP -> { tx *= 0.3F; ty = 1; }
+            case DOWN -> { tx *= 0.4F; ty = -1; }
+            case AWAY -> { tx = 0; ty = 0.1F; }
+            default -> {}
         }
-        float wantX = tx + f.aside * f.asideSign, wantY = ty * 0.6F - f.down;
+        int now = (int) q.now;
+        if (now >= f.nextDart) {
+            f.dartUntil = now + 4 + Math.floorMod(now * 7 + q.id, 7);
+            f.dartX = ((now * 13 + q.id) % 3 - 1) * 1.0F;
+            f.dartY = ((now * 5) % 3 - 1) * 0.4F;
+            f.nextDart = now + (saying ? 70 : 44) + Math.floorMod(now * 31 + q.id * 17, 50);
+            if (f.get(C.ASIDE) > 0.2F) {
+                f.asideSign = -f.asideSign;                  // shifty: one side, then the other
+                f.nextDart = now + 9 + Math.floorMod(now * 31, 9);
+                f.dartUntil = 0;
+            }
+        }
+        float wantX = tx + f.get(C.ASIDE) * f.asideSign, wantY = ty * 0.6F;
         if (now < f.dartUntil) {
             wantX = f.dartX;
             wantY = f.dartY;
@@ -282,13 +327,13 @@ public final class BossFace {
         float k = now < f.dartUntil || Math.abs(wantX - f.eyeX) > 0.6F ? 0.7F : 0.25F;   // a saccade snaps, pursuit glides
         f.eyeX += (Mth.clamp(wantX, -1, 1) - f.eyeX) * k;
         f.eyeY += (Mth.clamp(wantY, -0.6F, 0.6F) - f.eyeY) * k;
-        float open = f.eyes * (1 + 0.25F * accent);
+        float open = f.get(C.EYES) * (1 + 0.25F * accent);
         for (String n : new String[]{"eye_r", "eye_l"}) {
             CoreGeoBone e = anim.getBone(n);
             if (e == null) continue;
             e.setPosX(f.eyeX);
             e.setPosY(f.eyeY);
-            e.setScaleY(Mth.clamp(open, 0.4F, 2.2F));
+            e.setScaleY(Mth.clamp(open, 0.4F, 2.3F));
             e.setScaleX(open > 1.4F ? 1.12F : 1F);
         }
     }
@@ -296,58 +341,28 @@ public final class BossFace {
     /** +1 if a bone moved +x lands on his left (the model's +x as authored), set from the calibration shots. */
     private static final float EYE_SIDE = 1F;
 
-    /** The look he wears when he is not talking. */
+    /** The look he wears in the fight when he is not talking. */
     private static Look silentLook(PaponBossEntity boss) {
         BossState s = boss.getBossState();
-        int t = boss.ticksInState();
-        if (s == BossState.DEATH) return MOODS.get("sad");
-        if (s == BossState.EXIT_STUMBLE || s == BossState.STAGGER) return MOODS.get("drunk");
-        if (!boss.isPhaseTwo()) return NEUTRAL;
-        return switch (s) {
-            case P2_KNEEL -> MOODS.get("pained");
-            case P2_TALK -> t < VoiceLines.beat("talk.enough", 20) ? MOODS.get("pained") : MOODS.get("smug");
-            case P2_SEASON -> t >= 20 && t < 70 ? MOODS.get("bliss") : MOODS.get("warm");
-            case P2_SCREAM -> MOODS.get("shout");
-            case P2_ARRIVE, P2_RESUME -> MOODS.get("sly");
-            case P2_NOTICE -> t < VoiceLines.beat("notice.fume", 40) ? MOODS.get("surprised") : MOODS.get("angry");
-            case P2_MARCH, P2_WAKE, P2_KICK -> MOODS.get("angry");
-            case P2_WAIT -> MOODS.get("sly");
-            case P2_COUNT, P2_SHOWTIME -> MOODS.get("bliss");
-            case P2_APOLOGY -> t >= VoiceLines.beat("apology.aura", 110) ? MOODS.get("smoulder") : MOODS.get("warm");
-            case IDLE -> MOODS.get(boss.isPhaseThree() ? "cold" : "sly");
-            case P3_KNOCKBACK -> MOODS.get("pained");
-            case P3_GLARE -> t < 30 ? MOODS.get("pained") : MOODS.get("contempt");
-            case P3_STALK, P3_SNATCH -> MOODS.get("cold");
-            case P3_RETURN -> MOODS.get("smoulder");
-            case P3_BLACKOUT -> MOODS.get("bliss");
-            case P3_SERENADE -> MOODS.get("croon");
-            case P3_VERDICT -> MOODS.get("smug");
-            case P3_TOSS -> MOODS.get("sly");
-            case P3_DANCE, P3_GO -> MOODS.get("cold");
-            case P3_FELT -> t >= VoiceLines.beat("felt.smile", 100) - 6 ? MOODS.get("evil") : MOODS.get("smoulder");
-            case P3_TO_CAR -> MOODS.get("cold");
-            case P3_CRUSH -> t >= VoiceLines.beat("crush.down", 110) ? MOODS.get("evil") : MOODS.get("angry");
-            default -> MOODS.get("angry");                // fighting
-        };
+        return FightFace.named(s == BossState.DEATH ? "shame" : s == BossState.EXIT_STUMBLE || s == BossState.STAGGER ? "woozy" : s == BossState.WINDED ? "winded"
+                : !boss.isPhaseTwo() ? s == BossState.IDLE ? "neutral" : "defiant" : s == BossState.IDLE ? boss.muertosFight() ? "intense" : boss.isPhaseThree() ? "cold" : "sly" : "boil");
     }
 
     /** 0..1: a blink every 3-5 s (a quick close, a slower open). */
-    private static float blink(PaponBossEntity boss, double now) {
-        int period = 64 + Math.floorMod(boss.getId() * 37, 40);
-        double ph = (now + Math.floorMod(boss.getId() * 13, period)) % period;
-        if (ph < 1.5) return (float) (ph / 1.5);
-        if (ph < 4.5) return (float) (1 - (ph - 1.5) / 3.0);
-        return 0;
+    private static float blink(int id, double now) {
+        int period = 64 + Math.floorMod(id * 37, 40);
+        return closing((now + Math.floorMod(id * 13, period)) % period);
     }
 
-    /** The wink over his shoulder in the aura farm (P2_APOLOGY, beat apology.wink): his left eye. */
-    private static float wink(PaponBossEntity boss, float partial) {
-        if (boss.getBossState() != BossState.P2_APOLOGY) return 0;
-        int at = VoiceLines.beat("apology.wink", 144);
-        float t = boss.ticksInState() + partial;
-        if (t < at || t > at + 16) return 0;
-        float u = (t - at) / 16F;
-        return u < 0.25F ? u / 0.25F : u < 0.7F ? 1 : 1 - (u - 0.7F) / 0.3F;
+    /** ...and as his mind changes. */
+    private static float minded(float since) { return since < 0 ? 0 : closing(since); }
+
+    private static float closing(double ph) { return ph < 1.5 ? (float) (ph / 1.5) : ph < 4.5 ? (float) (1 - (ph - 1.5) / 3.0) : 0; }
+
+    /** 0..1: a nerve that jumps two or three times, then leaves him alone a while. */
+    private static float twitch(int id, double now) {
+        double ph = (now + id * 7) % 31;
+        return ph > 9 ? 0 : (float) Math.max(0, Math.sin(ph * 2.1));
     }
 
     private static void lid(CoreGeoBone b, float amount) {

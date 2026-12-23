@@ -242,6 +242,7 @@ def vendor():
 
     apron(m)
     bald_parts(m)
+    face_rig(m)              # (2026-12-22) his mouth, eyes and lids: he is voiced here too (client/BossFace.vendor)
 
     # right hand: pencil, magnifying glass, the served taco
     pencil = m.box([-10.5, 1, -6], [1, 1, 5], (240, 196, 60),

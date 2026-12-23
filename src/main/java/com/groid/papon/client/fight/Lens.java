@@ -52,7 +52,10 @@ public final class Lens {
      * {@code x, y}: where they sit in it, -1..1 (a third is 0.33).
      */
     public record View(float tall, float angle, float tilt, float x, float y, float fov, float roll) {
-        public static View of(double tall, double angle, double tilt) { return new View((float) tall, (float) angle, (float) tilt, 0F, 0.1F, 38F, 0F); }
+        /** On a third, with the room on the side they look into, the eyes in the upper half (a wider picture carries them higher). */
+        public static View of(double tall, double angle, double tilt) {
+            return new View((float) tall, (float) angle, (float) tilt, (float) (-0.3 * Mth.clamp(angle / 14, -1, 1)), (float) (0.2 + 0.1 * Mth.clamp(tall - 1.2, 0, 1)), 38F, 0F);
+        }
         public View at(double x, double y) { return new View(tall, angle, tilt, (float) x, (float) y, fov, roll); }
         public View fov(double f) { return new View(tall, angle, tilt, x, y, (float) f, roll); }
         public View roll(double d) { return new View(tall, angle, tilt, x, y, fov, (float) d); }
@@ -66,7 +69,10 @@ public final class Lens {
 
     /** {@code v} on {@code w} as they are at {@code s}. */
     public static Shot frame(Stage s, Who w, View v) {
-        return Frame.on(w.point.apply(s), w.yaw.apply(s)).height(v.tall * w.h.apply(s) * ROOM).angle(v.angle).tilt(v.tilt).place(v.x, v.y).fov(v.fov).roll(v.roll).shot();
+        Shot f = Frame.on(w.point.apply(s), w.yaw.apply(s)).height(v.tall * w.h.apply(s) * ROOM).angle(v.angle).tilt(v.tilt).place(v.x, v.y).fov(v.fov).roll(v.roll).shot();
+        // a camera on the floor stays on it: never under the sand
+        double floor = s.floor() + 0.4;
+        return f.eye().y >= floor ? f : new Shot(new Vec3(f.eye().x, floor, f.eye().z), f.lookAt(), f.fov(), f.roll(), f.cut(), f.free(), f.exact());
     }
 
     /** On a tripod where {@code v} puts it as they are at {@code at}; the aim follows them. */

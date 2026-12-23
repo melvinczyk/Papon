@@ -621,5 +621,10 @@
   "voice.cast.helvar_soulpay": {"sounds": [{"name": "papon:voice/cast/helvar_soulpay"}]},
   "voice.boss2.finale_fit": {"sounds": [{"name": "papon:voice/boss2/finale_fit"}]},
   "voice.boss2.finale_closeit": {"sounds": [{"name": "papon:voice/boss2/finale_closeit"}]},
-  "voice.boss2.finale_autograph": {"sounds": [{"name": "papon:voice/boss2/finale_autograph"}]}
+  "voice.boss2.finale_autograph": {"sounds": [{"name": "papon:voice/boss2/finale_autograph"}]},
+  "voice.boss2.apron": {"sounds": [{"name": "papon:voice/boss2/apron"}]},
+  "voice.boss2.resting": {"sounds": [{"name": "papon:voice/boss2/resting"}]},
+  "voice.boss2.breakfast": {"sounds": [{"name": "papon:voice/boss2/breakfast"}]},
+  "voice.boss2.hair": {"sounds": [{"name": "papon:voice/boss2/hair"}]},
+  "voice.boss2.p4_truck": {"sounds": [{"name": "papon:voice/boss2/p4_truck"}]}
 }

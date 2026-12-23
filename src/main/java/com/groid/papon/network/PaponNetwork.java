@@ -21,6 +21,7 @@ import java.util.function.Supplier;
  * The few things entity data cannot carry:
  *   Shake  server -> client  a camera shake at a point (slams, roars, van crashes), Cataclysm style:
  *                            strength falls off with distance from the point
+ *   Card   server -> client  a title card (client/fight/TitleCard)
  *   Horn   client -> server  the driver of a van pressed the horn (jump key)
  *   Solo   client -> server  the band's score has gone into a guitar solo (the boss stops to listen), or another
  *                            moment worth a cut to the band (the trumpets coming in, the violins' run...)
@@ -40,6 +41,10 @@ public final class PaponNetwork {
     private PaponNetwork() {}
 
     public static void register() {
+        CHANNEL.registerMessage(13, Card.class, (m, b) -> {
+            b.writeUtf(m.key());
+            b.writeVarInt(m.ticks());
+        }, b -> new Card(b.readUtf(), b.readVarInt()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(0, Shake.class, Shake::encode, Shake::decode, Shake::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, Horn.class, (m, b) -> {}, b -> new Horn(), Horn::handle,
@@ -252,6 +257,18 @@ public final class PaponNetwork {
         Shake msg = new Shake(at.x, at.y, at.z, radius, magnitude, ticks);
         double reach = radius * 2;
         for (ServerPlayer p : level.players()) { if (p.distanceToSqr(at) < reach * reach) CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg); }
+    }
+
+    /** A name slammed on over the picture (client/fight/TitleCard): {@code key} and {@code key.subtitle}, for everyone within {@code reach}. */
+    public static void card(ServerLevel level, Vec3 at, double reach, String key, int ticks) {
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < reach * reach) CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Card(key, ticks));
+    }
+
+    public record Card(String key, int ticks) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.fight.TitleCard.show(key, ticks)));
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** A shake for one player only (centred on them): a hit that lands on them, not a quake. */

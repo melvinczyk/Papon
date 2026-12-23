@@ -279,6 +279,7 @@ public final class ClientEvents {
         int h = event.getWindow().getGuiScaledHeight();
         float pt = event.getPartialTick();
         if (!Cinematic.isActive()) PotatoSplat.render(g, w, h, pt);
+        com.groid.papon.client.fight.TitleCard.render(g, w, h);
         GiantGrabHud.render(g, w, h, pt);
         GiantTells.render(g, w, h, pt);
         float v = Cinematic.vignette(pt);

@@ -18,9 +18,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -1568,6 +1565,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Fx.chunks(level, at, 8, 0.18F, 0xD8EEE6, 0.35);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.5F, 0.9F);
         }
+        if (t == 102) say("breakfast", 30);
         if (t >= BossState.CHUG.duration) setBossState(BossState.ROAR);
     }
 
@@ -1575,15 +1573,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int t = stateTicks;
         if (t == 1) {
             bossEvent.setVisible(true);
-            Component title = Component.translatable("title.papon.boss").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-            Component sub = Component.translatable("title.papon.boss.subtitle").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC);
-            for (ServerPlayer p : level.players()) {
-                if (p.distanceToSqr(this) < 64 * 64) {
-                    p.connection.send(new ClientboundSetTitlesAnimationPacket(6, 50, 20));
-                    p.connection.send(new ClientboundSetTitleTextPacket(title));
-                    p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
-                }
-            }
+            PaponNetwork.card(level, position(), 64, "title.papon.boss", 62);
         }
         if (t == 6) {
             say("intro", 60);
@@ -3654,6 +3644,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void tickTalk(ServerLevel level) {
         int t = stateTicks;
         if (t == beat("talk.bleed", -1)) sayPlain("bleed", 70);
+        if (t == beat("talk.apron", -1)) sayPlain("apron", 40);
         if (t == beat("talk.enough", 4)) sayPlain("enough", 70);
         if (t >= beat("talk.end", BossState.P2_TALK.duration)) setBossState(BossState.P2_SEASON);
     }
@@ -4110,15 +4101,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     private void title(ServerLevel level, String key, int stay) {
-        Component title = Component.translatable(key).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-        Component sub = Component.translatable(key + ".subtitle").withStyle(ChatFormatting.YELLOW, ChatFormatting.ITALIC);
-        for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(this) < 120 * 120) {
-                p.connection.send(new ClientboundSetTitlesAnimationPacket(10, stay, 20));
-                p.connection.send(new ClientboundSetTitleTextPacket(title));
-                p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
-            }
-        }
+        PaponNetwork.card(level, position(), 120, key, stay + 20);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
     }
 
@@ -4126,8 +4109,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void tickNotice(ServerLevel level) {
         int t = stateTicks;
         int fume = beat("notice.fume", 48);
-        if (t >= 18 && t < fume - 18) turnToward(standFront().add(0, 0, -6), 10F);
-        if (t >= fume - 18 && t < fume - 6 && getTarget() != null) turnToward(getTarget().position(), 14F);
+        // (2026-12-22) he has to say something to his public: round to you with a terrible smile, "They are, ah... meditating."
+        int resting = beat("notice.resting", 60);
+        if (t >= 18 && t < resting - 14) turnToward(standFront().add(0, 0, -6), 10F);
+        if (t >= resting - 14 && t < resting && getTarget() != null) turnToward(getTarget().position(), 14F);
+        if (t == resting) say("resting", 60);
         if (t == beat("notice.maestro", 34)) say("maestro", 30);
         if (t == fume) {
             Fx.smoke(level, position().add(0, getBbHeight() + 0.3, 0), 3, 0.3, 0.8F, 0xEDEDED);
@@ -5011,6 +4997,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             crowdReact(level, CrowdMood.SWOON, 60);
             for (MariachiEntity m : band(level)) m.awe();
         }
+        if (t == beat("ascend.god", 162) + VoiceLines.ticks("p3_god", 60) * 3 / 4) title(level, "title.papon.god", 34);
         if (t == beat("ascend.god", 162)) {
             // risen, and done playing: "No more games, amigo. Behold... the POTATO GOD."
             sayPlain("p3_god", 80);
@@ -5045,6 +5032,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_NEARBY_CLOSER, SoundSource.HOSTILE, 1.2F, 0.8F);
             crowdReact(level, CrowdMood.GASP, 20);
         }
+        if (t == beat("power.hair", -1)) sayPlain("hair", 70);
         if (t >= beat("power.end", BossState.P3_POWER.duration)) setBossState(BossState.P3_SERENADE);
     }
 
@@ -9641,14 +9629,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     private void tickP4Prophecy(ServerLevel level) {
         int t = stateTicks;
-        int years = beat("p4.years", 10), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
+        int years = beat("p4.years", 10), truck = beat("p4.truck", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
         // (2026-10-06, the user: "the band is animated singing while papon monologues... they should be listening intently") the
         // shock wears off as his story starts and they listen: still, leaning in, mouths shut, eyes on him, each in his own time
         // (the hype is for after he has risen: tickP4HalfBaked on)
         if (t == 20) for (MariachiEntity m : band(level)) m.listen(random.nextInt(50));
         if (t > 20 && t % 25 == 0) bandWatch(level);
         Vec3 c = onSand(p4Center());
-        if (t < look && horizontalDist(c) > 3) {
+        if (t < truck - 6 && horizontalDist(c) > 3) {
             getNavigation().stop();
             getMoveControl().setWantedPosition(c.x, c.y, c.z, 0.26);
         } else {
@@ -9659,6 +9647,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t >= look && t < carved - 10) turnToward(throneSpot(), 3F);
         else if (t >= carved - 10 && target != null) turnToward(target.position(), 3F);
         if (t == years) sayPlain("p4_years", 100);
+        if (t == truck) sayPlain("p4_truck", 110);
         if (t == beat("p4.throne", 133)) sayPlain("p4_throne", 100);
         if (t == carved) sayPlain("p4_carved", 100);
         if (t == beat("p4.warrior", 368)) sayPlain("p4_warrior", 170);

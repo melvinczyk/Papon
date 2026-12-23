@@ -160,14 +160,16 @@ class FightSim implements SimScene {
     private static final Map<String, Object[][]> SAID = new LinkedHashMap<>();
 
     static {
-        SAID.put("V_EXPOSED", new Object[][]{{36, "vendor_exposed"}});
+        SAID.put("V_EXPOSED", new Object[][]{{42, "vendor_exposed"}});
         SAID.put("V_UNMASK", new Object[][]{{18, "vendor_unmask"}});
         SAID.put("V_REALIZE", new Object[][]{{40, "vendor_realize"}});
         SAID.put("V_RAGE", new Object[][]{{34, "vendor_rage"}});
-        SAID.put("P2_TALK", new Object[][]{{"talk.bleed", "bleed"}, {"talk.enough", "enough"}});
+        SAID.put("CHUG", new Object[][]{{6, "salud"}, {102, "breakfast"}});
+        SAID.put("ROAR", new Object[][]{{6, "intro"}});
+        SAID.put("P2_TALK", new Object[][]{{"talk.bleed", "bleed"}, {"talk.apron", "apron"}, {"talk.enough", "enough"}});
         SAID.put("P2_SEASON", new Object[][]{{"season.salt", "salt"}, {"season.golden", "golden"}});
         SAID.put("P2_ARRIVE", new Object[][]{{"arrive.welcome", "welcome"}, {"arrive.listos", "listos"}, {"arrive.musica", "musica"}});
-        SAID.put("P2_NOTICE", new Object[][]{{"notice.maestro", "maestro"}});
+        SAID.put("P2_NOTICE", new Object[][]{{"notice.maestro", "maestro"}, {"notice.resting", "resting"}});
         SAID.put("P2_WAKE", new Object[][]{{"wake.line", "despierten"}});
         SAID.put("P2_WAIT", new Object[][]{{"wait.momentito", "momentito"}, {"wait.ay", "ay"}});
         SAID.put("P2_KICK", new Object[][]{{"kick.gordo", "gordo"}});
@@ -178,7 +180,7 @@ class FightSim implements SimScene {
         SAID.put("P3_GLARE", new Object[][]{{"glare.noise", "p3_noise"}, {"glare.notstyle", "notstyle"}, {"glare.realplay", "realplay"}});
         SAID.put("P3_SNATCH", new Object[][]{{"snatch.gimme", "gimme"}});
         SAID.put("P3_ASCEND", new Object[][]{{"ascend.groan1", "groan1"}, {"ascend.groan2", "groan2"}, {"ascend.roar", "ascend"}, {"ascend.god", "p3_god"}});
-        SAID.put("P3_POWER", new Object[][]{{"power.line", "p3_power"}});
+        SAID.put("P3_POWER", new Object[][]{{"power.line", "p3_power"}, {"power.hair", "hair"}});
         SAID.put("P3_VERDICT", new Object[][]{{"verdict.line", "mystyle"}});
         SAID.put("P3_FELT", new Object[][]{{"felt.line", "felt"}});
         SAID.put("P3_CRUSH", new Object[][]{{"crush.upgrade", "upgrade"}, {"crush.out", "p3_out"}});
@@ -188,7 +190,7 @@ class FightSim implements SimScene {
         SAID.put("P4_FALL", new Object[][]{{"p4.scar", "p4_scar"}});
         SAID.put("P4_RISEUP", new Object[][]{{"p4.howgot", "p4_howgot"}});
         SAID.put("P4_IGNIS", new Object[][]{{"p4.ignis", "p4_ignis"}, {"p4.met", "p4_met"}});
-        SAID.put("P4_PROPHECY", new Object[][]{{"p4.years", "p4_years"}, {"p4.throne", "p4_throne"}, {"p4.carved", "p4_carved"}, {"p4.warrior", "p4_warrior"}});
+        SAID.put("P4_PROPHECY", new Object[][]{{"p4.years", "p4_years"}, {"p4.truck", "p4_truck"}, {"p4.throne", "p4_throne"}, {"p4.carved", "p4_carved"}, {"p4.warrior", "p4_warrior"}});
         SAID.put("P4_THRONE", new Object[][]{{"p4.moctezuma", "p4_moctezuma"}, {"p4.gates", "p4_gates"}, {"p4.mistake", "p4_mistake"}, {"p4.prophecy", "p4_prophecy"}, {"p4.lunaknows", "p4_lunaknows"}});
         SAID.put("P4_BRETHREN", new Object[][]{{"p4.brethren", "p4_brethren"}, {"p4.grant", "p4_grant"}});
         SAID.put("P4_SOULS", new Object[][]{{"p4.feel", "p4_feel"}});
@@ -290,7 +292,7 @@ class FightSim implements SimScene {
             hl = poser.bone(him, 1.5F, "hand_l");
         }
         Vec3 you = new Vec3(0, 0, in ? 3 : 11);
-        return new Stage(k, t, him, face, hr, hl, him.up(0.4), List.of(), in ? 0 : 180, you, 180, at, 20, 20, at.add(0, 60, 0), face, null, null, null, null, null, null, List.of(), "");
+        return new Stage(k, t, him, face, hr, hl, him.up(0.4), List.of(), in ? 0 : 180, you, 180, Vec3.ZERO, 20, 20, new Vec3(0, 60, 0), new Vec3(0, 40, 40), null, null, null, null, null, null, List.of(), "");
     }
 
     private static String clip(BossState s, float t) {

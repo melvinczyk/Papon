@@ -27,9 +27,9 @@ public enum VendorState {
     INSPECTING(150),
     FRAUD(60),
     FURIOUS(0),
-    EXPOSED(60),
-    UNMASK(100),
-    REALIZE(60),
+    EXPOSED(92),
+    UNMASK(106),
+    REALIZE(92),
     RAGE(70),
     /** Reformed: a big wave and a welcome for the one who beat him. */
     GREETING(50);

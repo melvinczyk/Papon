@@ -41,6 +41,9 @@ public record Stage(String key, float t, Body him, Vec3 face, Vec3 handR, Vec3 h
         return l.isEmpty() ? s : s.scale(1.0 / l.size());
     }
 
+    /** The ground they are on: the arena's sand, else whatever the lower of the two stands on. */
+    public double floor() { return extra.equals("arena") || !band.isEmpty() ? centre.y : Math.min(him.pos.y, you.y); }
+
     public Vec3 stageForward() { return Vec3.directionFromRotation(0, stageYaw); }
 
     public Stage lerp(Stage o, float k) {

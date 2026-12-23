@@ -377,6 +377,8 @@
   "menu.papon.tacos.free": "¡GRATIS!",
   "menu.papon.tacos.footer": "No coupons accepted. Especially not fake ones.",
   "bossbar.papon.chef.phase3": "Chef Papon, Para Siempre",
+  "title.papon.god": "PAPON",
+  "title.papon.god.subtitle": "The Ascended Potato God",
   "title.papon.para_siempre": "PARA SIEMPRE",
   "title.papon.para_siempre.subtitle": "El Último Baile",
   "item.papon.fx_guitar": "Requinto",
@@ -1121,5 +1123,10 @@
   "speech.papon.cast.helvar_soulpay": "Do you take soul pay?",
   "speech.papon.boss2.finale_fit": "HIM?! He doesn't even FIT!",
   "speech.papon.boss2.finale_closeit": "Wait, wait. Close it. ...I'm making an ENTRANCE.",
-  "speech.papon.boss2.finale_autograph": "Yes, yes, I love you TOO! ...Autographs AFTER the show."
+  "speech.papon.boss2.finale_autograph": "Yes, yes, I love you TOO! ...Autographs AFTER the show.",
+  "speech.papon.boss2.apron": "And on my good apron, too.",
+  "speech.papon.boss2.resting": "Heh. They are, ah... meditating.",
+  "speech.papon.boss2.breakfast": "Ahh... breakfast.",
+  "speech.papon.boss2.hair": "I wrote this one... when I still had hair.",
+  "speech.papon.boss2.p4_truck": "Ten thousand years is a long time, with nobody to cook for. So... I bought a truck."
 }

@@ -91,8 +91,8 @@ package com.groid.papon.boss;
  */
 public enum BossState {
     LEAP_OUT(30),
-    CHUG(100),
-    ROAR(40),
+    CHUG(148),
+    ROAR(66),
     IDLE(0),
     SWIPE(28),
     SLAM(50),

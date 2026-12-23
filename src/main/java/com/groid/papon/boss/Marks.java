@@ -127,17 +127,17 @@ public final class Marks {
         if (tracks != null) return tracks;
         Map<BossState, Track> m = new EnumMap<>(BossState.class);
         // ---- phase two: down out of the sky facing you; to each side of the bowl; round to the band
-        int musica = beat("arrive.musica", 74), fume = beat("notice.fume", 48), you = 0;
+        int musica = beat("arrive.musica", 74), resting = beat("notice.resting", 48), you = 0;
         m.put(BossState.P2_ARRIVE, new Track(0, 12, 0, you).slide(0, 36, 0, 0, 0).face(62, 84, -62).face(beat("arrive.listos", 100) - 2, beat("arrive.listos", 100) + 24, 58)
                 .face(musica - 6, musica + 12, 180));
-        m.put(BossState.P2_NOTICE, still(0, 0, 180).face(fume - 18, fume - 6, you));
+        m.put(BossState.P2_NOTICE, still(0, 0, 180).face(resting - 14, resting, you));
         m.put(BossState.P2_MARCH, still(0, 0, you).walk(0, 46, 0, NEAR_BAND).lasts(46));
         m.put(BossState.P2_WAKE, still(0, NEAR_BAND, 180));
         // up and down in front of them; a finger up to you; then the guitarron's chair
         int ay = beat("wait.ay", 40);
         double gx = 5.8, gz = -14.55;
         m.put(BossState.P2_WAIT, still(0, NEAR_BAND, 180).walk(2, 16, 3.2, -11.4).face(16, 26, you).walk(46, 70, -3.2, -11.4).face(70, 80, 180)
-                .walk(ay + 8, ay + 44, gx, gz).face(ay + 38, ay + 46, toward(gx, gz, 6.8, -17.7)).lasts(ay + 46));
+                .walk(ay + 20, ay + 54, gx, gz).face(ay + 48, ay + 56, toward(gx, gz, 6.8, -17.7)).lasts(ay + 56));
         m.put(BossState.P2_KICK, still(gx, gz, toward(gx, gz, 6.8, -17.7)));
         waitOn = still(gx, gz, toward(gx, gz, 6.8, -17.7)).walk(2, PACE_DONE, 3.2, -11.4).face(PACE_DONE, PACE_DONE + 8, 160);
         for (int i = 0; i < 12; i++) {
@@ -177,11 +177,11 @@ public final class Marks {
 
         // ---- phase four: thrown on his back; to the middle under his throne
         float hurt = toward(-8.4, 2, YOU_P4[0], YOU_P4[1]), at4 = toward(0, 0, YOU_P4[0], YOU_P4[1]);
-        int land = beat("p4.land", 14), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
+        int land = beat("p4.land", 14), truck = beat("p4.truck", 110), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
         m.put(BossState.P4_FALL, new Track(3, 0, 3.4, hurt).slide(0, land, -6, 0, 2.3).slide(land, land + 10, -8.4, 0, 2).hop(0, land, 3.2));
         m.put(BossState.P4_RISEUP, still(-8.4, 2, hurt));
         m.put(BossState.P4_IGNIS, still(-8.4, 2, hurt));
-        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, look - 8, 0, 0).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
+        m.put(BossState.P4_PROPHECY, still(-8.4, 2, hurt).walk(4, truck - 6, 0, 0).face(truck - 6, truck + 14, at4).face(look, look + 40, 180).face(carved - 10, carved + 24, at4));
         int mistake = beat("p4.mistake", 395), moon = beat("p4.moon", 573);
         m.put(BossState.P4_THRONE, still(0, 0, at4).face(0, 40, at4 + 42).face(mistake - 10, mistake + 8, at4).face(moon, moon + 16, 180));
         int grant = beat("p4.grant", 114), flash = beat("p4.flash", 136);
