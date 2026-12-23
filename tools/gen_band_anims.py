@@ -394,14 +394,14 @@ def count():
     env = voice['env']
     D = round(len(env) / rate, 2)       # the downbeat (the envelope runs from the count's start to it)
     a = state(M('count', D, 'hold'), True, True, shades=True)
-    up = [-172, 0, 9]
-    keys = [(0, [-30, 26, -10]), (0.5, [-40, 20, -12]), (1.1, up, 'easeInOutSine'), (1.7, [-178, 0, 8])]
+    up = [-166, 0, 32]
+    keys = [(0, [-30, 26, -10]), (0.5, [-40, 20, -12]), (1.1, up, 'easeInOutSine'), (1.7, [-168, 0, 32])]
     for i, c in enumerate(words):
         last = i == len(words) - 1
-        keys += [(round(c - 0.1, 2), [-176, 0, 8], 'easeOutQuad'), (round(c, 2), [-140 if not last else -160, 0, 4], 'easeOutQuad'),
-                 (round(c + 0.16, 2), [-160 if not last else -176, 0, 8])]
+        keys += [(round(c - 0.1, 2), [-168, 0, 32], 'easeOutQuad'), (round(c, 2), [-140 if not last else -158, 0, 26], 'easeOutQuad'),
+                 (round(c + 0.16, 2), [-156 if not last else -168, 0, 32])]
     # "cuatro" held up high while it rings, then down onto the requinto for the downbeat
-    keys += [(round(D - 0.5, 2), [-166, 0, 8]), (round(D - 0.28, 2), [-150, 0, 2]),
+    keys += [(round(D - 0.5, 2), [-160, 0, 30]), (round(D - 0.28, 2), [-146, 0, 20]),
              (round(D - 0.14, 2), REQ['low']['rot'], 'easeInOutSine'), (D, REQ['low']['rot'])]
     a.rot('arm_l', keys, 'lin')
     stretch(a, 'arm_l', [(0, 1.2), (1.1, 1.45), (round(D - 0.28, 2), 1.45), (round(D - 0.14, 2), REQ['low']['k'])])

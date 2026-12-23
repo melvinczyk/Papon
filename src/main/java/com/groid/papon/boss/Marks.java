@@ -198,11 +198,11 @@ public final class Marks {
         m.put(BossState.P2_WAKE, new Track(OVER_X, STAGE, OVER_Z, over).face(bellow - 8, bellow + 4, toward(0, 0, -1, -0.3)));
         // up and down in front of them; a finger up to you; then the guitarron's chair
         int ay = beat("wait.ay", 40);
-        double gx = 7.7, gz = -15.2;             // up beside him: no leg of his reaches a chair from the sand
+        double gx = 7.3, gz = -15.2;             // up beside him: no leg of his reaches a chair from the sand
         m.put(BossState.P2_WAIT, new Track(OVER_X, STAGE, OVER_Z, over).bounds(2, 1, 3.2, -11.4, 0.6).face(12, 24, you).bounds(44, 3, -3.2, -11.4, 0.7).face(66, 76, you).face(82, 96, 180)
-                .bounds(ay + 21, 3, 6.6, -12.1, 0.8).bounds(ay + 21 + 3 * BOUND, 1, gx, STAGE, gz, 0.9).face(ay + 53, ay + 61, toward(gx, gz, 7.8, -17.8)).lasts(ay + 61));
-        m.put(BossState.P2_KICK, new Track(gx, STAGE, gz, toward(gx, gz, 7.8, -17.8)));
-        waitOn = new Track(gx, STAGE, gz, toward(gx, gz, 7.8, -17.8)).bounds(2, 1, 7, -12.1, 0.6).bounds(2 + BOUND, 1, 3.2, -11.4, 0.6).face(PACE_DONE, PACE_DONE + 8, 160);
+                .bounds(ay + 21, 3, 6.6, -12.1, 0.8).bounds(ay + 21 + 3 * BOUND, 1, gx, STAGE, gz, 0.9).face(ay + 53, ay + 61, toward(gx, gz, 8.2, -17.8)).lasts(ay + 61));
+        m.put(BossState.P2_KICK, new Track(gx, STAGE, gz, toward(gx, gz, 8.2, -17.8)));
+        waitOn = new Track(gx, STAGE, gz, toward(gx, gz, 8.2, -17.8)).bounds(2, 1, 7, -12.1, 0.6).bounds(2 + BOUND, 1, 3.2, -11.4, 0.6).face(PACE_DONE, PACE_DONE + 8, 160);
         for (int i = 0; i < 12; i++) {
             int o = i * PACE;
             waitOn.bounds(o + PACE_TILL, 3, -3.2, -11.4, 0.6).face(o + PACE_TILL + 25, o + PACE_TILL + 33, -160)
@@ -280,7 +280,7 @@ public final class Marks {
     /** Where he dances with her: at her side, she on his left, the two of them open to {@code house} (face to face, she hid his from everyone). */
     public static Vec3 beside(Vec3 her, Vec3 house) {
         Vec3 f = house.subtract(her).multiply(1, 0, 1).normalize();
-        return her.subtract(new Vec3(f.z, 0, -f.x).scale(3.4)).subtract(f.scale(0.3));
+        return her.subtract(new Vec3(f.z, 0, -f.x).scale(3.53)).subtract(f.scale(0.3));
     }
 
     /** The way he faces there: between her and the house. */

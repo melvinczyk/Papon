@@ -630,6 +630,7 @@ final class FightDraw {
                     if (says != null) {
                         o.addProperty("who", says.who());
                         o.addProperty("line", says.id());
+                        o.addProperty("said", (time - says.at()) / (float) Math.max(1, says.ticks()));
                     }
                     if (BODIES) {
                         JsonArray fl = new JsonArray();

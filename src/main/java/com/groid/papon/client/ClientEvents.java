@@ -21,6 +21,10 @@ import net.minecraftforge.fml.common.Mod;
 /** Client game-bus wiring: cutscenes, camera shake, boss music, the boss bar. */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClientEvents {
+    /** The line in the bottom bar and when it came up: its pages turn with his voice. */
+    private static String barLine = "";
+    private static long barFrom;
+
     private ClientEvents() {}
 
     @SubscribeEvent
@@ -313,6 +317,14 @@ public final class ClientEvents {
         Cinematic.Said said = Cinematic.said();
         var words = said == null ? null : com.groid.papon.entity.Speech.decode(said.speech());
         if (words == null || k < 1) return;
+        long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
+        if (!said.speech().equals(barLine)) {
+            barLine = said.speech();
+            barFrom = now;
+        }
+        var clip = com.groid.papon.entity.Speech.voiceOf(barLine);
+        if (clip != null) words = net.minecraft.network.chat.Component.literal(com.groid.papon.client.fight.Subtitles.page(words.getString(),
+                (now - barFrom) / (float) Math.max(1, com.groid.papon.boss.VoiceLines.ticks(clip.getPath().substring(clip.getPath().lastIndexOf('.') + 1), 60))));
         // who speaks, as in every other cutscene of the pack (the engine's CineHud): the name in bold in his colour, then the line
         var line = net.minecraft.network.chat.Component.empty().append(said.who().copy().withStyle(s -> s.withColor(said.color()).withBold(true)))
                 .append(":  ").append(words.copy().withStyle(s -> s.withColor(0xF2EDE4)));

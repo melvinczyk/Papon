@@ -4,6 +4,7 @@
 The camera, its grade, the poses, his face and the stands' poses are the game's own code; the sets are the game's blocks. Drawn here: blocks from
 their models with a light flood and corner shade, the actors, the crowd, the serpents, the van, the moon, the picture's bars and subtitles.
 NOT drawn: particles, El Gigante, spell effects (the names of what a take shows are under each picture's title); sounds. Those still want the game."""
+import re
 import json
 import math
 import multiprocessing as mp
@@ -156,6 +157,32 @@ def flood(solid, start):
                     q[n, 0], q[n, 1], q[n, 2] = p, r, s
                     n += 1
     return lv
+
+
+def page(text, share, most=84):
+    """The page of a long line that is up by now (client/fight/Subtitles.java)."""
+    out = []
+
+    def add(s):
+        if out and len(out[-1]) + 1 + len(s) <= most:
+            out[-1] += ' ' + s
+        else:
+            out.append(s)
+
+    if len(text) <= most:
+        return text
+    for s in re.split(r'(?<=[.!?]) ', text):
+        while len(s) > most and s.rfind(', ', 0, most + 2) >= 0:
+            cut = s.rfind(', ', 0, most + 2)
+            add(s[:cut + 1])
+            s = s[cut + 2:]
+        add(s)
+    at, whole = 0, sum(map(len, out))
+    for s in out:
+        at += len(s)
+        if at > share * whole:
+            return s
+    return out[-1]
 
 
 class Set:
@@ -607,6 +634,7 @@ class Picture:
             return
         him = fr['who'] == 'him'
         text = LANG.get('speech.papon.%s.%s' % ('boss2' if him else 'band', fr['line']), fr['line'])
+        text = page(text, fr.get('said', 0))
         who = 'Papon: ' if him else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
         d = ImageDraw.Draw(img)
         W, H = img.size
