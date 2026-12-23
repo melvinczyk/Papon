@@ -656,7 +656,10 @@ LINES = {
     'p4_landed4': ("Is that the warrior of the prophecy? Get up!", 'intense'),
     'p4_low':    ("No... not yet. The song is not over yet!", 'wounded'),
     # his fall in phase four: the prophecy fulfilled
-    'p4_death':  ("So it was true... The throne is yours now, champion. Take care of them... and keep it warm.", 'sincere'),
+    # (2026-12-23) three lines, each with its own silence round it (DEATH)
+    'p4_death':  ("So... it was true.", 'sincere'),
+    'p4_death2': ("The throne is yours now, champion.", 'sincere'),
+    'p4_death3': ("Take care of them... and keep it warm.", 'sincere'),
     # (2026-10-05) phase four in stages, the user: "a major escalation and the true climax... the boss losing control"
     'p4_stage2': ("Enough! Gigante, Quetzalcóatl, Kukulcán... all of you, with me! No more holding back!", 'cry'),
     'p4_stage3': ("No... no, NO! Ten thousand years, and I will NOT fall! Not tonight! Not to YOU!", 'scream'),
@@ -1496,13 +1499,16 @@ def beats(lengths):
     b['scream.end'] = 70
     # the coliseum: down he comes (36) to a roar, spinning round to the stands: "WELCOME... to MY COLISEUM!!!", the
     # roar back (arrive.roar1); "ARE YOU READY?!", the roar back (roar2); then the point at the band stand: "MUSIC, MAESTRO!!!"
-    b['arrive.welcome'] = 46
+    # (2026-12-23) you are there first, in the dark, with the stands only heard; the sun is switched on (lights); then he comes down (down)
+    b['arrive.lights'] = 48
+    b['arrive.down'] = 62
+    b['arrive.welcome'] = b['arrive.down'] + 46
     b['arrive.roar1'] = b['arrive.welcome'] + L('welcome') + 1
     b['arrive.listos'] = b['arrive.roar1'] + 16
     b['arrive.roar2'] = b['arrive.listos'] + L('listos') + 1
-    b['arrive.musica'] = max(74, b['arrive.roar2'] + 46)       # (2026-12-22) long enough to see the whole bowl shout it back
+    b['arrive.musica'] = max(136, b['arrive.roar2'] + 46)       # (2026-12-22) long enough to see the whole bowl shout it back
     b['arrive.hush'] = b['arrive.musica'] + L('musica') + 6
-    b['arrive.end'] = max(100, b['arrive.hush'] + 34)         # ...and to watch the smile die
+    b['arrive.end'] = max(162, b['arrive.hush'] + 34)         # ...and to watch the smile die
     # nothing. "Maestro...? ...MAESTRO?!", and he fumes
     b['notice.maestro'] = 20
     # (2026-12-22) round to his public with an awful smile, covering for them: "Heh. They are, ah... meditating."
@@ -1739,6 +1745,21 @@ def beats(lengths):
         b['p4.muchachas_end'] += max(-24, int(math.floor(b['p4.passes'] * intro - need)))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
+    # ---- phase four's stages breaking (P4_RAGE): the last words of each are the scream
+    for n in (2, 3):
+        b['p4r.burst%d' % n] = 4 + L('p4_stage%d' % n) - 14
+        b['p4r.end%d' % n] = b['p4r.burst%d' % n] + 54
+    # ---- his death (DEATH, the Final Guardian): thrown back to the middle, up once more, both knees, and three lines with silence between
+    b['death.land'] = 16
+    b['death.up'] = 44
+    b['death.knees'] = 96
+    b['death.guitar'] = 104
+    b['death.true'] = 128
+    b['death.throne'] = b['death.true'] + L('p4_death') + 22
+    b['death.them'] = b['death.throne'] + L('p4_death2') + 26
+    b['death.last'] = b['death.them'] + L('p4_death3') + 16
+    b['death.still'] = b['death.last'] + 34
+    b['death.end'] = b['death.still'] + 64
     return b
 
 

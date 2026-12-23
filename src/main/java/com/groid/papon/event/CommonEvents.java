@@ -160,6 +160,21 @@ public final class CommonEvents {
     }
 
     /** A totem in Chef Papon's fight: he calls it what it is. */
+    /** Nobody is hurt in a mid-fight cut while the camera is not theirs (P4_RAGE, the cuts to the band, his last words). */
+    @SubscribeEvent
+    public static void onFilmed(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player p) || p.level().isClientSide
+                || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        for (com.groid.papon.boss.PaponBossEntity b : p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(80))) {
+            com.groid.papon.boss.BossState s = b.getBossState();
+            if (b.inColiseum() && (s == com.groid.papon.boss.BossState.P4_RAGE || s == com.groid.papon.boss.BossState.P2_CUTAWAY || s == com.groid.papon.boss.BossState.P2_SOLO
+                    || s == com.groid.papon.boss.BossState.DEATH)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onTotem(net.minecraftforge.event.entity.living.LivingUseTotemEvent event) {
         if (!(event.getEntity() instanceof Player p) || p.level().isClientSide) return;

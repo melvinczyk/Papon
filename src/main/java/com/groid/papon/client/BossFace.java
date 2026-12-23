@@ -144,7 +144,7 @@ public final class BossFace {
         VoiceLines.Line line = boss.talking();
         double t = line == null ? -1 : boss.talkTime(partial);
         boolean saying = line != null && t >= 0 && t <= line.length() + 0.1;
-        Look scored = FightFace.at(st.name(), boss.ticksInState() + partial);
+        Look scored = st == BossState.DEATH && !boss.isPhaseFour() ? null : FightFace.at(st == BossState.P4_RAGE && boss.p4StageShown() >= 3 ? "P4_RAGE_END" : st.name(), boss.ticksInState() + partial);
         Look want = scored != null ? scored : saying ? mood(line.mood()) : silentLook(boss);
         // phase three's serenade: he sings the song's opening (the record's own voice), on the song's mouth shapes
         double song = boss.serenadeTime(partial);

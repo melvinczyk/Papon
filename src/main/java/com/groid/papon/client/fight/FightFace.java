@@ -316,6 +316,15 @@ public final class FightFace {
         a = b("p4.dance", 24);
         c = b("p4.goodtime", 124);
         score("P4_GOODTIME").at(0, "smoulder").at(12, "resolute").at(a, "intense").at(in(a, "p4_dance", 0.7), "god").say(c, "dares").at(b("p4.erupt", 163), "thrilled");
-        score("P4_RAGE").at(0, "agony").at(14, "scream").at(44, "boil").at(60, "dares");
+        a = b("p4r.burst2", 102);
+        score("P4_RAGE").at(0, "agony").at(4, "boil").at(16, "furious").at(62, "intense").at(a - 10, "inhale").at(a - 3, "scream").at(a + 26, "dares");
+        a = b("p4r.burst3", 108);
+        score("P4_RAGE_END").at(0, "agony").at(8, "horrified").at(28, "grit").at(34, "ache").at(56, "boil").at(78, "furious").at(a - 8, "inhale").at(a - 3, "scream").at(a + 26, "boil");
+        // the end: he looks up at you, and it is all right
+        a = b("death.true", 128);
+        c = b("death.throne", 174);
+        d = b("death.them", 240);
+        score("DEATH").at(0, "agony").at(b("death.up", 44) - 4, "grit").at(b("death.up", 44) + 24, "disbelief").at(b("death.knees", 96) - 4, "spent").at(a - 10, "finds").at(a, "rueful").at(c - 12, "reverent")
+                .at(d - 14, "far").at(d - 4, "tender").at(in(d, "p4_death3", 1), "farewell").at(b("death.last", 306) + 8, "prayer");
     }
 }

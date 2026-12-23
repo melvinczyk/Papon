@@ -30,7 +30,7 @@ public final class Marks {
     public static final int WAIT_ON = 1000;
     private static final int PACE = 120, PACE_DONE = 24, PACE_TILL = 60;
     /** Where he is when a scene's challengers are put on their marks. */
-    private static final double[] YOU_P2 = {0, 7}, YOU_P3 = {5, 5}, YOU_P4 = {6, 4}, YOU_DEAD = {0, 14}, YOU_LAST = {3, -12};
+    private static final double[] YOU_P2 = {0, 7}, YOU_P3 = {5, 5}, YOU_P4 = {6, 4}, YOU_DEAD = {0, 14}, YOU_LAST = {3, -12}, YOU_END = {0, 6.5};
     private static final double NEAR_BAND = -12.8, NEAR_BAND_DEAD = -33.8;
 
     private Marks() {}
@@ -128,7 +128,7 @@ public final class Marks {
         Map<BossState, Track> m = new EnumMap<>(BossState.class);
         // ---- phase two: down out of the sky facing you; to each side of the bowl; round to the band
         int musica = beat("arrive.musica", 74), resting = beat("notice.resting", 48), you = 0;
-        m.put(BossState.P2_ARRIVE, new Track(0, 12, 0, you).slide(0, 36, 0, 0, 0).face(62, 84, -62).face(beat("arrive.listos", 100) - 2, beat("arrive.listos", 100) + 24, 58)
+        m.put(BossState.P2_ARRIVE, new Track(0, 12, 0, you).slide(beat("arrive.down", 62), beat("arrive.down", 62) + 36, 0, 0, 0).face(beat("arrive.welcome", 108) + 16, beat("arrive.welcome", 108) + 38, -62).face(beat("arrive.listos", 100) - 2, beat("arrive.listos", 100) + 24, 58)
                 .face(musica - 6, musica + 12, 180));
         m.put(BossState.P2_NOTICE, still(0, 0, 180).face(resting - 14, resting, you));
         m.put(BossState.P2_MARCH, still(0, 0, you).walk(0, 46, 0, NEAR_BAND).lasts(46));
@@ -203,6 +203,7 @@ public final class Marks {
         Vec3 her = muchachas(true).get(PARTNER);
         Vec3 reach = her.subtract(her.subtract(0, 0, NEAR_BAND_DEAD).normalize().scale(2.4));
         int rise = beat("p4.rise", 60), twirl = beat("p4.twirl", 112);
+        m.put(BossState.DEATH, still(0, 0, 0));
         m.put(BossState.P4_MUCHACHAS, still(0, NEAR_BAND_DEAD, 180).face(0, 20, 0).walk(rise + 4, twirl - 2, reach.x, reach.z));
         float atLast = toward(reach.x, reach.z, YOU_LAST[0], YOU_LAST[1]);
         double nx = YOU_LAST[0] + (reach.x - YOU_LAST[0]) * 0.62, nz = YOU_LAST[1] + (reach.z - YOU_LAST[1]) * 0.62;
@@ -272,6 +273,7 @@ public final class Marks {
         return switch (s) {
             case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN, P4_SOULS, P4_HALFBAKED -> YOU_P4;
             case P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR -> YOU_DEAD;
+            case DEATH -> YOU_END;
             case P4_MUCHACHAS, P4_GOODTIME -> YOU_LAST;
             default -> null;
         };

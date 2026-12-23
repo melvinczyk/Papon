@@ -62,6 +62,7 @@ public final class NightLight {
         Minecraft mc = Minecraft.getInstance();
         nightO = night;
         float want = 0;
+        boolean switched = false;
         crimson = false;
         dead = false;
         if (mc.level != null && mc.player != null) {
@@ -69,12 +70,13 @@ public final class NightLight {
                     b -> b.inColiseum()).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
+                switched = boss.getBossState() == com.groid.papon.boss.BossState.P2_ARRIVE;      // the sun on a switch
                 crimson = boss.isPhaseThree() && boss.moon() < 2;
                 dead = boss.moon() >= 2;
             }
         }
         // the lights go down slowly, come up a little quicker
-        night += Mth.clamp(want - night, -0.06F, 0.05F);
+        night += Mth.clamp(want - night, switched ? -0.5F : -0.06F, switched ? 1F : 0.05F);
         if (night < 0.002F) night = 0;
     }
 

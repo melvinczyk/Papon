@@ -57,6 +57,44 @@ public final class FightTakes {
         return new Film(s.key(), b.l);
     }
 
+    /** From the middle of the sand out past you. */
+    private static Vec3 away(Stage s) { return flat(s.you().subtract(s.centre())); }
+
+    /** The storm breaking, and the end of the world: it is getting away from him, and he calls all of it down. */
+    private static void rage(Book b, Stage s) {
+        boolean last = s.extra().equals("3");
+        float burst = beat(last ? "p4r.burst3" : "p4r.burst2", 102);
+        Who you = toward(HIM, Stage::you), body = toward(BODY, Stage::you);
+        if (last) {
+            b.take("no_no_no", 0, 30, CLOSE, move(0, 0, 30, you, view(1.3, -26, 5), view(1.0, -20, 5))).vignette(0.4F).show("him");
+            b.take("ten_thousand_years", 30, 74, MEDIUM, move(30, 30, 74, you, view(2.3, 20, 10), view(1.55, 12, 9))).vignette(0.4F).show("him");
+            b.take("not_tonight", 74, burst - 12, FULL, move(74, 74, burst - 12, body, view(3.6, -34, 20).fov(60), view(3.0, -28, 20).fov(58))).free().show("him");
+            b.take("not_to_you", burst - 12, burst + 14, CLOSE, move(burst - 12, burst - 12, burst + 14, you, view(1.05, 0, 6), view(0.8, 0, 6))).vignette(0.5F).show("him");
+        } else {
+            b.take("enough", 0, 26, CLOSE, move(0, 0, 26, you, view(1.3, 26, 5), view(0.95, 18, 5))).show("him");
+            // the names, and each of them over his shoulder
+            b.take("each_by_name", 26, 68, WIDE, move(26, 26, 68, body, view(6.2, 30, 24).at(-0.2, -0.12).fov(68), view(5.6, 20, 24).at(-0.2, -0.12).fov(68))).free().bokeh(0).show("him");
+            b.take("with_me", 68, burst + 12, MEDIUM, move(68, 68, burst + 12, you, view(2.4, 16, 9), view(1.5, 6, 9))).show("him");
+        }
+        b.take("it_answers", burst + (last ? 14 : 12), ON, WIDE, crane(burst + 12, burst + 50, q -> bowl(q, q.b() * 0.86, 16, q.a() * 0.3), q -> bowl(q, q.b() * 0.94, 20, q.a() * 0.38), q -> q.him().up(0.1), q -> q.him().up(-0.3), 66, 72))
+                .jolt(burst + 14, 0.6F, 8).free().bokeh(0).show("him");
+    }
+
+    /** The Final Guardian's death: no hurry in it, and at the end of it nothing moves. */
+    private static void death(Book b, Stage s) {
+        float land = beat("death.land", 16), up = beat("death.up", 44), knees = beat("death.knees", 96), tru = beat("death.true", 128), thr = beat("death.throne", 174), them = beat("death.them", 240),
+                last = beat("death.last", 306), still = beat("death.still", 340);
+        // the same high place the scar was opened from
+        b.take("thrown", 0, up - 2, WIDE, still(0, q -> bowl(q, 13, 11, -7), q -> q.centre().add(0, 2, 0), 66)).jolt(land, 0.7F, 6).free().show("him");
+        b.take("the_music_goes", up - 2, up + 38, FULL, faces(up - 2, up + 50, 6.0, 5.0, 44, 40)).free().bokeh(0.2F).show("band");
+        b.take("knees", up + 38, tru - 6, FULL, move(knees, up + 38, tru - 6, BODY, view(3.6, -34, 2).at(0, 0.1), view(3.1, -28, 2).at(0, 0.1))).jolt(knees, 0.25F, 5).show("him");
+        b.take("it_was_true", tru - 6, thr - 8, CLOSE, move(tru - 6, tru - 6, thr - 8, HIM, view(1.15, -16, -1), view(0.88, -10, 0))).vignette(0.36F).show("him");
+        b.take("yours_now", thr - 8, them - 12, FULL, over(thr, YOU, HIM.at(-0.1), 5.2, -2.2, 0.5, 44)).tag("you").show("him", "you");
+        // them behind him, and in to him: one breath, one shot
+        b.take("keep_it_warm", them - 12, still - 6, MEDIUM, ride(them - 12, still - 6, HIM, view(3.4, 16, 3).at(-0.12, 0.1), view(0.8, 5, 1))).vignette(t -> 0.36F * Mth.clamp((t - them) / 60, 0, 1)).show("him");
+        b.take("nothing_moves", still - 6, ON, WIDE, still(still, q -> q.centre().add(moonward(q).scale(-25)).add(Lens.right(moonward(q)).scale(4.6)).add(0, 1.6, 0), q -> q.him().up(1.6), 46)).free().bokeh(0).tag("locked").tag("you").show("him");
+    }
+
     /** Out over the counter, looking down at whoever is at the window. */
     private static Vec3 fromTheCounter(Stage q) { return q.him().up(0).add(q.him().forward().scale(1.45)).add(q.him().right().scale(-0.35)).add(0, 1.55, 0); }
 
@@ -207,8 +245,12 @@ public final class FightTakes {
             float wel = beat("arrive.welcome", 46), r1 = beat("arrive.roar1", 89), lis = beat("arrive.listos", 105), r2 = beat("arrive.roar2", 135), mus = beat("arrive.musica", 161),
                     hush = beat("arrive.hush", 196);
             Who band = HIM.facing(q -> q.stageYaw() + 180);
-            b.take("bowl", 0, wel - 3, WIDE, crane(8, wel + 6, q -> bowl(q, q.b() + 2, 15, -11), q -> bowl(q, q.b() - 5, 6, -6), q -> q.centre().add(0, 4, 0), q -> q.him().up(0.7), 66, 46))
-                    .flash(t -> t < 14 ? 1 : burst(14, 14, 1).at(t)).free().show("him");
+            float on = beat("arrive.lights", 48);
+            // nothing: you, and a great many of them breathing
+            b.take("in_the_dark", 0, on, FULL, crane(0, on, q -> q.you().add(away(q).scale(4.6)).add(0, 1.9, 0), q -> q.you().add(away(q).scale(3.6)).add(0, 1.7, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.5, 0), q -> q.you().add(away(q).scale(-2)).add(0, 1.6, 0), 56, 52)).flash(burst(0, 16, 1)).free().tag("you").show("you");
+            // somebody throws the switch on the sun
+            b.take("bowl", on, wel - 3, WIDE, crane(on + 6, wel + 6, q -> bowl(q, q.b() + 2, 15, -11), q -> bowl(q, q.b() - 5, 6, -6), q -> q.centre().add(0, 5, 0), q -> q.him().up(0.7), 66, 46))
+                    .flash(burst(on, 10, 0.7F)).free().show("him");
             // the welcome, and the roar that comes back: the lens gives ground to it
             b.take("welcome", wel - 3, lis - 1, MEDIUM, move(wel, wel - 3, lis - 1, HIM.facing(q -> q.stageYaw() - 24), view(1.6, -22, 9), view(2.4, -14, 15))).jolt(r1 + 1, 0.2F, 6).show("him");
             b.take("listos", lis - 1, r2 + 1, CLOSE, move(lis, lis - 1, r2, HIM.facing(q -> q.stageYaw() + 24), view(1.25, 16, 6), view(0.95, 9, 8))).show("him");
@@ -309,6 +351,8 @@ public final class FightTakes {
             b.take("to_the_sand", 42, ON, WIDE, (r, t) -> new Shot(r.at(42).member(0) == null ? r.at(42).face() : r.at(42).member(0).local(1.3, 2.3, -1.7), r.at(t).him().up(0.5), 48, 0, false)).free().show("him");
         });
         SCENES.put("P2_CUTAWAY", FightTakes::cutaway);
+        SCENES.put("P4_RAGE", FightTakes::rage);
+        SCENES.put("DEATH", FightTakes::death);
     }
 
     /** Two quick shots of whoever the music is about. */

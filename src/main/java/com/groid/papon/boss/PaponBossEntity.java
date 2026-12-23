@@ -267,7 +267,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_D_TANGO = loop("d_tango");
     private static final RawAnimation A_D_TANGO_WIN = once("d_tango_win");
     private static final RawAnimation A_D_TANGO_LOSE = once("d_tango_lose");
-    private static final RawAnimation A_D_RAGE = once("d_rage");
+    private static final RawAnimation A_D_RAGE = once("d_rage"), A_D_RAGE_END = once("d_rage_end"), A_P4_DEATH = once("p4_death");
     private static final RawAnimation A_D_JUICIO = loop("d_juicio");
     private static final RawAnimation F_BONE_UNFURL = RawAnimation.begin().thenPlay(ANIM + "a_wings_unfurl").thenLoop(ANIM + "a_wings_idle");
     private static final RawAnimation F_WINGS_FOLDED = RawAnimation.begin().thenLoop(ANIM + "a_wings_folded");
@@ -4058,15 +4058,26 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return;
         }
         Vec3 c = arena.centerVec();
-        if (t <= 36) {
-            double k = t / 36.0;
+        // (2026-12-23) you are there before him, in the dark, the stands only heard; the sun is switched on like a stage lamp, he is hanging
+        // under it with his arms up, and down he comes
+        int lights = beat("arrive.lights", 48), down = beat("arrive.down", 62), land = down + 36;
+        entityData.set(DATA_NIGHT, t < lights ? 0.92F : 0F);
+        if (t == 1) crowdMood(level, CrowdMood.HUSH);
+        if (t == lights) {
+            level.playSound(null, c.x, c.y + 6, c.z, SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 6.0F, 0.5F);
+            level.playSound(null, c.x, c.y + 6, c.z, SoundEvents.LEVER_CLICK, SoundSource.HOSTILE, 6.0F, 0.6F);
+            crowdMood(level, CrowdMood.CHEER);
+            crowdRoar(level, 60);
+        }
+        if (t <= land) {
+            double k = Math.max(0, t - down) / 36.0;
             k = k * k * (3 - 2 * k);
             setFlying(true);
             setPos(c.x, c.y + 12 * (1 - k), c.z);
             setDeltaMovement(Vec3.ZERO);
             face(c.add(0, 0, 8));
         }
-        if (t == 36) {
+        if (t == land) {
             setFlying(false);
             setPos(c.x, c.y, c.z);
             landImpact(level, position(), 4.0F, 0F, 0.6F);
@@ -4075,8 +4086,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // the stands: a roar as he comes down, another as he lands; "WELCOME... to MY COLISEUM!!!" and they answer;
         // "ARE YOU READY?!" and they answer louder (each roar after his line, so neither covers the other)
         int welcome = beat("arrive.welcome", 46);
-        if (t == 2) crowdRoar(level, 40);
-        if (t == 36) {
+        if (t == land) {
             crowdRoar(level, 40);
             salvo(level, 4);
         }
@@ -4094,7 +4104,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             crowdRoar(level, 40);
             salvo(level, 8);
         }
-        if (t > 36 && t < musica - 4) turnToward(c.add(Math.sin(t * 0.09) * 20, 0, Math.cos(t * 0.09) * 20), 8F);
+        if (t > land && t < musica - 4) turnToward(c.add(Math.sin(t * 0.09) * 20, 0, Math.cos(t * 0.09) * 20), 8F);
         if (bandWoken) {
             if (t >= beat("arrive.roar1", 84) + 8) finishCutscene(level);
             return;
@@ -11394,7 +11404,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /**
-     * P4_RAGE (4 s): it is getting away from him. Hanging over the floor he clutches his skull, shaking; the ground trembles; he
+     * P4_RAGE (7 s, filmed: nobody can be hurt in it, event/CommonEvents): it is getting away from him. Hanging over the floor he clutches his skull, shaking; the ground trembles; he
      * flings his arms wide and screams, and the arena answers: in the storm El Gigante tears up out of the floor at your end to
      * stay, and the serpents peel off to hunt; at the end of the world everything roars at once and he goes straight into El
      * Juicio Final.
@@ -11402,6 +11412,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void tickP4Rage(ServerLevel level, @Nullable LivingEntity target) {
         int t = stateTicks;
         int st = p4StageReached;
+        int burst = beat("p4r.burst" + (st >= 3 ? 3 : 2), 102), end = beat("p4r.end" + (st >= 3 ? 3 : 2), 146);
         Vec3 c = p4Center();
         double floor = deadFloor();
         flyTo(new Vec3(Mth.lerp(0.35, getX(), c.x), floor + 10, Mth.lerp(0.35, getZ(), c.z)), 0.6);
@@ -11411,12 +11422,22 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             crowdReact(level, CrowdMood.GASP, 60);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 4.0F, 0.4F);
         }
-        if (t == 4) say(st >= 3 ? "p4_stage3" : "p4_stage2", 90);
-        if (t >= 6 && t < 28 && t % 3 == 0) {
-            PaponNetwork.shake(level, c, 140, 0.2F + 0.08F * st, 5);
+        if (t == 4) say(st >= 3 ? "p4_stage3" : "p4_stage2", 130);
+        if (st < 3 && t == 20 && inColiseum() && arena != null && giant(level) == null) {
+            // "Gigante...": the floor heaves already
+            SpiritGiantEntity g = summonGiant(level, target);
+            if (g != null) g.fury(st);
+        }
+        if (st < 3 && (t == 36 || t == 50)) {
+            // "...Quetzalcóatl, Kukulcán": each answers to its name
+            SkySerpentEntity sp = serpent(level, t == 36 ? 0 : 1);
+            if (sp != null) sp.roar();
+        }
+        if (t >= 6 && t < burst && t % 4 == 0) {
+            PaponNetwork.shake(level, c, 140, (0.06F + 0.03F * st) * (0.4F + 0.6F * t / burst), 5);
             Fx.spark(level, position().add(0, getBbHeight() * 0.6, 0), 6, 0.8, 0.4F, st >= 3 ? 0xFF3A3A : JADE);
         }
-        if (t == 28) {
+        if (t == burst) {
             // the scream, and the arena answers it
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 8.0F, 0.5F);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 6.0F, 0.6F);
@@ -11443,11 +11464,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             serpentLayerCd = 50;
             giantNext = 90;
         }
-        if (t >= BossState.P4_RAGE.duration) {
+        if (t >= end) {
             SkySerpentEntity q = serpent(level, 0), k = serpent(level, 1);
             if (st >= 3 && inColiseum() && arena != null && q != null && k != null && target != null) {
                 // the serpents finish any dive first (a ring laid over a dive in flight would jerk them across the sky)
-                if ((q.busy() || k.busy()) && t < BossState.P4_RAGE.duration + 100) return;
+                if ((q.busy() || k.busy()) && t < end + 100) return;
                 startAttack(BossState.P4_JUICIO, target);
                 return;
             }
@@ -14141,11 +14162,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             for (UUID id : muchachas) if (level.getEntity(id) instanceof SalsaDancerEntity d) d.mourn();
             crowdReact(level, CrowdMood.GASP, 30);
             crowdMood(level, CrowdMood.MOURN);
+            if (isPhaseFour()) lastStand(level);
         }
         setFlying(false);
         boolean guardian = isPhaseFour();
         setBossState(BossState.DEATH);
-        say(guardian ? "p4_death" : "death", 140);
+        if (!guardian) say("death", 140);
         bossEvent.setProgress(0);
         super.die(source);
     }
@@ -14154,14 +14176,19 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     protected void tickDeath() {
         ++deathTime;
         if (level() instanceof ServerLevel level) {
-            if (deathTime % 10 == 0 && deathTime > 40 && deathTime < 90) {
-                Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 2, 0.3, 0.1F, 0x7FB8FF);
+            boolean guardian = isPhaseFour();
+            // (nothing thinks for the dead: his cutscene's clock is kept here)
+            stateTicks = deathTime;
+            entityData.set(DATA_TICKS, stateTicks);
+            if (guardian) tickLastStand(level);
+            else {
+                if (deathTime % 10 == 0 && deathTime > 40 && deathTime < 90) Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 2, 0.3, 0.1F, 0x7FB8FF);
+                if (deathTime == 60) for (MariachiEntity m : band(level)) m.bow();
             }
-            if (deathTime == 60) for (MariachiEntity m : band(level)) m.bow();
-            // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
+            // (2026-12-14) the finale's Act I: then picture and sound fade out together, and the
             // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
             boolean finale = com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
-            int hold = Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
+            int hold = guardian ? beat("death.end", 400) : BossState.DEATH.duration;
             if (finale && deathTime == hold) {
                 for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 110, 1, true);
             }
@@ -14192,6 +14219,64 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 remove(RemovalReason.KILLED);
             }
         }
+    }
+
+    /** Where the last blow caught him. */
+    @Nullable private Vec3 lastBlow;
+
+    /**
+     * The Final Guardian falls (2026-12-23). The blow throws him back to the middle of the sand; the band stops, an instrument at a time;
+     * his challengers stand before him where he once stood before them.
+     */
+    private void lastStand(ServerLevel level) {
+        lastBlow = position();
+        cine(level, ModSounds.CINE_BAND_DIES.get(), p4Center(), 1F);
+        Fx.flash(level, position().add(0, getBbHeight() * 0.5, 0), 5F);
+        Fx.chunks(level, position().add(0, getBbHeight() * 0.5, 0), 14, 0.5F, Fx.POTATO, 0.8);
+        // each at his own moment: the drums first, the singer last
+        for (MariachiEntity m : band(level)) m.shock(m.getRole().singer() ? 34 : 8 + Math.floorMod(m.getRole().ordinal() * 7, 24));
+        if (staged()) seat(level, BossState.DEATH);
+    }
+
+    /** Down, up once more, both knees; three lines and the silences between them; and then nothing moves. */
+    private void tickLastStand(ServerLevel level) {
+        int t = deathTime, land = beat("death.land", 16), knees = beat("death.knees", 96);
+        Vec3 c = staged() ? p4Center() : lastBlow != null ? lastBlow : position();
+        Vec3 to = new Vec3(c.x, staged() ? deadFloor() : groundY(c), c.z), from = lastBlow != null ? lastBlow : to;
+        double k = Math.min(1, t / (double) land);
+        setDeltaMovement(Vec3.ZERO);
+        setNoGravity(true);
+        setPos(Mth.lerp(k, from.x, to.x), Mth.lerp(k * k, from.y, to.y) + 3 * Math.sin(Math.PI * k), Mth.lerp(k, from.z, to.z));
+        if (staged()) {
+            setYRot(0);
+            yBodyRot = yHeadRot = 0;
+        }
+        if (t == land) {
+            landImpact(level, position(), 5.0F, 0F, 0.7F);
+            Fx.dust(level, position(), 3.4, 14);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3.0F, 0.6F);
+        }
+        if (t == 30) for (int i = 0; i < 2; i++) {
+            // the serpents let go of the sky and part, one to each side of the moon
+            SkySerpentEntity sp = serpent(level, i);
+            if (sp == null) continue;
+            if (i == 0) sp.roar();
+            double side = i == 0 ? 1 : -1;
+            sp.dive(c.add(side * 90, 70, -80), c.add(side * 260, 170, -200), 6);
+        }
+        if (t == knees) {
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_BIG_FALL, SoundSource.HOSTILE, 3.0F, 0.6F);
+            Fx.dust(level, position(), 2.0, 8);
+        }
+        if (t == beat("death.guitar", 104)) cine(level, ModSounds.CINE_LAST_GUITAR.get(), p4Center(), 0.8F);
+        if (t == knees + 10) for (MariachiEntity m : band(level)) m.settle();
+        if (t == beat("death.true", 128)) say("p4_death", 60);
+        if (t == beat("death.throne", 174)) say("p4_death2", 70);
+        if (t == beat("death.them", 240)) say("p4_death3", 80);
+        // hats off to him: the whole band, together, when he has said it
+        if (t == beat("death.last", 306)) for (MariachiEntity m : band(level)) m.bow();
+        // what they gave him goes home to the stands, a light at a time
+        if (t > knees && t < beat("death.still", 340) && t % 9 == 0) Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 1, 0.4, -0.05F, 0x7FE8D8);
     }
 
     /** How long the picture and the sound take to fade out at his death, before the finale. */
@@ -14316,7 +14401,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case DRIVING -> ENTER_VAN.equals(current) ? ENTER_VAN : DRIVE;
             case EXIT_STUMBLE -> EXIT_STUMBLE;
             case PHASE -> PHASE;
-            case DEATH -> DEATH;
+            case DEATH -> isPhaseFour() ? A_P4_DEATH : DEATH;
             case SWIPE_OVERHEAD -> A_OVERHEAD;
             case LEAP -> A_LEAP;
             case LEAP_LAND -> A_LEAP_LAND;
@@ -14452,7 +14537,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_TANGO -> A_D_TANGO;
             case P4_TANGO_WIN -> A_D_TANGO_WIN;
             case P4_TANGO_LOSE -> A_D_TANGO_LOSE;
-            case P4_RAGE -> A_D_RAGE;
+            case P4_RAGE -> p4StageShown() >= 3 ? A_D_RAGE_END : A_D_RAGE;
             case P4_JUICIO -> A_D_JUICIO;
             case P4_TZOMPANTLI -> A_D_TZOMPANTLI;
             case P4_BESO -> A_D_SALSA;

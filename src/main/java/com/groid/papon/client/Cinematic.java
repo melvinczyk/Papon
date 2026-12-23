@@ -705,6 +705,9 @@ public final class Cinematic {
         switch (s) {
             case P2_ARRIVE -> {
                 if (t < 14) flashTarget = 1F - t / 14F;
+                int lights = VoiceLines.beat("arrive.lights", 48);
+                if (t < lights) return new Shot(you.subtract(f.scale(3)).add(0, 0.6, 0), you.add(f.scale(6)), 60, 0, t == 0);
+                t -= lights;
                 if (t < 40) {
                     double k = Math.min(1, t / 40.0);
                     k = k * k * (3 - 2 * k);
@@ -712,7 +715,7 @@ public final class Cinematic {
                     Vec3 to = b.position().add(stageFacing.scale(13)).add(0, 4, 0);
                     return new Shot(from.lerp(to, k), body, 62 - (float) k * 8, 0, t == 0);
                 }
-                int musica = VoiceLines.beat("arrive.musica", 74) - 4;
+                int musica = VoiceLines.beat("arrive.musica", 74) - 4 - lights;
                 if (t < musica) {
                     double orbit = Math.toRadians(-30 + (t - 40) * 1.4 * 30.0 / Math.max(30, musica - 40));
                     Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));

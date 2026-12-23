@@ -834,6 +834,8 @@
   "subtitles.papon.boss.giant_tell_slam": "El Gigante raises a fist",
   "subtitles.papon.boss.giant_tell_lunge": "El Gigante coils",
   "subtitles.papon.boss.cine_awaken": "The Final Guardian awakens",
+  "subtitles.papon.boss.cine_band_dies": "The band stops playing",
+  "subtitles.papon.boss.cine_last_guitar": "One guitar",
   "subtitles.papon.boss.cine_emerge": "The Final Guardian rises",
   "subtitles.papon.boss.scratch": "The band stops dead",
   "item.papon.fx_ignis_head": "Head of Ignis",
@@ -869,7 +871,7 @@
   "speech.papon.boss2.p4_landed3": "You stepped on my feet, amigo. Bad idea.",
   "speech.papon.boss2.p4_landed4": "Is that the warrior of the prophecy? Get up!",
   "speech.papon.boss2.p4_low": "No... not yet. The song is not over yet!",
-  "speech.papon.boss2.p4_death": "So it was true... The throne is yours now, champion. Take care of them... and keep it warm.",
+  "speech.papon.boss2.p4_death": "So... it was true.",
   "qte.papon.title.7": "EL ÚLTIMO TANGO",
   "qte.papon.how.7": "Dance it back on the beat: W S A D, SPACE to spin",
   "qte.papon.tango.him": "PAPÓN",
@@ -1131,5 +1133,7 @@
   "speech.papon.boss2.p4_truck": "Ten thousand years, with nobody to cook for... so I bought a truck. Nobody to sing with... so I found all of you.",
   "speech.papon.boss2.vendor_real": "Huh... it's real!",
   "speech.papon.boss2.vendor_free": "One taco... for... free?",
-  "speech.papon.boss2.vendor_fraud2": "Ahem... Fraud."
+  "speech.papon.boss2.vendor_fraud2": "Ahem... Fraud.",
+  "speech.papon.boss2.p4_death2": "The throne is yours now, champion.",
+  "speech.papon.boss2.p4_death3": "Take care of them... and keep it warm."
 }

@@ -369,6 +369,8 @@
   "boss.cine_absorb": {"sounds": [{"name": "papon:boss/cine_absorb"}], "subtitle": "subtitles.papon.boss.cine_absorb"},
   "boss.cine_moon": {"sounds": [{"name": "papon:boss/cine_moon"}], "subtitle": "subtitles.papon.boss.cine_moon"},
   "boss.cine_swell": {"sounds": [{"name": "papon:boss/cine_swell"}], "subtitle": "subtitles.papon.boss.cine_swell"},
+  "boss.cine_band_dies": {"sounds": [{"name": "papon:boss/cine_band_dies"}], "subtitle": "subtitles.papon.boss.cine_band_dies"},
+  "boss.cine_last_guitar": {"sounds": [{"name": "papon:boss/cine_last_guitar"}], "subtitle": "subtitles.papon.boss.cine_last_guitar"},
   "voice.boss2.p4_aliento": {"sounds": [{"name": "papon:voice/boss2/p4_aliento"}]},
   "voice.boss2.p4_fusion": {"sounds": [{"name": "papon:voice/boss2/p4_fusion"}]},
   "voice.boss2.p4_fire0": {"sounds": [{"name": "papon:voice/boss2/p4_fire0"}]},
@@ -628,5 +630,7 @@
   "voice.boss2.p4_truck": {"sounds": [{"name": "papon:voice/boss2/p4_truck"}]},
   "voice.boss2.vendor_real": {"sounds": [{"name": "papon:voice/boss2/vendor_real"}]},
   "voice.boss2.vendor_free": {"sounds": [{"name": "papon:voice/boss2/vendor_free"}]},
-  "voice.boss2.vendor_fraud2": {"sounds": [{"name": "papon:voice/boss2/vendor_fraud2"}]}
+  "voice.boss2.vendor_fraud2": {"sounds": [{"name": "papon:voice/boss2/vendor_fraud2"}]},
+  "voice.boss2.p4_death2": {"sounds": [{"name": "papon:voice/boss2/p4_death2"}]},
+  "voice.boss2.p4_death3": {"sounds": [{"name": "papon:voice/boss2/p4_death3"}]}
 }

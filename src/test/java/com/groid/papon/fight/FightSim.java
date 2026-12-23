@@ -68,6 +68,9 @@ class FightSim implements SimScene {
                 P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO, P3_DANCE));
         SCENES.put("guardian", names(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN, P4_SOULS, P4_HALFBAKED));
         SCENES.put("last_song", names(P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME));
+        SCENES.put("storm", names(P4_RAGE));
+        SCENES.put("end_of_the_world", names(P4_RAGE));
+        SCENES.put("farewell", names(DEATH));
     }
 
     private static List<String> names(BossState... s) { return List.of(s).stream().map(Enum::name).toList(); }
@@ -93,7 +96,7 @@ class FightSim implements SimScene {
         switch (name) {
             case "unmasking" -> truck();
             case "salt" -> ground(-40, 40);
-            default -> bowl(name.equals("last_song"));
+            default -> bowl(late());
         }
         boolean waited = false;
         for (String k : SCENES.get(name)) {
@@ -103,6 +106,9 @@ class FightSim implements SimScene {
         }
         beats.sort(java.util.Comparator.comparingDouble(Beat::at));
     }
+
+    /** Phase four's second half and its end: the dead coliseum. */
+    private boolean late() { return List.of("last_song", "storm", "end_of_the_world", "farewell").contains(name); }
 
     // ------------------------------------------------------------------ how long, who says what
 
@@ -147,6 +153,8 @@ class FightSim implements SimScene {
             case P4_BRETHREN -> beat("p4.brethren_end", s.duration);
             case P4_SOULS -> beat("p4.souls_end", s.duration);
             case P4_HALFBAKED -> beat("p4.halfbaked_end", s.duration);
+            case P4_RAGE -> beat("p4r.end2", 146);
+            case DEATH -> beat("death.end", 404);
             case P4_BOW -> beat("p4.bow_end", s.duration);
             case P4_TALKING -> beat("p4.talking_end", s.duration);
             case P4_HONOR -> beat("p4.honor_end", s.duration);
@@ -198,6 +206,8 @@ class FightSim implements SimScene {
         SAID.put("P4_SOULS", new Object[][]{{"p4.feel", "p4_feel"}});
         SAID.put("P4_HALFBAKED", new Object[][]{{"p4.halfbaked", "p4_halfbaked"}, {"p4.burst", "p4_burst"}, {"p4.guardian", "p4_guardian"}});
         SAID.put("P4_BOW", new Object[][]{{"p4.bowline", "p4_bow"}});
+        SAID.put("P4_RAGE", new Object[][]{{4, "p4_stage2"}});
+        SAID.put("DEATH", new Object[][]{{"death.true", "p4_death"}, {"death.throne", "p4_death2"}, {"death.them", "p4_death3"}});
         SAID.put("P4_TALKING", new Object[][]{{"p4.talking", "p4_talking"}});
         SAID.put("P4_HONOR", new Object[][]{{"p4.truck", "p4_truck"}, {"p4.honor", "p4_honor"}, {"p4.farewell_a", "p4_honor_a", BandRole.VIOLIN_1}, {"p4.farewell_b", "p4_honor_b", BandRole.SINGER}, {"p4.farewell_c", "p4_honor_c", BandRole.TRUMPET_1}});
         SAID.put("P4_MUCHACHAS", new Object[][]{{"p4.muchachas", "p4_muchachas"}, {"p4.twirl_line", "p4_twirl"}});
@@ -212,17 +222,17 @@ class FightSim implements SimScene {
     private Stage stage(String k, float t) {
         if (k.startsWith("V_") || k.equals("LEAP_OUT") || k.equals("CHUG") || k.equals("ROAR")) return atTruck(k, t);
         BossState s = BossState.valueOf(k);
-        boolean open = name.equals("salt"), dead = name.equals("last_song") || s == P4_HALFBAKED && t >= beat("p4.flash", 136) + 8;
-        int form = s.name().startsWith("P4") ? dead ? 4 : 3 : s.name().startsWith("P3") ? s.ordinal() == P3_ASCEND.ordinal() && t < beat("ascend.burst", 100) || List.of(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_SERENADE).contains(s) ? 2 : 3
+        boolean open = name.equals("salt"), dead = late() || s == P4_HALFBAKED && t >= beat("p4.flash", 136) + 8;
+        int form = s.name().startsWith("P4") || s == DEATH ? dead ? 4 : 3 : s.name().startsWith("P3") ? s.ordinal() == P3_ASCEND.ordinal() && t < beat("ascend.burst", 100) || List.of(P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN, P3_BLACKOUT, P3_SERENADE).contains(s) ? 2 : 3
                 : open ? s == P2_SCREAM && t >= 15 ? 2 : 1 : 2;
-        Marks.Mark m = open ? new Marks.Mark(0, 0, 0, 0) : Marks.him(s, t);
+        Marks.Mark m = open ? new Marks.Mark(0, 0, 0, 0) : s == P4_RAGE ? new Marks.Mark(0, 10, 0, 0) : Marks.him(s, t);
         double y = !Double.isNaN(m.y()) ? m.y() : s == P4_SOULS ? Math.min(3, t / 200 * 3) : t < beat("p4.flash", 136) + 8 ? 3 : 0;
         float h = 2.4F * (form == 4 ? 1.45F : form == 3 ? 1.35F : form == 2 ? 1.15F : 1);
         Stage.Body him = body(-1, new Vec3(m.x(), y, m.z()), m.yaw(), h);
         poser.pose(form >= 3 ? form == 4 ? "papon_muertos" : "papon_ascended" : "papon_boss", clip(s, t), clipTime(s, t));
         float scale = form == 4 ? 2.25F : form == 3 ? 2.0F : form == 2 ? 1.75F : 1.5F;
         Vec3 face = poser.eyes(him, scale), handR = poser.bone(him, scale, "hand_r"), handL = poser.bone(him, scale, "hand_l"), scar = poser.bone(him, scale, "scar");
-        double[] mark = open ? new double[]{0, 6} : Marks.you(s);
+        double[] mark = open ? new double[]{0, 6} : s == P4_RAGE ? new double[]{4, 16} : Marks.you(s);
         Vec3 you = Marks.you(mark, 0, 1);
         List<Stage.Body> band = new ArrayList<>();
         double b = Coliseum.B * (dead ? 2 : 1), a = Coliseum.A * (dead ? 2 : 1);
@@ -248,7 +258,7 @@ class FightSim implements SimScene {
         List<Stage.Body> dancers = new ArrayList<>();
         if (s == P4_MUCHACHAS && t >= beat("p4.rise", 60) || s == P4_GOODTIME) for (Vec3 at : Marks.muchachas(true)) dancers.add(body(-1, at, Marks.toward(at.x, at.z, 0, 0), 1.9F));
         return new Stage(k, t, him, face, handR, handL, scar, band, open ? 180 : 0, you, Marks.toward(you.x, you.z, him.pos().x, him.pos().z), Vec3.ZERO, a, b, moon, throne, car(s, t, him), guitar,
-                ignis, sa, sb, smoke, dancers, open ? "" : "arena");
+                ignis, sa, sb, smoke, dancers, open ? "" : s == P4_RAGE ? name.equals("storm") ? "2" : "3" : "arena");
     }
 
     /** Ticks the serpents have been out as {@code t} of a later state comes. */
@@ -258,7 +268,7 @@ class FightSim implements SimScene {
             if (k.equals(s.name())) return n + t;
             if (!k.equals("P4_BOW")) n += length(k, 0);
         }
-        return n;
+        return n + t;
     }
 
     private static Vec3 head(Stage.Body him, Vec3 hand, float t) {
@@ -310,6 +320,8 @@ class FightSim implements SimScene {
             case P3_STALK, P3_TO_CAR -> moving ? "p3_stalk" : "p3_glare_hold";
             case P3_RETURN -> moving ? "p3_carry" : "p3_carry_hold";
             case P4_SERPENTS -> "p4_watch";
+            case P4_RAGE -> "d_rage";
+            case DEATH -> "p4_death";
             case P4_TOBAND -> "p4_walk";
             default -> s.name().toLowerCase(Locale.ROOT);
         };

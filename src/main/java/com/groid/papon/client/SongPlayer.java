@@ -114,6 +114,14 @@ public final class SongPlayer {
         SongPlayer.song = song;
         active = true;
         mc.getMusicManager().stopPlaying();
+        if (boss != null && boss.getBossState() == BossState.DEATH && boss.isPhaseFour()) {
+            // the Final Guardian's: it breaks off (boss.cine_band_dies takes it from here, an instrument at a time)
+            if (playing != null) playing.fadeOut();
+            playing = null;
+            current = null;
+            active = false;
+            return;
+        }
         if (boss != null && boss.getBossState() == BossState.DEATH && !ending) {
             // his fall: the song's own last line and final hit, right now
             Song.Segment end = song.byLevel("end");

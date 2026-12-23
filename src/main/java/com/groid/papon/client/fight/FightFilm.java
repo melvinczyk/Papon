@@ -168,6 +168,7 @@ public final class FightFilm {
         if (!FightTakes.KEYS.contains(k)) return null;
         if (st == BossState.ROAR && k.equals("ROAR") && t >= FightTakes.ROAR_LENGTH) return null;
         boolean arena = b.inColiseum();
+        if (st == BossState.DEATH && (!b.isPhaseFour() || !arena) || st == BossState.P4_RAGE && !arena) return null;
         if (!arena && (st == BossState.P2_SOLO || st == BossState.P2_CUTAWAY)) return null;
         List<MariachiEntity> band = new ArrayList<>(near(mc, MariachiEntity.class, b.position(), 120));
         band.removeIf(MariachiEntity::hired);
@@ -206,7 +207,7 @@ public final class FightFilm {
                 singer != null ? singer.stageYaw() : b.yBodyRot + 180, mc.player.position(), mc.player.getYRot(),
                 arena ? b.fightCenter() : crowd != null ? crowd.position() : at, crowd != null ? crowd.sizeA() : 29, crowd != null ? crowd.sizeB() : 21, b.moonPos(), b.throneSpot(),
                 car == null ? null : new Stage.Body(car.isSkyline() ? 1 : 0, car.position(), car.getYRot(), 1.8F), guitar, ignis, sa, sb, smoke, dancers,
-                st == BossState.P2_CUTAWAY ? b.cutaway().name() : arena ? "arena" : "");
+                st == BossState.P2_CUTAWAY ? b.cutaway().name() : st == BossState.P4_RAGE ? String.valueOf(b.p4StageShown()) : arena ? "arena" : "");
     }
 
     /** In El Gigante's fist: he is the giant here (feet where he stands, face between his eyes, handR the fist, scar where it puts you down). */

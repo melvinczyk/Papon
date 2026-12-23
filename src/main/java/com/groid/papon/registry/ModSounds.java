@@ -61,6 +61,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CINE_SOUL = sound("boss.cine_soul");
     public static final RegistryObject<SoundEvent> CINE_ABSORB = sound("boss.cine_absorb");
     public static final RegistryObject<SoundEvent> CINE_MOON = sound("boss.cine_moon");
+    public static final RegistryObject<SoundEvent> CINE_BAND_DIES = sound("boss.cine_band_dies");
+    public static final RegistryObject<SoundEvent> CINE_LAST_GUITAR = sound("boss.cine_last_guitar");
     public static final RegistryObject<SoundEvent> CINE_SWELL = sound("boss.cine_swell");
     public static final RegistryObject<SoundEvent> CINE_AWAKEN = sound("boss.cine_awaken");
     public static final RegistryObject<SoundEvent> CINE_EMERGE = sound("boss.cine_emerge");
