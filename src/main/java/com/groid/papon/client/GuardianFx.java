@@ -41,7 +41,7 @@ public final class GuardianFx {
     public record Him(Vec3 eyeR, Vec3 eyeL, Vec3 scar, @Nullable Vec3 hand) {}
 
     private static final float[] SOUL = {0.32F, 1F, 0.52F}, SOUL_CORE = {0.9F, 1F, 0.93F}, EMBER = {1F, 0.46F, 0.1F}, HOT = {1F, 0.84F, 0.5F}, GILT = {1F, 0.72F, 0.26F};
-    private static final float[][] MARIGOLD = {{1F, 0.52F, 0.06F}, {1F, 0.70F, 0.14F}, {0.95F, 0.36F, 0.04F}};
+    static final float[][] MARIGOLD = {{1F, 0.52F, 0.06F}, {1F, 0.70F, 0.14F}, {0.95F, 0.36F, 0.04F}};
 
     private static float at(String beat) { return GuardianScene.at(beat); }
 

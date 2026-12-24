@@ -85,6 +85,7 @@ package com.groid.papon.boss;
  *                                                             (El Rey de los Muertos: the hammer, the hologram giant and its
  *                                                              laser, the rift of souls, the petal spirals, the banners, the
  *                                                              erupting cracks, the dancers, the moon's beams)
+ * phase four, his health gone --> P5_FALL --> P5_YOU --> P5_GOODBYE --> P5_LOOSE --> P5_THRONE --> P5_FAREWELL --> DEATH
  * any --> DEATH
  * </pre>
  * Append new states at the end: the ordinal is synced and the name is saved.
@@ -378,7 +379,14 @@ public enum BossState {
      * (2026-12-23) The unmasking at the truck, before LEAP_OUT: he reads the coupon, "...FRAUD!!!", the disguise comes off, "...Well. Yes. ...And
      * the MANAGER!" As long as its lines (beats truck.*).
      */
-    TRUCK(700);
+    TRUCK(700),
+    /** His death (docs/FIGHT_CUTSCENES_HANDOFF.md, scene 7; boss/DeathScene): the last blow, and what is left of him; who you are; goodbye; the world without a guardian; you on the throne; farewell. */
+    P5_FALL(316),
+    P5_YOU(150),
+    P5_GOODBYE(800),
+    P5_LOOSE(340),
+    P5_THRONE(560),
+    P5_FAREWELL(1807);
 
     /** The hype's animation length (p2_hype 8.0 s): P2_RESUME hands over this long before the singing. */
     public static final int P2_HYPE_LENGTH = 160;
@@ -403,15 +411,18 @@ public enum BossState {
 
     /** Any part of the phase-two cutscene (he cannot be hurt), the guitar solo's moment, and the phase-three cutscene. */
     public boolean cutscene() {
-        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour();
+        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
     }
+
+    /** His death, from the last blow to the coupon. */
+    public boolean theEnd() { return ordinal() >= P5_FALL.ordinal() && ordinal() <= P5_FAREWELL.ordinal(); }
 
     /** Phase four's cutscene: the reopened scar to the first sung word. */
     public boolean phaseFour() { return ordinal() >= P4_FALL.ordinal() && ordinal() <= P4_GOODTIME.ordinal() || this == P4_THRONE; }
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK;
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && !theEnd();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

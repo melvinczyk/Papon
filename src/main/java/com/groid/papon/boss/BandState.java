@@ -63,7 +63,14 @@ public enum BandState {
     FIN_DOUBLE(0),
     FIN_WAVE(0),
     /** Phase four, the singer, last of them all: he looks up at him, nods, and lets his soul go (boss/GuardianScene). */
-    GIVE(0);
+    GIVE(0),
+    /** His death (boss/DeathScene). The singer: running to him; stopped by a hand; on his knees with him in his arms; the last song. */
+    END_RUN(0),
+    END_STOP(0),
+    END_HOLD(0),
+    END_PLAY(0),
+    /** ...the others: the hat off, in both hands. */
+    END_BARE(0);
 
     public final int duration;
 
@@ -74,6 +81,9 @@ public enum BandState {
         return id >= 0 && id < all.length ? all[id] : SLEEP;
     }
 
+    /** His death's own. */
+    public boolean end() { return ordinal() >= END_RUN.ordinal(); }
+
     public boolean asleep() { return this == SLEEP || this == RESLEEP; }
 
     public boolean lamp() { return this == LAMP_GO || this == LAMP_SWITCH || this == LAMP_BACK; }
@@ -81,6 +91,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE;
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || end();
     }
 }

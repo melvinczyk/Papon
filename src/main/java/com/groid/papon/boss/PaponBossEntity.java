@@ -252,6 +252,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_P4_HONOR = once("p4_honor");
     private static final RawAnimation A_P4_MUCHACHAS = once("p4_muchachas");
     private static final RawAnimation A_P4_GOODTIME = once("p4_goodtime");
+    private static final RawAnimation A_P5_FALL = once("p5_fall"), A_P5_YOU = once("p5_you"), A_P5_GOODBYE = once("p5_goodbye"), A_P5_LOOSE = once("p5_loose"), A_P5_THRONE = once("p5_throne"), A_P5_FAREWELL = once("p5_farewell");
     private static final RawAnimation A_D_SERPIENTES = once("d_serpientes");
     private static final RawAnimation A_D_FLECHAS = once("d_flechas");
     private static final RawAnimation A_D_FLY = loop("d_fly");
@@ -1321,6 +1322,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_PINATA_SWING -> tickP3PinataSwing(level, target);
             case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> taleScene(level);
             case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME -> guardianScene(level);
+            case P5_FALL, P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE, P5_FAREWELL -> endScene(level);
             case P4_SERPIENTES -> tickP4Serpientes(level, target);
             case P4_FLECHAS -> tickP4Flechas(level, target);
             case P4_MARTILLO -> tickP4Martillo(level, target);
@@ -9133,6 +9135,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** His truest form: the skeleton (form 4). */
     public boolean isMuertos() { return form() >= 4; }
 
+    /** Scene 7 is over and he has died of it: there is nothing of him to draw. */
+    public boolean isAfterEnd() { return entityData.get(DATA_P4PROP) == 7; }
+
     /** The fight in phase four (after the cutscene). */
     public boolean muertosFight() { return isMuertos() && entityData.get(DATA_PHASE4); }
 
@@ -9940,7 +9945,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     private void p4Watchdog(ServerLevel level) {
         BossState s = getBossState();
-        if (!isPhaseFour() && !s.phaseFour()) return;
+        if (!isPhaseFour() && !s.phaseFour() || s.theEnd()) return;
         boolean move = s.muertosMove() || s == BossState.WINDED;
         boolean stuck = move && stateTicks > Math.max(2 * s.duration, s.duration + 200)
                 || s.phaseFour() && isPhaseFour() && stateTicks > s.duration + 600;      // a beat after his transformation
@@ -9992,7 +9997,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         fusionRings.clear();
         fusionOn = 0;
         clearFusion(level);
-        entityData.set(DATA_P4PROP, isPhaseFour() ? 1 : 0);
+        entityData.set(DATA_P4PROP, ended ? 7 : isPhaseFour() ? 1 : 0);
     }
 
     /** Leaving one of his moves (or cut short): its leftovers cleared. */
@@ -13616,9 +13621,23 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
     }
 
+    /** The blow that did it, kept while he says goodbye (endScene), and whose it was; and it is over: now he may die. */
+    @Nullable private DamageSource lastBlow;
+    @Nullable private Player champion;
+    private boolean ended;
+
     @Override
     public void die(DamageSource source) {
         if (getBossState() == BossState.DEATH) return;
+        if (!ended && level() instanceof ServerLevel level && muertosFight() && arena != null && arena.dead && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // (2026-12-24, scene 7) not yet: "I can still..."
+            setHealth(1);
+            if (getBossState().theEnd()) return;
+            lastBlow = source;
+            champion = source.getEntity() instanceof Player p ? p : lastHurtByPlayer;
+            startEnd(level);
+            return;
+        }
         release();
         stopRiding();
         if (level() instanceof ServerLevel level) {
@@ -13628,13 +13647,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (duelGuitarist >= 0) giveGuitarBack(level, false);
             clearMuertos(level);
             for (UUID id : muchachas) if (level.getEntity(id) instanceof SalsaDancerEntity d) d.mourn();
-            crowdReact(level, CrowdMood.GASP, 30);
+            if (!ended) crowdReact(level, CrowdMood.GASP, 30);
             crowdMood(level, CrowdMood.MOURN);
         }
         setFlying(false);
         boolean guardian = isPhaseFour();
         setBossState(BossState.DEATH);
-        say(guardian ? "p4_death" : "death", 140);
+        if (!ended) say(guardian ? "p4_death" : "death", 140);
         bossEvent.setProgress(0);
         super.die(source);
     }
@@ -13646,17 +13665,18 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (deathTime % 10 == 0 && deathTime > 40 && deathTime < 90) {
                 Fx.fall(level, position().add(0, getBbHeight() * 0.7, 0), 2, 0.3, 0.1F, 0x7FB8FF);
             }
-            if (deathTime == 60) for (MariachiEntity m : band(level)) m.bow();
+            if (deathTime == 60 && !ended) for (MariachiEntity m : band(level)) m.bow();
             // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
             // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
             // (a dev tour's boss dying, or one left over from the last run, must not take its camera away)
             boolean tour = !java.util.Set.of("", "ending").contains(System.getProperty("papon.autoshot", ""));
             boolean finale = !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
-            int hold = Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
-            if (finale && deathTime == hold) {
+            // (scene 7 has said all of it, and it is black already: the song goes on under the credits)
+            int hold = ended ? 1 : Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
+            if (finale && !ended && deathTime == hold) {
                 for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 6, 1, true);
             }
-            if (deathTime >= hold + (finale ? FINALE_FADE : 0)) {
+            if (deathTime >= hold + (finale && !ended ? FINALE_FADE : 0)) {
                 List<ServerPlayer> fighters = deathWitnesses(level);
                 leaveArena(level);
                 // the Skyline he made out of his van stays where it is: its fob, tied to it, for whoever beat him
@@ -13683,6 +13703,85 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (finale && !fighters.isEmpty()) com.groid.papon.credits.CreditsScene.beforeFinale(level.getServer(), fighters, rewards);
                 else rewards.run();
                 remove(RemovalReason.KILLED);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ scene 7: his death (2026-12-24)
+
+    /** His health is gone. Everything of the fight's with it: the giant, the rift, his serpents (they are drawn from here on: DeathScene), the dancers, the song. */
+    private void startEnd(ServerLevel level) {
+        release();
+        stopRiding();
+        discardFoils(level);
+        clearBeams(level);
+        bandWaves.clear();
+        if (duelGuitarist >= 0) giveGuitarBack(level, false);
+        clearMuertos(level);
+        for (UUID id : serpentIds) if (level.getEntity(id) != null) level.getEntity(id).discard();
+        serpentIds.clear();
+        serpentQueue = 0;
+        for (UUID id : muchachas) if (level.getEntity(id) instanceof SalsaDancerEntity d) d.discard();
+        muchachas.clear();
+        setFlying(false);
+        entityData.set(DATA_P4PROP, 0);
+        entityData.set(DATA_GLOW, 0F);
+        entityData.set(DATA_FOG, 0F);
+        entityData.set(DATA_MOON, 0);
+        for (ServerPlayer p : bossEvent.getPlayers()) {
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+        }
+        PaponNetwork.shake(level, position(), 128, 0.9F, 14);
+        setBossState(BossState.P5_FALL);
+    }
+
+    /**
+     * Scene 7 of docs/FIGHT_CUTSCENES_HANDOFF.md, the last blow to the coupon. DeathScene has everybody's place on every tick, DeathCues its sounds, client/DeathFx what is
+     * to be seen of it, b_p5_* him, gen_band_anims end_* the singer, client/Cinematic.deathShot the camera. On its last tick it is black, and he dies ({@link #die}).
+     */
+    private void endScene(ServerLevel level) {
+        BossState s = getBossState();
+        int t = stateTicks;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        setNoGravity(true);
+        noPhysics = true;
+        Vec3 at = bowl(DeathScene.stand(s, t));
+        setPos(at.x, at.y, at.z);
+        turnTo(DeathScene.yaw(s, t));
+        entityData.set(DATA_NIGHT, DeathScene.night(s, t));
+        for (TruckCues.Cue c : DeathCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
+        for (DeathCues.Said l : DeathCues.LINES) if (l.in() == s && DeathScene.at(l.beat()) == t) sayPlain(l.line(), VoiceLines.ticks(l.line(), 40) + 14);
+        for (DeathCues.Shake k : DeathCues.SHAKES) if (k.in() == s && DeathScene.at(k.beat()) + k.after() == t) PaponNetwork.shake(level, position(), 128, k.much(), k.ticks());
+        if (t == 1 || t % 5 == 0) band(level, s, t);
+        else if (s == BossState.P5_FALL || s == BossState.P5_LOOSE) for (MariachiEntity m : band(level)) if (m.getRole().singer()) m.led(bowl(DeathScene.singer(s, t)), DeathScene.singerYaw(s, t), DeathCues.singer(s, t));
+        CrowdMood mood = DeathCues.mood(s, t);
+        if (t == 1 || mood != DeathCues.mood(s, t - 1)) crowdMood(level, mood);
+        if (s == BossState.P5_THRONE) for (MariachiEntity m : band(level)) if (m.isDead() && DeathScene.passed(m.position().subtract(bowl(Vec3.ZERO)), s, t)) m.setDead(false);
+        ColiseumCrowdEntity crowd = crowd(level);
+        if (crowd != null && s == BossState.P5_THRONE) crowd.setDead(DeathScene.wave(s, t) < 0 ? 1 : 1 - Math.min(1, DeathScene.wave(s, t) / 120));
+        if (s == BossState.P5_FAREWELL && t == DeathScene.at("black")) for (ServerPlayer p : deathWitnesses(level)) PaponNetwork.fade(p, 50, 30, 1);
+        if (t < DeathScene.length(s)) return;
+        if (s != BossState.P5_FAREWELL) {
+            setBossState(BossState.values()[s.ordinal() + 1]);
+            return;
+        }
+        ended = true;
+        entityData.set(DATA_P4PROP, 7);
+        setHealth(0);
+        if (champion != null) setLastHurtByPlayer(champion);
+        die(lastBlow != null ? lastBlow : damageSources().generic());
+    }
+
+    private void band(ServerLevel level, BossState s, int t) {
+        Vec3 him = bowl(DeathScene.END);
+        for (MariachiEntity m : band(level)) {
+            if (m.getRole().singer()) m.led(bowl(DeathScene.singer(s, t)), DeathScene.singerYaw(s, t), DeathCues.singer(s, t));
+            else {
+                m.led(null, 0, DeathCues.band(m.getRole(), s, t));
+                Vec3 to = DeathCues.eyes(m.getRole(), s, t);
+                if (t % 20 == 0 || t == 1) m.turnTo(to == null ? him : bowl(to), 60, 0);
             }
         }
     }
@@ -13767,6 +13866,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s == BossState.P2_SCREAM) return event.setAndContinue(F_SPROUT);
         if (s == BossState.P2_APOLOGY && ticksInState() > beat("apology.aura", 100) || s == BossState.P2_HYPE) return event.setAndContinue(F_AURA);
         if (!isRisen()) return PlayState.STOP;
+        if (s.theEnd()) return event.setAndContinue(s == BossState.P5_FALL && ticksInState() < beat("end.look", 90) ? F_WINGS_FOLDED : F_WINGS_NONE);
         if (isAscended()) {
             // tuning, and through his song, he has none: they tear out on its last chord (GodScene)
             if (s == BossState.P3_BLACKOUT || s == BossState.P3_SERENADE) return event.setAndContinue(s == BossState.P3_SERENADE && ticksInState() >= beat("serenade.last", 373) ? F_WINGS_SPROUT : F_WINGS_NONE);
@@ -13929,6 +14029,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_HONOR -> A_P4_HONOR;
             case P4_MUCHACHAS -> A_P4_MUCHACHAS;
             case P4_GOODTIME -> A_P4_GOODTIME;
+            case P5_FALL -> A_P5_FALL;
+            case P5_YOU -> A_P5_YOU;
+            case P5_GOODBYE -> A_P5_GOODBYE;
+            case P5_LOOSE -> A_P5_LOOSE;
+            case P5_THRONE -> A_P5_THRONE;
+            case P5_FAREWELL -> A_P5_FAREWELL;
             case P4_SERPIENTES -> A_D_SERPIENTES;
             case P4_FLECHAS -> A_D_FLECHAS;
             case P4_MARTILLO -> A_D_MARTILLO;

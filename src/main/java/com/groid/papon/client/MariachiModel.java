@@ -98,7 +98,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         BandState s = m.getBandState();
         blink(m, partial, s);
         if (s != BandState.PLAY && s != BandState.COUNT) talk(m, partial);
-        if (s != BandState.PLAY) return;
+        if (s != BandState.PLAY && s != BandState.END_PLAY) return;
         Song song = SongPlayer.song();
         BandPoses poses = BandPoses.get();
         double t = SongPlayer.songTime(partial);

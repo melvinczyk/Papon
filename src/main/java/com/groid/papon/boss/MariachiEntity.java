@@ -285,6 +285,16 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** The last soul of them: his, and he knows it (gen_band_anims give()). */
     public void give() { due(BandState.GIVE, 0); }
 
+    /** Where he is and what he is doing, tick by tick, through the last scene (PaponBossEntity.endScene). */
+    public void led(@Nullable Vec3 at, float yaw, BandState s) {
+        dueState = null;
+        if (getBandState() != s) setBandState(s);
+        if (at == null) return;
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(Vec3.ZERO);
+        face(yaw);
+    }
+
     /** "One last song": they settle, instruments up, waiting on the singer's nod. */
     public void settle() {
         dueState = null;
@@ -630,6 +640,11 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_DOUBLE -> once("fin_double");
             case FIN_WAVE -> loop("fin_wave");
             case GIVE -> once("give");
+            case END_RUN -> loop("end_run");
+            case END_STOP -> once("end_stop");
+            case END_HOLD -> loop("end_hold");
+            case END_PLAY -> once("end_play");
+            case END_BARE -> once("end_bare");
         };
         return event.setAndContinue(next);
     }

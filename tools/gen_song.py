@@ -52,9 +52,10 @@ import soundfile as sf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
 SONG = __import__('sys').argv[__import__('sys').argv.index('--song') + 1] if '--song' in __import__('sys').argv else 'cancion'
-SRC = os.path.join(ROOT, 'tools/src/song/' + {'cancion': 'cancion_del_mariachi.mp3'}.get(SONG, SONG + '.mp3'))
-CACHE = os.path.join(ROOT, 'tools/.cache/' + {'cancion': 'song', 'para_siempre': 'song_p3', 'persona_ideal': 'song_p4'}[SONG])
-SIX = SONG in ('para_siempre', 'persona_ideal')   # split with htdemucs_6s: a guitar stem of its own, `other` = the brass and strings
+END = SONG == 'amor_eterno'     # his farewell (boss/DeathScene): the part under it is cut already (tools/gen_credits.py), only what the singer does is measured
+SRC = os.path.join(ASSETS, 'sounds/music/amor_eterno/a.ogg') if END else os.path.join(ROOT, 'tools/src/song/' + {'cancion': 'cancion_del_mariachi.mp3'}.get(SONG, SONG + '.mp3'))
+CACHE = os.path.join(ROOT, 'tools/.cache/' + {'cancion': 'song', 'para_siempre': 'song_p3', 'persona_ideal': 'song_p4', 'amor_eterno': 'song_end'}[SONG])
+SIX = SONG in ('para_siempre', 'persona_ideal', 'amor_eterno')   # split with htdemucs_6s: a guitar stem of its own, `other` = the brass and strings
 RHUBARB = (sorted(__import__('glob').glob(os.path.join(ROOT, 'tools/.cache/rhubarb/Rhubarb-Lip-Sync-*/rhubarb')))
            or [os.path.join(ROOT, 'tools/.cache/rhubarb/Rhubarb-Lip-Sync-1.13.0-Windows/rhubarb.exe')])[0]
 SR = 44100
@@ -116,6 +117,8 @@ SECTIONS_P4 = [
 ]
 if SONG == 'persona_ideal':
     SECTIONS = SECTIONS_P4
+if END:
+    SECTIONS = []
 
 
 def run(cmd):
@@ -424,9 +427,10 @@ def main():
     out_dir = os.path.join(ASSETS, 'sounds/music/' + folder)
     os.makedirs(out_dir, exist_ok=True)
     sounds = read_sounds()
-    for k in [k for k in sounds if k.startswith('music.%s.' % folder)]:
-        del sounds[k]
-    segs = []
+    if not END:
+        for k in [k for k in sounds if k.startswith('music.%s.' % folder)]:
+            del sounds[k]
+    segs = [] if not END else [{'id': 'a', 'start': 0, 'length': round(len(mix) / SR, 4), 'pre': 0, 'level': 'end', 'energy': 0.55, 'sung': True, 'beats': len(b)}]
     for i, (sid, b0, b1, level, energy, sung) in enumerate(SECTIONS):
         t0 = at(b, b0)
         t1 = at(b, b1)
@@ -466,7 +470,7 @@ def main():
     harm = np.pad(harm, (0, max(0, n - len(harm))))[:n]
     print('notes %d, horn %.0f%%, harmony %.0f%%, bow strokes %d' % (len(notes), horn.mean() * 100, (harm > 0.5).mean() * 100, len(bow_keys)))
     data = {
-        'title': {'cancion': 'Canción del Mariachi', 'para_siempre': 'Para Siempre', 'persona_ideal': 'Persona Ideal'}[SONG],
+        'title': {'cancion': 'Canción del Mariachi', 'para_siempre': 'Para Siempre', 'persona_ideal': 'Persona Ideal', 'amor_eterno': 'Amor Eterno'}[SONG],
         'sounds': 'music.%s.' % folder,
         'segments': segs,
         'beats': [round(float(x), 3) for x in b if x < len(mix) / SR + 1],

@@ -100,6 +100,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float d = t - com.groid.papon.boss.GuardianScene.at("flash");
             return d < 0 ? 0 : Math.max(0.1F, 0.6F - d / 60F) * pulse;
         }
+        if (s.theEnd()) return 0;
         // (2026-10-04, the user: "we can't see his texture... his green aura is masking it") a thin glow at his edges only
         if (boss.isMuertos()) {
             // (2026-10-05) losing control: in his rage and El Juicio Final it flares; at the end of the world it stutters,
@@ -116,7 +117,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(PaponBossEntity boss) {
-        return boss.isMuertos() ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
+        return boss.isMuertos() && !BossModel.alive(boss) ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
     }
 
     @Override
@@ -227,6 +228,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** How big he is; the gold makes him bigger as it goes over him, not all at once. */
     private static float scaleOf(PaponBossEntity b, float partial) {
+        if (b.getBossState().theEnd()) return com.groid.papon.boss.DeathScene.size(b.getBossState(), b.ticksInState() + partial);
         float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
         if (b.getBossState() != BossState.P3_BLACKOUT || !b.isAscended()) return s;
         return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_BLACKOUT, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
@@ -441,6 +443,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public void render(PaponBossEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (com.groid.papon.boss.DeathScene.gone(entity.getBossState(), entity.ticksInState() + partialTick) || entity.isAfterEnd()) return;          // flowers (client/DeathFx)
         float spot = spot(entity, partialTick);
         tuning = entity.getBossState() == BossState.P3_BLACKOUT ? entity : null;
         tuningAt = entity.ticksInState() + partialTick;

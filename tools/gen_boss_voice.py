@@ -1860,6 +1860,29 @@ def beats(lengths):
         b['p4.muchachas_end'] += max(-24, int(math.floor(b['p4.passes'] * intro - need)))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
+    # scene 7, his death (boss/DeathScene). The song's own times are in b['end.word'] and on: tools/src/song/amor_eterno.mp3, twenty ticks to its second
+    b.update({'end.land': 34, 'end.slid': 62, 'end.look': 90, 'end.scream': 114})
+    b['end.drag1'] = b['end.scream'] + L('death_scream') + 16
+    b['end.notyet'] = b['end.drag1'] + 14
+    b['end.drag2'], b['end.drag3'], b['end.gave'] = (b['end.notyet'] + k for k in (20, 42, 54))
+    b['end.run'], b['end.stop'] = b['end.gave'] - 24, b['end.gave'] + 28
+    b['end.fall_end'] = b['end.stop'] + 46
+    b.update({'end.over': 6, 'end.up': 26, 'end.flash': 50, 'end.wide': 66, 'end.soft': 90, 'end.you': 108})
+    b['end.you_end'] = b['end.you'] + L('death_you') + 30
+    t = 26
+    for beat, line, gap in (('afraid', 'death_afraid', 26), ('gates', 'death_gates', 40), ('band', 'death_band', 34), ('quiet', 'death_quiet', 88), ('keys', 'death_keys', 26), ('scratch', 'death_scratch', 84), ('true', 'p4_death', 40)):
+        b['end.' + beat] = t
+        t += L(line) + gap
+    b['end.goodbye_end'] = t
+    b['end.toband'], b['end.tostands'] = b['end.band'] - 14, b['end.quiet'] - 14
+    b['end.nobody'] = b['end.quiet'] + L('death_quiet') + 4
+    b['end.keyout'], b['end.given'] = b['end.keys'] - 24, b['end.keys'] + L('death_keys') - 10
+    b['end.lift'] = b['end.true'] - 62
+    b.update({'end.lost': 12, 'end.lurch': 64, 'end.snow': 108, 'end.steam': 152, 'end.take': 190, 'end.steps': 232, 'end.climb': 262, 'end.loose_end': 372})
+    b.update({'end.turn': 8, 'end.sit': 36, 'end.still': 48, 'end.heads': 92, 'end.dive1': 122, 'end.dive2': 148, 'end.split': 176, 'end.both': 226, 'end.cross': 262, 'end.ring': 290, 'end.lifts': 342,
+              'end.eclipse': 362, 'end.break': 400, 'end.stand': 420, 'end.faces': 452, 'end.his': 484, 'end.dawn': 512, 'end.asleep': 532, 'end.throne_end': 590})
+    b.update({'end.cry': 150, 'end.ask': 234, 'end.nod': 292, 'end.keeper': 372, 'end.name': 492, 'end.all': 580, 'end.listen': 672, 'end.hats': 760, 'end.eyes': 846, 'end.hand': 920, 'end.scar': 966,
+              'end.word': 1056, 'end.gone': 1190, 'end.wind': 1210, 'end.coupon': 1352, 'end.black': 1748, 'end.farewell_end': 1807})
     return b
 
 

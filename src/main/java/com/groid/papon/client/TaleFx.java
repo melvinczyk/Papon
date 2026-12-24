@@ -379,6 +379,18 @@ public final class TaleFx {
         vc.vertex(m, (float) (k.x + sx * d - cam.x), (float) (k.y + y - cam.y), (float) (k.z + sz * d - cam.z)).color(1F, 1F, 1F, thick(k, across, y)).uv((float) (d / TILE + k.slide / TILE), v).endVertex();
     }
 
+    /** One of the meshes, lit like what stands round it. */
+    static void solid(SkinnedMesh mesh, Matrix4f m, VertexConsumer vc, int light) {
+        Vector3f v = new Vector3f(), n = new Vector3f();
+        for (int i : mesh.indices) {
+            v.set(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2]);
+            n.set(mesh.normals[i * 3], mesh.normals[i * 3 + 1], mesh.normals[i * 3 + 2]);
+            m.transformPosition(v);
+            m.transformDirection(n).normalize();
+            vc.vertex(v.x, v.y, v.z, 1, 1, 1, 1, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
+        }
+    }
+
     private static void thing(Thing k, Matrix4f view, MultiBufferSource buffers, Vec3 cam) {
         SkinnedMesh mesh = SkinnedMesh.get(k.mesh);
         if (mesh == null) return;

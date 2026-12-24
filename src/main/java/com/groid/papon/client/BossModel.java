@@ -50,8 +50,11 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     /** Ascended Papon (tools/gen_ascended.py): the same bones, his better potato, white eyes, eagle wings. */
     @Override
     public net.minecraft.resources.ResourceLocation getModelResource(PaponBossEntity boss) {
-        return boss.isMuertos() ? MUERTOS_GEO : boss.isAscended() ? ASCENDED_GEO : super.getModelResource(boss);
+        return boss.isMuertos() && !alive(boss) ? MUERTOS_GEO : boss.isAscended() ? ASCENDED_GEO : super.getModelResource(boss);
     }
+
+    /** At the end the year goes over him, and what is left is what he was (DeathScene.skull). */
+    static boolean alive(PaponBossEntity boss) { return boss.getBossState().theEnd() && !com.groid.papon.boss.DeathScene.skull(boss.getBossState(), boss.ticksInState()); }
 
     @Override
     public void setCustomAnimations(PaponBossEntity boss, long instanceId, AnimationState<PaponBossEntity> state) {
@@ -70,9 +73,9 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (boss.getBossState() == BossState.P3_SERENADE) serenade(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P3_DUEL || boss.getBossState() == BossState.P4_GIGANTE) shred(boss, state.getPartialTick());
         if (!playing && !com.groid.papon.boss.GodScene.on(boss.getBossState())) restingOnGuitar();
-        if (boss.isMuertos() || boss.getBossState().phaseFour()) spiritProps(boss, state.getPartialTick());
+        if (boss.isMuertos() || boss.getBossState().phaseFour() || boss.getBossState().theEnd()) spiritProps(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
-        else if (boss.muertosFight()) groove(boss, state.getPartialTick());
+        else if (boss.muertosFight() && !boss.getBossState().theEnd()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
     }
@@ -362,8 +365,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
             bow = k >= 1 ? 1 : (float) Math.max(0.05, Mth.sin(k * Mth.PI * 0.5F) * (1 + 0.25F * Mth.sin(k * Mth.PI)));
         }
         scale("aztec_bow", bow);
-        scale("penacho", boss.isMuertos() ? 1 : 0);
-        boolean scarred = boss.isMuertos() || s.phaseFour();
+        scale("penacho", s.theEnd() ? 1 - com.groid.papon.boss.DeathScene.spent(s, t) : boss.isMuertos() ? 1 : 0);
+        boolean scarred = s.theEnd() ? com.groid.papon.boss.DeathScene.scar(s, t) > 0.03F : boss.isMuertos() || s.phaseFour();
         scale("scar", scarred ? 1 : 0);
         CoreGeoBone drips = getAnimationProcessor().getBone("scar_blood");
         if (drips != null) {

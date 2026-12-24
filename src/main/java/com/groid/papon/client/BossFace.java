@@ -347,7 +347,7 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
-        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()));
+        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()) || END.containsKey(boss.getBossState()));
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
@@ -442,7 +442,7 @@ public final class BossFace {
             BossState.P4_THRONE, new God("p4.", new Mien("go4", -12, "aura", -0.4F, 0), new Mien("moctezuma", 30, "cold", -0.7F, 0), new Mien("moctezuma", 130, "sad", -0.8F, 0.3F), new Mien("gates", -10, "aura", -0.4F, 0), new Mien("gates", 30, "sad", 0, 0.2F), new Mien("took", 0, "cold"),
                     new Mien("mistake", -14, "cold"), new Mien("mistake", 122, "you"), new Mien("moon", 0, "blank", 0, 0.6F), new Mien("moonlit", 2, "wonder", 0, 0.6F), new Mien("prophecy", 26, "warm", 0, 0.6F), new Mien("lunaknows", -4, "charm", 0, 0.6F), new Mien("lunaknows", 40, "serene")));
 
-    private static God scene(BossState s) { return GOD.containsKey(s) ? GOD.get(s) : TALE.containsKey(s) ? TALE.get(s) : GUARDIAN.get(s); }
+    private static God scene(BossState s) { return GOD.containsKey(s) ? GOD.get(s) : TALE.containsKey(s) ? TALE.get(s) : GUARDIAN.containsKey(s) ? GUARDIAN.get(s) : END.get(s); }
 
     /** Scene 6 (boss/GuardianScene): serious, and wounded, and theirs; then what he was all along, and very pleased with it. */
     private static final Map<BossState, God> GUARDIAN = Map.of(
@@ -461,6 +461,15 @@ public final class BossFace {
             BossState.P4_MUCHACHAS, new God("p4.", new Mien("muchachas", -4, "charm"), new Mien("muchachas", 24, "wonder", 0.8F, 0), new Mien("muchachas", 44, "wonder", -0.8F, 0), new Mien("clap", -4, "teeth"), new Mien("rise", 6, "adored"), new Mien("rise", 28, "charm"), new Mien("twirl", 6, "teeth"),
                     new Mien("dip", -4, "smug"), new Mien("dip", 36, "charm")),
             BossState.P4_GOODTIME, new God("p4.", new Mien("goodtime", -14, "charm"), new Mien("goodtime", 0, "teeth"), new Mien("goodtime", 20, "you"), new Mien("erupt", 0, "teeth", 0, 0.5F), new Mien("freeze", -2, "cold"), new Mien("dance", 8, "aura"), new Mien("glint", -6, "smug"), new Mien("go", 2, "cold")));
+
+    /** Scene 7 (boss/DeathScene): the pain of it, once; then he sees who you are, and there is none. */
+    private static final Map<BossState, God> END = Map.of(
+            BossState.P5_FALL, new God("end.", new Mien("land", -34, "surprised"), new Mien("land", -20, "pained"), new Mien("slid", 4, "blank", 0, 0.2F), new Mien("look", -8, "blank", 0, -0.7F), new Mien("look", 12, "gulp", 0, -0.8F), new Mien("scream", -6, "shout"), new Mien("scream", 35, "pained", 0, -0.3F), new Mien("drag1", -8, "strain", 0, 0.6F), new Mien("gave", 2, "pained", 0, 0.1F), new Mien("stop", 2, "sad", 0, 0.6F)),
+            BossState.P5_YOU, new God("end.", new Mien("over", -6, "pained", 0, -0.4F), new Mien("over", 10, "pained", 0, 0.5F), new Mien("up", 2, "strain", 0, 0.6F), new Mien("flash", -2, "wonder", 0, 0.6F), new Mien("wide", -1, "surprised", 0, 0.6F), new Mien("soft", 0, "wonder", 0, 0.6F), new Mien("you", -4, "warm", 0, 0.6F)),
+            BossState.P5_GOODBYE, new God("end.", new Mien("afraid", -26, "warm", 0.6F, 0.1F), new Mien("afraid", -4, "sad", 0.6F, 0.1F), new Mien("gates", -10, "sad", 0, -0.3F), new Mien("gates", 80, "warm", 0.6F, 0.1F), new Mien("toband", 0, "warm"), new Mien("tostands", 0, "charm", 0, 0.4F), new Mien("nobody", 4, "puzzled", 0, 0.4F), new Mien("nobody", 36, "sad", 0, 0.1F), new Mien("keyout", -6, "smug", 0.5F, -0.4F), new Mien("given", 8, "warm", 0.7F, 0.1F), new Mien("scratch", -4, "peek", 0.7F, 0.1F), new Mien("scratch", 28, "warm", 0.7F, 0.1F), new Mien("lift", 18, "wonder", 0, 0.5F), new Mien("true", 70, "warm", -0.6F, 0.1F), new Mien("true", 92, "sad", 0, 0.3F), new Mien("true", 100, "warm", -0.4F, 0.2F)),
+            BossState.P5_LOOSE, new God("end.", new Mien("lost", -12, "warm", 0, 0.4F), new Mien("lost", 4, "wonder", 0, 0.8F), new Mien("lurch", 2, "pained", 0, 0.4F), new Mien("take", -10, "sad", -0.4F, 0.2F), new Mien("take", 20, "warm", 0.6F, 0.1F), new Mien("climb", -10, "warm", 0, 0.4F)),
+            BossState.P5_THRONE, new God("end.", new Mien("turn", -8, "wonder", 0, 0.6F), new Mien("sit", 6, "warm", 0, 0.6F), new Mien("split", 0, "wonder", 0, 0.6F), new Mien("his", 4, "wonder", 0, -0.4F), new Mien("his", 44, "warm", 0, 0.5F)),
+            BossState.P5_FAREWELL, new God("end.", new Mien("cry", -150, "warm", 0, 0.5F), new Mien("cry", 0, "warm", 0.8F, 0), new Mien("nod", 26, "warm", 0, 0.5F), new Mien("name", 10, "wonder", -0.6F, 0.4F), new Mien("all", 10, "adored", 0, 0.4F), new Mien("listen", 20, "warm", 0, 0.5F), new Mien("eyes", -1, "serene"), new Mien("hand", -10, "warm", 0, 0.6F), new Mien("word", 2, "serene")));
 
     /** The look on the clock {@code t}, or {@code later} once this list's last is past and there is one. */
     private static String look(Mien[] of, String clock, String later, int t) {

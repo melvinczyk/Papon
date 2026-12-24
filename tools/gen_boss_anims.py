@@ -47,6 +47,8 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
 import cantina
 import json
 import math
+
+import numpy as np
 import os
 import sys
 
@@ -4047,6 +4049,188 @@ def b_p4_muchachas():
     return a
 
 
+# ------------------------------------------------------------------ scene 7, his death (boss/DeathScene): there are no legs under him
+
+class Stump(Arms):
+    """What is left of him: his body sits on the sand however he leans, and an arm that would go through it lies along it instead. Leans: (t, back or forward, over, off the
+    ground px, ease); minus is on his back."""
+
+    def __init__(self, a):
+        super().__init__(a)
+        self.leans = []
+
+    def lean(self, t, x, z=0, up=0, ease=IO):
+        self.leans.append((round(t, 3), np.array([x, z, up], float), ease))
+        return self
+
+    @staticmethod
+    def on(ks, t):
+        import anim_preview as AP
+        if t <= ks[0][0]:
+            return ks[0][1]
+        for p, q in zip(ks, ks[1:]):
+            if t <= q[0]:
+                return p[1] + (q[1] - p[1]) * AP.ease(q[2], (t - p[0]) / max(1e-6, q[0] - p[0]), None)
+        return ks[-1][1]
+
+    def done(self, end, legs=0):
+        import fight_body as FB
+        box = np.array([[x, y, z] for x in (-8, 8) for y in (4, 24) for z in (-8, 8)], float)
+        T = sorted({round(i * .1, 2) for i in range(int(end * 10) + 1)} | {round(t, 2) for t, *_ in self.leans} | {round(end, 2)})
+        flat = {n: [(t, np.array([*v[0], v[1], v[2]], float), e) for t, v, e in ks] for n, ks in self.k.items()}
+        rot, pos, arm = [], [], {n: ([], [], []) for n in flat}
+        for t in T:
+            x, z, up = self.on(self.leans, t)
+            R = FB.turn([x, 0, z])
+            y = up - (box @ R.T)[:, 1].min() if t >= legs else up
+            rot.append((t, [round(x, 2), 0, round(z, 2)]))
+            pos.append((t, [0, round(y, 2), 0]))
+            for n, ks in flat.items():
+                rx, ry, rz, k, fw = self.on(ks, t)
+                g = 1 if n == 'arm_r' else -1
+                far = np.array([[g * dx, dy, dz] for dx in (-5, 0) for dy in (2, -9.5 - (k - 1) * ARM_REACH) for dz in (-3.4, 3.4)])
+                for _ in range(80):
+                    low = ((far @ FB.turn([rx, ry, rz]).T + [-8 * g, 11, -fw]) @ R.T)[:, 1].min() + y
+                    if low >= .05 or t < legs:
+                        break
+                    rz += 1.5 * g
+                for out, v in zip(arm[n], ([round(rx, 1), round(ry, 1), round(rz, 1)], [0, 0, round(-fw, 2)], round(k, 3))):
+                    out.append((t, v))
+        a = self.a
+        a.rot('root', rot, 'lin').pos('root', pos, 'lin')
+        for n, (r, p, k) in arm.items():
+            a.rot(n, r, 'lin').pos(n, p, 'lin')
+            stretch(a, n, k)
+
+
+# sat on the sand: a hand on it behind him; flat on the scar; held out to somebody; up to somebody; open beside him
+PROP, HOLDS_SCAR = ([34, 0, 30], 1.15, 0), (SCAR_R, 1.3, 5.6)
+GIVES, ASKS, BESIDE = ([-66, 0, 12], 1.35, 4), ([-104, 0, 16], 1.6, 4), ([-24, 0, 50], 1.1, 0)
+
+
+def no_legs(a, t0=0):
+    for leg in ('leg_r', 'leg_l'):
+        a.scale(leg, [(0, [1, 1, 1]), (round(t0 - .01, 2), [1, 1, 1]), (t0, [0, 0, 0])] if t0 else [(0, [0, 0, 0])], 'lin')
+
+
+def dying(name, end):
+    a = B(name, end, 'hold')
+    a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
+    return a
+
+
+def b_p5_fall():
+    """BossState.P5_FALL. The last blow: up off his feet, very slowly, onto his back (end.land), and what he stood on does not come with him. The slide; he gets up on his
+    hands; he looks (end.look). The scream (end.scream): all of him behind it. Then the throne: one arm after the other out in front of him and the rest of him after it, and
+    the third time they do not hold him. The hand that stops his singer (end.stop) shakes."""
+    land, slid, look, cry, d1, d2, d3, gave, stop, end = (beat('end.' + k, 0) for k in ('land', 'slid', 'look', 'scream', 'drag1', 'drag2', 'drag3', 'gave', 'stop', 'fall_end'))
+    a = dying('p5_fall', end)
+    A, cut = Stump(a), d1 - .5
+    A.lean(0, 0).lean(.25, -22, 0, 0, OUTQ).lean(land - .25, -70, 5).lean(land, -88, 0, 0, INQ).lean(land + .25, -84, 3).lean(land + .5, -88, -2).lean(slid, -88, 0).lean(look - .3, -30, 0).lean(look + .4, 4, 0)
+    A.lean(cry - .35, 14, 0).lean(cry + .15, -27, 0, 0, OUTQ).lean(cry + 1.5, -24, 0).lean(cut - .05, 6, 0).lean(cut, 24, 0, 0, 'lin').lean(d1, 18, -4)
+    for t, g in ((d1, 1), (d2, -1), (d3, 1)):
+        A.lean(t + .32, 40, 7 * g).lean(t + .7, 27, 2 * g)
+    A.lean(gave - .02, 32, 3).lean(gave + .28, 78, 0, 0, INQ).lean(gave + .42, 73, 0).lean(gave + .6, 77, 0).lean(stop - .1, 76, -3).lean(stop + .4, 60, -7).lean(end, 58, -6)
+    A.both(0, ([-20, 0, 20], 1, 0)).both(.3, ([-84, 0, 14], 1.35, 3), OUTQ).both(land - .3, ([-74, 0, 34], 1.35, 3)).both(land + .15, ([-6, 0, 96], 1.2, 0), OUTQ).both(slid, ([-6, 0, 92], 1.2, 0))
+    A.both(look - .35, PROP).both(cry - .4, PROP).both(cry + .15, ([20, 0, 74], 1.3, 0), OUTQ).both(cry + 1.6, ([20, 0, 70], 1.3, 0)).both(cut - .05, PROP).both(cut, ([-40, 0, 36], 1.1, 0), 'lin')
+    REACH_OUT, PULLED = ([-118, 0, 16], 1.7, 4), ([-18, 0, 46], 1.05, 0)
+    m = A.m
+    A.at(d1 - .1, REACH_OUT, m(PULLED)).at(d1 + .12, REACH_OUT).at(d1 + .68, PULLED).at(d2 - .12, PULLED, m(REACH_OUT)).at(d2 + .12, None, m(REACH_OUT)).at(d2 + .68, None, m(PULLED))
+    A.at(d3 - .15, REACH_OUT, m(PULLED)).at(d3 + .1, REACH_OUT).at(gave - .1, ([-50, 0, 60], 1.2, 0), m(PULLED)).both(gave + .3, ([-6, 0, 106], 1.2, 0), INQ).both(stop - .3, ([-6, 0, 104], 1.2, 0))
+    A.at(stop + .05, ([-18, 0, 142], 1.75, 0), None, OUTQ).at(stop + .5, None, m(([-16, 0, 84], 1.2, 0)))
+    for i in range(int((end - stop - .3) / .1)):                 # it shakes
+        k = 1 - .4 * i * .1 / (end - stop)
+        A.at(stop + .2 + i * .1, ([-18 + (2.4 if i % 2 else -2.4) * k, 0, 142 + (2.5 if i % 3 else -2.5) * k], 1.75, 0))
+    A.done(end, land)
+    no_legs(a, land)
+    a.rot('torso', [(0, [0, 0, 0]), (.12, [22, 0, 0], OUTQ), (land - .1, [10, 0, 0]), (land, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.2, [-34, 0, 5 * g], OUTQ), (land, [-46, 0, 8 * g])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.1, [1.12, .86, 1.12], OUTQ), (.6, [1, 1, 1]), (land - .03, [1, 1, 1]), (land + .04, [1.16, .84, 1.16]), (land + .3, [1, 1, 1])] + pants(slid, cry - .5, .8)
+            + [(cry - .3, [.95, 1.06, .95], IO), (cry + .15, [1.07, 1.02, 1.07], OUTQ), (cry + 1.5, [1.05, 1.01, 1.05])] + pants(cry + 2.0, end, 1.1), 'lin')
+    still_brows(a)
+    return a
+
+
+def b_p5_you():
+    """BossState.P5_YOU (DeathScene turns him). A shadow over him: he gets round, onto his hands, and looks up at what is throwing it. That is all he does. His eyes do the rest."""
+    over, up, soft, you, end = (beat('end.' + k, 0) for k in ('over', 'up', 'soft', 'you', 'you_end'))
+    a = dying('p5_you', end)
+    A = Stump(a)
+    A.lean(0, 40, -4).lean(over, 38, -4).lean(up + .1, -13, 0).lean(up + .5, -15, 0).lean(soft, -15, 0).lean(you + .1, -11, 2).lean(end, -12, 2)
+    A.at(0, ([-40, 0, 50], 1.1, 0), A.m(([-40, 0, 52], 1.1, 0))).both(over + .2, ([-30, 0, 56], 1.1, 0)).both(up, PROP).both(end, PROP)
+    A.done(end)
+    no_legs(a)
+    a.scale('body', [(0, [1, 1, 1])] + pants(.3, soft, .7) + [(round(soft + .5, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
+    still_brows(a)
+    return a
+
+
+def b_p5_goodbye():
+    """BossState.P5_GOODBYE. His hand on the scar and the other one under him. "Tonight... I open mine": it comes off the scar, and it is open. To his band, up, once. To the
+    house, out, for whoever will take it; nobody does, and it comes down. The key (end.keyout), into yours (end.given). "Don't scratch her": the finger. Then you have the
+    weight of him (end.lift), and there it is: his hand goes out to it, and lies down."""
+    gates, band, tob, quiet, tos, nob, out, given, scr, lift, true, end = (beat('end.' + k, 0) for k in ('gates', 'band', 'toband', 'quiet', 'tostands', 'nobody', 'keyout', 'given', 'scratch', 'lift', 'true', 'goodbye_end'))
+    a = dying('p5_goodbye', end)
+    A, m = Stump(a), Arms.m
+    A.lean(0, -12, 2).lean(gates + 3.8, -13, 3).lean(gates + 4.7, -9, 0).lean(tob - .05, -9, 0).lean(tob, -8, 0, 0, 'lin').lean(band + .9, -12, 0).lean(tos - .05, -12, 0).lean(tos, -14, 0, 0, 'lin').lean(nob + 1.5, -14, 0)
+    A.lean(nob + 2.6, -10, 0).lean(out, -10, 2).lean(given, -7, -4).lean(given + .9, -10, -2).lean(scr + .5, -10, 3).lean(lift, -11, 2).lean(lift + 1.8, -19, -5).lean(true + 1.6, -17, -5).lean(true + 2.4, -14, -5).lean(end, -18, -5)
+    A.at(0, HOLDS_SCAR, m(PROP)).at(gates + 3.7, HOLDS_SCAR).at(gates + 4.7, BESIDE).at(tob - .05, BESIDE).at(tob, ([-30, 0, 44], 1.1, 0), None, 'lin').at(band - .1, ([-30, 0, 44], 1.1, 0)).at(band + .7, ([-24, 0, 116], 1.5, 0))
+    A.at(band + 2.2, ([-24, 0, 116], 1.5, 0)).at(tos - .05, BESIDE).at(tos, BESIDE, None, 'lin').at(quiet + .2, BESIDE).at(quiet + 1.0, ([-52, 0, 62], 1.45, 0)).at(nob + 1.4, ([-52, 0, 60], 1.45, 0)).at(nob + 2.7, HOLDS_SCAR)
+    A.at(scr + .1, HOLDS_SCAR).at(scr + .55, ([-40, 0, 122], 1.3, 0)).at(scr + 1.6, ([-40, 0, 122], 1.3, 0)).at(lift + .2, HOLDS_SCAR).at(true + 1.5, HOLDS_SCAR).at(true + 2.5, ([-96, 0, 14], 1.55, 4)).at(true + 4.1, ([-96, 0, 14], 1.55, 4)).at(true + 5.3, HOLDS_SCAR)
+    A.at(out - .2, None, m(PROP)).at(out + .35, None, m(([-30, 10, 30], 1, 1))).at(out + .75, None, m(([-52, 0, 34], 1.15, 3))).at(given - .5, None, m(([-62, 0, 50], 1.35, 3))).at(given + .5, None, m(([-62, 0, 50], 1.35, 3)))
+    A.at(given + 1.3, None, m(BESIDE)).at(lift, None, m(BESIDE)).at(lift + 1.2, None, m(([-10, 0, 40], 1, 0)))
+    A.done(end)
+    no_legs(a)
+    breathing(a, end, .010, 3.1)
+    still_brows(a)
+    return a
+
+
+def b_p5_loose():
+    """BossState.P5_LOOSE. The world goes; he does not look at it. In your arms, then his singer's (end.take): his eyes stay on you, going up."""
+    take, end = beat('end.take', 0), beat('end.loose_end', 0)
+    a = dying('p5_loose', end)
+    A, m = Stump(a), Arms.m
+    A.lean(0, -18, -5).lean(take, -18, -4).lean(take + 1.2, -20, 6).lean(end, -19, 6)
+    A.at(0, HOLDS_SCAR, m(([-10, 0, 40], 1, 0))).at(end, HOLDS_SCAR, m(([-10, 0, 40], 1, 0)))
+    A.done(end)
+    no_legs(a)
+    breathing(a, end, .008, 3.4)
+    still_brows(a)
+    return a
+
+
+def b_p5_throne():
+    """BossState.P5_THRONE. He lived to see it. The hand comes off the scar when the year has been over him (end.his), and he looks at it: it is his own."""
+    his, end = beat('end.his', 0), beat('end.throne_end', 0)
+    a = dying('p5_throne', end)
+    A, m = Stump(a), Arms.m
+    low = m(([-10, 0, 40], 1, 0))
+    A.lean(0, -19, 6).lean(his, -19, 6).lean(his + 1, -14, 4).lean(end, -17, 5)
+    A.at(0, HOLDS_SCAR, low).at(his + .3, HOLDS_SCAR).at(his + 1.2, ([-58, 0, 22], 1.2, 3)).at(his + 2.7, ([-58, 0, 22], 1.2, 3)).at(his + 3.8, HOLDS_SCAR)
+    A.done(end)
+    no_legs(a)
+    breathing(a, end, .008, 3.4)
+    still_brows(a)
+    return a
+
+
+def b_p5_farewell():
+    """BossState.P5_FAREWELL, to the song's own times. He nods first (end.nod). They say his name; he shuts his eyes (end.eyes; the face's). His hand goes up to you
+    (end.hand) and stays; on the first word (end.word) it falls."""
+    nod, hand, word, end = beat('end.nod', 0), beat('end.hand', 0), beat('end.word', 0), beat('end.gone', 0)
+    a = dying('p5_farewell', end)
+    A, m = Stump(a), Arms.m
+    A.lean(0, -17, 5).lean(nod - .4, -18, 5).lean(nod, -21, 5).lean(nod + .55, -5, 4).lean(nod + 1.3, -6, 4).lean(nod + 2.2, -17, 5).lean(hand - .5, -18, 5).lean(hand + 1.6, -14, 3).lean(word, -14, 3).lean(word + 1.2, -20, 6).lean(end, -21, 6)
+    A.at(0, HOLDS_SCAR, m(([-10, 0, 40], 1, 0))).at(hand - .3, HOLDS_SCAR).at(hand + 1.7, ([-108, 0, 12], 1.7, 4)).at(word - .1, ([-108, 0, 12], 1.7, 4)).at(word + 1.5, ([-20, 0, 40], 1.1, 0), None, INQ)
+    A.done(end)
+    no_legs(a)
+    breathing(a, word, .008, 3.6)
+    still_brows(a)
+    return a
+
+
 def b_p4_goodtime():
     """BossState.P4_GOODTIME (held from its last pose until the first sung word). Round to you; both arms open, "Come on!"; one hand out to you, palm up, "Show me a GOOD
     time!"; the house goes up (p4.erupt) and his arms with it; everything stops (p4.freeze), his hands down: only his eyes; and he comes out of it with his fists up (p4.go)."""
@@ -4571,7 +4755,7 @@ def b_d_tango_lose():
 
 
 PHASE_FOUR = [b_p4_fall, b_p4_riseup, b_p4_ignis, b_p4_prophecy, b_p4_throne, b_p4_brethren, b_p4_souls, b_p4_halfbaked, b_p4_bow, b_p4_watch,
-              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_d_serpientes, b_d_flechas,
+              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_d_serpientes, b_d_flechas,
               b_d_fly, b_d_martillo, b_d_gigante, b_d_grieta, b_d_petalos, b_d_conduct, b_d_danza, b_d_tzompantli, b_d_luna,
               b_d_ouroboros, b_d_salsa, b_d_camino, b_d_castillo, b_d_tango, b_d_tango_win, b_d_tango_lose, b_d_rage, b_d_juicio]
 

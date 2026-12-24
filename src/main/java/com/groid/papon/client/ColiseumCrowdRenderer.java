@@ -197,6 +197,44 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     @Nullable private Vector3f flameAt;
     private boolean wantFlame;
 
+    /** Up on his feet, his hat held in front of him in both hands, his head down (scene 7). */
+    static void bareheaded(Pose p, int seed, float t) {
+        p.set(new Pose(), new Pose(), 0);
+        p.torsoX = 15 + 5 * rnd(seed, 2);
+        p.armRX = p.armLX = -52;
+        p.armRY = -26;
+        p.armLY = 26;
+        p.slide = 2.5F;
+        p.reachR = p.reachL = 1.2F;
+        p.brow = 0.6F;
+        p.torsoZ = 1.5F * Mth.sin(t * 0.03F + rnd(seed, 5) * 6);
+    }
+
+    /** His hat that far off his head and down in front of him. */
+    private void hatOff(int seed, float k) {
+        for (GeoBone h : hats) {
+            if (h == null) continue;
+            float up = Mth.sin(k * Mth.PI) * 4;
+            h.setPosY(-15 * k + up);
+            h.setPosZ(-10.5F * k);
+            h.setRotX((rest.containsKey(h) ? rest.get(h)[0] : 0) - 1.25F * k);
+        }
+    }
+
+    /** His throne, over the gold blocks of its box (Coliseum.box), for as long as the bowl stands (tools/end_props). */
+    private static void throne(ColiseumCrowdEntity crowd, Vec3 at, PoseStack ps, MultiBufferSource buffers) {
+        double z = Math.round(-(crowd.sizeB() + 5.5)) + 0.5;
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (cam.distanceToSqr(at.x, at.y + 11, at.z + z) > 130 * 130) return;
+        int light = LevelRenderer.getLightColor(crowd.level(), BlockPos.containing(at.x, at.y + 12.5, at.z + z + 1));
+        com.groid.papon.client.mesh.SkinnedMesh mesh = com.groid.papon.client.mesh.SkinnedMesh.get("finale_end_throne");
+        if (mesh == null) return;
+        ps.pushPose();
+        ps.translate(0, 10, z);
+        TaleFx.solid(mesh, ps.last().pose(), buffers.getBuffer(RenderType.entityCutout(mesh.texture)), light);
+        ps.popPose();
+    }
+
     /** Where round the bowl the moon's sweep has got to (radians, the fans' angle: from the band stand, north, clockwise). */
     public static double sweepAngle(float sweep) {
         return -Math.PI / 2 + sweep * Math.PI * 2;
@@ -598,6 +636,12 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         float aura = boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P2_APOLOGY ? boss.ticksInState() + partial : -1;
         if (mood == CrowdMood.HUSH && aura < 0) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
+        com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
+        float endT = end == null ? 0 : boss.ticksInState() + partial;
+        if (end != null) deadSweep = end == com.groid.papon.boss.BossState.P5_FAREWELL ? 0 : com.groid.papon.boss.DeathScene.wave(end, endT) > 0 ? 0.5F : 1;
+        if (end != null && end.ordinal() >= com.groid.papon.boss.BossState.P5_LOOSE.ordinal() && endT > 60) look = at.add(com.groid.papon.boss.DeathScene.SEAT);
+        if (end == com.groid.papon.boss.BossState.P5_FAREWELL) look = at.add(com.groid.papon.boss.DeathScene.END).add(0, 1, 0);
+        throne(crowd, at, ps, buffers);
         float night = NightLight.night(partial);
         dark = boss == null ? 0 : com.groid.papon.boss.GodScene.dark(boss.getBossState(), boss.ticksInState());
         lightersNow = crowd.lighters();         // up through a roar too (their fists are up anyway)
@@ -620,7 +664,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             if (drawingDead && (int) (rnd(s.seed(), 33) * TEX_DEAD.length) % TEX_DEAD.length != pass - 1) continue;
             double wx = at.x + s.x(), wy = at.y + s.y(), wz = at.z + s.z();
             float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
-            if (turned(s.seed(), deadSweep) != drawingDead) continue;
+            if ((end != null && deadSweep > 0 ? !com.groid.papon.boss.DeathScene.passed(new Vec3(s.x(), s.y(), s.z()), end, endT) : turned(s.seed(), deadSweep)) != drawingDead) continue;
             if (frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
             double d2 = cam.distanceToSqr(wx, wy, wz);
             boolean near = d2 < 48 * 48;
@@ -641,7 +685,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;
                 turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, pose.lean / 20));
             }
+            float bare = end == null ? 0 : com.groid.papon.boss.DeathScene.bare(seed, end, endT);
+            if (bare > 0) { bareheaded(pb, seed, t); pa.set(pose, pose, 1); pose.set(pa, pb, bare); }
             apply(pose, seed, near, place == 0 && !drawingDead);
+            hatOff(seed, bare);
             flagTime = t;
             flagPhase = rnd(seed, 25) * 6.28F;
             // the harder his arm is swinging it, the harder the cloth flaps

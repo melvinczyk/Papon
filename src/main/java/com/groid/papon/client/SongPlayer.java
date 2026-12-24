@@ -59,11 +59,14 @@ public final class SongPlayer {
     /** The song now playing (its lip sync, beats, the band's parts); phase two's when nothing plays. */
     @Nullable
     public static Song song() {
+        if (DeathFx.song(0) >= 0) return Song.get(Song.AMOR_ETERNO);
         return isActive() && song != null ? song : Song.get();
     }
 
     /** Seconds into the recording now (NaN when the song is not playing). */
     public static double songTime(float partial) {
+        float end = DeathFx.song(partial);
+        if (end >= 0) return end;
         Minecraft mc = Minecraft.getInstance();
         if (!isActive() || mc.level == null) return Double.NaN;
         double e = (mc.level.getGameTime() + partial - currentAt) / 20.0;
@@ -73,7 +76,7 @@ public final class SongPlayer {
 
     /** How hard the music hits right now, 0..1 (0 when it is not playing). */
     public static float energy() {
-        return isActive() ? current.energy() : 0F;
+        return DeathFx.song(0) >= 0 ? 0.35F : isActive() ? current.energy() : 0F;
     }
 
     @Nullable
