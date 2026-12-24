@@ -3054,6 +3054,7 @@ def b_p3_verdict():
     return a
 
 
+@clean()
 def b_p3_toss():
     """BossState.P3_TOSS (beats toss.*). The requinto off his belly by the neck, one swing, and over his shoulder without a look (toss.throw). His hands go to his hips.
     The singer has it (toss.catch); he knew he would."""

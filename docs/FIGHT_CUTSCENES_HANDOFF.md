@@ -8,8 +8,8 @@
 |---|---|
 | **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (filmed in the client three times on 2026-12-24, before scene 3's third version; not since); see "Scene 1 as built", "Scene 2 as built" |
 | **Scene 3, his apology, the whole house, one girl** | **done and approved: the user, 2026-12-24: "Perfect, its perfect"**. 38 s, critic PASS. **Locked**; see "Scene 3 as built" |
-| **The knockdown** (75%: down, blood, the salt, the scream) and **the arrival** (the coliseum, the band asleep, to the count-in) | **made again 2026-12-24**, to the user's "a little flat... he talks too close to the mariachi... make the shots better and his facial expressions too. And do the same for when he gets knocked down". 28 s and 49 s, critic PASS, no clipping; see "The knockdown and the arrival as built". Waiting for the user's word |
-| **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
+| **The knockdown** (75%: down, blood, the salt) and **the arrival** (the coliseum, the band asleep, to the count-in) | **done and approved: the user, 2026-12-24: "Other than that its perfect"**, "that" being his scream at the transition: **he does not scream there**; a breath, his arms open, his chin up, and it goes white. **Locked**. 28 s and 49 s, critic PASS; see "The knockdown and the arrival as built" |
+| **Scene 4, his song, his wings, his car, GO** | **second version 2026-12-24**, to the user's "not cinematic enough and makes no sense, its not dramatic, crazy, and spectacular"; 100 s, critic PASS, no clipping; see "Scene 4 as built". Waiting for the user's word |
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
@@ -21,7 +21,7 @@
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's fourth version and scenes 4 to 8: only drawn so far: **film them** when nobody is playing on the Mac (a dev client beside the pack takes its frames and its focus), `-Pautoshot=scene:apology`, `-Pautoshot=scene:open+god+tale+guardian+death:5` |
 | Run on a headless server | scenes 4 to 8, 2026-12-24: every state follows the last on its beat, no errors; scene 8 leaves the vendor back at his window, the little one beside it, the fire blue |
 
-**Next, once the user has seen the knockdown and the arrival: scenes 4 to 8 raised as scene 3 was** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind, lets start from scene 3"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
+**Next, once the user has seen scene 4: scenes 5 to 8 raised as scenes 3 and 4 were** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -38,7 +38,7 @@
 **1 Truck.** No jokes about being bald (the "hair gag" that has to go is the unmasking's; his hair stroke in the *finale* stays). No roars off the coupon ("its stupid"). We are last in line: nobody steps away. Do not show him putting the coupon away. "Do you even know who I AM?!" is said to **us**; the little one tilts his head: "¿el chef?"; an awkward "Well... yes."; one more line; he leaps out.
 **2 Tequila.** "Just have two empty glass cups, nothing crazy, he just pulls them out out of no where because its funny"; smashed; the whole bottle; dizzy; three of you; "NOBODY cheats my truck... and LIVES to tell the TALE!!!". Straight on from the truck.
 **3 Aura farm.** As scripted, "perfect"; the wink has the finale's star and sound; a girl Papon faints.
-**4 Phase three.** Dust on the wind and a tumbleweed before he plays, a zoom as a reveal. Not looking at the throne. Gold before the song, the wings only on the last chord, violently, with fire. The van crush made better. "What are you waiting for, GO!" is **never re-recorded**, only shot better.
+**4 Phase three.** Dust on the wind and a tumbleweed before he plays, a zoom as a reveal. Not looking at the throne. **It is his playing that turns him gold** (this replaces "gold before the song"); "when his wings come out the whole stadium errupts and theres a crazy ammount of fire, explosions, confetti, and make it spectacular"; the car "epic", with a drift, never "like nothing happened"; **he faces the band on "What are you waiting for", not on GO**. "What are you waiting for, GO!" is **never re-recorded**, only shot better.
 **5 Story.** "Did he say anything about me?" with a smirk (he knows Ignis is dead) and **nothing after it**. The visions stay, and so does him walking.
 **6 Transformation.** Band's souls after the crowd's, the singer last with a nod each way. Total black, not even sky. "Half baked", cracks like a baked potato, eyes glow, "I am Papon... the Final Guardian.", then everything lights at once. Bow, serpents, goodbye to the band after. "One last dance, amigo."
 **7 Death.** Legs gone when he is knocked down the last time; blood; he struggles, in real pain. The prophecy flashback is **sudden** (under a second), your stance the warrior's. **No "go home"** line: the souls were the last-ditch effort for his race and the world's balance. "I was never afraid to die." **without "amigo"**. You are seen **sitting on the throne**, and the serpents answer: sun and moon, hot and cold, winter and summer, death and rebirth. He leaves behind **only the Taco Coupon**, on it "To my champion, thank you", a slow zoom. ("Take my car, and I owe you a taco" was "lame".)
@@ -180,7 +180,7 @@ They come before scene 3 and join it: `salt` (P2_KNEEL, TALK, SEASON, SCREAM, 55
 effects `client/{SaltFx,WakeFx}`; sounds `tools/gen_salt_sounds.py`.
 
 **The knockdown.** The blow throws his head back; a knee and a fist in the ground; his own eyes: it falls out of his mouth and stays on the grass, his left hand comes up with it on, he turns it over; he laughs ("You made me BLEED, amigo"), wipes it, gets up over us, goes
-cold on "Enough playing around", the apron comes off at the lens, neck one side and the other; a palm to the sky, the shaker falls out of it and stops over his head, he shuts his eyes under it, it bursts, he goes gold; "nice and GOLDEN!"; nothing in his face; the scream to white.
+cold on "Enough playing around", the apron comes off at the lens, neck one side and the other; a palm to the sky, the shaker falls out of it and stops over his head, he shuts his eyes under it, it bursts, he goes gold; "nice and GOLDEN!"; nothing in his face; a breath, his arms open, and it goes white (no scream: the user).
 **The arrival.** He falls out of the sky onto the sand fist first; the house, wide, then its faces; "ARE YOU READY?!"; round, "MUSIC, MAESTRO!!!", and nothing: eyes shut, one opens; they are all asleep; "Maestro?" sweetly, then both hands round his mouth; steam; he walks
 over with the big spatula and **stops well short of them** (`WakeScene.REACH` -11.1: the singer is at -15.4; then `BACK` -9.2 for everything he says to them: the user, "he talks too close to the mariachi"); BONK; "WAKE UP"; hats, horns, the singer's shades with a gleam; "One moment, amigo"; Gordo is still
 asleep; the kick; "¡Un, dos, tres, cuatro!".
@@ -233,36 +233,41 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 
 `python3.11 tools/fight_strip.py apology 230 460 8 5`: a stretch of the drawn clip as a page.
 
-## Scene 4 as built (2026-12-24)
-`P3_RETURN` (158 t) → `P3_BLACKOUT` (226) → `P3_SERENADE` (413) → `P3_ASCEND` (163) → `P3_VERDICT` (91) → `P3_TOSS` (66) → `P3_TO_CAR` (168) → `P3_CRUSH` (268) → `P3_SHOWCAR` (184) → `P3_GO` (85), then `P3_DANCE` as it was. Simulator scene `god`, 41 shots, panels 80 to 120. `P3_POWER` and `P3_FELT` are no longer played (kept: states are synced by number).
+## Scene 4 as built (2026-12-24, second version)
+`P3_RETURN` (158 t) → `P3_BLACKOUT` (118) → `P3_SERENADE` (457) → `P3_ASCEND` (264) → `P3_VERDICT` (91) → `P3_TOSS` (66) → `P3_TO_CAR` (168) → `P3_CRUSH` (323) → `P3_SHOWCAR` (266) → `P3_GO` (85), then `P3_DANCE` as it was. Simulator scene `god`, 55 shots, panels 400 to 454 (`Cinematic.GOD`, `godShot`). `P3_POWER` and `P3_FELT` are no longer played (kept: states are synced by number).
 
-**What happens** (beats in `gen_boss_voice.beats`)
+**What happens** (beats in `gen_boss_voice.beats`; one clock over all ten states: `GodScene.clock/when`)
 | State | On screen |
 |---|---|
-| RETURN | the guitar in his fist: round to the stands, one hand, and they are silent (`quiet.still`); eight heavy steps back to the middle, each puts out an eighth of the lights |
-| BLACKOUT | nothing; the spotlight (`gold.spot`); **a tumbleweed crosses it** (`gold.weed`); three notes: gold on his hand, up the arm, his face (`gold.note1..3`); his eyes open (`gold.eyes`). The gold is painted on bone by bone |
-| SERENADE | his song's own first 18 s: round him, his fingers, the side of him, his voice, from behind with every lighter; the last chord throws the wings out of him (`serenade.last`) |
-| ASCEND | his back to a stadium on its feet; thirteen open mouths; "No more games, amigo. Behold... the POTATO GOD." |
-| VERDICT, TOSS | "THIS... is more my style. Learn, muchachos."; the guitar over their heads into the singer's hands; he does not watch it land |
-| TO_CAR | a whistle; the old van coughs out of the gate, nearly dies twice, stops crooked; **its bumper falls off** |
-| CRUSH | two pats; up in one hand; five drums, five folds; a ball in his palm; over his shoulder, and it opens into the Skyline behind him while he looks at us |
-| SHOWCAR | once round him sideways with his eyes shut, and stopped under his hand; "...and in with the NEW."; the purple; one smudge wiped off |
-| GO | over the singer's shoulder: nobody is playing. "What are you WAITING for?! GO!!!" (the recorded take, untouched) |
+| RETURN | as before: one hand, and they are silent; eight heavy steps back to the middle, each puts out an eighth of the lights |
+| BLACKOUT | nothing; the spotlight; a tumbleweed; in to him with his head down; his hand comes onto the strings (`gold.hand`) |
+| SERENADE | **the record's own strums turn him** (`serenade.hit1..8`): the first burns off what he was wearing (a crown of fries, up in sparks) and starts the gold at his hand; each one takes it further over him and lights **one more ring of a sun on the sand**; what he plays goes up round him on five gold lines, with its notes on them. He opens his eyes on his first word (`sing`) and is off the ground; every lighter; in, on the breath, with everything loose in the bowl (`pick`); **the wings on the band's downbeat** (`last`) and the stadium goes up: fire all the way round the sand, explosions on the walls, rockets, every paper gun, the light straight up out of him |
+| ASCEND | the record goes on into its first verse and he sings it up there (lips on the words); the band's hands are playing it whether they like it or not; fire, a blast and a rocket **on every beat**; two dragons of fire up round him; **his fist shuts, and it is all out, music and all** (`fist`); he comes down; "No more games, amigo. Behold... the POTATO GOD.", and all of it again on the last word (`word`) |
+| VERDICT, TOSS, TO_CAR | as before (the guitar lower: his mouth is over it) |
+| CRUSH | the pats, the lift, five folds, the ball; **his fist shuts on it and it comes out purple between his fingers**; straight up; it hangs over the bowl while **four bolts make a car of it**, a dimension each, and everything it needs flies in; it opens, its lamps come on in our eyes, it falls |
+| SHOWCAR | it lands behind him in a purple blast and he does not turn round; it lights its tyres where it stands; **once and a half round him sideways, nose at him, the sand burning purple behind it**, two spins, and onto its mark at his hand; "...and in with the NEW."; its purple goes out over the sand to the walls and the whole bowl answers in purple; one smudge wiped off |
+| GO | **round on the thirteen of them before the first word of "What are you WAITING for?!"**; "GO!!!", his wings, and they jump |
 
-**New**
+**New in it**
 | Piece | Where |
 |---|---|
-| Who is where, how dark, how far the gold is, where the car is and what shape | `boss/GodScene`, a pure function of the tick for server, client, simulator and critic (as `AuraScene`) |
-| Every sound | `boss/GodCues`; 25 new sounds `sounds/god/*.ogg` by `tools/gen_god_sounds.py` |
-| Tumbleweed, bumper, dust, the gold's rings, the wind of the wings, the car's light | `client/GodFx` (`at`: a frame of it as meshes, quads and glows; the same list is drawn by the game and the simulator) |
-| The two props | `tools/god_props/src/model.py` → `tools/gen_god_props.py` → `meshes/finale_god_*.json` (blocks and cut pictures, a texel a sixteenth of a block) |
-| The van and the Skyline in the scene | `client/CaravanRenderer.scene` draws the real one at `GodScene.car`: no stand-ins |
-| His face | `BossFace` table `GOD`; his hands on the strings: straight arms, shoulders 6 px forward (`gen_boss_anims.ON_GUITAR`, `BossModel.NEAR_*`), the guitar hitched up 2.5 px (`GUITAR_UP`) so that his fists stay out of the sand |
-| The critic for this and every later scene | `fight/SceneCritic` (rules) and `fight/Scenes` (a scene: its panels, sizes, sounds, punches). A new scene is a table there, a list in `Story`, and its picture data in `FightDraw` |
+| Who is where, how high, how gold, how loud, where the car is, what its wheels do | `boss/GodScene` (`stand, yaw, gold, ring, noise, wild, car, steer, spun, runs`) |
+| Fire, blasts, rockets, paper, the sun, the staves, the dragons, the bolts, tyre smoke, burning rubber | `client/GodShow.at(state, tick, eye)`: quads and glows in `AuraFx`'s pieces, no particles; the same list is drawn by the game and the simulator |
+| Dust, tumbleweed, bumper, his aura, the wind of the wings | `client/GodFx`, as before |
+| Every sound | `boss/GodCues`; `tools/gen_god_sounds.py [--only a,b]`: the eruption in the song's own G; `drift.ogg` is the whole drift in one, the RB26 of `gen_skyline_sounds` and the rubber, timed by the beats (**run it again if `showcar.*` moves**) |
+| His hands | `gen_boss_anims.ON_LOW`, `BossModel.LOW_*`: from `sing` on the guitar hangs 4 px lower, so his mouth is seen while he sings |
+| His song past its opening | `PaponBossEntity.serenadeTime` runs on through ASCEND to the fist; `SongPlayer.phaseThree` plays `serenade`, `pickup`, `verse1` on that clock and cuts at the fist |
+| The Skyline's wheels in the scene | `CaravanRenderer.wheels` (steered against the slide, the back pair spinning) |
 
-Also changed: his glow is gold until "let's dance", then crimson as before; in the blackout the stands go down to shapes (`GodScene.dark`) and come up with the lighters; the band is lit in cutscenes.
-**The scene's check:** `tools/fight_draw.sh --list "god:@0-99999"`, then `fight_seen.py god` and `fight_body.py p3_return p3_blackout ...`. What `fight_seen.py` still lists is the boots and the hand, shots that are not of his face.
-**Not checked:** the running game; its sounds by ear.
+**What this pass taught**
+- Fire is hundreds of small blocks, never a few big ones, and none within 9 blocks of the lens (`GodShow.puff` caps how big one may look).
+- A thing that turns him must be something he does. Light arriving on its own "makes no sense".
+- A form clip is blended in over 4 ticks: ask for it 4 ticks early when it must land on a beat (`a_wings_sprout`).
+- `gen_boss_anims.py --only` takes a wing clip's name without its `a_` (`wings_sprout`).
+- The Mac's display asleep: the client dies with "Can't find a primary monitor" and Gradle still says BUILD SUCCESSFUL. `caffeinate -u -t 3` first, `caffeinate -d` while it films.
+- **One of him**: `SceneShots.alone` clears every other boss before and while it films (the user: "you spawned in 4 papon bosses and they all overlapped").
+
+**The scene's checks:** `tools/fight_draw.sh --list "god:@0-99999"`; `fight_seen.py god`; `fight_body.py p3_return p3_blackout ...`; `tools/fight_levels.py god`.
 
 ## Scene 5 as built (2026-12-24)
 `P4_FALL` (184 t) → `P4_RISEUP` (183) → `P4_IGNIS` (300) → `P4_PROPHECY` (726) → `P4_THRONE` (935), 1:56. Simulator scene `tale`, 41 shots, panels 121 to 161. No player in it.
@@ -432,3 +437,4 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: scene 4 built (his song, the wings, the car, GO) with a critic that takes any scene (`fight/SceneCritic`).
 - 2026-12-24: the user on scenes 3 to 8: "good starts but all very underwhelming"; scene 3 done again (fourth version, above): its own song arrangement, `P2_ROSE`, `AuraFx`, the band really playing, a stadium that never drops.
 - 2026-12-24: the user on scene 3's fourth version: "a whole lot better but the intro guitar should just still be playing throughout the cutscene, not the chorus yet", and "in some cuts, the mariachis arent playing their instruments". Both done, with the two bugs under them (see "Scene 3 as built").
+- 2026-12-24: the user on the knockdown and the arrival: "Dont make papon scream when he transitions. Other than that its perfect"; on scene 4: "not cinematic enough and makes no sense", "make it spectacular", the car "epic", he faces the band on "What are you waiting for". Scene 4's second version.
