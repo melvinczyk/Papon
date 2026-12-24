@@ -331,7 +331,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {'papa'}
+            want |= {{'unmasking': 'truck', 'salt': 'field'}.get(n, 'papa')}
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
