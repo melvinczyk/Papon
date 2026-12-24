@@ -148,7 +148,11 @@ final class Cast {
         @Override public int songStart() { return 0; }
         @Override public com.groid.papon.boss.BandState getBandState() { return state; }
         @Override public boolean isDead() { return false; }
-        @Override public String getSpeech() { return ""; }
+        /** What he is saying (speech.papon.band.*), and for how long already. */
+        String line = "";
+        int said;
+        @Override public String getSpeech() { return line.isEmpty() ? "" : "speech.papon.band." + line; }
+        @Override public int speechAge() { return said; }
         @Override public int getId() { return 800 + role.ordinal(); }
     }
 

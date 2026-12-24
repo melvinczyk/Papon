@@ -293,9 +293,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_P2_ARRIVE = once("p2_arrive");
     private static final RawAnimation A_P2_ARRIVE_SKY = once("p2_arrive_sky");
     private static final RawAnimation A_P2_NOTICE = once("p2_notice");
-    private static final RawAnimation A_P2_MARCH = loop("p2_march");
+    private static final RawAnimation A_P2_MARCH = once("p2_march");
     private static final RawAnimation A_P2_WAKE = once("p2_wake");
-    private static final RawAnimation A_P2_WAIT = loop("p2_wait");
+    private static final RawAnimation A_P2_WAIT = once("p2_wait");
     private static final RawAnimation A_P2_KICK = once("p2_kick");
     private static final RawAnimation A_P2_COUNT = once("p2_count");
     private static final RawAnimation A_P2_GROOVE = loop("p2_groove");
@@ -1240,17 +1240,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case PUNT_RUN -> tickPuntRun(level, target);
             case VAN_KICK -> tickVanKick(level, target);
             case BAILOUT -> tickBailout(level, target);
-            case P2_KNEEL -> tickKneel(level);
-            case P2_TALK -> tickTalk(level);
-            case P2_SEASON -> tickSeason(level);
-            case P2_SCREAM -> tickScream(level);
-            case P2_ARRIVE -> tickArrive(level);
-            case P2_NOTICE -> tickNotice(level);
-            case P2_MARCH -> tickMarch(level);
-            case P2_WAKE -> tickWake(level);
-            case P2_WAIT -> tickWait(level);
-            case P2_KICK -> tickKick(level);
-            case P2_COUNT -> tickCount(level);
+            case P2_KNEEL -> tickSalt(level);
+            case P2_TALK -> tickSalt(level);
+            case P2_SEASON -> tickSalt(level);
+            case P2_SCREAM -> tickSalt(level);
+            case P2_ARRIVE -> tickCall(level);
+            case P2_NOTICE -> tickCall(level);
+            case P2_MARCH -> tickCall(level);
+            case P2_WAKE -> tickCall(level);
+            case P2_WAIT -> tickCall(level);
+            case P2_KICK -> tickCall(level);
+            case P2_COUNT -> tickCall(level);
             case P2_SHOWTIME -> tickShowtime(level);
             case P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> tickAura(level);
             case P2_SOLO -> tickSolo(level);
@@ -3684,42 +3684,57 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     // ------------------------------------------------------------------ phase two: the cutscene
 
-    /** On one knee, coughing blood (the cutscene's first beat; the music has stopped). */
-    private void tickKneel(ServerLevel level) {
-        int t = stateTicks;
-        if (t == 1) {
+    /** Which way he faced when it happened: he does not turn again until it is over (boss/SaltScene: every place in it is off him). */
+    private float kneelYaw;
+
+    /**
+     * The knockdown, all four of its states on one clock (boss/SaltScene has what happens when, SaltCues its sounds, client/SaltFx the blood, the dirt and the salt,
+     * client/Cinematic.saltShot the camera). P2_KNEEL: the blow, the knee, his own hand. P2_TALK: "Heh heh... You made me BLEED, amigo." Up; "Okay, OKAY. Enough playing
+     * around."; the apron; his neck. P2_SEASON: "A little bit of salt...", and it comes; baked; "Mmm, and nice and GOLDEN!" P2_SCREAM: all of it out of him, and at the
+     * end everyone in the fight is pulled up into his coliseum.
+     */
+    private void tickSalt(ServerLevel level) {
+        BossState s = getBossState();
+        if (s == BossState.P2_KNEEL && stateTicks == 1) {
             cutSpeech(level);                           // the music stops dead, and so does whatever he was saying
             entityData.set(DATA_PHASE2, true);
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase2"));
             var speed = getAttribute(Attributes.MOVEMENT_SPEED);
-            if (speed != null && speed.getModifier(PHASE2_SPEED) == null) {
-                speed.addPermanentModifier(new AttributeModifier(PHASE2_SPEED, "Papon phase two", 0.25,
-                        AttributeModifier.Operation.MULTIPLY_BASE));
-            }
+            if (speed != null && speed.getModifier(PHASE2_SPEED) == null) speed.addPermanentModifier(new AttributeModifier(PHASE2_SPEED, "Papon phase two", 0.25, AttributeModifier.Operation.MULTIPLY_BASE));
             setFlying(false);
-            getNavigation().stop();
             fires.clear();
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 2.0F, 0.6F);
-            if (getTarget() != null) face(getTarget().position());   // so his point of view finds you
+            if (getTarget() != null) face(getTarget().position());
             // where his coliseum goes; it only goes up behind the white-out at the end of the scream
             if (arena == null && !arenaFailed) planArena(level);
         }
-        LivingEntity target = getTarget();
-        if (target != null && t > 100) turnToward(target.position(), 3F);
-        if (t == 76 || t == 84 || t == 92) {
-            // his left hand, held out in front of his eyes: it is bleeding too, drops off the fist
-            Vec3 f = Vec3.directionFromRotation(0, getYRot());
-            Vec3 hand = position().add(f.scale(1.75)).add(-f.z * -0.3, 0.8, f.x * -0.3);
-            Fx.fall(level, hand, 1, 0.04, 0.08F, 0x7A0A10);
-            Fx.splat(level, new Vec3(hand.x, groundY(hand), hand.z), 0.2F, 0x6A0A10, 100);
+        if (stateTicks == 1) kneelYaw = getYRot();
+        int t = (int) SaltScene.clock(s, stateTicks);
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        turnTo(kneelYaw);
+        if (t == SaltScene.at("bleed")) sayPlain("bleed", 70);
+        if (t == SaltScene.at("enough")) sayPlain("enough", 70);
+        if (t == SaltScene.at("salt")) sayPlain("salt", 50);
+        if (t == SaltScene.at("golden")) sayPlain("golden", 50);
+        for (TruckCues.Cue c : SaltCues.CUES) if (c.at() == t || t == 1 && c.at() == 0) cue(level, c, position().add(c.x(), c.y(), c.z()));
+        if (t == SaltScene.at("knee")) PaponNetwork.shake(level, position(), 32, 0.5F, 12);
+        if (t == SaltScene.at("bake")) {
+            entityData.set(DATA_FORM, Math.max(1, form()));
+            PaponNetwork.shake(level, position(), 32, 0.7F, 20);
         }
-        if (t == 24 || t == 40 || t == 56) {
-            // out in front of his face (the camera is his eyes from 1.4 s): drops spattering the ground below
-            Vec3 drip = position().add(Vec3.directionFromRotation(0, getYRot()).scale(1.8)).add(0, 0.7, 0);
-            Fx.fall(level, drip, 3, 0.08, 0.1F, 0x7A0A10);
-            Fx.splat(level, new Vec3(drip.x, groundY(drip), drip.z), 0.35F, 0x6A0A10, 100);
+        if (s == BossState.P2_SCREAM) {
+            if (stateTicks == 1 && arena == null && !arenaFailed) planArena(level);
+            if (t == SaltScene.at("scream")) {
+                entityData.set(DATA_FORM, 2);
+                PaponNetwork.shake(level, position(), 48, 1.1F, 55);
+                knockAway(level, 7, 1.2, 0);
+            }
+            // the white-out: now the coliseum goes up, unseen
+            if (arena != null && !arena.started() && t >= SaltScene.at("scream_end") - 5) arena.startBuild(level);
         }
-        if (t >= BossState.P2_KNEEL.duration) setBossState(BossState.P2_TALK);
+        if (t < SaltScene.end(s)) return;
+        if (s == BossState.P2_SCREAM) enterArena(level);
+        setBossState(s == BossState.P2_KNEEL ? BossState.P2_TALK : s == BossState.P2_TALK ? BossState.P2_SEASON : s == BossState.P2_SEASON ? BossState.P2_SCREAM : BossState.P2_ARRIVE);
     }
 
     /** Whatever he is saying stops now: the bubble, and the sound for everyone who hears it. */
@@ -3733,94 +3748,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         entityData.set(DATA_SPEECH, "");
         speechTicks = 0;
-    }
-
-    /**
-     * Still on one knee, he chuckles at the blood, wipes it off: "Heh... heh heh. You made me... BLEED,
-     * amigo." Then up he gets on "Okay... OKAY. Enough... playing around." and cracks his neck. Timed
-     * to the lines (beats talk.*).
-     */
-    private void tickTalk(ServerLevel level) {
-        int t = stateTicks;
-        if (t == beat("talk.bleed", -1)) sayPlain("bleed", 70);
-        if (t == beat("talk.enough", 4)) sayPlain("enough", 70);
-        if (t >= beat("talk.end", BossState.P2_TALK.duration)) setBossState(BossState.P2_SEASON);
-    }
-
-    /**
-     * Seasoned by the heavens: a huge salt shaker appears over his head and shakes itself over him
-     * (the salt comes down from 1.2 to 3.2 s) inside a flowing aura (drawn by BossRenderer); it
-     * bursts, the aura flares and he bakes golden (4.0 s).
-     */
-    private void tickSeason(ServerLevel level) {
-        int t = stateTicks;
-        LivingEntity target = getTarget();
-        if (target != null) turnToward(target.position(), 3F);
-        if (t == beat("season.salt", 4)) say("salt", 50);
-        if (t == 18) level.playSound(null, getX(), getY() + 4, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 2.0F, 0.6F);
-        Vec3 shaker = position().add(0, getBbHeight() + 1.2, 0);
-        if (t >= 24 && t <= 64) {
-            Fx.fall(level, shaker, 4, 0.5, 0.13F, Fx.SALT);
-            if (t % 6 == 0) level.playSound(null, shaker.x, shaker.y, shaker.z, SoundEvents.SAND_FALL, SoundSource.HOSTILE, 1.4F, 1.4F);
-        }
-        if (t >= 16 && t <= 96 && t % 6 == 0) {
-            // a glint now and then in the aura, curling up round him
-            double a = t * 0.35;
-            double r = getBbWidth() * 0.8;
-            Fx.glint(level, new Vec3(getX() + Math.cos(a) * r, getY() + (t % 30) / 30.0 * getBbHeight(), getZ() + Math.sin(a) * r), 0.4F, 0xFFE8A0);
-        }
-        if (t == 66) {
-            Fx.chunks(level, shaker, 12, 0.25F, 0xD8EEE6, 0.5);
-            Fx.smoke(level, shaker, 3, 0.6, 1.2F, 0xF4F1E8);
-            Fx.flash(level, shaker, 2F);
-            level.playSound(null, shaker.x, shaker.y, shaker.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2.0F, 0.7F);
-        }
-        if (t == 80) {
-            entityData.set(DATA_FORM, Math.max(1, form()));
-            bolt(level, position());                        // struck golden
-            Fx.flash(level, position().add(0, 1.5, 0), 3.0F);
-            Fx.blast(level, position(), 2.0F);
-            Fx.smoke(level, position().add(0, 1.2, 0), 4, 0.8, 1.4F, 0xEDE6DA);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 2.0F, 0.6F);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 2.0F, 0.8F);
-            PaponNetwork.shake(level, position(), 24, 0.5F, 20);
-        }
-        if (t == beat("season.golden", 84)) say("golden", 50);
-        if (t >= beat("season.end", BossState.P2_SEASON.duration)) setBossState(BossState.P2_SCREAM);
-    }
-
-    /**
-     * The scream (0.75 s): the shake, the fry wings, the crown, the butter (form 2); the coliseum
-     * (going up in the sky since he knelt) is finished, and at the end everyone in the fight is
-     * pulled up into it.
-     */
-    private void tickScream(ServerLevel level) {
-        int t = stateTicks;
-        if (t == 1 && arena == null && !arenaFailed) planArena(level);
-        if (t == 15) {
-            entityData.set(DATA_FORM, 2);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4.0F, 0.5F);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 2.0F, 1.4F);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2.0F, 0.8F);
-            PaponNetwork.shake(level, position(), 40, 1.1F, 55);
-            knockAway(level, 7, 1.2, 0);
-            Fx.blast(level, position().add(0, 0.5, 0), 3.0F);
-            Fx.shock(level, position(), 9F, 0xFFE07A);
-            Fx.dust(level, position(), 3.0, 8);
-        }
-        if (t == 15 || t == 21 || t == 28 || t == 36 || t == 45) {
-            // the sky answers
-            double a = random.nextDouble() * Math.PI * 2;
-            double r = 5 + random.nextDouble() * 8;
-            bolt(level, position().add(Math.cos(a) * r, 0, Math.sin(a) * r));
-        }
-        if (t > 15 && t < 60 && t % 8 == 0) Fx.shock(level, position(), (float) (2 + (t - 15) / 4.0), 0xFFE07A);
-        // the white-out (Cinematic: from 14 ticks before the end): now the coliseum goes up, unseen
-        if (arena != null && !arena.started() && t >= beat("scream.end", BossState.P2_SCREAM.duration) - 13) arena.startBuild(level);
-        if (t >= beat("scream.end", BossState.P2_SCREAM.duration)) {
-            enterArena(level);
-            setBossState(BossState.P2_ARRIVE);
-        }
     }
 
     /** A lightning bolt for show: the flash and the thunder, no fire, no damage. */
@@ -4130,72 +4057,82 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private Vec3 standFront() { return arena.centerVec().add(0, 0, -Coliseum.B + 9.6); }
 
     /**
-     * In his coliseum (5 s): the white clears on him coming down out of the sky into the middle of
-     * the sand to the roar of the stands; he lands, throws his arms up to them ("¿ESTÁN LISTOS?"),
-     * the title; and, ready to go on, he points at the band stand: "¡MÚSICA, MAESTRO!"... and
-     * nothing. Silence. With no coliseum (no room in the sky) he just hangs there and the fight
-     * goes on.
+     * His coliseum, and his band asleep in it: seven states on one clock (boss/WakeScene has where he is and what each of the thirteen is doing, WakeCues the sounds,
+     * client/WakeFx what flies about, client/Cinematic.callShot the camera). P2_ARRIVE: down out of the sky; "WELCOME... to MY COLISEUM!!!"; "ARE YOU READY?!"; "MUSIC,
+     * MAESTRO!!!" and nothing. P2_NOTICE: "Maestro? ...MAESTRO?!" P2_MARCH: over. P2_WAKE: the spatula; "WAKE UP, you lazy bums!" P2_WAIT: "One moment, amigo"; "Oh, NO!!!"
+     * P2_KICK: "YOU TOO, GORDO!!!" P2_COUNT: the singer counts them in. With a band that is up already (he is back with a new coliseum) it is over once they have answered
+     * him; with no coliseum at all (no room in the sky) he just hangs there and the fight goes on.
      */
-    private void tickArrive(ServerLevel level) {
-        int t = stateTicks;
+    private void tickCall(ServerLevel level) {
+        BossState s = getBossState();
         LivingEntity target = getTarget();
         if (arena == null) {
             setFlying(true);
-            setDeltaMovement(0, t < 30 ? -0.03 : 0, 0);
+            setDeltaMovement(0, stateTicks < 30 ? -0.03 : 0, 0);
             if (target != null) turnToward(target.position(), 6F);
-            if (t == 2) title(level, "title.papon.dome", 50);
-            if (t >= 50) finishCutscene(level);
+            if (stateTicks == 2) title(level, "title.papon.dome", 50);
+            if (stateTicks >= 50) finishCutscene(level);
             return;
         }
-        Vec3 c = arena.centerVec();
-        if (t <= 36) {
-            double k = t / 36.0;
-            k = k * k * (3 - 2 * k);
-            setFlying(true);
-            setPos(c.x, c.y + 12 * (1 - k), c.z);
-            setDeltaMovement(Vec3.ZERO);
-            face(c.add(0, 0, 8));
+        int t = (int) WakeScene.clock(s, stateTicks), land = WakeScene.at("land");
+        getNavigation().stop();
+        if (t < land) setFlying(true);
+        else if (isFlying()) setFlying(false);
+        Vec3 at = bowl(WakeScene.stand(t));
+        setDeltaMovement(Vec3.ZERO);
+        setPos(at.x, at.y, at.z);
+        turnTo(WakeScene.yaw(t));
+        if (t == land) landImpact(level, position(), 4.0F, 0F, 0.6F);
+        if (t == WakeScene.at("welcome")) say("welcome", 50);
+        if (t == WakeScene.at("mine") + 4) title(level, "title.papon.coliseum", 40);
+        if (t == WakeScene.at("ready")) say("listos", 40);
+        if (t == WakeScene.at("music")) say("musica", 40);
+        for (TruckCues.Cue c : WakeCues.CUES) {
+            if (c.at() != t && !(t == 1 && c.at() == 0)) continue;
+            if (bandWoken && t > WakeScene.at("roar1") + 8) break;
+            cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         }
-        if (t == 36) {
-            setFlying(false);
-            setPos(c.x, c.y, c.z);
-            landImpact(level, position(), 4.0F, 0F, 0.6F);
-            Fx.dust(level, position(), 3.0, 10);
-        }
-        // the stands: a roar as he comes down, another as he lands; "WELCOME... to MY COLISEUM!!!" and they answer;
-        // "ARE YOU READY?!" and they answer louder (each roar after his line, so neither covers the other)
-        int welcome = beat("arrive.welcome", 46);
-        if (t == 2) crowdRoar(level, 40);
-        if (t == 36) {
-            crowdRoar(level, 40);
-            salvo(level, 4);
-        }
-        if (t == welcome) {
-            say("welcome", 50);
-            title(level, "title.papon.coliseum", 50);
-        }
-        if (t == beat("arrive.roar1", 84)) {
-            crowdRoar(level, 40);
-            salvo(level, 6);
-        }
-        int musica = beat("arrive.musica", 74);
-        if (t == beat("arrive.listos", 46)) say("listos", 40);
-        if (t == beat("arrive.roar2", 110)) {
-            crowdRoar(level, 40);
-            salvo(level, 8);
-        }
-        if (t > 36 && t < musica - 4) turnToward(c.add(Math.sin(t * 0.09) * 20, 0, Math.cos(t * 0.09) * 20), 8F);
+        Object[] mood = WakeScene.mood(t);
+        if (t == 1 || (int) mood[1] == t) crowdMood(level, (CrowdMood) mood[0]);
         if (bandWoken) {
-            if (t >= beat("arrive.roar1", 84) + 8) finishCutscene(level);
+            if (t >= WakeScene.at("roar1") + 8) finishCutscene(level);
             return;
         }
-        if (t >= musica - 4) turnToward(standFront().add(0, 0, -6), 12F);
-        if (t == musica) {
-            say("musica", 40);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 2.0F, 1.6F);
+        for (Object[] o : new Object[][]{{"land", 0.7F, 16}, {"whack", 0.4F, 9}, {"boot", 0.35F, 9}}) if (t == WakeScene.at((String) o[0])) PaponNetwork.shake(level, position(), 48, (Float) o[1], (Integer) o[2]);
+        if (t == WakeScene.at("ask")) sayPlain("maestro", 40);
+        if (t == WakeScene.at("yell")) sayPlain("despierten", 60);
+        if (t == WakeScene.at("moment")) sayPlain("momentito", 50);
+        if (t == WakeScene.at("oh")) sayPlain("ay", 24);
+        if (t == WakeScene.at("too")) sayPlain("gordo", 34);
+        List<MariachiEntity> band = band(level);
+        for (MariachiEntity m : band) {
+            if (s != BossState.P2_COUNT) m.script(WakeScene.band(m.getRole(), t).state());
+            for (Object[] o : WakeScene.SAID) if (o[3] == m.getRole() && t == WakeScene.at((String) o[0]) + (Integer) o[1]) m.blurt((String) o[2], 24);
+            if (WakeScene.stare(m.getRole(), t) > 0.5F && t % 4 == 0) m.turnTo(bowl(WakeScene.GORDO), 7, 0);
         }
-        if (t == beat("arrive.hush", 86)) crowdMood(level, CrowdMood.HUSH);
-        if (t >= beat("arrive.end", BossState.P2_ARRIVE.duration)) setBossState(BossState.P2_NOTICE);
+        if (s == BossState.P2_COUNT && stateTicks == 1) {
+            songStart = (int) ((level.getGameTime() + BossState.P2_COUNT.duration - 1) & 0x7FFFFFFF);
+            for (MariachiEntity m : band) { m.script(BandState.READY); m.count(songStart); }
+        }
+        if (stateTicks < WakeScene.length(s)) return;
+        if (s != BossState.P2_COUNT) {
+            setBossState(switch (s) {
+                case P2_ARRIVE -> BossState.P2_NOTICE;
+                case P2_NOTICE -> BossState.P2_MARCH;
+                case P2_MARCH -> BossState.P2_WAKE;
+                case P2_WAKE -> BossState.P2_WAIT;
+                case P2_WAIT -> BossState.P2_KICK;
+                default -> BossState.P2_COUNT;
+            });
+            return;
+        }
+        // on the downbeat the band hits it, fireworks go up off the walls and the place erupts
+        for (MariachiEntity m : band) m.play(songStart);
+        bandWoken = true;
+        crowdMood(level, CrowdMood.CHEER);
+        crowdReact(level, CrowdMood.ROAR, 70);
+        fireworks(level);
+        setBossState(BossState.P2_SHOWTIME);
     }
 
     private void title(ServerLevel level, String key, int stay) {
@@ -4211,20 +4148,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
     }
 
-    /** "...¿Maestro?": the band is asleep. He holds the point, looks round at them, back at you, and fumes. */
-    private void tickNotice(ServerLevel level) {
-        int t = stateTicks;
-        int fume = beat("notice.fume", 48);
-        if (t >= 18 && t < fume - 18) turnToward(standFront().add(0, 0, -6), 10F);
-        if (t >= fume - 18 && t < fume - 6 && getTarget() != null) turnToward(getTarget().position(), 14F);
-        if (t == beat("notice.maestro", 34)) say("maestro", 30);
-        if (t == fume) {
-            Fx.smoke(level, position().add(0, getBbHeight() + 0.3, 0), 3, 0.3, 0.8F, 0xEDEDED);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.5F, 0.6F);
-        }
-        if (t >= beat("notice.end", BossState.P2_NOTICE.duration)) setBossState(BossState.P2_MARCH);
-    }
-
     /** Where he stands to whack the singer: on the sand just off the stage, in front of him. */
     private Vec3 wakeSpot() {
         MariachiEntity singer = singer((ServerLevel) level());
@@ -4232,172 +4155,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 out = Vec3.directionFromRotation(0, singer.getYRot());
         Vec3 at = singer.position().add(out.scale(2.6));
         return new Vec3(at.x, arena.floorY(), at.z);
-    }
-
-    /**
-     * Strides straight over to the singer, sleeping in the front row: one steady walk (steered at
-     * the spot every tick, no path stops), slowing for the last step so he arrives already winding
-     * up, and goes straight into the whack.
-     */
-    private void tickMarch(ServerLevel level) {
-        Vec3 to = wakeSpot();
-        double d = horizontalDist(to);
-        if (d < 0.5 || stateTicks > 200) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
-            setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
-            setBossState(BossState.P2_WAKE);
-            return;
-        }
-        getNavigation().stop();
-        getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 2.5 ? 1.15 : 0.6 + d * 0.2);
-        MariachiEntity singer = singer(level);
-        if (d < 4 && singer != null) turnToward(singer.position(), 12F);
-        if (stateTicks % 7 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.0F, 1.2F);
-    }
-
-    /**
-     * The whack (3.5 s): the big spatula up behind his head as he plants his feet (0-0.6 s), and down
-     * on the sleeping singer's head (0.7 s): BONK. The singer goes up in the air out of his chair;
-     * the bang jolts the rest of the band awake; a beat of shocked silence from the stands, then
-     * they fall about laughing. "¡¡DESPIERTEN, FLOJOS!!" at the band (1.2 s), and he rests the
-     * spatula on his shoulder, satisfied.
-     */
-    private void tickWake(ServerLevel level) {
-        int t = stateTicks;
-        MariachiEntity singer = singer(level);
-        getNavigation().stop();
-        if (singer != null) face(singer.position());
-        if (t == 14) {
-            Vec3 at = singer != null ? singer.position().add(0, singer.getBbHeight() * 0.95, 0)
-                    : position().add(Vec3.directionFromRotation(0, getYRot()).scale(2.4)).add(0, 2.6, 0);
-            if (singer != null) singer.whack();
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4F, 1.7F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 2.5F, 0.6F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_JUMP, SoundSource.HOSTILE, 2.0F, 0.6F);
-            Fx.spark(level, at, 14, 0.5, 0.35F, 0xFFD27A);
-            Fx.hit(level, at, 1.4F, Fx.WHITE);
-            PaponNetwork.shake(level, at, 20, 0.35F, 8);
-            crowdReact(level, CrowdMood.GASP, 18);
-        }
-        if (t == 17) {
-            for (MariachiEntity m : band(level)) { if (!m.getRole().singer()) m.wake(m.getRole().dozer() ? 0 : random.nextInt(30)); }
-        }
-        if (t == 30) crowdReact(level, CrowdMood.ROAR, 30);
-        if (t == Math.max(26, beat("wake.line", 42))) sayPlain("despierten", 50);
-        if (t >= Math.max(70, beat("wake.end", BossState.P2_WAKE.duration))) {
-            paceSide = random.nextBoolean() ? 1 : -1;
-            setBossState(BossState.P2_WAIT);
-        }
-    }
-
-    /**
-     * Waits on them: he paces the front of the stand from end to end, stopping at each end to tap
-     * his foot at them (and with a finger up to you: "Un momentito..."); the guitarron has gone
-     * straight back to sleep, so he goes and kicks his chair. When they are all ready the singer
-     * counts them in.
-     */
-    private void tickWait(ServerLevel level) {
-        int t = stateTicks;
-        LivingEntity target = getTarget();
-        List<MariachiEntity> band = band(level);
-        if (t == beat("wait.momentito", 22)) say("momentito", 40);
-        for (MariachiEntity m : band) {
-            if (m.dozing() && kickWho < 0 && t > beat("wait.ay", 40)) {
-                kickWho = m.getId();
-                say("ay", 20);
-            }
-        }
-        if (kickWho >= 0) {
-            Entity e = level.getEntity(kickWho);
-            if (!(e instanceof MariachiEntity m) || !m.dozing()) {
-                kickWho = -1;
-            } else {
-                Vec3 to = m.position().add(Vec3.directionFromRotation(0, m.getYRot()).scale(2.2));
-                to = new Vec3(to.x, arena.floorY(), to.z);
-                if (horizontalDist(to) < 1.0 || t > 400) {
-                    getNavigation().stop();
-                    face(m.position());
-                    setBossState(BossState.P2_KICK);
-                    return;
-                }
-                getNavigation().stop();
-                getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0);
-                return;
-            }
-        }
-        boolean ready = !band.isEmpty();
-        for (MariachiEntity m : band) ready &= m.getBandState() == BandState.READY;
-        if (t > 900 && !ready) {
-            // never wait forever: whoever is still dawdling is ready now
-            for (MariachiEntity m : band) if (!m.getBandState().ready()) m.setBandState(BandState.READY);
-            ready = true;
-        }
-        Vec3 front = standFront();
-        if (ready) {
-            // off to the side of the stand for the count, so nobody's view of the band is him
-            Vec3 aside = front.add(paceSide * 4.5, 0, -1.5);
-            if (horizontalDist(aside) < 1.2) {
-                setBossState(BossState.P2_COUNT);
-                return;
-            }
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(aside.x, aside.y, aside.z, 0.9);
-            return;
-        }
-        // pacing: to one end, a foot-tapping stop, back to the other
-        Vec3 end = front.add(paceSide * 3.2, 0, 0);
-        if (horizontalDist(end) < 0.6) {
-            getNavigation().stop();
-            if (t >= 16 && t < 40 && target != null) turnToward(target.position(), 12F);
-            else turnToward(standFront().add(0, 0, -6), 8F);
-            if (t % 50 == 49) paceSide = -paceSide;
-        } else {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(end.x, end.y, end.z, 0.55);
-        }
-    }
-
-    /** The chair: a boot to it and the guitarron is up, for good this time. */
-    private void tickKick(ServerLevel level) {
-        int t = stateTicks;
-        Entity e = level.getEntity(kickWho);
-        if (e != null) face(e.position());
-        if (t == beat("kick.gordo", 2)) sayPlain("gordo", 30);
-        if (t == beat("kick.boot", 12) && e instanceof MariachiEntity m) {
-            m.kick();
-            level.playSound(null, m.getX(), m.getY(), m.getZ(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 1.5F, 1.2F);
-            Fx.dust(level, m.position(), 1.0, 4);
-            crowdReact(level, CrowdMood.ROAR, 25);
-        }
-        if (t >= beat("kick.end", BossState.P2_KICK.duration)) {
-            kickWho = -1;
-            setBossState(BossState.P2_WAIT);
-            stateTicks = beat("wait.ay", 40) + 1;
-        }
-    }
-
-    /**
-     * The singer counts them in (5.6 s): "¡Un... dos... tres... CUATRO!" at half time, the stands clapping
-     * along; on the downbeat the band hits it, fireworks go up off the walls and the place erupts.
-     */
-    private void tickCount(ServerLevel level) {
-        int t = stateTicks;
-        MariachiEntity singer = singer(level);
-        if (t == 1) {
-            songStart = (int) ((level.getGameTime() + BossState.P2_COUNT.duration - 1) & 0x7FFFFFFF);
-            for (MariachiEntity m : band(level)) m.count(songStart);
-        }
-        if (singer != null) turnToward(singer.position(), 6F);
-        if (t == 36) crowdMood(level, CrowdMood.CLAP);
-        if (t >= BossState.P2_COUNT.duration) {
-            for (MariachiEntity m : band(level)) m.play(songStart);
-            bandWoken = true;
-            crowdMood(level, CrowdMood.CHEER);
-            crowdReact(level, CrowdMood.ROAR, 70);
-            fireworks(level);
-            setBossState(BossState.P2_SHOWTIME);
-        }
     }
 
     /** Rockets off the top of the walls in the flag's colours, on the beat (a salvo: client/FlagFireworks). */
@@ -13875,7 +13632,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case SWIPE, SWIPE_OVERHEAD, DASH_COMBO, P2_BARRAGE, UPPERCUT, AIR_SPIKE, BLINK, CHARGE, CHARGE_WINDUP, BREATH, GATLING,
                  THROW, LEAP, LEAP_LAND, VAN_KICK, BAILOUT, GRAB, GRAB_COMBO, GUARD, RIPOSTE, EVADE, CLEAVER_TOSS, BURRITO_TOSS,
                  DRUNK_SWIG, DRUNK_FLURRY, HAYMAKER, COMAL_SLAM, QTE_GRAB, QTE_HOLD, QTE_FAIL, P2_MASH, P2_TOT, P2_SNARE -> F_ATTACK;
-            default -> isFlying() || s == BossState.P2_DIVE || s == BossState.P2_ARRIVE ? F_FLY : F_IDLE;
+            default -> isFlying() || s == BossState.P2_DIVE || s == BossState.P2_ARRIVE && (!inColiseum() || ticksInState() < WakeScene.at("land")) ? F_FLY : F_IDLE;
         };
         return event.setAndContinue(next);
     }
@@ -13924,9 +13681,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P2_SCREAM -> A_P2_SCREAM;
             case P2_ARRIVE -> inColiseum() ? A_P2_ARRIVE_SKY : A_P2_ARRIVE;
             case P2_NOTICE -> A_P2_NOTICE;
-            case P2_MARCH -> event.isMoving() ? A_P2_MARCH : A_P2_WAIT;
+            case P2_MARCH -> A_P2_MARCH;
             case P2_WAKE -> A_P2_WAKE;
-            case P2_WAIT -> event.isMoving() ? A_P2_MARCH : A_P2_WAIT;
+            case P2_WAIT -> A_P2_WAIT;
             case P2_KICK -> A_P2_KICK;
             case P2_COUNT -> A_P2_COUNT;
             case P2_SHOWTIME -> A_P2_GROOVE;

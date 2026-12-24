@@ -295,6 +295,17 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         face(yaw);
     }
 
+    /** The arrival (boss/WakeScene): what he is doing is written down for him; nothing here moves on by itself for as long as he is told every tick. */
+    public void script(BandState s) {
+        scripted = 3;
+        dueState = null;
+        woken |= s != BandState.SLEEP;
+        kicked |= s == BandState.READY;
+        if (getBandState() != s) setBandState(s);
+    }
+
+    private int scripted;
+
     /** "One last song": they settle, instruments up, waiting on the singer's nod. */
     public void settle() {
         dueState = null;
@@ -410,6 +421,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             setBandState(BandState.SCARED);
             if (random.nextInt(3) == 0) say("ay_dios", 30);
         }
+        if (scripted > 0 && --scripted >= 0 && s != BandState.COUNT) return;
         switch (s) {
             case ROBBED -> {
                 if (t >= s.duration) setBandState(BandState.SCARED);

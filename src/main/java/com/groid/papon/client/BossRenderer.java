@@ -77,14 +77,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         BossState s = boss.getBossState();
         float t = boss.ticksInState() + partialTick;
         float pulse = 0.85F + 0.15F * net.minecraft.util.Mth.sin(t * 0.5F);
-        if (s == BossState.P2_SEASON) {
-            if (t < 14) return 0;
-            float k = Math.min(1F, (t - 14) / 14F) * 0.7F;
-            if (t > 64) k = 0.8F;
-            if (t > 76 && t < 92) k = 0.8F + 0.8F * (1 - Math.abs(t - 82) / 10F);
-            return k * pulse;
-        }
-        if (s == BossState.P2_SCREAM) return Math.max(0, 1F - t / 40F) * pulse;
+        if (s == BossState.P2_SEASON) return com.groid.papon.boss.SaltScene.heat(com.groid.papon.boss.SaltScene.clock(s, t)) * pulse;
+        if (s == BossState.P2_SCREAM) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("scream"); return d < 0 ? 0.35F * pulse : Math.max(0, 1.1F - d / 44F) * pulse; }
         // scene 4: as far over him as the gold has got (renderCubesOfBone keeps it to the bones that have it), a flash of it on each note
         if (s == BossState.P3_BLACKOUT) return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") > 0 ? (0.22F + 0.75F * com.groid.papon.boss.GodScene.ring(s, t)) * pulse : 0;
         if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return (d < 0 ? 0.2F : Math.max(0.3F, 1.1F - d / 24F)) * pulse; }
@@ -128,8 +122,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         BossState s = boss.getBossState();
         int t = boss.ticksInState();
         double j = 0;
-        if (s == BossState.P2_SCREAM && t >= 15 && t < 56) j = 0.07;
-        else if (s == BossState.P2_SEASON && t >= 76 && t < 90) j = 0.05;
+        int salt = com.groid.papon.boss.SaltScene.on(s) ? (int) com.groid.papon.boss.SaltScene.clock(s, t) : 0;
+        if (s == BossState.P2_SCREAM && salt >= com.groid.papon.boss.SaltScene.at("scream")) j = 0.06;
+        else if (s == BossState.P2_SEASON && salt >= com.groid.papon.boss.SaltScene.at("bake") && salt < com.groid.papon.boss.SaltScene.at("bake") + 9) j = 0.05;
         if (j == 0) return super.getRenderOffset(boss, partialTick);
         var r = boss.getRandom();
         return new net.minecraft.world.phys.Vec3(r.nextGaussian() * j, r.nextGaussian() * j * 0.5, r.nextGaussian() * j);
@@ -144,8 +139,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** Through his own eyes (P2_KNEEL) the only part of him drawn is his left arm, held up in front of them, bleeding. */
     private static boolean handInView(PaponBossEntity boss) {
-        int t = boss.ticksInState();
-        return Cinematic.isPovOf(boss) && boss.getBossState() == BossState.P2_KNEEL && t >= 56 && t <= 106;
+        return Cinematic.isPovOf(boss) && boss.getBossState() == BossState.P2_KNEEL && com.groid.papon.boss.SaltScene.hand(boss.ticksInState());
     }
 
     /** Bones whose world positions are kept as they are drawn, for the cutscene's camera (phase four: his fists, the scar). */
@@ -296,8 +290,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static float rays(PaponBossEntity boss, float partialTick) {
         BossState s = boss.getBossState();
         float t = boss.ticksInState() + partialTick;
-        if (s == BossState.P2_SEASON && t > 72) return Math.max(0, 1F - Math.abs(t - 82) / 12F);
-        if (s == BossState.P2_SCREAM && t > 12) return t < 22 ? (t - 12) / 10F : t < 50 ? 1F : Math.max(0, 1F - (t - 50) / 14F);
+        if (s == BossState.P2_SEASON) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("bake"); return d < -6 ? 0 : Math.max(0, 1F - Math.abs(d - 1) / 12F); }
+        if (s == BossState.P2_SCREAM) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("scream"); return d < -2 ? 0 : d < 6 ? (d + 2) / 8F : 1; }
         if (s == BossState.P3_NOVA) {
             // the supernova: a star growing in him, white at the blast, gone after
             if (t < 20) return t / 40F;

@@ -695,13 +695,7 @@ public final class Cinematic {
 
     /**
      * Phase two's cutscene, beat by beat:
-     *   P2_KNEEL   a low wide shot as he drops to his knee; then (from 1.4 s) his eyes: looking down at
-     *              the ground where the blood drips, the edges red and pulsing with the heartbeat; across
-     *              to his left hand as it comes up (3 s), bleeding too; then up to you (from 4.8 s)
-     *   P2_TALK    close on his face, the blood on his lip: "Okay... enough playing around."; tilting up
-     *              as he gets to his feet
-     *   P2_SEASON  a slow orbit as the shaker comes down and salts him, pushing in when he bakes
-     *   P2_SCREAM  in tight, then a whip back as he screams; a wide low angle on the wings; white-out
+     *   P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM   one scene on one clock: SALT and saltShot
      *   P2_ARRIVE  the white clears on him hanging in the air of his potato dimension
      */
     @Nullable
@@ -709,64 +703,7 @@ public final class Cinematic {
         Minecraft mc = Minecraft.getInstance();
         Vec3 face = b.position().add(0, 1.1, 0);
         return switch (s) {
-            case P2_KNEEL -> {
-                if (t < 28) { yield new Shot(b.position().add(right.scale(6.5)).add(f.scale(3.0)).add(0, 0.6, 0), face, 55, 0, t == 0); }
-                pov = b;
-                // his eyes: down at the blood on the ground (to 3 s), across to his left hand as it comes up in
-                // front of them (3.0-3.6 s): bleeding too; held on it, closer, trembling (to 4.8 s); then up to you
-                Vec3 eye = b.position().add(f.scale(1.05)).add(0, 1.35, 0);
-                Vec3 down = b.position().add(f.scale(2.4)).add(0, 0.05, 0);
-                Vec3 drawn = BossRenderer.handPos(b);       // where it really is, once it is drawn (from 2.8 s)
-                Vec3 hand = drawn != null ? drawn : b.position().add(f.scale(1.75)).add(right.scale(-0.3)).add(0, 0.85, 0);
-                Vec3 you = mc.player.getEyePosition();
-                Vec3 look;
-                float fov = 62;
-                if (t < 60) {
-                    look = down;
-                } else if (t < 96) {
-                    double k = smooth(Math.min(1, (t - 60) / 12.0));
-                    look = down.lerp(hand, k).add(0, t >= 72 ? Math.sin(t * 1.9) * 0.012 : 0, 0);
-                    fov = 62 - (float) (smooth(Math.min(1, Math.max(0, (t - 70) / 22.0))) * 16);
-                } else {
-                    double k = smooth(Math.min(1, (t - 96) / 22.0));
-                    look = hand.lerp(you, k);
-                    fov = 46 + (float) k * 16;
-                }
-                float sway = (float) Math.sin(t * 0.12) * 5F;
-                yield new Shot(eye.add(0, Math.sin(t * 0.3) * 0.02, 0), look, fov, sway, t == 28);
-            }
-            case P2_TALK -> {
-                int up = VoiceLines.beat("talk.enough", 40);
-                double rise = t < up ? 0 : Math.min(1, (t - up) / 18.0);
-                // eyes to mouth in frame: aimed between them, far enough back that his 1.5x face fits
-                Vec3 at = face.add(0, rise * 0.5 - 0.3, 0);
-                double push = t / (double) VoiceLines.beat("talk.end", 70);
-                yield new Shot(at.add(f.scale(3.6 - push * 0.5)).add(0, -0.1, 0), at.add(0, 0.05, 0), 42, 0, t == 0);
-            }
-            case P2_SEASON -> {
-                double orbit = Math.toRadians(-40 + t * 0.9);
-                Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                double dist = t < 70 ? 6.5 : 6.5 - Math.min(1, (t - 70) / 12.0) * 2.5;
-                Vec3 lookAt = b.position().add(0, t < 66 ? 2.4 : 1.3, 0);
-                if (t >= 80 && t < 87) flashTarget = 0.85F * (1F - (t - 80) / 7F);
-                yield new Shot(b.position().add(dir.scale(dist)).add(0, 1.0, 0), lookAt, t >= 80 && t < 84 ? 80 : 58,
-                        t >= 80 && t < 90 ? (float) Math.sin(t * 2.1) * 4F : 0, t == 0);
-            }
-            case P2_SCREAM -> {
-                int out = VoiceLines.beat("scream.end", 70) - 14;          // the white-out as the scream ends
-                if (t >= out) flashTarget = Math.min(1F, (t - out) / 12F);
-                if (t < 15) yield new Shot(face.add(f.scale(2.2)).add(0, 0.2, 0), face.add(0, 0.25, 0), 40, 0, t == 0);
-                if (t < 40) {
-                    double k = Math.min(1, (t - 15) / 8.0);
-                    k = 1 - (1 - k) * (1 - k);
-                    // the FOV punches out with the scream, then settles
-                    yield new Shot(face.add(f.scale(2.2 + k * 7.5)).add(0, 0.2 + k * 1.2, 0), face.add(0, 0.6, 0), t < 19 ? 105 : 72,
-                            (float) Math.sin(t * 1.7) * 5F, false);
-                }
-                double orbit = Math.toRadians(30 + (t - 40) * 1.2);
-                Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                yield new Shot(b.position().add(dir.scale(9.0)).add(0, -0.2, 0), b.position().add(0, 2.2, 0), 64, 0, t == 40);
-            }
+            case P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM -> saltShot(b, (int) com.groid.papon.boss.SaltScene.clock(s, t));
             case P2_ARRIVE -> {
                 if (t < 14) flashTarget = 1F - t / 14F;
                 Vec3 body = b.position().add(0, 1.4, 0);
@@ -778,15 +715,7 @@ public final class Cinematic {
 
     /**
      * El Coliseo Papa, beat by beat:
-     *   P2_ARRIVE    from high over the stands, craning down into the bowl as he drops into it; low
-     *                on him with the crowd behind; over his shoulder as he points at the band stand
-     *   P2_NOTICE    the band, fast asleep; then his face
-     *   P2_MARCH     tracking alongside as he strides over
-     *   P2_WAKE      over his shoulder as the spatula goes up; side on for the whack and the singer going up
-     *                in the air; the band jolting awake from out front; his satisfied face
-     *   P2_WAIT      him tapping his foot; a slow pan along the band getting dressed; again
-     *   P2_KICK      on the guitarron and the boot
-     *   P2_COUNT     close on the singer counting in, pushing in
+     *   P2_ARRIVE to P2_COUNT   one scene on one clock: CALL and callShot
      *   P2_SHOWTIME  the guitar: in on his hands, tilting up to his face, the shades
      *   P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME   one scene on one clock: AURA and auraShot
      *   P2_SOLO      (mid-fight) the singer's guitar solo: in on his hands, up to his face, then
@@ -808,69 +737,7 @@ public final class Cinematic {
         Vec3 stageSide = new Vec3(-stageFacing.z, 0, stageFacing.x);
         Vec3 you = mc.player.position().add(0, 1.4, 0);
         switch (s) {
-            case P2_ARRIVE -> {
-                if (t < 14) flashTarget = 1F - t / 14F;
-                if (t < 40) {
-                    double k = Math.min(1, t / 40.0);
-                    k = k * k * (3 - 2 * k);
-                    Vec3 from = stage.add(stageFacing.scale(64)).add(0, 46, 0);
-                    Vec3 to = b.position().add(stageFacing.scale(13)).add(0, 4, 0);
-                    return new Shot(from.lerp(to, k), body, 62 - (float) k * 8, 0, t == 0);
-                }
-                int musica = VoiceLines.beat("arrive.musica", 74) - 4;
-                if (t < musica) {
-                    double orbit = Math.toRadians(-30 + (t - 40) * 1.4 * 30.0 / Math.max(30, musica - 40));
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(b.position().add(dir.scale(7.5)).add(0, 0.6, 0), face, 58, 0, t == 40);
-                }
-                return new Shot(b.position().subtract(f.scale(4.2)).add(right.scale(1.6)).add(0, 3.4, 0), stage.add(0, 1.2, 0), 56, 0, t == musica);
-            }
-            case P2_NOTICE -> {
-                int cut = VoiceLines.beat("notice.maestro", 6) + 20;      // the band asleep through his first "Maestro...?"
-                if (t < cut) return new Shot(stage.add(stageFacing.scale(8.5)).add(0, 2.6, 0), stage.add(0, 1.0, 0), 52, 0, t == 0);
-                double len = Math.max(20, VoiceLines.beat("notice.end", 60) - cut);
-                return new Shot(face.add(f.scale(4.6 - (t - cut) / len * 0.8)).add(0, -0.1, 0), face, 44, 0, t == cut);
-            }
-            case P2_MARCH -> {
-                return new Shot(body.add(right.scale(6.5)).add(f.scale(1.5)).add(0, 0.8, 0), body, 58, 0, t == 0);
-            }
-            case P2_WAKE -> {
-                Vec3 head = singer != null ? singer.position().add(0, singer.getBbHeight() * 0.9, 0) : stage.add(0, 2, 0);
-                if (t < 12) return new Shot(b.position().subtract(f.scale(5.6)).add(right.scale(3.6)).add(0, b.getBbHeight() + 1.4, 0), head, 56, 0, t == 0);
-                if (t < 34) {
-                    // side on: the whack, and the singer going up in the air
-                    Vec3 mid = b.position().lerp(singer != null ? singer.position() : stage, 0.5);
-                    Vec3 side = new Vec3(-f.z, 0, f.x);
-                    double push = (t - 12) / 22.0;
-                    return new Shot(mid.add(side.scale(7.2 - push * 1.2)).add(0, 1.9, 0), mid.add(0, 2.3 + push * 0.4, 0), 54,
-                            t >= 14 && t < 18 ? (float) Math.sin(t * 2.5) * 3F : 0, t == 12);
-                }
-                // the band jolting awake: from out front and off to the side, high, clear of him
-                if (t < 58) return new Shot(stage.add(stageFacing.scale(7.0)).add(stageSide.scale(right.dot(stageSide) > 0 ? -7.5 : 7.5)).add(0, 4.2, 0),
-                        stage.add(0, 1.2, 0), 60, 0, t == 34);
-                int cut = VoiceLines.beat("wake.end", 54) - 10;           // on him through the bellow, then a bleary mariachi
-                if (t < cut) return new Shot(stage.subtract(stageFacing.scale(2.5)).add(stageSide.scale(3.5)).add(0, 6.0, 0), face.add(0, 0.4, 0), 62, 0, t == 58);
-                com.groid.papon.boss.MariachiEntity m = band.isEmpty() ? null : band.get(Math.floorMod(b.getId(), band.size()));
-                Vec3 at = m != null ? m.position().add(0, 1.2, 0) : stage;
-                return new Shot(at.add(stageFacing.scale(3.4)).add(stageSide.scale(1.2)), at, 46, 0, t == cut);
-            }
-            case P2_WAIT -> {
-                int phase = (t / 70) % 2;
-                int tt = t % 70;
-                if (phase == 0) return new Shot(body.add(f.scale(4.8)).add(right.scale(2.2)).add(0, -0.3, 0), body.add(0, -0.4, 0), 54, 0, tt == 0);
-                Vec3 eye = stage.add(stageFacing.scale(7.5)).add(stageSide.scale(-9 + tt * 0.26)).add(0, 2.2, 0);
-                return new Shot(eye, stage.add(stageSide.scale(-6 + tt * 0.18)).add(0, 1.0, 0), 50, 0, tt == 0);
-            }
-            case P2_KICK -> {
-                return new Shot(body.add(right.scale(-5.5)).add(f.scale(2.5)).add(0, 1.2, 0), b.position().add(f.scale(2)).add(0, 1, 0), 56, 0, t == 0);
-            }
-            case P2_COUNT -> {
-                if (singer == null) return null;
-                Vec3 sf = singer.position().add(0, singer.getBbHeight() * 0.68, 0);
-                double push = Math.min(1, t / 100.0);
-                // (2026-10-05) a medium close-up: his whole head, his mouth on every number and the fist pumps, pushing in a little
-                return new Shot(sf.add(stageFacing.scale(6.2 - push * 1.4)).add(stageSide.scale(1.0)).add(0, 0.3, 0), sf.add(0, 0.2, 0), 48 - (float) push * 6, 0, t == 0);
-            }
+            case P2_ARRIVE, P2_NOTICE, P2_MARCH, P2_WAKE, P2_WAIT, P2_KICK, P2_COUNT -> { return callShot(b, com.groid.papon.boss.WakeScene.clock(s, t)); }
             case P2_SHOWTIME -> {
                 if (singer == null) return null;
                 panel(40);
@@ -926,6 +793,168 @@ public final class Cinematic {
     private static Vec3 bowl = Vec3.ZERO;
 
     private static Vec3 way(double yaw, double far) { return Vec3.directionFromRotation(0, (float) yaw).scale(far); }
+
+    /** The knockdown's cuts, from panel 300 on: the beats they fall on (salt.*), and how many ticks off them. */
+    private static final Object[][] SALT = {{"", 0}, {"pov", 0}, {"kneel_end", 0}, {"wipe", -1}, {"rip", -7}, {"crack1", -6}, {"talk_end", 1}, {"snap", -3}, {"pour", -1}, {"bliss", 0}, {"burst", -5}, {"golden", -3}, {"gone", 0}, {"scream", -1},
+            {"mouth", 0}};
+
+    /** Where a scene's cuts have got to: {which, the clock it came up on}. */
+    private static int[] cutAt(Object[][] cuts, String of, float t) {
+        int i = 0, from = 0;
+        for (int k = 1; k < cuts.length; k++) {
+            int at = VoiceLines.beat(of + cuts[k][0], 100000) + (Integer) cuts[k][1];
+            if (t >= at) { i = k; from = at; }
+        }
+        return new int[]{i, from};
+    }
+
+    /** What is left of a hit at {@code since} ticks after it: the camera thrown about, and still again. */
+    private static double jolt(double since, double hard, double over) { return since < 0 || since > over ? 0 : Math.sin(since * 2.3) * hard * (1 - since / over); }
+
+    /**
+     * The knockdown (2026-12-24, the user: "its also flat"; boss/SaltScene has the beats, {@code t} its clock), in blocks from his feet, +z the way he faces, +x his left:
+     * the blow, and the knee; his own eyes, on what is coming out of him, and on his hand; his face, coming up off it, and he is smiling. The back of his hand, and we go
+     * up with him, round to the front and in: "Enough playing around", and nothing in his face moves. The apron, past our ear. A neck. "A little bit of salt..."; his
+     * fingers; and it comes down out of the sky. From up where it is, him under it; his face; the end of the shaker, and what it does to him. "Mmm, and nice and
+     * GOLDEN!" His fingers to his lips. And then the smile goes, and there is only one thing left to do about you. Few shots, and long ones: he is in no hurry.
+     */
+    private static Shot saltShot(PaponBossEntity b, int t) {
+        int[] on = cutAt(SALT, "salt.", t);
+        double d = t - on[1];
+        boolean cut = panel(300 + on[0]);
+        Vec3 f = Vec3.directionFromRotation(0, b.getYRot());
+        java.util.function.Function<double[], Vec3> at = p -> b.position().add(f.scale(p[2])).add(f.z * p[0], p[1], -f.x * p[0]);
+        int knee = VoiceLines.beat("salt.knee", 18), hand = VoiceLines.beat("salt.hand", 62), bake = VoiceLines.beat("salt.bake", 405), stop = VoiceLines.beat("salt.stop", 333), burst = VoiceLines.beat("salt.burst", 395);
+        return switch (truckShot) {
+            // the blow: everything he had goes out of him, and he goes down where he stands
+            case 300 -> {
+                if (t < 5) flashTarget = 0.9F * (1 - t / 5F);
+                double k = smooth(Mth.clamp((t - knee + 6) / 8.0, 0, 1));
+                yield new Shot(at.apply(new double[]{3.3, 0.5, 4.3 + d * 0.015}), at.apply(new double[]{0.1, 1.35 - 0.4 * k, 0.1 + 0.25 * k}), 48, (float) (4 * (1 - k) + jolt(d, 4, 12) + jolt(t - knee, 3.5, 11)), cut);
+            }
+            case 301 -> {
+                // his eyes: on the ground; across, to what is coming up into them; and in on it. Slow, and heavy, and not one shake of the hand
+                pov = b;
+                Vec3 eye = at.apply(new double[]{0, 1.35 + 0.02 * Math.sin(t * 0.26), 1.05}), down = at.apply(new double[]{0, 0.05, 2.35}), drawn = BossRenderer.handPos(b);
+                Vec3 h = drawn != null && t > hand + 2 ? drawn : at.apply(new double[]{0.3, 0.85, 1.75});
+                double k = smooth(Mth.clamp((t - hand - 1) / 12.0, 0, 1)), in = smooth(Mth.clamp((t - hand - 8) / 20.0, 0, 1));
+                yield new Shot(eye, down.lerp(h, k), 64 - 17 * (float) in, (float) Math.sin(t * 0.11) * 4.5F, cut);
+            }
+            // up out of his hand, and he is smiling
+            case 302 -> new Shot(at.apply(new double[]{0.95 - d * 0.004, 0.95, 4.5 - d * 0.012}), at.apply(new double[]{0.12, 1.06, 0.3}), 43, 0, cut);
+            // up with him, and round, and in; and there it stops
+            case 303 -> {
+                double k = smooth(Mth.clamp((t - VoiceLines.beat("salt.up", 190) + 8) / 30.0, 0, 1)), in = smooth(Mth.clamp((t - VoiceLines.beat("salt.cold", 204)) / 27.0, 0, 1));
+                yield new Shot(at.apply(new double[]{2.7 - 3.3 * k, 0.5 + 0.85 * k, 3.5 + 0.9 * k - 0.6 * in}), at.apply(new double[]{0.1 - 0.1 * k, 1.05 + 0.33 * k, 0.25 - 0.2 * k}), 46 - 4 * (float) in, 0, cut);
+            }
+            case 304 -> new Shot(at.apply(new double[]{1.6, 1.1, 5.4}), at.apply(new double[]{0.1, 1.35, 0}), 48, (float) jolt(t - VoiceLines.beat("salt.rip", 238) - 9, 2, 8), cut);
+            case 305 -> new Shot(at.apply(new double[]{-0.75, 1.2, 4.1 - d * 0.014}), at.apply(new double[]{0, 1.36, 0}), 42, 0, cut);
+            // a palm to the sky; a snap of the fingers on it
+            case 306 -> new Shot(at.apply(new double[]{2.3 - d * 0.008, 1.1, 4.6 - d * 0.012}), at.apply(new double[]{0.1, 1.55, 0.1}), 48, 0, cut);
+            case 307 -> new Shot(at.apply(new double[]{2.7, 0.38 + 0.05 * jolt(t - stop, 1, 8), 6.3}), at.apply(new double[]{0, 3.2, 0}), 66, (float) jolt(t - stop, 2.6, 9), cut);
+            // from where the salt is
+            case 308 -> new Shot(at.apply(new double[]{1.9 - d * 0.02, 6.9 - d * 0.02, 3.7}), at.apply(new double[]{0, 1.85, 0.25}), 56, 0, cut);
+            case 309 -> new Shot(at.apply(new double[]{1.0 - d * 0.006, 1.9, 4.5 - d * 0.014}), at.apply(new double[]{0, 1.5, 0.1}), 43, 0, cut);
+            case 310 -> {
+                if (t >= bake && t < bake + 6) flashTarget = 0.95F * (1 - (t - bake) / 6F);
+                double k = t < bake ? 0 : 1 - Math.pow(1 - Mth.clamp((t - bake) / 5.0, 0, 1), 2);
+                yield new Shot(at.apply(new double[]{2.2, 0.7, 5.6 + 0.8 * k}), at.apply(new double[]{0, 2.6 - 0.9 * smooth(Mth.clamp((t - burst - 4) / 6.0, 0, 1)), 0}), 60 + 12 * (float) (t < bake ? 0 : Math.max(0, 1 - (t - bake) / 8.0)), (float) jolt(t - bake, 5, 10), cut);
+            }
+            // the line, and what cooks do with their fingers
+            case 311 -> new Shot(at.apply(new double[]{0.9 - d * 0.006, 1.2, 4.9 - 0.7 * smooth(Mth.clamp(d / 50, 0, 1))}), at.apply(new double[]{-0.05, 1.42, 0}), 43, 0, cut);
+            // it goes out of his face, and we should not be this close
+            case 312 -> new Shot(at.apply(new double[]{0.25, 1.35, 4.9 + 0.02 * d}), at.apply(new double[]{0, 1.42 - 0.22 * smooth(Mth.clamp((t - VoiceLines.beat("salt.season_end", 486)) / 12.0, 0, 1)), 0.05}), 32,
+                    (float) (t < VoiceLines.beat("salt.season_end", 486) ? 0 : Math.sin(t * 2.7) * 0.10 * (t - VoiceLines.beat("salt.season_end", 486))), cut);
+            // and it blows us off our feet, back and up and round, and it does not stop
+            case 313 -> {
+                double k = 1 - Math.pow(1 - Mth.clamp((d - 1) / 9.0, 0, 1), 3), q = smooth(Mth.clamp((d - 8) / 34.0, 0, 1)), a = 0.12 - 0.75 * q, far = 2.8 + 4.4 * k + 3.4 * q;
+                if (d >= 1 && d < 4) flashTarget = 0.5F * (1 - ((float) d - 1) / 3F);
+                yield new Shot(at.apply(new double[]{Math.sin(a) * far, 0.55 + 4.2 * q, Math.cos(a) * far}), at.apply(new double[]{0, 1.5 + 0.55 * k + 0.2 * q, 0}), d < 1 ? 46 : 92 - 24 * (float) k - 8 * (float) q, (float) (Math.sin(t * 2.1) * (3.2 - 1.8 * q)), cut);
+            }
+            default -> {
+                // in, all the way; and there is nothing down there but white
+                int out = VoiceLines.beat("salt.scream_end", 557) - 11;
+                if (t >= out) flashTarget = Math.min(1F, (t - out) / 9F);
+                double k = Math.pow(Mth.clamp(d / 15.0, 0, 1), 2.2);
+                yield new Shot(at.apply(new double[]{0, 1.95 - 0.1 * k, 5.6 - 3.9 * k}), at.apply(new double[]{0, 1.85 + 0.1 * k, 0}), 52 + 22 * (float) k, (float) (Math.sin(t * 2.3) * (2 + 3 * k)), cut);
+            }
+        };
+    }
+
+    /** The arrival's cuts, from panel 330 on (beats call.*). */
+    private static final Object[][] CALL = {{"", 0}, {"sand", 0}, {"rise", 2}, {"mine", -2}, {"fans", -9}, {"ready", -5}, {"roar2", -1}, {"spin", -2}, {"arrive_end", 0}, {"ask", -3}, {"far", -1}, {"turn", -2}, {"notice_end", 0}, {"over", 0},
+            {"march_end", 0}, {"whack", -8}, {"jolt", -3}, {"yell", -3}, {"house", -2}, {"sore", 0}, {"moment", -8}, {"hats", -1}, {"horns", 0}, {"shades", 0}, {"tap", -1}, {"gordo", 0}, {"oh", -2}, {"oh", 20}, {"boot", -3}, {"set", -1}, {"kick_end", 0},
+            {"kick_end", 33}, {"kick_end", 70}, {"kick_end", 88}};
+
+    /**
+     * His coliseum, and nobody awake to play in it (2026-12-24, the user: "a little flat and he talks too close to the mariachi"; boss/WakeScene has who is where, {@code t}
+     * its clock): over his shoulder on the way down into eight thousand of them; from the sand he lands on; his face. "WELCOME... to MY COLISEUM!!!"; "ARE YOU READY?!", and
+     * from behind him, all of them, that they are. "MUSIC, MAESTRO!!!" And nothing. The thirteen of them. "Maestro?" From the top row. To us, still smiling. Over, in his own
+     * time; from behind who is about to get it; up; BONK. Two steps back for "WAKE UP, you lazy bums!", and the house they have been sleeping in front of. "One moment,
+     * amigo": hats, horns, shades. A snore. "YOU TOO, GORDO!!!" Thirteen of them. ¡Un, dos, tres, cuatro!
+     */
+    private static Shot callShot(PaponBossEntity b, float t) {
+        bowl = arenaMiddle(b);
+        int[] on = cutAt(CALL, "call.", t);
+        double d = t - on[1];
+        boolean cut = panel(330 + on[0]);
+        Vec3 he = com.groid.papon.boss.WakeScene.stand(t);
+        float yaw = com.groid.papon.boss.WakeScene.yaw(t);
+        Vec3 chest = bowl.add(he).add(0, 1.6, 0), face = bowl.add(he).add(0, 1.75, 0);
+        int land = VoiceLines.beat("call.land", 34), whack = VoiceLines.beat("call.whack", 436), boot = VoiceLines.beat("call.boot", 815);
+        return switch (truckShot) {
+            // over his shoulder, all the way down into it
+            case 330 -> {
+                if (t < 12) flashTarget = 1F - t / 12F;
+                yield new Shot(bowl.add(he).add(1.6, 5.4, -5.2), bowl.add(he).add(0, -1.5 - d * 0.06, 3.5), 72, 0, cut, true);
+            }
+            case 331 -> new Shot(bowl(-2.3, 0.4 + 0.08 * jolt(t - land, 1, 10), 6.6), bowl(0, Math.min(9, 1.3 + he.y * 0.85), 0), 60, (float) jolt(t - land, 4.5, 12), cut);
+            case 332 -> new Shot(bowl(1.7 - d * 0.012, 0.6, 5.5 - d * 0.016), bowl(0, 1.45 + 0.6 * smooth(Mth.clamp(d / 14, 0, 1)), 0), 55, 0, cut);
+            // his, all of it; and if you look, who that is, at the back
+            case 333 -> { double k = 1 - Math.pow(1 - Mth.clamp(d / 34, 0, 1), 2); yield new Shot(bowl(9 + 6.5 * k, 2.6 + 7.4 * k, 11 + 7.5 * k), bowl(-0.6 * k, 2.4 + 2.2 * k, -2 * k), 58 + 6 * (float) k, 0, cut, true); }
+            case 334 -> new Shot(bowl(7.5 - d * 0.10, 8.9, 18.6 + d * 0.02), bowl(-2.5 - d * 0.06, 8.7, 25), 52, 0, cut, true);
+            case 335 -> new Shot(bowl(0.8, 1.05, 5.4 - 0.8 * smooth(Mth.clamp((d - 14) / 6, 0, 1)) - d * 0.01), bowl(0, 1.86, 0), 47, (float) jolt(d - 17, 2, 8), cut);
+            // from behind him: what he is looking at
+            case 336 -> new Shot(bowl(1.0 - d * 0.03, 0.45, -5.4 - d * 0.02), bowl(0, 4.4, 5), 70, (float) jolt(d, 2.5, 14), cut);
+            // round on his heel; the line; and he holds it. And holds it, and we go in, and there is not a sound
+            case 337 -> { double k = smooth(Mth.clamp((t - VoiceLines.beat("call.hush", 216)) / 34, 0, 1)); yield new Shot(bowl(-1.2 + 0.6 * k, 0.95 + 0.5 * k, -5.7 + 0.95 * k), bowl(0, 1.95 - 0.05 * k, 0), 52 - 8 * (float) k, (float) jolt(t - VoiceLines.beat("call.snap", 201), 1.6, 7), cut); }
+            case 338 -> new Shot(bowl(-3.6 + d * 0.05, 3.3, -8.4 - d * 0.02), bowl(-0.6 + d * 0.03, 1.9, -17), 54, 0, cut);
+            case 339 -> new Shot(face.add(way(yaw - 14, 5.0 - d * 0.012)).add(0, -0.25, 0), face.add(0, 0, 0), 46, 0, cut);
+            // from the top row
+            case 340 -> new Shot(bowl(9.5 - d * 0.03, 14.5, 25.5), bowl(0.6, 1.5, -3), 46, 0, cut, true);
+            case 341 -> new Shot(face.add(way(-6, 5.0 - d * 0.022)).add(0, 0.05, 0), face.add(0, 0.12, 0), 46, 0, cut);
+            // in his own time, and what comes out on the way
+            case 342 -> new Shot(chest.add(4.0 - d * 0.02, -0.55, -4.6), chest.add(0, 0.25, 0), 52, 0, cut);
+            // from behind the hat it is all about to happen to
+            case 343 -> new Shot(bowl(2.5 - d * 0.012, 3.5, -18.2), bowl(0.2, 1.75, -10.6), 50, 0, cut);
+            case 344 -> new Shot(bowl(2.2, 1.45 + d * 0.01, -14.1), bowl(-0.1, 2.6, he.z), 68, 0, cut, true);
+            case 345 -> new Shot(bowl(7.0 - 0.7 * smooth(Mth.clamp((t - whack) / 14, 0, 1)), 1.9, -12.9), bowl(0, 2.6, -13.2), 52, (float) jolt(t - whack, 4, 10), cut);
+            case 346 -> new Shot(bowl(2.6 + d * 0.02, 3.9, -12.4 + d * 0.01), bowl(-1.1 - d * 0.02, 1.9, -18.2), 66, 0, cut);
+            case 347 -> new Shot(bowl.add(he).add(-1.4 + d * 0.012, 1.15, -5.3 + d * 0.014), face.add(0, 0.05, 0), 47, (float) jolt(d - 16, 1.5, 8), cut);
+            // from behind the band: what they have been asleep in front of
+            case 348 -> new Shot(bowl(2.3 - d * 0.03, 4.9, -19.3), bowl(0, 3.6, -5), 62, 0, cut, true);
+            case 349 -> new Shot(bowl(1.3 - d * 0.01, 2.25, -11.8), bowl(0, 2.05, -15.4), 44, 0, cut);
+            case 350 -> new Shot(face.add(way(-11, 5.4 - d * 0.014)).add(0, -0.1, 0), face.add(0.1, 0.05, 0), 47, 0, cut);
+            // hats; horns; shades
+            case 351 -> new Shot(bowl(-4.4, 2.5, -13.0), bowl(-5.1, 2.15, -17), 46, 0, cut);
+            case 352 -> new Shot(bowl(-1.3 - d * 0.012, 2.95, -16.7), bowl(-2.4, 3.3, -20), 56, 0, cut);
+            case 353 -> new Shot(bowl(0.75, 2.45, -11.6 - d * 0.02), bowl(0, 2.5, -15.4), 40, 0, cut);
+            case 354 -> new Shot(bowl.add(he).add(way(yaw + 24, 5.4 - d * 0.01)).add(0, 1.0, 0), bowl.add(he).add(0, 1.35, 0), 48, 0, cut);
+            // there is always one
+            case 355 -> new Shot(bowl(8.6 - d * 0.012, 2.5, -13.2), bowl(6.6, 2.0, -17.7), 44, 0, cut);
+            case 356 -> { Vec3 f0 = bowl(0, 1.75, com.groid.papon.boss.WakeScene.BACK); yield new Shot(f0.add(way(-159, 5.0 - 0.7 * smooth(Mth.clamp((d - 4) / 4, 0, 1)))), bowl.add(he).add(0, 1.8, 0), 44, 0, cut); }
+            // over the top of him: what is coming
+            case 357 -> new Shot(bowl(7.7, 4.5, -19.3), bowl(Mth.lerp(0.75, 6.0, he.x), 1.7 + 0.5 * he.y, -12.8), 50, (float) jolt(t - VoiceLines.beat("call.too", 780) - 12, 1.5, 9), cut, true);
+            // and there it goes
+            case 358 -> new Shot(bowl(4.8 - d * 0.008, 2.8, -11.9), bowl(6.95, 1.95, -16.6), 46, (float) jolt(t - boot, 4, 10), cut);
+            case 359 -> new Shot(bowl(-0.6, 3.5, -8.2 + d * 0.012), bowl(0, 2.3, -18), 58, 0, cut);
+            // his back to them; he does not need to look
+            case 360 -> new Shot(bowl.add(he).add(1.3 - d * 0.01, 0.95, 5.0 - d * 0.012), bowl.add(he).add(0, 1.95, 0), 50, 0, cut);
+            case 361 -> new Shot(bowl(1.0, 2.35, -11.6 - d * 0.02), bowl(0, 2.15, -15.4), 44, 0, cut);
+            case 362 -> new Shot(bowl(7.4 - d * 0.05, 3.1, -12.0), bowl(-1.5, 2.4, -18.6), 56, 0, cut);
+            default -> new Shot(bowl.add(he).add(-0.6, 0.95, 4.8 - d * 0.03), bowl.add(he).add(0, 1.95, 0), 50, 0, cut);
+        };
+    }
 
     /** Scene 3's cuts, from panel 41 on: the beats they fall on, and how many ticks off them. */
     private static final Object[][] AURA = {{"", 0}, {"apology.line", 0}, {"apology.poor", -1}, {"apology.guest", -4}, {"aura.drop", -18}, {"aura.drop", -1}, {"aura.singer", 0}, {"aura.ear", 0}, {"aura.listen", 19}, {"aura.circle", 3},

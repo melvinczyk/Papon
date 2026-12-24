@@ -83,6 +83,7 @@ public final class AuraScene {
      * from the moment his arms go up, and more when he asks; and still a stadium while he picks out one girl in it.
      */
     public static float noise(BossState s, float t) {
+        if (WakeScene.on(s)) return WakeScene.noise(WakeScene.clock(s, t));
         if (!on(s)) return s == BossState.P2_SHOWTIME ? 0.8F : -1;
         t = clock(s, t);
         int drop = at("drop"), gather = at("gather"), boom = at("boom"), solo = at("solo");
@@ -128,7 +129,7 @@ public final class AuraScene {
         return shells = List.copyOf(l);
     }
 
-    private static Shell over(int at, double yaw, double y, float size, int colour) {
+    static Shell over(int at, double yaw, double y, float size, int colour) {
         double a = Math.toRadians(yaw + 90);
         return new Shell(at, new Vec3(Math.cos(a) * (Coliseum.A + 9), y, Math.sin(a) * (Coliseum.B + 9)), size * 1.4F, colour);
     }

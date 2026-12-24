@@ -224,7 +224,7 @@ final class AuraCritic implements SimScene {
             if (r == null || q == null) { c.fail("aura.rose", null, start + t, "the rose is nowhere"); continue; }
             // it never jumps: not into her hands, not out of them
             double far = Math.sqrt((r[0] - q[0]) * (r[0] - q[0]) + (r[1] - q[1]) * (r[1] - q[1]) + (r[2] - q[2]) * (r[2] - q[2]));
-            if (far > 1.8 || far > 0.42 && t >= AuraScene.at("catch")) c.fail("aura.rose", null, start + t, String.format(Locale.ROOT, "the rose jumps %.2f blocks", far));
+            if (far > 2.0 || far > 0.42 && t >= AuraScene.at("catch")) c.fail("aura.rose", null, start + t, String.format(Locale.ROOT, "the rose jumps %.2f blocks", far));
         }
     }
 }

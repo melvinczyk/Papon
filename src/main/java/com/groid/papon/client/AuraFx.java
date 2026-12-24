@@ -60,7 +60,7 @@ public final class AuraFx {
         return f;
     }
 
-    private static float rnd(int i, int k) {
+    static float rnd(int i, int k) {
         int h = i * 0x9E3779B1 ^ k * 0x5BD1E995;
         h = (h ^ h >>> 15) * 0x2C1B3C6D;
         h = (h ^ h >>> 12) * 0x297A2D39;
@@ -71,13 +71,13 @@ public final class AuraFx {
 
     private static Vec3 lens = Vec3.ZERO;
 
-    private static void sheet(Frame f, double x, double y, double z, Vec3 a, Vec3 b, float[] c, float lit) {
+    static void sheet(Frame f, double x, double y, double z, Vec3 a, Vec3 b, float[] c, float lit) {
         f.paper.add(new float[]{(float) (x - a.x - b.x), (float) (y - a.y - b.y), (float) (z - a.z - b.z), (float) (x + a.x - b.x), (float) (y + a.y - b.y), (float) (z + a.z - b.z),
                 (float) (x + a.x + b.x), (float) (y + a.y + b.y), (float) (z + a.z + b.z), (float) (x - a.x + b.x), (float) (y - a.y + b.y), (float) (z - a.z + b.z), c[0] * lit, c[1] * lit, c[2] * lit});
     }
 
     /** From {@code a} to {@code b}, turned to be seen: of light, or of something. */
-    private static void streak(Frame f, Vec3 a, Vec3 b, Vec3 eye, double wide, float[] c, float near, float far, boolean light) {
+    static void streak(Frame f, Vec3 a, Vec3 b, Vec3 eye, double wide, float[] c, float near, float far, boolean light) {
         Vec3 side = b.subtract(a).cross(eye.subtract(a));
         double n = side.length();
         if (n < 1.0E-5) return;
@@ -90,9 +90,9 @@ public final class AuraFx {
         (light ? f.quads : f.paper).add(o);
     }
 
-    private static void glow(Frame f, Vec3 p, double r, float[] c, float a) { if (a > 0.004F) f.glows.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) r, c[0], c[1], c[2], a}); }
+    static void glow(Frame f, Vec3 p, double r, float[] c, float a) { if (a > 0.004F) f.glows.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) r, c[0], c[1], c[2], a}); }
 
-    private static void ring(Frame f, double y, double r, double wide, float[] c, float a) {
+    static void ring(Frame f, double y, double r, double wide, float[] c, float a) {
         if (a <= 0.004F || r <= 0) return;
         double in = Math.max(0, r - wide);
         for (int i = 0; i < 40; i++) {
@@ -103,7 +103,7 @@ public final class AuraFx {
     }
 
     /** Thrown from {@code from} at {@code v} a tick, through air this thick, {@code d} ticks ago; it falls {@code drift} a tick in the end. */
-    private static Vec3 thrown(Vec3 from, Vec3 v, float d, double thick, double drift) {
+    static Vec3 thrown(Vec3 from, Vec3 v, float d, double thick, double drift) {
         double k = (1 - Math.exp(-thick * d)) / thick;
         return new Vec3(from.x + v.x * k, from.y + (v.y + drift) * k - drift * d, from.z + v.z * k);
     }
@@ -117,8 +117,9 @@ public final class AuraFx {
     // ------------------------------------------------------------------ the stands
 
     /** A camera going off in every row, and never the same one. */
-    private static void flashes(Frame f, float t, Vec3 eye) {
-        float much = t < AuraScene.at("drop") ? 0.45F : 1;
+    private static void flashes(Frame f, float t, Vec3 eye) { flashes(f, t, eye, t < AuraScene.at("drop") ? 0.45F : 1); }
+
+    static void flashes(Frame f, float t, Vec3 eye, float much) {
         for (int i = 0; i < 64; i++) {
             float span = 26 + 30 * rnd(i, 1), at = t + rnd(i, 2) * span;
             int n = (int) Math.floor(at / span);
@@ -224,7 +225,7 @@ public final class AuraFx {
 
     // ------------------------------------------------------------------ over them, and round him
 
-    private static void rocket(Frame f, AuraScene.Shell s, float d, Vec3 eye) {
+    static void rocket(Frame f, AuraScene.Shell s, float d, Vec3 eye) {
         if (d < -AuraScene.CLIMB || d > 44) return;
         float[] c = FLAG[s.colour()];
         Vec3 at = s.place();
@@ -390,8 +391,12 @@ public final class AuraFx {
         }
         Vec3 cam = event.getCamera().getPosition().subtract(bowl);
         Frame f = at(t, cam);
-        PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        draw(event.getPoseStack(), f, cam, b != null);
+    }
+
+    /** A scene's paper and light, over whatever is drawn already: {@code cam} the camera on the frame's own ground ({@code pose} turned as that is turned). */
+    static void draw(PoseStack pose, Frame f, Vec3 cam, boolean lit) {
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         Matrix4f m = pose.last().pose();
         VertexConsumer paper = buffers.getBuffer(RenderType.entityCutoutNoCull(BLANK));
         for (float[] q : f.paper) {
@@ -399,7 +404,7 @@ public final class AuraFx {
                     .uv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 0 : 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 1, 0).endVertex();
         }
         buffers.endBatch(RenderType.entityCutoutNoCull(BLANK));
-        if (b == null) return;
+        if (!lit) return;
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
         for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
         for (float[] g : f.glows) FinaleFx.glow(m, light, g, cam);

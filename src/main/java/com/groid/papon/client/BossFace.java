@@ -138,6 +138,10 @@ public final class BossFace {
         MOODS.put("charm", new Look(0.4F, 0.35F, 0.3F, 1.5F, 0.1F, 1.3F, 0, 1, 1.05F, -4, 0).eyes(0.85F, 0, 0));
         MOODS.put("adored", new Look(0.75F, 0.75F, 1.2F, 1.2F, 0.5F, 0.5F, 0, 1.1F, 1.08F, 0, 0).eyes(0.8F, 0, 0));
         MOODS.put("you", new Look(0.3F, 0.3F, 0.8F, 1.3F, -0.8F, 0.4F, 18, 1, 1.05F, 0, 0).eyes(0.8F, 0, 0));
+        // the knockdown (2026-12-24): nothing in it at all, and it is looking at you
+        MOODS.put("stare", new Look(0.1F, 0.1F, -0.25F, -0.25F, -0.6F, -0.6F, 13, 0.95F, 1, 0, 0).eyes(0.95F, 0, 0));
+        // the arrival (2026-12-24): the smile he asked them with, still on, and nobody behind it
+        MOODS.put("frozen_smile", new Look(0.12F, 0.12F, 1.3F, 1.3F, 0.5F, 0.5F, -2, 1, 1.1F, 0, 0).eyes(1.05F, 0, 0));
         // scene 5 (2026-12-24): getting up off the sand with his teeth together; a light on his face he has waited ten thousand years for
         MOODS.put("strain", new Look(0.6F, 0.5F, -0.3F, -0.3F, -0.4F, -0.4F, 10, 1.1F, 1.08F, 0, 0).eyes(0.7F, 0, 0));
         // scene 3 (2026-12-24, the user: "he looks bored, his eyes are not open"): the time of his life; all of it; and what he thinks of her
@@ -254,9 +258,9 @@ public final class BossFace {
         }
         // the scream has no voice (the roars are it): his mouth gapes through it anyway, shaking
         if (!saying && boss.getBossState() == BossState.P2_SCREAM) {
-            float st = boss.ticksInState() + partial;
-            if (st > 14 && st < 62) {
-                open = 2.6F * Math.min(1F, (st - 14) / 3F) * (st > 54 ? (62 - st) / 8F : 1F) * (0.92F + 0.08F * Mth.sin(st * 2.3F));
+            float st = com.groid.papon.boss.SaltScene.clock(BossState.P2_SCREAM, boss.ticksInState() + partial) - com.groid.papon.boss.SaltScene.at("scream");
+            if (st > 0) {
+                open = 2.6F * Math.min(1F, st / 3F) * (0.92F + 0.08F * Mth.sin(st * 2.3F));
                 width = 1.15F;
                 teeth = 1;
                 tongue = 0.6F;
@@ -353,7 +357,7 @@ public final class BossFace {
             wantY = f.dartY;
         }
         boolean farm = boss.inColiseum() && (AuraScene.on(boss.getBossState()) || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()) || END.containsKey(boss.getBossState()));
-        farm |= boss.getBossState() == BossState.P6_OPEN;
+        farm |= boss.getBossState() == BossState.P6_OPEN || com.groid.papon.boss.SaltScene.on(boss.getBossState()) || boss.inColiseum() && com.groid.papon.boss.WakeScene.on(boss.getBossState());
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
@@ -394,7 +398,9 @@ public final class BossFace {
             return look;
         }
         if (boss.getBossState() == BossState.P6_OPEN) return look(SHOP.miens, SHOP.clock, null, t);
+        if (com.groid.papon.boss.SaltScene.on(boss.getBossState())) return look(SALT, "salt.", null, (int) com.groid.papon.boss.SaltScene.clock(boss.getBossState(), t));
         if (boss.inColiseum()) {
+            if (com.groid.papon.boss.WakeScene.on(boss.getBossState())) return look(CALL, "call.", null, (int) com.groid.papon.boss.WakeScene.clock(boss.getBossState(), t));
             if (AuraScene.on(boss.getBossState())) {
                 t = (int) AuraScene.clock(boss.getBossState(), t);
                 return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
@@ -422,6 +428,24 @@ public final class BossFace {
             new Mien("gather", -2, "thrill"), new Mien("gather", 10, "thrill", 0, 0.3F), new Mien("wild", 0, "thrill"), new Mien("boom", -5, "wild", 0, 0.5F), new Mien("sky", 6, "thrill", 0, 0.5F),
             new Mien("solo", 4, "thrill", 0, 0.4F), new Mien("smirk", -4, "wonder", 0, 0.5F), new Mien("smirk", 7, "smirk", 0, 0.4F), new Mien("land", -9, "teeth", 0, 0.4F), new Mien("take", 1, "smirk", 0, 0.4F),
             new Mien("toss", 2, "charm", 0, 0.5F), new Mien("catch", 6, "smug", 0, 0.4F), new Mien("where", -2, "aura"), new Mien("where", 3, "charm"), new Mien("where", 29, "evil")};
+
+    /** The knockdown's (boss/SaltScene): it hurts for as long as it takes to look at his own hand. Then he likes it; and when he has had his joke, there is nothing in his face at all. */
+    private static final Mien[] SALT = {new Mien("knee", -18, "surprised", 0, 0.3F), new Mien("knee", -7, "strain", 0, 0.1F), new Mien("knee", 0, "strain", 0, -0.6F), new Mien("kneel_end", -3, "blank", 0.7F, -0.5F), new Mien("bleed", -5, "smirk", 0.6F, -0.3F),
+            new Mien("bleed", 9, "smirk"), new Mien("bled", 0, "thrill"), new Mien("bled", 20, "charm"), new Mien("wipe", -1, "smug", 0.4F, -0.2F), new Mien("enough", -4, "smirk"), new Mien("enough", 8, "proud"), new Mien("cold", 0, "stare"),
+            new Mien("rip", 3, "glare"), new Mien("rip", 14, "smirk"), new Mien("crack1", -4, "serene"), new Mien("crack2", 5, "smirk"), new Mien("talk_end", 5, "warm", 0, 0.6F), new Mien("salt", 0, "warm", 0, 0.6F), new Mien("salt", 14, "smirk"),
+            new Mien("snap", 0, "smug"), new Mien("stop", -3, "wonder", 0, 0.6F), new Mien("pour", 5, "bliss"), new Mien("burst", -4, "wonder", 0, 0.6F), new Mien("burst", 2, "wild", 0, 0.6F), new Mien("bake", 0, "furious", 0, 0.4F), new Mien("golden", -5, "wonder", 0, -0.3F),
+            new Mien("golden", 8, "proud"), new Mien("golden", 20, "thrill"), new Mien("golden", 27, "wild"), new Mien("kiss", -7, "serene"), new Mien("kiss", 3, "thrill"), new Mien("gone", 0, "blank"), new Mien("gone", 5, "stare"), new Mien("season_end", 2, "strain"),
+            new Mien("scream", -1, "furious", 0, 0.4F)};
+
+    /** The arrival's (boss/WakeScene): the best day of his life; then patience; then not. */
+    private static final Mien[] CALL = {new Mien("land", -34, "smirk", 0, -0.5F), new Mien("land", -3, "serene"), new Mien("rise", 4, "aura"), new Mien("welcome", -4, "thrill"), new Mien("welcome", 10, "proud", 0, 0.3F), new Mien("mine", -2, "thrill", 0, 0.4F),
+            new Mien("mine", 10, "wild", 0, 0.4F), new Mien("fans", 4, "adored"), new Mien("ready", -5, "smirk"), new Mien("ready", 9, "wild"), new Mien("ready", 24, "thrill"), new Mien("roar2", 2, "wild", 0, 0.5F), new Mien("spin", -4, "thrill"), new Mien("music", 0, "proud"),
+            new Mien("snap", -2, "wild"), new Mien("hush", -4, "bliss"), new Mien("peek", 0, "peek"), new Mien("ask", -8, "blank"), new Mien("ask", 3, "sweet"), new Mien("far", -1, "outraged"), new Mien("turn", -6, "sweet"), new Mien("turn", 4, "frozen_smile"), new Mien("fume", -3, "blank"),
+            new Mien("fume", 4, "glare"), new Mien("notice_end", 0, "cold"), new Mien("over", 0, "glare", 0, -0.4F), new Mien("there", 0, "blank", 0, -0.6F), new Mien("march_end", 2, "tut", 0, -0.6F), new Mien("whack", -15, "evil", 0, -0.5F), new Mien("whack", -2, "furious", 0, -0.5F),
+            new Mien("whack", 9, "smug", 0, -0.3F), new Mien("jolt", 6, "aura"), new Mien("yell", -2, "furious"), new Mien("yell", 9, "outraged"), new Mien("yell", 42, "blank"), new Mien("house", 1, "thrill", 0, 0.2F), new Mien("sore", -2, "tut", 0, -0.4F), new Mien("moment", -7, "charm"),
+            new Mien("moment", 25, "smirk"), new Mien("moment", 46, "charm"), new Mien("hats", 0, "aura"), new Mien("tap", -12, "blank"), new Mien("tap", 4, "tut", 0.6F, -0.6F), new Mien("snore", 0, "blank", 0.6F, -0.6F), new Mien("snore", 5, "blank", 0, 0), new Mien("oh", 0, "manager"),
+            new Mien("oh", 20, "glare"), new Mien("too", 2, "glare", 0, 0.4F), new Mien("too", 11, "outraged", 0, 0.4F), new Mien("boot", -10, "furious", 0, 0.2F), new Mien("boot", 4, "smug"), new Mien("boot", 14, "smirk"), new Mien("set", 4, "aura"), new Mien("kick_end", 8, "serene"),
+            new Mien("kick_end", 88, "peek"), new Mien("kick_end", 100, "thrill")};
 
     /** Scene 4's (boss/GodScene), a list to a state on that state's clock. He is never in doubt: most of it is his lids low and half a smile. */
     private record God(String clock, Mien... miens) {}
@@ -506,8 +530,13 @@ public final class BossFace {
         float[] us = {tx, ty * 0.6F};
         God g = scene(boss.getBossState());
         if (g == null) t = (int) AuraScene.clock(boss.getBossState(), t);
-        Mien m = g != null ? mien(g.miens, g.clock, t) : mien(FARM, "aura.", t);
-        if (m == null && g == null) m = mien(SORRY, "apology.", t);
+        Mien m;
+        if (com.groid.papon.boss.SaltScene.on(boss.getBossState())) m = mien(SALT, "salt.", (int) com.groid.papon.boss.SaltScene.clock(boss.getBossState(), boss.ticksInState()));
+        else if (com.groid.papon.boss.WakeScene.on(boss.getBossState())) m = mien(CALL, "call.", (int) com.groid.papon.boss.WakeScene.clock(boss.getBossState(), boss.ticksInState()));
+        else {
+            m = g != null ? mien(g.miens, g.clock, t) : mien(FARM, "aura.", t);
+            if (m == null && g == null) m = mien(SORRY, "apology.", t);
+        }
         return m == null || Float.isNaN(m.side) ? us : new float[]{m.side, m.up};
     }
 

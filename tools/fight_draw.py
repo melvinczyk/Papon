@@ -611,8 +611,8 @@ class Picture:
         geo, him = fr['rig'], fr['him']
         name = geo if fr['form'] in (0, 3, 4) else 'papon_boss_baked'
         scale = fr.get('scale') or {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
-        if not fr['pov'] or fr['key'] == 'P2_KNEEL' and 56 <= fr['tick'] <= 106:
-            self.rig(geo, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=('arm_l', 'fore_l', 'hand_l') if fr['pov'] else None, gold=fr.get('gold') if fr['key'] == 'P3_BLACKOUT' else None, aura=fr.get('aura', 0))
+        if not fr['pov'] or fr.get('hand'):
+            self.rig(geo, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=('arm_l', 'arm_l_mesh', 'fore_l', 'hand_l', 'hand_blood', 'hand_blood_drop') if fr['pov'] else None, gold=fr.get('gold') if fr['key'] == 'P3_BLACKOUT' else None, aura=fr.get('aura', 0))
 
     def actors(self):
         fr, k, n = self.fr, self.k, self.fr.get('night', 0)

@@ -98,8 +98,10 @@ public final class ClientEvents {
         float k;
         float r, g, b;
         if (s == com.groid.papon.boss.BossState.P2_SEASON) {
-            k = Math.min(1F, Math.max(0, (t - 10) / 30F)) * 0.6F;
-            r = 1.0F; g = 0.78F; b = 0.32F;
+            float salt = com.groid.papon.boss.SaltScene.clock(s, t);
+            k = 0.35F * (1 - com.groid.papon.boss.SaltScene.ramp(salt, com.groid.papon.boss.SaltScene.at("snap"), com.groid.papon.boss.SaltScene.at("pour"))) + 0.6F * com.groid.papon.boss.SaltScene.ramp(salt, com.groid.papon.boss.SaltScene.at("pour"), com.groid.papon.boss.SaltScene.at("bake"));
+            boolean gold = salt > com.groid.papon.boss.SaltScene.at("pour");
+            r = gold ? 1.0F : 0.25F; g = gold ? 0.78F : 0.05F; b = gold ? 0.32F : 0.05F;
         } else if (s == com.groid.papon.boss.BossState.P2_SCREAM) {
             k = 0.75F;
             r = 0.85F; g = 0.22F; b = 0.08F;

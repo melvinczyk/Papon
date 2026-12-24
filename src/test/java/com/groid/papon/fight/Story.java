@@ -31,6 +31,10 @@ final class Story {
     static {
         // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar
         SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
+        // three quarters of him gone: the blood, the apron, the salt, the scream, wherever the fight was (boss/SaltScene)
+        SCENES.put("salt", List.of(P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM));
+        // his coliseum, and his band asleep in it, to the count (boss/WakeScene)
+        SCENES.put("wake", List.of(P2_ARRIVE, P2_NOTICE, P2_MARCH, P2_WAKE, P2_WAIT, P2_KICK, P2_COUNT));
         // the guitar, his apology, the whole house, one girl, "where were we?", to the first sung word: one scene (boss/AuraScene)
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME));
         // the guitar in his fist, his song, his wings, his car, GO (boss/GodScene)
@@ -79,6 +83,8 @@ final class Story {
 
     static int length(BossState s) {
         if (s.theEnd()) return com.groid.papon.boss.DeathScene.length(s);
+        if (com.groid.papon.boss.SaltScene.on(s)) return com.groid.papon.boss.SaltScene.end(s) - com.groid.papon.boss.SaltScene.from(s);
+        if (com.groid.papon.boss.WakeScene.on(s)) return com.groid.papon.boss.WakeScene.length(s);
         return switch (s) {
             case P6_OPEN -> com.groid.papon.boss.ShopScene.length();
             case TRUCK -> beat("truck.end", s.duration);
@@ -162,6 +168,23 @@ final class Story {
                     yaw = 180 - com.groid.papon.boss.TequilaCues.turn(t);
                     if (t == beat("tequila.cheers", -1)) say(t, "salud", "him");
                     if (t == beat("tequila.lives", -1)) say(t, "tequila_lives", "him");
+                }
+                case P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM -> {        // (PaponBossEntity.tickSalt)
+                    int c = (int) com.groid.papon.boss.SaltScene.clock(s, t);
+                    at = Vec3.ZERO;
+                    yaw = 0;
+                    form = com.groid.papon.boss.SaltScene.form(c);
+                    for (String l : new String[]{"bleed", "enough", "salt", "golden"}) if (c == com.groid.papon.boss.SaltScene.at(l)) say(t, l, "him");
+                }
+                case P2_ARRIVE, P2_NOTICE, P2_MARCH, P2_WAKE, P2_WAIT, P2_KICK, P2_COUNT -> {        // (tickCall)
+                    int c = (int) com.groid.papon.boss.WakeScene.clock(s, t);
+                    at = com.groid.papon.boss.WakeScene.stand(c);
+                    yaw = com.groid.papon.boss.WakeScene.yaw(c);
+                    form = 2;
+                    for (String[] l : new String[][]{{"welcome", "welcome"}, {"ready", "listos"}, {"music", "musica"}, {"ask", "maestro"}, {"yell", "despierten"}, {"moment", "momentito"}, {"oh", "ay"}, {"too", "gordo"}})
+                        if (c == com.groid.papon.boss.WakeScene.at(l[0])) say(t, l[1], "him");
+                    for (Object[] l : com.groid.papon.boss.WakeScene.SAID) if (c == com.groid.papon.boss.WakeScene.at((String) l[0]) + (Integer) l[1]) say(t, (String) l[2], "band");
+                    if (s == P2_COUNT && t == 34) say(t, "count", "singer");
                 }
                 case P2_SHOWTIME -> { at = AuraScene.stand(0); yaw = 0; }
                 case P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> {     // (PaponBossEntity.tickAura)

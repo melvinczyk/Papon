@@ -23,7 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * -Pautoshot=scene:truck[:every] (apology, open, god, tale, guardian, death; several in one run: scene:open+god+tale+guardian+death:5, death last): one of the
+ * -Pautoshot=scene:truck[:every] (salt, wake, apology, open, god, tale, guardian, death; several in one run: scene:open+god+tale+guardian+death:5, death last): one of the
  * fight's cutscenes as the game plays it, a frame every so many ticks (2) to
  * run/screenshots/scene/&lt;scene&gt;_&lt;n&gt;_&lt;STATE&gt;_&lt;tick&gt;.png, half size, HUD on; every sound it plays, with how loud it is at the camera, and every
  * second where he, you and the camera are, in the log ("[scene]"). tools/fight_game.py lays the frames beside the drawn ones.
@@ -46,6 +46,8 @@ final class SceneShots {
             "guardian", List.of(BossState.P4_BRETHREN, BossState.P4_SOULS, BossState.P4_HALFBAKED, BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME),
             "death", List.of(BossState.P5_FALL, BossState.P5_YOU, BossState.P5_GOODBYE, BossState.P5_LOOSE, BossState.P5_THRONE, BossState.P5_FAREWELL),
             "truck", List.of(BossState.TRUCK, BossState.LEAP_OUT, BossState.CHUG, BossState.ROAR),
+            "salt", List.of(BossState.P2_KNEEL, BossState.P2_TALK, BossState.P2_SEASON, BossState.P2_SCREAM),
+            "wake", List.of(BossState.P2_ARRIVE, BossState.P2_NOTICE, BossState.P2_MARCH, BossState.P2_WAKE, BossState.P2_WAIT, BossState.P2_KICK, BossState.P2_COUNT),
             "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_HYPE, BossState.P2_ROSE, BossState.P2_RESUME));
 
     /** What a scene in his bowl is asked for with: from the blow that leads to it where there is one. */
@@ -71,7 +73,7 @@ final class SceneShots {
         // (between two scenes in the bowl it stays as it is)
         if ((window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
         if (window) truck(mc, k);
-        else if (scene().equals("apology")) aura(k);
+        else if (scene().equals("apology") || scene().equals("salt") || scene().equals("wake")) aura(k);
         else bowl(mc, k);
         if (tick == 24000) mc.stop();
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
@@ -162,7 +164,7 @@ final class SceneShots {
             case 70 -> AutoShot.run("execute positioned 4000 0 4000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0");
             case 100 -> AutoShot.run("execute at @s rotated 0 0 run papon boss");
             case 220 -> AutoShot.run("papon bossstate IDLE", AutoShot.MID, "papon bossstate P2_KNEEL");
-            case 6000 -> { if (scene().equals("apology")) Minecraft.getInstance().stop(); }
+            case 6000 -> { if (!ASK.containsKey(scene())) Minecraft.getInstance().stop(); }
             default -> {}
         }
     }

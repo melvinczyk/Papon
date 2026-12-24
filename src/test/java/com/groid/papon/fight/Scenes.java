@@ -87,5 +87,24 @@ final class Scenes {
             p("on the house", Size.FULL, "him", "dominant"), p("away", Size.WIDE, "him", "dominant")),
             com.groid.papon.boss.ShopCues.CUES, List.of(), Set.of(), Set.of());
 
-    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN, "death", DEATH, "open", OPEN);
+    /** The knockdown (boss/SaltScene), on its own clock from its first state on. */
+    static final Spec SALT = new Spec("salt", 300, List.of(
+            p("the blow", Size.FULL, "him", "establishing", "dutch"), p("his own eyes", Size.CLOSE, "him", "break:comp.frame", "break:comp.head", "break:cam.speed", "break:cam.jerk", "break:sight.primary", "break:cont.direction", "break:cont.jump", "break:size.intent", "dutch"),
+            p("you made me bleed", Size.CLOSE, "him"), p("up", Size.CLOSE, "him"), p("the apron", Size.MEDIUM, "him", "dominant"), p("his neck", Size.CLOSE, "him"), p("a little salt", Size.CLOSE, "him"), p("out of the sky", Size.FULL, "him", "dominant"),
+            p("from up there", Size.MEDIUM, "him"), p("bliss", Size.CLOSE, "him"), p("the end of the shaker", Size.MEDIUM, "him", "dominant", "break:cam.jerk"), p("golden", Size.CLOSE, "him"), p("it goes", Size.CLOSE, "him"),
+            p("the scream", Size.FULL, "him", "dominant", "dutch", "break:cam.speed", "break:cam.jerk", "break:cam.turn"), p("in", Size.MEDIUM, "him", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "break:comp.head", "break:edit.length", "dutch")),
+            Map.of(BossState.P2_KNEEL, com.groid.papon.boss.SaltCues.CUES), List.of(new Object[]{BossState.P2_KNEEL, "salt.bake", "him"}, new Object[]{BossState.P2_KNEEL, "salt.scream", "him"}), Set.of(), Set.of());
+
+    /** The arrival, and a band asleep (boss/WakeScene). */
+    static final Spec WAKE = new Spec("wake", 330, List.of(
+            p("down into it", Size.FULL, "him", "establishing", "break:cam.speed", "break:cam.jerk", "break:comp.head", "break:comp.frame"), p("the sand", Size.FULL, "him", "dominant", "dutch", "break:cont.jump", "break:cam.turn"), p("welcome", Size.MEDIUM, "him"),
+            p("mine", Size.WIDE, "him", "dominant", "break:cam.speed", "break:cam.jerk"), p("they are", Size.WIDE, "him", "break:sight.primary", "break:comp.frame", "break:comp.head", "break:cont.direction", "break:edit.length"), p("are you ready", Size.CLOSE, "him"),
+            p("all of them", Size.FULL, "him", "dominant"), p("music", Size.CLOSE, "him"), p("asleep", Size.FULL, "singer", "dominant"), p("maestro", Size.CLOSE, "him"), p("the top row", Size.WIDE, "him", "dominant"), p("one moment", Size.CLOSE, "him"),
+            p("over", Size.MEDIUM, "him"), p("from behind him", Size.MEDIUM, "him", "dominant"), p("over him", Size.CLOSE, "him", "break:comp.head"), p("bonk", Size.FULL, "singer", "dominant"), p("all at once", Size.MEDIUM, "singer"), p("wake up", Size.CLOSE, "him"),
+            p("that house", Size.FULL, "him", "dominant"), p("ow", Size.CLOSE, "singer"), p("amigo", Size.CLOSE, "him"), p("hats", Size.CLOSE, "violin"), p("horns", Size.MEDIUM, "trumpet"), p("shades", Size.CLOSE, "singer"), p("he waits", Size.CLOSE, "him"),
+            p("a snore", Size.MEDIUM, "gordo"), p("oh no", Size.CLOSE, "him", "break:cont.jump", "break:cam.turn", "break:cam.jerk"), p("you too", Size.FULL, "him"), p("the chair", Size.MEDIUM, "gordo", "dominant"), p("thirteen", Size.FULL, "singer", "dominant"), p("his back to them", Size.CLOSE, "him"),
+            p("un dos", Size.CLOSE, "singer"), p("tres", Size.FULL, "singer", "break:edit.length"), p("cuatro", Size.CLOSE, "him")),
+            Map.of(BossState.P2_ARRIVE, com.groid.papon.boss.WakeCues.CUES), List.of(new Object[]{BossState.P2_ARRIVE, "call.land", "him"}, new Object[]{BossState.P2_ARRIVE, "call.whack", "singer"}, new Object[]{BossState.P2_ARRIVE, "call.boot", "gordo"}), Set.of(), Set.of("listos", "despierten", "gordo"));
+
+    static final Map<String, Spec> BY_NAME = Map.of("salt", SALT, "wake", WAKE, "god", GOD, "tale", TALE, "guardian", GUARDIAN, "death", DEATH, "open", OPEN);
 }

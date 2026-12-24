@@ -1594,43 +1594,78 @@ def beats(lengths):
     b['tequila.lives'] = b['tequila.wrong'] + 10
     b['tequila.look'] = b['tequila.lives'] + L('tequila_lives') + 4          # you look at who he means; he finds you
     b['tequila.end'] = b['tequila.look'] + 26
-    # on one knee: the chuckle and "You made me... BLEED", then up on "Okay... OKAY. Enough..." and two neck cracks
-    # (every line gets a beat of silence after it: he lets them land)
-    b['talk.bleed'] = 6
-    b['talk.enough'] = b['talk.bleed'] + L('bleed') + 24
-    b['talk.rip'] = b['talk.enough'] + max(L('enough'), 24) + 6          # tears his apron off and flings it
-    b['talk.end'] = b['talk.rip'] + 16 + 26
-    # the salt, the bake (80), "Mmm... and nice... and GOLDEN!" with a chef's kiss on the last word
-    b['season.salt'] = 4
-    b['season.golden'] = 84
-    b['season.kiss'] = b['season.golden'] + max(20, L('golden') - 16)
-    b['season.end'] = max(100, b['season.golden'] + L('golden') + 16)
-    # the scream (15): everyone is pulled up into the coliseum only once it is out of him
-    b['scream.end'] = 70
-    # the coliseum: down he comes (36) to a roar, spinning round to the stands: "WELCOME... to MY COLISEUM!!!", the
-    # roar back (arrive.roar1); "ARE YOU READY?!", the roar back (roar2); then the point at the band stand: "MUSIC, MAESTRO!!!"
-    b['arrive.welcome'] = 46
-    b['arrive.roar1'] = b['arrive.welcome'] + L('welcome') + 1
-    b['arrive.listos'] = b['arrive.roar1'] + 16
-    b['arrive.roar2'] = b['arrive.listos'] + L('listos') + 1
-    b['arrive.musica'] = max(74, b['arrive.roar2'] + 26)
-    b['arrive.hush'] = b['arrive.musica'] + L('musica') + 6
-    b['arrive.end'] = max(100, b['arrive.hush'] + 14)
-    # nothing. "Maestro...? ...MAESTRO?!", and he fumes
-    b['notice.maestro'] = 20
-    b['notice.fume'] = b['notice.maestro'] + L('maestro') + 8
-    b['notice.end'] = b['notice.fume'] + 14
-    # three clangs on the comal, then the bellow
-    b['wake.clang1'], b['wake.clang2'], b['wake.clang3'] = 17, 27, 37
-    b['wake.line'] = 42
-    b['wake.end'] = b['wake.line'] + L('despierten') + 16
-    # foot tapping: "One moment, amigo..."; only after it does he spot the guitarron asleep again ("Oh... NO!!!")
-    b['wait.momentito'] = 22
-    b['wait.ay'] = b['wait.momentito'] + L('momentito') + 24
-    # "YOU TOO, GORDO!!!", the boot on the last word
-    b['kick.gordo'] = 2
-    b['kick.boot'] = max(12, b['kick.gordo'] + L('gordo') - 4)
-    b['kick.end'] = b['kick.boot'] + 18
+    # the knockdown (2026-12-24, the user: "its also flat"; boss/SaltScene), one clock over P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM: the blow, the knee, what is
+    # coming out of him, his hand; "You made me BLEED, amigo", and he likes it; up; the apron at our feet; a snap of his fingers, and salt; GOLDEN; and it goes out of his face
+    t = {'knee': 18, 'pov': 32, 'hand': 62, 'kneel_end': 92, 'bleed': 104}
+    t['bled'] = t['bleed'] + 17
+    t['wipe'] = t['bleed'] + L('bleed') + 2
+    t['enough'] = t['wipe'] + 21
+    t['up'] = t['enough'] + 8
+    t['cold'] = t['enough'] + 22
+    t['rip'] = t['enough'] + L('enough') + 4
+    t['crack1'], t['crack2'] = t['rip'] + 27, t['rip'] + 35
+    t['talk_end'] = t['rip'] + 46
+    t['salt'] = t['talk_end'] + 6
+    t['snap'] = t['salt'] + L('salt') - 1
+    t['stop'] = t['snap'] + 13                   # it pulls up over his head
+    t['pour'] = t['stop'] + 6
+    t['bliss'] = t['pour'] + 26
+    t['burst'] = t['pour'] + 56
+    t['bake'] = t['burst'] + 10
+    t['golden'] = t['bake'] + 8
+    t['kiss'] = t['golden'] + max(20, L('golden') - 14)
+    t['gone'] = t['kiss'] + 22
+    t['season_end'] = t['gone'] + 15
+    t['scream'] = t['season_end'] + 14
+    t['wide'] = t['scream'] + 23
+    t['mouth'] = t['wide'] + 18
+    t['scream_end'] = t['mouth'] + 16
+    b.update({'salt.' + k: int(v) for k, v in t.items()})
+    b['season.kiss'] = t['kiss'] - t['talk_end']
+    b['scream.end'] = t['scream_end'] - t['season_end']
+    # his coliseum and his band asleep in it (the user: "a little flat and he talks too close to the mariachi"; boss/WakeScene), one clock from P2_ARRIVE to P2_COUNT:
+    # down he comes; "WELCOME... to MY COLISEUM!!!"; "ARE YOU READY?!"; "MUSIC, MAESTRO!!!" and nothing. The band, asleep. "Maestro?" Over he goes; the spatula; "WAKE UP";
+    # "One moment, amigo"; hats, horns, shades; a snore; "YOU TOO, GORDO!!!"; thirteen of them, ready; and the count
+    t = {'sand': 20, 'land': 34, 'rise': 46, 'welcome': 60}
+    t['mine'] = t['welcome'] + 20
+    t['roar1'] = t['welcome'] + L('welcome') + 1
+    t['fans'] = t['roar1'] + 13
+    t['ready'] = t['fans'] + 16
+    t['roar2'] = t['ready'] + L('listos') - 3
+    t['spin'] = t['roar2'] + 22
+    t['music'] = t['spin'] + 6
+    t['snap'] = t['music'] + 15
+    t['hush'] = t['music'] + L('musica') + 1
+    t['peek'] = t['hush'] + 24
+    t['arrive_end'] = t['hush'] + 36
+    t['ask'] = t['arrive_end'] + 34
+    t['far'] = t['ask'] + 22
+    t['turn'] = t['ask'] + L('maestro') + 3
+    t['fume'] = t['turn'] + 9
+    t['notice_end'] = t['turn'] + 27
+    t['over'] = t['notice_end'] + 26
+    t['there'] = t['notice_end'] + 40
+    t['march_end'] = t['notice_end'] + 50
+    t['whack'] = t['march_end'] + 26
+    t['jolt'] = t['whack'] + 22
+    t['yell'] = t['jolt'] + 22
+    t['house'] = t['yell'] + 45                  # "We have an AUDIENCE!"
+    t['sore'] = t['yell'] + L('despierten') + 2
+    t['wake_end'] = t['sore'] + 24
+    t['moment'] = t['wake_end'] + 8
+    t['hats'] = t['moment'] + L('momentito') + 3
+    t['horns'] = t['hats'] + 16
+    t['shades'] = t['horns'] + 16
+    t['tap'] = t['shades'] + 22
+    t['snore'] = t['tap'] + 18
+    t['gordo'] = t['snore'] + 12
+    t['oh'] = t['gordo'] + 26
+    t['wait_end'] = t['oh'] + 25
+    t['too'] = t['wait_end'] + 4
+    t['boot'] = t['too'] + L('gordo') + 1
+    t['set'] = t['boot'] + 27
+    t['kick_end'] = t['set'] + 32
+    b.update({'call.' + k: int(v) for k, v in t.items()})
     # scene 3 (2026-12-24, the user: "we spend a minute of him showing off"; boss/AuraScene): the guitar's intro round and round (boss/Song.OPENING)
     # under his apology, and he has the whole bowl up: a hand to his ear, once round them, up with them, WILD; and one girl: a smirk, a
     # spin, a rose in his teeth, a wink, up it goes; "Now, where were we?", and the singer's first word
