@@ -113,5 +113,5 @@ He runs the truck as his ghost, hat and apron on.
 - **Judging.** *Chosen:* storyboard (`tools/fight_board.py`, stills posed by hand, minutes) → the user's yes → animation, checked with `tools/fight_draw.sh`. Building first is what went wrong last time.
 
 ## Order
-**First of all: §7 (his death, the throne, the conclusion) settled with the user in talk.** The truck's storyboard is drafted (`fight_board.py truck`) and waits. Then:
-truck, tequila, faces sheet, aura farm, phase three, phase four, transformation, death, ghost vendor. A storyboard and a yes before each is animated.
+§7 (his death, the throne, the conclusion) is settled. The order:
+truck, tequila, faces sheet, aura farm, phase three, phase four, transformation, death, ghost vendor. ~~A storyboard and a yes before each is animated.~~ (2026-12-24: the user wants speed: no storyboards; each scene is animated, judged by the critic and sent as a clip. Truck and tequila are done and approved.)

@@ -6,8 +6,7 @@
 ## Where it stands
 | Piece | State |
 |---|---|
-| **Scene 1, the truck** | **animated in the mod 2026-12-24** and redone the same day after the user's notes (critic, floating coupon, the handover, sounds, FRAUD on the cut); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 1 as built" |
-| **Scene 2, the tequila** | **animated 2026-12-24** (no storyboard: the user said to go straight on and hurry); critic PASS, seen only in the drawings, **waiting for the user's word**; joined to scene 1 as one entrance the same day, last line and bottle throw redone; see "Scene 2 as built" |
+| **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen only in the drawings; see "Scene 1 as built", "Scene 2 as built" |
 | Script, scenes 3 to 6 (aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
@@ -15,11 +14,11 @@
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | nothing of the above |
 
-Next: the user's word on the truck (third version) and the tequila, then **scene 3, the aura farm**, and so on in the script's order: animation straight away (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 3, the aura farm** ("Scene 3: where to start"), then on in the script's order: animation straight away, no storyboard to approve (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
-- **Talk first, build after.** Read what a scene is now before proposing. Never re-open what is locked below.
+- **Talk first, build after**, for anything the script does not settle. Scenes 3 to 6 are settled: build them. Read what a scene is now first. Never re-open what is locked below.
 - **The finale (Acts I to IV) is locked: "do NOT touch the finale, its perfect already".** The credits end in black, and it starts as it always did.
 - Judge cutscenes in the drawings, harshly, every sheet. Say plainly what was not seen in game.
 - Blockbench is open for model work (MCP, port 3000); pixel art by the `codixel` skill, models by `3dixel`.
@@ -29,7 +28,7 @@ Next: the user's word on the truck (third version) and the tequila, then **scene
 **Everywhere.** The server is multiplayer: hide the real players and use one self-insert "player" in the watcher's own skin on a fixed mark. His facial expressions "locked down and perfect, he is very expressive". No elbows ("its creepy"): straight block arms.
 
 **1 Truck.** No jokes about being bald (the "hair gag" that has to go is the unmasking's; his hair stroke in the *finale* stays). No roars off the coupon ("its stupid"). We are last in line: nobody steps away. Do not show him putting the coupon away. "Do you even know who I AM?!" is said to **us**; the little one tilts his head: "¿el chef?"; an awkward "Well... yes."; one more line; he leaps out.
-**2 Tequila.** Two glasses, smashed; the whole bottle; dizzy.
+**2 Tequila.** "Just have two empty glass cups, nothing crazy, he just pulls them out out of no where because its funny"; smashed; the whole bottle; dizzy; three of you; "NOBODY cheats my truck... and LIVES to tell the TALE!!!". Straight on from the truck.
 **3 Aura farm.** As scripted, "perfect"; the wink has the finale's star and sound; a girl Papon faints.
 **4 Phase three.** Dust on the wind and a tumbleweed before he plays, a zoom as a reveal. Not looking at the throne. Gold before the song, the wings only on the last chord, violently, with fire. The van crush made better. "What are you waiting for, GO!" is **never re-recorded**, only shot better.
 **5 Story.** "Did he say anything about me?" with a smirk (he knows Ignis is dead) and **nothing after it**. The visions stay, and so does him walking.
@@ -48,8 +47,59 @@ Next: the user's word on the truck (third version) and the tequila, then **scene
 4. **A word, its mouth and its cut on the same tick**: recorded lines come with up to 0.8 s of breath before the word; `gen_boss_voice.head` takes it off (truck lines so far: do the same for each scene's lines).
 5. An object changing hands is acted, in its own shot.
 6. **Fast**: one pass, about 25 s a check. Send the clip with sound (`tools/fight_draw.sh "truck:@0-99999"` writes `build/fight/truck_clip_sound.mp4`).
+7. **What plays back to back is one scene, one clip**, and its join is staged (he lands with his back to you and comes round), never just a cut.
+8. **The face is half of a line.** "Do you even know who I AM?!" was not angry mostly because his face smiled. Look at the face on every line, in a still.
+9. **Simple and silly beats elaborate.** Look for a prop before making one.
 
-## Scene 1 as built (2026-12-24, second version)
+### The steps for a scene
+1. Read its section in the script and the user's words above; read its states in `BossState`, `PaponBossEntity`, `Cinematic`, `gen_boss_anims.py`; draw it as it is.
+2. Lines: text in `gen_boss_voice.LINES` with a mood of `DIRECTION`, how it is said in `SPOKEN`, its caption in `lang/en_us.json` (`speech.papon.boss2.<line>`). Add its prefix to `FRESH`, `PADDED` and the `head()` trim (as `truck_`, `tequila_`).
+3. Beats in `gen_boss_voice.beats`, from the lines' lengths. Everything else (server, clip, cameras, sounds, faces) reads the beats: nothing has its own number.
+4. The clip (`b_<state>`), the server's tick, the shots, `BossFace` moods, a cue list.
+5. Simulator: the states in `Story.SCENES`, his blocking in `Story.play`, panels and rules in a critic. `./gradlew simClasspath`.
+6. Critic to PASS with no warnings; the sheet; a strip of every action; the clip with sound.
+7. `./gradlew build`, this file, commit, push, send the one clip.
+
+### Recording a line
+- `PYTHONIOENCODING=utf-8 python3.11 tools/gen_boss_voice.py --only <line> --redo <line>` (24 takes on Modal, two to three minutes, in the background); `--only <line> --build` builds from the takes; `--beats`; then `gen_boss_anims.py` and `gen_anims.py`.
+- The automatic pick knows the words and the voice, not the acting. Score the takes by word (`tools/.cache/voice/takes.json` has each word's start and end; pitch by `librosa.pyin`, level by RMS), put the number in `PICKED` with the reason, build again. Takes are gitignored; the built `.ogg` is what is kept.
+- Never re-record "What are you WAITING for?! GO!!!" or his recorded last line.
+
+### What the critic wants (so shots pass the first time)
+- **Size** is his face against the frame's height, six faces to a "person": FULL under 0.9, MEDIUM 0.9 to 1.8, CLOSE 1.8 to 3.5, EXTREME over. He is all head: at 50 degrees MEDIUM is about 4 to 6 blocks off, CLOSE 2 to 3.
+- A cut turns 20 degrees, or moves 2.5 blocks, or changes the lens 1.3 times. No three shots running of one size. Shortest: CLOSE 1.2 s, MEDIUM 1.5, FULL and WIDE 2, EXTREME 1. No cut inside a line.
+- Eyes in the upper half of the frame; at most 40% of the shots dead centre: aim 0.3 to 0.4 blocks past him, toward where he looks. Nobody's body in front of the speaker. The camera stays on one side of the line between him and you.
+- Panel names must be unique within a scene. A rule is waived only by a tag on that panel (`break:<rule>`, `dutch`, `locked`, `dominant`, `see:<id>`) and with a reason.
+
+### Him, for whoever animates
+- Scale 1.5: a texel is 0.09375 blocks; 1.5 wide, 2.25 tall, eyes at 1.83. Arms are stubs 8 long at the shoulder's middle, as deep as his belly: straight ahead they end level with his front. **A reach needs three things: the turn, `stretch`, and `pos` forward (z -5 to -8)**, or it is hidden or inside him.
+- `arm_r` out is +Z, `arm_l` out is -Z; X below 0 swings forward; torso turns at y 12. He is solid: no see-through texture on him, cut-outs only.
+- The entity turns, not the clip. A thrown thing gets its own bone. A clip starts from the last pose of the one before.
+- `BossFace.MOODS`: a mood is lids, the corners of the mouth (above 0 smiles), brows (height, tilt: 20 and more is rage), mouth width and height, eyes.
+
+## Scene 1 as built (2026-12-24, third version)
+Ticks from the start of `TRUCK` (`truck.*`). 728 t, then the leap (30 t), then scene 2.
+
+| Beats (t) | On screen | Panel |
+|---|---|---|
+| 0 to `offer` 40 | the truck, the line; the little one digs in his pack (`dig` 26) | 1 wide |
+| `offer`, `out` 48 | he holds the coupon up | 18 on the little one |
+| `pass` 83, `take` 114 | it floats over the counter to the cook | 17 between them |
+| `over` 132, `look` 140 | "A coupon? Let me see..."; it hangs in front of his face | 2 over the little one's hat |
+| `stop` 181, `half` 203, `blank` 221 | half the smile goes, then the other half | 3 one long push |
+| `lean` 247, `where` 261 | "Paponcito... where did you get this?" | 5 |
+| `turn` 313, `point` 331 | the little one turns and points at you | 6 |
+| `line` 357 | you, last in line, all of them looking | 7 from inside the truck |
+| `eyes` 399 | his eyes | 8 |
+| `fraud` 433 | "...FRAUD!!!", scream, word, mouth, cut and crash zoom on one tick; the coupon blows away | 9 |
+| `rip` 461 | off come the hat and the mustache | 10 |
+| `counter` 491, `who` 503 | up on the counter: "Do you even know who I AM?!" | 11 |
+| `tilt` 560, `chef` 578 | the little one: "...¿el chef?" | 12 |
+| `frozen` 597 | caught; only his eyes move | 13 = 11, still |
+| `down` 639, `well` 653 | "...Well. Yes." | 14 |
+| `up` 690, `manager` 695 | "...AND the MANAGER!!!" | 15 |
+| `LEAP_OUT` 0 to 30 | out through the window over your head, down past you | 16 |
+
 - **Who plays it:** the vendor hands over at once (`VendorState.INSPECTING`, 2 t): `TacoBoss.startFight` swaps him for the boss on the same spot, still in his disguise (bones `toque`, `mustache`, scale 0 in every other clip).
   `BossState.TRUCK` -> `LEAP_OUT`; `PaponBossEntity.tickTruck`. The little one: `PaponState.TRUCK`. The vendor's old FRAUD..RAGE states only exist for old saves.
 - **Clock:** beats `truck.*` in `voice/boss2.json` (`gen_boss_voice.beats`). Move one and everything follows: then `gen_boss_anims.py`, `gen_anims.py`.
@@ -117,7 +167,7 @@ Nothing here has been seen in the running game: the two extra of you, the cut-ou
 4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
 
 ## Scene 3, the aura farm: where to start
-Not begun. Script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md` section 3, and the user's own words above. The states are `P2_SHOWTIME`, `P2_APOLOGY`, `P2_RESUME` (simulator scene `apology`); its cameras `Cinematic.phaseTwoShot`, its clips `b_p2_*` in
+(Beats today: `apology.*` 346 t, `resume.*` 39 t; it follows `P2_SHOWTIME` and leads into `P2_HYPE`, `b_p2_hype`.) Not begun. **What was approved** ("perfect"): a much bigger aura farm: he conducts the crowd, a rose to a girl Papon, the wink with the finale's Act I star and ting, her whole row faints. The mariachi's waking before it stays as it is. Script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md` section 3, and the user's own words above. The states are `P2_SHOWTIME`, `P2_APOLOGY`, `P2_RESUME` (simulator scene `apology`); its cameras `Cinematic.phaseTwoShot`, its clips `b_p2_*` in
 `gen_boss_anims.py`, its beats `apology.*`, `resume.*`. It has **no critic and no sound list yet**: make both first, on the pattern of `TruckCritic` and `TequilaCues`. Check what plays right before and after it and render those as one clip.
 
 ## The credits
@@ -142,7 +192,8 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
   black exactly as `a` ends (90.33 s), for `b` to follow without a seam.
 
 ## Tools
-`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|guardian[:STATE@a-b]` (the real shots, about 30 s) · both write to `build/fight/`.
+`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|guardian[:STATE@a-b] [--list] [--big]` (the real shots, about 30 s; `truck` is his whole entrance) · `tools/fight_sound.py` (a clip's sound, run by itself) · all write to `build/fight/`
+(gitignored: a clip is drawn again, never kept).
 
 ## Log
 - 2026-12-23: script written; truck board drafted; ending timed to the song; credits begun.
@@ -152,3 +203,8 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
   it"; and "make the little papon have its mouth move like how the mariachi does". All done; the truck scene animated and drawn. The raised hand on "MANAGER!" was hidden behind his head on the board: moved out and stretched.
 - 2026-12-24: the user on the first version: "you didnt really use the critic on it or look at how the ending acts 1-4 work", the coupon must float in front of him, no truck music, the handover was never animated, no sound effects ("so dull"), FRAUD's scream
   and word apart, "you need to be a lot faster and strongly verify things". Redone: see "Every scene from now on".
+- 2026-12-24: the user on the truck's second version: no crickets, "do you even know who I am" not angry, the stance senseless, "And the manager" weak; "once you fix this go onto the next scene, and you need to hurry up and make the cinemetography better". Third version.
+- 2026-12-24: tequila begun with a new crate, pouring and salted glasses: "Stop, there should have been more models and textures already made ... just have two empty glass cups, nothing crazy". All of it taken out. (Every branch and old worktree was searched: no better bottle or glasses
+  anywhere; the bottle on his rig is the newest.) Commit 0ea590a.
+- 2026-12-24: the user on the tequila: one whole clip, connected; the last line flat and cut off; the bottle "spins crazy everywhere"; document in great detail. Commit 143e00d: joined, line rewritten and retaken, one arc.
+- 2026-12-24: the user on the joined clip: **"perfect"**. Scenes 1 and 2 closed.
