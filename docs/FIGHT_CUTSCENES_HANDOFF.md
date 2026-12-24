@@ -7,7 +7,7 @@
 | Piece | State |
 |---|---|
 | **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (filmed in the client three times on 2026-12-24, before scene 3's third version; not since); see "Scene 1 as built", "Scene 2 as built" |
-| **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | third version 2026-12-24, to the user's notes on the second; one scene, 54 s, critic PASS, no clipping, face clear; see "Scene 3 as built" |
+| **Scene 3, his apology, the whole house, one girl** | **fourth version 2026-12-24**, to the user's notes on the third ("very underwhelming"); one scene, 38 s, critic PASS, face clear; see "Scene 3 as built". **Scenes 4 to 8 get the same treatment next** |
 | **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
@@ -17,10 +17,10 @@
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
-| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far (the Mac's lid was shut, a client cannot open a window then): **film them next**, `-Pautoshot=scene:open+god+tale+guardian+death:5` and `scene:apology` |
+| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scenes 4 to 8: only drawn so far: **film them**, `-Pautoshot=scene:open+god+tale+guardian+death:5` |
 | Run on a headless server | scenes 4 to 8, 2026-12-24: every state follows the last on its beat, no errors; scene 8 leaves the vendor back at his window, the little one beside it, the fire blue |
 
-**Next: film scenes 3 to 8 in the game** (row above), then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
+**Next: scenes 4 to 8 raised as scene 3 was** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind, lets start from scene 3"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -173,24 +173,31 @@ The sounds' levels by ear (in game they were read from the log only). The takes 
 3. The critic must say PASS with no warnings: it also checks that nothing is silent for 1.5 s (through the join too), that every beat makes a sound, that the glasses break on the word, and that he does not jump at the join (`TruckCritic.check`).
 4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
 
-## Scene 3 as built (2026-12-24, third version)
-`P2_SHOWTIME` (70 t) → `P2_APOLOGY` (807) → `P2_RESUME` (39) → `P2_HYPE` (160): 1075 t, 54 s, one clip (simulator scene `apology`). The guitar's intro goes round 7 times to hold it; the count-in and the first sung word are where they were in the song.
-**Two versions were turned down.** First: sideways walk, blocked views, clipping. Second (commit b994431): "You seriously messed up Papon's arms", a fussy walk, "stressed out and nervous, when hes supposed to be fully in control", sweat, too fast, "he does too much with the rose, just have him get it, put it in his mouth and then throw it".
-**What that means for every scene of his:** he is never nervous, never sweats, never hurries; low lids, one brow, half a smile (mood `aura`); few gestures, held long; keep what the original did unless told otherwise.
+## Scene 3 as built (2026-12-24, fourth version)
+`P2_SHOWTIME` (70 t) → `P2_APOLOGY` (161) → `P2_HYPE` (302) → `P2_ROSE` (173) → `P2_RESUME` (58): 764 t, 38 s, one clip (simulator scene `apology`). **One clock runs through the last four** (`AuraScene.clock`, 0 at `P2_APOLOGY`): every beat `apology.*`, `aura.*` is on it.
+**Why a fourth.** The user on the third: "very underwhelming"; the singer's lips and everybody's arms did not move to the song; "too much showing off and it makes no sense", a minute of it before "Listen to them"; the stadium came and went; the rose "still too long"; he "looks bored" on WILD; no footsteps;
+only "such poor hospitality" said again (it was a question). Wanted: "the circle showboating when he turns and waves and the crowd goes crazy", "crazy aura", confetti, fireworks; the rose: notice her, smirk, a 360, the rose is in his mouth, a pose, a wink, throw it.
+**Turned down before that:** sideways walk, blocked views, clipping (first); arms laid out by the hand, nervous, sweating, in a hurry (second). He is never nervous and never bored: his eyes are open.
 
-**What happens** (ticks of `P2_APOLOGY`; beats `apology.*`, `aura.*` in `gen_boss_voice.beats`): 0 he strolls over at his old pace · 46 "My apologies, amigo": hand on heart, a small bow · 76 "Such POOR hospitality": both arms up, an open hand for the rest · 162 round to the stands, arms wide open to them · 218 one hand up and they sit up · 237, 257 one side, the other ·
-276 the wave runs after his hand · 334 all of them · 372 one fist: silence, eyes shut · 392 one girl has not sat down · 430 one eye opens · **458 a rose out of nowhere, 478 into his teeth, 487 hands on his hips and she may look, 535 out, 554 up to her** · 559 with the rose all the way up · 583 she sees it is for HER, **593 catches it in both hands**, hugs it, smells it ·
-631 the finger and the wink (637 the finale's star) · 660 she goes, 673 her row like dominoes, 711 the rose lands on the last one, 727 so does he · 741 his hands back on his hips · "Now, where were we?" · an ear to each side of the house, the roof, a finger at the camera, OLE (the last two states are the original clips).
+**The song carries it** (`Song.OPENING`, the same list in `gen_boss_voice.py`: change both): the guitar's intro 24 beats, then **`climax1`, all 32 beats of it, all thirteen playing and singing**, then the guitar 24 beats for the girl, then the first verse, on whose first word the fight starts. (It was the guitar alone, seven times round: nobody had anything to sing or play. That was the bug.)
+**What happens** (the clock): 0 he strolls over · 28 "My apologies, amigo" · 71 "Such POOR hospitality" · 106 "making my guest wait like that" · 143 the whole bowl holds its breath, he gathers · **161 the first trumpet: his arms go up and everything goes off** · 184 the singer's face, singing · 208 a hand to his ear, "Listen to them." · 229 "They LOVE me." ·
+**246 once round the house**, a step on every beat, one arm waving, then the other, a kiss; paper and flowers come from whoever he is looking at, a rocket on every beat over his head · 312 "OLE!!!" · 340 the band, all of it · 373 down, his palms to the sand, and they go down with him · 399 "And the crowd goes..." · **426 "WILD!!!"**: his face, then back and up until the whole stadium is in the picture ·
+463 one girl is not jumping · 487 half a smile · 511 winds up and round, once · **531 a rose in his teeth, one arm up** · 550 the wink · 571 out of his teeth, 581 up to her · 605 hers, 617 she faints onto whoever sits next to her · 636 "Now, where were we?" · 694 the first word.
 
 | Piece | Where |
 |---|---|
-| Who is where, turned which way, who falls when | `boss/AuraScene` (pure: server, client, simulator, critic): `stand`, `yaw`, `hypeYaw` |
-| Every sound | `boss/AuraCues`, played by `PaponBossEntity.cue` to everyone within 96 blocks; the bite and the catch are made by `tools/gen_aura_sounds.py` |
-| The stands doing as they are told, the girl, her row, where the rose is once thrown | `client/AuraCrowd` (`rose`, `flight`; fans' hands are put where they should be by `hands`) over `ColiseumCrowdRenderer.Pose`; her outfit is bone `lady`, her rose bone `rose` of `arena_fan` |
-| Him | `gen_boss_anims.b_p2_apology`, `b_p2_resume`, `b_p2_hype`; the rose in his hand is bone `rose` (pointed by `fight_body.holds`), in his teeth `rose_bite` (`tools/cantina.py`) |
-| His face | `BossFace.SORRY`, `FARM`: a mood, a look and lids for every beat |
-| Cameras | `Cinematic.auraShot` (panels 41 to 58), `hypeShot` (65 to 69), 40 the guitar; no player in any (`Cinematic.inTruckShot`) |
-| Simulator and critic | `Story` (P2_*), `FightDraw.fans`, `fight/AuraCritic` (the rose may never jump more than .42 blocks in a tick round the catch) |
+| Who is where, turned which way, how loud the house is, every rocket | `boss/AuraScene` (pure: server, client, simulator, critic): `stand`, `yaw`, `round`, `spun`, `noise`, `shells` |
+| The server's side | `PaponBossEntity.tickAura`, one method for all four states |
+| Every sound | `boss/AuraCues`. **No footsteps** (the user). The stands and rockets are `aura.*` names of files already there, with a reach of 96 blocks (`tools/gen_aura_sounds.py --events`): vanilla's reach of 16 forced them to full volume to be heard at all |
+| The stadium | `AuraScene.noise` → `CrowdSounds.stadium`: the murmur and `crowd.frenzy` (28 s of the user's cheering recording, `gen_crowd_samples.py --frenzy`), under him while he talks but never gone; the song at 0.6 under him in this scene (`VoiceDuck`) |
+| Paper, ribbons, flowers, rockets, fire round the sand, camera flashes, the light behind him, hearts | `client/AuraFx`: no particles, all from the clock, the same in the game and the clip |
+| The stands, the girl, the rose once thrown | `client/AuraCrowd` over `ColiseumCrowdRenderer.Pose`. A bone's Z turns the other way round from `Vec3.zRot` |
+| Him | `gen_boss_anims.b_p2_apology`, `b_p2_hype`, `b_p2_rose`, `b_p2_resume`; his arms through `Aura` (a turn, a reach, a shoulder, at a time) |
+| His face | `BossFace.SORRY`, `FARM`; new moods `thrill`, `wild` (eyes wide, mouth open, he does not blink), `smirk` |
+| Cameras | `Cinematic.AURA` (which beat each cut falls on), `auraShot` (panels 41 to 65), `bandShot`; 40 the guitar; no player in any |
+| Saying part of a line again | `tools/patch_line.py` (takes on Modal, ranks them, splices one into the built line and redoes its lips) |
+| Simulator and critic | **the band is posed by the game's own `MariachiModel` on the song** (`FightDraw.song`), so lips, bows, horns are what the game does; `AuraCritic` fails when the singer is not singing in his shot, the horns and bows not playing in theirs, the stadium drops under half, or the first verse is not on the fight |
+| How loud everything is | `python3.11 tools/fight_levels.py` (stadium, song, voice, effects, second by second) |
 
 **The sideways walk** was the game's, not the clip's: his place is sent every tick, and a packet with only a place in it starts vanilla's three-tick turn again, so his body never got round. `PaponBossEntity.lerpTo` keeps the turn he was in, `tickHeadTurn` keeps his body with his head in cutscenes. The simulator does not show such things: film it in the client.
 
@@ -402,3 +409,4 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: scene 3 built. The user on the props: use codixel and 3dixel "to remake a lot of the props"; the rose "is good", the others must keep "the blocky minecraft theme" (an eight-sided bottle and glass were turned down); then "just continue with the cutscenes first".
 - 2026-12-24: scenes 5, 6, 7 and 8 built the same way, each through the critic, the clipping, face and floor checks.
 - 2026-12-24: scene 4 built (his song, the wings, the car, GO) with a critic that takes any scene (`fight/SceneCritic`).
+- 2026-12-24: the user on scenes 3 to 8: "good starts but all very underwhelming"; scene 3 done again (fourth version, above): its own song arrangement, `P2_ROSE`, `AuraFx`, the band really playing, a stadium that never drops.

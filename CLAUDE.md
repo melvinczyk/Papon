@@ -161,7 +161,7 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
 | Fight cutscenes drawn without the game (2026-12-23) | `tools/fight_draw.sh [truck|apology|guardian][:STATE@a-b]` (about 30 s): the real `Cinematic`, `BossModel` and `BossFace` run on stand-ins (`src/test/.../fight/{Cast,Story,FightDraw,FightSets}`: `Story` = the server's blocking, add scenes there), drawn by `tools/fight_draw.py` to `build/fight/<scene>_sheet_N.jpg`; `<scene>_shots.txt` lists every shot with `!` complaints. No particles. Look at the sheets before and after touching a shot |
 | The tequila (2026-12-24) | `PaponBossEntity.tickChug`, `Cinematic.{tequilaShot,yourTurn,doubles}`, `boss/TequilaCues`, `gen_boss_anims.b_chug`, `tools/cantina.py` (two empty glasses, their pieces, the thrown bottle): `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 2 as built" |
 | The fight's critic and sound (2026-12-24) | `fight/TruckCritic` (the engine's critic on the truck and the tequila, sync and silence rules; run by `tools/fight_draw.sh truck`, his whole entrance as one scene, must PASS), `boss/TruckCues` (every sound of the scene, for the game, the clip and the critic), `tools/fight_sound.py` (clips get their sound). Rules for the next scenes: `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Every scene from now on" |
-| Scene 3, the apology and the aura farm (2026-12-24) | `boss/{AuraScene,AuraCues}`, `client/AuraCrowd`, `BossFace` mood tables, `fight/AuraCritic`; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 3 as built". No player model in scenes 3 to 6 |
+| Scene 3, his apology, the whole house, one girl (2026-12-24, fourth version) | `boss/{AuraScene,AuraCues}` (one clock over `P2_APOLOGY → P2_HYPE → P2_ROSE → P2_RESUME`), `client/{AuraCrowd,AuraFx}`, `Song.OPENING` (the band plays the chorus under it; same list in `gen_boss_voice.py`), `BossFace` mood tables, `CrowdSounds.stadium`, `fight/AuraCritic`; `tools/patch_line.py` re-says part of a built line; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 3 as built". No player model in scenes 3 to 6 |
 | Scene 4, his song to GO (2026-12-24) | `boss/{GodScene,GodCues}`, `client/GodFx`, `CaravanRenderer.scene`, `BossFace.GOD`, `Cinematic.godShot`, `tools/gen_god_{props,sounds}.py`, `tools/god_props`; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 4 as built" |
 | Scene 8, his ghost opens the truck (2026-12-24) | `boss/{ShopScene,ShopCues}`, `client/{ShopFx,VendorRenderer}`, `Cinematic.openShot`, `TacoVendorEntity.open`, `tools/gen_chef_ghost.py`, `/papon shop`; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 8 as built" |
 | The critic for any scene (2026-12-24) | `fight/{SceneCritic,Scenes}` (test sources): a scene is a table of panels, sounds and punches |
@@ -225,8 +225,8 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
 - Van: `LivingEntity` with bicycle-model physics in `travel`; player client drives, server autopilots for the boss; run-over =
   Stunned; `lerpTo` takes each update whole. Only `/kill` or the keys remove it.
 - Phase two (≤75%, `PHASE_TWO_AT`): P2_KNEEL → P2_TALK → P2_SEASON → P2_SCREAM (coliseum built at the white-out, `Coliseum`) →
-  P2_ARRIVE → P2_NOTICE → P2_MARCH → P2_WAKE → P2_WAIT ⇄ P2_KICK → P2_COUNT → P2_SHOWTIME → P2_APOLOGY → P2_RESUME → P2_HYPE →
-  IDLE at the first sung word. Mid-fight P2_SOLO / P2_CUTAWAY (client asks via `PaponNetwork`). Arena attacks: fryer, heckle,
+  P2_ARRIVE → P2_NOTICE → P2_MARCH → P2_WAKE → P2_WAIT ⇄ P2_KICK → P2_COUNT → P2_SHOWTIME → P2_APOLOGY → P2_HYPE → P2_ROSE →
+  P2_RESUME → IDLE at the first sung word. Mid-fight P2_SOLO / P2_CUTAWAY (client asks via `PaponNetwork`). Arena attacks: fryer, heckle,
   masher, La Ola, stampede, El Gran Meteoro; van is a spice (≤1 per 25 s).
 - Phase three (≤50%): P3_KNOCKBACK → P3_GLARE → P3_STALK → P3_SNATCH → P3_RETURN → P3_BLACKOUT →
   P3_SERENADE → P3_ASCEND → P3_VERDICT → P3_TOSS → P3_TO_CAR → P3_CRUSH → P3_SHOWCAR → P3_GO → P3_DANCE → IDLE (RETURN..GO is

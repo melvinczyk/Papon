@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The sound of a drawn clip, as the game plays it: the scene's lines and cues (build/fight/draw/<scene>.json, written by test fight/FightDraw), each from
 where it is made and heard from the camera (16 blocks x its volume, panned), pitched as the game does. tools/fight_draw.py calls it for every clip."""
+import functools
 import json
 import os
 import subprocess
@@ -12,6 +13,8 @@ import numpy as np
 import finale_animatic as F
 
 SR = F.SR
+# (the launcher's index is a big file, and it was read for every sound)
+file_of = functools.lru_cache(None)(F.event_sound)
 
 
 def reach(event):
@@ -27,7 +30,7 @@ EVENTS = None
 
 def bed(b, t0, n):
     """A loop under all of it, its level tick by tick (CrowdSounds)."""
-    y = F.pcm(F.event_sound(b['sound']), 1)
+    y = F.pcm(file_of(b['sound']), 1)
     x = int(0.5 * SR)
     k = np.linspace(0, 1, x)[:, None] ** 0.5
     y = np.concatenate([y[:x] * k + y[-x:] * k[::-1], y[x:-x]]) if y.ndim > 1 else np.concatenate([y[:x] * k[:, 0] + y[-x:] * k[::-1, 0], y[x:-x]])
@@ -50,10 +53,10 @@ def mix(scene, t0, t1):
     under = np.ones(n)
     for c in d['cues']:
         if '.boss2.' in c['sound']:
-            a, m = int((c['at'] - t0) / 20 * SR), len(F.pcm(F.event_sound(c['sound']), 1))
-            under[max(0, a):max(0, a + m)] = 0.8
+            a, m = int((c['at'] - t0) / 20 * SR), len(F.pcm(file_of(c['sound']), 1))
+            under[max(0, a):max(0, a + m)] = 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
     for c in d['cues']:
-        path = F.event_sound(c['sound'])
+        path = file_of(c['sound'])
         if not path or not os.path.exists(path):
             lost.append(c['sound'])
             continue

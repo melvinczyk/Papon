@@ -92,11 +92,13 @@ public final class AuraCues {
         all.sort(java.util.Comparator.comparingInt(AuraScene.Shell::at));
         for (AuraScene.Shell s : all) {
             net.minecraft.world.phys.Vec3 p = new net.minecraft.world.phys.Vec3(s.place().x * 0.4, 12, s.place().z * 0.4);
-            if (s.at() - AuraScene.CLIMB - up >= 5) { up = s.at() - AuraScene.CLIMB; l.add(new Cue("", up, "papon:aura.launch", p.x, p.y, p.z, 0.32F, 0.9F + 0.05F * (up % 5))); }
+            // (behind his words while he has something to say)
+            float loud = s.at() > AuraScene.at("listen") - 4 && s.at() < AuraScene.at("listen") + 40 || s.at() > AuraScene.at("wild") && s.at() < AuraScene.at("boom") ? 0.5F : 1;
+            if (s.at() - AuraScene.CLIMB - up >= 5) { up = s.at() - AuraScene.CLIMB; l.add(new Cue("", up, "papon:aura.launch", p.x, p.y, p.z, 0.32F * loud, 0.9F + 0.05F * (up % 5))); }
             if (s.at() - bang < 3) continue;
             bang = s.at();
-            l.add(new Cue("", bang, s.size() > 8.1F ? "papon:aura.burst" : "papon:aura.burst_small", p.x, p.y, p.z, 0.5F, 0.8F + 0.06F * (bang % 6)));
-            if (bang % 4 == 0) l.add(new Cue("", bang + 9, "papon:aura.twinkle", p.x, p.y, p.z, 0.3F, 1));
+            l.add(new Cue("", bang, s.size() > 8.1F ? "papon:aura.burst" : "papon:aura.burst_small", p.x, p.y, p.z, 0.5F * loud, 0.8F + 0.06F * (bang % 6)));
+            if (bang % 4 == 0) l.add(new Cue("", bang + 9, "papon:aura.twinkle", p.x, p.y, p.z, 0.3F * loud, 1));
         }
     }
 

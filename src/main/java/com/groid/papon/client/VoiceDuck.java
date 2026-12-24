@@ -23,6 +23,8 @@ public final class VoiceDuck {
     private static final float UNDER = 0.22F, UNDER_BAND = 0.6F;
     /** The music under his voice (2026-10-06: 0.5 lost the excitement through his cutscenes; his lines still read over it). */
     private static final float MUSIC_UNDER = 0.8F;
+    /** ...and with a full stadium screaming over the two of them (scene 3). */
+    private static final float MUSIC_UNDER_HOUSE = 0.6F;
     private static final double RANGE = 64;
 
     private static float level = 1F, musicLevel = 1F, bandLevel = 1F;
@@ -54,17 +56,18 @@ public final class VoiceDuck {
         long now = mc.level.getGameTime();
         if (now == ticked) return;
         ticked = now;
-        boolean talking = false, band = false;
+        boolean talking = false, band = false, house = false;
         for (PaponBossEntity b : mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             VoiceLines.Line l = b.talking();
             if (l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3) talking = true;
+            house |= com.groid.papon.boss.AuraScene.on(b.getBossState());
         }
         for (MariachiEntity m : mc.level.getEntitiesOfClass(MariachiEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             if (Speech.voiced(m.getSpeech())) band = true;
         }
         float want = talking ? UNDER : band ? UNDER_BAND : 1F;
         level += (want - level) * (want < level ? 0.6F : 0.1F);
-        float mw = talking ? MUSIC_UNDER : 1F;
+        float mw = !talking ? 1F : house ? MUSIC_UNDER_HOUSE : MUSIC_UNDER;
         musicLevel += (mw - musicLevel) * (mw < musicLevel ? 0.3F : 0.12F);
         float bw = talking ? 0.6F : 1F;
         bandLevel += (bw - bandLevel) * (bw < bandLevel ? 0.5F : 0.1F);
