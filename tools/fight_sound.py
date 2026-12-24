@@ -37,6 +37,7 @@ def souls():
     return out
 
 
+REACH = 8                                         # Speech.say: his volume, so how far it carries (x 16 blocks)
 SKY = (0, 40, -40)
 #   state: (tick, event or SoundEvents' name, volume, pitch, from whom: him, car, you, up, a band member's number or a place)
 SOUNDS = {
@@ -228,7 +229,7 @@ def mix(scene, out):
     # who is talking: his lines, the band's
     said = []
     for a, ticks, who, line in scene['lines']:
-        ev = 'voice.vendor.' + line[7:] if line.startswith('vendor_') else ('voice.boss2.' if who == 'him' else 'voice.band.') + line
+        ev = ('voice.boss2.' if who == 'him' else 'voice.band.') + line
         said.append((a, ev, 'him' if who == 'him' else 0 if who == 'singer' else ROLES.index(who[5:])))
     for key, l in SHOUTS.items():
         said += [(z + t, 'voice.band.' + line, r) for z, a, b in on(key) for t, r, line in l if a <= z + t < b]
@@ -249,7 +250,7 @@ def mix(scene, out):
     lv = [1.0, 1.0, 1.0]
     for i in range(t1 - t0 + 1):
         h, b = talk[0, i], talk[1, i]
-        for j, (want, down, up) in enumerate(((0.22 if h else 0.6 if b else 1, 0.6, 0.1), (0.8 if h else 1, 0.3, 0.12), (0.6 if h else 1, 0.5, 0.1))):
+        for j, (want, down, up) in enumerate(((0.22 if h else 0.6 if b else 1, 0.6, 0.1), ((0.4 if frame(t0 + i)['key'] == 'P4_RAGE' else 0.8) if h else 1, 0.3, 0.12), (0.6 if h else 1, 0.5, 0.1))):
             lv[j] += (want - lv[j]) * (down if want < lv[j] else up)
             duck[j, i] = lv[j]
 
@@ -279,17 +280,19 @@ def mix(scene, out):
         lay(y, t, g * gains)
 
     def effect(t, ev, vol, pitch, who):
-        k = 1.0 if ev.startswith(('boss.cine_', 'voice.')) else 0.5 * min(1.0, under(0, t) + 0.15)
+        k = 0.4 if ev == 'boss.cine_last_guitar' else 1.0 if ev.startswith(('boss.cine_', 'voice.')) else 0.5 * min(1.0, under(0, t) + 0.15)
         play(t, find(ev, rng.randrange(8)), vol, pitch, who, k=k)
 
     # his voice, the band's
     for a, ev, who, s in voices:
         if who == 'him':
-            play(a, s, 3, 1, 'him')
+            play(a, s, REACH, 1, 'him')
         else:
             play(a, s, 1, voice_pitch(who), who, reach=48, k=1.0 if ev.endswith('.count') else 0.62 * under(2, a))
     # the server's sounds
     for key, l in SOUNDS.items():
+        if name == 'end_of_the_world' and key == 'P4_RAGE':       # its third break: deeper, later, and no names called
+            l = [(B('p4r.burst3') if t == B('p4r.burst2') else t, ev, vol, 0.6 if ev == 'boss.cine_swell' else p, who) for t, ev, vol, p, who in l if t not in (36, 50)]
         for z, a, b in on(key):
             for t, ev, vol, pitch, who in l:
                 if not a <= z + t < b:
@@ -398,7 +401,7 @@ def mix(scene, out):
 
     # the stands
     if any('mood' in f for f in frames):
-        bed, swell, was, beat_was, roar, env = 0.0, 0.0, None, None, 120, np.zeros(len(ts))
+        bed, swell, was, beat_was, roar, env = 0.0, 0.0, frames[0].get('mood'), None, 120, np.zeros(len(ts))
         for i, t in enumerate(ts):
             f = frame(t)
             m, key = f.get('mood', 'HUSH'), f['key']

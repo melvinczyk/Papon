@@ -29,6 +29,8 @@ public final class SoundMix {
     private static final float FIGHT = 0.5F;
     /** The band's voices: under the music (played at volume 1 with a 48-block reach: sounds.json attenuation_distance). */
     private static final float BAND = 0.62F;
+    /** The one guitar under his last words. */
+    private static final float LAST_GUITAR = 0.4F;
     private static final double NEAR = 56;
 
     private SoundMix() {}
@@ -45,6 +47,10 @@ public final class SoundMix {
         if (bandVoice && !id.getPath().equals("voice.band.count")) {
             // (the count-in is the music's own start: as loud as the singer can)
             event.setSound(new Scaled(s, BAND * VoiceDuck.band()));
+            return;
+        }
+        if (PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().equals("boss.cine_last_guitar")) {
+            event.setSound(new Scaled(s, LAST_GUITAR));
             return;
         }
         // (his eye beams too: the user wanted them louder, and they are mastered to sit over the fight; El Gigante's lasers and its

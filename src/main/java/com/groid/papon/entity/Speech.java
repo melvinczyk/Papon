@@ -50,11 +50,12 @@ public final class Speech {
         if (speaker instanceof Speaker s) s.setSpeech(enc.toString(), ticks);
         ResourceLocation voice = voiceOf(key);
         if (voice != null) {
-            // on the Voice/Speech slider (it was Hostile Creatures). Chef Papon at volume 3 (full level, heard 48 blocks off);
+            // on the Voice/Speech slider (it was Hostile Creatures). Chef Papon at volume 8 (full level, and a camera
+            // 25 blocks off him in a cutscene still hears him: at 3 it lost half of him);
             // the band at 1, its reach set to 48 in sounds.json, so client/SoundMix can put it under the music
             boolean band = key.startsWith("speech.papon.band.");
             level.playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), band ? SoundEvent.createFixedRangeEvent(voice, 48F)
-                    : SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, band ? 1.0F : 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
+                    : SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, band ? 1.0F : key.startsWith("speech.papon.boss2.") ? 8.0F : 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
             return;
         }
         if (!chat) return;

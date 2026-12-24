@@ -69,7 +69,7 @@ public final class CrowdSounds {
         // the finale (phase four's fight, and its cutscene once the souls are given): the dead stands are the loudest
         // they have been all night, a bed that never drops low and a roar now and then of their own
         boolean finale = !hushed && !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
-                b -> b.isPhaseFour() || b.getBossState().phaseFour()).isEmpty();
+                b -> (b.isPhaseFour() || b.getBossState().phaseFour()) && b.getBossState() != com.groid.papon.boss.BossState.DEATH).isEmpty();      // his last words: they hush
         if (finale) {
             bed.want = Math.min(1F, Math.max(bed.want * 1.6F, near * 0.7F));
             if (--finaleRoar <= 0) {

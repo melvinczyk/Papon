@@ -1,5 +1,6 @@
 package com.groid.papon.client;
 
+import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.MariachiEntity;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
@@ -23,6 +24,8 @@ public final class VoiceDuck {
     private static final float UNDER = 0.22F, UNDER_BAND = 0.6F;
     /** The music under his voice (2026-10-06: 0.5 lost the excitement through his cutscenes; his lines still read over it). */
     private static final float MUSIC_UNDER = 0.8F;
+    /** ...and as phase four breaks: the loudest of the song was over the line. */
+    private static final float MUSIC_RAGE = 0.4F;
     private static final double RANGE = 64;
 
     private static float level = 1F, musicLevel = 1F, bandLevel = 1F;
@@ -54,17 +57,20 @@ public final class VoiceDuck {
         long now = mc.level.getGameTime();
         if (now == ticked) return;
         ticked = now;
-        boolean talking = false, band = false;
+        boolean talking = false, band = false, rage = false;
         for (PaponBossEntity b : mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             VoiceLines.Line l = b.talking();
-            if (l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3) talking = true;
+            if (l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3) {
+                talking = true;
+                rage |= b.getBossState() == BossState.P4_RAGE;
+            }
         }
         for (MariachiEntity m : mc.level.getEntitiesOfClass(MariachiEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             if (Speech.voiced(m.getSpeech())) band = true;
         }
         float want = talking ? UNDER : band ? UNDER_BAND : 1F;
         level += (want - level) * (want < level ? 0.6F : 0.1F);
-        float mw = talking ? MUSIC_UNDER : 1F;
+        float mw = rage ? MUSIC_RAGE : talking ? MUSIC_UNDER : 1F;
         musicLevel += (mw - musicLevel) * (mw < musicLevel ? 0.3F : 0.12F);
         float bw = talking ? 0.6F : 1F;
         bandLevel += (bw - bandLevel) * (bw < bandLevel ? 0.5F : 0.1F);

@@ -89,6 +89,7 @@ Title cards: `client/fight/TitleCard`, one per form of him, slammed on across th
    band, the real sets, blends and faces as the game poses them). `STATE@tick --around=him|<role>|dancer0 --tall=.. --fov=.. --tilt=..` = that moment from
    twelve sides (`_around.jpg`): pick `view`'s angle from it. `tools/fight_audit.py` after a full draw: how much is close, what is side-on.
    **Never run a client or a server to judge a shot (the user).** Not drawn: particles, spell effects, El Gigante, the cards.
+   Watch it with its sound: `SIM_NONE=1 tools/fight_sim.sh --draw "<scene>:@0-99999"`, then `tools/fight_film.py <scene>` -> `build/fight/film/<scene>.mp4` (`--sound`: only the sound again). No particles, El Gigante or fireworks.
 4. `python3.11 tools/fight_bodies.py [scene ...] [--all]` (a minute a scene, after the sources compile; never next to `fight_sim.sh`): every body, every tick,
    as the game poses it -> `build/fight/<scene>_bodies.txt`. `limb` an arm in its own body, `touch` one in another, `set` standing inside the set, `floor`
    over or in it, `slide` feet that skate, `pop` a hand, foot or head that jumps, `dead` nothing moves, `twin` both arms as one.
