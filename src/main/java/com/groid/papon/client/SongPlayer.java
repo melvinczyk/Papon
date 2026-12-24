@@ -164,7 +164,7 @@ public final class SongPlayer {
     private static boolean ritual(PaponBossEntity boss) {
         BossState st = boss.getBossState();
         if (st == BossState.P4_HONOR) return boss.ticksInState() < com.groid.papon.boss.VoiceLines.beat("p4.song", 128);
-        return st.p4Silent();
+        return st.p4Silent() || st.theEnd();                                     // (his farewell is DeathFx's)
     }
 
     /** Passes of the intro before the song moves on: phase two's guitar intro covers his apology; phase three's pickup plays once. */
@@ -204,7 +204,8 @@ public final class SongPlayer {
                 playing.cut();
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         com.groid.papon.registry.ModSounds.SCRATCH.get(), 1.0F, 0.9F));
-            } else playing.fadeOut();
+            } else if (st == BossState.P5_FALL) playing.cut();                    // the last blow takes everything with it
+            else playing.fadeOut();
         }
         playing = null;
         current = null;

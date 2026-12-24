@@ -12,13 +12,13 @@
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
-| Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
+| **Scene 7, his death** (the fall, who you are, goodbye, the throne, his serpents, the farewell) | built 2026-12-24, 207 s, critic PASS, no clipping; see "Scene 7 as built". Drawn only |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
 
-**Next: scene 7, his death** (script section 7), then 8, the ghost at the truck; on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 8, the ghost at the truck** (script section 8); on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -291,6 +291,35 @@ Also changed: his glow is gold until "let's dance", then crimson as before; in t
 
 **The scene's check:** as before, with `guardian`; `build/fight/floor.py guardian` (hands under the floor).
 **Not checked:** the running game; the sounds by ear.
+
+## Scene 7 as built (2026-12-24): his death
+`P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
+
+**What happens** (beats `end.*`)
+| State | On screen |
+|---|---|
+| FALL | the last blow, white, all sound down to a ringing; he goes down slowly and slides, and his legs stay where he stood; he looks at what is left; the scream; three drags at the throne on one arm, "No... not yet... I can still..."; his singer runs to him and one shaking hand stops him |
+| YOU | a shadow over him; four hard cuts on one drum, the warrior of the stone and you in the same stance, the same frame; his eyes; "It's you." |
+| GOODBYE | never afraid; no gates; to his band; "Why so quiet?" and nobody answers; the van's key into your hand, one finger: "Don't scratch her."; you hold him up to see the throne and he says his last line, as recorded |
+| LOOSE | his serpents without him; the sun and the moon lurching about, day, night, day; snow; the throne goes cold; his singer takes him from you; the steps come up out of nothing, and you climb |
+| THRONE | you turn and sit, and everything stops, the snow in the air too; they see you; they come; the bowl split down the middle, a summer and a winter, and you lit gold and blue; each through the throne after the other's tail; a ring, a band of light, an eclipse for one breath; it breaks, and the year goes over the stands: **bone into faces**; his own hand; both of them asleep on the arms of it |
+| FAREWELL | morning, and a guitar. Nobody told them to. His singer cannot nod for crying, so he nods first. One voice says his name, then all of them do; he shuts his eyes and listens; hats off; a hand to you; the scar goes out; **on the first sung word the hand falls and he goes to marigolds from the hand up**; over the band, the stands, and you; where he lay, the Taco Coupon: "To my champion, thank you." |
+
+**New**
+| Piece | Where |
+|---|---|
+| Who is where on every tick, what is left of him, the year, the two in the sky, the serpents' way, the steps | `boss/DeathScene`, pure, for both sides, simulator and critic |
+| The server | one method, `PaponBossEntity.endScene`; `startEnd` puts away everything of the fight's first. He dies on its last tick, already black (`ended`), so the old fade and line are skipped |
+| Blood, legs, the key, snow and flowers, the split, the ring, the eclipse, marigolds, the coupon | `client/DeathFx` (no particles); `client/YearFx` lights each half of the picture by its season |
+| You | `client/EndPose`: the vanilla player's model, your skin and armour, posed by `DeathScene.you`; standing, kneeling to hold him, climbing, sat down |
+| Props | `tools/end_props/src/model.py` → `gen_end_props.py` → `meshes/finale_end_*.json`: the throne (gold, his face and the four seasons cut in it), steps, landing, legs, key, flowers, drift, petals, sun and moon, the coupon somebody has written on |
+| Sounds | `boss/DeathCues`; 35 `sounds/end/*.ogg` by `tools/gen_end_sounds.py`. **His name is sung by the stands' own cloned voices** (`p5_name`, `p5_chant` in `gen_band_voice.py`), one then all, laid on the song's beats |
+| The song | *Amor Eterno* from the first tick of FAREWELL (`DeathFx`); the fight's song is cut at the last blow and the stands' roars, chants and claps are off to the end (`SongPlayer.ritual`, `CrowdSounds`) |
+| Clips | his six on `Stump` (a body that lies on the sand however he leans, arms along it instead of through it, `breathe`); the singer's five `end_*` |
+| The simulator | `fight/End`: you, his serpents, the band, hats, the half and half |
+
+**Broken on purpose** in the critic (`Scenes.DEATH`): the serpents' first frame, the four pictures of the flash. **Not judged**: his face is turned from the camera in 11 shots, all of them his back by design.
+**Not checked:** nothing of it seen in the running game, and the sounds only measured, not listened to.
 
 ## In the running game
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:

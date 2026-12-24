@@ -132,9 +132,9 @@ public final class DeathFx {
     private static void key(TaleFx.Frame f, float t, Hold his) {
         float out = ramp(t, at("keyout") + 6, at("keyout") + 12), over = ramp(t, at("given") - 6, at("given") + 6), gone = ramp(t, at("scratch") + 30, at("scratch") + 36);
         if (out <= 0 || gone >= 1) return;
-        Vec3 from = his.left != null ? his.left : DeathScene.END.add(1, 0.7, 0.9), to = DeathScene.hand(DeathScene.you(BossState.P5_GOODBYE, t), true), p = from.lerp(to, over).add(0, 0.06 - 0.08 * over, 0.26 - 0.04 * over);          // (hung off the fist, on the side it is seen from)
+        Vec3 from = his.left != null ? his.left : DeathScene.END.add(1, 0.7, 0.9), to = DeathScene.hand(DeathScene.you(BossState.P5_GOODBYE, t), true), p = from.lerp(to, over).add(-0.18 * over, -0.02 - 0.12 * over, 0.46 + 0.10 * over);          // (hung off the fist, on the side it is seen from)
         float swing = 0.14F * Mth.sin(t * 0.31F) * (1 - 0.6F * over);
-        thing(f, "end_key", to(p).rotateY(0.45F).rotateZ(0.25F + swing).scale(0.30F * out * (1 - gone)), 1);
+        thing(f, "end_key", to(p).rotateY(0.45F).rotateZ(0.25F + swing).scale(0.42F * out * (1 - gone)), 1);
         float ting = t - at("keyout") - 12;
         if (ting > 0 && ting < 9) TaleFx.glow(f, p.add(0.06, 0.1, 0.06), 0.34, WHITE, 0.9F * (1 - ting / 9));
     }

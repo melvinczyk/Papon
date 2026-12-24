@@ -1355,12 +1355,12 @@ public final class Cinematic {
             case 233 -> new Shot(him.add(2.8, 2.0, -6.2 + d * 0.006), him.add(-0.8, 4.6, 14), 62, 0, cut, true);
             case 234 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(0.9, 1.65, 5.2 - 0.5 * k), him.add(0, 1.5, 0), 38, 0, cut, true); }
             case 235 -> new Shot(him.add(-2.3, 1.8, 6.0 - d * 0.003), him.add(0.6, 1.25, 0.2), 44, 0, cut, true);
-            case 236 -> new Shot(him.add(1.05, 1.15, 4.1 - d * 0.004), him.add(1.25, 0.72, 0.8), 30, 0, cut, true);
+            case 236 -> new Shot(him.add(1.55, 1.05, 4.2 - d * 0.004), him.add(1.42, 0.62, 0.8), 25, 0, cut, true);
             case 237 -> new Shot(him.add(0.5, 1.75, 5.2 - d * 0.005), him.add(-0.15, 1.5, 0), 40, 0, cut, true);
             case 238 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(-2.4, 1.8 + 0.2 * k, 7.0 + 0.6 * k), him.add(0.9, 3.6, -14), 48, 0, cut, true); }
             case 239 -> new Shot(him.add(1.5, 1.7, -6.2 + d * 0.006), him.add(0.3, 1.4, 0), 44, 0, cut, true);
             case 240 -> new Shot(bowl(-1.6, 5.4, -31.5 - d * 0.03), seat.add(0, 1.4, 0), 30, 0, cut, true);
-            case 241 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(him.add(-0.4, 1.8, -5.0 + 0.4 * k), him.add(0.05, 1.5, 0), 38, 0, cut, true); }
+            case 241 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(him.add(0.7, 1.8, -5.0 + 0.4 * k), him.add(0.15, 1.5, 0), 38, 0, cut, true); }
             // -- nobody has it
             case 242 -> { Vec3 e = bowl(12, 1.4, 2), h = bowl.add(DeathScene.serpent(0, s, t, 45)).subtract(e).normalize(); yield new Shot(e, e.add(h.scale(20)), 62, 0, cut, true); }
             case 243 -> new Shot(bowl(32 - d * 0.05, 21, 4), bowl(-2, 6, -38), 66, d < 14 ? (float) Math.sin(t * 2.2) * 1.2F : 0, cut, true);
@@ -1381,7 +1381,7 @@ public final class Cinematic {
             case 257 -> { double k = smooth(Mth.clamp((d - 2) / 22, 0, 1)); Vec3 e = bowl(0, 7.5, -23); yield new Shot(e, e.add(0, Mth.lerp(k, 5.4, 9.6), Mth.lerp(k, -19, -12.5)), (float) (62 - 12 * k), 0, cut, true); }
             case 258 -> new Shot(bowl(0, 26 + d * 0.05, 16 + d * 0.04), bowl(0, 3, -34), 70, d < 16 ? (float) Math.sin(t * 2.1) * 0.9F : 0, cut, true);
             case 259 -> new Shot(bowl(22.4, 9.8, 36.6 - d * 0.005), bowl(24.2, 9.3, 43.0), 46, 0, cut, true);
-            case 260 -> new Shot(him.add(-0.25, 1.75, -5.9 + d * 0.004), him.add(0.15, 1.35, 0), 44, 0, cut, true);
+            case 260 -> new Shot(him.add(2.3, 1.75, -4.4 + d * 0.004), him.add(0.25, 1.35, 0), 48, 0, cut, true);
             case 261 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(-2.4 + 0.5 * k, 12.9, -41.3 - 0.3 * k), seat.add(0, 0.8, 0), 46, 0, cut, true); }
             // -- goodbye
             case 262 -> { double k = smooth(Mth.clamp(d / 150, 0, 1)); yield new Shot(bowl(19 - 3 * k, 7.6 - 0.8 * k, -3 - 1.5 * k), bowl(-3, 5.4, -37), 58, 0, cut, true); }
@@ -1399,7 +1399,7 @@ public final class Cinematic {
             case 274 -> new Shot(him.add(4.7 - d * 0.004, 1.5, -3.3), him.add(-0.4, 1.4, -0.5), 48, 0, cut, true);
             case 275 -> { double k = smooth(Mth.clamp(d / 80, 0, 1)); yield new Shot(him.add(-3.4, 1.0, 5.6 + 0.6 * k), him.add(1.0, 2.6 + 2.2 * k, -8), 56, 0, cut, true); }
             case 276 -> new Shot(bowl(2.2 - d * 0.006, 12.9, -41.4), seat.add(0, 0.8, 0), 44, 0, cut, true);
-            case 277 -> new Shot(sing.add(2.1, 1.75, -5.4 + d * 0.004), sing.add(0.9, 1.0, 0), 46, 0, cut, true);
+            case 277 -> new Shot(sing.add(1.5, 1.75, -5.4 + d * 0.004), sing.add(0.9, 1.0, 0), 46, 0, cut, true);
             default -> {
                 // it is all there is, for as long as it takes to read it twice
                 double k = smooth(Mth.clamp(d / 210, 0, 1));

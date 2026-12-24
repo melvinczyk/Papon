@@ -66,9 +66,12 @@ public final class CrowdSounds {
         boolean hushed = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
                 b -> b.getBossState().p4Hushed()).isEmpty();
         if (hushed) bed.want = 0;
+        // his death: a full house, holding its breath; his name is tools/gen_end_sounds.py's
+        boolean end = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> b.getBossState().theEnd() || b.isAfterEnd()).isEmpty();
+        if (end) bed.want = near * 0.03F;
         // the finale (phase four's fight, and its cutscene once the souls are given): the dead stands are the loudest
         // they have been all night, a bed that never drops low and a roar now and then of their own
-        boolean finale = !hushed && !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
+        boolean finale = !hushed && !end && !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
                 b -> b.isPhaseFour() || b.getBossState().phaseFour()).isEmpty();
         if (finale) {
             bed.want = Math.min(1F, Math.max(bed.want * 1.6F, near * 0.7F));
@@ -112,7 +115,7 @@ public final class CrowdSounds {
         double t = SongPlayer.songTime(0);
         double beat = song != null && !Double.isNaN(t) ? song.beatAt(t) : mc.level.getGameTime() / 9.4;
         long b = (long) Math.floor(beat);
-        if (b != lastBeat) {
+        if (b != lastBeat && !end) {
             boolean first = lastBeat == Long.MIN_VALUE;
             lastBeat = b;
             if (!first && mood == CrowdMood.CHANT && b % 2 == 0) play(mc, "crowd.chant", near * (finale ? 1.4F : 0.9F), 1.0F, finale);
