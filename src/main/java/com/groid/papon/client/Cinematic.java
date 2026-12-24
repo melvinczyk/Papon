@@ -1004,7 +1004,7 @@ public final class Cinematic {
             case 60 -> new Shot(bowl(0, 1.0, 0).add(way(yaw + 5, 6.2 - d * 0.012)), bowl(-0.1, 2.4, 0), 56, 0, cut);
             // behind the rose, all the way up to her
             case 61 -> {
-                double toss = VoiceLines.beat("aura.toss", 581), k = (t - toss) / (VoiceLines.beat("aura.catch", 605) - toss);
+                double toss = com.groid.papon.boss.AuraScene.released(), k = (t - toss) / (VoiceLines.beat("aura.catch", 605) - toss);
                 // (she is past it, not behind it)
                 Vec3 p = AuraCrowd.flight(k), q = AuraCrowd.HERS.add(0, 0.1, 0), w = q.subtract(p).normalize();
                 yield new Shot(bowl.add(p.subtract(w.scale(3.0)).add(-1.5, 0.5, 0)), bowl.add(q.add(0.6 * (1 - k), 0, 0)), 56, 0, cut);

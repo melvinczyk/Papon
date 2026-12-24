@@ -75,6 +75,8 @@ final class SceneShots {
         else bowl(mc, k);
         if (tick == 24000) mc.stop();
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
+        // (whether he is still about or not: a run whose boss had gone stayed open)
+        if (over > 0 && tick >= over + 90) { if (more) next(tick); else mc.stop(); return; }
         if (b == null) return;
         BossState s = b.getBossState();
         int t = b.ticksInState();
@@ -97,7 +99,6 @@ final class SceneShots {
         // and what you are left with once it lets go
         if (n > 100 && !in && over < 0) over = tick;
         if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", scene(), n + tick - over, s, t));
-        if (over > 0 && tick == over + 90) { if (more) next(tick); else mc.stop(); }
     }
 
     private static void next(int tick) {

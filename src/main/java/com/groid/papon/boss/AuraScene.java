@@ -27,6 +27,9 @@ public final class AuraScene {
     /** A beat of the scene on its clock; far off when there is no voice data (then there is only the old apology). */
     public static int at(String beat) { return VoiceLines.beat("aura." + beat, 100000); }
 
+    /** The rose is out of his hand: the beat, and the three ticks GeckoLib takes to blend into the clip that has his arm in it (until then it is still in his fist: there were two of them). */
+    public static int released() { return at("toss") + 3; }
+
     public static boolean on(BossState s) { return s == BossState.P2_APOLOGY || s == BossState.P2_HYPE || s == BossState.P2_ROSE || s == BossState.P2_RESUME; }
 
     /** The scene's clock {@code t} ticks into one of its states. */

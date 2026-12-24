@@ -667,6 +667,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             if ((end != null && deadSweep > 0 ? !com.groid.papon.boss.DeathScene.passed(new Vec3(s.x(), s.y(), s.z()), end, endT) : turned(s.seed(), deadSweep)) != drawingDead) continue;
             if (frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
             double d2 = cam.distanceToSqr(wx, wy, wz);
+            // (nobody sits in the lens: one hat there is half the picture)
+            if (Cinematic.isActive() && cam.distanceToSqr(wx, wy + 0.9, wz) < 2.2 * 2.2) continue;
             boolean near = d2 < 48 * 48;
             int seed = s.seed();
             moodPose(pb, mood, seed, t, beat + rnd(seed, 9) * 0.06, angle, moodT);

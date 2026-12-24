@@ -219,7 +219,7 @@ final class AuraCritic implements SimScene {
         if (Math.abs(parts.get(parts.size() - 1).at() - start - AuraScene.at("fight")) > 1.5) c.fail("aura.song", null, start + AuraScene.at("fight"), "the first verse is at " + parts.get(parts.size() - 1).at());
         // the guitar's intro all the way to his first word, and nobody singing before it (the user); that everyone plays along is tools/fight_band.py's to say
         for (com.groid.papon.boss.Song.Part q : parts.subList(0, parts.size() - 1)) if (!q.segment().id().equals("intro")) c.fail("aura.song", null, (int) q.at(), "under his scene: " + q.segment().id());
-        for (int t = AuraScene.at("toss"); t < AuraScene.at("fight") - 1; t++) {
+        for (int t = AuraScene.released(); t < AuraScene.at("fight") - 1; t++) {
             double[] r = com.groid.papon.client.AuraCrowd.rose(t, seats, row), q = com.groid.papon.client.AuraCrowd.rose(t + 1, seats, row);
             if (r == null || q == null) { c.fail("aura.rose", null, start + t, "the rose is nowhere"); continue; }
             // it never jumps: not into her hands, not out of them

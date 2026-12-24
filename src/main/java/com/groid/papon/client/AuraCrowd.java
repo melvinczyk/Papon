@@ -178,14 +178,14 @@ public final class AuraCrowd {
     // ------------------------------------------------------------------ the rose, once it has left his hand
 
     /** Where it leaves his fist, and where hers close on it, give or take her seat (the shot that goes with it: client/Cinematic). */
-    static final Vec3 HAND = new Vec3(-1.1, 3.4, 1.2), HERS = new Vec3(-4.95, 8.75, 22.5);
+    static final Vec3 HAND = new Vec3(-1.3, 3.5, 0.75), HERS = new Vec3(-4.95, 8.75, 22.5);
     /** As big as it is in his fist, and small enough in hers not to hide her: the stands are smaller people. */
     private static final double HIS_SIZE = 1.75, HER_SIZE = 0.95;
 
     /** {x, y, z, over (degrees), how big, round, tipped}: the place of the bloom's foot. Null while he has it, and once he has turned round again. */
     @Nullable
     public static double[] rose(float t, List<Coliseum.Seat> seats, int[] row) {
-        int toss = AuraScene.at("toss"), got = AuraScene.at("catch"), n = row.length;
+        int toss = AuraScene.released(), got = AuraScene.at("catch"), n = row.length;
         if (t < toss || t > AuraScene.at("fight") || n < 3) return null;
         if (t < got) return fly(HAND, held(got, 0, seats.get(row[0]), n), (t - toss) / (got - toss), 4.2, 720, Mth.lerp(AuraScene.ramp(t, toss, got - 6), HIS_SIZE, HER_SIZE));
         return held(t, 0, seats.get(row[0]), n);
