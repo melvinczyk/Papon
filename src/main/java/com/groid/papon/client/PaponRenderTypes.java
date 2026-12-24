@@ -38,7 +38,7 @@ public final class PaponRenderTypes extends RenderType {
 
     private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> PICTURES = new java.util.HashMap<>();
 
-    /** A see-through picture standing in the world, unlit, its colours its own; tests depth and writes none (Visions). */
+    /** A see-through picture standing in the world, unlit, its colours its own; tests depth and writes none (TaleFx). */
     public static RenderType picture(net.minecraft.resources.ResourceLocation id) {
         return PICTURES.computeIfAbsent(id, k -> create("papon_picture", DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 256, false, false,
                 CompositeState.builder().setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionColorTexShader)).setTextureState(new TextureStateShard(k, false, false))

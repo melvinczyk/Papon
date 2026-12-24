@@ -347,7 +347,8 @@ class Stock:
             for p in ('head', 'body'):
                 self.add('serpent_%s_%s' % (k, p))
                 self.add('serpent_%s_%s_glow' % (k, p))
-        self.visions = {n: a.add('vision_' + n, F.Tex.papon('textures/entity/vision_%s.png' % n)) for n in ('ignis', 'warrior', 'moctezuma', 'gates', 'fall', 'smoke')}
+        self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
+        self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon')}
         self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
         self.cars = {n: F.Mesh(n, a, file='meshes/%s.json' % n) for n in ('caravan', 'skyline')}
         self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
@@ -647,18 +648,42 @@ class Picture:
             self.cv.quads(P, UV, tid, (0.55 + 0.45 * R.shades(P))[:, None] * np.ones(3))
             self.cv.quads(P + (self.cv.eye - P) * 1e-3, UV, self.k.tex[name + '_glow'], np.ones((n, 3)), R.ADD, 0.8)
 
-    def vision(self):
-        # client/Visions: the smoke, and the picture in it
-        if 'vision' not in self.fr:
+    def banks(self, which):
+        # client/TaleFx.bank: a sheet of smoke in columns, thinner to its two ends; it comes round on itself every 32 blocks
+        _, tw, th = self.k.atlas.info[self.k.smoke]
+        for x, y, z, yaw, wide, high, slide, alpha, up in self.fr.get(which) or []:
+            a = math.radians(yaw)
+            sx, sz = math.cos(a), math.sin(a)
+            tall, v = high * (0.35 + 0.65 * up), 1 - min(1, high / 12)
+            cuts = sorted({i / 24 for i in range(25)} | {(m * 32 - slide) / wide + 0.5 for m in range(-9, 40) if 0 < (m * 32 - slide) / wide + 0.5 < 1})
+            q, uv, al = [], [], []
+            for p, r in zip(cuts, cuts[1:]):
+                if r - p < 1e-5:
+                    continue
+                pt = lambda c, h: [x + sx * (c - 0.5) * wide, y + h, z + sz * (c - 0.5) * wide]
+                u0, u1 = ((p - 0.5) * wide + slide) / 32, ((r - 0.5) * wide + slide) / 32
+                base = math.floor((u0 + u1) / 2)
+                u0, u1 = min(max(u0 - base, 0), 1), min(max(u1 - base, 0), 1)
+                t = lambda c: alpha * min(1, max(0, min(c, 1 - c) * 5)) * min(1, up * 1.5)
+                q.append([pt(p, tall), pt(p, 0), pt(r, 0), pt(r, tall)])
+                uv.append([(u0 * tw, v * th), (u0 * tw, th - .01), (u1 * tw, th - .01), (u1 * tw, v * th)])
+                al.append([t(p), t(p), t(r), t(r)])
+            self.cv.quads(np.array(q, float), np.array(uv, float), self.k.smoke, np.ones((len(q), 3)), R.BLEND, np.array(al, float))
+
+    def memories(self):
+        # client/TaleFx: the smoke, who stands in it, the smoke before them
+        if 'things' not in self.fr:
             return
-        name, x, y, z, sx, sz, w, h, up = self.fr['vision']
-        side, foot = np.array([sx, 0, sz]), np.array([x, y - 0.15, z])
-        for t, W, H, off, v0, v1, al in (('smoke', w * 1.35, h * 1.3, 0.5, 0, 1, min(1, up * 1.6)), (name, w, h, 0, int(min(7, up * 8)) / 8, (int(min(7, up * 8)) + 1) / 8, 1)):
-            tid = self.k.visions[t]
-            _, tw, th = self.k.atlas.info[tid]
-            o = foot + np.array([sz, 0, -sx]) * off
-            q = np.array([[o - side * W / 2 + [0, H, 0], o + side * W / 2 + [0, H, 0], o + side * W / 2, o - side * W / 2]])
-            self.cv.quads(q, np.array([[(0, v0 * th), (tw, v0 * th), (tw, v1 * th), (0, v1 * th)]], float), tid, np.ones((1, 3)), R.BLEND, al)
+        self.banks('bank_back')
+        for p in self.fr['things']:
+            m, E = self.k.tale[p[0].replace('finale_tale_', '')], np.array(p[2:], float).reshape(4, 4).T
+            P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
+            c = (0.4 + 0.6 * R.shades(P))[:, None] * np.ones(3)
+            if p[1] > 0.99:
+                self.cv.quads(P, m.UV, m.tid[''], c)
+            else:
+                self.cv.quads(P, m.UV, m.tid[''], c, R.BLEND, p[1])
+        self.banks('bank_front')
 
     def lights(self):
         fr, n = self.fr, self.fr.get('night', 0)
@@ -772,7 +797,7 @@ class Picture:
         self.fans()
         self.wrong = self.blocked(him)
         self.serpents(geo)
-        self.vision()
+        self.memories()
         self.lights()
         c = np.clip(self.grade(), 0, 1)
         b = int(self.H * BAR)

@@ -9,7 +9,8 @@
 | **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (filmed in the client three times on 2026-12-24, before scene 3's third version; not since); see "Scene 1 as built", "Scene 2 as built" |
 | **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | third version 2026-12-24, to the user's notes on the second; one scene, 54 s, critic PASS, no clipping, face clear; see "Scene 3 as built" |
 | **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
-| Script, scenes 5 and 6 (phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
+| Script, scene 6 (the transformation) | **approved** ("perfect"), nothing animated yet |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
@@ -17,7 +18,7 @@
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
 
-**Next: scene 5, phase four's story** (script section 5), then on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 6, the transformation** (script section 6), then on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -232,6 +233,34 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 Also changed: his glow is gold until "let's dance", then crimson as before; in the blackout the stands go down to shapes (`GodScene.dark`) and come up with the lighters; the band is lit in cutscenes.
 **The scene's check:** `tools/fight_draw.sh --list "god:@0-99999"`, then `fight_seen.py god` and `fight_body.py p3_return p3_blackout ...`. What `fight_seen.py` still lists is the boots and the hand, shots that are not of his face.
 **Not checked:** the running game; its sounds by ear.
+
+## Scene 5 as built (2026-12-24)
+`P4_FALL` (184 t) → `P4_RISEUP` (183) → `P4_IGNIS` (300) → `P4_PROPHECY` (726) → `P4_THRONE` (935), 1:56. Simulator scene `tale`, 41 shots, panels 121 to 161. No player in it.
+
+**What happens** (beats `p4.*` in `gen_boss_voice.beats`)
+| State | On screen |
+|---|---|
+| FALL | thrown across the sand and flat; from above; breathing, and nobody else is; the scar; "Huh... it reopened, didn't it."; thirteen open mouths |
+| RISEUP | up on a knee, two coughs into his fist, up; "Do you want to know how I got this scar?" |
+| IGNIS | the head out from behind him, held up beside his face. "He gave it to me, a long time ago": the scar **catches fire**, the fire flies over his shoulder (`p4.burn`, `p4.blade`) and is **the blade in the hand of Ignis, five blocks tall in the smoke behind him**. The blade comes down on his head on "nothing notable" (`p4.swing`) and breaks into embers; he has not looked round. The head on the sand; **"Did he say anything about me?"** (`p4.askme`), and he waits |
+| PROPHECY | a slow walk, hands behind his back, alone in a silent stadium; the throne; "I sat on it to keep it warm", his hand on the scar. Then along a bank of smoke: a **stone heaves up**, its three carvings light as he says them (potato, warrior, throne); **the warrior before an empty throne**, sword let down (how you must stand at the end of scene 7). **The coupon**: "I knew it was real, the moment I saw it. I had to see... if YOU were." |
+| THRONE | Moctezuma in his feathers, arms out; three iron riders out of the smoke; what his friend saw: **jade feathers open behind the captain, something with many coils round him**; he kneels. The gates swing open, they ride in, and **the city's lamps go out one by one, then all, then one last** (`p4.took`). He turns round: "I will not make his mistake." The moon comes up dark in the day sky, the day drains off his face, it lights; "la luna knows it too"; him under it |
+
+**New**
+| Piece | Where |
+|---|---|
+| Where he is, which way he faces, where the figures stand, what is lit | `boss/TaleScene`, pure, for both sides, simulator and critic. His walk is a line (`along(s, off)`), the smoke stands beyond it, the cameras on our side of it (`Cinematic.by`) |
+| The server | one method, `PaponBossEntity.taleScene` (the five `tickP4Fall..Throne` are gone) |
+| The visions | `client/TaleFx`: banks of smoke before and behind solid models. Replaces the flat pictures (`client/Visions`, `vision_*.png`, `tools/gen_visions.py`: deleted) |
+| Sixteen models | `tools/tale_props/src/model.py` → `tools/gen_tale_props.py` → `meshes/finale_tale_*.json`: Ignis, his arm, his blade, the warrior, the throne, Moctezuma, the captain, a rider, a tower, a gate leaf, the city, the stone, its three carvings, the coupon (its own item texture); and the smoke's sheet `tale_smoke.png` |
+| Sounds | `boss/TaleCues`; 25 new `sounds/tale/*.ogg` by `tools/gen_tale_sounds.py` |
+| Lines | `tale_askme`, `tale_coupon` (and for scenes 6 and 7: `last_dance`, `death_*`), cloned from his `animated` reference, cut on their first word. `p4_met` is no longer said |
+| His face | `BossFace` table `TALE`; new looks `strain`, `wonder` |
+| His arms | the hand on the scar is lower and comes from in front (`SCAR_L`, `SCAR_R`): it no longer covers his mouth or goes through him. `stroll()` walks him, a foot every 13 ticks; `breathing()` keeps him alive when he stands |
+| `tools/fight_seen.py` | reads the golden rig too (it saw nothing from scene 4's blackout on) |
+
+**The scene's check:** as scene 4, with `tale`. What `fight_seen.py` still lists: the scar close, the cough into his fist, and shots of his back that are meant (the throne, the city, the moon).
+**Not checked:** the running game; sounds and new lines by ear.
 
 ## In the running game
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:

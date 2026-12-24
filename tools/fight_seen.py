@@ -24,8 +24,10 @@ SKIN = {'body', 'eye_r', 'eye_l', 'brow_r', 'brow_l', 'lid_r', 'lid_l', 'mouth',
 def main(scene='apology'):
     j = json.load(open(os.path.join(DRAW, scene + '.json')))
     poses = FA.Poses(DRAW, scene)
-    rig = FA.Rig('papon_boss', 'papon_boss', 'papon_boss', type('Atlas', (), {'add': lambda self, n, t: 0})())
-    geo = json.load(open(os.path.join(ROOT, 'src/main/resources/assets/papon/geo/entity/papon_boss.geo.json')))['minecraft:geometry'][0]
+    # (from scene 5 on he is the golden one: his own rig, his own arms)
+    which = max(('papon_boss', 'papon_ascended'), key=lambda r: sum(f['rig'] == r for f in j['frames']))
+    rig = FA.Rig(which, which, 'papon_boss', type('Atlas', (), {'add': lambda self, n, t: 0})())
+    geo = json.load(open(os.path.join(ROOT, 'src/main/resources/assets/papon/geo/entity/%s.geo.json' % which)))['minecraft:geometry'][0]
     boxes = []
     for b in geo['bones']:
         if b['name'] in SKIN:
@@ -39,12 +41,12 @@ def main(scene='apology'):
     faces = {k: np.array(v, float) for k, v in FACE.items()}
     runs, seen, shots = {}, 0, {}
     for f in j['frames']:
-        got = poses.get(f['time'], 'him papon_boss')
-        if got is None or f['rig'] != 'papon_boss':
+        got = poses.get(f['time'], 'him ' + which)
+        if got is None or f['rig'] != which:
             continue
         M, vis = rig.pose_game(*got)
         x, y, z, yaw = f['him'][:4]
-        a, k = math.radians(180 - yaw), {1: 1.5, 2: 1.75}.get(f['form'], 1.5) / 16
+        a, k = math.radians(180 - yaw), (f.get('scale') or {1: 1.5, 2: 1.75}.get(f['form'], 1.5)) / 16
         # the rig's x is the other way about from the model's
         E = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]) @ np.diag([-k, k, k])
         at, eye = np.array([x, y, z]), np.array(f['eye'])

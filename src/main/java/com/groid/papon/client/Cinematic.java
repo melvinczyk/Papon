@@ -550,6 +550,7 @@ public final class Cinematic {
         Shot p4 = phaseFourShot(b, s, t);
         if (p4 != null) return p4;
         if (b.inColiseum() && com.groid.papon.boss.GodScene.on(s)) return godShot(b, s, t);
+        if (b.inColiseum() && com.groid.papon.boss.TaleScene.on(s)) return taleShot(b, s, t);
         Shot p3 = phaseThreeShot(b, s, t, f, right);
         if (p3 != null) return b.isAscended() ? ascendedRoom(b, p3) : p3;
         Shot col = coliseumShot(b, s, t, f, right);
@@ -1095,6 +1096,100 @@ public final class Cinematic {
         };
     }
 
+    /** Scene 5's cuts, a panel each from 121 on. */
+    private static final Up[] TALE = {new Up(BossState.P4_FALL, null, 0), new Up(BossState.P4_FALL, "land", 3), new Up(BossState.P4_FALL, "land", 32), new Up(BossState.P4_FALL, "elbow", 0), new Up(BossState.P4_FALL, "look", 0), new Up(BossState.P4_FALL, "scar", -2), new Up(BossState.P4_FALL, "fall_end", -32),
+            new Up(BossState.P4_RISEUP, null, 0), new Up(BossState.P4_RISEUP, "cough", -2), new Up(BossState.P4_RISEUP, "howgot", -4),
+            new Up(BossState.P4_IGNIS, null, 0), new Up(BossState.P4_IGNIS, "burn", -2), new Up(BossState.P4_IGNIS, "swing", -5), new Up(BossState.P4_IGNIS, "throw", -4), new Up(BossState.P4_IGNIS, "askme", -8),
+            new Up(BossState.P4_PROPHECY, null, 0), new Up(BossState.P4_PROPHECY, "years", 36), new Up(BossState.P4_PROPHECY, "throne_look", -4), new Up(BossState.P4_PROPHECY, "throne", 27), new Up(BossState.P4_PROPHECY, "throne", 66),
+            new Up(BossState.P4_PROPHECY, "carved", -14), new Up(BossState.P4_PROPHECY, "warrior", 1), new Up(BossState.P4_PROPHECY, "warrior", 40), new Up(BossState.P4_PROPHECY, "warrior", 97), new Up(BossState.P4_PROPHECY, "coupon_out", -4), new Up(BossState.P4_PROPHECY, "coupon", 61),
+            new Up(BossState.P4_THRONE, null, 0), new Up(BossState.P4_THRONE, "moctezuma", 34), new Up(BossState.P4_THRONE, "moctezuma", 136), new Up(BossState.P4_THRONE, "gates", -4), new Up(BossState.P4_THRONE, "gates", 34), new Up(BossState.P4_THRONE, "took", -2),
+            new Up(BossState.P4_THRONE, "mistake", -14), new Up(BossState.P4_THRONE, "mistake", 72), new Up(BossState.P4_THRONE, "moon", 0), new Up(BossState.P4_THRONE, "moon", 44), new Up(BossState.P4_THRONE, "moonlit", -14), new Up(BossState.P4_THRONE, "moonlit", 34),
+            new Up(BossState.P4_THRONE, "prophecy", 26), new Up(BossState.P4_THRONE, "lunaknows", -8), new Up(BossState.P4_THRONE, "lunaknows", 44)};
+
+    /** A camera by his walk past them ({@code s} blocks along it, {@code off} from it: minus is our side). */
+    private static Vec3 by(double s, double off, double y) { return bowl.add(com.groid.papon.boss.TaleScene.along(s, off)).add(0, y, 0); }
+
+    /**
+     * Scene 5 (2026-12-24; boss/TaleScene has him by the tick, client/TaleFx who stands in the smoke): thrown down; flat, from over him; breathing; a stadium that is not;
+     * the scar; "it reopened, didn't it"; thirteen open mouths. Up; what he coughs up; "how I got this scar?". Whose head; the fire off his chest, over his shoulder and into
+     * the hand of the man who put it there; "nothing notable"; the head on the sand; and the only thing he wants to know. Walking with him; what the band sees; his throne,
+     * and him under it; along the smoke: the stone, what is on it, the warrior, the two of them; a coupon. The sea; his friend and the captain; what his friend saw; the
+     * gates; in; the lights. He turns round: "I will not make his mistake." The moon, the day going out over his face, the moon lit, his face in it.
+     */
+    private static Shot taleShot(PaponBossEntity b, BossState s, int t) {
+        bowl = arenaMiddle(b);
+        int i = 0, from = 0;
+        for (int k = 0; k < TALE.length; k++) {
+            if (TALE[k].in != s) continue;
+            int at = TALE[k].beat == null ? 0 : com.groid.papon.boss.TaleScene.at(TALE[k].beat) + TALE[k].after;
+            if (t >= at) { i = k; from = at; }
+        }
+        double d = t - from;
+        boolean cut = panel(121 + i);
+        Vec3 down = bowl.add(com.groid.papon.boss.TaleScene.DOWN), at = bowl.add(com.groid.papon.boss.TaleScene.stand(s, t)), throne = b.throneSpot(), moon = b.moonPos();
+        // how far along his memories he has walked
+        double h = at.subtract(by(0, 0, 0)).dot(by(1, 0, 0).subtract(by(0, 0, 0)));
+        return switch (truckShot) {
+            // -- the blow
+            case 121 -> new Shot(bowl(5.5, 1.5, 14.0), at.add(1.6, 1.4, -1.0), 58, t < 5 ? (float) Math.sin(t * 2.6) * 3 : 0, cut);
+            case 122 -> { double k = Mth.clamp(d / 29, 0, 1); yield new Shot(down.add(-0.2, 10.4 - 2.6 * k, 0.7), down.add(0, 0.4, -0.5), 52, (float) (4 + k * 7), cut); }
+            case 123 -> new Shot(down.add(6.2 - d * 0.01, 1.5, 4.6), down.add(-0.1, 0.95, 0), 46, (float) Math.sin(t * 0.21) * 0.8F, cut);
+            case 124 -> new Shot(bowl(12.5, 3.0, 17.5), bowl(2.6, 1.6, -2), 33, 0, cut, true);
+            case 125 -> { double k = smooth(Mth.clamp(d / 24, 0, 1)); Vec3 c = scar(b, down.add(0, 1.0, 1.0)); yield new Shot(c.add(1.0, 2.3 - 0.5 * k, 4.4 - 0.9 * k), c.add(0, 0.35, 0), 42, 0, cut); }
+            case 126 -> new Shot(down.add(4.4 - d * 0.008, 1.55, 5.0 - d * 0.012), down.add(0.1, 1.55, 0), 42, 0, cut);
+            case 127 -> { double k = smooth(Mth.clamp(d / 32, 0, 1)); yield new Shot(bowl(-1.2 + 0.6 * k, 1.7, -7.4 - 2.2 * k), bowl(0, 1.6, -15.6), 50, 0, cut); }
+            // -- up
+            case 128 -> new Shot(down.add(3.0, 0.6 + 0.012 * d, 7.4), down.add(-0.1, 1.6, 0), 50, 0, cut);
+            case 129 -> new Shot(down.add(2.7, 0.45, 4.7), down.add(0.1, 1.35, 0.9), 48, 0, cut);
+            case 130 -> { double k = smooth(Mth.clamp((d - 4) / 74, 0, 1)); yield new Shot(down.add(0.7, 1.35 + 0.2 * k, 6.9 - 1.6 * k), down.add(-0.1, 1.7, 0), 42, 0, cut); }
+            // -- whose it is
+            case 131 -> { double k = smooth(Mth.clamp((d - 20) / 50, 0, 1)); yield new Shot(down.add(1.7 - 0.5 * k, 1.5 + 0.2 * k, 7.6 - 1.5 * k), down.add(-0.45 * k, 1.95 + 0.1 * k, 0.4), 46, 0, cut); }
+            // close on it as it burns; back and up with what flies off it, and there he is
+            case 132 -> {
+                double k = smooth(Mth.clamp((t - com.groid.papon.boss.TaleScene.at("blade") + 14) / 24.0, 0, 1));
+                yield new Shot(down.add(0.35 + 0.5 * k, 1.35 - 0.6 * k, 4.3 + 5.6 * k), down.add(-0.05 + 1.7 * k, 1.2 + 2.1 * k, 1.0 - 2.4 * k), 34 + (float) (24 * k), 0, cut);
+            }
+            case 133 -> new Shot(down.add(1.6, 1.1, 7.0 - d * 0.008), down.add(1.15, 2.95, 0), 56, d >= 14 && d < 20 ? (float) Math.sin(t * 2.6) * 1.2F : 0, cut);
+            case 134 -> { Vec3 p = bowl.add(com.groid.papon.boss.TaleScene.LANDS); yield new Shot(p.add(-2.0, 0.55, 2.7), p.lerp(down.add(0, 2.0, 0), 0.5).add(0, 0.45, 0), 56, t >= com.groid.papon.boss.TaleScene.at("thud") && t < com.groid.papon.boss.TaleScene.at("thud") + 5 ? (float) Math.sin(t * 2.6) * 1.6F : 0, cut); }
+            case 135 -> { double k = smooth(Mth.clamp((d - 8) / 70, 0, 1)); yield new Shot(down.add(2.6 - 0.9 * k, 1.6, 6.4 - 1.4 * k), down.add(0.05, 1.75, 0), 42, 0, cut); }
+            // -- ten thousand years
+            case 136 -> new Shot(at.add(way(-126.9 + 34, 6.6)).add(0, 1.5, 0), at.add(way(-126.9 + 124, 0.4)).add(0, 1.8, 0), 44, 0, cut);
+            case 137 -> new Shot(bowl(19.5 - d * 0.012, 5.4, 1.4), at.add(0.4, 1.7, 0), 44, 0, cut);
+            case 138 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(at.add(3.4 - 0.5 * k, 1.0 + 0.5 * k, 8.4 - 0.7 * k), at.lerp(throne, 0.26 + 0.1 * k).add(0, 1.4, 0), 56, 0, cut); }
+            case 139 -> { double k = smooth(Mth.clamp(d / 38, 0, 1)); yield new Shot(throne.add(3.4 - 0.8 * k, 1.6, 14.5 - 2.0 * k), throne.add(0, 2.4, 0), 46, 0, cut, true); }
+            case 140 -> new Shot(at.add(way(156 - 24, 6.0 - d * 0.012)).add(0, 1.15, 0), at.add(0, 1.95, 0), 42, 0, cut);
+            // -- along the smoke
+            case 141 -> new Shot(by(h + 4.4, -5.2, 1.5), by(h + 0.7, 2.0, 2.3), 52, 0, cut);
+            case 142 -> { double k = smooth(Mth.clamp(d / 34, 0, 1)); yield new Shot(by(0.6 + 0.3 * k, -2.4 + 0.7 * k, 2.6 - 0.5 * k), by(3.2, 4.2, 2.6 - 0.6 * k), 46, 0, cut); }
+            case 143 -> new Shot(by(11.6 - d * 0.008, -9.8, 0.8), by(11.0, 4, 3.3), 52, 0, cut);
+            case 144 -> new Shot(by(13.8 - d * 0.004, -4.6, 1.5), by(10.4, 1.0, 2.1), 54, 0, cut);
+            case 145 -> new Shot(at.add(way(22 + 30, 6.8 - d * 0.01)).add(0, 1.6, 0), at.add(-0.3, 1.85, 0), 42, 0, cut);
+            case 146 -> { double k = smooth(Mth.clamp((d - 2) / 40, 0, 1)); yield new Shot(at.add(way(22 + 8, 5.2 - 0.5 * k)).add(0, 1.65, 0), at.add(-0.1, 1.9, 0), 38, 0, cut); }
+            // -- his friend
+            case 147 -> new Shot(by(h + 4.8, -4.8, 1.6), by(h + 0.9, 1.6, 2.2), 52, 0, cut);
+            case 148 -> new Shot(by(h * 0.55 + 10.2, -7.0, 1.0), by(h * 0.5 + 10.4, 3, 2.7), 58, 0, cut);
+            // what his friend saw; and what he thinks of it
+            case 149 -> { double k = smooth(Mth.clamp((d - 36) / 40, 0, 1)); yield new Shot(by(22.6 - 4.6 * k, -4.4 + 1.2 * k, 1.1 + 0.6 * k), by(16.6 - 2.5 * k, 3.2 - 1.2 * k, 3.4 - 1.2 * k), 58 - (float) (10 * k), 0, cut); }
+            case 150 -> new Shot(by(17.0, -10.4 + d * 0.012, 0.8), by(17.0, 7, 3.7), 58, 0, cut);
+            case 151 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(by(21.9 - 0.5 * k, -1.9, 1.5), by(16.9, 2.7, 2.7), 56, 0, cut); }
+            case 152 -> new Shot(by(18.0, -6.2 + d * 0.006, 6.4), by(17.0, 11.5, 0.7), 54, 0, cut);
+            // -- and he will not
+            case 153 -> new Shot(at.add(-0.5, 1.6, 6.6 - d * 0.004), at.add(0, 1.9, 0), 44, 0, cut);
+            case 154 -> { double k = smooth(Mth.clamp((d - 8) / 80, 0, 1)); yield new Shot(at.add(2.4 - 0.4 * k, 1.75, 5.6 - 0.9 * k), at.add(0.05, 1.9, 0), 40, 0, cut); }
+            // -- the moon
+            case 155 -> new Shot(bowl(3.0, 10 + d * 0.02, 14), bowl(3.0, 10 + d * 0.02, 14).lerp(moon, 0.1).add(-1.0, -4.2, 0), 62, 0, cut, true);
+            case 156 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(bowl(-6.2 + 1.0 * k, 1.0, -7.6 + 0.8 * k), bowl(0.1, 2.3, 1), 52, 0, cut); }
+            case 157 -> new Shot(bowl(0, 13.5, 13), moon, 24, 0, cut, true);
+            case 158 -> new Shot(bowl(-4.5 + d * 0.008, 1.0, -4.5), bowl(0, 2.15, 1), 46, 0, cut);
+            case 159 -> new Shot(bowl(-1.0, 0.95, -4.7 + d * 0.004), bowl(0, 2.05, 1), 42, 0, cut);
+            case 160 -> new Shot(bowl(-3.1, 1.3, -3.9 + d * 0.006), bowl(0, 2.05, 1), 42, 0, cut);
+            default -> new Shot(bowl(4.4, 0.5, 12.6 + d * 0.012), bowl(4.4, 0.5, 12.6).lerp(moon, 0.1).add(-2.6, -5.0, 0), 64, 0, cut, true);
+        };
+    }
+
+    /** His scar, where he has been drawn; or about there. */
+    private static Vec3 scar(PaponBossEntity b, Vec3 or) { Vec3 p = BossRenderer.bonePos(b, "scar"); return p == null ? or : p; }
+
     /** The picture jumps on each drum his fist shuts on. */
     private static float jolt(int t) {
         for (int i = 1; i <= 5; i++) { int d = t - com.groid.papon.boss.GodScene.at("crush.fold" + i); if (d >= 0 && d < 4) return (i % 2 == 0 ? 1.6F : -1.6F) * (1 - d / 4F); }
@@ -1147,18 +1242,6 @@ public final class Cinematic {
         return new Shot(eye, s.lookAt(), s.fov(), s.roll(), s.cut(), s.free());
     }
 
-    /** A cut for the first few ticks of a shot (a client tick skipped must not turn the cut into a slow swoop through him). */
-    /**
-     * Him on the left, near, and what he remembers standing in the smoke behind him ({@link Visions}, which faces this camera): {@code far} (his
-     * heights) from him, {@code round} degrees off the picture's own line, {@code up} (his heights) over the sand, {@code aside} degrees to his side.
-     */
-    private static Shot pastHim(PaponBossEntity b, float h, double far, double round, double up, double aside, float fov, boolean cut) {
-        Vec3 way = yaw(Visions.way(b), round);
-        Vec3 eye = b.position().add(way.scale(h * far)).add(0, h * up, 0);
-        Vec3 look = yaw(way.scale(-1), aside).scale(10);
-        return new Shot(eye, eye.add(look.x, h * 0.75 - h * up + 1.2, look.z), fov, 0, cut);
-    }
-
     /** From behind your shoulder at him: you a dark edge of the picture, a long lens. */
     private static Shot overYou(Vec3 you, Vec3 face, Vec3 toYou, float fov, boolean cut) {
         Vec3 eye = you.add(toYou.scale(2.6)).add(new Vec3(-toYou.z, 0, toYou.x).scale(1.0)).add(0, 0.35, 0);
@@ -1181,14 +1264,6 @@ public final class Cinematic {
     /**
      * Phase four, the Final Guardian's awakening, beat by beat (the beats p4.* from his lines, VoiceLines; close shots framed on
      * his drawn eyes, fists and scar: BossRenderer.facePos / bonePos):
-     *   P4_FALL       side on to the throw; low beside him on his back, panting; down over the bleeding scar; his face
-     *   P4_RISEUP     low as he struggles up; close for the cough of blood; pushing in on "how I got this scar?"
-     *   P4_IGNIS      over his shoulder as he reaches back; Ignis's head held up, close; the two faces; on the sand where it
-     *                 lands; over your shoulder, then his smug face: "met before, no?"
-     *   P4_PROPHECY   walking with him in profile; low and wide as the fog rolls in; past his shoulder up at his throne; the
-     *                 throne on a long lens; his face looking up at it; over your shoulder; a slow circle; his face
-     *   P4_THRONE     wide and low in the fog (Moctezuma); a dolly past him; his face from below; over his shoulder at his
-     *                 throne; up at you, hard; his eyes, closer; the moon out through the fog; his face in its light; wide
      *   P4_BRETHREN   behind him to the stands he addresses; low on him; under his raised arms; the moon turning (long lens)
      *   P4_SOULS      high over the sand, the souls pouring into him; a stand of fans turning to bone; the band's; him aglow
      *   P4_HALFBAKED  his face in the green light; the burst; the flash; low round the Final Guardian in the new arena; wide
@@ -1219,269 +1294,6 @@ public final class Cinematic {
                 b.getBoundingBox().inflate(160), e -> true).stream().findFirst().orElse(null);
         double arenaA = crowd != null ? crowd.sizeA() : 29, arenaB = crowd != null ? crowd.sizeB() : 21;
         switch (s) {
-            case P4_FALL -> {
-                int land = VoiceLines.beat("p4.land", 14), elbow = VoiceLines.beat("p4.elbow", 66), look = VoiceLines.beat("p4.look", 86),
-                        line = VoiceLines.beat("p4.scar", 112), end = VoiceLines.beat("p4.fall_end", 184);
-                if (t < land + 3) {
-                    // side on to his flight, wide: thrown flat across the sand
-                    Vec3 eye = b.position().add(right.scale(h * 4.2)).add(f.scale(-h * 1.2)).add(0, h * 0.5, 0);
-                    return new Shot(eye, b.position().add(0, h * 0.3, 0), 62, 0, near(t, 0));
-                }
-                if (t < 40) {
-                    // straight down on him, splayed on the sand, the camera sinking slowly: not a sound from anywhere
-                    double k = (t - land - 3) / (40.0 - land - 3);
-                    Vec3 eye = b.position().add(0, h * (3.6 - 1.2 * k), 0).add(f.scale(0.4));
-                    return new Shot(eye, b.position().add(0, h * 0.1, 0), 64, (float) (k * 6), near(t, land + 3));
-                }
-                if (t < elbow) {
-                    // down low beside him on his back, heaving: the panting, a handheld wobble
-                    float wob = (float) Math.sin(t * 0.21) * 1.5F;
-                    Vec3 eye = b.position().add(right.scale(h * 2.3)).add(f.scale(h * 0.9)).add(0, h * 0.55, 0);
-                    return new Shot(eye, b.position().add(0, h * 0.25, 0), 58, wob, near(t, 40));
-                }
-                if (t < look) {
-                    // a long lens from across the sand: him small in the middle of his silent arena, the band frozen behind
-                    Vec3 away = b.position().subtract(c).multiply(1, 0, 1);
-                    away = away.lengthSqr() < 1e-3 ? f : away.normalize();
-                    Vec3 eye = b.position().add(away.scale(-Math.min(arenaA * 0.7, 30))).add(0, 3.5, 0);
-                    return new Shot(eye, b.position().add(0, h * 0.4, 0), 24, 0, near(t, elbow), true);
-                }
-                Vec3 scar = BossRenderer.bonePos(b, "scar");
-                Vec3 chest = scar != null ? scar : b.position().add(f.scale(h * 0.35)).add(0, h * 0.3, 0);
-                if (t < line + 4) {
-                    // the scar: down over his chest, close, pushing in as it bleeds
-                    double push = Math.min(1, (t - look) / 40.0);
-                    Vec3 eye = chest.add(f.scale(h * (1.35 - push * 0.35))).add(0, h * (0.85 - push * 0.2), 0).add(right.scale(h * 0.3));
-                    return new Shot(eye, chest, 48 - (float) push * 10, 0, near(t, look));
-                }
-                Vec3 fp = BossRenderer.facePos(b);
-                if (t < end - 30 || band.isEmpty()) {
-                    double push = Math.min(1, (t - line - 4) / 60.0);
-                    return new Shot(fp.add(f.scale(h * (1.6 - 0.25 * push))).add(right.scale(-h * 1.15)).add(0, -h * 0.05, 0), fp, 46, 0, near(t, line + 4));
-                }
-                // (2026-10-05, the user: "their jaws dropped, surprised the player reopened the scar") the band, every jaw on
-                // the floor: from the sand at their eye level, pushing in over the singer to the faces behind him
-                double push = Mth.clamp((t - end + 30) / 30.0, 0, 1);
-                push = push * push * (3 - 2 * push);
-                Vec3 front = singer != null ? singer.position() : stage;
-                Vec3 faces = front.lerp(stage, 0.35).add(0, 1.55, 0);
-                Vec3 eye = front.add(stageFacing.scale(7.5 - 3.0 * push)).add(0, 1.7, 0);
-                return new Shot(eye, faces, 50 - 8 * (float) push, 0, near(t, end - 30), true);
-            }
-            case P4_RISEUP -> {
-                int cough = VoiceLines.beat("p4.cough", 52), line = VoiceLines.beat("p4.howgot", 92);
-                Vec3 fp = BossRenderer.facePos(b);
-                if (t < cough - 2) {
-                    Vec3 eye = b.position().add(f.scale(h * 2.0)).add(right.scale(h * 0.9)).add(0, h * 0.15, 0);
-                    return new Shot(eye, b.position().add(0, h * 0.45, 0), 58, 0, near(t, 0));
-                }
-                if (t < cough + 22) {
-                    // side on, close: the cough of blood onto the sand
-                    return new Shot(b.position().add(right.scale(-h * 1.9)).add(f.scale(h * 0.9)).add(0, 0.5, 0), fp.add(0, -h * 0.15, 0), 50, 0, near(t, cough - 2));
-                }
-                if (t < line) {
-                    // over his shoulder at you, his breath heaving
-                    Vec3 you = mc.player.position().add(0, 1.2, 0);
-                    Vec3 eye = b.position().subtract(f.scale(h * 2.3)).add(right.scale(h * 1.25)).add(0, h * 0.6, 0);
-                    return new Shot(eye, you.lerp(fp, 0.3), 48, (float) Math.sin(t * 0.2) * 0.8F, near(t, cough + 22));
-                }
-                double push = Math.min(1, (t - line) / 70.0);
-                return new Shot(fp.add(f.scale(h * (2.0 - push * 0.5))).add(0, -h * 0.2, 0), fp, 44 - (float) push * 6, 0, near(t, line));
-            }
-            case P4_IGNIS -> {
-                int out = VoiceLines.beat("p4.head_out", 26), line = VoiceLines.beat("p4.ignis", 50), throwAt = VoiceLines.beat("p4.throw", 171),
-                        thud = VoiceLines.beat("p4.thud", 184), met = VoiceLines.beat("p4.met", 210);
-                Vec3 fp = BossRenderer.facePos(b);
-                Vec3 hand = BossRenderer.bonePos(b, "hand_r");
-                if (hand == null) hand = b.position().add(right.scale(-h * 0.4)).add(0, h * 0.8, 0);
-                if (t < out) {
-                    // low in front of him, his hand gone behind his back for something
-                    double k = t / (double) Math.max(1, out);
-                    Vec3 eye = b.position().add(f.scale(h * (2.5 - 0.3 * k))).add(right.scale(-h * 1.2)).add(0, h * 0.2, 0);
-                    return new Shot(eye, body.add(0, h * 0.08, 0), 52, 0, near(t, 0));
-                }
-                Vec3 held = BossRenderer.ignisHeadPos(b);
-                if (held == null) held = hand;
-                if (t < line + 28) {
-                    // the head: Ignis, held up by him, close, its fire still flickering
-                    Vec3 eye = fp.add(f.scale(h * 1.75)).add(right.scale(-h * 0.45)).add(0, h * 0.05, 0);
-                    return new Shot(eye, held.lerp(fp, 0.45), 44, 0, near(t, out));
-                }
-                if (t < line + 90) {
-                    // him, the head in his fist, and behind him whose it was, standing up out of the smoke
-                    double k = (t - line - 28) / 62.0;
-                    return pastHim(b, h, 2.75 - 0.35 * k, -5 + 8 * k, 0.32, 21, 50, near(t, line + 28));
-                }
-                if (t < throwAt) {
-                    // his face alone: "nothing notable"
-                    return new Shot(fp.add(f.scale(h * 1.6)).add(right.scale(-h * 0.3)).add(0, -h * 0.08, 0), fp, 42, 0, near(t, line + 90));
-                }
-                com.groid.papon.boss.BossProp head = mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, b.getBoundingBox().inflate(24),
-                        p -> p.kind() == com.groid.papon.boss.BossProp.Kind.IGNIS_HEAD).stream().findFirst().orElse(null);
-                Vec3 hp = head != null ? head.position() : b.position().add(f.scale(4.5));
-                if (t < met) {
-                    // down on the sand where it lands: the thud, him behind it
-                    Vec3 away = hp.subtract(b.position()).multiply(1, 0, 1);
-                    away = away.lengthSqr() < 1e-4 ? f : away.normalize();
-                    Vec3 eye = hp.add(away.scale(4.5)).add(new Vec3(-away.z, 0, away.x).scale(1.8)).add(0, 1.0, 0);
-                    return new Shot(eye, hp.lerp(fp, t < thud + 8 ? 0.15 : 0.5), 58, 0, near(t, throwAt));
-                }
-                // at you: from behind your shoulder, then close on the "no?"
-                Vec3 you = mc.player.getEyePosition();
-                Vec3 toYou = you.subtract(fp).multiply(1, 0, 1);
-                toYou = toYou.normalize();
-                if (t < met + 30) {
-                    return overYou(you, fp, toYou, 30 - (t - met) * 0.08F, near(t, met));
-                }
-                return new Shot(fp.add(f.scale(h * 1.7)).add(right.scale(-h * 0.35)), fp, 44, 0, near(t, met + 30));
-            }
-            case P4_PROPHECY -> {
-                int look = VoiceLines.beat("p4.throne_look", 119), line = VoiceLines.beat("p4.throne", 133),
-                        carved = VoiceLines.beat("p4.carved", 262), warrior = VoiceLines.beat("p4.warrior", 368);
-                Vec3 fp = BossRenderer.facePos(b);
-                Vec3 throne = b.throneSpot();
-                Vec3 toThrone = throne.subtract(b.position()).multiply(1, 0, 1);
-                toThrone = toThrone.lengthSqr() < 1e-4 ? f : toThrone.normalize();
-                Vec3 tSide = new Vec3(-toThrone.z, 0, toThrone.x);
-                if (t < look - 50) {
-                    // walking with him in profile, a little ahead: "Ten thousand years..."
-                    Vec3 eye = body.add(right.scale(h * 3.2)).add(f.scale(h * (1.3 + t * 0.004))).add(0, h * 0.15, 0);
-                    return new Shot(eye, fp.add(f.scale(0.8)), 50, 0, near(t, 0));
-                }
-                if (t < look) {
-                    // low and wide on the sand, walking on toward the middle
-                    Vec3 eye = b.position().add(f.scale(h * 3.6)).add(right.scale(-h * 1.6)).add(0, 0.4, 0);
-                    return new Shot(eye, body.add(0, h * 0.2, 0), 62, 0, near(t, look - 50));
-                }
-                if (t < line + 50) {
-                    // behind him and well out to his side (clear of his wings), past him up at the throne in his box
-                    double k = smooth((t - look) / (double) (line + 50 - look));
-                    Vec3 eye = b.position().subtract(toThrone.scale(h * 3.4)).add(tSide.scale(h * (2.5 - 0.5 * k))).add(0, h * (0.35 + 0.35 * k), 0);
-                    return new Shot(eye, throne.lerp(fp, 0.5 - 0.12 * k), 56, 0, near(t, look), true);
-                }
-                if (t < line + 98) {
-                    // the throne itself, gold, empty, kept warm: drawn up out of the arena to it
-                    double k = smooth((t - line - 50) / 48.0);
-                    Vec3 from = b.position().add(0, h * 0.8, 0).add(tSide.scale(h * 1.5)), eye = from.lerp(throne.add(0, 1.5, 0), 0.25 + 0.3 * k);
-                    return new Shot(eye, throne.add(0, 0.7, 0), 30 - 4 * (float) k, 0, near(t, line + 50), true);
-                }
-                if (t < carved - 6) {
-                    // his face from in front and below as he looks up at it
-                    return new Shot(fp.add(toThrone.scale(h * 1.7)).add(tSide.scale(h * 0.6)).add(0, -h * 0.4, 0), fp, 46, 0, near(t, line + 98));
-                }
-                Vec3 you = mc.player.getEyePosition();
-                Vec3 toYou = you.subtract(fp).multiply(1, 0, 1);
-                toYou = toYou.lengthSqr() < 1e-4 ? f : toYou.normalize();
-                if (t < warrior) {
-                    // (2026-10-06, the user: "they should be listening intently to what papon is saying") a beat on the band, still,
-                    // leaning in, every eye on him: from the sand at their level, pushing in slowly over the singer
-                    if (!band.isEmpty() && t >= carved + 34 && t < carved + 90) {
-                        double push = Mth.clamp((t - carved - 34) / 56.0, 0, 1);
-                        push = push * push * (3 - 2 * push);
-                        Vec3 front = singer != null ? singer.position() : stage;
-                        Vec3 faces = front.lerp(stage, 0.35).add(0, 1.5, 0);
-                        Vec3 eye = front.add(stageFacing.scale(8.4 - 2.6 * push)).add(0, 1.7, 0);
-                        return new Shot(eye, faces, 50 - 6 * (float) push, 0, near(t, carved + 34), true);
-                    }
-                    // round to you: over your shoulder at him
-                    if (t < carved + 34) return overYou(you, fp, toYou, 34, near(t, carved - 6));
-                    // and back on him, close, before the warrior
-                    return new Shot(fp.add(f.scale(h * 1.8)).add(right.scale(-h * 0.5)).add(0, -h * 0.12, 0), fp, 42, 0, near(t, carved + 90));
-                }
-                if (t < warrior + 90) {
-                    // the prophecy: him before the warrior in the smoke, the camera low, creeping round him
-                    double k = (t - warrior) / 90.0;
-                    return pastHim(b, h, 3.3, -30 + 12 * k, 0.12 + 0.12 * k, 21, 54, near(t, warrior));
-                }
-                double push = Math.min(1, (t - warrior - 90) / 80.0);
-                return new Shot(fp.add(f.scale(h * (2.0 - 0.5 * push))).add(right.scale(h * 0.25)), fp, 44, 0, near(t, warrior + 90));
-            }
-            case P4_THRONE -> {
-                int moct = VoiceLines.beat("p4.moctezuma", 18), gates = VoiceLines.beat("p4.gates", 249), mistake = VoiceLines.beat("p4.mistake", 395),
-                        moonAt = VoiceLines.beat("p4.moon", 573), proph = VoiceLines.beat("p4.prophecy", 617), luna = VoiceLines.beat("p4.lunaknows", 712),
-                        lit = VoiceLines.beat("p4.moonlit", moonAt + 120);
-                Vec3 fp = BossRenderer.facePos(b);
-                Vec3 flat = toMoon.multiply(1, 0, 1).normalize();
-                if (t < moct + 60) {
-                    // wide and low in the fog: him small in the middle of all that sand, head bowed, remembering
-                    // (from your side of him, not from in front of his face: he turns as he remembers)
-                    Vec3 w = Visions.way(b);
-                    Vec3 eye = b.position().add(w.scale(h * (4.6 - 0.006 * t))).add(new Vec3(-w.z, 0, w.x).scale(h * 1.6)).add(0, 0.7, 0);
-                    return new Shot(eye, body.add(0, h * 0.3, 0), 44, 0, near(t, 0));
-                }
-                if (t < moct + 150) {
-                    // over his shoulder into the smoke: his old friend, and the captain he takes for a god
-                    double k = smooth((t - moct - 60) / 90.0);
-                    return pastHim(b, h, 2.9 + 0.3 * k, -38 + 8 * k, 0.6 - 0.2 * k, 25, 54, near(t, moct + 60));
-                }
-                if (t < gates) {
-                    // his face from below, eyes down: the iron men, the captain he called a god
-                    return new Shot(fp.add(f.scale(h * 1.5)).add(right.scale(-h * 0.5)).add(0, -h * 0.4, 0), fp, 42, 0, near(t, moct + 150));
-                }
-                if (t < gates + 80) {
-                    // "So he opened his gates."
-                    // him, small, before the gates standing open; and what was left of the city
-                    double k = smooth((t - gates) / 80.0);
-                    return pastHim(b, h, 4.2 - 0.6 * k, -8 + 6 * k, 1.5 - 1.15 * k, 14, 50, near(t, gates));
-                }
-                if (t < mistake) {
-                    double push = Math.min(1, (t - gates - 80) / 70.0);
-                    return new Shot(fp.add(f.scale(h * (1.9 - 0.4 * push))).add(right.scale(h * 0.3)).add(0, -h * 0.05, 0), fp, 44, 0, near(t, gates + 80));
-                }
-                Vec3 you = mc.player.getEyePosition();
-                Vec3 toYou = you.subtract(fp).multiply(1, 0, 1);
-                toYou = toYou.lengthSqr() < 1e-4 ? f : toYou.normalize();
-                if (t < mistake + 70) {
-                    // up at you, hard: from your side, his face filling the frame
-                    Vec3 eye = fp.add(toYou.scale(h * 1.4)).add(new Vec3(-toYou.z, 0, toYou.x).scale(h * 0.25));
-                    return new Shot(eye, fp, 40, 0, near(t, mistake));
-                }
-                if (t < mistake + 112) {
-                    // from behind you: all that sand between you, and him before his throne
-                    return overYou(you, fp, toYou, 46 - (t - mistake - 70) * 0.06F, near(t, mistake + 70));
-                }
-                if (t < moonAt) {
-                    // his eyes, closer and closer: "...you will have to take it from me"
-                    double push = Math.min(1, (t - mistake - 112) / 60.0);
-                    Vec3 eye = fp.add(toYou.scale(h * (1.1 - 0.35 * push))).add(0, h * 0.05, 0);
-                    return new Shot(eye, fp.add(0, h * 0.06, 0), 34 - (float) push * 6, 0, near(t, mistake + 112));
-                }
-                if (t < moonAt + 44) {
-                    // from behind him up at the moon, there in the day sky, dark
-                    Vec3 eye = b.position().subtract(flat.scale(h * 2.4)).add(new Vec3(-flat.z, 0, flat.x).scale(h * 0.9)).add(0, h * 0.8, 0);
-                    return new Shot(eye, moon, 52, 0, near(t, moonAt), true);
-                }
-                if (t < lit - 14) {
-                    // wide and low from the rim of the sand: the mist rolling in toward him across it, the light going
-                    double k = (t - moonAt - 44) / (double) Math.max(1, lit - 14 - moonAt - 44);
-                    Vec3 eye = c.subtract(flat.scale(arenaB * 0.85)).add(new Vec3(-flat.z, 0, flat.x).scale(arenaA * (0.35 - 0.2 * k))).add(0, 1.6 + 2.5 * k, 0);
-                    return new Shot(eye, up(eye, flat, 15 + 3 * k), 62, 0, near(t, moonAt + 44), true);
-                }
-                if (t < lit + 34) {
-                    // a long lens on the moon as it lights, the glow spreading in from its rim
-                    Vec3 eye = b.position().subtract(flat.scale(h * 1.6)).add(0, h * 1.1, 0);
-                    return new Shot(eye, moon, 22, 0, near(t, lit - 14), true);
-                }
-                if (t < proph + 10) {
-                    // him, small under it, the night come down over the arena
-                    // (from down on the sand behind him, looking up: him and the moon over him both in the picture)
-                    Vec3 eye = b.position().subtract(flat.scale(h * 2.3)).add(new Vec3(-flat.z, 0, flat.x).scale(h * 0.7)).add(0, 0.4, 0);
-                    return new Shot(eye, up(eye, flat, 25), 60, 0, near(t, lit + 34), true);
-                }
-                if (t < luna) {
-                    // his face in the moonlight, from below: wonder
-                    // (from his left: his right hand is up toward it)
-                    return new Shot(fp.add(flat.scale(h * 1.5)).add(new Vec3(flat.z, 0, -flat.x).scale(h * 0.95)).add(0, -h * 0.4, 0), fp.add(0, h * 0.05, 0), 44, 0, near(t, proph + 10));
-                }
-                if (t < luna + 60) {
-                    // the chuckle, wider, from below: his finger up at it
-                    Vec3 s1 = new Vec3(flat.z, 0, -flat.x);
-                    return new Shot(b.position().add(flat.scale(h * (2.6 - 0.005 * (t - luna)))).add(s1.scale(h * 0.2)).add(0, 0.3, 0), fp.add(0, h * 0.2, 0), 54, 0, near(t, luna));
-                }
-                // wide: the arena in the fog under its moon
-                Vec3 eye = c.add(flat.scale(-arenaA * 0.6)).add(0, 3, 0);
-                return new Shot(eye, up(eye, flat, 16), 64, 0, near(t, luna + 60), true);
-            }
             case P4_BRETHREN -> {
                 int line = VoiceLines.beat("p4.brethren", 20), grant = VoiceLines.beat("p4.grant", 139), turn = VoiceLines.beat("p4.turn", 189);
                 Vec3 fp = BossRenderer.facePos(b);

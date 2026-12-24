@@ -31,5 +31,18 @@ final class Scenes {
             GodCues.CUES, List.of(new Object[]{BossState.P3_SERENADE, "serenade.last", "him"}, new Object[]{BossState.P3_CRUSH, "crush.palm", "him"}, new Object[]{BossState.P3_GO, "go.go", "him"}),
             Set.of(BossState.P3_SERENADE), Set.of("go"));
 
-    static final Map<String, Spec> BY_NAME = Map.of("god", GOD);
+    /** Scene 5 (Cinematic.taleShot, from panel 121). */
+    static final Spec TALE = new Spec("tale", 121, List.of(
+            p("thrown", Size.FULL, "him", "break:cam.speed", "break:cam.jerk", "break:edit.length", "break:cont.jump", "dutch", "establishing"), p("flat", Size.MEDIUM, "him", "dutch"), p("breath", Size.MEDIUM, "him"), p("silence", Size.FULL, "him", "dominant"),
+            p("the scar", Size.CLOSE, "him", "break:comp.frame", "break:comp.head"), p("reopened", Size.MEDIUM, "him"), p("jaws", Size.MEDIUM, "singer"),
+            p("up", Size.MEDIUM, "him"), p("cough", Size.CLOSE, "him"), p("how", Size.MEDIUM, "him", "dominant"),
+            p("reach", Size.MEDIUM, "him"), p("the fire", Size.CLOSE, "him", "break:comp.frame", "break:comp.head", "break:size.intent", "dominant"), p("nothing notable", Size.MEDIUM, "him"), p("the head", Size.CLOSE, "head", "break:comp.head", "break:comp.frame"), p("ask", Size.CLOSE, "him"),
+            p("walk", Size.CLOSE, "him"), p("alone", Size.FULL, "him"), p("looks up", Size.MEDIUM, "him", "break:cont.direction"), p("the throne", Size.FULL, "throne", "dominant", "break:cont.direction", "break:act.speaker"), p("warm", Size.CLOSE, "him", "break:edit.line_cut"),
+            p("carved", Size.MEDIUM, "him"), p("the stone", Size.CLOSE, "stone", "break:comp.head", "break:comp.frame", "break:act.speaker"), p("the warrior", Size.FULL, "him", "break:comp.frame", "dominant"), p("both", Size.MEDIUM, "him"), p("coupon", Size.CLOSE, "him", "break:cont.direction"), p("were you", Size.CLOSE, "him"),
+            p("the sea", Size.MEDIUM, "him"), p("his friend", Size.MEDIUM, "him", "break:edit.line_cut"), p("a god", Size.FULL, "him", "dominant", "break:comp.frame"), p("gates", Size.FULL, "him"), p("arms open", Size.MEDIUM, "him"), p("lights", Size.MEDIUM, "him", "dominant", "break:edit.line_cut"),
+            p("turns", Size.CLOSE, "him", "dominant"), p("his mistake", Size.CLOSE, "him"), p("the moon", Size.WIDE, "moon", "break:comp.frame", "break:cont.direction"), p("going out", Size.FULL, "him"), p("lit", Size.MEDIUM, "moon", "break:comp.frame", "break:comp.head", "break:cont.direction", "dominant"), p("on his face", Size.MEDIUM, "him"),
+            p("the prophecy", Size.CLOSE, "him"), p("la luna", Size.CLOSE, "him"), p("under it", Size.FULL, "him", "dominant", "break:cont.direction")),
+            com.groid.papon.boss.TaleCues.CUES, List.<Object[]>of(new Object[]{BossState.P4_IGNIS, "p4.throw", "him"}), Set.of(), Set.of());
+
+    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE);
 }

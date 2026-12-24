@@ -134,6 +134,10 @@ DIRECTION = {
     'grave': ('animated', NATURAL + 'You are %s, an ancient guardian telling the story of your long life: serious, low and '
                           'heavy with memory, unhurried, every sentence flowing into the next, the weight of ten thousand years in '
                           'your voice.' % STAR),
+    'dying': ('animated', NATURAL + 'You are %s, dying, and at peace with it: very soft, slow and close, almost a whisper, little breath left between the '
+              'words, warm and tender, never crying, a faint smile in the voice.' % STAR),
+    'refusing': ('animated', NATURAL + 'You are %s, on the ground and unable to get up, and you will not accept it: straining, gasping between the words, teeth '
+                 'clenched, the voice giving out at the end.' % STAR),
     'dry': ('animated', NATURAL + 'You are %s: dry, deadpan and knowing, a tired half smile in the voice, understated.' % STAR),
     'awe': ('animated', NATURAL + 'You are %s, quietly overwhelmed: hushed, full of wonder and hope you hardly dare to feel, '
                         'the voice catching, almost a whisper.' % STAR),
@@ -589,6 +593,20 @@ LINES = {
     'p4_howgot': ("Do you want to know how I got this scar?", 'wounded'),
     'p4_ignis':  ("He gave it to me, a long time ago. I remember he did a little damage... but nothing notable.", 'grave'),
     'p4_met':    ("I assume you two have met before, no?", 'dry'),
+    # (2026-12-24, scenes 5 to 7 of docs/FIGHT_CUTSCENES_HANDOFF.md) of Ignis, whose head it is; and the coupon he called a fraud
+    'tale_askme': ("Did he say anything about me?", 'sly'),
+    'tale_coupon': ("I knew it was real, the moment I saw it. I had to see... if YOU were.", 'warm'),
+    'last_dance': ("One last dance, amigo.", 'sly'),
+    # his death
+    'death_scream': ("AAAAAAAAAAGH!", 'scream'),
+    'death_notyet': ("No... not yet... I can still...", 'refusing'),
+    'death_you': ("It's you.", 'dying'),
+    'death_afraid': ("I was never afraid to die. I was afraid... of who would come after me.", 'dying'),
+    'death_gates': ("My friend opened his gates to a stranger, and lost everything. Tonight... I open mine.", 'dying'),
+    'death_band': ("You played beautifully. All of you.", 'dying'),
+    'death_quiet': ("Why so quiet? It was a good show... no?", 'dying'),
+    'death_keys': ("Take her. She was always meant for you.", 'dying'),
+    'death_scratch': ("Don't scratch her.", 'dry'),
     # the prophecy, walking to the middle in the fog
     'p4_years':  ("Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.", 'grave'),
     'p4_throne': ("You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.", 'grave'),
@@ -798,13 +816,13 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_'))} | set(PART)
+FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_'))} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -898,7 +916,7 @@ P4_GEN = {'temperature': 0.9}
 # a take further than this below the line's best speaker match is not him (the drift the user heard)
 SIM_GATE = 0.010
 
-NO_CHECK = {'charm5', 'vendor_exposed', 'groan1', 'groan2', 'ascend', 'p4_burst'}          # Whisper cannot judge a scream or a lone word
+NO_CHECK = {'death_scream', 'charm5', 'vendor_exposed', 'groan1', 'groan2', 'ascend', 'p4_burst'}          # Whisper cannot judge a scream or a lone word
 
 
 def norm(s):
@@ -1722,10 +1740,15 @@ def beats(lengths):
     # P4_IGNIS: the reach behind his back, Ignis's head out, held up beside his face for the line, thrown down; at you
     b['p4.head_out'] = 26
     b['p4.ignis'] = 50
-    b['p4.throw'] = b['p4.ignis'] + L('p4_ignis') + 12
+    # (2026-12-24, scene 5 of docs/FIGHT_CUTSCENES_HANDOFF.md: boss/TaleScene) on the pauses of the recorded line: the scar burns (p4.burn), what burns in it flies back to
+    # the one who made it (p4.blade) and he stands up out of the smoke round it; the blow (p4.swing) lands on "nothing notable"
+    b['p4.burn'] = b['p4.ignis'] + 38
+    b['p4.blade'] = b['p4.burn'] + 24
+    b['p4.swing'] = b['p4.ignis'] + 84
+    b['p4.throw'] = b['p4.ignis'] + L('p4_ignis') + 14
     b['p4.thud'] = b['p4.throw'] + 13
-    b['p4.met'] = b['p4.thud'] + 26
-    b['p4.ignis_end'] = b['p4.met'] + L('p4_met') + 34
+    b['p4.askme'] = b['p4.thud'] + 26
+    b['p4.ignis_end'] = b['p4.askme'] + L('tale_askme') + 40               # the smirk, and nothing after it
     # P4_PROPHECY: walking toward the middle, "Ten thousand years..."; he stops, looks up at his throne (p4.throne_look) and
     # tells you why he sat on it; turns to you: the stone, the warrior. In daylight (2026-10-05: the fog comes with the moon)
     b['p4.years'] = 10
@@ -1733,7 +1756,15 @@ def beats(lengths):
     b['p4.throne'] = b['p4.throne_look'] + 14
     b['p4.carved'] = b['p4.throne'] + L('p4_throne') + 30
     b['p4.warrior'] = b['p4.carved'] + L('p4_carved') + 16
-    b['p4.prophecy_end'] = b['p4.warrior'] + L('p4_warrior') + 34
+    # the coupon he called a fraud, out of his wing (p4.coupon_out): "I knew it was real, the moment I saw it. I had to see... if YOU were."
+    b['p4.coupon_out'] = b['p4.warrior'] + L('p4_warrior') + 14
+    b['p4.coupon'] = b['p4.coupon_out'] + 34
+    b['p4.coupon_away'] = b['p4.coupon'] + L('tale_coupon') + 18
+    b['p4.prophecy_end'] = b['p4.coupon_away'] + 22
+    # where he walks (boss/TaleScene.WALKS; the clips' legs too)
+    b['p4.go1'], b['p4.stop1'] = b['p4.years'], b['p4.throne_look'] - 6
+    b['p4.go2'], b['p4.stop2'] = b['p4.carved'] + 4, b['p4.carved'] + 82
+    b['p4.go3'], b['p4.stop3'] = b['p4.warrior'] + 6, b['p4.warrior'] + 96
     # P4_THRONE: Moctezuma (head bowed, remembering), the gates thrown open; then up at you: "I will not make his mistake...";
     # the moon in the day sky, dark (p4.moon); the mist rolls in and the light drains away while it is unlit; it lights
     # (p4.moonlit) and night takes the arena; in its light "After all this time... the prophecy might finally be fulfilled.";
@@ -1741,11 +1772,14 @@ def beats(lengths):
     b['p4.moctezuma'] = 18
     b['p4.gates'] = b['p4.moctezuma'] + L('p4_moctezuma') + 22
     b['p4.mistake'] = b['p4.gates'] + L('p4_gates') + 34
+    b['p4.go4'], b['p4.stop4'] = b['p4.moctezuma'] - 8, b['p4.moctezuma'] + 104
+    b['p4.go5'], b['p4.stop5'] = b['p4.gates'], b['p4.gates'] + 74
+    b['p4.took'] = b['p4.gates'] + 90                                        # "...and they took everything": the city's lights, one by one
     b['p4.moon'] = b['p4.mistake'] + L('p4_mistake') + 26
     b['p4.moonlit'] = b['p4.moon'] + 120
     b['p4.prophecy'] = b['p4.moonlit'] + 46
     b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 26
-    b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 34
+    b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 48
     # P4_BRETHREN: the arms open to the stands; the two lines; the moon turns on the last word
     b['p4.brethren'] = 20
     b['p4.grant'] = b['p4.brethren'] + L('p4_brethren') + 24
@@ -1885,7 +1919,7 @@ def build(meta, only=None):
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
         # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
-        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:

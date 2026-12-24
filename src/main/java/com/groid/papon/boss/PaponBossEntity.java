@@ -1319,10 +1319,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_VOLCAN -> tickP3Volcan(level, target);
             case P3_CALAVERAS -> tickP3Calaveras(level, target);
             case P3_PINATA_SWING -> tickP3PinataSwing(level, target);
-            case P4_FALL -> tickP4Fall(level);
-            case P4_RISEUP -> tickP4RiseUp(level);
-            case P4_IGNIS -> tickP4Ignis(level);
-            case P4_PROPHECY -> tickP4Prophecy(level);
+            case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> taleScene(level);
             case P4_BRETHREN -> tickP4Brethren(level);
             case P4_SOULS -> tickP4Souls(level);
             case P4_HALFBAKED -> tickP4HalfBaked(level);
@@ -1345,7 +1342,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_TZOMPANTLI -> tickP4Tzompantli(level, target);
             case P4_BESO -> tickP4Beso(level, target);
             case P4_LUNA -> tickP4Luna(level, target);
-            case P4_THRONE -> tickP4Throne(level);
             case P4_OUROBOROS -> tickP4Ouroboros(level, target);
             case P4_ALIENTO -> tickP4Aliento(level, target);
             case P4_FUSION -> tickP4Fusion(level, target);
@@ -9114,7 +9110,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable private Coliseum p4Old;
     @Nullable private Vec3 p4Rise;
     /** P4_FALL: where he lands on his back, and where the skid stops. */
-    @Nullable private Vec3 p4Land, p4Skid;
+    @Nullable private Vec3 p4Land;
     /** The Final Guardian's company: Quetzalcoatl and Kukulcan, the muchachas, and Ignis's head on the sand. */
     private final List<UUID> serpentIds = new ArrayList<>();
     private final List<UUID> muchachas = new ArrayList<>();
@@ -9206,15 +9202,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         clearMuertos(level);
         clearGuardian(level);
         if (getVehicle() != null) stopRiding();
-        LivingEntity hitter = getTarget();
-        Vec3 from = hitter != null ? hitter.position() : position().add(Vec3.directionFromRotation(0, yBodyRot).scale(4));
-        Vec3 away = position().subtract(from).multiply(1, 0, 1);
-        if (away.lengthSqr() < 1e-4) away = Vec3.directionFromRotation(0, yBodyRot + 180);
-        away = away.normalize();
         p4Rise = position();
-        p4Land = onSand(position().add(away.scale(9)));
-        p4Skid = onSand(p4Land.add(away.scale(2.4)));
-        face(from);
+        p4Land = arena != null ? bowl(TaleScene.MOON) : onSand(position());
         // (2026-10-04, the user: "the crowd needs to be silent") not a sound from the stands from here to the souls
         crowdMood(level, CrowdMood.HUSH);
         // (2026-10-05, the user: "they should not be in fear... their jaws dropped, surprised the player reopened the scar")
@@ -9247,106 +9236,115 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return new Vec3(c.x + dx, arena.floorY(), c.z + dz);
     }
 
-    /** P4_FALL: flung back through the air onto his back, a skid, the dust; panting; up on an elbow; the scar. */
-    private void tickP4Fall(ServerLevel level) {
+    /**
+     * Scene 5 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): thrown flat, the old scar open; "Do you want to know how I got this scar?"; whose head it is, and the fire of the
+     * scar flying back to the blade it came off; past the stone the potatoes carved, and a warrior before an empty throne; the coupon, which was real; Moctezuma, his gates,
+     * and a city going dark; "I will not make his mistake."; and the moon. TaleScene has where he is on every tick of it, client/TaleFx what stands in the smoke, TaleCues
+     * its sounds; this is what else the server has to do.
+     */
+    private void taleScene(ServerLevel level) {
+        BossState s = getBossState();
         int t = stateTicks;
-        int land = beat("p4.land", 14);
-        Vec3 from = p4Rise != null ? p4Rise : position(), to = p4Land != null ? p4Land : position(),
-                skid = p4Skid != null ? p4Skid : to;
+        getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
-        if (t <= land) {
-            double k = t / (double) land;
-            Vec3 at = from.lerp(to, 1 - (1 - k) * (1 - k)).add(0, Math.sin(k * Math.PI) * 3.2, 0);
+        setNoGravity(true);
+        noPhysics = true;
+        if (arena != null) {
+            Vec3 at = bowl(TaleScene.stand(s, t));
             setPos(at.x, at.y, at.z);
-        } else if (t <= land + 10) {
-            double k = (t - land) / 10.0;
-            Vec3 at = to.lerp(skid, 1 - (1 - k) * (1 - k));
-            setPos(at.x, at.y, at.z);
-            if (t % 2 == 0) Fx.dust(level, position(), 0.9, 3);
-        } else { noPhysics = false; }
-        if (t == land) {
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.6F, 0.5F);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4F, 0.4F);
-            Fx.land(level, position(), 4F);
-            Fx.dust(level, position(), 2.5, 24);
-            PaponNetwork.shake(level, position(), 64, 0.8F, 18);
+            turnTo(TaleScene.yaw(s, t));
         }
-        // he pants: a breath in and out, hard and ragged on his back, then slower
-        if (t > land + 4 && (t - land) % (t < 100 ? 11 : 16) == 0) {
-            level.playSound(null, getX(), getY() + 1, getZ(), com.groid.papon.registry.ModSounds.PANT.get(), SoundSource.HOSTILE, 1.2F, 0.9F + random.nextFloat() * 0.1F);
+        for (TruckCues.Cue c : TaleCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
+        Vec3 f = Vec3.directionFromRotation(0, yBodyRot), chest = position().add(0, getBbHeight() * 0.32, 0).add(f.scale(getBbWidth() * 0.5));
+        int end = 0;
+        BossState then = BossState.P4_BRETHREN;
+        switch (s) {
+            case P4_FALL -> {
+                int land = beat("p4.land", 14), look = beat("p4.look", 86);
+                if (t > land && t <= land + 10 && t % 2 == 0) Fx.dust(level, position(), 0.9, 3);
+                if (t == land) {
+                    Fx.land(level, position(), 4F);
+                    Fx.dust(level, position(), 2.5, 24);
+                    PaponNetwork.shake(level, position(), 64, 0.8F, 18);
+                }
+                if (t >= look && t % 9 == 0) Fx.fall(level, chest, 1, 0.3, 0.1F, 0x7A0A10);      // the scar weeps
+                if (t == beat("p4.scar", 112)) sayPlain("p4_scar", 60);
+                end = beat("p4.fall_end", BossState.P4_FALL.duration);
+                then = BossState.P4_RISEUP;
+            }
+            case P4_RISEUP -> {
+                int cough = beat("p4.cough", 52);
+                if (t == cough || t == cough + 7) {
+                    Vec3 mouth = position().add(0, getBbHeight() * 0.42, 0).add(f.scale(getBbWidth() * 0.55));
+                    Fx.fall(level, mouth, 6, 0.2, 0.12F, 0x8A0A12);
+                    Fx.splat(level, new Vec3(mouth.x, groundY(mouth), mouth.z).add(f.scale(0.8)), 0.35F, 0x6A0A10, 160);
+                }
+                if (t == beat("p4.howgot", 92)) sayPlain("p4_howgot", 60);
+                end = beat("p4.riseup_end", BossState.P4_RISEUP.duration);
+                then = BossState.P4_IGNIS;
+            }
+            case P4_IGNIS -> {
+                int thrown = beat("p4.throw", 173), thud = beat("p4.thud", 186);
+                if (t == beat("p4.head_out", 26)) entityData.set(DATA_P4PROP, 4);
+                if (t == beat("p4.ignis", 50)) sayPlain("p4_ignis", 80);
+                if (t == beat("p4.swing", 134) + 9) PaponNetwork.shake(level, position(), 64, 0.35F, 8);
+                if (t == thrown) {
+                    entityData.set(DATA_P4PROP, 0);
+                    Vec3 hand = position().add(0, getBbHeight() * 0.7, 0).add(f.scale(getBbWidth() * 0.6)), lands = arena != null ? bowl(TaleScene.LANDS) : onSand(position().add(f.scale(4.5)));
+                    BossProp head = BossProp.create(level, BossProp.Kind.IGNIS_HEAD, this, hand).throwDown(lands, thud - thrown).life(20 * 60 * 20);
+                    head.setYRot(yBodyRot + 160);
+                    level.addFreshEntity(head);
+                    ignisHead = head.getUUID();
+                }
+                if (t == thud) {
+                    Entity h = ignisHead != null ? level.getEntity(ignisHead) : null;
+                    Vec3 at = h != null ? h.position() : position();
+                    Fx.far(level, net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y + 0.2, at.z, 6, 0.4, 0.05, 0.4, 0.02);
+                    PaponNetwork.shake(level, at, 40, 0.3F, 8);
+                }
+                if (t == beat("p4.askme", 212)) sayPlain("tale_askme", 60);
+                end = beat("p4.ignis_end", BossState.P4_IGNIS.duration);
+                then = BossState.P4_PROPHECY;
+            }
+            case P4_PROPHECY -> {
+                // (2026-10-06, the user: "they should be listening intently to what papon is saying") still, leaning in, mouths shut, each in his own time
+                if (t == 20) for (MariachiEntity m : band(level)) m.listen(random.nextInt(50));
+                if (t > 20 && t % 25 == 0) bandWatch(level);
+                // the head has said what it had to
+                if (t == beat("p4.carved", 262) - 30 && ignisHead != null && level.getEntity(ignisHead) instanceof BossProp head) head.discard();
+                if (t == beat("p4.years", 10)) sayPlain("p4_years", 100);
+                if (t == beat("p4.throne", 133)) sayPlain("p4_throne", 100);
+                if (t == beat("p4.carved", 262)) sayPlain("p4_carved", 100);
+                if (t == beat("p4.warrior", 368)) sayPlain("p4_warrior", 170);
+                if (t == beat("p4.coupon", 576)) sayPlain("tale_coupon", 100);
+                end = beat("p4.prophecy_end", BossState.P4_PROPHECY.duration);
+                then = BossState.P4_THRONE;
+            }
+            default -> {
+                int moon = beat("p4.moon", 581), lit = beat("p4.moonlit", moon + 120);
+                if (t % 25 == 0) bandWatch(level);
+                if (t == beat("p4.moctezuma", 18)) sayPlain("p4_moctezuma", 220);
+                if (t == beat("p4.gates", 249)) sayPlain("p4_gates", 120);
+                if (t == beat("p4.mistake", 395)) sayPlain("p4_mistake", 160);
+                if (t == moon) {
+                    // the moon, there in the day sky and dark (client/MuertosSky draws it unlit until p4.moonlit); the mist rolls in under it, the day drains away
+                    entityData.set(DATA_MOON, 1);
+                    entityData.set(DATA_SPOT, false);
+                }
+                entityData.set(DATA_FOG, TaleScene.fog(s, t));
+                entityData.set(DATA_NIGHT, TaleScene.night(s, t));
+                if (t >= moon && t < moon + 110 && t % 2 == 0) mistIn(level);
+                if (t == lit) PaponNetwork.shake(level, position(), 120, 0.25F, 20);
+                if (t == beat("p4.prophecy", 747)) sayPlain("p4_prophecy", 90);
+                if (t == beat("p4.lunaknows", 842)) sayPlain("p4_lunaknows", 60);
+                end = beat("p4.throne_end", BossState.P4_THRONE.duration);
+            }
         }
-        int look = beat("p4.look", 58);
-        if (t >= look && t % 9 == 0) {
-            // the scar weeps
-            Vec3 chest = position().add(0, getBbHeight() * 0.32, 0).add(Vec3.directionFromRotation(0, yBodyRot).scale(getBbWidth() * 0.5));
-            Fx.fall(level, chest, 1, 0.3, 0.1F, 0x7A0A10);
+        if (t >= end) {
+            noPhysics = false;
+            setNoGravity(false);
+            setBossState(then);
         }
-        if (t == look) level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.HONEY_DRINK, SoundSource.HOSTILE, 1.0F, 0.5F);
-        if (t == beat("p4.scar", 76)) sayPlain("p4_scar", 60);
-        if (t >= beat("p4.fall_end", BossState.P4_FALL.duration)) setBossState(BossState.P4_RISEUP);
-    }
-
-    /** P4_RISEUP: up in two goes, a hand on his knee; he coughs blood: "Do you want to know... how I got this scar?" */
-    private void tickP4RiseUp(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        setDeltaMovement(0, getDeltaMovement().y, 0);
-        LivingEntity target = getTarget();
-        if (target != null && t > 20) turnToward(target.position(), 4F);
-        if (t == beat("p4.knee", 16)) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.2F, 1.3F);
-        int cough = beat("p4.cough", 36);
-        if (t == cough || t == cough + 7) {
-            Vec3 mouth = position().add(0, getBbHeight() * 0.42, 0).add(Vec3.directionFromRotation(0, yBodyRot).scale(getBbWidth() * 0.55));
-            Fx.fall(level, mouth, 6, 0.2, 0.12F, 0x8A0A12);
-            Fx.splat(level, new Vec3(mouth.x, groundY(mouth), mouth.z).add(Vec3.directionFromRotation(0, yBodyRot).scale(0.8)), 0.35F, 0x6A0A10, 160);
-            level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.PLAYER_HURT, SoundSource.HOSTILE, 1.4F, 0.5F);
-        }
-        if ((t < cough - 4 || t > cough + 12) && t % 15 == 0) {
-            level.playSound(null, getX(), getY() + 1, getZ(), com.groid.papon.registry.ModSounds.PANT.get(), SoundSource.HOSTILE, 1.1F, 0.9F + random.nextFloat() * 0.08F);
-        }
-        if (t == beat("p4.howgot", 52)) sayPlain("p4_howgot", 60);
-        if (t >= beat("p4.riseup_end", BossState.P4_RISEUP.duration)) setBossState(BossState.P4_IGNIS);
-    }
-
-    /** P4_IGNIS: Ignis's head from behind his back, held up for you to see, thrown down at his feet; then at you. */
-    private void tickP4Ignis(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        setDeltaMovement(0, getDeltaMovement().y, 0);
-        LivingEntity target = getTarget();
-        if (target != null) turnToward(target.position(), 3F);
-        int out = beat("p4.head_out", 20), throwAt = beat("p4.throw", 109), thud = beat("p4.thud", 122);
-        if (t == 4) level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.HOSTILE, 1.2F, 0.6F);
-        if (t == out) {
-            entityData.set(DATA_P4PROP, 4);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.6F);
-        }
-        if (t == beat("p4.ignis", 34)) sayPlain("p4_ignis", 80);
-        if (t == throwAt) {
-            entityData.set(DATA_P4PROP, 0);
-            Vec3 f = Vec3.directionFromRotation(0, yBodyRot);
-            Vec3 hand = position().add(0, getBbHeight() * 0.7, 0).add(f.scale(getBbWidth() * 0.6));
-            Vec3 lands = onSand(position().add(f.scale(4.5)).add(new Vec3(-f.z, 0, f.x).scale(1.2)));
-            BossProp head = BossProp.create(level, BossProp.Kind.IGNIS_HEAD, this, hand).throwDown(lands, thud - throwAt).life(20 * 60 * 20);
-            head.setYRot(yBodyRot + 160);
-            level.addFreshEntity(head);
-            ignisHead = head.getUUID();
-            level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.2F, 0.6F);
-        }
-        if (t == thud) {
-            Entity h = ignisHead != null ? level.getEntity(ignisHead) : null;
-            Vec3 at = h != null ? h.position() : position();
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.6F, 0.45F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
-            Fx.far(level, net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y + 0.2, at.z, 6, 0.4, 0.05, 0.4, 0.02);
-            PaponNetwork.shake(level, at, 40, 0.3F, 8);
-            crowdReact(level, CrowdMood.GASP, 30);
-        }
-        if (t == beat("p4.met", 138)) sayPlain("p4_met", 60);
-        if (t % 24 == 12 && speechTicks <= 0) {
-            level.playSound(null, getX(), getY() + 1, getZ(), com.groid.papon.registry.ModSounds.PANT.get(), SoundSource.HOSTILE, 0.8F, 0.95F);
-        }
-        if (t >= beat("p4.ignis_end", BossState.P4_IGNIS.duration)) setBossState(BossState.P4_PROPHECY);
     }
 
     /** The band, listening to him, turned to where he stands. */
@@ -9362,90 +9360,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return fightCenter().add(0, Coliseum.rowHeight(3) + 2, -Math.round(fieldB() + 2 + 3.5));
         }
         return fightCenter().add(0, 12, -30);
-    }
-
-    /**
-     * P4_PROPHECY: a slow walk toward the middle, his hand over the scar: "Ten thousand years..."; in daylight still (the fog
-     * comes with the moon); he stops and looks up at his throne in his box: "You see that throne up there? I never sat on it to rule. I sat on
-     * it to keep it warm."; round to you: the stone the oldest potatoes carved, the warrior it promised.
-     */
-    private void tickP4Prophecy(ServerLevel level) {
-        int t = stateTicks;
-        int years = beat("p4.years", 10), look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
-        // (2026-10-06, the user: "the band is animated singing while papon monologues... they should be listening intently") the
-        // shock wears off as his story starts and they listen: still, leaning in, mouths shut, eyes on him, each in his own time
-        // (the hype is for after he has risen: tickP4HalfBaked on)
-        if (t == 20) for (MariachiEntity m : band(level)) m.listen(random.nextInt(50));
-        if (t > 20 && t % 25 == 0) bandWatch(level);
-        Vec3 c = onSand(p4Center());
-        if (t < look && horizontalDist(c) > 3) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(c.x, c.y, c.z, 0.26);
-        } else {
-            getNavigation().stop();
-            setDeltaMovement(0, getDeltaMovement().y, 0);
-        }
-        LivingEntity target = getTarget();
-        if (t >= look && t < carved - 10) turnToward(throneSpot(), 3F);
-        else if (t >= carved - 10 && target != null) turnToward(target.position(), 3F);
-        if (t == years) sayPlain("p4_years", 100);
-        if (t == beat("p4.throne", 133)) sayPlain("p4_throne", 100);
-        if (t == carved) sayPlain("p4_carved", 100);
-        if (t == beat("p4.warrior", 368)) sayPlain("p4_warrior", 170);
-        if (t % 30 == 15 && speechTicks <= 0) {
-            level.playSound(null, getX(), getY() + 1, getZ(), com.groid.papon.registry.ModSounds.PANT.get(), SoundSource.HOSTILE, 0.6F, 1.0F);
-        }
-        if (t >= beat("p4.prophecy_end", BossState.P4_PROPHECY.duration)) setBossState(BossState.P4_THRONE);
-    }
-
-    /**
-     * P4_THRONE: Moctezuma. Head bowed, remembering: the iron men across the sea, his old friend who saw a god in their captain
-     * and gave him everything; up at you, hard: "I will not make his mistake... you will have to take it from me." Then the
-     * moonrise (2026-10-05, the user's order, all in daylight until now): the moon is there in the sky, dark (p4.moon); while it
-     * is still unlit the mist rolls in off the stands across the sand toward him, as if it drew it, and the day drains out of
-     * the sky; the moon lights (p4.moonlit) and night takes the arena. In its light: "After all this time... the prophecy might
-     * finally be fulfilled."; the smile up at it: "la luna knows."
-     */
-    private void tickP4Throne(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        setDeltaMovement(0, getDeltaMovement().y, 0);
-        LivingEntity target = getTarget();
-        int mistake = beat("p4.mistake", 395), moon = beat("p4.moon", 573), lit = beat("p4.moonlit", moon + 120);
-        if (t < mistake - 10) {
-            if (target != null) turnToward(target.position().add(Vec3.directionFromRotation(0, yBodyRot + 70).scale(6)), 1.5F);
-        } else if (t < moon && target != null) turnToward(target.position(), 5F);
-        if (t == beat("p4.moctezuma", 18)) sayPlain("p4_moctezuma", 220);
-        if (t == beat("p4.gates", 249)) sayPlain("p4_gates", 120);
-        if (t == mistake) sayPlain("p4_mistake", 160);
-        if (t == mistake + 2) level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.6F);
-        if (t % 25 == 0) bandWatch(level);
-        if (t == moon) {
-            // the moon, there in the day sky and dark (client/MuertosSky draws it unlit until p4.moonlit)
-            entityData.set(DATA_MOON, 1);
-            entityData.set(DATA_SPOT, false);
-            level.playSound(null, getX(), getY() + 4, getZ(), SoundEvents.AMBIENT_BASALT_DELTAS_MOOD.value(), SoundSource.HOSTILE, 3.0F, 0.6F);
-            level.playSound(null, getX(), getY() + 20, getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.4F);
-        }
-        if (t >= moon && t <= lit + 20) {
-            // the mist rolls in under the dark moon, thickening over 5 s; the day drains away behind it, and the rest at the light
-            double k = Mth.clamp((t - moon) / 100.0, 0, 1);
-            entityData.set(DATA_FOG, (float) (k * k * (3 - 2 * k)));
-            double d = Mth.clamp((t - moon - 16) / (double) Math.max(1, lit - moon - 16), 0, 1);
-            entityData.set(DATA_NIGHT, t >= lit ? 0.92F : (float) (0.7 * d * d * (3 - 2 * d)));
-            if (t < moon + 110 && t % 2 == 0) mistIn(level);
-        }
-        if (t == lit) {
-            // the moon lights: night takes the arena
-            cine(level, ModSounds.CINE_MOON.get(), position().add(0, 12, 0), 0.8F);
-            level.playSound(null, getX(), getY() + 20, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 4.0F, 0.5F);
-            level.playSound(null, getX(), getY() + 20, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.5F);
-            PaponNetwork.shake(level, position(), 120, 0.25F, 20);
-        }
-        if (t >= moon) face(moonPos());
-        if (t == beat("p4.prophecy", 617)) sayPlain("p4_prophecy", 90);
-        if (t == beat("p4.lunaknows", 712)) sayPlain("p4_lunaknows", 60);
-        if (t >= beat("p4.throne_end", BossState.P4_THRONE.duration)) setBossState(BossState.P4_BRETHREN);
     }
 
     /**

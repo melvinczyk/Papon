@@ -12,13 +12,13 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
 import com.groid.papon.boss.GodScene;
+import com.groid.papon.boss.TaleScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
 import com.groid.papon.client.BossModel;
 import com.groid.papon.client.BossRenderer;
 import com.groid.papon.client.Cinematic;
 import com.groid.papon.client.ColiseumCrowdRenderer;
-import com.groid.papon.client.Visions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -280,7 +280,8 @@ final class FightDraw {
         who.put("singer", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         GodScene.Car c = GodScene.car(k.state(), k.t());
         if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
-        else if (scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
+        if (TaleScene.on(k.state())) memories(who, k);
+        else if (c == null && scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
         return new SceneCritic.At(s.eye, s.aim, s.fov, s.roll, panel, who, signature(a));
     }
 
@@ -294,6 +295,46 @@ final class FightDraw {
         JsonArray a = new JsonArray();
         for (float v : f) a.add(Math.round(v * 1e4) / 1e4);
         return a;
+    }
+
+    /** Who a shot of scene 5 may be about besides him: what stands in the smoke, the band, his throne, the moon. */
+    private static void memories(Map<String, SceneCritic.Who> who, Story.Tick k) {
+        Vec3 stone = TaleScene.along(TaleScene.STELA[0], TaleScene.STELA[1]), throne = Cast.boss.throne, city = TaleScene.along(TaleScene.CITY[0], TaleScene.CITY[1]), head = TaleScene.LANDS;
+        who.put("stone", new SceneCritic.Who(stone.add(0, 3.2, 0), stone, 5.6, TaleScene.FRONT));
+        who.put("throne", new SceneCritic.Who(throne.add(0, 1, 0), throne.add(0, -1, 0), 3.2, 0));
+        who.put("city", new SceneCritic.Who(city.add(0, 2.6, 0), city, 5, TaleScene.FRONT));
+        who.put("head", new SceneCritic.Who(head.add(0, 0.8, 0), head, 1.6, 0));
+        Vec3 moon = new Vec3(0, Math.sin(com.groid.papon.boss.PaponBossEntity.MOON_ELEV) * com.groid.papon.boss.PaponBossEntity.MOON_DIST, -Math.cos(com.groid.papon.boss.PaponBossEntity.MOON_ELEV) * com.groid.papon.boss.PaponBossEntity.MOON_DIST);
+        who.put("moon", new SceneCritic.Who(moon, moon.add(0, -20, 0), 40, 0));
+    }
+
+    /** Scene 5's own: client/TaleFx. */
+    private void tale(JsonObject o, Story.Tick k) {
+        o.addProperty("seen", false);
+        o.addProperty("scale", size(k));
+        com.groid.papon.client.TaleFx.Frame f = com.groid.papon.client.TaleFx.at(k.state(), k.t());
+        JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
+        List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
+        if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
+        for (var p : all) {
+            JsonArray q = new JsonArray();
+            q.add(p.mesh());
+            q.add(p.alpha());
+            for (float v : p.at().get(new float[16])) q.add(v);
+            things.add(q);
+        }
+        for (float[] q : f.quads()) quads.add(list(q));
+        for (float[] q : f.glows()) glows.add(list(q));
+        o.add("things", things);
+        for (var side : List.of(f.back(), f.front())) {
+            JsonArray banks = new JsonArray();
+            for (var b : side) banks.add(list(new float[]{b.x(), b.y(), b.z(), b.yaw(), b.wide(), b.high(), b.slide(), b.alpha(), b.up()}));
+            o.add(side == f.back() ? "bank_back" : "bank_front", banks);
+        }
+        JsonObject fx = new JsonObject();
+        fx.add("quads", quads);
+        fx.add("glows", glows);
+        o.add("fx", fx);
     }
 
     /** Scene 4's own: his size, how far the gold has got, the car, client/GodFx. */
@@ -461,16 +502,12 @@ final class FightDraw {
 
     private static float night(Story.Tick k) {
         if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
-        if (k.state() == P4_BRETHREN) return 0.92F;
-        if (k.state() != P4_THRONE) return 0;
-        int moon = beat("p4.moon", 400), lit = beat("p4.moonlit", 560);
-        double d = Mth.clamp((k.t() - moon - 16) / (double) Math.max(1, lit - moon - 16), 0, 1);
-        return k.t() < moon ? 0 : k.t() >= lit ? 0.92F : (float) (0.7 * d * d * (3 - 2 * d));
+        if (TaleScene.on(k.state())) return TaleScene.night(k.state(), k.t());
+        return k.state().phaseFour() ? 0.92F : 0;
     }
 
     private static float fog(Story.Tick k) {
-        double d = k.state() == P4_THRONE ? Mth.clamp((k.t() - beat("p4.moon", 400)) / 100.0, 0, 1) : k.state() == P4_BRETHREN ? 1 : 0;
-        return (float) (d * d * (3 - 2 * d));
+        return TaleScene.on(k.state()) ? TaleScene.fog(k.state(), k.t()) : k.state() == P4_BRETHREN ? 1 : 0;
     }
 
     // ------------------------------------------------------------------ writing it down
@@ -744,13 +781,7 @@ final class FightDraw {
         }
         if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
         if (GodScene.on(k.state())) god(o, k);
-        Visions.Picture p = Visions.picture(Cast.boss, k.t());
-        if (p != null) {
-            JsonArray q = new JsonArray();
-            q.add(p.name());
-            for (double d : new double[]{p.foot().x, p.foot().y, p.foot().z, p.side().x, p.side().z, p.width(), p.height(), p.up()}) q.add(d);
-            o.add("vision", q);
-        }
+        if (TaleScene.on(k.state())) tale(o, k);
         return o;
     }
 

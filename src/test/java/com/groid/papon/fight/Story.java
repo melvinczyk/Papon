@@ -4,6 +4,7 @@ import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.GodScene;
+import com.groid.papon.boss.TaleScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.Song;
 import com.groid.papon.boss.VoiceLines;
@@ -34,7 +35,8 @@ final class Story {
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
         // the guitar in his fist, his song, his wings, his car, GO (boss/GodScene)
         SCENES.put("god", List.of(P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO));
-        SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
+        // the scar, Ignis, the throne, the warrior, the coupon, Moctezuma, the moon (boss/TaleScene)
+        SCENES.put("tale", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE));
     }
 
     final List<Tick> ticks = new ArrayList<>();
@@ -46,10 +48,9 @@ final class Story {
     static int beat(String k, int or) { return VoiceLines.beat(k, or); }
 
     Story(String name) {
-        boolean p4 = name.equals("guardian");
-        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : AuraScene.YOU;
-        at = p4 ? new Vec3(1, 0, 6.5) : new Vec3(3.5, 0, -12);
-        yaw = p4 ? toward(you) : toward(new Vec3(0, 0, -16));
+        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : AuraScene.YOU;
+        at = new Vec3(3.5, 0, -12);
+        yaw = toward(new Vec3(0, 0, -16));
         if (name.equals("truck")) {
             // the truck's set: the window at 0 0 0, the line out along +z
             at = new Vec3(0, 1, -2.6);
@@ -121,9 +122,8 @@ final class Story {
 
     private void play(BossState s) {
         Vec3 throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
-        Vec3 from = at, away = at.subtract(you).multiply(1, 0, 1).normalize(), land = at.add(away.scale(9)), skid = land.add(away.scale(2.4));
         Vec3 moon = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
-        Vec3 head = null, f = Vec3.directionFromRotation(0, yaw), hand = null, lands = null;
+        Vec3 head = null, f;
         int n = length(s), form = s.intro() || s == ROAR ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
         for (int t = 0; t < n; t++) {
             switch (s) {
@@ -172,48 +172,18 @@ final class Story {
                     };
                     if (l != null && t == beat(l[0], -1)) say(t, l[1], "him");
                 }
-                case P4_FALL -> {
-                    int down = beat("p4.land", 14);
-                    double k = Math.min(1, t / (double) down), q = Mth.clamp((t - down) / 10.0, 0, 1);
-                    at = t <= down ? from.lerp(land, 1 - (1 - k) * (1 - k)).add(0, Math.sin(k * Math.PI) * 3.2, 0) : land.lerp(skid, 1 - (1 - q) * (1 - q));
-                    if (t == beat("p4.scar", 76)) say(t, "p4_scar", "him");
-                }
-                case P4_RISEUP -> {
-                    if (t > 20) turn(you, 4);
-                    if (t == beat("p4.howgot", 52)) say(t, "p4_howgot", "him");
-                }
-                case P4_IGNIS -> {
-                    turn(you, 3);
+                case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> {
+                    at = TaleScene.stand(s, t);                       // (taleScene)
+                    yaw = TaleScene.yaw(s, t);
+                    String[][] lines = {{"scar", "p4_scar"}, {"howgot", "p4_howgot"}, {"ignis", "p4_ignis"}, {"askme", "tale_askme"}, {"years", "p4_years"}, {"throne", "p4_throne"}, {"carved", "p4_carved"}, {"warrior", "p4_warrior"},
+                            {"coupon", "tale_coupon"}, {"moctezuma", "p4_moctezuma"}, {"gates", "p4_gates"}, {"mistake", "p4_mistake"}, {"prophecy", "p4_prophecy"}, {"lunaknows", "p4_lunaknows"}};
+                    int[] of = switch (s) { case P4_FALL -> new int[]{0, 1}; case P4_RISEUP -> new int[]{1, 2}; case P4_IGNIS -> new int[]{2, 4}; case P4_PROPHECY -> new int[]{4, 9}; default -> new int[]{9, 14}; };
+                    for (int i = of[0]; i < of[1]; i++) if (t == TaleScene.at(lines[i][0])) say(t, lines[i][1], "him");
                     int thrown = beat("p4.throw", 109), thud = beat("p4.thud", 122);
-                    if (t == beat("p4.ignis", 34)) say(t, "p4_ignis", "him");
-                    if (t == thrown) {
+                    if (s == P4_IGNIS && t >= thrown) {
                         f = Vec3.directionFromRotation(0, yaw);
-                        hand = at.add(0, 3.24 * 0.7, 0).add(f.scale(1.82 * 0.6));
-                        lands = at.add(f.scale(4.5)).add(new Vec3(-f.z, 0, f.x).scale(1.2));
+                        head = at.add(0, 3.24 * 0.7, 0).add(f.scale(1.82 * 0.6)).lerp(TaleScene.LANDS, Mth.clamp((t - thrown) / (double) (thud - thrown), 0, 1));
                     }
-                    if (hand != null) head = hand.lerp(lands, Mth.clamp((t - thrown) / (double) (thud - thrown), 0, 1));
-                    if (t == beat("p4.met", 138)) say(t, "p4_met", "him");
-                }
-                case P4_PROPHECY -> {
-                    int look = beat("p4.throne_look", 119), carved = beat("p4.carved", 262);
-                    walk(Vec3.ZERO, 0.26, t < look ? 3 : 1e9);
-                    if (t >= look && t < carved - 10) turn(throne, 3);
-                    else if (t >= carved - 10) turn(you, 3);
-                    if (t == beat("p4.years", 10)) say(t, "p4_years", "him");
-                    if (t == beat("p4.throne", 133)) say(t, "p4_throne", "him");
-                    if (t == carved) say(t, "p4_carved", "him");
-                    if (t == beat("p4.warrior", 368)) say(t, "p4_warrior", "him");
-                }
-                case P4_THRONE -> {
-                    int mistake = beat("p4.mistake", 395), up = beat("p4.moon", 573);
-                    if (t < mistake - 10) turn(you.add(Vec3.directionFromRotation(0, yaw + 70).scale(6)), 1.5F);
-                    else if (t < up) turn(you, 5);
-                    else turn(moon, 360);
-                    if (t == beat("p4.moctezuma", 18)) say(t, "p4_moctezuma", "him");
-                    if (t == beat("p4.gates", 249)) say(t, "p4_gates", "him");
-                    if (t == mistake) say(t, "p4_mistake", "him");
-                    if (t == beat("p4.prophecy", 617)) say(t, "p4_prophecy", "him");
-                    if (t == beat("p4.lunaknows", 712)) say(t, "p4_lunaknows", "him");
                 }
                 case P4_BRETHREN -> {
                     if (t < beat("p4.grant", 114)) turn(you.normalize().scale(60), 3);

@@ -137,6 +137,9 @@ public final class BossFace {
         MOODS.put("charm", new Look(0.4F, 0.35F, 0.3F, 1.5F, 0.1F, 1.3F, 0, 1, 1.05F, -4, 0).eyes(0.85F, 0, 0));
         MOODS.put("adored", new Look(0.75F, 0.75F, 1.2F, 1.2F, 0.5F, 0.5F, 0, 1.1F, 1.08F, 0, 0).eyes(0.8F, 0, 0));
         MOODS.put("you", new Look(0.3F, 0.3F, 0.8F, 1.3F, -0.8F, 0.4F, 18, 1, 1.05F, 0, 0).eyes(0.8F, 0, 0));
+        // scene 5 (2026-12-24): getting up off the sand with his teeth together; a light on his face he has waited ten thousand years for
+        MOODS.put("strain", new Look(0.6F, 0.5F, -0.3F, -0.3F, -0.4F, -0.4F, 10, 1.1F, 1.08F, 0, 0).eyes(0.7F, 0, 0));
+        MOODS.put("wonder", new Look(0.12F, 0.12F, 0.5F, 0.5F, 0.9F, 0.9F, -10, 1, 0.98F, 0, 0).eyes(1.25F, 0, 0));
         MOODS.put("tipsy", new Look(0.5F, 0.1F, -0.6F, 0.1F, -0.2F, 1.0F, 16, 1.3F, 1.2F, 0, 0).eyes(1.2F, 0, 0));
         MOODS.put("outraged", new Look(0, 0, -1.0F, -1.0F, -0.2F, -0.2F, 24, 1.3F, 1.35F, 0, 0).eyes(1.7F, 0, 0));      // "Do you even know who I AM?!": nothing in it smiles
         MOODS.put("manager", new Look(0, 0, 0.2F, 0.2F, 0.3F, 0.3F, 20, 1.35F, 1.35F, 0, 0).eyes(1.6F, 0, 0));
@@ -344,7 +347,7 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
-        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()));
+        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()));
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
@@ -387,7 +390,8 @@ public final class BossFace {
         if (boss.inColiseum()) {
             if (boss.getBossState() == BossState.P2_APOLOGY) return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
             if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 22 ? "aura" : "evil";
-            if (GOD.containsKey(boss.getBossState())) { God g = GOD.get(boss.getBossState()); return look(g.miens, g.clock, null, t); }
+            God g = scene(boss.getBossState());
+            if (g != null) return look(g.miens, g.clock, null, t);
             if (boss.getBossState() == BossState.P2_HYPE) return t < 30 ? "aura" : t < 42 ? "adored" : t < 58 ? "tut" : t < 72 ? "aura" : t < 118 ? "proud" : t < 146 ? "you" : "furious";
         }
         if (boss.getBossState() != BossState.TRUCK) return null;
@@ -425,6 +429,21 @@ public final class BossFace {
             BossState.P3_SHOWCAR, new God("showcar.", new Mien("stop", -200, "serene"), new Mien("stop", -4, "peek", -0.8F, 0), new Mien("line", 0, "smug"), new Mien("glow", 0, "proud"), new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
             BossState.P3_GO, new God("go.", new Mien("line", -10, "aura"), new Mien("line", 0, "blank"), new Mien("turn", 9, "tut"), new Mien("go", -2, "furious")));
 
+    /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; an eye on what stands in the smoke at his right hand; cold and level for "I will not make his
+     *  mistake"; and up. */
+    private static final Map<BossState, God> TALE = Map.of(
+            BossState.P4_FALL, new God("p4.", new Mien("land", -20, "pained"), new Mien("elbow", 0, "pained", 0, 0.2F), new Mien("look", 2, "blank", 0, -0.6F), new Mien("scar", 2, "tut", 0, -0.5F), new Mien("scar", 24, "aura")),
+            BossState.P4_RISEUP, new God("p4.", new Mien("knee", -30, "strain", 0, -0.4F), new Mien("cough", -4, "pained", 0, -0.5F), new Mien("cough", 22, "blank", 0, -0.4F), new Mien("howgot", -8, "aura"), new Mien("howgot", 8, "you")),
+            BossState.P4_IGNIS, new God("p4.", new Mien("head_out", -30, "aura", -0.5F, 0), new Mien("head_out", 8, "smug", -0.8F, 0.1F), new Mien("ignis", 22, "aura", -0.7F, 0.1F), new Mien("burn", 6, "aura"), new Mien("swing", -4, "serene"), new Mien("swing", 13, "tut"),
+                    new Mien("throw", -8, "blank", -0.6F, -0.3F), new Mien("throw", 6, "aura", 0, -0.5F), new Mien("askme", -8, "aura"), new Mien("askme", 4, "charm"), new Mien("askme", 40, "smug")),
+            BossState.P4_PROPHECY, new God("p4.", new Mien("go1", -12, "serene"), new Mien("go1", 14, "cold", 0, 0.1F), new Mien("throne_look", -2, "aura", 0, 0.6F), new Mien("throne", 60, "warm", 0, 0.5F), new Mien("carved", -10, "aura", -0.7F, 0), new Mien("warrior", -6, "aura"),
+                    new Mien("warrior", 40, "cold", -0.8F, 0.1F), new Mien("warrior", 96, "aura", -0.7F, 0.2F), new Mien("warrior", 124, "you"), new Mien("coupon_out", -4, "aura", -0.5F, -0.4F), new Mien("coupon_out", 14, "warm", -0.7F, 0.1F), new Mien("coupon", 40, "tut", -0.2F, 0),
+                    new Mien("coupon", 60, "you"), new Mien("coupon", 96, "charm"), new Mien("coupon_away", 0, "aura")),
+            BossState.P4_THRONE, new God("p4.", new Mien("go4", -12, "aura", -0.4F, 0), new Mien("moctezuma", 30, "cold", -0.7F, 0), new Mien("moctezuma", 130, "sad", -0.8F, 0.3F), new Mien("gates", -10, "aura", -0.4F, 0), new Mien("gates", 30, "sad", 0, 0.2F), new Mien("took", 0, "cold"),
+                    new Mien("mistake", -14, "cold"), new Mien("mistake", 122, "you"), new Mien("moon", 0, "blank", 0, 0.6F), new Mien("moonlit", 2, "wonder", 0, 0.6F), new Mien("prophecy", 26, "warm", 0, 0.6F), new Mien("lunaknows", -4, "charm", 0, 0.6F), new Mien("lunaknows", 40, "serene")));
+
+    private static God scene(BossState s) { return GOD.containsKey(s) ? GOD.get(s) : TALE.get(s); }
+
     /** The look on the clock {@code t}, or {@code later} once this list's last is past and there is one. */
     private static String look(Mien[] of, String clock, String later, int t) {
         if (later != null) return later;
@@ -444,7 +463,7 @@ public final class BossFace {
         float[] us = {tx, ty * 0.6F};
         if (boss.getBossState() == BossState.P2_RESUME) return us;
         if (boss.getBossState() == BossState.P2_HYPE) return t < 40 ? new float[]{-0.6F, 0.4F} : t < 58 ? us : t < 74 ? new float[]{0.6F, 0.4F} : t < 116 ? new float[]{0, 0.5F} : us;
-        God g = GOD.get(boss.getBossState());
+        God g = scene(boss.getBossState());
         Mien m = g != null ? mien(g.miens, g.clock, t) : mien(FARM, "aura.", t);
         if (m == null && g == null) m = mien(SORRY, "apology.", t);
         return m == null || Float.isNaN(m.side) ? us : new float[]{m.side, m.up};

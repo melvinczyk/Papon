@@ -3726,9 +3726,10 @@ def walk_legs(a, t0, t1, cycle=1.4, swing=20):
         a.rot(leg, keys)
 
 
-SCAR_L = [-58, 46, -6]          # his left hand flat over the scar (low on his front)
+SCAR_L = [-45, 44, -6]          # his left hand flat over the scar (low on his front)
 CHIN_R = [-112, -42, 0]         # right hand to his chin
 HEART_R = [-82, -52, 6]         # right hand on his heart
+SCAR_R = [-50, -44, 6]          # ...low, over the scar: his heart, and his mouth left clear (scene 5)
 PALM_UP_R = [-78, -8, 34]       # right hand out, palm up, toward someone
 POINT_UP_R = [-158, 0, 18]      # pointing at the sky
 
@@ -3750,21 +3751,22 @@ def b_p4_fall():
     a.rot('torso', [(0, [0, 0, 0]), (0.05, [34, 0, 0], 'easeOutExpo'), (round(land - 0.1, 2), [22, 0, 0]), (land, [-8, 0, 0], 'easeOutQuad'),
                     (elbow, [0, 0, 0]), (up, [10, 0, 0]), (look, [30, 0, 0], 'easeInOutSine'), (round(line - 0.1, 2), [28, 0, 0]),
                     (round(line + 0.3, 2), [22, 0, -4], 'easeInOutSine'), (end, [26, 0, -2])], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 20]), (0.05, [-80, 20, 30], 'easeOutExpo'), (round(land - 0.1, 2), [-120, 10, 50]),
-                    (round(land + 0.1, 2), [-150, 0, 80], 'easeOutQuad'), (elbow, [-150, 0, 78]), (up, [36, 0, 34], 'easeInOutSine'),
+    a.rot('arm_r', [(0, [-20, 0, 20]), (0.05, [-80, 20, 30], 'easeOutExpo'), (round(land - 0.1, 2), [-40, 0, 80]),
+                    (round(land + 0.1, 2), [-8, 0, 106], 'easeOutQuad'), (elbow, [-8, 0, 102]), (up, [36, 0, 34], 'easeInOutSine'),
                     (end, [38, 0, 34])], 'lin')
     stretch(a, 'arm_r', [(0, 1), (elbow, 1), (up, 1.45), (end, 1.45)])
-    a.rot('arm_l', [(0, [-20, 0, -20]), (0.05, [-80, -20, -30], 'easeOutExpo'), (round(land - 0.1, 2), [-120, -10, -50]),
-                    (round(land + 0.1, 2), [-150, 0, -80], 'easeOutQuad'), (look, [-150, 0, -76]), (round(look + 0.6, 2), SCAR_L, 'easeInOutSine'),
+    a.rot('arm_l', [(0, [-20, 0, -20]), (0.05, [-80, -20, -30], 'easeOutExpo'), (round(land - 0.1, 2), [-40, 0, -80]),
+                    (round(land + 0.1, 2), [-8, 0, -106], 'easeOutQuad'), (look, [-8, 0, -100]), (round(look + 0.6, 2), SCAR_L, 'easeInOutSine'),
                     (end, [SCAR_L[0] - 2, SCAR_L[1], SCAR_L[2]])], 'lin')
     stretch(a, 'arm_l', [(0, 1), (look, 1), (round(look + 0.6, 2), 1.3), (end, 1.3)])
+    a.pos('arm_l', [(0, [0, 0, 0]), (look, [0, 0, 0]), (round(look + 0.6, 2), [0, 0, -4], IO), (end, [0, 0, -4])], 'lin')
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 0]), (0.05, [-40, 0, 6 * sgn], 'easeOutExpo'), (round(land - 0.1, 2), [-50, 0, 10 * sgn]),
                     (round(land + 0.1, 2), [-20, 0, 18 * sgn]), (elbow, [-22, 0, 18 * sgn]), (up, [-40 if sgn > 0 else -10, 0, 14 * sgn]),
                     (end, [-40 if sgn > 0 else -10, 0, 14 * sgn])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (0.05, [1.1, 0.88, 1.1], 'easeOutExpo'), (round(land - 0.05, 2), [1, 1, 1]), (land, [1.24, 0.78, 1.24]),
                      (round(land + 0.15, 2), [0.96, 1.04, 0.96], 'easeOutQuad')] + pants(round(land + 0.3, 2), end, 1.3), 'lin')
-    pained(a, land, end)
+    still_brows(a)
     a.sound(0.0, 'punch').sound(0.05, 'whoosh').sound(land, 'slam').sound(round(land + 0.05, 2), 'grunt').sound(up, 'grunt')
     return a
 
@@ -3786,58 +3788,57 @@ def b_p4_riseup():
     a.rot('torso', [(0, [26, 0, -2]), (knee, [34, 0, 0], 'easeInOutSine'), (round(cough - 0.1, 2), [30, 0, 0]), (cough, [52, 0, 0], 'easeOutExpo'),
                     (round(cough + 0.2, 2), [36, 0, 0]), (c2, [50, 0, 0], 'easeOutExpo'), (round(c2 + 0.3, 2), [34, 0, 0]),
                     (stand, [24, 0, 0]), (line, [18, 0, 0]), (round(line + 0.6, 2), [6, 0, 0], 'easeInOutSine'), (end, [8, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [38, 0, 34]), (knee, [-40, -10, 10], 'easeInOutSine'), (stand, [-40, -10, 10]), (round(stand + 0.4, 2), [-14, 0, 20]),
+    a.rot('arm_r', [(0, [38, 0, 34]), (round(knee * 0.5, 2), [6, 0, 62], 'easeInOutSine'), (knee, [-40, -10, 10], 'easeInOutSine'), (stand, [-40, -10, 10]), (round(stand + 0.4, 2), [-14, 0, 20]),
                     (round(line + 0.8, 2), [-14, 0, 20]), (round(line + 1.3, 2), PALM_UP_R, 'easeInOutSine'), (end, PALM_UP_R)], 'lin')
-    stretch(a, 'arm_r', [(0, 1.45), (knee, 1.35), (stand, 1.35), (round(stand + 0.4, 2), 1), (round(line + 1.3, 2), 1.3), (end, 1.3)])
+    stretch(a, 'arm_r', [(0, 1.45), (round(knee * 0.5, 2), 1.0), (knee, 1.05), (stand, 1.05), (round(stand + 0.4, 2), 1), (round(line + 1.3, 2), 1.3), (end, 1.3)])
     a.rot('arm_l', [(0, SCAR_L), (round(cough - 0.15, 2), SCAR_L), (cough, [-92, 25, 0], 'easeOutExpo'), (round(c2 + 0.35, 2), [-92, 25, 0]),
                     (round(c2 + 0.8, 2), SCAR_L, 'easeInOutSine'), (end, SCAR_L)], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (round(cough - 0.15, 2), 1.3), (cough, 1.6), (round(c2 + 0.35, 2), 1.6), (round(c2 + 0.8, 2), 1.3), (end, 1.3)])
+    stretch(a, 'arm_l', [(0, 1.3), (round(knee * 0.6, 2), 1.0), (round(cough - 0.15, 2), 1.0), (cough, 1.5), (round(c2 + 0.35, 2), 1.6), (round(c2 + 0.8, 2), 1.3), (end, 1.3)])
+    a.pos('arm_l', [(0, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [-40 if sgn > 0 else -10, 0, 14 * sgn]), (knee, [-80 if sgn > 0 else 70, 0, 6 * sgn], 'easeInOutSine'),
                     (round(stand - 0.5, 2), [-80 if sgn > 0 else 70, 0, 6 * sgn]), (stand, [-6, 0, 8 * sgn], 'easeInOutSine'), (end, [-4, 0, 8 * sgn])], 'lin')
     a.scale('body', pants(0, end, 1.1), 'lin')
-    pained(a, 0, round(line + 0.4, 2))
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        # one brow up: the lopsided, knowing look
-        a.pos(brow, [(round(line + 0.8, 2), [0, 0.9 if sgn > 0 else 0.1, 0])], 'lin')
-        a.rot(brow, [(round(line + 0.8, 2), [0, 0, -16 * sgn if sgn > 0 else 6 * sgn])], 'lin')
+    still_brows(a)
     a.sound(knee, 'grunt').sound(cough, 'grunt').sound(c2, 'grunt')
     return a
 
 
+def breathing(a, end, deep=.012, every=2.6):
+    """In and out, all the way through: a man standing still, not a statue."""
+    n = max(1, round(end / every))
+    a.scale('body', [(0, [1, 1, 1])] + [(round(end * (i + k) / n, 2), [1 + deep * .6 * h, 1 + deep * h, 1 + deep * h], IO) for i in range(n) for k, h in ((.42, 1), (1, 0))], 'lin')
+
+
 def b_p4_ignis():
-    """BossState.P4_IGNIS. His right hand goes behind his back (0.2-0.9) and comes round with something (p4.head_out): Ignis's
-    head, held up by its crown at shoulder height, turned to show you, through the line (p4.ignis); thrown down at his feet
-    (p4.throw: a wind-up and the fling); he dusts his hand off, then a hand opened toward you, head cocked, one brow up: "I
-    assume you two have met before, no?" (p4.met)."""
-    out, line, thr, met, end = (beat('p4.head_out', 20), beat('p4.ignis', 34), beat('p4.throw', 109), beat('p4.met', 138), beat('p4.ignis_end', 200))
+    """BossState.P4_IGNIS (boss/TaleScene). His right hand goes behind his back and comes round with something (p4.head_out): Ignis's head, held up in front of him beside
+    his face, and he looks at it while he remembers. The scar burns, somebody stands up behind him and brings a sword down on him (p4.swing), and he goes on talking: he
+    has not turned round. The head thrown down at his feet (p4.throw); his hands dusted; he leans in, a hand to his heart: "Did he say anything about me?" (p4.askme),
+    and he waits for the answer, smiling."""
+    out, line, swing, thr, ask, end = (beat('p4.head_out', 26), beat('p4.ignis', 50), beat('p4.swing', 134), beat('p4.throw', 173), beat('p4.askme', 212), beat('p4.ignis_end', 300))
     a = B('p4_ignis', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
-    # (2026-10-06) held up in front of him, beside his face, toward you: the fist forward and up at the side of his face, the
-    # head drawn just in front of it (client/BossRenderer.ignisHeadPos); raised out to his side (8, 0, 150) it was behind him
-    show = [-133, 0, -10]
-    turn = [(round(line + 0.5 + 0.9 * i, 2), [show[0] + (10 if i % 2 else -6), show[1], show[2] + (6 if i % 2 else -4)]) for i in range(int((thr - line - 1.2) / 0.9))]
-    wind = round(thr - 0.3, 2)
+    # (2026-10-06) held up in front of him, beside his face, toward you: the fist forward and up at the side of his face, the head drawn just in front of it
+    show = [-40, 0, 112]
+    turn = [(round(line + 0.5 + 1.3 * i, 2), [show[0] + (6 if i % 2 else -4), 0, show[2] + (4 if i % 2 else -3)], 'easeInOutSine') for i in range(int((thr - line - 1.4) / 1.3))]
+    wind = round(thr - 0.35, 2)
     a.rot('arm_r', [(0, PALM_UP_R), (0.25, [10, -10, 30], 'easeInOutSine'), (0.6, [62, 20, 24], 'easeInOutSine'), (round(out - 0.05, 2), [60, 24, 20]),
-                    (round(out + 0.45, 2), show, 'easeOutBack')] + turn + [(wind, [-150, 0, 34], 'easeInOutSine'),
-                    (thr, [-36, -10, 16], 'easeOutExpo'), (round(thr + 0.5, 2), [-20, 0, 16]), (round(met - 0.1, 2), [-20, 0, 16]),
-                    (round(met + 0.4, 2), PALM_UP_R, 'easeInOutSine'), (end, PALM_UP_R)], 'lin')
-    stretch(a, 'arm_r', [(0, 1.3), (0.6, 1.2), (round(out + 0.45, 2), 2.3), (round(wind - 0.2, 2), 2.3), (wind, 1.6), (thr, 1.4), (round(thr + 0.5, 2), 1),
-                         (round(met + 0.4, 2), 1.35), (end, 1.35)])
-    a.rot('arm_l', [(0, SCAR_L), (round(thr + 0.6, 2), SCAR_L), (round(thr + 0.9, 2), [-70, 30, -14]), (round(thr + 1.1, 2), [-74, 40, -10]),
-                    (round(met + 0.4, 2), [-14, 0, -28], 'easeInOutSine'), (end, [-14, 0, -28])], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (round(thr + 0.6, 2), 1.3), (round(met + 0.4, 2), 1), (end, 1)])
-    a.rot('torso', [(0, [8, 0, 0]), (0.6, [14, -16, 0], 'easeInOutSine'), (round(out + 0.45, 2), [-2, 10, 0], 'easeOutBack'), (round(line + 0.8, 2), [-4, 8, 0]),
-                    (wind, [-12, 14, 0]), (thr, [22, -10, 0], 'easeOutExpo'), (round(thr + 0.5, 2), [10, 0, 0]), (met, [6, 0, 0]),
-                    (round(met + 0.5, 2), [-4, 0, 6], 'easeInOutSine'), (end, [-4, 0, 6])], 'lin')
-    a.scale('body', pants(0, round(line + 2, 2), 0.6) + [(end, [1, 1, 1])], 'lin')
-    pained(a, 0, round(out, 2))
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(round(out + 0.4, 2), [0, 0, 0]), (round(met + 0.3, 2), [0, 0.9 if sgn > 0 else -0.3, 0])], 'lin')
-        a.rot(brow, [(round(out + 0.4, 2), [0, 0, 0]), (round(met + 0.3, 2), [0, 0, -16 * sgn if sgn > 0 else 10 * sgn])], 'lin')
-    a.sound(0.3, 'whoosh').sound(out, 'grunt').sound(thr, 'whoosh')
+                    (round(out + 0.55, 2), show, 'easeOutBack')] + turn + [(wind, [-30, 0, 142], 'easeInOutSine'),
+                    (thr, [-36, -10, 16], 'easeOutExpo'), (round(thr + 0.5, 2), [-20, 0, 16]), (round(ask - 0.4, 2), [-20, 0, 16]),
+                    (round(ask + 0.4, 2), SCAR_R, 'easeInOutSine'), (end, [SCAR_R[0] - 2, SCAR_R[1], SCAR_R[2]], 'easeInOutSine')], 'lin')
+    stretch(a, 'arm_r', [(0, 1.3), (0.6, 1.2), (round(out + 0.55, 2), 1.6), (round(wind - 0.2, 2), 1.6), (wind, 1.6), (thr, 1.1), (round(thr + 0.5, 2), 1),
+                         (round(ask + 0.4, 2), 1.3), (end, 1.3)])
+    a.rot('arm_l', [(0, SCAR_L), (round(line + 1.6, 2), SCAR_L), (round(line + 2.0, 2), [-10, 0, -20], 'easeInOutSine'), (end, [-10, 0, -20])], 'lin')
+    stretch(a, 'arm_l', [(0, 1.3), (round(line + 1.6, 2), 1.3), (round(line + 2.0, 2), 1), (end, 1)])
+    a.pos('arm_l', [(0, [0, 0, -4]), (round(line + 1.6, 2), [0, 0, -4]), (round(line + 2.0, 2), [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.pos('arm_r', [(0, [0, 0, 0]), (round(ask - 0.4, 2), [0, 0, 0]), (round(ask + 0.4, 2), [0, 0, -4], IO), (end, [0, 0, -4])], 'lin')
+    a.rot('torso', [(0, [8, 0, 0]), (0.6, [14, -16, 0], 'easeInOutSine'), (round(out + 0.55, 2), [-2, 8, 0], 'easeOutBack'), (round(line + 1.2, 2), [-5, 6, 2], 'easeInOutSine'),
+                    (round(swing - 0.2, 2), [-5, 6, 2]), (round(swing + 0.6, 2), [-3, 4, 0], 'easeInOutSine'), (wind, [-12, 12, 0], 'easeInOutSine'), (thr, [18, -8, 0], 'easeOutExpo'), (round(thr + 0.6, 2), [2, 0, 0], 'easeInOutSine'),
+                    (round(ask - 0.2, 2), [0, 0, 0]), (round(ask + 0.6, 2), [9, -4, 7], 'easeInOutSine'), (round(ask + 2.3, 2), [8, -4, 7]), (round(ask + 3.0, 2), [-3, 0, 4], 'easeInOutSine'), (end, [-4, 0, 4])], 'lin')
+    a.scale('body', pants(0, round(line, 2), 0.6) + [(end, [1, 1, 1])], 'lin')
+    still_brows(a)
+    a.sound(0.3, 'whoosh').sound(thr, 'grunt')
     return a
-
 
 
 def b_p4_brethren():
@@ -3851,8 +3852,8 @@ def b_p4_brethren():
     chest = round(line + 3.2, 2)
     up_r, up_l = [-168, 0, 34], [-168, 0, -34]
     shake = [(round(turn + 0.1 * i, 2), [up_r[0] + (3 if i % 2 else -3), 0, up_r[2]]) for i in range(1, int((end - turn) / 0.1))]
-    a.rot('arm_r', [(0, [-20, 0, 16]), (0.7, wide_r, 'easeOutBack'), (round(chest - 0.3, 2), [-104, 0, 82]), (chest, HEART_R, 'easeOutBack'),
-                    (round(chest + 1.0, 2), HEART_R), (round(grant - 0.1, 2), wide_r, 'easeInOutSine'), (turn, up_r, 'easeInOutSine')] + shake
+    a.rot('arm_r', [(0, [-20, 0, 16]), (0.7, wide_r, 'easeOutBack'), (round(chest - 0.3, 2), [-104, 0, 82]), (chest, SCAR_R, 'easeOutBack'),
+                    (round(chest + 1.0, 2), SCAR_R), (round(grant - 0.1, 2), wide_r, 'easeInOutSine'), (turn, up_r, 'easeInOutSine')] + shake
           + [(end, up_r)], 'lin')
     stretch(a, 'arm_r', [(0, 1), (0.7, 1.5), (chest, 1.2), (round(grant - 0.1, 2), 1.5), (turn, 1.8), (end, 1.8)])
     a.rot('arm_l', [(0, [-10, 0, -22]), (0.7, wide_l, 'easeOutBack'), (round(grant - 0.1, 2), [-104, 0, -82]), (turn, up_l, 'easeInOutSine'),
@@ -3893,7 +3894,7 @@ def b_p4_halfbaked():
     a.rot('arm_r', [(0, [-40, 0, 62]), (0.5, CHIN_R, 'easeInOutSine'), (line + 0.9, CHIN_R)] + wag
           + [(round(line + 2.4, 2), PALM_UP_R, 'easeInOutSine'), (round(burst - 0.1, 2), PALM_UP_R), (burst, [-130, 30, 110], 'easeOutExpo'),
              (flash, [-140, 30, 118]), (round(flash + 0.4, 2), [-30, 0, 10]), (clear, [-28, 0, 8]), (rise, [-24, 0, 30], 'easeInOutSine'),
-             (round(name - 0.2, 2), [-24, 0, 30]), (round(name + 0.3, 2), HEART_R, 'easeOutBack'), (round(name + 2.4, 2), HEART_R),
+             (round(name - 0.2, 2), [-24, 0, 30]), (round(name + 0.3, 2), SCAR_R, 'easeOutBack'), (round(name + 2.4, 2), SCAR_R),
              (round(name + 3.2, 2), [-60, 0, 70], 'easeInOutSine'), (end, [-60, 0, 70])], 'lin')
     stretch(a, 'arm_r', [(0, 1.3), (0.5, 1.4), (round(line + 2.4, 2), 1.3), (burst, 1.8), (flash, 1.8), (clear, 1.6), (rise, 1), (end, 1)])
     a.rot('arm_l', [(0, [-40, 0, -62]), (0.5, [-10, 0, -20]), (round(burst - 0.1, 2), [-10, 0, -20]), (burst, [-130, -30, -110], 'easeOutExpo'),
@@ -3975,8 +3976,8 @@ def b_p4_honor():
     fa = beat('p4.farewell_a', round(nod - 2.0, 2))
     a = B('p4_honor', end, 'hold')
     offer = round(line + 2.6, 2)
-    a.rot('arm_r', [(0, [-20, 0, 16]), (round(line - 0.1, 2), HEART_R, 'easeInOutSine'), (offer, HEART_R), (round(offer + 0.6, 2), PALM_UP_R, 'easeInOutSine'),
-                    (fa, PALM_UP_R), (round(fa + 0.8, 2), HEART_R, 'easeInOutSine'), (round(nod - 0.2, 2), HEART_R), (nod, PALM_UP_R, 'easeInOutSine'),
+    a.rot('arm_r', [(0, [-20, 0, 16]), (round(line - 0.1, 2), SCAR_R, 'easeInOutSine'), (offer, SCAR_R), (round(offer + 0.6, 2), PALM_UP_R, 'easeInOutSine'),
+                    (fa, PALM_UP_R), (round(fa + 0.8, 2), SCAR_R, 'easeInOutSine'), (round(nod - 0.2, 2), SCAR_R), (nod, PALM_UP_R, 'easeInOutSine'),
                     (song, PALM_UP_R), (round(song + 0.6, 2), [-60, 0, 60], 'easeInOutSine'), (end, [-62, 0, 62])], 'lin')
     stretch(a, 'arm_r', [(0, 1), (round(line - 0.1, 2), 1.2), (round(offer + 0.6, 2), 1.4), (fa, 1.4), (round(fa + 0.8, 2), 1.2), (round(nod - 0.2, 2), 1.2),
                          (nod, 1.4), (song, 1.4), (round(song + 0.6, 2), 1.3), (end, 1.3)])
@@ -4359,83 +4360,82 @@ def b_d_juicio():
 P4_BEAT = 9.28 / 20                  # a beat of Persona Ideal (boss/Fiesta.BEAT), seconds
 
 
+def stroll(a, walks, end, swing=19):
+    """His legs over the walks (seconds, from .. to), a foot down every 0.65 s (boss/TaleCues.PACE); a little weight on each; still and square between. Returns the lift of
+    him, for root's own keys."""
+    legs, low = {1: [(0, [0, 0, 4])], -1: [(0, [0, 0, -4])]}, [(0, [0, 0, 0])]
+    for go, stop in walks:
+        for g in (1, -1):
+            legs[g].append((round(go, 2), [0, 0, 4 * g], IO))
+        low.append((round(go, 2), [0, 0, 0], IO))
+        n = int((stop - go) / .65 + 1e-6)
+        for i in range(n):
+            t, side = go + .65 * i, 1 if i % 2 == 0 else -1
+            for g in (1, -1):
+                legs[g].append((round(t + .6, 2), [(-swing if g == side else swing * .8), 0, 4 * g], IO))
+            low += [(round(t + .3, 2), [0, .5, 0], IO), (round(t + .62, 2), [0, -.3, 0], IO)]
+        for g in (1, -1):
+            legs[g].append((round(stop + .35, 2), [0, 0, 4 * g], IO))
+        low.append((round(stop + .35, 2), [0, 0, 0], IO))
+    for g, bone in ((1, 'leg_r'), (-1, 'leg_l')):
+        a.rot(bone, legs[g] + [(end, [0, 0, 4 * g])], 'lin')
+    a.pos('root', low + [(end, [0, 0, 0])], 'lin')
+
+
+BEHIND = ([38, -36, 6], 1.1, 0)          # his hands clasped at his back: he is telling a story
+
+
 def b_p4_prophecy():
-    """BossState.P4_PROPHECY. A slow walk toward the middle, hands clasped behind his back, head bowed: "Ten thousand years,
-    amigo..." (p4.years); he stops (p4.throne_look), looks up at his throne, a hand lifted toward it: "You see that throne up
-    there?" (p4.throne), the hand comes to his heart on "to keep it warm"; round to you, both hands out flat as if over the
-    stone tablet: "The oldest potatoes carved it in stone..." (p4.carved); "One day a warrior would come..." (p4.warrior): a
-    fist raised slowly, then both arms up and out as if a weight were on them: "carry the whole world on their back"."""
-    years, look, line, carved, warrior, end = (beat('p4.years', 10), beat('p4.throne_look', 119), beat('p4.throne', 133),
-                                               beat('p4.carved', 262), beat('p4.warrior', 368), beat('p4.prophecy_end', 563))
+    """BossState.P4_PROPHECY (boss/TaleScene walks and turns him). A slow walk, hands clasped behind his back: "Ten thousand years, amigo..."; he stops, looks up at his
+    throne, one arm out toward it (p4.throne), and the hand comes home to his heart on "to keep it warm". Then past what he remembers, hands behind him again, an eye on
+    each thing as he goes by it; one open hand for the warrior. The coupon out from behind him (p4.coupon_out), looked at, turned to you: "I knew it was real, the
+    moment I saw it. I had to see... if YOU were."; and put away."""
+    go1, stop1, look, line, carved, go2, stop2, w, go3, stop3, out, cp, away, end = (beat('p4.' + n, d) for n, d in (
+        ('go1', 10), ('stop1', 113), ('throne_look', 119), ('throne', 133), ('carved', 262), ('go2', 266), ('stop2', 344), ('warrior', 368), ('go3', 374), ('stop3', 464), ('coupon_out', 542),
+        ('coupon', 576), ('coupon_away', 704), ('prophecy_end', 726)))
     a = B('p4_prophecy', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
-    behind_r, behind_l = [38, -36, 6], [38, 36, -6]
-    reach = [-128, -10, 26]
-    heart = round(line + 3.4, 2)
-    tablet_r, tablet_l = [-62, -26, 40], [-62, 26, -40]
-    w = warrior
-    fist = round(w + 2.2, 2)
-    carry = round(w + 5.0, 2)
-    a.rot('arm_r', [(0, PALM_UP_R), (0.6, behind_r, 'easeInOutSine'), (round(look - 0.1, 2), behind_r), (round(line + 0.5, 2), reach, 'easeInOutSine'),
-                    (round(heart - 0.4, 2), [-120, -14, 22]), (heart, HEART_R, 'easeInOutSine'), (round(carved - 0.5, 2), HEART_R),
-                    (round(carved + 0.6, 2), tablet_r, 'easeInOutSine'), (round(carved + 2.6, 2), [-58, -40, 50], 'easeInOutSine'),
-                    (round(w - 0.1, 2), [-50, -20, 30]), (fist, [-128, -20, 30], 'easeInOutSine'), (round(fist + 1.2, 2), [-132, -20, 26]),
-                    (carry, [-160, 0, 54], 'easeInOutSine'), (round(carry + 1.6, 2), [-156, 0, 58]), (end, [-24, 0, 18], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1.3), (0.6, 1.1), (round(line + 0.5, 2), 1.7), (heart, 1.25), (round(carved + 0.6, 2), 1.4), (fist, 1.6), (carry, 1.5), (end, 1)])
-    a.rot('arm_l', [(0, SCAR_L), (0.6, behind_l, 'easeInOutSine'), (round(carved - 0.5, 2), behind_l), (round(carved + 0.6, 2), tablet_l, 'easeInOutSine'),
-                    (round(carved + 2.6, 2), [-58, 40, -50], 'easeInOutSine'), (round(carry - 0.4, 2), [-40, 20, -30]),
-                    (carry, [-160, 0, -54], 'easeInOutSine'), (round(carry + 1.6, 2), [-156, 0, -58]), (end, SCAR_L, 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (0.6, 1.1), (round(carved + 0.6, 2), 1.4), (carry, 1.5), (end, 1.3)])
-    a.rot('torso', [(0, [10, 0, 0]), (years, [18, 0, 0], 'easeInOutSine'), (round(years + 3.0, 2), [14, 0, 0]), (look, [2, 0, 0], 'easeInOutSine'),
-                    (round(look + 0.8, 2), [-22, 0, 0], 'easeInOutSine'), (round(heart + 0.4, 2), [-14, 0, 0]), (carved, [4, 0, 0], 'easeInOutSine'),
-                    (round(carved + 2.6, 2), [8, 0, 0]), (fist, [-6, 0, 0]), (carry, [16, 0, 0], 'easeInOutSine'), (round(carry + 1.6, 2), [18, 0, 0]),
-                    (end, [6, 0, 0], 'easeInOutSine')], 'lin')
-    walk_legs(a, 0.4, round(look - 0.3, 2), 1.7, 16)
-    a.pos('root', [(round(0.4 + 0.42 * i, 2), [0, 0.5 if i % 2 else 0, 0]) for i in range(int((look - 0.6) / 0.42))] + [(look, [0, 0, 0]),
-                   (carry, [0, 0, 0]), (round(carry + 0.4, 2), [0, -1.2, 0], 'easeOutQuad'), (round(carry + 1.6, 2), [0, -1.4, 0]), (end, [0, 0, 0])], 'lin')
-    a.scale('body', pants(0, round(look, 2), 0.5) + [(end, [1, 1, 1])], 'lin')
-    pained(a, 0, round(carved, 2))
+    A = Arms(a)
+    THERE = ([-104, 8, 16], 1.8, 4)
+    HELD = ([-50, 0, 90], 1.4, 2)
+    A.at(0, (SCAR_R, 1.3, 4), ([-10, 0, -20], 1, 0)).both(.8, BEHIND)
+    A.at(line - .1, BEHIND).at(line + .6, THERE).at(line + 3.1, THERE).at(line + 3.7, (SCAR_R, 1.25, 4)).at(carved - .8, (SCAR_R, 1.25, 4)).at(carved, BEHIND)
+    A.at(w + 4.6, BEHIND).at(w + 5.3, A.OPEN).at(w + 7.9, A.OPEN)
+    A.at(out - .25, BEHIND).at(out + .35, ([44, -30, 14], 1.15, 0)).at(out + 1.05, HELD).at(cp + 3.3, HELD).at(cp + 3.95, ([-84, 2, 36], 1.7, 4)).at(away - .3, ([-84, 2, 36], 1.7, 4)).at(away + .45, BEHIND)
+    A.at(end - .05, None, A.m(BEHIND))
+    A.done(end)
+    a.rot('torso', [(0, [-4, 0, 4]), (go1 + .6, [7, 0, 0], IO), (stop1 - .3, [6, 0, 0]), (look + .8, [-20, 0, 0], IO), (line + 3.2, [-18, 0, 0]), (line + 3.9, [-10, 0, 3], IO), (carved - .6, [-8, 0, 3]), (carved + .3, [2, 0, 0], IO),
+                    (carved + 1.4, [1, 9, 0], IO), (stop2 - .4, [1, 9, 0]), (w, [0, 6, 0], IO), (go3 + .5, [2, 0, 0], IO), (stop3 - .2, [0, 5, 0], IO), (w + 5.2, [-7, 4, 0], IO), (w + 7.8, [-6, 4, 0]), (out + .2, [2, 0, 0], IO),
+                    (out + 1.1, [9, 6, 0], IO), (cp + 1.4, [8, 6, 0]), (cp + 2.5, [0, 0, 0], IO), (cp + 3.3, [-1, 0, 0]), (cp + 4.0, [6, 0, -4], IO), (away - .4, [5, 0, -4]), (end, [0, 0, 0], IO)], 'lin')
+    breathing(a, end)
+    stroll(a, ((go1, stop1), (go2, stop2), (go3, stop3)), end)
+    still_brows(a)
     return a
 
 
 def b_p4_throne():
-    """BossState.P4_THRONE. Head bowed, remembering, a hand over the scar (p4.moctezuma): "I have seen this before..."; at "saw
-    a god" his right hand opens slowly in front of him, palm up, as if holding something precious; "So he opened his gates..."
-    (p4.gates): his arms open wide, a gesture on each thing given away (gold, city, throne), and they drop on "they took
-    everything", his shoulders falling; up at you, hard (p4.mistake): straight, a fist clenched in front of his chest, then a
-    finger at you on "take it from me"; the clouds part on the moon (p4.moon): he looks up; "After all this time..." (p4.prophecy)
-    his hand rises toward it; "Ha... la luna knows it too." (p4.lunaknows) a chuckle in his shoulders, a finger up at it."""
-    moct, gates, mistake, moon, proph, luna, end = (beat('p4.moctezuma', 18), beat('p4.gates', 249), beat('p4.mistake', 395),
-                                                    beat('p4.moon', 573), beat('p4.prophecy', 617), beat('p4.lunaknows', 712),
-                                                    beat('p4.throne_end', 791))
+    """BossState.P4_THRONE (boss/TaleScene walks and turns him). On past them, hands behind his back: "I have seen this before, you know..."; he stops where his old friend
+    knelt, one hand open toward him on "saw a god". On to the gates, both arms opened as they were ("So he opened his gates"), and they stay open until there is nothing
+    left to give (p4.took): down. The last light; he turns round to you, square, his arms at his sides: "I will not make his mistake." One finger, on "take it from me".
+    The moon (p4.moon): he looks up; a hand toward it ("After all this time..."); and on "la luna knows it too" the hand comes home to his heart."""
+    go4, stop4, moct, go5, stop5, gates, took, mistake, moon, proph, luna, end = (beat('p4.' + n, d) for n, d in (
+        ('go4', 10), ('stop4', 122), ('moctezuma', 18), ('go5', 249), ('stop5', 323), ('gates', 249), ('took', 339), ('mistake', 395), ('moon', 581), ('prophecy', 747), ('lunaknows', 842), ('throne_end', 935)))
     a = B('p4_throne', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
-    god_ = round(moct + 5.4, 2)
-    give = [round(gates + 1.2, 2), round(gates + 2.1, 2), round(gates + 3.0, 2)]
-    took = round(gates + 4.4, 2)
-    fist = round(mistake + 0.8, 2)
-    point = round(mistake + 4.6, 2)
-    a.rot('arm_r', [(0, [-14, 0, 18]), (round(god_ - 0.6, 2), [-14, 0, 18]), (god_, [-62, -18, 22], 'easeInOutSine'), (round(god_ + 2.6, 2), [-66, -22, 24]),
-                    (round(gates - 0.4, 2), [-30, 0, 20], 'easeInOutSine'), (give[0], [-90, 0, 60], 'easeOutBack'), (give[1], [-84, 10, 70]),
-                    (give[2], [-96, 0, 82], 'easeOutBack'), (took, [-8, 0, 14], 'easeInQuad'), (round(mistake - 0.3, 2), [-10, 0, 14]),
-                    (fist, [-84, -36, 8], 'easeOutBack'), (round(point - 0.3, 2), [-86, -36, 8]), (point, [-92, -8, 18], 'easeOutBack'),
-                    (round(moon - 0.2, 2), [-90, -8, 18]), (round(moon + 0.8, 2), [-30, 0, 18], 'easeInOutSine'),
-                    (round(proph + 0.6, 2), [-110, -10, 30], 'easeInOutSine'), (round(luna - 0.2, 2), [-112, -10, 30]),
-                    (round(luna + 0.4, 2), POINT_UP_R, 'easeInOutSine'), (round(luna + 2.0, 2), POINT_UP_R), (end, [-24, 0, 18], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (god_, 1.3), (give[0], 1.6), (took, 1), (fist, 1.15), (point, 1.75), (round(moon + 0.8, 2), 1), (round(proph + 0.6, 2), 1.5),
-                         (round(luna + 0.4, 2), 1.7), (end, 1)])
-    a.rot('arm_l', [(0, SCAR_L), (round(gates - 0.4, 2), SCAR_L), (give[0], [-90, 0, -60], 'easeOutBack'), (give[1], [-84, -10, -70]),
-                    (give[2], [-96, 0, -82], 'easeOutBack'), (took, [-8, 0, -14], 'easeInQuad'), (round(mistake + 0.2, 2), SCAR_L, 'easeInOutSine'),
-                    (end, SCAR_L)], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (round(gates - 0.4, 2), 1.3), (give[0], 1.6), (took, 1), (round(mistake + 0.2, 2), 1.3), (end, 1.3)])
-    shake = [(round(luna + 0.15 + 0.14 * i, 2), [-30 if i % 2 else -22, 0, 0]) for i in range(5)]
-    a.rot('torso', [(0, [12, 0, 0]), (moct, [20, 0, 0], 'easeInOutSine'), (round(god_ + 2.6, 2), [16, 0, 0]), (round(gates - 0.4, 2), [10, 0, 0]),
-                    (give[2], [2, 0, 0]), (took, [26, 0, 0], 'easeInQuad'), (round(mistake - 0.3, 2), [24, 0, 0]), (fist, [-4, 0, 0], 'easeOutBack'),
-                    (point, [8, 0, 0]), (round(moon - 0.2, 2), [6, 0, 0]), (round(moon + 0.9, 2), [-24, 0, 0], 'easeInOutSine'), (luna, [-24, 0, 0])]
-          + shake + [(end, [-20, 0, 0])], 'lin')
-    a.scale('body', pants(0, round(mistake, 2), 0.4) + [(end, [1, 1, 1])], 'lin')
-    pained(a, 0, round(mistake - 0.2, 2))
-    angry(a, round(mistake + 0.4, 2))
+    A = Arms(a)
+    god_ = moct + 6.6
+    REACH = ([-96, 4, 30], 1.6, 4)
+    A.both(0, BEHIND).at(god_ - .2, BEHIND, A.m(BEHIND)).at(god_ + .6, A.OPEN).at(gates - .9, A.OPEN).at(gates - .2, BEHIND)
+    A.at(gates + .35, BEHIND, A.m(BEHIND)).both(gates + 1.3, A.LOW).both(took - .1, A.LOW).both(took + 1.0, A.REST)
+    A.both(mistake + 6.2, A.REST).at(mistake + 6.7, A.YOU).at(moon - .1, A.YOU).at(moon + .7, A.REST)
+    A.at(proph - .4, A.REST).at(proph + .9, REACH).at(luna - .2, REACH).at(luna + .7, (SCAR_R, 1.3, 4))
+    A.done(end)
+    a.rot('torso', [(0, [0, 0, 0]), (go4 + .5, [6, 0, 0], IO), (stop4 - .3, [4, 6, 0], IO), (god_, [3, 8, 0], IO), (god_ + 1.4, [-6, 8, 0], IO), (gates - .6, [-2, 4, 0], IO), (go5 + .6, [3, 0, 0], IO), (stop5, [-3, 0, 0], IO), (took, [-3, 0, 0]),
+                    (took + 1.9, [12, 0, 0], IO), (mistake - .6, [12, 0, 0]), (mistake + .2, [0, 0, 0], IO), (mistake + 6.1, [-1, 0, 0]), (mistake + 6.8, [5, 0, 0], IO), (moon - .1, [5, 0, 0]), (moon + 1.6, [-22, 0, 0], IO), (proph, [-20, 0, 0], IO),
+                    (proph + 1.2, [-25, 0, 0], IO), (luna - .3, [-24, 0, 0]), (luna + .15, [-20, 0, 0], IO), (luna + .35, [-24, 0, 2], IO), (luna + .55, [-20, 0, 0], IO), (luna + .8, [-23, 0, 3], IO), (end, [-22, 0, 3], IO)], 'lin')
+    breathing(a, end)
+    stroll(a, ((go4, stop4), (go5, stop5)), end)
+    still_brows(a)
     a.sound(round(luna, 2), 'chuckle')
     return a
 
