@@ -124,7 +124,12 @@ public final class BossFace {
         MOODS.put("proud", new Look(0.3F, 0.3F, 1.2F, 1.2F, 0.2F, 1.4F, 6, 1.2F, 1.15F, 0, 0));
         MOODS.put("frozen", new Look(0, 0, 1.2F, 1.2F, 0.2F, 1.4F, 6, 1, 1.15F, 0, 1).eyes(1.2F, 0, 0));
         MOODS.put("well", new Look(0.45F, 0.2F, -0.2F, 0.3F, -0.2F, 1.3F, 0, 0.8F, 0.85F, 0, 1).eyes(0.9F, 0, 0));
-        MOODS.put("manager", new Look(0, 0, 1.3F, 1.3F, 1.4F, 1.4F, 4, 1.25F, 1.2F, 0, 0).eyes(1.4F, 0, 0));
+        // the tequila: eyes out on stalks as it goes down; one eye shut on the empty bottle; shouting with half his face
+        MOODS.put("gulp", new Look(0, 0, 0, 0, 1.4F, 1.4F, -8, 1, 0.8F, 0, 1).eyes(2.0F, 0, -0.3F));
+        MOODS.put("puzzled", new Look(0.95F, 0.05F, -0.3F, 0.2F, -0.4F, 1.4F, 0, 0.9F, 0.9F, 3, 0).eyes(1.1F, 0, 0));
+        MOODS.put("tipsy", new Look(0.5F, 0.1F, -0.6F, 0.1F, -0.2F, 1.0F, 16, 1.3F, 1.2F, 0, 0).eyes(1.2F, 0, 0));
+        MOODS.put("outraged", new Look(0, 0, -1.0F, -1.0F, -0.2F, -0.2F, 24, 1.3F, 1.35F, 0, 0).eyes(1.7F, 0, 0));      // "Do you even know who I AM?!": nothing in it smiles
+        MOODS.put("manager", new Look(0, 0, 0.2F, 0.2F, 0.3F, 0.3F, 20, 1.35F, 1.35F, 0, 0).eyes(1.6F, 0, 0));
     }
 
     /** What his face is doing now, per boss (eased toward the look he should have). */
@@ -328,8 +333,8 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
-        if (boss.getBossState() == BossState.TRUCK) {
-            float[] at = truckEyes(boss, tx, ty);
+        if (boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
+            float[] at = boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
             wantY = at[1];
             f.dartUntil = now;
@@ -341,7 +346,8 @@ public final class BossFace {
         for (String n : new String[]{"eye_r", "eye_l"}) {
             CoreGeoBone e = anim.getBone(n);
             if (e == null) continue;
-            e.setPosX(f.eyeX);
+            float cross = boss.getBossState() == BossState.CHUG ? drunkEyes(boss, partial, n.equals("eye_r")) : 0;
+            e.setPosX(Mth.clamp(f.eyeX + cross, -1, 1));
             e.setPosY(f.eyeY);
             e.setScaleY(Mth.clamp(open, 0.4F, 2.2F));
             e.setScaleX(open > 1.4F ? 1.12F : 1F);
@@ -355,17 +361,43 @@ public final class BossFace {
 
     /** His face in every shot of it, as approved on the storyboard (tools/fight_board.py LOOKS), or null anywhere else. */
     private static String truckLook(PaponBossEntity boss) {
-        if (boss.getBossState() != BossState.TRUCK) return null;
         int t = boss.ticksInState();
+        if (boss.getBossState() == BossState.ROAR) return t < 34 ? "furious" : null;
+        if (boss.getBossState() == BossState.CHUG) {
+            // rage; manners; and gone again; the bottle; whatever is left of him
+            String look = "glare";
+            for (String[] at : new String[][]{{"reach", "blank"}, {"out", "proud"}, {"offer", "sweet"}, {"eyes", "halfdrop"}, {"wide", "furious"}, {"bottle", "manager"}, {"up", "gulp"}, {"empty", "puzzled"}, {"toss", "drunk"},
+                    {"lives", "tipsy"}, {"look", "puzzled"}}) if (t >= VoiceLines.beat("tequila." + at[0], Integer.MAX_VALUE)) look = at[1];
+            return look;
+        }
+        if (boss.getBossState() != BossState.TRUCK) return null;
         String look = "smile";
         for (String[] at : new String[][]{{"half", "halfdrop"}, {"blank", "blank"}, {"lean", "sweet"}, {"line", "blank"}, {"eyes", "glare"}, {"fraud", "furious"},
-                {"counter", "proud"}, {"frozen", "frozen"}, {"down", "well"}, {"up", "manager"}}) {
+                {"counter", "outraged"}, {"frozen", "frozen"}, {"down", "well"}, {"up", "manager"}}) {
             if (t >= VoiceLines.beat("truck." + at[0], Integer.MAX_VALUE)) look = at[1];
         }
         return look;
     }
 
     /** Where he looks: down at the coupon, at the little one, at you; caught in his pose only the eyes move, for the way out. */
+    /** The tequila: at his hands as they come out, at you, up the bottle, into it, after nobody. */
+    private static float[] tequilaEyes(PaponBossEntity boss) {
+        int t = boss.ticksInState();
+        float[][] to = {{0, 0}, {0, 0}, {0.9F, -0.6F}, {0, 0}, {0, 0}, {0, 0.6F}, {-0.9F, -0.4F}, {0, 0}, {0, 0}};
+        String[] at = {"", "reach", "hold", "you", "bottle", "up", "empty", "toss", "look"};
+        float[] e = to[0];
+        for (int i = 1; i < at.length; i++) if (t >= VoiceLines.beat("tequila." + at[i], Integer.MAX_VALUE)) e = to[i];
+        return e;
+    }
+
+    /** Each eye off on its own business once the bottle is in him; one of them finds you at the last. */
+    private static float drunkEyes(PaponBossEntity boss, float partial, boolean right) {
+        float t = boss.ticksInState() + partial, toss = VoiceLines.beat("tequila.toss", 350), look = VoiceLines.beat("tequila.look", 490);
+        if (t < toss) return 0;
+        float w = Mth.clamp((t - toss) / 8F, 0, 1) * (t > look + 14 ? Math.max(0, 1 - (t - look - 14) / 5F) : 1);
+        return w * (right ? 0.9F * Mth.sin(t * 0.16F) : -0.9F * Mth.sin(t * 0.11F + 1.2F));
+    }
+
     private static float[] truckEyes(PaponBossEntity boss, float tx, float ty) {
         int t = boss.ticksInState(), frozen = VoiceLines.beat("truck.frozen", 600), down = VoiceLines.beat("truck.down", 640);
         int give = VoiceLines.beat("truck.give", 68), take = VoiceLines.beat("truck.take", 104), look = VoiceLines.beat("truck.look", 130), blank = VoiceLines.beat("truck.blank", 190);

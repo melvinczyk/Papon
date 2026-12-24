@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 import calavera as cal
+import cantina
 import gear
 import getup
 import instruments
@@ -221,6 +222,7 @@ def held(cubes):
             cube(s, [x, -18, -7], [0, 14, 2], relics.card(edge), only=('east',)),
         ]
     out.update(gear.held(cube, s, turned))
+    out.update(cantina.held(cube, s))
     out.update(instruments.stolen(cube, s))
     out.update(getup.worn(s, cubes))
     s.pack()

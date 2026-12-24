@@ -22,6 +22,7 @@ the baked boss sheet top-left (its cubes keep their UVs), the new parts packed a
 
   python3.11 tools/gen_ascended.py      (after gen_vendor.py: it reads papon_boss.geo.json and the baked sheet)
 """
+import cantina
 import copy
 import json
 import math
@@ -241,7 +242,7 @@ def wings():
 
 # ===================================================================== the model
 
-DROP = {'toque', 'mustache', 'fraud_coupon', 'apron', 'butter', 'fry_crown', 'wing_r', 'wing_l'} | {'fry_%s%d' % (s, i) for s in 'rl' for i in range(1, 8)}
+DROP = set(cantina.BONES) | {'toque', 'mustache', 'fraud_coupon', 'apron', 'butter', 'fry_crown', 'wing_r', 'wing_l'} | {'fry_%s%d' % (s, i) for s in 'rl' for i in range(1, 8)}
 
 
 def build():

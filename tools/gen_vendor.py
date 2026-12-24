@@ -20,6 +20,7 @@ papon_boss    Chef Papon after the unmasking, the boss (256x256): no toque, no f
               draining liquid, giant spatula, molotov, lighter, van keys, and his phase-two form.
               See papon_boss().
 """
+import cantina
 import os
 
 from PIL import Image
@@ -594,6 +595,7 @@ def papon_boss():
         m.box([-12, -2, -2], [4, 1, 4], GLASS, extra=glassy(GLASS, 110, 220)),           # shoulder
         m.box([-13, -10, -3], [6, 8, 6], GLASS, extra=agave_label()),
     ]))
+    cantina.rig(m, bone, HAND_R, HAND_L)                                             # two empty glasses (the tequila)
     m.add(bone('bottle_liquid', [-10, -2.5, 0], 'bottle', [m.box([-12.5, -9.5, -2.5], [5, 7, 5], TEQUILA, noise=0.06)]))
 
     # ---- the handle: a 1.75 l jug of the same, black and gold label, a glass loop on the side

@@ -61,7 +61,9 @@ final class Cast {
     static void set(Class<?> in, Object on, String field, Object v) {
         try {
             Field f = in.getDeclaredField(field);
-            if (Modifier.isStatic(f.getModifiers())) UNSAFE.putObject(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), v);
+            if (Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) UNSAFE.putInt(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), (Integer) v);
+            else if (Modifier.isStatic(f.getModifiers()) && f.getType() == boolean.class) UNSAFE.putBoolean(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), (Boolean) v);
+            else if (Modifier.isStatic(f.getModifiers())) UNSAFE.putObject(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), v);
             else if (f.getType() == float.class) UNSAFE.putFloat(on, UNSAFE.objectFieldOffset(f), (Float) v);
             else UNSAFE.putObject(on, UNSAFE.objectFieldOffset(f), v);
         } catch (NoSuchFieldException e) { throw new IllegalStateException(in + "." + field, e); }

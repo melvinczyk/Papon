@@ -44,6 +44,7 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
   boss "form" controller (phase two only): p2_sprout 3.5 (with p2_scream), p2_form_idle, p2_form_fly,
           p2_form_attack (loops), p2_form_lift 1.0, p2_form_aura 4.0
 """
+import cantina
 import json
 import math
 import os
@@ -296,7 +297,7 @@ class B(Pinned):
             # phase four's (papon_muertos; the hammer on papon_ascended too): client/BossModel.spiritProps shows them
             'spirit_hammer', 'penacho', 'aztec_bow', 'bow_drawn', 'aztec_arrow', 'scar', 'scar_blood',
             # what he wears at his window (b_truck)
-            'toque', 'mustache', 'fraud_coupon']
+            'toque', 'mustache', 'fraud_coupon'] + cantina.BONES
 
     def compile(self):
         a = super().compile()
@@ -335,7 +336,8 @@ def chug(a, prop, t0, t1, glugs):
 
 # at the truck: px at his scale, 10.67 to a block
 TOES, COUNTER = [0, 3.2, -2.1], [0, 5.3, -20.3]
-STAGE_R, STAGE_L = [-20, 0, 118], [-20, 0, -118]            # "Do you even know who I AM?!": the biggest pose he has
+AT_YOU, BACK_R, BACK_L = [-84, 0, 0], [52, 0, 34], [52, 0, -34]      # "Do you even know": his fist down at you; "who I AM": bent right over at you, both fists flung back
+FIST_R, FIST_L = [18, 0, 46], [18, 0, -46]                  # on his hips
 
 
 TRUCK_RIG = {'parent': {'arm_r': 'torso', 'arm_l': 'torso', 'toque': 'torso'}, 'role': {'arm_r': 'arm', 'arm_l': 'arm', 'toque': 'hang'}, 'lead': ['torso', 'arm_r', 'arm_l'], 'arms': ('arm_r', 'arm_l')}
@@ -368,6 +370,8 @@ def b_truck():
     out, give, take, look, stop, half, blank, lean, where, turn, line, eyes, fraud, rip, counter, who, tilt, frozen, down, up, end = (
         T(k) for k in ('out', 'give', 'take', 'look', 'stop', 'half', 'blank', 'lean', 'where', 'turn', 'line', 'eyes', 'fraud', 'rip', 'counter', 'who', 'tilt', 'frozen', 'down', 'up', 'end'))
     a = B('truck', end, 'hold')
+    know, am = round(who + .02, 2), round(who + .62 * BEATS_FILE['lines']['truck_who']['len'], 2)      # the jab at you; "I AM"
+    boss = round(T('manager') + .3 * BEATS_FILE['lines']['truck_manager']['len'], 2)                  # "MANAGER"
     off, gone, land = round(rip + .3, 2), round(rip + 1.0, 2), round(counter + .2, 2)      # both come away; both out of the picture; on the counter
     a.vis('toque', True, [(gone, False)]).vis('mustache', True, [(gone, False)]).vis('fraud_coupon', False, [(out, True), (rip, False)])
 
@@ -397,24 +401,25 @@ def b_truck():
         t, i = round(t + .08, 2), i + 1
         torso.append((t, [10 + (i % 3) * .8, 0, 1.5 if i % 2 else -1.5]))
     torso += [(rip, [8, 0, 0], 'easeInOutSine'), (off - .05, [17, 0, 3], 'easeInOutSine'), (off + .12, [-13, 0, -5], 'easeOutBack'), (counter - .15, [22, 0, 0], 'easeInOutSine'),
-              (land, [20, 0, 0], 'easeInOutSine'), (land + .25, [-10, 0, 0], 'easeOutBack'), (who, [-8, 0, 0]), (frozen, [-8, 0, 0]), (down, [-8, 0, 0]), (down + .7, [4, 0, 0], 'easeInOutSine'),
-              (up - .12, [7, 0, 0], 'easeInOutSine'), (up + .14, [-6, 0, 0], 'easeOutBack'), (end, [-5, 0, 0])]
+              (land, [20, 0, 0], 'easeInOutSine'), (who - .1, [8, 0, 0], 'easeInOutSine'), (know + .12, [25, 0, 0], 'easeOutBack'), (know + .4, [21, 0, 2]), (know + .55, [26, 0, -2], 'easeOutQuad'), (am - .14, [6, 0, 0], 'easeInOutSine'),
+              (am + .06, [31, 0, 0], 'easeOutBack'), (frozen, [28, 0, 0]), (down, [28, 0, 0]), (down + .7, [5, 0, 0], 'easeInOutSine'),
+              (up, [15, 0, 0], 'easeInOutSine'), (boss - .06, [17, 0, 0]), (boss + .1, [-13, 0, 0], 'easeOutBack'), (end, [-12, 0, 0])]
     a.rot('torso', torso, 'lin')
 
     hip_l, hip_r = [0, 0, -30], [0, 0, 30]
     a.rot('arm_l', [(0, [0, 0, -10]), (.5, [-14, 0, -16], 'easeInOutSine'), (out + .1, [0, 0, -12], 'easeInOutSine'), (take, [-10, 0, -24], 'easeInOutSine'), (look, hip_l, 'easeInOutSine'), (stop, hip_l),
                     (blank, [0, 0, -14], 'easeInOutSine'), (lean, [0, 0, -10]), (lean + .6, [-52, 0, -14], 'easeInOutSine'), (turn, [-52, 0, -14]), (line, [-10, 0, -8], 'easeInOutSine'),
                     (fraud - .3, [0, 0, -8]), (fraud - .04, [12, 0, -14], 'easeInOutSine'), (fraud + .12, [-20, 0, -52], 'easeOutBack'), (rip, [-30, 0, -46]), (off - .06, [-132, 24, 0], 'easeInOutSine'),
-                    (off + .12, [-116, 0, -44], 'easeOutQuad'), (counter - .1, [40, 0, -26], 'easeInOutSine'), (land, [36, 0, -30]), (land + .25, STAGE_L, 'easeOutBack'), (down, STAGE_L),
-                    (down + .6, [-8, 0, -12], 'easeInOutSine'), (up, [-8, 0, -12]), (up + .22, [0, 0, -32], 'easeOutBack'), (end, [0, 0, -30])], 'lin')
+                    (off + .12, [-116, 0, -44], 'easeOutQuad'), (counter - .1, [40, 0, -26], 'easeInOutSine'), (land, [36, 0, -30]), (who, FIST_L, 'easeOutBack'), (am - .14, [-20, 0, -30], 'easeInOutSine'), (am + .06, BACK_L, 'easeOutBack'), (down, BACK_L),
+                    (down + .6, [-8, 0, -12], 'easeInOutSine'), (up, [-30, 0, -20], 'easeInOutSine'), (boss - .05, [-34, 0, -24]), (boss + .1, FIST_L, 'easeOutBack'), (end, FIST_L)], 'lin')
     a.rot('arm_r', [(0, [-30, 0, 8]), (.4, [-46, 0, 14], 'easeInOutSine'), (.8, [-30, 0, 6], 'easeInOutSine'), (1.1, [-44, 0, 12], 'easeInOutSine'), (out + .1, [0, 0, 10], 'easeInOutSine'), (take + .1, [-30, 0, 30], 'easeInOutSine'),
                     (take + .34, [-20, 0, 62], 'easeInOutSine'), (take + .46, [-104, 0, 26], 'easeOutQuad'), (look, hip_r, 'easeInOutSine'), (stop + .1, hip_r), (blank + .1, [0, 0, 12], 'easeInOutSine'), (lean + .05, [0, 0, 10]),
                     (lean + .7, [-46, 0, 16], 'easeInOutSine'), (turn + .1, [-46, 0, 16]), (line + .1, [-8, 0, 8], 'easeInOutSine'), (fraud - .3, [0, 0, 8]), (fraud - .04, [14, 0, 20], 'easeInOutSine'),
                     (fraud + .1, [-100, 0, 16], 'easeOutBack'), (rip, [-96, 0, 14]), (off - .06, [-172, 0, -8], 'easeInOutSine'), (off + .12, [-165, 0, 32], 'easeOutQuad'), (counter - .1, [40, 0, 26], 'easeInOutSine'),
-                    (land, [36, 0, 30]), (land + .27, STAGE_R, 'easeOutBack'), (down + .1, STAGE_R), (down + .75, [-10, 0, 14], 'easeInOutSine'), (up - .1, [6, 0, 18], 'easeInOutSine'), (up + .2, [0, 0, 158], 'easeOutBack'),
-                    (end, [0, 0, 156])], 'lin')
-    a.pos('arm_r', [(0, [0, 0, 0]), (up, [0, 0, 0]), (up + .2, [-6, 9, -3], 'easeOutBack'), (end, [-6, 9, -3])], 'lin')      # off the shoulder: it goes right up
-    stretch(a, 'arm_r', [(0, 1), (rip, 1), (off - .06, 1.5), (off + .12, 1.2), (counter, 1), (up, 1), (up + .2, 1.5), (end, 1.5)])
+                    (land, [36, 0, 30]), (who - .08, [-150, 0, 10], 'easeInOutSine'), (know + .1, AT_YOU, 'easeOutBack'), (know + .38, [-104, 0, 4], 'easeInOutSine'), (know + .5, AT_YOU, 'easeOutQuad'), (am - .14, [-20, 0, 30], 'easeInOutSine'),
+                    (am + .06, BACK_R, 'easeOutBack'), (down + .1, BACK_R), (down + .75, [-10, 0, 14], 'easeInOutSine'), (up, [-30, 0, 20], 'easeInOutSine'), (boss - .05, [-34, 0, 24]), (boss + .1, FIST_R, 'easeOutBack'), (end, FIST_R)], 'lin')
+    a.pos('arm_r', [(0, [0, 0, 0]), (who - .08, [0, 0, 0]), (know + .1, [-2, 0, -8], 'easeOutBack'), (know + .38, [-1, 1, -3]), (know + .5, [-2, 0, -8], 'easeOutQuad'), (am - .14, [0, 0, 0]), (end, [0, 0, 0])], 'lin')      # clear of his belly
+    stretch(a, 'arm_r', [(0, 1), (rip, 1), (off - .06, 1.5), (off + .12, 1.2), (counter, 1), (who, 1), (know + .1, 1.7), (am - .14, 1), (down + .6, 1), (end, 1)])
     stretch(a, 'arm_l', [(0, 1), (rip, 1), (off - .06, 1.3), (off + .12, 1.1), (counter, 1), (end, 1)])
 
     # off, and at the lens, turning over
@@ -425,10 +430,12 @@ def b_truck():
 
     a.scale('body', [(0, [1, 1, 1]), (fraud - .45, [1, 1, 1]), (fraud - .04, [1.07, .93, 1.07], 'easeInOutSine'), (fraud + .06, [.92, 1.1, .92], 'easeOutQuad'), (fraud + .25, [1.05, .97, 1.05]),
                      (fraud + .5, [1, 1, 1]), (counter - .15, [1.12, .86, 1.12], 'easeInOutSine'), (counter + .02, [.92, 1.12, .92], 'easeOutQuad'), (land + .04, [1.12, .87, 1.12], 'easeOutQuad'),
-                     (land + .24, [.98, 1.03, .98]), (land + .4, [1, 1, 1]), (down, [1, 1, 1]), (down + .7, [1.03, .96, 1.03], 'easeInOutSine'), (up - .1, [1.05, .93, 1.05]), (up + .12, [.95, 1.07, .95], 'easeOutQuad'),
-                     (up + .35, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
+                     (land + .24, [.98, 1.03, .98]), (land + .4, [1, 1, 1]), (down, [1, 1, 1]), (down + .7, [1.03, .96, 1.03], 'easeInOutSine'), (up, [1.05, .93, 1.05]), (boss - .05, [1.07, .9, 1.07]), (boss + .08, [1.06, 1.1, 1.06], 'easeOutQuad'),
+                     (boss + .35, [1.07, 1.04, 1.07]), (end, [1.07, 1.04, 1.07])], 'lin')
     for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (counter - .15, [0, 0, 0]), (counter + .02, [-34 - 8 * s, 0, 0]), (land, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+        # (a stamp of one foot on "I AM", of the other on "MANAGER")
+        hit = am if s > 0 else boss
+        a.rot(leg, [(0, [0, 0, 0]), (counter - .15, [0, 0, 0]), (counter + .02, [-34 - 8 * s, 0, 0]), (land, [0, 0, 0]), (hit - .18, [0, 0, 0]), (hit - .05, [-38, 0, 0], 'easeOutQuad'), (hit + .05, [0, 0, 0], 'easeInQuad'), (end, [0, 0, 0])], 'lin')
     for brow in ('brow_r', 'brow_l'):
         a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
     a.acted = (frozen - .3, down, [('truck_look', look), ('truck_where', where), ('truck_fraud', fraud), ('truck_who', who), ('truck_well', T('well')), ('truck_manager', T('manager'))])
@@ -481,31 +488,86 @@ def b_leap_out():
 
 
 def b_chug():
-    """5.0 s. The bottle comes out. Cap off with a flick. Bottoms up: the whole 750 ml goes down in
-    2.5 s, visibly. Smashes the empty, wipes his mouth, belches."""
-    a = angry(B('chug', 5.0, 'hold'))
-    a.vis('bottle', False, [(0.3, True), (4.45, False)])
-    a.rot('arm_r', [(0, [-30, 0, 30]), (0.3, [20, 0, 20]), (0.5, [-60, -20, 10], 'easeOutQuad'), (0.9, [-60, -20, 10]),
-                    (1.25, DRINK_R, 'easeInOutSine'), (3.75, DRINK_R), (4.05, [-60, -10, 10], 'easeInOutSine'),
-                    (4.25, [-160, 0, 20], 'easeOutQuad'), (4.45, [20, 0, 10], 'easeInQuad'), (4.6, [-100, -50, 0], 'easeOutQuad'),
-                    (4.75, [-100, -30, 0]), (4.9, [-20, 0, 20], 'easeInOutSine'), (5.0, [-20, 0, 24])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.9, 1), (1.25, 1.6, 'easeInOutSine'), (3.75, 1.6), (4.05, 1), (4.6, 1.4), (4.9, 1)])
-    a.rot('bottle', [(0, [0, 0, 0]), (0.9, [0, 0, 0]), (1.25, BOTTLE_UP, 'easeInOutSine'), (3.75, BOTTLE_UP),
-                     (4.05, [0, 0, 0], 'easeInOutSine'), (5.0, [0, 0, 0])], 'lin')
-    # left hand twists the cap off and flicks it, then flaps for balance while he drinks
-    a.rot('arm_l', [(0, [-30, 0, -30]), (0.5, [-30, 0, -30]), (0.65, [-64, 40, 0], 'easeOutQuad'), (0.8, [-60, 50, 0]),
-                    (0.9, [-80, 10, -40], 'easeOutQuad'), (1.3, [-20, 0, -60]), (1.8, [-30, 0, -90]), (2.3, [-20, 0, -60]),
-                    (2.8, [-30, 0, -90]), (3.3, [-20, 0, -60]), (3.75, [-20, 0, -40]), (5.0, [-20, 0, -30])])
-    chug(a, 'bottle', 1.25, 3.75, 8)
-    a.rot('torso', [(0, [10, 0, 0]), (1.0, [4, 0, 0]), (1.4, [-30, 0, 0], 'easeInOutSine'), (3.75, [-34, 0, 0]),
-                    (4.05, [0, 0, 0], 'easeInOutSine'), (4.45, [16, 0, 0], 'easeOutQuad'), (4.8, [0, 0, 0]), (5.0, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (1.25, [1, 1, 1])]
-            + [(round(1.25 + 0.3125 * i + 0.15, 3), [1.03 + 0.008 * i, 1.0, 1.03 + 0.008 * i]) for i in range(8)]
-            + [(3.9, [1.08, 1.04, 1.08]), (4.85, [1.1, 0.95, 1.1], 'easeOutQuad'), (5.0, [1.04, 1.02, 1.04])], 'cat')
-    a.scale('blush', [(0, [0, 0, 0]), (1.25, [0, 0, 0]), (3.75, [1.1, 1.6, 1]), (5.0, [1.1, 1.6, 1])])
-    a.pos('root', [(0, [0, 0, 0]), (4.4, [0, 0, 0]), (4.45, [0, -1, 0]), (4.6, [0, 0, 0]), (5.0, [0, 0, 0])])
-    a.sound(0.35, 'cloth').sound(0.85, 'pop').sound(4.45, 'smash').sound(4.85, 'burp')
+    """The tequila (BossState.CHUG), on the beats tequila.*. Both hands go behind his back and come out with two empty glasses; one is for you, he is all
+    manners; then he claps them to pieces on "CHEERS". The same nowhere has a bottle in it: all of it, down. One drop left; over his shoulder with it. Then
+    he tells off the wrong one of three of you. (The glasses and their pieces: cantina.py.)"""
+    def T(k, more=0.0):
+        return round(beat('tequila.' + k, 100) + more, 3)
+    reach, out, offer, hold, you, eyes, wide, clap, bottle, up, through, drained, empty, drip, toss, dizzy, wrong, lives, look, end = (
+        T(k) for k in ('reach', 'out', 'offer', 'hold', 'you', 'eyes', 'wide', 'salud', 'bottle', 'up', 'through', 'drained', 'empty', 'drip', 'toss', 'dizzy', 'wrong', 'lives', 'look', 'end'))
+    a = B('chug', end, 'hold')
+    LIPS = [-62, 0, 50]                                                     # the neck in his mouth, the bottle straight out and up
+    behind, gone = bottle + .42, round(toss + .55, 2)
+    a.vis('cup_r', False, [(out - .06, True), (clap, False)]).vis('cup_l', False, [(out - .06, True), (clap, False)])
+    a.vis('bottle', False, [(behind, True), (gone, False)])
+
+    # ---- the arms: down and panting; behind him; there they are; one to you; open; CLAP
+    BACK_R, BACK_L, SHOW_R, SHOW_L = [58, 0, 14], [58, 0, -14], [-78, 0, 18], [-78, 0, -18]
+    THUMP, ON_YOU = [-74, -54, 0], [-88, 0, 0]
+    a.rot('arm_r', [(0, [-14, 0, 34]), (.3, [-6, 0, 22], 'easeInOutSine'), (reach, [-4, 0, 20]), (reach + .22, BACK_R, 'easeInOutSine'), (out - .1, BACK_R), (out + .1, SHOW_R, 'easeOutBack'), (offer, [-72, 0, 20]),
+                    (hold + .1, [-50, 0, 14], 'easeInOutSine'), (eyes, [-50, 0, 14]), (wide - .1, [-56, 0, 16]), (wide + .3, [-66, 0, 92], 'easeOutBack'), (clap - .12, [-66, 0, 98]), (clap, [-84, -46, 0], 'easeInQuad'), (clap + .3, [-70, -20, 0], 'easeOutQuad'),
+                    (bottle, [-20, 0, 16], 'easeInOutSine'), (bottle + .2, BACK_R, 'easeInOutSine'), (behind, BACK_R), (behind + .18, [-120, 0, 30], 'easeOutBack'), (up - .3, [-112, 0, 24]), (up, THUMP, 'easeInOutSine'), (drained, THUMP),
+                    (empty + .1, [-84, 0, 22], 'easeInOutSine'), (drip - .5, [-84, 0, 22]), (drip - .4, [-78, 0, 22]), (drip - .3, [-88, 0, 22]), (drip - .2, [-78, 0, 22]), (drip - .1, [-86, 0, 22]), (toss - .2, [-84, 0, 22]),
+                    (toss, [-70, 0, 16], 'easeInOutSine'), (toss + .2, [-196, 0, 14], 'easeOutQuad'), (dizzy, [-40, 0, 26], 'easeInOutSine'), (wrong, [-20, 0, 30], 'easeInOutSine'), (lives - .1, [-140, 0, 20], 'easeOutQuad'),
+                    (lives + .1, ON_YOU, 'easeOutBack'), (look, ON_YOU), (look + .5, [-80, 26, 6], 'easeInOutSine'), (look + .9, [-60, 0, 14], 'easeInOutSine'), (end, [-54, 0, 16])], 'lin')
+    a.rot('arm_l', [(0, [-14, 0, -34]), (.3, [-6, 0, -22], 'easeInOutSine'), (reach, [-4, 0, -20]), (reach + .22, BACK_L, 'easeInOutSine'), (out - .06, BACK_L), (out + .14, SHOW_L, 'easeOutBack'), (offer, [-72, 0, -20]),
+                    (hold, [-86, 0, -2], 'easeOutBack'), (you, [-84, 0, -2]), (eyes, [-84, 0, -2]), (wide - .1, [-74, 0, -8]), (wide + .3, [-66, 0, -92], 'easeOutBack'), (clap - .12, [-66, 0, -98]), (clap, [-84, 46, 0], 'easeInQuad'),
+                    (clap + .3, [-70, 20, 0], 'easeOutQuad'), (bottle, [-20, 0, -16], 'easeInOutSine'), (behind + .2, [10, 0, -40], 'easeOutBack'), (up, [10, 0, -46]), (up + .6, [-30, 0, -86], 'easeInOutSine'), (up + 1.2, [-10, 0, -54], 'easeInOutSine'),
+                    (up + 1.8, [-30, 0, -90], 'easeInOutSine'), (up + 2.5, [-10, 0, -54], 'easeInOutSine'), (up + 3.2, [-32, 0, -96], 'easeInOutSine'), (drained, [-10, 0, -40], 'easeInOutSine'), (empty + .2, [0, 0, -16], 'easeInOutSine'), (toss, [0, 0, -18]),
+                    (toss + .25, [20, 0, -54], 'easeOutBack'), (dizzy, [0, 0, -30], 'easeInOutSine'), (wrong + .4, [0, 0, -58], 'easeInOutSine'), (lives + .8, [-10, 0, -30], 'easeInOutSine'), (lives + 1.7, [6, 0, -70], 'easeInOutSine'), (look, [0, 0, -26], 'easeInOutSine'),
+                    (end, [0, 0, -20])], 'lin')
+    stretch(a, 'arm_r', [(0, 1), (out - .1, 1), (out + .1, 1.35), (hold, 1.2), (wide, 1.2), (wide + .3, 1.4), (clap, 1.5), (bottle, 1), (behind, 1), (behind + .18, 1.5), (up, 1.2), (drained, 1.2), (empty + .1, 1.6), (toss + .2, 1.4), (dizzy, 1), (lives, 1), (lives + .1, 1.7), (look, 1.7), (end, 1)])
+    stretch(a, 'arm_l', [(0, 1), (out - .1, 1), (out + .14, 1.35), (offer, 1.35), (hold, 1.9), (wide - .1, 1.9), (wide + .3, 1.4), (clap, 1.5), (bottle, 1), (end, 1)])
+    a.pos('arm_r', [(0, [0, 0, 0]), (clap - .12, [0, 0, 0]), (clap, [-1, 0, -5]), (clap + .3, [-1, 0, -4]), (bottle, [0, 0, 0]), (up - .3, [0, 0, 0]), (up, [2, 0, -6]), (drained, [2, 0, -6]), (empty + .1, [0, 0, 0]), (lives - .1, [0, 0, 0]), (lives + .1, [-1, 0, -8]), (look, [-1, 0, -8]), (look + .8, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    a.pos('arm_l', [(0, [0, 0, 0]), (clap - .12, [0, 0, 0]), (clap, [1, 0, -5]), (clap + .3, [1, 0, -4]), (bottle, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    # upright whatever his arm does; his own a little tipped, he is a man of the world
+    a.rot('cup_r', [(0, [78, 0, 0]), (offer, [72, 0, -20]), (hold + .1, [50, 0, -14], 'easeInOutSine'), (wide - .1, [56, 0, -16]), (wide + .3, [30, 0, -60]), (clap, [80, 0, 0])], 'lin')
+    a.rot('cup_l', [(0, [78, 0, 0]), (offer, [72, 0, 20]), (hold, [84, 0, 2], 'easeInOutSine'), (wide - .1, [74, 0, 8]), (wide + .3, [30, 0, 60]), (clap, [80, 0, 0])], 'lin')
+    for n, s in (('cup_r', -1), ('cup_l', 1)):
+        a.pos(n, [(0, [0, -2, 0]), (end, [0, -2, 0])], 'lin')
+
+    # ---- the clap's pieces: out at the lens and down
+    for i, n in enumerate(cantina.PIECES):
+        x, y, z = (-1) ** i * (3 + 3.2 * (i % 3)), 7 + 3 * (i % 4), -13 - 3.5 * (i % 3)
+        a.vis(n, False, [(clap, True), (clap + .95, False)])
+        a.pos(n, [(0, [0, 12, -11]), (clap, [0, 12, -11])] + [(round(clap + .1 * q, 2), [round(x * .1 * q * 2.2, 2), round(max(0, 12 + y * .1 * q * 4 - 62 * (.1 * q) ** 2), 2), round(-11 + z * .1 * q * 1.6, 2)]) for q in range(1, 10)] + [(end, [0, 0, 0])], 'lin')
+        a.rot(n, [(0, [0, 0, 0]), (clap, [0, 40 * i, 60 * i]), (clap + .9, [500 - 90 * i, 300, 700 - 200 * i]), (end, [0, 0, 0])], 'lin')
+
+    # ---- the bottle: out by the neck, turned up, drained, turned over, shaken, gone over his shoulder
+    a.rot('bottle', [(0, [0, 0, 0]), (behind, [0, 0, 0]), (behind + .18, [30, 0, 0]), (up - .3, [20, 0, 0]), (up, LIPS, 'easeInOutSine'), (drained, LIPS), (empty + .1, [-96, 0, 0], 'easeInOutSine'), (toss, [-96, 0, 0]),
+                     (toss + .2, [0, 0, 0], 'easeInOutSine'), (gone, [420, 0, 60]), (end, [0, 0, 0])], 'lin')
+    a.pos('bottle', [(0, [0, 0, 0]), (toss + .16, [0, 0, 0]), (gone, [-6, 34, 26]), (end, [0, 0, 0])], 'lin')
+    a.scale('bottle_liquid', [(0, SHOWN), (up, SHOWN), (drained, [1, 0, 1]), (end, [1, 0, 1])], 'lin')
+    a.vis('drop', False, [(drip, True), (drip + .4, False)])
+    a.pos('drop', [(0, [-10, 13, -11]), (drip, [-10, 13, -11]), (drip + .1, [-10, 12.4, -11]), (drip + .4, [-10, -1, -11], 'easeInQuad'), (end, [-10, 0, -11])], 'lin')
+
+    # ---- the rest of him
+    torso = [(0, [16, 0, 0]), (.35, [9, 0, 0], 'easeInOutSine'), (reach, [10, 0, 0]), (reach + .22, [2, 0, 5], 'easeInOutSine'), (out - .1, [2, 0, -5], 'easeInOutSine'), (out + .1, [-5, 0, 0], 'easeOutBack'), (offer, [-2, 0, 0]),
+             (hold, [15, 0, 0], 'easeOutBack'), (you, [15, 0, 0]), (eyes, [14, 0, 0]), (wide - .1, [12, 0, 0]), (wide + .3, [-16, 0, 0], 'easeOutBack'), (clap - .12, [-18, 0, 0]), (clap, [18, 0, 0], 'easeInQuad'), (clap + .35, [10, 0, 0], 'easeOutQuad'),
+             (bottle + .2, [4, 0, 8], 'easeInOutSine'), (behind + .18, [-6, 0, -4], 'easeOutBack'), (up, [-27, 0, 0], 'easeInOutSine'), (drained, [-33, 0, 0]), (empty + .1, [2, 0, 0], 'easeInOutSine'), (drip - .1, [7, 0, 4], 'easeInOutSine'),
+             (toss - .1, [6, 0, 4]), (toss + .2, [-10, 0, -10], 'easeOutBack'), (dizzy, [4, 0, 8], 'easeInOutSine')]
+    t, i = dizzy, 0
+    while t < lives - .5:                                                    # the ground will not keep still
+        t, i = round(t + .55, 2), i + 1
+        torso.append((t, [5 + 4 * (i % 2), 0, -11 if i % 2 else 11], 'easeInOutSine'))
+    torso += [(lives - .1, [-8, 0, 4], 'easeInOutSine'), (lives + .1, [20, 0, -3], 'easeOutBack'), (lives + .9, [15, 0, 8], 'easeInOutSine'), (lives + 1.6, [20, 0, -8], 'easeInOutSine'), (look, [14, 0, 5], 'easeInOutSine'),
+              (look + .5, [8, 0, -9], 'easeInOutSine'), (end, [12, 0, 0], 'easeInOutSine')]
+    a.rot('torso', torso, 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (lives - .1, [0, 0, 0]), (lives + .1, [0, WRONG, 0], 'easeOutBack'), (look + .1, [0, WRONG, 0]), (look + .7, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (clap - .12, [0, 0, 0]), (clap - .04, [0, 1.6, 0], 'easeOutQuad'), (clap + .04, [0, 0, 0], 'easeInQuad'), (dizzy, [0, 0, 0]), (dizzy + .6, [1.6, 0, 0], 'easeInOutSine'), (dizzy + 1.3, [-1.8, 0, 1], 'easeInOutSine'), (wrong, [0, 0, 0], 'easeInOutSine'),
+                   (end, [0, 0, 0])], 'lin')
+    gulps = 9
+    a.scale('body', [(0, [1.1, .9, 1.1]), (.3, [1, 1, 1], 'easeOutBack'), (clap - .1, [.94, 1.07, .94]), (clap + .04, [1.1, .92, 1.1], 'easeOutQuad'), (clap + .3, [1, 1, 1]), (up, [1, 1, 1])]
+            + [k for i in range(gulps) for k in ((round(up + (drained - up) * (i + .45) / gulps, 2), [1.03 + .012 * i, 1.0, 1.03 + .012 * i]), (round(up + (drained - up) * (i + .8) / gulps, 2), [1.0 + .011 * i, 1.03, 1.0 + .011 * i]))]
+            + [(empty + .2, [1.1, 1, 1.1]), (toss + .1, [1.12, .94, 1.12], 'easeOutQuad'), (toss + .4, [1.05, 1, 1.05]), (end, [1.05, 1, 1.05])], 'lin')
+    a.scale('blush', [(0, [0, 0, 0]), (up, [0, 0, 0]), (drained, [1.1, 1.6, 1]), (end, [1.1, 1.6, 1])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
+    a.acted = (-9, -9, [('salud', T('cheers')), ('tequila_lives', lives)])
     return a
+
+
+WRONG = 66                      # how far off you he is when he tells you off
 
 
 def b_roar():
@@ -522,7 +584,6 @@ def b_roar():
             + [(2.0, [1, 1, 1], 'easeInOutSine')], 'lin')
     a.rot('wisps', [(round(0.35 + 0.06 * i, 2), [0, 0, 30 if i % 2 else -30]) for i in range(20)])
     a.scale('blush', [(0, [1.1, 1.6, 1]), (1.2, [0, 0, 0])], 'lin')          # the tequila flush fading
-    a.sound(0.3, 'roar')
     return a
 
 

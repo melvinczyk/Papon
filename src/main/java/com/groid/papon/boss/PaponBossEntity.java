@@ -1486,7 +1486,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             setPos(leapFrom.x, leapFrom.y, leapFrom.z);
             if (w != null) {
                 Vec3 aside = atTruck(truck, -1.6, 0, 1.3);
-                w.moveTo(aside.x, aside.y, aside.z);
+                w.moveTo(aside.x, aside.y, aside.z, truck.out().toYRot() - 33, 0);       // to watch
                 w.setPaponState(com.groid.papon.entity.PaponState.BUSTED);
             }
         }
@@ -1552,18 +1552,47 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t >= BossState.LEAP_OUT.duration) setBossState(BossState.CHUG);
     }
 
+    /** The tequila (the user's script, scene 2): he turns to you where he came down and never moves off it; everything on the beats tequila.*
+     *  (client/Cinematic.tequilaShot films it, gen_boss_anims.b_chug is him). */
     private void tickChug(ServerLevel level) {
         int t = stateTicks;
         LivingEntity target = getTarget();
-        if (target != null) face(target.position());
-        if (t == 6) say("salud", 40);
-        if (t == 89) {
-            Vec3 at = position().add(getLookAngle().scale(1.2)).add(0, 0.3, 0);
-            Fx.chunks(level, at, 8, 0.18F, 0xD8EEE6, 0.35);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.5F, 0.9F);
+        if (t <= 1) {
+            chugAt = position();
+            if (truck != null) {
+                Vec3 at = atTruck(truck, 1.2, 0, 5.6);
+                chugAt = new Vec3(at.x, getY(), at.z);
+                chugYaw = truck.out().getOpposite().toYRot();
+            } else {
+                if (target != null) face(target.position());
+                chugYaw = getYRot();
+            }
         }
-        if (t >= BossState.CHUG.duration) setBossState(BossState.ROAR);
+        if (chugAt != null) {
+            setPos(chugAt.x, getY(), chugAt.z);
+            setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+            setYRot(chugYaw);
+            yBodyRot = yHeadRot = chugYaw;
+            // the scene's blocks from where he stands: 1.2 0 5.6, the way out behind him
+            Vec3 out = Vec3.directionFromRotation(0, chugYaw + 180), side = new Vec3(out.z, 0, -out.x), o = chugAt.subtract(out.scale(5.6)).subtract(side.scale(1.2));
+            for (TruckCues.Cue c : TequilaCues.CUES) if (c.at() == t) {
+                Vec3 at = o.add(out.scale(c.z())).add(side.scale(c.x())).add(0, c.y(), 0);
+                var sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation(c.sound()));
+                if (sound != null) level.playSound(null, at.x, at.y, at.z, sound, SoundSource.AMBIENT, c.volume(), c.pitch());
+            }
+        }
+        Vec3 fists = position().add(Vec3.directionFromRotation(0, chugYaw).scale(1.0)).add(0, 1.1, 0);
+        if (t == beat("tequila.cheers", 153)) say("salud", 40);
+        if (t == beat("tequila.salud", 160)) {
+            Fx.chunks(level, fists, 14, 0.2F, 0xD8EEE6, 0.4);
+            PaponNetwork.shake(level, position(), 12, 0.4F, 10);
+        }
+        if (t == beat("tequila.lives", 430)) say("tequila_lives", 60);
+        if (t >= beat("tequila.end", BossState.CHUG.duration)) setBossState(BossState.ROAR);
     }
+
+    @Nullable private Vec3 chugAt;
+    private float chugYaw;
 
     private void tickRoar(ServerLevel level) {
         int t = stateTicks;
@@ -1580,7 +1609,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
         }
         if (t == 6) {
-            say("intro", 60);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.75F);
             PaponNetwork.shake(level, position(), 24, 0.6F, 30);
             knockAway(level, 6, 1.0, 0);

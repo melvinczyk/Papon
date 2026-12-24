@@ -326,6 +326,79 @@ public final class Cinematic {
     private static final String[] TRUCK_CUTS = {"offer", "pass", "over", "stop", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up"};
     private static final int[] TRUCK_PANELS = {1, 18, 17, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 
+    /** The tequila's shots (BossState.CHUG), the same way: panels 21 on. */
+    private static final String[] TEQUILA_CUTS = {"offer", "you", "eyes", "wide", "bottle", "through", "empty", "dizzy", "wrong", "look"};
+
+    /**
+     * The tequila, on the truck's own set: he came down at 1.2 0 5.6 and turned round to you at 1.2 0 2.4 (yourMark). Low while he is a host, a stand-off
+     * eye to eye, round him from below while it goes down, down the bottle itself, then out of his own eyes and over your shoulder.
+     */
+    private static Shot tequilaShot(PaponBossEntity b, int t) {
+        if (cook == null) {
+            // no truck (/papon boss): the same blocks, laid out from where he stands
+            cookOut = Vec3.directionFromRotation(0, b.getYRot()).scale(-1);
+            cook = b.position().subtract(cookOut.scale(8.2)).subtract(cookOut.z * 1.2, -1, -cookOut.x * 1.2);
+        }
+        int i = 0, from = 0, to = VoiceLines.beat("tequila.end", BossState.CHUG.duration);
+        while (i < TEQUILA_CUTS.length && t >= VoiceLines.beat("tequila." + TEQUILA_CUTS[i], Integer.MAX_VALUE)) from = VoiceLines.beat("tequila." + TEQUILA_CUTS[i++], 0);
+        if (i < TEQUILA_CUTS.length) to = VoiceLines.beat("tequila." + TEQUILA_CUTS[i], to);
+        int was = truckShot;
+        truckShot = 21 + i;
+        double k = Mth.clamp((t - from) / (double) Math.max(1, to - from), 0, 1);
+        boolean cut = truckShot != was;
+        return switch (truckShot) {
+            case 21 -> push(set(0.2, 0.5, 1.0), set(0.85, 1.2, 5.2), 56, -3, 0.10 * smooth(k), cut);
+            case 22 -> push(set(13.2, 0.8, 3.3), set(1.2, 1.12, 3.9), 38, 0, 0.06 * smooth(k), cut);
+            case 23 -> push(set(1.75, 1.6, 4.35), set(1.05, 1.36, 2.4), 48, 0, 0.10 * smooth(k), cut);
+            case 24 -> push(set(1.15, 1.62, 3.45), set(1.2, 1.6, 4.7), 40, 0, 0.12 * k, cut);
+            case 25 -> push(set(0.55, 0.7, 2.1), set(1.17, 1.5, 5.0), 56, 4, 0.10 * smooth(k), cut);
+            case 26 -> {
+                // round him from below, the sky behind him, as it goes down
+                double a = Math.toRadians(-62 + 44 * smooth(k)), r = 4.4 - 0.5 * k;
+                yield new Shot(set(1.2 + r * Math.sin(a), 0.35, 5.6 - r * Math.cos(a)), set(0.7, 1.75, 5.4), 53, 0, cut, true);
+            }
+            case 27 -> push(set(1.0, 3.9, 3.4), set(1.2, 1.95, 5.2), 54, (float) (5 * k), 0.10 * k, cut);
+            case 28 -> push(set(-1.2, 1.2, 1.2), set(0.95, 1.4, 5.0), 52, 0, 0.06 * k, cut);
+            case 29 -> {
+                blurWant = 0.45F;
+                yield new Shot(set(1.2 + 0.12 * Math.sin(t * 0.13), 1.75, 5.35), set(1.2 + 0.5 * Math.sin(t * 0.11), 1.15 + 0.12 * Math.sin(t * 0.17), 2.4), 58 + 4 * Mth.sin(t * 0.2F), 9 * Mth.sin(t * 0.12F), cut, true);
+            }
+            case 30 -> push(set(3.1, 1.85, -0.2), set(1.7, 1.3, 5.0), 48, 0, 0.10 * smooth(k), cut);
+            default -> push(set(2.35, 1.15, 2.95), set(1.4, 1.5, 4.9), 54, 0, 0.10 * smooth(k), cut);
+        };
+    }
+
+    /** How far off its mark each of the three of you swims in his eyes (blocks of the set), nothing in any other shot. */
+    static Vec3[] doubles(float partial) {
+        if (truckShot != 29 || cook == null || subject == null) return new Vec3[0];
+        double t = (subject instanceof PaponBossEntity b ? b.ticksInState() : 0) + partial, w = 1.15 + 0.45 * Math.sin(t * 0.14);
+        Vec3 o = set(0, 0, 0);
+        return new Vec3[]{set(-w, 0.05 * Math.sin(t * 0.21), 0.3 * Math.sin(t * 0.1)).subtract(o), set(w * 0.9, 0.05 * Math.cos(t * 0.19), 0.35 * Math.cos(t * 0.12)).subtract(o)};
+    }
+
+    /** How your body on the mark is turned: {body yaw, head yaw, pitch}, or null to leave it as you stand. */
+    @Nullable
+    static float[] yourTurn() {
+        if (!atTruck() || cookOut == null) return null;
+        float out = (float) (Mth.atan2(cookOut.z, cookOut.x) * Mth.RAD_TO_DEG) - 90F;
+        if (truckShot < 21) return new float[]{out + 180, out + 180, 0};
+        int t = subject instanceof PaponBossEntity b ? b.ticksInState() : 0;
+        float[] h = tequilaHead(t);
+        return new float[]{out, out + h[0], h[1]};
+    }
+
+    /** Your head through the tequila: at your glass and up at him; at whoever he is telling off, and back. {yaw off him, pitch}. */
+    public static float[] tequilaHead(int t) {
+        int you = VoiceLines.beat("tequila.you", 86), lives = VoiceLines.beat("tequila.lives", 430), look = VoiceLines.beat("tequila.look", 490);
+        if (t < VoiceLines.beat("tequila.hold", 60) + 8) return new float[]{0, 0};
+        if (t < you + 20) return new float[]{0, 28 * smoothF((t - VoiceLines.beat("tequila.hold", 60) - 8) / 8F)};
+        if (t < you + 60) return new float[]{0, 28 * (1 - smoothF((t - you - 20) / 6F))};
+        if (t > lives + 20 && t < look) return new float[]{-55 * smoothF((t - lives - 20) / 8F), 4};
+        return new float[]{t >= look ? -55 * (1 - smoothF((t - look) / 8F)) : 0, 0};
+    }
+
+    private static float smoothF(float x) { return (float) smooth(Mth.clamp(x, 0, 1)); }
+
     /** Block coordinates of the truck's set: {@code z} out from the window along the line, {@code x} to its left looking out, {@code y} up. */
     private static Vec3 set(double x, double y, double z) {
         return cook.add(cookOut.scale(z + 2.6)).add(cookOut.z * x, y - 1, -cookOut.x * x);
@@ -365,12 +438,12 @@ public final class Cinematic {
                 yield push(set(0.15, 2.3, 3.4).lerp(set(0.15, 2.3, 0.7), z), set(0, 2.42, -1.4), 58, 6, 0, cut);
             }
             case 10 -> push(set(-1.9, 1.7, 3.1), set(0.35, 2.45, -1.5), 56, -4, 0.04 * k, cut);
-            case 11 -> push(set(0.6, 0.9, 3.9), set(-0.5, 2.6, -0.7), 56, 0, 0.05 * k, cut);
+            case 11 -> push(set(0.6, 0.9, 3.9), set(-0.8, 2.6, -0.7), 56, 0, 0.05 * k, cut);
             case 12 -> push(set(0.35, 2.0, -0.4), set(0.1, 0.8, 2.6), 50, 0, 0.05 * k, cut);
             // 11 again, from where it stopped, and nothing moves but his eyes
-            case 13 -> push(set(0.6, 0.9, 3.9), set(-0.5, 2.6, -0.7), 56, 0, 0.05, cut);
+            case 13 -> push(set(0.6, 0.9, 3.9), set(-0.8, 2.6, -0.7), 56, 0, 0.05, cut);
             case 14 -> push(set(-1.6, 2.8, 2.9), set(-0.4, 2.95, -0.4), 44, 0, 0.06 * k, cut);
-            default -> push(set(1.6, 1.7, 4.8), set(0.55, 2.95, -0.5), 54, 0, 0.05 * k, cut);
+            default -> push(set(1.6, 1.7, 4.8), set(0.95, 2.95, -0.5), 54, 0, 0.05 * k, cut);
         };
     }
 
@@ -382,16 +455,16 @@ public final class Cinematic {
 
     /** Who is in the picture at the truck: him (not from over his own shoulder), the little one and you where the storyboard has you. */
     private static boolean inTruckShot(Entity e) {
-        if (e instanceof PaponBossEntity) return truckShot != 12;
-        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot == 17 || truckShot == 18 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16;
+        if (e instanceof PaponBossEntity) return truckShot != 12 && truckShot != 29;
+        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot == 17 || truckShot == 18 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16 || truckShot == 22 || truckShot == 23 || truckShot >= 29;
         // everyone watching sees themselves on the one mark in line, and nobody else (yourMark)
-        if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && (truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16);
+        if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && (truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16 || truckShot == 22 || truckShot == 23 || truckShot == 29 || truckShot == 30);
         return e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
     }
 
     /** Where your body is drawn at the truck, however many of you there are and wherever you really stand; null anywhere else. */
     @Nullable
-    static Vec3 yourMark() { return atTruck() && cook != null ? set(0.8, 0, 3.4) : null; }
+    static Vec3 yourMark() { return atTruck() && cook != null ? truckShot < 21 ? set(0.8, 0, 3.4) : set(1.2, 0, 2.4) : null; }
 
     /** Your own body is in shot (it stands in the way of the camera otherwise). */
     static boolean showsYou() { return povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }
@@ -407,7 +480,7 @@ public final class Cinematic {
         Vec3 right = new Vec3(-f.z, 0, f.x);
         Vec3 body = b.position().add(0, 1.3, 0);
         if (s == BossState.TRUCK) return truckShot(b, t);
-        if (s != BossState.LEAP_OUT) truckShot = 0;
+        if (s != BossState.LEAP_OUT && s != BossState.CHUG && (s != BossState.ROAR || t >= 30)) truckShot = 0;
         qte = false;
         Shot grab = giantGrabShot();
         if (grab != null) {
@@ -479,14 +552,15 @@ public final class Cinematic {
                 Vec3 at = set(0, 3.2, 1.0);
                 yield new Shot(set(3.4, 0.5, 8.8), at.lerp(body.add(0, -0.45, 0), smooth(Mth.clamp((t - 7) / 11.0, 0, 1))), 62, -7, first, true);
             }
-            case CHUG -> {
-                double orbit = Math.toRadians(55 + t * 0.25);     // from his side, clear of the line
-                Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                yield new Shot(b.position().add(dir.scale(6.0)).add(0, 0.6, 0), body.add(0, 0.5, 0), 55, 0, t == 0);
+            case CHUG -> tequilaShot(b, t);
+            case ROAR -> {
+                // the roar: straight up into it, at your own height
+                if (t >= 30 || cook == null) yield null;
+                boolean first = truckShot != 33;
+                truckShot = 33;
+                double z = smooth(Mth.clamp((t - 4) / 5.0, 0, 1)), q = t > 6 ? 0.05 * Math.max(0, 1 - (t - 6) / 20.0) : 0;
+                yield new Shot(set(0.3, 0.5, 1.9).lerp(set(0.8, 0.8, 3.3), z).add(q * Math.sin(t * 2.9), q * Math.sin(t * 3.7), 0), set(1.2, 1.6, 5.6), 60, (float) (-5 * z), first, true);
             }
-            case ROAR -> t < 30
-                    ? new Shot(b.position().add(f.scale(6.2 - Math.min(1, t / 6.0) * 1.4)).add(0, 1.2, 0), body.add(0, 0.7, 0), 55, 0, t == 0)
-                    : null;
             default -> null;
         };
     }
@@ -2155,9 +2229,13 @@ public final class Cinematic {
         boolean cut = shot.cut() && !cutAsked || jumped(shot);
         cutAsked = shot.cut();
         place(shot, cut);
-        if (cut) fov = fovO = shot.fov();
-        else fov += (shot.fov() - fov) * 0.3F;
-        roll += (shot.roll() - roll) * 0.4F;
+        if (cut) {
+            fov = fovO = shot.fov();
+            roll = rollO = shot.roll();                                  // (a tilt never leans on into the next shot)
+        } else {
+            fov += (shot.fov() - fov) * 0.3F;
+            roll += (shot.roll() - roll) * 0.4F;
+        }
     }
 
     private static boolean cutAsked;

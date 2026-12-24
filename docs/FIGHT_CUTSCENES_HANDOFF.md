@@ -7,14 +7,16 @@
 | Piece | State |
 |---|---|
 | **Scene 1, the truck** | **animated in the mod 2026-12-24** and redone the same day after the user's notes (critic, floating coupon, the handover, sounds, FRAUD on the cut); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 1 as built" |
-| Script, scenes 2 to 6 (tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| **Scene 2, the tequila** | **animated 2026-12-24** (no storyboard: the user said to go straight on and hurry); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 2 as built" |
+| Script, scenes 3 to 6 (aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | nothing of the above |
 
-Next: the user's word on the animated truck scene, then **scene 2, the tequila**, and so on, one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
+Next: the user's word on the truck (third version) and the tequila, then **scene 3, the aura farm**, and so on in the script's order: animation straight away (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
+**Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
 - **Talk first, build after.** Read what a scene is now before proposing. Never re-open what is locked below.
@@ -58,9 +60,22 @@ Next: the user's word on the animated truck scene, then **scene 2, the tequila**
   +x side of the line. Who is in each shot: `inTruckShot`.
 - **You:** every watcher sees only themselves, on one fixed mark (`Cinematic.yourMark`, drawn there by `ClientEvents.onRenderPlayer`), whoever else stands in line.
 - **Faces:** the boss `BossFace.truckLook` (his eyes read the coupon line by line); the little one has the mariachi's mouth, moved to the recorded words by `client/WanderingPaponModel`. Lines are in the bottom bar here (`Cinematic.atTruck`).
-- **Rejected:** the hummed tune ("cut out the taco truck music"), reading from his hand.
+- **Rejected:** the hummed tune ("cut out the taco truck music"), reading from his hand, the crickets while he is caught, his arms flung wide on "who I AM".
+- **Third pass (2026-12-24, the user: "who I am" not angry, the stance senseless, the manager weak):** both lines recorded again (moods `outrage`, `triumph`; takes 8 and 10 in `PICKED`, chosen by measured pitch and level); a fist jabbed at you on "Do you even know", then bent right over at
+  you with both fists flung back and a stamp on "I AM"; "MANAGER" chest out, fists on his hips, the other foot. His face no longer smiles on either (`BossFace` `outraged`, `manager`: the smile was half of why it did not read as angry).
 - Not seen in the running game: the swap, the teleport into line, the captions, light inside the truck, the sounds' levels against the real mix.
 - Noticed, not touched: in the other cutscenes shot from outside, the speaker's line is only in his bubble, never in the bar.
+
+## Scene 2 as built (2026-12-24)
+Lands, turns to you; both hands go behind his back and come out with **two empty glasses, out of nowhere** (the user's joke: no crate, no pouring, nothing in them). One is for you; you look into it. His eyes. "CHEERS, amigo!!!" and he claps them to pieces. The same nowhere
+has a bottle in it: all of it. Shakes it: one drop. Over his shoulder with it (it breaks far off, a cat objects). Three of you; "NOBODY cheats my truck and LIVES to tell!!!" at the wrong one; you turn to see who; so does he; the roar.
+- **Clock:** beats `tequila.*` from CHUG's first tick (25 s), then `ROAR` to t 30. `PaponBossEntity.tickChug` holds him at 1.2 0 5.6 on the truck's blocks (with no truck, `/papon boss`: the same blocks laid out from where he stands). The clap is on the word (`tequila.cheers` starts the line early).
+- **Clip:** `gen_boss_anims.b_chug`. Props: his own old bottle; the glasses (the finale's tumbler, emptied), pieces and drop in `tools/cantina.py`, cut out and not see-through (his model is drawn with no blending).
+- **Shots:** `Cinematic.tequilaShot`, panels 21 to 33 of `truckShot`. **You:** mark 1.2 0 2.4, turned by `Cinematic.yourTurn` (head: `tequilaHead`); the other two of you `Cinematic.doubles`, drawn by `ClientEvents.onRenderedPlayer`.
+- **Faces:** `BossFace.truckLook` (`gulp`, `puzzled`, `tipsy`), eyes that wander apart once it is in him (`drunkEyes`). **Sounds:** `boss/TequilaCues`. **Critic:** `TruckCritic` judges both scenes (`tools/fight_draw.sh tequila`).
+- A tilt no longer leans on into the next shot (`moveCamera` sets the roll on a cut), in every fight cutscene.
+- Not seen in the running game: the two extra of you, the glasses' cut-out texture, the sounds' levels. The take was chosen by measurement, not by ear.
+- Test side: `Cast.set` wrote every static as an object and once crashed the JVM; it now writes ints and booleans as what they are.
 
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").

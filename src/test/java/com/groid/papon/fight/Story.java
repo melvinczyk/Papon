@@ -27,6 +27,7 @@ final class Story {
 
     static {
         SCENES.put("truck", List.of(TRUCK, LEAP_OUT));
+        SCENES.put("tequila", List.of(CHUG, ROAR));
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME));
         SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
     }
@@ -41,7 +42,7 @@ final class Story {
 
     Story(String name) {
         boolean p4 = name.equals("guardian");
-        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
+        you = name.equals("tequila") ? new Vec3(1.2, 0, 2.4) : name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
         at = p4 ? new Vec3(1, 0, 6.5) : new Vec3(3.5, 0, -12);
         yaw = p4 ? toward(you) : toward(new Vec3(0, 0, -16));
         if (name.equals("truck")) {
@@ -49,12 +50,19 @@ final class Story {
             at = new Vec3(0, 1, -2.6);
             yaw = 0;
         }
+        if (name.equals("tequila")) {
+            // the same blocks, once he is down and has turned round (PaponBossEntity.tickChug)
+            at = new Vec3(1.2, 0, 5.6);
+            yaw = 180;
+        }
         for (BossState s : SCENES.get(name)) play(s);
     }
 
     static int length(BossState s) {
         return switch (s) {
             case TRUCK -> beat("truck.end", s.duration);
+            case CHUG -> beat("tequila.end", s.duration);
+            case ROAR -> 30;                     // (the cutscene lets go of the camera there)
             case P2_APOLOGY -> beat("apology.end", s.duration);
             case P2_RESUME -> beat("resume.total", s.duration);
             case P4_FALL -> beat("p4.fall_end", s.duration);
@@ -93,7 +101,7 @@ final class Story {
         Vec3 from = at, away = at.subtract(you).multiply(1, 0, 1).normalize(), land = at.add(away.scale(9)), skid = land.add(away.scale(2.4));
         Vec3 moon = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
         Vec3 head = null, f = Vec3.directionFromRotation(0, yaw), hand = null, lands = null;
-        int n = length(s), form = s.intro() ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
+        int n = length(s), form = s.intro() || s == ROAR ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
         for (int t = 0; t < n; t++) {
             switch (s) {
                 case TRUCK -> {
@@ -103,6 +111,10 @@ final class Story {
                 case LEAP_OUT -> {
                     double p = Mth.clamp((t - 7) / 13.0, 0, 1);
                     at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4, 0);
+                }
+                case CHUG -> {
+                    if (t == beat("tequila.cheers", -1)) say(t, "salud", "him");
+                    if (t == beat("tequila.lives", -1)) say(t, "tequila_lives", "him");
                 }
                 case P2_SHOWTIME -> turn(new Vec3(0, 0, -16), 6);
                 case P2_APOLOGY -> {

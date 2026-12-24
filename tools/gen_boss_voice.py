@@ -86,6 +86,11 @@ DIRECTION = {
                          'adrenaline, the stressed words hit like punches.' % STAR),
     'angry': ('excited', NATURAL + 'You are %s, and you are furious and offended: big, hot emotion, the voice climbing as '
                          'the anger builds, biting the stressed words.' % STAR),
+    'outrage': ('excited', NATURAL + 'You are %s, and a nobody has just insulted you in public: FURIOUS, spitting the words through your teeth, starting '
+                           'low and shaking with rage, climbing fast, and exploding on the last two words, which are bellowed. Real anger, never a '
+                           'question, never playful.' % STAR),
+    'triumph': ('excited', NATURAL + 'You are %s, playing your last card like a king: a huge, booming, chest-out announcement, one breath, the last '
+                           'word hit hardest of all, bellowed across a stadium, absurdly proud. Loud from the first word to the last, never trailing off.' % STAR),
     'warm': ('animated', NATURAL + 'You are %s: warm, smooth and flirtatious, smiling as you talk, a little chuckle in the '
                          'voice, savouring the words.' % STAR),
     'sweet': ('animated', NATURAL + 'You are %s, talking to a small child you are secretly furious with: soft, slow, far too sweet, '
@@ -431,9 +436,11 @@ LINES = {
     'truck_look':    ("A coupon? Let me see...", 'warm'),
     'truck_where':   ("Paponcito... where did you get this?", 'sweet'),
     'truck_fraud':   ("...FRAUD!!!", 'scream'),
-    'truck_who':     ("Do you even know who I AM?!", 'shout'),
+    'truck_who':     ("Do you even know who I AM?!", 'outrage'),
     'truck_well':    ("...Well. Yes.", 'caught'),
-    'truck_manager': ("...And the MANAGER!", 'shout'),
+    'truck_manager': ("...AND the MANAGER!!!", 'triumph'),
+    # the tequila (2026-12-24, BossState.CHUG, ROAR): the whole bottle later, at the wrong one of three of you
+    'tequila_lives': ("NOBODY cheats my truck and LIVES to tell!!!", 'outrage'),
     'truck_chef':    ("...¿el chef?", 'timid'),
     'vendor_exposed': ("Heh. Heh heh. Heh.", 'sly'),
     'vendor_unmask': ("You want the TRUTH? HERE is the truth!", 'angry'),
@@ -789,13 +796,13 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_'))} | set(PART)
+FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_'))} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -839,8 +846,9 @@ def cut_pad(y, sr, words, n, floor=0.01):
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
     'truck_fraud': "FRAWD!!!",
-    'truck_who': "Do you even know who I am?!",
-    'truck_manager': "And the manager!",
+    'truck_who': "Do you even KNOW who I AM?!!",
+    'truck_manager': "AND the MANAGER!!!",
+    'tequila_lives': "NOBODY cheats my truck... and LIVES to tell!!!",
     'truck_chef': "¿El chef?",
     'truck_well': "Well... Yes.",
     # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
@@ -1136,6 +1144,8 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+          # (2026-12-24) by pitch and push: climbs to the top of his voice on "I AM" (259 to 317 Hz); loud to the last word (342 to 370 Hz)
+          'truck_who': 8, 'truck_manager': 10,
           # (2026-12-23) by pitch: all in his own chest voice (110 to 230 Hz, none of it squeaked); "buenas noches" said quick, "ches" with its open e (474 / 1815 Hz)
           'finale_nono': 9, 'finale_closeit': 0, 'finale_autograph': 9, 'finale_greet1.0': 18,
           'finale_told.0': 38, 'finale_told.1': 24,
@@ -1281,7 +1291,7 @@ def pick(line, info):
         score -= 12.0 * max(0.0, t['seconds'] / words - 0.55)
         if loud:
             score += 3.0 * min(excl, 3) + 2.0 * min(caps, 3)
-        if mood in ('shout', 'angry', 'scream'):
+        if mood in ('shout', 'angry', 'scream', 'outrage', 'triumph'):
             score += e['bright'] / 250.0
         if mood == 'scream':
             score += 0.4 * min(e['dyn'], 30) + 2.0 * min(stretch, 5)
@@ -1528,6 +1538,29 @@ def beats(lengths):
     b['truck.up'] = b['truck.well'] + L('truck_well') + 14                   # 15
     b['truck.manager'] = b['truck.up'] + 5
     b['truck.end'] = b['truck.manager'] + L('truck_manager') + 10            # 16, the leap
+    # the tequila (BossState.CHUG), one clock from his landing to the roar (client/Cinematic.TEQUILA_CUTS)
+    b['tequila.reach'] = 14                                                  # both hands behind his back
+    b['tequila.out'] = b['tequila.reach'] + 12                               # two empty glasses, out of nowhere
+    b['tequila.offer'] = b['tequila.out'] + 22                               # cut: the two of you; one is for you
+    b['tequila.hold'] = b['tequila.offer'] + 12
+    b['tequila.you'] = b['tequila.hold'] + 30                                # cut: you, over your glass: it is empty
+    b['tequila.eyes'] = b['tequila.you'] + 34                                # cut: his eyes; the smile goes
+    b['tequila.wide'] = b['tequila.eyes'] + 26                               # cut: arms flung open
+    b['tequila.salud'] = b['tequila.wide'] + 13                              # clapped together, on the word
+    b['tequila.cheers'] = b['tequila.salud'] - 3                               # (the recording breathes in first)
+    b['tequila.bottle'] = b['tequila.salud'] + max(26, L('salud') + 4)       # cut: and out of the same nowhere, the bottle
+    b['tequila.up'] = b['tequila.bottle'] + 24                               # at his lips
+    b['tequila.through'] = b['tequila.up'] + 40                              # cut: down the bottle at his face
+    b['tequila.drained'] = b['tequila.through'] + 46
+    b['tequila.empty'] = b['tequila.drained'] + 4                            # cut: not a drop. One drop
+    b['tequila.drip'] = b['tequila.empty'] + 22
+    b['tequila.toss'] = b['tequila.drip'] + 18
+    b['tequila.dizzy'] = b['tequila.toss'] + 14                              # cut: his eyes: three of you
+    b['tequila.crash'] = b['tequila.dizzy'] + 12                             # the bottle lands, a long way off
+    b['tequila.wrong'] = b['tequila.dizzy'] + 48                             # cut: over your shoulder: he has the wrong one
+    b['tequila.lives'] = b['tequila.wrong'] + 10
+    b['tequila.look'] = b['tequila.lives'] + L('tequila_lives') + 4          # you look at who he means; he finds you
+    b['tequila.end'] = b['tequila.look'] + 26
     # on one knee: the chuckle and "You made me... BLEED", then up on "Okay... OKAY. Enough..." and two neck cracks
     # (every line gets a beat of silence after it: he lets them land)
     b['talk.bleed'] = 6
@@ -1859,7 +1892,7 @@ def build(meta, only=None):
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
         # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
-        y = loudness(head(trim(y, sr), sr) if line.startswith('truck_') else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:

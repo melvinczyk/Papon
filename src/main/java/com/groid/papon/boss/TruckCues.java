@@ -11,7 +11,7 @@ public final class TruckCues {
     private TruckCues() {}
 
     public record Cue(String beat, int after, String sound, double x, double y, double z, float volume, float pitch) {
-        public int at() { return (beat.isEmpty() ? 0 : VoiceLines.beat("truck." + beat, -1000)) + after; }
+        public int at() { return (beat.isEmpty() ? 0 : VoiceLines.beat(beat.contains(".") ? beat : "truck." + beat, -1000)) + after; }
     }
 
     public static final List<Cue> CUES = cues();
@@ -80,18 +80,20 @@ public final class TruckCues {
         l.add(new Cue("counter", 4, "papon:finale.thud", 0, 1.5, -0.8, 0.9F, 0.95F));
         l.add(new Cue("counter", 4, "minecraft:block.wood.fall", 0, 1.5, -0.8, 1.0F, 0.6F));
         l.add(new Cue("counter", 7, "minecraft:block.glass.hit", 1.2, 1.5, -1.4, 0.8F, 1.3F));
-        him(l, "counter", 9, "papon:finale.swoosh", 0.6F, 1.2F);
+        // his fist down at you; the stamp on "I AM"
+        him(l, "who", 0, "papon:finale.swoosh", 0.6F, 1.2F);
+        l.add(new Cue("who", (int) (VoiceLines.beat("truck.tilt", 547) - 14 - VoiceLines.beat("truck.who", 500)) * 62 / 100, "papon:finale.thud", 0, 1.5, -0.8, 0.9F, 1.1F));
         // the little one's head goes over
         small(l, "tilt", 4, "minecraft:block.bamboo_wood_door.open", 0.35F, 1.6F);
-        // caught. A cricket. His eyes
-        l.add(new Cue("frozen", 2, "papon:finale.crickets", 3, 1, 4, 0.9F, 1.0F));
+        // caught: nothing but his eyes
         for (int t : new int[]{9, 19, 29, 35}) him(l, "frozen", t, "minecraft:block.wooden_button.click_off", 0.35F, 1.9F);
         him(l, "frozen", 24, "minecraft:block.pointed_dripstone.drip_water", 1.0F, 1.1F);
-        // the arms come down; the hand goes up
+        // the arms come down; he draws himself up; the other foot
         him(l, "down", 1, "minecraft:item.armor.equip_leather", 0.7F, 0.6F);
         him(l, "down", 8, "minecraft:entity.slime.squish", 0.35F, 0.7F);
-        him(l, "up", -1, "papon:finale.swoosh", 0.7F, 1.3F);
-        him(l, "up", 4, "papon:finale.ting", 0.8F, 1.0F);
+        him(l, "up", 0, "minecraft:item.armor.equip_leather", 0.7F, 0.8F);
+        l.add(new Cue("manager", 7, "papon:finale.thud", 0, 1.5, -0.8, 1.0F, 0.9F));
+        him(l, "manager", 8, "papon:finale.ting", 0.8F, 1.0F);
         l.add(new Cue("end", 4, "minecraft:block.wood.hit", 0, 1.5, -0.8, 0.9F, 0.6F));
         l.add(new Cue("end", 7, "papon:finale.swoosh", 0, 2.5, 0.5, 1.0F, 0.75F));
         return List.copyOf(l);

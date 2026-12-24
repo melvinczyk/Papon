@@ -246,6 +246,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+        if (copying) return;                                    // one of the three of you, off the first one's pose
         // the cutscene camera stands where it likes; the player's own body must not block the shot
         // (except in his point-of-view shot, where the camera is his eyes and you are what he sees)
         if (Cinematic.isActive() && !Cinematic.showsYou() && !Cinematic.qteActive() && event.getEntity() == Minecraft.getInstance().player) {
@@ -257,8 +258,47 @@ public final class ClientEvents {
         if (mark != null) {
             net.minecraft.world.phys.Vec3 at = mark.subtract(event.getEntity().getPosition(event.getPartialTick()));
             event.getPoseStack().translate(at.x, at.y, at.z);
+            float[] turn = Cinematic.yourTurn();
+            if (turn != null && yours == null) {
+                var p = event.getEntity();
+                yours = new float[]{p.yBodyRot, p.yBodyRotO, p.yHeadRot, p.yHeadRotO, p.getXRot(), p.xRotO};
+                p.yBodyRot = p.yBodyRotO = turn[0];
+                p.yHeadRot = p.yHeadRotO = turn[1];
+                p.setXRot(turn[2]);
+                p.xRotO = turn[2];
+            }
         }
     }
+
+    /** How you were really turned while you are drawn on the mark. */
+    private static float[] yours;
+
+    /** Back as you were; and in his drunken eyes two more of you (Cinematic.doubles). */
+    @SubscribeEvent
+    public static void onRenderedPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        var p = event.getEntity();
+        if (yours == null || p != Minecraft.getInstance().player || copying) return;
+        copying = true;
+        try {
+            for (var d : Cinematic.doubles(event.getPartialTick())) {
+                event.getPoseStack().pushPose();
+                event.getPoseStack().translate(d.x, d.y, d.z);
+                event.getRenderer().render((net.minecraft.client.player.AbstractClientPlayer) p, p.getYRot(), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+                event.getPoseStack().popPose();
+            }
+        } finally {
+            copying = false;
+            p.yBodyRot = yours[0];
+            p.yBodyRotO = yours[1];
+            p.yHeadRot = yours[2];
+            p.yHeadRotO = yours[3];
+            p.setXRot(yours[4]);
+            p.xRotO = yours[5];
+            yours = null;
+        }
+    }
+
+    private static boolean copying;
 
     /** Everyone else near him is kept out of his phase-two cutscene (Cinematic.hidden). */
     @SubscribeEvent
