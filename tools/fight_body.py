@@ -132,6 +132,77 @@ def holds(a, prop, turns, keys_, length, roll=0):
     _keyed(a.rot, prop, T, np.array(out), .6, 1)
 
 
+# ---------------------------------------------------------------- an arm kept out of him
+
+_RIG = None
+
+
+def clear(a, name, length, ahead=(), deep=1.3, under=1.0, most=75):
+    """The arms of a finished clip, moved as little as it takes: an arm that would be in his side, his head or the floor is turned away from him, toward straight out from
+    its shoulder, eased in and out. {@code ahead}: ((side, from, till, px), ...), a hand that is meant to be at his face: its shoulder comes forward instead."""
+    global _RIG
+    from acting import Channel
+    _RIG = _RIG or Rig()
+    rig, R = _RIG, _RIG.rig
+    clip = a.compile()
+    R.anims[R.prefix + name] = clip
+    T = np.round(np.arange(int(round(length / STEP)) + 1) * STEP, 3)
+    body = R.index['body']
+    for side, g in (('r', -1.0), ('l', 1.0)):
+        arm, mesh = 'arm_' + side, 'arm_%s_mesh' % side
+        keyed = clip['bones'].get(arm, {})
+        if 'rotation' not in keyed:
+            continue
+        turn_, at = Channel(keyed['rotation']), Channel(keyed['position']) if 'position' in keyed else None
+        P = rig.points(mesh)
+        low = P[:, 1] < 8.5
+        front = np.zeros(len(T))
+        for s_, t0, t1, px in ahead:
+            if s_ == side:
+                front = np.maximum(front, px * np.clip(np.minimum(T - t0 + .2, t1 + .2 - T) / .2, 0, 1))
+        front = front * front * (3 - 2 * front / max(1e-6, front.max())) / max(1e-6, front.max()) if front.any() else front
+        need, turned = np.zeros(len(T)), []
+        for i, t in enumerate(T):
+            M, _ = R.pose(name, min(float(t), length))
+            up = M[R.parent[R.index[arm]]]
+            back = np.linalg.inv(M[body])
+            r = turn(turn_.at(float(t)))
+            pv = PIVOT[side] + (np.array(at.at(float(t)), float) * [-1, 1, 1] if at else 0)
+            q = P @ M[R.index[mesh]][:3, :3].T + M[R.index[mesh]][:3, 3]
+            q = (q - up[:3, 3]) @ np.linalg.inv(up[:3, :3]).T                                    # (on his chest, the shoulder where it is)
+            u, out = r @ np.array([0, -1.0, 0]), np.array([g, 0, 0])
+            ax = np.cross(u, out)
+            ax = ax / np.linalg.norm(ax) if np.linalg.norm(ax) > 1e-3 else np.array([0, 0, 1.0])
+            turned.append((r, ax))
+            for d in range(0, most + 1, 3):
+                w = (q - pv) @ _about(ax, math.radians(d)).T + pv + [0, 0, -front[i]]
+                w = w @ up[:3, :3].T + up[:3, 3]
+                if float((inside(w @ back[:3, :3].T + back[:3, 3]) * low).max()) <= deep and -w[:, 1].min() <= under:
+                    break
+            need[i] = d
+        if not need.any() and not front.any():
+            continue
+        # what it takes, and a little time to get there: never less than what is needed at any moment
+        wide = np.array([need[max(0, i - 2):i + 3].max() for i in range(len(T))])
+        soft = np.array([np.average(wide[max(0, i - 2):i + 3], weights=[1, 2, 3, 2, 1][max(0, 2 - i):5 - max(0, i + 3 - len(T))]) for i in range(len(T))])
+        soft = np.maximum(soft, need)
+        keysout, last = [], [0.0, 0.0, 0.0]
+        for (r, ax), d in zip(turned, soft):
+            last = near(keys(_about(ax, math.radians(d)) @ r), last)
+            keysout.append(last)
+        a.bones[arm].pop('rotation')                                # (all of its keys, or the old ones between the samples stay)
+        _keyed(a.rot, arm, T, np.array(keysout), .7, 1)
+        if front.any():
+            a.bones[arm].pop('position', None)
+            _keyed(a.pos, arm, T, np.array([(np.array(at.at(float(t)), float) if at else np.zeros(3)) + [0, 0, -f] for t, f in zip(T, front)]), .08)
+    return a
+
+
+def _about(ax, w):
+    K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    return np.eye(3) + math.sin(w) * K + (1 - math.cos(w)) * K @ K
+
+
 # ---------------------------------------------------------------- the check
 
 class Rig:

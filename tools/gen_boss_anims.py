@@ -1618,11 +1618,32 @@ def salt(key, since='kneel'):
     return round((at - {'kneel': 0, 'talk': VOICE_BEATS.get('salt.kneel_end', 92), 'season': VOICE_BEATS.get('salt.talk_end', 284), 'scream': VOICE_BEATS.get('salt.season_end', 486)}[since]) / 20.0, 2)
 
 
+def clean(*ahead):
+    """A clip whose arms are then kept out of his sides, his head and the ground (fight_body.clear). {@code ahead}: hands that are meant to be at his face or folded on
+    him, (side, scene, beat, seconds before, seconds after, px): that shoulder comes forward."""
+    def wrap(f):
+        def made():
+            import fight_body as FB
+            a = f()
+            name = f.__name__[2:]
+            state = {'p2_kneel': 'kneel', 'p2_talk': 'talk', 'p2_season': 'season', 'p2_scream': 'scream', 'p2_arrive_sky': 'arrive'}.get(name, name[3:])
+            windows = []
+            for side, of, b0, d0, b1, d1, px in ahead:
+                at = salt if of == 'salt' else call
+                w = (at(b0, state) if of == 'salt' or state != 'arrive' else at(b0)) + d0, (at(b1, state) if of == 'salt' or state != 'arrive' else at(b1)) + d1, px
+                windows += [(q, *w) for q in side]
+            return FB.clear(a, name, a.length, windows)
+        made.__name__, made.__doc__ = f.__name__, f.__doc__
+        return made
+    return wrap
+
+
 COUGHS = (1.4, 2.0, 2.75)
-KNEEL_VIEW = [-78, 32, 0]                # his left fist, held out low in front of his eyes
+KNEEL_VIEW, KNEEL_OVER = [-116, 20, 0], [-116, 20, 66]          # his left fist, up in front of his eyes (nobody sees the length of that arm: they are his eyes); and turned over
 BRACE_L, BRACE_R = [-24, 0, -34], [24, 0, 18]
 
 
+@clean()
 def b_p2_kneel():
     """The blow (0): his head goes back with it, his arms after it, and he hangs there a moment; down on one knee, a fist in the ground (salt.knee). It comes out of his
     mouth three times while he looks at it (his own eyes from salt.pov). Then his left hand, up in front of them (salt.hand), and he turns it over, slowly: he has
@@ -1641,8 +1662,8 @@ def b_p2_kneel():
     torso += [(h, [32, 0, 0]), (round(h + 0.6, 2), [24, 0, 0], 'easeInOutSine'), (end, [22, 0, 0], 'easeInOutSine')]
     a.rot('torso', torso, 'lin')
     a.rot('arm_l', [(0, [-20, 0, -24]), (0.14, [-64, 0, -96], 'easeOutExpo'), (0.5, [-50, 0, -104], 'easeOutQuad'), (k, BRACE_L, 'easeInQuad'), (h, BRACE_L), (round(h + 0.6, 2), KNEEL_VIEW, 'easeInOutSine'),
-                    (round(h + 0.8, 2), KNEEL_VIEW), (round(h + 1.35, 2), [-80, 30, 62], 'easeInOutSine'), (end, [-76, 32, 58], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (0.14, 1.3), (k, 1), (h, 1), (round(h + 0.6, 2), 1.25), (end, 1.25)])
+                    (round(h + 0.75, 2), KNEEL_VIEW), (round(h + 1.25, 2), KNEEL_OVER, 'easeInOutSine'), (round(end - 0.35, 2), KNEEL_OVER), (round(end - 0.12, 2), [-76, 32, 58], 'easeInQuad'), (end, [-76, 32, 58])], 'lin')
+    stretch(a, 'arm_l', [(0, 1), (0.14, 1.3), (k, 1), (h, 1), (round(h + 0.6, 2), 2.4, 'easeInOutSine'), (round(end - 0.35, 2), 2.4), (round(end - 0.12, 2), 1.25, 'easeInQuad'), (end, 1.25)])
     a.rot('arm_r', [(0, [-20, 0, 24]), (0.14, [-40, 0, 88], 'easeOutExpo'), (0.5, [-26, 0, 96], 'easeOutQuad'), (k, BRACE_R, 'easeInQuad'), (end, BRACE_R)], 'lin')
     stretch(a, 'arm_r', [(0, 1), (0.14, 1.3), (k, 1.3), (end, 1.3)])
     drop = [(0, [0, 0, 0])]
@@ -1654,6 +1675,7 @@ def b_p2_kneel():
     return a
 
 
+@clean(('l', 'salt', 'wipe', 0.1, 'wipe', 0.7, 6.5))
 def b_p2_talk():
     """His face comes up off his hand, and he likes what he has seen ("Heh heh... You made me BLEED, amigo": his shoulders, and the hand turned to show us); the back of
     it across his mouth (salt.wipe); up, and over us ("Okay, OKAY"); "Enough playing around": nothing moves but his head, down a little; the apron, off, at our feet
@@ -1669,7 +1691,7 @@ def b_p2_talk():
     a.rot('leg_l', [(0, KNEEL_LEG_L), (up, KNEEL_LEG_L), (stood, [0, 0, -4], 'easeInOutSine'), (end, [0, 0, -4])], 'lin')
     show = [-58, 0, -78]                     # out at his side, the blood on it to us
     a.rot('arm_l', [(0, [-76, 32, 58]), (0.55, [-34, 0, -40], 'easeInOutSine'), (S('bled', 0.1), [-34, 0, -40]), (S('bled', 0.6), show, 'easeInOutSine'), (S('bled', 1.1), [-54, 0, -80]), (round(wipe - 0.15, 2), show),
-                    (round(wipe + 0.2, 2), [-112, 62, 0], 'easeInOutSine'), (round(wipe + 0.62, 2), [-112, -6, 0], 'easeInOutSine'), (round(wipe + 0.95, 2), BRACE_L, 'easeInOutSine'),
+                    (round(wipe + 0.2, 2), [-84, 62, 0], 'easeInOutSine'), (round(wipe + 0.62, 2), [-84, -6, 0], 'easeInOutSine'), (round(wipe + 0.95, 2), BRACE_L, 'easeInOutSine'),
                     (up, BRACE_L), (stood, [-12, 0, -26], 'easeInOutSine'), (round(rip - 0.35, 2), [-10, 0, -24]), (rip, [-6, 0, -30]), (round(rip + 0.3, 2), [6, 0, -40], 'easeOutQuad'),
                     (round(rip + 0.9, 2), [-8, 0, -24], 'easeInOutSine'), (end, [-8, 0, -24])], 'lin')
     stretch(a, 'arm_l', [(0, 1.25), (0.55, 1), (S('bled', 0.1), 1), (S('bled', 0.6), 1.2), (round(wipe - 0.15, 2), 1.2), (round(wipe + 0.2, 2), 1.45), (round(wipe + 0.62, 2), 1.45), (round(wipe + 0.95, 2), 1)])
@@ -1694,6 +1716,7 @@ def b_p2_talk():
     return a
 
 
+@clean(('r', 'salt', 'kiss', -0.4, 'kiss', 0.0, 6.5))
 def b_p2_season():
     """He looks up, a palm to it: "A little bit of salt..."; his fingers (salt.snap), and something the size of him comes down out of the sky and pulls up over his head
     (salt.stop); it shakes itself out over him (salt.pour) and he opens his arms and shuts his eyes; it bursts (salt.burst), he takes hold of all of it, and it goes
@@ -1746,6 +1769,7 @@ def chefs_kiss_reach(kiss, s, end):
     return [(round(kiss - 0.6, 2), 1), (round(kiss - 0.3, 2), 1.55), (round(kiss + 0.1, 2), 1.3), (end, 1)]
 
 
+@clean(('rl', 'salt', 'scream', -0.3, 'scream', 0.0, 4))
 def b_p2_scream():
     """Down over himself, everything in him shut, shaking with it (0-0.7 s); and the SCREAM (salt.scream): flung open, off the ground, while the butter lands on his head, the
     fry wings tear out and the crown comes down (the form controller's p2_sprout); held, all the way to the white."""
@@ -1879,8 +1903,6 @@ def b_p2_dive():
 # ===================================================================== phase two: El Coliseo Papa
 
 POINT_R = [-95, -6, 4]          # pointing at the band stand, arm stretched
-CROSS_R = [-72, -62, 0]         # arms folded
-CROSS_L = [-72, 62, 0]
 
 
 def call(key, since='arrive'):
@@ -1893,6 +1915,7 @@ CUP_R, CUP_L = [-116, -18, 14], [-116, 18, -14]                    # either side
 SHOULDER = [-176, -52, 14]                                        # the big spatula, back over it
 
 
+@clean()
 def b_p2_arrive_sky():
     """Down out of the sky, a fist first (the entity's fall); into the sand on it (call.land), and he stays there as long as he likes; up, and it is his face that comes up
     first. "WELCOME..." one arm, and the other; "...to MY COLISEUM!!!": all of it is his. "ARE YOU READY?!", at them, a fist for each side of the house when they are.
@@ -1935,6 +1958,7 @@ def pumps(t0, t1, s):
     return keys
 
 
+@clean(('rl', 'call', 'far', 0.1, 'turn', 0.0, 5))
 def b_p2_notice():
     """Still pointing. "Maestro?": sweetly, bent to them, his hand open. "...MAESTRO?!", both of them round his mouth. He turns round to us, a smile, two fists on his hips
     (call.turn); what he thinks of it comes out of the top of his head (call.fume)."""
@@ -1953,6 +1977,7 @@ def b_p2_notice():
     return a
 
 
+@clean()
 def b_p2_march():
     """Over to them, in his own time, and the big spatula comes out from behind him and goes over his shoulder on the way (0.35 s); there (call.there), a look down at the
     one in front."""
@@ -1973,6 +1998,7 @@ def b_p2_march():
     return a
 
 
+@clean()
 def b_p2_wake():
     """He looks at him, his head on one side. The big spatula goes up, all the way, and waits there; down on the singer's head (call.whack: BONK, the whole arm of it) and
     back up off it, twice. He gives them room, two steps back, while they come to (call.jolt); "WAKE UP, you lazy bums!", the spatula at each of them; "We have an
@@ -2004,17 +2030,18 @@ def b_p2_wake():
     return a
 
 
+@clean()
 def b_p2_wait():
-    """Round to us, all manners: "One moment, amigo" (a finger); "Just ONE moment" (the same finger). His arms folded, a foot going (call.tap), a look at a watch he has never
+    """Round to us, all manners: "One moment, amigo" (a finger); "Just ONE moment" (the same finger). His fists on his hips (folded, they were over his mouth), a foot going (call.tap), a look at a watch he has never
     had; a snore (call.snore), and the foot stops. "Oh, NO!!!" (call.oh), and he is on his way before it is out."""
     S = lambda q, d=0.0: round(call(q, 'wait') + d, 2)
     end, m, tap, snore, oh = S('wait_end'), S('moment'), S('tap'), S('snore'), S('oh')
     done = S('hats')
     a = B('p2_wait', end, 'hold')
     one, on = [-134, 0, 30], round(tap - 0.4, 2)
-    a.rot('arm_r', [(0, [-10, 0, 26]), (round(m - 0.1, 2), [-12, 0, 28]), (round(m + 0.35, 2), one, 'easeOutBack'), (round(m + 1.25, 2), [-130, 0, 32]), (round(m + 1.5, 2), [-118, 0, 40]), (round(m + 1.72, 2), [-138, 0, 26], 'easeOutBack'), (round(done - 0.2, 2), [-134, 0, 28]), (round(done + 0.3, 2), CROSS_R, 'easeInOutSine'),
-                    (round(oh + 0.25, 2), CROSS_R), (round(oh + 0.6, 2), [-26, 0, 30], 'easeInOutSine'), (round(oh + 0.85, 2), [28, 0, 24]), (round(oh + 1.1, 2), [-34, 0, 24]), (end, FIST_R, 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, FIST_L), (round(done - 0.2, 2), FIST_L), (round(done + 0.3, 2), CROSS_L, 'easeInOutSine'), (round(tap + 0.1, 2), CROSS_L), (round(tap + 0.35, 2), [-92, 22, -8], 'easeInOutSine'), (round(snore + 0.1, 2), [-92, 22, -8]), (round(snore + 0.5, 2), CROSS_L, 'easeInOutSine'), (round(oh + 0.25, 2), CROSS_L),
+    a.rot('arm_r', [(0, [-10, 0, 26]), (round(m - 0.1, 2), [-12, 0, 28]), (round(m + 0.35, 2), one, 'easeOutBack'), (round(m + 1.25, 2), [-130, 0, 32]), (round(m + 1.5, 2), [-118, 0, 40]), (round(m + 1.72, 2), [-138, 0, 26], 'easeOutBack'), (round(done - 0.2, 2), [-134, 0, 28]), (round(done + 0.3, 2), FIST_R, 'easeInOutSine'),
+                    (round(oh + 0.25, 2), FIST_R), (round(oh + 0.6, 2), [-26, 0, 30], 'easeInOutSine'), (round(oh + 0.85, 2), [28, 0, 24]), (round(oh + 1.1, 2), [-34, 0, 24]), (end, FIST_R, 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, FIST_L), (round(done - 0.2, 2), FIST_L), (round(done + 0.3, 2), FIST_L, 'easeInOutSine'), (round(tap + 0.1, 2), FIST_L), (round(tap + 0.35, 2), [-74, 0, -44], 'easeInOutSine'), (round(snore + 0.1, 2), [-74, 0, -44]), (round(snore + 0.5, 2), FIST_L, 'easeInOutSine'), (round(oh + 0.25, 2), FIST_L),
                     (round(oh + 0.6, 2), [22, 0, -26], 'easeInOutSine'), (round(oh + 0.85, 2), [-34, 0, -24]), (round(oh + 1.1, 2), [28, 0, -24]), (end, FIST_L, 'easeInOutSine')], 'lin')
     stretch(a, 'arm_r', [(0, 1), (round(m - 0.1, 2), 1), (round(m + 0.35, 2), 1.3), (round(done - 0.2, 2), 1.3), (round(done + 0.3, 2), 1.25), (round(oh + 0.25, 2), 1.25), (round(oh + 0.6, 2), 1)])
     stretch(a, 'arm_l', [(0, 1), (round(done - 0.2, 2), 1), (round(done + 0.3, 2), 1.25), (round(tap + 0.35, 2), 1.35), (round(snore + 0.5, 2), 1.25), (round(oh + 0.25, 2), 1.25), (round(oh + 0.6, 2), 1)])
@@ -2032,6 +2059,7 @@ def b_p2_wait():
     return a
 
 
+@clean(('rl', 'call', 'boot', 0.7, 'boot', 1.3, 5))
 def b_p2_kick():
     """From down on the sand, his fists on his hips, bent to it: "YOU TOO, GORDO!!!"; two steps and a jump (the entity's) and the boot goes in (call.boot). He looks at that; one
     hand off the other; and leaves them to it."""
@@ -2052,6 +2080,7 @@ def b_p2_kick():
     return a
 
 
+@clean()
 def b_p2_count():
     """BossState.P2_COUNT (112 t): his back to them, his eyes shut, as the singer counts (voice/singer.json: at half time, about 1.8 / 2.7 / 3.7 / 4.6 s). Two hands up, as if
     there were a stick in one of them; a little lower on each number; and on the downbeat (5.6) both fists at the sky."""

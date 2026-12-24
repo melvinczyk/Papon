@@ -835,9 +835,9 @@ public final class Cinematic {
             case 301 -> {
                 // his eyes: on the ground; across, to what is coming up into them; and in on it. Slow, and heavy, and not one shake of the hand
                 pov = b;
-                Vec3 eye = at.apply(new double[]{0, 1.35 + 0.02 * Math.sin(t * 0.26), 1.05}), down = at.apply(new double[]{0, 0.05, 2.35}), drawn = BossRenderer.handPos(b);
+                Vec3 eye = at.apply(new double[]{0, 1.35 + 0.02 * Math.sin(t * 0.26), 1.05}), down = at.apply(new double[]{0, 0.05, 2.35}), drawn = BossRenderer.bonePos(b, "hand_l");
                 Vec3 h = drawn != null && t > hand + 2 ? drawn : at.apply(new double[]{0.3, 0.85, 1.75});
-                double k = smooth(Mth.clamp((t - hand - 1) / 12.0, 0, 1)), in = smooth(Mth.clamp((t - hand - 8) / 20.0, 0, 1));
+                double k = smooth(Mth.clamp((t - hand - 3) / 19.0, 0, 1)), in = smooth(Mth.clamp((t - hand - 8) / 20.0, 0, 1));
                 yield new Shot(eye, down.lerp(h, k), 64 - 17 * (float) in, (float) Math.sin(t * 0.11) * 4.5F, cut);
             }
             // up out of his hand, and he is smiling
@@ -927,7 +927,7 @@ public final class Cinematic {
             case 342 -> new Shot(chest.add(4.0 - d * 0.02, -0.55, -4.6), chest.add(0, 0.25, 0), 52, 0, cut);
             // from behind the hat it is all about to happen to
             case 343 -> new Shot(bowl(2.5 - d * 0.012, 3.5, -18.2), bowl(0.2, 1.75, -10.6), 50, 0, cut);
-            case 344 -> new Shot(bowl(2.2, 1.45 + d * 0.01, -14.1), bowl(-0.1, 2.6, he.z), 68, 0, cut, true);
+            case 344 -> new Shot(bowl(2.2, 1.6 + d * 0.01, -14.3), bowl(-0.1, 2.3, he.z), 68, 0, cut, true);
             case 345 -> new Shot(bowl(7.0 - 0.7 * smooth(Mth.clamp((t - whack) / 14, 0, 1)), 1.9, -12.9), bowl(0, 2.6, -13.2), 52, (float) jolt(t - whack, 4, 10), cut);
             case 346 -> new Shot(bowl(2.6 + d * 0.02, 3.9, -12.4 + d * 0.01), bowl(-1.1 - d * 0.02, 1.9, -18.2), 66, 0, cut);
             case 347 -> new Shot(bowl.add(he).add(-1.4 + d * 0.012, 1.15, -5.3 + d * 0.014), face.add(0, 0.05, 0), 47, (float) jolt(d - 16, 1.5, 8), cut);
@@ -937,7 +937,7 @@ public final class Cinematic {
             case 350 -> new Shot(face.add(way(-11, 5.4 - d * 0.014)).add(0, -0.1, 0), face.add(0.1, 0.05, 0), 47, 0, cut);
             // hats; horns; shades
             case 351 -> new Shot(bowl(-4.4, 2.5, -13.0), bowl(-5.1, 2.15, -17), 46, 0, cut);
-            case 352 -> new Shot(bowl(-1.3 - d * 0.012, 2.95, -16.7), bowl(-2.4, 3.3, -20), 56, 0, cut);
+            case 352 -> new Shot(bowl(-1.0 - d * 0.012, 3.55, -17.0), bowl(-2.3, 3.3, -20), 58, 0, cut);
             case 353 -> new Shot(bowl(0.75, 2.45, -11.6 - d * 0.02), bowl(0, 2.5, -15.4), 40, 0, cut);
             case 354 -> new Shot(bowl.add(he).add(way(yaw + 24, 5.4 - d * 0.01)).add(0, 1.0, 0), bowl.add(he).add(0, 1.35, 0), 48, 0, cut);
             // there is always one
@@ -946,7 +946,7 @@ public final class Cinematic {
             // over the top of him: what is coming
             case 357 -> new Shot(bowl(7.7, 4.5, -19.3), bowl(Mth.lerp(0.75, 6.0, he.x), 1.7 + 0.5 * he.y, -12.8), 50, (float) jolt(t - VoiceLines.beat("call.too", 780) - 12, 1.5, 9), cut, true);
             // and there it goes
-            case 358 -> new Shot(bowl(4.8 - d * 0.008, 2.8, -11.9), bowl(6.95, 1.95, -16.6), 46, (float) jolt(t - boot, 4, 10), cut);
+            case 358 -> new Shot(bowl(4.7 - d * 0.008, 5.1, -13.7), bowl(7.2, 1.75, -16.4), 56, (float) jolt(t - boot, 4, 10), cut);
             case 359 -> new Shot(bowl(-0.6, 3.5, -8.2 + d * 0.012), bowl(0, 2.3, -18), 58, 0, cut);
             // his back to them; he does not need to look
             case 360 -> new Shot(bowl.add(he).add(1.3 - d * 0.01, 0.95, 5.0 - d * 0.012), bowl.add(he).add(0, 1.95, 0), 50, 0, cut);

@@ -168,14 +168,6 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         return o.add(p.subtract(o).scale(s));
     }
 
-    /** Where his bleeding hand was drawn last (world), per boss: the point-of-view camera looks at it (Cinematic). */
-    private static final java.util.Map<Integer, net.minecraft.world.phys.Vec3> HANDS = new java.util.HashMap<>();
-
-    @org.jetbrains.annotations.Nullable
-    public static net.minecraft.world.phys.Vec3 handPos(PaponBossEntity boss) {
-        return HANDS.get(boss.getId());
-    }
-
     @Override
     public void renderFinal(PoseStack pose, PaponBossEntity entity, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer,
                             float partialTick, int light, int overlay, float r, float g, float b, float a) {
@@ -195,14 +187,6 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                 at.put(n, new net.minecraft.world.phys.Vec3(w.x, w.y, w.z));
             });
         }
-        if (!handInView(entity)) {
-            HANDS.remove(entity.getId());
-            return;
-        }
-        model.getBone("hand_blood").ifPresent(bone -> {
-            var w = bone.getWorldPosition();
-            HANDS.put(entity.getId(), new net.minecraft.world.phys.Vec3(w.x, w.y, w.z));
-        });
     }
 
     private static final java.util.Set<String> POV_ARM = java.util.Set.of("arm_l", "arm_l_mesh", "hand_l", "hand_blood", "hand_blood_drop");
