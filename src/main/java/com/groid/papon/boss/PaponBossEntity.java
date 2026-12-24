@@ -4226,9 +4226,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /**
      * He turns to you and comes over: "My apologies, amigo. Such poor hospitality... making my guest
-     * wait like that." Then he just stands there being magnificent (from 5.5 s): half turned away, the
-     * wings opening slowly with the music, a hand over his bald head, a look over his shoulder; the
-     * stands swoon.
+     * wait like that." Then he just stands there being magnificent (from 5.5 s): his arms
+     * open wide to the stands, drinking it in, then folded, chin up, a wink; the stands swoon.
      */
     private void tickApology(ServerLevel level) {
         int t = stateTicks;

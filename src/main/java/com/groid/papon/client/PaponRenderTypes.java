@@ -35,4 +35,13 @@ public final class PaponRenderTypes extends RenderType {
                 false, false, CompositeState.builder().setShaderState(RENDERTYPE_TEXT_SHADER).setTextureState(new TextureStateShard(id, true, false))
                         .setLightmapState(LIGHTMAP).setCullState(NO_CULL).createCompositeState(false)));
     }
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> PICTURES = new java.util.HashMap<>();
+
+    /** A see-through picture standing in the world, unlit, its colours its own; tests depth and writes none (Visions). */
+    public static RenderType picture(net.minecraft.resources.ResourceLocation id) {
+        return PICTURES.computeIfAbsent(id, k -> create("papon_picture", DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 256, false, false,
+                CompositeState.builder().setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionColorTexShader)).setTextureState(new TextureStateShard(k, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false)));
+    }
 }

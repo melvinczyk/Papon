@@ -1931,8 +1931,8 @@ def b_p2_apology():
     (beats apology.*). Over to you (the entity walks him, 0-2.5 s), and the apology as he comes: a hand on
     his heart and a little bow on "My apologies, amigo...", both hands thrown up on "Such POOR hospitality",
     an open-handed shrug through "Making my guest... wait like that." Then the aura farm (apology.aura on),
-    played to the stands across from the band (the entity turns to them): he straightens, runs a hand back
-    over his bald head, folds his arms, chin up, and winks (apology.wink); later a slow roll of the
+    played to the stands across from the band (the entity turns to them): he straightens, opens both
+    arms wide to them, drinks it in, folds his arms, chin up, and winks (apology.wink); later a slow roll of the
     shoulders, and he holds it."""
     ln, aura, end = beat('apology.line', 30), beat('apology.aura', 110), beat('apology.end', 178)
     say = round(aura - 0.4 - ln, 2)                  # how long the apology is
@@ -1946,19 +1946,20 @@ def b_p2_apology():
     a.rot('arm_r', [(0, [-10, 0, 20]), (max(0.1, round(ln - 0.1, 2)), [-10, 0, 20]), (round(ln + 0.3, 2), [-82, -62, 0], 'easeInOutSine'),
                     (q(0.35), [-82, -62, 0]), (q(0.42), [-150, 10, 50], 'easeOutBack'), (q(0.58), [-140, 10, 50]),
                     (q(0.68), [-40, 10, 40], 'easeInOutSine'), (q(1.0), [-16, 0, 20]), (aura, [-16, 0, 20]),
-                    (h0, [-165, -40, 10], 'easeInOutSine'), (h1, [-180, -10, 10], 'easeInOutSine'), (h2, [-150, 20, 20]),
+                    (h0, [-24, 0, 96], 'easeOutBack'), (h1, [-34, 0, 112], 'easeInOutSine'), (h2, [-34, 0, 108]),
                     (h3, CROSS_R, 'easeInOutSine'), (end, CROSS_R)], 'lin')
     stretch(a, 'arm_r', [(0, 1), (round(ln - 0.1, 2), 1), (round(ln + 0.3, 2), 1.3), (q(0.35), 1.3), (q(0.42), 1.4), (q(0.58), 1.4),
-                         (q(0.68), 1.1), (q(1.0), 1), (aura, 1), (h0, 1.6), (h2, 1.6), (h3, 1.25), (end, 1.25)])
+                         (q(0.68), 1.1), (q(1.0), 1), (aura, 1), (h0, 1.45), (h2, 1.5), (h3, 1.25), (end, 1.25)])
     a.rot('arm_l', [(0, [-10, 0, -20]), (q(0.35), [-10, 0, -20]), (q(0.42), [-150, -10, -50], 'easeOutBack'), (q(0.58), [-140, -10, -50]),
                     (q(0.68), [-50, 30, -50], 'easeInOutSine'), (q(0.95), [-50, 30, -50]), (round(aura - 0.1, 2), [-16, 0, -20], 'easeInOutSine'),
-                    (round(h3 - 0.3, 2), [-16, 0, -20]), (h3, CROSS_L, 'easeInOutSine'), (end, CROSS_L)], 'lin')
+                    (aura, [-16, 0, -20]), (h0, [-24, 0, -96], 'easeOutBack'), (h1, [-34, 0, -112], 'easeInOutSine'), (h2, [-34, 0, -108]),
+                    (h3, CROSS_L, 'easeInOutSine'), (end, CROSS_L)], 'lin')
     stretch(a, 'arm_l', [(0, 1), (q(0.35), 1), (q(0.42), 1.4), (q(0.58), 1.4), (q(0.68), 1.3), (q(0.95), 1.3), (round(aura - 0.1, 2), 1),
-                         (round(h3 - 0.3, 2), 1), (h3, 1.25), (end, 1.25)])
+                         (aura, 1), (h0, 1.45), (h2, 1.5), (h3, 1.25), (end, 1.25)])
     a.rot('torso', [(0, [6, 0, 0]), (round(ln + 0.1, 2), [6, 0, 0]), (round(ln + 0.7, 2), [22, 0, 6], 'easeInOutSine'), (q(0.33), [20, 0, 6]),
                     (q(0.42), [-10, 0, 0], 'easeOutBack'), (q(0.6), [-8, 0, 0]), (q(0.7), [4, 0, -6], 'easeInOutSine'),
-                    (round(aura - 0.2, 2), [0, 0, -4]), (round(aura + 0.4, 2), [-8, 0, 0], 'easeInOutSine'),
-                    (round(h3 - 0.2, 2), [-8, 0, 0]), (round(h3 + 0.3, 2), [-10, -12, 0], 'easeInOutSine'),
+                    (round(aura - 0.2, 2), [0, 0, -4]), (h0, [-14, 0, 0], 'easeInOutSine'), (h1, [-17, 0, 0]),
+                    (round(h3 - 0.2, 2), [-8, 0, 0], 'easeInOutSine'), (round(h3 + 0.3, 2), [-10, -12, 0], 'easeInOutSine'),
                     (roll, [-10, -12, 0]), (round(roll + 0.4, 2), [-13, -12, 4], 'easeInOutSine'), (round(roll + 0.8, 2), [-10, -12, -2], 'easeInOutSine'),
                     (end, [-10, -12, 0])], 'lin')
     # (2026-10-06) square on to the stands he plays to (the entity turns to them): no more turning his back to the camera

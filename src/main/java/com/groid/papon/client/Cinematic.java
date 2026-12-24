@@ -728,8 +728,9 @@ public final class Cinematic {
                 int close = VoiceLines.beat("apology.line", 30) + 20;     // the two of you, then on him for the apology
                 int aura = VoiceLines.beat("apology.aura", 110);
                 if (t < close) {
-                    Vec3 mid = body.lerp(you, 0.5);
-                    return new Shot(mid.add(right.scale(7.5)).add(0, 1.4, 0), mid, 58, 0, t == 0);
+                    Vec3 mid = body.lerp(you, 0.5), to = you.subtract(body).multiply(1, 0, 1);
+                    to = to.lengthSqr() < 1e-3 ? f : to.normalize();
+                    return new Shot(mid.add(new Vec3(-to.z, 0, to.x).scale(7.5)).add(0, 1.4, 0), mid, 58, 0, t == 0);
                 }
                 if (t < aura) return new Shot(body.add(f.scale(4.0)).add(right.scale(1.4)).add(0, -0.8, 0), face, 48, 0, t == close);
                 return auraShot(b, t - aura, VoiceLines.beat("apology.end", 178) - aura, VoiceLines.beat("apology.wink", 144) - aura,
@@ -809,8 +810,10 @@ public final class Cinematic {
     private static Shot auraShot(PaponBossEntity b, int k, int len, int wink, Vec3 body, Vec3 face, Vec3 stage, Vec3 sf, Vec3 side) {
         int closeAt = Math.max(14, wink - 6), standsAt = wink + 22, wideAt = Math.max(standsAt + 40, len - 86);
         if (k < closeAt) {
+            // low, his arms open over the camera, from the side of him you are not standing on
             double p = smooth(Math.min(1, k / (double) closeAt));
-            Vec3 eye = body.add(sf.scale(6.4 - p * 1.6)).add(side.scale(1.8 - p * 0.6)).add(0, -1.1 + p * 0.3, 0);
+            double off = Minecraft.getInstance().player.position().subtract(b.position()).dot(side) > 0 ? -1 : 1;
+            Vec3 eye = body.add(sf.scale(6.2 - p * 1.2)).add(side.scale(off * (3.4 - p * 0.8))).add(0, -1.1 + p * 0.3, 0);
             return new Shot(eye, face.add(0, -0.2, 0), 52 - (float) p * 6, 0, k == 0);
         }
         if (k < standsAt) {
@@ -823,9 +826,10 @@ public final class Cinematic {
             // the rows across from the stand, from the edge of the sand: pan along them as they swoon and faint
             double p = (k - standsAt) / (double) (wideAt - standsAt);
             double reach = com.groid.papon.boss.Coliseum.B - 3.0;
-            Vec3 eye = c.add(sf.scale(reach)).add(side.scale(-9 + p * 14)).add(0, 2.2, 0);
-            Vec3 look = c.add(sf.scale(com.groid.papon.boss.Coliseum.B + 12)).add(side.scale(-4 + p * 12)).add(0, 10 + p, 0);
-            return new Shot(eye, look, 64, 0, near(k, standsAt), true);
+            // (over the podium's wall: from the sand under it there was nothing but its bricks)
+            Vec3 eye = c.add(sf.scale(reach - 3)).add(side.scale(-9 + p * 14)).add(0, com.groid.papon.boss.Coliseum.PODIUM + 3.2, 0);
+            Vec3 look = c.add(sf.scale(com.groid.papon.boss.Coliseum.B + 6)).add(side.scale(-5 + p * 13)).add(0, com.groid.papon.boss.Coliseum.PODIUM + 3.6 + p * 0.6, 0);
+            return new Shot(eye, look, 56, 0, near(k, standsAt), true);
         }
         // the whole bowl from high over those stands, craning down and in onto him as the clapping builds
         double p = smooth(Math.min(1, (k - wideAt) / (double) Math.max(1, len - wideAt)));
@@ -858,6 +862,26 @@ public final class Cinematic {
     }
 
     /** A cut for the first few ticks of a shot (a client tick skipped must not turn the cut into a slow swoop through him). */
+    /**
+     * Him on the left, near, and what he remembers standing in the smoke behind him ({@link Visions}, which faces this camera): {@code far} (his
+     * heights) from him, {@code round} degrees off the picture's own line, {@code up} (his heights) over the sand, {@code aside} degrees to his side.
+     */
+    private static Shot pastHim(PaponBossEntity b, float h, double far, double round, double up, double aside, float fov, boolean cut) {
+        Vec3 way = yaw(Visions.way(b), round);
+        Vec3 eye = b.position().add(way.scale(h * far)).add(0, h * up, 0);
+        Vec3 look = yaw(way.scale(-1), aside).scale(10);
+        return new Shot(eye, eye.add(look.x, h * 0.75 - h * up + 1.2, look.z), fov, 0, cut);
+    }
+
+    /** From behind your shoulder at him: you a dark edge of the picture, a long lens. */
+    private static Shot overYou(Vec3 you, Vec3 face, Vec3 toYou, float fov, boolean cut) {
+        Vec3 eye = you.add(toYou.scale(2.6)).add(new Vec3(-toYou.z, 0, toYou.x).scale(1.0)).add(0, 0.35, 0);
+        return new Shot(eye, face.add(0, -0.4, 0), fov, 0, cut);
+    }
+
+    /** A point to look at, {@code deg} up from level toward {@code flat}. */
+    private static Vec3 up(Vec3 eye, Vec3 flat, double deg) { return eye.add(flat.scale(20 * Math.cos(Math.toRadians(deg)))).add(0, 20 * Math.sin(Math.toRadians(deg)), 0); }
+
     private static boolean near(int t, int at) {
         return t >= at && t < at + 3;
     }
@@ -947,7 +971,7 @@ public final class Cinematic {
                 Vec3 fp = BossRenderer.facePos(b);
                 if (t < end - 30 || band.isEmpty()) {
                     double push = Math.min(1, (t - line - 4) / 60.0);
-                    return new Shot(fp.add(f.scale(h * (1.9 - 0.3 * push))).add(right.scale(h * 0.45)).add(0, h * 0.12, 0), fp, 46, 0, near(t, line + 4));
+                    return new Shot(fp.add(f.scale(h * (1.6 - 0.25 * push))).add(right.scale(-h * 1.15)).add(0, -h * 0.05, 0), fp, 46, 0, near(t, line + 4));
                 }
                 // (2026-10-05, the user: "their jaws dropped, surprised the player reopened the scar") the band, every jaw on
                 // the floor: from the sand at their eye level, pushing in over the singer to the faces behind him
@@ -972,8 +996,8 @@ public final class Cinematic {
                 if (t < line) {
                     // over his shoulder at you, his breath heaving
                     Vec3 you = mc.player.position().add(0, 1.2, 0);
-                    Vec3 eye = b.position().subtract(f.scale(h * 1.6)).add(right.scale(h * 0.75)).add(0, h * 0.9, 0);
-                    return new Shot(eye, you, 52, (float) Math.sin(t * 0.2) * 0.8F, near(t, cough + 22));
+                    Vec3 eye = b.position().subtract(f.scale(h * 2.3)).add(right.scale(h * 1.25)).add(0, h * 0.6, 0);
+                    return new Shot(eye, you.lerp(fp, 0.3), 48, (float) Math.sin(t * 0.2) * 0.8F, near(t, cough + 22));
                 }
                 double push = Math.min(1, (t - line) / 70.0);
                 return new Shot(fp.add(f.scale(h * (2.0 - push * 0.5))).add(0, -h * 0.2, 0), fp, 44 - (float) push * 6, 0, near(t, line));
@@ -985,22 +1009,22 @@ public final class Cinematic {
                 Vec3 hand = BossRenderer.bonePos(b, "hand_r");
                 if (hand == null) hand = b.position().add(right.scale(-h * 0.4)).add(0, h * 0.8, 0);
                 if (t < out) {
-                    // over his shoulder as he reaches behind his back
-                    Vec3 eye = b.position().subtract(f.scale(h * 1.1)).add(right.scale(h * 1.1)).add(0, h * 0.7, 0);
-                    return new Shot(eye, body, 58, 0, near(t, 0));
+                    // low in front of him, his hand gone behind his back for something
+                    double k = t / (double) Math.max(1, out);
+                    Vec3 eye = b.position().add(f.scale(h * (2.5 - 0.3 * k))).add(right.scale(-h * 1.2)).add(0, h * 0.2, 0);
+                    return new Shot(eye, body.add(0, h * 0.08, 0), 52, 0, near(t, 0));
                 }
                 Vec3 held = BossRenderer.ignisHeadPos(b);
                 if (held == null) held = hand;
-                if (t < line + 40) {
+                if (t < line + 28) {
                     // the head: Ignis, held up by him, close, its fire still flickering
-                    Vec3 eye = held.add(f.scale(h * 1.5)).add(right.scale(-h * 0.35)).add(0, h * 0.08, 0);
-                    return new Shot(eye, held, 44, 0, near(t, out));
+                    Vec3 eye = fp.add(f.scale(h * 1.75)).add(right.scale(-h * 0.45)).add(0, h * 0.05, 0);
+                    return new Shot(eye, held.lerp(fp, 0.45), 44, 0, near(t, out));
                 }
                 if (t < line + 90) {
-                    // the two faces, a slow arc round them
-                    Vec3 mid = fp.lerp(held, 0.45);
-                    double ang = -20 + (t - line - 40) * 0.6;
-                    return new Shot(mid.add(yaw(f, ang).scale(h * 2.4)).add(0, h * 0.05, 0), mid, 48, 0, near(t, line + 40));
+                    // him, the head in his fist, and behind him whose it was, standing up out of the smoke
+                    double k = (t - line - 28) / 62.0;
+                    return pastHim(b, h, 2.75 - 0.35 * k, -5 + 8 * k, 0.32, 21, 50, near(t, line + 28));
                 }
                 if (t < throwAt) {
                     // his face alone: "nothing notable"
@@ -1019,11 +1043,9 @@ public final class Cinematic {
                 // at you: from behind your shoulder, then close on the "no?"
                 Vec3 you = mc.player.getEyePosition();
                 Vec3 toYou = you.subtract(fp).multiply(1, 0, 1);
-                double far = Math.min(toYou.length() * 0.7, h * 4.5);
                 toYou = toYou.normalize();
                 if (t < met + 30) {
-                    Vec3 eye = fp.add(toYou.scale(far)).add(new Vec3(-toYou.z, 0, toYou.x).scale(h * 0.8)).add(0, -h * 0.1, 0);
-                    return new Shot(eye, fp, 50, 0, near(t, met));
+                    return overYou(you, fp, toYou, 30 - (t - met) * 0.08F, near(t, met));
                 }
                 return new Shot(fp.add(f.scale(h * 1.7)).add(right.scale(-h * 0.35)), fp, 44, 0, near(t, met + 30));
             }
@@ -1047,17 +1069,19 @@ public final class Cinematic {
                 }
                 if (t < line + 50) {
                     // behind him and well out to his side (clear of his wings), past him up at the throne in his box
-                    Vec3 eye = b.position().subtract(toThrone.scale(h * 3.2)).add(tSide.scale(h * 2.4)).add(0, h * 1.1, 0);
-                    return new Shot(eye, throne.lerp(fp, 0.25), 54, 0, near(t, look), true);
+                    double k = smooth((t - look) / (double) (line + 50 - look));
+                    Vec3 eye = b.position().subtract(toThrone.scale(h * 3.4)).add(tSide.scale(h * (2.5 - 0.5 * k))).add(0, h * (0.35 + 0.35 * k), 0);
+                    return new Shot(eye, throne.lerp(fp, 0.5 - 0.12 * k), 56, 0, near(t, look), true);
                 }
-                if (t < line + 110) {
-                    // the throne itself, a long lens from the sand: gold, empty, kept warm
-                    Vec3 eye = b.position().add(0, h * 0.8, 0).add(tSide.scale(h * 1.5));
-                    return new Shot(eye, throne.add(0, 0.6, 0), 16 - (float) (t - line - 50) * 0.04F, 0, near(t, line + 50), true);
+                if (t < line + 98) {
+                    // the throne itself, gold, empty, kept warm: drawn up out of the arena to it
+                    double k = smooth((t - line - 50) / 48.0);
+                    Vec3 from = b.position().add(0, h * 0.8, 0).add(tSide.scale(h * 1.5)), eye = from.lerp(throne.add(0, 1.5, 0), 0.25 + 0.3 * k);
+                    return new Shot(eye, throne.add(0, 0.7, 0), 30 - 4 * (float) k, 0, near(t, line + 50), true);
                 }
                 if (t < carved - 6) {
                     // his face from in front and below as he looks up at it
-                    return new Shot(fp.add(toThrone.scale(h * 1.7)).add(tSide.scale(h * 0.6)).add(0, -h * 0.4, 0), fp, 46, 0, near(t, line + 110));
+                    return new Shot(fp.add(toThrone.scale(h * 1.7)).add(tSide.scale(h * 0.6)).add(0, -h * 0.4, 0), fp, 46, 0, near(t, line + 98));
                 }
                 Vec3 you = mc.player.getEyePosition();
                 Vec3 toYou = you.subtract(fp).multiply(1, 0, 1);
@@ -1074,13 +1098,14 @@ public final class Cinematic {
                         return new Shot(eye, faces, 50 - 6 * (float) push, 0, near(t, carved + 34), true);
                     }
                     // round to you: over your shoulder at him
-                    Vec3 eye = you.add(toYou.scale(1.4)).add(new Vec3(-toYou.z, 0, toYou.x).scale(1.2)).add(0, 0.3, 0);
-                    return new Shot(eye, fp, 44, 0, near(t, carved - 6) || near(t, carved + 90));
+                    if (t < carved + 34) return overYou(you, fp, toYou, 34, near(t, carved - 6));
+                    // and back on him, close, before the warrior
+                    return new Shot(fp.add(f.scale(h * 1.8)).add(right.scale(-h * 0.5)).add(0, -h * 0.12, 0), fp, 42, 0, near(t, carved + 90));
                 }
                 if (t < warrior + 90) {
-                    // the prophecy: a slow circle round him, the fog in the lights
-                    double ang = (t - warrior) * 0.55;
-                    return new Shot(body.add(yaw(f, ang).scale(h * 3.3)).add(0, h * 0.25, 0), fp, 54, 0, near(t, warrior));
+                    // the prophecy: him before the warrior in the smoke, the camera low, creeping round him
+                    double k = (t - warrior) / 90.0;
+                    return pastHim(b, h, 3.3, -30 + 12 * k, 0.12 + 0.12 * k, 21, 54, near(t, warrior));
                 }
                 double push = Math.min(1, (t - warrior - 90) / 80.0);
                 return new Shot(fp.add(f.scale(h * (2.0 - 0.5 * push))).add(right.scale(h * 0.25)), fp, 44, 0, near(t, warrior + 90));
@@ -1093,25 +1118,25 @@ public final class Cinematic {
                 Vec3 flat = toMoon.multiply(1, 0, 1).normalize();
                 if (t < moct + 60) {
                     // wide and low in the fog: him small in the middle of all that sand, head bowed, remembering
-                    Vec3 eye = b.position().add(f.scale(h * 7)).add(right.scale(h * 3)).add(0, 0.8, 0);
-                    return new Shot(eye, body, 40, 0, near(t, 0));
+                    // (from your side of him, not from in front of his face: he turns as he remembers)
+                    Vec3 w = Visions.way(b);
+                    Vec3 eye = b.position().add(w.scale(h * (4.6 - 0.006 * t))).add(new Vec3(-w.z, 0, w.x).scale(h * 1.6)).add(0, 0.7, 0);
+                    return new Shot(eye, body.add(0, h * 0.3, 0), 44, 0, near(t, 0));
                 }
                 if (t < moct + 150) {
-                    // a slow dolly past him, side on, close
-                    double k = (t - moct - 60) / 90.0;
-                    Vec3 eye = body.add(right.scale(h * 2.0)).add(f.scale(h * (1.2 - 2.0 * k))).add(0, h * 0.1, 0);
-                    return new Shot(eye, fp.add(0, -h * 0.05, 0), 48, 0, near(t, moct + 60));
+                    // over his shoulder into the smoke: his old friend, and the captain he takes for a god
+                    double k = smooth((t - moct - 60) / 90.0);
+                    return pastHim(b, h, 2.9 + 0.3 * k, -38 + 8 * k, 0.6 - 0.2 * k, 25, 54, near(t, moct + 60));
                 }
                 if (t < gates) {
                     // his face from below, eyes down: the iron men, the captain he called a god
                     return new Shot(fp.add(f.scale(h * 1.5)).add(right.scale(-h * 0.5)).add(0, -h * 0.4, 0), fp, 42, 0, near(t, moct + 150));
                 }
                 if (t < gates + 80) {
-                    // past him, clear of his wings, at his own throne up in the fog, as he tells how his friend gave his away
-                    Vec3 throne = b.throneSpot();
-                    Vec3 toThrone = throne.subtract(b.position()).multiply(1, 0, 1).normalize();
-                    Vec3 eye = b.position().subtract(toThrone.scale(h * 3.0)).add(new Vec3(-toThrone.z, 0, toThrone.x).scale(-h * 2.4)).add(0, h * 1.0, 0);
-                    return new Shot(eye, throne.lerp(fp, 0.35), 50, 0, near(t, gates), true);
+                    // "So he opened his gates."
+                    // him, small, before the gates standing open; and what was left of the city
+                    double k = smooth((t - gates) / 80.0);
+                    return pastHim(b, h, 4.2 - 0.6 * k, -8 + 6 * k, 1.5 - 1.15 * k, 14, 50, near(t, gates));
                 }
                 if (t < mistake) {
                     double push = Math.min(1, (t - gates - 80) / 70.0);
@@ -1125,11 +1150,15 @@ public final class Cinematic {
                     Vec3 eye = fp.add(toYou.scale(h * 1.4)).add(new Vec3(-toYou.z, 0, toYou.x).scale(h * 0.25));
                     return new Shot(eye, fp, 40, 0, near(t, mistake));
                 }
+                if (t < mistake + 112) {
+                    // from behind you: all that sand between you, and him before his throne
+                    return overYou(you, fp, toYou, 46 - (t - mistake - 70) * 0.06F, near(t, mistake + 70));
+                }
                 if (t < moonAt) {
                     // his eyes, closer and closer: "...you will have to take it from me"
-                    double push = Math.min(1, (t - mistake - 70) / 80.0);
+                    double push = Math.min(1, (t - mistake - 112) / 60.0);
                     Vec3 eye = fp.add(toYou.scale(h * (1.1 - 0.35 * push))).add(0, h * 0.05, 0);
-                    return new Shot(eye, fp.add(0, h * 0.06, 0), 34 - (float) push * 6, 0, near(t, mistake + 70));
+                    return new Shot(eye, fp.add(0, h * 0.06, 0), 34 - (float) push * 6, 0, near(t, mistake + 112));
                 }
                 if (t < moonAt + 44) {
                     // from behind him up at the moon, there in the day sky, dark
@@ -1140,7 +1169,7 @@ public final class Cinematic {
                     // wide and low from the rim of the sand: the mist rolling in toward him across it, the light going
                     double k = (t - moonAt - 44) / (double) Math.max(1, lit - 14 - moonAt - 44);
                     Vec3 eye = c.subtract(flat.scale(arenaB * 0.85)).add(new Vec3(-flat.z, 0, flat.x).scale(arenaA * (0.35 - 0.2 * k))).add(0, 1.6 + 2.5 * k, 0);
-                    return new Shot(eye, b.position().add(0, h * 0.6, 0).lerp(moon, 0.08 + 0.12 * k), 60, 0, near(t, moonAt + 44), true);
+                    return new Shot(eye, up(eye, flat, 15 + 3 * k), 62, 0, near(t, moonAt + 44), true);
                 }
                 if (t < lit + 34) {
                     // a long lens on the moon as it lights, the glow spreading in from its rim
@@ -1149,34 +1178,41 @@ public final class Cinematic {
                 }
                 if (t < proph + 10) {
                     // him, small under it, the night come down over the arena
-                    // (close enough to stay on the sand: further back it sat inside the old coliseum's stands, all black)
-                    Vec3 eye = b.position().subtract(flat.scale(Math.min(h * 2.8, arenaB * 0.45))).add(new Vec3(-flat.z, 0, flat.x).scale(h * 1.2)).add(0, h * 0.7, 0);
-                    return new Shot(eye, b.position().add(0, h, 0).lerp(moon, 0.25), 56, 0, near(t, lit + 34), true);
+                    // (from down on the sand behind him, looking up: him and the moon over him both in the picture)
+                    Vec3 eye = b.position().subtract(flat.scale(h * 2.3)).add(new Vec3(-flat.z, 0, flat.x).scale(h * 0.7)).add(0, 0.4, 0);
+                    return new Shot(eye, up(eye, flat, 25), 60, 0, near(t, lit + 34), true);
                 }
                 if (t < luna) {
                     // his face in the moonlight, from below: wonder
-                    return new Shot(fp.add(flat.scale(h * 1.7)).add(0, -h * 0.45, 0), fp.add(0, h * 0.05, 0), 44, 0, near(t, proph + 10));
+                    // (from his left: his right hand is up toward it)
+                    return new Shot(fp.add(flat.scale(h * 1.5)).add(new Vec3(flat.z, 0, -flat.x).scale(h * 0.95)).add(0, -h * 0.4, 0), fp.add(0, h * 0.05, 0), 44, 0, near(t, proph + 10));
                 }
-                if (t < luna + 60) return new Shot(fp.add(flat.scale(h * 1.9)).add(0, -h * 0.4, 0), fp.add(0, h * 0.05, 0), 46, 0, near(t, luna));
+                if (t < luna + 60) {
+                    // the chuckle, wider, from below: his finger up at it
+                    Vec3 s1 = new Vec3(flat.z, 0, -flat.x);
+                    return new Shot(b.position().add(flat.scale(h * (2.6 - 0.005 * (t - luna)))).add(s1.scale(h * 0.2)).add(0, 0.3, 0), fp.add(0, h * 0.2, 0), 54, 0, near(t, luna));
+                }
                 // wide: the arena in the fog under its moon
-                Vec3 eye = c.add(flat.scale(-arenaA * 0.6)).add(0, 7, 0);
-                return new Shot(eye, b.position().add(flat.scale(30)).add(0, 20, 0), 64, 0, near(t, luna + 60), true);
+                Vec3 eye = c.add(flat.scale(-arenaA * 0.6)).add(0, 3, 0);
+                return new Shot(eye, up(eye, flat, 16), 64, 0, near(t, luna + 60), true);
             }
             case P4_BRETHREN -> {
                 int line = VoiceLines.beat("p4.brethren", 20), grant = VoiceLines.beat("p4.grant", 139), turn = VoiceLines.beat("p4.turn", 189);
                 Vec3 fp = BossRenderer.facePos(b);
                 if (t < line + 50) {
-                    // beside him, a little behind: his arms open to the stands he speaks to
-                    Vec3 eye = b.position().add(right.scale(h * 3.4)).subtract(f.scale(h * 1.0)).add(0, h * 0.6, 0);
-                    return new Shot(eye, b.position().add(f.scale(12)).add(0, h * 0.7, 0), 70, 0, near(t, 0));
+                    // from the stands' side of him, low and wide, drawing in: his arms open to them (your side of the sand: he turns to it)
+                    Vec3 to = mc.player.position().subtract(b.position()).multiply(1, 0, 1);
+                    to = to.lengthSqr() < 1e-3 ? f : to.normalize();
+                    Vec3 eye = b.position().add(yaw(to, -24).scale(h * (3.9 - 0.012 * t))).add(0, 0.5, 0);
+                    return new Shot(eye, body.add(0, h * 0.25, 0), 60, 0, near(t, 0));
                 }
                 if (t < line + 90) {
                     // the stands he speaks to, silent, every face on him
-                    Vec3 stand = b.position().add(f.scale(arenaB + 8)).add(0, 8, 0);
+                    Vec3 stand = b.position().add(f.scale(arenaB + 8)).add(0, 13.5 + (t - line - 50) * 0.04, 0);
                     Vec3 eye = b.position().add(f.scale(4)).add(0, h * 0.9, 0);
                     return new Shot(eye, stand, 34, 0, near(t, line + 50), true);
                 }
-                if (t < grant) return new Shot(b.position().add(f.scale(h * 2.8)).add(right.scale(h * 0.9)).add(0, h * 0.25, 0), fp, 56, 0, near(t, line + 90));
+                if (t < grant) return new Shot(fp.add(f.scale(h * 1.7)).add(right.scale(h * 0.6)).add(0, -h * 0.2, 0), fp, 46, 0, near(t, line + 90));
                 if (t < turn - 2) {
                     // under him, up past his raised arms to the sky
                     Vec3 eye = b.position().add(f.scale(h * 2.4)).add(right.scale(-h * 0.8)).add(0, 0.3, 0);
@@ -1190,7 +1226,7 @@ public final class Cinematic {
                 // low behind him, the dead's moon over him
                 Vec3 flat = toMoon.multiply(1, 0, 1).normalize();
                 Vec3 eye = b.position().subtract(flat.scale(h * 3.0)).add(0, 0.6, 0);
-                return new Shot(eye, b.position().add(flat.scale(20)).add(0, 18, 0), 66, 0, near(t, turn + 34), true);
+                return new Shot(eye, up(eye, flat, 25), 66, 0, near(t, turn + 34), true);
             }
             case P4_SOULS -> {
                 int feel = VoiceLines.beat("p4.feel", 214);
@@ -2058,12 +2094,16 @@ public final class Cinematic {
         if (camera == null) return;
         // a cut is a cut whether or not the shot's tick was seen (t == n can be skipped when the clock follows the server):
         // a new shot far from the camera, or looking somewhere else entirely, is cut to, not swooped to
-        boolean cut = shot.cut() || jumped(shot);
+        // (a shot asks for its cut a few ticks running, in case one is missed: cut once, or its first moments step instead of gliding)
+        boolean cut = shot.cut() && !cutAsked || jumped(shot);
+        cutAsked = shot.cut();
         place(shot, cut);
         if (cut) fov = fovO = shot.fov();
         else fov += (shot.fov() - fov) * 0.3F;
         roll += (shot.roll() - roll) * 0.4F;
     }
+
+    private static boolean cutAsked;
 
     private static boolean jumped(Shot shot) {
         if (shot.eye().distanceTo(camera.position()) > 4.0) return true;

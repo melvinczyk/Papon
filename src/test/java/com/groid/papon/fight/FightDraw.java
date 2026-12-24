@@ -1,0 +1,542 @@
+package com.groid.papon.fight;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.groid.cine.sim.geo.GeoSim;
+import com.groid.cine.sim.geo.PoseTrack;
+import com.groid.papon.boss.BandRole;
+import com.groid.papon.boss.BandState;
+import com.groid.papon.boss.BossState;
+import com.groid.papon.boss.Coliseum;
+import com.groid.papon.boss.CrowdMood;
+import com.groid.papon.boss.PaponBossEntity;
+import com.groid.papon.boss.VoiceLines;
+import com.groid.papon.client.BossModel;
+import com.groid.papon.client.BossRenderer;
+import com.groid.papon.client.Cinematic;
+import com.groid.papon.client.ColiseumCrowdRenderer;
+import com.groid.papon.client.Visions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animation.AnimationProcessor;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.loading.object.BakedAnimations;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
+
+import static com.groid.papon.boss.BossState.*;
+import static com.groid.papon.fight.Story.beat;
+
+/**
+ * The fight's cutscenes as pictures, with no game (tools/fight_draw.sh): the game's own camera (client/Cinematic: its shots, its unblocking, its
+ * easing, its cuts) run tick by tick on stand-ins ({@link Cast}) that go where the server sends them ({@link Story}), he posed by GeckoLib and the
+ * game's own BossModel and BossFace. What tools/fight_draw.py draws is written to build/fight/draw; every shot, with what it breaks, to
+ * build/fight/&lt;scene&gt;_shots.txt.
+ * <pre>
+ *   guardian                     three pictures a shot
+ *   guardian:P4_IGNIS,P4_THRONE  of some states; guardian:P4_IGNIS@100-140/4 every fourth tick of a stretch
+ * </pre>
+ */
+final class FightDraw {
+    private static final Path DIR = Path.of("build/fight/draw");
+    private static final float[] AT = {0.1F, 0.5F, 0.9F};
+
+    /** One tick's camera, and what it did to the picture. */
+    private record Seen(Vec3 eye, Vec3 aim, float fov, float roll, float flash, float blur, float vignette, boolean pov, boolean cut, int shot) {}
+
+    private final String scene;
+    private final Story story;
+    private final BossModel model;
+    private AnimationProcessor<?> rig;
+
+    private FightDraw(String scene) {
+        this.scene = scene;
+        this.story = new Story(scene);
+        this.model = new BossModel() {
+            @Override @SuppressWarnings("unchecked")
+            public AnimationProcessor<PaponBossEntity> getAnimationProcessor() { return (AnimationProcessor<PaponBossEntity>) rig; }
+        };
+    }
+
+    public static void main(String[] args) throws Exception {
+        FightSets.boot();
+        Files.createDirectories(DIR);
+        List<long[]> blocks = new ArrayList<>(FightSets.plan(false));
+        blocks.removeIf(FightSets::barrier);
+        for (String a : args.length > 0 ? List.of(args) : Story.SCENES.keySet()) {
+            Cast.call(FightSets.coliseum(false), blocks);
+            String s = a.contains(":") ? a.substring(0, a.indexOf(':')) : a;
+            long from = System.nanoTime();
+            int n = new FightDraw(s).write(a.contains(":") ? a.substring(a.indexOf(':') + 1) : "");
+            System.out.printf(Locale.ROOT, "%s: %d pictures posed, %.1f s%n", a, n, (System.nanoTime() - from) / 1e9);
+        }
+        System.exit(0);
+    }
+
+    // ------------------------------------------------------------------ the camera: the game's own
+
+    private static Method method(String name, Class<?>... p) throws NoSuchMethodException {
+        Method m = Cinematic.class.getDeclaredMethod(name, p);
+        m.setAccessible(true);
+        return m;
+    }
+
+    private static Object call(Method m, Object... a) throws Exception {
+        try { return m.invoke(null, a); } catch (InvocationTargetException e) { throw e.getCause() instanceof Exception x ? x : new IllegalStateException(e.getCause()); }
+    }
+
+    private static float f(String field) { return ((Number) Cast.get(Cinematic.class, null, field)).floatValue(); }
+
+    private Method shot, unblock, move;
+    private float flash, blur, vignette;
+    private int shots = -1;
+
+    private static Object part(Object shot, String name) throws Exception {
+        Method m = shot.getClass().getDeclaredMethod(name);
+        m.setAccessible(true);
+        return m.invoke(shot);
+    }
+
+    /** Cinematic.tick, for a cutscene that is running. */
+    private Seen film() throws Exception {
+        if (shot == null) {
+            shot = method("bossShot", PaponBossEntity.class);
+            Class<?> s = shot.getReturnType();
+            unblock = method("unblock", Minecraft.class, s, PaponBossEntity.class);
+            move = method("moveCamera", s);
+            Cast.set(Cinematic.class, null, "camera", Cast.lens);
+        }
+        Cast.set(Cinematic.class, null, "pov", null);
+        setF("blurWant", 0);
+        setF("flashTarget", -1);
+        Object s = call(shot, Cast.boss);
+        if (s == null) return null;
+        boolean pov = Cast.get(Cinematic.class, null, "pov") != null;
+        if (!pov) s = call(unblock, Minecraft.getInstance(), s, Cast.boss);
+        boolean jumped = (boolean) call(method("jumped", shot.getReturnType()), s) || (boolean) part(s, "cut") && !(boolean) Cast.get(Cinematic.class, null, "cutAsked");
+        call(move, s);
+        float want = f("flashTarget"), bw = f("blurWant");
+        flash = want < 0 ? Math.max(0, flash - 0.08F) : want;
+        blur += (bw - blur) * (bw > blur ? 0.5F : 0.25F);
+        vignette = Mth.clamp(vignette + (pov ? 0.1F : -0.1F), 0, 1);
+        if (jumped || shots < 0) shots++;
+        Vec3 eye = Cast.lens.position();
+        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov, jumped, shots);
+    }
+
+    private static void setF(String field, float v) throws Exception {
+        Field f = Cinematic.class.getDeclaredField(field);
+        f.setAccessible(true);
+        f.setFloat(null, v);
+    }
+
+    // ------------------------------------------------------------------ him
+
+    private final Map<String, GeoSim.Actor> him = new HashMap<>(), forms = new HashMap<>();
+    private final Map<String, String> playing = new HashMap<>();
+    private final Map<String, BakedAnimations> clips = new HashMap<>();
+    private JsonObject bossClips;
+
+    private BakedAnimations clips(String anims) throws IOException {
+        BakedAnimations b = clips.get(anims);
+        if (b == null) clips.put(anims, b = GeoSim.animations("assets/papon/animations/entity/" + anims + ".animation.json"));
+        return b;
+    }
+
+    private GeoSim.Actor actor(Map<String, GeoSim.Actor> in, String rig, String anims, int blend) throws IOException {
+        GeoSim.Actor a = in.get(rig);
+        if (a == null) in.put(rig, a = new GeoSim.Actor("assets/papon/geo/entity/" + rig + ".geo.json", clips(anims), "animation.", blend));
+        return a;
+    }
+
+    private void ask(String who, GeoSim.Actor a, String clip, float from) {
+        if (clip.equals(playing.get(who))) return;
+        playing.put(who, clip);
+        a.play(clip, from);
+    }
+
+    private static String clip(BossState s) { return "papon_boss." + (s == P2_SHOWTIME ? "p2_groove" : s.name().toLowerCase(Locale.ROOT)); }
+
+    /** PaponBossEntity.animateForm, for the scenes here. */
+    private static String wears(BossState s, int t) {
+        if (s == P2_APOLOGY && t > beat("apology.aura", 100)) return "p2_form_aura";
+        if (!s.phaseFour()) return "p2_form_idle";
+        return s == P4_FALL || s == P4_RISEUP || s == P4_IGNIS ? "a_wings_folded" : "a_wings_idle";
+    }
+
+    private static int prop(BossState s, int t) { return s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private GeoSim.Actor pose(Story.Tick k, int time) throws IOException {
+        String rigName = k.form() >= 3 ? "papon_ascended" : "papon_boss", w = wears(k.state(), k.t());
+        GeoSim.Actor a = actor(him, rigName, "papon_boss", 3), f = actor(forms, rigName, "papon_boss", 4);
+        ask(rigName, a, clip(k.state()), time - k.t());
+        ask("form " + rigName, f, "papon_boss." + w, time);
+        f.pose(time);
+        a.custom(m -> {
+            JsonObject bones = bossClips.getAsJsonObject("animation.papon_boss." + w).getAsJsonObject("bones");
+            for (String n : bones.keySet()) {
+                GeoBone x = a.bone(n), y = f.bone(n);
+                if (x == null || y == null) continue;
+                JsonObject ch = bones.getAsJsonObject(n);
+                if (ch.has("rotation")) x.updateRotation(y.getRotX(), y.getRotY(), y.getRotZ());
+                if (ch.has("position")) x.updatePosition(y.getPosX(), y.getPosY(), y.getPosZ());
+                if (ch.has("scale")) x.updateScale(y.getScaleX(), y.getScaleY(), y.getScaleZ());
+            }
+            rig = a.getAnimationProcessor();
+            model.setCustomAnimations(Cast.boss, 777, new AnimationState(Cast.boss, 0, 0, 0, false));
+        });
+        a.pose(time);
+        // where the renderer leaves his eyes and fists for the camera (BossRenderer's maps: about his feet, his scale left out)
+        Map<String, Matrix4f> m = a.matrices();
+        Vec3[] eyes = {world(a, m, "eye_r", k), world(a, m, "eye_l", k)};
+        ((Map<Integer, Vec3[]>) Cast.get(BossRenderer.class, null, "EYES")).put(777, eyes);
+        Map<String, Vec3> at = new HashMap<>();
+        for (String n : new String[]{"hand_r", "hand_l", "scar"}) if (m.containsKey(n)) at.put(n, world(a, m, n, k));
+        ((Map<Integer, Map<String, Vec3>>) Cast.get(BossRenderer.class, null, "BONES")).put(777, at);
+        return a;
+    }
+
+    private static Vec3 world(GeoSim.Actor a, Map<String, Matrix4f> m, String bone, Story.Tick k) {
+        GeoBone g = a.bone(bone);
+        Vector3f v = m.get(bone).transformPosition(new Vector3f(g.getPivotX() / 16F, g.getPivotY() / 16F, g.getPivotZ() / 16F)).rotateY((180 - k.yaw()) * Mth.DEG_TO_RAD);
+        return k.at().add(v.x, v.y, v.z);
+    }
+
+    // ------------------------------------------------------------------ the band, the stands, the light
+
+    private static BandState band(BandRole r, Story.Tick k) {
+        return switch (k.state()) {
+            case P2_SHOWTIME, P2_APOLOGY, P2_RESUME -> BandState.PLAY;
+            case P4_FALL, P4_RISEUP, P4_IGNIS -> k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
+            case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
+            default -> BandState.LISTEN;
+        };
+    }
+
+    private static String clip(BandRole r, BandState s) {
+        int i = r.ordinal();
+        return switch (s) {
+            case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
+            case SHOCKED -> i % 3 == 1 ? "shocked_b" : "shocked_a";
+            case LISTEN -> "listen_" + "abc".charAt(i % 3);
+            default -> "ready_" + r.animKind();
+        };
+    }
+
+    /** {mood, since when}. */
+    private static Object[] mood(Story.Tick k) {
+        int t = k.t(), aura = beat("apology.aura", 110), wink = beat("apology.wink", 144), end = beat("apology.end", 178);
+        return switch (k.state()) {
+            case P2_SHOWTIME -> new Object[]{CrowdMood.CHEER, 0};
+            case P2_APOLOGY -> t >= Math.max(wink + 62, end - 86) ? new Object[]{CrowdMood.CLAP, Math.max(wink + 62, end - 86)} : t >= aura ? new Object[]{CrowdMood.SWOON, aura} : new Object[]{CrowdMood.CHEER, -100};
+            case P2_RESUME -> new Object[]{CrowdMood.CLAP, -80};
+            case P4_FALL -> t < 40 ? new Object[]{CrowdMood.GASP, 0} : new Object[]{CrowdMood.HUSH, 40};
+            default -> new Object[]{CrowdMood.HUSH, -100};
+        };
+    }
+
+    private Object crowd;
+    private Method moodPose, prop, rnd, threshold;
+
+    private JsonArray fans(Story.Tick k, int time) throws Exception {
+        if (crowd == null) {
+            crowd = Cast.bare(ColiseumCrowdRenderer.class);
+            for (Method m : ColiseumCrowdRenderer.class.getDeclaredMethods()) {
+                m.setAccessible(true);
+                switch (m.getName()) {
+                    case "moodPose" -> moodPose = m;
+                    case "prop" -> prop = m;
+                    case "rnd" -> rnd = m;
+                    case "threshold" -> threshold = m;
+                    default -> {}
+                }
+            }
+        }
+        Object[] mood = mood(k);
+        Class<?> pc = moodPose.getParameterTypes()[0];
+        var make = pc.getDeclaredConstructor();
+        make.setAccessible(true);
+        JsonArray fans = new JsonArray();
+        for (int i = 0; i < 40; i++) {
+            int seed = i * 7919 + 13;
+            Object p = make.newInstance();
+            moodPose.invoke(crowd, p, mood[0], seed, (float) time, time / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
+            JsonArray q = new JsonArray();
+            for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) q.add((float) Cast.get(pc, p, n));
+            q.add((int) (r(seed, 10) * 5));
+            q.add((int) prop.invoke(null, seed));
+            q.add(r(seed, 12) > 0.33F ? 0 : 1);
+            q.add((int) (r(seed, 8) * 6) % 6);
+            q.add(0.78F + r(seed, 7) * 0.16F);
+            q.add(0);
+            q.add((float) threshold.invoke(null, seed));
+            fans.add(q);
+        }
+        return fans;
+    }
+
+    private float r(int seed, int k) throws Exception { return (float) rnd.invoke(null, seed, k); }
+
+    private static float night(Story.Tick k) {
+        if (k.state() == P4_BRETHREN) return 0.92F;
+        if (k.state() != P4_THRONE) return 0;
+        int moon = beat("p4.moon", 400), lit = beat("p4.moonlit", 560);
+        double d = Mth.clamp((k.t() - moon - 16) / (double) Math.max(1, lit - moon - 16), 0, 1);
+        return k.t() < moon ? 0 : k.t() >= lit ? 0.92F : (float) (0.7 * d * d * (3 - 2 * d));
+    }
+
+    private static float fog(Story.Tick k) {
+        double d = k.state() == P4_THRONE ? Mth.clamp((k.t() - beat("p4.moon", 400)) / 100.0, 0, 1) : k.state() == P4_BRETHREN ? 1 : 0;
+        return (float) (d * d * (3 - 2 * d));
+    }
+
+    // ------------------------------------------------------------------ writing it down
+
+    private static JsonArray v(Vec3 p) {
+        JsonArray a = new JsonArray();
+        for (double d : new double[]{p.x, p.y, p.z}) a.add(Math.round(d * 1e4) / 1e4);
+        return a;
+    }
+
+    private static JsonArray body(Vec3 at, float yaw, float h, int role) {
+        JsonArray a = v(at);
+        a.add(yaw);
+        a.add(h);
+        a.add(role);
+        return a;
+    }
+
+    private void stand(Story.Tick k, int time) {
+        Cast.Boss b = Cast.boss;
+        b.state = k.state();
+        b.t = k.t();
+        b.form = k.form();
+        b.prop = prop(k.state(), k.t());
+        b.arena = true;
+        b.centre = Vec3.ZERO;
+        b.throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
+        b.tickCount = time;
+        float s = k.form() >= 3 ? 1.35F : 1.15F;
+        Cast.put(b, k.at(), k.yaw(), 1.35F * s, 2.4F * s);
+        b.yBodyRot = b.yBodyRotO = b.yHeadRot = k.yaw();
+        b.line = null;
+        for (Story.Said l : story.said) if (l.at() <= time && time < l.at() + l.ticks()) {
+            b.line = VoiceLines.line(l.line());
+            b.said = (time - l.at()) / 20.0;
+        }
+        Vec3 d = k.at().subtract(story.you);
+        Cast.put(Cast.you, story.you, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 0.6F, 1.8F);
+        Cast.world.all.removeIf(e -> e == Cast.ignis);         // (entities are equal by id, and all of these are 0)
+        if (k.head() != null) {
+            Cast.put(Cast.ignis, k.head(), 0, 0.5F, 0.5F);
+            Cast.world.all.add(Cast.ignis);
+        }
+    }
+
+    private int write(String want) throws Exception {
+        try (java.io.Reader r = new InputStreamReader(GeoSim.resource("assets/papon/animations/entity/papon_boss.animation.json"), StandardCharsets.UTF_8)) {
+            bossClips = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("animations");
+        }
+        // twice through: the first finds the shots, the second is drawn (everything eases from tick to tick: it is all played, always)
+        List<Seen> seen = new ArrayList<>();
+        for (int i = 0; i < story.ticks.size(); i++) {
+            Story.Tick k = story.ticks.get(i);
+            stand(k, i);
+            if (i > 0 && seen.get(i - 1) != null) Cast.look(seen.get(i - 1).eye);
+            pose(k, i);
+            seen.add(film());
+        }
+        report(seen);
+        TreeSet<Integer> picks = new TreeSet<>();
+        Map<Integer, Integer> of = new HashMap<>();
+        for (int a = 0; a < seen.size(); ) {
+            int z = a;
+            while (z < seen.size() && seen.get(z) != null && seen.get(a) != null && seen.get(z).shot == seen.get(a).shot) z++;
+            if (z == a) { a++; continue; }
+            for (int j = 0; j < AT.length; j++) {
+                int t = a + Math.min(z - a - 1, (int) ((z - a) * AT[j]));
+                if (wanted(want, story.ticks.get(t))) of.putIfAbsent(t, j);
+            }
+            a = z;
+        }
+        if (want.contains("@")) {
+            of.clear();
+            for (int t = 0; t < seen.size(); t++) if (seen.get(t) != null && wanted(want, story.ticks.get(t))) of.put(t, 0);
+        }
+        picks.addAll(of.keySet());
+        him.clear();
+        forms.clear();
+        playing.clear();
+        BandRole[] roles = BandRole.values();
+        GeoSim.Actor[] players = new GeoSim.Actor[roles.length];
+        JsonArray frames = new JsonArray();
+        try (PoseTrack track = new PoseTrack(DIR, scene)) {
+            for (String r : new String[]{"papon_boss", "papon_ascended"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
+            for (int i = 0; i < roles.length; i++) track.actor("band " + i, "mariachi", players[i] = new GeoSim.Actor("assets/papon/geo/entity/mariachi.geo.json", clips("mariachi"), "animation.mariachi.", 4));
+            for (int i = 0; i < story.ticks.size(); i++) {
+                Story.Tick k = story.ticks.get(i);
+                Seen s = seen.get(i);
+                stand(k, i);
+                if (s != null) Cast.look(s.eye);
+                GeoSim.Actor a = pose(k, i);
+                for (int j = 0; j < roles.length; j++) {
+                    ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
+                    players[j].pose(i);
+                }
+                if (!picks.contains(i)) continue;
+                track.frame(i);
+                String rigName = k.form() >= 3 ? "papon_ascended" : "papon_boss";
+                track.pose("him " + rigName, a);
+                for (int j = 0; j < roles.length; j++) track.pose("band " + j, players[j]);
+                frames.add(frame(k, s, i, of.get(i), rigName, seen));
+            }
+        }
+        Files.write(DIR.resolve(scene + "_geo.bin"), new byte[0]);
+        JsonObject out = new JsonObject();
+        out.addProperty("scene", scene);
+        out.add("frames", frames);
+        JsonArray l = new JsonArray();
+        for (Coliseum.Seat x : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
+        out.add("seats", l);
+        Files.writeString(DIR.resolve(scene + ".json"), out.toString());
+        return frames.size();
+    }
+
+    private static boolean wanted(String want, Story.Tick k) {
+        if (want.isEmpty()) return true;
+        for (String w : want.split(",")) {
+            String[] p = w.split("@");
+            if (!p[0].isEmpty() && !p[0].equals(k.state().name())) continue;
+            if (p.length == 1) return true;
+            String[] q = p[1].split("/"), r = q[0].split("-");
+            int a = Integer.parseInt(r[0]), b = Integer.parseInt(r[r.length - 1]);
+            if (k.t() >= a && k.t() <= b && (k.t() - a) % (q.length > 1 ? Integer.parseInt(q[1]) : 1) == 0) return true;
+        }
+        return false;
+    }
+
+    private JsonObject frame(Story.Tick k, Seen s, int time, int i, String rigName, List<Seen> seen) throws Exception {
+        JsonObject o = new JsonObject();
+        int a = time, z = time;
+        while (a > 0 && seen.get(a - 1) != null && seen.get(a - 1).shot == s.shot) a--;
+        while (z + 1 < seen.size() && seen.get(z + 1) != null && seen.get(z + 1).shot == s.shot) z++;
+        o.addProperty("time", time);
+        o.addProperty("key", k.state().name());
+        o.addProperty("tick", k.t());
+        o.addProperty("take", "shot" + s.shot);
+        o.addProperty("i", i);
+        o.addProperty("from", story.ticks.get(a).t());
+        o.addProperty("to", story.ticks.get(z).t());
+        o.addProperty("size", "");
+        o.add("show", new JsonArray());
+        o.add("eye", v(s.eye));
+        o.add("aim", v(s.aim));
+        o.addProperty("fov", s.fov);
+        o.addProperty("roll", s.roll);
+        for (String n : new String[]{"focus", "bokeh", "tint", "tintColor", "dim", "lit", "clear"}) o.addProperty(n, 0);
+        o.addProperty("vignette", s.vignette);
+        o.addProperty("vignetteColor", 0x8A0A0A);
+        o.addProperty("blur", s.blur);
+        o.addProperty("flash", s.flash);
+        o.addProperty("pov", s.pov);
+        o.addProperty("rig", rigName);
+        o.addProperty("form", k.form());
+        o.add("him", body(k.at(), k.yaw(), Cast.boss.getBbHeight(), -1));
+        o.add("face", v(BossRenderer.facePos(Cast.boss)));
+        o.addProperty("seen", true);
+        o.add("you", body(story.you, Cast.you.getYRot(), 1.8F, -1));
+        JsonArray l = new JsonArray();
+        for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), m.home, 1.9F, m.role.ordinal()));
+        o.add("band", l);
+        o.add("dancers", new JsonArray());
+        if (k.head() != null) o.add("ignis", v(k.head()));
+        else if (Cast.boss.prop == 4) o.add("ignis", v(BossRenderer.ignisHeadPos(Cast.boss)));
+        o.add("moon", v(Cast.boss.moonPos()));
+        o.addProperty("robbed", false);
+        o.addProperty("night", night(k));
+        o.addProperty("fog", fog(k));
+        o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);
+        o.addProperty("spot", false);
+        o.addProperty("prop", Cast.boss.prop);
+        o.addProperty("dead", false);
+        JsonArray bones = new JsonArray();
+        for (int j = 0; j < BandRole.values().length; j++) bones.add(0);
+        o.add("bones", bones);
+        for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks()) {
+            o.addProperty("who", q.who());
+            o.addProperty("line", q.line());
+            o.addProperty("said", (time - q.at()) / (float) Math.max(1, q.ticks()));
+        }
+        o.addProperty("mood", mood(k)[0].toString());
+        o.addProperty("souls", 0);
+        o.add("fans", fans(k, time));
+        Visions.Picture p = Visions.picture(Cast.boss, k.t());
+        if (p != null) {
+            JsonArray q = new JsonArray();
+            q.add(p.name());
+            for (double d : new double[]{p.foot().x, p.foot().y, p.foot().z, p.side().x, p.side().z, p.width(), p.height(), p.up()}) q.add(d);
+            o.add("vision", q);
+        }
+        return o;
+    }
+
+    // ------------------------------------------------------------------ the shots, and what is wrong with them
+
+    /** The shots as a list: how long, how big he is in it, how far off his face it looks, how fast it moves; {@code !} what a viewer would complain of. */
+    private void report(List<Seen> seen) throws IOException {
+        StringBuilder out = new StringBuilder();
+        int bad = 0;
+        double lastSize = -1, lastSide = 999;
+        for (int a = 0; a < seen.size(); ) {
+            Seen s = seen.get(a);
+            if (s == null) { a++; continue; }
+            int z = a;
+            while (z + 1 < seen.size() && seen.get(z + 1) != null && seen.get(z + 1).shot == s.shot) z++;
+            Story.Tick k = story.ticks.get((a + z) / 2), k0 = story.ticks.get(a);
+            Seen m = seen.get((a + z) / 2);
+            float h = 2.4F * (k.form() >= 3 ? 1.35F : 1.15F);
+            Vec3 mid = k.at().add(0, h * 0.55, 0), d = mid.subtract(m.eye), look = m.aim.subtract(m.eye).normalize();
+            double off = Math.toDegrees(Math.acos(Mth.clamp(d.normalize().dot(look), -1, 1))), size = h / (2 * d.length() * Math.tan(Math.toRadians(m.fov / 2)));
+            double side = Mth.wrapDegrees(Math.toDegrees(Math.atan2(m.eye.z - k.at().z, m.eye.x - k.at().x)) - 90 - k.yaw());
+            boolean on = off < m.fov * 0.8;
+            double path = 0;
+            for (int i = a + 1; i <= z; i++) path += seen.get(i).eye.distanceTo(seen.get(i - 1).eye);
+            List<String> wrong = new ArrayList<>();
+            int n = z - a + 1;
+            if (n < 16) wrong.add("gone in " + n + " ticks");
+            if (n > 130) wrong.add(String.format(Locale.ROOT, "%.1f s without a cut", n / 20F));
+            if (on && !m.pov && size > 1.35) wrong.add("cut off: he is " + Math.round(size * 100) + "% of the picture");
+            if (on && lastSize > 0 && Math.abs(size / lastSize - 1) < 0.25 && Math.abs(Mth.wrapDegrees(side - lastSide)) < 28) wrong.add("the last shot over again (a jump cut)");
+            if (on && Math.abs(side) > 125) wrong.add("his back");
+            if (n > 50 && path < 0.05) wrong.add("nothing moves the camera");
+            out.append(String.format(Locale.ROOT, "%3d %-13s %4d-%-4d %5.1f s  %s fov %2.0f  %4.0f deg round  %5.1f blocks travelled%s%n", s.shot, k0.state(), k0.t(), story.ticks.get(z).t(), n / 20F,
+                    on ? String.format(Locale.ROOT, "he is %3.0f%%", size * 100) : "off him    ", m.fov, side, path, wrong.isEmpty() ? "" : "   ! " + String.join("; ", wrong)));
+            bad += wrong.size();
+            lastSize = on ? size : -1;
+            lastSide = side;
+            a = z + 1;
+        }
+        Files.writeString(Path.of("build/fight", scene + "_shots.txt"), out.toString());
+        System.out.print(out);
+        System.out.println(scene + ": " + (shots + 1) + " shots, " + bad + " complaints");
+    }
+}

@@ -1,0 +1,29 @@
+#!/bin/bash
+# The fight's cutscenes drawn with no game: the game's own camera and poses (src/test: fight/FightDraw), the real set. About a minute a scene.
+#   tools/fight_draw.sh guardian                      three pictures a shot: build/fight/guardian_sheet_<n>.jpg; its shots: guardian_shots.txt
+#   tools/fight_draw.sh guardian:P4_IGNIS,P4_THRONE   some states (guardian_pick_<n>.jpg)
+#   tools/fight_draw.sh guardian:P4_IGNIS@100-140     every tick of a stretch: build/fight/guardian_clip.mp4 (@100: one tick)
+#   --list: only the shots, nothing drawn; --big: pictures 960 wide, each its own png
+# Scenes: fight/Story. Not drawn: particles, spell effects. After changing anything but client/{Cinematic,Visions}: ./gradlew simClasspath
+set -e
+cd "$(dirname "$0")/.."
+export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 17)}"
+CPF=build/finale/sim.classpath OUT=build/fight/classes
+PICK=() OPT=()
+for a in "$@"; do case "$a" in --*) OPT+=("$a");; *) PICK+=("$a");; esac; done
+if [ ! -f "$CPF" ] || [ build.gradle -nt "$CPF" ]; then ./gradlew -q simClasspath; fi
+MCLIB=build/finale/lib/mclib-20.jar
+if [ ! -f "$MCLIB" ]; then mkdir -p build/finale/lib; unzip -o -q -j "$(tr ':' '\n' < "$CPF" | grep -m1 geckolib)" 'META-INF/jarjar/mclib-*.jar' -d build/finale/lib; fi
+CP="$OUT:src/main/resources:$MCLIB:$(cat "$CPF")"
+mkdir -p "$OUT" build/fight/draw
+"$JAVA_HOME/bin/javac" -nowarn -proc:none -d "$OUT" -cp "$CP" src/main/java/com/groid/papon/client/{Cinematic,Visions,PaponRenderTypes}.java src/test/java/com/groid/papon/fight/*.java 2> >(grep -v "^Note:\|sun.misc.Unsafe\|UNSAFE\|^ *^$\|^[0-9]* warnings" >&2)
+java() { "$JAVA_HOME/bin/java" -Xmx3g -cp "$CP" "$@" 2>&1 | grep -v "Advanced terminal\|Keyframe found for Actor"; return "${PIPESTATUS[0]}"; }
+if [ ! -f build/fight/set_papa.json ] || [ src/main/java/com/groid/papon/boss/Coliseum.java -nt build/fight/set_papa.json ]; then java com.groid.papon.fight.FightSets | grep "^build/fight"; fi
+[ ${#PICK[@]} -gt 0 ] || PICK=(apology guardian)
+PIDS=()
+for p in "${PICK[@]}"; do java com.groid.papon.fight.FightDraw "$p" > "build/fight/draw/${p%%:*}.log" & PIDS+=($!); done
+BAD=0; for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done
+for p in "${PICK[@]}"; do cat "build/fight/draw/${p%%:*}.log"; done
+[ $BAD = 0 ]
+case " ${OPT[*]} " in *" --list "*) exit 0;; esac
+exec python3.11 tools/fight_draw.py "${OPT[@]}" "${PICK[@]}"

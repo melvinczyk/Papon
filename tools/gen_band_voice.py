@@ -185,8 +185,8 @@ def build(only=None):
     os.makedirs(out_dir, exist_ok=True)
     mouths = {}
     band_json = os.path.join(ASSETS, 'voice/band.json')
-    if only and os.path.exists(band_json):
-        mouths = json.load(open(band_json, encoding='utf-8'))['lines']
+    if os.path.exists(band_json):              # a line with no takes here keeps the mouth it has (all but two were lost to this once)
+        mouths = {k: v for k, v in json.load(open(band_json, encoding='utf-8'))['lines'].items() if k in lines()}
     sounds = geo_util.read_sounds()
     for line in sorted(lines()):
         if only and line not in only:
