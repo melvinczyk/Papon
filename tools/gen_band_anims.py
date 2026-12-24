@@ -602,8 +602,8 @@ def scared():
     """1.0 s loop. Cowering from the boss: down low, shoulders up, the forearms over the head, the instrument
     hugged in (whatever is strapped on stays where it is), trembling; brows up, mouth open."""
     a = state(M('scared', 1.0, True), True, True)
-    a.pos('root', [(0, [0, -1.6, 0])], 'lin')
-    a.rot('torso', osc(0, 1.0, 0.05, [24, 0, -1.5], [24, 0, 1.5]), 'lin')
+    a.pos('root', [(round(i * .05, 2), [.3 if i % 2 else -.3, -1.6, 0]) for i in range(21)], 'lin')
+    a.rot('torso', [(round(i * .05, 2), [14, 0, 2.8 if i % 2 else -2.8]) for i in range(21)], 'lin')
     a.rot('arm_r', [(0, [-150, -40, 10])], 'lin')
     a.rot('arm_l', [(0, [-150, 40, -10])], 'lin')
     stretch(a, 'arm_r', [(0, 1.2)])
@@ -808,6 +808,32 @@ def nervous(name, sgn):
         a.rot(b, [(0, [0, 0, -12 * s_])], 'lin')
     mouth(a, [(0, 0.2), (1.5, 0.2), (1.6, 0.8), (1.75, 0.1), (2.4, 0.2)])
     a.sound(1.6, 'gulp')
+    return a
+
+
+def quake():
+    """6.0 s, held (the singer; BossState.P3_GO). The POTATO GOD turns round, and it is him he is looking at. Off the ground with it, his hat after him, down crooked;
+    both fists up under his chin; his knees go, all of him goes; a gulp (1.0); a look at the others, who are no help (1.7); back up at him, and smaller."""
+    L = 6.0
+    a = state(M('quake', L, 'hold'), True, True, shades=False)
+    n = int((L - .3) / .05)
+    lean = lambda t: -6 if t < 1.7 else -2 if t < 2.4 else -9
+    a.rot('torso', [(0, [4, 0, 0]), (.1, [-15, 0, 0], 'easeOutQuad')] + [(round(.3 + i * .05, 2), [lean(.3 + i * .05), 0, 2.4 if i % 2 else -2.4]) for i in range(n + 1)], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.1, [0, 1.6, 1.0], 'easeOutQuad'), (.24, [0, 0, 1.4], 'easeInQuad')] + [(round(.3 + i * .05, 2), [.28 if i % 2 else -.28, -.5, 1.4]) for i in range(n + 1)], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (1.65, [0, 0, 0]), (1.8, [0, 34, 0], 'easeOutQuad'), (2.2, [0, 34, 0]), (2.4, [0, 0, 0], 'easeInOutSine'), (L, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.1, [.96, 1.07, .96], 'easeOutQuad'), (.3, [1.02, .94, 1.02], 'easeInOutSine'), (2.6, [1.02, .94, 1.02]), (3.2, [1.03, .91, 1.03], 'easeInOutSine'), (L, [1.03, .91, 1.03])], 'lin')
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.3, [0, 0, 0])] + [(round(.4 + i * .1, 2), [0, 0, (-9 if i % 2 else 5) * g]) for i in range(int((L - .4) / .1) + 1)], 'lin')
+    for arm, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [-40, -20 * g, 8 * g]), (.1, [-62, 0, 48 * g], 'easeOutQuad'), (.35, [-104, -46 * g, 0], 'easeInOutSine'), (L, [-104, -46 * g, 0])], 'lin')
+        stretch(a, arm, [(0, 1.15), (L, 1.15)])
+    a.pos('sombrero', [(0, [0, 0, 0]), (.14, [0, 4.5, 0], 'easeOutQuad'), (.34, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('sombrero', [(0, [0, 0, 0]), (.14, [-8, 0, 4]), (.34, [-4, 0, 9], 'easeInQuad')] + [(round(.4 + i * .1, 2), [-4, 0, 10.5 if i % 2 else 8]) for i in range(int((L - .4) / .1) + 1)], 'lin')
+    for b, s_ in (('brow_r', 1), ('brow_l', -1)):
+        a.pos(b, [(0, [0, 1.0, 0]), (.1, [0, 1.7, 0]), (L, [0, 1.5, 0])], 'lin')
+        a.rot(b, [(0, [0, 0, -12 * s_]), (.3, [0, 0, -18 * s_]), (L, [0, 0, -18 * s_])], 'lin')
+    mouth(a, [(0, .2), (.1, 2.6, 'easeOutQuad'), (.5, 1.2)] + [(round(.55 + i * .1, 2), 1.3 if i % 2 else .8) for i in range(4)] + [(1.0, 0), (1.15, 0), (1.3, 1.0)] + [(round(1.4 + i * .1, 2), 1.3 if i % 2 else .7) for i in range(int((L - 1.4) / .1) + 1)])
+    a.sound(.05, 'gasp').sound(1.0, 'gulp')
     return a
 
 
@@ -1097,7 +1123,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
-       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, end_run, end_stop, end_hold, end_play, end_bare, catch,
+       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_play, end_bare, catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
        jaw_drop, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),

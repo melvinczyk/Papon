@@ -250,6 +250,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
 
     private boolean nervousDue;
 
+    /** He has turned on them ({@code delay} ticks late, each at his own moment): the singer, whose fault it is, on his feet and shaking; the rest of them down behind their arms. */
+    public void quail(int delay) { nervousDue = false; due(getRole().singer() ? BandState.QUAKE : BandState.SCARED, delay); }
+
     /** "What are you waiting for?!": instruments up. */
     public void ready() {
         nervousDue = false;
@@ -652,6 +655,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_DOUBLE -> once("fin_double");
             case FIN_WAVE -> loop("fin_wave");
             case GIVE -> once("give");
+            case QUAKE -> once("quake");
             case END_RUN -> loop("end_run");
             case END_STOP -> once("end_stop");
             case END_HOLD -> loop("end_hold");

@@ -1783,8 +1783,11 @@ def beats(lengths):
     b['showcar.smudge'] = b['showcar.glow'] + 44
     b['showcar.end'] = b['showcar.smudge'] + 34
     # P3_GO: round on the band, all of him, on "What are you WAITING for?!" (go.turn: the take has .78 s of breath before it); the word (go.go): his arm, his wings
-    b['go.line'], b['go.turn'], b['go.go'] = 4, 5, 55
-    b['go.end'] = b['go.go'] + 30
+    # (2026-12-24, the user: "the mariachi singer should be scared and have the camera on them because Papon is mad at them and theyre all scared") He turns round and says
+    # nothing; the singer (go.turn + 14); then he says it, and all of them under it (go.all, on "WAITING")
+    b['go.turn'], b['go.line'] = 4, 34
+    b['go.all'], b['go.go'] = b['go.line'] + 32, b['go.line'] + 51
+    b['go.end'] = b['go.go'] + 34
     b['dance.drop'] = int(round(pickup * 20))
     b['dance.line'] = b['dance.drop'] + 34
     b['dance.end'] = b['dance.line'] + L('dance') + 16

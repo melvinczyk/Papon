@@ -3144,13 +3144,13 @@ def b_p3_showcar():
 def b_p3_go():
     """BossState.P3_GO (beats go.*). Round on the thirteen of them, all of him, in a stride (go.turn: the entity turns), and his hands come up, open: "What are you WAITING
     for?!" A look along the line of them, and nobody moves. "GO!!!" (go.go): one arm out at the singer, his wings thrown open."""
-    tn, go, end = beat('go.turn', 5), beat('go.go', 55), beat('go.end', 85)
+    tn, wd, go, end = beat('go.turn', 4), beat('go.line', 34) + .7, beat('go.go', 85), beat('go.end', 119)          # (wd: he opens his mouth)
     a = B('p3_go', end, 'hold')
     A = Arms(a)
     ASK = ([-44, 4, 46], 1.25, 2)
-    A.at(0, ([-40, 0, 46], 1.5, 2), A.m(A.HIP)).at(tn + .3, A.LOW, A.m(A.LOW), OUTQ).at(tn + .75, A.REST, A.m(A.REST)).at(tn + 1.05, ASK, A.m(ASK), OVER).at(go - .5, ASK, A.m(ASK)).at(go - .14, ([10, 0, 34], 1.1, 0), A.m(([10, 0, 30], 1, 0))).at(go + .06, A.YOU, A.m(([18, 0, 44], 1.1, 0)), OUTQ)
+    A.at(0, ([-40, 0, 46], 1.5, 2), A.m(A.HIP)).at(tn + .3, A.LOW, A.m(A.LOW), OUTQ).at(tn + .75, A.REST, A.m(A.REST)).at(wd - .05, A.REST, A.m(A.REST)).at(wd + .25, ASK, A.m(ASK), OVER).at(go - .5, ASK, A.m(ASK)).at(go - .14, ([10, 0, 34], 1.1, 0), A.m(([10, 0, 30], 1, 0))).at(go + .06, A.YOU, A.m(([18, 0, 44], 1.1, 0)), OUTQ)
     A.at(go + .2, ([-88, 2, 6], 1.85, 5)).at(end, ([-90, 2, 6], 1.85, 5)).done(end)
-    a.rot('torso', [(0, [-7, 0, 0]), (tn + .25, [6, 0, 5], OUTQ), (tn + .7, [-5, 0, 0], IO), (tn + 1.05, [7, 0, 0], IO), (go - .8, [7, 9, 2], IO), (go - .14, [-9, 0, 0], IO), (go + .06, [16, 0, 0], OUTQ), (go + .3, [12, 0, 0], IO), (end, [10, 0, 0])], 'lin')
+    a.rot('torso', [(0, [-7, 0, 0]), (tn + .25, [6, 0, 5], OUTQ), (tn + .7, [-5, 0, 0], IO), (wd - .1, [-7, 0, 0], IO), (wd + .25, [8, 0, 0], IO), (go - .8, [8, 6, 2], IO), (go - .14, [-9, 0, 0], IO), (go + .06, [16, 0, 0], OUTQ), (go + .3, [12, 0, 0], IO), (end, [10, 0, 0])], 'lin')
     a.scale('body', [(0, [1.03, 1.03, 1.03]), (go - .14, [1.0, 1.05, 1.0], IO), (go + .06, [1.10, 1.05, 1.10], OUTQ), (go + .4, [1.04, 1.03, 1.04], IO), (end, [1.03, 1.03, 1.03])], 'lin')
     for n, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(n, [(0, [0, 0, 4 * g]), (tn + .2, [16 * g, 0, 8 * g], IO), (tn + .5, [0, 0, 6 * g], IO), (go - .1, [0, 0, 6 * g]), (go + .08, [-14 if g > 0 else 12, 0, 9 * g], OUTQ), (end, [-14 if g > 0 else 12, 0, 9 * g])], 'lin')

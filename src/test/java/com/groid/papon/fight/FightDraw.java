@@ -453,7 +453,7 @@ final class FightDraw {
             case P3_BLACKOUT, P3_VERDICT -> BandState.AWED;
             case P3_TOSS -> { int d = k.t() - beat("toss.catch", 0); yield d < 0 ? BandState.AWED : r.singer() && d < 30 ? BandState.CATCH : d < 8 ? BandState.AWED : BandState.NERVOUS; }
             case P3_TO_CAR, P3_CRUSH, P3_SHOWCAR -> BandState.NERVOUS;
-            case P3_GO -> k.t() < beat("go.go", 0) ? BandState.NERVOUS : BandState.READY;
+            case P3_GO -> k.t() >= beat("go.go", 0) ? BandState.READY : k.t() < beat("go.turn", 0) + 8 + (r.singer() ? 0 : 1 + r.ordinal() * 5 % 9) ? BandState.NERVOUS : r.singer() ? BandState.QUAKE : BandState.SCARED;
             case P4_FALL, P4_RISEUP, P4_IGNIS -> k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
             case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
             default -> BandState.LISTEN;
@@ -474,6 +474,7 @@ final class FightDraw {
             case ROBBED -> "robbed";
             case AWED -> "awed";
             case GIVE -> "give";
+            case QUAKE -> "quake";
             case HYPED -> "hype_" + r.animKind();
             case CATCH -> "catch";
             case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
@@ -597,6 +598,20 @@ final class FightDraw {
     /** The share of them with a lighter up (godScene). */
     private static float lighters(Story.Tick k) {
         return k.state() == P3_SERENADE ? Mth.clamp((k.t() - 30) / 170F, 0, 1) : k.state() == P3_ASCEND || k.state() == P3_VERDICT || k.state() == P3_TOSS ? 1 : k.state() == P3_TO_CAR || k.state() == P3_CRUSH || k.state() == P3_SHOWCAR || k.state() == P3_GO ? 0.4F : 0;
+    }
+
+    private boolean duskOut;
+
+    /** The sky the fight is under (boss/Dusk), once. */
+    private void dusk() {
+        if (duskOut) return;
+        duskOut = true;
+        JsonArray a = new JsonArray();
+        for (float[] q : com.groid.papon.boss.Dusk.sky()) a.add(list(q));
+        JsonObject o = new JsonObject();
+        o.add("sky", a);
+        o.add("light", list(com.groid.papon.boss.Dusk.NOON));
+        try { java.nio.file.Files.writeString(java.nio.file.Path.of("build/fight/dusk.json"), o.toString()); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
     private static float night(Story.Tick k) {
@@ -962,6 +977,8 @@ final class FightDraw {
         o.add("moon", v(Cast.boss.moonPos()));
         o.addProperty("robbed", false);
         o.addProperty("night", night(k));
+        o.addProperty("dusk", com.groid.papon.boss.Dusk.on(k.state()) ? 1 : 0);
+        dusk();
         o.addProperty("fog", fog(k));
         o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);
         o.addProperty("spot", false);

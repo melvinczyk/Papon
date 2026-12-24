@@ -84,7 +84,7 @@ public final class NightLight {
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
-        if (night <= 0 && nightO <= 0 && !dirty) return;
+        if (night <= 0 && nightO <= 0 && DuskSky.at(event.renderTickTime) <= 0 && !dirty) return;
         LightTexture lt = Minecraft.getInstance().gameRenderer.lightTexture();
         if (!reflect()) return;
         try {
@@ -97,13 +97,11 @@ public final class NightLight {
     @SubscribeEvent
     public static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        float n = night(event.getPartialTick());
-        if (n <= 0) dirty = false;
-        else {
-            darkenLightmap(n);
-            dirty = true;
-            coverSky(event.getPoseStack(), n);
-        }
+        float n = night(event.getPartialTick()), dusk = DuskSky.at(event.getPartialTick());
+        dirty = n > 0 || dusk > 0;
+        if (dirty) darkenLightmap(n, dusk);
+        DuskSky.draw(event.getPoseStack(), event.getPartialTick());
+        if (n > 0) coverSky(event.getPoseStack(), n);
         // the moon: in the day sky too (phase four's moonrise: it is up, dark, before the night comes)
         MuertosSky.drawMoon(event.getPoseStack(), event.getPartialTick());
     }
@@ -139,7 +137,7 @@ public final class NightLight {
      * block light keeps its brightness (a brazier's glow still lights the stones round it), warmed to crimson
      * once the fire has come back.
      */
-    private static void darkenLightmap(float n) {
+    private static void darkenLightmap(float n, float dusk) {
         if (!reflect()) return;
         try {
             LightTexture lt = Minecraft.getInstance().gameRenderer.lightTexture();
@@ -165,6 +163,11 @@ public final class NightLight {
                         tr = 1 - 0.45F * w;
                         tg = 1 - 0.08F * w;
                     }
+                    // the sky's share of it goes the colour of the sky (boss/Dusk)
+                    float s = dusk * sky / 15F * (1 - bl * bl);
+                    tr *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[0]);
+                    tg *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[1]);
+                    tb *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[2]);
                     r = Mth.clamp(r * f * tr, 0, 1);
                     g = Mth.clamp(g * f * tg, 0, 1);
                     b = Mth.clamp(b * f * tb, 0, 1);

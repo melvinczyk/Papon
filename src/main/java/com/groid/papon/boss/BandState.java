@@ -70,7 +70,9 @@ public enum BandState {
     END_HOLD(0),
     END_PLAY(0),
     /** ...the others: the hat off, in both hands. */
-    END_BARE(0);
+    END_BARE(0),
+    /** Phase three, the singer: the POTATO GOD has turned round and is looking at him (boss/GodScene, P3_GO). */
+    QUAKE(0);
 
     public final int duration;
 
@@ -82,7 +84,7 @@ public enum BandState {
     }
 
     /** His death's own. */
-    public boolean end() { return ordinal() >= END_RUN.ordinal(); }
+    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal(); }
 
     public boolean asleep() { return this == SLEEP || this == RESLEEP; }
 
@@ -91,6 +93,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || end();
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || end();
     }
 }

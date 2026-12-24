@@ -4712,6 +4712,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_GO -> {
                 if (t == GodScene.at("go.line")) sayPlain("go", 50);
                 if (t == GodScene.at("go.turn")) crowdMood(level, CrowdMood.HUSH);
+                if (t == GodScene.at("go.turn") + 8) for (MariachiEntity m : band(level)) m.quail(m.getRole().singer() ? 0 : 1 + m.getRole().ordinal() * 5 % 9);
                 if (t == GodScene.at("go.go")) {
                     crowdRoar(level, 50);
                     for (MariachiEntity m : band(level)) m.ready();

@@ -1102,7 +1102,8 @@ public final class Cinematic {
             new Up(BossState.P3_TO_CAR, null, 0), new Up(BossState.P3_TO_CAR, "car.cough", 0), new Up(BossState.P3_TO_CAR, "car.in", 34), new Up(BossState.P3_TO_CAR, "car.stop", -2), new Up(BossState.P3_TO_CAR, "car.look", 0),
             new Up(BossState.P3_CRUSH, null, 0), new Up(BossState.P3_CRUSH, "crush.lift", -4), new Up(BossState.P3_CRUSH, "crush.fold1", -3), new Up(BossState.P3_CRUSH, "crush.palm", -6), new Up(BossState.P3_CRUSH, "crush.fist", 2), new Up(BossState.P3_CRUSH, "crush.flick", -2), new Up(BossState.P3_CRUSH, "crush.hang", 2), new Up(BossState.P3_CRUSH, "crush.open", 6), new Up(BossState.P3_CRUSH, "crush.drop", -1),
             new Up(BossState.P3_SHOWCAR, null, 0), new Up(BossState.P3_SHOWCAR, "showcar.burn", 1), new Up(BossState.P3_SHOWCAR, "showcar.launch", 0), new Up(BossState.P3_SHOWCAR, "showcar.launch", 20), new Up(BossState.P3_SHOWCAR, "showcar.launch", 38), new Up(BossState.P3_SHOWCAR, "showcar.launch", 62), new Up(BossState.P3_SHOWCAR, "showcar.spin", -4), new Up(BossState.P3_SHOWCAR, "showcar.line", -4), new Up(BossState.P3_SHOWCAR, "showcar.glow", -3), new Up(BossState.P3_SHOWCAR, "showcar.glow", 16), new Up(BossState.P3_SHOWCAR, "showcar.smudge", -4),
-            new Up(BossState.P3_GO, null, 0), new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15)};
+            new Up(BossState.P3_GO, null, 0), new Up(BossState.P3_GO, "go.turn", 14), new Up(BossState.P3_GO, "go.line", 10), new Up(BossState.P3_GO, "go.all", 0),
+            new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15)};
 
     /**
      * Scene 4 (2026-12-24, twice; boss/GodScene has him and his car, by the tick): one hand and they are quiet; his boots; the lights going out round the bowl; the last
@@ -1233,7 +1234,11 @@ public final class Cinematic {
             case 451 -> new Shot(bowl(1.2, 1.6, 6.8 - d * 0.012), bowl(-0.75, 1.6, 0.6), 46, 0, cut);
             // -- well?
             case 452 -> new Shot(bowl(1.5 - d * 0.008, 1.55, -7.4 + d * 0.012), bowl(0, 1.95, 0), 48, 0, cut);
-            case 453 -> new Shot(bowl(-1.9, 0.6, -4.9 - d * 0.05), bowl(0, 2.05, 0), 62 + (float) Math.max(0, 8 - d), (float) (Math.sin(t * 2.3) * 3.4 * Math.max(0, 1 - d / 12)), cut);
+            // the one he is looking at; what he has to say to them; all thirteen of them, hearing it
+            case 453 -> new Shot(bowl(1.15 - d * 0.008, 2.75, -10.7 - d * 0.03), bowl(0.0, 2.1, -15.4), 40, (float) (Math.sin(t * 2.6) * 0.35), cut);
+            case 454 -> new Shot(bowl(-1.0 + d * 0.006, 1.05, -5.6 + d * 0.022), bowl(0, 2.05, 0), 44, 0, cut);
+            case 455 -> new Shot(bowl(-1.6 + d * 0.03, 3.5, -8.6 - d * 0.04), bowl(0.1, 1.75, -16.2), 58, (float) (Math.sin(t * 2.6) * 0.3), cut);
+            case 456 -> new Shot(bowl(-1.9, 0.6, -4.9 - d * 0.05), bowl(0, 2.05, 0), 62 + (float) Math.max(0, 8 - d), (float) (Math.sin(t * 2.3) * 3.4 * Math.max(0, 1 - d / 12)), cut);
             default -> new Shot(bowl(-1.0, 1.7, -10.6 - d * 0.02), bowl(0, 1.75, -15.4), 50, (float) (Math.sin(t * 2.1) * 2 * Math.max(0, 1 - d / 6)), cut);
         };
     }

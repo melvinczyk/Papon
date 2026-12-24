@@ -290,11 +290,24 @@ class Set:
 # ---------------------------------------------------------------- light
 
 
+_dusk = {}
+
+
+def dusk():
+    """The sky the fight is under (boss/Dusk, written down by FightDraw)."""
+    if not _dusk:
+        d = json.load(open(os.path.join(OUT, 'dusk.json')))
+        q = np.array(d['sky'], float).reshape(-1, 4, 7)
+        _dusk.update(light=d['light'], P=np.ascontiguousarray(q[..., :3]), rgb=np.ascontiguousarray(q[..., 3:6]), a=np.ascontiguousarray(q[..., 6]))
+    return _dusk
+
+
 class Light:
     """The lightmap (vanilla's by day, darkened as client/NightLight does)."""
 
     def __init__(self, fr):
         self.n = fr.get('night', 0) * (1 - fr['lit'])
+        self.sun = 1 + (np.array(dusk()['light']) - 1) * fr.get('dusk', 0)              # (client/NightLight: the sky's share of the light)
         k, l = fr['key'], fr.get('moonlit', 0)
         self.dead, self.crimson = l == 2, k.startswith('P3_') and fr['form'] >= 3
 
@@ -302,7 +315,7 @@ class Light:
         sky, block = np.asarray(sky, float), np.asarray(block, float)
         s = F.curve(sky)
         b = F.curve(block)
-        c = np.stack([s + b, s + b * 0.85, s + b * 0.65], -1)
+        c = np.stack([s * self.sun[0] + b, s * self.sun[1] + b * 0.85, s * self.sun[2] + b * 0.65], -1)
         c = np.clip(0.03 + c * 0.97, 0, 1)
         bl = block / 15
         keep = 1 + ((0.04 + 0.96 * bl ** 1.5) - 1) * self.n
@@ -468,8 +481,14 @@ class Picture:
         d = cv.f[None, None] + ((xs + 0.5 - self.W / 2) / cv.focal)[..., None] * cv.r - ((ys + 0.5 - self.H / 2) / cv.focal)[..., None] * cv.u
         up = np.clip(d[..., 1] / np.linalg.norm(d, axis=-1), 0, 1)[..., None] ** 0.6
         c = SKY_LOW * (1 - up) + SKY_TOP * up
-        c = c * (1 - min(1, n * 1.1)) + np.array([0.012, 0.014, 0.03]) * min(1, n * 1.1)
         cv.color[:] = c
+        if fr.get('dusk'):
+            d = dusk()
+            k = len(d['P'])
+            for i in (1, -1):
+                cv.quads(np.ascontiguousarray(d['P'][:, ::i] * 90 + cv.eye), np.zeros((k, 4, 2)), self.k.white, np.ascontiguousarray(d['rgb'][:, ::i]), R.BLEND, np.ascontiguousarray(d['a'][:, ::i]))
+            cv.depth[:] = 1e9
+        cv.color[:] = cv.color * (1 - min(1, n * 1.1)) + np.array([0.012, 0.014, 0.03]) * min(1, n * 1.1)
         if fr.get('moonlit', 0):
             m = np.array(fr['moon'], float) - cv.eye
             m /= np.linalg.norm(m)
@@ -848,7 +867,7 @@ class Picture:
         fog = fr.get('fog', 0) * (1 - fr['clear'])
         far = 1 - np.exp(-np.clip(z, 0, 160) * (0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * fog))
         far = np.where(z > 1e8, 0.75 * fog, far * ((z < 100) | ('year' not in fr)))[..., None]
-        c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.55, 0.6, 0.65])) * far
+        c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.72, 0.44, 0.44] if fr.get('dusk') else [0.55, 0.6, 0.65])) * far
         if 'year' in fr:
             c = c * self.year()
         if fr['bokeh'] > 0.02:

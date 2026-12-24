@@ -455,7 +455,7 @@ public final class BossFace {
                     new Mien("fist", -4, "smug", -0.4F, -0.4F), new Mien("fist", 12, "evil"), new Mien("flick", 2, "aura", 0, 0.5F), new Mien("bolt1", 0, "serene")),
             BossState.P3_SHOWCAR, new God("showcar.", new Mien("stop", -200, "serene"), new Mien("launch", 40, "smug"), new Mien("launch", 58, "serene"), new Mien("stop", -4, "peek", -0.8F, 0), new Mien("line", 0, "smug"), new Mien("glow", -2, "proud"), new Mien("glow", 6, "thrill"),
                     new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
-            BossState.P3_GO, new God("go.", new Mien("line", -10, "aura"), new Mien("turn", 6, "tut"), new Mien("turn", 32, "stare"), new Mien("go", -2, "furious")));
+            BossState.P3_GO, new God("go.", new Mien("turn", -10, "aura"), new Mien("turn", 4, "glare"), new Mien("line", 12, "outraged"), new Mien("all", 6, "glare"), new Mien("go", -2, "furious")));
 
     /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; an eye on what stands in the smoke at his right hand; cold and level for "I will not make his
      *  mistake"; and up. */

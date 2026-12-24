@@ -90,14 +90,14 @@ public final class GodScene {
         return switch (s) {
             case P3_RETURN -> 0.62F * out(t) / STEPS;
             case P3_BLACKOUT -> 0.62F + 0.38F * ramp(t, 0, 10);
-            case P3_SERENADE -> Mth.lerp(ramp(t, at("serenade.last") - 1, at("serenade.last") + 3), Mth.lerp(ramp(t, at("serenade.pick"), at("serenade.last") - 6), Math.max(0.85F, 1 - t / 120 * 0.15F), 1), 0.4F);
-            case P3_ASCEND -> t < at("ascend.word") - 4 ? Mth.lerp(ramp(t, at("ascend.fist"), at("ascend.fist") + 5), 0.4F, 0.92F) : Mth.lerp(ramp(t, at("ascend.word"), at("ascend.word") + 4), 0.92F, 0.42F);
-            case P3_VERDICT -> Mth.lerp(ramp(t, 0, 30), 0.42F, 0.62F);
-            case P3_TOSS -> 0.62F;
-            case P3_TO_CAR -> Mth.lerp(ramp(t, 20, 60), 0.62F, 0.5F);
-            case P3_CRUSH -> Mth.lerp(ramp(t, at("crush.fist") - 6, at("crush.fist") + 14), 0.5F, 0.8F);
-            case P3_SHOWCAR -> Mth.lerp(ramp(t, 0, 8), 0.8F, 0.58F) + 0.17F * ramp(t, at("showcar.glow") - 8, at("showcar.glow"));
-            case P3_GO -> Mth.lerp(ramp(t, 0, 10), 0.75F, 0.72F);
+            case P3_SERENADE -> Mth.lerp(ramp(t, at("serenade.last") - 1, at("serenade.last") + 3), Mth.lerp(ramp(t, at("serenade.pick"), at("serenade.last") - 6), Math.max(0.85F, 1 - t / 120 * 0.15F), 1), 0.22F);
+            case P3_ASCEND -> t < at("ascend.word") - 4 ? Mth.lerp(ramp(t, at("ascend.fist"), at("ascend.fist") + 5), 0.22F, 0.85F) : Mth.lerp(ramp(t, at("ascend.word"), at("ascend.word") + 4), 0.85F, 0.26F);
+            case P3_VERDICT -> Mth.lerp(ramp(t, 0, 30), 0.26F, 0.32F);
+            case P3_TOSS -> 0.32F;
+            case P3_TO_CAR -> Mth.lerp(ramp(t, 20, 60), 0.32F, 0.22F);
+            case P3_CRUSH -> Mth.lerp(ramp(t, at("crush.fist") - 6, at("crush.fist") + 14), 0.22F, 0.6F);
+            case P3_SHOWCAR -> Mth.lerp(ramp(t, 0, 8), 0.6F, 0.3F) + 0.14F * ramp(t, at("showcar.glow") - 8, at("showcar.glow"));
+            case P3_GO -> Mth.lerp(ramp(t, 0, 10), 0.44F, 0.24F);
             default -> 0;
         };
     }
