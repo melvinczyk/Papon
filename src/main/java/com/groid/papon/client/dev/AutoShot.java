@@ -2051,7 +2051,7 @@ public final class AutoShot {
             int into = tick - lastLineTick;
             if (into == 8 || into == line.ticks() / 2) once(mc, "v_" + line.id() + "_" + (into == 8 ? "a" : "b"));
         }
-        if (s == BossState.P2_APOLOGY && t == com.groid.papon.boss.VoiceLines.beat("apology.wink", 144) + 6) once(mc, "v_wink");
+        if (s == BossState.P2_ROSE && (int) com.groid.papon.boss.AuraScene.clock(s, t) == com.groid.papon.boss.AuraScene.at("wink") + 6) once(mc, "v_wink");
         if (s == BossState.P2_SEASON && t == com.groid.papon.boss.VoiceLines.beat("season.kiss", 96)) once(mc, "v_chefs_kiss");
     }
 

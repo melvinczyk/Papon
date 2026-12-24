@@ -2169,7 +2169,7 @@ def b_p2_apology():
     h.to(0, A.REST, A.REST), h.to(ln, A.REST), h.to(ln + .5, A.HEART), h.to(poor - .3, A.HEART, A.REST)
     h.to(poor - .12, ([-50, -20, 30], 1.1, 4), ([-34, -10, 30], 1.0, 0)), h.to(poor + .2, A.THROWN, A.THROWN, 'easeOutBack'), h.to(guest - .3, ([-26, 0, 128], 1.8, 0), ([-26, 0, 128], 1.8, 0))
     h.to(guest + .2, A.OPEN, ([-50, -20, 50], 1.25, 0)), h.to(guest + 1.25, ([-46, 10, 46], 1.15, 0), ([-50, -20, 50], 1.25, 0)), h.to(end - .95, A.HIP, A.HIP), h.to(end - .5, A.HIP, A.HIP)
-    h.to(end - .12, A.IN, A.IN), h.to(end, ([-64, -46, 0], 1.12, 6), ([-64, -46, 0], 1.12, 6))
+    h.to(end - .12, A.IN, A.IN), h.to(end, ([-76, -46, 0], 1.12, 6), ([-76, -46, 0], 1.12, 6))
     h.done()
     a.rot('torso', [(round(i * .42, 2), [5, 0, 2.5 if i % 2 else -2.5], IO) for i in range(4)] + [(ln + .35, [8, 0, 0], IO), (ln + .8, [22, 0, 5], IO), (poor - .4, [18, 0, 5], IO), (poor - .12, [20, 0, 2], IO), (poor + .2, [-10, 0, 0], 'easeOutBack'),
                     (guest - .3, [-8, 0, 0]), (guest + .2, [3, 0, -6], IO), (guest + 1.25, [2, 0, -6]), (end - .95, [-7, 0, 0], IO), (end - .5, [-9, 0, 0]), (end - .08, [20, 0, 0], IO), (end, [21, 0, 0])], 'lin')
@@ -2190,7 +2190,7 @@ def b_p2_hype():
     a = B('p2_hype', end, 'hold')
     IO, OUT, IN, BK, A, b_ = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', 'easeOutBack', Aura, AURA_BEAT
     h = Aura(a)
-    h.to(0, ([-64, -46, 0], 1.12, 6), ([-64, -46, 0], 1.12, 6)), h.to(.14, A.HIGH, A.HIGH, OUT)
+    h.to(0, ([-76, -46, 0], 1.12, 6), ([-76, -46, 0], 1.12, 6)), h.to(.14, A.HIGH, A.HIGH, OUT)
     for i in range(1, 5):                                              # and again, and again: on the beat
         h.to(i * b_ - .1, ([-20, 0, 118], 1.85, 0), ([-20, 0, 118], 1.85, 0)), h.to(i * b_ + .1, A.HIGH, A.HIGH, OUT)
     h.to(ear - .1, A.LOW, A.HIP), h.to(ear + .22, A.EAR, None, BK), h.to(listen + .9, ([-20, 0, 135], 1.62, 0), A.HIP)
@@ -2259,7 +2259,9 @@ def b_p2_rose():
     a.vis('rose_bite', False, [(back, True), (take, False)])
     h, side = Aura(a), ([-26, 0, 108], 1.88, 0)
     up = ([-12, 0, 137], 1.75, 0)
-    h.to(0, side, side), h.to(.3, side, side), h.to(.85, A.HIP, A.HIP), h.to(spin - .05, A.HIP, A.HIP), h.to(spin + .12, ([-30, 0, 70], 1.4, 0), ([-30, 0, 70], 1.4, 0)), h.to(spin + .36, A.IN, A.IN, IN), h.to(land - .16, A.IN, A.IN)
+    h.to(0, side, side), h.to(.3, side, side), h.to(.85, A.HIP, A.HIP), h.to(spin - .05, A.HIP, A.HIP), h.to(spin + .12, ([-30, 0, 70], 1.4, 0), ([-30, 0, 70], 1.4, 0))
+    # (his left stays on his hip: the rose is on that side)
+    h.to(spin + .36, A.IN, A.HIP, IN), h.to(land - .16, A.IN, A.HIP)
     h.to(land + .06, up, A.HIP, BK), h.to(take - .3, up, A.HIP), h.to(take, A.LIPS), h.to(take + .08, A.LIPS)
     h.to(toss - .2, A.BACKSWING), h.to(toss + .05, A.AWAY, A.HIP, OUT), h.to(toss + .6, ([-138, 0, -14], 1.5, 0)), h.to(got + .3, A.HIP), h.to(end, A.HIP, A.HIP)
     h.done()
