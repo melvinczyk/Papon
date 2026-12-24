@@ -22,10 +22,14 @@ SKIN = {'body', 'eye_r', 'eye_l', 'brow_r', 'brow_l', 'lid_r', 'lid_l', 'mouth',
 
 
 def main(scene='apology'):
+    """Whichever of his rigs the scene has him in, one after the other (from scene 5 on he is the golden one; from scene 6 the skeleton)."""
+    rigs = {f['rig'] for f in json.load(open(os.path.join(DRAW, scene + '.json')))['frames'] if f.get('rig')}
+    return sum(look(scene, r) for r in ('papon_boss', 'papon_ascended', 'papon_muertos') if r in rigs)
+
+
+def look(scene, which):
     j = json.load(open(os.path.join(DRAW, scene + '.json')))
     poses = FA.Poses(DRAW, scene)
-    # (from scene 5 on he is the golden one: his own rig, his own arms)
-    which = max(('papon_boss', 'papon_ascended'), key=lambda r: sum(f['rig'] == r for f in j['frames']))
     rig = FA.Rig(which, which, 'papon_boss', type('Atlas', (), {'add': lambda self, n, t: 0})())
     geo = json.load(open(os.path.join(ROOT, 'src/main/resources/assets/papon/geo/entity/%s.geo.json' % which)))['minecraft:geometry'][0]
     boxes = []
@@ -113,7 +117,7 @@ def main(scene='apology'):
                 bad += 1
                 print('  ! %-7s %s %d-%d: %s' % (take, start[take][0], start[take, ts[i]], start[take, ts[z]], what))
             i = z + 1
-    print('his face: %d ticks looked at, %s' % (seen, 'clear' if not bad else '%d places it is not' % bad))
+    print('his face (%s): %d ticks looked at, %s' % (which, seen, 'clear' if not bad else '%d places it is not' % bad))
     return bad
 
 

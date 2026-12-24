@@ -131,7 +131,7 @@ public final class DeathScene {
             case P5_YOU -> { return new You(END.add(0, 0, 3.0), 180, 0, t < at("wide") ? 0 : 26, 0, 0, SWORD, FREE, 0, 0); }
             case P5_GOODBYE -> {
                 float up = ramp(t, at("lift") - 6, at("lift") + 14), key = ramp(t, at("given") - 14, at("given") - 2) * (1 - ramp(t, at("scratch") + 24, at("scratch") + 40));
-                Vec3 knee = END.add(1.72, 0, 0.95), hold = END.add(1.38, 0, 0.10);
+                Vec3 knee = END.add(1.95, 0, 1.15), hold = END.add(1.38, 0, 0.10);
                 float turn = (float) (Mth.atan2(END.z - knee.z, END.x - knee.x) * Mth.RAD_TO_DEG) - 90F;          // to him
                 float[] r = arm(key, new float[]{-26, 0, 4}, -74, -8, 0), l = new float[]{-34, 6, -6};
                 return new You(knee.lerp(hold, up), Mth.rotLerp(up, turn, 158), Mth.lerp(up, 0, -10), Mth.lerp(up, 8, -14), 0.28F - 0.06F * up, 6 * up, arm(up, r, -64, 4, 10), arm(up, l, -78, 34, 0), 58, -52);
@@ -230,7 +230,7 @@ public final class DeathScene {
                 yield new Year(0, k * (night(s, t) > 0.45F ? 0.7F : -0.7F), 0, -1, 0);
             }
             case P5_THRONE -> new Year(ramp(t, at("split"), at("split") + 9) * (1 - ramp(t, at("eclipse") - 14, at("eclipse"))), t < at("split") + 9 ? -0.35F * (1 - ramp(t, at("split"), at("split") + 9)) : 0,
-                    0.86F * ramp(t, at("eclipse") - 14, at("eclipse")), wave(s, t), ramp(t, at("break") + 60, at("dawn")));
+                    0.86F * ramp(t, at("eclipse") - 14, at("eclipse")) * (1 - ramp(t, at("break") - 2, at("break") + 12)), wave(s, t), ramp(t, at("break") + 60, at("dawn")));
             case P5_FAREWELL -> new Year(0, 0, 0, -1, 1);
             default -> new Year(0, 0, 0, -1, 0);
         };
@@ -286,20 +286,21 @@ public final class DeathScene {
     private static double round(int kind, float loose) {
         if (BASE[kind] < 0) {
             // so that when time stops each hangs over its own half of the bowl
-            double best = 1e9, run = 1.2 * 420 + 0.0022 * 420 * 420;
-            for (double q = 1200; q < 2100; q += 3) {
+            double best = 1e9, last = at("loose_end") + at("still"), run = 1.2 * last + 0.0022 * last * last;
+            for (double q = 3000; q < 3900; q += 3) {                      // (behind that: the whole of the goodbye, and the length of them)
                 Vec3 p = GuardianScene.path(kind).at(q + run);
-                double d = p.distanceTo(new Vec3(kind == 0 ? -112 : 112, p.y, -34));
+                double d = p.distanceTo(new Vec3(kind == 0 ? -96 : 96, p.y, 52));
                 if (d < best) { best = d; BASE[kind] = q; }
             }
         }
-        return BASE[kind] + 1.2 * loose + 0.0022 * loose * loose;
+        return BASE[kind] + 1.2 * loose + 0.0022 * Math.max(0, loose) * loose;
     }
 
     private static Vec3 astray(int kind, BossState s, float t, double u) {
-        float now = s == BossState.P5_LOOSE || s == BossState.P5_THRONE ? loose(s, t) : 0;
-        double q = round(kind, now) - u, k = 13 * ramp(now, at("lost") - 6, at("lost") + 70);
-        return GuardianScene.path(kind).at(q).add(k * Math.sin(q / 17 + kind * 2), k * 0.8 * Math.sin(q / 12.5 + kind), k * Math.cos(q / 21));
+        float now = s == BossState.P5_LOOSE || s == BossState.P5_THRONE ? loose(s, t) : t - length(s);
+        for (BossState q = s; q.ordinal() < BossState.P5_GOODBYE.ordinal(); ) now -= length(q = BossState.values()[q.ordinal() + 1]);
+        double q = round(kind, now) - u, k = 13 * ramp(Math.max(0, now), at("lost") - 6, at("lost") + 70);
+        return GuardianScene.path(kind).at(q).add(k * Math.sin(q / 41 + kind * 2), k * 0.8 * Math.sin(q / 34 + kind), k * Math.cos(q / 53));
     }
 
     /** Down from where it hangs, low over its own stands, through the heart, half round, and on round and round (a point a block). */
@@ -308,7 +309,7 @@ public final class DeathScene {
             int side = kind == 0 ? -1 : 1;
             float then = at("still");
             Vec3 from = astray(kind, BossState.P5_THRONE, then, 0), dir = from.subtract(astray(kind, BossState.P5_THRONE, then, 6)).normalize();
-            List<Vec3> knots = new ArrayList<>(List.of(from.subtract(dir.scale(20)), from, from.add(dir.scale(24)).add(-side * 8, -6, 0), new Vec3(side * 66, 36, 8), new Vec3(side * 34, 17, -14), new Vec3(side * 13, 13.6, -35), HEART));
+            List<Vec3> knots = new ArrayList<>(List.of(from.subtract(dir.scale(20)), from, from.add(dir.scale(24)).add(-side * 8, -6, 0), new Vec3(side * 62, 34, 14), new Vec3(side * 32, 18, -14), new Vec3(side * 13, 13.6, -35), HEART));
             for (int i = 1; i <= 8; i++) {
                 double a = Math.PI * i / 8;                                 // half the size, on its own side of the middle: a yin and a yang
                 knots.add(HEART.add(-side * RING / 2 * (1 - Math.cos(a)), side * RING / 2 * Math.sin(a), 0));
@@ -350,9 +351,9 @@ public final class DeathScene {
         way(kind);
         float from = at(kind == 0 ? "dive1" : "dive2"), cross = at("cross"), k = (t - from) / (cross - from);
         if (k <= 0) return 0;
-        if (k <= 1) return TO_HEART[kind] * Math.pow(k, 1.7);
+        if (k <= 1) return TO_HEART[kind] * Math.pow(k, 1.35);
         double x = t - cross;
-        return TO_HEART[kind] * (1 + 1.7 * x / (cross - from)) + 0.036 * x * x;
+        return TO_HEART[kind] * (1 + 1.35 * x / (cross - from)) + 0.036 * x * x;
     }
 
     /** Where it is, {@code u} blocks behind its snout; its body as big as {@link #coil}. */

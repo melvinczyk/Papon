@@ -61,5 +61,22 @@ final class Scenes {
             p("come on", Size.CLOSE, "him", "break:cont.direction"), p("the house", Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame"), p("one last dance", Size.EXTREME, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:cont.direction")),
             com.groid.papon.boss.GuardianCues.CUES, List.<Object[]>of(new Object[]{BossState.P4_HALFBAKED, "p4.flash", "him"}, new Object[]{BossState.P4_GOODTIME, "p4.erupt", "him"}), Set.of(BossState.P4_MUCHACHAS, BossState.P4_GOODTIME), Set.of("p4_bow", "p4_muchachas"));
 
-    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN);
+    /** Scene 7 (Cinematic.deathShot, from panel 217). */
+    static final Spec DEATH = new Spec("death", 217, List.of(
+            p("the last one", Size.FULL, "him", "establishing"), p("the slide", Size.FULL, "him", "break:edit.length"), p("he looks", Size.MEDIUM, "him"), p("from over him", Size.FULL, "him", "dominant"),
+            p("the way to it", Size.MEDIUM, "him"), p("how far", Size.FULL, "him"), p("a hand", Size.MEDIUM, "singer"), p("a shadow", Size.MEDIUM, "him"), p("who it is", Size.MEDIUM, "you", "dominant", "break:edit.length"),
+            p("it's you", Size.CLOSE, "him"), p("the two of you", Size.FULL, "him"), p("never afraid", Size.CLOSE, "him"), p("no gates", Size.MEDIUM, "him"), p("kept warm", Size.CLOSE, "him"), p("over to them", Size.MEDIUM, "him"),
+            p("so quiet", Size.FULL, "band"), p("the house", Size.FULL, "him", "dominant"), p("nobody", Size.CLOSE, "him"), p("take her", Size.MEDIUM, "him"), p("the key", Size.CLOSE, "you", "break:comp.frame", "break:comp.head"),
+            p("don't scratch her", Size.CLOSE, "him"), p("up", Size.FULL, "him", "dominant"), p("his last word", Size.MEDIUM, "him"), p("the throne", Size.FULL, "throne", "dominant", "break:act.speaker"), p("true", Size.CLOSE, "him"),
+            p("astray", Size.FULL, "ouros", "dominant", "break:cont.jump"), p("day and night", Size.WIDE, "him", "dominant"), p("snow", Size.MEDIUM, "him"), p("cold", Size.MEDIUM, "throne"), p("his singer", Size.MEDIUM, "singer"),
+            p("the steps", Size.WIDE, "throne", "dominant"), p("you go up", Size.MEDIUM, "you"), p("to it", Size.FULL, "you", "dominant"), p("you sit", Size.MEDIUM, "you"), p("nothing moves", Size.WIDE, "throne", "dominant"),
+            p("it sees you", Size.FULL, "ouros"), p("they come", Size.WIDE, "ouros", "dominant"), p("half and half", Size.WIDE, "you", "dominant"), p("you, both", Size.CLOSE, "you"), p("through it", Size.WIDE, "you", "dominant"),
+            p("it goes up", Size.FULL, "halo", "dominant", "break:cont.jump"), p("the year", Size.WIDE, "throne", "dominant"), p("faces", Size.MEDIUM, "fan"), p("his own hand", Size.MEDIUM, "him"), p("asleep", Size.MEDIUM, "you"),
+            p("morning", Size.WIDE, "him", "establishing", "dominant"), p("a guitar", Size.MEDIUM, "singer"), p("they look at him", Size.FULL, "band"), p("he nods", Size.MEDIUM, "him"), p("you up there", Size.WIDE, "you", "dominant"),
+            p("one voice", Size.MEDIUM, "fan"), p("all of them", Size.WIDE, "him", "dominant"), p("he hears it", Size.CLOSE, "him"), p("hats", Size.FULL, "hats"), p("eyes shut", Size.CLOSE, "him"), p("a hand to you", Size.FULL, "him"),
+            p("the scar", Size.CLOSE, "him"), p("it falls", Size.MEDIUM, "him"), p("up to you", Size.WIDE, "you", "dominant"), p("you have it", Size.MEDIUM, "you"), p("a man and a guitar", Size.FULL, "singer"),
+            p("the coupon", Size.CLOSE, "coupon", "dominant", "break:edit.length", "break:comp.headroom")),
+            com.groid.papon.boss.DeathCues.CUES, List.<Object[]>of(new Object[]{BossState.P5_YOU, "end.flash", "him"}, new Object[]{BossState.P5_THRONE, "end.break", "throne"}), Set.of(BossState.P5_FAREWELL), Set.of());
+
+    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN, "death", DEATH);
 }

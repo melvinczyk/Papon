@@ -73,6 +73,10 @@ DIRECTION = {
     'p4_hype_ready_a': ('cheer', 'The whole band answering at the top of your lungs, a long fired-up shout: READYYY!'),
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
+    # (2026-12-24) his farewell: one of them starts his name, alone, and then every seat in the house has it (tools/gen_end_sounds.py)
+    'p5_name': ('moved', 'Alone in a silent stadium, somebody small in the stands calls the name of a man who is dying: softly, trembling, on the edge of tears, a slow chant, '
+                         'the second syllable longer and higher each time, a silence between.'),
+    'p5_chant': ('cheer', 'In the stands of a stadium, chanting a man\'s name with everybody else, from the chest: slow, steady, proud, each syllable a drum beat.'),
     # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
     'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
@@ -85,8 +89,10 @@ SPOKEN = {
     'yawn': 'Aaaaah... ¿Ya es la hora?',
     'sigh': 'Aaay... Siempre lo mismo con este señor...',
     'gasp': '¡Ah!',
+    'p5_name': 'Papón... Papón... Papón...',
+    'p5_chant': '¡Pa-pón! ¡Pa-pón! ¡Pa-pón! ¡Pa-pón!',
 }
-EXTRA = {'gasp'}                                  # sound cues, not lines (no bubble)
+EXTRA = {'gasp', 'p5_name', 'p5_chant'}                                  # sound cues, not lines (no bubble)
 NO_CHECK = {'p3_mama', 'gasp'}                     # a scream or a gasp: Whisper cannot judge it
 ENGLISH = re.compile(r'\b(what|do|we|just|play|before|he|kills|us|is|looking|at|has|wings|feel|great|one|last|song)\b', re.I)
 

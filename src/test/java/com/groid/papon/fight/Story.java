@@ -39,6 +39,8 @@ final class Story {
         SCENES.put("tale", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE));
         /** The last of him: the souls, the dark, the Final Guardian (GuardianScene). */
         SCENES.put("guardian", List.of(P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME));
+        // the last blow, who you are, goodbye, the world without him, your seat, the farewell (boss/DeathScene)
+        SCENES.put("death", List.of(P5_FALL, P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE, P5_FAREWELL));
     }
 
     final List<Tick> ticks = new ArrayList<>();
@@ -74,6 +76,7 @@ final class Story {
     }
 
     static int length(BossState s) {
+        if (s.theEnd()) return com.groid.papon.boss.DeathScene.length(s);
         return switch (s) {
             case TRUCK -> beat("truck.end", s.duration);
             case CHUG -> beat("tequila.end", s.duration);
@@ -209,6 +212,12 @@ final class Story {
                     for (Object[] l : new Object[][]{{P4_SOULS, com.groid.papon.boss.GuardianScene.soulAt(9) + 14, "p4_bones"}, {P4_HALFBAKED, beat("p4.hyped", 0) + 2, "p4_hype_look"}, {P4_SERPENTS, 14, "p4_hype_serp"}, {P4_SERPENTS, 112, "p4_hype_epic"}, {P4_SERPENTS, 160, "p4_ay"},
                             {P4_TOBAND, 10, "p4_hype_last"}, {P4_TOBAND, 62, "p4_hype_andale"}, {P4_HONOR, beat("p4.farewell_a", 0), "p4_honor_a"}, {P4_HONOR, beat("p4.farewell_b", 0), "p4_honor_b"}, {P4_HONOR, beat("p4.farewell_c", 0), "p4_honor_c"}, {P4_HONOR, beat("p4.nod", 0), "p4_listo"}})
                         if (l[0] == s && t == (int) l[1]) say(t, (String) l[2], l[2].equals("p4_honor_b") || l[2].equals("p4_listo") ? "singer" : "band");
+                }
+                case P5_FALL, P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE, P5_FAREWELL -> {
+                    at = com.groid.papon.boss.DeathScene.stand(s, t);          // (endScene)
+                    yaw = com.groid.papon.boss.DeathScene.yaw(s, t);
+                    form = com.groid.papon.boss.DeathScene.skull(s, t) ? 4 : 3;
+                    for (com.groid.papon.boss.DeathCues.Said l : com.groid.papon.boss.DeathCues.LINES) if (l.in() == s && t == com.groid.papon.boss.DeathScene.at(l.beat())) say(t, l.line(), "him");
                 }
                 default -> {}
             }

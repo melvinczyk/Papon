@@ -49,7 +49,7 @@ final class Dead {
 
     /** Everything stands in the bowl of that tick (in the dark there is none). */
     static void bowl(BossState s, float t) throws Exception {
-        boolean dead = GuardianScene.turned(s, t);
+        boolean dead = s.theEnd() || GuardianScene.turned(s, t);
         if (was == null) {
             was = Cast.world.solid;
             wasBand = Cast.band.stream().map(m -> m.position()).toArray(Vec3[]::new);
@@ -59,7 +59,7 @@ final class Dead {
             isBand = new Vec3[wasBand.length];
             for (int i = 0; i < isBand.length; i++) isBand[i] = c.bandSpot(i).subtract(c.centerVec());
         }
-        Cast.world.solid = GuardianScene.black(s, t) ? Set.of() : dead ? is : was;
+        Cast.world.solid = !s.theEnd() && GuardianScene.black(s, t) ? Set.of() : dead ? is : was;
         for (int i = 0; i < wasBand.length; i++) Cast.put(Cast.band.get(i), (dead ? isBand : wasBand)[i], Cast.band.get(i).home, 1, 1.9F);
         Cast.crowd.a = dead ? (int) GuardianScene.A : Coliseum.A;
         Cast.crowd.b = dead ? (int) GuardianScene.B : Coliseum.B;
@@ -131,7 +131,7 @@ final class Dead {
 
     // ------------------------------------------------------------------ his serpents: SkySerpentRenderer.draw, its corners written down
 
-    private static final class Corners implements VertexConsumer {
+    static final class Corners implements VertexConsumer {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         private final ByteBuffer one = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN);
         int n;
@@ -148,7 +148,7 @@ final class Dead {
 
     private static Method place, ruffle;
 
-    private static SerpentModel model(String name) throws Exception {
+    static SerpentModel model(String name) throws Exception {
         @SuppressWarnings("unchecked") Map<String, SerpentModel> cache = (Map<String, SerpentModel>) Cast.get(SerpentModel.class, null, "CACHE");
         if (!cache.containsKey(name)) try (var r = new InputStreamReader(com.groid.cine.sim.geo.GeoSim.resource("assets/papon/serpent/" + name + ".json"), StandardCharsets.UTF_8)) {
             var c = SerpentModel.class.getDeclaredConstructor(JsonObject.class);
@@ -158,8 +158,9 @@ final class Dead {
         return cache.get(name);
     }
 
-    private static void part(PoseStack pose, ModelPart root, VertexConsumer to) {
-        float scale = (float) SkySerpentEntity.SCALE;
+    private static void part(PoseStack pose, ModelPart root, VertexConsumer to) { part(pose, root, to, (float) SkySerpentEntity.SCALE); }
+
+    static void part(PoseStack pose, ModelPart root, VertexConsumer to, float scale) {
         pose.pushPose();
         pose.scale(-scale, -scale, scale);
         pose.translate(0, -1.0, 0);
@@ -210,7 +211,7 @@ final class Dead {
         }
     }
 
-    private static void write(Corners c, java.io.OutputStream file, long[] at) throws IOException {
+    static void write(Corners c, java.io.OutputStream file, long[] at) throws IOException {
         byte[] b = c.out.toByteArray();
         file.write(b);
         at[0] += b.length;

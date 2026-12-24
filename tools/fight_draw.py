@@ -5,6 +5,7 @@ The camera, its grade, the poses, his face and the stands' poses are the game's 
 their models with a light flood and corner shade, the actors, the crowd, the serpents, the van, the moon, the picture's bars and subtitles.
 NOT drawn: particles, El Gigante, spell effects (the names of what a take shows are under each picture's title); sounds. Those still want the game."""
 import re
+import glob
 import json
 import math
 import multiprocessing as mp
@@ -331,7 +332,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n == 'guardian' else set())
+            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n in ('guardian', 'death') else set())
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
@@ -349,6 +350,9 @@ class Stock:
                 self.add('serpent_%s_%s_glow' % (k, p))
         self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
         self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon', 'crust_a', 'crust_b', 'crust_c', 'crust_d')}
+        if 'death' in names:
+            self.tale.update({os.path.basename(f)[:-5]: F.Mesh(os.path.basename(f)[7:-5], a) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_end_*.json'))})
+        self.throne = F.Mesh('end_throne', a)
         self.black = a.add('black_smoke', F.Tex.papon('textures/entity/black_smoke.png'))
         self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
         self.cars = {n: F.Mesh(n, a, file='meshes/%s.json' % n) for n in ('caravan', 'skyline')}
@@ -470,6 +474,10 @@ class Picture:
                 continue
             L = s.L[a:z]
             cv.quads(s.P[a:z], s.UV[a:z], s.T[a:z], self.light.rgb(L[..., 0], L[..., 1]) * s.S[a:z])
+        if fr_throne := self.fr.get('throne'):
+            m = self.k.throne
+            P = np.ascontiguousarray(m.P + fr_throne)
+            cv.quads(P, m.UV, m.tid[''], (0.4 + 0.6 * R.shades(P))[:, None] * self.lit(np.array(fr_throne) + [0, 2.5, 1], 8))
         dead = s.name == 'muertos'
         tid = self.k.tex.get('potato_flag_muertos' if dead else 'potato_flag')
         w0, h0 = self.k.atlas.info[tid][1:]
@@ -507,10 +515,12 @@ class Picture:
         ix = rig.index
         body = [ix[b] for b in ('body', 'arm_r', 'arm_l', 'leg_r', 'leg_l', 'brow_r', 'brow_l') if b in ix]
         flames = []
-        for i, p in enumerate(fr['fans']):
-            mine = np.flatnonzero(ids == i)
+        alive = np.hypot(seats[:, 0], seats[:, 2] + 46.6) < fr.get('wave', -1)
+        for i, p, lives in [(i, p, l) for i, p in enumerate(fr['fans']) for l in ((False, True) if fr.get('wave', -1) > 0 else (False,))]:
+            mine = np.flatnonzero((ids == i) & (alive == lives))
             if not len(mine):
                 continue
+            bare, p = (p[26], p[:26]) if len(p) > 26 else (0, p)
             rootY, yaw, tX, tZ, bS, aRX, aRY, aRZ, aLX, aLY, aLZ, leg, brow, mouth, hat, prop, jersey, skin, size, flame, soul, lean, girl, slide, rr, rl = p if len(p) > 23 else list(p) + [0, 1, 1]
             Ro, Po, Sc = rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3))
             for b, r in (('torso', (tX, 0, tZ)), ('arm_r', (aRX, aRY, aRZ)), ('arm_l', (aLX, aLY, aLZ)), ('leg_r', (leg, 0, 0)), ('leg_l', (leg, 0, 0))):
@@ -530,6 +540,9 @@ class Picture:
                 hide[ix['mouth_in']] = mouth < 0.2
             for h, b in enumerate(HATS):
                 hide[ix[b]] = int(hat) != h + 1
+                if bare:
+                    Po[ix[b]] += (0, -15 * bare + 4 * math.sin(bare * math.pi), -10.5 * bare)
+                    Ro[ix[b], 0] += -71.6 * bare
             for q, bs in PROPS.items():
                 for b in bs:
                     if b in ix:
@@ -538,7 +551,7 @@ class Picture:
                 hide[ix['jersey']] = not jersey
             M, vis = R.hierarchy(rig.parent, rig.pivot, Ro, Po, Sc, hide)
             P, idx, _ = R.skin(F.S(size / 16), M, vis, rig.P0, rig.bone, -1.0)
-            dead = fr['dead'] or soul < fr.get('souls', 0)
+            dead = fr['dead'] and not lives or soul < fr.get('souls', 0)
             tint = np.where(np.isin(rig.bone[idx], body)[:, None], SKINS[int(skin)] if not dead else np.ones(3), 1.0)
             if int(prop) == 2:
                 # the flag off the stick's tip
@@ -635,6 +648,8 @@ class Picture:
             m, E = k.props[p[0].replace('finale_', '')], np.array(p[1:], float).reshape(4, 4).T
             P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
             self.cv.quads(P, m.UV, m.tid[''], (0.4 + 0.6 * R.shades(P))[:, None] * self.lit(E[:3, 3] + [0, 0.5, 0], 11))
+        if hasattr(k, 'steve') and 'yourself' in fr:
+            self.yourself(fr['yourself'])
         if hasattr(k, 'steve') and fr['seen']:
             y = fr['you']
             E = F.T(*y[:3]) @ F.Ry(180 - y[3]) @ F.S(0.9375 / 16) @ F.MIR
@@ -645,6 +660,23 @@ class Picture:
             for d in [(0, 0, 0)] + fr.get('doubles', []):
                 P = body @ E[:3, :3].T + E[:3, 3] + np.array(d)
                 self.cv.quads(P, k.steve[1], k.tex['steve'], (0.4 + 0.6 * R.shades(np.ascontiguousarray(P)))[:, None] * self.lit((y[0], y[1] + 1, y[2]), 7 if n > 0.3 else 0))
+
+    def yourself(self, y):
+        # client/EndPose: the vanilla player's model, its parts turned about their own joints
+        k, P = self.k, self.k.steve[0].copy()
+        x, up, z, yaw, head, pitch, drop, lean = y[:8]
+        turns = [((0, 0, 0), (pitch, head, 0), (0, 12)), ((-5, 2, 0), y[8:11], (18, 24)), ((5, 2, 0), y[11:14], (24, 30)),
+                 ((-1.9, 12, 0), (y[14], 9 if y[14] < -60 and y[15] < -60 else 0, 0), (30, 36)), ((1.9, 12, 0), (y[15], -9 if y[14] < -60 and y[15] < -60 else 0, 0), (36, 42))]
+        P[..., 1] = 24 - P[..., 1]
+        for pv, r, (a, b) in turns:
+            q = [math.radians(v) for v in r]
+            cx, sx, cy, sy, cz, sz = math.cos(q[0]), math.sin(q[0]), math.cos(q[1]), math.sin(q[1]), math.cos(q[2]), math.sin(q[2])
+            M = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]) @ np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+            P[a:b] = (P[a:b] - pv) @ M.T + pv
+        P[..., 1] = 24 - P[..., 1]
+        E = F.T(x, up - drop, z) @ F.Ry(180 - yaw) @ F.Rx(-lean) @ F.S(0.9375 / 16) @ F.MIR
+        P = np.ascontiguousarray(P @ E[:3, :3].T + E[:3, 3])
+        self.cv.quads(P, k.steve[1], k.tex['steve'], (0.4 + 0.6 * R.shades(P))[:, None] * self.lit((x, up + 1, z), 7 if self.fr.get('night', 0) > 0.3 else 0))
 
     def serpents(self, geo):
         for name, at, n in self.fr.get('geo', []):
@@ -697,7 +729,17 @@ class Picture:
         if 'things' not in self.fr:
             return
         self.banks('bank_back')
-        for p in self.fr['things']:
+        things, many = self.fr['things'], {}
+        for p in things:
+            if p[1] > 0.99 and p[0].startswith('finale_end_'):
+                many.setdefault(p[0], []).append(p[2:])
+        for n, ms in many.items():
+            m, E = self.k.tale[n], np.array(ms, float).reshape(-1, 4, 4).transpose(0, 2, 1)
+            P = np.ascontiguousarray((np.einsum('tij,qkj->tqki', E[:, :3, :3], m.P) + E[:, None, None, :3, 3]).reshape(-1, 4, 3))
+            self.cv.quads(P, np.tile(m.UV, (len(E), 1, 1)), m.tid[''], (np.ones(len(P)) if n in ('finale_end_sun', 'finale_end_moon') else 0.4 + 0.6 * R.shades(P))[:, None] * np.ones(3))
+        for p in things:
+            if p[0] in many and p[1] > 0.99:
+                continue
             m, E = self.k.tale[p[0].replace('finale_tale_', '')], np.array(p[2:], float).reshape(4, 4).T
             P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
             c = (0.4 + 0.6 * R.shades(P))[:, None] * np.ones(3)
@@ -740,13 +782,35 @@ class Picture:
 
     # ---- over the picture
 
+    def year(self):
+        # client/YearFx: the season's light, a half each side of where the throne's plane is seen
+        a, b = np.array(self.fr['year'], float).reshape(2, 3)
+        if np.allclose(a, b):
+            return a
+        cv = self.cv
+        def seen(p):
+            d = np.array(p, float) - cv.eye
+            w = d @ cv.f
+            return None if w < 0.05 else (self.W / 2 + cv.focal * (d @ cv.r) / w, self.H / 2 - cv.focal * (d @ cv.u) / w)
+        p, q, s = seen((0, 0, -30)), seen((0, 20, -47)), seen((-8, 6, -40))
+        if p is None or q is None:
+            p, q = (self.W / 2, 0), (self.W / 2, self.H)
+        ys, xs = np.mgrid[0:self.H, 0:self.W]
+        k = 0 if abs(q[1] - p[1]) < 1e-3 else (q[0] - p[0]) / (q[1] - p[1])
+        on = np.clip((xs - (p[0] + k * (ys - p[1]))) / (0.024 * self.W) + 0.5, 0, 1)[..., None]
+        if s is not None and s[0] > p[0]:
+            on = 1 - on
+        return a * (1 - on) + b * on
+
     def grade(self):
         fr, cv = self.fr, self.cv
         c, z, n = cv.color, cv.depth, fr.get('night', 0)
         fog = fr.get('fog', 0) * (1 - fr['clear'])
         far = 1 - np.exp(-np.clip(z, 0, 160) * (0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * fog))
-        far = np.where(z > 1e8, 0.75 * fog, far)[..., None]
+        far = np.where(z > 1e8, 0.75 * fog, far * ((z < 100) | ('year' not in fr)))[..., None]
         c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.55, 0.6, 0.65])) * far
+        if 'year' in fr:
+            c = c * self.year()
         if fr['bokeh'] > 0.02:
             coc = np.clip(fr['bokeh'] * np.abs(1 - fr['focus'] / np.clip(z, 0.05, 300)) * self.H / 60, 0, self.H / 60)
             for s in (1.0, 2.5, 5.0):

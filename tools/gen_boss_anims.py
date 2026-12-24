@@ -4057,7 +4057,12 @@ class Stump(Arms):
 
     def __init__(self, a):
         super().__init__(a)
-        self.leans = []
+        self.leans, self.breaths = [], []
+
+    def breathe(self, t0, t1, deep=1.2, every=3.4):
+        """All of him, back and forward with it; slower at the end, and less."""
+        self.breaths.append((t0, t1, deep, every))
+        return self
 
     def lean(self, t, x, z=0, up=0, ease=IO):
         self.leans.append((round(t, 3), np.array([x, z, up], float), ease))
@@ -4081,6 +4086,11 @@ class Stump(Arms):
         rot, pos, arm = [], [], {n: ([], [], []) for n in flat}
         for t in T:
             x, z, up = self.on(self.leans, t)
+            for t0, t1, deep, every in self.breaths:
+                if t0 < t < t1:
+                    q = (t - t0) / (t1 - t0)
+                    x += deep * min(1, (t - t0) / .8, (t1 - t) / .8) * (1 - .35 * q) * math.sin(2 * math.pi * (t - t0) / every * (1 - .12 * q))
+                    z += .35 * deep * min(1, (t - t0) / .8, (t1 - t) / .8) * math.sin(2 * math.pi * (t - t0) / (every * 2.3))
             R = FB.turn([x, 0, z])
             y = up - (box @ R.T)[:, 1].min() if t >= legs else up
             rot.append((t, [round(x, 2), 0, round(z, 2)]))
@@ -4104,7 +4114,8 @@ class Stump(Arms):
 
 
 # sat on the sand: a hand on it behind him; flat on the scar; held out to somebody; up to somebody; open beside him
-PROP, HOLDS_SCAR = ([34, 0, 30], 1.15, 0), (SCAR_R, 1.3, 5.6)
+PROP, HOLDS_SCAR = ([34, 0, 30], 1.15, 0), ([-34, -46, 4], 1.15, 5.6)          # (under his mouth, never over it)
+LIES = ([-22, 0, 36], 1.1, 0)      # beside him, the back of it on the sand
 GIVES, ASKS, BESIDE = ([-66, 0, 12], 1.35, 4), ([-104, 0, 16], 1.6, 4), ([-24, 0, 50], 1.1, 0)
 
 
@@ -4137,10 +4148,10 @@ def b_p5_fall():
     m = A.m
     A.at(d1 - .1, REACH_OUT, m(PULLED)).at(d1 + .12, REACH_OUT).at(d1 + .68, PULLED).at(d2 - .12, PULLED, m(REACH_OUT)).at(d2 + .12, None, m(REACH_OUT)).at(d2 + .68, None, m(PULLED))
     A.at(d3 - .15, REACH_OUT, m(PULLED)).at(d3 + .1, REACH_OUT).at(gave - .1, ([-50, 0, 60], 1.2, 0), m(PULLED)).both(gave + .3, ([-6, 0, 106], 1.2, 0), INQ).both(stop - .3, ([-6, 0, 104], 1.2, 0))
-    A.at(stop + .05, ([-18, 0, 142], 1.75, 0), None, OUTQ).at(stop + .5, None, m(([-16, 0, 84], 1.2, 0)))
+    A.at(stop + .05, None, m(([-18, 0, 142], 1.75, 0)), OUTQ).at(stop + .5, ([-16, 0, 84], 1.2, 0))
     for i in range(int((end - stop - .3) / .1)):                 # it shakes
         k = 1 - .4 * i * .1 / (end - stop)
-        A.at(stop + .2 + i * .1, ([-18 + (2.4 if i % 2 else -2.4) * k, 0, 142 + (2.5 if i % 3 else -2.5) * k], 1.75, 0))
+        A.at(stop + .2 + i * .1, None, m(([-18 + (2.4 if i % 2 else -2.4) * k, 0, 142 + (2.5 if i % 3 else -2.5) * k], 1.75, 0)))
     A.done(end, land)
     no_legs(a, land)
     a.rot('torso', [(0, [0, 0, 0]), (.12, [22, 0, 0], OUTQ), (land - .1, [10, 0, 0]), (land, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
@@ -4159,6 +4170,7 @@ def b_p5_you():
     A = Stump(a)
     A.lean(0, 40, -4).lean(over, 38, -4).lean(up + .1, -13, 0).lean(up + .5, -15, 0).lean(soft, -15, 0).lean(you + .1, -11, 2).lean(end, -12, 2)
     A.at(0, ([-40, 0, 50], 1.1, 0), A.m(([-40, 0, 52], 1.1, 0))).both(over + .2, ([-30, 0, 56], 1.1, 0)).both(up, PROP).both(end, PROP)
+    A.breathe(up + .5, end, 1.0, 3.0)
     A.done(end)
     no_legs(a)
     a.scale('body', [(0, [1, 1, 1])] + pants(.3, soft, .7) + [(round(soft + .5, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
@@ -4176,10 +4188,11 @@ def b_p5_goodbye():
     A.lean(0, -12, 2).lean(gates + 3.8, -13, 3).lean(gates + 4.7, -9, 0).lean(tob - .05, -9, 0).lean(tob, -8, 0, 0, 'lin').lean(band + .9, -12, 0).lean(tos - .05, -12, 0).lean(tos, -14, 0, 0, 'lin').lean(nob + 1.5, -14, 0)
     A.lean(nob + 2.6, -10, 0).lean(out, -10, 2).lean(given, -7, -4).lean(given + .9, -10, -2).lean(scr + .5, -10, 3).lean(lift, -11, 2).lean(lift + 1.8, -19, -5).lean(true + 1.6, -17, -5).lean(true + 2.4, -14, -5).lean(end, -18, -5)
     A.at(0, HOLDS_SCAR, m(PROP)).at(gates + 3.7, HOLDS_SCAR).at(gates + 4.7, BESIDE).at(tob - .05, BESIDE).at(tob, ([-30, 0, 44], 1.1, 0), None, 'lin').at(band - .1, ([-30, 0, 44], 1.1, 0)).at(band + .7, ([-24, 0, 116], 1.5, 0))
-    A.at(band + 2.2, ([-24, 0, 116], 1.5, 0)).at(tos - .05, BESIDE).at(tos, BESIDE, None, 'lin').at(quiet + .2, BESIDE).at(quiet + 1.0, ([-52, 0, 62], 1.45, 0)).at(nob + 1.4, ([-52, 0, 60], 1.45, 0)).at(nob + 2.7, HOLDS_SCAR)
-    A.at(scr + .1, HOLDS_SCAR).at(scr + .55, ([-40, 0, 122], 1.3, 0)).at(scr + 1.6, ([-40, 0, 122], 1.3, 0)).at(lift + .2, HOLDS_SCAR).at(true + 1.5, HOLDS_SCAR).at(true + 2.5, ([-96, 0, 14], 1.55, 4)).at(true + 4.1, ([-96, 0, 14], 1.55, 4)).at(true + 5.3, HOLDS_SCAR)
-    A.at(out - .2, None, m(PROP)).at(out + .35, None, m(([-30, 10, 30], 1, 1))).at(out + .75, None, m(([-52, 0, 34], 1.15, 3))).at(given - .5, None, m(([-62, 0, 50], 1.35, 3))).at(given + .5, None, m(([-62, 0, 50], 1.35, 3)))
+    A.at(band + 2.2, ([-24, 0, 116], 1.5, 0)).at(tos - .05, BESIDE).at(tos, BESIDE, None, 'lin').at(quiet + .2, BESIDE).at(quiet + 1.0, ([-52, 0, 62], 1.45, 0)).at(nob + 1.4, ([-52, 0, 60], 1.45, 0)).at(nob + 2.7, LIES)
+    A.at(scr + .1, LIES).at(scr + .55, ([-40, 0, 122], 1.3, 0)).at(scr + 1.6, ([-40, 0, 122], 1.3, 0)).at(lift + .2, LIES).at(true + 1.5, LIES).at(true + 2.5, ([-96, 0, 14], 1.55, 4)).at(true + 4.1, ([-96, 0, 14], 1.55, 4)).at(true + 5.3, LIES)
+    A.at(out - .2, None, m(PROP)).at(out + .35, None, m(([-30, 10, 30], 1, 1))).at(out + .75, None, m(([-58, 0, 26], 1.0, 3))).at(given - .5, None, m(([-60, 0, 44], 1.1, 3))).at(given + .5, None, m(([-60, 0, 44], 1.1, 3)))
     A.at(given + 1.3, None, m(BESIDE)).at(lift, None, m(BESIDE)).at(lift + 1.2, None, m(([-10, 0, 40], 1, 0)))
+    A.breathe(0, end)
     A.done(end)
     no_legs(a)
     breathing(a, end, .010, 3.1)
@@ -4193,7 +4206,8 @@ def b_p5_loose():
     a = dying('p5_loose', end)
     A, m = Stump(a), Arms.m
     A.lean(0, -18, -5).lean(take, -18, -4).lean(take + 1.2, -20, 6).lean(end, -19, 6)
-    A.at(0, HOLDS_SCAR, m(([-10, 0, 40], 1, 0))).at(end, HOLDS_SCAR, m(([-10, 0, 40], 1, 0)))
+    A.at(0, LIES, m(([-10, 0, 40], 1, 0))).at(end, LIES, m(([-10, 0, 40], 1, 0)))
+    A.breathe(0, end)
     A.done(end)
     no_legs(a)
     breathing(a, end, .008, 3.4)
@@ -4208,7 +4222,8 @@ def b_p5_throne():
     A, m = Stump(a), Arms.m
     low = m(([-10, 0, 40], 1, 0))
     A.lean(0, -19, 6).lean(his, -19, 6).lean(his + 1, -14, 4).lean(end, -17, 5)
-    A.at(0, HOLDS_SCAR, low).at(his + .3, HOLDS_SCAR).at(his + 1.2, ([-58, 0, 22], 1.2, 3)).at(his + 2.7, ([-58, 0, 22], 1.2, 3)).at(his + 3.8, HOLDS_SCAR)
+    A.at(0, LIES, low).at(his + .3, LIES).at(his + 1.2, ([-70, 0, 48], 1.2, 3)).at(his + 2.9, ([-70, 0, 48], 1.2, 3)).at(his + 4.0, LIES)
+    A.breathe(0, end)
     A.done(end)
     no_legs(a)
     breathing(a, end, .008, 3.4)
@@ -4223,7 +4238,8 @@ def b_p5_farewell():
     a = dying('p5_farewell', end)
     A, m = Stump(a), Arms.m
     A.lean(0, -17, 5).lean(nod - .4, -18, 5).lean(nod, -21, 5).lean(nod + .55, -5, 4).lean(nod + 1.3, -6, 4).lean(nod + 2.2, -17, 5).lean(hand - .5, -18, 5).lean(hand + 1.6, -14, 3).lean(word, -14, 3).lean(word + 1.2, -20, 6).lean(end, -21, 6)
-    A.at(0, HOLDS_SCAR, m(([-10, 0, 40], 1, 0))).at(hand - .3, HOLDS_SCAR).at(hand + 1.7, ([-108, 0, 12], 1.7, 4)).at(word - .1, ([-108, 0, 12], 1.7, 4)).at(word + 1.5, ([-20, 0, 40], 1.1, 0), None, INQ)
+    A.at(0, LIES, m(([-10, 0, 40], 1, 0))).at(hand - .3, LIES).at(hand + 1.7, ([-108, 0, 12], 1.7, 4)).at(word - .1, ([-108, 0, 12], 1.7, 4)).at(word + 1.5, ([-20, 0, 40], 1.1, 0), None, INQ)
+    A.breathe(0, word + .6, 1.1, 3.8)
     A.done(end)
     no_legs(a)
     breathing(a, word, .008, 3.6)

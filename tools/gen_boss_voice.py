@@ -1870,17 +1870,17 @@ def beats(lengths):
     b.update({'end.over': 6, 'end.up': 26, 'end.flash': 50, 'end.wide': 66, 'end.soft': 90, 'end.you': 108})
     b['end.you_end'] = b['end.you'] + L('death_you') + 30
     t = 26
-    for beat, line, gap in (('afraid', 'death_afraid', 26), ('gates', 'death_gates', 40), ('band', 'death_band', 34), ('quiet', 'death_quiet', 88), ('keys', 'death_keys', 26), ('scratch', 'death_scratch', 84), ('true', 'p4_death', 40)):
+    for beat, line, gap in (('afraid', 'death_afraid', 26), ('gates', 'death_gates', 40), ('band', 'death_band', 48), ('quiet', 'death_quiet', 88), ('keys', 'death_keys', 40), ('scratch', 'death_scratch', 84), ('true', 'p4_death', 40)):
         b['end.' + beat] = t
         t += L(line) + gap
     b['end.goodbye_end'] = t
     b['end.toband'], b['end.tostands'] = b['end.band'] - 14, b['end.quiet'] - 14
     b['end.nobody'] = b['end.quiet'] + L('death_quiet') + 4
-    b['end.keyout'], b['end.given'] = b['end.keys'] - 24, b['end.keys'] + L('death_keys') - 10
+    b['end.keyout'], b['end.given'] = b['end.keys'] - 24, b['end.keys'] + L('death_keys') + 8
     b['end.lift'] = b['end.true'] - 62
-    b.update({'end.lost': 12, 'end.lurch': 64, 'end.snow': 108, 'end.steam': 152, 'end.take': 190, 'end.steps': 232, 'end.climb': 262, 'end.loose_end': 372})
-    b.update({'end.turn': 8, 'end.sit': 36, 'end.still': 48, 'end.heads': 92, 'end.dive1': 122, 'end.dive2': 148, 'end.split': 176, 'end.both': 226, 'end.cross': 262, 'end.ring': 290, 'end.lifts': 342,
-              'end.eclipse': 362, 'end.break': 400, 'end.stand': 420, 'end.faces': 452, 'end.his': 484, 'end.dawn': 512, 'end.asleep': 532, 'end.throne_end': 590})
+    b.update({'end.lost': 12, 'end.lurch': 64, 'end.snow': 108, 'end.steam': 152, 'end.take': 190, 'end.steps': 232, 'end.climb': 274, 'end.loose_end': 386})
+    b.update({'end.turn': 8, 'end.sit': 36, 'end.still': 48, 'end.heads': 92, 'end.dive1': 134, 'end.dive2': 152, 'end.split': 186, 'end.both': 234, 'end.cross': 276, 'end.ring': 304, 'end.lifts': 356,
+              'end.eclipse': 376, 'end.break': 416, 'end.stand': 436, 'end.faces': 470, 'end.his': 508, 'end.dawn': 540, 'end.asleep': 560, 'end.throne_end': 622})
     b.update({'end.cry': 150, 'end.ask': 234, 'end.nod': 292, 'end.keeper': 372, 'end.name': 492, 'end.all': 580, 'end.listen': 672, 'end.hats': 760, 'end.eyes': 846, 'end.hand': 920, 'end.scar': 966,
               'end.word': 1056, 'end.gone': 1190, 'end.wind': 1210, 'end.coupon': 1352, 'end.black': 1748, 'end.farewell_end': 1807})
     return b

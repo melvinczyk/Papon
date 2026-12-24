@@ -132,7 +132,7 @@ public final class DeathFx {
     private static void key(TaleFx.Frame f, float t, Hold his) {
         float out = ramp(t, at("keyout") + 6, at("keyout") + 12), over = ramp(t, at("given") - 6, at("given") + 6), gone = ramp(t, at("scratch") + 30, at("scratch") + 36);
         if (out <= 0 || gone >= 1) return;
-        Vec3 from = his.left != null ? his.left : DeathScene.END.add(1, 0.7, 0.9), to = DeathScene.hand(DeathScene.you(BossState.P5_GOODBYE, t), true), p = from.lerp(to, over).add(0, 0.12 + 0.16 * 4 * over * (1 - over) * 0.5, 0);
+        Vec3 from = his.left != null ? his.left : DeathScene.END.add(1, 0.7, 0.9), to = DeathScene.hand(DeathScene.you(BossState.P5_GOODBYE, t), true), p = from.lerp(to, over).add(0, 0.06 - 0.08 * over, 0.26 - 0.04 * over);          // (hung off the fist, on the side it is seen from)
         float swing = 0.14F * Mth.sin(t * 0.31F) * (1 - 0.6F * over);
         thing(f, "end_key", to(p).rotateY(0.45F).rotateZ(0.25F + swing).scale(0.30F * out * (1 - gone)), 1);
         float ting = t - at("keyout") - 12;
@@ -195,7 +195,7 @@ public final class DeathFx {
             for (int i = 0; i < 7; i++) {
                 double y = 7 + 4.4 * i + Math.sin(t * 0.004 + i) * 0.6, w = 0.9 + 0.7 * (i * 5 % 3);
                 Vec3 a = new Vec3(-60, y + 17, -58 + i * 3), b = new Vec3(26 + i * 2, y - 17 + i, -12 + i * 4.5);
-                TaleFx.quad(f, a.add(0, w, 0), a.add(0, -w, 0), b.add(0, -w * 2.6, 0), b.add(0, w * 2.6, 0), WARM, 0.09F * much, 0);
+                TaleFx.quad(f, a.add(0, w, 0), a.add(0, -w, 0), b.add(0, -w * 2.6, 0), b.add(0, w * 2.6, 0), WARM, 0.05F * much, 0);
             }
         }
         if (s != BossState.P5_THRONE) return;

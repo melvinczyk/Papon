@@ -12,6 +12,8 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
 import com.groid.papon.boss.GodScene;
+import com.groid.papon.boss.DeathCues;
+import com.groid.papon.boss.DeathScene;
 import com.groid.papon.boss.GuardianScene;
 import com.groid.papon.boss.TaleScene;
 import com.groid.papon.boss.PaponBossEntity;
@@ -199,7 +201,8 @@ final class FightDraw {
             int d = s == P3_GO ? t - beat("go.go", 0) : -1;
             return d >= 0 && d < 20 ? "a_wings_slam" : "a_wings_idle";
         }
-        if (!s.phaseFour()) return "p2_form_idle";
+        if (!s.phaseFour() && !s.theEnd()) return "p2_form_idle";
+        if (s.theEnd()) return s == P5_FALL && t < DeathScene.at("look") ? "a_wings_folded" : "a_wings_none";
         if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("flash") ? "a_wings_unfurl" : "a_wings_folded";
         if (s == P4_TOBAND || s == P4_HONOR || s == P4_MUCHACHAS) return "a_wings_folded";
         return s == P4_FALL || s == P4_RISEUP || s == P4_IGNIS ? "a_wings_folded" : "a_wings_idle";
@@ -248,7 +251,7 @@ final class FightDraw {
     /** A pose in a few numbers, for the critic's statues: every bone's turn. */
     private static float[] signature(GeoSim.Actor a) {
         List<Float> l = new ArrayList<>();
-        for (String n : new String[]{"torso", "arm_r", "arm_l", "body", "eye_r", "brow_r", "leg_r"}) {
+        for (String n : new String[]{"root", "torso", "arm_r", "arm_l", "body", "eye_r", "brow_r", "leg_r"}) {
             GeoBone b = a.bone(n);
             if (b == null) continue;
             for (float v : new float[]{b.getRotX(), b.getRotY(), b.getRotZ()}) l.add(v * Mth.RAD_TO_DEG);
@@ -285,7 +288,8 @@ final class FightDraw {
         who.put("singer", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         GodScene.Car c = GodScene.car(k.state(), k.t());
         if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
-        if (GuardianScene.on(k.state())) Dead.who(who, k);
+        if (DeathScene.on(k.state())) End.who(who, k);
+        else if (GuardianScene.on(k.state())) Dead.who(who, k);
         else if (TaleScene.on(k.state())) memories(who, k);
         else if (c == null && scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
         return new SceneCritic.At(s.eye, s.aim, s.fov, s.roll, panel, who, signature(a));
@@ -293,6 +297,7 @@ final class FightDraw {
 
     /** How big he is drawn (BossRenderer.scaleOf). */
     private static float size(Story.Tick k) {
+        if (DeathScene.on(k.state())) return DeathScene.size(k.state(), k.t());
         if (k.form() < 3) return 1.75F;
         if (k.form() >= 4) return 2.25F;
         return k.state() == P3_BLACKOUT ? Mth.lerp(GodScene.gold(P3_BLACKOUT, k.t(), "body"), 1.75F, 2) : 2;
@@ -319,7 +324,7 @@ final class FightDraw {
     private void tale(JsonObject o, Story.Tick k) {
         o.addProperty("seen", false);
         o.addProperty("scale", size(k));
-        com.groid.papon.client.TaleFx.Frame f = GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
+        com.groid.papon.client.TaleFx.Frame f = DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
         JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
         List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
         if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
@@ -387,6 +392,7 @@ final class FightDraw {
     // ------------------------------------------------------------------ the band, the stands, the light
 
     private static BandState band(BandRole r, Story.Tick k) {
+        if (DeathScene.on(k.state())) return r.singer() ? DeathCues.singer(k.state(), k.t()) : DeathCues.band(r, k.state(), k.t());
         if (GuardianScene.on(k.state())) return Dead.band(r, k.state(), k.t());
         return switch (k.state()) {
             case P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE -> BandState.PLAY;
@@ -407,6 +413,7 @@ final class FightDraw {
         return switch (s) {
             case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
             case SCARED -> "scared";
+            case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE -> s.name().toLowerCase(Locale.ROOT);
             case ROBBED -> "robbed";
             case AWED -> "awed";
             case GIVE -> "give";
@@ -422,6 +429,7 @@ final class FightDraw {
     /** {mood, since when}. */
     private static Object[] mood(Story.Tick k) {
         int t = k.t();
+        if (DeathScene.on(k.state())) return End.mood(k.state(), t);
         if (GuardianScene.on(k.state())) return Dead.mood(k.state(), t);
         return switch (k.state()) {
             case P2_SHOWTIME -> new Object[]{CrowdMood.CHEER, 0};
@@ -487,6 +495,8 @@ final class FightDraw {
                 aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, (float) k.t());
                 fanOf.add(i);
             }
+            float bare = DeathScene.bare(seed, k.state(), k.t());
+            if (bare > 0) p = End.bare(pc, p, make, seed, time, bare);
             JsonArray q = new JsonArray();
             for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) q.add(Math.round((float) Cast.get(pc, p, n) * 100) / 100F);
             q.add(place == 0 ? 0 : (int) (r(seed, 10) * 5));
@@ -499,6 +509,7 @@ final class FightDraw {
             q.add((float) Cast.get(pc, p, "lean"));
             q.add(place == 0 ? 1 : 0);
             for (String n : new String[]{"slide", "reachR", "reachL"}) q.add((float) Cast.get(pc, p, n));
+            q.add(bare);
             fans.add(q);
         }
         return fans;
@@ -514,6 +525,7 @@ final class FightDraw {
     private static float night(Story.Tick k) {
         if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
         if (TaleScene.on(k.state())) return TaleScene.night(k.state(), k.t());
+        if (DeathScene.on(k.state())) return DeathScene.night(k.state(), k.t());
         if (GuardianScene.on(k.state())) return GuardianScene.night(k.state());
         return k.state().phaseFour() ? 0.92F : 0;
     }
@@ -540,7 +552,8 @@ final class FightDraw {
 
     private void stand(Story.Tick k, int time) throws Exception {
         Cast.Boss b = Cast.boss;
-        if (GuardianScene.on(k.state())) Dead.bowl(k.state(), k.t());
+        if (GuardianScene.on(k.state()) || DeathScene.on(k.state())) Dead.bowl(k.state(), k.t());
+        if (DeathScene.on(k.state())) End.band(k.state(), k.t());
         b.state = k.state();
         b.t = k.t();
         b.form = k.form();
@@ -568,7 +581,7 @@ final class FightDraw {
             Cast.set(Cinematic.class, null, "subject", b);
             Cast.set(Cinematic.class, null, "active", true);
         }
-        Vec3 mark = story.you(k.state()), d = k.at().subtract(mark);
+        Vec3 mark = DeathScene.on(k.state()) && DeathScene.you(k.state(), k.t()) != null ? DeathScene.you(k.state(), k.t()).at() : story.you(k.state()), d = k.at().subtract(mark);
         Cast.put(Cast.you, mark, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 0.6F, 1.8F);
         Cast.world.all.removeIf(e -> e == Cast.ignis);         // (entities are equal by id, and all of these are 0)
         if (k.head() != null) {
@@ -678,7 +691,7 @@ final class FightDraw {
         JsonArray l = new JsonArray();
         for (Coliseum.Seat x : truck ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
         out.add("seats", l);
-        if (scene.equals("guardian")) {
+        if (scene.equals("guardian") || scene.equals("death")) {
             JsonArray d = new JsonArray();
             for (Coliseum.Seat x : Coliseum.seats(12345, (int) GuardianScene.A, (int) GuardianScene.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) d.add(y);
             out.add("seatsDead", d);
@@ -703,6 +716,7 @@ final class FightDraw {
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
             for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
         }
+        if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_FAREWELL), "papon:music.amor_eterno.a", 1));
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
@@ -763,8 +777,8 @@ final class FightDraw {
         o.addProperty("seen", true);
         o.add("you", body(story.you(k.state()), Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
-        boolean guardian = GuardianScene.on(k.state());
-        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
+        boolean guardian = GuardianScene.on(k.state()), end = DeathScene.on(k.state());
+        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), end ? End.turned(m, k.state(), k.t()) : guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
@@ -797,9 +811,9 @@ final class FightDraw {
         o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);
         o.addProperty("spot", false);
         o.addProperty("prop", Cast.boss.prop);
-        o.addProperty("dead", guardian && GuardianScene.turned(k.state(), k.t()));
+        o.addProperty("dead", end || guardian && GuardianScene.turned(k.state(), k.t()));
         JsonArray bones = new JsonArray();
-        for (int j = 0; j < BandRole.values().length; j++) bones.add(guardian && Dead.bones(j, k.state(), k.t()) ? 1 : 0);
+        for (int j = 0; j < BandRole.values().length; j++) bones.add(end ? DeathScene.passed(Cast.band.get(j).position(), k.state(), k.t()) ? 0 : 1 : guardian && Dead.bones(j, k.state(), k.t()) ? 1 : 0);
         o.add("bones", bones);
         for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks()) {
             o.addProperty("who", q.who());
@@ -821,7 +835,9 @@ final class FightDraw {
         }
         if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
         if (GodScene.on(k.state())) god(o, k);
-        if (TaleScene.on(k.state()) || guardian) tale(o, k);
+        if (TaleScene.on(k.state()) || guardian || end) tale(o, k);
+        if (!truck) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
+        if (end) End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);
         if (guardian) {
             float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t()), e = Math.min(1, lit * 1.5F);
             o.addProperty("black", dark >= 0.999F);

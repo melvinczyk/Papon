@@ -54,7 +54,7 @@ public final class DeathCues {
     /** What they look at, in the bowl; nothing: at him. */
     @Nullable
     public static Vec3 eyes(BandRole r, BossState s, int t) {
-        if (s == BossState.P5_THRONE || s == BossState.P5_LOOSE && t > at("climb")) return DeathScene.SEAT;
+        if (s == BossState.P5_THRONE && t < at("faces") - 20 || s == BossState.P5_LOOSE && t > at("climb")) return DeathScene.SEAT;
         return s == BossState.P5_FAREWELL && t < at("nod") ? DeathScene.singer(s, t) : null;
     }
 
@@ -115,6 +115,7 @@ public final class DeathCues {
         far(l, "lift", 38, "papon:end.warm", 0.7F, 0.85F);
         far(l, "true", 66, "papon:tale.heart", 0.6F, 0.7F);
         far(l, "true", 118, "papon:tale.heart", 0.45F, 0.62F);
+        far(l, "true", 140, "papon:tale.air", 0.4F, 0.55F);
         l = of(m, BossState.P5_LOOSE);
         // nobody is holding it
         far(l, "", 2, "papon:guardian.over", 0.6F, 0.8F);
@@ -138,16 +139,20 @@ public final class DeathCues {
         far(l, "dive1", 0, "papon:guardian.roar1", 1.0F, 0.9F);
         far(l, "dive2", 0, "papon:guardian.roar2", 1.0F, 0.9F);
         far(l, "split", 0, "papon:end.split", 1.0F, 1.0F);
+        far(l, "split", 28, "papon:end.flick", 0.6F, 0.8F);
         far(l, "both", 0, "papon:guardian.over", 0.8F, 1.2F);
         far(l, "cross", -6, "papon:guardian.over", 0.9F, 1.3F);
         far(l, "cross", 0, "papon:end.cross", 1.0F, 1.0F);
         far(l, "ring", 0, "papon:end.ring", 1.0F, 1.0F);
+        for (int i : new int[]{30, 48}) far(l, "ring", i, "papon:end.flick", 0.5F, 1.1F + 0.01F * i);
         far(l, "eclipse", 0, "papon:end.eclipse", 1.0F, 1.0F);
         far(l, "break", 0, "papon:end.year", 1.0F, 1.0F);
+        far(l, "break", 26, "papon:end.bloom", 0.8F, 1.0F);
         far(l, "faces", 0, "papon:end.faces", 0.8F, 1.0F);
+        far(l, "faces", 22, "papon:god.hush", 0.5F, 1.1F);
         him(l, "his", 10, "papon:end.warm", here, 0.7F, 1.2F);
         far(l, "dawn", -8, "papon:end.morning", 0.8F, 1.0F);
-        add(l, "asleep", 4, "papon:end.asleep", seat, 0.8F, 1.0F);
+        for (int i = 0; i < 2; i++) add(l, "asleep", 4 + 32 * i, "papon:end.asleep", seat, 0.8F - 0.2F * i, 1.0F - 0.06F * i);
         l = of(m, BossState.P5_FAREWELL);
         // the song has it; these are under it
         far(l, "", 40, "papon:end.morning", 0.35F, 1.0F);
