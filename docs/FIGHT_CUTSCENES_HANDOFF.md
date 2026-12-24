@@ -265,7 +265,11 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 - A form clip is blended in over 4 ticks: ask for it 4 ticks early when it must land on a beat (`a_wings_sprout`).
 - `gen_boss_anims.py --only` takes a wing clip's name without its `a_` (`wings_sprout`).
 - The Mac's display asleep: the client dies with "Can't find a primary monitor" and Gradle still says BUILD SUCCESSFUL. `caffeinate -u -t 3` first, `caffeinate -d` while it films.
-- **One of him**: `SceneShots.alone` clears every other boss before and while it films (the user: "you spawned in 4 papon bosses and they all overlapped").
+- **The game moved cameras the drawing did not**: `Cinematic.unblock` turned a shot away from whatever stood between it and him, and the van's unseen entity did, in four shots. Scenes on a clock in the bowl are `Cinematic.exact` now: their cameras stay where they were judged. Compare `fight_game.py` pages for the same angle, not only the same moment.
+- Vanilla dust and smoke (`Fx.dust`) are see-through squares that hang in front of his face: none in a scene, `GodShow`'s blocks instead.
+- The spotlight is one soft shaft turned to the lens, behind him (`BossRenderer.shaft`): two cones were panes of glass over his face.
+- The log of a film says what the show costs a frame and how many pictures are still being written (`show 1.2 ms, 3000 blocks saving 4`): a low frame rate with many waiting is the film's own doing.
+- **One of him**: `SceneShots` empties the world of everything of ours before the first scene, and `alone` keeps one boss while it films (the user: "you spawned in 4 papon bosses and they all overlapped").
 
 **The scene's checks:** `tools/fight_draw.sh --list "god:@0-99999"`; `fight_seen.py god`; `fight_body.py p3_return p3_blackout ...`; `tools/fight_levels.py god`.
 

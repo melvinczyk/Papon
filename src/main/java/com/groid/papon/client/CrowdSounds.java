@@ -108,7 +108,9 @@ public final class CrowdSounds {
                     case SWOON -> "crowd.swoon";
                     default -> null;
                 };
-                if (one != null) {
+                // (scene 4 has every roar of its own on its list, GodCues: these came on top, half as loud again as he is)
+                boolean listed = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> com.groid.papon.boss.GodScene.on(b.getBossState())).isEmpty();
+                if (one != null && !listed) {
                     float v = near * (m == CrowdMood.CHEER ? 0.7F : 1.0F) * (loud ? 1.5F : 1.0F) * (finale ? 1.5F : 1F);
                     play(mc, one, v, 0.94F + mc.level.random.nextFloat() * 0.12F, loud);
                     if (loud && m == CrowdMood.ROAR) roarSwell = 1F;          // the whole bowl: the bed swells with it
@@ -125,8 +127,9 @@ public final class CrowdSounds {
         if (noise >= 0) {
             bed.scene = frenzy.scene = true;
             float duck = net.minecraft.util.Mth.clamp((VoiceDuck.get() - 0.22F) / 0.78F, 0, 1);
-            bed.want = near * stadium(0, noise, duck);
-            frenzy.want = near * stadium(1, noise, duck);
+            float under = under(star.getBossState());
+            bed.want = near * stadium(0, noise, duck, under);
+            frenzy.want = near * stadium(1, noise, duck, under);
         }
         // on the beat: the chant and the claps
         Song song = SongPlayer.song();
@@ -143,10 +146,13 @@ public final class CrowdSounds {
     }
 
     /** How loud each of the two is in scene 3 (0 the murmur, 1 the screaming), {@code noise} 0..1 of a full house, {@code free} 0 while he talks: under him, and still there. The drawn clip's too. */
-    public static float stadium(int which, float noise, float free) {
-        if (noise < 0) return 0;
-        return (which == 0 ? 0.35F + 0.4F * noise : 0.95F * (float) Math.pow(noise, 1.3)) * net.minecraft.util.Mth.lerp(free, 0.62F, 1F);
+    public static float stadium(int which, float noise, float free, float under) {
+        if (noise <= 0) return 0;
+        return (which == 0 ? 0.35F * Math.min(1, noise / 0.05F) + 0.4F * noise : 0.95F * (float) Math.pow(noise, 1.3)) * net.minecraft.util.Mth.lerp(free, under, 1F);
     }
+
+    /** What is left of them under a line of his: less in scene 4 (the user: "the crowd is too loud for some things"). */
+    public static float under(com.groid.papon.boss.BossState s) { return com.groid.papon.boss.GodScene.on(s) ? 0.34F : 0.62F; }
 
     /** {@code loud}: the whole bowl on its feet, ducked less under him (but under him: it masked his lines at 0.75). */
     private static void play(Minecraft mc, String name, float volume, float pitch, boolean loud) {

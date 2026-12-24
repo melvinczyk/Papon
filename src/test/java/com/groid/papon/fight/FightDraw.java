@@ -511,7 +511,7 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
-    private Method aura, wild;
+    private Method aura, wild, sway, ola, reach, out;
     /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
     private JsonArray fanOf;
 
@@ -525,6 +525,8 @@ final class FightDraw {
                     case "prop" -> prop = m;
                     case "rnd" -> rnd = m;
                     case "threshold" -> threshold = m;
+                    case "reach" -> reach = m;
+                    case "out" -> out = m;
                     default -> {}
                 }
             }
@@ -535,7 +537,7 @@ final class FightDraw {
         make.setAccessible(true);
         JsonArray fans = new JsonArray();
         // forty of them for everybody; while he conducts them each fan in the picture is his own (client/AuraCrowd)
-        boolean each = AuraScene.on(k.state());
+        boolean farm = AuraScene.on(k.state()), each = farm || GodScene.wild(k.state(), k.t()) > 0 || GodScene.sway(k.state(), k.t()) > 0;
         fanOf = each ? new JsonArray() : null;
         List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
         int[] row = AuraScene.row(seats);
@@ -553,18 +555,27 @@ final class FightDraw {
             moodPose.invoke(crowd, p, mood[0], seed, (float) time, time / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
             if (each) {
                 for (int j = 0; j < row.length; j++) if (row[j] == i) place = j;
-                if (aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
-                aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, AuraScene.clock(k.state(), k.t()));
+                if (farm && aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
+                if (farm) aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, AuraScene.clock(k.state(), k.t()));
                 fanOf.add(i);
             }
-            if (!each && GodScene.on(k.state()) && GodScene.wild(k.state(), k.t()) > 0) {
+            if (GodScene.on(k.state())) {
                 if (wild == null) (wild = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("wild", pc, int.class, float.class, float.class, float.class)).setAccessible(true);
                 wild.invoke(null, p, seed, (float) time, GodScene.wild(k.state(), k.t()), 0.4F);
+                if (sway == null) (sway = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("sway", pc, int.class, float.class, float.class)).setAccessible(true);
+                sway.invoke(null, p, seed, (float) time, GodScene.sway(k.state(), k.t()));
+                if (ola == null) (ola = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("ola", pc, float.class, float.class, float.class)).setAccessible(true);
+                float crest = GodScene.crest(k.state(), k.t());
+                if (!Float.isNaN(crest)) ola.invoke(null, p, seat.x(), seat.z(), crest);
             }
             float bare = DeathScene.bare(seed, k.state(), k.t());
             if (bare > 0) p = End.bare(pc, p, make, seed, time, bare);
             JsonArray q = new JsonArray();
-            for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) q.add(Math.round((float) Cast.get(pc, p, n) * 100) / 100F);
+            for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) {
+                float v = (float) Cast.get(pc, p, n);
+                if (n.equals("armRZ") || n.equals("armLZ")) v = (float) out.invoke(null, (float) Cast.get(pc, p, n.replace('Z', 'X')), v);
+                q.add(Math.round(v * 100) / 100F);
+            }
             q.add(place == 0 ? 0 : (int) (r(seed, 10) * 5));
             q.add(place == 0 ? 0 : (int) prop.invoke(null, seed));
             q.add(place == 0 || r(seed, 12) > 0.33F ? 0 : 1);
@@ -574,7 +585,9 @@ final class FightDraw {
             q.add((float) threshold.invoke(null, seed));
             q.add((float) Cast.get(pc, p, "lean"));
             q.add(place == 0 ? 1 : 0);
-            for (String n : new String[]{"slide", "reachR", "reachL"}) q.add((float) Cast.get(pc, p, n));
+            int held = place == 0 ? 0 : (int) prop.invoke(null, seed);
+            q.add((float) Cast.get(pc, p, "slide"));
+            for (String n : new String[]{"R", "L"}) q.add((float) reach.invoke(null, (float) Cast.get(pc, p, "reach" + n), (float) Cast.get(pc, p, "arm" + n + "X"), held, n.equals("R")));
             q.add(bare);
             fans.add(q);
         }

@@ -176,7 +176,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             if (run == null || run[1] == 0) continue;
             float[] uv = null;
             Vector3f[] p = new Vector3f[4];
-            if (run[1] == 4 && !ghost) {
+            if (run[1] == 4 && !ghost && !Cinematic.isActive()) {          // (nobody looks in a mirror in a cutscene, and it is the whole bowl drawn again)
                 for (int k = 0; k < 4; k++) {
                     int v = idx[run[0] + k];
                     p[k] = new Vector3f(px[v * 3], px[v * 3 + 1], px[v * 3 + 2]);

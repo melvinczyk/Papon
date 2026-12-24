@@ -16,6 +16,9 @@ public final class AuraCrowd {
     private AuraCrowd() {}
 
     private static final Pose HEY = make(3.2F, -7, -168, 0, 0.8F, 2.6F), HER = make(0, 0, 0, 0, 0.9F, 0.5F), LOW = make(-3, 22, -40, 0, 0.5F, 1), CATCH = make(-1, 10, -66, 0, 1.2F, 2.2F);
+    /** An arm that is up is stretched, or it ends at his ear: they are boxes with short arms, and a cheer nobody could see (the user: "they are all flat"). */
+    private static final float UP = 2.9F;
+    static { HEY.reachR = HEY.reachL = UP; }
     static { LOW.armRZ = 24; LOW.armLZ = -24; HEY.armRZ = 26; HEY.armLZ = -26; hands(HER, 1, 2.2F, 8.5F, -11.8F); }
 
     /**
@@ -58,31 +61,79 @@ public final class AuraCrowd {
         return p;
     }
 
-    /** Out of their minds, this much; {@code seen}: he is looking at this one. */
+    /**
+     * Out of their minds: {@code wild} is how many of them are at any one time (they take turns under 1; at 1 it is all of them), {@code seen}: he is looking at this one.
+     * Off the ground, all the way up on their toes and down again, each his own way about it.
+     */
     static void wild(Pose p, int seed, float t, float wild, float seen) {
-        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F;
-        if (wild > 0) {
-            float hop = Math.max(0, Mth.sin(t * (0.52F + 0.2F * r2) + r * 6.3F)), high = 0.75F + 0.6F * seen;
-            p.set(p, HEY, wild);
-            p.rootY += (5.5F * hop * high + 1.5F * seen) * wild;
-            p.leg -= 26 * hop * wild;
-            p.bodyS += 0.05F * hop * wild;
-            // three ways to lose your mind: both fists, one arm round and round, hands out to him
-            if (r2 < 0.34F) {
-                p.armRZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
-                p.armLZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
-            } else if (r2 < 0.67F) {
-                p.armRX += 34 * Mth.sin(t * 0.8F + r * 6) * wild;
-                p.armRZ += 26 * Mth.cos(t * 0.8F + r * 6) * wild;
-                p.armLX = Mth.lerp(wild, p.armLX, -30);
-            } else {
-                p.armRX = Mth.lerp(wild * Math.max(0.4F, seen), p.armRX, -112 + 10 * Mth.sin(t * 1.3F + r * 6));
-                p.armLX = Mth.lerp(wild * Math.max(0.4F, seen), p.armLX, -112 - 10 * Mth.sin(t * 1.3F + r * 6));
-                p.torsoX += 12 * seen * wild;
-            }
-            p.mouth = Math.max(p.mouth, (2 + 0.9F * hop) * wild);
-            p.brow = Math.max(p.brow, 0.9F * wild);
+        if (wild <= 0) return;
+        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F, r3 = (Math.floorMod(seed * 0x27D4EB2F >>> 7, 1000)) / 1000F;
+        float turn = t / (34 + 22 * r3) + 7 * r;
+        int n = (int) Math.floor(turn);
+        float k = Mth.lerp(AuraScene.ramp(turn - n, 0, 0.22F), up(seed, n - 1, wild), up(seed, n, wild));
+        // sat down, they still can not keep still
+        float fidget = Math.min(1, wild * 2) * (1 - k);
+        p.torsoZ += 5 * Mth.sin(t * 0.31F + r * 6.3F) * fidget;
+        p.rootY += 1.6F * Math.abs(Mth.sin(t * 0.34F + r2 * 6.3F)) * fidget;
+        p.mouth = Math.max(p.mouth, 1.3F * fidget);
+        if (k <= 0) return;
+        float s = Mth.sin(t * (0.5F + 0.16F * r2) + r * 6.3F), hop = Math.max(0, s), land = Math.max(0, -s), high = 0.75F + 0.6F * seen;
+        p.set(p, HEY, k);
+        p.rootY += ((7.5F + 5 * r3) * hop * high + 1.5F * seen) * k;
+        p.leg -= 34 * hop * k;
+        p.bodyS += (0.07F * hop - 0.06F * land) * k;
+        p.torsoZ += 9 * Mth.sin(t * 0.27F + r3 * 6.3F) * k;
+        // four ways to lose your mind: both arms, side to side; one fist round and round; hands out to him; out like a star and in again
+        if (r2 < 0.3F) {
+            float w = Mth.sin(t * 0.62F + r * 6);
+            p.armRZ += 24 * w * k;
+            p.armLZ += 24 * w * k;
+        } else if (r2 < 0.55F) {
+            p.armRX += 40 * Mth.sin(t * 0.8F + r * 6) * k;
+            p.armRZ += 32 * Mth.cos(t * 0.8F + r * 6) * k;
+            p.armLX = Mth.lerp(k, p.armLX, -30);
+            p.reachL = Mth.lerp(k, p.reachL, 1);
+        } else if (r2 < 0.78F) {
+            float o = k * Math.max(0.4F, seen);
+            p.armRX = Mth.lerp(o, p.armRX, -118 + 16 * Mth.sin(t * 1.1F + r * 6));
+            p.armLX = Mth.lerp(o, p.armLX, -118 - 16 * Mth.sin(t * 1.1F + r * 6));
+            p.torsoX += 14 * seen * k;
+        } else {
+            p.armRZ += 46 * hop * k;
+            p.armLZ -= 46 * hop * k;
+            p.yaw += 16 * Mth.sin(t * 0.19F + r * 6) * k;
         }
+        p.mouth = Math.max(p.mouth, (2 + 1.1F * hop) * k);
+        p.brow = Math.max(p.brow, 0.9F * k);
+    }
+
+    /** Whether it is his turn to be up. */
+    private static float up(int seed, int n, float wild) { return wild >= 1 || ColiseumCrowdRenderer.rnd(seed * 31 + n, 41) < wild ? 1 : 0; }
+
+    /** With the song, side to side, all of them as one ({@code k}; over a half and their arms are up in it). Their mouths shut: it is his. */
+    static void sway(Pose p, int seed, float t, float k) {
+        if (k <= 0) return;
+        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, w = Mth.sin(t * Mth.TWO_PI / 46.4F + 0.35F * r), arms = AuraScene.ramp(k, 0.5F, 1);
+        float mouth = p.mouth * (1 - k);
+        p.set(p, HEY, arms);
+        p.rootY = Mth.lerp(arms, p.rootY, 1.5F * Math.abs(w));
+        p.torsoZ += 13 * w * k;
+        p.armRZ += 20 * w * arms;
+        p.armLZ += 20 * w * arms;
+        p.mouth = mouth;
+    }
+
+    /** It goes by, and they are on their feet for it, a block of them at a time: {@code crest} where it is, {@code x z} his seat (GodScene.crest). */
+    static void ola(Pose p, float x, float z, float crest) {
+        float d = Math.abs(Mth.wrapDegrees(((float) Mth.atan2(z, x) - crest) * Mth.RAD_TO_DEG));
+        if (Float.isNaN(d) || d > 48) return;
+        float k = Mth.square(Mth.cos(d / 48 * Mth.HALF_PI));
+        float mouth = p.mouth;
+        p.set(p, HEY, k);
+        p.rootY += 9 * k;
+        p.leg -= 26 * k;
+        p.torsoX -= 8 * k;
+        p.mouth = Math.max(mouth, 3 * k);
     }
 
     /** {@code seed} the fan's own dice, {@code x z} his seat, {@code rank} his place in her row (0 is hers) or -1, of {@code n}; {@code t} the scene's clock. */

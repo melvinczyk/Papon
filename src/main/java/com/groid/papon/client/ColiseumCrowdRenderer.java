@@ -274,6 +274,18 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         return k == 2 ? 1 : k >= 3 && k <= 7 ? 2 : k == 8 ? 3 : 0;
     }
 
+    /**
+     * An arm's turn out to its side. Every pose here gives it as for an arm that hangs; past the shoulder the same turn is into his own head, and every arm that was ever
+     * up in these stands was in there (2026-12-24, the user: "right now they are all flat").
+     */
+    static float out(float x, float z) { return z * Mth.clamp(3 * Mth.cos(x * Mth.DEG_TO_RAD), -1, 1); }
+
+    /** How long an arm is: one in the air reaches over his head (they are short arms on a tall box), unless there is a flag or the like in that hand. */
+    static float reach(float own, float x, int prop, boolean right) {
+        float r = own != 1 ? own : 1 + 1.5F * Mth.clamp((-x - 110) / 40F, 0, 1);
+        return prop == 3 || prop == (right ? 1 : 2) ? Math.min(r, 1.6F) : r;
+    }
+
     private static void seated(Pose p) {
         p.rootY = -4;
         p.leg = -88;
@@ -636,6 +648,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         float aura = boss != null && com.groid.papon.boss.AuraScene.on(boss.getBossState()) ? com.groid.papon.boss.AuraScene.clock(boss.getBossState(), boss.ticksInState() + partial) : -1;
         // his song, his wings, his car (GodScene.wild)
         float wild = boss == null ? 0 : com.groid.papon.boss.GodScene.wild(boss.getBossState(), boss.ticksInState() + partial);
+        float sway = boss == null ? 0 : com.groid.papon.boss.GodScene.sway(boss.getBossState(), boss.ticksInState() + partial), crest = boss == null ? Float.NaN : com.groid.papon.boss.GodScene.crest(boss.getBossState(), boss.ticksInState() + partial);
         if (mood == CrowdMood.HUSH && aura < 0 && (boss == null || !com.groid.papon.boss.GodScene.on(boss.getBossState()))) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
@@ -686,7 +699,11 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             pose.lean = pose.slide = 0;
             pose.reachR = pose.reachL = 1;
             if (aura >= 0) AuraCrowd.pose(pose, seed, s.x(), s.z(), place, row.length, aura);
-            else if (wild > 0) AuraCrowd.wild(pose, seed, t, wild, 0.4F);
+            else {
+                if (wild > 0) AuraCrowd.wild(pose, seed, t, wild, 0.4F);
+                if (sway > 0) AuraCrowd.sway(pose, seed, t, sway);
+                if (!Float.isNaN(crest)) AuraCrowd.ola(pose, s.x(), s.z(), crest);
+            }
             float turn = 0;
             if (look != null) {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;
@@ -816,12 +833,13 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         set(root, 0, 0, p.lean);
         set(torso, p.torsoX, 0, p.torsoZ);
         body.setScaleY(p.bodyS);
-        set(armR, p.armRX, p.armRY, p.armRZ);
-        set(armL, p.armLX, p.armLY, p.armLZ);
+        set(armR, p.armRX, p.armRY, out(p.armRX, p.armRZ));
+        set(armL, p.armLX, p.armLY, out(p.armLX, p.armLZ));
         armR.setPosZ(-p.slide);
         armL.setPosZ(-p.slide);
-        armR.setScaleY(p.reachR);
-        armL.setScaleY(p.reachL);
+        int held = girl || empty ? 0 : prop(seed);
+        armR.setScaleY(reach(p.reachR, p.armRX, held, true));
+        armL.setScaleY(reach(p.reachL, p.armLX, held, false));
         set(legR, p.leg, 0, 0);
         set(legL, p.leg, 0, 0);
         if (browR != null) {

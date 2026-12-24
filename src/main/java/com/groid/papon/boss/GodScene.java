@@ -130,37 +130,65 @@ public final class GodScene {
 
     // ------------------------------------------------------------------ the house
 
-    /** How loud they are (0..1; AuraScene.noise): shut up with one hand, and holding their breath till he has played it; and then there is nothing louder. */
+    /**
+     * How loud they are (0..1; AuraScene.noise). (2026-12-24, the user: "when he is playing, the whole crowd should be silent", "too loud for some things"): shut up with
+     * one hand, and not a sound out of them while he plays; one roar for the wings, gone under his first line; and after that a house you can talk over.
+     */
     public static float noise(BossState s, float t) {
         float c = clock(s, t);
         if (c < 0) return -1;
-        float v = 0.7F * (1 - ramp(t, at("quiet.still") - 3, at("quiet.still")));
-        if (s != BossState.P3_RETURN) v = 0;
-        v += 0.18F * ramp(c, when("serenade.hit3"), when("serenade.hit6")) + 0.24F * ramp(c, when("serenade.sing"), when("serenade.pick")) + 0.2F * ramp(c, when("serenade.pick"), when("serenade.last") - 6);
-        v = Mth.lerp(ramp(c, when("serenade.last"), when("serenade.last") + 5), v, 1);
-        v = Mth.lerp(ramp(c, when("ascend.fist"), when("ascend.fist") + 6), v, 0.06F);
-        v = Mth.lerp(ramp(c, when("ascend.word"), when("ascend.word") + 6), v, 1);
-        v = Mth.lerp(ramp(c, when("ascend.end"), when("verdict.line") + 10), v, 0.72F);
-        v = Mth.lerp(ramp(c, when("crush.palm"), when("crush.fist") + 10), v, 0.4F);
-        v = Mth.lerp(ramp(c, when("crush.bolt1"), when("crush.open")), v, 0.85F);
-        v = Mth.lerp(ramp(c, when("crush.end"), when("crush.end") + 6), v, 1);
-        v = Mth.lerp(ramp(c, when("showcar.stop") + 20, when("showcar.line") + 16), v, 0.75F);
-        v = Mth.lerp(ramp(c, when("showcar.glow"), when("showcar.glow") + 5), v, 1);
-        v = Mth.lerp(ramp(c, when("showcar.smudge") - 8, when("showcar.end")), v, 0.62F);
-        v = Mth.lerp(ramp(c, when("go.turn"), when("go.turn") + 16), v, 0.35F);
-        return Mth.lerp(ramp(c, when("go.go"), when("go.go") + 6), v, 1);
+        float v = s == BossState.P3_RETURN ? 0.7F * (1 - ramp(t, at("quiet.still") - 3, at("quiet.still"))) : 0;
+        v = to(c, "serenade.last", 2, 6, v, 0.85F);
+        v = to(c, "serenade.last", 26, 62, v, 0);
+        v = to(c, "ascend.word", 13, 19, v, 0.85F);
+        v = to(c, "ascend.end", -10, 12, v, 0.34F);
+        v = to(c, "crush.palm", 0, 20, v, 0.12F);
+        v = to(c, "crush.bolt1", 0, 40, v, 0.4F);
+        v = to(c, "crush.end", 4, 10, v, 0.8F);
+        v = to(c, "showcar.burn", 0, 16, v, 0.42F);
+        v = to(c, "showcar.stop", 2, 7, v, 0.8F);
+        v = to(c, "showcar.line", -12, -1, v, 0.24F);
+        v = to(c, "showcar.glow", 2, 8, v, 0.8F);
+        v = to(c, "showcar.smudge", -10, 14, v, 0.3F);
+        v = to(c, "go.turn", -4, 6, v, 0.05F);
+        return to(c, "go.go", 12, 18, v, 0.85F);
     }
 
-    /** How far out of their minds they are, by the look of them (AuraCrowd.wild). */
+    /** From {@code v} to {@code want}, between {@code from} and {@code till} ticks after a beat. */
+    private static float to(float c, String beat, int from, int till, float v, float want) { return Mth.lerp(ramp(c, when(beat) + from, when(beat) + till), v, want); }
+
+    /** How far out of their minds they are, by the look of them (AuraCrowd.wild): how many of them are up at any one time, and never none while he is being cheered. */
     public static float wild(BossState s, float t) {
         if (!on(s)) return 0;
-        float c = clock(s, t), v = ramp(c, when("serenade.last"), when("serenade.last") + 4);
-        v = Mth.lerp(ramp(c, when("ascend.fist"), when("ascend.fist") + 7), v, 0);
-        v = Mth.lerp(ramp(c, when("ascend.word"), when("ascend.word") + 4), v, 1);
-        v = Mth.lerp(ramp(c, when("ascend.end") + 10, when("verdict.end")), v, 0);
-        v = Mth.lerp(ramp(c, when("crush.end"), when("crush.end") + 4), v, 1);
-        v = Mth.lerp(ramp(c, when("showcar.smudge") - 10, when("showcar.end")), v, 0);
-        return Mth.lerp(ramp(c, when("go.go"), when("go.go") + 5), v, 0.9F);
+        float c = clock(s, t), v = to(c, "serenade.last", 0, 4, 0, 1);
+        v = to(c, "ascend.band", -14, 16, v, 0);
+        v = to(c, "ascend.word", 0, 4, v, 1);
+        v = to(c, "ascend.end", 4, 30, v, 0.5F);
+        v = to(c, "crush.palm", 0, 16, v, 0);
+        v = to(c, "crush.bolt1", 0, 30, v, 0.55F);
+        v = to(c, "crush.open", 0, 6, v, 0.9F);
+        v = to(c, "crush.end", 0, 4, v, 1);
+        v = to(c, "showcar.launch", 0, 14, v, 0.6F);
+        v = to(c, "showcar.stop", 0, 4, v, 1);
+        v = to(c, "showcar.smudge", -10, 20, v, 0.6F);
+        v = to(c, "go.turn", -2, 8, v, 0);
+        return to(c, "go.go", 0, 5, v, 1);
+    }
+
+    /** How much of a song it is to them: side to side with it, all of them together (AuraCrowd.sway); their arms up in it once the wings are out. */
+    public static float sway(BossState s, float t) {
+        if (!on(s)) return 0;
+        float c = clock(s, t), v = to(c, "serenade.hit3", 0, 40, 0, 0.5F);
+        v = to(c, "serenade.pick", 0, 12, v, 0);
+        v = to(c, "ascend.band", -12, 18, v, 1);
+        return to(c, "ascend.fist", 0, 5, v, 0);
+    }
+
+    /** Where in the stands they are on their feet with their arms in the air as it goes by (radians, atan2(z, x)): after his car; or none of them (NaN). */
+    public static float crest(BossState s, float t) {
+        if (s != BossState.P3_SHOWCAR || t < at("showcar.launch") || t > at("showcar.stop")) return Float.NaN;
+        Car car = car(s, t);
+        return car == null ? Float.NaN : (float) Math.atan2(car.mid().z, car.mid().x);
     }
 
     // ------------------------------------------------------------------ his car
