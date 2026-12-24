@@ -27,7 +27,7 @@ SRC=(src/main/java/com/groid/papon/finale/Ofrenda.java src/main/java/com/groid/p
      src/main/java/com/groid/papon/finale/client/OfrendaCamera.java src/main/java/com/groid/papon/finale/client/ShowCamera.java
      src/test/java/com/groid/papon/finale/OfrendaSimTest.java src/test/java/com/groid/papon/finale/FinalePoses.java src/test/java/com/groid/papon/finale/FinaleScene.java)
 # the engine's camera and acting sources, when its checkout is beside this one (newer than the jar while they are worked on)
-ENGINE=../GroidCinematics/CinematicEngine/src/main/java/com/groid/cine
+ENGINE=../CinematicEngine/src/main/java/com/groid/cine
 if [ -d "$ENGINE" ]; then SRC+=("$ENGINE/client/Cam.java" "$ENGINE/client/Frame.java" "$ENGINE/perform/Gaze.java" "$ENGINE/perform/Life.java" "$ENGINE/perform/Noise.java" "$ENGINE/perform/Spring.java" "$ENGINE/perform/Motion.java" "$ENGINE/perform/Talk.java" "$ENGINE/perform/Chain.java" "$ENGINE/perform/Envelope.java" "$ENGINE/perform/Ik.java" "$ENGINE/perform/Ease.java" "$ENGINE/perform/ClipDriver.java" "$ENGINE"/sim/*.java "$ENGINE"/sim/geo/*.java); fi
 STAMP="$OUT/.stamp"
 mkdir -p "$OUT"

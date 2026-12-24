@@ -471,7 +471,7 @@ class OfrendaSimTest {
             List<String> stuck = FinalePoses.write(Path.of(System.getProperty("papon.sim.out", "build/finale")), "act1", OfrendaCamera.takes(), 0, END, DT);
             System.out.printf(Locale.ROOT, "posed by GeckoLib in %.1f s%s%n", (System.nanoTime() - p0) / 1e9, stuck.isEmpty() ? "" : ", controllers stopped (restarted): " + stuck);
         }
-        // the engine's critic (CinematicEngine/docs/DIRECTING.md) on the same film: build/finale/critic_report.txt, critic_critic.json
+        // the engine's critic (../CinematicEngine/docs/DIRECTING.md) on the same film: build/finale/critic_report.txt, critic_critic.json
         if ((only.isEmpty() || only.equals("critic")) && !argl.contains("--no-critic")) {
             com.groid.cine.sim.Simulator.Result r = new com.groid.cine.sim.Simulator(new FinaleScene(sim)).step(DT).between(Math.max(0, FROM), Math.min(END, TO)).noFrames()
                     .out(Path.of(System.getProperty("papon.sim.out", "build/finale")), "critic").run();

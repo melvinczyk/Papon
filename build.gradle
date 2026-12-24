@@ -47,7 +47,7 @@ minecraft {
 
 repositories {
     mavenCentral()
-    // the Cinematic Engine (GroidCinematics' CinematicEngine, in the pack): copy its jar into libs/ (gitignored). The finale (finale/) films with it;
+    // the Cinematic Engine (../CinematicEngine, its own repository): `./gradlew install` there puts its jar in libs/ (gitignored). The finale (finale/) films with it;
     // it is an optional dependency at run time (mods.toml), everything that touches it stays behind ModList.isLoaded("cinematicengine")
     flatDir { dirs 'libs' }
     maven {

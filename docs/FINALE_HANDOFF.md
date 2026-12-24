@@ -277,7 +277,7 @@ Franklin; the Demon Lord before Zero's entrance; the late *"Buenas noches"*; Hel
 
 New lines: his `finale_greet1` (retake), `finale_ann_not` (retake), `finale_ann_night`, `finale_ann_mex`, `finale_ann_melvin`; cast `azazel_like` (dry), `paimon_notbad`, `harbinger_laser`, `obliterator_bombs`, and every other cast line built again dry. Bubbles in `lang` as `speech.papon.finale4.<id>`.
 
-**State of the code**: simulator PASS, critic PASS (0 failures, 192 warnings), self-test PASS on commit `535f2c5`; the drafts draw in about 50 s (11 s when nothing changed). Cinematic Engine 1.7.0 waits on GroidCinematics branch `claude/cine-speed`: not merged, no Groid World boss scene has been played on it.
+**State of the code**: simulator PASS, critic PASS (0 failures, 192 warnings), self-test PASS on commit `535f2c5`; the drafts draw in about 50 s (11 s when nothing changed). Cinematic Engine 1.7.0 waited on GroidCinematics branch `claude/cine-speed`: not merged, no Groid World boss scene has been played on it.
 Leave alone: `.sync-conflict-copies/`, `logs/` (untracked, not ours).
 
 ## 0a. The version those notes are about: Act IV, third version (2026-12-22)
@@ -348,9 +348,8 @@ approved, never run in game.** Their notes on it are §0, which wins wherever th
 - `finale_sim.sh` runs five parts side by side: `check`, `frames` (the timeline for the animatic, even when a rule breaks), `poses`, `critic`, `self`.
 - Left in the finale's own Java (not done, to keep its files free): remember `OfrendaBlocking.ghost(t)` for the last few hundred times asked (`Acting.later` asks it hundreds of times a frame through its springs, in game too),
   binary search in `OfrendaBlocking.Keys.idx`, keep `Line.ticks()`/`Said.ticks()` instead of a map lookup each call.
-- **In game: Cinematic Engine 1.7.0** (GroidCinematics branch `claude/cine-speed`, not merged or released): Act I ran on it for 80 s, no error, on time. To take it up: its jar into `libs/`,
-  `cinematicengine_version=1.7.0`. It keeps picture and sound together after a hang, moves zooms and rolls every frame, and logs each slow frame with its take (`[cine] slow: ...`).
-  Worth adding in `OfrendaScript` then: `.preload(p -> p.sounds(...))` with the lines and effects (the first playing of a sound is otherwise 16 to 410 ms late), and
+- **In game: Cinematic Engine 1.9** (`../CinematicEngine`, its own repository; picture and sound together after a hang, zooms and rolls every frame, slow frames logged: `[cine] slow: ...`).
+  `OfrendaScript` has its lines and effects decoded as the scene starts (`ready`), and gives the held ambience to whoever joins part way (`state`). Still worth adding there:
   `CineFx.seen(at, 3)` before drawing the mourners, the crowd and the props behind the camera (actors are 23% of the frame in Act I, props 7%; keep the takes' first ticks in mind: a GeckoLib clip starts when it is first drawn).
 
 - `finale_quick.sh <takes | from to | act1..act4 | all>`: the one command. `STILLS=N` for stills, `DRAW=1` to only draw. It simulates the whole film by itself when the change moved other takes, and stops if Java did not compile.

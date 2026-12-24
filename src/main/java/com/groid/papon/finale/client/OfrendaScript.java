@@ -202,6 +202,20 @@ public final class OfrendaScript {
 
     // ------------------------------------------------------------------ the board
 
+    private static void ready(com.groid.cine.client.CinePreload p) {
+        for (Line l : LINES) p.sound(PaponMod.id("voice.boss2." + l.id()).toString());
+        for (Said l : SAID) p.sound(PaponMod.id(l.sound()).toString());
+        for (Cue q : CUES) p.sound(q.sound());
+        for (Bed b : BEDS) p.sound(b.sound());
+        p.sounds("papon:caravan.start", "papon:caravan.drive", "papon:finale.night");
+    }
+
+    /** Whether anything of a held sound is still to come at {@code now}: one that is over would be held silent to the end. */
+    private static boolean heardFrom(Bed b, int now) {
+        for (int t = now; t <= END; t += 5) if (b.volume().at(t) > 0.01F) return true;
+        return false;
+    }
+
     private static Storyboard build() {
         uncast();
         Storyboard sb = OfrendaCamera.board();
@@ -210,11 +224,16 @@ public final class OfrendaScript {
         for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) if (!l.over()) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> heard(q.sound(), SoundSource.HOSTILE, source(q.who(), t), t, q.volume() * duck(t), q.pitch()));
-        // the held sounds: the radio, the road, the gale, the venue's crowd
-        for (Bed b : BEDS) sb.at(b.from(), (c, t) -> CineSound.ramp(b.sound(), b.at() == null ? null : source(b.at(), t), b.volume()::at, b.pitch()::at));
+        // the held sounds: the radio, the road, the gale, the venue's crowd. Whoever joins part way (or is moved on) hears them too, but for the music:
+        // it would begin from its first bar, out of step with the band and the lips
+        for (Bed b : BEDS) {
+            Storyboard.Cue on = (c, t) -> { if (heardFrom(b, c.t())) CineSound.ramp(b.sound(), b.at() == null ? null : source(b.at(), t), b.volume()::at, b.pitch()::at); };
+            if (b.sound().startsWith("papon:music.")) sb.at(b.from(), on);
+            else sb.state(b.from(), on);
+        }
         return sb
                 // ---- sound
-                .at(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
+                .state(CRICKETS, (c, t) -> CineSound.ramp("papon:finale.night", null,
                         time -> Cam.ramp(time, CRICKETS, CRICKETS + 60) * 0.6F * (1F - Cam.ramp(time, ROOM - 12, ROOM)) * night(time) * bed(time),
                         time -> 1F))
                 .at(POP, (c, t) -> CineFx.shake(FinaleSet.PHOTO, 16F, 0.4F, 14))
@@ -226,6 +245,8 @@ public final class OfrendaScript {
                         time -> 0.8F + 0.5F * (float) (OfrendaBlocking.van(time).speed() / OfrendaBlocking.CRUISE)))
                 // ---- smoke, souls and sparks (real particles, on top of OfrendaFx's light and paper)
                 .during(0, END, (c, t) -> particles(t))
+                // every line and sound decoded before its cue: the first playing of one was 16 to 410 ms late, and his lips with it
+                .preload(OfrendaScript::ready)
                 // ---- the black, the card, the set
                 .hud(OfrendaScript::hud)
                 .render(OfrendaScript::render)
