@@ -440,6 +440,7 @@ def mix(scene, out):
         carry(np.tile(np.asarray(y), (n // len(y) + 1, 1)), t0, env)
 
     # a limiter in place of the sound card's clipping
+    buf *= 0.6
     peak = np.abs(buf).max(1)
     hop = SR // 200
     p = np.array([peak[i:i + hop].max() for i in range(0, n, hop)])
