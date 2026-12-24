@@ -115,7 +115,7 @@ public final class BossFace {
 
     static {
         // the truck (tools/fight_board.py LOOKS, approved as they are)
-        MOODS.put("hum", new Look(0.35F, 0.35F, 0.9F, 0.9F, 0.8F, 0.8F, -6, 1, 1, 0, 0));
+        MOODS.put("smile", new Look(0.35F, 0.35F, 0.9F, 0.9F, 0.8F, 0.8F, -6, 1, 1, 0, 0));
         MOODS.put("halfdrop", new Look(0.1F, 0.1F, -0.5F, 0.9F, 0.2F, 0.8F, 0, 1, 1, 0, 0).eyes(1.1F, 0, 0));
         MOODS.put("blank", new Look(0.15F, 0.15F, -0.4F, -0.4F, -0.2F, -0.2F, 4, 1, 1, 0, 0).eyes(0.9F, 0, 0));
         MOODS.put("sweet", new Look(0.45F, 0.45F, 1.3F, 1.3F, 1.3F, 1.3F, -12, 1, 1, 0, 0).eyes(0.9F, 0, 0));
@@ -357,8 +357,8 @@ public final class BossFace {
     private static String truckLook(PaponBossEntity boss) {
         if (boss.getBossState() != BossState.TRUCK) return null;
         int t = boss.ticksInState();
-        String look = "hum";
-        for (String[] at : new String[][]{{"stop", "halfdrop"}, {"blank", "blank"}, {"lean", "sweet"}, {"line", "blank"}, {"eyes", "glare"}, {"fraud", "furious"},
+        String look = "smile";
+        for (String[] at : new String[][]{{"half", "halfdrop"}, {"blank", "blank"}, {"lean", "sweet"}, {"line", "blank"}, {"eyes", "glare"}, {"fraud", "furious"},
                 {"counter", "proud"}, {"frozen", "frozen"}, {"down", "well"}, {"up", "manager"}}) {
             if (t >= VoiceLines.beat("truck." + at[0], Integer.MAX_VALUE)) look = at[1];
         }
@@ -368,8 +368,11 @@ public final class BossFace {
     /** Where he looks: down at the coupon, at the little one, at you; caught in his pose only the eyes move, for the way out. */
     private static float[] truckEyes(PaponBossEntity boss, float tx, float ty) {
         int t = boss.ticksInState(), frozen = VoiceLines.beat("truck.frozen", 600), down = VoiceLines.beat("truck.down", 640);
-        if (t < VoiceLines.beat("truck.stop", 130) + 8) return new float[]{0, -0.6F};
-        if (t < VoiceLines.beat("truck.lean", 200)) return new float[]{0, t < VoiceLines.beat("truck.blank", 165) + 12 ? -0.6F : 0};
+        int give = VoiceLines.beat("truck.give", 68), take = VoiceLines.beat("truck.take", 104), look = VoiceLines.beat("truck.look", 130), blank = VoiceLines.beat("truck.blank", 190);
+        if (t < give + 6) return new float[]{0, -0.6F};                                     // the little one, digging
+        if (t < take) return new float[]{0.2F, 0.4F - (t - give - 6F) / (take - give - 6F)};   // the coupon, up and over to him
+        if (t >= look && t < blank) return new float[]{-0.9F + 1.8F * ((t - look) % 13) / 12F, -0.6F};   // reads it, line by line
+        if (t < VoiceLines.beat("truck.lean", 200)) return new float[]{0, t < blank + 10 ? -0.6F : 0};
         if (t < VoiceLines.beat("truck.line", 340)) return new float[]{0, -0.6F};
         if (t < frozen) return new float[]{tx, ty * 0.6F};
         if (t < down) {

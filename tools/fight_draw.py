@@ -817,7 +817,8 @@ def main():
             for i in range(len(fs)):
                 v.write(shots[n, i][..., ::-1])
             v.release()
-            print(p)
+            import fight_sound
+            print(fight_sound.onto(p, n, fs[0]['time'], fs[-1]['time']))
         elif big or '@' in a:
             for i, fr in enumerate(fs):
                 p = os.path.join(OUT, '%s_%s_%s_%d.png' % (n, fr['key'], fr['take'], fr['tick']))

@@ -1327,6 +1327,14 @@ def trim(y, sr, floor_db=-55, lead=0.05, tail=0.25):
     return out
 
 
+def head(y, sr, floor_db=-24, lead=0.06):
+    """Everything before the first word off (breath, hiss), its end left alone."""
+    cut = len(y) - len(trim(y, sr, floor_db, lead, 9.0))
+    out = y[cut:].copy()
+    out[:int(0.01 * sr)] *= np.linspace(0, 1, int(0.01 * sr))
+    return out
+
+
 def loudness(y, sr, target=-9.5):
     if not have_ffmpeg():
         return loudness_py(y, sr)
@@ -1491,20 +1499,26 @@ def beats(lengths):
     BL = lambda k: int(math.ceil(band.get(k, 1.2) * 20 * 1.1))
     b = {}
     # the truck (BossState.TRUCK), one clock from the coupon to the leap; shots 1 to 15 of tools/fight_board.py
-    b['truck.over'] = 46                                                     # 2, over the little one
-    b['truck.look'] = b['truck.over'] + 12
-    b['truck.stop'] = b['truck.look'] + L('truck_look') + 34                 # 3, he hums on, and it breaks off (gen_truck_hum.py); half the smile drops
-    b['truck.half'] = b['truck.stop'] + 14
-    b['truck.blank'] = b['truck.half'] + 22                                  # 4, the other half
-    b['truck.lean'] = b['truck.blank'] + 36                                  # 5, down to him, too sweet
-    b['truck.where'] = b['truck.lean'] + 18
-    b['truck.turn'] = b['truck.where'] + L('truck_where') + 10               # 6, the little one turns, points
-    b['truck.point'] = b['truck.turn'] + 26
-    b['truck.line'] = b['truck.point'] + 28                                  # 7, down the line at you
-    b['truck.eyes'] = b['truck.line'] + 48                                   # 8, his eyes, too long
-    b['truck.fraud'] = b['truck.eyes'] + 44                                  # 9
+    b['truck.dig'] = 26                                                      # 1, the little one feels about in his pack
+    b['truck.out'] = b['truck.dig'] + 22                                     # out it pops
+    b['truck.offer'] = b['truck.out'] - 8                                    # from the counter: his face as he finds it
+    b['truck.give'] = b['truck.out'] + 28                                    # both arms up: he sends it over, floating
+    b['truck.pass'] = b['truck.give'] + 7                                    # 2, the two of them, the coupon between
+    b['truck.take'] = b['truck.give'] + 38                                   # it stops in front of his face, upside down; a flick
+    b['truck.over'] = b['truck.take'] + 18                                   # 3, over the little one
+    b['truck.look'] = b['truck.over'] + 8
+    b['truck.stop'] = b['truck.look'] + L('truck_look') + 12                 # 4, he reads; the griddle goes quiet; half the smile drops
+    b['truck.half'] = b['truck.stop'] + 22
+    b['truck.blank'] = b['truck.half'] + 18                                  # the other half
+    b['truck.lean'] = b['truck.blank'] + 26                                  # 5, down to him, too sweet
+    b['truck.where'] = b['truck.lean'] + 14
+    b['truck.turn'] = b['truck.where'] + L('truck_where') + 8                # 6, the little one turns, points
+    b['truck.point'] = b['truck.turn'] + 18
+    b['truck.line'] = b['truck.point'] + 26                                  # 7, down the line at you
+    b['truck.eyes'] = b['truck.line'] + 42                                   # 8, his eyes, too long
+    b['truck.fraud'] = b['truck.eyes'] + 34                                  # 9, on the word
     b['truck.rip'] = b['truck.fraud'] + max(L('truck_fraud'), 24) + 4        # 10
-    b['truck.counter'] = b['truck.rip'] + 26                                 # 11, up on the counter
+    b['truck.counter'] = b['truck.rip'] + 30                                 # 11, up on the counter
     b['truck.who'] = b['truck.counter'] + 12
     b['truck.tilt'] = b['truck.who'] + L('truck_who') + 14                   # 12
     b['truck.chef'] = b['truck.tilt'] + 18
@@ -1844,7 +1858,8 @@ def build(meta, only=None):
             import voice_act
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
-        y = loudness(trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
+        y = loudness(head(trim(y, sr), sr) if line.startswith('truck_') else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:

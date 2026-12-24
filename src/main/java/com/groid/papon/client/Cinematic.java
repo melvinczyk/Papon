@@ -323,8 +323,8 @@ public final class Cinematic {
     @Nullable private static Vec3 cook, cookOut;
     /** The storyboard panel on screen (tools/fight_board.py truck), 0 outside the scene at the truck. */
     private static int truckShot;
-    private static final String[] TRUCK_CUTS = {"over", "stop", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up"};
-    private static final int[] TRUCK_PANELS = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+    private static final String[] TRUCK_CUTS = {"offer", "pass", "over", "stop", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up"};
+    private static final int[] TRUCK_PANELS = {1, 18, 17, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 
     /** Block coordinates of the truck's set: {@code z} out from the window along the line, {@code x} to its left looking out, {@code y} up. */
     private static Vec3 set(double x, double y, double z) {
@@ -347,25 +347,30 @@ public final class Cinematic {
         boolean cut = truckShot != was;
         return switch (truckShot) {
             case 1 -> push(set(6.5, 2.6, 8.5), set(0, 2.2, -1), 48, 0, 0.10 * k, cut);
-            case 2 -> push(set(1.1, 2.1, 2.6), set(0, 2.6, -2), 46, 0, 0.05 * k, cut);
-            // 3 and 4, one long push: half the smile goes, then the other half
-            case 3 -> push(set(0.35, 2.75, 1.5), set(0, 2.55, -1.4), 40, 0, 0.16 * k, cut);
-            case 5 -> push(set(1.3, 1.9, 1.5), set(0, 2.15, -1.6), 48, 0, 0.06 * k, cut);
-            case 6 -> push(set(-4.3, 1.7, 2.6), set(0.1, 1.45, 0.9), 44, 0, 0.05 * k, cut);
+            // side on, at his height: he finds it, holds it up, sends it over
+            case 18 -> push(set(2.5, 1.5, -0.3), set(0, 1.08, 0.42), 50, 0, 0.07 * smooth(k), cut);
+            // the coupon, up over the counter between the two of them
+            case 17 -> push(set(3.9, 1.9, 1.5), set(0.1, 1.95, -0.7), 46, 0, 0.08 * smooth(k), cut);
+            // over the little one's hat: he reads it where it hangs
+            case 2 -> push(set(1.8, 2.3, 3.7), set(0.75, 2.25, -1.5), 46, 0, 0.06 * k, cut);
+            // 3 and 4, all but straight on, one long push: half the smile goes, then the other half
+            case 3 -> push(set(-0.95, 2.6, 2.1), set(-0.4, 2.45, -1.5), 40, 0, 0.14 * smooth(k), cut);
+            case 5 -> push(set(3.0, 1.5, 3.3), set(0.2, 1.75, -0.2), 48, 0, 0.06 * k, cut);
+            case 6 -> push(set(5.0, 1.5, 2.9), set(0.3, 1.05, 1.2), 44, 0, 0.05 * k, cut);
             case 7 -> push(set(1.75, 3.0, -4.0), set(0.35, 1.5, 2.0), 50, 0, 0.04 * k, cut);
             case 8 -> push(set(0, 2.75, 0.1), set(0, 2.72, -1.4), 32, 0, 0.05 * k, cut);
             case 9 -> {
-                // the crash zoom: three ticks from the lane into his mouth
+                // the crash zoom, on the word: three ticks from the lane into his mouth
                 double z = Math.min(1, (t - from) / 3.0);
-                yield push(set(0.15, 2.3, 3.4).lerp(set(0.15, 2.3, 0.55), z), set(0, 2.6, -1.4), 58, 6, 0, cut);
+                yield push(set(0.15, 2.3, 3.4).lerp(set(0.15, 2.3, 0.7), z), set(0, 2.42, -1.4), 58, 6, 0, cut);
             }
-            case 10 -> push(set(-0.9, 2.3, 2.4), set(0.1, 3.2, -1.6), 56, -4, 0, cut);
-            case 11 -> push(set(0.5, 0.9, 3.6), set(0, 2.6, -0.7), 56, 0, 0.05 * k, cut);
-            case 12 -> push(set(0.35, 2.2, -0.1), set(0.15, 1.0, 2.6), 46, 0, 0.05 * k, cut);
+            case 10 -> push(set(-1.9, 1.7, 3.1), set(0.35, 2.45, -1.5), 56, -4, 0.04 * k, cut);
+            case 11 -> push(set(0.6, 0.9, 3.9), set(-0.5, 2.6, -0.7), 56, 0, 0.05 * k, cut);
+            case 12 -> push(set(0.35, 2.0, -0.4), set(0.1, 0.8, 2.6), 50, 0, 0.05 * k, cut);
             // 11 again, from where it stopped, and nothing moves but his eyes
-            case 13 -> push(set(0.5, 0.9, 3.6), set(0, 2.6, -0.7), 56, 0, 0.05, cut);
-            case 14 -> push(set(0.4, 2.6, 3.0), set(0, 3.0, -0.7), 47, 0, 0.04 * k, cut);
-            default -> push(set(0.5, 1.9, 3.4), set(0, 2.85, -0.7), 54, 0, 0.04 * k, cut);
+            case 13 -> push(set(0.6, 0.9, 3.9), set(-0.5, 2.6, -0.7), 56, 0, 0.05, cut);
+            case 14 -> push(set(-1.6, 2.8, 2.9), set(-0.4, 2.95, -0.4), 44, 0, 0.06 * k, cut);
+            default -> push(set(1.6, 1.7, 4.8), set(0.55, 2.95, -0.5), 54, 0, 0.05 * k, cut);
         };
     }
 
@@ -378,7 +383,7 @@ public final class Cinematic {
     /** Who is in the picture at the truck: him (not from over his own shoulder), the little one and you where the storyboard has you. */
     private static boolean inTruckShot(Entity e) {
         if (e instanceof PaponBossEntity) return truckShot != 12;
-        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16;
+        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot == 17 || truckShot == 18 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16;
         // everyone watching sees themselves on the one mark in line, and nobody else (yourMark)
         if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && (truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16);
         return e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
@@ -472,7 +477,7 @@ public final class Cinematic {
                 }
                 truckShot = 16;
                 Vec3 at = set(0, 3.2, 1.0);
-                yield new Shot(set(3.4, 0.5, 8.8), at.lerp(body, smooth(Mth.clamp((t - 9) / 11.0, 0, 1))), 62, -7, first, true);
+                yield new Shot(set(3.4, 0.5, 8.8), at.lerp(body.add(0, -0.45, 0), smooth(Mth.clamp((t - 7) / 11.0, 0, 1))), 62, -7, first, true);
             }
             case CHUG -> {
                 double orbit = Math.toRadians(55 + t * 0.25);     // from his side, clear of the line

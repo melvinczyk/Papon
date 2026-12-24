@@ -159,7 +159,7 @@ SIT_LEG_L = [-88, -30, 0]
 COOK_ARM_L = [-82, 38, 0]     # spatula hovering over the grill
 COOK_ARM_R = [-28, -8, 6]     # shaker held at rest
 HAPPY_BROW = [0, 0.4, 0]
-TRUCK_POINT = -102            # how far round he turns to point back down the line with his left arm
+TRUCK_POINT = 102             # how far round he turns to point back down the line with his right arm
 
 
 def walk():
@@ -507,41 +507,62 @@ def nervous():
 
 
 def truck():
-    """The scene at the window (boss/BossState.TRUCK), as long as the boss's lines: gen_boss_voice.beats. He waits, pleased with himself; the big one
-    leans down to him; he turns, shaking, and points at whoever gave him the coupon (side on, as they all do with those arms); by the time the cook is
-    on his counter he has backed off, and tilts his head at him: "...¿el chef?\""""
+    """The scene at the window (boss/BossState.TRUCK), as long as the boss's lines: gen_boss_voice.beats. Up on his toes; digs in his pack; the coupon pops
+    out and he pushes it up over the counter (it floats: the boss's own bone, gen_boss_anims.b_truck), very pleased; the big one leans down to him; he
+    turns, shaking, and points at whoever gave it to him (side on, as they all do with those arms); backs off from the scream; tilts his head: "...¿el chef?\""""
     with open(os.path.join(os.path.dirname(OUT), '..', '..', 'voice', 'boss2.json'), encoding='utf-8') as f:
         beats = json.load(f)['beats']
 
     def T(k, more=0.0):
-        return round(beats['truck.' + k] / 20 + more, 2)
-    lean, turn, line, fraud, tilt, chef, end = (T(k) for k in ('lean', 'turn', 'line', 'fraud', 'tilt', 'chef', 'end'))
+        return round(beats['truck.' + k] / 20 + more, 3)
+    dig, out, give, take, stop, lean, turn, line, fraud, tilt, chef, end = (T(k) for k in ('dig', 'out', 'give', 'take', 'stop', 'lean', 'turn', 'line', 'fraud', 'tilt', 'chef', 'end'))
     a = Anim('truck', end, 'hold')
-    away, back = [0, TRUCK_POINT, 0], [0, 0, 24]
-    a.rot('root', [(0, [0, 0, 0]), (turn + .25, [0, 0, 0]), (turn + .7, away, 'easeInOutSine'), (fraud, away), (fraud + .3, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (lean + .7, [0, 0, 0]), (lean + 1.0, [0, 0, 1.5], 'easeInOutSine'), (turn, [0, 0, 1.5]), (turn + .12, [0, 1.4, 1.5], 'easeOutQuad'),
-                   (turn + .25, [0, 0, 1.5], 'easeInQuad'), (fraud, [0, 0, 1.5]), (fraud + .8, back), (end, back)], 'lin')
-    # up on his toes for a better look, twice, while the big one hums; then very still
-    torso = [(0, [-7, 0, 0]), (.8, [-7, 0, 2.5]), (1.6, [-7, 0, -2.5]), (2.4, [-7, 0, 2]), (T('stop'), [-7, 0, 0]), (lean + .3, [-7, 0, 0]), (lean + 1.0, [-15, 0, 0]),
-             (turn, [-15, 0, 0]), (turn + .7, [-3, 0, 2])]
-    t, i = turn + .7, 0
-    while t < line + 2.2:                                       # shaking
+    away, back = [0, TRUCK_POINT, 0], [0, 0, 22]
+    a.rot('root', [(0, [0, 0, 0]), (dig, [0, 0, 0]), (dig + .3, [0, -20, 0], 'easeInOutSine'), (out - .2, [0, -22, 0]), (out, [0, 0, 0], 'easeOutQuad'), (turn + .1, [0, 0, 0]), (turn + .6, away, 'easeInOutSine'),
+                   (fraud + .1, away), (fraud + .4, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    hops = []
+    for t, h in ((.25, 1.8), (.75, 2.4), (out + .02, 1.6), (give + .1, 3.0), (take + .1, 1.4), (take + .42, 1.2)):
+        hops += [(t - .1, [0, 0, 0]), (t + .08, [0, h, 0], 'easeOutQuad'), (t + .24, [0, 0, 0], 'easeInQuad')]
+    a.pos('root', [(0, [0, 0, 0])] + hops + [(lean + .3, [0, 0, 0]), (lean + .7, [0, 0, 1.5], 'easeInOutSine'), (turn, [0, 0, 1.5]), (turn + .12, [0, 1.6, 1.5], 'easeOutQuad'), (turn + .26, [0, 0, 1.5], 'easeInQuad'),
+                   (fraud, [0, 0, 1.5]), (fraud + .14, [0, 3.4, 8], 'easeOutQuad'), (fraud + .3, [0, 0, 14], 'easeInQuad'), (fraud + .45, [0, 1.2, 18], 'easeOutQuad'), (fraud + .6, back, 'easeInQuad'), (end, back)], 'lin')
+    torso = [(0, [-7, 0, 0]), (.7, [-9, 0, 2.5], 'easeInOutSine'), (dig, [-5, 0, 0], 'easeInOutSine'), (dig + .3, [10, 0, -6], 'easeInOutSine'), (dig + .5, [11, 0, 3], 'easeInOutSine'), (dig + .7, [10, 0, -5], 'easeInOutSine'),
+             (out, [8, 0, 0]), (out + .2, [-10, 0, 0], 'easeOutBack'), (give - .1, [-8, 0, 0]), (give + .15, [7, 0, 0], 'easeInOutSine'), (give + .4, [-14, 0, 0], 'easeOutBack'), (take, [-13, 0, 2]), (take + .8, [-11, 0, -3], 'easeInOutSine'),
+             (stop, [-10, 0, 3], 'easeInOutSine'), (stop + .7, [-10, 0, 0], 'easeInOutSine'), (lean + .3, [-10, 0, 0]), (lean + .8, [-17, 0, 0], 'easeInOutSine'), (turn, [-16, 0, 0]), (turn + .6, [-3, 0, -2], 'easeInOutSine')]
+    t, i = turn + .6, 0
+    while t < line + 1.9:                                       # shaking
         t, i = round(t + .08, 2), i + 1
-        torso.append((t, [-3, 0, 3.6 if i % 2 else .8]))
-    a.rot('torso', torso + [(fraud, [0, 0, 0]), (tilt + .25, [-8, 0, 0]), (tilt + .65, [-10, 0, 13]), (end, [-10, 0, 13])], 'lin')
-    a.pos('torso', [(0, [0, 0, 0]), (tilt + .25, [0, 0, 0]), (tilt + .65, [0, -2, 0]), (end, [0, -2, 0])], 'lin')
-    a.rot('arm_l', [(0, [0, 0, -6]), (lean + .3, [0, 0, -6]), (lean + 1.0, [-14, 0, -12]), (turn + .55, [-14, 0, -12]), (turn + .95, [0, 0, -92], 'easeOutBack'),
-                    (fraud, [0, 0, -92]), (fraud + .3, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
-    a.rot('arm_r', [(0, [0, 0, 6]), (lean + .3, [0, 0, 6]), (lean + 1.0, [-14, 0, 12]), (turn + .9, [0, 0, 6]), (end, [0, 0, 4])], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [0, 0, 0])], 'lin')
+        torso.append((t, [-3, 0, -3.4 if i % 2 else -.8]))
+    a.rot('torso', torso + [(fraud, [-3, 0, -2]), (fraud + .15, [-20, 0, 0], 'easeOutQuad'), (fraud + .7, [-4, 0, 0], 'easeInOutSine'), (tilt + .15, [-7, 0, 0], 'easeInOutSine'), (tilt + .5, [-10, 0, 13], 'easeOutBack'), (end, [-10, 0, 12])], 'lin')
+    a.pos('torso', [(0, [0, 0, 0]), (tilt + .15, [0, 0, 0]), (tilt + .5, [0, -2, 0], 'easeInOutSine'), (end, [0, -2, 0])], 'lin')
+    pack = [62, 0, 22]
+    a.rot('arm_r', [(0, [0, 0, 8]), (.25, [-10, 0, 26], 'easeOutQuad'), (.6, [0, 0, 8], 'easeInOutSine'), (.8, [-10, 0, 28], 'easeOutQuad'), (dig, [0, 0, 8], 'easeInOutSine'), (dig + .3, pack, 'easeInOutSine'), (dig + .5, [70, 0, 30]),
+                    (dig + .7, pack), (out - .12, [70, 0, 26]), (out + .12, [-92, 0, 6], 'easeOutBack'), (give, [-88, 0, 6]), (give + .15, [-60, 0, 8], 'easeInOutSine'), (give + .34, [-142, 0, 6], 'easeOutBack'),
+                    (take, [-134, 0, 6]), (take + .5, [-20, 0, 12], 'easeInOutSine'), (lean + .3, [0, 0, 8]), (lean + .8, [-14, 0, 14], 'easeInOutSine'), (turn + .45, [-14, 0, 14]), (turn + .8, [0, 0, 92], 'easeOutBack'),
+                    (fraud, [0, 0, 92]), (fraud + .14, [-30, 0, 120], 'easeOutQuad'), (fraud + .8, [0, 0, 6], 'easeInOutSine'), (end, [0, 0, 4])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -8]), (.28, [-10, 0, -24], 'easeOutQuad'), (.62, [0, 0, -8], 'easeInOutSine'), (.83, [-10, 0, -26], 'easeOutQuad'), (dig, [0, 0, -8], 'easeInOutSine'), (out - .1, [-10, 0, -14]), (out + .16, [-92, 0, -6], 'easeOutBack'),
+                    (give, [-88, 0, -6]), (give + .17, [-60, 0, -8], 'easeInOutSine'), (give + .36, [-142, 0, -6], 'easeOutBack'), (take, [-134, 0, -6]), (take + .6, [-16, 0, -12], 'easeInOutSine'), (lean + .3, [0, 0, -8]),
+                    (lean + .85, [-14, 0, -14], 'easeInOutSine'), (turn + .9, [0, 0, -6], 'easeInOutSine'), (fraud, [0, 0, -6]), (fraud + .16, [-30, 0, -110], 'easeOutQuad'), (fraud + .85, [0, 0, -6], 'easeInOutSine'), (end, [0, 0, -4])], 'lin')
+    for arm in ('arm_r', 'arm_l'):                              # (stubs: they reach out in front of him, or his own belly hides them)
+        a.pos(arm, [(0, [0, 0, 0]), (out - .1, [0, 0, 0]), (out + .12, [0, 0, -5], 'easeOutBack'), (give, [0, 0, -5]), (give + .15, [0, -2, -3], 'easeInOutSine'), (give + .34, [0, 5, -6], 'easeOutBack'),
+                    (take, [0, 4, -5]), (take + .5, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+        a.scale(arm, [(0, [1, 1, 1]), (out - .1, [1, 1, 1]), (out + .12, [1, 1.35, 1], 'easeOutBack'), (give, [1, 1.3, 1]), (give + .15, [1, 1.1, 1]), (give + .34, [1, 1.5, 1], 'easeOutBack'), (take, [1, 1.4, 1]),
+                      (take + .5, [1, 1, 1], 'easeInOutSine'), (end, [1, 1, 1])], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):                # his knees
+        keys, t, i = [(0, [0, 0, 0]), (turn + .7, [0, 0, 0])], turn + .7, 0
+        while t < fraud - .1:
+            t, i = round(t + .08, 2), i + 1
+            keys.append((t, [0, 0, (3 if i % 2 else -1) * s]))
+        a.rot(leg, keys + [(fraud, [0, 0, 0]), (fraud + .14, [24 * s, 0, 0]), (fraud + .3, [-20 * s, 0, 0]), (fraud + .45, [18 * s, 0, 0]), (fraud + .6, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
     for brow, s in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, 1.1, 0]), (T('stop'), [0, 1.1, 0]), (lean + .3, [0, .4, 0]), (lean + 1.0, [0, 1.6, 0]), (tilt, [0, 1.2, 0]), (tilt + .6, [0, 2.0, 0], 'easeOutBack'),
-                     (end, [0, 2.0, 0])], 'lin')
-        a.rot(brow, [(0, [0, 0, 0]), (lean + .3, [0, 0, 0]), (lean + 1.0, [0, 0, -14 * s]), (tilt, [0, 0, -14 * s]), (tilt + .6, [0, 0, -5 * s]), (end, [0, 0, -5 * s])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (.8, [1.01, 1.025, 1.01]), (1.6, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
-    a.rot('hat', [(0, [0, 0, 0]), (turn, [0, 0, 0]), (turn + .15, [0, 0, 7]), (turn + .4, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
-    a.sound(turn + .05, 'gasp').sound(turn + .3, 'jump')
+        a.pos(brow, [(0, [0, 1.1, 0]), (dig, [0, 1.1, 0]), (dig + .2, [0, .2, 0]), (out, [0, .2, 0]), (out + .15, [0, 2.0, 0], 'easeOutBack'), (take + 1, [0, 1.3, 0]), (lean + .3, [0, .4, 0]), (lean + .8, [0, 1.6, 0]), (fraud, [0, 1.6, 0]),
+                     (fraud + .1, [0, 2.4, 0], 'easeOutQuad'), (tilt, [0, 1.2, 0]), (tilt + .5, [0, 2.0, 0], 'easeOutBack'), (end, [0, 2.0, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (lean + .3, [0, 0, 0]), (lean + .8, [0, 0, -14 * s]), (tilt, [0, 0, -14 * s]), (tilt + .5, [0, 0, -5 * s]), (end, [0, 0, -5 * s])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (out - .1, [1.06, .93, 1.06], 'easeInOutSine'), (out + .1, [.95, 1.07, .95], 'easeOutQuad'), (out + .3, [1, 1, 1]), (give + .15, [1.07, .92, 1.07], 'easeInOutSine'), (give + .34, [.93, 1.09, .93], 'easeOutQuad'),
+                     (give + .6, [1, 1, 1]), (fraud, [1, 1, 1]), (fraud + .1, [.9, 1.13, .9], 'easeOutQuad'), (fraud + .35, [1.06, .94, 1.06]), (fraud + .6, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
+    hat = [0, 0, 0]
+    a.rot('hat', [(0, hat), (turn, hat), (turn + .15, [0, 0, 7]), (turn + .4, [0, 0, -4]), (fraud, [0, 0, -4]), (fraud + .1, [0, 0, 14]), (fraud + .5, [0, 0, -3], 'easeInOutSine'), (end, [0, 0, -3])], 'lin')
+    a.pos('hat', [(0, hat), (fraud, hat), (fraud + .16, [0, 6, 0], 'easeOutQuad'), (fraud + .42, hat, 'easeInQuad'), (end, hat)], 'lin')
+    a.acted = [('truck_chef', chef)]
     return a
 
 
@@ -1000,6 +1021,10 @@ def build():
     for fn in ANIMS:
         a = fn()
         data['animations'][PREFIX + a.name] = a.compile()
+        if hasattr(a, 'acted'):
+            from gen_boss_anims import performed
+            performed(data['animations'][PREFIX + a.name], (1e9, 1e9), a.acted, {'parent': {'arm_r': 'torso', 'arm_l': 'torso', 'hat': 'torso'}, 'role': {'arm_r': 'arm', 'arm_l': 'arm', 'hat': 'hang'},
+                                                                                    'lead': ['torso', 'arm_r', 'arm_l'], 'arms': ('arm_r', 'arm_l')}, 1.7)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:
         json.dump(data, f, separators=(',', ':'))

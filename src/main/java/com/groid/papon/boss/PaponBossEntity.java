@@ -1469,10 +1469,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             setYRot(portalYaw);
             yBodyRot = yHeadRot = portalYaw;
         }
-        if (t == 1) {
-            level.playSound(null, getX(), getEyeY(), getZ(), com.groid.papon.registry.ModSounds.TRUCK_HUM.get(), SoundSource.VOICE, 1.5F, 1.0F);
-            if (truck != null) placeLine(level);
-        }
+        if (t == 1 && truck != null) placeLine(level);
+        truckSounds(level, t);
         var w = little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity e ? e : null;
         for (String line : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + line, -1)) say("truck_" + line, 40);
         if (t == beat("truck.chef", -1) && w != null) Speech.say(w, ChatFormatting.YELLOW, VOICE2 + "truck_chef", true, false, 40);
@@ -1483,7 +1481,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == beat("truck.counter", 360)) PaponNetwork.shake(level, position(), 12, 0.3F, 10);
         if (t < beat("truck.end", BossState.TRUCK.duration)) return;
         if (truck != null) {
+            // up on the counter, where the clip has already carried him
             leapFrom = atTruck(truck, 0, 1.5, -0.7);
+            setPos(leapFrom.x, leapFrom.y, leapFrom.z);
             if (w != null) {
                 Vec3 aside = atTruck(truck, -1.6, 0, 1.3);
                 w.moveTo(aside.x, aside.y, aside.z);
@@ -1491,6 +1491,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
         }
         setBossState(BossState.LEAP_OUT);
+    }
+
+    /** The scene's sounds on their ticks (TruckCues); its last two are over the leap. On the ambient channel: SoundMix halves a fight's. */
+    private void truckSounds(ServerLevel level, int t) {
+        if (truck == null) return;
+        for (TruckCues.Cue c : TruckCues.CUES) if (c.at() == t) {
+            Vec3 at = atTruck(truck, c.x(), c.y(), c.z());
+            var sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation(c.sound()));
+            if (sound != null) level.playSound(null, at.x, at.y, at.z, sound, SoundSource.AMBIENT, c.volume(), c.pitch());
+        }
     }
 
     /** Everyone where the scene has them: the little one up at the window, whoever stood in line behind him in it, a step to his left. */
@@ -1518,6 +1528,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private void tickLeap(ServerLevel level) {
         int t = stateTicks;
+        truckSounds(level, t + VoiceLines.beat("truck.end", BossState.TRUCK.duration));
         if (leapFrom == null || leapTo == null) {
             setBossState(BossState.CHUG);
             return;
@@ -1529,7 +1540,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             face(leapTo);
         } else if (t <= 20) {
             double p = (t - 7) / 13.0;
-            Vec3 at = leapFrom.lerp(leapTo, p).add(0, Math.sin(Math.PI * p) * 2.4 + (1 - p) * 0.3, 0);
+            Vec3 at = leapFrom.lerp(leapTo, p).add(0, Math.sin(Math.PI * p) * 2.4, 0);
             setPos(at.x, at.y, at.z);
             setDeltaMovement(Vec3.ZERO);
             if (t == 20) {

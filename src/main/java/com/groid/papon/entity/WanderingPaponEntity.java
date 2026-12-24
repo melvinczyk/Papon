@@ -546,12 +546,6 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         setPaponState(PaponState.QUEUED);
     }
 
-    /** At the window: out comes the coupon. */
-    public void presentCoupon() {
-        setPaponState(PaponState.PRESENTING);
-        Speech.say(this, ChatFormatting.YELLOW, "speech.papon.wandering.present", true, true, 46);
-    }
-
     private void tickQueued() {
         if (line == null) {
             getNavigation().stop();

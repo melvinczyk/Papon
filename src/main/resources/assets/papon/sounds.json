@@ -631,6 +631,5 @@
   "voice.boss2.truck_who": {"sounds": [{"name": "papon:voice/boss2/truck_who"}]},
   "voice.boss2.truck_well": {"sounds": [{"name": "papon:voice/boss2/truck_well"}]},
   "voice.boss2.truck_manager": {"sounds": [{"name": "papon:voice/boss2/truck_manager"}]},
-  "voice.boss2.truck_chef": {"sounds": [{"name": "papon:voice/boss2/truck_chef"}]},
-  "boss.truck_hum": {"sounds": [{"name": "papon:boss/truck_hum"}], "subtitle": "subtitles.papon.boss.truck_hum"}
+  "voice.boss2.truck_chef": {"sounds": [{"name": "papon:voice/boss2/truck_chef"}]}
 }

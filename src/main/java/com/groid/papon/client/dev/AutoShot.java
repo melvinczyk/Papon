@@ -294,7 +294,7 @@ public final class AutoShot {
         BossState s = b.getBossState();
         int t = b.ticksInState();
         // the scene at the truck: every panel of its storyboard, two thirds in
-        String[] cuts = {"over", "stop", "blank", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up", "end"};
+        String[] cuts = {"offer", "pass", "over", "stop", "blank", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up", "end"};
         for (int i = 0, from = 0; i < cuts.length && s == BossState.TRUCK; i++) {
             int to = com.groid.papon.boss.VoiceLines.beat("truck." + cuts[i], 0);
             if (t >= from && t < to && t >= from + (to - from) * 2 / 3) once(mc, String.format("truck_%02d", i + 1));

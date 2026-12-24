@@ -55,8 +55,6 @@ public final class ModSounds {
     // the fight
     public static final RegistryObject<SoundEvent> BOSS_MUSIC = sound("music.boss");
     public static final RegistryObject<SoundEvent> REVEAL = sound("boss.reveal");
-    /** Over the coupon at his window (tools/gen_truck_hum.py). */
-    public static final RegistryObject<SoundEvent> TRUCK_HUM = sound("boss.truck_hum");
     // phase four (tools/gen_p4_sounds.py): his panting on his back, the band stopping dead
     public static final RegistryObject<SoundEvent> PANT = sound("boss.pant");
     public static final RegistryObject<SoundEvent> CINE_SOULS = sound("boss.cine_souls");

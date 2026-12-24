@@ -6,7 +6,7 @@
 ## Where it stands
 | Piece | State |
 |---|---|
-| **Scene 1, the truck** | **animated in the mod 2026-12-24** (voices, hum, both clips, 16 shots, both faces); looked at only in the drawings (`tools/fight_draw.sh truck`), **waiting for the user's word**; see "Scene 1 as built" |
+| **Scene 1, the truck** | **animated in the mod 2026-12-24** and redone the same day after the user's notes (critic, floating coupon, the handover, sounds, FRAUD on the cut); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 1 as built" |
 | Script, scenes 2 to 6 (tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
@@ -37,17 +37,29 @@ Next: the user's word on the animated truck scene, then **scene 2, the tequila**
 
 **Mine, not yet objected to** (say so if asked): the throne, not his hand, gives the souls back; he lives to see you sit; "Good for one (1) taco." stays printed above his handwriting; hat and mustache come to the altar from the truck, where he threw them off; Quetzalcoatl is day, Kukulcan night.
 
-## Scene 1 as built (2026-12-24)
-- **Who plays it:** the vendor only takes the coupon (`VendorState.INSPECTING`, 48 t), then `TacoBoss.startFight` swaps him for the boss on the same spot, still in his disguise (bones `toque`, `mustache`,
-  `fraud_coupon`, scale 0 in every other clip). `BossState.TRUCK` -> `LEAP_OUT`; `PaponBossEntity.tickTruck`. The little one: `PaponState.TRUCK`. The vendor's old FRAUD..RAGE states only exist for old saves.
-- **Clock:** beats `truck.*` in `voice/boss2.json` (`gen_boss_voice.beats`). Move a line and everything follows: then rerun `gen_truck_hum.py`, `gen_boss_anims.py`, `gen_anims.py`.
-- **Clips:** `gen_boss_anims.b_truck`, `gen_anims.truck`. **Shots:** `Cinematic.truckShot` (panel numbers as on the board, laid out in the truck's own coordinates by `set(x, y, z)`: window 0 0 0, out +z, he
-  stands at 0 1 -2.6); who is in each shot: `inTruckShot`. The leap's camera stands further back than panel 16 did: he landed on it.
+## Every scene from now on (the user, 2026-12-24: "you should always use the critic and the engine simulator")
+1. **The engine's critic must PASS** before anything is shown: `tools/fight_draw.sh <scene>` runs it (`fight/TruckCritic` is the pattern: the game's own camera, everyone where their posed rigs put them, the set's blocks; report in
+   `build/fight/critic_report.txt`). A green critic is not enough: look at the sheet and at a strip of every action.
+2. **Do it as Acts I to IV do it** (read them first): what he reads **floats in front of him, never in his hand** (arms too short: `OfrendaBlocking.ghostTicket`); moves run through the cuts; `tools/acting.py` for follow-through; breath and
+   the words in the body.
+3. **Sound under everything**: one cue list like `Ofrenda.CUES` (`boss/TruckCues`), read by the game, the clip and the critic; no big move without a sound, never over 1.5 s of nothing. No tune under a scene unless asked.
+4. **A word, its mouth and its cut on the same tick**: recorded lines come with up to 0.8 s of breath before the word; `gen_boss_voice.head` takes it off (truck lines so far: do the same for each scene's lines).
+5. An object changing hands is acted, in its own shot.
+6. **Fast**: one pass, about 25 s a check. Send the clip with sound (`tools/fight_draw.sh "truck:@0-99999"` writes `build/fight/truck_clip_sound.mp4`).
+
+## Scene 1 as built (2026-12-24, second version)
+- **Who plays it:** the vendor hands over at once (`VendorState.INSPECTING`, 2 t): `TacoBoss.startFight` swaps him for the boss on the same spot, still in his disguise (bones `toque`, `mustache`, scale 0 in every other clip).
+  `BossState.TRUCK` -> `LEAP_OUT`; `PaponBossEntity.tickTruck`. The little one: `PaponState.TRUCK`. The vendor's old FRAUD..RAGE states only exist for old saves.
+- **Clock:** beats `truck.*` in `voice/boss2.json` (`gen_boss_voice.beats`). Move one and everything follows: then `gen_boss_anims.py`, `gen_anims.py`.
+- **The coupon:** the boss's own bone `fraud_coupon`, off his root and in nobody's hand, from the little one's pack to the scream that blows it away (`b_truck`, `coupon_at(x, y, z)` in the truck's blocks). It must still be his at the end (his
+  death leaves it): nothing says where it went.
+- **Clips:** `gen_boss_anims.b_truck`, `gen_anims.truck`, both through `performed` (acting pass, breath, words); he is dead still only while caught (`frozen`).
+- **Shots:** `Cinematic.truckShot` (17 of them with the leap; panel numbers as on the board, 17 and 18 the handover), laid out in the truck's own coordinates by `set(x, y, z)`: window 0 0 0, out +z, he stands at 0 1 -2.6. All from the
+  +x side of the line. Who is in each shot: `inTruckShot`.
 - **You:** every watcher sees only themselves, on one fixed mark (`Cinematic.yourMark`, drawn there by `ClientEvents.onRenderPlayer`), whoever else stands in line.
-- **Faces:** the boss `BossFace.truckLook`; the little one has the mariachi's mouth (`gen_model`: `mouth, lip_up, mouth_in, teeth, lip_low, tongue`), moved to the recorded words by `client/WanderingPaponModel`
-  (and babbled when a line is not recorded). Lines are in the bottom bar here (`Cinematic.atTruck`).
-- **Lines** (7, `truck_look, where, fraud, who, well, manager`, the little one `truck_chef`) and the hum (`boss/truck_hum.ogg`, La Cucaracha): new, **nobody has listened to them yet**, only measured.
-- Not seen in the running game: the swap, the teleport into line, the captions, light inside the truck.
+- **Faces:** the boss `BossFace.truckLook` (his eyes read the coupon line by line); the little one has the mariachi's mouth, moved to the recorded words by `client/WanderingPaponModel`. Lines are in the bottom bar here (`Cinematic.atTruck`).
+- **Rejected:** the hummed tune ("cut out the taco truck music"), reading from his hand.
+- Not seen in the running game: the swap, the teleport into line, the captions, light inside the truck, the sounds' levels against the real mix.
 - Noticed, not touched: in the other cutscenes shot from outside, the speaker's line is only in his bubble, never in the bar.
 
 ## The credits
@@ -80,3 +92,5 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: truck board's weak panels redone (6 from the side so the point reads, 10 with the hat in frame, 11/13 standing on the counter, 15 the hand up beside his head). His arms are short: a gesture needs the arm slid out of him (`pos`), not only turned.
 - 2026-12-24: the user on the board: the little one's arms came off when he tilted (tilt `torso`, not `body`), his point was not how a Papon points (side on, arm straight out), the player faced backwards; "after that you can animate
   it"; and "make the little papon have its mouth move like how the mariachi does". All done; the truck scene animated and drawn. The raised hand on "MANAGER!" was hidden behind his head on the board: moved out and stretched.
+- 2026-12-24: the user on the first version: "you didnt really use the critic on it or look at how the ending acts 1-4 work", the coupon must float in front of him, no truck music, the handover was never animated, no sound effects ("so dull"), FRAUD's scream
+  and word apart, "you need to be a lot faster and strongly verify things". Redone: see "Every scene from now on".

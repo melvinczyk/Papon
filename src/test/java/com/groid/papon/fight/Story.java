@@ -102,7 +102,7 @@ final class Story {
                 }
                 case LEAP_OUT -> {
                     double p = Mth.clamp((t - 7) / 13.0, 0, 1);
-                    at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4 + (1 - p) * 0.3, 0);
+                    at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4, 0);
                 }
                 case P2_SHOWTIME -> turn(new Vec3(0, 0, -16), 6);
                 case P2_APOLOGY -> {

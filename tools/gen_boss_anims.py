@@ -59,12 +59,13 @@ SHOWN, HIDDEN = [1, 1, 1], [0, 0, 0]
 def _load_beats():
     path = os.path.join(ROOT, 'src/main/resources/assets/papon/voice/boss2.json')
     try:
-        return json.load(open(path)).get('beats', {})
+        return json.load(open(path))
     except (OSError, ValueError):
         return {}
 
 
-VOICE_BEATS = _load_beats()
+BEATS_FILE = _load_beats()
+VOICE_BEATS = BEATS_FILE.get('beats', {})
 
 
 def beat(key, default):
@@ -332,74 +333,130 @@ def chug(a, prop, t0, t1, glugs):
         a.sound(round(t, 2), 'glug')
 
 
-# at the truck (tools/fight_board.py: the poses the user approved): px at his scale, 10.67 to a block
+# at the truck: px at his scale, 10.67 to a block
 TOES, COUNTER = [0, 3.2, -2.1], [0, 5.3, -20.3]
-READS_L = [-112, 34, 0]
 STAGE_R, STAGE_L = [-20, 0, 118], [-20, 0, -118]            # "Do you even know who I AM?!": the biggest pose he has
 
 
-def b_truck():
-    """The unmasking (BossState.TRUCK), cut to his lines (beats truck.*), shot by shot as on its storyboard. He hums over the coupon and it breaks off;
-    leans down to the little one, far too sweet; looks down the line; holds a stare; "...FRAUD!!!"; hat and mustache off in one pull at the lens; up on
-    the counter in his pose; caught, the pose does not move at all (his eyes do: client/BossFace); the arms come down; one hand goes up."""
-    def T(k, more=0.0):
-        return round(beat('truck.' + k, 100) + more, 2)
-    look, stop, lean, turn, line, eyes, fraud, rip, counter, who, tilt, frozen, down, up, end = (
-        T(k) for k in ('look', 'stop', 'lean', 'turn', 'line', 'eyes', 'fraud', 'rip', 'counter', 'who', 'tilt', 'frozen', 'down', 'up', 'end'))
-    a = B('truck', end, 'hold')
-    off, gone = round(rip + .34, 2), round(rip + 1.2, 2)       # both come away; both out of the picture
-    a.vis('toque', True, [(gone, False)]).vis('mustache', True, [(gone, False)]).vis('fraud_coupon', True, [(lean, False)])
+TRUCK_RIG = {'parent': {'arm_r': 'torso', 'arm_l': 'torso', 'toque': 'torso'}, 'role': {'arm_r': 'arm', 'arm_l': 'arm', 'toque': 'hang'}, 'lead': ['torso', 'arm_r', 'arm_l'], 'arms': ('arm_r', 'arm_l')}
 
-    a.pos('root', [(0, [0, 0, 0]), (round(fraud - EPS, 3), [0, 0, 0]), (fraud, TOES), (round(counter - EPS, 3), TOES), (counter, [0, 1, -18]),
-                   (counter + .22, [0, 8, -20.3], 'easeOutQuad'), (counter + .4, COUNTER, 'easeInQuad'), (end, COUNTER)], 'lin')
+
+def coupon_at(x, y, z):
+    """The coupon's position key for its middle at x y z in the truck's own blocks (the window 0 0 0, out +z: Cinematic.set); he stands at 0 1 -2.6."""
+    k = 1.5 / 16
+    return [round(x / k - 10, 2), round((y - 1) / k - 4.5, 2), round(-(z + 2.6) / k + 6, 2)]
+
+
+def spoken(line, at, rate=0.05):
+    """(time, loudness 0..1) of a recorded line said at `at` s, eased: what his body does with his words."""
+    env = BEATS_FILE['lines'][line]['env']
+    n, out, v = BEATS_FILE['lines'][line]['len'], [], 0.0
+    for i in range(int(n / rate) + 5):
+        x = env[min(len(env) - 1, int(i * rate / n * len(env)))] if i * rate < n else 0.0
+        v += (x - v) * 0.5
+        out.append((at + i * rate, v))
+    return out
+
+
+def b_truck():
+    """The unmasking (BossState.TRUCK), cut to his lines (beats truck.*). The little one's coupon floats up over the counter and stops in front of his
+    face, upside down; a flick of the hand; he reads it where it hangs. It goes down with him to the little one; his scream blows it away. Hat and
+    mustache off in one pull at the lens; up on the counter in his pose; caught, the pose does not move at all (his eyes do: client/BossFace); the
+    arms come down; one hand goes up. Nothing snaps at a cut: every move runs through it. Then acting.act (follow-through), breath and the words."""
+    def T(k, more=0.0):
+        return round(beat('truck.' + k, 100) + more, 3)
+    out, give, take, look, stop, half, blank, lean, where, turn, line, eyes, fraud, rip, counter, who, tilt, frozen, down, up, end = (
+        T(k) for k in ('out', 'give', 'take', 'look', 'stop', 'half', 'blank', 'lean', 'where', 'turn', 'line', 'eyes', 'fraud', 'rip', 'counter', 'who', 'tilt', 'frozen', 'down', 'up', 'end'))
+    a = B('truck', end, 'hold')
+    off, gone, land = round(rip + .3, 2), round(rip + 1.0, 2), round(counter + .2, 2)      # both come away; both out of the picture; on the counter
+    a.vis('toque', True, [(gone, False)]).vis('mustache', True, [(gone, False)]).vis('fraud_coupon', False, [(out, True), (rip, False)])
+
+    # ---- the coupon (never in a hand: tools/gen_vendor.held_coupon)
+    c, up_, read = coupon_at, [-68, 0, 0], (-.12, 1.95, -.5)
+    hang = [(round(take + .2 * i, 2), c(read[0], read[1] + .03 * math.sin(i * .75), read[2])) for i in range(2, int((lean - take) / .2))]
+    a.pos('fraud_coupon', [(0, c(0, .9, .3)), (out, c(0, .9, .3)), (out + .22, c(0, 1.3, -.08), 'easeOutBack'), (give, c(0, 1.25, -.08)), (give + .17, c(0, 1.12, 0), 'easeInOutSine'),
+                           (give + .75, c(.12, 2.5, -.15), 'easeOutQuad'), (take, c(*read), 'easeInOutSine')] + hang +
+          [(lean, c(*read)), (lean + .6, c(-.42, 1.98, -.1), 'easeInOutSine'), (turn, c(-.42, 1.95, -.1)), (turn + .6, c(-.62, 2.0, -.45), 'easeInOutSine'), (fraud, c(-.62, 2.0, -.45)),
+           (fraud + .16, c(-.7, 2.15, .3)), (fraud + .5, c(-1.3, 1.9, 2.2)), (rip, c(-2.2, .6, 4.5)), (end, c(-2.2, .6, 4.5))], 'lin')
+    a.rot('fraud_coupon', [(0, up_), (out, [-68, -410, 0]), (out + .3, [-68, -50, 0], 'easeOutQuad'), (give + .1, [-68, -50, 0]), (give + .4, up_, 'easeInOutSine'), (take, [-62, 0, 540], 'easeInOutSine'), (take + .3, [-62, 0, 540]),
+                           (take + .5, [-62, 0, 735], 'easeOutQuad'), (take + .7, [-62, 0, 720], 'easeInOutSine'), (lean, [-62, 0, 720]), (lean + .6, [-66, 180, 720], 'easeInOutSine'), (turn, [-66, 180, 720]),
+                           (turn + .6, [-62, 20, 720], 'easeInOutSine'), (fraud, [-62, 20, 720]), (fraud + .5, [-500, 60, 1000]), (rip, [-900, 90, 1300]), (end, [-900, 90, 1300])], 'lin')
+
+    a.pos('root', [(0, [0, 0, 0]), (fraud - .3, [0, 0, 0]), (fraud - .04, [0, -1, 1.5], 'easeInOutSine'), (fraud + .08, TOES, 'easeOutQuad'), (rip, TOES), (counter - .15, [0, 0, -2.1], 'easeInOutSine'),
+                   (counter + .02, [0, 8.5, -15], 'easeOutQuad'), (land, COUNTER, 'easeInQuad'), (end, COUNTER)], 'lin')
     a.rot('root', [(0, [0, 0, 0])], 'lin')
 
-    # the tune in his shoulders (gen_truck_hum: 0.3 s a beat); stock still the moment it stops
-    torso, t, i = [(0, [8, 0, 0])], 0.0, 0
-    while t + .6 < stop:
-        t, i = round(t + .6, 2), i + 1
-        torso.append((t, [8, 0, 0] if look - .3 < t < look + 1.7 else [8, 0, 3.2 if i % 2 else -3.2], 'easeInOutSine'))
-    torso += [(stop, [8, 0, 0], 'easeOutQuad'), (round(lean - EPS, 3), [9, 0, 0]), (lean, [10, 0, 0]), (lean + .75, [28, 0, 0], 'easeInOutSine'), (turn, [28, 0, 0]),
-              (turn + .5, [18, 0, 0], 'easeInOutSine'), (round(line - EPS, 3), [16, 0, 0]), (line, [10, 0, 0]), (line + 1.1, [0, 0, 0], 'easeInOutSine'),
-              (round(eyes - EPS, 3), [0, 0, 0]), (eyes, [6, 0, 0]), (fraud - .35, [6, 0, 0]), (round(fraud - EPS, 3), [2, 0, 0], 'easeInQuad'), (fraud, [-6, 0, 0]),
-              (fraud + .12, [10, 0, 0], 'easeOutBack')]
+    # he works at the griddle's edge, sees the little one dig, follows the thing up; reads; the rest is the lines
+    torso = [(0, [4, 0, 0]), (.5, [5, 0, 2.5], 'easeInOutSine'), (1.0, [5, 0, -2], 'easeInOutSine'), (out + .1, [10, 0, 0], 'easeInOutSine'), (give + .3, [15, 0, 0], 'easeInOutSine'),
+             (take, [-3, 0, 0], 'easeInOutSine'), (take + .35, [-2, 0, 7], 'easeInOutSine'), (take + .6, [5, 0, 0], 'easeOutBack'), (look, [6, 0, 0]), (stop, [9, 0, 0], 'easeInOutSine'),
+             (half, [10, 0, 0]), (blank, [4, 0, 0], 'easeInOutSine'), (lean - .1, [0, 0, 0], 'easeInOutSine'), (lean + .6, [26, 0, 0], 'easeInOutSine'), (turn, [27, 0, 0]),
+             (turn + .8, [17, 0, 0], 'easeInOutSine'), (line, [14, 0, 0]), (line + .9, [0, 0, 0], 'easeInOutSine'), (eyes, [2, 0, 0]), (fraud - .45, [5, 0, 0], 'easeInOutSine'),
+             (fraud - .04, [-7, 0, 0], 'easeInOutSine'), (fraud + .1, [13, 0, 0], 'easeOutBack')]
     t, i = fraud + .12, 0
     while t < rip - .2:                                         # shaking with it
-        t, i = round(t + .07, 2), i + 1
-        torso.append((t, [7 + (i % 3) * .8, 0, 1.4 if i % 2 else -1.4]))
-    torso += [(round(rip - EPS, 3), [6, 0, 0]), (rip, [8, 0, 0]), (off - .06, [16, 0, 3], 'easeInOutSine'), (off + .12, [-13, 0, -5], 'easeOutBack'), (round(counter - EPS, 3), [-10, 0, -4]),
-              (counter, [24, 0, 0]), (counter + .3, [10, 0, 0]), (counter + .5, [-10, 0, 0], 'easeOutBack'), (who, [-8, 0, 0]), (who + 1.0, [-9.5, 0, 0]), (tilt, [-8, 0, 0]),
-              (down, [-8, 0, 0]), (down + .7, [3, 0, 0], 'easeInOutSine'), (up, [3, 0, 0]), (up + .22, [-4, 0, 0], 'easeOutBack'), (end, [-4, 0, 0])]
+        t, i = round(t + .08, 2), i + 1
+        torso.append((t, [10 + (i % 3) * .8, 0, 1.5 if i % 2 else -1.5]))
+    torso += [(rip, [8, 0, 0], 'easeInOutSine'), (off - .05, [17, 0, 3], 'easeInOutSine'), (off + .12, [-13, 0, -5], 'easeOutBack'), (counter - .15, [22, 0, 0], 'easeInOutSine'),
+              (land, [20, 0, 0], 'easeInOutSine'), (land + .25, [-10, 0, 0], 'easeOutBack'), (who, [-8, 0, 0]), (frozen, [-8, 0, 0]), (down, [-8, 0, 0]), (down + .7, [4, 0, 0], 'easeInOutSine'),
+              (up - .12, [7, 0, 0], 'easeInOutSine'), (up + .14, [-6, 0, 0], 'easeOutBack'), (end, [-5, 0, 0])]
     a.rot('torso', torso, 'lin')
 
-    a.rot('arm_l', [(0, READS_L), (round(lean - EPS, 3), READS_L), (lean, [-60, 0, -10]), (turn, [-60, 0, -10]), (turn + .5, [-20, 0, -8]), (line, [0, 0, -6]),
-                    (round(fraud - EPS, 3), [0, 0, -6]), (fraud, [0, 0, -30]), (rip, [0, 0, -20]), (off - .1, [-128, 24, 0], 'easeInOutSine'), (off + .12, [-120, 0, -40], 'easeOutQuad'),
-                    (round(counter - EPS, 3), [-112, 0, -48]), (counter, [30, 0, -20]), (counter + .28, [30, 0, -24]), (counter + .5, STAGE_L, 'easeOutBack'), (down, STAGE_L),
-                    (down + .7, [-10, 0, -14], 'easeInOutSine'), (up, [-10, 0, -14]), (up + .25, [0, 0, -30]), (end, [0, 0, -30])], 'lin')
-    a.rot('arm_r', [(0, [0, 0, 8]), (round(lean - EPS, 3), [0, 0, 8]), (lean, [-60, 0, 10]), (turn, [-60, 0, 10]), (turn + .5, [-20, 0, 8]), (line, [0, 0, 6]),
-                    (round(fraud - EPS, 3), [0, 0, 6]), (fraud, [-20, 0, 40]), (fraud + .12, [-95, 0, 14], 'easeOutBack'), (rip, [-95, 0, 14]), (off - .1, [-172, 0, -8], 'easeInOutSine'),
-                    (off + .12, [-165, 0, 30], 'easeOutQuad'), (round(counter - EPS, 3), [-158, 0, 36]), (counter, [30, 0, 20]), (counter + .28, [30, 0, 24]),
-                    (counter + .5, STAGE_R, 'easeOutBack'), (down, STAGE_R), (down + .7, [-10, 0, 14], 'easeInOutSine'), (up, [-10, 0, 14]), (up + .25, [0, 0, 158], 'easeOutBack'),
-                    (end, [0, 0, 158])], 'lin')
-    a.pos('arm_r', [(0, [0, 0, 0]), (up, [0, 0, 0]), (up + .25, [-6, 9, -3], 'easeOutBack'), (end, [-6, 9, -3])], 'lin')     # off the shoulder: it goes right up
-    stretch(a, 'arm_r', [(0, 1), (rip, 1), (off - .1, 1.5), (off + .12, 1.2), (counter, 1), (up, 1), (up + .25, 1.5), (end, 1.5)])
-    stretch(a, 'arm_l', [(0, 1), (rip, 1), (off - .1, 1.3), (off + .12, 1.1), (counter, 1), (end, 1)])
+    hip_l, hip_r = [0, 0, -30], [0, 0, 30]
+    a.rot('arm_l', [(0, [0, 0, -10]), (.5, [-14, 0, -16], 'easeInOutSine'), (out + .1, [0, 0, -12], 'easeInOutSine'), (take, [-10, 0, -24], 'easeInOutSine'), (look, hip_l, 'easeInOutSine'), (stop, hip_l),
+                    (blank, [0, 0, -14], 'easeInOutSine'), (lean, [0, 0, -10]), (lean + .6, [-52, 0, -14], 'easeInOutSine'), (turn, [-52, 0, -14]), (line, [-10, 0, -8], 'easeInOutSine'),
+                    (fraud - .3, [0, 0, -8]), (fraud - .04, [12, 0, -14], 'easeInOutSine'), (fraud + .12, [-20, 0, -52], 'easeOutBack'), (rip, [-30, 0, -46]), (off - .06, [-132, 24, 0], 'easeInOutSine'),
+                    (off + .12, [-116, 0, -44], 'easeOutQuad'), (counter - .1, [40, 0, -26], 'easeInOutSine'), (land, [36, 0, -30]), (land + .25, STAGE_L, 'easeOutBack'), (down, STAGE_L),
+                    (down + .6, [-8, 0, -12], 'easeInOutSine'), (up, [-8, 0, -12]), (up + .22, [0, 0, -32], 'easeOutBack'), (end, [0, 0, -30])], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 8]), (.4, [-46, 0, 14], 'easeInOutSine'), (.8, [-30, 0, 6], 'easeInOutSine'), (1.1, [-44, 0, 12], 'easeInOutSine'), (out + .1, [0, 0, 10], 'easeInOutSine'), (take + .1, [-30, 0, 30], 'easeInOutSine'),
+                    (take + .34, [-20, 0, 62], 'easeInOutSine'), (take + .46, [-104, 0, 26], 'easeOutQuad'), (look, hip_r, 'easeInOutSine'), (stop + .1, hip_r), (blank + .1, [0, 0, 12], 'easeInOutSine'), (lean + .05, [0, 0, 10]),
+                    (lean + .7, [-46, 0, 16], 'easeInOutSine'), (turn + .1, [-46, 0, 16]), (line + .1, [-8, 0, 8], 'easeInOutSine'), (fraud - .3, [0, 0, 8]), (fraud - .04, [14, 0, 20], 'easeInOutSine'),
+                    (fraud + .1, [-100, 0, 16], 'easeOutBack'), (rip, [-96, 0, 14]), (off - .06, [-172, 0, -8], 'easeInOutSine'), (off + .12, [-165, 0, 32], 'easeOutQuad'), (counter - .1, [40, 0, 26], 'easeInOutSine'),
+                    (land, [36, 0, 30]), (land + .27, STAGE_R, 'easeOutBack'), (down + .1, STAGE_R), (down + .75, [-10, 0, 14], 'easeInOutSine'), (up - .1, [6, 0, 18], 'easeInOutSine'), (up + .2, [0, 0, 158], 'easeOutBack'),
+                    (end, [0, 0, 156])], 'lin')
+    a.pos('arm_r', [(0, [0, 0, 0]), (up, [0, 0, 0]), (up + .2, [-6, 9, -3], 'easeOutBack'), (end, [-6, 9, -3])], 'lin')      # off the shoulder: it goes right up
+    stretch(a, 'arm_r', [(0, 1), (rip, 1), (off - .06, 1.5), (off + .12, 1.2), (counter, 1), (up, 1), (up + .2, 1.5), (end, 1.5)])
+    stretch(a, 'arm_l', [(0, 1), (rip, 1), (off - .06, 1.3), (off + .12, 1.1), (counter, 1), (end, 1)])
 
-    # off, and at the lens, turning over (panel 10 is where they are 0.3 s after)
+    # off, and at the lens, turning over
     a.pos('toque', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [-15, -1, -9], 'easeOutQuad'), (gone, [-34, -14, -34])], 'lin')
     a.rot('toque', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [30, 20, -40]), (gone, [140, 60, -150])], 'lin')
     a.pos('mustache', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [13, 5, -12], 'easeOutQuad'), (gone, [26, -8, -40])], 'lin')
     a.rot('mustache', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [0, 0, -40]), (gone, [40, 0, -260])], 'lin')
 
-    a.scale('body', [(0, [1, 1, 1]), (fraud - .35, [1, 1, 1]), (round(fraud - EPS, 3), [1.04, .96, 1.04]), (fraud, [.94, 1.08, .94]), (fraud + .2, [1.05, .98, 1.05]),
-                     (fraud + .5, [1, 1, 1]), (counter, [1.12, .86, 1.12]), (counter + .2, [.94, 1.08, .94]), (counter + .4, [1.08, .92, 1.08]), (counter + .6, [1, 1, 1]),
-                     (down, [1, 1, 1]), (down + .7, [1.02, .97, 1.02]), (up, [1.02, .97, 1.02]), (up + .15, [.96, 1.05, .96]), (up + .35, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [0, 0, 0]), (counter, [-40, 0, 0]), (counter + .4, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (fraud - .45, [1, 1, 1]), (fraud - .04, [1.07, .93, 1.07], 'easeInOutSine'), (fraud + .06, [.92, 1.1, .92], 'easeOutQuad'), (fraud + .25, [1.05, .97, 1.05]),
+                     (fraud + .5, [1, 1, 1]), (counter - .15, [1.12, .86, 1.12], 'easeInOutSine'), (counter + .02, [.92, 1.12, .92], 'easeOutQuad'), (land + .04, [1.12, .87, 1.12], 'easeOutQuad'),
+                     (land + .24, [.98, 1.03, .98]), (land + .4, [1, 1, 1]), (down, [1, 1, 1]), (down + .7, [1.03, .96, 1.03], 'easeInOutSine'), (up - .1, [1.05, .93, 1.05]), (up + .12, [.95, 1.07, .95], 'easeOutQuad'),
+                     (up + .35, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (counter - .15, [0, 0, 0]), (counter + .02, [-34 - 8 * s, 0, 0]), (land, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
     for brow in ('brow_r', 'brow_l'):
         a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
-    a.sound(.05, 'paper').sound(fraud + .1, 'slam').sound(off, 'rip').sound(off + .1, 'whoosh').sound(counter + .4, 'thud').sound(down + .3, 'cloth').sound(up + .1, 'swing')
+    a.acted = (frozen - .3, down, [('truck_look', look), ('truck_where', where), ('truck_fraud', fraud), ('truck_who', who), ('truck_well', T('well')), ('truck_manager', T('manager'))])
     return a
+
+
+def performed(clip, still, words, rig, seed=0.0):
+    """The acting pass on one written clip (acting.act: springs, wind-ups, the arms out of lockstep), then breath and the words in the torso; dead
+    still through `still`: his clip's joke."""
+    import acting
+    n = float(clip['animation_length'])
+    acting.act('truck', clip, rig, {'breathe'})
+    ch = acting.Channel(clip['bones']['torso']['rotation'])
+    ts = [round(i * .05, 2) for i in range(int(n / .05) + 1)]
+    quiet = lambda t: min(1.0, max(0.0, (still[0] - t) / .4)) if t < still[0] else min(1.0, max(0.0, (t - still[1]) / .4)) if t > still[1] else 0.0
+    said = {}
+    for line, at in words:
+        for t, v in spoken(line, at):
+            said[round(t, 2)] = max(said.get(round(t, 2), 0), v)
+    keys = {}
+    for t in ts:
+        v, q, w = list(ch.at(t)), quiet(t), said.get(t, 0.0)
+        v[0] += q * (1.1 * math.sin(2 * math.pi * t / 2.7 + seed) + 3.2 * w)
+        v[1] += q * 1.4 * math.sin(2 * math.pi * t / 4.3 + seed)
+        v[2] += q * (.7 * math.sin(2 * math.pi * t / 3.5 + seed) + 1.6 * w * math.sin(t * 5.1))
+        keys[format(t, '.4g') if t else '0.0'] = {'vector': [round(float(x), 2) for x in v]}
+    clip['bones']['torso']['rotation'] = keys
+    return clip
 
 
 def b_leap_out():
@@ -4477,7 +4534,8 @@ def write(name, fns, prefix):
     data = {'format_version': '1.8.0', 'animations': {}}
     for fn in fns:
         a = fn()
-        data['animations'][prefix + a.name] = guard_brows(a.compile())
+        clip = guard_brows(a.compile())
+        data['animations'][prefix + a.name] = performed(clip, a.acted[:2], a.acted[2], TRUCK_RIG) if hasattr(a, 'acted') else clip
     path = os.path.join(OUT_DIR, name + '.animation.json')
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))

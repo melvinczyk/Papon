@@ -20,7 +20,7 @@ public enum VendorState {
     TAKING_ORDER(0),
     COOKING(0),
     SERVING(30),
-    INSPECTING(48),
+    INSPECTING(2),
     FRAUD(60),
     FURIOUS(0),
     EXPOSED(60),

@@ -242,8 +242,9 @@ def false_mustache(m):
     ]))
 
 
-def held_coupon(m, hand):
-    """The coupon in his left hand."""
+def held_coupon(m, hand, pivot=HAND_L):
+    """The coupon: in the vendor's left hand; the boss's hangs in the air in front of him (off the root, about its own middle: b_truck), as the
+    finale's ticket does. His arms are too short to read anything he holds (the user, 2026-12-24)."""
     def coupon_paint(p, f):
         for s in ('top', 'bottom'):
             x0, y0, x1, y1 = (int(n) for n in f[s])
@@ -252,10 +253,12 @@ def held_coupon(m, hand):
                 for x in range(x0, x1):
                     if x in (x0, x1 - 1) or y in (y0, y1 - 1):
                         p.put(x, y, (196, 52, 40))
-            p.put(x0 + 2, y0 + 2, (238, 196, 92))
-            p.put(x0 + 3, y0 + 2, (238, 196, 92))
-            p.put(x0 + 2, y0 + 3, (214, 54, 44))
-    m.add(bone('fraud_coupon', HAND_L, hand, [m.box([7, 4, -10], [6, 1, 8], (244, 230, 190), extra=coupon_paint)]))
+            # a taco (lettuce, tomato, the shell), and what it is good for
+            for x, y, c in ((1, 1, (96, 158, 58)), (2, 1, (206, 58, 44)), (3, 1, (96, 158, 58)), (4, 1, (120, 178, 70)),
+                            (1, 2, (238, 186, 70)), (2, 2, (246, 204, 96)), (3, 2, (246, 204, 96)), (4, 2, (226, 166, 56)), (2, 3, (226, 166, 56)), (3, 3, (214, 150, 48)),
+                            (1, 5, (120, 92, 66)), (2, 5, (120, 92, 66)), (3, 5, (120, 92, 66)), (4, 5, (120, 92, 66)), (2, 6, (150, 122, 92)), (3, 6, (150, 122, 92))):
+                p.put(x0 + x, y0 + y, c)
+    m.add(bone('fraud_coupon', pivot, hand, [m.box([7, 4, -10], [6, 1, 8], (244, 230, 190), extra=coupon_paint)]))
 
 
 def vendor():
@@ -803,7 +806,7 @@ def papon_boss():
     # the truck scene (BossState.TRUCK): what he still wears at his window, off for good before the fight (pinned away: gen_boss_anims.B.pins)
     toque(m)
     false_mustache(m)
-    held_coupon(m, 'hand_l')
+    held_coupon(m, 'root', [10, 4.5, -6])
     out = m.save()
     base = os.path.join(ASSETS, 'textures/entity/')
     baked(Image.open(base + 'papon_boss.png').convert('RGBA'), lids).save(base + 'papon_boss_baked.png')

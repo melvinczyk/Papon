@@ -225,6 +225,38 @@ final class FightDraw {
         return a;
     }
 
+    /** A bone's pivot in the world, of a rig drawn at {@code scale}. */
+    private static Vec3 spot(GeoSim.Actor a, Map<String, Matrix4f> m, String bone, float scale, Vec3 at, float yaw) {
+        GeoBone g = a.bone(bone);
+        Vector3f v = m.get(bone).transformPosition(new Vector3f(g.getPivotX() / 16F, g.getPivotY() / 16F, g.getPivotZ() / 16F)).rotateY((180 - yaw) * Mth.DEG_TO_RAD).mul(scale);
+        return at.add(v.x, v.y, v.z);
+    }
+
+    /** A pose in a few numbers, for the critic's statues: every bone's turn. */
+    private static float[] signature(GeoSim.Actor a) {
+        List<Float> l = new ArrayList<>();
+        for (String n : new String[]{"torso", "arm_r", "arm_l", "body", "eye_r", "brow_r", "leg_r"}) {
+            GeoBone b = a.bone(n);
+            if (b == null) continue;
+            for (float v : new float[]{b.getRotX(), b.getRotY(), b.getRotZ()}) l.add(v * Mth.RAD_TO_DEG);
+            l.add(b.getPosX());
+        }
+        float[] f = new float[l.size()];
+        for (int i = 0; i < f.length; i++) f[i] = l.get(i);
+        return f;
+    }
+
+    private final List<TruckCritic.At> film = new ArrayList<>();
+
+    private static Vec3 smallAt(Story.Tick k) { return k.state() == TRUCK ? new Vec3(0, 0, 0.9) : new Vec3(-1.6, 0, 1.3); }
+
+    private void remember(Story.Tick k, Seen s, int panel, GeoSim.Actor a, GeoSim.Actor small) {
+        Map<String, Matrix4f> m = a.matrices(), n = small.matrices();
+        Vec3 at = smallAt(k), c = spot(a, m, "eye_r", 1.5F, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", 1.5F, k.at(), k.yaw()), 0.5);
+        film.add(new TruckCritic.At(s.eye, s.aim, s.fov, s.roll, panel, c, spot(a, m, "root", 1.5F, k.at(), k.yaw()), spot(small, n, "eyelids", 1, at, 180), spot(small, n, "root", 1, at, 180),
+                spot(a, m, "fraud_coupon", 1.5F, k.at(), k.yaw()), a.bone("fraud_coupon").getScaleX(), signature(a), signature(small), 180 - small.bone("root").getRotY() * Mth.RAD_TO_DEG));
+    }
+
     private static Vec3 world(GeoSim.Actor a, Map<String, Matrix4f> m, String bone, Story.Tick k) {
         GeoBone g = a.bone(bone);
         Vector3f v = m.get(bone).transformPosition(new Vector3f(g.getPivotX() / 16F, g.getPivotY() / 16F, g.getPivotZ() / 16F)).rotateY((180 - k.yaw()) * Mth.DEG_TO_RAD);
@@ -424,6 +456,7 @@ final class FightDraw {
                         littleModel.setCustomAnimations(little, 778, new AnimationState(little, 0, 0, 0, false));
                     });
                     small.pose(i);
+                    remember(k, s, panels.get(i), a, small);
                 }
                 for (int j = 0; j < roles.length; j++) {
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
@@ -438,6 +471,7 @@ final class FightDraw {
                 frames.add(frame(k, s, i, of.get(i), rigName, seen));
             }
         }
+        if (truck) TruckCritic.judge(story, film);
         Files.write(DIR.resolve(scene + "_geo.bin"), new byte[0]);
         JsonObject out = new JsonObject();
         out.addProperty("scene", scene);
@@ -445,8 +479,29 @@ final class FightDraw {
         JsonArray l = new JsonArray();
         for (Coliseum.Seat x : truck ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
         out.add("seats", l);
+        // for the clip's sound (tools/fight_sound.py): the camera at every tick, the lines, the scene's sounds
+        JsonArray cam = new JsonArray(), cues = new JsonArray();
+        for (Seen s : seen) {
+            JsonObject c = new JsonObject();
+            if (s != null) { c.add("eye", v(s.eye)); c.add("aim", v(s.aim)); }
+            cam.add(c);
+        }
+        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
+        if (truck) for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
+        out.add("camera", cam);
+        out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
         return frames.size();
+    }
+
+    private static JsonObject cue(int at, String sound, Vec3 pos, float volume, float pitch) {
+        JsonObject o = new JsonObject();
+        o.addProperty("at", at);
+        o.addProperty("sound", sound);
+        o.add("pos", v(pos));
+        o.addProperty("volume", volume);
+        o.addProperty("pitch", pitch);
+        return o;
     }
 
     private static boolean wanted(String want, Story.Tick k) {
@@ -497,7 +552,7 @@ final class FightDraw {
         o.add("band", l);
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
-        if (truck && (panel <= 2 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16)) small.add(k.state() == TRUCK ? body(new Vec3(0, 0, 0.9), 180, 1.7F, -1) : body(new Vec3(-1.6, 0, 1.3), 180, 1.7F, -1));
+        if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16)) small.add(body(smallAt(k), 180, 1.7F, -1));
         o.add("dancers", small);
         if (truck) {
             // Cinematic.inTruckShot

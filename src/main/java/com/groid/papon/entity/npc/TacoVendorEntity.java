@@ -300,9 +300,8 @@ public class TacoVendorEntity extends TacoNpc {
                 if (head instanceof TacoCustomerEntity c && c.isWaitingInLine()) {
                     setVendorState(VendorState.TAKING_ORDER);
                     c.beginOrder();
-                } else if (head instanceof WanderingPaponEntity w) {
+                } else if (head instanceof WanderingPaponEntity) {
                     setVendorState(VendorState.INSPECTING);
-                    w.presentCoupon();
                 }
             }
             case TAKING_ORDER -> {
@@ -343,7 +342,7 @@ public class TacoVendorEntity extends TacoNpc {
                     setVendorState(VendorState.IDLE);
                     break;
                 }
-                // the coupon is in his hand (the little one's present_coupon): from here he is the boss (BossState.TRUCK)
+                // from here he is the boss: the little one gives him the coupon in the scene itself (BossState.TRUCK)
                 if (stateTicks >= VendorState.INSPECTING.duration) {
                     TacoBoss.startFight(level, this);
                     return;
