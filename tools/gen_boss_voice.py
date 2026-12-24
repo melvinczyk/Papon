@@ -1725,14 +1725,26 @@ def beats(lengths):
     # steps back to the middle, and each puts out an eighth of the lights (quiet.walk)
     b['quiet.hand'], b['quiet.still'], b['quiet.walk'], b['quiet.end'] = 14, 24, 54, 158
     # P3_BLACKOUT: nothing; the spotlight (gold.spot); dust and a tumbleweed through it (gold.weed); in through the dust to him, his head down (gold.push);
-    # and he tunes: the first note and his hand is gold, the second and it runs up the arm and over him, the third and it is his face, and his eyes open
-    b['gold.spot'], b['gold.weed'], b['gold.push'], b['gold.note1'], b['gold.note2'], b['gold.note3'], b['gold.eyes'], b['gold.end'] = 26, 34, 66, 122, 148, 178, 188, 226
+    # his hand comes to the strings (gold.hand)
+    b['gold.spot'], b['gold.weed'], b['gold.push'], b['gold.hand'], b['gold.end'] = 26, 34, 66, 98, 118
+    # P3_SERENADE (2026-12-24, the second time, the user: "make it a lot better by him playing the song"): the gold is the song's. Each of the record's own strums
+    # (hit1 ..) puts it further over him and lights another ring of the sun on the sand; his voice comes in (sing) and his eyes are open, and he is off the ground;
+    # the pickup (pick): everything in the bowl is drawn in to him; and on the downbeat the whole band comes in on (last): the wings, and the stadium goes up
+    of = lambda sec: 4 + int(round(sec * 20))
     b['serenade.start'] = 4
-    b['serenade.last'] = b['serenade.start'] + 369                        # the last chord: his hand to the sky, and the wings
-    b['serenade.end'] = b['serenade.last'] + 40
-    # P3_ASCEND: the wings are open. The stands; the band (ascend.band); "No more games, amigo. Behold... the POTATO GOD."
-    b['ascend.crowd'], b['ascend.band'], b['ascend.god'] = 0, 34, 76
-    b['ascend.end'] = b['ascend.god'] + L('p3_god') + 14
+    for i, sec in enumerate((.32, 1.52, 4.36, 5.72, 7.16, 9.68, 15.8, 16.92)):
+        b['serenade.hit%d' % (i + 1)] = of(sec)
+    b['serenade.sing'], b['serenade.pick'] = of(11.6), of(seren)
+    b['serenade.last'] = of(seren + pickup)
+    b['serenade.end'] = b['serenade.last'] + 44
+    # P3_ASCEND: his song goes on, the whole band dragged along by it: the stands (crowd), the trumpets (horns), the band (band), once round him up there (round); his
+    # fist shuts and there is not a sound (fist); he is on the sand (down); "No more games, amigo. Behold... the POTATO GOD." (god, word: all of it again)
+    b['ascend.crowd'], b['ascend.horns'], b['ascend.band'], b['ascend.round'] = 0, of(23.24) - b['serenade.end'], 38, 80
+    b['ascend.fist'] = b['ascend.round'] + 58
+    b['ascend.down'] = b['ascend.fist'] + 9
+    b['ascend.god'] = b['ascend.down'] + 12
+    b['ascend.word'] = b['ascend.god'] + 50
+    b['ascend.end'] = b['ascend.god'] + L('p3_god') + 32
     b['verdict.line'] = 8
     b['verdict.end'] = b['verdict.line'] + L('mystyle') + 6
     # over his shoulder without looking (toss.throw); the singer has it (toss.catch)
@@ -1749,18 +1761,29 @@ def beats(lengths):
     for i in range(5):
         b['crush.fold%d' % (i + 1)] = b['crush.out'] + L('p3_out') + 8 + 10 * i
     b['crush.palm'] = b['crush.fold5'] + 14
-    b['crush.flick'] = b['crush.palm'] + 24
-    b['crush.unfold'] = b['crush.flick'] + 14
-    b['crush.open'] = b['crush.unfold'] + 44
-    b['crush.end'] = b['crush.open'] + 12
-    # P3_SHOWCAR: sideways round him (showcar.stop: at his hand), "...and in with the NEW.", its purple comes on (showcar.glow), one smudge wiped off
-    b['showcar.stop'] = 86
-    b['showcar.line'] = b['showcar.stop'] + 8
+    # (2026-12-24, the user: "it just looks like he has the car like nothing happened ... make it epic") his fist shuts on it and it is purple between his fingers
+    # (crush.fist); straight up (crush.flick); it hangs there (crush.hang), and the sky puts a car together: four bolts, a piece of it on each (crush.bolt1 .. 4);
+    # all of it (crush.open); its lamps, its engine (crush.lamps); and down it comes (crush.drop .. end)
+    b['crush.fist'] = b['crush.palm'] + 18
+    b['crush.flick'] = b['crush.fist'] + 26
+    b['crush.hang'] = b['crush.flick'] + 14
+    for i, d in enumerate((6, 16, 25, 32)):
+        b['crush.bolt%d' % (i + 1)] = b['crush.hang'] + d
+    b['crush.unfold'] = b['crush.bolt1']
+    b['crush.open'] = b['crush.bolt4'] + 8
+    b['crush.lamps'] = b['crush.open'] + 14
+    b['crush.drop'] = b['crush.lamps'] + 26
+    b['crush.end'] = b['crush.drop'] + 11
+    # P3_SHOWCAR: it lands behind him and he does not turn round; it lights its tyres where it stands (burn), goes (launch), round him sideways once and a half with
+    # the sand burning purple behind it, and round itself twice onto its mark (spin .. stop: at his hand). "...and in with the NEW."; its purple comes on and the
+    # whole bowl with it (glow); one smudge wiped off
+    b['showcar.burn'], b['showcar.launch'], b['showcar.spin'], b['showcar.stop'] = 12, 30, 116, 144
+    b['showcar.line'] = b['showcar.stop'] + 12
     b['showcar.glow'] = b['showcar.line'] + L('p3_new') + 5
-    b['showcar.smudge'] = b['showcar.glow'] + 24
+    b['showcar.smudge'] = b['showcar.glow'] + 44
     b['showcar.end'] = b['showcar.smudge'] + 34
-    # P3_GO: from behind the band. Only his head turns, "What are you WAITING for?!" (the take has .78 s of breath before it); the word (go.go): his arm, his wings
-    b['go.line'], b['go.turn'], b['go.go'] = 4, 14, 55
+    # P3_GO: round on the band, all of him, on "What are you WAITING for?!" (go.turn: the take has .78 s of breath before it); the word (go.go): his arm, his wings
+    b['go.line'], b['go.turn'], b['go.go'] = 4, 5, 55
     b['go.end'] = b['go.go'] + 30
     b['dance.drop'] = int(round(pickup * 20))
     b['dance.line'] = b['dance.drop'] + 34

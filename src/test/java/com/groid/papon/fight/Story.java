@@ -200,7 +200,7 @@ final class Story {
                 case P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO -> {
                     at = GodScene.stand(s, t);                       // (godScene)
                     yaw = GodScene.yaw(s, t);
-                    form = s == P3_RETURN || s == P3_BLACKOUT && t < beat("gold.note1", 0) ? 2 : 3;
+                    form = s == P3_RETURN || s == P3_BLACKOUT || s == P3_SERENADE && t < beat("serenade.hit1", 0) ? 2 : 3;
                     String[] l = switch (s) {
                         case P3_ASCEND -> new String[]{"ascend.god", "p3_god"};
                         case P3_VERDICT -> new String[]{"verdict.line", "mystyle"};
@@ -210,6 +210,7 @@ final class Story {
                         default -> null;
                     };
                     if (l != null && t == beat(l[0], -1)) say(t, l[1], "him");
+                    if (s == P3_ASCEND && t == beat("ascend.band", 0) + 6) say(t, "p3_wings", "band");
                 }
                 case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> {
                     at = TaleScene.stand(s, t);                       // (taleScene)

@@ -21,6 +21,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     // arm rotation (animation convention, degrees) and stretch, from gen_boss_anims.guitar_poses()
     /** The same with the shoulder 6 px forward (gen_boss_anims.ON_GUITAR): his song, in the cutscene. */
     private static final float[] NEAR_STRUM = {-66.5F, -21.1F, -1.4F, 1.72F}, NEAR_LOW = {-68.4F, 37.9F, 2.0F, 1.63F}, NEAR_HIGH = {-68.6F, 12.6F, 0.8F, 1.47F};
+    /** And with the requinto four pixels lower, from his first word on (gen_boss_anims.ON_LOW): his mouth is over it. */
+    private static final float[] LOW_STRUM = {-50.4F, -20.6F, -1.4F, 2.04F}, LOW_LOW = {-51.1F, 37.2F, 2.0F, 1.93F}, LOW_HIGH = {-49.9F, 12.2F, 0.8F, 1.79F};
     private static final float[] STRUM = {-68.6F, -11.7F, -4.5F, 2.6F};
     private static final float[] FRET_LOW = {-68.6F, 21.2F, 7.7F, 2.4F};
     private static final float[] FRET_HIGH = {-71.0F, 6.8F, 2.3F, 2.3F};
@@ -206,14 +208,16 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (Double.isNaN(t) || song == null) return;
         // in over the first half second (the animation brings the guitar round), out after the last chord
         float in = (float) Mth.clamp((t + 0.2) / 0.5, 0, 1);
-        double end = song.byId("serenade") != null ? song.byId("serenade").length() : 18.4;
-        float out = (float) Mth.clamp((end + 0.3 - t) / 0.5, 0, 1);
+        double end = song.byId("verse1") != null ? song.byId("verse1").start() - 0.75 : 18.4;       // (his hand goes up for the big one)
+        float out = (float) Mth.clamp((end + 0.25 - t) / 0.25, 0, 1);
         float k = in * out;
         if (k <= 0) return;
         float attack = Mth.clamp(song.strumAt(t) * 1.3F, 0, 1);
         float wave = Mth.sin((float) (t * Math.PI * 2 * 2.2));
         // (2026-12-24, no elbows in a cutscene: straight arms, their shoulders brought forward by the clip)
-        set("r", NEAR_STRUM[0] + (3 + 9 * attack) * wave * k, NEAR_STRUM[1], NEAR_STRUM[2], NEAR_STRUM[3], k);
+        float sag = (float) Mth.clamp((t - (com.groid.papon.boss.GodScene.at("serenade.sing") - com.groid.papon.boss.GodScene.at("serenade.start")) / 20.0) / 0.8, 0, 1);
+        sag = 0.5F - 0.5F * Mth.cos(sag * Mth.PI);
+        set("r", Mth.lerp(sag, NEAR_STRUM[0], LOW_STRUM[0]) + (4 + 15 * attack) * wave * k, Mth.lerp(sag, NEAR_STRUM[1], LOW_STRUM[1]), NEAR_STRUM[2], Mth.lerp(sag, NEAR_STRUM[3], LOW_STRUM[3]), k);
         // a chord shape a bar (1.74 s), sliding between them over the last tenth of the bar
         double bar = t / 1.74;
         int b = (int) Math.floor(Math.max(0, bar));
@@ -222,8 +226,9 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         float wob = 1.5F * Mth.sin((float) (t * 31)) * Math.min(1, song.voiceAt(t) * 2);     // a little vibrato under his voice
         // the fingers pressing the new chord: the wrist dips in as the hand lands on it
         float press = (float) Math.max(0, 1 - Math.abs(bar - b - 0.02) / 0.08) * 6F;
-        set("l", Mth.lerp(pos, NEAR_LOW[0], NEAR_HIGH[0]) + wob + press * 0.4F, Mth.lerp(pos, NEAR_LOW[1], NEAR_HIGH[1]),
-                Mth.lerp(pos, NEAR_LOW[2], NEAR_HIGH[2]), Mth.lerp(pos, NEAR_LOW[3], NEAR_HIGH[3]), k);
+        float[] l = new float[4];
+        for (int i = 0; i < 4; i++) l[i] = Mth.lerp(sag, Mth.lerp(pos, NEAR_LOW[i], NEAR_HIGH[i]), Mth.lerp(pos, LOW_LOW[i], LOW_HIGH[i]));
+        set("l", l[0] + wob + press * 0.4F, l[1], l[2], l[3], k);
     }
 
     // ------------------------------------------------------------------ the arms bent at the elbow (2026-10-06)

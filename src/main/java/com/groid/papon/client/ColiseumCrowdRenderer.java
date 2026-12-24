@@ -634,7 +634,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         if (boss != null) look = boss.getPosition(partial).add(0, 1.5, 0);
         // while he conducts them they do as they are told (AuraCrowd)
         float aura = boss != null && com.groid.papon.boss.AuraScene.on(boss.getBossState()) ? com.groid.papon.boss.AuraScene.clock(boss.getBossState(), boss.ticksInState() + partial) : -1;
-        if (mood == CrowdMood.HUSH && aura < 0) look = at.add(0, 1, -crowd.sizeB() + 3);
+        // his song, his wings, his car (GodScene.wild)
+        float wild = boss == null ? 0 : com.groid.papon.boss.GodScene.wild(boss.getBossState(), boss.ticksInState() + partial);
+        if (mood == CrowdMood.HUSH && aura < 0 && (boss == null || !com.groid.papon.boss.GodScene.on(boss.getBossState()))) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
         float endT = end == null ? 0 : boss.ticksInState() + partial;
@@ -684,6 +686,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             pose.lean = pose.slide = 0;
             pose.reachR = pose.reachL = 1;
             if (aura >= 0) AuraCrowd.pose(pose, seed, s.x(), s.z(), place, row.length, aura);
+            else if (wild > 0) AuraCrowd.wild(pose, seed, t, wild, 0.4F);
             float turn = 0;
             if (look != null) {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;

@@ -53,7 +53,7 @@ public final class SaltCues {
         put(l, "gone", 4, "papon:salt.heart", 1.0F, 0.8F);
         // and all of it
         put(l, "season_end", 1, "papon:salt.rumble", 1.0F, 1.0F);
-        put(l, "scream", 0, "papon:salt.scream", 1.0F, 1.0F);
+        put(l, "scream", 0, "papon:salt.free", 1.0F, 1.0F);
         put(l, "scream", 0, "minecraft:entity.lightning_bolt.impact", 1.0F, 0.6F);
         for (int i = 0; i < 4; i++) put(l, "scream", 7 + i * 9, "minecraft:entity.lightning_bolt.thunder", 0.8F, 0.9F + 0.1F * i);
         put(l, "mouth", 0, "papon:finale.swoosh", 1.0F, 0.5F);

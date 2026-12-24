@@ -4605,7 +4605,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         setNoGravity(true);
         if (arena != null) {
             Vec3 at = bowl(GodScene.stand(s, t));
-            setPos(at.x, arena.floorY(), at.z);
+            setPos(at.x, arena.floorY() + GodScene.stand(s, t).y, at.z);
             turnTo(GodScene.yaw(s, t));
             entityData.set(DATA_NIGHT, GodScene.night(s, t));
         }
@@ -4615,9 +4615,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         ColiseumCrowdEntity crowd = crowd(level);
         int end = switch (s) {
             case P3_RETURN -> beat("quiet.end", 158);
-            case P3_BLACKOUT -> beat("gold.end", 226);
-            case P3_SERENADE -> beat("serenade.end", 413);
-            case P3_ASCEND -> beat("ascend.end", 163);
+            case P3_BLACKOUT -> beat("gold.end", 118);
+            case P3_SERENADE -> beat("serenade.end", 457);
+            case P3_ASCEND -> beat("ascend.end", 264);
             case P3_VERDICT -> beat("verdict.end", 91);
             case P3_TOSS -> beat("toss.end", 66);
             case P3_TO_CAR -> beat("car.end", 168);
@@ -4639,29 +4639,34 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_BLACKOUT -> {
                 if (t == 1) { lightsOut(level, braziers.size()); crowdMood(level, CrowdMood.HUSH); for (MariachiEntity m : band(level)) m.awe(); }
                 if (t == GodScene.at("gold.spot")) { entityData.set(DATA_SPOT, true); PaponNetwork.shake(level, position(), 48, 0.18F, 6); }
-                if (t == GodScene.at("gold.note1")) { entityData.set(DATA_FORM, 3); refreshDimensions(); }
             }
             case P3_SERENADE -> {
                 if (crowd != null) {
                     if (t == 2) crowd.setMood(CrowdMood.LIGHTERS);
                     crowd.setLighters(Mth.clamp((t - 30) / 170F, 0F, 1F));
                 }
+                // on his first strum what he was is gone, and it starts on his hand (GodScene.gold)
+                if (t == GodScene.at("serenade.hit1")) { entityData.set(DATA_FORM, 3); refreshDimensions(); }
+                for (int i = 1; i <= GodScene.HITS; i++) if (t == GodScene.hit(i)) PaponNetwork.shake(level, position(), 48, 0.10F + 0.025F * i, 5);
+                if (t == GodScene.at("serenade.pick")) PaponNetwork.shake(level, position(), 64, 0.22F, GodScene.at("serenade.last") - t);
                 if (t == GodScene.at("serenade.last")) {
-                    PaponNetwork.shake(level, position(), 64, 0.9F, 24);
-                    Fx.shock(level, position(), 12F, 0xFFE07A);
-                    Fx.dust(level, position(), 4, 20);
+                    PaponNetwork.shake(level, position(), 96, 1.3F, 34);
+                    crowdRoar(level, 60);
+                    // the whole band comes in on the record, and theirs with it, whether they want to or not
+                    int start = (int) ((level.getGameTime() - (t - GodScene.at("serenade.start")) + (long) (Song.get(Song.PARA_SIEMPRE) == null ? 0 : Song.get(Song.PARA_SIEMPRE).byId("pickup").start() * 20)) & 0x7FFFFFFF);
+                    for (MariachiEntity m : band(level)) if (m != singer) m.play(start, Song.PARA_SIEMPRE);
                     PaponMod.LOG.info("[boss] Ascended Papon");
                 }
             }
             case P3_ASCEND -> {
-                if (t == 1) { crowdReact(level, CrowdMood.ROAR, 50); fireworks(level); }
-                if (t == GodScene.at("ascend.band") - 4) {
-                    List<MariachiEntity> b = band(level);
-                    for (MariachiEntity m : b) m.scare(random.nextInt(4));
-                    if (b.size() > 1) b.get(1).blurt("p3_wings", 40);
-                }
-                if (t == GodScene.at("ascend.band") + 24) for (MariachiEntity m : band(level)) m.awe();
-                if (t == GodScene.at("ascend.god")) { sayPlain("p3_god", 80); crowdMood(level, CrowdMood.HUSH); }
+                if (t == 1) crowdReact(level, CrowdMood.ROAR, 130);
+                if (t == GodScene.at("ascend.horns") || t == GodScene.at("ascend.word")) { crowdRoar(level, 60); PaponNetwork.shake(level, position(), 96, 1.0F, 24); }
+                if (t < GodScene.at("ascend.fist") && t % 23 == 0) PaponNetwork.shake(level, position(), 96, 0.45F, 8);
+                if (t == GodScene.at("ascend.band") + 6) { List<MariachiEntity> b = band(level); if (b.size() > 1) b.get(1).blurt("p3_wings", 40); }
+                if (t == GodScene.at("ascend.fist")) { for (MariachiEntity m : band(level)) m.awe(); crowdMood(level, CrowdMood.HUSH); }
+                if (t == GodScene.at("ascend.down")) PaponNetwork.shake(level, position(), 64, 0.8F, 12);
+                if (t == GodScene.at("ascend.god")) sayPlain("p3_god", 80);
+                if (t == GodScene.at("ascend.word")) crowdReact(level, CrowdMood.ROAR, 80);
             }
             case P3_VERDICT -> { if (t == GodScene.at("verdict.line")) sayPlain("mystyle", 70); }
             case P3_TOSS -> {
@@ -4685,20 +4690,27 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Fx.chunks(level, fist, 7 - i, 0.3F, 0x283E70, 0.35);
                     Fx.chunks(level, fist, 4, 0.2F, 0xCFE6F0, 0.45);
                 }
-                if (t == GodScene.at("crush.unfold")) crowdReact(level, CrowdMood.GASP, 40);
+                if (t == GodScene.at("crush.fist")) PaponNetwork.shake(level, position(), 48, 0.18F, GodScene.at("crush.flick") - t);
+                for (int i = 1; i <= 4; i++) if (t == GodScene.at("crush.bolt" + i)) PaponNetwork.shake(level, position(), 96, 0.5F + 0.12F * i, 9);
+                if (t == GodScene.at("crush.bolt1")) crowdReact(level, CrowdMood.GASP, 30);
+                if (t == GodScene.at("crush.open")) PaponNetwork.shake(level, position(), 96, 1.0F, 20);
             }
             case P3_SHOWCAR -> {
                 if (t == 1) {
-                    PaponNetwork.shake(level, position(), 48, 0.6F, 14);
-                    Fx.dust(level, bowl(new Vec3(0, 0.2, -6.4)), 3, 14);
-                    crowdRoar(level, 50);
+                    PaponNetwork.shake(level, position(), 96, 1.4F, 26);
+                    crowdReact(level, CrowdMood.ROAR, GodScene.at("showcar.end") - 30);
+                    crowdRoar(level, 60);
                 }
+                if (t == GodScene.at("showcar.launch")) PaponNetwork.shake(level, position(), 96, 0.35F, GodScene.at("showcar.stop") - t);
+                if (t == GodScene.at("showcar.spin") || t == GodScene.at("showcar.stop")) crowdRoar(level, 50);
                 if (t == GodScene.at("showcar.line")) sayPlain("p3_new", 50);
-                if (t == GodScene.at("showcar.glow")) crowdMood(level, CrowdMood.HUSH);
+                if (t == GodScene.at("showcar.glow")) { crowdRoar(level, 60); PaponNetwork.shake(level, position(), 96, 0.8F, 18); }
             }
             case P3_GO -> {
                 if (t == GodScene.at("go.line")) sayPlain("go", 50);
+                if (t == GodScene.at("go.turn")) crowdMood(level, CrowdMood.HUSH);
                 if (t == GodScene.at("go.go")) {
+                    crowdRoar(level, 50);
                     for (MariachiEntity m : band(level)) m.ready();
                     PaponNetwork.shake(level, position(), 64, 0.7F, 14);
                     Fx.dust(level, position(), 3, 14);
@@ -4907,8 +4919,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** Client: the serenade's place in the song (seconds into the recording), or NaN outside it. */
     public double serenadeTime(float partial) {
-        if (getBossState() != BossState.P3_SERENADE) return Double.NaN;
-        return (ticksInState() + partial - VoiceLines.beat("serenade.start", 4)) / 20.0;
+        BossState s = getBossState();
+        // (his: from its first strum to the breath before the wings, and on up there with the whole band under it, till his fist shuts)
+        if (s != BossState.P3_SERENADE && (s != BossState.P3_ASCEND || ticksInState() >= VoiceLines.beat("ascend.fist", 138))) return Double.NaN;
+        return (ticksInState() + partial - VoiceLines.beat("serenade.start", 4) + (s == BossState.P3_ASCEND ? VoiceLines.beat("serenade.end", 457) : 0)) / 20.0;
     }
 
     private void finishCutscene(ServerLevel level) {
@@ -13616,8 +13630,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s.theEnd()) return event.setAndContinue(s == BossState.P5_FALL && ticksInState() < beat("end.look", 90) ? F_WINGS_FOLDED : F_WINGS_NONE);
         if (isAscended()) {
             // tuning, and through his song, he has none: they tear out on its last chord (GodScene)
-            if (s == BossState.P3_BLACKOUT || s == BossState.P3_SERENADE) return event.setAndContinue(s == BossState.P3_SERENADE && ticksInState() >= beat("serenade.last", 373) ? F_WINGS_SPROUT : F_WINGS_NONE);
+            if (s == BossState.P3_BLACKOUT || s == BossState.P3_SERENADE) return event.setAndContinue(s == BossState.P3_SERENADE && ticksInState() >= beat("serenade.last", 373) - 4 ? F_WINGS_SPROUT : F_WINGS_NONE);
             if (s == BossState.P3_GO && ticksInState() >= beat("go.go", 55)) return event.setAndContinue(F_WINGS_SLAM);
+            if (s == BossState.P3_ASCEND) return event.setAndContinue(ticksInState() < beat("ascend.down", 147) ? F_WINGS_FLY : ticksInState() >= beat("ascend.word", 209) ? F_WINGS_SLAM : F_WINGS_IDLE);
             if (s == BossState.P3_CRUSH || s == BossState.P3_SHOWCAR || s == BossState.P3_GO) return event.setAndContinue(F_WINGS_IDLE);
             if (s == BossState.P4_HALFBAKED && isMuertos()) return event.setAndContinue(ticksInState() >= beat("p4.flash", 284) ? F_BONE_UNFURL : F_WINGS_FOLDED);
             // beaten, on the ground: the wings folded down behind him

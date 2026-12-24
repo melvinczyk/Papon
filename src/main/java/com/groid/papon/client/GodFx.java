@@ -47,19 +47,23 @@ public final class GodFx {
         double[] w = GodScene.weed(s, t), b = GodScene.bumper(s, t);
         if (w != null) f.props.add(new Prop("finale_god_tumbleweed", new Matrix4f().translation((float) w[0], (float) w[1], (float) w[2]).rotateY(0.3F).rotateZ((float) -Math.toRadians(w[3])).rotateX(0.4F).scale(1.15F)));
         if (b != null) f.props.add(new Prop("finale_god_bumper", new Matrix4f().translation((float) b[0], (float) b[1], (float) b[2]).rotateY((float) Math.toRadians(-b[3])).rotateZ((float) Math.toRadians(b[4])).rotateX((float) Math.toRadians(b[5]))));
+        lift = GodScene.stand(s, t).y;
         switch (s) {
-            case P3_BLACKOUT -> { dust(f, t); notes(f, t); }
-            case P3_SERENADE -> { dust(f, t + 226); aura(f, t, 1); wings(f, t - GodScene.at("serenade.last")); }
-            case P3_ASCEND -> { wings(f, t + 40); aura(f, t, 1); }
+            case P3_BLACKOUT -> dust(f, t);
+            case P3_SERENADE -> { if (t < GodScene.at("serenade.last")) dust(f, t + GodScene.at("gold.end")); aura(f, t, GodScene.gold(s, t, "body")); wings(f, t - GodScene.at("serenade.last")); }
+            case P3_ASCEND -> { wings(f, t + GodScene.at("serenade.end") - GodScene.at("serenade.last")); aura(f, t, 1); }
             case P3_VERDICT, P3_TOSS -> aura(f, t, 0.8F);
             case P3_TO_CAR -> { aura(f, t, 0.6F); van(f, t); }
             case P3_CRUSH -> { aura(f, t, 0.6F); crush(f, t); }
-            case P3_SHOWCAR -> { aura(f, t, 0.6F); sand(f, t); }
+            case P3_SHOWCAR -> { aura(f, t, 0.6F); smudge(f, t); }
             case P3_GO -> { aura(f, t, 0.8F); go(f, t - GodScene.at("go.go")); }
             default -> {}
         }
         return f;
     }
+
+    /** How far off the sand he is: what comes off him goes with him. */
+    private static double lift;
 
     private static float rnd(int i, int k) {
         double v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -105,47 +109,28 @@ public final class GodFx {
         }
     }
 
-    /** Each note: a ring of it over the sand, and what comes off him. */
-    private static void notes(Frame f, float t) {
-        int n = 0;
-        for (String b : new String[]{"gold.note1", "gold.note2", "gold.note3"}) {
-            n++;
-            float d = t - GodScene.at(b);
-            if (d < 0) return;
-            float k = d / 24;
-            if (k < 1) ring(f, 0.05, Vec3.ZERO, 0.6 + (4 + 2.2 * n) * (1 - (1 - k) * (1 - k)), 0.9, GOLD, (0.16F + 0.12F * n) * (1 - k) * (1 - k));
-            for (int i = 0; i < 9 + 6 * n; i++) {
-                float life = d - rnd(i, 20 + n) * 8, age = life / (26 + 20 * rnd(i, 21));
-                if (life < 0 || age > 1) continue;
-                double w = rnd(i, 22 + n) * Math.PI * 2, r = 0.4 + 0.5 * rnd(i, 23) + 0.5 * age, y = n == 1 ? 1.0 : 0.6 + 2 * rnd(i, 24);
-                glow(f, (n == 1 ? -0.6 : 0) + Math.cos(w) * r, y + age * 1.5, (n == 1 ? 1 : 0.2) + Math.sin(w) * r, 0.05 + 0.04 * rnd(i, 25), GOLD, 0.95F * (1 - age));
-            }
-        }
-        aura(f, t, 0.35F * GodScene.ramp(t, GodScene.at("gold.note2"), GodScene.at("gold.eyes")));
-    }
-
     /** It never stops coming off him: slow, upward, and gone. */
     private static void aura(Frame f, float t, float k) {
         if (k <= 0) return;
         for (int i = 0; i < 34; i++) {
             float span = 44 + 40 * rnd(i, 30), age = (t + rnd(i, 31) * span) % span / span;
             double w = rnd(i, 32) * Math.PI * 2 + age * 0.8, r = 1.15 + 0.35 * rnd(i, 33) - 0.2 * age;
-            glow(f, Math.cos(w) * r, 0.2 + 1.4 * rnd(i, 34) + 2.6 * age, Math.sin(w) * r, 0.045 + 0.05 * rnd(i, 35), rnd(i, 36) > 0.5F ? GOLD : PALE, 0.8F * k * Mth.sin(age * Mth.PI));
+            glow(f, Math.cos(w) * r, lift + 0.2 + 1.4 * rnd(i, 34) + 2.6 * age, Math.sin(w) * r, 0.045 + 0.05 * rnd(i, 35), rnd(i, 36) > 0.5F ? GOLD : PALE, 0.8F * k * Mth.sin(age * Mth.PI));
         }
-        glow(f, 0, 1.6, -0.9, 3.1, GOLD, 0.11F * k * (0.9F + 0.1F * Mth.sin(t * 0.13F)));
+        glow(f, 0, lift + 1.6, -0.9, 3.1, GOLD, 0.11F * k * (0.9F + 0.1F * Mth.sin(t * 0.13F)));
     }
 
     /** The last chord: fire out of his back, both ways and up; a ring that crosses the sand; feathers of it coming down for a while. */
     private static void wings(Frame f, float d) {
         if (d < 0) return;
         float hot = Math.max(0, 1 - d / 9);
-        glow(f, 0, 2.1, -0.8, 3 + 5 * Math.min(1, d / 3), PALE, 0.9F * hot);
+        glow(f, 0, lift + 2.1, -0.8, 3 + 5 * Math.min(1, d / 3), PALE, 0.9F * hot);
         for (int j = 0; j < 2; j++) { float k = (d - j * 4) / 22; if (k > 0 && k < 1) ring(f, 0.06, Vec3.ZERO, 26 * (1 - (1 - k) * (1 - k)), 2.6, j == 0 ? PALE : FIRE, 0.6F * (1 - k)); }
         for (int i = 0; i < 90; i++) {
             float life = d - rnd(i, 40) * 4, age = life / (16 + 22 * rnd(i, 41));
             if (life < 0 || age > 1) continue;
             double a = (i % 2 == 0 ? 0 : Math.PI) + (rnd(i, 42) - 0.35) * 1.5 * (i % 2 == 0 ? 1 : -1), far = (2 + 6.5 * rnd(i, 43)) * (1 - Math.pow(1 - age, 2.4));
-            glow(f, Math.cos(a) * far, 1.9 + Math.sin(a) * far * (i % 2 == 0 ? 1 : 1) - 1.6 * age * age, -0.8 - 1.2 * rnd(i, 44) * age, (0.5 + 0.55 * rnd(i, 45)) * (1 - 0.6 * age), rnd(i, 46) > 0.35F ? FIRE : GOLD, 0.75F * (1 - age));
+            glow(f, Math.cos(a) * far, lift + 1.9 + Math.sin(a) * far - 1.6 * age * age, -0.8 - 1.2 * rnd(i, 44) * age, (0.5 + 0.55 * rnd(i, 45)) * (1 - 0.6 * age), rnd(i, 46) > 0.35F ? FIRE : GOLD, 0.75F * (1 - age));
         }
         for (int i = 0; i < 40; i++) {
             float life = d - 6 - rnd(i, 47) * 20, age = life / (60 + 50 * rnd(i, 48));
@@ -187,35 +172,10 @@ public final class GodFx {
                 streak(f, at, at.add(Math.cos(w) * 0.25, Math.sin(w) * 0.18 - 0.1, 0), 0.04, FIRE, 0.9F * (1 - age), 0);
             }
         }
-        int un = GodScene.at("crush.unfold"), open = GodScene.at("crush.open");
-        if (t < un - 4) return;
-        GodScene.Car c = GodScene.car(BossState.P3_CRUSH, t);
-        float k = Mth.clamp((t - un) / (open - un), 0, 1), up = Math.min(1, (t - un + 4) / 5), end = 1 - GodScene.ramp(t, open - 4, open + 8);
-        Vec3 m = c.mid();
-        glow(f, m.x, m.y, m.z, 2.4 + 2.4 * k, PURPLE, 0.55F * up * end);
-        glow(f, m.x, m.y, m.z, 1.0 + 0.8 * k, PALE, 0.6F * up * end * (1 - 0.6F * k));
-        for (int i = 0; i < 26; i++) {
-            double w = rnd(i, 80) * Math.PI * 2 + k * 0.7, in = 1.0 + 2.6 * k + rnd(i, 81), out = in + (1.2 + 2.2 * rnd(i, 82)) * end;
-            Vec3 way = new Vec3(Math.cos(w), Math.sin(w), 0.3 * (rnd(i, 83) - 0.5));
-            streak(f, m.add(way.scale(in)), m.add(way.scale(out)), 0.05 + 0.05 * rnd(i, 84), PURPLE, 0, 0.7F * up * end * rnd(i, 85));
-        }
     }
 
-    /** What it throws up coming down, and all the way round. */
-    private static void sand(Frame f, float t) {
-        if (t < 24) ring(f, 0.05, new Vec3(0, 0, -6.4), 9 * (1 - Math.pow(1 - t / 24, 2)), 2.2, DUST, 0.3F * (1 - t / 24));
-        int stop = GodScene.at("showcar.stop");
-        for (int i = 0; i < 120; i++) {
-            float born = i * stop / 120F, age = (t - born) / (26 + 18 * rnd(i, 90));
-            if (age < 0 || age > 1) continue;
-            GodScene.Car c = GodScene.car(BossState.P3_SHOWCAR, born);
-            double y = Math.toRadians(c.yaw()), side = i % 2 == 0 ? 0.9 : -0.9;
-            // off its back wheels, thrown outward
-            Vec3 at = c.foot().add(Math.sin(y) * 2 + Math.cos(y) * side, 0, -Math.cos(y) * 2 + Math.sin(y) * side), out = at.multiply(1, 0, 1).normalize();
-            glow(f, at.x + out.x * 2.4 * age, 0.3 + 1.1 * age, at.z + out.z * 2.4 * age, 0.4 + 1.0 * age, DUST, 0.17F * (1 - age));
-        }
-        float g = t - GodScene.at("showcar.glow");
-        if (g >= 0 && g < 24) ring(f, 0.05, GodScene.STOP, 1.4 + 5 * (g / 24), 2.6, PURPLE, 0.5F * (1 - g / 24));
+    /** One smudge, and then there is none. */
+    private static void smudge(Frame f, float t) {
         float w = t - GodScene.at("showcar.smudge") - 26;
         if (w >= 0 && w < 12) for (int i = 0; i < 4; i++) {
             double a = i * Math.PI / 2 + 0.1 * w, r = 0.55 * Mth.sin(w / 12 * Mth.PI);
@@ -260,6 +220,7 @@ public final class GodFx {
         for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
         for (float[] g : f.glows) FinaleFx.glow(m, light, g, cam);
         buffers.endBatch(PaponRenderTypes.glow());
+        AuraFx.draw(pose, GodShow.at(b.getBossState(), b.ticksInState() + event.getPartialTick(), cam), cam, true);
     }
 
     private static void prop(Prop p, PoseStack pose, MultiBufferSource buffers, Vec3 cam, net.minecraft.world.level.Level level, Vec3 bowl) {

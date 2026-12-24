@@ -31,25 +31,64 @@ public final class GodCues {
         far(l, "gold.spot", 0, "papon:god.clunk", 1.0F, 1.0F);
         far(l, "gold.spot", 4, "papon:god.wind", 0.8F, 1.0F);
         for (int i = 0; i < 6; i++) add(l, "gold.weed", 2 + Math.round(i * 11.6F), "papon:god.weed", -8 + i * 2.6, 0.5, 3, 0.9F, 0.85F + 0.06F * (i * 7 % 5));
-        him(l, "gold.note1", -9, "minecraft:item.armor.equip_leather", 0, 0.6F, 0.9F);
-        for (int i = 1; i <= 3; i++) {
-            him(l, "gold.note" + i, 0, "papon:god.note" + i, 0, 1.0F, 1.0F);
-            him(l, "gold.note" + i, 1, "papon:god.gold", 0, 0.55F + 0.15F * i, 0.9F + 0.12F * i);
-        }
-        him(l, "gold.eyes", 0, "papon:god.eyes", 0, 1.0F, 1.0F);
-        far(l, "gold.eyes", 20, "papon:god.wind", 0.4F, 0.7F);
+        far(l, "gold.push", 0, "papon:god.wind", 0.7F, 0.8F);
+        him(l, "gold.hand", -8, "minecraft:item.armor.equip_leather", 0, 0.6F, 0.9F);
+        far(l, "gold.hand", 6, "papon:god.hush", 0.4F, 1.3F);
+        // his song: what each strum of it lights, on him and on the sand
         l = of(m, BossState.P3_SERENADE);
+        him(l, "serenade.hit1", 0, "papon:god.ember", 0, 1.0F, 1.0F);
+        for (int i = 1; i <= GodScene.HITS; i++) {
+            add(l, "serenade.hit" + i, 0, "papon:god.ring", 0, 0.2, 0, 0.55F + 0.05F * i, 0.94F + 0.02F * i);
+            him(l, "serenade.hit" + i, 2, "papon:god.gold", 0, 0.4F + 0.05F * i, 0.9F + 0.05F * i);
+        }
+        far(l, "serenade.sing", 0, "papon:aura.swoon", 0.9F, 1.0F);
+        far(l, "serenade.hit7", 2, "papon:aura.swoon", 0.8F, 1.1F);
+        far(l, "serenade.pick", 0, "papon:god.charge", 1.0F, 1.0F);
+        far(l, "serenade.pick", 6, "papon:aura.gasp", 0.8F, 0.9F);
+        // the downbeat
         him(l, "serenade.last", 0, "papon:god.burst", 0, 1.0F, 1.0F);
-        far(l, "serenade.last", 1, "papon:finale.thud", 1.0F, 0.5F);
-        far(l, "serenade.last", 9, "papon:crowd.gasp", 1.0F, 0.9F);
-        him(l, "serenade.last", 20, "papon:god.wing", 0, 0.8F, 0.8F);
+        him(l, "serenade.last", 1, "papon:god.wing", 0, 1.0F, 0.6F);
+        far(l, "serenade.last", 2, "papon:aura.roar", 1.0F, 1.0F);
+        far(l, "serenade.last", 2, "papon:aura.cannon", 1.0F, 0.9F);
+        for (int i = 0; i < 4; i++) add(l, "serenade.last", 2 + 4 * i, "papon:god.column", (i % 2 == 0 ? 1 : -1) * (8 + 5 * i), 3, -14 + 9 * i, 0.9F, 0.92F + 0.05F * i);
+        for (int i = 0; i < 4; i++) add(l, "serenade.last", 3 + 3 * i, "papon:god.boom", (i % 2 == 0 ? -1 : 1) * 26, 18, -12 + 8 * i, 0.9F, 0.85F + 0.07F * i);
+        // and on every beat of it from there: fire, something on the walls, a rocket
+        int end = GodScene.at("serenade.end"), fist = GodScene.at("ascend.fist"), last = GodScene.at("serenade.last");
+        for (int n = 1; n < 40; n++) {
+            int t = last + Math.round(n * 11.6F);
+            if (t >= end + fist - 5) break;
+            List<Cue> on = of(m, t < end ? BossState.P3_SERENADE : BossState.P3_ASCEND);
+            int k = t < end ? t : t - end, side = n % 2 == 0 ? 1 : -1;
+            add(on, "", k, "papon:god.column", side * 17, 3, n * 7 % 24 - 12, n % 4 == 0 ? 0.9F : 0.6F, 0.95F + 0.04F * (n * 3 % 5));
+            if (n % 2 == 1) add(on, "", k, "papon:god.boom", -side * 28, 20, n * 5 % 22 - 11, 0.7F, 0.9F + 0.05F * (n % 4));
+            add(on, "", k + 1, n % 3 == 0 ? "papon:aura.burst" : "papon:aura.burst_small", side * 24, 30, n * 11 % 26 - 13, 0.8F, 0.9F + 0.06F * (n % 4));
+        }
         l = of(m, BossState.P3_ASCEND);
         far(l, "ascend.crowd", 0, "papon:crowd.roar", 1.0F, 1.0F);
-        far(l, "ascend.crowd", 24, "papon:crowd.roar", 0.7F, 0.88F);
-        far(l, "ascend.band", 10, "papon:crowd.chant", 0.45F, 1.0F);
-        far(l, "ascend.crowd", 14, "papon:finale.thud", 0.7F, 0.7F);
-        him(l, "ascend.god", -6, "papon:god.wing", 0, 0.9F, 0.7F);
-        him(l, "ascend.god", 50, "papon:god.wing", 0, 1.0F, 0.62F);
+        far(l, "ascend.horns", 0, "papon:aura.cannon", 1.0F, 1.0F);
+        far(l, "ascend.horns", 0, "papon:god.boom", 1.0F, 0.75F);
+        far(l, "ascend.horns", 1, "papon:aura.roar", 1.0F, 1.0F);
+        him(l, "ascend.round", -12, "papon:god.dragons", 0, 1.0F, 1.0F);
+        far(l, "ascend.round", 0, "papon:aura.cannon", 0.9F, 1.1F);
+        far(l, "ascend.round", 4, "papon:aura.roar", 0.9F, 0.94F);
+        for (int i = 0; i < 6; i++) him(l, "ascend.crowd", 8 + i * 16, "papon:god.wing", 0, 0.6F, 0.8F + 0.04F * (i % 3));
+        // he shuts his hand
+        him(l, "ascend.fist", 0, "papon:god.quench", 0, 1.0F, 1.0F);
+        far(l, "ascend.fist", 2, "papon:god.hush", 0.9F, 1.0F);
+        him(l, "ascend.down", 0, "papon:finale.thud", 0, 1.0F, 0.6F);
+        him(l, "ascend.god", 32, "papon:god.wing", 0, 0.7F, 0.7F);
+        // his name
+        him(l, "ascend.word", 0, "papon:god.burst", 0, 1.0F, 0.94F);
+        him(l, "ascend.word", 0, "papon:god.wing", 0, 1.0F, 0.62F);
+        far(l, "ascend.word", 1, "papon:aura.roar", 1.0F, 1.0F);
+        far(l, "ascend.word", 1, "papon:aura.cannon", 1.0F, 1.0F);
+        far(l, "ascend.word", 16, "papon:aura.cannon", 0.9F, 1.1F);
+        far(l, "ascend.word", 20, "papon:crowd.roar", 0.9F, 0.94F);
+        for (int i = 0; i < 9; i++) {
+            int side = i % 2 == 0 ? 1 : -1;
+            add(l, "ascend.word", 2 + i * 5, i % 3 == 0 ? "papon:god.boom" : "papon:aura.burst", side * 25, 26, i * 13 % 26 - 13, 0.85F, 0.86F + 0.05F * (i % 5));
+            if (i % 2 == 0) add(l, "ascend.word", 1 + i * 5, "papon:god.column", -side * 16, 3, i * 9 % 24 - 12, 0.8F, 0.95F + 0.03F * i);
+        }
         l = of(m, BossState.P3_VERDICT);
         him(l, "verdict.line", 5, "minecraft:item.armor.equip_leather", 0, 0.7F, 0.8F);
         him(l, "verdict.line", 40, "minecraft:item.armor.equip_leather", 0, 0.6F, 1.0F);
@@ -81,19 +120,48 @@ public final class GodCues {
         }
         add(l, "crush.palm", 7, "papon:finale.swoosh", -1.4, 2.2, 1.8, 0.3F, 1.8F);
         add(l, "crush.palm", 16, "papon:god.ball", -1.4, 2, 1.8, 0.8F, 1.0F);
+        // purple, between his fingers; and up
+        him(l, "crush.fist", 0, "papon:god.purple", 0.8, 1.0F, 1.0F);
+        far(l, "crush.fist", 8, "papon:aura.gasp", 0.7F, 0.9F);
         him(l, "crush.flick", 0, "papon:finale.swoosh", 0, 1.0F, 1.3F);
-        far(l, "crush.unfold", -2, "papon:god.unfold", 1.0F, 1.0F);
-        add(l, "crush.unfold", 20, "papon:finale.swoosh", 0, 6, -6, 0.9F, 0.4F);
-        add(l, "crush.open", 0, "papon:finale.swoosh", 0, 5, -7, 1.0F, 0.5F);
+        him(l, "crush.flick", 1, "papon:god.lift", 0, 0.9F, 1.4F);
+        for (int i = 1; i <= 4; i++) {
+            add(l, "crush.bolt" + i, 0, "papon:god.bolt", i % 2 == 0 ? 5 : -5, 14, -6, 0.86F + 0.03F * i, 0.88F + 0.05F * i);
+            add(l, "crush.bolt" + i, 2, "papon:god.fold", 0, 12, -5.5, 0.9F, 0.7F + 0.08F * i);
+        }
+        add(l, "crush.open", 0, "papon:god.opened", 0, 10, -5.5, 1.0F, 1.0F);
+        far(l, "crush.open", 3, "papon:aura.roar", 0.9F, 1.0F);
+        add(l, "crush.lamps", 0, "papon:god.clunk", 0, 11, -5, 1.0F, 1.5F);
+        add(l, "crush.lamps", 1, "papon:skyline.rev", 0, 11, -5, 1.0F, 1.0F);
+        add(l, "crush.lamps", 18, "papon:skyline.backfire", 0, 11, -7, 0.9F, 0.9F);
+        add(l, "crush.drop", 0, "papon:god.fall", 0, 8, -6, 1.0F, 1.0F);
         l = of(m, BossState.P3_SHOWCAR);
         add(l, "", 0, "papon:god.slam", 0, 0.3, -6.4, 1.0F, 1.0F);
-        add(l, "", 1, "papon:skyline.rev", 0, 0.8, 0, 0.8F, 1.0F);
-        for (int i = 0; i < 3; i++) add(l, "", 4 + i * 25, "papon:skyline.screech", i == 1 ? -5 : 5, 0.3, i == 1 ? 3 : -3, 0.7F, 0.92F + 0.06F * i);
-        add(l, "showcar.stop", -6, "papon:skyline.screech", -2.7, 0.3, 3.5, 0.7F, 1.15F);
-        add(l, "showcar.stop", 1, "papon:god.creak", -2.7, 0.6, 3.5, 0.35F, 1.6F);
-        add(l, "showcar.stop", 3, "papon:god.pat", -2.2, 1.0, 1.6, 0.4F, 1.5F);
+        add(l, "", 1, "papon:god.boom", 0, 1, -8, 1.0F, 0.8F);
+        far(l, "", 2, "papon:aura.roar", 1.0F, 1.0F);
+        for (int i = 0; i < 4; i++) add(l, "", 3 + i * 3, "papon:god.column", (i % 2 == 0 ? 1 : -1) * (6 + 5 * i), 3, -14 + 6 * i, 0.7F, 0.9F + 0.05F * i);
+        // its own whole song, from its tyres to its mark (tools/gen_god_sounds.drift)
+        add(l, "showcar.burn", 0, "papon:god.drift", 0, 1, 1, 1.0F, 1.0F);
+        far(l, "showcar.launch", 6, "papon:crowd.roar", 0.9F, 1.0F);
+        add(l, "showcar.launch", 14, "papon:finale.swoosh", -8, 1, 3, 0.9F, 0.7F);
+        far(l, "showcar.launch", 28, "papon:crowd.chant", 0.6F, 1.0F);
+        add(l, "showcar.launch", 50, "papon:skyline.backfire", 8, 0.5, 6, 0.8F, 0.9F);
+        add(l, "showcar.launch", 68, "papon:finale.swoosh", 8, 1, 3, 0.9F, 0.75F);
+        far(l, "showcar.launch", 48, "papon:aura.roar", 0.9F, 1.05F);
+        add(l, "showcar.spin", 2, "papon:finale.swoosh", -4, 1, 4, 0.9F, 0.6F);
+        far(l, "showcar.spin", 4, "papon:crowd.roar", 0.9F, 1.05F);
+        far(l, "showcar.stop", 0, "papon:aura.roar", 1.0F, 1.0F);
+        for (int i = 0; i < 5; i++) add(l, "showcar.stop", -3 + i * 4, i % 2 == 0 ? "papon:aura.burst" : "papon:aura.burst_small", (i % 2 == 0 ? 1 : -1) * 22, 28, i * 9 % 20 - 10, 0.7F, 0.9F + 0.05F * i);
+        add(l, "showcar.stop", 16, "papon:god.creak", -2.7, 0.6, 3.5, 0.35F, 1.6F);
+        // the purple, out to the walls; and everything they have, in purple
         add(l, "showcar.glow", 0, "papon:skyline.glow", -2.7, 0.3, 3.5, 1.0F, 1.0F);
-        far(l, "showcar.glow", 6, "papon:crowd.swoon", 0.7F, 0.9F);
+        far(l, "showcar.glow", 0, "papon:god.wave", 1.0F, 1.0F);
+        far(l, "showcar.glow", 3, "papon:aura.roar", 1.0F, 1.0F);
+        for (int i = 0; i < 8; i++) {
+            int side = i % 2 == 0 ? 1 : -1;
+            add(l, "showcar.glow", 2 + i * 5, i % 3 == 0 ? "papon:aura.burst" : "papon:aura.burst_small", side * 24, 28, i * 11 % 26 - 13, 0.75F, 0.88F + 0.05F * (i % 5));
+            if (i % 2 == 0) add(l, "showcar.glow", 1 + i * 4, "papon:god.column", -side * 15, 3, i * 7 % 22 - 11, 0.7F, 0.9F + 0.03F * i);
+        }
         add(l, "showcar.smudge", 8, "papon:god.wipe", -2.2, 1.0, 1.4, 0.9F, 1.0F);
         add(l, "showcar.smudge", 16, "papon:god.wipe", -2.2, 1.0, 1.4, 0.9F, 1.15F);
         add(l, "showcar.smudge", 26, "papon:finale.ting", -2.2, 1.1, 1.4, 0.8F, 1.2F);
@@ -101,7 +169,9 @@ public final class GodCues {
         add(l, "", 2, "papon:skyline.pop", -2.7, 0.5, 5.5, 0.4F, 0.8F);
         him(l, "go.turn", 0, "minecraft:item.armor.equip_leather", 0, 0.6F, 0.7F);
         him(l, "go.go", 0, "papon:god.wing", 0, 1.0F, 1.0F);
-        him(l, "go.go", 0, "papon:god.fold", 0, 1.0F, 0.7F);
+        him(l, "go.go", 0, "papon:god.boom", 0, 1.0F, 0.8F);
+        far(l, "go.go", 2, "papon:aura.roar", 1.0F, 1.0F);
+        far(l, "go.go", 1, "papon:aura.cannon", 0.8F, 1.0F);
         add(l, "go.go", 3, "papon:god.gust", 0, 2, -14, 1.0F, 1.0F);
         return m;
     }

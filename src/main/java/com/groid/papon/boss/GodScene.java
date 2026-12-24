@@ -27,9 +27,29 @@ public final class GodScene {
         };
     }
 
+    private static final BossState[] ORDER = {BossState.P3_RETURN, BossState.P3_BLACKOUT, BossState.P3_SERENADE, BossState.P3_ASCEND, BossState.P3_VERDICT, BossState.P3_TOSS, BossState.P3_TO_CAR, BossState.P3_CRUSH, BossState.P3_SHOWCAR, BossState.P3_GO};
+    private static final String[] OF = {"quiet", "gold", "serenade", "ascend", "verdict", "toss", "car", "crush", "showcar", "go"};
+
+    /** One clock for all of it, from his turning round on. */
+    public static float clock(BossState s, float t) {
+        for (int i = 0; i < ORDER.length; i++) {
+            if (ORDER[i] == s) return t;
+            t += at(OF[i] + ".end");
+        }
+        return -1;
+    }
+
+    /** A beat on that clock. */
+    public static int when(String beat) {
+        int c = at(beat);
+        for (int i = 0; i < OF.length && !beat.startsWith(OF[i] + "."); i++) c += at(OF[i] + ".end");
+        return c;
+    }
+
     // ------------------------------------------------------------------ him
 
     public static Vec3 stand(BossState s, float t) {
+        if (s == BossState.P3_SERENADE || s == BossState.P3_ASCEND) return new Vec3(0, high(clock(s, t)), 0);
         if (s != BossState.P3_RETURN) return Vec3.ZERO;
         float k = Mth.clamp((t - at("quiet.walk")) / (STEP * STEPS), 0, 1) * STEPS;
         // a step at a time: his weight comes down on each
@@ -38,13 +58,25 @@ public final class GodScene {
         return new Vec3(0, 0, FROM * (1 - (i + 0.35F * f + 0.65F * f * f * (3 - 2 * f)) / STEPS));
     }
 
+    /** How far off the sand his own song has him: from his first word; a little down again as everything comes in to him; right up on the wings; and his fist shuts, and down. */
+    private static double high(float c) {
+        int sing = when("serenade.sing"), pick = when("serenade.pick"), last = when("serenade.last"), fist = when("ascend.fist"), down = when("ascend.down");
+        if (c < sing || c >= down) return 0;
+        double y = 0.8 * ramp(c, sing, sing + 60) + 0.7 * ramp(c, sing + 70, pick), up = Mth.clamp((c - last) / 11, 0, 1);
+        y = Mth.lerp(ramp(c, pick + 4, last - 3), y, 0.9);
+        y = Mth.lerp(1 - Math.pow(1 - up, 3), y, 3.1) + 0.11 * Math.sin((c - sing) * 0.12) * ramp(c, sing, sing + 40);
+        double k = Mth.clamp((c - fist) / (double) (down - fist), 0, 1);
+        return Math.max(0, y * (1 - k * k));
+    }
+
     /** Which way he faces (a yaw; 0 is the stands across from the band). */
     public static float yaw(BossState s, float t) {
         return switch (s) {
             case P3_RETURN -> 180 * (1 - ramp(t, 0, 12));
             case P3_TO_CAR -> 58 * ramp(t, at("car.in") + 12, at("car.stop")) - 40 * ramp(t, at("car.look"), at("car.look") + 12);
             case P3_CRUSH -> (18 + 16 * ramp(t, 0, 8)) * (1 - ramp(t, at("crush.lift") - 4, at("crush.lifted")));
-            case P3_GO -> 180 * ramp(t, at("go.go") - 2, at("go.go") + 4);
+            // (on "What are you WAITING for", not on the GO: he is asking THEM)
+            case P3_GO -> 180 * ramp(t, at("go.turn"), at("go.turn") + 10);
             case P3_DANCE -> 180;
             default -> 0;
         };
@@ -53,40 +85,82 @@ public final class GodScene {
     /** How many of the eight banks of lights his steps have put out. */
     public static int out(float t) { return Mth.clamp((int) Math.floor((t - at("quiet.walk")) / STEP), 0, STEPS); }
 
-    /** How dark it is: with his steps, then altogether; the stage lights come up a little for the car. */
+    /** How dark it is: with his steps, then altogether; the fire lights it; his fist puts it out; and darker again for what the sky does to a car. */
     public static float night(BossState s, float t) {
         return switch (s) {
             case P3_RETURN -> 0.62F * out(t) / STEPS;
             case P3_BLACKOUT -> 0.62F + 0.38F * ramp(t, 0, 10);
-            case P3_SERENADE -> Math.max(0.85F, 1 - t / 120 * 0.15F);
-            case P3_ASCEND, P3_VERDICT, P3_TOSS -> 0.82F;
-            case P3_TO_CAR -> Mth.lerp(ramp(t, 20, 60), 0.82F, 0.5F);
-            case P3_CRUSH, P3_SHOWCAR -> 0.5F;
-            case P3_GO -> Mth.lerp(ramp(t, 0, 10), 0.5F, 0.72F);
+            case P3_SERENADE -> Mth.lerp(ramp(t, at("serenade.last") - 1, at("serenade.last") + 3), Mth.lerp(ramp(t, at("serenade.pick"), at("serenade.last") - 6), Math.max(0.85F, 1 - t / 120 * 0.15F), 1), 0.4F);
+            case P3_ASCEND -> t < at("ascend.word") - 4 ? Mth.lerp(ramp(t, at("ascend.fist"), at("ascend.fist") + 5), 0.4F, 0.92F) : Mth.lerp(ramp(t, at("ascend.word"), at("ascend.word") + 4), 0.92F, 0.42F);
+            case P3_VERDICT -> Mth.lerp(ramp(t, 0, 30), 0.42F, 0.62F);
+            case P3_TOSS -> 0.62F;
+            case P3_TO_CAR -> Mth.lerp(ramp(t, 20, 60), 0.62F, 0.5F);
+            case P3_CRUSH -> Mth.lerp(ramp(t, at("crush.fist") - 6, at("crush.fist") + 14), 0.5F, 0.8F);
+            case P3_SHOWCAR -> Mth.lerp(ramp(t, 0, 8), 0.8F, 0.58F) + 0.17F * ramp(t, at("showcar.glow") - 8, at("showcar.glow"));
+            case P3_GO -> Mth.lerp(ramp(t, 0, 10), 0.75F, 0.72F);
             default -> 0;
         };
     }
 
-    /** How far the gold has got on a bone: the first note his hand, the second up the arm and across him, the third his face. */
+    /** The record's own strums (serenade.hit1 ..): how many of them, and the one the gold is all over him on. */
+    public static final int HITS = 8;
+    public static int hit(int i) { return at("serenade.hit" + i); }
+
+    /** How far his song has got the gold over a bone: his hand on the first strum; up that arm; the other; his legs; his chest; and his face, before it opens its mouth. */
     public static float gold(BossState s, float t, String bone) {
-        if (s != BossState.P3_BLACKOUT) return 1;
-        float n1 = at("gold.note1"), n2 = at("gold.note2"), n3 = at("gold.note3");
-        boolean right = bone.endsWith("_r") || bone.contains("_r_");
-        if (bone.startsWith("hand_r")) return ramp(t, n1, n1 + 8);
-        if (bone.startsWith("fore_r")) return 0.45F * ramp(t, n1 + 3, n1 + 14) + 0.55F * ramp(t, n2, n2 + 5);
-        if (bone.startsWith("arm_r")) return ramp(t, n2 + 2, n2 + 10);
-        if (bone.startsWith("arm_l") || bone.startsWith("fore_l") || bone.startsWith("hand_l")) return ramp(t, n2 + 14, n2 + 24);
-        if (bone.startsWith("leg")) return ramp(t, n2 + (right ? 10 : 16), n2 + (right ? 20 : 26));
+        if (s == BossState.P3_BLACKOUT || s == BossState.P3_RETURN) return 0;
+        if (s != BossState.P3_SERENADE) return 1;
         if (bone.startsWith("p3_guitar")) return 1;
-        return 0.5F * ramp(t, n2 + 8, n2 + 24) + 0.5F * ramp(t, n3, n3 + 12);
+        boolean right = bone.endsWith("_r") || bone.contains("_r_");
+        if (bone.startsWith("hand_r")) return ramp(t, hit(1), hit(1) + 6);
+        if (bone.startsWith("fore_r")) return 0.4F * ramp(t, hit(1) + 3, hit(1) + 14) + 0.6F * ramp(t, hit(2), hit(2) + 6);
+        if (bone.startsWith("arm_r")) return ramp(t, hit(2) + 2, hit(2) + 12);
+        if (bone.startsWith("arm_l") || bone.startsWith("fore_l") || bone.startsWith("hand_l")) return ramp(t, hit(3), hit(3) + 10);
+        if (bone.startsWith("leg")) return ramp(t, hit(4) + (right ? 0 : 5), hit(4) + (right ? 10 : 15));
+        return 0.25F * ramp(t, hit(3) + 4, hit(3) + 16) + 0.35F * ramp(t, hit(5), hit(5) + 10) + 0.4F * ramp(t, hit(6), hit(6) + 16);
     }
 
-    /** The light that runs over him on each note, 1 on it and gone in a second. */
+    /** The light that runs over him on each strum, 1 on it and gone in a second. */
     public static float ring(BossState s, float t) {
-        if (s != BossState.P3_BLACKOUT) return 0;
+        if (s != BossState.P3_SERENADE) return 0;
         float r = 0;
-        for (String n : new String[]{"gold.note1", "gold.note2", "gold.note3"}) if (t >= at(n)) r = Math.max(r, 1 - (t - at(n)) / 22);
+        for (int i = 1; i <= HITS; i++) if (t >= hit(i)) r = Math.max(r, 1 - (t - hit(i)) / 18);
         return Math.max(0, r);
+    }
+
+    // ------------------------------------------------------------------ the house
+
+    /** How loud they are (0..1; AuraScene.noise): shut up with one hand, and holding their breath till he has played it; and then there is nothing louder. */
+    public static float noise(BossState s, float t) {
+        float c = clock(s, t);
+        if (c < 0) return -1;
+        float v = 0.7F * (1 - ramp(t, at("quiet.still") - 3, at("quiet.still")));
+        if (s != BossState.P3_RETURN) v = 0;
+        v += 0.18F * ramp(c, when("serenade.hit3"), when("serenade.hit6")) + 0.24F * ramp(c, when("serenade.sing"), when("serenade.pick")) + 0.2F * ramp(c, when("serenade.pick"), when("serenade.last") - 6);
+        v = Mth.lerp(ramp(c, when("serenade.last"), when("serenade.last") + 5), v, 1);
+        v = Mth.lerp(ramp(c, when("ascend.fist"), when("ascend.fist") + 6), v, 0.06F);
+        v = Mth.lerp(ramp(c, when("ascend.word"), when("ascend.word") + 6), v, 1);
+        v = Mth.lerp(ramp(c, when("ascend.end"), when("verdict.line") + 10), v, 0.72F);
+        v = Mth.lerp(ramp(c, when("crush.palm"), when("crush.fist") + 10), v, 0.4F);
+        v = Mth.lerp(ramp(c, when("crush.bolt1"), when("crush.open")), v, 0.85F);
+        v = Mth.lerp(ramp(c, when("crush.end"), when("crush.end") + 6), v, 1);
+        v = Mth.lerp(ramp(c, when("showcar.stop") + 20, when("showcar.line") + 16), v, 0.75F);
+        v = Mth.lerp(ramp(c, when("showcar.glow"), when("showcar.glow") + 5), v, 1);
+        v = Mth.lerp(ramp(c, when("showcar.smudge") - 8, when("showcar.end")), v, 0.62F);
+        v = Mth.lerp(ramp(c, when("go.turn"), when("go.turn") + 16), v, 0.35F);
+        return Mth.lerp(ramp(c, when("go.go"), when("go.go") + 6), v, 1);
+    }
+
+    /** How far out of their minds they are, by the look of them (AuraCrowd.wild). */
+    public static float wild(BossState s, float t) {
+        if (!on(s)) return 0;
+        float c = clock(s, t), v = ramp(c, when("serenade.last"), when("serenade.last") + 4);
+        v = Mth.lerp(ramp(c, when("ascend.fist"), when("ascend.fist") + 7), v, 0);
+        v = Mth.lerp(ramp(c, when("ascend.word"), when("ascend.word") + 4), v, 1);
+        v = Mth.lerp(ramp(c, when("ascend.end") + 10, when("verdict.end")), v, 0);
+        v = Mth.lerp(ramp(c, when("crush.end"), when("crush.end") + 4), v, 1);
+        v = Mth.lerp(ramp(c, when("showcar.smudge") - 10, when("showcar.end")), v, 0);
+        return Mth.lerp(ramp(c, when("go.go"), when("go.go") + 5), v, 0.9F);
     }
 
     // ------------------------------------------------------------------ his car
@@ -102,8 +176,8 @@ public final class GodScene {
     public static final Vec3 PARKED = new Vec3(-3.5, 0, 1.5), STOP = new Vec3(-2.75, 0, 3.5);
     private static final float CROOKED = -58;
     /** Over his head in one hand; in his palm; the top of the way over his shoulder; where it comes down (tools/fight_body.py prints where his fist is). */
-    public static final Vec3 HELD = new Vec3(-1.7, 3.88, 0.35), BALL = new Vec3(-1.5, 3.2, 0.36), PALM = new Vec3(-1.15, 1.86, 1.8);
-    private static final Vec3 TOP = new Vec3(0.6, 7.4, -7.5), DOWN = new Vec3(0, MID, -6.4);
+    public static final Vec3 HELD = new Vec3(-1.7, 3.88, 0.35), BALL = new Vec3(-1.5, 3.2, 0.36), PALM = new Vec3(-1.15, 1.86, 1.8), TOP = new Vec3(0.2, 12.5, -5.5);
+    public static final Vec3 DOWN = new Vec3(0, MID, -6.4);
     private static final Vec3[] ROAD = {new Vec3(-37, 0, 0), new Vec3(-32, 0, 0), new Vec3(-22, 0, 0.3), new Vec3(-13, 0, 3.6), new Vec3(-7.6, 0, 3.1), PARKED, new Vec3(0.5, 0, 0)};
     /** What each drum leaves of it: across, up, along. */
     private static final float[][] FOLDS = {{1, 1, 1}, {1, 0.92F, 0.62F}, {0.95F, 0.58F, 0.55F}, {0.56F, 0.56F, 0.36F}, {0.36F, 0.4F, 0.2F}, {0.23F, 0.28F, 0.1F}};
@@ -173,40 +247,90 @@ public final class GodScene {
         if (t < flick) {
             Vec3 at = BALL.lerp(PALM, ramp(t, palm - 8, palm));
             float up = t > palm + 6 && t < palm + 16 ? Mth.sin((t - palm - 6) / 10 * Mth.PI) * 0.35F : 0;         // it weighs nothing: he tosses it once
-            return new Car(at.add(0, up, 0), -90, TURNED[5] + ramp(t, palm + 6, palm + 16) * 180, 0, z[0], z[1], z[2], false);
+            // and his hand shuts, and there is nothing to see but what is coming out of it
+            float in = 1 - 0.95F * ramp(t, at("crush.fist") - 1, at("crush.fist") + 4);
+            return new Car(at.add(0, up - 0.28 * (1 - in), 0), -90, TURNED[5] + ramp(t, palm + 6, palm + 16) * 180, 0, z[0] * in, z[1] * in, z[2] * in, false);
         }
-        // over his shoulder: quick, then the whole bowl slows down with it
-        float w = t < unfold ? 0.55F * Mth.clamp((t - flick) / (unfold - flick), 0, 1) : t < open ? 0.55F + 0.45F * (t - unfold) / (open - unfold) : 1;
-        double u = w;
-        Vec3 over = PALM.scale((1 - u) * (1 - u)).add(new Vec3(-0.6, 8.6, -2.4).scale(2 * u * (1 - u))).add(TOP.scale(u * u));
-        float spin = TURNED[5] + 180 + 620 * Math.min(1, (t - flick) / (unfold - flick));
-        if (t < unfold) return new Car(over, -90, spin, 0, z[0], z[1], z[2], false);
-        float k = Mth.clamp((t - unfold) / (open - unfold), 0, 1), slow = 1 - (1 - k) * (1 - k);
-        // the last of the turns, always onto its wheels
-        float left = Mth.wrapDegrees(spin);
-        float pitch = left * (1 - slow) - 360 * (1 - slow);
-        float wide = Mth.lerp(back(Mth.clamp((k - 0.28F) / 0.42F, 0, 1)), z[0], 1), high = Mth.lerp(back(Mth.clamp((k - 0.5F) / 0.5F, 0, 1)), z[1], 1), deep = Mth.lerp(back(Mth.clamp(k / 0.55F, 0, 1)), z[2], 1);
-        Car first = drift(0);
-        float turn = Mth.lerp(slow, -90, first.yaw);
-        if (t < open) return new Car(over, turn, pitch, 14 * Mth.sin(k * Mth.PI), wide, high, deep, true);
-        float fall = Mth.clamp((t - open) / (end - open), 0, 1);
-        return new Car(TOP.lerp(DOWN, fall * fall), first.yaw, 0, first.roll * fall, 1, 1, 1, true);
+        // straight up out of his hand, and there it stays; and every bolt puts something on it: its length, its width, its height, and all of it
+        int hang = at("crush.hang"), drop = at("crush.drop");
+        double u = 1 - Math.pow(1 - Mth.clamp((t - flick) / (double) (hang - flick), 0, 1), 2.2);
+        Vec3 over = PALM.lerp(TOP, u).add(0, t > hang ? 0.16 * Math.sin((t - hang) * 0.17) : 0, 0);
+        float turn = 1080 * (1 - (float) Math.pow(1 - Mth.clamp((t - flick) / (open + 4F - flick), 0, 1), 2)), spin = TURNED[5] + 180;
+        float in = 0.05F + 0.95F * ramp(t, flick, flick + 5);
+        if (t < unfold) return new Car(over, turn, spin + 26 * (t - flick), 0, z[0] * in, z[1] * in, z[2] * in, false);
+        float k = ramp(t, unfold, open);
+        float[] on = new float[4];
+        for (int i = 0; i < 4; i++) on[i] = back(Mth.clamp((t - at("crush.bolt" + (i + 1))) / 5, 0, 1));
+        float deep = Mth.lerp(on[0], z[2], 1), wide = Mth.lerp(on[1], z[0], 1), high = Mth.lerp(on[3], Mth.lerp(on[2], z[1], 0.62F), 1), jump = t < open ? 0 : 0.16F * (float) Math.exp(-(t - open) * 0.3);
+        float left = Mth.wrapDegrees(spin + 26 * (unfold - flick)) * (1 - ramp(t, unfold, unfold + 12));
+        // its nose down at us; a dip as its engine takes
+        float nose = 17 * k + (t >= at("crush.lamps") ? 5 * Mth.sin((t - at("crush.lamps")) * 0.55F) * (float) Math.exp(-(t - at("crush.lamps")) * 0.1) : 0), roll = 6 * Mth.sin((t - open) * 0.12F) * k;
+        if (t < drop) return new Car(over, turn, nose + left, roll, wide + jump, high + jump, deep + jump, true);
+        float fall = Mth.clamp((t - drop) / (end - drop), 0, 1), f2 = fall * fall;
+        return new Car(over.lerp(DOWN, f2), 90 * ramp(fall, 0.1F, 0.9F), nose + 24 * Mth.sin(fall * Mth.PI) - nose * f2, roll * (1 - fall), 1, 1, 1, true);
     }
 
-    /** Down sideways behind him, and round him once and a bit, its tail out, onto its mark. */
-    private static Car drift(float t) {
-        int stop = at("showcar.stop");
-        float k = Mth.clamp(t / stop, 0, 1), go = k < 0.75F ? k * 1.142F : 1 - (1 - k) * (1 - k) * 2.29F;
-        double a = Math.toRadians(180 + go * (360 + 180 - 38.2)), r = Mth.lerp(ramp(go, 0.35F, 1), 6.4F, 4.45F);
-        Vec3 at = new Vec3(Math.sin(a) * r, 0, Math.cos(a) * r), way = new Vec3(Math.cos(a), 0, -Math.sin(a));
-        if (k >= 1) at = STOP;
-        else at = at.lerp(STOP, ramp(k, 0.9F, 1));
-        // its nose in toward him by this much more than the way it goes; at the end all the way round, to the band
-        float yaw = heading(way) + 46;
-        yaw = Mth.rotLerp(ramp(k, 0.8F, 1), yaw, 180);
-        float bump = t < 14 ? (float) Math.exp(-t * 0.22) * Mth.cos(t * 0.9F) : 0, settle = t >= stop ? (float) Math.exp(-(t - stop) * 0.16) * Mth.cos((t - stop) * 0.6F) : 0;
-        return new Car(at.add(0, MID - 0.1 * Math.max(0, bump), 0), yaw, 2.5F * bump, t > stop ? -5.5F * settle : -5.5F * ramp(k, 0, 0.1F), 1, 1, 1, true);
+    /** How far out from him it goes, from where it lands to his hand. */
+    private static final double[] WIDE = {6.4, 6.4, 9.2, 11.6, 11.8, 10.4, 7.6, 4.45, 3.4};
+
+    private static Vec3 track(double g) {
+        double x = Mth.clamp(g, 0, 0.99999) * (WIDE.length - 3), a = Math.toRadians(180 + g * 501.8);
+        int i = (int) x;
+        double r = Mth.catmullrom((float) (x - i), (float) WIDE[i], (float) WIDE[i + 1], (float) WIDE[i + 2], (float) WIDE[i + 3]);
+        return new Vec3(Math.sin(a) * r, 0, Math.cos(a) * r);
     }
+
+    /** How far round it is: a standing start, flat out, and all of it scrubbed off sideways. */
+    private static double round(float t) {
+        int go = at("showcar.launch"), stop = at("showcar.stop");
+        double k = Mth.clamp((t - go) / (stop - go), 0, 1), up = 0.2, off = 0.3, all = 1 - up / 2 - off / 2;
+        return (k < up ? k * k / (2 * up) : k < 1 - off ? k - up / 2 : all - (1 - k) * (1 - k) / (2 * off)) / all;
+    }
+
+    /** How far out its tail hangs (degrees), at tick {@code t} of P3_SHOWCAR. */
+    private static float slip(float t) { return 52 * ramp(t, at("showcar.launch") + 3, at("showcar.launch") + 17) + 5 * Mth.sin(t * 0.31F) * ramp(t, at("showcar.launch") + 10, at("showcar.launch") + 26); }
+
+    /** Down behind him; its tyres lit where it stands, its tail wagging; round him sideways, its nose in and its tail out, once and nearly a half; round itself, and its mark. */
+    private static Car drift(float t) {
+        int go = at("showcar.launch"), spin = at("showcar.spin"), stop = at("showcar.stop");
+        float bump = t < 14 ? (float) Math.exp(-t * 0.22) * Mth.cos(t * 0.9F) : 0;
+        if (t < go) {
+            float hot = ramp(t, at("showcar.burn"), at("showcar.burn") + 4);
+            return new Car(DOWN.add(0.12 * hot * Math.sin(t * 2.3), -0.16 * Math.max(0, bump) + 0.02 * hot * Math.sin(t * 5), 0), 90 + 9 * hot * Mth.sin((t - at("showcar.burn")) * 0.55F), 3F * bump - 2.6F * hot, 1.5F * hot * Mth.sin(t * 1.9F), 1, 1, 1, true);
+        }
+        float settle = t >= stop ? (float) Math.exp(-(t - stop) * 0.14) * Mth.cos((t - stop) * 0.55F) : 0;
+        if (t >= stop) return new Car(STOP.add(0, MID, 0), 180 + 3 * settle, 1.5F * settle, 7F * settle, 1, 1, 1, true);
+        Vec3 at = travelled(t);
+        float yaw = heading(travelled(t + 0.2F).subtract(travelled(t - 0.2F))) - slip(t), squat = -3.4F * (1 - ramp(t, go + 8, go + 26));
+        if (t > spin) {
+            float from = heading(travelled(spin + 0.2F).subtract(travelled(spin - 0.2F))) - slip(spin), left = Mth.positiveModulo(from - 180, 360) + 360, q = (t - spin) / (stop - spin);
+            yaw = from - left * (1 - (float) Math.pow(1 - q, 1.7));
+        }
+        return new Car(at.add(0, MID, 0), yaw, squat, (6.5F + 1.2F * Mth.sin(t * 0.9F)) * ramp(t, go + 3, go + 14), 1, 1, 1, true);
+    }
+
+    /** Where on the sand it is at tick {@code t} of P3_SHOWCAR. */
+    private static Vec3 travelled(float t) {
+        double g = round(t);
+        return track(g).lerp(STOP, ramp((float) g, 0.9F, 1));
+    }
+
+    /** Its front wheels (degrees, + left) and how far its back ones have turned (radians): held against the slide, and spinning a great deal faster than it is going. */
+    public static float steer(BossState s, float t) {
+        if (s != BossState.P3_SHOWCAR) return s == BossState.P3_GO || s == BossState.P3_DANCE ? -24 : 0;
+        int stop = at("showcar.stop");
+        return t >= stop ? -24 : -0.62F * slip(t) + 24 * Mth.sin(t * 0.8F) * ramp(t, at("showcar.burn"), at("showcar.burn") + 4) * (1 - ramp(t, at("showcar.launch"), at("showcar.launch") + 6));
+    }
+
+    public static float spun(BossState s, float t, boolean back) {
+        if (s != BossState.P3_SHOWCAR) return 0;
+        int on = at(back ? "showcar.burn" : "showcar.launch"), stop = at("showcar.stop");
+        float d = Mth.clamp(t, on, stop) - on, v = back ? 2.6F : 1.7F;
+        return v * (d < 8 ? d * d / 16 : d - 4);
+    }
+
+    /** Its lamps are lit, its engine is running. */
+    public static boolean runs(BossState s, float t) { return s == BossState.P3_CRUSH && t >= at("crush.lamps") || s == BossState.P3_SHOWCAR || s == BossState.P3_GO; }
 
     /** The Skyline's purple is on. */
     public static boolean glows(BossState s, float t) { return s == BossState.P3_SHOWCAR && t >= at("showcar.glow") || s == BossState.P3_GO || s == BossState.P3_DANCE; }
@@ -214,13 +338,15 @@ public final class GodScene {
     /** What is left of the old van on the sand: {x, y, z, yaw, tip}, or null. */
     public static double[] bumper(BossState s, float t) {
         int off = at("car.bumper");
-        if (s != BossState.P3_CRUSH && s != BossState.P3_SHOWCAR && s != BossState.P3_GO && (s != BossState.P3_TO_CAR || t < off)) return null;
+        if (s != BossState.P3_CRUSH && (s != BossState.P3_SHOWCAR || t > 34) && (s != BossState.P3_TO_CAR || t < off)) return null;
         double yaw = Math.toRadians(CROOKED);
         Vec3 nose = PARKED.add(new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)).scale(2.78));
         float d = s == BossState.P3_TO_CAR ? t - off : 1000;
         // one end lets go, then the other; it lands on its edge, thinks about it, and lies down
         double fall = Math.min(1, d * d / 30.0), tip = d < 6 ? -34 * fall : d < 12 ? -34 * (1 - (d - 6) / 6) : 0;
         double lie = 90 * ramp(d, 16, 22);
+        // (and the new one comes down, and that is the last anybody sees of it)
+        if (s == BossState.P3_SHOWCAR && t > 1) { double q = t - 1; return new double[]{nose.x - 0.5 * q, 0.06 + Math.max(0, 0.82 * q - 0.03 * q * q), nose.z + 0.34 * q, CROOKED + 23 * q, 31 * q, 90 + 17 * q}; }
         return new double[]{nose.x, 0.42 * (1 - fall) + 0.06, nose.z, CROOKED, tip, lie};
     }
 

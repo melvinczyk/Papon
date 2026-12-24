@@ -72,6 +72,7 @@ final class SceneShots {
         boolean window = scene().equals("truck") || scene().equals("open"), more = at + 1 < QUEUE.length;
         // (between two scenes in the bowl it stays as it is)
         if ((window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
+        if (k > 100 && tick % 10 == 0) alone(mc);
         if (window) truck(mc, k);
         else if (scene().equals("apology") || scene().equals("salt") || scene().equals("wake")) { if (!joined) aura(k); }
         else bowl(mc, k);
@@ -145,6 +146,21 @@ final class SceneShots {
                 for (var e : level.getAllEntities()) if (net.minecraft.world.entity.EntityType.getKey(e.getType()).getNamespace().equals(PaponMod.MOD_ID)) all.add(e);
                 all.forEach(net.minecraft.world.entity.Entity::discard);
             }
+        });
+    }
+
+    /** One of him, ever (2026-12-24: four were filmed on top of one another): any other that turns up, out of a chunk an old run saved, goes at once; so does a second house or band. */
+    private static void alone(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            List<PaponBossEntity> all = new java.util.ArrayList<>();
+            for (var level : server.getAllLevels()) for (var e : level.getAllEntities()) if (e instanceof PaponBossEntity b && !b.isRemoved()) all.add(b);
+            if (all.size() < 2) return;
+            // (the one whose scene is on; else the youngest: the one this run asked for)
+            PaponBossEntity keep = all.stream().max(java.util.Comparator.comparing((PaponBossEntity b) -> STATES.get(scene()).contains(b.getBossState())).thenComparing(net.minecraft.world.entity.Entity::getId)).orElseThrow();
+            PaponMod.LOG.warn("[scene] {} of him: only {} stays", all.size(), keep.getId());
+            for (PaponBossEntity b : all) if (b != keep) b.discard();
         });
     }
 

@@ -58,6 +58,33 @@ public final class AuraCrowd {
         return p;
     }
 
+    /** Out of their minds, this much; {@code seen}: he is looking at this one. */
+    static void wild(Pose p, int seed, float t, float wild, float seen) {
+        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F;
+        if (wild > 0) {
+            float hop = Math.max(0, Mth.sin(t * (0.52F + 0.2F * r2) + r * 6.3F)), high = 0.75F + 0.6F * seen;
+            p.set(p, HEY, wild);
+            p.rootY += (5.5F * hop * high + 1.5F * seen) * wild;
+            p.leg -= 26 * hop * wild;
+            p.bodyS += 0.05F * hop * wild;
+            // three ways to lose your mind: both fists, one arm round and round, hands out to him
+            if (r2 < 0.34F) {
+                p.armRZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
+                p.armLZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
+            } else if (r2 < 0.67F) {
+                p.armRX += 34 * Mth.sin(t * 0.8F + r * 6) * wild;
+                p.armRZ += 26 * Mth.cos(t * 0.8F + r * 6) * wild;
+                p.armLX = Mth.lerp(wild, p.armLX, -30);
+            } else {
+                p.armRX = Mth.lerp(wild * Math.max(0.4F, seen), p.armRX, -112 + 10 * Mth.sin(t * 1.3F + r * 6));
+                p.armLX = Mth.lerp(wild * Math.max(0.4F, seen), p.armLX, -112 - 10 * Mth.sin(t * 1.3F + r * 6));
+                p.torsoX += 12 * seen * wild;
+            }
+            p.mouth = Math.max(p.mouth, (2 + 0.9F * hop) * wild);
+            p.brow = Math.max(p.brow, 0.9F * wild);
+        }
+    }
+
     /** {@code seed} the fan's own dice, {@code x z} his seat, {@code rank} his place in her row (0 is hers) or -1, of {@code n}; {@code t} the scene's clock. */
     static void pose(Pose p, int seed, float x, float z, int rank, int n, float t) {
         float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F;
@@ -81,28 +108,7 @@ public final class AuraCrowd {
         wild = Math.max(wild, AuraScene.ramp(t, boom - 1 + r, boom + 2 + r) * (1 - 0.6F * AuraScene.ramp(t, solo + r * 10, solo + 20 + r * 10)));
         for (String b : new String[]{"land", "toss", "catch"}) wild = Math.max(wild, 0.9F * AuraScene.ramp(t, AuraScene.at(b) + r * 3, AuraScene.at(b) + 3 + r * 3) * (1 - AuraScene.ramp(t, AuraScene.at(b) + 12 + r * 5, AuraScene.at(b) + 24)));
         wild = Math.max(wild, AuraScene.ramp(t, AuraScene.at("where") + 24 + r * 12, AuraScene.at("where") + 36 + r * 12)) * (1 - down);
-        if (wild > 0) {
-            float hop = Math.max(0, Mth.sin(t * (0.52F + 0.2F * r2) + r * 6.3F)), high = 0.75F + 0.6F * seen;
-            p.set(p, HEY, wild);
-            p.rootY += (5.5F * hop * high + 1.5F * seen) * wild;
-            p.leg -= 26 * hop * wild;
-            p.bodyS += 0.05F * hop * wild;
-            // three ways to lose your mind: both fists, one arm round and round, hands out to him
-            if (r2 < 0.34F) {
-                p.armRZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
-                p.armLZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
-            } else if (r2 < 0.67F) {
-                p.armRX += 34 * Mth.sin(t * 0.8F + r * 6) * wild;
-                p.armRZ += 26 * Mth.cos(t * 0.8F + r * 6) * wild;
-                p.armLX = Mth.lerp(wild, p.armLX, -30);
-            } else {
-                p.armRX = Mth.lerp(wild * Math.max(0.4F, seen), p.armRX, -112 + 10 * Mth.sin(t * 1.3F + r * 6));
-                p.armLX = Mth.lerp(wild * Math.max(0.4F, seen), p.armLX, -112 - 10 * Mth.sin(t * 1.3F + r * 6));
-                p.torsoX += 12 * seen * wild;
-            }
-            p.mouth = Math.max(p.mouth, (2 + 0.9F * hop) * wild);
-            p.brow = Math.max(p.brow, 0.9F * wild);
-        }
+        wild(p, seed, t, wild, seen);
         // down with his hands, right down, shaking; and up with them
         if (down > 0) {
             float up = AuraScene.ramp(t, gather + 16, boom - 2);

@@ -60,7 +60,7 @@ public final class VoiceDuck {
         for (PaponBossEntity b : mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             VoiceLines.Line l = b.talking();
             if (l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3) talking = true;
-            house |= com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.WakeScene.on(b.getBossState());
+            house |= com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.WakeScene.on(b.getBossState());
         }
         for (MariachiEntity m : mc.level.getEntitiesOfClass(MariachiEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             if (Speech.voiced(m.getSpeech())) band = true;

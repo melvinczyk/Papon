@@ -79,8 +79,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         float pulse = 0.85F + 0.15F * net.minecraft.util.Mth.sin(t * 0.5F);
         // (the knockdown has its own light round him, client/SaltFx: this one is over him, his face with it)
         // scene 4: as far over him as the gold has got (renderCubesOfBone keeps it to the bones that have it), a flash of it on each note
-        if (s == BossState.P3_BLACKOUT) return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") > 0 ? (0.22F + 0.75F * com.groid.papon.boss.GodScene.ring(s, t)) * pulse : 0;
-        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return (d < 0 ? 0.2F : Math.max(0.3F, 1.1F - d / 24F)) * pulse; }
+        if (s == BossState.P3_BLACKOUT) return 0;
+        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") <= 0 ? 0 : (d < 0 ? 0.2F + 0.7F * com.groid.papon.boss.GodScene.ring(s, t) : Math.max(0.34F, 1.1F - d / 24F)) * pulse; }
         if (com.groid.papon.boss.GodScene.on(s) && s != BossState.P3_RETURN) return 0.24F * pulse;
         // phase three: crimson, flaring as the band crashes in and the fire comes back, then smouldering on him all fight
         if (s == BossState.P3_DANCE) {
@@ -212,8 +212,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static float scaleOf(PaponBossEntity b, float partial) {
         if (b.getBossState().theEnd()) return com.groid.papon.boss.DeathScene.size(b.getBossState(), b.ticksInState() + partial);
         float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
-        if (b.getBossState() != BossState.P3_BLACKOUT || !b.isAscended()) return s;
-        return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_BLACKOUT, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
+        if (b.getBossState() != BossState.P3_SERENADE || !b.isAscended()) return s;
+        return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
     }
 
     @Override
@@ -284,7 +284,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         if (s == BossState.P3_SOLAR && t > 86 && t < 140) return 0.45F;
         // his wings: everything he has been holding comes out with them
         if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return d < 0 ? 0 : d < 3 ? d / 3F : Math.max(0.12F, 1F - (d - 3) / 34F); }
-        if (s == BossState.P3_ASCEND) return Math.max(0, 0.12F - t / 300F);
+        if (s == BossState.P3_ASCEND) { float d = t - com.groid.papon.boss.GodScene.at("ascend.word"); return d < 0 ? Math.max(0, 0.12F - t / 300F) : Math.max(0, 0.7F - d / 30F); }
         return 0;
     }
 
@@ -346,7 +346,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         eyesSeen = eyeRSeen || eyeLSeen;
         if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
             // the gold running over him, note by note: what it has not reached is what he was, dull in the light
-            float k = com.groid.papon.boss.GodScene.gold(BossState.P3_BLACKOUT, tuningAt, bone.getName());
+            float k = com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, tuningAt, bone.getName());
             if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.62F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); }
             else { r *= k; g *= k; b *= k; }
         }
@@ -430,7 +430,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     public void render(PaponBossEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (com.groid.papon.boss.DeathScene.gone(entity.getBossState(), entity.ticksInState() + partialTick) || entity.isAfterEnd()) return;          // flowers (client/DeathFx)
         float spot = spot(entity, partialTick);
-        tuning = entity.getBossState() == BossState.P3_BLACKOUT ? entity : null;
+        tuning = entity.getBossState() == BossState.P3_SERENADE && entity.isAscended() ? entity : null;
         tuningAt = entity.ticksInState() + partialTick;
         dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
         boolean lamp = !entity.isAscended() && entity.getBossState() != BossState.P6_OPEN && KeyLight.on(buffers);
@@ -440,7 +440,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         float left = dim;
         dim = 1;
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
-        if (left > 0.99F && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_BLACKOUT || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("gold.eyes"))) eyeLightning(entity, partialTick, buffers);
+        if (left > 0.99F && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_SERENADE || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("serenade.sing") - 3)) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);

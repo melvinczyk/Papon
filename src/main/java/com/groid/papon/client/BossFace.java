@@ -256,16 +256,6 @@ public final class BossFace {
             pitch = ps.pitchAt(song);
             accent = Math.max(0, loud - 0.6F);
         }
-        // the scream has no voice (the roars are it): his mouth gapes through it anyway, shaking
-        if (!saying && boss.getBossState() == BossState.P2_SCREAM) {
-            float st = com.groid.papon.boss.SaltScene.clock(BossState.P2_SCREAM, boss.ticksInState() + partial) - com.groid.papon.boss.SaltScene.at("scream");
-            if (st > 0) {
-                open = 2.6F * Math.min(1F, st / 3F) * (0.92F + 0.08F * Mth.sin(st * 2.3F));
-                width = 1.15F;
-                teeth = 1;
-                tongue = 0.6F;
-            }
-        }
         float ajar = truck == null ? 0 : REST.getOrDefault(truck, REST_3.getOrDefault(truck, 0F));
         if (open < ajar) {
             open = ajar;
@@ -434,8 +424,8 @@ public final class BossFace {
             new Mien("bleed", 9, "smirk"), new Mien("bled", 0, "thrill"), new Mien("bled", 20, "charm"), new Mien("wipe", -1, "smug", 0.4F, -0.2F), new Mien("enough", -4, "smirk"), new Mien("enough", 8, "proud"), new Mien("cold", 0, "stare"),
             new Mien("rip", 3, "glare"), new Mien("rip", 14, "smirk"), new Mien("crack1", -4, "serene"), new Mien("crack2", 5, "smirk"), new Mien("talk_end", 5, "warm", 0, 0.6F), new Mien("salt", 0, "warm", 0, 0.6F), new Mien("salt", 14, "smirk"),
             new Mien("snap", 0, "smug"), new Mien("stop", -3, "wonder", 0, 0.6F), new Mien("pour", 5, "bliss"), new Mien("burst", -4, "wonder", 0, 0.6F), new Mien("burst", 2, "wild", 0, 0.6F), new Mien("bake", 0, "furious", 0, 0.4F), new Mien("golden", -5, "wonder", 0, -0.3F),
-            new Mien("golden", 8, "proud"), new Mien("golden", 20, "thrill"), new Mien("golden", 27, "wild"), new Mien("kiss", -7, "serene"), new Mien("kiss", 3, "thrill"), new Mien("gone", 0, "blank"), new Mien("gone", 5, "stare"), new Mien("season_end", 2, "strain"),
-            new Mien("scream", -1, "furious", 0, 0.4F)};
+            new Mien("golden", 8, "proud"), new Mien("golden", 20, "thrill"), new Mien("golden", 27, "wild"), new Mien("kiss", -7, "serene"), new Mien("kiss", 3, "thrill"), new Mien("gone", 0, "blank"), new Mien("gone", 5, "stare"), new Mien("season_end", 2, "serene"),
+            new Mien("scream", 0, "aura"), new Mien("wide", 4, "smug"), new Mien("mouth", -4, "aura")};
 
     /** The arrival's (boss/WakeScene): the best day of his life; then patience; then not. */
     private static final Mien[] CALL = {new Mien("land", -34, "smirk", 0, -0.5F), new Mien("land", -3, "serene"), new Mien("rise", 4, "aura"), new Mien("welcome", -4, "thrill"), new Mien("welcome", 10, "proud", 0, 0.3F), new Mien("mine", -2, "thrill", 0, 0.4F),
@@ -452,16 +442,20 @@ public final class BossFace {
 
     private static final Map<BossState, God> GOD = Map.of(
             BossState.P3_RETURN, new God("quiet.", new Mien("hand", -20, "aura", 0, 0.4F), new Mien("still", -2, "cold", 0, 0.3F), new Mien("still", 14, "aura", 0, 0.2F), new Mien("walk", 4, "aura")),
-            BossState.P3_BLACKOUT, new God("gold.", new Mien("spot", -40, "serene"), new Mien("eyes", 0, "you")),
-            BossState.P3_SERENADE, new God("serenade.", new Mien("start", -10, "you"), new Mien("start", 26, "serene"), new Mien("start", 212, "croon", 0, 0.5F), new Mien("start", 318, "serene"), new Mien("last", -3, "proud", 0, 0.6F), new Mien("last", 22, "aura", 0, 0.4F)),
-            BossState.P3_ASCEND, new God("ascend.", new Mien("crowd", -5, "aura", 0, 0.3F), new Mien("god", -14, "aura"), new Mien("god", 5, "tut"), new Mien("god", 32, "you"), new Mien("god", 50, "proud")),
+            BossState.P3_BLACKOUT, new God("gold.", new Mien("spot", -40, "serene")),
+            // his eyes shut over the strings while it goes over him; open on his first word, and on us; shut on the breath; and wide
+            BossState.P3_SERENADE, new God("serenade.", new Mien("start", -10, "serene"), new Mien("hit5", 0, "smug", 0, -0.6F), new Mien("hit6", 0, "serene"), new Mien("sing", -2, "you"), new Mien("sing", 26, "croon", 0, 0.5F), new Mien("sing", 66, "charm"), new Mien("hit7", 0, "aura", 0, 0.3F),
+                    new Mien("pick", -2, "serene"), new Mien("last", -9, "you"), new Mien("last", -1, "wild", 0, 0.4F), new Mien("last", 26, "thrill", 0, 0.4F)),
+            BossState.P3_ASCEND, new God("ascend.", new Mien("crowd", -5, "thrill", 0, 0.4F), new Mien("round", -6, "wild", 0, 0.4F), new Mien("round", 26, "thrill", 0, 0.2F), new Mien("fist", -4, "aura"), new Mien("god", -4, "aura"), new Mien("god", 5, "tut"), new Mien("god", 32, "you"),
+                    new Mien("word", -2, "wild", 0, 0.3F), new Mien("word", 22, "proud")),
             BossState.P3_VERDICT, new God("verdict.", new Mien("line", -20, "aura"), new Mien("line", 2, "smug"), new Mien("line", 40, "aura", -1, 0.1F)),
             BossState.P3_TOSS, new God("toss.", new Mien("throw", -30, "aura"), new Mien("throw", 2, "serene"), new Mien("catch", 3, "peek"), new Mien("catch", 13, "smug")),
             BossState.P3_TO_CAR, new God("car.", new Mien("whistle", -20, "aura"), new Mien("whistle", 13, "aura", -1, 0.1F), new Mien("in", 14, "aura", -0.6F, 0), new Mien("stop", 0, "blank", 0, 0), new Mien("bumper", 4, "blank", 0, -0.6F), new Mien("look", 3, "tut")),
             BossState.P3_CRUSH, new God("crush.", new Mien("upgrade", -10, "warm", 0, -0.5F), new Mien("upgrade", 30, "charm"), new Mien("lift", -8, "aura", 0, -0.4F), new Mien("lifted", -4, "aura"), new Mien("out", 2, "evil"), new Mien("fold1", -3, "cold"), new Mien("palm", -2, "aura", -0.4F, -0.6F),
-                    new Mien("flick", -8, "smug"), new Mien("flick", 10, "serene")),
-            BossState.P3_SHOWCAR, new God("showcar.", new Mien("stop", -200, "serene"), new Mien("stop", -4, "peek", -0.8F, 0), new Mien("line", 0, "smug"), new Mien("glow", 0, "proud"), new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
-            BossState.P3_GO, new God("go.", new Mien("line", -10, "aura"), new Mien("line", 0, "blank"), new Mien("turn", 9, "tut"), new Mien("go", -2, "furious")));
+                    new Mien("fist", -4, "smug", -0.4F, -0.4F), new Mien("fist", 12, "evil"), new Mien("flick", 2, "aura", 0, 0.5F), new Mien("bolt1", 0, "serene")),
+            BossState.P3_SHOWCAR, new God("showcar.", new Mien("stop", -200, "serene"), new Mien("launch", 40, "smug"), new Mien("launch", 58, "serene"), new Mien("stop", -4, "peek", -0.8F, 0), new Mien("line", 0, "smug"), new Mien("glow", -2, "proud"), new Mien("glow", 6, "thrill"),
+                    new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
+            BossState.P3_GO, new God("go.", new Mien("line", -10, "aura"), new Mien("turn", 6, "tut"), new Mien("turn", 32, "stare"), new Mien("go", -2, "furious")));
 
     /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; an eye on what stands in the smoke at his right hand; cold and level for "I will not make his
      *  mistake"; and up. */

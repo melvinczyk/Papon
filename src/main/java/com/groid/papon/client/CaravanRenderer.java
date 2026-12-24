@@ -434,9 +434,15 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         pose.scale(c.wide(), c.high(), c.deep());
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(c.yaw()));
         pose.translate(0, -com.groid.papon.boss.GodScene.MID, 0);
+        wheels = new float[]{com.groid.papon.boss.GodScene.steer(his.getBossState(), his.ticksInState() + partialTick), com.groid.papon.boss.GodScene.spun(his.getBossState(), his.ticksInState() + partialTick, false), com.groid.papon.boss.GodScene.spun(his.getBossState(), his.ticksInState() + partialTick, true)};
+        if (!c.sky()) wheels = null;
         drawn(van, yaw, partialTick, pose, buffers, light);
+        wheels = null;
         pose.popPose();
     }
+
+    /** The scene's own hand on it while it is drawn (GodScene.steer, spun): its front wheels' turn, how far those have rolled, and the back ones. */
+    @org.jetbrains.annotations.Nullable private static float[] wheels;
 
     private void drawn(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(van, yaw, partialTick, pose, buffers, light);
@@ -559,9 +565,9 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             float spin = Mth.lerp(partial, van.wheelSpinO, van.wheelSpin);
             for (String w : WHEELS) {
                 CoreGeoBone bone = getAnimationProcessor().getBone(w);
-                if (bone != null) bone.setRotX(-spin);
+                if (bone != null) bone.setRotX(wheels != null ? -wheels[w.startsWith("wheel_r") ? 2 : 1] : -spin);
             }
-            float steer = van.steerAngle * Mth.DEG_TO_RAD;
+            float steer = (wheels != null ? wheels[0] : van.steerAngle) * Mth.DEG_TO_RAD;
             for (String s : new String[]{"steer_fl", "steer_fr"}) {
                 CoreGeoBone bone = getAnimationProcessor().getBone(s);
                 if (bone != null) bone.setRotY(steer);

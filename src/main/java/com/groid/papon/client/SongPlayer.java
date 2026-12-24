@@ -204,27 +204,30 @@ public final class SongPlayer {
     /**
      * Phase three's cutscene: the band's song grinds to a halt as he is knocked out of the air (the record
      * slowing down under it), then silence; in the spotlight his own serenade (the song's opening, his guitar
-     * and his voice), left to ring out under "Learn, muchachos"; the band takes the song back from the pickup.
+     * and his voice), and on into its first verse with the wings, till his fist shuts (boss/GodScene); the band takes the song back from the pickup.
      */
     private static void phaseThree(Minecraft mc, PaponBossEntity boss) {
         BossState st = boss.getBossState();
         mc.getMusicManager().stopPlaying();
-        if (st == BossState.P3_SERENADE) {
+        double his = boss.serenadeTime(0);
+        if (!Double.isNaN(his)) {
             Song ps = Song.get(Song.PARA_SIEMPRE);
-            Song.Segment seren = ps == null ? null : ps.byId("serenade");
-            if (seren == null) return;
-            if (current != seren) {
-                if (playing != null) playing.fadeOut();
+            if (ps == null) return;
+            Song.Segment now = null;
+            for (String id : new String[]{"serenade", "pickup", "verse1"}) { Song.Segment x = ps.byId(id); if (x != null && his >= x.start() - x.pre() - 0.001) now = x; }
+            if (now != null && current != now) {
+                if (playing != null && song != ps) playing.fadeOut();
                 song = ps;
                 songId = Song.PARA_SIEMPRE;
                 active = true;
                 ending = false;
-                long now = mc.level.getGameTime();
-                begin(mc, seren, now - boss.ticksInState() + com.groid.papon.boss.VoiceLines.beat("serenade.start", 4));
+                begin(mc, now, mc.level.getGameTime() - (his - now.start()) * 20);
+                again = false;
             }
             return;
         }
-        if (current != null && current.id().equals("serenade")) return;      // the last chord rings on under his lines
+        // his fist: dead, in a tick
+        if (st == BossState.P3_ASCEND && playing != null && !playing.fading) playing.cut();
         if (playing != null && !playing.fading) {
             if (st == BossState.P3_KNOCKBACK || st == BossState.P3_GLARE) playing.windDown();
             else if (st == BossState.P4_FALL) {

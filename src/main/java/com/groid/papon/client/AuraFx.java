@@ -39,7 +39,7 @@ public final class AuraFx {
 
     private static final float[] GOLD = {1F, 0.72F, 0.22F}, PALE = {1F, 0.92F, 0.68F}, FIRE = {1F, 0.45F, 0.12F}, WHITE = {1, 1, 1}, PINK = {1F, 0.36F, 0.56F};
     /** The flag's, and gold (AuraScene.Shell.colour). */
-    private static final float[][] FLAG = {{0.12F, 0.68F, 0.30F}, {0.98F, 0.97F, 0.93F}, {0.88F, 0.15F, 0.18F}, {1F, 0.78F, 0.22F}};
+    static final float[][] FLAG = {{0.12F, 0.68F, 0.30F}, {0.98F, 0.97F, 0.93F}, {0.88F, 0.15F, 0.18F}, {1F, 0.78F, 0.22F}, {0.62F, 0.22F, 1F}, {0.93F, 0.62F, 1F}};
 
     /** {@code t} the scene's clock, {@code eye} where it is seen from, in the bowl. */
     public static Frame at(float t, Vec3 eye) {
@@ -70,6 +70,9 @@ public final class AuraFx {
     // ------------------------------------------------------------------ the pieces
 
     private static Vec3 lens = Vec3.ZERO;
+
+    /** Where the next pieces are seen from (at() has set its own). */
+    static void from(Vec3 eye) { lens = eye; }
 
     static void sheet(Frame f, double x, double y, double z, Vec3 a, Vec3 b, float[] c, float lit) {
         f.paper.add(new float[]{(float) (x - a.x - b.x), (float) (y - a.y - b.y), (float) (z - a.z - b.z), (float) (x + a.x - b.x), (float) (y + a.y - b.y), (float) (z + a.z - b.z),
@@ -109,7 +112,7 @@ public final class AuraFx {
     }
 
     /** A place in the front rows, this way round the house. */
-    private static Vec3 seat(double yaw, double up) {
+    static Vec3 seat(double yaw, double up) {
         double a = Math.toRadians(yaw + 90);
         return new Vec3(Math.cos(a) * (Coliseum.A + 2 + up * 1.4), 6 + up, Math.sin(a) * (Coliseum.B + 2 + up * 1.4));
     }
@@ -157,7 +160,7 @@ public final class AuraFx {
         }
     }
 
-    private static void gun(Frame f, float d, int i, double yaw) {
+    static void gun(Frame f, float d, int i, double yaw) {
         if (d >= 0) piece(f, d, i, seat(yaw, 1), 0.5 + 1.25 * rnd(i, 20), 0.85 + 1.05 * rnd(i, 21));
     }
 
@@ -168,7 +171,7 @@ public final class AuraFx {
     }
 
     /** One of them: over and over as it comes, and flat on the sand when it has. */
-    private static void flutter(Frame f, float d, int i, Vec3 p) {
+    static void flutter(Frame f, float d, int i, Vec3 p) {
         if (p.distanceToSqr(lens) < 3.2) return;                                // (never in our eyes)
         if (rnd(i, 99) > f.left) return;                                    // (the fight is on: the sand is his to fight on)
         float[] c = FLAG[(int) (rnd(i, 24) * 4)];
@@ -246,7 +249,7 @@ public final class AuraFx {
             Vec3 dir = new Vec3(Math.cos(w) * r, y, Math.sin(w) * r).scale(s.size() * (0.86 + 0.14 * rnd(i, 52)));
             Vec3 a = spark(at, dir, d), b = spark(at, dir, Math.max(0, d - 2.2F - 1.6F * age));
             float white = Math.max(0, 1 - d / 6), thin = 1 - age * age;
-            float[] q = i % 4 == 3 ? FLAG[s.colour() == 3 ? 1 : 3] : c, h = {Mth.lerp(white, q[0], 1), Mth.lerp(white, q[1], 1), Mth.lerp(white, q[2], 1)};
+            float[] q = i % 4 == 3 ? FLAG[s.colour() > 3 ? 9 - s.colour() : s.colour() == 3 ? 1 : 3] : c, h = {Mth.lerp(white, q[0], 1), Mth.lerp(white, q[1], 1), Mth.lerp(white, q[2], 1)};
             streak(f, a, b, eye, 0.30 * thin, h, 1, 1, false);
             streak(f, a, b, eye, 0.85 * thin, q, 0.55F * (1 - age), 0, true);
         }

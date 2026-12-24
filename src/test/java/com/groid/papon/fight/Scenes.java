@@ -16,20 +16,23 @@ final class Scenes {
 
     private static Panel p(String name, Size size, String who, String... tags) { return new Panel(name, size, who, tags); }
 
-    /** Scene 4 (Cinematic.godShot, from panel 80). */
-    static final Spec GOD = new Spec("god", 80, List.of(
+    /** Scene 4 (Cinematic.godShot, from panel 400). */
+    static final Spec GOD = new Spec("god", 400, List.of(
             p("quiet", Size.MEDIUM, "him", "establishing"), p("boots", Size.CLOSE, "him", "break:comp.frame", "break:comp.head"), p("lights", Size.WIDE, "him", "dominant"), p("last", Size.MEDIUM, "him"),
-            p("dark", Size.FULL, "him", "dominant"), p("dust", Size.MEDIUM, "him"), p("hand", Size.CLOSE, "him", "break:comp.frame", "break:comp.head"), p("arm", Size.CLOSE, "him", "break:comp.head"), p("face", Size.CLOSE, "him"),
-            p("round", Size.MEDIUM, "him"), p("fingers", Size.CLOSE, "him", "break:cont.direction", "break:comp.frame", "break:comp.head"), p("side", Size.MEDIUM, "him", "dominant"), p("sing", Size.MEDIUM, "him"), p("lighters", Size.MEDIUM, "him", "dominant"), p("chord", Size.MEDIUM, "him", "dominant"),
-            p("stands", Size.FULL, "him", "dominant"), p("band", Size.MEDIUM, "singer"), p("no", Size.MEDIUM, "him"), p("god", Size.MEDIUM, "him", "dominant"),
+            p("dark", Size.FULL, "him", "dominant"), p("dust", Size.MEDIUM, "him"),
+            p("first strum", Size.CLOSE, "him", "break:comp.frame", "break:comp.head"), p("up the arm", Size.MEDIUM, "him"), p("the sun", Size.WIDE, "him", "dominant", "establishing"), p("round", Size.MEDIUM, "him"), p("shut", Size.CLOSE, "him"), p("his voice", Size.CLOSE, "him"), p("lighters", Size.FULL, "him", "dominant", "break:cont.direction"),
+            p("off the ground", Size.MEDIUM, "him", "dominant", "break:cont.direction"), p("the breath", Size.CLOSE, "him"), p("the wings", Size.FULL, "him", "dominant", "break:edit.length", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "dutch"), p("the stadium", Size.WIDE, "him", "dominant", "establishing"),
+            p("them", Size.MEDIUM, "fan", "break:comp.head", "break:comp.frame", "break:cont.direction"), p("cannot stop", Size.FULL, "him", "dominant", "break:cont.direction"), p("round him", Size.FULL, "him", "dominant", "break:cont.direction", "dutch"), p("a fist", Size.MEDIUM, "him"), p("no", Size.CLOSE, "him"), p("god", Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "dutch"),
             p("mystyle", Size.MEDIUM, "him"), p("throw", Size.MEDIUM, "him"), p("home", Size.MEDIUM, "singer", "break:comp.frame", "break:cam.turn"), p("knew", Size.CLOSE, "him"),
             p("whistle", Size.CLOSE, "him"), p("gate", Size.FULL, "car", "break:cont.jump"), p("in", Size.MEDIUM, "him"), p("bumper", Size.MEDIUM, "car", "break:comp.head"), p("well", Size.CLOSE, "him"),
-            p("pat", Size.MEDIUM, "him"), p("up", Size.MEDIUM, "him", "dominant"), p("fold", Size.MEDIUM, "him"), p("ball", Size.CLOSE, "him"), p("away", Size.MEDIUM, "him", "dominant"),
-            p("donut", Size.FULL, "him", "dominant", "establishing"), p("eyes shut", Size.MEDIUM, "him"), p("new", Size.MEDIUM, "him"), p("purple", Size.MEDIUM, "car"), p("smudge", Size.MEDIUM, "him"),
-            p("nobody", Size.FULL, "him", "dominant"), p("GO", Size.MEDIUM, "him", "break:cam.speed", "break:cam.jerk", "break:edit.length", "dutch"), p("him?", Size.MEDIUM, "singer", "break:edit.length", "dutch"),
+            p("pat", Size.MEDIUM, "him"), p("up", Size.MEDIUM, "him", "dominant"), p("fold", Size.MEDIUM, "him"), p("ball", Size.CLOSE, "him"), p("between his fingers", Size.CLOSE, "him", "break:cam.jerk"), p("away", Size.FULL, "him", "dominant", "break:edit.length", "break:comp.frame", "break:cont.jump"),
+            p("the sky", Size.FULL, "car", "dominant", "break:cont.direction", "break:cont.jump", "break:comp.frame", "break:comp.head", "break:cam.jerk", "dutch"), p("its lamps", Size.MEDIUM, "car", "break:comp.head", "break:cont.direction"), p("down", Size.FULL, "car", "dominant", "break:edit.length", "break:comp.frame", "break:comp.head", "break:cam.turn", "break:cont.direction", "break:cont.jump"),
+            p("behind him", Size.MEDIUM, "him", "dominant", "break:edit.length", "break:cont.direction", "dutch"), p("rubber", Size.MEDIUM, "car", "break:edit.length", "break:comp.head", "break:comp.frame", "break:cont.direction"), p("out from behind him", Size.WIDE, "car", "break:comp.head", "break:comp.frame", "break:cont.jump", "break:edit.length", "break:cont.direction"), p("beside it", Size.MEDIUM, "car", "break:cam.speed", "break:cam.jerk", "break:cam.turn", "break:comp.head", "break:comp.frame", "break:cont.direction", "break:cont.jump", "dutch"),
+            p("the ring", Size.WIDE, "him", "dominant", "establishing", "dutch", "break:cont.jump"), p("he can hear it", Size.MEDIUM, "him", "break:cont.jump"), p("its mark", Size.FULL, "him", "dominant"), p("new", Size.MEDIUM, "him"), p("purple", Size.MEDIUM, "car", "break:cont.direction"), p("the pair of them", Size.FULL, "him", "dominant", "break:cont.direction"), p("smudge", Size.MEDIUM, "him"),
+            p("well?", Size.MEDIUM, "him", "dominant", "break:cont.direction"), p("GO", Size.MEDIUM, "him", "break:cont.direction", "break:cam.speed", "break:cam.jerk", "break:edit.length", "dutch"), p("him?", Size.MEDIUM, "singer", "break:edit.length", "break:cont.direction", "dutch"),
             p("dance", Size.MEDIUM, "him")),
-            GodCues.CUES, List.of(new Object[]{BossState.P3_SERENADE, "serenade.last", "him"}, new Object[]{BossState.P3_CRUSH, "crush.palm", "him"}, new Object[]{BossState.P3_GO, "go.go", "him"}),
-            Set.of(BossState.P3_SERENADE), Set.of("go"));
+            GodCues.CUES, List.of(new Object[]{BossState.P3_SERENADE, "serenade.last", "him"}, new Object[]{BossState.P3_ASCEND, "ascend.word", "him"}, new Object[]{BossState.P3_CRUSH, "crush.palm", "him"}, new Object[]{BossState.P3_CRUSH, "crush.open", "car"}, new Object[]{BossState.P3_GO, "go.go", "him"}),
+            Set.of(BossState.P3_SERENADE, BossState.P3_ASCEND), Set.of("go"));
 
     /** Scene 5 (Cinematic.taleShot, from panel 121). */
     static final Spec TALE = new Spec("tale", 121, List.of(

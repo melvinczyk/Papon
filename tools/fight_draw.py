@@ -362,6 +362,10 @@ class Stock:
         self.black = a.add('black_smoke', F.Tex.papon('textures/entity/black_smoke.png'))
         self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
         self.cars = {n: F.Mesh(n, a, file='meshes/%s.json' % n) for n in ('caravan', 'skyline')}
+        raw = json.load(open(os.path.join(F.ASSETS, 'meshes/skyline.json')))         # its wheels turn (GodScene.steer, spun)
+        joint = np.array(raw['joints']).reshape(-1, 2)[np.array(raw['indices']).reshape(-1, 4)[:, 0], 0]
+        self.wheels = [(joint == raw['bones'].index(b), 'f' in b[-2:-1], np.array([-14.6 if b[-1] == 'l' else 14.6, 6.5, -27.0 if b[-2] == 'f' else 27.0]) / 16)
+                       for b in raw['bones'] if b.startswith('wheel_') or b.startswith('steer_f')]
         self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         st = asset('minecraft:entity/player/wide/steve', 'textures', '.png')
@@ -634,10 +638,16 @@ class Picture:
             self.cv.quads(P, UV, rig.tid, (0.4 + 0.6 * sh)[:, None] * self.lit((c[0], c[1] + 1, c[2]), 11 if n > 0.25 else 0))
         if fr.get('god_car'):
             # his car (client/CaravanRenderer): the mesh, and the light it is in
-            x, y, z, yaw, pitch, roll, wide, high, deep, sky, glows, lit = fr['god_car']
+            x, y, z, yaw, pitch, roll, wide, high, deep, sky, glows, lit, steer, front, back = fr['god_car']
             m = k.cars['skyline' if sky else 'caravan']
             E = F.T(x, y, z) @ F.Ry(-yaw) @ F.Rx(pitch) @ F.Rz(roll) @ np.diag([wide, high, deep, 1.0]) @ F.T(0, -0.85, 0) @ F.Ry(180)
-            P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
+            Q = m.P
+            if sky and (steer or front or back):
+                Q = m.P.copy()
+                for of, fore, at in k.wheels:
+                    W = F.T(*at) @ (F.Ry(-steer) if fore else np.eye(4)) @ F.Rx(-math.degrees(front if fore else back)) @ F.T(*-at)
+                    Q[of] = Q[of] @ W[:3, :3].T + W[:3, 3]
+            P = np.ascontiguousarray(Q @ E[:3, :3].T + E[:3, 3])
             self.cv.quads(P, m.UV, m.tid[''], (0.4 + 0.6 * R.shades(P))[:, None] * (np.ones(3) if lit else self.lit((x, y, z), 9)))
             if glows:
                 a = math.radians(yaw)

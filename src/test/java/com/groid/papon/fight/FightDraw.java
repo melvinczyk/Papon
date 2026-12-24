@@ -211,8 +211,9 @@ final class FightDraw {
         if (SaltScene.on(s)) return s == P2_SCREAM ? "p2_sprout" : null;
         if (s == P2_ARRIVE) return t < WakeScene.at("land") ? "p2_form_fly" : "p2_form_idle";
         if (AuraScene.on(s) && s != P2_APOLOGY) return "p2_form_aura";
-        if (GodScene.on(s) && s != P3_RETURN && (s != P3_BLACKOUT || t >= beat("gold.note1", 0))) {
-            if (s == P3_BLACKOUT || s == P3_SERENADE) return s == P3_SERENADE && t >= beat("serenade.last", 0) ? "a_wings_sprout" : "a_wings_none";
+        if (GodScene.on(s) && s != P3_RETURN && s != P3_BLACKOUT && (s != P3_SERENADE || t >= beat("serenade.hit1", 0))) {
+            if (s == P3_SERENADE) return t >= beat("serenade.last", 0) - 4 ? "a_wings_sprout" : "a_wings_none";
+            if (s == P3_ASCEND) return t < beat("ascend.down", 0) ? "a_wings_fly" : t >= beat("ascend.word", 0) && t < beat("ascend.word", 0) + 20 ? "a_wings_slam" : "a_wings_idle";
             int d = s == P3_GO ? t - beat("go.go", 0) : -1;
             return d >= 0 && d < 20 ? "a_wings_slam" : "a_wings_idle";
         }
@@ -307,6 +308,9 @@ final class FightDraw {
             Vec3 p = WakeScene.place((BandRole) o[1]);
             who.put((String) o[0], new SceneCritic.Who(p.add(0, 1.35, 0), p, 1.9, 0));
         }
+        if (GodScene.on(k.state())) {
+            who.put("fan", new SceneCritic.Who(new Vec3(-1, 8.8, 24), new Vec3(-1, 7, 24), 1.9, 180));
+        }
         GodScene.Car c = field || wake ? null : GodScene.car(k.state(), k.t());
         if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
         if (shop) atWindow(who, k);
@@ -323,7 +327,7 @@ final class FightDraw {
         if (k.state() == P6_OPEN || k.form() < 2) return 1.5F;
         if (k.form() < 3) return 1.75F;
         if (k.form() >= 4) return 2.25F;
-        return k.state() == P3_BLACKOUT ? Mth.lerp(GodScene.gold(P3_BLACKOUT, k.t(), "body"), 1.75F, 2) : 2;
+        return k.state() == P3_SERENADE ? Mth.lerp(GodScene.gold(P3_SERENADE, k.t(), "body"), 1.75F, 2) : k.state() == P3_RETURN || k.state() == P3_BLACKOUT ? 1.75F : 2;
     }
 
     private static JsonArray list(float[] f) {
@@ -406,10 +410,10 @@ final class FightDraw {
             JsonObject g = new JsonObject();
             for (String b : new String[]{"hand_r", "fore_r", "arm_r", "arm_l", "leg_r", "leg_l", "body"}) g.addProperty(b, GodScene.gold(s, k.t(), b));
             o.add("gold", g);
-            o.addProperty("aura", s == P3_BLACKOUT ? 0.22F + 0.75F * GodScene.ring(s, k.t()) : s == P3_SERENADE ? k.t() < beat("serenade.last", 0) ? 0.2F : Math.max(0.3F, 1.1F - (k.t() - beat("serenade.last", 0)) / 24F) : 0.24F);
+            o.addProperty("aura", s == P3_SERENADE ? k.t() < beat("serenade.last", 0) ? 0.2F + 0.7F * GodScene.ring(s, k.t()) : Math.max(0.3F, 1.1F - (k.t() - beat("serenade.last", 0)) / 24F) : 0.24F);
         }
         GodScene.Car c = GodScene.car(s, k.t());
-        if (c != null) o.add("god_car", list(new float[]{(float) c.mid().x, (float) c.mid().y, (float) c.mid().z, c.yaw(), c.pitch(), c.roll(), c.wide(), c.high(), c.deep(), c.sky() ? 1 : 0, GodScene.glows(s, k.t()) ? 1 : 0, s == P3_GO ? 0 : 1}));
+        if (c != null) o.add("god_car", list(new float[]{(float) c.mid().x, (float) c.mid().y, (float) c.mid().z, c.yaw(), c.pitch(), c.roll(), c.wide(), c.high(), c.deep(), c.sky() ? 1 : 0, GodScene.glows(s, k.t()) ? 1 : 0, s == P3_GO ? 0 : 1, GodScene.steer(s, k.t()), GodScene.spun(s, k.t(), false), GodScene.spun(s, k.t(), true)}));
         com.groid.papon.client.GodFx.Frame f = com.groid.papon.client.GodFx.at(s, k.t());
         if (s == P3_TOSS && GodScene.guitar(k.t()) != null) { JsonArray q = new JsonArray(); for (double v : GodScene.guitar(k.t())) q.add(v); o.add("thrown", q); }
         o.addProperty("dark", GodScene.dark(s, k.t()));
@@ -444,8 +448,9 @@ final class FightDraw {
         return switch (k.state()) {
             case P2_SHOWTIME, P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> BandState.PLAY;
             case P3_RETURN -> r.singer() && k.t() < 10 ? BandState.ROBBED : BandState.SCARED;
-            case P3_ASCEND -> k.t() < 58 ? BandState.SCARED : BandState.AWED;
-            case P3_BLACKOUT, P3_SERENADE, P3_VERDICT -> BandState.AWED;
+            case P3_ASCEND -> k.t() < beat("ascend.fist", 0) && !r.singer() ? BandState.PLAY : BandState.AWED;
+            case P3_SERENADE -> k.t() >= beat("serenade.last", 0) && !r.singer() ? BandState.PLAY : BandState.AWED;
+            case P3_BLACKOUT, P3_VERDICT -> BandState.AWED;
             case P3_TOSS -> { int d = k.t() - beat("toss.catch", 0); yield d < 0 ? BandState.AWED : r.singer() && d < 30 ? BandState.CATCH : d < 8 ? BandState.AWED : BandState.NERVOUS; }
             case P3_TO_CAR, P3_CRUSH, P3_SHOWCAR -> BandState.NERVOUS;
             case P3_GO -> k.t() < beat("go.go", 0) ? BandState.NERVOUS : BandState.READY;
@@ -494,10 +499,10 @@ final class FightDraw {
             case P2_HYPE -> new Object[]{CrowdMood.FIESTA, 0};
             case P2_ROSE, P2_RESUME -> new Object[]{CrowdMood.FIESTA, -200};
             case P3_RETURN -> t < beat("quiet.still", 0) ? new Object[]{CrowdMood.GASP, 2} : new Object[]{CrowdMood.HUSH, beat("quiet.still", 0)};
-            case P3_SERENADE -> new Object[]{CrowdMood.LIGHTERS, 2};
-            case P3_ASCEND -> t < 51 ? new Object[]{CrowdMood.ROAR, 1} : new Object[]{CrowdMood.HUSH, 51};
+            case P3_SERENADE -> t < beat("serenade.last", 0) ? new Object[]{CrowdMood.LIGHTERS, 2} : new Object[]{CrowdMood.ROAR, beat("serenade.last", 0)};
+            case P3_ASCEND -> t < beat("ascend.fist", 0) ? new Object[]{CrowdMood.ROAR, -44} : t < beat("ascend.word", 0) ? new Object[]{CrowdMood.HUSH, beat("ascend.fist", 0)} : new Object[]{CrowdMood.ROAR, beat("ascend.word", 0)};
             case P3_CRUSH -> t >= beat("crush.unfold", 0) && t < beat("crush.unfold", 0) + 40 ? new Object[]{CrowdMood.GASP, beat("crush.unfold", 0)} : new Object[]{CrowdMood.HUSH, -100};
-            case P3_SHOWCAR -> t < beat("showcar.glow", 0) ? new Object[]{CrowdMood.ROAR, 1} : new Object[]{CrowdMood.HUSH, beat("showcar.glow", 0)};
+            case P3_SHOWCAR -> new Object[]{CrowdMood.ROAR, 1};
             case P4_FALL -> t < 40 ? new Object[]{CrowdMood.GASP, 0} : new Object[]{CrowdMood.HUSH, 40};
             default -> new Object[]{CrowdMood.HUSH, -100};
         };
@@ -506,7 +511,7 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
-    private Method aura;
+    private Method aura, wild;
     /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
     private JsonArray fanOf;
 
@@ -551,6 +556,10 @@ final class FightDraw {
                 if (aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
                 aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, AuraScene.clock(k.state(), k.t()));
                 fanOf.add(i);
+            }
+            if (!each && GodScene.on(k.state()) && GodScene.wild(k.state(), k.t()) > 0) {
+                if (wild == null) (wild = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("wild", pc, int.class, float.class, float.class, float.class)).setAccessible(true);
+                wild.invoke(null, p, seed, (float) time, GodScene.wild(k.state(), k.t()), 0.4F);
             }
             float bare = DeathScene.bare(seed, k.state(), k.t());
             if (bare > 0) p = End.bare(pc, p, make, seed, time, bare);
@@ -790,7 +799,17 @@ final class FightDraw {
         }
         if (wake) out.add("beds", AuraCritic.beds(story));
         if (spec != null) for (JsonObject q : SceneCritic.sounds(spec, story)) cues.add(q);
-        if (scene.equals("god")) cues.add(SceneCritic.flat(story.start(P3_SERENADE) + beat("serenade.start", 4), "papon:music.para_siempre.serenade", 1));
+        if (scene.equals("god")) {
+            com.groid.papon.boss.Song ps = com.groid.papon.boss.Song.get(com.groid.papon.boss.Song.PARA_SIEMPRE);
+            for (String id : new String[]{"serenade", "pickup", "verse1"}) {
+                JsonObject q = SceneCritic.flat(story.start(P3_SERENADE) + beat("serenade.start", 4) + (int) Math.round(ps.byId(id).start() * 20), "papon:music.para_siempre." + id, 1);
+                q.addProperty("music", ps.byId(id).length());
+                q.addProperty("pre", ps.byId(id).pre());
+                if (id.equals("verse1")) q.addProperty("until", story.start(P3_ASCEND) + beat("ascend.fist", 0));
+                cues.add(q);
+            }
+            out.add("beds", AuraCritic.beds(story));
+        }
         if (scene.equals("guardian")) {
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
             for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
@@ -967,7 +986,7 @@ final class FightDraw {
             o.addProperty("seen", false);                                       // (the player is in none of it)
             if (AuraScene.on(k.state())) bulk(o, com.groid.papon.client.AuraFx.at(AuraScene.clock(k.state(), k.t()), s.eye), s);
         }
-        if (GodScene.on(k.state())) god(o, k);
+        if (GodScene.on(k.state())) { god(o, k); bulk(o, com.groid.papon.client.GodShow.at(k.state(), k.t(), s.eye), s); }
         if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k);
         if (!truck && !shop && !field) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
         if (end) End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);

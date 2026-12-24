@@ -892,7 +892,7 @@ public final class Cinematic {
                 int out = VoiceLines.beat("salt.scream_end", 557) - 11;
                 if (t >= out) flashTarget = Math.min(1F, (t - out) / 9F);
                 double k = Math.pow(Mth.clamp(d / 15.0, 0, 1), 2.2);
-                yield new Shot(at.apply(new double[]{0, 1.95 - 0.1 * k, 5.6 - 3.9 * k}), at.apply(new double[]{0, 1.85 + 0.1 * k, 0}), 52 + 22 * (float) k, (float) (Math.sin(t * 2.3) * (2 + 3 * k)), cut);
+                yield new Shot(at.apply(new double[]{0, 1.95 - 0.1 * k, 5.6 - 3.9 * k}), at.apply(new double[]{0, 1.85 + 0.1 * k, 0}), 52 + 22 * (float) k, (float) (Math.sin(t * 2.3) * (0.5 + k)), cut);
             }
         };
     }
@@ -1084,21 +1084,25 @@ public final class Cinematic {
     private record Up(BossState in, String beat, int after) {}
 
     private static final Up[] GOD = {new Up(BossState.P3_RETURN, null, 0), new Up(BossState.P3_RETURN, "quiet.walk", -2), new Up(BossState.P3_RETURN, "quiet.walk", 38), new Up(BossState.P3_RETURN, "quiet.walk", 68),
-            new Up(BossState.P3_BLACKOUT, null, 0), new Up(BossState.P3_BLACKOUT, "gold.push", 0), new Up(BossState.P3_BLACKOUT, "gold.note1", -12), new Up(BossState.P3_BLACKOUT, "gold.note2", -6), new Up(BossState.P3_BLACKOUT, "gold.note3", -5),
-            new Up(BossState.P3_SERENADE, null, 0), new Up(BossState.P3_SERENADE, "serenade.start", 84), new Up(BossState.P3_SERENADE, "serenade.start", 146), new Up(BossState.P3_SERENADE, "serenade.start", 210), new Up(BossState.P3_SERENADE, "serenade.start", 290), new Up(BossState.P3_SERENADE, "serenade.last", -26),
-            new Up(BossState.P3_ASCEND, null, 0), new Up(BossState.P3_ASCEND, "ascend.band", 0), new Up(BossState.P3_ASCEND, "ascend.god", -6), new Up(BossState.P3_ASCEND, "ascend.god", 46),
+            new Up(BossState.P3_BLACKOUT, null, 0), new Up(BossState.P3_BLACKOUT, "gold.push", 0),
+            new Up(BossState.P3_SERENADE, null, 0), new Up(BossState.P3_SERENADE, "serenade.hit2", -6), new Up(BossState.P3_SERENADE, "serenade.hit3", -31), new Up(BossState.P3_SERENADE, "serenade.hit4", -14), new Up(BossState.P3_SERENADE, "serenade.hit6", -26), new Up(BossState.P3_SERENADE, "serenade.sing", 0), new Up(BossState.P3_SERENADE, "serenade.sing", 64),
+            new Up(BossState.P3_SERENADE, "serenade.hit8", 3), new Up(BossState.P3_SERENADE, "serenade.pick", 18), new Up(BossState.P3_SERENADE, "serenade.last", -1), new Up(BossState.P3_SERENADE, "serenade.last", 24),
+            new Up(BossState.P3_ASCEND, "ascend.horns", 0), new Up(BossState.P3_ASCEND, "ascend.band", 0), new Up(BossState.P3_ASCEND, "ascend.round", 0), new Up(BossState.P3_ASCEND, "ascend.fist", -4), new Up(BossState.P3_ASCEND, "ascend.god", -6), new Up(BossState.P3_ASCEND, "ascend.word", -4),
             new Up(BossState.P3_VERDICT, null, 0), new Up(BossState.P3_TOSS, null, 0), new Up(BossState.P3_TOSS, "toss.throw", 3), new Up(BossState.P3_TOSS, "toss.catch", 3),
             new Up(BossState.P3_TO_CAR, null, 0), new Up(BossState.P3_TO_CAR, "car.cough", 0), new Up(BossState.P3_TO_CAR, "car.in", 34), new Up(BossState.P3_TO_CAR, "car.stop", -2), new Up(BossState.P3_TO_CAR, "car.look", 0),
-            new Up(BossState.P3_CRUSH, null, 0), new Up(BossState.P3_CRUSH, "crush.lift", -4), new Up(BossState.P3_CRUSH, "crush.fold1", -3), new Up(BossState.P3_CRUSH, "crush.palm", -6), new Up(BossState.P3_CRUSH, "crush.flick", -2),
-            new Up(BossState.P3_SHOWCAR, null, 0), new Up(BossState.P3_SHOWCAR, "showcar.stop", -42), new Up(BossState.P3_SHOWCAR, "showcar.stop", -6), new Up(BossState.P3_SHOWCAR, "showcar.glow", -3), new Up(BossState.P3_SHOWCAR, "showcar.smudge", -4),
+            new Up(BossState.P3_CRUSH, null, 0), new Up(BossState.P3_CRUSH, "crush.lift", -4), new Up(BossState.P3_CRUSH, "crush.fold1", -3), new Up(BossState.P3_CRUSH, "crush.palm", -6), new Up(BossState.P3_CRUSH, "crush.fist", 2), new Up(BossState.P3_CRUSH, "crush.flick", -2), new Up(BossState.P3_CRUSH, "crush.hang", 2), new Up(BossState.P3_CRUSH, "crush.open", 6), new Up(BossState.P3_CRUSH, "crush.drop", -1),
+            new Up(BossState.P3_SHOWCAR, null, 0), new Up(BossState.P3_SHOWCAR, "showcar.burn", 1), new Up(BossState.P3_SHOWCAR, "showcar.launch", 0), new Up(BossState.P3_SHOWCAR, "showcar.launch", 20), new Up(BossState.P3_SHOWCAR, "showcar.launch", 38), new Up(BossState.P3_SHOWCAR, "showcar.launch", 62), new Up(BossState.P3_SHOWCAR, "showcar.spin", -4), new Up(BossState.P3_SHOWCAR, "showcar.line", -4), new Up(BossState.P3_SHOWCAR, "showcar.glow", -3), new Up(BossState.P3_SHOWCAR, "showcar.glow", 16), new Up(BossState.P3_SHOWCAR, "showcar.smudge", -4),
             new Up(BossState.P3_GO, null, 0), new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15)};
 
     /**
-     * Scene 4 (2026-12-24; boss/GodScene has him and his car, by the tick): one hand and they are quiet; his boots; the lights going out round the bowl; the last one.
-     * Black; the shaft of it, and what crosses it; in through the dust; a hand, an arm, his face, each on its note. His song, slowly round him; his fingers; the side of
-     * him; his voice; from behind, all their lighters; low, for the wings. His back to a stadium on its feet; thirteen open mouths; the POTATO GOD. The guitar home. A
-     * whistle; an old van; a bumper. Up in one hand, a drum to a fold; a ball; over his shoulder, and the Skyline opens behind a man who is not looking. Round him, and
-     * under his hand; its purple; one smudge. And from behind the ones who are not playing: GO.
+     * Scene 4 (2026-12-24, twice; boss/GodScene has him and his car, by the tick): one hand and they are quiet; his boots; the lights going out round the bowl; the last
+     * one. Black; the shaft of it, and what crosses it. His hand, and the first strum; up the arm; from over it, a sun lit on the sand a ring at a time; round him, with
+     * what he is playing going up round him too; his face, shut; and it opens its mouth. Behind him, every lighter they have; from under him, he is off the ground. In,
+     * with everything else, on the breath; and it throws us off our feet. The whole stadium of it. Them; the ones who cannot stop playing; once round him in the middle of
+     * it; a fist, and nothing. One finger. The POTATO GOD. The guitar home. A whistle; an old van; a bumper. Up in one hand, a drum to a fold; a ball; purple between
+     * his fingers; up; round it, while the sky puts it together; its lamps, in our eyes; down. Behind a man who does not turn round. Its tyres; out from behind him;
+     * beside it, sideways; the ring it burns; his face, and it goes by; onto its mark, and the smoke goes over us. The purple; the pair of them; one smudge. And
+     * round on the ones who are not playing.
      */
     private static Shot godShot(PaponBossEntity b, BossState s, int t) {
         bowl = arenaMiddle(b);
@@ -1109,73 +1113,117 @@ public final class Cinematic {
             if (t >= at) { i = k; from = at; }
         }
         double d = t - from;
-        boolean cut = panel(80 + i);
-        double z = com.groid.papon.boss.GodScene.stand(s, t).z;
+        // (the whole stadium of it holds over into the next state, till the trumpets)
+        if (s == BossState.P3_ASCEND && t < com.groid.papon.boss.GodScene.at("ascend.horns")) { i = 16; d = t + com.groid.papon.boss.GodScene.at("serenade.end") - com.groid.papon.boss.GodScene.at("serenade.last") - 24; }
+        boolean cut = panel(400 + i);
+        Vec3 him = com.groid.papon.boss.GodScene.stand(s, t), top = com.groid.papon.boss.GodScene.TOP;
+        double z = him.z, y = him.y;
         com.groid.papon.boss.GodScene.Car car = com.groid.papon.boss.GodScene.car(s, t);
+        java.util.function.ToDoubleFunction<String> since = beat -> t - com.groid.papon.boss.GodScene.at(beat);
         return switch (truckShot) {
             // -- one hand
-            case 80 -> new Shot(bowl(1.6 - d * 0.004, 2.1, z + 7.0 - d * 0.016), bowl(-0.25, 1.75, z), 50, 0, cut);
+            case 400 -> new Shot(bowl(1.6 - d * 0.004, 2.1, z + 7.0 - d * 0.016), bowl(-0.25, 1.75, z), 50, 0, cut);
             // his boots, a light to a step; along with him, evenly, whatever his feet do
-            case 81 -> { double w = com.groid.papon.boss.GodScene.FROM + 0.133 * Math.max(0, d - 2); yield new Shot(bowl(2.9, 0.3, w + 2.7), bowl(0, 0.42, w + 0.3), 40, 0, cut); }
-            case 82 -> new Shot(bowl(-5.5 + d * 0.02, 13.5, 25.5), bowl(0, 1.5, -5.5), 58, 0, cut);
-            case 83 -> new Shot(bowl(1.0, 1.1, 6.6), bowl(0, 1.7, z), 48, 0, cut);
+            case 401 -> { double w = com.groid.papon.boss.GodScene.FROM + 0.133 * Math.max(0, d - 2); yield new Shot(bowl(2.9, 0.3, w + 2.7), bowl(0, 0.42, w + 0.3), 40, 0, cut); }
+            case 402 -> new Shot(bowl(-5.5 + d * 0.02, 13.5, 25.5), bowl(0, 1.5, -5.5), 58, 0, cut);
+            case 403 -> new Shot(bowl(1.0, 1.1, 6.6), bowl(0, 1.7, z), 48, 0, cut);
             // -- nothing; and then the light
-            case 84 -> new Shot(bowl(-0.6, 1.5, 15.5 - d * 0.016), bowl(0, 3.3, 0), 54, 0, cut);
-            case 85 -> { double k = smooth(Mth.clamp(d / 46.0, 0, 1)); yield new Shot(bowl(1.8 - 0.9 * k, 0.75 + 0.5 * k, 9.8 - 3.0 * k), bowl(0, 1.75 - 0.15 * k, 0), 46, 0, cut); }
-            case 86 -> new Shot(bowl(-2.6 + d * 0.004, 1.2, 4.3 - d * 0.008), bowl(-0.5, 0.85, 1.2), 38, 0, cut);
-            // up the arm with it
-            case 87 -> { double k = smooth(Mth.clamp((d - 4) / 20.0, 0, 1)); yield new Shot(bowl(0.2, 1.3, 6.3 - 0.3 * k), bowl(-0.5 + 0.4 * k, 1.05 + 0.5 * k, 0.6), 46, 0, cut); }
-            case 88 -> new Shot(bowl(-3.2, 1.5, 5.3 - d * 0.012), bowl(0, 1.95, 0), 42, 0, cut);
-            // -- his song
-            case 89 -> new Shot(bowl(0, 1.0 + d * 0.004, 0).add(way(74 - d * 0.88, 7.0)), bowl(0, 1.75, 0), 48, 0, cut);
-            case 90 -> new Shot(bowl(-2.7 + d * 0.02, 1.75, 4.5), bowl(-0.35 + d * 0.006, 0.95, 1.2), 40, 0, cut);
-            case 91 -> new Shot(bowl(-8.6, 0.8, 5.2 - d * 0.014), bowl(0.6, 3.1, -1.5), 52, 0, cut);
-            case 92 -> new Shot(bowl(-0.9 + d * 0.004, 1.4, 7.3 - d * 0.014), bowl(0, 1.9, 0), 44, 0, cut);
-            case 93 -> new Shot(bowl(1.9 - d * 0.012, 3.1, -6.8), bowl(0.1, 3.0, 5), 56, 0, cut);
-            case 94 -> { double k = smooth(Mth.clamp((t - com.groid.papon.boss.GodScene.at("serenade.last")) / 12.0, 0, 1)); yield new Shot(bowl(0.3, 0.6, 7.6 + 1.7 * k), bowl(0, 2.3 + 0.7 * k, 0), 54 + (float) (8 * k), 0, cut); }
-            // -- what he is
-            case 95 -> new Shot(bowl(-0.8 + d * 0.02, 1.3, -8.4 - d * 0.012), bowl(0, 4.4, 6), 62, 0, cut);
-            case 96 -> new Shot(bowl(1.6 - d * 0.014, 1.8, -9.0 - d * 0.014), bowl(0, 1.7, -15.6), 52, 0, cut);
-            case 97 -> new Shot(bowl(1.7 - d * 0.004, 1.5, 7.4 - d * 0.012), bowl(-0.1, 1.9, 0), 44, 0, cut);
-            case 98 -> new Shot(bowl(-0.5, 0.5, 8.4 - d * 0.02), bowl(0, 2.75, 0), 60, 0, cut);
+            case 404 -> new Shot(bowl(-0.6, 1.5, 15.5 - d * 0.016), bowl(0, 3.3, 0), 54, 0, cut);
+            case 405 -> { double k = smooth(Mth.clamp(d / 50.0, 0, 1)); yield new Shot(bowl(1.8 - 0.9 * k, 0.75 + 0.5 * k, 9.8 - 3.6 * k), bowl(0, 1.75 - 0.15 * k, 0), 46, 0, cut); }
+            // -- his song: what it does to him, a strum at a time
+            case 406 -> new Shot(bowl(-2.5 + d * 0.006, 1.45, 4.0 - d * 0.01), bowl(-0.45, 0.98, 1.1), 42, 0, cut);
+            case 407 -> new Shot(bowl(-1.2 + d * 0.02, 0.6, 6.4 - d * 0.03), bowl(0, 2.05, 0), 54, 0, cut);
+            case 408 -> { double k = smooth(Mth.clamp(d / 44.0, 0, 1)); yield new Shot(bowl(-4.5 + 3 * k, 19 - 5.5 * k, 13.5 - 2 * k), bowl(0, 0.6, 0), 60, 0, cut); }
+            case 409 -> new Shot(bowl(0, 0.75 + d * 0.012, 0).add(way(66 - d * 1.55, 7.4 - d * 0.008)), bowl(0, 1.9, 0), 52, 0, cut);
+            case 410 -> { double k = smooth(Mth.clamp(d / 60.0, 0, 1)); yield new Shot(bowl(-1.5 + 0.7 * k, 1.35 + 0.2 * k, 6.6 - 1.7 * k), bowl(0, 1.95, 0), 42, 0, cut); }
+            case 411 -> new Shot(bowl(1.3 - d * 0.012, 1.55 + y * 0.8, 5.6 - d * 0.006), bowl(0, 2.0 + y, 0), 44, 0, cut);
+            case 412 -> new Shot(bowl(6.4 - d * 0.05, 7.6 + d * 0.02, -14.5 + d * 0.02), bowl(0, 2.9 + y * 0.6, 4), 62, 0, cut);
+            case 413 -> new Shot(bowl(2.2 - d * 0.03, 0.4, 6.2 - d * 0.012), bowl(0, 2.1 + y, 0), 62, 0, cut);
+            // in, on the breath
+            case 414 -> { double k = Math.pow(Mth.clamp(d / 22.0, 0, 1), 1.6); yield new Shot(bowl(-0.4 + 0.3 * k, 1.75 + y, 6.4 - 2.3 * k), bowl(0, 2.0 + y, 0), 46 - 6 * (float) k, (float) (Math.sin(t * 2.2) * 0.5 * k), cut); }
+            // and off our feet
+            case 415 -> {
+                double hit = since.applyAsDouble("serenade.last"), k = 1 - Math.pow(1 - Mth.clamp(hit / 11, 0, 1), 3);
+                if (hit >= 0 && hit < 4) flashTarget = 0.85F * (float) (1 - hit / 4);
+                yield new Shot(bowl(0.6, 0.9 + 0.62 * y, 4.9 + 2.3 * k + 0.02 * Math.max(0, hit)), bowl(0, 2.0 + y, 0), 80 - 16 * (float) k, (float) jolt(hit, 5, 16), cut);
+            }
+            case 416 -> new Shot(bowl(-19.5 + d * 0.06, 14.5 + d * 0.03, 18.5), bowl(1.5, 6.4, -2), 68, (float) jolt(d + 3, 1.2, 14), cut);
+            // -- them
+            case 417 -> new Shot(bowl(7.0 - d * 0.08, 8.7, 18.4 + d * 0.02), bowl(-2.5 - d * 0.05, 9.1, 25), 54, (float) (Math.sin(t * 2.1) * 0.5), cut, true);
+            // over the hats of the ones who cannot stop playing: up at the back of him, and all of it beyond him
+            case 418 -> new Shot(bowl(2.6 - d * 0.03, 4.6 + d * 0.006, -19.4), bowl(0, 4.4, 0), 66, (float) (Math.sin(t * 2.3) * 0.5), cut, true);
+            // once round him, in the middle of it
+            case 419 -> { double k = smooth(Mth.clamp(d / 56.0, 0, 1)); yield new Shot(bowl(0, 1.3 + 2.3 * k, 0).add(way(-96 + 112 * k, 11 - 1.8 * k)), bowl(0, y + 1.9, 0), 60 - 4 * (float) k, (float) (3 - 3 * k), cut); }
+            case 420 -> new Shot(bowl(1.5, 0.8, 8.2 - d * 0.02), bowl(0, 2.0 + y * 0.7, 0), 52, (float) jolt(since.applyAsDouble("ascend.down"), 2.6, 10), cut);
+            case 421 -> new Shot(bowl(-0.9 + d * 0.006, 1.45, 5.5 - d * 0.012), bowl(0, 1.95, 0), 44, 0, cut);
+            case 422 -> {
+                double hit = since.applyAsDouble("ascend.word"), k = 1 - Math.pow(1 - Mth.clamp(hit / 10, 0, 1), 3);
+                if (hit >= 0 && hit < 4) flashTarget = 0.6F * (float) (1 - hit / 4);
+                yield new Shot(bowl(0.7, 0.55, 7.4 + 4.6 * k - 0.012 * Math.max(0, hit)), bowl(0, 2.9 + 0.7 * k, 0), 70 - 8 * (float) k, (float) jolt(hit, 3.5, 14), cut);
+            }
             // -- the guitar home
-            case 99 -> new Shot(bowl(1.6 - d * 0.004, 1.45, 7.6 - d * 0.01), bowl(-0.2, 1.9, 0), 46, 0, cut);
-            case 100 -> new Shot(bowl(6.0, 1.1, 5.4), bowl(-0.4, 2.3, -0.4), 52, 0, cut);
+            case 423 -> new Shot(bowl(1.6 - d * 0.004, 1.45, 7.6 - d * 0.01), bowl(-0.2, 1.9, 0), 46, 0, cut);
+            case 424 -> new Shot(bowl(6.0, 1.1, 5.4), bowl(-0.4, 2.3, -0.4), 52, 0, cut);
             // after it, over their heads, and down with it into his hands
-            case 101 -> {
+            case 425 -> {
                 double[] g = com.groid.papon.boss.GodScene.guitar(t);
                 Vec3 hands = new Vec3(0, 2.1, -15.4), p = g == null ? hands : new Vec3(g[0], g[1], g[2]);
                 double k = smooth(Mth.clamp(d / 16.0, 0, 1));
                 yield new Shot(bowl(3.1, 1.9, -7.6 - 0.6 * k), bowl.add(p.lerp(hands, 0.35 + 0.65 * k)), 58, 0, cut);
             }
-            case 102 -> new Shot(bowl(-1.5, 1.7, 6.6 - d * 0.014), bowl(0, 1.9, 0), 42, 0, cut);
+            case 426 -> new Shot(bowl(-1.5, 1.7, 6.6 - d * 0.014), bowl(0, 1.9, 0), 42, 0, cut);
             // -- a whistle
-            case 103 -> new Shot(bowl(3.4, 1.55, 6.6 - d * 0.014), bowl(-0.1, 1.9, 0), 43, 0, cut);
+            case 427 -> new Shot(bowl(3.4, 1.55, 6.6 - d * 0.014), bowl(-0.1, 1.9, 0), 43, 0, cut);
             // out of the dark of the gate, and past us
-            case 104 -> { double x = car == null ? -26 : Math.max(-26, car.mid().x), q = car == null || car.mid().x < -26 ? 0.2 : car.mid().z; yield new Shot(bowl(-8.2, 0.8, 8.4), bowl(x, 1.35, q), 50, 0, cut); }
-            case 105 -> new Shot(bowl(4.4 - d * 0.01, 1.2, 7.4), bowl(-2.0, 1.45, 0.6), 60, 0, cut);
+            case 428 -> { double x = car == null ? -26 : Math.max(-26, car.mid().x), q = car == null || car.mid().x < -26 ? 0.2 : car.mid().z; yield new Shot(bowl(-8.2, 0.8, 8.4), bowl(x, 1.35, q), 50, 0, cut); }
+            case 429 -> new Shot(bowl(4.4 - d * 0.01, 1.2, 7.4), bowl(-2.0, 1.45, 0.6), 60, 0, cut);
             // the bumper's own
-            case 106 -> new Shot(bowl(1.5, 0.35, 6.2 - d * 0.006), bowl(-1.45, 0.62, 2.7), 46, 0, cut);
-            case 107 -> new Shot(bowl(0.0, 1.7, 6.8 - d * 0.012), bowl(-0.2, 1.9, 0), 42, 0, cut);
+            case 430 -> new Shot(bowl(1.5, 0.35, 6.2 - d * 0.006), bowl(-1.45, 0.62, 2.7), 46, 0, cut);
+            case 431 -> new Shot(bowl(0.0, 1.7, 6.8 - d * 0.012), bowl(-0.2, 1.9, 0), 42, 0, cut);
             // -- an upgrade
-            case 108 -> new Shot(bowl(4.0 - d * 0.004, 1.3, 6.8 - d * 0.012), bowl(-0.75, 1.65, 0.8), 50, 0, cut);
-            case 109 -> { double k = smooth(Mth.clamp((d - 4) / 18.0, 0, 1)); yield new Shot(bowl(1.6, 0.5, 9.0 + 0.8 * k), bowl(-0.9 + 0.2 * k, 1.5 + 1.0 * k, 0.3), 58, 0, cut); }
-            case 110 -> new Shot(bowl(-4.4 + d * 0.006, 1.2, 7.4 - d * 0.03), bowl(-0.75, 2.6, 0.1), 54, jolt(t), cut);
-            case 111 -> new Shot(bowl(1.0, 1.7, 6.6 - d * 0.02), bowl(-0.4, 1.9, 0.4), 43, 0, cut);
-            // he does not look; we do: over his shoulder with it, and back as it opens
-            case 112 -> {
-                double k = smooth(Mth.clamp((d - 6) / 34.0, 0, 1)), q = smooth(Mth.clamp((t - com.groid.papon.boss.GodScene.at("crush.open") + 4) / 14.0, 0, 1));
-                yield new Shot(bowl(-2.6 - 0.6 * k, 0.8 - 0.2 * k, 6.8 + 1.6 * k), bowl(-0.1, 2.4 + 1.5 * k - 1.4 * q, -0.6 - 2.6 * k), 56 + (float) (7 * k), 0, cut);
+            case 432 -> new Shot(bowl(4.0 - d * 0.004, 1.3, 6.8 - d * 0.012), bowl(-0.75, 1.65, 0.8), 50, 0, cut);
+            case 433 -> { double k = smooth(Mth.clamp((d - 4) / 18.0, 0, 1)); yield new Shot(bowl(1.6, 0.5, 9.0 + 0.8 * k), bowl(-0.9 + 0.2 * k, 1.5 + 1.0 * k, 0.3), 58, 0, cut); }
+            case 434 -> new Shot(bowl(-4.4 + d * 0.006, 1.2, 7.4 - d * 0.03), bowl(-0.75, 2.6, 0.1), 54, jolt(t), cut);
+            case 435 -> new Shot(bowl(1.0, 1.7, 6.6 - d * 0.02), bowl(-0.4, 1.9, 0.4), 43, 0, cut);
+            // it is coming out between his fingers, and it lights his face
+            case 436 -> new Shot(bowl(-2.6 + d * 0.02, 1.35, 5.2 - d * 0.03), bowl(-0.55, 1.95, 0.8), 46, (float) (Math.sin(t * 2.4) * 0.05 * d), cut);
+            case 437 -> { double k = smooth(Mth.clamp((d - 2) / 13.0, 0, 1)); yield new Shot(bowl(-3.0, 0.55, 8.2 + 0.6 * k), bowl(-0.5 + 0.6 * k, 2.2 + 5.0 * k, -2.2 * k), 62 + 6 * (float) k, 0, cut); }
+            // up there with it: half way round while they hit it
+            case 438 -> {
+                double k = d / 42.0, hit = 100;
+                for (int n = 1; n <= 4; n++) if (since.applyAsDouble("crush.bolt" + n) >= 0) hit = since.applyAsDouble("crush.bolt" + n);
+                if (hit < 2) flashTarget = 0.34F;
+                yield new Shot(bowl.add(top).add(0, 1.4 - 3.0 * k, 0).add(way(66 - 74 * k, 9.6 - 1.0 * k)), bowl.add(top), 56, (float) (4 - 6 * k + jolt(hit, 2.4, 7)), cut);
+            }
+            // straight down its lamps
+            case 439 -> { double on = since.applyAsDouble("crush.lamps"); yield new Shot(bowl.add(top).add(1.5 - d * 0.02, -2.6, 8.6 - d * 0.03), bowl.add(top).add(0, -0.1, 0), 34 + 5 * (float) Math.exp(-Math.max(0, on) * 0.4), (float) jolt(on, 1.2, 8), cut); }
+            case 440 -> { double k = Mth.clamp((d - 1) / 11.0, 0, 1); yield new Shot(bowl(-3.4, 0.6, 7.8), bowl(0, 9.5 - 7.3 * k * k, -4.6), 66, 0, cut); }
+            // he does not turn round
+            case 441 -> {
+                if (t < 4) flashTarget = 0.7F * (1 - t / 4F);
+                yield new Shot(bowl(0.8, 0.9, 8.0 + 0.10 * d), bowl(0, 2.7, -1), 60, (float) jolt(d, 5, 13), cut);
             }
             // -- and in with the new
-            case 113 -> new Shot(bowl(0.6, 2.4, 12.4), bowl(0, 1.3, 0), 58, t < 8 ? (float) Math.sin(t * 2.4) * 2.5F : 0, cut);
-            case 114 -> new Shot(bowl(0.4, 1.4, 7.4), bowl(0.1, 1.85, -0.3), 46, 0, cut);
-            case 115 -> new Shot(bowl(5.2 - d * 0.006, 1.15, 7.4 - d * 0.014), bowl(-1.15, 1.35, 1.6), 50, 0, cut);
-            case 116 -> new Shot(bowl(-6.6 + d * 0.02, 0.4, -1.4), bowl(-2.1, 0.95, 2.6), 58, 0, cut);
-            case 117 -> new Shot(bowl(1.2, 1.6, 6.8 - d * 0.012), bowl(-0.75, 1.6, 0.6), 46, 0, cut);
-            // -- well? (over the singer's shoulder)
-            case 118 -> new Shot(bowl(1.5 - d * 0.006, 3.0, -18.0 + d * 0.01), bowl(-0.1, 1.9, -4), 38, 0, cut);
-            case 119 -> new Shot(bowl(0.75, 1.35, -6.2 - d * 0.02), bowl(0, 1.95, 0), 52 + (float) Math.max(0, 6 - d), (float) (Math.sin(t * 2.3) * 3 * Math.max(0, 1 - d / 10)), cut);
+            case 442 -> new Shot(bowl(4.7, 0.5, -3.1), bowl(0.9, 0.85, -6.3), 56, (float) (Math.sin(t * 2.6) * 0.7), cut);
+            case 443 -> { Vec3 c = car.mid(); yield new Shot(bowl(-4.4, 0.5, 5.8), bowl.add(c.lerp(new Vec3(0, 1.6, 0), 0.42 - 0.014 * d)), 64, (float) (Math.sin(t * 2.3) * 0.5), cut); }
+            // off its back wheel, in what is coming off it; its nose at him, and he has not opened his eyes
+            case 444 -> {
+                Vec3 now = com.groid.papon.boss.GodScene.car(s, t).mid(), was = com.groid.papon.boss.GodScene.car(s, t - 1).mid(), go = now.subtract(was).multiply(1, 0, 1).normalize(), out = now.multiply(1, 0, 1).normalize();
+                yield new Shot(bowl.add(now).add(go.scale(-1.6 - 0.05 * d)).add(out.scale(5.6)).add(0, 1.25, 0), bowl.add(now.lerp(new Vec3(0, 2.4, 0), 0.3)), 62, (float) (-5 + Math.sin(t * 2.5) * 0.5), cut);
+            }
+            // what it is drawing, with him in the middle of it
+            case 445 -> new Shot(bowl(0, 21.5 - d * 0.06, 8.5), bowl(0, 0, -0.4), 62, (float) (-9 + d * 0.75), cut);
+            // he can hear where it is
+            case 446 -> new Shot(bowl(-1.0 + d * 0.02, 1.35, 6.2 - d * 0.01), bowl(0, 1.95, 0), 48, 0, cut);
+            // and the smoke goes over us
+            case 447 -> { double hit = since.applyAsDouble("showcar.stop"); yield new Shot(bowl(4.0 - 0.02 * d, 0.55, 11.2 - 0.03 * d), bowl(-1.0, 1.35, 1.0), 56, (float) (hit < 0 ? Math.sin(t * 2.3) * 0.5 : jolt(hit, 2.2, 9)), cut); }
+            case 448 -> new Shot(bowl(5.2 - d * 0.006, 1.15, 7.4 - d * 0.014), bowl(-1.15, 1.45, 1.6), 50, 0, cut);
+            case 449 -> new Shot(bowl(-7.0 + d * 0.05, 0.45, -2.6), bowl(-1.9, 1.35, 2.6), 62, (float) jolt(since.applyAsDouble("showcar.glow"), 1.6, 9), cut);
+            case 450 -> new Shot(bowl(3.4 - d * 0.03, 0.7, 12.4 - d * 0.02), bowl(-1.0, 4.0, -0.5), 66, 0, cut);
+            case 451 -> new Shot(bowl(1.2, 1.6, 6.8 - d * 0.012), bowl(-0.75, 1.6, 0.6), 46, 0, cut);
+            // -- well?
+            case 452 -> new Shot(bowl(1.5 - d * 0.008, 1.55, -7.4 + d * 0.012), bowl(0, 1.95, 0), 48, 0, cut);
+            case 453 -> new Shot(bowl(-1.9, 0.6, -4.9 - d * 0.05), bowl(0, 2.05, 0), 62 + (float) Math.max(0, 8 - d), (float) (Math.sin(t * 2.3) * 3.4 * Math.max(0, 1 - d / 12)), cut);
             default -> new Shot(bowl(-1.0, 1.7, -10.6 - d * 0.02), bowl(0, 1.75, -15.4), 50, (float) (Math.sin(t * 2.1) * 2 * Math.max(0, 1 - d / 6)), cut);
         };
     }

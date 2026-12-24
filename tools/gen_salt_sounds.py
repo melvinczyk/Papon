@@ -131,15 +131,13 @@ def rumble():
     return fade(soft(y, 1.6), .01, .012)
 
 
-def scream():
-    """gen_p4_roar's throat, twenty years younger and a third higher: this is a tantrum, not the end of the world."""
-    import gen_p4_roar
-    y = gen_p4_roar.roar(4.4, seed=11)
-    k = 1.45
-    y = np.interp(np.arange(0, len(y) - 1, k), np.arange(len(y)), y)
-    y = np.concatenate([y[int(.12 * SR):]])
-    t = np.arange(len(y)) / SR
-    return reverb(soft(mix(y, .8 * drum(44, 2.4, 1.2, 73), .3 * lp(noise(len(y) / SR + .1, 74), 120)[:len(y)] * np.exp(-t * .8)), 2.2), sec=2.2, wet=.25, dark=4200, seed=75)
+def free():
+    """He lets it go, and there is no voice in it: the ground, the air leaving, and everything he was sprinkled with ringing."""
+    n = 4.2
+    t = tt(n)
+    wind = sweep_bp(noise(n, 71), 260 + 2600 * np.exp(-t * 1.1), .9) * np.minimum(1, t / .05) * np.exp(-t * .75)
+    ring_ = sum(np.sin(TAU * f * t + i) * np.exp(-t * (1.1 + .25 * i)) for i, f in enumerate((174.6, 261.6, 349.2, 523.3, 698.5))) * .16 * np.minimum(1, t / .25)
+    return reverb(soft(mix(1.5 * drum(38, 2.8, 1.2, 73), .7 * drum(61, 1.2, 1.0, 74), .95 * wind, ring_, .8 * lp(noise(n, 75), 110) * np.exp(-t * .8)), 2.4), sec=2.4, wet=.28, dark=4600, seed=76)
 
 
 def dive():
@@ -255,7 +253,7 @@ def boot():
 
 
 ALL = {'blow': (blow, .95), 'ring': (ring, .45), 'heart': (heart, .95), 'cough': (cough, .6), 'drip': (drip, .6), 'rip': (rip, .85), 'crack': (crack, .8), 'snap': (snap, .85), 'fall': (fall, .7), 'stop': (stop, .85),
-       'pour': (pour, .6), 'glow': (glow, .5), 'in': (into, .85), 'bake': (bake, .95), 'rumble': (rumble, .9), 'scream': (scream, .97), 'dive': (dive, .75), 'land': (land, .97), 'cricket': (cricket, .5), 'ahem': (ahem, .4),
+       'pour': (pour, .6), 'glow': (glow, .5), 'in': (into, .85), 'bake': (bake, .95), 'rumble': (rumble, .9), 'free': (free, .97), 'dive': (dive, .75), 'land': (land, .97), 'cricket': (cricket, .5), 'ahem': (ahem, .4),
        'snore': (snore, .6), 'snore_big': (lambda: snore(True, 97), .85), 'echo': (echo, .7), 'steam': (steam, .6), 'draw': (draw, .7), 'bonk': (bonk, .97), 'clatter': (clatter, .7), 'hat': (hat, .6), 'valves': (valves, .5), 'boot': (boot, .95)}
 
 if __name__ == '__main__':
