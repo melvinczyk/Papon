@@ -45,7 +45,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         super(ctx, new BossModel());
         withScale(SCALE);
         this.shadowRadius = 0.9F;
-        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this) {
+            @Override
+            protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.ember(getTextureResource(boss)); }
+        });
         addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
             @Override
             public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
@@ -54,7 +57,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                 if (k <= 0) return;
                 float time = boss.tickCount + partialTick;
                 boolean dead = boss.isMuertos() || boss.glow() > 0;
-                RenderType swirl = RenderType.energySwirl(dead ? AURA_GUARDIAN : AURA, (time * 0.013F) % 1F, (time * -0.021F) % 1F);
+                RenderType swirl = PaponRenderTypes.aura(dead ? AURA_GUARDIAN : AURA, (time * 0.013F) % 1F, (time * -0.021F) % 1F);
                 for (float grow : boss.isMuertos() && !boss.getBossState().phaseFour() ? new float[]{1.12F} : new float[]{1.07F, 1.16F}) {
                     pose.pushPose();
                     pose.translate(0, 0.9, 0);

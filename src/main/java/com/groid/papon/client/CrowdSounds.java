@@ -46,8 +46,8 @@ public final class CrowdSounds {
                 : mc.level.getEntitiesOfClass(ColiseumCrowdEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player))).orElse(null);
         if (crowd == null) {
-            if (bed != null) bed.want = 0;
-            if (frenzy != null) frenzy.want = 0;
+            if (bed != null) { bed.want = 0; bed.scene = false; }
+            if (frenzy != null) { frenzy.want = 0; frenzy.scene = false; }
             lastCrowd = -1;
             return;
         }
@@ -185,7 +185,7 @@ public final class CrowdSounds {
         @Override
         public void tick() {
             level += (want - level) * (scene ? 0.16F : 0.08F);
-            if (want <= 0 && level < 0.01F && this == bed) {
+            if (want <= 0 && level < 0.01F && this == bed && !scene) {          // (a scene's silence is not the end of it: let go, it was started again every tick)
                 stop();
                 return;
             }

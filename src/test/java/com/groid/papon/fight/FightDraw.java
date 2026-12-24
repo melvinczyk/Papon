@@ -511,7 +511,7 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
-    private Method aura, wild, sway, ola, reach, out;
+    private Method aura, wild, sway, ola, out;
     /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
     private JsonArray fanOf;
 
@@ -525,7 +525,6 @@ final class FightDraw {
                     case "prop" -> prop = m;
                     case "rnd" -> rnd = m;
                     case "threshold" -> threshold = m;
-                    case "reach" -> reach = m;
                     case "out" -> out = m;
                     default -> {}
                 }
@@ -585,9 +584,8 @@ final class FightDraw {
             q.add((float) threshold.invoke(null, seed));
             q.add((float) Cast.get(pc, p, "lean"));
             q.add(place == 0 ? 1 : 0);
-            int held = place == 0 ? 0 : (int) prop.invoke(null, seed);
             q.add((float) Cast.get(pc, p, "slide"));
-            for (String n : new String[]{"R", "L"}) q.add((float) reach.invoke(null, (float) Cast.get(pc, p, "reach" + n), (float) Cast.get(pc, p, "arm" + n + "X"), held, n.equals("R")));
+            for (String n : new String[]{"R", "L"}) q.add((float) Cast.get(pc, p, "reach" + n));
             q.add(bare);
             fans.add(q);
         }
@@ -857,16 +855,16 @@ final class FightDraw {
         return false;
     }
 
-    /** client/AuraFx, what is in the picture of it, as floats (there are thousands): {where, how many of the paper, the light, the glows}. */
+    /** client/AuraFx, what is in the picture of it, as floats (there are thousands): {where, how many of the paper, the light, the glows, the flames (the farthest first)}. */
     private void bulk(JsonObject o, com.groid.papon.client.AuraFx.Frame f, Seen s) throws IOException {
         Vec3 look = s.aim.subtract(s.eye).normalize();
         double cone = Math.cos(Math.min(1.5, Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * 2.08) + 0.05));
         long at = geoAt[0];
         JsonArray n = new JsonArray();
         n.add(at);
-        for (List<float[]> l : List.of(f.paper(), f.quads(), f.glows())) {
+        for (List<float[]> l : List.of(f.paper(), f.quads(), f.glows(), com.groid.papon.client.AuraFx.sorted(f.flames(), s.eye))) {
             int got = 0;
-            boolean light = l != f.paper();
+            boolean light = l == f.quads() || l == f.glows();
             java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(l.size() * 72).order(java.nio.ByteOrder.LITTLE_ENDIAN);
             for (float[] q : l) {
                 Vec3 d = new Vec3(q[0], q[1], q[2]).subtract(s.eye);

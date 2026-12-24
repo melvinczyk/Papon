@@ -16,9 +16,6 @@ public final class AuraCrowd {
     private AuraCrowd() {}
 
     private static final Pose HEY = make(3.2F, -7, -168, 0, 0.8F, 2.6F), HER = make(0, 0, 0, 0, 0.9F, 0.5F), LOW = make(-3, 22, -40, 0, 0.5F, 1), CATCH = make(-1, 10, -66, 0, 1.2F, 2.2F);
-    /** An arm that is up is stretched, or it ends at his ear: they are boxes with short arms, and a cheer nobody could see (the user: "they are all flat"). */
-    private static final float UP = 2.9F;
-    static { HEY.reachR = HEY.reachL = UP; }
     static { LOW.armRZ = 24; LOW.armLZ = -24; HEY.armRZ = 26; HEY.armLZ = -26; hands(HER, 1, 2.2F, 8.5F, -11.8F); }
 
     /**
@@ -92,7 +89,6 @@ public final class AuraCrowd {
             p.armRX += 40 * Mth.sin(t * 0.8F + r * 6) * k;
             p.armRZ += 32 * Mth.cos(t * 0.8F + r * 6) * k;
             p.armLX = Mth.lerp(k, p.armLX, -30);
-            p.reachL = Mth.lerp(k, p.reachL, 1);
         } else if (r2 < 0.78F) {
             float o = k * Math.max(0.4F, seen);
             p.armRX = Mth.lerp(o, p.armRX, -118 + 16 * Mth.sin(t * 1.1F + r * 6));

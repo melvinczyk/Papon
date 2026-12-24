@@ -776,10 +776,10 @@ class Picture:
         """client/AuraFx's: paper, ribbons, flowers, the sparks' hearts (things, not light); its light is kept for lights()."""
         if 'bulk' not in self.fr:
             return
-        at, p, q, g = self.fr['bulk']
+        at, p, q, g, h = self.fr['bulk']
         take = lambda n, k, a: np.frombuffer(geo[a:a + n * k * 4], '<f4').reshape(n, k).astype(float)
         a = take(p, 15, at)
-        self.fr['fx'] = {'quads': take(q, 18, at + p * 60), 'glows': take(g, 8, at + p * 60 + q * 72)}
+        self.fr['fx'] = {'quads': take(q, 18, at + p * 60), 'glows': take(g, 8, at + p * 60 + q * 72), 'flames': take(h, 16, at + p * 60 + q * 72 + g * 32)}
         if p:
             P = a[:, :12].reshape(-1, 4, 3)
             for w in (P, np.ascontiguousarray(P[:, ::-1])):
@@ -799,6 +799,10 @@ class Picture:
             al = np.tile(np.array([0.02, 0.02, 0.09, 0.09]) * n, (24, 1))
             self.cv.quads(np.array(q), np.zeros((24, 4, 2)), self.k.white, np.ones((24, 3)) * [1, 0.95, 0.8], R.ADD, al)
         f = fr.get('fx') or {}
+        if len(f.get('flames', ())):
+            # fire and smoke: seen through (AuraFx.flame), the farthest first
+            a = np.ascontiguousarray(f['flames'])
+            self.cv.quads(np.ascontiguousarray(a[:, :12].reshape(-1, 4, 3)), np.zeros((len(a), 4, 2)), self.k.white, np.minimum(a[:, 12:15], 1), R.BLEND, np.ascontiguousarray(np.repeat(a[:, 15:16], 4, 1)))
         if len(f.get('quads', ())):
             a = np.array(f['quads'], float)
             q = a[:, :12].reshape(-1, 4, 3)

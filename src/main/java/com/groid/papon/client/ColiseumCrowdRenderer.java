@@ -205,7 +205,6 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         p.armRY = -26;
         p.armLY = 26;
         p.slide = 2.5F;
-        p.reachR = p.reachL = 1.2F;
         p.brow = 0.6F;
         p.torsoZ = 1.5F * Mth.sin(t * 0.03F + rnd(seed, 5) * 6);
     }
@@ -279,12 +278,6 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
      * up in these stands was in there (2026-12-24, the user: "right now they are all flat").
      */
     static float out(float x, float z) { return z * Mth.clamp(3 * Mth.cos(x * Mth.DEG_TO_RAD), -1, 1); }
-
-    /** How long an arm is: one in the air reaches over his head (they are short arms on a tall box), unless there is a flag or the like in that hand. */
-    static float reach(float own, float x, int prop, boolean right) {
-        float r = own != 1 ? own : 1 + 1.5F * Mth.clamp((-x - 110) / 40F, 0, 1);
-        return prop == 3 || prop == (right ? 1 : 2) ? Math.min(r, 1.6F) : r;
-    }
 
     private static void seated(Pose p) {
         p.rootY = -4;
@@ -838,8 +831,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         armR.setPosZ(-p.slide);
         armL.setPosZ(-p.slide);
         int held = girl || empty ? 0 : prop(seed);
-        armR.setScaleY(reach(p.reachR, p.armRX, held, true));
-        armL.setScaleY(reach(p.reachL, p.armLX, held, false));
+        // never stretched (2026-12-24, the user: "the papon audience arms are awful, do not stretch them at all"); only hers, who catches the rose (AuraCrowd.hands)
+        armR.setScaleY(p.reachR);
+        armL.setScaleY(p.reachL);
         set(legR, p.leg, 0, 0);
         set(legL, p.leg, 0, 0);
         if (browR != null) {

@@ -64,7 +64,10 @@ public final class GodShow {
         return new float[]{Mth.lerp(x - i, a[0], b[0]), Mth.lerp(x - i, a[1], b[1]), Mth.lerp(x - i, a[2], b[2])};
     }
 
-    /** A block of it, turned to be seen, brighter in the middle. */
+    /** How much of what is behind one square of fire it takes away: a good fire is many of them deep, its edges are one. */
+    private static final float THIN = 0.42F;
+
+    /** A block of it, turned to be seen and to be seen through, brighter in the middle. */
     private static void puff(Frame f, Vec3 p, double r, float[] c, Vec3 eye, int seed) { puff(f, p, r, c, eye, seed, 0.13F); }
 
     private static void puff(Frame f, Vec3 p, double r, float[] c, Vec3 eye, int seed, float edge) {
@@ -76,9 +79,9 @@ public final class GodShow {
         to = to.scale(1 / far);
         Vec3 right = to.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(to);
         double a = seed % 4 * Math.PI / 8, x = Math.cos(a) * r, y = Math.sin(a) * r;
-        sheet(f, p.x, p.y, p.z, right.scale(x).add(up.scale(y)), up.scale(x).subtract(right.scale(y)), c, 1 - edge);
+        AuraFx.flame(f, p, right.scale(x).add(up.scale(y)), up.scale(x).subtract(right.scale(y)), c, 1 - edge, THIN);
         Vec3 q = p.subtract(to.scale(0.05));
-        sheet(f, q.x, q.y, q.z, right.scale(x * 0.55).add(up.scale(y * 0.55)), up.scale(x * 0.55).subtract(right.scale(y * 0.55)), c, 1 + 0.9F * edge);
+        AuraFx.flame(f, q, right.scale(x * 0.55).add(up.scale(y * 0.55)), up.scale(x * 0.55).subtract(right.scale(y * 0.55)), c, 1 + 0.9F * edge, THIN);
     }
 
     /** A place on a flat thing: {@code r} out from its middle at {@code w}, across {@code u} and {@code v}. */
@@ -214,10 +217,11 @@ public final class GodShow {
             if (b < 0.3F || p.distanceTo(eye) < 2.5) continue;
             Vec3 to = p.subtract(eye).normalize(), right = to.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(to);
             double z = 0.95 * Math.min(1, d / 4) * b;
-            sheet(f, p.x, p.y, p.z, right.scale(0.13 * z).add(up.scale(0.035 * z)), up.scale(0.095 * z), PALE, 1);
+            Vec3 h = right.scale(0.13 * z).add(up.scale(0.035 * z)), g = up.scale(0.095 * z);              // (light, all of it: it hides nothing)
+            plate(f, p.subtract(h).subtract(g), p.add(h).subtract(g), p.add(h).add(g), p.subtract(h).add(g), PALE, 0.95F, 0.95F);
             Vec3 stem = p.add(right.scale(0.115 * z));
-            streak(f, stem, stem.add(up.scale(0.52 * z)), eye, 0.05, PALE, 1, 1, false);
-            if (i % 2 == 0) streak(f, stem.add(up.scale(0.5 * z)), stem.add(up.scale(0.3 * z)).add(right.scale(0.2 * z)), eye, 0.07, PALE, 1, 1, false);
+            streak(f, stem, stem.add(up.scale(0.52 * z)), eye, 0.05, PALE, 0.95F, 0.95F, true);
+            if (i % 2 == 0) streak(f, stem.add(up.scale(0.5 * z)), stem.add(up.scale(0.3 * z)).add(right.scale(0.2 * z)), eye, 0.07, PALE, 0.95F, 0.95F, true);
             glow(f, p, 0.42, GOLD, 0.55F * b);
         }
     }

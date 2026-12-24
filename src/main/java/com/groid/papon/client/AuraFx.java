@@ -34,9 +34,14 @@ import java.util.List;
 public final class AuraFx {
     private AuraFx() {}
 
-    /** {paper: 12 corners, rgb}, {light: 12 corners, rgb, near and far alpha, 1}, {glows: place, radius, rgb, alpha}; how much of the paper is still about. */
-    public record Frame(List<float[]> paper, List<float[]> quads, List<float[]> glows, float left) {
-        int size() { return paper.size() + quads.size() + glows.size(); }
+    /**
+     * {paper: 12 corners, rgb}, {light: 12 corners, rgb, near and far alpha, 1}, {glows: place, radius, rgb, alpha}; how much of the paper is still about;
+     * {flames: 12 corners, rgb, alpha}: seen through, and hiding nothing.
+     */
+    public record Frame(List<float[]> paper, List<float[]> quads, List<float[]> glows, float left, List<float[]> flames) {
+        public Frame(List<float[]> paper, List<float[]> quads, List<float[]> glows, float left) { this(paper, quads, glows, left, new ArrayList<>()); }
+
+        int size() { return paper.size() + quads.size() + glows.size() + flames.size(); }
 }
 
     private static final float[] GOLD = {1F, 0.72F, 0.22F}, PALE = {1F, 0.92F, 0.68F}, FIRE = {1F, 0.45F, 0.12F}, WHITE = {1, 1, 1}, PINK = {1F, 0.36F, 0.56F};
@@ -79,6 +84,27 @@ public final class AuraFx {
     static void sheet(Frame f, double x, double y, double z, Vec3 a, Vec3 b, float[] c, float lit) {
         f.paper.add(new float[]{(float) (x - a.x - b.x), (float) (y - a.y - b.y), (float) (z - a.z - b.z), (float) (x + a.x - b.x), (float) (y + a.y - b.y), (float) (z + a.z - b.z),
                 (float) (x + a.x + b.x), (float) (y + a.y + b.y), (float) (z + a.z + b.z), (float) (x - a.x + b.x), (float) (y - a.y + b.y), (float) (z - a.z + b.z), c[0] * lit, c[1] * lit, c[2] * lit});
+    }
+
+    /** A square of fire or smoke: what is behind it shows. */
+    static void flame(Frame f, Vec3 p, Vec3 a, Vec3 b, float[] c, float lit, float alpha) {
+        f.flames.add(new float[]{(float) (p.x - a.x - b.x), (float) (p.y - a.y - b.y), (float) (p.z - a.z - b.z), (float) (p.x + a.x - b.x), (float) (p.y + a.y - b.y), (float) (p.z + a.z - b.z),
+                (float) (p.x + a.x + b.x), (float) (p.y + a.y + b.y), (float) (p.z + a.z + b.z), (float) (p.x - a.x + b.x), (float) (p.y - a.y + b.y), (float) (p.z - a.z + b.z), c[0] * lit, c[1] * lit, c[2] * lit, alpha});
+    }
+
+    /** The farthest first. */
+    public static List<float[]> sorted(List<float[]> flames, Vec3 cam) {
+        int n = flames.size();
+        long[] by = new long[n];
+        for (int i = 0; i < n; i++) {
+            float[] q = flames.get(i);
+            double x = (q[0] + q[6]) / 2 - cam.x, y = (q[1] + q[7]) / 2 - cam.y, z = (q[2] + q[8]) / 2 - cam.z;
+            by[i] = (long) Float.floatToIntBits((float) (x * x + y * y + z * z)) << 32 | i;
+        }
+        java.util.Arrays.sort(by);
+        List<float[]> out = new ArrayList<>(n);
+        for (int i = n - 1; i >= 0; i--) out.add(flames.get((int) by[i]));
+        return out;
     }
 
     /** From {@code a} to {@code b}, turned to be seen: of light, or of something. */
@@ -409,6 +435,15 @@ public final class AuraFx {
                     .uv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 0 : 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 1, 0).endVertex();
         }
         buffers.endBatch(RenderType.entityCutoutNoCull(BLANK));
+        if (!f.flames.isEmpty()) {
+            RenderType fire = PaponRenderTypes.picture(BLANK);
+            VertexConsumer vc = buffers.getBuffer(fire);
+            for (float[] q : sorted(f.flames, cam)) {
+                for (int i = 0; i < 4; i++) vc.vertex(m, (float) (q[i * 3] - cam.x), (float) (q[i * 3 + 1] - cam.y), (float) (q[i * 3 + 2] - cam.z))
+                        .color(Math.min(1, q[12]), Math.min(1, q[13]), Math.min(1, q[14]), q[15]).uv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 0 : 1).endVertex();
+            }
+            buffers.endBatch(fire);
+        }
         if (!lit) return;
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
         for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
