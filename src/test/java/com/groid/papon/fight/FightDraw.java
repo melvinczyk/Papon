@@ -676,11 +676,34 @@ final class FightDraw {
                         }
                         o.add("geo", gs);
                     }
+                    // his clip and how far into it: its sound keys (tools/fight_film.py)
+                    o.addProperty("clip", k.startsWith("V_") ? "papon_npc.vendor_" + (k.equals("V_INSPECTING") ? "inspect" : k.substring(2).toLowerCase(Locale.ROOT))
+                            : scene.equals("unmasking") ? "papon_boss." + k.toLowerCase(Locale.ROOT) : FightSim.clip(s, tick));
+                    o.addProperty("clipTick", s == null || scene.equals("unmasking") ? tick : FightSim.clipTime(s, tick));
                     frames.add(o);
                 }
             }
         }
         out.add("frames", frames);
+        JsonArray lines = new JsonArray(), cues = new JsonArray();
+        for (Beat b : sim.beats) if (b.kind() == Beat.Kind.LINE) {
+            JsonArray l = new JsonArray();
+            l.add(b.at());
+            l.add(b.ticks());
+            l.add(b.who());
+            l.add(b.id());
+            lines.add(l);
+        }
+        for (BandCue c : this.band) {
+            JsonArray l = new JsonArray();
+            l.add(c.role);
+            l.add(c.at);
+            l.add(c.state.name());
+            l.add("mariachi." + clip(roles[c.role], c.state));
+            cues.add(l);
+        }
+        out.add("lines", lines);
+        out.add("bandCues", cues);
         if (!band.isEmpty() && !BODIES) for (boolean dead : new boolean[]{false, true}) {
             int q = dead ? Coliseum.DEAD_SCALE : 1;
             JsonArray l = new JsonArray();
