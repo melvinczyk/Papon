@@ -9,11 +9,11 @@
 | Script, scenes 1 to 6 (truck, tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | drafted (16 panels), not yet shown to the user |
-| Credits (after the death, before "3 Days Later") | being built: see "The credits" |
+| Credits (after the death, before "3 Days Later") | code written, **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits". Not yet looked at |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | nothing of the above |
 
-Next: finish the credits, show the user the truck board, then one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
+Next: the truck board shown to the user, then one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
 
 ## How the user wants this done
 - **Talk first, build after.** Read what a scene is now before proposing. Never re-open what is locked below.
@@ -43,8 +43,20 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - **Pictures:** full-size originals in `tools/src/credits/` (gitignored, copied from the pack instance's `screenshots/`, named by date: 2026-08-25_22.54.04 ... 2026-09-29_23.12.04).
 - **Stats:** vanilla's own counters (`<world>/stats/<uuid>.json`, live for whoever is online) and bosses from Groid World's `<server>/groid/stats.json` (`players.<uuid>.kills`). Read by the server when the credits start, never typed in by hand.
 
+### How they are built (2026-12-24)
+- `credits/Credits` the clock (2400 t) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
+  `credits/CreditsScene` starts them (server) · `credits/client/CreditsScript` draws them · `PaponNetwork.CreditsStats` carries the numbers (network version 5: server and clients need the same jar).
+- On screen: card "Created by Nicholas Burczyk"; 20 pictures, 5.25 s each, with their dates, the first 16 beside the four players (4 pictures each: time played, deaths, killed most by, mobs, bosses, damage, distance,
+  counting up), 17 to 19 beside the songs, the last alone and large, fading out on the last sung words.
+- `tools/gen_credits.py [pictures] [song]` makes the 1280 wide JPEGs (2.7 MB for all 20, from 27), `assets/papon/credits.json` and the two song files. To change a picture: `tools/src/credits/`, run it again.
+- `/papon credits [tick]` plays them alone; `-Pautoshot=credits` takes a frame of every part.
+- His death (`PaponBossEntity.tickDeath`) goes black, then credits, then the finale through `CreditsScene.beforeFinale`; rewards still come last.
+- **Left:** song part `a` (`papon:music.amor_eterno.a`, its beginning, to 1:30) is in the mod but nothing plays it until his new death is animated, so today the song joins at 1:30. The death must end on
+  black exactly as `a` ends (90.33 s), for `b` to follow without a seam.
+
 ## Tools
 `python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh guardian[:STATE@a-b]` (the real shots, about 30 s) · both write to `build/fight/`.
 
 ## Log
 - 2026-12-23: script written; truck board drafted; ending timed to the song; credits begun.
+- 2026-12-24: credits built and wired in after his death.

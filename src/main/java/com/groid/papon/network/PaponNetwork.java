@@ -28,12 +28,13 @@ import java.util.function.Supplier;
  *   QteEnd   server -> client  it is over (broke free, or not)
  *   QteInput client -> server  key n pressed right, or wrong / too late
  *   Fade     server -> client  the screen to black and back (brought back to the Taco Truck after the fight)
+ *   CreditsStats server -> client the credits' four players' numbers
  *   OrderTaco client -> server a taco off the reformed chef's menu (client/TacoMenuScreen)
  *   QteResult client -> server a QTE judged as a whole (the squeeze, the duel) is over
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -72,6 +73,20 @@ public final class PaponNetwork {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(12, MakimaControl.class, (m, b) -> b.writeVarInt(m.action()), b -> new MakimaControl(b.readVarInt()),
                 MakimaControl::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(13, CreditsStats.class, (m, b) -> b.writeCollection(m.players(), (o, s) -> s.write(o)),
+                b -> new CreditsStats(b.readList(com.groid.papon.credits.PlayerStats::read)), CreditsStats::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** The players' numbers for the credits about to roll (credits/Credits). */
+    public record CreditsStats(java.util.List<com.groid.papon.credits.PlayerStats> players) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> com.groid.papon.credits.Credits.shown = players);
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void credits(ServerPlayer p, java.util.List<com.groid.papon.credits.PlayerStats> players) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new CreditsStats(players));
     }
 
     /** From the client: how the squeeze (its meter) or the duel (its rock meter) is going right now, 0..1. */

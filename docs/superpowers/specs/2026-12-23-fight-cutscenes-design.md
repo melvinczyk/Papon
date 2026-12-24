@@ -83,24 +83,23 @@ He conducts the crowd like a band; a rose to a girl Papon; the wink with the fin
     Death turned back into life: he could only spend his people; the keeper of the throne gives them back.
 13. Dawn. The serpents settle, one asleep along each arm of the throne: sun and moon, at peace.
 
-**The farewell** (the user's song, *Amor Eterno*, `tools/src/song/amor_eterno.mp3`, 5:05, whole; times are the song's)
+**The farewell** (the user's song, *Amor Eterno*, `tools/src/song/amor_eterno.mp3`; the death has its first 90.33 s; times are the song's)
 14. 0:00, dawn. The first guitar is the singer's own. Nobody told them to come back, and the first thing they look for is him. The singer, a face again, cannot nod for crying. Papon nods first.
 15. One small voice starts his name, then the whole stadium: the answer to "why so quiet?". He closes his eyes and listens. No more words. Hats come off.
 16. 0:46. He lifts a hand toward you on the throne. The scar goes out.
 17. **0:53, the first sung word** (the singer, lip-synced): the hand falls, and he goes to marigolds, from the hand up. They blow over the band, the stands, and you on the warm throne, a serpent on either side.
-18. 1:15. Where he lay: **only the Taco Coupon you gave him.** Nothing else of his. A slow push in. Under the printed "Good for one (1) taco.", in his hand: **"To my champion, thank you."** Held long enough to read twice.
-19. 1:40. Black.
+18. 1:08. Where he lay: **only the Taco Coupon you gave him.** Nothing else of his. A slow push in. Under the printed "Good for one (1) taco.", in his hand: **"To my champion, thank you."** Held long enough to read twice.
+19. By 1:30. Black, as the song's first part ends.
 
-**The credits** (1:42 to 4:58)
-20. Cards, white on black, first "Created by: Nicholas Burczyk" (the rest of the names: the user's), then the user's 20 screenshots, **oldest to newest** (`tools/src/credits/`, named by their dates, 2026-08-25 to
-    2026-09-29), about 9 s each, a slow drift and a cross-fade, cards between them on the song's instrumentals (2:22 to 2:37, 4:05 to 4:15).
-21. The last picture (2026-09-29, Riftmane's grave) fades out on the last sung line, 4:46 to 4:58. Black, silence. "3 Days Later": the finale, untouched.
+**The credits** (built 2026-12-24; two minutes, not the whole song: it starts from its own beginning under his death and ends on a finished verse at 3:30)
+20. "Created by Nicholas Burczyk", then the user's 20 screenshots, **oldest to newest**, beside the stats of melvin0czyk, mysteriousmex21, Zerobarbecue117 and blindhustler, and the songs.
+21. The last picture (2026-09-29, Riftmane's grave) alone, fading out on the last sung line. Black, silence. "3 Days Later": the finale, untouched. (Exact times: `credits/Credits`.)
 
 Changed from the version they called perfect but for three things: "Go home, my brothers" is gone (the souls were the last stand of his people and of the world's
 balance); the flash is under a second; you sit, and the serpents answer. Moved because of that: the souls come back by the throne, not by his hand, and the dawn with them.
 Quetzalcoatl is day and life, Kukulcan night and death (the bible's own table, §3.2, still marked as the user's to swap).
 He lives to see you sit. His hat and mustache were thrown off at the truck: that is how they come to the altar.
-Open: the other names for the cards; the screenshots ship in the jar, and the repository and its releases are public.
+The screenshots ship in the jar: the user's yes, all 20.
 
 ## 8. After the finale
 He runs the truck as his ghost, hat and apron on.

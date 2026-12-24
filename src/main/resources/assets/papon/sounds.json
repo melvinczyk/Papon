@@ -558,6 +558,8 @@
   "voice.boss2.finale_notable": {"sounds": [{"name": "papon:voice/boss2/finale_notable"}]},
   "voice.boss2.finale_holddrink": {"sounds": [{"name": "papon:voice/boss2/finale_holddrink"}]},
   "voice.cast.ignis_changed": {"sounds": [{"name": "papon:voice/cast/ignis_changed"}]},
+  "music.amor_eterno.a": {"sounds": [{"name": "papon:music/amor_eterno/a", "stream": true}]},
+  "music.amor_eterno.b": {"sounds": [{"name": "papon:music/amor_eterno/b", "stream": true}]},
   "music.impression.a": {"sounds": [{"name": "papon:music/impression/a", "stream": true}]},
   "music.impression.b": {"sounds": [{"name": "papon:music/impression/b", "stream": true}]},
   "voice.boss2.finale_greet1": {"sounds": [{"name": "papon:voice/boss2/finale_greet1"}]},

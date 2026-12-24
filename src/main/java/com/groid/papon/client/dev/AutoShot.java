@@ -126,6 +126,8 @@ public final class AutoShot {
     /** -Pautoshot=band: El Requinto's band on a slab at 7000 7000: the item in hand, all thirteen walking in, the formation
      *  (front and side), the march, the count-in and the song, a creeper's knockout, the buffs logged, the bow home (papon_b*.png). */
     private static final boolean BAND = MODE.equals("band");
+    /** -Pautoshot=credits: the credits (/papon credits), a frame of every card, picture and player. */
+    private static final boolean CREDITS = MODE.equals("credits");
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
     private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:") || MODE.startsWith("finaleperf:");
@@ -219,6 +221,10 @@ public final class AutoShot {
         }
         if (GLOCKE) {
             glocke(mc);
+            return;
+        }
+        if (CREDITS) {
+            credits(mc);
             return;
         }
         if (FINALE) {
@@ -2201,6 +2207,24 @@ public final class AutoShot {
             mc.options.framerateLimit().set(260);
             if (Math.abs(PERF[perfAt][0] - t) > 30) finaleSeek(mc, PERF[perfAt][0] - 10);
         } else if (!FinalePerf.on && t >= PERF[perfAt][0] - 10 && t < PERF[perfAt][1]) FinalePerf.on = true;
+    }
+
+    private static final int[] CREDITS_AT = {60, 215, 260, 330, 445, 580, 700, 800, 900, 1015, 1100, 1210, 1330, 1440, 1540, 1640, 1750, 1840, 1910, 2020, 2130, 2260, 2345, 2392};
+    private static int creditsNext;
+
+    private static void credits(Minecraft mc) {
+        if (tick == 40) run("ride @s dismount", "gamemode creative", "papon credits");
+        mc.options.hideGui = false;
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.credits.Credits.KEY)) {
+            if (creditsNext > 0) { PaponMod.LOG.info("[autoshot] credits over after {} frames", creditsNext); mc.stop(); }
+            return;
+        }
+        if (creditsNext >= CREDITS_AT.length || c.t() < CREDITS_AT[creditsNext]) return;
+        shot(mc, String.format("credits_%02d_t%d", creditsNext, c.t()));
+        if (++creditsNext < CREDITS_AT.length && CREDITS_AT[creditsNext] - 40 > c.t()) run("papon credits " + (CREDITS_AT[creditsNext] - 30));
     }
 
     private static void finale(Minecraft mc) {

@@ -14060,7 +14060,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             boolean finale = !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
             int hold = Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
             if (finale && deathTime == hold) {
-                for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 110, 1, true);
+                for (ServerPlayer p : deathWitnesses(level)) com.groid.papon.network.PaponNetwork.fade(p, FINALE_FADE, 6, 1, true);
             }
             if (deathTime >= hold + (finale ? FINALE_FADE : 0)) {
                 List<ServerPlayer> fighters = deathWitnesses(level);
@@ -14085,7 +14085,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 Fx.smoke(level, position().add(0, 1, 0), 6, 0.8, 1.4F, 0xEDE6DA);
                 Fx.chunks(level, position().add(0, 1, 0), 16, 0.35F, Fx.POTATO, 0.6);
                 // no victory jingle: the finale's black and silence are the ending. Gerbin's presents after the scene, back home
-                if (!finale || fighters.isEmpty() || com.groid.papon.finale.OfrendaScene.play(level.getServer(), fighters, rewards) == null) rewards.run();
+                // (2026-12-24) the credits first (credits/Credits), out of the same black; they go on to "3 Days Later"
+                if (finale && !fighters.isEmpty()) com.groid.papon.credits.CreditsScene.beforeFinale(level.getServer(), fighters, rewards);
+                else rewards.run();
                 remove(RemovalReason.KILLED);
             }
         }
