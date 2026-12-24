@@ -379,9 +379,14 @@ public final class Cinematic {
     private static boolean inTruckShot(Entity e) {
         if (e instanceof PaponBossEntity) return truckShot != 12;
         if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16;
-        if (e instanceof net.minecraft.world.entity.player.Player) return truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16;
+        // everyone watching sees themselves on the one mark in line, and nobody else (yourMark)
+        if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && (truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16);
         return e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
     }
+
+    /** Where your body is drawn at the truck, however many of you there are and wherever you really stand; null anywhere else. */
+    @Nullable
+    static Vec3 yourMark() { return atTruck() && cook != null ? set(0.8, 0, 3.4) : null; }
 
     /** Your own body is in shot (it stands in the way of the camera otherwise). */
     static boolean showsYou() { return povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }

@@ -250,6 +250,13 @@ public final class ClientEvents {
         // (except in his point-of-view shot, where the camera is his eyes and you are what he sees)
         if (Cinematic.isActive() && !Cinematic.showsYou() && !Cinematic.qteActive() && event.getEntity() == Minecraft.getInstance().player) {
             event.setCanceled(true);
+            return;
+        }
+        // at the truck you are drawn on the mark the shots were made for (the only thing on the pose after this is you)
+        net.minecraft.world.phys.Vec3 mark = event.getEntity() == Minecraft.getInstance().player ? Cinematic.yourMark() : null;
+        if (mark != null) {
+            net.minecraft.world.phys.Vec3 at = mark.subtract(event.getEntity().getPosition(event.getPartialTick()));
+            event.getPoseStack().translate(at.x, at.y, at.z);
         }
     }
 

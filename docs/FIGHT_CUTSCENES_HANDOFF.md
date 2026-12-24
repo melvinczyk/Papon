@@ -6,14 +6,15 @@
 ## Where it stands
 | Piece | State |
 |---|---|
-| Script, scenes 1 to 6 (truck, tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| **Scene 1, the truck** | **animated in the mod 2026-12-24** (voices, hum, both clips, 16 shots, both faces); looked at only in the drawings (`tools/fight_draw.sh truck`), **waiting for the user's word**; see "Scene 1 as built" |
+| Script, scenes 2 to 6 (tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
-| Storyboard tool `tools/fight_board.py`, truck board | 16 panels, **shown to the user 2026-12-24, waiting for their word**; nothing of it animated |
+| Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | nothing of the above |
 
-Next: the user's word on the truck board, then one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
+Next: the user's word on the animated truck scene, then **scene 2, the tequila**, and so on, one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
 
 ## How the user wants this done
 - **Talk first, build after.** Read what a scene is now before proposing. Never re-open what is locked below.
@@ -35,6 +36,19 @@ Next: the user's word on the truck board, then one scene at a time in the script
 **8 After the finale.** He runs the truck as his ghost, with hat and apron.
 
 **Mine, not yet objected to** (say so if asked): the throne, not his hand, gives the souls back; he lives to see you sit; "Good for one (1) taco." stays printed above his handwriting; hat and mustache come to the altar from the truck, where he threw them off; Quetzalcoatl is day, Kukulcan night.
+
+## Scene 1 as built (2026-12-24)
+- **Who plays it:** the vendor only takes the coupon (`VendorState.INSPECTING`, 48 t), then `TacoBoss.startFight` swaps him for the boss on the same spot, still in his disguise (bones `toque`, `mustache`,
+  `fraud_coupon`, scale 0 in every other clip). `BossState.TRUCK` -> `LEAP_OUT`; `PaponBossEntity.tickTruck`. The little one: `PaponState.TRUCK`. The vendor's old FRAUD..RAGE states only exist for old saves.
+- **Clock:** beats `truck.*` in `voice/boss2.json` (`gen_boss_voice.beats`). Move a line and everything follows: then rerun `gen_truck_hum.py`, `gen_boss_anims.py`, `gen_anims.py`.
+- **Clips:** `gen_boss_anims.b_truck`, `gen_anims.truck`. **Shots:** `Cinematic.truckShot` (panel numbers as on the board, laid out in the truck's own coordinates by `set(x, y, z)`: window 0 0 0, out +z, he
+  stands at 0 1 -2.6); who is in each shot: `inTruckShot`. The leap's camera stands further back than panel 16 did: he landed on it.
+- **You:** every watcher sees only themselves, on one fixed mark (`Cinematic.yourMark`, drawn there by `ClientEvents.onRenderPlayer`), whoever else stands in line.
+- **Faces:** the boss `BossFace.truckLook`; the little one has the mariachi's mouth (`gen_model`: `mouth, lip_up, mouth_in, teeth, lip_low, tongue`), moved to the recorded words by `client/WanderingPaponModel`
+  (and babbled when a line is not recorded). Lines are in the bottom bar here (`Cinematic.atTruck`).
+- **Lines** (7, `truck_look, where, fraud, who, well, manager`, the little one `truck_chef`) and the hum (`boss/truck_hum.ogg`, La Cucaracha): new, **nobody has listened to them yet**, only measured.
+- Not seen in the running game: the swap, the teleport into line, the captions, light inside the truck.
+- Noticed, not touched: in the other cutscenes shot from outside, the speaker's line is only in his bubble, never in the bar.
 
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").
@@ -58,9 +72,11 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
   black exactly as `a` ends (90.33 s), for `b` to follow without a seam.
 
 ## Tools
-`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh guardian[:STATE@a-b]` (the real shots, about 30 s) · both write to `build/fight/`.
+`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|guardian[:STATE@a-b]` (the real shots, about 30 s) · both write to `build/fight/`.
 
 ## Log
 - 2026-12-23: script written; truck board drafted; ending timed to the song; credits begun.
 - 2026-12-24: credits built and wired in after his death, then set aside; the user: "We mainly want to finish the cutscenes and updating them before the credits".
 - 2026-12-24: truck board's weak panels redone (6 from the side so the point reads, 10 with the hat in frame, 11/13 standing on the counter, 15 the hand up beside his head). His arms are short: a gesture needs the arm slid out of him (`pos`), not only turned.
+- 2026-12-24: the user on the board: the little one's arms came off when he tilted (tilt `torso`, not `body`), his point was not how a Papon points (side on, arm straight out), the player faced backwards; "after that you can animate
+  it"; and "make the little papon have its mouth move like how the mariachi does". All done; the truck scene animated and drawn. The raised hand on "MANAGER!" was hidden behind his head on the board: moved out and stretched.
