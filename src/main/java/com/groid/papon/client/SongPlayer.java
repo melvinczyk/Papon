@@ -44,6 +44,8 @@ public final class SongPlayer {
     private static int songId = -1;
     /** Client game tick (fractional) the current segment's first beat falls on. */
     private static double currentAt;
+    /** This is the same segment round again. */
+    private static boolean again;
     @Nullable private static Segment playing;
     private static int introPasses;
     private static int runStart;
@@ -71,8 +73,12 @@ public final class SongPlayer {
         if (!isActive() || mc.level == null) return Double.NaN;
         double e = (mc.level.getGameTime() + partial - currentAt) / 20.0;
         if (e < -current.pre()) return Double.NaN;
+        if (e < 0 && again) return current.end() + e;                         // (its pickup is the end of the pass before: the beat goes on)
         return current.start() + Math.min(e, current.length() + 0.2);
     }
+
+    /** The guitar's intro is going round (before the first verse): all thirteen of them are at it, whatever the record has them do (client/MariachiModel). */
+    public static boolean guitarLoop() { return isActive() && current != null && song == Song.get() && current.id().equals("intro"); }
 
     /** How hard the music hits right now, 0..1 (0 when it is not playing). */
     public static float energy() {
@@ -265,6 +271,7 @@ public final class SongPlayer {
     }
 
     private static void begin(Minecraft mc, Song.Segment s, double at) {
+        boolean loops = active && current == s && playing != null;
         if (s.level().equals("intro")) introPasses++;
         if (!ending && current != null) {
             String id = s.id();
@@ -280,6 +287,7 @@ public final class SongPlayer {
         }
         current = s;
         currentAt = at;
+        again = loops;
         playing = new Segment(s);
         mc.getSoundManager().play(playing);
     }

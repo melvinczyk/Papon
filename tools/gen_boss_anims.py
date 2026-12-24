@@ -2151,8 +2151,8 @@ class Aura:
             stretch(self.a, n, [(t, v[1], e) for t, v, e in ks])
 
 
-# (the song's: 32 beats of climax1 in 302 ticks)
-AURA_BEAT = 302 / 32 / 20
+# (the song's: 32 beats of the guitar's intro)
+AURA_BEAT = (beat('aura.solo', 307) - beat('aura.drop', 0)) / 32
 
 
 def b_p2_apology():

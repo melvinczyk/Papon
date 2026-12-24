@@ -26,5 +26,6 @@ for p in "${PICK[@]}"; do java com.groid.papon.fight.FightDraw "$p" > "build/fig
 BAD=0; for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done
 for p in "${PICK[@]}"; do cat "build/fight/draw/${p%%:*}.log"; done
 [ $BAD = 0 ]
+case " ${PICK[*]} " in *" apology:@0-99999 "*) python3.11 tools/fight_band.py apology || BAD=1;; esac      # (nobody in the band stands idle)
 case " ${OPT[*]} " in *" --list "*) exit 0;; esac
 exec python3.11 tools/fight_draw.py "${OPT[@]}" "${PICK[@]}"

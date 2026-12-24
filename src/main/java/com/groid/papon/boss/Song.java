@@ -29,10 +29,11 @@ public final class Song {
     private static final String[] FILES = {"cancion", "para_siempre", "persona_ideal", "amor_eterno"};
 
     /**
-     * What the band plays from its first downbeat to the fight (boss/AuraScene lies on it): a segment, and how many of its beats. The guitar under the close-up and
-     * his apology; all thirteen of them, singing, under his showboat; the guitar again for one girl. The same list as OPENING in tools/gen_boss_voice.py.
+     * What the band plays from its first downbeat to the fight (boss/AuraScene lies on it): a segment, and how many of its beats. The guitar's intro, five times round,
+     * and nothing else: the singing is kept for the fight (the user, 2026-12-24: "the intro guitar should just still be playing throughout the cutscene, not the chorus
+     * yet because that happens as soon as the fight starts"). The same list as OPENING in tools/gen_boss_voice.py.
      */
-    private static final Object[][] OPENING = {{"intro", 24}, {"climax1", 32}, {"intro", 24}};
+    private static final Object[][] OPENING = {{"intro", 80}};
 
     /** A stretch of the opening: a segment from its top, when it comes in (ticks from the downbeat), and for how long. */
     public record Part(Segment segment, double at, double length) {}

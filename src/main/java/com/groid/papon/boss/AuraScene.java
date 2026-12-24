@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md (BossState.P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME) as a function of one clock that runs through all four, for the game's
  * two sides, the drawn clip and the critic: where he stands, which way he is turned, how loud they are. Places are the bowl's own (blocks from the middle of the sand,
- * the band at -z). He strolls over and is sorry, a little. The band comes in, all of it, on the chorus ({@link Song#opening}), and so does everybody else: he lets them,
+ * the band at -z). He strolls over and is sorry, a little, to the guitar's intro, which goes round under all of it ({@link Song#opening}); then the whole house goes off: he lets them,
  * a hand to his ear; once round the house, waving; down, and up with all of them. Then one girl. A smirk, a spin, a rose in his teeth; a wink; it is hers. (Where the
  * rose is once it has left him, and what the stands do: client/AuraCrowd. The paper, the rockets, the light on him: client/AuraFx.)
  */
@@ -77,7 +77,7 @@ public final class AuraScene {
 
     /**
      * How loud a full house is, 0..1 (client/CrowdSounds, and the drawn clip): never quiet. Up for him as he crosses the sand; holding on for his excuses; all there is
-     * from the first trumpet on, and more when he asks; and still a stadium while he picks out one girl in it.
+     * from the moment his arms go up, and more when he asks; and still a stadium while he picks out one girl in it.
      */
     public static float noise(BossState s, float t) {
         if (!on(s)) return s == BossState.P2_SHOWTIME ? 0.8F : -1;
@@ -103,7 +103,7 @@ public final class AuraScene {
 
     @org.jetbrains.annotations.Nullable private static List<Shell> shells;
 
-    /** Every rocket of the scene: a wall of them on the first trumpet; one a beat over whoever he is waving at; everything they have on WILD; and his first word. */
+    /** Every rocket of the scene: a wall of them as his arms go up; one a beat over whoever he is waving at; everything they have on WILD; and his first word. */
     public static List<Shell> shells() {
         if (shells != null) return shells;
         List<Shell> l = new java.util.ArrayList<>();

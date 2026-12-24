@@ -38,6 +38,8 @@ import java.util.Map;
  *                and the breakdown
  *   the coro     the backing vocals: where the song has its harmonies the hand mics come up and they
  *                sing his words with him (his mouth shapes); the maracas shake on the eighths
+ *   the loop     while only the guitar is heard (SongPlayer.guitarLoop: all of scene 3) nobody stands about: the
+ *                singer picks its very notes, his mouth shut; the rest strum, bow and blow along with it
  *   everyone     a foot tapping and a bounce on the beat; a blink now and then
  *
  * Angles here are in the animation files' convention (GeckoLib loads keyframe rotations as -x, -y,
@@ -73,6 +75,9 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
      * open, 2-3, 1-2, 1, 2 (bit 0 = first valve).
      */
     private static final int[] FINGERING = {0, 7, 5, 6, 3, 1, 2, 0, 6, 3, 1, 2};
+
+    /** ...and what they play along with the guitar's loop: a new note every half beat. */
+    private static final int[] LOOP_KEYS = {1, 0, 3, 6, 0, 5, 2, 7};
 
     /** What each member eases between frames (the horn coming up, the mic, the hand on the neck). */
     private static final class Mem {
@@ -132,7 +137,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     /** The guitar solos and breaks are his. */
     private static boolean guitarFeature() {
         Song.Segment seg = SongPlayer.segment();
-        return seg != null && (seg.id().startsWith("solo") || seg.id().equals("break1") || seg.id().equals("break"));
+        return seg != null && (seg.id().startsWith("solo") || seg.id().equals("break1") || seg.id().equals("break") || SongPlayer.guitarLoop());
     }
 
     private void singer(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
@@ -152,6 +157,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
             int n = song.noteIndex(t);
             double since = t - song.noteTime(n);
             pick = (n % 2 == 0 ? 1 : -1) * (float) Math.exp(-since / 0.06) * 14F;
+            if (SongPlayer.guitarLoop()) pick += 9 * (float) Math.sin(Math.PI * 2 * beat);         // (his hand never leaves the strings, whatever it is not picking)
         } else {
             float amp = 5 + 15 * Mth.clamp(song.strumAt(t), 0, 1);
             pick = amp * (float) Math.sin(Math.PI * 2 * 2 * beat);
@@ -159,10 +165,11 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         BandPoses.apply(this::bone, "r", poses.strum.plus(pick, 0, 0));
         // into it: leaning back in the solo, the requinto lifted a little
         rot(bone("torso"), -7 * mm.solo, 0, 3 * mm.solo * (float) Math.sin(Math.PI * beat / 2));
-        if (mm.solo > 0.05F && !singing(song, t)) {
+        if (SongPlayer.guitarLoop() || mm.solo > 0.05F && !singing(song, t)) {
             // the guitar face: mouth open on the high notes
-            float open = mm.solo * (lead > 66 ? 1.6F : 0.7F);
-            mouthOpen(open, 0.9F);
+            // (not in the intro: his mouth is shut until there is something to sing)
+            float open = SongPlayer.guitarLoop() ? 0 : mm.solo * (lead > 66 ? 1.6F : 0.7F);
+            mouthOpen(open, SongPlayer.guitarLoop() ? 1.05F : 0.9F);
             for (String brow : new String[]{"brow_r", "brow_l"}) {
                 CoreGeoBone br = bone(brow);
                 if (br != null) br.setPosY(br.getPosY() + mm.solo * 0.6F);
@@ -176,8 +183,11 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     /** The strumming hand, down and up on the eighths, as hard as the guitars are hitting. */
     private void strum(float strum, double beat) {
-        float amp = 9 + 15 * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
+        boolean loop = SongPlayer.guitarLoop();
+        float amp = (loop ? 15 : 9) + (loop ? 11 : 15) * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
         float swing = (float) Math.sin(Math.PI * 2 * 2 * beat);
+        // (the other hand from one chord to the next, a bar apart)
+        if (loop) rot(bone("arm_l"), 0, 0, 5 * (float) Math.tanh(4 * Math.sin(Math.PI * beat / 4)));
         rot(bone("arm_r"), amp * swing, 0, 0);
         rot(bone("torso"), 0, 0, 3.5F * (float) Math.sin(Math.PI * beat / 2));
     }
@@ -221,16 +231,18 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     private void trumpet(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
         // up half a second before their part (on the lips for its first note), down a moment after
-        boolean part = song.hornAt(t + 0.45) > 0.5F || song.hornAt(t - 0.2) > 0.5F;
+        // (under the guitar's loop they play with it: the horns stay up, a breath every other bar)
+        boolean loop = SongPlayer.guitarLoop(), gasp = loop && beat % 8 > 7.35;
+        boolean part = loop && !gasp || song.hornAt(t + 0.45) > 0.5F || song.hornAt(t - 0.2) > 0.5F;
         mm.horn = approach(mm.horn, part ? 1 : 0, part ? 0.16F : 0.08F, dt);
         // (between their parts they are in it as much as the rest: the horns go up and down with the bar)
         float sway = (float) Math.sin(Math.PI * beat / 2), up = Math.max(smooth(mm.horn), 0.13F * (1 + (float) Math.sin(Math.PI * beat)) * (1 - smooth(mm.horn)));
-        boolean blowing = song.hornAt(t) > 0.5F && up > 0.85F;
+        boolean blowing = (loop ? !gasp : song.hornAt(t) > 0.5F) && up > (loop ? 0.5F : 0.85F);
         int lead = song.leadAt(t);
         int n = song.noteIndex(t);
         double since = t - song.noteTime(n);
         // the high notes: the bell comes up
-        float lift = blowing && lead > 0 ? Mth.clamp((lead - 67) / 9F, 0, 1) : 0;
+        float lift = loop ? 0.5F + 0.5F * (float) Math.sin(Math.PI * beat / 2) : blowing && lead > 0 ? Mth.clamp((lead - 67) / 9F, 0, 1) : 0;
         BandPoses.Arm r = poses.trumpetDownR.lerp(poses.trumpetPlayR, up).lerp(poses.trumpetLiftR, lift * up);
         BandPoses.Arm l = poses.trumpetDownL.lerp(poses.trumpetPlayL, up).lerp(poses.trumpetLiftL, lift * up);
         BandPoses.apply(this::bone, "r", r);
@@ -241,13 +253,13 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         // the valves: the note's fingering (written pitch = concert + 2), each going down fast
         int fingers = blowing && lead > 0 ? FINGERING[Math.floorMod(lead + 2, 12)] : 0;
         for (int v = 0; v < 3; v++) {
-            boolean down = (fingers & (1 << v)) != 0;
+            boolean down = loop && blowing ? (LOOP_KEYS[(int) Math.floor(beat * 2) % LOOP_KEYS.length] & (1 << v)) != 0 : (fingers & (1 << v)) != 0;
             mm.valves[v] = approach(mm.valves[v], down ? 1 : 0, 0.9F, dt);
             CoreGeoBone vb = bone("valve_" + (v + 1));
             if (vb != null) vb.setPosY(vb.getPosY() - 0.6F * mm.valves[v]);
         }
         // the breath before they come in: mouth open, a lean back
-        boolean before = song.hornAt(t + 0.45) > 0.5F && song.hornAt(t) < 0.5F;
+        boolean before = loop ? gasp : song.hornAt(t + 0.45) > 0.5F && song.hornAt(t) < 0.5F;
         mm.breath = approach(mm.breath, before ? 1 : 0, 0.3F, dt);
         if (blowing) {
             // lips pressed into the mouthpiece, the tonguing on each attack, the cheeks puffing
@@ -266,7 +278,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
                 cb.setScaleY(0.85F + 0.3F * puff);
                 cb.setScaleZ(0.4F + 2.2F * puff + 0.4F * attack);
             }
-            rot(bone("torso"), -5 * lift - 2 * attack, 0, 0);
+            rot(bone("torso"), -5 * lift - 2 * attack, 0, loop ? 8 * sway : 0);
         } else {
             mouthOpen(1.6F * mm.breath, 1F);
             rot(bone("torso"), -4 * mm.breath, 0, 0);
@@ -279,9 +291,12 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     // ------------------------------------------------------------------ the violins
 
     private void violin(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
-        mm.fiddle = approach(mm.fiddle, song.fiddleAt(t + 0.3) > 0.5F || song.fiddleAt(t - 0.2) > 0.5F ? 1 : 0, 0.1F, dt);
+        // (under the guitar's loop: two long strokes and four short ones, the hand walking up and down the neck)
+        boolean loop = SongPlayer.guitarLoop();
+        double bar = beat % 4;
+        mm.fiddle = approach(mm.fiddle, loop || song.fiddleAt(t + 0.3) > 0.5F || song.fiddleAt(t - 0.2) > 0.5F ? 1 : 0, 0.1F, dt);
         float f = smooth(mm.fiddle);
-        float p = song.bowAt(t);
+        float p = !loop ? song.bowAt(t) : bar < 2 ? 0.5F - 0.42F * (float) Math.cos(Math.PI * bar) : 0.36F - 0.3F * (float) Math.cos(Math.PI * 2 * bar);
         BandPoses.Arm bowArm = poses.bowAt(p);
         // (between their parts: the bow beats time, down on every beat, and they swing with the bar)
         float tap = (float) Math.pow(1 - (beat - Math.floor(beat)), 2), sway = (float) Math.sin(Math.PI * beat / 2);
@@ -292,7 +307,8 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (bowBone != null) BandPoses.set(bowBone, r.px(), r.py(), r.pz());
         // the left hand with the melody, a vibrato on the long notes
         int lead = song.leadAt(t);
-        if (lead > 0) mm.neck = approach(mm.neck, Mth.clamp((lead - 62) / 14F, 0, 1), 0.35F, dt);
+        if (loop) mm.neck = approach(mm.neck, new float[]{0.1F, 0.45F, 0.8F, 0.45F}[(int) (beat / 2) % 4], 0.3F, dt);
+        else if (lead > 0) mm.neck = approach(mm.neck, Mth.clamp((lead - 62) / 14F, 0, 1), 0.35F, dt);
         int n = song.noteIndex(t);
         double since = t - song.noteTime(n);
         float vib = since > 0.25 ? 1.6F * (float) Math.sin((t - song.noteTime(n)) * Math.PI * 2 * 6) * Mth.clamp((float) (since - 0.25) * 4, 0, 1) : 0;
@@ -301,7 +317,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         CoreGeoBone vio = bone("violin");
         if (vio != null) BandPoses.set(vio, 40 * (1 - f), 0, 0);
         // into the strokes: leaning with the bow, the head tilted over the fiddle
-        int dir = song.bowDirection(t);
+        int dir = !loop ? song.bowDirection(t) : bar < 2 ? (bar < 1 ? 1 : -1) : bar % 1 < 0.5 ? 1 : -1;
         rot(bone("torso"), 0, 0, 7 * sway * (1 - f));
         rot(bone("torso"), 0, 0, f * (3 + 1.5F * dir * (float) Math.sin(Math.PI * Mth.clamp(p, 0, 1))));
     }

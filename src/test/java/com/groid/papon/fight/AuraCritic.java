@@ -119,7 +119,7 @@ final class AuraCritic implements SimScene {
                 }
             }
         }
-        out.add(new Beat(start + AuraScene.at("drop"), 8, Beat.Kind.PUNCH, "him", "the first trumpet"));
+        out.add(new Beat(start + AuraScene.at("drop"), 8, Beat.Kind.PUNCH, "him", "the whole house"));
         out.add(new Beat(start + AuraScene.at("boom"), 8, Beat.Kind.PUNCH, "him", "WILD"));
         out.add(new Beat(start + AuraScene.at("ting"), 8, Beat.Kind.PUNCH, "him", "the wink"));
         return out;
@@ -213,23 +213,12 @@ final class AuraCritic implements SimScene {
         for (int i = 1; i < heard.size(); i++) if (heard.get(i) < AuraScene.at("fight") && heard.get(i) - heard.get(i - 1) > 32) c.fail("aura.silence", null, start + heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with nothing in it", (heard.get(i) - heard.get(i - 1)) / 20.0));
         // a full house, and it never goes away
         for (int i = 0; i < story.ticks.size(); i++) if (AuraScene.noise(story.ticks.get(i).state(), story.ticks.get(i).t()) < 0.5F) { c.fail("aura.stadium", null, i, "the stadium is not there"); break; }
-        // the song, as it is laid under it: his first word is the fight's; and the singer is singing while we look at him, all of them at it when it is their shot
+        // the song, as it is laid under it: his first word is the fight's
         com.groid.papon.boss.Song song = com.groid.papon.boss.Song.get();
         List<com.groid.papon.boss.Song.Part> parts = song.opening();
         if (Math.abs(parts.get(parts.size() - 1).at() - start - AuraScene.at("fight")) > 1.5) c.fail("aura.song", null, start + AuraScene.at("fight"), "the first verse is at " + parts.get(parts.size() - 1).at());
-        for (int p : new int[]{47, 53}) {
-            int n = 0, sung = 0, horns = 0, bows = 0;
-            for (int i = 0; i < at.size(); i++) if (at.get(i).panel == p) {
-                com.groid.papon.boss.Song.Part on = parts.get(0);
-                for (com.groid.papon.boss.Song.Part q : parts) if (q.at() <= i) on = q;
-                double t = on.segment().start() + (i - on.at()) / 20;
-                n++;
-                if (song.voiceAt(t) > 0.06F) sung++;
-                if (song.hornAt(t) > 0.5F) horns++;
-                if (song.fiddleAt(t) > 0.5F) bows++;
-            }
-            if (sung < n * 0.6 || p == 53 && (horns < n * 0.6 || bows < n * 0.6)) c.fail("aura.band", null, start, String.format(Locale.ROOT, "shot %d: of %d ticks the singer sings %d, the trumpets play %d, the violins %d", p, n, sung, horns, bows));
-        }
+        // the guitar's intro all the way to his first word, and nobody singing before it (the user); that everyone plays along is tools/fight_band.py's to say
+        for (com.groid.papon.boss.Song.Part q : parts.subList(0, parts.size() - 1)) if (!q.segment().id().equals("intro")) c.fail("aura.song", null, (int) q.at(), "under his scene: " + q.segment().id());
         for (int t = AuraScene.at("toss"); t < AuraScene.at("fight") - 1; t++) {
             double[] r = com.groid.papon.client.AuraCrowd.rose(t, seats, row), q = com.groid.papon.client.AuraCrowd.rose(t + 1, seats, row);
             if (r == null || q == null) { c.fail("aura.rose", null, start + t, "the rose is nowhere"); continue; }

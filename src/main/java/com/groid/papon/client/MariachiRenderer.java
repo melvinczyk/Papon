@@ -48,6 +48,12 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         super.preRender(pose, m, model, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
     }
 
+    /** In a cutscene always, seen or not: they are never caught starting (see BossRenderer.shouldRender). */
+    @Override
+    public boolean shouldRender(MariachiEntity m, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return Cinematic.isActive() && !m.hired() || super.shouldRender(m, frustum, x, y, z);
+    }
+
     @Override
     public void render(MariachiEntity m, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         // phase three's dark: the spill of the boss's spotlight (and the stage lamps) keeps the band in view

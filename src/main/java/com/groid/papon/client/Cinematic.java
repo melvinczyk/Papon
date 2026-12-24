@@ -874,16 +874,14 @@ public final class Cinematic {
             case P2_SHOWTIME -> {
                 if (singer == null) return null;
                 panel(40);
-                // the requinto: low on his right, under the microphone
-                Vec3 guitar = singer.position().add(stageFacing.scale(0.85)).add(stageSide.scale(-0.4)).add(0, 0.3, 0);
+                // the requinto and both his hands on it, from the side its body is on: from the other the microphone and his arm are in front of all of it
+                Vec3 guitar = singer.position().add(stageFacing.scale(0.6)).add(0, 0.52, 0);
                 Vec3 sf = singer.position().add(0, singer.getBbHeight() * 0.7, 0);
-                // from the side away from the boss (he stands off to one side of the stand)
-                double away = b.position().subtract(singer.position()).dot(stageSide) > 0 ? -1 : 1;
                 double k = t < 34 ? 0 : Math.min(1, (t - 34) / 30.0);
                 k = k * k * (3 - 2 * k);
                 Vec3 look = guitar.lerp(sf, k);
-                Vec3 eye = guitar.add(stageFacing.scale(2.4 - Math.min(1, t / 30.0) * 0.6)).add(stageSide.scale(1.3 * away)).add(0, 0.5, 0)
-                        .lerp(sf.add(stageFacing.scale(3.0)).add(stageSide.scale(1.0 * away)).add(0, -0.4, 0), k);
+                Vec3 eye = guitar.add(stageFacing.scale(1.75 - Math.min(1, t / 34.0) * 0.35)).add(stageSide.scale(1.75 - Math.min(1, t / 34.0) * 0.25)).add(0, 0.5, 0)
+                        .lerp(sf.add(stageFacing.scale(3.0)).add(stageSide).add(0, -0.4, 0), k);
                 return new Shot(eye, look, 46, 0, t == 0);
             }
             case P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> { return auraShot(b, (int) com.groid.papon.boss.AuraScene.clock(b.getBossState(), t)); }
@@ -1028,7 +1026,7 @@ public final class Cinematic {
         com.groid.papon.boss.MariachiEntity singer = band.stream().filter(m -> m.getRole().singer()).findFirst().orElse(null);
         if (singer == null) return new Shot(bowl(0, 1.2, 7), bowl(0, 2.2, 0), 54, 0, cut);
         Vec3 s = singer.position(), f = way(singer.stageYaw(), 1), r = f.cross(new Vec3(0, 1, 0));
-        if (which == 0) return new Shot(s.add(f.scale(3.0 - d * 0.012)).add(r.scale(0.85 - d * 0.01)).add(0, 1.35, 0), s.add(0, 1.42, 0), 40, 0, cut);
+        if (which == 0) return new Shot(s.add(f.scale(3.3 - d * 0.012)).add(r.scale(1.5 - d * 0.02)).add(0, 1.25, 0), s.add(0, 1.0, 0), 46, 0, cut);
         Vec3 mid = band.stream().map(Entity::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / band.size());
         return new Shot(s.add(f.scale(4.0 + d * 0.09)).add(r.scale(4.4 - d * 0.13)).add(0, 1.6 + d * 0.022, 0), mid.lerp(s, 0.4).add(r.scale(0.7 - d * 0.03)).add(0, 1.2, 0), 62, 0, cut);
     }

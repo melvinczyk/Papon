@@ -687,7 +687,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             }
             float bare = end == null ? 0 : com.groid.papon.boss.DeathScene.bare(seed, end, endT);
             if (bare > 0) { bareheaded(pb, seed, t); pa.set(pose, pose, 1); pose.set(pa, pb, bare); }
-            apply(pose, seed, near, place == 0 && !drawingDead);
+            // (whoever a cutscene looks out past has nothing in his hands: a flag swung across the lens is a green wall)
+            apply(pose, seed, near, place == 0 && !drawingDead, d2 < 30 && Cinematic.isActive());
             hatOff(seed, bare);
             flagTime = t;
             flagPhase = rnd(seed, 25) * 6.28F;
@@ -802,7 +803,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     }
 
     /** Sets the shared bones for this fan: rest + pose, hats and props per his dice. */
-    private void apply(Pose p, int seed, boolean near, boolean girl) {
+    private void apply(Pose p, int seed, boolean near, boolean girl, boolean empty) {
         // over on the edge of his feet: his middle comes up as he tips
         root.setPosY(p.rootY + 8 * Math.abs(Mth.sin(p.lean * Mth.DEG_TO_RAD)));
         set(root, 0, 0, p.lean);
@@ -829,7 +830,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         if (lady != null) lady.setHidden(!girl);
         int hat = girl ? 0 : (int) (rnd(seed, 10) * 5);
         for (int i = 0; i < hats.length; i++) if (hats[i] != null) hats[i].setHidden(hat != i + 1);
-        int prop = girl ? 0 : prop(seed);
+        int prop = girl || empty ? 0 : prop(seed);
         if (props[0] != null) props[0].setHidden(prop != 1);
         if (props[1] != null) props[1].setHidden(prop != 2);
         if (props[2] != null) props[2].setHidden(prop != 3);

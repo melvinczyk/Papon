@@ -63,6 +63,10 @@ final class Cast {
             Field f = in.getDeclaredField(field);
             if (Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) UNSAFE.putInt(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), (Integer) v);
             else if (Modifier.isStatic(f.getModifiers()) && f.getType() == boolean.class) UNSAFE.putBoolean(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), (Boolean) v);
+            // (a double put as an object is garbage, silently: the song's clock stood still in every drawn clip and the band with it)
+            else if (Modifier.isStatic(f.getModifiers()) && f.getType() == double.class) UNSAFE.putDouble(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), ((Number) v).doubleValue());
+            else if (Modifier.isStatic(f.getModifiers()) && f.getType() == float.class) UNSAFE.putFloat(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), ((Number) v).floatValue());
+            else if (Modifier.isStatic(f.getModifiers()) && f.getType().isPrimitive()) throw new IllegalStateException(in + "." + field + ": a " + f.getType());
             else if (Modifier.isStatic(f.getModifiers())) UNSAFE.putObject(UNSAFE.staticFieldBase(f), UNSAFE.staticFieldOffset(f), v);
             else if (f.getType() == float.class) UNSAFE.putFloat(on, UNSAFE.objectFieldOffset(f), (Float) v);
             else UNSAFE.putObject(on, UNSAFE.objectFieldOffset(f), v);

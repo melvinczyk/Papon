@@ -1522,7 +1522,7 @@ def rhubarb(wav_path, text):
 
 SHOWTIME = 70            # BossState.P2_SHOWTIME: the guitar close-up before he turns to you
 # the song under scene 3: a segment and how many of its beats (boss/Song.OPENING is the same list: a check, fight/AuraCritic)
-OPENING = (('intro', 24), ('climax1', 32), ('intro', 24))
+OPENING = (('intro', 80),)
 
 
 def beats(lengths):
@@ -1631,8 +1631,8 @@ def beats(lengths):
     b['kick.gordo'] = 2
     b['kick.boot'] = max(12, b['kick.gordo'] + L('gordo') - 4)
     b['kick.end'] = b['kick.boot'] + 18
-    # scene 3 (2026-12-24, the user: "we spend a minute of him showing off"; boss/AuraScene): the guitar and his apology; the trumpets and the singer come in on the
-    # chorus (boss/Song.OPENING) and he has the whole bowl up: a hand to his ear, once round them, up with them, WILD; the guitar again, and one girl: a smirk, a
+    # scene 3 (2026-12-24, the user: "we spend a minute of him showing off"; boss/AuraScene): the guitar's intro round and round (boss/Song.OPENING)
+    # under his apology, and he has the whole bowl up: a hand to his ear, once round them, up with them, WILD; and one girl: a smirk, a
     # spin, a rose in his teeth, a wink, up it goes; "Now, where were we?", and the singer's first word
     song = json.load(open(os.path.join(ASSETS, 'song/cancion.json')))
     part = {q['id']: (q['length'] * 20 / q['beats'], q['beats']) for q in song['segments']}
@@ -1641,16 +1641,16 @@ def beats(lengths):
         begins.append((at_, part[name][0]))
         at_ += part[name][0] * beats_
     fight = int(round(at_))
-    bar = lambda k, n: int(round(begins[k][0] + begins[k][1] * n)) - SHOWTIME        # beat n of part k, on P2_APOLOGY's clock: the scene's own
+    bar = lambda n: int(round(begins[0][0] + begins[0][1] * n)) - SHOWTIME        # beat n from the downbeat, on P2_APOLOGY's clock: the scene's own
     b['apology.line'] = 28                       # (he is still on his way over)
     b['apology.poor'] = b['apology.line'] + 43   # "Such POOR hospitality."
     b['apology.guest'] = b['apology.line'] + 78  # "...making my guest wait like that."
     for k, n in (('drop', 0), ('singer', 2.5), ('ear', 5), ('circle', 9), ('sea', 13), ('ole', 16), ('play', 19), ('gather', 22.5), ('boom', 28), ('sky', 29.5)):
-        b['aura.' + k] = bar(1, n)
+        b['aura.' + k] = bar(24 + n)
     b['aura.listen'] = b['aura.ear'] + 2
     b['aura.wild'] = b['aura.boom'] - 27           # (its last word, on the downbeat)
     for k, n in (('solo', 0), ('smirk', 2.5), ('spin', 5), ('land', 7), ('wink', 9), ('ting', 9.5), ('take', 11.25), ('toss', 12.25), ('catch', 14.75), ('faint', 16), ('where', 18)):
-        b['aura.' + k] = bar(2, n)
+        b['aura.' + k] = bar(56 + n)
     b['aura.fly'], b['aura.near'] = b['aura.toss'] + 5, b['aura.catch'] - 9
     b['aura.fight'] = fight - SHOWTIME
     b['song.fight'] = fight

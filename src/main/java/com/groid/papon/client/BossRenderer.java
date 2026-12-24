@@ -137,7 +137,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public boolean shouldRender(PaponBossEntity boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
-        return (!Cinematic.isPovOf(boss) || handInView(boss)) && super.shouldRender(boss, frustum, x, y, z);
+        // (in a cutscene even while the camera is on somebody else: GeckoLib only starts a clip when he is drawn, and one that began off the picture ran late by as
+        // long as he had been out of it: his spin, 25 ticks after his turn)
+        return (!Cinematic.isPovOf(boss) || handInView(boss)) && (Cinematic.isActive() && boss.getBossState().cutscene() || super.shouldRender(boss, frustum, x, y, z));
     }
 
     /** Through his own eyes (P2_KNEEL) the only part of him drawn is his left arm, held up in front of them, bleeding. */

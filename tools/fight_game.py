@@ -4,6 +4,7 @@
     python3.11 tools/fight_game.py truck 1150-1180      a stretch, every frame of it (scene ticks): build/fight/truck_game_part.jpg
 """
 import glob
+import json
 import os
 import re
 import subprocess
@@ -29,14 +30,22 @@ def main():
     scene, part = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
     cuts = []           # (state, from, to), and each state's start on the scene's clock
     starts, end = {}, 0
+    frames = json.load(open(f'{OUT}/draw/{scene}.json'))['frames'] if os.path.exists(f'{OUT}/draw/{scene}.json') else []
+    order = list(dict.fromkeys(f['key'] for f in frames))
+    for f in frames:                    # (each state's first tick, from the drawing itself)
+        starts.setdefault(f['key'], f['time'] - f['tick'])
     for line in open(f'{OUT}/{scene}_shots.txt'):
-        m = re.match(r'\s*(\d+) (\w+)\s+(\d+)-(\d+)', line)
+        m = re.match(r'\s*(\d+) (\w+)\s+(\d+)-(\d+)\s+([\d.]+) s', line)
         if not m:
             continue
         s, a, b = m[2], int(m[3]), int(m[4])
-        starts.setdefault(s, end - a)
-        cuts.append((s, starts[s] + a, starts[s] + b))
-        end = starts[s] + b + 1
+        if s not in starts:
+            starts[s] = end - a
+        length = round(float(m[5]) * 20) if b < a else b - a + 1               # (it begins in one state and ends in the next, which is that one's start)
+        if b < a:
+            starts.setdefault(order[order.index(s) + 1], starts[s] + a + length - b - 1)
+        cuts.append((s, starts[s] + a, starts[s] + a + length - 1))
+        end = starts[s] + a + length
     game = {}
     for p in glob.glob(f'{SHOTS}/{scene}_*.png'):
         m = re.match(rf'{scene}_\d+_(?!after)(\w+)_(\d+)\.png', os.path.basename(p))

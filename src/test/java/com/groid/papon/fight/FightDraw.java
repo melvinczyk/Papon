@@ -826,6 +826,7 @@ final class FightDraw {
         for (com.groid.papon.boss.Song.Part p : song.opening()) if (p.at() - p.segment().pre() * 20 <= i) on = p;
         Cast.set(c, null, "current", on.segment());
         Cast.set(c, null, "currentAt", on.at());
+        Cast.set(c, null, "again", on.at() > 1 && on.segment().id().equals("intro"));
         Cast.set(c, null, "song", song);
         Cast.set(c, null, "active", true);
     }
