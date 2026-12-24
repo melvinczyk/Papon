@@ -17,9 +17,10 @@
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
-| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
+| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far (the Mac's lid was shut, a client cannot open a window then): **film them next**, `-Pautoshot=scene:open+god+tale+guardian+death:5` and `scene:apology` |
+| Run on a headless server | scenes 4 to 8, 2026-12-24: every state follows the last on its beat, no errors; scene 8 leaves the vendor back at his window, the little one beside it, the fire blue |
 
-**Next: the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
+**Next: film scenes 3 to 8 in the game** (row above), then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -354,6 +355,9 @@ Also changed: his glow is gold until "let's dance", then crimson as before; in t
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance), `apology`, `god`, `tale`, `guardian`, `death` or `open`; several in one run `scene:open+god+tale+guardian+death:5` (a frame every 5 ticks, about 15 min): films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
 the finale's sounds were silent in the fight (not registered: `PaponBossEntity.cue` makes the event), he stood 8 degrees off his mark, vanilla's blur darkened the dizzy shot (only whole and half radii keep the light), the title lay over his eyes, his face was in shade (`client/KeyLight`), captions hung into the next shot,
 **Minecraft's own music played under the scenes (none does now: `SoundMix`, `Cinematic`)**, and his blush, apron, mustache, brows and hair flickered (`geo_util.settle`, checked by `tools/zfight.py`).
+
+**With no screen** (2026-12-24): `./gradlew runServer -PnoPackMods` (one of the pack's mods kills a dedicated server), then by `tools/rcon.py`: `papon escort true`, `forceload`, an armor stand for a player, `papon boss`, `papon bossstate P2_KNEEL`, and at P2_ARRIVE `P3_RETURN`, `P4_FALL` or `P5_FALL`; `papon tacoline` then `papon shop` for scene 8.
+The log's `[debug] boss A -> B` lines are the scene's clock. Ten seconds after a scene lets go, the bowl comes down and he builds it again (nobody is in it): that is only the missing player.
 
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").

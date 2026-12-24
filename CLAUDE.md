@@ -440,7 +440,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 ./gradlew clean build      # build/libs/papon-<version>.jar
 ```
 Dev in worktrees is fine (`./gradlew compileJava`, `./gradlew runServer` in `run/`, gitignored).
-- **Headless server**: `run/eula.txt` (`eula=true`), `run/server.properties` with `online-mode=false`, `enable-rcon=true`,
+- **Headless server** (`./gradlew runServer -PnoPackMods`: Opposing Force kills a dedicated server): `run/eula.txt` (`eula=true`), `run/server.properties` with `online-mode=false`, `enable-rcon=true`,
   `rcon.password=papon`, `rcon.port=25575`, optionally `level-type=minecraft\:flat`. Drive with
   `python3 tools/rcon.py "<command>"`. Watch `[debug]` log lines.
 - `/papon` subcommands: `locate skip arrive remove escort placetruck distance target state tacoline serve fraud reveal boss van
