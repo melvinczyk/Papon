@@ -1180,6 +1180,8 @@ PICKED = {
           'p4_burst': 1}         # the GPU's screams are thin: the one long roar
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 CUT = {('finale_ann_melvin.2', 19): 0.97}
+# a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing
+PAUSED = {'p4_guardian': (1.32, .75, 3.47)}
 SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 
@@ -1780,30 +1782,47 @@ def beats(lengths):
     b['p4.prophecy'] = b['p4.moonlit'] + 46
     b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 26
     b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 48
-    # P4_BRETHREN: the arms open to the stands; the two lines; the moon turns on the last word
-    b['p4.brethren'] = 20
-    b['p4.grant'] = b['p4.brethren'] + L('p4_brethren') + 24
-    b['p4.turn'] = b['p4.grant'] + L('p4_grant') - 6
-    b['p4.brethren_end'] = b['p4.turn'] + 60
-    # P4_SOULS: the stands' souls stream into him (SOULS_STANDS..SOULS_STANDS_END), the band's one by one (soulAt); as the
-    # last of them pour in, "Yes... yes, I can feel every one of you... AAAAAGH!"
-    b['p4.feel'] = 214
-    b['p4.souls_end'] = max(260, b['p4.feel'] + L('p4_feel') + 16)
-    # P4_HALFBAKED: the line in the green glow; the scream and the burst; the flash (the arena turns behind it); the landing;
-    # up; "I am Papon... the Final Guardian." with the title
-    b['p4.halfbaked'] = 16
-    b['p4.burst'] = b['p4.halfbaked'] + L('p4_halfbaked') + 18
-    b['p4.flash'] = b['p4.burst'] + max(34, L('p4_burst') - 4)
-    b['p4.clear'] = b['p4.flash'] + 26
-    b['p4.guardian'] = b['p4.clear'] + 44
-    b['p4.title'] = b['p4.guardian'] + 4
-    b['p4.halfbaked_end'] = b['p4.guardian'] + L('p4_guardian') + 54
-    # P4_BOW: the bow (PaponBossEntity.BOW_* ticks: formed 8, loosed 66, the moon struck 76, the smoke 86); then the call
-    b['p4.bowline'] = 112
-    b['p4.bow_end'] = b['p4.bowline'] + L('p4_bow') + 16
+    # ---- scene 6 of docs/FIGHT_CUTSCENES_HANDOFF.md (2026-12-24; boss/GuardianScene). P4_BRETHREN: round to the stands, arms open; the two lines; the moon turns on
+    # the last word
+    b['p4.brethren'] = 24
+    b['p4.grant'] = b['p4.brethren'] + L('p4_brethren') + 14
+    b['p4.turn'] = b['p4.grant'] + L('p4_grant') - 4
+    b['p4.brethren_end'] = b['p4.turn'] + 54
+    # P4_SOULS: the stands' (GuardianScene.STANDS), the band's one after another (GuardianScene.soulAt), and the singer's last: he looks up and nods, Papon nods back, it
+    # goes; then what he feels, and everything that gives light goes into him with it (p4.dark)
+    b['p4.singer'] = 236
+    b['p4.nod1'] = b['p4.singer'] + 14
+    b['p4.nod2'] = b['p4.nod1'] + 24
+    b['p4.last'] = b['p4.nod2'] + 24
+    b['p4.feel'] = b['p4.last'] + 34
+    b['p4.dark'] = b['p4.feel'] + L('p4_feel') - 2
+    b['p4.souls_end'] = b['p4.dark'] + 14
+    # P4_HALFBAKED: black, a heart. The line; he cracks (p4.crack1 in the breath after "You know...", the fourth on "half baked"), it blows off him, black; two eyes;
+    # "I am Papon...", a second of nothing, "...the Final Guardian." (PAUSED), and on one frame everything (p4.flash)
+    b['p4.halfbaked'] = 44
+    b['p4.crack1'] = b['p4.halfbaked'] + 16
+    b['p4.crack2'] = b['p4.halfbaked'] + 40
+    b['p4.crack3'] = b['p4.halfbaked'] + 56
+    b['p4.crack4'] = b['p4.halfbaked'] + 69
+    b['p4.crack5'] = b['p4.halfbaked'] + 91
+    b['p4.blow'] = b['p4.halfbaked'] + 108
+    b['p4.eyes'] = b['p4.blow'] + 44
+    b['p4.guardian'] = b['p4.eyes'] + 18
+    b['p4.flash'] = b['p4.guardian'] + L('p4_guardian')
+    b['p4.title'] = b['p4.flash'] + 56
+    b['p4.down'] = b['p4.flash'] + 62                                        # down onto the sand of it
+    b['p4.hyped'] = b['p4.flash'] + 118
+    b['p4.halfbaked_end'] = b['p4.hyped'] + 50
+    # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76, the smoke 86); then the call
+    b['p4.bowline'] = 104
+    b['p4.bow_end'] = b['p4.bowline'] + L('p4_bow') + 12
+    # P4_SERPENTS: out of it, over him, round and round
+    b['p4.serpents_end'] = 214
     # P4_TALKING
     b['p4.talking'] = 6
     b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 24
+    # P4_TOBAND: the last of his way over to them
+    b['p4.toband_end'] = 108
     # P4_HONOR: soft, to the band; the singer nods; they strike up (the song's downbeat); the trumpets
     b['p4.honor'] = 14
     # (2026-10-06) the band's farewell to each other before the singer answers him: a violinist to the singer, the singer back,
@@ -1822,23 +1841,49 @@ def beats(lengths):
     b['p4.twirl_line'] = b['p4.twirl'] + 14
     b['p4.dip'] = b['p4.twirl'] + 58                 # the twirl, then a dip, then a few steps together
     b['p4.muchachas_end'] = b['p4.twirl'] + 110
-    # P4_GOODTIME: round to you, striding in: "This was never a fight, amigo. It is a dance..."; then the scream: "COME ON!
-    # SHOW ME A GOOD TIME!"; the stands erupt; the first sung word right on its heels
-    b['p4.dance'] = 24
-    b['p4.goodtime'] = b['p4.dance'] + L('p4_dance') + 16
-    b['p4.erupt'] = b['p4.goodtime'] + L('p4_goodtime')
+    # P4_GOODTIME: "Come on! Show me a GOOD time!", the stands go up (p4.erupt); everything stops (p4.freeze), his eyes; "One last dance, amigo." (p4.dance), a glint, and
+    # the first sung word (p4.go)
+    b['p4.goodtime'] = 14
+    b['p4.erupt'] = b['p4.goodtime'] + L('p4_goodtime') + 2
+    b['p4.freeze'] = b['p4.erupt'] + 42
+    b['p4.dance'] = b['p4.freeze'] + 14
+    b['p4.glint'] = b['p4.dance'] + L('last_dance') + 4
+    b['p4.go'] = b['p4.glint'] + 10
     # passes of the song's brass intro from the downbeat to the fight: the rest of the honor, the muchachas, the lines, a
     # breath. (2026-10-05) No more standing about after his scream waiting on the band (rounded up with a margin, it was ~12
     # s): the leftover of the last pass goes to his dance with her after the dip (or comes off it, up to 24 ticks), so the
     # singer comes in just as he finishes
     try:
         intro = json.load(open(os.path.join(ASSETS, 'song/persona_ideal.json')))['segments'][0]['length'] * 20
-        need = (b['p4.honor_end'] - b['p4.song']) + b['p4.muchachas_end'] + b['p4.erupt'] + 6
+        need = (b['p4.honor_end'] - b['p4.song']) + b['p4.muchachas_end'] + b['p4.go']
         b['p4.passes'] = max(1, int(math.ceil((need - 24) / intro)))
         b['p4.muchachas_end'] += max(-24, int(math.floor(b['p4.passes'] * intro - need)))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
     return b
+
+
+def hold():
+    """PAUSED put into the built lines that do not have it yet: the audio, and every track of it."""
+    path = os.path.join(ASSETS, 'voice/boss2.json')
+    data = json.load(open(path, encoding='utf-8'))
+    for line, (at, more, whole) in PAUSED.items():
+        d, f = data['lines'][line], os.path.join(ASSETS, 'sounds/voice/boss2/%s.ogg' % line)
+        if d['len'] > whole - .3:
+            continue
+        y, sr = soundfile.read(f)
+        i, n = int(at * sr), int(more * sr)
+        y = np.concatenate([y[:i], np.zeros((n,) + y.shape[1:]), y[i:]])
+        soundfile.write(f, y, sr, format='OGG', subtype='VORBIS')
+        r = data['rate']
+        for k in ('env', 'pitch', 'accent'):
+            j = min(len(d[k]), int(at * r))
+            d[k] = d[k][:j] + [0] * int(round(more * r)) + d[k][j:]
+        d['mouth'] = [[round(m[0] + more, 3)] + list(m[1:]) if m[0] >= at else m for m in d['mouth']]
+        d['len'] = round(len(y) / sr, 3)
+        print(line, d['len'])
+    with open(path, 'w', newline='\n') as f:
+        json.dump(data, f, separators=(',', ':'))
 
 
 def taken(line, k):
@@ -1996,7 +2041,10 @@ def rebeat():
 
 
 if __name__ == '__main__':
-    if '--beats' in sys.argv:
+    if '--hold' in sys.argv:
+        hold()
+        rebeat()
+    elif '--beats' in sys.argv:
         rebeat()
     else:
         main()

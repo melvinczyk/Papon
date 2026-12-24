@@ -12,6 +12,7 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
 import com.groid.papon.boss.GodScene;
+import com.groid.papon.boss.GuardianScene;
 import com.groid.papon.boss.TaleScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
@@ -186,7 +187,9 @@ final class FightDraw {
         a.play(clip, from);
     }
 
-    private static String clip(BossState s) { return "papon_boss." + (s == P2_SHOWTIME ? "p2_groove" : s.name().toLowerCase(Locale.ROOT)); }
+    private static String rig(Story.Tick k) { return k.form() >= 4 ? "papon_muertos" : k.form() >= 3 ? "papon_ascended" : "papon_boss"; }
+
+    private static String clip(BossState s) { return "papon_boss." + (s == P4_SERPENTS ? "p4_watch" : s == P4_TOBAND ? "p4_walk" : s == P2_SHOWTIME ? "p2_groove" : s.name().toLowerCase(Locale.ROOT)); }
 
     /** PaponBossEntity.animateForm, for the scenes here. */
     private static String wears(BossState s, int t) {
@@ -197,14 +200,16 @@ final class FightDraw {
             return d >= 0 && d < 20 ? "a_wings_slam" : "a_wings_idle";
         }
         if (!s.phaseFour()) return "p2_form_idle";
+        if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("flash") ? "a_wings_unfurl" : "a_wings_folded";
+        if (s == P4_TOBAND || s == P4_HONOR || s == P4_MUCHACHAS) return "a_wings_folded";
         return s == P4_FALL || s == P4_RISEUP || s == P4_IGNIS ? "a_wings_folded" : "a_wings_idle";
     }
 
-    private static int prop(BossState s, int t) { return s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
+    private static int prop(BossState s, int t) { return s == P4_BOW && t >= GuardianScene.BOW_FORM || s == P4_SERPENTS || s == P4_TALKING ? 3 : s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private GeoSim.Actor pose(Story.Tick k, int time) throws IOException {
-        String rigName = k.form() >= 3 ? "papon_ascended" : "papon_boss", w = wears(k.state(), k.t());
+        String rigName = rig(k), w = wears(k.state(), k.t());
         GeoSim.Actor a = actor(him, rigName, "papon_boss", 3), f = actor(forms, rigName, "papon_boss", 4);
         ask(rigName, a, clip(k.state()), time - k.t());
         ask("form " + rigName, f, "papon_boss." + w, time);
@@ -280,7 +285,8 @@ final class FightDraw {
         who.put("singer", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         GodScene.Car c = GodScene.car(k.state(), k.t());
         if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
-        if (TaleScene.on(k.state())) memories(who, k);
+        if (GuardianScene.on(k.state())) Dead.who(who, k);
+        else if (TaleScene.on(k.state())) memories(who, k);
         else if (c == null && scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
         return new SceneCritic.At(s.eye, s.aim, s.fov, s.roll, panel, who, signature(a));
     }
@@ -288,6 +294,7 @@ final class FightDraw {
     /** How big he is drawn (BossRenderer.scaleOf). */
     private static float size(Story.Tick k) {
         if (k.form() < 3) return 1.75F;
+        if (k.form() >= 4) return 2.25F;
         return k.state() == P3_BLACKOUT ? Mth.lerp(GodScene.gold(P3_BLACKOUT, k.t(), "body"), 1.75F, 2) : 2;
     }
 
@@ -312,7 +319,7 @@ final class FightDraw {
     private void tale(JsonObject o, Story.Tick k) {
         o.addProperty("seen", false);
         o.addProperty("scale", size(k));
-        com.groid.papon.client.TaleFx.Frame f = com.groid.papon.client.TaleFx.at(k.state(), k.t());
+        com.groid.papon.client.TaleFx.Frame f = GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
         JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
         List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
         if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
@@ -380,6 +387,7 @@ final class FightDraw {
     // ------------------------------------------------------------------ the band, the stands, the light
 
     private static BandState band(BandRole r, Story.Tick k) {
+        if (GuardianScene.on(k.state())) return Dead.band(r, k.state(), k.t());
         return switch (k.state()) {
             case P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE -> BandState.PLAY;
             case P3_RETURN -> r.singer() && k.t() < 10 ? BandState.ROBBED : BandState.SCARED;
@@ -401,6 +409,8 @@ final class FightDraw {
             case SCARED -> "scared";
             case ROBBED -> "robbed";
             case AWED -> "awed";
+            case GIVE -> "give";
+            case HYPED -> "hype_" + r.animKind();
             case CATCH -> "catch";
             case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
             case SHOCKED -> i % 3 == 1 ? "shocked_b" : "shocked_a";
@@ -412,6 +422,7 @@ final class FightDraw {
     /** {mood, since when}. */
     private static Object[] mood(Story.Tick k) {
         int t = k.t();
+        if (GuardianScene.on(k.state())) return Dead.mood(k.state(), t);
         return switch (k.state()) {
             case P2_SHOWTIME -> new Object[]{CrowdMood.CHEER, 0};
             case P2_APOLOGY -> t >= AuraScene.at("shrug") ? new Object[]{CrowdMood.CLAP, AuraScene.at("shrug")} : new Object[]{CrowdMood.CHEER, -100};
@@ -503,11 +514,12 @@ final class FightDraw {
     private static float night(Story.Tick k) {
         if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
         if (TaleScene.on(k.state())) return TaleScene.night(k.state(), k.t());
+        if (GuardianScene.on(k.state())) return GuardianScene.night(k.state());
         return k.state().phaseFour() ? 0.92F : 0;
     }
 
     private static float fog(Story.Tick k) {
-        return TaleScene.on(k.state()) ? TaleScene.fog(k.state(), k.t()) : k.state() == P4_BRETHREN ? 1 : 0;
+        return TaleScene.on(k.state()) ? TaleScene.fog(k.state(), k.t()) : GuardianScene.on(k.state()) ? GuardianScene.fog(k.state(), k.t()) : 0;
     }
 
     // ------------------------------------------------------------------ writing it down
@@ -526,8 +538,9 @@ final class FightDraw {
         return a;
     }
 
-    private void stand(Story.Tick k, int time) {
+    private void stand(Story.Tick k, int time) throws Exception {
         Cast.Boss b = Cast.boss;
+        if (GuardianScene.on(k.state())) Dead.bowl(k.state(), k.t());
         b.state = k.state();
         b.t = k.t();
         b.form = k.form();
@@ -542,6 +555,7 @@ final class FightDraw {
         b.line = null;
         little.line = null;
         for (Story.Said l : story.said) if (l.at() <= time && time < l.at() + l.ticks()) {
+            if (l.who().equals("singer") || l.who().equals("band")) continue;
             if (l.who().equals("him")) {
                 b.line = VoiceLines.line(l.line());
                 b.said = (time - l.at()) / 20.0;
@@ -562,6 +576,10 @@ final class FightDraw {
             Cast.world.all.add(Cast.ignis);
         }
     }
+
+    /** The serpents' corners, frame by frame. */
+    private java.io.OutputStream geoOut;
+    private final long[] geoAt = {0};
 
     private int write(String want) throws Exception {
         try (java.io.Reader r = new InputStreamReader(GeoSim.resource("assets/papon/animations/entity/papon_boss.animation.json"), StandardCharsets.UTF_8)) {
@@ -598,14 +616,18 @@ final class FightDraw {
         him.clear();
         forms.clear();
         playing.clear();
+        geoOut = new java.io.BufferedOutputStream(Files.newOutputStream(DIR.resolve(scene + "_geo.bin")), 1 << 20);
         BandRole[] roles = BandRole.values();
         GeoSim.Actor[] players = new GeoSim.Actor[roles.length];
         JsonArray frames = new JsonArray();
         try (PoseTrack track = new PoseTrack(DIR, scene)) {
-            for (String r : new String[]{"papon_boss", "papon_ascended"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
+            for (String r : new String[]{"papon_boss", "papon_ascended", "papon_muertos"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
             GeoSim.Actor small = new GeoSim.Actor("assets/papon/geo/entity/wandering_papon.geo.json", clips("wandering_papon"), "animation.wandering_papon.", 5);
             if (truck) track.actor("small", "wandering_papon", small);
             for (int i = 0; i < roles.length; i++) track.actor("band " + i, "mariachi", players[i] = new GeoSim.Actor("assets/papon/geo/entity/mariachi.geo.json", clips("mariachi"), "animation.mariachi.", 4));
+            GeoSim.Actor[] girls = new GeoSim.Actor[GuardianScene.GIRLS.length];
+            boolean last = scene.equals("guardian");
+            for (int i = 0; last && i < girls.length; i++) track.actor("girl " + i, "salsa_dancer", girls[i] = new GeoSim.Actor("assets/papon/geo/entity/salsa_dancer.geo.json", clips("salsa_dancer"), "animation.salsa_dancer.", 4));
             for (int i = 0; i < story.ticks.size(); i++) {
                 Story.Tick k = story.ticks.get(i);
                 Seen s = seen.get(i);
@@ -630,9 +652,15 @@ final class FightDraw {
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
                     players[j].pose(i);
                 }
+                boolean up = last && Dead.girls(k.state(), k.t());
+                for (int j = 0; up && j < girls.length; j++) {
+                    ask("girl " + j, girls[j], Dead.dances(j, k.state(), k.t()), i);
+                    girls[j].pose(i);
+                }
                 if (!picks.contains(i)) continue;
                 track.frame(i);
-                String rigName = k.form() >= 3 ? "papon_ascended" : "papon_boss";
+                for (int j = 0; up && j < girls.length; j++) track.pose("girl " + j, girls[j]);
+                String rigName = rig(k);
                 track.pose("him " + rigName, a);
                 if (truck) track.pose("small", small);
                 for (int j = 0; j < roles.length; j++) track.pose("band " + j, players[j]);
@@ -643,13 +671,18 @@ final class FightDraw {
         if (scene.equals("apology")) AuraCritic.judge(story, bowl);
         SceneCritic.Spec spec = Scenes.BY_NAME.get(scene);
         if (spec != null) SceneCritic.judge(spec, story, filmed);
-        Files.write(DIR.resolve(scene + "_geo.bin"), new byte[0]);
+        geoOut.close();
         JsonObject out = new JsonObject();
         out.addProperty("scene", scene);
         out.add("frames", frames);
         JsonArray l = new JsonArray();
         for (Coliseum.Seat x : truck ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
         out.add("seats", l);
+        if (scene.equals("guardian")) {
+            JsonArray d = new JsonArray();
+            for (Coliseum.Seat x : Coliseum.seats(12345, (int) GuardianScene.A, (int) GuardianScene.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) d.add(y);
+            out.add("seatsDead", d);
+        }
         // for the clip's sound (tools/fight_sound.py): the camera at every tick, the lines, the scene's sounds
         JsonArray cam = new JsonArray(), cues = new JsonArray();
         for (Seen s : seen) {
@@ -657,7 +690,8 @@ final class FightDraw {
             if (s != null) { c.add("eye", v(s.eye)); c.add("aim", v(s.aim)); }
             cam.add(c);
         }
-        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
+        for (Story.Said q : story.said) if (q.who().equals("singer") || q.who().equals("band")) cues.add(cue(q.at(), "papon:voice.band." + q.line(), seen.get(q.at()).eye.lerp(seen.get(q.at()).aim, 0.5), 0.8F, 1));
+        else cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
         if (truck) {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
@@ -665,6 +699,10 @@ final class FightDraw {
         if (scene.equals("apology")) for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
         if (spec != null) for (JsonObject q : SceneCritic.sounds(spec, story)) cues.add(q);
         if (scene.equals("god")) cues.add(SceneCritic.flat(story.start(P3_SERENADE) + beat("serenade.start", 4), "papon:music.para_siempre.serenade", 1));
+        if (scene.equals("guardian")) {
+            int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
+            for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
+        }
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
@@ -725,11 +763,13 @@ final class FightDraw {
         o.addProperty("seen", true);
         o.add("you", body(story.you(k.state()), Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
-        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), m.home, 1.9F, m.role.ordinal()));
+        boolean guardian = GuardianScene.on(k.state());
+        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
         if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel >= 29)) small.add(body(smallAt(k), k.state() == TRUCK ? 180 : ASIDE, 1.7F, -1));
+        if (guardian && Dead.girls(k.state(), k.t())) for (int j = 0; j < GuardianScene.GIRLS.length; j++) small.add(body(GuardianScene.GIRLS[j], Dead.faces(j, k.state(), k.t()), 3, j));
         o.add("dancers", small);
         if (truck) {
             // Cinematic.inTruckShot
@@ -757,9 +797,9 @@ final class FightDraw {
         o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);
         o.addProperty("spot", false);
         o.addProperty("prop", Cast.boss.prop);
-        o.addProperty("dead", false);
+        o.addProperty("dead", guardian && GuardianScene.turned(k.state(), k.t()));
         JsonArray bones = new JsonArray();
-        for (int j = 0; j < BandRole.values().length; j++) bones.add(0);
+        for (int j = 0; j < BandRole.values().length; j++) bones.add(guardian && Dead.bones(j, k.state(), k.t()) ? 1 : 0);
         o.add("bones", bones);
         for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks()) {
             o.addProperty("who", q.who());
@@ -767,7 +807,7 @@ final class FightDraw {
             o.addProperty("said", (time - q.at()) / (float) Math.max(1, q.ticks()));
         }
         o.addProperty("mood", mood(k)[0].toString());
-        o.addProperty("souls", 0);
+        o.addProperty("souls", k.state() == P4_SOULS ? GuardianScene.given(k.t()) : 0);
         o.add("fans", fans(k, s, time));
         if (fanOf != null) {
             o.add("fanOf", fanOf);
@@ -781,7 +821,19 @@ final class FightDraw {
         }
         if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
         if (GodScene.on(k.state())) god(o, k);
-        if (TaleScene.on(k.state())) tale(o, k);
+        if (TaleScene.on(k.state()) || guardian) tale(o, k);
+        if (guardian) {
+            float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t()), e = Math.min(1, lit * 1.5F);
+            o.addProperty("black", dark >= 0.999F);
+            if (dark < 0.999F) o.addProperty("dim", dark);
+            o.addProperty("moonlit", k.state() == P4_BRETHREN && k.t() < GuardianScene.at("turn") ? 2 : 2);
+            if (lit < 1) o.add("ember", list(new float[]{lit * Mth.lerp(e, 1, GuardianScene.EMBER[0]), lit * Mth.lerp(e, 1, GuardianScene.EMBER[1]), lit * Mth.lerp(e, 1, GuardianScene.EMBER[2])}));
+            if (k.state() == P4_SOULS) o.addProperty("green", 0.9F * GuardianScene.glow(k.state(), k.t()) * lit);
+            JsonArray geo = new JsonArray();
+            Dead.serpents(k.state(), k.t(), geo, geoOut, geoAt);
+            o.add("geo", geo);
+            o.add("portals", Dead.smoke(k.state(), k.t()));
+        }
         return o;
     }
 

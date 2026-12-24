@@ -659,6 +659,20 @@ def awed():
     return a
 
 
+def give():
+    """6.0 s, held (the singer, phase four; boss/GuardianScene). Hands clasped low, he takes his eyes off the ones it has happened to and looks up at the man who asked
+    (0.5); nods, once, slowly (p4.nod1: 1.2); waits for the nod back; his arms open a little, and it goes (p4.last: 3.6): it takes his shoulders with it."""
+    a = state(M('give', 6.0, 'hold'), True, True, shades=True)
+    a.rot('torso', [(0, [6, 0, 0]), (0.6, [-13, 0, 0], 'easeInOutSine'), (1.15, [-13, 0, 0]), (1.55, [8, 0, 0], 'easeInOutSine'), (1.8, [8, 0, 0]), (2.3, [-13, 0, 0], 'easeInOutSine'), (3.5, [-14, 0, 0]),
+                    (3.75, [-20, 0, 0], 'easeOutQuad'), (4.5, [8, 0, 0], 'easeInOutSine'), (6.0, [7, 0, 0])], 'lin')
+    for n, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(n, [(0, [-62, -34 * g, 0]), (3.0, [-62, -34 * g, 0]), (3.55, [-34, 0, 44 * g], 'easeInOutSine'), (3.9, [-30, 0, 58 * g], 'easeOutQuad'), (4.6, [-6, 0, 16 * g], 'easeInOutSine'), (6.0, [-6, 0, 16 * g])], 'lin')
+        stretch(a, n, [(0, 1.1), (3.0, 1.1), (3.55, 1), (6.0, 1)])
+    a.scale('body', [(0, [1, 1, 1]), (3.5, [1, 1, 1]), (3.75, [1.05, 1.04, 1.05], 'easeOutQuad'), (4.4, [.98, .97, .98], 'easeInOutSine'), (6.0, [1, .99, 1])], 'lin')
+    mouth(a, [(0, 0)])
+    return a
+
+
 def catch():
     """1.5 s (the singer). The requinto comes spinning back at him: hands up, a fumble (it bounces off his
     palms, 0.1-0.5, the prop entity is it), a lunge, and he has it hugged to his chest (0.7); a relieved breath
@@ -987,7 +1001,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
-       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, catch,
+       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
        jaw_drop, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),

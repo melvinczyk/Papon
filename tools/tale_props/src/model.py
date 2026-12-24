@@ -432,6 +432,29 @@ def coupon():
     return [pix.part((-w / 2, -h / 2, 0.25), (w / 2, h / 2, 0.25), {'front': im}), pix.part((-w / 2, -h / 2, -0.25), (w / 2, h / 2, -0.25), {'back': im[:, ::-1] * [0.82, 0.82, 0.82, 1]})]
 
 
+ramp('crust', ['#2c1408', '#55290f', '#7e4418', '#a96224', '#d18d3a', '#f0bd62'])
+ramp('flesh', ['#8a5a22', '#c48f3c', '#eac66e', '#fbe8ac', '#fff8dc'])
+
+
+def crust(seed):
+    """Scene 6: a plate of what he was baked in, four texels by four (the front of him is covered in them): scorched skin outside, lit from the top left, blistered here
+    and there; what is under it steaming and pale; broken where it broke."""
+    r = np.random.default_rng(seed)
+    out, back = Pix(4, 4, 'crust', 3), Pix(4, 4, 'flesh', 3)
+    for y in range(4):
+        for x in range(4):
+            out.t[y, x] += (1 if y == 0 else 0) + (0.6 if x == 0 else 0) - (1 if y == 3 else 0) - (0.6 if x == 3 else 0)
+            back.t[y, x] -= 1 if x in (0, 3) or y in (0, 3) else 0
+    for x, y in r.integers(0, 4, (2, 2)):
+        out.t[y, x] -= 2                         # a blister, and the light on its lip
+        if y > 0:
+            out.t[y - 1, x] += 1
+    for x, y in [((0, 0), (3, 3)), ((3, 0),), ((0, 3), (1, 3)), ((3, 3), (0, 0))][seed % 4]:
+        out.on[y, x] = False
+        back.on[y, 3 - x] = False
+    return cut(out, -2, 2, -0.5, 0.5, back=back)
+
+
 PROPS = {'tale_ignis': ignis_body, 'tale_arm': ignis_arm, 'tale_blade': ignis_blade, 'tale_warrior': warrior, 'tale_throne': throne, 'tale_moctezuma': moctezuma, 'tale_captain': lambda: mounted(True), 'tale_rider': lambda: mounted(False),
          'tale_tower': tower, 'tale_leaf': leaf, 'tale_city': city, 'tale_stela': stela, 'tale_potato': lambda: glyph(POTATO, 67 - 3), 'tale_man': lambda: glyph(MAN, 42), 'tale_seat': lambda: glyph(SEAT, 21),
-         'tale_coupon': coupon}
+         'tale_coupon': coupon, 'tale_crust_a': lambda: crust(0), 'tale_crust_b': lambda: crust(1), 'tale_crust_c': lambda: crust(2), 'tale_crust_d': lambda: crust(3)}

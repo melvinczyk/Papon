@@ -94,12 +94,11 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return (t < drop + 20 ? 1.0F - (t - drop) / 20F * 0.55F : 0.45F) * pulse;
         }
         // phase four: the souls' green light gathering in him, flaring through the transformation, burning on after
-        if (s == BossState.P4_SOULS) return 0.9F * boss.glow() * pulse;
+        if (s == BossState.P4_SOULS) return 0.9F * (boss.inColiseum() ? com.groid.papon.boss.GuardianScene.glow(s, t) * com.groid.papon.boss.GuardianScene.lit(s, t) : boss.glow()) * pulse;
         if (s == BossState.P4_HALFBAKED) {
-            float burst = com.groid.papon.boss.VoiceLines.beat("p4.burst", 106), clear = com.groid.papon.boss.VoiceLines.beat("p4.clear", 162);
-            if (t < burst) return 0.75F * pulse;
-            if (t < clear) return Math.min(1.0F, 0.75F + (t - burst) / 40F) * pulse;
-            return Math.max(0.25F, 0.9F - (t - clear) / 30F) * pulse;
+            // nothing of it in the dark: all of it on the flash
+            float d = t - com.groid.papon.boss.GuardianScene.at("flash");
+            return d < 0 ? 0 : Math.max(0.1F, 0.6F - d / 60F) * pulse;
         }
         // (2026-10-04, the user: "we can't see his texture... his green aura is masking it") a thin glow at his edges only
         if (boss.isMuertos()) {
@@ -364,8 +363,19 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.62F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); }
             else { r *= k; g *= k; b *= k; }
         }
+        if (dim < 1) {
+            // black, and what comes out of the cracks (GuardianScene.lit)
+            float[] e = com.groid.papon.boss.GuardianScene.EMBER;
+            float k = Math.min(1, dim * 1.5F);
+            r *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[0]);
+            g *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[1]);
+            b *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[2]);
+        }
         super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
     }
+
+    /** How much of him the dark leaves (1: all). */
+    private static float dim = 1;
 
     /** He is tuning himself gold (GodScene.gold): which one is being drawn, and when. */
     @org.jetbrains.annotations.Nullable private static PaponBossEntity tuning;
@@ -434,12 +444,15 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         float spot = spot(entity, partialTick);
         tuning = entity.getBossState() == BossState.P3_BLACKOUT ? entity : null;
         tuningAt = entity.ticksInState() + partialTick;
+        dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
         boolean lamp = !entity.isAscended() && KeyLight.on(buffers);
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
         tuning = null;
+        float left = dim;
+        dim = 1;
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
-        if (entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_BLACKOUT || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("gold.eyes"))) eyeLightning(entity, partialTick, buffers);
+        if (left > 0.99F && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_BLACKOUT || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("gold.eyes"))) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);

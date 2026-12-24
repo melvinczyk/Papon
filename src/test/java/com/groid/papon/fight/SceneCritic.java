@@ -143,13 +143,14 @@ final class SceneCritic implements SimScene {
         List<Integer> heard = new ArrayList<>();
         for (Story.Said s : story.said) {
             VoiceLines.Line l = VoiceLines.line(s.line());
+            if (s.who().equals("band") || s.who().equals("singer")) { for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i); continue; }          // (their lines are cut to the word)
             double on = 9;
             for (double q = 0; l != null && q < 3; q += 0.01) if (l.envAt(q) > 0.12) { on = q; break; }
             if (on > 0.5 && !spec.late.contains(s.line())) c.fail("fight.sync", null, s.at(), String.format(Locale.ROOT, "%s: %.2f s of nothing before the word", s.line(), on));
             for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i);
         }
         for (JsonObject o : sounds(spec, story)) heard.add(o.get("at").getAsInt());
-        for (int i = 0; i < story.ticks.size(); i += 10) if (spec.music.contains(story.ticks.get(i).state())) heard.add(i);
+        for (int i = 0; i < story.ticks.size(); i += 10) if (spec.music.contains(story.ticks.get(i).state()) || story.ticks.get(i).state() == BossState.P4_HONOR && story.ticks.get(i).t() >= com.groid.papon.boss.GuardianScene.at("song")) heard.add(i);
         heard.add(0);
         heard.add(story.ticks.size());
         java.util.Collections.sort(heard);

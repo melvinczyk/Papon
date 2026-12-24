@@ -318,12 +318,14 @@ public final class ClientEvents {
     /** Everyone else near him is kept out of his phase-two cutscene (Cinematic.hidden). */
     @SubscribeEvent
     public static void onRenderLiving(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        if (GuardianFx.black()) { event.setCanceled(true); return; }
         if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && Cinematic.hidden(event.getEntity())) event.setCanceled(true);
     }
 
     /** The same for GeckoLib-drawn entities (the van, the Taco Truck crowd, Gerbin): they do not fire the event above. */
     @SubscribeEvent
     public static void onRenderGeo(software.bernie.geckolib.event.GeoRenderEvent.Entity.Pre event) {
+        if (!(event.getEntity() instanceof com.groid.papon.boss.PaponBossEntity) && GuardianFx.black()) { event.setCanceled(true); return; }
         if (event.getEntity() != null && Cinematic.hidden(event.getEntity())) event.setCanceled(true);
     }
 

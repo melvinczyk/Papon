@@ -282,11 +282,14 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
      */
     public void rapt(int delay) { due(BandState.AWED, delay); }
 
+    /** The last soul of them: his, and he knows it (gen_band_anims give()). */
+    public void give() { due(BandState.GIVE, 0); }
+
     /** "One last song": they settle, instruments up, waiting on the singer's nod. */
     public void settle() {
         dueState = null;
         BandState s = getBandState();
-        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AWED || s == BandState.LISTEN) setBandState(BandState.READY);
+        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE) setBandState(BandState.READY);
     }
 
     /** A state he goes into in {@code delay} ticks (the scare's, the shock's, the hype's: everyone at his own moment). */
@@ -626,6 +629,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_MOP -> once("fin_mop");
             case FIN_DOUBLE -> once("fin_double");
             case FIN_WAVE -> loop("fin_wave");
+            case GIVE -> once("give");
         };
         return event.setAndContinue(next);
     }

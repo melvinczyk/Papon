@@ -61,7 +61,9 @@ public enum BandState {
     /** The finale's trumpeter (finale/Rope, client/LineCast), out of the venue's doors: mopping his brow, the double take, waving him in. */
     FIN_MOP(0),
     FIN_DOUBLE(0),
-    FIN_WAVE(0);
+    FIN_WAVE(0),
+    /** Phase four, the singer, last of them all: he looks up at him, nods, and lets his soul go (boss/GuardianScene). */
+    GIVE(0);
 
     public final int duration;
 
@@ -79,6 +81,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW;
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE;
     }
 }

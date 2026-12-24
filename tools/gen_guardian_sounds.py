@@ -1,0 +1,201 @@
+"""Scene 6's own sounds (boss/GuardianCues): thirteen souls and the light of a stadium going into one man; black, and a heart; a potato that cracks from the inside; two
+eyes; every lamp in the house at once. A bow made of light, the sky torn, something very long going over; bone hands clapped, skirts, a spin; and the world stopped.
+python3.11 tools/gen_guardian_sounds.py"""
+import os
+
+import numpy as np
+
+from gen_god_sounds import at, hit, metal, noise, string
+from gen_tale_sounds import ease
+from geo_util import ASSETS, read_sounds, write_sounds
+from sfx import SR, TAU, bell, bp, braam, choir, conch, crackle, drum, hp, lp, mix, rattle, reverb, saw, soft, sweep_bp, sweep_lp, tt, write_ogg
+
+
+def nod():
+    """Straw and a leather jacket: a small man looking up."""
+    return mix(hit(.12, 34, 2, 900, 3800) * .5, at(hit(.16, 26, 3, 500, 2400), .10, .6), at(hit(.10, 40, 4, 1200, 5200), .24, .35))
+
+
+def leave():
+    """His soul, out of him: a breath in that does not stop, and a bell a long way down."""
+    n = 3.4
+    t = tt(n)
+    f = np.interp(t, (0, 1.2, n), (300, 1700, 2600))
+    air = sweep_bp(noise(n, 11), f, .35) * np.interp(t, (0, .9, 1.5, n), (0, 1, .5, 0))
+    return reverb(mix(air * 1.1, choir([392, 587.3], n, 'oo', 2, .8, 12) * .55 * np.interp(t, (0, 1, n), (0, 1, 0)), at(bell(196, 2.4, 13) * .35, .2)), sec=3.2, wet=.5, pre=.04, dark=3400, seed=11)
+
+
+def dark():
+    """Every light there is, drawn in: a wind that runs backwards and shuts."""
+    n = 1.15
+    t = tt(n)
+    k = (t / .78) ** 2.4 * (t < .78)
+    y = sweep_bp(noise(n, 20), np.interp(t, (0, .78, n), (260, 5200, 5200)), .7) * k * 1.4 + lp(saw(np.cumsum(np.interp(t, (0, .78, n), (55, 220, 220))) / SR), 900) * k * .5
+    return mix(y, at(drum(34, .36, .6, 21), .77, .9))
+
+
+def crack(seed, f, wet):
+    """A skin that has been in the fire too long, going: one dry snap, the run of it, steam."""
+    def one():
+        run = mix(*(at(hit(.03, 170, seed * 10 + i, 1500 + 340 * ((i * 7) % 5), 9000), .012 + .017 * i + .006 * (i % 3), .9 - .09 * i) for i in range(9)))
+        snap = mix(hit(.09, 60, seed, f, f * 7) * 1.5, drum(70 + 10 * seed, .16, 1.0, seed) * .8)
+        t = tt(1.0)
+        steam = hp(noise(1.0, seed + 40), 3200) * np.exp(-t * 4.2) * np.clip(t / .05, 0, 1) * wet
+        return mix(snap, run, at(steam, .04))
+    return one
+
+
+def blow():
+    """All of it off him."""
+    n = 2.2
+    t = tt(n)
+    out = sweep_bp(noise(n, 60), np.interp(t, (0, .1, .8, n), (3000, 1500, 420, 240)), 1.0) * np.exp(-t * 3.6) * 1.8
+    bits = mix(*(at(hit(.05, 80, 61 + i, 700 + 190 * (i % 6), 5200), .06 + .055 * i + .02 * (i % 4), .75 * .93 ** i) for i in range(22)))
+    return reverb(soft(mix(1.5 * drum(40, 1.1, 1.0, 62), out, bits), 1.5), sec=1.8, wet=.22, pre=.02, dark=3000, seed=60)
+
+
+def eyes():
+    """One, and the other."""
+    def lamp(f, s):
+        t = tt(2.6)
+        return (np.sin(TAU * f * t) + .5 * np.sin(TAU * f * 1.503 * t) + .22 * np.sin(TAU * f * 2.76 * t)) * np.exp(-t * 1.5) * np.clip(t / .012, 0, 1) * .5 + hit(2.6, 30, s, 1800, 7000) * .5
+    return reverb(mix(lamp(146.8, 70), at(lamp(155.6, 71), .13, .9), .8 * drum(36, 1.6, .5, 72)), sec=3.4, wet=.42, pre=.05, dark=2600, seed=70)
+
+
+def lights():
+    """The house: every bank of lamps on one switch, fire up out of a hundred bowls, brass from the bottom of the world."""
+    n = 5.0
+    t = tt(n)
+    banks = mix(*(at(mix(metal(.7, ((61, 1), (122, .7), (187, .5), (331, .4)), 80 + i, 8), hit(.12, 40, 81 + i, 300, 4200)), .0 + .035 * i, 1 - .1 * i) for i in range(6)))
+    fire = sweep_bp(noise(n, 90), np.interp(t, (0, .25, 1.6, n), (300, 1500, 700, 380)), 1.1) * np.interp(t, (0, .06, .9, n), (0, 1.3, .35, 0))
+    return reverb(soft(mix(banks * 1.1, fire, braam([36.7, 55, 73.4, 110, 146.8], 4.2, (300, 3000, 420), 91) * .9, 1.4 * drum(32, 2.0, 1.0, 92), choir([293.7, 370, 440, 587.3], 4.4, 'ah', 3, .25, 93) * .5
+                           * np.interp(tt(4.4), (0, .2, 2.4, 4.4), (0, 1, .7, 0))), 1.6), sec=3.4, wet=.34, pre=.03, dark=4200, seed=90)
+
+
+def petals():
+    """Ten thousand marigolds, coming down."""
+    n = 6.0
+    t = tt(n)
+    y = bp(noise(n, 100), 1800, 7600) * (.55 + .45 * lp(noise(n, 101), 7) * 9)
+    ticks = crackle(len(t), 26, .28, 102, 2400)
+    return (y * .42 + ticks) * np.interp(t, (0, .7, 3.4, n), (0, 1, .7, 0))
+
+
+def bow():
+    """Out of nothing, into his fist: a string of light tightened till it sings."""
+    n = 1.8
+    t = tt(n)
+    f = np.interp(t, (0, .42, n), (110, 440, 440))
+    ring = np.sin(TAU * np.cumsum(f) / SR) * np.interp(t, (0, .4, .46, n), (0, .7, .5, 0)) + .4 * np.sin(TAU * np.cumsum(f * 2.01) / SR) * np.interp(t, (0, .4, n), (0, .5, 0))
+    return reverb(mix(ring, sweep_bp(noise(n, 110), f * 5, .5) * np.interp(t, (0, .38, .6, n), (0, 1, .2, 0)), at(mix(metal(.8, ((220, .8), (331, .6), (587, .4)), 111, 5), drum(60, .4, 1, 112)), .4)), sec=2.2, wet=.3, pre=.02, dark=5200, seed=110)
+
+
+def draw():
+    """The wood of it, and what it is made of, taking the strain."""
+    n = 1.75
+    t = tt(n)
+    creak = mix(*(at(hit(.045, 85, 120 + i, 380 + 30 * i, 1900 + 60 * i), .04 + .098 * i + .02 * (i % 3), .4 + .035 * i) for i in range(16)))
+    hum = lp(saw(np.cumsum(np.interp(t, (0, n), (73.4, 146.8))) / SR), 700) * ease(t, 0, n) * .5
+    return mix(creak * 1.2, hum, sweep_bp(noise(n, 121), np.interp(t, (0, n), (700, 3400)), .4) * ease(t, .3, n) * .5) * np.clip((n - t) / .03, 0, 1)
+
+
+def loose():
+    n = 1.6
+    t = tt(n)
+    return reverb(mix(string(98, 1.2, 130, .8) * 1.1, sweep_bp(noise(n, 131), np.interp(t, (0, .05, .6, n), (900, 6400, 1800, 600)), .7) * np.exp(-t * 3.2) * 1.8, drum(64, .4, 1, 132)), sec=2.6, wet=.3, pre=.02, dark=5200, seed=130)
+
+
+def struck():
+    """The moon has been hit."""
+    ring = bell(65.4, 6.0, 140, 1.3)
+    return reverb(soft(mix(ring * 1.2, 1.5 * drum(30, 2.4, 1.0, 141), hit(1.6, 3.4, 142, 70, 700) * 1.1, at(crackle(int(SR * 1.8), 40, .7, 143), .1)), 1.4), sec=4.6, wet=.5, pre=.09, dark=2600, seed=140)
+
+
+def tear():
+    """The sky, along the seam."""
+    n = 3.4
+    t = tt(n)
+    rip = bp(noise(n, 150), 160, 2600) * (np.abs(lp(noise(n, 151), 40)) * 22).clip(0, 1.6) * np.interp(t, (0, .2, 1.8, n), (0, 1, .8, 0))
+    low = lp(saw(np.cumsum(np.interp(t, (0, n), (48, 30))) / SR), 200) * np.interp(t, (0, .8, n), (0, 1, 0))
+    return reverb(soft(mix(rip * 1.2, low, at(death(), .7, .32)), 1.4), sec=3.8, wet=.4, pre=.06, dark=2200, seed=150)
+
+
+def death():
+    return sweep_bp(noise(2.0, 152), np.interp(tt(2.0), (0, .6, 2), (500, 1300, 420)), .25) * np.interp(tt(2.0), (0, .4, 2), (0, 1, 0))
+
+
+def over():
+    """Something as long as a street, going over your hat."""
+    n = 4.4
+    t = tt(n)
+    k = np.exp(-((t - 1.7) / .95) ** 2)
+    wind = sweep_bp(noise(n, 160), 260 + 900 * k, .9) * (.12 + k) * 1.5
+    scales = rattle(n, 90, 161, 900, 4200) * k * .7
+    wing = lp(noise(n, 162), 160) * (.6 + .4 * np.sin(TAU * 3.1 * t)) * k * 5
+    return reverb(soft(mix(wind, scales, wing, lp(saw(np.cumsum(np.interp(t, (0, 1.7, n), (52, 46, 34))) / SR), 170) * k * .8), 1.3), sec=2.6, wet=.25, pre=.03, dark=2600, seed=160)
+
+
+def roar(f, s):
+    """One of them says so: stone and a conch and a throat as wide as a door."""
+    def one():
+        n = 3.6
+        t = tt(n)
+        env = np.interp(t, (0, .18, 1.6, n), (0, 1, .75, 0))
+        ph = np.cumsum(f * np.interp(t, (0, .3, 1.8, n), (.8, 1.25, 1.0, .62)) * (1 + .02 * lp(noise(n, s), 26) * 9)) / SR
+        throat = soft(lp(saw(ph) + .8 * saw(ph * 1.013) + .7 * saw(ph * .5), 1500) * (1 + .7 * lp(noise(n, s + 1), 55) * 7), 2.6)
+        return reverb(mix(throat * env, bp(noise(n, s + 2), 300, 2400) * env * .5, conch(f * 2, 2.8, s + 3) * .4), sec=4.0, wet=.42, pre=.08, dark=2400, seed=s)
+    return one
+
+
+def clap():
+    """Bone on bone, twice; the bowl gives it back."""
+    c = mix(hit(.06, 90, 180, 900, 6200) * 1.5, hit(.10, 60, 181, 300, 1700), metal(.12, ((640, .5), (1010, .4)), 182, 26))
+    return reverb(mix(c, at(c, .30, 1.05)), sec=1.6, wet=.25, pre=.07, dark=3600, seed=180)
+
+
+def girls():
+    """Up out of the floor, shaking it off: skirts, bells on their ankles, a shaker on the beat already."""
+    n = 2.4
+    skirt = mix(*(at(bp(noise(.32, 190 + i), 700, 4600) * np.sin(np.pi * np.clip(tt(.32) / .32, 0, 1)), .12 + .22 * i + .05 * (i % 2), .8) for i in range(8)))
+    shake = mix(*(at(hit(.07, 55, 200 + i, 4200, 11000), .5 + .2315 * i, .5 if i % 2 else .8) for i in range(8)))
+    return reverb(mix(skirt * .9, shake, at(rattle(1.2, 22, 210), .1, .5), choir([440, 554.4, 659.3], n, 'ah', 2, .5, 211) * .35 * np.interp(tt(n), (0, .6, n), (0, 1, 0))), sec=2.2, wet=.3, pre=.03, dark=4800, seed=190)
+
+
+def spin():
+    n = 1.9
+    t = tt(n)
+    k = .5 + .5 * np.sin(TAU * (1.2 * t + .55 * t * t) - 1.2)
+    return reverb(bp(noise(n, 220), 600, 5200) * k * np.interp(t, (0, .2, 1.4, n), (0, 1, .9, 0)) * 1.2 + rattle(n, 26, 221, 2800, 9000) * k * .4, sec=1.2, wet=.2, pre=.02, dark=4200, seed=220)
+
+
+def stop():
+    """And everything holds its breath: the room sucked out from behind him, a wire of a note left."""
+    n = 2.6
+    t = tt(n)
+    k = (t / .2) ** 2 * (t < .2)
+    wire = np.sin(TAU * 1975 * t) * np.interp(t, (0, .2, .5, n), (0, .10, .08, 0)) + np.sin(TAU * 1981 * t) * np.interp(t, (0, .2, n), (0, .06, 0))
+    return mix(bp(noise(n, 230), 500, 7000) * k * 1.4, at(mix(drum(38, 1.6, .7, 231), hit(.05, 80, 232, 1500, 8000)), .2), wire)
+
+
+def glint():
+    t = tt(1.5)
+    f = np.interp(t, (0, .07, 1.5), (2600, 4186, 4186))
+    return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
+
+
+MADE = {k: globals()[k] for k in ('nod', 'leave', 'dark', 'blow', 'eyes', 'lights', 'petals', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE.update(crack1=crack(1, 700, .25), crack2=crack(2, 560, .4), crack3=crack(3, 430, .6), roar1=roar(58.3, 170), roar2=roar(43.7, 175))
+
+
+def main():
+    s = read_sounds()
+    os.makedirs(os.path.join(ASSETS, 'sounds/guardian'), exist_ok=True)
+    for name, make in MADE.items():
+        write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
+        s['guardian.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
+    write_sounds(s)
+    print(len(MADE), 'sounds')
+
+
+if __name__ == '__main__':
+    main()

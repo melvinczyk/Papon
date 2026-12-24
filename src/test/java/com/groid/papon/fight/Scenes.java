@@ -44,5 +44,22 @@ final class Scenes {
             p("the prophecy", Size.CLOSE, "him"), p("la luna", Size.CLOSE, "him"), p("under it", Size.FULL, "him", "dominant", "break:cont.direction")),
             com.groid.papon.boss.TaleCues.CUES, List.<Object[]>of(new Object[]{BossState.P4_IGNIS, "p4.throw", "him"}), Set.of(), Set.of());
 
-    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE);
+    /** Scene 6 (Cinematic.guardianShot, from panel 170). */
+    static final Spec GUARDIAN = new Spec("guardian", 170, List.of(
+            p("turns", Size.MEDIUM, "him", "establishing"), p("made for", Size.CLOSE, "him", "break:cont.direction"),
+            p("under the moon", Size.MEDIUM, "him", "dominant"), p("the moon", Size.MEDIUM, "moon", "break:comp.frame", "break:comp.head", "break:cont.direction", "dominant"), p("its light", Size.CLOSE, "him", "break:cont.direction"),
+            p("souls", Size.WIDE, "him", "dominant", "establishing"), p("bones", Size.MEDIUM, "fan", "break:comp.head", "break:cont.direction"), p("rises", Size.MEDIUM, "him"), p("the band", Size.MEDIUM, "singer", "dominant"), p("my bones", Size.MEDIUM, "gordo", "break:cont.direction"),
+            p("one left", Size.CLOSE, "singer"), p("nods back", Size.MEDIUM, "him"), p("his soul", Size.WIDE, "him", "break:comp.frame", "dominant"), p("feel", Size.CLOSE, "him"), p("all of it", Size.MEDIUM, "him", "dominant"),
+            p("black", Size.CLOSE, "him", "dominant", "break:edit.length"), p("off him", Size.MEDIUM, "him", "dominant"), p("eyes", Size.EXTREME, "him", "dominant", "break:edit.line_cut"),
+            p("ALL OF IT", Size.WIDE, "him", "dominant", "establishing", "break:cam.speed", "break:cam.jerk", "break:comp.frame"), p("hero", Size.FULL, "him", "dominant", "break:edit.line_cut"), p("look at him", Size.FULL, "singer", "break:cont.direction", "break:cont.jump"),
+            p("a bow", Size.MEDIUM, "him", "break:cont.jump"), p("the string", Size.MEDIUM, "him"), p("the moon shot", Size.FULL, "him", "dominant", "break:comp.frame", "break:cont.direction"), p("calls", Size.MEDIUM, "him", "break:cont.direction"), p("both", Size.FULL, "him", "dominant"),
+            p("out of the smoke", Size.MEDIUM, "serpent", "dominant", "break:cont.jump", "break:comp.frame", "break:comp.head", "break:cont.direction", "break:cam.turn"), p("over him", Size.FULL, "him", "dominant", "break:comp.frame", "break:cont.direction"), p("ay", Size.CLOSE, "him"), p("round", Size.WIDE, "him", "dominant", "establishing", "break:comp.frame", "break:cont.direction"),
+            p("talking", Size.MEDIUM, "him", "break:cont.direction"),
+            p("over to them", Size.FULL, "him", "establishing"), p("here he comes", Size.MEDIUM, "him"), p("the two of them", Size.FULL, "him", "dominant"), p("one last song", Size.CLOSE, "him", "break:cont.direction"),
+            p("goodbye", Size.CLOSE, "violin", "break:cont.direction"), p("and you", Size.CLOSE, "singer"), p("all of us", Size.MEDIUM, "trumpet", "break:comp.frame"), p("listo", Size.CLOSE, "singer", "break:cont.direction"), p("brass", Size.FULL, "singer", "dominant", "break:comp.frame"),
+            p("hey", Size.MEDIUM, "him", "break:cont.direction"), p("up they come", Size.WIDE, "him", "dominant", "break:cont.direction", "break:comp.frame"), p("the spin", Size.FULL, "him", "dominant"), p("the dip", Size.MEDIUM, "him"),
+            p("come on", Size.CLOSE, "him", "break:cont.direction"), p("the house", Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame"), p("one last dance", Size.EXTREME, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:cont.direction")),
+            com.groid.papon.boss.GuardianCues.CUES, List.<Object[]>of(new Object[]{BossState.P4_HALFBAKED, "p4.flash", "him"}, new Object[]{BossState.P4_GOODTIME, "p4.erupt", "him"}), Set.of(BossState.P4_MUCHACHAS, BossState.P4_GOODTIME), Set.of("p4_bow", "p4_muchachas"));
+
+    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN);
 }

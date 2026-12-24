@@ -324,12 +324,13 @@ public final class MuertosSky {
      * an arc into his chest, a green-white wisp with a tail; then the band's, one by one, out of the stage.
      */
     private static void souls(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, float partial, Vec3 cam) {
+        if (b.inColiseum()) return;                              // (client/GuardianFx)
         Minecraft mc = Minecraft.getInstance();
         Vec3 into = b.getPosition(partial).add(0, b.getBbHeight() * 0.5, 0);
         AABB box = b.getBoundingBox().inflate(160);
         ColiseumCrowdEntity crowd = mc.level.getEntitiesOfClass(ColiseumCrowdEntity.class, box, e -> true).stream().findFirst().orElse(null);
         if (crowd != null) {
-            float sweep = (t - PaponBossEntity.SOULS_STANDS) / (PaponBossEntity.SOULS_STANDS_END - PaponBossEntity.SOULS_STANDS);
+            float sweep = (t - com.groid.papon.boss.GuardianScene.STANDS) / (com.groid.papon.boss.GuardianScene.STANDS_END - com.groid.papon.boss.GuardianScene.STANDS);
             if (sweep > 0 && sweep < 1 + SOUL_SPAN) {
                 Vec3 at = crowd.getPosition(partial);
                 List<com.groid.papon.boss.Coliseum.Seat> seats = crowd.seatList();
@@ -346,7 +347,7 @@ public final class MuertosSky {
         List<MariachiEntity> band = new java.util.ArrayList<>(mc.level.getEntitiesOfClass(MariachiEntity.class, box, e -> !e.hired()));
         band.sort(java.util.Comparator.comparingInt(e -> e.getRole().ordinal()));
         for (int i = 0; i < band.size(); i++) {
-            float k = (t - PaponBossEntity.soulAt(i)) / BAND_FLIGHT;
+            float k = (t - com.groid.papon.boss.GuardianScene.soulAt(i)) / BAND_FLIGHT;
             if (k <= 0 || k >= 1) continue;
             wisp(vc, m, band.get(i).getPosition(partial).add(0, 1.3, 0), into, k, cam, 1.1F, i * 31 + 7);
         }
@@ -382,8 +383,8 @@ public final class MuertosSky {
 
     /** His arrow of the souls' light, from the bow up into the moon (P4_BOW: loosed, a streak, the moon struck). */
     private static void arrow(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, float partial, Vec3 cam) {
-        float loose = PaponBossEntity.BOW_LOOSE, hit = PaponBossEntity.BOW_HIT;
-        if (t < loose || t > hit + 8) return;
+        float loose = com.groid.papon.boss.GuardianScene.BOW_LOOSE, hit = com.groid.papon.boss.GuardianScene.BOW_HIT;
+        if (b.inColiseum() || t < loose || t > hit + 8) return;
         Vec3 from = b.getPosition(partial).add(0, b.getBbHeight() * 0.75, 0);
         Vec3 to = b.moonPos();
         float k = Mth.clamp((t - loose) / (hit - loose), 0, 1);
@@ -447,9 +448,9 @@ public final class MuertosSky {
     /** How far the screen is flooded green-white as he turns (P4_HALFBAKED's flash), 0..1: it covers the arena turning. */
     static float blueout(float partial) {
         PaponBossEntity b = boss();
-        if (b == null || b.getBossState() != BossState.P4_HALFBAKED) return 0;
+        if (b == null || b.inColiseum() || b.getBossState() != BossState.P4_HALFBAKED) return 0;
         float t = b.ticksInState() + partial;
-        float flash = VoiceLines.beat("p4.flash", 136), clear = VoiceLines.beat("p4.clear", 162);
+        float flash = VoiceLines.beat("p4.flash", 136), clear = flash + 26;
         if (t < flash - 8) return 0;
         if (t < flash) return (t - flash + 8) / 8F;
         if (t < flash + 12) return 1;

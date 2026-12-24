@@ -6,7 +6,6 @@ import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.TaleScene;
 import com.groid.papon.client.mesh.SkinnedMesh;
 import com.groid.papon.finale.client.FinaleFx;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -94,14 +93,14 @@ public final class TaleFx {
         if (up > 0.01F) f.front.add(new Bank((float) mid.x, -0.35F, (float) mid.z, yaw, wide, 2.6F, 5 - t * 0.02F, thick, up));
     }
 
-    private static void glow(Frame f, Vec3 p, double r, float[] c, float a) { if (a > 0.003F) f.glows.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) r, c[0], c[1], c[2], a}); }
+    static void glow(Frame f, Vec3 p, double r, float[] c, float a) { if (a > 0.003F) f.glows.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) r, c[0], c[1], c[2], a}); }
 
-    private static void quad(Frame f, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float[] rgb, float near, float far) {
+    static void quad(Frame f, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float[] rgb, float near, float far) {
         f.quads.add(new float[]{(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z, (float) c.x, (float) c.y, (float) c.z, (float) d.x, (float) d.y, (float) d.z, rgb[0], rgb[1], rgb[2], near, far});
     }
 
     /** A line of fire, from one end to the other. */
-    private static void line(Frame f, Vec3 a, Vec3 b, double thick, float[] rgb, float alpha) {
+    static void line(Frame f, Vec3 a, Vec3 b, double thick, float[] rgb, float alpha) {
         if (alpha < 0.01F) return;
         Vec3 d = b.subtract(a), w = Math.abs(d.y) > d.horizontalDistance() ? new Vec3(thick, 0, 0) : new Vec3(0, thick, 0), v = d.normalize().cross(w.normalize()).scale(thick);
         for (Vec3 q : new Vec3[]{w, v}) {
@@ -110,7 +109,7 @@ public final class TaleFx {
         }
     }
 
-    private static float rnd(int i, int k) {
+    static float rnd(int i, int k) {
         double v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
         return (float) (v - Math.floor(v));
     }
@@ -334,17 +333,20 @@ public final class TaleFx {
         float t = b.ticksInState() + event.getPartialTick();
         Frame f = at(b.getBossState(), t);
         Vec3 bowl = Cinematic.arenaMiddle(b), cam = event.getCamera().getPosition().subtract(bowl);
-        PoseStack pose = event.getPoseStack();
+        if (TaleScene.coupon(b.getBossState(), t)) {
+            Vec3 hand = BossRenderer.bonePos(b, "hand_r");
+            if (hand != null) f.things.add(new Thing("finale_tale_coupon", coupon(hand.subtract(bowl), b.yBodyRot, t), 1));
+        }
+        draw(f, event.getPoseStack().last().pose(), cam);
+    }
+
+    /** All of it, about the camera (in the bowl's blocks). */
+    static void draw(Frame f, Matrix4f m, Vec3 cam) {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        Matrix4f m = pose.last().pose();
         RenderType smoke = PaponRenderTypes.picture(SMOKE);
         for (Bank k : f.back) bank(buffers.getBuffer(smoke), m, k, cam);
         buffers.endBatch(smoke);
         for (Thing k : f.things) thing(k, m, buffers, cam);
-        if (TaleScene.coupon(b.getBossState(), t)) {
-            Vec3 hand = BossRenderer.bonePos(b, "hand_r");
-            if (hand != null) thing(new Thing("finale_tale_coupon", coupon(hand.subtract(bowl), b.yBodyRot, t), 1), m, buffers, cam);
-        }
         for (Bank k : f.front) bank(buffers.getBuffer(smoke), m, k, cam);
         buffers.endBatch(smoke);
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());

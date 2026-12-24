@@ -358,7 +358,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         scale("spirit_hammer", prop == 1 ? 1 : 0);
         float bow = prop == 3 ? 1 : 0;
         if (prop == 3 && s == BossState.P4_BOW) {
-            float k = (t - PaponBossEntity.BOW_FORM) / 7F;
+            float k = (t - com.groid.papon.boss.GuardianScene.BOW_FORM) / 7F;
             bow = k >= 1 ? 1 : (float) Math.max(0.05, Mth.sin(k * Mth.PI * 0.5F) * (1 + 0.25F * Mth.sin(k * Mth.PI)));
         }
         scale("aztec_bow", bow);

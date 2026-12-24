@@ -37,6 +37,8 @@ final class Story {
         SCENES.put("god", List.of(P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO));
         // the scar, Ignis, the throne, the warrior, the coupon, Moctezuma, the moon (boss/TaleScene)
         SCENES.put("tale", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE));
+        /** The last of him: the souls, the dark, the Final Guardian (GuardianScene). */
+        SCENES.put("guardian", List.of(P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME));
     }
 
     final List<Tick> ticks = new ArrayList<>();
@@ -94,7 +96,8 @@ final class Story {
             case P4_IGNIS -> beat("p4.ignis_end", s.duration);
             case P4_PROPHECY -> beat("p4.prophecy_end", s.duration);
             case P4_THRONE -> beat("p4.throne_end", s.duration);
-            case P4_BRETHREN -> beat("p4.brethren_end", s.duration);
+            case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS -> com.groid.papon.boss.GuardianScene.length(s);
+            case P4_GOODTIME -> com.groid.papon.boss.GuardianScene.length(s) + 14;       // (and the first word)
             default -> s.duration;
         };
     }
@@ -115,9 +118,20 @@ final class Story {
         if (go) turn(to, 90);
     }
 
+    private static com.google.gson.JsonObject band;
+
+    /** One of the band's lines, in ticks (voice/band.json). */
+    private static int band(String line) {
+        if (band == null) try (var r = new java.io.InputStreamReader(com.groid.cine.sim.geo.GeoSim.resource("assets/papon/voice/band.json"), java.nio.charset.StandardCharsets.UTF_8)) {
+            band = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        var l = band.getAsJsonObject("lines").getAsJsonArray(line);
+        return l == null ? 40 : (int) Math.ceil(l.size() / band.get("rate").getAsFloat() * 20);
+    }
+
     private void say(int t, String line, String who) {
         VoiceLines.Line l = VoiceLines.line(line);
-        said.add(new Said(ticks.size(), l == null ? 40 : l.ticks(), line, who));
+        said.add(new Said(ticks.size(), who.equals("singer") || who.equals("band") ? band(line) : l == null ? 40 : l.ticks(), line, who));
     }
 
     private void play(BossState s) {
@@ -185,11 +199,16 @@ final class Story {
                         head = at.add(0, 3.24 * 0.7, 0).add(f.scale(1.82 * 0.6)).lerp(TaleScene.LANDS, Mth.clamp((t - thrown) / (double) (thud - thrown), 0, 1));
                     }
                 }
-                case P4_BRETHREN -> {
-                    if (t < beat("p4.grant", 114)) turn(you.normalize().scale(60), 3);
-                    else turn(moon, 4);
-                    if (t == beat("p4.brethren", 14)) say(t, "p4_brethren", "him");
-                    if (t == beat("p4.grant", 114)) say(t, "p4_grant", "him");
+                case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME -> {
+                    at = com.groid.papon.boss.GuardianScene.stand(s, t);        // (guardianScene)
+                    yaw = com.groid.papon.boss.GuardianScene.yaw(s, t);
+                    form = com.groid.papon.boss.GuardianScene.risen(s, t) ? 4 : 3;
+                    for (Object[] l : new Object[][]{{P4_BRETHREN, "brethren", 0, "p4_brethren"}, {P4_BRETHREN, "grant", 0, "p4_grant"}, {P4_SOULS, "feel", 0, "p4_feel"}, {P4_HALFBAKED, "halfbaked", 0, "p4_halfbaked"}, {P4_HALFBAKED, "guardian", 0, "p4_guardian"},
+                            {P4_HALFBAKED, "flash", 0, "p4_burst"}, {P4_BOW, "bowline", 0, "p4_bow"}, {P4_TALKING, "talking", 0, "p4_talking"}, {P4_HONOR, "honor", 0, "p4_honor"}, {P4_MUCHACHAS, "muchachas", 0, "p4_muchachas"}, {P4_MUCHACHAS, "twirl_line", 0, "p4_twirl"},
+                            {P4_GOODTIME, "goodtime", 0, "p4_goodtime"}, {P4_GOODTIME, "dance", 0, "last_dance"}}) if (l[0] == s && t == beat("p4." + l[1], -1) + (int) l[2]) say(t, (String) l[3], "him");
+                    for (Object[] l : new Object[][]{{P4_SOULS, com.groid.papon.boss.GuardianScene.soulAt(9) + 14, "p4_bones"}, {P4_HALFBAKED, beat("p4.hyped", 0) + 2, "p4_hype_look"}, {P4_SERPENTS, 14, "p4_hype_serp"}, {P4_SERPENTS, 112, "p4_hype_epic"}, {P4_SERPENTS, 160, "p4_ay"},
+                            {P4_TOBAND, 10, "p4_hype_last"}, {P4_TOBAND, 62, "p4_hype_andale"}, {P4_HONOR, beat("p4.farewell_a", 0), "p4_honor_a"}, {P4_HONOR, beat("p4.farewell_b", 0), "p4_honor_b"}, {P4_HONOR, beat("p4.farewell_c", 0), "p4_honor_c"}, {P4_HONOR, beat("p4.nod", 0), "p4_listo"}})
+                        if (l[0] == s && t == (int) l[1]) say(t, (String) l[2], l[2].equals("p4_honor_b") || l[2].equals("p4_listo") ? "singer" : "band");
                 }
                 default -> {}
             }

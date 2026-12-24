@@ -331,7 +331,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')}
+            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n == 'guardian' else set())
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
@@ -348,7 +348,8 @@ class Stock:
                 self.add('serpent_%s_%s' % (k, p))
                 self.add('serpent_%s_%s_glow' % (k, p))
         self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
-        self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon')}
+        self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon', 'crust_a', 'crust_b', 'crust_c', 'crust_d')}
+        self.black = a.add('black_smoke', F.Tex.papon('textures/entity/black_smoke.png'))
         self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
         self.cars = {n: F.Mesh(n, a, file='meshes/%s.json' % n) for n in ('caravan', 'skyline')}
         self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
@@ -413,6 +414,8 @@ class Picture:
             P, UV, shade = np.ascontiguousarray(P[keep]), np.ascontiguousarray(UV[keep]), np.ascontiguousarray(shade[keep])
         c = np.ones(3) if bright else self.lit((at[0], at[1] + 0.8, at[2]), least)
         rgb = np.clip((0.35 + 0.65 * shade)[:, None] * c, 0, 1)
+        ember = np.array(self.fr['ember'], float) if who.startswith('him') and 'ember' in self.fr else np.ones(3)          # (BossRenderer.dim)
+        rgb = rgb * ember
         got = np.ones(len(P))
         if gold:
             # the gold has got this far (BossRenderer.renderCubesOfBone)
@@ -425,7 +428,11 @@ class Picture:
             for grow, k in ((1.07, 1.0), (1.16, 0.6)):
                 self.cv.quads(np.ascontiguousarray(mid + (P - mid) * grow), UV, self.k.white, (got * min(1, aura))[:, None] * np.array([0.23, 0.155, 0.02]), R.ADD, k)
         if glow is not None:
-            self.cv.quads(P, UV, glow, np.ones((len(P), 3)))
+            self.cv.quads(P, UV, glow, np.ones((len(P), 3)) * ember)
+        if who.startswith('him') and self.fr.get('green'):
+            mid = np.array([at[0], at[1] + 0.9 * scale, at[2]])
+            for grow, q in ((1.07, 1.0), (1.16, 0.6)):
+                self.cv.quads(np.ascontiguousarray(mid + (P - mid) * grow), UV, self.k.white, np.ones((len(P), 3)) * np.array([0.05, 0.24, 0.10]) * self.fr['green'], R.ADD, q)
         return E, M
 
     def disc(self, at, r, rgb, alpha=1.0):
@@ -648,6 +655,21 @@ class Picture:
             self.cv.quads(P, UV, tid, (0.55 + 0.45 * R.shades(P))[:, None] * np.ones(3))
             self.cv.quads(P + (self.cv.eye - P) * 1e-3, UV, self.k.tex[name + '_glow'], np.ones((n, 3)), R.ADD, 0.8)
 
+    def portals(self):
+        # the smoke they come out of (SkySerpentRenderer.smoke): puffs turned to the camera
+        ps = np.array(self.fr.get('portals') or [], float)
+        if not len(ps):
+            return
+        cv = self.cv
+        ps = ps[np.argsort(-((ps[:, :3] - cv.eye) @ cv.f))]
+        _, w, h = self.k.atlas.info[self.k.black]
+        c, s = np.cos(ps[:, 4]), np.sin(ps[:, 4])
+        q = np.stack([ps[:, :3] + ps[:, 3:4] * ((a * c - b * s)[:, None] * cv.r + (a * s + b * c)[:, None] * cv.u) for a, b in ((-1, 1), (-1, -1), (1, -1), (1, 1))], 1)
+        uv = np.tile(np.array([(0, 0), (0, h - .01), (w - .01, h - .01), (w - .01, 0)], float), (len(ps), 1, 1))
+        for i in range(len(ps)):
+            for d in (1, -1):
+                cv.quads(np.ascontiguousarray(q[i:i + 1, ::d]), np.ascontiguousarray(uv[i:i + 1, ::d]), self.k.black, np.ones((1, 3)) * ps[i, 5], R.BLEND, ps[i, 6])
+
     def banks(self, which):
         # client/TaleFx.bank: a sheet of smoke in columns, thinner to its two ends; it comes round on itself every 32 blocks
         _, tw, th = self.k.atlas.info[self.k.smoke]
@@ -787,7 +809,16 @@ class Picture:
         return out
 
     def draw(self, geo):
+        if self.fr.get('black'):
+            # a black room, and him in it (client/GuardianFx.room)
+            self.cv.color[:] = 0
+            self.himself()
+            self.wrong = []
+            self.memories()
+            self.lights()
+            return self.barred(np.clip(self.cv.color, 0, 1))
         self.sky()
+        self.portals()
         self.stage()
         before = self.cv.depth.copy()
         self.himself()
@@ -799,12 +830,12 @@ class Picture:
         self.serpents(geo)
         self.memories()
         self.lights()
-        c = np.clip(self.grade(), 0, 1)
+        return self.barred(np.clip(self.grade(), 0, 1))
+
+    def barred(self, c):
         b = int(self.H * BAR)
         c[:b] = c[self.H - b:] = 0
-        im = (c * 255).astype(np.uint8)
-        img = Image.fromarray(im)
-        return img
+        return Image.fromarray((c * 255).astype(np.uint8))
 
 
 # ---------------------------------------------------------------- running it
