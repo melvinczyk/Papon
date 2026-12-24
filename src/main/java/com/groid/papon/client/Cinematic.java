@@ -1377,7 +1377,7 @@ public final class Cinematic {
             // -- everything they are
             case 175 -> new Shot(bowl(12.5, 10.5 + d * 0.02, 17.5), bowl(-1.5, 3.4, -3), 66, 0, cut, true);
             case 176 -> new Shot(bowl(6.9 + d * 0.02, 8.5, 17.2), bowl(9.2, 8.1, 22.5), 38, 0, cut, true);
-            case 177 -> new Shot(at.add(-3.4, -1.9, 7.4 - d * 0.008), at.add(0, 2.0, 0), 54, 0, cut);
+            case 177 -> new Shot(new Vec3(at.x - 3.4, Math.max(at.y - 1.9, bowl.y + 0.45), at.z + 7.4 - d * 0.008), at.add(0, 2.0, 0), 54, 0, cut);
             case 178 -> new Shot(bowl(7.6 - d * 0.03, 2.4, -10.0), bowl(0.6 - d * 0.02, 1.9, -16.6), 52, 0, cut, true);
             case 179 -> { Vec3 p = gordo(b); yield new Shot(p.add(1.3, 1.5, 4.0 - d * 0.005), p.add(0, 1.25, 0), 46, 0, cut, true); }
             // -- and his

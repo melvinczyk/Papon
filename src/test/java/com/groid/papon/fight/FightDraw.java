@@ -985,6 +985,10 @@ final class FightDraw {
         dusk();
         o.addProperty("fog", fog(k));
         o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);
+        // (client/NightLight, client/MuertosSky: his fires out as the moon comes up; it lights the bowl cold; bone until he asks them for their strength, and painted after)
+        o.addProperty("fires", 1 - TaleScene.moonrise(k.state(), k.t()));
+        o.addProperty("cold", k.state() == P4_BRETHREN ? 1 : k.state() == P4_THRONE ? Mth.clamp((k.t() - beat("p4.moonlit", 560)) / 30F, 0, 1) : 0);
+        o.addProperty("bone", k.state() == P4_THRONE || k.state() == P4_BRETHREN && k.t() < GuardianScene.at("turn"));
         o.addProperty("spot", false);
         o.addProperty("prop", Cast.boss.prop);
         o.addProperty("dead", end || guardian && GuardianScene.turned(k.state(), k.t()));

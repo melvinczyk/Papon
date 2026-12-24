@@ -90,14 +90,17 @@ public final class TaleScene {
     /** The mist (0..1), the moon's: in under it while it is dark, thinned when it lights, and closed again for his brothers and sisters. */
     public static float fog(BossState s, float t) { return s == BossState.P4_THRONE ? ramp(t, at("moon"), at("moon") + 100) - 0.55F * (ramp(t, at("moonlit"), at("moonlit") + 26) - ramp(t, at("throne_end") - 10, at("throne_end"))) : 0; }
 
+    /** How far the moon has the light (0..1): from when it comes up, dark, to when it is lit; and until his own are the dead. */
+    public static float moonrise(BossState s, float t) { return s == BossState.P4_BRETHREN ? 1 : s == BossState.P4_THRONE ? ramp(t, at("moon"), at("moonlit") - 20) : 0; }
+
     /** How dark: the dusk the last scene left it in (GodScene.night), and a little later with everything he says; and then the moon's. */
     public static float night(BossState s, float t) {
         return switch (s) {
             case P4_FALL -> Mth.lerp(ramp(t, 0, 200), 0.24F, 0.30F);
             case P4_RISEUP -> 0.30F;
             case P4_IGNIS -> Mth.lerp(ramp(t, 0, 300), 0.30F, 0.35F);
-            case P4_PROPHECY -> Mth.lerp(ramp(t, 0, at("prophecy_end")), 0.35F, 0.47F);
-            case P4_THRONE -> t >= at("moonlit") ? Mth.lerp(ramp(t, at("throne_end") - 10, at("throne_end")), 0.86F, 0.92F) : t < at("moon") ? Mth.lerp(ramp(t, 0, at("mistake") + 100), 0.47F, 0.64F) : Mth.lerp(ramp(t, at("moon") + 16, at("moonlit")), 0.64F, 0.80F);
+            case P4_PROPHECY -> Mth.lerp(ramp(t, 0, at("prophecy_end")), 0.35F, 0.40F);
+            case P4_THRONE -> t >= at("moonlit") ? Mth.lerp(ramp(t, at("throne_end") - 10, at("throne_end")), 0.86F, 0.92F) : t < at("moon") ? Mth.lerp(ramp(t, 0, at("mistake") + 100), 0.40F, 0.48F) : Mth.lerp(ramp(t, at("moon") + 16, at("moonlit")), 0.48F, 0.80F);
             default -> 0;
         };
     }

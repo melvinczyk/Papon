@@ -270,7 +270,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 pose.mulPose(Axis.YP.rotationDegrees(-p.getYRot()));
                 pose.mulPose(Axis.ZP.rotationDegrees(14F * (1F - drop)));
                 pose.scale(1.5F, 1.5F, 1.5F);
-                pose.translate(-0.5, -0.7 * drop, -0.5);
+                pose.translate(0, 0.5 - 0.7 * drop, 0);          // (drawSolid centres it: it stands on the sand, not in it)
             }
             default -> {
                 pose.popPose();

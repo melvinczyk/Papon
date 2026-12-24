@@ -9070,7 +9070,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t == thud) {
                     Entity h = ignisHead != null ? level.getEntity(ignisHead) : null;
                     Vec3 at = h != null ? h.position() : position();
-                    Fx.far(level, net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y + 0.2, at.z, 6, 0.4, 0.05, 0.4, 0.02);
+                    Fx.dust(level, at, 0.4, 2);
                     PaponNetwork.shake(level, at, 40, 0.3F, 8);
                 }
                 if (t == beat("p4.askme", 212)) sayPlain("tale_askme", 60);

@@ -45,6 +45,7 @@ public final class NightLight {
     private static float night, nightO;
     private static boolean crimson, dead;
     /** The lightmap was darkened last frame: force one more vanilla rebuild after the night lifts. */
+    private static float fires = 1, cold;
     private static boolean dirty;
     private static Field updateFlag, pixels, texture;
     private static boolean reflectionFailed;
@@ -63,6 +64,8 @@ public final class NightLight {
         nightO = night;
         float want = 0;
         crimson = false;
+        fires = 1;
+        cold = 0;
         dead = false;
         if (mc.level != null && mc.player != null) {
             PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
@@ -72,6 +75,9 @@ public final class NightLight {
                 // (his truck is under the real sky: only as much night as there is not already)
                 if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
                 crimson = boss.isPhaseThree() && boss.moon() < 2;
+                // (2026-12-24) the moon puts his fires out as it comes up, and lights the bowl itself: cold, until it is the dead's
+                fires = 1 - com.groid.papon.boss.TaleScene.moonrise(boss.getBossState(), boss.ticksInState());
+                cold = MuertosSky.lit(boss, 1);
                 dead = boss.moon() >= 2;
             }
         }
@@ -153,9 +159,14 @@ public final class NightLight {
                     float f = Mth.lerp(n, 1F, keep);
                     float tr = 1, tg = 1, tb = 1;
                     if (crimson && block > 0 && block < 15) {          // 15 is his spotlight: white
-                        float w = bl * n;
+                        float w = bl * n * fires;
                         tg = 1 - 0.38F * w;
                         tb = 1 - 0.45F * w;
+                    }
+                    if (crimson && cold > 0 && block > 0 && block < 15) {
+                        float w = bl * n * cold;
+                        tr *= 1 - 0.56F * w;
+                        tg *= 1 - 0.26F * w;
                     }
                     if (dead && block > 0 && block < 15) {
                         // the dead's: everything lit by spirit fire and ectoplasm, cold blue (15 is his own light: white)

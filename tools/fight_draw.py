@@ -309,7 +309,8 @@ class Light:
         self.n = fr.get('night', 0) * (1 - fr['lit'])
         self.sun = 1 + (np.array(dusk()['light']) - 1) * fr.get('dusk', 0)              # (client/NightLight: the sky's share of the light)
         k, l = fr['key'], fr.get('moonlit', 0)
-        self.dead, self.crimson = l == 2, k.startswith('P3_') and fr['form'] >= 3
+        self.dead, self.crimson = l == 2 and not fr.get('bone'), k.startswith('P3_') and fr['form'] >= 3 or 'fires' in fr and fr['form'] == 3 and (l < 2 or fr['bone'])
+        self.fires, self.cold = fr.get('fires', 1), fr.get('cold', 0)
 
     def rgb(self, sky, block):
         sky, block = np.asarray(sky, float), np.asarray(block, float)
@@ -322,7 +323,7 @@ class Light:
         c = c * keep[..., None]
         w = np.where((block > 0) & (block < 15), bl * self.n, 0)
         if self.crimson:
-            c = c * np.stack([np.ones_like(w), 1 - 0.38 * w, 1 - 0.45 * w], -1)
+            c = c * np.stack([1 - 0.56 * w * self.cold, (1 - 0.38 * w * self.fires) * (1 - 0.26 * w * self.cold), 1 - 0.45 * w * self.fires], -1)
         if self.dead:
             c = c * np.stack([1 - 0.45 * w, 1 - 0.08 * w, np.ones_like(w)], -1)
         return c
@@ -397,6 +398,10 @@ class Stock:
         self.wheels = [(joint == raw['bones'].index(b), 'f' in b[-2:-1], np.array([-14.6 if b[-1] == 'l' else 14.6, 6.5, -27.0 if b[-2] == 'f' else 27.0]) / 16)
                        for b in raw['bones'] if b.startswith('wheel_') or b.startswith('steer_f')]
         self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
+        bone = np.array(F.Tex.papon('textures/environment/potato_moon_phases.png'))[:128, :128].copy()           # (added on in the game: its black is see-through)
+        full = 1 if bone.max() <= 1 else 255
+        bone[..., 3] = np.clip(bone[..., :3].max(-1).astype(float) * 4, 0, full).astype(bone.dtype)
+        self.moon0 = a.add('moon0', bone)
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         st = asset('minecraft:entity/player/wide/steve', 'textures', '.png')
         if st:
@@ -513,11 +518,12 @@ class Picture:
             r /= np.linalg.norm(r)
             u = np.cross(r, m)
             q = np.array([[m * 90 + r * a * 15 + u * b * 15 + cv.eye for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))]])
-            im = self.k.atlas.info[self.k.moon]
+            tid = self.k.moon0 if fr.get('bone') else self.k.moon
+            im = self.k.atlas.info[tid]
             uv = np.array([[(0, 0), (im[1], 0), (im[1], im[2]), (0, im[2])]], float)
             if fr['moonlit'] == 2:
                 self.disc(m * 90 + cv.eye, 34, (0.35, 0.45, 0.6), 0.5)
-            cv.quads(q, uv, self.k.moon, np.ones((1, 3)) * (1 if fr['moonlit'] == 2 else 0.12), R.BLEND)
+            cv.quads(q, uv, tid, np.ones((1, 3)) * ((1.35 if fr.get('bone') else 1) if fr['moonlit'] == 2 else 0.12), R.BLEND)
             cv.depth[:] = 1e9
 
     def stage(self):
@@ -873,7 +879,8 @@ class Picture:
         c, z, n = cv.color, cv.depth, fr.get('night', 0)
         fog = fr.get('fog', 0) * (1 - fr['clear'])
         far = 1 - np.exp(-np.clip(z, 0, 160) * (0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * fog))
-        far = np.where(z > 1e8, 0.75 * fog, far * ((z < 100) | ('year' not in fr)))[..., None]
+        far = np.where(z > 1e8, 0.12 * fog,          # (the game's sky and its moon are drawn without fog: filmed 2026-12-24)
+                       far * ((z < 100) | ('year' not in fr)))[..., None]
         c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.72, 0.44, 0.44] if fr.get('dusk') else [0.55, 0.6, 0.65])) * far
         if 'year' in fr:
             c = c * self.year()

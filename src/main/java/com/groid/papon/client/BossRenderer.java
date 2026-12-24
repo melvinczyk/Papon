@@ -681,6 +681,12 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static int keyLight(PaponBossEntity b, int light) {
         // the Final Guardian in his dark arena: lit as he is, his own colours (NightLight leaves full block light white)
         if (b.isMuertos()) return net.minecraft.client.renderer.LightTexture.pack(15, net.minecraft.client.renderer.LightTexture.sky(light));
+        // scene 5, as the dusk goes: the light his band has (MariachiRenderer), down with the last of it as the moon comes up dark, and then all of it, his own gold under it
+        if (b.inColiseum() && b.isAscended() && (com.groid.papon.boss.TaleScene.on(b.getBossState()) || b.getBossState() == BossState.P4_BRETHREN || b.getBossState() == BossState.P4_SOULS)) {
+            float t = b.ticksInState(), night = NightLight.night(1), up = com.groid.papon.boss.TaleScene.moonrise(b.getBossState(), t), lit = MuertosSky.lit(b, 1);
+            int fill = Math.round(net.minecraft.util.Mth.lerp(lit, net.minecraft.util.Mth.lerp(up, 14 * net.minecraft.util.Mth.clamp((night - 0.29F) / 0.06F, 0, 1), 11), 15));
+            return net.minecraft.client.renderer.LightTexture.pack(Math.max(fill, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light));
+        }
         if (!b.isPhaseTwo() || b.inColiseum() || !b.getBossState().cutscene()) return light;
         return net.minecraft.client.renderer.LightTexture.pack(Math.max(13, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));

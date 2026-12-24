@@ -151,7 +151,8 @@ final class SceneCritic implements SimScene {
             if (on > 0.5 && !spec.late.contains(s.line())) c.fail("fight.sync", null, s.at(), String.format(Locale.ROOT, "%s: %.2f s of nothing before the word", s.line(), on));
             for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i);
         }
-        for (JsonObject o : sounds(spec, story)) heard.add(o.get("at").getAsInt());
+        // (as long as it lasts, less its tail: a choir of eleven seconds is not one tick of it)
+        for (JsonObject o : sounds(spec, story)) for (int i = 0; i <= length(o.get("sound").getAsString()) * 14; i += 5) heard.add(Math.min(story.ticks.size(), o.get("at").getAsInt() + i));
         for (int i = 0; i < story.ticks.size(); i += 10) if (spec.music.contains(story.ticks.get(i).state()) || story.ticks.get(i).state() == BossState.P4_HONOR && story.ticks.get(i).t() >= com.groid.papon.boss.GuardianScene.at("song")) heard.add(i);
         heard.add(0);
         heard.add(story.ticks.size());
@@ -159,5 +160,23 @@ final class SceneCritic implements SimScene {
         for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 40) System.out.println("  ! silent from " + heard.get(i - 1) + " (" + story.ticks.get(Math.min(heard.get(i - 1), story.ticks.size() - 1)).state() + " " + story.ticks.get(Math.min(heard.get(i - 1), story.ticks.size() - 1)).t() + ")");
         // (scene 5 is quiet on purpose: the user, "way too many unnecessary sfx")
         if (!spec.name.equals("tale")) for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 40) c.fail("fight.silence", null, heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with nothing heard", (heard.get(i) - heard.get(i - 1)) / 20F));
+    }
+
+    private static final java.util.Map<String, Double> LENGTHS = new java.util.HashMap<>();
+
+    /** How long a sound of ours is, seconds (its .ogg's last page says); the game's own: 0. */
+    private static double length(String id) {
+        return LENGTHS.computeIfAbsent(id, k -> {
+            if (!k.startsWith("papon:")) return 0.0;
+            try {
+                java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/assets/papon");
+                com.google.gson.JsonElement e = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(root.resolve("sounds.json"))).getAsJsonObject().getAsJsonObject(k.substring(6)).getAsJsonArray("sounds").get(0);
+                String name = e.isJsonObject() ? e.getAsJsonObject().get("name").getAsString() : e.getAsString();
+                java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(java.nio.file.Files.readAllBytes(root.resolve("sounds/" + name.substring(name.indexOf(':') + 1) + ".ogg"))).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                int last = b.limit() - 14;
+                while (last > 0 && b.getInt(last) != 0x5367674F) last--;
+                return b.getLong(last + 6) / (double) b.getInt(40);
+            } catch (Exception e) { return 0.0; }
+        });
     }
 }
