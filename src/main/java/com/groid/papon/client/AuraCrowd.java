@@ -62,13 +62,13 @@ public final class AuraCrowd {
     static void pose(Pose p, int seed, float x, float z, int rank, int n, float t) {
         float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F;
         int hush = AuraScene.at("hush"), all = AuraScene.at("all"), wave = AuraScene.at("wave");
-        if (t < AuraScene.at("tap1") || t > AuraScene.at("shrug") + 30 && rank < 0) return;
-        // three taps and they are sitting up straight, all eyes
-        p.set(p, SIT, AuraScene.ramp(t, AuraScene.at("tap1") + r * 9, AuraScene.at("tap1") + 6 + r * 9));
-        for (int i = 1; i < 5; i++) {
+        if (t < AuraScene.at("ready") || t > AuraScene.at("shrug") + 30 && rank < 0) return;
+        // one hand, and they are sitting up straight, all eyes
+        p.set(p, SIT, AuraScene.ramp(t, AuraScene.at("ready") - 4 + r * 9, AuraScene.at("ready") + 3 + r * 9));
+        for (int i = 1; i < 3; i++) {
             if (x > 0 != (i % 2 == 1)) continue;
             float d = t - AuraScene.at("hit" + i) - r * 1.5F;
-            if (d > -1 && d < 13) p.set(p, HEY, d < 2 ? AuraScene.ramp(d, -1, 2) : 1 - AuraScene.ramp(d, 5, 12));
+            if (d > -3 && d < 22) p.set(p, HEY, d < 2 ? AuraScene.ramp(d, -3, 2) : 1 - AuraScene.ramp(d, 13, 21));
         }
         if (t >= wave && t < all + 4) {
             float crest = AuraScene.yaw(Math.min(t, all - 0.01F)) + AuraScene.POINT, d = Mth.wrapDegrees(AuraScene.bearing(x, z) - crest);

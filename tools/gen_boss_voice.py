@@ -1610,27 +1610,19 @@ def beats(lengths):
     b['resume.total'] = b['resume.line'] + L('resume') + 8
     song = json.load(open(os.path.join(ASSETS, 'song/cancion.json')))
     intro = next(s['length'] for s in song['segments'] if s['id'] == 'intro')
-    # the aura farm (2026-12-24, scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md), on the guitar's own beats: a rose out of nowhere, tapped like a baton
-    # (tap1..3); he conducts the stands with it, left and right (hit1..4), a wave round them after his hand (wave), all of them up (all), and one fist
-    # shuts them up (hush). One girl has not sat down. The rose goes in his teeth (chomp) and he dances for her in the silence (ole: two claps, his heels,
-    # a spin, the pose; brow: how he looks at her); out of his teeth (pull), a kiss (kiss), up to her (toss, near: she sees it come, catch); the wink; she
-    # faints, and her row goes down after her
+    # the aura farm (2026-12-24, scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md), on the guitar's own beats and never in a hurry: round to the stands with his arms
+    # open; one hand up and they sit up (ready); one side, the other (hit1, hit2), a wave round them after his hand (wave), all of them up (all), and one fist
+    # shuts them up (hush). One girl has not sat down. A rose out of nowhere (rose), into his teeth (chomp), and he lets her look (hold); out of them (take) and
+    # up to her (toss; near: she sees it come; catch); the wink; she faints, and her row goes down after her
     P = intro * 20 / 16
     on = lambda n: int(round(n * P)) - SHOWTIME                          # a beat of the song on P2_APOLOGY's clock
-    bar = math.ceil((b['apology.aura'] + 62 + SHOWTIME) / P / 4) * 4      # the downbeat he comes in on
-    b['apology.poor'], b['apology.guest'] = b['apology.line'] + 30, b['apology.line'] + 71       # "Such POOR hospitality...", "making my guest..."
-    b['aura.rose'] = b['apology.aura'] + 14
-    for i in range(3):
-        b['aura.tap%d' % (i + 1)] = on(bar - 3 + i)
-    for i in range(4):
-        b['aura.hit%d' % (i + 1)] = on(bar + i)
-    b['aura.wave'], b['aura.all'], b['aura.hush'] = on(bar + 4), on(bar + 10), on(bar + 14)
+    bar = math.ceil((b['apology.aura'] + 66 + SHOWTIME) / P / 4) * 4      # the downbeat he comes in on
+    b['apology.poor'] = b['apology.line'] + 30                           # "Such POOR hospitality..."
+    for k, n in (('ready', -2), ('hit1', 0), ('hit2', 2), ('wave', 4), ('all', 10), ('hush', 14), ('rose', 23), ('chomp', 25), ('hold', 26), ('take', 31), ('toss', 33), ('catch', 37), ('wink', 41)):
+        b['aura.' + k] = on(bar + n)
     h = b['aura.hush']
     b['aura.girl'], b['aura.sigh'], b['aura.peek'] = h + 20, h + 27, h + 58
-    b['aura.bite'], b['aura.chomp'] = on(bar + 22), on(bar + 23)
-    for k, n in (('ole', 24), ('clap1', 25), ('clap2', 26), ('heel1', 27), ('heel2', 27.5), ('heel3', 28), ('spin', 28.5), ('pose', 30.5), ('brow1', 31.5), ('brow2', 32), ('pull', 33), ('kiss', 34), ('toss', 35.5), ('catch', 39.5), ('wink', 43.5)):
-        b['aura.' + k] = on(bar + n)
-    b['aura.brow'], b['aura.fly'], b['aura.near'] = b['aura.brow1'] - 7, b['aura.toss'] + 5, b['aura.catch'] - 10
+    b['aura.fly'], b['aura.near'] = b['aura.toss'] + 5, b['aura.catch'] - 10
     w = b['aura.wink']
     for k, d in (('ting', 6), ('faint', 29), ('fall', 42), ('last', 80), ('topple', 96), ('shrug', 110), ('turn', 126)):
         b['aura.' + k] = w + d

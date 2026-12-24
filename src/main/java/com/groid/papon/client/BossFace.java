@@ -127,35 +127,14 @@ public final class BossFace {
         // the tequila: eyes out on stalks as it goes down; one eye shut on the empty bottle; shouting with half his face
         MOODS.put("gulp", new Look(0, 0, 0, 0, 1.4F, 1.4F, -8, 1, 0.8F, 0, 1).eyes(2.0F, 0, -0.3F));
         MOODS.put("puzzled", new Look(0.95F, 0.05F, -0.3F, 0.2F, -0.4F, 1.4F, 0, 0.9F, 0.9F, 3, 0).eyes(1.1F, 0, 0));
-        // scene 3. He owns the place; so sorry; heaven is his witness; whose fault it was; please; and that is over with
-        MOODS.put("strut", new Look(0.4F, 0.3F, 1.0F, 0.6F, 0.1F, 1.1F, 2, 1, 1.08F, -3, 0).eyes(0.9F, 0, 0));
-        MOODS.put("sorry", new Look(0.3F, 0.3F, -0.9F, -0.9F, 1.1F, 1.1F, -24, 0.95F, 0.9F, 2, 0).eyes(1.3F, 0, 0));
-        MOODS.put("anguish", new Look(0.1F, 0.1F, -1.1F, -1.1F, 1.5F, 1.5F, -26, 1.5F, 1.2F, 0, 0).eyes(1.6F, 0, 0));
-        MOODS.put("snide", new Look(0.45F, 0.25F, -0.6F, 0.5F, -0.4F, 0.9F, 10, 1.1F, 1.1F, 0, 0).eyes(0.75F, 0, 0));
-        MOODS.put("plead", new Look(0.1F, 0.1F, -0.7F, -0.7F, 1.4F, 1.4F, -28, 1.0F, 0.85F, 3, 1).eyes(1.8F, 0, 0));
-        MOODS.put("over", new Look(0.45F, 0.35F, 0.2F, 1.3F, 0, 1.3F, 0, 1, 1.05F, 0, 0).eyes(0.85F, 0, 0));
-        // oh! for him?; is everybody looking?; the maestro; the whole house in his hands; that will do; asleep on his feet
-        MOODS.put("oh", new Look(0, 0, 0.3F, 0.3F, 1.6F, 1.6F, -8, 1, 0.65F, 0, 0).eyes(2.1F, 0, 0));
-        MOODS.put("strict", new Look(0.25F, 0.1F, -0.7F, -0.7F, -0.3F, 0.7F, 16, 1, 0.95F, 0, 0).eyes(1.1F, 0, 0));
-        MOODS.put("maestro", new Look(0, 0, 0.5F, 0.5F, 0.9F, 0.9F, 14, 1.3F, 1.1F, 0, 0).eyes(1.6F, 0, 0));
-        MOODS.put("rapture", new Look(0.35F, 0.35F, 1.3F, 1.3F, 1.6F, 1.6F, -10, 1.3F, 1.25F, 0, 0).eyes(1.1F, 0, 0));
-        MOODS.put("enough", new Look(0, 0, -0.9F, -0.9F, -0.8F, -0.8F, 22, 1, 0.9F, 0, 0).eyes(0.8F, 0, 0));
-        MOODS.put("serene", new Look(1, 1, 0.5F, 0.5F, 0.7F, 0.7F, -6, 1, 1, 0, 0));
-        // one eye opens; the rose in his teeth; dancing with it, and it hurts; how he looks at her; a kiss; for you; the look that does it
-        MOODS.put("peek", new Look(1.0F, 0.1F, 0.1F, 0.9F, 0, 1.6F, 0, 1, 1, 2, 0).eyes(1.1F, 0, 0));
-        MOODS.put("teeth", new Look(0.4F, 0.25F, 1.2F, 1.4F, 0.2F, 1.3F, 6, 1, 1.25F, 0, 0).eyes(0.9F, 0, 0));
-        MOODS.put("duende", new Look(0.95F, 0.95F, -0.8F, -0.8F, 0.9F, 0.9F, -24, 1, 1.2F, 0, 0));
-        MOODS.put("bedroom", new Look(0.5F, 0.45F, 1.4F, 1.4F, 0.3F, 0.3F, 4, 1, 1.28F, 0, 0).eyes(0.85F, 0, 0));
-        MOODS.put("kiss", new Look(1, 1, 0.1F, 0.1F, 1.1F, 1.1F, -8, 1, 0.5F, 0, 0));
-        MOODS.put("yours", new Look(0.1F, 0.1F, 1.2F, 1.2F, 1.1F, 1.1F, -4, 1, 1.15F, 0, 0).eyes(1.3F, 0, 0));
-        MOODS.put("charm", new Look(0.35F, 0.3F, 0.3F, 1.5F, 0.2F, 1.4F, 0, 1, 1.05F, -4, 0).eyes(0.85F, 0, 0));
-        MOODS.put("whome", new Look(0.5F, 0.15F, 0.2F, 0.7F, 0.6F, 1.7F, 0, 0.9F, 0.8F, 0, 1).eyes(1.2F, 0, 0));
-        // "where were we?": it is on the tip of his tongue; and it comes back to him, all of it
-        MOODS.put("think", new Look(0.2F, 0.35F, -0.3F, 0.2F, 1.4F, 0.2F, 0, 0.9F, 0.8F, 0, 0).eyes(1.1F, 0, 0));
-        MOODS.put("gotcha", new Look(0.35F, 0.35F, 1.4F, 1.4F, -0.7F, -0.5F, 16, 1, 1.15F, 0, 0).eyes(0.75F, 0, 0));
-        MOODS.put("listen", new Look(0.1F, 0.1F, 0.4F, 0.4F, 1.4F, 0.8F, 0, 1, 1, 3, 0).eyes(1.3F, 0, 0));
-        MOODS.put("adored", new Look(0.9F, 0.9F, 1.3F, 1.3F, 1.2F, 1.2F, -14, 1.1F, 1.1F, 3, 0));
-        MOODS.put("wild", new Look(0, 0, 0.9F, 0.9F, 1.3F, 1.3F, 4, 1.45F, 1.25F, 0, 0).eyes(1.8F, 0, 0));
+        // scene 3 (2026-12-24). He owns the place, and he knows it: his lids low, one brow up, half a smile. One eye open; the rose in his teeth; the look that does it
+        MOODS.put("aura", new Look(0.48F, 0.42F, 0.95F, 0.35F, 0F, 0.95F, 3, 1, 1.02F, -4, 0).eyes(0.85F, 0, 0));
+        MOODS.put("tut", new Look(0.5F, 0.3F, -0.35F, 0.45F, -0.3F, 0.8F, 6, 1.1F, 1.05F, 0, 0).eyes(0.8F, 0, 0));
+        MOODS.put("serene", new Look(1, 1, 0.6F, 0.6F, 0.3F, 0.3F, -2, 1, 1, 0, 0));
+        MOODS.put("peek", new Look(1.0F, 0.2F, 0.2F, 0.9F, 0, 1.3F, 0, 1, 1, 2, 0).eyes(0.95F, 0, 0));
+        MOODS.put("teeth", new Look(0.5F, 0.4F, 1.2F, 1.3F, 0F, 1.0F, 5, 1, 1.22F, 0, 0).eyes(0.85F, 0, 0));
+        MOODS.put("charm", new Look(0.4F, 0.35F, 0.3F, 1.5F, 0.1F, 1.3F, 0, 1, 1.05F, -4, 0).eyes(0.85F, 0, 0));
+        MOODS.put("adored", new Look(0.75F, 0.75F, 1.2F, 1.2F, 0.5F, 0.5F, 0, 1.1F, 1.08F, 0, 0).eyes(0.8F, 0, 0));
         MOODS.put("you", new Look(0.3F, 0.3F, 0.8F, 1.3F, -0.8F, 0.4F, 18, 1, 1.05F, 0, 0).eyes(0.8F, 0, 0));
         MOODS.put("tipsy", new Look(0.5F, 0.1F, -0.6F, 0.1F, -0.2F, 1.0F, 16, 1.3F, 1.2F, 0, 0).eyes(1.2F, 0, 0));
         MOODS.put("outraged", new Look(0, 0, -1.0F, -1.0F, -0.2F, -0.2F, 24, 1.3F, 1.35F, 0, 0).eyes(1.7F, 0, 0));      // "Do you even know who I AM?!": nothing in it smiles
@@ -391,7 +370,7 @@ public final class BossFace {
     /** How far his mouth stays open in a look, words or not (px). */
     private static final Map<String, Float> REST = Map.of("sweet", 0.5F, "furious", 2.6F, "proud", 1.2F, "frozen", 0.6F, "manager", 1.3F);
     /** ...and in scene 3. */
-    private static final Map<String, Float> REST_3 = Map.of("oh", 1.3F, "maestro", 1.7F, "rapture", 2.5F, "teeth", 0.85F, "duende", 0.9F, "bedroom", 0.8F, "kiss", 0.35F, "yours", 1.0F, "wild", 1.2F);
+    private static final Map<String, Float> REST_3 = Map.of("teeth", 0.85F);
 
     /** His face in every shot of it, as approved on the storyboard (tools/fight_board.py LOOKS), or null anywhere else. */
     private static String truckLook(PaponBossEntity boss) {
@@ -406,8 +385,8 @@ public final class BossFace {
         }
         if (boss.inColiseum()) {
             if (boss.getBossState() == BossState.P2_APOLOGY) return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
-            if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 18 ? "think" : "gotcha";
-            if (boss.getBossState() == BossState.P2_HYPE) return t < 26 ? "listen" : t < 38 ? "adored" : t < 58 ? "strut" : t < 70 ? "listen" : t < 78 ? "strict" : t < 120 ? "wild" : t < 144 ? "you" : "furious";
+            if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 22 ? "aura" : "evil";
+            if (boss.getBossState() == BossState.P2_HYPE) return t < 30 ? "aura" : t < 42 ? "adored" : t < 58 ? "tut" : t < 72 ? "aura" : t < 118 ? "proud" : t < 146 ? "you" : "furious";
         }
         if (boss.getBossState() != BossState.TRUCK) return null;
         String look = "smile";
@@ -423,14 +402,10 @@ public final class BossFace {
         Mien(String beat, int after, String look) { this(beat, after, look, Float.NaN, 0); }
     }
 
-    private static final Mien[] SORRY = {new Mien("line", -46, "strut"), new Mien("line", -34, "strut", -1, 0), new Mien("line", -24, "strut", 1, 0), new Mien("line", -14, "strut"), new Mien("line", -4, "sorry", 0, -0.6F), new Mien("line", 8, "sorry", 0, 0.6F),
-            new Mien("poor", -2, "sorry", 0, 0.6F), new Mien("poor", 12, "anguish", 0, 0.6F), new Mien("poor", 25, "snide", 1, 0), new Mien("poor", 34, "snide"), new Mien("guest", 0, "plead", 0, 0.3F), new Mien("aura", -9, "plead", -1, 0), new Mien("aura", -5, "over")};
-    private static final Mien[] FARM = {new Mien("rose", -12, "over", 1, 0.2F), new Mien("rose", -4, "strict", -0.8F, -0.4F), new Mien("rose", 0, "oh", -1, 0.2F), new Mien("rose", 13, "sweet", -1, 0.1F), new Mien("rose", 18, "serene"), new Mien("tap1", -10, "sweet"),
-            new Mien("tap1", -3, "strict", 1, 0), new Mien("tap2", -2, "strict", -1, 0), new Mien("tap3", -2, "strict"), new Mien("hit1", -3, "maestro", 1, 0), new Mien("hit2", -2, "maestro", -1, 0), new Mien("hit3", -2, "maestro", 1, 0), new Mien("hit4", -2, "maestro", -1, 0),
-            new Mien("wave", 0, "proud", -1, 0.1F), new Mien("wave", 24, "yours", -1, 0.1F), new Mien("wave", 40, "proud"), new Mien("all", 0, "strict", 0, -0.4F), new Mien("all", 7, "maestro", 0, 0.5F), new Mien("all", 18, "rapture", 0, 0.6F), new Mien("hush", 0, "enough"), new Mien("hush", 9, "serene"),
-            new Mien("peek", 3, "peek", 0, 0), new Mien("peek", 9, "peek", -0.7F, 0.6F), new Mien("bite", 1, "over", 0, 0.4F), new Mien("chomp", -1, "teeth", 0, 0.4F), new Mien("ole", -1, "duende"), new Mien("heel1", 0, "teeth", 0.5F, 0.4F), new Mien("spin", 0, "duende"), new Mien("pose", 0, "bedroom", 0, 0.5F),
-            new Mien("brow", 0, "bedroom", 0, 0.4F), new Mien("pull", 0, "yours", -0.8F, -0.3F), new Mien("kiss", -3, "kiss"), new Mien("kiss", 6, "yours", 0, 0.5F), new Mien("toss", 0, "maestro", 0, 0.6F), new Mien("toss", 6, "yours", 0, 0.6F), new Mien("wink", -8, "over", 0, 0.4F), new Mien("wink", 0, "charm", 0, 0.3F),
-            new Mien("shrug", 0, "whome"), new Mien("shrug", 12, "whome", -1, 0), new Mien("turn", 4, "over")};
+    private static final Mien[] SORRY = {new Mien("line", -46, "aura"), new Mien("line", -5, "warm"), new Mien("poor", 2, "tut", 1, 0.1F), new Mien("poor", 22, "tut"), new Mien("poor", 46, "smug"), new Mien("aura", -4, "aura")};
+    private static final Mien[] FARM = {new Mien("ready", -40, "aura", 0, 0.4F), new Mien("ready", -5, "aura"), new Mien("hit1", -6, "aura", 1, 0.2F), new Mien("hit2", -6, "aura", -1, 0.2F), new Mien("wave", 0, "proud", -1, 0.1F), new Mien("wave", 26, "aura"),
+            new Mien("all", 0, "aura", 0, 0.4F), new Mien("all", 16, "proud", 0, 0.5F), new Mien("hush", -1, "cold"), new Mien("hush", 12, "serene"), new Mien("peek", 3, "peek", 0, 0), new Mien("peek", 10, "peek", -0.7F, 0.5F), new Mien("peek", 20, "aura", 0, 0.4F),
+            new Mien("rose", 6, "charm", 0, 0.4F), new Mien("chomp", -1, "teeth", 0, 0.4F), new Mien("take", 1, "aura", 0, 0.4F), new Mien("toss", 3, "charm", 0, 0.5F), new Mien("wink", -10, "aura", 0, 0.4F), new Mien("wink", 0, "charm", 0, 0.3F), new Mien("shrug", 0, "aura", 1, 0.1F), new Mien("shrug", 14, "smug")};
 
     /** The look on the clock {@code t}, or {@code later} once this list's last is past and there is one. */
     private static String look(Mien[] of, String clock, String later, int t) {
@@ -449,22 +424,20 @@ public final class BossFace {
     private static float[] auraEyes(PaponBossEntity boss, float tx, float ty) {
         int t = boss.ticksInState();
         float[] us = {tx, ty * 0.6F};
-        if (boss.getBossState() == BossState.P2_RESUME) return t < 20 ? new float[]{0.9F, 0.6F} : us;
-        if (boss.getBossState() == BossState.P2_HYPE) return t < 26 ? new float[]{-0.9F, 0.4F} : t < 58 ? us : t < 70 ? new float[]{0.9F, 0.4F} : t < 78 ? us : t < 116 ? new float[]{(t / 10) % 2 == 0 ? 0.7F : -0.7F, 0.5F} : us;
+        if (boss.getBossState() == BossState.P2_RESUME) return us;
+        if (boss.getBossState() == BossState.P2_HYPE) return t < 40 ? new float[]{-0.6F, 0.4F} : t < 58 ? us : t < 74 ? new float[]{0.6F, 0.4F} : t < 116 ? new float[]{0, 0.5F} : us;
         Mien m = mien(FARM, "aura.", t);
         if (m == null) m = mien(SORRY, "apology.", t);
         return m == null || Float.isNaN(m.side) ? us : new float[]{m.side, m.up};
     }
 
-    /** His brows go up and down at her, twice, over the rose in his teeth. */
+    /** His brows go up at her, once and slowly, over the rose in his teeth. */
     private static float waggle(PaponBossEntity boss, float partial) {
         if (boss.getBossState() != BossState.P2_APOLOGY) return 0;
         float t = boss.ticksInState() + partial, up = 0;
-        for (String b : new String[]{"aura.brow1", "aura.brow2"}) {
-            float d = t - VoiceLines.beat(b, 100000);
-            if (d > -1 && d < 4) up = Math.max(up, Mth.sin((d + 1) / 5 * Mth.PI));
-        }
-        return 1.7F * up;
+        float d = t - VoiceLines.beat("aura.hold", 100000) - 32;
+        if (d > 0 && d < 14) up = Mth.sin(d / 14 * Mth.PI);
+        return 1.2F * up;
     }
 
     /** Where he looks: down at the coupon, at the little one, at you; caught in his pose only the eyes move, for the way out. */

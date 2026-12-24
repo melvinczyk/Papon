@@ -919,16 +919,15 @@ public final class Cinematic {
     private static Vec3 way(double yaw, double far) { return Vec3.directionFromRotation(0, (float) yaw).scale(far); }
 
     /** Scene 3's cuts, from panel 41 on: the beats they fall on. */
-    private static final String[] AURA = {"", "apology.line", "apology.poor", "apology.guest", "apology.aura", "aura.tap1", "aura.hit1", "aura.wave", "aura.all", "aura.girl", "aura.peek", "aura.bite", "aura.ole", "aura.brow", "aura.pull", "aura.fly", "aura.near",
-            "aura.wink", "aura.faint", "aura.shrug", "apology.end"};
-    /** The kiss is close, the throw is not: cut between them; and the taps are cut to a little early. */
-    private static final java.util.Map<String, Integer> EARLY = java.util.Map.of("aura.tap1", 7);
+    private static final String[] AURA = {"", "apology.line", "apology.poor", "apology.aura", "aura.hit1", "aura.wave", "aura.all", "aura.girl", "aura.peek", "aura.rose", "aura.hold", "aura.take", "aura.fly", "aura.near", "aura.wink", "aura.faint", "aura.shrug", "apology.end"};
+    /** The rose is out of nowhere: we are there before it is. */
+    private static final java.util.Map<String, Integer> EARLY = java.util.Map.of("aura.rose", 14, "aura.hit1", 6, "aura.take", 4);
 
     /**
-     * His apology and the aura farm (2026-12-24; AuraScene has the beats): he comes to you; the bow; heaven; the pleading, close; round to the stands with a rose;
-     * is everybody looking; wide, as he plays them left and right; round him as the wave runs behind his hand; under him for all of them, and the fist; the one who
-     * has not sat down; one eye; the rose in his teeth; all of him as he dances; his brows; the kiss; with the rose, all the way up to her; her, as she gets it;
-     * the wink; along her row as it goes; what can he do; "Now, where were we?" He is in front of the camera and his face is clear (tools/fight_seen.py).
+     * His apology and the aura farm (2026-12-24; AuraScene has the beats): he strolls up to you; the bow; his arms up, and his excuses; from the sand, as he opens them
+     * to the stands and has them with one hand; wide, one side and the other on its feet; round with him as the wave runs behind his hand; down off the noise onto the
+     * fist; the one who has not sat down; one eye; a rose, in his teeth; all of him from the sand, slowly in on his face: that is the aura; up it goes, and we with it;
+     * her, as she gets it; the wink; along her row; his arms folded; "Now, where were we?" His face is clear in all of it (tools/fight_seen.py).
      */
     private static Shot auraShot(PaponBossEntity b, int t) {
         bowl = arenaMiddle(b);
@@ -946,53 +945,52 @@ public final class Cinematic {
         return switch (truckShot) {
             // straight at us, and we give way
             case 41 -> new Shot(bowl(-1.1, 0.9, 4.6 + d * 0.022), bowl(0, 1.75, com.groid.papon.boss.AuraScene.stand(t).z), 46, 0, cut);
-            // from under the bow: his eyes come up at us out of it
-            case 42 -> new Shot(bowl(2.3 - d * 0.004, 0.75, 4.7 - d * 0.01), bowl(0.1, 1.42, 0.3), 46, 0, cut);
-            case 43 -> new Shot(bowl(-0.6 + d * 0.004, 0.7, 6.6 - d * 0.014), bowl(0, 2.45, 0), 56, 0, cut);
-            case 44 -> new Shot(bowl(1.5, 1.5, 4.4 - d * 0.01), bowl(0, 1.42 + 0.4 * smooth(Mth.clamp((d - 34) / 8.0, 0, 1)), 0.3), 42, 0, cut);
-            // low, the band behind him: a rose, out of nowhere; a breath of it
-            case 45 -> new Shot(bowl(-1.5 + d * 0.004, 1.35, 5.9 - d * 0.01), bowl(-0.35, 2.15, 0), 48, 0, cut);
-            case 46 -> new Shot(bowl(1.6, 1.9, 4.6 - d * 0.012), bowl(-0.05, 1.72, 0), 45, 0, cut);
+            case 42 -> new Shot(bowl(1.9 - d * 0.004, 1.0, 5.2 - d * 0.012), bowl(0, 1.55, 0.2), 46, 0, cut);
+            case 43 -> new Shot(bowl(-1.3 + d * 0.004, 0.75, 6.9 - d * 0.014), bowl(0, 2.3, 0), 54, 0, cut);
+            // from the sand: his arms open to them, and one hand
+            case 44 -> new Shot(bowl(2.7 - d * 0.012, 0.6, 6.7 - d * 0.014), bowl(0, 2.4, 0), 48, 0, cut);
             // wide and low: him in the middle of them, whichever side he throws the rose at on its feet
-            case 47 -> new Shot(bowl(0, 0.8, 7.4 - d * 0.02), bowl(0, 3.6, 0), 64, 0, cut);
+            case 45 -> new Shot(bowl(0, 0.8, 7.4 - d * 0.02), bowl(0, 3.6, 0), 64, 0, cut);
             // round with him, the crest of the wave always at the end of his arm
-            case 48 -> new Shot(bowl(0, 1.3, 0).add(way(yaw + 42, 5.7)), bowl(0, 2.8, 0).add(way(yaw + 112, 1.3)), 62, 0, cut);
+            case 46 -> new Shot(bowl(0, 1.3, 0).add(way(yaw + 42, 5.7)), bowl(0, 2.8, 0).add(way(yaw + 112, 1.3)), 62, 0, cut);
             // down off the roof of the noise, all of them up behind him, to land on the fist
-            case 49 -> {
+            case 47 -> {
                 double k = smooth(Mth.clamp(d / (VoiceLines.beat("aura.hush", 372) - from), 0, 1));
                 yield new Shot(bowl(-2.6 + 1.6 * k, 4.6 - 3.3 * k, 10.0 - 4.7 * k - d * 0.006), bowl(0.1 * k, 2.8 - 0.6 * k, -1.5 + 1.5 * k), 56, 0, cut);
             }
             // the one who has not sat down
-            case 50 -> new Shot(bowl(gx + 1.5 - d * 0.004, gy + 1.5, gz - 4.0 + d * 0.012), bowl(gx + 0.35, gy + 0.85, gz), 44, 0, cut);
-            case 51 -> new Shot(face.add(way(yaw + 9, 4.2 - d * 0.014)).add(0, 0.15, 0), face.add(0.1, 0.05, 0), 42, 0, cut);
+            case 48 -> new Shot(bowl(gx + 1.5 - d * 0.004, gy + 1.5, gz - 4.0 + d * 0.012), bowl(gx + 0.35, gy + 0.85, gz), 44, 0, cut);
+            case 49 -> new Shot(face.add(way(yaw + 9, 4.2 - d * 0.014)).add(0, 0.15, 0), face.add(0.1, 0.05, 0), 42, 0, cut);
             // the rose goes in from his other side: the bloom is past his cheek, not in front of it
-            case 52 -> new Shot(face.add(way(yaw + 36, 4.9 - d * 0.03)).add(0, -0.3, 0), face.add(0.15, 0, 0), 46, 0, cut);
-            // all of him, from the sand
-            case 53 -> new Shot(bowl(0, 0.7, 0).add(way(yaw + 9 - d * 0.12, 6.6 - d * 0.008)), bowl(0, 2.0, 0), 54, 0, cut);
-            case 54 -> new Shot(face.add(way(yaw + 35, 4.2 - d * 0.022)).add(0, 0.1, 0), face.add(0.1, 0.1, 0), 42, 0, cut);
-            case 55 -> new Shot(bowl(0, 1.5, 0).add(way(yaw + 3, 5.6 - d * 0.016)), bowl(0, 2.25, 0), 52, 0, cut);
+            case 50 -> new Shot(face.add(way(yaw + 30, 5.6 - d * 0.02)).add(0, -0.35, 0), face.add(0.05, 0.2, 0), 48, 0, cut);
+            // all of him, from the sand, and slowly in: nothing happens but him
+            case 51 -> {
+                double k = smooth(Mth.clamp(d / 46.0, 0, 1));
+                yield new Shot(bowl(0, 0.55 + 0.5 * k, 0).add(way(yaw + 4 + 6 * k, 7.2 - 2.4 * k)), bowl(0, 2.1 - 0.25 * k, 0), 48, 0, cut);
+            }
+            case 52 -> new Shot(bowl(0, 1.2, 0).add(way(yaw - 18, 6.2 - d * 0.012)), bowl(-0.1, 2.25, 0), 54, 0, cut);
             // behind the rose, all the way up to her
-            case 56 -> {
+            case 53 -> {
                 double toss = VoiceLines.beat("aura.toss", 578), k = (t - toss) / (VoiceLines.beat("aura.catch", 617) - toss);
                 // (she is past it, not behind it)
                 Vec3 p = AuraCrowd.flight(k), q = AuraCrowd.HERS.add(0, 0.1, 0), w = q.subtract(p).normalize();
                 yield new Shot(bowl.add(p.subtract(w.scale(3.0)).add(-1.5, 0.5, 0)), bowl.add(q.add(0.6 * (1 - k), 0, 0)), 56, 0, cut);
             }
             // under it as it comes down to her; in, as she takes it in
-            case 57 -> {
+            case 54 -> {
                 double k = smooth(Mth.clamp((t - VoiceLines.beat("aura.catch", 617) - 4) / 24.0, 0, 1));
                 yield new Shot(bowl(gx - 0.75 + 0.15 * k, gy + 0.85 + 0.35 * k, gz - 3.7 + 0.75 * k), bowl(gx + 0.05, gy + 1.2 - 0.4 * k, gz), 50 - (float) (6 * k), 0, cut);
             }
             // the finger comes at us past the side of him we are not on
-            case 58 -> new Shot(face.add(way(yaw - 14, 4.4 - d * 0.018)).add(0, 0.05, 0), face.add(-0.1, 0.05, 0), 44, 0, cut);
+            case 55 -> new Shot(face.add(way(yaw - 14, 4.4 - d * 0.018)).add(0, 0.05, 0), face.add(-0.1, 0.05, 0), 44, 0, cut);
             // with them as they go, and stopped at the last of them
-            case 59 -> {
+            case 56 -> {
                 double k = smooth(Mth.clamp((d - 10) / (VoiceLines.beat("aura.last", 586) - from - 14.0), 0, 1)), x = gx + 0.6 + 8.0 * k;
                 yield new Shot(bowl(x + 0.8, gy + 1.7, gz - 5.0), bowl(x + 0.25, gy + 0.75, gz), 50, 0, cut);
             }
-            // what can he do?
-            case 60 -> new Shot(bowl(4.6 - d * 0.01, 1.2, 3.9 - d * 0.014), bowl(0, 1.95, 0), 50, 0, cut);
-            default -> new Shot(bowl(1.75 - d * 0.004, 1.75, 4.2 - d * 0.012), bowl(0, 1.6, 0.1), 44, 0, cut);
+            // well; that is him
+            case 57 -> new Shot(bowl(5.0 - d * 0.012, 0.9, 6.4 - d * 0.014), bowl(0, 2.05, 0), 46, 0, cut);
+            default -> new Shot(bowl(1.9 - d * 0.004, 1.65, 3.9 - d * 0.012), bowl(0, 1.6, 0.1), 40, 0, cut);
         };
     }
 
@@ -1003,14 +1001,14 @@ public final class Cinematic {
     private static Shot hypeShot(PaponBossEntity b, int t) {
         bowl = arenaMiddle(b);
         Vec3 face = bowl(0, 1.72, 0);
-        int[] at = {0, 50, 78, 123, 148};
+        int[] at = {0, 52, 78, 124, 148};
         int i = 0;
         while (i < 4 && t >= at[i + 1]) i++;
         boolean cut = panel(65 + i);
         double d = t - at[i];
         return switch (truckShot) {
             case 65 -> new Shot(bowl(0, 1.45, 0).add(way(-60, 5.4 - d * 0.01)), bowl(0, 1.95, 0), 50, 0, cut);
-            case 66 -> new Shot(face.add(way(60, 4.6 - d * 0.01)).add(0, 0.1, 0), face.add(0, 0.05, 0), 46, 0, cut);
+            case 66 -> new Shot(face.add(way(36, 4.6 - d * 0.01)).add(0, 0.1, 0), face.add(0, 0.05, 0), 46, 0, cut);
             case 67 -> new Shot(bowl(0, 0.7 + d * 0.012, 0).add(way(50 - d * 0.1, 6.2)), bowl(0, 2.55, 0), 60, 0, cut);
             case 68 -> new Shot(bowl(0.55, 1.95, 5.2 - d * 0.02), bowl(0.05, 1.65, 0), 46, 0, cut);
             default -> {

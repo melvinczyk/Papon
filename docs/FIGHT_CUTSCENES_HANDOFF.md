@@ -7,7 +7,7 @@
 | Piece | State |
 |---|---|
 | **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (GAME_NOTE); see "Scene 1 as built", "Scene 2 as built" |
-| **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | built again 2026-12-24 after the user turned the first down; one scene, 54 s, critic PASS, no clipping, face clear in every shot; the new clip not yet judged by the user; see "Scene 3 as built" |
+| **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | third version 2026-12-24, to the user's notes on the second; one scene, 54 s, critic PASS, no clipping, face clear; see "Scene 3 as built" |
 | Script, scenes 4 to 6 (phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
@@ -169,26 +169,30 @@ The sounds' levels by ear (in game they were read from the log only). The takes 
 3. The critic must say PASS with no warnings: it also checks that nothing is silent for 1.5 s (through the join too), that every beat makes a sound, that the glasses break on the word, and that he does not jump at the join (`TruckCritic.check`).
 4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
 
-## Scene 3 as built (2026-12-24, second version)
-`P2_SHOWTIME` (70 t) → `P2_APOLOGY` (807) → `P2_RESUME` (39) → `P2_HYPE` (160): 1075 t, 54 s, one clip (simulator scene `apology`). The guitar's intro goes round **7** times to hold it; the count-in and the first sung word are where they were in the song.
-**The first version was turned down** ("Scene 3 is bad"): he walked sideways, arms and rose in front of his face, arms through his body, too little in the face, the rose thrown from the hand and snapped into the girl's. All of him, the shots and the girl were made again.
+## Scene 3 as built (2026-12-24, third version)
+`P2_SHOWTIME` (70 t) → `P2_APOLOGY` (807) → `P2_RESUME` (39) → `P2_HYPE` (160): 1075 t, 54 s, one clip (simulator scene `apology`). The guitar's intro goes round 7 times to hold it; the count-in and the first sung word are where they were in the song.
+**Two versions were turned down.** First: sideways walk, blocked views, clipping. Second (commit b994431): "You seriously messed up Papon's arms", a fussy walk, "stressed out and nervous, when hes supposed to be fully in control", sweat, too fast, "he does too much with the rose, just have him get it, put it in his mouth and then throw it".
+**What that means for every scene of his:** he is never nervous, never sweats, never hurries; low lids, one brow, half a smile (mood `aura`); few gestures, held long; keep what the original did unless told otherwise.
 
-**What happens** (ticks of `P2_APOLOGY`; beats `apology.*`, `aura.*` in `gen_boss_voice.beats`): 0 eight planted steps to you · 46 "My apologies, amigo": the bow, hand on heart · 76 "Such POOR hospitality": back of the hand to his brow, both arms to heaven · 117 "making my guest wait": begging, sweating, and gone the moment it is said ·
-162 round to the stands · 176 a rose out of nowhere, a long breath of it · 209, 218, 228 tok tok tok · 237 to 266 left, right, left, right · 276 the wave runs after his hand · 334 all of them · 372 one fist: silence · 392 one girl has not sat down · 430 one eye opens · 449 the rose goes round under his chin, **458 into his teeth** ·
-468 he dances for her: a hand slapped on each hip (478, 487), three heels (497, 502, 506), a spin, the pose (530), his brows twice (540, 545) · 554 out of his teeth, 564 a kiss on it, 578 thrown · 585 with the rose all the way up · 604 she sees it is for HER, reaches, jumps, **617 catches it in both hands**, reels, hugs it, smells it, squeals ·
-655 the finger and the wink (661 the finale's star) · 684 she goes, 697 her row like dominoes, 735 the rose lands on the last one, 751 so does he · 765 what can he do? · "Now, where were we?" · an ear to each side of the house, the roof, a finger at the camera, OLE.
+**What happens** (ticks of `P2_APOLOGY`; beats `apology.*`, `aura.*` in `gen_boss_voice.beats`): 0 he strolls over at his old pace · 46 "My apologies, amigo": hand on heart, a small bow · 76 "Such POOR hospitality": both arms up, an open hand for the rest · 162 round to the stands, arms wide open to them · 218 one hand up and they sit up · 237, 257 one side, the other ·
+276 the wave runs after his hand · 334 all of them · 372 one fist: silence, eyes shut · 392 one girl has not sat down · 430 one eye opens · **458 a rose out of nowhere, 478 into his teeth, 487 hands on his hips and she may look, 535 out, 554 up to her** · 559 with the rose all the way up · 583 she sees it is for HER, **593 catches it in both hands**, hugs it, smells it ·
+631 the finger and the wink (637 the finale's star) · 660 she goes, 673 her row like dominoes, 711 the rose lands on the last one, 727 so does he · 741 his hands back on his hips · "Now, where were we?" · an ear to each side of the house, the roof, a finger at the camera, OLE (the last two states are the original clips).
 
 | Piece | Where |
 |---|---|
 | Who is where, turned which way, who falls when | `boss/AuraScene` (pure: server, client, simulator, critic): `stand`, `yaw`, `hypeYaw` |
-| Every sound | `boss/AuraCues`, played by `PaponBossEntity.cue` to everyone within 96 blocks; the claps, heels, bite and kiss are made by `tools/gen_aura_sounds.py` |
+| Every sound | `boss/AuraCues`, played by `PaponBossEntity.cue` to everyone within 96 blocks; the bite and the catch are made by `tools/gen_aura_sounds.py` |
 | The stands doing as they are told, the girl, her row, where the rose is once thrown | `client/AuraCrowd` (`rose`, `flight`; fans' hands are put where they should be by `hands`) over `ColiseumCrowdRenderer.Pose`; her outfit is bone `lady`, her rose bone `rose` of `arena_fan` |
-| Him | `gen_boss_anims.b_p2_apology`, `b_p2_resume`, `b_p2_hype`: **arms by where the hand is**, `fight_body.hands` (rig px), props by `fight_body.holds`; the rose in his hand is bone `rose`, in his teeth `rose_bite` (`tools/cantina.py`) |
-| His face | `BossFace.SORRY`, `FARM`, `MIENS`: a mood, a look and lids for every beat |
-| Cameras | `Cinematic.auraShot` (panels 41 to 61), `hypeShot` (65 to 69), 40 the guitar; no player in any (`Cinematic.inTruckShot`) |
+| Him | `gen_boss_anims.b_p2_apology`, `b_p2_resume`, `b_p2_hype`; the rose in his hand is bone `rose` (pointed by `fight_body.holds`), in his teeth `rose_bite` (`tools/cantina.py`) |
+| His face | `BossFace.SORRY`, `FARM`: a mood, a look and lids for every beat |
+| Cameras | `Cinematic.auraShot` (panels 41 to 58), `hypeShot` (65 to 69), 40 the guitar; no player in any (`Cinematic.inTruckShot`) |
 | Simulator and critic | `Story` (P2_*), `FightDraw.fans`, `fight/AuraCritic` (the rose may never jump more than .42 blocks in a tick round the catch) |
 
 **The sideways walk** was the game's, not the clip's: his place is sent every tick, and a packet with only a place in it starts vanilla's three-tick turn again, so his body never got round. `PaponBossEntity.lerpTo` keeps the turn he was in, `tickHeadTurn` keeps his body with his head in cutscenes. The simulator does not show such things: film it in the client.
+
+### His arms
+Swing them from the shoulder (`a.rot('arm_r', ...)` + `stretch` up to 1.9), as the entrance does. Never solve them by where the hand should be: that slides them off his shoulders (the second version). **Up is Z, out from the shoulder** (`[-14, 0, 138]`), not X: X swings an arm forward and over, and Z then leans it in through his head. In front of him (heart, mouth, a finger) the shoulder comes forward 6 px (`a.pos`).
+His mouth is at belly height: folded arms cover it; put his hands on his hips.
 
 ### Two checks every scene now passes (20 s for everything)
 - `PYTHONPATH=tools python3.11 tools/fight_body.py <clip ...>`: his arms and props through his body, through each other, or under the floor.
@@ -241,4 +245,5 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: the user on the tequila: one whole clip, connected; the last line flat and cut off; the bottle "spins crazy everywhere"; document in great detail. Commit 143e00d: joined, line rewritten and retaken, one arc.
 - 2026-12-24: the user on the joined clip: **"perfect"**. Scenes 1 and 2 closed.
 - 2026-12-24: "We finished scene 1 and 2, verify them in game first": filmed in the client three times, every difference from the drawings fixed ("In the running game"). The user on it: "Some FOV wasnt good and got cut off", no Minecraft music in the cutscenes, "a lot of Z fighting" on blush, apron, mustache.
+- 2026-12-24: scene 3's second version turned down (arms, nervous, sweat, too fast, too much with the rose); "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too", every scene through the same critic and simulator, the skills for textures and models. Third version.
 - 2026-12-24: scene 3 built. The user on the props: use codixel and 3dixel "to remake a lot of the props"; the rose "is good", the others must keep "the blocky minecraft theme" (an eight-sided bottle and glass were turned down); then "just continue with the cutscenes first".

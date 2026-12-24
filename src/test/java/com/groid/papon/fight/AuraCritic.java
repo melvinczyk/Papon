@@ -41,25 +41,22 @@ final class AuraCritic implements SimScene {
         PANELS.put(40, new Panel("guitar", Take.Size.CLOSE, List.of("singer"), Set.of("break:comp.frame", "dominant")));       // (as it was: the band's own shot)
         PANELS.put(41, new Panel("over", Take.Size.FULL, List.of("him"), Set.of("establishing")));
         PANELS.put(42, new Panel("bow", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(43, new Panel("heaven", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(44, new Panel("please", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(45, new Panel("rose", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(46, new Panel("taps", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(47, new Panel("sides", Take.Size.FULL, List.of("him"), Set.of("dominant")));
-        PANELS.put(48, new Panel("wave", Take.Size.MEDIUM, List.of("him"), Set.of("break:cam.speed", "break:cam.jerk")));      // round with his hand
-        PANELS.put(49, new Panel("all", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(50, new Panel("girl", Take.Size.MEDIUM, List.of("her"), Set.of()));
-        PANELS.put(51, new Panel("peek", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(52, new Panel("teeth", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(53, new Panel("dance", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(54, new Panel("brows", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(55, new Panel("kiss", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(56, new Panel("fly", Take.Size.WIDE, List.of("her"), Set.of("dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "break:edit.length")));      // with the rose
-        PANELS.put(57, new Panel("catch", Take.Size.MEDIUM, List.of("her"), Set.of()));
-        PANELS.put(58, new Panel("wink", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(59, new Panel("row", Take.Size.FULL, List.of("row"), Set.of("dominant")));
-        PANELS.put(60, new Panel("shrug", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(61, new Panel("where", Take.Size.CLOSE, List.of("him"), Set.of()));
+        PANELS.put(43, new Panel("poor", Take.Size.FULL, List.of("him"), Set.of()));
+        PANELS.put(44, new Panel("open", Take.Size.FULL, List.of("him"), Set.of("dominant")));
+        PANELS.put(45, new Panel("sides", Take.Size.FULL, List.of("him"), Set.of("dominant")));
+        PANELS.put(46, new Panel("wave", Take.Size.MEDIUM, List.of("him"), Set.of("break:cam.speed", "break:cam.jerk")));      // round with his hand
+        PANELS.put(47, new Panel("all", Take.Size.MEDIUM, List.of("him"), Set.of()));
+        PANELS.put(48, new Panel("girl", Take.Size.MEDIUM, List.of("her"), Set.of()));
+        PANELS.put(49, new Panel("peek", Take.Size.CLOSE, List.of("him"), Set.of()));
+        PANELS.put(50, new Panel("rose", Take.Size.MEDIUM, List.of("him"), Set.of()));
+        PANELS.put(51, new Panel("aura", Take.Size.FULL, List.of("him"), Set.of()));
+        PANELS.put(52, new Panel("toss", Take.Size.MEDIUM, List.of("him"), Set.of()));
+        PANELS.put(53, new Panel("fly", Take.Size.WIDE, List.of("her"), Set.of("dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "break:edit.length")));      // with the rose
+        PANELS.put(54, new Panel("catch", Take.Size.MEDIUM, List.of("her"), Set.of()));
+        PANELS.put(55, new Panel("wink", Take.Size.CLOSE, List.of("him"), Set.of()));
+        PANELS.put(56, new Panel("row", Take.Size.FULL, List.of("row"), Set.of("dominant")));
+        PANELS.put(57, new Panel("folded", Take.Size.FULL, List.of("him"), Set.of()));
+        PANELS.put(58, new Panel("where", Take.Size.CLOSE, List.of("him"), Set.of()));
         PANELS.put(65, new Panel("ear", Take.Size.MEDIUM, List.of("him"), Set.of()));
         PANELS.put(66, new Panel("ear.two", Take.Size.CLOSE, List.of("him"), Set.of()));
         PANELS.put(67, new Panel("roof", Take.Size.FULL, List.of("him"), Set.of()));
@@ -180,7 +177,7 @@ final class AuraCritic implements SimScene {
         List<JsonObject> out = new ArrayList<>();
         int start = story.start(BossState.P2_APOLOGY), hype = story.start(BossState.P2_HYPE), passes = beat("song.passes", 2), end = story.ticks.size();
         for (int i = 0; i < passes; i++) flat(out, (int) Math.round(i * (double) end / passes), "papon:music.song.intro", 0.62F, 1);
-        for (int t = 0; t < end; t += 60) flat(out, t, "papon:crowd.ambience", t > start + AuraScene.at("tap1") && t < start + AuraScene.at("all") - 40 || t > start + AuraScene.at("hush") - 40 && t < start + AuraScene.at("shrug") - 20 ? 0.04F : 0.12F, 1);
+        for (int t = 0; t < end; t += 60) flat(out, t, "papon:crowd.ambience", t > start + AuraScene.at("ready") && t < start + AuraScene.at("all") - 40 || t > start + AuraScene.at("hush") - 40 && t < start + AuraScene.at("shrug") - 20 ? 0.04F : 0.12F, 1);
         for (TruckCues.Cue q : AuraCues.CUES) out.add(FightDraw.cue(start + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
         flat(out, 0, "papon:crowd.roar", 0.4F, 1);
         for (int t : new int[]{32, 60, 74, 104, 150}) flat(out, hype + t, "papon:crowd.roar", t == 150 ? 0.9F : 0.45F, 1);
@@ -205,7 +202,7 @@ final class AuraCritic implements SimScene {
         }
         Set<Integer> cues = new java.util.TreeSet<>();
         for (TruckCues.Cue q : AuraCues.CUES) cues.add(q.at());
-        for (String b : new String[]{"rose", "tap1", "tap2", "tap3", "hit1", "hit2", "hit3", "hit4", "wave", "all", "hush", "girl", "sigh", "peek", "bite", "chomp", "clap1", "clap2", "heel1", "heel2", "heel3", "spin", "pose", "brow1", "pull", "kiss", "toss", "fly", "catch", "wink", "ting", "faint", "fall", "last", "topple", "shrug", "turn"})
+        for (String b : new String[]{"ready", "hit1", "hit2", "wave", "all", "hush", "girl", "sigh", "peek", "rose", "chomp", "hold", "take", "toss", "fly", "catch", "wink", "ting", "faint", "fall", "last", "topple", "shrug", "turn"})
             if (cues.stream().noneMatch(q -> Math.abs(q - AuraScene.at(b)) <= 9)) c.fail("aura.silence", null, start + AuraScene.at(b), b + " makes no sound");
         // the guitar never stops under it, but nothing may happen in it for longer than two seconds
         List<Integer> heard = new ArrayList<>(cues);

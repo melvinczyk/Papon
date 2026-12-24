@@ -8,9 +8,9 @@ import java.util.List;
 /**
  * Scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md (BossState.P2_APOLOGY, P2_RESUME, P2_HYPE) as a function of its tick, for the game's two sides, the drawn clip and
  * the critic: where he stands, which way he is turned, who has to be up. Places are the bowl's own (blocks from the middle of the sand, the band at -z). He comes
- * over and is sorry; then a rose out of nowhere, tapped like a baton; he conducts the stands with it and shuts them up with a fist. One girl in the front row has
- * not sat down. The rose goes in his teeth and he dances for her; a kiss on it, and it is hers; the wink; she faints, and her row goes down after her. (Where the
- * rose is once it has left him, and what the stands do: client/AuraCrowd.)
+ * strolls over and is sorry, a little; then his arms open to the stands: he conducts them with one hand and shuts them up with a fist. One girl in the front row has
+ * not sat down. A rose out of nowhere, into his teeth, and up to her; the wink; she faints, and her row goes down after her. (Where the rose is once it has left him,
+ * and what the stands do: client/AuraCrowd.)
  */
 public final class AuraScene {
     private AuraScene() {}
@@ -20,9 +20,9 @@ public final class AuraScene {
     /** The front row between two aisles, across from the band: nobody misses this seat (Coliseum.seats). */
     public static final double ROW = 5.9;
 
-    /** He sets out from here: {@link #STEPS} steps of {@link #STEP} ticks, each as long as his legs are, so his feet stay where he puts them. */
-    public static final double FROM = -3.2;
-    public static final int STEP = 5, STEPS = 8;
+    /** He sets out from here, and strolls: this many ticks, slowing into his mark. */
+    public static final double FROM = -6.2;
+    public static final int OVER = 44;
 
     /** A beat of the scene on P2_APOLOGY's clock; far off when there is no voice data (then there is only the old apology). */
     public static int at(String beat) { return VoiceLines.beat("aura." + beat, 100000); }
@@ -35,26 +35,29 @@ public final class AuraScene {
     private static float toward(Vec3 p) { return (float) (Mth.atan2(p.z - HIM.z, p.x - HIM.x) * Mth.RAD_TO_DEG) - 90F; }
 
     /** Where he is on P2_APOLOGY's clock: straight at us from in front of the band, and on his mark. */
-    public static Vec3 stand(float t) { return new Vec3(0, 0, FROM * (1 - Mth.clamp(t / (STEP * STEPS), 0, 1))); }
+    public static Vec3 stand(float t) {
+        float k = Mth.clamp(t / OVER, 0, 1);
+        return new Vec3(0, 0, FROM * (1 - (k < 0.7F ? k / 0.85F : 1 - (1 - k) * (1 - k) / 0.51F)));
+    }
 
     /** Which way he faces (degrees, a yaw; 0 is the stands across from the band). */
     public static float yaw(float t) {
         float you = toward(YOU);
         int aura = VoiceLines.beat("apology.aura", 162);
-        if (t < aura) return you * ramp(t, STEP * STEPS - 6, STEP * STEPS + 4);
-        if (t < at("wave")) return Mth.lerp(ramp(t, aura, at("rose")), you, 0);
+        if (t < aura) return you * ramp(t, OVER - 6, OVER + 4);
+        if (t < at("wave")) return Mth.lerp(ramp(t, aura, aura + 16), you, 0);
         if (t < at("all")) return -180 + 180 * (t - at("wave")) / (at("all") - at("wave"));
-        if (t < at("bite")) return 0;
-        if (t < at("shrug")) return HER * ramp(t, at("bite"), at("bite") + 10);
-        return Mth.lerp(ramp(t, at("shrug"), at("shrug") + 9), HER, you);
+        if (t < at("peek")) return 0;
+        if (t < at("shrug")) return HER * ramp(t, at("peek") + 12, at("peek") + 26);
+        return Mth.lerp(ramp(t, at("shrug"), at("shrug") + 14), HER, you);
     }
 
     /** ...and through P2_HYPE: one side of the house, round the front of him to the other, and back to you. */
     public static float hypeYaw(float t) {
         float you = toward(YOU);
-        if (t < 37) return Mth.lerp(ramp(t, 0, 12), you, -78);
-        if (t < 108) return Mth.lerp(ramp(t, 37, 50), -78, 78);
-        return Mth.lerp(ramp(t, 108, 122), 78, you);
+        if (t < 40) return Mth.lerp(ramp(t, 0, 14), you, -70);
+        if (t < 106) return Mth.lerp(ramp(t, 40, 60), -70, 70);
+        return Mth.lerp(ramp(t, 106, 124), 70, you);
     }
 
     /** The way to her seat from his mark. */

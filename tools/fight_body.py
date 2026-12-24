@@ -1,8 +1,6 @@
-"""His arms, placed by where the hand has to be, and what goes through what (2026-12-24; the user on scene 3: "clipping body parts, blocked views").
+"""What he holds, pointed where it should point, and what goes through what (2026-12-24; the user on scene 3: "clipping body parts, blocked views").
 
-  hands(clip, side, keys, length)   keys an arm by the places its fist goes through, [(t, (x, y, z), ease)] (px on his body: x to his left, y up from his feet,
-                               -z out of his face): solved every frame, with follow-through, the shoulder sliding forward only as far as keeps the arm out of him
-  holds(clip, prop, turns, keys, length)   what is in the fist points where the keys say (a direction on his body)
+  holds(clip, prop, turns(clip, side, length), keys, length)   what is in the fist points where the keys say (a direction on his body)
   python3.11 tools/fight_body.py p2_apology [chug ...]   every place in a clip where an arm, or the rose, is inside him (px, ticks)
 
 Arms are 4x8x6 boxes hung on his sides and his body is a 16x20x16 one: a short arm turned in across his chest has to come round the corner of it. Up to
@@ -42,19 +40,9 @@ def _grid(lo, hi, step=1.0):
     return np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
 
 
-ARM = {'r': _grid([-4.0, -7, -3], [0.0, 1, 3]), 'l': _grid([0.0, -7, -3], [4.0, 1, 3])}      # about the shoulder
-
-
 def inside(p, box=BODY):
     """How deep each point is in the box (px; 0 outside)."""
     return np.clip(np.minimum(p - box[0], box[1] - p).min(-1), 0, None)
-
-
-def deep(side, rot, pos, k):
-    """The deepest an arm goes into him, its shoulder (where it joins him) left out."""
-    p = ARM[side] * [1, k, 1]
-    q = p @ turn(rot).T + PIVOT[side] + pos
-    return float((inside(q) * (p[:, 1] < -2.5)).max())
 
 
 def swing(u):
@@ -65,48 +53,6 @@ def swing(u):
         return np.diag([1.0, -1, -1])
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + K + K @ K / (1 + c)
-
-
-def _point(side, hand, pos):
-    """(turn, stretch) for a fist at {@code hand} off a shoulder moved by {@code pos}: the fist is 2 px off the arm's own line, so a few rounds of it."""
-    d, M, k = hand - PIVOT[side] - pos, np.eye(3), 1.0
-    for _ in range(8):
-        v = d - M @ np.array([FIST[side][0], 0, 0])
-        n = max(1.0, float(np.linalg.norm(v)))
-        M, k = swing(v / n), n / REACH
-    return M, k
-
-
-def _deep(side, M, pos, k):
-    p = ARM[side] * [1, k, 1]
-    return float((inside(p @ M.T + PIVOT[side] + pos) * (p[:, 1] < -2.5)).max())
-
-
-def _out(hand, by=2.3):
-    """A fist is never in him: out to the nearest side of his body."""
-    box = BODY + [[-by] * 3, [by] * 3]
-    d = np.stack([hand - box[0], box[1] - hand])
-    if (d <= 0).any():
-        return hand
-    d[0, 1], d[1, 2] = 99, d[1, 2] + 3                                       # (not down through his feet; round the front rather than the back)
-    i, j = np.unravel_index(int(d.argmin()), d.shape)
-    h = hand.copy()
-    h[j] = box[i, j]
-    return h
-
-
-def _slide(side, hand):
-    """How far forward the shoulder has to come (px) for the arm to miss him: no further."""
-    best = None
-    for z in np.arange(0, 11.1, .5):
-        pos = np.array([0, 0, -z])
-        M, k = _point(side, hand, pos)
-        d = _deep(side, M, pos, k)
-        if d < .7:
-            return z
-        if best is None or d < best[0] - .2:
-            best = (d, z)
-    return best[1]
 
 
 def near(e, last):
@@ -169,36 +115,11 @@ def _keyed(add, bone, T, V, tol, digits=2):
     add(bone, [(round(float(T[i]), 2), [round(float(v), digits) for v in V[i]]) for i in thin(T, V, tol)], 'lin')
 
 
-def hands(a, side, keys_, length, lively=1.0):
-    """Keys an arm of clip {@code a} by where its fist goes. Returns the arm's turn at every {@link STEP}, for {@link #holds}."""
-    T, H = path(keys_, length, lively)
-    H = np.array([_out(h) for h in H])
-    memo = {}
-    for h in H:
-        q = tuple(np.round(h, 1))
-        if q not in memo:
-            memo[q] = _slide(side, h)
-    z = np.array([memo[tuple(np.round(h, 1))] for h in H])
-    # the shoulder is there before the arm needs it to be, and does not hop
-    w = 3
-    wide = np.array([z[max(0, i - w):i + w + 1].max() for i in range(len(z))])
-    g = np.exp(-.5 * (np.arange(-w, w + 1) / 1.6) ** 2)
-    z = np.convolve(np.pad(wide, w, mode='edge'), g / g.sum(), 'valid')
-    R, P, K, M_, last = [], [], [], [], [0.0, 0.0, 0.0]
-    for h, s in zip(H, z):
-        pos = np.array([0, 0, -s])
-        M, k = _point(side, h, pos)
-        last = near(keys(M), last)
-        R.append(last)
-        P.append(pos)
-        K.append(k)
-        M_.append(M)
-    arm, K = 'arm_' + side, np.array(K)[:, None]
-    _keyed(a.rot, arm, T, np.array(R), .5, 1)
-    _keyed(a.pos, arm, T, np.array(P), .08)
-    _keyed(a.scale, arm + '_mesh', T, np.hstack([K * 0 + 1, K, K * 0 + 1]), .012, 3)
-    _keyed(a.pos, 'hand_' + side, T, np.hstack([K * 0, -(K - 1) * REACH, K * 0]), .08)
-    return M_
+def turns(a, side, length):
+    """The arm's turn at every {@link STEP} of a clip that has keyed it, for {@link #holds}."""
+    from acting import Channel
+    ch = Channel(a.compile()['bones']['arm_' + side]['rotation'])
+    return [turn(ch.at(t)) for t in np.arange(int(round(length / STEP)) + 1) * STEP]
 
 
 def holds(a, prop, turns, keys_, length, roll=0):

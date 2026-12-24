@@ -4389,17 +4389,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == line) sayPlain("apology", 100);
         for (TruckCues.Cue c : AuraCues.CUES) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         // the bed of the stands' noise goes with them (client/CrowdSounds); their shouts are the scene's own
-        if (t == AuraScene.at("tap1") || t == AuraScene.at("hush")) crowdMood(level, CrowdMood.HUSH);
+        if (t == AuraScene.at("ready") || t == AuraScene.at("hush")) crowdMood(level, CrowdMood.HUSH);
         if (t == AuraScene.at("wave")) crowdMood(level, CrowdMood.WAVE);
         if (t == AuraScene.at("all")) {
             crowdMood(level, CrowdMood.FIESTA);
             PaponNetwork.shake(level, position(), 48, 0.2F, 30);
         }
-        for (String b : new String[]{"heel1", "heel2", "heel3", "pose"}) if (t == AuraScene.at(b)) {
-            // his heels: the sand jumps, and nothing else in the place moves
-            Fx.dust(level, position(), 0.7, b.equals("pose") ? 26 : 12);
-            PaponNetwork.shake(level, position(), 48, b.equals("pose") ? 0.3F : 0.14F, b.equals("pose") ? 8 : 4);
-        }
+        if (t == AuraScene.at("hush")) PaponNetwork.shake(level, position(), 48, 0.25F, 6);
         if (t == AuraScene.at("shrug")) crowdMood(level, CrowdMood.CLAP);
         if (t == AuraScene.at("catch") + 14) {
             Vec3 her = bowl(new Vec3(-4.9, 8.6, 23.2));
