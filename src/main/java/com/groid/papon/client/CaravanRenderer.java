@@ -417,9 +417,28 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
 
     @Override
     public void render(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        com.groid.papon.boss.PaponBossEntity his = van.actorTint != null ? null : scene(van);
+        com.groid.papon.boss.GodScene.Car c = his == null ? null : com.groid.papon.boss.GodScene.car(his.getBossState(), his.ticksInState() + partialTick);
         // (2026-10-05, the user: "the skyline transformation is far too dark") in his upgrade it is the star of the stage: lit as
         // if under the stage lights, whatever the night
-        if (keyLit(van)) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        if (c != null && his.getBossState() != com.groid.papon.boss.BossState.P3_GO) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        if (c == null) { drawn(van, yaw, partialTick, pose, buffers, light); return; }
+        // his: over his head, in his fist, unfolding in the air, where the scene has it on this frame (boss/GodScene.car), not where the last tick left it
+        net.minecraft.world.phys.Vec3 at = Cinematic.arenaMiddle(his).add(c.foot()).subtract(van.getPosition(partialTick));
+        van.yBodyRot = van.yBodyRotO = c.yaw();
+        pose.pushPose();
+        pose.translate(at.x, at.y + com.groid.papon.boss.GodScene.MID, at.z);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-c.yaw()));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(c.pitch()));
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(c.roll()));
+        pose.scale(c.wide(), c.high(), c.deep());
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(c.yaw()));
+        pose.translate(0, -com.groid.papon.boss.GodScene.MID, 0);
+        drawn(van, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private void drawn(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(van, yaw, partialTick, pose, buffers, light);
         if (van.isSkyline() && van.squash() > 0.95F) {
             underglow(van, partialTick, pose, buffers);
@@ -427,13 +446,11 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         }
     }
 
-    /** Whether the boss is upgrading this van right now (P3_CRUSH, P3_SHOWCAR). */
-    private static boolean keyLit(CaravanEntity van) {
-        for (com.groid.papon.boss.PaponBossEntity b : van.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, van.getBoundingBox().inflate(24), e -> true)) {
-            com.groid.papon.boss.BossState s = b.getBossState();
-            if (s == com.groid.papon.boss.BossState.P3_CRUSH || s == com.groid.papon.boss.BossState.P3_SHOWCAR) return true;
-        }
-        return false;
+    /** The boss whose scene this van is in just now (boss/GodScene), if it is. */
+    @org.jetbrains.annotations.Nullable
+    private static com.groid.papon.boss.PaponBossEntity scene(CaravanEntity van) {
+        for (com.groid.papon.boss.PaponBossEntity b : van.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, van.getBoundingBox().inflate(48), e -> com.groid.papon.boss.GodScene.on(e.getBossState()))) return b;
+        return null;
     }
 
     /**

@@ -1660,74 +1660,47 @@ def beats(lengths):
     ps = json.load(open(os.path.join(ASSETS, 'song/para_siempre.json')))
     seren = next(s['length'] for s in ps['segments'] if s['id'] == 'serenade')
     pickup = next(s['length'] for s in ps['segments'] if s['id'] == 'pickup')
+    # (2026-12-24, scene 4 of docs/FIGHT_CUTSCENES_HANDOFF.md: boss/GodScene) P3_RETURN: one hand and the stadium is silent (quiet.hand, quiet.still); eight
+    # steps back to the middle, and each puts out an eighth of the lights (quiet.walk)
+    b['quiet.hand'], b['quiet.still'], b['quiet.walk'], b['quiet.end'] = 14, 24, 54, 158
+    # P3_BLACKOUT: nothing; the spotlight (gold.spot); dust and a tumbleweed through it (gold.weed); in through the dust to him, his head down (gold.push);
+    # and he tunes: the first note and his hand is gold, the second and it runs up the arm and over him, the third and it is his face, and his eyes open
+    b['gold.spot'], b['gold.weed'], b['gold.push'], b['gold.note1'], b['gold.note2'], b['gold.note3'], b['gold.eyes'], b['gold.end'] = 26, 34, 66, 122, 148, 178, 188, 226
     b['serenade.start'] = 4
-    b['serenade.end'] = b['serenade.start'] + int(math.ceil(seren * 20)) + 12
-    # the ascension (before the song, in the spotlight): bent double, a groan, a worse one, the wings tear out of his
-    # back (ascend.burst: the flash, his new form), the roar
-    # one groan (the second made it 15 s of groaning): the wings tear out on its last cry
-    b['ascend.groan1'] = 10
-    b['ascend.groan2'] = -1
-    b['ascend.burst'] = b['ascend.groan1'] + L('groan1') - 8
-    b['ascend.roar'] = b['ascend.burst'] + 6
-    # (main) risen, the god speaks, low: "No more games, amigo. Behold... the POTATO GOD."; (2026-10-04) cutaways while he
-    # groans (the band clutching each other) and after it (the stands on their feet, screaming; the band backing away)
-    b['ascend.cut'] = b['ascend.groan1'] + max(10, L('groan1') // 2 - 10)
-    b['ascend.god'] = b['ascend.roar'] + L('ascend') + 2
-    b['ascend.crowd'] = b['ascend.god'] + L('p3_god') + 6
-    b['ascend.band'] = b['ascend.crowd'] + 34
-    b['ascend.end'] = b['ascend.band'] + max(36, BL('p3_wings') + 6)
-    # the power goes through him and nearly puts him down: he staggers, catches himself, looks at his hands, "Whoa, WHOA...
-    # so much POWER.", and the grin; then the serenade
-    b['power.line'] = 22
-    b['power.grin'] = b['power.line'] + L('p3_power') + 4
-    b['power.end'] = b['power.grin'] + 26
-    # the guitar down from his chin, the chord dying: "THIS... is more my style. Learn, muchachos."
-    b['verdict.line'] = 10
-    b['verdict.end'] = b['verdict.line'] + L('mystyle') + 10
-    # over his shoulder without looking (toss.throw), the singer juggles it and has it (toss.catch); then nothing:
-    # the band look at each other, scared, nobody moves (toss.glance on)
-    b['toss.throw'] = 20
-    b['toss.catch'] = 42
-    b['toss.glance'] = 58
-    # (2026-10-04) the band, scared, whispering to each other in a tighter shot: "What do we do?!", "Play, PLAY!"
-    b['toss.talk1'] = b['toss.glance'] + 8
-    b['toss.talk2'] = b['toss.talk1'] + max(22, BL('p3_what') + 4)
-    b['toss.talk3'] = b['toss.talk2'] + max(0, BL('p3_play') + 2)          # the vihuela's "Este señor está LOCO..."
-    b['toss.end'] = max(b['toss.glance'] + 62, b['toss.talk3'] + BL('p3_loco') + 10)
-    # he turns to you, slowly, the power going through him: "Hmmm... I haven't felt this way... in a LOOOOONG
-    # time." and an evil smile, held
-    b['felt.line'] = 14
-    b['felt.smile'] = b['felt.line'] + L('felt') + 2
-    b['felt.end'] = b['felt.smile'] + 26
-    # his car: hoisted over his head, crushed in his hands into a ball, reformed in a flash into a black Skyline
-    # that grows in his hands and is slammed down on its wheels; it revs
-    # (2026-10-04) first, a hand on its roof: "It's about time I gave this thing an UPGRADE."; then (main) "Out with the
-    # OLD..." as it goes up over his head; then the crunch
-    b['crush.upgrade'] = 6
-    b['crush.out'] = b['crush.upgrade'] + L('upgrade') + 8
-    b['crush.lifted'] = b['crush.out'] + 10
-    b['crush.squeeze'] = max(b['crush.lifted'] + 4, b['crush.out'] + L('p3_out') + 2)
-    b['crush.ball'] = b['crush.squeeze'] + 24
-    b['crush.reform'] = b['crush.ball'] + 10
-    b['crush.down'] = b['crush.reform'] + 14
-    b['crush.rev'] = -1
-    b['crush.end'] = b['crush.down'] + 14
-    # the Skyline, shown off (a montage on its rev): the fob (keys), the engine and lamps (lamps), the underglow
-    # stuttering on (glow), the rev (rev: the sound is 4.6 s, blips, flat out, the blow-off at bov), then him by it:
-    # "...and in with the NEW." (line), the stands (roar)
-    b['showcar.keys'] = 10
-    b['showcar.lamps'] = 16
-    b['showcar.glow'] = 34
-    b['showcar.rev'] = 56
-    b['showcar.bov'] = b['showcar.rev'] + 54
-    b['showcar.line'] = b['showcar.rev'] + 72
-    b['showcar.roar'] = b['showcar.line'] + L('p3_new') + 2
-    b['showcar.end'] = b['showcar.roar'] + 26
-    # he whirls round on the band: "What are you WAITING for?! GO!!!"
-    b['go.line'] = 8
-    b['go.end'] = b['go.line'] + L('go') + 4
-    # the singer's pickup, a cappella, then the band crashes in and the fire comes back; and at the very end, very
-    # quietly: "Now... let's DANCE."
+    b['serenade.last'] = b['serenade.start'] + 369                        # the last chord: his hand to the sky, and the wings
+    b['serenade.end'] = b['serenade.last'] + 40
+    # P3_ASCEND: the wings are open. The stands; the band (ascend.band); "No more games, amigo. Behold... the POTATO GOD."
+    b['ascend.crowd'], b['ascend.band'], b['ascend.god'] = 0, 34, 76
+    b['ascend.end'] = b['ascend.god'] + L('p3_god') + 14
+    b['verdict.line'] = 8
+    b['verdict.end'] = b['verdict.line'] + L('mystyle') + 6
+    # over his shoulder without looking (toss.throw); the singer has it (toss.catch)
+    b['toss.throw'], b['toss.catch'], b['toss.end'] = 20, 42, 66
+    # P3_TO_CAR: two fingers (car.whistle); somewhere behind the gate an engine coughs; in it comes, stops crooked (car.stop), and its bumper falls off
+    b['car.whistle'], b['car.cough'], b['car.in'], b['car.stop'], b['car.bumper'], b['car.look'], b['car.end'] = 14, 34, 46, 120, 134, 146, 168
+    # P3_CRUSH: a pat on the roof, "It's about time I gave this thing an upgrade."; up in one hand (crush.lift .. lifted), "Out with the OLD..."; the fist
+    # shuts, a fold on each drum (crush.fold1 ..); a ball in his palm, and not a sound (crush.palm); over his shoulder unseen (crush.flick); the Skyline
+    # unfolds round it, slowly (crush.unfold .. open), and comes down (crush.end)
+    b['crush.upgrade'] = 4
+    b['crush.lift'] = b['crush.upgrade'] + L('upgrade') + 2
+    b['crush.lifted'] = b['crush.lift'] + 18
+    b['crush.out'] = b['crush.lifted'] + 2
+    for i in range(5):
+        b['crush.fold%d' % (i + 1)] = b['crush.out'] + L('p3_out') + 8 + 10 * i
+    b['crush.palm'] = b['crush.fold5'] + 14
+    b['crush.flick'] = b['crush.palm'] + 24
+    b['crush.unfold'] = b['crush.flick'] + 14
+    b['crush.open'] = b['crush.unfold'] + 44
+    b['crush.end'] = b['crush.open'] + 12
+    # P3_SHOWCAR: sideways round him (showcar.stop: at his hand), "...and in with the NEW.", its purple comes on (showcar.glow), one smudge wiped off
+    b['showcar.stop'] = 86
+    b['showcar.line'] = b['showcar.stop'] + 8
+    b['showcar.glow'] = b['showcar.line'] + L('p3_new') + 5
+    b['showcar.smudge'] = b['showcar.glow'] + 24
+    b['showcar.end'] = b['showcar.smudge'] + 34
+    # P3_GO: from behind the band. Only his head turns, "What are you WAITING for?!" (the take has .78 s of breath before it); the word (go.go): his arm, his wings
+    b['go.line'], b['go.turn'], b['go.go'] = 4, 14, 55
+    b['go.end'] = b['go.go'] + 30
     b['dance.drop'] = int(round(pickup * 20))
     b['dance.line'] = b['dance.drop'] + 34
     b['dance.end'] = b['dance.line'] + L('dance') + 16

@@ -162,6 +162,8 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
 | The tequila (2026-12-24) | `PaponBossEntity.tickChug`, `Cinematic.{tequilaShot,yourTurn,doubles}`, `boss/TequilaCues`, `gen_boss_anims.b_chug`, `tools/cantina.py` (two empty glasses, their pieces, the thrown bottle): `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 2 as built" |
 | The fight's critic and sound (2026-12-24) | `fight/TruckCritic` (the engine's critic on the truck and the tequila, sync and silence rules; run by `tools/fight_draw.sh truck`, his whole entrance as one scene, must PASS), `boss/TruckCues` (every sound of the scene, for the game, the clip and the critic), `tools/fight_sound.py` (clips get their sound). Rules for the next scenes: `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Every scene from now on" |
 | Scene 3, the apology and the aura farm (2026-12-24) | `boss/{AuraScene,AuraCues}`, `client/AuraCrowd`, `BossFace` mood tables, `fight/AuraCritic`; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 3 as built". No player model in scenes 3 to 6 |
+| Scene 4, his song to GO (2026-12-24) | `boss/{GodScene,GodCues}`, `client/GodFx`, `CaravanRenderer.scene`, `BossFace.GOD`, `Cinematic.godShot`, `tools/gen_god_{props,sounds}.py`, `tools/god_props`; `docs/FIGHT_CUTSCENES_HANDOFF.md`, "Scene 4 as built" |
+| The critic for any scene (2026-12-24) | `fight/{SceneCritic,Scenes}` (test sources): a scene is a table of panels, sounds and punches |
 | Checks for his clips (2026-12-24) | `tools/fight_body.py <clips>` (arms and props through him or each other; also `hands`/`holds`: arms keyed by where the hand is, in rig px), `tools/fight_seen.py <scene>` (an arm or a prop between the camera and his face), `tools/zfight.py` (faces in one plane; `geo_util.settle` fixes them), `tools/fight_strip.py` (a stretch of a clip as a page) |
 | Fight cutscenes filmed in the game (2026-12-24) | `-Pautoshot=scene:truck` or `scene:apology` (`client/dev/SceneShots`: frames, every sound's loudness), then `tools/fight_game.py`: the game above, the drawing below; `client/KeyLight` lights his face |
 | Smoke visions (2026-12-23) | `client/Visions` (Ignis, the warrior, Moctezuma, the gates, the fall: `vision_*.png` from `tools/gen_visions.py`), behind him while he tells phase four's story, facing `Visions.way`; seen by `Cinematic.pastHim` shots |
@@ -223,9 +225,9 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
   P2_ARRIVE → P2_NOTICE → P2_MARCH → P2_WAKE → P2_WAIT ⇄ P2_KICK → P2_COUNT → P2_SHOWTIME → P2_APOLOGY → P2_RESUME → P2_HYPE →
   IDLE at the first sung word. Mid-fight P2_SOLO / P2_CUTAWAY (client asks via `PaponNetwork`). Arena attacks: fryer, heckle,
   masher, La Ola, stampede, El Gran Meteoro; van is a spice (≤1 per 25 s).
-- Phase three (≤50%): P3_KNOCKBACK → P3_GLARE → P3_STALK → P3_SNATCH → P3_RETURN → P3_BLACKOUT → (ascension) → P3_POWER →
-  P3_SERENADE → P3_VERDICT → P3_TOSS → P3_DANCE → IDLE; Skyline via P3_CRUSH → P3_SHOWCAR (`stageLightsUp`: dusk, the van
-  key-lit in `CaravanRenderer`). Blackout (`DATA_NIGHT`, `NightLight`) only through the serenade; `NIGHT_P3` = 0 (day), spotlight,
+- Phase three (≤50%): P3_KNOCKBACK → P3_GLARE → P3_STALK → P3_SNATCH → P3_RETURN → P3_BLACKOUT →
+  P3_SERENADE → P3_ASCEND → P3_VERDICT → P3_TOSS → P3_TO_CAR → P3_CRUSH → P3_SHOWCAR → P3_GO → P3_DANCE → IDLE (RETURN..GO is
+  scene 4, a pure timeline: `boss/GodScene`; P3_POWER and P3_FELT unused). Blackout (`DATA_NIGHT`, `NightLight`) only through the serenade; `NIGHT_P3` = 0 (day), spotlight,
   crimson braziers. Ascended moves `P3_*` (combo, flash, comet, laser, solar + monoliths, mariachi, duel, piñata swing,
   braziers, nova/spent, nitro, sombrero, volcán, calaveras); QTEs kind 5 squeeze (K/L), kind 6 guitar duel (D F J K).
   (2026-10-06) The fight opens on Relámpago Dorado (`p3Opener`, pyro chase); cooldowns at `P3_PACE` 0.6. Ojos de Papa: leans in as

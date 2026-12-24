@@ -1679,7 +1679,6 @@ public final class AutoShot {
             case P3_GLARE -> t == 12 ? "t05_pov_blur" : t == vb("glare.noise", 34) + 16 ? "t06_pov_noise" : t == vb("glare.focus", 84) + 18 ? "t07_pov_zoom_band"
                     : t == vb("glare.scare", 114) + 14 ? "t07b_band_scared" : t == vb("glare.face", 148) + 6 ? "t08_angry_face"
                     : t == vb("glare.notstyle", 158) + 40 ? "t08b_who_am_i" : t == vb("glare.realplay", 230) + 30 ? "t09_really_play" : null;
-            case P3_POWER -> t == 8 ? "t18f_power_stagger" : t == vb("power.line", 22) + 12 ? "t18g_so_much_power" : t == vb("power.grin", 60) + 8 ? "t18h_grin" : null;
             case P3_STALK -> t == 20 ? "t10_stalk" : t == 60 ? "t10b_stalk" : null;
             case P3_SNATCH -> t == 10 ? "t11_looming" : t == com.groid.papon.boss.VoiceLines.beat("snatch.grab", 22) + 3 ? "t12_rip"
                     : t == com.groid.papon.boss.VoiceLines.beat("snatch.grab", 22) + 50 ? "t13_band_cowers" : null;
@@ -1689,19 +1688,12 @@ public final class AutoShot {
                     : t == 236 ? "t22_sings" : t == 252 ? "t22a_sings" : t == 270 ? "t22b_sings_close" : t == 290 ? "t22c_sings_close"
                     : t == 310 ? "t22d_sings_close" : t == 326 ? "t22e_sings_close" : t == 366 ? "t23d_band_awe" : t == 376 ? "t24_last_chord" : null;
             case P3_VERDICT -> t == 30 ? "t25_more_my_style" : t == 70 ? "t26_learn" : null;
-            case P3_TOSS -> t == 14 ? "t27_toss" : t == 30 ? "t28_flight" : t == 46 ? "t29_catch" : t == vb("toss.talk1", 66) + 6 ? "t29b_band_whisper"
-                    : t == vb("toss.talk2", 88) + 8 ? "t29c_band_whisper2" : null;
-            case P3_FELT -> t == 8 ? "t30_ascended" : t == 50 ? "t30b_felt" : t == 110 ? "t30c_evil_smile" : null;
+            case P3_TOSS -> t == 14 ? "t27_toss" : t == 30 ? "t28_flight" : t == 46 ? "t29_catch" : null;
             case P3_TO_CAR -> t == 20 ? "t31_to_car" : null;
-            case P3_CRUSH -> t == vb("crush.upgrade", 6) + 24 ? "t31b_upgrade" : t == vb("crush.out", 40) + 6 ? "t32_out_with_the_old"
-                    : t == vb("crush.squeeze", 18) + 12 ? "t32b_crush" : t == vb("crush.ball", 42) + 4 ? "t32c_ball" : t == vb("crush.reform", 52) + 2 ? "t32d_reform"
-                    : t == vb("crush.down", 66) + 4 ? "t32e_slam" : null;
-            case P3_SHOWCAR -> t == 6 ? "t32g_dark" : t == 20 ? "t32h_lamps" : t == 26 ? "t32i_lamps_on" : t == 38 ? "t32j_glow_on" : t == 46 ? "t32k_glow"
-                    : t == 64 ? "t32l_pop" : t == 78 ? "t32m_whip" : t == 92 ? "t32n_roof" : t == 104 ? "t32o_flank" : t == 118 ? "t32p_wing"
-                    : t == 138 ? "t32q_in_with_the_new" : t == 168 ? "t32r_hero" : null;
-            case P3_ASCEND -> t == 30 ? "t18b_groan" : t == vb("ascend.burst", 100) + 3 ? "t18c_wings_tear" : t == vb("ascend.roar", 108) + 12 ? "t18d_roar"
-                    : t == vb("ascend.cut", 30) + 8 ? "t18b2_band_clutching" : t == vb("ascend.god", 162) + 20 ? "t18f_no_more_games"
-                    : t == vb("ascend.crowd", 200) + 12 ? "t18d2_stands_up" : t == vb("ascend.band", 230) + 12 ? "t18e_band_backs_off" : null;
+            case P3_CRUSH -> t == vb("crush.upgrade", 4) + 24 ? "t31b_upgrade" : t == vb("crush.out", 89) + 6 ? "t32_out_with_the_old" : t == vb("crush.fold3", 140) + 2 ? "t32b_crush"
+                    : t == vb("crush.palm", 174) + 4 ? "t32c_ball" : t == vb("crush.unfold", 212) + 20 ? "t32d_open" : null;
+            case P3_SHOWCAR -> t == 22 ? "t32g_round" : t == vb("showcar.line", 94) + 12 ? "t32q_in_with_the_new" : t == vb("showcar.glow", 126) + 8 ? "t32j_glow_on" : t == vb("showcar.smudge", 150) + 12 ? "t32r_smudge" : null;
+            case P3_ASCEND -> t == vb("ascend.crowd", 0) + 12 ? "t18d2_stands_up" : t == vb("ascend.band", 34) + 12 ? "t18e_band" : t == vb("ascend.god", 76) + 60 ? "t18f_potato_god" : null;
             case P3_GO -> t == 14 ? "t33_go" : null;
             case P3_DANCE -> t == 20 ? "t34_pickup" : t == vb("dance.drop", 42) + 12 ? "t35_fire_back" : t == vb("dance.line", 76) + 14 ? "t36_lets_dance" : null;
             default -> null;

@@ -59,7 +59,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                     pose.scale(grow, grow, grow);
                     pose.translate(0, -0.9, 0);
                     float f = k * (grow > 1.1F ? 0.6F : 1F);
-                    boolean crimson = boss.isPhaseThree() || boss.getBossState() == BossState.P3_DANCE;
+                    boolean crimson = boss.isPhaseThree() && !com.groid.papon.boss.GodScene.on(boss.getBossState()) || boss.getBossState() == BossState.P3_DANCE;
                     float cr = 1F, cg = dead ? 1F : crimson ? 0.14F : 0.78F, cb = dead ? 1F : crimson ? 0.16F : 0.32F;
                     getRenderer().reRender(model, pose, buffers, boss, swirl, buffers.getBuffer(swirl), partialTick,
                             net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
@@ -83,6 +83,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return k * pulse;
         }
         if (s == BossState.P2_SCREAM) return Math.max(0, 1F - t / 40F) * pulse;
+        // scene 4: as far over him as the gold has got (renderCubesOfBone keeps it to the bones that have it), a flash of it on each note
+        if (s == BossState.P3_BLACKOUT) return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") > 0 ? (0.22F + 0.75F * com.groid.papon.boss.GodScene.ring(s, t)) * pulse : 0;
+        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return (d < 0 ? 0.2F : Math.max(0.3F, 1.1F - d / 24F)) * pulse; }
+        if (com.groid.papon.boss.GodScene.on(s) && s != BossState.P3_RETURN) return 0.24F * pulse;
         // phase three: crimson, flaring as the band crashes in and the fire comes back, then smouldering on him all fight
         if (s == BossState.P3_DANCE) {
             float drop = com.groid.papon.boss.VoiceLines.beat("dance.drop", 42);
@@ -160,8 +164,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** The tracked bone matrices leave out the render scale (it is applied after them): put it back, about his feet. */
     private static net.minecraft.world.phys.Vec3 scaled(PaponBossEntity boss, net.minecraft.world.phys.Vec3 p) {
-        float s = boss.isPassenger() ? DRIVING_SCALE : boss.isMuertos() ? MUERTOS_SCALE : boss.isAscended() ? ASCENDED_SCALE
-                : boss.isRisen() ? RISEN_SCALE : SCALE;
+        float s = scaleOf(boss, 0);
         net.minecraft.world.phys.Vec3 o = boss.position();
         return o.add(p.subtract(o).scale(s));
     }
@@ -223,11 +226,17 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         return RenderType.entityTranslucent(texture);
     }
 
+    /** How big he is; the gold makes him bigger as it goes over him, not all at once. */
+    private static float scaleOf(PaponBossEntity b, float partial) {
+        float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
+        if (b.getBossState() != BossState.P3_BLACKOUT || !b.isAscended()) return s;
+        return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_BLACKOUT, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
+    }
+
     @Override
     public void preRender(PoseStack pose, PaponBossEntity entity, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer,
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
-        float s = entity.isPassenger() ? DRIVING_SCALE : entity.isMuertos() ? MUERTOS_SCALE : entity.isAscended() ? ASCENDED_SCALE
-                : entity.isRisen() ? RISEN_SCALE : SCALE;
+        float s = scaleOf(entity, partialTick);
         this.scaleWidth = s;
         this.scaleHeight = s;
         if (!reRender) hideForPov(model, handInView(entity));
@@ -289,12 +298,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return Math.max(0, 1F - (t - 130) / 16F);
         }
         if (s == BossState.P3_SOLAR && t > 86 && t < 140) return 0.45F;
-        if (s == BossState.P3_ASCEND) {
-            // the ascension: light cracking out of him as he groans, bursting with the wings, fading after the roar
-            float burst = com.groid.papon.boss.VoiceLines.beat("ascend.burst", 100);
-            if (t < burst) return 0.1F + 0.7F * t / burst;
-            return Math.max(0.2F, 1F - (t - burst) / 40F);
-        }
+        // his wings: everything he has been holding comes out with them
+        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return d < 0 ? 0 : d < 3 ? d / 3F : Math.max(0.12F, 1F - (d - 3) / 34F); }
+        if (s == BossState.P3_ASCEND) return Math.max(0, 0.12F - t / 300F);
         return 0;
     }
 
@@ -352,8 +358,18 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             eyeLSeen = true;
         }
         eyesSeen = eyeRSeen || eyeLSeen;
+        if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
+            // the gold running over him, note by note: what it has not reached is what he was, dull in the light
+            float k = com.groid.papon.boss.GodScene.gold(BossState.P3_BLACKOUT, tuningAt, bone.getName());
+            if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.62F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); }
+            else { r *= k; g *= k; b *= k; }
+        }
         super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
     }
+
+    /** He is tuning himself gold (GodScene.gold): which one is being drawn, and when. */
+    @org.jetbrains.annotations.Nullable private static PaponBossEntity tuning;
+    private static float tuningAt;
 
     /**
      * Lightning crackling round both his white eyes (Ascended Papon): an aura of jagged arcs all the way round each eye
@@ -416,11 +432,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     @Override
     public void render(PaponBossEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float spot = spot(entity, partialTick);
+        tuning = entity.getBossState() == BossState.P3_BLACKOUT ? entity : null;
+        tuningAt = entity.ticksInState() + partialTick;
         boolean lamp = !entity.isAscended() && KeyLight.on(buffers);
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
+        tuning = null;
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
-        if (entity.isAscended() && !entity.isMuertos()) eyeLightning(entity, partialTick, buffers);
+        if (entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_BLACKOUT || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("gold.eyes"))) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);
@@ -550,10 +569,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     static float spot(PaponBossEntity b, float partial) {
         if (!b.inColiseum() || !b.spotlit()) return 0;
         if (b.getBossState() == BossState.P3_BLACKOUT) {
-            int t = b.ticksInState();
-            if (t < 30) return 0;
-            return t == 31 || t == 33 ? 0.25F : 1F;           // the lamp catching
+            int t = b.ticksInState() - com.groid.papon.boss.GodScene.at("gold.spot");
+            return t < 0 ? 0 : t == 1 || t == 3 ? 0.25F : 1F;           // the lamp catching
         }
+        if (b.getBossState() == BossState.P3_RETURN) return 0;
         return 1F;
     }
 

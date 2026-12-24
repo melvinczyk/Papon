@@ -52,8 +52,8 @@ package com.groid.papon.boss;
  * (SLAM is no longer chosen; LEAP replaced it. PHASE is the old half-health roar, no longer used)
  * IDLE --> TO_VAN --> DRINK_HANDLE --> ENTER_VAN --> DRIVING --> EXIT_STUMBLE --> IDLE   (the van)
  * IDLE --> PHASE --> IDLE                                   (half health)
- * IDLE --> P3_KNOCKBACK --> P3_GLARE --> P3_STALK --> P3_SNATCH --> P3_RETURN --> P3_BLACKOUT --> P3_ASCEND
- *       --> P3_SERENADE --> P3_VERDICT --> P3_TOSS --> P3_FELT --> P3_TO_CAR --> P3_CRUSH --> P3_SHOWCAR --> P3_GO --> P3_DANCE --> IDLE
+ * IDLE --> P3_KNOCKBACK --> P3_GLARE --> P3_STALK --> P3_SNATCH --> P3_RETURN --> P3_BLACKOUT --> P3_SERENADE
+ *       --> P3_ASCEND --> P3_VERDICT --> P3_TOSS --> P3_TO_CAR --> P3_CRUSH --> P3_SHOWCAR --> P3_GO --> P3_DANCE --> IDLE
  *                                                             (half health, in the coliseum: knocked out of the air, he
  *                                                              glares at the band ("This is NOT my style"), takes the
  *                                                              singer's requinto, the lights go out round the bowl, and

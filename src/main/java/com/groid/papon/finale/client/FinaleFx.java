@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Draws Act I's light and paper as {@link OfrendaFx} works them out: solid paint first, then everything that only adds light. */
-final class FinaleFx {
+public final class FinaleFx {
     private FinaleFx() {}
 
     /** A glow's shape: how bright it is at each ring out from its middle (as tools/finale_render.py's: soft, gone at the edge). */
@@ -55,21 +55,21 @@ final class FinaleFx {
 
     private static final Map<ResourceLocation, Boolean> THERE = new HashMap<>();
 
-    private static void quad(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
+    public static void quad(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
         for (int i = 0; i < 4; i++) {
             vc.vertex(mat, (float) (q[i * 3] - cam.x), (float) (q[i * 3 + 1] - cam.y), (float) (q[i * 3 + 2] - cam.z))
                     .color(unit(q[12]), unit(q[13]), unit(q[14]), unit(q[i < 2 ? 15 : 16])).endVertex();
         }
     }
 
-    private static void back(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
+    public static void back(Matrix4f mat, VertexConsumer vc, float[] q, Vec3 cam) {
         for (int i = 3; i >= 0; i--) {
             vc.vertex(mat, (float) (q[i * 3] - cam.x), (float) (q[i * 3 + 1] - cam.y), (float) (q[i * 3 + 2] - cam.z))
                     .color(unit(q[12]), unit(q[13]), unit(q[14]), unit(q[i < 2 ? 15 : 16])).endVertex();
         }
     }
 
-    private static void glow(Matrix4f mat, VertexConsumer vc, float[] g, Vec3 cam) {
+    public static void glow(Matrix4f mat, VertexConsumer vc, float[] g, Vec3 cam) {
         Vec3 at = new Vec3(g[0], g[1], g[2]).subtract(cam), to = at.normalize();
         Vec3 side = to.cross(new Vec3(0, 1, 0));
         side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();

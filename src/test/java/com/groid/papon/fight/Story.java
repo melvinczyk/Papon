@@ -3,6 +3,7 @@ package com.groid.papon.fight;
 import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
+import com.groid.papon.boss.GodScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.Song;
 import com.groid.papon.boss.VoiceLines;
@@ -31,6 +32,8 @@ final class Story {
         SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
         // the guitar, his apology, the aura farm, "where were we?", and the stands worked up to the first sung word: one scene
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
+        // the guitar in his fist, his song, his wings, his car, GO (boss/GodScene)
+        SCENES.put("god", List.of(P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO));
         SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
     }
 
@@ -75,6 +78,16 @@ final class Story {
             case P2_APOLOGY -> beat("apology.end", s.duration);
             case P2_RESUME -> beat("resume.total", s.duration);
             case P2_HYPE -> P2_HYPE_LENGTH;
+            case P3_RETURN -> beat("quiet.end", s.duration);
+            case P3_BLACKOUT -> beat("gold.end", s.duration);
+            case P3_SERENADE -> beat("serenade.end", s.duration);
+            case P3_ASCEND -> beat("ascend.end", s.duration);
+            case P3_VERDICT -> beat("verdict.end", s.duration);
+            case P3_TOSS -> beat("toss.end", s.duration);
+            case P3_TO_CAR -> beat("car.end", s.duration);
+            case P3_CRUSH -> beat("crush.end", s.duration);
+            case P3_SHOWCAR -> beat("showcar.end", s.duration);
+            case P3_GO -> beat("go.end", s.duration);
             case P4_FALL -> beat("p4.fall_end", s.duration);
             case P4_RISEUP -> beat("p4.riseup_end", s.duration);
             case P4_IGNIS -> beat("p4.ignis_end", s.duration);
@@ -144,6 +157,20 @@ final class Story {
                     if (t == 10) say(t, "charm1", "him");
                     if (t == 78) say(t, "landed1", "him");
                     if (t == 148) say(t, "charm5", "him");
+                }
+                case P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO -> {
+                    at = GodScene.stand(s, t);                       // (godScene)
+                    yaw = GodScene.yaw(s, t);
+                    form = s == P3_RETURN || s == P3_BLACKOUT && t < beat("gold.note1", 0) ? 2 : 3;
+                    String[] l = switch (s) {
+                        case P3_ASCEND -> new String[]{"ascend.god", "p3_god"};
+                        case P3_VERDICT -> new String[]{"verdict.line", "mystyle"};
+                        case P3_CRUSH -> t < beat("crush.lift", 0) ? new String[]{"crush.upgrade", "upgrade"} : new String[]{"crush.out", "p3_out"};
+                        case P3_SHOWCAR -> new String[]{"showcar.line", "p3_new"};
+                        case P3_GO -> new String[]{"go.line", "go"};
+                        default -> null;
+                    };
+                    if (l != null && t == beat(l[0], -1)) say(t, l[1], "him");
                 }
                 case P4_FALL -> {
                     int down = beat("p4.land", 14);

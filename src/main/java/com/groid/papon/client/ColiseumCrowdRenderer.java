@@ -192,7 +192,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
 
     private final Pose pa = new Pose(), pb = new Pose(), pose = new Pose();
     /** Phase three: the share of fans with a lighter up (ColiseumCrowdEntity.lighters), and this frame's flames (view space). */
-    private float lightersNow;
+    private float lightersNow, dark;
     private final List<Vector3f> flames = new java.util.ArrayList<>();
     @Nullable private Vector3f flameAt;
     private boolean wantFlame;
@@ -599,6 +599,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         if (mood == CrowdMood.HUSH && aura < 0) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         float night = NightLight.night(partial);
+        dark = boss == null ? 0 : com.groid.papon.boss.GodScene.dark(boss.getBossState(), boss.ticksInState());
         lightersNow = crowd.lighters();         // up through a roar too (their fists are up anyway)
         flames.clear();
         flagDraws.clear();
@@ -655,7 +656,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             wantFlame = lightersNow > 0 && lighter(seed);
             if (night > 0.2F) {
                 // phase three's night: the stands are not lost in it; a fan with a lighter up is lit by his flame
-                lt = net.minecraft.client.renderer.LightTexture.pack(Math.max(wantFlame ? 13 : 9, net.minecraft.client.renderer.LightTexture.block(lt)),
+                lt = net.minecraft.client.renderer.LightTexture.pack(Math.max(wantFlame ? 13 : Math.round(9 - 6 * dark), net.minecraft.client.renderer.LightTexture.block(lt)),
                         net.minecraft.client.renderer.LightTexture.sky(lt));
             }
             flameAt = null;

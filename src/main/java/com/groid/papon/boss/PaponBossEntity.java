@@ -197,19 +197,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_P3_GLARE_HOLD = loop("p3_glare_hold");
     private static final RawAnimation A_P3_STALK = loop("p3_stalk");
     private static final RawAnimation A_P3_SNATCH = once("p3_snatch");
-    private static final RawAnimation A_P3_CARRY = loop("p3_carry");
-    private static final RawAnimation A_P3_CARRY_HOLD = loop("p3_carry_hold");
+    private static final RawAnimation A_P3_RETURN = once("p3_return");
     private static final RawAnimation A_P3_BLACKOUT = once("p3_blackout");
     private static final RawAnimation A_P3_SERENADE = once("p3_serenade");
     private static final RawAnimation A_P3_VERDICT = once("p3_verdict");
     private static final RawAnimation A_P3_TOSS = once("p3_toss");
     private static final RawAnimation A_P3_DANCE = once("p3_dance");
-    private static final RawAnimation A_P3_FELT = once("p3_felt");
+    private static final RawAnimation A_P3_TO_CAR = once("p3_to_car");
     private static final RawAnimation A_P3_CRUSH = once("p3_crush");
     private static final RawAnimation A_P3_SHOWCAR = once("p3_showcar");
     private static final RawAnimation A_P3_GO = once("p3_go");
     private static final RawAnimation A_P3_ASCEND = once("p3_ascend");
-    private static final RawAnimation A_P3_POWER = once("p3_power");
     private static final RawAnimation A_WINDED = once("winded");
     private static final RawAnimation A_A_SOMBRERO = once("a_sombrero");
     private static final RawAnimation A_A_VOLCAN = once("a_volcan");
@@ -232,6 +230,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_A_NOVA = once("a_nova");
     private static final RawAnimation A_A_SPENT = once("a_spent");
     private static final RawAnimation A_A_FLY = loop("a_fly");
+    private static final RawAnimation F_WINGS_NONE = loop("a_wings_none"), F_WINGS_SLAM = RawAnimation.begin().thenPlay(ANIM + "a_wings_slam").thenLoop(ANIM + "a_wings_idle");
     private static final RawAnimation F_WINGS_SPROUT = RawAnimation.begin().thenPlay(ANIM + "a_wings_sprout").thenLoop(ANIM + "a_wings_idle");
     // Ascended Papon's wings (the "form" controller)
     private static final RawAnimation F_WINGS_UNFURL = RawAnimation.begin().thenPlay(ANIM + "a_wings_unfurl").thenLoop(ANIM + "a_wings_idle");
@@ -487,7 +486,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private List<BlockPos> braziers = new ArrayList<>();
     private int braziersOut;
     /** How far he had to walk back to the middle with the guitar (the lights go out as he covers it). */
-    private double returnFrom;
     /** The mariachi whose chair he is off to kick (entity id), or -1. */
     private int kickWho = -1;
     /** Waiting on the band, he paces the front of the stand: which end he is headed for. */
@@ -1295,18 +1293,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_GLARE -> tickP3Glare(level);
             case P3_STALK -> tickP3Stalk(level);
             case P3_SNATCH -> tickP3Snatch(level);
-            case P3_RETURN -> tickP3Return(level);
-            case P3_BLACKOUT -> tickP3Blackout(level);
-            case P3_SERENADE -> tickP3Serenade(level);
-            case P3_VERDICT -> tickP3Verdict(level);
-            case P3_TOSS -> tickP3Toss(level);
+            case P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO -> godScene(level);
             case P3_DANCE -> tickP3Dance(level);
-            case P3_FELT -> tickP3Felt(level);
-            case P3_TO_CAR -> tickP3ToCar(level);
-            case P3_CRUSH -> tickP3Crush(level);
-            case P3_SHOWCAR -> tickP3ShowCar(level);
-            case P3_GO -> tickP3Go(level);
-            case P3_ASCEND -> tickP3Ascend(level);
+            // (states the old scene had: straight on)
+            case P3_POWER -> setBossState(BossState.P3_SERENADE);
+            case P3_FELT -> setBossState(BossState.P3_TO_CAR);
             case P3_COMBO -> tickP3Combo(level, target);
             case P3_FLASH -> tickP3Flash(level, target);
             case P3_COMET -> tickP3Comet(level, target);
@@ -1323,7 +1314,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_NOVA -> tickP3Nova(level, target);
             case P3_SPENT -> tickP3Spent(level);
             case P3_NITRO -> tickP3Nitro(level, target);
-            case P3_POWER -> tickP3Power(level);
             case WINDED -> tickWinded(level, target);
             case P3_SOMBRERO -> tickP3Sombrero(level, target);
             case P3_VOLCAN -> tickP3Volcan(level, target);
@@ -4863,35 +4853,180 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t >= beat("snatch.end", BossState.P3_SNATCH.duration)) {
             braziers = arena != null ? arena.braziers() : new ArrayList<>();
             braziersOut = 0;
-            returnFrom = horizontalDist(arena != null ? arena.centerVec() : position());
+
             setBossState(BossState.P3_RETURN);
         }
     }
 
     /**
-     * Back to the middle of the sand, the guitar hanging from his fist by the neck. As he goes the braziers
-     * go out one after another round the bowl, a wave of dark following him in: by the time he gets there
-     * the bowl is lit only by what is left of the day.
+     * Scene 4 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): one hand and the stadium is silent; his steps put out the lights; the spotlight, the dust, and he tunes
+     * himself gold; his song, and on its last chord the wings; "Behold... the POTATO GOD."; the guitar back over his shoulder; a whistle, the old van, a fist, a ball,
+     * the Skyline; and "GO!!!". GodScene has where he and his car are on every tick of it, GodCues its sounds; this is what else the server has to do.
      */
-    private void tickP3Return(ServerLevel level) {
-        Vec3 c = arena != null ? arena.centerVec() : position();
-        Vec3 to = new Vec3(c.x, arena != null ? arena.floorY() : getY(), c.z);
-        double d = horizontalDist(to);
-        double f = returnFrom <= 0.1 ? 1 : Mth.clamp(1 - d / returnFrom, 0, 1);
-        lightsOut(level, (int) Math.floor(f * 0.8 * braziers.size()));
-        entityData.set(DATA_NIGHT, (float) (f * 0.35));
-        if (d < 0.6 || stateTicks > 400) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
-            setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
-            MariachiEntity singer = singer(level);
-            if (singer != null) face(singer.position());
-            setBossState(BossState.P3_BLACKOUT);
+    private void godScene(ServerLevel level) {
+        BossState s = getBossState();
+        int t = stateTicks;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        setNoGravity(true);
+        if (arena != null) {
+            Vec3 at = bowl(GodScene.stand(s, t));
+            setPos(at.x, arena.floorY(), at.z);
+            turnTo(GodScene.yaw(s, t));
+            entityData.set(DATA_NIGHT, GodScene.night(s, t));
+        }
+        for (TruckCues.Cue c : GodCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
+        godCar(level, s, t);
+        MariachiEntity singer = singer(level);
+        ColiseumCrowdEntity crowd = crowd(level);
+        int end = switch (s) {
+            case P3_RETURN -> beat("quiet.end", 158);
+            case P3_BLACKOUT -> beat("gold.end", 226);
+            case P3_SERENADE -> beat("serenade.end", 413);
+            case P3_ASCEND -> beat("ascend.end", 163);
+            case P3_VERDICT -> beat("verdict.end", 91);
+            case P3_TOSS -> beat("toss.end", 66);
+            case P3_TO_CAR -> beat("car.end", 168);
+            case P3_CRUSH -> beat("crush.end", 262);
+            case P3_SHOWCAR -> beat("showcar.end", 178);
+            default -> beat("go.end", 75);
+        };
+        switch (s) {
+            case P3_RETURN -> {
+                if (t == 2) crowdMood(level, CrowdMood.GASP);
+                if (t == GodScene.at("quiet.still")) crowdMood(level, CrowdMood.HUSH);
+                int out = GodScene.out(t);
+                if (out * braziers.size() / GodScene.STEPS > braziersOut) {
+                    lightsOut(level, out * braziers.size() / GodScene.STEPS);
+                    Fx.dust(level, position(), 0.8, 4);
+                    PaponNetwork.shake(level, position(), 48, 0.16F, 5);
+                }
+            }
+            case P3_BLACKOUT -> {
+                if (t == 1) { lightsOut(level, braziers.size()); crowdMood(level, CrowdMood.HUSH); for (MariachiEntity m : band(level)) m.awe(); }
+                if (t == GodScene.at("gold.spot")) { entityData.set(DATA_SPOT, true); PaponNetwork.shake(level, position(), 48, 0.18F, 6); }
+                if (t == GodScene.at("gold.note1")) { entityData.set(DATA_FORM, 3); refreshDimensions(); }
+            }
+            case P3_SERENADE -> {
+                if (crowd != null) {
+                    if (t == 2) crowd.setMood(CrowdMood.LIGHTERS);
+                    crowd.setLighters(Mth.clamp((t - 30) / 170F, 0F, 1F));
+                }
+                if (t == GodScene.at("serenade.last")) {
+                    PaponNetwork.shake(level, position(), 64, 0.9F, 24);
+                    Fx.shock(level, position(), 12F, 0xFFE07A);
+                    Fx.dust(level, position(), 4, 20);
+                    PaponMod.LOG.info("[boss] Ascended Papon");
+                }
+            }
+            case P3_ASCEND -> {
+                if (t == 1) { crowdReact(level, CrowdMood.ROAR, 50); fireworks(level); }
+                if (t == GodScene.at("ascend.band") - 4) {
+                    List<MariachiEntity> b = band(level);
+                    for (MariachiEntity m : b) m.scare(random.nextInt(4));
+                    if (b.size() > 1) b.get(1).blurt("p3_wings", 40);
+                }
+                if (t == GodScene.at("ascend.band") + 24) for (MariachiEntity m : band(level)) m.awe();
+                if (t == GodScene.at("ascend.god")) { sayPlain("p3_god", 80); crowdMood(level, CrowdMood.HUSH); }
+            }
+            case P3_VERDICT -> { if (t == GodScene.at("verdict.line")) sayPlain("mystyle", 70); }
+            case P3_TOSS -> {
+                int thrown = GodScene.at("toss.throw"), caught = GodScene.at("toss.catch");
+                if (t == thrown && singer != null) {
+                    level.addFreshEntity(BossProp.create(level, BossProp.Kind.GUITAR, this, position().add(-0.6, 3.1, -0.6)).toss(singer.position().add(0, singer.getBbHeight() * 0.6, 0), caught - thrown));
+                }
+                if (t == caught && singer != null) singer.catchGuitar();
+                if (t == caught + 8) for (MariachiEntity m : band(level)) m.nervous();
+                if (t == caught + 6) {
+                    crowdMood(level, CrowdMood.HUSH);
+                    if (crowd != null) crowd.setLighters(0.4F);
+                }
+            }
+            case P3_CRUSH -> {
+                if (t == GodScene.at("crush.upgrade")) sayPlain("upgrade", 70);
+                if (t == GodScene.at("crush.out")) sayPlain("p3_out", 40);
+                Vec3 fist = bowl(GodScene.HELD);
+                for (int i = 1; i <= 5; i++) if (t == GodScene.at("crush.fold" + i)) {
+                    PaponNetwork.shake(level, position(), 48, 0.2F + 0.05F * i, 6);
+                    Fx.chunks(level, fist, 7 - i, 0.3F, 0x283E70, 0.35);
+                    Fx.chunks(level, fist, 4, 0.2F, 0xCFE6F0, 0.45);
+                }
+                if (t == GodScene.at("crush.unfold")) crowdReact(level, CrowdMood.GASP, 40);
+            }
+            case P3_SHOWCAR -> {
+                if (t == 1) {
+                    PaponNetwork.shake(level, position(), 48, 0.6F, 14);
+                    Fx.dust(level, bowl(new Vec3(0, 0.2, -6.4)), 3, 14);
+                    crowdRoar(level, 50);
+                }
+                if (t == GodScene.at("showcar.line")) sayPlain("p3_new", 50);
+                if (t == GodScene.at("showcar.glow")) crowdMood(level, CrowdMood.HUSH);
+            }
+            case P3_GO -> {
+                if (t == GodScene.at("go.line")) sayPlain("go", 50);
+                if (t == GodScene.at("go.go")) {
+                    for (MariachiEntity m : band(level)) m.ready();
+                    PaponNetwork.shake(level, position(), 64, 0.7F, 14);
+                    Fx.dust(level, position(), 3, 14);
+                }
+            }
+            default -> {}
+        }
+        if (t < end) return;
+        setNoGravity(false);
+        if (s == BossState.P3_GO) {
+            // the singer takes the song back from its pickup, now; the band comes in on the downbeat after it
+            songStart = (int) (level.getGameTime() & 0x7FFFFFFF);
+            songId = Song.PARA_SIEMPRE;
+            for (MariachiEntity m : band(level)) m.play(songStart, Song.PARA_SIEMPRE);
+            CaravanEntity car = van(level);
+            if (car != null) car.setCarried(false);
+        }
+        setBossState(switch (s) {
+            case P3_RETURN -> BossState.P3_BLACKOUT;
+            case P3_BLACKOUT -> BossState.P3_SERENADE;
+            case P3_SERENADE -> BossState.P3_ASCEND;
+            case P3_ASCEND -> BossState.P3_VERDICT;
+            case P3_VERDICT -> BossState.P3_TOSS;
+            case P3_TOSS -> BossState.P3_TO_CAR;
+            case P3_TO_CAR -> BossState.P3_CRUSH;
+            case P3_CRUSH -> BossState.P3_SHOWCAR;
+            case P3_SHOWCAR -> BossState.P3_GO;
+            default -> BossState.P3_DANCE;
+        });
+    }
+
+    /** His car goes where the scene has it (GodScene.car; drawn between ticks by CaravanRenderer from the same sums); he has another if somebody lost this one. */
+    private void godCar(ServerLevel level, BossState s, int t) {
+        GodScene.Car c = GodScene.car(s, t);
+        CaravanEntity van = van(level);
+        if (c == null) {
+            // (out of the bowl's sight until it is whistled for: behind the gate)
+            if (van != null && s == BossState.P3_TO_CAR && t == 1) {
+                van.ejectPassengers();
+                van.setCarried(true);
+                Vec3 gate = bowl(new Vec3(-37, 0, 0));
+                van.setPos(gate.x, gate.y, gate.z);
+            }
             return;
         }
-        getNavigation().stop();
-        getMoveControl().setWantedPosition(to.x, to.y, to.z, d > 2 ? 1.0 : 0.4 + d * 0.3);
-        if (stateTicks % 12 == 6) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
+        if (van == null) {
+            van = com.groid.papon.registry.ModEntities.CARAVAN.get().create(level);
+            if (van == null) return;
+            Vec3 at = bowl(c.foot());
+            van.moveTo(at.x, at.y, at.z, c.yaw(), 0);
+            level.addFreshEntity(van);
+            vanId = van.getUUID();
+        }
+        if (van.isVehicle()) van.ejectPassengers();
+        van.setCarried(true);
+        Vec3 at = bowl(c.foot());
+        van.setPos(at.x, at.y, at.z);
+        van.setYRot(c.yaw());
+        van.setDeltaMovement(Vec3.ZERO);
+        if (c.sky() != van.isSkyline()) { van.setSkyline(c.sky()); if (c.sky()) van.setUnderglow(false); }
+        if (s == BossState.P3_TO_CAR || c.sky() && s != BossState.P3_CRUSH) van.idleFor(40);
+        if (s == BossState.P3_SHOWCAR && t == GodScene.at("showcar.glow")) van.setUnderglow(true);
     }
 
     /** Puts braziers out in order round the bowl until {@code upTo} are out, each with a hiss and a puff of smoke. */
@@ -4925,442 +5060,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         braziersOut = 0;
     }
 
-    /**
-     * The last braziers out and black (0-0.8 s); a second of nothing; then the spotlight slams on from high
-     * over the sand (1.5 s: a heavy clunk), straight down on him: head bowed, the guitar coming round on its
-     * strap into his hands. The stands hold their breath.
-     */
-    private void tickP3Blackout(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        if (t == 1) {
-            lightsOut(level, braziers.size());
-            crowdMood(level, CrowdMood.HUSH);
-        }
-        entityData.set(DATA_NIGHT, Math.min(1F, 0.6F + t / 16F * 0.4F));
-        if (t == 30) {
-            entityData.set(DATA_SPOT, true);
-            level.playSound(null, getX(), getY() + 8, getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 3.0F, 0.5F);
-            level.playSound(null, getX(), getY() + 8, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
-            level.playSound(null, getX(), getY() + 8, getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2.0F, 0.5F);
-            PaponNetwork.shake(level, position(), 48, 0.18F, 6);
-        }
-        if (t >= BossState.P3_BLACKOUT.duration) setBossState(BossState.P3_ASCEND);
-    }
-
-    /**
-     * In the spotlight he plays the song's opening on the singer's requinto and sings its first lines
-     * himself (the record's own guitar and voice: client/SongPlayer plays it, BossModel and BossFace put it
-     * in his hands and on his lips). The stands light up a lighter at a time, row by row, until the whole
-     * bowl is a sky of little flames; at the first sung word they sway.
-     */
-    private void tickP3Serenade(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        entityData.set(DATA_NIGHT, Math.max(0.85F, 1F - t / 120F * 0.15F));
-        ColiseumCrowdEntity crowd = crowd(level);
-        if (crowd != null) {
-            if (t == 2) crowd.setMood(CrowdMood.LIGHTERS);
-            crowd.setLighters(Mth.clamp((t - 30) / 170F, 0F, 1F));
-        }
-        if (t >= beat("serenade.end", BossState.P3_SERENADE.duration)) setBossState(BossState.P3_VERDICT);
-    }
-
-    /**
-     * The ascension, in the spotlight before his song: he doubles over, the guitar swinging, and groans (ascend.groan1),
-     * worse (groan2), his back heaving, the light coming out of him in cracks, lightning round the bowl; then the
-     * wings tear out of his back (ascend.burst): a flash, a thunderclap, his new form; and the roar (ascend.roar),
-     * the wings spreading. The band and the stands can only watch.
-     */
-    private void tickP3Ascend(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        int g1 = beat("ascend.groan1", 14), g2 = beat("ascend.groan2", 60), burst = beat("ascend.burst", 100), roar = beat("ascend.roar", 108);
-        if (t == 2) {
-            crowdReact(level, CrowdMood.GASP, 60);
-            for (MariachiEntity m : band(level)) m.scare(random.nextInt(8));
-        }
-        if (t == g1) {
-            sayPlain("groan1", 40);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.RAVAGER_HURT, SoundSource.HOSTILE, 1.6F, 0.5F);
-        }
-        if (t == g2) {
-            sayPlain("groan2", 40);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.6F, 0.5F);
-        }
-        if (t < burst && t % 7 == 3) {
-            // his back heaving: a crunch, sparks off it, the shake growing
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 1.0F, 0.5F + t / (float) burst * 0.3F);
-            Fx.spark(level, position().add(0, getBbHeight() * 0.6, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(-0.9)), 4, 0.4, 0.3F, 0xFFE07A);
-            PaponNetwork.shake(level, position(), 48, 0.05F + 0.3F * t / burst, 6);
-        }
-        if (t > g1 && t < burst && t % 18 == 0) {
-            double a = random.nextDouble() * Math.PI * 2;
-            bolt(level, position().add(Math.cos(a) * (6 + random.nextDouble() * 10), 0, Math.sin(a) * (6 + random.nextDouble() * 10)));
-        }
-        if (t == burst) {
-            entityData.set(DATA_FORM, 3);
-            refreshDimensions();
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 4.0F, 0.8F);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 3.0F, 0.5F);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 2.0F, 0.5F);
-            Fx.shock(level, position(), 10F, 0xFFE07A);
-            Fx.spark(level, position().add(0, getBbHeight() * 0.6, 0), 50, 2.2, 0.6F, 0xFFF2C0);
-            Fx.chunks(level, position().add(0, getBbHeight() * 0.7, 0), 16, 0.35F, 0xC88A3A, 0.5);
-            PaponNetwork.shake(level, position(), 64, 1.0F, 26);
-            for (int i = 0; i < 4; i++) {
-                double a = Math.PI / 2 * i + 0.4;
-                bolt(level, position().add(Math.cos(a) * 5, 0, Math.sin(a) * 5));
-            }
-            crowdReact(level, CrowdMood.GASP, 40);
-            PaponMod.LOG.info("[boss] Ascended Papon");
-        }
-        if (t == roar) {
-            sayPlain("ascend", 50);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2.5F, 0.7F);
-            PaponNetwork.shake(level, position(), 64, 0.7F, 30);
-        }
-        if (t == beat("ascend.cut", g1 + 20)) {
-            // the band clutching each other as he groans
-            for (MariachiEntity m : band(level)) m.scare(random.nextInt(6));
-            List<MariachiEntity> b = band(level);
-            if (!b.isEmpty()) b.get(random.nextInt(b.size())).blurt("p3_dios", 40);
-        }
-        int crowdAt = beat("ascend.crowd", roar + 40), bandAt = beat("ascend.band", crowdAt + 34);
-        if (t == crowdAt) {
-            // the stands on their feet, screaming
-            crowdReact(level, CrowdMood.ROAR, 50);
-            fireworks(level);
-        }
-        if (t == bandAt) {
-            List<MariachiEntity> b = band(level);
-            for (MariachiEntity m : b) m.scare(random.nextInt(4));
-            if (b.size() > 1) {
-                b.get(random.nextInt(b.size())).blurt("p3_wings", 40);
-                b.get(random.nextInt(b.size())).blurt("p3_mama", 30);
-            }
-        }
-        if (t == bandAt + 24) {
-            crowdReact(level, CrowdMood.SWOON, 60);
-            for (MariachiEntity m : band(level)) m.awe();
-        }
-        if (t == beat("ascend.god", 162)) {
-            // risen, and done playing: "No more games, amigo. Behold... the POTATO GOD."
-            sayPlain("p3_god", 80);
-            crowdMood(level, CrowdMood.HUSH);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.5F);
-        }
-        if (t >= beat("ascend.end", BossState.P3_ASCEND.duration)) setBossState(BossState.P3_POWER);
-    }
-
-    /**
-     * Just ascended, the power goes through him and nearly puts him down: he staggers back, catches himself on one foot,
-     * looks at his hands, "Whoa, WHOA... so much POWER.", and the grin spreads; then his serenade.
-     */
-    private void tickP3Power(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        setDeltaMovement(0, getDeltaMovement().y, 0);
-        if (t == 2) {
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 1.4F);
-            Fx.shock(level, position(), 4F, 0xFFE07A);
-            PaponNetwork.shake(level, position(), 40, 0.4F, 10);
-        }
-        if (t == 8 || t == 16 || t == 26) {
-            // stumbling steps, the sand cracking under each
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.4F, 0.6F + t * 0.01F);
-            Fx.dust(level, position(), 1.0, 5);
-            PaponNetwork.shake(level, position(), 32, 0.15F, 5);
-        }
-        if (t < 30 && t % 3 == 0) Fx.spark(level, position().add(0, getBbHeight() * 0.5, 0), 3, 0.7, 0.35F, 0xFFF2C0);
-        if (t == beat("power.line", 22)) sayPlain("p3_power", 60);
-        if (t == beat("power.grin", 60)) {
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_NEARBY_CLOSER, SoundSource.HOSTILE, 1.2F, 0.8F);
-            crowdReact(level, CrowdMood.GASP, 20);
-        }
-        if (t >= beat("power.end", BossState.P3_POWER.duration)) setBossState(BossState.P3_SERENADE);
-    }
-
     /** Ascended Papon (phase three, from his serenade on): the better potato, white eyes, eagle wings. */
     public boolean isAscended() { return form() >= 3; }
-
-    /** The chord dying, the guitar lowered from his chest: "THIS... is more my style. Learn, muchachos." The stands erupt. */
-    private void tickP3Verdict(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        LivingEntity target = getTarget();
-        // round to his audience, back to the band (the toss goes over his shoulder)
-        if (t > 4 && target != null) turnToward(target.position(), 5F);
-        if (t == beat("verdict.line", 10)) sayPlain("mystyle", 70);
-        if (t == beat("verdict.end", 80) - 8) {
-            crowdReact(level, CrowdMood.ROAR, 40);
-            ColiseumCrowdEntity crowd = crowd(level);
-            if (crowd != null) crowd.setLighters(0.5F);
-        }
-        if (t >= beat("verdict.end", BossState.P3_VERDICT.duration)) setBossState(BossState.P3_TOSS);
-    }
-
-    /**
-     * Over his shoulder without a look: the requinto spins through the beam of the spotlight to the singer, who
-     * juggles it twice and has it. He whirls round on the band: "What are you WAITING for?! GO!!!"
-     */
-    private void tickP3Toss(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        MariachiEntity singer = singer(level);
-        LivingEntity target = getTarget();
-        if (target != null) turnToward(target.position(), 4F);
-        int flight = Math.max(8, beat("toss.catch", 42) - beat("toss.throw", 20));
-        if (t == beat("toss.throw", 20) && singer != null) {
-            Vec3 from = position().add(0, getBbHeight() * 0.85, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(-0.6));
-            Vec3 to = singer.position().add(0, singer.getBbHeight() * 0.6, 0);
-            BossProp g = BossProp.create(level, BossProp.Kind.GUITAR, this, from).toss(to, flight);
-            level.addFreshEntity(g);
-            level.playSound(null, from.x, from.y, from.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.2F, 0.8F);
-        }
-        if (t == beat("toss.catch", 42) && singer != null) {
-            singer.catchGuitar();
-            level.playSound(null, singer.getX(), singer.getY() + 1, singer.getZ(), SoundEvents.NOTE_BLOCK_GUITAR.value(), SoundSource.NEUTRAL, 1.0F, 1.2F);
-            crowdReact(level, CrowdMood.CHEER, 10);
-        }
-        if (t == beat("toss.glance", 58)) {
-            // the requinto is back... and nobody moves. The stands go quiet; the band look at each other.
-            for (MariachiEntity m : band(level)) m.nervous();
-            crowdMood(level, CrowdMood.HUSH);
-        }
-        if (t == beat("toss.talk1", 66) || t == beat("toss.talk2", 88)) {
-            // whispering to each other, scared stiff (their own shot: client/Cinematic)
-            boolean first = t == beat("toss.talk1", 66);
-            for (MariachiEntity m : band(level)) if (first ? m.getRole() == BandRole.GUITAR : m.getRole().singer()) m.blurt(first ? "p3_what" : "p3_play", 36);
-        }
-        // (2026-10-05) their lines are recorded now: the vihuela's mutter after the singer's, not over it
-        if (t == beat("toss.talk3", beat("toss.talk2", 88) + 2)) bandShout(level, BandRole.VIHUELA, "p3_loco", 36);
-        if (t >= beat("toss.end", BossState.P3_TOSS.duration)) setBossState(BossState.P3_FELT);
-    }
-
-    /**
-     * Ascended, he turns to you, slowly, the power going through him; a long breath in: "Hmmm... I haven't felt
-     * this way... in a LOOOOONG time." And the smile, evil, held.
-     */
-    private void tickP3Felt(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        LivingEntity target = getTarget();
-        if (target != null) turnToward(target.position(), 3F);
-        if (t == 2) level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.6F);
-        if (t == beat("felt.line", 14)) sayPlain("felt", 90);
-        if (t == beat("felt.smile", 100)) {
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.WARDEN_NEARBY_CLOSE, SoundSource.HOSTILE, 1.4F, 0.7F);
-            crowdReact(level, CrowdMood.GASP, 20);
-        }
-        if (t >= beat("felt.end", BossState.P3_FELT.duration)) {
-            CaravanEntity van = van(level);
-            setBossState(van != null && !van.isVehicle() ? BossState.P3_TO_CAR : BossState.P3_GO);
-        }
-    }
-
-    /** Over to his van, unhurried. */
-    private void tickP3ToCar(ServerLevel level) {
-        CaravanEntity van = van(level);
-        if (van == null) {
-            setBossState(BossState.P3_GO);
-            return;
-        }
-        Vec3 side = van.position().add(van.left().scale(CaravanEntity.HALF_WIDTH + 2.2));
-        double d = horizontalDist(side);
-        if (stateTicks > 90 && d > 1.2) {
-            // could not get there (the van against the wall, his wings in the way): he is simply there
-            Fx.flash(level, position().add(0, getBbHeight() * 0.5, 0), 1.6F);
-            setFlying(false);
-            noPhysics = false;
-            setPos(side.x, van.getY(), side.z);
-            setDeltaMovement(Vec3.ZERO);
-            d = 0;
-        }
-        if (d > 3) {
-            // a few beats of his new wings: low over the sand straight to it
-            setFlying(true);
-            getNavigation().stop();
-            Vec3 to = new Vec3(side.x, Math.max(side.y, van.getY()) + 1.5, side.z);
-            Vec3 dv = to.subtract(position());
-            double len = dv.length();
-            setDeltaMovement(getDeltaMovement().scale(0.5).add(dv.scale(Math.min(1.0, len * 0.25) / Math.max(1e-3, len)).scale(0.5)));
-            face(van.position());
-            return;
-        }
-        setFlying(false);
-        if (d < 1.2 || stateTicks > 200) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
-            setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
-            face(van.position());
-            liftFrom = van.position();
-            van.ejectPassengers();
-            van.setCarried(true);
-            setBossState(BossState.P3_CRUSH);
-            return;
-        }
-        getNavigation().stop();
-        getMoveControl().setWantedPosition(side.x, side.y, side.z, d > 2.5 ? 0.9 : 0.5 + d * 0.15);
-        if (d < 5) face(van.position());
-        if (stateTicks % 12 == 6) level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.4F, 0.55F);
-    }
-
-    /**
-     * His car: up over his head (to crush.lifted), then crushed in his hands into a ball, metal shrieking, glass
-     * bursting (to crush.ball); held up, glowing purple; and reformed in a flash (crush.reform) into a black
-     * Nissan Skyline with a flaming eagle on the hood, which grows back to size in his hands as he brings it
-     * down and slams it on its wheels in front of him (crush.down), the underglow coming on; it revs; and, by it,
-     * very quietly: "Now... let's DANCE."
-     */
-    private void tickP3Crush(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        stageLightsUp();
-        setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
-        CaravanEntity van = van(level);
-        if (van == null) {
-            setBossState(BossState.P3_GO);
-            return;
-        }
-        int lifted = beat("crush.lifted", 14), squeeze = beat("crush.squeeze", 18), ball = beat("crush.ball", 42),
-                reform = beat("crush.reform", 52), down = beat("crush.down", 66);
-        if (t == beat("crush.upgrade", 6)) {
-            // a hand on the old van's roof: "It's about time I gave this thing an UPGRADE."
-            sayPlain("upgrade", 70);
-            level.playSound(null, van.getX(), van.getY() + 1, van.getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.0F, 1.4F);
-        }
-        if (t == beat("crush.out", 40)) sayPlain("p3_out", 40);
-        Vec3 f = Vec3.directionFromRotation(0, getYRot());
-        Vec3 over = position().add(0, getBbHeight() + 0.6, 0);
-        Vec3 fist = position().add(f.scale(0.6)).add(0, getBbHeight() + 0.2, 0);
-        Vec3 ground = position().add(f.scale(5.0));
-        ground = new Vec3(ground.x, inColiseum() && arena != null ? arena.floorY() : groundBelow(level, ground), ground.z);
-        Vec3 at;
-        int liftAt = Math.max(0, lifted - 14);           // after the line: up it goes
-        if (t <= lifted) {
-            double k = Mth.clamp((t - liftAt) / (double) Math.max(1, lifted - liftAt), 0, 1);
-            k = k * k * (3 - 2 * k);
-            Vec3 from = liftFrom != null ? liftFrom : van.position();
-            at = from.lerp(over, k);
-            if (t == liftAt + 6) level.playSound(null, van.getX(), van.getY(), van.getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.5F, 0.5F);
-        } else if (t < reform) {
-            at = t < squeeze ? over : over.lerp(fist, Mth.clamp((t - squeeze) / (double) (ball - squeeze), 0, 1));
-            if (t >= squeeze && t <= ball) {
-                double k = (t - squeeze) / (double) (ball - squeeze);
-                van.setSquash((float) (1 - 0.86 * k * k * (3 - 2 * k)));
-                if (t % 5 == 0) {
-                    level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.2F, 0.6F + random.nextFloat() * 0.6F);
-                    level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.0F, 0.5F + random.nextFloat() * 0.3F);
-                    Fx.chunks(level, at, 4, 0.3F, 0x283E70, 0.35);
-                    PaponNetwork.shake(level, position(), 40, 0.22F, 5);
-                }
-                if (t % 9 == 0) {
-                    level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.2F, 0.8F + random.nextFloat() * 0.4F);
-                    Fx.chunks(level, at, 5, 0.2F, 0xCFE6F0, 0.45);
-                }
-            }
-            if (t > ball && t % 3 == 0) Fx.spark(level, at, 4, 0.3, 0.35F, 0xB050FF);
-            // the crushed van glowing in his hands: a purple light the whole bowl can see
-            if (t >= squeeze && t % 2 == 0) Fx.flash(level, at, 1.6F + (t > ball ? 1.4F : 0.6F));
-        } else {
-            if (t == reform) {
-                van.setSkyline(true);
-                van.setUnderglow(false);             // dark until he shows it off (P3_SHOWCAR)
-                level.playSound(null, at(fist), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 1.5F);
-                level.playSound(null, at(fist), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.0F, 1.3F);
-                Fx.shock(level, fist, 6F, 0xB050FF);
-                Fx.spark(level, fist, 30, 0.8, 0.5F, 0xD8A0FF);
-                // the reform lights the whole stage purple for a moment
-                Fx.flash(level, fist, 9F);
-                Fx.shock(level, new Vec3(getX(), inColiseum() && arena != null ? arena.floorY() : getY(), getZ()), 14F, 0xB050FF);
-                PaponNetwork.shake(level, position(), 48, 0.5F, 12);
-                crowdReact(level, CrowdMood.ROAR, 50);
-            }
-            double k = Mth.clamp((t - reform) / (double) (down - reform), 0, 1);
-            double e = k * k * (3 - 2 * k);
-            van.setSquash((float) (0.14 + 0.86 * e));
-            at = fist.lerp(ground, k * k);
-            if (t == down) {
-                van.setCarried(false);
-                van.setPos(ground.x, ground.y + 0.05, ground.z);
-                van.setDeltaMovement(Vec3.ZERO);
-                van.setSquash(1F);
-                level.playSound(null, ground.x, ground.y, ground.z, ModSounds.CARAVAN_CRASH.get(), SoundSource.HOSTILE, 1.6F, 1.3F);
-                level.playSound(null, ground.x, ground.y, ground.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.0F, 1.4F);
-                Fx.dust(level, ground, 3.0, 12);
-                PaponNetwork.shake(level, ground, 48, 0.6F, 14);
-            }
-        }
-        if (t <= down) {
-            van.setPos(at.x, at.y, at.z);
-            van.setYRot(getYRot() + 90F);
-            van.setDeltaMovement(Vec3.ZERO);
-        }
-        LivingEntity target = getTarget();
-        if (t > down + 6 && target != null) turnToward(target.position(), 4F);
-        if (t >= beat("crush.end", 96)) setBossState(BossState.P3_SHOWCAR);
-    }
-
-    /**
-     * The Skyline, shown off (beats showcar.*; client/Cinematic cuts round it on the rev): in the dust of the slam it
-     * sits dark; the fob chirps, the engine catches and the lamps come on; the underglow stutters on front to back;
-     * blip, blip and flat out, flames out of the twin pipes, the blow-off, crackling on the overrun; and him, by it,
-     * with a hand swept out to it: "...and in with the NEW." The stands go up.
-     */
-    private void tickP3ShowCar(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        stageLightsUp();
-        setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
-        CaravanEntity van = van(level);
-        if (van == null) {
-            setBossState(BossState.P3_GO);
-            return;
-        }
-        face(van.position());
-        int keys = beat("showcar.keys", 10), lamps = beat("showcar.lamps", 16), glow = beat("showcar.glow", 34),
-                rev = beat("showcar.rev", 56), bov = beat("showcar.bov", 110), line = beat("showcar.line", 128);
-        if (t == 1) crowdMood(level, CrowdMood.HUSH);
-        if (t == keys) level.playSound(null, van.getX(), van.getY() + 1, van.getZ(), ModSounds.SKYLINE_CHIRP.get(), SoundSource.HOSTILE, 1.6F, 1.0F);
-        if (t == lamps) {
-            van.idleFor(600);                     // it idles on, lamps lit, through the rest of the scene
-            level.playSound(null, van.getX(), van.getY(), van.getZ(), ModSounds.SKYLINE_START.get(), SoundSource.HOSTILE, 2.2F, 1.0F);
-            PaponNetwork.shake(level, van.position(), 32, 0.12F, 8);
-        }
-        if (t == glow) {
-            van.setUnderglow(true);
-            level.playSound(null, van.getX(), van.getY(), van.getZ(), ModSounds.SKYLINE_GLOW.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
-            crowdReact(level, CrowdMood.GASP, 20);
-        }
-        if (t > glow && t < glow + 12 && t % 2 == 0) {
-            // sparks off the skirts as the tubes catch, front to back
-            double k = (t - glow) / 12.0;
-            for (double side : new double[]{-1, 1}) {
-                Fx.spark(level, van.local(side * (CaravanEntity.HALF_WIDTH + 0.1), 0.15, CaravanEntity.HALF_LENGTH * (1 - 2 * k)), 3, 0.15, 0.2F, 0xB050FF);
-            }
-        }
-        if (t == rev) { level.playSound(null, van.getX(), van.getY(), van.getZ(), ModSounds.SKYLINE_REV.get(), SoundSource.HOSTILE, 3.0F, 1.0F); }
-        // the pops after the blips, the flames on the pull and all through the overrun (the rev sound's own timing)
-        int r = t - rev;
-        if (r == 8 || r == 20 || (r >= 58 && r <= 84 && r % 4 == 2)) backfire(level, van, r >= 58 ? 0.7F : 1F);
-        if (r >= 29 && r < 54 && r % 3 == 0) {
-            PaponNetwork.shake(level, van.position(), 32, 0.05F + 0.25F * (r - 29) / 25F, 4);
-            Fx.dust(level, van.local(0, 0, -CaravanEntity.HALF_LENGTH - 0.6), 0.8, 2);
-        }
-        if (r == 54) PaponNetwork.shake(level, van.position(), 40, 0.4F, 8);
-        if (t == bov) crowdReact(level, CrowdMood.ROAR, 16);
-        if (t == line) sayPlain("p3_new", 50);
-        if (t == beat("showcar.roar", 158)) {
-            crowdRoar(level, 50);
-            salvo(level, 4);
-            level.playSound(null, van.getX(), van.getY(), van.getZ(), ModSounds.SKYLINE_BOV.get(), SoundSource.HOSTILE, 1.4F, 1.1F);
-        }
-        if (t >= beat("showcar.end", BossState.P3_SHOWCAR.duration)) {
-            crowdMood(level, CrowdMood.CHEER);
-            setBossState(BossState.P3_GO);
-        }
-    }
 
     /** A bang out of the Skyline's twin pipes: a tongue of fire (purple at its heart) and the pop. */
     private void backfire(ServerLevel level, CaravanEntity van, float size) {
@@ -5381,26 +5082,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private static net.minecraft.core.BlockPos at(Vec3 v) {
         return net.minecraft.core.BlockPos.containing(v);
-    }
-
-    /** He whirls round on the band: "What are you WAITING for?! GO!!!", and the singer takes the song back. */
-    private void tickP3Go(ServerLevel level) {
-        int t = stateTicks;
-        getNavigation().stop();
-        MariachiEntity singer = singer(level);
-        if (singer != null) turnToward(singer.position(), 30F);
-        if (t == beat("go.line", 8)) {
-            sayPlain("go", 50);
-            for (MariachiEntity m : band(level)) m.ready();
-            PaponNetwork.shake(level, position(), 48, 0.35F, 10);
-        }
-        if (t >= beat("go.end", BossState.P3_GO.duration)) {
-            // the singer takes the song back from its pickup, now; the band comes in on the downbeat after it
-            songStart = (int) (level.getGameTime() & 0x7FFFFFFF);
-            songId = Song.PARA_SIEMPRE;
-            for (MariachiEntity m : band(level)) m.play(songStart, Song.PARA_SIEMPRE);
-            setBossState(BossState.P3_DANCE);
-        }
     }
 
     /**
@@ -14324,7 +14005,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s == BossState.P2_APOLOGY && ticksInState() > beat("apology.aura", 100) || s == BossState.P2_HYPE) return event.setAndContinue(F_AURA);
         if (!isRisen()) return PlayState.STOP;
         if (isAscended()) {
-            if (s == BossState.P3_ASCEND) return event.setAndContinue(F_WINGS_SPROUT);
+            // tuning, and through his song, he has none: they tear out on its last chord (GodScene)
+            if (s == BossState.P3_BLACKOUT || s == BossState.P3_SERENADE) return event.setAndContinue(s == BossState.P3_SERENADE && ticksInState() >= beat("serenade.last", 373) ? F_WINGS_SPROUT : F_WINGS_NONE);
+            if (s == BossState.P3_GO && ticksInState() >= beat("go.go", 55)) return event.setAndContinue(F_WINGS_SLAM);
+            if (s == BossState.P3_CRUSH || s == BossState.P3_SHOWCAR || s == BossState.P3_GO) return event.setAndContinue(F_WINGS_IDLE);
             if (s == BossState.P4_HALFBAKED && isMuertos()) return event.setAndContinue(F_BONE_UNFURL);
             // beaten, on the ground: the wings folded down behind him
             if (s == BossState.P4_FALL || s == BossState.P4_RISEUP || s == BossState.P4_IGNIS) return event.setAndContinue(F_WINGS_FOLDED);
@@ -14435,14 +14119,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_GLARE -> A_P3_GLARE;
             case P3_STALK -> event.isMoving() ? A_P3_STALK : A_P3_GLARE_HOLD;
             case P3_SNATCH -> A_P3_SNATCH;
-            case P3_RETURN -> event.isMoving() ? A_P3_CARRY : A_P3_CARRY_HOLD;
+            case P3_RETURN -> A_P3_RETURN;
             case P3_BLACKOUT -> A_P3_BLACKOUT;
             case P3_SERENADE -> A_P3_SERENADE;
             case P3_VERDICT -> A_P3_VERDICT;
             case P3_TOSS -> A_P3_TOSS;
             case P3_DANCE -> A_P3_DANCE;
-            case P3_FELT -> A_P3_FELT;
-            case P3_TO_CAR -> event.isMoving() ? A_P3_STALK : A_P3_GLARE_HOLD;
+            case P3_TO_CAR -> A_P3_TO_CAR;
+            case P3_FELT, P3_POWER -> A_P3_GLARE_HOLD;
             case P3_CRUSH -> A_P3_CRUSH;
             case P3_SHOWCAR -> A_P3_SHOWCAR;
             case P3_GO -> A_P3_GO;
@@ -14463,7 +14147,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_NOVA -> A_A_NOVA;
             case P3_SPENT -> A_A_SPENT;
             case P3_NITRO -> A_A_FLY;
-            case P3_POWER -> A_P3_POWER;
             case WINDED -> A_WINDED;
             case P3_SOMBRERO -> A_A_SOMBRERO;
             case P3_VOLCAN -> A_A_VOLCAN;

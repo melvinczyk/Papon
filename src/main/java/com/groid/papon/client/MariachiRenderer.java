@@ -52,7 +52,7 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
     public void render(MariachiEntity m, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         // phase three's dark: the spill of the boss's spotlight (and the stage lamps) keeps the band in view
         float night = NightLight.night(partialTick);
-        if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(11, net.minecraft.client.renderer.LightTexture.block(light)),
+        if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(Cinematic.isActive() ? 14 : 11, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));
         super.render(m, yaw, partialTick, pose, buffers, light);
         if (!m.isActor()) SpeechBubble.render(m, m.getSpeech(), 0.6F, pose, buffers, light, entityRenderDispatcher);

@@ -11,6 +11,7 @@ import com.groid.papon.boss.BandState;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
+import com.groid.papon.boss.GodScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
 import com.groid.papon.client.BossModel;
@@ -190,6 +191,11 @@ final class FightDraw {
     /** PaponBossEntity.animateForm, for the scenes here. */
     private static String wears(BossState s, int t) {
         if (s == P2_APOLOGY && t > beat("apology.aura", 100)) return "p2_form_aura";
+        if (GodScene.on(s) && s != P3_RETURN && (s != P3_BLACKOUT || t >= beat("gold.note1", 0))) {
+            if (s == P3_BLACKOUT || s == P3_SERENADE) return s == P3_SERENADE && t >= beat("serenade.last", 0) ? "a_wings_sprout" : "a_wings_none";
+            int d = s == P3_GO ? t - beat("go.go", 0) : -1;
+            return d >= 0 && d < 20 ? "a_wings_slam" : "a_wings_idle";
+        }
         if (!s.phaseFour()) return "p2_form_idle";
         return s == P4_FALL || s == P4_RISEUP || s == P4_IGNIS ? "a_wings_folded" : "a_wings_idle";
     }
@@ -250,6 +256,7 @@ final class FightDraw {
 
     private final List<TruckCritic.At> film = new ArrayList<>();
     private final List<AuraCritic.At> bowl = new ArrayList<>();
+    private final List<SceneCritic.At> filmed = new ArrayList<>();
 
     /** Stood aside, he watches (PaponBossEntity.tickLeapOut). */
     private static final float ASIDE = -33;
@@ -263,6 +270,66 @@ final class FightDraw {
                 spot(a, m, "fraud_coupon", 1.5F, k.at(), k.yaw()), a.bone("fraud_coupon").getScaleX(), signature(a), signature(small), 180 - small.bone("root").getRotY() * Mth.RAD_TO_DEG));
     }
 
+    /** What {@link SceneCritic} needs of a tick: the camera, and everybody a shot may be about. */
+    private SceneCritic.At remember(Story.Tick k, Seen s, int panel, GeoSim.Actor a) {
+        Map<String, Matrix4f> m = a.matrices();
+        float big = size(k);
+        Map<String, SceneCritic.Who> who = new java.util.LinkedHashMap<>();
+        who.put("him", new SceneCritic.Who(spot(a, m, "eye_r", big, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", big, k.at(), k.yaw()), 0.5), k.at(), big * 1.5, k.yaw()));
+        Vec3 g = Cast.band.get(0).position();
+        who.put("singer", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
+        GodScene.Car c = GodScene.car(k.state(), k.t());
+        if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
+        else if (scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
+        return new SceneCritic.At(s.eye, s.aim, s.fov, s.roll, panel, who, signature(a));
+    }
+
+    /** How big he is drawn (BossRenderer.scaleOf). */
+    private static float size(Story.Tick k) {
+        if (k.form() < 3) return 1.75F;
+        return k.state() == P3_BLACKOUT ? Mth.lerp(GodScene.gold(P3_BLACKOUT, k.t(), "body"), 1.75F, 2) : 2;
+    }
+
+    private static JsonArray list(float[] f) {
+        JsonArray a = new JsonArray();
+        for (float v : f) a.add(Math.round(v * 1e4) / 1e4);
+        return a;
+    }
+
+    /** Scene 4's own: his size, how far the gold has got, the car, client/GodFx. */
+    private void god(JsonObject o, Story.Tick k) {
+        BossState s = k.state();
+        o.addProperty("scale", size(k));
+        o.addProperty("robbed", s.ordinal() < P3_TOSS.ordinal() && s != P3_GO || s == P3_TOSS && k.t() < beat("toss.catch", 0) || s == P3_ASCEND);
+        o.addProperty("spot", s != P3_RETURN && (s != P3_BLACKOUT || k.t() >= beat("gold.spot", 0)));
+        o.addProperty("seen", false);
+        if (k.form() >= 3) {
+            JsonObject g = new JsonObject();
+            for (String b : new String[]{"hand_r", "fore_r", "arm_r", "arm_l", "leg_r", "leg_l", "body"}) g.addProperty(b, GodScene.gold(s, k.t(), b));
+            o.add("gold", g);
+            o.addProperty("aura", s == P3_BLACKOUT ? 0.22F + 0.75F * GodScene.ring(s, k.t()) : s == P3_SERENADE ? k.t() < beat("serenade.last", 0) ? 0.2F : Math.max(0.3F, 1.1F - (k.t() - beat("serenade.last", 0)) / 24F) : 0.24F);
+        }
+        GodScene.Car c = GodScene.car(s, k.t());
+        if (c != null) o.add("god_car", list(new float[]{(float) c.mid().x, (float) c.mid().y, (float) c.mid().z, c.yaw(), c.pitch(), c.roll(), c.wide(), c.high(), c.deep(), c.sky() ? 1 : 0, GodScene.glows(s, k.t()) ? 1 : 0, s == P3_GO ? 0 : 1}));
+        com.groid.papon.client.GodFx.Frame f = com.groid.papon.client.GodFx.at(s, k.t());
+        if (s == P3_TOSS && GodScene.guitar(k.t()) != null) { JsonArray q = new JsonArray(); for (double v : GodScene.guitar(k.t())) q.add(v); o.add("thrown", q); }
+        o.addProperty("dark", GodScene.dark(s, k.t()));
+        JsonArray props = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
+        for (var p : f.props()) {
+            JsonArray q = new JsonArray();
+            q.add(p.mesh());
+            for (float v : p.at().get(new float[16])) q.add(v);
+            props.add(q);
+        }
+        for (float[] q : f.quads()) quads.add(list(q));
+        for (float[] q : f.glows()) glows.add(list(q));
+        JsonObject fx = new JsonObject();
+        fx.add("quads", quads);
+        fx.add("glows", glows);
+        o.add("props", props);
+        o.add("fx", fx);
+    }
+
     private static Vec3 world(GeoSim.Actor a, Map<String, Matrix4f> m, String bone, Story.Tick k) {
         GeoBone g = a.bone(bone);
         Vector3f v = m.get(bone).transformPosition(new Vector3f(g.getPivotX() / 16F, g.getPivotY() / 16F, g.getPivotZ() / 16F)).rotateY((180 - k.yaw()) * Mth.DEG_TO_RAD);
@@ -274,6 +341,12 @@ final class FightDraw {
     private static BandState band(BandRole r, Story.Tick k) {
         return switch (k.state()) {
             case P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE -> BandState.PLAY;
+            case P3_RETURN -> r.singer() && k.t() < 10 ? BandState.ROBBED : BandState.SCARED;
+            case P3_ASCEND -> k.t() < 58 ? BandState.SCARED : BandState.AWED;
+            case P3_BLACKOUT, P3_SERENADE, P3_VERDICT -> BandState.AWED;
+            case P3_TOSS -> { int d = k.t() - beat("toss.catch", 0); yield d < 0 ? BandState.AWED : r.singer() && d < 30 ? BandState.CATCH : d < 8 ? BandState.AWED : BandState.NERVOUS; }
+            case P3_TO_CAR, P3_CRUSH, P3_SHOWCAR -> BandState.NERVOUS;
+            case P3_GO -> k.t() < beat("go.go", 0) ? BandState.NERVOUS : BandState.READY;
             case P4_FALL, P4_RISEUP, P4_IGNIS -> k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
             case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
             default -> BandState.LISTEN;
@@ -284,6 +357,11 @@ final class FightDraw {
         int i = r.ordinal();
         return switch (s) {
             case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
+            case SCARED -> "scared";
+            case ROBBED -> "robbed";
+            case AWED -> "awed";
+            case CATCH -> "catch";
+            case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
             case SHOCKED -> i % 3 == 1 ? "shocked_b" : "shocked_a";
             case LISTEN -> "listen_" + "abc".charAt(i % 3);
             default -> "ready_" + r.animKind();
@@ -298,6 +376,11 @@ final class FightDraw {
             case P2_APOLOGY -> t >= AuraScene.at("shrug") ? new Object[]{CrowdMood.CLAP, AuraScene.at("shrug")} : new Object[]{CrowdMood.CHEER, -100};
             case P2_HYPE -> t < 32 ? new Object[]{CrowdMood.CLAP, -80} : t < 80 ? new Object[]{CrowdMood.ROAR, 32} : t < 128 ? new Object[]{CrowdMood.CHANT, 80} : t < 138 ? new Object[]{CrowdMood.GASP, 128} : t < 150 ? new Object[]{CrowdMood.CLAP, 138} : new Object[]{CrowdMood.ROAR, 150};
             case P2_RESUME -> new Object[]{CrowdMood.CLAP, -80};
+            case P3_RETURN -> t < beat("quiet.still", 0) ? new Object[]{CrowdMood.GASP, 2} : new Object[]{CrowdMood.HUSH, beat("quiet.still", 0)};
+            case P3_SERENADE -> new Object[]{CrowdMood.LIGHTERS, 2};
+            case P3_ASCEND -> t < 51 ? new Object[]{CrowdMood.ROAR, 1} : new Object[]{CrowdMood.HUSH, 51};
+            case P3_CRUSH -> t >= beat("crush.unfold", 0) && t < beat("crush.unfold", 0) + 40 ? new Object[]{CrowdMood.GASP, beat("crush.unfold", 0)} : new Object[]{CrowdMood.HUSH, -100};
+            case P3_SHOWCAR -> t < beat("showcar.glow", 0) ? new Object[]{CrowdMood.ROAR, 1} : new Object[]{CrowdMood.HUSH, beat("showcar.glow", 0)};
             case P4_FALL -> t < 40 ? new Object[]{CrowdMood.GASP, 0} : new Object[]{CrowdMood.HUSH, 40};
             default -> new Object[]{CrowdMood.HUSH, -100};
         };
@@ -344,6 +427,7 @@ final class FightDraw {
             }
             int seed = each ? seat.seed() : i * 7919 + 13, place = -1;
             Object p = make.newInstance();
+            Cast.set(ColiseumCrowdRenderer.class, crowd, "lightersNow", lighters(k));
             moodPose.invoke(crowd, p, mood[0], seed, (float) time, time / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
             if (each) {
                 for (int j = 0; j < row.length; j++) if (row[j] == i) place = j;
@@ -358,7 +442,7 @@ final class FightDraw {
             q.add(place == 0 || r(seed, 12) > 0.33F ? 0 : 1);
             q.add((int) (r(seed, 8) * 6) % 6);
             q.add(0.78F + r(seed, 7) * 0.16F);
-            q.add(0);
+            q.add(r(seed, 13) < lighters(k) ? 1 : 0);
             q.add((float) threshold.invoke(null, seed));
             q.add((float) Cast.get(pc, p, "lean"));
             q.add(place == 0 ? 1 : 0);
@@ -370,7 +454,13 @@ final class FightDraw {
 
     private float r(int seed, int k) throws Exception { return (float) rnd.invoke(null, seed, k); }
 
+    /** The share of them with a lighter up (godScene). */
+    private static float lighters(Story.Tick k) {
+        return k.state() == P3_SERENADE ? Mth.clamp((k.t() - 30) / 170F, 0, 1) : k.state() == P3_ASCEND || k.state() == P3_VERDICT || k.state() == P3_TOSS ? 1 : k.state() == P3_TO_CAR || k.state() == P3_CRUSH || k.state() == P3_SHOWCAR || k.state() == P3_GO ? 0.4F : 0;
+    }
+
     private static float night(Story.Tick k) {
+        if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
         if (k.state() == P4_BRETHREN) return 0.92F;
         if (k.state() != P4_THRONE) return 0;
         int moon = beat("p4.moon", 400), lit = beat("p4.moonlit", 560);
@@ -498,6 +588,7 @@ final class FightDraw {
                     Map<String, Matrix4f> m = a.matrices();
                     bowl.add(new AuraCritic.At(s.eye, s.aim, s.fov, s.roll, panels.get(i), spot(a, m, "eye_r", 1.75F, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", 1.75F, k.at(), k.yaw()), 0.5), k.at(), k.yaw(), signature(a)));
                 }
+                if (Scenes.BY_NAME.containsKey(scene)) filmed.add(remember(k, s, panels.get(i), a));
                 for (int j = 0; j < roles.length; j++) {
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
                     players[j].pose(i);
@@ -513,6 +604,8 @@ final class FightDraw {
         }
         if (truck) TruckCritic.judge(story, film);
         if (scene.equals("apology")) AuraCritic.judge(story, bowl);
+        SceneCritic.Spec spec = Scenes.BY_NAME.get(scene);
+        if (spec != null) SceneCritic.judge(spec, story, filmed);
         Files.write(DIR.resolve(scene + "_geo.bin"), new byte[0]);
         JsonObject out = new JsonObject();
         out.addProperty("scene", scene);
@@ -533,6 +626,8 @@ final class FightDraw {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
         }
         if (scene.equals("apology")) for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
+        if (spec != null) for (JsonObject q : SceneCritic.sounds(spec, story)) cues.add(q);
+        if (scene.equals("god")) cues.add(SceneCritic.flat(story.start(P3_SERENADE) + beat("serenade.start", 4), "papon:music.para_siempre.serenade", 1));
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
@@ -648,6 +743,7 @@ final class FightDraw {
             }
         }
         if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
+        if (GodScene.on(k.state())) god(o, k);
         Visions.Picture p = Visions.picture(Cast.boss, k.t());
         if (p != null) {
             JsonArray q = new JsonArray();

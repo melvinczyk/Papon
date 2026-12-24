@@ -32,8 +32,8 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
           qte_hold_cleaver / qte_hold_bottle / qte_hold_suplex (loops), qte_fail_* 2.0 (hit 1.2), qte_broken 4.0,
           p2_fry_volley 3.0 (fries 1.0-2.2), p2_mash_slam 2.5 (slams 0.8 / 1.6), p2_tot_throw 2.0 (throw 1.1),
           p2_stomp 1.8 (stomp 0.7, sprouts 1.4), p2_gravity 5.0 (falls 4.2)
-          phase three: p3_knockback 2.5 (lands 0.7), p3_glare (beats glare.*), p3_glare_hold / p3_stalk / p3_carry /
-          p3_carry_hold (loops), p3_snatch (snatch.*: the grab), p3_blackout 2.5 (the spotlight 1.5), p3_serenade
+          phase three: p3_knockback 2.5 (lands 0.7), p3_glare (beats glare.*), p3_glare_hold / p3_stalk (loops), p3_snatch (snatch.*: the grab); scene 4
+          (boss/GodScene; beats quiet.*, gold.*, serenade.*, ascend.*, verdict.*, toss.*, car.*, crush.*, showcar.*, go.*): p3_return, p3_blackout, p3_serenade
           (serenade.end: the song's opening, the hands moved by client/BossModel), p3_verdict, p3_toss, p3_dance (beats)
           Ascended's moves: a_fly / a_flash / a_comet / a_duel_fly / a_shred (loops), a_combo 2.8, a_comet_land 1.5, a_laser 5.5,
           a_solar 8.5, a_conduct 8.0, a_duel_smash 2.5, a_duel_shame 4.0, a_pinata 7.0, a_braziers 5.5, a_nova 7.5, a_spent 4.0,
@@ -304,6 +304,8 @@ class B(Pinned):
         a = super().compile()
         # the hammer's wrist (d_martillo snaps it): at rest everywhere else, or one animation's angle would stay on the next
         a['bones'].setdefault('spirit_hammer', {}).setdefault('rotation', {'0.0': {'vector': [0, 0, 0]}})
+        # the requinto: hitched up on his belly in scene 4 only (slung)
+        a['bones'].setdefault('p3_guitar', {}).setdefault('position', {'0.0': {'vector': [0, 0, 0]}})
         return a
 
 
@@ -2467,6 +2469,22 @@ def f_wings_sprout():
     return a
 
 
+def f_wings_none():
+    """1.0 s loop: he has no wings yet (gold already: his tuning, his song)."""
+    a = F('a_wings_none', 1.0, True)
+    for side in ('r', 'l'):
+        a.scale('wing_' + side, [(0, HIDDEN)], 'lin')
+    return a
+
+
+def f_wings_slam():
+    """1.0 s: drawn in behind him, and thrown open all at once ("GO!!!"), past straight and back."""
+    a = F('a_wings_slam', 1.0, 'hold')
+    wings_shown(a)
+    wing_keys(a, [(0, [0, 26, -10], [26, 26, 22], None), (.12, [0, -12, 20], [-10, -12, -14], 'easeOutQuad'), (.45, [0, 4, 6], [4, 5, 6], 'easeInOutSine'), (1.0, [0, 0, 0], [0, 0, 0], 'easeInOutSine')])
+    return a
+
+
 def f_wings_idle():
     """3.0 s loop: open, breathing, the tips stirring."""
     a = F('a_wings_idle', 3.0, True)
@@ -2492,7 +2510,7 @@ def f_wings_folded():
     return a
 
 
-FORM = [f_sprout, f_idle, f_fly, f_attack, f_lift, f_aura, f_wings_unfurl, f_wings_sprout, f_wings_idle, f_wings_fly, f_wings_folded]
+FORM = [f_sprout, f_idle, f_fly, f_attack, f_lift, f_aura, f_wings_unfurl, f_wings_sprout, f_wings_none, f_wings_slam, f_wings_idle, f_wings_fly, f_wings_folded]
 
 
 def b_salsa_burst():
@@ -2874,43 +2892,107 @@ def guitar_slung(a, t0=0):
     stretch(a, 'arm_l', [(t0, md[3])])
 
 
-def b_p3_carry():
-    """1.2 s loop. Back to the middle of the sand with the requinto slung on his belly, the left hand on its
-    neck: an unhurried walk, chin up, the free arm swinging."""
-    a = B('p3_carry', 1.2, True)
-    guitar_slung(a)
-    a.rot('leg_r', [(0, [22, 0, 4]), (0.6, [-20, 0, 4], 'easeInOutSine'), (1.2, [22, 0, 4], 'easeInOutSine')])
-    a.rot('leg_l', [(0, [-20, 0, -4]), (0.6, [22, 0, -4], 'easeInOutSine'), (1.2, [-20, 0, -4], 'easeInOutSine')])
-    a.rot('arm_r', [(0, [-24, 0, 20]), (0.6, [10, 0, 22]), (1.2, [-24, 0, 20])])
-    a.rot('torso', [(0, [-4, 3, 0]), (0.6, [-4, -3, 0]), (1.2, [-4, 3, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, 0.6, 0]), (0.6, [0, 0, 0]), (0.9, [0, 0.6, 0]), (1.2, [0, 0, 0])])
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, -0.3, 0])], 'lin')
-        a.rot(brow, [(0, [0, 0, 8 * sgn])], 'lin')
-    return a
+IO, OUTQ, INQ, OVER = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', 'easeOutBack'
 
 
-def b_p3_carry_hold():
-    """2.0 s loop: standing, the requinto slung on his belly."""
-    a = B('p3_carry_hold', 2.0, True)
-    guitar_slung(a)
-    a.rot('arm_r', [(0, [-14, 0, 20])], 'lin')
-    a.rot('torso', [(0, [-2, 0, 0]), (1.0, [-3, 0, 0]), (2.0, [-2, 0, 0])])
+class Arms:
+    """Both his arms through a cutscene clip: a pose is (turn, reach, how far forward the shoulder comes), written for the right one. An arm goes up by Z, out from
+    the shoulder (X swings it forward and over, and Z then leans it in through his head); straight always, and never laid out by the hand."""
+    REST, HIP, PALM, SKY = ([-10, 0, 20], 1, 0), ([16, 34, 58], 1, 0), ([-14, 0, 138], 1.9, 0), ([-14, 0, 152], 1.9, 0)
+    WIDE, WIDER, OPEN, LOW = ([-26, 0, 104], 1.75, 0), ([-30, 0, 114], 1.85, 0), ([-40, 10, 40], 1.1, 0), ([-24, 0, 52], 1.1, 0)
+    YOU, FINGER, HEART, FIST = ([-92, 2, 6], 1.9, 5), ([-94, 4, 6], 1.6, 6), ([-78, -50, 0], 1.3, 6), ([-30, 0, 118], 1.4, 0)
+
+    def __init__(self, a):
+        self.a, self.k = a, {'arm_r': [], 'arm_l': []}
+
+    @staticmethod
+    def m(v):
+        """The same with the other arm."""
+        return [v[0][0], -v[0][1], -v[0][2]], v[1], v[2]
+
+    def at(self, t, r=None, l=None, ease=IO):
+        for n, v in (('arm_r', r), ('arm_l', l)):
+            if v is not None:
+                self.k[n].append((round(t, 3), v, ease))
+        return self
+
+    def both(self, t, v, ease=IO):
+        return self.at(t, v, self.m(v), ease)
+
+    def done(self, end):
+        for n, ks in self.k.items():
+            if not ks:
+                continue
+            ks.append((end, ks[-1][1], IO))
+            self.a.rot(n, [(t, v[0], e) for t, v, e in ks], 'lin')
+            self.a.pos(n, [(t, [0, 0, -v[2]], e) for t, v, e in ks], 'lin')
+            stretch(self.a, n, [(t, v[1], e) for t, v, e in ks])
+
+
+# a straight arm on the requinto, its shoulder brought 6 px forward so that it need not be a pole (solved against guitar_poses' marks; client/BossModel NEAR_*)
+ON_GUITAR = {'strum': ([-66.5, -21.1, -1.4], 1.72, 6), 'low': ([-68.4, 37.9, 2.0], 1.63, 6), 'mid': ([-67.9, 27.0, 1.6], 1.53, 6), 'high': ([-68.6, 12.6, 0.8], 1.47, 6)}
+GUITAR_UP = [0, 2.5, 0]             # hitched up, or his fists are in the sand when he leans over it
+
+
+def hand_on(which):
+    return ON_GUITAR[which]
+
+
+def slung(a, A):
+    """The requinto on his belly, his left hand on its neck (scene 4)."""
+    a.scale('p3_guitar', [(0, SHOWN_G)], 'lin').pos('p3_guitar', [(0, GUITAR_UP)], 'lin')
+    A.k['arm_l'].append((0, hand_on('mid'), IO))
+
+
+def still_brows(a):
+    """His face is client/BossFace's in a cutscene: nothing of the clip's own under it."""
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
+
+
+def b_p3_return():
+    """BossState.P3_RETURN (beats quiet.*; boss/GodScene walks and turns him). The requinto slung on his belly, his left hand on its neck. Round to the stands; one
+    hand up, open; it shuts, and there is not a sound (quiet.still); it comes down when he is ready. Then eight heavy steps, one to a bank of lights."""
+    hand, still, walk, end = beat('quiet.hand', 14), beat('quiet.still', 24), beat('quiet.walk', 54), beat('quiet.end', 158)
+    a = B('p3_return', end, 'hold')
+    A = Arms(a)
+    slung(a, A)
+    FISTED = ([-14, 0, 132], 1.6, 0)
+    A.at(0, A.REST).at(hand - .3, A.REST).at(hand + .2, A.PALM).at(still - .08, A.PALM).at(still + .06, FISTED, None, INQ).at(walk - .55, FISTED).at(walk, A.REST)
+    legs, torso, low = {1: [(0, [0, 0, 4]), (walk, [0, 0, 4])], -1: [(0, [0, 0, -4]), (walk, [0, 0, -4])]}, [(0, [0, 0, 0]), (hand, [-4, 0, 0], IO), (still, [-7, 0, 0], IO), (walk - .3, [-6, 0, 0])], [(0, [0, 0, 0]), (walk, [0, 0, 0])]
+    for i in range(8):
+        # the leg goes out through the step and is under him, his weight on it, when the light goes
+        t, side = walk + .6 * i, 1 if i % 2 == 0 else -1
+        for g in (1, -1):
+            legs[g] += [(round(t + .34, 2), [-26 if g == side else 17, 0, 4 * g], IO), (round(t + .58, 2), [-20 if g == side else 19, 0, 4 * g], INQ)]
+        torso += [(round(t + .3, 2), [-5, 0, -2.5 * side], IO), (round(t + .6, 2), [-2, 3 * side, 3 * side], INQ)]
+        low += [(round(t + .3, 2), [0, .9, 0], IO), (round(t + .6, 2), [0, -.5, 0], INQ)]
+        A.at(t + .6, ([-10 + 14 * side, 0, 20], 1, 0))
+    for g, n in ((1, 'leg_r'), (-1, 'leg_l')):
+        a.rot(n, legs[g] + [(round(end - .02, 2), [0, 0, 4 * g], IO), (end, [0, 0, 4 * g])], 'lin')
+    a.rot('torso', torso + [(end, [2, 0, 0], IO)], 'lin')
+    a.pos('root', low + [(end, [0, 0, 0], IO)], 'lin')
+    A.done(end)
+    still_brows(a)
     return a
 
 
 def b_p3_blackout():
-    """2.5 s (BossState.P3_BLACKOUT). Head bowed in the dark, the requinto on his belly (0-1.5); the spotlight
-    slams on (1.5) and he does not move; then, slowly, his right hand comes up onto the strings (1.7-2.3) and
-    his fingers find the chord, head still down."""
-    st = gp('strum')
-    a = B('p3_blackout', 2.5, 'hold')
-    guitar_slung(a)
-    a.rot('torso', [(0, [0, 0, 0]), (0.6, [16, 0, 0], 'easeInOutSine'), (2.5, [16, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-14, 0, 20]), (1.7, [-14, 0, 20]), (2.3, st[:3], 'easeInOutSine'), (2.5, st[:3])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (1.7, 1), (2.3, st[3]), (2.5, st[3])])
-    a.scale('body', [(0, [1, 1, 1]), (0.6, [1.02, 0.98, 1.02]), (2.5, [1.02, 0.98, 1.02])])
-    a.sound(2.35, 'strum')
+    """BossState.P3_BLACKOUT (beats gold.*). His head down over the requinto, in the dark; the light finds him and he does not look up. His hand comes onto the
+    strings; three notes, each from the shoulder and slowly; on the last his head comes up, and his eyes are open (gold.eyes)."""
+    n1, n2, n3, eyes, end = (beat('gold.' + k, d) for k, d in (('note1', 122), ('note2', 148), ('note3', 178), ('eyes', 188), ('end', 226)))
+    a = B('p3_blackout', end, 'hold')
+    A, st = Arms(a), hand_on('strum')
+    slung(a, A)
+    up, thr = ([st[0][0] - 11, st[0][1], st[0][2]], st[1], 6), ([st[0][0] + 1, st[0][1], st[0][2]], st[1], 6)
+    A.at(0, A.REST).at(n1 - 1.5, A.REST).at(n1 - .35, up)
+    for n in (n1, n2, n3):
+        A.at(n - .05, up).at(n + .1, thr, None, OUTQ).at(n + .5, thr).at(n + .95, up if n is not n3 else st)
+    A.done(end)
+    a.rot('torso', [(0, [2, 0, 0]), (.8, [8, 0, 0], IO), (2.1, [6, 0, .6], IO), (3.4, [8.5, 0, 0], IO), (4.6, [6.5, 0, -.6], IO), (n1 - .4, [7, 0, 0], IO), (n1 + .3, [7, 0, 2], IO), (n2 - .3, [6, 0, 0], IO), (n2 + .3, [4, 0, -2.5], IO), (n3 - .2, [4, 0, -2], IO), (n3 + .15, [17, 0, 0], IO),
+                    (eyes + .25, [-7, 0, 0], IO), (end, [-9, 0, 0], IO)], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.8, [.99, 1.01, .99], IO), (2.1, [1.02, 1.02, 1.02], IO), (3.4, [.99, 1, .99], IO), (4.6, [1.02, 1.02, 1.02], IO), (n1, [1, 1, 1], IO), (n2 + .2, [1, 1, 1]), (n3, [1.02, .98, 1.02], IO), (eyes + .3, [1.05, 1.05, 1.05], IO), (end, [1.04, 1.04, 1.04])], 'lin')
+    still_brows(a)
     return a
 
 
@@ -2922,183 +3004,141 @@ def b_p3_serenade():
     run after the line; and on the last chord the strumming hand flung to the sky, held."""
     off = beat('serenade.start', 4)
     end = beat('serenade.end', 380)
-    v0, v1, last = round(off + 11.0, 2), round(off + 15.6, 2), round(off + 18.45, 2)
-    st, md = gp('strum'), gp('mid')
+    v0, v1, last = round(off + 11.0, 2), round(off + 15.6, 2), beat('serenade.last', 373)
     a = B('p3_serenade', end, 'hold')
-    a.scale('p3_guitar', [(0, SHOWN_G), (end, SHOWN_G)], 'lin')
-    a.rot('arm_r', [(0, st[:3]), (round(last - 0.1, 2), st[:3]), (round(last + 0.15, 2), [-168, -6, 42], 'easeOutBack'), (end, [-170, -6, 44])], 'lin')
-    stretch(a, 'arm_r', [(0, st[3]), (round(last - 0.1, 2), st[3]), (round(last + 0.15, 2), 1.5), (end, 1.5)])
-    a.rot('arm_l', [(0, md[:3]), (end, md[:3])], 'lin')
-    stretch(a, 'arm_l', [(0, md[3]), (end, md[3])])
+    a.scale('p3_guitar', [(0, SHOWN_G), (end, SHOWN_G)], 'lin').pos('p3_guitar', [(0, GUITAR_UP)], 'lin')
+    A, st = Arms(a), hand_on('strum')
+    A.at(0, st, hand_on('mid')).at(last - .1, st).at(last + .16, ([-14, 0, 146], 1.9, 0), None, OVER).at(end, ([-14, 0, 150], 1.9, 0)).done(end)
     sway = 3.48         # two bars of the 6/8
-    torso = [(0, [16, 0, 0]), (1.2, [10, 0, -3], 'easeInOutSine')]
+    torso = [(0, [2, 0, 0]), (1.2, [5, 0, -2.5], 'easeInOutSine')]
     t = 1.2
     i = 0
     while t + sway / 2 < v0 - 0.4:
         t = round(t + sway / 2, 2)
-        torso.append((t, [10, 0, 3 if i % 2 == 0 else -3], 'easeInOutSine'))
+        torso.append((t, [5, 0, 2.5 if i % 2 == 0 else -2.5], 'easeInOutSine'))
         i += 1
     torso += [(v0, [-8, 0, 0], 'easeInOutSine'), (round(v0 + 1.2, 2), [-14, 0, 4], 'easeInOutSine'), (round(v0 + 2.2, 2), [-6, 0, -3], 'easeInOutSine'),
-              (round(v0 + 3.4, 2), [-16, 0, 2], 'easeInOutSine'), (v1, [-8, 0, 0]), (round(v1 + 0.6, 2), [12, 0, -3], 'easeInOutSine'),
-              (round(last - 0.6, 2), [14, 0, 3], 'easeInOutSine'), (round(last + 0.15, 2), [-18, 0, 0], 'easeOutBack'), (end, [-20, 0, 0])]
+              (round(v0 + 3.4, 2), [-16, 0, 2], 'easeInOutSine'), (v1, [-8, 0, 0]), (round(v1 + 0.6, 2), [6, 0, -2.5], 'easeInOutSine'),
+              (round(last - 0.6, 2), [7, 0, 2.5], 'easeInOutSine'), (round(last + 0.15, 2), [-18, 0, 0], 'easeOutBack'), (end, [-20, 0, 0])]
     a.rot('torso', torso, 'lin')
     a.rot('leg_r', [(0, [0, 0, 4]), (v0, [0, 0, 4]), (round(v0 + 0.6, 2), [-8, 0, 8], 'easeInOutSine'), (end, [-8, 0, 8])], 'lin')
     a.pos('root', [(0, [0, 0, 0]), (round(last - 0.1, 2), [0, 0, 0]), (round(last + 0.15, 2), [0, 0.8, 0], 'easeOutBack'), (end, [0, 0.6, 0])], 'lin')
     a.scale('body', [(0, [1.02, 0.98, 1.02]), (v0, [1, 1, 1]), (round(v0 + 1.2, 2), [1.04, 1.04, 1.04]), (v1, [1.02, 1.02, 1.02]),
                      (round(last + 0.15, 2), [1.06, 1.06, 1.06], 'easeOutBack'), (end, [1.05, 1.05, 1.05])], 'lin')
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.rot(brow, [(0, [0, 0, -8 * sgn]), (end, [0, 0, -8 * sgn])], 'lin')
+    still_brows(a)
     return a
 
 
 def b_p3_verdict():
-    """BossState.P3_VERDICT (beats verdict.*). The strumming hand comes down off the sky onto the strings (the
-    guitar stays slung); "THIS...": that hand flat on his chest, his chin up; "...is more my style.";
-    "Learn, muchachos.": a finger raised and wagged over his shoulder at the band behind him."""
-    ln, end = beat('verdict.line', 10), beat('verdict.end', 80)
-    say = max(1.5, end - ln - 0.5)
-    q = lambda f: round(ln + say * f, 2)
+    """BossState.P3_VERDICT (beats verdict.*). "THIS...": his hand flat on the requinto; "...is more my style."; "Learn, muchachos.": one finger up over his shoulder for
+    the thirteen behind him, and he does not turn round."""
+    ln, end = beat('verdict.line', 8), beat('verdict.end', 91)
+    say = max(1.5, end - ln - .3)
+    q = lambda f: ln + say * f
     a = B('p3_verdict', end, 'hold')
-    guitar_slung(a)
-    st = gp('strum')
-    a.rot('arm_r', [(0, [-170, -6, 44]), (0.45, st[:3], 'easeInOutSine'), (q(0.05), st[:3]), (q(0.15), [-84, -62, 0], 'easeInOutSine'),
-                    (q(0.5), [-84, -62, 0]), (q(0.62), [-150, 30, 30], 'easeInOutSine')]
-          + [(q(0.62 + 0.06 * i), [-150, 30 + (12 if i % 2 else -12), 30]) for i in range(1, 6)]
-          + [(q(1.0), [-150, 30, 30]), (end, [-150, 30, 30])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.5), (0.45, st[3]), (q(0.05), st[3]), (q(0.15), 1.3), (q(0.5), 1.3), (q(0.62), 1.4), (end, 1.4)])
-    a.rot('torso', [(0, [-20, 0, 0]), (0.5, [-4, 0, 0], 'easeInOutSine'), (q(0.15), [-10, 0, 0]), (q(0.5), [-6, 0, 0]),
-                    (q(0.62), [-4, -14, 0], 'easeInOutSine'), (end, [-4, -14, 0])], 'lin')
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, 0.4, 0]), (q(0.5), [0, 0.4, 0]), (q(0.62), [0, 0.9 if sgn > 0 else -0.2, 0]), (end, [0, 0.9 if sgn > 0 else -0.2, 0])], 'lin')
-    a.sound(q(0.15), 'pat')
+    A, st = Arms(a), hand_on('strum')
+    slung(a, A)
+    PAT, UP = ([st[0][0] - 9, st[0][1], st[0][2]], st[1], 6), ([-6, 0, 128], 1.6, 0)
+    A.at(0, A.REST).at(ln - .15, PAT).at(ln + .22, st, None, INQ).at(q(.55), st).at(q(.7), UP).at(q(.78), ([-6, 0, 118], 1.6, 0)).at(q(.86), ([-6, 0, 134], 1.6, 0)).at(q(.94), UP).at(end, UP)
+    A.done(end)
+    a.rot('torso', [(0, [-8, 0, 0]), (ln + .25, [-3, 0, 0], IO), (q(.5), [-9, 0, 3], IO), (q(.7), [-8, -13, -3], IO), (end, [-9, -13, -3])], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (end, [1.03, 1.03, 1.03])], 'lin')
+    still_brows(a)
     return a
 
 
 def b_p3_toss():
-    """BossState.P3_TOSS (beats toss.*). The requinto swung up off his belly and flung back over his shoulder
-    without a look (toss.throw); arms folded, chin up, he does not watch it go. Then nothing happens: the band
-    look at each other (toss.glance on); his foot starts tapping, his head tips over, a long breath out."""
-    thr, gl, end = beat('toss.throw', 20), beat('toss.glance', 58), beat('toss.end', 98)
+    """BossState.P3_TOSS (beats toss.*). The requinto off his belly by the neck, one swing, and over his shoulder without a look (toss.throw). His hands go to his hips.
+    The singer has it (toss.catch); he knew he would."""
+    thr, end = beat('toss.throw', 20), beat('toss.end', 66)
     a = B('p3_toss', end, 'hold')
-    a.scale('p3_guitar', [(0, SHOWN_G), (0.04, SHOWN_G), (0.05, HIDDEN), (end, HIDDEN)], 'lin')
-    a.scale('p3_guitar_carry', [(0, HIDDEN), (0.04, HIDDEN), (0.05, SHOWN_G), (round(thr - 0.01, 2), SHOWN_G), (thr, HIDDEN), (end, HIDDEN)], 'lin')
-    a.rot('arm_r', [(0, gp('strum')[:3]), (0.05, [-60, -20, 10]), (round(thr - 0.2, 2), [-120, 0, 20], 'easeInOutSine'), (thr, [-190, 0, 24], 'easeOutQuad'),
-                    (round(thr + 0.25, 2), [-160, 0, 30]), (round(thr + 0.6, 2), CROSS_R, 'easeInOutSine'), (end, CROSS_R)], 'lin')
-    stretch(a, 'arm_r', [(0, gp('strum')[3]), (0.05, 1.3), (thr, 1.3), (round(thr + 0.6, 2), 1.25), (end, 1.25)])
-    a.rot('arm_l', [(0, gp('mid')[:3]), (0.2, [-6, 0, -18], 'easeInOutSine'), (round(thr + 0.3, 2), [-6, 0, -18]),
-                    (round(thr + 0.6, 2), CROSS_L, 'easeInOutSine'), (end, CROSS_L)], 'lin')
-    stretch(a, 'arm_l', [(0, gp('mid')[3]), (round(thr + 0.6, 2), 1.25), (end, 1.25)])
-    taps = [k for i in range(max(0, int((end - gl - 0.6) / 0.5))) for k in ((round(gl + 0.4 + 0.5 * i, 2), [-14, 0, 0]),
-                                                                            (round(gl + 0.6 + 0.5 * i, 2), [0, 0, 0], 'easeInQuad'))]
-    a.rot('leg_r', [(0, [0, 0, 0]), (round(gl + 0.3, 2), [0, 0, 0])] + taps + [(end, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (thr, [-10, 0, 0], 'easeOutQuad'), (round(thr + 0.6, 2), [-8, 0, 0]), (round(gl + 0.6, 2), [-8, 0, 0]),
-                    (round(gl + 1.2, 2), [-4, 0, 9], 'easeInOutSine'), (end, [-4, 0, 9])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (round(end - 0.9, 2), [1, 1, 1]), (round(end - 0.6, 2), [1.04, 1.05, 1.04], 'easeInOutSine'),
-                     (round(end - 0.2, 2), [0.98, 0.97, 0.98], 'easeInOutSine'), (end, [1, 1, 1])], 'lin')
-    a.sound(thr, 'whoosh').sound(round(end - 0.5, 2), 'sigh')
+    swap = .3
+    a.scale('p3_guitar', [(0, SHOWN_G), (swap - .01, SHOWN_G), (swap, HIDDEN), (end, HIDDEN)], 'lin')
+    a.scale('p3_guitar_carry', [(0, HIDDEN), (swap - .01, HIDDEN), (swap, SHOWN_G), (thr - .01, SHOWN_G), (thr, HIDDEN), (end, HIDDEN)], 'lin')
+    A = Arms(a)
+    A.at(0, ([-6, 0, 128], 1.6, 0), hand_on('mid')).at(swap, ([-62, -16, 14], 1.4, 0), hand_on('mid')).at(thr - .28, ([14, 0, 46], 1.3, 0), A.m(A.REST)).at(thr + .04, ([-34, 0, 142], 1.7, 0), None, OUTQ)
+    A.at(thr + .5, ([-20, 0, 146], 1.6, 0)).at(thr + 1.0, A.HIP, A.m(A.HIP)).done(end)
+    a.rot('torso', [(0, [-9, -13, -3]), (swap, [2, 4, 0], IO), (thr - .25, [6, 9, 5], IO), (thr + .06, [-12, -6, -5], OUTQ), (thr + .7, [-8, 0, 0], IO), (end, [-11, 0, 3], IO)], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (end, [1.03, 1.03, 1.03])], 'lin')
+    still_brows(a)
     return a
 
 
-def b_p3_felt():
-    """BossState.P3_FELT (beats felt.*). Ascended: arms loose and a little out from his sides, palms open, feeling
-    it; a long breath in that swells him; his head rolls round once, slowly; "Hmmm... I haven't felt this way...
-    in a LOOOOONG time." with his fists closing on "LOOOOONG"; and the smile (felt.smile): chin down, shoulders
-    up, a slow lean toward you, held."""
-    ln, sm, end = beat('felt.line', 14), beat('felt.smile', 100), beat('felt.end', 140)
-    a = B('p3_felt', end, 'hold')
-    long_ = round(ln + (sm - ln) * 0.62, 2)
-    for arm, sgn in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-10, 0, 20 * sgn]), (0.8, [-24, 0, 44 * sgn], 'easeInOutSine'), (long_, [-30, 0, 48 * sgn]),
-                    (round(long_ + 0.3, 2), [-36, -10 * sgn, 34 * sgn], 'easeOutQuad'), (sm, [-30, -10 * sgn, 26 * sgn]),
-                    (round(sm + 0.5, 2), [-50, -24 * sgn, 22 * sgn], 'easeInOutSine'), (end, [-50, -24 * sgn, 22 * sgn])], 'lin')
-        stretch(a, arm, [(0, 1), (0.8, 1.15), (long_, 1.2), (round(long_ + 0.3, 2), 1.3), (end, 1.3)])
-    a.scale('body', [(0, [1, 1, 1]), (round(ln - 0.1, 2), [1.07, 1.08, 1.07], 'easeInOutSine'), (round(ln + 0.6, 2), [1.02, 1.02, 1.02]),
-                     (long_, [1.04, 1.06, 1.04]), (round(long_ + 0.3, 2), [1.08, 1.0, 1.08], 'easeOutQuad'), (end, [1.05, 1.02, 1.05])], 'lin')
-    roll = [(round(ln + 0.4 + 0.25 * i, 2), [6 * math.cos(i * 1.57), 0, 8 * math.sin(i * 1.57)]) for i in range(5)]
-    a.rot('torso', [(0, [0, 0, 0]), (ln, [-6, 0, 0], 'easeInOutSine')] + roll
-          + [(sm, [0, 0, 0]), (round(sm + 0.6, 2), [16, 0, 0], 'easeInOutSine'), (end, [16, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (sm, [0, 0, 0]), (round(sm + 0.6, 2), [0, -1.0, -1.0], 'easeInOutSine'), (end, [0, -1.0, -1.0])], 'lin')
-    a.sound(round(ln - 0.6, 2), 'breath').sound(round(long_ + 0.3, 2), 'crack').sound(round(sm + 0.2, 2), 'chuckle')
+def b_p3_to_car():
+    """BossState.P3_TO_CAR (beats car.*). Two fingers in his mouth (car.whistle); his hand back on his hip, and he waits for it. In it comes. He watches it stop, rock, and
+    lose its bumper (car.bumper); a look down at that; a look at you (car.look: the entity turns him)."""
+    w, stop, bump, look, end = (beat('car.' + k, d) for k, d in (('whistle', 14), ('stop', 120), ('bumper', 134), ('look', 146), ('end', 168)))
+    a = B('p3_to_car', end, 'hold')
+    A = Arms(a)
+    LIPS = ([-116, -46, 10], 1.45, 5)
+    A.at(0, A.HIP, A.m(A.HIP)).at(w - .5, A.HIP).at(w - .28, ([-70, -20, 40], 1.2, 2)).at(w - .05, LIPS).at(w + .62, LIPS).at(w + 1.15, A.HIP).done(end)
+    a.rot('torso', [(0, [-11, 0, 3]), (w - .1, [4, 0, 0], IO), (w + .5, [-7, 0, 0], IO), (w + 1.2, [-8, 0, -3], IO), (stop - 1.2, [-8, 0, 3], IO), (stop + .2, [-6, 0, 0], IO), (bump + .05, [-6, 0, 0]),
+                    (bump + .4, [13, 0, 0], IO), (look - .05, [13, 0, 0]), (look + .5, [-7, 0, 4], IO), (end, [-7, 0, 4])], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (end, [1.03, 1.03, 1.03])], 'lin')
+    still_brows(a)
     return a
 
 
 def b_p3_crush():
-    """BossState.P3_CRUSH (beats crush.*). Both arms up under the van as it comes up over his head (to
-    crush.lifted); crushed between his hands, pressing in, shaking with the effort (crush.squeeze to crush.ball);
-    the ball up in his right fist, glowing (to crush.reform); the flash, and down it comes in both hands to the
-    ground in front of him (crush.down), the slam; he straightens, a hand on his hip, and admires it."""
-    lifted, sq, ball, ref, down, end = (beat('crush.lifted', 14), beat('crush.squeeze', 18), beat('crush.ball', 42), beat('crush.reform', 52),
-                                        beat('crush.down', 66), beat('crush.end', 96))
-    up0 = round(max(0.05, lifted - 0.7), 2)          # (2026-10-04) after "It's about time I gave this thing an UPGRADE."
-    a = angry(B('p3_crush', end, 'hold'))
-    n = max(1, int((ball - sq) / 0.1))
-    shake = [(round(sq + 0.1 * i, 2), [-170 + (6 if i % 2 else -6), 0, 24]) for i in range(n)]
-    a.rot('arm_r', [(0, [-20, 0, 20]), (0.4, [-64, -20, 30], 'easeInOutSine'), (round(up0 - 0.1, 2), [-64, -20, 30]),
-                    (round(up0 + 0.35, 2), [-80, 0, 30], 'easeInOutSine'), (lifted, [-170, 0, 32], 'easeOutQuad'),
-                    (sq, [-170, 0, 24])] + shake + [(ball, [-176, 0, 10], 'easeOutBack'), (ref, [-176, 0, 10]),
-                   (round((ref + down) / 2, 2), [-110, 0, 20], 'easeInOutSine'), (down, [-40, 0, 24], 'easeInQuad'),
-                   (round(down + 0.4, 2), [10, 30, 40], 'easeOutQuad'), (end, [10, 30, 40])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.4, 1.7), (up0, 1.7), (lifted, 1.6), (ball, 1.5), (ref, 1.6), (down, 1.6), (round(down + 0.4, 2), 1.2), (end, 1.2)])
-    shake_l = [(round(sq + 0.1 * i, 2), [-170 + (-6 if i % 2 else 6), 0, -24]) for i in range(n)]
-    a.rot('arm_l', [(0, [-20, 0, -20]), (0.5, [-40, 30, -40], 'easeInOutSine'), (round(up0 * 0.6, 2), [-46, 40, -50]),
-                    (round(up0 - 0.1, 2), [-20, 0, -20]), (round(up0 + 0.35, 2), [-80, 0, -30], 'easeInOutSine'), (lifted, [-170, 0, -32], 'easeOutQuad'),
-                    (sq, [-170, 0, -24])] + shake_l + [(ball, [-60, 20, -30], 'easeInOutSine'), (ref, [-60, 20, -30]),
-                   (round((ref + down) / 2, 2), [-110, 0, -20], 'easeInOutSine'), (down, [-40, 0, -24], 'easeInQuad'),
-                   (round(down + 0.4, 2), [-14, 0, -20], 'easeOutQuad'), (end, [-14, 0, -20])], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (lifted, 1.6), (ball, 1.3), (ref, 1.3), (down, 1.6), (round(down + 0.4, 2), 1), (end, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (lifted, [-14, 0, 0], 'easeInOutSine'), (sq, [-12, 0, 0]), (ball, [-8, 0, 0]),
-                    (down, [26, 0, 0], 'easeInQuad'), (round(down + 0.5, 2), [-6, 0, 0], 'easeOutQuad'), (end, [-6, 8, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (sq, [1, 1, 1])]
-            + [(round(sq + 0.2 * i, 2), [1.06, 0.96, 1.06] if i % 2 else [1.02, 1.03, 1.02]) for i in range(max(1, int((ball - sq) / 0.2)))]
-            + [(ball, [1, 1, 1]), (down, [1.12, 0.9, 1.12], 'easeInQuad'), (round(down + 0.4, 2), [1, 1.02, 1], 'easeOutBack'), (end, [1.02, 1.02, 1.02])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (down, [0, -1.6, 0], 'easeInQuad'), (round(down + 0.5, 2), [0, 0, 0], 'easeOutQuad'), (end, [0, 0, 0])], 'lin')
-    a.sound(round(up0 + 0.35, 2), 'lift').sound(sq, 'grunt').sound(ball, 'roar_small').sound(down, 'slam')
+    """BossState.P3_CRUSH (beats crush.*; the car itself: boss/GodScene). Two pats on its hood, like a dog that has been good; "You know what? It's about time I gave this
+    thing an upgrade."; his hand goes under it and it is over his head (crush.lifted), the other never leaves his hip: "Out with the OLD..."; his fist shuts, a drum to
+    a fold; a ball in his palm (crush.palm), tossed once; over his shoulder without a look (crush.flick), and the hand back to his hip while it opens behind him."""
+    up, lift, lifted, palm, flick, end = (beat('crush.' + k, d) for k, d in (('upgrade', 4), ('lift', 69), ('lifted', 87), ('palm', 174), ('flick', 198), ('end', 268)))
+    folds = [beat('crush.fold%d' % i, 110 + 10 * i) for i in range(1, 6)]
+    a = B('p3_crush', end, 'hold')
+    A = Arms(a)
+    OVER_IT, ON_IT, UNDER, HELD = ([-92, 0, 12], 1.75, 5), ([-78, 0, 12], 1.8, 5), ([-52, 0, 22], 1.8, 3), ([-14, 0, 150], 1.9, 0)
+    A.at(0, A.HIP, A.m(A.HIP)).at(up + .2, OVER_IT).at(up + .55, ON_IT, None, INQ).at(up + .85, OVER_IT).at(up + 1.05, OVER_IT).at(up + 1.35, ON_IT, None, INQ).at(lift - .7, ON_IT)
+    A.at(lift - .1, UNDER).at(lift + .35, ([-40, 0, 80], 1.8, 0)).at(lifted, HELD, None, OVER)
+    for f in folds:
+        A.at(f - .04, HELD).at(f + .07, ([-14, 0, 143], 1.68, 0), None, OUTQ).at(f + .3, HELD)
+    HOLD, TOSSED, BACKHAND = ([-88, -6, 14], 1.5, 4), ([-94, -6, 14], 1.55, 4), ([-30, 0, 146], 1.7, 0)
+    A.at(palm - .4, HELD).at(palm, HOLD).at(palm + .28, HOLD).at(palm + .36, TOSSED, None, OUTQ).at(palm + .7, TOSSED).at(palm + .84, HOLD, None, INQ).at(flick - .22, ([-78, -6, 16], 1.4, 4))
+    A.at(flick + .02, BACKHAND, None, OUTQ).at(flick + .5, ([-16, 0, 148], 1.6, 0)).at(flick + 1.15, A.HIP).done(end)
+    torso = [(0, [-7, 0, 4]), (up + .2, [2, 0, 0], IO), (up + .55, [7, 0, 0], INQ), (up + .9, [3, 0, 0], IO), (up + 1.35, [7, 0, 0], INQ), (lift - .7, [2, 0, 0], IO), (lift - .1, [13, 0, 5], IO), (lifted, [-7, 0, -5], OVER)]
+    for f in folds:
+        torso += [(round(f - .04, 3), [-7, 0, -5]), (round(f + .07, 3), [-3, 0, -2.5], OUTQ), (round(f + .3, 3), [-7, 0, -5], IO)]
+    a.rot('torso', torso + [(palm, [9, 0, 0], IO), (palm + .7, [8, 0, 0]), (flick - .2, [6, 6, 3], IO), (flick + .05, [-10, -5, -4], OUTQ), (flick + 1.2, [-9, 0, 4], IO), (end, [-10, 0, 4])], 'lin')
+    low = [(0, [0, 0, 0]), (lift - .1, [0, -.8, 0], IO), (lifted, [0, 0, 0], OVER)]
+    a.pos('root', low + [(end, [0, 0, 0])], 'lin')
+    for n, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(n, [(0, [0, 0, 4 * g]), (lift - .1, [0, 0, 11 * g], IO), (palm - .3, [0, 0, 11 * g]), (palm, [0, 0, 5 * g], IO), (end, [0, 0, 5 * g])], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (end, [1.03, 1.03, 1.03])], 'lin')
+    still_brows(a)
     return a
 
 
 def b_p3_showcar():
-    """BossState.P3_SHOWCAR (beats showcar.*): the Skyline shown off. Hand on his hip after the slam; the key fob up
-    in his left hand at the car (showcar.keys: the chirp), the lamps and the engine coming on; both hands on his hips,
-    chin up, while it revs, a nod with each blip and a lean back into the scream of it (showcar.rev); then the
-    showroom: his right hand swept out to it, palm up, as he says "...and in with the NEW." (showcar.line)."""
-    keys, rev, ln, end = beat('showcar.keys', 10), beat('showcar.rev', 56), beat('showcar.line', 128), beat('showcar.end', 180)
+    """BossState.P3_SHOWCAR (beats showcar.*). It goes round him sideways and he does not follow it: hands on his hips, his eyes shut. His hand opens at his side, and it stops
+    under it (showcar.stop). "...and in with the NEW."; the purple (showcar.glow); a smudge. That will not do (showcar.smudge)."""
+    stop, line, glow, sm, end = (beat('showcar.' + k, d) for k, d in (('stop', 86), ('line', 94), ('glow', 126), ('smudge', 150), ('end', 184)))
     a = B('p3_showcar', end, 'hold')
-    k0, k1 = round(keys - 0.25, 2), round(keys + 0.9, 2)
-    a.scale('keys', [(0, HIDDEN), (round(k0 - 0.01, 2), HIDDEN), (k0, SHOWN), (k1, SHOWN), (round(k1 + 0.01, 2), HIDDEN), (end, HIDDEN)], 'lin')
-    a.rot('arm_l', [(0, [-14, 0, -20]), (k0, [-14, 0, -20]), (keys, [-112, 14, -12], 'easeOutBack'), (round(keys + 0.15, 2), [-118, 14, -12]),
-                    (round(keys + 0.3, 2), [-112, 14, -12]), (k1, [-112, 14, -12]), (round(k1 + 0.4, 2), [10, -30, -40], 'easeInOutSine'),
-                    (end, [10, -30, -40])], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (k0, 1), (keys, 1.5), (k1, 1.5), (round(k1 + 0.4, 2), 1.2), (end, 1.2)])
-    a.rot('arm_r', [(0, [10, 30, 40]), (round(ln - 0.35, 2), [10, 30, 40]), (round(ln + 0.15, 2), [-78, -30, 34], 'easeOutBack'),
-                    (end, [-74, -30, 36])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.2), (round(ln - 0.35, 2), 1.2), (round(ln + 0.15, 2), 1.6), (end, 1.6)])
-    pull, peak = round(rev + 1.45, 2), round(rev + 2.7, 2)
-    a.rot('torso', [(0, [-6, 8, 0]), (keys, [-4, 0, 0], 'easeInOutSine'), (round(rev + 0.15, 2), [-4, 0, 0]), (round(rev + 0.3, 2), [4, 0, 0], 'easeOutQuad'),
-                    (round(rev + 0.55, 2), [-4, 0, 0]), (round(rev + 0.75, 2), [-4, 0, 0]), (round(rev + 0.9, 2), [4, 0, 0], 'easeOutQuad'),
-                    (round(rev + 1.15, 2), [-4, 0, 0]), (pull, [-6, 0, 0]), (peak, [-18, 0, 0], 'easeInQuad'), (round(peak + 0.5, 2), [-8, 0, 0], 'easeOutQuad'),
-                    (round(ln - 0.2, 2), [-8, 0, 0]), (round(ln + 0.3, 2), [-12, -14, 0], 'easeOutBack'), (end, [-12, -14, 0])], 'lin')
-    a.scale('body', [(0, [1.02, 1.02, 1.02]), (pull, [1.02, 1.02, 1.02]), (peak, [1.08, 1.06, 1.08], 'easeInQuad'),
-                     (round(peak + 0.5, 2), [1.02, 1.02, 1.02], 'easeOutQuad'), (end, [1.03, 1.03, 1.03])], 'lin')
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, -0.3, 0]), (end, [0, -0.3, 0])], 'lin')
-        a.rot(brow, [(0, [0, 0, 8 * sgn]), (end, [0, 0, 8 * sgn])], 'lin')
-    a.sound(keys, 'keys')
+    A = Arms(a)
+    OUT_, HAND = ([-34, 0, 74], 1.7, 2), ([-52, 0, 50], 1.8, 3)
+    A.at(0, A.HIP, A.m(A.HIP)).at(stop - .75, A.HIP).at(stop - .2, OUT_).at(stop + .2, HAND).at(sm + .3, HAND)
+    for i in range(3):
+        A.at(sm + .4 + .21 * i, ([-60 if i % 2 == 0 else -45, 0, 50], 1.8, 3))
+    A.at(sm + 1.15, HAND).at(sm + 1.35, HAND).at(end, ([-40, 0, 46], 1.5, 2)).done(end)
+    a.rot('torso', [(0, [-10, 0, 4]), (.15, [-6, 0, 3], OUTQ), (.8, [-11, 0, 3], IO), (stop - .8, [-11, 0, -3], IO), (stop, [-8, 0, -2], IO), (line + .4, [-8, -10, -2], IO), (glow, [-10, -10, -2]), (sm, [-6, -14, 0], IO), (sm + .35, [9, -20, 2], IO),
+                    (sm + 1.1, [9, -20, 2]), (sm + 1.5, [-7, -6, 0], IO), (end, [-7, 0, 0], IO)], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (end, [1.03, 1.03, 1.03])], 'lin')
+    still_brows(a)
     return a
 
 
 def b_p3_go():
-    """BossState.P3_GO (beats go.*). He whirls round on the band (the entity turns him), both arms flung out at
-    them: "What are you WAITING for?! GO!!!", and a finger thrust at the singer."""
-    ln, end = beat('go.line', 8), beat('go.end', 64)
-    a = angry(B('p3_go', end, 'hold'))
-    a.rot('arm_r', [(0, [-20, 0, 20]), (round(ln / 2, 2), [-70, 0, 74], 'easeOutBack'), (round(ln + 0.6, 2), [-70, 0, 74]),
-                    (round(ln + 1.0, 2), [-96, -10, 8], 'easeOutBack'), (end, [-96, -10, 8])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (round(ln / 2, 2), 1.5), (round(ln + 1.0, 2), 1.9), (end, 1.9)])
-    a.rot('arm_l', [(0, [-20, 0, -20]), (round(ln / 2, 2), [-70, 0, -74], 'easeOutBack'), (end, [-60, 0, -60])], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (round(ln / 2, 2), 1.5), (end, 1.3)])
-    a.rot('torso', [(0, [0, 0, 0]), (round(ln / 2, 2), [16, 0, 0], 'easeOutBack'), (round(ln + 0.8, 2), [12, 0, 0]), (end, [8, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (round(ln / 2, 2), [1.08, 1.06, 1.08], 'easeOutBack'), (end, [1.03, 1.02, 1.03])], 'lin')
-    a.sound(0.0, 'swing')
+    """BossState.P3_GO (beats go.*). Thirteen of them, not moving. "What are you WAITING for?!": only his head and shoulders come round (go.turn). "GO!!!" (go.go): all of
+    him (the entity), one arm out at the singer, his wings open."""
+    ln, tn, go, end = beat('go.line', 4), beat('go.turn', 14), beat('go.go', 55), beat('go.end', 75)
+    a = B('p3_go', end, 'hold')
+    A = Arms(a)
+    A.at(0, ([-40, 0, 46], 1.5, 2), A.m(A.HIP)).at(tn, A.REST, A.m(A.REST)).at(go - .3, ([10, 0, 34], 1.1, 0), A.m(([10, 0, 30], 1, 0))).at(go + .06, A.YOU, A.m(([18, 0, 44], 1.1, 0)), OUTQ)
+    A.at(go + .2, ([-88, 2, 6], 1.85, 5)).at(end, ([-90, 2, 6], 1.85, 5)).done(end)
+    a.rot('torso', [(0, [-7, 0, 0]), (tn, [-4, 0, 0], IO), (tn + .6, [-3, 62, 0], IO), (go - .3, [-6, 68, 0], IO), (go + .06, [15, 0, 0], OUTQ), (go + .3, [11, 0, 0], IO), (end, [10, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.03, 1.03, 1.03]), (go - .3, [1.0, 1.04, 1.0], IO), (go + .06, [1.09, 1.05, 1.09], OUTQ), (go + .4, [1.04, 1.03, 1.04], IO), (end, [1.03, 1.03, 1.03])], 'lin')
+    for n, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(n, [(0, [0, 0, 4 * g]), (go - .1, [0, 0, 4 * g]), (go + .08, [-14 if g > 0 else 12, 0, 9 * g], OUTQ), (end, [-14 if g > 0 else 12, 0, 9 * g])], 'lin')
+    still_brows(a)
     return a
 
 
@@ -3135,72 +3175,19 @@ def b_p3_dance():
 
 
 def b_p3_ascend():
-    """BossState.P3_ASCEND (beats ascend.*). In the spotlight, the requinto slung on his belly: he doubles over,
-    hands on his knees, groaning (groan1), his back heaving (the body swelling and shuddering), worse (groan2), a
-    hand clawing at his back; then the wings tear out of it (ascend.burst): thrown upright, arms flung back, chest
-    out; the roar (ascend.roar), head back, arms wide; and he settles, his hands finding the guitar's strings."""
-    g1, g2, burst, roar, end = beat('ascend.groan1', 14), beat('ascend.groan2', 60), beat('ascend.burst', 100), beat('ascend.roar', 108), beat('ascend.end', 150)
-    if g2 <= g1:
-        g2 = round(g1 + (burst - g1) * 0.45, 2)          # one groan now (gen_boss_voice.beats): the hand to his back halfway through it
-    st = gp('strum')
+    """BossState.P3_ASCEND (beats ascend.*). His wings are open and his hand is still at the sky; he lets them look. It comes down, slowly (ascend.band). "No more games,
+    amigo.": one finger, no. "Behold...": his arms open; "...the POTATO GOD.": wide, his chest out, and the wings with them."""
+    god, end = beat('ascend.god', 76), beat('ascend.end', 163)
     a = B('p3_ascend', end, 'hold')
-    guitar_slung(a)
-    pre = round(burst - 0.3, 2)
-    heave = [(round(0.3 + 0.35 * i, 2), [1.05, 0.95, 1.05] if i % 2 else [0.98, 1.04, 0.98]) for i in range(int((pre - 0.3) / 0.35))]
-    a.scale('body', [(0, [1, 1, 1])] + heave + [(pre, [1.1, 0.9, 1.1]), (burst, [0.92, 1.12, 0.92], 'easeOutExpo'),
-                                                (round(burst + 0.4, 2), [1.04, 1.04, 1.04]), (roar, [1.06, 1.08, 1.06]), (end, [1.03, 1.03, 1.03])], 'lin')
-    shudder = [(round(g1 + 0.1 * i, 2), [34, 0, 3 if i % 2 else -3]) for i in range(int((pre - g1) / 0.1))]
-    a.rot('torso', [(0, [0, 0, 0]), (g1, [32, 0, 0], 'easeOutQuad')] + shudder
-          + [(burst, [-24, 0, 0], 'easeOutExpo'), (round(burst + 0.3, 2), [-16, 0, 0]), (roar, [-30, 0, 0], 'easeOutBack'),
-             (round(roar + 1.2, 2), [-26, 0, 0]), (end, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (g1, [0, -2, 0], 'easeOutQuad'), (pre, [0, -2.4, 0]), (burst, [0, 0.6, 0], 'easeOutExpo'), (end, [0, 0, 0])], 'lin')
-    claw = round((g2 + pre) / 2, 2)
-    a.rot('arm_r', [(0, [-14, 0, 20]), (g1, [-50, -20, 10], 'easeOutQuad'), (g2, [-46, -20, 10]), (claw, [-170, 30, 30], 'easeInOutSine'),
-                    (pre, [-160, 40, 30]), (burst, [30, 0, 70], 'easeOutExpo'), (roar, [-60, 0, 100], 'easeOutBack'), (round(roar + 1.2, 2), [-60, 0, 100]),
-                    (end, st[:3], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (g1, 1.3), (claw, 1.6), (pre, 1.6), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, st[3])])
-    md = gp('mid')
-    a.rot('arm_l', [(0, md[:3]), (g1, [-50, 20, -10], 'easeOutQuad'), (pre, [-50, 20, -10]), (burst, [30, 0, -70], 'easeOutExpo'),
-                    (roar, [-60, 0, -100], 'easeOutBack'), (round(roar + 1.2, 2), [-60, 0, -100]), (end, md[:3], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, md[3]), (g1, 1.3), (pre, 1.3), (burst, 1.3), (roar, 1.6), (round(roar + 1.2, 2), 1.6), (end, md[3])])
-    for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (g1, [-20, 0, 12 * sgn], 'easeOutQuad'), (pre, [-20, 0, 12 * sgn]), (burst, [0, 0, 16 * sgn], 'easeOutExpo'),
-                    (end, [0, 0, 6 * sgn])], 'lin')
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, 0, 0]), (g1, [0, -0.6, 0]), (burst, [0, 1.0, 0]), (end, [0, -0.6, 0])], 'lin')
-        a.rot(brow, [(0, [0, 0, 0]), (g1, [0, 0, 16 * sgn]), (burst, [0, 0, -10 * sgn]), (end, [0, 0, 16 * sgn])], 'lin')
-    a.sound(g1, 'grunt').sound(g2, 'grunt').sound(burst, 'rip').sound(roar, 'roar')
-    return a
-
-
-def b_p3_power():
-    """BossState.P3_POWER (beats power.*, 2026-10-04). Just ascended, the power goes through him: a jolt (0.1), and he
-    staggers back three steps, arms flung out for balance, nearly over (to 1.3); catches himself; looks down at his hands,
-    turning them over, flexing ("Whoa, WHOA... so much POWER.", power.line); and the grin, the fists closing slowly
-    (power.grin), the chest swelling. The requinto stays slung on his belly."""
-    line, grin, end = beat('power.line', 22), beat('power.grin', 60), beat('power.end', 86)
-    a = B('p3_power', end, 'hold')
-    guitar_slung(a)
-    a.scale('p3_guitar', [(0, SHOWN_G), (end, SHOWN_G)], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (0.1, [-14, 0, 0], 'easeOutExpo'), (0.4, [-10, 0, 8]), (0.75, [-14, 0, -10]), (1.1, [-18, 0, 6]),
-                   (1.3, [-4, 0, 0], 'easeOutBack'), (end, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, -0.6, 0]), (0.75, [0, 0.4, 0]), (1.1, [0, -0.8, 0]), (1.3, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
-    for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 4 * sgn]), (0.4, [30 if sgn > 0 else -20, 0, 8 * sgn]), (0.75, [-20 if sgn > 0 else 30, 0, 8 * sgn]),
-                    (1.1, [34 if sgn > 0 else -14, 0, 10 * sgn]), (1.3, [0, 0, 8 * sgn], 'easeOutBack'), (end, [0, 0, 6 * sgn])], 'lin')
-    look = round(line - 0.2, 2)
-    for arm, sgn in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-14, 0, 20 * sgn]), (0.1, [-40, 0, 90 * sgn], 'easeOutExpo'), (0.6, [-70, 0, 110 * sgn]), (1.0, [-30, 0, 80 * sgn]),
-                    (1.3, [-20, 0, 40 * sgn], 'easeOutQuad'), (look, [-70, -40 * sgn, 10 * sgn], 'easeInOutSine'),
-                    (round(look + 0.6, 2), [-70, -46 * sgn, 22 * sgn]), (round(look + 1.2, 2), [-74, -36 * sgn, 0]),
-                    (grin, [-60, -30 * sgn, 6 * sgn], 'easeInOutSine'), (round(grin + 0.5, 2), [-20, 0, 34 * sgn], 'easeOutBack'),
-                    (end, [-20, 0, 30 * sgn])], 'lin')
-        stretch(a, arm, [(0, 1), (0.1, 1.3), (1.3, 1), (look, 1.5), (grin, 1.4), (round(grin + 0.5, 2), 1), (end, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.1, [-18, 0, 0], 'easeOutExpo'), (1.3, [6, 0, 0]), (look, [22, 0, 0], 'easeInOutSine'),
-                    (grin, [10, 0, 0]), (round(grin + 0.5, 2), [-12, 0, 0], 'easeOutBack'), (end, [-10, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.1, [1.12, 1.1, 1.12], 'easeOutExpo'), (0.5, [1.02, 1.02, 1.02]), (grin, [1.02, 1.02, 1.02]),
-                     (round(grin + 0.5, 2), [1.1, 1.06, 1.1], 'easeOutBack'), (end, [1.07, 1.05, 1.07])], 'lin')
-    a.sound(0.1, 'whoosh').sound(0.4, 'thud').sound(0.75, 'thud').sound(1.1, 'thud')
+    A = Arms(a)
+    slung(a, A)
+    NO = lambda z: ([-88, 0, z], 1.5, 6)
+    A.at(0, ([-14, 0, 150], 1.9, 0)).at(1.5, ([-16, 0, 146], 1.85, 0)).at(god - .9, A.REST).at(god + .1, A.REST).at(god + .5, NO(10)).at(god + .72, NO(-2)).at(god + .94, NO(20)).at(god + 1.16, NO(8)).at(god + 1.5, NO(8), hand_on('mid'))
+    A.at(god + 2.15, A.LOW, A.m(A.LOW)).at(god + 2.75, A.WIDE, A.m(A.WIDE)).at(end - .75, A.WIDER, A.m(A.WIDER)).at(end, A.REST, A.m(A.REST)).done(end)
+    a.rot('torso', [(0, [-20, 0, 0]), (1.6, [-16, 0, 0], IO), (god - .8, [-4, 0, 3], IO), (god + .4, [1, 0, 0], IO), (god + 1.5, [-2, 0, 0], IO), (god + 2.75, [-13, 0, 0], IO), (end - .7, [-17, 0, 0], IO), (end, [-8, 0, 0], IO)], 'lin')
+    a.scale('body', [(0, [1.05, 1.05, 1.05]), (god, [1.03, 1.03, 1.03], IO), (end - .7, [1.08, 1.07, 1.08], IO), (end, [1.03, 1.03, 1.03], IO)], 'lin')
+    a.pos('root', [(0, [0, .6, 0]), (1.6, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    still_brows(a)
     return a
 
 
@@ -4619,8 +4606,8 @@ ASCENDED_MOVES = [b_a_fly, b_a_combo, b_a_flash, b_a_comet, b_a_comet_land, b_a_
                   b_a_sombrero, b_a_volcan, b_a_calaveras, b_a_pinata_swing]
 
 
-PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_snatch, b_p3_carry, b_p3_carry_hold, b_p3_blackout,
-               b_p3_serenade, b_p3_verdict, b_p3_toss, b_p3_dance, b_p3_felt, b_p3_crush, b_p3_showcar, b_p3_go, b_p3_ascend, b_p3_power,
+PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_snatch, b_p3_return, b_p3_blackout,
+               b_p3_serenade, b_p3_verdict, b_p3_toss, b_p3_dance, b_p3_to_car, b_p3_crush, b_p3_showcar, b_p3_go, b_p3_ascend,
                b_winded]
 
 

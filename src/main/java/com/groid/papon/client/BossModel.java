@@ -19,6 +19,8 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  */
 public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     // arm rotation (animation convention, degrees) and stretch, from gen_boss_anims.guitar_poses()
+    /** The same with the shoulder 6 px forward (gen_boss_anims.ON_GUITAR): his song, in the cutscene. */
+    private static final float[] NEAR_STRUM = {-66.5F, -21.1F, -1.4F, 1.72F}, NEAR_LOW = {-68.4F, 37.9F, 2.0F, 1.63F}, NEAR_HIGH = {-68.6F, 12.6F, 0.8F, 1.47F};
     private static final float[] STRUM = {-68.6F, -11.7F, -4.5F, 2.6F};
     private static final float[] FRET_LOW = {-68.6F, 21.2F, 7.7F, 2.4F};
     private static final float[] FRET_HIGH = {-71.0F, 6.8F, 2.3F, 2.3F};
@@ -67,7 +69,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         forearms();
         if (boss.getBossState() == BossState.P3_SERENADE) serenade(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P3_DUEL || boss.getBossState() == BossState.P4_GIGANTE) shred(boss, state.getPartialTick());
-        if (!playing) restingOnGuitar();
+        if (!playing && !com.groid.papon.boss.GodScene.on(boss.getBossState())) restingOnGuitar();
         if (boss.isMuertos() || boss.getBossState().phaseFour()) spiritProps(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
         else if (boss.muertosFight()) groove(boss, state.getPartialTick());
@@ -207,8 +209,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (k <= 0) return;
         float attack = Mth.clamp(song.strumAt(t) * 1.3F, 0, 1);
         float wave = Mth.sin((float) (t * Math.PI * 2 * 2.2));
-        if (hasForearms()) strum(wave * (0.3F + 0.7F * attack), k);
-        else set("r", STRUM[0] + (4 + 14 * attack) * wave * k, STRUM[1], STRUM[2], STRUM[3], k);
+        // (2026-12-24, no elbows in a cutscene: straight arms, their shoulders brought forward by the clip)
+        set("r", NEAR_STRUM[0] + (3 + 9 * attack) * wave * k, NEAR_STRUM[1], NEAR_STRUM[2], NEAR_STRUM[3], k);
         // a chord shape a bar (1.74 s), sliding between them over the last tenth of the bar
         double bar = t / 1.74;
         int b = (int) Math.floor(Math.max(0, bar));
@@ -217,9 +219,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         float wob = 1.5F * Mth.sin((float) (t * 31)) * Math.min(1, song.voiceAt(t) * 2);     // a little vibrato under his voice
         // the fingers pressing the new chord: the wrist dips in as the hand lands on it
         float press = (float) Math.max(0, 1 - Math.abs(bar - b - 0.02) / 0.08) * 6F;
-        if (hasForearms()) fret(pos, wob * 2 + press, k);
-        else set("l", Mth.lerp(pos, FRET_LOW[0], FRET_HIGH[0]) + wob, Mth.lerp(pos, FRET_LOW[1], FRET_HIGH[1]),
-                Mth.lerp(pos, FRET_LOW[2], FRET_HIGH[2]), Mth.lerp(pos, FRET_LOW[3], FRET_HIGH[3]), k);
+        set("l", Mth.lerp(pos, NEAR_LOW[0], NEAR_HIGH[0]) + wob + press * 0.4F, Mth.lerp(pos, NEAR_LOW[1], NEAR_HIGH[1]),
+                Mth.lerp(pos, NEAR_LOW[2], NEAR_HIGH[2]), Mth.lerp(pos, NEAR_LOW[3], NEAR_HIGH[3]), k);
     }
 
     // ------------------------------------------------------------------ the arms bent at the elbow (2026-10-06)

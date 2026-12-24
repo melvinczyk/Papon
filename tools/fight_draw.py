@@ -348,6 +348,8 @@ class Stock:
                 self.add('serpent_%s_%s' % (k, p))
                 self.add('serpent_%s_%s_glow' % (k, p))
         self.visions = {n: a.add('vision_' + n, F.Tex.papon('textures/entity/vision_%s.png' % n)) for n in ('ignis', 'warrior', 'moctezuma', 'gates', 'fall', 'smoke')}
+        self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
+        self.cars = {n: F.Mesh(n, a, file='meshes/%s.json' % n) for n in ('caravan', 'skyline')}
         self.moon = a.add('moon', F.Tex.papon('textures/environment/muertos_moon.png'))
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         st = asset('minecraft:entity/player/wide/steve', 'textures', '.png')
@@ -395,7 +397,7 @@ class Picture:
         s, b = self.set.level(at)
         return self.light.rgb(s, max(b, least))
 
-    def rig(self, geo, who, at, yaw, scale, tid=None, hidden=(), least=0, glow=None, bright=False, only=None):
+    def rig(self, geo, who, at, yaw, scale, tid=None, hidden=(), least=0, glow=None, bright=False, only=None, gold=None, aura=0):
         g = self.poses.get(self.fr['time'], who)
         if g is None:
             return
@@ -410,7 +412,17 @@ class Picture:
             P, UV, shade = np.ascontiguousarray(P[keep]), np.ascontiguousarray(UV[keep]), np.ascontiguousarray(shade[keep])
         c = np.ones(3) if bright else self.lit((at[0], at[1] + 0.8, at[2]), least)
         rgb = np.clip((0.35 + 0.65 * shade)[:, None] * c, 0, 1)
+        got = np.ones(len(P))
+        if gold:
+            # the gold has got this far (BossRenderer.renderCubesOfBone)
+            of = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
+            got = np.array([1.0 if n.startswith('p3_guitar') else next((v for b, v in gold.items() if n.startswith(b)), gold['body']) for n in rig.names])[rig.bone[of]]
+            rgb = rgb * (np.array([0.62, 0.5, 0.5]) + got[:, None] * np.array([0.38, 0.5, 0.5]))
         self.cv.quads(P, UV, rig.tid if tid is None else tid, rgb)
+        if aura:
+            mid = np.array([at[0], at[1] + 0.9 * (scale if np.ndim(scale) == 0 else scale[0]), at[2]])
+            for grow, k in ((1.07, 1.0), (1.16, 0.6)):
+                self.cv.quads(np.ascontiguousarray(mid + (P - mid) * grow), UV, self.k.white, (got * min(1, aura))[:, None] * np.array([0.23, 0.155, 0.02]), R.ADD, k)
         if glow is not None:
             self.cv.quads(P, UV, glow, np.ones((len(P), 3)))
         return E, M
@@ -533,7 +545,7 @@ class Picture:
             W = np.einsum('sij,qkj->sqki', Rm, P) + seats[mine, None, None, :3]
             nf = len(P)
             W = W.reshape(-1, 4, 3)
-            lt = np.array([self.lit(s[:3] + [0, 0.6, 0], (13 if flame else 9) if n > 0.2 else 0) for s in seats[mine]])
+            lt = np.array([self.lit(s[:3] + [0, 0.6, 0], (13 if flame else round(9 - 6 * fr.get('dark', 0))) if n > 0.2 else 0) for s in seats[mine]])
             sh = R.shades(W)
             rgb = np.repeat(lt, nf, 0) * np.tile(tint, (len(mine), 1)) * (0.4 + 0.6 * sh)[:, None]
             # those turned from the camera are not there to be drawn
@@ -564,9 +576,9 @@ class Picture:
             return
         geo, him = fr['rig'], fr['him']
         name = geo if fr['form'] in (0, 3, 4) else 'papon_boss_baked'
-        scale = {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
+        scale = fr.get('scale') or {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
         if not fr['pov'] or fr['key'] == 'P2_KNEEL' and 56 <= fr['tick'] <= 106:
-            self.rig(geo, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=('arm_l', 'fore_l', 'hand_l') if fr['pov'] else None)
+            self.rig(geo, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=('arm_l', 'fore_l', 'hand_l') if fr['pov'] else None, gold=fr.get('gold') if fr['key'] == 'P3_BLACKOUT' else None, aura=fr.get('aura', 0))
 
     def actors(self):
         fr, k, n = self.fr, self.k, self.fr.get('night', 0)
@@ -574,7 +586,7 @@ class Picture:
             inst, w, h = ROLES[i]
             hide = [x + e for x in INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic') or fr['robbed'] and i == 0 and x == inst]
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
-            self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 11 if n > 0.3 else 0)
+            self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 14 if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
             if fr['rig'] and self.scene['scene'] == 'truck':
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
@@ -586,6 +598,35 @@ class Picture:
             M, vis = rig.pose('', 0)
             P, UV, sh = rig.world(F.T(*c[:3]) @ F.Ry(180 - c[3]), M, vis)
             self.cv.quads(P, UV, rig.tid, (0.4 + 0.6 * sh)[:, None] * self.lit((c[0], c[1] + 1, c[2]), 11 if n > 0.25 else 0))
+        if fr.get('god_car'):
+            # his car (client/CaravanRenderer): the mesh, and the light it is in
+            x, y, z, yaw, pitch, roll, wide, high, deep, sky, glows, lit = fr['god_car']
+            m = k.cars['skyline' if sky else 'caravan']
+            E = F.T(x, y, z) @ F.Ry(-yaw) @ F.Rx(pitch) @ F.Rz(roll) @ np.diag([wide, high, deep, 1.0]) @ F.T(0, -0.85, 0) @ F.Ry(180)
+            P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
+            self.cv.quads(P, m.UV, m.tid[''], (0.4 + 0.6 * R.shades(P))[:, None] * (np.ones(3) if lit else self.lit((x, y, z), 9)))
+            if glows:
+                a = math.radians(yaw)
+                f, s = np.array([-math.sin(a), 0, math.cos(a)]), np.array([math.cos(a), 0, math.sin(a)])
+                for i in range(-3, 4):
+                    self.disc(np.array([x, 0.12, z]) + f * i * 0.75, 1.5, (0.55, 0.16, 1.0), 0.5)
+                for q in (-1, 1):
+                    self.disc(np.array([x, 0.75, z]) + f * 2.35 + s * q * 0.7, 0.5, (0.9, 0.95, 1.0), 0.9)
+        if fr.get('thrown'):
+            # the requinto end over end (PropRenderer GUITAR): the one off his own rig
+            x, y, z, spin = fr['thrown']
+            rig = k.rigs['papon_ascended']
+            i = [j for j, n in enumerate(rig.names) if n.startswith('p3_guitar')]
+            keep = np.isin(rig.bone, i)
+            P0 = rig.P0[keep]
+            mid = (P0.reshape(-1, 3).min(0) + P0.reshape(-1, 3).max(0)) / 2
+            E = F.T(x, y, z) @ F.Ry(180) @ F.Rx(spin) @ F.S(1.9 / 16)
+            P = np.ascontiguousarray((P0 - mid) @ E[:3, :3].T + E[:3, 3])
+            self.cv.quads(P, rig.UV[keep], rig.tid, (0.5 + 0.5 * R.shades(P))[:, None] * np.ones(3))
+        for p in fr.get('props') or []:
+            m, E = k.props[p[0].replace('finale_', '')], np.array(p[1:], float).reshape(4, 4).T
+            P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
+            self.cv.quads(P, m.UV, m.tid[''], (0.4 + 0.6 * R.shades(P))[:, None] * self.lit(E[:3, 3] + [0, 0.5, 0], 11))
         if hasattr(k, 'steve') and fr['seen']:
             y = fr['you']
             E = F.T(*y[:3]) @ F.Ry(180 - y[3]) @ F.S(0.9375 / 16) @ F.MIR
@@ -632,6 +673,17 @@ class Picture:
                 q.append([top + A * 0.6, top + B * 0.6, h + B * 3.4 + [0, 0.05, 0], h + A * 3.4 + [0, 0.05, 0]])
             al = np.tile(np.array([0.02, 0.02, 0.09, 0.09]) * n, (24, 1))
             self.cv.quads(np.array(q), np.zeros((24, 4, 2)), self.k.white, np.ones((24, 3)) * [1, 0.95, 0.8], R.ADD, al)
+        f = fr.get('fx') or {}
+        if f.get('quads'):
+            a = np.array(f['quads'], float)
+            q = a[:, :12].reshape(-1, 4, 3)
+            for w in (q, np.ascontiguousarray(q[:, ::-1])):
+                back = w is not q
+                al = np.stack([a[:, 15], a[:, 15], a[:, 16], a[:, 16]], -1)
+                self.cv.quads(w, np.zeros((len(a), 4, 2)), self.k.white, a[:, 12:15], R.ADD, np.ascontiguousarray(al[:, ::-1]) if back else al)
+        if f.get('glows'):
+            a = np.array(f['glows'], float)
+            R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], self.cv.eye, self.cv.r, self.cv.u, self.cv.f, self.cv.focal, self.cv.color, self.cv.depth)
         if fr.get('ignis'):
             self.disc(fr['ignis'], 0.9, (1.0, 0.45, 0.1), 0.9)
         if fr.get('guitar'):

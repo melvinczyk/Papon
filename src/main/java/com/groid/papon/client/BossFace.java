@@ -1,6 +1,7 @@
 package com.groid.papon.client;
 
 import com.groid.papon.boss.BossState;
+import com.groid.papon.boss.GodScene;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
 import net.minecraft.util.Mth;
@@ -343,7 +344,7 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
-        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE);
+        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()));
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
@@ -386,6 +387,7 @@ public final class BossFace {
         if (boss.inColiseum()) {
             if (boss.getBossState() == BossState.P2_APOLOGY) return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
             if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 22 ? "aura" : "evil";
+            if (GOD.containsKey(boss.getBossState())) { God g = GOD.get(boss.getBossState()); return look(g.miens, g.clock, null, t); }
             if (boss.getBossState() == BossState.P2_HYPE) return t < 30 ? "aura" : t < 42 ? "adored" : t < 58 ? "tut" : t < 72 ? "aura" : t < 118 ? "proud" : t < 146 ? "you" : "furious";
         }
         if (boss.getBossState() != BossState.TRUCK) return null;
@@ -407,6 +409,22 @@ public final class BossFace {
             new Mien("all", 0, "aura", 0, 0.4F), new Mien("all", 16, "proud", 0, 0.5F), new Mien("hush", -1, "cold"), new Mien("hush", 12, "serene"), new Mien("peek", 3, "peek", 0, 0), new Mien("peek", 10, "peek", -0.7F, 0.5F), new Mien("peek", 20, "aura", 0, 0.4F),
             new Mien("rose", 6, "charm", 0, 0.4F), new Mien("chomp", -1, "teeth", 0, 0.4F), new Mien("take", 1, "aura", 0, 0.4F), new Mien("toss", 3, "charm", 0, 0.5F), new Mien("wink", -10, "aura", 0, 0.4F), new Mien("wink", 0, "charm", 0, 0.3F), new Mien("shrug", 0, "aura", 1, 0.1F), new Mien("shrug", 14, "smug")};
 
+    /** Scene 4's (boss/GodScene), a list to a state on that state's clock. He is never in doubt: most of it is his lids low and half a smile. */
+    private record God(String clock, Mien... miens) {}
+
+    private static final Map<BossState, God> GOD = Map.of(
+            BossState.P3_RETURN, new God("quiet.", new Mien("hand", -20, "aura", 0, 0.4F), new Mien("still", -2, "cold", 0, 0.3F), new Mien("still", 14, "aura", 0, 0.2F), new Mien("walk", 4, "aura")),
+            BossState.P3_BLACKOUT, new God("gold.", new Mien("spot", -40, "serene"), new Mien("eyes", 0, "you")),
+            BossState.P3_SERENADE, new God("serenade.", new Mien("start", -10, "you"), new Mien("start", 26, "serene"), new Mien("start", 212, "croon", 0, 0.5F), new Mien("start", 318, "serene"), new Mien("last", -3, "proud", 0, 0.6F), new Mien("last", 22, "aura", 0, 0.4F)),
+            BossState.P3_ASCEND, new God("ascend.", new Mien("crowd", -5, "aura", 0, 0.3F), new Mien("god", -14, "aura"), new Mien("god", 5, "tut"), new Mien("god", 32, "you"), new Mien("god", 50, "proud")),
+            BossState.P3_VERDICT, new God("verdict.", new Mien("line", -20, "aura"), new Mien("line", 2, "smug"), new Mien("line", 40, "aura", -1, 0.1F)),
+            BossState.P3_TOSS, new God("toss.", new Mien("throw", -30, "aura"), new Mien("throw", 2, "serene"), new Mien("catch", 3, "peek"), new Mien("catch", 13, "smug")),
+            BossState.P3_TO_CAR, new God("car.", new Mien("whistle", -20, "aura"), new Mien("whistle", 13, "aura", -1, 0.1F), new Mien("in", 14, "aura", -0.6F, 0), new Mien("stop", 0, "blank", 0, 0), new Mien("bumper", 4, "blank", 0, -0.6F), new Mien("look", 3, "tut")),
+            BossState.P3_CRUSH, new God("crush.", new Mien("upgrade", -10, "warm", 0, -0.5F), new Mien("upgrade", 30, "charm"), new Mien("lift", -8, "aura", 0, -0.4F), new Mien("lifted", -4, "aura"), new Mien("out", 2, "evil"), new Mien("fold1", -3, "cold"), new Mien("palm", -2, "aura", -0.4F, -0.6F),
+                    new Mien("flick", -8, "smug"), new Mien("flick", 10, "serene")),
+            BossState.P3_SHOWCAR, new God("showcar.", new Mien("stop", -200, "serene"), new Mien("stop", -4, "peek", -0.8F, 0), new Mien("line", 0, "smug"), new Mien("glow", 0, "proud"), new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
+            BossState.P3_GO, new God("go.", new Mien("line", -10, "aura"), new Mien("line", 0, "blank"), new Mien("turn", 9, "tut"), new Mien("go", -2, "furious")));
+
     /** The look on the clock {@code t}, or {@code later} once this list's last is past and there is one. */
     private static String look(Mien[] of, String clock, String later, int t) {
         if (later != null) return later;
@@ -426,8 +444,9 @@ public final class BossFace {
         float[] us = {tx, ty * 0.6F};
         if (boss.getBossState() == BossState.P2_RESUME) return us;
         if (boss.getBossState() == BossState.P2_HYPE) return t < 40 ? new float[]{-0.6F, 0.4F} : t < 58 ? us : t < 74 ? new float[]{0.6F, 0.4F} : t < 116 ? new float[]{0, 0.5F} : us;
-        Mien m = mien(FARM, "aura.", t);
-        if (m == null) m = mien(SORRY, "apology.", t);
+        God g = GOD.get(boss.getBossState());
+        Mien m = g != null ? mien(g.miens, g.clock, t) : mien(FARM, "aura.", t);
+        if (m == null && g == null) m = mien(SORRY, "apology.", t);
         return m == null || Float.isNaN(m.side) ? us : new float[]{m.side, m.up};
     }
 
@@ -507,15 +526,7 @@ public final class BossFace {
             case P3_KNOCKBACK -> MOODS.get("pained");
             case P3_GLARE -> t < 30 ? MOODS.get("pained") : MOODS.get("contempt");
             case P3_STALK, P3_SNATCH -> MOODS.get("cold");
-            case P3_RETURN -> MOODS.get("smoulder");
-            case P3_BLACKOUT -> MOODS.get("bliss");
-            case P3_SERENADE -> MOODS.get("croon");
-            case P3_VERDICT -> MOODS.get("smug");
-            case P3_TOSS -> MOODS.get("sly");
-            case P3_DANCE, P3_GO -> MOODS.get("cold");
-            case P3_FELT -> t >= VoiceLines.beat("felt.smile", 100) - 6 ? MOODS.get("evil") : MOODS.get("smoulder");
-            case P3_TO_CAR -> MOODS.get("cold");
-            case P3_CRUSH -> t >= VoiceLines.beat("crush.down", 110) ? MOODS.get("evil") : MOODS.get("angry");
+            case P3_DANCE -> MOODS.get("cold");
             default -> MOODS.get("angry");                // fighting
         };
     }

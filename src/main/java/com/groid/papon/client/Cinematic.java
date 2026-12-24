@@ -468,7 +468,7 @@ public final class Cinematic {
         if (truckShot >= 40) {
             // the aura scene is his: nobody in it but him and the band (the user: not the player, from here to the death scene)
             if (e instanceof net.minecraft.world.entity.player.Player) return false;
-            return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
+            return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || truckShot >= 80 && e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
         }
         if (e instanceof PaponBossEntity) return truckShot != 12 && truckShot != 29;
         if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot == 17 || truckShot == 18 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16 || truckShot == 22 || truckShot == 23 || truckShot >= 29;
@@ -549,6 +549,7 @@ public final class Cinematic {
         danceWas = false;
         Shot p4 = phaseFourShot(b, s, t);
         if (p4 != null) return p4;
+        if (b.inColiseum() && com.groid.papon.boss.GodScene.on(s)) return godShot(b, s, t);
         Shot p3 = phaseThreeShot(b, s, t, f, right);
         if (p3 != null) return b.isAscended() ? ascendedRoom(b, p3) : p3;
         Shot col = coliseumShot(b, s, t, f, right);
@@ -994,6 +995,112 @@ public final class Cinematic {
         };
     }
 
+    /** Scene 4's cuts, a panel each from 80 on: the state, the beat it comes up on, ticks after it. */
+    private record Up(BossState in, String beat, int after) {}
+
+    private static final Up[] GOD = {new Up(BossState.P3_RETURN, null, 0), new Up(BossState.P3_RETURN, "quiet.walk", -2), new Up(BossState.P3_RETURN, "quiet.walk", 38), new Up(BossState.P3_RETURN, "quiet.walk", 68),
+            new Up(BossState.P3_BLACKOUT, null, 0), new Up(BossState.P3_BLACKOUT, "gold.push", 0), new Up(BossState.P3_BLACKOUT, "gold.note1", -12), new Up(BossState.P3_BLACKOUT, "gold.note2", -6), new Up(BossState.P3_BLACKOUT, "gold.note3", -5),
+            new Up(BossState.P3_SERENADE, null, 0), new Up(BossState.P3_SERENADE, "serenade.start", 84), new Up(BossState.P3_SERENADE, "serenade.start", 146), new Up(BossState.P3_SERENADE, "serenade.start", 210), new Up(BossState.P3_SERENADE, "serenade.start", 290), new Up(BossState.P3_SERENADE, "serenade.last", -26),
+            new Up(BossState.P3_ASCEND, null, 0), new Up(BossState.P3_ASCEND, "ascend.band", 0), new Up(BossState.P3_ASCEND, "ascend.god", -6), new Up(BossState.P3_ASCEND, "ascend.god", 46),
+            new Up(BossState.P3_VERDICT, null, 0), new Up(BossState.P3_TOSS, null, 0), new Up(BossState.P3_TOSS, "toss.throw", 3), new Up(BossState.P3_TOSS, "toss.catch", 3),
+            new Up(BossState.P3_TO_CAR, null, 0), new Up(BossState.P3_TO_CAR, "car.cough", 0), new Up(BossState.P3_TO_CAR, "car.in", 34), new Up(BossState.P3_TO_CAR, "car.stop", -2), new Up(BossState.P3_TO_CAR, "car.look", 0),
+            new Up(BossState.P3_CRUSH, null, 0), new Up(BossState.P3_CRUSH, "crush.lift", -4), new Up(BossState.P3_CRUSH, "crush.fold1", -3), new Up(BossState.P3_CRUSH, "crush.palm", -6), new Up(BossState.P3_CRUSH, "crush.flick", -2),
+            new Up(BossState.P3_SHOWCAR, null, 0), new Up(BossState.P3_SHOWCAR, "showcar.stop", -42), new Up(BossState.P3_SHOWCAR, "showcar.stop", -6), new Up(BossState.P3_SHOWCAR, "showcar.glow", -3), new Up(BossState.P3_SHOWCAR, "showcar.smudge", -4),
+            new Up(BossState.P3_GO, null, 0), new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15)};
+
+    /**
+     * Scene 4 (2026-12-24; boss/GodScene has him and his car, by the tick): one hand and they are quiet; his boots; the lights going out round the bowl; the last one.
+     * Black; the shaft of it, and what crosses it; in through the dust; a hand, an arm, his face, each on its note. His song, slowly round him; his fingers; the side of
+     * him; his voice; from behind, all their lighters; low, for the wings. His back to a stadium on its feet; thirteen open mouths; the POTATO GOD. The guitar home. A
+     * whistle; an old van; a bumper. Up in one hand, a drum to a fold; a ball; over his shoulder, and the Skyline opens behind a man who is not looking. Round him, and
+     * under his hand; its purple; one smudge. And from behind the ones who are not playing: GO.
+     */
+    private static Shot godShot(PaponBossEntity b, BossState s, int t) {
+        bowl = arenaMiddle(b);
+        int i = 0, from = 0;
+        for (int k = 0; k < GOD.length; k++) {
+            if (GOD[k].in != s) continue;
+            int at = GOD[k].beat == null ? 0 : com.groid.papon.boss.GodScene.at(GOD[k].beat) + GOD[k].after;
+            if (t >= at) { i = k; from = at; }
+        }
+        double d = t - from;
+        boolean cut = panel(80 + i);
+        double z = com.groid.papon.boss.GodScene.stand(s, t).z;
+        com.groid.papon.boss.GodScene.Car car = com.groid.papon.boss.GodScene.car(s, t);
+        return switch (truckShot) {
+            // -- one hand
+            case 80 -> new Shot(bowl(1.6 - d * 0.004, 2.1, z + 7.0 - d * 0.016), bowl(-0.25, 1.75, z), 50, 0, cut);
+            // his boots, a light to a step; along with him, evenly, whatever his feet do
+            case 81 -> { double w = com.groid.papon.boss.GodScene.FROM + 0.133 * Math.max(0, d - 2); yield new Shot(bowl(2.9, 0.3, w + 2.7), bowl(0, 0.42, w + 0.3), 40, 0, cut); }
+            case 82 -> new Shot(bowl(-5.5 + d * 0.02, 13.5, 25.5), bowl(0, 1.5, -5.5), 58, 0, cut);
+            case 83 -> new Shot(bowl(1.0, 1.1, 6.6), bowl(0, 1.7, z), 48, 0, cut);
+            // -- nothing; and then the light
+            case 84 -> new Shot(bowl(-0.6, 1.5, 15.5 - d * 0.016), bowl(0, 3.3, 0), 54, 0, cut);
+            case 85 -> { double k = smooth(Mth.clamp(d / 46.0, 0, 1)); yield new Shot(bowl(1.8 - 0.9 * k, 0.75 + 0.5 * k, 9.8 - 3.0 * k), bowl(0, 1.75 - 0.15 * k, 0), 46, 0, cut); }
+            case 86 -> new Shot(bowl(-2.6 + d * 0.004, 1.2, 4.3 - d * 0.008), bowl(-0.5, 0.85, 1.2), 38, 0, cut);
+            // up the arm with it
+            case 87 -> { double k = smooth(Mth.clamp((d - 4) / 20.0, 0, 1)); yield new Shot(bowl(0.2, 1.3, 6.3 - 0.3 * k), bowl(-0.5 + 0.4 * k, 1.05 + 0.5 * k, 0.6), 46, 0, cut); }
+            case 88 -> new Shot(bowl(-3.2, 1.5, 5.3 - d * 0.012), bowl(0, 1.95, 0), 42, 0, cut);
+            // -- his song
+            case 89 -> new Shot(bowl(0, 1.0 + d * 0.004, 0).add(way(74 - d * 0.88, 7.0)), bowl(0, 1.75, 0), 48, 0, cut);
+            case 90 -> new Shot(bowl(-2.7 + d * 0.02, 1.75, 4.5), bowl(-0.35 + d * 0.006, 0.95, 1.2), 40, 0, cut);
+            case 91 -> new Shot(bowl(-8.6, 0.8, 5.2 - d * 0.014), bowl(0.6, 3.1, -1.5), 52, 0, cut);
+            case 92 -> new Shot(bowl(-0.9 + d * 0.004, 1.4, 7.3 - d * 0.014), bowl(0, 1.9, 0), 44, 0, cut);
+            case 93 -> new Shot(bowl(1.9 - d * 0.012, 3.1, -6.8), bowl(0.1, 3.0, 5), 56, 0, cut);
+            case 94 -> { double k = smooth(Mth.clamp((t - com.groid.papon.boss.GodScene.at("serenade.last")) / 12.0, 0, 1)); yield new Shot(bowl(0.3, 0.6, 7.6 + 1.7 * k), bowl(0, 2.3 + 0.7 * k, 0), 54 + (float) (8 * k), 0, cut); }
+            // -- what he is
+            case 95 -> new Shot(bowl(-0.8 + d * 0.02, 1.3, -8.4 - d * 0.012), bowl(0, 4.4, 6), 62, 0, cut);
+            case 96 -> new Shot(bowl(1.6 - d * 0.014, 1.8, -9.0 - d * 0.014), bowl(0, 1.7, -15.6), 52, 0, cut);
+            case 97 -> new Shot(bowl(1.7 - d * 0.004, 1.5, 7.4 - d * 0.012), bowl(-0.1, 1.9, 0), 44, 0, cut);
+            case 98 -> new Shot(bowl(-0.5, 0.5, 8.4 - d * 0.02), bowl(0, 2.75, 0), 60, 0, cut);
+            // -- the guitar home
+            case 99 -> new Shot(bowl(1.6 - d * 0.004, 1.45, 7.6 - d * 0.01), bowl(-0.2, 1.9, 0), 46, 0, cut);
+            case 100 -> new Shot(bowl(6.0, 1.1, 5.4), bowl(-0.4, 2.3, -0.4), 52, 0, cut);
+            // after it, over their heads, and down with it into his hands
+            case 101 -> {
+                double[] g = com.groid.papon.boss.GodScene.guitar(t);
+                Vec3 hands = new Vec3(0, 2.1, -15.4), p = g == null ? hands : new Vec3(g[0], g[1], g[2]);
+                double k = smooth(Mth.clamp(d / 16.0, 0, 1));
+                yield new Shot(bowl(3.1, 1.9, -7.6 - 0.6 * k), bowl.add(p.lerp(hands, 0.35 + 0.65 * k)), 58, 0, cut);
+            }
+            case 102 -> new Shot(bowl(-1.5, 1.7, 6.6 - d * 0.014), bowl(0, 1.9, 0), 42, 0, cut);
+            // -- a whistle
+            case 103 -> new Shot(bowl(3.4, 1.55, 6.6 - d * 0.014), bowl(-0.1, 1.9, 0), 43, 0, cut);
+            // out of the dark of the gate, and past us
+            case 104 -> { double x = car == null ? -26 : Math.max(-26, car.mid().x), q = car == null || car.mid().x < -26 ? 0.2 : car.mid().z; yield new Shot(bowl(-8.2, 0.8, 8.4), bowl(x, 1.35, q), 50, 0, cut); }
+            case 105 -> new Shot(bowl(4.4 - d * 0.01, 1.2, 7.4), bowl(-2.0, 1.45, 0.6), 60, 0, cut);
+            // the bumper's own
+            case 106 -> new Shot(bowl(1.5, 0.35, 6.2 - d * 0.006), bowl(-1.45, 0.62, 2.7), 46, 0, cut);
+            case 107 -> new Shot(bowl(0.0, 1.7, 6.8 - d * 0.012), bowl(-0.2, 1.9, 0), 42, 0, cut);
+            // -- an upgrade
+            case 108 -> new Shot(bowl(4.0 - d * 0.004, 1.3, 6.8 - d * 0.012), bowl(-0.75, 1.65, 0.8), 50, 0, cut);
+            case 109 -> { double k = smooth(Mth.clamp((d - 4) / 18.0, 0, 1)); yield new Shot(bowl(1.6, 0.5, 9.0 + 0.8 * k), bowl(-0.9 + 0.2 * k, 1.5 + 1.0 * k, 0.3), 58, 0, cut); }
+            case 110 -> new Shot(bowl(-4.4 + d * 0.006, 1.2, 7.4 - d * 0.03), bowl(-0.75, 2.6, 0.1), 54, jolt(t), cut);
+            case 111 -> new Shot(bowl(1.0, 1.7, 6.6 - d * 0.02), bowl(-0.4, 1.9, 0.4), 43, 0, cut);
+            // he does not look; we do: over his shoulder with it, and back as it opens
+            case 112 -> {
+                double k = smooth(Mth.clamp((d - 6) / 34.0, 0, 1)), q = smooth(Mth.clamp((t - com.groid.papon.boss.GodScene.at("crush.open") + 4) / 14.0, 0, 1));
+                yield new Shot(bowl(-2.6 - 0.6 * k, 0.8 - 0.2 * k, 6.8 + 1.6 * k), bowl(-0.1, 2.4 + 1.5 * k - 1.4 * q, -0.6 - 2.6 * k), 56 + (float) (7 * k), 0, cut);
+            }
+            // -- and in with the new
+            case 113 -> new Shot(bowl(0.6, 2.4, 12.4), bowl(0, 1.3, 0), 58, t < 8 ? (float) Math.sin(t * 2.4) * 2.5F : 0, cut);
+            case 114 -> new Shot(bowl(0.4, 1.4, 7.4), bowl(0.1, 1.85, -0.3), 46, 0, cut);
+            case 115 -> new Shot(bowl(5.2 - d * 0.006, 1.15, 7.4 - d * 0.014), bowl(-1.15, 1.35, 1.6), 50, 0, cut);
+            case 116 -> new Shot(bowl(-6.6 + d * 0.02, 0.4, -1.4), bowl(-2.1, 0.95, 2.6), 58, 0, cut);
+            case 117 -> new Shot(bowl(1.2, 1.6, 6.8 - d * 0.012), bowl(-0.75, 1.6, 0.6), 46, 0, cut);
+            // -- well? (over the singer's shoulder)
+            case 118 -> new Shot(bowl(1.5 - d * 0.006, 3.0, -18.0 + d * 0.01), bowl(-0.1, 1.9, -4), 38, 0, cut);
+            case 119 -> new Shot(bowl(0.75, 1.35, -6.2 - d * 0.02), bowl(0, 1.95, 0), 52 + (float) Math.max(0, 6 - d), (float) (Math.sin(t * 2.3) * 3 * Math.max(0, 1 - d / 10)), cut);
+            default -> new Shot(bowl(-1.0, 1.7, -10.6 - d * 0.02), bowl(0, 1.75, -15.4), 50, (float) (Math.sin(t * 2.1) * 2 * Math.max(0, 1 - d / 6)), cut);
+        };
+    }
+
+    /** The picture jumps on each drum his fist shuts on. */
+    private static float jolt(int t) {
+        for (int i = 1; i <= 5; i++) { int d = t - com.groid.papon.boss.GodScene.at("crush.fold" + i); if (d >= 0 && d < 4) return (i % 2 == 0 ? 1.6F : -1.6F) * (1 - d / 4F); }
+        return 0;
+    }
+
     /**
      * Before the singing (P2_HYPE, {@code t} counted back from the first sung word): an ear to one side of the house, an ear to the other, the roof raised, a finger
      * at you, OLE. Laid out for the side he turns to first (+x: PaponBossEntity.hypeSide).
@@ -1019,7 +1126,7 @@ public final class Cinematic {
     }
 
     /** The middle of the arena he is in (the crowd stands there), or where he is. */
-    private static Vec3 arenaMiddle(PaponBossEntity b) {
+    static Vec3 arenaMiddle(PaponBossEntity b) {
         return Minecraft.getInstance().level.getEntitiesOfClass(com.groid.papon.boss.ColiseumCrowdEntity.class, b.getBoundingBox().inflate(80), e -> true)
                 .stream().findFirst().map(Entity::position).orElse(b.position());
     }
@@ -1749,226 +1856,6 @@ public final class Cinematic {
                 // the band cowering
                 return new Shot(stage.add(stageFacing.scale(7.5)).add(stageSide.scale(-3)).add(0, 2.2, 0), stage.add(0, 1.0, 0), 58, 0, t == grab + 26);
             }
-            case P3_RETURN -> {
-                if (t < 40) {
-                    // high in the south stands: the bowl, the lights going out round it
-                    Vec3 eye = center.add(stageFacing.scale(com.groid.papon.boss.Coliseum.B + 8)).add(stageSide.scale(-6 + t * 0.03)).add(0, 17, 0);
-                    return new Shot(eye, b.position().add(0, 1.2, 0), 66, 0, t == 0);
-                }
-                // backing away in front of his face as he walks into the middle, the bowl going dark behind him
-                return new Shot(face.add(f.scale(4.8)).add(right.scale(-0.7)).add(0, -0.3, 0), face, 54, 0, t == 40);
-            }
-            case P3_BLACKOUT -> {
-                if (t < 30) return new Shot(face.add(f.scale(4.2)).add(right.scale(0.6)).add(0, -0.6, 0), face, 44, 0, t == 0);
-                // the spotlight slams on: from the sand in front of him, up the beam, then down onto his face
-                double k = Math.min(1, (t - 30) / 20.0);
-                k = k * k * (3 - 2 * k);
-                Vec3 eye = face.add(f.scale(4.6)).add(0, -1.2, 0);
-                return new Shot(eye, b.position().add(0, 9, 0).lerp(face, k), 62 - (float) k * 14, 0, t == 30);
-            }
-            case P3_SERENADE -> {
-                // the guitar intro (to his first sung word, about 11 s in) is his and the bowl's: him from every side, the
-                // stands lighting up, the band watching; then a slow push in on his face as he sings; the last chord from below
-                Vec3 hands = b.position().add(f.scale(0.95)).add(0, h * 0.36, 0);
-                int sing = VoiceLines.beat("serenade.start", 4) + 220;
-                if (t < 50) {
-                    double orbit = Math.toRadians(-50 + t * 1.2);
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(face.add(dir.scale(4.6)).add(0, -0.5, 0), face.add(0, -0.4, 0), 48, 0, t == 0);
-                }
-                if (t < 85) return new Shot(hands.add(f.scale(4.0)).add(right.scale(2.2)).add(0, -0.3, 0), hands.lerp(face, 0.3), 40, 0, t == 50);
-                if (t < 108) {
-                    // the stands, from down on the sand: the first lighters coming on (a glance away from him, no more)
-                    Vec3 side = right.scale(b.position().subtract(center).dot(right) > 0 ? -1 : 1);
-                    Vec3 eye = b.position().add(side.scale(-11)).add(f.scale(-4)).add(0, 3.0, 0);
-                    return new Shot(eye, center.add(side.scale(com.groid.papon.boss.Coliseum.A + 6)).add(f.scale(10)).add(0, 8, 0), 66, 0, t == 85, true);
-                }
-                if (t < 150) {
-                    // (the user: he is the main focus) low and round him, his fingers on the strings, up to his face
-                    double k = (t - 108) / 42.0;
-                    double orbit = Math.toRadians(-70 + k * 60);
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(hands.add(dir.scale(3.6)).add(0, -0.2, 0), hands.lerp(face, smooth(k) * 0.7), 44, 0, t == 108);
-                }
-                if (t < 185) {
-                    // over his shoulder, out over the sand to the bowl of lighters
-                    double k = (t - 150) / 35.0;
-                    Vec3 eye = b.position().subtract(f.scale(3.6)).add(right.scale(1.4)).add(0, h * 0.9 + k * 1.5, 0);
-                    return new Shot(eye, b.position().add(f.scale(30)).add(0, 9, 0), 70, 0, t == 150, true);
-                }
-                if (t < sing) {
-                    // his face in profile, three-quarters, as his head comes up for the first line
-                    double orbit = Math.toRadians(55 - (t - 185) * 1.0);
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(face.add(dir.scale(4.2)).add(0, -0.4, 0), face, 42, 0, t == 185);
-                }
-                // his mouth is low on him (the potato's face is all of him): the singing is framed on mouth and eyes together,
-                // from a touch above, so the requinto on his hip stays under it
-                Vec3 mouth = b.position().add(0, h * (b.isAscended() ? 0.42 : 0.5), 0);
-                Vec3 sung = mouth.lerp(face, 0.4);
-                int tight = sing + 64;
-                if (t < tight) {
-                    double k = (t - sing) / (double) Math.max(1, tight - sing);
-                    return new Shot(sung.add(f.scale(4.8 - 1.0 * k)).add(right.scale(0.7 - 0.3 * k)).add(0, 0.45, 0), sung, 46 - (float) k * 4, 0, t == sing);
-                }
-                if (t < 330) {
-                    // in close on his lips, three-quarters, drifting round as he holds the long notes
-                    double k = (t - tight) / (double) Math.max(1, 330 - tight);
-                    double orbit = Math.toRadians(-28 + 40 * k);
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(mouth.add(dir.scale(2.9)).add(0, 0.5, 0), mouth.add(0, 0.15, 0), 44, 0, t == tight);
-                }
-                if (t < 358) {
-                    // round to his other side, still on his face as the line ends
-                    double orbit = Math.toRadians(-35 + (t - 330) * 0.8);
-                    Vec3 dir = f.scale(Math.cos(orbit)).add(right.scale(Math.sin(orbit)));
-                    return new Shot(face.add(dir.scale(4.4)).add(0, -0.5, 0), face, 44, 0, t == 330);
-                }
-                // the last chord: from below, up into his face, the hand flung to the sky, the wings open behind him
-                return new Shot(face.add(f.scale(5.4)).add(right.scale(-0.8)).add(0, -1.6, 0), face.add(0, 0.6, 0), 60, 0, t == 358);
-            }
-            case P3_VERDICT -> {
-                int end = VoiceLines.beat("verdict.end", 80);
-                if (t < end - 12) return new Shot(face.add(f.scale(4.8)).add(right.scale(1.3)).add(0, -0.4, 0), face, 46, 0, t == 0);
-                double k = Math.min(1, (t - (end - 12)) / 12.0);
-                return new Shot(face.add(f.scale(4.8 + 5 * k)).add(0, k * 2, 0), body, 46 + (float) k * 20, 0, false);
-            }
-            case P3_TOSS -> {
-                int thr = VoiceLines.beat("toss.throw", 20), cat = VoiceLines.beat("toss.catch", 42), gl = VoiceLines.beat("toss.glance", 58);
-                if (t < thr + 2) return new Shot(face.add(f.scale(4.8)).add(right.scale(-1.4)).add(0, -0.3, 0), face, 50, 0, t == 0);
-                if (t < cat + 2) {
-                    // the requinto spinning through the beam, end over end, all the way to the singer's hands
-                    com.groid.papon.boss.BossProp g = mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, b.getBoundingBox().inflate(40),
-                            p -> p.kind() == com.groid.papon.boss.BossProp.Kind.GUITAR).stream().findFirst().orElse(null);
-                    Vec3 at = g != null ? g.position() : body.lerp(singerFace, (t - thr) / (double) Math.max(1, cat - thr));
-                    Vec3 dir = singerFace.subtract(body).multiply(1, 0, 1).normalize();
-                    Vec3 side = new Vec3(-dir.z, 0, dir.x);
-                    return new Shot(at.add(side.scale(5.0)).add(dir.scale(-1.5)).add(0, 0.6, 0), at, 54, 0, t == thr + 2);
-                }
-                if (t < gl + 4) return new Shot(singerFace.add(stageFacing.scale(3.4)).add(stageSide.scale(0.9)), singerFace.add(0, -0.4, 0), 44, 0, t == cat + 2);
-                // (the user) the band, scared, whispering to each other: a tight two-shot of whoever is talking
-                int talk2 = VoiceLines.beat("toss.talk2", gl + 30);
-                com.groid.papon.boss.MariachiEntity a = role(band, t < talk2 ? com.groid.papon.boss.BandRole.GUITAR : null, singer);
-                com.groid.papon.boss.MariachiEntity c = role(band, com.groid.papon.boss.BandRole.VIHUELA, singer);
-                if (a != null && c != null) {
-                    Vec3 pa = a.position().add(0, a.getBbHeight() * 0.7, 0), pc = c.position().add(0, c.getBbHeight() * 0.7, 0);
-                    Vec3 mid = pa.lerp(pc, 0.5);
-                    double apart = pa.distanceTo(pc);
-                    return new Shot(mid.add(stageFacing.scale(2.4 + apart * 0.7)).add(0, -0.2, 0), mid, 40, 0, t == gl + 4 || t == talk2);
-                }
-                return new Shot(stage.add(stageFacing.scale(6.5)).add(0, 1.8, 0), stage.add(0, 1.1, 0), 54, 0, t == gl + 4);
-            }
-            case P3_ASCEND -> {
-                int burst = VoiceLines.beat("ascend.burst", 100), roar = VoiceLines.beat("ascend.roar", 108);
-                int cut = VoiceLines.beat("ascend.cut", 30), crowd = VoiceLines.beat("ascend.crowd", roar + 40),
-                        bandAt = VoiceLines.beat("ascend.band", crowd + 34);
-                if (t >= cut && t < cut + 22 && cut + 22 < burst - 26) {
-                    // the band clutching each other as he groans
-                    return new Shot(stage.add(stageFacing.scale(8.0)).add(stageSide.scale(1.5)).add(0, 0.6, 0), stage.add(0, 1.4, 0), 52, 0, t == cut);
-                }
-                if (t >= crowd && t < bandAt) {
-                    // the stands on their feet, screaming: from the sand, up at them
-                    Vec3 side = right.scale(b.position().subtract(center).dot(right) > 0 ? -1 : 1);
-                    Vec3 eye = b.position().add(side.scale(-10)).add(f.scale(-3)).add(0, 2.5, 0);
-                    return new Shot(eye, center.add(side.scale(com.groid.papon.boss.Coliseum.A + 5)).add(f.scale(6)).add(0, 7, 0), 68, 0, t == crowd, true);
-                }
-                if (t >= bandAt) {
-                    // the band backing away from him, then struck dumb
-                    return new Shot(stage.add(stageFacing.scale(7.5)).add(stageSide.scale(-2.0)).add(0, 0.6, 0), stage.add(0, 1.4, 0), 50, 0, t == bandAt);
-                }
-                int god = VoiceLines.beat("ascend.god", 162);
-                if (t >= god - 2) {
-                    // (main) "No more games, amigo. Behold... the POTATO GOD.": from the sand at his feet, up into his face, pushing in
-                    double k = Math.min(1, (t - god + 2) / 70.0);
-                    return new Shot(b.position().add(f.scale(5.2 - 1.2 * k)).add(right.scale(0.8 - 0.5 * k)).add(0, 0.3 + 0.4 * k, 0), face.add(0, 0.2, 0),
-                            52 - (float) k * 10, 0, t == god - 2);
-                }
-                if (t < burst - 26) {
-                    // bent double in the spotlight, groaning: close on his face, shaking
-                    return new Shot(face.add(f.scale(4.0)).add(right.scale(1.0)).add(0, -0.6, 0), face, 40,
-                            (float) Math.sin(t * 2.3) * (1.5F + 3F * t / burst), t == 0);
-                }
-                if (t < burst + 14) {
-                    // behind him, low: his back heaving under the flag, and then the wings tear out of it
-                    if (t >= burst && t < burst + 8) flashTarget = 1F - (t - burst) / 8F;
-                    Vec3 back = b.position().add(0, h * 0.6, 0);
-                    return new Shot(back.subtract(f.scale(5.5)).add(right.scale(1.6)).add(0, -0.4, 0), back, 54,
-                            t > burst - 10 && t < burst + 6 ? (float) Math.sin(t * 2.7) * 4F : 0, t == burst - 26);
-                }
-                // round the front, low and wide: Ascended Papon, the wings spreading, the roar
-                double k = Math.min(1, (t - burst - 14) / 30.0);
-                return new Shot(b.position().add(f.scale(10.5 - 2 * k)).add(0, 0.6, 0), body.add(0, h * 0.2, 0), 70 - (float) k * 6,
-                        t >= roar && t < roar + 20 ? (float) Math.sin(t * 2.2) * 3F : 0, t == burst + 14);
-            }
-            case P3_POWER -> {
-                int line = VoiceLines.beat("power.line", 22), grin = VoiceLines.beat("power.grin", 60);
-                if (t < line - 2) {
-                    // side on, wide: the power goes through him and he staggers back, a foot catching him
-                    return new Shot(body.add(right.scale(7.0)).add(f.scale(3.0)).add(0, 0.2, 0), body, 58,
-                            t < 12 ? (float) Math.sin(t * 2.4) * 3F : 0, t == 0);
-                }
-                if (t < grin) {
-                    // close: looking at his hands, "Whoa, WHOA... so much POWER."
-                    return new Shot(face.add(f.scale(5.0)).add(right.scale(1.0)).add(0, -0.8, 0), face.add(0, -0.3, 0), 46, 0, t == line - 2);
-                }
-                // the grin, in tight
-                Vec3 grinAt = b.position().add(0, h * 0.44, 0);
-                return new Shot(grinAt.add(f.scale(3.6)).add(0, -0.1, 0), grinAt, 44, 0, t == grin);
-            }
-            case P3_FELT -> {
-                int ln = VoiceLines.beat("felt.line", 14), sm = VoiceLines.beat("felt.smile", 100);
-                if (t < ln) {
-                    // all of him: Ascended Papon, the wings open, in his light
-                    return new Shot(body.add(f.scale(8.5)).add(right.scale(1.5)).add(0, -0.6, 0), body.add(0, h * 0.15, 0), 60, 0, t == 0);
-                }
-                if (t < sm) {
-                    double k = (t - ln) / (double) Math.max(1, sm - ln);
-                    return new Shot(face.add(f.scale(6.0 - 2.6 * k)).add(right.scale(0.5)).add(0, -0.4, 0), face, 44 - (float) k * 8, 0, t == ln);
-                }
-                // the smile: in on his face, mouth and eyes both
-                Vec3 grin = b.position().add(0, h * (b.isAscended() ? 0.42 : 0.6), 0);
-                return new Shot(grin.add(f.scale(3.4)).add(0, -0.2, 0), grin, 46, 0, t == sm);
-            }
-            case P3_TO_CAR -> {
-                return new Shot(face.add(f.scale(5.5)).add(right.scale(2.0)).add(0, -0.5, 0), face, 50, 0, t == 0);
-            }
-            case P3_CRUSH -> {
-                com.groid.papon.vehicle.CaravanEntity car = mc.level.getEntitiesOfClass(com.groid.papon.vehicle.CaravanEntity.class,
-                        b.getBoundingBox().inflate(24), c -> true).stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(b))).orElse(null);
-                int lifted = VoiceLines.beat("crush.lifted", 14), ball = VoiceLines.beat("crush.ball", 42), ref = VoiceLines.beat("crush.reform", 52),
-                        down = VoiceLines.beat("crush.down", 66), ln = VoiceLines.beat("crush.end", 96) - 14;
-                Vec3 over = b.position().add(0, h + 0.6, 0);
-                if (t < lifted - 14) {
-                    // his face over the old van's roof, his hand on it: "It's about time I gave this thing an UPGRADE."
-                    Vec3 mid = car != null ? face.lerp(car.position().add(0, 1.4, 0), 0.3) : face;
-                    return new Shot(mid.add(f.scale(5.6)).add(right.scale(1.6)).add(0, -0.4, 0), mid, 48, 0, t == 0);
-                }
-                if (t < lifted + 6) return new Shot(b.position().add(f.scale(9)).add(right.scale(2)).add(0, 0.5, 0), over.add(0, -1, 0), 66, 0, t == lifted - 14);
-                if (t < ball) {
-                    // crushing it: in close under it, his hands, the metal folding
-                    return new Shot(face.add(f.scale(5.5)).add(right.scale(2.5)).add(0, -0.8, 0), over, 50,
-                            (float) Math.sin(t * 1.9) * 2F, t == lifted + 6);
-                }
-                if (t < ref) {
-                    // the ball, glowing in his fist
-                    Vec3 fist = b.position().add(f.scale(0.6)).add(0, h + 0.2, 0);
-                    return new Shot(fist.add(f.scale(3.6)).add(right.scale(1.2)).add(0, -0.4, 0), fist, 40, 0, t == ball);
-                }
-                if (t < ref + 6) flashTarget = 1F - (t - ref) / 6F;
-                // down it comes, and the slam: wide, the dust going up round it
-                return new Shot(b.position().add(f.scale(11)).add(right.scale(-3)).add(0, 1.5, 0), b.position().add(f.scale(3)).add(0, h * 0.5, 0), 64,
-                        t >= down && t < down + 5 ? (float) Math.sin(t * 2.5) * 3F : 0, t == ref);
-            }
-            case P3_SHOWCAR -> {
-                com.groid.papon.vehicle.CaravanEntity car = mc.level.getEntitiesOfClass(com.groid.papon.vehicle.CaravanEntity.class,
-                        b.getBoundingBox().inflate(24), c -> true).stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(b))).orElse(null);
-                return car == null ? new Shot(face.add(f.scale(5)).add(0, -0.3, 0), face, 48, 0, t == 0) : showcarShot(b, car, t, face, h);
-            }
-            case P3_GO -> {
-                int ln = VoiceLines.beat("go.line", 8);
-                double k = Math.min(1, t / 6.0);
-                return new Shot(face.add(f.scale(4.0 + k)).add(0, -0.3, 0), face, 48 + (float) k * 6, t < ln + 10 ? (float) Math.sin(t * 2.2) * 3F : 0, t == 0);
-            }
             case P3_DANCE -> {
                 if (!b.inColiseum() || singer == null) { return new Shot(face.add(f.scale(4.6)).add(0, -0.2, 0), face, 42, 0, t == 0); }
                 int drop = VoiceLines.beat("dance.drop", 42);
@@ -2136,71 +2023,6 @@ public final class Cinematic {
             default -> false;
         }).sorted(Comparator.comparingInt(m -> m.getRole().ordinal())).toList();
         return i < l.size() ? l.get(i) : null;
-    }
-
-    /**
-     * The Skyline shown off (P3_SHOWCAR), a quick-cut montage on its rev (beats showcar.*):
-     *   dark          low and wide off its nose in the dust of the slam, the car still dark
-     *   lamps         in tight on a headlamp as it blinks on with the engine
-     *   glow          on the sand by the side skirt, looking down the flank as the underglow stutters on front to back
-     *   rev           the rear three-quarters, low at the twin pipes: blip, pop, blip, pop
-     *   +16           a whip round the nose, high enough for the flaming eagle on the hood
-     *   +30           straight down over the roof, turning, the purple pool all round it
-     *   +44           racing along the flank at wheel height as it screams to the limiter
-     *   bov           high behind the GT wing, the overrun crackling fire out of the pipes
-     *   line - 4      the hero shot: low off the far corner, the car and him by it, "...and in with the NEW."
-     * Every shot is placed on purpose (free: never pushed off the car's own box).
-     */
-    private static Shot showcarShot(PaponBossEntity b, com.groid.papon.vehicle.CaravanEntity car, int t, Vec3 face, float h) {
-        int lamps = VoiceLines.beat("showcar.lamps", 16), glow = VoiceLines.beat("showcar.glow", 34), rev = VoiceLines.beat("showcar.rev", 56),
-                bov = VoiceLines.beat("showcar.bov", 110), line = VoiceLines.beat("showcar.line", 128);
-        double hl = com.groid.papon.vehicle.CaravanEntity.HALF_LENGTH, hw = com.groid.papon.vehicle.CaravanEntity.HALF_WIDTH;
-        Vec3 cp = car.position();
-        if (t < lamps) {
-            double k = t / (double) lamps;
-            return new Shot(car.local(3.4, 0.5, hl + 5.5 - 0.6 * k), car.local(0, 0.55, 0), 60, 0, t == 0, true);
-        }
-        if (t < glow - 2) {
-            double k = (t - lamps) / (double) (glow - 2 - lamps);
-            return new Shot(car.local(hw + 0.7 - 0.2 * k, 0.95, hl + 1.9 - 0.4 * k), car.local(0.75, 0.78, hl + 0.05), 38, 0, t == lamps, true);
-        }
-        if (t < rev - 2) {
-            double k = (t - glow + 2) / (double) (rev - glow);
-            return new Shot(car.local(hw + 1.25, 0.14, hl + 0.9 - 0.8 * k), car.local(hw * 0.5, 0.06, -hl), 62, 0, t == glow - 2, true);
-        }
-        int r = t - rev;
-        if (r < 16) {
-            float kick = r >= 8 && r < 11 || r >= 20 ? 4F : 0;
-            return new Shot(car.local(-1.7, 0.4, -hl - 2.3 + r * 0.03), car.local(0, 0.36, -hl - 0.1), 50 + kick, 0, r == -2, true);
-        }
-        if (r < 30) {
-            double k = (r - 16) / 14.0;
-            k = k * k * (3 - 2 * k);
-            double a = Math.toRadians(-55 + 125 * k);
-            Vec3 at = car.local(Math.sin(a) * 4.8, 1.9, hl * 0.4 + Math.cos(a) * 4.8);
-            return new Shot(at, car.local(0, 0.7, hl * 0.45), 56, (float) (Math.sin(k * Math.PI) * -6), r == 16, true);
-        }
-        if (r < 44) {
-            double a = Math.toRadians((r - 30) * 7.0);
-            Vec3 off = car.forward().scale(Math.cos(a) * 0.35).add(car.left().scale(Math.sin(a) * 0.35));
-            return new Shot(cp.add(0, 8.5, 0).add(off), cp.add(0, 0.5, 0), 62, 0, r == 30, true);
-        }
-        if (t < bov) {
-            double k = (r - 44) / (double) Math.max(1, bov - rev - 44);
-            double z = hl + 0.6 - (2 * hl + 1.2) * k;
-            return new Shot(car.local(-(hw + 1.05), 0.32, z), car.local(-hw, 0.36, z - 1.4), 46, (float) Math.sin(t * 2.1) * 1.5F, r == 44, true);
-        }
-        if (t < line - 4) {
-            double k = (t - bov) / (double) Math.max(1, line - 4 - bov);
-            return new Shot(car.local(0.4, 2.8 + 0.3 * k, -hl - 2.7 - 0.5 * k), car.local(0, 0.9, -0.5), 58, 0, t == bov, true);
-        }
-        // the hero shot: off the car's far corner from him, low, the car big in front and him by it
-        Vec3 away = cp.subtract(b.position()).multiply(1, 0, 1);
-        away = away.lengthSqr() < 1e-3 ? car.forward() : away.normalize();
-        Vec3 across = new Vec3(-away.z, 0, away.x);
-        double k = Math.min(1, (t - line + 4) / 60.0);
-        Vec3 look = b.position().add(0, h * 0.5, 0).lerp(cp.add(0, 0.6, 0), 0.4);
-        return new Shot(cp.add(away.scale(4.4 - 0.7 * k)).add(across.scale(2.6)).add(0, 0.45, 0), look, 58 - (float) k * 6, 0, t == line - 4, true);
     }
 
     /** Client ticks to the singer's first word, from the band's synced downbeat. */

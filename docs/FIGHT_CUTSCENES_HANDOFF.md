@@ -6,17 +6,18 @@
 ## Where it stands
 | Piece | State |
 |---|---|
-| **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (GAME_NOTE); see "Scene 1 as built", "Scene 2 as built" |
+| **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (filmed in the client three times on 2026-12-24, before scene 3's third version; not since); see "Scene 1 as built", "Scene 2 as built" |
 | **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | third version 2026-12-24, to the user's notes on the second; one scene, 54 s, critic PASS, no clipping, face clear; see "Scene 3 as built" |
-| Script, scenes 4 to 6 (phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
+| Script, scenes 5 and 6 (phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
-| Seen in the running game | GAME_ROW |
+| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
 
-**Next: scene 4, phase three** (script section 4), then on in the script's order, the props after all of them (the user, 2026-12-24: "just continue with the cutscenes first and then lets continue with more props once everything is complete"): animation straight away, no storyboard to approve (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 5, phase four's story** (script section 5), then on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -201,6 +202,37 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 
 `python3.11 tools/fight_strip.py apology 230 460 8 5`: a stretch of the drawn clip as a page.
 
+## Scene 4 as built (2026-12-24)
+`P3_RETURN` (158 t) → `P3_BLACKOUT` (226) → `P3_SERENADE` (413) → `P3_ASCEND` (163) → `P3_VERDICT` (91) → `P3_TOSS` (66) → `P3_TO_CAR` (168) → `P3_CRUSH` (268) → `P3_SHOWCAR` (184) → `P3_GO` (85), then `P3_DANCE` as it was. Simulator scene `god`, 41 shots, panels 80 to 120. `P3_POWER` and `P3_FELT` are no longer played (kept: states are synced by number).
+
+**What happens** (beats in `gen_boss_voice.beats`)
+| State | On screen |
+|---|---|
+| RETURN | the guitar in his fist: round to the stands, one hand, and they are silent (`quiet.still`); eight heavy steps back to the middle, each puts out an eighth of the lights |
+| BLACKOUT | nothing; the spotlight (`gold.spot`); **a tumbleweed crosses it** (`gold.weed`); three notes: gold on his hand, up the arm, his face (`gold.note1..3`); his eyes open (`gold.eyes`). The gold is painted on bone by bone |
+| SERENADE | his song's own first 18 s: round him, his fingers, the side of him, his voice, from behind with every lighter; the last chord throws the wings out of him (`serenade.last`) |
+| ASCEND | his back to a stadium on its feet; thirteen open mouths; "No more games, amigo. Behold... the POTATO GOD." |
+| VERDICT, TOSS | "THIS... is more my style. Learn, muchachos."; the guitar over their heads into the singer's hands; he does not watch it land |
+| TO_CAR | a whistle; the old van coughs out of the gate, nearly dies twice, stops crooked; **its bumper falls off** |
+| CRUSH | two pats; up in one hand; five drums, five folds; a ball in his palm; over his shoulder, and it opens into the Skyline behind him while he looks at us |
+| SHOWCAR | once round him sideways with his eyes shut, and stopped under his hand; "...and in with the NEW."; the purple; one smudge wiped off |
+| GO | over the singer's shoulder: nobody is playing. "What are you WAITING for?! GO!!!" (the recorded take, untouched) |
+
+**New**
+| Piece | Where |
+|---|---|
+| Who is where, how dark, how far the gold is, where the car is and what shape | `boss/GodScene`, a pure function of the tick for server, client, simulator and critic (as `AuraScene`) |
+| Every sound | `boss/GodCues`; 25 new sounds `sounds/god/*.ogg` by `tools/gen_god_sounds.py` |
+| Tumbleweed, bumper, dust, the gold's rings, the wind of the wings, the car's light | `client/GodFx` (`at`: a frame of it as meshes, quads and glows; the same list is drawn by the game and the simulator) |
+| The two props | `tools/god_props/src/model.py` → `tools/gen_god_props.py` → `meshes/finale_god_*.json` (blocks and cut pictures, a texel a sixteenth of a block) |
+| The van and the Skyline in the scene | `client/CaravanRenderer.scene` draws the real one at `GodScene.car`: no stand-ins |
+| His face | `BossFace` table `GOD`; his hands on the strings: straight arms, shoulders 6 px forward (`gen_boss_anims.ON_GUITAR`, `BossModel.NEAR_*`), the guitar hitched up 2.5 px (`GUITAR_UP`) so that his fists stay out of the sand |
+| The critic for this and every later scene | `fight/SceneCritic` (rules) and `fight/Scenes` (a scene: its panels, sizes, sounds, punches). A new scene is a table there, a list in `Story`, and its picture data in `FightDraw` |
+
+Also changed: his glow is gold until "let's dance", then crimson as before; in the blackout the stands go down to shapes (`GodScene.dark`) and come up with the lighters; the band is lit in cutscenes.
+**The scene's check:** `tools/fight_draw.sh --list "god:@0-99999"`, then `fight_seen.py god` and `fight_body.py p3_return p3_blackout ...`. What `fight_seen.py` still lists is the boots and the hand, shots that are not of his face.
+**Not checked:** the running game; its sounds by ear.
+
 ## In the running game
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
 the finale's sounds were silent in the fight (not registered: `PaponBossEntity.cue` makes the event), he stood 8 degrees off his mark, vanilla's blur darkened the dizzy shot (only whole and half radii keep the light), the title lay over his eyes, his face was in shade (`client/KeyLight`), captions hung into the next shot,
@@ -228,7 +260,7 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
   black exactly as `a` ends (90.33 s), for `b` to follow without a seam.
 
 ## Tools
-`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|guardian[:STATE@a-b] [--list] [--big]` (the real shots, about 30 s; `truck` is his whole entrance) · `tools/fight_sound.py` (a clip's sound, run by itself) · all write to `build/fight/`
+`python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|god|guardian[:STATE@a-b] [--list] [--big]` (the real shots, about 30 s; `truck` is his whole entrance) · `tools/fight_sound.py` (a clip's sound, run by itself) · all write to `build/fight/`
 (gitignored: a clip is drawn again, never kept). `tools/fight_strip.py`, `tools/fight_body.py` and `tools/fight_seen.py` (clipping, covered face), `tools/fight_game.py`, `tools/zfight.py` (faces in one plane), `tools/fight_props/look.py` (props beside what they replace; `rig.py` puts them on a rig).
 
 ## Log
@@ -247,3 +279,4 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: "We finished scene 1 and 2, verify them in game first": filmed in the client three times, every difference from the drawings fixed ("In the running game"). The user on it: "Some FOV wasnt good and got cut off", no Minecraft music in the cutscenes, "a lot of Z fighting" on blush, apron, mustache.
 - 2026-12-24: scene 3's second version turned down (arms, nervous, sweat, too fast, too much with the rose); "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too", every scene through the same critic and simulator, the skills for textures and models. Third version.
 - 2026-12-24: scene 3 built. The user on the props: use codixel and 3dixel "to remake a lot of the props"; the rose "is good", the others must keep "the blocky minecraft theme" (an eight-sided bottle and glass were turned down); then "just continue with the cutscenes first".
+- 2026-12-24: scene 4 built (his song, the wings, the car, GO) with a critic that takes any scene (`fight/SceneCritic`).
