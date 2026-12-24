@@ -3795,7 +3795,6 @@ def b_p4_fall():
     a.scale('body', [(0, [1, 1, 1]), (0.05, [1.1, 0.88, 1.1], 'easeOutExpo'), (round(land - 0.05, 2), [1, 1, 1]), (land, [1.24, 0.78, 1.24]),
                      (round(land + 0.15, 2), [0.96, 1.04, 0.96], 'easeOutQuad')] + pants(round(land + 0.3, 2), end, 1.3), 'lin')
     still_brows(a)
-    a.sound(0.0, 'punch').sound(0.05, 'whoosh').sound(land, 'slam').sound(round(land + 0.05, 2), 'grunt').sound(up, 'grunt')
     return a
 
 
@@ -3829,7 +3828,6 @@ def b_p4_riseup():
                     (round(stand - 0.5, 2), [-80 if sgn > 0 else 70, 0, 6 * sgn]), (stand, [-6, 0, 8 * sgn], 'easeInOutSine'), (end, [-4, 0, 8 * sgn])], 'lin')
     a.scale('body', pants(0, end, 1.1), 'lin')
     still_brows(a)
-    a.sound(knee, 'grunt').sound(cough, 'grunt').sound(c2, 'grunt')
     return a
 
 
@@ -3867,7 +3865,6 @@ def b_p4_ignis():
                     (round(sure - .05, 2), [-6, 4, -4]), (round(sure + .3, 2), [2, 0, 4], 'easeOutBack'), (round(name - .3, 2), [-1, 5, 2], IO), (round(name + 1.2, 2), [-4, 7, 3], IO), (round(thr - .3, 2), [2, 6, 0], IO), (round(thr + .1, 2), [-7, -6, 0], 'easeOutQuad'), (end, [0, 0, 0], IO)], 'lin')
     a.scale('body', pants(0, round(line, 2), 0.6) + [(end, [1, 1, 1])], 'lin')
     still_brows(a)
-    a.sound(0.3, 'whoosh')
     return a
 
 

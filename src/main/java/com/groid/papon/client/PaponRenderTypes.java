@@ -60,16 +60,6 @@ public final class PaponRenderTypes extends RenderType {
                 .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setOverlayState(OVERLAY).createCompositeState(false)));
     }
 
-    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> BRIGHTS = new java.util.HashMap<>();
-
-    /** The same picture once more over {@link #ember}, no light on it at all: its colours as they were painted. No depth of its own. */
-    public static RenderType bright(net.minecraft.resources.ResourceLocation id) {
-        software.bernie.geckolib.cache.texture.AutoGlowingTexture.getRenderType(id);
-        return BRIGHTS.computeIfAbsent(id, k -> create("papon_bright", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
-                .setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new TextureStateShard(software.bernie.geckolib.cache.texture.GeoAbstractTexture.appendToPath(k, "_glowmask"), false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false)));
-    }
-
     private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> PICTURES = new java.util.HashMap<>();
 
     /** A see-through picture standing in the world, unlit, its colours its own; tests depth and writes none (TaleFx). */

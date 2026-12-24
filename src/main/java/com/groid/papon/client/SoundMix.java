@@ -44,6 +44,11 @@ public final class SoundMix {
         }
         if (s == null || s instanceof TickableSoundInstance || s.isRelative()) return;
         SoundSource src = s.getSource();
+        // his lines in a cutscene: all of them, wherever the camera is (2026-12-24, the user: "we cannot hear Papon in some scenes"; it faded with every cut away from him)
+        if (Cinematic.isActive() && PaponMod.MOD_ID.equals(s.getLocation().getNamespace()) && s.getLocation().getPath().startsWith("voice.boss2.")) {
+            event.setSound(new Near(s));
+            return;
+        }
         ResourceLocation id = s.getLocation();
         boolean bandVoice = PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("voice.band.");
         if (!bandVoice && (src == SoundSource.MASTER || src == SoundSource.MUSIC || src == SoundSource.RECORDS || src == SoundSource.VOICE
@@ -63,6 +68,25 @@ public final class SoundMix {
                 e -> true).isEmpty()) return;
         float k = FIGHT * Math.min(1F, VoiceDuck.get() + 0.15F);
         event.setSound(new Scaled(s, k));
+    }
+
+    /** A voice at your ear: no distance to it, no side. */
+    private record Near(SoundInstance s) implements SoundInstance {
+        @Override public ResourceLocation getLocation() { return s.getLocation(); }
+        @Override @Nullable public WeighedSoundEvents resolve(SoundManager m) { return s.resolve(m); }
+        @Override public Sound getSound() { return s.getSound(); }
+        @Override public SoundSource getSource() { return s.getSource(); }
+        @Override public boolean isLooping() { return false; }
+        @Override public boolean isRelative() { return true; }
+        @Override public int getDelay() { return 0; }
+        @Override public float getVolume() { return s.getVolume(); }
+        @Override public float getPitch() { return s.getPitch(); }
+        @Override public double getX() { return 0; }
+        @Override public double getY() { return 0; }
+        @Override public double getZ() { return 0; }
+        @Override public Attenuation getAttenuation() { return Attenuation.NONE; }
+        @Override public boolean canStartSilent() { return true; }
+        @Override public boolean canPlaySound() { return s.canPlaySound(); }
     }
 
     /** A sound played as it was, only quieter. */

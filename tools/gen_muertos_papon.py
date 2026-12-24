@@ -251,65 +251,33 @@ def penacho():
     return bones
 
 
-# (2026-12-24, the user: "remake his scar, its very weak"; it was a thin red line under his mouth, a second mouth) What Ignis's sword left: one cut from over his left
-# shoulder, round the corner of him and down across his front to his right leg, straight as the blade that made it. Read across the corner as one picture: U is blocks of his
-# skin from the corner (his front the minus side, his flank the plus side), y as in the geo.
-SCAR_RAMPS = {
-    # char, burnt skin, raw, deep, then the fire still in it (glowing)
-    False: (['#1a0a10', '#33121a', '#5a2018', '#8a3a1c'], ['#4a0a18', '#7c1220', '#b02424', '#dc4a34'], ['#b8260c', '#e8520e', '#ff8e22', '#ffcf66']),
-    True: (['#0e1420', '#1c2630', '#34423e', '#6c7c66'], ['#06281e', '#0c4a34', '#148a52', '#2cc878'], ['#1ccc74', '#4cff98', '#a4ffc0', '#ecffec']),
-}
-SCAR_PARTS = {'scar_a': (3, 11), 'scar_b': (-3, 3), 'scar_c': (-8, -3)}          # it tears open from his shoulder down (client/BossModel): U from, to
+# (2026-12-24, the user: first "very weak" (a thin red line under his mouth, a second mouth), then, burning from his shoulder to his leg, "too noticeable and looks bad".)
+# An old cut, healed long ago: one line a pixel wide from his left flank round the corner of him, a paler ridge of skin along the top of it here and there, and a thread
+# of it open. Read across the corner as one picture: U is blocks of his skin from the corner (his front the minus side, his flank the plus side), y as in the geo.
+SCAR_INK = {False: ('#8a4a24', '#84201a', '#cf9a52'), True: ('#2c8a5c', '#5cffa4', '#f4f0dc')}         # the line, where it is open, the ridge
+SCAR_PARTS = {'scar_a': (3, 11), 'scar_b': (0, 3), 'scar_c': (-8, 0)}          # it opens from his shoulder down (client/BossModel): U from, to
+SCAR_LONG = (-3, 7)
 
 
 def scar_line(U):
-    return 11.6 + 1.13 * U + 0.35 * math.sin(U * 1.1)
-
-
-def scar_wide(U):
-    return max(0.35, 2.35 * (1 - (max(0, U - 1) / 10.5) ** 1.6) if U > 1 else 2.35 - 0.16 * (1 - U))
+    return 13.4 + 0.9 * U + 0.35 * math.sin(U * 1.1)
 
 
 def scar_pixels(glowing):
-    """{(column, row): (rgb, a, glows, how far it stands off him)}: column floor(U), row floor(y)."""
-    char, raw, fire = ([np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) for h in ramp] for ramp in SCAR_RAMPS[glowing])
-    r = np.random.default_rng(11)
-    jag = r.uniform(-0.32, 0.32, (40, 2))
+    """{(column, row): (rgb, a, glows, 0)}: column floor(U), row floor(y)."""
+    line, wet, ridge = (np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) for h in SCAR_INK[glowing])
     out = {}
-    for c in range(-8, 11):
-        for y in range(3, 25):
-            if c < 0 and y < 4:
-                continue
-            U = c + 0.5
-            d = (y + 0.5 - scar_line(U)) * 0.66
-            w = scar_wide(U)
-            e = abs(d) + jag[(c + y) % 40][0 if d > 0 else 1] * min(1, w)
-            up = d > 0                                                    # its upper lip hangs over, in the light; the lower one is under it
-            if e < 0.30 * w:
-                k = 2 if e < 0.17 * w else 1
-                if k == 2 and (c * 5 + y * 3) % 7 == 0:
-                    k = 3
-                out[c, y] = (fire[k], 255, True, 0)
-            elif e < 0.62 * w:
-                out[c, y] = (raw[(1 if up else 2) + ((c + 2 * y) % 5 == 0)], 255, False, 0)
-            elif e < 1.0 * w:
-                out[c, y] = (char[(2 if up else 1) + (1 if up and (c + y) % 3 else 0)], 255, False, 1)
-            elif not up and e < 1.0 * w + 0.45 and w > 1.2:
-                out[c, y] = (char[0], 255, False, 0)                       # the shadow under it
-    # cracks off it, along the skin, and the fire in the first of each
-    for (c, y), way, n in (((5, 15), (1, -1), 3), ((3, 12), (1, 0), 3), ((0, 8), (1, -1), 3), ((-5, 6), (-1, 1), 2)):
-        for i in range(n):
-            at = (c + way[0] * i + (i // 2 if way[0] == 0 else 0), y + way[1] * i)
-            if at in out and out[at][3]:
-                continue
-            if at not in out and 4 <= at[1] < 24 and -8 <= at[0] < 11:
-                out[at] = (fire[0], 255, True, 0) if i == 0 else (char[0], 255, False, 0)
+    for c in range(SCAR_LONG[0], SCAR_LONG[1] + 1):
+        y = int(math.floor(scar_line(c + 0.5)))
+        opened = -1 <= c <= 2
+        out[c, y] = (wet if opened else line, 255, glowing and opened, 0)
+        if c % 3 == 1 and (c, y + 1) not in out:
+            out[c, y + 1] = (ridge, 255, False, 0)
     return out
 
 
 def scar(glowing=False):
-    """The scar (phase four: it tears open): a sheet on his skin a piece of it, and its lips standing off it where they are clear of his mouth. The ember in it glows; on
-    the Final Guardian it is the souls'. scar_blood: what runs out of it, scaled in Y from the top."""
+    """The scar (phase four: it opens): a flat sheet on his skin a piece of it. On the Final Guardian the souls' light is in it. scar_blood: what runs out of it, scaled in Y from the top."""
     px = scar_pixels(glowing)
     bones = [{'name': 'scar', 'parent': 'body', 'pivot': [4, 7.5, -8.3], 'cubes': []}]
 
@@ -336,32 +304,13 @@ def scar(glowing=False):
                 cubes.append(cube([8.05, y0, -8 + c0], [0, y1 - y0, c1 - c0], paint, skip=('north', 'south', 'east', 'up', 'down')))
             else:
                 cubes.append(cube([8 + c0, y0, -8.05], [c1 - c0, y1 - y0, 0], paint, skip=('east', 'south', 'west', 'up', 'down')))
-            for c in range(c0, c1):                                       # the lips
-                if c < -3:
-                    continue
-                run = [y for y in range(y0, y1 + 1) if got.get((c, y), (0, 0, 0, 0))[3]]
-                while run:
-                    n = 1
-                    while n < len(run) and run[n] == run[0] + n:
-                        n += 1
-                    y, run = run[0], run[n:]
-                    cells = [got[c, y + i][0] for i in range(n)]
-
-                    def lip(face, w, h, cells=cells):
-                        img = np.zeros((h, w, 4), np.uint8)
-                        for j in range(h):
-                            rgb = cells[len(cells) - 1 - min(j, len(cells) - 1)] if face not in ('up', 'down') else cells[-1 if face == 'up' else 0]
-                            img[j, :] = [*np.clip(rgb * (1.25 if face == 'up' else 0.6 if face == 'down' else 1), 0, 255), 255]
-                        return img
-                    deep = 0.55 if c >= 0 else 0.42
-                    cubes.append(cube([8, y, -8 + c], [deep, n, 1], lip, skip=('east',)) if flank else cube([8 + c, y, -8 - deep], [1, n, deep], lip, skip=('south',)))
         ends = [scar_line(max(u0, -8)), scar_line(min(u1, 9))]
         mid = (u0 + u1) / 2
         bones.append({'name': name, 'parent': 'scar', 'pivot': [8 if mid >= 0 else 8 + mid, round(sum(ends) / 2, 2), -8 + max(0, mid)], 'cubes': cubes})
     if not glowing:
         drips = []
-        for c, l in ((-2, 3), (-4, 2), (-1, 2), (1, 4), (2, 2)):
-            y = min(k[1] for k in px if k[0] == c and px[k][3])
+        for c, l in ((-1, 2),):
+            y = min(k[1] for k in px if k[0] == c)
             l = min(l, y - (4 if c < 0 else 3))
 
             def drip(face, w, h):

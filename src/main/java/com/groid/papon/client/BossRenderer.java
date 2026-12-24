@@ -49,17 +49,6 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             @Override
             protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.ember(getTextureResource(boss)); }
         });
-        // scene 5: what glows is its own colour, whichever way it faces (the light shaded the fire in his scar down to the brown of his skin)
-        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this) {
-            @Override
-            protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.bright(getTextureResource(boss)); }
-
-            @Override
-            public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
-                               VertexConsumer buffer, float partialTick, int light, int overlay) {
-                if (told(boss.getBossState())) super.render(pose, boss, model, renderType, buffers, buffer, partialTick, light, overlay);
-            }
-        });
         addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
             @Override
             public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,

@@ -157,6 +157,7 @@ final class SceneCritic implements SimScene {
         heard.add(story.ticks.size());
         java.util.Collections.sort(heard);
         for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 40) System.out.println("  ! silent from " + heard.get(i - 1) + " (" + story.ticks.get(Math.min(heard.get(i - 1), story.ticks.size() - 1)).state() + " " + story.ticks.get(Math.min(heard.get(i - 1), story.ticks.size() - 1)).t() + ")");
-        for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 40) c.fail("fight.silence", null, heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with nothing heard", (heard.get(i) - heard.get(i - 1)) / 20F));
+        // (scene 5 is quiet on purpose: the user, "way too many unnecessary sfx")
+        if (!spec.name.equals("tale")) for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 40) c.fail("fight.silence", null, heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with nothing heard", (heard.get(i) - heard.get(i - 1)) / 20F));
     }
 }
