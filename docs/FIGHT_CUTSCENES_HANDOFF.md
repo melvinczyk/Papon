@@ -8,12 +8,12 @@
 |---|---|
 | Script, scenes 1 to 6 (truck, tequila, aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
-| Storyboard tool `tools/fight_board.py`, truck board | drafted (16 panels), not yet shown to the user |
-| Credits (after the death, before "3 Days Later") | code written, **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits". Not yet looked at |
+| Storyboard tool `tools/fight_board.py`, truck board | 16 panels, **shown to the user 2026-12-24, waiting for their word**; nothing of it animated |
+| Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | nothing of the above |
 
-Next: the truck board shown to the user, then one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
+Next: the user's word on the truck board, then one scene at a time in the script's order: storyboard, their yes, animation, `tools/fight_draw.sh`, their yes.
 
 ## How the user wants this done
 - **Talk first, build after.** Read what a scene is now before proposing. Never re-open what is locked below.
@@ -43,6 +43,9 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - **Pictures:** full-size originals in `tools/src/credits/` (gitignored, copied from the pack instance's `screenshots/`, named by date: 2026-08-25_22.54.04 ... 2026-09-29_23.12.04).
 - **Stats:** vanilla's own counters (`<world>/stats/<uuid>.json`, live for whoever is online) and bosses from Groid World's `<server>/groid/stats.json` (`players.<uuid>.kills`). Read by the server when the credits start, never typed in by hand.
 
+- Seen in the dev game, to look into when the credits are picked up: a small `_` in the bottom left corner of most frames (a typing cursor? maybe only the dev tour's), the skip hint lies over the first pictures.
+- Dev world `run/saves/papon_shots/stats` has made-up numbers for three of the four, for the look; blindhustler has none on purpose (shows name and face only).
+
 ### How they are built (2026-12-24)
 - `credits/Credits` the clock (2400 t) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
   `credits/CreditsScene` starts them (server) · `credits/client/CreditsScript` draws them · `PaponNetwork.CreditsStats` carries the numbers (network version 5: server and clients need the same jar).
@@ -59,4 +62,5 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 
 ## Log
 - 2026-12-23: script written; truck board drafted; ending timed to the song; credits begun.
-- 2026-12-24: credits built and wired in after his death.
+- 2026-12-24: credits built and wired in after his death, then set aside; the user: "We mainly want to finish the cutscenes and updating them before the credits".
+- 2026-12-24: truck board's weak panels redone (6 from the side so the point reads, 10 with the hat in frame, 11/13 standing on the counter, 15 the hand up beside his head). His arms are short: a gesture needs the arm slid out of him (`pos`), not only turned.
