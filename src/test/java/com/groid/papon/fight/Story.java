@@ -26,8 +26,8 @@ final class Story {
     static final Map<String, List<BossState>> SCENES = new LinkedHashMap<>();
 
     static {
-        SCENES.put("truck", List.of(TRUCK, LEAP_OUT));
-        SCENES.put("tequila", List.of(CHUG, ROAR));
+        // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar
+        SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME));
         SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
     }
@@ -42,7 +42,7 @@ final class Story {
 
     Story(String name) {
         boolean p4 = name.equals("guardian");
-        you = name.equals("tequila") ? new Vec3(1.2, 0, 2.4) : name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
+        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
         at = p4 ? new Vec3(1, 0, 6.5) : new Vec3(3.5, 0, -12);
         yaw = p4 ? toward(you) : toward(new Vec3(0, 0, -16));
         if (name.equals("truck")) {
@@ -50,12 +50,19 @@ final class Story {
             at = new Vec3(0, 1, -2.6);
             yaw = 0;
         }
-        if (name.equals("tequila")) {
-            // the same blocks, once he is down and has turned round (PaponBossEntity.tickChug)
-            at = new Vec3(1.2, 0, 5.6);
-            yaw = 180;
-        }
         for (BossState s : SCENES.get(name)) play(s);
+    }
+
+    /** The tequila's part of the entrance: he is out in the road, turned round to you. */
+    static boolean road(BossState s) { return s == CHUG || s == ROAR; }
+
+    /** Your mark (Cinematic.yourMark). */
+    Vec3 you(BossState s) { return road(s) ? new Vec3(1.2, 0, 2.4) : you; }
+
+    /** The tick a state starts on, or none. */
+    int start(BossState s) {
+        for (int i = 0; i < ticks.size(); i++) if (ticks.get(i).state() == s) return i;
+        return -1;
     }
 
     static int length(BossState s) {
@@ -113,6 +120,8 @@ final class Story {
                     at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4, 0);
                 }
                 case CHUG -> {
+                    at = new Vec3(1.2, 0, 5.6);         // (PaponBossEntity.tickChug)
+                    yaw = 180 - com.groid.papon.boss.TequilaCues.turn(t);
                     if (t == beat("tequila.cheers", -1)) say(t, "salud", "him");
                     if (t == beat("tequila.lives", -1)) say(t, "tequila_lives", "him");
                 }

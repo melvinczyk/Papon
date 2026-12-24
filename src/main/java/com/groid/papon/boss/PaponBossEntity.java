@@ -1571,8 +1571,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (chugAt != null) {
             setPos(chugAt.x, getY(), chugAt.z);
             setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
-            setYRot(chugYaw);
-            yBodyRot = yHeadRot = chugYaw;
+            float yaw = truck == null ? chugYaw : chugYaw - TequilaCues.turn(t);
+            setYRot(yaw);
+            yBodyRot = yHeadRot = yaw;
             // the scene's blocks from where he stands: 1.2 0 5.6, the way out behind him
             Vec3 out = Vec3.directionFromRotation(0, chugYaw + 180), side = new Vec3(out.z, 0, -out.x), o = chugAt.subtract(out.scale(5.6)).subtract(side.scale(1.2));
             for (TruckCues.Cue c : TequilaCues.CUES) if (c.at() == t) {

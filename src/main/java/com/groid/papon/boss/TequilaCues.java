@@ -11,12 +11,19 @@ public final class TequilaCues {
 
     public static final List<Cue> CUES = cues();
 
+    /** How far round he still is from you (degrees): he comes down with his back to you and turns. The entity turns, not the clip: clips blend into one another. */
+    public static float turn(int t) {
+        float k = Math.max(0, Math.min(1, (t - 2) / 10F));
+        return 180 * (1 - k * k * (3 - 2 * k));
+    }
+
     private static List<Cue> cues() {
         List<Cue> l = new java.util.ArrayList<>();
-        // down out of the leap, breathing; behind his back; two glasses out of nowhere
-        him(l, "", 0, "papon:finale.thud", 0.9F, 0.8F);
-        him(l, "", 1, "minecraft:block.gravel.break", 0.8F, 0.6F);
-        him(l, "", 7, "papon:finale.gasp", 0.35F, 0.6F);
+        // (the landing is the leap's own, TruckCues) round he comes to you, breathing; behind his back; two glasses out of nowhere
+        him(l, "", 3, "minecraft:block.gravel.step", 1.0F, 0.6F);
+        him(l, "", 5, "papon:finale.swoosh", 0.6F, 0.7F);
+        him(l, "", 12, "minecraft:block.gravel.step", 1.0F, 0.8F);
+        him(l, "", 15, "papon:finale.gasp", 0.35F, 0.6F);
         him(l, "reach", 0, "minecraft:item.armor.equip_leather", 0.9F, 0.9F);
         him(l, "reach", 6, "minecraft:item.bundle.remove_one", 0.9F, 0.8F);
         him(l, "out", -1, "papon:finale.pop", 1.0F, 0.95F);

@@ -67,8 +67,8 @@ final class FightDraw {
     private final BossModel model;
     private final com.groid.papon.client.WanderingPaponModel littleModel;
     private final Cast.Little little = Cast.bare(Cast.Little.class);
-    /** On the truck's set (both scenes of it); and which. */
-    private final boolean truck, tequila;
+    /** On the truck's set (his entrance). */
+    private final boolean truck;
     /** The storyboard panel of every tick (Cinematic.truckShot), 0 anywhere else. */
     private final List<Integer> panels = new ArrayList<>();
     private AnimationProcessor<?> rig;
@@ -76,8 +76,7 @@ final class FightDraw {
     private FightDraw(String scene) {
         this.scene = scene;
         this.story = new Story(scene);
-        this.truck = scene.equals("truck") || scene.equals("tequila");
-        this.tequila = scene.equals("tequila");
+        this.truck = scene.equals("truck");
         this.littleModel = new com.groid.papon.client.WanderingPaponModel() {
             @Override @SuppressWarnings("unchecked")
             public AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity> getAnimationProcessor() { return (AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity>) rig; }
@@ -258,7 +257,7 @@ final class FightDraw {
     private void remember(Story.Tick k, Seen s, int panel, GeoSim.Actor a, GeoSim.Actor small) {
         Map<String, Matrix4f> m = a.matrices(), n = small.matrices();
         Vec3 at = smallAt(k), c = spot(a, m, "eye_r", 1.5F, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", 1.5F, k.at(), k.yaw()), 0.5);
-        film.add(new TruckCritic.At(s.eye, s.aim, s.fov, s.roll, panel, c, spot(a, m, "root", 1.5F, k.at(), k.yaw()), spot(small, n, "eyelids", 1, at, tequila ? ASIDE : 180), spot(small, n, "root", 1, at, tequila ? ASIDE : 180),
+        film.add(new TruckCritic.At(s.eye, s.aim, s.fov, s.roll, panel, c, spot(a, m, "root", 1.5F, k.at(), k.yaw()), spot(small, n, "eyelids", 1, at, k.state() == TRUCK ? 180 : ASIDE), spot(small, n, "root", 1, at, k.state() == TRUCK ? 180 : ASIDE),
                 spot(a, m, "fraud_coupon", 1.5F, k.at(), k.yaw()), a.bone("fraud_coupon").getScaleX(), signature(a), signature(small), 180 - small.bone("root").getRotY() * Mth.RAD_TO_DEG));
     }
 
@@ -396,12 +395,12 @@ final class FightDraw {
                 little.said = (time - l.at()) / 20.0;
             }
         }
-        if (tequila) {
+        if (Story.road(k.state())) {
             Cast.set(Cinematic.class, null, "subject", b);
             Cast.set(Cinematic.class, null, "active", true);
         }
-        Vec3 d = k.at().subtract(story.you);
-        Cast.put(Cast.you, story.you, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 0.6F, 1.8F);
+        Vec3 mark = story.you(k.state()), d = k.at().subtract(mark);
+        Cast.put(Cast.you, mark, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 0.6F, 1.8F);
         Cast.world.all.removeIf(e -> e == Cast.ignis);         // (entities are equal by id, and all of these are 0)
         if (k.head() != null) {
             Cast.put(Cast.ignis, k.head(), 0, 0.5F, 0.5F);
@@ -495,8 +494,11 @@ final class FightDraw {
             if (s != null) { c.add("eye", v(s.eye)); c.add("aim", v(s.aim)); }
             cam.add(c);
         }
-        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? tequila ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
-        if (truck) for (com.groid.papon.boss.TruckCues.Cue q : tequila ? com.groid.papon.boss.TequilaCues.CUES : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
+        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
+        if (truck) {
+            for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
+            for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
+        }
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
@@ -555,19 +557,19 @@ final class FightDraw {
         o.add("him", body(k.at(), k.yaw(), Cast.boss.getBbHeight(), -1));
         o.add("face", v(BossRenderer.facePos(Cast.boss)));
         o.addProperty("seen", true);
-        o.add("you", body(story.you, Cast.you.getYRot(), 1.8F, -1));
+        o.add("you", body(story.you(k.state()), Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
         if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
-        if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel >= 29)) small.add(body(smallAt(k), tequila ? ASIDE : 180, 1.7F, -1));
+        if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel >= 29)) small.add(body(smallAt(k), k.state() == TRUCK ? 180 : ASIDE, 1.7F, -1));
         o.add("dancers", small);
         if (truck) {
             // Cinematic.inTruckShot
             o.addProperty("seen", panel == 1 || panel == 6 || panel == 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel == 29 || panel == 30);
             o.addProperty("gone", panel == 12 || panel == 29);
-            if (tequila) {
+            if (Story.road(k.state())) {
                 float[] h = k.state() == CHUG ? Cinematic.tequilaHead(k.t()) : new float[]{0, 0};
                 JsonArray t = new JsonArray();
                 t.add(h[0]);

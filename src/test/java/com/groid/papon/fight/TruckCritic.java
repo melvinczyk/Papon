@@ -60,18 +60,18 @@ final class TruckCritic implements SimScene {
         PANELS.put(15, new Panel("manager", Take.Size.MEDIUM, List.of("him"), Set.of()));
         PANELS.put(16, new Panel("leap", Take.Size.MEDIUM, List.of("him"), Set.of("dutch", "break:cont.jump")));
         // the tequila
-        PANELS.put(21, new Panel("out", Take.Size.MEDIUM, List.of("him"), Set.of("dutch", "establishing")));
-        PANELS.put(22, new Panel("offer", Take.Size.FULL, List.of("him", "you"), Set.of("dominant")));
-        PANELS.put(23, new Panel("you", Take.Size.MEDIUM, List.of("you"), Set.of()));
-        PANELS.put(24, new Panel("eyes", Take.Size.EXTREME, List.of("him"), Set.of()));
-        PANELS.put(25, new Panel("clap", Take.Size.CLOSE, List.of("him"), Set.of("dutch")));
-        PANELS.put(26, new Panel("drink", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(27, new Panel("through", Take.Size.CLOSE, List.of("him"), Set.of("dutch")));
-        PANELS.put(28, new Panel("empty", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(29, new Panel("dizzy", Take.Size.FULL, List.of("you"), Set.of("dutch", "break:cam.speed", "break:cam.jerk")));
-        PANELS.put(30, new Panel("wrong", Take.Size.MEDIUM, List.of("him", "you"), Set.of("dominant")));
-        PANELS.put(31, new Panel("look", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(33, new Panel("roar", Take.Size.CLOSE, List.of("him"), Set.of("dutch", "break:cam.speed", "break:cam.jerk")));
+        PANELS.put(21, new Panel("road.out", Take.Size.CLOSE, List.of("him"), Set.of("dutch", "establishing")));
+        PANELS.put(22, new Panel("road.offer", Take.Size.FULL, List.of("him", "you"), Set.of("dominant")));
+        PANELS.put(23, new Panel("road.you", Take.Size.MEDIUM, List.of("you"), Set.of()));
+        PANELS.put(24, new Panel("road.eyes", Take.Size.EXTREME, List.of("him"), Set.of()));
+        PANELS.put(25, new Panel("road.clap", Take.Size.CLOSE, List.of("him"), Set.of("dutch")));
+        PANELS.put(26, new Panel("road.drink", Take.Size.MEDIUM, List.of("him"), Set.of()));
+        PANELS.put(27, new Panel("road.through", Take.Size.CLOSE, List.of("him"), Set.of("dutch")));
+        PANELS.put(28, new Panel("road.empty", Take.Size.MEDIUM, List.of("him"), Set.of()));
+        PANELS.put(29, new Panel("road.dizzy", Take.Size.FULL, List.of("you"), Set.of("dutch", "break:cam.speed", "break:cam.jerk")));
+        PANELS.put(30, new Panel("road.wrong", Take.Size.MEDIUM, List.of("him", "you"), Set.of("dominant")));
+        PANELS.put(31, new Panel("road.look", Take.Size.CLOSE, List.of("him"), Set.of()));
+        PANELS.put(33, new Panel("road.roar", Take.Size.CLOSE, List.of("him"), Set.of("dutch", "break:cam.speed", "break:cam.jerk")));
     }
 
     private final List<At> at;
@@ -125,9 +125,15 @@ final class TruckCritic implements SimScene {
 
     private At now(float t) { return at.get(Mth.clamp((int) t, 0, at.size() - 1)); }
 
-    private boolean tequila() { return at.get(0).panel >= 21; }
+    /** Out in the road: the tequila's half (panels 21 on). */
+    private boolean road(float t) { return now(t).panel >= 21; }
 
-    @Override public String name() { return tequila() ? "The tequila" : "The unmasking at the truck"; }
+    /** A beat of the tequila's on the whole entrance's clock. */
+    private int road(String beat) { return story.start(com.groid.papon.boss.BossState.CHUG) + beat("tequila." + beat, 0); }
+
+    private Vec3 you(float t) { return road(t) ? new Vec3(1.2, 0, 2.4) : story.you; }
+
+    @Override public String name() { return "His entrance: the unmasking, the leap, the tequila, the roar"; }
 
     @Override public int end() { return at.size(); }
 
@@ -139,8 +145,8 @@ final class TruckCritic implements SimScene {
     public List<Beat> beats() {
         List<Beat> out = new ArrayList<>();
         for (Story.Said s : story.said) out.add(new Beat(s.at(), s.ticks(), Beat.Kind.LINE, s.who().equals("him") ? "him" : "small", s.line()));
-        if (tequila()) out.add(new Beat(beat("tequila.salud", 0), 10, Beat.Kind.PUNCH, "him", "clap"));
-        else out.add(new Beat(beat("truck.chef", 0), 10, Beat.Kind.PUNCH, "small", "chef?"));
+        out.add(new Beat(road("salud"), 10, Beat.Kind.PUNCH, "him", "clap"));
+        out.add(new Beat(beat("truck.chef", 0), 10, Beat.Kind.PUNCH, "small", "chef?"));
         return out;
     }
 
@@ -150,9 +156,9 @@ final class TruckCritic implements SimScene {
     public Map<String, Subject> subjects(float t) {
         Map<String, Subject> m = new LinkedHashMap<>();
         At a = now(t);
-        m.put("him", Subject.person("him", lerp(t, At::him), lerp(t, At::feet), HIM, tequila() ? 180 : 0).head(HIM * FACE).posed(a.pose));
+        m.put("him", Subject.person("him", lerp(t, At::him), lerp(t, At::feet), HIM, road(t) ? 180 : 0).head(HIM * FACE).posed(a.pose));
         m.put("small", Subject.person("small", lerp(t, At::small), lerp(t, At::smallFeet), SMALL, a.smallYaw).head(SMALL * FACE).posed(a.smallPose));
-        m.put("you", Subject.person("you", story.you.add(0, 1.62, 0), story.you, 1.8, tequila() ? 0 : 180));
+        m.put("you", Subject.person("you", you(t).add(0, 1.62, 0), you(t), 1.8, road(t) ? 0 : 180));
         Subject c = Subject.object("coupon", lerp(t, At::coupon), 0.7);
         m.put("coupon", a.couponSize > 0.5F ? c : c.hidden());
         return m;
@@ -165,7 +171,7 @@ final class TruckCritic implements SimScene {
         // (over his eyes there is only his head's top: a box as deep as he is would swallow the coupon)
         if (a.panel != 12 && a.panel != 29) out.add(new Solid.Body("him", a.feet, 0, 1.7, 1.2, 0, HIM));
         if (Set.of(1, 18, 17, 2, 5, 6, 7, 12, 16, 22, 23, 29, 30, 31, 33).contains(a.panel)) out.add(new Solid.Body("small", a.smallFeet, a.smallYaw, 1.0, 0.8, 0, SMALL));
-        if (Set.of(1, 6, 7, 12, 16, 22, 23, 29, 30).contains(a.panel)) out.add(new Solid.Body("you", story.you, 180, 0.6, 0.4, 0, 1.8));
+        if (Set.of(1, 6, 7, 12, 16, 22, 23, 29, 30).contains(a.panel)) out.add(new Solid.Body("you", you(t), 180, 0.6, 0.4, 0, 1.8));
         return out;
     }
 
@@ -176,14 +182,10 @@ final class TruckCritic implements SimScene {
 
     @Override
     public void check(Critic c) {
-        if (tequila()) {
-            VoiceLines.Line l = VoiceLines.line("salud");
-            double on = 0;
-            while (on < 1 && l.envAt(on) <= 0.12) on += 0.01;
-            if (Math.abs(beat("tequila.cheers", 0) + on * 20 - beat("tequila.salud", 0)) > 1.5) c.fail("truck.sync", null, beat("tequila.salud", 0), "the glasses do not break on the word");
-            heard(c, com.groid.papon.boss.TequilaCues.CUES, "tequila.", "reach", "out", "offer", "hold", "you", "eyes", "wide", "salud", "bottle", "up", "drip", "toss", "dizzy", "crash", "wrong", "lives", "look");
-            return;
-        }
+        VoiceLines.Line cheers = VoiceLines.line("salud");
+        double word = 0;
+        while (word < 1 && cheers.envAt(word) <= 0.12) word += 0.01;
+        if (Math.abs(road("cheers") + word * 20 - road("salud")) > 1.5) c.fail("truck.sync", null, road("salud"), "the glasses do not break on the word");
         int take = beat("truck.take", 0), lean = beat("truck.lean", 0), out = beat("truck.out", 0), rip = beat("truck.rip", 0);
         for (int t = out + 1; t < rip; t++) if (at.get(t).couponSize < 0.5F) c.fail("truck.coupon", null, t, "the coupon is not there");
         for (int t = take; t < lean; t++) {
@@ -194,21 +196,26 @@ final class TruckCritic implements SimScene {
             if (b.inside(at.get(t).coupon, 0)) c.fail("truck.coupon", null, t, "inside " + b.who());
         // a line starts in its first tenth of a second: his mouth, the cut and the word together
         for (Story.Said s : story.said) {
+            if (s.line().equals("salud")) continue;             // (breathes in first: judged above)
             VoiceLines.Line l = VoiceLines.line(s.line());
             double on = 9;
             for (double q = 0; l != null && q < 3; q += 0.01) if (l.envAt(q) > 0.12) { on = q; break; }
             if (on > 0.1) c.fail("truck.sync", null, s.at(), String.format(Locale.ROOT, "%s: %.2f s of nothing before the word", s.line(), on));
         }
         if (beat("truck.fraud", -1) != takes.stream().filter(k -> k.name().equals("fraud")).findFirst().orElseThrow().from()) c.fail("truck.sync", null, 0, "the cut to FRAUD is not on the word");
-        heard(c, TruckCues.CUES, "truck.", "dig", "out", "give", "take", "half", "blank", "lean", "turn", "point", "line", "fraud", "rip", "counter", "who", "tilt", "frozen", "down", "up", "end");
-    }
-
-    /** Never dull: something is heard at least every second and a half, and everything that happens is heard within its first ticks. */
-    private void heard(Critic c, List<TruckCues.Cue> cues, String scene, String... beats) {
-        List<Integer> heard = new ArrayList<>(cues.stream().map(TruckCues.Cue::at).toList());
+        int road = story.start(com.groid.papon.boss.BossState.CHUG);
+        Map<String, Integer> beats = new LinkedHashMap<>();
+        for (String b : new String[]{"dig", "out", "give", "take", "half", "blank", "lean", "turn", "point", "line", "fraud", "rip", "counter", "who", "tilt", "frozen", "down", "up", "end"}) beats.put("truck." + b, beat("truck." + b, 0));
+        for (String b : new String[]{"reach", "out", "offer", "hold", "you", "eyes", "wide", "salud", "bottle", "up", "drip", "toss", "dizzy", "crash", "wrong", "lives", "look", "end"}) beats.put("tequila." + b, road(b));
+        List<Integer> cues = new ArrayList<>(TruckCues.CUES.stream().map(TruckCues.Cue::at).toList());
+        for (TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(road + q.at());
+        // never dull: something is heard at least every second and a half, straight through the join, and everything that happens is heard within its first ticks
+        List<Integer> heard = new ArrayList<>(cues);
         for (Story.Said s : story.said) for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i);
         java.util.Collections.sort(heard);
         for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 30) c.fail("truck.silence", null, heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with no sound at all", (heard.get(i) - heard.get(i - 1)) / 20.0));
-        for (String b : beats) if (cues.stream().noneMatch(q -> Math.abs(q.at() - beat(scene + b, 0)) <= 9)) c.fail("truck.silence", null, beat(scene + b, 0), b + " makes no sound");
+        beats.forEach((b, t) -> { if (cues.stream().noneMatch(q -> Math.abs(q - t) <= 9)) c.fail("truck.silence", null, t, b + " makes no sound"); });
+        // the join: he comes round from exactly where the leap put him down
+        if (at.get(road).feet.distanceTo(at.get(road - 1).feet) > 0.3) c.fail("truck.join", null, road, "he is somewhere else after the leap");
     }
 }

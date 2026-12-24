@@ -347,7 +347,7 @@ public final class Cinematic {
         double k = Mth.clamp((t - from) / (double) Math.max(1, to - from), 0, 1);
         boolean cut = truckShot != was;
         return switch (truckShot) {
-            case 21 -> push(set(0.2, 0.5, 1.0), set(0.85, 1.2, 5.2), 56, -3, 0.10 * smooth(k), cut);
+            case 21 -> push(set(0.35, 0.5, 1.9), set(0.9, 1.25, 5.2), 50, -3, 0.10 * smooth(k), cut);
             case 22 -> push(set(13.2, 0.8, 3.3), set(1.2, 1.12, 3.9), 38, 0, 0.06 * smooth(k), cut);
             case 23 -> push(set(1.75, 1.6, 4.35), set(1.05, 1.36, 2.4), 48, 0, 0.10 * smooth(k), cut);
             case 24 -> push(set(1.15, 1.62, 3.45), set(1.2, 1.6, 4.7), 40, 0, 0.12 * k, cut);

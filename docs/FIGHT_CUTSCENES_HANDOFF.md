@@ -7,7 +7,7 @@
 | Piece | State |
 |---|---|
 | **Scene 1, the truck** | **animated in the mod 2026-12-24** and redone the same day after the user's notes (critic, floating coupon, the handover, sounds, FRAUD on the cut); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 1 as built" |
-| **Scene 2, the tequila** | **animated 2026-12-24** (no storyboard: the user said to go straight on and hurry); critic PASS, seen only in the drawings, **waiting for the user's word**; see "Scene 2 as built" |
+| **Scene 2, the tequila** | **animated 2026-12-24** (no storyboard: the user said to go straight on and hurry); critic PASS, seen only in the drawings, **waiting for the user's word**; joined to scene 1 as one entrance the same day, last line and bottle throw redone; see "Scene 2 as built" |
 | Script, scenes 3 to 6 (aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
@@ -66,16 +66,59 @@ Next: the user's word on the truck (third version) and the tequila, then **scene
 - Not seen in the running game: the swap, the teleport into line, the captions, light inside the truck, the sounds' levels against the real mix.
 - Noticed, not touched: in the other cutscenes shot from outside, the speaker's line is only in his bubble, never in the bar.
 
-## Scene 2 as built (2026-12-24)
-Lands, turns to you; both hands go behind his back and come out with **two empty glasses, out of nowhere** (the user's joke: no crate, no pouring, nothing in them). One is for you; you look into it. His eyes. "CHEERS, amigo!!!" and he claps them to pieces. The same nowhere
-has a bottle in it: all of it. Shakes it: one drop. Over his shoulder with it (it breaks far off, a cat objects). Three of you; "NOBODY cheats my truck and LIVES to tell!!!" at the wrong one; you turn to see who; so does he; the roar.
-- **Clock:** beats `tequila.*` from CHUG's first tick (25 s), then `ROAR` to t 30. `PaponBossEntity.tickChug` holds him at 1.2 0 5.6 on the truck's blocks (with no truck, `/papon boss`: the same blocks laid out from where he stands). The clap is on the word (`tequila.cheers` starts the line early).
-- **Clip:** `gen_boss_anims.b_chug`. Props: his own old bottle; the glasses (the finale's tumbler, emptied), pieces and drop in `tools/cantina.py`, cut out and not see-through (his model is drawn with no blending).
-- **Shots:** `Cinematic.tequilaShot`, panels 21 to 33 of `truckShot`. **You:** mark 1.2 0 2.4, turned by `Cinematic.yourTurn` (head: `tequilaHead`); the other two of you `Cinematic.doubles`, drawn by `ClientEvents.onRenderedPlayer`.
-- **Faces:** `BossFace.truckLook` (`gulp`, `puzzled`, `tipsy`), eyes that wander apart once it is in him (`drunkEyes`). **Sounds:** `boss/TequilaCues`. **Critic:** `TruckCritic` judges both scenes (`tools/fight_draw.sh tequila`).
+## Scene 2 as built (2026-12-24, second version)
+**Scenes 1 and 2 are one scene.** The user: "these will be played back to back so they should be rendered as one whole clip and should be connected accordingly in the actual cutscene". One entrance: `BossState` TRUCK -> LEAP_OUT -> CHUG -> ROAR, about 66 s, one
+simulator scene (`truck`), one critic run, one clip. **Every later pair of scenes that plays back to back is to be done the same way** (add the states to one entry of `Story.SCENES`), and only the whole clip is sent to the user.
+
+### What happens, in order (ticks from CHUG's start are the beats `tequila.*`)
+| Beat | On screen | Shot (`Cinematic.tequilaShot`, panel) |
+|---|---|---|
+| 0 | the join: he has landed past you, his back to you, and comes round (10 ticks) | 21 low, in front of him, where you stand |
+| `reach`, `out` | both hands behind his back; **two empty glasses, out of nowhere** | 21 |
+| `offer`, `hold` | one is for you, all manners; the little one watches from the truck | 22 wide, side on |
+| `you` | you look into your glass: nothing; up at him | 23 over to you |
+| `eyes` | his eyes; the smile goes | 24 as close as it gets |
+| `wide`, `cheers`, `salud` | arms flung open, "CHEERS, amigo!!!", clapped to pieces on the word | 25 low |
+| `bottle`, `up` | the same nowhere has a bottle in it; at his lips | 26 round him from below, the sky behind |
+| `through`, `drained` | all of it; his cheeks go red | 27 down the bottle |
+| `empty`, `drip`, `toss` | shakes it: one drop; over his shoulder with it | 28 |
+| `dizzy`, `crash` | three of you swim; far off the bottle breaks and a cat objects | 29 out of his eyes |
+| `wrong`, `lives` | "NOBODY cheats my truck... and LIVES to tell the TALE!!!" at the wrong one; you turn to see who | 30 over your shoulder |
+| `look`, `end` | one eye finds you | 31 |
+| ROAR 0-30 | the roar, title, everyone thrown back; the camera is let go at 30 | 33 crash in from below |
+
+### Where each thing lives
+- **Clock:** `gen_boss_voice.beats` (`tequila.*`, from the lines' lengths) -> `voice/boss2.json`; then `gen_boss_anims.py`. The clap is on the word: the recording breathes in first, so `tequila.cheers` starts it 3 ticks early.
+- **Server:** `PaponBossEntity.tickChug` holds him at 1.2 0 5.6 on the truck's blocks; `TequilaCues.turn(t)` is how far round he still is (the *entity* turns, not the clip: GeckoLib blends clips, a turn in the clip would spin him twice). With no truck (`/papon boss`) the same
+  blocks are laid out from where he stands and there is no turn.
+- **Clip:** `gen_boss_anims.b_chug`; it starts from `b_leap_out`'s last pose, keep the two equal.
+- **Props:** his own old bottle; `tools/cantina.py`: `cup_r/cup_l` (the finale's tumbler, emptied; cut out, not see-through, his model has no blending), `piece_1..6`, `drop`, `flung`. After changing it: `gen_vendor.py`, `gen_weapons.py`, `gen_boss_anims.py`, then
+  `git checkout` `animations/entity/foil_potato.animation.json` and `geo/entity/customer_papon.geo.json` (rewritten for nothing).
+- **The throw:** `flung` is a second bottle on no arm, shown when the one in his hand goes: one arc back, one slow turn. (First version flew the bottle in his swinging hand: "it spins crazy everywhere". Never animate a thrown thing on the bone that throws it.)
+- **You:** mark 1.2 0 2.4 (0.8 0 3.4 at the truck; the step is hidden by a cut), body and head by `Cinematic.yourTurn/tequilaHead`, put back after drawing; the other two of you `Cinematic.doubles`, drawn by `ClientEvents.onRenderedPlayer`.
+- **Faces:** `BossFace.truckLook` (`gulp`, `puzzled`, `tipsy`, ...), `tequilaEyes`, `drunkEyes` (each eye by itself). **Sounds:** `boss/TequilaCues` (its last, the roar, is only for the clip: the game plays it in `tickRoar`).
 - A tilt no longer leans on into the next shot (`moveCamera` sets the roll on a cut), in every fight cutscene.
-- Not seen in the running game: the two extra of you, the glasses' cut-out texture, the sounds' levels. The take was chosen by measurement, not by ear.
-- Test side: `Cast.set` wrote every static as an object and once crashed the JVM; it now writes ints and booleans as what they are.
+
+### His last line
+Recorded twice. "...and LIVES to tell!!!" fell flat ("no emphasis, no punctuation, no emotion and it sounds like he got cut off"): the phrase itself stops a word short, so he now finishes it, **"NOBODY cheats my truck... and LIVES to tell the TALE!!!"** (this replaces the
+script's wording). Mood `threat`; take 9 of 24, chosen word by word from the takes' own timings (`tools/.cache/voice/takes.json`): LIVES the loudest (-15 dB, 424 Hz), TALE the longest (0.44 s) with the pitch falling on it, and the file decays to silence. **Judge every
+line like this: the stressed words must be the loudest and longest, and the last word must fall and ring out.** A line that ends on an unfinished phrase will sound cut off whatever the take.
+
+### Rejected
+A crate, pouring, salted or full glasses; two separate clips; the bottle spinning; "LIVES to tell" as the end.
+
+### Not checked
+Nothing here has been seen in the running game: the two extra of you, the cut-out glasses, the turn after the leap, the sounds' levels. The takes were chosen by measurement, not by ear.
+
+### How to work on it
+1. `tools/fight_draw.sh --list truck`: the critic alone, seconds. `tools/fight_draw.sh truck:CHUG`: his half only, three pictures a shot. `tools/fight_draw.sh "truck:@1100-1125"`: a stretch tick by tick (scene ticks; CHUG starts at 758).
+2. `tools/fight_draw.sh "truck:@0-99999"`: the whole clip with sound, `build/fight/truck_clip_sound.mp4`, about 40 s. After Java changes outside `Cinematic`: `./gradlew simClasspath` first.
+3. The critic must say PASS with no warnings: it also checks that nothing is silent for 1.5 s (through the join too), that every beat makes a sound, that the glasses break on the word, and that he does not jump at the join (`TruckCritic.check`).
+4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
+
+## Scene 3, the aura farm: where to start
+Not begun. Script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md` section 3, and the user's own words above. The states are `P2_SHOWTIME`, `P2_APOLOGY`, `P2_RESUME` (simulator scene `apology`); its cameras `Cinematic.phaseTwoShot`, its clips `b_p2_*` in
+`gen_boss_anims.py`, its beats `apology.*`, `resume.*`. It has **no critic and no sound list yet**: make both first, on the pattern of `TruckCritic` and `TequilaCues`. Check what plays right before and after it and render those as one clip.
 
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").

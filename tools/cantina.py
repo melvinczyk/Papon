@@ -31,7 +31,7 @@ def last(face, w, h):
 
 
 PIECES = ['piece_%d' % i for i in range(1, 7)]
-BONES = ['cup_r', 'cup_l', 'drop'] + PIECES
+BONES = ['cup_r', 'cup_l', 'drop', 'flung'] + PIECES
 
 
 def rig(m, bone, hand_r, hand_l):
@@ -40,12 +40,18 @@ def rig(m, bone, hand_r, hand_l):
     m.add(bone('cup_l', hand_l, 'arm_l'))
     for n in ['drop'] + PIECES:
         m.add(bone(n, [0, 1, 0]))
+    m.add(bone('flung', FLUNG))                                               # the bottle once it has left his hand: off no arm, so nothing swings it but the throw
+
+
+FLUNG = [-10, -3, 0]            # the middle of gear.bottle
 
 
 def held(cube, s):
     """{bone: cubes}"""
+    from gear import bottle
     out = {'cup_r': [cube(s, [-11.5, 1.5, -1.5], [3, 4, 3], cup)], 'cup_l': [cube(s, [8.5, 1.5, -1.5], [3, 4, 3], cup)], 'drop': [cube(s, [-0.5, 0, -0.5], [1, 2, 1], last)]}
     for i, n in enumerate(PIECES):
         k = 2 + i % 2
         out[n] = [cube(s, [-k / 2, 1 - k / 2, 0], [k, k, 0], piece, only=('north', 'south'))]
+    out['flung'] = bottle(cube, s)
     return out

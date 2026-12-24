@@ -497,20 +497,20 @@ def b_chug():
         T(k) for k in ('reach', 'out', 'offer', 'hold', 'you', 'eyes', 'wide', 'salud', 'bottle', 'up', 'through', 'drained', 'empty', 'drip', 'toss', 'dizzy', 'wrong', 'lives', 'look', 'end'))
     a = B('chug', end, 'hold')
     LIPS = [-62, 0, 50]                                                     # the neck in his mouth, the bottle straight out and up
-    behind, gone = bottle + .42, round(toss + .55, 2)
+    behind, gone = bottle + .42, round(toss + .2, 2)                        # (gone: out of his hand)
     a.vis('cup_r', False, [(out - .06, True), (clap, False)]).vis('cup_l', False, [(out - .06, True), (clap, False)])
     a.vis('bottle', False, [(behind, True), (gone, False)])
 
     # ---- the arms: down and panting; behind him; there they are; one to you; open; CLAP
     BACK_R, BACK_L, SHOW_R, SHOW_L = [58, 0, 14], [58, 0, -14], [-78, 0, 18], [-78, 0, -18]
     THUMP, ON_YOU = [-74, -54, 0], [-88, 0, 0]
-    a.rot('arm_r', [(0, [-14, 0, 34]), (.3, [-6, 0, 22], 'easeInOutSine'), (reach, [-4, 0, 20]), (reach + .22, BACK_R, 'easeInOutSine'), (out - .1, BACK_R), (out + .1, SHOW_R, 'easeOutBack'), (offer, [-72, 0, 20]),
+    a.rot('arm_r', [(0, [-30, 0, 40]), (.35, [-10, 0, 52], 'easeOutQuad'), (.7, [-6, 0, 22], 'easeInOutSine'), (reach, [-4, 0, 20]), (reach + .22, BACK_R, 'easeInOutSine'), (out - .1, BACK_R), (out + .1, SHOW_R, 'easeOutBack'), (offer, [-72, 0, 20]),
                     (hold + .1, [-50, 0, 14], 'easeInOutSine'), (eyes, [-50, 0, 14]), (wide - .1, [-56, 0, 16]), (wide + .3, [-66, 0, 92], 'easeOutBack'), (clap - .12, [-66, 0, 98]), (clap, [-84, -46, 0], 'easeInQuad'), (clap + .3, [-70, -20, 0], 'easeOutQuad'),
                     (bottle, [-20, 0, 16], 'easeInOutSine'), (bottle + .2, BACK_R, 'easeInOutSine'), (behind, BACK_R), (behind + .18, [-120, 0, 30], 'easeOutBack'), (up - .3, [-112, 0, 24]), (up, THUMP, 'easeInOutSine'), (drained, THUMP),
                     (empty + .1, [-84, 0, 22], 'easeInOutSine'), (drip - .5, [-84, 0, 22]), (drip - .4, [-78, 0, 22]), (drip - .3, [-88, 0, 22]), (drip - .2, [-78, 0, 22]), (drip - .1, [-86, 0, 22]), (toss - .2, [-84, 0, 22]),
                     (toss, [-70, 0, 16], 'easeInOutSine'), (toss + .2, [-196, 0, 14], 'easeOutQuad'), (dizzy, [-40, 0, 26], 'easeInOutSine'), (wrong, [-20, 0, 30], 'easeInOutSine'), (lives - .1, [-140, 0, 20], 'easeOutQuad'),
                     (lives + .1, ON_YOU, 'easeOutBack'), (look, ON_YOU), (look + .5, [-80, 26, 6], 'easeInOutSine'), (look + .9, [-60, 0, 14], 'easeInOutSine'), (end, [-54, 0, 16])], 'lin')
-    a.rot('arm_l', [(0, [-14, 0, -34]), (.3, [-6, 0, -22], 'easeInOutSine'), (reach, [-4, 0, -20]), (reach + .22, BACK_L, 'easeInOutSine'), (out - .06, BACK_L), (out + .14, SHOW_L, 'easeOutBack'), (offer, [-72, 0, -20]),
+    a.rot('arm_l', [(0, [-30, 0, -40]), (.35, [-10, 0, -52], 'easeOutQuad'), (.7, [-6, 0, -22], 'easeInOutSine'), (reach, [-4, 0, -20]), (reach + .22, BACK_L, 'easeInOutSine'), (out - .06, BACK_L), (out + .14, SHOW_L, 'easeOutBack'), (offer, [-72, 0, -20]),
                     (hold, [-86, 0, -2], 'easeOutBack'), (you, [-84, 0, -2]), (eyes, [-84, 0, -2]), (wide - .1, [-74, 0, -8]), (wide + .3, [-66, 0, -92], 'easeOutBack'), (clap - .12, [-66, 0, -98]), (clap, [-84, 46, 0], 'easeInQuad'),
                     (clap + .3, [-70, 20, 0], 'easeOutQuad'), (bottle, [-20, 0, -16], 'easeInOutSine'), (behind + .2, [10, 0, -40], 'easeOutBack'), (up, [10, 0, -46]), (up + .6, [-30, 0, -86], 'easeInOutSine'), (up + 1.2, [-10, 0, -54], 'easeInOutSine'),
                     (up + 1.8, [-30, 0, -90], 'easeInOutSine'), (up + 2.5, [-10, 0, -54], 'easeInOutSine'), (up + 3.2, [-32, 0, -96], 'easeInOutSine'), (drained, [-10, 0, -40], 'easeInOutSine'), (empty + .2, [0, 0, -16], 'easeInOutSine'), (toss, [0, 0, -18]),
@@ -535,14 +535,18 @@ def b_chug():
 
     # ---- the bottle: out by the neck, turned up, drained, turned over, shaken, gone over his shoulder
     a.rot('bottle', [(0, [0, 0, 0]), (behind, [0, 0, 0]), (behind + .18, [30, 0, 0]), (up - .3, [20, 0, 0]), (up, LIPS, 'easeInOutSine'), (drained, LIPS), (empty + .1, [-96, 0, 0], 'easeInOutSine'), (toss, [-96, 0, 0]),
-                     (toss + .2, [0, 0, 0], 'easeInOutSine'), (gone, [420, 0, 60]), (end, [0, 0, 0])], 'lin')
-    a.pos('bottle', [(0, [0, 0, 0]), (toss + .16, [0, 0, 0]), (gone, [-6, 34, 26]), (end, [0, 0, 0])], 'lin')
+                     (gone, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    # in the air: one arc back over his shoulder, turning over once, lazily (the user: "it spins crazy everywhere")
+    air = round(dizzy - gone + .1, 2)
+    a.vis('flung', False, [(gone, True), (dizzy + .1, False)])
+    a.pos('flung', [(0, [0, 0, 0]), (gone - .01, [-2, 33, 5])] + [(round(gone + air * q / 6, 3), [round(-2 - 5 * q / 6, 2), round(33 + 46 * q / 6 - 62 * (q / 6) ** 2, 2), round(5 + 78 * q / 6, 2)]) for q in range(7)] + [(end, [0, 0, 0])], 'lin')
+    a.rot('flung', [(0, [0, 0, 0]), (gone - .01, [-196, 0, 0]), (gone, [-196, 0, 0]), (gone + air, [-420, 0, 0]), (end, [-420, 0, 0])], 'lin')
     a.scale('bottle_liquid', [(0, SHOWN), (up, SHOWN), (drained, [1, 0, 1]), (end, [1, 0, 1])], 'lin')
     a.vis('drop', False, [(drip, True), (drip + .4, False)])
     a.pos('drop', [(0, [-10, 13, -11]), (drip, [-10, 13, -11]), (drip + .1, [-10, 12.4, -11]), (drip + .4, [-10, -1, -11], 'easeInQuad'), (end, [-10, 0, -11])], 'lin')
 
     # ---- the rest of him
-    torso = [(0, [16, 0, 0]), (.35, [9, 0, 0], 'easeInOutSine'), (reach, [10, 0, 0]), (reach + .22, [2, 0, 5], 'easeInOutSine'), (out - .1, [2, 0, -5], 'easeInOutSine'), (out + .1, [-5, 0, 0], 'easeOutBack'), (offer, [-2, 0, 0]),
+    torso = [(0, [0, 0, 0]), (.2, [12, 0, 6], 'easeInOutSine'), (.6, [9, 0, 0], 'easeInOutSine'), (reach, [10, 0, 0]), (reach + .22, [2, 0, 5], 'easeInOutSine'), (out - .1, [2, 0, -5], 'easeInOutSine'), (out + .1, [-5, 0, 0], 'easeOutBack'), (offer, [-2, 0, 0]),
              (hold, [15, 0, 0], 'easeOutBack'), (you, [15, 0, 0]), (eyes, [14, 0, 0]), (wide - .1, [12, 0, 0]), (wide + .3, [-16, 0, 0], 'easeOutBack'), (clap - .12, [-18, 0, 0]), (clap, [18, 0, 0], 'easeInQuad'), (clap + .35, [10, 0, 0], 'easeOutQuad'),
              (bottle + .2, [4, 0, 8], 'easeInOutSine'), (behind + .18, [-6, 0, -4], 'easeOutBack'), (up, [-27, 0, 0], 'easeInOutSine'), (drained, [-33, 0, 0]), (empty + .1, [2, 0, 0], 'easeInOutSine'), (drip - .1, [7, 0, 4], 'easeInOutSine'),
              (toss - .1, [6, 0, 4]), (toss + .2, [-10, 0, -10], 'easeOutBack'), (dizzy, [4, 0, 8], 'easeInOutSine')]
@@ -557,7 +561,7 @@ def b_chug():
     a.pos('root', [(0, [0, 0, 0]), (clap - .12, [0, 0, 0]), (clap - .04, [0, 1.6, 0], 'easeOutQuad'), (clap + .04, [0, 0, 0], 'easeInQuad'), (dizzy, [0, 0, 0]), (dizzy + .6, [1.6, 0, 0], 'easeInOutSine'), (dizzy + 1.3, [-1.8, 0, 1], 'easeInOutSine'), (wrong, [0, 0, 0], 'easeInOutSine'),
                    (end, [0, 0, 0])], 'lin')
     gulps = 9
-    a.scale('body', [(0, [1.1, .9, 1.1]), (.3, [1, 1, 1], 'easeOutBack'), (clap - .1, [.94, 1.07, .94]), (clap + .04, [1.1, .92, 1.1], 'easeOutQuad'), (clap + .3, [1, 1, 1]), (up, [1, 1, 1])]
+    a.scale('body', [(0, [1, 1, 1]), (.6, [1.05, .95, 1.05], 'easeOutQuad'), (.75, [1, 1, 1]), (clap - .1, [.94, 1.07, .94]), (clap + .04, [1.1, .92, 1.1], 'easeOutQuad'), (clap + .3, [1, 1, 1]), (up, [1, 1, 1])]
             + [k for i in range(gulps) for k in ((round(up + (drained - up) * (i + .45) / gulps, 2), [1.03 + .012 * i, 1.0, 1.03 + .012 * i]), (round(up + (drained - up) * (i + .8) / gulps, 2), [1.0 + .011 * i, 1.03, 1.0 + .011 * i]))]
             + [(empty + .2, [1.1, 1, 1.1]), (toss + .1, [1.12, .94, 1.12], 'easeOutQuad'), (toss + .4, [1.05, 1, 1.05]), (end, [1.05, 1, 1.05])], 'lin')
     a.scale('blush', [(0, [0, 0, 0]), (up, [0, 0, 0]), (drained, [1.1, 1.6, 1]), (end, [1.1, 1.6, 1])], 'lin')

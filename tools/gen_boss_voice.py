@@ -89,6 +89,8 @@ DIRECTION = {
     'outrage': ('excited', NATURAL + 'You are %s, and a nobody has just insulted you in public: FURIOUS, spitting the words through your teeth, starting '
                            'low and shaking with rage, climbing fast, and exploding on the last two words, which are bellowed. Real anger, never a '
                            'question, never playful.' % STAR),
+    'threat': ('excited', NATURAL + 'You are %s, drunk and ENRAGED, roaring a death threat across a street: every stressed word hit like a fist on a table, a short breath of fury before "and LIVES", then the loudest and '
+               'longest word of all is the very last one, "TALE", bellowed, held, and slammed shut. It is the END of the sentence: final, falling, nothing left to say after it.' % STAR),
     'triumph': ('excited', NATURAL + 'You are %s, playing your last card like a king: a huge, booming, chest-out announcement, one breath, the last '
                            'word hit hardest of all, bellowed across a stadium, absurdly proud. Loud from the first word to the last, never trailing off.' % STAR),
     'warm': ('animated', NATURAL + 'You are %s: warm, smooth and flirtatious, smiling as you talk, a little chuckle in the '
@@ -440,7 +442,7 @@ LINES = {
     'truck_well':    ("...Well. Yes.", 'caught'),
     'truck_manager': ("...AND the MANAGER!!!", 'triumph'),
     # the tequila (2026-12-24, BossState.CHUG, ROAR): the whole bottle later, at the wrong one of three of you
-    'tequila_lives': ("NOBODY cheats my truck and LIVES to tell!!!", 'outrage'),
+    'tequila_lives': ("NOBODY cheats my truck... and LIVES to tell the TALE!!!", 'threat'),
     'truck_chef':    ("...¿el chef?", 'timid'),
     'vendor_exposed': ("Heh. Heh heh. Heh.", 'sly'),
     'vendor_unmask': ("You want the TRUTH? HERE is the truth!", 'angry'),
@@ -848,7 +850,7 @@ SPOKEN = {
     'truck_fraud': "FRAWD!!!",
     'truck_who': "Do you even KNOW who I AM?!!",
     'truck_manager': "AND the MANAGER!!!",
-    'tequila_lives': "NOBODY cheats my truck... and LIVES to tell!!!",
+    'tequila_lives': "NOBODY! Cheats MY truck! And LIVES! To tell the TALE!!!",
     'truck_chef': "¿El chef?",
     'truck_well': "Well... Yes.",
     # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
@@ -1146,6 +1148,8 @@ def heard_energy(heard):
 PICKED = {
           # (2026-12-24) by pitch and push: climbs to the top of his voice on "I AM" (259 to 317 Hz); loud to the last word (342 to 370 Hz)
           'truck_who': 8, 'truck_manager': 10,
+          # LIVES the loudest word and TALE the longest, the pitch falling on it (424 to 317 Hz): it ends, it is not cut off
+          'tequila_lives': 9,
           # (2026-12-23) by pitch: all in his own chest voice (110 to 230 Hz, none of it squeaked); "buenas noches" said quick, "ches" with its open e (474 / 1815 Hz)
           'finale_nono': 9, 'finale_closeit': 0, 'finale_autograph': 9, 'finale_greet1.0': 18,
           'finale_told.0': 38, 'finale_told.1': 24,
@@ -1291,7 +1295,7 @@ def pick(line, info):
         score -= 12.0 * max(0.0, t['seconds'] / words - 0.55)
         if loud:
             score += 3.0 * min(excl, 3) + 2.0 * min(caps, 3)
-        if mood in ('shout', 'angry', 'scream', 'outrage', 'triumph'):
+        if mood in ('shout', 'angry', 'scream', 'outrage', 'triumph', 'threat'):
             score += e['bright'] / 250.0
         if mood == 'scream':
             score += 0.4 * min(e['dyn'], 30) + 2.0 * min(stretch, 5)
@@ -1539,7 +1543,7 @@ def beats(lengths):
     b['truck.manager'] = b['truck.up'] + 5
     b['truck.end'] = b['truck.manager'] + L('truck_manager') + 10            # 16, the leap
     # the tequila (BossState.CHUG), one clock from his landing to the roar (client/Cinematic.TEQUILA_CUTS)
-    b['tequila.reach'] = 14                                                  # both hands behind his back
+    b['tequila.reach'] = 22                                                  # he has turned round to you; both hands behind his back
     b['tequila.out'] = b['tequila.reach'] + 12                               # two empty glasses, out of nowhere
     b['tequila.offer'] = b['tequila.out'] + 22                               # cut: the two of you; one is for you
     b['tequila.hold'] = b['tequila.offer'] + 12

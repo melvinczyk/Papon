@@ -29,6 +29,7 @@ Cut: every line about being bald, the "El Calvo" titles, the Norwood caption, th
 ## 2. The tequila
 He sets out two glasses, one for you. He smashes both and drinks the bottle. Three of you swim in his eyes; he shouts at the wrong one: "NOBODY cheats my
 truck and LIVES to tell!" The roar.
+(As built, 2026-12-24: the glasses are empty and come out of nowhere; the line is "NOBODY cheats my truck... and LIVES to tell the TALE!!!"; it plays straight on from scene 1 as one entrance.)
 
 ## 3. The aura farm
 He conducts the crowd like a band; a rose to a girl Papon; the wink with the finale's star and ting; she faints and her row goes down like dominoes.

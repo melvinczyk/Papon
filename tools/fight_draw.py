@@ -331,7 +331,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {{'truck': 'truck', 'tequila': 'truck', 'salt': 'field'}.get(n, 'papa')}
+            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')}
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
@@ -387,7 +387,7 @@ class Picture:
         self.light = Light(fr)
         self.poses = poses
         name = scene['scene']
-        self.set = stock.sets['truck' if name in ('truck', 'tequila') else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
+        self.set = stock.sets['truck' if name == 'truck' else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
 
     # ---- pieces
 
@@ -558,7 +558,7 @@ class Picture:
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
             self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 11 if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
-            if fr['rig'] and self.scene['scene'] in ('truck', 'tequila'):
+            if fr['rig'] and self.scene['scene'] == 'truck':
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
             else:
                 self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=10 if n > 0.3 else 0)
