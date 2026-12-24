@@ -111,7 +111,15 @@ public final class PaponCommand {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 java.util.Arrays.stream(PaponBossEntity.Cutaway.values()).map(Enum::name), b))
                         .executes(c -> cutaway(c, StringArgumentType.getString(c, "who")))))
-                .then(Commands.literal("finale").executes(PaponCommand::finale)));
+                .then(Commands.literal("finale").executes(PaponCommand::finale)
+                        .then(Commands.argument("tick", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(PaponCommand::finaleSeek))));
+    }
+
+    /** The running finale jumps on to a tick (Ofrenda's; forward only). */
+    private static int finaleSeek(CommandContext<CommandSourceStack> c) {
+        if (!com.groid.papon.finale.Ofrenda.available()) return fail(c, "The finale needs the Cinematic Engine.");
+        int to = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tick");
+        return com.groid.papon.finale.OfrendaScene.seek(to) ? 1 : fail(c, "No finale running that is short of tick " + to + ".");
     }
 
     /** Act I of the finale (his ofrenda), for whoever runs it: the scene he gets after his death. */

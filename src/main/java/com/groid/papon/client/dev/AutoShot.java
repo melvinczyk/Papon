@@ -129,6 +129,10 @@ public final class AutoShot {
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
     private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:") || MODE.startsWith("finaleperf:");
+    /** -Pautoshot=finaleworld: is the world there wherever the finale goes? You die as it is asked for (its viewer is another player object by the time it takes you), then
+     *  it jumps through the acts; on a dedicated server (-Pjoin=localhost:25565, `Dev` an operator there) you also drop out in Act II and come back. Every second the chunks
+     *  round the camera are counted ("[world]", failures as errors, the sum at the end); a frame at each stop (papon_fw*.png). */
+    private static final boolean FINALE_WORLD = MODE.equals("finaleworld");
     /** -Pautoshot=finale:TICK: the finale seeked to TICK once it starts (Act III: finale:COAST, Ofrenda's ticks), frames from there; finale:T,T,...: only those
      *  ticks (papon_f*_TAKE_tT.png), jumping from one to the next. */
     private static final int[] FINALE_AT = MODE.startsWith("finale:") ? java.util.Arrays.stream(MODE.substring(7).split(",")).mapToInt(Integer::parseInt).sorted().toArray() : new int[]{0};
@@ -146,6 +150,7 @@ public final class AutoShot {
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (!ENABLED || event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        if (FINALE_WORLD) { finaleTour(mc); return; }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         tick++;
         if (PHASE2) {
@@ -2211,6 +2216,7 @@ public final class AutoShot {
         }
         int t = c.t();
         finaleSeen = tick;
+        if (tick % 20 == 0 && t > 100) finaleWorld(mc, t);
         if (PERF.length > 0) { finalePerf(mc, t); return; }
         if (FINALE_FROM > 0 && !finaleSought) {
             finaleSought = true;
@@ -2233,6 +2239,65 @@ public final class AutoShot {
             var k = takes.get(i);
             if (k.to() > FINALE_FROM && t >= Math.max((k.from() + k.to()) / 2, com.groid.papon.finale.Ofrenda.OPEN + com.groid.papon.finale.Ofrenda.FADE_UP + 14) && taken.add("fin" + i)) shot(mc, String.format(java.util.Locale.ROOT, "f%02d_%s_t%d", i, k.name(), t));
         }
+    }
+
+    /** The stops of -Pautoshot=finaleworld: the road, the hill, the line, the door, the hall, its far end, the cards. */
+    private static final int[] WORLD_STOPS = {3420, 3900, 4290, 5000, 5400, 6300, 7300, 7500, 9000, 10582, 12500, 15000, 16800};
+    /** The stop after which a dedicated server's viewer drops out and comes back. */
+    private static final int WORLD_DROP = 2;
+    private static int worldStop, worldGood, worldBad, worldWait = 60, worldDropped = -1;
+
+    private static void finaleTour(Minecraft mc) {
+        if (worldDropped > 0 && mc.level == null && --worldDropped == 0) {
+            var at = net.minecraft.client.multiplayer.resolver.ServerAddress.parseString("localhost:25565");
+            net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc, at, new net.minecraft.client.multiplayer.ServerData("dev", at.toString(), false), false);
+        }
+        if (mc.player == null || mc.level == null) return;
+        tick++;
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+        if (mc.player.isDeadOrDying() && tick % 30 == 0) mc.player.respawn();
+        if (tick == 60) for (String c : new String[]{"gamemode survival", "kill @s", "papon finale"}) mc.player.connection.sendCommand(c);
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.finale.Ofrenda.KEY)) {
+            if (tick > Math.max(finaleSeen, 60) + 400) {
+                com.groid.papon.PaponMod.LOG.error("[world] FAIL: no finale on this screen");
+                mc.stop();
+            }
+            return;
+        }
+        finaleSeen = tick;
+        int t = c.t();
+        if (worldWait > 0) { worldWait--; return; }
+        // (three seconds after a jump or a way back in: what the server has to send is there)
+        finaleWorld(mc, t);
+        if (worldStop > 0) shot(mc, String.format("fw%02d_t%d", worldStop, t));
+        if (worldStop == WORLD_DROP && worldDropped < 0 && mc.getSingleplayerServer() == null) {
+            worldDropped = 40;
+            worldWait = 60;
+            com.groid.papon.PaponMod.LOG.info("[world] dropping out at {}", t);
+            mc.level.disconnect();
+            mc.clearLevel(new net.minecraft.client.gui.screens.TitleScreen());
+            return;
+        }
+        if (worldStop >= WORLD_STOPS.length) {
+            com.groid.papon.PaponMod.LOG.info("[world] {}: {} stops with the world there, {} without", worldBad == 0 ? "PASS" : "FAIL", worldGood, worldBad);
+            mc.stop();
+            return;
+        }
+        mc.player.connection.sendCommand("papon finale " + WORLD_STOPS[worldStop++]);
+        worldWait = 80;
+    }
+
+    /** The chunks within four of the camera's, on this client: all of them, or the picture has holes. */
+    private static void finaleWorld(Minecraft mc, int t) {
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        int cx = net.minecraft.util.Mth.floor(cam.x) >> 4, cz = net.minecraft.util.Mth.floor(cam.z) >> 4, have = 0;
+        for (int i = -4; i <= 4; i++) for (int k = -4; k <= 4; k++) if (mc.level.getChunkSource().hasChunk(cx + i, cz + k)) have++;
+        String at = String.format("t %d camera %.0f %.0f %.0f viewer %.0f %.0f %.0f chunks %d/81 drawn %s", t, cam.x, cam.y, cam.z, mc.player.getX(), mc.player.getY(), mc.player.getZ(), have, mc.levelRenderer.getChunkStatistics());
+        if (have == 81) worldGood++; else worldBad++;
+        if (have < 81) com.groid.papon.PaponMod.LOG.error("[world] FAIL {}", at);
+        else if (FINALE_WORLD) com.groid.papon.PaponMod.LOG.info("[world] ok {}", at);
     }
 
     private static void finaleSeek(Minecraft mc, int to) {

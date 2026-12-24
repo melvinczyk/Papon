@@ -31,7 +31,9 @@ minecraft {
             if (project.hasProperty('autoshot')) {
                 // -Pautoshot: the truck, the unmasking and phase one; -Pautoshot=phase2: phase two
                 property 'papon.autoshot', (project.property('autoshot') ?: 'true').toString()
-                args '--quickPlaySingleplayer', 'papon_shots'
+                // -Pjoin=host:port: on a server that is running (runServer) instead of the test world
+                if (project.hasProperty('join')) args '--quickPlayMultiplayer', project.property('join').toString()
+                else args '--quickPlaySingleplayer', 'papon_shots'
             }
             // -Pmobcapture=tools/finale_mobs.txt: record what the game draws for each listed mob (client/dev/MobCapture -> run/mobcapture/)
             if (project.hasProperty('mobcapture')) {

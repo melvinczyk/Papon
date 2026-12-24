@@ -41,6 +41,14 @@ public final class OfrendaScene {
         return spec.start();
     }
 
+    /** The running finale jumps on to tick {@code to} (forward only). */
+    public static boolean seek(int to) {
+        for (ActiveScene s : java.util.List.copyOf(com.groid.cine.scene.SceneManager.active())) {
+            if (s.key.equals(Ofrenda.KEY)) return com.groid.cine.scene.SceneManager.seek(s, to);
+        }
+        return false;
+    }
+
     /** How high over the van the ferried viewers ride along in Act II (out of every shot: the camera never looks that far up). */
     private static final double RIDE_UP = 70;
 
