@@ -23,7 +23,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientEvents {
     private ClientEvents() {}
 
-    @SubscribeEvent
+    /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             freeze();
@@ -48,6 +49,11 @@ public final class ClientEvents {
         PotatoSky.tick();
     }
 
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onClientTickLast(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) Cinematic.afterTick();
+    }
+
     /** After the frame: the Skyline's mirrors drawn for the next one. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
@@ -64,7 +70,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (Cinematic.isActive()) event.setRoll(event.getRoll() + Cinematic.roll());
+        if (Cinematic.isActive() && !Cinematic.filmed()) event.setRoll(event.getRoll() + Cinematic.roll());
         ScreenShake.apply(event);
         PillowClient.camera(event);
         MakimaRider.camera(event);
@@ -149,6 +155,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
+        if (Cinematic.filmed()) return;
         if (Cinematic.isActive()) event.setFOV(Cinematic.fov());
         else {
             SkylineCockpit.fov(event);
@@ -300,7 +307,13 @@ public final class ClientEvents {
         int bar = Math.round(h * 0.11F * k);
         g.fill(0, 0, w, bar, 0xFF000000);
         g.fill(0, h - bar, w, h, 0xFF000000);
-        // the line goes in his bubble; only through his own eyes (no bubble in shot) does it go in the bottom bar
+        if (!Cinematic.filmed()) povLine(g, w, h, pt);
+    }
+
+    /** The line goes in his bubble; only through his own eyes (no bubble in shot) does it go in the bottom bar. */
+    static void povLine(GuiGraphics g, int w, int h, float pt) {
+        float k = Cinematic.bars(pt);
+        int bar = Math.round(h * 0.11F * k);
         if (!Cinematic.povActive()) return;
         var line = com.groid.papon.entity.Speech.decode(Cinematic.subjectSpeech());
         if (line == null || k < 1) return;

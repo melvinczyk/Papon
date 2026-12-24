@@ -27,7 +27,8 @@ import java.util.Comparator;
  * Shots are worked out each tick from the subject's synced state and its ticks in that state, so
  * the camera follows the same clock as the animations and needs no packets. The camera is a
  * client-only marker entity made the camera entity (so the player's own body is in the shot);
- * between ticks it is interpolated like any entity.
+ * between ticks it is interpolated like any entity. With the Cinematic Engine installed the cutscenes are its scene
+ * ({@link FightScene}): its camera stands where the marker is, to the frame; the QTEs, the duel and the dance keep the marker.
  */
 public final class Cinematic {
     private static final double RANGE = 40;
@@ -36,7 +37,15 @@ public final class Cinematic {
     /** Ticks a cutscene survives without a subject (the vendor turning into the boss). */
     private static final int GRACE = 8;
 
+    /** The Cinematic Engine is here, and has what a scene run by the client needs (1.8: CineScript.untouched, keepsMusic, skippable). */
+    static final boolean ENGINE = net.minecraftforge.fml.ModList.get().getModContainerById("cinematicengine")
+            .map(c -> c.getModInfo().getVersion().compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("1.8.0")) >= 0).orElse(false);
+
     private static Marker camera;
+    /** The engine's camera is the one looked through now (it stands where {@link #camera} is). */
+    private static boolean filmed;
+    /** The view to go back to, once the engine has put its camera away. */
+    @Nullable private static CameraType lateType;
     private static boolean active;
     private static int lost;
     @Nullable private static CameraType savedType;
@@ -44,6 +53,7 @@ public final class Cinematic {
     private static float barsO;
     private static float fov = 70;
     private static float roll;
+    private static float fovO = 70, rollO;
     @Nullable private static Vec3 leapStart;
     /** Whoever the camera is on, for the subtitles. */
     @Nullable private static Entity subject;
@@ -88,6 +98,22 @@ public final class Cinematic {
 
     public static float roll() {
         return roll;
+    }
+
+    /** The lens and the tilt between ticks, for the engine's camera. */
+    static float fov(float partial) { return Mth.lerp(partial, fovO, fov); }
+
+    static float roll(float partial) { return Mth.lerp(partial, rollO, roll); }
+
+    @Nullable
+    static Marker marker() { return camera; }
+
+    /** The engine's camera is looked through: it sets the lens and the tilt itself. */
+    public static boolean filmed() { return filmed; }
+
+    /** For the engine's scene overlay (/groid scene debug). */
+    static String shotName() {
+        return subject instanceof PaponBossEntity b ? b.getBossState() + " " + b.ticksInState() : subject instanceof TacoVendorEntity v ? v.getVendorState() + " " + v.ticksInState() : "";
     }
 
     /** True while the camera looks out of this boss's eyes (he is not drawn; the player is). */
@@ -142,6 +168,8 @@ public final class Cinematic {
         barsO = bars;
         vignetteO = vignette;
         flashO = flash;
+        fovO = fov;
+        rollO = roll;
         pov = null;
         if (mc.level == null || mc.player == null || !PaponConfig.CINEMATICS.get()) {
             if (active) stop(mc);
@@ -149,12 +177,17 @@ public final class Cinematic {
             return;
         }
         blurWant = 0;
-        Shot shot = mc.player.isAlive() ? findShot(mc) : null;
+        Shot shot = mc.player.isAlive() && !(ENGINE && FightScene.taken()) ? findShot(mc) : null;
         if (shot != null) {
             lost = 0;
             if (!active) start(mc, shot);
             moveCamera(shot);
-        } else if (active && ++lost > GRACE) { stop(mc); }
+            carry(mc);
+        } else if (active && ++lost > GRACE) {
+            stop(mc);
+        } else if (active) {
+            hold();
+        }
         bars = Mth.clamp(bars + (active && !duelShot ? 0.12F : -0.15F), 0, 1);
         if (!active) pov = null;
         vignette = Mth.clamp(vignette + (pov != null ? 0.1F : -0.1F), 0, 1);
@@ -1975,11 +2008,44 @@ public final class Cinematic {
         mc.setCameraEntity(camera);
     }
 
+    /** Whose camera is looked through: the engine's in a cutscene, the marker itself while you play (a QTE, the duel, the dance, its fist). */
+    private static void carry(Minecraft mc) {
+        if (!ENGINE) return;
+        boolean want = !qte && !duelShot;
+        if (want && !FightScene.running()) {
+            // the engine goes back to whatever it was looked through before it: you, never the marker
+            mc.setCameraEntity(mc.player);
+            FightScene.start(camera.position(), camera.getYRot());
+        } else if (!want && filmed) {
+            mc.setCameraEntity(camera);
+            FightScene.stop();
+        }
+        filmed = want;
+    }
+
+    /** Nothing new this tick: it stands still where it got to. */
+    private static void hold() {
+        camera.setPos(camera.getX(), camera.getY(), camera.getZ());
+        camera.setOldPosAndRot();
+    }
+
+    /** After the engine's own tick: it puts back the view it found, first person; this is the one you had. */
+    static void afterTick() {
+        if (lateType == null) return;
+        Minecraft.getInstance().options.setCameraType(lateType);
+        lateType = null;
+    }
+
     private static void stop(Minecraft mc) {
         active = false;
         leapStart = null;
         lastBossState = -1;
         if (mc.player != null) mc.setCameraEntity(mc.player);
+        if (filmed) {
+            FightScene.stop();
+            lateType = savedType;
+        }
+        filmed = false;
         if (savedType != null) mc.options.setCameraType(savedType);
         savedType = null;
         camera = null;
@@ -1994,7 +2060,7 @@ public final class Cinematic {
         // a new shot far from the camera, or looking somewhere else entirely, is cut to, not swooped to
         boolean cut = shot.cut() || jumped(shot);
         place(shot, cut);
-        if (cut) fov = shot.fov();
+        if (cut) fov = fovO = shot.fov();
         else fov += (shot.fov() - fov) * 0.3F;
         roll += (shot.roll() - roll) * 0.4F;
     }
