@@ -195,8 +195,7 @@ def bald_parts(m):
     ]))
 
 
-def vendor():
-    m = Model('taco_vendor', 31)
+def toque(m):
     white, white_dk = (246, 246, 240), (214, 214, 206)
 
     # chef's toque: a band and a big pleated puff
@@ -212,6 +211,8 @@ def vendor():
     puff = m.box([-9.5, 27, -9.5], [19, 6, 19], white, noise=0.03, extra=pleats)
     m.add(bone('toque', [0, 24, 0], 'body', [hat_band, puff]))
 
+
+def false_mustache(m):
     # the disguise: a costume-shop handlebar mustache, glued onto his bare lip. Too big,
     # too black, too shiny, curled up at the tips, the tan adhesive strip showing along its top
     # and the price tag still on it
@@ -240,6 +241,27 @@ def vendor():
         m.box([8, 7, -9.15], [2, 2, 0], (248, 246, 236), noise=0.0, extra=tag),      # the price tag
     ]))
 
+
+def held_coupon(m, hand):
+    """The coupon in his left hand."""
+    def coupon_paint(p, f):
+        for s in ('top', 'bottom'):
+            x0, y0, x1, y1 = (int(n) for n in f[s])
+            p.fill((x0, y0, x1, y1), (244, 230, 190), 0.02)
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    if x in (x0, x1 - 1) or y in (y0, y1 - 1):
+                        p.put(x, y, (196, 52, 40))
+            p.put(x0 + 2, y0 + 2, (238, 196, 92))
+            p.put(x0 + 3, y0 + 2, (238, 196, 92))
+            p.put(x0 + 2, y0 + 3, (214, 54, 44))
+    m.add(bone('fraud_coupon', HAND_L, hand, [m.box([7, 4, -10], [6, 1, 8], (244, 230, 190), extra=coupon_paint)]))
+
+
+def vendor():
+    m = Model('taco_vendor', 31)
+    toque(m)
+    false_mustache(m)
     apron(m)
     bald_parts(m)
 
@@ -272,18 +294,7 @@ def vendor():
         m.box([8.5, 0.5, -12], [3, 1, 5], (200, 204, 212), noise=0.03),
     ]))
 
-    def coupon_paint(p, f):
-        for s in ('top', 'bottom'):
-            x0, y0, x1, y1 = (int(n) for n in f[s])
-            p.fill((x0, y0, x1, y1), (244, 230, 190), 0.02)
-            for y in range(y0, y1):
-                for x in range(x0, x1):
-                    if x in (x0, x1 - 1) or y in (y0, y1 - 1):
-                        p.put(x, y, (196, 52, 40))
-            p.put(x0 + 2, y0 + 2, (238, 196, 92))
-            p.put(x0 + 3, y0 + 2, (238, 196, 92))
-            p.put(x0 + 2, y0 + 3, (214, 54, 44))
-    m.add(bone('fraud_coupon', HAND_L, 'arm_l', [m.box([7, 4, -10], [6, 1, 8], (244, 230, 190), extra=coupon_paint)]))
+    held_coupon(m, 'arm_l')
     return m.save()
 
 
@@ -789,6 +800,10 @@ def papon_boss():
 
     phase_three(m)
     rig_hands(m)
+    # the truck scene (BossState.TRUCK): what he still wears at his window, off for good before the fight (pinned away: gen_boss_anims.B.pins)
+    toque(m)
+    false_mustache(m)
+    held_coupon(m, 'hand_l')
     out = m.save()
     base = os.path.join(ASSETS, 'textures/entity/')
     baked(Image.open(base + 'papon_boss.png').convert('RGBA'), lids).save(base + 'papon_boss_baked.png')

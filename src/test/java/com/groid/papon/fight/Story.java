@@ -26,6 +26,7 @@ final class Story {
     static final Map<String, List<BossState>> SCENES = new LinkedHashMap<>();
 
     static {
+        SCENES.put("truck", List.of(TRUCK, LEAP_OUT));
         SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME));
         SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
     }
@@ -40,14 +41,20 @@ final class Story {
 
     Story(String name) {
         boolean p4 = name.equals("guardian");
-        you = p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
+        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
         at = p4 ? new Vec3(1, 0, 6.5) : new Vec3(3.5, 0, -12);
         yaw = p4 ? toward(you) : toward(new Vec3(0, 0, -16));
+        if (name.equals("truck")) {
+            // the truck's set: the window at 0 0 0, the line out along +z
+            at = new Vec3(0, 1, -2.6);
+            yaw = 0;
+        }
         for (BossState s : SCENES.get(name)) play(s);
     }
 
     static int length(BossState s) {
         return switch (s) {
+            case TRUCK -> beat("truck.end", s.duration);
             case P2_APOLOGY -> beat("apology.end", s.duration);
             case P2_RESUME -> beat("resume.total", s.duration);
             case P4_FALL -> beat("p4.fall_end", s.duration);
@@ -86,9 +93,17 @@ final class Story {
         Vec3 from = at, away = at.subtract(you).multiply(1, 0, 1).normalize(), land = at.add(away.scale(9)), skid = land.add(away.scale(2.4));
         Vec3 moon = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
         Vec3 head = null, f = Vec3.directionFromRotation(0, yaw), hand = null, lands = null;
-        int n = length(s), form = s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
+        int n = length(s), form = s.intro() ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
         for (int t = 0; t < n; t++) {
             switch (s) {
+                case TRUCK -> {
+                    for (String l : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + l, -1)) say(t, "truck_" + l, "him");
+                    if (t == beat("truck.chef", -1)) say(t, "truck_chef", "little");
+                }
+                case LEAP_OUT -> {
+                    double p = Mth.clamp((t - 7) / 13.0, 0, 1);
+                    at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4 + (1 - p) * 0.3, 0);
+                }
                 case P2_SHOWTIME -> turn(new Vec3(0, 0, -16), 6);
                 case P2_APOLOGY -> {
                     int aura = beat("apology.aura", 110);

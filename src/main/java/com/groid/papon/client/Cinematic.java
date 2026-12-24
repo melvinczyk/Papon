@@ -4,8 +4,6 @@ import com.groid.papon.PaponConfig;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.VoiceLines;
-import com.groid.papon.entity.npc.TacoVendorEntity;
-import com.groid.papon.entity.npc.VendorState;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -34,7 +32,7 @@ public final class Cinematic {
     private static final double RANGE = 40;
     /** A boss's cutscene reaches everyone in his coliseum (the sand is nearly 60 blocks end to end; the band stand is at its edge). */
     private static final double BOSS_RANGE = 80;
-    /** Ticks a cutscene survives without a subject (the vendor turning into the boss). */
+    /** Ticks a cutscene survives without a subject (its entity gone for a moment). */
     private static final int GRACE = 8;
 
     /** The Cinematic Engine is here, and has what a scene run by the client needs (1.8: CineScript.untouched, keepsMusic, skippable). */
@@ -54,7 +52,6 @@ public final class Cinematic {
     private static float fov = 70;
     private static float roll;
     private static float fovO = 70, rollO;
-    @Nullable private static Vec3 leapStart;
     /** Whoever the camera is on, for the subtitles. */
     @Nullable private static Entity subject;
     private static int lastBossState = -1;
@@ -83,6 +80,7 @@ public final class Cinematic {
      * him, the van included (not you in his point of view, where you are what he sees).
      */
     public static boolean hidden(Entity e) {
+        if (atTruck()) return !inTruckShot(e);
         if (!active || !(subject instanceof PaponBossEntity b) || e == b || !b.getBossState().silent()) return false;
         if (e instanceof net.minecraft.world.entity.player.Player && povActive()) return false;
         return e.distanceToSqr(b) <= 10 * 10;
@@ -113,7 +111,7 @@ public final class Cinematic {
 
     /** For the engine's scene overlay (/groid scene debug). */
     static String shotName() {
-        return subject instanceof PaponBossEntity b ? b.getBossState() + " " + b.ticksInState() : subject instanceof TacoVendorEntity v ? v.getVendorState() + " " + v.ticksInState() : "";
+        return subject instanceof PaponBossEntity b ? b.getBossState() + " " + b.ticksInState() : "";
     }
 
     /** True while the camera looks out of this boss's eyes (he is not drawn; the player is). */
@@ -146,12 +144,15 @@ public final class Cinematic {
     }
 
     /** Whether the cutscene is about {@code e} (its lines are in the letterbox's subtitles, not in a bubble over its head). */
-    public static boolean isSubject(Entity e) { return active && subject == e; }
+    public static boolean isSubject(Entity e) { return active && (subject == e || atTruck() && e instanceof com.groid.papon.entity.WanderingPaponEntity); }
 
     /** The encoded speech line of whoever the cutscene is about ("" when quiet). */
     public static String subjectSpeech() {
         if (!active || subject == null || !subject.isAlive()) return "";
-        return subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
+        String line = subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
+        // at the truck the little one has a line of his own
+        if (atTruck() && line.isEmpty()) for (var w : subject.level().getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, subject.getBoundingBox().inflate(8))) line = w.getSpeech();
+        return line;
     }
 
     private static double smooth(double k) {
@@ -207,7 +208,6 @@ public final class Cinematic {
     @Nullable
     private static Shot findShot(Minecraft mc) {
         Vec3 me = mc.player.position();
-        AABB box = new AABB(me, me).inflate(RANGE);
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, new AABB(me, me).inflate(BOSS_RANGE),
                         b -> b.inColiseum() || b.distanceToSqr(me) < RANGE * RANGE).stream()
                 .min(Comparator.comparingDouble(b -> b.distanceToSqr(me))).orElse(null);
@@ -218,11 +218,8 @@ public final class Cinematic {
                 return pov != null ? s : unblock(mc, s, boss);
             }
         }
-        TacoVendorEntity vendor = mc.level.getEntitiesOfClass(TacoVendorEntity.class, box).stream()
-                .min(Comparator.comparingDouble(v -> v.distanceToSqr(me))).orElse(null);
-        Shot s = vendor == null ? null : vendorShot(vendor);
-        if (s != null) subject = vendor;
-        return s;
+        truckShot = 0;
+        return null;
     }
 
     /** The state the current fallback angle was picked in, and which one it was (see {@link #unblock}). */
@@ -322,30 +319,72 @@ public final class Cinematic {
 
     // ------------------------------------------------------------------ the shots
 
-    @Nullable
-    private static Shot vendorShot(TacoVendorEntity v) {
-        VendorState s = v.getVendorState();
-        int t = v.ticksInState();
-        Vec3 f = Vec3.directionFromRotation(0, v.getYRot());
-        Vec3 right = new Vec3(-f.z, 0, f.x);
-        Vec3 face = v.position().add(0, 1.55, 0);
-        Vec3 up = new Vec3(0, 1, 0);
-        return switch (s) {
-            case EXPOSED -> new Shot(face.add(f.scale(5.4 - 1.4 * t / 60.0)).add(right.scale(0.7)).add(0, 0.1, 0), face,
-                    50, 0, t == 0);
-            case UNMASK -> t < 46
-                    ? new Shot(face.add(f.scale(3.3)).add(right.scale(-0.9)).add(0, -0.1, 0), face.add(0, -0.15, 0), 45, 0, t == 0)
-                    : new Shot(face.add(f.scale(3.4 + (t - 46) / 54.0 * 1.6)).add(up.scale(0.2 + (t - 46) / 54.0 * 0.5)),
-                    face.add(0, 0.35 + Math.min(1, (t - 46) / 20.0) * 0.6, 0), 50, 0, t == 46);
-            case REALIZE -> new Shot(face.add(f.scale(3.7 - t / 60.0 * 0.6)).add(right.scale(0.25)), face.add(0, 0.2, 0),
-                    42, (float) Math.sin(t * 0.15) * 4F, t == 0);
-            case RAGE -> t < 34
-                    ? new Shot(face.add(f.scale(3.4 - t / 34.0 * 0.4)), face.add(0, 0.1, 0), 42, (float) Math.sin(t * 0.9) * t * 0.12F, t == 0)
-                    : new Shot(face.add(f.scale(2.0 + Math.min(1, (t - 34) / 5.0) * 4.8)).add(up.scale(0.4)), face.add(0, 0.2, 0),
-                    60, 0, false);
-            default -> null;
+    /** Where he cooked (the truck's scene is laid out about it; he leaves it in LEAP_OUT), and which way he looked out. */
+    @Nullable private static Vec3 cook, cookOut;
+    /** The storyboard panel on screen (tools/fight_board.py truck), 0 outside the scene at the truck. */
+    private static int truckShot;
+    private static final String[] TRUCK_CUTS = {"over", "stop", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up"};
+    private static final int[] TRUCK_PANELS = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+
+    /** Block coordinates of the truck's set: {@code z} out from the window along the line, {@code x} to its left looking out, {@code y} up. */
+    private static Vec3 set(double x, double y, double z) {
+        return cook.add(cookOut.scale(z + 2.6)).add(cookOut.z * x, y - 1, -cookOut.x * x);
+    }
+
+    /**
+     * The unmasking at the truck, as approved on the storyboard: every panel its own shot, held, with a slow push at most (one crash zoom, on
+     * "...FRAUD!!!"). Placed by hand on the truck's own set, so nothing moves them off a wall.
+     */
+    private static Shot truckShot(PaponBossEntity b, int t) {
+        cook = b.position();
+        cookOut = Vec3.directionFromRotation(0, b.getYRot());
+        int i = 0, from = 0, to = VoiceLines.beat("truck.end", BossState.TRUCK.duration);
+        while (i < TRUCK_CUTS.length && t >= VoiceLines.beat("truck." + TRUCK_CUTS[i], Integer.MAX_VALUE)) from = VoiceLines.beat("truck." + TRUCK_CUTS[i++], 0);
+        if (i < TRUCK_CUTS.length) to = VoiceLines.beat("truck." + TRUCK_CUTS[i], to);
+        int was = truckShot;
+        truckShot = TRUCK_PANELS[i];
+        double k = Mth.clamp((t - from) / (double) Math.max(1, to - from), 0, 1);
+        boolean cut = truckShot != was;
+        return switch (truckShot) {
+            case 1 -> push(set(6.5, 2.6, 8.5), set(0, 2.2, -1), 48, 0, 0.10 * k, cut);
+            case 2 -> push(set(1.1, 2.1, 2.6), set(0, 2.6, -2), 46, 0, 0.05 * k, cut);
+            // 3 and 4, one long push: half the smile goes, then the other half
+            case 3 -> push(set(0.35, 2.75, 1.5), set(0, 2.55, -1.4), 40, 0, 0.16 * k, cut);
+            case 5 -> push(set(1.3, 1.9, 1.5), set(0, 2.15, -1.6), 48, 0, 0.06 * k, cut);
+            case 6 -> push(set(-4.3, 1.7, 2.6), set(0.1, 1.45, 0.9), 44, 0, 0.05 * k, cut);
+            case 7 -> push(set(1.75, 3.0, -4.0), set(0.35, 1.5, 2.0), 50, 0, 0.04 * k, cut);
+            case 8 -> push(set(0, 2.75, 0.1), set(0, 2.72, -1.4), 32, 0, 0.05 * k, cut);
+            case 9 -> {
+                // the crash zoom: three ticks from the lane into his mouth
+                double z = Math.min(1, (t - from) / 3.0);
+                yield push(set(0.15, 2.3, 3.4).lerp(set(0.15, 2.3, 0.55), z), set(0, 2.6, -1.4), 58, 6, 0, cut);
+            }
+            case 10 -> push(set(-0.9, 2.3, 2.4), set(0.1, 3.2, -1.6), 56, -4, 0, cut);
+            case 11 -> push(set(0.5, 0.9, 3.6), set(0, 2.6, -0.7), 56, 0, 0.05 * k, cut);
+            case 12 -> push(set(0.35, 2.2, -0.1), set(0.15, 1.0, 2.6), 46, 0, 0.05 * k, cut);
+            // 11 again, from where it stopped, and nothing moves but his eyes
+            case 13 -> push(set(0.5, 0.9, 3.6), set(0, 2.6, -0.7), 56, 0, 0.05, cut);
+            case 14 -> push(set(0.4, 2.6, 3.0), set(0, 3.0, -0.7), 47, 0, 0.04 * k, cut);
+            default -> push(set(0.5, 1.9, 3.4), set(0, 2.85, -0.7), 54, 0, 0.04 * k, cut);
         };
     }
+
+    /** {@code eye} on {@code aim}, {@code in} of the way toward it. */
+    private static Shot push(Vec3 eye, Vec3 aim, float fov, float roll, double in, boolean cut) { return new Shot(eye.lerp(aim, in), aim, fov, roll, cut, true); }
+
+    /** The truck's scene is on: its lines are in the bottom bar, and only its cast is in shot. */
+    static boolean atTruck() { return active && truckShot > 0; }
+
+    /** Who is in the picture at the truck: him (not from over his own shoulder), the little one and you where the storyboard has you. */
+    private static boolean inTruckShot(Entity e) {
+        if (e instanceof PaponBossEntity) return truckShot != 12;
+        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16;
+        if (e instanceof net.minecraft.world.entity.player.Player) return truckShot == 1 || truckShot == 6 || truckShot == 7 || truckShot == 12 || truckShot == 16;
+        return e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
+    }
+
+    /** Your own body is in shot (it stands in the way of the camera otherwise). */
+    static boolean showsYou() { return povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }
 
     @Nullable
     private static Shot bossShot(PaponBossEntity b) {
@@ -353,11 +392,12 @@ public final class Cinematic {
         int t = b.ticksInState();
         if (s.ordinal() != lastBossState) {
             lastBossState = s.ordinal();
-            if (s == BossState.LEAP_OUT) leapStart = b.position();
         }
         Vec3 f = Vec3.directionFromRotation(0, b.getYRot());
         Vec3 right = new Vec3(-f.z, 0, f.x);
         Vec3 body = b.position().add(0, 1.3, 0);
+        if (s == BossState.TRUCK) return truckShot(b, t);
+        if (s != BossState.LEAP_OUT) truckShot = 0;
         qte = false;
         Shot grab = giantGrabShot();
         if (grab != null) {
@@ -419,9 +459,15 @@ public final class Cinematic {
         if (p2 != null) return p2;
         return switch (s) {
             case LEAP_OUT -> {
-                Vec3 base = leapStart != null ? leapStart : b.position();
-                Vec3 eye = base.add(f.scale(4.5)).add(right.scale(8.5)).add(0, 2.2, 0);
-                yield new Shot(eye, body, 60, 0, t == 0);
+                // 16: out through the window over your head, low from where he comes down
+                boolean first = truckShot != 16;
+                if (first && truckShot == 0 || cook == null) {
+                    cook = b.position().subtract(0, 0.5, 0).subtract(f.scale(1.9));
+                    cookOut = f;
+                }
+                truckShot = 16;
+                Vec3 at = set(0, 3.2, 1.0);
+                yield new Shot(set(3.4, 0.5, 8.8), at.lerp(body, smooth(Mth.clamp((t - 9) / 11.0, 0, 1))), 62, -7, first, true);
             }
             case CHUG -> {
                 double orbit = Math.toRadians(55 + t * 0.25);     // from his side, clear of the line
@@ -2074,7 +2120,8 @@ public final class Cinematic {
 
     private static void stop(Minecraft mc) {
         active = false;
-        leapStart = null;
+        truckShot = 0;
+        cook = null;
         lastBossState = -1;
         if (mc.player != null) mc.setCameraEntity(mc.player);
         if (filmed) {

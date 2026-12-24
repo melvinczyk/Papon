@@ -88,6 +88,12 @@ DIRECTION = {
                          'the anger builds, biting the stressed words.' % STAR),
     'warm': ('animated', NATURAL + 'You are %s: warm, smooth and flirtatious, smiling as you talk, a little chuckle in the '
                          'voice, savouring the words.' % STAR),
+    'sweet': ('animated', NATURAL + 'You are %s, talking to a small child you are secretly furious with: soft, slow, far too sweet, '
+                          'a frozen smile in the voice, coaxing.' % STAR),
+    'caught': ('animated', NATURAL + 'You are %s, your big moment just spoiled by one small, correct question: a pause, then quiet, flat, '
+                           'reluctant, mumbling the admission.' % STAR),
+    'timid': ('animated', NATURAL + 'You are a small, shy, sweet creature asking an honest question: soft, hesitant, puzzled, the pitch '
+                          'rising into the question at the end.'),
     'smug': ('animated', NATURAL + 'You are %s: cocky, smug and delighted with yourself, grinning as you speak, a playful '
                          'lilt that swoops up and down, showing off for a crowd.' % STAR),
     'sly': ('animated', NATURAL + 'You are %s: sly and teasing, playing with your victim like a cat, a dangerous smile in '
@@ -421,6 +427,14 @@ LINES = {
     'vendor_inspect': ("A coupon? Let me see, let me SEE...", 'warm'),
     'vendor_suspicious': ("Hmm... this does NOT look right.", 'sly'),
     'vendor_fraud': ("A FAKE coupon?! FRAUD!!! NOBODY steals MY tacos!", 'angry'),
+    # the truck scene (2026-12-24, BossState.TRUCK), the coupon to the leap; truck_chef is the little one's (SMALL)
+    'truck_look':    ("A coupon? Let me see...", 'warm'),
+    'truck_where':   ("Paponcito... where did you get this?", 'sweet'),
+    'truck_fraud':   ("...FRAUD!!!", 'scream'),
+    'truck_who':     ("Do you even know who I AM?!", 'shout'),
+    'truck_well':    ("...Well. Yes.", 'caught'),
+    'truck_manager': ("...And the MANAGER!", 'shout'),
+    'truck_chef':    ("...¿el chef?", 'timid'),
     'vendor_exposed': ("Heh. Heh heh. Heh.", 'sly'),
     'vendor_unmask': ("You want the TRUTH? HERE is the truth!", 'angry'),
     'vendor_realize': ("Wait. No... DON'T LOOK!", 'surprised'),
@@ -758,7 +772,9 @@ LIFT = {'finale_told.0': -1.0,
         'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
-SPANISH = {'finale_greet1.0'}
+SPANISH = {'finale_greet1.0', 'truck_chef'}
+# the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
+SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
 ALSO = {'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
@@ -773,13 +789,13 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith('finale_')} | set(PART)
+FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith('finale_')} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_'))} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -822,6 +838,11 @@ def cut_pad(y, sr, words, n, floor=0.01):
 
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
+    'truck_fraud': "FRAWD!!!",
+    'truck_who': "Do you even know who I am?!",
+    'truck_manager': "And the manager!",
+    'truck_chef': "¿El chef?",
+    'truck_well': "Well... Yes.",
     # (2026-12-17, the user: 'when he says "ME" he says "M" "E"') the finale's words in capitals read as letters: said in lower case
     'finale_fantastic': "...And I still look fantastic!",
     'finale_candle': "A candle? For me?! Oh... you shouldn't have!",
@@ -1469,6 +1490,30 @@ def beats(lengths):
         band = {k: len(v) / bj['rate'] for k, v in bj['lines'].items()}
     BL = lambda k: int(math.ceil(band.get(k, 1.2) * 20 * 1.1))
     b = {}
+    # the truck (BossState.TRUCK), one clock from the coupon to the leap; shots 1 to 15 of tools/fight_board.py
+    b['truck.over'] = 46                                                     # 2, over the little one
+    b['truck.look'] = b['truck.over'] + 12
+    b['truck.stop'] = b['truck.look'] + L('truck_look') + 34                 # 3, he hums on, and it breaks off (gen_truck_hum.py); half the smile drops
+    b['truck.half'] = b['truck.stop'] + 14
+    b['truck.blank'] = b['truck.half'] + 22                                  # 4, the other half
+    b['truck.lean'] = b['truck.blank'] + 36                                  # 5, down to him, too sweet
+    b['truck.where'] = b['truck.lean'] + 18
+    b['truck.turn'] = b['truck.where'] + L('truck_where') + 10               # 6, the little one turns, points
+    b['truck.point'] = b['truck.turn'] + 26
+    b['truck.line'] = b['truck.point'] + 28                                  # 7, down the line at you
+    b['truck.eyes'] = b['truck.line'] + 48                                   # 8, his eyes, too long
+    b['truck.fraud'] = b['truck.eyes'] + 44                                  # 9
+    b['truck.rip'] = b['truck.fraud'] + max(L('truck_fraud'), 24) + 4        # 10
+    b['truck.counter'] = b['truck.rip'] + 26                                 # 11, up on the counter
+    b['truck.who'] = b['truck.counter'] + 12
+    b['truck.tilt'] = b['truck.who'] + L('truck_who') + 14                   # 12
+    b['truck.chef'] = b['truck.tilt'] + 18
+    b['truck.frozen'] = b['truck.chef'] + L('truck_chef') + 8                # 13, two full seconds
+    b['truck.down'] = b['truck.frozen'] + 42                                 # 14
+    b['truck.well'] = b['truck.down'] + 14
+    b['truck.up'] = b['truck.well'] + L('truck_well') + 14                   # 15
+    b['truck.manager'] = b['truck.up'] + 5
+    b['truck.end'] = b['truck.manager'] + L('truck_manager') + 10            # 16, the leap
     # on one knee: the chuckle and "You made me... BLEED", then up on "Okay... OKAY. Enough..." and two neck cracks
     # (every line gets a beat of silence after it: he lets them land)
     b['talk.bleed'] = 6
@@ -1792,6 +1837,9 @@ def build(meta, only=None):
             if k is None:
                 continue
             y, sr = taken(line, k)
+        if line in SMALL:
+            import librosa
+            y = librosa.resample(y, orig_sr=int(sr * SMALL[line]), target_sr=sr)
         if line in ACT:
             import voice_act
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])

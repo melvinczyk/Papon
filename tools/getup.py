@@ -163,6 +163,8 @@ def worn(s, cubes):
             out[b] = same(s, cubes[b], feather(side == 'l'))
             for c in out[b]:
                 c['origin'][2] = 8 + 0.03 * i                         # a hair apart, so they do not flicker where they cross
+    if 'toque' in cubes:                                              # the truck scene's disguise
+        out.update(toque=same(s, cubes['toque'], toque), mustache=same(s, cubes['mustache'], mustache))
     s.tag = 'glow'
     out['fry_crown'] = same(s, cubes['fry_crown'], standing)
     s.tag = ''

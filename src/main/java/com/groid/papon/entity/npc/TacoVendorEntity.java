@@ -8,7 +8,6 @@ import com.groid.papon.entity.WanderingPaponEntity;
 import com.groid.papon.journey.TacoLine;
 import com.groid.papon.journey.TacoTruckScene;
 import com.groid.papon.network.PaponNetwork;
-import com.groid.papon.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -16,9 +15,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -49,8 +45,7 @@ import java.util.UUID;
  * The Papon who works the Taco Truck window, and the boss to come. He runs the line: takes the
  * order of whoever is at the front, cooks, hands the taco over, and calls the next one up, but
  * only while a player is standing in line ({@link #isServing}). The Wandering Papon is in that line
- * too; when he reaches the window he hands over his Taco Coupon, the vendor inspects it, finds it
- * is a fake, and {@link TacoBoss#onFraud} takes it from there.
+ * too; when he reaches the window he hands over his Taco Coupon, and {@link TacoBoss#startFight} takes it from there.
  *
  * The queue is a list of entity UUIDs in line order (customers, then the Wandering Papon). It is
  * the authority on who stands where: every tick each member is told its slot.
@@ -67,13 +62,6 @@ public class TacoVendorEntity extends TacoNpc {
     private static final RawAnimation COOK = RawAnimation.begin().thenLoop(ANIM + "vendor_cook");
     private static final RawAnimation SERVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_serve");
     private static final RawAnimation INSPECT = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_inspect");
-    private static final RawAnimation FRAUD_THEN_FURIOUS =
-            RawAnimation.begin().thenPlay(ANIM + "vendor_fraud").thenLoop(ANIM + "vendor_furious");
-    private static final RawAnimation FURIOUS = RawAnimation.begin().thenLoop(ANIM + "vendor_furious");
-    private static final RawAnimation EXPOSED = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_exposed");
-    private static final RawAnimation UNMASK = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_unmask");
-    private static final RawAnimation REALIZE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_realize");
-    private static final RawAnimation RAGE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_rage");
     private static final RawAnimation WAVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_wave");
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_FRIENDLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
@@ -351,26 +339,21 @@ public class TacoVendorEntity extends TacoNpc {
                 }
             }
             case INSPECTING -> {
-                if (!(head instanceof WanderingPaponEntity w)) {
+                if (!(head instanceof WanderingPaponEntity)) {
                     setVendorState(VendorState.IDLE);
                     break;
                 }
-                if (stateTicks == 34) { line(ChatFormatting.GOLD, "inspect", false, true, 50); }
-                if (stateTicks == 92) { line(ChatFormatting.GOLD, "suspicious", false, true, 40); }
+                // the coupon is in his hand (the little one's present_coupon): from here he is the boss (BossState.TRUCK)
                 if (stateTicks >= VendorState.INSPECTING.duration) {
-                    setVendorState(VendorState.FRAUD);
-                    fraud(level, w);
+                    TacoBoss.startFight(level, this);
+                    return;
                 }
             }
-            case FRAUD -> {
-                if (stateTicks == 12) { level.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + 2.6, getZ(), 12, 0.8, 0.4, 0.8, 0); }
-                if (stateTicks >= VendorState.FRAUD.duration) setVendorState(VendorState.EXPOSED);
+            // saves from when the unmasking was his own: straight to it
+            case FRAUD, FURIOUS, EXPOSED, UNMASK, REALIZE, RAGE -> {
+                TacoBoss.startFight(level, this);
+                return;
             }
-            case FURIOUS -> {
-                // the old dead end, from saves made before the fight existed: on with the show
-                if (stateTicks >= 40) setVendorState(VendorState.EXPOSED);
-            }
-            case EXPOSED, UNMASK, REALIZE, RAGE -> unmasking(level);
             case GREETING -> setVendorState(VendorState.IDLE);
         }
         if (line != null && tickCount % 200 == 7 && !getVendorState().unmasking()) TacoTruckScene.ensureGerbin(level, line);
@@ -460,80 +443,6 @@ public class TacoVendorEntity extends TacoNpc {
         if (random.nextInt(3) == 0) { level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, g.x, g.y + 0.3, g.z, 1, 0.1, 0.05, 0.1, 0.01); }
     }
 
-    // ------------------------------------------------------------------ the fraud
-
-    private void fraud(ServerLevel level, WanderingPaponEntity wanderer) {
-        line(ChatFormatting.RED, "fraud", true, true, 70);
-        wanderer.busted();
-        Component title = Component.translatable("title.papon.fraud").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-        Component subtitle = Component.translatable("title.papon.fraud.subtitle").withStyle(ChatFormatting.GOLD);
-        for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(this) < 64 * 64) {
-                p.connection.send(new ClientboundSetTitlesAnimationPacket(4, 50, 16));
-                p.connection.send(new ClientboundSetTitleTextPacket(title));
-                p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-            }
-        }
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.6F, 1.3F);
-        // Everyone still around scatters.
-        for (Entity e : level.getEntitiesOfClass(TacoCustomerEntity.class, getBoundingBox().inflate(48))) {
-            ((TacoCustomerEntity) e).flee();
-        }
-        PaponMod.LOG.info("Taco vendor {} caught Wandering Papon {} with a fraud coupon", getUUID(), wanderer.getUUID());
-        TacoBoss.onFraud(level, this, wanderer);
-    }
-
-    // ------------------------------------------------------------------ the unmasking
-
-    /**
-     * After the fraud: caught out, the mustache and the toque come off (Norwood 7), the horror of
-     * being seen, the rage, the boss. Effects land on the beats of the animations.
-     */
-    private void unmasking(ServerLevel level) {
-        int t = stateTicks;
-        double top = getY() + 2.3;
-        switch (getVendorState()) {
-            case EXPOSED -> {
-                if (t == 36) line(ChatFormatting.GOLD, "exposed", true, false, 40);     // after the fraud line (4.7 s in English)
-                if (t >= VendorState.EXPOSED.duration) setVendorState(VendorState.UNMASK);
-            }
-            case UNMASK -> {
-                if (t == 18) line(ChatFormatting.RED, "unmask", true, true, 50);       // after the laugh; the rip on "truth?"
-                if (t == 19) {      // the rip
-                    Vec3 lip = position().add(getLookAngle().scale(0.8)).add(0, 1.05, 0);
-                    level.sendParticles(ParticleTypes.CRIT, lip.x, lip.y, lip.z, 10, 0.2, 0.1, 0.2, 0.2);
-                }
-                if (t == 57) {      // the toque comes up: the reveal
-                    level.sendParticles(ParticleTypes.END_ROD, getX(), top, getZ(), 30, 0.5, 0.2, 0.5, 0.06);
-                    level.sendParticles(ParticleTypes.FLASH, getX(), top + 0.3, getZ(), 1, 0, 0, 0, 0);
-                    level.playSound(null, getX(), getY(), getZ(), ModSounds.REVEAL.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
-                    // the caption: a bubble over the shiny head, and the cutscene's subtitle
-                    Speech.say(this, ChatFormatting.GRAY, "status.papon.norwood", false, false, 40);
-                }
-                if (t >= 60 && t < 90 && t % 6 == 0) { level.sendParticles(ParticleTypes.END_ROD, getX(), top, getZ(), 2, 0.4, 0.05, 0.4, 0.01); }
-                if (t >= VendorState.UNMASK.duration) setVendorState(VendorState.REALIZE);
-            }
-            case REALIZE -> {
-                if (t == 4) level.sendParticles(ParticleTypes.CLOUD, getX(), top, getZ(), 4, 0.6, 0.05, 0.6, 0.02);
-                if (t == 40) line(ChatFormatting.RED, "realize", true, true, 40);
-                if (t >= VendorState.REALIZE.duration) setVendorState(VendorState.RAGE);
-            }
-            case RAGE -> {
-                if (t < 34 && t % 5 == 0) { level.sendParticles(ParticleTypes.SMOKE, getX(), top, getZ(), 4, 0.3, 0.05, 0.3, 0.03); }
-                if (t == 34) {      // the roar
-                    line(ChatFormatting.DARK_RED, "rage", true, true, 50);
-                    level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2.5F, 0.8F);
-                    level.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), top, getZ(), 16, 0.9, 0.5, 0.9, 0);
-                    level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), top + 0.5, getZ(), 8, 0.4, 0.2, 0.4, 0.06);
-                    PaponNetwork.shake(level, position(), 16, 0.45F, 30);
-                }
-                if (t > 34 && t % 3 == 0) { level.sendParticles(ParticleTypes.CLOUD, getX(), top + 0.2, getZ(), 2, 0.2, 0.1, 0.2, 0.05); }
-                if (t >= VendorState.RAGE.duration) TacoBoss.startFight(level, this);
-            }
-            default -> {}
-        }
-    }
-
     /**
      * A line of his, in his own recorded English voice when this build has it (gen_boss_voice.py, said as
      * speech.papon.boss2.vendor_*), else the old Spanish line.
@@ -544,18 +453,8 @@ public class TacoVendorEntity extends TacoNpc {
         else Speech.say(this, color, "speech.papon.vendor." + id, chat, gloss, ticks);
     }
 
-    /** Admin skip (/papon reveal): straight to the moment the coupon is found to be a fake. */
-    public void skipToFraud(ServerLevel level) {
-        for (Entity e : resolveQueue(level)) {
-            if (e instanceof WanderingPaponEntity w) {
-                setVendorState(VendorState.FRAUD);
-                fraud(level, w);
-                return;
-            }
-        }
-        setVendorState(VendorState.FRAUD);
-        line(ChatFormatting.RED, "fraud", true, true, 70);
-    }
+    /** Admin skip (/papon reveal): the coupon is in his hand. */
+    public void skipToFraud(ServerLevel level) { TacoBoss.startFight(level, this); }
 
     /** Admin skip (/papon serve): finish whatever is happening at the window right now. */
     public void hurryUp() {
@@ -613,12 +512,7 @@ public class TacoVendorEntity extends TacoNpc {
             case COOKING -> COOK;
             case SERVING -> SERVE;
             case INSPECTING -> INSPECT;
-            case FRAUD -> FRAUD_THEN_FURIOUS;
-            case FURIOUS -> FRAUD_THEN_FURIOUS.equals(current) ? FRAUD_THEN_FURIOUS : FURIOUS;
-            case EXPOSED -> EXPOSED;
-            case UNMASK -> UNMASK;
-            case REALIZE -> REALIZE;
-            case RAGE -> RAGE;
+            case FRAUD, FURIOUS, EXPOSED, UNMASK, REALIZE, RAGE -> INSPECT;
             case GREETING -> WAVE;
         };
         return event.setAndContinue(next);

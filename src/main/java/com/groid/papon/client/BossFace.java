@@ -47,6 +47,30 @@ public final class BossFace {
         SHAPES.put('H', new Shape(1.6F, 0.95F, 1, 1));
     }
 
+    /** The lips at one moment of a recorded line: how open (px), how wide, teeth, tongue. */
+    record Lips(float open, float width, float teeth, float tongue) {}
+
+    static Lips lips(VoiceLines.Line line, double t) {
+        Shape sh = SHAPES.getOrDefault(line.mouthAt(t), SHAPES.get('X')), was = SHAPES.getOrDefault(line.mouthBefore(t), SHAPES.get('X'));
+        float e = (float) Mth.clamp(line.mouthSince(t) / 0.06, 0, 1);
+        e = e * e * (3 - 2 * e);
+        float loud = line.envAt(t), open = Mth.lerp(e, was.open, sh.open) * (0.55F + 0.7F * loud);
+        if (loud < 0.04F) open *= loud / 0.04F;
+        return new Lips(open, Mth.lerp(e, was.width, sh.width), Mth.lerp(e, was.teeth, sh.teeth), Mth.lerp(e, was.tongue, sh.tongue));
+    }
+
+    /** The mouth's bones (gen_vendor.face_rig, gen_band.mouth_rig: the same names), {@code open} px. */
+    static void mouth(AnimationProcessor<?> anim, float open, float width, float teeth, float tongue) {
+        CoreGeoBone lip = anim.getBone("lip_low");
+        if (lip != null) lip.setPosY(-open);
+        CoreGeoBone in = anim.getBone("mouth_in");
+        if (in != null) in.setScaleY(Math.max(0.001F, open - 0.2F));
+        scale(anim.getBone("teeth"), teeth * Mth.clamp(open, 0, 1));
+        scale(anim.getBone("tongue"), tongue * Mth.clamp(open - 0.5F, 0, 1));
+        CoreGeoBone mouth = anim.getBone("mouth");
+        if (mouth != null) mouth.setScaleX(width);
+    }
+
     /**
      * A look: eyelids (0 open .. 1 the eye covered) right / left; the corners of the mouth (px, + up);
      * brows lifted (px) right / left and tilted (deg); how wide the mouth opens and how wide it stretches;
@@ -87,6 +111,20 @@ public final class BossFace {
         // the evil smile (Ascended Papon): a wide grin, the corners right up, brows down hard in a V, eyes narrowed
         MOODS.put("evil", new Look(0.45F, 0.45F, 1.4F, 1.4F, -0.7F, -0.7F, 12, 0.7F, 1.12F, 0, 0).eyes(0.65F, 0, 0.2F));
         MOODS.put("contempt", new Look(0.35F, 0.15F, -0.2F, 0.4F, -0.4F, 0.6F, 6, 0.9F, 1, -2, 0).eyes(0.7F, 0.4F, 0));
+    }
+
+    static {
+        // the truck (tools/fight_board.py LOOKS, approved as they are)
+        MOODS.put("hum", new Look(0.35F, 0.35F, 0.9F, 0.9F, 0.8F, 0.8F, -6, 1, 1, 0, 0));
+        MOODS.put("halfdrop", new Look(0.1F, 0.1F, -0.5F, 0.9F, 0.2F, 0.8F, 0, 1, 1, 0, 0).eyes(1.1F, 0, 0));
+        MOODS.put("blank", new Look(0.15F, 0.15F, -0.4F, -0.4F, -0.2F, -0.2F, 4, 1, 1, 0, 0).eyes(0.9F, 0, 0));
+        MOODS.put("sweet", new Look(0.45F, 0.45F, 1.3F, 1.3F, 1.3F, 1.3F, -12, 1, 1, 0, 0).eyes(0.9F, 0, 0));
+        MOODS.put("glare", new Look(0.4F, 0.4F, -0.8F, -0.8F, -0.3F, -0.3F, 18, 1, 1, 0, 0).eyes(0.6F, 0, 0));
+        MOODS.put("furious", new Look(0, 0, -0.4F, -0.4F, 0.6F, 0.6F, 20, 1.3F, 1.25F, 0, 0).eyes(1.5F, 0, 0));
+        MOODS.put("proud", new Look(0.3F, 0.3F, 1.2F, 1.2F, 0.2F, 1.4F, 6, 1.2F, 1.15F, 0, 0));
+        MOODS.put("frozen", new Look(0, 0, 1.2F, 1.2F, 0.2F, 1.4F, 6, 1, 1.15F, 0, 1).eyes(1.2F, 0, 0));
+        MOODS.put("well", new Look(0.45F, 0.2F, -0.2F, 0.3F, -0.2F, 1.3F, 0, 0.8F, 0.85F, 0, 1).eyes(0.9F, 0, 0));
+        MOODS.put("manager", new Look(0, 0, 1.3F, 1.3F, 1.4F, 1.4F, 4, 1.25F, 1.2F, 0, 0).eyes(1.4F, 0, 0));
     }
 
     /** What his face is doing now, per boss (eased toward the look he should have). */
@@ -143,8 +181,10 @@ public final class BossFace {
         double t = line == null ? -1 : boss.talkTime(partial);
         boolean saying = line != null && t >= 0 && t <= line.length() + 0.1;
 
-        Look want = saying ? MOODS.getOrDefault(line.mood(), NEUTRAL) : silentLook(boss);
-        float k = 1F - (float) Math.exp(-dt * 0.45F);              // ~ a third of the way a tick
+        String truck = truckLook(boss);
+        Look want = truck != null ? MOODS.get(truck) : saying ? MOODS.getOrDefault(line.mood(), NEUTRAL) : silentLook(boss);
+        // at the truck his smile goes slowly, half at a time; everything else there snaps
+        float k = 1F - (float) Math.exp(-dt * ("halfdrop".equals(truck) || "blank".equals(truck) ? 0.22F : truck != null ? 0.9F : 0.45F));
         f.lidR += (want.lidR - f.lidR) * k;
         f.lidL += (want.lidL - f.lidL) * k;
         f.cornerR += (want.cornerR - f.cornerR) * k;
@@ -163,16 +203,12 @@ public final class BossFace {
         // ---- the mouth
         float open = 0, width = 1, teeth = 0, tongue = 0, pitch = 0, accent = 0, loud = 0;
         if (saying) {
-            Shape sh = SHAPES.getOrDefault(line.mouthAt(t), SHAPES.get('X'));
-            Shape was = SHAPES.getOrDefault(line.mouthBefore(t), SHAPES.get('X'));
-            float e = (float) Mth.clamp(line.mouthSince(t) / 0.06, 0, 1);
-            e = e * e * (3 - 2 * e);
+            Lips l = lips(line, t);
             loud = line.envAt(t);
-            open = Mth.lerp(e, was.open, sh.open) * (0.55F + 0.7F * loud) * f.open;
-            if (loud < 0.04F) open *= loud / 0.04F;
-            width = Mth.lerp(e, was.width, sh.width);
-            teeth = Mth.lerp(e, was.teeth, sh.teeth);
-            tongue = Mth.lerp(e, was.tongue, sh.tongue);
+            open = l.open * f.open;
+            width = l.width;
+            teeth = l.teeth;
+            tongue = l.tongue;
             pitch = line.pitchAt(t);
             accent = line.accentAt(t);
         }
@@ -203,28 +239,23 @@ public final class BossFace {
                 tongue = 0.6F;
             }
         }
+        if (truck != null && open < REST.getOrDefault(truck, 0F)) {
+            open = REST.get(truck);
+            teeth = 1;
+            tongue = 0.5F;
+        }
         // never more than 2.6 px (past that the lower lip would sink behind his apron)
         open = Math.min(open, 2.6F);
         f.mouth += (open - f.mouth) * (open > f.mouth ? 1F : 1F - (float) Math.exp(-dt * 1.4F));
         open = f.mouth;
         width *= f.width;
-        teeth *= Mth.clamp(open, 0, 1);
-        tongue *= Mth.clamp(open - 0.5F, 0, 1);
-
-        CoreGeoBone lip = anim.getBone("lip_low");
-        if (lip != null) lip.setPosY(-open);
-        CoreGeoBone in = anim.getBone("mouth_in");
-        if (in != null) in.setScaleY(Math.max(0.001F, open - 0.2F));
-        scale(anim.getBone("teeth"), teeth);
-        scale(anim.getBone("tongue"), tongue);
-        CoreGeoBone mouth = anim.getBone("mouth");
-        if (mouth != null) mouth.setScaleX(width);
+        mouth(anim, open, width, teeth, tongue);
         // a smile lifts the corners off the line (and a little out); a scowl drops them, more as he opens up
         corner(anim.getBone("mouth_corner_r"), f.cornerR, open, -1);
         corner(anim.getBone("mouth_corner_l"), f.cornerL, open, 1);
 
         // ---- the eyes: the mood's lids, a blink now and then (a wink in the aura farm)
-        float blink = blink(boss, now);
+        float blink = "glare".equals(truck) || "frozen".equals(truck) || "blank".equals(truck) ? 0 : blink(boss, now);     // he does not blink
         float wink = wink(boss, partial);
         lid(anim.getBone("lid_r"), Math.max(f.lidR, blink));
         lid(anim.getBone("lid_l"), Math.max(f.lidL, Math.max(blink, wink)));
@@ -242,6 +273,7 @@ public final class BossFace {
         float nod = accent * 4F + (saying ? loud * 1.5F : 0);
         add(f, body, Ch.ROT_X, -nod * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
         add(f, body, Ch.ROT_Z, f.lean * Mth.DEG_TO_RAD);
+        if (truck != null) disguise(anim, f, boss, open);
         if (f.sweat > 0.5F) scale(anim.getBone("sweat"), 1);
         // the apron: torn off in P2_TALK (its animation flings it), gone for the rest of phase two
         BossState st = boss.getBossState();
@@ -296,6 +328,12 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
+        if (boss.getBossState() == BossState.TRUCK) {
+            float[] at = truckEyes(boss, tx, ty);
+            wantX = at[0];
+            wantY = at[1];
+            f.dartUntil = now;
+        }
         float k = now < f.dartUntil || Math.abs(wantX - f.eyeX) > 0.6F ? 0.7F : 0.25F;   // a saccade snaps, pursuit glides
         f.eyeX += (Mth.clamp(wantX, -1, 1) - f.eyeX) * k;
         f.eyeY += (Mth.clamp(wantY, -0.6F, 0.6F) - f.eyeY) * k;
@@ -308,6 +346,44 @@ public final class BossFace {
             e.setScaleY(Mth.clamp(open, 0.4F, 2.2F));
             e.setScaleX(open > 1.4F ? 1.12F : 1F);
         }
+    }
+
+    // ------------------------------------------------------------------ the unmasking at the truck (BossState.TRUCK)
+
+    /** How far his mouth stays open in a look, words or not (px). */
+    private static final Map<String, Float> REST = Map.of("sweet", 0.5F, "furious", 2.6F, "proud", 1.2F, "frozen", 0.6F, "manager", 1.3F);
+
+    /** His face in every shot of it, as approved on the storyboard (tools/fight_board.py LOOKS), or null anywhere else. */
+    private static String truckLook(PaponBossEntity boss) {
+        if (boss.getBossState() != BossState.TRUCK) return null;
+        int t = boss.ticksInState();
+        String look = "hum";
+        for (String[] at : new String[][]{{"stop", "halfdrop"}, {"blank", "blank"}, {"lean", "sweet"}, {"line", "blank"}, {"eyes", "glare"}, {"fraud", "furious"},
+                {"counter", "proud"}, {"frozen", "frozen"}, {"down", "well"}, {"up", "manager"}}) {
+            if (t >= VoiceLines.beat("truck." + at[0], Integer.MAX_VALUE)) look = at[1];
+        }
+        return look;
+    }
+
+    /** Where he looks: down at the coupon, at the little one, at you; caught in his pose only the eyes move, for the way out. */
+    private static float[] truckEyes(PaponBossEntity boss, float tx, float ty) {
+        int t = boss.ticksInState(), frozen = VoiceLines.beat("truck.frozen", 600), down = VoiceLines.beat("truck.down", 640);
+        if (t < VoiceLines.beat("truck.stop", 130) + 8) return new float[]{0, -0.6F};
+        if (t < VoiceLines.beat("truck.lean", 200)) return new float[]{0, t < VoiceLines.beat("truck.blank", 165) + 12 ? -0.6F : 0};
+        if (t < VoiceLines.beat("truck.line", 340)) return new float[]{0, -0.6F};
+        if (t < frozen) return new float[]{tx, ty * 0.6F};
+        if (t < down) {
+            int k = t - frozen;
+            return k < 9 ? new float[]{0, 0} : k < 19 ? new float[]{1, -0.6F} : k < 29 ? new float[]{-1, -0.2F} : k < 35 ? new float[]{1, 0.3F} : new float[]{0, 0};
+        }
+        return t < VoiceLines.beat("truck.up", 700) ? new float[]{-1, 0} : new float[]{tx, ty * 0.6F};
+    }
+
+    /** The false mustache goes with his lip: down on the side the smile leaves, up out of the way of a shout. Once it is off, it only flies. */
+    private static void disguise(AnimationProcessor<?> anim, Face f, PaponBossEntity boss, float open) {
+        boolean on = boss.ticksInState() < VoiceLines.beat("truck.rip", 465);
+        add(f, anim.getBone("mustache"), Ch.POS_Y, on ? 0.7F * open + 0.2F * (f.cornerR + f.cornerL) : 0);
+        add(f, anim.getBone("mustache"), Ch.ROT_Z, on ? 7 * (f.cornerR - f.cornerL) * Mth.DEG_TO_RAD : 0);
     }
 
     /** +1 if a bone moved +x lands on his left (the model's +x as authored), set from the calibration shots. */

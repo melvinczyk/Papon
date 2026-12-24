@@ -289,23 +289,17 @@ public final class AutoShot {
     }
 
     private static void followTheShow(Minecraft mc) {
-        TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
-        if (v != null) {
-            VendorState s = v.getVendorState();
-            int t = v.ticksInState();
-            if (s == VendorState.INSPECTING && t == 120) once(mc, "04_inspect");
-            if (s == VendorState.FRAUD && t == 20) once(mc, "05_fraud");
-            if (s == VendorState.EXPOSED && t == 30) once(mc, "06_exposed");
-            if (s == VendorState.UNMASK && t == 22) once(mc, "07_rip");
-            if (s == VendorState.UNMASK && t == 76) once(mc, "08_toque_off");
-            if (s == VendorState.UNMASK && t == 96) once(mc, "09_norwood");
-            if (s == VendorState.REALIZE && t == 50) once(mc, "10_realize");
-            if (s == VendorState.RAGE && t == 40) once(mc, "11_rage");
-        }
         PaponBossEntity b = nearest(mc, PaponBossEntity.class);
         if (b == null) return;
         BossState s = b.getBossState();
         int t = b.ticksInState();
+        // the scene at the truck: every panel of its storyboard, two thirds in
+        String[] cuts = {"over", "stop", "blank", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up", "end"};
+        for (int i = 0, from = 0; i < cuts.length && s == BossState.TRUCK; i++) {
+            int to = com.groid.papon.boss.VoiceLines.beat("truck." + cuts[i], 0);
+            if (t >= from && t < to && t >= from + (to - from) * 2 / 3) once(mc, String.format("truck_%02d", i + 1));
+            from = to;
+        }
         if (s == BossState.LEAP_OUT && t == 14) once(mc, "12_leap");
         if (s == BossState.CHUG && t == 60) once(mc, "13_chug");
         if (s == BossState.ROAR && t == 8) once(mc, "14_roar");

@@ -243,14 +243,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     @Override
     protected int getSkyLightLevel(PaponBossEntity entity, net.minecraft.core.BlockPos pos) {
         int sky = super.getSkyLightLevel(entity, pos);
-        return entity.getBossState() == com.groid.papon.boss.BossState.LEAP_OUT
+        return entity.getBossState().atWindow()
                 ? Math.max(sky, entity.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above(4))) : sky;
     }
 
     @Override
     protected int getBlockLightLevel(PaponBossEntity entity, net.minecraft.core.BlockPos pos) {
         int block = super.getBlockLightLevel(entity, pos);
-        return entity.getBossState() == com.groid.papon.boss.BossState.LEAP_OUT ? Math.max(block, 8) : block;
+        return entity.getBossState().atWindow() ? Math.max(block, 8) : block;
     }
 
     /** Ghost mode (half alive, half dead): see-through and a little green, like a spirit. */

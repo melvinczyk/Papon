@@ -1,13 +1,11 @@
 package com.groid.papon.client;
 
-import com.groid.papon.PaponMod;
 import com.groid.papon.entity.WanderingPaponEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class WanderingPaponRenderer extends GeoEntityRenderer<WanderingPaponEntity> {
@@ -15,7 +13,7 @@ public class WanderingPaponRenderer extends GeoEntityRenderer<WanderingPaponEnti
     private static final String[] JARRITO_BONES = {"jarrito_red", "jarrito_orange", "jarrito_yellow", "jarrito_green"};
 
     public WanderingPaponRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new DefaultedEntityGeoModel<>(PaponMod.id("wandering_papon")));
+        super(ctx, new WanderingPaponModel());
         this.shadowRadius = 0.6F;
     }
 

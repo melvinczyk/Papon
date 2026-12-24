@@ -141,8 +141,9 @@ def you(at=YOU, yaw=180):
 
 
 FACE = (0, 2.55, -1.4)
-POINTS = {'torso': (0, 0, 0), 'arm_r': (-92, 0, 0), 'arm_l': (-20, 0, -8), 'body': (0, 0, 0)}
-REACH = {'arm_r': (0, 4, -9)}                            # (his arms are short: slid out of him, or a point is a stump)
+# his arms do not reach past his own belly: he points as he does everything else with them, side on, the arm straight out from the shoulder
+POINTS = {'torso': (0, 0, 0), 'arm_r': (0, 0, 6), 'arm_l': (0, 0, -92)}
+TILT = {'torso': (-10, 0, 13), 'arm_r': (0, 0, 4), 'arm_l': (0, 0, -4)}      # all of him from the hips (his arms hang from the torso, not the body)
 POSE = {'torso': (-8, 0, 0), 'arm_r': (-20, 0, 118), 'arm_l': (-20, 0, -118)}
 
 UP, COUNTER = (0, 1.3, -2.4), (0, 1.5, -0.7)             # on his toes; up on the counter
@@ -155,22 +156,22 @@ BOARDS = {'truck': [
     dict(cam=((0.3, 2.75, 1.2), FACE, 38), people=[cook('blank', READS, HOLDS)], note='4. ...then the other half. He knows what it is made of.'),
     dict(cam=((1.3, 1.9, 1.5), (0.0, 2.15, -1.6), 48), people=[cook('sweet', {'torso': (28, 0, 0), 'arm_l': (-60, 0, -10), 'arm_r': (-60, 0, 10)}, DISGUISE), small()],
          say='Paponcito... where did you get this?', note='5. He leans right down to him. Far too sweet.'),
-    dict(cam=((-4.3, 1.7, 2.6), (0.1, 1.45, 0.9), 44), people=[cook('sweet', {'torso': (16, 0, 0)}, DISGUISE), small({**POINTS, 'torso': (-5, 0, 4)}, yaw=0, pos=REACH), you((0.2, 0, 2.9))], note='6. The little one turns, shaking, and points at you.'),
-    dict(cam=((1.75, 3.0, -4.0), (0.35, 1.5, 2.0), 50), people=[cook('blank', {}, DISGUISE), small(POINTS, yaw=0, pos=REACH), you()], note='7. From behind him: one long look down the line.'),
+    dict(cam=((-4.3, 1.7, 2.6), (0.1, 1.45, 0.9), 44), people=[cook('sweet', {'torso': (16, 0, 0)}, DISGUISE), small({**POINTS, 'torso': (-5, 0, 3)}, yaw=78), you((0.2, 0, 2.9))], note='6. The little one turns, shaking, and points at you.'),
+    dict(cam=((1.75, 3.0, -4.0), (0.35, 1.5, 2.0), 50), people=[cook('blank', {}, DISGUISE), small(POINTS, yaw=110), you()], note='7. From behind him: one long look down the line.'),
     dict(cam=((0, 2.75, 0.1), (0, 2.72, -1.4), 32), people=[cook('glare', {'torso': (6, 0, 0)}, DISGUISE)], vignette=.55, note='8. Only his eyes. He holds it too long.'),
     dict(cam=((0.15, 2.3, 0.55), (0, 2.6, -1.4), 58), roll=6, people=[cook('shout', {'torso': (6, 0, 0), 'arm_r': (-95, 0, 14)}, DISGUISE, at=UP)], say='...FRAUD!!!', note='9. Crash zoom. The truck shakes.'),
     dict(cam=((-0.9, 2.3, 2.4), (0.1, 3.2, -1.6), 56), roll=-4,
          people=[cook('shout', {'torso': (-10, 0, -4), 'arm_r': (-165, 0, 30), 'arm_l': (-120, 0, -40), 'toque': (30, 20, -40), 'mustache': (0, 0, -40)}, DISGUISE, pos={'toque': (-15, -3, -9), 'mustache': (13, 5, -12)}, at=UP)],
          note='10. Hat and mustache off in one pull, thrown at the lens.'),
     dict(cam=((0.5, 0.9, 3.6), (0, 2.6, -0.7), 56), people=[cook('proud', POSE, at=COUNTER)], say='Do you even know who I AM?!', note='11. Up on the counter, to you. The biggest pose he has.'),
-    dict(cam=((0.35, 2.2, -0.1), (0.15, 1.0, 2.6), 46), people=[small({'body': (0, 0, 16), 'torso': (-14, 0, 0), 'arm_r': (0, 0, 4), 'arm_l': (0, 0, -4)}, at=(0, 0, 2.4)), you((1.1, 0, 4.3))], say='...¿el chef?', who='Paponcito', note='12. The little one tilts his head.'),
+    dict(cam=((0.35, 2.2, -0.1), (0.15, 1.0, 2.6), 46), people=[small(TILT, at=(0, 0, 2.4), pos={'torso': (0, -2, 0)}), you((1.1, 0, 4.3))], say='...¿el chef?', who='Paponcito', note='12. The little one tilts his head.'),
     dict(cam=((0.5, 0.9, 3.6), (0, 2.6, -0.7), 56), people=[cook('frozen', POSE, at=COUNTER)], note='13. Shot 11 again. The pose does not move. His eyes do. Two full seconds.'),
     dict(cam=((0.4, 2.6, 3.0), (0, 3.0, -0.7), 47), people=[cook('well', {'arm_r': (-10, 0, 14), 'arm_l': (-10, 0, -14)}, at=COUNTER)], say='...Well. Yes.', note='14. The arms come down.'),
     dict(cam=((0.5, 1.9, 3.4), (0, 2.85, -0.7), 54), people=[cook('manager', {'torso': (-4, 0, 0), 'arm_r': (0, 0, 150), 'arm_l': (0, 0, -30)}, at=COUNTER, pos={'arm_r': (3, 8, -3)})], say='...And the MANAGER!', note='15. One hand goes up.'),
     dict(cam=((2.4, 0.5, 5.2), (0, 3.2, 1.0), 62), roll=-7, people=[cook('shout', {'torso': (18, 0, 0), 'arm_r': (-150, 0, 26), 'arm_l': (-150, 0, -26), 'leg_r': (40, 0, 0), 'leg_l': (-30, 0, 0)}, at=(0, 2.9, 1.2)), small(at=(-1.3, 0, 1.3), yaw=150), you()],
          note='16. Out through the window, over your head. The fight.'),
 ]}
-SETS = {'truck': 'unmasking'}
+SETS = {'truck': 'truck'}
 
 
 def panel(stock, name, i, w):

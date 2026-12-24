@@ -19,7 +19,7 @@ mkdir -p "$OUT" build/fight/draw
 "$JAVA_HOME/bin/javac" -nowarn -proc:none -d "$OUT" -cp "$CP" src/main/java/com/groid/papon/client/{Cinematic,Visions,PaponRenderTypes}.java src/test/java/com/groid/papon/fight/*.java 2> >(grep -v "^Note:\|sun.misc.Unsafe\|UNSAFE\|^ *^$\|^[0-9]* warnings" >&2)
 java() { "$JAVA_HOME/bin/java" -Xmx3g -cp "$CP" "$@" 2>&1 | grep -v "Advanced terminal\|Keyframe found for Actor"; return "${PIPESTATUS[0]}"; }
 if [ ! -f build/fight/set_papa.json ] || [ src/main/java/com/groid/papon/boss/Coliseum.java -nt build/fight/set_papa.json ]; then java com.groid.papon.fight.FightSets | grep "^build/fight"; fi
-[ ${#PICK[@]} -gt 0 ] || PICK=(apology guardian)
+[ ${#PICK[@]} -gt 0 ] || PICK=(truck apology guardian)
 PIDS=()
 for p in "${PICK[@]}"; do java com.groid.papon.fight.FightDraw "$p" > "build/fight/draw/${p%%:*}.log" & PIDS+=($!); done
 BAD=0; for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done

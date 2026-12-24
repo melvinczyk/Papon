@@ -248,7 +248,7 @@ public final class ClientEvents {
     public static void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
         // the cutscene camera stands where it likes; the player's own body must not block the shot
         // (except in his point-of-view shot, where the camera is his eyes and you are what he sees)
-        if (Cinematic.isActive() && !Cinematic.povActive() && !Cinematic.qteActive() && event.getEntity() == Minecraft.getInstance().player) {
+        if (Cinematic.isActive() && !Cinematic.showsYou() && !Cinematic.qteActive() && event.getEntity() == Minecraft.getInstance().player) {
             event.setCanceled(true);
         }
     }
@@ -256,7 +256,7 @@ public final class ClientEvents {
     /** Everyone else near him is kept out of his phase-two cutscene (Cinematic.hidden). */
     @SubscribeEvent
     public static void onRenderLiving(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
-        if (Cinematic.hidden(event.getEntity())) event.setCanceled(true);
+        if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && Cinematic.hidden(event.getEntity())) event.setCanceled(true);
     }
 
     /** The same for GeckoLib-drawn entities (the van, the Taco Truck crowd, Gerbin): they do not fire the event above. */
@@ -310,11 +310,11 @@ public final class ClientEvents {
         if (!Cinematic.filmed()) povLine(g, w, h, pt);
     }
 
-    /** The line goes in his bubble; only through his own eyes (no bubble in shot) does it go in the bottom bar. */
+    /** The line in the bottom bar: through his own eyes (no bubble in shot), and at the truck. */
     static void povLine(GuiGraphics g, int w, int h, float pt) {
         float k = Cinematic.bars(pt);
         int bar = Math.round(h * 0.11F * k);
-        if (!Cinematic.povActive()) return;
+        if (!Cinematic.povActive() && !Cinematic.atTruck()) return;
         var line = com.groid.papon.entity.Speech.decode(Cinematic.subjectSpeech());
         if (line == null || k < 1) return;
         var font = Minecraft.getInstance().font;

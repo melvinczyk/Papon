@@ -624,5 +624,13 @@
   "voice.boss2.finale_fit": {"sounds": [{"name": "papon:voice/boss2/finale_fit"}]},
   "voice.boss2.finale_closeit": {"sounds": [{"name": "papon:voice/boss2/finale_closeit"}]},
   "voice.boss2.finale_autograph": {"sounds": [{"name": "papon:voice/boss2/finale_autograph"}]},
-  "finale.wisp": {"category": "neutral", "sounds": ["minecraft:mob/allay/idle_without_item1", "minecraft:mob/allay/idle_without_item2", "minecraft:mob/allay/idle_without_item3", "minecraft:mob/allay/idle_without_item4"]}
+  "finale.wisp": {"category": "neutral", "sounds": ["minecraft:mob/allay/idle_without_item1", "minecraft:mob/allay/idle_without_item2", "minecraft:mob/allay/idle_without_item3", "minecraft:mob/allay/idle_without_item4"]},
+  "voice.boss2.truck_look": {"sounds": [{"name": "papon:voice/boss2/truck_look"}]},
+  "voice.boss2.truck_where": {"sounds": [{"name": "papon:voice/boss2/truck_where"}]},
+  "voice.boss2.truck_fraud": {"sounds": [{"name": "papon:voice/boss2/truck_fraud"}]},
+  "voice.boss2.truck_who": {"sounds": [{"name": "papon:voice/boss2/truck_who"}]},
+  "voice.boss2.truck_well": {"sounds": [{"name": "papon:voice/boss2/truck_well"}]},
+  "voice.boss2.truck_manager": {"sounds": [{"name": "papon:voice/boss2/truck_manager"}]},
+  "voice.boss2.truck_chef": {"sounds": [{"name": "papon:voice/boss2/truck_chef"}]},
+  "boss.truck_hum": {"sounds": [{"name": "papon:boss/truck_hum"}], "subtitle": "subtitles.papon.boss.truck_hum"}
 }

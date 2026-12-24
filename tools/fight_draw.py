@@ -331,7 +331,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {{'unmasking': 'truck', 'salt': 'field'}.get(n, 'papa')}
+            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')}
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
@@ -355,7 +355,7 @@ class Stock:
             from io import BytesIO
             self.tex['steve'] = a.add('steve', np.asarray(Image.open(BytesIO(st)).convert('RGBA'), np.float32) / 255)
             faces = [f for _, o, s, uv in STEVE for f in F.cube_faces({'origin': o, 'size': s, 'uv': uv, 'inflate': 0.5 if _ == 'hat' else 0})]
-            self.steve = np.array([p for p, _ in faces]), np.array([u for _, u in faces])
+            self.steve = np.array([p for p, _ in faces]), np.array([u[[1, 0, 3, 2]] for _, u in faces])        # (cube_faces has every picture the other way round)
         a.bake()
         self.font = {}
 
@@ -387,7 +387,7 @@ class Picture:
         self.light = Light(fr)
         self.poses = poses
         name = scene['scene']
-        self.set = stock.sets['truck' if name == 'unmasking' else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
+        self.set = stock.sets['truck' if name == 'truck' else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
 
     # ---- pieces
 
@@ -542,6 +542,8 @@ class Picture:
 
     def himself(self):
         fr, k, n = self.fr, self.k, self.fr.get('night', 0)
+        if fr.get('gone'):
+            return
         geo, him = fr['rig'], fr['him']
         name = geo if fr['form'] in (0, 3, 4) else 'papon_boss_baked'
         scale = {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
@@ -556,7 +558,7 @@ class Picture:
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
             self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 11 if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
-            if fr['rig'] and self.scene['scene'] == 'unmasking':
+            if fr['rig'] and self.scene['scene'] == 'truck':
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
             else:
                 self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=10 if n > 0.3 else 0)
@@ -647,9 +649,9 @@ class Picture:
         if 'line' not in fr:
             return
         him = fr['who'] == 'him'
-        text = LANG.get('speech.papon.%s.%s' % ('boss2' if him else 'band', fr['line']), fr['line'])
+        text = LANG.get('speech.papon.%s.%s' % ('boss2' if him or fr['who'] == 'little' else 'band', fr['line']), fr['line'])
         text = page(text, fr.get('said', 0))
-        who = 'Papon: ' if him else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
+        who = 'Papon: ' if him else 'Paponcito: ' if fr['who'] == 'little' else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
         d = ImageDraw.Draw(img)
         W, H = img.size
         f = self.k.font.setdefault(H, ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(9, H // 26)))

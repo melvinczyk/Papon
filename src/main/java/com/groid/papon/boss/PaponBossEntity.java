@@ -170,6 +170,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             SynchedEntityData.defineId(PaponBossEntity.class, EntityDataSerializers.INT);
 
     private static final String ANIM = "animation.papon_boss.";
+    private static final RawAnimation TRUCK = once("truck");
     private static final RawAnimation LEAP_OUT = once("leap_out");
     private static final RawAnimation CHUG = once("chug");
     private static final RawAnimation ROAR = once("roar");
@@ -370,6 +371,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable private com.groid.papon.journey.TacoLine truck;
     private float portalYaw;
     @Nullable private java.util.UUID portalId;
+    /** Saved in the middle of the scene at the truck: from its top once loaded. */
+    private boolean resumeTruck;
+    /** The Wandering Papon he is questioning (BossState.TRUCK). */
+    @Nullable private UUID little;
     @Nullable private Vec3 leapFrom;
     @Nullable private Vec3 leapTo;
     @Nullable private UUID vanId;
@@ -851,7 +856,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         leapTo = to;
         home = to;
         vanId = van == null ? null : van.getUUID();
-        setBossState(BossState.LEAP_OUT);
+        setBossState(BossState.TRUCK);
     }
 
     public void setTruck(com.groid.papon.journey.TacoLine line) { truck = line; }
@@ -1110,6 +1115,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         ServerLevel level = (ServerLevel) level();
         stateTicks++;
+        if (resumeTruck) {
+            resumeTruck = false;
+            leapTo = home;
+            setBossState(BossState.TRUCK);
+            stateTicks++;
+        }
         if (resumeArena) {
             resumeArena = false;
             if (arena != null && isPhaseTwo() && getY() < arena.floorY() - 6) {
@@ -1189,6 +1200,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (muertosFight() && !getBossState().phaseFour() && tickCount % 40 == 0) keepGuardian(level);
         switch (getBossState()) {
+            case TRUCK -> tickTruck(level);
             case LEAP_OUT -> tickLeap(level);
             case CHUG -> tickChug(level);
             case ROAR -> tickRoar(level);
@@ -1437,6 +1449,73 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     // ------------------------------------------------------------------ the intro
 
+    /** A place at the truck: {@code z} blocks out from the window, {@code x} to the left of the line (looking out), {@code y} up. */
+    private static Vec3 atTruck(com.groid.papon.journey.TacoLine line, double x, double y, double z) {
+        Vec3 out = Vec3.atLowerCornerOf(line.out().getNormal()), side = Vec3.atLowerCornerOf(line.side().getNormal());
+        return line.slot(0).add(out.scale(z)).subtract(side.scale(x)).add(0, y, 0);
+    }
+
+    /**
+     * The unmasking (the user's script, 2026-12-23: docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md, scene 1). He never leaves the
+     * spot he cooked on: the clip carries him up on the counter. Everything is on the beats of his lines (truck.*); client/Cinematic.truckShot films it.
+     */
+    private void tickTruck(ServerLevel level) {
+        int t = stateTicks;
+        setNoGravity(true);
+        noPhysics = true;
+        setDeltaMovement(Vec3.ZERO);
+        if (portalAt != null) {
+            setPos(portalAt.x, portalAt.y, portalAt.z);
+            setYRot(portalYaw);
+            yBodyRot = yHeadRot = portalYaw;
+        }
+        if (t == 1) {
+            level.playSound(null, getX(), getEyeY(), getZ(), com.groid.papon.registry.ModSounds.TRUCK_HUM.get(), SoundSource.VOICE, 1.5F, 1.0F);
+            if (truck != null) placeLine(level);
+        }
+        var w = little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity e ? e : null;
+        for (String line : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + line, -1)) say("truck_" + line, 40);
+        if (t == beat("truck.chef", -1) && w != null) Speech.say(w, ChatFormatting.YELLOW, VOICE2 + "truck_chef", true, false, 40);
+        if (t == beat("truck.fraud", 300)) {
+            PaponNetwork.shake(level, position(), 20, 0.7F, 24);
+            for (var c : level.getEntitiesOfClass(com.groid.papon.entity.npc.TacoCustomerEntity.class, getBoundingBox().inflate(48))) c.flee();
+        }
+        if (t == beat("truck.counter", 360)) PaponNetwork.shake(level, position(), 12, 0.3F, 10);
+        if (t < beat("truck.end", BossState.TRUCK.duration)) return;
+        if (truck != null) {
+            leapFrom = atTruck(truck, 0, 1.5, -0.7);
+            if (w != null) {
+                Vec3 aside = atTruck(truck, -1.6, 0, 1.3);
+                w.moveTo(aside.x, aside.y, aside.z);
+                w.setPaponState(com.groid.papon.entity.PaponState.BUSTED);
+            }
+        }
+        setBossState(BossState.LEAP_OUT);
+    }
+
+    /** Everyone where the scene has them: the little one up at the window, whoever stood in line behind him in it, a step to his left. */
+    private void placeLine(ServerLevel level) {
+        Vec3 window = truck.slot(0);
+        float in = truck.out().getOpposite().toYRot();
+        AABB near = new AABB(window, window).inflate(24);
+        var w = level.getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, near).stream()
+                .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(window))).orElse(null);
+        little = w == null ? null : w.getUUID();
+        if (w != null) {
+            Vec3 at = atTruck(truck, 0, 0, 0.9);
+            w.moveTo(at.x, at.y, at.z, in, 0);
+            w.setPaponState(com.groid.papon.entity.PaponState.TRUCK);
+        }
+        List<ServerPlayer> line = new ArrayList<>(level.getEntitiesOfClass(ServerPlayer.class, near, p -> p.isAlive() && !p.isSpectator()));
+        line.sort(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(window)));
+        for (int i = 0; i < line.size(); i++) {
+            ServerPlayer p = line.get(i);
+            Vec3 at = atTruck(truck, 0.8, 0, 3.4 + 1.5 * i);
+            if (p.isPassenger()) p.stopRiding();
+            p.teleportTo(level, at.x, at.y, at.z, in, 0);
+        }
+    }
+
     private void tickLeap(ServerLevel level) {
         int t = stateTicks;
         if (leapFrom == null || leapTo == null) {
@@ -1450,7 +1529,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             face(leapTo);
         } else if (t <= 20) {
             double p = (t - 7) / 13.0;
-            Vec3 at = leapFrom.lerp(leapTo, p).add(0, Math.sin(Math.PI * p) * 1.5 + (1 - p) * 0.3, 0);
+            Vec3 at = leapFrom.lerp(leapTo, p).add(0, Math.sin(Math.PI * p) * 2.4 + (1 - p) * 0.3, 0);
             setPos(at.x, at.y, at.z);
             setDeltaMovement(Vec3.ZERO);
             if (t == 20) {
@@ -1909,7 +1988,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
             refreshDimensions();
         }
-        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && !ascendedFight()) {
+        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && !ascendedFight()) {
             // an Ascended move asked for before phase three: straight into his form (dev and testing)
             entityData.set(DATA_PHASE2, true);
             entityData.set(DATA_PHASE3, true);
@@ -14110,7 +14189,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public void checkDespawn() {}
     @Override public boolean canChangeDimensions() { return false; }
-    @Override public boolean isPushable() { return getBossState() != BossState.LEAP_OUT && getBossState() != BossState.CHARGE; }
+    @Override public boolean isPushable() { return getBossState() != BossState.TRUCK && getBossState() != BossState.LEAP_OUT && getBossState() != BossState.CHARGE; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean canBeLeashed(Player player) { return false; }
     @Override public boolean isPersistenceRequired() { return true; }
@@ -14200,6 +14279,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // the QTE is slow motion: he moves at a quarter speed while you press
         event.getController().setAnimationSpeed(st == BossState.QTE_HOLD ? 0.25 : st == BossState.BLINK && isPhaseTwo() ? 1.333 : 1.0);
         RawAnimation next = switch (getBossState()) {
+            case TRUCK -> TRUCK;
             case LEAP_OUT -> LEAP_OUT;
             case CHUG -> CHUG;
             case ROAR -> ROAR;
@@ -14393,6 +14473,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         tag.putInt("Moon", moon());
         if (home != null) tag.put("Home", NbtUtils.writeBlockPos(BlockPos.containing(home)));
         if (truck != null) tag.put("Truck", truck.save());
+        tag.putBoolean("InTruck", getBossState() == BossState.TRUCK);
         if (portalAt != null) {
             tag.putDouble("PortalX", portalAt.x);
             tag.putDouble("PortalY", portalAt.y);
@@ -14434,6 +14515,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (tag.contains("Truck")) truck = com.groid.papon.journey.TacoLine.load(tag.getCompound("Truck"));
         vanId = tag.hasUUID("Van") ? tag.getUUID("Van") : null;
+        resumeTruck = tag.getBoolean("InTruck") && truck != null && portalAt != null;
         entityData.set(DATA_STATE, BossState.IDLE.ordinal());
         setNoGravity(false);
         bossEvent.setVisible(true);

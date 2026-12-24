@@ -293,7 +293,9 @@ class B(Pinned):
             'blood', 'hand_blood', 'butter', 'fry_crown', 'wing_r', 'wing_l', 'giant_shaker', 'torch', 'salt_shaker',
             'comal', 'cleaver_r', 'cleaver_l', 'tortilla', 'brick', 'tot', 'lid_r', 'lid_l', 'p3_guitar', 'p3_guitar_carry',
             # phase four's (papon_muertos; the hammer on papon_ascended too): client/BossModel.spiritProps shows them
-            'spirit_hammer', 'penacho', 'aztec_bow', 'bow_drawn', 'aztec_arrow', 'scar', 'scar_blood']
+            'spirit_hammer', 'penacho', 'aztec_bow', 'bow_drawn', 'aztec_arrow', 'scar', 'scar_blood',
+            # what he wears at his window (b_truck)
+            'toque', 'mustache', 'fraud_coupon']
 
     def compile(self):
         a = super().compile()
@@ -328,6 +330,76 @@ def chug(a, prop, t0, t1, glugs):
     for i in range(glugs):
         t = t0 + (t1 - t0) * (i + 0.5) / glugs
         a.sound(round(t, 2), 'glug')
+
+
+# at the truck (tools/fight_board.py: the poses the user approved): px at his scale, 10.67 to a block
+TOES, COUNTER = [0, 3.2, -2.1], [0, 5.3, -20.3]
+READS_L = [-112, 34, 0]
+STAGE_R, STAGE_L = [-20, 0, 118], [-20, 0, -118]            # "Do you even know who I AM?!": the biggest pose he has
+
+
+def b_truck():
+    """The unmasking (BossState.TRUCK), cut to his lines (beats truck.*), shot by shot as on its storyboard. He hums over the coupon and it breaks off;
+    leans down to the little one, far too sweet; looks down the line; holds a stare; "...FRAUD!!!"; hat and mustache off in one pull at the lens; up on
+    the counter in his pose; caught, the pose does not move at all (his eyes do: client/BossFace); the arms come down; one hand goes up."""
+    def T(k, more=0.0):
+        return round(beat('truck.' + k, 100) + more, 2)
+    look, stop, lean, turn, line, eyes, fraud, rip, counter, who, tilt, frozen, down, up, end = (
+        T(k) for k in ('look', 'stop', 'lean', 'turn', 'line', 'eyes', 'fraud', 'rip', 'counter', 'who', 'tilt', 'frozen', 'down', 'up', 'end'))
+    a = B('truck', end, 'hold')
+    off, gone = round(rip + .34, 2), round(rip + 1.2, 2)       # both come away; both out of the picture
+    a.vis('toque', True, [(gone, False)]).vis('mustache', True, [(gone, False)]).vis('fraud_coupon', True, [(lean, False)])
+
+    a.pos('root', [(0, [0, 0, 0]), (round(fraud - EPS, 3), [0, 0, 0]), (fraud, TOES), (round(counter - EPS, 3), TOES), (counter, [0, 1, -18]),
+                   (counter + .22, [0, 8, -20.3], 'easeOutQuad'), (counter + .4, COUNTER, 'easeInQuad'), (end, COUNTER)], 'lin')
+    a.rot('root', [(0, [0, 0, 0])], 'lin')
+
+    # the tune in his shoulders (gen_truck_hum: 0.3 s a beat); stock still the moment it stops
+    torso, t, i = [(0, [8, 0, 0])], 0.0, 0
+    while t + .6 < stop:
+        t, i = round(t + .6, 2), i + 1
+        torso.append((t, [8, 0, 0] if look - .3 < t < look + 1.7 else [8, 0, 3.2 if i % 2 else -3.2], 'easeInOutSine'))
+    torso += [(stop, [8, 0, 0], 'easeOutQuad'), (round(lean - EPS, 3), [9, 0, 0]), (lean, [10, 0, 0]), (lean + .75, [28, 0, 0], 'easeInOutSine'), (turn, [28, 0, 0]),
+              (turn + .5, [18, 0, 0], 'easeInOutSine'), (round(line - EPS, 3), [16, 0, 0]), (line, [10, 0, 0]), (line + 1.1, [0, 0, 0], 'easeInOutSine'),
+              (round(eyes - EPS, 3), [0, 0, 0]), (eyes, [6, 0, 0]), (fraud - .35, [6, 0, 0]), (round(fraud - EPS, 3), [2, 0, 0], 'easeInQuad'), (fraud, [-6, 0, 0]),
+              (fraud + .12, [10, 0, 0], 'easeOutBack')]
+    t, i = fraud + .12, 0
+    while t < rip - .2:                                         # shaking with it
+        t, i = round(t + .07, 2), i + 1
+        torso.append((t, [7 + (i % 3) * .8, 0, 1.4 if i % 2 else -1.4]))
+    torso += [(round(rip - EPS, 3), [6, 0, 0]), (rip, [8, 0, 0]), (off - .06, [16, 0, 3], 'easeInOutSine'), (off + .12, [-13, 0, -5], 'easeOutBack'), (round(counter - EPS, 3), [-10, 0, -4]),
+              (counter, [24, 0, 0]), (counter + .3, [10, 0, 0]), (counter + .5, [-10, 0, 0], 'easeOutBack'), (who, [-8, 0, 0]), (who + 1.0, [-9.5, 0, 0]), (tilt, [-8, 0, 0]),
+              (down, [-8, 0, 0]), (down + .7, [3, 0, 0], 'easeInOutSine'), (up, [3, 0, 0]), (up + .22, [-4, 0, 0], 'easeOutBack'), (end, [-4, 0, 0])]
+    a.rot('torso', torso, 'lin')
+
+    a.rot('arm_l', [(0, READS_L), (round(lean - EPS, 3), READS_L), (lean, [-60, 0, -10]), (turn, [-60, 0, -10]), (turn + .5, [-20, 0, -8]), (line, [0, 0, -6]),
+                    (round(fraud - EPS, 3), [0, 0, -6]), (fraud, [0, 0, -30]), (rip, [0, 0, -20]), (off - .1, [-128, 24, 0], 'easeInOutSine'), (off + .12, [-120, 0, -40], 'easeOutQuad'),
+                    (round(counter - EPS, 3), [-112, 0, -48]), (counter, [30, 0, -20]), (counter + .28, [30, 0, -24]), (counter + .5, STAGE_L, 'easeOutBack'), (down, STAGE_L),
+                    (down + .7, [-10, 0, -14], 'easeInOutSine'), (up, [-10, 0, -14]), (up + .25, [0, 0, -30]), (end, [0, 0, -30])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 8]), (round(lean - EPS, 3), [0, 0, 8]), (lean, [-60, 0, 10]), (turn, [-60, 0, 10]), (turn + .5, [-20, 0, 8]), (line, [0, 0, 6]),
+                    (round(fraud - EPS, 3), [0, 0, 6]), (fraud, [-20, 0, 40]), (fraud + .12, [-95, 0, 14], 'easeOutBack'), (rip, [-95, 0, 14]), (off - .1, [-172, 0, -8], 'easeInOutSine'),
+                    (off + .12, [-165, 0, 30], 'easeOutQuad'), (round(counter - EPS, 3), [-158, 0, 36]), (counter, [30, 0, 20]), (counter + .28, [30, 0, 24]),
+                    (counter + .5, STAGE_R, 'easeOutBack'), (down, STAGE_R), (down + .7, [-10, 0, 14], 'easeInOutSine'), (up, [-10, 0, 14]), (up + .25, [0, 0, 158], 'easeOutBack'),
+                    (end, [0, 0, 158])], 'lin')
+    a.pos('arm_r', [(0, [0, 0, 0]), (up, [0, 0, 0]), (up + .25, [-6, 9, -3], 'easeOutBack'), (end, [-6, 9, -3])], 'lin')     # off the shoulder: it goes right up
+    stretch(a, 'arm_r', [(0, 1), (rip, 1), (off - .1, 1.5), (off + .12, 1.2), (counter, 1), (up, 1), (up + .25, 1.5), (end, 1.5)])
+    stretch(a, 'arm_l', [(0, 1), (rip, 1), (off - .1, 1.3), (off + .12, 1.1), (counter, 1), (end, 1)])
+
+    # off, and at the lens, turning over (panel 10 is where they are 0.3 s after)
+    a.pos('toque', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [-15, -1, -9], 'easeOutQuad'), (gone, [-34, -14, -34])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [30, 20, -40]), (gone, [140, 60, -150])], 'lin')
+    a.pos('mustache', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [13, 5, -12], 'easeOutQuad'), (gone, [26, -8, -40])], 'lin')
+    a.rot('mustache', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .3, [0, 0, -40]), (gone, [40, 0, -260])], 'lin')
+
+    a.scale('body', [(0, [1, 1, 1]), (fraud - .35, [1, 1, 1]), (round(fraud - EPS, 3), [1.04, .96, 1.04]), (fraud, [.94, 1.08, .94]), (fraud + .2, [1.05, .98, 1.05]),
+                     (fraud + .5, [1, 1, 1]), (counter, [1.12, .86, 1.12]), (counter + .2, [.94, 1.08, .94]), (counter + .4, [1.08, .92, 1.08]), (counter + .6, [1, 1, 1]),
+                     (down, [1, 1, 1]), (down + .7, [1.02, .97, 1.02]), (up, [1.02, .97, 1.02]), (up + .15, [.96, 1.05, .96]), (up + .35, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [0, 0, 0]), (counter, [-40, 0, 0]), (counter + .4, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
+    a.sound(.05, 'paper').sound(fraud + .1, 'slam').sound(off, 'rip').sound(off + .1, 'whoosh').sound(counter + .4, 'thud').sound(down + .3, 'cloth').sound(up + .1, 'swing')
+    return a
 
 
 def b_leap_out():
@@ -4391,7 +4463,7 @@ PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_sna
                b_winded]
 
 
-BOSS = [b_leap_out, b_chug, b_roar, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
+BOSS = [b_truck, b_leap_out, b_chug, b_roar, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
         b_drink_handle, b_enter_car, b_drive, b_exit_stumble, b_phase, b_death,
         b_swipe_overhead, b_leap, b_leap_land, b_charge_windup, b_charge, b_stagger, b_uppercut, b_air_spike,
         b_blink, b_gatling, b_dash_combo, b_van_kick, b_p2_kneel, b_p2_talk, b_p2_scream, b_p2_arrive, b_fly,

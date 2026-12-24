@@ -102,7 +102,7 @@ final class Cast {
         @Override public int ticksInState() { return t; }
         @Override public boolean inColiseum() { return arena; }
         @Override public int form() { return form; }
-        @Override public boolean isPhaseTwo() { return state.ordinal() >= BossState.P2_KNEEL.ordinal(); }
+        @Override public boolean isPhaseTwo() { return state.ordinal() >= BossState.P2_KNEEL.ordinal() && !state.intro(); }
         @Override public boolean isPhaseThree() { return form >= 3 || state.phaseThree(); }
         @Override public boolean muertosFight() { return false; }
         @Override public int orderTick() { return 0; }
@@ -114,6 +114,16 @@ final class Cast {
         @Override public boolean isPassenger() { return false; }
         @Override public Entity getVehicle() { return null; }
         @Override public int getId() { return 777; }
+    }
+
+    /** The Wandering Papon, for his face (client/WanderingPaponModel). */
+    static final class Little extends com.groid.papon.entity.WanderingPaponEntity {
+        VoiceLines.Line line;
+        double said;
+        private Little() { super(null, null); }
+        @Override public VoiceLines.Line talking() { return line; }
+        @Override public double talkTime(float partial) { return said + partial / 20; }
+        @Override public boolean isBabbling() { return false; }
     }
 
     static final class Player extends LocalPlayer {

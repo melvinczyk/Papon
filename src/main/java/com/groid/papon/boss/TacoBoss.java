@@ -2,7 +2,6 @@ package com.groid.papon.boss;
 
 import com.groid.papon.PaponConfig;
 import com.groid.papon.PaponMod;
-import com.groid.papon.entity.WanderingPaponEntity;
 import com.groid.papon.entity.npc.TacoVendorEntity;
 import com.groid.papon.journey.TacoLine;
 import com.groid.papon.journey.TacoTruckScene;
@@ -14,35 +13,27 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Where the boss fight starts. The Wandering Papon hands his Taco Coupon through the window; the
- * taquero finds it is a fake ({@link #onFraud}), and then finds himself found out: he rips off his
- * mustache, takes off his toque (Norwood 7), realizes what everyone just saw, and flies into a
- * rage (TacoVendorEntity's unmasking states). At the end of that rage {@link #startFight} swaps
- * him for {@link PaponBossEntity}, who leaps out of the serving window into the lane, past the
- * Wandering Papon, with his van parked beside the truck.
+ * Where the boss fight starts. The Wandering Papon hands his Taco Coupon through the window, and there and then
+ * {@link #startFight} swaps the taquero for {@link PaponBossEntity}, still in his disguise: he plays the unmasking himself
+ * (BossState.TRUCK), then leaps out of the serving window over your head, with his van parked beside the truck.
  */
 public final class TacoBoss {
     private TacoBoss() {}
 
-    /** Hook: the coupon has just been declared a fraud. The unmasking runs on the vendor from here. */
-    public static void onFraud(ServerLevel level, TacoVendorEntity vendor, WanderingPaponEntity wanderer) {
-        PaponMod.LOG.info("[boss] fraud at the Taco Truck {}: the unmasking begins", vendor.blockPosition());
-    }
-
-    /** The rage is over: the taquero becomes the boss and jumps out of the window. */
+    /** The coupon is in his hand: the taquero becomes the boss, in the same spot, and the unmasking begins. */
     public static void startFight(ServerLevel level, TacoVendorEntity vendor) {
         TacoLine line = vendor.getLine();
         CaravanEntity van = line != null ? TacoTruckScene.parkVan(level, line) : null;
         Vec3 from = vendor.position();
         Vec3 to = line != null
-                ? line.slot(0).add(Vec3.atLowerCornerOf(line.out().getNormal()).scale(5.0))
+                ? line.slot(0).add(Vec3.atLowerCornerOf(line.out().getNormal()).scale(5.6)).subtract(Vec3.atLowerCornerOf(line.side().getNormal()).scale(1.2))
                 : from.add(vendor.getLookAngle().multiply(6, 0, 6));
         PaponBossEntity boss = spawn(level, from, vendor.getYRot(), van);
         if (boss == null) return;
         boss.begin(from, to, van);
         if (line != null) boss.setTruck(line);
         vendor.discard();
-        PaponMod.LOG.info("[boss] Chef Papon is loose at {} (van {})", boss.blockPosition(), van == null ? "none" : van.blockPosition());
+        PaponMod.LOG.info("[boss] Chef Papon has the coupon at {} (van {})", boss.blockPosition(), van == null ? "none" : van.blockPosition());
     }
 
     /** A boss right here, no truck needed (/papon boss). */

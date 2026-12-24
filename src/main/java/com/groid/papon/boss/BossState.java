@@ -6,7 +6,7 @@ package com.groid.papon.boss;
  * over together, Cataclysm style. 0 = until the AI moves it on.
  *
  * <pre>
- * LEAP_OUT --> CHUG --> ROAR --> IDLE                       (the intro: out of the window, a whole bottle, the roar)
+ * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
  * IDLE --> SWIPE [--> SWIPE_OVERHEAD] --> IDLE                 (the spatula flurry; the overhead on a hit)
  * IDLE --> LEAP --> LEAP_LAND --> IDLE                        (up, hover and track, dive, shockwave rings)
  * IDLE --> CHARGE_WINDUP --> CHARGE [--> CHARGE_WINDUP] --> IDLE | STAGGER (into a wall) --> IDLE
@@ -373,7 +373,12 @@ public enum BossState {
     /** El Beso de la Muerte: the muchachas spin away and rise round the arena; they kiss their roses and throw them at you
      *  (thorn thickets burst up where they fall); then all together a last kiss: thorn vines race to the middle, a great rose
      *  blooms there and bursts in a ring of petals out to the walls (jump it). He dances salsa in the middle. */
-    P4_BESO(296);
+    P4_BESO(296),
+    /**
+     * (2026-12-23) The unmasking at the truck, before LEAP_OUT: he reads the coupon, "...FRAUD!!!", the disguise comes off, "...Well. Yes. ...And
+     * the MANAGER!" As long as its lines (beats truck.*).
+     */
+    TRUCK(700);
 
     /** The hype's animation length (p2_hype 8.0 s): P2_RESUME hands over this long before the singing. */
     public static final int P2_HYPE_LENGTH = 160;
@@ -388,7 +393,10 @@ public enum BossState {
     }
 
     /** The intro: he cannot be hurt and the boss bar is hidden. */
-    public boolean intro() { return this == LEAP_OUT || this == CHUG; }
+    /** In the truck, or on his way out of it. */
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT; }
+
+    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG; }
 
     /** The phase-two cutscene before the dome: he cannot be hurt, and the music stops dead. */
     public boolean silent() { return this == P2_KNEEL || this == P2_TALK || this == P2_SEASON || this == P2_SCREAM; }
@@ -403,7 +411,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK;
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

@@ -67,9 +67,9 @@ public final class FightScene implements CineScript {
     @Override
     public boolean skippable(SceneCtx c) { return false; }
 
-    /** Through his eyes you are what he sees. */
+    /** Through his eyes you are what he sees; at the truck you are in the line. */
     @Override
-    public boolean showSelf(SceneCtx c) { return Cinematic.povActive(); }
+    public boolean showSelf(SceneCtx c) { return Cinematic.showsYou(); }
 
     /** Over the engine's letterbox: the line, when there is no bubble in shot. */
     @Override

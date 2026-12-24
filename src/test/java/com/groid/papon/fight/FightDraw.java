@@ -65,11 +65,21 @@ final class FightDraw {
     private final String scene;
     private final Story story;
     private final BossModel model;
+    private final com.groid.papon.client.WanderingPaponModel littleModel;
+    private final Cast.Little little = Cast.bare(Cast.Little.class);
+    private final boolean truck;
+    /** The storyboard panel of every tick (Cinematic.truckShot), 0 anywhere else. */
+    private final List<Integer> panels = new ArrayList<>();
     private AnimationProcessor<?> rig;
 
     private FightDraw(String scene) {
         this.scene = scene;
         this.story = new Story(scene);
+        this.truck = scene.equals("truck");
+        this.littleModel = new com.groid.papon.client.WanderingPaponModel() {
+            @Override @SuppressWarnings("unchecked")
+            public AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity> getAnimationProcessor() { return (AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity>) rig; }
+        };
         this.model = new BossModel() {
             @Override @SuppressWarnings("unchecked")
             public AnimationProcessor<PaponBossEntity> getAnimationProcessor() { return (AnimationProcessor<PaponBossEntity>) rig; }
@@ -193,7 +203,7 @@ final class FightDraw {
         f.pose(time);
         a.custom(m -> {
             JsonObject bones = bossClips.getAsJsonObject("animation.papon_boss." + w).getAsJsonObject("bones");
-            for (String n : bones.keySet()) {
+            for (String n : truck ? java.util.Set.<String>of() : bones.keySet()) {
                 GeoBone x = a.bone(n), y = f.bone(n);
                 if (x == null || y == null) continue;
                 JsonObject ch = bones.getAsJsonObject(n);
@@ -331,17 +341,23 @@ final class FightDraw {
         b.t = k.t();
         b.form = k.form();
         b.prop = prop(k.state(), k.t());
-        b.arena = true;
+        b.arena = !truck;
         b.centre = Vec3.ZERO;
         b.throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
         b.tickCount = time;
-        float s = k.form() >= 3 ? 1.35F : 1.15F;
+        float s = k.form() >= 3 ? 1.35F : truck ? 1 : 1.15F;
         Cast.put(b, k.at(), k.yaw(), 1.35F * s, 2.4F * s);
         b.yBodyRot = b.yBodyRotO = b.yHeadRot = k.yaw();
         b.line = null;
+        little.line = null;
         for (Story.Said l : story.said) if (l.at() <= time && time < l.at() + l.ticks()) {
-            b.line = VoiceLines.line(l.line());
-            b.said = (time - l.at()) / 20.0;
+            if (l.who().equals("him")) {
+                b.line = VoiceLines.line(l.line());
+                b.said = (time - l.at()) / 20.0;
+            } else {
+                little.line = VoiceLines.line(l.line());
+                little.said = (time - l.at()) / 20.0;
+            }
         }
         Vec3 d = k.at().subtract(story.you);
         Cast.put(Cast.you, story.you, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 0.6F, 1.8F);
@@ -364,6 +380,7 @@ final class FightDraw {
             if (i > 0 && seen.get(i - 1) != null) Cast.look(seen.get(i - 1).eye);
             pose(k, i);
             seen.add(film());
+            panels.add((int) Cast.get(Cinematic.class, null, "truckShot"));
         }
         report(seen);
         TreeSet<Integer> picks = new TreeSet<>();
@@ -391,6 +408,8 @@ final class FightDraw {
         JsonArray frames = new JsonArray();
         try (PoseTrack track = new PoseTrack(DIR, scene)) {
             for (String r : new String[]{"papon_boss", "papon_ascended"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
+            GeoSim.Actor small = new GeoSim.Actor("assets/papon/geo/entity/wandering_papon.geo.json", clips("wandering_papon"), "animation.wandering_papon.", 5);
+            if (truck) track.actor("small", "wandering_papon", small);
             for (int i = 0; i < roles.length; i++) track.actor("band " + i, "mariachi", players[i] = new GeoSim.Actor("assets/papon/geo/entity/mariachi.geo.json", clips("mariachi"), "animation.mariachi.", 4));
             for (int i = 0; i < story.ticks.size(); i++) {
                 Story.Tick k = story.ticks.get(i);
@@ -398,6 +417,14 @@ final class FightDraw {
                 stand(k, i);
                 if (s != null) Cast.look(s.eye);
                 GeoSim.Actor a = pose(k, i);
+                if (truck) {
+                    ask("small", small, k.state() == TRUCK ? "truck" : "nervous", i - k.t());
+                    small.custom(m -> {
+                        rig = small.getAnimationProcessor();
+                        littleModel.setCustomAnimations(little, 778, new AnimationState(little, 0, 0, 0, false));
+                    });
+                    small.pose(i);
+                }
                 for (int j = 0; j < roles.length; j++) {
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
                     players[j].pose(i);
@@ -406,6 +433,7 @@ final class FightDraw {
                 track.frame(i);
                 String rigName = k.form() >= 3 ? "papon_ascended" : "papon_boss";
                 track.pose("him " + rigName, a);
+                if (truck) track.pose("small", small);
                 for (int j = 0; j < roles.length; j++) track.pose("band " + j, players[j]);
                 frames.add(frame(k, s, i, of.get(i), rigName, seen));
             }
@@ -415,7 +443,7 @@ final class FightDraw {
         out.addProperty("scene", scene);
         out.add("frames", frames);
         JsonArray l = new JsonArray();
-        for (Coliseum.Seat x : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
+        for (Coliseum.Seat x : truck ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
         out.add("seats", l);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
         return frames.size();
@@ -465,9 +493,17 @@ final class FightDraw {
         o.addProperty("seen", true);
         o.add("you", body(story.you, Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
-        for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), m.home, 1.9F, m.role.ordinal()));
+        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);
-        o.add("dancers", new JsonArray());
+        JsonArray small = new JsonArray();
+        int panel = panels.get(time);
+        if (truck && (panel <= 2 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16)) small.add(k.state() == TRUCK ? body(new Vec3(0, 0, 0.9), 180, 1.7F, -1) : body(new Vec3(-1.6, 0, 1.3), 180, 1.7F, -1));
+        o.add("dancers", small);
+        if (truck) {
+            // Cinematic.inTruckShot
+            o.addProperty("seen", panel == 1 || panel == 6 || panel == 7 || panel == 12 || panel == 16);
+            o.addProperty("gone", panel == 12);
+        }
         if (k.head() != null) o.add("ignis", v(k.head()));
         else if (Cast.boss.prop == 4) o.add("ignis", v(BossRenderer.ignisHeadPos(Cast.boss)));
         o.add("moon", v(Cast.boss.moonPos()));

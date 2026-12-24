@@ -159,6 +159,7 @@ SIT_LEG_L = [-88, -30, 0]
 COOK_ARM_L = [-82, 38, 0]     # spatula hovering over the grill
 COOK_ARM_R = [-28, -8, 6]     # shaker held at rest
 HAPPY_BROW = [0, 0.4, 0]
+TRUCK_POINT = -102            # how far round he turns to point back down the line with his left arm
 
 
 def walk():
@@ -502,6 +503,45 @@ def nervous():
     a.rot('root', [(0, [0, 0, 0]), (0.4, [0, 18, 0]), (0.8, [0, 18, 0]), (1.2, [0, -16, 0]), (1.6, [0, -16, 0]),
                    (2.0, [0, 0, 0])])
     a.rot('hat', [(0, [0, 0, -6])], 'lin')
+    return a
+
+
+def truck():
+    """The scene at the window (boss/BossState.TRUCK), as long as the boss's lines: gen_boss_voice.beats. He waits, pleased with himself; the big one
+    leans down to him; he turns, shaking, and points at whoever gave him the coupon (side on, as they all do with those arms); by the time the cook is
+    on his counter he has backed off, and tilts his head at him: "...¿el chef?\""""
+    with open(os.path.join(os.path.dirname(OUT), '..', '..', 'voice', 'boss2.json'), encoding='utf-8') as f:
+        beats = json.load(f)['beats']
+
+    def T(k, more=0.0):
+        return round(beats['truck.' + k] / 20 + more, 2)
+    lean, turn, line, fraud, tilt, chef, end = (T(k) for k in ('lean', 'turn', 'line', 'fraud', 'tilt', 'chef', 'end'))
+    a = Anim('truck', end, 'hold')
+    away, back = [0, TRUCK_POINT, 0], [0, 0, 24]
+    a.rot('root', [(0, [0, 0, 0]), (turn + .25, [0, 0, 0]), (turn + .7, away, 'easeInOutSine'), (fraud, away), (fraud + .3, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (lean + .7, [0, 0, 0]), (lean + 1.0, [0, 0, 1.5], 'easeInOutSine'), (turn, [0, 0, 1.5]), (turn + .12, [0, 1.4, 1.5], 'easeOutQuad'),
+                   (turn + .25, [0, 0, 1.5], 'easeInQuad'), (fraud, [0, 0, 1.5]), (fraud + .8, back), (end, back)], 'lin')
+    # up on his toes for a better look, twice, while the big one hums; then very still
+    torso = [(0, [-7, 0, 0]), (.8, [-7, 0, 2.5]), (1.6, [-7, 0, -2.5]), (2.4, [-7, 0, 2]), (T('stop'), [-7, 0, 0]), (lean + .3, [-7, 0, 0]), (lean + 1.0, [-15, 0, 0]),
+             (turn, [-15, 0, 0]), (turn + .7, [-3, 0, 2])]
+    t, i = turn + .7, 0
+    while t < line + 2.2:                                       # shaking
+        t, i = round(t + .08, 2), i + 1
+        torso.append((t, [-3, 0, 3.6 if i % 2 else .8]))
+    a.rot('torso', torso + [(fraud, [0, 0, 0]), (tilt + .25, [-8, 0, 0]), (tilt + .65, [-10, 0, 13]), (end, [-10, 0, 13])], 'lin')
+    a.pos('torso', [(0, [0, 0, 0]), (tilt + .25, [0, 0, 0]), (tilt + .65, [0, -2, 0]), (end, [0, -2, 0])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -6]), (lean + .3, [0, 0, -6]), (lean + 1.0, [-14, 0, -12]), (turn + .55, [-14, 0, -12]), (turn + .95, [0, 0, -92], 'easeOutBack'),
+                    (fraud, [0, 0, -92]), (fraud + .3, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 6]), (lean + .3, [0, 0, 6]), (lean + 1.0, [-14, 0, 12]), (turn + .9, [0, 0, 6]), (end, [0, 0, 4])], 'lin')
+    for leg in ('leg_r', 'leg_l'):
+        a.rot(leg, [(0, [0, 0, 0])], 'lin')
+    for brow, s in (('brow_r', 1), ('brow_l', -1)):
+        a.pos(brow, [(0, [0, 1.1, 0]), (T('stop'), [0, 1.1, 0]), (lean + .3, [0, .4, 0]), (lean + 1.0, [0, 1.6, 0]), (tilt, [0, 1.2, 0]), (tilt + .6, [0, 2.0, 0], 'easeOutBack'),
+                     (end, [0, 2.0, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (lean + .3, [0, 0, 0]), (lean + 1.0, [0, 0, -14 * s]), (tilt, [0, 0, -14 * s]), (tilt + .6, [0, 0, -5 * s]), (end, [0, 0, -5 * s])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.8, [1.01, 1.025, 1.01]), (1.6, [1, 1, 1]), (end, [1, 1, 1])], 'lin')
+    a.rot('hat', [(0, [0, 0, 0]), (turn, [0, 0, 0]), (turn + .15, [0, 0, 7]), (turn + .4, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
+    a.sound(turn + .05, 'gasp').sound(turn + .3, 'jump')
     return a
 
 
@@ -951,7 +991,7 @@ def angry_wake():
 ANIMS = [walk, idle, sit_down, grill, pack_up, receive_coupon, celebrate,
          raft_board, raft, raft_idle, raft_land, run, drink, smash, tired,
          sleep_setup, sleep, sleep_flinch, wake_up, angry_wake,
-         queue_idle, present_coupon, busted, nervous]
+         queue_idle, present_coupon, busted, nervous, truck]
 
 
 
