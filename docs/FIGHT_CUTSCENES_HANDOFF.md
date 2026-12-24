@@ -13,12 +13,13 @@
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | **Scene 7, his death** (the fall, who you are, goodbye, the throne, his serpents, the farewell) | built 2026-12-24, 207 s, critic PASS, no clipping; see "Scene 7 as built". Drawn only |
+| **Scene 8, his ghost opens the truck** | built 2026-12-24, 44 s, critic PASS, no clipping; see "Scene 8 as built" |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
 
-**Next: scene 8, the ghost at the truck** (script section 8); on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -39,7 +40,7 @@
 **5 Story.** "Did he say anything about me?" with a smirk (he knows Ignis is dead) and **nothing after it**. The visions stay, and so does him walking.
 **6 Transformation.** Band's souls after the crowd's, the singer last with a nod each way. Total black, not even sky. "Half baked", cracks like a baked potato, eyes glow, "I am Papon... the Final Guardian.", then everything lights at once. Bow, serpents, goodbye to the band after. "One last dance, amigo."
 **7 Death.** Legs gone when he is knocked down the last time; blood; he struggles, in real pain. The prophecy flashback is **sudden** (under a second), your stance the warrior's. **No "go home"** line: the souls were the last-ditch effort for his race and the world's balance. "I was never afraid to die." **without "amigo"**. You are seen **sitting on the throne**, and the serpents answer: sun and moon, hot and cold, winter and summer, death and rebirth. He leaves behind **only the Taco Coupon**, on it "To my champion, thank you", a slow zoom. ("Take my car, and I owe you a taco" was "lame".)
-**8 After the finale.** He runs the truck as his ghost, with hat and apron.
+**8 After the finale.** He runs the truck as his ghost, with hat and apron. (Mine: the little one's crayon fake, "...Fraud.", tacos on the house, and that the fire stays blue.)
 
 **Mine, not yet objected to** (say so if asked): the throne, not his hand, gives the souls back; he lives to see you sit; "Good for one (1) taco." stays printed above his handwriting; hat and mustache come to the altar from the truck, where he threw them off; Quetzalcoatl is day, Kukulcan night.
 
@@ -321,8 +322,36 @@ Also changed: his glow is gold until "let's dance", then crimson as before; in t
 **Broken on purpose** in the critic (`Scenes.DEATH`): the serpents' first frame, the four pictures of the flash. **Not judged**: his face is turned from the camera in 11 shots, all of them his back by design.
 **Not checked:** nothing of it seen in the running game, and the sounds only measured, not listened to.
 
+## Scene 8 as built (2026-12-24): tacos are on the house
+`P6_OPEN` (889 t, 44 s), one state on the truck's own set. Simulator scene `open`, 18 shots, panels 279 to 296. Plays once for every winner, the first time they are back at the truck after the finale and Gerbin's reward (everybody near at once); `/papon shop` plays it at the nearest truck. Then the free menu as before.
+
+**What happens** (beats `open.*`)
+| Beat | On screen |
+|---|---|
+| 0, `touch`, `light` | night, the truck, nobody in it, you at the counter; one marigold petal drifts in and lands on it; light runs along the counter from it and the fire he cooks on turns blue (**for good: a soul campfire**) |
+| `rise`, `see`, `late` | a chef's hat comes up from behind the counter, then all of him, blue; his eyes open: "You're late, champion. I kept it warm." |
+| `coupon`, `read`, `real` | the coupon he left you floats out of your hand and over; what it says, in his writing; "Now THIS one... is real." |
+| `took`, `flip`, `give`, `given` | under the apron with it; one hand out to the side, not looking, and a taco lands in it; over the counter to you |
+| `little`, `out`, `fake` | the Wandering Papon hops up beside you, digs in his pack, and holds up another one: crayon, the N backwards, "GOOD FOR 1OO TACO" |
+| `half`, `blank`, `fraud` | scene 1's push on his face again, half the smile, then the other half: "...Fraud." The paper falls flat on the counter; the little one trembles; you look round at him |
+| `back`, `house`, `wide` | the smile comes back: "Ahh, who cares. Tonight... tacos are on the house." Arms wide, and away from a lit window in the dark |
+
+**New**
+| Piece | Where |
+|---|---|
+| Who and what is where on every tick (petal, coupon, taco, voucher, the little one, you) | `boss/ShopScene`, pure; sounds `boss/ShopCues` (all sounds that were already in the mod) |
+| The server | `TacoVendorEntity.tickInvites/open` (one curtain for everybody) → `TacoBoss.openShop` → `PaponBossEntity.shopScene`; the vendor is hidden and the boss's body plays the scene, never saved. The little one is the real one if he is near, else one is made |
+| Him from now on | the friendly vendor **is** his ghost: `client/VendorRenderer` (see-through, bright, no legs, no mustache, hat and apron on). Skins `papon_boss_ghost`, `taco_vendor_ghost` by `tools/gen_chef_ghost.py`, the finale ghost's blue |
+| Petal, light, blue fire, motes, papers, taco | `client/ShopFx` (no particles) |
+| Props | `end_taco`, `end_voucher` in `tools/end_props/src/model.py` (blocks and cut pictures) |
+| "Tonight", at any hour | `ShopScene.NIGHT`: `client/NightLight` makes only as much night as there is not already |
+| Clips, lines | `b_p6_open`; the little one's `shop` (`tools/gen_anims.py`); `open_late`, `open_real`, `open_fraud`, `open_house` |
+| Critic, simulator | `Scenes.OPEN`; the truck's blocks shared with scene 1 (`TruckCritic.blocks`) |
+
+**Broken on purpose** in the critic: the hat's shot starts on nobody (he is under the counter), the petal's and the papers' framing. "Under the floor" in the floor check is him down behind the counter before he rises.
+
 ## In the running game
-`./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
+`./gradlew runClient -Pautoshot=scene:truck` (his entrance), `apology`, `god`, `tale`, `guardian`, `death` or `open`; several in one run `scene:open+god+tale+guardian+death:5` (a frame every 5 ticks, about 15 min): films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
 the finale's sounds were silent in the fight (not registered: `PaponBossEntity.cue` makes the event), he stood 8 degrees off his mark, vanilla's blur darkened the dizzy shot (only whole and half radii keep the light), the title lay over his eyes, his face was in shade (`client/KeyLight`), captions hung into the next shot,
 **Minecraft's own music played under the scenes (none does now: `SoundMix`, `Cinematic`)**, and his blush, apron, mustache, brows and hair flickered (`geo_util.settle`, checked by `tools/zfight.py`).
 
@@ -367,4 +396,5 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: "We finished scene 1 and 2, verify them in game first": filmed in the client three times, every difference from the drawings fixed ("In the running game"). The user on it: "Some FOV wasnt good and got cut off", no Minecraft music in the cutscenes, "a lot of Z fighting" on blush, apron, mustache.
 - 2026-12-24: scene 3's second version turned down (arms, nervous, sweat, too fast, too much with the rose); "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too", every scene through the same critic and simulator, the skills for textures and models. Third version.
 - 2026-12-24: scene 3 built. The user on the props: use codixel and 3dixel "to remake a lot of the props"; the rose "is good", the others must keep "the blocky minecraft theme" (an eight-sided bottle and glass were turned down); then "just continue with the cutscenes first".
+- 2026-12-24: scenes 5, 6, 7 and 8 built the same way, each through the critic, the clipping, face and floor checks.
 - 2026-12-24: scene 4 built (his song, the wings, the car, GO) with a critic that takes any scene (`fight/SceneCritic`).

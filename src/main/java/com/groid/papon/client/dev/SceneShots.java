@@ -23,7 +23,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * -Pautoshot=scene:truck[:every] (or scene:apology): one of the fight's cutscenes as the game plays it, a frame every so many ticks (2) to
+ * -Pautoshot=scene:truck[:every] (apology, open, god, tale, guardian, death; several in one run: scene:open+god+tale+guardian+death:5, death last): one of the
+ * fight's cutscenes as the game plays it, a frame every so many ticks (2) to
  * run/screenshots/scene/&lt;scene&gt;_&lt;n&gt;_&lt;STATE&gt;_&lt;tick&gt;.png, half size, HUD on; every sound it plays, with how loud it is at the camera, and every
  * second where he, you and the camera are, in the log ("[scene]"). tools/fight_game.py lays the frames beside the drawn ones.
  */
@@ -32,12 +33,23 @@ final class SceneShots {
     private static final String MODE = System.getProperty("papon.autoshot", "");
     static final boolean ON = MODE.startsWith("scene:");
     private static final String[] ARGS = MODE.split(":");
-    private static final String SCENE = ON ? ARGS[1] : "";
+    /** The scenes of this run, one after the other; the one that is on. */
+    private static final String[] QUEUE = ON ? ARGS[1].split("\\+") : new String[]{""};
+    private static int at, began;
+    private static String scene() { return QUEUE[at]; }
     private static final int EVERY = ARGS.length > 2 ? Integer.parseInt(ARGS[2]) : 2;
     /** The states a scene is made of. */
     private static final Map<String, List<BossState>> STATES = Map.of(
+            "open", List.of(BossState.P6_OPEN),
+            "god", List.of(BossState.P3_RETURN, BossState.P3_BLACKOUT, BossState.P3_SERENADE, BossState.P3_ASCEND, BossState.P3_VERDICT, BossState.P3_TOSS, BossState.P3_TO_CAR, BossState.P3_CRUSH, BossState.P3_SHOWCAR, BossState.P3_GO),
+            "tale", List.of(BossState.P4_FALL, BossState.P4_RISEUP, BossState.P4_IGNIS, BossState.P4_PROPHECY, BossState.P4_THRONE),
+            "guardian", List.of(BossState.P4_BRETHREN, BossState.P4_SOULS, BossState.P4_HALFBAKED, BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME),
+            "death", List.of(BossState.P5_FALL, BossState.P5_YOU, BossState.P5_GOODBYE, BossState.P5_LOOSE, BossState.P5_THRONE, BossState.P5_FAREWELL),
             "truck", List.of(BossState.TRUCK, BossState.LEAP_OUT, BossState.CHUG, BossState.ROAR),
             "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_RESUME, BossState.P2_HYPE));
+
+    /** What a scene in his bowl is asked for with: from the blow that leads to it where there is one. */
+    private static final Map<String, String> ASK = Map.of("god", "P3_KNOCKBACK", "tale", "P4_FALL", "guardian", "P4_BRETHREN", "death", "P5_FALL");
 
     private static BossState last;
     private static int n, over = -1;
@@ -49,12 +61,19 @@ final class SceneShots {
         if (tick == 1) {
             File dir = new File(mc.gameDirectory, "screenshots/scene");
             dir.mkdirs();
-            File[] old = dir.listFiles((d, f) -> f.startsWith(SCENE + "_"));
-            if (old != null) for (File f : old) f.delete();
+            for (String q : QUEUE) {
+                File[] old = dir.listFiles((d, f) -> f.startsWith(q + "_"));
+                if (old != null) for (File f : old) f.delete();
+            }
         }
-        if (tick == 45 || tick == 95 || over > 0 && tick == over + 80) clear(mc);
-        if (SCENE.equals("truck")) truck(mc, tick);
-        else aura(tick);
+        int k = tick - began;
+        boolean window = scene().equals("truck") || scene().equals("open"), more = at + 1 < QUEUE.length;
+        // (between two scenes in the bowl it stays as it is)
+        if ((window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
+        if (window) truck(mc, k);
+        else if (scene().equals("apology")) aura(k);
+        else bowl(mc, k);
+        if (tick == 24000) mc.stop();
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
         if (b == null) return;
         BossState s = b.getBossState();
@@ -64,9 +83,11 @@ final class SceneShots {
             PaponMod.LOG.info("[scene] {} -> {} (fps {}, film {})", last, s, mc.getFps(), Cinematic.isActive());
             last = s;
         }
-        boolean in = STATES.get(SCENE).contains(s);
+        // one runs straight on into the next
+        if (n > 100 && more && over < 0 && STATES.get(QUEUE[at + 1]).contains(s)) next(tick);
+        boolean in = STATES.get(scene()).contains(s);
         if (in && over < 0) {
-            if (n++ % EVERY == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_%s_%03d", SCENE, n - 1, s, t));
+            if (n++ % EVERY == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_%s_%03d", scene(), n - 1, s, t));
             if (mc.screen != null) { PaponMod.LOG.info("[scene] {} closing {}", where, mc.screen.getClass().getName()); mc.setScreen(null); }
             if (t % 20 == 0) {
                 Vec3 c = mc.gameRenderer.getMainCamera().getPosition();
@@ -75,8 +96,36 @@ final class SceneShots {
         }
         // and what you are left with once it lets go
         if (n > 100 && !in && over < 0) over = tick;
-        if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", SCENE, n + tick - over, s, t));
-        if (over > 0 && tick == over + 90) mc.stop();
+        if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", scene(), n + tick - over, s, t));
+        if (over > 0 && tick == over + 90) { if (more) next(tick); else mc.stop(); }
+    }
+
+    private static void next(int tick) {
+        at++;
+        began = tick;
+        n = 0;
+        over = -1;
+        asked = false;
+        PaponMod.LOG.info("[scene] next: {}", scene());
+    }
+
+    private static boolean asked;
+
+    private static boolean inBowl(Minecraft mc) {
+        PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
+        return b != null && b.inColiseum();
+    }
+
+    /** Phases three and four and his end: into the bowl the quick way (his arrival cut short), and the scene asked for. */
+    private static void bowl(Minecraft mc, int k) {
+        PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
+        if (asked || b != null && STATES.get(scene()).contains(b.getBossState())) return;
+        if (b == null || !b.inColiseum()) { aura(k); return; }
+        BossState s = b.getBossState();
+        boolean there = s == BossState.P2_ARRIVE && b.ticksInState() > 5 || !s.atWindow() && s.ordinal() > BossState.P2_ARRIVE.ordinal() && k > 20;
+        if (!there || AutoShot.nearest(mc, com.groid.papon.boss.ColiseumCrowdEntity.class) == null) return;
+        asked = true;
+        AutoShot.run("effect give @s regeneration 100000 4 true", "papon bossstate " + ASK.get(scene()));
     }
 
     /** Whatever the last run left standing goes without a word: killed, he plays his death scene (and that was filmed instead). */
@@ -99,7 +148,7 @@ final class SceneShots {
             case 100 -> AutoShot.run("execute positioned 4000 0 4000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
             // off to the side and turned away: the scene itself has to put you in line
             case 200 -> AutoShot.frontOfWindow(mc, 9, 4);
-            case 260 -> AutoShot.run("papon fraud");
+            case 260 -> AutoShot.run(scene().equals("open") ? "papon shop" : "papon fraud");
             case 2600 -> mc.stop();
             default -> {}
         }
@@ -112,7 +161,7 @@ final class SceneShots {
             case 70 -> AutoShot.run("execute positioned 4000 0 4000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0");
             case 100 -> AutoShot.run("execute at @s rotated 0 0 run papon boss");
             case 220 -> AutoShot.run("papon bossstate IDLE", AutoShot.MID, "papon bossstate P2_KNEEL");
-            case 6000 -> Minecraft.getInstance().stop();
+            case 6000 -> { if (scene().equals("apology")) Minecraft.getInstance().stop(); }
             default -> {}
         }
     }
@@ -134,7 +183,7 @@ final class SceneShots {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onSound(PlaySoundEvent e) {
         SoundInstance s = e.getSound();
-        if (!ON || s == null || last == null || !STATES.get(SCENE).contains(last)) return;
+        if (!ON || s == null || last == null || !STATES.get(scene()).contains(last)) return;
         Minecraft mc = Minecraft.getInstance();
         try {
             s.resolve(mc.getSoundManager());
