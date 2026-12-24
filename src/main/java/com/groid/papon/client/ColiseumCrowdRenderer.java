@@ -1,6 +1,7 @@
 package com.groid.papon.client;
 
 import com.groid.papon.PaponMod;
+import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.ColiseumCrowdEntity;
 import com.groid.papon.boss.CrowdMood;
@@ -76,7 +77,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private int lightCursor;
     @Nullable private BakedGeoModel model;
     private final Map<GeoBone, float[]> rest = new HashMap<>();
-    private GeoBone root, torso, body, armR, armL, legR, legL, browR, browL, mouthIn, jersey;
+    private GeoBone root, torso, body, armR, armL, legR, legL, browR, browL, mouthIn, jersey, lady, rose;
+    /** Her row (AuraScene.row): where in the seats, and each seat's place in it. */
+    private int[] row = {};
+    private final Map<Integer, Integer> rank = new HashMap<>();
     /** The flag stick's far tip (baked model units): where the cloth hangs from. */
     private final Vector3f flagTip = new Vector3f();
     /**
@@ -122,6 +126,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             browL = m.getBone("brow_l").orElse(null);
             mouthIn = m.getBone("mouth_in").orElse(null);
             jersey = m.getBone("jersey").orElse(null);
+            lady = m.getBone("lady").orElse(null);
+            rose = m.getBone("rose").orElse(null);
+            if (rose != null) rose.setHidden(true);
             for (int i = 0; i < HATS.length; i++) hats[i] = m.getBone(HATS[i]).orElse(null);
             for (int i = 0; i < PROPS.length; i++) props[i] = m.getBone(PROPS[i]).orElse(null);
             if (props[1] != null && !props[1].getCubes().isEmpty()) {
@@ -154,7 +161,11 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     // ------------------------------------------------------------------ a fan's pose
 
     /** One fan's pose: angles in the animation files' convention (degrees), positions in pixels. */
-    private static final class Pose {
+    static final class Pose {
+        /** Over sideways off his feet, to his right (degrees). */
+        float lean;
+        /** Both shoulders slid forward (px), and each arm stretched: a hand in front of a body this wide (AuraCrowd). */
+        float slide, reachR = 1, reachL = 1;
         float rootY, yaw, torsoX, torsoZ, bodyS = 1, armRX, armRY, armRZ, armLX, armLY, armLZ, leg, brow, mouth;
 
         void set(Pose a, Pose b, float k) {
@@ -172,6 +183,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             leg = Mth.lerp(k, a.leg, b.leg);
             brow = Mth.lerp(k, a.brow, b.brow);
             mouth = Mth.lerp(k, a.mouth, b.mouth);
+            lean = Mth.lerp(k, a.lean, b.lean);
+            slide = Mth.lerp(k, a.slide, b.slide);
+            reachR = Mth.lerp(k, a.reachR, b.reachR);
+            reachL = Mth.lerp(k, a.reachL, b.reachL);
         }
     }
 
@@ -207,7 +222,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     /** Whether this fan has his lighter up yet (they spread through the stands as the share grows). */
     private boolean lighter(int seed) { return rnd(seed, 13) < lightersNow; }
 
-    private static float rnd(int seed, int k) {
+    static float rnd(int seed, int k) {
         int h = seed * 0x9E3779B1 + k * 0x85EBCA6B;
         h ^= h >>> 15;
         h *= 0x2C1B3C6D;
@@ -560,6 +575,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             seatsB = crowd.sizeB();
             lights = new int[seats.size()];
             for (int i = 0; i < lights.length; i++) lights[i] = -1;
+            row = AuraScene.row(seats);
+            rank.clear();
+            for (int i = 0; i < row.length; i++) rank.put(row[i], i);
         }
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = entityRenderDispatcher.camera.getPosition();
@@ -576,7 +594,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, crowd.getBoundingBox().inflate(80), e -> true)
                 .stream().findFirst().orElse(null);
         if (boss != null) look = boss.getPosition(partial).add(0, 1.5, 0);
-        if (mood == CrowdMood.HUSH) look = at.add(0, 1, -crowd.sizeB() + 3);
+        // while he conducts them they do as they are told (AuraCrowd)
+        float aura = boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P2_APOLOGY ? boss.ticksInState() + partial : -1;
+        if (mood == CrowdMood.HUSH && aura < 0) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         float night = NightLight.night(partial);
         lightersNow = crowd.lighters();         // up through a roar too (their fists are up anyway)
@@ -611,12 +631,16 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             } else { pose.set(pb, pb, 1); }
             int tt = crowd.throwTicks(i);
             if (tt >= 0) throwPose(pose, tt + partial);
+            int place = rank.getOrDefault(i, -1);
+            pose.lean = pose.slide = 0;
+            pose.reachR = pose.reachL = 1;
+            if (aura >= 0) AuraCrowd.pose(pose, seed, s.x(), s.z(), place, row.length, aura);
             float turn = 0;
             if (look != null) {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;
-                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F);
+                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, pose.lean / 20));
             }
-            apply(pose, seed, near);
+            apply(pose, seed, near, place == 0 && !drawingDead);
             flagTime = t;
             flagPhase = rnd(seed, 25) * 6.28F;
             // the harder his arm is swinging it, the harder the cloth flaps
@@ -637,6 +661,21 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             flameAt = null;
             for (GeoBone b : model.topLevelBones()) drawBone(ps, b, vc, lt, skin, near);
             if (wantFlame && flameAt != null) flames.add(flameAt);
+            ps.popPose();
+        }
+        double[] flying = aura >= 0 && !drawingDead && rose != null ? AuraCrowd.rose(aura, seats, row) : null;
+        if (flying != null) {
+            wantFlame = false;
+            ps.pushPose();
+            ps.translate(flying[0], flying[1], flying[2]);
+            ps.mulPose(Axis.YP.rotationDegrees((float) flying[5]));
+            ps.mulPose(Axis.ZP.rotationDegrees((float) flying[6]));
+            ps.mulPose(Axis.XP.rotationDegrees((float) flying[3]));
+            float big = (float) flying[4];
+            ps.scale(big, big, big);
+            rose.setHidden(false);
+            drawBone(ps, rose, vc, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, SKINS[0], true);
+            rose.setHidden(true);
             ps.popPose();
         }
         }
@@ -715,12 +754,18 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     }
 
     /** Sets the shared bones for this fan: rest + pose, hats and props per his dice. */
-    private void apply(Pose p, int seed, boolean near) {
-        root.setPosY(p.rootY);
+    private void apply(Pose p, int seed, boolean near, boolean girl) {
+        // over on the edge of his feet: his middle comes up as he tips
+        root.setPosY(p.rootY + 8 * Mth.sin(p.lean * Mth.DEG_TO_RAD));
+        set(root, 0, 0, p.lean);
         set(torso, p.torsoX, 0, p.torsoZ);
         body.setScaleY(p.bodyS);
         set(armR, p.armRX, p.armRY, p.armRZ);
         set(armL, p.armLX, p.armLY, p.armLZ);
+        armR.setPosZ(-p.slide);
+        armL.setPosZ(-p.slide);
+        armR.setScaleY(p.reachR);
+        armL.setScaleY(p.reachL);
         set(legR, p.leg, 0, 0);
         set(legL, p.leg, 0, 0);
         if (browR != null) {
@@ -733,14 +778,15 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             mouthIn.setHidden(!near || p.mouth < 0.2F);
             mouthIn.setScaleY(Math.max(0.01F, p.mouth));
         }
-        int hat = (int) (rnd(seed, 10) * 5);
+        if (lady != null) lady.setHidden(!girl);
+        int hat = girl ? 0 : (int) (rnd(seed, 10) * 5);
         for (int i = 0; i < hats.length; i++) if (hats[i] != null) hats[i].setHidden(hat != i + 1);
-        int prop = prop(seed);
+        int prop = girl ? 0 : prop(seed);
         if (props[0] != null) props[0].setHidden(prop != 1);
         if (props[1] != null) props[1].setHidden(prop != 2);
         if (props[2] != null) props[2].setHidden(prop != 3);
         if (props[3] != null) props[3].setHidden(prop != 3);
-        if (jersey != null) jersey.setHidden(rnd(seed, 12) > 0.33F);
+        if (jersey != null) jersey.setHidden(girl || rnd(seed, 12) > 0.33F);
     }
 
     private void set(@Nullable GeoBone b, float x, float y, float z) {
@@ -780,6 +826,16 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             }
         }
         for (GeoCube cube : bone.getCubes()) {
+            // (a petal: a box turned about itself)
+            boolean own = bone == rose && cube.rotation().lengthSqr() > 0;
+            if (own) {
+                ps.pushPose();
+                RenderUtils.translateToPivotPoint(ps, cube);
+                RenderUtils.rotateMatrixAroundCube(ps, cube);
+                RenderUtils.translateAwayFromPivotPoint(ps, cube);
+                m = ps.last().pose();
+                nm = ps.last().normal();
+            }
             for (GeoQuad quad : cube.quads()) {
                 if (quad == null) continue;
                 nm.transform(n3.set(quad.normal()));
@@ -794,6 +850,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                             n3.x(), n3.y(), n3.z());
                 }
             }
+            if (own) ps.popPose();
         }
         if (bone == props[1]) {
             // the cloth: its hoist down the stick from the tip, flying off forward (toward -Z at rest)

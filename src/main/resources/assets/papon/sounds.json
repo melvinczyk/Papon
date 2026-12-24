@@ -632,5 +632,9 @@
   "voice.boss2.truck_well": {"sounds": [{"name": "papon:voice/boss2/truck_well"}]},
   "voice.boss2.truck_manager": {"sounds": [{"name": "papon:voice/boss2/truck_manager"}]},
   "voice.boss2.truck_chef": {"sounds": [{"name": "papon:voice/boss2/truck_chef"}]},
-  "voice.boss2.tequila_lives": {"sounds": [{"name": "papon:voice/boss2/tequila_lives"}]}
+  "voice.boss2.tequila_lives": {"sounds": [{"name": "papon:voice/boss2/tequila_lives"}]},
+  "aura.palma": {"category": "neutral", "sounds": [{"name": "papon:finale/aura_palma"}]},
+  "aura.heel": {"category": "neutral", "sounds": [{"name": "papon:finale/aura_heel"}]},
+  "aura.chomp": {"category": "neutral", "sounds": [{"name": "papon:finale/aura_chomp"}]},
+  "aura.smack": {"category": "neutral", "sounds": [{"name": "papon:finale/aura_smack"}]}
 }

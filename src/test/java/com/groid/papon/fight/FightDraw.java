@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.groid.cine.sim.geo.GeoSim;
 import com.groid.cine.sim.geo.PoseTrack;
+import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BandRole;
 import com.groid.papon.boss.BandState;
 import com.groid.papon.boss.BossState;
@@ -248,6 +249,7 @@ final class FightDraw {
     }
 
     private final List<TruckCritic.At> film = new ArrayList<>();
+    private final List<AuraCritic.At> bowl = new ArrayList<>();
 
     /** Stood aside, he watches (PaponBossEntity.tickLeapOut). */
     private static final float ASIDE = -33;
@@ -271,7 +273,7 @@ final class FightDraw {
 
     private static BandState band(BandRole r, Story.Tick k) {
         return switch (k.state()) {
-            case P2_SHOWTIME, P2_APOLOGY, P2_RESUME -> BandState.PLAY;
+            case P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE -> BandState.PLAY;
             case P4_FALL, P4_RISEUP, P4_IGNIS -> k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
             case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
             default -> BandState.LISTEN;
@@ -290,10 +292,11 @@ final class FightDraw {
 
     /** {mood, since when}. */
     private static Object[] mood(Story.Tick k) {
-        int t = k.t(), aura = beat("apology.aura", 110), wink = beat("apology.wink", 144), end = beat("apology.end", 178);
+        int t = k.t();
         return switch (k.state()) {
             case P2_SHOWTIME -> new Object[]{CrowdMood.CHEER, 0};
-            case P2_APOLOGY -> t >= Math.max(wink + 62, end - 86) ? new Object[]{CrowdMood.CLAP, Math.max(wink + 62, end - 86)} : t >= aura ? new Object[]{CrowdMood.SWOON, aura} : new Object[]{CrowdMood.CHEER, -100};
+            case P2_APOLOGY -> t >= AuraScene.at("shrug") ? new Object[]{CrowdMood.CLAP, AuraScene.at("shrug")} : new Object[]{CrowdMood.CHEER, -100};
+            case P2_HYPE -> t < 32 ? new Object[]{CrowdMood.CLAP, -80} : t < 80 ? new Object[]{CrowdMood.ROAR, 32} : t < 128 ? new Object[]{CrowdMood.CHANT, 80} : t < 138 ? new Object[]{CrowdMood.GASP, 128} : t < 150 ? new Object[]{CrowdMood.CLAP, 138} : new Object[]{CrowdMood.ROAR, 150};
             case P2_RESUME -> new Object[]{CrowdMood.CLAP, -80};
             case P4_FALL -> t < 40 ? new Object[]{CrowdMood.GASP, 0} : new Object[]{CrowdMood.HUSH, 40};
             default -> new Object[]{CrowdMood.HUSH, -100};
@@ -303,7 +306,11 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
-    private JsonArray fans(Story.Tick k, int time) throws Exception {
+    private Method aura;
+    /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
+    private JsonArray fanOf;
+
+    private JsonArray fans(Story.Tick k, Seen s, int time) throws Exception {
         if (crowd == null) {
             crowd = Cast.bare(ColiseumCrowdRenderer.class);
             for (Method m : ColiseumCrowdRenderer.class.getDeclaredMethods()) {
@@ -322,19 +329,40 @@ final class FightDraw {
         var make = pc.getDeclaredConstructor();
         make.setAccessible(true);
         JsonArray fans = new JsonArray();
-        for (int i = 0; i < 40; i++) {
-            int seed = i * 7919 + 13;
+        // forty of them for everybody; while he conducts them each fan in the picture is his own (client/AuraCrowd)
+        boolean each = k.state() == P2_APOLOGY;
+        fanOf = each ? new JsonArray() : null;
+        List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
+        int[] row = AuraScene.row(seats);
+        Vec3 look = s == null ? Vec3.ZERO : s.aim.subtract(s.eye).normalize();
+        double cone = s == null ? 1 : Math.cos(Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * 2.08));
+        for (int i = 0; i < (each ? seats.size() : 40); i++) {
+            Coliseum.Seat seat = seats.get(i);
+            if (each && s != null) {
+                Vec3 d = new Vec3(seat.x(), seat.y() + 0.7, seat.z()).subtract(s.eye);
+                if (d.length() > 3 && d.normalize().dot(look) < cone - 0.03) continue;
+            }
+            int seed = each ? seat.seed() : i * 7919 + 13, place = -1;
             Object p = make.newInstance();
             moodPose.invoke(crowd, p, mood[0], seed, (float) time, time / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
+            if (each) {
+                for (int j = 0; j < row.length; j++) if (row[j] == i) place = j;
+                if (aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
+                aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, (float) k.t());
+                fanOf.add(i);
+            }
             JsonArray q = new JsonArray();
-            for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) q.add((float) Cast.get(pc, p, n));
-            q.add((int) (r(seed, 10) * 5));
-            q.add((int) prop.invoke(null, seed));
-            q.add(r(seed, 12) > 0.33F ? 0 : 1);
+            for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) q.add(Math.round((float) Cast.get(pc, p, n) * 100) / 100F);
+            q.add(place == 0 ? 0 : (int) (r(seed, 10) * 5));
+            q.add(place == 0 ? 0 : (int) prop.invoke(null, seed));
+            q.add(place == 0 || r(seed, 12) > 0.33F ? 0 : 1);
             q.add((int) (r(seed, 8) * 6) % 6);
             q.add(0.78F + r(seed, 7) * 0.16F);
             q.add(0);
             q.add((float) threshold.invoke(null, seed));
+            q.add((float) Cast.get(pc, p, "lean"));
+            q.add(place == 0 ? 1 : 0);
+            for (String n : new String[]{"slide", "reachR", "reachL"}) q.add((float) Cast.get(pc, p, n));
             fans.add(q);
         }
         return fans;
@@ -466,6 +494,10 @@ final class FightDraw {
                     small.pose(i);
                     remember(k, s, panels.get(i), a, small);
                 }
+                if (scene.equals("apology")) {
+                    Map<String, Matrix4f> m = a.matrices();
+                    bowl.add(new AuraCritic.At(s.eye, s.aim, s.fov, s.roll, panels.get(i), spot(a, m, "eye_r", 1.75F, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", 1.75F, k.at(), k.yaw()), 0.5), k.at(), k.yaw(), signature(a)));
+                }
                 for (int j = 0; j < roles.length; j++) {
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
                     players[j].pose(i);
@@ -480,6 +512,7 @@ final class FightDraw {
             }
         }
         if (truck) TruckCritic.judge(story, film);
+        if (scene.equals("apology")) AuraCritic.judge(story, bowl);
         Files.write(DIR.resolve(scene + "_geo.bin"), new byte[0]);
         JsonObject out = new JsonObject();
         out.addProperty("scene", scene);
@@ -494,18 +527,19 @@ final class FightDraw {
             if (s != null) { c.add("eye", v(s.eye)); c.add("aim", v(s.aim)); }
             cam.add(c);
         }
-        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
+        for (Story.Said q : story.said) cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
         if (truck) {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
         }
+        if (scene.equals("apology")) for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
         return frames.size();
     }
 
-    private static JsonObject cue(int at, String sound, Vec3 pos, float volume, float pitch) {
+    static JsonObject cue(int at, String sound, Vec3 pos, float volume, float pitch) {
         JsonObject o = new JsonObject();
         o.addProperty("at", at);
         o.addProperty("sound", sound);
@@ -602,7 +636,18 @@ final class FightDraw {
         }
         o.addProperty("mood", mood(k)[0].toString());
         o.addProperty("souls", 0);
-        o.add("fans", fans(k, time));
+        o.add("fans", fans(k, s, time));
+        if (fanOf != null) {
+            o.add("fanOf", fanOf);
+            List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
+            double[] rose = com.groid.papon.client.AuraCrowd.rose(k.t(), seats, AuraScene.row(seats));
+            if (rose != null) {
+                JsonArray q = new JsonArray();
+                for (double d : rose) q.add(d);
+                o.add("rose", q);
+            }
+        }
+        if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
         Visions.Picture p = Visions.picture(Cast.boss, k.t());
         if (p != null) {
             JsonArray q = new JsonArray();

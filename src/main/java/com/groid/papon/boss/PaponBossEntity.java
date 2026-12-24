@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -859,7 +860,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         setBossState(BossState.TRUCK);
     }
 
-    public void setTruck(com.groid.papon.journey.TacoLine line) { truck = line; }
+    /** At his window, square on to the line: the scene's cameras are laid out from him, and the cook he was a moment ago stood turned to whoever he was serving (8 degrees off: every shot of it cut somebody off). */
+    public void setTruck(com.groid.papon.journey.TacoLine line) {
+        truck = line;
+        portalAt = leapFrom = atTruck(line, 0, 1, -2.6);
+        portalYaw = line.out().toYRot();
+        moveTo(portalAt.x, portalAt.y, portalAt.z, portalYaw, 0);
+        yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = portalYaw;
+    }
 
     /** /papon boss: no window to jump out of, straight to the bottle. */
     public void beginHere(@Nullable CaravanEntity van) {
@@ -925,7 +933,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         voiceFree = tickCount + (v != null ? v.ticks() : ticks) + 30;
         voiceEnd = tickCount + (v != null ? v.ticks() : ticks) + 4;
         if (v != null) {
-            Speech.say(this, ChatFormatting.DARK_RED, VOICE2 + line, true, false, Math.max(ticks, v.ticks() + 12));
+            boolean bar = st == BossState.TRUCK || st == BossState.CHUG || st == BossState.P2_APOLOGY || st == BossState.P2_RESUME || st == BossState.P2_HYPE;
+            Speech.say(this, ChatFormatting.DARK_RED, VOICE2 + line, true, false, bar ? v.ticks() + 3 : Math.max(ticks, v.ticks() + 12));      // (in the bottom bar it is gone with the cut)
             quipCd = Math.max(quipCd, v.ticks() + 60);
             return;
         }
@@ -1473,7 +1482,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         truckSounds(level, t);
         var w = little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity e ? e : null;
         for (String line : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + line, -1)) say("truck_" + line, 40);
-        if (t == beat("truck.chef", -1) && w != null) Speech.say(w, ChatFormatting.YELLOW, VOICE2 + "truck_chef", true, false, 40);
+        if (t == beat("truck.chef", -1) && w != null) Speech.say(w, ChatFormatting.YELLOW, VOICE2 + "truck_chef", true, false, beat("truck.frozen", 597) - t);
         if (t == beat("truck.fraud", 300)) {
             PaponNetwork.shake(level, position(), 20, 0.7F, 24);
             for (var c : level.getEntitiesOfClass(com.groid.papon.entity.npc.TacoCustomerEntity.class, getBoundingBox().inflate(48))) c.flee();
@@ -1498,9 +1507,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (truck == null) return;
         for (TruckCues.Cue c : TruckCues.CUES) if (c.at() == t) {
             Vec3 at = atTruck(truck, c.x(), c.y(), c.z());
-            var sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation(c.sound()));
-            if (sound != null) level.playSound(null, at.x, at.y, at.z, sound, SoundSource.AMBIENT, c.volume(), c.pitch());
+            cue(level, c, at);
         }
+    }
+
+    /** One of a scene's sounds, by its name: the finale's own (papon:finale.*) are in sounds.json but not registered, and asking the registry for them left every one of them silent. */
+    private static void cue(ServerLevel level, TruckCues.Cue c, Vec3 at) {
+        // to everyone who is watching, wherever they stand: how loud it is goes by the camera, but the server only tells those within 16 blocks
+        var sound = net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(c.sound())));
+        var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound, SoundSource.AMBIENT, at.x, at.y, at.z, c.volume(), c.pitch(), level.random.nextLong());
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) if (p.distanceToSqr(at) < 96 * 96) p.connection.send(packet);
     }
 
     /** Everyone where the scene has them: the little one up at the window, whoever stood in line behind him in it, a step to his left. */
@@ -1578,8 +1594,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 out = Vec3.directionFromRotation(0, chugYaw + 180), side = new Vec3(out.z, 0, -out.x), o = chugAt.subtract(out.scale(5.6)).subtract(side.scale(1.2));
             for (TruckCues.Cue c : TequilaCues.CUES) if (c.at() == t) {
                 Vec3 at = o.add(out.scale(c.z())).add(side.scale(c.x())).add(0, c.y(), 0);
-                var sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation(c.sound()));
-                if (sound != null) level.playSound(null, at.x, at.y, at.z, sound, SoundSource.AMBIENT, c.volume(), c.pitch());
+                cue(level, c, at);
             }
         }
         Vec3 fists = position().add(Vec3.directionFromRotation(0, chugYaw).scale(1.0)).add(0, 1.1, 0);
@@ -4339,57 +4354,58 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** The guitar intro (the camera on the singer's hands): he grooves along, nodding, facing the band. */
     private void tickShowtime(ServerLevel level) {
         MariachiEntity singer = singer(level);
-        if (singer != null) turnToward(singer.position(), 6F);
+        if (arena != null && stateTicks >= 4) {
+            // (the camera has nothing but the singer's hands: he is where he sets out from, facing us, before it cuts to him)
+            setDeltaMovement(Vec3.ZERO);
+            Vec3 at = bowl(AuraScene.stand(0));
+            setPos(at.x, at.y, at.z);
+            turnTo(0);
+        } else if (singer != null) turnToward(singer.position(), 6F);
         if (stateTicks >= BossState.P2_SHOWTIME.duration) setBossState(BossState.P2_APOLOGY);
     }
 
+    /** A place in the bowl by the scene's own blocks (AuraScene): the middle of the sand, the band at -z. */
+    private Vec3 bowl(Vec3 p) { return (arena != null ? arena.centerVec() : position()).add(p); }
+
+    private void turnTo(float yaw) {
+        setYRot(yaw);
+        yBodyRot = yHeadRot = yaw;
+    }
+
     /**
-     * He turns to you and comes over: "My apologies, amigo. Such poor hospitality... making my guest
-     * wait like that." Then he just stands there being magnificent (from 5.5 s): his arms
-     * open wide to the stands, drinking it in, then folded, chin up, a wink; the stands swoon.
+     * Over to you: "My apologies, amigo. Such POOR hospitality... making my guest wait like that." Then the aura farm (2026-12-24, scene 3 of
+     * docs/FIGHT_CUTSCENES_HANDOFF.md): AuraScene has who does what and when, AuraCues its sounds, client/AuraCrowd the stands, b_p2_apology him,
+     * client/Cinematic.auraShot the camera. It lasts until "Now, where were we?" would end right on the singer's first word.
      */
     private void tickApology(ServerLevel level) {
-        int t = stateTicks;
-        int aura = beat("apology.aura", 110);
-        LivingEntity target = getTarget();
-        if (target != null) {
-            double d = horizontalDist(target.position());
-            if (t < 50 && d > 5.5) {
-                if (t % 10 == 1) getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), 0.9);
-            } else { getNavigation().stop(); }
-            if (t < aura) turnToward(target.position(), 8F);
+        int t = stateTicks, line = beat("apology.line", 30), aura = beat("apology.aura", 110), end = beat("apology.end", BossState.P2_APOLOGY.duration);
+        getNavigation().stop();
+        if (arena != null) {
+            Vec3 at = bowl(AuraScene.stand(t));
+            setDeltaMovement(Vec3.ZERO);
+            setPos(at.x, at.y, at.z);
+            turnTo(AuraScene.yaw(t));
+        } else if (getTarget() != null) turnToward(getTarget().position(), 8F);
+        if (t == line) sayPlain("apology", 100);
+        for (TruckCues.Cue c : AuraCues.CUES) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
+        // the bed of the stands' noise goes with them (client/CrowdSounds); their shouts are the scene's own
+        if (t == AuraScene.at("tap1") || t == AuraScene.at("hush")) crowdMood(level, CrowdMood.HUSH);
+        if (t == AuraScene.at("wave")) crowdMood(level, CrowdMood.WAVE);
+        if (t == AuraScene.at("all")) {
+            crowdMood(level, CrowdMood.FIESTA);
+            PaponNetwork.shake(level, position(), 48, 0.2F, 30);
         }
-        // (2026-10-06) the aura farm is played to the stands across from the band, square on to them (client/Cinematic.auraShot)
-        MariachiEntity singer = singer(level);
-        if (t >= aura && singer != null && arena != null) {
-            turnToward(arena.centerVec().add(Vec3.directionFromRotation(0, singer.getYRot()).scale(Coliseum.B + 10)), 5F);
+        for (String b : new String[]{"heel1", "heel2", "heel3", "pose"}) if (t == AuraScene.at(b)) {
+            // his heels: the sand jumps, and nothing else in the place moves
+            Fx.dust(level, position(), 0.7, b.equals("pose") ? 26 : 12);
+            PaponNetwork.shake(level, position(), 48, b.equals("pose") ? 0.3F : 0.14F, b.equals("pose") ? 8 : 4);
         }
-        if (t == beat("apology.line", 30)) sayPlain("apology", 100);
-        if (t == aura) {
-            crowdReact(level, CrowdMood.SWOON, 90);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.0F, 0.7F);
+        if (t == AuraScene.at("shrug")) crowdMood(level, CrowdMood.CLAP);
+        if (t == AuraScene.at("catch") + 14) {
+            Vec3 her = bowl(new Vec3(-4.9, 8.6, 23.2));
+            Fx.far(level, net.minecraft.core.particles.ParticleTypes.HEART, her.x, her.y, her.z, 5, 0.5, 0.3, 0.3, 0);
         }
-        int wink = beat("apology.wink", 144);
-        if (t == wink) {
-            // the wink: the stands scream
-            ColiseumCrowdEntity c = crowd(level);
-            if (c != null) c.react(CrowdMood.SWOON, 80, true);
-            level.playSound(null, getX(), getY() + getBbHeight() * 0.8, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 3.0F, 1.6F);
-            Fx.glint(level, position().add(0, getBbHeight() * 0.82, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.6)), 1.4F, 0xFFF4C0);
-        }
-        // and as the guitar comes round again they clap him in on the beat, louder and louder, to "where were we?"
-        int end = beat("apology.end", BossState.P2_APOLOGY.duration);
-        if (t == Math.max(wink + 62, end - 86)) {
-            crowdMood(level, CrowdMood.CLAP);
-            crowdRoar(level, 16);
-        }
-        if (t > aura && t % 6 == 0) {
-            double a = t * 0.4;
-            Fx.glint(level, position().add(Math.cos(a) * 1.4, 0.4 + (t % 30) / 30.0 * getBbHeight(), Math.sin(a) * 1.4), 0.5F, 0xFFE8A0);
-        }
-        // the aura farm lasts until "Now... where... were we?" would end right on the singer's first word
-        if (t >= beat("apology.end", BossState.P2_APOLOGY.duration) || (t > aura && songSince(level) >= songFight() - beat("resume.total", 0)))
-            setBossState(BossState.P2_RESUME);
+        if (t >= end || (t > aura && songSince(level) >= songFight() - beat("resume.total", 0))) setBossState(BossState.P2_RESUME);
     }
 
     /** Ticks since the band's downbeat. */
@@ -4419,10 +4435,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void tickResume(ServerLevel level) {
         int t = stateTicks;
         LivingEntity target = getTarget();
-        if (target != null) turnToward(target.position(), 10F);
+        if (arena != null) turnTo(AuraScene.yaw(beat("apology.end", 0)));
+        else if (target != null) turnToward(target.position(), 10F);
         if (t == beat("resume.line", 2)) sayPlain("resume", 50);
         if (ticksToSinging(level) <= BossState.P2_HYPE_LENGTH || t > 300) {
-            hypeSide = arena != null && getX() > arena.centerVec().x ? 1 : -1;
+            hypeSide = 1;                        // (the shots are laid out for it: Cinematic, P2_HYPE)
             setBossState(BossState.P2_HYPE);
         }
     }
@@ -4448,7 +4465,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         LivingEntity target = getTarget();
         getNavigation().stop();
         if (isFlying()) setDeltaMovement(getDeltaMovement().scale(0.5));
-        if (t < 44) turnToward(stands(hypeSide), 9F);
+        if (arena != null) turnTo(AuraScene.hypeYaw(t));
+        else if (t < 44) turnToward(stands(hypeSide), 9F);
         else if (t < 120) turnToward(stands(-hypeSide), 7F);
         else if (target != null) turnToward(target.position(), 12F);
         // his own voice (recorded lines): "Listen to them... They LOVE me." with a hand to his ear
@@ -9210,6 +9228,23 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
+    }
+
+    /**
+     * His place goes out every tick, and a packet that only moves him hands on whatever yaw he has at that moment: a third of the way into a turn it left him
+     * there for good, walking sideways. The turn he is in the middle of stands until a new one comes.
+     */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        super.lerpTo(x, y, z, lerpSteps > 0 && yaw == getYRot() ? (float) lerpYRot : yaw, pitch, steps, teleport);
+    }
+
+    /** In a cutscene his body is where the scene turned him: a mob's own body trails its head by up to half a second, and showed us his back. */
+    @Override
+    protected float tickHeadTurn(float yaw, float walked) {
+        if (!level().isClientSide || !getBossState().cutscene()) return super.tickHeadTurn(yaw, walked);
+        yBodyRot = yHeadRot = getYRot();
+        return walked;
     }
 
     private void turnToward(Vec3 at, float maxStep) {

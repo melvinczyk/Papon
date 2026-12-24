@@ -416,7 +416,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     @Override
     public void render(PaponBossEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float spot = spot(entity, partialTick);
+        boolean lamp = !entity.isAscended() && KeyLight.on(buffers);
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        if (lamp) KeyLight.off(buffers);
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
         if (entity.isAscended() && !entity.isMuertos()) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;

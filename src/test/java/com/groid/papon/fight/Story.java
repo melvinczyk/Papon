@@ -1,5 +1,6 @@
 package com.groid.papon.fight;
 
+import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.PaponBossEntity;
@@ -28,7 +29,8 @@ final class Story {
     static {
         // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar
         SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
-        SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME));
+        // the guitar, his apology, the aura farm, "where were we?", and the stands worked up to the first sung word: one scene
+        SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
         SCENES.put("guardian", List.of(P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE, P4_BRETHREN));
     }
 
@@ -42,7 +44,7 @@ final class Story {
 
     Story(String name) {
         boolean p4 = name.equals("guardian");
-        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : new Vec3(0.5, 0, 6);
+        you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : p4 ? new Vec3(2.5, 0, 12.5) : AuraScene.YOU;
         at = p4 ? new Vec3(1, 0, 6.5) : new Vec3(3.5, 0, -12);
         yaw = p4 ? toward(you) : toward(new Vec3(0, 0, -16));
         if (name.equals("truck")) {
@@ -72,6 +74,7 @@ final class Story {
             case ROAR -> 30;                     // (the cutscene lets go of the camera there)
             case P2_APOLOGY -> beat("apology.end", s.duration);
             case P2_RESUME -> beat("resume.total", s.duration);
+            case P2_HYPE -> P2_HYPE_LENGTH;
             case P4_FALL -> beat("p4.fall_end", s.duration);
             case P4_RISEUP -> beat("p4.riseup_end", s.duration);
             case P4_IGNIS -> beat("p4.ignis_end", s.duration);
@@ -125,17 +128,22 @@ final class Story {
                     if (t == beat("tequila.cheers", -1)) say(t, "salud", "him");
                     if (t == beat("tequila.lives", -1)) say(t, "tequila_lives", "him");
                 }
-                case P2_SHOWTIME -> turn(new Vec3(0, 0, -16), 6);
+                case P2_SHOWTIME -> { at = AuraScene.stand(0); yaw = 0; }
                 case P2_APOLOGY -> {
-                    int aura = beat("apology.aura", 110);
-                    walk(you, 0.9, t < 50 ? 5.5 : 1e9);
-                    if (t < aura) turn(you, 8);
-                    else turn(new Vec3(0, 0, Coliseum.B + 10), 5);
-                    if (t == beat("apology.line", 30)) say(t, "apology", "him");
+                    int line = beat("apology.line", 30);           // (PaponBossEntity.tickApology)
+                    at = AuraScene.stand(t);
+                    yaw = AuraScene.yaw(t);
+                    if (t == line) say(t, "apology", "him");
                 }
                 case P2_RESUME -> {
-                    turn(you, 9);
+                    yaw = AuraScene.yaw(beat("apology.end", 0));
                     if (t == beat("resume.line", 2)) say(t, "resume", "him");
+                }
+                case P2_HYPE -> {                                     // (tickHype)
+                    yaw = AuraScene.hypeYaw(t);
+                    if (t == 10) say(t, "charm1", "him");
+                    if (t == 78) say(t, "landed1", "him");
+                    if (t == 148) say(t, "charm5", "him");
                 }
                 case P4_FALL -> {
                     int down = beat("p4.land", 14);

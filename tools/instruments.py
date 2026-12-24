@@ -2,6 +2,7 @@
 """What the band plays (2026-12-22, made again with the 3dixel rules; run by gen_weapons.py, and by gen_band.py after its own: the guitars with a waist, a rose round the mouth and flowers painted on the big ones; the violin; the trumpet with a round bell;
 maracas, microphones, and the chair, painted blue with a woven seat. Patched into mariachi's model in place, one texel a unit, the
 pictures in its sheet's free rows: every bone, every pivot, the strings, the necks and the mouthpiece are where the hands know them."""
+import geo_util
 import json
 import os
 
@@ -422,7 +423,7 @@ def patch(Sheet, cube):
     by['mic_boom']['cubes'] = [cube(s, [2.5, 3.5, -18], [1, 1, 5], chrome)]
     s.pack()
     with open(path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     p = os.path.join(ASSETS, 'textures/entity/mariachi.png')
     im = np.asarray(Image.open(p).convert('RGBA')).copy()
     im[FREE:] = 0

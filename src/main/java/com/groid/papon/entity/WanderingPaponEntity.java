@@ -358,9 +358,14 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             }
             case WAITING -> getNavigation().stop();
             case QUEUED -> tickQueued();
-            case PRESENTING, TRUCK, BUSTED -> {
+            case PRESENTING, TRUCK -> {
                 getNavigation().stop();
                 if (line != null) faceCounter();
+            }
+            case BUSTED -> {
+                // stepped aside, he watches (PaponBossEntity.tickTruck turned him): not back round to the empty window
+                getNavigation().stop();
+                yBodyRot = yHeadRot = getYRot();
             }
             case RAFT_BOARDING -> {
                 raft.tick(false);

@@ -34,7 +34,9 @@ public class WanderingPaponRenderer extends GeoEntityRenderer<WanderingPaponEnti
     @Override
     public void render(WanderingPaponEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int light) {
+        boolean lamp = Cinematic.atTruck() && KeyLight.on(buffers);
         super.render(entity, yaw, partialTick, pose, buffers, light);
+        if (lamp) KeyLight.off(buffers);
         SpeechBubble.render(entity, entity.getSpeech(), 0.45F, pose, buffers, light, entityRenderDispatcher);
     }
 }

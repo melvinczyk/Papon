@@ -21,6 +21,7 @@ textures/entity/papon_muertos.png (+ _glowmask), 512 x 512.
 
   python tools/gen_muertos_papon.py          (after gen_ascended.py)
 """
+import geo_util
 import colorsys
 import copy
 import json
@@ -123,7 +124,7 @@ def mend_back(body):
 def eyes(by):
     for side in ('r', 'l'):
         for c in by['eye_' + side].get('cubes', []):
-            cu, cv = (int(v) for v in c['uv'])
+            cu, cv = (int(v) for v in geo_util.corner(c))
             cw, ch, cd = (int(math.ceil(x)) for x in c['size'])
             S.img[cv:cv + cd + ch, cu:cu + 2 * (cw + cd), :3] = ECTO
             S.img[cv + cd:cv + cd + ch, cu + cd + cw // 2, :3] = ECTO_HI
@@ -364,7 +365,7 @@ def give_ascended_scar(bones):
     names = {b['name'] for b in bones}
     g['bones'] = [b for b in g['bones'] if b['name'] not in names] + [copy.deepcopy(b) for b in bones]
     with open(geo_path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
 
 
 # ===================================================================== the model
@@ -403,7 +404,7 @@ def build():
         'bones': bones}]}
     out = os.path.join(ASSETS, 'geo/entity/papon_muertos.geo.json')
     with open(out, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     Image.fromarray(S.img, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_muertos.png'))
     Image.fromarray(S.glow, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_muertos_glowmask.png'))
     give_ascended_hammer(bones)
@@ -421,7 +422,7 @@ def give_ascended_hammer(bones):
     g['bones'] = [b for b in g['bones'] if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')] \
         + [copy.deepcopy(b) for b in bones if b['name'] == 'spirit_hammer']
     with open(geo_path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     for name, src in (('papon_ascended.png', S.img), ('papon_ascended_glowmask.png', S.glow)):
         path = os.path.join(ASSETS, 'textures/entity', name)
         im = np.asarray(Image.open(path).convert('RGBA')).copy()

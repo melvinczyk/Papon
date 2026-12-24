@@ -22,6 +22,7 @@ the baked boss sheet top-left (its cubes keep their UVs), the new parts packed a
 
   python3.11 tools/gen_ascended.py      (after gen_vendor.py: it reads papon_boss.geo.json and the baked sheet)
 """
+import geo_util
 import cantina
 import copy
 import json
@@ -277,7 +278,7 @@ def build():
     # ---- his eyes: white and glowing
     for side in ('r', 'l'):
         for c in by['eye_' + side].get('cubes', []):
-            cu, cv = c['uv']
+            cu, cv = geo_util.corner(c)
             cw, ch, cd = (int(math.ceil(x)) for x in c['size'])
             x0, y0 = int(cu), int(cv)
             SHEET.img[y0:y0 + cd + ch, x0:x0 + 2 * (cw + cd)] = [252, 252, 255, 255]
@@ -290,7 +291,7 @@ def build():
         'bones': bones}]}
     out = os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')
     with open(out, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     Image.fromarray(SHEET.img, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_ascended.png'))
     Image.fromarray(SHEET.glow, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_ascended_glowmask.png'))
     return out

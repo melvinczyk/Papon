@@ -16,6 +16,7 @@ gen_anims.py adds that key to every animation that does not use them.
 Re-run after editing, then load tools/blockbench/wandering_papon.bbmodel (built
 by bb_build.py) to look at it.
 """
+import geo_util
 import json
 import os
 import random
@@ -173,7 +174,7 @@ def write_geo():
     path = os.path.join(ASSETS, 'geo/entity/wandering_papon.geo.json')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     return path
 
 

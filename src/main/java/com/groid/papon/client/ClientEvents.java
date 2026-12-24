@@ -221,8 +221,23 @@ public final class ClientEvents {
     public static void onOverlay(RenderGuiOverlayEvent.Pre event) {
         if (!Cinematic.isActive()) return;
         NamedGuiOverlay o = event.getOverlay();
+        if (o.id().equals(VanillaGuiOverlay.TITLE_TEXT.id()) && Cinematic.roaring()) {
+            event.getGuiGraphics().pose().pushPose();
+            event.getGuiGraphics().pose().translate(0, event.getWindow().getGuiScaledHeight() * 0.25F, 0);
+            lowered = true;
+        }
         if (o.id().equals(VanillaGuiOverlay.TITLE_TEXT.id()) || o.id().equals(VanillaGuiOverlay.SUBTITLES.id())) { return; }
         event.setCanceled(true);
+    }
+
+    /** His name is being drawn low, under his face (Cinematic.roaring). */
+    private static boolean lowered;
+
+    @SubscribeEvent
+    public static void onOverlayDone(RenderGuiOverlayEvent.Post event) {
+        if (!lowered || !event.getOverlay().id().equals(VanillaGuiOverlay.TITLE_TEXT.id())) return;
+        lowered = false;
+        event.getGuiGraphics().pose().popPose();
     }
 
     /** In the van: no row of a hundred hearts for its health; a speedometer instead. */

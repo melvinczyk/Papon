@@ -6,15 +6,17 @@
 ## Where it stands
 | Piece | State |
 |---|---|
-| **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen only in the drawings; see "Scene 1 as built", "Scene 2 as built" |
-| Script, scenes 3 to 6 (aura farm, phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (GAME_NOTE); see "Scene 1 as built", "Scene 2 as built" |
+| **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | built again 2026-12-24 after the user turned the first down; one scene, 54 s, critic PASS, no clipping, face clear in every shot; the new clip not yet judged by the user; see "Scene 3 as built" |
+| Script, scenes 4 to 6 (phase three, phase four's story, the transformation) | **approved** ("perfect"), nothing animated |
+| Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
-| Seen in the running game | nothing of the above |
+| Seen in the running game | GAME_ROW |
 
-**Next: scene 3, the aura farm** ("Scene 3: where to start"), then on in the script's order: animation straight away, no storyboard to approve (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 4, phase three** (script section 4), then on in the script's order, the props after all of them (the user, 2026-12-24: "just continue with the cutscenes first and then lets continue with more props once everything is complete"): animation straight away, no storyboard to approve (the user, 2026-12-24: "you need to hurry up"), `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -25,6 +27,7 @@
 - Never push to the Groid server; ship a jar only when asked.
 
 ## Every decision, in the user's words where it matters
+**From scene 3 to the death scene the player is not in it.** The user, 2026-12-24: "For the newer scenes 3-6 focus more on papon and less on the player model, in fact we dont really want to focus on the player at all until the death scene really". No player model in any shot, no shot over your shoulder: what he says to you he says to the camera.
 **Everywhere.** The server is multiplayer: hide the real players and use one self-insert "player" in the watcher's own skin on a fixed mark. His facial expressions "locked down and perfect, he is very expressive". No elbows ("its creepy"): straight block arms.
 
 **1 Truck.** No jokes about being bald (the "hair gag" that has to go is the unmasking's; his hair stroke in the *finale* stays). No roars off the coupon ("its stupid"). We are last in line: nobody steps away. Do not show him putting the coupon away. "Do you even know who I AM?!" is said to **us**; the little one tilts his head: "¿el chef?"; an awkward "Well... yes."; one more line; he leaps out.
@@ -158,7 +161,7 @@ line like this: the stressed words must be the loudest and longest, and the last
 A crate, pouring, salted or full glasses; two separate clips; the bottle spinning; "LIVES to tell" as the end.
 
 ### Not checked
-Nothing here has been seen in the running game: the two extra of you, the cut-out glasses, the turn after the leap, the sounds' levels. The takes were chosen by measurement, not by ear.
+The sounds' levels by ear (in game they were read from the log only). The takes were chosen by measurement, not by ear.
 
 ### How to work on it
 1. `tools/fight_draw.sh --list truck`: the critic alone, seconds. `tools/fight_draw.sh truck:CHUG`: his half only, three pictures a shot. `tools/fight_draw.sh "truck:@1100-1125"`: a stretch tick by tick (scene ticks; CHUG starts at 758).
@@ -166,9 +169,38 @@ Nothing here has been seen in the running game: the two extra of you, the cut-ou
 3. The critic must say PASS with no warnings: it also checks that nothing is silent for 1.5 s (through the join too), that every beat makes a sound, that the glasses break on the word, and that he does not jump at the join (`TruckCritic.check`).
 4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
 
-## Scene 3, the aura farm: where to start
-(Beats today: `apology.*` 346 t, `resume.*` 39 t; it follows `P2_SHOWTIME` and leads into `P2_HYPE`, `b_p2_hype`.) Not begun. **What was approved** ("perfect"): a much bigger aura farm: he conducts the crowd, a rose to a girl Papon, the wink with the finale's Act I star and ting, her whole row faints. The mariachi's waking before it stays as it is. Script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md` section 3, and the user's own words above. The states are `P2_SHOWTIME`, `P2_APOLOGY`, `P2_RESUME` (simulator scene `apology`); its cameras `Cinematic.phaseTwoShot`, its clips `b_p2_*` in
-`gen_boss_anims.py`, its beats `apology.*`, `resume.*`. It has **no critic and no sound list yet**: make both first, on the pattern of `TruckCritic` and `TequilaCues`. Check what plays right before and after it and render those as one clip.
+## Scene 3 as built (2026-12-24, second version)
+`P2_SHOWTIME` (70 t) → `P2_APOLOGY` (807) → `P2_RESUME` (39) → `P2_HYPE` (160): 1075 t, 54 s, one clip (simulator scene `apology`). The guitar's intro goes round **7** times to hold it; the count-in and the first sung word are where they were in the song.
+**The first version was turned down** ("Scene 3 is bad"): he walked sideways, arms and rose in front of his face, arms through his body, too little in the face, the rose thrown from the hand and snapped into the girl's. All of him, the shots and the girl were made again.
+
+**What happens** (ticks of `P2_APOLOGY`; beats `apology.*`, `aura.*` in `gen_boss_voice.beats`): 0 eight planted steps to you · 46 "My apologies, amigo": the bow, hand on heart · 76 "Such POOR hospitality": back of the hand to his brow, both arms to heaven · 117 "making my guest wait": begging, sweating, and gone the moment it is said ·
+162 round to the stands · 176 a rose out of nowhere, a long breath of it · 209, 218, 228 tok tok tok · 237 to 266 left, right, left, right · 276 the wave runs after his hand · 334 all of them · 372 one fist: silence · 392 one girl has not sat down · 430 one eye opens · 449 the rose goes round under his chin, **458 into his teeth** ·
+468 he dances for her: a hand slapped on each hip (478, 487), three heels (497, 502, 506), a spin, the pose (530), his brows twice (540, 545) · 554 out of his teeth, 564 a kiss on it, 578 thrown · 585 with the rose all the way up · 604 she sees it is for HER, reaches, jumps, **617 catches it in both hands**, reels, hugs it, smells it, squeals ·
+655 the finger and the wink (661 the finale's star) · 684 she goes, 697 her row like dominoes, 735 the rose lands on the last one, 751 so does he · 765 what can he do? · "Now, where were we?" · an ear to each side of the house, the roof, a finger at the camera, OLE.
+
+| Piece | Where |
+|---|---|
+| Who is where, turned which way, who falls when | `boss/AuraScene` (pure: server, client, simulator, critic): `stand`, `yaw`, `hypeYaw` |
+| Every sound | `boss/AuraCues`, played by `PaponBossEntity.cue` to everyone within 96 blocks; the claps, heels, bite and kiss are made by `tools/gen_aura_sounds.py` |
+| The stands doing as they are told, the girl, her row, where the rose is once thrown | `client/AuraCrowd` (`rose`, `flight`; fans' hands are put where they should be by `hands`) over `ColiseumCrowdRenderer.Pose`; her outfit is bone `lady`, her rose bone `rose` of `arena_fan` |
+| Him | `gen_boss_anims.b_p2_apology`, `b_p2_resume`, `b_p2_hype`: **arms by where the hand is**, `fight_body.hands` (rig px), props by `fight_body.holds`; the rose in his hand is bone `rose`, in his teeth `rose_bite` (`tools/cantina.py`) |
+| His face | `BossFace.SORRY`, `FARM`, `MIENS`: a mood, a look and lids for every beat |
+| Cameras | `Cinematic.auraShot` (panels 41 to 61), `hypeShot` (65 to 69), 40 the guitar; no player in any (`Cinematic.inTruckShot`) |
+| Simulator and critic | `Story` (P2_*), `FightDraw.fans`, `fight/AuraCritic` (the rose may never jump more than .42 blocks in a tick round the catch) |
+
+**The sideways walk** was the game's, not the clip's: his place is sent every tick, and a packet with only a place in it starts vanilla's three-tick turn again, so his body never got round. `PaponBossEntity.lerpTo` keeps the turn he was in, `tickHeadTurn` keeps his body with his head in cutscenes. The simulator does not show such things: film it in the client.
+
+### Two checks every scene now passes (20 s for everything)
+- `PYTHONPATH=tools python3.11 tools/fight_body.py <clip ...>`: his arms and props through his body, through each other, or under the floor.
+- `tools/fight_draw.sh --list "<scene>:@0-99999"` then `PYTHONPATH=tools python3.11 tools/fight_seen.py <scene>`: every tick, from the camera to each eye and his mouth: covered, or out of the picture.
+Rules that fell out: the arm on the camera's side is the low one; a prop never crosses between the lens and his face; aim at y 1.72 (between eyes and mouth), not at his crown; what he bites sticks out on the side away from the camera.
+
+`python3.11 tools/fight_strip.py apology 230 460 8 5`: a stretch of the drawn clip as a page.
+
+## In the running game
+`./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
+the finale's sounds were silent in the fight (not registered: `PaponBossEntity.cue` makes the event), he stood 8 degrees off his mark, vanilla's blur darkened the dizzy shot (only whole and half radii keep the light), the title lay over his eyes, his face was in shade (`client/KeyLight`), captions hung into the next shot,
+**Minecraft's own music played under the scenes (none does now: `SoundMix`, `Cinematic`)**, and his blush, apron, mustache, brows and hair flickered (`geo_util.settle`, checked by `tools/zfight.py`).
 
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").
@@ -193,7 +225,7 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 
 ## Tools
 `python3.11 tools/fight_board.py truck [panel ...]` (stills posed by hand, seconds) · `tools/fight_draw.sh truck|apology|guardian[:STATE@a-b] [--list] [--big]` (the real shots, about 30 s; `truck` is his whole entrance) · `tools/fight_sound.py` (a clip's sound, run by itself) · all write to `build/fight/`
-(gitignored: a clip is drawn again, never kept).
+(gitignored: a clip is drawn again, never kept). `tools/fight_strip.py`, `tools/fight_body.py` and `tools/fight_seen.py` (clipping, covered face), `tools/fight_game.py`, `tools/zfight.py` (faces in one plane), `tools/fight_props/look.py` (props beside what they replace; `rig.py` puts them on a rig).
 
 ## Log
 - 2026-12-23: script written; truck board drafted; ending timed to the song; credits begun.
@@ -208,3 +240,5 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
   anywhere; the bottle on his rig is the newest.) Commit 0ea590a.
 - 2026-12-24: the user on the tequila: one whole clip, connected; the last line flat and cut off; the bottle "spins crazy everywhere"; document in great detail. Commit 143e00d: joined, line rewritten and retaken, one arc.
 - 2026-12-24: the user on the joined clip: **"perfect"**. Scenes 1 and 2 closed.
+- 2026-12-24: "We finished scene 1 and 2, verify them in game first": filmed in the client three times, every difference from the drawings fixed ("In the running game"). The user on it: "Some FOV wasnt good and got cut off", no Minecraft music in the cutscenes, "a lot of Z fighting" on blush, apron, mustache.
+- 2026-12-24: scene 3 built. The user on the props: use codixel and 3dixel "to remake a lot of the props"; the rose "is good", the others must keep "the blocky minecraft theme" (an eight-sided bottle and glass were turned down); then "just continue with the cutscenes first".

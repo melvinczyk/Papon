@@ -27,7 +27,7 @@ def mix(scene, t0, t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]
         y, gains = F.pcm(path, c['pitch']), np.ones(2)
-        if s:
+        if s and not c.get('flat'):                    # (flat: the band and the stands' bed, the same wherever the camera is)
             eye, aim = np.array(s['eye']), np.array(s['aim'])
             v = np.array(c['pos']) - eye
             far = np.linalg.norm(v)

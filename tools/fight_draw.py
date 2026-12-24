@@ -467,17 +467,22 @@ class Picture:
         if 'fans' not in fr:
             return
         rig, cv = self.k.rigs['arena_fan'], self.cv
-        seats = np.array(sc['seatsDead' if fr['dead'] else 'seats'], float).reshape(-1, 5)
+        seats = every = np.array(sc['seatsDead' if fr['dead'] else 'seats'], float).reshape(-1, 5)
+        whose = np.arange(len(seats))
         d = seats[:, :3] + [0, 0.8, 0] - cv.eye
         z = d @ cv.f
         tx, ty = self.W / 2 / cv.focal, self.H / 2 / cv.focal
-        seats = seats[(z > 0.3) & (np.abs(d @ cv.r) < tx * z + 1.5) & (np.abs(d @ cv.u) < ty * z + 1.5)]
+        there = (z > 0.3) & (np.abs(d @ cv.r) < tx * z + 1.5) & (np.abs(d @ cv.u) < ty * z + 1.5)
+        seats, whose = seats[there], whose[there]
         if not len(seats):
             return
         him = np.array(fr['him'][:3], float)
         want = np.degrees(np.arctan2(him[2] - seats[:, 2], him[0] - seats[:, 0])) - 90
         turn = np.clip((want - seats[:, 3] + 180) % 360 - 180, -42, 42)
         ids = np.abs(seats[:, 4].astype(np.int64)) % len(fr['fans'])
+        if 'fanOf' in fr:                            # each his own (FightDraw.fans)
+            of = {s: i for i, s in enumerate(fr['fanOf'])}
+            ids = np.array([of.get(int(s), -1) for s in whose])
         n = fr.get('night', 0)
         ix = rig.index
         body = [ix[b] for b in ('body', 'arm_r', 'arm_l', 'leg_r', 'leg_l', 'brow_r', 'brow_l') if b in ix]
@@ -486,13 +491,17 @@ class Picture:
             mine = np.flatnonzero(ids == i)
             if not len(mine):
                 continue
-            rootY, yaw, tX, tZ, bS, aRX, aRY, aRZ, aLX, aLY, aLZ, leg, brow, mouth, hat, prop, jersey, skin, size, flame, soul = p
+            rootY, yaw, tX, tZ, bS, aRX, aRY, aRZ, aLX, aLY, aLZ, leg, brow, mouth, hat, prop, jersey, skin, size, flame, soul, lean, girl, slide, rr, rl = p if len(p) > 23 else list(p) + [0, 1, 1]
             Ro, Po, Sc = rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3))
             for b, r in (('torso', (tX, 0, tZ)), ('arm_r', (aRX, aRY, aRZ)), ('arm_l', (aLX, aLY, aLZ)), ('leg_r', (leg, 0, 0)), ('leg_l', (leg, 0, 0))):
                 Ro[ix[b]] += r
-            Po[ix['root'], 1] = rootY
+            Po[ix['root'], 1] = rootY + 8 * math.sin(math.radians(lean))
+            Ro[ix['root']] += (0, 0, lean)
             Sc[ix['body'], 1] = bS
+            Po[ix['arm_r'], 2] = Po[ix['arm_l'], 2] = -slide
+            Sc[ix['arm_r'], 1], Sc[ix['arm_l'], 1] = rr, rl
             hide = np.zeros(len(rig.names), bool)
+            hide[ix['rose']], hide[ix['lady']] = True, not girl
             for b in ('brow_r', 'brow_l'):
                 if b in ix:
                     Po[ix[b], 1] = brow
@@ -517,7 +526,7 @@ class Picture:
                 tip = (M[ix['flag']] @ np.r_[c[c[:, 1] < c[:, 1].min() + 0.01].mean(0), 1])[:3] * [-1, 1, 1] * size / 16
                 f = self.k.tex['potato_flag_muertos' if dead else 'potato_flag']
                 w0, h0 = self.k.atlas.info[f][1:]
-            a = np.radians(180 - (seats[mine, 3] + turn[mine] + yaw))
+            a = np.radians(180 - (seats[mine, 3] + turn[mine] * (1 - min(1, lean / 20)) + yaw))
             co, si = np.cos(a), np.sin(a)
             Rm = np.zeros((len(mine), 3, 3))
             Rm[:, 0, 0], Rm[:, 0, 2], Rm[:, 2, 0], Rm[:, 2, 2], Rm[:, 1, 1] = co, si, -si, co, 1
@@ -535,6 +544,15 @@ class Picture:
                 cv.quads(W, np.tile(np.array([(0, 0), (w0, 0), (w0, h0), (0, h0)], float), (len(mine), 1, 1)), f, lt)
             if flame:
                 flames.append(np.einsum('sij,j->si', Rm, np.array([-0.3, 1.75, 0]) * size) + seats[mine, :3])
+        if 'rose' in fr:
+            x, y, z, spin, big, turn_, tip = fr['rose']
+            hide = np.array([n != 'rose' for n in rig.names])
+            M, vis = R.hierarchy(rig.parent, rig.pivot, rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3)), hide)
+            P, idx, _ = R.skin(F.S(big / 16), M, vis, rig.P0, rig.bone, -1.0)
+            (c, s), (e, f), (g, h) = ((math.cos(math.radians(v)), math.sin(math.radians(v))) for v in (spin, turn_, tip))
+            Q = np.array([[e, 0, f], [0, 1, 0], [-f, 0, e]]) @ np.array([[g, -h, 0], [h, g, 0], [0, 0, 1]]) @ np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+            P = P @ Q.T + [x, y, z]
+            cv.quads(P, rig.UV[idx], rig.tid, np.ones((len(P), 3)) * (0.5 + 0.5 * R.shades(P))[:, None])
         if flames:
             at = np.concatenate(flames)
             for r, rgb, al in ((0.4, (1, 0.5, 0.12), 0.35), (0.12, (1, 0.92, 0.62), 1.0)):

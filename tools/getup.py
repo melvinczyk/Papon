@@ -3,6 +3,7 @@
 mustache he rips off, the butter, the crown and the wings of fries keep their shapes and colours to the cube (the user: "keep the original
 style"): only the painting is cleaned up, over the cubes gen_vendor.py made. New: the vegetables the crowd throws, and the pictures of the
 things the renderer draws itself (the mash wave, La Ola's salsa, El Machacador)."""
+import geo_util
 import json
 import math
 import os
@@ -180,7 +181,7 @@ def disguise(Sheet):
             b['cubes'] = same(s, b['cubes'], {'toque': toque, 'mustache': mustache, 'apron': apron}[b['name']])
     s.pack()
     with open(path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     p = os.path.join(ASSETS, 'textures/entity/taco_vendor.png')
     im = np.asarray(Image.open(p).convert('RGBA')).copy()
     im[52:] = 0
@@ -192,7 +193,7 @@ def disguise(Sheet):
             for c, d in zip(b['cubes'], boss[b['name']]['cubes']):
                 assert c['size'] == d['size']
                 w, h, z = (math.ceil(v) for v in c['size'])
-                (x, y), (u, v) = c['uv'], d['uv']
+                (x, y), (u, v) = geo_util.corner(c), geo_util.corner(d)
                 im[y:y + h + z, x:x + 2 * (w + z)] = his[v:v + h + z, u:u + 2 * (w + z)]
     for (x, y), a in s.put:
         im[y:y + a.shape[0], x:x + a.shape[1]] = a

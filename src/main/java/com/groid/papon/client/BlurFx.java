@@ -28,6 +28,8 @@ final class BlurFx {
     /** The blur's radius in pixels now (0 = off). */
     static void set(float radius) {
         if (broken) return;
+        // vanilla's shader divides by 2r + 1 whatever it took: only at whole and half radii is that how many it took, at any other the picture goes dark (0.45: to a quarter)
+        radius = Math.round(radius * 2) / 2F;
         Minecraft mc = Minecraft.getInstance();
         GameRenderer gr = mc.gameRenderer;
         try {

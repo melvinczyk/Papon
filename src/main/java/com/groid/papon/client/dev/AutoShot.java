@@ -155,6 +155,7 @@ public final class AutoShot {
         if (FINALE_WORLD) { finaleTour(mc); return; }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         tick++;
+        if (SceneShots.ON) { SceneShots.tick(mc, tick); return; }
         if (PHASE2) {
             phaseTwo(mc);
             return;
@@ -2886,7 +2887,7 @@ public final class AutoShot {
     private static boolean qteWin;
 
     private static final String CLOSE = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^5 facing entity @s";
-    private static final String MID = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^9 facing entity @s";
+    static final String MID = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^9 facing entity @s";
 
     private static void rework(Minecraft mc) {
         switch (tick) {
@@ -3035,7 +3036,7 @@ public final class AutoShot {
                 msg -> PaponMod.LOG.info("[autoshot] {}", name));
     }
 
-    private static void run(String... commands) {
+    static void run(String... commands) {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer srv = mc.getSingleplayerServer();
         if (srv == null || mc.player == null) return;
@@ -3050,7 +3051,7 @@ public final class AutoShot {
     }
 
     /** Stand in front of the serving window, {@code back} blocks out, {@code side} to the right. */
-    private static void frontOfWindow(Minecraft mc, double back, double side) {
+    static void frontOfWindow(Minecraft mc, double back, double side) {
         TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
         if (v == null) return;
         Vec3 out = Vec3.directionFromRotation(0, v.getYRot());
@@ -3085,7 +3086,7 @@ public final class AutoShot {
     }
 
     @Nullable
-    private static <T extends Entity> T nearest(Minecraft mc, Class<T> type) {
+    static <T extends Entity> T nearest(Minecraft mc, Class<T> type) {
         return mc.level.getEntitiesOfClass(type, mc.player.getBoundingBox().inflate(200)).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player))).orElse(null);
     }

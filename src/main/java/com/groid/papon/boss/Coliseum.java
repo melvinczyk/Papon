@@ -828,7 +828,7 @@ public final class Coliseum {
                 while (j < n && arc[j + 1] < s) j++;
                 double phi = (j + 0.5) * Math.PI * 2 / n;
                 double x = aa * Math.cos(phi), z = bb * Math.sin(phi);
-                boolean take = rng.nextDouble() < 0.62;
+                boolean take = rng.nextDouble() < 0.62 || r == 0 && z > 0 && Math.abs(x) < AuraScene.ROW;       // (her row is full)
                 int fanSeed = rng.nextInt();
                 if (!take || inAisle(phi, d, a, b) || inBox(x, z, r) || inStatue(x, z, d, a)) continue;
                 // facing in, along the ellipse's normal

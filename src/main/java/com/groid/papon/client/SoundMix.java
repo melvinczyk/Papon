@@ -36,6 +36,12 @@ public final class SoundMix {
     @SubscribeEvent
     public static void onPlay(PlaySoundEvent event) {
         SoundInstance s = event.getSound();
+        // no music under a cutscene but his own and his band's (the user, 2026-12-24)
+        if (s != null && Cinematic.isActive() && (s.getSource() == SoundSource.MUSIC || s.getSource() == SoundSource.RECORDS)
+                && !PaponMod.MOD_ID.equals(s.getLocation().getNamespace())) {
+            event.setSound(null);
+            return;
+        }
         if (s == null || s instanceof TickableSoundInstance || s.isRelative()) return;
         SoundSource src = s.getSource();
         ResourceLocation id = s.getLocation();
