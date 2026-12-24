@@ -291,6 +291,11 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** The last soul of them: his, and he knows it (gen_band_anims give()). */
     public void give() { due(BandState.GIVE, 0); }
 
+    /** He has asked for their souls ({@code delay} ticks late); and here is this one's (boss/GuardianScene.LEAD before it goes). */
+    public void dread(int delay) { due(BandState.DREAD, delay); }
+
+    public void taken() { due(BandState.TAKEN, 0); }
+
     /** Where he is and what he is doing, tick by tick, through the last scene (PaponBossEntity.endScene). */
     public void led(@Nullable Vec3 at, float yaw, BandState s) {
         dueState = null;
@@ -316,7 +321,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     public void settle() {
         dueState = null;
         BandState s = getBandState();
-        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE) setBandState(BandState.READY);
+        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE || s == BandState.DREAD || s == BandState.TAKEN) setBandState(BandState.READY);
     }
 
     /** A state he goes into in {@code delay} ticks (the scare's, the shock's, the hype's: everyone at his own moment). */
@@ -660,6 +665,8 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case GIVE -> once("give");
             case QUAKE -> once("quake");
             case AGAPE -> once("agape");
+            case DREAD -> loop("dread_" + "ab".charAt(role.ordinal() % 2));
+            case TAKEN -> once("taken_" + "ab".charAt(role.ordinal() % 2));
             case END_RUN -> loop("end_run");
             case END_STOP -> once("end_stop");
             case END_HOLD -> loop("end_hold");

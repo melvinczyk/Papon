@@ -386,7 +386,7 @@ class Stock:
         self.tale = {os.path.basename(f)[12:-5]: F.Mesh(os.path.basename(f)[7:-5], a, ('coal', 'dapple')) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_tale_*.json'))}
         if 'open' in names:
             self.add('papon_boss_ghost')
-        if 'death' in names or 'open' in names:
+        if {'death', 'open', 'guardian'} & set(names):
             self.tale.update({os.path.basename(f)[:-5]: F.Mesh(os.path.basename(f)[7:-5], a) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_end_*.json'))})
         self.head = self.obj('fx_ignis_head', a)
         self.throne = F.Mesh('end_throne', a)

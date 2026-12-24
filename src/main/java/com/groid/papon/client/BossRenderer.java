@@ -358,12 +358,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             else { r *= k; g *= k; b *= k; }
         }
         if (dim < 1) {
-            // black, and what comes out of the cracks (GuardianScene.lit)
-            float[] e = com.groid.papon.boss.GuardianScene.EMBER;
-            float k = Math.min(1, dim * 1.5F);
-            r *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[0]);
-            g *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[1]);
-            b *= dim * net.minecraft.util.Mth.lerp(k, 1F, e[2]);
+            // (GuardianScene.lit)
+            r *= dim;
+            g *= dim;
+            b *= dim;
         }
         super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
     }

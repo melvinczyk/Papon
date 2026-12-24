@@ -19,40 +19,43 @@ public final class GuardianCues {
         Map<BossState, List<Cue>> m = new EnumMap<>(BossState.class);
         Vec3 here = GuardianScene.MARK, up = here.add(0, GuardianScene.LIFT, 0), stage = new Vec3(0, 2.4, -17), singer = new Vec3(0, 2.2, -15.4);
         // (2026-12-24, the user of scene 5: "way too many unnecessary sfx which diminishes the value of the scene") What happens is heard, once: nothing under a line that is not the
-        // thing the line is about, no swoosh for an arm, no heartbeat but the one before he breaks.
+        // thing the line is about, no swoosh for an arm, no heartbeat but the one in the dark.
         List<Cue> l = of(m, BossState.P4_BRETHREN);
         him(l, "", 6, "papon:god.step", here, 0.5F, 0.9F);
         him(l, "", 18, "papon:god.step", here, 0.5F, 0.96F);
         far(l, "p4.turn", 0, "papon:boss.cine_moon", 1.0F, 0.8F);
         l = of(m, BossState.P4_SOULS);
+        // he means it: they take a breath, all of them
+        far(l, "", 6, "papon:guardian.breath", 0.8F, 0.95F);
         // theirs, out of every row; and in
         far(l, "", GuardianScene.STANDS, "papon:boss.cine_souls", 1.0F, 1.0F);
         for (int i = 0; i < 24; i += 4) {
             double a = i * 2.4;
-            add(l, "", GuardianScene.STANDS + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.8F, 0.8F + 0.05F * (i * 7 % 11));
+            add(l, "", GuardianScene.STANDS + 6 + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.8F, 0.8F + 0.05F * (i * 7 % 11));
         }
-        him(l, "", GuardianScene.STANDS + 50, "papon:boss.cine_absorb", up, 0.7F, 0.85F);
-        // his band's: one after the other along the stage
-        for (int i = 1; i <= 12; i += 2) add(l, "", GuardianScene.soulAt(i), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 0.9F, 1.1F + 0.03F * i);
-        for (int i : new int[]{1, 7}) add(l, "", GuardianScene.soulAt(i) + 8, "minecraft:entity.skeleton.ambient", stage.add((i % 5 - 2) * 2, 0, 0), 0.6F, 0.8F);
-        him(l, "", GuardianScene.soulAt(12) + 16, "papon:boss.cine_absorb", up, 0.8F, 1.3F);
-        // and there is one left, and he knows it
-        far(l, "p4.singer", -8, "papon:tale.air", 0.5F, 0.8F);
-        far(l, "p4.nod1", 10, "papon:tale.heart", 0.8F, 0.9F);
+        him(l, "", GuardianScene.STANDS + 60, "papon:boss.cine_absorb", up, 0.7F, 0.85F);
+        // his band's: one to a face, higher and higher
+        for (int i = 1; i <= 12; i++) add(l, "", GuardianScene.soulAt(i), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 1.0F, 0.86F + 0.045F * i);
+        // and there is one left: the wind, and the two of them
+        far(l, "p4.singer", 12, "papon:tale.air", 0.7F, 0.8F);
         add(l, "p4.last", 0, "papon:guardian.leave", singer, 1.0F, 1.0F);
-        far(l, "p4.feel", 60, "papon:boss.cine_swell", 0.9F, 0.9F);
-        far(l, "p4.dark", -2, "papon:guardian.dark", 1.0F, 1.0F);
+        him(l, "p4.last", 20, "papon:boss.cine_absorb", GuardianScene.FACE, 0.9F, 0.7F);
+        far(l, "p4.zoom", 0, "papon:guardian.dark", 1.0F, 1.0F);
         l = of(m, BossState.P4_HALFBAKED);
-        // nothing; a heart
-        for (int t : new int[]{4, 26, 48}) far(l, "", t, "papon:tale.heart", 1.0F, 0.9F);
-        String[] crack = {"crack1", "crack2", "crack1", "crack2", "crack3"};
-        for (int i = 0; i < 5; i++) him(l, "p4.crack" + (i + 1), 0, "papon:guardian." + crack[i], up, 0.8F + 0.05F * i, 1.12F - 0.07F * i);
-        him(l, "p4.blow", 0, "papon:guardian.blow", up, 1.0F, 1.0F);
-        him(l, "p4.eyes", 0, "papon:guardian.eyes", up, 1.0F, 1.0F);
+        // his heart, and there is nothing else (the user: "we hear his HEARTBEAT")
+        for (int t : GuardianScene.heart()) far(l, "", t, "papon:guardian.heart", 1.0F, 1.0F);
+        far(l, "p4.streaks", 0, "papon:guardian.gather", 1.0F, 1.0F);
+        him(l, "p4.eyes", 0, "papon:guardian.eyes", here, 1.0F, 1.0F);
+        him(l, "p4.eyes2", 0, "papon:guardian.eyes", here, 1.0F, 0.7F);
         // the second of nothing is his; and then all of it
         far(l, "p4.flash", 0, "papon:guardian.lights", 1.0F, 1.0F);
-        far(l, "p4.flash", 1, "papon:boss.cine_awaken", 0.9F, 1.0F);
-        him(l, "p4.down", 33, "papon:god.slam", here, 0.8F, 0.9F);
+        far(l, "p4.flash", 1, "papon:boss.cine_awaken", 1.0F, 1.0F);
+        far(l, "p4.flash", 14, "papon:guardian.house", 1.0F, 1.0F);
+        far(l, "p4.crowd", 4, "papon:guardian.house", 1.0F, 0.95F);
+        far(l, "p4.rises", 34, "papon:guardian.house", 1.0F, 1.0F);
+        for (int i = 0; i < GuardianScene.ROCKETS.length; i += 3) add(l, "p4.flash", (int) GuardianScene.ROCKETS[i][0], "minecraft:entity.firework_rocket.large_blast", new Vec3(GuardianScene.ROCKETS[i][1] * 0.4, 9, GuardianScene.ROCKETS[i][3] * 0.4), 1.0F, 0.7F + 0.03F * (i % 9));
+        him(l, "p4.wings", 4, "papon:god.wing", here, 1.0F, 0.9F);
+        him(l, "p4.rises", 26, "papon:god.step", here, 0.7F, 0.8F);
         l = of(m, BossState.P4_BOW);
         him(l, "", GuardianScene.BOW_FORM, "papon:guardian.bow", here, 1.0F, 1.0F);
         him(l, "", 31, "papon:guardian.draw", here, 1.0F, 1.0F);

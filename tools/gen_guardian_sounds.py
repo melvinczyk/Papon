@@ -1,5 +1,5 @@
-"""Scene 6's own sounds (boss/GuardianCues): thirteen souls and the light of a stadium going into one man; black, and a heart; a potato that cracks from the inside; two
-eyes; every lamp in the house at once. A bow made of light, the sky torn, something very long going over; bone hands clapped, skirts, a spin; and the world stopped.
+"""Scene 6's own sounds (boss/GuardianCues): thirteen souls going into one man; black, and a heart; light that comes to him in it; two
+eyes, twice; every lamp in the house at once. A bow made of light, the sky torn, something very long going over; bone hands clapped, skirts, a spin; and the world stopped.
 python3.11 tools/gen_guardian_sounds.py"""
 import os
 
@@ -9,11 +9,6 @@ from gen_god_sounds import at, hit, metal, noise, string
 from gen_tale_sounds import ease
 from geo_util import ASSETS, read_sounds, write_sounds
 from sfx import SR, TAU, bell, bp, braam, choir, conch, crackle, drum, hp, lp, mix, rattle, reverb, saw, soft, sweep_bp, sweep_lp, tt, write_ogg
-
-
-def nod():
-    """Straw and a leather jacket: a small man looking up."""
-    return mix(hit(.12, 34, 2, 900, 3800) * .5, at(hit(.16, 26, 3, 500, 2400), .10, .6), at(hit(.10, 40, 4, 1200, 5200), .24, .35))
 
 
 def leave():
@@ -34,24 +29,25 @@ def dark():
     return mix(y, at(drum(34, .36, .6, 21), .77, .9))
 
 
-def crack(seed, f, wet):
-    """A skin that has been in the fire too long, going: one dry snap, the run of it, steam."""
-    def one():
-        run = mix(*(at(hit(.03, 170, seed * 10 + i, 1500 + 340 * ((i * 7) % 5), 9000), .012 + .017 * i + .006 * (i % 3), .9 - .09 * i) for i in range(9)))
-        snap = mix(hit(.09, 60, seed, f, f * 7) * 1.5, drum(70 + 10 * seed, .16, 1.0, seed) * .8)
-        t = tt(1.0)
-        steam = hp(noise(1.0, seed + 40), 3200) * np.exp(-t * 4.2) * np.clip(t / .05, 0, 1) * wet
-        return mix(snap, run, at(steam, .04))
-    return one
+def heart():
+    """His, from the inside, in a room with nothing else in it: the two halves of it, felt before they are heard."""
+    return reverb(soft(mix(drum(43, .55, 1.0, 40) * 1.2, .6 * drum(86, .16, .7, 41), at(mix(drum(37, .7, .8, 42), .4 * drum(74, .16, .5, 43)), .27, .85)), 1.8), sec=1.6, wet=.22, pre=.03, dark=600, seed=40)
 
 
-def blow():
-    """All of it off him."""
-    n = 2.2
+def gather():
+    """Light, coming from a long way off: threads of air that sing as they go by, one side and the other, more and more of them, and a chord under them that opens."""
+    n = 6.2
     t = tt(n)
-    out = sweep_bp(noise(n, 60), np.interp(t, (0, .1, .8, n), (3000, 1500, 420, 240)), 1.0) * np.exp(-t * 3.6) * 1.8
-    bits = mix(*(at(hit(.05, 80, 61 + i, 700 + 190 * (i % 6), 5200), .06 + .055 * i + .02 * (i % 4), .75 * .93 ** i) for i in range(22)))
-    return reverb(soft(mix(1.5 * drum(40, 1.1, 1.0, 62), out, bits), 1.5), sec=1.8, wet=.22, pre=.02, dark=3000, seed=60)
+    parts = []
+    for i in range(22):
+        at0 = 4.6 * (i / 22) ** .62
+        q = tt(1.5)
+        f = 420 * 2 ** ((i * 7 % 12) / 12) * (1 + .5 * (i % 3))
+        run = np.interp(q, (0, .7, 1.5), (f * .8, f * 1.7, f * 1.25))
+        env = np.sin(np.clip(q / 1.5, 0, 1) * np.pi) ** 2
+        parts.append(at(mix(sweep_bp(noise(1.5, 50 + i), run * 2, .18) * .9, np.sin(TAU * np.cumsum(run) / SR) * .12) * env, at0, .35 + .5 * i / 22))
+    under = choir([110, 164.8, 220, 246.9, 329.6], n - .2, 'oo', 3, 3.4, 51) * .5
+    return reverb(mix(*parts, under, length=len(t)) * np.interp(t, (0, .2, 4.8, n), (0, 1, 1, 0)), sec=3.4, wet=.45, pre=.04, dark=4600, seed=50)
 
 
 def eyes():
@@ -70,15 +66,6 @@ def lights():
     fire = sweep_bp(noise(n, 90), np.interp(t, (0, .25, 1.6, n), (300, 1500, 700, 380)), 1.1) * np.interp(t, (0, .06, .9, n), (0, 1.3, .35, 0))
     return reverb(soft(mix(banks * 1.1, fire, braam([36.7, 55, 73.4, 110, 146.8], 4.2, (300, 3000, 420), 91) * .9, 1.4 * drum(32, 2.0, 1.0, 92), choir([293.7, 370, 440, 587.3], 4.4, 'ah', 3, .25, 93) * .5
                            * np.interp(tt(4.4), (0, .2, 2.4, 4.4), (0, 1, .7, 0))), 1.6), sec=3.4, wet=.34, pre=.03, dark=4200, seed=90)
-
-
-def petals():
-    """Ten thousand marigolds, coming down."""
-    n = 6.0
-    t = tt(n)
-    y = bp(noise(n, 100), 1800, 7600) * (.55 + .45 * lp(noise(n, 101), 7) * 9)
-    ticks = crackle(len(t), 26, .28, 102, 2400)
-    return (y * .42 + ticks) * np.interp(t, (0, .7, 3.4, n), (0, 1, .7, 0))
 
 
 def bow():
@@ -183,16 +170,24 @@ def glint():
     return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
 
 
-MADE = {k: globals()[k] for k in ('nod', 'leave', 'dark', 'blow', 'eyes', 'lights', 'petals', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
-MADE.update(crack1=crack(1, 700, .25), crack2=crack(2, 560, .4), crack3=crack(3, 430, .6), roar1=roar(58.3, 170), roar2=roar(43.7, 175))
+MADE = {k: globals()[k] for k in ('leave', 'dark', 'heart', 'gather', 'eyes', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
 
 
 def main():
     s = read_sounds()
     os.makedirs(os.path.join(ASSETS, 'sounds/guardian'), exist_ok=True)
+    import sys
     for name, make in MADE.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
         s['guardian.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
+    for old in ('nod', 'blow', 'petals', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
+        s.pop('guardian.' + old, None)
+    # the stands, heard from wherever the camera is (crowd.* carry sixteen blocks)
+    s['guardian.house'] = {'category': 'neutral', 'sounds': [{'name': 'papon:crowd/roar_rec_' + c, 'attenuation_distance': 128} for c in 'abc']}
+    s['guardian.breath'] = {'category': 'neutral', 'sounds': [{'name': 'papon:crowd/gasp', 'attenuation_distance': 128}]}
     write_sounds(s)
     print(len(MADE), 'sounds')
 

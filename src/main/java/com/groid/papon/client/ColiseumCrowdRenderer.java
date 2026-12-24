@@ -642,7 +642,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         // his song, his wings, his car (GodScene.wild)
         float wild = boss == null ? 0 : com.groid.papon.boss.GodScene.wild(boss.getBossState(), boss.ticksInState() + partial);
         float sway = boss == null ? 0 : com.groid.papon.boss.GodScene.sway(boss.getBossState(), boss.ticksInState() + partial), crest = boss == null ? Float.NaN : com.groid.papon.boss.GodScene.crest(boss.getBossState(), boss.ticksInState() + partial);
-        if (mood == CrowdMood.HUSH && aura < 0 && (boss == null || !com.groid.papon.boss.GodScene.on(boss.getBossState()))) look = at.add(0, 1, -crowd.sizeB() + 3);
+        boolean dread = boss != null && com.groid.papon.boss.GuardianScene.on(boss.getBossState());
+        if (mood == CrowdMood.HUSH && aura < 0 && (boss == null || !com.groid.papon.boss.GodScene.on(boss.getBossState()) && !(dread && com.groid.papon.boss.GuardianScene.dread(boss.getBossState(), boss.ticksInState()) > 0))) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
         float endT = end == null ? 0 : boss.ticksInState() + partial;
@@ -696,6 +697,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 if (wild > 0) AuraCrowd.wild(pose, seed, t, wild, 0.4F);
                 if (sway > 0) AuraCrowd.sway(pose, seed, t, sway);
                 if (!Float.isNaN(crest)) AuraCrowd.ola(pose, s.x(), s.z(), crest);
+                if (dread) AuraCrowd.guardian(pose, seed, t, boss.getBossState(), boss.ticksInState() + partial);
             }
             float turn = 0;
             if (look != null) {

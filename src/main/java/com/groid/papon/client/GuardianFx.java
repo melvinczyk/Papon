@@ -28,9 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Scene 6 (boss/GuardianScene has when): the souls out of the stands and the band and into him; the light of the whole house after them; the dark (a black room round him:
- * nothing else is there); the cracks in his crust, a texel at a time, and the crust off him; two eyes; ten thousand marigolds, in the air on the frame the lights come on;
- * the bow out of light, its arrow into the moon; green fire where his dancers come up; a glint. All of it worked out from the tick and where his face was drawn, no
+ * Scene 6 (boss/GuardianScene has when): the souls out of the stands and the band, round him and into him; the dark (a black room round him: nothing else is there), what
+ * comes to him in it, two pairs of eyes; and all of it at once: the burst, the rockets, a field of flowers, ten thousand marigolds; the bow out of light, its arrow into the
+ * moon; green fire where his dancers come up; a glint. All of it worked out from the tick and where his face was drawn, no
  * particles: the game and the drawn clip (fight/FightDraw) show the same. Places are the bowl's own.
  */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, value = Dist.CLIENT)
@@ -40,7 +40,11 @@ public final class GuardianFx {
     /** Where he has been drawn: his eyes and his scar (all on the flat front of him), the fist the bow is in. */
     public record Him(Vec3 eyeR, Vec3 eyeL, Vec3 scar, @Nullable Vec3 hand) {}
 
-    private static final float[] SOUL = {0.32F, 1F, 0.52F}, SOUL_CORE = {0.9F, 1F, 0.93F}, EMBER = {1F, 0.46F, 0.1F}, HOT = {1F, 0.84F, 0.5F}, GILT = {1F, 0.72F, 0.26F};
+    private static final float[] SOUL = {0.32F, 1F, 0.52F}, SOUL_CORE = {0.9F, 1F, 0.93F}, HOT = {1F, 0.84F, 0.5F}, GILT = {1F, 0.72F, 0.26F}, WHITE = {1F, 1F, 1F};
+    /** What comes to him in the dark, green to blue. */
+    private static final float[][] COLD = {{0.10F, 0.95F, 0.72F}, {0.12F, 0.70F, 1F}, {0.16F, 1F, 0.55F}, {0.20F, 0.48F, 1F}};
+    /** The colours of the day of the dead: marigold, pink, spirit, violet, turquoise. */
+    private static final float[][] FIESTA = {{1F, 0.58F, 0.10F}, {1F, 0.20F, 0.60F}, {0.32F, 1F, 0.52F}, {0.66F, 0.32F, 1F}, {0.18F, 0.86F, 0.95F}};
     static final float[][] MARIGOLD = {{1F, 0.52F, 0.06F}, {1F, 0.70F, 0.14F}, {0.95F, 0.36F, 0.04F}};
 
     private static float at(String beat) { return GuardianScene.at(beat); }
@@ -56,9 +60,9 @@ public final class GuardianFx {
         TaleFx.Frame f = new TaleFx.Frame();
         switch (s) {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
-            case P4_HALFBAKED -> { baked(f, t, face); risen(f, t, him); petals(f, t - at("flash")); }
-            case P4_BOW -> { petals(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); }
-            case P4_SERPENTS -> petals(f, t + at("halfbaked_end") - at("flash") + at("bow_end"));
+            case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
+            case P4_BOW -> { house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); }
+            case P4_SERPENTS -> house(f, t + at("halfbaked_end") - at("flash") + at("bow_end"));
             case P4_MUCHACHAS -> girls(f, t);
             case P4_GOODTIME -> glint(f, t, face);
             default -> {}
@@ -70,31 +74,43 @@ public final class GuardianFx {
 
     private static void souls(TaleFx.Frame f, float t, Vec3 into, List<Coliseum.Seat> seats, List<Vec3> band) {
         float sweep = (t - GuardianScene.STANDS) / (GuardianScene.STANDS_END - GuardianScene.STANDS);
-        if (sweep > 0 && sweep < 1 + GuardianScene.SPAN) for (Coliseum.Seat q : seats) {
-            float k = (sweep - ColiseumCrowdRenderer.threshold(q.seed())) / GuardianScene.SPAN;
-            if (k > 0 && k < 1) wisp(f, new Vec3(q.x(), q.y() + 1.3, q.z()), into, k, 0.42F, q.seed(), 4, 7 + (q.seed() & 7));
+        if (sweep > -0.2F && sweep < 1 + GuardianScene.SPAN) for (Coliseum.Seat q : seats) {
+            float place = ColiseumCrowdRenderer.threshold(q.seed()), k = (sweep - place) / GuardianScene.SPAN, d = t - GuardianScene.fanAt(place);
+            Vec3 chest = new Vec3(q.x(), q.y() + 0.95, q.z());
+            if (d > -14 && d < 5) glow(f, chest, 0.6 + 1.0 * ramp(d, -14, 0), SOUL, 0.95F * ramp(d, -14, 0) * (1 - ramp(d, 0, 5)));
+            if (k > 0 && k < 1) wisp(f, chest, into, k, 1.05F, q.seed(), 8, 7 + (q.seed() & 7));
         }
         for (int i = 0; i < band.size(); i++) {
-            float k = (t - GuardianScene.soulAt(i)) / (i == 0 ? GuardianScene.FLIGHT + 12 : GuardianScene.FLIGHT);
-            if (k > 0 && k < 1) wisp(f, band.get(i).add(0, 1.3, 0), into, k, i == 0 ? 0.9F : 0.7F, i * 31 + 7, i == 0 ? 14 : 9, i == 0 ? 1.2 : 4 + i % 4);
+            Vec3 chest = band.get(i).add(0, 1.0, 0);
+            float d = t - GuardianScene.soulAt(i), k = d / flight(i);
+            // it lights in him, it tears loose, and it is gone
+            // (in front of him: a light in the middle of him is cut in two by his face)
+            if (d > -10 && d < 8) glow(f, chest.add(0, -0.15, 1.0), 0.45 + 0.35 * ramp(d, -10, 1), SOUL, 0.55F * ramp(d, -10, 0) * (1 - ramp(d, 1, 8)));
+            if (k > 0 && k < 1) wisp(f, chest.add(0, 0, 0.9), into, k, i == 0 ? 0.8F : 0.6F, i * 31 + 7, 16, i == 0 ? 0.5 : 3 + i % 4);
         }
         // each one lands in him; and all of them burn there
         for (int i = 0; i < band.size(); i++) {
-            float d = t - GuardianScene.soulAt(i) - (i == 0 ? GuardianScene.FLIGHT + 12 : GuardianScene.FLIGHT);
+            float d = t - GuardianScene.soulAt(i) - flight(i);
             if (d >= 0 && d < 12) glow(f, into, (i == 0 ? 2.6 : 1.5) * (0.5 + d / 12), i == 0 ? SOUL_CORE : SOUL, (i == 0 ? 0.8F : 0.4F) * (1 - d / 12));
         }
-        float in = GuardianScene.glow(BossState.P4_SOULS, t);
+        float in = GuardianScene.glow(BossState.P4_SOULS, t), rush = ramp(t, GuardianScene.STANDS + 12, GuardianScene.STANDS + 50) * (1 - ramp(t, GuardianScene.STANDS_END + 8, GuardianScene.STANDS_END + 40));
         glow(f, into, 2.2 + 0.2 * Mth.sin(t * 0.3F), SOUL, 0.30F * in * GuardianScene.lit(BossState.P4_SOULS, t));
-        // and every lamp in the house after them
-        float d0 = at("dark") - 12;
-        for (int i = 0; i < 72; i++) {
-            float k = (t - d0 - 8 * rnd(i, 1)) / 17;
-            if (k <= 0 || k >= 1) continue;
-            double a = i * Math.PI * 2 / 72, r = 1 - k * k * k;
-            Vec3 p = new Vec3(Math.cos(a) * (Coliseum.A + 2), 3 + 9 * rnd(i, 2), Math.sin(a) * (Coliseum.B + 2));
-            for (int j = 0; j < 3; j++) { double q = Math.min(1, r + 0.05 * j * k); glow(f, into.lerp(p, q), 0.5 - 0.12 * j, j == 0 ? HOT : EMBER, 0.7F - 0.2F * j); }
+        // round and round him, all of them, before they go in
+        if (rush > 0) for (int i = 0; i < 26; i++) {
+            float turn = t * (0.17F + 0.05F * rnd(i, 1)) + i * 2.4F, life = (t * (0.016F + 0.008F * rnd(i, 2)) + rnd(i, 3)) % 1;
+            Vec3 last = null;
+            for (int j = 0; j < 9; j++) {
+                float u = life - 0.022F * j;
+                if (u < 0) break;
+                double a = turn - 0.13 * j, rad = 3.6 * (1 - u) + 0.5, y = -2.6 + 3.4 * u + 0.5 * Math.sin(i + u * 5);
+                Vec3 p = into.add(Math.cos(a) * rad, y, Math.sin(a) * rad);
+                if (last != null) TaleFx.line(f, last, p, 0.10 * (1 - j / 10.0), j < 2 ? SOUL_CORE : SOUL, 0.75F * rush * (1 - j / 9F) * Math.min(1, u * 6) * (1 - 0.5F * u));
+                last = p;
+            }
         }
     }
+
+    private static float flight(int i) { return i == 0 ? GuardianScene.FLIGHT - 2 : GuardianScene.FLIGHT; }
 
     /** One soul, {@code k} of the way over in an arc: a bright head, a tail. */
     private static void wisp(TaleFx.Frame f, Vec3 from, Vec3 to, float k, float size, int seed, int tail, double lift) {
@@ -107,16 +123,17 @@ public final class GuardianFx {
             double e = u * u * (3 - 2 * u), h = Math.sin(u * Math.PI);
             Vec3 p = from.lerp(to, e).add(side.scale(h)).add(0, h * lift, 0);
             float q = 1 - j / (tail + 1F);
-            glow(f, p, size * (0.35 + 0.65 * q), SOUL, 0.75F * q * q);
-            if (j == 0) glow(f, p, size * 0.42, SOUL_CORE, 1);
+            glow(f, p, size * (0.35 + 0.65 * q), SOUL, 0.72F * q);
+            if (j == 0) glow(f, p, size * 0.42, SOUL_CORE, 0.7F);
         }
     }
 
-    // ------------------------------------------------------------------ the crust
+    // ------------------------------------------------------------------ the dark
 
     /** A place on the front of him, in his rig's texels (x to his left, y up), {@code off} out from it. */
     private static Vec3 on(Him h, double x, double y, double off) {
-        Vec3 mid = h.eyeR.lerp(h.eyeL, 0.5), a = h.eyeL.subtract(h.eyeR).scale(1 / 9.0), b = mid.subtract(h.scar).scale(1 / 12.5);
+        Vec3 mid = h.eyeR.lerp(h.eyeL, 0.5), a = h.eyeL.subtract(h.eyeR).scale(1 / 9.0), b = mid.subtract(h.scar);
+        b = b.subtract(a.scale(b.dot(a) / a.lengthSqr())).normalize().scale(a.length());          // (the scar is off to one side)
         return mid.add(a.scale(x)).add(b.scale(y - 19.5)).add(a.cross(b).normalize().scale(off * a.length()));
     }
 
@@ -125,97 +142,171 @@ public final class GuardianFx {
         if (a > 0.004F) TaleFx.quad(f, on(h, x, y, off), on(h, x + w, y, off), on(h, x + w, y + tall, off), on(h, x, y + tall, off), c, a, a);
     }
 
-    private static void baked(TaleFx.Frame f, float t, Him h) {
-        float blow = at("blow"), out = 1 - ramp(t, blow, blow + 5), eyes = GuardianScene.eyes(BossState.P4_HALFBAKED, t);
-        if (t < blow + 5) for (int i = 0; i < GuardianScene.CRACKS.length; i++) {
-            float from = at("crack" + (i + 1));
-            int[][] run = GuardianScene.CRACKS[i];
-            float got = (t - from) / 7 * run.length, hot = Math.max(0, 1 - (t - from) / 16), beat = 0.86F + 0.14F * Mth.sin(t * 0.7F + i * 1.7F);
-            for (int j = 0; j < run.length && j < got; j++) {
-                int x = run[j][0], y = run[j][1];
-                texels(f, h, x, y, 1, 1, 0.75, HOT, (0.85F + 0.15F * hot) * beat * out);
-                texels(f, h, x - 1, y - 1, 3, 3, 0.7, EMBER, (0.13F + 0.12F * hot) * beat * out);
-                if (j % 3 == 1) glow(f, on(h, x + 0.5, y + 0.5, 1.4), 0.42, EMBER, (0.20F + 0.35F * hot) * beat * out);
-            }
-        }
-        float d = t - blow;
-        if (d >= 0 && d < 40) {
-            Vec3 mid = on(h, 0, 13, -8);
-            glow(f, mid, 3.4 - d * 0.1, HOT, Math.max(0, 0.95F * (1 - d / 9)));
-            glow(f, mid, 5.2, EMBER, Math.max(0, 0.6F * (1 - d / 15)));
-            crust(f, d, h);
-            for (int i = 0; i < 60; i++) {
-                float k = d / (14 + 22 * rnd(i, 21));
-                if (k >= 1) continue;
-                double a = rnd(i, 22) * 6.283, r = (0.8 + 5 * rnd(i, 23)) * (1 - (1 - k) * (1 - k));
-                glow(f, mid.add(Math.cos(a) * r, (rnd(i, 24) - 0.35) * r - 1.6 * k * k, Math.sin(a) * r), 0.07 + 0.08 * rnd(i, 25), i % 3 == 0 ? HOT : EMBER, 0.95F * (1 - k));
-            }
-        }
-        if (eyes > 0) for (int e = -1; e <= 1; e += 2) {
-            // two of them, and there is nothing else
-            float tall = 1.9F * eyes, on = 0.92F + 0.08F * Mth.sin(t * 0.35F + e);
-            texels(f, h, e * 4.5 - 1.5, 19.5 - tall / 2, 3, tall, 0.5, HOT, on);
-            texels(f, h, e * 4.5 - 1, 19.5 - tall * 0.3, 2, tall * 0.6, 0.55, SOUL_CORE, on);
-            glow(f, on(h, e * 4.5, 19.5, 0.8), 0.62, EMBER, 0.55F * eyes * on);
-            glow(f, on(h, e * 4.5, 19.5, 0.8), 1.25, EMBER, 0.16F * eyes);
-        }
-    }
-
-    /** Plates of it off all four sides of him and the top, end over end. */
-    private static void crust(TaleFx.Frame f, float d, Him h) {
-        float alpha = 1 - ramp(d, 8, 26);
-        if (alpha <= 0.01F) return;
-        Vec3 a = h.eyeL.subtract(h.eyeR).scale(1 / 9.0), b = h.eyeR.lerp(h.eyeL, 0.5).subtract(h.scar).scale(1 / 12.5), n = a.cross(b).normalize().scale(a.length());
-        double px = a.length();
-        int i = 0;
-        for (int side = 0; side < 4; side++) {
-            double g = side * Math.PI / 2;
-            Vec3 x = a.scale(Math.cos(g)).add(n.scale(-Math.sin(g))), z = n.scale(Math.cos(g)).add(a.scale(Math.sin(g))), mid = on(h, 0, 13, -8);
-            for (int c = -6; c <= 6; c += 4) for (int r = 6; r <= 22; r += 4, i++) {
-                Vec3 p = mid.add(x.scale(c)).add(b.scale(r - 13)).add(z.scale(8.4)), o = z.scale(1 / px), w = x.scale(1 / px);
-                double v = 0.26 + 0.22 * rnd(i, 1), drag = (1 - Math.pow(0.94, d)) / 0.06;
-                p = p.add(o.scale(v * drag)).add(w.scale((c * 0.03 + (rnd(i, 2) - 0.5) * 0.12) * drag)).add(0, (0.05 + 0.16 * rnd(i, 3)) * drag - 0.011 * d * d, 0);
-                Matrix4f m = new Matrix4f((float) x.x, (float) x.y, (float) x.z, 0, (float) b.x, (float) b.y, (float) b.z, 0, (float) z.x, (float) z.y, (float) z.z, 0, (float) p.x, (float) p.y, (float) p.z, 1);
-                m.rotateX(d * (0.10F + 0.35F * rnd(i, 4)) * (rnd(i, 5) < 0.5F ? -1 : 1)).rotateY(d * 0.25F * (rnd(i, 6) - 0.5F));
-                f.things().add(new TaleFx.Thing("finale_tale_crust_" + "abcd".charAt(i % 4), m.scale(16F * 1.04F), alpha));
+    /**
+     * In the black. Light, out of nowhere, a thread at a time and then a great many: it comes in low, finds something standing there, goes round it, up it, and into it. There is
+     * nothing to be seen of him but where they go behind him and come out again.
+     */
+    private static void streaks(TaleFx.Frame f, float t, Vec3 him) {
+        float from = at("streaks"), until = at("eyes") - 4;
+        if (t < from || t > until + 40) return;
+        for (int i = 0; i < 64; i++) {
+            // one; another; and then they do not stop
+            float born = from + (until - 34 - from) * (float) Math.pow(i / 64.0, 0.62), life = 44 + 14 * rnd(i, 1), head = (t - born) / life;
+            if (head <= 0 || head >= 1.35F) continue;
+            float side = rnd(i, 2) < 0.5F ? -1 : 1, start = rnd(i, 3) * 6.283F, turns = 1.1F + 1.1F * rnd(i, 4), far = 11 + 7 * rnd(i, 5), low = 0.15F + 3.2F * rnd(i, 6), high = 0.6F + 2.5F * rnd(i, 7), wide = 0.045F + 0.05F * rnd(i, 8);
+            float[] c = COLD[i % 4];
+            Vec3 last = null;
+            for (int j = 0; j <= 22; j++) {
+                float u = head - 0.016F * j;
+                if (u > 1) continue;
+                if (u < 0) break;
+                Vec3 p = him.add(streak(u, side, start, turns, far, low, high));
+                float a = (1 - j / 22F) * Math.min(1, u * 5) * (1 - 0.6F * ramp(u, 0.86F, 1));
+                if (last != null) {
+                    TaleFx.line(f, last, p, wide * (1.15 - j / 22.0), j < 3 ? SOUL_CORE : c, a);
+                    TaleFx.line(f, last, p, wide * 3.6, c, 0.22F * a);
+                } else glow(f, p, wide * 4.5, c, 0.8F * a);
+                last = p;
             }
         }
     }
 
-    // ------------------------------------------------------------------ the lights
+    /** One of them, {@code u} of the way: in from {@code far}, round him close, and in. */
+    private static Vec3 streak(float u, float side, float start, float turns, float far, float low, float high) {
+        float in = ramp(u, 0, 0.42F), round = ramp(u, 0.08F, 1), shut = ramp(u, 0.80F, 1);
+        double a = start + side * turns * 6.283 * round, r = Mth.lerp(in, far, 1.75F) - 1.45 * shut;
+        return new Vec3(Math.cos(a) * r, Mth.lerp(in, low * 1.6F, low) + (high - low) * ramp(u, 0.35F, 0.95F) + 0.25 * Math.sin(u * 9 + start), Math.sin(a) * r);
+    }
 
-    private static void risen(TaleFx.Frame f, float t, Vec3 him) {
-        float d = t - at("flash");
+    /** Round his sockets, on the Final Guardian's skin ({column, row, pink} from the outside of his right one; the other is its mirror): petals, as papon_muertos.png has them. */
+    private static final int[][] SOCKET = {{1, 1, 1}, {2, 1, 1}, {3, 1, 0}, {4, 1, 1}, {5, 1, 1}, {6, 2, 0}, {6, 3, 0}, {6, 4, 1}, {6, 5, 1}, {6, 6, 1}, {5, 6, 0}, {5, 7, 0}, {4, 7, 0}, {3, 7, 1}, {2, 7, 0}, {1, 7, 0}, {1, 6, 0},
+            {0, 6, 1}, {0, 5, 1}, {0, 4, 0}, {0, 3, 0}, {0, 2, 0}, {1, 2, 1}, {5, 2, 1}};
+
+    private static void eyes(TaleFx.Frame f, float t, Him h) {
+        float open = GuardianScene.eyes(BossState.P4_HALFBAKED, t), last = GuardianScene.eyes2(BossState.P4_HALFBAKED, t);
+        for (int e = -1; e <= 1; e += 2) {
+            if (open > 0) {
+                // two of them, white, and there is nothing else
+                float tall = 2.6F * open;
+                texels(f, h, e * 4.5 - 2, 19.5 - tall / 2, 4, tall, 0.5, WHITE, 1);
+                glow(f, on(h, e * 4.5, 19.5, 0.8), 0.55, WHITE, 0.45F * open);
+                glow(f, on(h, e * 4.5, 19.5, 0.8), 1.2, COLD[1], 0.14F * open);
+            }
+            if (last > 0) {
+                // his own: the green in the middle first, and the flowers round it, one after another
+                float d = t - at("eyes2");
+                texels(f, h, e * 4.5 - 1.5, 19.5 - 0.5 * last, 3, last, 0.5, SOUL, 1);
+                texels(f, h, e * 4.5 - 0.5, 19.5 - 0.5 * last, 1, last, 0.55, SOUL_CORE, 1);
+                glow(f, on(h, e * 4.5, 19.5, 0.9), 0.62, SOUL, 0.7F * last);
+                for (int i = 0; i < SOCKET.length; i++) {
+                    float lit = ramp(d, 7 + i * 0.55F, 11 + i * 0.55F);
+                    int x = e < 0 ? SOCKET[i][0] : 15 - SOCKET[i][0];
+                    texels(f, h, x - 8, 23 - SOCKET[i][1], 1, 1, 0.5, FIESTA[SOCKET[i][2]], 0.40F * lit);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ all of it
+
+    /** Off him, {@code d} ticks on: white, and then every colour there is, across the sand and up into the sky. */
+    private static void burst(TaleFx.Frame f, float d, Vec3 him) {
         if (d < 0) return;
-        // a sun behind him, and what it does to the sand
-        Vec3 c = him.add(0, 2.2, -1.6);
-        float up = Math.max(0.30F, 1 - d / 26) * (1 - ramp(d, 70, 130));
-        glow(f, c, 7.5, GILT, 0.42F * up);
-        glow(f, c, 3.2, HOT, 0.55F * up);
-        for (int i = 0; i < 18; i++) {
-            double q = i * Math.PI / 9 + d * 0.0045, w = i % 2 == 0 ? 0.075 : 0.045, r = (i % 2 == 0 ? 13 : 9) * (0.55 + 0.45 * ramp(d, 0, 8));
-            Vec3 u = new Vec3(Math.cos(q), Math.sin(q), 0), v = new Vec3(Math.cos(q + w), Math.sin(q + w), 0), z = new Vec3(Math.cos(q - w), Math.sin(q - w), 0);
-            TaleFx.quad(f, c.add(z.scale(1.2)), c.add(v.scale(1.2)), c.add(v.scale(r)), c.add(z.scale(r)), GILT, 0.34F * up, 0);
+        Vec3 c = him.add(0, 1.6, 0);
+        if (d < 26) {
+            glow(f, c, 5 + d * 1.6, WHITE, (float) Math.pow(1 - d / 26, 1.5));
+            glow(f, c, 12 + d * 1.9, FIESTA[0], 0.55F * (1 - d / 26));
         }
-        float ring = d * 1.5F;
-        if (d < 34) for (int i = 0; i < 56; i++) {
-            double q = i * Math.PI / 28, e = q + Math.PI / 28;
-            Vec3 a = new Vec3(Math.cos(q), 0, Math.sin(q)), b = new Vec3(Math.cos(e), 0, Math.sin(e)), m = new Vec3(0, 0.08, 1);
-            TaleFx.quad(f, m.add(b.scale(ring)), m.add(a.scale(ring)), m.add(a.scale(Math.max(0, ring - 4))), m.add(b.scale(Math.max(0, ring - 4))), GILT, 0.7F * (1 - d / 34), 0);
+        // a pillar of it, up
+        float tower = ramp(d, 0, 4) * (1 - ramp(d, 24, 70));
+        if (tower > 0) for (int i = 0; i < 14; i++) {
+            double a = i * Math.PI / 7 + d * 0.03, b = a + Math.PI / 7, r = 1.5 + 1.8 * (1 - ramp(d, 0, 30)), top = 60 * ramp(d, 0, 7);
+            TaleFx.quad(f, him.add(Math.cos(a) * r, 0.05, Math.sin(a) * r), him.add(Math.cos(b) * r, 0.05, Math.sin(b) * r), him.add(Math.cos(b) * r * 1.9, top, Math.sin(b) * r * 1.9), him.add(Math.cos(a) * r * 1.9, top, Math.sin(a) * r * 1.9), FIESTA[i % 2 == 0 ? 0 : 1], 0.5F * tower, 0);
+        }
+        // three rings of it, over the sand and up the stands
+        for (int n = 0; n < 3; n++) {
+            float e = d - n * 5, ring = e * (1.75F - 0.25F * n);
+            if (e < 0 || e > 40) continue;
+            float a = 0.95F * (1 - e / 40);
+            for (int i = 0; i < 64; i++) {
+                double q = i * Math.PI / 32, z = q + Math.PI / 32, tall = 2.0 * (1 - e / 46);
+                Vec3 p = him.add(Math.cos(q) * ring, 0.06, Math.sin(q) * ring), w = him.add(Math.cos(z) * ring, 0.06, Math.sin(z) * ring), back = new Vec3(Math.cos(q), 0, Math.sin(q)).scale(Math.min(ring, 5)), end = new Vec3(Math.cos(z), 0, Math.sin(z)).scale(Math.min(ring, 5));
+                TaleFx.quad(f, w, p, p.add(0, tall, 0), w.add(0, tall, 0), FIESTA[n], a, 0);
+                TaleFx.quad(f, w, p, p.subtract(back), w.subtract(end), FIESTA[n], 0.7F * a, 0);
+            }
+        }
+        // and pieces of light, thrown
+        if (d < 60) for (int i = 0; i < 150; i++) {
+            float k = d / (30 + 28 * rnd(i, 61));
+            if (k >= 1) continue;
+            double a = i * 2.39996, up = 0.15 + 1.2 * rnd(i, 62), v = (0.5 + 0.9 * rnd(i, 63)) * (1 - Math.pow(0.93, d)) / 0.07, w = (0.5 + 0.9 * rnd(i, 63)) * (1 - Math.pow(0.93, Math.max(0, d - 2.5))) / 0.07;
+            Vec3 o = new Vec3(Math.cos(a), up, Math.sin(a)), p = c.add(o.scale(v)).add(0, -0.012 * d * d, 0), q = c.add(o.scale(w)).add(0, -0.012 * Math.pow(Math.max(0, d - 2.5), 2), 0);
+            TaleFx.line(f, q, p, 0.16 * (1 - 0.6 * k), FIESTA[i % 5], 0.95F * (1 - k));
+            if (i % 3 == 0) glow(f, p, 0.35, WHITE, 0.8F * (1 - k));
         }
     }
 
-    /** Marigolds, {@code d} ticks on: everywhere at once, coming down; and they lie where they fall. */
+    /** What it leaves of the place, {@code d} ticks after: rockets over it, flowers up out of the sand wherever it went, and it rains marigolds. */
+    private static void house(TaleFx.Frame f, float d) {
+        if (d < 0) return;
+        rockets(f, d);
+        blooms(f, d);
+        petals(f, d);
+    }
+
+    private static void rockets(TaleFx.Frame f, float d) {
+        for (int n = 0; n < GuardianScene.ROCKETS.length; n++) {
+            float[] q = GuardianScene.ROCKETS[n];
+            float e = d - q[0];
+            Vec3 c = new Vec3(q[1], q[2], q[3]);
+            // up
+            if (e > -11 && e < 0) {
+                double k = 1 + e / 11, y = Mth.lerp(1 - (1 - k) * (1 - k), 6, q[2]), z = Mth.lerp(1 - (1.18 - k) * (1.18 - k), 6, q[2]);
+                TaleFx.line(f, new Vec3(q[1], Math.min(y, z), q[3]), new Vec3(q[1], y, q[3]), 0.16, HOT, 0.8F);
+            }
+            if (e < 0 || e > 46) continue;
+            float gone = 1 - ramp(e, 20, 46), wide = q[4];
+            float[] col = FIESTA[(int) q[5]], two = FIESTA[((int) q[5] + 1 + n % 2) % 5];
+            if (e < 7) { glow(f, c, wide * 0.7, WHITE, 0.9F * (1 - e / 7)); glow(f, c, wide * 1.5, col, 0.5F * (1 - e / 7)); }
+            double r = wide * (1 - Math.pow(0.87, e)), rr = wide * (1 - Math.pow(0.87, Math.max(0, e - 3.5)));
+            for (int i = 0; i < 46; i++) {
+                double v = 1 - 2 * (i + 0.5) / 46, h = Math.sqrt(1 - v * v), a = i * 2.39996 + n;
+                boolean inner = i % 3 == 0;
+                double s = inner ? 0.55 : 1;
+                Vec3 o = new Vec3(Math.cos(a) * h, v, Math.sin(a) * h), p = c.add(o.scale(r * s)).add(0, -0.004 * e * e, 0), w = c.add(o.scale(rr * s)).add(0, -0.004 * e * e + 0.02 * e, 0);
+                TaleFx.line(f, w, p, 0.20, inner ? two : col, 0.95F * gone);
+                glow(f, p, 0.42, inner ? two : col, 0.8F * gone * (e > 14 && (i + (int) e) % 4 == 0 ? 0.3F : 1));
+            }
+        }
+    }
+
+    /** The first of them round his knee, the last at the foot of the wall: each comes up as it goes by. */
+    private static void blooms(TaleFx.Frame f, float d) {
+        float there = 1 - ramp(d, 470, 560);
+        if (there <= 0) return;
+        for (int i = 0; i < 260; i++) {
+            double k = Math.sqrt((i + 0.5) / 260), a = i * 2.39996, x = Math.cos(a) * k * (GuardianScene.A - 3), z = Math.sin(a) * k * (GuardianScene.B - 3), r = Math.sqrt(x * x + z * z);
+            if (r < 3.6) continue;
+            float e = d - (float) r / 1.75F - 1, up = ramp(e, 0, 7) + 0.28F * Mth.sin(Mth.clamp(e / 13, 0, 1) * Mth.PI) * ramp(e, 4, 7);
+            if (up <= 0.02F) continue;
+            // (low, where he is looked at from)
+            boolean lane = z > -1 && z < 11 && Math.abs(x) < 6.5 || z < 0 && z > -12 && Math.abs(x) < 3;
+            float size = (lane ? 0.5F + 0.15F * rnd(i, 71) : 0.8F + 0.5F * rnd(i, 71)) * there;
+            f.things().add(new TaleFx.Thing("finale_end_flowers_" + i % 3, new Matrix4f().translation((float) (x + rnd(i, 72) - 0.5), 0, (float) (z + 1 + rnd(i, 73) - 0.5)).rotateY(i * 1.3F).scale(size, size * up * (1 + 0.4F * rnd(i, 74)), size), 1));
+        }
+    }
+
+    /** Marigolds, {@code d} ticks on: thrown up by it, everywhere at once, coming down; and they lie where they fall. */
     private static void petals(TaleFx.Frame f, float d) {
-        if (d < 0 || d > 560) return;
+        if (d > 560) return;
         float there = 1 - ramp(d, 460, 560);
-        for (int i = 0; i < 620; i++) {
-            double r = Math.sqrt(rnd(i, 1)) * 34, a = rnd(i, 2) * 6.283;
-            double y = 1 + 34 * rnd(i, 3) - d * (0.055 + 0.05 * rnd(i, 4)), lies = 0.03 + 0.0004 * (i % 40);
+        for (int i = 0; i < 900; i++) {
+            double r = Math.sqrt(rnd(i, 1)), a = rnd(i, 2) * 6.283, out = ramp(d, 0, 16);
+            double y = 1 + 38 * rnd(i, 3) * (1 - Math.pow(0.86, d)) - Math.max(0, d - 8) * (0.055 + 0.05 * rnd(i, 4)), lies = 0.03 + 0.0004 * (i % 40);
             boolean down = y <= lies;
             float sway = down ? 0 : Mth.sin(d * 0.06F + i) * 0.5F, spin = down ? i : d * (0.05F + 0.08F * rnd(i, 5)) + i, tip = down ? 1.5708F : d * 0.07F * (0.4F + rnd(i, 6)) + i;
-            Vec3 p = new Vec3(Math.cos(a) * r + sway, Math.max(y, lies), 1 + Math.sin(a) * r * 0.85);
-            Vec3 x = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(0.085), z = new Vec3(-Math.sin(spin) * Math.sin(tip), Math.cos(tip), Math.cos(spin) * Math.sin(tip)).scale(0.125);
+            Vec3 p = new Vec3(Math.cos(a) * r * 46 * out + sway, Math.max(y, lies), 1 + Math.sin(a) * r * 36 * out);
+            Vec3 x = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(0.095), z = new Vec3(-Math.sin(spin) * Math.sin(tip), Math.cos(tip), Math.cos(spin) * Math.sin(tip)).scale(0.14);
             TaleFx.quad(f, p.subtract(x).subtract(z), p.add(x).subtract(z), p.add(x.scale(0.7)).add(z), p.subtract(x.scale(0.7)).add(z), MARIGOLD[i % 3], 0.85F * there, 0.7F * there);
         }
     }

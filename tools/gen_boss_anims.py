@@ -3881,69 +3881,85 @@ def hover(a, t0, t1, end, trail=12):
 
 def b_p4_brethren():
     """BossState.P4_BRETHREN (boss/GuardianScene turns him; scene 6 of docs/FIGHT_CUTSCENES_HANDOFF.md). His hand still on the scar from "la luna knows it too"; round to
-    his own; both arms open to all of them on "My brothers"; the hand home to his heart on "the night we were made for". "Grant me your strength": both arms up, slowly,
-    and they stay there; the moon turns, and he lets them down with its light on him."""
-    line, grant, turn, end = beat('p4.brethren', 24), beat('p4.grant', 133), beat('p4.turn', 182), beat('p4.brethren_end', 236)
+    his own; a hand out to one side of them, and to the other ("My brothers... my sisters"); it comes home to his heart; and on "I cannot win it alone" his head goes down, and
+    his arms with it. Up again, slowly, on "Tonight"; and then it is thrown out of him: one arm ("your hearts"), both ("your SOULS"), and up at the moon with everything he has
+    ("your STRENGTH"), shaking, until it answers."""
+    call, sis, people, alone, ask, hearts, yours, strong, turn, end = (beat('p4.' + n, 0) for n in ('call', 'sisters', 'people', 'alone', 'ask', 'hearts', 'yours', 'strength', 'turn', 'brethren_end'))
     a = B('p4_brethren', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
-    A = Arms(a)
-    A.at(0, (SCAR_R, 1.3, 5.6), ([-10, 0, -20], 1, 0)).at(.25, (SCAR_R, 1.3, 5.6), A.m(A.REST)).both(line - .2, A.REST).both(line + .55, A.WIDE).both(line + 2.45, A.WIDE)
-    A.at(line + 3.15, (SCAR_R, 1.25, 5.6), A.m(A.LOW)).at(grant - .5, (SCAR_R, 1.25, 5.6), A.m(A.LOW)).both(grant + 1.5, A.SKY).both(turn + .5, A.SKY).both(turn + 1.45, A.LOW)
+    A, HEART, OUT = Arms(a), ((SCAR_R, 1.3, 5.6)), ([-40, 0, 74], 1.5, 0)
+    A.at(0, HEART, ([-10, 0, -20], 1, 0)).at(call - .3, HEART, A.m(A.REST)).at(call + .5, OUT, A.m(A.REST)).at(sis - .15, OUT, A.m(A.REST)).at(sis + .5, OUT, A.m(OUT)).both(people - .4, OUT)
+    A.at(people + .5, HEART, A.m(A.REST)).at(alone - .1, HEART, A.m(A.REST)).both(alone + 1.1, ([4, 0, 10], 1, 0)).both(ask - .1, ([4, 0, 10], 1, 0)).both(ask + 1.6, A.LOW)
+    # thrown: there in three ticks, and past it
+    A.both(hearts - .12, ([-10, 0, 40], 1, 0)).at(hearts + .14, A.WIDER, A.m(A.LOW), OUTQ).at(hearts + .5, A.WIDE, A.m(A.LOW)).at(yours - .2, A.OPEN, A.m(A.LOW))
+    A.both(yours + .14, ([-34, 0, 122], 1.9, 0), OUTQ).both(yours + .6, A.WIDE).both(strong - .22, ([-30, 0, 60], 1.0, 0)).both(strong + .2, A.SKY, OUTQ)
+    n = max(1, int((turn - strong - .3) / .1))
+    for q in range(n):
+        A.both(strong + .3 + .1 * q, ([-14, 0, 150 + (3 if q % 2 else -2)], 1.9, 0))
+    A.both(turn + .6, A.SKY).both(turn + 1.7, A.LOW)
     A.done(end)
-    a.rot('torso', [(0, [-22, 0, 3]), (.5, [-6, 0, 0], IO), (line, [2, 0, 0], IO), (line + .6, [-9, 0, 0], IO), (line + 2.4, [-7, 0, 0]), (line + 3.2, [3, 0, 3], IO), (grant - .4, [2, 0, 2]),
-                    (grant + 1.6, [-15, 0, 0], IO), (turn + .4, [-17, 0, 0]), (turn + 1.5, [-3, 0, 0], IO), (end, [-1, 0, 0])], 'lin')
-    breathing(a, end)
+    a.rot('torso', [(0, [-22, 0, 3]), (.5, [-6, 0, 0], IO), (call, [4, 0, 0], IO), (call + .8, [2, 0, 5], IO), (sis + .6, [2, 0, -5], IO), (people - .2, [2, 0, 0], IO), (people + .7, [9, 0, 2], IO), (alone, [11, 0, 2]),
+                    (alone + 1.2, [30, 0, 0], IO), (ask - .3, [31, 0, 0]), (ask + 1.7, [2, 0, 0], IO), (hearts - .1, [12, 0, 0], IO), (hearts + .14, [-10, 0, 7], OUTQ), (hearts + .6, [-5, 0, 5], IO), (yours - .14, [14, 0, 0], IO),
+                    (yours + .16, [-15, 0, 0], OUTQ), (yours + .7, [-9, 0, 0], IO), (strong - .2, [21, 0, 0], IO), (strong + .2, [-20, 0, 0], OUTQ), (strong + .7, [-17, 0, 0], IO), (turn + .5, [-18, 0, 0]),
+                    (turn + 1.8, [-3, 0, 0], IO), (end, [-2, 0, 0])], 'lin')
+    # his chest: a breath before every one of them, and it goes into it
+    puff = [(0, [1, 1, 1]), (call - .1, [1.02, 1.03, 1.03], IO), (sis, [1, 1, 1], IO), (people - .1, [1.03, 1.04, 1.04], IO), (alone, [1, .99, 1], IO), (alone + 1.3, [.98, .96, .98], IO), (ask - .15, [1.04, 1.05, 1.05], IO), (ask + 1.8, [1, 1, 1], IO)]
+    for at, big in ((hearts, .05), (yours, .07), (strong, .09)):
+        puff += [(at - .08, [1 + big, 1 + big, 1 + big], IO), (at + .14, [1 - big * .6, 1 + big * .9, 1 - big * .6], OUTQ), (at + .5, [1, 1, 1], IO)]
+    a.scale('body', puff + [(turn + 1.4, [1.04, 1.05, 1.05], IO), (end, [1, 1, 1], IO)], 'lin')
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 4 * g]), (yours - .1, [0, 0, 4 * g]), (yours + .16, [0, 0, 11 * g], OUTQ), (end, [0, 0, 11 * g])], 'lin')
     still_brows(a)
     return a
 
 
 def b_p4_souls():
-    """BossState.P4_SOULS (GuardianScene lifts him, and turns him to his band). Arms open, low, as theirs come; up with them. The band's; round to it; and the singer looks up
-    and nods, and he nods back (p4.nod2), slowly. The last one lands (p4.last): it rocks him; a hand flat on where it went in. Then his arms open again, wider, and he
-    takes all of it."""
-    nod, last, feel, dark, end = beat('p4.nod2', 274), beat('p4.last', 298), beat('p4.feel', 332), beat('p4.dark', 466), beat('p4.souls_end', 480)
-    hits = round(last + 1.65, 2)
+    """BossState.P4_SOULS (GuardianScene lifts him, and takes him to his band). Arms out, low, waiting; theirs hit him, one after another and then all at once, and lift him, his
+    head back; on his way over to the stage it is done. Before the singer he is still. He nods back (p4.nod2), slowly; the last one lands (p4.last) and it is the one that
+    rocks him; a hand flat on where it went in; his eyes shut; and he looks up."""
+    band, face, nod, last, shut, zoom, end = (beat('p4.' + n, 0) for n in ('band', 'singer', 'nod2', 'last', 'shut', 'zoom', 'souls_end'))
+    hits = round(last + 1.0, 2)
     a = B('p4_souls', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     A = Arms(a)
-    A.both(0, A.LOW).both(1.8, A.OPEN).both(4.2, A.WIDE).both(8.6, A.WIDE).both(10.4, A.REST).both(hits, A.REST).at(hits + .5, (SCAR_R, 1.3, 5.6), A.m(A.LOW))
-    A.at(feel + 2.75, (SCAR_R, 1.3, 5.6), A.m(A.LOW)).both(feel + 4.0, A.WIDE).both(dark - .2, A.WIDER).both(end, A.WIDER)
+    A.both(0, A.LOW).both(2.6, A.LOW).both(4.4, A.OPEN).both(6.2, A.WIDE).both(8.0, A.WIDER).both(band - .4, A.WIDER).both(band + 3, A.WIDE).both(face - 1.4, A.REST).both(hits, A.REST)
+    A.at(hits + .16, ([-40, 0, 62], 1, 0), A.m(([-40, 0, 62], 1, 0)), OUTQ).at(hits + .75, (SCAR_R, 1.3, 5.6), A.m(A.REST)).at(end, (SCAR_R, 1.3, 5.6), A.m(A.REST))
     A.done(end)
-    a.rot('torso', [(0, [-2, 0, 0]), (2, [-9, 0, 0], IO), (5, [-6, 0, 2], IO), (8.6, [-9, 0, -2], IO), (10.6, [3, 0, 0], IO), (nod - .15, [2, 0, 0]), (nod + .42, [17, 0, 0], IO), (nod + .75, [17, 0, 0]),
-                    (nod + 1.3, [2, 0, 0], IO), (hits - .04, [2, 0, 0]), (hits + .12, [-13, 0, 0], OUTQ), (hits + .9, [4, 0, 2], IO), (feel + 2.6, [2, 0, 2]), (feel + 4.0, [-10, 0, 0], IO),
-                    (dark - .1, [-13, 0, 0], IO), (end, [-15, 0, 0], IO)], 'lin')
-    n, k = int((end - .1) / 2.4), []
-    for i in range(n):
-        b = .03 + .05 * i / n                                 # more of them in him, and more
-        k += [(round(2.4 * i + 1.1, 2), [1 + b, 1 + b * .8, 1 + b], IO), (round(2.4 * i + 2.4, 2), [1 + b * .4] * 3, IO)]
-    a.scale('body', [(0, [1, 1, 1])] + k + [(end, k[-1][1])], 'lin')
+    rock = [(0, [-2, 0, 0]), (2.8, [3, 0, 0], IO)]
+    for i in range(11):                                     # they do not go in gently
+        t = 3.7 + .45 * i
+        rock += [(round(t, 2), [6 - .5 * i, 0, 0], IO), (round(t + .09, 2), [-5 - .5 * i, 0, 3 if i % 2 else -3], OUTQ)]
+    a.rot('torso', rock + [(band - .2, [-11, 0, 0], IO), (band + 3, [-9, 0, 0], IO), (face - 1.6, [2, 0, 0], IO), (nod - .15, [2, 0, 0]), (nod + .5, [19, 0, 0], IO), (nod + .85, [19, 0, 0]), (nod + 1.5, [2, 0, 0], IO),
+                           (hits - .04, [2, 0, 0]), (hits + .12, [-17, 0, 0], OUTQ), (hits + .8, [9, 0, 2], IO), (zoom - .1, [11, 0, 1]), (zoom + .4, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    k = [(0, [1, 1, 1])]
+    for i in range(11):
+        t = 3.7 + .45 * i
+        k += [(round(t, 2), [1 + .004 * i] * 3, IO), (round(t + .1, 2), [1.03 + .005 * i, 1.05 + .005 * i, 1.03 + .005 * i], OUTQ)]
+    a.scale('body', k + [(band + .4, [1.04, 1.05, 1.04], IO), (face - 1, [1, 1, 1], IO), (hits - .04, [1, 1, 1]), (hits + .12, [1.09, 1.07, 1.09], OUTQ), (hits + .8, [1.02, 1.02, 1.02], IO), (end, [1.02, 1.02, 1.02])], 'lin')
     hover(a, .3, end + 9, end)
     still_brows(a)
     return a
 
 
 def b_p4_halfbaked():
-    """BossState.P4_HALFBAKED. In the dark, off the ground, his arms at his sides: he says it, and lets it crack; a breath in; it comes off him (p4.blow: his arms go out,
-    once). Black; still. "I am Papon..." still. "...the Final Guardian." And on one frame (p4.flash) everything: his arms to the whole house and his head back, the wings
-    (form controller) open behind him; held, a long time; down onto the sand (p4.down); his hands on his hips: there."""
-    blow, eyes, flash, down, end = beat('p4.blow', 152), beat('p4.eyes', 196), beat('p4.flash', 284), beat('p4.down', 346), beat('p4.halfbaked_end', 452)
-    crack = beat('p4.crack5', 135)
+    """BossState.P4_HALFBAKED. In the dark, on his feet, his arms a little off his sides: nobody sees him, but what comes to him goes round him. On one frame (p4.flash) all of it,
+    and he is down on one knee in the middle of it, a fist in the sand, his head bowed. His back rises (p4.wings: form controller: they open), a breath; up (p4.rises), slowly, to
+    the whole height of him; his fists on his hips; and his head comes down to us, a little over to one side (p4.smirk6)."""
+    flash, wings, up, smirk, end = (beat('p4.' + n, 0) for n in ('flash', 'wings', 'rises', 'smirk6', 'halfbaked_end'))
     a = B('p4_halfbaked', end, 'hold')
-    HANG = ([-6, 0, 14], 1, 0)
+    HANG, KNEE, FIST = ([-6, 0, 24], 1, 0), ([-40, -10, 10], 1.05, 0), ([-30, 4, -8], 1.35, 0)
     A = Arms(a)
-    A.both(0, HANG).both(blow - .06, HANG).both(blow + .12, A.WIDER).both(blow + .9, A.WIDE).both(eyes - .5, HANG).both(flash - .02, HANG)
-    A.both(flash, A.WIDER).both(flash + .5, ([-26, 0, 122], 1.9, 0)).both(down - .3, ([-26, 0, 118], 1.9, 0)).both(down + 1.5, A.LOW).both(down + 1.75, A.REST).both(down + 2.4, A.HIP)
+    A.both(0, HANG).both(flash - .02, HANG).at(flash, KNEE, FIST).at(wings - .1, KNEE, FIST).at(wings + .9, ([-34, -6, 16], 1.05, 0), ([-26, 4, -14], 1.35, 0)).at(up, ([-34, -6, 16], 1.05, 0), ([-26, 4, -14], 1.35, 0))
+    A.both(up + 1.3, ([-6, 0, 34], 1, 0)).both(up + 1.9, A.LOW).both(smirk - .5, A.HIP).both(end, A.HIP)
     A.done(end)
-    a.rot('torso', [(0, [3, 0, 0]), (2.2, [2, 0, 0]), (3.4, [-3, 0, 2], IO), (crack - .1, [-2, 0, 0], IO), (crack + .5, [5, 0, 0], IO), (blow - .06, [7, 0, 0]), (blow + .12, [-12, 0, 0], OUTQ), (blow + 1.1, [-4, 0, 0], IO),
-                    (eyes - .4, [0, 0, 0], IO), (flash - .02, [0, 0, 0]), (flash, [-15, 0, 0]), (flash + .5, [-19, 0, 0], OUTQ), (down - .2, [-15, 0, 0]), (down + 1.7, [-2, 0, 0], IO), (down + 1.85, [8, 0, 0], OUTQ),
-                    (down + 2.5, [-6, 0, 0], IO), (end, [-5, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (1.4, [1.015, 1.02, 1.02], IO), (2.8, [1, 1, 1], IO), (crack, [1, 1, 1]), (blow - .06, [1.06, 1.05, 1.06], IO), (blow + .1, [1.12, 1.1, 1.12], OUTQ), (blow + .8, [1, 1, 1], IO),
-                     (eyes + .4, [1.015, 1.02, 1.02], IO), (flash - .02, [1.02, 1.03, 1.03], IO), (flash, [1.1, 1.08, 1.1]), (flash + .8, [1.04, 1.03, 1.04], IO), (down + 1.7, [1.03, 1.03, 1.03]), (down + 1.84, [1.07, .93, 1.07], OUTQ),
-                     (down + 2.3, [1.03, 1.03, 1.03], IO), (end, [1.03, 1.03, 1.03])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (down + 1.68, [0, 0, 0]), (down + 1.84, [0, -1.0, 0], OUTQ), (down + 2.3, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (flash - .02, [0, 0, 0]), (flash, [30, 0, 0]), (flash + 2, [28, 0, 0], IO), (flash + 4, [30, 0, 0], IO), (wings - .1, [31, 0, 0], IO), (wings + .5, [17, 0, 0], IO), (wings + 1.6, [20, 0, 0], IO),
+                    (up, [22, 0, 0], IO), (up + .9, [15, 0, 0], IO), (up + 1.9, [-9, 0, 0], IO), (smirk - .7, [-10, 0, 0]), (smirk + .15, [6, 0, -6], IO), (end, [6, 0, -6])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (flash - .02, [0, 0, 0]), (flash, [0, -4.2, 0]), (up, [0, -4.2, 0]), (up + .35, [0, -4.7, 0], IO), (up + 1.5, [0, .3, 0], IO), (up + 1.9, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (flash - .02, [1, 1, 1]), (flash, [1.03, 1.03, 1.03])] + [(round(flash + 1.3 * q, 2), [1.03 + (.02 if q % 2 else 0)] * 3, IO) for q in range(1, int((up - flash) / 1.3))]
+            + [(up + 1.9, [1.06, 1.06, 1.06], IO), (smirk, [1.03, 1.03, 1.03], IO), (end, [1.03, 1.03, 1.03])], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [14, 0, 5 * g]), (2, [10 + 5 * g, 0, 5 * g], IO), (4, [14 - 5 * g, 0, 5 * g], IO), (6, [12, 0, 5 * g], IO), (flash, [12, 0, 6 * g]), (flash + 1.6, [16 + 4 * g, 0, 8 * g], IO), (down, [12, 0, 7 * g], IO),
-                    (down + 1.6, [0, 0, 6 * g], IO), (end, [0, 0, 6 * g])], 'lin')
+        down = [-80 if g > 0 else 70, 0, 6 * g]
+        a.rot(leg, [(0, [0, 0, 5 * g]), (flash - .02, [0, 0, 5 * g]), (flash, down), (up + .3, down), (up + 1.5, [0, 0, 6 * g], IO), (end, [0, 0, 6 * g])], 'lin')
     still_brows(a)
     return a
 

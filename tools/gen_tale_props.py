@@ -1,4 +1,4 @@
-"""Scene 5's coupon and scene 6's crust (tools/tale_props/src/model.py) into the game: meshes/finale_tale_*.json and their textures.
+"""Scene 5's coupon (tools/tale_props/src/model.py) into the game: meshes/finale_tale_*.json and their textures.
 python3.11 tools/gen_tale_props.py [tale_name ...]"""
 import sys
 

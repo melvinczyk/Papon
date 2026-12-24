@@ -1743,9 +1743,7 @@ public final class AutoShot {
                     : t == vb("p4.met", 210) + 12 ? "w12_over_your_shoulder" : t == vb("p4.met", 210) + 40 ? "w13_met_before" : null;
             case P4_PROPHECY -> t == 40 ? "w14_ten_thousand_years" : t == vb("p4.throne_look", 119) - 20 ? "w15_fog"
                     : t == vb("p4.throne", 133) + 30 ? "w15a_throne_over_shoulder" : t == vb("p4.throne", 133) + 80 ? "w15b_the_throne"
-                    : t == vb("p4.carved", 262) - 20 ? "w15c_looking_up" : t == vb("p4.carved", 262) + 40 ? "w15d_carved"
-                    : t == vb("p4.carved", 262) + 62 ? "w15d2_band_listens" : t == vb("p4.carved", 262) + 82 ? "w15d3_band_listens_close"
-                    : t == vb("p4.warrior", 368) + 50 ? "w15e_warrior" : t == vb("p4.prophecy_end", 563) - 20 ? "w15f_carry_the_world" : null;
+                    : t == vb("p4.prophecy_end", 563) - 20 ? "w15f_the_coupon" : null;
             case P4_THRONE -> t == 40 ? "w16a_moctezuma_wide" : t == vb("p4.moctezuma", 18) + 100 ? "w16b_dolly" : t == vb("p4.moctezuma", 18) + 180 ? "w16c_saw_a_god"
                     : t == vb("p4.gates", 249) + 40 ? "w16d_gates" : t == vb("p4.gates", 249) + 100 ? "w16e_took_everything"
                     : t == vb("p4.mistake", 395) + 30 ? "w16f_not_his_mistake" : t == vb("p4.mistake", 395) + 110 ? "w16g_take_it"
@@ -1753,12 +1751,11 @@ public final class AutoShot {
                     : t == vb("p4.moonlit", 693) - 16 ? "w16h3_darkening" : t == vb("p4.moonlit", 693) + 20 ? "w16h4_moon_lit"
                     : t == vb("p4.moonlit", 693) + 44 ? "w16h5_night" : t == vb("p4.prophecy", 617) + 30 ? "w16i_fulfilled"
                     : t == vb("p4.lunaknows", 712) + 24 ? "w17_luna_knows" : t == vb("p4.throne_end", 791) - 8 ? "w17b_wide" : null;
-            case P4_BRETHREN -> t == 40 ? "w18_my_brethren" : t == vb("p4.brethren", 20) + 70 ? "w19_silent_stands" : t == vb("p4.grant", 139) + 30 ? "w20_grant_strength"
-                    : t == vb("p4.turn", 189) + 4 ? "w21_moon_turning" : t == vb("p4.turn", 189) + 24 ? "w22_moon_turned" : t == vb("p4.turn", 189) + 50 ? "w22b_under_the_moon" : null;
-            case P4_SOULS -> t == 40 ? "w23_souls_pour" : t == 80 ? "w24_stands_turning" : t == 150 ? "w25_band_souls" : t == 206 ? "w26_aglow"
-                    : t == vb("p4.feel", 214) + 30 ? "w26b_the_scream" : null;
-            case P4_HALFBAKED -> t == 40 ? "w27_half_baked" : t == vb("p4.burst", 112) + 12 ? "w28_burst" : t == vb("p4.clear", 178) + 4 ? "w29_final_guardian"
-                    : t == vb("p4.guardian", 222) + 20 ? "w30_i_am_papon" : t == vb("p4.halfbaked_end", 322) - 10 ? "w31_dead_arena" : null;
+            case P4_BRETHREN -> t == vb("p4.call", 30) + 20 ? "w18_my_brothers" : t == vb("p4.people", 120) + 20 ? "w19_last_fight" : t == vb("p4.strength", 358) + 16 ? "w20_grant_strength"
+                    : t == vb("p4.turn", 414) + 10 ? "w21_moon_turned" : t == vb("p4.turn", 414) + 36 ? "w22_under_the_moon" : null;
+            case P4_SOULS -> t == 40 ? "w23_afraid" : t == 90 ? "w24_souls_pour" : t == 124 ? "w24b_torn" : t == vb("p4.band", 206) + 20 ? "w25_band_souls" : t == vb("p4.nod1", 480) + 8 ? "w26_he_nods" : t == vb("p4.last", 568) + 6 ? "w26b_his_soul" : null;
+            case P4_HALFBAKED -> t == vb("p4.streaks", 257) + 80 ? "w27_somebody" : t == vb("p4.iam", 387) + 10 ? "w28_i_am_papon" : t == vb("p4.guardian", 555) + 30 ? "w29_final_guardian"
+                    : t == vb("p4.flash", 610) + 30 ? "w30_all_of_it" : t == vb("p4.kneel", 756) + 40 ? "w30b_one_knee" : t == vb("p4.wings", 860) + 30 ? "w30c_wings" : t == vb("p4.smirk6", 986) + 30 ? "w31_smirk" : null;
             case P4_BOW -> t == 22 ? "w32_bow_forms" : t == 56 ? "w33_draw" : t == com.groid.papon.boss.GuardianScene.BOW_HIT - 2 ? "w34_arrow"
                     : t == com.groid.papon.boss.GuardianScene.BOW_SMOKE + 14 ? "w35_sky_torn" : t == vb("p4.bowline", 112) + 30 ? "w35b_come_down" : null;
             case P4_SERPENTS -> t == 40 ? "w36_out_of_smoke" : t == 100 ? "w37_how_big" : t == 160 ? "w38_boros" : t == 176 ? "w38b_band_hype_a" : t == 200 ? "w38c_band_hype_b" : t == 214 ? "w38d_band_ready" : t == 230 ? "w38e_band_fiesta" : t == 244 ? "w39_circling" : null;

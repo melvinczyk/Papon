@@ -74,7 +74,11 @@ public enum BandState {
     /** Phase three, the singer: the POTATO GOD has turned round and is looking at him (boss/GodScene, P3_GO). */
     QUAKE(0),
     /** Phase four, the singer: the scar; his jaw, and then his shades (boss/TaleScene, P4_FALL). */
-    AGAPE(0);
+    AGAPE(0),
+    /** Phase four: he has asked for their souls (boss/GuardianScene). They look at each other. */
+    DREAD(0),
+    /** ...and it is torn out of this one: at the man beside him, back at him, and there it goes. */
+    TAKEN(0);
 
     public final int duration;
 
@@ -95,6 +99,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || end();
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || this == DREAD || this == TAKEN || end();
     }
 }

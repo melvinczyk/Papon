@@ -85,6 +85,7 @@ public final class AuraScene {
     public static float noise(BossState s, float t) {
         if (WakeScene.on(s)) return WakeScene.noise(WakeScene.clock(s, t));
         if (GodScene.on(s)) return GodScene.noise(s, t);
+        if (GuardianScene.on(s)) return GuardianScene.noise(s, t);
         if (!on(s)) return s == BossState.P2_SHOWTIME ? 0.8F : -1;
         t = clock(s, t);
         int drop = at("drop"), gather = at("gather"), boom = at("boom"), solo = at("solo");

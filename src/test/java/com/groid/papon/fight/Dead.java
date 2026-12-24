@@ -69,9 +69,9 @@ final class Dead {
 
     static BandState band(BandRole r, BossState s, int t) {
         return switch (s) {
-            case P4_BRETHREN -> BandState.LISTEN;
-            case P4_SOULS -> r.singer() && t >= GuardianScene.at("singer") - 10 ? BandState.GIVE : BandState.AWED;
-            case P4_HALFBAKED -> t < GuardianScene.at("flash") + 60 ? BandState.AWED : BandState.HYPED;
+            case P4_BRETHREN -> t < GuardianScene.at("alone") + r.ordinal() * 5 % 24 ? BandState.LISTEN : BandState.DREAD;
+            case P4_SOULS -> r.singer() ? t >= GuardianScene.at("singer") - 40 ? BandState.GIVE : BandState.DREAD : t >= GuardianScene.soulAt(r.ordinal()) - GuardianScene.LEAD ? BandState.TAKEN : BandState.DREAD;
+            case P4_HALFBAKED -> t < GuardianScene.at("flash") ? BandState.TAKEN : BandState.HYPED;
             case P4_HONOR -> t < GuardianScene.at("song") ? BandState.READY : BandState.PLAY;
             case P4_MUCHACHAS, P4_GOODTIME -> BandState.PLAY;
             default -> BandState.HYPED;
@@ -88,12 +88,12 @@ final class Dead {
         return Cast.band.get(i).home + Mth.wrapDegrees(want - Cast.band.get(i).home);
     }
 
-    static boolean bones(int i, BossState s, int t) { return s != P4_BRETHREN && (s != P4_SOULS || t >= GuardianScene.soulAt(i) + (i == 0 ? 16 : 8)); }
+    static boolean bones(int i, BossState s, int t) { return s != P4_BRETHREN && (s != P4_SOULS || t >= GuardianScene.soulAt(i) + (i == 0 ? 12 : GuardianScene.BARE)); }
 
     static Object[] mood(BossState s, int t) {
         return switch (s) {
             case P4_BRETHREN -> t >= GuardianScene.at("turn") ? new Object[]{CrowdMood.GASP, GuardianScene.at("turn")} : new Object[]{CrowdMood.HUSH, -100};
-            case P4_HALFBAKED -> t >= GuardianScene.at("flash") ? new Object[]{CrowdMood.ROAR, GuardianScene.at("flash")} : new Object[]{CrowdMood.HUSH, -100};
+            case P4_HALFBAKED -> t >= GuardianScene.at("flash") ? new Object[]{CrowdMood.FIESTA, GuardianScene.at("flash")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_BOW -> t >= GuardianScene.BOW_HIT ? new Object[]{CrowdMood.GASP, GuardianScene.BOW_HIT} : new Object[]{CrowdMood.FIESTA, -100};
             case P4_SERPENTS -> t < 30 ? new Object[]{CrowdMood.FIESTA, -100} : t < 150 ? new Object[]{CrowdMood.GASP, 30} : new Object[]{CrowdMood.ROAR, 150};
             case P4_TALKING -> new Object[]{CrowdMood.ROAR, 0};
@@ -242,7 +242,8 @@ final class Dead {
 
     static void who(Map<String, SceneCritic.Who> who, Story.Tick k) {
         BossState s = k.state();
-        for (Object[] o : new Object[][]{{"violin", BandRole.VIOLIN_2}, {"trumpet", BandRole.TRUMPET_3}, {"gordo", BandRole.GUITARRON}}) {
+        for (Object[] o : new Object[][]{{"violin", BandRole.VIOLIN_2}, {"trumpet", BandRole.TRUMPET_3}, {"gordo", BandRole.GUITARRON}, {"b1", BandRole.TRUMPET_1}, {"b2", BandRole.TRUMPET_2}, {"b3", BandRole.TRUMPET_3}, {"b4", BandRole.VIOLIN_1}, {"b5", BandRole.VIOLIN_2}, {"b6", BandRole.VIOLIN_3}, {"b7", BandRole.GUITAR},
+                {"b8", BandRole.VIHUELA}, {"b9", BandRole.GUITARRON}, {"b10", BandRole.CORO_1}, {"b11", BandRole.CORO_2}, {"b12", BandRole.CORO_3}}) {
             Vec3 g = Cast.band.get(((BandRole) o[1]).ordinal()).position();
             who.put((String) o[0], new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         }
@@ -250,6 +251,10 @@ final class Dead {
         who.put("girl", new SceneCritic.Who(g.add(0, 2.4, 0), g, 3.2, 0));
         who.put("moon", new SceneCritic.Who(moon, moon.add(0, -20, 0), 40, 0));
         who.put("fan", new SceneCritic.Who(new Vec3(9.4, 8.2, 22.4), new Vec3(9.4, 7, 22.4), 1.9, 180));
+        who.put("fanM", new SceneCritic.Who(new Vec3(0.9, 8.2, 23.5), new Vec3(0.9, 7, 23.5), 1.9, 180));
+        who.put("fanW", new SceneCritic.Who(new Vec3(12.1, 8.2, 21.7), new Vec3(12.1, 7, 21.7), 1.9, 197));
+        who.put("fanE", new SceneCritic.Who(new Vec3(22.1, 9.2, 18), new Vec3(22.1, 8, 18), 1.9, 215));
+        who.put("fanD", new SceneCritic.Who(new Vec3(12.0, 9.2, 44.5), new Vec3(12.0, 8, 44.5), 1.9, 180));
         if (s != P4_SERPENTS || k.t() >= 54) return;
         Vec3 h = GuardianScene.path(0).at(Math.max(0, GuardianScene.flown(s, k.t())) * SkySerpentEntity.SPEED);
         who.put("serpent", new SceneCritic.Who(h, h.add(0, -6, 0), 12, 0));

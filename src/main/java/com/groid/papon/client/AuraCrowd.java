@@ -106,6 +106,96 @@ public final class AuraCrowd {
     /** Whether it is his turn to be up. */
     private static float up(int seed, int n, float wild) { return wild >= 1 || ColiseumCrowdRenderer.rnd(seed * 31 + n, 41) < wild ? 1 : 0; }
 
+    private static final Pose TORN = make(3.4F, -31, 34, 0, 1.6F, 3.2F), HUNG = make(-0.6F, 25, -16, 0, 0.2F, 0.6F), OATH = make(0.6F, -5, 0, 0, -0.2F, 0);
+    static { TORN.armRZ = 82; TORN.armLZ = -82; TORN.leg = 16; HUNG.armRZ = 7; HUNG.armLZ = -7; OATH.armRX = -62; OATH.armRY = -40; OATH.slide = 3; OATH.armLZ = -8; }
+
+    /**
+     * He is asking them for their souls ({@link com.groid.papon.boss.GuardianScene}); over whatever mood they are in. It sinks in ({@code dread}), and no two of them take it the
+     * same way: one holds on to the man beside him, one has both hands to his mouth, one is down behind his arms, one looks round for somebody who will say no, one is on his feet
+     * with his fist up already. A hand to his chest: it has started. It goes, and it is not gentle: off his heels, his arms out behind it; and he hangs where he stands, bones.
+     * Then, one at a time, they stand up straight, a fist on the heart that is not there. And when he is what he is they are out of their minds.
+     */
+    static void guardian(Pose p, int seed, float t, com.groid.papon.boss.BossState s, float at) {
+        float mad = com.groid.papon.boss.GuardianScene.wild(s, at);
+        wild(p, seed, t, mad, 1.3F);
+        // (never with longer arms, the user: "do not stretch them at all": higher off the seat, and all of him over from one side to the other)
+        if (mad > 0) {
+            float r0 = Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000) / 1000F;
+            p.rootY += 3.2F * Math.max(0, Mth.sin(t * (0.55F + 0.12F * r0) + r0 * 6.3F)) * mad;
+            p.torsoZ += 9 * Mth.sin(t * 0.36F + r0 * 6.3F) * mad;
+            p.yaw += 12 * Mth.sin(t * 0.23F + r0 * 12) * mad;
+        }
+        float dread = com.groid.papon.boss.GuardianScene.dread(s, at);
+        if (dread <= 0) return;
+        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F, r3 = (Math.floorMod(seed * 0x27D4EB2F >>> 7, 1000)) / 1000F;
+        float k = Mth.clamp(dread * 1.8F - 0.8F * r3, 0, 1), side = r2 < 0.5F ? -1 : 1, shake = Mth.sin(t * 2.7F + r * 40);
+        // this one's way about it
+        Pose q = new Pose();
+        q.brow = 1.4F;
+        q.torsoZ = 1.6F * shake;
+        float look = Mth.sin(t * (0.09F + 0.04F * r2) + r * 6.3F), glance = Mth.clamp(look * 3, -1, 1);          // (a look held, and then the other way)
+        if (r < 0.24F) {
+            q.yaw = 32 * side + 8 * glance;
+            q.torsoZ += 9 * side;
+            q.torsoX = 6;
+            q.armRX = side > 0 ? -84 : -58;
+            q.armLX = side > 0 ? -58 : -84;
+            q.armRY = -16;
+            q.armLY = 16;
+            q.slide = 2;
+            q.mouth = 0.7F + 0.3F * shake;
+        } else if (r < 0.44F) {
+            q.armRX = q.armLX = -122 + 2 * shake;
+            q.armRY = -42;
+            q.armLY = 42;
+            q.slide = 3.5F;
+            q.torsoX = -4;
+            q.yaw = 14 * glance;
+            q.mouth = 1.4F;
+            q.brow = 1.8F;
+        } else if (r < 0.58F) {
+            q.rootY = -3.6F;
+            q.leg = -34;
+            q.torsoX = 24;
+            q.armRX = q.armLX = -148 + 3 * shake;
+            q.armRY = -34;
+            q.armLY = 34;
+            q.mouth = 1.1F;
+        } else if (r < 0.80F) {
+            q.rootY = 1;
+            q.yaw = 38 * glance;
+            q.armRX = -26 - 20 * r2;
+            q.armLX = -26 - 20 * r3;
+            q.armRZ = 26;
+            q.armLZ = -26;
+            q.mouth = 0.5F + 0.9F * Math.abs(glance);
+        } else {
+            float pump = Math.max(0, Mth.sin(t * 0.33F + r2 * 6));
+            q.rootY = 2 + 2.4F * pump;
+            q.torsoX = -7;
+            q.torsoZ = 0;
+            q.armRX = -128 - 40 * pump;
+            q.armRZ = 14;
+            q.armLZ = -14;
+            q.brow = -0.3F;
+            q.mouth = 1.1F + 1.5F * pump;
+        }
+        p.set(p, q, k);
+        if (s != com.groid.papon.boss.BossState.P4_SOULS) return;
+        float d = at - com.groid.papon.boss.GuardianScene.fanAt(ColiseumCrowdRenderer.threshold(seed));
+        // he feels it first
+        p.set(p, OATH, AuraScene.ramp(d, -16, -9));
+        p.brow = Mth.lerp(AuraScene.ramp(d, -16, -9), p.brow, 1.7F);
+        p.mouth = Mth.lerp(AuraScene.ramp(d, -8, -2), p.mouth, 1.6F);
+        if (d < 0) return;
+        p.set(p, TORN, AuraScene.ramp(d, 0, 2.5F));
+        p.torsoZ += 3 * Mth.sin(d * 2.9F) * (1 - AuraScene.ramp(d, 6, 10));
+        p.set(p, HUNG, AuraScene.ramp(d, 8, 14));
+        float up = AuraScene.ramp(d, 44 + 24 * r2, 62 + 24 * r2);
+        p.set(p, OATH, up);
+        p.brow = Mth.lerp(up, p.brow, -0.3F);
+    }
+
     /** With the song, side to side, all of them as one ({@code k}; over a half and their arms are up in it). Their mouths shut: it is his. */
     static void sway(Pose p, int seed, float t, float k) {
         if (k <= 0) return;

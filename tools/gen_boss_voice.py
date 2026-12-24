@@ -159,6 +159,18 @@ DIRECTION = {
     'upthere':  ('animated', NATURAL + 'You are %s, worn out, sat down at last beside a friend after the longest night of your life, tipping your head at something above you without looking at it: quiet, low, conversational, a tired warmth in the voice. An easy question that expects no answer.' % STAR),
     'neversat': ('animated', NATURAL + 'You are %s, tired, telling a friend a plain fact you have never told anybody: quiet and low, slow, no drama in it at all, a small weight on "never", falling to a full stop.' % STAR),
     'notonce':  ('animated', NATURAL + 'You are %s, very quiet, almost to yourself: three words with a little air between them, low and even, the last one the lowest, falling to a full stop. Not sad, not proud: simply true.' % STAR),
+    # (2026-12-24, scene 6 again: a man asking everybody he loves to die for him)
+    'callone': ('animated', NATURAL + 'You are %s, looking up at thousands of people you love on the last night of their lives, and your voice nearly breaks on it: low, thick with feeling, trembling, a breath caught in the throat, tears held back. Slow. You can hardly get the word out.' % STAR),
+    'lastfight': ('animated', NATURAL + 'You are %s, telling the people you love the worst news there is, and not hiding from it: grave, raw and heavy, the voice shaking with feeling and then hardening, "LAST" hit hard, "our people" said with love and grief. Not a speech: it hurts to say.' % STAR),
+    'notalone': ('animated', NATURAL + 'You are %s, the proudest man alive, admitting it for the first time in your life: quiet, hoarse, ashamed and honest, the voice cracking on "alone" and sinking away to almost nothing.' % STAR),
+    'everything': ('animated', NATURAL + 'You are %s, about to ask people you love for their lives: it starts low and shaking, a sob swallowed, and it climbs; "everything" is torn out of the chest, desperate and burning.' % STAR),
+    'hearts': ('animated', NATURAL + 'You are %s, on your knees before a whole stadium with your arms open, begging and commanding at once: a loud, passionate cry from the bottom of the chest, the voice rough and cracking with emotion, tears in it, "HEARTS" long and wide open.' % STAR),
+    'souls': ('animated', NATURAL + 'You are %s, louder than you have ever been, crying out to a whole stadium for the last thing they have: desperate, thunderous, the voice breaking with passion, "SOULS" enormous and held for a long time.' % STAR),
+    'strength': ('animated', NATURAL + 'You are %s, at the very top of your voice, arms up to the moon, everything you have left in it: a huge, soaring, heartbroken, glorious war cry, every word hammered, "STRENGTH" the biggest of all, held until the breath is gone.' % STAR),
+    'inthedark': ('animated', NATURAL + 'You are %s, in complete darkness, your mouth right at somebody\'s ear: very low, slow, almost a whisper, deep and gravelly, amused and terribly dangerous, long pauses, enjoying every word because you know what is coming and they do not.' % STAR),
+    'halfbaked': ('animated', NATURAL + 'You are %s, in complete darkness, your mouth right at somebody\'s ear: low, slow, deep and gravelly, a smile nobody can see. A small pause before the last two words, and those two bitten off, dark and delicious, falling to a full stop.' % STAR),
+    'iam': ('animated', NATURAL + 'You are %s, something ancient opening its eyes in the dark and saying what it is: very deep, very slow, calm, absolute, resonant in the chest, a weight on the name like a door closing. Three words, a full stop.' % STAR),
+    'final': ('animated', NATURAL + 'You are %s, reborn as a god, saying your title in the silence before the end of the world: the deepest, slowest and most powerful voice you have, a growl of pride under it, each word its own, "GUARDIAN" rolling out like thunder and falling to a full stop. Not shouted.' % STAR),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
     'joy': ('animated', NATURAL + 'You are %s, having the time of your life at a fiesta: delighted, laughing as you talk, '
@@ -641,13 +653,15 @@ LINES = {
     'p4_prophecy': ("After all this time... the prophecy might finally be fulfilled.", 'awe'),
     'p4_lunaknows': ("Ha... la luna knows it too.", 'warm'),
     # the souls
-    'p4_brethren': ("My brothers, my sisters... this is it. This is the night we were made for.", 'prophet'),
-    'p4_grant':  ("So lend me your souls, and grant me your STRENGTH!", 'cry'),
-    'p4_feel':   ("Yes... I can feel every one of you. Ten thousand years of your hearts and your songs, burning inside me!", 'cry'),
+    # (2026-12-24, the user of what was here: "his voice lines dont pack a punch, like this is the final fight of their people and they have to give their souls to papon, and he just
+    # says it in a monotone voice, no emotion"; and "I can feel every one of you", ten thousand years again: "too much and bad", gone.) From a broken whisper to all he has
+    'soul_call': ("My brothers... my sisters. This is the last fight of our people. And I cannot win it alone.", 'callone'),
+    'soul_ask':  ("Tonight, I ask you for everything. Give me your hearts! Give me your SOULS! GRANT ME YOUR STRENGTH!", 'askall'),
     # the transformation
-    'p4_halfbaked': ("You know... it's not right to go into a fight half baked.", 'sly'),
-    'p4_burst':  ("RRRAAAAAAAAAAAAAAGH!", 'scream'),
-    'p4_guardian': ("I am Papon... the Final Guardian.", 'majestic'),
+    # (in the black, over his own heart; and his name in two halves, his eyes shut between them. "do not make him scream")
+    'soul_baked': ("You know... it's not right to go into a fight half baked.", 'inthedark'),
+    'soul_iam':  ("I am Papon.", 'iam'),
+    'soul_final': ("The Final Guardian.", 'final'),
     # the bow, the serpents, the band, the muchachas, you
     'p4_bow':    ("Quetzalcóatl! Kukulcán! Come down, and meet the one who wants my throne!", 'cry'),
     'p4_talking': ("Now we're talking!", 'joy'),
@@ -817,20 +831,24 @@ PARTS = {
     'finale_ann_melvin': [("And on the microphone!", 'ringmaster', 0.30),
                           ("He was too busy building to do anything notable... but he's got a nice basement!", 'confiding', 0.35), ("Melvin!", 'name', 0)],
 }
-LIFT = {'finale_told.0': -1.0,
+LIFT = {'soul_call.0': -1.5, 'soul_call.1': -1.5, 'soul_call.3': -2.0, 'soul_ask.0': -4.0, 'soul_ask.1': -0.5, 'soul_ask.2': 1.0, 'soul_ask.3': 2.5, 'finale_told.0': -1.0,
         'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PARTS['tale_ofcourse'] = [("Of course he did.", 'ofcourse', 0.34), ("He can't keep MY NAME out of his mouth.", 'myname', 0)]
 PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it.", 'knewit', 0.55), ("I had to see...", 'hadtosee', 0.95), ("if YOU were.", 'ifyou', 0)]
 ONCE = 88          # the tick of the line "Not one time." starts on
 PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
+PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("my sisters.", 'callone', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
+PARTS['soul_ask'] = [("Tonight, I ask you for everything.", 'everything', 0.75), ("Give me your hearts!", 'hearts', 0.35), ("Give me your SOULS!", 'souls', 0.55), ("GRANT ME YOUR STRENGTH!", 'strength', 0)]
+PARTS['soul_baked'] = [("You know...", 'inthedark', 0.9), ("it's not right to go into a fight... half baked.", 'halfbaked', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
-SMALL = {'truck_chef': 1.42}
+SMALL = {'truck_chef': 1.42, 'soul_iam': 0.93, 'soul_final': 0.92}          # (and a bigger one: the last two, out of the dark)
 # other spellings of a line, given takes beside its own
 ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
+        'soul_call.0': ["My brotherrrs..."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final... GUARDIAN."], 'soul_iam': ["I... am Papon."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
@@ -844,13 +862,13 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_'))} | set(PART)
+FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -943,7 +961,7 @@ P4_GEN = {'temperature': 0.9}
 # a take further than this below the line's best speaker match is not him (the drift the user heard)
 SIM_GATE = 0.010
 
-NO_CHECK = {'death_scream', 'charm5', 'vendor_exposed', 'groan1', 'groan2', 'ascend', 'p4_burst'}          # Whisper cannot judge a scream or a lone word
+NO_CHECK = {'death_scream', 'charm5', 'vendor_exposed', 'groan1', 'groan2', 'ascend'}          # Whisper cannot judge a scream or a lone word
 
 
 def norm(s):
@@ -1209,12 +1227,14 @@ PICKED = {
           # order in one breath, falling; "VERY" the loudest, longest and highest word, falling; the name loud and falling
           'finale_getup.1': 17, 'finale_notable': 27, 'finale_ann_melvin.1': 1, 'finale_ann_melvin.2': 19,
           'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
-          'p4_burst': 1}         # the GPU's screams are thin: the one long roar
+          # (2026-12-24) by pitch, by effort and by how they end: hoarse and falling away for the first four; 293, 440, 500 Hz for the three he cries out
+          'soul_call.0': 16, 'soul_call.1': 7, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
+          'soul_baked.0': 19, 'soul_baked.1': 10, 'soul_iam': 24, 'soul_final': 25}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 CUT = {('finale_ann_melvin.2', 19): 0.97}
 # a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing
-PAUSED = {'p4_guardian': (1.32, .75, 3.47)}
-SYNTH = {'p4_burst'}             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
+PAUSED = {}
+SYNTH = set()             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
 
 
 def lives_ok(path):
@@ -1549,6 +1569,14 @@ SHOWTIME = 70            # BossState.P2_SHOWTIME: the guitar close-up before he 
 OPENING = (('intro', 80),)
 
 
+def lengths(data):
+    """What `beats` reads: every line's length; and when each part of a joined one starts, as 'line/i'."""
+    out = {k: v['len'] for k, v in data['lines'].items()}
+    for k, v in data['lines'].items():
+        out.update({'%s/%d' % (k, i): at for i, at in enumerate(v.get('parts', []))})
+    return out
+
+
 def beats(lengths):
     """The phase-two cutscene's timing, in ticks from the start of each state, worked out from how long
     he takes to say things, so no line is cut off or talked over and every gesture lands on its words.
@@ -1881,35 +1909,47 @@ def beats(lengths):
     b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 48
     # ---- scene 6 of docs/FIGHT_CUTSCENES_HANDOFF.md (2026-12-24; boss/GuardianScene). P4_BRETHREN: round to the stands, arms open; the two lines; the moon turns on
     # the last word
-    b['p4.brethren'] = 24
-    b['p4.grant'] = b['p4.brethren'] + L('p4_brethren') + 14
-    b['p4.turn'] = b['p4.grant'] + L('p4_grant') - 4
-    b['p4.brethren_end'] = b['p4.turn'] + 54
+    # (2026-12-24, the user: "Its not dramatic enough and his voice lines dont pack a punch") He can hardly say it; and then he cries it out, a part at a time; and the moon hears
+    P = lambda k, i: int(round(lengths.get('%s/%d' % (k, i), 1.5 * i) * 20))
+    b['p4.call'] = 30
+    b['p4.sisters'], b['p4.people'], b['p4.alone'] = (b['p4.call'] + P('soul_call', i) for i in (1, 2, 3))
+    b['p4.ask'] = b['p4.call'] + L('soul_call') + 30
+    b['p4.hearts'], b['p4.yours'], b['p4.strength'] = (b['p4.ask'] + P('soul_ask', i) for i in (1, 2, 3))
+    b['p4.turn'] = b['p4.ask'] + L('soul_ask') + 10
+    b['p4.brethren_end'] = b['p4.turn'] + 46
     # P4_SOULS: the stands' (GuardianScene.STANDS), the band's one after another (GuardianScene.soulAt), and the singer's last: he looks up and nods, Papon nods back, it
     # goes; then what he feels, and everything that gives light goes into him with it (p4.dark)
-    b['p4.singer'] = 236
-    b['p4.nod1'] = b['p4.singer'] + 14
-    b['p4.nod2'] = b['p4.nod1'] + 24
-    b['p4.last'] = b['p4.nod2'] + 24
-    b['p4.feel'] = b['p4.last'] + 34
-    b['p4.dark'] = b['p4.feel'] + L('p4_feel') - 2
-    b['p4.souls_end'] = b['p4.dark'] + 14
-    # P4_HALFBAKED: black, a heart. The line; he cracks (p4.crack1 in the breath after "You know...", the fourth on "half baked"), it blows off him, black; two eyes;
-    # "I am Papon...", a second of nothing, "...the Final Guardian." (PAUSED), and on one frame everything (p4.flash)
-    b['p4.halfbaked'] = 44
-    b['p4.crack1'] = b['p4.halfbaked'] + 16
-    b['p4.crack2'] = b['p4.halfbaked'] + 40
-    b['p4.crack3'] = b['p4.halfbaked'] + 56
-    b['p4.crack4'] = b['p4.halfbaked'] + 69
-    b['p4.crack5'] = b['p4.halfbaked'] + 91
-    b['p4.blow'] = b['p4.halfbaked'] + 108
-    b['p4.eyes'] = b['p4.blow'] + 44
-    b['p4.guardian'] = b['p4.eyes'] + 18
-    b['p4.flash'] = b['p4.guardian'] + L('p4_guardian')
-    b['p4.title'] = b['p4.flash'] + 56
-    b['p4.down'] = b['p4.flash'] + 62                                        # down onto the sand of it
-    b['p4.hyped'] = b['p4.flash'] + 118
-    b['p4.halfbaked_end'] = b['p4.hyped'] + 50
+    # they look at each other; theirs go (GuardianScene.STANDS); his band's, a face at a time and quicker and quicker (GuardianScene.CUTS); and the singer, who does not flinch
+    b['p4.band'] = 206
+    b['p4.singer'] = b['p4.band'] + 288
+    b['p4.nod1'] = b['p4.singer'] + 42
+    b['p4.nod2'] = b['p4.nod1'] + 40
+    b['p4.last'] = b['p4.nod2'] + 40
+    b['p4.shut'] = b['p4.last'] + 24
+    b['p4.zoom'] = b['p4.shut'] + 30
+    b['p4.dark'] = b['p4.zoom'] + 13
+    b['p4.souls_end'] = b['p4.dark'] + 1
+    # P4_HALFBAKED. Black, and his heart, for as long as anybody can stand it; the line; it comes to him out of the dark, and there is somebody there; "I am Papon."; shut; his
+    # heart, slower, and it stops; nothing at all; and "The Final Guardian."
+    b['p4.halfbaked'] = 156
+    b['p4.streaks'] = b['p4.halfbaked'] + L('soul_baked') + 12
+    b['p4.eyes'] = b['p4.streaks'] + 112
+    b['p4.iam'] = b['p4.eyes'] + 18
+    b['p4.close'] = b['p4.iam'] + L('soul_iam') + 10
+    b['p4.stop'] = b['p4.close'] + 74
+    b['p4.eyes2'] = b['p4.stop'] + 38
+    b['p4.guardian'] = b['p4.eyes2'] + 16
+    b['p4.flash'] = b['p4.guardian'] + L('soul_final') + 4
+    # the whole house; his band; and him, down on one knee in the middle of it: his face, his back, his wings; up (p4.rises); at us (p4.smirk6)
+    b['p4.crowd'] = b['p4.flash'] + 62
+    b['p4.hyped'] = b['p4.crowd'] + 40
+    b['p4.kneel'] = b['p4.hyped'] + 44
+    b['p4.back'] = b['p4.kneel'] + 70
+    b['p4.wings'] = b['p4.back'] + 34
+    b['p4.title'] = b['p4.wings'] + 26
+    b['p4.rises'] = b['p4.back'] + 96
+    b['p4.smirk6'] = b['p4.rises'] + 64
+    b['p4.halfbaked_end'] = b['p4.smirk6'] + 66
     # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76, the smoke 86); then the call
     b['p4.bowline'] = 104
     b['p4.bow_end'] = b['p4.bowline'] + L('p4_bow') + 12
@@ -2025,7 +2065,7 @@ def taken(line, k):
 def joined(line, meta):
     """A line of PARTS: every part's best take, brought to one loudness, joined with its gap. (audio, rate, {part: take}) or None."""
     import pyloudnorm
-    out, takes = [], {}
+    out, takes, joined.starts, at = [], {}, [], 0
     for i, (_, _, gap) in enumerate(PARTS[line]):
         part = '%s.%d' % (line, i)
         info = meta.get(part)
@@ -2035,7 +2075,9 @@ def joined(line, meta):
         y, sr = taken(part, takes[part])
         y = trim(y, sr, -36, 0.03, 0.12 if gap else 0.25)
         level = pyloudnorm.Meter(sr, block_size=min(0.4, 0.9 * len(y) / sr)).integrated_loudness(y)
+        joined.starts.append(round(at / sr, 3))
         out += [y * 10 ** ((-20 + LIFT.get(part, 0) - level) / 20), np.zeros(int(gap * sr), np.float32)]
+        at += len(y) + int(gap * sr)
     return np.concatenate(out).astype(np.float32), sr, takes
 
 
@@ -2091,7 +2133,7 @@ def build(meta, only=None):
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
         # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
-        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:
@@ -2105,11 +2147,17 @@ def build(meta, only=None):
         data['lines'][line] = {'len': round(len(y) / sr, 3), 'mood': mood, 'mouth': mouth,
                                'env': [round(float(v), 3) for v in env], 'pitch': [round(float(v), 2) for v in pitch],
                                'accent': [round(float(v), 3) for v in acc]}
+        if parts:
+            # (seconds in, less what was cut off the front of it: `lengths`)
+            from scipy.signal import correlate
+            whole, q = parts[0][:int(1.5 * sr)], y[2000:10000]
+            lead = (int(np.argmax(correlate(whole, q, 'valid'))) - 2000) / sr
+            data['lines'][line]['parts'] = [round(max(0, v - lead), 3) for v in joined.starts]
         e = info['takes'][k].get('expr2') or expressiveness(y, sr)          # (a PICKED take was not measured)
         report.append('%-10s %5.2fs take %d  range %4.1f dyn %4.1f pauses %d bright %4d%s | %s' % (
             line, len(y) / sr, k, e['range'], e['dyn'], e['pauses'], e['bright'], '  CLIPPED' if key[0] else '', info['takes'][k]['heard']))
     json.dump(meta, open(meta_path(), 'w'), indent=1)          # with the expressiveness, for next time
-    data['beats'] = beats({k: v['len'] for k, v in data['lines'].items()})
+    data['beats'] = beats(lengths(data))
     report.append('beats: ' + json.dumps(data['beats']))
     os.makedirs(os.path.join(ASSETS, 'voice'), exist_ok=True)
     with open(built_path, 'w', newline='\n') as f:
@@ -2161,7 +2209,7 @@ def rebeat():
     """Only the cutscene's beats again, from the lines already in voice/boss2.json (no recording)."""
     path = os.path.join(ASSETS, 'voice/boss2.json')
     data = json.load(open(path))
-    data['beats'] = beats({k: v['len'] for k, v in data['lines'].items()})
+    data['beats'] = beats(lengths(data))
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
     print('beats:', json.dumps(data['beats']))

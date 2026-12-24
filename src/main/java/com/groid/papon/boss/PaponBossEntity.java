@@ -9153,9 +9153,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /**
-     * Scene 6 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): "My brothers, my sisters..."; the moon of the dead; the stands' souls, the band's, and last the singer's, who nods;
-     * every light in the house after them. Black; a heart; "it's not right to go into a fight half baked", and he cracks; two eyes; "I am Papon... the Final Guardian." and all
-     * of it at once, in a stadium twice the size (built while it was black). The bow, the moon shot, the serpents; goodbye to his band; the muchachas; "Come on! Show me a GOOD
+     * Scene 6 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): "This is the last fight of our people. And I cannot win it alone."; he asks for all of it, and the moon of the
+     * dead hears him; the stands' souls, the band's, a frightened face at a time, and last the singer's, who is not frightened and nods. Black; his heart, a long time; "it's not
+     * right to go into a fight half baked"; light comes to somebody who is not to be seen; "I am Papon."; his heart stops; "The Final Guardian."; and all of it at once, in a
+     * stadium twice the size (built while it was black); down on one knee, his wings, up, a smirk. The bow, the moon shot, the serpents; goodbye to his band; the muchachas;
+     * "Come on! Show me a GOOD
      * time!"; and everything stops: "One last dance, amigo." GuardianScene has where he is on every tick, client/GuardianFx what can be seen of it, GuardianCues its sounds.
      */
     private void guardianScene(ServerLevel level) {
@@ -9170,6 +9172,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             setPos(at.x, at.y, at.z);
             turnTo(GuardianScene.yaw(s, t));
         }
+        entityData.set(DATA_NIGHT, GuardianScene.night(s, t));
+        entityData.set(DATA_FOG, GuardianScene.fog(s, t));
         for (TruckCues.Cue c : GuardianCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         int end = GuardianScene.length(s);
         BossState then;
@@ -9177,12 +9181,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_BRETHREN -> {
                 then = BossState.P4_SOULS;
                 if (t % 25 == 0) bandWatch(level);
-                if (t == beat("p4.brethren", 24)) {
-                    sayPlain("p4_brethren", 100);
+                if (t == beat("p4.call", 30)) {
+                    sayPlain("soul_call", 165);
                     crowdMood(level, CrowdMood.HUSH);
                 }
-                if (t == beat("p4.grant", 133)) sayPlain("p4_grant", 60);
-                if (t == beat("p4.turn", 182)) {
+                if (t == beat("p4.alone", 172)) for (MariachiEntity m : band(level)) m.dread(random.nextInt(24));
+                if (t == beat("p4.ask", 217)) sayPlain("soul_ask", 190);
+                if (t == beat("p4.strength", 358)) PaponNetwork.shake(level, position(), 96, 0.4F, 24);
+                if (t == beat("p4.turn", 414)) {
                     entityData.set(DATA_MOON, 2);
                     PaponNetwork.shake(level, position(), 120, 0.5F, 30);
                     crowdReact(level, CrowdMood.GASP, 40);
@@ -9191,7 +9197,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_SOULS -> {
                 then = BossState.P4_HALFBAKED;
                 soulsOut(level, t);
-                if (t == beat("p4.feel", 332)) sayPlain("p4_feel", 140);
             }
             case P4_HALFBAKED -> {
                 then = BossState.P4_BOW;
@@ -9273,6 +9278,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 vanCd = Math.max(vanCd, 99999);
                 crowdCd = 10;
                 crowdMood(level, CrowdMood.FIESTA);
+                entityData.set(DATA_NIGHT, 0.92F);
                 entityData.set(DATA_P4PROP, 1);
             }
         }
@@ -9284,25 +9290,28 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
     }
 
-    /** P4_SOULS: the stands' and the band's, one by one; the singer's after his nod. */
+    /** P4_SOULS: the stands'; the band's, a face at a time; the singer's after his nod. */
     private void soulsOut(ServerLevel level, int t) {
         List<MariachiEntity> band = band(level);
-        if (t == 1) for (MariachiEntity m : band) m.rapt(random.nextInt(16));      // the hype stops dead: they watch
+        if (t == 1) for (MariachiEntity m : band) if (m.getBandState() != BandState.DREAD) m.dread(random.nextInt(16));
         entityData.set(DATA_GLOW, GuardianScene.glow(BossState.P4_SOULS, t));
         ColiseumCrowdEntity crowd = crowd(level);
-        if (crowd != null && t >= GuardianScene.STANDS && t <= GuardianScene.STANDS_END) crowd.setDead(GuardianScene.given(t));
-        for (int i = 0; i < band.size(); i++) if (t == GuardianScene.soulAt(i) + (i == 0 ? 16 : 8)) band.get(i).setDead(true);
-        if (t == GuardianScene.soulAt(BandRole.GUITARRON.ordinal()) + 14) bandShout(level, BandRole.GUITARRON, "p4_bones", 50);      // his own bones, and he loves it
+        if (crowd != null && t >= GuardianScene.STANDS && t <= GuardianScene.STANDS_END + GuardianScene.BARE) crowd.setDead(GuardianScene.given(t));
+        for (int i = 0; i < band.size(); i++) {
+            if (i > 0 && t == GuardianScene.soulAt(i) - GuardianScene.LEAD) band.get(i).taken();
+            if (t == GuardianScene.soulAt(i) + (i == 0 ? 12 : GuardianScene.BARE)) band.get(i).setDead(true);
+        }
         MariachiEntity singer = singer(level);
-        if (t == beat("p4.singer", 236) - 10 && singer != null) singer.give();
+        if (t == beat("p4.singer", 432) - 40 && singer != null) singer.give();
+        if (t == beat("p4.last", 568) + 20) PaponNetwork.shake(level, position(), 64, 0.4F, 10);
     }
 
     /** P4_HALFBAKED: in the black, the bowl is changed for the dead's, a little a tick, and everyone put in his place in it; and he is changed for the last time. */
     private void halfBaked(ServerLevel level, int t) {
-        int blow = beat("p4.blow", 152), flash = beat("p4.flash", 284);
-        if (t == beat("p4.halfbaked", 44)) sayPlain("p4_halfbaked", 90);
-        if (t == beat("p4.guardian", 214)) sayPlain("p4_guardian", 70);
-        if (t == blow) PaponNetwork.shake(level, position(), 96, 0.5F, 10);
+        int stop = beat("p4.stop", 501), flash = beat("p4.flash", 610);
+        if (t == beat("p4.halfbaked", 156)) sayPlain("soul_baked", 90);
+        if (t == beat("p4.iam", 387)) sayPlain("soul_iam", 34);
+        if (t == beat("p4.guardian", 555)) sayPlain("soul_final", 54);
         if (t == 4 && arena != null && !arena.dead) {
             p4Old = arena;
             arena = p4Old.dead(level);
@@ -9310,16 +9319,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             floorChecked = true;
         }
         if (p4Old != null && t > 4) {
-            // (all of it in one go stopped the server for half a second: it has seven to do it in)
+            // (all of it in one go stopped the server for half a second: it has twenty to do it in)
             if (!arena.built()) arena.buildStep(level, 6000);
-            if (t >= blow - 6) while (!arena.built()) arena.buildStep(level, 24000);
+            if (t >= stop - 6) while (!arena.built()) arena.buildStep(level, 24000);
             if (arena.built()) {
                 p4Old = null;
                 enterDeadArena(level);
                 Coliseum.send(level, this, bowl(GuardianScene.stand(BossState.P4_HALFBAKED, t)));
             }
         }
-        if (t == blow + 14) {
+        if (t == stop) {
             entityData.set(DATA_FORM, 4);
             refreshDimensions();
             entityData.set(DATA_PHASE4, true);
@@ -9330,20 +9339,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == flash) {
             entityData.set(DATA_FOG, 0F);
             entityData.set(DATA_GLOW, 0.6F);
-            sayPlain("p4_burst", 88);
-            PaponNetwork.shake(level, position(), 120, 1.0F, 30);
+            PaponNetwork.shake(level, position(), 120, 1.0F, 34);
             crowdMood(level, CrowdMood.FIESTA);
-            crowdRoar(level, 80);
-            salvo(level, 8);
+            crowdRoar(level, 110);
+            // the band is up on its toes, egging each other on (nothing played), and the shouts begin
+            for (MariachiEntity m : band(level)) m.hype(random.nextInt(20));
         }
-        if (t == beat("p4.title", 340)) title(level, "title.papon.guardian", 60);
-        if (t == beat("p4.down", 346) + 34) {
-            Fx.land(level, position(), 4F);
-            PaponNetwork.shake(level, position(), 64, 0.4F, 10);
-        }
-        // he has risen: the band is up on its toes, egging each other on (nothing played), and the shouts begin
-        if (t == flash + 60) for (MariachiEntity m : band(level)) m.hype(random.nextInt(30));
-        if (t == beat("p4.hyped", 402) + 2) bandShout(level, BandRole.VIOLIN_1, "p4_hype_look", 44);
+        if (t == beat("p4.hyped", 712) + 2) bandShout(level, BandRole.VIOLIN_1, "p4_hype_look", 44);
+        if (t == beat("p4.title", 886)) title(level, "title.papon.guardian", 60);
     }
 
     /** Quetzalcoatl and Kukulcan out of their smoke over the moon's side of the sky, to circle the arena (or straight onto it). */
@@ -13653,7 +13656,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (s == BossState.P3_GO && ticksInState() >= beat("go.go", 55)) return event.setAndContinue(F_WINGS_SLAM);
             if (s == BossState.P3_ASCEND) return event.setAndContinue(ticksInState() < beat("ascend.down", 147) ? F_WINGS_FLY : ticksInState() >= beat("ascend.word", 209) ? F_WINGS_SLAM : F_WINGS_IDLE);
             if (s == BossState.P3_CRUSH || s == BossState.P3_SHOWCAR || s == BossState.P3_GO) return event.setAndContinue(F_WINGS_IDLE);
-            if (s == BossState.P4_HALFBAKED && isMuertos()) return event.setAndContinue(ticksInState() >= beat("p4.flash", 284) ? F_BONE_UNFURL : F_WINGS_FOLDED);
+            if (s == BossState.P4_HALFBAKED && isMuertos()) return event.setAndContinue(ticksInState() >= beat("p4.wings", 860) ? F_BONE_UNFURL : F_WINGS_FOLDED);
             // beaten, on the ground: the wings folded down behind him
             if (s == BossState.P4_FALL || s == BossState.P4_RISEUP || s == BossState.P4_IGNIS || s == BossState.P4_PROPHECY) return event.setAndContinue(F_WINGS_FOLDED);
             // ...and until the moon is on them

@@ -315,14 +315,14 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 | Sounds | `boss/TaleCues`: what is seen to touch something is heard, once (his feet, quietly: `walk`; the hop, the seat, the ground, the head caught and in the sand, the coupon, the moon, his wings), and nothing under a line that is not on the screen. The user, of a hundred and eighty: "way too many unnecessary sfx"; of nine: "you didnt include some ... when he gets off of the stage and hits the ground, or when the moon appears". Sounds of ours with no `attenuation_distance` carry 16 blocks: `boss.cine_*` was silent from a wide shot (now 96) |
 
 ## Scene 6 as built (2026-12-24): the last of him
-`P4_BRETHREN` (236 t) → `P4_SOULS` (480) → `P4_HALFBAKED` (452) → `P4_BOW` (233) → `P4_SERPENTS` (214) → `P4_TALKING` (54) → `P4_TOBAND` (108) → `P4_HONOR` (500) → `P4_MUCHACHAS` (252) → `P4_GOODTIME` (155, then the first sung word). Simulator scene `guardian`, 47 shots, panels 170 to 216. No player in it.
+`P4_BRETHREN` (470 t) → `P4_SOULS` (684) → `P4_HALFBAKED` (1052) → `P4_BOW` (233) → `P4_SERPENTS` (214) → `P4_TALKING` (54) → `P4_TOBAND` (108) → `P4_HONOR` (500) → `P4_MUCHACHAS` (252) → `P4_GOODTIME` (155, then the first sung word). Simulator scene `guardian`, 71 shots, panels from 600. No player in it.
 
 **What happens** (beats `p4.*`)
 | State | On screen |
 |---|---|
-| BRETHREN | round to his own, arms open: "This is the night we were made for."; low, under the dark moon; it turns and lights him |
-| SOULS | theirs, out of every row (a stand turning to bone, close); he goes up off the sand; the band's along the stage; Gordo: "¡Mis huesos! ...I feel GREAT!"; **the singer is the last: he looks up and nods, Papon nods back, his soul crosses the sand**; "Yes... I can feel every one of you."; every lamp in the house goes into him, and out |
-| HALFBAKED | **black.** "It's not right to go into a fight half baked": **a crack at a time down his crust, glowing, one running under his smile**; it comes off him in plates (`p4.blow`); black; two eyes. "I am Papon..." a breath "...the Final Guardian." On one frame everything at once: the dead's coliseum, the sun behind him, bone wings, marigolds; down on the sand; "¡Mira al jefe!" |
+| BRETHREN | (2026-12-24, second version, up to the smirk) round to his own, an arm to each side: "My brothers... my sisters. This is the last fight of our people." His head goes down: "And I cannot win it alone." The band look at each other. "Tonight, I ask you for everything", and then it is thrown out of him: "Give me your hearts! Give me your SOULS! GRANT ME YOUR STRENGTH!"; the moon turns and lights him |
+| SOULS | the stands, afraid, five ways of it (`AuraCrowd.guardian`: at each other, a hand on the chest, holding on to the next, gone still, an oath), then theirs go, out of every row, and leave bone; **a shot for each of the twelve: at the man beside him, back at Papon, and it is torn out of him** (`BandState.DREAD`, `TAKEN`; `GuardianScene.CUTS`, `soulAt`); **the singer does not flinch: face to face, he nods, Papon nods back, his soul crosses** ; his hand on his chest, his eyes shut, open: in on them, fast |
+| HALFBAKED | **black, and his heart, nothing else, for eight seconds**; "You know... it's not right to go into a fight half baked."; greenish-blue streaks out of nowhere, round somebody who is never drawn; two white eyes: "I am Papon."; they shut; the heart slows, and stops; a second of nothing; the Final Guardian's eyes: "The Final Guardian."; `p4.flash`: all of it, the dead's coliseum, flowers over the whole floor behind the wave, 54 rockets, the stands out of their minds (**he never screams**); down on one knee; his back and his wings opening; up; the smirk |
 | BOW | the bow in his fist, drawn at the moon, gone; it goes round the moon in green; he calls the two of them by name |
 | SERPENTS, TALKING | Quetzalcóatl's head out of the black smoke; all of him low over Papon's head; both of them round the bowl; "Now we're TALKING!" |
 | TOBAND, HONOR | a walk; hand on his heart, his head down to them; "one last song"; their own goodbyes (a violin, the singer, a trumpet), each to a face; "...Sí, jefe."; brass |
@@ -333,10 +333,9 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 |---|---|
 | Where he is, what is lit, whose soul is whose, the serpents' way | `boss/GuardianScene`, pure, for both sides, simulator and critic |
 | The server | one method, `PaponBossEntity.guardianScene` (the eleven `tickP4Brethren..GoodTime` are gone). The dead's bowl is built **while the screen is black** |
-| Souls, cracks, plates, sun, petals, bow, the girls' fire | `client/GuardianFx` (no particles); the black room (`black()`: nothing else of the world is drawn) |
-| Four plates of crust | `tools/tale_props/src/model.py` `crust` → `meshes/finale_tale_crust_{a..d}.json` |
+| Souls, streaks, the two pairs of eyes, the burst, rockets, flowers, petals, bow, the girls' fire | `client/GuardianFx` (no particles); the black room (`black()`: nothing else of the world is drawn) |
 | Sounds | `boss/GuardianCues`; 23 new `sounds/guardian/*.ogg` by `tools/gen_guardian_sounds.py` |
-| His line | `p4_guardian` with a breath held in it: `gen_boss_voice.PAUSED`, `--hold` |
+| His lines | `soul_call`, `soul_ask`, `soul_baked`, `soul_iam`, `soul_final`: built of parts, each its own mood (`gen_boss_voice.PARTS`; where each starts: `parts` in `voice/boss2.json`, read by `beats`). The old `p4_brethren/grant/feel/halfbaked/burst/guardian` are gone |
 | The singer's nod | `BandState.GIVE`, clip `give`. (`gen_band_anims.py` run whole changes `play_violin`, `play_coro` and `band_poses.json`: only `give` was taken from it) |
 | His clips | ten, on `Arms`; `hover()` for him in the air |
 | The simulator | `fight/Dead`: the dead's bowl (at its real size), skeletons by when they gave, the dancers, both serpents through the game's own renderer, black, moonlight. `fight_draw.sh --list` writes no serpents (half a gigabyte) |

@@ -79,7 +79,7 @@ public final class CrowdSounds {
         // the finale (phase four's fight, and its cutscene once the souls are given): the dead stands are the loudest
         // they have been all night, a bed that never drops low and a roar now and then of their own
         boolean finale = !hushed && !end && !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
-                b -> b.isPhaseFour() || b.getBossState().phaseFour()).isEmpty();
+                b -> (b.isPhaseFour() || b.getBossState().phaseFour()) && com.groid.papon.boss.GuardianScene.noise(b.getBossState(), b.ticksInState()) < 0).isEmpty();
         if (finale) {
             bed.want = Math.min(1F, Math.max(bed.want * 1.6F, near * 0.7F));
             if (--finaleRoar <= 0) {
@@ -109,7 +109,7 @@ public final class CrowdSounds {
                     default -> null;
                 };
                 // (scene 4 has every roar of its own on its list, GodCues: these came on top, half as loud again as he is)
-                boolean listed = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> com.groid.papon.boss.GodScene.on(b.getBossState())).isEmpty();
+                boolean listed = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.GuardianScene.noise(b.getBossState(), b.ticksInState()) >= 0).isEmpty();
                 if (one != null && !listed) {
                     float v = near * (m == CrowdMood.CHEER ? 0.7F : 1.0F) * (loud ? 1.5F : 1.0F) * (finale ? 1.5F : 1F);
                     play(mc, one, v, 0.94F + mc.level.random.nextFloat() * 0.12F, loud);

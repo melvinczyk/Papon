@@ -660,16 +660,67 @@ def awed():
 
 
 def give():
-    """6.0 s, held (the singer, phase four; boss/GuardianScene). Hands clasped low, he takes his eyes off the ones it has happened to and looks up at the man who asked
-    (0.5); nods, once, slowly (p4.nod1: 1.2); waits for the nod back; his arms open a little, and it goes (p4.last: 3.6): it takes his shoulders with it."""
-    a = state(M('give', 6.0, 'hold'), True, True, shades=True)
-    a.rot('torso', [(0, [6, 0, 0]), (0.6, [-13, 0, 0], 'easeInOutSine'), (1.15, [-13, 0, 0]), (1.55, [8, 0, 0], 'easeInOutSine'), (1.8, [8, 0, 0]), (2.3, [-13, 0, 0], 'easeInOutSine'), (3.5, [-14, 0, 0]),
-                    (3.75, [-20, 0, 0], 'easeOutQuad'), (4.5, [8, 0, 0], 'easeInOutSine'), (6.0, [7, 0, 0])], 'lin')
-    for n, g in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(n, [(0, [-62, -34 * g, 0]), (3.0, [-62, -34 * g, 0]), (3.55, [-34, 0, 44 * g], 'easeInOutSine'), (3.9, [-30, 0, 58 * g], 'easeOutQuad'), (4.6, [-6, 0, 16 * g], 'easeInOutSine'), (6.0, [-6, 0, 16 * g])], 'lin')
-        stretch(a, n, [(0, 1.1), (3.0, 1.1), (3.55, 1), (6.0, 1)])
-    a.scale('body', [(0, [1, 1, 1]), (3.5, [1, 1, 1]), (3.75, [1.05, 1.04, 1.05], 'easeOutQuad'), (4.4, [.98, .97, .98], 'easeInOutSine'), (6.0, [1, .99, 1])], 'lin')
+    """Held (the singer, phase four; boss/GuardianScene). The rest of them shook. He does not: up straight, his arms at his sides, looking the man in the eye while he comes over
+    and for as long as it takes; a nod, once, slowly (p4.nod1); his fist to his heart; and it goes (p4.last), and all that moves is his chin."""
+    t0 = tale_beat('singer') - 40
+    nod, back, last = (round((tale_beat(n) - t0) / 20, 2) for n in ('nod1', 'nod2', 'last'))
+    L = round(last + 4, 2)
+    a = state(M('give', L, 'hold'), True, True, shades=False)
+    a.rot('torso', [(0, [4, 0, 0]), (.7, [-5, 0, 0], 'easeInOutSine'), (nod, [-5, 0, 0]), (nod + .5, [15, 0, 0], 'easeInOutSine'), (nod + .8, [15, 0, 0]), (nod + 1.4, [-5, 0, 0], 'easeInOutSine'),
+                    (last, [-5, 0, 0]), (last + .18, [-13, 0, 0], 'easeOutQuad'), (last + .7, [-11, 0, 0]), (last + 1.6, [-3, 0, 0], 'easeInOutSine'), (L, [-3, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 8]), (back - .1, [0, 0, 8]), (back + .5, [-66, -44, 4], 'easeInOutSine'), (L, [-66, -44, 4])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -8]), (L, [0, 0, -8])], 'lin')
+    stretch(a, 'arm_r', [(0, 1), (back - .1, 1), (back + .5, 1.15), (L, 1.15)])
+    stretch(a, 'arm_l', [(0, 1)])
+    a.scale('body', [(0, [1, 1, 1]), (last, [1, 1, 1]), (last + .16, [1.04, 1.05, 1.04], 'easeOutQuad'), (last + 1.0, [1, 1, 1], 'easeInOutSine'), (L, [1, 1, 1])], 'lin')
+    brows(a, [(0, -.5, -9), (L, -.5, -9)])
     mouth(a, [(0, 0)])
+    return a
+
+
+def dread(name, sgn):
+    """2.8 s loop (boss/GuardianScene: he has asked for their souls). None of them has said yes. His instrument held against him, shaking; at the man beside him: are you?;
+    up at Papon; at the one on the other side; he swallows."""
+    L = 2.8
+    a = state(M(name, L, True), True, True)
+    look = [(0, 0), (.18, 44 * sgn, 'easeOutQuad'), (.95, 40 * sgn), (1.12, 0, 'easeInOutSine'), (1.6, 0), (1.78, -44 * sgn, 'easeOutQuad'), (2.4, -40 * sgn), (2.6, 0, 'easeInOutSine'), (L, 0)]
+    a.rot('root', [(t, [0, y, 0]) + tuple(e) for t, y, *e in look], 'lin')
+    n = int(L / .05)
+    a.rot('torso', [(round(i * .05, 2), [-7 if 1.12 <= i * .05 <= 1.65 else 5, 0, 1.7 if i % 2 else -1.7]) for i in range(n + 1)], 'lin')
+    a.pos('root', [(round(i * .1, 2), [.18 if i % 2 else -.18, -.5, .6]) for i in range(int(L / .1) + 1)], 'lin')
+    for arm, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [-78, -40 * g, 4 * g])], 'lin')
+        stretch(a, arm, [(0, 1.15)])
+    a.rot('trumpet', [(0, [52, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    brows(a, [(0, 1.7, 26), (1.12, 1.7, 26), (1.25, 2.2, 29, 'easeOutQuad'), (1.6, 2.2, 29), (1.78, 1.7, 26), (L, 1.7, 26)])
+    mouth(a, [(0, .9), (.4, 1.6), (.95, .9), (1.2, 2.2, 'easeOutQuad'), (1.55, 1.8), (2.05, 1.3), (2.2, 0), (2.32, 0), (2.45, 1.3), (L, .9)])
+    return a
+
+
+def taken(name, sgn):
+    """Held (boss/GuardianScene.LEAD ticks before his soul goes). At the man beside him, shaking his head; back at Papon, and he sees it is him now: it takes him by the chest, off
+    his heels, his arms flung out behind it, his jaw as far as it goes; it is out; and he drops where he stands, and hangs there."""
+    go, L = 1.1, 4.4
+    a = state(M(name, L, 'hold'), True, True)
+    a.rot('root', [(0, [0, 40 * sgn, 0]), (.2, [0, 48 * sgn, 0], 'easeInOutSine'), (.34, [0, 38 * sgn, 0], 'easeInOutSine'), (.48, [0, 48 * sgn, 0], 'easeInOutSine'), (.84, [0, 44 * sgn, 0]),
+                   (.97, [0, 0, 0], 'easeOutQuad'), (L, [0, 0, 0])], 'lin')
+    shake = [(round(i * .05, 2), [4 if i < 16 else -9, 0, 2 if i % 2 else -2]) for i in range(21)]
+    a.rot('torso', shake + [(go, [-6, 0, 0]), (go + .12, [-19, 0, 0], 'easeOutExpo'), (go + .3, [-15, 0, 4 * sgn]), (go + .42, [-17, 0, 0]), (go + .75, [33, 0, 4 * sgn], 'easeInQuad'),
+                            (go + .95, [26, 0, 4 * sgn], 'easeOutQuad'), (go + 2.0, [29, 0, 3 * sgn], 'easeInOutSine'), (L, [27, 0, 3 * sgn])], 'lin')
+    a.pos('root', [(0, [0, -.5, .6]), (go, [0, -.5, .8]), (go + .12, [0, 3.4, -1.6], 'easeOutExpo'), (go + .42, [0, 3.0, -1.4]), (go + .7, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    for arm, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(arm, [(0, [-78, -40 * g, 4 * g]), (.72, [-78, -40 * g, 4 * g]), (.95, [-58, 0, 34 * g], 'easeOutQuad'), (go, [-58, 0, 34 * g]), (go + .12, [38, 0, 84 * g], 'easeOutExpo'), (go + .42, [32, 0, 76 * g]),
+                    (go + .8, [-22, 0, 8 * g], 'easeInOutSine'), (go + 1.0, [-14, 0, 9 * g], 'easeInOutSine'), (L, [-18, 0, 8 * g])], 'lin')
+        stretch(a, arm, [(0, 1.15), (.72, 1.15), (.95, 1), (L, 1)])
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (go, [0, 0, 0]), (go + .12, [24, 0, 9 * g], 'easeOutExpo'), (go + .42, [20, 0, 8 * g]), (go + .7, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (go, [1, 1, 1]), (go + .12, [.93, 1.12, .93], 'easeOutExpo'), (go + .42, [.95, 1.08, .95]), (go + .72, [1.05, .9, 1.05], 'easeInQuad'), (go + 1.0, [1, 1, 1], 'easeInOutSine'), (L, [1, 1, 1])], 'lin')
+    a.rot('trumpet', [(0, [52, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (go, [0, 0, 0]), (go + .14, [0, 3.2, 0], 'easeOutQuad'), (go + .5, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    brows(a, [(0, 1.7, 26), (.84, 1.7, 26), (.97, 2.4, 30, 'easeOutQuad'), (go + .42, 2.4, 22), (go + .8, .2, 10), (L, .2, 10)])
+    mouth(a, [(0, 1.0), (.25, 1.6), (.45, .8), (.65, 1.5), (.84, 1.0), (.97, 2.6, 'easeOutQuad'), (go, 1.8), (go + .1, JAW + .5, 'easeOutQuad'), (go + .42, JAW), (go + .8, .8, 'easeInOutSine'), (L, .8)])
     return a
 
 
@@ -1161,6 +1212,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
        lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_play, end_bare, catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
+       lambda: dread('dread_a', 1), lambda: dread('dread_b', -1), lambda: taken('taken_a', 1), lambda: taken('taken_b', -1),
        jaw_drop, agape, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),
        lambda: listen('listen_a', 0), lambda: listen('listen_b', 1), lambda: listen('listen_c', 2),

@@ -219,7 +219,7 @@ final class FightDraw {
         }
         if (!s.phaseFour() && !s.theEnd()) return "p2_form_idle";
         if (s.theEnd()) return s == P5_FALL && t < DeathScene.at("look") ? "a_wings_folded" : "a_wings_none";
-        if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("flash") ? "a_wings_unfurl" : "a_wings_folded";
+        if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("wings") ? "a_wings_unfurl" : "a_wings_folded";
         if (s == P4_TOBAND || s == P4_HONOR || s == P4_MUCHACHAS) return "a_wings_folded";
         if (s == P4_THRONE && t >= TaleScene.at("moonlit") + 4) return t < TaleScene.at("moonlit") + 44 ? "a_wings_unfurl" : "a_wings_idle";
         return TaleScene.on(s) ? "a_wings_folded" : "a_wings_idle";
@@ -473,6 +473,8 @@ final class FightDraw {
             case GIVE -> "give";
             case QUAKE -> "quake";
             case AGAPE -> "agape";
+            case DREAD -> "dread_" + "ab".charAt(i % 2);
+            case TAKEN -> "taken_" + "ab".charAt(i % 2);
             case HYPED -> "hype_" + r.animKind();
             case CATCH -> "catch";
             case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
@@ -510,7 +512,7 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
-    private Method aura, wild, sway, ola, out;
+    private Method aura, wild, sway, ola, out, theirs;
     /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
     private JsonArray fanOf;
 
@@ -535,7 +537,7 @@ final class FightDraw {
         make.setAccessible(true);
         JsonArray fans = new JsonArray();
         // forty of them for everybody; while he conducts them each fan in the picture is his own (client/AuraCrowd)
-        boolean farm = AuraScene.on(k.state()), each = farm || GodScene.wild(k.state(), k.t()) > 0 || GodScene.sway(k.state(), k.t()) > 0;
+        boolean farm = AuraScene.on(k.state()), each = farm || GodScene.wild(k.state(), k.t()) > 0 || GodScene.sway(k.state(), k.t()) > 0 || GuardianScene.on(k.state()) && GuardianScene.dread(k.state(), k.t()) > 0;
         fanOf = each ? new JsonArray() : null;
         List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
         int[] row = AuraScene.row(seats);
@@ -565,6 +567,10 @@ final class FightDraw {
                 if (ola == null) (ola = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("ola", pc, float.class, float.class, float.class)).setAccessible(true);
                 float crest = GodScene.crest(k.state(), k.t());
                 if (!Float.isNaN(crest)) ola.invoke(null, p, seat.x(), seat.z(), crest);
+            }
+            if (GuardianScene.on(k.state())) {
+                if (theirs == null) (theirs = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("guardian", pc, int.class, float.class, com.groid.papon.boss.BossState.class, float.class)).setAccessible(true);
+                theirs.invoke(null, p, seed, (float) time, k.state(), (float) k.t());
             }
             float bare = DeathScene.bare(seed, k.state(), k.t());
             if (bare > 0) p = End.bare(pc, p, make, seed, time, bare);
@@ -617,7 +623,7 @@ final class FightDraw {
         if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
         if (TaleScene.on(k.state())) return TaleScene.night(k.state(), k.t());
         if (DeathScene.on(k.state())) return DeathScene.night(k.state(), k.t());
-        if (GuardianScene.on(k.state())) return GuardianScene.night(k.state());
+        if (GuardianScene.on(k.state())) return GuardianScene.night(k.state(), k.t());
         return k.state().phaseFour() ? 0.92F : 0;
     }
 
@@ -821,7 +827,7 @@ final class FightDraw {
             for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
             out.add("beds", AuraCritic.beds(story));
         }
-        if (wake) out.add("beds", AuraCritic.beds(story));
+        if (wake || scene.equals("guardian")) out.add("beds", AuraCritic.beds(story));
         if (spec != null) for (JsonObject q : SceneCritic.sounds(spec, story)) cues.add(q);
         if (scene.equals("god")) {
             com.groid.papon.boss.Song ps = com.groid.papon.boss.Song.get(com.groid.papon.boss.Song.PARA_SIEMPRE);
@@ -1027,11 +1033,11 @@ final class FightDraw {
         if (!truck && !shop && !field) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
         if (end) End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);
         if (guardian) {
-            float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t()), e = Math.min(1, lit * 1.5F);
+            float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t());
             o.addProperty("black", dark >= 0.999F);
             if (dark < 0.999F) o.addProperty("dim", dark);
             o.addProperty("moonlit", k.state() == P4_BRETHREN && k.t() < GuardianScene.at("turn") ? 2 : 2);
-            if (lit < 1) o.add("ember", list(new float[]{lit * Mth.lerp(e, 1, GuardianScene.EMBER[0]), lit * Mth.lerp(e, 1, GuardianScene.EMBER[1]), lit * Mth.lerp(e, 1, GuardianScene.EMBER[2])}));
+            if (lit < 1) o.add("ember", list(new float[]{lit, lit, lit}));
             if (k.state() == P4_SOULS) o.addProperty("green", 0.9F * GuardianScene.glow(k.state(), k.t()) * lit);
             JsonArray geo = new JsonArray();
             Dead.serpents(k.state(), k.t(), geo, geoOut, geoAt);

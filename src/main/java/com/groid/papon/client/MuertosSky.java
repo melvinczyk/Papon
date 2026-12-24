@@ -67,7 +67,7 @@ public final class MuertosSky {
     private static float turn(PaponBossEntity b, float partial) {
         boolean brethren = b.getBossState() == BossState.P4_BRETHREN;
         float t = b.ticksInState() + partial;
-        float grant = VoiceLines.beat("p4.grant", 114), at = VoiceLines.beat("p4.turn", 194);
+        float grant = VoiceLines.beat("p4.strength", 358), at = VoiceLines.beat("p4.turn", 414);
         if (b.moon() >= 2) return brethren ? Mth.clamp((t - at) / 10F + 0.6F, 0.6F, 1) : 1;
         // "...grant me your STRENGTH!": it shakes, going cold
         if (brethren) return Mth.clamp((t - grant) / (at - grant), 0, 1) * 0.6F;
@@ -78,7 +78,7 @@ public final class MuertosSky {
     private static boolean shaking(PaponBossEntity b, float partial) {
         if (b.getBossState() != BossState.P4_BRETHREN) return false;
         float t = b.ticksInState() + partial;
-        return t > VoiceLines.beat("p4.grant", 114) && t < VoiceLines.beat("p4.turn", 194) + 12;
+        return t > VoiceLines.beat("p4.strength", 358) && t < VoiceLines.beat("p4.turn", 414) + 12;
     }
 
     /** Whether the moon shows (and how much: it fades in, dark, as the mist comes). */

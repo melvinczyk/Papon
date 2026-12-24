@@ -484,12 +484,14 @@ public final class BossFace {
 
     /** Scene 6 (boss/GuardianScene): serious, and wounded, and theirs; then what he was all along, and very pleased with it. */
     private static final Map<BossState, God> GUARDIAN = Map.of(
-            BossState.P4_BRETHREN, new God("p4.", new Mien("brethren", -30, "serene"), new Mien("brethren", -10, "warm", 0, 0.3F), new Mien("brethren", 30, "sad", 0, 0.3F), new Mien("brethren", 56, "cold", 0, 0.2F), new Mien("grant", -12, "blank", 0, 0.5F), new Mien("grant", 8, "cold", 0, 0.6F),
-                    new Mien("turn", 2, "wonder", 0, 0.6F), new Mien("turn", 24, "serene"), new Mien("turn", 36, "aura", 0, 0.2F)),
-            BossState.P4_SOULS, new God("p4.", new Mien("singer", -240, "warm", 0, 0.3F), new Mien("singer", -200, "serene"), new Mien("singer", -110, "blank", 0, 0.3F), new Mien("singer", -40, "sad", 0, -0.3F), new Mien("nod2", -6, "warm", 0, -0.4F), new Mien("nod2", 22, "sad", 0, -0.3F),
-                    new Mien("last", 32, "pained"), new Mien("feel", 6, "serene"), new Mien("feel", 52, "cold"), new Mien("feel", 90, "evil")),
-            BossState.P4_HALFBAKED, new God("p4.", new Mien("halfbaked", -40, "serene"), new Mien("halfbaked", -2, "aura"), new Mien("crack3", 0, "smug"), new Mien("crack4", 0, "charm"), new Mien("crack5", 4, "smug"), new Mien("blow", -4, "teeth"), new Mien("eyes", -20, "cold"),
-                    new Mien("flash", -1, "furious"), new Mien("flash", 60, "teeth"), new Mien("down", 16, "aura")),
+            // it hurts to say; and then he means every word of it; wide-eyed at the moon that has heard him
+            BossState.P4_BRETHREN, new God("p4.", new Mien("call", -30, "serene"), new Mien("call", -6, "warm", 0, 0.4F), new Mien("sisters", 0, "sad", 0.4F, 0.4F), new Mien("people", -6, "sad", 0, 0.3F), new Mien("people", 22, "cold", 0, 0.3F),
+                    new Mien("alone", 6, "sad", 0, -0.4F), new Mien("alone", 28, "serene"), new Mien("ask", -4, "sad", 0, 0.2F), new Mien("ask", 26, "glare", 0, 0.5F), new Mien("hearts", -3, "outraged", 0, 0.4F), new Mien("yours", -3, "furious", 0, 0.4F),
+                    new Mien("strength", -4, "wild", 0, 0.8F), new Mien("turn", 0, "wonder", 0, 0.7F), new Mien("turn", 30, "cold", 0, 0.5F)),
+            // every one of them hurts; level with the singer; and gone, behind his eyes, until he looks up
+            BossState.P4_SOULS, new God("p4.", new Mien("band", -206, "sad", 0, 0.3F), new Mien("band", -136, "sad", 0, 0.4F), new Mien("band", -70, "strain", 0, 0.6F), new Mien("band", 10, "serene"), new Mien("singer", -30, "cold"), new Mien("nod2", 34, "sad"),
+                    new Mien("last", 19, "strain"), new Mien("shut", 6, "sad", 0, -0.5F), new Mien("shut", 16, "serene"), new Mien("zoom", 6, "stare")),
+            BossState.P4_HALFBAKED, new God("p4.", new Mien("halfbaked", -156, "serene"), new Mien("rises", 6, "cold", 0, -0.2F), new Mien("rises", 34, "aura", 0, 0.3F), new Mien("smirk6", -4, "aura"), new Mien("smirk6", 6, "smirk")),
             BossState.P4_BOW, new God("p4.", new Mien("bowline", -104, "aura", 0, 0.4F), new Mien("bowline", -70, "cold", 0, 0.6F), new Mien("bowline", -34, "aura", 0, 0.6F), new Mien("bowline", -8, "you", 0, 0.5F), new Mien("bowline", 58, "teeth", 0, 0.5F)),
             BossState.P4_SERPENTS, new God("p4.", new Mien("serpents_end", -214, "aura", 0, 0.6F), new Mien("serpents_end", -150, "wonder", 0, 0.6F), new Mien("serpents_end", -104, "teeth", 0, 0.6F), new Mien("serpents_end", -40, "charm", 0, 0.4F)),
             BossState.P4_TALKING, new God("p4.", new Mien("talking", -6, "teeth")),
