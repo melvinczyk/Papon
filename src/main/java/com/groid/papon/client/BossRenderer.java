@@ -443,7 +443,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         float left = dim;
         dim = 1;
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
-        if (left > 0.99F && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_SERENADE || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("serenade.sing") - 3)) eyeLightning(entity, partialTick, buffers);
+        // (in the fight only: in a close-up it is a crack across his face; his aura's depth had it hidden there until 2026-12-24)
+        if (left > 0.99F && !Cinematic.isActive() && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_SERENADE || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("serenade.sing") - 3)) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);

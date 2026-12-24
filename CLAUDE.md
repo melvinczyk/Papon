@@ -343,7 +343,7 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
 - **Vanilla particle sends stop at 32 blocks** (and the client drops particles past 32 unless forced): every `Fx` effect goes
   through `Fx.far` (long-distance to every player); big client particles use `addParticle(options, true, ...)`. Without it the far
   half of an arena-wide attack was invisible though it still hit.
-- **Glows never write depth**: vanilla `RenderType.lightning()` does, so a glow drawn before the crowd punched a hole in it (the
+- **Glows never write depth**: vanilla `RenderType.lightning()` and `energySwirl` (his aura: `PaponRenderTypes.aura`) do, `entityTranslucent` too; fire and smoke are `AuraFx.flame`, not solid sheets. Lightning: a glow drawn before the crowd punched a hole in it (the
   stands missing behind phase three's spotlight). Use `PaponRenderTypes.glow()` for every additive effect; phase three's spotlight
   is queued in `BossRenderer.render` and drawn at AFTER_PARTICLES (`drawSpotlights`) so its light lies over the finished stands.
 - **Finale actors froze in their rest pose** (2026-12-18, now and then, every actor): GeckoLib's controller fell to STOPPED on a clip
