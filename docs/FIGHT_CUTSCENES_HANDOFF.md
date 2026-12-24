@@ -259,6 +259,11 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 | His song past its opening | `PaponBossEntity.serenadeTime` runs on through ASCEND to the fist; `SongPlayer.phaseThree` plays `serenade`, `pickup`, `verse1` on that clock and cuts at the fist |
 | The Skyline's wheels in the scene | `CaravanRenderer.wheels` (steered against the slide, the back pair spinning) |
 
+**The stands** (the user, on the film: "very good, but the crowd is too loud for some things, and when he is playing, the whole crowd should be silent. And when the crowd is going cheering for Papon in the background they need to be animated, right now they are all flat")
+- `GodScene.noise`: nothing at all from his raised hand to the wings; one roar for the wings, gone in two and a half seconds under his first line; nothing again till "POTATO GOD" is said. After that about half of what it was, a third of that under a line (`CrowdSounds.under`), and no roar on top of a word: it comes after it. The stands' own reactions to the server's moods are off in this scene (they came on top of the list).
+- `GodScene.wild`: how many of them are up at any one time (they take turns), never none while he is cheered; `sway`: side to side with his song, all as one, arms up in it once the wings are out; `crest`: on their feet as his car goes by them, all the way round.
+- **Why they were flat, everywhere, always**: a raised arm's turn "outward" goes inward once the arm is past the shoulder, so every arm ever raised in the stands was inside its owner's head (`ColiseumCrowdRenderer.out`); and a fan's arm is 7 px on a body 20 tall, so it is stretched as it goes up (`reach`). Both hold for every mood of the fight and every scene.
+
 **What this pass taught**
 - Fire is hundreds of small blocks, never a few big ones, and none within 9 blocks of the lens (`GodShow.puff` caps how big one may look).
 - A thing that turns him must be something he does. Light arriving on its own "makes no sense".
@@ -442,3 +447,4 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: the user on scenes 3 to 8: "good starts but all very underwhelming"; scene 3 done again (fourth version, above): its own song arrangement, `P2_ROSE`, `AuraFx`, the band really playing, a stadium that never drops.
 - 2026-12-24: the user on scene 3's fourth version: "a whole lot better but the intro guitar should just still be playing throughout the cutscene, not the chorus yet", and "in some cuts, the mariachis arent playing their instruments". Both done, with the two bugs under them (see "Scene 3 as built").
 - 2026-12-24: the user on the knockdown and the arrival: "Dont make papon scream when he transitions. Other than that its perfect"; on scene 4: "not cinematic enough and makes no sense", "make it spectacular", the car "epic", he faces the band on "What are you waiting for". Scene 4's second version.
+- 2026-12-24: the user on scene 4's second version, watching it filmed: "This is very good, but the crowd is too loud for some things, and when he is playing, the whole crowd should be silent", and the crowd in the background "all flat". Done: "The stands", above.
