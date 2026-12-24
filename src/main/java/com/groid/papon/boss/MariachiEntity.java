@@ -267,6 +267,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         due(BandState.SHOCKED, delay);
     }
 
+    /** The singer cannot believe it: his jaw, and then his shades go down his nose and off it. */
+    public void agape() { due(BandState.AGAPE, 0); }
+
     /** He has risen and the stage is theirs: up on their toes, hyping each other up ({@code delay} ticks late, so nobody moves in step). */
     public void hype(int delay) { due(BandState.HYPED, delay); }
 
@@ -313,7 +316,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     public void settle() {
         dueState = null;
         BandState s = getBandState();
-        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE) setBandState(BandState.READY);
+        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE) setBandState(BandState.READY);
     }
 
     /** A state he goes into in {@code delay} ticks (the scare's, the shock's, the hype's: everyone at his own moment). */
@@ -656,6 +659,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_WAVE -> loop("fin_wave");
             case GIVE -> once("give");
             case QUAKE -> once("quake");
+            case AGAPE -> once("agape");
             case END_RUN -> loop("end_run");
             case END_STOP -> once("end_stop");
             case END_HOLD -> loop("end_hold");

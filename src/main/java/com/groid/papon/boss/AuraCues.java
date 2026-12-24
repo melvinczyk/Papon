@@ -5,7 +5,8 @@ import com.groid.papon.boss.TruckCues.Cue;
 import java.util.List;
 
 /** Every sound of scene 3 but the lines, the band and the stands' own bed ({@link AuraScene#noise}), as {@link TruckCues}: on the beats aura.* of the scene's clock,
- *  in the bowl's own blocks ({@link AuraScene}). For the game (PaponBossEntity.tickAura), the drawn clip and the critic. He makes no sound walking (the user). */
+ *  in the bowl's own blocks ({@link AuraScene}). For the game (PaponBossEntity.tickAura), the drawn clip and the critic. He makes no sound walking (the user), and the little ones no
+ *  worried ones: no gasps, one swoon for the rose and one for her faint (the user, 2026-12-24: "too many sfx like the worried sfx the little papons make"). */
 public final class AuraCues {
     private AuraCues() {}
 
@@ -18,7 +19,6 @@ public final class AuraCues {
         him(l, "line", 2, "minecraft:item.armor.equip_leather", 0.7F, 0.9F);
         him(l, "poor", 0, "papon:finale.swoosh", 0.6F, 0.8F);
         him(l, "guest", 1, "papon:finale.swoosh", 0.5F, 1.0F);
-        stands(l, "guest", 6, 0, "papon:aura.swoon", 0.7F, 1.0F);
         // here it comes
         stands(l, "drop", -20, 8, "papon:aura.roar", 0.7F, 1.1F);
         him(l, "drop", -12, "papon:finale.swoosh", 0.7F, 0.6F);
@@ -33,14 +33,12 @@ public final class AuraCues {
         double beat = (AuraScene.at("ole") - AuraScene.at("circle")) / 7.0;
         for (int i = 0; i < 7; i++) stands(l, "circle", (int) Math.round(i * 2 * beat), i % 2 == 0 ? 8 : -8, "papon:aura.chant", 1.1F, 1.0F);
         for (int i = 0; i < 4; i++) him(l, "circle", 2 + i * 30, "papon:finale.swoosh", 0.7F, 0.8F + 0.1F * i);
-        stands(l, "sea", 2, 8, "papon:aura.swoon", 1.0F, 1.1F);
         stands(l, "sea", 6, -6, "papon:aura.roar", 1.1F, 1.0F);
         stands(l, "ole", 0, 0, "papon:aura.roar", 1.2F, 1.12F);
         him(l, "ole", 0, "papon:finale.thud", 0.8F, 0.8F);
         stands(l, "play", 4, -8, "papon:aura.roar", 0.9F, 0.94F);
         // down; and up; and WILD
         him(l, "gather", 2, "papon:finale.swoosh", 0.8F, 0.55F);
-        stands(l, "gather", 6, 0, "papon:aura.gasp", 0.9F, 0.8F);
         him(l, "boom", -10, "papon:finale.swoosh", 1.0F, 0.7F);
         for (int i = 0; i < 3; i++) stands(l, "boom", i * 2, i == 0 ? 0 : i == 1 ? 10 : -10, "papon:aura.roar", 1.5F, 0.92F + 0.08F * i);
         him(l, "boom", 0, "papon:finale.thud", 1.0F, 0.5F);
@@ -48,7 +46,6 @@ public final class AuraCues {
         guns(l, "boom");
         stands(l, "boom", 24, 6, "papon:aura.roar", 1.2F, 1.06F);
         // one girl
-        her(l, "solo", 6, "papon:aura.swoon", 0.32F, 1.45F);
         him(l, "smirk", 4, "papon:finale.ting", 0.4F, 0.8F);
         // round, all at once; and what has he got there
         him(l, "spin", 1, "papon:finale.swoosh", 0.9F, 1.0F);
@@ -59,14 +56,12 @@ public final class AuraCues {
         stands(l, "land", 3, 0, "papon:aura.swoon", 1.3F, 1.0F);
         him(l, "wink", 2, "papon:finale.swoosh", 0.4F, 1.8F);
         him(l, "ting", 0, "papon:finale.ting", 1.0F, 1.0F);
-        her(l, "ting", 3, "papon:finale.gasp", 1.0F, 1.5F);
         // and it is hers
         him(l, "take", 0, "papon:finale.pop", 0.7F, 1.4F);
         him(l, "toss", 0, "papon:finale.swoosh", 1.0F, 1.2F);
         stands(l, "toss", 3, 0, "papon:aura.roar", 0.8F, 1.15F);
         her(l, "near", 2, "papon:finale.swoosh", 0.8F, 1.7F);
         her(l, "catch", 0, "papon:aura.palma", 1.0F, 1.35F);
-        her(l, "catch", 2, "papon:aura.swoon", 0.38F, 1.5F);
         stands(l, "catch", 4, 0, "papon:aura.roar", 1.1F, 1.0F);
         her(l, "faint", 0, "papon:aura.swoon", 0.29F, 1.7F);
         her(l, "faint", 8, "papon:finale.thud", 0.9F, 1.1F);

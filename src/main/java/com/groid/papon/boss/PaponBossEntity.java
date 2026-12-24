@@ -1081,7 +1081,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                             getY() + random.nextDouble() * 9, getZ() + Math.sin(a) * r, 0, -0.01, 0);
                 }
             }
-            if (isBaked() && tickCount % 14 == 0) {
+            if (isBaked() && tickCount % 14 == 0 && !TaleScene.on(getBossState())) {
                 // fresh out of the oven: a wisp of steam off the top of him
                 level().addParticle(new com.groid.papon.fx.FxOptions(com.groid.papon.registry.ModParticles.SMOKE.get(), -1, 0.5F, 1.8F,
                         0xF2EEE8, 0.45F, 26, 0), getX() + (random.nextDouble() - 0.5) * getBbWidth() * 0.5,
@@ -3886,6 +3886,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (c != null) c.react(m, ticks);
     }
 
+    /** Their hands on their heads, without a sound. */
+    private void crowdAct(ServerLevel level, CrowdMood m, int ticks) {
+        ColiseumCrowdEntity c = crowd(level);
+        if (c != null) c.act(m, ticks);
+    }
+
     /** The whole bowl on its feet: a roar heard over anything, him talking included. */
     private void crowdRoar(ServerLevel level, int ticks) {
         ColiseumCrowdEntity c = crowd(level);
@@ -4459,7 +4465,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             landImpact(level, position(), 4.5F, 0F, 0.9F);
             Fx.dust(level, position(), 3.2, 16);
             Fx.chunks(level, position().add(0, 0.4, 0), 14, 0.35F, 0xE8CF94, 0.4);
-            crowdReact(level, CrowdMood.GASP, 30);
+            crowdReact(level, CrowdMood.GASP, 30);          // the one gasp of it (the user, 2026-12-24: too many worried little sounds)
         }
         if (t == 26) {
             noPhysics = false;
@@ -4476,7 +4482,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.4F, 0.5F);
             Fx.dust(level, position(), 1.6, 8);
             PaponNetwork.shake(level, position(), 32, 0.2F, 6);
-            crowdReact(level, CrowdMood.GASP, 16);
+            crowdAct(level, CrowdMood.GASP, 16);
         }
         if (t == knee - 6 || t == hurt + 30) {
             // he spits blood onto the sand
@@ -4540,7 +4546,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == ns) {
             sayPlain("notstyle", 80);
             PaponNetwork.shake(level, position(), 40, 0.25F, 10);
-            crowdReact(level, CrowdMood.GASP, 20);
+            crowdAct(level, CrowdMood.GASP, 20);
         }
         if (t == beat("glare.realplay", ns + 60)) sayPlain("realplay", 50);
         if (t >= beat("glare.end", BossState.P3_GLARE.duration)) setBossState(BossState.P3_STALK);
@@ -4585,7 +4591,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.2F, 0.6F);
             }
             for (MariachiEntity m : band(level)) if (!m.getRole().singer()) m.scare(random.nextInt(6));
-            crowdReact(level, CrowdMood.GASP, 30);
+            crowdAct(level, CrowdMood.GASP, 30);
             PaponNetwork.shake(level, position(), 40, 0.2F, 8);
         }
         if (t >= beat("snatch.end", BossState.P3_SNATCH.duration)) {
@@ -8995,8 +9001,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /**
-     * Scene 5 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): thrown flat, the old scar open; "Do you want to know how I got this scar?"; whose head it is, and the fire of the
-     * scar flying back to the blade it came off; past the stone the potatoes carved, and a warrior before an empty throne; the coupon, which was real; Moctezuma, his gates,
+     * Scene 5 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): thrown flat, the old scar tearing open; "Do you want to know how I got this scar?"; whose head it is, what he
+     * thinks of him, and over his shoulder with it; past the stone the potatoes carved, and a warrior before an empty throne; the coupon, which was real; Moctezuma, his gates,
      * and a city going dark; "I will not make his mistake."; and the moon. TaleScene has where he is on every tick of it, client/TaleFx what stands in the smoke, TaleCues
      * its sounds; this is what else the server has to do.
      */
@@ -9016,17 +9022,24 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot), chest = position().add(0, getBbHeight() * 0.32, 0).add(f.scale(getBbWidth() * 0.5));
         int end = 0;
         BossState then = BossState.P4_BRETHREN;
+        entityData.set(DATA_NIGHT, TaleScene.night(s, t));
         switch (s) {
             case P4_FALL -> {
-                int land = beat("p4.land", 14), look = beat("p4.look", 86);
+                int land = beat("p4.land", 14), rip = beat("p4.rip", 90);
                 if (t > land && t <= land + 10 && t % 2 == 0) Fx.dust(level, position(), 0.9, 3);
                 if (t == land) {
                     Fx.land(level, position(), 4F);
                     Fx.dust(level, position(), 2.5, 24);
                     PaponNetwork.shake(level, position(), 64, 0.8F, 18);
                 }
-                if (t >= look && t % 9 == 0) Fx.fall(level, chest, 1, 0.3, 0.1F, 0x7A0A10);      // the scar weeps
-                if (t == beat("p4.scar", 112)) sayPlain("p4_scar", 60);
+                // it tears an end at a time (TaleScene.torn), and weeps
+                if (t == rip || t == rip + 9 || t == rip + 18) {
+                    Fx.fall(level, chest, 5, 0.35, 0.14F, 0x8A0A12);
+                    PaponNetwork.shake(level, position(), 40, 0.25F, 5);
+                }
+                if (t >= rip && t % 9 == 0) Fx.fall(level, chest, 1, 0.3, 0.1F, 0x7A0A10);
+                if (t == beat("p4.scar", 122)) sayPlain("p4_scar", 60);
+                if (t == beat("p4.jaw", 164) - 8 && singer(level) != null) singer(level).agape();
                 end = beat("p4.fall_end", BossState.P4_FALL.duration);
                 then = BossState.P4_RISEUP;
             }
@@ -9037,18 +9050,18 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Fx.fall(level, mouth, 6, 0.2, 0.12F, 0x8A0A12);
                     Fx.splat(level, new Vec3(mouth.x, groundY(mouth), mouth.z).add(f.scale(0.8)), 0.35F, 0x6A0A10, 160);
                 }
-                if (t == beat("p4.howgot", 92)) sayPlain("p4_howgot", 60);
+                if (t == beat("p4.howgot", 92)) sayPlain("tale_howgot", 60);
                 end = beat("p4.riseup_end", BossState.P4_RISEUP.duration);
                 then = BossState.P4_IGNIS;
             }
             case P4_IGNIS -> {
-                int thrown = beat("p4.throw", 173), thud = beat("p4.thud", 186);
+                int thrown = beat("p4.throw", 349), thud = beat("p4.thud", 362);
                 if (t == beat("p4.head_out", 26)) entityData.set(DATA_P4PROP, 4);
                 if (t == beat("p4.ignis", 50)) sayPlain("p4_ignis", 80);
-                if (t == beat("p4.swing", 134) + 9) PaponNetwork.shake(level, position(), 64, 0.35F, 8);
                 if (t == thrown) {
                     entityData.set(DATA_P4PROP, 0);
-                    Vec3 hand = position().add(0, getBbHeight() * 0.7, 0).add(f.scale(getBbWidth() * 0.6)), lands = arena != null ? bowl(TaleScene.LANDS) : onSand(position().add(f.scale(4.5)));
+                    // over his shoulder, and he does not look where it goes
+                    Vec3 hand = arena != null ? bowl(TaleScene.HAND) : position().add(0, getBbHeight() * 0.9, 0), lands = arena != null ? bowl(TaleScene.LANDS) : onSand(position().add(f.scale(-3)));
                     BossProp head = BossProp.create(level, BossProp.Kind.IGNIS_HEAD, this, hand).throwDown(lands, thud - thrown).life(20 * 60 * 20);
                     head.setYRot(yBodyRot + 160);
                     level.addFreshEntity(head);
@@ -9061,6 +9074,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     PaponNetwork.shake(level, at, 40, 0.3F, 8);
                 }
                 if (t == beat("p4.askme", 212)) sayPlain("tale_askme", 60);
+                if (t == beat("p4.ofcourse", 239)) sayPlain("tale_ofcourse", 110);
                 end = beat("p4.ignis_end", BossState.P4_IGNIS.duration);
                 then = BossState.P4_PROPHECY;
             }
@@ -9090,7 +9104,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     entityData.set(DATA_SPOT, false);
                 }
                 entityData.set(DATA_FOG, TaleScene.fog(s, t));
-                entityData.set(DATA_NIGHT, TaleScene.night(s, t));
                 if (t >= moon && t < moon + 110 && t % 2 == 0) mistIn(level);
                 if (t == lit) PaponNetwork.shake(level, position(), 120, 0.25F, 20);
                 if (t == beat("p4.prophecy", 747)) sayPlain("p4_prophecy", 90);

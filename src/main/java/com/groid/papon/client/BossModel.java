@@ -373,6 +373,8 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         scale("penacho", s.theEnd() ? 1 - com.groid.papon.boss.DeathScene.spent(s, t) : boss.isMuertos() ? 1 : 0);
         boolean scarred = s.theEnd() ? com.groid.papon.boss.DeathScene.scar(s, t) > 0.03F : boss.isMuertos() || s.phaseFour();
         scale("scar", scarred ? 1 : 0);
+        String[] parts = {"scar_a", "scar_b", "scar_c"};
+        for (int i = 0; i < 3; i++) scale(parts[i], scarred ? com.groid.papon.boss.TaleScene.torn(s, t, i) : 0);
         CoreGeoBone drips = getAnimationProcessor().getBone("scar_blood");
         if (drips != null) {
             float run = s == BossState.P4_FALL ? Mth.clamp((t - com.groid.papon.boss.VoiceLines.beat("p4.look", 58) + 20) / 60F, 0.15F, 1) : 1;

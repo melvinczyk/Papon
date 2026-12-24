@@ -215,15 +215,11 @@ final class Story {
                 case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> {
                     at = TaleScene.stand(s, t);                       // (taleScene)
                     yaw = TaleScene.yaw(s, t);
-                    String[][] lines = {{"scar", "p4_scar"}, {"howgot", "p4_howgot"}, {"ignis", "p4_ignis"}, {"askme", "tale_askme"}, {"years", "p4_years"}, {"throne", "p4_throne"}, {"carved", "p4_carved"}, {"warrior", "p4_warrior"},
+                    String[][] lines = {{"scar", "p4_scar"}, {"howgot", "tale_howgot"}, {"ignis", "p4_ignis"}, {"askme", "tale_askme"}, {"ofcourse", "tale_ofcourse"}, {"years", "p4_years"}, {"throne", "p4_throne"}, {"carved", "p4_carved"}, {"warrior", "p4_warrior"},
                             {"coupon", "tale_coupon"}, {"moctezuma", "p4_moctezuma"}, {"gates", "p4_gates"}, {"mistake", "p4_mistake"}, {"prophecy", "p4_prophecy"}, {"lunaknows", "p4_lunaknows"}};
-                    int[] of = switch (s) { case P4_FALL -> new int[]{0, 1}; case P4_RISEUP -> new int[]{1, 2}; case P4_IGNIS -> new int[]{2, 4}; case P4_PROPHECY -> new int[]{4, 9}; default -> new int[]{9, 14}; };
+                    int[] of = switch (s) { case P4_FALL -> new int[]{0, 1}; case P4_RISEUP -> new int[]{1, 2}; case P4_IGNIS -> new int[]{2, 5}; case P4_PROPHECY -> new int[]{5, 10}; default -> new int[]{10, 15}; };
                     for (int i = of[0]; i < of[1]; i++) if (t == TaleScene.at(lines[i][0])) say(t, lines[i][1], "him");
-                    int thrown = beat("p4.throw", 109), thud = beat("p4.thud", 122);
-                    if (s == P4_IGNIS && t >= thrown) {
-                        f = Vec3.directionFromRotation(0, yaw);
-                        head = at.add(0, 3.24 * 0.7, 0).add(f.scale(1.82 * 0.6)).lerp(TaleScene.LANDS, Mth.clamp((t - thrown) / (double) (thud - thrown), 0, 1));
-                    }
+                    if (s == P4_IGNIS && t >= beat("p4.throw", 349) || s == P4_PROPHECY && t < TaleScene.at("carved") - 30) head = s == P4_IGNIS ? TaleScene.thrown(t) : TaleScene.LANDS;
                 }
                 case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME -> {
                     at = com.groid.papon.boss.GuardianScene.stand(s, t);        // (guardianScene)

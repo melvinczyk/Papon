@@ -345,6 +345,23 @@ STEVE = [('head', [-4, 24, -4], [8, 8, 8], [0, 0]), ('hat', [-4, 24, -4], [8, 8,
 class Stock:
     """Everything loaded, once for all the pictures of a run (the workers share it)."""
 
+    @staticmethod
+    def obj(name, a):
+        """A forge:obj item of ours as quads about its middle: P (blocks), UV (texels), its texture's id."""
+        tex = F.Tex.papon('textures/item/%s.png' % name)
+        v, vt, f = [], [], []
+        for l in open(os.path.join(F.ASSETS, 'models/item/%s.obj' % name)):
+            w = l.split()
+            if w and w[0] == 'v':
+                v.append([float(x) - .5 for x in w[1:4]])
+            elif w and w[0] == 'vt':
+                vt.append([float(w[1]) * tex.shape[1], (1 - float(w[2])) * tex.shape[0]])
+            elif w and w[0] == 'f':
+                q = [x.split('/') for x in w[1:]]
+                f.append((q + q[-1:])[:4])
+        v, vt = np.array(v), np.array(vt)
+        return v[[[int(c[0]) - 1 for c in q] for q in f]], vt[[[int(c[1]) - 1 for c in q] for q in f]], a.add('obj/' + name, tex)
+
     def __init__(self, names):
         self.atlas = a = R.Atlas()
         want = set()
@@ -366,11 +383,12 @@ class Stock:
                 self.add('serpent_%s_%s' % (k, p))
                 self.add('serpent_%s_%s_glow' % (k, p))
         self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
-        self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon', 'crust_a', 'crust_b', 'crust_c', 'crust_d')}
+        self.tale = {os.path.basename(f)[12:-5]: F.Mesh(os.path.basename(f)[7:-5], a, ('coal', 'dapple')) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_tale_*.json'))}
         if 'open' in names:
             self.add('papon_boss_ghost')
         if 'death' in names or 'open' in names:
             self.tale.update({os.path.basename(f)[:-5]: F.Mesh(os.path.basename(f)[7:-5], a) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_end_*.json'))})
+        self.head = self.obj('fx_ignis_head', a)
         self.throne = F.Mesh('end_throne', a)
         self.black = a.add('black_smoke', F.Tex.papon('textures/entity/black_smoke.png'))
         self.props = {n: F.Mesh(n, a) for n in ('god_tumbleweed', 'god_bumper')}
@@ -750,7 +768,7 @@ class Picture:
         for x, y, z, yaw, wide, high, slide, alpha, up in self.fr.get(which) or []:
             a = math.radians(yaw)
             sx, sz = math.cos(a), math.sin(a)
-            tall, v = high * (0.35 + 0.65 * up), 1 - min(1, high / 12)
+            tall, v, foot = high * (0.35 + 0.65 * up), 0.10 if high < 4 else 0, 0.10 + 1.7 * high / 12 if high < 4 else 1
             cuts = sorted({i / 24 for i in range(25)} | {(m * 32 - slide) / wide + 0.5 for m in range(-9, 40) if 0 < (m * 32 - slide) / wide + 0.5 < 1})
             q, uv, al = [], [], []
             for p, r in zip(cuts, cuts[1:]):
@@ -762,9 +780,24 @@ class Picture:
                 u0, u1 = min(max(u0 - base, 0), 1), min(max(u1 - base, 0), 1)
                 t = lambda c: alpha * min(1, max(0, min(c, 1 - c) * 5)) * min(1, up * 1.5)
                 q.append([pt(p, tall), pt(p, 0), pt(r, 0), pt(r, tall)])
-                uv.append([(u0 * tw, v * th), (u0 * tw, th - .01), (u1 * tw, th - .01), (u1 * tw, v * th)])
+                uv.append([(u0 * tw, v * th), (u0 * tw, foot * th - .01), (u1 * tw, foot * th - .01), (u1 * tw, v * th)])
                 al.append([t(p), t(p), t(r), t(r)])
-            self.cv.quads(np.array(q, float), np.array(uv, float), self.k.smoke, np.ones((len(q), 3)), R.BLEND, np.array(al, float))
+            self.cv.quads(np.array(q, float), np.array(uv, float), self.k.smoke, np.full((len(q), 3), 0.80), R.BLEND, np.array(al, float))
+
+    def ignis(self):
+        # his head: in his fist (client/BossRenderer.ignisHead), or thrown (client/PropRenderer, IGNIS_HEAD)
+        fr = self.fr
+        if not fr.get('ignis') or fr.get('pov'):
+            return
+        P, UV, tid = self.k.head
+        rot = lambda a, i, j: (lambda m: (m.__setitem__((i, i), math.cos(a)), m.__setitem__((j, j), math.cos(a)), m.__setitem__((i, j), -math.sin(a)), m.__setitem__((j, i), math.sin(a)), m)[-1])(np.eye(3))
+        if 'ignisLies' in fr:
+            drop = fr['ignisLies']
+            M, q = rot(math.radians(-(fr['him'][3] + 160)), 2, 0) @ rot(math.radians(14 * (1 - drop)), 0, 1) * 1.5, P + [0, 0.5 - 0.7 * drop - .0, 0]
+        else:
+            M, q = rot(math.radians(180 - fr['him'][3]), 2, 0) @ rot(math.radians(fr.get('ignisTurn', 0)), 1, 2) * 1.25, P - [0, .23, 0]
+        W = np.ascontiguousarray(q @ M.T + np.array(fr['ignis'][:3], float))
+        self.cv.quads(W, UV, tid, (0.55 + 0.45 * R.shades(W))[:, None] * np.ones(3))
 
     def memories(self):
         # client/TaleFx: the smoke, who stands in it, the smoke before them
@@ -782,13 +815,14 @@ class Picture:
         for p in things:
             if p[0] in many and p[1] > 0.99:
                 continue
-            m, E = self.k.tale[p[0].replace('finale_tale_', '')], np.array(p[2:], float).reshape(4, 4).T
+            name, _, skin = p[0].replace('finale_tale_', '').partition('@')              # (TaleFx: mesh@its other picture)
+            m, E = self.k.tale[name], np.array(p[2:], float).reshape(4, 4).T
             P = np.ascontiguousarray(m.P @ E[:3, :3].T + E[:3, 3])
             c = (0.4 + 0.6 * R.shades(P))[:, None] * np.ones(3)
             if p[1] > 0.99:
-                self.cv.quads(P, m.UV, m.tid[''], c)
+                self.cv.quads(P, m.UV, m.tid[skin], c)
             else:
-                self.cv.quads(P, m.UV, m.tid[''], c, R.BLEND, p[1])
+                self.cv.quads(P, m.UV, m.tid[skin], c, R.BLEND, p[1])
         self.banks('bank_front')
 
     def paper(self, geo):
@@ -832,8 +866,6 @@ class Picture:
         if len(f.get('glows', ())):
             a = np.array(f['glows'], float)
             R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], self.cv.eye, self.cv.r, self.cv.u, self.cv.f, self.cv.focal, self.cv.color, self.cv.depth)
-        if fr.get('ignis'):
-            self.disc(fr['ignis'], 0.9, (1.0, 0.45, 0.1), 0.9)
         if fr.get('guitar'):
             self.disc(fr['guitar'], 0.5, (0.9, 0.55, 0.2), 0.9)
         if fr.get('smoke') and fr['key'] in ('P4_BOW', 'P4_SERPENTS'):
@@ -952,6 +984,7 @@ class Picture:
         self.wrong = self.blocked(him)
         self.serpents(geo)
         self.paper(geo)
+        self.ignis()
         self.memories()
         self.lights()
         return self.barred(np.clip(self.grade(), 0, 1))

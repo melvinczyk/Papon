@@ -49,6 +49,17 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             @Override
             protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.ember(getTextureResource(boss)); }
         });
+        // scene 5: what glows is its own colour, whichever way it faces (the light shaded the fire in his scar down to the brown of his skin)
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this) {
+            @Override
+            protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.bright(getTextureResource(boss)); }
+
+            @Override
+            public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                               VertexConsumer buffer, float partialTick, int light, int overlay) {
+                if (told(boss.getBossState())) super.render(pose, boss, model, renderType, buffers, buffer, partialTick, light, overlay);
+            }
+        });
         addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
             @Override
             public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
@@ -75,6 +86,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         });
     }
 
+    /** From the blow to the souls: his fire is out (the user has to see the scar and his face), and only the scar burns. */
+    private static boolean told(BossState s) { return com.groid.papon.boss.TaleScene.on(s) || s == BossState.P4_BRETHREN; }
+
     /** How strong the seasoning aura is now: phases three and four (the salt's is SaltFx's). */
     private static float aura(PaponBossEntity boss, float partialTick) {
         BossState s = boss.getBossState();
@@ -99,6 +113,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return d < 0 ? 0 : Math.max(0.1F, 0.6F - d / 60F) * pulse;
         }
         if (s.theEnd()) return 0;
+        if (told(s)) return s == BossState.P4_FALL ? 0.32F * Math.max(0, 1 - t / 12F) * pulse : 0;
         // (2026-10-04, the user: "we can't see his texture... his green aura is masking it") a thin glow at his edges only
         if (boss.isMuertos()) {
             // (2026-10-05) losing control: in his rage and El Juicio Final it flares; at the end of the world it stutters,
@@ -136,7 +151,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     public boolean shouldRender(PaponBossEntity boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
         // (in a cutscene even while the camera is on somebody else: GeckoLib only starts a clip when he is drawn, and one that began off the picture ran late by as
         // long as he had been out of it: his spin, 25 ticks after his turn)
-        return (!Cinematic.isPovOf(boss) || handInView(boss)) && (Cinematic.isActive() && boss.getBossState().cutscene() || super.shouldRender(boss, frustum, x, y, z));
+        return !Cinematic.inMemory() && (!Cinematic.isPovOf(boss) || handInView(boss)) && (Cinematic.isActive() && boss.getBossState().cutscene() || super.shouldRender(boss, frustum, x, y, z));
     }
 
     /** Through his own eyes (P2_KNEEL) the only part of him drawn is his left arm, held up in front of them, bleeding. */
@@ -461,13 +476,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
      * and an extra half-block shift put it further behind him: the user saw it "hidden behind him").
      */
     private static void ignisHead(PaponBossEntity b, float partial, PoseStack pose, MultiBufferSource buffers) {
-        net.minecraft.world.phys.Vec3 c = ignisHeadPos(b);
+        net.minecraft.world.phys.Vec3 c = ignisHeadPos(b, partial);
         if (c == null) return;
         net.minecraft.world.phys.Vec3 at = c.subtract(b.getPosition(partial));
         float s = 1.25F;
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180F - b.yBodyRot + 10F * net.minecraft.util.Mth.sin((b.tickCount + partial) * 0.07F)));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(com.groid.papon.boss.TaleScene.toss(b.getBossState(), b.ticksInState() + partial)[1]));
         pose.scale(s, s, s);
         pose.translate(0, -0.23, 0);       // the model's middle (it spans 0..1.46 up; drawSolid centres it on 0.5)
         PropRenderer.drawSolid(new net.minecraft.world.item.ItemStack(com.groid.papon.registry.ModItems.FX_IGNIS_HEAD.get()), pose, buffers,
@@ -477,10 +493,13 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** Where Ignis's head is held (its middle, world): just in front of his right fist, toward you (the camera frames it). */
     @org.jetbrains.annotations.Nullable
-    public static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b) {
+    public static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b) { return ignisHeadPos(b, 0); }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b, float partial) {
         net.minecraft.world.phys.Vec3 hand = bonePos(b, "hand_r");
         if (hand == null) return null;
-        return hand.add(net.minecraft.world.phys.Vec3.directionFromRotation(0, b.yBodyRot).scale(0.75)).add(0, -0.2, 0);
+        return hand.add(net.minecraft.world.phys.Vec3.directionFromRotation(0, b.yBodyRot).scale(0.75)).add(0, -0.2 + com.groid.papon.boss.TaleScene.toss(b.getBossState(), b.ticksInState() + partial)[0], 0);
     }
 
     private static final ResourceLocation SUN_STONE = PaponMod.id("textures/entity/sun_stone.png");

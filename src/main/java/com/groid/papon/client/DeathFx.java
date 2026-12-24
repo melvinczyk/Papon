@@ -122,7 +122,7 @@ public final class DeathFx {
         float slide = t * 0.35F;
         f.back().add(new TaleFx.Bank((float) you.x, -0.5F, (float) you.z + 7, 0, 34, 13, slide, 0.95F, 1));
         f.back().add(new TaleFx.Bank((float) you.x + 4, -0.5F, (float) you.z + 4.5F, 0, 26, 8, 13 - slide, 0.8F, 1));
-        thing(f, "tale_warrior", to(you).rotateY(Mth.PI).scale(0.98F), 1);
+        thing(f, "tale_warrior", to(you).rotateY(Mth.PI).scale(0.80F), 1);       // (your height: the cut goes from one to the other)
         f.front().add(new TaleFx.Bank((float) you.x - 2, -0.6F, (float) you.z - 0.9F, 0, 14, 1.9F, 5 + slide, 0.7F, 1));
         TaleFx.glow(f, you.add(0.5, 3.4, 2.4), 3.2, GILT, 0.30F);
     }
@@ -429,7 +429,7 @@ public final class DeathFx {
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;          // (over the flags on the stands: they are block entities)
         PaponBossEntity b = boss();
         if (b == null) return;
         BossState s = b.getBossState();

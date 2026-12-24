@@ -144,6 +144,17 @@ DIRECTION = {
     'dry': ('animated', NATURAL + 'You are %s: dry, deadpan and knowing, a tired half smile in the voice, understated.' % STAR),
     'awe': ('animated', NATURAL + 'You are %s, quietly overwhelmed: hushed, full of wonder and hope you hardly dare to feel, '
                         'the voice catching, almost a whisper.' % STAR),
+    # (2026-12-24, scene 5 again, the user: "weak ... he pauses between this and scar"; "supposed to be a backhanded rhetorical question"; "there is no pause ... emphasis on YOU")
+    'scartale': ('animated', NATURAL + 'You are %s, leaning in close to tell somebody a story he has been dying to tell: quiet, low and dangerous, and enjoying it, half a smile in the voice. The whole question '
+                 'comes out in ONE breath with no pause anywhere in it, the words running into each other, slowing and sinking onto "this scar", said together, the lowest, longest and heaviest of all. Not hurt, not panting.' % STAR),
+    'backhand': ('animated', NATURAL + 'You are %s, holding up the head of a rival you beat long ago, vain and amused: a backhanded, rhetorical question you already know the answer to. Airy mock curiosity, light and quick on '
+                 '"did he say anything", then lingering on "about ME", the pitch swooping up on "me" and curling lazily back down: a smirk you can hear.' % STAR),
+    'ofcourse': ('animated', NATURAL + 'You are %s, answering your own question at once, smug and delighted: a short laugh in the voice, "of COURSE he did", dismissive, stepping down and landing flat on "did", as at a full stop.' % STAR),
+    'myname':   ('animated', NATURAL + 'You are %s, landing the punchline about a dead rival who never stopped talking about you: vain, pleased with yourself, leaning hard and slow on "MY NAME", then throwing "out of his mouth" away with a '
+                 'shrug, falling to the end. A statement, never a question.' % STAR),
+    'knewit':   ('animated', NATURAL + 'You are %s, finally admitting something you have kept to yourself: low, close and warm, a private smile in the voice, sure of it, falling to a full stop.' % STAR),
+    'hadtosee': ('animated', NATURAL + 'You are %s, close to somebody, choosing the next words with care: low and slow, "I had to... see", the voice hanging in the air on the last word, unfinished, as if weighing them up.' % STAR),
+    'ifyou':    ('animated', NATURAL + 'You are %s, a finger on somebody\'s chest, looking them dead in the eye: low, slow and grave. "YOU" is the loudest, longest and heaviest word by far, "were" falls away under it. Not a question.' % STAR),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
     'joy': ('animated', NATURAL + 'You are %s, having the time of your life at a fiesta: delighted, laughing as you talk, '
@@ -314,7 +325,7 @@ DIRECTION = {
 CLARITY = (' Above all, say every word clearly and completely: crisp consonants, each word separate and distinct, never mumbled, '
            'never swallowed, never two words run together; a natural, unrushed pace.')
 CLEAR_GEN = {'temperature': 0.8}
-CLEAR = {'p4_mistake', 'p4_howgot', 'p4_warrior', 'p3_new', 'p3_charm6', 'charm8', 'ranged0', 'vendor_fraud', 'vendor_inspect', 'lowhp0',
+CLEAR = {'p4_mistake', 'p4_warrior', 'p3_new', 'p3_charm6', 'charm8', 'ranged0', 'vendor_fraud', 'vendor_inspect', 'lowhp0',
          'charm0', 'p4_aliento', 'p4_serpientes', 'p3_laser', 'kill1', 'p4_tzompantli', 'p4_beso', 'p4_mano'}
 # the directions every line was taken with before the rework: lines not in FRESH keep them (so they are not taken again)
 OLD_DIRECTION = {
@@ -593,11 +604,12 @@ LINES = {
     # few capitals, an ellipsis only where he really stops.
     # the fall: wounded, out of breath, the stands dead silent
     'p4_scar':   ("Huh... it reopened, didn't it.", 'wounded'),
-    'p4_howgot': ("Do you want to know how I got this scar?", 'wounded'),
+    'tale_howgot': ("Do you want to know how I got this scar?", 'scartale'),
     'p4_ignis':  ("He gave it to me, a long time ago. I remember he did a little damage... but nothing notable.", 'grave'),
     'p4_met':    ("I assume you two have met before, no?", 'dry'),
     # (2026-12-24, scenes 5 to 7 of docs/FIGHT_CUTSCENES_HANDOFF.md) of Ignis, whose head it is; and the coupon he called a fraud
-    'tale_askme': ("Did he say anything about me?", 'sly'),
+    'tale_askme': ("Did he say anything about me?", 'backhand'),
+    'tale_ofcourse': ("Of course he did. He can't keep my name out of his mouth.", 'ofcourse'),
     'tale_coupon': ("I knew it was real, the moment I saw it. I had to see... if YOU were.", 'warm'),
     'last_dance': ("One last dance, amigo.", 'sly'),
     # his death
@@ -805,13 +817,17 @@ PARTS = {
 }
 LIFT = {'finale_told.0': -1.0,
         'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
+PARTS['tale_ofcourse'] = [("Of course he did.", 'ofcourse', 0.34), ("He can't keep MY NAME out of his mouth.", 'myname', 0)]
+PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it.", 'knewit', 0.55), ("I had to see...", 'hadtosee', 0.95), ("if YOU were.", 'ifyou', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
 SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
-ALSO = {'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
+ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
+        'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
+        'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
@@ -911,7 +927,6 @@ SPOKEN = {
     'upgrade': "It's about time I gave this thing an upgrade.",     # in capitals it came out "upi-grad"
     # the serpents' names as they sound (the bubble keeps the Nahuatl and Maya spellings)
     # (2026-10-05) "this scar" came out "this car" in every take (the two s sounds run together): a breath between them
-    'p4_howgot': "Do you want to know how I got this... scar?",
     'vendor_fraud': "A FAKE coupon?! FRAWD!!! NOBODY steals MY tacos!",
     'lowhp0': "Ay, you look TIIRED, amigo.",
     'p4_bow': "Ketsalcoatl! Kookoolkahn! Come down, and meet the one who wants my throne!",
@@ -1172,6 +1187,9 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+          # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
+          # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
+          'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,
           # (2026-12-24) by pitch and push: climbs to the top of his voice on "I AM" (259 to 317 Hz); loud to the last word (342 to 370 Hz)
           'truck_who': 8, 'truck_manager': 10,
           # LIVES the loudest word and TALE the longest, the pitch falling on it (424 to 317 Hz): it ends, it is not cut off
@@ -1229,7 +1247,7 @@ def his_pitch():
     """His own speaking pitch: the median (semitones, as expressiveness) over some of his built fight lines."""
     if not _PITCH:
         meds = []
-        for line in ('intro', 'upgrade', 'p4_howgot', 'p4_mistake', 'lowhp0', 'charm0'):
+        for line in ('intro', 'upgrade', 'p4_mistake', 'lowhp0', 'charm0'):
             path = os.path.join(ASSETS, 'sounds/voice/boss2/%s.ogg' % line)
             if os.path.exists(path):
                 y, sr = load_mono(path)
@@ -1282,7 +1300,7 @@ def pick(line, info):
     """The most expressive take that says the line (Whisper), sounds like him and is not cut off."""
     if line in PICKED and PICKED[line] < len(info['takes']):
         return PICKED[line], (0,)
-    if line.startswith('finale_'):
+    if line.startswith('finale_') or line in PART:
         return pick_finale(line, info)
     text, mood = LINES[line]
     loud = '!' in text
@@ -1797,27 +1815,33 @@ def beats(lengths):
     # dead silent from the fall to the souls; he is badly hurt, panting.
     # P4_FALL: thrown flat (lands t14), a long moment on his back panting, up on an elbow, finds the scar: "Huh... it reopened..."
     b['p4.land'] = 14
-    b['p4.elbow'] = 66
-    b['p4.look'] = 86
-    b['p4.scar'] = 112
-    b['p4.fall_end'] = b['p4.scar'] + L('p4_scar') + 34
+    b['p4.elbow'] = 60
+    b['p4.look'] = 80
+    # (2026-12-24, second version) it tears open an end at a time (p4.rip); and the singer: his jaw (p4.jaw), his shades down his nose (p4.slide), off it (p4.off), on the
+    # boards (p4.tink)
+    b['p4.rip'] = 90
+    b['p4.scar'] = 122
+    b['p4.jaw'] = b['p4.scar'] + L('p4_scar') + 4
+    b['p4.slide'], b['p4.off'] = b['p4.jaw'] + 20, b['p4.jaw'] + 42
+    b['p4.tink'] = b['p4.off'] + 9
+    b['p4.fall_end'] = b['p4.tink'] + 22
     # P4_RISEUP: up in two goes, the cough of blood, a breath, "Do you want to know how I got this scar?"
     b['p4.knee'] = 22
     b['p4.cough'] = 52
     b['p4.howgot'] = 92
-    b['p4.riseup_end'] = b['p4.howgot'] + L('p4_howgot') + 32
+    b['p4.riseup_end'] = b['p4.howgot'] + L('tale_howgot') + 26
     # P4_IGNIS: the reach behind his back, Ignis's head out, held up beside his face for the line, thrown down; at you
     b['p4.head_out'] = 26
     b['p4.ignis'] = 50
-    # (2026-12-24, scene 5 of docs/FIGHT_CUTSCENES_HANDOFF.md: boss/TaleScene) on the pauses of the recorded line: the scar burns (p4.burn), what burns in it flies back to
-    # the one who made it (p4.blade) and he stands up out of the smoke round it; the blow (p4.swing) lands on "nothing notable"
-    b['p4.burn'] = b['p4.ignis'] + 38
-    b['p4.blade'] = b['p4.burn'] + 24
-    b['p4.swing'] = b['p4.ignis'] + 84
-    b['p4.throw'] = b['p4.ignis'] + L('p4_ignis') + 14
+    # (2026-12-24, second version: no smoke for him, he is not in the prophecy) tossed on "but nothing notable" (p4.toss) and caught; "Did he say anything about me?"; a smirk
+    # (p4.smirk); "Of course he did. He can't keep my name out of his mouth."; and over his shoulder with it
+    b['p4.toss'], b['p4.catch'] = b['p4.ignis'] + 82, b['p4.ignis'] + 98
+    b['p4.askme'] = b['p4.ignis'] + L('p4_ignis') + 14
+    b['p4.smirk'] = b['p4.askme'] + L('tale_askme') - 2
+    b['p4.ofcourse'] = b['p4.smirk'] + 20
+    b['p4.throw'] = b['p4.ofcourse'] + L('tale_ofcourse') + 2
     b['p4.thud'] = b['p4.throw'] + 13
-    b['p4.askme'] = b['p4.thud'] + 26
-    b['p4.ignis_end'] = b['p4.askme'] + L('tale_askme') + 40               # the smirk, and nothing after it
+    b['p4.ignis_end'] = b['p4.thud'] + 18
     # P4_PROPHECY: walking toward the middle, "Ten thousand years..."; he stops, looks up at his throne (p4.throne_look) and
     # tells you why he sat on it; turns to you: the stone, the warrior. In daylight (2026-10-05: the fog comes with the moon)
     b['p4.years'] = 10
@@ -1828,6 +1852,7 @@ def beats(lengths):
     # the coupon he called a fraud, out of his wing (p4.coupon_out): "I knew it was real, the moment I saw it. I had to see... if YOU were."
     b['p4.coupon_out'] = b['p4.warrior'] + L('p4_warrior') + 14
     b['p4.coupon'] = b['p4.coupon_out'] + 34
+    b['p4.you'] = b['p4.coupon'] + 120                                      # "...if YOU were.", a breath before it
     b['p4.coupon_away'] = b['p4.coupon'] + L('tale_coupon') + 18
     b['p4.prophecy_end'] = b['p4.coupon_away'] + 22
     # where he walks (boss/TaleScene.WALKS; the clips' legs too)

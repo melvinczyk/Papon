@@ -460,13 +460,15 @@ public final class BossFace {
     /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; an eye on what stands in the smoke at his right hand; cold and level for "I will not make his
      *  mistake"; and up. */
     private static final Map<BossState, God> TALE = Map.of(
-            BossState.P4_FALL, new God("p4.", new Mien("land", -20, "pained"), new Mien("elbow", 0, "pained", 0, 0.2F), new Mien("look", 2, "blank", 0, -0.6F), new Mien("scar", 2, "tut", 0, -0.5F), new Mien("scar", 24, "aura")),
-            BossState.P4_RISEUP, new God("p4.", new Mien("knee", -30, "strain", 0, -0.4F), new Mien("cough", -4, "pained", 0, -0.5F), new Mien("cough", 22, "blank", 0, -0.4F), new Mien("howgot", -8, "aura"), new Mien("howgot", 8, "you")),
-            BossState.P4_IGNIS, new God("p4.", new Mien("head_out", -30, "aura", -0.5F, 0), new Mien("head_out", 8, "smug", -0.8F, 0.1F), new Mien("ignis", 22, "aura", -0.7F, 0.1F), new Mien("burn", 6, "aura"), new Mien("swing", -4, "serene"), new Mien("swing", 13, "tut"),
-                    new Mien("throw", -8, "blank", -0.6F, -0.3F), new Mien("throw", 6, "aura", 0, -0.5F), new Mien("askme", -8, "aura"), new Mien("askme", 4, "charm"), new Mien("askme", 40, "smug")),
+            BossState.P4_FALL, new God("p4.", new Mien("land", -20, "pained"), new Mien("elbow", 0, "pained", 0, 0.2F), new Mien("look", 2, "blank", 0, -0.6F), new Mien("rip", -1, "surprised", 0, -0.7F), new Mien("rip", 12, "blank", 0, -0.7F), new Mien("scar", 2, "tut", 0, -0.5F),
+                    new Mien("scar", 24, "aura")),
+            BossState.P4_RISEUP, new God("p4.", new Mien("knee", -30, "strain", 0, -0.4F), new Mien("cough", -4, "pained", 0, -0.5F), new Mien("cough", 22, "blank", 0, -0.4F), new Mien("howgot", -8, "aura"), new Mien("howgot", 8, "you"), new Mien("howgot", 52, "smirk")),
+            // whose head it is, and what he thinks of him; the one thing he wants to know; he knows
+            BossState.P4_IGNIS, new God("p4.", new Mien("head_out", -30, "aura", -0.5F, 0), new Mien("head_out", 8, "smug", -0.8F, 0.1F), new Mien("ignis", 22, "aura", -0.7F, 0.1F), new Mien("ignis", 50, "tut"), new Mien("toss", -4, "smug", -0.5F, 0.6F), new Mien("catch", 3, "aura"),
+                    new Mien("askme", -6, "charm"), new Mien("askme", 26, "you"), new Mien("smirk", -1, "smirk"), new Mien("ofcourse", -2, "proud"), new Mien("ofcourse", 32, "smug", -0.7F, 0.1F), new Mien("ofcourse", 70, "smirk"), new Mien("throw", -4, "aura")),
             BossState.P4_PROPHECY, new God("p4.", new Mien("go1", -12, "serene"), new Mien("go1", 14, "cold", 0, 0.1F), new Mien("throne_look", -2, "aura", 0, 0.6F), new Mien("throne", 60, "warm", 0, 0.5F), new Mien("carved", -10, "aura", -0.7F, 0), new Mien("warrior", -6, "aura"),
-                    new Mien("warrior", 40, "cold", -0.8F, 0.1F), new Mien("warrior", 96, "aura", -0.7F, 0.2F), new Mien("warrior", 124, "you"), new Mien("coupon_out", -4, "aura", -0.5F, -0.4F), new Mien("coupon_out", 14, "warm", -0.7F, 0.1F), new Mien("coupon", 40, "tut", -0.2F, 0),
-                    new Mien("coupon", 60, "you"), new Mien("coupon", 96, "charm"), new Mien("coupon_away", 0, "aura")),
+                    new Mien("warrior", 40, "cold", -0.8F, 0.1F), new Mien("warrior", 96, "aura", -0.7F, 0.2F), new Mien("warrior", 124, "you"), new Mien("coupon_out", -4, "aura", -0.5F, -0.4F), new Mien("coupon_out", 14, "warm", -0.7F, 0.1F), new Mien("coupon", 40, "aura", -0.5F, 0),
+                    new Mien("coupon", 58, "warm"), new Mien("you", -14, "aura"), new Mien("you", -1, "you"), new Mien("you", 24, "smirk"), new Mien("coupon_away", 0, "aura")),
             BossState.P4_THRONE, new God("p4.", new Mien("go4", -12, "aura", -0.4F, 0), new Mien("moctezuma", 30, "cold", -0.7F, 0), new Mien("moctezuma", 130, "sad", -0.8F, 0.3F), new Mien("gates", -10, "aura", -0.4F, 0), new Mien("gates", 30, "sad", 0, 0.2F), new Mien("took", 0, "cold"),
                     new Mien("mistake", -14, "cold"), new Mien("mistake", 122, "you"), new Mien("moon", 0, "blank", 0, 0.6F), new Mien("moonlit", 2, "wonder", 0, 0.6F), new Mien("prophecy", 26, "warm", 0, 0.6F), new Mien("lunaknows", -4, "charm", 0, 0.6F), new Mien("lunaknows", 40, "serene")));
 

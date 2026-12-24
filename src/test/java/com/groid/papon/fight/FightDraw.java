@@ -168,7 +168,7 @@ final class FightDraw {
         vignette = Mth.clamp(vignette + (pov ? 0.1F : -0.1F), 0, 1);
         if (jumped || shots < 0) shots++;
         Vec3 eye = Cast.lens.position();
-        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov, jumped, shots);
+        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov || Cinematic.inMemory((int) Cast.get(Cinematic.class, null, "truckShot")), jumped, shots);
     }
 
     private static void setF(String field, float v) throws Exception {
@@ -454,7 +454,7 @@ final class FightDraw {
             case P3_TOSS -> { int d = k.t() - beat("toss.catch", 0); yield d < 0 ? BandState.AWED : r.singer() && d < 30 ? BandState.CATCH : d < 8 ? BandState.AWED : BandState.NERVOUS; }
             case P3_TO_CAR, P3_CRUSH, P3_SHOWCAR -> BandState.NERVOUS;
             case P3_GO -> k.t() >= beat("go.go", 0) ? BandState.READY : k.t() < beat("go.turn", 0) + 8 + (r.singer() ? 0 : 1 + r.ordinal() * 5 % 9) ? BandState.NERVOUS : r.singer() ? BandState.QUAKE : BandState.SCARED;
-            case P4_FALL, P4_RISEUP, P4_IGNIS -> k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
+            case P4_FALL, P4_RISEUP, P4_IGNIS -> r.singer() && (k.state() != P4_FALL || k.t() >= beat("p4.jaw", 164) - 8) ? BandState.AGAPE : k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
             case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
             default -> BandState.LISTEN;
         };
@@ -475,6 +475,7 @@ final class FightDraw {
             case AWED -> "awed";
             case GIVE -> "give";
             case QUAKE -> "quake";
+            case AGAPE -> "agape";
             case HYPED -> "hype_" + r.animKind();
             case CATCH -> "catch";
             case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
@@ -972,8 +973,14 @@ final class FightDraw {
                 o.add("doubles", w);
             }
         }
-        if (k.head() != null) o.add("ignis", v(k.head()));
-        else if (Cast.boss.prop == 4) o.add("ignis", v(BossRenderer.ignisHeadPos(Cast.boss)));
+        if (k.head() != null) {
+            o.add("ignis", v(k.head()));
+            o.addProperty("ignisLies", Mth.clamp(k.head().y / 1.5, 0, 1));
+        }
+        else if (Cast.boss.prop == 4) {
+            o.add("ignis", v(BossRenderer.ignisHeadPos(Cast.boss)));
+            o.addProperty("ignisTurn", TaleScene.toss(k.state(), k.t())[1]);
+        }
         o.add("moon", v(Cast.boss.moonPos()));
         o.addProperty("robbed", false);
         o.addProperty("night", night(k));

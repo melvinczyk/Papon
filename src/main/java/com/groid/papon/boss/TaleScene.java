@@ -84,34 +84,89 @@ public final class TaleScene {
 
     private static float then(float a, float t, float at, float ticks, float to) { return Mth.lerp(ramp(t, at, at + ticks), a, to); }
 
-    /** The mist (0..1) and the night, both the moon's: until it is up he tells it in daylight. */
+    /** The mist (0..1), the moon's. */
     public static float fog(BossState s, float t) { return s == BossState.P4_THRONE ? ramp(t, at("moon"), at("moon") + 100) : 0; }
 
-    public static float night(BossState s, float t) { return s != BossState.P4_THRONE ? 0 : t >= at("moonlit") ? 0.92F : 0.7F * ramp(t, at("moon") + 16, at("moonlit")); }
+    /** How dark: the dusk the last scene left it in (GodScene.night), a little later all the time he is telling it; and then the moon's. */
+    public static float night(BossState s, float t) {
+        return switch (s) {
+            case P4_FALL, P4_RISEUP -> 0.24F;
+            case P4_IGNIS -> Mth.lerp(ramp(t, 0, 200), 0.24F, 0.28F);
+            case P4_PROPHECY -> Mth.lerp(ramp(t, at("throne"), at("warrior")), 0.28F, 0.40F);
+            case P4_THRONE -> t >= at("moonlit") ? 0.92F : Mth.lerp(ramp(t, at("moon") + 16, at("moonlit")), 0.40F, 0.72F);
+            default -> 0;
+        };
+    }
 
-    /** Where Ignis's head comes down. */
-    public static final Vec3 LANDS = DOWN.add(-1.2, 0, 4.5);
+    /** Where Ignis's head comes down: over his shoulder, behind him. */
+    public static final Vec3 LANDS = DOWN.add(-2.2, 0, -2.4);
+
+    /** Off his hand, over his shoulder, down: {along the way of it 0..1}. A toss under BossProp's own pull. */
+    public static Vec3 thrown(float t) {
+        int n = at("thud") - at("throw");
+        double k = Mth.clamp(t - at("throw"), 0, n), g = 0.05, vy = (LANDS.y - HAND.y + g * n * (n - 1) / 2.0) / n;
+        return new Vec3(Mth.lerp(k / n, HAND.x, LANDS.x), HAND.y + vy * k - g * k * (k - 1) / 2, Mth.lerp(k / n, HAND.z, LANDS.z));
+    }
+
+    /** Where it leaves his hand. */
+    public static final Vec3 HAND = DOWN.add(-1.35, 3.0, 0.2);
+
+    /** Tossed up out of his hand on "nothing notable", and caught: how far up (blocks) and how far round (degrees). */
+    public static float[] toss(BossState s, float t) {
+        float k = s == BossState.P4_IGNIS ? Mth.clamp((t - at("toss")) / (at("catch") - at("toss")), 0, 1) : 0;
+        return new float[]{4 * k * (1 - k) * 1.5F, k * 360};
+    }
+
+    /** The scar, an end at a time from his shoulder down ({@code part} 0..2): torn open (0..1, and a little over as it goes). */
+    public static float torn(BossState s, float t, int part) {
+        if (s != BossState.P4_FALL) return 1;
+        float k = (t - at("rip") - part * 9) / 4F;
+        return k <= 0 ? 0 : k < 1 ? k * 1.25F : 1 + 0.25F * Math.max(0, 1 - (k - 1) / 1.5F);
+    }
 
     /** The coupon is in his hand. */
     public static boolean coupon(BossState s, float t) { return s == BossState.P4_PROPHECY && t >= at("coupon_out") + 12 && t < at("coupon_away") + 8; }
 
     // ------------------------------------------------------------------ the figures (client/TaleFx draws them; the sounds go by them)
 
-    /** Ignis: behind him, over him. */
-    public static final Vec3 IGNIS = DOWN.add(3.5, 0, -4.6);
-    public static final float IGNIS_SIZE = 1.7F, IGNIS_YAW = 24;
     /** On the walk: how far along each stands, and how far into the smoke. */
-    public static final double[] STELA = {3.2, 4.2}, HERO = {12.2, 3.6}, SEAT = {14.0, 9.0}, FRIEND = {15.6, 4.2}, GATE = {17.2, 7.0}, CITY = {17.4, 14.5};
+    public static final double[] STELA = {3.2, 4.2}, SEAT = {14.0, 7.6}, FRIEND = {15.6, 4.2}, GATE = {17.2, 7.0}, CITY = {17.4, 14.5};
+    /** Two of the oldest potatoes at the stone, one each side; a hammer comes down every {@link #BLOW} ticks, turn about. */
+    public static final double[][] ELDERS = {{1.35, 2.9}, {5.05, 3.0}};
+    public static final int BLOW = 14;
 
-    /** The captain (0) and the two behind him: up out of the smoke to his friend; then in through the gates. {along, into, yaw} */
+    public static boolean blow(int elder, int t) { return t > at("carved") + 16 && t < at("warrior") && Math.floorMod(t - at("carved") - 20 - elder * BLOW / 2, BLOW) == 0; }
+
+    /** The warrior: from beside his way up to the empty chair, at a walk (blocks he has gone; where that is). */
+    public static double strode(float t) {
+        float a = at("warrior") + 20, k = Mth.clamp((t - a) / 112F, 0, 1);
+        return 4.5 * (k < 0.86F ? k / 0.93F : 1 - (1 - k) * (1 - k) / (2 * 0.14F * 0.93F));
+    }
+
+    private static final double[] SETS_OUT = {11.2, 1.5}, STOPS = {13.7, 5.24};
+
+    public static Vec3 warrior(float t) { double k = strode(t) / 4.5; return along(Mth.lerp(k, SETS_OUT[0], STOPS[0]), Mth.lerp(k, SETS_OUT[1], STOPS[1])); }
+
+    public static float heading() {
+        Vec3 d = along(STOPS[0], STOPS[1]).subtract(along(SETS_OUT[0], SETS_OUT[1]));
+        return (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+    }
+
+    /** The captain (0) and the two behind him: up out of the smoke to his friend; then in through the gates. {along, into, yaw, how far it has gone} */
     public static double[] rider(int i, float t) {
         float g = at("gates");
         if (t < g - 6) {
-            double k = Mth.clamp((t - 24 - i * 7) / 118.0, 0, 1);
-            return new double[]{30 + i * 3.4 - 9.4 * (1 - (1 - k) * (1 - k)), 4.4 + (i == 0 ? 0 : i == 1 ? 1.9 : -0.7), FRONT - 90};
+            double go = rode(i, t), rest = rode(i, 100000) - go;
+            return new double[]{20.4 + (i == 0 ? 0 : i == 1 ? 3.0 : 4.6) + rest, 4.4 + (i == 0 ? 0 : i == 1 ? 2.4 : -1.5), FRONT - 90, go};
         }
-        double in = Math.max(0, t - g - 34 - i * 11) * 0.105;
-        return new double[]{17.2 + (i == 0 ? 0 : i == 1 ? 1.1 : -1.1) * Math.max(0, 1 - in / 5), 2.6 + in, 180 + FRONT};
+        double in = Math.max(0, t - g - 26 - i * 19) * 0.085;
+        return new double[]{17.2 + (i == 0 ? 0 : i == 1 ? 0.5 : -0.5) * Math.max(0, 1 - in / 5), 1.4 + in, 180 + FRONT, in};
+    }
+
+    /** At a walk, and each draws up by himself. */
+    private static double rode(int i, float t) {
+        double v = 0.088, T = 112 + i * 9, e = 30, x = Mth.clamp(t - 16, 0, T);
+        return v * (x <= T - e ? x : T - e + (x - T + e) * (1 - (x - T + e) / (2 * e)));
     }
 
     /** How open the gates are (0..1). */

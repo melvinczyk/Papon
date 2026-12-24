@@ -54,6 +54,12 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         this.shadowRadius = 1.6F;
     }
 
+    /** Not behind him while he tells it (scene 5): the car stands where he left it, and it was in the picture. */
+    @Override
+    public boolean shouldRender(CaravanEntity van, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !Cinematic.telling() && super.shouldRender(van, frustum, x, y, z);
+    }
+
     @Override
     public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
         if (animatable != null) {

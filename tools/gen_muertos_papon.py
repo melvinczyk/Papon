@@ -251,40 +251,129 @@ def penacho():
     return bones
 
 
-def scar_paint(face, w, h):
-    rgb = np.ones((h, w, 3)) * BLOOD
-    rgb[0, :] = BLOOD_HI
-    return rgba(rgb)
+# (2026-12-24, the user: "remake his scar, its very weak"; it was a thin red line under his mouth, a second mouth) What Ignis's sword left: one cut from over his left
+# shoulder, round the corner of him and down across his front to his right leg, straight as the blade that made it. Read across the corner as one picture: U is blocks of his
+# skin from the corner (his front the minus side, his flank the plus side), y as in the geo.
+SCAR_RAMPS = {
+    # char, burnt skin, raw, deep, then the fire still in it (glowing)
+    False: (['#1a0a10', '#33121a', '#5a2018', '#8a3a1c'], ['#4a0a18', '#7c1220', '#b02424', '#dc4a34'], ['#b8260c', '#e8520e', '#ff8e22', '#ffcf66']),
+    True: (['#0e1420', '#1c2630', '#34423e', '#6c7c66'], ['#06281e', '#0c4a34', '#148a52', '#2cc878'], ['#1ccc74', '#4cff98', '#a4ffc0', '#ecffec']),
+}
+SCAR_PARTS = {'scar_a': (3, 11), 'scar_b': (-3, 3), 'scar_c': (-8, -3)}          # it tears open from his shoulder down (client/BossModel): U from, to
 
 
-def scar_glow(face, w, h):
-    """In his truest form the old wound is a crack of the souls' light."""
-    rgb = np.ones((h, w, 3)) * ECTO
-    rgb[0, :] = ECTO_HI
-    glow = np.zeros((h, w, 4), np.uint8)
-    glow[:] = np.append(ECTO_HI, 255)
-    return rgba(rgb), glow
+def scar_line(U):
+    return 11.6 + 1.13 * U + 0.35 * math.sin(U * 1.1)
+
+
+def scar_wide(U):
+    return max(0.35, 2.35 * (1 - (max(0, U - 1) / 10.5) ** 1.6) if U > 1 else 2.35 - 0.16 * (1 - U))
+
+
+def scar_pixels(glowing):
+    """{(column, row): (rgb, a, glows, how far it stands off him)}: column floor(U), row floor(y)."""
+    char, raw, fire = ([np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) for h in ramp] for ramp in SCAR_RAMPS[glowing])
+    r = np.random.default_rng(11)
+    jag = r.uniform(-0.32, 0.32, (40, 2))
+    out = {}
+    for c in range(-8, 11):
+        for y in range(3, 25):
+            if c < 0 and y < 4:
+                continue
+            U = c + 0.5
+            d = (y + 0.5 - scar_line(U)) * 0.66
+            w = scar_wide(U)
+            e = abs(d) + jag[(c + y) % 40][0 if d > 0 else 1] * min(1, w)
+            up = d > 0                                                    # its upper lip hangs over, in the light; the lower one is under it
+            if e < 0.30 * w:
+                k = 2 if e < 0.17 * w else 1
+                if k == 2 and (c * 5 + y * 3) % 7 == 0:
+                    k = 3
+                out[c, y] = (fire[k], 255, True, 0)
+            elif e < 0.62 * w:
+                out[c, y] = (raw[(1 if up else 2) + ((c + 2 * y) % 5 == 0)], 255, False, 0)
+            elif e < 1.0 * w:
+                out[c, y] = (char[(2 if up else 1) + (1 if up and (c + y) % 3 else 0)], 255, False, 1)
+            elif not up and e < 1.0 * w + 0.45 and w > 1.2:
+                out[c, y] = (char[0], 255, False, 0)                       # the shadow under it
+    # cracks off it, along the skin, and the fire in the first of each
+    for (c, y), way, n in (((5, 15), (1, -1), 3), ((3, 12), (1, 0), 3), ((0, 8), (1, -1), 3), ((-5, 6), (-1, 1), 2)):
+        for i in range(n):
+            at = (c + way[0] * i + (i // 2 if way[0] == 0 else 0), y + way[1] * i)
+            if at in out and out[at][3]:
+                continue
+            if at not in out and 4 <= at[1] < 24 and -8 <= at[0] < 11:
+                out[at] = (fire[0], 255, True, 0) if i == 0 else (char[0], 255, False, 0)
+    return out
 
 
 def scar(glowing=False):
-    """The scar on his chest (phase four: it tears open): a jagged gash slanting across the lower front of the potato, below
-    the mouth, and the blood running down from it (scar_blood: its drips grow, scaled in Y from the top)."""
-    pts = [(-7.2, 8.6), (-5.0, 7.4), (-3.4, 8.0), (-1.2, 6.6), (0.8, 7.0), (2.6, 5.8), (4.6, 6.1), (6.8, 4.9)]
-    paint = scar_glow if glowing else scar_paint
-    cubes = []
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        n = 4
-        for j in range(n):
-            x = x0 + (x1 - x0) * j / n
-            y = y0 + (y1 - y0) * j / n
-            cubes.append(cube([round(x - 0.35, 3), round(y - 0.45, 3), -8.28], [0.9, 0.9, 0.3], paint))
-    bones = [{'name': 'scar', 'parent': 'body', 'pivot': [0, 7, -8], 'cubes': cubes}]
+    """The scar (phase four: it tears open): a sheet on his skin a piece of it, and its lips standing off it where they are clear of his mouth. The ember in it glows; on
+    the Final Guardian it is the souls'. scar_blood: what runs out of it, scaled in Y from the top."""
+    px = scar_pixels(glowing)
+    bones = [{'name': 'scar', 'parent': 'body', 'pivot': [4, 7.5, -8.3], 'cubes': []}]
+
+    def picture(cells):
+        def paint(face, w, h):
+            img, glow = np.zeros((h, w, 4), np.uint8), np.zeros((h, w, 4), np.uint8)
+            for (i, j), (rgb, a, lit, _) in cells.items():
+                img[j, w - 1 - i] = [*rgb, a]                              # (a face's first column is its high x, or its high z: geo_render.quads)
+                if lit:
+                    glow[j, w - 1 - i] = [*rgb, 255]
+            return img, glow
+        return paint
+    for name, (u0, u1) in SCAR_PARTS.items():
+        cubes = []
+        mine = {k: v for k, v in px.items() if u0 <= k[0] < u1}
+        for flank in (False, True):
+            got = {k: v for k, v in mine.items() if (k[0] >= 0) == flank}
+            if not got:
+                continue
+            cs, ys = [k[0] for k in got], [k[1] for k in got]
+            c0, c1, y0, y1 = min(cs), max(cs) + 1, min(ys), max(ys) + 1
+            paint = picture({(c - c0, y1 - 1 - y): v for (c, y), v in got.items()})
+            if flank:
+                cubes.append(cube([8.05, y0, -8 + c0], [0, y1 - y0, c1 - c0], paint, skip=('north', 'south', 'east', 'up', 'down')))
+            else:
+                cubes.append(cube([8 + c0, y0, -8.05], [c1 - c0, y1 - y0, 0], paint, skip=('east', 'south', 'west', 'up', 'down')))
+            for c in range(c0, c1):                                       # the lips
+                if c < -3:
+                    continue
+                run = [y for y in range(y0, y1 + 1) if got.get((c, y), (0, 0, 0, 0))[3]]
+                while run:
+                    n = 1
+                    while n < len(run) and run[n] == run[0] + n:
+                        n += 1
+                    y, run = run[0], run[n:]
+                    cells = [got[c, y + i][0] for i in range(n)]
+
+                    def lip(face, w, h, cells=cells):
+                        img = np.zeros((h, w, 4), np.uint8)
+                        for j in range(h):
+                            rgb = cells[len(cells) - 1 - min(j, len(cells) - 1)] if face not in ('up', 'down') else cells[-1 if face == 'up' else 0]
+                            img[j, :] = [*np.clip(rgb * (1.25 if face == 'up' else 0.6 if face == 'down' else 1), 0, 255), 255]
+                        return img
+                    deep = 0.55 if c >= 0 else 0.42
+                    cubes.append(cube([8, y, -8 + c], [deep, n, 1], lip, skip=('east',)) if flank else cube([8 + c, y, -8 - deep], [1, n, deep], lip, skip=('south',)))
+        ends = [scar_line(max(u0, -8)), scar_line(min(u1, 9))]
+        mid = (u0 + u1) / 2
+        bones.append({'name': name, 'parent': 'scar', 'pivot': [8 if mid >= 0 else 8 + mid, round(sum(ends) / 2, 2), -8 + max(0, mid)], 'cubes': cubes})
     if not glowing:
         drips = []
-        for x, y, l in ((-5.0, 7.0, 2.6), (-1.2, 6.2, 2.0), (2.6, 5.4, 1.4), (4.8, 5.7, 1.1), (-3.4, 7.6, 1.6)):
-            drips.append(cube([x - 0.3, y - l, -8.24], [0.6, l, 0.2], scar_paint))
-        bones.append({'name': 'scar_blood', 'parent': 'scar', 'pivot': [0, 8, -8], 'cubes': drips})
+        for c, l in ((-2, 3), (-4, 2), (-1, 2), (1, 4), (2, 2)):
+            y = min(k[1] for k in px if k[0] == c and px[k][3])
+            l = min(l, y - (4 if c < 0 else 3))
+
+            def drip(face, w, h):
+                rgb = np.ones((h, w, 3)) * BLOOD
+                rgb[0, :], rgb[-1, :] = BLOOD * 0.7, BLOOD_HI
+                return rgba(rgb)
+            drips.append(cube([8, y - l, -7.95 + c], [0.3, l, 0.9], drip, skip=('east',)) if c >= 0 else cube([8.05 + c, y - l, -8.3], [0.9, l, 0.3], drip, skip=('south',)))
+        bones.append({'name': 'scar_blood', 'parent': 'scar', 'pivot': [5, 9, -8], 'cubes': drips})
     return bones
+
+
+SCARS = ('scar', 'scar_blood', *SCAR_PARTS)
 
 
 def bow():
@@ -362,8 +451,7 @@ def give_ascended_scar(bones):
     geo_path = os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')
     geo = json.load(open(geo_path))
     g = geo['minecraft:geometry'][0]
-    names = {b['name'] for b in bones}
-    g['bones'] = [b for b in g['bones'] if b['name'] not in names] + [copy.deepcopy(b) for b in bones]
+    g['bones'] = [b for b in g['bones'] if b['name'] not in SCARS] + [copy.deepcopy(b) for b in bones]
     with open(geo_path, 'w', newline='\n') as f:
         json.dump(geo_util.settle(geo), f, separators=(',', ':'))
 
@@ -375,7 +463,7 @@ def build():
     S = Sheet()
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')))['minecraft:geometry'][0]
     # Ascended's copies of the bones made here (give_ascended_*) are left out: built again below (they were piling up)
-    bones = [b for b in copy.deepcopy(g['bones']) if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')]
+    bones = [b for b in copy.deepcopy(g['bones']) if b['name'] not in ('spirit_hammer', *SCARS)]
     by = {b['name']: b for b in bones}
     # every inch of him bone, iced (tools/calavera.py)
     body = by['body']['cubes'][0]
@@ -419,7 +507,7 @@ def give_ascended_hammer(bones):
     geo_path = os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')
     geo = json.load(open(geo_path))
     g = geo['minecraft:geometry'][0]
-    g['bones'] = [b for b in g['bones'] if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')] \
+    g['bones'] = [b for b in g['bones'] if b['name'] not in ('spirit_hammer', *SCARS)] \
         + [copy.deepcopy(b) for b in bones if b['name'] == 'spirit_hammer']
     with open(geo_path, 'w', newline='\n') as f:
         json.dump(geo_util.settle(geo), f, separators=(',', ':'))

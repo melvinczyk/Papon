@@ -10,7 +10,7 @@
 | **Scene 3, his apology, the whole house, one girl** | **done and approved: the user, 2026-12-24: "Perfect, its perfect"**. 38 s, critic PASS. **Locked**; see "Scene 3 as built" |
 | **The knockdown** (75%: down, blood, the salt) and **the arrival** (the coliseum, the band asleep, to the count-in) | **done and approved: the user, 2026-12-24: "Other than that its perfect"**, "that" being his scream at the transition: **he does not scream there**; a breath, his arms open, his chin up, and it goes white. **Locked**. 28 s and 49 s, critic PASS; see "The knockdown and the arrival as built" |
 | **Scene 4, his song, his wings, his car, GO** | **second version 2026-12-24**, to the user's "not cinematic enough and makes no sense, its not dramatic, crazy, and spectacular"; 100 s, critic PASS, no clipping; see "Scene 4 as built". Waiting for the user's word |
-| **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
+| **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | second version 2026-12-24, 124 s, critic PASS; see "Scene 5 as built". GAMECHECK |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | **Scene 7, his death** (the fall, who you are, goodbye, the throne, his serpents, the farewell) | built 2026-12-24, 207 s, critic PASS, no clipping; see "Scene 7 as built". Drawn only |
@@ -291,33 +291,30 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 
 **The scene's checks:** `tools/fight_draw.sh --list "god:@0-99999"`; `fight_seen.py god`; `fight_body.py p3_return p3_blackout ...`; `tools/fight_levels.py god`.
 
-## Scene 5 as built (2026-12-24)
-`P4_FALL` (184 t) → `P4_RISEUP` (183) → `P4_IGNIS` (300) → `P4_PROPHECY` (726) → `P4_THRONE` (935), 1:56. Simulator scene `tale`, 41 shots, panels 121 to 161. No player in it.
+## Scene 5 as built (2026-12-24, second version)
+`P4_FALL` (237 t) → `P4_RISEUP` (168) → `P4_IGNIS` (380) → `P4_PROPHECY` (761) → `P4_THRONE` (935), 2:04. Simulator scene `tale`, 48 shots, panels from 520 on (`Cinematic.TALE`). No player in it.
+
+**The user's notes it answers:** the scar was weak; the singer's jaw and glasses; "do you want to know how I got this scar" said in one breath; **Ignis is never in the smoke** (a passing callback, not the prophecy); "Did he say anything about me?" backhanded, a smirk, "Of course he did, he can't keep my name out of his mouth"; the prophecy **stays grey with gold the only colour**, but better models and textures, and things that move; its sounds far too loud; a pause and the weight on "if **YOU** were"; more than Papon walking; dusk.
 
 **What happens** (beats `p4.*` in `gen_boss_voice.beats`)
 | State | On screen |
 |---|---|
-| FALL | thrown across the sand and flat; from above; breathing, and nobody else is; the scar; "Huh... it reopened, didn't it."; thirteen open mouths |
-| RISEUP | up on a knee, two coughs into his fist, up; "Do you want to know how I got this scar?" |
-| IGNIS | the head out from behind him, held up beside his face. "He gave it to me, a long time ago": the scar **catches fire**, the fire flies over his shoulder (`p4.burn`, `p4.blade`) and is **the blade in the hand of Ignis, five blocks tall in the smoke behind him**. The blade comes down on his head on "nothing notable" (`p4.swing`) and breaks into embers; he has not looked round. The head on the sand; **"Did he say anything about me?"** (`p4.askme`), and he waits |
-| PROPHECY | a slow walk, hands behind his back, alone in a silent stadium; the throne; "I sat on it to keep it warm", his hand on the scar. Then along a bank of smoke: a **stone heaves up**, its three carvings light as he says them (potato, warrior, throne); **the warrior before an empty throne**, sword let down (how you must stand at the end of scene 7). **The coupon**: "I knew it was real, the moment I saw it. I had to see... if YOU were." |
-| THRONE | Moctezuma in his feathers, arms out; three iron riders out of the smoke; what his friend saw: **jade feathers open behind the captain, something with many coils round him**; he kneels. The gates swing open, they ride in, and **the city's lamps go out one by one, then all, then one last** (`p4.took`). He turns round: "I will not make his mistake." The moon comes up dark in the day sky, the day drains off his face, it lights; "la luna knows it too"; him under it |
+| FALL | thrown and flat; from above; nobody breathes; up on an elbow, and **the scar tears open in three, shoulder to belly** (`rip`, +9, +18: bones `scar_a/b/c`); "Huh... it reopened, didn't it."; **the singer, one held shot**: his jaw goes (`jaw`), his shades slip a notch, another, and are off (`slide`, `off`, `tink`), and he blinks |
+| RISEUP | a knee, two coughs into his fist, up; "Do you want to know how I got this scar?" (`tale_howgot`), his arm opening to show it |
+| IGNIS | the head out from behind him, tossed and caught like a melon (`toss`, `catch`); "nothing notable"; he leans in to it: "Did he say anything about me?" (`askme`); a smirk (`smirk`); "Of course he did. He can't keep MY NAME out of his mouth" (`ofcourse`); over his shoulder without a look (`throw`, `thud`) |
+| PROPHECY | a slow walk, the head left behind him; the throne; "I sat on it to keep it warm". In the smoke: two of the oldest potatoes **carving** the stone, its marks lighting; the warrior **walking** to the empty throne. The coupon: "I had to see... if YOU were", put at us on `you` |
+| THRONE | the iron men ride in (horses walk by distance), Moctezuma, the feathered serpent coming up behind their captain; the gates, his gold on a tray, the city's lamps going out; "I will not make his mistake"; the moon |
 
-**New**
+**How it is built**
 | Piece | Where |
 |---|---|
-| Where he is, which way he faces, where the figures stand, what is lit | `boss/TaleScene`, pure, for both sides, simulator and critic. His walk is a line (`along(s, off)`), the smoke stands beyond it, the cameras on our side of it (`Cinematic.by`) |
-| The server | one method, `PaponBossEntity.taleScene` (the five `tickP4Fall..Throne` are gone) |
-| The visions | `client/TaleFx`: banks of smoke before and behind solid models. Replaces the flat pictures (`client/Visions`, `vision_*.png`, `tools/gen_visions.py`: deleted) |
-| Sixteen models | `tools/tale_props/src/model.py` → `tools/gen_tale_props.py` → `meshes/finale_tale_*.json`: Ignis, his arm, his blade, the warrior, the throne, Moctezuma, the captain, a rider, a tower, a gate leaf, the city, the stone, its three carvings, the coupon (its own item texture); and the smoke's sheet `tale_smoke.png` |
-| Sounds | `boss/TaleCues`; 25 new `sounds/tale/*.ogg` by `tools/gen_tale_sounds.py` |
-| Lines | `tale_askme`, `tale_coupon` (and for scenes 6 and 7: `last_dance`, `death_*`), cloned from his `animated` reference, cut on their first word. `p4_met` is no longer said |
-| His face | `BossFace` table `TALE`; new looks `strain`, `wonder` |
-| His arms | the hand on the scar is lower and comes from in front (`SCAR_L`, `SCAR_R`): it no longer covers his mouth or goes through him. `stroll()` walks him, a foot every 13 ticks; `breathing()` keeps him alive when he stands |
-| `tools/fight_seen.py` | reads the golden rig too (it saw nothing from scene 4's blackout on) |
-
-**The scene's check:** as scene 4, with `tale`. What `fight_seen.py` still lists: the scar close, the cough into his fist, and shots of his back that are meant (the throne, the city, the moon).
-**Not checked:** the running game; sounds and new lines by ear.
+| The scene as a function of its tick | `boss/TaleScene` (`torn`, `toss`, `thrown`, `rider`, `blow`, `night`: dusk deepening, then the moon's) |
+| Shots taken inside the smoke | `Cinematic.inMemory(panel)`: he is left out of them (he is telling it: his wings were in the way); `BossRenderer.shouldRender`, the simulator and the critic all read it |
+| The figures | `client/TaleFx`: jointed grey models (IK legs, feet that stay where they are put), a smoke wall behind and at the end; `mesh@skin` = another coat on the same mesh. `tools/tale_props` (`paint.js` paints the smoke) → `tools/gen_tale_props.py` |
+| The scar | `tools/gen_muertos_papon.py` `scar_pixels`, `SCAR_PARTS`; its sheets stand 0.05 px off his skin (0.04 flickers: `tools/zfight.py`) |
+| The singer | `BandState.AGAPE`, `MariachiEntity.agape`, `gen_band_anims.agape` |
+| Sounds | `boss/TaleCues`: everything remembered goes through `hushed` (`MEMORY` 0.34, about 20 dB under his voice); hooves and hammers sound when a hoof or a hammer lands; `tale.air` under the pauses, so none is dead silence |
+| Checks | critic PASS; `fight_body` clean but for one place the first version had; `fight_seen`: his back where it is meant, the cough into his fist |
 
 ## Scene 6 as built (2026-12-24): the last of him
 `P4_BRETHREN` (236 t) → `P4_SOULS` (480) → `P4_HALFBAKED` (452) → `P4_BOW` (233) → `P4_SERPENTS` (214) → `P4_TALKING` (54) → `P4_TOBAND` (108) → `P4_HONOR` (500) → `P4_MUCHACHAS` (252) → `P4_GOODTIME` (155, then the first sung word). Simulator scene `guardian`, 47 shots, panels 170 to 216. No player in it.

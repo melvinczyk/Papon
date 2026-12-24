@@ -314,7 +314,6 @@
   "music.persona_ideal.climax": {"sounds": [{"name": "papon:music/persona_ideal/climax", "stream": true}]},
   "music.persona_ideal.ending": {"sounds": [{"name": "papon:music/persona_ideal/ending", "stream": true}]},
   "voice.boss2.p4_scar": {"sounds": [{"name": "papon:voice/boss2/p4_scar"}]},
-  "voice.boss2.p4_howgot": {"sounds": [{"name": "papon:voice/boss2/p4_howgot"}]},
   "voice.boss2.p4_ignis": {"sounds": [{"name": "papon:voice/boss2/p4_ignis"}]},
   "voice.boss2.p4_met": {"sounds": [{"name": "papon:voice/boss2/p4_met"}]},
   "voice.boss2.p4_years": {"sounds": [{"name": "papon:voice/boss2/p4_years"}]},
@@ -677,11 +676,6 @@
   "tale.cough": {"category": "neutral", "sounds": [{"name": "papon:tale/cough", "attenuation_distance": 64}]},
   "tale.ember": {"category": "neutral", "sounds": [{"name": "papon:tale/ember", "attenuation_distance": 64}]},
   "tale.smoke": {"category": "neutral", "sounds": [{"name": "papon:tale/smoke", "attenuation_distance": 64}]},
-  "tale.burn": {"category": "neutral", "sounds": [{"name": "papon:tale/burn", "attenuation_distance": 64}]},
-  "tale.fly": {"category": "neutral", "sounds": [{"name": "papon:tale/fly", "attenuation_distance": 64}]},
-  "tale.ignis": {"category": "neutral", "sounds": [{"name": "papon:tale/ignis", "attenuation_distance": 64}]},
-  "tale.swing": {"category": "neutral", "sounds": [{"name": "papon:tale/swing", "attenuation_distance": 64}]},
-  "tale.burst": {"category": "neutral", "sounds": [{"name": "papon:tale/burst", "attenuation_distance": 64}]},
   "tale.helm": {"category": "neutral", "sounds": [{"name": "papon:tale/helm", "attenuation_distance": 64}]},
   "tale.throne": {"category": "neutral", "sounds": [{"name": "papon:tale/throne", "attenuation_distance": 64}]},
   "tale.stone": {"category": "neutral", "sounds": [{"name": "papon:tale/stone", "attenuation_distance": 64}]},
@@ -810,5 +804,10 @@
   "god.drift": {"category": "neutral", "sounds": [{"name": "papon:god/drift", "attenuation_distance": 64}]},
   "god.wave": {"category": "neutral", "sounds": [{"name": "papon:god/wave", "attenuation_distance": 64}]},
   "god.note1": {"category": "neutral", "sounds": [{"name": "papon:god/note1", "attenuation_distance": 64}]},
-  "god.note2": {"category": "neutral", "sounds": [{"name": "papon:god/note2", "attenuation_distance": 64}]}
+  "god.note2": {"category": "neutral", "sounds": [{"name": "papon:god/note2", "attenuation_distance": 64}]},
+  "voice.boss2.tale_howgot": {"sounds": [{"name": "papon:voice/boss2/tale_howgot"}]},
+  "voice.boss2.tale_ofcourse": {"sounds": [{"name": "papon:voice/boss2/tale_ofcourse"}]},
+  "tale.jaw": {"category": "neutral", "sounds": [{"name": "papon:tale/jaw", "attenuation_distance": 64}]},
+  "tale.slip": {"category": "neutral", "sounds": [{"name": "papon:tale/slip", "attenuation_distance": 64}]},
+  "tale.shades": {"category": "neutral", "sounds": [{"name": "papon:tale/shades", "attenuation_distance": 64}]}
 }

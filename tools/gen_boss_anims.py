@@ -298,7 +298,7 @@ class B(Pinned):
             'blood', 'hand_blood', 'butter', 'fry_crown', 'wing_r', 'wing_l', 'giant_shaker', 'torch', 'salt_shaker',
             'comal', 'cleaver_r', 'cleaver_l', 'tortilla', 'brick', 'tot', 'lid_r', 'lid_l', 'p3_guitar', 'p3_guitar_carry',
             # phase four's (papon_muertos; the hammer on papon_ascended too): client/BossModel.spiritProps shows them
-            'spirit_hammer', 'penacho', 'aztec_bow', 'bow_drawn', 'aztec_arrow', 'scar', 'scar_blood',
+            'spirit_hammer', 'penacho', 'aztec_bow', 'bow_drawn', 'aztec_arrow', 'scar', 'scar_blood', 'scar_a', 'scar_b', 'scar_c',
             # what he wears at his window (b_truck)
             'toque', 'mustache', 'fraud_coupon'] + cantina.BONES
 
@@ -3760,12 +3760,13 @@ PALM_UP_R = [-78, -8, 34]       # right hand out, palm up, toward someone
 POINT_UP_R = [-158, 0, 18]      # pointing at the sky
 
 
+@clean()
 def b_p4_fall():
     """BossState.P4_FALL. The hit (0): flung back through the air (the entity flies him, 0-0.7), down flat on his back with a
     squash (p4.land), the skid; flat out, arms flung wide, chest heaving; he pushes up onto his right elbow (p4.elbow),
-    looks down at himself (p4.look): the scar on his chest torn open, his left hand comes to it; "Huh... it reopened, didn't
-    it." (p4.scar) with a pained breath of a laugh, still on his elbow."""
-    land, elbow, look, line, end = (beat('p4.land', 14), beat('p4.elbow', 44), beat('p4.look', 58), beat('p4.scar', 76), beat('p4.fall_end', 150))
+    looks down at himself (p4.look), and the scar tears open an end at a time (p4.rip), his left arm thrown clear of it each time; "Huh... it reopened, didn't
+    it." (p4.scar) with a pained breath of a laugh, still on his elbow; the hand goes to it when we are looking at his singer (p4.jaw)."""
+    land, elbow, look, rip, line, jaw, end = (beat('p4.' + n, d) for n, d in (('land', 14), ('elbow', 60), ('look', 80), ('rip', 90), ('scar', 122), ('jaw', 164), ('fall_end', 237)))
     a = B('p4_fall', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     up = round(elbow + 0.5, 2)
@@ -3775,17 +3776,18 @@ def b_p4_fall():
     a.pos('root', [(0, [0, 0, 0]), (round(land - 0.1, 2), [0, 1.8, 0]), (land, [0, 3.2, 0]), (elbow, [0, 3.2, 0]), (up, [0, 2.6, 0]),
                    (end, [0, 2.6, 0])], 'lin')
     a.rot('torso', [(0, [0, 0, 0]), (0.05, [34, 0, 0], 'easeOutExpo'), (round(land - 0.1, 2), [22, 0, 0]), (land, [-8, 0, 0], 'easeOutQuad'),
-                    (elbow, [0, 0, 0]), (up, [10, 0, 0]), (look, [30, 0, 0], 'easeInOutSine'), (round(line - 0.1, 2), [28, 0, 0]),
+                    (elbow, [0, 0, 0]), (up, [10, 0, 0]), (look, [30, 0, 0], 'easeInOutSine'), (rip, [30, 0, 0]), (round(rip + .1, 2), [17, 0, 3], 'easeOutQuad'), (round(rip + .4, 2), [26, 0, 0], IO), (round(rip + .55, 2), [18, 0, 3], 'easeOutQuad'), (round(rip + .85, 2), [27, 0, 0], IO), (round(rip + 1.0, 2), [20, 0, 2], 'easeOutQuad'), (round(line - 0.1, 2), [28, 0, 0], IO),
                     (round(line + 0.3, 2), [22, 0, -4], 'easeInOutSine'), (end, [26, 0, -2])], 'lin')
     a.rot('arm_r', [(0, [-20, 0, 20]), (0.05, [-80, 20, 30], 'easeOutExpo'), (round(land - 0.1, 2), [-40, 0, 80]),
                     (round(land + 0.1, 2), [-8, 0, 106], 'easeOutQuad'), (elbow, [-8, 0, 102]), (up, [36, 0, 34], 'easeInOutSine'),
                     (end, [38, 0, 34])], 'lin')
     stretch(a, 'arm_r', [(0, 1), (elbow, 1), (up, 1.45), (end, 1.45)])
     a.rot('arm_l', [(0, [-20, 0, -20]), (0.05, [-80, -20, -30], 'easeOutExpo'), (round(land - 0.1, 2), [-40, 0, -80]),
-                    (round(land + 0.1, 2), [-8, 0, -106], 'easeOutQuad'), (look, [-8, 0, -100]), (round(look + 0.6, 2), SCAR_L, 'easeInOutSine'),
-                    (end, [SCAR_L[0] - 2, SCAR_L[1], SCAR_L[2]])], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (look, 1), (round(look + 0.6, 2), 1.3), (end, 1.3)])
-    a.pos('arm_l', [(0, [0, 0, 0]), (look, [0, 0, 0]), (round(look + 0.6, 2), [0, 0, -4], IO), (end, [0, 0, -4])], 'lin')
+                    (round(land + 0.1, 2), [-8, 0, -106], 'easeOutQuad'), (round(rip - .02, 2), [-8, 0, -96]), (round(rip + .1, 2), [-34, 0, -128], 'easeOutQuad'), (round(rip + .45, 2), [-30, 0, -112]),
+                    (round(rip + .55, 2), [-36, 0, -130], 'easeOutQuad'), (round(rip + .9, 2), [-30, 0, -112]), (round(rip + 1.0, 2), [-36, 0, -128], 'easeOutQuad'), (round(rip + 1.6, 2), [-24, 0, -86], IO), (jaw, [-24, 0, -84]),
+                    (round(jaw + .8, 2), SCAR_L, 'easeInOutSine'), (end, [SCAR_L[0] - 2, SCAR_L[1], SCAR_L[2]])], 'lin')
+    stretch(a, 'arm_l', [(0, 1), (jaw, 1), (round(jaw + .8, 2), 1.3), (end, 1.3)])
+    a.pos('arm_l', [(0, [0, 0, 0]), (jaw, [0, 0, 0]), (round(jaw + .8, 2), [0, 0, -4], IO), (end, [0, 0, -4])], 'lin')
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 0]), (0.05, [-40, 0, 6 * sgn], 'easeOutExpo'), (round(land - 0.1, 2), [-50, 0, 10 * sgn]),
                     (round(land + 0.1, 2), [-20, 0, 18 * sgn]), (elbow, [-22, 0, 18 * sgn]), (up, [-40 if sgn > 0 else -10, 0, 14 * sgn]),
@@ -3797,6 +3799,7 @@ def b_p4_fall():
     return a
 
 
+@clean()
 def b_p4_riseup():
     """BossState.P4_RISEUP. From his elbow over onto a knee (p4.knee), his right hand on it, head hanging; the cough
     (p4.cough): doubled over, twice, the back of his left hand to his mouth, then back over the scar; up onto his feet,
@@ -3818,9 +3821,9 @@ def b_p4_riseup():
                     (round(line + 0.8, 2), [-14, 0, 20]), (round(line + 1.3, 2), PALM_UP_R, 'easeInOutSine'), (end, PALM_UP_R)], 'lin')
     stretch(a, 'arm_r', [(0, 1.45), (round(knee * 0.5, 2), 1.0), (knee, 1.05), (stand, 1.05), (round(stand + 0.4, 2), 1), (round(line + 1.3, 2), 1.3), (end, 1.3)])
     a.rot('arm_l', [(0, SCAR_L), (round(cough - 0.15, 2), SCAR_L), (cough, [-92, 25, 0], 'easeOutExpo'), (round(c2 + 0.35, 2), [-92, 25, 0]),
-                    (round(c2 + 0.8, 2), SCAR_L, 'easeInOutSine'), (end, SCAR_L)], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (round(knee * 0.6, 2), 1.0), (round(cough - 0.15, 2), 1.0), (cough, 1.5), (round(c2 + 0.35, 2), 1.6), (round(c2 + 0.8, 2), 1.3), (end, 1.3)])
-    a.pos('arm_l', [(0, [0, 0, -4]), (end, [0, 0, -4])], 'lin')
+                    (round(c2 + 0.8, 2), SCAR_L, 'easeInOutSine'), (round(line + .55, 2), SCAR_L), (round(line + 1.15, 2), [-14, 0, -46], 'easeInOutSine'), (end, [-14, 0, -46])], 'lin')
+    stretch(a, 'arm_l', [(0, 1.3), (round(knee * 0.6, 2), 1.0), (round(cough - 0.15, 2), 1.0), (cough, 1.5), (round(c2 + 0.35, 2), 1.6), (round(c2 + 0.8, 2), 1.3), (round(line + .55, 2), 1.3), (round(line + 1.15, 2), 1), (end, 1)])
+    a.pos('arm_l', [(0, [0, 0, -4]), (round(line + .55, 2), [0, 0, -4]), (round(line + 1.15, 2), [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
     for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [-40 if sgn > 0 else -10, 0, 14 * sgn]), (knee, [-80 if sgn > 0 else 70, 0, 6 * sgn], 'easeInOutSine'),
                     (round(stand - 0.5, 2), [-80 if sgn > 0 else 70, 0, 6 * sgn]), (stand, [-6, 0, 8 * sgn], 'easeInOutSine'), (end, [-4, 0, 8 * sgn])], 'lin')
@@ -3836,34 +3839,35 @@ def breathing(a, end, deep=.012, every=2.6):
     a.scale('body', [(0, [1, 1, 1])] + [(round(end * (i + k) / n, 2), [1 + deep * .6 * h, 1 + deep * h, 1 + deep * h], IO) for i in range(n) for k, h in ((.42, 1), (1, 0))], 'lin')
 
 
+@clean()
 def b_p4_ignis():
-    """BossState.P4_IGNIS (boss/TaleScene). His right hand goes behind his back and comes round with something (p4.head_out): Ignis's head, held up in front of him beside
-    his face, and he looks at it while he remembers. The scar burns, somebody stands up behind him and brings a sword down on him (p4.swing), and he goes on talking: he
-    has not turned round. The head thrown down at his feet (p4.throw); his hands dusted; he leans in, a hand to his heart: "Did he say anything about me?" (p4.askme),
-    and he waits for the answer, smiling."""
-    out, line, swing, thr, ask, end = (beat('p4.head_out', 26), beat('p4.ignis', 50), beat('p4.swing', 134), beat('p4.throw', 173), beat('p4.askme', 212), beat('p4.ignis_end', 300))
+    """BossState.P4_IGNIS (boss/TaleScene). His right hand goes behind his back and comes round with something (p4.head_out): Ignis's head, held up beside his face like a
+    bowling ball he won. On "but nothing notable" it goes up, over, and is caught (p4.toss, p4.catch; client/BossRenderer turns it). "Did he say anything about me?"
+    (p4.askme): in close, a hand on his heart. He knows. A long smirk (p4.smirk); "Of course he did. He can't keep my name out of his mouth." with the head wagged to say it;
+    and over his shoulder with it (p4.throw), without a look at where it goes."""
+    out, line, toss, catch, ask, smirk, sure, thr, end = (beat('p4.' + n, d) for n, d in (('head_out', 26), ('ignis', 50), ('toss', 132), ('catch', 148), ('askme', 173), ('smirk', 219), ('ofcourse', 239), ('throw', 349), ('ignis_end', 380)))
     a = B('p4_ignis', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
-    # (2026-10-06) held up in front of him, beside his face, toward you: the fist forward and up at the side of his face, the head drawn just in front of it
     show = [-40, 0, 112]
-    turn = [(round(line + 0.5 + 1.3 * i, 2), [show[0] + (6 if i % 2 else -4), 0, show[2] + (4 if i % 2 else -3)], 'easeInOutSine') for i in range(int((thr - line - 1.4) / 1.3))]
-    wind = round(thr - 0.35, 2)
-    a.rot('arm_r', [(0, PALM_UP_R), (0.25, [10, -10, 30], 'easeInOutSine'), (0.6, [62, 20, 24], 'easeInOutSine'), (round(out - 0.05, 2), [60, 24, 20]),
-                    (round(out + 0.55, 2), show, 'easeOutBack')] + turn + [(wind, [-30, 0, 142], 'easeInOutSine'),
-                    (thr, [-36, -10, 16], 'easeOutExpo'), (round(thr + 0.5, 2), [-20, 0, 16]), (round(ask - 0.4, 2), [-20, 0, 16]),
-                    (round(ask + 0.4, 2), SCAR_R, 'easeInOutSine'), (end, [SCAR_R[0] - 2, SCAR_R[1], SCAR_R[2]], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1.3), (0.6, 1.2), (round(out + 0.55, 2), 1.6), (round(wind - 0.2, 2), 1.6), (wind, 1.6), (thr, 1.1), (round(thr + 0.5, 2), 1),
-                         (round(ask + 0.4, 2), 1.3), (end, 1.3)])
-    a.rot('arm_l', [(0, SCAR_L), (round(line + 1.6, 2), SCAR_L), (round(line + 2.0, 2), [-10, 0, -20], 'easeInOutSine'), (end, [-10, 0, -20])], 'lin')
-    stretch(a, 'arm_l', [(0, 1.3), (round(line + 1.6, 2), 1.3), (round(line + 2.0, 2), 1), (end, 1)])
-    a.pos('arm_l', [(0, [0, 0, -4]), (round(line + 1.6, 2), [0, 0, -4]), (round(line + 2.0, 2), [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
-    a.pos('arm_r', [(0, [0, 0, 0]), (round(ask - 0.4, 2), [0, 0, 0]), (round(ask + 0.4, 2), [0, 0, -4], IO), (end, [0, 0, -4])], 'lin')
-    a.rot('torso', [(0, [8, 0, 0]), (0.6, [14, -16, 0], 'easeInOutSine'), (round(out + 0.55, 2), [-2, 8, 0], 'easeOutBack'), (round(line + 1.2, 2), [-5, 6, 2], 'easeInOutSine'),
-                    (round(swing - 0.2, 2), [-5, 6, 2]), (round(swing + 0.6, 2), [-3, 4, 0], 'easeInOutSine'), (wind, [-12, 12, 0], 'easeInOutSine'), (thr, [18, -8, 0], 'easeOutExpo'), (round(thr + 0.6, 2), [2, 0, 0], 'easeInOutSine'),
-                    (round(ask - 0.2, 2), [0, 0, 0]), (round(ask + 0.6, 2), [9, -4, 7], 'easeInOutSine'), (round(ask + 2.3, 2), [8, -4, 7]), (round(ask + 3.0, 2), [-3, 0, 4], 'easeInOutSine'), (end, [-4, 0, 4])], 'lin')
+    near = lambda x, z: [show[0] + x, 0, show[2] + z]
+    turn = [(round(line + 0.5 + 1.3 * i, 2), near(6 if i % 2 else -4, 4 if i % 2 else -3), IO) for i in range(int((toss - line - 1.2) / 1.3))]
+    name = sure + 3.55                                       # "...MY NAME out of his mouth": the head says it
+    wag = [(round(name + .14 * i, 2), near(-6, 9 if i % 2 else -5), IO) for i in range(9)]
+    a.rot('arm_r', [(0, PALM_UP_R), (0.25, [10, -10, 30], IO), (0.6, [62, 20, 24], IO), (round(out - 0.05, 2), [60, 24, 20]), (round(out + 0.55, 2), show, 'easeOutBack')] + turn
+          + [(round(toss - .22, 2), near(8, -16), IO), (round(toss + .08, 2), near(-6, 16), 'easeOutQuad'), (round(catch - .1, 2), near(0, 8), IO), (round(catch + .1, 2), near(8, -15), 'easeOutQuad'), (round(catch + .4, 2), show, IO),
+             (round(ask - .3, 2), show), (round(ask + .4, 2), near(-6, -8), IO), (round(smirk, 2), near(-6, -8)), (round(smirk + .6, 2), near(2, 5), IO), (round(name - .25, 2), near(2, 4))] + wag
+          + [(round(thr - .62, 2), near(-4, 0), IO), (round(thr - .3, 2), near(10, -20), IO), (thr, [-14, 0, 158], 'easeInQuad'), (round(thr + .14, 2), [6, 0, 164], 'easeOutQuad'), (round(thr + .75, 2), [-10, 0, 22], IO), (end, [-10, 0, 20])], 'lin')
+    stretch(a, 'arm_r', [(0, 1.3), (0.6, 1.2), (round(out + 0.55, 2), 1.6), (round(thr - .3, 2), 1.55), (thr, 1.8), (round(thr + .75, 2), 1), (end, 1)])
+    a.rot('arm_l', [(0, [-14, 0, -46]), (1.0, [-10, 0, -20], IO), (round(ask - .35, 2), [-10, 0, -20]), (round(ask + .35, 2), SCAR_L, IO), (round(smirk + .3, 2), SCAR_L), (round(smirk + .9, 2), [-10, 0, -20], IO),
+                    (round(sure - .1, 2), [-10, 0, -20]), (round(sure + .35, 2), [-34, 0, -52], 'easeOutBack'), (round(sure + 1.4, 2), [-32, 0, -50]), (round(sure + 2.0, 2), [-10, 0, -20], IO), (end, [-10, 0, -20])], 'lin')
+    stretch(a, 'arm_l', [(0, 1), (round(ask - .35, 2), 1), (round(ask + .35, 2), 1.3), (round(smirk + .3, 2), 1.3), (round(smirk + .9, 2), 1), (end, 1)])
+    a.pos('arm_l', [(0, [0, 0, 0]), (round(ask - .35, 2), [0, 0, 0]), (round(ask + .35, 2), [0, 0, -4], IO), (round(smirk + .3, 2), [0, 0, -4]), (round(smirk + .9, 2), [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [8, 0, 0]), (0.6, [14, -16, 0], IO), (round(out + 0.55, 2), [-2, 8, 0], 'easeOutBack'), (round(line + 1.2, 2), [-5, 6, 2], IO), (round(toss - .3, 2), [-4, 6, 2]), (round(toss - .12, 2), [3, 6, 3], IO), (round(toss + .15, 2), [-9, 6, 0], 'easeOutQuad'),
+                    (round(catch - .05, 2), [-8, 6, 0]), (round(catch + .14, 2), [2, 6, 3], 'easeOutQuad'), (round(catch + .5, 2), [-3, 4, 0], IO), (round(ask - .2, 2), [-2, 2, 0]), (round(ask + .5, 2), [10, -5, 7], IO), (smirk, [10, -5, 7]), (round(smirk + .75, 2), [-6, 4, -4], IO),
+                    (round(sure - .05, 2), [-6, 4, -4]), (round(sure + .3, 2), [2, 0, 4], 'easeOutBack'), (round(name - .3, 2), [-1, 5, 2], IO), (round(name + 1.2, 2), [-4, 7, 3], IO), (round(thr - .3, 2), [2, 6, 0], IO), (round(thr + .1, 2), [-7, -6, 0], 'easeOutQuad'), (end, [0, 0, 0], IO)], 'lin')
     a.scale('body', pants(0, round(line, 2), 0.6) + [(end, [1, 1, 1])], 'lin')
     still_brows(a)
-    a.sound(0.3, 'whoosh').sound(thr, 'grunt')
+    a.sound(0.3, 'whoosh')
     return a
 
 
@@ -4645,14 +4649,15 @@ def stroll(a, walks, end, swing=19):
 BEHIND = ([38, -36, 6], 1.1, 0)          # his hands clasped at his back: he is telling a story
 
 
+@clean()
 def b_p4_prophecy():
     """BossState.P4_PROPHECY (boss/TaleScene walks and turns him). A slow walk, hands clasped behind his back: "Ten thousand years, amigo..."; he stops, looks up at his
     throne, one arm out toward it (p4.throne), and the hand comes home to his heart on "to keep it warm". Then past what he remembers, hands behind him again, an eye on
-    each thing as he goes by it; one open hand for the warrior. The coupon out from behind him (p4.coupon_out), looked at, turned to you: "I knew it was real, the
-    moment I saw it. I had to see... if YOU were."; and put away."""
-    go1, stop1, look, line, carved, go2, stop2, w, go3, stop3, out, cp, away, end = (beat('p4.' + n, d) for n, d in (
+    each thing as he goes by it; one open hand for the warrior. The coupon out from behind him (p4.coupon_out), looked at, "I knew it was real, the moment I
+    saw it. I had to see..." lowered, a breath, and put at you: "if YOU were." (p4.you); and away."""
+    go1, stop1, look, line, carved, go2, stop2, w, go3, stop3, out, cp, you, away, end = (beat('p4.' + n, d) for n, d in (
         ('go1', 10), ('stop1', 113), ('throne_look', 119), ('throne', 133), ('carved', 262), ('go2', 266), ('stop2', 344), ('warrior', 368), ('go3', 374), ('stop3', 464), ('coupon_out', 542),
-        ('coupon', 576), ('coupon_away', 704), ('prophecy_end', 726)))
+        ('coupon', 576), ('you', 690), ('coupon_away', 739), ('prophecy_end', 761)))
     a = B('p4_prophecy', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     A = Arms(a)
@@ -4661,12 +4666,12 @@ def b_p4_prophecy():
     A.at(0, (SCAR_R, 1.3, 4), ([-10, 0, -20], 1, 0)).both(.8, BEHIND)
     A.at(line - .1, BEHIND).at(line + .6, THERE).at(line + 3.1, THERE).at(line + 3.7, (SCAR_R, 1.25, 4)).at(carved - .8, (SCAR_R, 1.25, 4)).at(carved, BEHIND)
     A.at(w + 4.6, BEHIND).at(w + 5.3, A.OPEN).at(w + 7.9, A.OPEN)
-    A.at(out - .25, BEHIND).at(out + .35, ([44, -30, 14], 1.15, 0)).at(out + 1.05, HELD).at(cp + 3.3, HELD).at(cp + 3.95, ([-84, 2, 36], 1.7, 4)).at(away - .3, ([-84, 2, 36], 1.7, 4)).at(away + .45, BEHIND)
+    A.at(out - .25, BEHIND).at(out + .35, ([44, -30, 14], 1.15, 0)).at(out + 1.05, HELD).at(cp + 2.9, HELD).at(cp + 3.8, ([-62, 0, 62], 1.3, 3)).at(you - .12, ([-58, 0, 66], 1.25, 3)).at(you + .16, ([-88, 2, 30], 1.85, 5), ease='easeOutBack').at(away - .3, ([-86, 2, 32], 1.8, 5)).at(away + .45, BEHIND)
     A.at(end - .05, None, A.m(BEHIND))
     A.done(end)
     a.rot('torso', [(0, [-4, 0, 4]), (go1 + .6, [7, 0, 0], IO), (stop1 - .3, [6, 0, 0]), (look + .8, [-20, 0, 0], IO), (line + 3.2, [-18, 0, 0]), (line + 3.9, [-10, 0, 3], IO), (carved - .6, [-8, 0, 3]), (carved + .3, [2, 0, 0], IO),
                     (carved + 1.4, [1, 9, 0], IO), (stop2 - .4, [1, 9, 0]), (w, [0, 6, 0], IO), (go3 + .5, [2, 0, 0], IO), (stop3 - .2, [0, 5, 0], IO), (w + 5.2, [-7, 4, 0], IO), (w + 7.8, [-6, 4, 0]), (out + .2, [2, 0, 0], IO),
-                    (out + 1.1, [9, 6, 0], IO), (cp + 1.4, [8, 6, 0]), (cp + 2.5, [0, 0, 0], IO), (cp + 3.3, [-1, 0, 0]), (cp + 4.0, [6, 0, -4], IO), (away - .4, [5, 0, -4]), (end, [0, 0, 0], IO)], 'lin')
+                    (out + 1.1, [9, 6, 0], IO), (cp + 1.4, [8, 6, 0]), (cp + 2.9, [1, 0, 0], IO), (cp + 4.0, [-4, 0, 3], IO), (you - .12, [-6, 0, 4]), (you + .16, [11, 0, -3], 'easeOutBack'), (away - .4, [9, 0, -3]), (end, [0, 0, 0], IO)], 'lin')
     breathing(a, end)
     stroll(a, ((go1, stop1), (go2, stop2), (go3, stop3)), end)
     still_brows(a)

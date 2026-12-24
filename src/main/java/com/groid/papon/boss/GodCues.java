@@ -116,7 +116,6 @@ public final class GodCues {
         add(l, "crush.palm", 16, "papon:god.ball", -1.4, 2, 1.8, 0.8F, 1.0F);
         // purple, between his fingers; and up
         him(l, "crush.fist", 0, "papon:god.purple", 0.8, 1.0F, 1.0F);
-        far(l, "crush.fist", 8, "papon:aura.gasp", 0.5F, 0.9F);
         him(l, "crush.flick", 0, "papon:finale.swoosh", 0, 1.0F, 1.3F);
         him(l, "crush.flick", 1, "papon:god.lift", 0, 0.9F, 1.4F);
         for (int i = 1; i <= 4; i++) {

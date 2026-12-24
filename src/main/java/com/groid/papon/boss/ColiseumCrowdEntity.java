@@ -209,6 +209,12 @@ public class ColiseumCrowdEntity extends Entity {
         pulse(m, loud);
     }
 
+    /** They do it, and nobody makes a sound. */
+    public void act(CrowdMood m, int ticks) {
+        reactTicks = ticks;
+        entityData.set(DATA_MOOD, m.ordinal());
+    }
+
     /** Their noise once more (a roar, boos, a gasp) without changing what they are doing. */
     public void pulse(CrowdMood m, boolean loud) {
         pulses = (pulses + 1) & 0xFFFFFF;

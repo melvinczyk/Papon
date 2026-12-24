@@ -137,8 +137,9 @@ public final class ClientEvents {
         var b = foggy();
         if (b != null && event.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) {
             float k = b.fog();
-            event.setNearPlaneDistance(Mth.lerp(k, event.getNearPlaneDistance(), 0F));
-            event.setFarPlaneDistance(Mth.lerp(k * k * (3 - 2 * k), event.getFarPlaneDistance(), 32F));
+            // (2026-12-24: 32 was a wall of it twenty blocks off, and the stands were gone)
+            event.setNearPlaneDistance(Mth.lerp(k, event.getNearPlaneDistance(), 6F));
+            event.setFarPlaneDistance(Mth.lerp(k * k * (3 - 2 * k), event.getFarPlaneDistance(), 110F));
             event.setCanceled(true);
         }
         SkylineMirrors.fog(event);
@@ -149,10 +150,11 @@ public final class ClientEvents {
         var b = foggy();
         if (b == null) return;
         float k = Math.min(1F, b.fog() * 1.2F);
-        // a cold grey mist, lit by the moon
-        event.setRed(Mth.lerp(k, event.getRed(), 0.30F));
-        event.setGreen(Mth.lerp(k, event.getGreen(), 0.36F));
-        event.setBlue(Mth.lerp(k, event.getBlue(), 0.38F));
+        // a cold grey mist, and as dark as the night it is in
+        float dark = 1 - 0.8F * NightLight.night((float) event.getPartialTick());
+        event.setRed(Mth.lerp(k, event.getRed(), 0.30F * dark));
+        event.setGreen(Mth.lerp(k, event.getGreen(), 0.36F * dark));
+        event.setBlue(Mth.lerp(k, event.getBlue(), 0.42F * dark));
     }
 
     @SubscribeEvent
@@ -378,14 +380,45 @@ public final class ClientEvents {
     }
 
     /** The line in the bottom bar: through his own eyes (no bubble in shot), and at the truck. */
+    private static String captioned = "";
+    private static long captionedAt;
+
+    /** The part of a long line he has got to ({@code share} of it said): by sentences, or commas, as many as fit (tools/fight_draw.py page()). */
+    static String phrase(String text, float share) {
+        int most = 74;
+        if (text.length() <= most) return text;
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String s : text.split("(?<=[.!?]) ")) {
+            for (int cut; s.length() > most && (cut = s.lastIndexOf(", ", most)) >= 0; s = s.substring(cut + 2)) join(out, s.substring(0, cut + 1), most);
+            join(out, s, most);
+        }
+        int at = 0, whole = out.stream().mapToInt(String::length).sum();
+        for (String s : out) if ((at += s.length()) > share * whole) return s;
+        return out.get(out.size() - 1);
+    }
+
+    private static void join(java.util.List<String> out, String s, int most) {
+        int last = out.size() - 1;
+        if (last >= 0 && out.get(last).length() + 1 + s.length() <= most) out.set(last, out.get(last) + " " + s);
+        else out.add(s);
+    }
+
     static void povLine(GuiGraphics g, int w, int h, float pt) {
         float k = Cinematic.bars(pt);
         int bar = Math.round(h * 0.11F * k);
         if (!Cinematic.povActive() && !Cinematic.atTruck()) return;
-        var line = com.groid.papon.entity.Speech.decode(Cinematic.subjectSpeech());
+        String said = Cinematic.subjectSpeech();
+        net.minecraft.network.chat.Component line = com.groid.papon.entity.Speech.decode(said);
+        long now = net.minecraft.Util.getMillis();
+        if (!said.equals(captioned)) { captioned = said; captionedAt = now; }
         if (line == null || k < 1) return;
         var font = Minecraft.getInstance().font;
         int y = h - bar + 4;
+        // two rows fit under the picture: more than that, or a story, goes a phrase at a time, as he says it
+        if (Cinematic.telling() || font.split(line, w - 40).size() > 2) {
+            var voice = com.groid.papon.boss.VoiceLines.line(said.substring(said.lastIndexOf('.') + 1));
+            line = net.minecraft.network.chat.Component.literal(phrase(line.getString(), voice == null ? 0 : (now - captionedAt) / (float) (voice.length() * 1000)));
+        }
         for (var row : font.split(line, w - 40)) {
             g.drawString(font, row, (w - font.width(row)) / 2, y, 0xFFFFFF, false);
             y += 10;

@@ -637,7 +637,7 @@ def robbed():
         a.pos(b, [(0, [0, 0, 0]), (0.1, [0, 1.4, 0]), (2.0, [0, 1.1, 0])], 'lin')
         a.rot(b, [(0, [0, 0, 0]), (0.6, [0, 0, -14 * s_]), (2.0, [0, 0, -14 * s_])], 'lin')
     mouth(a, [(0, 0), (0.1, 2.4, 'easeOutQuad'), (0.5, 1.0), (1.45, 2.6, 'easeOutQuad'), (2.0, 1.2)])
-    a.sound(0.1, 'yelp').sound(1.45, 'gasp')
+    a.sound(0.1, 'yelp')
     return a
 
 
@@ -865,6 +865,42 @@ def jaw_drop():
     a.rot('violin', [(0, [40, 0, 0])], 'lin')
     brows(a, [(0, 0, 0), (0.08, 1.7, 8, 'easeOutQuad'), (0.6, 1.5, 8)])
     mouth(a, [(0, 0), (0.18, JAW + 0.5, 'easeOutQuad'), (0.3, JAW - 0.3, 'easeInOutSine'), (0.42, JAW), (0.6, JAW)])
+    return a
+
+
+def tale_beat(name):
+    """A beat of scene 5, ticks into its state (voice/boss2.json: beats p4.*)."""
+    return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/main/resources/assets/papon/voice/boss2.json'), encoding='utf-8'))['beats']['p4.' + name]
+
+
+def agape():
+    """Held (the singer; BossState.P4_FALL, p4.jaw - 8 ticks). He cannot believe it. Nothing of him moves but his face: his jaw goes, and goes again, past where a jaw goes; his
+    shades slip a notch down his nose (p4.slide), another, hang off the end of it; and off (p4.off), end over end, onto the boards (p4.tink). His eyes were that wide the
+    whole time. A blink. The jaw stays where it is."""
+    t0 = tale_beat('jaw') - 8
+    jaw, slide, off, tink = (round((tale_beat(n) - t0) / 20, 2) for n in ('jaw', 'slide', 'off', 'tink'))
+    L = round(tink + 2.6, 2)
+    a = state(M('agape', L, 'hold'), True, True)
+    a.pos('root', [(0, [0, 0, .6]), (L, [0, 0, .6])], 'lin')
+    a.rot('torso', [(0, [-7, 0, 0]), (jaw, [-7, 0, 0]), (jaw + .2, [-2, 0, 0], 'easeOutQuad'), (off, [2, 0, 0], 'easeInOutSine'), (L, [2, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (jaw, [1, 1, 1]), (jaw + .14, [.97, 1.05, .97], 'easeOutQuad'), (jaw + .4, [1, 1, 1], 'easeInOutSine'), (L, [1, 1, 1])], 'lin')
+    for arm, limp in (('arm_r', LIMP_R), ('arm_l', LIMP_L)):
+        a.rot(arm, [(0, limp)], 'lin')
+        stretch(a, arm, [(0, 1.0)])
+    a.rot('trumpet', [(0, [52, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (jaw, [0, 0, 0]), (jaw + .1, [0, 1.6, 0], 'easeOutQuad'), (jaw + .24, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    brows(a, [(0, .8, 4), (jaw, .8, 4), (jaw + .12, 1.9, 10, 'easeOutQuad'), (off + .1, 1.9, 10), (off + .25, 2.3, 13, 'easeOutQuad'), (L, 2.3, 13)])
+    mouth(a, [(0, 1.0), (jaw - .05, 1.0), (jaw + .15, JAW + .5, 'easeOutQuad'), (jaw + .3, JAW - .2), (jaw + .45, JAW), (slide, JAW), (slide + .12, JAW + .7, 'easeOutQuad'), (off, JAW + .7), (off + .2, JAW + 1.2, 'easeOutQuad'), (L, JAW + 1.2)])
+    # down his nose a notch at a time, then over the end of it; the floor is 18.6 px under them (his feet are at 0)
+    n2 = round((slide + off) / 2, 2)
+    a.pos('shades', [(0, [0, 0, 0]), (slide, [0, 0, 0]), (slide + .1, [0, -1.3, -.3], 'easeOutQuad'), (n2, [0, -1.3, -.3]), (n2 + .1, [0, -2.8, -.6], 'easeOutQuad'), (off - .22, [0, -3.1, -.7]), (off, [0, -3.9, -1.6], 'easeInQuad'),
+                     (tink, [5.4, -18.4, -4.2], 'easeInQuad'), (tink + .1, [6.8, -15.4, -4.8], 'easeOutQuad'), (tink + .21, [8.2, -18.4, -5.2], 'easeInQuad'), (tink + .28, [8.8, -17.3, -5.4], 'easeOutQuad'), (tink + .35, [9.2, -18.4, -5.5], 'easeInQuad'), (L, [9.2, -18.4, -5.5])], 'lin')
+    a.rot('shades', [(0, [0, 0, 0]), (slide, [0, 0, 0]), (slide + .1, [0, 0, 5], 'easeOutQuad'), (n2, [0, 0, 5]), (n2 + .1, [12, 0, -7], 'easeOutQuad'), (off - .22, [16, 0, -7]), (off, [48, 0, -10], 'easeInQuad'), (tink, [214, 10, -30]), (tink + .21, [338, 22, 9]),
+                     (tink + .35, [354, 24, 0], 'easeOutQuad'), (L, [354, 24, 0])], 'lin')
+    # one blink, once he can be seen to
+    a.scale('eyelids', [(0, HIDDEN), (tink + .75 - EPS, HIDDEN), (tink + .75, SHOWN), (tink + .87, SHOWN), (tink + .87 + EPS, HIDDEN), (L, HIDDEN)], 'lin')
+    a.sound(round(jaw + .02, 2), 'gasp')
     return a
 
 
@@ -1125,7 +1161,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
        lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_play, end_bare, catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
-       jaw_drop, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
+       jaw_drop, agape, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),
        lambda: listen('listen_a', 0), lambda: listen('listen_b', 1), lambda: listen('listen_c', 2),
        lambda: march('guitar'), lambda: march('violin'), lambda: march('trumpet'), lambda: march('coro'),

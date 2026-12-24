@@ -192,6 +192,26 @@ def heart():
     return reverb(mix(drum(46, .42, 1.0, 210), at(drum(41, .5, .8, 211), .24, .8)), sec=1.2, wet=.2, pre=.02, dark=700, seed=210)
 
 
+def jaw():
+    """A jaw going further than a jaw goes: a small dry hinge, and it stops."""
+    t = tt(.5)
+    creak = bp(np.sign(np.sin(TAU * np.cumsum(np.interp(t, (0, .34), (46, 21))) / SR)) * .6 + noise(.5, 230) * .3, 500, 2400) * np.interp(t, (0, .03, .3, .36), (0, 1, .8, 0))
+    return reverb(mix(creak * .8, at(hit(.07, 60, 231, 200, 1400), .33, .9)), sec=.8, wet=.15, pre=.01, dark=2600, seed=230)
+
+
+def slip():
+    """A notch down his nose."""
+    t = tt(.16)
+    return bp(mix(np.sin(TAU * np.cumsum(np.interp(t, (0, .16), (1500, 940))) / SR) * .5, noise(.16, 233) * .4), 700, 4200) * np.interp(t, (0, .02, .12, .16), (0, 1, .7, 0))
+
+
+def shades():
+    """Off, and onto the boards: gold wire and two lenses, a bounce, another."""
+    def tick(s, g):
+        return mix(metal(.32, ((2100, .5), (3350, .35), (4720, .2)), s, 26) * g, hit(.04, 110, s + 1, 900, 5200) * g * .8, .4 * drum(150, .1, .3, s + 2) * g)
+    return reverb(mix(tick(240, 1), at(tick(244, .6), .13), at(tick(248, .4), .21), at(tick(252, .22), .26)), sec=1.4, wet=.22, pre=.02, dark=5200, seed=240)
+
+
 def dread():
     """Something the size of a sea turns to look."""
     n = 5.6
@@ -200,7 +220,7 @@ def dread():
     return reverb(y * ease(t, 0, 2.2) * (1 - ease(t, 3.4, n)), sec=3.4, wet=.5, pre=.06, dark=1300, seed=215)
 
 
-MADE = {k: globals()[k] for k in ('blow', 'skid', 'air', 'scar', 'cough', 'ember', 'smoke', 'burn', 'fly', 'ignis', 'swing', 'burst', 'helm', 'throne', 'stone', 'glyph', 'sword', 'paper', 'hoof', 'jade', 'gate', 'out', 'last', 'heart', 'dread')}
+MADE = {k: globals()[k] for k in ('blow', 'skid', 'air', 'scar', 'cough', 'ember', 'smoke', 'helm', 'throne', 'stone', 'glyph', 'sword', 'paper', 'hoof', 'jade', 'gate', 'out', 'last', 'heart', 'jaw', 'slip', 'shades', 'dread')}
 
 
 def main():

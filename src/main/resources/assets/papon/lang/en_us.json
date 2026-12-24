@@ -762,7 +762,6 @@
   "speech.papon.boss2.p4_landed1": "Say hello to my ancestors for me.",
   "speech.papon.boss2.p4_landed2": "Olé! The dead love that one!",
   "speech.papon.boss2.p4_scar": "Huh... it reopened, didn't it.",
-  "speech.papon.boss2.p4_howgot": "Do you want to know how I got this scar?",
   "speech.papon.boss2.p4_ignis": "He gave it to me, a long time ago. I remember he did a little damage... but nothing notable.",
   "speech.papon.boss2.p4_met": "I assume you two have met before, no?",
   "speech.papon.boss2.p4_years": "Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.",
@@ -1158,5 +1157,7 @@
   "speech.papon.boss2.open_late": "You're late, champion. I kept it warm.",
   "speech.papon.boss2.open_real": "Now THIS one... is real.",
   "speech.papon.boss2.open_fraud": "...Fraud.",
-  "speech.papon.boss2.open_house": "Ahh, who cares. Tonight... tacos are on the house."
+  "speech.papon.boss2.open_house": "Ahh, who cares. Tonight... tacos are on the house.",
+  "speech.papon.boss2.tale_howgot": "Do you want to know how I got this scar?",
+  "speech.papon.boss2.tale_ofcourse": "Of course he did. He can't keep my name out of his mouth."
 }
