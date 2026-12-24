@@ -84,20 +84,23 @@ public final class GuardianScene {
     public static final int STANDS = 58, STANDS_END = 168;
     public static final float FLIGHT = 22, SPAN = 0.2F;
 
-    /** His band's, a face to a shot along the stage, quicker and quicker (p4.band; the twelve after the singer): how long each is looked at. */
-    public static final int[] CUTS = {32, 30, 28, 26, 24, 23, 22, 21, 20, 20, 20, 22};
+    /** His band's (p4.band), in five shots (the user: not one for every single one of them): a trumpet; the violins, one after another; Gordo; everybody left, a wave of them round
+     *  the singer; and the last, with nobody but bones beside him. How long each is. */
+    public static final int[] CUTS = {34, 46, 30, 48, 34};
+    /** When each one's goes, by his place in BandRole, after p4.band. */
+    private static final int[] GOES = {0, 23, 121, 127, 50, 58, 66, 133, 139, 99, 145, 150, 181};
     /** He looks at the man beside him, and back, for this long before it goes; the bones show this long after. */
     public static final int LEAD = 22, BARE = 4;
 
-    /** The tick in P4_SOULS the shot of band member {@code i} (1..12) starts on. */
-    public static int faceAt(int i) {
-        int t = at("band");
-        for (int k = 1; k < i; k++) t += CUTS[k - 1];
+    /** How long after p4.band the {@code n}th of those shots (from 0) starts. */
+    public static int shotAt(int n) {
+        int t = 0;
+        for (int k = 0; k < n; k++) t += CUTS[k];
         return t;
     }
 
     /** The tick in P4_SOULS band member {@code i}'s soul is torn out of him; the singer gives his, last. */
-    public static int soulAt(int i) { return i == 0 ? at("last") : faceAt(i) + CUTS[i - 1] - 11; }
+    public static int soulAt(int i) { return i == 0 ? at("last") : at("band") + GOES[i]; }
 
     /** The tick the fan with that place in the order of them (ColiseumCrowdRenderer.threshold) gives his. */
     public static float fanAt(float threshold) { return STANDS + threshold * (STANDS_END - STANDS); }

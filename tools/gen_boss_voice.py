@@ -1921,7 +1921,7 @@ def beats(lengths):
     # goes; then what he feels, and everything that gives light goes into him with it (p4.dark)
     # they look at each other; theirs go (GuardianScene.STANDS); his band's, a face at a time and quicker and quicker (GuardianScene.CUTS); and the singer, who does not flinch
     b['p4.band'] = 206
-    b['p4.singer'] = b['p4.band'] + 288
+    b['p4.singer'] = b['p4.band'] + 192
     b['p4.nod1'] = b['p4.singer'] + 42
     b['p4.nod2'] = b['p4.nod1'] + 40
     b['p4.last'] = b['p4.nod2'] + 40

@@ -1093,8 +1093,8 @@ public final class Cinematic {
     /** Scene 4's cuts, a panel each from 80 on: the state, the beat it comes up on, ticks after it. */
     private record Up(BossState in, String beat, int after) {}
 
-    /** How long after p4.band the shot of the {@code n}th of his band begins (GuardianScene.CUTS). */
-    private static int their(int n) { return com.groid.papon.boss.GuardianScene.faceAt(n) - com.groid.papon.boss.GuardianScene.faceAt(1); }
+    /** How long after p4.band the {@code n}th shot of his band begins. */
+    private static int their(int n) { return com.groid.papon.boss.GuardianScene.shotAt(n); }
 
     private static final Up[] GOD = {new Up(BossState.P3_RETURN, null, 0), new Up(BossState.P3_RETURN, "quiet.walk", -2), new Up(BossState.P3_RETURN, "quiet.walk", 38), new Up(BossState.P3_RETURN, "quiet.walk", 68),
             new Up(BossState.P3_BLACKOUT, null, 0), new Up(BossState.P3_BLACKOUT, "gold.push", 0),
@@ -1345,9 +1345,7 @@ public final class Cinematic {
             new Up(BossState.P4_BRETHREN, "hearts", -4), new Up(BossState.P4_BRETHREN, "yours", -3), new Up(BossState.P4_BRETHREN, "strength", -3),
             new Up(BossState.P4_BRETHREN, "turn", -9), new Up(BossState.P4_BRETHREN, "turn", 22), new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 34),
             new Up(BossState.P4_SOULS, null, 72), new Up(BossState.P4_SOULS, null, 104), new Up(BossState.P4_SOULS, null, 142), new Up(BossState.P4_SOULS, "band", 0),
-            new Up(BossState.P4_SOULS, "band", their(2)), new Up(BossState.P4_SOULS, "band", their(3)), new Up(BossState.P4_SOULS, "band", their(4)), new Up(BossState.P4_SOULS, "band", their(5)),
-            new Up(BossState.P4_SOULS, "band", their(6)), new Up(BossState.P4_SOULS, "band", their(7)), new Up(BossState.P4_SOULS, "band", their(8)), new Up(BossState.P4_SOULS, "band", their(9)),
-            new Up(BossState.P4_SOULS, "band", their(10)), new Up(BossState.P4_SOULS, "band", their(11)), new Up(BossState.P4_SOULS, "band", their(12)), new Up(BossState.P4_SOULS, "singer", 0),
+            new Up(BossState.P4_SOULS, "band", their(1)), new Up(BossState.P4_SOULS, "band", their(2)), new Up(BossState.P4_SOULS, "band", their(3)), new Up(BossState.P4_SOULS, "band", their(4)), new Up(BossState.P4_SOULS, "singer", 0),
             new Up(BossState.P4_SOULS, "singer", 30), new Up(BossState.P4_SOULS, "nod2", -16), new Up(BossState.P4_SOULS, "last", -14), new Up(BossState.P4_SOULS, "shut", -3),
             new Up(BossState.P4_SOULS, "zoom", 0), new Up(BossState.P4_HALFBAKED, null, 0), new Up(BossState.P4_HALFBAKED, "streaks", -6),
             new Up(BossState.P4_HALFBAKED, "eyes", -6), new Up(BossState.P4_HALFBAKED, "eyes2", -10), new Up(BossState.P4_HALFBAKED, "flash", 0),
@@ -1403,70 +1401,73 @@ public final class Cinematic {
             case 614 -> new Shot(bowl(7.9 + d * 0.02, 8.7, 17.0), bowl(9.3 + d * 0.02, 7.7, 22.4), 34, 0, cut, true);
             case 615 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(at.add(-2.4 + 0.8 * k, 0.9, 7.6 - 1.4 * k), at.add(0, 1.9, 0), 48, 0, cut); }
             // -- his band, a face at a time
-            case 616, 617, 618, 619, 620, 621, 622, 623, 624, 625, 626, 627 -> {
-                int n = truckShot - 615;
-                Vec3 p = one(b, com.groid.papon.boss.BandRole.values()[n]);
-                // (past his face to the man he is looking at: the evens to their right, the odds to their left)
-                double g = n % 2 == 0 ? -1 : 1, since = t - com.groid.papon.boss.GuardianScene.soulAt(n);
+            // -- a trumpet, Gordo, the last of the coro: scared, at the man beside him, back at Papon, and it is torn out of him
+            case 616, 618, 620 -> {
+                com.groid.papon.boss.BandRole r = truckShot == 616 ? com.groid.papon.boss.BandRole.TRUMPET_1 : truckShot == 618 ? com.groid.papon.boss.BandRole.GUITARRON : com.groid.papon.boss.BandRole.CORO_3;
+                Vec3 p = one(b, r);
+                double since = t - com.groid.papon.boss.GuardianScene.soulAt(r.ordinal());
                 // (it lifts him off his heels, and the camera with him; and he drops)
                 double lift = 0.32 * smooth(Mth.clamp(since / 3, 0, 1)) - 0.30 * smooth(Mth.clamp((since - 7) / 6, 0, 1));
-                // (the back row: from in front of the hats of the row before it; the bass sits side on to the rest)
-                boolean back = n <= 2 || n >= 10;
-                if (n == 9) yield new Shot(p.add(0.5, 1.75 + 0.4 * lift, 2.5 - d * 0.008), p.add(0, 1.25 + lift, 0), 56, 0, cut, true);
-                yield new Shot(p.add(0.55 * g, 1.42 + 0.4 * lift, (back ? 2.15 : 3.5) - d * 0.008), p.add(0.18 * g, 1.14 + lift, 0), (back ? 60 : 38) + n % 3 * 5, 0, cut, true);
+                if (truckShot == 618) yield new Shot(p.add(0.5, 1.75 + 0.4 * lift, 2.5 - d * 0.008), p.add(0, 1.25 + lift, 0), 56, 0, cut, true);
+                double g = truckShot == 616 ? 1 : -1;
+                yield new Shot(p.add(0.55 * g, 1.42 + 0.4 * lift, 2.15 - d * 0.008), p.add(0.18 * g, 1.14 + lift, 0), truckShot == 616 ? 65 : 60, 0, cut, true);
             }
+            // the violins, along them as they go
+            case 617 -> new Shot(bowl(-5.6 + d * 0.022, 2.7, -12.0), bowl(-5.3 + d * 0.012, 2.15, -17), 38, 0, cut, true);
+            // the rest of them, all round the one who does not move
+            case 619 -> { double k = smooth(Mth.clamp(d / 46, 0, 1)); yield new Shot(bowl(6.0 - 0.9 * k, 3.1, -11.2 - 0.5 * k), bowl(0.8, 2.6, -19.5), 46, 0, cut, true); }
             // -- and the one who leads them
-            case 628 -> { double k = smooth(Mth.clamp(d / 34, 0, 1)); yield new Shot(bowl(6.4 - 0.4 * k, 2.4, -11.9), bowl(0, 2.35, -12.5), 52, 0, cut, true); }
-            case 629 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(0.7 - 0.2 * k, 2.35, -11.6 - 0.8 * k), bowl(0, 2.3, -15.4), 34, 0, cut, true); }
-            case 630 -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield new Shot(bowl(-1.0 + 0.25 * k, 2.35, -14.3 + 0.35 * k), at.add(0, 1.9, 0), 36, 0, cut); }
-            case 631 -> new Shot(bowl(-6.4 + d * 0.012, 2.6, -11.4), bowl(0, 2.45, -12.7), 50, 0, cut, true);
-            case 632 -> { double k = smooth(Mth.clamp(d / 33, 0, 1)); yield new Shot(bowl(0.75 - 0.65 * k, 2.5, -14.5 + 0.2 * k), at.add(0, 1.9, 0), 38, 0, cut); }
-            case 633 -> { double k = Mth.clamp(d / 13, 0, 1); yield new Shot(bowl(0.1 * (1 - k), 2.5 + 0.55 * k * k, -14.3 + 2.3 * k * k), at.add(0, 1.9 + 0.55 * k * k, 0), 38 - (float) (6 * k * k), 0, false); }
+            case 621 -> { double k = smooth(Mth.clamp(d / 34, 0, 1)); yield new Shot(bowl(6.4 - 0.4 * k, 2.4, -11.9), bowl(0, 2.35, -12.5), 52, 0, cut, true); }
+            case 622 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(0.7 - 0.2 * k, 2.35, -11.6 - 0.8 * k), bowl(0, 2.3, -15.4), 34, 0, cut, true); }
+            case 623 -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield new Shot(bowl(-1.0 + 0.25 * k, 2.35, -14.3 + 0.35 * k), at.add(0, 1.9, 0), 36, 0, cut); }
+            case 624 -> new Shot(bowl(-6.4 + d * 0.012, 2.6, -11.4), bowl(0, 2.45, -12.7), 50, 0, cut, true);
+            case 625 -> { double k = smooth(Mth.clamp(d / 33, 0, 1)); yield new Shot(bowl(0.75 - 0.65 * k, 2.5, -14.5 + 0.2 * k), at.add(0, 1.9, 0), 38, 0, cut); }
+            case 626 -> { double k = Mth.clamp(d / 13, 0, 1); yield new Shot(bowl(0.1 * (1 - k), 2.5 + 0.55 * k * k, -14.3 + 2.3 * k * k), at.add(0, 1.9 + 0.55 * k * k, 0), 38 - (float) (6 * k * k), 0, false); }
             // -- black
-            case 634 -> new Shot(bowl(0, 2.1, 9.5), bowl(0, 2.0, 1), 46, 0, cut, true);
-            case 635 -> { double k = smooth(Mth.clamp(d / 116, 0, 1)); yield new Shot(bowl(-1.2 + 1.6 * k, 1.7, 9.6 - 1.5 * k), bowl(0, 1.85, 1), 46, 0, cut, true); }
-            case 636 -> { double k = smooth(Mth.clamp(d / 120, 0, 1)); yield new Shot(bowl(0, 2.6, 6.6 - 1.0 * k), bowl(0, 2.6, 1), 34, 0, cut, true); }
-            case 637 -> { double k = smooth(Mth.clamp(d / 80, 0, 1)); yield new Shot(bowl(0, 2.95, 5.9 - 0.8 * k), bowl(0, 2.95, 1), 34, 0, cut, true); }
+            case 627 -> new Shot(bowl(0, 2.1, 9.5), bowl(0, 2.0, 1), 46, 0, cut, true);
+            case 628 -> { double k = smooth(Mth.clamp(d / 116, 0, 1)); yield new Shot(bowl(-1.2 + 1.6 * k, 1.7, 9.6 - 1.5 * k), bowl(0, 1.85, 1), 46, 0, cut, true); }
+            case 629 -> { double k = smooth(Mth.clamp(d / 120, 0, 1)); yield new Shot(bowl(0, 2.6, 6.6 - 1.0 * k), bowl(0, 2.6, 1), 34, 0, cut, true); }
+            case 630 -> { double k = smooth(Mth.clamp(d / 80, 0, 1)); yield new Shot(bowl(0, 2.95, 5.9 - 0.8 * k), bowl(0, 2.95, 1), 34, 0, cut, true); }
             // -- and all of it: it throws you back up the house
-            case 638 -> { double k = 1 - Math.pow(1 - Mth.clamp(d / 54, 0, 1), 3); yield new Shot(bowl(1.5 + 6.5 * k, 2.2 + 10.8 * k, 11 + 27 * k), bowl(0, 3.2 + 8.0 * k, -3 - 6 * k), 72, d < 20 ? (float) Math.sin(t * 2.3) * (float) (2.4 - d * 0.12) : 0, cut, true); }
-            case 639 -> new Shot(bowl(9.6 + d * 0.05, 8.2, 38.4), bowl(11.8 + d * 0.05, 9.9, 45), 50, (float) Math.sin(t * 0.9) * 0.6F, cut, true);
-            case 640 -> new Shot(bowl(5.6 - d * 0.02, 2.5, -29.6), bowl(-0.6, 2.0, -37.6), 52, 0, cut, true);
+            case 631 -> { double k = 1 - Math.pow(1 - Mth.clamp(d / 54, 0, 1), 3); yield new Shot(bowl(1.5 + 6.5 * k, 2.2 + 10.8 * k, 11 + 27 * k), bowl(0, 3.2 + 8.0 * k, -3 - 6 * k), 72, d < 20 ? (float) Math.sin(t * 2.3) * (float) (2.4 - d * 0.12) : 0, cut, true); }
+            case 632 -> new Shot(bowl(9.6 + d * 0.05, 8.2, 38.4), bowl(11.8 + d * 0.05, 9.9, 45), 50, (float) Math.sin(t * 0.9) * 0.6F, cut, true);
+            case 633 -> new Shot(bowl(5.6 - d * 0.02, 2.5, -29.6), bowl(-0.6, 2.0, -37.6), 52, 0, cut, true);
             // -- him
-            case 641 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(bowl(3.0 - 1.9 * k, 0.8 + 0.3 * k, 10.6 - 4.0 * k), bowl(0, 1.75, 1), 48, 0, cut, true); }
-            case 642 -> { double k = smooth(Mth.clamp(d / 32, 0, 1)), q = smooth(Mth.clamp((d - 30) / 46, 0, 1)); yield new Shot(bowl(1.9 - 1.1 * k - 0.8 * q, 0.9 + 1.7 * k + 0.7 * q, -5.0 - 0.6 * k - 6.4 * q), bowl(0, 1.4 + 0.9 * k + 0.8 * q, 1), 48 + (float) (8 * q), 0, cut, true); }
-            case 643 -> { double k = smooth(Mth.clamp((d - 6) / 40, 0, 1)); yield new Shot(bowl(-4.4 + 0.6 * k, 0.9, 10.4), bowl(0, 2.0 + 1.0 * k, 1), 52, 0, cut, true); }
-            case 644 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(bowl(0.9 - 0.4 * k, 1.95, 8.6 - 1.5 * k), bowl(0, 2.05, 1), 36, 0, cut); }
+            case 634 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(bowl(3.0 - 1.9 * k, 0.8 + 0.3 * k, 10.6 - 4.0 * k), bowl(0, 1.75, 1), 48, 0, cut, true); }
+            case 635 -> { double k = smooth(Mth.clamp(d / 32, 0, 1)), q = smooth(Mth.clamp((d - 30) / 46, 0, 1)); yield new Shot(bowl(1.9 - 1.1 * k - 0.8 * q, 0.9 + 1.7 * k + 0.7 * q, -5.0 - 0.6 * k - 6.4 * q), bowl(0, 1.4 + 0.9 * k + 0.8 * q, 1), 48 + (float) (8 * q), 0, cut, true); }
+            case 636 -> { double k = smooth(Mth.clamp((d - 6) / 40, 0, 1)); yield new Shot(bowl(-4.4 + 0.6 * k, 0.9, 10.4), bowl(0, 2.0 + 1.0 * k, 1), 52, 0, cut, true); }
+            case 637 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(bowl(0.9 - 0.4 * k, 1.95, 8.6 - 1.5 * k), bowl(0, 2.05, 1), 36, 0, cut); }
             // -- the bow
-            case 645 -> new Shot(bowl(-4.0, 1.0, -6.6 + d * 0.012), bowl(-0.2, 2.6, 1), 54, 0, cut);
-            case 646 -> new Shot(bowl(-8.4, 1.1, -2.6 + d * 0.014), bowl(-0.6, 2.9, 0), 46, 0, cut);
-            case 647 -> { Vec3 e = bowl(6.2, 0.9, 8.4); yield new Shot(e, e.add(-4.2, 5.2, -11 - d * 0.01), 64, d < 4 ? 1.2F : 0, cut, true); }
-            case 648 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(2.3 - 0.4 * k, 1.4, -6.3 + 0.6 * k), bowl(0, 2.7, 1), 46, 0, cut); }
-            case 649 -> new Shot(bowl(-2.6, 0.8, -11.4 + d * 0.012), bowl(0, 3.6, 1), 58, 0, cut, true);
+            case 638 -> new Shot(bowl(-4.0, 1.0, -6.6 + d * 0.012), bowl(-0.2, 2.6, 1), 54, 0, cut);
+            case 639 -> new Shot(bowl(-8.4, 1.1, -2.6 + d * 0.014), bowl(-0.6, 2.9, 0), 46, 0, cut);
+            case 640 -> { Vec3 e = bowl(6.2, 0.9, 8.4); yield new Shot(e, e.add(-4.2, 5.2, -11 - d * 0.01), 64, d < 4 ? 1.2F : 0, cut, true); }
+            case 641 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(2.3 - 0.4 * k, 1.4, -6.3 + 0.6 * k), bowl(0, 2.7, 1), 46, 0, cut); }
+            case 642 -> new Shot(bowl(-2.6, 0.8, -11.4 + d * 0.012), bowl(0, 3.6, 1), 58, 0, cut, true);
             // -- what comes
-            case 650 -> { Vec3 h = head(0, s, t), e = bowl(-7.5, 1.4, 13); yield new Shot(e, e.add(h.subtract(e).normalize().scale(12)), 50, 0, cut, true); }
-            case 651 -> new Shot(bowl(5.4, 0.5, -7.4), bowl(-0.6, 6.4, 2.2), 74, 0, cut, true);
-            case 652 -> new Shot(bowl(-1.7, 1.5, -5.6 + d * 0.006), bowl(0, 2.5, 1), 42, 0, cut);
-            case 653 -> new Shot(bowl(30 - d * 0.03, 17, 40), bowl(-4, 27, -28), 72, 0, cut, true);
-            case 654 -> { double k = smooth(Mth.clamp(d / 16, 0, 1)); yield new Shot(bowl(1.9, 1.3 - 0.2 * k, 8.4 - 0.7 * k), bowl(0.1, 2.8, 1), 50, 0, cut); }
+            case 643 -> { Vec3 h = head(0, s, t), e = bowl(-7.5, 1.4, 13); yield new Shot(e, e.add(h.subtract(e).normalize().scale(12)), 50, 0, cut, true); }
+            case 644 -> new Shot(bowl(5.4, 0.5, -7.4), bowl(-0.6, 6.4, 2.2), 74, 0, cut, true);
+            case 645 -> new Shot(bowl(-1.7, 1.5, -5.6 + d * 0.006), bowl(0, 2.5, 1), 42, 0, cut);
+            case 646 -> new Shot(bowl(30 - d * 0.03, 17, 40), bowl(-4, 27, -28), 72, 0, cut, true);
+            case 647 -> { double k = smooth(Mth.clamp(d / 16, 0, 1)); yield new Shot(bowl(1.9, 1.3 - 0.2 * k, 8.4 - 0.7 * k), bowl(0.1, 2.8, 1), 50, 0, cut); }
             // -- his band
-            case 655 -> new Shot(bowl(8.4 - d * 0.012, 1.2, -31), at.add(0, 2.0, 0), 44, 0, cut, true);
-            case 656 -> new Shot(band.add(1.9, 2.5 + d * 0.006, -4.2), at.add(0, 2.2, 0), 46, 0, cut, true);
-            case 657 -> { double k = smooth(Mth.clamp(d / 76, 0, 1)); yield new Shot(band.add(5.6 - 0.5 * k, 2.4, -4.5), band.add(0, 2.4, -2.5), 54, 0, cut, true); }
-            case 658 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(band.add(1.8 - 0.2 * k, 2.8, -4.3 + 0.4 * k), band.add(0, 2.45, 0), 46, 0, cut, true); }
+            case 648 -> new Shot(bowl(8.4 - d * 0.012, 1.2, -31), at.add(0, 2.0, 0), 44, 0, cut, true);
+            case 649 -> new Shot(band.add(1.9, 2.5 + d * 0.006, -4.2), at.add(0, 2.2, 0), 46, 0, cut, true);
+            case 650 -> { double k = smooth(Mth.clamp(d / 76, 0, 1)); yield new Shot(band.add(5.6 - 0.5 * k, 2.4, -4.5), band.add(0, 2.4, -2.5), 54, 0, cut, true); }
+            case 651 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(band.add(1.8 - 0.2 * k, 2.8, -4.3 + 0.4 * k), band.add(0, 2.45, 0), 46, 0, cut, true); }
             // goodbye: he and the violin; the singer; the trumpet, and all of them
-            case 659 -> { Vec3 v = one(b, com.groid.papon.boss.BandRole.VIOLIN_2); yield new Shot(v.add(2.5, 1.65, 3.4 - d * 0.004), v.add(0.1, 1.35, 0), 40, 0, cut, true); }
-            case 660 -> new Shot(band.add(-3.0, 2.6, -3.3 - d * 0.004), band.add(0, 2.25, -5.2), 42, 0, cut, true);
-            case 661 -> new Shot(band.add(-3.4 + d * 0.006, 3.8, -0.8), band.add(-0.7, 2.7, -8.8), 54, 0, cut, true);
-            case 662 -> new Shot(band.add(-2.9, 2.5, -2.6 - d * 0.004), band.add(0, 2.25, -5.2), 42, 0, cut, true);
-            case 663 -> new Shot(band.add(-6.6 + d * 0.03, 1.5, 2.2), band.add(-0.6, 2.8, -6.8), 58, 0, cut, true);
+            case 652 -> { Vec3 v = one(b, com.groid.papon.boss.BandRole.VIOLIN_2); yield new Shot(v.add(2.5, 1.65, 3.4 - d * 0.004), v.add(0.1, 1.35, 0), 40, 0, cut, true); }
+            case 653 -> new Shot(band.add(-3.0, 2.6, -3.3 - d * 0.004), band.add(0, 2.25, -5.2), 42, 0, cut, true);
+            case 654 -> new Shot(band.add(-3.4 + d * 0.006, 3.8, -0.8), band.add(-0.7, 2.7, -8.8), 54, 0, cut, true);
+            case 655 -> new Shot(band.add(-2.9, 2.5, -2.6 - d * 0.004), band.add(0, 2.25, -5.2), 42, 0, cut, true);
+            case 656 -> new Shot(band.add(-6.6 + d * 0.03, 1.5, 2.2), band.add(-0.6, 2.8, -6.8), 58, 0, cut, true);
             // -- the muchachas
-            case 664 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(at.add(-2.4, 1.5, 8.2 - 0.9 * k), at.add(0, 2.2, 0), 48, 0, cut); }
-            case 665 -> new Shot(bowl(-9.5, 2.0, -10.0 - d * 0.015), bowl(1.2, 2.2, -23.5), 62, 0, cut, true);
-            case 666 -> { Vec3 m = at.lerp(her, 0.5); yield new Shot(m.add(-5.9 + d * 0.012, 0.9, 7.0), m.add(0, 2.5, 0), 56, 0, cut); }
-            case 667 -> { Vec3 m = at.lerp(her, 0.5); double k = smooth(Mth.clamp((d - 34) / 34, 0, 1)); yield new Shot(m.add(-5.2 - 0.5 * k, 1.4 + 0.3 * k, 3.4 + 1.4 * k), m.add(0, 1.9, 0), 48, 0, cut); }
+            case 657 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(at.add(-2.4, 1.5, 8.2 - 0.9 * k), at.add(0, 2.2, 0), 48, 0, cut); }
+            case 658 -> new Shot(bowl(-9.5, 2.0, -10.0 - d * 0.015), bowl(1.2, 2.2, -23.5), 62, 0, cut, true);
+            case 659 -> { Vec3 m = at.lerp(her, 0.5); yield new Shot(m.add(-5.9 + d * 0.012, 0.9, 7.0), m.add(0, 2.5, 0), 56, 0, cut); }
+            case 660 -> { Vec3 m = at.lerp(her, 0.5); double k = smooth(Mth.clamp((d - 34) / 34, 0, 1)); yield new Shot(m.add(-5.2 - 0.5 * k, 1.4 + 0.3 * k, 3.4 + 1.4 * k), m.add(0, 1.9, 0), 48, 0, cut); }
             // -- one last dance
-            case 668 -> { double k = Math.min(1, d / 40); yield new Shot(at.add(-2.3, 1.7, 6.2 - 0.9 * k), at.add(-0.1, 2.3, 0), 42, 0, cut); }
-            case 669 -> new Shot(at.add(-3.2, 0.6, 9.4 - d * 0.01), at.add(0.4, 5.0, -2), 70, d < 10 ? (float) Math.sin(t * 2.1) * 1.4F : 0, cut, true);
+            case 661 -> { double k = Math.min(1, d / 40); yield new Shot(at.add(-2.3, 1.7, 6.2 - 0.9 * k), at.add(-0.1, 2.3, 0), 42, 0, cut); }
+            case 662 -> new Shot(at.add(-3.2, 0.6, 9.4 - d * 0.01), at.add(0.4, 5.0, -2), 70, d < 10 ? (float) Math.sin(t * 2.1) * 1.4F : 0, cut, true);
             default -> {
                 // everything has stopped: in to his eyes, and they are the only thing there is
                 double k = Math.min(1, d / 5), q = k * k * (3 - 2 * k), slow = Mth.clamp((d - 5) / 60, 0, 1);

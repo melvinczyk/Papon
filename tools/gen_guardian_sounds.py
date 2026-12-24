@@ -29,9 +29,33 @@ def dark():
     return mix(y, at(drum(34, .36, .6, 21), .77, .9))
 
 
-def heart():
-    """His, from the inside, in a room with nothing else in it: the two halves of it, felt before they are heard."""
-    return reverb(soft(mix(drum(43, .55, 1.0, 40) * 1.2, .6 * drum(86, .16, .7, 41), at(mix(drum(37, .7, .8, 42), .4 * drum(74, .16, .5, 43)), .27, .85)), 1.8), sec=1.6, wet=.22, pre=.03, dark=600, seed=40)
+def valve(modes, sec, seed, slack=.016):
+    """One shut of a valve, heard through a chest: a few low notes of the wall of it, struck together and dead almost at once, a little sharp as they start; a dull knock of
+    noise in front; and the second leaf of it, a hair later."""
+    r = np.random.default_rng(seed)
+    t = tt(sec)
+    hit = np.zeros_like(t)
+    for f, a, d in modes:
+        run = f * (1 + .30 * np.exp(-t / .018)) * r.uniform(.97, 1.03)
+        hit += a * np.sin(TAU * np.cumsum(run) / SR + r.uniform(0, .5)) * np.exp(-t / d) * np.clip(t / .006, 0, 1)
+    hit += .45 * lp(noise(sec, seed + 1), 210, 4) * np.exp(-t / .022) * np.clip(t / .004, 0, 1)
+    return mix(hit, at(hit, slack * r.uniform(.8, 1.3), .5), length=len(t))
+
+
+def heart(n=0):
+    """His, from the inside (the user, 2026-12-24: "redo the heartbeat sound"; the first was two drums in a hall: they ran into each other and rang on under the next beat).
+    Lub: long, low and full. Dub: a third of a second on, shorter, tighter, a little higher. Nothing between them but the blood going by. Close, dry and muffled: no slap on
+    it and no room round it. Most of it between 60 and 200 Hz, where any speaker has it, with the weight of it under that."""
+    r = np.random.default_rng(400 + n)
+    t = tt(.95)
+    lub = valve([(46, .8, .075), (68, 1.0, .070), (97, .75, .050), (141, .42, .034), (188, .2, .022)], .5, 410 + 10 * n, .022)
+    dub = valve([(60, .5, .050), (88, .9, .046), (126, .62, .034), (176, .34, .024), (232, .14, .016)], .4, 415 + 10 * n, .014)
+    gap = .305 + r.uniform(-.008, .008)
+    blood = bp(noise(.95, 420 + 10 * n), 70, 260) * (np.exp(-((t - .17) / .055) ** 2) + .55 * np.exp(-((t - gap - .2) / .08) ** 2))
+    y = mix(lub, at(dub, gap, .80 + r.uniform(-.05, .05)), .16 * blood, length=len(t))
+    # the chest: it rings a little at a hundred, and lets nothing sharp out
+    y = lp(y + .5 * bp(y, 80, 130), 330, 4)
+    return hp(soft(y, 1.7), 28) * np.interp(t, (0, .002, .75, .95), (0, 1, 1, 0))
 
 
 def gather():
@@ -170,8 +194,9 @@ def glint():
     return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
 
 
-MADE = {k: globals()[k] for k in ('leave', 'dark', 'heart', 'gather', 'eyes', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
 MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
+HEARTS = 4                 # (no two beats of it quite the same)
 
 
 def main():
@@ -185,6 +210,10 @@ def main():
         s['guardian.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
     for old in ('nod', 'blow', 'petals', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
+    if not sys.argv[1:] or 'heart' in sys.argv[1:]:
+        for n in range(HEARTS):
+            write_ogg(os.path.join(ASSETS, 'sounds/guardian/heart%d.ogg' % (n + 1)), heart(n), 0.95)
+    s['guardian.heart'] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/heart%d' % (n + 1), 'attenuation_distance': 64} for n in range(HEARTS)]}
     # the stands, heard from wherever the camera is (crowd.* carry sixteen blocks)
     s['guardian.house'] = {'category': 'neutral', 'sounds': [{'name': 'papon:crowd/roar_rec_' + c, 'attenuation_distance': 128} for c in 'abc']}
     s['guardian.breath'] = {'category': 'neutral', 'sounds': [{'name': 'papon:crowd/gasp', 'attenuation_distance': 128}]}

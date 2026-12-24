@@ -788,7 +788,7 @@
   "voice.boss2.soul_iam": {"sounds": [{"name": "papon:voice/boss2/soul_iam"}]},
   "voice.boss2.soul_final": {"sounds": [{"name": "papon:voice/boss2/soul_final"}]},
   "guardian.gather": {"category": "neutral", "sounds": [{"name": "papon:guardian/gather", "attenuation_distance": 64}]},
-  "guardian.heart": {"category": "neutral", "sounds": [{"name": "papon:guardian/heart", "attenuation_distance": 64}]},
+  "guardian.heart": {"category": "neutral", "sounds": [{"name": "papon:guardian/heart1", "attenuation_distance": 64}, {"name": "papon:guardian/heart2", "attenuation_distance": 64}, {"name": "papon:guardian/heart3", "attenuation_distance": 64}, {"name": "papon:guardian/heart4", "attenuation_distance": 64}]},
   "guardian.house": {"category": "neutral", "sounds": [{"name": "papon:crowd/roar_rec_a", "attenuation_distance": 128}, {"name": "papon:crowd/roar_rec_b", "attenuation_distance": 128}, {"name": "papon:crowd/roar_rec_c", "attenuation_distance": 128}]},
   "guardian.breath": {"category": "neutral", "sounds": [{"name": "papon:crowd/gasp", "attenuation_distance": 128}]}
 }

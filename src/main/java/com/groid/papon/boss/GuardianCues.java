@@ -34,8 +34,9 @@ public final class GuardianCues {
             add(l, "", GuardianScene.STANDS + 6 + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.8F, 0.8F + 0.05F * (i * 7 % 11));
         }
         him(l, "", GuardianScene.STANDS + 60, "papon:boss.cine_absorb", up, 0.7F, 0.85F);
-        // his band's: one to a face, higher and higher
-        for (int i = 1; i <= 12; i++) add(l, "", GuardianScene.soulAt(i), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 1.0F, 0.86F + 0.045F * i);
+        // his band's, higher and higher (every other one of the wave of them: they go five ticks apart)
+        int[] order = {1, 4, 5, 6, 9, 2, 7, 10, 12};
+        for (int i = 0; i < order.length; i++) add(l, "", GuardianScene.soulAt(order[i]), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 1.0F, 0.88F + 0.055F * i);
         // and there is one left: the wind, and the two of them
         far(l, "p4.singer", 12, "papon:tale.air", 0.7F, 0.8F);
         add(l, "p4.last", 0, "papon:guardian.leave", singer, 1.0F, 1.0F);
@@ -43,7 +44,12 @@ public final class GuardianCues {
         far(l, "p4.zoom", 0, "papon:guardian.dark", 1.0F, 1.0F);
         l = of(m, BossState.P4_HALFBAKED);
         // his heart, and there is nothing else (the user: "we hear his HEARTBEAT")
-        for (int t : GuardianScene.heart()) far(l, "", t, "papon:guardian.heart", 1.0F, 1.0F);
+        int[] heart = GuardianScene.heart();
+        for (int i = 0; i < heart.length; i++) {
+            // (the last three of it, after he has shut his eyes: further apart, and less and less in them)
+            int left = heart.length - 1 - i;
+            far(l, "", heart[i], "papon:guardian.heart", left > 2 ? 1.0F : 0.64F + 0.13F * left, left > 2 ? 1.0F : 0.84F + 0.05F * left);
+        }
         far(l, "p4.streaks", 0, "papon:guardian.gather", 1.0F, 1.0F);
         him(l, "p4.eyes", 0, "papon:guardian.eyes", here, 1.0F, 1.0F);
         him(l, "p4.eyes2", 0, "papon:guardian.eyes", here, 1.0F, 0.7F);
