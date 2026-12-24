@@ -1247,7 +1247,7 @@ public final class Cinematic {
             case 190 -> new Shot(bowl(5.6 - d * 0.02, 2.5, -29.6), bowl(-0.6, 2.0, -37.6), 52, 0, cut, true);
             // -- the bow
             case 191 -> new Shot(bowl(-4.0, 1.0, -6.6 + d * 0.012), bowl(-0.2, 2.6, 1), 54, 0, cut);
-            case 192 -> new Shot(bowl(-6.4, 1.5, -1.8 + d * 0.012), bowl(0, 2.9, -0.2), 48, 0, cut);
+            case 192 -> new Shot(bowl(-8.4, 1.1, -2.6 + d * 0.014), bowl(-0.6, 2.9, 0), 46, 0, cut);
             case 193 -> { Vec3 e = bowl(6.2, 0.9, 8.4); yield new Shot(e, e.add(-4.2, 5.2, -11 - d * 0.01), 64, d < 4 ? 1.2F : 0, cut, true); }
             case 194 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(2.3 - 0.4 * k, 1.4, -6.3 + 0.6 * k), bowl(0, 2.7, 1), 46, 0, cut); }
             case 195 -> new Shot(bowl(-2.6, 0.8, -11.4 + d * 0.012), bowl(0, 3.6, 1), 58, 0, cut, true);

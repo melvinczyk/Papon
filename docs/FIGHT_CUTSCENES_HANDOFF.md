@@ -10,7 +10,7 @@
 | **Scene 3, the aura farm** (guitar, apology, farm, "where were we?", the stands worked up to the first sung word) | third version 2026-12-24, to the user's notes on the second; one scene, 54 s, critic PASS, no clipping, face clear; see "Scene 3 as built" |
 | **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
-| Script, scene 6 (the transformation) | **approved** ("perfect"), nothing animated yet |
+| **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
 | Script, 7: death, throne, serpents, farewell | told through with the user, their notes in; nothing animated |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
@@ -18,7 +18,7 @@
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's third version and everything after it: only drawn so far |
 
-**Next: scene 6, the transformation** (script section 6), then on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
+**Next: scene 7, his death** (script section 7), then 8, the ghost at the truck; on in the script's order without asking (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too"), the props after all of them: animation straight away, `tools/fight_draw.sh`, the critic, clips with sound.
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -261,6 +261,36 @@ Also changed: his glow is gold until "let's dance", then crimson as before; in t
 
 **The scene's check:** as scene 4, with `tale`. What `fight_seen.py` still lists: the scar close, the cough into his fist, and shots of his back that are meant (the throne, the city, the moon).
 **Not checked:** the running game; sounds and new lines by ear.
+
+## Scene 6 as built (2026-12-24): the last of him
+`P4_BRETHREN` (236 t) → `P4_SOULS` (480) → `P4_HALFBAKED` (452) → `P4_BOW` (233) → `P4_SERPENTS` (214) → `P4_TALKING` (54) → `P4_TOBAND` (108) → `P4_HONOR` (500) → `P4_MUCHACHAS` (252) → `P4_GOODTIME` (155, then the first sung word). Simulator scene `guardian`, 47 shots, panels 170 to 216. No player in it.
+
+**What happens** (beats `p4.*`)
+| State | On screen |
+|---|---|
+| BRETHREN | round to his own, arms open: "This is the night we were made for."; low, under the dark moon; it turns and lights him |
+| SOULS | theirs, out of every row (a stand turning to bone, close); he goes up off the sand; the band's along the stage; Gordo: "¡Mis huesos! ...I feel GREAT!"; **the singer is the last: he looks up and nods, Papon nods back, his soul crosses the sand**; "Yes... I can feel every one of you."; every lamp in the house goes into him, and out |
+| HALFBAKED | **black.** "It's not right to go into a fight half baked": **a crack at a time down his crust, glowing, one running under his smile**; it comes off him in plates (`p4.blow`); black; two eyes. "I am Papon..." a breath "...the Final Guardian." On one frame everything at once: the dead's coliseum, the sun behind him, bone wings, marigolds; down on the sand; "¡Mira al jefe!" |
+| BOW | the bow in his fist, drawn at the moon, gone; it goes round the moon in green; he calls the two of them by name |
+| SERPENTS, TALKING | Quetzalcóatl's head out of the black smoke; all of him low over Papon's head; both of them round the bowl; "Now we're TALKING!" |
+| TOBAND, HONOR | a walk; hand on his heart, his head down to them; "one last song"; their own goodbyes (a violin, the singer, a trumpet), each to a face; "...Sí, jefe."; brass |
+| MUCHACHAS, GOODTIME | "Hey! Where are my muchachas?", two claps, up they come; one of them under his hand and down over his arm; "Show me a GOOD time!"; the house goes up; **everything stops but his eyes: "One last dance, amigo."** |
+
+**New**
+| Piece | Where |
+|---|---|
+| Where he is, what is lit, whose soul is whose, the serpents' way | `boss/GuardianScene`, pure, for both sides, simulator and critic |
+| The server | one method, `PaponBossEntity.guardianScene` (the eleven `tickP4Brethren..GoodTime` are gone). The dead's bowl is built **while the screen is black** |
+| Souls, cracks, plates, sun, petals, bow, the girls' fire | `client/GuardianFx` (no particles); the black room (`black()`: nothing else of the world is drawn) |
+| Four plates of crust | `tools/tale_props/src/model.py` `crust` → `meshes/finale_tale_crust_{a..d}.json` |
+| Sounds | `boss/GuardianCues`; 23 new `sounds/guardian/*.ogg` by `tools/gen_guardian_sounds.py` |
+| His line | `p4_guardian` with a breath held in it: `gen_boss_voice.PAUSED`, `--hold` |
+| The singer's nod | `BandState.GIVE`, clip `give`. (`gen_band_anims.py` run whole changes `play_violin`, `play_coro` and `band_poses.json`: only `give` was taken from it) |
+| His clips | ten, on `Arms`; `hover()` for him in the air |
+| The simulator | `fight/Dead`: the dead's bowl (at its real size), skeletons by when they gave, the dancers, both serpents through the game's own renderer, black, moonlight. `fight_draw.sh --list` writes no serpents (half a gigabyte) |
+
+**The scene's check:** as before, with `guardian`; `build/fight/floor.py guardian` (hands under the floor).
+**Not checked:** the running game; the sounds by ear.
 
 ## In the running game
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance) or `scene:apology` (scene 3), about 2 min: films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:
