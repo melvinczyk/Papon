@@ -230,6 +230,16 @@ public final class Cinematic {
     private static int unblockPick;
 
     /**
+     * A scene on its own clock in the bowl: every shot of it was seen and judged where it stands, and what is about him is drawn by the scene. Never moved
+     * (2026-12-24: the van's entity, not to be seen, was "in the way" of four shots of scene 4, and he was filmed from the side with a wing over him).
+     */
+    private static boolean exact(PaponBossEntity b) {
+        BossState s = b.getBossState();
+        return b.inColiseum() && (com.groid.papon.boss.WakeScene.on(s) || com.groid.papon.boss.AuraScene.on(s) || com.groid.papon.boss.GodScene.on(s)
+                || com.groid.papon.boss.TaleScene.on(s) || com.groid.papon.boss.GuardianScene.on(s) || com.groid.papon.boss.DeathScene.on(s));
+    }
+
+    /**
      * Keeps the subject in view: if a wall, a tree or the van stands between the camera and him, the
      * same shot from the other side of him, then craned up, then craned up on the other side, then
      * high above; only if all of those are blocked does the camera come in to just short of whatever
@@ -237,7 +247,7 @@ public final class Cinematic {
      * camera does not hop between angles.
      */
     private static Shot unblock(Minecraft mc, Shot s, PaponBossEntity subject) {
-        if (s.free()) return s;
+        if (s.free() || exact(subject)) return s;
         int state = subject.getBossState().ordinal();
         if (unblockState != state || s.cut()) {
             // a new shot: look again from its own angle
@@ -1153,7 +1163,7 @@ public final class Cinematic {
             // over the hats of the ones who cannot stop playing: up at the back of him, and all of it beyond him
             case 418 -> new Shot(bowl(2.6 - d * 0.03, 4.6 + d * 0.006, -19.4), bowl(0, 4.4, 0), 66, (float) (Math.sin(t * 2.3) * 0.5), cut, true);
             // once round him, in the middle of it
-            case 419 -> { double k = smooth(Mth.clamp(d / 56.0, 0, 1)); yield new Shot(bowl(0, 1.3 + 2.3 * k, 0).add(way(-96 + 112 * k, 11 - 1.8 * k)), bowl(0, y + 1.9, 0), 60 - 4 * (float) k, (float) (3 - 3 * k), cut); }
+            case 419 -> { double k = smooth(Mth.clamp(d / 56.0, 0, 1)); yield new Shot(bowl(0, 1.3 + 2.3 * k, 0).add(way(-56 + 78 * k, 10.4 - 1.6 * k)), bowl(0, y + 1.9, 0), 60 - 4 * (float) k, (float) (3 - 3 * k), cut); }
             case 420 -> new Shot(bowl(1.5, 0.8, 8.2 - d * 0.02), bowl(0, 2.0 + y * 0.7, 0), 52, (float) jolt(since.applyAsDouble("ascend.down"), 2.6, 10), cut);
             case 421 -> new Shot(bowl(-0.9 + d * 0.006, 1.45, 5.5 - d * 0.012), bowl(0, 1.95, 0), 44, 0, cut);
             case 422 -> {

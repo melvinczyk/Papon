@@ -555,8 +555,9 @@ public final class GodShow {
             plate(f, p.add(side.scale(0.05)), p.subtract(side.scale(0.05)), end.subtract(side.scale(0.6)), end.add(side.scale(0.6)), WHITE, 0.06F * a, 0);
             // straight down them: they fill the picture
             float on = (float) Mth.clamp((way.dot(eye.subtract(p).normalize()) - 0.55) / 0.42, 0, 1);
-            glow(f, p, 0.24 + 0.5 * on, WHITE, a * (0.5F + 0.4F * on));
-            glow(f, p, 0.5 + 1.3 * on, LILAC, 0.3F * a * (0.3F + on));
+            Vec3 q = p.add(eye.subtract(p).normalize().scale(0.45));           // (clear of the glass, or half of it is inside the car)
+            glow(f, q, 0.24 + 0.55 * on, WHITE, a * (0.5F + 0.5F * on));
+            glow(f, q, 0.5 + 1.5 * on, LILAC, 0.36F * a * (0.3F + on));
         }
     }
 

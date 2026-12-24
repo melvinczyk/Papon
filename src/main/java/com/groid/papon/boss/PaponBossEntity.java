@@ -2061,6 +2061,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** /papon bossstate: an attack starts as if he had picked it (cooldowns, its set-up), anything else is just set. */
     public void force(BossState s) {
         LivingEntity target = level() instanceof ServerLevel level ? pickTarget(level) : null;
+        if (!bandWoken && inColiseum() && (s == BossState.P3_KNOCKBACK || s == BossState.P4_FALL || s == BossState.P5_FALL) && level() instanceof ServerLevel at) {
+            bandWoken = true;               // a later phase asked for in the middle of his arrival: they are up, dressed and ready for it
+            for (MariachiEntity m : band(at)) m.ready();
+        }
         boolean startable = switch (s) {
             case SWIPE, UPPERCUT, LEAP, CHARGE_WINDUP, BREATH, THROW, BLINK, GATLING, DASH_COMBO, GRAB, PUNT_RUN, P2_BARRAGE, P2_METEOR,
                  P2_DIVE, VAN_GRAB, CLEAVER_TOSS, BURRITO_TOSS, DRUNK_SWIG, HAYMAKER, COMAL_SLAM, QTE_GRAB, P2_FRY_VOLLEY, P2_MASH, P2_TOT,
@@ -4632,7 +4636,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 int out = GodScene.out(t);
                 if (out * braziers.size() / GodScene.STEPS > braziersOut) {
                     lightsOut(level, out * braziers.size() / GodScene.STEPS);
-                    Fx.dust(level, position(), 0.8, 4);
                     PaponNetwork.shake(level, position(), 48, 0.16F, 5);
                 }
             }
@@ -4663,7 +4666,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t == GodScene.at("ascend.horns") || t == GodScene.at("ascend.word")) { crowdRoar(level, 60); PaponNetwork.shake(level, position(), 96, 1.0F, 24); }
                 if (t < GodScene.at("ascend.fist") && t % 23 == 0) PaponNetwork.shake(level, position(), 96, 0.45F, 8);
                 if (t == GodScene.at("ascend.band") + 6) { List<MariachiEntity> b = band(level); if (b.size() > 1) b.get(1).blurt("p3_wings", 40); }
-                if (t == GodScene.at("ascend.fist")) { for (MariachiEntity m : band(level)) m.awe(); crowdMood(level, CrowdMood.HUSH); }
+                if (t == GodScene.at("ascend.fist")) { for (MariachiEntity m : band(level)) { m.ready(); m.awe(); } crowdMood(level, CrowdMood.HUSH); }
                 if (t == GodScene.at("ascend.down")) PaponNetwork.shake(level, position(), 64, 0.8F, 12);
                 if (t == GodScene.at("ascend.god")) sayPlain("p3_god", 80);
                 if (t == GodScene.at("ascend.word")) crowdReact(level, CrowdMood.ROAR, 80);
@@ -4712,8 +4715,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t == GodScene.at("go.go")) {
                     crowdRoar(level, 50);
                     for (MariachiEntity m : band(level)) m.ready();
-                    PaponNetwork.shake(level, position(), 64, 0.7F, 14);
-                    Fx.dust(level, position(), 3, 14);
+                    PaponNetwork.shake(level, position(), 64, 0.7F, 14);        // (no dust: it hung over his mouth on the word)
                 }
             }
             default -> {}

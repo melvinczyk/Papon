@@ -35,7 +35,9 @@ public final class AuraFx {
     private AuraFx() {}
 
     /** {paper: 12 corners, rgb}, {light: 12 corners, rgb, near and far alpha, 1}, {glows: place, radius, rgb, alpha}; how much of the paper is still about. */
-    public record Frame(List<float[]> paper, List<float[]> quads, List<float[]> glows, float left) {}
+    public record Frame(List<float[]> paper, List<float[]> quads, List<float[]> glows, float left) {
+        int size() { return paper.size() + quads.size() + glows.size(); }
+}
 
     private static final float[] GOLD = {1F, 0.72F, 0.22F}, PALE = {1F, 0.92F, 0.68F}, FIRE = {1F, 0.45F, 0.12F}, WHITE = {1, 1, 1}, PINK = {1F, 0.36F, 0.56F};
     /** The flag's, and gold (AuraScene.Shell.colour). */

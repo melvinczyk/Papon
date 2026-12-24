@@ -71,8 +71,9 @@ final class SceneShots {
         int k = tick - began;
         boolean window = scene().equals("truck") || scene().equals("open"), more = at + 1 < QUEUE.length;
         // (between two scenes in the bowl it stays as it is)
-        if ((window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
-        if (k > 100 && tick % 10 == 0) alone(mc);
+        // (before the first: everything an old run left, wherever you wake up; a house of his with him in it was let stand, and four of him were in the film)
+        if (at == 0 && k < 100 && k % 6 == 0 || (window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
+        if (k > 100 && tick % 5 == 0) alone(mc);
         if (window) truck(mc, k);
         else if (scene().equals("apology") || scene().equals("salt") || scene().equals("wake")) { if (!joined) aura(k); }
         else bowl(mc, k);
@@ -96,7 +97,7 @@ final class SceneShots {
             if (mc.screen != null) { PaponMod.LOG.info("[scene] {} closing {}", where, mc.screen.getClass().getName()); mc.setScreen(null); }
             if (t % 20 == 0) {
                 Vec3 c = mc.gameRenderer.getMainCamera().getPosition();
-                PaponMod.LOG.info("[scene] {} he {} yaw {} you {} camera {} fps {}", where, at(b.position()), (int) b.getYRot(), at(mc.player.position()), at(c), mc.getFps());
+                PaponMod.LOG.info("[scene] {} he {} yaw {} you {} camera {} show {} saving {} fps {}", where, at(b.position()), (int) b.getYRot(), at(mc.player.position()), at(c), com.groid.papon.client.GodFx.cost, SAVING.get(), mc.getFps());
             }
         }
         // and what you are left with once it lets go
@@ -191,15 +192,19 @@ final class SceneShots {
 
     private static String at(Vec3 p) { return String.format(Locale.ROOT, "%.1f %.1f %.1f", p.x, p.y, p.z); }
 
+    /** Pictures still being written: while there are many, a low frame rate is the film's own doing. */
+    private static final java.util.concurrent.atomic.AtomicInteger SAVING = new java.util.concurrent.atomic.AtomicInteger();
+
     private static void frame(Minecraft mc, String name) {
         NativeImage full = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        SAVING.incrementAndGet();
         Util.ioPool().execute(() -> {
             try (full; NativeImage half = new NativeImage(full.getWidth() / 2, full.getHeight() / 2, false)) {
                 full.resizeSubRectTo(0, 0, full.getWidth(), full.getHeight(), half);
                 half.writeToFile(new File(mc.gameDirectory, "screenshots/scene/" + name + ".png"));
             } catch (Exception e) {
                 PaponMod.LOG.error("[scene] {}", name, e);
-            }
+            } finally { SAVING.decrementAndGet(); }
         });
     }
 

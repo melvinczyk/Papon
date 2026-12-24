@@ -621,10 +621,11 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         // seen from inside the beam (or close to it) it would wash everything behind it out: fade it
         net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         double axis = Math.hypot(cam.x - at.x, cam.z - at.z);
-        float inside = (float) net.minecraft.util.Mth.clamp((axis - 2.5) / 6.0, 0.2, 1.0);
-        k *= inside;
-        cone(vc, m, top, ground, 0.5F, 3.4F * scale, 255, 240, 214, (int) (26 * k * flick));
-        cone(vc, m, top, ground, 0.25F, 1.9F * scale, 255, 248, 230, (int) (38 * k * flick));
+        float inside = (float) net.minecraft.util.Mth.clamp((axis - 3.5) / 9.0, 0.1, 1.0);
+        // (2026-12-24: two hard cones were panes of glass across his face; a soft shaft turned to the lens, nothing at its edges)
+        shaft(vc, m, cam.x - at.x, cam.z - at.z, top, ground, 0.6F, 4.2F * scale, 255, 240, 214, (int) (54 * k * inside * flick));
+        shaft(vc, m, cam.x - at.x, cam.z - at.z, top, ground, 0.3F, 2.2F * scale, 255, 248, 230, (int) (60 * k * inside * flick));
+        k *= Math.max(0.55F, inside);
         // the pool on the sand
         int n = 32;
         float r = 3.6F * scale;
@@ -642,26 +643,21 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         }
     }
 
-    /** One cone of the beam: from a small ring at the lamp down to {@code r1} at the ground, fading out toward the lamp. Both sides. */
-    private static void cone(VertexConsumer vc, org.joml.Matrix4f m, float top, float bottom, float r0, float r1, int cr, int cg, int cb, int alpha) {
-        int n = 28;
-        for (int i = 0; i < n; i++) {
-            float a0 = (float) (Math.PI * 2 * i / n), a1 = (float) (Math.PI * 2 * (i + 1) / n);
-            float c0 = net.minecraft.util.Mth.cos(a0), s0 = net.minecraft.util.Mth.sin(a0), c1 = net.minecraft.util.Mth.cos(a1), s1 = net.minecraft.util.Mth.sin(a1);
-            float mid = bottom + (top - bottom) * 0.35F;
-            float rm = r1 + (r0 - r1) * 0.35F;
-            for (int side = 0; side < 2; side++) {
-                float[][] ring = side == 0 ? new float[][]{{c0, s0}, {c1, s1}} : new float[][]{{c1, s1}, {c0, s0}};
-                // the lower part, bright at the ground
-                vc.vertex(m, ring[0][0] * r1, bottom, ring[0][1] * r1).color(cr, cg, cb, alpha).endVertex();
-                vc.vertex(m, ring[1][0] * r1, bottom, ring[1][1] * r1).color(cr, cg, cb, alpha).endVertex();
-                vc.vertex(m, ring[1][0] * rm, mid, ring[1][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[0][0] * rm, mid, ring[0][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                // the upper part, fading into the dark at the lamp
-                vc.vertex(m, ring[0][0] * rm, mid, ring[0][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[1][0] * rm, mid, ring[1][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[1][0] * r0, top, ring[1][1] * r0).color(cr, cg, cb, alpha / 6).endVertex();
-                vc.vertex(m, ring[0][0] * r0, top, ring[0][1] * r0).color(cr, cg, cb, alpha / 6).endVertex();
+    /** A shaft of light seen from {@code (x, z)} off: brightest down its middle and at the ground, nothing at its edges or its lamp. Behind him, so that he stands in front of it. */
+    private static void shaft(VertexConsumer vc, org.joml.Matrix4f m, double x, double z, float top, float bottom, float r0, float r1, int cr, int cg, int cb, int alpha) {
+        double far = Math.max(0.01, Math.hypot(x, z));
+        float sx = (float) (z / far), sz = (float) (-x / far), bx = (float) (-x / far), bz = (float) (-z / far);
+        int n = 6, w = 8;
+        for (int j = 0; j < n; j++) {
+            float h0 = (float) j / n, h1 = (float) (j + 1) / n;
+            for (int i = 0; i < w; i++) {
+                float u0 = 2F * i / w - 1, u1 = 2F * (i + 1) / w - 1;
+                float[][] q = {{u0, h0}, {u1, h0}, {u1, h1}, {u0, h1}};
+                for (int side = 0; side < 2; side++) for (int c = 0; c < 4; c++) {
+                    float[] p = q[side == 0 ? c : 3 - c];
+                    float r = r1 + (r0 - r1) * p[1], soft = 1 - p[0] * p[0], up = (1 - p[1]) * (1 - p[1]);
+                    vc.vertex(m, sx * r * p[0] + bx * 1.2F, bottom + (top - bottom) * p[1], sz * r * p[0] + bz * 1.2F).color(cr, cg, cb, (int) (alpha * soft * soft * (0.12F + 0.88F * up))).endVertex();
+                }
             }
         }
     }

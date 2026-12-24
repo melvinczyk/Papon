@@ -220,8 +220,14 @@ public final class GodFx {
         for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
         for (float[] g : f.glows) FinaleFx.glow(m, light, g, cam);
         buffers.endBatch(PaponRenderTypes.glow());
-        AuraFx.draw(pose, GodShow.at(b.getBossState(), b.ticksInState() + event.getPartialTick(), cam), cam, true);
+        long began = System.nanoTime();
+        AuraFx.Frame show = GodShow.at(b.getBossState(), b.ticksInState() + event.getPartialTick(), cam);
+        AuraFx.draw(pose, show, cam, true);
+        cost = String.format(java.util.Locale.ROOT, "%.1f ms, %d blocks", (System.nanoTime() - began) / 1e6, show.size());
     }
+
+    /** What the last frame of the show took (dev/SceneShots writes it down). */
+    public static String cost = "";
 
     private static void prop(Prop p, PoseStack pose, MultiBufferSource buffers, Vec3 cam, net.minecraft.world.level.Level level, Vec3 bowl) {
         SkinnedMesh mesh = SkinnedMesh.get(p.mesh);
