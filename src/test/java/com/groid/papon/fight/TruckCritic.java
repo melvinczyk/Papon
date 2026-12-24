@@ -90,6 +90,11 @@ final class TruckCritic implements SimScene {
             takes.add(new Take(from, to, k.name, k.size, t -> shot(t, from, to), t -> k.who, k.tags));
             a = z;
         }
+        blocks(set);
+    }
+
+    /** The truck, block by block. */
+    static void blocks(Solid set) throws IOException {
         JsonObject o = JsonParser.parseString(Files.readString(Path.of("build/fight/set_truck.json"))).getAsJsonObject();
         JsonArray b = o.getAsJsonArray("blocks"), pal = o.getAsJsonArray("palette");
         for (int i = 0; i < b.size(); i += 4) {

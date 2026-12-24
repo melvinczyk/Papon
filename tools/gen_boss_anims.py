@@ -4163,6 +4163,38 @@ def b_p5_fall():
     return a
 
 
+def b_p6_open():
+    """BossState.P6_OPEN (boss/ShopScene, beats open.*): his ghost at his own window. Up from under the counter hat first, eyes shut; two hands down on the wood, and there they stay. Your
+    coupon hangs in front of him: he bends to it, that is all, and pats it in under his apron. One arm out to his side, not looking: a taco lands in it; over to you. The little one's
+    voucher: down to him, and dead still until the word is out. Then his arms open. No legs."""
+    rise, see, late, coupon, read, real, took, cook, flip, give, given, little, out, fake, half, blank, fraud, tremble, back, house, wide, end = (
+        beat('open.' + k, 0) for k in ('rise', 'see', 'late', 'coupon', 'read', 'real', 'took', 'cook', 'flip', 'give', 'given', 'little', 'out', 'fake', 'half', 'blank', 'fraud', 'tremble', 'back', 'house', 'wide', 'end'))
+    a = B('p6_open', end, 'hold')
+    a.vis('toque', True, []).vis('mustache', False, []).vis('fraud_coupon', False, [])
+    no_legs(a)
+    UNDER, UP = [0, -29, 0], [0, 0, 0]
+    a.pos('root', [(0, UNDER), (rise, UNDER), (rise + .5, [0, -17, 0], OUTQ), (rise + .85, [0, -15.5, 0], IO), (rise + 1.35, [0, 1.2, 0], IO), (rise + 1.75, UP, IO)]
+          + [(round(see + 1.6 * i, 2), [0, .5 if i % 2 else 0, 0], IO) for i in range(1, int((half - see) / 1.6))] + [(half, UP, IO), (back, UP)]
+          + [(round(back + 1.5 * i, 2), [0, .8 if i % 2 else 0, 0], IO) for i in range(1, int((end - back) / 1.5) + 1)], 'lin')
+    ON, PAT, SIDE, OVER, OPEN = ([-64, 0, 12], 1.62, 3), ([-74, -46, 0], 1.25, 5), ([-14, 0, 86], 1.6, 0), ([-84, 4, 6], 1.95, 5), ([-34, 0, 74], 1.7, 0)
+    A, m = Arms(a), Arms.m
+    A.both(0, ([0, 0, 10], 1, 0)).both(rise + .8, ([0, 0, 10], 1, 0)).both(rise + 1.02, ([-118, 0, 16], 1.5, 2), OUTQ).both(rise + 1.2, ON, INQ).both(took - .25, ON)
+    A.at(took + .25, PAT, m(ON)).at(took + .42, ([-70, -40, 0], 1.2, 4)).at(took + .56, PAT).at(cook, PAT)                    # in under the apron, a pat
+    A.at(cook + .45, SIDE).at(flip - .04, ([-14, 0, 90], 1.6, 0)).at(flip + .08, ([-14, 0, 78], 1.6, 0), None, OUTQ).at(flip + .3, SIDE)       # his arm knows where it will come down
+    A.at(give - .35, SIDE).at(give, OVER).at(given + .1, OVER).at(given + .6, ON).both(house + .05, ON)
+    A.both(house + .4, OPEN, OUTQ).both(house + 2.1, OPEN).both(house + 2.4, ([-24, 0, 96], 1.75, 0), IO).both(wide + .3, ([-20, 0, 104], 1.8, 0)).both(end, ([-20, 0, 100], 1.8, 0))
+    A.done(end)
+    a.rot('torso', [(0, [0, 0, 0]), (rise + 1.0, [-3, 0, 0]), (rise + 1.3, [11, 0, 0], IO), (see, [10, 0, 0]), (late - .1, [12, 0, 0], IO), (coupon, [12, 0, 0]), (read, [9, 0, 3], IO), (read + .7, [17, 0, 3], IO), (real - .1, [17, 0, 3]),
+                    (real + .3, [8, 0, 0], IO), (took, [8, 0, 0]), (cook, [6, 0, 0], IO), (cook + .5, [4, 0, -4], IO), (flip, [4, 0, -4]), (flip + .1, [5, 0, -7], OUTQ), (flip + .4, [4, 0, -4], IO), (give, [15, 0, 0], IO), (given + .1, [15, 0, 0]),
+                    (given + .7, [10, 0, 0], IO), (out, [10, 0, 0]), (fake - .1, [10, 0, -2]), (fake + .5, [21, 0, -5], IO), (back, [21, 0, -5]), (back + .8, [8, 0, 0], IO), (house, [9, 0, 0]), (house + .4, [-5, 0, 0], OUTQ), (house + 2.1, [-3, 0, 0]),
+                    (house + 2.4, [-7, 0, 0], IO), (end, [-6, 0, 0])], 'lin')
+    a.rot('body', [(0, [0, 0, 0]), (little + .5, [0, 0, 0]), (little + 1.1, [0, -9, 0], IO), (back + .3, [0, -9, 0]), (back + 1.0, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (rise + 1.2, [.97, 1.04, .97]), (rise + 1.5, [1.03, .97, 1.03], OUTQ), (see, [1, 1, 1], IO), (house + .1, [1, 1, 1]), (house + .4, [1.05, 1.02, 1.05], OUTQ), (wide, [1.02, 1, 1.02], IO), (end, [1.02, 1, 1.02])], 'lin')
+    still_brows(a)
+    a.acted = (round(half - .1, 2), round(tremble + .2, 2), [('open_late', late), ('open_real', real), ('open_house', house)])
+    return a
+
+
 def b_p5_you():
     """BossState.P5_YOU (DeathScene turns him). A shadow over him: he gets round, onto his hands, and looks up at what is throwing it. That is all he does. His eyes do the rest."""
     over, up, soft, you, end = (beat('end.' + k, 0) for k in ('over', 'up', 'soft', 'you', 'you_end'))
@@ -4771,7 +4803,7 @@ def b_d_tango_lose():
 
 
 PHASE_FOUR = [b_p4_fall, b_p4_riseup, b_p4_ignis, b_p4_prophecy, b_p4_throne, b_p4_brethren, b_p4_souls, b_p4_halfbaked, b_p4_bow, b_p4_watch,
-              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_d_serpientes, b_d_flechas,
+              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_d_serpientes, b_d_flechas,
               b_d_fly, b_d_martillo, b_d_gigante, b_d_grieta, b_d_petalos, b_d_conduct, b_d_danza, b_d_tzompantli, b_d_luna,
               b_d_ouroboros, b_d_salsa, b_d_camino, b_d_castillo, b_d_tango, b_d_tango_win, b_d_tango_lose, b_d_rage, b_d_juicio]
 

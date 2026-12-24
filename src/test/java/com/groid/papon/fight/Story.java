@@ -41,6 +41,8 @@ final class Story {
         SCENES.put("guardian", List.of(P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME));
         // the last blow, who you are, goodbye, the world without him, your seat, the farewell (boss/DeathScene)
         SCENES.put("death", List.of(P5_FALL, P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE, P5_FAREWELL));
+        // his ghost at his own window (boss/ShopScene), on the truck's set
+        SCENES.put("open", List.of(P6_OPEN));
     }
 
     final List<Tick> ticks = new ArrayList<>();
@@ -55,7 +57,7 @@ final class Story {
         you = name.equals("truck") ? new Vec3(0.8, 0, 3.4) : AuraScene.YOU;
         at = new Vec3(3.5, 0, -12);
         yaw = toward(new Vec3(0, 0, -16));
-        if (name.equals("truck")) {
+        if (name.equals("truck") || name.equals("open")) {
             // the truck's set: the window at 0 0 0, the line out along +z
             at = new Vec3(0, 1, -2.6);
             yaw = 0;
@@ -78,6 +80,7 @@ final class Story {
     static int length(BossState s) {
         if (s.theEnd()) return com.groid.papon.boss.DeathScene.length(s);
         return switch (s) {
+            case P6_OPEN -> com.groid.papon.boss.ShopScene.length();
             case TRUCK -> beat("truck.end", s.duration);
             case CHUG -> beat("tequila.end", s.duration);
             case ROAR -> 30;                     // (the cutscene lets go of the camera there)
@@ -148,6 +151,7 @@ final class Story {
                     for (String l : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + l, -1)) say(t, "truck_" + l, "him");
                     if (t == beat("truck.chef", -1)) say(t, "truck_chef", "little");
                 }
+                case P6_OPEN -> { for (String[] l : com.groid.papon.boss.ShopCues.LINES) if (t == com.groid.papon.boss.ShopScene.at(l[0])) say(t, l[1], "him"); }
                 case LEAP_OUT -> {
                     double p = Mth.clamp((t - 7) / 13.0, 0, 1);
                     at = new Vec3(0, 1.5, -0.7).lerp(new Vec3(1.2, 0, 5.6), p).add(0, Math.sin(Math.PI * p) * 2.4, 0);

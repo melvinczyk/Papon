@@ -35,7 +35,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static final ResourceLocation AURA_DEAD = PaponMod.id("textures/entity/papon_aura_dead.png");
     /** The Final Guardian's: the souls' jade green (gen_muertos.guardian_aura). */
     private static final ResourceLocation AURA_GUARDIAN = PaponMod.id("textures/entity/papon_aura_guardian.png");
-    private static final ResourceLocation MUERTOS = PaponMod.id("textures/entity/papon_muertos.png");
+    private static final ResourceLocation MUERTOS = PaponMod.id("textures/entity/papon_muertos.png"), GHOST = PaponMod.id("textures/entity/papon_boss_ghost.png");
+    /** How much of his ghost there is (the finale's: its own light, see-through). */
+    static final float GHOST_ALPHA = 0.88F;
     /** El Rey de los Muertos is bigger again. */
     private static final float MUERTOS_SCALE = 2.25F;
 
@@ -117,6 +119,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(PaponBossEntity boss) {
+        if (boss.getBossState() == BossState.P6_OPEN) return GHOST;
         return boss.isMuertos() && !BossModel.alive(boss) ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
     }
 
@@ -277,6 +280,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float k = 0.5F + 0.5F * net.minecraft.util.Mth.sin((entity.tickCount + partialTick) * 0.6F);
             return software.bernie.geckolib.core.object.Color.ofRGBA(1.0F, 0.55F + 0.2F * k, 0.5F + 0.15F * k, 1F);
         }
+        if (entity.getBossState() == BossState.P6_OPEN) return software.bernie.geckolib.core.object.Color.ofRGBA(1F, 1F, 1F, GHOST_ALPHA);
         boolean ghost = entity.isGhost();
         if (!ghost && entity.getVehicle() instanceof com.groid.papon.vehicle.CaravanEntity v) ghost = v.isGhost();
         return ghost ? software.bernie.geckolib.core.object.Color.ofRGBA(0.72F, 1.0F, 0.86F, 0.5F)
@@ -448,8 +452,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         tuning = entity.getBossState() == BossState.P3_BLACKOUT ? entity : null;
         tuningAt = entity.ticksInState() + partialTick;
         dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
-        boolean lamp = !entity.isAscended() && KeyLight.on(buffers);
-        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        boolean lamp = !entity.isAscended() && entity.getBossState() != BossState.P6_OPEN && KeyLight.on(buffers);
+        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState() == BossState.P6_OPEN ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
         tuning = null;
         float left = dim;

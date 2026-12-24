@@ -36,6 +36,16 @@ public final class TacoBoss {
         PaponMod.LOG.info("[boss] Chef Papon has the coupon at {} (van {})", boss.blockPosition(), van == null ? "none" : van.blockPosition());
     }
 
+    /** Scene 8 (boss/ShopScene): his ghost at the window he has always had, once everyone he called back is standing at it; {@code then} when it is over. */
+    public static boolean openShop(ServerLevel level, TacoLine line, Runnable then) {
+        PaponBossEntity boss = spawn(level, line.slot(0), line.out().toYRot(), null);
+        if (boss == null) return false;
+        boss.setPersistenceRequired();
+        boss.openShop(line, then);
+        PaponMod.LOG.info("[boss] his ghost opens the truck at {}", boss.blockPosition());
+        return true;
+    }
+
     /** A boss right here, no truck needed (/papon boss). */
     @Nullable
     public static PaponBossEntity spawnHere(ServerLevel level, Vec3 at, float yaw, @Nullable CaravanEntity van) {

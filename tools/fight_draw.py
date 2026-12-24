@@ -94,7 +94,8 @@ def rotation(x, y):
 
 
 GLOW = {'lantern': 15, 'campfire': 15, 'glowstone': 15, 'sea_lantern': 15, 'shroomlight': 15, 'ochre_froglight': 15, 'smoker': 13, 'arena_brazier': 15, 'spirit_brazier': 15,
-        'muertos_candles': 14, 'ectoplasm': 12, 'muertos_skull': 7, 'potato_eye': 15, 'redstone_lamp': 15, 'end_rod': 14, 'torch': 14, 'wall_torch': 14, 'soul_lantern': 10}
+        'muertos_candles': 14, 'ectoplasm': 12, 'muertos_skull': 7, 'potato_eye': 15, 'redstone_lamp': 15, 'end_rod': 14, 'torch': 14, 'wall_torch': 14, 'soul_lantern': 10, 'soul_campfire': 10}
+BEATS = json.load(open(os.path.join(F.ASSETS, 'voice/boss2.json')))['beats']
 TINT = {'grass_block': F.GRASS_TINT, 'oak_leaves': np.array([0.35, 0.6, 0.2]), 'short_grass': F.GRASS_TINT, 'grass': F.GRASS_TINT}
 
 
@@ -190,7 +191,10 @@ class Set:
     """A set's faces with the block and sky light at each corner, in chunks for the camera to look through."""
 
     def __init__(self, name, atlas):
+        soul, name = name == 'soul', 'truck' if name == 'soul' else name
         j = json.load(open(os.path.join(OUT, 'set_%s.json' % name)))
+        if soul:                                                            # (PaponBossEntity.shopScene: the fire he cooks on)
+            j['palette'] = [p.replace('minecraft:campfire', 'minecraft:soul_campfire') for p in j['palette']]
         off = np.array(j.get('at', [0, 0, 0]), float)
         b = np.array(j['blocks'], np.int64).reshape(-1, 4)
         palette = list(j['palette'])
@@ -332,7 +336,7 @@ class Stock:
         self.atlas = a = R.Atlas()
         want = set()
         for n in names:
-            want |= {{'truck': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n in ('guardian', 'death') else set())
+            want |= {{'truck': 'truck', 'open': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n in ('guardian', 'death') else {'soul'} if n == 'open' else set())
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
         self.sets = {n: Set(n, a) for n in want}
@@ -350,7 +354,9 @@ class Stock:
                 self.add('serpent_%s_%s_glow' % (k, p))
         self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
         self.tale = {n: F.Mesh('tale_' + n, a) for n in ('ignis', 'arm', 'blade', 'warrior', 'throne', 'moctezuma', 'captain', 'rider', 'tower', 'leaf', 'city', 'stela', 'potato', 'man', 'seat', 'coupon', 'crust_a', 'crust_b', 'crust_c', 'crust_d')}
-        if 'death' in names:
+        if 'open' in names:
+            self.add('papon_boss_ghost')
+        if 'death' in names or 'open' in names:
             self.tale.update({os.path.basename(f)[:-5]: F.Mesh(os.path.basename(f)[7:-5], a) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_end_*.json'))})
         self.throne = F.Mesh('end_throne', a)
         self.black = a.add('black_smoke', F.Tex.papon('textures/entity/black_smoke.png'))
@@ -387,6 +393,10 @@ class Stock:
         self.glow[name] = self.atlas.add(name + ' glow', only)
 
 
+def k_ghost(stock):
+    return stock.tex['papon_boss_ghost']
+
+
 class Picture:
     def __init__(self, stock, scene, fr, poses, W, H):
         self.k, self.scene, self.fr = stock, scene, fr
@@ -395,7 +405,7 @@ class Picture:
         self.light = Light(fr)
         self.poses = poses
         name = scene['scene']
-        self.set = stock.sets['truck' if name == 'truck' else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
+        self.set = stock.sets['soul' if name == 'open' and fr['tick'] >= BEATS['open.light'] else 'truck' if name in ('truck', 'open') else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
 
     # ---- pieces
 
@@ -416,7 +426,7 @@ class Picture:
             idx = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
             keep = np.array([rig.names[b].startswith(only) for b in rig.bone[idx]])
             P, UV, shade = np.ascontiguousarray(P[keep]), np.ascontiguousarray(UV[keep]), np.ascontiguousarray(shade[keep])
-        c = np.ones(3) if bright else self.lit((at[0], at[1] + 0.8, at[2]), least)
+        c = np.ones(3) if bright or self.fr.get('ghost') and who.startswith('him') else self.lit((at[0], at[1] + 0.8, at[2]), least)
         rgb = np.clip((0.35 + 0.65 * shade)[:, None] * c, 0, 1)
         ember = np.array(self.fr['ember'], float) if who.startswith('him') and 'ember' in self.fr else np.ones(3)          # (BossRenderer.dim)
         rgb = rgb * ember
@@ -426,6 +436,9 @@ class Picture:
             of = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
             got = np.array([1.0 if n.startswith('p3_guitar') else next((v for b, v in gold.items() if n.startswith(b)), gold['body']) for n in rig.names])[rig.bone[of]]
             rgb = rgb * (np.array([0.62, 0.5, 0.5]) + got[:, None] * np.array([0.38, 0.5, 0.5]))
+        if self.fr.get('ghost') and who.startswith('him'):
+            self.cv.quads(P, UV, k_ghost(self.k), rgb, R.BLENDZ, 0.88)                  # (BossRenderer.GHOST_ALPHA)
+            return E, M
         self.cv.quads(P, UV, rig.tid if tid is None else tid, rgb)
         if aura:
             mid = np.array([at[0], at[1] + 0.9 * (scale if np.ndim(scale) == 0 else scale[0]), at[2]])
@@ -609,7 +622,7 @@ class Picture:
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
             self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 14 if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
-            if fr['rig'] and self.scene['scene'] == 'truck':
+            if fr['rig'] and self.scene['scene'] in ('truck', 'open'):
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
             else:
                 self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=10 if n > 0.3 else 0)

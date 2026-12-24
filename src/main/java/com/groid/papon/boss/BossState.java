@@ -386,7 +386,9 @@ public enum BossState {
     P5_GOODBYE(800),
     P5_LOOSE(340),
     P5_THRONE(560),
-    P5_FAREWELL(1807);
+    P5_FAREWELL(1807),
+    /** After the finale (scene 8; boss/ShopScene): his ghost at his own window, hat and apron on, open for business. As long as its lines (beats open.*). */
+    P6_OPEN(800);
 
     /** The hype's animation length (p2_hype 8.0 s): P2_RESUME hands over this long before the singing. */
     public static final int P2_HYPE_LENGTH = 160;
@@ -402,9 +404,9 @@ public enum BossState {
 
     /** The intro: he cannot be hurt and the boss bar is hidden. */
     /** In the truck, or on his way out of it. */
-    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT; }
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || this == P6_OPEN; }
 
-    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG; }
+    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || this == P6_OPEN; }
 
     /** The phase-two cutscene before the dome: he cannot be hurt, and the music stops dead. */
     public boolean silent() { return this == P2_KNEEL || this == P2_TALK || this == P2_SEASON || this == P2_SCREAM; }
@@ -422,7 +424,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && !theEnd();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && this != P6_OPEN && !theEnd();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

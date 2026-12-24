@@ -114,7 +114,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     private static final RawAnimation QUEUE_IDLE = RawAnimation.begin().thenLoop(ANIM + "queue_idle");
     private static final RawAnimation PRESENT = RawAnimation.begin().thenPlayAndHold(ANIM + "present_coupon");
     private static final RawAnimation BUSTED_THEN_NERVOUS = RawAnimation.begin().thenPlay(ANIM + "busted").thenLoop(ANIM + "nervous");
-    private static final RawAnimation TRUCK = RawAnimation.begin().thenPlayAndHold(ANIM + "truck");
+    private static final RawAnimation TRUCK = RawAnimation.begin().thenPlayAndHold(ANIM + "truck"), SHOP = RawAnimation.begin().thenPlayAndHold(ANIM + "shop");
     private static final RawAnimation NERVOUS = RawAnimation.begin().thenLoop(ANIM + "nervous");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop(ANIM + "run");
     private static final RawAnimation BOARD_THEN_ROW = RawAnimation.begin().thenPlay(ANIM + "raft_board").thenLoop(ANIM + "raft");
@@ -358,6 +358,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             }
             case WAITING -> getNavigation().stop();
             case QUEUED -> tickQueued();
+            case SHOP -> getNavigation().stop();         // (PaponBossEntity.shopScene stands him)
             case PRESENTING, TRUCK -> {
                 getNavigation().stop();
                 if (line != null) faceCounter();
@@ -710,7 +711,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         }
         PaponState state = getPaponState();
         if (state == PaponState.WAITING || state == PaponState.QUEUED || state == PaponState.PRESENTING
-                || state == PaponState.TRUCK || state == PaponState.BUSTED) {
+                || state == PaponState.TRUCK || state == PaponState.BUSTED || state == PaponState.SHOP) {
             if (!level().isClientSide) {
                 String key = state == PaponState.WAITING ? "message.papon.waiting"
                         : state == PaponState.QUEUED ? "message.papon.queued" : "message.papon.busted";
@@ -780,7 +781,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case ARRIVED, WAITING -> Component.translatable("bar.papon.arrived");
             case QUEUED -> Component.translatable("bar.papon.queued", lineSlot);
             case PRESENTING -> Component.translatable("bar.papon.presenting");
-            case TRUCK, BUSTED -> Component.translatable("bar.papon.busted");
+            case TRUCK, BUSTED, SHOP -> Component.translatable("bar.papon.busted");
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> Component.translatable("bar.papon.rafting", left);
             case RAFT_IDLE -> Component.translatable("bar.papon.raft_idle", left);
             case DRINKING -> Component.translatable("bar.papon.drinking", left);
@@ -892,6 +893,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case QUEUED -> event.isMoving() ? WALK : QUEUE_IDLE;
             case PRESENTING -> PRESENT;
             case TRUCK -> TRUCK;
+            case SHOP -> SHOP;
             case BUSTED -> PRESENT.equals(current) || BUSTED_THEN_NERVOUS.equals(current) ? BUSTED_THEN_NERVOUS : NERVOUS;
             case RAFT_BOARDING -> BOARD_THEN_ROW;
             case RAFTING -> BOARD_THEN_ROW.equals(current) ? BOARD_THEN_ROW : ROW;

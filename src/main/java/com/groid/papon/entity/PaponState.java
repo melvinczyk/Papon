@@ -46,7 +46,9 @@ public enum PaponState {
     PRESENTING(48),
     BUSTED(0),
     /** The scene at the window (boss/BossState.TRUCK): questioned, he points at you; "...¿el chef?" */
-    TRUCK(0);
+    TRUCK(0),
+    /** The truck open again (boss/BossState.P6_OPEN): up beside you with his voucher, one more time. */
+    SHOP(0);
 
     /** Ticks this state lasts before it advances on its own; 0 = until something else moves it on. */
     public final int duration;
@@ -68,7 +70,7 @@ public enum PaponState {
     public boolean isAsleep() { return this == SLEEP_SETUP || this == SLEEPING || this == SLEEP_FLINCH; }
 
     /** States at the Taco Truck, where he is done travelling (and may stand under its awning). */
-    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED || this == TRUCK; }
+    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED || this == TRUCK || this == SHOP; }
 
     public static PaponState byId(int id) {
         PaponState[] all = values();

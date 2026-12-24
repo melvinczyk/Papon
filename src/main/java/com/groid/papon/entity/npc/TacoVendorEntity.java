@@ -152,7 +152,7 @@ public class TacoVendorEntity extends TacoNpc {
         tickInvites(level);
         switch (getVendorState()) {
             case IDLE -> {
-                if (stateTicks < 6) break;
+                if (stateTicks < 6 || opening) break;
                 if (!orderBy.isEmpty()) {
                     cookingFor = orderBy.poll();
                     cookingTaco = orderTacos.poll()[0];
@@ -198,33 +198,66 @@ public class TacoVendorEntity extends TacoNpc {
         }
     }
 
+    /** The curtain on them: ticks since the picture began to go. */
+    private int curtain;
+    /** His ghost is opening the truck (BossState.P6_OPEN): he is that ghost until it is over, and not seen here. */
+    private boolean opening;
+
     /**
-     * The ones he is bringing back: the screen fades out (PaponNetwork.Fade), they are put in front of
-     * his window facing him while it is dark, it fades back in, and he gives them a wave and a welcome.
+     * The ones he is bringing back, once Gerbin owes nobody anything: the picture goes, all of them are stood at his window in the dark, and it comes back on scene 8
+     * (boss/ShopScene: his ghost, open for business), or, for those who have seen it, on a wave and a welcome.
      */
     private void tickInvites(ServerLevel level) {
-        for (var it = invites.entrySet().iterator(); it.hasNext(); ) {
-            var e = it.next();
-            int t = e.getValue() + 1;
-            e.setValue(t);
-            ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
-            if (t < 1) continue;
-            if (p == null || !p.isAlive() || p.level() != level) {
-                it.remove();
-                continue;
-            }
-            if (t == 1) PaponNetwork.fade(p, 14, 16, 24);
-            if (t == 15) {
-                Vec3 at = line.slot(0);
-                float yaw = line.out().getOpposite().toYRot();
+        if (opening) return;
+        boolean ready = true;
+        for (var e : invites.entrySet()) if (e.getValue() < 0) {
+            e.setValue(e.getValue() + 1);
+            ready = false;
+        }
+        invites.keySet().removeIf(id -> {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            return p == null || !p.isAlive() || p.level() != level;
+        });
+        if (invites.isEmpty() || curtain == 0 && (!ready || GerbinEntity.owing(level, position()))) {
+            if (invites.isEmpty()) curtain = 0;
+            return;
+        }
+        List<ServerPlayer> here = invites.keySet().stream().map(id -> level.getServer().getPlayerList().getPlayer(id)).toList();
+        curtain++;
+        if (curtain == 1) for (ServerPlayer p : here) PaponNetwork.fade(p, 14, 22, 24);
+        if (curtain == 15) {
+            float yaw = line.out().getOpposite().toYRot();
+            for (int i = 0; i < here.size(); i++) {
+                ServerPlayer p = here.get(i);
+                Vec3 at = line.slot(0).add(Vec3.atLowerCornerOf(line.out().getNormal()).scale(1.5 * i));
                 if (p.isPassenger()) p.stopRiding();
                 p.teleportTo(level, at.x, at.y, at.z, yaw, 0);
                 p.setDeltaMovement(Vec3.ZERO);
                 p.fallDistance = 0;
             }
-            if (t == 34 && greeted.add(p.getUUID()) && getVendorState() == VendorState.IDLE) setVendorState(VendorState.GREETING);
-            if (t >= 40) it.remove();
         }
+        if (curtain < 26) return;
+        boolean first = false;
+        for (ServerPlayer p : here) first |= !greeted.contains(p.getUUID());
+        if (first) open(level);
+        else {
+            if (curtain < 34) return;
+            if (getVendorState() == VendorState.IDLE) setVendorState(VendorState.GREETING);
+        }
+        for (ServerPlayer p : here) greeted.add(p.getUUID());
+        invites.clear();
+        curtain = 0;
+    }
+
+    /** Scene 8, now (also /papon shop). */
+    public void open(ServerLevel level) {
+        if (opening || line == null) return;
+        opening = com.groid.papon.boss.TacoBoss.openShop(level, line, () -> {
+            opening = false;
+            setInvisible(false);
+            setVendorState(VendorState.IDLE);
+        });
+        setInvisible(opening);
     }
 
     public VendorState getVendorState() { return VendorState.byId(stateId()); }

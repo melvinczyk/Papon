@@ -134,6 +134,9 @@ DIRECTION = {
     'grave': ('animated', NATURAL + 'You are %s, an ancient guardian telling the story of your long life: serious, low and '
                           'heavy with memory, unhurried, every sentence flowing into the next, the weight of ten thousand years in '
                           'your voice.' % STAR),
+    'host': ('animated', NATURAL + 'You are %s, back behind the counter of your own taco truck, and there is nowhere you would rather be: warm, unhurried, a little amused, the smile '
+             'audible, completely at ease, talking to somebody you like. Not loud.'),
+    'verdict8': ('animated', NATURAL + 'You are %s, deadpan: one single word, low, flat and slow, letting it hang there, enjoying how much it scares him.'),
     'dying': ('animated', NATURAL + 'You are %s, dying, and at peace with it: very soft, slow and close, almost a whisper, little breath left between the '
               'words, warm and tender, never crying, a faint smile in the voice.' % STAR),
     'refusing': ('animated', NATURAL + 'You are %s, on the ground and unable to get up, and you will not accept it: straining, gasping between the words, teeth '
@@ -607,6 +610,11 @@ LINES = {
     'death_quiet': ("Why so quiet? It was a good show... no?", 'dying'),
     'death_keys': ("Take her. She was always meant for you.", 'dying'),
     'death_scratch': ("Don't scratch her.", 'dry'),
+    # scene 8 (2026-12-24): after the finale; his ghost, at his own window, open for business
+    'open_late': ("You're late, champion. I kept it warm.", 'host'),
+    'open_real': ("Now THIS one... is real.", 'host'),
+    'open_fraud': ("...Fraud.", 'verdict8'),
+    'open_house': ("Ahh, who cares. Tonight... tacos are on the house.", 'host'),
     # the prophecy, walking to the middle in the fog
     'p4_years':  ("Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.", 'grave'),
     'p4_throne': ("You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.", 'grave'),
@@ -816,13 +824,13 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_'))} | set(PART)
+FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_'))} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -1883,6 +1891,13 @@ def beats(lengths):
               'end.eclipse': 376, 'end.break': 416, 'end.stand': 436, 'end.faces': 470, 'end.his': 508, 'end.dawn': 540, 'end.asleep': 560, 'end.throne_end': 622})
     b.update({'end.cry': 150, 'end.ask': 234, 'end.nod': 292, 'end.keeper': 372, 'end.name': 492, 'end.all': 580, 'end.listen': 672, 'end.hats': 760, 'end.eyes': 846, 'end.hand': 920, 'end.scar': 966,
               'end.word': 1056, 'end.gone': 1190, 'end.wind': 1210, 'end.coupon': 1352, 'end.black': 1748, 'end.farewell_end': 1807})
+    # scene 8, his ghost's truck (boss/ShopScene)
+    b.update({'open.touch': 58, 'open.light': 60, 'open.rise': 82, 'open.see': 128, 'open.late': 146})
+    t = b['open.late'] + L('open_late') + 12
+    for beat, gap in (('coupon', 32), ('read', 36), ('real', L('open_real') + 14), ('took', 22), ('cook', 24), ('flip', 26), ('give', 16), ('given', 36), ('little', 58), ('out', 30), ('fake', 36), ('half', 20), ('blank', 28),
+                      ('fraud', L('open_fraud') + 9), ('tremble', 44), ('back', 28), ('house', L('open_house') + 6), ('wide', 84), ('end', 0)):
+        b['open.' + beat] = t
+        t += gap
     return b
 
 
@@ -1987,7 +2002,7 @@ def build(meta, only=None):
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
         # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
-        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:

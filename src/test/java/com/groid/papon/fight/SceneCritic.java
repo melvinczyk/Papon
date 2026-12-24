@@ -44,7 +44,7 @@ final class SceneCritic implements SimScene {
     private final List<Take> takes = new ArrayList<>();
     private final Solid set = new Solid();
 
-    private SceneCritic(Spec spec, Story story, List<At> at) {
+    private SceneCritic(Spec spec, Story story, List<At> at) throws IOException {
         this.spec = spec;
         this.story = story;
         this.at = at;
@@ -57,7 +57,8 @@ final class SceneCritic implements SimScene {
             takes.add(new Take(from, to, k.name, k.size, t -> shot(t, from, to), t -> List.of(k.who), Set.of(k.tags)));
             a = z;
         }
-        set.add(new Solid.Box("sand", -30, -1, -22, 30, 0, 22, false));
+        if (spec.name.equals("open")) TruckCritic.blocks(set);
+        else set.add(new Solid.Box("sand", -30, -1, -22, 30, 0, 22, false));
     }
 
     static int judge(Spec spec, Story story, List<At> at) throws IOException {
@@ -117,7 +118,8 @@ final class SceneCritic implements SimScene {
     @Override
     public List<Solid.Body> bodies(float t) {
         Who h = at.get(Mth.clamp((int) t, 0, at.size() - 1)).who.get("him");
-        return h == null ? List.of() : List.of(new Solid.Body("him", h.feet, h.yaw, 2, 1.6, 0, h.tall));
+        int panel = at.get(Mth.clamp((int) t, 0, at.size() - 1)).panel;
+        return h == null || panel == 284 || panel == 291 || panel == 293 ? List.of() : List.of(new Solid.Body("him", h.feet, h.yaw, 2, 1.6, 0, h.tall));
     }
 
     // ------------------------------------------------------------------ its sound

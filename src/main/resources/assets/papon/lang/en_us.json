@@ -1154,5 +1154,9 @@
   "speech.papon.boss2.death_band": "You played beautifully. All of you.",
   "speech.papon.boss2.death_quiet": "Why so quiet? It was a good show... no?",
   "speech.papon.boss2.death_keys": "Take her. She was always meant for you.",
-  "speech.papon.boss2.death_scratch": "Don't scratch her."
+  "speech.papon.boss2.death_scratch": "Don't scratch her.",
+  "speech.papon.boss2.open_late": "You're late, champion. I kept it warm.",
+  "speech.papon.boss2.open_real": "Now THIS one... is real.",
+  "speech.papon.boss2.open_fraud": "...Fraud.",
+  "speech.papon.boss2.open_house": "Ahh, who cares. Tonight... tacos are on the house."
 }

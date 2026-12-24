@@ -70,6 +70,16 @@ final class End {
 
     // ------------------------------------------------------------------ what is only in this one
 
+    /** You, as client/EndPose draws you. */
+    static JsonArray you(DeathScene.You y) {
+        JsonArray a = new JsonArray();
+        for (double v : new double[]{y.at().x, y.at().y, y.at().z, y.yaw(), y.head(), y.pitch(), y.drop(), y.lean()}) a.add(v);
+        for (float[] arm : new float[][]{y.right(), y.left()}) for (float v : arm) a.add(v);
+        a.add(y.legR());
+        a.add(y.legL());
+        return a;
+    }
+
     static void frame(JsonObject o, Story.Tick k, Vec3 eye, java.io.OutputStream file, long[] at) throws Exception {
         BossState s = k.state();
         float t = k.t();
@@ -78,14 +88,7 @@ final class End {
         o.addProperty("wave", DeathScene.wave(s, t));
         o.addProperty("dim", DeathScene.black(s, t));
         DeathScene.You y = DeathFx.warrior(s, t) ? null : DeathScene.you(s, t);
-        if (y != null) {
-            JsonArray a = new JsonArray();
-            for (double v : new double[]{y.at().x, y.at().y, y.at().z, y.yaw(), y.head(), y.pitch(), y.drop(), y.lean()}) a.add(v);
-            for (float[] arm : new float[][]{y.right(), y.left()}) for (float v : arm) a.add(v);
-            a.add(y.legR());
-            a.add(y.legL());
-            o.add("yourself", a);
-        }
+        if (y != null) o.add("yourself", you(y));
         float[][] c = YearFx.tint(DeathScene.year(s, t));
         JsonArray year = new JsonArray();
         for (float[] q : c) for (float v : q) year.add(v);

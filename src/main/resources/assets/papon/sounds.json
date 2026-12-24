@@ -756,5 +756,9 @@
   "end.out": {"category": "neutral", "sounds": [{"name": "papon:end/out", "attenuation_distance": 64}]},
   "end.bloom": {"category": "neutral", "sounds": [{"name": "papon:end/bloom", "attenuation_distance": 64}]},
   "end.away": {"category": "neutral", "sounds": [{"name": "papon:end/away", "attenuation_distance": 128}]},
-  "end.paper": {"category": "neutral", "sounds": [{"name": "papon:end/paper", "attenuation_distance": 64}]}
+  "end.paper": {"category": "neutral", "sounds": [{"name": "papon:end/paper", "attenuation_distance": 64}]},
+  "voice.boss2.open_late": {"sounds": [{"name": "papon:voice/boss2/open_late"}]},
+  "voice.boss2.open_real": {"sounds": [{"name": "papon:voice/boss2/open_real"}]},
+  "voice.boss2.open_fraud": {"sounds": [{"name": "papon:voice/boss2/open_fraud"}]},
+  "voice.boss2.open_house": {"sounds": [{"name": "papon:voice/boss2/open_house"}]}
 }

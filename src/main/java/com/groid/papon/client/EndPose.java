@@ -57,7 +57,7 @@ public final class EndPose {
         PlayerModel<AbstractClientPlayer> m = renderer.getModel();
         pose.pushPose();
         pose.translate(off.x, off.y - y.drop(), off.z);
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180F - y.yaw()));
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180F - y.yaw() - Cinematic.turned()));
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-y.lean()));
         pose.scale(-1, -1, 1);
         pose.scale(0.9375F, 0.9375F, 0.9375F);

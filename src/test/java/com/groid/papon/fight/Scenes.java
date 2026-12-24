@@ -78,5 +78,14 @@ final class Scenes {
             p("the coupon", Size.CLOSE, "coupon", "dominant", "break:edit.length", "break:comp.headroom")),
             com.groid.papon.boss.DeathCues.CUES, List.<Object[]>of(new Object[]{BossState.P5_YOU, "end.flash", "him"}, new Object[]{BossState.P5_THRONE, "end.break", "throne"}), Set.of(BossState.P5_FAREWELL), Set.of());
 
-    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN, "death", DEATH);
+    /** Scene 8 (Cinematic.openShot, from panel 279). */
+    static final Spec OPEN = new Spec("open", 279, List.of(
+            p("nobody", Size.WIDE, "you", "establishing", "dominant"), p("a petal", Size.CLOSE, "petal", "break:comp.frame", "break:comp.head"), p("a hat", Size.CLOSE, "him", "break:cont.jump", "break:comp.frame", "break:sight.primary", "break:sight.others", "break:edit.length"), p("there he is", Size.CLOSE, "him", "break:edit.thirty"),
+            p("yours", Size.FULL, "him"), p("what it says", Size.CLOSE, "coupon", "break:comp.head", "break:comp.frame"), p("is real", Size.CLOSE, "him"), p("not looking", Size.MEDIUM, "him"),
+            p("over to you", Size.MEDIUM, "him"), p("there it is", Size.CLOSE, "you"), p("and here he comes", Size.FULL, "small", "break:cont.jump", "break:comp.frame"), p("one more time", Size.MEDIUM, "small"),
+            p("what that says", Size.CLOSE, "voucher", "break:comp.head", "break:comp.frame"), p("the word", Size.CLOSE, "him", "dominant"), p("the two of you", Size.MEDIUM, "small"), p("back it comes", Size.CLOSE, "him"),
+            p("on the house", Size.FULL, "him", "dominant"), p("away", Size.WIDE, "him", "dominant")),
+            com.groid.papon.boss.ShopCues.CUES, List.of(), Set.of(), Set.of());
+
+    static final Map<String, Spec> BY_NAME = Map.of("god", GOD, "tale", TALE, "guardian", GUARDIAN, "death", DEATH, "open", OPEN);
 }

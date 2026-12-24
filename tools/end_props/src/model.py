@@ -391,6 +391,81 @@ def coupon():
     return [pix.part((-w / 2, -h / 2, 0.5), (w / 2, h / 2, 0.5), {'front': im}), pix.part((-w / 2, -h / 2, -0.5), (w / 2, h / 2, -0.5), {'back': dull.img()})]
 
 
-PROPS = {'end_throne': throne, 'end_step': step, 'end_landing': landing, 'end_smear': smear, 'end_pool': pool, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
+def taco():
+    """Scene 8's: one, with everything, eleven texels across. Two sides of a blistered shell leaned apart on their fold, and what is in it standing up over the edge: meat, leaf, cheese, tomato."""
+    half = ['...#####...', '.#########.', '###########', '###########', '###########', '.#########.', '...#####...']
+
+    def shell(seed):
+        p = Pix.art(half[:6], {'#': ('crust', 4)}).bevel(1, 1)
+        rng = np.random.default_rng(seed)
+        for x, y, d in ((2, 2, -1), (3, 2, -1), (7, 3, -1), (8, 3, -1), (5, 1, -1), (4, 4, -2), (9, 2, 1), (6, 4, 1), (1, 3, 1)):
+            p.add(x, y, d)
+        for x in range(2, 9, 2):
+            p.add(x, 5, -1 - int(rng.integers(0, 2)))
+        return p
+    fill = Pix.art(['..g.y..g...', '.ggrgygrgg.', 'ggrgyggrygg', '.mmmmmmmmm.', '.mmMmmmMmm.', '..mmmmmmm..'],
+                   {'g': ('leaf', 3), 'r': ('tape', 3), 'y': ('brass', 5), 'm': ('oak', 2), 'M': ('oak', 3)})
+    for x, y in ((0, 2), (5, 1), (8, 2), (3, 2)):
+        fill.add(x, y, -1)
+    lean = lambda g: [((0, 0, 0), (11 * g, 0, 0))]
+    return (cut(shell(3), -5.5, 6, 1, 2, tr=lean(1)) + cut(shell(8), -5.5, 6, -2, -1, tr=lean(-1)) + cut(fill, -5.5, 7, 0, 1, edge=(0, -1, 0, -1), tr=lean(0.4))
+            + cut(fill.flip(), -5.5, 7, -1, 0, edge=(0, -1, 0, -1), tr=lean(-0.4)))
+
+
+def voucher():
+    """The little one's, scene 1's: a sheet out of a school book, a red crayon round it, a taco as he sees one, and what he would like it to say. The N is the wrong way round."""
+    w, h = 56, 74
+    p = Pix(w, h, 'paper', 4)
+    r = np.random.default_rng(11)
+    for y in range(9, h - 3, 7):                                            # ruled
+        for x in range(w):
+            p.t[y, x] -= 0.9
+    for x, y in r.integers((2, 2), (w - 2, h - 2), (18, 2)):
+        p.t[y, x] -= 0.8
+
+    def crayon(x, y, ramp_, tone):
+        for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            if 0 <= x + i < w and 0 <= y + j < h and (i + j == 0 or r.random() < 0.72):
+                p.put(x + i, y + j, ramp_, tone + int(r.integers(-1, 2)))
+    for t in range(2 * (w + h)):                                            # round it, twice, not quite the same way
+        for off in (1, 3):
+            k = t % (2 * (w + h))
+            wob = round(0.8 * math.sin(k * 0.19 + off))
+            x, y = (k, off + wob) if k < w else (w - 2 - off + wob, k - w) if k < w + h else (2 * w + h - k, h - 2 - off + wob) if k < 2 * w + h else (off + wob, 2 * (w + h) - k)
+            crayon(min(w - 1, max(0, x)), min(h - 1, max(0, y)), 'tape', 2)
+
+    def scrawl(text, x, y, ramps):
+        n = 0
+        for c in text:
+            if c != ' ':
+                dy = (0, 1, -1, 0, 1)[n % 5]
+                for i, b in enumerate(PRINT[c]):
+                    if b == '1':
+                        a = 4 - i % 5 if c == 'N' else i % 5
+                        p.put(x + a, y + i // 5 + dy, ramps[n % len(ramps)], 2)
+                n += 1
+            x += 6 if c != ' ' else 4
+    scrawl('TACO', (w - width('TACO')) // 2, 8, ('tape',))
+    scrawl('COUPON', (w - width('COUPON')) // 2, 18, ('tape', 'leaf'))
+    for y in range(28, 47):                                                 # the taco
+        for x in range(12, 45):
+            q = math.hypot((x - 28) / 15.5, (y - 46) / 15)
+            if q < 1 and y < 46:
+                p.put(x, y, 'brass', 4 + int((x * 2 + y * 3) % 7 == 0) - int((x + y) % 5 == 0))
+            elif q < 1.17 and y < 45 and r.random() < 0.9:
+                p.put(x, y, 'tape' if (x // 4) % 3 == 1 else 'leaf', 3 - int(r.random() < 0.3))
+    for x in range(13, 44):
+        p.put(x, 46, 'brass', 2)
+    scrawl('GOOD FOR', (w - width('GOOD FOR')) // 2, 51, ('black',))
+    scrawl('1OO TACO', (w - width('1OO TACO')) // 2, 61, ('black', 'black', 'black', 'tape', 'leaf'))
+    p.r[:5, 0:2] = -1                                                       # where it came out of the book
+    for y in range(8, h, 9):
+        p.r[y:y + 3, 0] = -1
+    dull = Pix(w, h, 'paper', 3)
+    dull.r[:5, w - 2:] = -1
+    return [pix.part((-w / 2, -h / 2, 0.4), (w / 2, h / 2, 0.4), {'front': p.img()}), pix.part((-w / 2, -h / 2, -0.4), (w / 2, h / 2, -0.4), {'back': dull.img()})]
+
+
+PROPS = {'end_voucher': voucher, 'end_taco': taco, 'end_throne': throne, 'end_step': step, 'end_landing': landing, 'end_smear': smear, 'end_pool': pool, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
          'end_flowers_2': lambda: flowers(5), 'end_drift': drift, 'end_petal_0': lambda: petal(0), 'end_petal_1': lambda: petal(1), 'end_petal_2': lambda: petal(2), 'end_sun': lambda: orb('potato_sun'), 'end_moon': lambda: orb('muertos_moon'),
          'end_coupon': coupon}

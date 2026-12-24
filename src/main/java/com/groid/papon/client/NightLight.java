@@ -66,9 +66,11 @@ public final class NightLight {
         dead = false;
         if (mc.level != null && mc.player != null) {
             PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
-                    b -> b.inColiseum()).stream().findFirst().orElse(null);
+                    b -> b.inColiseum() || b.getBossState() == com.groid.papon.boss.BossState.P6_OPEN).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
+                // (his truck is under the real sky: only as much night as there is not already)
+                if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
                 crimson = boss.isPhaseThree() && boss.moon() < 2;
                 dead = boss.moon() >= 2;
             }

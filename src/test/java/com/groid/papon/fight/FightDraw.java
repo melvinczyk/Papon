@@ -74,6 +74,8 @@ final class FightDraw {
     private final Cast.Little little = Cast.bare(Cast.Little.class);
     /** On the truck's set (his entrance). */
     private final boolean truck;
+    /** The truck's set again: his ghost's (scene 8). */
+    private final boolean shop;
     /** The storyboard panel of every tick (Cinematic.truckShot), 0 anywhere else. */
     private final List<Integer> panels = new ArrayList<>();
     private AnimationProcessor<?> rig;
@@ -82,6 +84,7 @@ final class FightDraw {
         this.scene = scene;
         this.story = new Story(scene);
         this.truck = scene.equals("truck");
+        this.shop = scene.equals("open");
         this.littleModel = new com.groid.papon.client.WanderingPaponModel() {
             @Override @SuppressWarnings("unchecked")
             public AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity> getAnimationProcessor() { return (AnimationProcessor<com.groid.papon.entity.WanderingPaponEntity>) rig; }
@@ -219,7 +222,7 @@ final class FightDraw {
         f.pose(time);
         a.custom(m -> {
             JsonObject bones = bossClips.getAsJsonObject("animation.papon_boss." + w).getAsJsonObject("bones");
-            for (String n : truck ? java.util.Set.<String>of() : bones.keySet()) {
+            for (String n : truck || shop ? java.util.Set.<String>of() : bones.keySet()) {
                 GeoBone x = a.bone(n), y = f.bone(n);
                 if (x == null || y == null) continue;
                 JsonObject ch = bones.getAsJsonObject(n);
@@ -288,7 +291,8 @@ final class FightDraw {
         who.put("singer", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         GodScene.Car c = GodScene.car(k.state(), k.t());
         if (c != null) who.put("car", new SceneCritic.Who(c.mid().add(0, 0.3, 0), c.foot(), 1.9, c.yaw()));
-        if (DeathScene.on(k.state())) End.who(who, k);
+        if (shop) atWindow(who, k);
+        else if (DeathScene.on(k.state())) End.who(who, k);
         else if (GuardianScene.on(k.state())) Dead.who(who, k);
         else if (TaleScene.on(k.state())) memories(who, k);
         else if (c == null && scene.equals("god")) who.put("car", new SceneCritic.Who(new Vec3(-30, 1.4, 0), new Vec3(-30, 0, 0), 2.6, -90));
@@ -298,6 +302,7 @@ final class FightDraw {
     /** How big he is drawn (BossRenderer.scaleOf). */
     private static float size(Story.Tick k) {
         if (DeathScene.on(k.state())) return DeathScene.size(k.state(), k.t());
+        if (k.state() == P6_OPEN) return 1.5F;
         if (k.form() < 3) return 1.75F;
         if (k.form() >= 4) return 2.25F;
         return k.state() == P3_BLACKOUT ? Mth.lerp(GodScene.gold(P3_BLACKOUT, k.t(), "body"), 1.75F, 2) : 2;
@@ -324,7 +329,7 @@ final class FightDraw {
     private void tale(JsonObject o, Story.Tick k) {
         o.addProperty("seen", false);
         o.addProperty("scale", size(k));
-        com.groid.papon.client.TaleFx.Frame f = DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
+        com.groid.papon.client.TaleFx.Frame f = shop ? com.groid.papon.client.ShopFx.at(k.t(), BossRenderer.bonePos(Cast.boss, "hand_r")) : DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
         JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
         List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
         if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
@@ -347,6 +352,29 @@ final class FightDraw {
         fx.add("quads", quads);
         fx.add("glows", glows);
         o.add("fx", fx);
+    }
+
+    /** Who a shot of scene 8 may be about besides him: the window, the flower, you, the little one, whichever coupon it is. */
+    private static void atWindow(Map<String, SceneCritic.Who> who, Story.Tick k) {
+        Vec3 petal = com.groid.papon.boss.ShopScene.petal(k.t()), you = com.groid.papon.boss.ShopScene.YOU, little = com.groid.papon.boss.ShopScene.little(k.t());
+        int a = com.groid.papon.boss.ShopScene.at("coupon"), z = com.groid.papon.boss.ShopScene.at("took"), out = com.groid.papon.boss.ShopScene.at("out");
+        double[] c = com.groid.papon.boss.ShopScene.coupon(Mth.clamp(k.t(), a, z)), v = com.groid.papon.boss.ShopScene.voucher(Math.max(k.t(), out));
+        Vec3 paper = new Vec3(c[0], c[1], c[2]), fake = new Vec3(v[0], v[1], v[2]);
+        who.put("voucher", new SceneCritic.Who(fake, fake.add(0, -0.35, 0), 0.7, 0));
+        who.put("window", new SceneCritic.Who(new Vec3(0, 2.6, -1), new Vec3(0, 0, -1), 4, 0));
+        who.put("petal", new SceneCritic.Who(petal, petal.add(0, -0.35, 0), 0.7, 0));
+        who.put("coupon", new SceneCritic.Who(paper, paper.add(0, -0.35, 0), 0.7, 0));
+        who.put("you", new SceneCritic.Who(you.add(0, 1.62, 0), you, 1.8, 180));
+        who.put("small", new SceneCritic.Who(little.add(0, 1.0, 0), little, 1.3, com.groid.papon.boss.ShopScene.littleYaw(k.t())));
+    }
+
+    /** Scene 8's cast: him as his ghost, the little one, you (Cinematic.openCast). */
+    private static void shop(JsonObject o, Story.Tick k, JsonArray small, int panel) {
+        o.addProperty("seen", false);
+        o.addProperty("ghost", true);
+        o.addProperty("gone", panel == 284 || panel == 291 || panel == 293);
+        if (com.groid.papon.boss.ShopScene.littleThere(k.t())) small.add(body(com.groid.papon.boss.ShopScene.little(k.t()), com.groid.papon.boss.ShopScene.littleYaw(k.t()), 1, 0));
+        if (panel != 292 && panel != 294) o.add("yourself", End.you(com.groid.papon.boss.ShopScene.you(k.t())));
     }
 
     /** Scene 4's own: his size, how far the gold has got, the car, client/GodFx. */
@@ -523,6 +551,7 @@ final class FightDraw {
     }
 
     private static float night(Story.Tick k) {
+        if (k.state() == P6_OPEN) return com.groid.papon.boss.ShopScene.NIGHT;
         if (GodScene.on(k.state())) return GodScene.night(k.state(), k.t());
         if (TaleScene.on(k.state())) return TaleScene.night(k.state(), k.t());
         if (DeathScene.on(k.state())) return DeathScene.night(k.state(), k.t());
@@ -558,11 +587,11 @@ final class FightDraw {
         b.t = k.t();
         b.form = k.form();
         b.prop = prop(k.state(), k.t());
-        b.arena = !truck;
+        b.arena = !truck && !shop;
         b.centre = Vec3.ZERO;
         b.throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
         b.tickCount = time;
-        float s = k.form() >= 3 ? 1.35F : truck ? 1 : 1.15F;
+        float s = k.form() >= 3 ? 1.35F : truck || shop ? 1 : 1.15F;
         Cast.put(b, k.at(), k.yaw(), 1.35F * s, 2.4F * s);
         b.yBodyRot = b.yBodyRotO = b.yHeadRot = k.yaw();
         b.line = null;
@@ -636,7 +665,7 @@ final class FightDraw {
         try (PoseTrack track = new PoseTrack(DIR, scene)) {
             for (String r : new String[]{"papon_boss", "papon_ascended", "papon_muertos"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
             GeoSim.Actor small = new GeoSim.Actor("assets/papon/geo/entity/wandering_papon.geo.json", clips("wandering_papon"), "animation.wandering_papon.", 5);
-            if (truck) track.actor("small", "wandering_papon", small);
+            if (truck || shop) track.actor("small", "wandering_papon", small);
             for (int i = 0; i < roles.length; i++) track.actor("band " + i, "mariachi", players[i] = new GeoSim.Actor("assets/papon/geo/entity/mariachi.geo.json", clips("mariachi"), "animation.mariachi.", 4));
             GeoSim.Actor[] girls = new GeoSim.Actor[GuardianScene.GIRLS.length];
             boolean last = scene.equals("guardian");
@@ -647,14 +676,14 @@ final class FightDraw {
                 stand(k, i);
                 if (s != null) Cast.look(s.eye);
                 GeoSim.Actor a = pose(k, i);
-                if (truck) {
-                    ask("small", small, k.state() == TRUCK ? "truck" : "nervous", i - k.t());
+                if (truck || shop) {
+                    ask("small", small, shop ? "shop" : k.state() == TRUCK ? "truck" : "nervous", i - k.t());
                     small.custom(m -> {
                         rig = small.getAnimationProcessor();
                         littleModel.setCustomAnimations(little, 778, new AnimationState(little, 0, 0, 0, false));
                     });
                     small.pose(i);
-                    remember(k, s, panels.get(i), a, small);
+                    if (truck) remember(k, s, panels.get(i), a, small);
                 }
                 if (scene.equals("apology")) {
                     Map<String, Matrix4f> m = a.matrices();
@@ -675,7 +704,7 @@ final class FightDraw {
                 for (int j = 0; up && j < girls.length; j++) track.pose("girl " + j, girls[j]);
                 String rigName = rig(k);
                 track.pose("him " + rigName, a);
-                if (truck) track.pose("small", small);
+                if (truck || shop) track.pose("small", small);
                 for (int j = 0; j < roles.length; j++) track.pose("band " + j, players[j]);
                 frames.add(frame(k, s, i, of.get(i), rigName, seen));
             }
@@ -689,7 +718,7 @@ final class FightDraw {
         out.addProperty("scene", scene);
         out.add("frames", frames);
         JsonArray l = new JsonArray();
-        for (Coliseum.Seat x : truck ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
+        for (Coliseum.Seat x : truck || shop ? List.<Coliseum.Seat>of() : Coliseum.seats(12345, Coliseum.A, Coliseum.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) l.add(y);
         out.add("seats", l);
         if (scene.equals("guardian") || scene.equals("death")) {
             JsonArray d = new JsonArray();
@@ -704,7 +733,7 @@ final class FightDraw {
             cam.add(c);
         }
         for (Story.Said q : story.said) if (q.who().equals("singer") || q.who().equals("band")) cues.add(cue(q.at(), "papon:voice.band." + q.line(), seen.get(q.at()).eye.lerp(seen.get(q.at()).aim, 0.5), 0.8F, 1));
-        else cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
+        else cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? shop ? new Vec3(0, 2.6, -1.6) : !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
         if (truck) {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
@@ -778,13 +807,14 @@ final class FightDraw {
         o.add("you", body(story.you(k.state()), Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
         boolean guardian = GuardianScene.on(k.state()), end = DeathScene.on(k.state());
-        if (!truck) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), end ? End.turned(m, k.state(), k.t()) : guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
+        if (!truck && !shop) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), end ? End.turned(m, k.state(), k.t()) : guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
         if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel >= 29)) small.add(body(smallAt(k), k.state() == TRUCK ? 180 : ASIDE, 1.7F, -1));
         if (guardian && Dead.girls(k.state(), k.t())) for (int j = 0; j < GuardianScene.GIRLS.length; j++) small.add(body(GuardianScene.GIRLS[j], Dead.faces(j, k.state(), k.t()), 3, j));
         o.add("dancers", small);
+        if (shop) shop(o, k, small, panel);
         if (truck) {
             // Cinematic.inTruckShot
             o.addProperty("seen", panel == 1 || panel == 6 || panel == 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel == 29 || panel == 30);
@@ -835,8 +865,8 @@ final class FightDraw {
         }
         if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
         if (GodScene.on(k.state())) god(o, k);
-        if (TaleScene.on(k.state()) || guardian || end) tale(o, k);
-        if (!truck) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
+        if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k);
+        if (!truck && !shop) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
         if (end) End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);
         if (guardian) {
             float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t()), e = Math.min(1, lit * 1.5F);

@@ -171,7 +171,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             SynchedEntityData.defineId(PaponBossEntity.class, EntityDataSerializers.INT);
 
     private static final String ANIM = "animation.papon_boss.";
-    private static final RawAnimation TRUCK = once("truck");
+    private static final RawAnimation TRUCK = once("truck"), P6_OPEN = once("p6_open");
     private static final RawAnimation LEAP_OUT = once("leap_out");
     private static final RawAnimation CHUG = once("chug");
     private static final RawAnimation ROAR = once("roar");
@@ -932,7 +932,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         voiceFree = tickCount + (v != null ? v.ticks() : ticks) + 30;
         voiceEnd = tickCount + (v != null ? v.ticks() : ticks) + 4;
         if (v != null) {
-            boolean bar = st == BossState.TRUCK || st == BossState.CHUG || st == BossState.P2_APOLOGY || st == BossState.P2_RESUME || st == BossState.P2_HYPE;
+            boolean bar = st == BossState.TRUCK || st == BossState.P6_OPEN || st == BossState.CHUG || st == BossState.P2_APOLOGY || st == BossState.P2_RESUME || st == BossState.P2_HYPE;
             Speech.say(this, ChatFormatting.DARK_RED, VOICE2 + line, true, false, bar ? v.ticks() + 3 : Math.max(ticks, v.ticks() + 12));      // (in the bottom bar it is gone with the cut)
             quipCd = Math.max(quipCd, v.ticks() + 60);
             return;
@@ -1209,6 +1209,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (muertosFight() && !getBossState().phaseFour() && tickCount % 40 == 0) keepGuardian(level);
         switch (getBossState()) {
             case TRUCK -> tickTruck(level);
+            case P6_OPEN -> shopScene(level);
             case LEAP_OUT -> tickLeap(level);
             case CHUG -> tickChug(level);
             case ROAR -> tickRoar(level);
@@ -1479,6 +1480,81 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
         }
         setBossState(BossState.LEAP_OUT);
+    }
+
+    // ------------------------------------------------------------------ scene 8: open for business (2026-12-24)
+
+    /** What the ones he is opening for have already been greeted with, carried from the one vendor to the next. */
+    @Nullable private Runnable opened;
+
+    /**
+     * After the finale: his ghost behind his own counter (TacoBoss.openShop), everyone he has called back at the window. ShopScene has everybody's place on every tick,
+     * ShopCues its sounds, client/ShopFx what is to be seen of it, b_p6_open him, gen_anims.shop the little one, client/Cinematic.openShot the camera.
+     */
+    public void openShop(com.groid.papon.journey.TacoLine line, Runnable then) {
+        setTruck(line);
+        home = position();
+        opened = then;
+        setBossState(BossState.P6_OPEN);
+    }
+
+    private void shopScene(ServerLevel level) {
+        int t = stateTicks;
+        setNoGravity(true);
+        noPhysics = true;
+        setDeltaMovement(Vec3.ZERO);
+        if (truck == null) {
+            discard();
+            return;
+        }
+        setPos(portalAt.x, portalAt.y, portalAt.z);
+        setYRot(portalYaw);
+        yBodyRot = yHeadRot = portalYaw;
+        if (t == 1) placeShop(level);
+        entityData.set(DATA_NIGHT, ShopScene.NIGHT);
+        if (t == ShopScene.length() - 15) for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 32 * 32) PaponNetwork.fade(p, 14, 12, 22);
+        for (TruckCues.Cue c : ShopCues.CUES.get(BossState.P6_OPEN)) if (c.at() == t) cue(level, c, atTruck(truck, c.x(), c.y(), c.z()));
+        for (String[] l : ShopCues.LINES) if (t == ShopScene.at(l[0])) say(l[1], 40);
+        if (t == ShopScene.at("light")) {
+            // the fire he cooks on is his own from here on
+            BlockPos g = BlockPos.containing(atTruck(truck, ShopScene.GRIDDLE.x, ShopScene.GRIDDLE.y, ShopScene.GRIDDLE.z));
+            for (BlockPos p : BlockPos.betweenClosed(g.offset(-3, -1, -3), g.offset(3, 1, 3))) {
+                var b = level.getBlockState(p);
+                if (b.is(net.minecraft.world.level.block.Blocks.CAMPFIRE)) level.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE.withPropertiesOf(b));
+            }
+        }
+        if (little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity w) {
+            Vec3 at = ShopScene.little(t), p = atTruck(truck, at.x, at.y, at.z);
+            float yaw = truck.out().toYRot() + ShopScene.littleYaw(t);
+            w.setPos(p.x, p.y, p.z);
+            w.setDeltaMovement(Vec3.ZERO);
+            w.setYRot(yaw);
+            w.yBodyRot = w.yHeadRot = yaw;
+        }
+        if (t < ShopScene.length()) return;
+        if (little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity w) {
+            w.setNoGravity(false);
+            w.setPaponState(com.groid.papon.entity.PaponState.WAITING);
+        }
+        discard();
+        if (opened != null) opened.run();
+    }
+
+    /** The little one at the back of it, wherever he had got to; somebody has to try it on. */
+    private void placeShop(ServerLevel level) {
+        Vec3 window = truck.slot(0), at = atTruck(truck, ShopScene.FROM.x, 0, ShopScene.FROM.z);
+        var w = level.getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, new AABB(window, window).inflate(48)).stream()
+                .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(window))).orElse(null);
+        if (w == null) {
+            w = com.groid.papon.registry.ModEntities.WANDERING_PAPON.get().create(level);
+            if (w == null) return;
+            w.moveTo(at.x, at.y, at.z, truck.out().getOpposite().toYRot(), 0);
+            level.addFreshEntity(w);
+        }
+        little = w.getUUID();
+        w.setNoGravity(true);
+        w.moveTo(at.x, at.y, at.z, truck.out().getOpposite().toYRot(), 0);
+        w.setPaponState(com.groid.papon.entity.PaponState.SHOP);
     }
 
     /** The scene's sounds on their ticks (TruckCues); its last two are over the leap. On the ambient channel: SoundMix halves a fight's. */
@@ -2022,7 +2098,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
             refreshDimensions();
         }
-        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && !ascendedFight()) {
+        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && s != BossState.P6_OPEN && !ascendedFight()) {
             // an Ascended move asked for before phase three: straight into his form (dev and testing)
             entityData.set(DATA_PHASE2, true);
             entityData.set(DATA_PHASE3, true);
@@ -13803,7 +13879,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public void checkDespawn() {}
     @Override public boolean canChangeDimensions() { return false; }
-    @Override public boolean isPushable() { return getBossState() != BossState.TRUCK && getBossState() != BossState.LEAP_OUT && getBossState() != BossState.CHARGE; }
+    /** (Scene 8's he is only for as long as it plays: the vendor is the one who stays.) */
+    @Override public boolean shouldBeSaved() { return getBossState() != BossState.P6_OPEN && super.shouldBeSaved(); }
+    @Override public boolean isPushable() { return !getBossState().atWindow() && getBossState() != BossState.CHARGE; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean canBeLeashed(Player player) { return false; }
     @Override public boolean isPersistenceRequired() { return true; }
@@ -13898,6 +13976,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         event.getController().setAnimationSpeed(st == BossState.QTE_HOLD ? 0.25 : st == BossState.BLINK && isPhaseTwo() ? 1.333 : 1.0);
         RawAnimation next = switch (getBossState()) {
             case TRUCK -> TRUCK;
+            case P6_OPEN -> P6_OPEN;
             case LEAP_OUT -> LEAP_OUT;
             case CHUG -> CHUG;
             case ROAR -> ROAR;

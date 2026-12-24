@@ -95,6 +95,7 @@ public final class PaponCommand {
                         .executes(c -> state(c, StringArgumentType.getString(c, "state")))))
                 .then(Commands.literal("reveal").executes(PaponCommand::reveal))
                 .then(Commands.literal("boss").executes(PaponCommand::boss))
+                .then(Commands.literal("shop").executes(PaponCommand::shop))
                 .then(Commands.literal("van").executes(PaponCommand::van))
                 .then(Commands.literal("serpents").executes(PaponCommand::serpents))
                 .then(Commands.literal("band").then(Commands.argument("what", StringArgumentType.word())
@@ -361,6 +362,18 @@ public final class PaponCommand {
         if (v == null) return fail(c, "No Taco Truck within 64 blocks.");
         v.skipToFraud(c.getSource().getLevel());
         c.getSource().sendSuccess(() -> Component.literal("FRAUDE."), true);
+        return 1;
+    }
+
+    /** Scene 8 at the nearest truck (its cook beaten, if he was not yet). */
+    private static int shop(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getLevel();
+        TacoVendorEntity v = TacoTruckScene.vendorNear(level, c.getSource().getPosition(), 64);
+        if (v == null || v.getLine() == null) return fail(c, "No Taco Truck within 64 blocks.");
+        TacoVendorEntity f = v.isFriendly() ? v : TacoVendorEntity.reform(level, v.position(), v.getLine());
+        if (f == null) return fail(c, "Nobody to open it.");
+        f.open(level);
+        c.getSource().sendSuccess(() -> Component.literal("Open for business."), true);
         return 1;
     }
 

@@ -348,6 +348,7 @@ public final class BossFace {
             wantY = f.dartY;
         }
         boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()) || END.containsKey(boss.getBossState()));
+        farm |= boss.getBossState() == BossState.P6_OPEN;
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
             wantX = at[0];
@@ -387,6 +388,7 @@ public final class BossFace {
                     {"lives", "tipsy"}, {"look", "puzzled"}}) if (t >= VoiceLines.beat("tequila." + at[0], Integer.MAX_VALUE)) look = at[1];
             return look;
         }
+        if (boss.getBossState() == BossState.P6_OPEN) return look(SHOP.miens, SHOP.clock, null, t);
         if (boss.inColiseum()) {
             if (boss.getBossState() == BossState.P2_APOLOGY) return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
             if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 22 ? "aura" : "evil";
@@ -442,7 +444,13 @@ public final class BossFace {
             BossState.P4_THRONE, new God("p4.", new Mien("go4", -12, "aura", -0.4F, 0), new Mien("moctezuma", 30, "cold", -0.7F, 0), new Mien("moctezuma", 130, "sad", -0.8F, 0.3F), new Mien("gates", -10, "aura", -0.4F, 0), new Mien("gates", 30, "sad", 0, 0.2F), new Mien("took", 0, "cold"),
                     new Mien("mistake", -14, "cold"), new Mien("mistake", 122, "you"), new Mien("moon", 0, "blank", 0, 0.6F), new Mien("moonlit", 2, "wonder", 0, 0.6F), new Mien("prophecy", 26, "warm", 0, 0.6F), new Mien("lunaknows", -4, "charm", 0, 0.6F), new Mien("lunaknows", 40, "serene")));
 
-    private static God scene(BossState s) { return GOD.containsKey(s) ? GOD.get(s) : TALE.containsKey(s) ? TALE.get(s) : GUARDIAN.containsKey(s) ? GUARDIAN.get(s) : END.get(s); }
+    /** Scene 8 (boss/ShopScene): what he looked like at that window the first time, and nothing behind it any more. */
+    private static final God SHOP = new God("open.", new Mien("rise", -80, "serene"), new Mien("see", -2, "warm"), new Mien("see", 12, "aura"), new Mien("late", -2, "charm"), new Mien("coupon", 4, "aura", 0.6F, -0.4F), new Mien("read", -4, "blank", 0.4F, -0.5F),
+            new Mien("read", 16, "wonder", 0.4F, -0.4F), new Mien("real", -4, "warm", 0.4F, -0.3F), new Mien("real", 26, "charm"), new Mien("took", 4, "smug"), new Mien("cook", 6, "serene"), new Mien("flip", 2, "smug"), new Mien("give", -8, "aura"), new Mien("given", 0, "proud"),
+            new Mien("little", 20, "aura", -0.6F, -0.4F), new Mien("out", 0, "peek", -0.7F, -0.4F), new Mien("out", 10, "smile", -0.5F, -0.3F), new Mien("fake", 0, "smile", -0.4F, -0.4F), new Mien("half", 0, "halfdrop", -0.4F, -0.4F), new Mien("blank", 0, "blank", -0.4F, -0.4F),
+            new Mien("fraud", 0, "blank", -0.5F, -0.5F), new Mien("back", 0, "halfdrop", -0.5F, -0.5F), new Mien("back", 12, "smile", -0.4F, -0.4F), new Mien("house", 0, "warm", -0.4F, 0.1F), new Mien("house", 40, "charm"), new Mien("wide", -4, "proud"));
+
+    private static God scene(BossState s) { return s == BossState.P6_OPEN ? SHOP : GOD.containsKey(s) ? GOD.get(s) : TALE.containsKey(s) ? TALE.get(s) : GUARDIAN.containsKey(s) ? GUARDIAN.get(s) : END.get(s); }
 
     /** Scene 6 (boss/GuardianScene): serious, and wounded, and theirs; then what he was all along, and very pleased with it. */
     private static final Map<BossState, God> GUARDIAN = Map.of(

@@ -566,6 +566,38 @@ def truck():
     return a
 
 
+def shop():
+    """The truck open again (boss/BossState.P6_OPEN; ShopScene hops him up beside you, beats open.*): digs, the voucher pops out, up on his toes with it, as pleased as the first time. The word: he
+    knows it. His knees. Then the arms open over him, and he is off the ground."""
+    with open(os.path.join(os.path.dirname(OUT), '..', '..', 'voice', 'boss2.json'), encoding='utf-8') as f:
+        beats = json.load(f)['beats']
+    little, out, fake, half, fraud, tremble, back, house, wide, end = (round(beats['open.' + k] / 20, 3) for k in ('little', 'out', 'fake', 'half', 'fraud', 'tremble', 'back', 'house', 'wide', 'end'))
+    a, IO, OUTQ = Anim('shop', end, 'hold'), 'easeInOutSine', 'easeOutQuad'
+    dig = out - .75
+    a.rot('root', [(0, [0, 0, 0]), (dig, [0, 0, 0]), (dig + .25, [0, -20, 0], IO), (out - .15, [0, -22, 0]), (out, [0, 0, 0], OUTQ), (end, [0, 0, 0])], 'lin')
+    joy = [k for t in (wide - 1.6, wide - .9, wide + .05, wide + .75, wide + 1.45, wide + 2.15, wide + 2.85) if t + .3 < end
+           for k in ((round(t - .1, 2), [0, 0, 0]), (round(t + .1, 2), [0, 3.2, 0], OUTQ), (round(t + .28, 2), [0, 0, 0], 'easeInQuad'))]
+    a.pos('root', [(0, [0, 0, 0]), (out, [0, 0, 0]), (out + .14, [0, 2.2, 0], OUTQ), (out + .3, [0, 0, 0], 'easeInQuad'), (fake, [0, 0, 0]), (fake + .1, [0, 1.6, 0], OUTQ), (fake + .24, [0, 0, 0], 'easeInQuad')] + joy + [(end, [0, 0, 0])], 'lin')
+    shake = [(round(tremble + .08 * i, 2), [3, 0, -3.2 if i % 2 else 1.6]) for i in range(int((back + .3 - tremble) / .08))]
+    a.rot('torso', [(0, [-4, 0, 0]), (little, [-4, 0, 0]), (little + 1.5, [-4, 0, 0]), (dig + .25, [10, 0, -6], IO), (dig + .5, [11, 0, 3], IO), (out - .05, [9, 0, 0]), (out + .2, [-12, 0, 0], OUTQ), (fake, [-14, 0, 0], IO), (half, [-14, 0, 3], IO), (fraud, [-14, 0, 0], IO),
+                    (fraud + .2, [-14, 0, 0]), (tremble - .02, [2, 0, 0], IO)] + shake + [(back + .7, [-10, 0, 0], IO), (house + .3, [-12, 0, 0]), (house + .6, [-16, 0, 0], OUTQ), (end, [-14, 0, 0])], 'lin')
+    pack, up = [62, 0, 22], [-142, 0, 6]
+    a.rot('arm_r', [(0, [0, 0, 8]), (dig, [0, 0, 8]), (dig + .25, pack, IO), (out - .1, [70, 0, 26]), (out + .12, up, 'easeOutBack'), (tremble - .1, up), (tremble + .1, [-60, 0, -12], IO), (back + .4, [-60, 0, -12]), (house + .3, [0, 0, 10], IO), (house + .6, [-150, 0, 16], OUTQ), (end, [-146, 0, 16])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -8]), (out - .1, [0, 0, -8]), (out + .14, [-142, 0, -6], 'easeOutBack'), (tremble - .1, [-142, 0, -6]), (tremble + .1, [-60, 0, 12], IO), (back + .4, [-60, 0, 12]), (house + .3, [0, 0, -10], IO), (house + .6, [-150, 0, -16], OUTQ), (end, [-146, 0, -16])], 'lin')
+    for arm in ('arm_r', 'arm_l'):                              # (stubs: out in front of him, as in truck())
+        a.pos(arm, [(0, [0, 0, 0]), (out - .1, [0, 0, 0]), (out + .12, [0, 4, -5], 'easeOutBack'), (tremble - .1, [0, 4, -5]), (tremble + .1, [0, 0, -4], IO), (back + .4, [0, 0, -4]), (house + .3, [0, 0, 0], IO), (house + .6, [0, 4, -4], OUTQ), (end, [0, 4, -4])], 'lin')
+        a.scale(arm, [(0, [1, 1, 1]), (out - .1, [1, 1, 1]), (out + .12, [1, 1.45, 1], 'easeOutBack'), (tremble - .1, [1, 1.45, 1]), (tremble + .1, [1, 1, 1], IO), (house + .3, [1, 1, 1]), (house + .6, [1, 1.4, 1], OUTQ), (end, [1, 1.4, 1])], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):                # his knees; a hop
+        keys = [(0, [0, 0, 0]), (tremble, [0, 0, 0])] + [(round(tremble + .08 * i, 2), [0, 0, (3 if i % 2 else -1) * s]) for i in range(1, int((back + .3 - tremble) / .08))]
+        a.rot(leg, keys + [(back + .4, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    for brow, s in (('brow_r', 1), ('brow_l', -1)):
+        a.pos(brow, [(0, [0, 1.1, 0]), (dig, [0, 1.1, 0]), (dig + .2, [0, .2, 0]), (out, [0, .2, 0]), (out + .15, [0, 2.0, 0], 'easeOutBack'), (half, [0, 1.6, 0]), (fraud, [0, 1.6, 0]), (fraud + .2, [0, .4, 0]), (back + .3, [0, .4, 0]), (back + .8, [0, 1.8, 0], IO), (end, [0, 2.0, 0])], 'lin')
+        a.rot(brow, [(0, [0, 0, 0]), (half + .3, [0, 0, 0]), (fraud + .2, [0, 0, -14 * s], IO), (back + .3, [0, 0, -14 * s]), (back + .8, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (out - .1, [1.06, .93, 1.06], IO), (out + .1, [.95, 1.07, .95], OUTQ), (out + .3, [1, 1, 1]), (tremble - .1, [1, 1, 1]), (tremble + .15, [1.06, .93, 1.06], IO), (back + .3, [1.06, .93, 1.06]), (house + .6, [.97, 1.05, .97], OUTQ), (end, [1, 1, 1])], 'lin')
+    a.rot('hat', [(0, [0, 0, 0]), (out, [0, 0, 0]), (out + .15, [0, 0, 6]), (out + .4, [0, 0, 0]), (tremble, [0, 0, 0]), (tremble + .1, [0, 0, -4]), (back + .4, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    return a
+
+
 # ---------------------------------------------------------------- the llama raft
 # While rafting the entity floats with its feet at the water line (y=0 here). He sits on the
 # llama's back (top at y=3), so root drops by 1 (his body bottom is at y=4 in the rig).
@@ -1012,7 +1044,7 @@ def angry_wake():
 ANIMS = [walk, idle, sit_down, grill, pack_up, receive_coupon, celebrate,
          raft_board, raft, raft_idle, raft_land, run, drink, smash, tired,
          sleep_setup, sleep, sleep_flinch, wake_up, angry_wake,
-         queue_idle, present_coupon, busted, nervous, truck]
+         queue_idle, present_coupon, busted, nervous, truck, shop]
 
 
 
