@@ -4084,7 +4084,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         turnTo(WakeScene.yaw(t));
         if (t == land) landImpact(level, position(), 4.0F, 0F, 0.6F);
         if (t == WakeScene.at("welcome")) say("welcome", 50);
-        if (t == WakeScene.at("mine") + 4) title(level, "title.papon.coliseum", 40);
+        // (over the wide shot and the fans, and gone before it would be over his face)
+        if (t == WakeScene.at("mine") + 2) title(level, "title.papon.coliseum", Math.max(8, WakeScene.at("ready") - WakeScene.at("mine") - 36));
         if (t == WakeScene.at("ready")) say("listos", 40);
         if (t == WakeScene.at("music")) say("musica", 40);
         for (TruckCues.Cue c : WakeCues.CUES) {

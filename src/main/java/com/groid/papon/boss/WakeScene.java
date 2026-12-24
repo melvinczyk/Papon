@@ -50,7 +50,7 @@ public final class WakeScene {
     // ------------------------------------------------------------------ him
 
     /** How high he comes from; an arm and a spatula off the singer; where he does his talking; under Gordo, and at his chair. */
-    public static final double HIGH = 30, REACH = -11.1, BACK = -9.2;
+    public static final double HIGH = 36, REACH = -11.1, BACK = -9.2;
     public static final Vec3 UNDER = new Vec3(8.7, 0, -12.6), CHAIR = new Vec3(7.45, 1, -15.45), GORDO = new Vec3(6.8, 1, -17.7);
 
     public static Vec3 stand(float t) {

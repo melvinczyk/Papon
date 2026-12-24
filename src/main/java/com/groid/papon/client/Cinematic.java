@@ -497,6 +497,22 @@ public final class Cinematic {
     static Vec3 yourMark() { DeathScene.You y = you(); return y != null ? atShop() ? set(y.at().x, y.at().y, y.at().z) : bowl.add(y.at()) : atTruck() && truckShot > 40 ? bowl.add(com.groid.papon.boss.AuraScene.YOU) : atTruck() && cook != null ? truckShot < 21 ? set(0.8, 0, 3.4) : set(1.2, 0, 2.4) : null; }
 
     /** Your own body is in shot (it stands in the way of the camera otherwise). */
+    private static float white = -1;
+
+    /** The coliseum's blocks round {@code bowl} are drawn, not only sent (always, without a game). */
+    private static boolean standsDrawn(Vec3 bowl) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null || mc.levelRenderer == null) return true;
+        for (int i = 0; i < 12; i++) {
+            Vec3 p = bowl.add(way(i * 30, i % 2 == 0 ? 25 : 32)).add(0, i % 2 == 0 ? 6 : 13, 0);
+            if (!mc.levelRenderer.isChunkCompiled(net.minecraft.core.BlockPos.containing(p))) return false;
+        }
+        return true;
+    }
+
+    /** His own eyes, over his own blood (P2_KNEEL): the red at the edge of them is all the way up. */
+    static boolean bleeding() { return povActive() && pov.getBossState() == BossState.P2_KNEEL; }
+
     static boolean showsYou() { return you() != null || povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }
 
     @Nullable
@@ -905,7 +921,11 @@ public final class Cinematic {
         return switch (truckShot) {
             // over his shoulder, all the way down into it
             case 330 -> {
-                if (t < 12) flashTarget = 1F - t / 12F;
+                // white until the stands are there to be seen (the game has them to draw first; the fans hung in an empty sky)
+                if (t < 2 || white > t) white = -1;
+                if (white < 0 && (t >= 10 && standsDrawn(bowl) || t >= 26)) white = t;
+                float w = white < 0 ? 1 : 1 - (t - white) / 8F;
+                if (w > 0) flashTarget = w;
                 yield new Shot(bowl.add(he).add(1.6, 5.4, -5.2), bowl.add(he).add(0, -1.5 - d * 0.06, 3.5), 72, 0, cut, true);
             }
             case 331 -> new Shot(bowl(-2.3, 0.4 + 0.08 * jolt(t - land, 1, 10), 6.6), bowl(0, Math.min(9, 1.3 + he.y * 0.85), 0), 60, (float) jolt(t - land, 4.5, 12), cut);

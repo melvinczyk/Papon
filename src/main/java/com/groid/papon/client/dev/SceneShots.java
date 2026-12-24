@@ -73,7 +73,7 @@ final class SceneShots {
         // (between two scenes in the bowl it stays as it is)
         if ((window || !inBowl(mc)) && (k == 45 || k == 95) || over > 0 && tick == over + 80 && (window || !more)) clear(mc);
         if (window) truck(mc, k);
-        else if (scene().equals("apology") || scene().equals("salt") || scene().equals("wake")) aura(k);
+        else if (scene().equals("apology") || scene().equals("salt") || scene().equals("wake")) { if (!joined) aura(k); }
         else bowl(mc, k);
         if (tick == 24000) mc.stop();
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
@@ -103,8 +103,12 @@ final class SceneShots {
         if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", scene(), n + tick - over, s, t));
     }
 
+    /** This scene runs straight on from the one before: he is there already (another of him walked into the arrival). */
+    private static boolean joined;
+
     private static void next(int tick) {
         at++;
+        joined = last != null && STATES.get(scene()).contains(last);
         began = tick;
         n = 0;
         over = -1;

@@ -352,12 +352,13 @@ public final class ClientEvents {
             Minecraft mc0 = Minecraft.getInstance();
             float time = (mc0.level == null ? 0 : mc0.level.getGameTime() % 20) + pt;
             float beat = (float) Math.max(Math.exp(-time * 0.5), Math.exp(-Math.abs(time - 5) * 0.6) * 0.7);
-            float a = v * (0.55F + 0.45F * beat);
+            boolean blood = Cinematic.bleeding();
+            float a = v * (blood ? 0.85F + 0.15F * beat : 0.55F + 0.45F * beat);
             int bands = 14;
             for (int i = 0; i < bands; i++) {
                 float k0 = 1F - i / (float) bands;
-                int alpha = (int) (a * 200 * k0 * k0);
-                int col = (alpha << 24) | 0x5A0000;
+                int alpha = (int) (a * (blood ? 235 : 200) * k0 * k0);
+                int col = (alpha << 24) | (blood ? 0x7E0000 : 0x5A0000);
                 int ix = (int) (w * 0.22F * i / bands);
                 int iy = (int) (h * 0.22F * i / bands);
                 g.fill(ix, iy, ix + (int) (w * 0.22F / bands) + 1, h - iy, col);

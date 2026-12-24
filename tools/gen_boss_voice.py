@@ -1626,7 +1626,7 @@ def beats(lengths):
     # his coliseum and his band asleep in it (the user: "a little flat and he talks too close to the mariachi"; boss/WakeScene), one clock from P2_ARRIVE to P2_COUNT:
     # down he comes; "WELCOME... to MY COLISEUM!!!"; "ARE YOU READY?!"; "MUSIC, MAESTRO!!!" and nothing. The band, asleep. "Maestro?" Over he goes; the spatula; "WAKE UP";
     # "One moment, amigo"; hats, horns, shades; a snore; "YOU TOO, GORDO!!!"; thirteen of them, ready; and the count
-    t = {'sand': 20, 'land': 34, 'rise': 46, 'welcome': 60}
+    t = {'sand': 34, 'land': 48, 'rise': 60, 'welcome': 74}          # (the first second and more is white: the stands have to be there when it clears)
     t['mine'] = t['welcome'] + 20
     t['roar1'] = t['welcome'] + L('welcome') + 1
     t['fans'] = t['roar1'] + 13

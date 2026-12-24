@@ -651,7 +651,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         for (int k = 0; k < 24 && lights.length > 0; k++) {
             lightCursor = (lightCursor + 1) % lights.length;
             Coliseum.Seat s = seats.get(lightCursor);
-            lights[lightCursor] = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x + s.x(), at.y + s.y() + 0.5, at.z + s.z()));
+            int l = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x + s.x(), at.y + s.y() + 0.5, at.z + s.z()));
+            // never less than the open air has (a seat under the row above was a black shape in the crowd)
+            lights[lightCursor] = net.minecraft.client.renderer.LightTexture.pack(net.minecraft.client.renderer.LightTexture.block(l), Math.max(12, net.minecraft.client.renderer.LightTexture.sky(l)));
         }
         // a pass for the living and one for each look of the dead (each texture its own batch: asking for one buffer ends the other's)
         for (int pass = 0; pass <= TEX_DEAD.length; pass++) {

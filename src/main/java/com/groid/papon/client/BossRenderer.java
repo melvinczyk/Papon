@@ -72,13 +72,12 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         });
     }
 
-    /** How strong the seasoning aura is now: builds with the salt, flares when he bakes, fades through the scream. */
+    /** How strong the seasoning aura is now: phases three and four (the salt's is SaltFx's). */
     private static float aura(PaponBossEntity boss, float partialTick) {
         BossState s = boss.getBossState();
         float t = boss.ticksInState() + partialTick;
         float pulse = 0.85F + 0.15F * net.minecraft.util.Mth.sin(t * 0.5F);
-        if (s == BossState.P2_SEASON) return com.groid.papon.boss.SaltScene.heat(com.groid.papon.boss.SaltScene.clock(s, t)) * pulse;
-        if (s == BossState.P2_SCREAM) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("scream"); return d < 0 ? 0.35F * pulse : Math.max(0, 1.1F - d / 44F) * pulse; }
+        // (the knockdown has its own light round him, client/SaltFx: this one is over him, his face with it)
         // scene 4: as far over him as the gold has got (renderCubesOfBone keeps it to the bones that have it), a flash of it on each note
         if (s == BossState.P3_BLACKOUT) return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") > 0 ? (0.22F + 0.75F * com.groid.papon.boss.GodScene.ring(s, t)) * pulse : 0;
         if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return (d < 0 ? 0.2F : Math.max(0.3F, 1.1F - d / 24F)) * pulse; }
@@ -292,7 +291,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static final float HALF_SQRT_3 = (float) (Math.sqrt(3.0) / 2.0);
 
     /** Golden shafts of light out of his middle in every direction, turning (the dragon's death, his way). */
-    static void drawRays(PoseStack pose, MultiBufferSource buffers, float k, float time, float height) {
+    static void drawRays(PoseStack pose, MultiBufferSource buffers, float k, float time, float height, boolean behind) {
         VertexConsumer vc = buffers.getBuffer(PaponRenderTypes.glow());
         net.minecraft.util.RandomSource r = net.minecraft.util.RandomSource.create(1945L);
         pose.pushPose();
@@ -305,6 +304,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float len = (r.nextFloat() * 6F + 3F) * (0.5F + 0.5F * k);
             float w = (r.nextFloat() * 0.9F + 0.35F) * k;
             org.joml.Matrix4f m = pose.last().pose();
+            // (none of them out over his face: the pose is the lens's, and that way is toward it)
+            if (behind && m.transformDirection(new org.joml.Vector3f(0, 1, 0)).z > -0.05F) continue;
             int a = (int) (230 * Math.min(1F, k * 1.4F));
             vc.vertex(m, 0, 0, 0).color(255, 246, 200, a).endVertex();
             vc.vertex(m, -HALF_SQRT_3 * w, len, -0.5F * w).color(255, 170, 40, 0).endVertex();
@@ -443,7 +444,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);
-        if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F);
+        if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F, com.groid.papon.boss.SaltScene.on(entity.getBossState()));
         if (entity.getBossState() == BossState.P3_SOLAR) drawSunStone(entity, pose, buffers, partialTick);
         if (entity.getBossState() == BossState.P3_NOVA) drawStar(entity, pose, buffers, partialTick);
         SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
@@ -516,7 +517,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                     .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(n, 0, 0, s).endVertex();
         }
         // and the corona round it
-        drawRays(pose, buffers, (firing ? 0.9F : 0.4F) * k, t, 0);
+        drawRays(pose, buffers, (firing ? 0.9F : 0.4F) * k, t, 0, false);
         pose.popPose();
     }
 

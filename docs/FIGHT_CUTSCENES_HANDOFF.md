@@ -7,7 +7,8 @@
 | Piece | State |
 |---|---|
 | **Scenes 1 and 2, his entrance** (truck, leap, tequila, roar) | **done and approved: the user, 2026-12-24, on the whole clip: "perfect"**. One scene, 66 s, critic PASS with no warnings, commit 143e00d. **Locked**: change it only if asked. Seen in the running game (filmed in the client three times on 2026-12-24, before scene 3's third version; not since); see "Scene 1 as built", "Scene 2 as built" |
-| **Scene 3, his apology, the whole house, one girl** | **fourth version 2026-12-24**, to the user's notes on the third ("very underwhelming"); one scene, 38 s, critic PASS, face clear; see "Scene 3 as built". **Scenes 4 to 8 get the same treatment next** |
+| **Scene 3, his apology, the whole house, one girl** | **done and approved: the user, 2026-12-24: "Perfect, its perfect"**. 38 s, critic PASS. **Locked**; see "Scene 3 as built" |
+| **The knockdown** (75%: down, blood, the salt, the scream) and **the arrival** (the coliseum, the band asleep, to the count-in) | **made again 2026-12-24**, to the user's "a little flat... he talks too close to the mariachi... make the shots better and his facial expressions too. And do the same for when he gets knocked down". 28 s and 49 s, critic PASS, no clipping; see "The knockdown and the arrival as built". Waiting for the user's word |
 | **Scene 4, his song, his wings, his car, GO** | built 2026-12-24, 92 s, critic PASS, face clear; see "Scene 4 as built". Drawn only |
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | built 2026-12-24, 116 s, critic PASS, face clear; see "Scene 5 as built". Drawn only |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, 135 s, critic PASS, no clipping, face clear; see "Scene 6 as built". Drawn only |
@@ -20,7 +21,7 @@
 | Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's fourth version and scenes 4 to 8: only drawn so far: **film them** when nobody is playing on the Mac (a dev client beside the pack takes its frames and its focus), `-Pautoshot=scene:apology`, `-Pautoshot=scene:open+god+tale+guardian+death:5` |
 | Run on a headless server | scenes 4 to 8, 2026-12-24: every state follows the last on its beat, no errors; scene 8 leaves the vendor back at his window, the little one beside it, the fire blue |
 
-**Next: scenes 4 to 8 raised as scene 3 was** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind, lets start from scene 3"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
+**Next, once the user has seen the knockdown and the arrival: scenes 4 to 8 raised as scene 3 was** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind, lets start from scene 3"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits. All eight scenes are built (the user, 2026-12-24: "continue with all the rest of the scenes including the final ones, dont ask me anything but make sure to commit a lot and detail new things you added too").
 **Before making a prop, look for it** in the rigs, `tools/{gear,relics,rations}.py`, `tools/finale_props/*` and the items: a crate and filled glasses made new for the tequila were thrown out ("there should have been more models and textures already made").
 
 ## How the user wants this done
@@ -172,6 +173,24 @@ The sounds' levels by ear (in game they were read from the log only). The takes 
 2. `tools/fight_draw.sh "truck:@0-99999"`: the whole clip with sound, `build/fight/truck_clip_sound.mp4`, about 40 s. After Java changes outside `Cinematic`: `./gradlew simClasspath` first.
 3. The critic must say PASS with no warnings: it also checks that nothing is silent for 1.5 s (through the join too), that every beat makes a sound, that the glasses break on the word, and that he does not jump at the join (`TruckCritic.check`).
 4. The harness: a static of a stand-in or of `Cinematic` is set with `Cast.set`, which writes ints and booleans as what they are (writing them as objects crashed the JVM and silently lost two cuts).
+
+## The knockdown and the arrival as built (2026-12-24)
+They come before scene 3 and join it: `salt` (P2_KNEEL, TALK, SEASON, SCREAM, 557 ticks) and `wake` (P2_ARRIVE to P2_COUNT, 986 ticks). Each is one clock over its states, as scene 3 is: `boss/{SaltScene,SaltCues}`, `boss/{WakeScene,WakeCues}`
+(where he is, who does what, every sound), beats `salt.*` and `call.*` in `gen_boss_voice.beats`; `PaponBossEntity.tickSalt/tickCall`; shots `Cinematic.saltShot` (panels 300 to 314) and `callShot` (330 to 363); faces `BossFace.SALT/CALL`;
+effects `client/{SaltFx,WakeFx}`; sounds `tools/gen_salt_sounds.py`.
+
+**The knockdown.** The blow throws his head back; a knee and a fist in the ground; his own eyes: it falls out of his mouth and stays on the grass, his left hand comes up with it on, he turns it over; he laughs ("You made me BLEED, amigo"), wipes it, gets up over us, goes
+cold on "Enough playing around", the apron comes off at the lens, neck one side and the other; a palm to the sky, the shaker falls out of it and stops over his head, he shuts his eyes under it, it bursts, he goes gold; "nice and GOLDEN!"; nothing in his face; the scream to white.
+**The arrival.** He falls out of the sky onto the sand fist first; the house, wide, then its faces; "ARE YOU READY?!"; round, "MUSIC, MAESTRO!!!", and nothing: eyes shut, one opens; they are all asleep; "Maestro?" sweetly, then both hands round his mouth; steam; he walks
+over with the big spatula and **stops well short of them** (`WakeScene.REACH` -11.1: the singer is at -15.4; then `BACK` -9.2 for everything he says to them: the user, "he talks too close to the mariachi"); BONK; "WAKE UP"; hats, horns, the singer's shades with a gleam; "One moment, amigo"; Gordo is still
+asleep; the kick; "¡Un, dos, tres, cuatro!".
+
+**What this pass taught**
+- `tools/fight_body.clear` (as `@clean(...)` over a clip in `gen_boss_anims.py`): after a clip is written, any arm that would be in his side, his head or the ground is turned out of it, as little as it takes and eased. A hand meant to be at his face is named there, and its shoulder comes forward instead.
+  Use it on every clip from now on: the check (`fight_body.py`) went from 34 places to none.
+- Folded arms cover his mouth (his arms are level with it): fists on hips.
+- His own eyes: only the left arm is drawn, so it may be as long as it needs (`KNEEL_VIEW`, reach 2.4), and the camera looks at `bonePos(b, "hand_l")`.
+- A band member is a whole hat wide: over the hats or between them, never level with them.
 
 ## Scene 3 as built (2026-12-24, fourth version)
 `P2_SHOWTIME` (70 t) → `P2_APOLOGY` (161) → `P2_HYPE` (307) → `P2_ROSE` (173) → `P2_RESUME` (58): 769 t, 38 s, one clip (simulator scene `apology`). **One clock runs through the last four** (`AuraScene.clock`, 0 at `P2_APOLOGY`): every beat `apology.*`, `aura.*` is on it.
