@@ -10,6 +10,7 @@ tools/.cache/
 tools/__pycache__/
 tools/out/
 tools/src/song/
+tools/src/credits/
 tools/src/voice/
 tools/src/crowd/
 tools/src/makima/
