@@ -15,8 +15,8 @@ import java.util.List;
 public final class AuraCrowd {
     private AuraCrowd() {}
 
-    private static final Pose SIT = make(-4, 6, -26, -12, 0.4F, 0), HEY = make(3.2F, -7, -168, 0, 0.8F, 2.6F), HER = make(0, 0, 0, 0, 0.9F, 0.5F);
-    static { SIT.leg = -88; HEY.armRZ = 26; HEY.armLZ = -26; hands(HER, 1, 2.2F, 8.5F, -11.8F); }
+    private static final Pose HEY = make(3.2F, -7, -168, 0, 0.8F, 2.6F), HER = make(0, 0, 0, 0, 0.9F, 0.5F), LOW = make(-3, 22, -40, 0, 0.5F, 1), CATCH = make(-1, 10, -66, 0, 1.2F, 2.2F);
+    static { LOW.armRZ = 24; LOW.armLZ = -24; HEY.armRZ = 26; HEY.armLZ = -26; hands(HER, 1, 2.2F, 8.5F, -11.8F); }
 
     /**
      * Both fists to {@code x y z} (px on a fan's body: each out to its own side, up from the feet, -z out of the face), by {@code k}. Short arms on a wide box:
@@ -58,127 +58,121 @@ public final class AuraCrowd {
         return p;
     }
 
-    /** {@code seed} the fan's own dice, {@code x z} his seat, {@code rank} his place in her row (0 is hers) or -1, of {@code n}; {@code t} P2_APOLOGY's tick. */
+    /** {@code seed} the fan's own dice, {@code x z} his seat, {@code rank} his place in her row (0 is hers) or -1, of {@code n}; {@code t} the scene's clock. */
     static void pose(Pose p, int seed, float x, float z, int rank, int n, float t) {
-        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F;
-        int hush = AuraScene.at("hush"), all = AuraScene.at("all"), wave = AuraScene.at("wave");
-        if (t < AuraScene.at("ready") || t > AuraScene.at("shrug") + 30 && rank < 0) return;
-        // one hand, and they are sitting up straight, all eyes
-        p.set(p, SIT, AuraScene.ramp(t, AuraScene.at("ready") - 4 + r * 9, AuraScene.at("ready") + 3 + r * 9));
-        for (int i = 1; i < 3; i++) {
-            if (x > 0 != (i % 2 == 1)) continue;
-            float d = t - AuraScene.at("hit" + i) - r * 1.5F;
-            if (d > -3 && d < 22) p.set(p, HEY, d < 2 ? AuraScene.ramp(d, -3, 2) : 1 - AuraScene.ramp(d, 13, 21));
+        float r = (Math.floorMod(seed * 0x9E3779B1 >>> 8, 1000)) / 1000F, r2 = (Math.floorMod(seed * 0x5BD1E995 >>> 9, 1000)) / 1000F;
+        int drop = AuraScene.at("drop"), circle = AuraScene.at("circle"), gather = AuraScene.at("gather"), boom = AuraScene.at("boom"), solo = AuraScene.at("solo");
+        // here it comes: fists up and shaking, and then all of it at once, and it does not stop
+        float want = AuraScene.ramp(t, drop - 24 + r * 8, drop - 6 + r * 3) * (1 - AuraScene.ramp(t, drop, drop + 2));
+        if (want > 0) {
+            p.set(p, HEY, 0.75F * want);
+            p.torsoX += 14 * want;
+            p.armRZ += 5 * Mth.sin(t * 2.6F + r * 6) * want;
+            p.armLZ += 5 * Mth.sin(t * 2.6F + r * 6) * want;
         }
-        if (t >= wave && t < all + 4) {
-            float crest = AuraScene.yaw(Math.min(t, all - 0.01F)) + AuraScene.POINT, d = Mth.wrapDegrees(AuraScene.bearing(x, z) - crest);
-            float k = Math.abs(d) < 34 ? Mth.cos(d / 34 * Mth.HALF_PI) : 0;
-            if (t < all) p.set(p, HEY, k);
+        // wherever he is looking they are off the ground, and trying to get to him
+        float seen = 0;
+        if (t >= circle && t < gather + 8) {
+            float d = Math.abs(Mth.wrapDegrees(AuraScene.bearing(x, z) - AuraScene.yaw(t)));
+            seen = d < 62 ? Mth.cos(d / 62 * Mth.HALF_PI) : 0;
         }
-        // everybody up, louder and louder; and down on the fist, as one
-        float up = AuraScene.ramp(t, all + r * 4, all + 5 + r * 4) * (1 - AuraScene.ramp(t, hush + r, hush + 3 + r));
-        if (up > 0) {
-            float jump = Math.max(0, Mth.sin(t * (0.5F + 0.12F * r) + r * 6)) * AuraScene.ramp(t, all, hush);
-            p.set(p, HEY, up);
-            p.rootY += 4.5F * jump * up;
-            p.leg -= 22 * jump * up;
-            p.armRZ += 14 * Mth.sin(t * 0.9F + r * 6) * up;
-            p.armLZ += 14 * Mth.sin(t * 0.9F + r * 6) * up;
+        float down = AuraScene.ramp(t, gather + 2 + r * 6, gather + 14 + r * 6) * (1 - AuraScene.ramp(t, boom - 2 + r, boom + 2 + r));
+        float wild = AuraScene.ramp(t, drop + r * 2, drop + 3 + r * 2) * (1 - 0.35F * AuraScene.ramp(t, circle - 30, circle)) * (1 - 0.6F * AuraScene.ramp(t, solo + r * 10, solo + 20 + r * 10));
+        wild = Math.max(wild, AuraScene.ramp(t, boom - 1 + r, boom + 2 + r) * (1 - 0.6F * AuraScene.ramp(t, solo + r * 10, solo + 20 + r * 10)));
+        for (String b : new String[]{"land", "toss", "catch"}) wild = Math.max(wild, 0.9F * AuraScene.ramp(t, AuraScene.at(b) + r * 3, AuraScene.at(b) + 3 + r * 3) * (1 - AuraScene.ramp(t, AuraScene.at(b) + 12 + r * 5, AuraScene.at(b) + 24)));
+        wild = Math.max(wild, AuraScene.ramp(t, AuraScene.at("where") + 24 + r * 12, AuraScene.at("where") + 36 + r * 12)) * (1 - down);
+        if (wild > 0) {
+            float hop = Math.max(0, Mth.sin(t * (0.52F + 0.2F * r2) + r * 6.3F)), high = 0.75F + 0.6F * seen;
+            p.set(p, HEY, wild);
+            p.rootY += (5.5F * hop * high + 1.5F * seen) * wild;
+            p.leg -= 26 * hop * wild;
+            p.bodyS += 0.05F * hop * wild;
+            // three ways to lose your mind: both fists, one arm round and round, hands out to him
+            if (r2 < 0.34F) {
+                p.armRZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
+                p.armLZ += 16 * Mth.sin(t * 1.1F + r * 6) * wild;
+            } else if (r2 < 0.67F) {
+                p.armRX += 34 * Mth.sin(t * 0.8F + r * 6) * wild;
+                p.armRZ += 26 * Mth.cos(t * 0.8F + r * 6) * wild;
+                p.armLX = Mth.lerp(wild, p.armLX, -30);
+            } else {
+                p.armRX = Mth.lerp(wild * Math.max(0.4F, seen), p.armRX, -112 + 10 * Mth.sin(t * 1.3F + r * 6));
+                p.armLX = Mth.lerp(wild * Math.max(0.4F, seen), p.armLX, -112 - 10 * Mth.sin(t * 1.3F + r * 6));
+                p.torsoX += 12 * seen * wild;
+            }
+            p.mouth = Math.max(p.mouth, (2 + 0.9F * hop) * wild);
+            p.brow = Math.max(p.brow, 0.9F * wild);
+        }
+        // down with his hands, right down, shaking; and up with them
+        if (down > 0) {
+            float up = AuraScene.ramp(t, gather + 16, boom - 2);
+            p.set(p, LOW, down);
+            p.rootY = Mth.lerp(down, p.rootY, -4.5F + 4 * up);
+            p.leg = Mth.lerp(down, p.leg, -40 * (1 - up));
+            p.armRX = Mth.lerp(down, p.armRX, -34 - 96 * up + 4 * Mth.sin(t * 2.9F + r * 6));
+            p.armLX = Mth.lerp(down, p.armLX, -34 - 96 * up - 4 * Mth.sin(t * 2.9F + r * 6));
+            p.mouth = Math.max(p.mouth, (0.8F + 1.8F * up) * down);
         }
         if (rank == 0) girl(p, t);
-        else if (rank > 0) neighbour(p, t, rank, n);
-        if (rank < 0) {
-            // the rest have seen it: heads round, then on their feet for him
-            float shrug = AuraScene.at("shrug");
-            p.set(p, HEY, AuraScene.ramp(t, shrug + 4 + r * 8, shrug + 10 + r * 8) * (0.55F + 0.45F * Mth.sin(t * 0.6F + r * 9)));
-        }
+        else if (rank > 0) neighbour(p, t, rank);
     }
 
+    /** One of them is not jumping. She can not: he is right there. */
     private static void girl(Pose p, float t) {
-        int hush = AuraScene.at("hush"), sigh = AuraScene.at("sigh"), toss = AuraScene.at("toss"), got = AuraScene.at("catch"), wink = AuraScene.at("ting"), faint = AuraScene.at("faint"), fall = AuraScene.at("fall");
-        float on = AuraScene.ramp(t, hush - 2, hush + 6);
+        int solo = AuraScene.at("solo"), land = AuraScene.at("land"), ting = AuraScene.at("ting"), toss = AuraScene.at("toss"), got = AuraScene.at("catch"), faint = AuraScene.at("faint");
+        float on = AuraScene.ramp(t, solo - 8, solo);
         if (on <= 0) return;
         p.set(p, HER, on);
         p.leg *= 1 - on;
-        float sway = Mth.sin((t - hush) * 0.17F) * (1 - AuraScene.ramp(t, toss, toss + 4)) + Mth.sin((t - got) * 0.2F) * AuraScene.ramp(t, got + 26, got + 32) * 0.8F;
-        p.torsoZ += 7 * sway * on * (1 - AuraScene.ramp(t, wink, wink + 4));
-        float ah = AuraScene.ramp(t, sigh, sigh + 5) * (1 - AuraScene.ramp(t, sigh + 18, sigh + 26));
-        p.torsoX -= 9 * ah;
-        p.mouth += 1.5F * ah;
-        p.rootY += 1.2F * ah;
-        // he has thrown it: hands to her cheeks. Is it...? She looks behind her. For HER?
-        float gasp = AuraScene.ramp(t, toss + 1, toss + 5) * (1 - AuraScene.ramp(t, toss + 17, toss + 22));
-        hands(p, gasp, 9.8F, 12.5F, -9.5F);
-        p.mouth += 2.2F * gasp;
-        p.brow += 0.7F * gasp;
-        p.torsoX -= 7 * gasp;
-        p.yaw += 46 * (AuraScene.ramp(t, toss + 7, toss + 10) - 2 * AuraScene.ramp(t, toss + 11, toss + 14) + AuraScene.ramp(t, toss + 15, toss + 18));
-        // both arms up, on her toes, fingers going; up off the ground for it, and they close on it
-        float reach = AuraScene.ramp(t, toss + 17, toss + 23) * (1 - AuraScene.ramp(t, got + 5, got + 15)), wait = AuraScene.ramp(t, toss + 20, toss + 24) * (1 - AuraScene.ramp(t, got - 7, got - 4)), shut = AuraScene.ramp(t, got - 2.5F, got);
-        float jump = t > got - 6 && t < got + 5 ? Mth.sin((t - got + 6) / 11F * Mth.PI) : 0, hit = AuraScene.ramp(t, got, got + 2.5F) * (1 - AuraScene.ramp(t, got + 6, got + 14));
-        hands(p, reach, Mth.lerp(shut, 10.5F + 1.2F * Mth.sin(t * 1.5F), 1.8F), 27.5F - 3.5F * hit, Mth.lerp(shut, -6F, -12.5F) + 1.5F * hit);
-        p.rootY += 2.2F * wait * Math.abs(Mth.sin(t * 0.5F)) + 5.5F * jump;
+        // up and down on her toes, from side to side, sighing at him
+        float still = 1 - AuraScene.ramp(t, AuraScene.at("smirk") + 14, AuraScene.at("smirk") + 20);
+        p.rootY += on * 1.8F * Math.abs(Mth.sin((t - solo) * 0.42F)) * still;
+        p.torsoZ += 9 * Mth.sin((t - solo) * 0.21F) * on * still;
+        float ah = AuraScene.ramp(t, solo + 6, solo + 11) * (1 - AuraScene.ramp(t, solo + 20, solo + 26));
+        p.torsoX -= 10 * ah;
+        p.mouth += 1.6F * ah;
+        // he spins; he is looking at HER; he winks: hands to her cheeks
+        float oh = AuraScene.ramp(t, land + 1, land + 6) * (1 - AuraScene.ramp(t, toss + 2, toss + 7));
+        hands(p, oh, 9.8F, 12.5F, -9.5F);
+        p.mouth += 2.2F * oh;
+        p.brow += 0.7F * oh;
+        p.torsoX -= 6 * oh;
+        float hit = AuraScene.ramp(t, ting, ting + 3) * (1 - AuraScene.ramp(t, ting + 9, ting + 16));
+        p.torsoX -= 12 * hit;
+        p.rootY += 2 * hit;
+        // up it comes: both arms up, off the ground for it, and they close on it
+        float reach = AuraScene.ramp(t, toss + 5, toss + 11) * (1 - AuraScene.ramp(t, got + 3, got + 9)), shut = AuraScene.ramp(t, got - 2, got);
+        float jump = t > got - 6 && t < got + 5 ? Mth.sin((t - got + 6) / 11F * Mth.PI) : 0, take = AuraScene.ramp(t, got, got + 2.5F) * (1 - AuraScene.ramp(t, got + 4, got + 9));
+        hands(p, reach, Mth.lerp(shut, 10.5F + 1.2F * Mth.sin(t * 1.5F), 1.8F), 27.5F - 3.5F * take, Mth.lerp(shut, -6F, -12.5F) + 1.5F * take);
+        p.rootY += 5.5F * jump;
         p.leg += 24 * jump;
-        p.torsoX -= 6 * reach + 13 * hit;
+        p.torsoX -= 6 * reach + 13 * take;
         p.mouth += 1.8F * reach;
         p.brow += 0.6F * reach;
-        // got it. In against her heart, and round it; then her nose in it, all the way; then she can not keep still
-        float hug = AuraScene.ramp(t, got + 5, got + 15), smell = AuraScene.ramp(t, got + 17, got + 21) * (1 - AuraScene.ramp(t, got + 25, got + 29)), squeal = AuraScene.ramp(t, got + 27, got + 30) * (1 - AuraScene.ramp(t, wink + 1, wink + 3));
-        hands(p, hug, 1.9F, 7.8F + 1.6F * smell, -12.2F);
-        p.torsoX += 9 * hug * (1 - squeal) + 9 * smell - 7 * squeal;
-        p.mouth = p.mouth * (1 - 0.9F * smell) + 1.2F * squeal;
-        p.rootY += 0.9F * smell + 1.7F * squeal * Math.abs(Mth.sin(t * 0.95F));
-        p.yaw += 9 * squeal * Mth.sin(t * 0.95F);
-        // the wink reaches her: stiff as a board, then a hand to her brow, and over; the rose goes up out of the other one
-        float hurt = AuraScene.ramp(t, wink + 2, wink + 6), hand = AuraScene.ramp(t, faint, faint + 5), fling = AuraScene.ramp(t, fall - 8, fall - 2);
-        p.brow += 0.6F * hurt;
-        p.mouth += 1.8F * hurt * (1 - AuraScene.ramp(t, faint + 6, faint + 12));
-        p.torsoZ += hurt * (t < faint ? 1.5F * Mth.sin(t * 2.4F) : 0);
-        arm(p, hand, 3.5F, 20.5F, -11.8F, true);
-        arm(p, fling, 5, 24, -12, false);
-        p.torsoX -= 14 * hand + 6 * hurt;
-        p.torsoZ -= 8 * hand * Mth.sin((t - faint) * 0.5F) * (t < fall ? 1 : 0);
-        p.lean = 82 * AuraScene.over(t - AuraScene.falls(0, 8));
+        // hers. In against her heart; and that is all she can take: stiff as a board, into her neighbours' arms
+        float hug = AuraScene.ramp(t, got + 3, got + 9);
+        hands(p, hug, 1.9F, 7.8F, -12.2F);
+        p.torsoX += 7 * hug * (1 - AuraScene.ramp(t, faint - 3, faint + 1));
+        p.lean = -47 * AuraScene.over(t - faint);
+        p.mouth = Mth.lerp(AuraScene.ramp(t, faint - 2, faint + 3), p.mouth, 1.1F);
     }
 
-    private static void neighbour(Pose p, float t, int i, int n) {
-        int sigh = AuraScene.at("sigh"), got = AuraScene.at("catch");
-        float falls = AuraScene.falls(i, n), go = AuraScene.over(t - falls);
-        boolean last = i == n - 1;
-        // heads round to her at the sigh, and again at the rose
-        float look = Math.max(AuraScene.ramp(t, sigh + 2 + i, sigh + 7 + i) * (1 - AuraScene.ramp(t, AuraScene.at("peek") + 8, AuraScene.at("peek") + 16)), AuraScene.ramp(t, got + i, got + 5 + i));
-        // (and here it comes, over all of them)
-        float over = AuraScene.ramp(t, AuraScene.at("near") - 6, AuraScene.at("near") + 2) * (1 - AuraScene.ramp(t, got - 2, got + 4));
+    /** Whoever sits next to her: as mad about him as the rest; and then they have to catch her. */
+    private static void neighbour(Pose p, float t, int i) {
+        int solo = AuraScene.at("solo"), got = AuraScene.at("catch"), faint = AuraScene.at("faint");
+        float over = AuraScene.ramp(t, AuraScene.at("near") - 4, AuraScene.at("near") + 3) * (1 - AuraScene.ramp(t, got + 1, got + 6));
         p.torsoX -= 13 * over;
         p.brow += 0.9F * over;
         p.mouth += 1.6F * over;
-        p.yaw += -44 * look;
-        p.torsoX += 4 * look;
-        p.brow += 0.4F * look;
-        // here it comes
-        float oh = AuraScene.ramp(t, falls - 5, falls - 1);
-        if (last) {
-            // his: he has never been so happy; and then he looks round
-            int rose = AuraScene.at("last");
-            float want = AuraScene.ramp(t, rose - 16, rose - 8) * (1 - AuraScene.ramp(t, rose - 1, rose + 3)), has = AuraScene.ramp(t, rose, rose + 4);
-            float up = Math.max(want, has);
-            p.set(p, HER, up);
-            p.rootY += 2.5F * want;
-            p.yaw *= 1 - has * AuraScene.ramp(t, rose + 7, rose + 10);
-            hands(p, want, Mth.lerp(AuraScene.ramp(t, rose - 3, rose), 10F, 1.8F), 26, Mth.lerp(AuraScene.ramp(t, rose - 3, rose), -6F, -12.5F));
-            hands(p, has, 1.9F, 8.5F, -12.2F);
-            p.mouth = 1.6F * up;
-            p.torsoZ += 5 * has * Mth.sin(t * 0.8F) * (1 - go);
-        } else {
-            p.set(p, HEY, oh);
-            p.yaw = -44 * (1 - go);
-        }
-        p.brow = Math.max(p.brow, 1.3F * oh);
-        p.mouth = Math.max(p.mouth, 2.6F * oh);
-        // each comes to rest on the next one, until the last of them goes too
-        float rest = last || i < n - 2 ? 82 : 60 + 22 * AuraScene.over(t - AuraScene.falls(n - 1, n));
-        p.lean = rest * go;
-        p.leg = Mth.lerp(Math.max(oh, go), p.leg, 0);
+        if (i > 2) return;
+        // (out of her light: they stay in their own seats while it is about her)
+        float calm = AuraScene.ramp(t, solo - 4, solo + 6);
+        p.rootY *= 1 - 0.7F * calm;
+        float look = AuraScene.ramp(t, got + i, got + 5 + i), arms = AuraScene.ramp(t, faint + 1, faint + 7);
+        p.yaw += -52 * look;
+        p.set(p, CATCH, i == 1 ? arms : 0);
+        p.yaw = Mth.lerp(i == 1 ? arms : 0, p.yaw, -58);
+        p.lean = i == 1 ? 9 * AuraScene.over(t - faint - 6) : 0;
     }
 
     // ------------------------------------------------------------------ the rose, once it has left his hand
@@ -188,20 +182,17 @@ public final class AuraCrowd {
     /** As big as it is in his fist, and small enough in hers not to hide her: the stands are smaller people. */
     private static final double HIS_SIZE = 1.75, HER_SIZE = 0.95;
 
-    /** {x, y, z, over (degrees), how big, round, tipped}: the place of the bloom's foot. Null while he has it, and when it is done with. */
+    /** {x, y, z, over (degrees), how big, round, tipped}: the place of the bloom's foot. Null while he has it, and once he has turned round again. */
     @Nullable
     public static double[] rose(float t, List<Coliseum.Seat> seats, int[] row) {
-        int toss = AuraScene.at("toss"), got = AuraScene.at("catch"), last = AuraScene.at("last"), n = row.length;
-        if (t < toss || t > VoiceLines.beat("apology.end", 0) || n < 3) return null;
-        float up = AuraScene.at("fall") - 2;
-        if (t < got) return fly(HAND, held(got, 0, seats.get(row[0]), n), (t - toss) / (got - toss), 4.6, 720, Mth.lerp(AuraScene.ramp(t, toss, got - 10), HIS_SIZE, HER_SIZE));
-        if (t < up) return held(t, 0, seats.get(row[0]), n);
-        if (t < last) return fly(place(held(up, 0, seats.get(row[0]), n)), held(last, n - 1, seats.get(row[n - 1]), n), (t - up) / (last - up), 2.6, 720, HER_SIZE);
-        return held(t, n - 1, seats.get(row[n - 1]), n);
+        int toss = AuraScene.at("toss"), got = AuraScene.at("catch"), n = row.length;
+        if (t < toss || t > AuraScene.at("fight") || n < 3) return null;
+        if (t < got) return fly(HAND, held(got, 0, seats.get(row[0]), n), (t - toss) / (got - toss), 4.2, 720, Mth.lerp(AuraScene.ramp(t, toss, got - 6), HIS_SIZE, HER_SIZE));
+        return held(t, 0, seats.get(row[0]), n);
     }
 
     /** On its way up to her, {@code k} of the way. */
-    static Vec3 flight(double k) { return place(fly(HAND, new double[]{HERS.x, HERS.y, HERS.z, 0, 0, 0, 0}, k, 4.6, 0, 1)); }
+    static Vec3 flight(double k) { return place(fly(HAND, new double[]{HERS.x, HERS.y, HERS.z, 0, 0, 0, 0}, k, 4.2, 0, 1)); }
 
     private static Vec3 place(double[] r) { return new Vec3(r[0], r[1], r[2]); }
 
@@ -217,18 +208,17 @@ public final class AuraCrowd {
     private static double[] held(float t, int rank, Coliseum.Seat s, int n) {
         Pose p = new Pose();
         pose(p, s.seed(), s.x(), s.z(), rank, n, t);
-        float one = rank == 0 ? AuraScene.ramp(t, AuraScene.at("faint"), AuraScene.at("faint") + 5) / 2 : 0;       // (the other hand is at her brow by then)
-        Vec3 r = fist(p, true), l = fist(p, false), h = r.lerp(l, 0.5 + one);
-        float hug = rank == 0 ? AuraScene.ramp(t, AuraScene.at("catch") + 5, AuraScene.at("catch") + 15) * (1 - one * 2) : AuraScene.ramp(t, AuraScene.at("last") + 1, AuraScene.at("last") + 6);
+        Vec3 h = fist(p, true).lerp(fist(p, false), 0.5);
+        float hug = AuraScene.ramp(t, AuraScene.at("catch") + 3, AuraScene.at("catch") + 9);
         // up the stem from her fist, lying against her shoulder once she has it close
         float tip = 24 * hug, back = -10 * hug;
-        Vec3 stem = new Vec3(0, 5.5 * HER_SIZE / 0.8, 0).zRot(tip * Mth.DEG_TO_RAD);
+        Vec3 stem = new Vec3(0, 5.5 * HER_SIZE / 0.8, 0).zRot(-tip * Mth.DEG_TO_RAD);
         Vec3 q = h.add(stem);
-        // her body's own turns (ColiseumCrowdRenderer.apply)
-        q = q.subtract(0, 12, 0).xRot(-p.torsoX * Mth.DEG_TO_RAD).zRot(p.torsoZ * Mth.DEG_TO_RAD).add(0, 12, 0);
-        q = q.zRot(p.lean * Mth.DEG_TO_RAD).add(0, p.rootY + 8 * Mth.sin(p.lean * Mth.DEG_TO_RAD), 0);
+        // her body's own turns (ColiseumCrowdRenderer.apply; a bone's Z goes the other way round from Vec3.zRot)
+        q = q.subtract(0, 12, 0).xRot(-p.torsoX * Mth.DEG_TO_RAD).zRot(-p.torsoZ * Mth.DEG_TO_RAD).add(0, 12, 0);
+        q = q.zRot(-p.lean * Mth.DEG_TO_RAD).add(0, p.rootY + 8 * Math.abs(Mth.sin(p.lean * Mth.DEG_TO_RAD)), 0);
         float want = (float) (Mth.atan2(-s.z(), -s.x()) * Mth.RAD_TO_DEG) - 90F;
-        float yaw = 180 - (s.yaw() + Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, p.lean / 20)) + p.yaw);
+        float yaw = 180 - (s.yaw() + Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, Math.abs(p.lean) / 20)) + p.yaw);
         double size = (0.78 + ColiseumCrowdRenderer.rnd(s.seed(), 7) * 0.16) / 16;
         Vec3 w = q.scale(size).yRot(yaw * Mth.DEG_TO_RAD);
         return new double[]{s.x() + w.x, s.y() + w.y, s.z() + w.z, -p.torsoX * (1 - hug) + back, HER_SIZE, yaw, p.torsoZ + p.lean + tip};

@@ -77,6 +77,7 @@
   "music.song.climax2": {"sounds": [{"name": "papon:music/song/climax2", "stream": true}]},
   "music.song.ending": {"sounds": [{"name": "papon:music/song/ending", "stream": true}]},
   "crowd.ambience": {"sounds": [{"name": "papon:crowd/ambience_rec_a", "stream": true}, {"name": "papon:crowd/ambience_rec_b", "stream": true}, {"name": "papon:crowd/ambience_rec_c", "stream": true}]},
+  "crowd.frenzy": {"sounds": [{"name": "papon:crowd/frenzy_rec", "stream": true}]},
   "crowd.roar": {"sounds": [{"name": "papon:crowd/roar_rec_a"}, {"name": "papon:crowd/roar_rec_b"}, {"name": "papon:crowd/roar_rec_c"}]},
   "crowd.boo": {"sounds": [{"name": "papon:crowd/boo", "stream": false}]},
   "crowd.gasp": {"sounds": [{"name": "papon:crowd/gasp", "stream": false}]},
@@ -760,5 +761,14 @@
   "voice.boss2.open_late": {"sounds": [{"name": "papon:voice/boss2/open_late"}]},
   "voice.boss2.open_real": {"sounds": [{"name": "papon:voice/boss2/open_real"}]},
   "voice.boss2.open_fraud": {"sounds": [{"name": "papon:voice/boss2/open_fraud"}]},
-  "voice.boss2.open_house": {"sounds": [{"name": "papon:voice/boss2/open_house"}]}
+  "voice.boss2.open_house": {"sounds": [{"name": "papon:voice/boss2/open_house"}]},
+  "aura.roar": {"category": "ambient", "sounds": [{"name": "papon:crowd/roar_rec_a", "attenuation_distance": 96}, {"name": "papon:crowd/roar_rec_b", "attenuation_distance": 96}, {"name": "papon:crowd/roar_rec_c", "attenuation_distance": 96}]},
+  "aura.chant": {"category": "ambient", "sounds": [{"name": "papon:crowd/chant", "attenuation_distance": 96}]},
+  "aura.swoon": {"category": "ambient", "sounds": [{"name": "papon:crowd/swoon", "attenuation_distance": 96}]},
+  "aura.gasp": {"category": "ambient", "sounds": [{"name": "papon:crowd/gasp", "attenuation_distance": 96}]},
+  "aura.cannon": {"category": "ambient", "sounds": [{"name": "papon:finale/pop", "attenuation_distance": 96}]},
+  "aura.launch": {"category": "ambient", "sounds": [{"name": "minecraft:fireworks/launch1", "attenuation_distance": 96}]},
+  "aura.burst": {"category": "ambient", "sounds": [{"name": "minecraft:fireworks/largeblast1", "attenuation_distance": 96}]},
+  "aura.burst_small": {"category": "ambient", "sounds": [{"name": "minecraft:fireworks/blast1", "attenuation_distance": 96}]},
+  "aura.twinkle": {"category": "ambient", "sounds": [{"name": "minecraft:fireworks/twinkle1", "attenuation_distance": 96}]}
 }

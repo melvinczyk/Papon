@@ -487,10 +487,10 @@ public final class AutoShot {
             case P2_KICK -> t == 13 ? "c14_kick" : null;
             case P2_COUNT -> t == 38 ? "c15_count_uno" : t == 75 ? "c16_count_tres" : t == 94 ? "c16b_count_cuatro" : t == 110 ? "c17_downbeat" : null;
             case P2_SHOWTIME -> t == 8 ? "c18_guitar_close" : t == 40 ? "c19_guitar_tilt" : t == 66 ? "c20_singer_aura" : null;
-            case P2_APOLOGY -> t == 30 ? "c21_walk_over" : t == 80 ? "c22_apology" : t == 135 ? "c23_aura_farm" : t == 172 ? "c24_aura_farm2" : null;
-            case P2_RESUME -> t == 10 ? "c25_where_were_we" : null;
-            case P2_HYPE -> t == 14 ? "c26_hype_ear" : t == 30 ? "c26b_hype_roar" : t == 60 ? "c27_hype_turn" : t == 72 ? "c27b_mas_fuerte" : t == 92 ? "c28_raise_roof"
-                    : t == 112 ? "c28b_raise_roof" : t == 132 ? "c29_tu" : t == 151 ? "c29b_erupt" : null;
+            case P2_APOLOGY -> t == 30 ? "c21_walk_over" : t == 80 ? "c22_apology" : t == 135 ? "c23_what_he_thinks" : null;
+            case P2_HYPE -> t == 8 ? "c24_drop" : t == 34 ? "c25_singer" : t == 60 ? "c26_ear" : t == 105 ? "c27_circle" : t == 155 ? "c28_ole" : t == 190 ? "c28b_band" : t == 272 ? "c29_wild" : t == 292 ? "c29b_sky" : null;
+            case P2_ROSE -> t == 30 ? "c30_smirk" : t == 74 ? "c31_rose" : t == 90 ? "c31b_wink" : t == 146 ? "c32_hers" : null;
+            case P2_RESUME -> t == 14 ? "c33_where_were_we" : t == 46 ? "c34_stance" : null;
             case P2_SOLO -> t == 10 ? "s1_solo_hands" : t == 36 ? "s2_solo_face" : t == 52 ? "s3_solo_reverse" : null;
             case P2_CUTAWAY -> t == 9 ? "s4_" + b.cutaway().name().toLowerCase(java.util.Locale.ROOT) + "_a"
                     : t == 28 ? "s4_" + b.cutaway().name().toLowerCase(java.util.Locale.ROOT) + "_b" : null;

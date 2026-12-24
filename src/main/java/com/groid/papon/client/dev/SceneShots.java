@@ -46,7 +46,7 @@ final class SceneShots {
             "guardian", List.of(BossState.P4_BRETHREN, BossState.P4_SOULS, BossState.P4_HALFBAKED, BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME),
             "death", List.of(BossState.P5_FALL, BossState.P5_YOU, BossState.P5_GOODBYE, BossState.P5_LOOSE, BossState.P5_THRONE, BossState.P5_FAREWELL),
             "truck", List.of(BossState.TRUCK, BossState.LEAP_OUT, BossState.CHUG, BossState.ROAR),
-            "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_RESUME, BossState.P2_HYPE));
+            "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_HYPE, BossState.P2_ROSE, BossState.P2_RESUME));
 
     /** What a scene in his bowl is asked for with: from the blow that leads to it where there is one. */
     private static final Map<String, String> ASK = Map.of("god", "P3_KNOCKBACK", "tale", "P4_FALL", "guardian", "P4_BRETHREN", "death", "P5_FALL");

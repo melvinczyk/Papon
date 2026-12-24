@@ -301,7 +301,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_P2_GROOVE = loop("p2_groove");
     private static final RawAnimation A_P2_APOLOGY = once("p2_apology");
     private static final RawAnimation A_P2_RESUME = once("p2_resume");
-    private static final RawAnimation A_P2_HYPE = once("p2_hype");
+    private static final RawAnimation A_P2_HYPE = once("p2_hype"), A_P2_ROSE = once("p2_rose");
     private static final RawAnimation A_P2_SOLO = once("p2_solo");
     private static final RawAnimation A_FLY = loop("fly");
     private static final RawAnimation A_BARRAGE = once("p2_barrage");
@@ -499,7 +499,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private int cutawayCd = 300;
     private final int[] cutawayLast = new int[Cutaway.values().length];
     /** The side of the stands he works first in the hype (+1 east, -1 west). */
-    private int hypeSide = 1;
     /** Seconds (x20 ticks) until the stands get going on their own again. */
     private int crowdCd = 12;
     /** An old save's potato dome, to be taken down on the first tick. */
@@ -932,7 +931,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         voiceFree = tickCount + (v != null ? v.ticks() : ticks) + 30;
         voiceEnd = tickCount + (v != null ? v.ticks() : ticks) + 4;
         if (v != null) {
-            boolean bar = st == BossState.TRUCK || st == BossState.P6_OPEN || st == BossState.CHUG || st == BossState.P2_APOLOGY || st == BossState.P2_RESUME || st == BossState.P2_HYPE;
+            boolean bar = st == BossState.TRUCK || st == BossState.P6_OPEN || st == BossState.CHUG || AuraScene.on(st);
             Speech.say(this, ChatFormatting.DARK_RED, VOICE2 + line, true, false, bar ? v.ticks() + 3 : Math.max(ticks, v.ticks() + 12));      // (in the bottom bar it is gone with the cut)
             quipCd = Math.max(quipCd, v.ticks() + 60);
             return;
@@ -1253,9 +1252,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P2_KICK -> tickKick(level);
             case P2_COUNT -> tickCount(level);
             case P2_SHOWTIME -> tickShowtime(level);
-            case P2_APOLOGY -> tickApology(level);
-            case P2_RESUME -> tickResume(level);
-            case P2_HYPE -> tickHype(level);
+            case P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> tickAura(level);
             case P2_SOLO -> tickSolo(level);
             case P2_CUTAWAY -> tickCutaway(level);
             case P2_BARRAGE -> tickBarrage(level, target);
@@ -2098,7 +2095,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
             refreshDimensions();
         }
-        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && s != BossState.P6_OPEN && !ascendedFight()) {
+        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && s != BossState.P6_OPEN && s != BossState.P2_ROSE && !ascendedFight()) {
             // an Ascended move asked for before phase three: straight into his form (dev and testing)
             entityData.set(DATA_PHASE2, true);
             entityData.set(DATA_PHASE3, true);
@@ -4428,12 +4425,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /**
-     * Over to you: "My apologies, amigo. Such POOR hospitality... making my guest wait like that." Then the aura farm (2026-12-24, scene 3 of
-     * docs/FIGHT_CUTSCENES_HANDOFF.md): AuraScene has who does what and when, AuraCues its sounds, client/AuraCrowd the stands, b_p2_apology him,
-     * client/Cinematic.auraShot the camera. It lasts until "Now, where were we?" would end right on the singer's first word.
+     * Scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md, all four of its states on one clock (boss/AuraScene has who does what and when, AuraCues its sounds, client/AuraCrowd
+     * the stands, client/AuraFx what they throw, client/Cinematic.auraShot the camera). P2_APOLOGY: over to you, "My apologies, amigo. Such POOR hospitality... making
+     * my guest wait like that." P2_HYPE: the whole band on the chorus and the whole house on its feet; "Listen to them. They LOVE me."; once round it, waving; "And the
+     * crowd goes WILD!!!" P2_ROSE: one girl. P2_RESUME: "Now, where were we?", until the singer's first word.
      */
-    private void tickApology(ServerLevel level) {
-        int t = stateTicks, line = beat("apology.line", 30), aura = beat("apology.aura", 110), end = beat("apology.end", BossState.P2_APOLOGY.duration);
+    private void tickAura(ServerLevel level) {
+        BossState s = getBossState();
+        int t = (int) AuraScene.clock(s, stateTicks);
         getNavigation().stop();
         if (arena != null) {
             Vec3 at = bowl(AuraScene.stand(t));
@@ -4441,22 +4440,34 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             setPos(at.x, at.y, at.z);
             turnTo(AuraScene.yaw(t));
         } else if (getTarget() != null) turnToward(getTarget().position(), 8F);
-        if (t == line) sayPlain("apology", 100);
+        if (t == beat("apology.line", 28)) sayPlain("apology", 100);
+        if (t == AuraScene.at("listen")) say("charm1", 60);
+        if (t == AuraScene.at("ole")) say("charm5", 30);
+        if (t == AuraScene.at("wild")) say("landed1", 70);
+        if (t == AuraScene.at("where") + 2) sayPlain("resume", 50);
         for (TruckCues.Cue c : AuraCues.CUES) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
-        // the bed of the stands' noise goes with them (client/CrowdSounds); their shouts are the scene's own
-        if (t == AuraScene.at("ready") || t == AuraScene.at("hush")) crowdMood(level, CrowdMood.HUSH);
-        if (t == AuraScene.at("wave")) crowdMood(level, CrowdMood.WAVE);
-        if (t == AuraScene.at("all")) {
-            crowdMood(level, CrowdMood.FIESTA);
-            PaponNetwork.shake(level, position(), 48, 0.2F, 30);
+        // on their feet for all of it (their shouts are the scene's own, the bed AuraScene.noise)
+        if (t == 1) crowdMood(level, CrowdMood.CHEER);
+        if (t == AuraScene.at("drop")) crowdMood(level, CrowdMood.FIESTA);
+        for (Object[] o : new Object[][]{{"drop", 0.45F, 22}, {"ole", 0.3F, 12}, {"boom", 0.8F, 34}, {"land", 0.2F, 8}}) if (t == AuraScene.at((String) o[0])) PaponNetwork.shake(level, position(), 48, (Float) o[1], (Integer) o[2]);
+        // (behind on the band's clock, he catches up at the next turn of it)
+        boolean over = switch (s) {
+            case P2_APOLOGY -> t >= AuraScene.at("drop") || stateTicks > 400;
+            case P2_HYPE -> t >= AuraScene.at("solo") || stateTicks > 400;
+            case P2_ROSE -> t >= AuraScene.at("where") || stateTicks > 400;
+            default -> songSince(level) >= songFight() || stateTicks > 200;
+        };
+        if (!over) return;
+        if (s != BossState.P2_RESUME) {
+            setBossState(s == BossState.P2_APOLOGY ? BossState.P2_HYPE : s == BossState.P2_HYPE ? BossState.P2_ROSE : BossState.P2_RESUME);
+            return;
         }
-        if (t == AuraScene.at("hush")) PaponNetwork.shake(level, position(), 48, 0.25F, 6);
-        if (t == AuraScene.at("shrug")) crowdMood(level, CrowdMood.CLAP);
-        if (t == AuraScene.at("catch") + 14) {
-            Vec3 her = bowl(new Vec3(-4.9, 8.6, 23.2));
-            Fx.far(level, net.minecraft.core.particles.ParticleTypes.HEART, her.x, her.y, her.z, 5, 0.5, 0.3, 0.3, 0);
-        }
-        if (t >= end || (t > aura && songSince(level) >= songFight() - beat("resume.total", 0))) setBossState(BossState.P2_RESUME);
+        // his first word: fire all round the bowl, and the stands lose their minds
+        crowdRoar(level, 60);
+        ColiseumCrowdEntity c = crowd(level);
+        if (c != null) c.pyro(ColiseumCrowdEntity.PYRO_SHOW, 24);
+        salvoInside(level, 4);
+        finishCutscene(level);
     }
 
     /** Ticks since the band's downbeat. */
@@ -4469,106 +4480,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static int songFight() {
         Song song = Song.get();
         return song != null ? song.fightStartTicks() : 300;
-    }
-
-    /** Server ticks until the singer's first word (the song's intro passes), from the downbeat. */
-    private int ticksToSinging(ServerLevel level) {
-        Song song = Song.get();
-        long now = level.getGameTime() & 0x7FFFFFFF;
-        long start = songStart & 0x7FFFFFFFL;
-        long since = (now - start) & 0x7FFFFFFFL;
-        if (since >= (1L << 30)) since = 0;
-        int fight = song != null ? song.fightStartTicks() : 300;
-        return (int) (fight - since);
-    }
-
-    /** "...Now. Where were we?": he turns back round to you and cracks his knuckles; the hype takes it from there. */
-    private void tickResume(ServerLevel level) {
-        int t = stateTicks;
-        LivingEntity target = getTarget();
-        if (arena != null) turnTo(AuraScene.yaw(beat("apology.end", 0)));
-        else if (target != null) turnToward(target.position(), 10F);
-        if (t == beat("resume.line", 2)) sayPlain("resume", 50);
-        if (ticksToSinging(level) <= BossState.P2_HYPE_LENGTH || t > 300) {
-            hypeSide = 1;                        // (the shots are laid out for it: Cinematic, P2_HYPE)
-            setBossState(BossState.P2_HYPE);
-        }
-    }
-
-    /** Where in the stands he plays to: the long side he is nearer to, up in the rows. */
-    private Vec3 stands(int side) {
-        Vec3 c = arena != null ? arena.centerVec() : position();
-        return c.add(side * (Coliseum.A + 8), 6, 0);
-    }
-
-    /**
-     * Before the singing (8 s, ending exactly on the first sung word): he turns to the stands on his
-     * side, a hand cupped to his ear: "Listen to them... They LOVE me." (0.5 s) and they roar; not loud
-     * enough, he shakes his head and turns to the other side, the other ear, and they roar louder;
-     * then raise-the-roof on the beat with the whole bowl chanting his name (4.0-6.0), gold sparks off
-     * him with every pump, "And the crowd... goes WILD!!!"; round to you, finger out (6.4); fists
-     * together, down into his stance, "OLÉ!!!" as the place erupts (7.5: fireworks, the ground
-     * shaking), and the singer comes in: the fight is on. His lines are his recorded voice (boss2).
-     */
-    private void tickHype(ServerLevel level) {
-        int left = ticksToSinging(level);
-        int t = BossState.P2_HYPE_LENGTH - Math.max(0, left);
-        LivingEntity target = getTarget();
-        getNavigation().stop();
-        if (isFlying()) setDeltaMovement(getDeltaMovement().scale(0.5));
-        if (arena != null) turnTo(AuraScene.hypeYaw(t));
-        else if (t < 44) turnToward(stands(hypeSide), 9F);
-        else if (t < 120) turnToward(stands(-hypeSide), 7F);
-        else if (target != null) turnToward(target.position(), 12F);
-        // his own voice (recorded lines): "Listen to them... They LOVE me." with a hand to his ear
-        if (t == 10) say("charm1", 60);
-        if (t == 32) {
-            crowdRoar(level, 26);
-            salvoInside(level, 2);
-            PaponNetwork.shake(level, position(), 48, 0.2F, 14);
-        }
-        if (t == 60) {
-            crowdRoar(level, 12);
-            salvoInside(level, 2);
-            PaponNetwork.shake(level, position(), 48, 0.25F, 12);
-        }
-        if (t == 74) {
-            crowdRoar(level, 10);
-            salvo(level, 2);
-            PaponNetwork.shake(level, position(), 48, 0.3F, 16);
-        }
-        if (t == 78) say("landed1", 70);           // "And the crowd... goes WILD!!!" over the raise-the-roof
-        if (t == 80) {
-            crowdReact(level, CrowdMood.CHANT, 50);
-            salvoInside(level, 4);                 // a volley on each pump of the raise-the-roof, inside the bowl
-        }
-        if (t == 104) crowdRoar(level, 14);
-        if (t >= 80 && t < 120 && (t - 80) % 10 == 0) {
-            // raise the roof, on the beat
-            Fx.spark(level, position().add(0, getBbHeight() + 0.4, 0), 10, 0.5, 0.3F, 0xFFE07A);
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 1.4F, 0.7F);
-            PaponNetwork.shake(level, position(), 48, 0.15F, 6);
-        }
-        if (t == 128) crowdReact(level, CrowdMood.GASP, 10);      // the finger, at you
-        if (t == 138) level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.4F, 0.6F);
-        if (t == 148) say("charm5", 44);           // "OLÉ!!!"
-        if (t == 150) {
-            crowdRoar(level, 70);
-            fireworks(level);
-            salvoInside(level, 6);
-            PaponNetwork.shake(level, position(), 48, 0.7F, 24);
-            Fx.shock(level, position(), 7F, 0xFFE07A);
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.9F);
-        }
-        if (left <= 0 || stateTicks > BossState.P2_HYPE_LENGTH + 120) {
-            // the first sung word: fire all round the bowl, and the stands lose their minds
-            crowdMood(level, CrowdMood.FIESTA);
-            crowdRoar(level, 60);
-            ColiseumCrowdEntity c = crowd(level);
-            if (c != null) c.pyro(ColiseumCrowdEntity.PYRO_SHOW, 24);
-            salvoInside(level, 4);
-            finishCutscene(level);
-        }
     }
 
     /** A client heard the band go into a guitar solo: if the fight can spare it, he stops for a moment to listen. */
@@ -13942,7 +13853,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private PlayState animateForm(AnimationState<PaponBossEntity> event) {
         BossState s = getBossState();
         if (s == BossState.P2_SCREAM) return event.setAndContinue(F_SPROUT);
-        if (s == BossState.P2_APOLOGY && ticksInState() > beat("apology.aura", 100) || s == BossState.P2_HYPE) return event.setAndContinue(F_AURA);
+        if (AuraScene.on(s) && s != BossState.P2_APOLOGY) return event.setAndContinue(F_AURA);
         if (!isRisen()) return PlayState.STOP;
         if (s.theEnd()) return event.setAndContinue(s == BossState.P5_FALL && ticksInState() < beat("end.look", 90) ? F_WINGS_FOLDED : F_WINGS_NONE);
         if (isAscended()) {
@@ -14022,6 +13933,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P2_APOLOGY -> A_P2_APOLOGY;
             case P2_RESUME -> A_P2_RESUME;
             case P2_HYPE -> A_P2_HYPE;
+            case P2_ROSE -> A_P2_ROSE;
             case P2_SOLO -> A_P2_SOLO;
             case P2_CUTAWAY -> cutaway() == Cutaway.STRINGS || cutaway() == Cutaway.GUITARRON ? A_P2_SOLO : A_P2_GROOVE;
             case P2_BARRAGE -> A_BARRAGE;

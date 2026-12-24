@@ -538,7 +538,7 @@ class Picture:
             Ro, Po, Sc = rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3))
             for b, r in (('torso', (tX, 0, tZ)), ('arm_r', (aRX, aRY, aRZ)), ('arm_l', (aLX, aLY, aLZ)), ('leg_r', (leg, 0, 0)), ('leg_l', (leg, 0, 0))):
                 Ro[ix[b]] += r
-            Po[ix['root'], 1] = rootY + 8 * math.sin(math.radians(lean))
+            Po[ix['root'], 1] = rootY + 8 * abs(math.sin(math.radians(lean)))
             Ro[ix['root']] += (0, 0, lean)
             Sc[ix['body'], 1] = bS
             Po[ix['arm_r'], 2] = Po[ix['arm_l'], 2] = -slide
@@ -572,7 +572,7 @@ class Picture:
                 tip = (M[ix['flag']] @ np.r_[c[c[:, 1] < c[:, 1].min() + 0.01].mean(0), 1])[:3] * [-1, 1, 1] * size / 16
                 f = self.k.tex['potato_flag_muertos' if dead else 'potato_flag']
                 w0, h0 = self.k.atlas.info[f][1:]
-            a = np.radians(180 - (seats[mine, 3] + turn[mine] * (1 - min(1, lean / 20)) + yaw))
+            a = np.radians(180 - (seats[mine, 3] + turn[mine] * (1 - min(1, abs(lean) / 20)) + yaw))
             co, si = np.cos(a), np.sin(a)
             Rm = np.zeros((len(mine), 3, 3))
             Rm[:, 0, 0], Rm[:, 0, 2], Rm[:, 2, 0], Rm[:, 2, 2], Rm[:, 1, 1] = co, si, -si, co, 1
@@ -762,6 +762,19 @@ class Picture:
                 self.cv.quads(P, m.UV, m.tid[''], c, R.BLEND, p[1])
         self.banks('bank_front')
 
+    def paper(self, geo):
+        """client/AuraFx's: paper, ribbons, flowers, the sparks' hearts (things, not light); its light is kept for lights()."""
+        if 'bulk' not in self.fr:
+            return
+        at, p, q, g = self.fr['bulk']
+        take = lambda n, k, a: np.frombuffer(geo[a:a + n * k * 4], '<f4').reshape(n, k).astype(float)
+        a = take(p, 15, at)
+        self.fr['fx'] = {'quads': take(q, 18, at + p * 60), 'glows': take(g, 8, at + p * 60 + q * 72)}
+        if p:
+            P = a[:, :12].reshape(-1, 4, 3)
+            for w in (P, np.ascontiguousarray(P[:, ::-1])):
+                self.cv.quads(w, np.zeros((p, 4, 2)), self.k.white, np.minimum(a[:, 12:15], 1))
+
     def lights(self):
         fr, n = self.fr, self.fr.get('night', 0)
         if fr.get('spot') and n > 0.2:
@@ -776,14 +789,14 @@ class Picture:
             al = np.tile(np.array([0.02, 0.02, 0.09, 0.09]) * n, (24, 1))
             self.cv.quads(np.array(q), np.zeros((24, 4, 2)), self.k.white, np.ones((24, 3)) * [1, 0.95, 0.8], R.ADD, al)
         f = fr.get('fx') or {}
-        if f.get('quads'):
+        if len(f.get('quads', ())):
             a = np.array(f['quads'], float)
             q = a[:, :12].reshape(-1, 4, 3)
             for w in (q, np.ascontiguousarray(q[:, ::-1])):
                 back = w is not q
                 al = np.stack([a[:, 15], a[:, 15], a[:, 16], a[:, 16]], -1)
                 self.cv.quads(w, np.zeros((len(a), 4, 2)), self.k.white, a[:, 12:15], R.ADD, np.ascontiguousarray(al[:, ::-1]) if back else al)
-        if f.get('glows'):
+        if len(f.get('glows', ())):
             a = np.array(f['glows'], float)
             R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], self.cv.eye, self.cv.r, self.cv.u, self.cv.f, self.cv.focal, self.cv.color, self.cv.depth)
         if fr.get('ignis'):
@@ -905,6 +918,7 @@ class Picture:
         self.fans()
         self.wrong = self.blocked(him)
         self.serpents(geo)
+        self.paper(geo)
         self.memories()
         self.lights()
         return self.barred(np.clip(self.grade(), 0, 1))

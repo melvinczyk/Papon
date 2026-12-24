@@ -29,8 +29,8 @@ import java.util.Set;
 
 import static com.groid.papon.fight.Story.beat;
 
-/** The aura farm before the engine's critic, as {@link TruckCritic} the entrance: the guitar, his apology, the farm, "where were we?", the stands worked up to
- *  the first sung word. Its own checks: every beat of it is heard, on the guitar's beat where he conducts, and the rose is never lost. */
+/** Scene 3 before the engine's critic, as {@link TruckCritic} the entrance: the guitar, his apology, the whole house, one girl, "where were we?". Its own checks:
+ *  every beat of it is heard, the stadium is never quiet, the singer is singing when it is his shot, and the rose is never lost. */
 final class AuraCritic implements SimScene {
     record At(Vec3 eye, Vec3 aim, float fov, float roll, int panel, Vec3 him, Vec3 feet, float yaw, float[] pose) {}
 
@@ -39,29 +39,14 @@ final class AuraCritic implements SimScene {
     private static final Map<Integer, Panel> PANELS = new LinkedHashMap<>();
     static {
         PANELS.put(40, new Panel("guitar", Take.Size.CLOSE, List.of("singer"), Set.of("break:comp.frame", "dominant")));       // (as it was: the band's own shot)
-        PANELS.put(41, new Panel("over", Take.Size.FULL, List.of("him"), Set.of("establishing")));
-        PANELS.put(42, new Panel("bow", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(43, new Panel("poor", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(44, new Panel("open", Take.Size.FULL, List.of("him"), Set.of("dominant")));
-        PANELS.put(45, new Panel("sides", Take.Size.FULL, List.of("him"), Set.of("dominant")));
-        PANELS.put(46, new Panel("wave", Take.Size.MEDIUM, List.of("him"), Set.of("break:cam.speed", "break:cam.jerk")));      // round with his hand
-        PANELS.put(47, new Panel("all", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(48, new Panel("girl", Take.Size.MEDIUM, List.of("her"), Set.of()));
-        PANELS.put(49, new Panel("peek", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(50, new Panel("rose", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(51, new Panel("aura", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(52, new Panel("toss", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(53, new Panel("fly", Take.Size.WIDE, List.of("her"), Set.of("dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "break:edit.length")));      // with the rose
-        PANELS.put(54, new Panel("catch", Take.Size.MEDIUM, List.of("her"), Set.of()));
-        PANELS.put(55, new Panel("wink", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(56, new Panel("row", Take.Size.FULL, List.of("row"), Set.of("dominant")));
-        PANELS.put(57, new Panel("folded", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(58, new Panel("where", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(65, new Panel("ear", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(66, new Panel("ear.two", Take.Size.CLOSE, List.of("him"), Set.of()));
-        PANELS.put(67, new Panel("roof", Take.Size.FULL, List.of("him"), Set.of()));
-        PANELS.put(68, new Panel("finger", Take.Size.MEDIUM, List.of("him"), Set.of()));
-        PANELS.put(69, new Panel("ole", Take.Size.MEDIUM, List.of("him"), Set.of("dutch", "break:cam.speed", "break:cam.jerk", "break:edit.length")));
+        // (poor: in the breath after "amigo", three ticks of it, too short for the rule to see)
+        Object[][] l = {{"over", Take.Size.FULL, "him", "establishing"}, {"bow", Take.Size.MEDIUM, "him"}, {"poor", Take.Size.FULL, "him", "break:edit.line_cut"}, {"guest", Take.Size.MEDIUM, "him"}, {"breath", Take.Size.WIDE, "him", "establishing", "break:edit.length"},
+                {"drop", Take.Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "dutch"}, {"singer", Take.Size.CLOSE, "singer"}, {"ear", Take.Size.FULL, "him"}, {"love", Take.Size.CLOSE, "him"},
+                {"circle", Take.Size.FULL, "him", "break:cam.speed", "break:cam.jerk"}, {"sea", Take.Size.WIDE, "him", "dominant", "break:cam.speed", "break:cam.jerk"}, {"ole", Take.Size.FULL, "him", "dutch", "break:cam.speed", "break:cam.jerk"},
+                {"band", Take.Size.FULL, "singer", "dominant"}, {"gather", Take.Size.CLOSE, "him"}, {"wild", Take.Size.FULL, "him", "dutch", "dominant", "break:cam.speed", "break:cam.jerk", "break:edit.line_cut"},
+                {"girl", Take.Size.MEDIUM, "her"}, {"smirk", Take.Size.CLOSE, "him"}, {"spin", Take.Size.FULL, "him"}, {"wink", Take.Size.CLOSE, "him"}, {"toss", Take.Size.FULL, "him", "break:edit.length"},
+                {"fly", Take.Size.WIDE, "her", "dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame", "break:edit.length"}, {"hers", Take.Size.MEDIUM, "her"}, {"where", Take.Size.CLOSE, "him"}, {"stance", Take.Size.FULL, "him"}};
+        for (int i = 0; i < l.length; i++) PANELS.put(41 + i, new Panel((String) l[i][0], (Take.Size) l[i][1], List.of((String) l[i][2]), java.util.Arrays.stream(l[i], 3, l[i].length).map(String::valueOf).collect(java.util.stream.Collectors.toSet())));
     }
 
     private final Story story;
@@ -112,7 +97,7 @@ final class AuraCritic implements SimScene {
 
     private At now(float t) { return at.get(Mth.clamp((int) t, 0, at.size() - 1)); }
 
-    @Override public String name() { return "The aura farm: the guitar, his apology, the rose, the wink, her row, where were we"; }
+    @Override public String name() { return "Scene 3: the guitar, his apology, the whole house, one girl, where were we"; }
     @Override public int end() { return at.size(); }
     @Override public List<Take> takes() { return takes; }
     @Override public Solid set() { return set; }
@@ -134,7 +119,8 @@ final class AuraCritic implements SimScene {
                 }
             }
         }
-        out.add(new Beat(start + AuraScene.at("hush"), 8, Beat.Kind.PUNCH, "him", "the fist"));
+        out.add(new Beat(start + AuraScene.at("drop"), 8, Beat.Kind.PUNCH, "him", "the first trumpet"));
+        out.add(new Beat(start + AuraScene.at("boom"), 8, Beat.Kind.PUNCH, "him", "WILD"));
         out.add(new Beat(start + AuraScene.at("ting"), 8, Beat.Kind.PUNCH, "him", "the wink"));
         return out;
     }
@@ -152,11 +138,6 @@ final class AuraCritic implements SimScene {
         Coliseum.Seat her = seats.get(row[0]);
         float s = t - start;
         m.put("her", Subject.person("her", eyes(her), new Vec3(her.x(), her.y(), her.z()), FAN, her.yaw()).head(FAN * FACE).posed(new float[]{s * 3}));
-        // whoever is on his way down
-        double k = Mth.clamp((s - AuraScene.at("fall")) / (AuraScene.at("last") - AuraScene.at("fall")), 0, 1) * (row.length - 1);
-        Coliseum.Seat p = seats.get(row[(int) k]), q = seats.get(row[Math.min(row.length - 1, (int) k + 1)]);
-        Vec3 e = eyes(p).lerp(eyes(q), k - (int) k);
-        m.put("row", Subject.person("row", e, e.add(0, -0.95, 0), FAN, 180).head(FAN * FACE).posed(new float[]{s * 3}));
         Vec3 g = Cast.band.get(0).position();
         m.put("singer", Subject.person("singer", g.add(0, 1.35, 0), g, 1.9, 0).head(0.8).posed(new float[]{t * 3}));
         return m;
@@ -172,17 +153,38 @@ final class AuraCritic implements SimScene {
 
     // ------------------------------------------------------------------ its sound, and its own rules
 
-    /** Everything heard but the lines, for the clip: the guitar's passes, the stands' bed, the scene's list, the roars of P2_HYPE (tickHype, client/CrowdSounds). */
+    /** Everything heard but the lines and the stadium, for the clip: the song as SongPlayer plays it (its parts cut short and all), the scene's list. */
     static List<JsonObject> sounds(Story story) {
         List<JsonObject> out = new ArrayList<>();
-        int start = story.start(BossState.P2_APOLOGY), hype = story.start(BossState.P2_HYPE), passes = beat("song.passes", 2), end = story.ticks.size();
-        for (int i = 0; i < passes; i++) flat(out, (int) Math.round(i * (double) end / passes), "papon:music.song.intro", 0.62F, 1);
-        for (int t = 0; t < end; t += 60) flat(out, t, "papon:crowd.ambience", t > start + AuraScene.at("ready") && t < start + AuraScene.at("all") - 40 || t > start + AuraScene.at("hush") - 40 && t < start + AuraScene.at("shrug") - 20 ? 0.04F : 0.12F, 1);
+        int start = story.start(BossState.P2_APOLOGY);
+        List<com.groid.papon.boss.Song.Part> parts = com.groid.papon.boss.Song.get().opening();
+        for (com.groid.papon.boss.Song.Part p : parts) {
+            JsonObject o = FightDraw.cue((int) Math.round(p.at()), "papon:" + com.groid.papon.boss.Song.get().sounds + p.segment().id(), Vec3.ZERO, 0.8F, 1);
+            o.addProperty("flat", true);
+            o.addProperty("music", true);
+            o.addProperty("pre", p.segment().pre());
+            if (p.length() < p.segment().length() * 20 - 1) o.addProperty("until", p.at() + p.length());
+            out.add(o);
+        }
         for (TruckCues.Cue q : AuraCues.CUES) out.add(FightDraw.cue(start + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
-        flat(out, 0, "papon:crowd.roar", 0.4F, 1);
-        for (int t : new int[]{32, 60, 74, 104, 150}) flat(out, hype + t, "papon:crowd.roar", t == 150 ? 0.9F : 0.45F, 1);
-        for (int t = 82; t < 128; t += 19) flat(out, hype + t, "papon:crowd.chant", 0.6F, 1);
-        flat(out, hype + 128, "papon:crowd.gasp", 0.6F, 1);
+        return out;
+    }
+
+    /** The stadium, tick by tick, as client/CrowdSounds has it. */
+    static com.google.gson.JsonArray beds(Story story) {
+        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+        for (int which = 0; which < 2; which++) {
+            JsonObject o = new JsonObject();
+            com.google.gson.JsonArray l = new com.google.gson.JsonArray();
+            for (int i = 0; i < story.ticks.size(); i++) {
+                boolean talking = false;
+                for (Story.Said s : story.said) talking |= i >= s.at() && i < s.at() + s.ticks();
+                l.add(com.groid.papon.client.CrowdSounds.stadium(which, AuraScene.noise(story.ticks.get(i).state(), story.ticks.get(i).t()), talking ? 0 : 1));
+            }
+            o.addProperty("sound", which == 0 ? "papon:crowd.ambience" : "papon:crowd.frenzy");
+            o.add("level", l);
+            out.add(o);
+        }
         return out;
     }
 
@@ -202,20 +204,38 @@ final class AuraCritic implements SimScene {
         }
         Set<Integer> cues = new java.util.TreeSet<>();
         for (TruckCues.Cue q : AuraCues.CUES) cues.add(q.at());
-        for (String b : new String[]{"ready", "hit1", "hit2", "wave", "all", "hush", "girl", "sigh", "peek", "rose", "chomp", "hold", "take", "toss", "fly", "catch", "wink", "ting", "faint", "fall", "last", "topple", "shrug", "turn"})
+        for (String b : new String[]{"drop", "ear", "circle", "sea", "ole", "gather", "boom", "solo", "smirk", "spin", "land", "ting", "take", "toss", "near", "catch", "faint", "where"})
             if (cues.stream().noneMatch(q -> Math.abs(q - AuraScene.at(b)) <= 9)) c.fail("aura.silence", null, start + AuraScene.at(b), b + " makes no sound");
-        // the guitar never stops under it, but nothing may happen in it for longer than two seconds
+        // nothing may happen in it for longer than two seconds
         List<Integer> heard = new ArrayList<>(cues);
         for (Story.Said s : story.said) for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i - start);
         java.util.Collections.sort(heard);
-        for (int i = 1; i < heard.size(); i++) if (heard.get(i) < beat("apology.end", 0) && heard.get(i) - heard.get(i - 1) > 32) c.fail("aura.silence", null, start + heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with only the guitar", (heard.get(i) - heard.get(i - 1)) / 20.0));
-        if (row.length != 8) c.fail("aura.row", null, start, "her row is " + row.length + ", the sounds are for 8");
-        for (int t = AuraScene.at("toss"); t < AuraScene.at("shrug"); t++) {
+        for (int i = 1; i < heard.size(); i++) if (heard.get(i) < AuraScene.at("fight") && heard.get(i) - heard.get(i - 1) > 32) c.fail("aura.silence", null, start + heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with nothing in it", (heard.get(i) - heard.get(i - 1)) / 20.0));
+        // a full house, and it never goes away
+        for (int i = 0; i < story.ticks.size(); i++) if (AuraScene.noise(story.ticks.get(i).state(), story.ticks.get(i).t()) < 0.5F) { c.fail("aura.stadium", null, i, "the stadium is not there"); break; }
+        // the song, as it is laid under it: his first word is the fight's; and the singer is singing while we look at him, all of them at it when it is their shot
+        com.groid.papon.boss.Song song = com.groid.papon.boss.Song.get();
+        List<com.groid.papon.boss.Song.Part> parts = song.opening();
+        if (Math.abs(parts.get(parts.size() - 1).at() - start - AuraScene.at("fight")) > 1.5) c.fail("aura.song", null, start + AuraScene.at("fight"), "the first verse is at " + parts.get(parts.size() - 1).at());
+        for (int p : new int[]{47, 53}) {
+            int n = 0, sung = 0, horns = 0, bows = 0;
+            for (int i = 0; i < at.size(); i++) if (at.get(i).panel == p) {
+                com.groid.papon.boss.Song.Part on = parts.get(0);
+                for (com.groid.papon.boss.Song.Part q : parts) if (q.at() <= i) on = q;
+                double t = on.segment().start() + (i - on.at()) / 20;
+                n++;
+                if (song.voiceAt(t) > 0.06F) sung++;
+                if (song.hornAt(t) > 0.5F) horns++;
+                if (song.fiddleAt(t) > 0.5F) bows++;
+            }
+            if (sung < n * 0.6 || p == 53 && (horns < n * 0.6 || bows < n * 0.6)) c.fail("aura.band", null, start, String.format(Locale.ROOT, "shot %d: of %d ticks the singer sings %d, the trumpets play %d, the violins %d", p, n, sung, horns, bows));
+        }
+        for (int t = AuraScene.at("toss"); t < AuraScene.at("fight") - 1; t++) {
             double[] r = com.groid.papon.client.AuraCrowd.rose(t, seats, row), q = com.groid.papon.client.AuraCrowd.rose(t + 1, seats, row);
             if (r == null || q == null) { c.fail("aura.rose", null, start + t, "the rose is nowhere"); continue; }
             // it never jumps: not into her hands, not out of them
             double far = Math.sqrt((r[0] - q[0]) * (r[0] - q[0]) + (r[1] - q[1]) * (r[1] - q[1]) + (r[2] - q[2]) * (r[2] - q[2]));
-            if (far > 1.35 || far > 0.42 && t >= AuraScene.at("catch") && t < AuraScene.at("fall") - 3) c.fail("aura.rose", null, start + t, String.format(Locale.ROOT, "the rose jumps %.2f blocks", far));
+            if (far > 1.8 || far > 0.42 && t >= AuraScene.at("catch")) c.fail("aura.rose", null, start + t, String.format(Locale.ROOT, "the rose jumps %.2f blocks", far));
         }
     }
 }

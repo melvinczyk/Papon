@@ -136,11 +136,16 @@ final class Cast {
 
     static final class Mariachi extends MariachiEntity {
         BandRole role;
+        com.groid.papon.boss.BandState state = com.groid.papon.boss.BandState.PLAY;
         float home;
         private Mariachi() { super(null, null); }
         @Override public BandRole getRole() { return role; }
         @Override public float stageYaw() { return home; }
         @Override public int songStart() { return 0; }
+        @Override public com.groid.papon.boss.BandState getBandState() { return state; }
+        @Override public boolean isDead() { return false; }
+        @Override public String getSpeech() { return ""; }
+        @Override public int getId() { return 800 + role.ordinal(); }
     }
 
     static final class Crowd extends ColiseumCrowdEntity {
@@ -159,6 +164,8 @@ final class Cast {
     static final class World extends ClientLevel {
         List<Entity> all;
         Set<BlockPos> solid;
+        long time;
+        @Override public long getGameTime() { return time; }
         private World() { super(null, null, null, null, 0, 0, null, null, false, 0); }
 
         @Override

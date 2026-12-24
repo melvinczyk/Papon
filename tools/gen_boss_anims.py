@@ -2126,84 +2126,158 @@ def b_p2_groove():
 
 
 # what the arms are not in: the hands are keyed by where they are (fight_body.hands), with their own follow-through
+class Aura:
+    """His arms in scene 3, all four clips of it: each a turn, a reach and how far forward the shoulder comes, there at a time; they swing from the shoulder, as in the
+    entrance. An arm goes up by Z, out from the shoulder (X swings it forward and over, and Z then leans it in through his head)."""
+    REST, HEART, HIP, WIDE = ([-10, 0, 20], 1, 0), ([-78, -50, 0], 1.3, 6), ([16, 34, 58], 1, 0), ([-26, 0, 104], 1.8, 0)
+    THROWN, OPEN, HIGH, LOW, LIPS = ([-22, 0, 136], 1.85, 0), ([-40, 10, 40], 1.1, 0), ([-10, 0, 138], 1.95, 0), ([-34, 0, 46], 1.25, 0), ([-74, -50, 0], 1.25, 7)
+    IN, EAR, AWAY, BACKSWING = ([-62, -44, 0], 1.15, 6), ([-20, 0, 138], 1.6, 0), ([-150, 0, -12], 1.55, 0), ([-8, 0, 44], 1.1, 0)
+
+    def __init__(self, a):
+        self.a, self.r, self.l = a, [], []
+
+    def to(self, t, right=None, left=None, ease='easeInOutSine'):
+        """{@code left} is given as a right arm's: it is mirrored here."""
+        if right is not None:
+            self.r.append((round(t, 3), right, ease))
+        if left is not None:
+            self.l.append((round(t, 3), ([left[0][0], -left[0][1], -left[0][2]], left[1], left[2]), ease))
+
+    def done(self):
+        for n, ks in (('arm_r', self.r), ('arm_l', self.l)):
+            ks.sort(key=lambda k: k[0])
+            self.a.rot(n, [(t, v[0], e) for t, v, e in ks], 'lin')
+            self.a.pos(n, [(t, [0, 0, -v[2]], e) for t, v, e in ks], 'lin')
+            stretch(self.a, n, [(t, v[1], e) for t, v, e in ks])
+
+
+# (the song's: 32 beats of climax1 in 302 ticks)
+AURA_BEAT = 302 / 32 / 20
+
+
 def b_p2_apology():
-    """BossState.P2_APOLOGY (beats apology.*, aura.*; boss/AuraScene; the rose once it has left him: client/AuraCrowd). As he always did it: he strolls over (the
-    entity walks him), a hand on his heart and a little bow on "My apologies, amigo", both hands thrown up on "Such POOR hospitality", an open hand for "making my
-    guest wait like that". Then the aura farm, and he is never in a hurry: round to the stands, his arms opened wide to them; one hand up and they are his; one
-    side, the other, a wave (the entity turns), all of them, one fist. He stands there with his eyes shut. One opens. A rose out of nowhere, into his teeth, his
-    hands on his hips: she may look. Out of them, and up to her without a second thought. A finger, a wink; his hands back on his hips. His arms swing from the shoulder, as
-    in the entrance (b_truck, b_chug): never laid out by the hand."""
-    import fight_body as FB
-    ln, aura, end = beat('apology.line', 46), beat('apology.aura', 162), beat('apology.end', 806)
-    T = lambda k, more=0.0: round(beat('aura.' + k, 5) + more, 3)
-    ready, hit1, hit2, wave, up, hush, peek, rose, chomp, hold, take, toss, wink, star, faint, shrug, turn = (
-        T(k) for k in ('ready', 'hit1', 'hit2', 'wave', 'all', 'hush', 'peek', 'rose', 'chomp', 'hold', 'take', 'toss', 'wink', 'ting', 'faint', 'shrug', 'turn'))
-    say = round(aura - 0.4 - ln, 2)                  # how long the apology is
-    q = lambda f: round(ln + say * f, 2)              # a point through the line
+    """BossState.P2_APOLOGY (beats apology.*; boss/AuraScene has the clock). He strolls over (the entity walks him), a hand on his heart and a little bow on "My
+    apologies, amigo"; both hands thrown up on "Such POOR hospitality"; an open hand for "making my guest wait like that". And then he hears them: his chin comes up,
+    he turns to face the house, and gathers himself, down, for the first trumpet."""
+    ln, poor, guest, end = beat('apology.line', 28), beat('apology.poor', 71), beat('apology.guest', 106), beat('aura.drop', 161)
     a = B('p2_apology', end, 'hold')
-    IO, OUT, IN, BACK_ = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', 'easeOutBack'
-    steps = [(round(i * 0.42, 2), [22 if i % 2 else -22, 0, 0]) for i in range(6)]
-    a.rot('leg_r', steps + [(round(ln, 2), [0, 0, 0]), (end, [0, 0, 0])])
-    a.rot('leg_l', [(tt, [-v[0], 0, 0]) for tt, v in steps] + [(round(ln, 2), [0, 0, 0]), (end, [0, 0, 0])])
-    a.vis('rose', False, [(rose - .04, True), (chomp, False), (take, True), (toss, False)])
-    a.vis('rose_bite', False, [(chomp, True), (take, False)])
-    h0, h1, h2 = round(aura + .8, 2), round(aura + 1.4, 2), round(ready - .45, 2)
-    r, l, pr, pl, kr, kl = [], [], [], [], [], []
-
-    def arms(t, right=None, left=None, ease=IO):
-        """(turn, reach, how far forward the shoulder comes) for either arm, there at t."""
-        for v, rot, pos, reach in ((right, r, pr, kr), (left, l, pl, kl)):
-            if v is not None:
-                t_ = round(t, 3)
-                rot.append((t_, v[0], ease))
-                reach.append((t_, v[1], ease))
-                pos.append((t_, [0, 0, -v[2]], ease))
-    m = lambda v: ([v[0][0], -v[0][1], -v[0][2]], v[1], v[2])                      # the same with the other arm
-    REST, HEART, THROWN, OPEN, WIDE = ([-10, 0, 20], 1, 0), ([-78, -50, 0], 1.3, 6), ([-22, 0, 136], 1.85, 0), ([-40, 10, 40], 1.1, 0), ([-26, 0, 104], 1.75, 0)
-    WIDER, PALM, SIDE, POINT, LOW, HIGH = ([-30, 0, 114], 1.85, 0), ([-14, 0, 138], 1.9, 0), ([-36, 0, 92], 1.8, 0), ([-18, 0, 98], 1.85, 0), ([-24, 0, 52], 1.1, 0), ([-10, 0, 139], 1.95, 0)
-    FIST, HIP, BEHIND, SHOW, LIPS = ([-30, 0, 118], 1.4, 0), ([16, 34, 58], 1, 0), ([52, 0, 16], 1, 0), ([-46, 0, 98], 1.3, 0), ([-74, -50, 0], 1.25, 7)
-    BACKSWING, AWAY, FINGER = ([-8, 0, 44], 1.1, 0), ([-150, 0, -12], 1.55, 0), ([-94, 4, 6], 1.6, 6)
-    arms(0, REST, m(REST)), arms(ln - .1, REST, m(REST))
-    arms(ln + .4, HEART), arms(q(.25), HEART, m(REST)), arms(q(.4), THROWN, m(THROWN)), arms(q(.6), ([-26, 0, 130], 1.8, 0), m(([-26, 0, 130], 1.8, 0)))
-    arms(q(.74), OPEN, m(([-50, -20, 50], 1.25, 0))), arms(q(.94), OPEN, m(([-50, -20, 50], 1.25, 0))), arms(aura, REST, m(REST))
-    # the stands: here I am. One hand, and they are listening
-    arms(h0, WIDE, m(WIDE)), arms(h1, WIDER, m(WIDER)), arms(h2, WIDER, m(WIDER)), arms(ready, PALM, m(HIP)), arms(hit1 - .35, PALM, m(HIP))
-    # you; and you; round them; everybody
-    arms(hit1, HIP, m(SIDE)), arms(hit2 - .35, HIP, m(([-40, 0, 98], 1.85, 0))), arms(hit2, SIDE, m(HIP)), arms(wave - .25, ([-40, 0, 98], 1.85, 0), m(HIP)), arms(wave, POINT, m(HIP)), arms(up - .1, POINT, m(HIP))
-    arms(up + .45, LOW, m(LOW)), arms(hush - .3, HIGH, m(HIGH)), arms(hush, FIST, m(LOW), IN), arms(hush + .9, FIST, m(REST)), arms(hush + 1.9, REST), arms(rose - .55, REST, m(REST))
-    # a rose; it is in his teeth; look at him
-    arms(rose - .12, BEHIND, m(HIP)), arms(rose + .16, SHOW, None, BACK_), arms(chomp - .42, SHOW), arms(chomp, LIPS), arms(chomp + .14, LIPS), arms(hold + .25, HIP, m(HIP)), arms(take - .4, HIP), arms(take, LIPS), arms(take + .1, LIPS)
-    arms(toss - .28, BACKSWING, m(HIP)), arms(toss + .05, AWAY, None, OUT), arms(toss + .7, ([-138, 0, -14], 1.5, 0)), arms(T('catch', .2), REST, m(HIP)), arms(wink - .2, REST), arms(wink + .16, FINGER, None, BACK_), arms(faint + .3, FINGER), arms(faint + 1.0, REST, m(HIP))
-    # well; that is me. "Now, where were we?" finds him with his hands on his hips (b_p2_resume; folded, his arms are over his mouth)
-    arms(shrug, REST, m(REST)), arms(shrug + .5, OPEN, m(OPEN)), arms(turn, OPEN, m(OPEN)), arms(turn + .6, HIP, m(HIP)), arms(end, HIP, m(HIP))
-    for n, rot, pos, reach in (('arm_r', r, pr, kr), ('arm_l', l, pl, kl)):
-        a.rot(n, rot, 'lin')
-        a.pos(n, pos, 'lin')
-        stretch(a, n, reach)
-    # which way the rose points, whatever his arm does: up beside his face; in across his lips; up again; away
-    UPRIGHT, TEETH = (-.3, .95, -.1), (.97, .03, -.2)
-    FB.holds(a, 'rose', FB.turns(a, 'r', end), [(0, UPRIGHT), (chomp - .42, UPRIGHT), (chomp - .16, (.25, .78, -.6)), (chomp, TEETH), (take, TEETH), (take + .24, UPRIGHT), (toss - .2, (-.5, .8, .3)), (toss, (0, 1, -.1)), (end, UPRIGHT)], end)
-    a.rot('rose_bite', [(0, [0, 14, 0]), (chomp, [0, 14, 5]), (chomp + .2, [0, 14, 0], IO), (end, [0, 14, 0])], 'lin')
-
-    # (an arm goes up by Z, out from the shoulder: X swings it forward and over, and Z then leans it in through his head)
-    # ---- the rest of him: chin up, his weight from one foot to the other, and nothing in a hurry
-    stroll = [(round(i * .42, 2), [5, 0, 2.5 if i % 2 else -2.5], IO) for i in range(6)]
-    torso = stroll + [(round(ln, 2), [6, 0, 0], IO), (round(ln + .7, 2), [20, 0, 5], IO), (q(.24), [18, 0, 5]), (q(.4), [-9, 0, 0], IO), (q(.6), [-8, 0, 0]), (q(.74), [2, 0, -5], IO), (round(aura - .1, 2), [0, 0, -3], IO),
-                      (h0, [-12, 0, 0], IO), (h1, [-16, 0, 0], IO), (h2, [-14, 0, 0]), (ready, [-6, 0, 3], IO), (hit1 - .35, [-6, 0, 3]), (hit1, [-5, -17, -4], IO), (hit2 - .35, [-6, -19, -4]), (hit2, [-5, 17, 4], IO), (wave - .25, [-6, 19, 4]), (wave + .1, [-7, 10, -4], IO), (up - .1, [-9, 12, -5]),
-                      (up + .45, [3, 0, 0], IO), (hush - .3, [-15, 0, 0], IO), (hush, [4, 0, 0], IN), (hush + .5, [-3, 0, 0], IO), (peek, [-3, 0, 0]), (peek + .5, [-5, 0, 6], IO), (rose - .2, [-3, 0, 2], IO), (rose + .3, [-8, 0, 4], IO), (chomp - .3, [-7, 0, 3]), (chomp, [2, 5, 0], IO), (hold + .3, [-9, 0, -5], IO),
-                      (round((hold + take) / 2, 2), [-11, 0, 4], IO), (take - .3, [-9, 0, 2], IO), (take, [0, 5, 0], IO), (toss - .24, [-5, 12, 4], IO), (toss + .1, [5, -9, 0], OUT), (toss + .8, [-6, 0, -4], IO), (wink - .15, [-4, 0, -5], IO), (wink + .2, [-7, -5, 7], IO), (faint + .3, [-6, -5, 7]), (faint + 1.0, [-4, 0, 0], IO),
-                      (shrug, [-3, 0, 0], IO), (shrug + .5, [-8, 0, 5], IO), (turn, [-7, 0, 4]), (turn + .6, [-10, -12, 0], IO), (end, [-10, -12, 0])]
-    a.rot('torso', torso, 'lin')
+    IO, OUT, IN, A = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', Aura
+    steps = [(round(i * .42, 2), [22 if i % 2 else -22, 0, 0]) for i in range(5)]
+    a.rot('leg_r', steps + [(2.1, [0, 0, 0]), (end - .75, [0, 0, 0]), (end - .1, [0, 0, 10], IO), (end, [0, 0, 10])], 'lin')
+    a.rot('leg_l', [(tt, [-v[0], 0, 0]) for tt, v in steps] + [(2.1, [0, 0, 0]), (end - .75, [0, 0, 0]), (end - .1, [0, 0, -10], IO), (end, [0, 0, -10])], 'lin')
+    h = Aura(a)
+    h.to(0, A.REST, A.REST), h.to(ln, A.REST), h.to(ln + .5, A.HEART), h.to(poor - .3, A.HEART, A.REST)
+    h.to(poor - .12, ([-50, -20, 30], 1.1, 4), ([-34, -10, 30], 1.0, 0)), h.to(poor + .2, A.THROWN, A.THROWN, 'easeOutBack'), h.to(guest - .3, ([-26, 0, 128], 1.8, 0), ([-26, 0, 128], 1.8, 0))
+    h.to(guest + .2, A.OPEN, ([-50, -20, 50], 1.25, 0)), h.to(guest + 1.25, ([-46, 10, 46], 1.15, 0), ([-50, -20, 50], 1.25, 0)), h.to(end - .95, A.HIP, A.HIP), h.to(end - .5, A.HIP, A.HIP)
+    h.to(end - .12, A.IN, A.IN), h.to(end, ([-64, -46, 0], 1.12, 6), ([-64, -46, 0], 1.12, 6))
+    h.done()
+    a.rot('torso', [(round(i * .42, 2), [5, 0, 2.5 if i % 2 else -2.5], IO) for i in range(4)] + [(ln + .35, [8, 0, 0], IO), (ln + .8, [22, 0, 5], IO), (poor - .4, [18, 0, 5], IO), (poor - .12, [20, 0, 2], IO), (poor + .2, [-10, 0, 0], 'easeOutBack'),
+                    (guest - .3, [-8, 0, 0]), (guest + .2, [3, 0, -6], IO), (guest + 1.25, [2, 0, -6]), (end - .95, [-7, 0, 0], IO), (end - .5, [-9, 0, 0]), (end - .08, [20, 0, 0], IO), (end, [21, 0, 0])], 'lin')
     a.rot('root', [(0, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (hush - .08, [0, .6, 0], OUT), (hush + .03, [0, -.4, 0], IN), (hush + .3, [0, 0, 0], OUT), (end, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (aura, [1, 1, 1]), (h1, [1.06, 1.05, 1.06], IO), (h2, [1.05, 1.05, 1.05]), (hit1, [1, 1, 1], IO), (up, [1, 1, 1]), (hush - .3, [1.04, 1.07, 1.04], IO), (hush + .03, [1.07, .95, 1.07], OUT), (hush + .35, [1, 1, 1], IO), (chomp, [1, 1, 1]), (hold + .6, [1.05, 1.04, 1.05], IO), (take - .3, [1.05, 1.04, 1.05]),
-                     (toss, [1, 1, 1], IO), (wink, [1, 1, 1]), (wink + .25, [1.05, 1.03, 1.05], IO), (faint + .4, [1, 1, 1], IO), (end, [1.03, 1.02, 1.03])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (poor - .12, [0, 0, 0]), (poor + .1, [0, .8, 0], OUT), (poor + .3, [0, 0, 0], IN), (end - .5, [0, 0, 0]), (end - .08, [0, -1.6, 0], IO), (end, [0, -1.7, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (end - .95, [1, 1, 1]), (end - .5, [1.04, 1.05, 1.04], IO), (end - .05, [1.08, .9, 1.08], IO), (end, [1.08, .9, 1.08])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
+    return a
+
+
+def b_p2_hype():
+    """BossState.P2_HYPE (beats aura.drop to aura.solo). The first trumpet, and he lets them have all of him; a hand to his ear, "Listen to them"; the hand on his
+    heart, the other out to all of it: "They LOVE me". Once round the house (the entity turns, his feet step it on the beat): one arm high and waving, then the other, a
+    kiss for the ones in the middle; OLE, both; down, palms to the sand, and up with every one of them; WILD, and he stands there in it."""
+    T = lambda k, more=0.0: beat('aura.' + k, 0) - beat('aura.drop', 0) + more
+    ear, listen, circle, sea, ole, play, gather, wild, boom, end = (T(k) for k in ('ear', 'listen', 'circle', 'sea', 'ole', 'play', 'gather', 'wild', 'boom', 'solo'))
+    a = B('p2_hype', end, 'hold')
+    IO, OUT, IN, BK, A, b_ = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', 'easeOutBack', Aura, AURA_BEAT
+    h = Aura(a)
+    h.to(0, ([-64, -46, 0], 1.12, 6), ([-64, -46, 0], 1.12, 6)), h.to(.14, A.HIGH, A.HIGH, OUT)
+    for i in range(1, 5):                                              # and again, and again: on the beat
+        h.to(i * b_ - .1, ([-20, 0, 118], 1.85, 0), ([-20, 0, 118], 1.85, 0)), h.to(i * b_ + .1, A.HIGH, A.HIGH, OUT)
+    h.to(ear - .1, A.LOW, A.HIP), h.to(ear + .22, A.EAR, None, BK), h.to(listen + .9, ([-20, 0, 135], 1.62, 0), A.HIP)
+    h.to(listen + 1.25, ([-48, -46, 0], 1.2, 6), A.WIDE), h.to(circle - .1, ([-48, -46, 0], 1.2, 6), ([-26, 0, 112], 1.85, 0)), h.to(circle + .3, A.HIGH, A.LOW)
+    # a wave is from side to side, twice a beat and a half; the arm that is not waving lies open on the air
+    wave = lambda i: ([-12, 0, 122 if i % 2 else 141], 1.95, 0)
+    open_ = lambda i: ([-28, 0, 88 + 6 * (i % 2)], 1.7, 0)
+    n = int((sea - circle - .5) / (b_ * .75))
+    for i in range(n):
+        h.to(circle + .3 + (i + 1) * b_ * .75, wave(i), open_(i))
+    # blown to them, the whole arm of it; and the other hand waves
+    h.to(sea + .15, A.LIPS, A.LOW), h.to(sea + .3, A.LIPS), h.to(sea + .55, A.WIDE, A.HIGH, BK)
+    for i in range(int((ole - sea - .8) / (b_ * .6))):
+        h.to(sea + .55 + (i + 1) * b_ * .6, open_(i), wave(i))
+    h.to(ole - .12, A.LOW, A.LOW), h.to(ole + .12, A.HIGH, A.HIGH, OUT), h.to(ole + .45, ([-14, 0, 130], 1.9, 0), ([-14, 0, 130], 1.9, 0))
+    i = 1
+    while ole + .45 + (i + 1) * b_ < gather - .1:
+        h.to(ole + .45 + i * b_ - .12, ([-18, 0, 112], 1.8, 0), ([-18, 0, 112], 1.8, 0)), h.to(ole + .45 + i * b_ + .1, A.HIGH, A.HIGH, OUT)
+        i += 1
+    # down. Wait. And up
+    h.to(gather + .3, A.LOW, A.LOW), h.to(wild + .3, ([-44, 0, 50], 1.3, 0), ([-44, 0, 50], 1.3, 0)), h.to(boom - .32, ([-40, 0, 88], 1.6, 0), ([-40, 0, 88], 1.6, 0)), h.to(boom - .1, ([-34, 0, 70], 1.4, 0), ([-34, 0, 70], 1.4, 0), IN)
+    h.to(boom + .1, ([-8, 0, 134], 2.0, 0), ([-8, 0, 134], 2.0, 0), OUT), h.to(boom + .55, A.HIGH, A.HIGH), h.to(boom + 1.2, ([-22, 0, 118], 1.95, 0), ([-22, 0, 118], 1.95, 0)), h.to(end, ([-26, 0, 108], 1.88, 0), ([-26, 0, 108], 1.88, 0))
+    h.done()
+    torso = [(0, [21, 0, 0]), (.14, [-20, 0, 0], OUT), (.5, [-14, 0, 0], IO), (1.0, [-16, 0, 3], IO), (1.6, [-14, 0, -3], IO), (ear - .1, [-4, 0, 0], IO), (ear + .25, [-3, -8, 10], BK), (listen + .9, [-4, -8, 12]), (listen + 1.25, [-9, 0, -4], IO), (circle - .1, [-11, 0, -4])]
+    root, legs = [(0, [0, -1.7, 0]), (.14, [0, 3.2, 0], OUT), (.34, [0, -.6, 0], IN), (.5, [0, 0, 0], OUT)], [(0, [0, 0, 10]), (.2, [-6, 0, 16], OUT), (.36, [0, 0, 8], IN), (circle, [0, 0, 6])]
+    for i in range(2, 9):
+        if i * b_ > .6 and (i + .5) * b_ < ear:
+            root += [(i * b_, [0, 0, 0], IN), ((i + .5) * b_, [0, 1.1, 0], OUT)]
+    root += [(ear, [0, 0, 0], IN), (circle, [0, 0, 0])]
+    # round: a step on every beat, his weight going over with it
+    k, t = 0, circle + .05
+    while t + b_ < gather:
+        if not ole - .3 < t < ole + .5:
+            root += [(t + b_ / 2, [0, .9, 0], OUT), (t + b_, [0, 0, 0], IN)]
+        torso.append((t + b_ / 2, [-8, 4 if k % 2 else -4, 6 if k % 2 else -6], IO))
+        legs += [(t + b_ / 2, [(-20 if k % 2 else 6), 0, 7], OUT), (t + b_, [0, 0, 6], IN)]
+        k, t = k + 1, t + b_
+    root += [(ole - .1, [0, -1.0, 0], IO), (ole + .12, [0, 2.6, 0], OUT), (ole + .32, [0, 0, 0], IN)]
+    root += [(gather + .3, [0, -2.0, 0], IO), (wild + .3, [0, -2.0, 0]), (boom - .32, [0, -.6, 0], IO), (boom - .08, [0, -1.8, 0], IN), (boom + .14, [0, 4.4, 0], OUT), (boom + .38, [0, -.8, 0], IN), (boom + .55, [0, 0, 0], OUT), (end, [0, 0, 0])]
+    torso += [(gather + .3, [17, 0, 0], IO), (wild + .3, [13, 0, 0]), (boom - .32, [2, 0, 0], IO), (boom - .08, [10, 0, 0], IN), (boom + .12, [-24, 0, 0], OUT), (boom + .6, [-17, 0, 0], IO), (boom + 1.2, [-15, 0, 3], IO), (end, [-15, 0, -2], IO)]
+    legs += [(gather + .3, [-8, 0, 14], IO), (boom - .08, [-8, 0, 14]), (boom + .14, [-10, 0, 22], OUT), (boom + .4, [0, 0, 12], IN), (end, [0, 0, 10])]
+    key = lambda l: sorted(((round(q[0], 3),) + tuple(q[1:]) for q in l), key=lambda q: q[0])
+    a.rot('torso', key(torso), 'lin')
+    a.pos('root', key(root), 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    a.rot('leg_r', key(legs), 'lin')
+    a.rot('leg_l', key([(q[0], [-q[1][0] if q[1][0] != -8 and q[1][0] != -10 and q[1][0] != -6 else q[1][0], 0, -q[1][2]]) + tuple(q[2:]) for q in legs]), 'lin')
+    a.scale('body', [(0, [1.08, .9, 1.08]), (.14, [.95, 1.12, .95], OUT), (.36, [1.1, .93, 1.1], IN), (.6, [1.05, 1.04, 1.05], IO), (circle, [1.03, 1.03, 1.03], IO), (ole - .1, [1.06, .94, 1.06], IO), (ole + .12, [.96, 1.1, .96], OUT), (ole + .4, [1.04, 1.03, 1.04], IO),
+                     (gather, [1, 1, 1]), (gather + .3, [1.07, .92, 1.07], IO), (boom - .32, [1, 1, 1], IO), (boom - .08, [1.1, .9, 1.1], IN), (boom + .12, [.95, 1.16, .95], OUT), (boom + .4, [1.12, .94, 1.12], IN), (boom + .7, [1.07, 1.06, 1.07], IO), (end, [1.05, 1.04, 1.05])], 'lin')
+    for brow in ('brow_r', 'brow_l'):
+        a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
+    return a
+
+
+def b_p2_rose():
+    """BossState.P2_ROSE (beats aura.solo to aura.where). He has seen her (the entity turns him): his hands on his hips, his chin up, half a smile. Winds up, and round,
+    once, on his heel (the entity's, AuraScene.spun); when his face comes back there is a rose in his teeth, one arm flung up, one hand on his hip. A wink. Out of his
+    teeth, and up to her without looking where it goes: he knows."""
+    import fight_body as FB
+    T = lambda k, more=0.0: beat('aura.' + k, 0) - beat('aura.solo', 0) + more
+    smirk, spin, land, wink, star, take, toss, got, faint, end = (T(k) for k in ('smirk', 'spin', 'land', 'wink', 'ting', 'take', 'toss', 'catch', 'faint', 'where'))
+    a = B('p2_rose', end, 'hold')
+    IO, OUT, IN, BK, A = 'easeInOutSine', 'easeOutQuad', 'easeInQuad', 'easeOutBack', Aura
+    back = spin + .53                                                  # (his back is to us)
+    a.vis('rose', False, [(take, True), (toss, False)])
+    a.vis('rose_bite', False, [(back, True), (take, False)])
+    h, side = Aura(a), ([-26, 0, 108], 1.88, 0)
+    up = ([-12, 0, 137], 1.75, 0)
+    h.to(0, side, side), h.to(.3, side, side), h.to(.85, A.HIP, A.HIP), h.to(spin - .05, A.HIP, A.HIP), h.to(spin + .12, ([-30, 0, 70], 1.4, 0), ([-30, 0, 70], 1.4, 0)), h.to(spin + .36, A.IN, A.IN, IN), h.to(land - .16, A.IN, A.IN)
+    h.to(land + .06, up, A.HIP, BK), h.to(take - .3, up, A.HIP), h.to(take, A.LIPS), h.to(take + .08, A.LIPS)
+    h.to(toss - .2, A.BACKSWING), h.to(toss + .05, A.AWAY, A.HIP, OUT), h.to(toss + .6, ([-138, 0, -14], 1.5, 0)), h.to(got + .3, A.HIP), h.to(end, A.HIP, A.HIP)
+    h.done()
+    UPRIGHT, TEETH = (-.3, .95, -.1), (.97, .03, -.2)
+    FB.holds(a, 'rose', FB.turns(a, 'r', end), [(0, UPRIGHT), (take, TEETH), (take + .18, UPRIGHT), (toss - .12, (-.5, .8, .3)), (toss, (0, 1, -.1)), (end, UPRIGHT)], end)
+    a.rot('rose_bite', [(0, [0, 14, 0]), (land, [0, 14, 8]), (land + .2, [0, 14, 0], IO), (wink, [0, 14, 0]), (star, [0, 14, -5], IO), (take, [0, 14, 0], IO), (end, [0, 14, 0])], 'lin')
+    a.rot('torso', [(0, [-15, 0, -2]), (.3, [-12, 0, 0], IO), (.9, [-7, 0, 5], IO), (smirk, [-6, 0, 6]), (smirk + .5, [-8, -4, 9], IO), (spin - .15, [-7, -4, 8]), (spin + .12, [4, 26, 0], IO), (spin + .4, [2, -10, 0], IN), (land - .1, [0, -6, 0]),
+                    (land + .08, [-13, 0, -9], BK), (wink - .1, [-11, 0, -8]), (star, [-8, 0, -14], IO), (take - .3, [-8, 0, -11], IO), (take, [0, 5, 0], IO), (toss - .2, [-5, 14, 4], IO), (toss + .08, [6, -10, 0], OUT), (toss + .7, [-7, 0, -4], IO), (got + .4, [-10, 0, 5], IO), (end, [-10, -12, 0], IO)], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (spin - .05, [0, 0, 0]), (spin + .12, [0, -1.3, 0], IO), (spin + .36, [0, 1.4, 0], OUT), (land - .12, [0, 1.2, 0]), (land + .02, [0, -.9, 0], IN), (land + .25, [0, 0, 0], OUT), (toss - .1, [0, 0, 0]), (toss + .06, [0, .8, 0], OUT), (toss + .25, [0, 0, 0], IN), (end, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (end, [0, 0, 0])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, 10]), (.8, [0, 0, 4], IO), (spin, [0, 0, 4]), (spin + .3, [-24, 0, 4], OUT), (land - .12, [-20, 0, 4]), (land + .03, [0, 0, 20], IN), (take, [0, 0, 18]), (toss + .3, [0, 0, 6], IO), (end, [0, 0, 0], IO)], 'lin')
+    a.rot('leg_l', [(0, [0, 0, -10]), (.8, [0, 0, -4], IO), (land, [0, 0, -4]), (end, [0, 0, 0], IO)], 'lin')
+    a.scale('body', [(0, [1.05, 1.04, 1.05]), (.9, [1, 1, 1], IO), (spin + .12, [1.07, .94, 1.07], IO), (spin + .4, [.94, 1.08, .94], OUT), (land - .1, [.95, 1.07, .95]), (land + .04, [1.09, .94, 1.09], IN), (land + .35, [1.05, 1.03, 1.05], IO), (take, [1, 1, 1], IO), (end, [1.03, 1.02, 1.03])], 'lin')
     # the finale's star, on the wink
     a.scale('star', [(0, [0, 0, 0]), (star - .01, [0, 0, 0]), (star + .16, [.85, .85, 1], 'easeOutBack'), (star + .34, [.7, .7, 1]), (star + .7, [0, 0, 0], 'easeInQuad'), (end, [0, 0, 0])], 'lin')
     a.rot('star', [(0, [0, 0, 0]), (star, [0, 0, -14]), (star + .7, [0, 0, 14]), (end, [0, 0, 14])], 'lin')
     for brow in ('brow_r', 'brow_l'):
         a.pos(brow, [(0, [0, 0, 0])], 'lin').rot(brow, [(0, [0, 0, 0])], 'lin')
-    a.acted = (hush + .3, round(peek - .05, 2), [('apology', ln)])
     return a
 
 
@@ -2219,7 +2293,7 @@ def b_p2_resume():
     a.rot('torso', [(0, [-10, -12, 0]), (q(0.25), [0, 0, 0], 'easeInOutSine'), (q(0.72), [0, 0, 0]), (q(0.86), [14, 0, 0], 'easeOutBack'), (end, [12, 0, 0])], 'lin')
     c1, c2 = q(0.38), q(0.55)
     for arm, sgn in (('arm_r', 1), ('arm_l', -1)):
-        cross = [16, 34 * sgn, 58 * sgn]              # (as b_p2_apology leaves him: hands on his hips)
+        cross = [16, 34 * sgn, 58 * sgn]              # (as b_p2_rose leaves him: hands on his hips)
         a.rot(arm, [(0, cross), (q(0.25), cross), (round(c1 - 0.1, 2), [-76, -36 * sgn, 0], 'easeInOutSine'), (c1, [-82, -40 * sgn, 0]),
                     (round(c2 - 0.1, 2), [-76, -36 * sgn, 0]), (c2, [-82, -40 * sgn, 0]),
                     (q(0.86), [-86, -16 * sgn, 0], 'easeOutBack'), (end, [-86, -16 * sgn, 0])], 'lin')
@@ -2229,60 +2303,6 @@ def b_p2_resume():
         a.rot(leg, [(0, [0, 0, 0]), (q(0.72), [0, 0, 0]), (q(0.86), [-10, 0, 12 * sgn], 'easeOutBack'), (end, [-10, 0, 12 * sgn])], 'lin')
     a.pos('root', [(0, [0, 0, 0]), (q(0.72), [0, 0, 0]), (q(0.86), [0, -1.5, 0], 'easeOutBack'), (end, [0, -1.5, 0])], 'lin')
     a.sound(c1, 'crack').sound(c2, 'crack').sound(q(0.86), 'grunt')
-    return a
-
-
-def roof_pumps(t0, up, down, n=4, step=0.5):
-    """Raise-the-roof: up on each beat, back down on the off-beat."""
-    out = []
-    for i in range(n):
-        out += [(round(t0 + step * i, 2), up, 'easeOutQuad'), (round(t0 + step / 2 + step * i, 2), down, 'easeInQuad')]
-    return out
-
-
-def b_p2_hype():
-    """8.0 s (BossState.P2_HYPE, ending on the first sung word). Working the stands: a hand cupped to
-    his ear at the near side (0.6-2.0, "NO LOS OIGO!" 0.9; they roar 1.6); a slow shake of the head,
-    no, not good enough (2.0-2.6), round to the other side (the entity turns him, 2.2-3.0), the other
-    ear (3.0-3.9, "MAS FUERTE!" 3.3; louder, 3.7); then raise the roof, both palms pumping at the
-    sky on every beat (4.0-6.0) with the whole bowl chanting; round to you (6.0-6.4) and a finger out:
-    "TU!" (6.4); fists together, BANG (6.9); and the roar, arms flung wide and head back (7.5-8.0),
-    down into his stance as the singer comes in."""
-    a = B('p2_hype', 8.0, 'hold')
-    a.rot('arm_r', [(0, [-20, 0, 20]), (0.6, [-20, 0, 138], 'easeInOutSine'), (2.0, [-20, 0, 138]), (2.3, [-20, 0, 24], 'easeInOutSine'),
-                    (3.75, [-20, 0, 24]), (4.0, [-10, 0, 136], 'easeInOutSine')]
-          + roof_pumps(4.0, [-8, 0, 139], [-12, 0, 112])
-          + [(6.0, [-90, 0, 20], 'easeInOutSine'), (6.4, [-92, 2, 6], 'easeOutBack'), (6.75, [-92, 2, 6]),
-             (6.9, [-78, -48, 0], 'easeInQuad'), (7.4, [-78, -48, 0]), (7.6, [-14, 0, 136], 'easeOutBack'), (7.85, [-14, 0, 136]),
-             (8.0, [-86, -16, 0], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.6, 1.6), (2.0, 1.6), (2.3, 1), (3.75, 1), (4.0, 1.85), (6.0, 1.85), (6.4, 1.9), (6.75, 1.9),
-                         (6.9, 1.3), (7.4, 1.3), (7.6, 1.95), (8.0, 1.2)])
-    a.rot('arm_l', [(0, [-20, 0, -20]), (2.9, [-20, 0, -20]), (3.2, [-20, 0, -138], 'easeInOutSine'), (3.75, [-20, 0, -138]),
-                    (4.0, [-10, 0, -136], 'easeInOutSine')]
-          + roof_pumps(4.0, [-8, 0, -139], [-12, 0, -112])
-          + [(6.0, [-30, 0, -24], 'easeInOutSine'), (6.75, [-30, 0, -24]), (6.9, [-78, 48, 0], 'easeInQuad'), (7.4, [-78, 48, 0]),
-             (7.6, [-14, 0, -136], 'easeOutBack'), (7.85, [-14, 0, -136]), (8.0, [-86, 16, 0], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (2.9, 1), (3.2, 1.6), (3.75, 1.6), (4.0, 1.85), (6.0, 1.85), (6.75, 1), (6.9, 1.3), (7.4, 1.3),
-                         (7.6, 1.95), (8.0, 1.2)])
-    for arm in ('arm_r', 'arm_l'):
-        a.pos(arm, [(0, [0, 0, 0]), (6.05, [0, 0, 0]), (6.4, [0, 0, -5 if arm == 'arm_r' else 0]), (6.75, [0, 0, -5 if arm == 'arm_r' else 0]), (6.9, [0, 0, -6]), (7.4, [0, 0, -6]), (7.6, [0, 0, 0]), (7.85, [0, 0, 0]), (8.0, [0, 0, -4])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.6, [-4, 0, -10], 'easeInOutSine'), (2.0, [-4, 0, -12]), (2.15, [0, 14, 0]), (2.3, [0, -14, 0]),
-                    (2.45, [0, 12, 0]), (2.6, [0, 0, 0]), (3.2, [-4, 0, 10], 'easeInOutSine'), (3.75, [-4, 0, 12])]
-          + roof_pumps(4.0, [-8, 0, 0], [6, 0, 0])
-          + [(6.0, [0, 0, 0]), (6.4, [14, 0, 0], 'easeOutBack'), (6.75, [12, 0, 0]), (6.9, [24, 0, 0], 'easeInQuad'),
-             (7.4, [20, 0, 0]), (7.6, [-26, 0, 0], 'easeOutBack'), (7.85, [-28, 0, 0]), (8.0, [12, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (3.75, [0, 0, 0])] + roof_pumps(4.0, [0, 1.4, 0], [0, 0, 0])
-          + [(6.0, [0, 0, 0]), (6.9, [0, -1.2, 0], 'easeInQuad'), (7.4, [0, -1.0, 0]), (7.6, [0, 1.0, 0], 'easeOutBack'),
-             (8.0, [0, -1.5, 0], 'easeInOutSine')], 'lin')
-    for leg, sgn in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 6 * sgn]), (6.75, [0, 0, 6 * sgn]), (6.9, [-10, 0, 14 * sgn], 'easeInQuad'), (7.6, [-10, 0, 16 * sgn]),
-                    (8.0, [-10, 0, 12 * sgn])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (6.85, [1, 1, 1]), (6.95, [1.12, 0.92, 1.12], 'easeOutQuad'), (7.3, [1.04, 1.0, 1.04]),
-                     (7.6, [1.1, 1.08, 1.1], 'easeOutBack'), (8.0, [1.04, 1.02, 1.04])], 'lin')
-    for brow, sgn in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, 0.6, 0]), (6.2, [0, 0.6, 0]), (6.4, [0, -0.8, 0]), (8.0, [0, -0.8, 0])], 'lin')
-        a.rot(brow, [(0, [0, 0, -8 * sgn]), (6.2, [0, 0, -8 * sgn]), (6.4, [0, 0, 18 * sgn]), (8.0, [0, 0, 18 * sgn])], 'lin')
-    a.sound(0.9, 'hmm').sound(2.2, 'hmm').sound(6.4, 'grunt').sound(6.9, 'punch').sound(7.55, 'roar')
     return a
 
 
@@ -2317,7 +2337,7 @@ def b_p2_solo():
 
 
 COLISEUM = [b_p2_arrive_sky, b_p2_notice, b_p2_march, b_p2_wake, b_p2_wait, b_p2_kick, b_p2_count, b_p2_groove,
-            b_p2_apology, b_p2_resume, b_p2_hype, b_p2_solo]
+            b_p2_apology, b_p2_hype, b_p2_rose, b_p2_resume, b_p2_solo]
 
 class F(Pinned):
     """The "form" controller (phase two, over the main animation): the fry wings, the crown, the

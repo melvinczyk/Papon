@@ -31,8 +31,8 @@ final class Story {
     static {
         // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar
         SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
-        // the guitar, his apology, the aura farm, "where were we?", and the stands worked up to the first sung word: one scene
-        SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE));
+        // the guitar, his apology, the whole house, one girl, "where were we?", to the first sung word: one scene (boss/AuraScene)
+        SCENES.put("apology", List.of(P2_SHOWTIME, P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME));
         // the guitar in his fist, his song, his wings, his car, GO (boss/GodScene)
         SCENES.put("god", List.of(P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO));
         // the scar, Ignis, the throne, the warrior, the coupon, Moctezuma, the moon (boss/TaleScene)
@@ -86,7 +86,8 @@ final class Story {
             case ROAR -> 30;                     // (the cutscene lets go of the camera there)
             case P2_APOLOGY -> beat("apology.end", s.duration);
             case P2_RESUME -> beat("resume.total", s.duration);
-            case P2_HYPE -> P2_HYPE_LENGTH;
+            case P2_HYPE -> beat("hype.total", s.duration);
+            case P2_ROSE -> beat("rose.total", s.duration);
             case P3_RETURN -> beat("quiet.end", s.duration);
             case P3_BLACKOUT -> beat("gold.end", s.duration);
             case P3_SERENADE -> beat("serenade.end", s.duration);
@@ -144,7 +145,7 @@ final class Story {
         Vec3 throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
         Vec3 moon = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
         Vec3 head = null, f;
-        int n = length(s), form = s.intro() || s == ROAR ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() ? 2 : 3;
+        int n = length(s), form = s.intro() || s == ROAR ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() || s == P2_ROSE ? 2 : 3;
         for (int t = 0; t < n; t++) {
             switch (s) {
                 case TRUCK -> {
@@ -163,21 +164,15 @@ final class Story {
                     if (t == beat("tequila.lives", -1)) say(t, "tequila_lives", "him");
                 }
                 case P2_SHOWTIME -> { at = AuraScene.stand(0); yaw = 0; }
-                case P2_APOLOGY -> {
-                    int line = beat("apology.line", 30);           // (PaponBossEntity.tickApology)
-                    at = AuraScene.stand(t);
-                    yaw = AuraScene.yaw(t);
-                    if (t == line) say(t, "apology", "him");
-                }
-                case P2_RESUME -> {
-                    yaw = AuraScene.yaw(beat("apology.end", 0));
-                    if (t == beat("resume.line", 2)) say(t, "resume", "him");
-                }
-                case P2_HYPE -> {                                     // (tickHype)
-                    yaw = AuraScene.hypeYaw(t);
-                    if (t == 10) say(t, "charm1", "him");
-                    if (t == 78) say(t, "landed1", "him");
-                    if (t == 148) say(t, "charm5", "him");
+                case P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> {     // (PaponBossEntity.tickAura)
+                    int c = (int) AuraScene.clock(s, t);
+                    at = AuraScene.stand(c);
+                    yaw = AuraScene.yaw(c);
+                    if (c == beat("apology.line", 28)) say(t, "apology", "him");
+                    if (c == AuraScene.at("listen")) say(t, "charm1", "him");
+                    if (c == AuraScene.at("ole")) say(t, "charm5", "him");
+                    if (c == AuraScene.at("wild")) say(t, "landed1", "him");
+                    if (c == AuraScene.at("where") + 2) say(t, "resume", "him");
                 }
                 case P3_RETURN, P3_BLACKOUT, P3_SERENADE, P3_ASCEND, P3_VERDICT, P3_TOSS, P3_TO_CAR, P3_CRUSH, P3_SHOWCAR, P3_GO -> {
                     at = GodScene.stand(s, t);                       // (godScene)

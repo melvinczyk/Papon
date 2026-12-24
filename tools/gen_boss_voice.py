@@ -1521,7 +1521,8 @@ def rhubarb(wav_path, text):
 
 
 SHOWTIME = 70            # BossState.P2_SHOWTIME: the guitar close-up before he turns to you
-HYPE = 160               # BossState.P2_HYPE_LENGTH: after "where were we?" he works the stands up until the first sung word
+# the song under scene 3: a segment and how many of its beats (boss/Song.OPENING is the same list: a check, fight/AuraCritic)
+OPENING = (('intro', 24), ('climax1', 32), ('intro', 24))
 
 
 def beats(lengths):
@@ -1630,35 +1631,32 @@ def beats(lengths):
     b['kick.gordo'] = 2
     b['kick.boot'] = max(12, b['kick.gordo'] + L('gordo') - 4)
     b['kick.end'] = b['kick.boot'] + 18
-    # the apology as he comes over, the aura farm, "Now... where... were we?", and the hype (HYPE ticks)
-    # ending on the first sung word
-    b['apology.line'] = 46                       # (he has walked over)
-    b['apology.aura'] = b['apology.line'] + L('apology') + 8
-    b['resume.line'] = 2
-    b['resume.total'] = b['resume.line'] + L('resume') + 8
+    # scene 3 (2026-12-24, the user: "we spend a minute of him showing off"; boss/AuraScene): the guitar and his apology; the trumpets and the singer come in on the
+    # chorus (boss/Song.OPENING) and he has the whole bowl up: a hand to his ear, once round them, up with them, WILD; the guitar again, and one girl: a smirk, a
+    # spin, a rose in his teeth, a wink, up it goes; "Now, where were we?", and the singer's first word
     song = json.load(open(os.path.join(ASSETS, 'song/cancion.json')))
-    intro = next(s['length'] for s in song['segments'] if s['id'] == 'intro')
-    # the aura farm (2026-12-24, scene 3 of docs/FIGHT_CUTSCENES_HANDOFF.md), on the guitar's own beats and never in a hurry: round to the stands with his arms
-    # open; one hand up and they sit up (ready); one side, the other (hit1, hit2), a wave round them after his hand (wave), all of them up (all), and one fist
-    # shuts them up (hush). One girl has not sat down. A rose out of nowhere (rose), into his teeth (chomp), and he lets her look (hold); out of them (take) and
-    # up to her (toss; near: she sees it come; catch); the wink; she faints, and her row goes down after her
-    P = intro * 20 / 16
-    on = lambda n: int(round(n * P)) - SHOWTIME                          # a beat of the song on P2_APOLOGY's clock
-    bar = math.ceil((b['apology.aura'] + 66 + SHOWTIME) / P / 4) * 4      # the downbeat he comes in on
-    b['apology.poor'] = b['apology.line'] + 30                           # "Such POOR hospitality..."
-    for k, n in (('ready', -2), ('hit1', 0), ('hit2', 2), ('wave', 4), ('all', 10), ('hush', 14), ('rose', 23), ('chomp', 25), ('hold', 26), ('take', 31), ('toss', 33), ('catch', 37), ('wink', 41)):
-        b['aura.' + k] = on(bar + n)
-    h = b['aura.hush']
-    b['aura.girl'], b['aura.sigh'], b['aura.peek'] = h + 20, h + 27, h + 58
-    b['aura.fly'], b['aura.near'] = b['aura.toss'] + 5, b['aura.catch'] - 10
-    w = b['aura.wink']
-    for k, d in (('ting', 6), ('faint', 29), ('fall', 42), ('last', 80), ('topple', 96), ('shrug', 110), ('turn', 126)):
-        b['aura.' + k] = w + d
-    need = SHOWTIME + b['aura.turn'] + 16 + b['resume.total'] + HYPE
-    b['song.passes'] = max(2, math.ceil(need / (intro * 20)))
-    fight = int(round(intro * b['song.passes'] * 20))
-    b['apology.end'] = fight - SHOWTIME - b['resume.total'] - HYPE
-    b['apology.wink'] = b['aura.wink']
+    part = {q['id']: (q['length'] * 20 / q['beats'], q['beats']) for q in song['segments']}
+    begins, at_ = [], 0.0                          # (when each part of the opening comes in, ticks from the downbeat, and how long its beats are)
+    for name, beats_ in OPENING:
+        begins.append((at_, part[name][0]))
+        at_ += part[name][0] * beats_
+    fight = int(round(at_))
+    bar = lambda k, n: int(round(begins[k][0] + begins[k][1] * n)) - SHOWTIME        # beat n of part k, on P2_APOLOGY's clock: the scene's own
+    b['apology.line'] = 28                       # (he is still on his way over)
+    b['apology.poor'] = b['apology.line'] + 43   # "Such POOR hospitality."
+    b['apology.guest'] = b['apology.line'] + 78  # "...making my guest wait like that."
+    for k, n in (('drop', 0), ('singer', 2.5), ('ear', 5), ('circle', 9), ('sea', 13), ('ole', 16), ('play', 19), ('gather', 22.5), ('boom', 28), ('sky', 29.5)):
+        b['aura.' + k] = bar(1, n)
+    b['aura.listen'] = b['aura.ear'] + 2
+    b['aura.wild'] = b['aura.boom'] - 27           # (its last word, on the downbeat)
+    for k, n in (('solo', 0), ('smirk', 2.5), ('spin', 5), ('land', 7), ('wink', 9), ('ting', 9.5), ('take', 11.25), ('toss', 12.25), ('catch', 14.75), ('faint', 16), ('where', 18)):
+        b['aura.' + k] = bar(2, n)
+    b['aura.fly'], b['aura.near'] = b['aura.toss'] + 5, b['aura.catch'] - 9
+    b['aura.fight'] = fight - SHOWTIME
+    b['song.fight'] = fight
+    b['apology.end'] = b['aura.drop']
+    b['hype.total'], b['rose.total'] = b['aura.solo'] - b['aura.drop'], b['aura.where'] - b['aura.solo']
+    b['resume.line'], b['resume.total'] = 2, b['aura.fight'] - b['aura.where']
     # phase three (half health), reworked 2026-10-04 (the user: "make him look weaker, like he is taking a beating"). The
     # knockback: flung (14), the crash and the skid (to 26), flat on his back, chest heaving; an arm pushes him up and gives
     # way (knock.fall), he rolls onto his side and gets a knee under him (knock.knee): "Hhh... that one... HURT." and the

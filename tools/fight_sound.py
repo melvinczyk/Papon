@@ -14,29 +14,73 @@ import finale_animatic as F
 SR = F.SR
 
 
+def reach(event):
+    """How far a sound carries at volume 1 (sounds.json's attenuation_distance, 16 unless it says)."""
+    global EVENTS
+    EVENTS = EVENTS or json.load(open(os.path.join(F.ASSETS, 'sounds.json')))
+    first = (EVENTS.get(event.split(':', 1)[1]) or {'sounds': ['']})['sounds'][0] if event.startswith('papon:') else ''
+    return first.get('attenuation_distance', 16) if isinstance(first, dict) else 16
+
+
+EVENTS = None
+
+
+def bed(b, t0, n):
+    """A loop under all of it, its level tick by tick (CrowdSounds)."""
+    y = F.pcm(F.event_sound(b['sound']), 1)
+    x = int(0.5 * SR)
+    k = np.linspace(0, 1, x)[:, None] ** 0.5
+    y = np.concatenate([y[:x] * k + y[-x:] * k[::-1], y[x:-x]]) if y.ndim > 1 else np.concatenate([y[:x] * k[:, 0] + y[-x:] * k[::-1, 0], y[x:-x]])
+    y = np.resize(y, (n, y.shape[1])) if y.ndim > 1 else np.resize(y, n)[:, None] * np.ones(2)
+    # (it follows like the game's: a twelfth of the way each tick)
+    v, was = [], b['level'][0]
+    for want in b['level']:
+        was += (want - was) * (0.5 if want < was and was - want > 0.2 else 0.16)
+        v.append(was)
+    return y * np.interp(t0 + np.arange(n) / SR * 20, np.arange(len(v)), v)[:, None]
+
+
 def mix(scene, t0, t1):
     d = json.load(open(os.path.join(F.ROOT if hasattr(F, 'ROOT') else os.getcwd(), 'build/fight/draw', scene + '.json')))
     n = int((t1 - t0 + 1) / 20 * SR)
     out, cam, lost = np.zeros((n, 2), np.float32), d['camera'], []
+    for b in d.get('beds', []):
+        out += bed(b, t0, n).astype(np.float32)
+    # the music, a little under him (VoiceDuck.music)
+    under = np.ones(n)
+    for c in d['cues']:
+        if '.boss2.' in c['sound']:
+            a, m = int((c['at'] - t0) / 20 * SR), len(F.pcm(F.event_sound(c['sound']), 1))
+            under[max(0, a):max(0, a + m)] = 0.8
     for c in d['cues']:
         path = F.event_sound(c['sound'])
         if not path or not os.path.exists(path):
             lost.append(c['sound'])
             continue
-        if not t0 <= c['at'] <= t1:
+        long_, start = c.get('music'), c['at'] - c.get('pre', 0) * 20
+        if not (t0 <= c['at'] <= t1 or long_ and c['at'] <= t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]
         y, gains = F.pcm(path, c['pitch']), np.ones(2)
-        if s and not c.get('flat'):                    # (flat: the band and the stands' bed, the same wherever the camera is)
+        if s and not c.get('flat'):                    # (flat: the band, the same wherever the camera is)
             eye, aim = np.array(s['eye']), np.array(s['aim'])
             v = np.array(c['pos']) - eye
             far = np.linalg.norm(v)
             r = np.cross((aim - eye) / np.linalg.norm(aim - eye), [0, 1, 0])
             side = float(v @ r / max(1e-3, np.linalg.norm(r)) / max(1.0, far))
-            gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (16 * max(1.0, c['volume'])))
-        a = int((c['at'] - t0) / 20 * SR)
+            gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (reach(c['sound']) * max(1.0, c['volume'])))
+        a = int((start - t0) / 20 * SR)
+        if 'until' in c:                               # (cut short: it goes as the next comes in)
+            m = int((c['until'] - start) / 20 * SR)
+            tail = int(0.35 * SR)
+            y = y[:m + tail].copy()
+            y[m:] = (y[m:].T * np.linspace(1, 0, len(y[m:]))).T
+        if a < 0:
+            y, a = y[-a:], 0
         m = min(n - a, len(y))
-        out[a:a + m] += (y[:m] * min(1.0, c['volume']) * gains).astype(np.float32)
+        if m <= 0:
+            continue
+        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (under[a:a + m] if long_ else 1)).T.astype(np.float32)
     if lost:
         print('  ! no such sound: ' + ', '.join(sorted(set(lost))))
     return out

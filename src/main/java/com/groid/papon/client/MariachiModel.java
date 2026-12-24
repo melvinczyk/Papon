@@ -176,9 +176,10 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     /** The strumming hand, down and up on the eighths, as hard as the guitars are hitting. */
     private void strum(float strum, double beat) {
-        float amp = 5 + 15 * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
+        float amp = 9 + 15 * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
         float swing = (float) Math.sin(Math.PI * 2 * 2 * beat);
         rot(bone("arm_r"), amp * swing, 0, 0);
+        rot(bone("torso"), 0, 0, 3.5F * (float) Math.sin(Math.PI * beat / 2));
     }
 
     /** The lips to the song's mouth shapes, {@code gain} 0..1 of the way (the coro fades in and out). */
@@ -222,7 +223,8 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         // up half a second before their part (on the lips for its first note), down a moment after
         boolean part = song.hornAt(t + 0.45) > 0.5F || song.hornAt(t - 0.2) > 0.5F;
         mm.horn = approach(mm.horn, part ? 1 : 0, part ? 0.16F : 0.08F, dt);
-        float up = smooth(mm.horn);
+        // (between their parts they are in it as much as the rest: the horns go up and down with the bar)
+        float sway = (float) Math.sin(Math.PI * beat / 2), up = Math.max(smooth(mm.horn), 0.13F * (1 + (float) Math.sin(Math.PI * beat)) * (1 - smooth(mm.horn)));
         boolean blowing = song.hornAt(t) > 0.5F && up > 0.85F;
         int lead = song.leadAt(t);
         int n = song.noteIndex(t);
@@ -268,7 +270,8 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         } else {
             mouthOpen(1.6F * mm.breath, 1F);
             rot(bone("torso"), -4 * mm.breath, 0, 0);
-            // resting: nodding along
+            // resting: swinging along, a nod on the beat
+            rot(bone("torso"), 0, 0, 7 * sway * (1 - smooth(mm.horn)));
             rot(bone("body"), 4 * (float) Math.pow(1 - (beat - Math.floor(beat)), 2), 0, 0);
         }
     }
@@ -280,7 +283,9 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         float f = smooth(mm.fiddle);
         float p = song.bowAt(t);
         BandPoses.Arm bowArm = poses.bowAt(p);
-        BandPoses.Arm restR = new BandPoses.Arm(-20, -20, 6, 1.2F, 0, 0, 0);
+        // (between their parts: the bow beats time, down on every beat, and they swing with the bar)
+        float tap = (float) Math.pow(1 - (beat - Math.floor(beat)), 2), sway = (float) Math.sin(Math.PI * beat / 2);
+        BandPoses.Arm restR = new BandPoses.Arm(-44 + 26 * tap, -20, 10, 1.2F, 0, 0, 0);
         BandPoses.Arm r = restR.lerp(bowArm, f);
         BandPoses.apply(this::bone, "r", r);
         CoreGeoBone bowBone = bone("bow");
@@ -297,6 +302,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (vio != null) BandPoses.set(vio, 40 * (1 - f), 0, 0);
         // into the strokes: leaning with the bow, the head tilted over the fiddle
         int dir = song.bowDirection(t);
+        rot(bone("torso"), 0, 0, 7 * sway * (1 - f));
         rot(bone("torso"), 0, 0, f * (3 + 1.5F * dir * (float) Math.sin(Math.PI * Mth.clamp(p, 0, 1))));
     }
 

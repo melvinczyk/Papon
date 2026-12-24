@@ -23,7 +23,7 @@ package com.groid.papon.boss;
  *                                                              bakes golden, the scream, and up into El Coliseo Papa,
  *                                                              built in the sky while he knelt; he flies from here on)
  * P2_ARRIVE --> P2_NOTICE --> P2_MARCH --> P2_WAKE --> P2_WAIT [<--> P2_KICK] --> P2_COUNT --> P2_SHOWTIME
- *           --> P2_APOLOGY --> P2_RESUME --> P2_HYPE --> IDLE
+ *           --> P2_APOLOGY --> P2_HYPE --> P2_ROSE --> P2_RESUME --> IDLE
  *                                                             (in the coliseum: "¡Música, maestro!", but the band is
  *                                                              asleep; he strides straight over and brings his spatula
  *                                                              down on the singer's head (up he goes), the bang wakes
@@ -176,8 +176,8 @@ public enum BossState {
     ARENA_HECKLE(32),
     /** El Machacador (phase two): a masher the size of the sand comes down out of the sky (4.0 s): only its holes are safe. */
     P2_MASHER(130),
-    /** Working the stands up, timed to end on the first sung word (P2_HYPE_LENGTH long when on time). */
-    P2_HYPE(0),
+    /** His showboat, under the chorus: a hand to his ear, once round the house, down and up with all of them (beats hype.total). */
+    P2_HYPE(302),
     P2_SOLO(60),
     /** ¡La Ola! (phase two, coliseum): he gets the stands doing the wave and three waves of salsa sweep the sand: jump them. */
     ARENA_OLA(36),
@@ -388,10 +388,11 @@ public enum BossState {
     P5_THRONE(560),
     P5_FAREWELL(1807),
     /** After the finale (scene 8; boss/ShopScene): his ghost at his own window, hat and apron on, open for business. As long as its lines (beats open.*). */
-    P6_OPEN(800);
+    P6_OPEN(800),
+    /** Scene 3, after his showboat (P2_HYPE; boss/AuraScene): one girl in the front row; a smirk, a spin, a rose in his teeth, a wink, and it is hers. As long as the
+     *  guitar under it (beats rose.total). */
+    P2_ROSE(173);
 
-    /** The hype's animation length (p2_hype 8.0 s): P2_RESUME hands over this long before the singing. */
-    public static final int P2_HYPE_LENGTH = 160;
 
     public final int duration;
 
@@ -424,7 +425,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && this != P6_OPEN && !theEnd();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && this != P6_OPEN && this != P2_ROSE && !theEnd();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */
@@ -444,7 +445,7 @@ public enum BossState {
     /** The coliseum's own beats: the band, the count-in, the apology. */
     public boolean coliseum() {
         return this == P2_NOTICE || this == P2_MARCH || this == P2_WAKE || this == P2_WAIT || this == P2_KICK || this == P2_COUNT
-                || this == P2_SHOWTIME || this == P2_APOLOGY || this == P2_RESUME || this == P2_HYPE;
+                || this == P2_SHOWTIME || this == P2_APOLOGY || this == P2_RESUME || this == P2_HYPE || this == P2_ROSE;
     }
 
     /** He cannot be stopped: no knockback, no stagger, half damage (drawn with a red edge). */

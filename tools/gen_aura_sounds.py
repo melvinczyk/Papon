@@ -1,4 +1,5 @@
-"""The aura farm's own sounds (scene 3: boss/AuraCues): two palms, a heel in the sand over a hollow floor, teeth on a stem, a kiss. python3.11 tools/gen_aura_sounds.py"""
+"""The aura farm's own sounds (scene 3: boss/AuraCues): two palms, a heel in the sand over a hollow floor, teeth on a stem, a kiss; and the names its stands and rockets go by.
+  python3.11 tools/gen_aura_sounds.py [--events: only the names]"""
 import os
 
 import numpy as np
@@ -45,10 +46,19 @@ def smack(seed=13):
     return draw + pop
 
 
+# the stands and the rockets as scene 3 has them (AuraCues): heard all over the bowl at whatever level they are given, which a sound of vanilla's reach can not be
+BOWL = {'roar': ['papon:crowd/roar_rec_a', 'papon:crowd/roar_rec_b', 'papon:crowd/roar_rec_c'], 'chant': ['papon:crowd/chant'], 'swoon': ['papon:crowd/swoon'], 'gasp': ['papon:crowd/gasp'], 'cannon': ['papon:finale/pop'],
+        'launch': ['minecraft:fireworks/launch1'], 'burst': ['minecraft:fireworks/largeblast1'], 'burst_small': ['minecraft:fireworks/blast1'], 'twinkle': ['minecraft:fireworks/twinkle1']}
+
+
 if __name__ == '__main__':
+    import sys
     s = read_sounds()
-    for name, y, peak in (('palma', palma(), .9), ('heel', heel(), .95), ('chomp', chomp(), .85), ('smack', smack(), .8)):
-        write_ogg(os.path.join(ASSETS, 'sounds/finale/aura_%s.ogg' % name), y, peak)
-        s['aura.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:finale/aura_' + name}]}
+    if '--events' not in sys.argv:
+        for name, y, peak in (('palma', palma(), .9), ('heel', heel(), .95), ('chomp', chomp(), .85), ('smack', smack(), .8)):
+            write_ogg(os.path.join(ASSETS, 'sounds/finale/aura_%s.ogg' % name), y, peak)
+            s['aura.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:finale/aura_' + name}]}
+    for name, files in BOWL.items():
+        s['aura.' + name] = {'category': 'ambient', 'sounds': [{'name': f, 'attenuation_distance': 96} for f in files]}
     write_sounds(s)
-    print('aura.palma heel chomp smack')
+    print('aura.palma heel chomp smack', *BOWL)

@@ -25,6 +25,8 @@ public final class CrowdSounds {
     /** The whole crowd, bed and one-shots: the stands under the band and him, not over them. */
     private static final float LOUDNESS = 0.55F;
     @Nullable private static Bed bed;
+    /** The whole house screaming (tools/gen_crowd_samples.py), over the murmur: scene 3, and every big roar. */
+    @Nullable private static Bed frenzy;
     private static int lastPulse = -1;
     /** A loud roar swelling the murmur under it for a couple of seconds, 1 .. 0. */
     private static float roarSwell;
@@ -45,13 +47,18 @@ public final class CrowdSounds {
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player))).orElse(null);
         if (crowd == null) {
             if (bed != null) bed.want = 0;
+            if (frenzy != null) frenzy.want = 0;
             lastCrowd = -1;
             return;
         }
         float near = (float) Math.max(0, 1 - Math.max(0, Math.sqrt(crowd.distanceToSqr(mc.player)) - 50) / 60);
         if (bed == null || bed.isStopped()) {
-            bed = new Bed();
+            bed = new Bed("crowd.ambience");
             mc.getSoundManager().play(bed);
+        }
+        if (frenzy == null || frenzy.isStopped()) {
+            frenzy = new Bed("crowd.frenzy");
+            mc.getSoundManager().play(frenzy);
         }
         CrowdMood mood = crowd.mood();
         bed.want = near * LOUDNESS * switch (mood) {
@@ -109,7 +116,18 @@ public final class CrowdSounds {
             }
         }
         roarSwell = Math.max(0, roarSwell - 0.02F);
-        if (bed != null) bed.want = Math.min(1F, bed.want + roarSwell * 0.35F);
+        bed.want = Math.min(1F, bed.want + roarSwell * 0.35F);
+        frenzy.want = hushed || end ? 0 : near * LOUDNESS * 0.7F * roarSwell;
+        // scene 3 (boss/AuraScene.noise): a full stadium from his first step to the singer's first word, and it never drops away under him
+        bed.scene = frenzy.scene = false;
+        com.groid.papon.boss.PaponBossEntity star = mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> b.inColiseum()).stream().findFirst().orElse(null);
+        float noise = star == null ? -1 : com.groid.papon.boss.AuraScene.noise(star.getBossState(), star.ticksInState());
+        if (noise >= 0) {
+            bed.scene = frenzy.scene = true;
+            float duck = net.minecraft.util.Mth.clamp((VoiceDuck.get() - 0.22F) / 0.78F, 0, 1);
+            bed.want = near * stadium(0, noise, duck);
+            frenzy.want = near * stadium(1, noise, duck);
+        }
         // on the beat: the chant and the claps
         Song song = SongPlayer.song();
         double t = SongPlayer.songTime(0);
@@ -124,6 +142,12 @@ public final class CrowdSounds {
         }
     }
 
+    /** How loud each of the two is in scene 3 (0 the murmur, 1 the screaming), {@code noise} 0..1 of a full house, {@code free} 0 while he talks: under him, and still there. The drawn clip's too. */
+    public static float stadium(int which, float noise, float free) {
+        if (noise < 0) return 0;
+        return (which == 0 ? 0.35F + 0.4F * noise : 0.95F * (float) Math.pow(noise, 1.3)) * net.minecraft.util.Mth.lerp(free, 0.62F, 1F);
+    }
+
     /** {@code loud}: the whole bowl on its feet, ducked less under him (but under him: it masked his lines at 0.75). */
     private static void play(Minecraft mc, String name, float volume, float pitch, boolean loud) {
         volume *= (loud ? Math.max(0.42F, VoiceDuck.get()) : VoiceDuck.get()) * LOUDNESS;
@@ -134,11 +158,13 @@ public final class CrowdSounds {
 
     /** The murmur of the stands, looping, its level following {@link #want}. */
     private static final class Bed extends AbstractTickableSoundInstance {
-        float want = 0.5F;
+        float want = 0;
+        /** Its level is the scene's, ducking and all. */
+        boolean scene;
         private float level = 0.0F;
 
-        Bed() {
-            super(ev("crowd.ambience"), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+        Bed(String sound) {
+            super(ev(sound), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
             looping = true;
             delay = 0;
             relative = true;
@@ -152,12 +178,12 @@ public final class CrowdSounds {
 
         @Override
         public void tick() {
-            level += (want - level) * 0.08F;
-            if (want <= 0 && level < 0.01F) {
+            level += (want - level) * (scene ? 0.16F : 0.08F);
+            if (want <= 0 && level < 0.01F && this == bed) {
                 stop();
                 return;
             }
-            volume = Math.max(0.001F, level * Math.max(VoiceDuck.get(), roarSwell));          // under him while he talks
+            volume = Math.max(0.001F, scene ? level : level * Math.max(VoiceDuck.get(), roarSwell));          // under him while he talks
         }
     }
 }

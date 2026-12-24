@@ -5,16 +5,18 @@ the chant, claps):
 
   crowd/ambience_rec_a..c.ogg  the bed (client/CrowdSounds.Bed): 25-60 s of stadium ambience each, cut into
                                seamless loops (the end crossfaded into the start), stereo, -17 LUFS
+  crowd/frenzy_rec.ogg         the whole house on its feet and staying there (scene 3, CrowdSounds.frenzy): the cheering's long steady stretch, a loop, -12 LUFS
   crowd/roar_rec_a..c.ogg      ROAR: the goal roar and the two biggest bursts of the cheering, -12 LUFS
 and points crowd.ambience / crowd.roar in sounds.json at them (several sounds: one is picked each time).
 
-  python3.11 tools/gen_crowd_samples.py      (after gen_crowd.py; needs ffmpeg, numpy, soundfile)
+  python3.11 tools/gen_crowd_samples.py      (after gen_crowd.py; needs ffmpeg, numpy, soundfile; --frenzy: only that one)
 """
 import json
 from geo_util import read_sounds, write_sounds
 import os
 import re
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -28,6 +30,7 @@ SR = 44100
 # (out, source, start s, length s)
 BEDS = [('ambience_rec_a', 'ambience3.mp3', 30, 60), ('ambience_rec_b', 'ambience4.mp3', 60, 60),
         ('ambience_rec_c', 'ambience_large.mp3', 2, 24)]
+FRENZY = ('frenzy_rec', 'cheering.mp3', 18.5, 28)
 # (out, source, start s, length s, fade-out s)
 ROARS = [('roar_rec_a', 'goal_roar.mp3', 0.55, 9.0, 3.0), ('roar_rec_b', 'cheering.mp3', 0.8, 8.0, 3.5),
          ('roar_rec_c', 'cheering.mp3', 16.8, 8.0, 3.0)]
@@ -69,8 +72,12 @@ def save(name, y):
 
 
 def main():
-    for name, src, start, length in BEDS:
+    for name, src, start, length in BEDS if '--frenzy' not in sys.argv else ():
         print(save(name, level(loop(read(src, start, length + 3), 3.0), -17)))
+    name, src, start, length = FRENZY
+    print(save(name, level(loop(read(src, start, length + 3), 3.0), -12)))
+    if '--frenzy' in sys.argv:
+        return
     for name, src, start, length, fade in ROARS:
         y = read(src, start, length)
         n, k = len(y), int(fade * SR)
@@ -79,6 +86,7 @@ def main():
         print(save(name, level(y, -12)))
     sounds = read_sounds()
     sounds['crowd.ambience'] = {'sounds': [{'name': 'papon:crowd/' + b[0], 'stream': True} for b in BEDS]}
+    sounds['crowd.frenzy'] = {'sounds': [{'name': 'papon:crowd/' + FRENZY[0], 'stream': True}]}
     sounds['crowd.roar'] = {'sounds': [{'name': 'papon:crowd/' + r[0]} for r in ROARS]}
     write_sounds(sounds)
 

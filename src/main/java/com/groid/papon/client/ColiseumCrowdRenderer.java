@@ -633,7 +633,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 .stream().findFirst().orElse(null);
         if (boss != null) look = boss.getPosition(partial).add(0, 1.5, 0);
         // while he conducts them they do as they are told (AuraCrowd)
-        float aura = boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P2_APOLOGY ? boss.ticksInState() + partial : -1;
+        float aura = boss != null && com.groid.papon.boss.AuraScene.on(boss.getBossState()) ? com.groid.papon.boss.AuraScene.clock(boss.getBossState(), boss.ticksInState() + partial) : -1;
         if (mood == CrowdMood.HUSH && aura < 0) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
         com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
@@ -683,7 +683,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             float turn = 0;
             if (look != null) {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;
-                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, pose.lean / 20));
+                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, Math.abs(pose.lean) / 20));
             }
             float bare = end == null ? 0 : com.groid.papon.boss.DeathScene.bare(seed, end, endT);
             if (bare > 0) { bareheaded(pb, seed, t); pa.set(pose, pose, 1); pose.set(pa, pb, bare); }
@@ -804,7 +804,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     /** Sets the shared bones for this fan: rest + pose, hats and props per his dice. */
     private void apply(Pose p, int seed, boolean near, boolean girl) {
         // over on the edge of his feet: his middle comes up as he tips
-        root.setPosY(p.rootY + 8 * Mth.sin(p.lean * Mth.DEG_TO_RAD));
+        root.setPosY(p.rootY + 8 * Math.abs(Mth.sin(p.lean * Mth.DEG_TO_RAD)));
         set(root, 0, 0, p.lean);
         set(torso, p.torsoX, 0, p.torsoZ);
         body.setScaleY(p.bodyS);

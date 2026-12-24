@@ -127,6 +127,8 @@ public final class SongPlayer {
             }
             return;
         }
+        // phase two's opening is laid out to the beat under scene 3 (Song.OPENING); after its last part the song goes its own way
+        if (boss != null && song == Song.get() && !ending && opening(mc, song, unwrap(runStart, now), now)) return;
         if (current == null) {
             long first = unwrap(runStart, now);
             Song.Segment intro = song.intro();
@@ -151,6 +153,26 @@ public final class SongPlayer {
         if (now >= endAt - next.pre() * 20 - 0.5) begin(mc, next, endAt);
     }
 
+    /** The part of the opening that is on, and whether there is one: each comes in on its beat, whatever is left of the one before. */
+    private static boolean opening(Minecraft mc, Song song, long first, long now) {
+        java.util.List<Song.Part> parts = song.opening();
+        Song.Part last = parts.get(parts.size() - 1);
+        if (now - first < -parts.get(0).segment().pre() * 20 - 1) return current == null;
+        if (current == null && now - first > last.at()) return false;                                      // (joined mid-fight)
+        for (int i = parts.size() - 1; i >= 0; i--) {
+            Song.Part p = parts.get(i);
+            if (now - first < p.at() - p.segment().pre() * 20 - 0.5) continue;
+            double at = first + p.at();
+            if (current == p.segment() && Math.abs(currentAt - at) < 1 || currentAt > at && current != null) return i < parts.size() - 1;
+            Song.Part was = i > 0 ? parts.get(i - 1) : p;
+            if (playing != null && was.length() < was.segment().length() * 20 - 1) playing.fadeOut();       // (cut short; else it rings out under the next)
+            introPasses = passes(song);
+            begin(mc, p.segment(), at);
+            return true;
+        }
+        return true;
+    }
+
     private static float muffleWant = 1F, muffle = 1F;
 
     /** Phase three's knockback, and his swimming vision after it until the band sees him staring. */
@@ -167,10 +189,10 @@ public final class SongPlayer {
         return st.p4Silent() || st.theEnd();                                     // (his farewell is DeathFx's)
     }
 
-    /** Passes of the intro before the song moves on: phase two's guitar intro covers his apology; phase three's pickup plays once. */
+    /** Passes of the intro before the song moves on: twice for El Requinto's band (phase two has Song.OPENING); phase three's pickup plays once. */
     private static int passes(Song song) {
         if (song == Song.get(Song.PERSONA_IDEAL)) return com.groid.papon.boss.VoiceLines.beat("p4.passes", 2);
-        return song == Song.get() ? Song.introPasses() : 1;
+        return song == Song.get() ? 2 : 1;
     }
 
     /**

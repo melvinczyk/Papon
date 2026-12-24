@@ -79,6 +79,10 @@ final class FightDraw {
     /** The storyboard panel of every tick (Cinematic.truckShot), 0 anywhere else. */
     private final List<Integer> panels = new ArrayList<>();
     private AnimationProcessor<?> rig;
+    private final com.groid.papon.client.MariachiModel bandModel = new com.groid.papon.client.MariachiModel() {
+        @Override @SuppressWarnings("unchecked")
+        public AnimationProcessor<com.groid.papon.boss.MariachiEntity> getAnimationProcessor() { return (AnimationProcessor<com.groid.papon.boss.MariachiEntity>) rig; }
+    };
 
     private FightDraw(String scene) {
         this.scene = scene;
@@ -198,7 +202,7 @@ final class FightDraw {
 
     /** PaponBossEntity.animateForm, for the scenes here. */
     private static String wears(BossState s, int t) {
-        if (s == P2_APOLOGY && t > beat("apology.aura", 100)) return "p2_form_aura";
+        if (AuraScene.on(s) && s != P2_APOLOGY) return "p2_form_aura";
         if (GodScene.on(s) && s != P3_RETURN && (s != P3_BLACKOUT || t >= beat("gold.note1", 0))) {
             if (s == P3_BLACKOUT || s == P3_SERENADE) return s == P3_SERENADE && t >= beat("serenade.last", 0) ? "a_wings_sprout" : "a_wings_none";
             int d = s == P3_GO ? t - beat("go.go", 0) : -1;
@@ -423,7 +427,7 @@ final class FightDraw {
         if (DeathScene.on(k.state())) return r.singer() ? DeathCues.singer(k.state(), k.t()) : DeathCues.band(r, k.state(), k.t());
         if (GuardianScene.on(k.state())) return Dead.band(r, k.state(), k.t());
         return switch (k.state()) {
-            case P2_SHOWTIME, P2_APOLOGY, P2_RESUME, P2_HYPE -> BandState.PLAY;
+            case P2_SHOWTIME, P2_APOLOGY, P2_HYPE, P2_ROSE, P2_RESUME -> BandState.PLAY;
             case P3_RETURN -> r.singer() && k.t() < 10 ? BandState.ROBBED : BandState.SCARED;
             case P3_ASCEND -> k.t() < 58 ? BandState.SCARED : BandState.AWED;
             case P3_BLACKOUT, P3_SERENADE, P3_VERDICT -> BandState.AWED;
@@ -461,9 +465,9 @@ final class FightDraw {
         if (GuardianScene.on(k.state())) return Dead.mood(k.state(), t);
         return switch (k.state()) {
             case P2_SHOWTIME -> new Object[]{CrowdMood.CHEER, 0};
-            case P2_APOLOGY -> t >= AuraScene.at("shrug") ? new Object[]{CrowdMood.CLAP, AuraScene.at("shrug")} : new Object[]{CrowdMood.CHEER, -100};
-            case P2_HYPE -> t < 32 ? new Object[]{CrowdMood.CLAP, -80} : t < 80 ? new Object[]{CrowdMood.ROAR, 32} : t < 128 ? new Object[]{CrowdMood.CHANT, 80} : t < 138 ? new Object[]{CrowdMood.GASP, 128} : t < 150 ? new Object[]{CrowdMood.CLAP, 138} : new Object[]{CrowdMood.ROAR, 150};
-            case P2_RESUME -> new Object[]{CrowdMood.CLAP, -80};
+            case P2_APOLOGY -> new Object[]{CrowdMood.CHEER, 1};
+            case P2_HYPE -> new Object[]{CrowdMood.FIESTA, 0};
+            case P2_ROSE, P2_RESUME -> new Object[]{CrowdMood.FIESTA, -200};
             case P3_RETURN -> t < beat("quiet.still", 0) ? new Object[]{CrowdMood.GASP, 2} : new Object[]{CrowdMood.HUSH, beat("quiet.still", 0)};
             case P3_SERENADE -> new Object[]{CrowdMood.LIGHTERS, 2};
             case P3_ASCEND -> t < 51 ? new Object[]{CrowdMood.ROAR, 1} : new Object[]{CrowdMood.HUSH, 51};
@@ -501,7 +505,7 @@ final class FightDraw {
         make.setAccessible(true);
         JsonArray fans = new JsonArray();
         // forty of them for everybody; while he conducts them each fan in the picture is his own (client/AuraCrowd)
-        boolean each = k.state() == P2_APOLOGY;
+        boolean each = AuraScene.on(k.state());
         fanOf = each ? new JsonArray() : null;
         List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
         int[] row = AuraScene.row(seats);
@@ -520,7 +524,7 @@ final class FightDraw {
             if (each) {
                 for (int j = 0; j < row.length; j++) if (row[j] == i) place = j;
                 if (aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
-                aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, (float) k.t());
+                aura.invoke(null, p, seed, seat.x(), seat.z(), place, row.length, AuraScene.clock(k.state(), k.t()));
                 fanOf.add(i);
             }
             float bare = DeathScene.bare(seed, k.state(), k.t());
@@ -690,7 +694,18 @@ final class FightDraw {
                     bowl.add(new AuraCritic.At(s.eye, s.aim, s.fov, s.roll, panels.get(i), spot(a, m, "eye_r", 1.75F, k.at(), k.yaw()).lerp(spot(a, m, "eye_l", 1.75F, k.at(), k.yaw()), 0.5), k.at(), k.yaw(), signature(a)));
                 }
                 if (Scenes.BY_NAME.containsKey(scene)) filmed.add(remember(k, s, panels.get(i), a));
+                if (scene.equals("apology")) song(i);
                 for (int j = 0; j < roles.length; j++) {
+                    if (scene.equals("apology")) {
+                        Cast.Mariachi who = Cast.band.get(j);
+                        GeoSim.Actor player = players[j];
+                        who.state = band(roles[j], k);
+                        who.tickCount = i;
+                        player.custom(m -> {
+                            rig = player.getAnimationProcessor();
+                            bandModel.setCustomAnimations(who, 900 + who.role.ordinal(), new AnimationState(who, 0, 0, 0, false));
+                        });
+                    }
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), i);
                     players[j].pose(i);
                 }
@@ -738,7 +753,10 @@ final class FightDraw {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
         }
-        if (scene.equals("apology")) for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
+        if (scene.equals("apology")) {
+            for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);
+            out.add("beds", AuraCritic.beds(story));
+        }
         if (spec != null) for (JsonObject q : SceneCritic.sounds(spec, story)) cues.add(q);
         if (scene.equals("god")) cues.add(SceneCritic.flat(story.start(P3_SERENADE) + beat("serenade.start", 4), "papon:music.para_siempre.serenade", 1));
         if (scene.equals("guardian")) {
@@ -773,6 +791,43 @@ final class FightDraw {
             if (k.t() >= a && k.t() <= b && (k.t() - a) % (q.length > 1 ? Integer.parseInt(q[1]) : 1) == 0) return true;
         }
         return false;
+    }
+
+    /** client/AuraFx, what is in the picture of it, as floats (there are thousands): {where, how many of the paper, the light, the glows}. */
+    private void bulk(JsonObject o, com.groid.papon.client.AuraFx.Frame f, Seen s) throws IOException {
+        Vec3 look = s.aim.subtract(s.eye).normalize();
+        double cone = Math.cos(Math.min(1.5, Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * 2.08) + 0.05));
+        long at = geoAt[0];
+        JsonArray n = new JsonArray();
+        n.add(at);
+        for (List<float[]> l : List.of(f.paper(), f.quads(), f.glows())) {
+            int got = 0;
+            boolean light = l != f.paper();
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(l.size() * 72).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            for (float[] q : l) {
+                Vec3 d = new Vec3(q[0], q[1], q[2]).subtract(s.eye);
+                if (!light && (d.length() < 0.3 || d.normalize().dot(look) < cone)) continue;
+                for (float v : q) b.putFloat(v);
+                got++;
+            }
+            geoOut.write(b.array(), 0, b.position());
+            geoAt[0] += b.position();
+            n.add(got);
+        }
+        o.add("bulk", n);
+    }
+
+    /** The song at tick {@code i}, as client/SongPlayer has it: the band's lips and hands are its own (client/MariachiModel). */
+    private void song(int i) {
+        Class<?> c = com.groid.papon.client.SongPlayer.class;
+        com.groid.papon.boss.Song song = com.groid.papon.boss.Song.get();
+        Cast.world.time = i;
+        com.groid.papon.boss.Song.Part on = song.opening().get(0);
+        for (com.groid.papon.boss.Song.Part p : song.opening()) if (p.at() - p.segment().pre() * 20 <= i) on = p;
+        Cast.set(c, null, "current", on.segment());
+        Cast.set(c, null, "currentAt", on.at());
+        Cast.set(c, null, "song", song);
+        Cast.set(c, null, "active", true);
     }
 
     private JsonObject frame(Story.Tick k, Seen s, int time, int i, String rigName, List<Seen> seen) throws Exception {
@@ -856,14 +911,17 @@ final class FightDraw {
         if (fanOf != null) {
             o.add("fanOf", fanOf);
             List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
-            double[] rose = com.groid.papon.client.AuraCrowd.rose(k.t(), seats, AuraScene.row(seats));
+            double[] rose = com.groid.papon.client.AuraCrowd.rose(AuraScene.clock(k.state(), k.t()), seats, AuraScene.row(seats));
             if (rose != null) {
                 JsonArray q = new JsonArray();
                 for (double d : rose) q.add(d);
                 o.add("rose", q);
             }
         }
-        if (scene.equals("apology")) o.addProperty("seen", false);              // (the player is in none of it)
+        if (scene.equals("apology")) {
+            o.addProperty("seen", false);                                       // (the player is in none of it)
+            if (AuraScene.on(k.state())) bulk(o, com.groid.papon.client.AuraFx.at(AuraScene.clock(k.state(), k.t()), s.eye), s);
+        }
         if (GodScene.on(k.state())) god(o, k);
         if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k);
         if (!truck && !shop) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));

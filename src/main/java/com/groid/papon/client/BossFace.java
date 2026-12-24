@@ -1,5 +1,6 @@
 package com.groid.papon.client;
 
+import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.GodScene;
 import com.groid.papon.boss.PaponBossEntity;
@@ -139,6 +140,10 @@ public final class BossFace {
         MOODS.put("you", new Look(0.3F, 0.3F, 0.8F, 1.3F, -0.8F, 0.4F, 18, 1, 1.05F, 0, 0).eyes(0.8F, 0, 0));
         // scene 5 (2026-12-24): getting up off the sand with his teeth together; a light on his face he has waited ten thousand years for
         MOODS.put("strain", new Look(0.6F, 0.5F, -0.3F, -0.3F, -0.4F, -0.4F, 10, 1.1F, 1.08F, 0, 0).eyes(0.7F, 0, 0));
+        // scene 3 (2026-12-24, the user: "he looks bored, his eyes are not open"): the time of his life; all of it; and what he thinks of her
+        MOODS.put("thrill", new Look(0.04F, 0.04F, 1.35F, 1.35F, 1.4F, 1.6F, -3, 1.2F, 1.2F, 0, 0).eyes(1.55F, 0, 0));
+        MOODS.put("wild", new Look(0, 0, 1.5F, 1.5F, 2.2F, 2.2F, -5, 1.45F, 1.3F, 0, 0).eyes(2.1F, 0, 0));
+        MOODS.put("smirk", new Look(0.36F, 0.08F, 0.15F, 1.5F, 0F, 1.7F, 2, 1, 1.02F, -5, 0).eyes(1.05F, 0, 0));
         MOODS.put("wonder", new Look(0.12F, 0.12F, 0.5F, 0.5F, 0.9F, 0.9F, -10, 1, 0.98F, 0, 0).eyes(1.25F, 0, 0));
         MOODS.put("tipsy", new Look(0.5F, 0.1F, -0.6F, 0.1F, -0.2F, 1.0F, 16, 1.3F, 1.2F, 0, 0).eyes(1.2F, 0, 0));
         MOODS.put("outraged", new Look(0, 0, -1.0F, -1.0F, -0.2F, -0.2F, 24, 1.3F, 1.35F, 0, 0).eyes(1.7F, 0, 0));      // "Do you even know who I AM?!": nothing in it smiles
@@ -274,7 +279,7 @@ public final class BossFace {
         corner(anim.getBone("mouth_corner_l"), f.cornerL, open, 1);
 
         // ---- the eyes: the mood's lids, a blink now and then (a wink in the aura farm)
-        float blink = "glare".equals(truck) || "frozen".equals(truck) || "blank".equals(truck) || "bedroom".equals(truck) || "charm".equals(truck) || "peek".equals(truck) ? 0 : blink(boss, now);     // he does not blink
+        float blink = "glare".equals(truck) || "frozen".equals(truck) || "blank".equals(truck) || "bedroom".equals(truck) || "charm".equals(truck) || "peek".equals(truck) || "wild".equals(truck) || "smirk".equals(truck) ? 0 : blink(boss, now);     // he does not blink
         float wink = wink(boss, partial);
         lid(anim.getBone("lid_r"), Math.max(f.lidR, blink));
         lid(anim.getBone("lid_l"), Math.max(f.lidL, Math.max(blink, wink)));
@@ -347,7 +352,7 @@ public final class BossFace {
             wantX = f.dartX;
             wantY = f.dartY;
         }
-        boolean farm = boss.inColiseum() && (boss.getBossState() == BossState.P2_APOLOGY || boss.getBossState() == BossState.P2_RESUME || boss.getBossState() == BossState.P2_HYPE || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()) || END.containsKey(boss.getBossState()));
+        boolean farm = boss.inColiseum() && (AuraScene.on(boss.getBossState()) || GodScene.on(boss.getBossState()) || TALE.containsKey(boss.getBossState()) || GUARDIAN.containsKey(boss.getBossState()) || END.containsKey(boss.getBossState()));
         farm |= boss.getBossState() == BossState.P6_OPEN;
         if (farm || boss.getBossState() == BossState.TRUCK || boss.getBossState() == BossState.CHUG) {
             float[] at = farm ? auraEyes(boss, tx, ty) : boss.getBossState() == BossState.TRUCK ? truckEyes(boss, tx, ty) : tequilaEyes(boss);
@@ -375,7 +380,7 @@ public final class BossFace {
     /** How far his mouth stays open in a look, words or not (px). */
     private static final Map<String, Float> REST = Map.of("sweet", 0.5F, "furious", 2.6F, "proud", 1.2F, "frozen", 0.6F, "manager", 1.3F);
     /** ...and in scene 3. */
-    private static final Map<String, Float> REST_3 = Map.of("teeth", 0.85F);
+    private static final Map<String, Float> REST_3 = Map.of("teeth", 0.85F, "thrill", 1.0F, "wild", 2.0F);
 
     /** His face in every shot of it, as approved on the storyboard (tools/fight_board.py LOOKS), or null anywhere else. */
     private static String truckLook(PaponBossEntity boss) {
@@ -390,11 +395,12 @@ public final class BossFace {
         }
         if (boss.getBossState() == BossState.P6_OPEN) return look(SHOP.miens, SHOP.clock, null, t);
         if (boss.inColiseum()) {
-            if (boss.getBossState() == BossState.P2_APOLOGY) return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
-            if (boss.getBossState() == BossState.P2_RESUME) return t < VoiceLines.beat("resume.line", 2) + 22 ? "aura" : "evil";
+            if (AuraScene.on(boss.getBossState())) {
+                t = (int) AuraScene.clock(boss.getBossState(), t);
+                return look(SORRY, "apology.", look(FARM, "aura.", null, t), t);
+            }
             God g = scene(boss.getBossState());
             if (g != null) return look(g.miens, g.clock, null, t);
-            if (boss.getBossState() == BossState.P2_HYPE) return t < 30 ? "aura" : t < 42 ? "adored" : t < 58 ? "tut" : t < 72 ? "aura" : t < 118 ? "proud" : t < 146 ? "you" : "furious";
         }
         if (boss.getBossState() != BossState.TRUCK) return null;
         String look = "smile";
@@ -410,10 +416,12 @@ public final class BossFace {
         Mien(String beat, int after, String look) { this(beat, after, look, Float.NaN, 0); }
     }
 
-    private static final Mien[] SORRY = {new Mien("line", -46, "aura"), new Mien("line", -5, "warm"), new Mien("poor", 2, "tut", 1, 0.1F), new Mien("poor", 22, "tut"), new Mien("poor", 46, "smug"), new Mien("aura", -4, "aura")};
-    private static final Mien[] FARM = {new Mien("ready", -40, "aura", 0, 0.4F), new Mien("ready", -5, "aura"), new Mien("hit1", -6, "aura", 1, 0.2F), new Mien("hit2", -6, "aura", -1, 0.2F), new Mien("wave", 0, "proud", -1, 0.1F), new Mien("wave", 26, "aura"),
-            new Mien("all", 0, "aura", 0, 0.4F), new Mien("all", 16, "proud", 0, 0.5F), new Mien("hush", -1, "cold"), new Mien("hush", 12, "serene"), new Mien("peek", 3, "peek", 0, 0), new Mien("peek", 10, "peek", -0.7F, 0.5F), new Mien("peek", 20, "aura", 0, 0.4F),
-            new Mien("rose", 6, "charm", 0, 0.4F), new Mien("chomp", -1, "teeth", 0, 0.4F), new Mien("take", 1, "aura", 0, 0.4F), new Mien("toss", 3, "charm", 0, 0.5F), new Mien("wink", -10, "aura", 0, 0.4F), new Mien("wink", 0, "charm", 0, 0.3F), new Mien("shrug", 0, "aura", 1, 0.1F), new Mien("shrug", 14, "smug")};
+    private static final Mien[] SORRY = {new Mien("line", -46, "aura"), new Mien("line", 0, "warm"), new Mien("poor", 2, "tut", 1, 0.1F), new Mien("poor", 20, "tut"), new Mien("guest", 0, "warm"), new Mien("guest", 26, "smug")};
+    private static final Mien[] FARM = {new Mien("drop", -20, "smirk", 0, 0.5F), new Mien("drop", -2, "wild", 0, 0.5F), new Mien("drop", 26, "thrill", 0, 0.4F), new Mien("ear", -4, "thrill", 0.9F, 0.4F), new Mien("listen", 20, "thrill"),
+            new Mien("circle", -2, "thrill", 0, 0.4F), new Mien("circle", 26, "wild", 0, 0.4F), new Mien("sea", 14, "thrill", 0, 0.3F), new Mien("ole", -2, "wild", 0, 0.4F), new Mien("ole", 18, "thrill", 0, 0.4F),
+            new Mien("gather", -2, "thrill"), new Mien("gather", 10, "thrill", 0, 0.3F), new Mien("wild", 0, "thrill"), new Mien("boom", -5, "wild", 0, 0.5F), new Mien("sky", 6, "thrill", 0, 0.5F),
+            new Mien("solo", 4, "thrill", 0, 0.4F), new Mien("smirk", -4, "wonder", 0, 0.5F), new Mien("smirk", 7, "smirk", 0, 0.4F), new Mien("land", -9, "teeth", 0, 0.4F), new Mien("take", 1, "smirk", 0, 0.4F),
+            new Mien("toss", 2, "charm", 0, 0.5F), new Mien("catch", 6, "smug", 0, 0.4F), new Mien("where", -2, "aura"), new Mien("where", 3, "charm"), new Mien("where", 29, "evil")};
 
     /** Scene 4's (boss/GodScene), a list to a state on that state's clock. He is never in doubt: most of it is his lids low and half a smile. */
     private record God(String clock, Mien... miens) {}
@@ -496,9 +504,8 @@ public final class BossFace {
     private static float[] auraEyes(PaponBossEntity boss, float tx, float ty) {
         int t = boss.ticksInState();
         float[] us = {tx, ty * 0.6F};
-        if (boss.getBossState() == BossState.P2_RESUME) return us;
-        if (boss.getBossState() == BossState.P2_HYPE) return t < 40 ? new float[]{-0.6F, 0.4F} : t < 58 ? us : t < 74 ? new float[]{0.6F, 0.4F} : t < 116 ? new float[]{0, 0.5F} : us;
         God g = scene(boss.getBossState());
+        if (g == null) t = (int) AuraScene.clock(boss.getBossState(), t);
         Mien m = g != null ? mien(g.miens, g.clock, t) : mien(FARM, "aura.", t);
         if (m == null && g == null) m = mien(SORRY, "apology.", t);
         return m == null || Float.isNaN(m.side) ? us : new float[]{m.side, m.up};
@@ -506,10 +513,9 @@ public final class BossFace {
 
     /** His brows go up at her, once and slowly, over the rose in his teeth. */
     private static float waggle(PaponBossEntity boss, float partial) {
-        if (boss.getBossState() != BossState.P2_APOLOGY) return 0;
-        float t = boss.ticksInState() + partial, up = 0;
-        float d = t - VoiceLines.beat("aura.hold", 100000) - 32;
-        if (d > 0 && d < 14) up = Mth.sin(d / 14 * Mth.PI);
+        if (boss.getBossState() != BossState.P2_ROSE) return 0;
+        float d = AuraScene.clock(BossState.P2_ROSE, boss.ticksInState() + partial) - AuraScene.at("land") - 5, up = 0;
+        if (d > 0 && d < 12) up = Mth.sin(d / 12 * Mth.PI);
         return 1.2F * up;
     }
 
@@ -575,7 +581,7 @@ public final class BossFace {
             case P2_MARCH, P2_WAKE, P2_KICK -> MOODS.get("angry");
             case P2_WAIT -> MOODS.get("sly");
             case P2_COUNT, P2_SHOWTIME -> MOODS.get("bliss");
-            case P2_APOLOGY -> t >= VoiceLines.beat("apology.aura", 110) ? MOODS.get("smoulder") : MOODS.get("warm");
+            case P2_APOLOGY -> MOODS.get("warm");
             case IDLE -> MOODS.get(boss.isPhaseThree() ? "cold" : "sly");
             case P3_KNOCKBACK -> MOODS.get("pained");
             case P3_GLARE -> t < 30 ? MOODS.get("pained") : MOODS.get("contempt");
@@ -594,11 +600,11 @@ public final class BossFace {
         return 0;
     }
 
-    /** The wink over his shoulder in the aura farm (P2_APOLOGY, beat apology.wink): his left eye. */
+    /** The wink, over the rose (P2_ROSE, beat aura.wink): his left eye. */
     private static float wink(PaponBossEntity boss, float partial) {
-        if (boss.getBossState() != BossState.P2_APOLOGY) return 0;
-        int at = VoiceLines.beat("apology.wink", 144);
-        float t = boss.ticksInState() + partial;
+        if (boss.getBossState() != BossState.P2_ROSE) return 0;
+        int at = AuraScene.at("wink");
+        float t = AuraScene.clock(BossState.P2_ROSE, boss.ticksInState() + partial);
         if (t < at || t > at + 16) return 0;
         float u = (t - at) / 16F;
         return u < 0.25F ? u / 0.25F : u < 0.7F ? 1 : 1 - (u - 0.7F) / 0.3F;
