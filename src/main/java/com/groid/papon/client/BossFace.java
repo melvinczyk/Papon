@@ -457,8 +457,7 @@ public final class BossFace {
                     new Mien("smudge", -4, "blank", -0.8F, -0.6F), new Mien("smudge", 26, "aura")),
             BossState.P3_GO, new God("go.", new Mien("turn", -10, "aura"), new Mien("turn", 4, "glare"), new Mien("line", 12, "outraged"), new Mien("all", 6, "glare"), new Mien("go", -2, "furious")));
 
-    /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; an eye on what stands in the smoke at his right hand; cold and level for "I will not make his
-     *  mistake"; and up. */
+    /** Scene 5's (boss/TaleScene): hurt until he is on his feet and never after; tired, sat down; cold and level for "I will not make his mistake"; and up. */
     private static final Map<BossState, God> TALE = Map.of(
             BossState.P4_FALL, new God("p4.", new Mien("land", -20, "pained"), new Mien("elbow", 0, "pained", 0, 0.2F), new Mien("look", 2, "blank", 0, -0.6F), new Mien("rip", -1, "surprised", 0, -0.7F), new Mien("rip", 12, "blank", 0, -0.7F), new Mien("scar", 2, "tut", 0, -0.5F),
                     new Mien("scar", 24, "aura")),
@@ -466,11 +465,14 @@ public final class BossFace {
             // whose head it is, and what he thinks of him; the one thing he wants to know; he knows
             BossState.P4_IGNIS, new God("p4.", new Mien("head_out", -30, "aura", -0.5F, 0), new Mien("head_out", 8, "smug", -0.8F, 0.1F), new Mien("ignis", 22, "aura", -0.7F, 0.1F), new Mien("ignis", 50, "tut"), new Mien("toss", -4, "smug", -0.5F, 0.6F), new Mien("catch", 3, "aura"),
                     new Mien("askme", -6, "charm"), new Mien("askme", 26, "you"), new Mien("smirk", -1, "smirk"), new Mien("ofcourse", -2, "proud"), new Mien("ofcourse", 32, "smug", -0.7F, 0.1F), new Mien("ofcourse", 70, "smirk"), new Mien("throw", -4, "aura")),
-            BossState.P4_PROPHECY, new God("p4.", new Mien("go1", -12, "serene"), new Mien("go1", 14, "cold", 0, 0.1F), new Mien("throne_look", -2, "aura", 0, 0.6F), new Mien("throne", 60, "warm", 0, 0.5F), new Mien("carved", -10, "aura", -0.7F, 0), new Mien("warrior", -6, "aura"),
-                    new Mien("warrior", 40, "cold", -0.8F, 0.1F), new Mien("warrior", 96, "aura", -0.7F, 0.2F), new Mien("warrior", 124, "you"), new Mien("coupon_out", -4, "aura", -0.5F, -0.4F), new Mien("coupon_out", 14, "warm", -0.7F, 0.1F), new Mien("coupon", 40, "aura", -0.5F, 0),
+            // worn out, and glad to be off his feet; not a look at it; nothing at all on "Not one time."; and the coupon
+            BossState.P4_PROPHECY, new God("p4.", new Mien("go1", -12, "serene"), new Mien("go1", 14, "cold", 0, 0.1F), new Mien("stop1", 0, "aura", 0, -0.1F), new Mien("sat", 1, "serene"), new Mien("sat", 30, "cold", 0, -0.5F), new Mien("throne", -8, "aura", 0, -0.2F), new Mien("throne", 6, "warm"),
+                    new Mien("throne", 34, "aura", 0, -0.3F), new Mien("once", 24, "sad", 0, -0.4F), new Mien("coupon_out", -4, "aura", -0.5F, -0.4F), new Mien("coupon_out", 14, "warm", -0.7F, 0.1F), new Mien("coupon", 40, "aura", -0.5F, 0),
                     new Mien("coupon", 58, "warm"), new Mien("you", -14, "aura"), new Mien("you", -1, "you"), new Mien("you", 24, "smirk"), new Mien("coupon_away", 0, "aura")),
-            BossState.P4_THRONE, new God("p4.", new Mien("go4", -12, "aura", -0.4F, 0), new Mien("moctezuma", 30, "cold", -0.7F, 0), new Mien("moctezuma", 130, "sad", -0.8F, 0.3F), new Mien("gates", -10, "aura", -0.4F, 0), new Mien("gates", 30, "sad", 0, 0.2F), new Mien("took", 0, "cold"),
-                    new Mien("mistake", -14, "cold"), new Mien("mistake", 122, "you"), new Mien("moon", 0, "blank", 0, 0.6F), new Mien("moonlit", 2, "wonder", 0, 0.6F), new Mien("prophecy", 26, "warm", 0, 0.6F), new Mien("lunaknows", -4, "charm", 0, 0.6F), new Mien("lunaknows", 40, "serene")));
+            // an old friend, seen as he was; the sand between his boots; level, and cold; his eyes
+            BossState.P4_THRONE, new God("p4.", new Mien("moctezuma", -30, "aura", 0.4F, 0.1F), new Mien("moctezuma", 40, "cold", 0.6F, 0.2F), new Mien("moctezuma", 78, "warm", 0.4F, 0.2F), new Mien("moctezuma", 158, "sad", 0, 0.2F), new Mien("took", 0, "sad", 0, -0.6F), new Mien("up", -16, "aura", 0, -0.7F),
+                    new Mien("up", -4, "cold"), new Mien("mistake", 74, "aura"), new Mien("mistake", 122, "you"), new Mien("moon", 6, "blank"), new Mien("moon", 60, "blank", 0.6F, 0.5F), new Mien("moon", 82, "aura", -0.5F, 0.5F), new Mien("moonlit", 2, "serene"), new Mien("prophecy", 0, "aura"), new Mien("prophecy", 28, "warm"), new Mien("lunaknows", -6, "charm", 0, 0.3F),
+                    new Mien("lunaknows", 14, "wonder", 0, 0.6F), new Mien("lunaknows", 40, "serene", 0, 0.5F)));
 
     /** Scene 8 (boss/ShopScene): what he looked like at that window the first time, and nothing behind it any more. */
     private static final God SHOP = new God("open.", new Mien("rise", -80, "serene"), new Mien("see", -2, "warm"), new Mien("see", 12, "aura"), new Mien("late", -2, "charm"), new Mien("coupon", 4, "aura", 0.6F, -0.4F), new Mien("read", -4, "blank", 0.4F, -0.5F),

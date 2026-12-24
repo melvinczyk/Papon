@@ -119,7 +119,7 @@ final class SceneCritic implements SimScene {
     public List<Solid.Body> bodies(float t) {
         Who h = at.get(Mth.clamp((int) t, 0, at.size() - 1)).who.get("him");
         int panel = at.get(Mth.clamp((int) t, 0, at.size() - 1)).panel;
-        return h == null || com.groid.papon.client.Cinematic.inMemory(panel) || panel == 284 || panel == 291 || panel == 293 ? List.of() : List.of(new Solid.Body("him", h.feet, h.yaw, 2, 1.6, 0, h.tall));
+        return h == null || com.groid.papon.client.Cinematic.aside(panel) || panel == 284 || panel == 291 || panel == 293 ? List.of() : List.of(new Solid.Body("him", h.feet, h.yaw, 2, 1.6, 0, h.tall));
     }
 
     // ------------------------------------------------------------------ its sound

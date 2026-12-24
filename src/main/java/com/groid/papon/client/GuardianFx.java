@@ -53,7 +53,7 @@ public final class GuardianFx {
 
     /** {@code seats}: the stands' (as they are given: theirs go in the order of ColiseumCrowdRenderer.threshold); {@code band}: the thirteen, as they stand. */
     public static TaleFx.Frame at(BossState s, float t, Vec3 him, Him face, List<Coliseum.Seat> seats, List<Vec3> band) {
-        TaleFx.Frame f = new TaleFx.Frame(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        TaleFx.Frame f = new TaleFx.Frame();
         switch (s) {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
             case P4_HALFBAKED -> { baked(f, t, face); risen(f, t, him); petals(f, t - at("flash")); }

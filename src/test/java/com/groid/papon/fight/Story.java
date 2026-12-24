@@ -215,11 +215,12 @@ final class Story {
                 case P4_FALL, P4_RISEUP, P4_IGNIS, P4_PROPHECY, P4_THRONE -> {
                     at = TaleScene.stand(s, t);                       // (taleScene)
                     yaw = TaleScene.yaw(s, t);
-                    String[][] lines = {{"scar", "p4_scar"}, {"howgot", "tale_howgot"}, {"ignis", "p4_ignis"}, {"askme", "tale_askme"}, {"ofcourse", "tale_ofcourse"}, {"years", "p4_years"}, {"throne", "p4_throne"}, {"carved", "p4_carved"}, {"warrior", "p4_warrior"},
+                    String[][] lines = {{"scar", "p4_scar"}, {"howgot", "tale_howgot"}, {"ignis", "p4_ignis"}, {"askme", "tale_askme"}, {"ofcourse", "tale_ofcourse"}, {"years", "p4_years"}, {"throne", "tale_throne"},
                             {"coupon", "tale_coupon"}, {"moctezuma", "p4_moctezuma"}, {"gates", "p4_gates"}, {"mistake", "p4_mistake"}, {"prophecy", "p4_prophecy"}, {"lunaknows", "p4_lunaknows"}};
-                    int[] of = switch (s) { case P4_FALL -> new int[]{0, 1}; case P4_RISEUP -> new int[]{1, 2}; case P4_IGNIS -> new int[]{2, 5}; case P4_PROPHECY -> new int[]{5, 10}; default -> new int[]{10, 15}; };
+                    int[] of = switch (s) { case P4_FALL -> new int[]{0, 1}; case P4_RISEUP -> new int[]{1, 2}; case P4_IGNIS -> new int[]{2, 5}; case P4_PROPHECY -> new int[]{5, 8}; default -> new int[]{8, 13}; };
                     for (int i = of[0]; i < of[1]; i++) if (t == TaleScene.at(lines[i][0])) say(t, lines[i][1], "him");
-                    if (s == P4_IGNIS && t >= beat("p4.throw", 349) || s == P4_PROPHECY && t < TaleScene.at("carved") - 30) head = s == P4_IGNIS ? TaleScene.thrown(t) : TaleScene.LANDS;
+                    if (s == P4_IGNIS && t >= beat("p4.throw", 349) || s == P4_PROPHECY || s == P4_THRONE && t < TaleScene.at("moon")) head = s == P4_IGNIS ? TaleScene.thrown(t) : TaleScene.LANDS;
+                    else if (s == P4_THRONE) head = null;
                 }
                 case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME -> {
                     at = com.groid.papon.boss.GuardianScene.stand(s, t);        // (guardianScene)

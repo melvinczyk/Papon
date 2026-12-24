@@ -49,14 +49,13 @@ public final class DeathFx {
     public static final Vec3 THRONE = new Vec3(0, 10, -46.5);
 
     public static TaleFx.Frame at(BossState s, float t, Hold his) {
-        TaleFx.Frame f = new TaleFx.Frame(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        TaleFx.Frame f = new TaleFx.Frame();
         behind(f, s, t);
         steps(f, s, t);
         steam(f, s, t);
         sky(f, s, t);
         switch (s) {
             case P5_FALL -> fall(f, t);
-            case P5_YOU -> prophecy(f, t);
             case P5_GOODBYE -> key(f, t, his);
             case P5_LOOSE -> snow(f, s, t);
             case P5_THRONE -> {
@@ -107,24 +106,6 @@ public final class DeathFx {
             Vec3 him = DeathScene.stand(BossState.P5_FALL, t);
             TaleFx.glow(f, him.add(Math.cos(a) * r, 0.4 + 5.5 * k * k + rnd(i, 5), Math.sin(a) * r), 0.05 + 0.08 * rnd(i, 6), i % 3 == 0 ? JADE : GILT, 0.8F * Mth.sin(k * Mth.PI));
         }
-    }
-
-    // ------------------------------------------------------------------ who you are
-
-    /** Four hard cuts on one drum: him of the stone, you, him, you. */
-    public static final int CUT = 4;
-
-    public static boolean warrior(BossState s, float t) { return s == BossState.P5_YOU && t >= at("flash") && t < at("wide") && (int) ((t - at("flash")) / CUT) % 2 == 0; }
-
-    private static void prophecy(TaleFx.Frame f, float t) {
-        if (!warrior(BossState.P5_YOU, t)) return;
-        Vec3 you = DeathScene.you(BossState.P5_YOU, t).at();
-        float slide = t * 0.35F;
-        f.back().add(new TaleFx.Bank((float) you.x, -0.5F, (float) you.z + 7, 0, 34, 13, slide, 0.95F, 1));
-        f.back().add(new TaleFx.Bank((float) you.x + 4, -0.5F, (float) you.z + 4.5F, 0, 26, 8, 13 - slide, 0.8F, 1));
-        thing(f, "tale_warrior", to(you).rotateY(Mth.PI).scale(0.80F), 1);       // (your height: the cut goes from one to the other)
-        f.front().add(new TaleFx.Bank((float) you.x - 2, -0.6F, (float) you.z - 0.9F, 0, 14, 1.9F, 5 + slide, 0.7F, 1));
-        TaleFx.glow(f, you.add(0.5, 3.4, 2.4), 3.2, GILT, 0.30F);
     }
 
     // ------------------------------------------------------------------ the key

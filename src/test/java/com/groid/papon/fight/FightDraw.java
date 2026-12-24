@@ -168,7 +168,7 @@ final class FightDraw {
         vignette = Mth.clamp(vignette + (pov ? 0.1F : -0.1F), 0, 1);
         if (jumped || shots < 0) shots++;
         Vec3 eye = Cast.lens.position();
-        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov || Cinematic.inMemory((int) Cast.get(Cinematic.class, null, "truckShot")), jumped, shots);
+        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov || Cinematic.aside((int) Cast.get(Cinematic.class, null, "truckShot")), jumped, shots);
     }
 
     private static void setF(String field, float v) throws Exception {
@@ -221,7 +221,8 @@ final class FightDraw {
         if (s.theEnd()) return s == P5_FALL && t < DeathScene.at("look") ? "a_wings_folded" : "a_wings_none";
         if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("flash") ? "a_wings_unfurl" : "a_wings_folded";
         if (s == P4_TOBAND || s == P4_HONOR || s == P4_MUCHACHAS) return "a_wings_folded";
-        return s == P4_FALL || s == P4_RISEUP || s == P4_IGNIS ? "a_wings_folded" : "a_wings_idle";
+        if (s == P4_THRONE && t >= TaleScene.at("moonlit") + 4) return t < TaleScene.at("moonlit") + 44 ? "a_wings_unfurl" : "a_wings_idle";
+        return TaleScene.on(s) ? "a_wings_folded" : "a_wings_idle";
     }
 
     private static int prop(BossState s, int t) { return s == P4_BOW && t >= GuardianScene.BOW_FORM || s == P4_SERPENTS || s == P4_TALKING ? 3 : s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
@@ -336,12 +337,13 @@ final class FightDraw {
         return a;
     }
 
-    /** Who a shot of scene 5 may be about besides him: what stands in the smoke, the band, his throne, the moon. */
+    /** Who a shot of scene 5 may be about besides him: his throne, his gates, his gold, his own, the moon, whose head it is. */
     private static void memories(Map<String, SceneCritic.Who> who, Story.Tick k) {
-        Vec3 stone = TaleScene.along(TaleScene.STELA[0], TaleScene.STELA[1]), throne = Cast.boss.throne, city = TaleScene.along(TaleScene.CITY[0], TaleScene.CITY[1]), head = TaleScene.LANDS;
-        who.put("stone", new SceneCritic.Who(stone.add(0, 3.2, 0), stone, 5.6, TaleScene.FRONT));
+        Vec3 throne = Cast.boss.throne, gate = new Vec3(-29, 0, 0), gold = new Vec3(0, 0, 0), house = new Vec3(1.0, 7.6, 26), head = TaleScene.LANDS;
         who.put("throne", new SceneCritic.Who(throne.add(0, 1, 0), throne.add(0, -1, 0), 3.2, 0));
-        who.put("city", new SceneCritic.Who(city.add(0, 2.6, 0), city, 5, TaleScene.FRONT));
+        who.put("gate", new SceneCritic.Who(gate.add(0, 2.4, 0), gate, 5, -90));
+        who.put("gold", new SceneCritic.Who(gold.add(0, 0.1, 0), gold, 8, 0));
+        who.put("fans", new SceneCritic.Who(house.add(0, 1.2, 0), house, 1.9, 180));
         who.put("head", new SceneCritic.Who(head.add(0, 0.8, 0), head, 1.6, 0));
         Vec3 moon = new Vec3(0, Math.sin(com.groid.papon.boss.PaponBossEntity.MOON_ELEV) * com.groid.papon.boss.PaponBossEntity.MOON_DIST, -Math.cos(com.groid.papon.boss.PaponBossEntity.MOON_ELEV) * com.groid.papon.boss.PaponBossEntity.MOON_DIST);
         who.put("moon", new SceneCritic.Who(moon, moon.add(0, -20, 0), 40, 0));
@@ -351,7 +353,7 @@ final class FightDraw {
     private void tale(JsonObject o, Story.Tick k) {
         o.addProperty("seen", false);
         o.addProperty("scale", size(k));
-        com.groid.papon.client.TaleFx.Frame f = shop ? com.groid.papon.client.ShopFx.at(k.t(), BossRenderer.bonePos(Cast.boss, "hand_r")) : DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t());
+        com.groid.papon.client.TaleFx.Frame f = shop ? com.groid.papon.client.ShopFx.at(k.t(), BossRenderer.bonePos(Cast.boss, "hand_r")) : DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t(), Cast.boss.throneSpot());
         JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
         List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
         if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
@@ -365,11 +367,6 @@ final class FightDraw {
         for (float[] q : f.quads()) quads.add(list(q));
         for (float[] q : f.glows()) glows.add(list(q));
         o.add("things", things);
-        for (var side : List.of(f.back(), f.front())) {
-            JsonArray banks = new JsonArray();
-            for (var b : side) banks.add(list(new float[]{b.x(), b.y(), b.z(), b.yaw(), b.wide(), b.high(), b.slide(), b.alpha(), b.up()}));
-            o.add(side == f.back() ? "bank_back" : "bank_front", banks);
-        }
         JsonObject fx = new JsonObject();
         fx.add("quads", quads);
         fx.add("glows", glows);

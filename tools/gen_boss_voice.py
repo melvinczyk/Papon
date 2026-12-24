@@ -155,6 +155,10 @@ DIRECTION = {
     'knewit':   ('animated', NATURAL + 'You are %s, finally admitting something you have kept to yourself: low, close and warm, a private smile in the voice, sure of it, falling to a full stop.' % STAR),
     'hadtosee': ('animated', NATURAL + 'You are %s, close to somebody, choosing the next words with care: low and slow, "I had to... see", the voice hanging in the air on the last word, unfinished, as if weighing them up.' % STAR),
     'ifyou':    ('animated', NATURAL + 'You are %s, a finger on somebody\'s chest, looking them dead in the eye: low, slow and grave. "YOU" is the loudest, longest and heaviest word by far, "were" falls away under it. Not a question.' % STAR),
+    # (2026-12-24, scene 5 for the last time: he sits down on the edge of the stage, under it, and says so)
+    'upthere':  ('animated', NATURAL + 'You are %s, worn out, sat down at last beside a friend after the longest night of your life, tipping your head at something above you without looking at it: quiet, low, conversational, a tired warmth in the voice. An easy question that expects no answer.' % STAR),
+    'neversat': ('animated', NATURAL + 'You are %s, tired, telling a friend a plain fact you have never told anybody: quiet and low, slow, no drama in it at all, a small weight on "never", falling to a full stop.' % STAR),
+    'notonce':  ('animated', NATURAL + 'You are %s, very quiet, almost to yourself: three words with a little air between them, low and even, the last one the lowest, falling to a full stop. Not sad, not proud: simply true.' % STAR),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
     'joy': ('animated', NATURAL + 'You are %s, having the time of your life at a fiesta: delighted, laughing as you talk, '
@@ -325,7 +329,7 @@ DIRECTION = {
 CLARITY = (' Above all, say every word clearly and completely: crisp consonants, each word separate and distinct, never mumbled, '
            'never swallowed, never two words run together; a natural, unrushed pace.')
 CLEAR_GEN = {'temperature': 0.8}
-CLEAR = {'p4_mistake', 'p4_warrior', 'p3_new', 'p3_charm6', 'charm8', 'ranged0', 'vendor_fraud', 'vendor_inspect', 'lowhp0',
+CLEAR = {'p4_mistake', 'p3_new', 'p3_charm6', 'charm8', 'ranged0', 'vendor_fraud', 'vendor_inspect', 'lowhp0',
          'charm0', 'p4_aliento', 'p4_serpientes', 'p3_laser', 'kill1', 'p4_tzompantli', 'p4_beso', 'p4_mano'}
 # the directions every line was taken with before the rework: lines not in FRESH keep them (so they are not taken again)
 OLD_DIRECTION = {
@@ -629,9 +633,7 @@ LINES = {
     'open_house': ("Ahh, who cares. Tonight... tacos are on the house.", 'host'),
     # the prophecy, walking to the middle in the fog
     'p4_years':  ("Ten thousand years, amigo. Ten thousand years I have been waiting for this moment.", 'grave'),
-    'p4_throne': ("You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.", 'grave'),
-    'p4_carved': ("The oldest potatoes carved it in stone, before the first sun ever rose.", 'prophet'),
-    'p4_warrior': ("One day a warrior would come, strong enough to beat the last guardian of this world, and take the throne, and carry the whole world on their back.", 'prophet'),
+    'tale_throne': ("You see that throne up there? I never sat on it. Not one time.", 'grave'),
     # the throne: Moctezuma, who gave his away
     'p4_moctezuma': ("I have seen this before, you know. When the iron men came across the sea, my old friend Moctezuma looked at their captain and saw a god. The Feathered Serpent, come home at last.", 'sad'),
     'p4_gates':  ("So he opened his gates. He gave them his gold, his city, his throne... and they took everything.", 'sad'),
@@ -819,6 +821,8 @@ LIFT = {'finale_told.0': -1.0,
         'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PARTS['tale_ofcourse'] = [("Of course he did.", 'ofcourse', 0.34), ("He can't keep MY NAME out of his mouth.", 'myname', 0)]
 PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it.", 'knewit', 0.55), ("I had to see...", 'hadtosee', 0.95), ("if YOU were.", 'ifyou', 0)]
+ONCE = 88          # the tick of the line "Not one time." starts on
+PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
@@ -826,7 +830,7 @@ SPANISH = {'finale_greet1.0', 'truck_chef'}
 SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
 ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
-        'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
+        'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
@@ -1190,6 +1194,8 @@ PICKED = {
           # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
           # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
           'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,
+          # the throne: asked low and easy (135 to 200 Hz); a plain fact, down to 78 Hz; three words with air between them, all the way down to 67
+          'tale_throne.0': 4, 'tale_throne.1': 9, 'tale_throne.2': 50,
           # (2026-12-24) by pitch and push: climbs to the top of his voice on "I AM" (259 to 317 Hz); loud to the last word (342 to 370 Hz)
           'truck_who': 8, 'truck_manager': 10,
           # LIVES the loudest word and TALE the longest, the pitch falling on it (424 to 317 Hz): it ends, it is not cut off
@@ -1842,37 +1848,36 @@ def beats(lengths):
     b['p4.throw'] = b['p4.ofcourse'] + L('tale_ofcourse') + 2
     b['p4.thud'] = b['p4.throw'] + 13
     b['p4.ignis_end'] = b['p4.thud'] + 18
-    # P4_PROPHECY: walking toward the middle, "Ten thousand years..."; he stops, looks up at his throne (p4.throne_look) and
-    # tells you why he sat on it; turns to you: the stone, the warrior. In daylight (2026-10-05: the fog comes with the moon)
-    b['p4.years'] = 10
-    b['p4.throne_look'] = b['p4.years'] + L('p4_years') + 14
-    b['p4.throne'] = b['p4.throne_look'] + 14
-    b['p4.carved'] = b['p4.throne'] + L('p4_throne') + 30
-    b['p4.warrior'] = b['p4.carved'] + L('p4_carved') + 16
+    # P4_PROPHECY (2026-12-24, the user: "He could just say it and we get better shots of it"): he leaves the head where it lies and walks over to the band's stage, "Ten
+    # thousand years..." on the way; turns round (p4.stop1), up onto the edge of it (p4.hop, p4.sat), and a long breath. "You see that throne up there? I never sat on it."
+    # (p4.throne; a thumb over his shoulder, no look). "Not one time." (p4.once)
+    b['p4.years'] = 14
+    b['p4.go1'], b['p4.stop1'] = 6, 132
+    b['p4.hop'] = b['p4.stop1'] + 22
+    b['p4.sat'] = b['p4.hop'] + 10
+    b['p4.throne'] = b['p4.sat'] + 44
+    b['p4.once'] = b['p4.throne'] + ONCE
     # the coupon he called a fraud, out of his wing (p4.coupon_out): "I knew it was real, the moment I saw it. I had to see... if YOU were."
-    b['p4.coupon_out'] = b['p4.warrior'] + L('p4_warrior') + 14
+    b['p4.coupon_out'] = b['p4.throne'] + L('tale_throne') + 30
     b['p4.coupon'] = b['p4.coupon_out'] + 34
     b['p4.you'] = b['p4.coupon'] + 120                                      # "...if YOU were.", a breath before it
     b['p4.coupon_away'] = b['p4.coupon'] + L('tale_coupon') + 18
     b['p4.prophecy_end'] = b['p4.coupon_away'] + 22
-    # where he walks (boss/TaleScene.WALKS; the clips' legs too)
-    b['p4.go1'], b['p4.stop1'] = b['p4.years'], b['p4.throne_look'] - 6
-    b['p4.go2'], b['p4.stop2'] = b['p4.carved'] + 4, b['p4.carved'] + 82
-    b['p4.go3'], b['p4.stop3'] = b['p4.warrior'] + 6, b['p4.warrior'] + 96
-    # P4_THRONE: Moctezuma (head bowed, remembering), the gates thrown open; then up at you: "I will not make his mistake...";
-    # the moon in the day sky, dark (p4.moon); the mist rolls in and the light drains away while it is unlit; it lights
-    # (p4.moonlit) and night takes the arena; in its light "After all this time... the prophecy might finally be fulfilled.";
-    # the smile up at it: "Ha... la luna knows it too."
+    # P4_THRONE: Moctezuma, on the edge of that stage, and what each word of it cuts to: his gates, his gold (p4.gold), his city (p4.city), his throne (p4.seat), and
+    # "they took everything" (p4.took), him alone under it. He gets down (p4.up, p4.landed): "I will not make his mistake...", and comes toward you (p4.go2);
+    # the moon in the sky, dark (p4.moon); the mist rolls in and the light drains away while it is unlit; it lights (p4.moonlit) and night takes the arena; under it
+    # "After all this time... the prophecy might finally be fulfilled."; "Ha..." and he turns round to it: "la luna knows it too."
     b['p4.moctezuma'] = 18
-    b['p4.gates'] = b['p4.moctezuma'] + L('p4_moctezuma') + 22
-    b['p4.mistake'] = b['p4.gates'] + L('p4_gates') + 34
-    b['p4.go4'], b['p4.stop4'] = b['p4.moctezuma'] - 8, b['p4.moctezuma'] + 104
-    b['p4.go5'], b['p4.stop5'] = b['p4.gates'], b['p4.gates'] + 74
-    b['p4.took'] = b['p4.gates'] + 90                                        # "...and they took everything": the city's lights, one by one
-    b['p4.moon'] = b['p4.mistake'] + L('p4_mistake') + 26
-    b['p4.moonlit'] = b['p4.moon'] + 120
-    b['p4.prophecy'] = b['p4.moonlit'] + 46
-    b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 26
+    b['p4.gates'] = b['p4.moctezuma'] + L('p4_moctezuma') + 24
+    b['p4.gold'], b['p4.city'], b['p4.seat'], b['p4.took'] = (b['p4.gates'] + k for k in (36, 60, 74, 90))
+    b['p4.up'] = b['p4.gates'] + L('p4_gates') + 38
+    b['p4.landed'] = b['p4.up'] + 9
+    b['p4.mistake'] = b['p4.landed'] + 24
+    b['p4.go2'], b['p4.stop2'] = b['p4.mistake'] + 34, b['p4.mistake'] + 100
+    b['p4.moon'] = b['p4.mistake'] + L('p4_mistake') + 24
+    b['p4.moonlit'] = b['p4.moon'] + 104
+    b['p4.prophecy'] = b['p4.moonlit'] + 44
+    b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 24
     b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 48
     # ---- scene 6 of docs/FIGHT_CUTSCENES_HANDOFF.md (2026-12-24; boss/GuardianScene). P4_BRETHREN: round to the stands, arms open; the two lines; the moon turns on
     # the last word

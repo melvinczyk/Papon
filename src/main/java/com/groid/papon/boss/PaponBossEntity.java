@@ -9002,9 +9002,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /**
      * Scene 5 (2026-12-24, docs/FIGHT_CUTSCENES_HANDOFF.md): thrown flat, the old scar tearing open; "Do you want to know how I got this scar?"; whose head it is, what he
-     * thinks of him, and over his shoulder with it; past the stone the potatoes carved, and a warrior before an empty throne; the coupon, which was real; Moctezuma, his gates,
-     * and a city going dark; "I will not make his mistake."; and the moon. TaleScene has where he is on every tick of it, client/TaleFx what stands in the smoke, TaleCues
-     * its sounds; this is what else the server has to do.
+     * thinks of him, and over his shoulder with it; over to his band, and down on the edge of their stage, under a throne he never sat on; the coupon, which was real;
+     * Moctezuma, and what he gave away; "I will not make his mistake."; and the moon. TaleScene has where he is on every tick of it, TaleCues its sounds; this is what else
+     * the server has to do.
      */
     private void taleScene(ServerLevel level) {
         BossState s = getBossState();
@@ -9082,12 +9082,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 // (2026-10-06, the user: "they should be listening intently to what papon is saying") still, leaning in, mouths shut, each in his own time
                 if (t == 20) for (MariachiEntity m : band(level)) m.listen(random.nextInt(50));
                 if (t > 20 && t % 25 == 0) bandWatch(level);
-                // the head has said what it had to
-                if (t == beat("p4.carved", 262) - 30 && ignisHead != null && level.getEntity(ignisHead) instanceof BossProp head) head.discard();
-                if (t == beat("p4.years", 10)) sayPlain("p4_years", 100);
-                if (t == beat("p4.throne", 133)) sayPlain("p4_throne", 100);
-                if (t == beat("p4.carved", 262)) sayPlain("p4_carved", 100);
-                if (t == beat("p4.warrior", 368)) sayPlain("p4_warrior", 170);
+                if (t == beat("p4.years", 14)) sayPlain("p4_years", 100);
+                if (t == beat("p4.sat", 164)) Fx.dust(level, position(), 0.8, 5);
+                if (t == beat("p4.throne", 208)) sayPlain("tale_throne", 130);
                 if (t == beat("p4.coupon", 576)) sayPlain("tale_coupon", 100);
                 end = beat("p4.prophecy_end", BossState.P4_PROPHECY.duration);
                 then = BossState.P4_THRONE;
@@ -9097,11 +9094,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t % 25 == 0) bandWatch(level);
                 if (t == beat("p4.moctezuma", 18)) sayPlain("p4_moctezuma", 220);
                 if (t == beat("p4.gates", 249)) sayPlain("p4_gates", 120);
+                if (t == beat("p4.landed", 409)) {
+                    Fx.dust(level, position(), 1.0, 8);
+                    PaponNetwork.shake(level, position(), 40, 0.2F, 6);
+                }
                 if (t == beat("p4.mistake", 395)) sayPlain("p4_mistake", 160);
                 if (t == moon) {
                     // the moon, there in the day sky and dark (client/MuertosSky draws it unlit until p4.moonlit); the mist rolls in under it, the day drains away
                     entityData.set(DATA_MOON, 1);
                     entityData.set(DATA_SPOT, false);
+                    // (we are looking up) the head has said what it had to
+                    if (ignisHead != null && level.getEntity(ignisHead) instanceof BossProp head) head.discard();
                 }
                 entityData.set(DATA_FOG, TaleScene.fog(s, t));
                 if (t >= moon && t < moon + 110 && t % 2 == 0) mistIn(level);
@@ -13652,7 +13655,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (s == BossState.P3_CRUSH || s == BossState.P3_SHOWCAR || s == BossState.P3_GO) return event.setAndContinue(F_WINGS_IDLE);
             if (s == BossState.P4_HALFBAKED && isMuertos()) return event.setAndContinue(ticksInState() >= beat("p4.flash", 284) ? F_BONE_UNFURL : F_WINGS_FOLDED);
             // beaten, on the ground: the wings folded down behind him
-            if (s == BossState.P4_FALL || s == BossState.P4_RISEUP || s == BossState.P4_IGNIS) return event.setAndContinue(F_WINGS_FOLDED);
+            if (s == BossState.P4_FALL || s == BossState.P4_RISEUP || s == BossState.P4_IGNIS || s == BossState.P4_PROPHECY) return event.setAndContinue(F_WINGS_FOLDED);
+            // ...and until the moon is on them
+            if (s == BossState.P4_THRONE) return event.setAndContinue(ticksInState() < beat("p4.moonlit", 721) + 4 ? F_WINGS_FOLDED : F_WINGS_UNFURL);
             // with the band and dancing with the muchachas: folded away
             if (s == BossState.P4_TOBAND || s == BossState.P4_HONOR || s == BossState.P4_MUCHACHAS) return event.setAndContinue(F_WINGS_FOLDED);
             boolean beat = isFlying() || s == BossState.P2_DIVE || s == BossState.P3_FLASH || s == BossState.P3_COMET || s == BossState.P3_DUEL_FETCH;

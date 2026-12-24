@@ -29,9 +29,8 @@ public final class TaleCues {
         l = of(m, BossState.P4_IGNIS);
         add(l, "p4.thud", 0, "papon:tale.helm", TaleScene.LANDS, 1.0F, 1.0F);
         l = of(m, BossState.P4_PROPHECY);
-        far(l, "p4.carved", -14, "papon:tale.smoke", 0.6F, 0.9F);
+        add(l, "p4.sat", 0, "papon:finale.thud", TaleScene.SEAT, 0.6F, 0.8F);
         l = of(m, BossState.P4_THRONE);
-        far(l, "p4.took", 38, "papon:tale.last", 0.9F, 1.0F);
         far(l, "p4.moon", 0, "papon:tale.dread", 1.0F, 1.0F);
         far(l, "p4.moonlit", 0, "papon:boss.cine_moon", 1.0F, 1.0F);
         return m;

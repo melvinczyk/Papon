@@ -382,7 +382,6 @@ class Stock:
             for p in ('head', 'body'):
                 self.add('serpent_%s_%s' % (k, p))
                 self.add('serpent_%s_%s_glow' % (k, p))
-        self.smoke = a.add('tale_smoke', F.Tex.papon('textures/entity/tale_smoke.png'))
         self.tale = {os.path.basename(f)[12:-5]: F.Mesh(os.path.basename(f)[7:-5], a, ('coal', 'dapple')) for f in glob.glob(os.path.join(F.ASSETS, 'meshes/finale_tale_*.json'))}
         if 'open' in names:
             self.add('papon_boss_ghost')
@@ -762,28 +761,6 @@ class Picture:
             for d in (1, -1):
                 cv.quads(np.ascontiguousarray(q[i:i + 1, ::d]), np.ascontiguousarray(uv[i:i + 1, ::d]), self.k.black, np.ones((1, 3)) * ps[i, 5], R.BLEND, ps[i, 6])
 
-    def banks(self, which):
-        # client/TaleFx.bank: a sheet of smoke in columns, thinner to its two ends; it comes round on itself every 32 blocks
-        _, tw, th = self.k.atlas.info[self.k.smoke]
-        for x, y, z, yaw, wide, high, slide, alpha, up in self.fr.get(which) or []:
-            a = math.radians(yaw)
-            sx, sz = math.cos(a), math.sin(a)
-            tall, v, foot = high * (0.35 + 0.65 * up), 0.10 if high < 4 else 0, 0.10 + 1.7 * high / 12 if high < 4 else 1
-            cuts = sorted({i / 24 for i in range(25)} | {(m * 32 - slide) / wide + 0.5 for m in range(-9, 40) if 0 < (m * 32 - slide) / wide + 0.5 < 1})
-            q, uv, al = [], [], []
-            for p, r in zip(cuts, cuts[1:]):
-                if r - p < 1e-5:
-                    continue
-                pt = lambda c, h: [x + sx * (c - 0.5) * wide, y + h, z + sz * (c - 0.5) * wide]
-                u0, u1 = ((p - 0.5) * wide + slide) / 32, ((r - 0.5) * wide + slide) / 32
-                base = math.floor((u0 + u1) / 2)
-                u0, u1 = min(max(u0 - base, 0), 1), min(max(u1 - base, 0), 1)
-                t = lambda c: alpha * min(1, max(0, min(c, 1 - c) * 5)) * min(1, up * 1.5)
-                q.append([pt(p, tall), pt(p, 0), pt(r, 0), pt(r, tall)])
-                uv.append([(u0 * tw, v * th), (u0 * tw, foot * th - .01), (u1 * tw, foot * th - .01), (u1 * tw, v * th)])
-                al.append([t(p), t(p), t(r), t(r)])
-            self.cv.quads(np.array(q, float), np.array(uv, float), self.k.smoke, np.full((len(q), 3), 0.80), R.BLEND, np.array(al, float))
-
     def ignis(self):
         # his head: in his fist (client/BossRenderer.ignisHead), or thrown (client/PropRenderer, IGNIS_HEAD)
         fr = self.fr
@@ -800,10 +777,9 @@ class Picture:
         self.cv.quads(W, UV, tid, (0.55 + 0.45 * R.shades(W))[:, None] * np.ones(3))
 
     def memories(self):
-        # client/TaleFx: the smoke, who stands in it, the smoke before them
+        # client/TaleFx: the meshes a scene stands there
         if 'things' not in self.fr:
             return
-        self.banks('bank_back')
         things, many = self.fr['things'], {}
         for p in things:
             if p[1] > 0.99 and p[0].startswith('finale_end_'):
@@ -823,7 +799,6 @@ class Picture:
                 self.cv.quads(P, m.UV, m.tid[skin], c)
             else:
                 self.cv.quads(P, m.UV, m.tid[skin], c, R.BLEND, p[1])
-        self.banks('bank_front')
 
     def paper(self, geo):
         """client/AuraFx's: paper, ribbons, flowers, the sparks' hearts (things, not light); its light is kept for lights()."""

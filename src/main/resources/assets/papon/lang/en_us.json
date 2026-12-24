@@ -835,9 +835,6 @@
   "item.papon.fx_ignis_head": "Head of Ignis",
   "entity.papon.salsa_dancer": "Muchacha",
   "entity.papon.sky_serpent": "Feathered Serpent",
-  "speech.papon.boss2.p4_throne": "You see that throne up there? I never sat on it to rule. I sat on it to keep it warm.",
-  "speech.papon.boss2.p4_carved": "The oldest potatoes carved it in stone, before the first sun ever rose.",
-  "speech.papon.boss2.p4_warrior": "One day a warrior would come, strong enough to beat the last guardian of this world, and take the throne, and carry the whole world on their back.",
   "speech.papon.boss2.p4_moctezuma": "I have seen this before, you know. When the iron men came across the sea, my old friend Moctezuma looked at their captain and saw a god. The Feathered Serpent, come home at last.",
   "speech.papon.boss2.p4_gates": "So he opened his gates. He gave them his gold, his city, his throne... and they took everything.",
   "speech.papon.boss2.p4_mistake": "I will not make his mistake. I will not give you my throne. If you are the one the prophecy speaks of, then you will have to take it from me.",
@@ -1159,5 +1156,6 @@
   "speech.papon.boss2.open_fraud": "...Fraud.",
   "speech.papon.boss2.open_house": "Ahh, who cares. Tonight... tacos are on the house.",
   "speech.papon.boss2.tale_howgot": "Do you want to know how I got this scar?",
-  "speech.papon.boss2.tale_ofcourse": "Of course he did. He can't keep my name out of his mouth."
+  "speech.papon.boss2.tale_ofcourse": "Of course he did. He can't keep my name out of his mouth.",
+  "speech.papon.boss2.tale_throne": "You see that throne up there? I never sat on it. Not one time."
 }

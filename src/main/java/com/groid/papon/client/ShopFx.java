@@ -30,7 +30,7 @@ public final class ShopFx {
 
     /** Everything at a tick; {@code hand}: his right one, in the truck's blocks. */
     public static TaleFx.Frame at(float t, Vec3 hand) {
-        TaleFx.Frame f = new TaleFx.Frame(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        TaleFx.Frame f = new TaleFx.Frame();
         float touch = ShopScene.at("touch"), light = ShopScene.at("light"), lit = ShopScene.lit(t), dim = lit * (1 - 0.75F * ShopScene.ramp(t, ShopScene.at("half") - 4, ShopScene.at("half") + 6) * (1 - ShopScene.ramp(t, ShopScene.at("back") + 10, ShopScene.at("back") + 22)));
         // one marigold petal, out of nowhere
         if (t < light + 4) {

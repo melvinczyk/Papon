@@ -4621,9 +4621,9 @@ def b_d_juicio():
 P4_BEAT = 9.28 / 20                  # a beat of Persona Ideal (boss/Fiesta.BEAT), seconds
 
 
-def stroll(a, walks, end, swing=19):
-    """His legs over the walks (seconds, from .. to), a foot down every 0.65 s (boss/TaleCues.PACE); a little weight on each; still and square between. Returns the lift of
-    him, for root's own keys."""
+def stroll(a, walks, end, swing=19, keep=True):
+    """His legs over the walks (seconds, from .. to), a foot down every 0.65 s (boss/TaleCues.PACE); a little weight on each; still and square between. Not kept:
+    the keys, for a clip that has more to say with them (settle_legs)."""
     legs, low = {1: [(0, [0, 0, 4])], -1: [(0, [0, 0, -4])]}, [(0, [0, 0, 0])]
     for go, stop in walks:
         for g in (1, -1):
@@ -4638,65 +4638,109 @@ def stroll(a, walks, end, swing=19):
         for g in (1, -1):
             legs[g].append((round(stop + .35, 2), [0, 0, 4 * g], IO))
         low.append((round(stop + .35, 2), [0, 0, 0], IO))
+    if keep:
+        settle_legs(a, legs, low, end)
+    return legs, low
+
+
+def settle_legs(a, legs, low, end):
     for g, bone in ((1, 'leg_r'), (-1, 'leg_l')):
-        a.rot(bone, legs[g] + [(end, [0, 0, 4 * g])], 'lin')
-    a.pos('root', low + [(end, [0, 0, 0])], 'lin')
+        a.rot(bone, [(round(k[0], 2), *k[1:]) for k in legs[g]] + [(end, legs[g][-1][1])], 'lin')
+    a.pos('root', [(round(k[0], 2), *k[1:]) for k in low] + [(end, low[-1][1])], 'lin')
 
 
 BEHIND = ([38, -36, 6], 1.1, 0)          # his hands clasped at his back: he is telling a story
 
 
+# (2026-12-24, scene 5 for good) on the edge of the stage: his hands on it either side of him, his boots over it
+SAT = ([-6, 0, 24], 1, 0)
+SITTING = {1: [-80, 0, 6], -1: [-80, 0, -6]}
+
+
+def seat(legs, low, down=None, up=None):
+    """Up onto the edge of it ({@code down}: hop, sat) or off it ({@code up}: up, landed), for his legs and the height of him (px): seated he is a leg's length lower."""
+    if down:
+        hop, sat = down
+        for g in (1, -1):
+            legs[g] += [(hop, [0, 0, 4 * g]), (hop + .16, [-34, 0, 5 * g], 'easeOutQuad'), (sat, [-92, 0, 6 * g], 'easeOutQuad'), (sat + .28, [-66, 0, 6 * g], IO), (sat + .55, [-84, 0, 6 * g], IO), (sat + .8, SITTING[g], IO)]
+        low += [(hop - .32, [0, 0, 0]), (hop - .06, [0, -.7, 0], IO), (hop + .1, [0, 0, 0], 'easeOutQuad'), (sat, [0, -4, 0], 'easeInQuad')]
+    else:
+        off, land = up
+        for g in (1, -1):
+            legs[g] += [(0, SITTING[g]), (off, SITTING[g]), (off + .18, [-46, 0, 5 * g], 'easeInQuad'), (land - .08, [-14, 0, 4 * g]), (land, [0, 0, 4 * g], 'easeOutQuad')]
+        low += [(0, [0, -4, 0]), (off, [0, -4, 0]), (off + .2, [0, -2.6, 0], 'easeInQuad'), (land - .02, [0, 0, 0], 'easeOutQuad'), (land + .1, [0, -1.0, 0], 'easeOutQuad'), (land + .42, [0, 0, 0], IO)]
+
+
+def squash(a, end, falls):
+    """The breath in him, and what it does to him to come down on something (seconds, how hard)."""
+    n = max(1, round(end / 2.6))
+    ks = [(round(end * (i + k) / n, 2), [1 + .007 * h, 1 + .012 * h, 1 + .012 * h], IO) for i in range(n) for k, h in ((.42, 1), (1, 0))]
+    for t, hard in falls:
+        ks = [k for k in ks if not t - .2 < k[0] < t + .75] + [(round(t - .04, 2), [1 - .3 * hard, 1 + .4 * hard, 1 - .3 * hard], IO), (round(t + .06, 2), [1 + .8 * hard, 1 - hard, 1 + .8 * hard], 'easeOutQuad'), (round(t + .26, 2), [1 - .2 * hard, 1 + .25 * hard, 1 - .2 * hard], IO), (round(t + .5, 2), [1, 1, 1], IO)]
+    a.scale('body', [(0, [1, 1, 1])] + sorted(ks, key=lambda k: k[0]), 'lin')
+
+
 @clean()
 def b_p4_prophecy():
-    """BossState.P4_PROPHECY (boss/TaleScene walks and turns him). A slow walk, hands clasped behind his back: "Ten thousand years, amigo..."; he stops, looks up at his
-    throne, one arm out toward it (p4.throne), and the hand comes home to his heart on "to keep it warm". Then past what he remembers, hands behind him again, an eye on
-    each thing as he goes by it; one open hand for the warrior. The coupon out from behind him (p4.coupon_out), looked at, "I knew it was real, the moment I
-    saw it. I had to see..." lowered, a breath, and put at you: "if YOU were." (p4.you); and away."""
-    go1, stop1, look, line, carved, go2, stop2, w, go3, stop3, out, cp, you, away, end = (beat('p4.' + n, d) for n, d in (
-        ('go1', 10), ('stop1', 113), ('throne_look', 119), ('throne', 133), ('carved', 262), ('go2', 266), ('stop2', 344), ('warrior', 368), ('go3', 374), ('stop3', 464), ('coupon_out', 542),
-        ('coupon', 576), ('you', 690), ('coupon_away', 739), ('prophecy_end', 761)))
+    """BossState.P4_PROPHECY (boss/TaleScene walks and turns him). Over to the band's stage, hands clasped behind his back: "Ten thousand years, amigo..."; round, his back to
+    it (p4.stop1), both hands to the edge, up (p4.hop) and down on it (p4.sat); all the air goes out of him. "You see that throne up there?" (p4.throne): a thumb over his
+    shoulder, and not a look; "I never sat on it." and the hand is back on the boards before "Not one time." (p4.once). The coupon out from behind him (p4.coupon_out), looked
+    at, "I knew it was real, the moment I saw it. I had to see..." lowered, a breath, and put at you: "if YOU were." (p4.you); and away."""
+    go, stop, hop, sat, line, once, out, cp, you, away, end = (beat('p4.' + n, d) for n, d in (
+        ('go1', 6), ('stop1', 132), ('hop', 154), ('sat', 164), ('throne', 208), ('once', 262), ('coupon_out', 330), ('coupon', 364), ('you', 484), ('coupon_away', 527), ('prophecy_end', 549)))
     a = B('p4_prophecy', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     A = Arms(a)
-    THERE = ([-104, 8, 16], 1.8, 4)
+    THUMB = ([-148, 0, 42], 1.55, 0)
     HELD = ([-50, 0, 90], 1.4, 2)
-    A.at(0, (SCAR_R, 1.3, 4), ([-10, 0, -20], 1, 0)).both(.8, BEHIND)
-    A.at(line - .1, BEHIND).at(line + .6, THERE).at(line + 3.1, THERE).at(line + 3.7, (SCAR_R, 1.25, 4)).at(carved - .8, (SCAR_R, 1.25, 4)).at(carved, BEHIND)
-    A.at(w + 4.6, BEHIND).at(w + 5.3, A.OPEN).at(w + 7.9, A.OPEN)
-    A.at(out - .25, BEHIND).at(out + .35, ([44, -30, 14], 1.15, 0)).at(out + 1.05, HELD).at(cp + 2.9, HELD).at(cp + 3.8, ([-62, 0, 62], 1.3, 3)).at(you - .12, ([-58, 0, 66], 1.25, 3)).at(you + .16, ([-88, 2, 30], 1.85, 5), ease='easeOutBack').at(away - .3, ([-86, 2, 32], 1.8, 5)).at(away + .45, BEHIND)
-    A.at(end - .05, None, A.m(BEHIND))
+    A.at(0, ([-10, 0, 20], 1, 0), ([-10, 0, -20], 1, 0)).both(.8, BEHIND).both(stop + .1, BEHIND).both(hop - .3, ([14, 0, 30], 1, 0)).both(hop + .2, ([18, 0, 46], 1.1, 0), 'easeOutQuad').both(sat + .1, ([-2, 0, 40], 1, 0)).both(sat + .7, SAT)
+    A.at(line - .15, SAT).at(line + .5, THUMB, ease='easeOutBack').at(line + 2.9, ([-144, 0, 44], 1.55, 0)).at(line + 3.8, SAT)
+    A.at(out - .25, SAT).at(out + .35, ([44, -30, 14], 1.15, 0)).at(out + 1.05, HELD).at(cp + 2.9, HELD).at(cp + 3.8, ([-62, 0, 62], 1.3, 3)).at(you - .12, ([-58, 0, 66], 1.25, 3)).at(you + .16, ([-92, 0, 58], 1.75, 5), ease='easeOutBack').at(away - .3, ([-90, 0, 60], 1.7, 5)).at(away + .5, SAT)
+    A.at(end - .05, None, A.m(SAT))
     A.done(end)
-    a.rot('torso', [(0, [-4, 0, 4]), (go1 + .6, [7, 0, 0], IO), (stop1 - .3, [6, 0, 0]), (look + .8, [-20, 0, 0], IO), (line + 3.2, [-18, 0, 0]), (line + 3.9, [-10, 0, 3], IO), (carved - .6, [-8, 0, 3]), (carved + .3, [2, 0, 0], IO),
-                    (carved + 1.4, [1, 9, 0], IO), (stop2 - .4, [1, 9, 0]), (w, [0, 6, 0], IO), (go3 + .5, [2, 0, 0], IO), (stop3 - .2, [0, 5, 0], IO), (w + 5.2, [-7, 4, 0], IO), (w + 7.8, [-6, 4, 0]), (out + .2, [2, 0, 0], IO),
-                    (out + 1.1, [9, 6, 0], IO), (cp + 1.4, [8, 6, 0]), (cp + 2.9, [1, 0, 0], IO), (cp + 4.0, [-4, 0, 3], IO), (you - .12, [-6, 0, 4]), (you + .16, [11, 0, -3], 'easeOutBack'), (away - .4, [9, 0, -3]), (end, [0, 0, 0], IO)], 'lin')
-    breathing(a, end)
-    stroll(a, ((go1, stop1), (go2, stop2), (go3, stop3)), end)
+    a.rot('torso', [(0, [0, 0, 0]), (go + .6, [7, 0, 0], IO), (stop - .3, [6, 0, 0]), (stop + .4, [0, 0, 0], IO), (hop - .3, [2, 0, 0]), (hop - .06, [13, 0, 0], IO), (hop + .22, [-8, 0, 0], 'easeOutQuad'), (sat + .08, [16, 0, 0], 'easeOutQuad'), (sat + .7, [3, 0, 0], IO),
+                    # the breath he has been holding for a very long time
+                    (sat + 1.2, [-3, 0, 0], IO), (sat + 2.0, [9, 0, 0], IO), (line - .1, [8, 0, 0]), (line + .5, [4, -5, -3], IO), (line + 2.8, [5, -5, -3]), (line + 3.8, [7, 0, 0], IO), (once + .1, [8, 0, 0]), (once + 1.0, [11, 0, 1], IO),
+                    (out - .1, [9, 0, 0], IO), (out + .4, [4, -4, 0], IO), (out + 1.1, [9, 6, 0], IO), (cp + 1.4, [8, 6, 0]), (cp + 2.9, [3, 0, 0], IO), (cp + 4.0, [-2, 0, 3], IO), (you - .12, [-4, 0, 4]), (you + .16, [13, 0, -3], 'easeOutBack'), (away - .4, [11, 0, -3]), (end, [7, 0, 0], IO)], 'lin')
+    squash(a, end, [(sat, .10)])
+    legs, low = stroll(a, ((go, stop),), end, keep=False)
+    seat(legs, low, down=(hop, sat))
+    settle_legs(a, legs, low, end)
     still_brows(a)
     return a
 
 
+@clean()
 def b_p4_throne():
-    """BossState.P4_THRONE (boss/TaleScene walks and turns him). On past them, hands behind his back: "I have seen this before, you know..."; he stops where his old friend
-    knelt, one hand open toward him on "saw a god". On to the gates, both arms opened as they were ("So he opened his gates"), and they stay open until there is nothing
-    left to give (p4.took): down. The last light; he turns round to you, square, his arms at his sides: "I will not make his mistake." One finger, on "take it from me".
-    The moon (p4.moon): he looks up; a hand toward it ("After all this time..."); and on "la luna knows it too" the hand comes home to his heart."""
-    go4, stop4, moct, go5, stop5, gates, took, mistake, moon, proph, luna, end = (beat('p4.' + n, d) for n, d in (
-        ('go4', 10), ('stop4', 122), ('moctezuma', 18), ('go5', 249), ('stop5', 323), ('gates', 249), ('took', 339), ('mistake', 395), ('moon', 581), ('prophecy', 747), ('lunaknows', 842), ('throne_end', 935)))
+    """BossState.P4_THRONE (boss/TaleScene moves and turns him). On the edge of the stage: "I have seen this before, you know..."; one hand opened on "saw a god", and left lying
+    open on his knee; both of them while his friend gives it all away, and shut on "they took everything" (p4.took). He looks at the sand a while; then off the edge of it,
+    both hands (p4.up, p4.landed), and up to all of his height: "I will not make his mistake.", coming to you (p4.go2). One finger, on "take it from me". The moon (p4.moon);
+    its light (p4.moonlit) on the back of him: "After all this time..."; "Ha...": round to it, and his hand comes home to his heart."""
+    moct, gates, took, up, landed, mistake, go, stop, moon, lit, proph, luna, end = (beat('p4.' + n, d) for n, d in (
+        ('moctezuma', 18), ('gates', 251), ('took', 341), ('up', 400), ('landed', 409), ('mistake', 433), ('go2', 467), ('stop2', 533), ('moon', 617), ('moonlit', 721), ('prophecy', 765), ('lunaknows', 857), ('throne_end', 949)))
     a = B('p4_throne', end, 'hold')
     a.scale('blood', [(0, SHOWN), (end, SHOWN)], 'lin')
     A = Arms(a)
     god_ = moct + 6.6
-    REACH = ([-96, 4, 30], 1.6, 4)
-    A.both(0, BEHIND).at(god_ - .2, BEHIND, A.m(BEHIND)).at(god_ + .6, A.OPEN).at(gates - .9, A.OPEN).at(gates - .2, BEHIND)
-    A.at(gates + .35, BEHIND, A.m(BEHIND)).both(gates + 1.3, A.LOW).both(took - .1, A.LOW).both(took + 1.0, A.REST)
+    GIVEN, SHUT = ([-46, 6, 34], 1.05, 0), ([-30, 0, 30], .95, 0)
+    A.both(0, SAT).at(moct + 2.0, SAT).at(moct + 2.7, A.OPEN).at(moct + 4.0, A.OPEN).at(moct + 4.8, SAT).at(god_ - .2, SAT, A.m(SAT)).at(god_ + .6, A.OPEN).at(gates - .9, A.OPEN)
+    A.at(gates - .1, None, A.m(SAT)).both(gates + 1.0, GIVEN).both(took - .05, GIVEN).both(took + .45, SHUT).both(took + 1.3, SHUT).both(took + 2.0, SAT)
+    A.both(up - .3, SAT).both(up - .05, ([10, 0, 30], .95, 0)).both(up + .2, ([16, 0, 44], 1.15, 0), 'easeOutQuad').both(landed + .1, ([-6, 0, 38], 1, 0)).both(landed + .7, A.REST)
     A.both(mistake + 6.2, A.REST).at(mistake + 6.7, A.YOU).at(moon - .1, A.YOU).at(moon + .7, A.REST)
-    A.at(proph - .4, A.REST).at(proph + .9, REACH).at(luna - .2, REACH).at(luna + .7, (SCAR_R, 1.3, 4))
+    A.both(lit + .1, A.REST).both(lit + 1.6, ([-16, 0, 34], 1.05, 0)).both(luna - .1, ([-16, 0, 34], 1.05, 0)).at(luna + .9, A.REST).at(luna + 1.2, None, A.m(A.REST)).at(luna + 1.9, (SCAR_R, 1.3, 4))
     A.done(end)
-    a.rot('torso', [(0, [0, 0, 0]), (go4 + .5, [6, 0, 0], IO), (stop4 - .3, [4, 6, 0], IO), (god_, [3, 8, 0], IO), (god_ + 1.4, [-6, 8, 0], IO), (gates - .6, [-2, 4, 0], IO), (go5 + .6, [3, 0, 0], IO), (stop5, [-3, 0, 0], IO), (took, [-3, 0, 0]),
-                    (took + 1.9, [12, 0, 0], IO), (mistake - .6, [12, 0, 0]), (mistake + .2, [0, 0, 0], IO), (mistake + 6.1, [-1, 0, 0]), (mistake + 6.8, [5, 0, 0], IO), (moon - .1, [5, 0, 0]), (moon + 1.6, [-22, 0, 0], IO), (proph, [-20, 0, 0], IO),
-                    (proph + 1.2, [-25, 0, 0], IO), (luna - .3, [-24, 0, 0]), (luna + .15, [-20, 0, 0], IO), (luna + .35, [-24, 0, 2], IO), (luna + .55, [-20, 0, 0], IO), (luna + .8, [-23, 0, 3], IO), (end, [-22, 0, 3], IO)], 'lin')
-    breathing(a, end)
-    stroll(a, ((go4, stop4), (go5, stop5)), end)
+    a.rot('torso', [(0, [7, 0, 0]), (moct + 1.6, [5, 3, 0], IO), (moct + 3.4, [2, -3, 2], IO), (god_, [6, 3, 0], IO), (god_ + 1.4, [-3, 4, 0], IO), (gates - .4, [5, 0, 0], IO), (gates + 1.2, [1, 0, 0], IO), (took - .1, [2, 0, 0]),
+                    (took + .5, [12, 0, 0], IO), (took + 1.8, [16, 0, 0], IO), (up - .35, [15, 0, 0]), (up - .02, [20, 0, 0], IO), (up + .25, [4, 0, 0], 'easeOutQuad'), (landed + .1, [17, 0, 0], 'easeOutQuad'), (landed + .95, [-2, 0, 0], IO),
+                    (mistake + .2, [0, 0, 0], IO), (go + .5, [4, 0, 0], IO), (stop - .2, [4, 0, 0]), (stop + .4, [0, 0, 0], IO), (mistake + 6.1, [-1, 0, 0]), (mistake + 6.8, [6, 0, 0], IO), (moon - .1, [6, 0, 0]), (moon + 1.0, [0, 0, 0], IO), (moon + 2.6, [-2, 3, 1], IO), (moon + 3.6, [-4, -4, -1], IO), (moon + 4.6, [-1, -2, 0], IO),
+                    (lit - .1, [1, 0, 0]), (lit + .5, [-3, 0, 0], IO), (proph + .4, [-4, 0, 0], IO), (proph + 1.4, [-5, 0, 2], IO), (proph + 3.0, [2, 0, 0], IO), (luna - .1, [2, 0, 0]), (luna + .12, [5, 0, 0], IO), (luna + .3, [1, 0, 2], IO), (luna + 1.1, [-20, 0, 0], IO), (end, [-22, 0, 3], IO)], 'lin')
+    squash(a, end, [(landed, .11)])
+    legs, low = {1: [], -1: []}, []
+    seat(legs, low, up=(up, landed))
+    l2, w2 = stroll(a, ((go, stop),), end, keep=False)
+    for g in (1, -1):
+        legs[g] += l2[g][1:]
+    low += w2[1:]
+    settle_legs(a, legs, low, end)
     still_brows(a)
     a.sound(round(luna, 2), 'chuckle')
     return a

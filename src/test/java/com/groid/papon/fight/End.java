@@ -87,7 +87,7 @@ final class End {
         o.addProperty("gone", DeathScene.gone(s, t));
         o.addProperty("wave", DeathScene.wave(s, t));
         o.addProperty("dim", DeathScene.black(s, t));
-        DeathScene.You y = DeathFx.warrior(s, t) ? null : DeathScene.you(s, t);
+        DeathScene.You y = DeathScene.you(s, t);
         if (y != null) o.add("yourself", you(y));
         float[][] c = YearFx.tint(DeathScene.year(s, t));
         JsonArray year = new JsonArray();
