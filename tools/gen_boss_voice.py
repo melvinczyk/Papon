@@ -167,10 +167,12 @@ DIRECTION = {
     'hearts': ('animated', NATURAL + 'You are %s, on your knees before a whole stadium with your arms open, begging and commanding at once: a loud, passionate cry from the bottom of the chest, the voice rough and cracking with emotion, tears in it, "HEARTS" long and wide open.' % STAR),
     'souls': ('animated', NATURAL + 'You are %s, louder than you have ever been, crying out to a whole stadium for the last thing they have: desperate, thunderous, the voice breaking with passion, "SOULS" enormous and held for a long time.' % STAR),
     'strength': ('animated', NATURAL + 'You are %s, at the very top of your voice, arms up to the moon, everything you have left in it: a huge, soaring, heartbroken, glorious war cry, every word hammered, "STRENGTH" the biggest of all, held until the breath is gone.' % STAR),
-    'inthedark': ('animated', NATURAL + 'You are %s, in complete darkness, your mouth right at somebody\'s ear: very low, slow, almost a whisper, deep and gravelly, amused and terribly dangerous, long pauses, enjoying every word because you know what is coming and they do not.' % STAR),
-    'halfbaked': ('animated', NATURAL + 'You are %s, in complete darkness, your mouth right at somebody\'s ear: low, slow, deep and gravelly, a smile nobody can see. A small pause before the last two words, and those two bitten off, dark and delicious, falling to a full stop.' % STAR),
-    'iam': ('animated', NATURAL + 'You are %s, something ancient opening its eyes in the dark and saying what it is: very deep, very slow, calm, absolute, resonant in the chest, a weight on the name like a door closing. Three words, a full stop.' % STAR),
-    'final': ('animated', NATURAL + 'You are %s, reborn as a god, saying your title in the silence before the end of the world: the deepest, slowest and most powerful voice you have, a growl of pride under it, each word its own, "GUARDIAN" rolling out like thunder and falling to a full stop. Not shouted.' % STAR),
+    # (2026-12-24, the user: "my sisters" "sounds like a woman", and the lines in the dark "like he is speaking in a small room ... and its also pitched down": no whispering at an
+    # ear, no "as deep as you can"; his own voice, close, with everything in it; and nothing done to it after)
+    'sisters': ('animated', NATURAL + 'You are %s, a big, broad man with a deep, rough, manly chest voice, greeting his people the way an old general says goodbye to his soldiers: low, solid, warm and grave, the second half as deep and as firm as the first, a full stop at the end of each. Not soft, not sweet, not breathy, never high.' % STAR),
+    'baked': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: relaxed, amused, completely sure of yourself, half a smile in it, like a man with the winning card in his hand. "Half baked" is the joke and you enjoy it: punched, and falling to a full stop. Not a whisper, no echo.' % STAR),
+    'iam': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: calm, proud and certain, taking your time, every word firm, all the weight on your own name, falling to a full stop. Not a whisper, not a growl, no echo.' % STAR),
+    'final': ('animated', NATURAL + 'You are %s, in your own full, strong voice, close to the microphone, clear, bright and dry, saying your title like a king: majestic, powerful, thrilled with it, "GUARDIAN" big and ringing from the chest and falling to a full stop. Not shouted, not a growl, no echo.' % STAR),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
     'joy': ('animated', NATURAL + 'You are %s, having the time of your life at a fiesta: delighted, laughing as you talk, '
@@ -659,7 +661,7 @@ LINES = {
     'soul_ask':  ("Tonight, I ask you for everything. Give me your hearts! Give me your SOULS! GRANT ME YOUR STRENGTH!", 'askall'),
     # the transformation
     # (in the black, over his own heart; and his name in two halves, his eyes shut between them. "do not make him scream")
-    'soul_baked': ("You know... it's not right to go into a fight half baked.", 'inthedark'),
+    'soul_baked': ("You know... it's not right to go into a fight half baked.", 'baked'),
     'soul_iam':  ("I am Papon.", 'iam'),
     'soul_final': ("The Final Guardian.", 'final'),
     # the bow, the serpents, the band, the muchachas, you
@@ -837,18 +839,17 @@ PARTS['tale_ofcourse'] = [("Of course he did.", 'ofcourse', 0.34), ("He can't ke
 PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it.", 'knewit', 0.55), ("I had to see...", 'hadtosee', 0.95), ("if YOU were.", 'ifyou', 0)]
 ONCE = 88          # the tick of the line "Not one time." starts on
 PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
-PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("my sisters.", 'callone', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
+PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("My brothers... my sisters.", 'sisters', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
 PARTS['soul_ask'] = [("Tonight, I ask you for everything.", 'everything', 0.75), ("Give me your hearts!", 'hearts', 0.35), ("Give me your SOULS!", 'souls', 0.55), ("GRANT ME YOUR STRENGTH!", 'strength', 0)]
-PARTS['soul_baked'] = [("You know...", 'inthedark', 0.9), ("it's not right to go into a fight... half baked.", 'halfbaked', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
-SMALL = {'truck_chef': 1.42, 'soul_iam': 0.93, 'soul_final': 0.92}          # (and a bigger one: the last two, out of the dark)
+SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
 ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
-        'soul_call.0': ["My brotherrrs..."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final... GUARDIAN."], 'soul_iam': ["I... am Papon."],
+        'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final... GUARDIAN."], 'soul_iam': ["I... am Papon."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
@@ -1228,10 +1229,14 @@ PICKED = {
           'finale_getup.1': 17, 'finale_notable': 27, 'finale_ann_melvin.1': 1, 'finale_ann_melvin.2': 19,
           'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
           # (2026-12-24) by pitch, by effort and by how they end: hoarse and falling away for the first four; 293, 440, 500 Hz for the three he cries out
-          'soul_call.0': 16, 'soul_call.1': 7, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
-          'soul_baked.0': 19, 'soul_baked.1': 10, 'soul_iam': 24, 'soul_final': 25}
+          'soul_call.0': 16, 'soul_call.1': 8, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
+          'soul_baked': 19, 'soul_iam': 24, 'soul_final': 39}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 CUT = {('finale_ann_melvin.2', 19): 0.97}
+# (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)
+FROM = {('soul_call.1', 8): 1.88}
+# (line, take): dB off everything over 4.5 kHz (two words that are half S)
+SOFTER = {('soul_call.1', 8): 5}
 # a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing
 PAUSED = {}
 SYNTH = set()             # (2026-10-06) not read out by the model at all: tools/gen_p4_roar.py synthesizes it; build() leaves it as built
@@ -2056,6 +2061,12 @@ def hold():
 def taken(line, k):
     """A take's audio, cut by hand where CUT says so."""
     y, sr = load_mono(take_path(line, k))
+    if (line, k) in FROM:
+        y, f = y[int(FROM[line, k] * sr):].copy(), int(0.01 * sr)
+        y[:f] *= np.linspace(0, 1, f)
+    if (line, k) in SOFTER:
+        from scipy.signal import butter, sosfiltfilt
+        y = (y - (1 - 10 ** (-SOFTER[line, k] / 20)) * sosfiltfilt(butter(2, 4500, btype='high', fs=sr, output='sos'), y)).astype(np.float32)
     if (line, k) in CUT:
         y, f = y[:int(CUT[line, k] * sr)].copy(), int(0.05 * sr)
         y[-f:] *= np.linspace(1, 0, f) ** 2

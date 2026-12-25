@@ -26,17 +26,19 @@ public final class GuardianCues {
         far(l, "p4.turn", 0, "papon:boss.cine_moon", 1.0F, 0.8F);
         l = of(m, BossState.P4_SOULS);
         // he means it: they take a breath, all of them
-        far(l, "", 6, "papon:guardian.breath", 0.8F, 0.95F);
+        far(l, "", 6, "papon:guardian.breath", 0.6F, 0.95F);
         // theirs, out of every row; and in
-        far(l, "", GuardianScene.STANDS, "papon:boss.cine_souls", 1.0F, 1.0F);
+        far(l, "", GuardianScene.STANDS, "papon:boss.cine_souls", 0.5F, 1.0F);
         for (int i = 0; i < 24; i += 4) {
             double a = i * 2.4;
-            add(l, "", GuardianScene.STANDS + 6 + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.8F, 0.8F + 0.05F * (i * 7 % 11));
+            add(l, "", GuardianScene.STANDS + 6 + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.4F, 0.8F + 0.05F * (i * 7 % 11));
         }
         him(l, "", GuardianScene.STANDS + 60, "papon:boss.cine_absorb", up, 0.7F, 0.85F);
         // his band's, higher and higher (every other one of the wave of them: they go five ticks apart)
         int[] order = {1, 4, 5, 6, 9, 2, 7, 10, 12};
-        for (int i = 0; i < order.length; i++) add(l, "", GuardianScene.soulAt(order[i]), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 1.0F, 0.88F + 0.055F * i);
+        for (int i = 0; i < order.length; i++) add(l, "", GuardianScene.soulAt(order[i]), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 0.6F, 0.88F + 0.055F * i);
+        // and what they let out: afraid, under their breath, and as it goes
+        for (GuardianScene.Cry c : GuardianScene.CRIES) add(l, "p4.band", c.at(), "papon:voice.band." + c.line(), stage.add(0, 0, 0.6), c.volume(), c.pitch());
         // and there is one left: the wind, and the two of them
         far(l, "p4.singer", 12, "papon:tale.air", 0.7F, 0.8F);
         add(l, "p4.last", 0, "papon:guardian.leave", singer, 1.0F, 1.0F);

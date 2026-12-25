@@ -381,7 +381,7 @@ public final class GuardianFx {
     // ------------------------------------------------------------------ in the game
 
     @Nullable
-    private static PaponBossEntity boss() {
+    static PaponBossEntity boss() {
         PaponBossEntity b = MuertosSky.boss();
         return b != null && b.inColiseum() && GuardianScene.on(b.getBossState()) && Cinematic.isActive() ? b : null;
     }

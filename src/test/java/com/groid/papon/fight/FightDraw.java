@@ -761,12 +761,16 @@ final class FightDraw {
                 if (scene.equals("apology")) song(i);
                 if (wake) Cast.set(com.groid.papon.client.SongPlayer.class, null, "active", false);
                 for (int j = 0; j < roles.length; j++) {
-                    if (scene.equals("apology") || wake) {
+                    if (scene.equals("apology") || wake || scene.equals("guardian") && k.state() == BossState.P4_SOULS) {
                         Cast.Mariachi who = Cast.band.get(j);
                         who.line = "";
                         for (Story.Said q : story.said) if (wake && q.at() <= i && i < q.at() + q.ticks() && !q.who().equals("him")) for (Object[] l : WakeScene.SAID) if (l[2].equals(q.line()) && l[3] == roles[j]) {
                             who.line = q.line();
                             who.said = i - q.at();
+                        }
+                        if (scene.equals("guardian")) for (GuardianScene.Cry q : GuardianScene.CRIES) if (q.who() == j && k.t() >= GuardianScene.at("band") + q.at()) {
+                            who.line = q.line();
+                            who.said = (int) (k.t() - GuardianScene.at("band") - q.at());
                         }
                         GeoSim.Actor player = players[j];
                         who.state = band(roles[j], k);

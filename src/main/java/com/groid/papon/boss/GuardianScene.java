@@ -222,15 +222,25 @@ public final class GuardianScene {
     /** The night of it. Never so dark that nobody can see what it does to them; and the lamps of the dead's house are lit. */
     public static float night(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 0, 40), 0.92F, 0.52F) : s == BossState.P4_SOULS ? 0.52F : s == BossState.P4_HALFBAKED ? t < at("flash") ? 0.92F : 0.34F : s == BossState.P4_BOW ? Mth.lerp(ramp(t, 0, 60), 0.34F, 0.55F) : 0.55F; }
 
-    /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it: not a sound out of them while he asks; afraid, under their breath; nothing in the dark but his
-     *  heart; and then all of it, a little under him on one knee, and up again with him. */
+    /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it. Never nothing (2026-12-24, the user: "the crowd is too silent but when we pass over them they are
+     *  super loud"; "the crowd should always be heard even if its just a little"): under their breath while he asks, more of them with every thing he asks for; afraid, all of them
+     *  at once, as it leaves them; what is left of them; a breath of it in the dark, under his heart; and then all of it, a little under him on one knee, and up again with him. */
     public static float noise(BossState s, float t) {
-        if (s == BossState.P4_BRETHREN) return 0;
-        if (s == BossState.P4_SOULS) return 0.10F * ramp(t, 0, 24) * (1 - ramp(t, STANDS_END - 30, STANDS_END + 20));
+        if (s == BossState.P4_BRETHREN) return 0.045F * ramp(t, 0, 30) + 0.05F * ramp(t, at("hearts"), at("hearts") + 30) + 0.06F * ramp(t, at("yours"), at("yours") + 30) + 0.06F * ramp(t, at("strength"), at("strength") + 40);
+        if (s == BossState.P4_SOULS) return Mth.lerp(ramp(t, STANDS_END - 20, STANDS_END + 40), 0.215F + 0.1F * ramp(t, STANDS - 20, STANDS + 30), 0.05F) - 0.032F * ramp(t, at("zoom") - 10, at("zoom") + 10);
         if (s != BossState.P4_HALFBAKED) return -1;
-        if (t < at("flash")) return 0;
+        if (t < at("flash")) return 0.018F;
         return 1 - 0.35F * ramp(t, at("kneel") - 10, at("kneel") + 30) + 0.35F * ramp(t, at("rises"), at("rises") + 40);
     }
+
+    /** What his band lets out in those five shots ("when we pan to the mariachi scared they make no sounds"): {who (BandRole), ticks after p4.band}, and what (voice.band.*), under their
+     *  breath until it goes, and as it goes; how loud, how high. Their mouths go by it (client/MariachiModel). */
+    public record Cry(int who, int at, String line, float volume, float pitch) {}
+    public static final Cry[] CRIES = {new Cry(1, 2, "fear_a", 0.8F, 1.0F), new Cry(1, GOES[1], "torn_a", 0.9F, 1.0F),
+            new Cry(5, 34, "fear_d", 0.8F, 1.0F), new Cry(4, GOES[4], "torn_c", 0.8F, 1.06F), new Cry(6, GOES[6], "torn_b", 0.85F, 0.94F),
+            new Cry(9, 82, "fear_c", 0.95F, 0.86F), new Cry(9, GOES[9], "torn_a", 0.95F, 0.8F),
+            new Cry(10, 112, "fear_b", 0.7F, 1.05F), new Cry(2, GOES[2], "torn_c", 0.7F, 0.95F), new Cry(8, GOES[8], "torn_b", 0.7F, 1.05F),
+            new Cry(12, 158, "fear_e", 0.85F, 1.0F), new Cry(12, GOES[12], "torn_b", 0.9F, 1.0F)};
 
     /** The mist draws off while he calls them: every one of them is to be seen, and what leaves them. */
     public static float fog(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 40, 200), 1, 0.12F) : s == BossState.P4_SOULS ? 0.12F : 0; }

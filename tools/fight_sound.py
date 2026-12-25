@@ -76,6 +76,8 @@ def mix(scene, t0, t1):
             gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (reach(c['sound']) * max(1.0, c['volume'])))
         if not (long_ or c.get('flat') or ':voice.' in c['sound'] or ':boss.cine_' in c['sound'] or ':boss.laser_' in c['sound'] or ':boss.giant_' in c['sound']):
             gains = gains * (0.185 if any(x <= c['at'] < z for x, z in talk) else 0.5)          # (SoundMix.FIGHT, VoiceDuck.get)
+        if ':voice.band.' in c['sound'] and '.count' not in c['sound'] and not c.get('flat'):
+            gains = gains * 0.62                                                                   # (SoundMix.BAND)
         a = int((start - t0) / 20 * SR)
         if 'until' in c:                               # (cut short: it goes as the next comes in)
             m = int((c['until'] - start) / 20 * SR)

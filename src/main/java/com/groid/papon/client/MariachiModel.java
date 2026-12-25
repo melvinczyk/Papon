@@ -103,6 +103,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         BandState s = m.getBandState();
         blink(m, partial, s);
         if (s != BandState.PLAY && s != BandState.COUNT) talk(m, partial);
+        if (s == BandState.DREAD || s == BandState.TAKEN) cry(m, partial);
         if (s != BandState.PLAY && s != BandState.END_PLAY) return;
         Song song = SongPlayer.song();
         BandPoses poses = BandPoses.get();
@@ -379,9 +380,23 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         int sep = sp.indexOf('\u001f');
         String key = sep < 0 ? sp : sp.substring(0, sep);
         if (!key.startsWith("speech.papon.band.")) return;
-        float[] env = talkEnv().get(key.substring("speech.papon.band.".length()));
+        lips(key.substring("speech.papon.band.".length()), (m.speechAge() + partial) / 20F * m.voicePitch());
+    }
+
+    /** What he lets out as his soul is asked for, and as it goes (GuardianScene.CRIES): a sound of the scene's and not a line of his, so there is no bubble to go by. */
+    private void cry(MariachiEntity m, float partial) {
+        com.groid.papon.boss.PaponBossEntity b = m.hired() ? null : GuardianFx.boss();
+        if (b == null || b.getBossState() != com.groid.papon.boss.BossState.P4_SOULS) return;
+        float t = b.ticksInState() + partial - com.groid.papon.boss.GuardianScene.at("band");
+        for (com.groid.papon.boss.GuardianScene.Cry c : com.groid.papon.boss.GuardianScene.CRIES)
+            if (c.who() == m.getRole().ordinal() && t >= c.at()) lips(c.line(), (t - c.at()) / 20F * c.pitch());
+    }
+
+    /** His mouth, {@code sec} into a recorded line. */
+    private void lips(String line, float sec) {
+        float[] env = talkEnv().get(line);
         if (env == null) return;
-        float at = (m.speechAge() + partial) / 20F * m.voicePitch() * talkRate;
+        float at = sec * talkRate;
         int i = (int) at;
         if (i >= env.length - 1) return;
         float v = Mth.lerp(at - i, env[i], env[i + 1]);

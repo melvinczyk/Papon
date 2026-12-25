@@ -790,5 +790,13 @@
   "guardian.gather": {"category": "neutral", "sounds": [{"name": "papon:guardian/gather", "attenuation_distance": 64}]},
   "guardian.heart": {"category": "neutral", "sounds": [{"name": "papon:guardian/heart1", "attenuation_distance": 64}, {"name": "papon:guardian/heart2", "attenuation_distance": 64}, {"name": "papon:guardian/heart3", "attenuation_distance": 64}, {"name": "papon:guardian/heart4", "attenuation_distance": 64}]},
   "guardian.house": {"category": "neutral", "sounds": [{"name": "papon:crowd/roar_rec_a", "attenuation_distance": 128}, {"name": "papon:crowd/roar_rec_b", "attenuation_distance": 128}, {"name": "papon:crowd/roar_rec_c", "attenuation_distance": 128}]},
-  "guardian.breath": {"category": "neutral", "sounds": [{"name": "papon:crowd/gasp", "attenuation_distance": 128}]}
+  "guardian.breath": {"category": "neutral", "sounds": [{"name": "papon:crowd/gasp", "attenuation_distance": 128}]},
+  "voice.band.fear_a": {"sounds": [{"name": "papon:voice/band/fear_a", "attenuation_distance": 48}]},
+  "voice.band.fear_b": {"sounds": [{"name": "papon:voice/band/fear_b", "attenuation_distance": 48}]},
+  "voice.band.fear_c": {"sounds": [{"name": "papon:voice/band/fear_c", "attenuation_distance": 48}]},
+  "voice.band.fear_d": {"sounds": [{"name": "papon:voice/band/fear_d", "attenuation_distance": 48}]},
+  "voice.band.fear_e": {"sounds": [{"name": "papon:voice/band/fear_e", "attenuation_distance": 48}]},
+  "voice.band.torn_a": {"sounds": [{"name": "papon:voice/band/torn_a", "attenuation_distance": 48}]},
+  "voice.band.torn_b": {"sounds": [{"name": "papon:voice/band/torn_b", "attenuation_distance": 48}]},
+  "voice.band.torn_c": {"sounds": [{"name": "papon:voice/band/torn_c", "attenuation_distance": 48}]}
 }

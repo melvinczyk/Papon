@@ -73,6 +73,15 @@ DIRECTION = {
     'p4_hype_ready_a': ('cheer', 'The whole band answering at the top of your lungs, a long fired-up shout: READYYY!'),
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
+    # (2026-12-24, the user: "when we pan to the mariachi scared they make no sounds") under their breath, as their souls are asked for; and as they go
+    'fear_a': ('yelp', 'Terrified, under your breath, shaking your head: a grown man whispering no, no, no, quick and trembling, hardly any voice in it.'),
+    'fear_b': ('yelp', 'Terrified, whimpering under your breath with your teeth chattering: a grown man trembling all over, quick shaky little breaths.'),
+    'fear_c': ('yelp', 'A very big man with a deep voice, frightened like a little boy, muttering it to himself: low, shaky, a gulp before it.'),
+    'fear_d': ('yelp', 'Terrified, praying under your breath, fast and trembling, over and over.'),
+    'fear_e': ('yelp', 'The last one left, scared to death, begging in a tiny trembling whisper, close to tears.'),
+    'torn_a': ('yelp', 'The breath is ripped out of your chest: one short choked cry, cut off, then nothing.'),
+    'torn_b': ('yelp', 'A huge shocked gasp as something is pulled out of your chest, the air rushing out of you.'),
+    'torn_c': ('yelp', 'One short frightened cry, choked off at once.'),
     # (2026-12-24) his farewell: one of them starts his name, alone, and then every seat in the house has it (tools/gen_end_sounds.py)
     'p5_name': ('moved', 'Alone in a silent stadium, somebody small in the stands calls the name of a man who is dying: softly, trembling, on the edge of tears, a slow chant, '
                          'the second syllable longer and higher each time, a silence between.'),
@@ -89,11 +98,19 @@ SPOKEN = {
     'yawn': 'Aaaaah... ¿Ya es la hora?',
     'sigh': 'Aaay... Siempre lo mismo con este señor...',
     'gasp': '¡Ah!',
+    'fear_a': 'No, no, no, no...',
+    'fear_b': 'Ay, ay, ay, ay...',
+    'fear_c': 'Ay, mamá...',
+    'fear_d': 'Dios mío, Dios mío...',
+    'fear_e': 'No, por favor, no...',
+    'torn_a': '¡Aaah!',
+    'torn_b': '¡Haaah!',
+    'torn_c': '¡Ay!',
     'p5_name': 'Papón... Papón... Papón...',
     'p5_chant': '¡Pa-pón! ¡Pa-pón! ¡Pa-pón! ¡Pa-pón!',
 }
-EXTRA = {'gasp', 'p5_name', 'p5_chant'}                                  # sound cues, not lines (no bubble)
-NO_CHECK = {'p3_mama', 'gasp'}                     # a scream or a gasp: Whisper cannot judge it
+EXTRA = {'gasp', 'p5_name', 'p5_chant', 'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}                                  # sound cues, not lines (no bubble)
+NO_CHECK = {'p3_mama', 'gasp', 'torn_a', 'torn_b', 'torn_c'}                     # a scream or a gasp: Whisper cannot judge it
 ENGLISH = re.compile(r'\b(what|do|we|just|play|before|he|kills|us|is|looking|at|has|wings|feel|great|one|last|song)\b', re.I)
 
 
@@ -160,7 +177,10 @@ def wer(ref, hyp):
 
 
 # takes chosen over the automatic pick (it likes a wide range: a shout in a woman's register won it): the ones at the band's own pitch
-PICKED = {'finale_jefe': 1, 'finale_mic': 3}
+PICKED = {'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1}
+FEAR = {'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}
+# seconds of it that are heard: it is torn out of him in the middle of a word (boss/GuardianScene.CRIES)
+STOPS = {'fear_a': 1.05, 'fear_d': 1.2, 'fear_e': 1.15}
 
 
 def pick(line, info):
@@ -205,7 +225,10 @@ def build(only=None):
         if sr != SR:
             import librosa
             y = librosa.resample(y, orig_sr=sr, target_sr=SR)
-        y = gbv.trim(y, SR)
+        y = gbv.trim(y, SR) if line not in FEAR else gbv.trim(y, SR, -34, 0.02, 0.1)
+        if line in STOPS and len(y) > STOPS[line] * SR:
+            y = y[:int(STOPS[line] * SR)].copy()
+            y[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))
         y = gbv.loudness(y, SR) * 10 ** (GAIN_DB / 20)
         soundfile.write(os.path.join(out_dir, line + '.ogg'), y, SR, format='OGG', subtype='VORBIS')
         env = sv.envelope(y, SR // RATE)
