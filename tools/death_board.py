@@ -24,8 +24,7 @@ R, OUT, FONT = D.R, 'build/fight/board', '/System/Library/Fonts/Helvetica.ttc'
 # ------------------------------------------------------------------ colours, in a corner nothing uses of each texture they are drawn with
 
 INK = {'dark': (70, 4, 8), 'blood': (138, 10, 14), 'wet': (190, 22, 22), 'shine': (236, 84, 74), 'meat': (206, 84, 62), 'starch': (232, 196, 120), 'bone': (236, 226, 200), 'marrow': (150, 60, 50),
-       'black': (22, 8, 12), 'bruise': (92, 40, 92), 'tear': (120, 205, 255), 'brow': (96, 58, 36), 'petal': (255, 150, 20), 'petal2': (255, 96, 24), 'petal3': (255, 206, 60),
-       'skull': (240, 234, 216), 'skullshade': (206, 198, 180), 'eye': (42, 226, 255), 'glint': (214, 255, 255), 'skin': (218, 168, 80), 'skinshade': (184, 134, 46), 'lip': (104, 78, 42), 'tongue': (170, 60, 66)}
+       'black': (22, 8, 12), 'bruise': (92, 40, 92), 'tear': (120, 205, 255), 'brow': (96, 58, 36), 'petal': (255, 150, 20), 'petal2': (255, 96, 24), 'petal3': (255, 206, 60)}
 SPOT = {}
 _papon = F.Tex.papon
 
@@ -128,85 +127,94 @@ def wounds(tex):
     return c
 
 
-# ------------------------------------------------------------------ what the stands feel: a face each, in the texels of their own (16 x 20, from the top left)
+# ------------------------------------------------------------------ what the stands feel: their own faces, moved; nothing on them painted over (the user, 2026-12-25)
 
-def face(feel, dead):
-    """One look for a fan: boxes a texel deep over his own eyes, brows and mouth, the same places on the skull as on the living."""
-    c = []
-    skin, shade, hole = ('skull', 'skullshade', 'black') if dead else ('skin', 'skinshade', 'lip')
+# brows: how far up, how far the inner ends tilt up (degrees); lids: 0 open .. 1 shut, and only at the outer corner; the light of the eye: aside, down, its size;
+# the mouth: how far it opens (px), how far its ends pull down; tears
+FEELS = {
+    'shock': dict(brow=(2.0, 10), eye=(0, 0, .75), open=3.2, bend=.9),
+    'sob': dict(brow=(.8, 20), lid=1, open=2.6, bend=1.0, tears=2),
+    'plead': dict(brow=(1.2, 22), slope=1, eye=(0, -.6, 1), bend=1.2, tears=1),
+    'down': dict(brow=(.3, 14), lid=.45, eye=(0, 1.0, 1), bend=1.0, tears=1),
+    'brave': dict(brow=(-.6, -8), lid=.25, eye=(0, 0, 1), bend=.5, tears=1),
+    'fear': dict(brow=(1.8, 16), eye=(.8, -.7, .75), open=1.2, bend=.6),
+    'chant': dict(brow=(.8, 18), lid=.7, open=3.4, bend=.6, tears=2),
+}
 
-    def box(x, y, w, h, k, z=.1):
-        c.append(('body', (x - 8, 24 - y - h, -8 - z), (w, h, .1), k))
 
-    def both(x, y, w, h, k, z=.1):
-        box(x, y, w, h, k, z), box(16 - x - w, y, w, h, k, z)
-    # his eyes: x 1..6 of the skull's sockets, one row on the living
-    top, low = (2, 7) if dead else (3, 6)
-    inside = 'black' if dead else 'glint'
-    pupil = 'eye' if dead else 'black'
-    if feel in ('sob', 'chant', 'hide'):
-        both(1, top, 5, low - top, skin, .1)                           # squeezed shut, turned up in the middle
-        both(1.2, low - 1.6, 1.3, .8, 'black', .2), both(2.3, low - 2.4, 1.9, .8, 'black', .2), both(4.0, low - 1.6, 1.3, .8, 'black', .2)
-        both(2, low - .2, 3, .5, shade, .2)
+def feeling(rig, name, dead):
+    """A fan with that on his face: his own brows tilted, the light in his eyes moved, lids of his own bone, his own mouth opened or its ends pulled down."""
+    o = dict(dict(lid=0, slope=0, eye=(0, 0, 1), open=0, bend=0, tears=0), **FEELS[name])
+    body = rig.index['body']
+    front = next(i for i, (p, b) in enumerate(zip(rig.P0, rig.bone)) if b == body and np.ptp(p[:, 2]) < .01 and p[0, 2] < -7.9 and np.ptp(p[:, 1]) > 19)
+    p0, u0 = rig.P0[front], rig.UV[front]
+    lo, hi = u0.min(0), u0.max(0)
+    A = np.linalg.lstsq(np.c_[(u0 - lo) / (hi - lo) * [16, 20], np.ones(4)], p0, rcond=None)[0]        # (texel of his face -> place on it)
+    P, U, B = [], [], []
+
+    def piece(c, r, w, h, at=(0, 0), z=.03, size=1.0, tall=1.0):
+        """These texels of his face, somewhere else on it."""
+        q = (u0 - lo) / (hi - lo)
+        m = np.array([c + w / 2, r + h / 2])
+        t = m + (q - .5) * [w, h]
+        to = m + at + (q - .5) * [w * size, h * size * tall]
+        P.append(np.c_[to, np.ones(4)] @ A - [0, 0, z]), U.append(lo + t / [16, 20] * (hi - lo)), B.append(body)
+
+    aside, down, size = o['eye']
+    if dead:
+        for i, x in enumerate((2, 11)):
+            piece(x, 5, 2, 2, (0, -2), .02)                            # the dark of the socket, over where the light was
+            piece(x, 3, 2, 2, (.5 + aside, .5 + down), .04, size)
     else:
-        w = {'shock': (1.1, 1.1), 'fear': (.9, .9), 'plead': (2, 2), 'down': (2, 1.4), 'brave': (2, 1.6)}[feel]
-        at = {'shock': (3, 4), 'fear': (3.2, 3.4), 'plead': (3.2, 3.0), 'down': (3, 5.2), 'brave': (2.8, 4)}[feel]
-        both(1.4, top + .3, 4.2, low - top - .6, inside, .1)
-        both(at[0] if dead else 3, at[1] if dead else at[1] * .5 + 2.3, w[0], w[1], pupil, .2)
-        if dead and feel in ('plead', 'brave'):
-            both(at[0], at[1], .8, .8, 'glint', .3)
-        if feel in ('plead', 'fear'):                                  # lids down at the outside: the sad slope
-            both(1, top - .2, 1.6, 1.8, skin, .3), both(2.6, top - .2, 1.3, .9, skin, .3)
-        if feel in ('down', 'brave'):
-            both(1, top - .2, 5, 2.4 if feel == 'down' else 1.5, skin, .3), both(1, top + (2.0 if feel == 'down' else 1.1), 5, .4, shade, .35)
-        if feel == 'plead':
-            both(1.8, low - .7, 3.6, .7, 'tear', .3)                   # full to the brim
-    # brows: high for shock, up in the middle for all the rest of it
-    up = {'shock': 0, 'fear': 1.6, 'sob': 1.6, 'chant': 1.4, 'hide': 1.6, 'plead': 2.0, 'down': 1.2, 'brave': -.8}[feel]
-    y = top - (1.8 if feel == 'shock' else .9)
-    for i in range(3):
-        both(1 + i * 1.7, y - up * (i - 1) * .5, 1.8, .9, 'brow', .5)
-    # the mouth: his own painted over, then the one he has now
-    both(2, 13 if dead else 12, 6, 4.4 if dead else 2.6, skin, .08)
-    m = 13.2 if dead else 12.4
-    if feel == 'shock':
-        box(5.6, m - .6, 4.8, 4.6, hole, .2), box(6.4, m - 1.2, 3.2, 5.8, hole, .2), box(6.6, m + 3, 2.8, 1, 'tongue', .3)
-    elif feel in ('sob', 'chant'):                                     # wide open and pulled down at the ends
-        box(4.4, m - .6, 7.2, 3.6, 'black', .2), both(3.4, m + .6, 1.4, 3.2, 'black', .2), box(5, m + 1.8, 6, 1.2, 'tongue', .3)
-        for i in range(4):
-            box(4.8 + i * 1.65, m - .6, 1.3, .9, 'glint' if not dead else 'skull', .3)
-    elif feel == 'fear':                                               # teeth together, chattering
-        box(3.6, m, 8.8, 2.6, 'black', .2)
-        for i in range(5):
-            box(3.9 + i * 1.7, m + .2 + .25 * (i % 2), 1.3, .95, 'skull', .3), box(3.9 + i * 1.7, m + 1.4 + .25 * (i % 2), 1.3, .9, 'skull', .3)
-    elif feel == 'plead':                                              # it will not hold still
-        for i, d in enumerate((1.3, .5, .9, .1, .1, .9, .5, 1.3)):
-            box(3.6 + i * 1.1, m + d, 1.15, .95, hole, .2)
-        box(6, m + 2.4, 4, .5, shade, .2)
-    elif feel in ('down', 'hide'):
-        for i, d in enumerate((1.9, .9, .3, .3, .9, 1.9)):
-            box(4.4 + i * 1.2, m + d, 1.25, .95, hole, .2)
-    else:                                                              # pressed shut
-        box(5, m + .9, 6, .8, hole, .2), both(4.2, m + 1.5, 1, .8, hole, .2)
-    # and the tears
-    if feel in ('sob', 'chant', 'hide'):
-        both(1.6, low - .4, 1.1, 20 - low - 3, 'tear', .4), both(3.8, low, 1, 7, 'tear', .4)
-    elif feel == 'plead':
-        both(2.2, low, 1, 6.5, 'tear', .4)
-    elif feel == 'down':
-        both(4.2, low, .9, 4.4, 'tear', .4)
-    elif feel == 'brave':
-        box(2.4, low, .9, 5.6, 'tear', .4)
-    return c
+        for x in (3, 12):
+            piece(x - 1, 4, 1, 1, (1, 0), .02), piece(x, 4, 1, 1, (aside * .6, 0), .04)
+    # lids: plain bone (or skin) from beside his nose, down from the top of the eye
+    top, high = (2, 5) if dead else (3.6, 1.6)
+    plain = (6, 17, 4, 1) if dead else (6, 2, 4, 1)
+    for x in ((1, 10) if dead else (2, 11)):
+        w = 5 if dead else 3
+
+        def lid(x, y, w, h, z):
+            q = (u0 - lo) / (hi - lo)
+            P.append(np.c_[np.array([x, y]) + q * [w, h], np.ones(4)] @ A - [0, 0, z]), U.append(lo + (np.array(plain[:2]) + q * plain[2:]) / [16, 20] * (hi - lo)), B.append(body)
+        if o['lid']:
+            lid(x, top, w, high * o['lid'] * (.86 if dead else 1), .06)
+        if o['slope'] and dead:                                        # down at the outside only
+            for i, h in enumerate((2.0, 1.4, .8)):
+                lid(x + i if x < 8 else x + w - 1 - i, top, 1, h, .06)
+    # his mouth in five pieces, each a little lower than the one nearer the middle; open, the lower teeth go down with the jaw
+    first, wide, row, rows = (2, 13, 14, 3) if dead else (3, 10, 13, 1)
+    if o['open'] or o['bend']:
+        lid_ = lambda x, y, w, h, z: (P.append(np.c_[np.array([x, y]) + (u0 - lo) / (hi - lo) * [w, h], np.ones(4)] @ A - [0, 0, z]), U.append(lo + (np.array(plain[:2]) + (u0 - lo) / (hi - lo) * plain[2:]) / [16, 20] * (hi - lo)), B.append(body))
+        lid_(first, row, wide, rows, .02)
+        n = wide if not dead else 13
+        for i in range(n):
+            c, k = first + i * wide / n, abs((i + .5) / n - .5) * 2
+            dy = o['bend'] * (k ** 1.6 * 1.6 - .5)
+            jaw = o['open'] * max(0, 1 - k ** 6)                    # (square, not a bow: a bow is a grin)
+            if dead:
+                piece(c, 14, wide / n, 1, (0, dy), .05)
+                if jaw > .2:
+                    piece(c, 15, wide / n, 1, (0, dy + jaw / 2), .04, 1, jaw + 1.05)
+                else:
+                    piece(c, 15, wide / n, 1, (0, dy), .05)
+                piece(c, 16, wide / n, 1, (0, dy + jaw), .05)
+            else:
+                piece(c, 13, wide / n, 1, (0, dy + jaw / 2), .05, 1, jaw + 1.05)
+    g = grown(rig, 'arena_fan', [('body', (x, y - h, -8.09), (w, h, .02), 'tear') for x, y, w, h in ((-5, 17 if dead else 19, .9, 6.5), (4.1, 17 if dead else 19, .9, 6.5), (-3.4, 17 if dead else 19, .8, 3.6), (2.6, 17 if dead else 19, .8, 3.6))[:o['tears'] * 2]], [('mouth_in', -99, 99)])
+    # his brows, where they are, up and tilted
+    for n, way in (('brow_r', 1), ('brow_l', -1)):
+        m, a, piv = g.bone == rig.index[n], np.radians(o['brow'][1] * way), np.array(rig.pivot[rig.index[n]])
+        q = g.P0[m] - piv
+        g.P0[m] = np.stack([q[..., 0] * np.cos(a) - q[..., 1] * np.sin(a), q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a) + o['brow'][0], q[..., 2] - .12], -1) + piv
+    g.P0, g.UV, g.bone = np.concatenate([g.P0, P]), np.concatenate([g.UV, U]), np.concatenate([g.bone, B])
+    return g
 
 
-FEELS = ('shock', 'sob', 'plead', 'down', 'brave', 'fear', 'hide', 'chant')
 STUNNED = {'shock': 7, 'plead': 2, 'fear': 1}
-GRIEF = {'sob': 4, 'plead': 3, 'down': 3, 'brave': 1, 'hide': 2}
+GRIEF = {'sob': 4, 'plead': 4, 'down': 3, 'brave': 1}
 STORM = {'fear': 5, 'plead': 2, 'sob': 2, 'shock': 1}
 SHOUT = {'chant': 7, 'plead': 2, 'brave': 1}
-# where their hands go with it: right arm, left arm (x, y, z), how far forward, the hat off to the chest
-HANDS = {'hide': ((-150, 0, -24), (-150, 0, 24), 5, 0), 'shock': None, 'sob': None, 'plead': ((-70, -30, 0), (-70, 30, 0), 4, 0), 'down': ((-44, -24, 0), (-44, 24, 0), 3, 1), 'brave': ((-44, -24, 0), (-6, 0, -4), 3, 1), 'fear': None, 'chant': None}
 
 DROP = [('fore_r', 1.5, 4.5), ('leg_r', -9, 99), ('leg_l', -9, 99)]
 NOTCH = []
@@ -502,14 +510,9 @@ class Panel(D.Picture):
             there[~mine, 1] -= 9999
             f = copy.copy(fr)
             f['fans'] = [list(p) for p in fr['fans']]
-            hold = HANDS[name]
-            for i, p in enumerate(f['fans']):
-                while len(p) < 27:
-                    p.append([0, 1, 1][len(p) - 23] if 23 <= len(p) < 26 else 0)
-                if hold and int(p[15]) != 2 and i % 3:                 # a flag stays in the hand it is in
-                    p[5:8], p[8:11], p[23] = hold[0], hold[1], hold[2]
-                    p[26] = hold[3] if int(p[14]) else 0
-                p[2] += {'down': 9, 'hide': 7, 'sob': -5, 'chant': -8, 'fear': 4}.get(name, 0)
+            for p in f['fans']:
+                p[12] = p[13] = 0                                      # (brows and mouth: feeling())
+                p[2] += {'down': 9, 'sob': -5, 'chant': -8, 'fear': 4}.get(name, 0)
             self.fr, self.scene = f, dict(sc, **{key: there})
             self.k.rigs['arena_fan'] = self.k.feels[name, bool(fr['dead']) and not fr.get('wave', -1) > 0]
             super().fans()
@@ -761,7 +764,7 @@ def stock():
     k.hurt = {n: grown(k.rigs[n], n, wounds(n), DROP, NOTCH) for n in ('papon_muertos', 'papon_ascended')}
     tears = lambda e: [('body', (x, y, -8.2), (w, h, .1), 'tear') for x, y, w, h in ((-5.8, 11, 1, 7.6), (-4.4, 14.4, .9, 4.2), (4.6, 11, 1, 7.6), (3.4, 14, .9, 4.6))]
     k.weeps = {n: grown(k.rigs[n], n, tears(n)) for n in ('mariachi', 'arena_fan')}
-    k.feels = {(n, d): grown(k.rigs['arena_fan'], 'arena_fan', face(n, d), [(b, -99, 99) for b in ('brow_r', 'brow_l', 'mouth_in')]) for n in FEELS for d in (True, False)}
+    k.feels = {(n, d): feeling(k.rigs['arena_fan'], n, d) for n in FEELS for d in (True, False)}
     for n, g in k.weeps.items():
         g.dry = len(g.P0) - 24, len(g.P0)
     rs, red = np.random.RandomState(4), []
