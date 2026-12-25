@@ -113,8 +113,7 @@ final class End {
             float coil = DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = DeathScene.still(st, t) ? 0 : t;
             Dead.Corners h = new Dead.Corners(), b = new Dead.Corners();
             PoseStack pose = new PoseStack();
-            ModelPart jaw = head.part("lower_jaw");
-            if (jaw != null) jaw.xRot = 0.75F * DeathScene.jaw(kind, st, t);
+            head.gape(DeathScene.jaw(kind, st, t), time);
             ruffle.invoke(null, head, "crest_", time);
             Vec3 snout = DeathScene.serpent(kind, st, t, 0), neck = DeathScene.serpent(kind, st, t, SkySerpentEntity.HEAD * coil);
             Vec3 to = snout.subtract(neck).normalize().lerp(DeathScene.SEAT.subtract(neck).normalize(), DeathScene.looks(st, t)).normalize().scale(SkySerpentEntity.HEAD * coil);

@@ -194,10 +194,9 @@ final class Dead {
             double s = GuardianScene.run(kind, flown);
             Corners h = new Corners(), b = new Corners();
             PoseStack pose = new PoseStack();
-            ModelPart jaw = head.part("lower_jaw");
-            int r = -1;
-            if (st == P4_SERPENTS) for (int q : GuardianScene.roars(kind)) if (t >= q && t < q + 44) r = t - q;
-            if (jaw != null) jaw.xRot = 0.75F * (r >= 0 && r < 44 ? Mth.sin(r / 44F * Mth.PI) : 0.12F);
+            int r = 999;
+            if (st == P4_SERPENTS) for (int q : GuardianScene.roars(kind)) if (t >= q && t < q + 50) r = t - q;
+            head.gape(SkySerpentEntity.jaw(r, flown, kind), flown);
             ruffle.invoke(null, head, "crest_", flown);
             float far = GuardianScene.deep(s);
             place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD * far, (Runnable) () -> part(pose, head.root, h, (float) SkySerpentEntity.SCALE * far));

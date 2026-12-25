@@ -112,8 +112,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             if (head == null || body == null) continue;
             int k = kind;
             float coil = com.groid.papon.boss.DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = com.groid.papon.boss.DeathScene.still(st, t) ? 0 : t;
-            ModelPart jaw = head.part("lower_jaw");
-            if (jaw != null) jaw.xRot = 0.75F * com.groid.papon.boss.DeathScene.jaw(kind, st, t);
+            head.gape(com.groid.papon.boss.DeathScene.jaw(kind, st, t), time);
             ruffle(head, "crest_", time);
             float looks = com.groid.papon.boss.DeathScene.looks(st, t);
             Vec3 snout = com.groid.papon.boss.DeathScene.serpent(k, st, t, 0), neck = com.groid.papon.boss.DeathScene.serpent(k, st, t, SkySerpentEntity.HEAD * coil);
@@ -173,11 +172,8 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
     }
 
     private static void animateHead(SkySerpentEntity e, SerpentModel head, float partial, float time) {
-        ModelPart jaw = head.part("lower_jaw");
-        if (jaw != null) jaw.xRot = 0.75F * e.jaw(partial);
+        head.gape(e.jaw(partial), time);
         ruffle(head, "crest_", time);
-        ModelPart tongue = head.part("tongue");
-        if (tongue != null) tongue.zRot = 0.1F * Mth.sin(time * 0.6F);
     }
 
     /** Feathers stirring in the wind of its flight. */

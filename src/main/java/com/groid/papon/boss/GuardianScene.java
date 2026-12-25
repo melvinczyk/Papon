@@ -247,10 +247,9 @@ public final class GuardianScene {
         return s == BossState.P4_SERPENTS ? 1 - ramp(t, at("meet") + 6, at("meet") + 50) : 0;
     }
 
-    /** Two eyes in there, {@code kind}'s, and how open: the first's, who looks at them, and shuts them; the other's, when it is called, for as long as it waits. */
-    public static float inside(int kind, BossState s, float t) {
-        if (kind == 0) return s != BossState.P4_BOW ? 0 : ramp(t, at("inside") + 12, at("inside") + 20) * (1 - ramp(t, at("bow_end") - 9, at("bow_end") - 3));
-        return s != BossState.P4_SERPENTS ? 0 : ramp(t, at("out2") - 8, at("out2") - 3) * (1 - ramp(t, at("out2") + 6, at("out2") + 12));
+    /** Two eyes in there, the first one's, and how open: it looks at them, and shuts them. (The other, all gold, has none: the user.) */
+    public static float inside(BossState s, float t) {
+        return s != BossState.P4_BOW ? 0 : ramp(t, at("inside") + 12, at("inside") + 20) * (1 - ramp(t, at("bow_end") - 9, at("bow_end") - 3));
     }
 
     /** Out of the mouth and round the whole arena, over the rim of it (the one of them one way, the other the other: from over it there is nothing that is not inside the two of them); and
@@ -274,6 +273,9 @@ public final class GuardianScene {
     /** When each of them opens its mouth (P4_SERPENTS): the first at them all, from there; the second as it comes; and both of them, when they meet. */
     public static int[] roars(int kind) { return kind == 0 ? new int[]{at("out1") + 45, at("around") + 30} : new int[]{at("out2") + 17, at("around") + 34}; }
 
+    /** Which side of the moon's mouth each of them comes out at, the side it turns to: the second comes while the first is still on its way out, and out of the same spot it had the other's body in its jaws. */
+    private static final double[] LANE = {5, -9};
+
     private static final SerpentPath[] PATHS = new SerpentPath[2];
 
     /** The way it takes, about the middle of the bowl. */
@@ -286,7 +288,7 @@ public final class GuardianScene {
     public static SerpentPath path(int kind, Vec3 middle, List<SerpentPath.Dive> dives, List<SerpentPath.Ring> rings) {
         List<SerpentPath.Ring> out = new java.util.ArrayList<>();
         for (Loop l : LOOPS[kind]) out.add(new SerpentPath.Ring(0, middle, l.ra, l.rb, l.y, Math.toRadians(l.angle), way(kind), l.laps));
-        return new SerpentPath(middle.add(MOUTH), middle, radius(kind), height(kind), way(kind), dives, rings, out);
+        return new SerpentPath(middle.add(MOUTH).add(LANE[kind], 0, 0), middle, radius(kind), height(kind), way(kind), dives, rings, out);
     }
 
     /** Ticks since {@code kind} came out of it, or less than nothing. */

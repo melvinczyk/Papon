@@ -1,6 +1,6 @@
 """Scene 6's own sounds (boss/GuardianCues): thirteen souls going into one man; black, and a heart; light that comes to him in it; two
 eyes, twice; every lamp in the house at once. A bow made of light, the sky torn, something very long going over; bone hands clapped, skirts, a spin; and the world stopped.
-python3.11 tools/gen_guardian_sounds.py"""
+python3.11 tools/gen_guardian_sounds.py [names] [--events: only sounds.json]"""
 import os
 
 import numpy as np
@@ -310,6 +310,58 @@ def roar(f, s):
     return one
 
 
+def sky():
+    """Its mouth stands open, and the whole sky blows through it: three horns of stone, one under another, and everything there is to breathe going in."""
+    n = 2.6
+    t = tt(n)
+    horns = mix(conch(55, 2.4, 700, 3.5) * 1.1, at(conch(82.4, 2.2, 701, 4), .10, .8), at(conch(110, 2.0, 702, 4.5), .22, .6))
+    air = sweep_bp(noise(n, 703), np.interp(t, (0, 1.6, n), (900, 260, 180)), .8) * np.interp(t, (0, .5, 1.7, n), (0, 1, .5, 0)) * 1.4
+    return reverb(soft(mix(horns, air, choir([55, 82.4, 98], n, 'oo', 3, 1.0, 704) * .7, drum(33, 2.0, .7, 705) * 1.1), 1.6), sec=4.6, wet=.42, pre=.07, dark=2200, seed=700)
+
+
+def climb():
+    """All the while it comes out (45 ticks, out1 to its roar): war drums, slow, and then not; voices going up with it; and a breath of nothing before it opens its mouth."""
+    n = 2.25
+    t = tt(n)
+    parts, x, gap, i = [], .0, .42, 0
+    while x < 1.98:
+        parts.append(at(mix(drum(52 + 3 * (i % 2), .8, 1.0, 710 + i), drum(98, .4, 1.0, 730 + i) * .5), x, .5 + .28 * x))
+        x, gap, i = x + gap, max(.085, gap * .82), i + 1
+    f = np.interp(t, (0, 2.1, n), (55, 220, 220))
+    up = lp(saw(np.cumsum(f) / SR) + saw(np.cumsum(f * 1.503) / SR), 1500) * .4 + sweep_bp(noise(n, 740), f * 14, .5) * .7
+    voices = choir([110, 116.5, 164.8, 220], n, 'ah', 3, 1.6, 741) * .8
+    return soft(mix(*parts, (up + voices) * (t / 2.1) ** 1.8, length=len(t)), 1.6) * np.interp(t, (0, 2.06, 2.12, n), (1, 1, 0, 0))
+
+
+def call(root, s, more):
+    """Under a god's voice, what a god's voice does: the sky cracks, the biggest gong in the world, brass from the bottom of it and every conch of the temples."""
+    def one():
+        n = 5.0
+        chord = [root, root * 1.5, root * 2, root * 3, root * 4 * more]
+        crack = mix(hit(.5, 11, s, 260, 6000) * 1.3, at(hit(.7, 6, s + 1, 120, 1500) * 1.2, .06), at(hit(1.6, 2.2, s + 2, 50, 420) * 1.3, .16))
+        horns = mix(conch(root * 4, 2.8, s + 3) * .5, at(conch(root * 6, 2.5, s + 4) * .4, .12), at(conch(root * 8 * more, 2.2, s + 5) * .3, .24))
+        return reverb(soft(mix(crack, braam(chord, 4.4, (240, 3000, 420), s + 6, 1.2) * 1.5, drum(35, 2.4, 1.0, s + 7) * 1.6, bell(root * 2, n, s + 8, 1.2) * .5, horns,
+                               choir([root * 4, root * 6, root * 8 * more], 3.4, 'ah', 3, .2, s + 9) * .6 * np.interp(tt(3.4), (0, .15, 1.6, 3.4), (0, 1, .6, 0))), 1.9), sec=4.4, wet=.34, pre=.05, dark=3600, seed=s)
+    return one
+
+
+def drawn():
+    """The other one, coming up behind the moon's teeth (18 ticks, and then guardian.burst): everything goes in, faster and faster, and there is a knock on the inside of it."""
+    n = .92
+    t = tt(n)
+    k = (t / .9) ** 2.6 * (t < .9)
+    y = sweep_bp(noise(n, 760), np.interp(t, (0, .9, n), (180, 4200, 4200)), .8) * k * 1.5 + lp(saw(np.cumsum(np.interp(t, (0, .9, n), (44, 176, 176))) / SR), 1100) * k * .7
+    return mix(y, *(at(drum(44 + 4 * i, .5, 1.0, 761 + i) * (.6 + .2 * i), x) for i, x in enumerate((.06, .34, .56, .72))), length=len(t))
+
+
+def debris():
+    """Teeth of the moon, and pieces of it as big as houses, coming down behind the stands: one, and another, and a lot of them."""
+    n = 2.4
+    r = np.random.default_rng(770)
+    falls = [at(mix(drum(r.uniform(38, 62), .9, 1.0, 771 + i), hit(.35, 13, 790 + i, 140, 1900) * .9, rattle(.5, 40, 810 + i, 500, 3200) * .5), .05 + 1.35 * (i / 9) ** .8 + r.uniform(0, .06), r.uniform(.5, 1.0)) for i in range(9)]
+    return reverb(soft(mix(*falls, length=int(SR * n)), 1.6), sec=2.6, wet=.33, pre=.09, dark=2400, seed=770)
+
+
 def clap():
     """Bone on bone, twice, a beat of his last song apart (p4.clap, p4.rise); the bowl gives it back."""
     c = mix(hit(.06, 90, 180, 900, 6200) * 1.5, hit(.10, 60, 181, 300, 1700), metal(.12, ((640, .5), (1010, .4)), 182, 26))
@@ -338,6 +390,7 @@ def glint():
 
 
 MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'growl', 'rumble', 'emerge', 'launch', 'burst', 'teeth', 'jaw', 'solo', 'over', 'clap', 'girls', 'spin', 'glint')}
+MADE.update(sky=sky, climb=climb, call1=call(36.7, 820, 1.0), call2=call(29.1, 840, 1.189), drawn=drawn, debris=debris)
 MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
 
 
@@ -352,8 +405,12 @@ def weigh(make):
     return one
 
 
-BIG = ('struck', 'growl', 'rumble', 'emerge', 'burst', 'roar1', 'roar2', 'jaw', 'teeth', 'over')
+BIG = ('sky', 'call1', 'call2', 'debris', 'struck', 'growl', 'rumble', 'emerge', 'burst', 'roar1', 'roar2', 'jaw', 'teeth', 'over')
 MADE.update({k: weigh(MADE[k]) for k in BIG})
+# what the serpents come out to: boss.cine_serpent_<name>, as loud as they are made (client/SoundMix halves every other effect), and heard at the moon, where the camera is with them, a hundred
+# and seventy blocks from the sand (at 128 their roars were not in the picture at all)
+SERPENT = ('sky', 'climb', 'call1', 'call2', 'drawn', 'debris', 'emerge', 'launch', 'burst', 'over', 'roar1', 'roar2')
+MOON = 512
 HEARTS = 4                 # (no two beats of it quite the same)
 
 
@@ -361,15 +418,21 @@ def main():
     s = read_sounds()
     os.makedirs(os.path.join(ASSETS, 'sounds/guardian'), exist_ok=True)
     import sys
+    only = [a for a in sys.argv[1:] if a != '--events']
     for name, make in MADE.items():
-        if sys.argv[1:] and name not in sys.argv[1:]:
+        if only and name not in only:
             continue
-        write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
-        # (the fire: as loud as it is made. client/SoundMix halves every other effect)
-        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'growl', 'rumble', 'emerge', 'launch', 'burst', 'teeth', 'jaw', 'over', 'roar1', 'roar2') else 64}]}
+        if '--events' not in sys.argv:
+            write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
+        entry = lambda reach: {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': reach}]}
+        if name in SERPENT:
+            s['boss.cine_serpent_' + name] = entry(MOON)
+        if name not in SERPENT[:6]:
+            # (the fire: as loud as it is made)
+            s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = entry(MOON if name in ('struck', 'growl', 'rumble', 'teeth', 'jaw') else 128 if name in ('lights', 'emerge', 'launch', 'burst', 'over', 'roar1', 'roar2') else 64)
     for old in ('stop', 'nod', 'blow', 'tear', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
-    if not sys.argv[1:] or 'heart' in sys.argv[1:]:
+    if '--events' not in sys.argv and (not only or 'heart' in only):
         for n in range(HEARTS):
             write_ogg(os.path.join(ASSETS, 'sounds/guardian/heart%d.ogg' % (n + 1)), heart(n), 0.95)
     s['guardian.heart'] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/heart%d' % (n + 1), 'attenuation_distance': 64} for n in range(HEARTS)]}

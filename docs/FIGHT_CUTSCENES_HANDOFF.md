@@ -361,6 +361,14 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 **The scene's check:** as before, with `guardian`; `build/fight/floor.py guardian` (hands under the floor).
 **Not checked:** the running game; the sounds by ear.
 
+### The serpents' heads and what they come out to (2026-12-24, after the fifth version)
+The user: "when they open their mouth it's really weird and looks glitched", "the yellow headed snake shouldnt have eyes", "add more sound effects to make their entrance more grand".
+- The mouths had been rebuilt (`tools/serpent_mouth.py`) but nothing posed them: the game swung the lower jaw only, the tongue stood out through a shut snout, the skin at the corners never opened. `SerpentModel.gape` does, for the game, the simulator and scene 7.
+- Kukulcan came out of the very spot Quetzalcoatl was still leaving by: his body ran through its open jaws (7.7 blocks into it). `GuardianScene.LANE` (nearest now 3.8 blocks at its roar).
+- Boros: no eyes, brows or nostrils (two dark dots read as eyes), and no pair of eyes in the moon's throat before it comes.
+- Its roars, launches and burst were silent on screen: made on the sand, 128 blocks of reach, the camera up to 176 away. Now `boss.cine_serpent_*`, 512. New: `sky` (the mouth stands open), `climb` (drums and voices as it comes, a breath of nothing), `call1`/`call2` (under each roar), `debris`, `drawn` (before the burst); the second roar where they meet, which had none. All of them go under his lines (`SoundMix`), 5 dB clear or more.
+- `tools/fight_sound.py` now follows the camera's distance for as long as a sound rings, as the game does.
+
 ## Scene 7 as built (2026-12-24): his death
 `P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
 

@@ -81,4 +81,36 @@ public final class SerpentModel {
     public ModelPart part(String name) { return parts.get(name); }
 
     public java.util.Set<String> names() { return parts.keySet(); }
+
+    /** The lower jaw's drop, the upper's lift, and the wedges of skin at each corner (tools/serpent_mouth.py has the same sums: DROP, LIFT, SKINS). */
+    private static final float DROP = 0.62F, LIFT = 0.26F;
+    private static final int SKINS = 4;
+
+    /** A head's mouth open {@code k} (0..1): both jaws about the one hinge (where the lower hangs), the skin at the corners fanned between them, the tongue out of the throat as it opens. */
+    public void gape(float k, float time) {
+        ModelPart low = part("lower_jaw"), up = part("upper_jaw");
+        if (low == null || up == null) return;
+        low.resetPose();
+        low.xRot += DROP * k;
+        up.resetPose();
+        float a = -LIFT * k, y = up.y - low.y, z = up.z - low.z, c = net.minecraft.util.Mth.cos(a), s = net.minecraft.util.Mth.sin(a);
+        up.y = low.y + y * c - z * s;
+        up.z = low.z + y * s + z * c;
+        up.xRot += a;
+        for (int i = 0; i < SKINS; i++) for (String side : new String[]{"a", "b"}) {
+            ModelPart p = part("cheek_" + side + "_" + i);
+            if (p != null) p.xRot = a + (DROP + LIFT) * k * i / SKINS;
+        }
+        ModelPart t0 = part("lick_0"), t1 = part("lick_1"), t2 = part("lick_2");
+        if (t0 == null || t1 == null || t2 == null) return;
+        float out = net.minecraft.util.Mth.clamp((k - 0.1F) / 0.6F, 0, 1);
+        t0.resetPose();
+        t0.z += 17 * (1 - out);
+        t0.xRot = -0.16F * out + 0.03F * net.minecraft.util.Mth.sin(time * 0.5F);
+        t0.yRot = 0.05F * net.minecraft.util.Mth.sin(time * 0.31F);
+        t1.xRot = out * (-0.16F + 0.10F * net.minecraft.util.Mth.sin(time * 0.5F - 0.9F));
+        t1.yRot = out * 0.10F * net.minecraft.util.Mth.sin(time * 0.31F - 0.6F);
+        t2.xRot = out * (0.26F + 0.16F * net.minecraft.util.Mth.sin(time * 0.5F - 1.8F));
+        t2.yRot = out * 0.14F * net.minecraft.util.Mth.sin(time * 0.31F - 1.2F);
+    }
 }

@@ -90,7 +90,12 @@ def mix(scene, t0, t1):
             far = np.linalg.norm(v)
             r = np.cross((aim - eye) / np.linalg.norm(aim - eye), [0, 1, 0])
             side = float(v @ r / max(1e-3, np.linalg.norm(r)) / max(1.0, far))
-            gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (reach(c['sound']) * max(1.0, c['volume'])))
+            gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)])
+            # (how far off it is, for as long as it rings: the camera cuts away from it, and to it)
+            carries = reach(c['sound']) * max(1.0, c['volume'])
+            there = [cam[min(c['at'] + i, len(cam) - 1)] for i in range(int(len(y) / SR * 20) + 2)]
+            follow = np.repeat([max(0.0, 1 - np.linalg.norm(np.array(c['pos']) - np.array((q or s)['eye'])) / carries) for q in there], SR // 20)[:len(y)]
+            y = (y.T * np.pad(follow, (0, len(y) - len(follow)), mode='edge')).T
         if not (long_ or c.get('flat') or ':voice.' in c['sound'] or ':boss.cine_' in c['sound'] or ':boss.laser_' in c['sound'] or ':boss.giant_' in c['sound']):
             gains = gains * (0.5 if stands else 0.185 if any(x <= c['at'] < z for x, z in talk) else 0.5)          # (SoundMix.FIGHT, VoiceDuck.get)
         if c.get('front'):
@@ -108,7 +113,7 @@ def mix(scene, t0, t1):
         m = min(n - a, len(y))
         if m <= 0:
             continue
-        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands else under[a:a + m] if long_ or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
+        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands or ':boss.cine_serpent_' in c['sound'] else under[a:a + m] if long_ or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
     if lost:
         print('  ! no such sound: ' + ', '.join(sorted(set(lost))))
     return out

@@ -474,19 +474,16 @@ public final class GuardianFx {
             Vec3 x = new Vec3(Math.cos(a) * r, 0, 0).add(up.scale(Math.sin(a) * r)), y = new Vec3(-Math.sin(a) * r, 0, 0).add(up.scale(Math.cos(a) * r));
             TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), BONE_DUST, 0.75F * (1 - d / 60), 0.75F * (1 - d / 60));
         }
-        for (int k = 0; k < 2; k++) {
-            float in = GuardianScene.inside(k, s, t);
-            if (in <= 0) continue;
-            float[] c = k == 0 ? SOUL_CORE : GILT, halo = k == 0 ? SOUL : HOT;
-            Vec3 at = m.add(0.5 * Mth.sin(t * 0.05F), 0, 1).add(up.scale(-0.5));
-            for (int g = -1; g <= 1; g += 2) {
-                // (long, down at the inner end, and a slit in it)
-                Vec3 e = at.add(g * 4.6, 0, 0), in_ = e.add(-g * 2.7, 0, 0).add(up.scale(-0.9)), out = e.add(g * 3.0, 0, 0).add(up.scale(1.5));
-                double h = 1.7 * in;
-                TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.95F, 0.95F);
-                TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.6F, 0.6F);
-                glow(f, e, 4.4, halo, 0.42F * in);
-            }
+        float in = GuardianScene.inside(s, t);
+        if (in <= 0) return;
+        Vec3 at = m.add(0.5 * Mth.sin(t * 0.05F), 0, 1).add(up.scale(-0.5));
+        for (int g = -1; g <= 1; g += 2) {
+            // (long, down at the inner end, and a slit in it)
+            Vec3 e = at.add(g * 4.6, 0, 0), in_ = e.add(-g * 2.7, 0, 0).add(up.scale(-0.9)), out = e.add(g * 3.0, 0, 0).add(up.scale(1.5));
+            double h = 1.7 * in;
+            TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), SOUL_CORE, 0.95F, 0.95F);
+            TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), SOUL_CORE, 0.6F, 0.6F);
+            glow(f, e, 4.4, SOUL, 0.42F * in);
         }
     }
 

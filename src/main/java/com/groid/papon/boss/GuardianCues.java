@@ -74,20 +74,31 @@ public final class GuardianCues {
         // its teeth come apart; and its jaw, all the way down
         far(l, "p4.jaw6", 0, "papon:guardian.teeth", 1.0F, 1.0F);
         far(l, "p4.jaw6", 24, "papon:guardian.jaw", 0.75F, 1.0F);
+        // and it stands open: the whole sky blows through it
+        far(l, "p4.gape", 0, "papon:boss.cine_serpent_sky", 0.8F, 1.0F);
         far(l, "p4.inside", 12, "papon:guardian.growl", 1.0F, 1.0F);
         l = of(m, BossState.P4_SERPENTS);
         // (2026-12-24, the user: "whenever the serpents come out they should rumble ... a feeling of something huge and powerful") The ground; it, over the moon's teeth; what it has to say; and
         // it goes. The other one, all at once. A sound to each, and nothing under his two names
+        // (the same day: "make sure to add more sound effects to make their entrance more grand") Drums and voices as it climbs out, and a breath of nothing; what the sky does when a god
+        // opens its mouth; what they broke off, landing; the other one drawing breath behind the teeth. boss.cine_serpent_: as loud as they are made, and heard up at the moon, where the camera is with them
         far(l, "p4.rumble", 0, "papon:guardian.rumble", 1.0F, 1.0F);
-        far(l, "p4.out1", 0, "papon:guardian.emerge", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(0)[0], "papon:guardian.roar1", 1.0F, 1.0F);
-        far(l, "p4.out1", GuardianScene.HOLD[0] + 2, "papon:guardian.launch", 1.0F, 1.0F);
-        far(l, "p4.out2", GuardianScene.HOLD[1] - 4, "papon:guardian.burst", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(1)[0] + 1, "papon:guardian.roar2", 1.0F, 1.0F);
-        far(l, "p4.over", 0, "papon:guardian.over", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(0)[1], "papon:guardian.roar1", 1.0F, 1.06F);
+        far(l, "p4.out1", 0, "papon:boss.cine_serpent_emerge", 0.8F, 1.0F);
+        far(l, "p4.out1", 0, "papon:boss.cine_serpent_climb", 0.7F, 1.0F);
+        far(l, "", GuardianScene.roars(0)[0], "papon:boss.cine_serpent_roar1", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(0)[0] + 1, "papon:boss.cine_serpent_call1", 0.9F, 1.0F);
+        far(l, "p4.out1", GuardianScene.HOLD[0] + 2, "papon:boss.cine_serpent_launch", 0.8F, 1.0F);
+        far(l, "p4.out1", GuardianScene.HOLD[0] + 6, "papon:boss.cine_serpent_debris", 1.0F, 1.0F);
+        far(l, "p4.out2", GuardianScene.HOLD[1] - 22, "papon:boss.cine_serpent_drawn", 0.8F, 1.0F);
+        far(l, "p4.out2", GuardianScene.HOLD[1] - 4, "papon:boss.cine_serpent_burst", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(1)[0] + 1, "papon:boss.cine_serpent_roar2", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(1)[0] + 3, "papon:boss.cine_serpent_call2", 0.9F, 1.0F);
+        far(l, "p4.over", 0, "papon:boss.cine_serpent_over", 0.8F, 1.0F);
+        far(l, "", GuardianScene.roars(0)[1], "papon:boss.cine_serpent_roar1", 0.8F, 1.06F);
+        far(l, "", GuardianScene.roars(1)[1], "papon:boss.cine_serpent_roar2", 0.8F, 1.06F);
+        far(l, "", GuardianScene.roars(0)[1] + 1, "papon:boss.cine_serpent_call1", 0.6F, 1.12F);
         far(l, "p4.meet", 50, "papon:guardian.teeth", 0.8F, 0.8F);
-        far(l, "p4.plunge", 6, "papon:guardian.launch", 1.0F, 1.1F);
+        far(l, "p4.plunge", 6, "papon:boss.cine_serpent_launch", 0.8F, 1.1F);
         // and them: not a breath, until it has said so; and then up on their feet, all of them; as the other goes over; and when the two of them meet
         house(l, "", GuardianScene.roars(0)[0] + 16, "roar", 1.0F, 1.0F);
         house(l, "p4.out2", 40, "roar", 1.0F, 1.06F);

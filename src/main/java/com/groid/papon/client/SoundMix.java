@@ -50,6 +50,11 @@ public final class SoundMix {
             return;
         }
         ResourceLocation id = s.getLocation();
+        // the serpents coming out of the moon: as loud as they are made, and down under his lines for as long as those last (GuardianCues; played AMBIENT, so before what lets that go by)
+        if (PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("boss.cine_serpent_")) {
+            event.setSound(new Stands(s, 1));
+            return;
+        }
         boolean bandVoice = PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("voice.band.");
         if (!bandVoice && (src == SoundSource.MASTER || src == SoundSource.MUSIC || src == SoundSource.RECORDS || src == SoundSource.VOICE
                 || src == SoundSource.AMBIENT)) return;
@@ -74,7 +79,7 @@ public final class SoundMix {
         // his arrival and his apology: the stands go down under him however long ago they started shouting (the user: "the crowd is too loud and we can't hear papon")
         if (PaponMod.MOD_ID.equals(id.getNamespace()) && stands(id.getPath())
                 && near.stream().anyMatch(b -> com.groid.papon.boss.WakeScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.GuardianScene.party(b.getBossState()))) {
-            event.setSound(new Stands(s));
+            event.setSound(new Stands(s, FIGHT));
             return;
         }
         float k = FIGHT * Math.min(1F, VoiceDuck.get() + 0.15F);
@@ -88,7 +93,12 @@ public final class SoundMix {
     private static final class Stands implements TickableSoundInstance {
         private final SoundInstance s;
 
-        private Stands(SoundInstance s) { this.s = s; }
+        private final float k;
+
+        private Stands(SoundInstance s, float k) {
+            this.s = s;
+            this.k = k;
+        }
 
         @Override public boolean isStopped() { return false; }
         @Override public void tick() {}
@@ -99,7 +109,7 @@ public final class SoundMix {
         @Override public boolean isLooping() { return s.isLooping(); }
         @Override public boolean isRelative() { return s.isRelative(); }
         @Override public int getDelay() { return s.getDelay(); }
-        @Override public float getVolume() { return s.getVolume() * FIGHT * VoiceDuck.get(); }
+        @Override public float getVolume() { return s.getVolume() * k * VoiceDuck.get(); }
         @Override public float getPitch() { return s.getPitch(); }
         @Override public double getX() { return s.getX(); }
         @Override public double getY() { return s.getY(); }

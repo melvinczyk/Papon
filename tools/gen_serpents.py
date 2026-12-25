@@ -479,3 +479,9 @@ def smoke():
 
 if __name__ == '__main__':
     smoke()
+    # the mouths (and Ouros's eyes), over the ones they came with
+    import serpent_mouth
+    for k in ('ouros', 'boros'):
+        serpent_mouth.patch(k)
+        serpent_mouth.backs(k, 'head')
+        serpent_mouth.backs(k, 'body')

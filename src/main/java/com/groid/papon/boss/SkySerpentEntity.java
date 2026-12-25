@@ -220,8 +220,13 @@ public class SkySerpentEntity extends Entity {
         long now = level().getGameTime() & 0x7FFFFFFFL;
         long d = (now - entityData.get(DATA_ROAR)) & 0x7FFFFFFFL;
         float t = d > (1L << 30) ? 999 : d + partial;
-        float roar = t < 50 ? (float) Math.sin(Math.min(1, t / 8.0) * Math.PI / 2) * (t > 34 ? 1 - (t - 34) / 16F : 1) : 0;
-        float idle = 0.12F + 0.1F * (float) Math.sin((tickCount + partial) * 0.05 + kind() * 2);
+        return jaw(t, tickCount + partial, kind());
+    }
+
+    /** ...{@code t} ticks after it roared (a big number: it has not), {@code time} its own clock. */
+    public static float jaw(float t, float time, int kind) {
+        float roar = t >= 0 && t < 50 ? (float) Math.sin(Math.min(1, t / 8.0) * Math.PI / 2) * (t > 34 ? 1 - (t - 34) / 16F : 1) : 0;
+        float idle = 0.12F + 0.1F * (float) Math.sin(time * 0.05 + kind * 2);
         return Math.max(roar, idle);
     }
 
