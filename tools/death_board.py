@@ -24,7 +24,8 @@ R, OUT, FONT = D.R, 'build/fight/board', '/System/Library/Fonts/Helvetica.ttc'
 # ------------------------------------------------------------------ colours, in a corner nothing uses of each texture they are drawn with
 
 INK = {'dark': (70, 4, 8), 'blood': (138, 10, 14), 'wet': (190, 22, 22), 'shine': (236, 84, 74), 'meat': (206, 84, 62), 'starch': (232, 196, 120), 'bone': (236, 226, 200), 'marrow': (150, 60, 50),
-       'black': (22, 8, 12), 'bruise': (92, 40, 92), 'tear': (120, 205, 255), 'brow': (96, 58, 36), 'petal': (255, 150, 20), 'petal2': (255, 96, 24), 'petal3': (255, 206, 60)}
+       'black': (22, 8, 12), 'bruise': (92, 40, 92), 'tear': (120, 205, 255), 'brow': (96, 58, 36), 'petal': (255, 150, 20), 'petal2': (255, 96, 24), 'petal3': (255, 206, 60),
+       'skull': (240, 234, 216), 'skullshade': (206, 198, 180), 'eye': (42, 226, 255), 'glint': (214, 255, 255), 'skin': (218, 168, 80), 'skinshade': (184, 134, 46), 'lip': (104, 78, 42), 'tongue': (170, 60, 66)}
 SPOT = {}
 _papon = F.Tex.papon
 
@@ -101,7 +102,7 @@ def wounds(tex):
     # and a little way up the edge of him
     for i in range(16):
         for ax, v in ((0, -8.1), (0, 8.0), (2, -8.12), (2, 8.0)):
-            h = .7 * np.sin(i * 1.3 + v) + rs.uniform(-.5, 1.1)
+            h = .7 * np.sin(i * 1.3 + v) + rs.uniform(-.3, 2.6)
             if h < .3:
                 continue
             o, z = [0, 4, 0], [1, h, 1]
@@ -109,17 +110,103 @@ def wounds(tex):
             c.append(('body', tuple(o), tuple(z), ['blood', 'dark'][rs.randint(2)]))
     # the wrist: cut across, level, dark inside its edge; two runs down the sleeve of it
     c += [('fore_r', (-12.5, 4.3, -3.0), (4, .22, 6), 'blood'), ('fore_r', (-11.9, 4.14, -2.4), (2.8, .2, 4.8), 'dark')]
-    for x, h in ((-12.0, 1.7), (-10.1, 1.1)):
-        c.append(('fore_r', (x, 4.4, -3.42), (.9, h, .1), 'blood'))
+    for i in range(4):
+        for ax, v in ((2, -3.45), (2, 3.35), (0, -12.95), (0, -8.1)):
+            h = [2.6, 1.3, 3.4, 1.8][(i + ax + (v > 0)) % 4]
+            o, z = [0, 4.4, 0], [1, h, 1]
+            o[ax], z[ax], o[2 - ax] = v, .12, (-12.5 + i if ax == 2 else -3 + i * 1.6)
+            c.append(('fore_r', tuple(o), tuple(z), ['blood', 'dark', 'blood', 'wet'][i]))
     # his face: a crack down from the brow, a black eye, one tooth out, a line from the brow and one from the mouth
     z = -8.22
     for x, y, w, h, k in ((6.4, 21.8, .5, 2.2, 'black'), (5.7, 21.6, .8, .5, 'black'), (6.6, 17.2, .5, 1.4, 'black'), (7.0, 15.6, .5, 1.7, 'black'),
                           (-6.6, 17.6, 4.4, .6, 'bruise'), (-7.2, 18.2, .7, 1.6, 'bruise'),
                           (2.4, 9.4, 1, 1.1, 'black'),
-                          (5.9, 14.6, .7, 3.0, 'blood'), (-4.9, 6.4, .8, 3.2, 'blood')):
+                          (5.9, 9.6, .8, 8.0, 'blood'), (6.7, 12.6, .7, 3.4, 'dark'), (4.9, 15.4, .8, 1.8, 'blood'),
+                          (-4.9, 4.2, .9, 5.4, 'blood'), (-3.9, 6.4, .8, 3.0, 'wet'), (3.6, 5.2, .9, 4.0, 'blood'), (-.9, 11.2, .7, 1.8, 'blood'),
+                          (-6.4, 12.4, .8, .8, 'blood'), (-7.2, 10.2, .6, .6, 'dark'), (1.8, 19.6, .7, .7, 'blood')):
         c.append(('body', (x, y, z), (w, h, .1), k))
     return c
 
+
+# ------------------------------------------------------------------ what the stands feel: a face each, in the texels of their own (16 x 20, from the top left)
+
+def face(feel, dead):
+    """One look for a fan: boxes a texel deep over his own eyes, brows and mouth, the same places on the skull as on the living."""
+    c = []
+    skin, shade, hole = ('skull', 'skullshade', 'black') if dead else ('skin', 'skinshade', 'lip')
+
+    def box(x, y, w, h, k, z=.1):
+        c.append(('body', (x - 8, 24 - y - h, -8 - z), (w, h, .1), k))
+
+    def both(x, y, w, h, k, z=.1):
+        box(x, y, w, h, k, z), box(16 - x - w, y, w, h, k, z)
+    # his eyes: x 1..6 of the skull's sockets, one row on the living
+    top, low = (2, 7) if dead else (3, 6)
+    inside = 'black' if dead else 'glint'
+    pupil = 'eye' if dead else 'black'
+    if feel in ('sob', 'chant', 'hide'):
+        both(1, top, 5, low - top, skin, .1)                           # squeezed shut, turned up in the middle
+        both(1.2, low - 1.6, 1.3, .8, 'black', .2), both(2.3, low - 2.4, 1.9, .8, 'black', .2), both(4.0, low - 1.6, 1.3, .8, 'black', .2)
+        both(2, low - .2, 3, .5, shade, .2)
+    else:
+        w = {'shock': (1.1, 1.1), 'fear': (.9, .9), 'plead': (2, 2), 'down': (2, 1.4), 'brave': (2, 1.6)}[feel]
+        at = {'shock': (3, 4), 'fear': (3.2, 3.4), 'plead': (3.2, 3.0), 'down': (3, 5.2), 'brave': (2.8, 4)}[feel]
+        both(1.4, top + .3, 4.2, low - top - .6, inside, .1)
+        both(at[0] if dead else 3, at[1] if dead else at[1] * .5 + 2.3, w[0], w[1], pupil, .2)
+        if dead and feel in ('plead', 'brave'):
+            both(at[0], at[1], .8, .8, 'glint', .3)
+        if feel in ('plead', 'fear'):                                  # lids down at the outside: the sad slope
+            both(1, top - .2, 1.6, 1.8, skin, .3), both(2.6, top - .2, 1.3, .9, skin, .3)
+        if feel in ('down', 'brave'):
+            both(1, top - .2, 5, 2.4 if feel == 'down' else 1.5, skin, .3), both(1, top + (2.0 if feel == 'down' else 1.1), 5, .4, shade, .35)
+        if feel == 'plead':
+            both(1.8, low - .7, 3.6, .7, 'tear', .3)                   # full to the brim
+    # brows: high for shock, up in the middle for all the rest of it
+    up = {'shock': 0, 'fear': 1.6, 'sob': 1.6, 'chant': 1.4, 'hide': 1.6, 'plead': 2.0, 'down': 1.2, 'brave': -.8}[feel]
+    y = top - (1.8 if feel == 'shock' else .9)
+    for i in range(3):
+        both(1 + i * 1.7, y - up * (i - 1) * .5, 1.8, .9, 'brow', .5)
+    # the mouth: his own painted over, then the one he has now
+    both(2, 13 if dead else 12, 6, 4.4 if dead else 2.6, skin, .08)
+    m = 13.2 if dead else 12.4
+    if feel == 'shock':
+        box(5.6, m - .6, 4.8, 4.6, hole, .2), box(6.4, m - 1.2, 3.2, 5.8, hole, .2), box(6.6, m + 3, 2.8, 1, 'tongue', .3)
+    elif feel in ('sob', 'chant'):                                     # wide open and pulled down at the ends
+        box(4.4, m - .6, 7.2, 3.6, 'black', .2), both(3.4, m + .6, 1.4, 3.2, 'black', .2), box(5, m + 1.8, 6, 1.2, 'tongue', .3)
+        for i in range(4):
+            box(4.8 + i * 1.65, m - .6, 1.3, .9, 'glint' if not dead else 'skull', .3)
+    elif feel == 'fear':                                               # teeth together, chattering
+        box(3.6, m, 8.8, 2.6, 'black', .2)
+        for i in range(5):
+            box(3.9 + i * 1.7, m + .2 + .25 * (i % 2), 1.3, .95, 'skull', .3), box(3.9 + i * 1.7, m + 1.4 + .25 * (i % 2), 1.3, .9, 'skull', .3)
+    elif feel == 'plead':                                              # it will not hold still
+        for i, d in enumerate((1.3, .5, .9, .1, .1, .9, .5, 1.3)):
+            box(3.6 + i * 1.1, m + d, 1.15, .95, hole, .2)
+        box(6, m + 2.4, 4, .5, shade, .2)
+    elif feel in ('down', 'hide'):
+        for i, d in enumerate((1.9, .9, .3, .3, .9, 1.9)):
+            box(4.4 + i * 1.2, m + d, 1.25, .95, hole, .2)
+    else:                                                              # pressed shut
+        box(5, m + .9, 6, .8, hole, .2), both(4.2, m + 1.5, 1, .8, hole, .2)
+    # and the tears
+    if feel in ('sob', 'chant', 'hide'):
+        both(1.6, low - .4, 1.1, 20 - low - 3, 'tear', .4), both(3.8, low, 1, 7, 'tear', .4)
+    elif feel == 'plead':
+        both(2.2, low, 1, 6.5, 'tear', .4)
+    elif feel == 'down':
+        both(4.2, low, .9, 4.4, 'tear', .4)
+    elif feel == 'brave':
+        box(2.4, low, .9, 5.6, 'tear', .4)
+    return c
+
+
+FEELS = ('shock', 'sob', 'plead', 'down', 'brave', 'fear', 'hide', 'chant')
+STUNNED = {'shock': 7, 'plead': 2, 'fear': 1}
+GRIEF = {'sob': 4, 'plead': 3, 'down': 3, 'brave': 1, 'hide': 2}
+STORM = {'fear': 5, 'plead': 2, 'sob': 2, 'shock': 1}
+SHOUT = {'chant': 7, 'plead': 2, 'brave': 1}
+# where their hands go with it: right arm, left arm (x, y, z), how far forward, the hat off to the chest
+HANDS = {'hide': ((-150, 0, -24), (-150, 0, 24), 5, 0), 'shock': None, 'sob': None, 'plead': ((-70, -30, 0), (-70, 30, 0), 4, 0), 'down': ((-44, -24, 0), (-44, 24, 0), 3, 1), 'brave': ((-44, -24, 0), (-6, 0, -4), 3, 1), 'fear': None, 'chant': None}
 
 DROP = [('fore_r', 1.5, 4.5), ('leg_r', -9, 99), ('leg_l', -9, 99)]
 NOTCH = []
@@ -181,17 +268,17 @@ def stain():
                     continue
                 put(x + j * PX, z, 'dark' if edge or g > .8 else 'wet' if g < .3 else 'blood')
     # where it hit him, where he came down and slid, where he lay, the way he went on, where he is held
-    pool(-2.2, -11.2, .55)
-    spray(-2.2, -10.6, 2.6, 40)
-    drag(-2.4, -11.2, -2.4, -16.4, .42, .55)
-    pool(-2.4, -16.4, .85)
-    spray(-2.4, -16.4, 1.9, 18)
-    pool(-4.2, -15.2, .28)
-    drag(-2.4, -16.4, -2.4, -19.4, .4, .5)
+    pool(-2.2, -11.2, 1.0)
+    spray(-2.2, -10.6, 3.6, 130)
+    drag(-2.4, -11.2, -2.4, -16.4, .7, .85)
+    pool(-2.4, -16.4, 1.45)
+    spray(-2.4, -16.4, 2.8, 70)
+    pool(-4.2, -15.2, .55)
+    drag(-2.4, -16.4, -2.4, -19.4, .7, .8)
     for i in range(5):
-        pool(-1.12 + .1 * (i % 2), -17.0 - i * .8, .15)              # what his wrist leaves each time he puts it down
-    pool(-2.4, -19.9, 1.05)
-    spray(-2.4, -19.9, 1.8, 12)
+        pool(-1.12 + .1 * (i % 2), -17.0 - i * .8, .26)              # what his wrist leaves each time he puts it down
+    pool(-2.4, -19.9, 1.7)
+    spray(-2.4, -19.9, 2.6, 50)
     return s
 
 
@@ -346,19 +433,19 @@ class Panel(D.Picture):
                 squares(m, size * (1 + .5 * (i % 2)), size * (1 + .5 * (i % 2)), np.array(INK[k]) / 255 * lit, 1.0, R.OPAQUE)
         for kind, n in self.p.get('air', ()):
             rs = np.random.RandomState(7 if kind == 'rain' else 8)
-            d = rs.uniform(3.2, 26, n)
+            d = rs.uniform(5, 28, n)
             x, y = rs.uniform(-1, 1, (2, n)) * 1.05
             at = cv.eye + cv.f * d[:, None] + cv.r * (x * d * self.W / 2 / cv.focal)[:, None] + cv.u * (y * d * self.H / 2 / cv.focal)[:, None]
             at = at[np.argsort(-d)]
             if kind == 'rain':
-                squares(at, .006, .34, (.62, .74, .95), .34)
+                squares(at, .006, .34, (.62, .74, .95), .32)
             elif kind == 'beads':
                 squares(at, .013, .034, (.7, .84, 1.0), .85)
             elif kind == 'petals':
                 for i, k in enumerate(('petal', 'petal2', 'petal3')):
                     squares(at[i::3], .05, .036, np.array(INK[k]) / 255, 1.0)
             else:
-                squares(at, .034, .034, (.97, .98, 1.0), .95)
+                squares(at, .028, .028, (.97, .98, 1.0), .95)
 
     # ---- the rest of them
 
@@ -399,11 +486,34 @@ class Panel(D.Picture):
             self.yourself(fr['yourself'])
 
     def fans(self):
-        was = self.k.rigs['arena_fan']
-        if self.p.get('crying'):
-            self.k.rigs['arena_fan'] = self.k.weeps['arena_fan']
-        super().fans()
-        self.k.rigs['arena_fan'] = was
+        """Everybody in the stands with a face for it: one pass a feeling, each seat's by its own dice."""
+        fr, sc, was = self.fr, self.scene, self.k.rigs['arena_fan']
+        feel = self.p.get('feel')
+        if not feel or 'fans' not in fr:
+            return super().fans()
+        key = 'seatsDead' if fr['dead'] else 'seats'
+        seats = np.array(sc[key], float).reshape(-1, 5)
+        roll = np.random.RandomState(5).permutation(len(seats)) % sum(feel.values())
+        n = 0
+        for name, w in feel.items():
+            mine = (roll >= n) & (roll < n + w)
+            n += w
+            there = seats.copy()
+            there[~mine, 1] -= 9999
+            f = copy.copy(fr)
+            f['fans'] = [list(p) for p in fr['fans']]
+            hold = HANDS[name]
+            for i, p in enumerate(f['fans']):
+                while len(p) < 27:
+                    p.append([0, 1, 1][len(p) - 23] if 23 <= len(p) < 26 else 0)
+                if hold and int(p[15]) != 2 and i % 3:                 # a flag stays in the hand it is in
+                    p[5:8], p[8:11], p[23] = hold[0], hold[1], hold[2]
+                    p[26] = hold[3] if int(p[14]) else 0
+                p[2] += {'down': 9, 'hide': 7, 'sob': -5, 'chant': -8, 'fear': 4}.get(name, 0)
+            self.fr, self.scene = f, dict(sc, **{key: there})
+            self.k.rigs['arena_fan'] = self.k.feels[name, bool(fr['dead']) and not fr.get('wave', -1) > 0]
+            super().fans()
+        self.fr, self.scene, self.k.rigs['arena_fan'] = fr, sc, was
 
     def serpents(self, geo):
         n = self.p.get('snakes')
@@ -519,6 +629,12 @@ def warrior(cut=None):
     return f
 
 
+def lamps(p, im):
+    """The stands' own lamps up a little: these are shots of faces."""
+    a = np.asarray(im).astype(float) / 255
+    return Image.fromarray((np.clip(a ** .8 * 1.18, 0, 1) * 255).astype(np.uint8))
+
+
 def cold(p, im):
     a = np.asarray(im, np.float32) / 255
     a = a.mean(-1, keepdims=True) * .55 + a * .45
@@ -557,31 +673,31 @@ PANELS = [
     # ---- the last blow
     dict(act='THE LAST BLOW', on=1, cam=((2.6, .8, -2.9), (-2.0, 1.9, -6.9), 56), roll=-7, blood=None, him=dict(at=(X, 1.1, -7.6), yaw=0, lean=-24, scale=2.0, face='terror', rot={'arm_r': (-120, 0, 50), 'arm_l': (-60, 0, -70)}),
          you=[X + .2, 0, -3.6, 180, 0, -8, 0, 8, -120, -20, 10, 20, 0, -14, 34, -30], bits=[('leg', (-3.7, .7, -5.3), (40, 20, 30), 2.0), ('leg', (-.7, 1.0, -5.2), (-50, 70, 10), 2.0), ('hand', (-4.4, 3.5, -5.6), (30, 40, 60), 1.9)],
-         burst=[((X - .9, 1.0, -7.0), (-.6, -.3, 2.0), 60, .34, .034, ('blood', 'wet', 'dark')), ((X + .9, 1.1, -7.0), (.9, -.3, 1.8), 60, .34, .034, ('blood', 'wet', 'dark')), ((X - 1.5, 2.9, -7.0), (-1.4, .9, 1.2), 40, .28, .03, ('blood', 'wet', 'dark'))],
+         burst=[((X - .9, 1.0, -7.0), (-.6, -.3, 2.0), 150, .34, .034, ('blood', 'wet', 'dark')), ((X + .9, 1.1, -7.0), (.9, -.3, 1.8), 150, .34, .034, ('blood', 'wet', 'dark')), ((X - 1.5, 2.9, -7.0), (-1.4, .9, 1.2), 120, .28, .032, ('blood', 'wet', 'dark'))],
          note='Your last hit, slowed right down. It takes both his legs and the hand he put up to stop it. All sound drops to a ringing.'),
     dict(on=NIGHT, cam=((-5.7, .5, -11.9), (-2.9, .85, -16.4), 48), him=dict(at=FELL, yaw=0, lean=52, face='stunned', rot={'arm_l': (-150, 0, -24), 'arm_r': (-120, 0, 50)}), you=None, bits=LEFT, blood=-17.8,
          singer=dict(at=(0, 1, -36.4), yaw=8), note='He lands face down and slides, leaving a real smear. His own hand drops in front of us. The blood stays for the whole scene.'),
-    dict(on=NIGHT, fansOf=0, cam=((22.4, 9.8, 36.6), (24.2, 9.3, 43.0), 46), you=None, him=False, note='The stands. Every mouth open. Not one sound out of thousands of them.'),
+    dict(on=NIGHT, fansOf=0, cam=((22.4, 9.8, 36.6), (24.2, 9.3, 43.0), 46), you=None, him=False, over=[lamps], note='The stands. Every face stopped: mouths open, eyes wide. Not one sound out of thousands of them.'),
     dict(on=NIGHT, cam=((-2.4, 2.6, -29.0), (.3, 2.9, -38), 50), clip=('jaw_drop', 1.2), him=False, you=None, singer=dict(at=(0, 1, -36.4), yaw=8, clip=('shocked_a', .5)), note='The band. A trumpet slips out of a hand; we hear only that, on the stone.'),
     dict(on=NIGHT, cam=((-2.0, .42, -11.5), (-2.4, .92, -15.6), 38), him=dict(at=FELL, yaw=0, lean=58, face='stunned', rot={'arm_l': (-140, 0, -30), 'arm_r': (-40, 0, 40)}), you=None, bits=LEFT[2:], blood=-17.8, bokeh=.5,
-         note='His face, close: a crack down from his brow, a black eye, a tooth gone, a little blood. He breathes.'),
+         note='His face, close: a crack down from his brow, a black eye, a tooth gone, blood from his brow and his mouth. He breathes.'),
     dict(on=NIGHT, cam=((-1.6, 1.0, -11.9), (-2.75, 1.35, -16.0), 40), him=dict(at=FELL, yaw=0, lean=26, face='knows', rot={'arm_r': (-112, -34, 0), 'arm_l': (-60, 0, -40), 'fore_r': (-24, 0, 0)}), you=None, blood=-17.8,
-         burst=[((-3.0, 1.75, -14.9), (.1, -1.6, .2), 14, .05, .028, ('blood', 'wet'))], note='He lifts his hand to look at it. There is no hand. No scream: just his face as he understands.'),
+         burst=[((-3.0, 1.75, -14.9), (.1, -1.6, .2), 36, .06, .03, ('blood', 'wet'))], note='He lifts his hand to look at it. There is no hand. No scream: just his face as he understands.'),
     dict(on=NIGHT, cam=((-1.2, 10.5, -12.2), (-2.4, 0, -14.4), 52), him=dict(at=FELL, yaw=150, lean=74, face='strain', rot={'arm_l': (-140, 0, -30), 'arm_r': (-100, 0, 40)}), you=None, bits=LEFT, blood=-17.8,
          note='From straight above: what is left of him, and what is not.'),
     # ---- the throne
     dict(act='THE THRONE', on=NIGHT, cam=((-4.3, 1.7, -11.0), (-1.0, 4.6, -34), 50), him=dict(at=FELL, yaw=180, lean=20, rot={'arm_l': (-104, 0, -20), 'arm_r': (-60, 0, 24)}), you=None, bits=LEFT[2:], blood=-17.8, singer=STAGE, say="No... not yet... I can still...",
          note='He looks up. The throne, empty, nobody guarding it. (The line we already have.)'),
     dict(on=NIGHT, cam=((-3.9, .55, -23.6), (-1.9, 1.25, -17.0), 44), him=crawl(at=(X, -18.4), lean=34, rot={'arm_l': (-128, 0, -18), 'arm_r': (-74, 0, 34)}), you=FARYOU, bits=LEFT, blood=-19.6, singer=STAGE, note='He goes for it anyway, on one hand and a wrist. You stand behind him and he does not even look at you.'),
-    dict(on=NIGHT, cam=((1.5, .5, -20.6), (-1.1, .55, -18.6), 40), him=crawl(at=(X, -18.0), lean=40, rot={'arm_r': (-88, 0, 30), 'arm_l': (-120, 0, -16)}), you=None, blood=-19.6, singer=STAGE, burst=[((-1.1, .25, -19.0), (.1, .3, -.2), 16, .16, .02, ('blood', 'wet'))], note='The wrist comes down on the stone, slips, comes down again. Each one leaves its mark.'),
+    dict(on=NIGHT, cam=((1.5, .5, -20.6), (-1.1, .55, -18.6), 40), him=crawl(at=(X, -18.0), lean=40, rot={'arm_r': (-88, 0, 30), 'arm_l': (-120, 0, -16)}), you=None, blood=-19.6, singer=STAGE, burst=[((-1.1, .25, -19.0), (.1, .3, -.2), 46, .16, .024, ('blood', 'wet'))], note='The wrist comes down on the stone, slips, comes down again. Each one leaves its mark.'),
     dict(on=NIGHT, cam=((X, 1.2, -19.4), (-1.5, 4.9, -34), 74), him=dict(at=(X - .1, -.35, -19.6), yaw=180, lean=0, only=('arm_l', 'fore_l'), rot={'arm_l': (-92, 22, 0)}), you=None, singer=dict(at=(-1.6, .5, -27.6), yaw=0, clip=('end_run', .25)), blood=-19,
-         over=[his_eyes(3, .55)], note='Out of his eyes, slow motion: his arm reaching, the throne swimming in two. The maestro has jumped off the stage.'),
+         over=[his_eyes(3, .65)], note='Out of his eyes, slow motion: his arm reaching, the throne swimming in two. The maestro has jumped off the stage.'),
     dict(on=NIGHT, cam=((X, 1.0, -19.6), (-2.5, 1.35, -24), 70), roll=11, him=dict(at=(X + .1, -.45, -19.8), yaw=180, lean=0, only=('arm_r', 'fore_r'), rot={'arm_r': (-88, -18, 0)}), you=None, singer=dict(at=(-2.5, 0, -23.0), yaw=2, clip=('end_run', .55), rot={'arm_r': (-95, 0, 14), 'arm_l': (-95, 0, -14)}), blood=-19,
-         over=[his_eyes(8, .85)], note='His heart, slower. The view tips over. The maestro running at him, arms out, shouting with no sound.'),
+         over=[his_eyes(8, 1.0)], note='His heart, slower. The view tips over. The maestro running at him, arms out, shouting with no sound.'),
     dict(on=NIGHT, cam=((3.4, 1.0, -22.2), (-2.7, 1.0, -20.4), 44), him=dict(at=HIM, yaw=180, lean=40, face='strain', rot={'arm_l': (-130, 0, -10), 'arm_r': (-40, 0, 30)}), you=None, singer=dict(at=(-2.6, 0, -22.1), yaw=0, clip=('end_hold', .4)), hands=1, blood=-99, crying=1,
-         say='¡Jefe! ¡Jefe... por favor!', who='Maestro', note='He throws himself down in front of him and stops him.'),
+         say='¡Jefe! ...¡Jefe!', who='Maestro', note='He throws himself down in front of him and stops him, out of breath.'),
     dict(on=NIGHT, cam=((-3.0, 1.35, -18.9), (-4.0, 1.25, -21.2), 44), him=False, you=None, singer=dict(at=(-4.0, 0, -21.6), yaw=-20, clip=('end_hold', .5), rot={'arm_r': (-100, 28, 0), 'arm_l': (-100, -28, 0)}), hands=1, crying=1,
-         note='He tries to hold it shut. He looks at his hands.'),
+         say='(sniffs) Jefe... no, no... (sniffs)', who='Maestro', note='He tries to hold it shut. He looks at his hands. He sniffs, and it is barely a voice.'),
     # ---- you
     dict(act='THE PROPHECY', on=NIGHT, cam=((X + 1.5, 2.1, Z + 5.6), (X - .3, 1.15, Z), 44), him=held(face='knows'), you=[X + 1.0, 0, Z + 3.4, *YOU[3:]], singer=HOLD, hands=1, crying=1, note='The maestro turns him over and holds him up. A shadow comes over them both.'),
     dict(on=NIGHT, cam=((X + .15, 1.55, Z + 2.5), (X + .05, 1.62, Z), 38), him=held(face='knows', lean=-8), you=None, singer=HOLD, hands=1, note='He looks up.'),
@@ -595,35 +711,35 @@ PANELS = [
     dict(on=NIGHT, cam=((X - .5, 1.6, Z + 4.3), (X, 1.2, Z), 38), him=held(face='over', lean=-10), you=None, singer=HOLD, hands=1, crying=1, say='All this time... then it is over. My time is over.', note='And it goes out of him. He looks at the throne, and lets it go.'),
     # ---- what he leaves
     dict(act='WHAT HE LEAVES', on=NIGHT, cam=((X - 2.3, 1.8, Z + 4.4), (X + .75, 1.2, Z + .4), 42), him=held(face='dear', rot={'arm_l': (-74, 34, -4), 'arm_r': (-10, 0, 26)}), you=KNEEL, singer=HOLD, hands=1, put=[('finale_end_key', (X + 1.28, 1.0, Z + 1.05), .5, (0, 60))], say="Don't scratch her.", note='His one hand, shaking, finds the keys. He puts them in yours and will not let go until you nod. (Recorded line.)'),
-    dict(on=NIGHT, cam=((-2.4, 2.5, -29.2), (.2, 2.6, -38), 48), clip=BOW, crying=1, him=False, you=None, singer=HOLD, note='Behind them the band have come to the edge of the stage. Hats off. One after another they bow, and stay down.'),
-    dict(on=NIGHT, cam=((22.4, 9.8, 36.6), (24.2, 9.3, 43.0), 40), crying=1, you=None, him=False, note='It goes through the stands: they are all crying. First sound from them in a minute, and it is that.'),
+    dict(on=NIGHT, cam=((-2.4, 2.5, -29.2), (.2, 2.6, -38), 48), clip=BOW, crying=1, him=False, you=None, singer=HOLD, note='Behind them the band have come to the edge of the stage. One after another they bow, and stay down.'),
+    dict(on=NIGHT, cam=((22.4, 9.8, 36.6), (24.2, 9.3, 43.0), 40), crying=1, you=None, him=False, over=[lamps], note='It goes through the stands, each his own way: sobbing, lip shaking, looking away, holding it in. First sound from them in a minute.'),
     # ---- the world without him
     dict(act='THE WORLD COMES APART', on=77, cam=((9, 1.6, 7), (-1, 30, -16), 74), snakes='wild', you=None, him=False, note='A roar cuts it off. Nobody holds his serpents any more: they go for each other over the bowl.'),
     dict(on=79, things=SKY, cam=((-9.4, 2.4, -11.2), (-1.2, 4.0, -27), 62), him=held(face='knows', yaw=200), you=[X + 1.5, 0, Z + 1.5, 190, 0, -20, 0, 0, 10, 0, 7, -10, 0, -7, 0, 0], singer=HOLD, hands=1, snakes='low', note='Day. In one second. Slow at first, this camera never moves...'),
-    dict(on=NIGHT, things=SKY, cam=((-9.4, 2.4, -11.2), (-1.2, 4.0, -27), 62), him=held(face='knows', yaw=200), you=[X + 1.5, 0, Z + 1.5, 190, 0, -20, 0, 0, 10, 0, 7, -10, 0, -7, 0, 0], singer=HOLD, hands=1, snakes='low', air=[('rain', 2600)], note='...night, and it is pouring...'),
-    dict(on=79, things=SKY, cam=((-9.4, 2.4, -11.2), (-1.2, 4.0, -27), 62), him=held(face='knows', yaw=200), you=[X + 1.5, 0, Z + 1.5, 190, 0, -20, 0, 0, 10, 0, 7, -10, 0, -7, 0, 0], singer=HOLD, hands=1, snakes='low', air=[('snow', 1500)], over=[cold], note='...day, and the rain is snow. Rain, snow, day, night, harder and faster, for the rest of this act.'),
-    dict(on=82, fansOf=0, cam=((22.4, 9.7, 37.0), (24.2, 9.2, 43.0), 48), roll=4, crying=1, him=False, you=None, air=[('rain', 1500), ('snow', 260)], note='The stands holding on to each other in it.'),
-    dict(on=84, cam=((2.6, 12.4, -38.4), (0, 12, -46.6), 46), him=False, you=None, air=[('snow', 700)], over=[cold], note='The throne he kept warm: frost over the seat. It will not hold.'),
-    dict(on=NIGHT, cam=((X + 1.0, 1.2, Z + 4.6), (X - .35, 1.45, Z), 46), roll=-6, him=held(face='shout', lean=4, rot={'arm_r': (-20, 0, 118), 'arm_l': (-16, 0, -20)}), you=None, singer=HOLD, hands=1, crying=1, air=[('rain', 1300)],
-         burst=[((X - 2.0, 2.2, Z + .1), (-.5, .1, .3), 18, .16, .032, ('blood', 'wet'))], say='GO!!!', note='He throws that arm out at the throne. (The GO we already have.)'),
-    dict(on=91, cam=((4.6, .7, -17.8), (-.3, 5.6, -36), 66), him=False, you=[1.2, 0, -20.6, 188, 0, -18, 0, 12, 50, 0, 6, -50, 0, -6, -44, 44], singer=HOLD, snakes='low', air=[('snow', 900)], note='The steps slam up out of the ground, one, two, three. You are already running.'),
-    dict(on=NIGHT, cam=((3.6, 8.4, -29.4), (-1.0, 6.7, -34.2), 60), roll=-7, him=False, you=[0, 5.1, -33.6, 180, 0, -10, 0, 14, 56, 0, 6, -56, 0, -6, -46, 46], snakes='low', fr={'things': None}, steps=1, air=[('rain', 2200)], note='A serpent goes by right over the steps. They are coming apart behind you.'),
-    dict(on=101, cam=((1.5, 10.6, -39.8), (0, 11.7, -46.6), 44), him=False, air=[('snow', 700)], note='You turn. You sit.'),
+    dict(on=NIGHT, things=SKY, cam=((-9.4, 2.4, -11.2), (-1.2, 4.0, -27), 62), him=held(face='knows', yaw=200), you=[X + 1.5, 0, Z + 1.5, 190, 0, -20, 0, 0, 10, 0, 7, -10, 0, -7, 0, 0], singer=HOLD, hands=1, snakes='low', air=[('rain', 900)], note='...night, and rain, thin enough to see everything through...'),
+    dict(on=79, things=SKY, cam=((-9.4, 2.4, -11.2), (-1.2, 4.0, -27), 62), him=held(face='knows', yaw=200), you=[X + 1.5, 0, Z + 1.5, 190, 0, -20, 0, 0, 10, 0, 7, -10, 0, -7, 0, 0], singer=HOLD, hands=1, snakes='low', air=[('snow', 340)], over=[cold], note='...day, and the rain is snow. Rain, snow, day, night, faster and faster; the weather never hides anybody.'),
+    dict(on=82, fansOf=0, cam=((22.4, 9.7, 37.0), (24.2, 9.2, 43.0), 48), roll=4, crying=1, him=False, you=None, air=[('rain', 170)], over=[lamps], note='The stands, frightened now: eyes up, teeth chattering, holding on.'),
+    dict(on=84, cam=((2.6, 12.4, -38.4), (0, 12, -46.6), 46), him=False, you=None, air=[('snow', 90)], over=[cold], note='The throne he kept warm: frost over the seat. It will not hold.'),
+    dict(on=NIGHT, cam=((X + 1.0, 1.2, Z + 4.6), (X - .35, 1.45, Z), 46), roll=-6, him=held(face='shout', lean=4, rot={'arm_r': (-20, 0, 118), 'arm_l': (-16, 0, -20)}), you=None, singer=HOLD, hands=1, crying=1, air=[('rain', 170)],
+         burst=[((X - 2.0, 2.2, Z + .1), (-.5, .1, .3), 50, .18, .034, ('blood', 'wet'))], say='GO!!!', note='He throws that arm out at the throne. (The GO we already have.)'),
+    dict(on=91, cam=((4.6, .7, -17.8), (-.3, 5.6, -36), 66), him=False, you=[1.2, 0, -20.6, 188, 0, -18, 0, 12, 50, 0, 6, -50, 0, -6, -44, 44], singer=HOLD, snakes='low', air=[('snow', 160)], note='The steps slam up out of the ground, one, two, three. You are already running.'),
+    dict(on=NIGHT, cam=((3.6, 8.4, -29.4), (-1.0, 6.7, -34.2), 60), roll=-7, him=False, you=[0, 5.1, -33.6, 180, 0, -10, 0, 14, 56, 0, 6, -56, 0, -6, -46, 46], snakes='low', fr={'things': None}, steps=1, air=[('rain', 700)], note='A serpent goes by right over the steps. They are coming apart behind you.'),
+    dict(on=101, cam=((1.5, 10.6, -39.8), (0, 11.7, -46.6), 44), him=False, air=[('snow', 90)], note='You turn. You sit.'),
     # ---- still
-    dict(act='EVERYTHING STOPS', on=SMILE, cam=((-13, 6.5, -21), (0, 9.5, -46), 60), him=held(face='smile', yaw=180), singer=HOLD, hands=1, snakes='turned', air=[('beads', 1500), ('snow', 1300)], note='Silence. Every drop and every flake hangs where it was.'),
-    dict(on=SMILE, fansOf=NIGHT, cam=((22.4, 9.6, 37.4), (24.2, 9.2, 43.0), 38), him=False, you=None, crying=1, air=[('beads', 700), ('snow', 500)], note='The stands, stopped in the middle of crying.'),
-    dict(on=SMILE, cam=((-2.2, 2.4, -30.4), (.6, 2.7, -38), 44), him=False, you=None, clip=BOW, crying=1, air=[('beads', 500), ('snow', 400)], note='The band, stopped in the middle of a bow.'),
-    dict(on=SMILE, cam=((X + .7, 1.7, Z - 4.9), (X + .1, 1.3, Z), 38), him=held(face='smile', yaw=180, lean=-10, tears=1, rot={'arm_r': (-10, 0, 40), 'arm_l': (-6, 0, -20)}), you=None, singer=dict(at=(X + 1.5, 0, Z + 1.35), yaw=130, clip=('end_hold', .5)), hands=1, band=(0,), air=[('beads', 360), ('snow', 300)],
-         burst=[((X + 1.75, 1.0, Z - .1), (0, -.6, 0), 14, .07, .035, ('blood', 'wet'))], note='And him, looking up at you, smiling. A drop of his blood on its way down, not falling.'),
-    dict(on=SMILE, cam=((0, 14.2, -43.2), (0, 17.0, 0), 88), him=False, snakes='turned', air=[('beads', 900), ('snow', 900)], note='Then one thing moves. Two heads turn to the throne.'),
-    dict(on=79, cam=((-3, 3.0, 9.0), (0, 40, -20), 86), him=False, you=None, snakes='spiral', air=[('snow', 900)], note='They go up, round each other, taking the rain and the snow with them, day and night still beating behind.'),
-    dict(on=NIGHT, cam=((-38, 14, 30), (0, 52, -20), 84), him=False, snakes='spiral', steps=1, air=[('rain', 900)], note='Tighter. Faster. The whole bowl pulled up after them. And it stops.'),
+    dict(act='EVERYTHING STOPS', on=SMILE, cam=((-13, 6.5, -21), (0, 9.5, -46), 60), him=held(face='smile', yaw=180), singer=HOLD, hands=1, snakes='turned', air=[('beads', 300), ('snow', 170)], note='Silence. Every drop and every flake hangs where it was.'),
+    dict(on=SMILE, fansOf=NIGHT, cam=((22.4, 9.6, 37.4), (24.2, 9.2, 43.0), 38), him=False, you=None, crying=1, air=[('beads', 110), ('snow', 40)], note='The stands, stopped in the middle of crying.'),
+    dict(on=SMILE, cam=((-2.2, 2.4, -30.4), (.6, 2.7, -38), 44), him=False, you=None, clip=BOW, crying=1, air=[('beads', 90), ('snow', 40)], note='The band, stopped in the middle of a bow.'),
+    dict(on=SMILE, cam=((X + .7, 1.7, Z - 4.9), (X + .1, 1.3, Z), 38), him=held(face='smile', yaw=180, lean=-10, tears=1, rot={'arm_r': (-10, 0, 40), 'arm_l': (-6, 0, -20)}), you=None, singer=dict(at=(X + 1.5, 0, Z + 1.35), yaw=130, clip=('end_hold', .5)), hands=1, band=(0,), air=[('beads', 70), ('snow', 30)],
+         burst=[((X + 1.75, 1.0, Z - .1), (0, -.6, 0), 20, .06, .035, ('blood', 'wet'))], note='And him, looking up at you, smiling. A drop of his blood on its way down, not falling.'),
+    dict(on=SMILE, cam=((0, 14.2, -43.2), (0, 17.0, 0), 88), him=False, snakes='turned', air=[('beads', 200), ('snow', 120)], note='Then one thing moves. Two heads turn to the throne.'),
+    dict(on=79, cam=((-3, 3.0, 9.0), (0, 40, -20), 86), him=False, you=None, snakes='spiral', air=[('snow', 160)], note='They go up, round each other, taking the rain and the snow with them, day and night still beating behind.'),
+    dict(on=NIGHT, cam=((-38, 14, 30), (0, 52, -20), 84), him=False, snakes='spiral', steps=1, air=[('rain', 260)], note='Tighter. Faster. The whole bowl pulled up after them. And it stops.'),
     dict(on=136, cam=((0, 13.8, -43.2), (0, 11.0, 0), 80), him=held(rig='papon_ascended', face='smile', yaw=180), singer=HOLD, note='Dawn. It goes across the stands and gives them their faces back.'),
     dict(on=133, cam=((0, 11.0, -36.4), (0, 12.1, -46.6), 50), him=False, snakes='guard', note='You on the throne, a serpent coiled down each post, heads at your side. It is balanced again. THE shot.'),
     # ---- goodbye
     dict(act='GOODBYE', on=MORNING, cam=((-3.2, 1.5, -26.6), (-3.75, 1.15, -20.8), 46), him=held(rig='papon_ascended', face='dear', yaw=180), you=None, hands=1, crying=1, note='Quiet. The maestro does the only thing he can: he picks up his guitar, hands still red, and plays him "Amor Eterno".'),
     dict(on=MORNING, cam=((X + .6, 1.6, Z - 4.9), (X, 1.2, Z), 38), him=held(rig='papon_ascended', face='listens', yaw=180), you=None, hands=1, note='His own face again, and what we did to it. He listens.'),
-    dict(on=152, cam=((-33.2, 9.2, -23.0), (-40, 8.7, -27.6), 48), him=False, you=None, crying=1, say='PAPON! PAPON! PAPON!', who='The stands', note='One voice says his name. Then ten. Then everybody, crying.'),
+    dict(on=152, cam=((-33.2, 9.6, -23.0), (-40, 9.3, -27.6), 30), him=False, you=None, crying=1, feel=SHOUT, say='PAPON! PAPON! PAPON!', who='The stands', note='One voice says his name. Then ten. Then everybody, crying.'),
     dict(on=MORNING, cam=((X + .7, 1.5, Z - 5.0), (X + .3, 1.35, Z), 42), him=held(rig='papon_ascended', face='huh', yaw=180, rot={'arm_r': (-24, 0, 104), 'arm_l': (-6, 0, -20)}), you=None, hands=1, note='He goes to wave to them. Wrong arm. He looks at it... shrugs, and waves it anyway. They laugh, and cry harder.'),
     dict(on=MORNING, cam=((X + .35, 1.6, Z - 4.7), (X, 1.25, Z), 36), him=held(rig='papon_ascended', face='dear', yaw=180), you=None, hands=1, say="Don't cry for me. You put a potato in the ground... and he grows back.",
          note='To all of them, almost laughing at them for it.'),
@@ -645,17 +761,18 @@ def stock():
     k.hurt = {n: grown(k.rigs[n], n, wounds(n), DROP, NOTCH) for n in ('papon_muertos', 'papon_ascended')}
     tears = lambda e: [('body', (x, y, -8.2), (w, h, .1), 'tear') for x, y, w, h in ((-5.8, 11, 1, 7.6), (-4.4, 14.4, .9, 4.2), (4.6, 11, 1, 7.6), (3.4, 14, .9, 4.6))]
     k.weeps = {n: grown(k.rigs[n], n, tears(n)) for n in ('mariachi', 'arena_fan')}
+    k.feels = {(n, d): grown(k.rigs['arena_fan'], 'arena_fan', face(n, d), [(b, -99, 99) for b in ('brow_r', 'brow_l', 'mouth_in')]) for n in FEELS for d in (True, False)}
     for n, g in k.weeps.items():
         g.dry = len(g.P0) - 24, len(g.P0)
     rs, red = np.random.RandomState(4), []
     for s, x0 in (('r', -12.12), ('l', 7.88)):
         for i in range(4):
             for j in range(6):
-                h = rs.uniform(.5, 2.4)
-                if (i in (0, 3) or j in (0, 5)) and rs.rand() < .6:
+                h = rs.uniform(.8, 3.4)
+                if (i in (0, 3) or j in (0, 5)) and rs.rand() < .85:
                     red.append(('arm_%s_mesh' % s, (x0 + i * 1.06, 3.86, -3.12 + j * 1.04), (1.06, h, 1.04), ['blood', 'wet', 'dark', 'blood'][rs.randint(4)]))
     for i in range(12):
-        red.append(('body', (-6 + i, 4 + rs.uniform(0, 1), -8.7), (1, max(.3, 1.3 * np.sin(i / 11 * 3.1) + rs.uniform(-.8, .5)), .2), ['blood', 'dark', 'blood', 'wet'][rs.randint(4)]))
+        red.append(('body', (-6 + i, 4 + rs.uniform(0, 1), -8.7), (1, max(.3, 2.4 * np.sin(i / 11 * 3.1) + rs.uniform(-1, .9)), .2), ['blood', 'dark', 'blood', 'wet'][rs.randint(4)]))
     b = grown(k.weeps['mariachi'], 'mariachi', red)
     b.dry = k.weeps['mariachi'].dry
     k.bloody = b
@@ -674,6 +791,7 @@ def shoot(job):
     elif 'things' in p.get('fr', {}):
         p.pop('fr')
     h, aa = w * 9 // 16, 2
+    p.setdefault('feel', p.get('feel') or (STUNNED if i < 14 else GRIEF if i < 24 else STORM if i < 34 else GRIEF))
     im = Panel(STOCK, sc, p, D.SCENES['death'][1], D.SCENES['death'][2], w * aa, h * aa).draw(D.SCENES['death'][2]).resize((w, h), Image.LANCZOS)
     if 'say' in p:
         d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, h // 21)
