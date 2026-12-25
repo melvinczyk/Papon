@@ -32,23 +32,29 @@ public final class DuskSky {
     private static final double RANGE = 160;
     /** Four seconds for the sun to go down. */
     private static final float STEP = 1 / 80F;
-    private static float k, kO;
+    private static float k, kO, n, nO;
     private static ClientLevel held;
     private static long was;
 
     /** How much of a dusk it is, 0..1. */
     public static float at(float partial) { float x = Mth.lerp(partial, kO, k); return x * x * (3 - 2 * x); }
 
+    /** ...and how much of that is night by now (Dusk.dark). */
+    public static float dark(float partial) { return Mth.lerp(partial, nO, n) * at(partial); }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         kO = k;
-        if (mc.level == null || mc.player == null) { k = kO = 0; return; }
+        nO = n;
+        if (mc.level == null || mc.player == null) { k = kO = n = nO = 0; return; }
         PaponBossEntity b = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> Dusk.on(e.getBossState())).stream().findFirst().orElse(null);
         // (in his coliseum there never was another sky)
         if (b != null && b.inColiseum()) k = kO = 1;
         else k = Mth.clamp(k + (b != null ? STEP : -STEP), 0, 1);
+        float want = b == null ? 0 : Dusk.dark(b.getBossState(), b.ticksInState(), b.isMuertos());
+        n = b != null && b.inColiseum() && Math.abs(want - n) > 0.5F && b.getBossState() != com.groid.papon.boss.BossState.P4_THRONE ? want : n + Mth.clamp(want - n, -0.05F, 0.05F);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -82,7 +88,9 @@ public final class DuskSky {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder buf = Tesselator.getInstance().getBuilder();
         buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (float[] q : Dusk.sky()) for (int i = 0; i < 28; i += 7) buf.vertex(m, q[i] * 100, q[i + 1] * 100, q[i + 2] * 100).color(q[i + 3], q[i + 4], q[i + 5], q[i + 6] * x).endVertex();
+        float night = dark(partial);
+        if (night < 1) for (float[] q : Dusk.sky()) for (int i = 0; i < 28; i += 7) buf.vertex(m, q[i] * 100, q[i + 1] * 100, q[i + 2] * 100).color(q[i + 3], q[i + 4], q[i + 5], q[i + 6] * x).endVertex();
+        if (night > 0) for (float[] q : Dusk.stars()) for (int i = 0; i < 28; i += 7) buf.vertex(m, q[i] * 100, q[i + 1] * 100, q[i + 2] * 100).color(q[i + 3], q[i + 4], q[i + 5], q[i + 6] * night).endVertex();
         Tesselator.getInstance().end();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
@@ -95,7 +103,9 @@ public final class DuskSky {
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         float x = at((float) event.getPartialTick());
         if (x <= 0) return;
-        float[] c = Dusk.haze(event.getCamera().getYRot() + 90);
+        float[] c = Dusk.haze(event.getCamera().getYRot() + 90), deep = Dusk.deep();
+        float night = dark((float) event.getPartialTick());
+        c = new float[]{Mth.lerp(night, c[0], deep[0]), Mth.lerp(night, c[1], deep[1]), Mth.lerp(night, c[2], deep[2])};
         event.setRed(Mth.lerp(x, event.getRed(), c[0]));
         event.setGreen(Mth.lerp(x, event.getGreen(), c[1]));
         event.setBlue(Mth.lerp(x, event.getBlue(), c[2]));

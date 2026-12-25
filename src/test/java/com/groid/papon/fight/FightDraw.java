@@ -617,6 +617,11 @@ final class FightDraw {
         JsonObject o = new JsonObject();
         o.add("sky", a);
         o.add("light", list(com.groid.papon.boss.Dusk.NOON));
+        JsonArray b = new JsonArray();
+        for (float[] q : com.groid.papon.boss.Dusk.stars()) b.add(list(q));
+        o.add("stars", b);
+        o.add("moonlight", list(com.groid.papon.boss.Dusk.MOON_NOON));
+        o.add("deep", list(com.groid.papon.boss.Dusk.deep()));
         try { java.nio.file.Files.writeString(java.nio.file.Path.of("build/fight/dusk.json"), o.toString()); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
@@ -1012,6 +1017,7 @@ final class FightDraw {
         o.addProperty("night", night(k));
         if (guardian && GuardianScene.lit(k.state())) o.addProperty("lamps", true);
         o.addProperty("dusk", com.groid.papon.boss.Dusk.on(k.state()) ? 1 : 0);
+        o.addProperty("dark", com.groid.papon.boss.Dusk.dark(k.state(), k.t(), false));
         dusk();
         o.addProperty("fog", fog(k));
         o.addProperty("moonlit", k.state() == P4_BRETHREN ? 2 : k.state() != P4_THRONE || k.t() < beat("p4.moon", 400) ? 0 : k.t() < beat("p4.moonlit", 560) ? 1 : 2);

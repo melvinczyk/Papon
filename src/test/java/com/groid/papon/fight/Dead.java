@@ -92,13 +92,13 @@ final class Dead {
             case P4_BRETHREN -> t >= GuardianScene.at("turn") ? new Object[]{CrowdMood.GASP, GuardianScene.at("turn")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_HALFBAKED -> t >= GuardianScene.at("flash") ? new Object[]{CrowdMood.FIESTA, GuardianScene.at("flash")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_BOW -> t >= GuardianScene.at("jaw6") ? new Object[]{CrowdMood.HUSH, -100} : t >= GuardianScene.BOW_HIT ? new Object[]{CrowdMood.GASP, GuardianScene.BOW_HIT} : new Object[]{CrowdMood.FIESTA, -100};
-            case P4_SERPENTS -> t < GuardianScene.at("out1") ? new Object[]{CrowdMood.HUSH, -100} : t < GuardianScene.at("out1") + 90 ? new Object[]{CrowdMood.ROAR, GuardianScene.at("out1")}
+            case P4_SERPENTS -> t < GuardianScene.roars(0)[0] + 10 ? new Object[]{CrowdMood.HUSH, -100} : t < GuardianScene.roars(0)[0] + 100 ? new Object[]{CrowdMood.ROAR, GuardianScene.roars(0)[0] + 10}
                     : t < GuardianScene.roars(0)[1] ? new Object[]{CrowdMood.FIESTA, -100} : new Object[]{CrowdMood.ROAR, GuardianScene.roars(0)[1]};
             case P4_TALKING -> new Object[]{CrowdMood.ROAR, 0};
             case P4_TOBAND -> new Object[]{CrowdMood.FIESTA, -100};
             case P4_HONOR -> t >= GuardianScene.at("song") ? new Object[]{CrowdMood.CHEER, GuardianScene.at("song")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_MUCHACHAS -> new Object[]{CrowdMood.CHEER, -100};
-            case P4_GOODTIME -> t >= GuardianScene.at("erupt") && t < GuardianScene.at("freeze") ? new Object[]{CrowdMood.ROAR, GuardianScene.at("erupt")} : new Object[]{t < 90 ? CrowdMood.CHEER : CrowdMood.HUSH, -100};
+            case P4_GOODTIME -> t >= GuardianScene.at("erupt") ? new Object[]{CrowdMood.ROAR, GuardianScene.at("erupt")} : new Object[]{CrowdMood.CHEER, -100};
             default -> new Object[]{CrowdMood.HUSH, -100};
         };
     }
@@ -109,11 +109,11 @@ final class Dead {
 
     /** (his: gone through the floor at the end of it; and while everything stands still the four that stay are by the band: PaponBossEntity.muchachas) */
     static boolean up(int i, BossState s, int t) {
-        if (s == P4_GOODTIME) return i < GuardianScene.GIRLS.length || i != GuardianScene.HER && t <= GuardianScene.at("freeze") + 6;
+        if (s == P4_GOODTIME) return i < GuardianScene.GIRLS.length || i != GuardianScene.HER && t <= GuardianScene.at("show") + 6;
         return t >= GuardianScene.rises(i) && (i != GuardianScene.HER || t < GuardianScene.at("falls") + 16);
     }
 
-    private static boolean gone(BossState s, int t) { return s == P4_GOODTIME && t > GuardianScene.at("freeze") + 6; }
+    private static boolean gone(BossState s, int t) { return s == P4_GOODTIME && t > GuardianScene.at("show") + 6; }
 
     static Vec3 girl(int i, BossState s, int t) { return gone(s, t) && i < GuardianScene.GIRLS.length ? GuardianScene.GIRLS[i] : GuardianScene.girl(i, s, t); }
 
@@ -180,7 +180,7 @@ final class Dead {
 
     /** Both of them, {@code flown} ticks out; what of them is in the file is added to {@code geo}. */
     static void serpents(BossState st, int t, JsonArray geo, java.io.OutputStream file, long[] at) throws Exception {
-        if (GuardianScene.flown(0, st, t) <= 0 || GuardianScene.still(st, t) > 0 || Boolean.getBoolean("fight.list")) return;          // (half a gigabyte of them, tick by tick, and nothing to draw)
+        if (GuardianScene.flown(0, st, t) <= 0 || Boolean.getBoolean("fight.list")) return;          // (half a gigabyte of them, tick by tick, and nothing to draw)
         if (place == null) {
             (place = SkySerpentRenderer.class.getDeclaredMethod("place", PoseStack.class, SerpentPath.class, Vec3.class, double.class, double.class, Runnable.class)).setAccessible(true);
             (ruffle = SkySerpentRenderer.class.getDeclaredMethod("ruffle", SerpentModel.class, String.class, float.class)).setAccessible(true);
@@ -191,7 +191,7 @@ final class Dead {
             SerpentPath path = GuardianScene.path(kind);
             float flown = GuardianScene.flown(kind, st, t);
             if (flown <= 0) continue;
-            double s = GuardianScene.run(flown);
+            double s = GuardianScene.run(kind, flown);
             Corners h = new Corners(), b = new Corners();
             PoseStack pose = new PoseStack();
             ModelPart jaw = head.part("lower_jaw");
@@ -248,7 +248,7 @@ final class Dead {
         who.put("fanE", new SceneCritic.Who(new Vec3(22.1, 9.2, 18), new Vec3(22.1, 8, 18), 1.9, 215));
         who.put("fanD", new SceneCritic.Who(new Vec3(12.0, 9.2, 44.5), new Vec3(12.0, 8, 44.5), 1.9, 180));
         for (int i = 0; i < 2; i++) if (s != P4_GOODTIME && (s == P4_SERPENTS || GuardianScene.flown(i, s, k.t()) > 0)) {
-            Vec3 h = GuardianScene.path(i).at(GuardianScene.run(GuardianScene.flown(i, s, k.t())));
+            Vec3 h = GuardianScene.path(i).at(GuardianScene.run(i, GuardianScene.flown(i, s, k.t())));
             who.put(i == 0 ? "serpent" : "serpent2", new SceneCritic.Who(h, h.add(0, -6, 0), 12, 0));
         }
     }

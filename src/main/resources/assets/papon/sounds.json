@@ -680,7 +680,6 @@
   "guardian.clap": {"category": "neutral", "sounds": [{"name": "papon:guardian/clap", "attenuation_distance": 64}]},
   "guardian.girls": {"category": "neutral", "sounds": [{"name": "papon:guardian/girls", "attenuation_distance": 64}]},
   "guardian.spin": {"category": "neutral", "sounds": [{"name": "papon:guardian/spin", "attenuation_distance": 64}]},
-  "guardian.stop": {"category": "neutral", "sounds": [{"name": "papon:guardian/stop", "attenuation_distance": 64}]},
   "guardian.glint": {"category": "neutral", "sounds": [{"name": "papon:guardian/glint", "attenuation_distance": 64}]},
   "guardian.roar1": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar1", "attenuation_distance": 128}]},
   "guardian.roar2": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar2", "attenuation_distance": 128}]},
@@ -812,5 +811,10 @@
   "voice.band.p4_ven": {"sounds": [{"name": "papon:voice/band/p4_ven", "attenuation_distance": 48}]},
   "guardian.teeth": {"category": "neutral", "sounds": [{"name": "papon:guardian/teeth", "attenuation_distance": 128}]},
   "guardian.jaw": {"category": "neutral", "sounds": [{"name": "papon:guardian/jaw", "attenuation_distance": 128}]},
-  "guardian.solo": {"category": "neutral", "sounds": [{"name": "papon:guardian/solo", "attenuation_distance": 64}]}
+  "guardian.solo": {"category": "neutral", "sounds": [{"name": "papon:guardian/solo", "attenuation_distance": 64}]},
+  "guardian.growl": {"category": "neutral", "sounds": [{"name": "papon:guardian/growl", "attenuation_distance": 128}]},
+  "guardian.rumble": {"category": "neutral", "sounds": [{"name": "papon:guardian/rumble", "attenuation_distance": 128}]},
+  "guardian.emerge": {"category": "neutral", "sounds": [{"name": "papon:guardian/emerge", "attenuation_distance": 128}]},
+  "guardian.launch": {"category": "neutral", "sounds": [{"name": "papon:guardian/launch", "attenuation_distance": 128}]},
+  "guardian.burst": {"category": "neutral", "sounds": [{"name": "papon:guardian/burst", "attenuation_distance": 128}]}
 }

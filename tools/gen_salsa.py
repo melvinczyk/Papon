@@ -259,7 +259,7 @@ def duet():
     chest; out along it and back; over it, a foot in the air; and he lets go."""
     import duo
     IO, OUT, IN = 'easeInOutSine', 'easeOutQuad', 'easeInQuad'
-    t0, step_, twirl, holds, never, dip, falls, end = (p4(k) for k in ('her', 'step', 'twirl', 'holds', 'never', 'dip', 'falls', 'muchachas_end'))
+    t0, step_, twirl, holds, never, dip, falls, end = (p4(k) for k in ('her', 'step', 'twirl', 'holds', 'lead', 'dip', 'falls', 'muchachas_end'))
     at = lambda t: round(t - t0, 3)
     a = S('duet', at(end), 'hold')
     rot, st = {'r': [], 'l': []}, {'r': [], 'l': []}

@@ -22,9 +22,9 @@ public final class GuardianBand {
     private static float ramp(float t, float a, float b) { return GuardianScene.ramp(t, a, b); }
 
     /** Bow to him: from here till here (P4_HONOR). */
-    private static int bows() { return at("honor") + 38; }
+    private static int bows() { return at("been") + 10; }
 
-    private static int up() { return at("honor") + 90; }
+    private static int up() { return at("need") + 4; }
 
     /** A tick or two after the man beside him: nobody does anything at once but his leader's bow. */
     private static int late(BandRole r) { return r.ordinal() * 5 % 7; }

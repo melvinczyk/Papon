@@ -228,7 +228,7 @@ final class Story {
                     form = com.groid.papon.boss.GuardianScene.risen(s, t) ? 4 : 3;
                     for (Object[] l : new Object[][]{{P4_BRETHREN, "call", 0, "soul_call"}, {P4_BRETHREN, "ask", 0, "soul_ask"}, {P4_HALFBAKED, "halfbaked", 0, "soul_baked"}, {P4_HALFBAKED, "iam", 0, "soul_iam"}, {P4_HALFBAKED, "guardian", 0, "soul_final"},
                             {P4_SERPENTS, "quetzal", 0, "p4_quetzal"}, {P4_SERPENTS, "kukul", 0, "p4_kukul"}, {P4_SERPENTS, "meet", 0, "p4_meet"}, {P4_TALKING, "talking", 0, "p4_talking"}, {P4_HONOR, "honor", 0, "p4_honor"}, {P4_MUCHACHAS, "muchachas", 0, "p4_muchachas"}, {P4_MUCHACHAS, "twirl_line", 0, "p4_twirl"}, {P4_MUCHACHAS, "never", 0, "p4_dance"},
-                            {P4_GOODTIME, "goodtime", 0, "p4_goodtime"}, {P4_GOODTIME, "dance", 0, "last_dance"}}) if (l[0] == s && t == beat("p4." + l[1], -1) + (int) l[2]) say(t, (String) l[3], "him");
+                            {P4_GOODTIME, "goodtime", 0, "p4_goodtime"}}) if (l[0] == s && t == beat("p4." + l[1], -1) + (int) l[2]) say(t, (String) l[3], "him");
                     if (s == P4_HALFBAKED && t == beat("p4.hyped", 0) + 2) say(t, "p4_hype_look", "band");
                     for (com.groid.papon.boss.GuardianBand.Said l : com.groid.papon.boss.GuardianBand.SAID) if (l.in() == s && t == com.groid.papon.boss.GuardianScene.at(l.beat()) + l.after()) say(t, l.line(), l.who().singer() ? "singer" : "band");
                 }

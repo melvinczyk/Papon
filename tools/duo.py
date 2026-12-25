@@ -66,7 +66,7 @@ def lerp(k, a, b):
 
 def hers(t, b):
     """Where she is, of him, blocks: (x, z), the house's own way round: x to his left, z out to the house (GuardianScene.hers)."""
-    w, down, n = ramp(t, b('twirl') + .2, b('holds') - .2), ramp(t, b('dip') - .25, b('dip') + .15), b('never')
+    w, down, n = ramp(t, b('twirl') + .2, b('holds') - .2), ramp(t, b('dip') - .25, b('dip') + .15), b('lead')
     r = lerp(w, 3.0, 2.0) + 1.9 * (ramp(t, n + 2.5, n + 2.95) - ramp(t, n + 3.15, n + 3.7)) + .1 * down
     return math.cos(math.pi * w) * r, math.sin(math.pi * w) * 2.3 + .25 * down
 

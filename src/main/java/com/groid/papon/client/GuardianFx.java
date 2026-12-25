@@ -68,13 +68,13 @@ public final class GuardianFx {
         switch (s) {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
-            case P4_BOW -> { if (t < GuardianScene.BOW_LOOSE) house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); mouth(f, s, t); }
-            case P4_SERPENTS -> { mouth(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
+            case P4_BOW -> { if (t < GuardianScene.BOW_LOOSE) house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); mouth(f, s, t); tremor(f, s, t); }
+            case P4_SERPENTS -> { mouth(f, s, t); tremor(f, s, t); out(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
             case P4_TALKING -> rockets(f, t - at("talking") - 8, 22);
             case P4_TOBAND -> lamps(f, s, t);
             case P4_HONOR -> { lamps(f, s, t); rockets(f, t - at("song"), 9); }
             case P4_MUCHACHAS -> { lamps(f, s, t); rockets(f, t + at("honor_end") - at("song"), 9); girls(f, t); }
-            case P4_GOODTIME -> { lamps(f, s, t); if (GuardianScene.still(s, t) == 0) rockets(f, t - at("erupt"), 22); glint(f, t, face); }
+            case P4_GOODTIME -> { lamps(f, s, t); rockets(f, t - at("erupt"), 22); glint(f, t, face); }
             default -> {}
         }
         return f;
@@ -421,6 +421,44 @@ public final class GuardianFx {
         }
     }
 
+    private static final float[] DUST = {0.40F, 0.36F, 0.32F};
+
+    /** The ground (GuardianScene.quake): the flowers that lie on the sand hop on it, and dust comes down off the rim of the house, all the way round. */
+    private static void tremor(TaleFx.Frame f, BossState s, float t) {
+        float now = GuardianScene.quake(s, t);
+        if (now > 0.05F) for (int i = 0; i < 130; i++) {
+            float beat = (t * (0.13F + 0.05F * rnd(i, 71)) + rnd(i, 72)) % 1;
+            double a = rnd(i, 73) * 6.283, r = 2.5 + 15 * Math.sqrt(rnd(i, 74)), high = 0.06 + 1.5 * now * (0.4 + 0.6 * rnd(i, 75)) * 4 * beat * (1 - beat), w = 0.07 + 0.07 * rnd(i, 76), turn = t * 0.5 + i;
+            Vec3 p = GuardianScene.MARK.add(Math.cos(a) * r, high, Math.sin(a) * r), x = new Vec3(Math.cos(turn) * w, 0.4 * w, Math.sin(turn) * w), y = new Vec3(-Math.sin(turn) * w, 0.5 * w, Math.cos(turn) * w);
+            TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), MARIGOLD[i % 3], 0.8F, 0.8F);
+        }
+        for (int i = 0; i < 150; i++) {
+            float life = 30 + 22 * rnd(i, 81), born = (t + life * rnd(i, 82)) % life, much = GuardianScene.quake(s, t - born * 0.6F);
+            if (much < 0.12F) continue;
+            double a = i * 6.283 / 150 + 0.05 * rnd(i, 83), in = 0.93, k = born / life;
+            Vec3 p = new Vec3(Math.cos(a) * GuardianScene.A * in, 27.5 - 17 * k * k - 3 * k, Math.sin(a) * GuardianScene.B * in), x = new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(0.35 + 0.9 * k), y = new Vec3(0, 0.7 + 1.8 * k, 0);
+            TaleFx.quad(f, p.subtract(x).add(y), p.subtract(x).subtract(y), p.add(x).subtract(y), p.add(x).add(y), DUST, 0.34F * much * (float) (1 - k), 0.05F * much);
+        }
+    }
+
+    /** What it takes with it when it comes: teeth, and pieces of the moon as big as houses. */
+    private static void out(TaleFx.Frame f, BossState s, float t) {
+        Vec3 up = new Vec3(0, Math.cos(PaponBossEntity.MOON_ELEV), Math.sin(PaponBossEntity.MOON_ELEV)), way = GuardianScene.MOUTH.scale(-1).normalize();
+        for (int kind = 0; kind < 2; kind++) {
+            float gone = t - at(kind == 0 ? "out1" : "out2") - (kind == 0 ? 4 : GuardianScene.HOLD[1] - 3);
+            for (int i = 0; i < 34; i++) {
+                float d = gone - (kind == 0 ? 60 * rnd(i, 91) * rnd(i, 92) : 3 * rnd(i, 91));
+                if (d < 0 || d > 62) continue;
+                double a = rnd(i, 93) * 6.283, fast = kind == 0 ? 0.12 : 0.55, turn = d * (0.05 + 0.08 * rnd(i, 94)) + i, r = 0.35 + 1.1 * rnd(i, 95) * rnd(i, 95);
+                float side = 0.5F + 0.5F * (float) Math.abs(Math.cos(turn)), fades = Math.min(1, (62 - d) / 16);
+                float[] c = {0.62F * side, 0.60F * side, 0.50F * side};
+                Vec3 p = GuardianScene.MOUTH.add(Math.cos(a) * (13 + d * fast), 0, 0).add(up.scale(Math.sin(a) * (11 + d * fast))).add(way.scale(d * (0.25 + 1.5 * fast * rnd(i, 96)))).add(0, -0.028 * d * d, 0);
+                Vec3 x = new Vec3(Math.cos(turn) * r, Math.sin(turn) * r, 0), y = new Vec3(-Math.sin(turn) * r, Math.cos(turn) * r, 0.5 * r);
+                TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), c, fades, fades);
+            }
+        }
+    }
+
     /** The moon's: the green of it coming up its throat, what drops off its teeth, and who is in there (GuardianScene.jaw, inside). */
     private static void mouth(TaleFx.Frame f, BossState s, float t) {
         float open = GuardianScene.jaw(s, t);
@@ -440,14 +478,14 @@ public final class GuardianFx {
             float in = GuardianScene.inside(k, s, t);
             if (in <= 0) continue;
             float[] c = k == 0 ? SOUL_CORE : GILT, halo = k == 0 ? SOUL : HOT;
-            Vec3 at = m.add(k == 0 ? -7.5 : 8.5, 0, 1).add(up.scale(k == 0 ? -1.5 : 1.0));
+            Vec3 at = m.add(0.5 * Mth.sin(t * 0.05F), 0, 1).add(up.scale(-0.5));
             for (int g = -1; g <= 1; g += 2) {
                 // (long, down at the inner end, and a slit in it)
-                Vec3 e = at.add(g * 3.0, 0, 0), in_ = e.add(-g * 1.7, 0, 0).add(up.scale(-0.5)), out = e.add(g * 1.9, 0, 0).add(up.scale(0.95));
-                double h = 1.05 * in;
+                Vec3 e = at.add(g * 4.6, 0, 0), in_ = e.add(-g * 2.7, 0, 0).add(up.scale(-0.9)), out = e.add(g * 3.0, 0, 0).add(up.scale(1.5));
+                double h = 1.7 * in;
                 TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.95F, 0.95F);
                 TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.6F, 0.6F);
-                glow(f, e, 3.4, halo, 0.42F * in);
+                glow(f, e, 4.4, halo, 0.42F * in);
             }
         }
     }

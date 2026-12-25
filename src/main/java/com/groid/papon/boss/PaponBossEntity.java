@@ -9224,17 +9224,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_BOW -> {
                 then = BossState.P4_SERPENTS;
                 if (t == GuardianScene.BOW_FORM) entityData.set(DATA_P4PROP, 3);
-                if (t == GuardianScene.BOW_LOOSE) PaponNetwork.shake(level, position(), 64, 0.3F, 8);
-                if (t == GuardianScene.BOW_HIT) {
-                    PaponNetwork.shake(level, position(), 128, 0.6F, 30);
-                    crowdReact(level, CrowdMood.GASP, 40);
-                }
-                // it opens its mouth
-                if (t == beat("p4.jaw6", 104)) {
-                    crowdMood(level, CrowdMood.HUSH);
-                    PaponNetwork.shake(level, position(), 128, 0.3F, 8);
-                }
-                if (t == beat("p4.jaw6", 104) + 24) PaponNetwork.shake(level, position(), 128, 0.35F, beat("p4.gape", 182) - beat("p4.jaw6", 104) - 20);
+                // (how the ground shakes, in both: GuardianScene.quake, in the picture itself)
+                if (t == GuardianScene.BOW_HIT) crowdReact(level, CrowdMood.GASP, 40);
+                if (t == beat("p4.jaw6", 104)) crowdMood(level, CrowdMood.HUSH);                 // it opens its mouth
             }
             case P4_SERPENTS -> {
                 then = BossState.P4_TALKING;
@@ -9245,24 +9237,19 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     if (t == beat(k == 0 ? "p4.out1" : "p4.out2", 28 + 82 * k)) {
                         if (k == 0) clearSerpents(level);
                         spawnSerpent(level, k, false).outOfTheMoon();
-                        PaponNetwork.shake(level, position(), 128, 0.6F, 34);
                     }
                     SkySerpentEntity q = serpent(level, k);
                     if (q != null) for (int at : GuardianScene.roars(k)) if (t == at) q.roar();
                 }
-                if (t == beat("p4.out1", 28)) {
+                if (t == GuardianScene.roars(0)[0] + 12) {
                     crowdMood(level, CrowdMood.FIESTA);
                     crowdRoar(level, 90);
                 }
-                if (t == beat("p4.over", 152)) {
-                    entityData.set(DATA_P4PROP, 0);                                  // (he has done with it, while nobody is looking)
-                    PaponNetwork.shake(level, position(), 96, 0.35F, 50);
-                }
+                if (t == beat("p4.over", 152)) entityData.set(DATA_P4PROP, 0);          // (he has done with it, while nobody is looking)
                 if (t == GuardianScene.roars(0)[1]) {
                     crowdRoar(level, 90);
                     salvo(level, 6);
                 }
-                if (t == beat("p4.plunge", 376)) PaponNetwork.shake(level, position(), 96, 0.4F, 40);
             }
             case P4_TALKING -> {
                 then = inColiseum() && singer(level) != null ? BossState.P4_TOBAND : BossState.P4_GOODTIME;
@@ -9292,11 +9279,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     ColiseumCrowdEntity crowd = crowd(level);
                     if (crowd != null) crowd.pyro(ColiseumCrowdEntity.PYRO_SHOW, 24);      // the dead's spirit fire (client/PyroShow)
                     Fx.shock(level, position(), 12F, 0x52FF84);
-                    PaponNetwork.shake(level, position(), 80, 0.6F, 20);
                 }
-                // everything stops; and from the first word it does not stop again
-                if (t == beat("p4.freeze", 97)) crowdMood(level, CrowdMood.HUSH);
-                if (t == beat("p4.dance", 111)) sayPlain("last_dance", 34);
                 long at = fightAt(level);
                 if (t <= 600 && !(at > 0 ? level.getGameTime() >= at && t > erupt : t >= end)) return;
                 end = t;
@@ -9470,7 +9453,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 muchachas.add(d.getUUID());
             }
         }
-        int gone = beat("p4.freeze", 91) + 6;
+        int gone = beat("p4.show", 78) + 6;
         if (s == BossState.P4_GOODTIME && t > gone) return;
         for (int i = 0; i < muchachas.size(); i++) if (level.getEntity(muchachas.get(i)) instanceof SalsaDancerEntity d) d.led(bowl(GuardianScene.girl(i, s, t)), GuardianScene.faces(i, s, t));
         if (s != BossState.P4_GOODTIME || t < gone) return;

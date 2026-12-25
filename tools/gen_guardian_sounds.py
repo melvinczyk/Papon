@@ -8,7 +8,7 @@ import numpy as np
 from gen_god_sounds import at, hit, metal, noise, string
 from gen_tale_sounds import ease
 from geo_util import ASSETS, read_sounds, write_sounds
-from sfx import SR, TAU, bell, bp, braam, choir, conch, crackle, drum, hp, lp, mix, rattle, reverb, saw, soft, sweep_bp, sweep_lp, tt, write_ogg
+from sfx import SR, TAU, bell, bp, braam, choir, conch, crackle, drum, hp, lp, mix, norm, rattle, reverb, saw, soft, sweep_bp, sweep_lp, tt, write_ogg
 
 
 def leave():
@@ -175,10 +175,71 @@ def loose():
     return reverb(mix(string(98, 1.2, 130, .8) * 1.1, sweep_bp(noise(n, 131), np.interp(t, (0, .05, .6, n), (900, 6400, 1800, 600)), .7) * np.exp(-t * 3.2) * 1.8, drum(64, .4, 1, 132)), sec=2.6, wet=.3, pre=.02, dark=5200, seed=130)
 
 
+def quaking(n, seed, env, low=34):
+    """The ground, going: a floor of it you feel, the body of it where any speaker has it (60 to 260 Hz), in lurches; and everything loose on it."""
+    t = tt(n)
+    k = np.interp(t, *env)
+    lurch = .55 + .45 * np.clip(lp(noise(n, seed), 7, 2) * 14, -1, 1)
+    body = bp(noise(n, seed + 1), 58, 260, 3) * 2.6 * lurch + lp(noise(n, seed + 2), 55, 3) * 3.0
+    drone = lp(saw(np.cumsum(low * (1 + .03 * np.sin(TAU * .37 * t))) / SR) + saw(np.cumsum(np.full(len(t), low * 1.51)) / SR), 240) * .55
+    loose_ = rattle(n, 38, seed + 3, 500, 3400) * .45 * lurch
+    return mix(body, drone, loose_) * k
+
+
 def struck():
-    """The moon has been hit."""
-    ring = bell(65.4, 6.0, 140, 1.3)
-    return reverb(soft(mix(ring * 1.2, 1.5 * drum(30, 2.4, 1.0, 141), hit(1.6, 3.4, 142, 70, 700) * 1.1, at(crackle(int(SR * 1.8), 40, .7, 143), .1)), 1.4), sec=4.6, wet=.5, pre=.09, dark=2600, seed=140)
+    """The moon has been hit (the user: "when he shoots the moon it should shake and make a sound"): a crack across the whole sky, the weight of it a moment behind, the moon ringing like the
+    bell it is, pieces of it coming down, and the ground."""
+    n = 6.5
+    crack = mix(hit(.35, 16, 142, 700, 7000) * 1.6, at(hit(.5, 9, 143, 250, 2600) * 1.3, .03), at(hit(.4, 12, 144, 500, 4200) * .7, .12))
+    boom = mix(drum(38, 2.6, 1.0, 141) * 1.7, drum(76, 1.1, 1.0, 145) * 1.0, hit(2.4, 2.4, 146, 55, 420) * 1.6)
+    ring = mix(bell(65.4, 6.0, 140, 1.3), bell(98, 5.0, 147, 1.0) * .5)
+    return reverb(soft(mix(crack, at(boom, .05), at(ring * 1.0, .04), at(quaking(3.2, 148, ((0, .1, 1.2, 3.2), (0, 1, .6, 0))) * .7, .1), at(crackle(int(SR * 2.6), 26, .8, 149), .35), length=int(SR * n)), 1.7), sec=4.6, wet=.34, pre=.05, dark=3000, seed=140)
+
+
+def growl():
+    """There is somebody in there: a breath let out, as long as a street, with a throat in it."""
+    n = 3.4
+    t = tt(n)
+    k = np.interp(t, (0, .5, 1.4, 2.4, n), (0, .8, 1, .5, 0))
+    ph = np.cumsum(np.interp(t, (0, 1.2, n), (41, 47, 33)) * (1 + .03 * lp(noise(n, 601), 20) * 9)) / SR
+    flap = np.clip(np.sin(TAU * np.cumsum(np.interp(t, (0, 1.2, n), (17, 22, 11))) / SR), 0, 1) ** .7
+    throat = soft(lp(saw(ph) + .8 * saw(ph * 2.01) + .5 * saw(ph * 3.0), 900) * (.25 + .75 * flap), 2.4)
+    return reverb(mix(throat * k * 1.1, bp(noise(n, 602), 180, 1300) * k * (.3 + .7 * flap) * .8), sec=3.6, wet=.4, pre=.08, dark=1900, seed=600)
+
+
+def rumble():
+    """He has called it, and the ground answers: from nothing, till everything that hangs in the house is rattling on its chain."""
+    n = 5.2
+    t = tt(n)
+    metal_ = mix(*(at(metal(.5, ((410 + 90 * (i % 5), .5), (930 + 130 * (i % 4), .4)), 620 + i, 9) * (.15 + .03 * i), .5 + .17 * i) for i in range(20)))
+    return reverb(soft(mix(quaking(n, 610, ((0, 1.6, 2.6, 4.0, n), (0, .75, 1, .7, 0))) * 1.3, metal_[:int(SR * n)] * .7 * np.interp(np.arange(min(len(metal_), int(SR * n))) / SR, (0, 3.6, n), (1, 1, 0))), 1.7), sec=3.0, wet=.25, pre=.04, dark=2600, seed=611)
+
+
+def emerge():
+    """It comes out: scales as big as doors dragged over the moon's teeth, one after another; what it breaks off on the way; and one note under it, that climbs."""
+    n = 3.3
+    t = tt(n)
+    k = np.interp(t, (0, .4, 2.0, 2.4, n), (0, .8, 1, .25, 0))
+    grip = np.clip(np.sin(TAU * np.cumsum(np.interp(t, (0, 2.2, n), (3.2, 6.5, 3))) / SR), 0, 1) ** .5
+    drag = mix(bp(noise(n, 621), 130, 1100) * 1.7 * (.25 + .75 * grip), bp(noise(n, 622), 1100, 4200) * .5 * grip, rattle(n, 70, 623, 700, 4200) * .5)
+    under = lp(saw(np.cumsum(np.interp(t, (0, 2.3, n), (36.7, 73.4, 73.4))) / SR) + saw(np.cumsum(np.interp(t, (0, 2.3, n), (37.1, 74.3, 74.3))) / SR), 420) * np.interp(t, (0, 1.2, 2.3, n), (0, .4, .9, 0))
+    return reverb(soft(mix(drag * k, under, *(at(hit(.4, 11, 630 + i, 260, 3000) * (.5 + .1 * i), .35 + .42 * i) for i in range(5))), 1.5), sec=3.6, wet=.35, pre=.05, dark=2700, seed=620)
+
+
+def launch():
+    """And it goes: the air shuts behind it."""
+    n = 4.6
+    t = tt(n)
+    k = np.exp(-((t - .75) / .55) ** 2) + .45 * np.exp(-((t - 1.9) / .9) ** 2)
+    wind = sweep_bp(noise(n, 641), np.interp(t, (0, .75, 2.4, n), (300, 2300, 700, 260)), .9) * k * 1.8
+    beat = lp(noise(n, 642), 150) * (.55 + .45 * np.sin(TAU * 4.2 * t)) * k * 6
+    return reverb(soft(mix(at(drum(41, 1.6, 1.0, 640), .02, 1.2), wind, beat, rattle(n, 110, 643, 800, 4600) * k * .7), 1.6), sec=3.0, wet=.28, pre=.03, dark=2900, seed=640)
+
+
+def burst():
+    """The other one does not wait: the moon's mouth broken open from the inside."""
+    crack = mix(hit(.5, 11, 651, 300, 5200) * 1.6, at(hit(.6, 8, 652, 160, 1800) * 1.4, .05), at(hit(.4, 12, 653, 500, 4600) * .8, .16))
+    return reverb(soft(mix(crack, at(drum(36, 2.2, 1.0, 650) * 1.6, .02), at(quaking(2.6, 654, ((0, .1, 1.0, 2.6), (0, 1, .5, 0))) * .8, .04), at(crackle(int(SR * 2.2), 34, .9, 655), .2)), 1.8), sec=3.8, wet=.32, pre=.04, dark=3000, seed=650)
 
 
 def teeth():
@@ -234,14 +295,18 @@ def over():
 
 
 def roar(f, s):
-    """One of them says so: stone and a conch and a throat as wide as a door."""
+    """One of them says so: a throat as wide as a door, a conch in the stone of it, the scream on top of it that comes off a very big animal, and the bowl shaking with it."""
     def one():
-        n = 3.6
+        n = 4.6
         t = tt(n)
-        env = np.interp(t, (0, .18, 1.6, n), (0, 1, .75, 0))
-        ph = np.cumsum(f * np.interp(t, (0, .3, 1.8, n), (.8, 1.25, 1.0, .62)) * (1 + .02 * lp(noise(n, s), 26) * 9)) / SR
-        throat = soft(lp(saw(ph) + .8 * saw(ph * 1.013) + .7 * saw(ph * .5), 1500) * (1 + .7 * lp(noise(n, s + 1), 55) * 7), 2.6)
-        return reverb(mix(throat * env, bp(noise(n, s + 2), 300, 2400) * env * .5, conch(f * 2, 2.8, s + 3) * .4), sec=4.0, wet=.42, pre=.08, dark=2400, seed=s)
+        env = np.interp(t, (0, .12, .5, 2.2, n), (0, .7, 1, .8, 0))
+        bend = np.interp(t, (0, .35, 1.4, 2.4, n), (.62, 1.35, 1.2, .95, .55))
+        ph = np.cumsum(f * bend * (1 + .02 * lp(noise(n, s), 26) * 9)) / SR
+        flap = .55 + .45 * np.clip(np.sin(TAU * np.cumsum(23 * bend) / SR), -1, 1)
+        throat = soft(lp(saw(ph) + .8 * saw(ph * 1.013) + .7 * saw(ph * .5) + .5 * saw(ph * 2.02), 2100) * (1 + .7 * lp(noise(n, s + 1), 55) * 7) * flap, 3.0)
+        high = np.cumsum(f * 7.5 * bend * (1 + .04 * lp(noise(n, s + 5), 40) * 9)) / SR
+        scream = bp(saw(high) + .7 * saw(high * 1.31), 500, 3800) * np.interp(t, (0, .2, .7, 1.9, n), (0, .5, 1, .5, 0)) * .55
+        return reverb(soft(mix(throat * env * 1.2, scream, bp(noise(n, s + 2), 300, 3000) * env * .8 * flap, conch(f * 2, 3.4, s + 3) * .4, lp(noise(n, s + 4), 110, 3) * env * 3.2), 1.6), sec=4.2, wet=.36, pre=.07, dark=2900, seed=s)
     return one
 
 
@@ -266,23 +331,29 @@ def spin():
     return reverb(bp(noise(n, 220), 600, 5200) * k * np.interp(t, (0, .2, 1.4, n), (0, 1, .9, 0)) * 1.2 + rattle(n, 26, 221, 2800, 9000) * k * .4, sec=1.2, wet=.2, pre=.02, dark=4200, seed=220)
 
 
-def stop():
-    """And everything holds its breath: the room sucked out from behind him, a wire of a note left."""
-    n = 2.6
-    t = tt(n)
-    k = (t / .2) ** 2 * (t < .2)
-    wire = np.sin(TAU * 1975 * t) * np.interp(t, (0, .2, .5, n), (0, .10, .08, 0)) + np.sin(TAU * 1981 * t) * np.interp(t, (0, .2, n), (0, .06, 0))
-    return mix(bp(noise(n, 230), 500, 7000) * k * 1.4, at(mix(drum(38, 1.6, .7, 231), hit(.05, 80, 232, 1500, 8000)), .2), wire)
-
-
 def glint():
     t = tt(1.5)
     f = np.interp(t, (0, .07, 1.5), (2600, 4186, 4186))
     return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
 
 
-MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'teeth', 'jaw', 'solo', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'growl', 'rumble', 'emerge', 'launch', 'burst', 'teeth', 'jaw', 'solo', 'over', 'clap', 'girls', 'spin', 'glint')}
 MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
+
+
+def weigh(make):
+    """The big ones, where they can be heard: what is under sixty hertz is most of what they are made of and nobody's speakers have it. It is taken down, the octave over it (which says the
+    same to an ear) is brought up in its place, and all of it is pushed."""
+    def one():
+        y = make()
+        low = lp(y, 75, 2)
+        up = bp(np.abs(low) * 2 - np.mean(np.abs(low)) * 2, 70, 320, 2)
+        return soft(norm(mix(hp(y, 62, 2), up * 1.5)), 2.6)
+    return one
+
+
+BIG = ('struck', 'growl', 'rumble', 'emerge', 'burst', 'roar1', 'roar2', 'jaw', 'teeth', 'over')
+MADE.update({k: weigh(MADE[k]) for k in BIG})
 HEARTS = 4                 # (no two beats of it quite the same)
 
 
@@ -295,8 +366,8 @@ def main():
             continue
         write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
         # (the fire: as loud as it is made. client/SoundMix halves every other effect)
-        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'teeth', 'jaw', 'over', 'roar1', 'roar2') else 64}]}
-    for old in ('nod', 'blow', 'tear', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
+        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'growl', 'rumble', 'emerge', 'launch', 'burst', 'teeth', 'jaw', 'over', 'roar1', 'roar2') else 64}]}
+    for old in ('stop', 'nod', 'blow', 'tear', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
     if not sys.argv[1:] or 'heart' in sys.argv[1:]:
         for n in range(HEARTS):

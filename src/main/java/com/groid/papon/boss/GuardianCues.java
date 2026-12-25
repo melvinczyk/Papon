@@ -74,18 +74,24 @@ public final class GuardianCues {
         // its teeth come apart; and its jaw, all the way down
         far(l, "p4.jaw6", 0, "papon:guardian.teeth", 1.0F, 1.0F);
         far(l, "p4.jaw6", 24, "papon:guardian.jaw", 1.0F, 1.0F);
+        far(l, "p4.inside", 12, "papon:guardian.growl", 1.0F, 1.0F);
         l = of(m, BossState.P4_SERPENTS);
+        // (2026-12-24, the user: "whenever the serpents come out they should rumble ... a feeling of something huge and powerful") The ground; it, over the moon's teeth; what it has to say; and
+        // it goes. The other one, all at once. A sound to each, and nothing under his two names
+        far(l, "p4.rumble", 0, "papon:guardian.rumble", 1.0F, 1.0F);
+        far(l, "p4.out1", 0, "papon:guardian.emerge", 1.0F, 1.0F);
         far(l, "", GuardianScene.roars(0)[0], "papon:guardian.roar1", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(1)[0], "papon:guardian.roar2", 0.95F, 0.9F);
+        far(l, "p4.out1", GuardianScene.HOLD[0] + 2, "papon:guardian.launch", 1.0F, 1.0F);
+        far(l, "p4.out2", GuardianScene.HOLD[1] - 4, "papon:guardian.burst", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(1)[0] + 1, "papon:guardian.roar2", 1.0F, 1.0F);
         far(l, "p4.over", 0, "papon:guardian.over", 1.0F, 1.0F);
         far(l, "", GuardianScene.roars(0)[1], "papon:guardian.roar1", 1.0F, 1.06F);
         far(l, "p4.meet", 50, "papon:guardian.teeth", 0.8F, 0.8F);
-        far(l, "p4.plunge", 6, "papon:guardian.over", 1.0F, 1.12F);
-        // and them: up on their feet as it comes, as the other does, as it goes over; and all of them when the two meet (the user: "we can't even hear them roar over things")
-        house(l, "p4.out1", 14, "roar", 1.0F, 1.0F);
-        house(l, "p4.out2", 16, "roar", 1.0F, 1.06F);
-        house(l, "p4.over", 14, "swoon", 1.0F, 0.94F);
-        house(l, "", GuardianScene.roars(0)[1] + 6, "roar", 1.0F, 0.96F);
+        far(l, "p4.plunge", 6, "papon:guardian.launch", 1.0F, 1.1F);
+        // and them: not a breath, until it has said so; and then up on their feet, all of them; as the other goes over; and when the two of them meet
+        house(l, "", GuardianScene.roars(0)[0] + 16, "roar", 1.0F, 1.0F);
+        house(l, "p4.out2", 40, "roar", 1.0F, 1.06F);
+        house(l, "", GuardianScene.roars(0)[1] + 10, "roar", 1.0F, 0.96F);
         l = of(m, BossState.P4_TALKING);
         house(l, "p4.talking", 24, "roar", 1.0F, 1.04F);
         l = of(m, BossState.P4_TOBAND);
@@ -110,11 +116,10 @@ public final class GuardianCues {
         house(l, "p4.rise", 6, "swoon", 1.0F, 1.0F);
         house(l, "p4.her", 10, "roar", 0.9F, 1.05F);
         house(l, "p4.twirl", 40, "swoon", 1.0F, 1.06F);
-        house(l, "p4.never", 60, "roar", 1.0F, 1.0F);
+        house(l, "p4.lead", 70, "roar", 1.0F, 1.0F);
         l = of(m, BossState.P4_GOODTIME);
         him(l, "p4.erupt", 0, "papon:god.burst", GuardianScene.MARK, 0.6F, 0.9F);
         house(l, "p4.erupt", 4, "roar", 1.0F, 1.0F);
-        him(l, "p4.freeze", -4, "papon:guardian.stop", GuardianScene.MARK, 1.0F, 1.0F);
         him(l, "p4.glint", 0, "papon:guardian.glint", GuardianScene.MARK, 0.9F, 1.0F);
         return m;
     }

@@ -298,7 +298,8 @@ def dusk():
     if not _dusk:
         d = json.load(open(os.path.join(OUT, 'dusk.json')))
         q = np.array(d['sky'], float).reshape(-1, 4, 7)
-        _dusk.update(light=d['light'], P=np.ascontiguousarray(q[..., :3]), rgb=np.ascontiguousarray(q[..., 3:6]), a=np.ascontiguousarray(q[..., 6]))
+        n = np.array(d['stars'], float).reshape(-1, 4, 7)
+        _dusk.update(light=d['light'], moonlight=d['moonlight'], deep=np.array(d['deep']), layers=[[np.ascontiguousarray(x) for x in (w[..., :3], w[..., 3:6], w[..., 6])] for w in (q, n)])
     return _dusk
 
 
@@ -307,7 +308,8 @@ class Light:
 
     def __init__(self, fr):
         self.n = fr.get('night', 0) * (1 - fr['lit'])
-        self.sun = 1 + (np.array(dusk()['light']) - 1) * fr.get('dusk', 0)              # (client/NightLight: the sky's share of the light)
+        d, m = dusk(), fr.get('dark', 0)                                                # (client/NightLight: the sky's share of the light)
+        self.sun = 1 + (np.array(d['light']) * (1 - m) + np.array(d['moonlight']) * m - 1) * fr.get('dusk', 0)
         k, l = fr['key'], fr.get('moonlit', 0)
         self.dead, self.crimson = l == 2 and not fr.get('bone'), k.startswith('P3_') and fr['form'] >= 3 or 'fires' in fr and fr['form'] == 3 and (l < 2 or fr['bone'])
         self.fires, self.cold = fr.get('fires', 1), fr.get('cold', 0)
@@ -506,12 +508,12 @@ class Picture:
         c = SKY_LOW * (1 - up) + SKY_TOP * up
         cv.color[:] = c
         if fr.get('dusk'):
-            d = dusk()
-            k = len(d['P'])
-            for i in (1, -1):
-                cv.quads(np.ascontiguousarray(d['P'][:, ::i] * 90 + cv.eye), np.zeros((k, 4, 2)), self.k.white, np.ascontiguousarray(d['rgb'][:, ::i]), R.BLEND, np.ascontiguousarray(d['a'][:, ::i]))
+            for (P, rgb, al), on in zip(dusk()['layers'], (1.0 if fr.get('dark', 0) < 1 else 0.0, fr.get('dark', 0))):
+                for i in (1, -1) if on > 0 else ():
+                    cv.quads(np.ascontiguousarray(P[:, ::i] * 90 + cv.eye), np.zeros((len(P), 4, 2)), self.k.white, np.ascontiguousarray(rgb[:, ::i]), R.BLEND, np.ascontiguousarray(al[:, ::i] * on))
             cv.depth[:] = 1e9
-        cv.color[:] = cv.color * (1 - min(1, n * 1.1)) + np.array([0.012, 0.014, 0.03]) * min(1, n * 1.1)
+        n = min(1, n * (1 - 0.72 * fr.get('dark', 0) * fr.get('dusk', 0)) * 1.1)
+        cv.color[:] = cv.color * (1 - n) + np.array([0.012, 0.014, 0.03]) * n
         if fr.get('moonlit', 0):
             m = np.array(fr['moon'], float) - cv.eye
             m /= np.linalg.norm(m)

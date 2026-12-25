@@ -105,9 +105,10 @@ public final class NightLight {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         float n = night(event.getPartialTick()), dusk = DuskSky.at(event.getPartialTick());
         dirty = n > 0 || dusk > 0;
-        if (dirty) darkenLightmap(n, dusk);
+        if (dirty) darkenLightmap(n, dusk, DuskSky.dark(event.getPartialTick()));
         DuskSky.draw(event.getPoseStack(), event.getPartialTick());
-        if (n > 0) coverSky(event.getPoseStack(), n);
+        // (the night has a sky of its own: what goes over it is a shade of it, not the dark)
+        if (n > 0) coverSky(event.getPoseStack(), n * (1 - 0.72F * DuskSky.dark(event.getPartialTick())));
         // the moon: in the day sky too (phase four's moonrise: it is up, dark, before the night comes)
         MuertosSky.drawMoon(event.getPoseStack(), event.getPartialTick());
     }
@@ -143,7 +144,7 @@ public final class NightLight {
      * block light keeps its brightness (a brazier's glow still lights the stones round it), warmed to crimson
      * once the fire has come back.
      */
-    private static void darkenLightmap(float n, float dusk) {
+    private static void darkenLightmap(float n, float dusk, float moon) {
         if (!reflect()) return;
         try {
             LightTexture lt = Minecraft.getInstance().gameRenderer.lightTexture();
@@ -176,9 +177,9 @@ public final class NightLight {
                     }
                     // the sky's share of it goes the colour of the sky (boss/Dusk)
                     float s = dusk * sky / 15F * (1 - bl * bl);
-                    tr *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[0]);
-                    tg *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[1]);
-                    tb *= Mth.lerp(s, 1, com.groid.papon.boss.Dusk.LIGHT[2]);
+                    tr *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[0], com.groid.papon.boss.Dusk.MOONLIGHT[0]));
+                    tg *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[1], com.groid.papon.boss.Dusk.MOONLIGHT[1]));
+                    tb *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[2], com.groid.papon.boss.Dusk.MOONLIGHT[2]));
                     r = Mth.clamp(r * f * tr, 0, 1);
                     g = Mth.clamp(g * f * tg, 0, 1);
                     b = Mth.clamp(b * f * tb, 0, 1);

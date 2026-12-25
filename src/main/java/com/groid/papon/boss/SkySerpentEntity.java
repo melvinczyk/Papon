@@ -87,7 +87,7 @@ public class SkySerpentEntity extends Entity {
     }
 
     /** How far along its path its head is. */
-    public double head(float partial) { return fromTheMoon() ? GuardianScene.run(age(partial)) : age(partial) * SPEED; }
+    public double head(float partial) { return fromTheMoon() ? GuardianScene.run(kind(), age(partial)) : age(partial) * SPEED; }
 
     /** Puts it out of its portal long ago (already circling: after a reload). */
     public void circling() { entityData.set(DATA_BORN, (int) ((level().getGameTime() - 20 * 40) & 0x7FFFFFFF)); }

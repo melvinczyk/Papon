@@ -183,6 +183,28 @@ DIRECTION = {
     'dance': ('animated', NATURAL + 'You are %s, dancing with a beautiful woman in front of a whole stadium and talking over her shoulder to the man you are about to fight, dry and close to the microphone: smooth, '
                           'smiling, enjoying every word: "This was never a fight, amigo." warm and amused; "It is a DANCE." with relish; then playful, "Keep up with me..." drawn out, a short pause, and low, hard '
                           'and final: "or fall." Your normal chest voice, never shouting, never a narrator.' % STAR),
+    # (2026-12-24, the user: "now we're talking is so monotone and no emotion ... it should be like COME ON... SHOW ME A GOOD TIME": all of these taken again, shouted as his "GRANT ME YOUR
+    # STRENGTH" was, a feeling to each and the place where it peaks)
+    'summon': ('animated', NATURAL + 'You are %s, arms open under the moon, calling a god down out of the sky by his name so that he hears it up there: at the very top of your voice, a huge, thunderous, soaring cry from the '
+                           'bottom of the chest, wild with awe and joy, the stressed syllable the highest and held for a long time, ringing across a stadium.' % STAR),
+    'comedown': ('animated', NATURAL + 'You are %s, giving an order to a god and loving it: loud, hungry, commanding, from the chest, "DOWN" dragged out and dropping hard, a growl of pleasure under it.' % STAR),
+    'mythrone': ('animated', NATURAL + 'You are %s, showing a god the fool who dares to challenge you: it starts low, sly and mocking, and it climbs, and "MY THRONE" is roared, outraged and delighted at once, the biggest thing in the line.' % STAR),
+    'blaze': ('animated', NATURAL + 'You are %s, a champion who has been bored for centuries and at last, at LAST, has a real fight in front of him: exploding with joy, a wild grin, almost laughing, shouting it to a whole stadium: '
+                          '"NOW" punched, "we\'re" thrown away, and "TALKING" enormous, wide open, leaping up in pitch and falling hard at the end.' % STAR),
+    'comeon': ('animated', NATURAL + 'You are %s, roaring at the man in front of you to hit you with everything he has, arms wide open, out of your mind with joy: two words at the very top of your voice, "COME" short and hard, "ON" '
+                           'huge, rising, and held until the breath is gone. A real roar from the chest.' % STAR),
+    'goodtime': ('animated', NATURAL + 'You are %s, screaming the last words of your life to a whole stadium in pure ecstasy: "SHOW ME" hammered one word at a time, a breath, and then "A GOOD TIME" louder than anything you have '
+                             'ever said, soaring, "TIME" held long and wide open, the voice cracking with joy.' % STAR),
+    'heygirls': ('animated', NATURAL + 'You are %s, bursting into a packed dance hall that has been waiting all night for you: one enormous, joyful shout, "HEY!", from the chest, a grown man, never squeaky.' % STAR),
+    'wheregirls': ('animated', NATURAL + 'You are %s, a showman with a huge grin working a packed dance hall: swinging, teasing, half singing it, every word dancing, "muCHAchas" the highest and the longest, thrown out to the back row. '
+                               'A grown man in his chest voice, never falsetto.' % STAR),
+    'senores': ('animated', NATURAL + 'You are %s, taking your hat off to the men who have played for you all your life: one word, slow, warm, low, your throat tight, respect and love in it.' % STAR),
+    'anhonor': ('animated', NATURAL + 'You are %s, saying goodbye to your oldest friends and trying not to cry: warm and low, the voice catching on "honor", then smiling through it on "every single night", which slows down and sinks.' % STAR),
+    'lastsong': ('animated', NATURAL + 'You are %s, asking your oldest friends for one last favour before you die: it starts soft and it builds, lifting on "one last SONG" with fire and tears in it, proud, and falls, gently, on "for me".' % STAR),
+    'neverfight': ('animated', NATURAL + 'You are %s, dancing cheek to cheek and grinning at the man you are about to fight: velvety, teasing, amused, "never" stretched and savoured, "amigo" dropped at the end like a wink.' % STAR),
+    'adance': ('animated', NATURAL + 'You are %s, giving away the great secret of your life with a flourish, dancing: "It is" quick and light, a tiny pause, and "a DANCE" sung out, big, proud, joyful, leaping up in pitch and landing.' % STAR),
+    'keepup': ('animated', NATURAL + 'You are %s, daring a man to dance with you: playful, sing-song, rising, every word a step, the last one left hanging in the air with a grin.' % STAR),
+    'orfall': ('animated', NATURAL + 'You are %s, and the smile is gone all at once: two words, low, hard and slow, from the bottom of the chest, a blade in them, "FALL" the heaviest, dropping to a dead stop. Not a whisper.' % STAR),
     'god_name': ('animated', NATURAL + 'You are %s, on a stage under an open night sky, calling a god down out of the moon by his name, dry and close to the microphone: one word, huge, proud, from the chest, the stressed '
                              'syllable long and rising, joy and awe in it, nothing after it.' % STAR),
     'amigo': ('animated', NATURAL + 'You are %s, and a whole stadium has just gone quiet for you, dry and close to the microphone: calm, clear, a small dangerous smile in it, unhurried: "One last dance..." with the voice '
@@ -684,13 +706,13 @@ LINES = {
     # (in three since they come out of the moon one after the other, each on his name)
     'p4_quetzal': ("Quetzalcóatl!", 'god_name'),
     'p4_kukul': ("Kukulcán!", 'god_name'),
-    'p4_meet':  ("Come down... and meet the one who wants my throne!", 'cry'),
-    'p4_talking': ("Now we're talking!", 'talk'),
+    'p4_meet':  ("Come DOWN... and meet the one who wants MY throne!", 'cry'),
+    'p4_talking': ("NOW... we're TALKING!", 'talk'),
     'p4_honor':  ("Señores... it has been an honor, every single night. But I need you to play one last song for me.", 'sincere'),
     'p4_muchachas': ("Hey! Where are my muchachas?", 'muchachas'),
     'p4_twirl':  ("Ha ha! I still got it!", 'gotit'),
     'p4_dance':  ("This was never a fight, amigo. It is a dance. Keep up with me... or fall.", 'dance'),
-    'p4_goodtime': ("Come on! Show me a GOOD time!", 'cry'),
+    'p4_goodtime': ("COME ON!!! SHOW ME A GOOD TIME!!!", 'cry'),
     # his moves
     'p4_martillo': ("Feel the weight of ten thousand years!", 'cry'),
     'p4_luna':   ("Luna, my love... show them your light.", 'warm'),
@@ -860,13 +882,25 @@ ONCE = 88          # the tick of the line "Not one time." starts on
 PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
 PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("My brothers... my sisters.", 'sisters', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
 PARTS['soul_ask'] = [("Tonight, I ask you for everything.", 'everything', 0.75), ("Give me your hearts!", 'hearts', 0.35), ("Give me your SOULS!", 'souls', 0.55), ("GRANT ME YOUR STRENGTH!", 'strength', 0)]
+PARTS['p4_meet'] = [("Come DOWN! And meet the one... who wants MY THRONE!", 'mythrone', 0)]      # (in one breath: on its own "down" lost its n to what is said after it)
+PARTS['p4_talking'] = [("NOW we're TALKING!!", 'blaze', 0)]
+PARTS['p4_quetzal'] = [("QUETZALCÓATL!!", 'summon', 0)]
+PARTS['p4_kukul'] = [("KUKULCÁN!!", 'summon', 0)]
+PARTS['p4_honor'] = [("Señores...", 'senores', 0.45), ("it has been an honor, every single night.", 'anhonor', 0.7), ("But I need you to play one last SONG for me.", 'lastsong', 0)]
+PARTS['p4_muchachas'] = [("HEY!! Where are my MUCHACHAS?!", 'wheregirls', 0)]
+PARTS['p4_dance'] = [("This was NEVER a fight, amigo.", 'neverfight', 0.3), ("It is... a DANCE!", 'adance', 0.4), ("Keep up with me...", 'keepup', 0.15), ("or FALL.", 'orfall', 0)]
+PARTS['p4_goodtime'] = [("COME ON!!!", 'comeon', 1.3), ("SHOW ME... A GOOD TIME!!!", 'goodtime', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
 SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
-ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
+ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has been an HONOR, every... single... night."], 'p4_dance.0': ["This was never a fight... amigo.", "This was NEVER a fight, amigo!"],
+        'p4_dance.2': ["Keep up with me!", "Keep UP with me..."], 'p4_talking.0': ["Now... we're... TALKING!!", "NOW we're TAAALKING!!"], 'p4_goodtime.0': ["COME OOON!!!", "Come ON!!!"], 'p4_goodtime.1': ["Show me a GOOD TIME!!!", "SHOW ME A GOOOD TIIIME!!!"],
+        'p4_quetzal.0': ["Ketsalkóatl!!", "Quetzalcóóóatl!!"], 'p4_kukul.0': ["Kukulkán!!", "Kukulkáááán!!"], 'p4_meet.0': ["Come DOWN!! and meet the one who wants... MY THRONE!!"], 'p4_dance.1': ["It is a DANCE!"], 'p4_dance.3': ["or... FALL."],
+        'p4_muchachas.0': ["HEEEY! Where are my muchaaachas?!"], 'p4_honor.0': ["Señores."], 'p4_honor.2': ["But I need you to play one last song... for me."],
+        'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
         'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
@@ -1231,7 +1265,9 @@ def heard_energy(heard):
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
           # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them
-          'p4_dance': 6, 'p4_quetzal': 4, 'p4_kukul': 2, 'p4_meet': 8,
+          # (and again, shouted: the user, "monotone and no emotion") by their tune: NOW at 311 Hz, "TALKING" 345 falling to 108; ON 369 to 201; "a good TIME" from 190 up to 369 and held;
+          # the first name 295 up to 333, two seconds and a half of it; the second 361 down to 282; low and sly, and up to 306 on "MY THRONE"
+          'p4_talking.0': 44, 'p4_goodtime.0': 63, 'p4_goodtime.1': 60, 'p4_quetzal.0': 29, 'p4_kukul.0': 53, 'p4_meet.0': 35, 'p4_muchachas.0': 33, 'p4_honor.0': 32, 'p4_honor.1': 82, 'p4_honor.2': 36, 'p4_dance.0': 90, 'p4_dance.1': 75, 'p4_dance.2': 91, 'p4_dance.3': 86,
           # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
           # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
           'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,
@@ -1987,20 +2023,22 @@ def beats(lengths):
     b['p4.gape'] = b['p4.jaw6'] + 78
     b['p4.inside'] = b['p4.gape'] + 14
     b['p4.bow_end'] = b['p4.inside'] + 50
-    # P4_SERPENTS: he calls them, each by his name, and each comes out of it on his name; one round the arena one way, one the other, until it is all inside the two of them (p4.around, seen
-    # from over it); "Come down...", and they do
+    # P4_SERPENTS (2026-12-24, the user: "make the serpents coming out a lot more cinematic and suspenseful and a feeling of something huge and powerful"): "QUETZALCOATL!", and nothing;
+    # and then the ground (p4.rumble); and it comes out of the moon, slowly, and stops, and looks at them (p4.out1), and says so, and goes (GuardianScene.HOLD). "KUKULCAN!", and that one does
+    # not wait (p4.out2). Round the arena one way and the other, until it is all inside the two of them (p4.around, seen from over it); "Come down...", and they do
     b['p4.quetzal'] = 6
-    b['p4.out1'] = b['p4.quetzal'] + 22
-    b['p4.kukul'] = b['p4.out1'] + 58
-    b['p4.out2'] = b['p4.kukul'] + 24
-    b['p4.over'] = b['p4.out2'] + 42
+    b['p4.rumble'] = b['p4.quetzal'] + L('p4_quetzal') + 2
+    b['p4.out1'] = b['p4.rumble'] + 34
+    b['p4.kukul'] = b['p4.out1'] + 139 - 4 - L('p4_kukul')
+    b['p4.out2'] = b['p4.out1'] + 139
+    b['p4.over'] = b['p4.out2'] + 60
     b['p4.around'] = b['p4.over'] + 78
     b['p4.meet'] = b['p4.around'] + 74
     b['p4.plunge'] = b['p4.meet'] + L('p4_meet') - 4
     b['p4.serpents_end'] = b['p4.plunge'] + 46
     # P4_TALKING
     b['p4.talking'] = 6
-    b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 26
+    b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 14
     # P4_TOBAND: his band, getting each other ready for it: two by two; all of them; and there he comes
     b['p4.nacimos'] = 8
     b['p4.huesos'] = b['p4.nacimos'] + BL('p4_nacimos')
@@ -2012,6 +2050,8 @@ def beats(lengths):
     # trumpets (p4.quiero). The man who leads them has not turned round (p4.leads); "Muchachos... let us make our people proud." (p4.orgullo); they let go, and stand up straight,
     # and take off to him (p4.maestro). He plays, on his own (p4.solo); and they are all in it (p4.song: the record's downbeat)
     b['p4.honor'] = 10
+    # ("it has been an honor..."; "But I need you...")
+    b['p4.been'], b['p4.need'] = (b['p4.honor'] + P('p4_honor', i) for i in (1, 2))
     b['p4.farewell_a'] = b['p4.honor'] + L('p4_honor') + 8
     b['p4.farewell_b'] = b['p4.farewell_a'] + BL('p4_honor_a')
     b['p4.hug'] = b['p4.farewell_b'] + 40
@@ -2041,26 +2081,26 @@ def beats(lengths):
     b['p4.twirl_line'] = on(32)
     b['p4.holds'] = on(37)
     b['p4.never'] = on(38) - 10
-    b['p4.dip'] = b['p4.never'] + 72
-    b['p4.falls'] = b['p4.never'] + 101
-    b['p4.muchachas_end'] = b['p4.never'] + L('p4_dance') + 14
-    # P4_GOODTIME: "Come on! Show me a GOOD time!", the stands go up (p4.erupt); everything stops (p4.freeze), his eyes; "One last dance, amigo." (p4.dance), a glint, and
-    # the first sung word (p4.go)
-    b['p4.goodtime'] = 14
-    b['p4.erupt'] = b['p4.goodtime'] + L('p4_goodtime') + 2
-    b['p4.freeze'] = b['p4.erupt'] + 42
-    b['p4.dance'] = b['p4.freeze'] + 14
-    b['p4.glint'] = b['p4.dance'] + L('last_dance') + 4
-    b['p4.go'] = b['p4.glint'] + 10
-    # passes of the song's brass intro from the downbeat to the fight; what is left over of the last of them goes to the stands going up (p4.freeze and on), or comes off it, so that the
-    # singer comes in just as he finishes
+    # (p4.lead: what the two of them do goes by: out along his arm two and a half seconds after it, on "DANCE"; and down on "Keep up"; and he lets go on "FALL")
+    b['p4.lead'] = b['p4.never'] + P('p4_dance', 1) - 41
+    b['p4.dip'] = b['p4.never'] + P('p4_dance', 2) + 3
+    b['p4.falls'] = b['p4.never'] + P('p4_dance', 3) + 29
+    b['p4.muchachas_end'] = b['p4.never'] + L('p4_dance') + 6
+    # P4_GOODTIME (the user: "it should be like COME ON... SHOW ME A GOOD TIME ... have the show me a good time be the last but keep the zoom in and the eye glint, but keep the music playing"):
+    # "COME ON!!!", and the house answers him (p4.erupt); in at his face, "SHOW ME... A GOOD TIME!!!" (p4.show), and at his eyes, a glint, and the first sung word (p4.go). Nothing stops
+    b['p4.goodtime'] = 10
+    b['p4.show'] = b['p4.goodtime'] + P('p4_goodtime', 1)
+    b['p4.erupt'] = b['p4.show'] - 29
+    b['p4.glint'] = b['p4.goodtime'] + L('p4_goodtime') - 4
+    b['p4.go'] = b['p4.glint'] + 14
+    # passes of the song's brass intro from the downbeat to the fight; what is left over of the last of them goes to his eyes (p4.glint and on), so that the singer
+    # comes in just as he finishes
     try:
         intro = json.load(open(os.path.join(ASSETS, 'song/persona_ideal.json')))['segments'][0]['length'] * 20
         need = (b['p4.honor_end'] - b['p4.song']) + b['p4.muchachas_end'] + b['p4.go']
         b['p4.passes'] = max(1, int(math.ceil((need - 14) / intro)))
         spare = max(-14, int(math.floor(b['p4.passes'] * intro - need)))
-        for k in ('freeze', 'dance', 'glint', 'go'):
-            b['p4.' + k] += spare
+        b['p4.go'] += spare
         print('p4: %d passes, %d ticks to spare' % (b['p4.passes'], spare))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
