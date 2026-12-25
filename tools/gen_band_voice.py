@@ -94,6 +94,10 @@ DIRECTION = {
     'p5_name': ('moved', 'Alone in a silent stadium, somebody small in the stands calls the name of a man who is dying: softly, trembling, on the edge of tears, a slow chant, '
                          'the second syllable longer and higher each time, a silence between.'),
     'p5_chant': ('cheer', 'In the stands of a stadium, chanting a man\'s name with everybody else, from the chest: slow, steady, proud, each syllable a drum beat.'),
+    # (2026-12-25) his death, made again: the maestro gets to him
+    'p5_jefe': ('moved', 'A big man with a deep, hoarse chest voice, on his knees beside a man he loves who is dying: out of breath from running, panting, low and rough, the voice cracking with fear. He calls him twice, a gasp for air '
+                         'between, the second time closer and more frightened. Low pitched all the way, never a high shout, never shrill.'),
+    'p5_no': ('moved', 'On your knees, holding a dying man, crying and trying not to: barely a voice at all, thick with tears, trembling, very quiet and close, begging him. A grown man, low.'),
     # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
     'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
@@ -114,6 +118,8 @@ SPOKEN = {
     'torn_a': '¡Aaah!',
     'torn_b': '¡Haaah!',
     'torn_c': '¡Ay!',
+    'p5_jefe': 'Jefe... ¡Jefe!',
+    'p5_no': 'Jefe... no, no...',
     'p5_name': 'Papón... Papón... Papón...',
     'p5_chant': '¡Pa-pón! ¡Pa-pón! ¡Pa-pón! ¡Pa-pón!',
 }
@@ -192,6 +198,11 @@ FEAR = {'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 't
 STOPS = {'fear_a': 1.05, 'fear_d': 1.2, 'fear_e': 1.15}
 
 
+# semitones down (a shout of his sits at 260 Hz: a bigger man's, 2026-12-25)
+LOWER = {'p5_jefe': -3.5}
+PICKED.update({'p5_jefe': 1, 'p5_no': 5})
+
+
 def pick(line, info):
     """Said right (Whisper), not cut off, sounding like the reference, then the liveliest."""
     import gen_boss_voice as gbv
@@ -262,6 +273,9 @@ def build(only=None):
         if sr != SR:
             import librosa
             y = librosa.resample(y, orig_sr=sr, target_sr=SR)
+        if line in LOWER:
+            import librosa
+            y = librosa.effects.pitch_shift(y, sr=SR, n_steps=LOWER[line])
         y = gbv.trim(y, SR) if line not in FEAR else gbv.trim(y, SR, -34, 0.02, 0.1)
         if line in STOPS and len(y) > STOPS[line] * SR:
             y = y[:int(STOPS[line] * SR)].copy()

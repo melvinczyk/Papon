@@ -733,67 +733,117 @@ def end_beat(name, key=None):
 
 
 def end_run():
-    """0.5 s loop (the singer): off the stage and across the sand as fast as those legs go, one hand on his hat, the other already out."""
-    a = state(M('end_run', 0.5, True), True, False)
+    """1.4 s loop (the singer), only ever seen out of eyes that are going: across the sand to him, both arms out, his mouth open and nothing coming out of it."""
+    a = state(M('end_run', 1.4, True), True, False)
     show(a, FLOOR, False)
     for n, g in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(n, [(0, [-52 * g, 0, 0]), (.25, [52 * g, 0, 0]), (.5, [-52 * g, 0, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (.125, [0, 1.8, 0]), (.25, [0, 0, 0]), (.375, [0, 1.8, 0]), (.5, [0, 0, 0])])
-    a.rot('torso', [(0, [20, 0, -5]), (.25, [20, 0, 5]), (.5, [20, 0, -5])])
-    a.rot('arm_r', [(0, [-172, 0, 24])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.5)])
-    a.rot('arm_l', [(0, [-92, 0, -14]), (.25, [-78, 0, -20]), (.5, [-92, 0, -14])])
-    stretch(a, 'arm_l', [(0, 1.3)])
-    mouth(a, [(0, 1.8)])
-    a.sound(0, 'step').sound(.25, 'step')
+        a.rot(n, [(0, [-52 * g, 0, 0]), (.7, [52 * g, 0, 0], 'easeInOutSine'), (1.4, [-52 * g, 0, 0], 'easeInOutSine')], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.35, [0, 2.2, 0], 'easeOutQuad'), (.7, [0, 0, 0], 'easeInQuad'), (1.05, [0, 2.2, 0], 'easeOutQuad'), (1.4, [0, 0, 0], 'easeInQuad')], 'lin')
+    a.rot('torso', [(0, [18, 0, -5]), (.7, [18, 0, 5], 'easeInOutSine'), (1.4, [18, 0, -5], 'easeInOutSine')], 'lin')
+    for n, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(n, [(0, [-104, 0, 16 * g]), (.7, [-90, 0, 20 * g], 'easeInOutSine'), (1.4, [-104, 0, 16 * g], 'easeInOutSine')], 'lin')
+        stretch(a, n, [(0, 1.3)])
+    mouth(a, [(0, 1.4), (.5, 2.2), (.9, 1.0), (1.4, 1.4)])
     return a
 
 
-def end_stop():
-    """3.0 s, held (the singer). A hand goes up in front of him and he pulls up; both of his come up half way to somebody he may not touch; and go down, and his head."""
-    a = state(M('end_stop', 3.0, 'hold'), True, False)
+KNEES, ROUND_R, ROUND_L = [0, -3, 0], [-74, -6, 6], [-62, 20, -10]
+
+
+def kneels(a):
     show(a, FLOOR, False)
-    a.rot('torso', [(0, [20, 0, 0]), (.16, [-15, 0, 0], 'easeOutQuad'), (.5, [6, 0, 0], 'easeInOutSine'), (1.3, [8, 0, 0]), (2.2, [21, 0, 0], 'easeInOutSine'), (3.0, [20, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [-40, 0, 0]), (.16, [-30, 0, 0]), (.5, [0, 0, 0], 'easeOutQuad')], 'lin').rot('leg_l', [(0, [30, 0, 0]), (.16, [-22, 0, 0]), (.5, [0, 0, 0], 'easeOutQuad')], 'lin')
-    for n, g in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(n, [(0, [-92, 0, 14 * g]), (.2, [-70, 0, 50 * g], 'easeOutQuad'), (.6, [-74, 0, 22 * g], 'easeInOutSine'), (1.3, [-70, 0, 20 * g]), (2.2, [-12, 0, 10 * g], 'easeInOutSine'), (3.0, [-12, 0, 10 * g])], 'lin')
-        stretch(a, n, [(0, 1.3), (1.3, 1.25), (2.2, 1), (3.0, 1)])
-    mouth(a, [(0, 1.8), (.3, 1.2), (1.2, .8), (2.0, 0), (3.0, 0)])
-    a.sound(.05, 'step')
+    a.pos('root', [(0, KNEES)], 'lin')
+    for n in ('leg_r', 'leg_l'):
+        a.rot(n, [(0, [78, 0, 0])], 'lin')
+
+
+def sniffs(t, v=16):
+    """Up through his nose, in pieces: his shoulders go with it."""
+    return [(t - .1, v), (t + .06, v - 7), (t + .16, v - 4), (t + .24, v - 9), (t + .36, v - 5), (t + .9, v + 2)]
+
+
+def end_stop():
+    """8.4 s, held (the singer, end.catch): down on his knees in front of him, and he has him; he shakes him (end.jefe). He lets go and looks at his hands (end.hands), and they are
+    red; he sniffs, twice (end.sniff)."""
+    at_ = lambda k: round(end_beat(k) - end_beat('catch'), 2)
+    end, jefe, hands, sniff = at_('fall_end'), at_('jefe'), at_('hands'), at_('sniff')
+    a = state(M('end_stop', end, 'hold'), True, False)
+    show(a, FLOOR, False)
+    a.pos('root', [(0, [0, 1.5, 0]), (.12, KNEES, 'easeInQuad')], 'lin')
+    for n in ('leg_r', 'leg_l'):
+        a.rot(n, [(0, [30, 0, 0]), (.12, [78, 0, 0])], 'lin')
+    ks = [(0, 24), (.12, 30), (.4, 14), (jefe, 14), (jefe + .15, 20), (jefe + .4, 12), (jefe + 1.0, 12), (jefe + 1.15, 21), (jefe + 1.4, 13), (hands - .2, 16), (hands + .02, 14)] + sniffs(hands + .4, 15) + [(sniff - .3, 17)] + sniffs(sniff, 17) + [(end, 21)]
+    a.rot('torso', [(t, [v, 0, 0], 'easeInOutSine') for t, v in ks], 'lin')
+    for n, g, q in (('arm_r', 1, ROUND_R), ('arm_l', -1, ROUND_L)):
+        up = lambda s: [-100 + s, 28 * g, 0]
+        a.rot(n, [(0, [-96, 0, 14 * g]), (.14, [-84, 0, 8 * g], 'easeOutQuad'), (jefe + .15, [-88, 0, 6 * g]), (jefe + .4, [-80, 0, 10 * g]), (jefe + 1.15, [-88, 0, 6 * g]), (jefe + 1.5, [-82, 0, 8 * g]), (hands - .1, [-80, 0, 8 * g]), (hands + .02, up(0), 'lin')]
+              + [(round(hands + .1 + .12 * i, 2), up(2.4 if i % 2 else -2.4)) for i in range(int((end - hands - .2) / .12))] + [(end, up(0))], 'lin')
+        stretch(a, n, [(0, 1.3), (hands - .05, 1.35), (hands + .02, 1.25), (end, 1.25)])
+    mouth(a, [(0, 1.6), (.4, .5), (jefe, .3), (hands, .4), (end, .4)])
     return a
 
 
 def end_hold():
-    """4.0 s loop (the singer): on his knees beside him, an arm behind him and a hand on him; his shoulders go, in fits."""
+    """4.0 s loop (the singer): on his knees behind him, an arm round him and a hand on him; his shoulders go, in fits."""
     a = state(M('end_hold', 4.0, True), True, False)
-    show(a, FLOOR, False)
-    a.pos('root', [(0, [0, -3, 0])], 'lin')
-    for n in ('leg_r', 'leg_l'):
-        a.rot(n, [(0, [78, 0, 0])], 'lin')
+    kneels(a)
     keys = [(0, 15), (.5, 17), (.62, 14.5), (.74, 17), (.86, 14.5), (1.0, 17), (2.0, 15), (2.6, 18), (2.72, 15.5), (2.84, 18), (2.96, 16), (3.3, 17), (4.0, 15)]
     a.rot('torso', [(t, [v, 0, 0]) for t, v in keys], 'lin')
-    a.rot('arm_r', [(0, [-74, -6, 6]), (2, [-72, -6, 6]), (4, [-74, -6, 6])]).rot('arm_l', [(0, [-62, 20, -10]), (2, [-60, 20, -10]), (4, [-62, 20, -10])])
+    a.rot('arm_r', [(0, ROUND_R), (2, [-72, -6, 6]), (4, ROUND_R)]).rot('arm_l', [(0, ROUND_L), (2, [-60, 20, -10]), (4, ROUND_L)])
     stretch(a, 'arm_r', [(0, 1.45)])
     stretch(a, 'arm_l', [(0, 1.35)])
     mouth(a, [(0, .4), (.6, .9), (.9, .3), (2.7, .9), (3.1, .3), (4.0, .4)])
     return a
 
 
+def end_still():
+    """The same, stopped (DeathScene.still): in the middle of one of them."""
+    a = state(M('end_still', 1.0, 'hold'), True, False)
+    kneels(a)
+    a.rot('torso', [(0, [17, 0, 0])], 'lin').rot('arm_r', [(0, ROUND_R)], 'lin').rot('arm_l', [(0, ROUND_L)], 'lin')
+    stretch(a, 'arm_r', [(0, 1.45)])
+    stretch(a, 'arm_l', [(0, 1.35)])
+    mouth(a, [(0, .8)])
+    return a
+
+
+def bowed(name, length, low, down):
+    a = state(M(name, length, 'hold'), True, True)
+    a.rot('torso', [(0, [0, 0, 0]), (down, [low, 0, 0], 'easeInOutSine'), (length, [low, 0, 0])], 'lin')
+    k = low / 42
+    for n, g in (('arm_r', 1), ('arm_l', -1)):
+        a.rot(n, [(0, [-30, -20 * g, 6 * g]), (down, [-30 + 20 * k, -20 * g * (1 - k), (6 + 14 * k) * g], 'easeInOutSine'), (length, [-30 + 20 * k, -20 * g * (1 - k), (6 + 14 * k) * g])], 'lin')
+    for b, s in (('brow_r', 1), ('brow_l', -1)):
+        a.rot(b, [(0, [0, 0, 0]), (.4, [0, 0, -10 * s])])
+    mouth(a, [(0, 0)])
+    return a
+
+
+def end_bow():
+    """2.0 s, held: down, and they stay down."""
+    return bowed('end_bow', 2.0, 42, 1.0)
+
+
+def end_caught():
+    """0.7 s, held: half way into one, when it all stops."""
+    return bowed('end_caught', .7, 25, .65)
+
+
 def end_play():
-    """The singer, all of the last song (client/MariachiModel strums it and sings it): his head down over the strings; they look at him for the nod (end.ask) and he cannot, he
-    tries, he shakes it; the other one nods (end.nod), and then he can. He looks up to sing."""
-    ask, nod, word, end = end_beat('ask'), end_beat('nod'), end_beat('word'), end_beat('farewell_end')
+    """The singer, all of the last song (client/MariachiModel strums it and sings it): his head down over the strings, his breath catching. To him, at "we'll be fine" (end.fine);
+    he looks up to sing (end.word); and there is nobody there (end.alone)."""
+    fine, word, alone, end = end_beat('fine'), end_beat('word'), end_beat('alone'), end_beat('farewell_end')
     a = state(M('end_play', end, 'hold'), True, True)
     a.rot('arm_r', [(0, REQ['strum']['rot'])], 'lin').rot('arm_l', [(0, REQ['low']['rot'])], 'lin')
     stretch(a, 'arm_r', [(0, REQ['strum']['k'])])
     stretch(a, 'arm_l', [(0, REQ['low']['k'])])
-    ks = [(0, 15)]
-    for t in (2.2, 5.0, 8.1):                                # his breath catches
-        ks += [(t, 15), (t + .12, 12), (t + .24, 16), (t + .36, 12.5), (t + .5, 17), (t + 1.2, 15)]
-    ks += [(ask - .3, 15), (ask + .6, 1), (ask + 1.0, 2), (ask + 1.3, 9), (ask + 1.55, 4), (ask + 1.8, 13), (nod - .1, 14), (nod + .5, 3), (nod + 1.0, -3), (nod + 1.4, 12), (nod + 1.9, -2), (nod + 3, 3)]
-    a.rot('torso', [(t, [v, (0 if not ask < t < nod else {0: -9, 1: 9}[i % 2] if t > ask + .8 else 0), 0], 'easeInOutSine') for i, (t, v) in enumerate(ks)]
-          + [(t, [3 if i % 2 else 5, 0, 3 if i % 2 else -3], 'easeInOutSine') for i, t in enumerate(np_range(nod + 4.5, word - 1.5, 2.5))] + [(word - .4, [2, 0, 0], 'easeInOutSine'), (word + .2, [-11, 0, 0], 'easeInOutSine')]
-          + [(t, [-9 if i % 2 else -6, 0, 3 if i % 2 else -3], 'easeInOutSine') for i, t in enumerate(np_range(word + 2.7, end - .5, 2.5))], 'lin')
+    ks = [(0, 13)]
+    for t in (3.0, 8.0, 13.2, 19.0):                               # his breath catches
+        ks += [(t - .4, 13), (t, 14), (t + .12, 10), (t + .24, 14), (t + .36, 10.5), (t + .5, 15), (t + 1.2, 12)]
+    ks += [(fine, 12), (fine + .8, 2), (fine + 3.0, 4), (fine + 5.0, 13), (word - 2.0, 12)]
+    a.rot('torso', [(t, [v, 0, 2 if i % 2 else -2], 'easeInOutSine') for i, (t, v) in enumerate(ks)] + [(word - .5, [2, 0, 0], 'easeInOutSine'), (word + .2, [-9, 0, 0], 'easeInOutSine')]
+          + [(t, [-7 if i % 2 else -4, 0, 3 if i % 2 else -3], 'easeInOutSine') for i, t in enumerate(np_range(word + 2.7, alone - 1.5, 2.5))] + [(alone + 1.0, [10, 0, 0], 'easeInOutSine')]
+          + [(t, [9 if i % 2 else 12, 0, 2 if i % 2 else -2], 'easeInOutSine') for i, t in enumerate(np_range(alone + 3.5, end - .5, 2.5))], 'lin')
     mouth(a, [(0, 0)])
     return a
 
@@ -1639,7 +1689,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
-       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_play, end_bare, catch,
+       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_still, end_bow, end_caught, end_play, end_bare, catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
        lambda: dread('dread_a', 1), lambda: dread('dread_b', -1), lambda: taken('taken_a', 1), lambda: taken('taken_b', -1),
        jaw_drop, agape, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),

@@ -50,7 +50,11 @@ final class End {
         return new Object[]{m, from == 0 ? -100 : from};
     }
 
-    static TaleFx.Frame fx(Story.Tick k) { return DeathFx.at(k.state(), k.t(), new DeathFx.Hold(BossRenderer.bonePos(Cast.boss, "hand_r"), BossRenderer.bonePos(Cast.boss, "hand_l"))); }
+    private static DeathFx.Hold hold() { return new DeathFx.Hold(BossRenderer.bonePos(Cast.boss, "hand_r"), BossRenderer.bonePos(Cast.boss, "hand_l")); }
+
+    static TaleFx.Frame fx(Story.Tick k) { return DeathFx.at(k.state(), k.t(), hold()); }
+
+    static com.groid.papon.client.AuraFx.Frame air(Story.Tick k, Vec3 eye) { return com.groid.papon.client.DeathAir.at(k.state(), k.t(), eye, hold()); }
 
     // ------------------------------------------------------------------ hats
 
@@ -87,6 +91,15 @@ final class End {
         o.addProperty("gone", DeathScene.gone(s, t));
         o.addProperty("wave", DeathScene.wave(s, t));
         o.addProperty("dim", DeathScene.black(s, t));
+        o.addProperty("warrior", DeathScene.warrior(s, t));
+        o.addProperty("red", DeathScene.red(s, t));
+        int eyes = DeathScene.eyes(s, t);
+        o.addProperty("eyes", eyes);
+        o.addProperty("hand", eyes > 0);
+        o.addProperty("lens", eyes == 0 ? 0 : eyes == 1 ? 0.55F : Mth.lerp(DeathScene.ramp(t, DeathScene.at("tip"), DeathScene.at("tip") + 20), 0.55F, 0.9F));
+        JsonArray weep = new JsonArray();
+        for (BandRole r : BandRole.values()) weep.add(DeathCues.weeping(r, s, k.t()));
+        o.add("weep", weep);
         DeathScene.You y = DeathScene.you(s, t);
         if (y != null) o.add("yourself", you(y));
         float[][] c = YearFx.tint(DeathScene.year(s, t));
@@ -146,22 +159,22 @@ final class End {
         BossState s = k.state();
         float t = k.t();
         DeathScene.You y = DeathScene.you(s, t);
-        Vec3 g = Cast.band.get(BandRole.VIOLIN_2.ordinal()).position();
+        // (the row of them)
+        Vec3 g = Vec3.ZERO;
+        for (int i = 1; i < Cast.band.size(); i++) g = g.add(Cast.band.get(i).position().scale(1.0 / (Cast.band.size() - 1)));
         who.put("band", new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         // you, down on one knee, or sat
         if (y != null) who.put("you", new SceneCritic.Who(y.at().add(0, 1.55 - y.drop(), 0), y.at().add(0, -y.drop(), 0), 1.8, y.yaw() + y.head()));
         Vec3 seat = DeathScene.SEAT;
         who.put("throne", new SceneCritic.Who(seat.add(0, 1.2, 0), seat.add(0, -1, 0), 4.4, 0));
-        boolean lost = s == BossState.P5_LOOSE && t < DeathScene.at("lurch") - 4;
-        if (lost || s == BossState.P5_THRONE && t >= DeathScene.at("heads") && t < DeathScene.at("split") - 1) {
-            Vec3 h = DeathScene.serpent(0, s, t, s != BossState.P5_THRONE ? 45 : 14);
+        if (DeathScene.seen(s, t) && !DeathScene.guards(s, t)) {
+            Vec3 h = DeathScene.serpent(0, s, t, s == BossState.P5_LOOSE && t > DeathScene.at("low") - 1 ? 8 : 14);
             who.put("ouros", new SceneCritic.Who(h, h.add(0, -4, 0), 10, 0));
         }
-        if (DeathScene.gone(s, t)) who.remove("him");
-        double[] halo = DeathScene.halo(t);
-        if (s == BossState.P5_THRONE && t >= DeathScene.at("lifts") && t < DeathScene.at("break")) who.put("halo", new SceneCritic.Who(new Vec3(halo[0], halo[1], halo[2]), new Vec3(halo[0], halo[1] - halo[3], halo[2]), halo[3] * 2, 0));
+        if (s == BossState.P5_FAREWELL && t >= DeathScene.at("alone")) who.remove("him");
+        who.put("horns", new SceneCritic.Who(new Vec3(-3.2, 2.9, -41), new Vec3(-3.2, 1, -41), 1.9, 0));
         who.put("coupon", new SceneCritic.Who(DeathScene.COUPON, DeathScene.COUPON.add(0, -0.2, 0), 0.5, 0));
-        Vec3 f = s == BossState.P5_THRONE ? new Vec3(24.1, 9.9, 42.9) : new Vec3(24.6, 8.7, -38.5), f2 = new Vec3(-40, 8.8, -28);
+        Vec3 f = new Vec3(24.1, 9.6, 42.9), f2 = new Vec3(-45.4, 9.3, -31.6);
         who.put("fan", new SceneCritic.Who(f, f.add(0, -1.2, 0), 1.9, 60));
         who.put("hats", new SceneCritic.Who(f2, f2.add(0, -1.2, 0), 1.9, -60));
     }

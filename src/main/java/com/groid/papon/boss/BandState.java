@@ -87,7 +87,11 @@ public enum BandState {
     TIP(0),
     GATHER(0),
     HUG(0),
-    PUMP(0);
+    PUMP(0),
+    /** His death: down in a bow, and staying down; caught half way into one when everything stops; the singer, stopped with him in his arms. */
+    END_BOW(0),
+    END_CAUGHT(0),
+    END_STILL(0);
 
     public final int duration;
 
@@ -99,7 +103,7 @@ public enum BandState {
     }
 
     /** His death's own. */
-    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal(); }
+    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal() || ordinal() >= END_BOW.ordinal(); }
 
     /** The last song's own (boss/GuardianBand.clip). */
     public boolean last() { return ordinal() >= GAZE.ordinal() && ordinal() <= PUMP.ordinal(); }

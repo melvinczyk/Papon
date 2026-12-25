@@ -145,7 +145,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** Through his own eyes (P2_KNEEL) the only part of him drawn is his left arm, held up in front of them, bleeding. */
     private static boolean handInView(PaponBossEntity boss) {
-        return Cinematic.isPovOf(boss) && boss.getBossState() == BossState.P2_KNEEL && com.groid.papon.boss.SaltScene.hand(boss.ticksInState());
+        return Cinematic.isPovOf(boss) && (boss.getBossState() == BossState.P2_KNEEL && com.groid.papon.boss.SaltScene.hand(boss.ticksInState()) || com.groid.papon.boss.DeathScene.eyes(boss.getBossState(), boss.ticksInState()) > 0);
     }
 
     /** Bones whose world positions are kept as they are drawn, for the cutscene's camera (phase four: his fists, the scar). */
@@ -195,7 +195,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         }
     }
 
-    private static final java.util.Set<String> POV_ARM = java.util.Set.of("arm_l", "arm_l_mesh", "hand_l", "hand_blood", "hand_blood_drop");
+    private static final java.util.Set<String> POV_ARM = java.util.Set.of("arm_l", "arm_l_mesh", "fore_l", "hand_l", "hand_blood", "hand_blood_drop"), POV_STUMP = java.util.Set.of("arm_r", "arm_r_mesh", "fore_r");
+    /** Which of them it is that he sees: going over, in scene 7, it is the one with nothing at the end of it. */
+    private static boolean stump;
     private static boolean povHidden;
 
     private static void hideForPov(BakedGeoModel model, boolean pov) {
@@ -205,7 +207,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     }
 
     private static void hideForPov(software.bernie.geckolib.cache.object.GeoBone bone, boolean pov) {
-        bone.setHidden(pov && !POV_ARM.contains(bone.getName()));
+        bone.setHidden(pov && !(stump ? POV_STUMP : POV_ARM).contains(bone.getName()));
         bone.setChildrenHidden(false);                  // setHidden hides the children too: the arm hangs off hidden bones
         for (software.bernie.geckolib.cache.object.GeoBone child : bone.getChildBones()) hideForPov(child, pov);
     }
@@ -229,6 +231,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         float s = scaleOf(entity, partialTick);
         this.scaleWidth = s;
         this.scaleHeight = s;
+        stump = com.groid.papon.boss.DeathScene.eyes(entity.getBossState(), entity.ticksInState()) == 2;
         if (!reRender) hideForPov(model, handInView(entity));
         capturing = !reRender;
         model.getBone("hand_blood").ifPresent(bone -> bone.setTrackingMatrices(true));
@@ -363,7 +366,19 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             g *= dim;
             b *= dim;
         }
-        super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+        if (animatable == null || !animatable.getBossState().theEnd()) {
+            super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+            return;
+        }
+        // (his death: the hand is gone off the end of that arm, its last box; and what else it did to him)
+        if (bone.isHidden()) return;
+        int n = bone.getName().equals("fore_r") ? bone.getCubes().size() - 1 : bone.getCubes().size();
+        for (int i = 0; i < n; i++) {
+            pose.pushPose();
+            renderCube(pose, bone.getCubes().get(i), buffer, light, overlay, r, g, b, a);
+            pose.popPose();
+        }
+        if (capturing) Wounds.draw(pose, "him", bone.getName(), buffer, light, overlay, r, g, b, a);
     }
 
     /** How much of him the dark leaves (1: all). */

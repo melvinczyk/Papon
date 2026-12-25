@@ -38,6 +38,9 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
             model.getBone(inst).ifPresent(bone -> bone.setHidden(!mine));
             model.getBone(inst + "_floor").ifPresent(bone -> bone.setHidden(!mine));
         }
+        com.groid.papon.boss.PaponBossEntity dying = m.isActor() || m.hired() ? null : DeathFx.boss();
+        red = dying != null && role.singer() && com.groid.papon.boss.DeathScene.red(dying.getBossState(), dying.ticksInState());
+        weeps = dying != null && com.groid.papon.boss.DeathCues.weeping(role, dying.getBossState(), dying.ticksInState());
         boolean violin = role.instrument.equals("violin");
         model.getBone("bow").ifPresent(bone -> bone.setHidden(!violin));
         // El Requinto's band walks: no mic stand or chair carried about (Gordo naps on the ground)
@@ -46,6 +49,17 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         // only Gordo (the guitarron, the one who dozes off again) has a chair
         model.getBone("chair").ifPresent(bone -> bone.setHidden(!role.dozer() || m.hired()));
         super.preRender(pose, m, model, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
+    }
+
+    /** His blood on them; and that they are crying (boss/DeathScene). */
+    private boolean red, weeps;
+
+    @Override
+    public void renderCubesOfBone(PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
+        super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+        if (bone.isHidden()) return;
+        if (red) Wounds.draw(pose, "red", bone.getName(), buffer, light, overlay, r, g, b, a);
+        if (weeps) Wounds.draw(pose, "tears", bone.getName(), buffer, light, overlay, r, g, b, a);
     }
 
     /** In a cutscene always, seen or not: they are never caught starting (see BossRenderer.shouldRender). */

@@ -237,6 +237,7 @@ final class Story {
                     yaw = com.groid.papon.boss.DeathScene.yaw(s, t);
                     form = com.groid.papon.boss.DeathScene.skull(s, t) ? 4 : 3;
                     for (com.groid.papon.boss.DeathCues.Said l : com.groid.papon.boss.DeathCues.LINES) if (l.in() == s && t == com.groid.papon.boss.DeathScene.at(l.beat())) say(t, l.line(), "him");
+                    for (com.groid.papon.boss.DeathCues.Said l : com.groid.papon.boss.DeathCues.HIS) if (l.in() == s && t == com.groid.papon.boss.DeathScene.at(l.beat())) say(t, l.line(), "singer");
                 }
                 default -> {}
             }

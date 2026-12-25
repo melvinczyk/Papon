@@ -612,3 +612,5 @@ if __name__ == '__main__':
     instruments.patch(gen_weapons.Sheet, gen_weapons.cube)
     import band_eyes
     band_eyes.patch('mariachi')
+    import fan_face                          # the stands' mouths, eyes and lids, last (gen_muertos.py band: the dead's)
+    fan_face.patch()

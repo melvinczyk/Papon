@@ -377,6 +377,13 @@ public final class ClientEvents {
                 g.fill(ix, h - iy - (int) (h * 0.22F / bands) - 1, w - ix, h - iy, col);
             }
         }
+        float lens = Cinematic.lens();
+        if (lens > 0) {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.setColor(1, 1, 1, lens);
+            g.blit(PaponMod.id("textures/misc/lens_blood.png"), 0, 0, 0, 0, w, h, w, h);
+            g.setColor(1, 1, 1, 1);
+        }
         float fl = Cinematic.flash(pt);
         if (fl > 0) g.fill(0, 0, w, h, ((int) (Math.min(1F, fl) * 255) << 24) | 0xFFF6E0);
         float k = Cinematic.bars(pt);

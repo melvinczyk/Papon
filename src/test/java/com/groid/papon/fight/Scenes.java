@@ -98,20 +98,19 @@ final class Scenes {
 
     /** Scene 7 (Cinematic.deathShot, from panel 217). */
     static final Spec DEATH = new Spec("death", 217, List.of(
-            p("the last one", Size.FULL, "him", "establishing"), p("the slide", Size.FULL, "him", "break:edit.length"), p("he looks", Size.MEDIUM, "him"), p("from over him", Size.FULL, "him", "dominant"),
-            p("the way to it", Size.MEDIUM, "him"), p("how far", Size.FULL, "him"), p("a hand", Size.MEDIUM, "singer"), p("a shadow", Size.MEDIUM, "him"), p("who it is", Size.MEDIUM, "you", "dominant", "break:edit.length"),
-            p("it's you", Size.CLOSE, "him"), p("the two of you", Size.FULL, "him"), p("never afraid", Size.CLOSE, "him"), p("no gates", Size.MEDIUM, "him"), p("kept warm", Size.CLOSE, "him"), p("over to them", Size.MEDIUM, "him"),
-            p("so quiet", Size.FULL, "band"), p("the house", Size.FULL, "him", "dominant"), p("nobody", Size.CLOSE, "him"), p("take her", Size.MEDIUM, "him"), p("the key", Size.CLOSE, "you", "break:comp.frame", "break:comp.head"),
-            p("don't scratch her", Size.CLOSE, "him"), p("up", Size.FULL, "him", "dominant"), p("his last word", Size.MEDIUM, "him"), p("the throne", Size.FULL, "throne", "dominant", "break:act.speaker"), p("true", Size.CLOSE, "him"),
-            p("astray", Size.FULL, "ouros", "dominant", "break:cont.jump"), p("day and night", Size.WIDE, "him", "dominant"), p("snow", Size.MEDIUM, "him"), p("cold", Size.MEDIUM, "throne"), p("his singer", Size.MEDIUM, "singer"),
-            p("the steps", Size.WIDE, "throne", "dominant"), p("you go up", Size.MEDIUM, "you"), p("to it", Size.FULL, "you", "dominant"), p("you sit", Size.MEDIUM, "you"), p("nothing moves", Size.WIDE, "throne", "dominant"),
-            p("it sees you", Size.FULL, "ouros"), p("they come", Size.WIDE, "ouros", "dominant"), p("half and half", Size.WIDE, "you", "dominant"), p("you, both", Size.CLOSE, "you"), p("through it", Size.WIDE, "you", "dominant"),
-            p("it goes up", Size.FULL, "halo", "dominant", "break:cont.jump"), p("the year", Size.WIDE, "throne", "dominant"), p("faces", Size.MEDIUM, "fan"), p("his own hand", Size.MEDIUM, "him"), p("asleep", Size.MEDIUM, "you"),
-            p("morning", Size.WIDE, "him", "establishing", "dominant"), p("a guitar", Size.MEDIUM, "singer"), p("they look at him", Size.FULL, "band"), p("he nods", Size.MEDIUM, "him"), p("you up there", Size.WIDE, "you", "dominant"),
-            p("one voice", Size.MEDIUM, "fan"), p("all of them", Size.WIDE, "him", "dominant"), p("he hears it", Size.CLOSE, "him"), p("hats", Size.FULL, "hats"), p("eyes shut", Size.CLOSE, "him"), p("a hand to you", Size.FULL, "him"),
-            p("the scar", Size.CLOSE, "him"), p("it falls", Size.MEDIUM, "him"), p("up to you", Size.WIDE, "you", "dominant"), p("you have it", Size.MEDIUM, "you"), p("a man and a guitar", Size.FULL, "singer"),
+            p("the last blow", Size.FULL, "him", "establishing", "dutch", "break:cont.jump"), p("face down", Size.MEDIUM, "him", "break:comp.frame", "break:cont.jump"), p("the stands", Size.MEDIUM, "fan"), p("the band", Size.FULL, "band"), p("his face", Size.CLOSE, "him"),
+            p("no hand", Size.CLOSE, "him"), p("from above", Size.FULL, "him", "dominant"), p("the throne", Size.FULL, "him", "dominant"), p("on one hand", Size.MEDIUM, "him", "break:cont.jump"), p("the wrist", Size.CLOSE, "him", "break:comp.frame", "break:comp.edge", "break:cont.jump"),
+            p("his own eyes", Size.WIDE, "throne", "dominant", "dutch", "break:cam.inside", "break:sight.primary", "break:sight.others", "break:cut.jump", "break:cont.jump"), p("going over", Size.MEDIUM, "singer", "dutch", "break:cam.inside", "break:sight.primary", "break:sight.others", "break:cut.jump", "break:cont.jump"), p("jefe", Size.MEDIUM, "singer"), p("his hands", Size.MEDIUM, "singer", "break:cont.jump"), p("a shadow", Size.MEDIUM, "him"),
+            p("he looks up", Size.CLOSE, "him"), p("you, and not you", Size.MEDIUM, "you", "dominant", "break:cont.jump"), p("it's you", Size.CLOSE, "him", "dutch"), p("it is over", Size.CLOSE, "him"), p("the keys", Size.MEDIUM, "him", "break:cont.jump"),
+            p("they bow", Size.FULL, "band"), p("they weep", Size.MEDIUM, "fan", "break:cont.jump"), p("nobody holds them", Size.WIDE, "ouros", "dominant", "dutch", "break:cont.jump", "break:comp.frame"), p("day and night", Size.WIDE, "him", "dominant", "break:cont.jump"),
+            p("frightened", Size.MEDIUM, "fan", "dutch"), p("frost", Size.CLOSE, "throne"), p("GO", Size.MEDIUM, "him", "dutch"), p("the steps", Size.WIDE, "throne", "dominant", "dutch"),
+            p("over the steps", Size.FULL, "you", "dominant", "dutch", "break:cont.jump"), p("you sit", Size.MEDIUM, "you"), p("nothing moves", Size.WIDE, "throne", "dominant"), p("the stands, stopped", Size.MEDIUM, "fan"),
+            p("the band, stopped", Size.FULL, "band"), p("him, smiling", Size.CLOSE, "him"), p("two heads", Size.FULL, "ouros", "dominant"), p("up", Size.WIDE, "ouros", "dominant", "break:cont.jump"), p("tighter", Size.WIDE, "ouros", "dominant", "break:cont.jump"),
+            p("dawn", Size.WIDE, "him", "dominant"), p("the shot", Size.FULL, "you", "dominant"), p("a guitar", Size.MEDIUM, "singer", "establishing"), p("he listens", Size.CLOSE, "him"), p("one voice", Size.CLOSE, "fan"),
+            p("all of them", Size.FULL, "fan", "dominant"), p("the wrong arm", Size.MEDIUM, "him"), p("we'll be fine", Size.CLOSE, "him"), p("hats", Size.FULL, "hats"), p("their hats", Size.MEDIUM, "horns"),
+            p("amigo", Size.CLOSE, "him"), p("flowers", Size.FULL, "him", "dominant"), p("his face", Size.CLOSE, "him"), p("a man and a guitar", Size.MEDIUM, "singer"), p("past you", Size.FULL, "you"),
             p("the coupon", Size.CLOSE, "coupon", "dominant", "break:edit.length", "break:comp.headroom")),
-            com.groid.papon.boss.DeathCues.CUES, List.<Object[]>of(new Object[]{BossState.P5_YOU, "end.flash", "him"}, new Object[]{BossState.P5_THRONE, "end.break", "throne"}), Set.of(BossState.P5_FAREWELL), Set.of());
+            com.groid.papon.boss.DeathCues.CUES, List.<Object[]>of(new Object[]{BossState.P5_YOU, "end.flash", "you"}, new Object[]{BossState.P5_LOOSE, "end.go", "him"}), Set.of(BossState.P5_FAREWELL), Set.of());
 
     /** Scene 8 (Cinematic.openShot, from panel 279). */
     static final Spec OPEN = new Spec("open", 279, List.of(

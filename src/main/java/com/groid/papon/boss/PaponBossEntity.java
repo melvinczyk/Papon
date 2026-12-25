@@ -13575,8 +13575,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         for (TruckCues.Cue c : DeathCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         for (DeathCues.Said l : DeathCues.LINES) if (l.in() == s && DeathScene.at(l.beat()) == t) sayPlain(l.line(), VoiceLines.ticks(l.line(), 40) + 14);
         for (DeathCues.Shake k : DeathCues.SHAKES) if (k.in() == s && DeathScene.at(k.beat()) + k.after() == t) PaponNetwork.shake(level, position(), 128, k.much(), k.ticks());
-        if (t == 1 || t % 5 == 0) band(level, s, t);
-        else if (s == BossState.P5_FALL || s == BossState.P5_LOOSE) for (MariachiEntity m : band(level)) if (m.getRole().singer()) m.led(bowl(DeathScene.singer(s, t)), DeathScene.singerYaw(s, t), DeathCues.singer(s, t));
+        for (DeathCues.Said l : DeathCues.HIS) if (l.in() == s && DeathScene.at(l.beat()) == t) bandShout(level, BandRole.SINGER, l.line(), 40);
+        band(level, s, t);
         CrowdMood mood = DeathCues.mood(s, t);
         if (t == 1 || mood != DeathCues.mood(s, t - 1)) crowdMood(level, mood);
         if (s == BossState.P5_THRONE) for (MariachiEntity m : band(level)) if (m.isDead() && DeathScene.passed(m.position().subtract(bowl(Vec3.ZERO)), s, t)) m.setDead(false);
@@ -13689,7 +13689,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s == BossState.P2_SCREAM) return event.setAndContinue(F_SPROUT);
         if (AuraScene.on(s) && s != BossState.P2_APOLOGY) return event.setAndContinue(F_AURA);
         if (!isRisen()) return PlayState.STOP;
-        if (s.theEnd()) return event.setAndContinue(s == BossState.P5_FALL && ticksInState() < beat("end.look", 90) ? F_WINGS_FOLDED : F_WINGS_NONE);
+        if (s.theEnd()) return event.setAndContinue(s == BossState.P5_FALL && ticksInState() < beat("end.stands", 84) ? F_WINGS_FOLDED : F_WINGS_NONE);
         if (isAscended()) {
             // tuning, and through his song, he has none: they tear out on its last chord (GodScene)
             if (s == BossState.P3_BLACKOUT || s == BossState.P3_SERENADE) return event.setAndContinue(s == BossState.P3_SERENADE && ticksInState() >= beat("serenade.last", 373) - 4 ? F_WINGS_SPROUT : F_WINGS_NONE);

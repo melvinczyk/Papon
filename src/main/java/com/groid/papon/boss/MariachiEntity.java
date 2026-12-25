@@ -718,6 +718,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case END_HOLD -> loop("end_hold");
             case END_PLAY -> once("end_play");
             case END_BARE -> once("end_bare");
+            case END_BOW -> once("end_bow");
+            case END_CAUGHT -> once("end_caught");
+            case END_STILL -> once("end_still");
             case GAZE, STOIC, SOLO, TIP, GATHER, HUG, PUMP -> GuardianBand.loops(role, getBandState()) ? loop(GuardianBand.clip(role, getBandState())) : once(GuardianBand.clip(role, getBandState()));
         };
         return event.setAndContinue(next);

@@ -13,7 +13,7 @@
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | third version 2026-12-24 (he sits on the edge of the stage and says it; no prophecy art), 116 s, critic PASS; filmed in the game the same day (every line of his at 1.00; it showed the head sunk in the sand, his face dark on the stage and the bowl orange under the moon: all three mended, not filmed again yet) |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, critic PASS, no clipping; to the smirk **locked**, the rest a fifth time; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
-| **Scene 7, his death** (the fall, who you are, goodbye, the throne, his serpents, the farewell) | built 2026-12-24, 207 s, critic PASS, no clipping; see "Scene 7 as built". Drawn only |
+| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | remade 2026-12-25, 207 s, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
 | **Scene 8, his ghost opens the truck** | built 2026-12-24, 44 s, critic PASS, no clipping; see "Scene 8 as built" |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
@@ -386,44 +386,30 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
-## Scene 7, to be made again (2026-12-25): the storyboard, waiting on the user
-The user: "epicly cinematic", "surprised and sad and devastated", "greusome and desparate"; the version below "awkward" (legs popping off clean, blood cut off and gone in the next shot). **No scream**: his voice does them badly. The script is the 56 panels of `tools/death_board.py` (their notes are the directions): last blow, the throne, the prophecy, what he leaves, the world comes apart, everything stops, goodbye. `tools/fight_draw.sh death; python3.11 tools/death_snakes.py; python3.11 tools/death_board.py` -> `build/fight/board/death_<1..7>.jpg` (seconds; `... 12 13`: those panels, big).
-- What to carry over when it is built: `wounds()` (what he has lost, on his own bones, both skins; second version, the user: "less gory": no bone or meat anywhere, a level cut at the wrist, his face only cracked and bruised), `STAIN` (one stain, only ever added to, in every shot after), `LINES` in `death_snakes.py` (where the serpents are), `warrior()` (your own shape, whatever you wear).
-- Third version (2026-12-25, the user): more blood than the second (runs from brow and mouth, a wet sleeve, wide pools; still a level cut and a whole face); **rain and snow thin, never over what we look at**; every fan a facial expression **with his own face: brows, eyes, lids and mouth move, nothing is repainted** (the user turned down new painted faces; `feeling()`: shock, sob, plead, down, brave, fear, chant; `STUNNED/GRIEF/STORM/SHOUT` say how many of each in an act; needs its own bones or textures in the game's crowd, dead and living); the maestro says "Jefe" and sniffs when he reaches him.
-- New lines to record: "No. No, no, no... it's YOU.", "All this time... then it is over. My time is over.", "Don't cry. We'll be fine.", then to you "Keep it warm for me...", a two second pause with only the guitar, "...amigo." (his last words; a longer, poetic first line was "stupid, too long": keep it plain; the user: his duty, his people will be fine, then the pause and "amigo"; record "amigo" as a take of its own so the pause is ours), the maestro's "¡Jefe! ...¡Jefe!" (out of breath) and "Jefe... no, no..." with a sniff before and after. Kept: `death_notyet`, `death_scratch`, the GO out of `go`, his name by the stands.
-- **The maestro has no glasses on from the moment they drop (P4_FALL)**, in every scene after and the fight: `MariachiEntity.bare()` in the game, `bare` in the simulator's frames.
-- Day and night never flip more than three times a second (photosensitive players).
-- **The hats come off** (2026-12-25, the user: "we also forgot the scene where all of the papons take their hats off like we had before"): panels 49 and 50, after "Don't cry. We'll be fine." and before "Keep it warm for me...": the whole house, one hat, a row, all of them, held in both hands, heads down; then the horns and the choir (`end_bare`: the hat at his right side, not in front of him, where its brim was all of his face). Beats `end.hats`, `end.bandhats`.
-- **The crowd's mouths** (2026-12-25, the user: "just make a normal moving mouth like papon or the mariachi has"): not the painted mouth bent; the mariachi's lip rig (`mouth`, `lip_up`, `lip_low`, `mouth_in`, `teeth`, the corners) on `arena_fan`, opened and closed as theirs is. Not built yet; the board still draws the old ones.
+## Scene 7 as built (2026-12-25, second version): his death
+`P5_FALL` (798 t) → `P5_YOU` (427) → `P5_GOODBYE` (260) → `P5_LOOSE` (440) → `P5_THRONE` (588) → `P5_FAREWELL` (1627) → black → the credits. 207 s, simulator scene `death`, 53 shots, panels 217 to 269. Made from the storyboard (`tools/death_board.py`). **Waiting on the user's word; not run in the game.**
 
-## Scene 7 as built (2026-12-24): his death
-`P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
-
-**What happens** (beats `end.*`)
 | State | On screen |
 |---|---|
-| FALL | the last blow, white, all sound down to a ringing; he goes down slowly and slides, and his legs stay where he stood; he looks at what is left; the scream; three drags at the throne on one arm, "No... not yet... I can still..."; his singer runs to him and one shaking hand stops him |
-| YOU | a shadow over him; you, standing over him, on one drum (the flash of the prophecy's warrior went with the prophecy, 2026-12-24); his eyes; "It's you." |
-| GOODBYE | never afraid; no gates; to his band; "Why so quiet?" and nobody answers; the van's key into your hand, one finger: "Don't scratch her."; you hold him up to see the throne and he says his last line, as recorded |
-| LOOSE | his serpents without him; the sun and the moon lurching about, day, night, day; snow; the throne goes cold; his singer takes him from you; the steps come up out of nothing, and you climb |
-| THRONE | you turn and sit, and everything stops, the snow in the air too; they see you; they come; the bowl split down the middle, a summer and a winter, and you lit gold and blue; each through the throne after the other's tail; a ring, a band of light, an eclipse for one breath; it breaks, and the year goes over the stands: **bone into faces**; his own hand; both of them asleep on the arms of it |
-| FAREWELL | morning, and a guitar. Nobody told them to. His singer cannot nod for crying, so he nods first. One voice says his name, then all of them do; he shuts his eyes and listens; hats off; a hand to you; the scar goes out; **on the first sung word the hand falls and he goes to marigolds from the hand up**; over the band, the stands, and you; where he lay, the Taco Coupon: "To my champion, thank you." |
+| FALL | the last blow takes his right hand off (a level cut, no bone); he slides in his own blood; the stands and the band, jaws down, in silence; his face; the hand that is not there; from above; "No... not yet... I can still..."; he crawls for the throne, the stump slips; out of his own eyes, red and swimming, the maestro running; "¡Jefe!", hands under him, a sniff. **He never screams** |
+| YOU | you walk up; he looks; you, and on a drum the warrior in smoke in exactly your shape, and you again; "No. No, no, no... it's YOU."; "All this time... then it is over. My time is over." |
+| GOODBYE | the van's key: "Don't scratch her."; the band bows; the stands weep |
+| LOOSE | his serpents mad; night and day turning over, slowly and then fast, thin rain and snow; the throne freezes over; "GO!!!"; the steps come up; you climb |
+| THRONE | you sit and everything stops: the stands, the band, him smiling; two heads turn to you; they wind up into the sky, tighter, and it stops: dawn, bone into faces; one at each side of you |
+| FAREWELL | the maestro plays; one voice says his name, then all; he waves with the wrong arm; "Don't cry. We'll be fine."; **the whole house takes its hats off, then the horns and the choir**; "Keep it warm for me..." two seconds of guitar "...amigo.", a wink; marigolds; the coupon |
 
-**New**
 | Piece | Where |
 |---|---|
-| Who is where on every tick, what is left of him, the year, the two in the sky, the serpents' way, the steps | `boss/DeathScene`, pure, for both sides, simulator and critic |
-| The server | one method, `PaponBossEntity.endScene`; `startEnd` puts away everything of the fight's first. He dies on its last tick, already black (`ended`), so the old fade and line are skipped |
-| Blood, legs, the key, snow and flowers, the split, the ring, the eclipse, marigolds, the coupon | `client/DeathFx` (no particles); `client/YearFx` lights each half of the picture by its season |
-| You | `client/EndPose`: the vanilla player's model, your skin and armour, posed by `DeathScene.you`; standing, kneeling to hold him, climbing, sat down |
-| Props | `tools/end_props/src/model.py` → `gen_end_props.py` → `meshes/finale_end_*.json`: the throne (gold, his face and the four seasons cut in it), steps, landing, legs, key, flowers, drift, petals, sun and moon, the coupon somebody has written on |
-| Sounds | `boss/DeathCues`; 35 `sounds/end/*.ogg` by `tools/gen_end_sounds.py`. **His name is sung by the stands' own cloned voices** (`p5_name`, `p5_chant` in `gen_band_voice.py`), one then all, laid on the song's beats |
-| The song | *Amor Eterno* from the first tick of FAREWELL (`DeathFx`); the fight's song is cut at the last blow and the stands' roars, chants and claps are off to the end (`SongPlayer.ritual`, `CrowdSounds`) |
-| Clips | his six on `Stump` (a body that lies on the sand however he leans, arms along it instead of through it, `breathe`); the singer's five `end_*` |
-| The simulator | `fight/End`: you, his serpents, the band, hats, the half and half |
+| Where everything is on every tick, the blood's marks, the turning days, the serpents' lines, what every fan feels (`house`) | `boss/DeathScene`; sounds, lines, band `boss/DeathCues` (his singer's lines: `HIS`) |
+| Blood on the sand, flowers out of it, key, frost, dawn | `client/DeathFx`; blood in the air, rain, snow, the warrior's smoke `client/DeathAir` |
+| His wounds (crack, black eye, tooth, blood, the cut) | `client/Wounds`, `tools/gen_wounds.py` → `meshes/wounds.json`; on the glass `textures/misc/lens_blood.png` |
+| **The stands' faces** | `tools/fan_face.py`: the mariachi's own mouth, Papon's corners and lids, eyes and tears as bones of `arena_fan`, nothing repainted; run last by `gen_band.py` and `gen_muertos.py band`; moved by `client/FanFace` (the chant's mouths on "¡Pa-pón!") |
+| The band | `BandState.END_*` (`END_BOW`, `END_CAUGHT`, `END_STILL` appended), clips `gen_band_anims.end_*` |
+| His clips | `gen_boss_anims.b_p5_*`, `@clean` (no arm through him) |
 
-**Broken on purpose** in the critic (`Scenes.DEATH`): the serpents' first frame, the four pictures of the flash. **Not judged**: his face is turned from the camera in 11 shots, all of them his back by design.
-**Not checked:** nothing of it seen in the running game, and the sounds only measured, not listened to.
+**Rejected**: a scream; bone or meat at the wrist; heavy rain and snow; fans with painted or bent faces; poetic last lines, tacos on the house.
+**Broken on purpose** in the critic (`Scenes.DEATH`): the two shots out of his own eyes, the stump, the serpents' speed between cuts.
+**Checked**: critic PASS (all nine scenes), no arm through him, no band clipping, lips and eyes, build. **Not checked**: the running game.
 
 ## Scene 8 as built (2026-12-24): tacos are on the house
 `P6_OPEN` (889 t, 44 s), one state on the truck's own set. Simulator scene `open`, 18 shots, panels 279 to 296. Plays once for every winner, the first time they are back at the truck after the finale and Gerbin's reward (everybody near at once); `/papon shop` plays it at the nearest truck. Then the free menu as before.

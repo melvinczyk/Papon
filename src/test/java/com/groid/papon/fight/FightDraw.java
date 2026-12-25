@@ -218,7 +218,7 @@ final class FightDraw {
             return d >= 0 && d < 20 ? "a_wings_slam" : "a_wings_idle";
         }
         if (!s.phaseFour() && !s.theEnd()) return "p2_form_idle";
-        if (s.theEnd()) return s == P5_FALL && t < DeathScene.at("look") ? "a_wings_folded" : "a_wings_none";
+        if (s.theEnd()) return s == P5_FALL && t < DeathScene.at("stands") ? "a_wings_folded" : "a_wings_none";
         if (s == P4_HALFBAKED && GuardianScene.risen(s, t)) return t >= GuardianScene.at("wings") ? "a_wings_unfurl" : "a_wings_folded";
         if (s == P4_TOBAND || s == P4_HONOR || s == P4_MUCHACHAS) return "a_wings_folded";
         if (s == P4_THRONE && t >= TaleScene.at("moonlit") + 4) return t < TaleScene.at("moonlit") + 44 ? "a_wings_unfurl" : "a_wings_idle";
@@ -514,6 +514,7 @@ final class FightDraw {
     private Object crowd;
     private Method moodPose, prop, rnd, threshold;
 
+    private Method feel, alive, face;
     private Method aura, wild, sway, ola, out, theirs;
     /** Which seat each fan of a picture is, or null: the forty of them, by the seats' dice. */
     private JsonArray fanOf;
@@ -539,9 +540,9 @@ final class FightDraw {
         make.setAccessible(true);
         JsonArray fans = new JsonArray();
         // forty of them for everybody; while he conducts them each fan in the picture is his own (client/AuraCrowd)
-        boolean farm = AuraScene.on(k.state()), each = farm || GodScene.wild(k.state(), k.t()) > 0 || GodScene.sway(k.state(), k.t()) > 0 || GuardianScene.on(k.state()) && GuardianScene.dread(k.state(), k.t()) > 0;
+        boolean farm = AuraScene.on(k.state()), end = DeathScene.on(k.state()), each = farm || end || GodScene.wild(k.state(), k.t()) > 0 || GodScene.sway(k.state(), k.t()) > 0 || GuardianScene.on(k.state()) && GuardianScene.dread(k.state(), k.t()) > 0;
         fanOf = each ? new JsonArray() : null;
-        List<Coliseum.Seat> seats = Coliseum.seats(12345, Coliseum.A, Coliseum.B);
+        List<Coliseum.Seat> seats = end ? Coliseum.seats(12345, (int) GuardianScene.A, (int) GuardianScene.B) : Coliseum.seats(12345, Coliseum.A, Coliseum.B);
         int[] row = AuraScene.row(seats);
         Vec3 look = s == null ? Vec3.ZERO : s.aim.subtract(s.eye).normalize();
         double cone = s == null ? 1 : Math.cos(Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * 2.08));
@@ -550,6 +551,7 @@ final class FightDraw {
             if (each && s != null) {
                 Vec3 d = new Vec3(seat.x(), seat.y() + 0.7, seat.z()).subtract(s.eye);
                 if (d.length() > 3 && d.normalize().dot(look) < cone - 0.03) continue;
+                if (end && d.length() > 34 && i >= 60) continue;                // (the far ones share the first sixty's: tools/fight_draw.py)
             }
             int seed = each ? seat.seed() : i * 7919 + 13, place = -1;
             Object p = make.newInstance();
@@ -574,8 +576,20 @@ final class FightDraw {
                 if (theirs == null) (theirs = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("guardian", pc, int.class, float.class, com.groid.papon.boss.BossState.class, float.class)).setAccessible(true);
                 theirs.invoke(null, p, seed, (float) time, k.state(), (float) k.t());
             }
+            if (feel == null) {
+                Class<?> f = com.groid.papon.client.FanFace.class;
+                (feel = f.getDeclaredMethod("feel", pc, int.class, float.class, int.class, float.class, float.class)).setAccessible(true);
+                (alive = f.getDeclaredMethod("alive", pc, int.class, float.class)).setAccessible(true);
+                (face = f.getDeclaredMethod("bones", pc)).setAccessible(true);
+            }
+            if (end) {
+                float[] h = DeathScene.house(seed, k.state(), k.t());
+                float ct = DeathScene.clock(k.state(), k.t());
+                feel.invoke(null, p, seed, ct, (int) h[0], 1F, h[3]);
+                feel.invoke(null, p, seed, ct, (int) h[1], h[2], h[3]);
+            } else alive.invoke(null, p, seed, (float) time);
             float bare = DeathScene.bare(seed, k.state(), k.t());
-            if (bare > 0) p = End.bare(pc, p, make, seed, time, bare);
+            if (bare > 0) p = End.bare(pc, p, make, seed, DeathScene.clock(k.state(), k.t()), bare);
             JsonArray q = new JsonArray();
             for (String n : new String[]{"rootY", "yaw", "torsoX", "torsoZ", "bodyS", "armRX", "armRY", "armRZ", "armLX", "armLY", "armLZ", "leg", "brow", "mouth"}) {
                 float v = (float) Cast.get(pc, p, n);
@@ -594,6 +608,7 @@ final class FightDraw {
             q.add((float) Cast.get(pc, p, "slide"));
             for (String n : new String[]{"R", "L"}) q.add((float) Cast.get(pc, p, "reach" + n));
             q.add(bare);
+            for (float v : (float[]) face.invoke(null, p)) q.add(Math.round(v * 1000) / 1000F);
             fans.add(q);
         }
         return fans;
@@ -788,6 +803,12 @@ final class FightDraw {
                             who.line = q.line();
                             who.said = (int) (k.t() - GuardianScene.at("band") - q.at());
                         }
+                        if (scene.equals("death") && j == 0) for (DeathCues.Said q : DeathCues.HIS) {
+                            int d = k.t() - DeathScene.at(q.beat());
+                            if (q.in() != k.state() || d < 0 || d >= 40) continue;
+                            who.line = q.line();
+                            who.said = d;
+                        }
                         GeoSim.Actor player = players[j];
                         who.state = band(roles[j], k);
                         who.look = scene.equals("guardian") && com.groid.papon.boss.GuardianBand.on(k.state()) ? com.groid.papon.boss.GuardianBand.glance(roles[j], k.state(), k.t())
@@ -882,7 +903,7 @@ final class FightDraw {
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
             for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {song + 455, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
         }
-        if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_FAREWELL), "papon:music.amor_eterno.a", 1));
+        if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_THRONE) + DeathScene.at("dawn"), "papon:music.amor_eterno.a", 1));
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
@@ -1109,7 +1130,10 @@ final class FightDraw {
         if (GodScene.on(k.state())) { god(o, k); bulk(o, com.groid.papon.client.GodShow.at(k.state(), k.t(), s.eye), s); }
         if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k);
         if (!truck && !shop && !field) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
-        if (end) End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);
+        if (end) {
+            End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);
+            bulk(o, End.air(k, s.eye), s);
+        }
         if (guardian) {
             float dark = GuardianScene.dark(k.state(), k.t()), lit = GuardianScene.lit(k.state(), k.t());
             o.addProperty("black", dark >= 0.999F);

@@ -226,8 +226,105 @@ def leg():
             p.t[1:3, x] -= 0.8 if (x + seed) % 3 == 2 else 0
         return p
     top = Pix(6, 6, 'gore', 2)
-    top.rect(2, 2, 2, 2, 'bone', 4)
+    top.rect(1, 1, 4, 4, 'gore', 0)
     return [box((-3, 0, -3), (3, 4, 3), {'front': side(6, 0), 'back': side(6, 1), 'left': side(6, 2), 'right': side(6, 3), 'top': top, 'bottom': Pix(6, 6, 'bone', 1)})]
+
+
+def hand():
+    """His, the one he put up to stop it."""
+    def side(w, seed):
+        p = Pix(w, 3, 'bone', 4)
+        p.t[2] -= 1.4
+        for x in range(w):
+            p.t[0, x], p.r[0, x] = 2 + (x + seed) % 2, pix.KEYS.index('gore')
+            if (x + seed) % 2:
+                p.t[1:, x] -= 0.9
+        return p
+    top = Pix(5, 7, 'gore', 2)
+    top.rect(1, 1, 3, 5, 'gore', 0)
+    return [box((-2.5, 0, -3.5), (2.5, 3, 3.5), {'front': side(5, 0), 'back': side(5, 1), 'left': side(7, 0), 'right': side(7, 1), 'top': top, 'bottom': Pix(5, 7, 'bone', 2)})]
+
+
+def drop(tone):
+    d = Pix(1, 1, 'gore', tone)
+    return [box((-.5, -.5, -.5), (.5, .5, .5), {k: d for k in ('front', 'back', 'left', 'right', 'top', 'bottom')})]
+
+
+# ---------------------------------------------------------------- his blood on the sand: it stays
+
+PX = 1 / 8
+RED = {'dark': (70, 4, 8), 'blood': (138, 10, 14), 'wet': (190, 22, 22), 'shine': (236, 84, 74)}
+BLOOM = ((255, 150, 20), (255, 96, 24), (255, 206, 60))
+
+
+class Stain:
+    """Cells of an eighth of a block about its own middle."""
+
+    def __init__(self, seed):
+        self.s, self.rs = {}, np.random.RandomState(seed)
+
+    def put(self, x, z, k):
+        self.s[(int(math.floor(x / PX)), int(math.floor(z / PX)))] = k
+
+    def pool(self, cx, cz, r):
+        rs, n = self.rs, int(r * 1.6 / PX)
+        ph = rs.uniform(0, 6.28, 5)
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                x, z = i * PX, j * PX
+                a, d = math.atan2(z, x), math.hypot(x, z)
+                e = r * (1 + .16 * math.sin(3 * a + ph[0]) + .12 * math.sin(5 * a + ph[1]) + .09 * math.sin(9 * a + ph[2]))
+                if d < e:
+                    self.put(cx + x, cz + z, 'dark' if d > e - .16 else 'wet' if rs.rand() < .1 else 'shine' if abs(x + z + .3 * r) < .09 and rs.rand() < .5 else 'blood')
+        return self
+
+    def spray(self, cx, cz, r, n):
+        rs = self.rs
+        for _ in range(n):
+            a, d = rs.uniform(0, 6.28), r * rs.rand() ** .6
+            x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
+            for q in range(rs.randint(1, 4)):
+                self.put(x + math.cos(a) * q * PX, z + math.sin(a) * q * PX, ['blood', 'dark', 'wet'][rs.randint(3)])
+        return self
+
+    def drag(self, z0, z1, off, w0, w1, streak):
+        """A piece of the way he went, z0 to z1 (blocks along it, {off}: how far along the whole of it this piece starts)."""
+        rs, n = self.rs, int(abs(z1 - z0) / PX) + 1
+        for i in range(n):
+            t = i / n
+            w = w0 + (w1 - w0) * t + .12 * math.sin((off / PX + i) * .37) + .08 * rs.rand()
+            x, z = .14 * math.sin((off + t * abs(z1 - z0)) * 1.4), z0 + (z1 - z0) * t
+            for j in range(int(-w / PX), int(w / PX) + 1):
+                g, edge = streak[(j + 32) % 64], abs(j) * PX > w - .2
+                if g < .16 and i % 9 < 7 or edge and rs.rand() < .4:
+                    continue
+                self.put(x + j * PX, z, 'dark' if edge or g > .8 else 'wet' if g < .3 else 'blood')
+        return self
+
+    def picture(self, bloom=False):
+        """Lying flat, a texel an eighth of a block: the scene draws it twice the size."""
+        r = max(max(abs(a), abs(b)) for a, b in self.s) + 2
+        im = np.zeros((2 * r, 2 * r, 4))
+        q = np.random.RandomState(2)
+        for (x, z), k in sorted(self.s.items()):
+            if bloom and q.rand() < .12:
+                continue
+            im[z + r, x + r] = [*(np.array(BLOOM[q.randint(3)] if bloom else RED[k]) / 255), 1]
+        return [flat(im, 2 * r, 2 * r)]
+
+
+def stains():
+    """end_stain_<n>: where it hit him; the slide, a block at a time (4); where he fell; where the hand lies; the crawl (3); what the wrist leaves (3); where he is held."""
+    streak = np.random.RandomState(3).rand(64)
+    out = [Stain(11).spray(0, .6, 3.6, 130).pool(0, 0, 1.0)]
+    out += [Stain(12 + i).drag(.5, -.7, i * 1.0, .7 + .04 * i, .74 + .04 * i, streak) for i in range(4)]
+    out += [Stain(20).spray(0, 0, 2.8, 70).pool(0, 0, 1.45), Stain(21).spray(0, 0, .9, 9).pool(0, 0, .55)]
+    out += [Stain(30 + i).drag(.5, -.7, i * 1.0, .72, .76, streak) for i in range(3)]
+    out += [Stain(40 + i).spray(0, 0, .5, 7).pool(0, 0, .24) for i in range(3)]
+    return out + [Stain(50).spray(0, 0, 2.6, 50).pool(0, 0, 1.7)]
+
+
+STAINS = stains()
 
 
 def key():
@@ -466,6 +563,7 @@ def voucher():
     return [pix.part((-w / 2, -h / 2, 0.4), (w / 2, h / 2, 0.4), {'front': p.img()}), pix.part((-w / 2, -h / 2, -0.4), (w / 2, h / 2, -0.4), {'back': dull.img()})]
 
 
-PROPS = {'end_voucher': voucher, 'end_taco': taco, 'end_throne': throne, 'end_step': step, 'end_landing': landing, 'end_smear': smear, 'end_pool': pool, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
+PROPS = {'end_voucher': voucher, 'end_taco': taco, 'end_throne': throne, 'end_step': step, 'end_landing': landing, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
          'end_flowers_2': lambda: flowers(5), 'end_drift': drift, 'end_petal_0': lambda: petal(0), 'end_petal_1': lambda: petal(1), 'end_petal_2': lambda: petal(2), 'end_sun': lambda: orb('potato_sun'), 'end_moon': lambda: orb('muertos_moon'),
-         'end_coupon': coupon}
+         'end_coupon': coupon, 'end_hand': hand, 'end_drop_0': lambda: drop(2), 'end_drop_1': lambda: drop(3.4), 'end_drop_2': lambda: drop(1),
+         **{'end_stain_%d' % i: (lambda q=q: q.picture()) for i, q in enumerate(STAINS)}, **{'end_bloom_%d' % i: (lambda q=q: q.picture(True)) for i, q in enumerate(STAINS)}}

@@ -1,6 +1,6 @@
-"""Scene 7's own sounds (boss/DeathCues): the last blow, and a ringing where the world was; hands dragging a man over sand; a key; a sky nobody is holding; you, sat down, and
-nothing at all; two seasons torn apart, a ring, an eclipse, a year in three seconds; a morning; his name, one small voice first and then every seat in the house (takes of
-tools/gen_band_voice.py: p5_name, p5_chant), hats, an ember, flowers, and a piece of paper.
+"""Scene 7's own sounds (boss/DeathCues): the last blow, and a ringing where the world was; a trumpet, out of a hand, on stone; one arm pulling a man over sand; somebody who does not
+want to be heard crying; a key; a sky nobody is holding, and its weather; you, sat down, and nothing at all; two serpents, going up; a morning; his name, one small voice first and
+then every seat in the house (takes of tools/gen_band_voice.py: p5_name, p5_chant), hats, flowers, and a piece of paper.
 python3.11 tools/gen_end_sounds.py [name ...]"""
 import json
 import os
@@ -74,15 +74,6 @@ def warm():
     return reverb(mix(strings * curve(t, (0, 0), (1.4, 1), (3.0, .85), (n, 0)) * .5, at(bell(587.3, 2.6, 75, .3), 1.0, .10)), sec=2.6, wet=.4, pre=.04, dark=3400, seed=70)
 
 
-def nobody():
-    """A full house, not saying anything: the air in it, a rope on a pole, one seat."""
-    n = 4.2
-    t = tt(n)
-    air = lp(noise(n, 81), 420) * (1 + 6 * lp(noise(n, 82), .8)) * curve(t, (0, 0), (1, 1), (3, .9), (n, 0)) * .9
-    rope = mix(*(at(metal(.5, ((1240, .5), (1893, .35), (2710, .2)), 83 + i, 7), s, g) for i, (s, g) in enumerate(((.5, .5), (.82, .25), (2.15, .4), (3.0, .2)))))
-    return reverb(mix(air, rope * .35, at(hit(.12, 40, 88, 250, 1200), 1.6, .35)), sec=3.0, wet=.4, pre=.08, dark=2600, seed=81)
-
-
 def key():
     """Steel on steel, and a little wooden potato."""
     y = mix(*(at(metal(.8, ((2210 + 90 * i, .7), (3180 - 40 * i, .6), (4870, .4), (6120 + 60 * i, .25)), 91 + i, 3.4), s, g) for i, (s, g) in enumerate(((0, 1), (.07, .55), (.16, .7), (.31, .35), (.47, .2)))))
@@ -95,7 +86,7 @@ def give():
 
 
 def lift():
-    """Cloth, and a weight."""
+    """Cloth, and a weight (scene 8's: boss/ShopCues)."""
     n = 1.0
     t = tt(n)
     return bp(noise(n, 111), 350, 3200) * (.3 + 7 * np.clip(lp(noise(n, 112), 9), 0, 1)) * curve(t, (0, 0), (.2, 1), (.7, .6), (n, 0))
@@ -108,13 +99,6 @@ def lurch():
     f = curve(t, (0, 92), (.35, 61), (1.4, 48), (n, 41))
     groan = sum(np.sin(np.cumsum(TAU * f * r / SR) + 2.2 * np.sin(TAU * 7.3 * r * t)) / (1 + i) for i, r in enumerate((1, 1.51, 2.03, 3.1)))
     return reverb(mix(soft(groan * curve(t, (0, 0), (.05, 1), (1.6, .7), (n, 0)), 1.6), 1.4 * drum(36, 1.6, 1, 121), at(crackle(int(2.2 * SR), 26, .5, 122, 500), .2), lp(noise(n, 123), 180) * curve(t, (0, 0), (.1, 2.2), (n, 0))), sec=3.0, wet=.34, pre=.03, dark=2400, seed=121)
-
-
-def flick():
-    """A day; a night."""
-    n = .62
-    t = tt(n)
-    return sweep_bp(noise(n, 131), curve(t, (0, 400), (.16, 3800), (n, 500)), .6) * curve(t, (0, 0), (.13, 1.3), (.24, .5), (n, 0)) + np.sin(np.cumsum(TAU * curve(t, (0, 90), (.18, 240), (n, 110)) / SR)) * curve(t, (0, 0), (.15, .5), (n, 0))
 
 
 def wind():
@@ -166,24 +150,6 @@ def turn():
     return reverb(mix(scales, growl * 1.1), sec=2.8, wet=.4, pre=.06, dark=2800, seed=191)
 
 
-def split():
-    """Down the middle of the world: a summer, a winter."""
-    n = 4.6
-    t = tt(n)
-    tear = sweep_bp(noise(n, 201), curve(t, (0, 5600), (.5, 900), (n, 300)), .8) * np.exp(-t * 2.2) * 2.0
-    noon = choir([293.7, 370, 440], n, 'ah', 3, .2, 202) * curve(t, (0, 0), (.3, 1), (2.6, .6), (n, 0)) * .6
-    ice = mix(*(at(bell(f, 3.4, 205 + i, 1.4), .06 * i, .20) for i, f in enumerate((1174.7, 1396.9, 1760, 2217.5))))
-    return reverb(mix(tear, 1.5 * drum(35, 2.0, 1.2, 203), noon, ice), sec=3.2, wet=.34, pre=.03, dark=6000, seed=201)
-
-
-def cross():
-    n = 2.4
-    t = tt(n)
-    a = sweep_bp(noise(n, 211), curve(t, (0, 500), (.42, 3600), (1.2, 420), (n, 200)), .6) * np.exp(-((t - .42) / .22) ** 2) * 2.2
-    b = sweep_bp(noise(n, 212), curve(t, (0, 400), (.62, 2700), (1.4, 380), (n, 200)), .6) * np.exp(-((t - .62) / .24) ** 2) * 2.0
-    return reverb(mix(a, b, at(bell(196, 3.0, 213, .9), .5, .5), at(drum(48, 1.0, .8, 214), .5)), sec=2.6, wet=.3, pre=.02, dark=5200, seed=211)
-
-
 def ring():
     """Round, and faster, until it is one note."""
     n = 4.4
@@ -203,31 +169,6 @@ def eclipse():
     oh = choir([73.4, 110, 146.8, 220], n, 'oh', 3, .5, 231) * curve(t, (0, 0), (.5, 1), (1.2, .5), (n, 0)) * .8
     held = sweep_bp(noise(n, 232), curve(t, (0, 500), (1.3, 1900), (n, 1900)), .5) * curve(t, (0, 0), (1.25, .8), (1.34, 0), (n, 0))
     return reverb(mix(bell(61.7, 4.4, 233, .6) * .9, oh, held * .7, 1.2 * drum(33, 2.2, .7, 234)), sec=3.6, wet=.4, pre=.05, dark=2400, seed=231)
-
-
-def year():
-    """A winter, a spring, a summer and an autumn, one behind the other, over everybody."""
-    n = 6.5
-    t = tt(n)
-    front = sum(sweep_bp(noise(n, 241 + i), curve(t, (0, 260), (.15 + s, c), (1.6 + s, c * .45), (n, 260)), .7) * np.exp(-np.clip(t - s - .15, 0, None) * 1.5) * (t > s) * np.clip((t - s) / .12, 0, 1) for i, (s, c) in enumerate(((0, 5200), (.24, 2600), (.48, 1700), (.72, 900))))
-    sung = choir([146.8, 220, 293.7, 370, 440, 587.3], n, 'ah', 3, .25, 245) * curve(t, (0, 0), (.4, 1), (2.6, .7), (n, 0)) * .75
-    glitter = mix(*(at(bell(f, 2.0, 250 + i, 1.3), .1 + .13 * i, .13) for i, f in enumerate((1174.7, 1480, 1760, 2349.3, 2960, 1760, 2349.3, 3520))))
-    return reverb(mix(front * 1.7, braam([36.7, 73.4, 110, 146.8, 185], 4.8, (300, 3400, 600), 246) * .9, 1.6 * drum(33, 2.4, 1.2, 247), sung, glitter), sec=3.8, wet=.36, pre=.03, dark=6400, seed=241)
-
-
-def faces():
-    """Eight hundred skulls, surprised at what they are."""
-    n = 2.8
-    r = rng_of(261)
-    t = tt(n)
-    crowd = np.zeros(int(n * SR))
-    for i in range(46):
-        d = r.uniform(.28, .7)
-        v = voice(r.uniform(140, 430), d, ('ah', 'oh')[i % 2], rise=.06, seed=270 + i, breath=.6, glide=lambda q: 1 + .22 * np.clip(q / .18, 0, 1)) * np.hanning(int(d * SR))
-        s = int(r.uniform(0, 1.3) * SR)
-        crowd[s:s + len(v)] += v[:len(crowd) - s]
-    pops = mix(*(at(hit(.03, 130, 330 + i, 700, 4200), r.uniform(0, 1.4), r.uniform(.2, .6)) for i in range(60)))
-    return reverb(mix(crowd * .22, pops * .35), sec=2.6, wet=.42, pre=.06, dark=4200, seed=261)
 
 
 def birds(n, seed, k):
@@ -289,7 +230,7 @@ def said(name):
 
 
 BEAT = 60 / 95.7                              # his last song's
-NAMES = 27.7                                  # about where in it all of them come in (DeathCues: end.all, -26)
+NAMES = 25.2                                  # about where in it all of them come in (DeathCues: end.all)
 
 
 def name():
@@ -307,11 +248,11 @@ def names():
     voices = [tuned(pool[i % len(pool)], s) for i, s in enumerate((-4, -2.5, -1, 0, 1, 2.5, 4, 6, -5, 3, 5, -3))]
     beats = json.load(open(os.path.join(ASSETS, 'song/amor_eterno.json')))['beats']
     first = min(range(len(beats)), key=lambda k: abs(beats[k] - NAMES))
-    when = [beats[first + 4 * c] - beats[first] for c in range(9)]
+    when = [beats[first + 4 * c] - beats[first] for c in range(5)]            # (he has something to say after it)
     calls, out = len(when), np.zeros(int((when[-1] + 3) * SR))
     for c in range(calls):
-        k = min(1, .10 + .22 * c)
-        fallen = 1 if c < calls - 2 else (.7 if c == calls - 2 else .45)
+        k = min(1, .30 + .30 * c)
+        fallen = 1 if c < calls - 1 else .7
         for i in range(int(12 + 90 * k)):
             v = voices[int(r.integers(len(voices)))]
             a = int((when[c] + abs(r.normal(0, .035 + .02 * (1 - k)))) * SR)
@@ -326,13 +267,6 @@ def hats():
     r = rng_of(391)
     each = mix(*(at(bp(noise(.22, 392 + i), 500, 3600) * np.hanning(int(.22 * SR)), abs(r.normal(1.2, .55)), r.uniform(.2, 1)) for i in range(120)))
     return reverb(mix(each * .5, bp(noise(n, 393), 400, 2600) * np.exp(-((t - 1.3) / .7) ** 2) * .5), sec=2.4, wet=.4, pre=.05, dark=3600, seed=391)
-
-
-def out():
-    """An ember, let go."""
-    n = 2.2
-    t = tt(n)
-    return mix(hp(noise(n, 401), 1800) * curve(t, (0, .1), (.15, .6), (.6, .2), (n, 0)), crackle(len(t), 22, .8, 402, 2200) * np.exp(-t * 2.2), np.sin(np.cumsum(TAU * curve(t, (0, 220), (1.6, 73)) / SR)) * curve(t, (0, .4), (.8, .25), (n, 0)))
 
 
 def bloom():
@@ -361,10 +295,86 @@ def paper():
     return mix(flap, at(hit(.10, 45, 432, 600, 4200), 1.14, .9))
 
 
-MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'nobody': nobody, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch,
-        'flick': flick, 'wind': wind, 'cold': cold, 'step': step, 'sit': sit, 'still': still, 'turn': turn, 'split': split, 'cross': cross, 'ring': ring, 'eclipse': eclipse, 'year': year, 'faces': faces,
-        'morning': morning, 'asleep': asleep, 'name': name, 'names': names, 'hats': hats, 'out': out, 'bloom': bloom, 'away': away, 'paper': paper}
-FAR = {'blow', 'lurch', 'wind', 'split', 'cross', 'ring', 'eclipse', 'year', 'faces', 'turn', 'name', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'nobody'}
+def horn():
+    """A trumpet, out of a hand, on stone; nothing else in the house."""
+    r = rng_of(501)
+    hits = ((0, 1), (.21, .55), (.35, .30), (.45, .18), (.52, .10))
+    brass = ((523, .9), (1187, .7), (1830, .5), (2760, .35), (3910, .25), (5230, .12))
+    y = mix(*(at(mix(metal(1.5, [(f * (1 + r.uniform(-.02, .02)), g) for f, g in brass], 502 + i, 3.2), hit(.05, 80, 510 + i, 900, 6500) * 1.3), s, g) for i, (s, g) in enumerate(hits)))
+    roll = bp(noise(1.0, 520), 900, 3600) * curve(tt(1.0), (0, 0), (.1, .25), (.9, 0))
+    return reverb(mix(y, at(roll, .6, .5)), sec=3.4, wet=.5, pre=.06, dark=4200, seed=501)
+
+
+def wet():
+    """Something soft and wet, put down on stone."""
+    n = .32
+    t = tt(n)
+    return mix(1.0 * drum(96, .2, .3, 531), hit(.16, 34, 532, 180, 1700) * 1.5, at(sweep_bp(noise(n, 533), curve(t, (0, 2600), (.1, 900), (n, 500)), .5) * curve(t, (0, 0), (.02, 1), (.12, .3), (n, 0)), .01, .9))
+
+
+def sniff():
+    """Up through his nose, twice, and it catches."""
+    def one(d, s, hi):
+        t = tt(d)
+        rag = .5 + 6 * np.clip(lp(noise(d, s), 30), 0, 1)
+        return (sweep_bp(noise(d, s + 1), curve(t, (0, 900), (d * .8, hi), (d, hi)), .45) * 1.2 + bp(noise(d, s + 2), 260, 700) * .5) * rag * curve(t, (0, 0), (d * .3, .7), (d * .85, 1), (d, 0))
+    return reverb(mix(one(.20, 541, 2100), at(one(.30, 545, 2700), .27, .9), at(one(.42, 549, 1500), .74, .30)), sec=.8, wet=.10, pre=.01, dark=4200, seed=541)
+
+
+def under():
+    """Out of his own ears: the world, from under water."""
+    n = 5.2
+    t = tt(n)
+    return lp(noise(n, 561), 150) * curve(t, (0, 0), (.5, 1), (4.4, .9), (n, 0)) * 3 + (np.sin(TAU * 58 * t) + .4 * np.sin(TAU * 87 * t)) * .14 * curve(t, (0, 0), (1.2, 1), (4.2, 1), (n, 0)) + np.sin(TAU * 2960 * t) * curve(t, (0, .05), (3, .02), (n, 0))
+
+
+def storm():
+    """Rain, and it is snow, and rain; what is under it does not change."""
+    n = 11.5
+    t = tt(n)
+    e = curve(t, (0, 0), (1.2, 1), (9.0, 1), (n, 0))
+    rain = (bp(noise(n, 571), 1500, 7800) * .30 + crackle(len(t), 260, .5, 572, 2600) * .5) * (.55 + .45 * np.sin(TAU * .31 * t - 1))
+    low = lp(noise(n, 573), 220) * 1.6 + sweep_bp(noise(n, 574), 430 + 190 * np.sin(TAU * .19 * t), .18) * 1.3
+    return (rain + low) * e
+
+
+def many(n, k, seed, make):
+    r, y = rng_of(seed), np.zeros(int(n * SR))
+    for i in range(k):
+        v = make(r, i)
+        a = int(r.uniform(.0, max(.1, n - 1.2 - len(v) / SR)) * SR)
+        y[a:a + len(v)] += v[:max(0, len(y) - a)] * r.uniform(.25, 1)
+    return y
+
+
+def weep():
+    """A house trying not to, and not managing."""
+    n = 5.0
+
+    def sob(r, i):
+        d, f = r.uniform(.45, 1.0), r.uniform(150, 420)
+        t = tt(d)
+        catches = np.clip(np.sin(TAU * r.uniform(4.5, 6.5) * t), 0, 1) ** .6
+        return voice(f, d, ('oo', 'oh', 'ah')[i % 3], rise=.05, seed=600 + i, breath=.7, glide=lambda q: 1.12 - .22 * q / d) * catches * np.hanning(len(t))
+    e = curve(tt(n), (0, .2), (1.2, 1), (3.4, .8), (n, 0))
+    return reverb(many(n, 42, 581, sob) * e, sec=3.0, wet=.5, pre=.07, dark=3000, seed=581)
+
+
+def laugh():
+    """And laughing, with it still running down their faces."""
+    n = 3.0
+
+    def ha(r, i):
+        f, rate, d = r.uniform(170, 460), r.uniform(4.6, 6.2), r.uniform(.6, 1.2)
+        t = tt(d)
+        return voice(f, d, 'ah', rise=.02, seed=700 + i, breath=.6, glide=lambda q: 1.1 - .18 * q / d) * np.clip(np.sin(TAU * rate * t), 0, 1) * curve(t, (0, .6), (.15, 1), (d, 0))
+    return reverb(many(n, 46, 591, ha) * curve(tt(n), (0, .3), (.5, 1), (1.6, .7), (n, 0)), sec=2.6, wet=.44, pre=.06, dark=4200, seed=591)
+
+
+MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch, 'wind': wind, 'cold': cold,
+        'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
+        'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh}
+FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under'}
 
 
 def one(n):

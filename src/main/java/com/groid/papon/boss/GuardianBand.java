@@ -207,7 +207,7 @@ public final class GuardianBand {
     public static boolean heard(BossState s) { return yields(s) || s == BossState.P4_HALFBAKED; }
 
     /** ...and where the stands and the song go down under it (VoiceDuck, CrowdSounds). Not in the roar he rises to: that is locked as it is. */
-    public static boolean yields(BossState s) { return GuardianScene.party(s) || GodScene.on(s) || WakeScene.on(s); }
+    public static boolean yields(BossState s) { return s.theEnd() || GuardianScene.party(s) || GodScene.on(s) || WakeScene.on(s); }
 
     /** His place, and how he stands on it, from how the coliseum has him. */
     public static Vec3 place(Vec3 spot, Act a) { return spot.add(a.off); }

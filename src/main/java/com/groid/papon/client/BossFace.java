@@ -151,6 +151,16 @@ public final class BossFace {
         MOODS.put("wonder", new Look(0.12F, 0.12F, 0.5F, 0.5F, 0.9F, 0.9F, -10, 1, 0.98F, 0, 0).eyes(1.25F, 0, 0));
         MOODS.put("tipsy", new Look(0.5F, 0.1F, -0.6F, 0.1F, -0.2F, 1.0F, 16, 1.3F, 1.2F, 0, 0).eyes(1.2F, 0, 0));
         MOODS.put("outraged", new Look(0, 0, -1.0F, -1.0F, -0.2F, -0.2F, 24, 1.3F, 1.35F, 0, 0).eyes(1.7F, 0, 0));      // "Do you even know who I AM?!": nothing in it smiles
+        // his death (2026-12-25; tools/death_board.py LOOKS)
+        MOODS.put("hurt", new Look(0.6F, 0.3F, -0.3F, -0.3F, 0.4F, 0.4F, -10F, 1.0F, 0.8F, 0F, 0F).eyes(0.8F, 0F, 0.5F));
+        MOODS.put("knows", new Look(0.35F, 0F, -0.9F, -0.9F, 1.0F, 1.0F, -18F, 1.0F, 0.9F, 0F, 0F).eyes(1.0F, 0F, 0.3F));
+        MOODS.put("terror", new Look(0.2F, 0F, -1.2F, -1.2F, 1.6F, 1.6F, -22F, 1.25F, 1.0F, 0F, 0F).eyes(1.7F, 0F, 0F));
+        MOODS.put("over", new Look(0.5F, 0.4F, -0.45F, -0.45F, 1.0F, 1.0F, -20F, 1.0F, 0.85F, 0F, 0F).eyes(0.85F, 0F, 0.4F));
+        MOODS.put("dear", new Look(0.42F, 0.3F, 0.8F, 1.1F, 1.1F, 1.1F, -14F, 1.0F, 1.0F, 0F, 0F).eyes(0.95F, 0F, 0F));
+        MOODS.put("proudest", new Look(0.45F, 0.28F, 1.3F, 1.3F, 1.2F, 1.2F, -12F, 1.0F, 1.1F, 0F, 0F).eyes(0.95F, 0F, 0F));
+        MOODS.put("wink_you", new Look(1F, 0.1F, 0.6F, 1.6F, -0.1F, 1.7F, -4F, 1.0F, 1.1F, 0F, 0F).eyes(1.0F, 0F, 0F));
+        MOODS.put("hears", new Look(1F, 1F, 1.0F, 1.0F, 1.1F, 1.1F, -12F, 1.0F, 1.0F, 0F, 0F).eyes(0.9F, 0F, 0F));
+        MOODS.put("huh", new Look(0.5F, 0F, 0.2F, 1.2F, 0.1F, 1.8F, 0F, 1.0F, 0.85F, 0F, 0F).eyes(1.0F, 0F, 0F));
         MOODS.put("manager", new Look(0, 0, 0.2F, 0.2F, 0.3F, 0.3F, 20, 1.35F, 1.35F, 0, 0).eyes(1.6F, 0, 0));
     }
 
@@ -374,7 +384,7 @@ public final class BossFace {
     /** How far his mouth stays open in a look, words or not (px). */
     private static final Map<String, Float> REST = Map.of("sweet", 0.5F, "furious", 2.6F, "proud", 1.2F, "frozen", 0.6F, "manager", 1.3F);
     /** ...and in scene 3. */
-    private static final Map<String, Float> REST_3 = Map.of("teeth", 0.85F, "thrill", 1.0F, "wild", 2.0F);
+    private static final Map<String, Float> REST_3 = Map.of("teeth", 0.85F, "thrill", 1.0F, "wild", 2.0F, "hurt", 0.9F, "knows", 0.7F, "terror", 2.2F, "over", 0.35F, "dear", 0.4F, "proudest", 0.7F, "huh", 0.4F);
 
     /** His face in every shot of it, as approved on the storyboard (tools/fight_board.py LOOKS), or null anywhere else. */
     private static String truckLook(PaponBossEntity boss) {
@@ -505,12 +515,12 @@ public final class BossFace {
 
     /** Scene 7 (boss/DeathScene): the pain of it, once; then he sees who you are, and there is none. */
     private static final Map<BossState, God> END = Map.of(
-            BossState.P5_FALL, new God("end.", new Mien("land", -34, "surprised"), new Mien("land", -20, "pained"), new Mien("slid", 4, "blank", 0, 0.2F), new Mien("look", -8, "blank", 0, -0.7F), new Mien("look", 12, "gulp", 0, -0.8F), new Mien("scream", -6, "shout"), new Mien("scream", 35, "pained", 0, -0.3F), new Mien("drag1", -8, "strain", 0, 0.6F), new Mien("gave", 2, "pained", 0, 0.1F), new Mien("stop", 2, "sad", 0, 0.6F)),
-            BossState.P5_YOU, new God("end.", new Mien("over", -6, "pained", 0, -0.4F), new Mien("over", 10, "pained", 0, 0.5F), new Mien("up", 2, "strain", 0, 0.6F), new Mien("flash", -2, "wonder", 0, 0.6F), new Mien("wide", -1, "surprised", 0, 0.6F), new Mien("soft", 0, "wonder", 0, 0.6F), new Mien("you", -4, "warm", 0, 0.6F)),
-            BossState.P5_GOODBYE, new God("end.", new Mien("afraid", -26, "warm", 0.6F, 0.1F), new Mien("afraid", -4, "sad", 0.6F, 0.1F), new Mien("gates", -10, "sad", 0, -0.3F), new Mien("gates", 80, "warm", 0.6F, 0.1F), new Mien("toband", 0, "warm"), new Mien("tostands", 0, "charm", 0, 0.4F), new Mien("nobody", 4, "puzzled", 0, 0.4F), new Mien("nobody", 36, "sad", 0, 0.1F), new Mien("keyout", -6, "smug", 0.5F, -0.4F), new Mien("given", 8, "warm", 0.7F, 0.1F), new Mien("scratch", -4, "peek", 0.7F, 0.1F), new Mien("scratch", 28, "warm", 0.7F, 0.1F), new Mien("lift", 18, "wonder", 0, 0.5F), new Mien("true", 70, "warm", -0.6F, 0.1F), new Mien("true", 92, "sad", 0, 0.3F), new Mien("true", 100, "warm", -0.4F, 0.2F)),
-            BossState.P5_LOOSE, new God("end.", new Mien("lost", -12, "warm", 0, 0.4F), new Mien("lost", 4, "wonder", 0, 0.8F), new Mien("lurch", 2, "pained", 0, 0.4F), new Mien("take", -10, "sad", -0.4F, 0.2F), new Mien("take", 20, "warm", 0.6F, 0.1F), new Mien("climb", -10, "warm", 0, 0.4F)),
-            BossState.P5_THRONE, new God("end.", new Mien("turn", -8, "wonder", 0, 0.6F), new Mien("sit", 6, "warm", 0, 0.6F), new Mien("split", 0, "wonder", 0, 0.6F), new Mien("his", 4, "wonder", 0, -0.4F), new Mien("his", 44, "warm", 0, 0.5F)),
-            BossState.P5_FAREWELL, new God("end.", new Mien("cry", -150, "warm", 0, 0.5F), new Mien("cry", 0, "warm", 0.8F, 0), new Mien("nod", 26, "warm", 0, 0.5F), new Mien("name", 10, "wonder", -0.6F, 0.4F), new Mien("all", 10, "adored", 0, 0.4F), new Mien("listen", 20, "warm", 0, 0.5F), new Mien("eyes", -1, "serene"), new Mien("hand", -10, "warm", 0, 0.6F), new Mien("word", 2, "serene")));
+            BossState.P5_FALL, new God("end.", new Mien("land", -46, "terror", 0F, 0.3F), new Mien("land", -2, "pained"), new Mien("slid", -6, "hurt", 0F, -0.4F), new Mien("lift", 0, "hurt", -0.7F, -0.2F), new Mien("knows", 0, "knows", -0.7F, -0.2F), new Mien("above", 0, "strain", 0F, -0.6F), new Mien("look", 0, "knows", 0F, 0.7F), new Mien("crawl", -4, "strain", 0F, 0.6F), new Mien("slides", 0, "pained", 0F, -0.5F), new Mien("wrist2", 0, "strain", 0F, 0.6F), new Mien("catch", 0, "strain", 0F, 0.4F)),
+            BossState.P5_YOU, new God("end.", new Mien("over", -26, "knows", 0F, -0.3F), new Mien("up", 0, "knows", 0F, 0.6F), new Mien("flash", 0, "wonder", 0F, 0.6F), new Mien("it", 0, "terror", 0F, 0.5F), new Mien("goes", 6, "over", 0F, -0.3F), new Mien("done", 30, "over", 0.6F, 0.5F), new Mien("done", 70, "over", 0F, 0.1F)),
+            BossState.P5_GOODBYE, new God("end.", new Mien("keyout", -8, "over", 0.6F, -0.4F), new Mien("given", 4, "dear", 0.7F, 0.1F)),
+            BossState.P5_LOOSE, new God("end.", new Mien("roar", -2, "dear"), new Mien("roar", 14, "knows", 0F, 0.8F), new Mien("go", -12, "shout", -0.3F, 0.4F), new Mien("go", 22, "strain", -0.3F, 0.4F), new Mien("steps", 0, "knows", 0F, 0.6F)),
+            BossState.P5_THRONE, new God("end.", new Mien("turn", -6, "knows", 0F, 0.7F), new Mien("sit", 0, "proudest", 0F, 0.6F)),
+            BossState.P5_FAREWELL, new God("end.", new Mien("listen", -126, "dear", -0.8F, 0F), new Mien("listen", -6, "hears"), new Mien("name", 10, "dear", 0.7F, 0.3F), new Mien("all", 10, "dear", 0F, 0.4F), new Mien("wave", -8, "proudest", 0F, 0.4F), new Mien("wrong", 0, "huh", -1.0F, 0.2F), new Mien("shrug", 2, "huh", 0F, 0.3F), new Mien("anyway", 2, "proudest", 0F, 0.4F), new Mien("fine", -10, "dear", 0F, 0.2F), new Mien("hats", 0, "hears"), new Mien("warm", -14, "dear", 0F, 0.8F), new Mien("amigo", -20, "proudest", 0F, 0.8F), new Mien("amigo", 4, "wink_you", 0F, 0.7F), new Mien("amigo", 34, "proudest", 0F, 0.7F), new Mien("word", 4, "hears")));
 
     /** The look on the clock {@code t}, or {@code later} once this list's last is past and there is one. */
     private static String look(Mien[] of, String clock, String later, int t) {

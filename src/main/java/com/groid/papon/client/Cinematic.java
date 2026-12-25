@@ -504,6 +504,8 @@ public final class Cinematic {
         return DeathScene.you(b.getBossState(), t);
     }
 
+    static boolean warrior() { return atEnd() && subject instanceof PaponBossEntity b && DeathScene.warrior(b.getBossState(), b.ticksInState()); }
+
     @Nullable
     static Vec3 yourMark() { DeathScene.You y = you(); return y != null ? atShop() ? set(y.at().x, y.at().y, y.at().z) : bowl.add(y.at()) : atTruck() && truckShot > 40 ? bowl.add(com.groid.papon.boss.AuraScene.YOU) : atTruck() && cook != null ? truckShot < 21 ? set(0.8, 0, 3.4) : set(1.2, 0, 2.4) : null; }
 
@@ -522,7 +524,7 @@ public final class Cinematic {
     }
 
     /** His own eyes, over his own blood (P2_KNEEL): the red at the edge of them is all the way up. */
-    static boolean bleeding() { return povActive() && pov.getBossState() == BossState.P2_KNEEL; }
+    static boolean bleeding() { return povActive() && (pov.getBossState() == BossState.P2_KNEEL || pov.getBossState().theEnd()); }
 
     static boolean showsYou() { return you() != null || povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }
 
@@ -1595,29 +1597,34 @@ public final class Cinematic {
         };
     }
 
-    private static final Up[] END = {new Up(BossState.P5_FALL, null, 0), new Up(BossState.P5_FALL, "land", 0), new Up(BossState.P5_FALL, "look", -6), new Up(BossState.P5_FALL, "scream", -3), new Up(BossState.P5_FALL, "drag1", -10),
-            new Up(BossState.P5_FALL, "drag2", 12), new Up(BossState.P5_FALL, "stop", -7), new Up(BossState.P5_YOU, null, 0), new Up(BossState.P5_YOU, "flash", 0), new Up(BossState.P5_YOU, "wide", 0),
-            new Up(BossState.P5_GOODBYE, null, 0), new Up(BossState.P5_GOODBYE, "afraid", 46), new Up(BossState.P5_GOODBYE, "gates", -8), new Up(BossState.P5_GOODBYE, "gates", 67), new Up(BossState.P5_GOODBYE, "toband", 0),
-            new Up(BossState.P5_GOODBYE, "band", 45), new Up(BossState.P5_GOODBYE, "tostands", 0), new Up(BossState.P5_GOODBYE, "quiet", 42), new Up(BossState.P5_GOODBYE, "keyout", -4),
-            new Up(BossState.P5_GOODBYE, "keys", 47), new Up(BossState.P5_GOODBYE, "scratch", -4), new Up(BossState.P5_GOODBYE, "lift", 0), new Up(BossState.P5_GOODBYE, "true", 24), new Up(BossState.P5_GOODBYE, "true", 72), new Up(BossState.P5_GOODBYE, "true", 118),
-            new Up(BossState.P5_LOOSE, null, 0), new Up(BossState.P5_LOOSE, "lurch", -4), new Up(BossState.P5_LOOSE, "snow", -4), new Up(BossState.P5_LOOSE, "steam", -6), new Up(BossState.P5_LOOSE, "take", -6),
-            new Up(BossState.P5_LOOSE, "steps", -2), new Up(BossState.P5_LOOSE, "climb", -2), new Up(BossState.P5_LOOSE, "climb", 56), new Up(BossState.P5_THRONE, null, 0), new Up(BossState.P5_THRONE, "still", -1),
-            new Up(BossState.P5_THRONE, "heads", 0), new Up(BossState.P5_THRONE, "dive1", 0), new Up(BossState.P5_THRONE, "split", -1), new Up(BossState.P5_THRONE, "both", 0), new Up(BossState.P5_THRONE, "cross", -14),
-            new Up(BossState.P5_THRONE, "lifts", 0), new Up(BossState.P5_THRONE, "break", 0), new Up(BossState.P5_THRONE, "faces", -14), new Up(BossState.P5_THRONE, "his", 0), new Up(BossState.P5_THRONE, "asleep", -8),
-            new Up(BossState.P5_FAREWELL, null, 0), new Up(BossState.P5_FAREWELL, "cry", 0), new Up(BossState.P5_FAREWELL, "ask", 0), new Up(BossState.P5_FAREWELL, "nod", -4), new Up(BossState.P5_FAREWELL, "keeper", 0),
-            new Up(BossState.P5_FAREWELL, "name", -2), new Up(BossState.P5_FAREWELL, "all", -10), new Up(BossState.P5_FAREWELL, "listen", 0), new Up(BossState.P5_FAREWELL, "hats", 0), new Up(BossState.P5_FAREWELL, "eyes", -14),
-            new Up(BossState.P5_FAREWELL, "hand", -4), new Up(BossState.P5_FAREWELL, "scar", -8), new Up(BossState.P5_FAREWELL, "word", -10), new Up(BossState.P5_FAREWELL, "word", 56), new Up(BossState.P5_FAREWELL, "gone", 6),
-            new Up(BossState.P5_FAREWELL, "coupon", -62), new Up(BossState.P5_FAREWELL, "coupon", 0)};
+    private static final Up[] END = {new Up(BossState.P5_FALL, null, 0), new Up(BossState.P5_FALL, "land", -6), new Up(BossState.P5_FALL, "stands", 0), new Up(BossState.P5_FALL, "slip", -4), new Up(BossState.P5_FALL, "face", 0), new Up(BossState.P5_FALL, "lift", 0),
+            new Up(BossState.P5_FALL, "above", 0), new Up(BossState.P5_FALL, "look", 0), new Up(BossState.P5_FALL, "crawl", 0), new Up(BossState.P5_FALL, "wrist", 0), new Up(BossState.P5_FALL, "pov", 0), new Up(BossState.P5_FALL, "tip", 0),
+            new Up(BossState.P5_FALL, "catch", 0), new Up(BossState.P5_FALL, "hands", 0), new Up(BossState.P5_YOU, null, 0), new Up(BossState.P5_YOU, "up", 0), new Up(BossState.P5_YOU, "see", 0), new Up(BossState.P5_YOU, "it", 0),
+            new Up(BossState.P5_YOU, "goes", 0), new Up(BossState.P5_GOODBYE, null, 0), new Up(BossState.P5_GOODBYE, "bow", -6), new Up(BossState.P5_GOODBYE, "weep", 0), new Up(BossState.P5_LOOSE, null, 0),
+            new Up(BossState.P5_LOOSE, "locked", 0), new Up(BossState.P5_LOOSE, "fear", 0), new Up(BossState.P5_LOOSE, "frost", 0), new Up(BossState.P5_LOOSE, "go", -4), new Up(BossState.P5_LOOSE, "steps", 0),
+            new Up(BossState.P5_LOOSE, "low", 0), new Up(BossState.P5_THRONE, null, 0), new Up(BossState.P5_THRONE, "still", 0), new Up(BossState.P5_THRONE, "tears", 0), new Up(BossState.P5_THRONE, "bowed", 0),
+            new Up(BossState.P5_THRONE, "his", 0), new Up(BossState.P5_THRONE, "heads", 0), new Up(BossState.P5_THRONE, "rise", 0), new Up(BossState.P5_THRONE, "tight", 0), new Up(BossState.P5_THRONE, "dawn", 0),
+            new Up(BossState.P5_THRONE, "guard", 0), new Up(BossState.P5_FAREWELL, null, 0), new Up(BossState.P5_FAREWELL, "listen", 0), new Up(BossState.P5_FAREWELL, "name", 0), new Up(BossState.P5_FAREWELL, "all", -4),
+            new Up(BossState.P5_FAREWELL, "wave", -8), new Up(BossState.P5_FAREWELL, "fine", -10), new Up(BossState.P5_FAREWELL, "hats", 0), new Up(BossState.P5_FAREWELL, "bandhats", 0), new Up(BossState.P5_FAREWELL, "warm", -14),
+            new Up(BossState.P5_FAREWELL, "word", -6), new Up(BossState.P5_FAREWELL, "faces", 0), new Up(BossState.P5_FAREWELL, "alone", 0), new Up(BossState.P5_FAREWELL, "past", 0), new Up(BossState.P5_FAREWELL, "coupon", 0)};
 
     /** You are in shot, and on the mark (boss/DeathScene.you): from the shadow on him to the throne. */
     static boolean atEnd() { return active && truckShot >= 217 && truckShot <= 278; }
 
+    /** His own blood on his own eyes (tools/gen_wounds.py lens), 0..1: out of them, in scene 7. */
+    static float lens() {
+        if (!active || pov == null || !pov.getBossState().theEnd()) return 0;
+        float t = pov.ticksInState();
+        return Mth.lerp(DeathScene.ramp(t, DeathScene.at("tip"), DeathScene.at("tip") + 20), 0.55F, 0.9F);
+    }
+
     /**
-     * Scene 7 (2026-12-24; boss/DeathScene has everybody by the tick, client/DeathFx the rest): the last one, slowly; the slide; he looks; from over him, what there is
-     * left of him. The throne, and him to it; how far it is; a hand. A shadow; who it is; who it is. Goodbye, on his face or across you; his band; nobody; the key; the finger; the
-     * two of you and the throne; his last word. His serpents; the bowl by day and night; snow; the throne, cold; his singer; the steps; you. You sit; nothing moves; they see you;
-     * they come; half and half; you; through it; up; the year; faces; his own hand; asleep. Morning; a guitar; they look at him; he nods; you up there; one voice; all of them; he
-     * hears it; hats; eyes shut; a hand to you; the scar; the first word, and it falls; up to you; you have it; a man and a guitar; a coupon.
+     * Scene 7 (2026-12-25, from the user's own beats: tools/death_board.py is its storyboard; boss/DeathScene has everybody by the tick, client/DeathFx and DeathAir the rest).
+     * The last blow, slowed down; face down, and his hand after him; nobody makes a sound; a trumpet; his face; the hand that is not there; what is left. The throne; on one hand;
+     * the wrist; out of his eyes, and going over; caught; red hands. Somebody's shadow; he looks up; you, and what he sees; it's you; it is over. The keys; they bow; they weep.
+     * Nobody holds them; one picture that does not move, day and night; afraid; frost; GO; the steps; up them. You sit. Everything stops; three that have; him; two heads; up;
+     * tighter; the morning; you, and yours. A guitar; he listens; one voice; all of them; the wrong arm; we'll be fine; hats; hats; amigo; flowers; his face; a man and a guitar;
+     * past you; a coupon.
      */
     private static Shot deathShot(PaponBossEntity b, BossState s, int t) {
         bowl = arenaMiddle(b);
@@ -1631,74 +1638,75 @@ public final class Cinematic {
         boolean cut = panel(217 + i);
         Vec3 at = bowl.add(DeathScene.stand(s, t)), him = bowl.add(DeathScene.END), seat = bowl.add(DeathScene.SEAT), sing = bowl.add(DeathScene.singer(s, t));
         return switch (truckShot) {
-            // -- the last one
-            case 217 -> new Shot(bowl(4.6, 1.3, -8.6 - d * 0.01), at.add(0, 1.7, 0), 54, (float) (-2 + d * 0.05), cut, true);
-            case 218 -> new Shot(bowl(-0.7, 0.75, -6.4), at.add(0, 0.9, 0), 46, 0, cut, true);
-            case 219 -> { double k = smooth(Mth.clamp(d / 26, 0, 1)); yield new Shot(at.add(-0.9 + 0.1 * k, 1.5, 6.3 - 0.5 * k), at.add(0, 1.45, 0), 40, 0, cut, true); }
-            case 220 -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield new Shot(at.add(1.2, 6.2 + 3.6 * k, 5.4 + 0.8 * k), at.add(0, 0.4, 0.9), 52, 0, cut, true); }
-            // -- the way to it
-            case 221 -> new Shot(bowl(-1.5, 0.4, -24.9 + d * 0.004), at.add(0, 1.0, 0), 44, 0, cut, true);
-            case 222 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(bowl(-4.4, 2.3 + 0.3 * k, -11.6), bowl(-0.9, 4.7, -34), 52, 0, cut, true); }
-            case 223 -> { double k = smooth(Mth.clamp((d - 8) / 40, 0, 1)); yield new Shot(bowl(-1.9 - 0.3 * k, 1.1, -27.6 + 0.4 * k), bowl(-3.3, 1.15, -21.8), 46, 0, cut, true); }
-            // -- you
-            case 224 -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield new Shot(him.add(-2.0, 1.5 + 0.3 * k, 5.8 - 0.3 * k), him.add(0.1, 1.25, 0), 44, 0, cut, true); }
-            case 225 -> new Shot(him.add(0, 1.75, 1.25), him.add(0, 1.62, 3.0), 62, 0, cut, true);
-            case 226 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(him.add(-2.0 + 0.2 * k, 1.75, 5.0 - 0.7 * k), him.add(0, 1.5, 0), 38, 0, cut, true); }
+            // -- the last blow
+            case 217 -> new Shot(bowl(-7.4 + d * 0.006, 0.8, -2.9), at.add(-0.4, 1.5, -0.2), 56, (float) (7 - d * 0.05), cut, true);
+            case 218 -> new Shot(bowl(-7.0, 0.55, -10.8 - d * 0.004), bowl(-3.0, 1.0, -16.0), 46, 0, cut, true);
+            case 219 -> new Shot(bowl(22.4, 9.8, 36.6 + d * 0.012), bowl(24.2, 9.3, 43.0), 46, 0, cut, true);
+            case 220 -> new Shot(bowl(-2.4, 2.6, -29.0 - d * 0.008), bowl(0.3, 2.9, -38), 50, 0, cut, true);
+            case 221 -> new Shot(bowl(-2.0, 0.42, -11.5 - d * 0.008), at.add(0, 0.92, 0.9), 38, 0, cut, true);
+            case 222 -> new Shot(bowl(-5.5, 1.15, -12.8 - d * 0.004), at.add(-0.5, 1.15, 0.4), 40, 0, cut, true);
+            case 223 -> new Shot(bowl(-1.2, 10.5 + d * 0.02, -12.2), bowl(-2.4, 0, -14.4), 52, 0, cut, true);
+            // -- the throne
+            case 224 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(bowl(-4.3, 1.7 + 0.2 * k, -11.0 - 0.3 * k), bowl(-1.0, 4.6, -34), 50, 0, cut, true); }
+            case 225 -> new Shot(bowl(-1.2, 0.6, -24.6 - d * 0.004), at.add(0.2, 1.1, -0.4), 44, 0, cut, true);
+            case 226 -> new Shot(bowl(1.5 - d * 0.006, 0.5, -20.6), bowl(-1.1, 0.55, -18.9), 40, 0, cut, true);
+            case 227 -> {
+                // out of his eyes; slow; there is the throne, and there it swims, and somebody is coming
+                pov = b;
+                blurWant = (float) (1.3 + 1.1 * Math.sin(d * 0.16));
+                yield new Shot(bowl(-2.4 + 0.05 * Math.sin(d * 0.13), 1.2 - d * 0.002, -19.4), bowl(-1.5 + 0.5 * Math.sin(d * 0.07), 4.9 - d * 0.035, -34), 74, (float) (Math.sin(d * 0.09) * 3), cut, true);
+            }
+            case 228 -> {
+                pov = b;
+                blurWant = (float) (3.4 + 2.4 * Math.sin(d * 0.14 + 1));
+                double k = smooth(Mth.clamp(d / 46, 0, 1));
+                yield new Shot(bowl(-2.4, 1.05 - 0.25 * k, -19.6), sing.add(0, 1.2 + 0.2 * k, 0), 70, (float) (4 + 12 * k), cut, true);
+            }
+            case 229 -> new Shot(bowl(3.4 - d * 0.004, 1.0, -22.2), bowl(-2.6, 1.0, -20.9), 44, 0, cut, true);
+            case 230 -> new Shot(bowl(-4.75, 1.15, -17.7 - d * 0.004), bowl(-3.75, 1.02, -21.5), 44, 0, cut, true);
+            // -- who you are
+            case 231 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(him.add(1.9 - 0.15 * k, 2.1 - 0.15 * k, 5.9 - 0.3 * k), him.add(-0.1, 1.15, 0), 44, 0, cut, true); }
+            case 232 -> new Shot(him.add(-1.1, 1.6, 4.4 - d * 0.008), him.add(-0.05, 1.45, 0), 34, 0, cut, true);
+            case 233 -> new Shot(him.add(0, 1.0, 1.0), him.add(0, 1.42, 3.0), 58, 0, cut, true);
+            case 234 -> new Shot(him.add(1.5, 1.2, 4.6 - d * 0.004), him.add(-0.1, 1.35, 0), 46, 5, cut, true);
+            case 235 -> { double k = smooth(Mth.clamp(d / 110, 0, 1)); yield new Shot(him.add(-0.4, 1.7, 5.2 - 1.0 * k), him.add(-0.1, 1.3, 0), 36, 0, cut, true); }
+            // -- what he leaves
+            case 236 -> new Shot(him.add(-3.5, 1.85, 4.9 - d * 0.003), him.add(0.5, 1.15, 0.3), 46, 0, cut, true);
+            case 237 -> new Shot(bowl(-2.4 + d * 0.006, 2.5, -29.2), bowl(0.2, 2.6, -38), 48, 0, cut, true);
+            case 238 -> new Shot(bowl(22.4, 9.8, 36.6 + d * 0.012), bowl(24.2, 9.3, 43.0), 40, 0, cut, true);
+            // -- the world without him
+            case 239 -> { double k = smooth(Mth.clamp(d / 58, 0, 1)); yield new Shot(bowl(9, 1.6, 7), bowl(-1, 30 - 3 * k, -16), 74, d > 2 && d < 26 ? (float) Math.sin(t * 2.2) * 1.0F : 0, cut, true); }
+            case 240 -> new Shot(bowl(-9.4, 2.4, -11.2), bowl(-1.2, 4.0, -27), 62, 0, cut, true);
+            case 241 -> new Shot(bowl(22.4, 9.7, 37.0 + d * 0.01), bowl(24.2, 9.2, 43.0), 48, 4, cut, true);
+            case 242 -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield new Shot(bowl(2.6 - 0.4 * k, 12.4, -38.4 - 0.9 * k), seat.add(0, 1.0, 0), 46, 0, cut, true); }
+            case 243 -> new Shot(him.add(1.0, 1.2, 5.2 - d * 0.01), him.add(-0.45, 1.45, 0), 48, -6, cut, true);
+            case 244 -> new Shot(bowl(4.6, 0.7, -17.8), bowl(-0.3, 5.6, -36), 66, d > 2 ? (float) (Math.sin(t * 2.3) * 0.7) : 0, cut, true);
+            case 245 -> { Vec3 you = bowl.add(DeathScene.you(s, t).at()); yield new Shot(new Vec3(bowl.x + 3.7, you.y + 0.7, you.z + 5.2), you.add(-0.7, 2.7, -2.0), 66, -7, cut, true); }
+            // -- everything stops
+            case 246 -> new Shot(bowl(1.5, 10.6, -39.8 - d * 0.008), seat.add(0, 0.7, 0), 44, 0, cut, true);
+            case 247 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(-13 + 0.7 * k, 6.5, -21), bowl(0, 9.5, -46), 60, 0, cut, true); }
+            case 248 -> new Shot(bowl(22.4, 9.6, 37.4 + d * 0.012), bowl(24.2, 9.2, 43.0), 38, 0, cut, true);
+            case 249 -> new Shot(bowl(-4.9 + d * 0.012, 1.6, -29.4), bowl(-0.4, 2.8, -39), 48, 0, cut, true);
+            case 250 -> new Shot(him.add(1.0, 2.35, -5.7 + d * 0.012), him.add(0.1, 1.2, 0), 40, 0, cut, true);
+            case 251 -> new Shot(bowl(0, 14.2, -43.2), bowl(0, 17.0, 0), 88, 0, cut, true);
+            case 252 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(bowl(-6, 3.0, 17.0), bowl(0, 38 + 14 * k, -20), 82, 0, cut, true); }
+            case 253 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(-38, 14, 30), bowl(0, 62 + 14 * k, -20), 80, 0, cut, true); }
+            case 254 -> new Shot(bowl(0, 13.8, -43.2), bowl(0, 11.0, 0), 80, 0, cut, true);
+            case 255 -> { double k = smooth(Mth.clamp(d / 106, 0, 1)); yield new Shot(bowl(0, 11.0 + 0.2 * k, -36.4 - 0.8 * k), bowl(0, 12.1, -46.6), 50, 0, cut, true); }
             // -- goodbye
-            case 227 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(-3.2 + 0.2 * k, 1.7, 8.4 - 0.6 * k), him.add(0.6, 1.25, 0.2), 44, 0, cut, true); }
-            case 228 -> new Shot(him.add(0.35, 1.8, 5.0 - d * 0.005), him.add(0.05, 1.5, 0), 38, 0, cut, true);
-            case 229 -> new Shot(him.add(4.0, 2.1, 5.0 - d * 0.004), him.add(0.35, 1.3, 0.1), 46, 0, cut, true);
-            case 230 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(him.add(-1.3, 1.5, 5.1 - 0.4 * k), him.add(0, 1.45, 0), 38, 0, cut, true); }
-            case 231 -> new Shot(him.add(1.2, 1.75, -6.3 + d * 0.006), him.add(-0.1, 1.45, 0), 44, 0, cut, true);
-            case 232 -> new Shot(bowl(-2.4 + d * 0.012, 2.6, -28.4), bowl(0.3, 2.9, -38), 50, 0, cut, true);
-            case 233 -> new Shot(him.add(2.8, 2.0, -6.2 + d * 0.006), him.add(-0.8, 4.6, 14), 62, 0, cut, true);
-            case 234 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(0.9, 1.65, 5.2 - 0.5 * k), him.add(0, 1.5, 0), 38, 0, cut, true); }
-            case 235 -> new Shot(him.add(-2.3, 1.8, 6.0 - d * 0.003), him.add(0.6, 1.25, 0.2), 44, 0, cut, true);
-            case 236 -> new Shot(him.add(1.55, 1.05, 4.2 - d * 0.004), him.add(1.42, 0.62, 0.8), 25, 0, cut, true);
-            case 237 -> new Shot(him.add(0.5, 1.75, 5.2 - d * 0.005), him.add(-0.15, 1.5, 0), 40, 0, cut, true);
-            case 238 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(-2.4, 1.8 + 0.2 * k, 7.0 + 0.6 * k), him.add(0.9, 3.6, -14), 48, 0, cut, true); }
-            case 239 -> new Shot(him.add(1.5, 1.7, -6.2 + d * 0.006), him.add(0.3, 1.4, 0), 44, 0, cut, true);
-            case 240 -> new Shot(bowl(-1.6, 5.4, -31.5 - d * 0.03), seat.add(0, 1.4, 0), 30, 0, cut, true);
-            case 241 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(him.add(0.7, 1.8, -5.0 + 0.4 * k), him.add(0.15, 1.5, 0), 38, 0, cut, true); }
-            // -- nobody has it
-            case 242 -> { Vec3 e = bowl(12, 1.4, 2), h = bowl.add(DeathScene.serpent(0, s, t, 45)).subtract(e).normalize(); yield new Shot(e, e.add(h.scale(20)), 62, 0, cut, true); }
-            case 243 -> new Shot(bowl(32 - d * 0.05, 21, 4), bowl(-2, 6, -38), 66, d < 14 ? (float) Math.sin(t * 2.2) * 1.2F : 0, cut, true);
-            case 244 -> new Shot(him.add(2.9, 1.7, -5.9 + d * 0.006), him.add(0.55, 1.35, 0), 46, 0, cut, true);
-            case 245 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(bowl(2.8 - 0.4 * k, 12.5, -37.6 - 0.8 * k), seat.add(0, 1.0, 0), 46, 0, cut, true); }
-            case 246 -> new Shot(him.add(0.8, 1.75, -6.6 + d * 0.006), him.add(-0.7, 1.25, -0.2), 48, 0, cut, true);
-            case 247 -> new Shot(bowl(4.6, 0.7, -17.8), bowl(-0.3, 5.6, -36), 66, 0, cut, true);
-            case 248 -> { Vec3 you = bowl.add(DeathScene.you(s, t).at()); yield new Shot(new Vec3(bowl.x + 4.4, you.y + 1.6, you.z + 5.2), you.add(0, 1.3, -0.8), 50, 0, cut, true); }
-            case 249 -> new Shot(bowl(0, 12.35, -46.2), bowl(0, 8.9, -37), 58, 0, cut, true);
-            // -- you have
-            case 250 -> new Shot(bowl(1.5, 10.2, -39.6 - d * 0.006), seat.add(0, 0.75, 0), 44, 0, cut, true);
-            case 251 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(bowl(-13 + 0.6 * k, 6.5, -21), bowl(0, 9.5, -46), 60, 0, cut, true); }
-            case 252 -> { Vec3 e = bowl(-20, 5, -26), h = bowl.add(DeathScene.serpent(0, s, DeathScene.at("still"), 14)).subtract(e).normalize(); yield new Shot(e, e.add(h.scale(20)), 30, 0, cut, true); }
-            case 253 -> new Shot(bowl(0, 14.2, -43.4), bowl(0, 15.5, 0), 88, 0, cut, true);
-            case 254 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(bowl(0, 9.8 + 0.6 * k, -33.5 - 2.0 * k), seat.add(0, 1.2, 0), 60, d < 8 ? (float) Math.sin(t * 2.3) * 0.8F : 0, cut, true); }
-            case 255 -> new Shot(bowl(0, 12.6, -42.7 - d * 0.004), seat.add(0, 0.9, 0), 38, 0, cut, true);
-            case 256 -> { double k = smooth(Mth.clamp((d - 24) / 60, 0, 1)); yield new Shot(bowl(0, 10.6 - 1.6 * k, -27.4 + 1.6 * k), bowl(0, 12.9, -42.4), 62, 0, cut, true); }
-            case 257 -> { double k = smooth(Mth.clamp((d - 2) / 22, 0, 1)); Vec3 e = bowl(0, 7.5, -23); yield new Shot(e, e.add(0, Mth.lerp(k, 5.4, 9.6), Mth.lerp(k, -19, -12.5)), (float) (62 - 12 * k), 0, cut, true); }
-            case 258 -> new Shot(bowl(0, 26 + d * 0.05, 16 + d * 0.04), bowl(0, 3, -34), 70, d < 16 ? (float) Math.sin(t * 2.1) * 0.9F : 0, cut, true);
-            case 259 -> new Shot(bowl(22.4, 9.8, 36.6 - d * 0.005), bowl(24.2, 9.3, 43.0), 46, 0, cut, true);
-            case 260 -> new Shot(him.add(2.3, 1.75, -4.4 + d * 0.004), him.add(0.25, 1.35, 0), 48, 0, cut, true);
-            case 261 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(bowl(-2.4 + 0.5 * k, 12.9, -41.3 - 0.3 * k), seat.add(0, 0.8, 0), 46, 0, cut, true); }
-            // -- goodbye
-            case 262 -> { double k = smooth(Mth.clamp(d / 150, 0, 1)); yield new Shot(bowl(19 - 3 * k, 7.6 - 0.8 * k, -3 - 1.5 * k), bowl(-3, 5.4, -37), 58, 0, cut, true); }
-            case 263 -> new Shot(sing.add(3.5, 1.45, -3.3 + d * 0.004), sing.add(0, 1.15, 0), 42, 0, cut, true);
-            case 264 -> new Shot(bowl(4.6 - d * 0.01, 2.5, -29.4), bowl(2.0, 2.8, -38), 50, 0, cut, true);
-            case 265 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(-0.35 - 0.1 * k, 1.75, -6.2 + 0.4 * k), him.add(-0.9, 1.25, -0.4), 48, 0, cut, true); }
-            case 266 -> { double k = smooth(Mth.clamp(d / 110, 0, 1)); yield new Shot(him.add(1.9, 1.5 + 0.5 * k, 5.6 - 0.8 * k), bowl(-0.5, 8.4, -45), 50, 0, cut, true); }
-            case 267 -> new Shot(bowl(20.5, 9.6, -33.0 - d * 0.004), bowl(24.6, 8.9, -38.5), 42, 0, cut, true);
-            case 268 -> { double k = smooth(Mth.clamp(d / 90, 0, 1)); yield new Shot(bowl(-21 + 2 * k, 8.5 + 1.2 * k, -35), bowl(24, 7, 8), 66, 0, cut, true); }
-            case 269 -> { double k = smooth(Mth.clamp(d / 86, 0, 1)); yield new Shot(him.add(-0.8, 1.75, -5.2 + 0.4 * k), him.add(-0.1, 1.5, 0), 38, 0, cut, true); }
-            case 270 -> new Shot(bowl(-29.5, 9.8, -21 + d * 0.012), bowl(-40, 8.8, -28), 46, 0, cut, true);
-            case 271 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(0.2, 1.7, -4.5 + 0.4 * k), him.add(-0.15, 1.6, 0), 36, 0, cut, true); }
-            case 272 -> new Shot(him.add(2.8, 0.9, 5.2 - d * 0.005), him.add(1.5, 3.7, -14), 58, 0, cut, true);
-            case 273 -> { double k = smooth(Mth.clamp(d / 70, 0, 1)); yield new Shot(him.add(-0.7, 1.3, -5.0 + 0.4 * k), him.add(0, 1.2, 0), 40, 0, cut, true); }
-            case 274 -> new Shot(him.add(4.7 - d * 0.004, 1.5, -3.3), him.add(-0.4, 1.4, -0.5), 48, 0, cut, true);
-            case 275 -> { double k = smooth(Mth.clamp(d / 80, 0, 1)); yield new Shot(him.add(-3.4, 1.0, 5.6 + 0.6 * k), him.add(1.0, 2.6 + 2.2 * k, -8), 56, 0, cut, true); }
-            case 276 -> new Shot(bowl(2.2 - d * 0.006, 12.9, -41.4), seat.add(0, 0.8, 0), 44, 0, cut, true);
-            case 277 -> new Shot(sing.add(1.5, 1.75, -5.4 + d * 0.004), sing.add(0.9, 1.0, 0), 46, 0, cut, true);
+            case 256 -> { double k = smooth(Mth.clamp(d / 120, 0, 1)); yield new Shot(bowl(-0.7 - 0.3 * k, 2.9, -26.4 + 0.5 * k), bowl(-3.8, 1.2, -20.9), 44, 0, cut, true); }
+            case 257 -> new Shot(him.add(0.6, 2.3, -5.8 + d * 0.006), him.add(0, 1.2, 0), 36, 0, cut, true);
+            case 258 -> new Shot(bowl(22.4, 9.6, 37.2 + d * 0.008), bowl(24.2, 9.2, 43.0), 38, 0, cut, true);
+            case 259 -> { double k = smooth(Mth.clamp((d - 34) / 64, 0, 1)); yield new Shot(bowl(26.2 - 5.8 * k, 10.0 + 0.9 * k, 37.0 - 5.8 * k), bowl(24.6, 9.35 + 0.35 * k, 43.0), 44 + 6 * (float) k, 0, cut, true); }
+            case 260 -> new Shot(him.add(1.1, 2.4, -6.2 + d * 0.002), him.add(0.35, 1.3, 0), 42, 0, cut, true);
+            case 261 -> new Shot(him.add(-1.7, 2.2, -5.1 + d * 0.006), him.add(0, 1.25, 0), 33, 0, cut, true);
+            case 262 -> new Shot(bowl(-39.0 + d * 0.012, 10.3, -24.9), bowl(-45.4, 9.2, -31.6), 44, 0, cut, true);
+            case 263 -> new Shot(bowl(-2.6, 4.6, -35.6), bowl(-3.2, 2.7, -41.0), 46, 0, cut, true);
+            case 264 -> { double k = smooth(Mth.clamp(d / 120, 0, 1)); yield new Shot(him.add(0.5, 2.2, -5.5 + 0.7 * k), him.add(0.05, 1.3, 0), 35, 0, cut, true); }
+            case 265 -> { double k = smooth(Mth.clamp(d / 76, 0, 1)); yield new Shot(him.add(5.4 + 0.4 * k, 2.3 + 0.3 * k, -5.0), him.add(-0.4, 0.8, 1.9), 54, 0, cut, true); }
+            case 266 -> new Shot(him.add(0.35, 2.3, -5.4 + d * 0.003), him.add(0.1, 1.3, 0), 38, 0, cut, true);
+            case 267 -> new Shot(bowl(-1.1 - d * 0.004, 2.7, -26.0), sing.add(0.9, 1.0, 0.5), 42, 0, cut, true);
+            case 268 -> new Shot(bowl(0, 12.3, -40.9 + d * 0.004), seat.add(0, 1.0, 0), 56, 0, cut, true);
             default -> {
                 // it is all there is, for as long as it takes to read it twice
                 double k = smooth(Mth.clamp(d / 210, 0, 1));
