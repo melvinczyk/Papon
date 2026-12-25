@@ -78,9 +78,12 @@ public final class DeathAir {
             burst(f, 30, new Vec3(-4.0, 3.0, -5.4), new Vec3(-0.11, 0.09, 0.08), 0.09, 130, 0.033, d, eye);
             burst(f, 40, new Vec3(DeathScene.X, 0.3, -11.8), new Vec3(0, 0.10, 0.05), 0.16, 90, 0.034, t - at("land"), eye);
             burst(f, 50, new Vec3(-4.4, 0.2, -14.2), new Vec3(0, 0.07, 0), 0.06, 26, 0.028, t - DeathScene.HAND_LANDS, eye);
-            if (wrist != null) for (String b : new String[]{"wrist1", "slides", "wrist2"}) burst(f, 60, new Vec3(wrist.x, 0.12, wrist.z), new Vec3(0, 0.05, -0.02), 0.08, 34, 0.024, t - at(b), eye);
+            if (wrist != null) for (String b : new String[]{"wrist1", "slides"}) burst(f, 60, new Vec3(wrist.x, 0.12, wrist.z), new Vec3(0, 0.05, -0.02), 0.08, 34, 0.024, t - at(b), eye);
+            // his face goes into it
+            burst(f, 70, new Vec3(DeathScene.X - 0.1, 0.15, -21.9), new Vec3(-0.03, 0.09, -0.05), 0.13, 120, 0.034, t - at("flat"), eye);
+            burst(f, 80, new Vec3(DeathScene.X - 0.7, 0.12, -21.2), new Vec3(-0.09, 0.06, 0.01), 0.10, 70, 0.030, t - at("flat"), eye);
         }
-        if (wrist == null || s == BossState.P5_FAREWELL && t > at("word") - 10 || s == BossState.P5_FALL && t < at("slid") || DeathScene.eyes(s, t) == 1) return;
+        if (wrist == null || s == BossState.P5_FAREWELL && t > at("turns") - 10 || s == BossState.P5_FALL && t < at("slid") || DeathScene.eyes(s, t) == 1) return;
         // (one on its way down as everything stops, and it does not get there)
         drip(f, wrist, DeathScene.clock(DeathScene.END, s, t), s == BossState.P5_FALL || s == BossState.P5_YOU ? 21 : 34, eye);
     }

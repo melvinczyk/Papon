@@ -26,7 +26,7 @@ public final class DeathCues {
     /** His singer's (voice/band.json): from the far end of it as he runs, and then in his ear. */
     public static final List<Said> HIS = List.of(new Said(BossState.P5_FALL, "run1", "p5_jefe_a"), new Said(BossState.P5_FALL, "tip", "p5_jefe_b"), new Said(BossState.P5_FALL, "no", "p5_no"),
             new Said(BossState.P5_YOU, "what", "p5_what"), new Said(BossState.P5_LOOSE, "happening", "p5_happening"), new Said(BossState.P5_LOOSE, "beside", "p5_look"),
-            new Said(BossState.P5_FAREWELL, "which", "p5_song"), new Said(BossState.P5_FAREWELL, "cant", "p5_cant"), new Said(BossState.P5_FAREWELL, "men", "p5_men"));
+            new Said(BossState.P5_FAREWELL, "which", "p5_song"), new Said(BossState.P5_FAREWELL, "cant", "p5_cant"), new Said(BossState.P5_FAREWELL, "men", "p5_men"), new Said(BossState.P5_FAREWELL, "count", "p5_count"));
 
     public record Shake(BossState in, String beat, int after, float much, int ticks) {}
 
@@ -39,7 +39,7 @@ public final class DeathCues {
     public static BandState singer(BossState s, int t) {
         return switch (s) {
             case P5_FALL -> t < at("pov") + 12 ? BandState.SHOCKED : t < at("catch") ? BandState.END_RUN : BandState.END_STOP;
-            case P5_FAREWELL -> t < at("round_") ? BandState.END_HOLD : t < at("stands_up") ? BandState.END_FRONT : t < at("fetch") ? BandState.END_TELLS : BandState.END_PLAY;
+            case P5_FAREWELL -> t < at("round_") ? BandState.END_HOLD : t < at("stands_up") ? BandState.END_FRONT : t < at("leaves") ? BandState.END_TELLS : BandState.END_PLAY;
             default -> BandState.END_HOLD;
         };
     }
@@ -54,7 +54,7 @@ public final class DeathCues {
             case P5_LOOSE -> t < at("day") + 5 + n / 2 ? BandState.LISTEN : t < at("quake") + 8 + n ? BandState.SHOCKED : t < at("climb2") + 5 * n ? n % 3 == 1 ? BandState.SCARED : BandState.DREAD : BandState.END_BOW;
             case P5_THRONE -> t < at("dawn") + 44 + 4 * n ? BandState.END_BOW : BandState.LISTEN;
             // he says he cannot, and none of them can; till he tells them who they are: their hats off, all of them, and they play for him with their heads bare
-            default -> t < at("breaks") + 8 + 2 * n ? BandState.LISTEN : t < at("bandhats") + 6 + 2 * n ? BandState.END_CRY : t < at("fetch") + 30 || r.coro() ? BandState.END_BARE : BandState.PLAY;
+            default -> t < at("breaks") + 8 + 2 * n ? BandState.LISTEN : t < at("bandhats") + 6 + 2 * n ? BandState.END_CRY : t < at("song") - 14 || r.coro() ? BandState.END_BARE : BandState.PLAY;
         };
     }
 
@@ -98,9 +98,14 @@ public final class DeathCues {
         add(l, "knows", 14, "papon:end.wet", new Vec3(-4.4, 0, -14.2), 0.4F, 1.25F);
         him(l, "roll", 10, "papon:end.drag", new Vec3(-2.4, 0, -16.4), 0.8F, 0.9F);
         for (String d : new String[]{"drag1", "drag2", "drag3"}) him(l, d, 1, "papon:end.drag", new Vec3(-2.4, 0, -17.6), 0.9F, d.equals("drag2") ? 0.92F : 1.0F);
-        for (String d : new String[]{"wrist1", "slides", "wrist2"}) him(l, d, 0, "papon:end.wet", new Vec3(-1.1, 0, -19.4), 0.8F, d.equals("slides") ? 0.8F : 1.1F);
+        for (String d : new String[]{"wrist1", "slides"}) him(l, d, 0, "papon:end.wet", new Vec3(-1.1, 0, -19.4), 0.8F, d.equals("slides") ? 0.8F : 1.1F);
+        // and down on his face, all of him
+        him(l, "flat", -1, "papon:end.fall", new Vec3(-2.4, 0, -21), 1.0F, 0.82F);
+        him(l, "flat", 1, "papon:end.wet", new Vec3(-2.4, 0, -21.8), 1.0F, 0.72F);
+        far(l, "flat", 40, "papon:end.breath", 0.9F, 0.74F);
         far(l, "pov", 0, "papon:end.under", 1.0F, 1.0F);
         him(l, "catch", 0, "papon:end.fall", caught, 0.9F, 1.0F);
+        far(l, "catch", 22, "papon:end.breath", 0.8F, 0.9F);
         him(l, "hands", 6, "papon:end.sniff", caught, 1.0F, 1.0F);
         him(l, "sniff", 0, "papon:end.sniff", caught, 1.0F, 0.93F);
         far(l, "sniff", 34, "papon:end.breath", 0.8F, 0.86F);
@@ -110,8 +115,8 @@ public final class DeathCues {
         far(l, "up", 12, "papon:end.breath", 0.8F, 0.92F);
         // (and he knows, before he does)
         for (int i = 0; i < 3; i++) far(l, "see", 4 + 21 * i, "papon:tale.heart", 0.7F + 0.12F * i, 1.0F + 0.05F * i);
-        far(l, "flash", 0, "papon:end.drum", 1.0F, 1.0F);
-        for (String d : new String[]{"flash2", "flash4"}) far(l, d, 0, "papon:end.drum", 1.0F, 1.0F);
+        // two of them to each picture; the last one is you
+        for (int i = 0; i <= 6; i++) far(l, "flash", 18 * i, "papon:end.drum", 1.0F, 1.0F);
         him(l, "lookyou", 4, "papon:end.sniff", caught, 0.7F, 0.94F);
         him(l, "you_end", -24, "papon:end.sniff", caught, 0.8F, 1.0F);
         l = of(m, BossState.P5_GOODBYE);
@@ -150,6 +155,7 @@ public final class DeathCues {
         // they breathe, all of them, and look at their hands, and at each other (till one of them cannot, down there)
         far(l, "himback", -14, "papon:end.murmur", 0.8F, 1.0F);
         // and his serpents, down out of it, and round the posts
+        for (int i = 0; i < 10; i++) add(l, "sky", 8 + 4 * i, "papon:end.step", DeathScene.step(19 - 2 * i), 0.6F, 1.0F - 0.03F * i);
         add(l, "sky", 2, "papon:end.glide", seat.add(0, 6, 8), 1.0F, 1.0F);
         add(l, "guard", 8, "papon:end.coil", seat, 1.0F, 1.0F);
         add(l, "guard", 58, "papon:end.asleep", seat, 0.8F, 1.0F);
@@ -158,16 +164,18 @@ public final class DeathCues {
         him(l, "round_", 14, "papon:end.sniff", here.add(1.6, 0, -1.6), 1.0F, 1.0F);
         him(l, "round_", 50, "papon:end.sniff", DeathScene.BEFORE_HIM, 0.9F, 0.94F);
         him(l, "breaks", 2, "papon:end.sob", DeathScene.BEFORE_HIM, 1.0F, 1.0F);
-        add(l, "name", 4, "papon:end.name", new Vec3(-32, 9, -24), 1.0F, 1.0F);
+        // one of them; the ones about him; and the house
+        add(l, "name", DeathScene.CALLS, "papon:end.name", DeathScene.CALLER.add(0, 1, 0), 1.0F, 1.0F);
+        add(l, "few", DeathScene.CALLS - 4, "papon:end.few", DeathScene.CALLER.add(0, 1, 0), 1.0F, 1.0F);
         far(l, "all", 0, "papon:end.names", 1.0F, 1.0F);
         // the twelve of them
         add(l, "stands_up", -6, "papon:end.sobs", new Vec3(-1, 2, -38), 1.0F, 1.0F);
         him(l, "sings", -14, "papon:end.sniff", DeathScene.TELLS, 0.7F, 0.9F);
         add(l, "bandhats", 4, "papon:end.hats", new Vec3(-1, 2, -38), 0.6F, 1.1F);
-        him(l, "fetch", 46, "papon:end.lift", DeathScene.HAT, 0.9F, 1.0F);
+        // (he walks)
+        for (int i = 0; i < 5; i++) add(l, "stands_up", 14 + 10 * i, "papon:god.step", DeathScene.BEFORE_HIM.lerp(DeathScene.TELLS, i / 4.0), 0.35F, 1.35F);
         // and from the first of it, only that
-        him(l, "amigo", 16, "papon:finale.ting", here, 0.4F, 1.0F);
-        far(l, "word", 6, "papon:end.bloom", 0.8F, 1.0F);
+        far(l, "turns", 6, "papon:end.bloom", 0.8F, 1.0F);
         far(l, "faces", 30, "papon:end.away", 0.7F, 1.0F);
         far(l, "pile", 6, "papon:end.away", 0.6F, 1.1F);
         him(l, "coupon", -22, "papon:end.key", here, 0.5F, 1.0F);

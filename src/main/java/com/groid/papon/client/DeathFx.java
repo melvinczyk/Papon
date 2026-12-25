@@ -74,8 +74,8 @@ public final class DeathFx {
     private static void blood(TaleFx.Frame f, BossState s, float t) {
         float now = t;
         for (BossState q = s; q != BossState.P5_FALL; ) now += DeathScene.length(q = BossState.values()[q.ordinal() - 1]);
-        // the first word of the song: it opens, from him all the way back to where he was hit
-        float open = s == BossState.P5_FAREWELL ? t - at("word") - 8 : -1;
+        // he has said all he has to say: it opens, from him all the way back to where he was hit
+        float open = s == BossState.P5_FAREWELL ? t - at("turns") - 14 : -1;
         int i = 0;
         for (DeathScene.Mark m : DeathScene.marks()) {
             i++;
@@ -395,7 +395,24 @@ public final class DeathFx {
 
     private static final int PETALS = 3000;
 
+    /** Off him, up over the sand, and past you, on either side of your throne and over the back of it, from tick {@code a} to {@code b} (the user: "the flowers never fly by the throne"). */
+    private static void past(TaleFx.Frame f, float t, float a, float b, int n, int seed) {
+        for (int i = 0; i < n; i++) {
+            int k = seed + i;
+            float d = t - a - (b - a) * i / n, life = 84 + 30 * rnd(k, 121);
+            if (d <= 0 || d >= life) continue;
+            float u = d / life, v = 1 - u, g = rnd(k, 122) < 0.5F ? -1 : 1;
+            Vec3 from = DeathScene.END.add((rnd(k, 123) - 0.5) * 3, 0.3 + rnd(k, 124), (rnd(k, 125) - 0.5) * 5), up = new Vec3(-2 + (rnd(k, 126) - 0.5) * 7, 9 + 4 * rnd(k, 127), -34);
+            Vec3 by = DeathScene.SEAT.add(g * (0.9 + 1.7 * rnd(k, 128)), 0.3 + 2.0 * rnd(k, 129), 2.6), gone = DeathScene.SEAT.add(g * (2.5 + 3 * rnd(k, 130)), 4 + 5 * rnd(k, 131), -7);
+            Vec3 p = from.scale(v * v * v).add(up.scale(3 * v * v * u)).add(by.scale(3 * v * u * u * 1.0)).add(gone.scale(u * u * u));
+            p = p.add(0.35 * Math.sin(d * 0.11 + i) * Math.min(1, u * 4), 0.22 * Math.sin(d * 0.17 + i * 2), 0);
+            petal(f, k, p, d * (0.10F + 0.16F * rnd(k, 132)) + i, d * (0.09F + 0.15F * rnd(k, 133)) + i, (1.15F + 0.5F * rnd(k, 134)) * ramp(d, 0, 8) * (1 - ramp(d, life - 14, life)));
+        }
+    }
+
     private static void marigolds(TaleFx.Frame f, float t, Hold his) {
+        past(f, t, at("turns") + 14, at("word") - 30, 560, 7000);
+        past(f, t, at("faces") + 60, at("pile") - 20, 520, 7600);
         // a few, always, on the air of it
         if (t >= at("word") + 20) for (int i = 0; i < 90; i++) {
             if (t < at("word") + 20 + i * 2) break;

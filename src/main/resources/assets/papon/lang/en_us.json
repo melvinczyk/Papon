@@ -795,6 +795,7 @@
   "speech.papon.band.p5_song": "Which one... jefe?",
   "speech.papon.band.p5_cant": "No, no, no, no... I can't, jefe... I can't... We don't know what to do without you.",
   "speech.papon.band.p5_men": "Hold it together, men. We are mariachi. And when a mariachi cries... he sings.",
+  "speech.papon.band.p5_count": "Uno... dos... tres... cuatro...",
   "speech.papon.band.p4_ven": "¡Ven acá, compadre!",
   "speech.papon.band.p4_quiero": "Te quiero mucho, hermano.",
   "speech.papon.band.p4_orgullo": "Muchachos... hagamos que nuestra gente se sienta orgullosa.",
@@ -1170,7 +1171,7 @@
   "speech.papon.boss2.soul_baked": "You know... it's not right to go into a fight half baked.",
   "speech.papon.boss2.soul_iam": "I am Papon.",
   "speech.papon.boss2.soul_final": "The Final Guardian.",
-  "speech.papon.boss2.death_itsyou": "No. No, no, no... it's YOU.",
+  "speech.papon.boss2.death_itsyou": "So... it really is true. It's YOU.",
   "speech.papon.boss2.death_fine": "Don't cry. We'll be fine.",
   "speech.papon.boss2.death_warm": "Keep it warm for me...",
   "speech.papon.boss2.death_amigo": "Amigo.",
@@ -1178,10 +1179,10 @@
   "speech.papon.boss2.death_waited": "All those centuries, I kept it warm... for YOU.",
   "speech.papon.boss2.death_time": "Then my time is over.",
   "speech.papon.boss2.death_guardian": "But the world can't be without a guardian. Not even for a...",
-  "speech.papon.boss2.death_begun": "No... it has already STARTED!",
+  "speech.papon.boss2.death_begun": "NO! It has already STARTED!",
   "speech.papon.boss2.death_hurry": "HURRY! The world is out of BALANCE!",
   "speech.papon.boss2.death_take": "The throne! Take the THRONE!",
   "speech.papon.boss2.death_suits": "It suits you.",
   "speech.papon.boss2.death_play": "Maestro... play me something.",
-  "speech.papon.boss2.death_one": "You know the one."
+  "speech.papon.boss2.death_one": "You know... the one."
 }

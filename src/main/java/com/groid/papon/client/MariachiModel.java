@@ -119,7 +119,9 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (s != BandState.PLAY && s != BandState.COUNT) talk(m, partial);
         if (s == BandState.DREAD || s == BandState.TAKEN) cry(m, partial);
         mm.lowered = m.getRole().kind.equals("trumpet") && speaks(m) ? 1 : 0;       // (with no music to go by)
-        if (s == BandState.PLAY || s == BandState.END_PLAY) play(m, mm, partial, dt);
+        if (s == BandState.PLAY) play(m, mm, partial, dt);
+        // (his last: he has nothing in his hands, and only sings it)
+        else if (s == BandState.END_PLAY && SongPlayer.song() != null && !Double.isNaN(SongPlayer.songTime(partial))) sing(SongPlayer.song(), SongPlayer.songTime(partial), 1F);
         if ((s == BandState.PLAY || s == BandState.END_BARE) && !m.getRole().singer() && DeathFx.boss() != null) weeps(m, now);
         // (one of them with something to say in the middle of the tune; the singer's mouth is the song's)
         if (s == BandState.PLAY && speaks(m)) talk(m, partial);

@@ -87,8 +87,6 @@ final class BandHands {
     private static Hold hold(BandState s) {
         return switch (s) {
             case PLAY -> Hold.PLAY;
-            // (he comes back with it by the neck, and there is his hat to take off first)
-            case END_PLAY -> DeathFx.song(0) >= 0 ? Hold.PLAY : Hold.SIDE;
             case READY, COUNT, FOLLOW, GRAB, CATCH -> Hold.READY;
             case SCARED, DREAD, TAKEN, QUAKE, ROBBED -> Hold.TIGHT;
             case HYPED, PUMP -> Hold.UP;

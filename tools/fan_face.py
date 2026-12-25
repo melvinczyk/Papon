@@ -13,7 +13,7 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 ROW = 100                                                     # free on all four sheets
 FACE = 16                                                     # the body's box: its front starts at (16, 16)
 SHEETS = {'arena_fan': 'mariachi', 'arena_fan_muertos': 'mariachi_muertos', 'arena_fan_muertos_1': 'mariachi_muertos', 'arena_fan_muertos_2': 'mariachi_muertos'}
-OURS = ('mouth', 'lip_up', 'mouth_in', 'teeth', 'lip_low', 'tongue', 'mouth_corner_r', 'mouth_corner_l', 'eye_r', 'eye_l', 'lid_r', 'lid_l', 'tear_r', 'tear_l')
+OURS = ('mouth', 'lip_up', 'mouth_in', 'teeth', 'lip_low', 'tongue', 'mouth_corner_r', 'mouth_corner_l', 'eye_r', 'eye_l', 'lid_r', 'lid_l', 'tear_r', 'tear_l', 'drop_r', 'drop_l')
 # bone: parent, pivot, origin, size, u, where the mariachi has the same box
 BOXES = {
     'lip_up': ('mouth', (0, 10.5, -8), (-5, 10, -8.16), (10, 1, 1), 0, (64, 0)),
@@ -41,8 +41,8 @@ def geo():
     flat = lambda n, piv, o, s, uv, px: {'name': n, 'pivot': piv, 'parent': 'body', 'cubes': [{'origin': o, 'size': [*s, 0.0], 'uv': {'north': {'uv': list(uv), 'uv_size': px}}}]}
     for n, x in (('eye_r', -6.0), ('eye_l', 3.0)):
         new.append(flat(n, [x + 1, 20.0, -8.0], [x, 19.0, -8.06], [2.0, 2.0], EYE, [2, 2]))
-    for n, x in (('tear_r', -5.6), ('tear_l', 4.6)):             # from under the eye down, as long as he has cried
-        new.append(flat(n, [x + .5, 18.6, -8.0], [x, 10.6, -8.2], [1.0, 8.0], TEAR, [1, 8]))
+    for n, x in (('tear_r', -5.9), ('tear_l', 5.0), ('drop_r', -4.6), ('drop_l', 3.7)):             # one that runs: a bead, and its wet way behind it (client/FanFace, Tears)
+        new.append(flat(n, [x + .45, 18.7, -8.0], [x, 14.5, -8.2], [.9, 4.2], TEAR, [1, 8]))
     bones[i:i] = new
     with open(path, 'w', newline='\n') as f:
         json.dump(g, f, separators=(',', ':'))
@@ -74,7 +74,7 @@ def sheet(name, of):
         else:
             im[ROW:ROW + h, u:u + w] = band[1, 65]                # the end of the upper lip
     for y in range(8):
-        im[TEAR[1] + y, TEAR[0]] = [*((150, 222, 255), (120, 205, 255), (104, 190, 250))[y % 3], 255]
+        im[TEAR[1] + y, TEAR[0]] = [*((176, 214, 226), (170, 216, 234), (160, 216, 242), (146, 212, 248), (132, 208, 252), (240, 252, 255), (120, 204, 255), (104, 190, 250))[y], 255]
     Image.fromarray(im, 'RGBA').save(path)
 
 

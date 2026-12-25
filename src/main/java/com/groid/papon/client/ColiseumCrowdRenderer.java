@@ -95,7 +95,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private final GeoBone[] hats = new GeoBone[HATS.length];
     private final GeoBone[] props = new GeoBone[PROPS.length];
     /** His face (tools/fan_face.py): the far ones have only their shut lips and their eyes. */
-    private static final String[] FACE = {"mouth", "lip_low", "mouth_in", "teeth", "tongue", "mouth_corner_r", "mouth_corner_l", "lid_r", "lid_l", "eye_r", "eye_l", "tear_r", "tear_l"};
+    private static final String[] FACE = {"mouth", "lip_low", "mouth_in", "teeth", "tongue", "mouth_corner_r", "mouth_corner_l", "lid_r", "lid_l", "eye_r", "eye_l", "tear_r", "tear_l", "drop_r", "drop_l"};
     private final GeoBone[] face = new GeoBone[FACE.length];
 
     public ColiseumCrowdRenderer(EntityRendererProvider.Context ctx) {
@@ -172,6 +172,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         float rootY, yaw, torsoX, torsoZ, bodyS = 1, armRX, armRY, armRZ, armLX, armLY, armLZ, leg, brow, mouth;
         /** His face (FanFace): how wide his mouth, its ends up or down, his lids, his brows' slope (less is sad), where he looks, how big his eyes, how far the tears have run. */
         float wide = 1, smile, lid, tilt, lookX, lookY, eye = 1, tears;
+        /** His own clock, for what runs down it (FanFace.bones). */
+        float cried;
 
         void set(Pose a, Pose b, float k) {
             rootY = Mth.lerp(k, a.rootY, b.rootY);
@@ -197,6 +199,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             lookY = Mth.lerp(k, a.lookY, b.lookY);
             eye = Mth.lerp(k, a.eye, b.eye);
             tears = Mth.lerp(k, a.tears, b.tears);
+            cried = b.cried;
             slide = Mth.lerp(k, a.slide, b.slide);
             reachR = Mth.lerp(k, a.reachR, b.reachR);
             reachL = Mth.lerp(k, a.reachL, b.reachL);
@@ -913,8 +916,14 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             eye.setPosY(f[FanFace.EYE_Y]);
             eye.setScaleX(f[FanFace.EYE]);
             eye.setScaleY(f[FanFace.EYE]);
-            tear.setHidden(f[FanFace.TEAR] < 0.02F);
-            tear.setScaleY(f[FanFace.TEAR]);
+            for (int j = 0; j < 2; j++) {
+                GeoBone run = j == 0 ? tear : face[13 + i];
+                if (run == null) continue;
+                float[] w = {f[FanFace.TEAR + 2 * (i + 2 * j)], f[FanFace.TEAR + 2 * (i + 2 * j) + 1]};
+                run.setHidden(w[1] < 0.02F);
+                run.setPosY(w[0]);
+                run.setScaleY(w[1]);
+            }
         }
     }
 

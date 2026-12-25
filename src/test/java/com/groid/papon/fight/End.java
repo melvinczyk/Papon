@@ -103,6 +103,18 @@ final class End {
         JsonArray weep = new JsonArray();
         for (BandRole r : BandRole.values()) weep.add(DeathCues.weeping(r, s, k.t()));
         o.add("weep", weep);
+        JsonArray tears = new JsonArray();
+        for (BandRole r : BandRole.values()) {
+            JsonArray one = new JsonArray();
+            Vec3 p = r.singer() ? DeathScene.singer(s, t) : Cast.band.get(r.ordinal()).position();
+            if (!Boolean.getBoolean("fight.list") && p.distanceTo(eye) < 20 && DeathCues.weeping(r, s, k.t())) for (float[] c : com.groid.papon.client.Tears.face(DeathScene.clock(p, s, t), r.ordinal())) {
+                JsonArray q = new JsonArray();
+                for (float v : c) q.add(Math.round(v * 100) / 100F);
+                one.add(q);
+            }
+            tears.add(one);
+        }
+        o.add("tears", tears);
         DeathScene.You y = DeathScene.you(s, t);
         if (y != null) o.add("yourself", you(y));
         float[][] c = YearFx.tint(DeathScene.year(s, t));

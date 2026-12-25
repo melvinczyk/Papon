@@ -379,8 +379,10 @@ class Stock:
             self.rigs[geo] = F.Rig(geo, geo, anims, a)
         if 'death' in names:
             # what it did to him, and to the man who holds him (client/Wounds); the hand off the end of that arm
-            for geo, tag, sets in (('papon_muertos', 'hurt', ('him',)), ('papon_ascended', 'hurt', ('him',)), ('mariachi', 'tears', ('tears',)), ('mariachi', 'red', ('tears', 'red'))):
+            for geo, tag, sets in (('papon_muertos', 'hurt', ('him',)), ('papon_ascended', 'hurt', ('him',)), ('mariachi', 'tears', ()), ('mariachi', 'red', ('red',))):
                 self.rigs[geo + ' ' + tag] = wounded(F.Rig(geo, geo, 'papon_boss' if geo.startswith('papon') else 'mariachi', a), sets)
+            ink = json.load(open(os.path.join(F.ASSETS, 'meshes/wounds.json')))
+            self.inks = [[v * 256 for v in ink[n][0][-2:]] for n in ('ink_film', 'ink_tear', 'ink_glint')]
             self.lens = np.asarray(Image.open(os.path.join(F.ASSETS, 'textures/misc/lens_blood.png')).convert('RGBA'), np.float32) / 255
         for t in ('papon_boss_baked', 'mariachi_muertos', 'arena_fan_muertos', 'salsa_dancer_0', 'salsa_dancer_1', 'salsa_dancer_2', 'salsa_dancer_3', 'potato_flag', 'potato_flag_muertos'):
             self.add(t)
@@ -477,7 +479,7 @@ class Picture:
         s, b = self.set.level(at)
         return self.light.rgb(s, max(b, least))
 
-    def rig(self, geo, who, at, yaw, scale, tid=None, hidden=(), least=0, glow=None, bright=False, only=None, gold=None, aura=0):
+    def rig(self, geo, who, at, yaw, scale, tid=None, hidden=(), least=0, glow=None, bright=False, only=None, gold=None, aura=0, extra=None):
         g = self.poses.get(self.fr['time'], who)
         if g is None:
             return
@@ -486,6 +488,12 @@ class Picture:
         E = F.T(*at) @ F.Ry(180 - yaw)
         E = E @ (np.diag([scale[0], scale[1], scale[0], 1.0]) if np.ndim(scale) else F.S(scale))
         P, UV, shade = rig.world(E, M, vis)
+        if extra and vis[rig.index['body']]:
+            # what runs down his face (client/Tears)
+            C = [(p, uv) for x, y, z, w, h, d, k in extra for ink in [{'uv': self.k.inks[int(k)], 'uv_size': [0, 0]}]
+                 for p, uv in F.cube_faces({'origin': [x, y, z], 'size': [w, h, d], 'uv': {n: ink for n in ('north', 'south', 'east', 'west', 'up', 'down')}})]
+            Q, _, _ = R.skin(E @ F.S(1 / 16), M, vis, np.array([c[0] for c in C]), np.full(len(C), rig.index['body'], np.int64), -1.0)
+            P, UV, shade = np.ascontiguousarray(np.concatenate([P, Q])), np.concatenate([UV, np.array([c[1] for c in C], float)]), np.concatenate([shade, np.full(len(Q), 1.0)])
         if only:
             idx = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
             keep = np.array([rig.names[b].startswith(only) for b in rig.bone[idx]])
@@ -620,7 +628,7 @@ class Picture:
             mine = np.flatnonzero((ids == i) & (alive == lives))
             if not len(mine):
                 continue
-            face = p[27:42] if len(p) > 27 else None
+            face = p[27:49] if len(p) > 27 else None
             bare, p = (p[26], p[:26]) if len(p) > 26 else (0, p)
             rootY, yaw, tX, tZ, bS, aRX, aRY, aRZ, aLX, aLY, aLZ, leg, brow, mouth, hat, prop, jersey, skin, size, flame, soul, lean, girl, slide, rr, rl = p if len(p) > 23 else list(p) + [0, 1, 1]
             Ro, Po, Sc = rig.rest.copy(), np.zeros((len(rig.names), 3)), np.ones((len(rig.names), 3))
@@ -635,10 +643,12 @@ class Picture:
             hide[ix['rose']], hide[ix['lady']] = True, not girl
             if face:
                 # ColiseumCrowdRenderer.face
-                by, bt, lip, inn, teeth, tongue, wide, cy, cx, cturn, lid, ex, ey, eye, tear = face
+                by, bt, lip, inn, teeth, tongue, wide, cy, cx, cturn, lid, ex, ey, eye, *tear = face
                 Sc[ix['mouth'], 0], Po[ix['lip_low'], 1], Sc[ix['mouth_in'], 1] = wide, lip, inn
                 for n_, v in (('teeth', teeth), ('tongue', tongue)):
                     hide[ix[n_]], Sc[ix[n_], 1] = v < .02, v
+                for n_, (dy, ln) in zip(('tear_r', 'tear_l', 'drop_r', 'drop_l'), zip(tear[::2], tear[1::2])):
+                    hide[ix[n_]], Po[ix[n_], 1], Sc[ix[n_], 1] = ln < .02, dy, ln
                 for q, g in (('_r', -1), ('_l', 1)):
                     Po[ix['brow' + q], 1] = by
                     Ro[ix['brow' + q], 2] += -g * bt
@@ -647,7 +657,6 @@ class Picture:
                     hide[ix['lid' + q]], Sc[ix['lid' + q], 1] = lid <= 0, lid
                     Po[ix['eye' + q], :2] = ex, ey
                     Sc[ix['eye' + q], :2] = eye
-                    hide[ix['tear' + q]], Sc[ix['tear' + q], 1] = tear < .02, tear
             for h, b in enumerate(HATS):
                 hide[ix[b]] = int(hat) != h + 1
                 if bare:
@@ -719,7 +728,7 @@ class Picture:
             inst, w, h = ROLES[i]
             hide = [x + e for x in INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic') or fr['robbed'] and i == 0 and x == inst]
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0 and not fr.get('noStand')), ('shades', i == 0 and not fr.get('bare')), ('chair', i == 9)) if not on]
-            self.rig('mariachi' + (' red' if i == 0 and fr.get('red') else ' tears' if fr.get('weep', [0] * 13)[i] else ''), 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, (15 if fr.get('lamps') else 14) if n > 0.3 else 0)
+            self.rig('mariachi' + (' red' if i == 0 and fr.get('red') else ' tears' if fr.get('weep', [0] * 13)[i] else ''), 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, (15 if fr.get('lamps') else 14) if n > 0.3 else 0, extra=fr['tears'][i] if fr.get('tears') else None)
         for i, b in enumerate(fr['dancers']):
             if fr['rig'] and self.scene['scene'] in ('truck', 'open'):
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)

@@ -4220,6 +4220,7 @@ class Stump(Arms):
             pos.append((t, [0, round(y, 2), round(12 * math.sin(math.radians(x)), 2)]))
             for n, ks in flat.items():
                 rx, ry, rz, k, fw = self.on(ks, t)
+                k, fw = min(k, 1.12), min(fw, 3)                       # (the user: "you stretch his arm when he reaches for the sky, you shouldnt do that")
                 g = 1 if n == 'arm_r' else -1
                 far = np.array([[g * dx, dy, dz] for dx in (-5, 0) for dy in (2, -9.5 - (k - 1) * ARM_REACH) for dz in (-3.4, 3.4)])
                 for _ in range(80):
@@ -4261,9 +4262,9 @@ def b_p5_fall():
     """BossState.P5_FALL. The last blow: off his feet, over, and flat on his back, his head to the throne (end.land), as he goes down in every other fight; the slide. He lies there. The
     arm he lifts over himself to look at has no hand on it (end.lift, end.knows); it falls. The throne, over his own head (end.look). He gets over onto his front, and it takes him two
     goes (end.roll); there he is turned the other way on the cut, and lies the same (DeathScene.yaw). On the one hand, and on what is left of the other (end.wrist1), which slips (end.slides),
-    and is put down again. Out of his eyes that arm is in front of him, and then the other. Caught, and turned over into his singer's arms (end.catch)."""
-    land, slid, lift, knows, above, look, roll, crawl, w, w1, sl, w2, pov, tip, caught, no, end = (
-        beat('end.' + k, 0) for k in ('land', 'slid', 'lift', 'knows', 'above', 'look', 'roll', 'crawl', 'wrist', 'wrist1', 'slides', 'wrist2', 'pov', 'tip', 'catch', 'no', 'fall_end'))
+    and he goes down on his face, all of him, and lies in it (end.flat). Out of his eyes that arm is in front of him, and then the other. Caught, and turned over into his singer's arms (end.catch)."""
+    land, slid, lift, knows, above, look, roll, crawl, w, w1, sl, flat, pov, tip, caught, no, end = (
+        beat('end.' + k, 0) for k in ('land', 'slid', 'lift', 'knows', 'above', 'look', 'roll', 'crawl', 'wrist', 'wrist1', 'slides', 'flat', 'pov', 'tip', 'catch', 'no', 'fall_end'))
     a = dying('p5_fall', end)
     A, m = Stump(a), Arms.m
     A.lean(0, -14, 3).lean(.5, -34, 6, 0, OUTQ).lean(land - .8, -62, -3).lean(land, -96, 0, 0, INQ).lean(land + .22, -74, 3, 0, OUTQ).lean(land + .5, -93, -1, 0, INQ).lean(land + .7, -86, 0).lean(land + .9, -90, 0).lean(slid, -90, 0)
@@ -4273,7 +4274,7 @@ def b_p5_fall():
     for d, g in (('drag1', 1), ('drag2', -1), ('drag3', 1)):
         t = beat('end.' + d, 0)
         A.lean(t + .02, 42, -5 * g).lean(t + .35, 58, 6 * g).lean(t + .95, 42, -2 * g)
-    A.lean(w1 - .1, 46, -5).lean(w1 + .08, 50, 2, 0, OUTQ).lean(sl, 50, 2).lean(sl + .25, 72, 14, 0, INQ).lean(sl + .6, 70, 12).lean(w2 - .1, 46, -4).lean(w2 + .1, 50, 2, 0, OUTQ).lean(pov - .02, 46, 0).lean(pov, 0, 0, 0, 'lin').lean(caught - .02, 0, 0)
+    A.lean(w1 - .1, 46, -5).lean(w1 + .08, 50, 2, 0, OUTQ).lean(sl, 50, 2).lean(flat, 94, 3, 0, INQ).lean(flat + .14, 85, 2, 0, OUTQ).lean(flat + .30, 90, 1, 0, INQ).lean(flat + 1.9, 90, 1).lean(flat + 2.15, 86, 2).lean(flat + 2.5, 90, 1).lean(pov - .02, 90, 1).lean(pov, 0, 0, 0, 'lin').lean(caught - .02, 0, 0)
     # (over and round: DeathScene.yaw has the round)
     A.lean(caught, 46, 4, 0, 'lin').lean(caught + .25, 34, -2, 0, OUTQ).lean(caught + .5, 36, 0).lean(caught + 1.3, 14, -7).lean(caught + 2.3, -13, 0).lean(no, -12, 0).lean(end, -10, 1)
     OUT_R, OUT_L, FLAT_L = ([-3, 0, 96], 1.0, 0), m(([-3, 0, 88], 1.0, 0)), m(([-6, 0, 58], 1.0, 0))
@@ -4292,8 +4293,8 @@ def b_p5_fall():
     for d in ('drag1', 'drag2', 'drag3'):
         t = beat('end.' + d, 0)
         A.at(t - .4, None, PULLED if d != 'drag1' else None).at(t - .02, ([-70, 0, 30], 1.0, 0), REACH_OUT).at(t + .12, None, REACH_OUT).at(t + .9, ([-100, 0, 34], 1.0, 0), PULLED)
-    A.at(w1 - .14, ([-124, 0, 24], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(w1, ([-86, 0, 30], 1.0, 0), None, INQ).at(sl, ([-86, 0, 30], 1.0, 0)).at(sl + .2, ([-60, 0, 74], 1.0, 0), None, OUTQ).at(w2 - .14, ([-122, 0, 26], 1.0, 0)).at(w2, ([-86, 0, 30], 1.0, 0), None, INQ)
-    A.at(pov - .02, ([-86, 0, 30], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(pov, ([-20, 0, 20], 1.0, 0), m(([-70, -22, 0], 1.2, 2)), 'lin').at(pov + 1.4, None, m(([-96, -22, 0], 1.45, 4))).at(tip - .6, None, m(([-90, -20, 0], 1.4, 4)))
+    A.at(w1 - .14, ([-124, 0, 24], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(w1, ([-86, 0, 30], 1.0, 0), None, INQ).at(sl, ([-86, 0, 30], 1.0, 0)).at(flat - .05, ([-30, 0, 86], 1.0, 0), m(([-130, 0, 30], 1.0, 0)), OUTQ).at(flat + .3, ([-10, 0, 92], 1.0, 0), m(([-150, 0, 24], 1.0, 0)), INQ).at(flat + 1.9, None, m(([-150, 0, 24], 1.0, 0))).at(flat + 2.4, None, m(([-142, 0, 20], 1.0, 0)))
+    A.at(pov - .02, ([-10, 0, 92], 1.0, 0), m(([-142, 0, 20], 1.0, 0))).at(pov, ([-20, 0, 20], 1.0, 0), m(([-70, -22, 0], 1.2, 2)), 'lin').at(pov + 1.4, None, m(([-96, -22, 0], 1.45, 4))).at(tip - .6, None, m(([-90, -20, 0], 1.4, 4)))
     A.at(tip, ([-56, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0))).at(tip + 1.6, ([-92, -20, 0], 1.0, 0)).at(tip + 2.4, ([-86, -20, 0], 1.0, 0)).at(caught - .02, ([-64, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0)))
     A.at(caught, ([-40, 0, 30], 1.0, 0), m(([-130, 0, 10], 1.1, 0)), 'lin').at(caught + .8, ([-34, 0, 32], 1.0, 0), m(([-70, 0, 24], 1.0, 0))).at(caught + 2.2, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
     A.breathe(slid + .3, lift, 1.6, 2.6).breathe(lift + .3, look, 1.4, 1.5).breathe(caught + 2.4, end, 1.6, 1.9)
@@ -4338,21 +4339,18 @@ def b_p6_open():
 
 @clean()
 def b_p5_you():
-    """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): he goes back from it, what is left of that arm up between.
-    Then it goes out of him (end.goes). His head round to his singer (end.what), and what he tells him he tells the air (end.warrior); and up at you (end.lookyou)."""
-    up, flash, it, goes, what, says, looks, end = (beat('end.' + k, 0) for k in ('up', 'flash', 'it', 'goes', 'what', 'warrior', 'lookyou', 'you_end'))
+    """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): and all of it goes out of his shoulders, and he
+    smiles (end.itsyou): it is true; and in to you, for the rest of it (end.face_you). His head round to his singer (end.what), and what he tells him he tells the air (end.warrior); and up at you (end.lookyou)."""
+    up, flash, it, its, face, goes, what, says, looks, end = (beat('end.' + k, 0) for k in ('up', 'flash', 'it', 'itsyou', 'face_you', 'goes', 'what', 'warrior', 'lookyou', 'you_end'))
     a = dying('p5_you', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -10, 1).lean(up - .1, -8, 2).lean(up + 1.6, -14, 0).lean(it - .02, -14, 0).lean(it, -16, 0, 0, 'lin').lean(it + .16, -28, 3, 0, OUTQ).lean(goes, -25, 2).lean(goes + 1.6, -10, 0)
+    A.lean(0, -10, 1).lean(up - .1, -8, 2).lean(up + 1.6, -14, 0).lean(it, -15, 0).lean(it + .5, -18, 0).lean(its + .9, -11, -2).lean(face - .5, -12, -2).lean(face + .35, -5, 0).lean(goes, -6, 0).lean(goes + 1.4, -10, 0)
     A.lean(what + .3, -10, 0).lean(what + 1.4, -11, -5).lean(says - .2, -11, -5).lean(says + .9, -13, 1).lean(looks, -13, 1).lean(looks + 1.4, -14, 0).lean(end, -13, 0)
-    A.at(0, HUNG, HUNG_L).at(it, ([-40, 0, 40], 1.0, 0), m(([-40, 0, 40], 1.0, 0))).at(it + .18, ([-90, 0, 32], 1.0, 0), m(([-98, 0, 38], 1.15, 0)), OUTQ)
-    for i in range(int((goes - it - .4) / .12)):
-        A.at(it + .3 + i * .12, ([-88 + (3 if i % 2 else -3), 0, 33], 1.0, 0), m(([-97 + (3 if i % 3 else -3), 0, 38], 1.15, 0)))
-    A.at(goes + 1.6, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(.2, it - .1, 1.4, 2.6).breathe(it + .3, goes, 2.0, .9).breathe(goes + 1.6, end, 1.3, 3.2)
+    A.at(0, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(.2, it - .1, 1.4, 2.6).breathe(it + .6, face - .4, 1.3, 3.0).breathe(goes + 1.4, end, 1.3, 3.2)
     A.done(end)
     no_legs(a)
-    a.scale('body', [(0, [1, 1, 1])] + pants(.3, it - .2, .5) + pants(it + .2, goes, 1.1) + [(round(goes + 1.2, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
+    a.scale('body', [(0, [1, 1, 1])] + pants(.3, it - .2, .5) + [(round(it + .8, 2), [1.03, 1.03, 1.03], IO), (round(its + .8, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
     still_brows(a)
     return a
 
@@ -4382,7 +4380,12 @@ def b_p5_loose():
     heaves = [beat('end.heave%d' % i, 0) for i in (1, 2, 3)]
     a = dying('p5_loose', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -14, 2).lean(.35, -20, 0, 0, OUTQ).lean(begun - .3, -18, 0).lean(begun + .4, -9, -2).lean(quake, -10, -1).lean(quake + .18, -22, 5, 0, OUTQ)
+    A.lean(0, -14, 2).lean(.35, -20, 0, 0, OUTQ).lean(begun - .25, -21, 0).lean(begun + .08, -1, -4, 0, OUTQ)
+    n = 0                                                              # (the user: "needs to look more frantic") up at it, at the other side of it, at you: he cannot stay on any of it
+    while begun + .40 + .26 * n < quake - .12:
+        A.lean(begun + .40 + .26 * n, (-19, -6, -15, -3)[n % 4], (7, -8, 4, -6)[n % 4], 0, OUTQ)
+        n += 1
+    A.lean(quake, -10, -1).lean(quake + .18, -22, 5, 0, OUTQ)
     k = 0
     while quake + .5 + k * .42 < hurry - .3:                              # thrown about
         A.lean(quake + .5 + k * .42, -17 + 3 * math.sin(k * 2.1), 4 * math.sin(k * 1.4 + 1))
@@ -4395,7 +4398,10 @@ def b_p5_loose():
     A.lean(beside + .2, -10, 0).lean(beside + 1.6, -17, 1).lean(end, -14, 0)
     ASK = lambda q=0: m(([-92 + q, 0, 14], 1.45, 4))
     BACK, THERE = m(([58, 0, 152], 2.0, 0)), m(([62, 0, 156], 2.5, 0))
-    A.at(0, HUNG, HUNG_L).at(quake, HUNG, HUNG_L).at(quake + .2, ([-20, 0, 50], 1.0, 0), m(([-20, 0, 54], 1.1, 0)), OUTQ).at(hurry - .3, HUNG, HUNG_L).at(hurry + .15, None, ASK(), OUTQ)
+    A.at(0, HUNG, HUNG_L).at(begun - .2, HUNG, HUNG_L).at(begun + .1, ([-50, 0, 36], 1.0, 0), m(([-112, 0, 30], 1.1, 2)), OUTQ)
+    for i in range(int((quake - begun - .35) / .11)):
+        A.at(begun + .22 + .11 * i, ([-46 + (5 if i % 2 else -5), 0, 38], 1.0, 0), m(([-108 + (5 if i % 2 else -5) + 14 * math.sin(i * .5), 0, 30 + 8 * math.sin(i * .37)], 1.1, 2)))
+    A.at(quake, ([-30, 0, 34], 1.0, 0), m(([-60, 0, 36], 1.0, 0))).at(quake + .2, ([-20, 0, 50], 1.0, 0), m(([-20, 0, 54], 1.1, 0)), OUTQ).at(hurry - .3, HUNG, HUNG_L).at(hurry + .15, None, ASK(), OUTQ)
     for i in range(int((wild - hurry - .4) / .14)):
         A.at(hurry + .3 + i * .14, None, ASK(2.5 if i % 2 else -2.5))
     A.at(wild + .3, None, m(([-60, 0, 30], 1.1, 0))).at(point - .1, None, m(([-20, 0, 60], 1.1, 0))).at(point + .1, None, m(([20, 0, 110], 1.3, 0))).at(point + .32, None, BACK, OUTQ).at(go - .12, None, m(([44, 0, 150], 1.25, 0))).at(go + .08, None, THERE, OUTQ)

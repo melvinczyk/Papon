@@ -848,6 +848,27 @@ def fits(t0, t1, base, deep, every=1.5, fast=.12):
 FACE_R, FACE_L = [-112, -34, 0], [-112, 34, 0]          # his hands over his face
 
 
+HAT_SIDE, HAT_TURN, HAT_ARM = [14.5, -15, -1], [0, 0, 82], [-6, 0, -26]          # held down at his left side, the crown of it out
+
+
+def gap(a, b):
+    """Blocks from one of the singer's places in his last scene to another (boss/DeathScene)."""
+    x, z = -2.4, -19.9
+    P = {'HOLDS': (x + 1.95, z + .75), 'BEFORE': (x + .62, z - 2.75), 'TELLS': (-4.9, -26.2), 'PLAYS': (-4.75, -21.0)}
+    return math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1])
+
+
+def walks(t0, t1, far):
+    """On his feet, not on wheels (2026-12-25, the user: "he just slides, he needs to walk"): (root's place, its roll, [(t, the right leg's swing)]), a step to every half block of it."""
+    n = max(2, round(far / .5))
+    T = [round(t0 + (t1 - t0) * i / n, 3) for i in range(n + 1)]
+    up, roll = [], []
+    for i, (p, q) in enumerate(zip(T, T[1:])):
+        up += [(p, [0, 0, 0], 'easeInQuad'), (round((p + q) / 2, 3), [0, 1.1, 0], 'easeOutQuad')]
+        roll.append((round((p + q) / 2, 3), [0, 0, 3.5 if i % 2 else -3.5], 'easeInOutSine'))
+    return up + [(T[-1], [0, 0, 0], 'easeInQuad')], [(T[0], [0, 0, 0])] + roll + [(T[-1], [0, 0, 0], 'easeInOutSine')], [(t, 0 if i in (0, n) else 44 if i % 2 else -44) for i, t in enumerate(T)]
+
+
 def end_front():
     """Held (the singer, from end.round_): round in front of him on his knees, and he never once lets go of what he is holding in; then he does. He looks up to ask it (end.which); he is
     told, and he holds that look (end.one); his head goes down, and all of him after it (end.breaks); no, no (end.cant): his head says it as well, his hands open, one of them flat on his
@@ -855,8 +876,12 @@ def end_front():
     at_ = lambda k: round(end_beat(k) - end_beat('round_'), 2)
     which, one, breaks, cant, name, alls, lifts, fine, end = (at_(k) for k in ('which', 'one', 'breaks', 'cant', 'name', 'all', 'lifts', 'fine', 'stands_up'))
     a = state(M('end_front', end, 'hold'), True, False)
-    kneels(a)
+    show(a, FLOOR, False)
     there = 2.5
+    walk = walks(.4, there, gap('HOLDS', 'BEFORE') * 1.12)
+    a.pos('root', [(0, KNEES), (.4, [0, 0, 0], 'easeInOutSine')] + walk[0][1:] + [(there + .4, KNEES, 'easeInOutSine'), (end, KNEES)], 'lin')
+    for n, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(n, [(0, [78, 0, 0]), (.38, [0, 0, 0], 'easeInOutSine')] + [(t, [v * g, 0, 0], 'easeInOutSine') for t, v in walk[2]] + [(there + .4, [78, 0, 0], 'easeInOutSine'), (end, [78, 0, 0])], 'lin')
     lean = [(0, 15), (.4, 20)] + fits(.6, there, 20, 3) + [(there + .4, 14)] + fits(there + .5, which - .35, 14, 2.4) + [(which, 3), (which + 2.0, 5), (one, 2), (one + 1.0, 1), (breaks - .1, 3), (breaks + .35, 34)] + fits(breaks + .5, cant - .1, 32, 6) \
         + [(cant + .15, 12), (cant + 1.4, 10), (cant + 1.8, 16), (cant + 4.8, 8), (cant + 5.5, 12), (cant + 8.2, 22)] + fits(cant + 8.4, name + .2, 24, 5) + [(name + .9, 6), (alls + 2.4, 3), (lifts - .1, 4), (lifts + .8, 6)] + fits(lifts + 1.0, fine - .1, 7, 2) \
         + [(fine + .5, 5), (fine + 1.2, 13), (fine + 1.7, 5), (fine + 2.3, 14), (fine + 2.9, 8), (end, 10)]
@@ -877,25 +902,36 @@ def end_front():
 
 
 def end_tells():
-    """Held (the singer, from end.stands_up): up off his knees, an arm across his eyes, and over to the other twelve; he looks at them (end.men): a hand up, flat: hold it together. His fist to his
-    heart: what we are. And it gets into his own voice, and his chin goes down (end.sings); and up again."""
+    """Held (the singer, from end.stands_up): up off his knees, an arm across his eyes, and over to the other twelve, on his feet; he looks at them (end.men): a hand up, flat: hold it together. His
+    fist to his heart: what we are. And when a mariachi cries (end.sings): and it has him: his eyes shut, his chin on his chest, that hand over his face (end.shuts). A breath, all the way up;
+    he sings (end.hesings). His hat off (end.bandhats). His arm up, and he counts them in with it, one, two, three, four (end.count), and they have it."""
     at_ = lambda k: round(end_beat(k) - end_beat('stands_up'), 2)
-    men, sings, end = at_('men'), at_('sings'), at_('fetch')
+    men, sings, shuts, he, hat, count, end = (at_(k) for k in ('men', 'sings', 'shuts', 'hesings', 'bandhats', 'count', 'leaves'))
     we = men + 2.35
     a = state(M('end_tells', end, 'hold'), True, False)
     show(a, FLOOR, False)
-    a.pos('root', [(0, KNEES), (.5, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    walk = walks(.6, men - .3, gap('BEFORE', 'TELLS'))
+    a.pos('root', [(0, KNEES), (.5, [0, 0, 0], 'easeInOutSine')] + walk[0] + [(end, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0])] + walk[1] + [(end, [0, 0, 0])], 'lin')
     for n, g in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(n, [(0, [78, 0, 0]), (.5, [0, 0, 0], 'easeInOutSine')] + [(round(.8 + .4 * i, 2), [(24 if i % 2 else -24) * g, 0, 0], 'easeInOutSine') for i in range(int((men - .7) / .4))] + [(men + .1, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
-    a.rot('torso', [(t, [v, 0, z], 'easeInOutSine') for t, v, z in [(0, 10, 0), (.3, 22, 0), (.8, 8, 3), (1.6, 6, -3), (men - .1, 3, 0), (men + .25, -5, 0), (men + 1.6, -3, 0), (we, -7, 0), (we + 1.3, -5, 0)]
-                    + [(we + 1.5 + .12 * i, -3 + (1.5 if i % 2 else -1.5), 0) for i in range(max(0, int((sings - we - 1.7) / .12)))] + [(sings, 2, 0), (sings + 1.3, 13, 0), (sings + 1.9, 11, 0), (sings + 2.5, -5, 0), (end, 3, 0)]], 'lin')
-    a.rot('arm_r', [(0, [-30, 0, 8]), (.55, FACE_R, 'easeInOutSine'), (1.1, [-108, -10, 4]), (1.6, [0, 0, 9], 'easeInOutSine'), (men, [0, 0, 9]), (men + .3, [-88, 0, 20], 'easeOutQuad'), (men + 1.5, [-84, 0, 20]), (we - .1, [-60, -20, 10], 'easeInOutSine'), (we + .2, [-76, -50, 0], 'easeOutQuad'),
-                    (sings + 2.8, [-76, -50, 0]), (end, [-20, 0, 9], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, [-30, 0, -8]), (.6, [0, 0, -9], 'easeInOutSine'), (sings + .9, [0, 0, -9]), (sings + 1.3, FACE_L, 'easeInOutSine'), (sings + 1.9, [-108, 10, -4]), (sings + 2.4, [0, 0, -9], 'easeInOutSine'), (end, [0, 0, -9])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.1), (men + .3, 1.3), (we - .1, 1.2), (end, 1.1)])
+        a.rot(n, [(0, [78, 0, 0]), (.5, [0, 0, 0], 'easeInOutSine')] + [(t, [v * g, 0, 0], 'easeInOutSine') for t, v in walk[2]] + [(end, [0, 0, 0])], 'lin')
+    beats = [round(count + .65 + 1.3 * i, 2) for i in range(4)]
+    a.rot('torso', [(t, [v, 0, z], 'easeInOutSine') for t, v, z in [(0, 10, 0), (.3, 22, 0), (.8, 8, 0), (men - .3, 5, 0), (men + .1, -5, 0), (men + 1.6, -3, 0), (we, -7, 0), (we + 1.3, -5, 0)]
+                    + [(we + 1.5 + .12 * i, -3 + (1.5 if i % 2 else -1.5), 0) for i in range(max(0, int((sings - we - 1.7) / .12)))] + [(sings, 0, 0), (shuts - .15, 5, 0), (shuts + .35, 23, 0)]
+                    + [q + (0,) for q in fits(shuts + .5, he - .95, 22, 5, every=.6)[1:]] + [(he - .30, -6, 0), (he, -2, 0), (he + 1.2, 2, 0), (hat, 1, 0)] + [q for t in beats for q in ((t - .2, -4, 0), (t + .06, 5, 0), (t + .5, 2, 0))] + [(end, 4, 0)]], 'lin')
+    OVER, UP_, BEAT_ = FACE_R, [-168, 0, 34], [-92, 0, 26]
+    a.rot('arm_r', [(0, [-30, 0, 8]), (.55, OVER, 'easeInOutSine'), (1.1, [-108, -10, 4]), (1.6, [0, 0, 9], 'easeInOutSine'), (men, [0, 0, 9]), (men + .3, [-88, 0, 20], 'easeOutQuad'), (men + 1.5, [-84, 0, 20]), (we - .1, [-60, -20, 10], 'easeInOutSine'), (we + .2, [-76, -50, 0], 'easeInQuad'),
+                    (shuts - .1, [-76, -50, 0]), (shuts + .45, OVER, 'easeInOutSine'), (he - 1.0, OVER), (he - .45, [-76, -50, 0], 'easeInOutSine'), (hat, [-76, -50, 0]), (hat + .6, [0, 0, 9], 'easeInOutSine'), (count - .1, [0, 0, 9])]
+          + [q for t in beats for q in ((round(t - .22, 2), UP_, 'easeInOutSine'), (round(t + .06, 2), BEAT_, 'easeInQuad'), (round(t + .4, 2), [-104, 0, 27], 'easeOutQuad'))] + [(round(beats[-1] + 1.0, 2), [-110, 0, 30], 'easeInOutSine'), (end, [0, 0, 9], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-30, 0, -8]), (.6, [0, 0, -9], 'easeInOutSine'), (hat + .4, [0, 0, -9]), (hat + .75, [-10, 0, -150], 'easeOutQuad'), (hat + 1.4, HAT_ARM, 'easeInOutSine'), (end, HAT_ARM)], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (hat + .75, [0, 0, 0]), (hat + 1.0, [4, 4, 0], 'easeOutQuad'), (hat + 1.45, HAT_SIDE, 'easeInOutSine'), (end, HAT_SIDE)], 'lin')
+    a.rot('sombrero', [(0, [0, 0, 0]), (hat + .75, [0, 0, 0]), (hat + 1.0, [0, 0, 12]), (hat + 1.45, HAT_TURN, 'easeInOutSine'), (end, HAT_TURN)], 'lin')
+    a.scale('eyelids', [(0, HIDDEN), (shuts - .02, HIDDEN), (shuts + .10, SHOWN), (he - .40, SHOWN), (he - .28, HIDDEN), (end, HIDDEN)], 'lin')
+    stretch(a, 'arm_r', [(0, 1.1), (men + .3, 1.3), (we - .1, 1.2), (hat + .6, 1.1), (count, 1.1), (count + .3, 1.35), (end - 1.0, 1.35), (end, 1.1)])
     stretch(a, 'arm_l', [(0, 1.1), (end, 1.1)])
-    brows(a, [(0, 1.4, 24), (men, .2, 4, 'easeInOutSine'), (we + 1.4, .4, 10), (sings, 1.4, 26, 'easeInOutSine'), (sings + 2.5, .6, 12, 'easeInOutSine'), (end, .8, 18)])
-    mouth(a, [(0, .4), (men - .1, .1), (end, .1)])
+    brows(a, [(0, 1.4, 24), (men, .2, 4, 'easeInOutSine'), (we + 1.4, .4, 10), (sings, 1.2, 22, 'easeInOutSine'), (shuts + .2, 1.9, 32, 'easeInOutSine'), (he - .5, 1.6, 28), (he, .5, 12, 'easeInOutSine'), (end, .8, 18)])
+    mouth(a, [(0, .4), (men - .1, .1), (shuts, .1), (shuts + .35, 1.5, 'easeInOutSine'), (shuts + 1.0, .5), (shuts + 1.5, 1.6, 'easeInOutSine'), (he - .9, .7), (he - .5, .2, 'easeInOutSine'), (end, .1)])
+    a.sound(hat + .75, 'cloth')
     return a
 
 
@@ -928,37 +964,36 @@ def end_cry(k):
 
 
 def end_play():
-    """The singer, from the stage with it to the end of the last song (client/MariachiModel strums it and sings it). He stops; his hat comes off, and down on the sand beside him; a breath;
-    the first of it (end.song). His head down over the strings, his breath catching. To him, for the last he has to say (end.warm); he looks up to sing (end.word); and there is nobody there
-    (end.alone)."""
-    at_ = lambda k: round(end_beat(k) - end_beat('fetch'), 2)
-    song, fine, word, alone, end = (at_(k) for k in ('song', 'warm', 'word', 'alone', 'farewell_end'))
-    a = state(M('end_play', end, 'hold'), True, True)
-    here, off, down = 1.7, 2.3, 3.0
+    """The singer, from when the band has the song to the end of it (client/MariachiModel sings it: no guitar, only his voice): to him, on his feet, his hat at his side; down on his
+    knees beside him, the hat on the sand; a hand on his shoulder, and the other on his own heart. He listens to his own men, and it gets into his breath. He looks up to sing (end.word);
+    and there is nobody under that hand (end.alone)."""
+    at_ = lambda k: round(end_beat(k) - end_beat('leaves'), 2)
+    down, warm, word, faces, alone, end = (at_(k) for k in ('kneels', 'warm', 'word', 'faces', 'alone', 'farewell_end'))
+    a = state(M('end_play', end, 'hold'), True, False)
+    show(a, FLOOR, False)
+    walk = walks(.4, down - .4, gap('TELLS', 'PLAYS'))
+    a.pos('root', [(0, [0, 0, 0])] + walk[0] + [(down, KNEES, 'easeInOutSine'), (end, KNEES)], 'lin')
+    a.rot('root', [(0, [0, 0, 0])] + walk[1] + [(end, [0, 0, 0])], 'lin')
     for n, g in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(n, [(0, [-24 * g, 0, 0]), (.42, [24 * g, 0, 0], 'easeInOutSine'), (.85, [-24 * g, 0, 0], 'easeInOutSine'), (1.28, [22 * g, 0, 0], 'easeInOutSine'), (here, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
-    STRUM = REQ['strum']['rot']
-    a.rot('arm_r', [(0, [14, 0, 8]), (.85, [-14, 0, 8], 'easeInOutSine'), (here, [0, 0, 8], 'easeInOutSine'), (off - .1, [-12, 0, 150], 'easeInOutSine'), (off + .1, [-12, 0, 152]), (down - .05, [-26, 0, 24], 'easeInOutSine'), (down + .15, [-26, 0, 24]),
-                    (song - .25, [STRUM[0] - 12, STRUM[1], STRUM[2]], 'easeInOutSine'), (song, STRUM, 'easeInQuad'), (end, STRUM)], 'lin')
-    a.rot('arm_l', [(0, REQ['low']['rot'])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (down + .2, 1), (song - .25, REQ['strum']['k']), (end, REQ['strum']['k'])])
-    stretch(a, 'arm_l', [(0, REQ['low']['k'])])
+        a.rot(n, [(0, [0, 0, 0])] + [(t, [v * g, 0, 0], 'easeInOutSine') for t, v in walk[2]] + [(down, [78, 0, 0], 'easeInOutSine'), (end, [78, 0, 0])], 'lin')
+    set_, ON_HIM, HEART = down + .7, [-88, 34, 26], [-78, 50, 0]
+    a.rot('arm_r', [(0, [0, 0, 9])] + [(t, [-.45 * v, 0, 9], 'easeInOutSine') for t, v in walk[2]] + [(down, [-20, 0, 12], 'easeInOutSine'), (down + .3, [-20, 0, 12]), (down + 1.2, ON_HIM, 'easeInOutSine'), (warm, ON_HIM), (faces + 1.0, ON_HIM), (alone - .4, [-70, 20, 20], 'easeInOutSine'),
+                    (alone + 1.2, [-30, 0, 10], 'easeInOutSine'), (end, [-30, 0, 10])], 'lin')
+    a.rot('arm_l', [(0, HAT_ARM), (down, HAT_ARM), (set_, [-26, 0, -24], 'easeInOutSine'), (set_ + .15, [-26, 0, -24]), (set_ + 1.1, HEART, 'easeInOutSine'), (end, HEART)], 'lin')
+    stretch(a, 'arm_r', [(0, 1), (down + .3, 1), (down + 1.2, 1.35), (faces + 1.0, 1.35), (alone, 1.1), (end, 1.1)])
+    stretch(a, 'arm_l', [(0, 1), (set_, 1.05), (end, 1.15)])
     # (in his hand, and then it is the one on the sand)
-    a.pos('sombrero', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .25, [-5, 3, 0], 'easeOutQuad'), (down, [-14.5, -20, -2], 'easeInOutSine'), (end, [-14.5, -20, -2])], 'lin')
-    a.rot('sombrero', [(0, [0, 0, 0]), (off, [0, 0, 0]), (off + .25, [0, 0, -14]), (down - .15, [0, 0, -34], 'easeInOutSine'), (down, [0, 0, 0], 'easeInQuad'), (end, [0, 0, 0])], 'lin')
-    a.scale('sombrero', [(0, SHOWN), (down + .04, SHOWN), (down + .05, HIDDEN), (end, HIDDEN)], 'lin')
-    a.pos('sombrero_floor', [(0, [-28, 0, 0])], 'lin')
-    a.scale('sombrero_floor', [(0, HIDDEN), (down + .04, HIDDEN), (down + .05, SHOWN), (end, SHOWN)], 'lin')
-    ks = [(0, 10), (here, 4), (off, 0), (down, 20), (down + .3, 18), (song - .5, 2), (song, 9), (song + 1.5, 13)]
-    for t in (song + 5.0, song + 10.5, song + 17.0, song + 24.0, song + 31.0):                               # his breath catches
-        if t < fine - 1.5:
-            ks += [(t - .4, 13), (t, 14), (t + .12, 10), (t + .24, 14), (t + .36, 10.5), (t + .5, 15), (t + 1.2, 12)]
-    ks += [(fine - .4, 12), (fine + .8, 2), (fine + 3.0, 4), (fine + 5.0, 13), (word - 2.0, 12)]
-    a.rot('torso', [(round(t, 2), [v, 0, 0 if t < song else 2 if i % 2 else -2], 'easeInOutSine') for i, (t, v) in enumerate(ks)] + [(word - .5, [2, 0, 0], 'easeInOutSine'), (word + .2, [-9, 0, 0], 'easeInOutSine')]
+    a.pos('sombrero', [(0, HAT_SIDE), (down, HAT_SIDE), (set_, [14.5, -17, -2], 'easeInOutSine'), (end, [14.5, -17, -2])], 'lin')
+    a.rot('sombrero', [(0, HAT_TURN), (down, HAT_TURN), (set_ - .1, [0, 0, 34], 'easeInOutSine'), (set_, [0, 0, 0], 'easeInQuad'), (end, [0, 0, 0])], 'lin')
+    a.scale('sombrero', [(0, SHOWN), (set_ + .04, SHOWN), (set_ + .05, HIDDEN), (end, HIDDEN)], 'lin')
+    a.scale('sombrero_floor', [(0, HIDDEN), (set_ + .04, HIDDEN), (set_ + .05, SHOWN), (end, SHOWN)], 'lin')
+    a.pos('sombrero_floor', [(0, [0, 3, 0])], 'lin')
+    ks = [(0, 4), (.6, 9), (down - .4, 9), (down, 16), (set_, 19), (set_ + 1.2, 11)] + fits(set_ + 1.4, warm - .5, 12, 2.6, every=2.6) + [(warm + .8, 3), (warm + 3.0, 5), (warm + 5.0, 13), (word - 2.0, 13)]
+    a.rot('torso', [(round(t, 2), [v, 0, 0 if t < down else 2 if i % 2 else -1], 'easeInOutSine') for i, (t, v) in enumerate(ks)] + [(word - .5, [2, 0, 0], 'easeInOutSine'), (word + .2, [-9, 0, 0], 'easeInOutSine')]
           + [(t, [-7 if i % 2 else -4, 0, 3 if i % 2 else -3], 'easeInOutSine') for i, t in enumerate(np_range(word + 2.7, alone - 1.5, 2.5))] + [(alone + 1.0, [10, 0, 0], 'easeInOutSine')]
           + [(t, [9 if i % 2 else 12, 0, 2 if i % 2 else -2], 'easeInOutSine') for i, t in enumerate(np_range(alone + 3.5, end - .5, 2.5))], 'lin')
+    brows(a, [(0, .8, 18), (down, 1.2, 26), (warm, 1.6, 26), (word, 1.4, 28), (alone, 1.8, 30), (end, 1.4, 28)])
     mouth(a, [(0, 0)])
-    a.sound(off, 'cloth')
     return a
 
 

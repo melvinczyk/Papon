@@ -42,6 +42,8 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         com.groid.papon.boss.PaponBossEntity dying = m.isActor() || m.hired() ? null : DeathFx.boss();
         red = dying != null && role.singer() && com.groid.papon.boss.DeathScene.red(dying.getBossState(), dying.ticksInState());
         weeps = dying != null && com.groid.papon.boss.DeathCues.weeping(role, dying.getBossState(), dying.ticksInState());
+        cried = m.tickCount + partialTick - MariachiModel.behind(m);
+        tearful = role.ordinal();
         boolean violin = role.instrument.equals("violin");
         model.getBone("bow").ifPresent(bone -> bone.setHidden(!violin));
         // El Requinto's band walks: no mic stand or chair carried about (Gordo naps on the ground)
@@ -54,13 +56,16 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
 
     /** His blood on them; and that they are crying (boss/DeathScene). */
     private boolean red, weeps;
+    /** His own clock, and his dice (client/Tears). */
+    private float cried;
+    private int tearful;
 
     @Override
     public void renderCubesOfBone(PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
         super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
         if (bone.isHidden()) return;
         if (red) Wounds.draw(pose, "red", bone.getName(), buffer, light, overlay, r, g, b, a);
-        if (weeps) Wounds.draw(pose, "tears", bone.getName(), buffer, light, overlay, r, g, b, a);
+        if (weeps && bone.getName().equals("body")) Wounds.tears(pose, cried, tearful, buffer, light, overlay, r, g, b, a);
     }
 
     /** In a cutscene always, seen or not: they are never caught starting (see BossRenderer.shouldRender). */

@@ -107,7 +107,9 @@ DIRECTION = {
     'p5_cant.2': ('moved', 'Crying, pleading with a dying man like a son with his father: hoarse, deep, broken, the words pushed out between sobs, sinking to almost nothing at the end.'),
     'p5_men.0': ('moved', 'A stern old bandleader with wet eyes ordering his weeping men to stand up straight: low, firm, hoarse, iron in it, but the voice shaking underneath. Not shouted.'),
     'p5_men.1': ('moved', 'A stern old bandleader, wet eyes, proud: low, slow, solid, every word a stone, pride holding back tears. A statement.'),
-    'p5_men.2': ('moved', 'A stern old bandleader losing his fight with his own tears in the middle of a sentence: low, slow, the voice cracking on "cries", a long breath to hold them back, and then "he sings" quiet, certain and tender, falling to a full stop.'),
+    'p5_men.2': ('moved', 'A stern old bandleader losing his fight with his own tears in the middle of a sentence: low, slow, the voice cracking on "cries" and giving out there, unfinished.'),
+    'p5_men.3': ('moved', 'A stern old bandleader who has just wept with his eyes shut, and has got hold of himself again: two words, "he sings", very quiet, low, certain, proud and tender, tears still in the voice, falling to a full stop.'),
+    'p5_count': ('moved', 'A stern old bandleader counting his weeping men into the last song they will ever play for a dying friend: slow, low, steady, hoarse, each number on its own like a step, tears held back in the voice, very tender. Not shouted.'),
     'p5_look': ('moved', 'A grown man on his knees with a dying friend in his arms, lifting him so that he can see something wonderful: hushed, close, warm, tears in the voice, full of awe.'),
     'p5_cry_a': ('moved', 'A grown man in a mariachi band weeping openly for his dying boss: sobbing, gulping air, words lost in it.'),
     'p5_cry_b': ('moved', 'A very big man with a deep voice crying like a little boy, wailing softly, sniffling, unable to stop.'),
@@ -136,6 +138,7 @@ SPOKEN = {
     'p5_jefe': 'Jefe... ¡Jefe!',
     'p5_no': 'Jefe... no, no...',
     'p5_song': 'Which one... jefe?',
+    'p5_count': 'Uno... dos... tres... cuatro...',
     'p5_cry_a': 'No... no, jefe... ay...',
     'p5_cry_b': 'Ay... ay, Papón... no...',
     'p5_cry_c': 'Ay, Dios mío... no...',
@@ -151,11 +154,11 @@ ENGLISH = re.compile(r'\b(what|do|we|just|play|before|he|kills|us|is|looking|at|
 # said a phrase at a time: (what is said, seconds of nothing after it)
 PARTS = {
     'p5_cant': [('No, no, no, no...', .45), ("I can't, jefe... I can't...", .7), ("We don't know what to do without you.", 0)],
-    'p5_men': [('Hold it together, men.', .9), ('We are mariachi.', 1.7), ('And when a mariachi cries... he sings.', 0)],
+    'p5_men': [('Hold it together, men.', .9), ('We are mariachi.', 1.7), ('And when a mariachi cries...', 2.9), ('He sings.', 0)],
 }
 # spoken with a word after them, which is cut off again (gen_boss_voice.cut_pad): the clone stops inside a line's last syllable (the user: "that line cuts off at the end")
-ANGLO = {'p5_song', 'p5_cant.1', 'p5_cant.2', 'p5_men.0', 'p5_men.1', 'p5_men.2', 'p5_look'}          # said, and heard, in English (his accent is in the clone)
-PADDED = {'p5_song', 'p5_look'} | {'%s.%d' % (l, i) for l, ps in PARTS.items() for i in range(len(ps))}
+ANGLO = {'p5_song', 'p5_cant.1', 'p5_cant.2', 'p5_men.0', 'p5_men.1', 'p5_men.2', 'p5_men.3', 'p5_look'}          # said, and heard, in English (his accent is in the clone)
+PADDED = {'p5_song', 'p5_look', 'p5_count'} | {'%s.%d' % (l, i) for l, ps in PARTS.items() for i in range(len(ps))}
 
 
 def lines():
@@ -234,7 +237,7 @@ def wer(ref, hyp):
 
 
 # takes chosen over the automatic pick (it likes a wide range: a shout in a woman's register won it): the ones at the band's own pitch
-PICKED = {'p5_song': 3, 'p5_cant.0': 7, 'p5_cant.1': 10, 'p5_cant.2': 12, 'p5_men.0': 5, 'p5_men.1': 6, 'p5_men.2': 10, 'p5_look': 8,
+PICKED = {'p5_song': 3, 'p5_cant.0': 7, 'p5_cant.1': 10, 'p5_cant.2': 12, 'p5_men.0': 5, 'p5_men.1': 6, 'p5_men.2': 15, 'p5_men.3': 3, 'p5_count': 5, 'p5_look': 8,
           'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1,
           'p4_miren': 2, 'p4_nacimos': 4, 'p4_huesos': 3, 'p4_ven': 1, 'p4_quiero': 5, 'p4_orgullo': 3, 'p4_maestro': 1}
 FEAR = {'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}
@@ -322,6 +325,39 @@ PARTS_AT = {}                                 # seconds into it each phrase star
 QUIET = {'p5_cant.2': -1.0}          # dB off the rest of its line
 
 
+COUNT = 1.3                                   # seconds between his four numbers: two beats of his last song (gen_boss_voice.beats: end.count; the band comes in on the fifth)
+
+
+def counted(y):
+    """Uno, dos, tres, cuatro, put on the song's own beat: cut apart at the quiet between them, and each begun on its count (the first .65 s in; the file's first tenth is never cut)."""
+    m = int(.01 * SR)
+    r = np.array([np.sqrt((y[a:a + m] ** 2).mean()) for a in range(0, len(y) - m, m)])
+    loud = np.convolve(r, np.ones(5) / 5, 'same') > .06 * r.max()
+    runs, a = [], None
+    for i, on in enumerate(list(loud) + [False]):
+        if on and a is None:
+            a = i
+        if not on and a is not None:
+            runs.append([a, i])
+            a = None
+    runs = [q for q in runs if q[1] - q[0] >= 6]
+    while len(runs) > 4:                                                   # (what belongs together is what is nearest together)
+        i = min(range(len(runs) - 1), key=lambda i: runs[i + 1][0] - runs[i][1])
+        runs[i:i + 2] = [[runs[i][0], runs[i + 1][1]]]
+    assert len(runs) == 4, 'p5_count: %d words' % len(runs)
+    print('p5_count words at', [(round(a * .01, 2), round(b * .01, 2)) for a, b in runs])
+    out = np.zeros(int((.65 + 4 * COUNT) * SR))
+    for i, (a, b) in enumerate(runs):
+        w = y[max(0, a * m - 2 * m):min(len(y), b * m + 8 * m)].copy()
+        w = w / (np.sqrt((w ** 2).mean()) + 1e-9) * np.sqrt((y ** 2).mean()) * (1, .95, 1, 1.15)[i]
+        w[-4 * m:] *= np.linspace(1, 0, 4 * m)
+        at = int((.65 + i * COUNT) * SR)
+        w = w[:len(out) - at]
+        out[at:at + len(w)] += w
+    out[0] = 1e-3
+    return out
+
+
 def build(only=None):
     import gen_boss_voice as gbv
     import geo_util
@@ -352,7 +388,9 @@ def build(only=None):
         if line in LOWER:
             import librosa
             y = librosa.effects.pitch_shift(y, sr=SR, n_steps=LOWER[line])
-        y = gbv.trim(y, SR) if line not in FEAR else gbv.trim(y, SR, -34, 0.02, 0.1)
+        if line == 'p5_count':
+            y = counted(y)
+        y = y if line == 'p5_count' else gbv.trim(y, SR) if line not in FEAR else gbv.trim(y, SR, -34, 0.02, 0.1)
         if line in STOPS and len(y) > STOPS[line] * SR:
             y = y[:int(STOPS[line] * SR)].copy()
             y[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))

@@ -14,11 +14,11 @@ public final class FanFace {
     private FanFace() {}
 
     /** What a whole house of them is going through; which of the faces below each one has is his own dice. */
-    public static final int STUNNED = 0, GRIEF = 1, STORM = 2, SHOUT = 3, LAUGH = 4, FAREWELL = 5, PANIC = 6;
+    public static final int STUNNED = 0, GRIEF = 1, STORM = 2, SHOUT = 3, LAUGH = 4, FAREWELL = 5, PANIC = 6, CALLS = 7;
 
-    private static final int SHOCK = 0, SOB = 1, PLEAD = 2, DOWN = 3, BRAVE = 4, FEAR = 5, CHANT = 6, SMILE = 7, SCREAM = 8;
+    private static final int SHOCK = 0, SOB = 1, PLEAD = 2, DOWN = 3, BRAVE = 4, FEAR = 5, CHANT = 6, SMILE = 7, SCREAM = 8, CALL = 9;
     private static final int[][] MIX = {{SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, PLEAD, PLEAD, FEAR}, {SOB, SOB, SOB, SOB, PLEAD, PLEAD, PLEAD, PLEAD, DOWN, DOWN, DOWN, BRAVE},
-            {FEAR, FEAR, FEAR, FEAR, FEAR, PLEAD, PLEAD, SOB, SOB, SHOCK}, {CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, PLEAD, SOB, SOB}, {SMILE, SMILE, SMILE, SMILE, SOB, PLEAD}, {DOWN, DOWN, DOWN, DOWN, BRAVE, BRAVE, SOB, SOB, PLEAD, PLEAD}, {SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, FEAR, FEAR, FEAR, PLEAD}};
+            {FEAR, FEAR, FEAR, FEAR, FEAR, PLEAD, PLEAD, SOB, SOB, SHOCK}, {CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, PLEAD, SOB, SOB}, {SMILE, SMILE, SMILE, SMILE, SOB, PLEAD}, {DOWN, DOWN, DOWN, DOWN, BRAVE, BRAVE, SOB, SOB, PLEAD, PLEAD}, {SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, FEAR, FEAR, FEAR, PLEAD}, {CALL}};
 
     /** From one "PA-PÓN!" to the next (tools/gen_end_sounds.py names: every fourth beat of the song). */
     public static final float NAME = 50.1F;
@@ -139,6 +139,28 @@ public final class FanFace {
                     q.armLZ = -18;
                 }
             }
+            case CALL -> {
+                // up on his feet, on his own, out of all of them sitting there: his hands up round his mouth, and his whole chest in it
+                float n = (name + 0.02F * r2) % 1, pa = bump(n, 0.0F, 0.10F), pon = bump(n, 0.12F, 0.46F);
+                q.rootY = 5.5F + 1.2F * pon;
+                q.leg = 0;
+                q.mouth = 0.15F + 2.2F * pa + 3.6F * pon;
+                q.wide = 1.02F - 0.30F * pon;
+                q.smile = -0.9F;
+                q.lid = 0.12F + 0.5F * pon;
+                q.brow = 1.2F + 0.6F * pon;
+                q.tilt = -18;
+                q.tears = 1;
+                q.torsoX = 7 - 15 * pon;
+                q.torsoZ = 1.5F * slow;
+                q.armRX = -118 - 14 * pon;
+                q.armLX = -118 - 14 * pon;
+                q.armRY = -14;
+                q.armLY = 14;
+                q.armRZ = 15;
+                q.armLZ = -15;
+                q.slide = 2;
+            }
             case CHANT -> {
                 // "PA-PÓN!": shut, wide, shut, round; and they are crying
                 float n = (name + 0.05F * r2) % 1, pa = bump(n, 0.0F, 0.10F), pon = bump(n, 0.12F, 0.42F), rest = n > 0.45F ? sob * fit : 0;
@@ -169,6 +191,7 @@ public final class FanFace {
                 q.bodyS = 1 - 0.02F * ha;
             }
         }
+        q.cried = t + r * 300;
         p.set(p, q, Math.min(1, k));
     }
 
@@ -196,7 +219,7 @@ public final class FanFace {
     }
 
     /** What {@link #bones} says, in order. */
-    public static final int BROW_Y = 0, BROW_TILT = 1, LIP = 2, IN = 3, TEETH = 4, TONGUE = 5, WIDE = 6, CORNER_Y = 7, CORNER_X = 8, CORNER_TURN = 9, LID = 10, EYE_X = 11, EYE_Y = 12, EYE = 13, TEAR = 14, COUNT = 15;
+    public static final int BROW_Y = 0, BROW_TILT = 1, LIP = 2, IN = 3, TEETH = 4, TONGUE = 5, WIDE = 6, CORNER_Y = 7, CORNER_X = 8, CORNER_TURN = 9, LID = 10, EYE_X = 11, EYE_Y = 12, EYE = 13, TEAR = 14, COUNT = 22;
 
     /** How his face's bones stand (px and degrees, the right side's; the left is its mirror; as BossFace.mouth, corner, lid). */
     public static float[] bones(Pose p) {
@@ -216,7 +239,13 @@ public final class FanFace {
         f[EYE_X] = Mth.clamp(p.lookX, -1, 1) * 0.8F;
         f[EYE_Y] = -Mth.clamp(p.lookY, -1, 1) * 0.6F;
         f[EYE] = p.eye;
-        f[TEAR] = Mth.clamp(p.tears, 0, 1);
+        // two down either cheek (client/Tears): {how far down, how long}; the less he cries, the fewer
+        for (int i = 0; i < 4; i++) {
+            float go = p.cried / (46 + 9 * i) + i * 0.37F, u = go - Mth.floor(go);
+            boolean runs = p.tears > 0.02F && (i < 2 || p.tears > 0.45F) && u < 0.90F;
+            f[TEAR + 2 * i] = -13.2F * Tears.down(u);
+            f[TEAR + 2 * i + 1] = runs ? 0.25F * Tears.full(u) + 0.75F * Math.min(1, Tears.down(u) * 5) : 0;
+        }
         return f;
     }
 

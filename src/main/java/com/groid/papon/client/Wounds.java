@@ -52,10 +52,23 @@ public final class Wounds {
     private static final int[][] FACES = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
     private static final float[][] NORMALS = {{1, 0, 0}, {-1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
 
-    /** What {@code set} (him, red, tears) has on {@code bone}, under the bone's own pose (GeckoLib's: x the other way about). */
+    /** What {@code set} (him, red) has on {@code bone}, under the bone's own pose (GeckoLib's: x the other way about). */
     static void draw(PoseStack pose, String set, String bone, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
         List<float[]> l = all().getOrDefault(set, Map.of()).get(bone);
-        if (l == null) return;
+        if (l != null) boxes(pose, l, vc, light, overlay, r, g, b, a);
+    }
+
+    /** What is running down his face just now ({@link Tears#face}), on {@code body}. */
+    static void tears(PoseStack pose, float t, int seed, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+        List<float[]> l = new ArrayList<>();
+        for (float[] c : Tears.face(t, seed)) {
+            List<float[]> ink = all().getOrDefault(Tears.INK[(int) c[6]], Map.of()).get("body");
+            if (ink != null) l.add(new float[]{c[0], c[1], c[2], c[3], c[4], c[5], ink.get(0)[6], ink.get(0)[7]});
+        }
+        boxes(pose, l, vc, light, overlay, r, g, b, a);
+    }
+
+    private static void boxes(PoseStack pose, List<float[]> l, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
         Matrix4f m = pose.last().pose();
         Matrix3f nm = pose.last().normal();
         Vector3f n = new Vector3f();

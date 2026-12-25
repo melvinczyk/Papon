@@ -55,7 +55,7 @@ public final class DeathScene {
         double k = Math.pow(Mth.clamp(t / land, 0, 1), 1.25), q = Mth.clamp((t - land) / (slid - land), 0, 1);
         if (t < at("crawl")) return new Vec3(X, 2.1 * 4 * k * (1 - k) * (1 - 0.2 * k), -5.4 - 6.4 * k - 4.6 * (1 - (1 - q) * (1 - q)));
         // on one hand, a pull at a time
-        double z = FELL.z - 1.0 * pull(t, "drag1") - 1.0 * pull(t, "drag2") - 0.8 * pull(t, "drag3") - 0.7 * pull(t, "wrist2");
+        double z = FELL.z - 1.0 * pull(t, "drag1") - 1.0 * pull(t, "drag2") - 0.8 * pull(t, "drag3") - 0.7 * pull(t, "slides");
         return new Vec3(X, 0.10 * ramp(t, at("catch") - 1, at("catch")), z);
     }
 
@@ -116,7 +116,7 @@ public final class DeathScene {
     public static float shut(BossState s, float t) {
         if (s != BossState.P5_FALL || t < at("pov") || t >= at("catch")) return 0;
         float n = 1 - ramp(t, at("pov"), at("pov") + 14);
-        for (float[] q : new float[][]{{at("run1") - 14, 5, 12}, {at("run2") - 4, 9, 18}, {at("tip") + 30, 12, 20}}) n = Math.max(n, ramp(t, q[0], q[0] + q[1]) * (1 - ramp(t, q[0] + q[1] + 3, q[0] + q[1] + 3 + q[2])));
+        for (float[] q : new float[][]{{at("pov") + 24, 6, 14}, {at("run1") - 14, 5, 12}, {at("run2") - 4, 9, 18}, {at("tip") + 30, 12, 20}}) n = Math.max(n, ramp(t, q[0], q[0] + q[1]) * (1 - ramp(t, q[0] + q[1] + 3, q[0] + q[1] + 3 + q[2])));
         return Math.max(n, ramp(t, at("catch") - 12, at("catch") - 2));
     }
 
@@ -125,12 +125,11 @@ public final class DeathScene {
 
     // ------------------------------------------------------------------ his singer
 
-    private static final Vec3 HIS_PLACE = new Vec3(0, 1, 5.6 - GuardianScene.B), CAUGHT = new Vec3(-2.6, 0, -22.7), HOLDS = new Vec3(-1.95, 0, -0.75), PLAYS = new Vec3(-5.0, 0, -21.7);
+    private static final Vec3 HIS_PLACE = new Vec3(0, 1, 5.6 - GuardianScene.B), CAUGHT = new Vec3(-2.6, 0, -22.7), HOLDS = new Vec3(-1.95, 0, -0.75), PLAYS = new Vec3(-4.75, 0, -21.0);
     /** On his knees before him, his face to his; and on his feet, before his own twelve. */
     public static final Vec3 BEFORE_HIM = END.add(0.62, 0, -2.75), TELLS = new Vec3(-4.9, 0, -26.2);
-
-    /** Where he puts his hat. */
-    public static final Vec3 HAT = PLAYS.add(0.95, 0, 0.1);
+    /** How many of his steps to a block: he walks, wherever he goes (tools/gen_band_anims.py: walk has the same way of getting there). */
+    private static float gets(float t, float from, float to) { return Mth.clamp((t - from) / (to - from), 0, 1); }
 
     /** Behind him, with an arm round him, whichever way the two of them are turned. */
     private static Vec3 holding(float yaw) { return END.add(HOLDS.yRot(-yaw * Mth.DEG_TO_RAD)); }
@@ -152,12 +151,12 @@ public final class DeathScene {
             default -> {
                 if (t < at("round_") + 6) yield holding(180);
                 if (t < at("stands_up")) {
-                    float k = ramp(t, at("round_") + 6, at("round_") + 50);
+                    float k = gets(t, at("round_") + 8, at("round_") + 50);
                     Vec3 a = holding(180), c = END.add(2.7, 0, -1.6);
                     yield a.lerp(c, k).lerp(c.lerp(BEFORE_HIM, k), k);
                 }
-                if (t < at("fetch")) yield BEFORE_HIM.lerp(TELLS, ramp(t, at("stands_up") + 12, at("men") + 4));
-                yield PLAYS.add(-0.9 * (1 - ramp(t, at("fetch"), at("fetch") + 34)), 0, -2.6 * (1 - ramp(t, at("fetch"), at("fetch") + 34)));
+                if (t < at("leaves")) yield BEFORE_HIM.lerp(TELLS, gets(t, at("stands_up") + 12, at("men") - 6));
+                yield TELLS.lerp(PLAYS, gets(t, at("leaves") + 8, at("kneels") - 8));
             }
         };
     }
@@ -165,15 +164,17 @@ public final class DeathScene {
     public static float singerYaw(BossState s, float t) {
         if (s == BossState.P5_FALL) return -14 * ramp(t, at("catch") + 12, at("catch") + 48);
         if (s != BossState.P5_FAREWELL || t < at("round_") + 6) return -14 + yaw(s, t);
-        if (t < at("fetch")) {
+        if (t < at("leaves")) {
             // to his face; and then to theirs
             Vec3 p = singer(s, t);
             float him = facing(p, END.add(0.1, 0, 0)), from = Mth.lerp(ramp(t, at("round_") + 6, at("round_") + 30), 0, 1), them = facing(TELLS, new Vec3(-2.6, 0, -39));
             float a = 166 + Mth.wrapDegrees(him - 166) * from;
             return a + Mth.wrapDegrees(them - a) * ramp(t, at("stands_up") + 8, at("stands_up") + 34);
         }
-        Vec3 to = END.add(0.8, 0, -3.2), at = singer(s, t);
-        return (float) (Mth.atan2(to.z - at.z, to.x - at.x) * Mth.RAD_TO_DEG) - 90F;
+        // round to him, and that way all the way there; and down beside him, a little out to you
+        float them = facing(TELLS, new Vec3(-2.6, 0, -39)), way = facing(TELLS, PLAYS), there = facing(PLAYS, END.add(0.6, 0, -1.9));
+        float a = them + Mth.wrapDegrees(way - them) * ramp(t, at("leaves"), at("leaves") + 14);
+        return a + Mth.wrapDegrees(there - a) * ramp(t, at("kneels") - 14, at("kneels") + 8);
     }
 
     private static float facing(Vec3 from, Vec3 to) { return (float) (Mth.atan2(to.z - from.z, to.x - from.x) * Mth.RAD_TO_DEG) - 90F; }
@@ -231,8 +232,8 @@ public final class DeathScene {
 
     private static float toHim(Vec3 at) { return (float) (Mth.atan2(END.z - at.z, END.x - at.x) * Mth.RAD_TO_DEG) - 90F; }
 
-    /** What he sees where you stand: the warrior of the prophecy, in exactly your shape, made of smoke. Four cuts, and it is you, and it is him. */
-    public static boolean warrior(BossState s, float t) { return s == BossState.P5_YOU && (t >= at("flash") && t < at("flash1") || t >= at("flash2") && t < at("flash3") || t >= at("flash4") && t < at("it")); }
+    /** What he sees where you stand: the warrior of the prophecy, in exactly your shape, made of smoke; on the drum, and the picture does not move for it. */
+    public static boolean warrior(BossState s, float t) { return s == BossState.P5_YOU && (t >= at("flash") && t < at("flash1") || t >= at("flash2") && t < at("it")); }
 
     /** Your fist, in the bowl. */
     public static Vec3 hand(You y, boolean right) {
@@ -253,8 +254,8 @@ public final class DeathScene {
     /** The top of step {@code i}, its middle. */
     public static Vec3 step(int i) { return new Vec3(0, RISE * (i + 1), FOOT - TREAD * i); }
 
-    /** How far step {@code i} has come up out of the ground (0..1). */
-    public static float risen(int i, BossState s, float t) { return s == BossState.P5_LOOSE ? ramp(t, at("steps") + i * 2.4F, at("steps") + i * 2.4F + 12) : till(s, BossState.P5_GOODBYE) ? 0 : 1; }
+    /** How far step {@code i} has come up out of the ground (0..1); and back into it, the top one first, as his serpents come home (the user: "the stairs need to go away"). */
+    public static float risen(int i, BossState s, float t) { return s == BossState.P5_LOOSE ? ramp(t, at("steps") + i * 2.4F, at("steps") + i * 2.4F + 12) : till(s, BossState.P5_GOODBYE) ? 0 : s == BossState.P5_FAREWELL ? 0 : 1 - ramp(t, at("sky") + (STEPS - 1 - i) * 1.9F, at("sky") + (STEPS - 1 - i) * 1.9F + 16); }
 
     /** How high you are over the sand there, going up them. */
     private static double climbed(double z) { return Mth.clamp((FOOT + TREAD / 2 - z) / TREAD * RISE + 0.1, 0, TOP.y); }
@@ -628,7 +629,7 @@ public final class DeathScene {
             int g = kind == 0 ? -1 : 1;
             List<Vec3> l = new ArrayList<>();
             // {to the side, up, toward him}
-            for (double[] p : new double[][]{{5.2, -14, -4}, {3.6, -5, -3.4}, {1.7, -1.4, -2.6}, {1.2, 0.2, -2.3}, {2.3, 1.2, -2.2}, {3.1, 2.1, -2.5}, {2.9, 3.2, -2.7}, {2.4, 3.65, -2.2}, {2.05, 3.3, -1.3}, {1.8, 2.7, -0.4}, {1.5, 2.15, 0.45}}) l.add(BEFORE.add(r.scale(p[0] * g)).add(f.scale(p[2])).add(0, p[1], 0));
+            for (double[] p : new double[][]{{5.2, -14, -4}, {3.6, -5, -3.4}, {1.7, -1.4, -2.6}, {1.2, 0.2, -2.3}, {2.1, 1.0, -2.2}, {2.7, 1.8, -2.5}, {2.6, 2.7, -2.7}, {2.2, 3.05, -2.2}, {1.85, 2.8, -1.3}, {1.6, 2.35, -0.5}, {1.35, 1.95, 0.25}}) l.add(BEFORE.add(r.scale(p[0] * g)).add(f.scale(p[2])).add(0, p[1], 0));
             VISION[kind] = spun(l.stream().map(q -> q.scale(8)).toList());          // (a point an eighth of a block)
         }
         Line l = VISION[kind];
@@ -675,6 +676,12 @@ public final class DeathScene {
         Object[][] l = FEELS.get(s);
         float late = (seed >>> 6 & 15) * 0.9F, k = 1, since = s == BossState.P5_THRONE && p != null && t >= at("still") ? over(p) - at("dawn") : 0;
         int now = (int) l[0][2], was = now;
+        // one of them, on his feet, on his own; and then the ones about him (the user: "maybe have one say it and stand up and then the others do it, and then all of them")
+        int nth = p == null ? -1 : calls(p);
+        if (nth >= 0 && s == BossState.P5_FAREWELL && t < at("all") - 14 + late) {
+            float from = nth == 0 ? at("name") + CALLS - 8 : at("few") + CALLS - 10 + nth % 4 * 2;
+            return new float[]{1, 7, ramp(t, from - 8, from + 4), Math.max(0, t - (nth == 0 ? at("name") : at("few")) - CALLS) % CHANT / CHANT};
+        }
         for (Object[] o : l) {
             if (((String) o[0]).isEmpty()) continue;
             float d = t - at((String) o[0]) - (int) o[1] - late - since;
@@ -686,6 +693,16 @@ public final class DeathScene {
         if (s == BossState.P5_FALL && t < 40) k = Math.min(k, ramp(t, 2 + late * 0.4F, 9 + late * 0.4F));
         float d = s == BossState.P5_FAREWELL ? t - at("all") : -1;
         return new float[]{was, now, k, d < 0 ? 0 : d % CHANT / CHANT};
+    }
+
+    /** Where the first one to say his name sits (in the stands, in the bowl); and how long into the beat he says it. */
+    public static final Vec3 CALLER = new Vec3(24.05, 9.0, 42.92);
+    public static final int CALLS = 22;
+
+    /** The one who calls him first: 0; the ones about him, who are next: 1 and on; anybody else: -1. */
+    private static int calls(Vec3 p) {
+        double d = Math.hypot(p.x - CALLER.x, p.z - CALLER.z);
+        return d < 0.5 ? 0 : d < 3.1 && Math.floorMod((int) Math.round(p.x * 5 + p.z * 3), 5) < 2 ? 1 + Math.floorMod((int) Math.round(p.x * 7 + p.z * 11), 8) : -1;
     }
 
     /** Whether a fan in that seat has his hat off by now. */
@@ -708,8 +725,11 @@ public final class DeathScene {
         l.add(new Mark("5", X, -16.4, 0, 1, at("slid") - 4, 90));
         l.add(new Mark("6", -4.4, -14.2, 0, 1, HAND_LANDS, 40));
         for (int i = 0; i < 3; i++) l.add(new Mark("" + (7 + i), X, -17.0 - 1.2 * i, 0, 1, when(-17.0 - 1.2 * i), 1));
-        String[] w = {"drag1", "drag2", "wrist1", "wrist2", "catch"};
+        String[] w = {"drag1", "drag2", "wrist1", "slides", "catch"};
         for (int i = 0; i < 5; i++) l.add(new Mark("" + (10 + i % 3), -1.12 + 0.1 * (i % 2), -17.4 - i * 0.78, i * 1.3F, 1, at(w[i]) + (i < 2 ? 6 : 1), 3));
+        // his face, on the sand: it comes out from under him, all the way round
+        l.add(new Mark("5", X + 0.1, -21.6, 2.5F, 1.7F, at("flat") + 1, 60));
+        l.add(new Mark("6", X - 0.5, -22.3, 0.7F, 1.5F, at("flat") + 1, 16));
         l.add(new Mark("13", X, -19.9, 0, 1, at("catch"), 320));
         return marks = l;
     }

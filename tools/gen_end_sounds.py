@@ -73,8 +73,10 @@ def fall():
 
 
 def one_drum():
-    """The three pictures of it are on this: the drum of Helvar's army, as it is in Groid World (the user: "just take that sound file and use it"; main copies the file itself)."""
-    return clip(os.path.join(SRC, 'helvar_drum.ogg'))
+    """What he sees is on this: the drum of Helvar's army, as it is in Groid World (the user: "just take that sound file and use it"), cut to one beat of it (then: "splice it up by two
+    drum beats": DeathCues, one every 18 ticks, two to a picture)."""
+    y = clip(os.path.join(SRC, 'helvar_drum.ogg'), 0, 1.25)
+    return y * curve(tt(1.3)[:len(y)], (0, 1), (.62, 1), (1.0, .28), (1.25, 0))
 
 
 def warm():
@@ -260,10 +262,22 @@ NAMES = 25.2                                  # about where in it all of them co
 
 
 def name():
-    """One small voice, up in the stands, on its own: twice."""
+    """One small voice, up in the stands, on its own: twice, a call of theirs apart (DeathScene.CHANT)."""
     p = sorted(said('p5_name'), key=lambda q: -len(q[2]))[:2]
-    y = mix(*(at(fade(tuned(q[2], 3), .01, .08), i * 4 * BEAT, 1 - .1 * i) for i, q in enumerate(p)))
+    y = mix(*(at(fade(tuned(q[2], 3), .01, .08), i * 1.8, .85 + .15 * i) for i, q in enumerate(p)))
     return reverb(hp(y, 180), sec=2.2, wet=.2, pre=.07, dark=4800, seed=371)
+
+
+def few():
+    """The ones about him: up, one after another, and it is his name again, twice, not quite together."""
+    r = rng_of(376)
+    p = said('p5_name') + said('p5_chant')
+    parts = []
+    for c in range(2):
+        for i in range(5 + 3 * c):
+            _, a, y = p[(i * 3 + c) % len(p)]
+            parts.append(at(fade(tuned(y, (-1.5, 1, 0, 2.4, -.7, 1.7, -2.2, .5)[i]), .01, .08), max(0, .30 + c * 1.8 - a + abs(r.normal(0, .035))), r.uniform(.6, 1)))
+    return reverb(hp(mix(*parts), 170), sec=2.2, wet=.18, pre=.06, dark=5000, seed=376)
 
 
 def names():
@@ -461,14 +475,19 @@ def coil():
 
 
 def murmur():
-    """Everybody there, back: they breathe, and look at their hands, and talk, low (P5_THRONE himback - 14, till his maestro cannot: P5_FAREWELL breaks)."""
-    n = beat('throne_end') - beat('himback') + .7 + beat('breaks')
-    y = clip(os.path.join(CROWD, 'ambience5.mp3'), 40, n + .1)[:int(n * SR)]
+    """Everybody there, back: they breathe, and look at their hands, and talk, low (P5_THRONE himback - 14, till the band has the song: the user: "keep the stadium murmur until the song starts to play")."""
+    n = beat('throne_end') - beat('himback') + .7 + beat('song') + 1.0
+    y = clip(os.path.join(CROWD, 'ambience5.mp3'), 40)
+    while len(y) < n * SR:                                                 # (as long as that takes: into itself, over three seconds)
+        z, m = clip(os.path.join(CROWD, 'ambience5.mp3'), 40), 3 * SR
+        k = np.linspace(0, 1, m)
+        y = np.concatenate([y[:-m], y[-m:] * np.cos(k * np.pi / 2) + z[:m] * np.sin(k * np.pi / 2), z[m:]])
+    y = y[:int(n * SR)]
     t = tt(n)[:len(y)]
     # (a stadium with nothing going on: what stands out of it taken down)
     env = lp(np.abs(y), 1.2) + 1e-4
     y = y * np.clip(np.median(env) / env, .3, 1.6)
-    return lp(hp(y, 130), 3400) * curve(t, (0, 0), (3.0, 1), (n - 3.5, .85), (n - .2, 0), (n, 0))
+    return lp(hp(y, 130), 3400) * curve(t, (0, 0), (3.0, 1), (n - 5, .85), (n - .8, 0), (n, 0))
 
 
 def cries(who, seed):
@@ -647,15 +666,15 @@ def impact():
 
 
 MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch, 'wind': wind, 'cold': cold,
-        'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
+        'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'few': few, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
         'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh,
         'inside': inside, 'quake': quake, 'panic': panic, 'ascent': ascent, 'pulse': pulse, 'dive': dive, 'impact': impact,
         'smash': smash, 'burst': burst, 'rake': rake, 'glide': glide, 'coil': coil, 'murmur': murmur, 'sob': sob, 'sobs': sobs}
-FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath', 'smash', 'burst', 'rake', 'glide', 'coil', 'murmur', 'sobs'}
+FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'few', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath', 'smash', 'burst', 'rake', 'glide', 'coil', 'murmur', 'sobs'}
 
 
 # how loud the loudest 0.4 s of each is (dB; his song is at -9 in the clip): the end of the world is not a rumble in the next room
-LOUD = {'names': -6, 'name': -12, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'quake': -8, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
+LOUD = {'names': -6, 'name': -12, 'few': -9, 'drum': -6, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'quake': -8, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
 
 
 def loud(y, db):
@@ -670,10 +689,6 @@ def loud(y, db):
 
 
 def one(n):
-    if n == 'drum':
-        import shutil
-        shutil.copyfile(os.path.join(SRC, 'helvar_drum.ogg'), os.path.join(ASSETS, 'sounds/end/drum.ogg'))
-        return n
     y = np.nan_to_num(MADE[n]())
     write_ogg(os.path.join(ASSETS, 'sounds/end/%s.ogg' % n), fade(loud(y, LOUD[n]) if n in LOUD else y, .001, .03), None if n in LOUD else 0.9)
     return n
