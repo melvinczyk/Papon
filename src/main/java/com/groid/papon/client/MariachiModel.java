@@ -110,6 +110,10 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         mm.last = now;
         if (mem.size() > 64) mem.keySet().removeIf(id -> Minecraft.getInstance().level == null || Minecraft.getInstance().level.getEntity(id) == null);
         if (!m.actor()) gaze(m, mm, partial, dt, s);
+        // (the finale's: straight ahead, as painted; the model is the fight's band's too, and kept the last look of theirs)
+        else for (String e : new String[]{"eye_r", "eye_l"}) if (bone(e) != null) {
+            rest(bone(e));
+        }
         blink(m, partial, s);
         if (s != BandState.PLAY && s != BandState.COUNT) talk(m, partial);
         if (s == BandState.DREAD || s == BandState.TAKEN) cry(m, partial);
@@ -396,6 +400,13 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         }
         // in each other's arms: shut
         if (s == BandState.HUG && mm.held > 14) scale(bone("eyelids"), 1);
+    }
+
+    private static void rest(CoreGeoBone e) {
+        e.setPosX(0);
+        e.setPosY(0);
+        e.setScaleX(1);
+        e.setScaleY(1);
     }
 
     private static com.groid.papon.boss.PaponBossEntity him;
