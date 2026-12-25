@@ -840,5 +840,7 @@ if __name__ == '__main__':
         save(guardian_aura(), 'textures/entity/papon_aura_guardian.png')
     if 'band' in what:
         save(turned('mariachi'), 'textures/entity/mariachi_muertos.png')
+        import band_eyes                                               # (their eyes are bones of their own)
+        band_eyes.patch('mariachi_muertos')
         for i, look in enumerate(('marigold', 'turquesa', 'rosa')):        # three in the stands (ColiseumCrowdRenderer.TEX_DEAD)
             save(turned('arena_fan', look), 'textures/entity/arena_fan_muertos%s.png' % ('_%d' % i if i else ''))

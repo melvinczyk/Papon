@@ -773,7 +773,8 @@ public final class Cinematic {
                 double k = t < 34 ? 0 : Math.min(1, (t - 34) / 30.0);
                 k = k * k * (3 - 2 * k);
                 Vec3 look = guitar.lerp(sf, k);
-                Vec3 eye = guitar.add(stageFacing.scale(1.75 - Math.min(1, t / 34.0) * 0.35)).add(stageSide.scale(1.75 - Math.min(1, t / 34.0) * 0.25)).add(0, 0.5, 0)
+                // (from in front, over the strings: his arm is before them from the side)
+                Vec3 eye = guitar.add(stageFacing.scale(2.05 - Math.min(1, t / 34.0) * 0.3)).add(stageSide.scale(0.75 - Math.min(1, t / 34.0) * 0.3)).add(0, 0.8, 0)
                         .lerp(sf.add(stageFacing.scale(3.0)).add(stageSide).add(0, -0.4, 0), k);
                 return new Shot(eye, look, 46, 0, t == 0);
             }

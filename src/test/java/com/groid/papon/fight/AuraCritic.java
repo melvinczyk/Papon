@@ -177,10 +177,13 @@ final class AuraCritic implements SimScene {
             JsonObject o = new JsonObject();
             com.google.gson.JsonArray l = new com.google.gson.JsonArray();
             for (int i = 0; i < story.ticks.size(); i++) {
-                float free = 1;
+                float free = 1, under = com.groid.papon.client.CrowdSounds.under(story.ticks.get(i).state());
                 // (his band is not him: VoiceDuck)
-                for (Story.Said s : story.said) if (i >= s.at() && i < s.at() + s.ticks()) free = Math.min(free, !s.who().equals("him") && com.groid.papon.boss.GuardianScene.party(story.ticks.get(i).state()) ? 0.49F : 0);
-                l.add(com.groid.papon.client.CrowdSounds.stadium(which, AuraScene.noise(story.ticks.get(i).state(), story.ticks.get(i).t()), free, com.groid.papon.client.CrowdSounds.under(story.ticks.get(i).state())));
+                for (Story.Said s : story.said) if (i >= s.at() && i < s.at() + s.ticks()) {
+                    if (free > 0 && !s.who().equals("him") && com.groid.papon.boss.GuardianBand.yields(story.ticks.get(i).state())) under = com.groid.papon.client.CrowdSounds.THEIRS;
+                    free = 0;
+                }
+                l.add(com.groid.papon.client.CrowdSounds.stadium(which, AuraScene.noise(story.ticks.get(i).state(), story.ticks.get(i).t()), free, under));
             }
             o.addProperty("sound", which == 0 ? "papon:crowd.ambience" : "papon:crowd.frenzy");
             o.add("level", l);

@@ -123,6 +123,30 @@ public final class GuardianBand {
         return p == null ? 0 : p.way + side(r) * p.in;
     }
 
+    private static final Vec3[] STAND = {new Vec3(0, 0, -36.4), new Vec3(-5.6, 0, -41), new Vec3(-3.4, 0, -41), new Vec3(-1.2, 0, -41), new Vec3(-6.6, 0, -38.6), new Vec3(-5, 0, -37.4), new Vec3(-3.3, 0, -38.2),
+            new Vec3(3.4, 0, -38.2), new Vec3(5, 0, -37.4), new Vec3(6.8, 0, -38.7), new Vec3(1.2, 0, -41), new Vec3(3.4, 0, -41), new Vec3(5.6, 0, -41)};
+
+    /** Where his eyes are: {degrees to his left, degrees up}. On the moon while they have their backs to the house; on the man he is with; on the one who leads them, once he has spoken; on Papon. */
+    public static float[] glance(BandRole r, BossState s, float t) {
+        Act a = act(r, s, t);
+        Vec3 me = STAND[r.ordinal()].add(a.off);
+        BandRole other = switch (r) {
+            case TRUMPET_1 -> BandRole.TRUMPET_2; case TRUMPET_2 -> BandRole.TRUMPET_1; case VIOLIN_1 -> BandRole.VIOLIN_2; case VIOLIN_2 -> BandRole.VIOLIN_1;
+            case VIHUELA -> BandRole.GUITARRON; case GUITARRON -> BandRole.VIHUELA; case CORO_1, CORO_3 -> BandRole.CORO_2; case CORO_2 -> t % 90 < 45 ? BandRole.CORO_1 : BandRole.CORO_3;
+            case GUITAR -> BandRole.VIHUELA; default -> BandRole.SINGER;
+        };
+        if (s == BossState.P4_BOW || s == BossState.P4_SERPENTS) return a.state == BandState.GAZE ? new float[]{0, 24} : new float[]{0, r.singer() ? 0 : 10};
+        boolean them = s == BossState.P4_TOBAND && a.state == BandState.PUMP || s == BossState.P4_HONOR && t >= up() + 14 && t < at("orgullo");
+        if (!r.singer() && s == BossState.P4_HONOR && t >= at("orgullo")) other = BandRole.SINGER;
+        else if (r.singer() || !them) return glance(new Vec3(0, 0.6, -31.2).subtract(me), a.turn);
+        return glance(STAND[other.ordinal()].add(act(other, s, t).off).subtract(me), a.turn);
+    }
+
+    public static float[] glance(Vec3 to, float yaw) {
+        double a = Math.toRadians(yaw), left = to.x * Math.cos(a) + to.z * Math.sin(a), on = -to.x * Math.sin(a) + to.z * Math.cos(a);
+        return new float[]{(float) Math.toDegrees(Math.atan2(left, on)), (float) Math.toDegrees(Math.atan2(to.y, Math.max(0.5, Math.hypot(left, on))))};
+    }
+
     /** Into each other's arms, from how he stood. */
     private static Act hold(BandRole r, float t, int at, float from) {
         float k = ramp(t, at + 2, at + 14);
@@ -177,6 +201,13 @@ public final class GuardianBand {
             new Said(BossState.P4_HONOR, "maestro", 0, BandRole.VIOLIN_2, "p4_maestro", 36),
             new Said(BossState.P4_HONOR, "maestro", 1, BandRole.TRUMPET_2, "p4_maestro", 36),
             new Said(BossState.P4_HONOR, "maestro", 2, BandRole.CORO_1, "p4_maestro", 36)};
+
+    /** Where what his band say is the scene's as much as what he says (2026-12-24, the user: "the mariachi are too quiet or the crowd is too loud. We can't hear them"): at your ear wherever the
+     *  camera is (client/SoundMix; tools/fight_sound.py). */
+    public static boolean heard(BossState s) { return yields(s) || s == BossState.P4_HALFBAKED; }
+
+    /** ...and where the stands and the song go down under it (VoiceDuck, CrowdSounds). Not in the roar he rises to: that is locked as it is. */
+    public static boolean yields(BossState s) { return GuardianScene.party(s) || GodScene.on(s) || WakeScene.on(s); }
 
     /** His place, and how he stands on it, from how the coliseum has him. */
     public static Vec3 place(Vec3 spot, Act a) { return spot.add(a.off); }

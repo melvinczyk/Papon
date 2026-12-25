@@ -55,6 +55,11 @@ public final class SoundMix {
                 || src == SoundSource.AMBIENT)) return;
         if (bandVoice && !id.getPath().equals("voice.band.count")) {
             // (the count-in is the music's own start: as loud as the singer can)
+            PaponBossEntity him = Cinematic.isActive() ? MuertosSky.boss() : null;
+            if (him != null && com.groid.papon.boss.GuardianBand.heard(him.getBossState())) {
+                event.setSound(new Near(new Scaled(s, VoiceDuck.band() / Math.max(0.1F, s.getVolume()))));
+                return;
+            }
             event.setSound(new Scaled(s, BAND * VoiceDuck.band()));
             return;
         }

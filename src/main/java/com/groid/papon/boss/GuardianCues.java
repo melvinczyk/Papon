@@ -73,7 +73,7 @@ public final class GuardianCues {
         far(l, "", GuardianScene.BOW_HIT, "papon:guardian.struck", 1.0F, 1.0F);
         // its teeth come apart; and its jaw, all the way down
         far(l, "p4.jaw6", 0, "papon:guardian.teeth", 1.0F, 1.0F);
-        far(l, "p4.jaw6", 24, "papon:guardian.jaw", 1.0F, 1.0F);
+        far(l, "p4.jaw6", 24, "papon:guardian.jaw", 0.75F, 1.0F);
         far(l, "p4.inside", 12, "papon:guardian.growl", 1.0F, 1.0F);
         l = of(m, BossState.P4_SERPENTS);
         // (2026-12-24, the user: "whenever the serpents come out they should rumble ... a feeling of something huge and powerful") The ground; it, over the moon's teeth; what it has to say; and

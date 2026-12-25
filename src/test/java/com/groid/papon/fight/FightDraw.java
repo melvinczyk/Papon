@@ -737,6 +737,8 @@ final class FightDraw {
         BandRole[] roles = BandRole.values();
         GeoSim.Actor[] players = new GeoSim.Actor[roles.length];
         JsonArray frames = new JsonArray();
+        JsonArray[] asked = new JsonArray[13];
+        for (int j = 0; j < asked.length; j++) asked[j] = new JsonArray();
         try (PoseTrack track = new PoseTrack(DIR, scene)) {
             for (String r : new String[]{"papon_boss", "papon_ascended", "papon_muertos"}) track.actor("him " + r, r, actor(him, r, "papon_boss", 3));
             GeoSim.Actor small = new GeoSim.Actor("assets/papon/geo/entity/wandering_papon.geo.json", clips("wandering_papon"), "animation.wandering_papon.", 5);
@@ -766,9 +768,10 @@ final class FightDraw {
                 }
                 if (Scenes.BY_NAME.containsKey(scene)) filmed.add(remember(k, s, panels.get(i), a));
                 if (scene.equals("apology")) song(i);
-                if (wake) Cast.set(com.groid.papon.client.SongPlayer.class, null, "active", false);
+                else if (scene.equals("god") || scene.equals("guardian")) song(story, i);
+                else Cast.set(com.groid.papon.client.SongPlayer.class, null, "active", false);
                 for (int j = 0; j < roles.length; j++) {
-                    if (scene.equals("apology") || wake || scene.equals("guardian") && (k.state() == BossState.P4_SOULS || com.groid.papon.boss.GuardianBand.on(k.state()) || k.state() == BossState.P4_MUCHACHAS || k.state() == BossState.P4_GOODTIME)) {
+                    {
                         Cast.Mariachi who = Cast.band.get(j);
                         who.line = "";
                         for (Story.Said q : story.said) if (wake && q.at() <= i && i < q.at() + q.ticks() && !q.who().equals("him")) for (Object[] l : WakeScene.SAID) if (l[2].equals(q.line()) && l[3] == roles[j]) {
@@ -787,6 +790,10 @@ final class FightDraw {
                         }
                         GeoSim.Actor player = players[j];
                         who.state = band(roles[j], k);
+                        who.look = scene.equals("guardian") && com.groid.papon.boss.GuardianBand.on(k.state()) ? com.groid.papon.boss.GuardianBand.glance(roles[j], k.state(), k.t())
+                                : com.groid.papon.boss.GuardianBand.glance(k.at().add(0, 2.2, 0).subtract(who.position().add(0, 1.6, 0)), yawOf(who, k, wake));
+                        for (Story.Said q : story.said) if ((q.line().equals("p3_wings") && roles[j] == BandRole.TRUMPET_1 || q.line().equals("p4_hype_look") && roles[j] == BandRole.VIOLIN_1) && q.at() <= i && i < q.at() + q.ticks()) { who.line = q.line(); who.said = i - q.at(); }
+                        who.robbed = scene.equals("god") && j == 0 && (k.state().ordinal() < P3_TOSS.ordinal() && k.state() != P3_GO || k.state() == P3_TOSS && k.t() < beat("toss.catch", 0) || k.state() == P3_ASCEND);
                         who.tickCount = i;
                         player.custom(m -> {
                             rig = player.getAnimationProcessor();
@@ -796,6 +803,7 @@ final class FightDraw {
                     com.groid.papon.boss.GuardianBand.Act act = scene.equals("guardian") && com.groid.papon.boss.GuardianBand.on(k.state()) ? com.groid.papon.boss.GuardianBand.act(roles[j], k.state(), k.t()) : null;
                     ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), act != null && act.from() > 0 ? i - k.t() + act.from() : wake ? WakeScene.band(roles[j], WakeScene.clock(k.state(), k.t())).since() : i);
                     players[j].pose(i);
+                    asked[j].add(clip(roles[j], band(roles[j], k)));
                 }
                 boolean up = last && Dead.girls(k.state(), k.t());
                 for (int j = 0; up && j < girls.length; j++) if (Dead.up(j, k.state(), k.t())) {
@@ -835,7 +843,12 @@ final class FightDraw {
             if (s != null) { c.add("eye", v(s.eye)); c.add("aim", v(s.aim)); }
             cam.add(c);
         }
-        for (Story.Said q : story.said) if (q.who().equals("singer") || q.who().equals("band")) cues.add(cue(q.at(), "papon:voice.band." + q.line(), seen.get(q.at()).eye.lerp(seen.get(q.at()).aim, 0.5), 0.8F, 1));
+        for (Story.Said q : story.said) if (q.who().equals("singer") || q.who().equals("band")) {
+            JsonObject said = cue(q.at(), "papon:voice.band." + q.line(), seen.get(q.at()).eye.lerp(seen.get(q.at()).aim, 0.5), 0.8F, 1);
+            if (com.groid.papon.boss.GuardianBand.heard(story.ticks.get(q.at()).state()) && !q.line().equals("count")) said.addProperty("front", true);
+            if (said.has("front") && com.groid.papon.boss.GuardianBand.yields(story.ticks.get(q.at()).state())) said.addProperty("yields", true);
+            cues.add(said);
+        }
         else cues.add(cue(q.at(), "papon:voice.boss2." + q.line(), q.who().equals("him") ? wake ? story.ticks.get(q.at()).at().add(0, 2, 0) : shop ? new Vec3(0, 2.6, -1.6) : !truck ? new Vec3(0, 2, 0.4) : q.at() >= story.start(CHUG) ? new Vec3(1.2, 1.7, 5.3) : new Vec3(0, 2.6, -1.6) : new Vec3(0, 1, 0.9), 2.5F, 1));
         if (truck) {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
@@ -873,6 +886,9 @@ final class FightDraw {
         out.add("camera", cam);
         out.add("cues", cues);
         Files.writeString(DIR.resolve(scene + ".json"), out.toString());
+        JsonArray acts = new JsonArray();
+        for (JsonArray a : asked) acts.add(a);
+        Files.writeString(DIR.resolve(scene + "_band.json"), acts.toString());                  // (what each of the band is in, tick by tick: tools/band_body.py)
         return frames.size();
     }
 
@@ -937,6 +953,40 @@ final class FightDraw {
         Cast.set(c, null, "active", true);
     }
 
+    /** ...and his own two songs (scenes 4 and 6), a part after the other as the clip's sound has them. */
+    private void song(Story story, int i) {
+        Class<?> c = com.groid.papon.client.SongPlayer.class;
+        boolean god = scene.equals("god");
+        com.groid.papon.boss.Song song = com.groid.papon.boss.Song.get(god ? com.groid.papon.boss.Song.PARA_SIEMPRE : com.groid.papon.boss.Song.PERSONA_IDEAL);
+        List<Object[]> parts = new ArrayList<>();
+        if (god) for (String id : new String[]{"serenade", "pickup", "verse1"}) parts.add(new Object[]{story.start(P3_SERENADE) + beat("serenade.start", 4) + (int) Math.round(song.byId(id).start() * 20), id});
+        else {
+            int at = story.start(P4_HONOR) + GuardianScene.at("song");
+            for (Object[] q : new Object[][]{{at, "intro"}, {at + 228, "intro"}, {at + 455, "intro"}, {story.start(P4_GOODTIME) + GuardianScene.at("go"), "verse1"}}) parts.add(q);
+        }
+        Cast.world.time = i;
+        Object[] on = null;
+        for (Object[] q : parts) if ((int) q[0] <= i) on = q;
+        boolean plays = on != null && !(god && i >= story.start(P3_ASCEND) + beat("ascend.fist", 0));
+        if (plays) {
+            Cast.set(c, null, "current", song.byId((String) on[1]));
+            Cast.set(c, null, "currentAt", (long) (int) on[0]);
+            Cast.set(c, null, "again", false);
+            Cast.set(c, null, "song", song);
+        }
+        Cast.set(c, null, "active", plays);
+    }
+
+    /** Which way one of the band is turned (as in {@link #frame}). */
+    private float yawOf(Cast.Mariachi m, Story.Tick k, boolean wake) {
+        if (DeathScene.on(k.state())) return End.turned(m, k.state(), k.t());
+        if (GuardianScene.on(k.state())) return Dead.turned(m.role.ordinal(), k.state(), k.t());
+        if (!wake) return m.home;
+        Vec3 d = WakeScene.GORDO.subtract(m.position());
+        float to = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F;
+        return m.home + Mth.wrapDegrees(to - m.home) * WakeScene.stare(m.role, WakeScene.clock(k.state(), k.t()));
+    }
+
     private JsonObject frame(Story.Tick k, Seen s, int time, int i, String rigName, List<Seen> seen) throws Exception {
         JsonObject o = new JsonObject();
         int a = time, z = time;
@@ -971,10 +1021,7 @@ final class FightDraw {
         boolean guardian = GuardianScene.on(k.state()), end = DeathScene.on(k.state());
         if (wake) for (Cast.Mariachi m : Cast.band) {
             // (MariachiEntity.turnTo)
-            float stare = WakeScene.stare(m.role, WakeScene.clock(k.state(), k.t()));
-            Vec3 d = WakeScene.GORDO.subtract(m.position());
-            float to = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F;
-            l.add(body(m.position(), m.home + Mth.wrapDegrees(to - m.home) * stare, 1.9F, m.role.ordinal()));
+            l.add(body(m.position(), yawOf(m, k, true), 1.9F, m.role.ordinal()));
         }
         else if (!truck && !shop && !field) for (Cast.Mariachi m : Cast.band) l.add(body(m.position(), end ? End.turned(m, k.state(), k.t()) : guardian ? Dead.turned(m.role.ordinal(), k.state(), k.t()) : m.home, 1.9F, m.role.ordinal()));
         o.add("band", l);

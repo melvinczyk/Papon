@@ -52,8 +52,11 @@ def mix(scene, t0, t1):
     # the music, a little under him (VoiceDuck.music)
     under = np.ones(n)
     for c in d['cues']:
-        if '.boss2.' in c['sound']:
+        if '.boss2.' in c['sound'] or c.get('yields'):
             a, m = int((c['at'] - t0) / 20 * SR), len(F.pcm(file_of(c['sound']), 1))
+            if c.get('yields'):                        # (VoiceDuck.MUSIC_UNDER_BAND)
+                under[max(0, a):max(0, a + m)] = np.minimum(under[max(0, a):max(0, a + m)], 0.5)
+                continue
             under[max(0, a):max(0, a + m)] = 0.45 if scene == 'apology' else 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
     if 'song' in d:                                    # (tick by tick: GuardianScene.song, as VoiceDuck follows it)
         v, was = [], 1.0
@@ -61,7 +64,7 @@ def mix(scene, t0, t1):
             was += (want - was) * (0.3 if want < was else 0.12)
             v.append(was)
         under = np.interp(t0 + np.arange(n) / SR * 20, np.arange(len(v)), v)
-    talk = [(c['at'], c['at'] + len(F.pcm(file_of(c['sound']), 1)) / SR * 20) for c in d['cues'] if '.boss2.' in c['sound']]
+    talk = [(c['at'], c['at'] + len(F.pcm(file_of(c['sound']), 1)) / SR * 20) for c in d['cues'] if '.boss2.' in c['sound'] or c.get('yields')]     # (front, yields: his band's, GuardianBand)
     # the stands' own voices in his arrival and his apology: down under him however long ago they began (SoundMix.Stands)
     hush, was = [], 1.0
     for i in range(t1 + 2):
@@ -80,7 +83,7 @@ def mix(scene, t0, t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]
         y, gains = F.pcm(path, c['pitch']), np.ones(2)
-        near = '.boss2.' in c['sound']                  # (SoundMix.Near)
+        near = '.boss2.' in c['sound'] or c.get('front')                  # (SoundMix.Near)
         if s and not c.get('flat') and not near:                    # (flat: the band, the same wherever the camera is)
             eye, aim = np.array(s['eye']), np.array(s['aim'])
             v = np.array(c['pos']) - eye
@@ -90,7 +93,9 @@ def mix(scene, t0, t1):
             gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (reach(c['sound']) * max(1.0, c['volume'])))
         if not (long_ or c.get('flat') or ':voice.' in c['sound'] or ':boss.cine_' in c['sound'] or ':boss.laser_' in c['sound'] or ':boss.giant_' in c['sound']):
             gains = gains * (0.5 if stands else 0.185 if any(x <= c['at'] < z for x, z in talk) else 0.5)          # (SoundMix.FIGHT, VoiceDuck.get)
-        if ':voice.band.' in c['sound'] and '.count' not in c['sound'] and not c.get('flat'):
+        if c.get('front'):
+            gains = np.ones(2) / max(0.1, c['volume'])
+        elif ':voice.band.' in c['sound'] and '.count' not in c['sound'] and not c.get('flat'):
             gains = gains * 0.62                                                                   # (SoundMix.BAND)
         a = int((start - t0) / 20 * SR)
         if 'until' in c:                               # (cut short: it goes as the next comes in)

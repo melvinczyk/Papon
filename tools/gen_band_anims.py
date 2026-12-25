@@ -1360,7 +1360,7 @@ def gather(kind):
 
 # two of them together (GuardianBand.Pair, the same numbers): side by side, turned in on each other, their faces to whoever is out in front (a head as wide as he is has no face from the side):
 # {who: (the other, on which hand of him he is himself: -1 his right, how far apart, how far each is turned in)}, holding on to each other, and before that
-HELD = {'violin_1': ('violin_2', -1, 1.20, 10), 'violin_2': ('violin_1', 1, 1.20, 10), 'trumpet_1': ('trumpet_2', -1, 1.38, 10), 'trumpet_2': ('trumpet_1', 1, 1.38, 10), 'vihuela': ('guitarron', -1, 1.46, 8), 'guitarron': ('vihuela', 1, 1.46, 8)}
+PAIRS = {'violin_1': ('violin_2', -1, 1.20, 10), 'violin_2': ('violin_1', 1, 1.20, 10), 'trumpet_1': ('trumpet_2', -1, 1.38, 10), 'trumpet_2': ('trumpet_1', 1, 1.38, 10), 'vihuela': ('guitarron', -1, 1.46, 8), 'guitarron': ('vihuela', 1, 1.46, 8)}
 FISTS = {'trumpet_1': ('trumpet_2', -1, 1.8, 18), 'trumpet_2': ('trumpet_1', 1, 1.8, 18), 'violin_1': ('violin_2', -1, 1.8, 26), 'violin_2': ('violin_1', 1, 1.8, 26)}
 
 
@@ -1411,19 +1411,19 @@ def crying(a, meet, L, first):
 def hug(who):
     """Held, 12 s: the hat pushed down his back, his arms open; and side by side, head to head: one arm round behind the other, one hand in his in front of them; eyes shut; the hand on
     the other's back thumps it, and then only holds on."""
-    other, g, far, _ = HELD[who]
+    other, g, far, _ = PAIRS[who]
     L, slow = 12.0, .55 if who.startswith('trumpet') else 0
     a = state(M('hug_' + who, L, 'hold'), True, False)
     on_back(a, .05, .38)
     steps(a, .15, .85, 2)
     meet, first = .72 + slow * .4, 1 if g < 0 else 0
     near_, out, o = ('l', 'r', -1) if g < 0 else ('r', 'l', 1)           # (the arm on his side)
-    back = on(who, HELD, -wide(other) - .10, -g * wide(other) * .45, 10.5 * tall(other))
+    back = on(who, PAIRS, -wide(other) - .10, -g * wide(other) * .45, 10.5 * tall(other))
     pats = []
     for i in range(3):
         t = meet + .5 + i * .34 + first * .17
         pats += [(t, back + [0, .6, 2.6], 'easeOutQuad'), (t + .13, back, 'easeInQuad')]
-    hold = between(who, HELD, wide(who) + .34, 5.6 * tall('violin_1'), .05 * g)
+    hold = between(who, PAIRS, wide(who) + .34, 5.6 * tall('violin_1'), .05 * g)
     grip = [(round(meet + .3 + i * .3, 3), hold + [0, -1.2 if i % 2 else .4, 0], 'easeInOutSine') for i in range(4)]
     first_hat = lambda q: [(0, ([-20, 0, -10 * q], 1)), (.08, [11 * q, 23, 0], 'easeOutQuad'), (.24, [11 * q, 24, 3])] if q < 0 else [(0, ([-20, 0, -10], 1))]
     hands(a, near_, first_hat(-1 if near_ == 'r' else 1) + [(.5, ([-50, -6 * -o, -66 * -o], 1.15), 'easeInOutSine'), (meet, back, 'easeInOutSine')] + pats + [(L, back)], ahead=-5)
@@ -1448,8 +1448,8 @@ def hug_gordo():
     who, L = 'guitarron', 12.0
     a = state(M('hug_guitarron', L, 'hold'), True, False)
     on_back(a, .1, .42)
-    back = lambda up: on(who, HELD, -wide('vihuela') - .10, -wide('vihuela') * .5, up + 9 * tall('vihuela'))
-    belly = lambda up: on(who, HELD, wide('vihuela') + .12, -wide('vihuela') * .1, up + 4.5 * tall('vihuela'))
+    back = lambda up: on(who, PAIRS, -wide('vihuela') - .10, -wide('vihuela') * .5, up + 9 * tall('vihuela'))
+    belly = lambda up: on(who, PAIRS, wide('vihuela') + .12, -wide('vihuela') * .1, up + 4.5 * tall('vihuela'))
     hands(a, 'r', [(0, ([-20, 0, 10], 1)), (.12, [-11, 23, 0], 'easeOutQuad'), (.28, [-11, 24, 3]), (.55, ([-60, 4, 70], 1.25), 'easeOutBack'), (1.0, ([-64, 4, 66], 1.25)), (1.35, back(-.1), 'easeInOutSine'), (1.75, back(LIFT), 'easeInOutSine'), (L, back(LIFT))], ahead=-5)
     hands(a, 'l', [(0, ([-20, 0, -10], 1)), (.5, ([-60, -4, -70], 1.25), 'easeOutBack'), (1.0, ([-64, -4, -66], 1.25)), (1.35, belly(-.1), 'easeInOutSine'), (1.75, belly(LIFT), 'easeInOutSine'), (L, belly(LIFT))], ahead=3)
     a.pos('arm_r', [(0, [0, 0, 0]), (1.0, [0, 0, 0]), (1.35, [0, 0, 5], 'easeInOutSine'), (L, [0, 0, 5])], 'lin')
@@ -1473,8 +1473,8 @@ def hug_vihuela():
     a = state(M('hug_vihuela', L, 'hold'), True, False)
     on_back(a, .2, .5)
     no = np_(-9, 15, -9)
-    back = on(who, HELD, -wide('guitarron') - .08, -.1, 13 * tall('guitarron')) - [0, up, 0]
-    belly = on(who, HELD, wide('guitarron') + .06, -.25, 8 * tall('guitarron')) - [0, up, 0]
+    back = on(who, PAIRS, -wide('guitarron') - .08, -.1, 13 * tall('guitarron')) - [0, up, 0]
+    belly = on(who, PAIRS, wide('guitarron') + .06, -.25, 8 * tall('guitarron')) - [0, up, 0]
     hands(a, 'r', [(0, ([-20, 0, 10], 1)), (.15, [-11, 23, 0], 'easeOutQuad'), (.35, [-11, 24, 3]), (.7, no, 'easeOutQuad'), (.85, no + np_(1, 0, 0)), (1.0, no), (1.15, no + np_(1, 0, 0)), (1.35, ([-60, 0, 70], 1.1), 'easeOutQuad'), (1.75, ([-80, 0, 110], 1.1), 'easeOutQuad')]
           + [(1.75 + i * .2, ([-80, 0, 110 if i % 2 else 70], 1.1), 'easeInOutSine') for i in range(1, 5)] + [(3.1, belly, 'easeInOutSine'), (L, belly)], ahead=3)
     hands(a, 'l', [(0, ([-20, 0, -10], 1)), (.6, [9, 15, -9], 'easeOutQuad'), (.75, [8, 15, -9]), (.9, [9, 15, -9]), (1.05, [8, 15, -9]), (1.35, ([-20, 0, -100], 1.1), 'easeOutQuad'), (1.75, back, 'easeOutQuad'), (L, back)], ahead=-4)

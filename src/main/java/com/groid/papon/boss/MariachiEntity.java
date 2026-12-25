@@ -79,7 +79,20 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);
         m.entityData.set(DATA_ROLE, role.ordinal());
         m.setBandState(state);
+        m.actor = true;
         return m;
+    }
+
+    private boolean actor;
+
+    /** One of the finale's (they are as they were: no hands and no eyes of client/BandHands' and MariachiModel.gaze's). */
+    public boolean actor() { return actor; }
+
+    /** Who he has his eyes on, off the way he is turned: {degrees to his left, degrees up}. */
+    public float[] glance(@Nullable PaponBossEntity him, float partial) {
+        if (him == null) return new float[]{0, 0};
+        if (GuardianBand.on(him.getBossState())) return GuardianBand.glance(getRole(), him.getBossState(), him.ticksInState() + partial);
+        return GuardianBand.glance(him.getEyePosition(partial).subtract(getEyePosition(partial)), net.minecraft.util.Mth.rotLerp(partial, yBodyRotO, yBodyRot));
     }
 
     /** A band member at his place, asleep sitting on the stage floor (Gordo, the guitarron: in his chair). */

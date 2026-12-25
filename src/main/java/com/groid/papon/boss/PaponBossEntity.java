@@ -4673,7 +4673,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t == 1) crowdReact(level, CrowdMood.ROAR, 130);
                 if (t == GodScene.at("ascend.horns") || t == GodScene.at("ascend.word")) { crowdRoar(level, 60); PaponNetwork.shake(level, position(), 96, 1.0F, 24); }
                 if (t < GodScene.at("ascend.fist") && t % 23 == 0) PaponNetwork.shake(level, position(), 96, 0.45F, 8);
-                if (t == GodScene.at("ascend.band") + 6) { List<MariachiEntity> b = band(level); if (b.size() > 1) b.get(1).blurt("p3_wings", 40); }
+                if (t == GodScene.at("ascend.band") + 6) bandShout(level, BandRole.TRUMPET_1, "p3_wings", 40);
                 if (t == GodScene.at("ascend.fist")) { for (MariachiEntity m : band(level)) { m.ready(); m.awe(); } crowdMood(level, CrowdMood.HUSH); }
                 if (t == GodScene.at("ascend.down")) PaponNetwork.shake(level, position(), 64, 0.8F, 12);
                 if (t == GodScene.at("ascend.god")) sayPlain("p3_god", 80);

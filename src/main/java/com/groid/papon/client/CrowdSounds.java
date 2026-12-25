@@ -127,7 +127,7 @@ public final class CrowdSounds {
         if (noise >= 0) {
             bed.scene = frenzy.scene = true;
             float duck = net.minecraft.util.Mth.clamp((VoiceDuck.get() - 0.22F) / 0.78F, 0, 1);
-            float under = under(star.getBossState());
+            float under = VoiceDuck.theirs() ? THEIRS : under(star.getBossState());
             bed.want = near * stadium(0, noise, duck, under);
             frenzy.want = near * stadium(1, noise, duck, under);
         }
@@ -151,12 +151,15 @@ public final class CrowdSounds {
         return (which == 0 ? 0.35F * Math.min(1, noise / 0.05F) + 0.4F * noise : 0.95F * (float) Math.pow(noise, 1.3)) * net.minecraft.util.Mth.lerp(free, under, 1F);
     }
 
+    /** ...and under one of his band's in his last scene, who have small voices next to his. */
+    public static final float THEIRS = 0.27F;
+
     /** What is left of them under a line of his: little (the user, of scene 4: "the crowd is too loud for some things"; of his arrival: "the crowd is too loud and we can't hear papon"). */
     public static float under(com.groid.papon.boss.BossState s) { return com.groid.papon.boss.WakeScene.on(s) ? 0.2F : com.groid.papon.boss.GodScene.on(s) ? 0.34F : com.groid.papon.boss.GuardianScene.party(s) ? 0.42F : 0.24F; }
 
     /** {@code loud}: the whole bowl on its feet, ducked less under him (but under him: it masked his lines at 0.75). */
     private static void play(Minecraft mc, String name, float volume, float pitch, boolean loud) {
-        volume *= (loud ? Math.max(0.42F, VoiceDuck.get()) : VoiceDuck.get()) * LOUDNESS;
+        volume *= (loud && !VoiceDuck.theirs() ? Math.max(0.42F, VoiceDuck.get()) : VoiceDuck.get()) * LOUDNESS;
         if (volume <= 0.01F) return;
         mc.getSoundManager().play(new SimpleSoundInstance(ev(name).getLocation(), SoundSource.AMBIENT, volume, pitch,
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));

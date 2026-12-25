@@ -148,6 +148,10 @@ final class Cast {
         @Override public int songStart() { return 0; }
         @Override public com.groid.papon.boss.BandState getBandState() { return state; }
         @Override public boolean isDead() { return false; }
+        boolean robbed;
+        float[] look = {0, 0};
+        @Override public float[] glance(com.groid.papon.boss.PaponBossEntity him, float partial) { return look; }
+        @Override public boolean robbed() { return robbed; }
         /** What he is saying (speech.papon.band.*), and for how long already. */
         String line = "";
         int said;
