@@ -25,7 +25,7 @@ public final class VoiceDuck {
     private static final float MUSIC_UNDER = 0.8F;
     /** ...and with a full stadium screaming over the two of them (scene 3). */
     private static final float MUSIC_UNDER_HOUSE = 0.6F;
-    /** ...and under his apology (the user: "we can't hear papon"). */
+    /** ...and under his apology (the user: "we can't hear papon"), and under the last things he says. */
     private static final float MUSIC_UNDER_APOLOGY = 0.45F;
     /** ...and under one of the band's with the floor to himself (theirs). */
     private static final float MUSIC_UNDER_BAND = 0.5F;
@@ -76,7 +76,7 @@ public final class VoiceDuck {
             talking |= him;
             song = Math.min(song, com.groid.papon.boss.GuardianScene.song(b.getBossState(), b.ticksInState(), him));
             heard |= Cinematic.isActive() && com.groid.papon.boss.GuardianBand.yields(b.getBossState());
-            aura |= com.groid.papon.boss.AuraScene.on(b.getBossState());
+            aura |= com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.DeathScene.on(b.getBossState());
             house |= com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.WakeScene.on(b.getBossState());
         }
         for (MariachiEntity m : mc.level.getEntitiesOfClass(MariachiEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {

@@ -114,7 +114,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             SerpentModel head = SerpentModel.get(name + "_head"), body = SerpentModel.get(name + "_body");
             if (head == null || body == null) continue;
             int k = kind;
-            float coil = com.groid.papon.boss.DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = com.groid.papon.boss.DeathScene.still(st, t) ? 0 : t;
+            float coil = com.groid.papon.boss.DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = com.groid.papon.boss.DeathScene.ruffled(st, t);
             head.gape(com.groid.papon.boss.DeathScene.jaw(kind, st, t), time);
             ruffle(head, "crest_", time);
             float looks = com.groid.papon.boss.DeathScene.looks(st, t);

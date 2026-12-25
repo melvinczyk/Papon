@@ -14,11 +14,11 @@ public final class FanFace {
     private FanFace() {}
 
     /** What a whole house of them is going through; which of the faces below each one has is his own dice. */
-    public static final int STUNNED = 0, GRIEF = 1, STORM = 2, SHOUT = 3, LAUGH = 4, FAREWELL = 5;
+    public static final int STUNNED = 0, GRIEF = 1, STORM = 2, SHOUT = 3, LAUGH = 4, FAREWELL = 5, PANIC = 6;
 
-    private static final int SHOCK = 0, SOB = 1, PLEAD = 2, DOWN = 3, BRAVE = 4, FEAR = 5, CHANT = 6, SMILE = 7;
+    private static final int SHOCK = 0, SOB = 1, PLEAD = 2, DOWN = 3, BRAVE = 4, FEAR = 5, CHANT = 6, SMILE = 7, SCREAM = 8;
     private static final int[][] MIX = {{SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, SHOCK, PLEAD, PLEAD, FEAR}, {SOB, SOB, SOB, SOB, PLEAD, PLEAD, PLEAD, PLEAD, DOWN, DOWN, DOWN, BRAVE},
-            {FEAR, FEAR, FEAR, FEAR, FEAR, PLEAD, PLEAD, SOB, SOB, SHOCK}, {CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, PLEAD, SOB, SOB}, {SMILE, SMILE, SMILE, SMILE, SOB, PLEAD}, {DOWN, DOWN, DOWN, DOWN, BRAVE, BRAVE, SOB, SOB, PLEAD, PLEAD}};
+            {FEAR, FEAR, FEAR, FEAR, FEAR, PLEAD, PLEAD, SOB, SOB, SHOCK}, {CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, CHANT, PLEAD, SOB, SOB}, {SMILE, SMILE, SMILE, SMILE, SOB, PLEAD}, {DOWN, DOWN, DOWN, DOWN, BRAVE, BRAVE, SOB, SOB, PLEAD, PLEAD}, {SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, SCREAM, FEAR, FEAR, FEAR, PLEAD}};
 
     /** From one "PA-PÓN!" to the next (tools/gen_end_sounds.py names: every fourth beat of the song). */
     public static final float NAME = 50.1F;
@@ -114,6 +114,30 @@ public final class FanFace {
                 q.torsoZ = 1.4F * shake + 5 * dart * r3;
                 q.yaw = 14 * dart;
                 if (r3 < 0.35F) hands(q);
+            }
+            case SCREAM -> {
+                // it is the end of the world: up on his feet, his hands to his head or over it, round at this and at that
+                float dart = rnd(seed * 11 + (int) Math.floor(t / 13 + r * 13), 55) * 2 - 1, yell = 0.5F + 0.5F * Mth.sin(t * (0.21F + 0.09F * r2) + a), beat = Mth.sin(t * 0.75F + a);
+                q.brow = 2.1F;
+                q.tilt = -15;
+                q.eye = 0.66F;
+                q.lookX = dart;
+                q.lookY = -0.7F * r2;
+                q.mouth = 1.3F + 2.4F * yell + 0.25F * shake;
+                q.wide = 1.06F - 0.12F * yell;
+                q.smile = -1.25F;
+                q.tears = r3 < 0.5F ? 0.8F : 0;
+                q.torsoX = -5 + 5 * beat * r2;
+                q.torsoZ = 7 * Mth.sin(t * 0.34F + a);
+                q.yaw = 30 * dart;
+                q.rootY = 1.3F * Math.abs(beat);
+                if (r3 < 0.42F) hands(q);
+                else {
+                    q.armRX = -148 + 24 * beat;
+                    q.armLX = -148 - 24 * beat;
+                    q.armRZ = 18;
+                    q.armLZ = -18;
+                }
             }
             case CHANT -> {
                 // "PA-PÓN!": shut, wide, shut, round; and they are crying

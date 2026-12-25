@@ -675,6 +675,12 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         controllers.add(new AnimationController<>(this, "main", 4, this::animate).setSoundKeyframeHandler(this::onSoundCue));
     }
 
+    /** What a clip's clock is behind the entity's by (client/DeathFx.lag, on the client: slow, and stopped, in scene 7). */
+    public static java.util.function.ToDoubleFunction<MariachiEntity> behind = m -> 0;
+
+    @Override
+    public double getTick(Object o) { return tickCount - (level().isClientSide ? behind.applyAsDouble(this) : 0); }
+
     private PlayState animate(AnimationState<MariachiEntity> event) {
         BandRole role = getRole();
         String kind = role.animKind();

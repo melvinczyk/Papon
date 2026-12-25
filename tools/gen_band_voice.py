@@ -98,6 +98,9 @@ DIRECTION = {
     'p5_jefe': ('moved', 'A big man with a deep, hoarse chest voice, on his knees beside a man he loves who is dying: out of breath from running, panting, low and rough, the voice cracking with fear. He calls him twice, a gasp for air '
                          'between, the second time closer and more frightened. Low pitched all the way, never a high shout, never shrill.'),
     'p5_no': ('moved', 'On your knees, holding a dying man, crying and trying not to: barely a voice at all, thick with tears, trembling, very quiet and close, begging him. A grown man, low.'),
+    'p5_what': ('moved', 'On your knees, holding a dying man who has just started in terror at something you cannot see: low, close, frightened for him, tears in the voice, a gentle question. A grown man with a deep chest voice.'),
+    'p5_happening': ('moved', 'A grown man with a deep, hoarse chest voice, shouting over a storm and an earthquake at the dying man he is holding: terrified, panicking, low, never shrill.'),
+    'p5_song': ('moved', 'Holding back tears, very soft and low, asking the dying friend you love which song he wants to hear: barely more than a breath, a sniff before it, tender. A grown man with a deep chest voice.'),
     # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
     'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
@@ -138,7 +141,7 @@ def lines():
                 out[line] = SPOKEN.get(line, v)
     for line in EXTRA:
         out[line] = SPOKEN[line]
-    missing = [l for l in out if l not in DIRECTION]
+    missing = [l for l in out if l not in DIRECTION and l not in MADE_OF_OTHERS]
     if missing:
         raise SystemExit('no direction for ' + ', '.join(missing))
     return out
@@ -200,7 +203,8 @@ STOPS = {'fear_a': 1.05, 'fear_d': 1.2, 'fear_e': 1.15}
 
 # semitones down (a shout of his sits at 260 Hz: a bigger man's, 2026-12-25)
 LOWER = {'p5_jefe': -3.5}
-PICKED.update({'p5_jefe': 1, 'p5_no': 5})
+PICKED.update({'p5_jefe': 1, 'p5_no': 5, 'p5_what': 4, 'p5_song': 3})
+MADE_OF_OTHERS = {'p5_jefe_a', 'p5_jefe_b'}               # far()
 
 
 def pick(line, info):
@@ -294,8 +298,41 @@ def build(only=None):
     lips(only)
 
 
+def far():
+    """p5_jefe as it gets to somebody who is going (boss/DeathScene pov): slowed, dropped, and from the far end of a tunnel; twice, the second further down it. `--far`"""
+    import geo_util
+    import librosa
+    from sfx import lp, reverb
+    p = os.path.join(ASSETS, 'voice/band.json')
+    d, sounds = json.load(open(p, encoding='utf-8')), geo_util.read_sounds()
+    y, sr = soundfile.read(os.path.join(ASSETS, 'sounds/voice/band/p5_jefe.ogg'))
+    y = librosa.resample(y if y.ndim == 1 else y.mean(1), orig_sr=sr, target_sr=44100)
+    names = ('p5_jefe_a', 'p5_jefe_b')
+    for line, slow, down, cut in ((names[0], .62, 2.0, 1500), (names[1], .55, 3.5, 1050)):
+        x = librosa.effects.pitch_shift(librosa.effects.time_stretch(y, rate=slow), sr=44100, n_steps=-down)
+        env = sv.envelope(librosa.resample(x, orig_sr=44100, target_sr=SR), SR // RATE)
+        env = np.clip(env / (np.percentile(env, 97) + 1e-9), 0, 1) ** .8
+        w = np.concatenate([x, np.zeros(int(1.4 * 44100))])
+        w = reverb(lp(lp(w, cut), cut), sec=2.6, wet=.5, pre=.05, dark=1600, seed=17)
+        w = w + .35 * np.roll(w, int(.09 * 44100))
+        w *= 10 ** (-17 / 20) / (np.sqrt(np.mean(w[:len(x)] ** 2)) + 1e-9)
+        w = np.tanh(w * 1.15) / 1.15
+        w[-4000:] *= np.linspace(1, 0, 4000)
+        soundfile.write(os.path.join(ASSETS, 'sounds/voice/band', line + '.ogg'), w, 44100, format='OGG', subtype='VORBIS')
+        d['lines'][line] = [round(float(v), 2) for v in env]
+        sounds['voice.band.' + line] = {'sounds': [{'name': 'papon:voice/band/' + line, 'attenuation_distance': 48}]}
+        # (its mouth is the clear one's, as much slower)
+        d['mouth'][line] = [[round(t / slow, 2), c] for t, c in d['mouth']['p5_jefe']]
+        print(line, '%.2fs' % (len(x) / 44100))
+    with open(p, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(d, f, separators=(',', ':'))
+    geo_util.write_sounds(sounds)
+
+
 if __name__ == '__main__':
-    if '--takes' in sys.argv:
+    if '--far' in sys.argv:
+        far()
+    elif '--takes' in sys.argv:
         i = sys.argv.index('--takes')
         takes(set(sys.argv[i + 1].split(',')) if len(sys.argv) > i + 1 else None)
     elif '--build' in sys.argv:

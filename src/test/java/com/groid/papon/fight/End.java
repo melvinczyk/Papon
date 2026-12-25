@@ -90,13 +90,16 @@ final class End {
         o.addProperty("moonlit", 0);                                            // (his own two: DeathFx)
         o.addProperty("gone", DeathScene.gone(s, t));
         o.addProperty("wave", DeathScene.wave(s, t));
-        o.addProperty("dim", DeathScene.black(s, t));
+        o.addProperty("dim", Math.max(DeathScene.black(s, t), DeathScene.shut(s, t)));
         o.addProperty("warrior", DeathScene.warrior(s, t));
         o.addProperty("red", DeathScene.red(s, t));
+        if (s == BossState.P5_LOOSE && t > DeathScene.at("quake") || s == BossState.P5_THRONE) o.add("look", FightDraw.v(DeathScene.SEAT.add(0, 6, 0)));
         int eyes = DeathScene.eyes(s, t);
         o.addProperty("eyes", eyes);
         o.addProperty("hand", eyes > 0);
-        o.addProperty("lens", eyes == 0 ? 0 : eyes == 1 ? 0.55F : Mth.lerp(DeathScene.ramp(t, DeathScene.at("tip"), DeathScene.at("tip") + 20), 0.55F, 0.9F));
+        o.addProperty("lens", DeathScene.lens(s, t));
+        o.addProperty("bareheaded", s == BossState.P5_FAREWELL && DeathCues.bareheaded(BandRole.VIOLIN_1, s, k.t()));
+        o.addProperty("noStand", DeathCues.leftIt(s, k.t()));
         JsonArray weep = new JsonArray();
         for (BandRole r : BandRole.values()) weep.add(DeathCues.weeping(r, s, k.t()));
         o.add("weep", weep);
@@ -123,7 +126,7 @@ final class End {
         for (int kind = 0; kind < 2; kind++) {
             String name = kind == 0 ? "ouros" : "boros";
             SerpentModel head = Dead.model(name + "_head"), body = Dead.model(name + "_body");
-            float coil = DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = DeathScene.still(st, t) ? 0 : t;
+            float coil = DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = DeathScene.ruffled(st, t);
             Dead.Corners h = new Dead.Corners(), b = new Dead.Corners();
             PoseStack pose = new PoseStack();
             head.gape(DeathScene.jaw(kind, st, t), time);
@@ -168,10 +171,10 @@ final class End {
         Vec3 seat = DeathScene.SEAT;
         who.put("throne", new SceneCritic.Who(seat.add(0, 1.2, 0), seat.add(0, -1, 0), 4.4, 0));
         if (DeathScene.seen(s, t) && !DeathScene.guards(s, t)) {
-            Vec3 h = DeathScene.serpent(0, s, t, s == BossState.P5_LOOSE && t > DeathScene.at("low") - 1 ? 8 : 14);
+            Vec3 h = DeathScene.serpent(0, s, t, s == BossState.P5_LOOSE && t > DeathScene.at("climb") ? 9 : 14);
             who.put("ouros", new SceneCritic.Who(h, h.add(0, -4, 0), 10, 0));
         }
-        if (s == BossState.P5_FAREWELL && t >= DeathScene.at("alone")) who.remove("him");
+        if (s == BossState.P5_FAREWELL && t >= DeathScene.at("pile")) who.remove("him");
         who.put("horns", new SceneCritic.Who(new Vec3(-3.2, 2.9, -41), new Vec3(-3.2, 1, -41), 1.9, 0));
         who.put("coupon", new SceneCritic.Who(DeathScene.COUPON, DeathScene.COUPON.add(0, -0.2, 0), 0.5, 0));
         Vec3 f = new Vec3(24.1, 9.6, 42.9), f2 = new Vec3(-45.4, 9.3, -31.6);

@@ -468,7 +468,7 @@ final class FightDraw {
             case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
             case SCARED -> "scared";
             case BOW -> "bow";
-            case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE -> s.name().toLowerCase(Locale.ROOT);
+            case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE, END_BOW -> s.name().toLowerCase(Locale.ROOT);
             case ROBBED -> "robbed";
             case AWED -> "awed";
             case GIVE -> "give";
@@ -550,13 +550,15 @@ final class FightDraw {
             Coliseum.Seat seat = seats.get(i);
             if (each && s != null) {
                 Vec3 d = new Vec3(seat.x(), seat.y() + 0.7, seat.z()).subtract(s.eye);
-                if (d.length() > 3 && d.normalize().dot(look) < cone - 0.03) continue;
+                // (the first sixty always, in the picture or not: the far ones are drawn by them, and stands were empty)
+                if (!(end && i < 60) && d.length() > 3 && d.normalize().dot(look) < cone - 0.03) continue;
                 if (end && d.length() > 34 && i >= 60) continue;                // (the far ones share the first sixty's: tools/fight_draw.py)
             }
             int seed = each ? seat.seed() : i * 7919 + 13, place = -1;
             Object p = make.newInstance();
             Cast.set(ColiseumCrowdRenderer.class, crowd, "lightersNow", lighters(k));
-            moodPose.invoke(crowd, p, mood[0], seed, (float) time, time / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
+            float own = end ? time - DeathScene.lag(new Vec3(seat.x(), seat.y(), seat.z()), k.state(), k.t()) : time;
+            moodPose.invoke(crowd, p, mood[0], seed, own, own / 9.4 + i * 0.0015, (float) (i * Math.PI / 20), (float) (k.t() - (int) mood[1]));
             if (each) {
                 for (int j = 0; j < row.length; j++) if (row[j] == i) place = j;
                 if (farm && aura == null) (aura = Class.forName("com.groid.papon.client.AuraCrowd").getDeclaredMethod("pose", pc, int.class, float.class, float.class, int.class, int.class, float.class)).setAccessible(true);
@@ -583,8 +585,8 @@ final class FightDraw {
                 (face = f.getDeclaredMethod("bones", pc)).setAccessible(true);
             }
             if (end) {
-                float[] h = DeathScene.house(seed, k.state(), k.t());
-                float ct = DeathScene.clock(k.state(), k.t());
+                float[] h = DeathScene.house(seed, new Vec3(seat.x(), seat.y(), seat.z()), k.state(), k.t());
+                float ct = DeathScene.clock(new Vec3(seat.x(), seat.y(), seat.z()), k.state(), k.t());
                 feel.invoke(null, p, seed, ct, (int) h[0], 1F, h[3]);
                 feel.invoke(null, p, seed, ct, (int) h[1], h[2], h[3]);
             } else alive.invoke(null, p, seed, (float) time);
@@ -655,7 +657,7 @@ final class FightDraw {
 
     // ------------------------------------------------------------------ writing it down
 
-    private static JsonArray v(Vec3 p) {
+    static JsonArray v(Vec3 p) {
         JsonArray a = new JsonArray();
         for (double d : new double[]{p.x, p.y, p.z}) a.add(Math.round(d * 1e4) / 1e4);
         return a;
@@ -805,7 +807,7 @@ final class FightDraw {
                         }
                         if (scene.equals("death") && j == 0) for (DeathCues.Said q : DeathCues.HIS) {
                             int d = k.t() - DeathScene.at(q.beat());
-                            if (q.in() != k.state() || d < 0 || d >= 40) continue;
+                            if (q.in() != k.state() || d < 0 || d >= 80) continue;
                             who.line = q.line();
                             who.said = d;
                         }
@@ -821,9 +823,10 @@ final class FightDraw {
                             bandModel.setCustomAnimations(who, 900 + who.role.ordinal(), new AnimationState(who, 0, 0, 0, false));
                         });
                     }
+                    float own = scene.equals("death") ? i - DeathScene.lag(Cast.band.get(j).position(), k.state(), k.t()) : i;
                     com.groid.papon.boss.GuardianBand.Act act = scene.equals("guardian") && com.groid.papon.boss.GuardianBand.on(k.state()) ? com.groid.papon.boss.GuardianBand.act(roles[j], k.state(), k.t()) : null;
-                    ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), act != null && act.from() > 0 ? i - k.t() + act.from() : wake ? WakeScene.band(roles[j], WakeScene.clock(k.state(), k.t())).since() : i);
-                    players[j].pose(i);
+                    ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), act != null && act.from() > 0 ? i - k.t() + act.from() : wake ? WakeScene.band(roles[j], WakeScene.clock(k.state(), k.t())).since() : own);
+                    players[j].pose(own);
                     asked[j].add(clip(roles[j], band(roles[j], k)));
                 }
                 boolean up = last && Dead.girls(k.state(), k.t());
@@ -903,10 +906,11 @@ final class FightDraw {
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
             for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {song + 455, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
         }
-        if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_THRONE) + DeathScene.at("dawn"), "papon:music.amor_eterno.a", 1));
+        if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_FAREWELL) + DeathScene.at("song"), "papon:music.amor_eterno.a", 1));
         out.add("camera", cam);
         out.add("cues", cues);
-        Files.writeString(DIR.resolve(scene + ".json"), out.toString());
+        // (straight to the file: a long scene's is more than a string holds)
+        try (var w = Files.newBufferedWriter(DIR.resolve(scene + ".json"))) { new com.google.gson.Gson().toJson(out, w); }
         JsonArray acts = new JsonArray();
         for (JsonArray a : asked) acts.add(a);
         Files.writeString(DIR.resolve(scene + "_band.json"), acts.toString());                  // (what each of the band is in, tick by tick: tools/band_body.py)

@@ -602,7 +602,7 @@ class Picture:
         seats, whose = seats[there], whose[there]
         if not len(seats):
             return
-        him = np.array(fr['him'][:3], float)
+        him = np.array(fr.get('look') or fr['him'][:3], float)
         want = np.degrees(np.arctan2(him[2] - seats[:, 2], him[0] - seats[:, 0])) - 90
         turn = np.clip((want - seats[:, 3] + 180) % 360 - 180, -42, 42)
         ids = np.abs(seats[:, 4].astype(np.int64)) % len(fr['fans'])
@@ -718,7 +718,7 @@ class Picture:
         for i, b in enumerate(fr['band']):
             inst, w, h = ROLES[i]
             hide = [x + e for x in INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic') or fr['robbed'] and i == 0 and x == inst]
-            hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0 and not fr.get('bare')), ('chair', i == 9)) if not on]
+            hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0 and not fr.get('noStand')), ('shades', i == 0 and not fr.get('bare')), ('chair', i == 9)) if not on]
             self.rig('mariachi' + (' red' if i == 0 and fr.get('red') else ' tears' if fr.get('weep', [0] * 13)[i] else ''), 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, (15 if fr.get('lamps') else 14) if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
             if fr['rig'] and self.scene['scene'] in ('truck', 'open'):
@@ -866,7 +866,10 @@ class Picture:
         at, p, q, g, h = self.fr['bulk']
         take = lambda n, k, a: np.frombuffer(geo[a:a + n * k * 4], '<f4').reshape(n, k).astype(float)
         a = take(p, 15, at)
-        self.fr['fx'] = {'quads': take(q, 18, at + p * 60), 'glows': take(g, 8, at + p * 60 + q * 72), 'flames': take(h, 16, at + p * 60 + q * 72 + g * 32)}
+        # (with whatever else the scene has of either: client/TaleFx's)
+        was = self.fr.get('fx') or {}
+        with_ = lambda k, x: np.concatenate([x, np.pad(np.array(was[k], float), ((0, 0), (0, x.shape[1] - len(was[k][0]))))]) if was.get(k) else x
+        self.fr['fx'] = {'quads': with_('quads', take(q, 18, at + p * 60)), 'glows': with_('glows', take(g, 8, at + p * 60 + q * 72)), 'flames': take(h, 16, at + p * 60 + q * 72 + g * 32)}
         if p:
             P = a[:, :12].reshape(-1, 4, 3)
             for w in (P, np.ascontiguousarray(P[:, ::-1])):

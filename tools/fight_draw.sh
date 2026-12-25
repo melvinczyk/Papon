@@ -19,7 +19,7 @@ CP="$OUT:src/main/resources:$MCLIB:$(cat "$CPF")"
 mkdir -p "$OUT" build/fight/draw
 "$JAVA_HOME/bin/javac" -nowarn -proc:none -d "$OUT" -cp "$CP" src/main/java/com/groid/papon/client/{Cinematic,BossFace,MoonFace,MariachiModel,BandHands,PaponRenderTypes,AuraCrowd,AuraFx,ColiseumCrowdRenderer,GodFx,GodShow,TaleFx,GuardianFx,DeathFx,DeathAir,FanFace,Wounds,EndPose,YearFx,ShopFx,SaltFx,WakeFx}.java src/main/java/com/groid/papon/boss/{AuraScene,AuraCues,GodScene,GodCues,TaleScene,TaleCues,GuardianScene,GuardianCues,GuardianBand,DeathScene,DeathCues,ShopScene,ShopCues,SaltScene,SaltCues,WakeScene,WakeCues}.java src/test/java/com/groid/papon/fight/*.java 2> >(grep -v "^Note:\|sun.misc.Unsafe\|UNSAFE\|^ *^$\|^[0-9]* warnings" >&2)
 case " ${OPT[*]} " in *" --list "*) LIST=true;; *) LIST=false;; esac
-java() { "$JAVA_HOME/bin/java" -Xmx3g -Dfight.list=$LIST -cp "$CP" "$@" 2>&1 | grep -v "Advanced terminal\|Keyframe found for Actor"; return "${PIPESTATUS[0]}"; }
+java() { "$JAVA_HOME/bin/java" -Xmx5g -Dfight.list=$LIST -cp "$CP" "$@" 2>&1 | grep -v "Advanced terminal\|Keyframe found for Actor"; return "${PIPESTATUS[0]}"; }
 if [ ! -f build/fight/set_papa.json ] || [ src/main/java/com/groid/papon/boss/Coliseum.java -nt build/fight/set_papa.json ]; then java com.groid.papon.fight.FightSets | grep "^build/fight"; fi
 [ ${#PICK[@]} -gt 0 ] || PICK=(truck salt wake apology god tale guardian death open)
 PIDS=()

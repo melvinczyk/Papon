@@ -646,13 +646,13 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = entityRenderDispatcher.camera.getPosition();
         Vec3 at = crowd.getPosition(partial);
-        float t = crowd.tickCount + partial;
+        float ticks = crowd.tickCount + partial;
         float moodT = crowd.moodTicks() + partial;
         float blend = Math.min(1F, moodT / 10F);
         CrowdMood mood = crowd.mood(), prev = crowd.previousMood();
         Song song = SongPlayer.song();
         double st = SongPlayer.songTime(partial);
-        double beat = song != null && !Double.isNaN(st) ? Math.max(0, song.beatAt(st)) : t / 9.4;
+        double beats = song != null && !Double.isNaN(st) ? Math.max(0, song.beatAt(st)) : ticks / 9.4;
         // they watch him
         Vec3 look = null;
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, crowd.getBoundingBox().inflate(80), e -> true)
@@ -669,7 +669,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
         float endT = end == null ? 0 : boss.ticksInState() + partial;
         if (end != null) deadSweep = end == com.groid.papon.boss.BossState.P5_FAREWELL ? 0 : com.groid.papon.boss.DeathScene.wave(end, endT) > 0 ? 0.5F : 1;
-        if (end == com.groid.papon.boss.BossState.P5_LOOSE && endT > com.groid.papon.boss.DeathScene.at("roar") || end == com.groid.papon.boss.BossState.P5_THRONE) look = at.add(com.groid.papon.boss.DeathScene.SEAT).add(0, 6, 0);
+        if (end == com.groid.papon.boss.BossState.P5_LOOSE && endT > com.groid.papon.boss.DeathScene.at("quake") || end == com.groid.papon.boss.BossState.P5_THRONE) look = at.add(com.groid.papon.boss.DeathScene.SEAT).add(0, 6, 0);
         if (end == com.groid.papon.boss.BossState.P5_FAREWELL) look = at.add(com.groid.papon.boss.DeathScene.END).add(0, 1, 0);
         throne(crowd, at, ps, buffers);
         float night = NightLight.night(partial);
@@ -703,6 +703,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             if (Cinematic.isActive() && cam.distanceToSqr(wx, wy + 0.9, wz) < 2.2 * 2.2) continue;
             boolean near = d2 < 48 * 48;
             int seed = s.seed();
+            // (each on his own clock, at the end: DeathScene.lag)
+            Vec3 seat = end == null ? null : new Vec3(s.x(), s.y(), s.z());
+            float t = end == null ? ticks : ticks - com.groid.papon.boss.DeathScene.lag(seat, end, endT);
+            double beat = end == null ? beats : t / 9.4;
             moodPose(pb, mood, seed, t, beat + rnd(seed, 9) * 0.06, angle, moodT);
             if (blend < 1) {
                 moodPose(pa, prev, seed, t, beat, angle, 100);
@@ -727,8 +731,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             }
             if (end != null) {
                 // his death: every one of them has his own face for it (FanFace), and they stop when everything does
-                float[] h = com.groid.papon.boss.DeathScene.house(seed, end, endT);
-                float ct = com.groid.papon.boss.DeathScene.clock(end, endT);
+                float[] h = com.groid.papon.boss.DeathScene.house(seed, seat, end, endT);
+                float ct = com.groid.papon.boss.DeathScene.clock(seat, end, endT);
                 FanFace.feel(pose, seed, ct, (int) h[0], 1, h[3]);
                 FanFace.feel(pose, seed, ct, (int) h[1], h[2], h[3]);
             } else FanFace.alive(pose, seed, t);
@@ -787,7 +791,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 FlagCloth.draw(fp, flagVc, 0.7F, 0.4F, d.light(), d.time(), d.phase(), d.amp(), true, d.nx(), d.ny());
             }
         }
-        if (!flames.isEmpty()) drawFlames(buffers.getBuffer(PaponRenderTypes.glow()), t);
+        if (!flames.isEmpty()) drawFlames(buffers.getBuffer(PaponRenderTypes.glow()), ticks);
         if (deadSweep < 1) drawFlashes(buffers.getBuffer(PaponRenderTypes.glow()), ps, crowd, mood, deadSweep, partial);
     }
 

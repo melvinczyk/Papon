@@ -17,15 +17,19 @@ public final class DeathCues {
     /** A line of his on a beat. */
     public record Said(BossState in, String beat, String line) {}
 
-    public static final List<Said> LINES = List.of(new Said(BossState.P5_FALL, "notyet", "death_notyet"), new Said(BossState.P5_YOU, "itsyou", "death_itsyou"), new Said(BossState.P5_YOU, "done", "death_over"),
-            new Said(BossState.P5_GOODBYE, "scratch", "death_scratch"), new Said(BossState.P5_LOOSE, "go", "death_go"), new Said(BossState.P5_FAREWELL, "fine", "death_fine"), new Said(BossState.P5_FAREWELL, "warm", "death_warm"), new Said(BossState.P5_FAREWELL, "amigo", "death_amigo"));
+    public static final List<Said> LINES = List.of(new Said(BossState.P5_FALL, "notyet", "death_notyet"), new Said(BossState.P5_YOU, "itsyou", "death_itsyou"), new Said(BossState.P5_YOU, "warrior", "death_warrior"),
+            new Said(BossState.P5_GOODBYE, "waited", "death_waited"), new Said(BossState.P5_GOODBYE, "time", "death_time"), new Said(BossState.P5_GOODBYE, "guardian", "death_guardian"),
+            new Said(BossState.P5_LOOSE, "begun", "death_begun"), new Said(BossState.P5_LOOSE, "hurry", "death_hurry"), new Said(BossState.P5_LOOSE, "take", "death_take"), new Said(BossState.P5_LOOSE, "go", "death_go"),
+            new Said(BossState.P5_FAREWELL, "suits", "death_suits"), new Said(BossState.P5_FAREWELL, "play", "death_play"), new Said(BossState.P5_FAREWELL, "one", "death_one"), new Said(BossState.P5_FAREWELL, "fine", "death_fine"),
+            new Said(BossState.P5_FAREWELL, "warm", "death_warm"), new Said(BossState.P5_FAREWELL, "amigo", "death_amigo"));
 
-    /** His singer's, who gets to him (voice/band.json). */
-    public static final List<Said> HIS = List.of(new Said(BossState.P5_FALL, "jefe", "p5_jefe"), new Said(BossState.P5_FALL, "no", "p5_no"));
+    /** His singer's (voice/band.json): from the far end of it as he runs, and then in his ear. */
+    public static final List<Said> HIS = List.of(new Said(BossState.P5_FALL, "run1", "p5_jefe_a"), new Said(BossState.P5_FALL, "tip", "p5_jefe_b"), new Said(BossState.P5_FALL, "no", "p5_no"),
+            new Said(BossState.P5_YOU, "what", "p5_what"), new Said(BossState.P5_LOOSE, "happening", "p5_happening"), new Said(BossState.P5_FAREWELL, "which", "p5_song"));
 
     public record Shake(BossState in, String beat, int after, float much, int ticks) {}
 
-    public static final List<Shake> SHAKES = List.of(new Shake(BossState.P5_FALL, "land", 0, 0.6F, 12), new Shake(BossState.P5_LOOSE, "roar", 0, 0.45F, 26), new Shake(BossState.P5_LOOSE, "steps", 0, 0.3F, 44), new Shake(BossState.P5_THRONE, "stop", 0, 0.4F, 12));
+    public static final List<Shake> SHAKES = List.of(new Shake(BossState.P5_FALL, "land", 0, 0.6F, 12), new Shake(BossState.P5_THRONE, "pulse", 0, 1.1F, 22), new Shake(BossState.P5_THRONE, "dawn", 0, 0.9F, 20));
 
     // ------------------------------------------------------------------ who does what
 
@@ -33,31 +37,38 @@ public final class DeathCues {
 
     public static BandState singer(BossState s, int t) {
         return switch (s) {
-            case P5_FALL -> t < at("slides") ? BandState.SHOCKED : t < at("catch") ? BandState.END_RUN : BandState.END_STOP;
-            case P5_THRONE -> t >= at("still") && t < at("rise") ? BandState.END_STILL : BandState.END_HOLD;
-            case P5_FAREWELL -> BandState.END_PLAY;
+            case P5_FALL -> t < at("pov") + 12 ? BandState.SHOCKED : t < at("catch") ? BandState.END_RUN : BandState.END_STOP;
+            case P5_FAREWELL -> t < at("fetch") ? BandState.END_HOLD : BandState.END_PLAY;
             default -> BandState.END_HOLD;
         };
     }
 
     public static BandState band(BandRole r, BossState s, int t) {
+        int n = r.ordinal() * 5 % 13;
         return switch (s) {
             case P5_FALL -> BandState.SHOCKED;
-            case P5_YOU -> t < at("goes") ? BandState.SHOCKED : BandState.LISTEN;
-            // to the edge of it, and down, one after another; and they stay down
-            case P5_GOODBYE -> t < at("bow") + r.ordinal() * 5 % 13 * 3 ? BandState.LISTEN : BandState.END_BOW;
-            case P5_LOOSE -> t < at("roar") + 8 ? BandState.END_BOW : BandState.DREAD;
-            case P5_THRONE -> t < at("sit") ? BandState.DREAD : t < at("dawn") + 60 ? BandState.END_CAUGHT : BandState.LISTEN;
-            // the strings go on with him; the horns and the choir have nothing left to play, and take their hats off
-            default -> t < at("listen") ? BandState.LISTEN : r.kind.equals("trumpet") || r.kind.equals("coro") ? t < at("bandhats") - 22 + r.ordinal() * 5 % 13 * 2 ? BandState.LISTEN : BandState.END_BARE : BandState.PLAY;
+            case P5_YOU -> t < at("goes") + n ? BandState.SHOCKED : BandState.LISTEN;
+            case P5_GOODBYE -> BandState.LISTEN;
+            // out of their minds, each his own way; then somebody goes up those steps, and one after another they go down, and stay down
+            case P5_LOOSE -> t < at("day") + 5 + n / 2 ? BandState.LISTEN : t < at("quake") + 8 + n ? BandState.SHOCKED : t < at("climb2") + 5 * n ? n % 3 == 1 ? BandState.SCARED : BandState.DREAD : BandState.END_BOW;
+            case P5_THRONE -> t < at("dawn") + 44 + 4 * n ? BandState.END_BOW : BandState.LISTEN;
+            // it is his guitar's: they have nothing to do but take their hats off, all of them; and then they play for him with their heads bare
+            default -> t < at("bandhats") + 6 + 2 * n ? BandState.LISTEN : t < at("word") - 6 || r.coro() ? BandState.END_BARE : BandState.PLAY;
         };
     }
+
+    /** The singer has gone from his microphone, and it does not come with him. */
+    public static boolean leftIt(BossState s, int t) { return s.theEnd() && (s != BossState.P5_FALL || t >= at("pov")); }
+
+    /** Whether his hat lies on the stage beside him (client/MariachiModel): from when he plays again. */
+    public static boolean bareheaded(BandRole r, BossState s, int t) { return s == BossState.P5_FAREWELL && !r.singer() && band(r, s, t) == BandState.PLAY; }
 
     /** What they look at, in the bowl; nothing: at him. */
     @Nullable
     public static Vec3 eyes(BandRole r, BossState s, int t) {
-        if (s == BossState.P5_THRONE || s == BossState.P5_LOOSE && t > at("climb")) return DeathScene.SEAT.add(0, 0, 24);          // (at their feet: it is over them)
-        return s == BossState.P5_FAREWELL && t < at("listen") ? DeathScene.singer(s, t) : null;
+        if (s == BossState.P5_LOOSE && t < at("climb")) return t < at("quake") ? null : new Vec3(r.ordinal() % 2 == 0 ? -24 : 24, 20, -10);
+        if (s == BossState.P5_THRONE && t < at("back") || s == BossState.P5_LOOSE) return DeathScene.SEAT.add(0, 0, 24);          // (at their feet: it is over them)
+        return s == BossState.P5_FAREWELL && t > at("fetch") && t < at("listen") ? DeathScene.singer(s, t) : null;
     }
 
     /** Whether they are crying (client/Wounds): from who you are on. */
@@ -71,72 +82,77 @@ public final class DeathCues {
 
     private static Map<BossState, List<Cue>> cues() {
         Map<BossState, List<Cue>> m = new EnumMap<>(BossState.class);
-        Vec3 here = DeathScene.END, seat = DeathScene.SEAT, CAUGHT = new Vec3(-2.6, 0, -22.1);
-        // (as GuardianCues: what happens is heard, once, and his voice has the rest. For most of his fall there is nothing to hear but him.)
+        Vec3 here = DeathScene.END, seat = DeathScene.SEAT, caught = new Vec3(-2.6, 0, -22.1);
+        // (as GuardianCues: what happens is heard, once, and his voice has the rest.) All through his fall it is out of his ears: the ringing, and his own heart, slower
         List<Cue> l = of(m, BossState.P5_FALL);
         far(l, "", 1, "papon:end.blow", 1.0F, 1.0F);
-        far(l, "", 6, "papon:end.ringing", 0.8F, 1.0F);
+        far(l, "", 6, "papon:end.inside", 1.0F, 1.0F);
         him(l, "land", 0, "papon:end.land", new Vec3(-2.4, 0, -11.8), 1.0F, 1.0F);
+        him(l, "land", 4, "papon:end.drag", new Vec3(-2.4, 0, -14), 0.9F, 0.72F);
         add(l, "", DeathScene.HAND_LANDS, "papon:end.wet", new Vec3(-4.4, 0, -14.2), 0.8F, 1.0F);
         // the one sound in the whole house
         add(l, "slip", 12, "papon:end.horn", new Vec3(-3, 1, -37), 1.0F, 1.0F);
-        far(l, "face", -8, "papon:end.breath", 0.9F, 1.0F);
+        far(l, "face", 10, "papon:end.breath", 0.9F, 1.0F);
         far(l, "knows", -14, "papon:end.breath", 0.9F, 0.86F);
         add(l, "knows", 14, "papon:end.wet", new Vec3(-4.4, 0, -14.2), 0.4F, 1.25F);
-        far(l, "above", 0, "papon:tale.heart", 0.8F, 0.8F);
+        him(l, "roll", 10, "papon:end.drag", new Vec3(-2.4, 0, -16.4), 0.8F, 0.9F);
         for (String d : new String[]{"drag1", "drag2", "drag3"}) him(l, d, 1, "papon:end.drag", new Vec3(-2.4, 0, -17.6), 0.9F, d.equals("drag2") ? 0.92F : 1.0F);
         for (String d : new String[]{"wrist1", "slides", "wrist2"}) him(l, d, 0, "papon:end.wet", new Vec3(-1.1, 0, -19.4), 0.8F, d.equals("slides") ? 0.8F : 1.1F);
-        // out of his eyes: his own heart, and nothing else gets in
         far(l, "pov", 0, "papon:end.under", 1.0F, 1.0F);
-        far(l, "pov", 10, "papon:tale.heart", 1.0F, 0.8F);
-        far(l, "tip", -2, "papon:tale.heart", 1.0F, 0.7F);
-        far(l, "tip", 30, "papon:tale.heart", 0.9F, 0.6F);
-        him(l, "catch", 0, "papon:end.fall", CAUGHT, 0.9F, 1.0F);
-        him(l, "hands", 6, "papon:end.sniff", CAUGHT, 1.0F, 1.0F);
-        him(l, "sniff", 0, "papon:end.sniff", CAUGHT, 1.0F, 0.93F);
+        him(l, "catch", 0, "papon:end.fall", caught, 0.9F, 1.0F);
+        him(l, "hands", 6, "papon:end.sniff", caught, 1.0F, 1.0F);
+        him(l, "sniff", 0, "papon:end.sniff", caught, 1.0F, 0.93F);
+        far(l, "sniff", 34, "papon:end.breath", 0.8F, 0.86F);
         l = of(m, BossState.P5_YOU);
         // somebody walks up to him
-        for (int i = 0; i < 2; i++) add(l, "over", i * 11, "papon:god.step", here.add(0, 0, 4 - i), 0.8F, 0.85F);
-        far(l, "see", -6, "papon:end.breath", 0.7F, 0.92F);
+        for (int i = 1; i <= 3; i++) add(l, "step" + i, 0, "papon:god.step", here.add(1.4, 0, 7 - i), 0.8F, 0.85F);
+        far(l, "up", 12, "papon:end.breath", 0.8F, 0.92F);
+        // (and he knows, before he does)
+        for (int i = 0; i < 3; i++) far(l, "see", 4 + 21 * i, "papon:tale.heart", 0.7F + 0.12F * i, 1.0F + 0.05F * i);
         far(l, "flash", 0, "papon:end.drum", 1.0F, 1.0F);
         for (String d : new String[]{"flash2", "flash4"}) far(l, d, 0, "papon:end.drum", 0.75F, d.equals("flash2") ? 1.06F : 1.12F);
-        him(l, "itsyou", -6, "papon:end.drag", here, 0.7F, 1.15F);
-        him(l, "you_end", -18, "papon:end.sniff", CAUGHT, 0.8F, 1.0F);
+        him(l, "lookyou", 4, "papon:end.sniff", caught, 0.7F, 0.94F);
+        him(l, "you_end", -24, "papon:end.sniff", caught, 0.8F, 1.0F);
         l = of(m, BossState.P5_GOODBYE);
-        him(l, "keyout", 8, "papon:end.key", here.add(1, 0, 0.8), 0.9F, 1.0F);
-        him(l, "given", 0, "papon:end.give", here.add(1.2, 0, 0.8), 0.9F, 1.0F);
-        him(l, "nod", 4, "papon:end.key", here.add(1.2, 0, 1.2), 0.5F, 1.12F);
-        far(l, "bow", 0, "papon:end.warm", 0.55F, 1.0F);
-        far(l, "weep", -6, "papon:end.weep", 0.9F, 1.0F);
+        far(l, "weep", 0, "papon:end.warm", 0.55F, 1.0F);
+        far(l, "nods", -4, "papon:end.weep", 0.9F, 1.0F);
         l = of(m, BossState.P5_LOOSE);
-        far(l, "roar", 0, "papon:guardian.roar1", 1.0F, 1.0F);
-        far(l, "locked", -10, "papon:end.lurch", 0.9F, 1.0F);
-        far(l, "day", 26, "papon:end.storm", 0.9F, 1.0F);
-        far(l, "fear", 6, "papon:end.wind", 0.8F, 1.0F);
+        // something the sky hangs on; and it holds; and it does not
+        far(l, "day", 0, "papon:end.lurch", 1.0F, 1.0F);
+        far(l, "quake", -4, "papon:end.quake", 1.0F, 1.0F);
+        far(l, "quake", 10, "papon:guardian.roar1", 0.9F, 1.0F);
+        far(l, "fear", -6, "papon:end.panic", 1.0F, 1.0F);
         far(l, "frost", 0, "papon:end.cold", 0.9F, 1.0F);
-        for (int i = 0; i < DeathScene.STEPS; i += 2) add(l, "steps", (int) (i * 1.7F) + 7, "papon:end.step", DeathScene.step(i), 0.9F, 0.8F + 0.02F * i);
-        for (int i = 0; i < 9; i++) add(l, "climb", 5 + i * 10, "papon:god.step", DeathScene.step(2 * i), 0.7F, 0.95F + 0.05F * (i % 2));
-        far(l, "low", -4, "papon:guardian.roar1", 0.9F, 0.86F);
+        far(l, "wild", 2, "papon:guardian.roar2", 0.9F, 1.0F);
+        far(l, "wild", 20, "papon:end.panic", 0.8F, 0.94F);
+        for (int i = 0; i < DeathScene.STEPS; i += 2) add(l, "steps", (int) (i * 2.4F) + 9, "papon:end.step", DeathScene.step(i), 0.9F, 0.8F + 0.02F * i);
+        // and all of that goes out from under it: a slow drum, and everybody there has ever been on one long note, until you sit
+        far(l, "climb", -2, "papon:end.ascent", 1.0F, 1.0F);
+        for (int i = 0; i < 10; i++) add(l, "climb", 10 + i * 45, "papon:god.step", DeathScene.step(2 * i), 0.8F, 0.62F);
         l = of(m, BossState.P5_THRONE);
-        add(l, "sit", 4, "papon:end.sit", seat, 1.0F, 1.0F);
-        far(l, "still", 0, "papon:end.still", 1.0F, 1.0F);
-        far(l, "tears", 16, "papon:tale.heart", 0.4F, 0.6F);
-        far(l, "his", 0, "papon:tale.heart", 0.55F, 0.6F);
-        far(l, "heads", 2, "papon:end.turn", 0.9F, 1.0F);
-        far(l, "rise", 0, "papon:end.ring", 1.0F, 0.86F);
-        far(l, "stop", 0, "papon:end.eclipse", 0.9F, 1.0F);
-        far(l, "dawn", 0, "papon:end.morning", 0.8F, 1.0F);
-        add(l, "guard", 6, "papon:end.asleep", seat, 0.7F, 1.0F);
+        add(l, "sit", 0, "papon:end.sit", seat, 1.0F, 1.0F);
+        far(l, "pulse", 0, "papon:end.pulse", 1.0F, 1.0F);
+        far(l, "heads", 0, "papon:end.turn", 1.0F, 1.0F);
+        far(l, "rise", -8, "papon:guardian.roar1", 1.0F, 1.0F);
+        far(l, "rise", 0, "papon:end.ring", 0.9F, 1.0F);
+        far(l, "rise", 50, "papon:guardian.roar2", 0.8F, 1.08F);
+        far(l, "stop", 0, "papon:end.dive", 1.0F, 1.0F);
+        far(l, "dawn", 0, "papon:end.impact", 1.0F, 1.0F);
+        far(l, "back", -10, "papon:end.morning", 0.8F, 1.0F);
+        add(l, "guard", 46, "papon:end.asleep", seat, 0.7F, 1.0F);
         l = of(m, BossState.P5_FAREWELL);
-        // the song has it; these are under it
+        far(l, "yousit", 18, "papon:end.breath", 0.7F, 0.84F);
+        him(l, "fetch", 46, "papon:end.lift", DeathScene.HAT, 0.9F, 1.0F);
+        // the song has it from here; these are under it
+        far(l, "cry", 0, "papon:end.weep", 0.5F, 1.0F);
         add(l, "name", 4, "papon:end.name", new Vec3(-32, 9, -24), 1.0F, 1.0F);
-        far(l, "all", 0, "papon:end.names", 1.0F, 1.0F);
-        far(l, "shrug", 10, "papon:end.laugh", 0.8F, 1.0F);
+        far(l, "all", 0, "papon:end.names", 0.85F, 1.0F);
         far(l, "hats", 2, "papon:end.hats", 0.8F, 1.0F);
         him(l, "amigo", 16, "papon:finale.ting", here, 0.4F, 1.0F);
         far(l, "word", 6, "papon:end.bloom", 0.8F, 1.0F);
         far(l, "faces", 30, "papon:end.away", 0.7F, 1.0F);
-        him(l, "coupon", 4, "papon:end.paper", here, 0.7F, 1.0F);
+        far(l, "pile", 6, "papon:end.away", 0.6F, 1.1F);
+        him(l, "coupon", -22, "papon:end.key", here, 0.5F, 1.0F);
         return m;
     }
 

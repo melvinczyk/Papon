@@ -37,14 +37,29 @@ def wounds():
             o, z = [0, 4, 0], [1, h, 1]
             o[ax], z[ax], o[2 - ax] = v, .12, i - 8
             c.append(('body', tuple(o), tuple(z), ['blood', 'dark'][rs.randint(2)]))
-    # the wrist: cut across, level, dark inside its edge; it has run up the sleeve of it
-    c += [('fore_r', (-12.5, 4.3, -3.0), (4, .22, 6), 'blood'), ('fore_r', (-11.9, 4.14, -2.4), (2.8, .2, 4.8), 'dark')]
-    for i in range(4):
-        for ax, v in ((2, -3.45), (2, 3.35), (0, -12.95), (0, -8.1)):
-            h = [2.6, 1.3, 3.4, 1.8][(i + ax + (v > 0)) % 4]
-            o, z = [0, 4.4, 0], [1, h, 1]
-            o[ax], z[ax], o[2 - ax] = v, .12, (-12.5 + i if ax == 2 else -3 + i * 1.6)
-            c.append(('fore_r', tuple(o), tuple(z), ['blood', 'dark', 'blood', 'wet'][i]))
+    # the wrist: cut across, level, dark inside its edge; the end of that sleeve soaked through all the way round, and it has run up the rest of it. It never dries
+    c += [('fore_r', (-12.6, 4.22, -3.1), (4.2, .24, 6.2), 'blood'), ('fore_r', (-11.9, 4.10, -2.4), (2.8, .2, 4.8), 'dark')]
+    for ax, v in ((2, -3.52), (2, 3.40), (0, -13.02), (0, -8.10)):
+        n = 5 if ax == 2 else 7
+        w = (4.2 if ax == 2 else 6.2) / n
+        for i in range(n):
+            a = (-12.6 if ax == 2 else -3.1) + i * w
+            for h, k, d in ((2.0 + rs.uniform(0, 1.3), ['blood', 'blood', 'dark'][rs.randint(3)], .10), (rs.uniform(.5, 1.6), 'dark', .13), (rs.uniform(2.4, 4.6) if rs.rand() < .45 else 0, 'wet', .15)):
+                if h:
+                    o, q = [a, 4.24, a], [w, h, w]
+                    o[ax], q[ax] = v - (d - .10 if v in (-3.52, -13.02) else 0), d
+                    c.append(('fore_r', tuple(o), tuple(q), k))
+    # and the hand he had it in, and the cuff of that
+    for ax, v in ((2, -3.52), (2, 3.40), (0, 12.92), (0, 8.0)):
+        n = 5 if ax == 2 else 7
+        w = (4.2 if ax == 2 else 6.2) / n
+        for i in range(n):
+            if rs.rand() < .28:
+                continue
+            a = (8.4 if ax == 2 else -3.1) + i * w
+            o, q = [a, 1.5 + rs.uniform(0, .8), a], [w, rs.uniform(1.0, 3.6), w]
+            o[ax], q[ax] = v, .12
+            c.append(('fore_l', tuple(o), tuple(q), ['blood', 'dark', 'blood', 'wet'][rs.randint(4)]))
     # his face: a crack down from the brow, a black eye, one tooth out, a line from the brow and one from the mouth
     for x, y, w, h, k in ((6.4, 21.8, .5, 2.2, 'black'), (5.7, 21.6, .8, .5, 'black'), (6.6, 17.2, .5, 1.4, 'black'), (7.0, 15.6, .5, 1.7, 'black'), (-6.6, 17.6, 4.4, .6, 'bruise'), (-7.2, 18.2, .7, 1.6, 'bruise'),
                           (5.9, 9.6, .8, 8.0, 'blood'), (6.7, 12.6, .7, 3.4, 'dark'), (4.9, 15.4, .8, 1.8, 'blood'), (-4.9, 4.2, .9, 5.4, 'blood'), (-3.9, 6.4, .8, 3.0, 'wet'), (3.6, 5.2, .9, 4.0, 'blood'),

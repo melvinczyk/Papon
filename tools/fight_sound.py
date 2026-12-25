@@ -57,7 +57,13 @@ def mix(scene, t0, t1):
             if c.get('yields'):                        # (VoiceDuck.MUSIC_UNDER_BAND)
                 under[max(0, a):max(0, a + m)] = np.minimum(under[max(0, a):max(0, a + m)], 0.5)
                 continue
-            under[max(0, a):max(0, a + m)] = 0.45 if scene == 'apology' else 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
+            under[max(0, a):max(0, a + m)] = 0.45 if scene in ('apology', 'death') else 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
+    if scene == 'death':                               # (down and up again as VoiceDuck eases it: a third of the way a tick, and an eighth)
+        v, was = [], 1.0
+        for want in under[::SR // 20]:
+            was += (want - was) * (0.3 if want < was else 0.12)
+            v.append(was)
+        under = np.interp(np.arange(n), np.arange(len(v)) * (SR // 20), v)
     if 'song' in d:                                    # (tick by tick: GuardianScene.song, as VoiceDuck follows it)
         v, was = [], 1.0
         for want in d['song']:
@@ -113,7 +119,7 @@ def mix(scene, t0, t1):
         m = min(n - a, len(y))
         if m <= 0:
             continue
-        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands or ':boss.cine_serpent_' in c['sound'] else under[a:a + m] if long_ or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
+        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands or ':boss.cine_serpent_' in c['sound'] else under[a:a + m] if long_ or '.amor_eterno.' in c['sound'] or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
     if lost:
         print('  ! no such sound: ' + ', '.join(sorted(set(lost))))
     return out

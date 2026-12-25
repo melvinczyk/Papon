@@ -152,8 +152,10 @@ final class SceneCritic implements SimScene {
             for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i);
         }
         // (as long as it lasts, less its tail: a choir of eleven seconds is not one tick of it)
-        for (JsonObject o : sounds(spec, story)) for (int i = 0; i <= length(o.get("sound").getAsString()) * 14; i += 5) heard.add(Math.min(story.ticks.size(), o.get("at").getAsInt() + i));
+        for (JsonObject o : sounds(spec, story)) for (int i = 0; i <= Math.max(length(o.get("sound").getAsString()) * 14, (length(o.get("sound").getAsString()) - 1) * 20); i += 5) heard.add(Math.min(story.ticks.size(), o.get("at").getAsInt() + i));
         for (int i = 0; i < story.ticks.size(); i += 10) if (spec.music.contains(story.ticks.get(i).state()) || story.ticks.get(i).state() == BossState.P4_HONOR && story.ticks.get(i).t() >= com.groid.papon.boss.GuardianScene.at("song")) heard.add(i);
+        // (scene 7: everything stops, and there is nothing to be heard in the world)
+        if (story.start(BossState.P5_THRONE) >= 0) for (int i = com.groid.papon.boss.DeathScene.at("still"); i <= com.groid.papon.boss.DeathScene.at("heads"); i += 5) heard.add(story.start(BossState.P5_THRONE) + i);
         heard.add(0);
         heard.add(story.ticks.size());
         java.util.Collections.sort(heard);

@@ -105,9 +105,10 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         BandState s = m.getBandState();
         BandHands.undo(this::bone);
         Mem mm = mem.computeIfAbsent(m.getId(), k -> new Mem());
-        double now = m.tickCount + partial;
+        double now = clock(m, partial);
         float dt = Double.isNaN(mm.last) ? 1F : (float) Mth.clamp(now - mm.last, 0, 4);
         mm.last = now;
+        bareheaded(m);
         if (mem.size() > 64) mem.keySet().removeIf(id -> Minecraft.getInstance().level == null || Minecraft.getInstance().level.getEntity(id) == null);
         if (!m.actor()) gaze(m, mm, partial, dt, s);
         // (the finale's: straight ahead, as painted; the model is the fight's band's too, and kept the last look of theirs)
@@ -123,6 +124,21 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (s == BandState.PLAY && speaks(m)) talk(m, partial);
         // (the finale's trumpeter is as he was)
         if (!m.actor()) BandHands.pose(this::bone, m, mm.hands, now, dt, mm.lowered);
+    }
+
+    /** How far his time is behind (DeathFx.lag); and his own ticks, less that. */
+    static float behind(MariachiEntity m) { return behind(m, Minecraft.getInstance().getFrameTime()); }
+
+    private static float behind(MariachiEntity m, float partial) { return m.isActor() || m.hired() ? 0 : DeathFx.lag(m.position(), partial); }
+
+    private static double clock(MariachiEntity m, float partial) { return m.tickCount + partial - behind(m, partial); }
+
+    /** His hat is on the boards beside him, while they play the last of it (boss/DeathCues.bareheaded). */
+    private void bareheaded(MariachiEntity m) {
+        com.groid.papon.boss.PaponBossEntity b = m.isActor() || m.hired() ? null : DeathFx.boss();
+        if (b == null || !com.groid.papon.boss.DeathCues.bareheaded(m.getRole(), b.getBossState(), b.ticksInState())) return;
+        scale(bone("sombrero"), 0);
+        scale(bone("sombrero_floor"), 1);
     }
 
     /** The music, over the play loops. */
@@ -377,7 +393,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         boolean fear = s == BandState.SCARED || s == BandState.DREAD || s == BandState.TAKEN || s == BandState.QUAKE || s == BandState.NERVOUS || s == BandState.ROBBED;
         boolean fixed = s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.GAZE || s == BandState.STOIC || s == BandState.GIVE || s == BandState.TIP;
         int every = fear ? 13 : 47;
-        double at = (m.tickCount + partial + m.getId() * 29 % 97) / every;
+        double at = (clock(m, partial) + m.getId() * 29 % 97) / every;
         int n = (int) Math.floor(at);
         float dice = roll(n, m.getId()), way = roll(n, m.getId() + 71) * 2 - 1;
         boolean off = !fixed && dice < (fear ? 0.6F : s == BandState.LISTEN || s == BandState.AWED ? 0.12F : 0.3F);
@@ -430,7 +446,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     private void blink(MariachiEntity m, float partial, BandState s) {
         if (s.asleep()) return;
         int period = 70 + Math.floorMod(m.getId() * 31, 60);
-        float phase = (m.tickCount + partial + Math.floorMod(m.getId() * 17, period)) % period;
+        float phase = (float) ((clock(m, partial) + Math.floorMod(m.getId() * 17, period)) % period);
         if (phase < 3) scale(bone("eyelids"), 1);
     }
 

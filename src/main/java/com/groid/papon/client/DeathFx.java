@@ -19,8 +19,8 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 
 /**
- * What can be seen of scene 7 (boss/DeathScene) but the people in it: what is behind him on the sand, the warrior of the prophecy where you stand, the key, his serpents'
- * light, the steps, snow and flowers, the sun and the moon and what they do over the throne, the year going out from it, and him, turned to marigolds; and a coupon. A
+ * What can be seen of scene 7 (boss/DeathScene) but the people in it: what is behind him on the sand, his serpents'
+ * light, the steps, snow and flowers, the sun and the moon and what they do over the throne, the year going out from it, and him, turned to marigolds; and what they lie on: a coupon, and two keys. A
  * pure function of the state and its tick (in the bowl's blocks), drawn by {@link TaleFx#draw}, or by the simulator. Things: tools/end_props.
  */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, value = Dist.CLIENT)
@@ -56,12 +56,11 @@ public final class DeathFx {
         sky(f, s, t);
         switch (s) {
             case P5_FALL -> fall(f, t);
-            case P5_GOODBYE -> key(f, t, his);
             case P5_FAREWELL -> marigolds(f, t, his);
             default -> {}
         }
         // nobody keeps it warm: it freezes over; and it is warm again under you
-        float ice = s == BossState.P5_LOOSE ? ramp(t, at("frost") - 6, at("frost") + 30) : s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 40) : 0;
+        float ice = s == BossState.P5_LOOSE ? ramp(t, at("frost") - 6, at("frost") + 30) : s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 24) : 0;
         if (ice > 0) thing(f, "end_frost", to(THRONE).scale(1.008F, 1.004F, 1.008F), ice * 0.85F);
         light(f, s, t);
         return f;
@@ -113,18 +112,6 @@ public final class DeathFx {
             Vec3 him = DeathScene.stand(BossState.P5_FALL, t);
             TaleFx.glow(f, him.add(Math.cos(a) * r, 0.4 + 5.5 * k * k + rnd(i, 5), Math.sin(a) * r), 0.05 + 0.07 * rnd(i, 6), i % 3 == 0 ? JADE : GILT, 0.7F * Mth.sin(k * Mth.PI));
         }
-    }
-
-    // ------------------------------------------------------------------ the key
-
-    private static void key(TaleFx.Frame f, float t, Hold his) {
-        float out = ramp(t, at("keyout") + 4, at("keyout") + 10), over = ramp(t, at("given") + 4, at("nod")), gone = ramp(t, at("lets") + 4, at("lets") + 12);
-        if (out <= 0 || gone >= 1) return;
-        Vec3 from = his.left != null ? his.left : DeathScene.END.add(1, 0.7, 0.9), to = DeathScene.hand(DeathScene.you(BossState.P5_GOODBYE, t), true), p = from.lerp(to, 0.5 * over).add(0, -0.10, 0.30);
-        float swing = 0.14F * Mth.sin(t * 0.31F) + 0.05F * Mth.sin(t * 2.1F);
-        thing(f, "end_key", to(p).rotateY(0.45F).rotateZ(0.25F + swing).scale(0.42F * out * (1 - gone)), 1);
-        float ting = t - at("keyout") - 12;
-        if (ting > 0 && ting < 9) TaleFx.glow(f, p.add(0.06, 0.1, 0.06), 0.34, WHITE, 0.9F * (1 - ting / 9));
     }
 
     // ------------------------------------------------------------------ the steps, and the throne
@@ -193,19 +180,36 @@ public final class DeathFx {
     private static void light(TaleFx.Frame f, BossState s, float t) {
         float light = DeathScene.light(s, t);
         if (light > 0) for (int k = 0; k < 2; k++) for (double u = 0; u < 210; u += 5) {
-            Vec3 p = DeathScene.serpent(k, s, Math.min(t, at("dawn")), u);
+            Vec3 p = DeathScene.serpent(k, s, Math.min(t, at("dawn") + 6), u);
             TaleFx.glow(f, p, 5, k == 0 ? GILT : JADE, 0.34F * light);
             TaleFx.glow(f, p, 2.4, WARM, 0.5F * light);
         }
-        float w = s == BossState.P5_THRONE ? DeathScene.wave(s, t) : -1;
-        if (w < 1 || w > 150) return;
-        // out from the throne, over everybody: one line of it
-        float a = 0.5F * (1 - ramp(w, 60, 140));
-        for (int i = 0; i < 64; i++) {
-            double q = i * Math.PI / 32, e = q + Math.PI / 32, y = 0.1 + Math.max(0, 9 - w * 0.42), high = 5 + Math.min(8, w * 0.12);
-            Vec3 p = DeathScene.SEAT.add(Math.cos(q) * w, 0, Math.sin(q) * w), n = DeathScene.SEAT.add(Math.cos(e) * w, 0, Math.sin(e) * w);
-            Vec3 a0 = new Vec3(p.x, y, p.z), b0 = new Vec3(n.x, y, n.z);
-            TaleFx.quad(f, a0, b0, b0.add(0, high, 0), a0.add(0, high, 0), GILT, a, 0);
+        if (s != BossState.P5_THRONE) return;
+        // you sat down: out of the seat, over the sand and all of them, and it hangs where it was as everything stops
+        float p = DeathScene.pulse(s, t);
+        if (p > 0) {
+            ring(f, p, 1.2F + p * 0.05F, WHITE, 0.55F * (1 - ramp(p, 30, 75)));
+            ring(f, p * 0.93F, 0.8F + p * 0.03F, ICE, 0.35F * (1 - ramp(p, 30, 75)));
+            TaleFx.glow(f, DeathScene.SEAT, 7, WHITE, 0.8F * (1 - ramp(t, at("pulse") + 1, at("pulse") + 12)));
+        }
+        // they come down on you, and the morning goes out from there: over the steps, his band, him, the stands
+        float hit = t - at("dawn");
+        if (hit > -4) for (int i = 0; i < 3; i++) TaleFx.glow(f, DeathScene.SEAT.add(0, 0.6, 0.4), 4 + 5 * i + Math.max(0, hit) * 0.25, i == 0 ? WHITE : WARM, 0.85F * ramp(hit, -4, 1) * (1 - ramp(hit, 4 + 6 * i, 26 + 10 * i)));
+        float w = DeathScene.wave(s, t);
+        if (w < 1 || w > 170) return;
+        float a = 0.62F * (1 - ramp(w, 90, 160));
+        ring(f, w, 5 + Math.min(9, w * 0.14F), GILT, a);
+        ring(f, Math.max(0.5F, w - 1.6F), 2.6F + Math.min(6, w * 0.09F), WARM, a * 0.8F);
+        ring(f, Math.max(0.4F, w - 4.5F), 1.2F, LEAF, a * 0.4F);
+    }
+
+    /** A wall of light {@code high}, standing that far round your seat. */
+    private static void ring(TaleFx.Frame f, float w, float high, float[] c, float a) {
+        if (a <= 0.01F) return;
+        for (int i = 0; i < 72; i++) {
+            double q = i * Math.PI / 36, e = q + Math.PI / 36, y = 0.1 + Math.max(0, 9 - w * 0.42);
+            Vec3 a0 = new Vec3(DeathScene.SEAT.x + Math.cos(q) * w, y, DeathScene.SEAT.z + Math.sin(q) * w), b0 = new Vec3(DeathScene.SEAT.x + Math.cos(e) * w, y, DeathScene.SEAT.z + Math.sin(e) * w);
+            TaleFx.quad(f, a0, b0, b0.add(0, high, 0), a0.add(0, high, 0), c, a, 0);
         }
     }
 
@@ -215,31 +219,34 @@ public final class DeathFx {
 
     /** The body he left the flowers in: how it leans once his hand is down (tools/gen_boss_anims.py: p5_farewell). */
     private static Matrix4f body() {
-        double x = Math.toRadians(20.5), z = Math.toRadians(-6), low = 1e9;
-        Matrix4f turn = new Matrix4f().rotateZ((float) z).rotateX((float) x);
+        double x = Math.toRadians(13), low = 1e9;
+        Matrix4f turn = new Matrix4f().rotateX((float) x);
         for (int c = 0; c < 8; c++) low = Math.min(low, turn.transformPosition(new org.joml.Vector3f((c & 1) * 16 - 8, (c & 2) * 10 + 4, (c & 4) * 4 - 8)).y);
-        return to(DeathScene.END.add(0, 0.10, 0)).scale(DeathScene.HIS / 16).translate(0, (float) -low, 0).mul(turn);
+        return to(DeathScene.END).scale(DeathScene.HIS / 16).translate(0, (float) -low, -2.5F).mul(turn);
     }
 
-    /** Petal {@code i}'s place on him, and when it is its turn (0 his hand .. 1 the far foot of him). */
-    private static Vec3 skin(int i, Matrix4f body, Vec3 hand, float[] turn) {
-        float a = rnd(i, 21), b = rnd(i, 22), pick = rnd(i, 23);
-        org.joml.Vector3f shoulder = body.transformPosition(new org.joml.Vector3f(-10, 11, 0));
-        if (pick < 0.2F) {
-            float k = rnd(i, 24);                           // up the arm of the hand that fell
-            turn[0] = 0.32F * k;
-            Vec3 p = hand.lerp(new Vec3(shoulder.x, shoulder.y, shoulder.z), k);
-            return p.add((a - 0.5) * 0.5, (b - 0.5) * 0.5, (rnd(i, 25) - 0.5) * 0.5);
+    /** Petal {@code i}'s place on him, and when it is its turn (0 the wrist of that arm .. 1 his face). */
+    private static Vec3 skin(int i, Matrix4f body, Vec3 wrist, Vec3 fist, float[] turn) {
+        float a = rnd(i, 21), b = rnd(i, 22), pick = rnd(i, 23), k = rnd(i, 24);
+        org.joml.Vector3f shoulder = body.transformPosition(new org.joml.Vector3f(pick < 0.17F ? -10 : 10, 11, 0));
+        if (pick < 0.30F) {
+            // up the one arm; and, when it has gone over him, down the other
+            boolean first = pick < 0.17F;
+            turn[0] = first ? 0.30F * k : 0.80F - 0.16F * k;
+            // (on the outside of it, whichever way it is turned)
+            double u = (a - 0.5) * 2, v = (b - 0.5) * 2, w = (rnd(i, 25) - 0.5) * 2, out = 0.50 / Math.max(0.2, Math.max(Math.abs(u), Math.max(Math.abs(v), Math.abs(w))));
+            return (first ? wrist : fist).lerp(new Vec3(shoulder.x, shoulder.y, shoulder.z), k * 1.1 - 0.1).add(u * out, v * out, w * out);
         }
         float x = a * 16 - 8, y = b * 20 + 4, w = a * 16 - 8;
         int side = (int) (rnd(i, 26) * 5.6F);
-        org.joml.Vector3f p = side == 0 || side == 5 ? new org.joml.Vector3f(x, y, -8.2F) : side == 1 ? new org.joml.Vector3f(x, y, 8.2F) : side == 2 ? new org.joml.Vector3f(-8.2F, y, w) : side == 3 ? new org.joml.Vector3f(8.2F, y, w) : new org.joml.Vector3f(x, 24.2F, b * 16 - 8);
-        turn[0] = 0.28F + 0.72F * Mth.clamp((float) Math.sqrt((p.x + 10) * (p.x + 10) + (p.y - 11) * (p.y - 11) + p.z * p.z * 0.5F) / 25, 0, 1);
-        turn[0] *= 0.62F;
-        if (side == 0 || side == 5) turn[0] = Math.max(turn[0], 0.66F + 0.34F * (1 - Mth.clamp((float) Math.hypot((x + 1) / 9, (y - 15) / 9), 0, 1)));
+        org.joml.Vector3f p = side == 0 || side == 5 ? new org.joml.Vector3f(x, y, -8.3F - 0.9F * rnd(i, 55)) : side == 1 ? new org.joml.Vector3f(x, y, 8.3F) : side == 2 ? new org.joml.Vector3f(-8.3F, y, w) : side == 3 ? new org.joml.Vector3f(8.3F, y, w) : new org.joml.Vector3f(x, 24.3F, b * 16 - 8);
+        turn[0] = 0.28F + 0.50F * Mth.clamp((float) Math.sqrt((p.x + 10) * (p.x + 10) + (p.y - 11) * (p.y - 11) + p.z * p.z * 0.5F) / 25, 0, 1);
+        if (side == 0 || side == 5) turn[0] = 0.79F + 0.20F * (1 - Mth.clamp((float) Math.hypot(x / 10, (y - 18.5F) / 11), 0, 1));          // (his eyes are the last of him)
         body.transformPosition(p);
         return new Vec3(p.x, p.y, p.z);
     }
+
+    private static final int PETALS = 3000;
 
     private static void marigolds(TaleFx.Frame f, float t, Hold his) {
         // a few, always, on the air of it
@@ -248,46 +255,71 @@ public final class DeathFx {
             double c = t * (0.03 + 0.02 * rnd(i, 31)), y = Mth.positiveModulo(16 * rnd(i, 32) - c, 16);
             petal(f, i, new Vec3(-24 + 48 * rnd(i, 33) + Math.sin(t * 0.03 + i), y, -44 + 40 * rnd(i, 34)), t * 0.05F + i, t * 0.06F + i, 0.7F);
         }
-        float grown = DeathScene.flowers(BossState.P5_FAREWELL, t), taken = DeathScene.taken(BossState.P5_FAREWELL, t);
+        float grown = DeathScene.flowers(BossState.P5_FAREWELL, t);
         if (grown > 0) {
             Matrix4f body = body();
-            Vec3 hand = new Vec3(DeathScene.X + 1.55, 0.62, DeathScene.END.z - 0.3);
+            Vec3 wrist = his.right != null ? his.right : new Vec3(DeathScene.X + 1.55, 0.62, DeathScene.END.z - 0.3), fist = his.left != null ? his.left : new Vec3(DeathScene.X - 1.55, 0.62, DeathScene.END.z - 0.3);
             float[] turn = new float[1];
-            float from = at("faces") + 46, over = at("gone") + 30 - from;
-            // what is already flowers of him the wind does not wait for: off the front of it, up, and away over the steps
-            float edge = t - at("word");
-            for (int i = 0; i < 420; i++) {
-                float life = 70 + 50 * rnd(i, 41), born = 4 + (at("faces") + 40 - at("word")) * rnd(i, 42), age = edge - born;
+            float from = at("faces") + 34, over = at("gone") - from;
+            // one now and then lets go of him, from the first of them on
+            float edge = t - at("petal") - 30;
+            for (int i = 0; i < 260; i++) {
+                float life = 80 + 50 * rnd(i, 41), born = (from - at("petal") - 30) * (float) Math.sqrt(rnd(i, 42)), age = edge - born;
                 if (age <= 0 || age > life) continue;
-                Vec3 p = skin(i * 7 + 3, body, hand, turn);
-                p = hand.lerp(p, Mth.clamp(born / 110, 0, 1));
+                Vec3 p = skin(i * 7 + 3, body, wrist, fist, turn);
+                if (DeathScene.flowers(BossState.P5_FAREWELL, t - age) < turn[0]) p = wrist;
                 float k = age / 20;
-                p = p.add(k * (0.5 + 0.5 * rnd(i, 43)) + 0.3 * Math.sin(age * 0.09 + i), 0.75 * k + 0.12 * k * k, -k * (0.7 + 0.8 * rnd(i, 44)));
+                p = p.add(k * (0.5 + 0.5 * rnd(i, 43)) + 0.3 * Math.sin(age * 0.09 + i), 0.5 * k + 0.12 * k * k, -k * (0.7 + 0.8 * rnd(i, 44)));
                 petal(f, i, p, age * 0.2F + i, age * 0.17F + i, (1.0F + 0.4F * rnd(i, 45)) * (1 - ramp(age, life - 20, life)));
             }
-            for (int i = 0; i < 2200; i++) {
-                Vec3 p = skin(i, body, hand, turn);
-                if (grown < turn[0]) continue;
-                float flown = t - (from + turn[0] * over * 0.88F + 6 * rnd(i, 27));          // since the wind had it
-                float spin = i * 1.7F, tip = i * 0.9F, size = 0.95F + 0.5F * rnd(i, 28);
-                if (flown > 0) {
-                    if (flown > 120) continue;
-                    float k = flown / 20;
-                    double push = 0.9 * k * k / (1 + 0.32 * k), wind = Math.sin(flown * 0.09 + i) * 0.45 * Math.min(1, k);
-                    // up, round once, and away over the steps to you
-                    p = p.add(push * (0.55 + 0.35 * rnd(i, 29)) + wind, 0.55 * k + 0.34 * k * k / (1 + 0.1 * k) * (0.5 + rnd(i, 30)), -push * (1.35 + 0.8 * rnd(i, 35)) + wind * 0.6);
-                    spin += flown * (0.12F + 0.2F * rnd(i, 36));
-                    tip += flown * (0.10F + 0.2F * rnd(i, 37));
-                    size *= 1 - ramp(flown, 80, 120);
+            float gust = t - at("pile") - 16, long_ = at("coupon") - at("pile") - 16;
+            for (int i = 0; i < PETALS; i++) {
+                Vec3 p = skin(i, body, wrist, fist, turn);
+                float here = grown - turn[0];
+                if (here < 0) continue;
+                float size = (1.05F + 0.55F * rnd(i, 28)) * Math.min(1, 0.35F + here * 26), spin = i * 1.7F, tip = i * 0.9F;
+                // his head first, and the rest of him after it, down to the sand
+                float off = t - (from + (1 - Mth.clamp((float) (p.y / 2.7), 0, 1)) * over * 0.80F + 0.14F * over * rnd(i, 27));
+                if (off > 0) {
+                    float k = off / 20;
+                    if (rnd(i, 38) < 0.36F) {
+                        // up, round once, and away over the steps to you
+                        if (off > 120) continue;
+                        double push = 0.9 * k * k / (1 + 0.32 * k), wind = Math.sin(off * 0.09 + i) * 0.45 * Math.min(1, k);
+                        p = p.add(push * (0.55 + 0.35 * rnd(i, 29)) + wind, 0.55 * k + 0.34 * k * k / (1 + 0.1 * k) * (0.5 + rnd(i, 30)), -push * (1.35 + 0.8 * rnd(i, 35)) + wind * 0.6);
+                        spin += off * (0.12F + 0.2F * rnd(i, 36));
+                        tip += off * (0.10F + 0.2F * rnd(i, 37));
+                        size *= 1 - ramp(off, 80, 120);
+                    } else {
+                        // the rest of them only fall: a heap, where he was
+                        double r = 1.42 * Math.pow(rnd(i, 46), 0.62), q = rnd(i, 47) * 6.283, top = 0.46 * Math.pow(1 - r / 1.55, 1.3);
+                        Vec3 lies = DeathScene.COUPON.add(-0.30 + r * Math.cos(q) * 1.12, 0.025 + top * rnd(i, 48) + 0.0006 * (i % 40), r * Math.sin(q) * 0.86);
+                        float down = 14 + 16 * (float) p.y * 0.5F + 10 * rnd(i, 49), g = Math.min(1, off / down);
+                        p = new Vec3(Mth.lerp(g, p.x, lies.x) + 0.22 * Math.sin(off * 0.25 + i) * g * (1 - g) * 2, Mth.lerp(g * g, p.y, lies.y), Mth.lerp(g, p.z, lies.z));
+                        spin += 3 * g;
+                        tip = Mth.lerp(g, tip % 6.283F, -1.5708F + 0.5F * (rnd(i, 50) - 0.5F));
+                        // and then the wind has those too: from the one side of it to the other, the top ones first
+                        float leaves = long_ * (0.10F + 0.62F * (float) ((lies.x - DeathScene.COUPON.x + 1.9) / 3.4) + 0.20F * rnd(i, 52) - 0.12F * (float) (lies.y / 0.46)), d = gust - leaves;
+                        if (rnd(i, 53) < 0.05F && Math.hypot(lies.x - DeathScene.COUPON.x + 0.3, (lies.z - DeathScene.COUPON.z) * 1.3) > 1.15) d = -1;
+                        if (d > 0) {
+                            if (d > 90) continue;
+                            float e = d / 20;
+                            p = p.add(-(0.35 * e + 1.1 * e * e), 0.10 * Math.abs(Math.sin(d * 0.22 + i)) + 0.16 * e * e * rnd(i, 51), 0.45 * e * (rnd(i, 54) - 0.2) + 0.2 * Math.sin(d * 0.12 + i) * Math.min(1, e));
+                            spin += d * (0.10F + 0.15F * rnd(i, 36));
+                            tip += d * (0.12F + 0.15F * rnd(i, 37));
+                            size *= 1 - ramp(d, 60, 90);
+                        }
+                    }
                 }
                 petal(f, i, p, spin, tip, size);
             }
         }
-        if (t >= at("gone")) {
-            // it comes down where he was
-            float d = t - at("coupon") + 30, k = Mth.clamp(d / 34, 0, 1), sway = (1 - k) * Mth.sin(d * 0.24F);
-            Vec3 p = DeathScene.COUPON.add(0.5 * sway, 0.12 + 0.75 * (1 - k), 0);
-            if (d > 0) thing(f, "end_coupon", to(p).rotateY(0.10F + 0.5F * sway).rotateX(-1.5708F + 0.02F + 0.35F * sway).scale(0.155F), 1);
+        if (t >= at("gone") - 16) {
+            // it was under him all along; and beside it, what he never handed anybody
+            thing(f, "end_coupon", to(DeathScene.COUPON).rotateY(3.1416F + 0.09F).rotateX(-1.5708F).scale(0.155F), 1);
+            thing(f, "end_key", to(DeathScene.KEY).rotateY(3.1416F - 0.5F).rotateX(-1.5708F).scale(0.62F), 1);
+            float ting = t - at("coupon") + 12;
+            if (ting > 0 && ting < 12) TaleFx.glow(f, DeathScene.KEY.add(0.02, 0.10, -0.05), 0.30, WHITE, 0.9F * Mth.sin(ting / 12 * Mth.PI));
         }
     }
 
@@ -295,8 +327,8 @@ public final class DeathFx {
 
     @Nullable private static net.minecraft.client.resources.sounds.SoundInstance farewell;
 
-    /** Ticks of his last song gone by, or less than nothing: it begins with the morning, and goes on into the credits. */
-    public static float played(BossState s, float t) { return s == BossState.P5_THRONE ? t - at("dawn") : s == BossState.P5_FAREWELL ? t + DeathScene.length(BossState.P5_THRONE) - at("dawn") : -1; }
+    /** Ticks of his last song gone by, or less than nothing: it begins on his singer's first chord, and goes on into the credits. */
+    public static float played(BossState s, float t) { return s == BossState.P5_FAREWELL ? t - at("song") : -1; }
 
     @SubscribeEvent
     public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
@@ -305,9 +337,20 @@ public final class DeathFx {
         float gone = b == null ? -1 : played(b.getBossState(), b.ticksInState());
         if (gone < 0) { if (b != null) farewell = null; return; }
         if (farewell != null || gone > 20) return;
-        farewell = new net.minecraft.client.resources.sounds.SimpleSoundInstance(PaponMod.id("music.amor_eterno.a"), net.minecraft.sounds.SoundSource.RECORDS, 1, 1, net.minecraft.util.RandomSource.create(), false, 0,
-                net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        farewell = new Farewell();
         Minecraft.getInstance().getSoundManager().play(farewell);
+    }
+
+    /** Amor Eterno, the same wherever the camera is, and down under his last words (VoiceDuck.music). */
+    private static final class Farewell extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+        private Farewell() {
+            super(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(PaponMod.id("music.amor_eterno.a")), net.minecraft.sounds.SoundSource.RECORDS, net.minecraft.util.RandomSource.create());
+            attenuation = Attenuation.NONE;
+            relative = true;
+        }
+
+        @Override
+        public void tick() { volume = VoiceDuck.music(); }
     }
 
     /** Seconds into his last song, or -1. */
@@ -317,12 +360,24 @@ public final class DeathFx {
         return gone < 0 ? -1 : gone / 20F;
     }
 
-    /** Him, in scene 7, in his bowl, for whoever is there. */
+    @Nullable private static PaponBossEntity him;
+    private static long asked = Long.MIN_VALUE;
+
+    /** How far whoever is there ({@code at}, in the world) has fallen behind his own ticks (DeathScene.lag: slow while you climb, and stopped): taken off every clock but his and his serpents'. */
+    public static float lag(Vec3 at, float partial) {
+        PaponBossEntity b = boss();
+        return b == null ? 0 : DeathScene.lag(at.subtract(Cinematic.arenaMiddle(b)), b.getBossState(), b.ticksInState() + partial);
+    }
+
+    /** Him, in scene 7, in his bowl, for whoever is there (looked for once a tick: the whole house asks). */
     @Nullable
     public static PaponBossEntity boss() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return null;
-        return mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(100), b -> b.inColiseum() && DeathScene.on(b.getBossState())).stream().findFirst().orElse(null);
+        long now = mc.level.getGameTime();
+        if (now == asked && (him == null || !him.isRemoved() && DeathScene.on(him.getBossState()))) return him;
+        asked = now;
+        return him = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(100), b -> b.inColiseum() && DeathScene.on(b.getBossState())).stream().findFirst().orElse(null);
     }
 
     @SubscribeEvent

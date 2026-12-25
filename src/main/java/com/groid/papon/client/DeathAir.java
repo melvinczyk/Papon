@@ -30,7 +30,8 @@ public final class DeathAir {
         if (!DeathScene.on(s)) return f;
         blood(f, s, t, eye, his);
         weather(f, s, t, eye);
-        if (DeathScene.warrior(s, t)) smoke(f, t, eye);
+        rubble(f, s, t, eye);
+        if (DeathScene.warrior(s, t)) smoke(f, t, DeathScene.you(s, t).at(), eye);
         return f;
     }
 
@@ -66,7 +67,7 @@ public final class DeathAir {
     private static void blood(AuraFx.Frame f, BossState s, float t, Vec3 eye, DeathFx.Hold his) {
         Vec3 wrist = his.right();
         if (s == BossState.P5_FALL) {
-            float d = Math.max(0, t) * (t < 24 ? 0.55F : 1) + (t < 24 ? 0 : -10.8F);          // (slowed right down)
+            float d = Math.max(0, t) * (t < 44 ? 0.45F : 1) + (t < 44 ? 0 : -24.2F);          // (slowed right down)
             burst(f, 10, new Vec3(-3.2, 1.0, -5.4), new Vec3(-0.05, 0.05, 0.13), 0.10, 170, 0.036, d, eye);
             burst(f, 20, new Vec3(-1.5, 1.1, -5.4), new Vec3(0.06, 0.05, 0.12), 0.10, 170, 0.036, d, eye);
             burst(f, 30, new Vec3(-4.0, 3.0, -5.4), new Vec3(-0.11, 0.09, 0.08), 0.09, 130, 0.033, d, eye);
@@ -74,36 +75,62 @@ public final class DeathAir {
             burst(f, 50, new Vec3(-4.4, 0.2, -14.2), new Vec3(0, 0.07, 0), 0.06, 26, 0.028, t - DeathScene.HAND_LANDS, eye);
             if (wrist != null) for (String b : new String[]{"wrist1", "slides", "wrist2"}) burst(f, 60, new Vec3(wrist.x, 0.12, wrist.z), new Vec3(0, 0.05, -0.02), 0.08, 34, 0.024, t - at(b), eye);
         }
-        if (s == BossState.P5_LOOSE && wrist != null) burst(f, 70, wrist, new Vec3(-0.12, 0.06, 0.05), 0.07, 60, 0.032, t - at("go") + 1, eye);
         if (wrist == null || s == BossState.P5_FAREWELL && t > at("word") - 10 || s == BossState.P5_FALL && t < at("slid") || DeathScene.eyes(s, t) == 1) return;
         // (one on its way down as everything stops, and it does not get there)
-        drip(f, wrist, DeathScene.loose(s, t), s == BossState.P5_FALL || s == BossState.P5_YOU ? 21 : 34, eye);
+        drip(f, wrist, DeathScene.clock(DeathScene.END, s, t), s == BossState.P5_FALL || s == BossState.P5_YOU ? 21 : 34, eye);
     }
 
     // ------------------------------------------------------------------ the weather
 
     private static void weather(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
-        float rain = DeathScene.rain(s, t), snow = DeathScene.snow(s, t), now = DeathScene.loose(s, t);
+        float rain = DeathScene.rain(s, t), snow = DeathScene.snow(s, t), all = DeathScene.clock(s, t);
         if (rain <= 0.02F && snow <= 0.02F) return;
-        boolean still = DeathScene.still(s, t);
-        // it goes up after his serpents
-        double run = s == BossState.P5_THRONE && t > at("rise") ? (t - at("rise")) * 1.6 : 0;
+        boolean stood = s == BossState.P5_THRONE && t >= at("still");
         for (int i = 0; i < 1500; i++) {
             double x = eye.x + Mth.positiveModulo(rnd(i, 81) * 44 - eye.x, 44) - 22, z = eye.z + Mth.positiveModulo(rnd(i, 82) * 44 - eye.z, 44) - 22, tall = 26, y0 = eye.y - 10;
             double far = Math.hypot(x - eye.x, z - eye.z);
             if (far < 5) continue;
+            // (it hangs where it was, every drop of it, until the morning has been over it)
+            boolean still = stood && DeathScene.still(new Vec3(x, 0, z), s, t);
+            float now = stood ? DeathScene.clock(new Vec3(x, 0, z), s, t) : all;
             if (rnd(i, 83) < 0.62F * rain) {
-                double y = y0 + Mth.positiveModulo(rnd(i, 84) * tall - now * 0.95 + run - y0, tall);
+                double y = y0 + Mth.positiveModulo(rnd(i, 84) * tall - now * 0.95 - y0, tall);
                 if (y < 0.05) continue;
                 Vec3 p = new Vec3(x, y, z);
                 if (still) dot(f, p, 0.022, 0.05, BEAD, 1, eye);
-                else dot(f, p, 0.009 + far * 0.0002, 0.30, RAIN, 0.6F, eye);
+                else dot(f, p, 0.009 + far * 0.0002, 0.05 + 0.25 * DeathScene.pace(s, t), RAIN, 0.6F, eye);
             }
             if (i < 620 && rnd(i, 85) < 0.62F * snow) {
-                double y = y0 + Mth.positiveModulo(rnd(i, 86) * tall - now * (0.10 + 0.07 * rnd(i, 87)) + run - y0, tall);
+                double y = y0 + Mth.positiveModulo(rnd(i, 86) * tall - now * (0.10 + 0.07 * rnd(i, 87)) - y0, tall);
                 if (y < 0.05) continue;
                 double sway = 0.3 * Math.sin(now * 0.05 + i);
                 dot(f, new Vec3(x + sway, y, z), 0.040, 0.040, SNOW, 1, eye);
+            }
+        }
+    }
+
+    /** It is coming apart: bits of the top of the house, and their dust, all over the bowl. */
+    private static void rubble(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
+        if (s != BossState.P5_LOOSE && s != BossState.P5_THRONE || s == BossState.P5_LOOSE && t < at("quake")) return;
+        float much = s == BossState.P5_LOOSE ? ramp(t, at("quake"), at("wild")) : 1;
+        for (int i = 0; i < 90; i++) {
+            if (rnd(i, 101) > much) continue;
+            double q = rnd(i, 102) * 6.283, r = 6 + 30 * Math.sqrt(rnd(i, 103)), x = Math.cos(q) * r, z = -4 + Math.sin(q) * r * 1.15, high = 22 + 14 * rnd(i, 104);
+            Vec3 foot = new Vec3(x, 0, z);
+            float over = 52 + 70 * rnd(i, 105), now = DeathScene.clock(foot, s, t), k = Mth.positiveModulo(now + over * rnd(i, 106), over);
+            // (none begins to fall once it is over)
+            if (s == BossState.P5_THRONE && t >= at("dawn") && DeathScene.passed(foot, s, t) && now - k > DeathScene.clock(BossState.P5_THRONE, at("still"))) continue;
+            double y = high - 0.030 * k * k, size = 0.07 + 0.15 * rnd(i, 107);
+            float g = 0.42F + 0.22F * rnd(i, 108);
+            if (y > 0) {
+                Vec3 p = new Vec3(x, y, z), side = new Vec3(Math.cos(k * 0.2 + i), Math.sin(k * 0.27 + i), 0).normalize(), up = new Vec3(-side.y, side.x, 0.4 * Math.sin(k * 0.13 + i));
+                if (p.distanceTo(eye) > 3) AuraFx.sheet(f, p.x, p.y, p.z, side.scale(size), up.scale(size), new float[]{g * 1.08F, g * 0.96F, g * 0.82F}, 0.8F);
+                continue;
+            }
+            float gone = k - (float) Math.sqrt(high / 0.030);
+            for (int j = 0; j < 3; j++) {
+                Vec3 p = new Vec3(x + (j - 1) * 0.35 * (1 + gone * 0.06), 0.25 + gone * 0.035, z + 0.2 * (j - 1));
+                if (gone < 30 && p.distanceTo(eye) > 4) puff(f, p, new Vec3(1, 0, 0), UP, 0.25 + 0.035 * gone, i + j, 0.5F, 0.34F * (1 - gone / 30));
             }
         }
     }
@@ -114,8 +141,8 @@ public final class DeathAir {
      * Behind you, from his eyes: nothing but grey, a throne that is hardly there and two long necks over it; and your own edge coming away upward. You are drawn as you are, with
      * no light on you at all (client/EndPose).
      */
-    private static void smoke(AuraFx.Frame f, float t, Vec3 eye) {
-        Vec3 you = DeathScene.END.add(0, 0, 3.0), mid = you.add(0, 1.1, 0), ahead = mid.subtract(eye).normalize(), side = ahead.cross(UP).normalize(), up = side.cross(ahead);
+    private static void smoke(AuraFx.Frame f, float t, Vec3 you, Vec3 eye) {
+        Vec3 mid = you.add(0, 1.1, 0), ahead = mid.subtract(eye).normalize(), side = ahead.cross(UP).normalize(), up = side.cross(ahead);
         double d = 7;
         Vec3 c = eye.add(ahead.scale(d));
         float drift = t * 0.012F;

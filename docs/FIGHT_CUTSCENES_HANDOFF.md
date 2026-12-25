@@ -13,7 +13,7 @@
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | third version 2026-12-24 (he sits on the edge of the stage and says it; no prophecy art), 116 s, critic PASS; filmed in the game the same day (every line of his at 1.00; it showed the head sunk in the sand, his face dark on the stage and the bowl orange under the moon: all three mended, not filmed again yet) |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, critic PASS, no clipping; to the smirk **locked**, the rest a fifth time; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
-| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | remade 2026-12-25, 207 s, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
+| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | third version 2026-12-25, about 5:15, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
 | **Scene 8, his ghost opens the truck** | built 2026-12-24, 44 s, critic PASS, no clipping; see "Scene 8 as built" |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
@@ -386,30 +386,32 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
-## Scene 7 as built (2026-12-25, second version): his death
-`P5_FALL` (798 t) → `P5_YOU` (427) → `P5_GOODBYE` (260) → `P5_LOOSE` (440) → `P5_THRONE` (588) → `P5_FAREWELL` (1627) → black → the credits. 207 s, simulator scene `death`, 53 shots, panels 217 to 269. Made from the storyboard (`tools/death_board.py`). **Waiting on the user's word; not run in the game.**
+## Scene 7 as built (2026-12-25, third version): his death
+`P5_FALL` → `P5_YOU` → `P5_GOODBYE` → `P5_LOOSE` → `P5_THRONE` → `P5_FAREWELL` → black → the credits. About 5:15 (6300 ticks; the second version was 3:27 and "too fast, no pauses"), simulator scene `death`, 80 shots, panels from 700. **Waiting on the user's word; not run in the game.**
+Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 
 | State | On screen |
 |---|---|
-| FALL | the last blow takes his right hand off (a level cut, no bone); he slides in his own blood; the stands and the band, jaws down, in silence; his face; the hand that is not there; from above; "No... not yet... I can still..."; he crawls for the throne, the stump slips; out of his own eyes, red and swimming, the maestro running; "¡Jefe!", hands under him, a sniff. **He never screams** |
-| YOU | you walk up; he looks; you, and on a drum the warrior in smoke in exactly your shape, and you again; "No. No, no, no... it's YOU."; "All this time... then it is over. My time is over." |
-| GOODBYE | the van's key: "Don't scratch her."; the band bows; the stands weep |
-| LOOSE | his serpents mad; night and day turning over, slowly and then fast, thin rain and snow; the throne freezes over; "GO!!!"; the steps come up; you climb |
-| THRONE | you sit and everything stops: the stands, the band, him smiling; two heads turn to you; they wind up into the sky, tighter, and it stops: dawn, bone into faces; one at each side of you |
-| FAREWELL | the maestro plays; one voice says his name, then all; he waves with the wrong arm; "Don't cry. We'll be fine."; **the whole house takes its hats off, then the horns and the choir**; "Keep it warm for me..." two seconds of guitar "...amigo.", a wink; marigolds; the coupon |
+| FALL | the last blow lifts him, and he lands and slides **on his back**, his right hand off; the ringing and his heart go on under the stands and the band; his face from above; the stump held up against the sky; "No... not yet... I can still..."; he rolls over and crawls, three drags, the stump slips; out of his own eyes the maestro comes **in real slow motion**, his "¡Jefe...!" far off and blurred; caught, the maestro's hands red, a sniff |
+| YOU | you walk up; he looks; you, the warrior in smoke in exactly your shape, you; "No. No, no, no... it's YOU."; "Jefe... what is it? What do you see?"; "The warrior... from the prophecy." |
+| GOODBYE | "All those centuries, I kept it warm... for YOU."; the throne; "Then my time is over."; "But the world cannot be without a guardian. Not even for a..." |
+| LOOSE | day, for a second; night again; "No... it has already started."; faster and faster, the ground shaking, rain, snow, stone falling, everyone screaming, the serpents mad; the throne freezes; "Hurry! The world is out of balance!"; **he points**: "The throne! Take the THRONE!", "GO!!!"; the steps; the climb slow, with the stands, the serpents, him and the band slow between |
+| THRONE | you sit; a pulse; **everything stops: not one pixel moves** (measured); one serpent's head turns, slowly; they go mad, wind up into the sky, tighter, and come down on you; **the shockwave**, over him, the band and the stands row by row, bone into faces; dawn; one at each side of you |
+| FAREWELL | "Heh... it suits you."; "Maestro... play me something." "Which one, jefe?" "You know the one."; he fetches his guitar, takes his hat off, plays; the flowers begin at the cut wrist; his name; "Don't cry. We'll be fine."; the stands' hats, **every one of the band's**; "Keep it warm for me... amigo."; he goes a petal at a time; a heap of marigolds; the wind takes it, and under it **the coupon, the van's key beside it** |
 
 | Piece | Where |
 |---|---|
-| Where everything is on every tick, the blood's marks, the turning days, the serpents' lines, what every fan feels (`house`) | `boss/DeathScene`; sounds, lines, band `boss/DeathCues` (his singer's lines: `HIS`) |
-| Blood on the sand, flowers out of it, key, frost, dawn | `client/DeathFx`; blood in the air, rain, snow, the warrior's smoke `client/DeathAir` |
-| His wounds (crack, black eye, tooth, blood, the cut) | `client/Wounds`, `tools/gen_wounds.py` → `meshes/wounds.json`; on the glass `textures/misc/lens_blood.png` |
-| **The stands' faces** | `tools/fan_face.py`: the mariachi's own mouth, Papon's corners and lids, eyes and tears as bones of `arena_fan`, nothing repainted; run last by `gen_band.py` and `gen_muertos.py band`; moved by `client/FanFace` (the chant's mouths on "¡Pa-pón!") |
-| The band | `BandState.END_*` (`END_BOW`, `END_CAUGHT`, `END_STILL` appended), clips `gen_band_anims.end_*` |
-| His clips | `gen_boss_anims.b_p5_*`, `@clean` (no arm through him) |
+| Where everything is on every tick, the slow time (`lag`, `clock`), the stop (`still`), the wave (`wave`, `over`: 0.45 blocks a tick, gaining), the turning days, the serpents' one unbroken line (`serpent`), what every fan feels (`house`) | `boss/DeathScene`; sounds, lines, band `boss/DeathCues` |
+| Blood that stays, flowers out of it, the pulse and the shockwave (`ring`), him into petals and the heap (`marigolds`), coupon and key, frost, dawn | `client/DeathFx`; blood in the air, rain, snow, falling stone, the warrior's smoke `client/DeathAir` |
+| His wounds | `client/Wounds`, `tools/gen_wounds.py`; on the glass `textures/misc/lens_blood.png`; his eyelids over the picture `Cinematic.shut` |
+| The stands' faces | `tools/fan_face.py`, moved by `client/FanFace` (`PANIC` added) |
+| The band | `BandState.END_*`, clips `gen_band_anims.end_*`; the microphone's stand stays on the stage once the maestro leaves it; he kneels at his side facing out, or no camera has his face |
+| His clips | `gen_boss_anims.b_p5_*`, `@clean`; `lean` lays him on his back |
+| Sounds | `tools/gen_end_sounds.py` (`inside` is the ringing and what is left of the world) |
+| The whole clip | `tools/fight_long.sh death P5_FALL,P5_YOU,...`: a state at a time (all at once runs out of memory), `ONLY=P5_YOU` for some again |
 
-**Rejected**: a scream; bone or meat at the wrist; heavy rain and snow; fans with painted or bent faces; poetic last lines, tacos on the house.
-**Broken on purpose** in the critic (`Scenes.DEATH`): the two shots out of his own eyes, the stump, the serpents' speed between cuts.
-**Checked**: critic PASS (all nine scenes), no arm through him, no band clipping, lips and eyes, build. **Not checked**: the running game.
+**Rejected**: a scream; bone or meat at the wrist; heavy rain and snow; fans with painted or bent faces; poetic last lines, tacos on the house; **handing you the key**; him turned about between shots; serpents that are elsewhere after a cut; him swapped for petals at once.
+**Broken on purpose** in the critic (`Scenes.DEATH`): the shots out of his own eyes, the serpents' speed between cuts, the stop's silence.
 
 ## Scene 8 as built (2026-12-24): tacos are on the house
 `P6_OPEN` (889 t, 44 s), one state on the truck's own set. Simulator scene `open`, 18 shots, panels 279 to 296. Plays once for every winner, the first time they are back at the truck after the finale and Gerbin's reward (everybody near at once); `/papon shop` plays it at the nearest truck. Then the free menu as before.
@@ -497,3 +499,4 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: the user, same pass: the fans' stretched arms "awful, do not stretch them at all"; effects hide what is behind them. Both done: "The stands" and "Nothing hides what is behind it".
 - 2026-12-24: the user, same day: camera on the frightened singer and band; the whole fight at dusk; wind and effects down under his song. All three done (sections above); then "lets move on": scene 5 next.
 - 2026-12-24: the user on scene 6's fourth version: the list in "Fifth version" above; then "go back to all the other previous scenes with mariachi and fix them and their animations and make their lips and eyes move too". Both done, drawn only.
+- 2026-12-25: the user on the death's second version: too fast, no pauses, nothing explained, him turned at every cut, serpents jumping, no stillness, no shockwave seen, the key handed over "isn't serious", hats left on, petals all at once. Made again: "Scene 7 as built".

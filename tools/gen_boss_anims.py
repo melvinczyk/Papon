@@ -4258,41 +4258,48 @@ def dying(name, end):
 
 @clean()
 def b_p5_fall():
-    """BossState.P5_FALL. The last blow: off his feet, slowly, and face down (end.land); the slide. He is a long time coming up out of it (end.face); the hand he lifts to look at is
-    not there (end.lift, end.knows). He looks up (end.look: DeathScene has turned him to the throne), and goes: on the one hand, and on what is left of the other (end.wrist1), which
-    slips (end.slides), and is put down again. Out of his eyes his arm is in front of him, and then the other. Caught (end.catch)."""
-    land, slid, lift, knows, above, look, crawl, w, w1, sl, w2, pov, tip, caught, end = (beat('end.' + k, 0) for k in ('land', 'slid', 'lift', 'knows', 'above', 'look', 'crawl', 'wrist', 'wrist1', 'slides', 'wrist2', 'pov', 'tip', 'catch', 'fall_end'))
+    """BossState.P5_FALL. The last blow: off his feet, over, and flat on his back, his head to the throne (end.land), as he goes down in every other fight; the slide. He lies there. The
+    arm he lifts over himself to look at has no hand on it (end.lift, end.knows); it falls. The throne, over his own head (end.look). He gets over onto his front, and it takes him two
+    goes (end.roll); there he is turned the other way on the cut, and lies the same (DeathScene.yaw). On the one hand, and on what is left of the other (end.wrist1), which slips (end.slides),
+    and is put down again. Out of his eyes that arm is in front of him, and then the other. Caught, and turned over into his singer's arms (end.catch)."""
+    land, slid, lift, knows, above, look, roll, crawl, w, w1, sl, w2, pov, tip, caught, no, end = (
+        beat('end.' + k, 0) for k in ('land', 'slid', 'lift', 'knows', 'above', 'look', 'roll', 'crawl', 'wrist', 'wrist1', 'slides', 'wrist2', 'pov', 'tip', 'catch', 'no', 'fall_end'))
     a = dying('p5_fall', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -24, 3).lean(.5, -30, 6, 0, OUTQ).lean(land - .7, -8, -4).lean(land - .1, 48, 0, 0, INQ).lean(land, 76, 0, 0, INQ).lean(land + .2, 62, 3).lean(land + .42, 72, -2).lean(slid, 58, 0)
-    A.lean(lift - .2, 58, 0).lean(lift + .9, 27, 2).lean(above - .02, 25, 3).lean(above, 74, 0, 0, 'lin').lean(look - .02, 72, 0).lean(look, 26, 0, 0, 'lin').lean(look + 1.0, 17, 0).lean(crawl - .02, 20, 0)
-    A.lean(crawl, 40, -3, 0, 'lin')
+    A.lean(0, -14, 3).lean(.5, -34, 6, 0, OUTQ).lean(land - .8, -62, -3).lean(land, -96, 0, 0, INQ).lean(land + .22, -74, 3, 0, OUTQ).lean(land + .5, -93, -1, 0, INQ).lean(land + .7, -86, 0).lean(land + .9, -90, 0).lean(slid, -90, 0)
+    A.lean(lift, -90, 0).lean(knows, -88, 1).lean(knows + .12, -84, 1, 0, OUTQ).lean(knows + 1.0, -88, 0).lean(above + .9, -90, 0).lean(look, -90, 0).lean(look + 1.2, -96, 0).lean(roll - .4, -94, 0)
+    A.lean(roll, -90, -6).lean(roll + .55, -90, 62, 0, OUTQ).lean(roll + .85, -90, 38).lean(roll + 1.05, -90, 46).lean(roll + 1.65, -90, 150, 0, INQ).lean(roll + 1.85, -90, 184, 0, OUTQ).lean(roll + 2.05, -90, 178).lean(crawl - .02, -88, 180)
+    A.lean(crawl, 88, 0, 0, 'lin').lean(crawl + .3, 50, -4)
     for d, g in (('drag1', 1), ('drag2', -1), ('drag3', 1)):
         t = beat('end.' + d, 0)
-        A.lean(t, 40, -4 * g).lean(t + .3, 54, 5 * g).lean(t + .75, 38, -2 * g)
-    A.lean(w1 - .1, 34, -5).lean(w1 + .08, 40, 2, 0, OUTQ).lean(sl, 40, 2).lean(sl + .25, 58, 12, 0, INQ).lean(w2 - .1, 38, -4).lean(w2 + .1, 44, 2, 0, OUTQ).lean(pov - .02, 40, 0).lean(pov, 0, 0, 0, 'lin').lean(caught - .02, 0, 0)
-    A.lean(caught, 34, 4, 0, 'lin').lean(caught + .25, 20, -2, 0, OUTQ).lean(caught + 1.2, 24, 0).lean(end, 23, 0)
-    DOWN_L, DOWN_R = m(([-140, 0, 30], 1.0, 0)), ([-40, 0, 40], 1.0, 0)
-    A.at(0, ([-120, 0, 50], 1.0, 0), m(([-60, 0, 70], 1.0, 0))).at(.7, ([-100, 0, 70], 1.0, 0), m(([-50, 0, 86], 1.1, 0)), OUTQ).at(land - .15, ([-120, 0, 50], 1.0, 0), m(([-110, 0, 40], 1.1, 0)))
-    A.at(land + .12, ([-120, 0, 50], 1.0, 0), m(([-150, 0, 24], 1.0, 0)), OUTQ).at(slid + .4, DOWN_R, DOWN_L).at(lift - .1, DOWN_R, DOWN_L)
-    A.at(lift + 1.0, ([-112, -34, 0], 1.0, 0), m(([-60, 0, 40], 1.0, 0))).at(knows - .1, ([-112, -34, 0], 1.0, 0)).at(knows + .1, ([-106, -30, 0], 1.0, 0))
-    for i in range(int((above - knows - .3) / .1)):                      # it shakes
-        A.at(knows + .2 + .1 * i, ([-108 + (2 if i % 2 else -2), -32, 2 if i % 3 else -2], 1.0, 0))
-    A.at(above - .02, None, m(([-60, 0, 40], 1.0, 0))).at(above, ([-100, 0, 40], 1.0, 0), DOWN_L, 'lin').at(look - .02, ([-100, 0, 40], 1.0, 0), m(([-120, 0, 26], 1.15, 0))).at(look, ([-60, 0, 24], 1.0, 0), m(([-70, 0, 24], 1.0, 0)), 'lin')
-    A.at(look + 1.4, None, m(([-84, 0, 18], 1.1, 0))).at(crawl - .5, None, m(([-108, 0, 18], 1.35, 2))).at(crawl - .02, ([-60, 0, 24], 1.0, 0), m(([-108, 0, 18], 1.35, 2)))
+        A.lean(t + .02, 42, -5 * g).lean(t + .35, 58, 6 * g).lean(t + .95, 42, -2 * g)
+    A.lean(w1 - .1, 46, -5).lean(w1 + .08, 50, 2, 0, OUTQ).lean(sl, 50, 2).lean(sl + .25, 72, 14, 0, INQ).lean(sl + .6, 70, 12).lean(w2 - .1, 46, -4).lean(w2 + .1, 50, 2, 0, OUTQ).lean(pov - .02, 46, 0).lean(pov, 0, 0, 0, 'lin').lean(caught - .02, 0, 0)
+    # (over and round: DeathScene.yaw has the round)
+    A.lean(caught, 46, 4, 0, 'lin').lean(caught + .25, 34, -2, 0, OUTQ).lean(caught + .5, 36, 0).lean(caught + 1.3, 14, -7).lean(caught + 2.3, -13, 0).lean(no, -12, 0).lean(end, -10, 1)
+    OUT_R, OUT_L, FLAT_L = ([-3, 0, 96], 1.0, 0), m(([-3, 0, 88], 1.0, 0)), m(([-6, 0, 58], 1.0, 0))
+    A.at(0, ([-60, 0, 60], 1.0, 0), m(([-40, 0, 70], 1.0, 0))).at(.6, ([-80, 0, 40], 1.0, 0), m(([-86, 0, 40], 1.1, 0)), OUTQ).at(land - .2, ([-70, 0, 70], 1.0, 0), m(([-60, 0, 80], 1.1, 0)))
+    A.at(land + .08, ([-3, 0, 110], 1.0, 0), m(([-3, 0, 104], 1.0, 0)), INQ).at(land + .25, ([-24, 0, 104], 1.0, 0), m(([-26, 0, 98], 1.0, 0)), OUTQ).at(land + .5, OUT_R, OUT_L, INQ).at(slid, OUT_R, OUT_L).at(slid + 4, OUT_R, FLAT_L).at(lift, OUT_R, FLAT_L)
+    LOOKS = lambda q=0: ([-96 + q, -8, 8 + q / 3], 2.0, 6)
+    A.at(lift + .5, ([-40, 0, 60], 1.3, 2)).at(lift + 1.4, LOOKS()).at(knows, LOOKS())
+    n = int((above - knows - .2) / .1)
+    for i in range(n):                                                   # it shakes; and he cannot keep it up there
+        A.at(knows + .15 + .1 * i, LOOKS((2.4 if i % 2 else -2.4) * (.5 + .5 * i / n)))
+    A.at(above, LOOKS()).at(above + .5, ([-60, 0, 40], 1.4, 2)).at(above + .95, ([-3, 0, 82], 1.0, 0), None, INQ).at(roll, ([-3, 0, 82], 1.0, 0), FLAT_L)
+    # that shoulder first: the other arm comes over him, and pulls
+    A.at(roll + .5, ([-20, 0, 40], 1.0, 0), m(([-92, -34, 0], 1.2, 4)), OUTQ).at(roll + .95, ([-20, 0, 30], 1.0, 0), m(([-84, -20, 0], 1.1, 3))).at(roll + 1.6, ([-30, 0, 24], 1.0, 0), m(([-120, -20, 6], 1.3, 4)), INQ).at(crawl - .02, ([-60, 0, 30], 1.0, 0), m(([-140, 0, 16], 1.3, 2)))
     REACH_OUT, PULLED, WRIST = m(([-150, 0, 16], 1.45, 3)), m(([-70, 0, 34], 1.0, 0)), ([-84, 0, 32], 1.0, 0)
     A.at(crawl, WRIST, REACH_OUT, 'lin')
     for d in ('drag1', 'drag2', 'drag3'):
         t = beat('end.' + d, 0)
-        A.at(t - .35, None, PULLED).at(t - .02, ([-70, 0, 30], 1.0, 0), REACH_OUT).at(t + .1, None, REACH_OUT).at(t + .7, ([-100, 0, 34], 1.0, 0), PULLED)
+        A.at(t - .4, None, PULLED if d != 'drag1' else None).at(t - .02, ([-70, 0, 30], 1.0, 0), REACH_OUT).at(t + .12, None, REACH_OUT).at(t + .9, ([-100, 0, 34], 1.0, 0), PULLED)
     A.at(w1 - .14, ([-124, 0, 24], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(w1, ([-86, 0, 30], 1.0, 0), None, INQ).at(sl, ([-86, 0, 30], 1.0, 0)).at(sl + .2, ([-60, 0, 74], 1.0, 0), None, OUTQ).at(w2 - .14, ([-122, 0, 26], 1.0, 0)).at(w2, ([-86, 0, 30], 1.0, 0), None, INQ)
-    A.at(pov - .02, ([-86, 0, 30], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(pov, ([-20, 0, 20], 1.0, 0), m(([-70, -22, 0], 1.2, 2)), 'lin').at(pov + 1.0, None, m(([-96, -22, 0], 1.45, 4))).at(tip - .3, None, m(([-92, -20, 0], 1.4, 4)))
-    A.at(tip, ([-64, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0))).at(tip + 1.1, ([-92, -20, 0], 1.0, 0)).at(caught - .02, ([-80, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0)))
-    A.at(caught, ([-40, 0, 30], 1.0, 0), m(([-130, 0, 10], 1.1, 0)), 'lin').at(end, ([-34, 0, 32], 1.0, 0), m(([-122, 0, 12], 1.1, 0)))
-    A.breathe(slid + .3, lift, 2.2, 2.0).breathe(look + .3, crawl - .2, 1.6, 1.6).breathe(caught + .4, end, 1.6, 1.9)
+    A.at(pov - .02, ([-86, 0, 30], 1.0, 0), m(([-116, 0, 18], 1.1, 0))).at(pov, ([-20, 0, 20], 1.0, 0), m(([-70, -22, 0], 1.2, 2)), 'lin').at(pov + 1.4, None, m(([-96, -22, 0], 1.45, 4))).at(tip - .6, None, m(([-90, -20, 0], 1.4, 4)))
+    A.at(tip, ([-56, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0))).at(tip + 1.6, ([-92, -20, 0], 1.0, 0)).at(tip + 2.4, ([-86, -20, 0], 1.0, 0)).at(caught - .02, ([-64, -18, 0], 1.0, 0), m(([-50, 0, 20], 1.0, 0)))
+    A.at(caught, ([-40, 0, 30], 1.0, 0), m(([-130, 0, 10], 1.1, 0)), 'lin').at(caught + .8, ([-34, 0, 32], 1.0, 0), m(([-70, 0, 24], 1.0, 0))).at(caught + 2.2, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(slid + .3, lift, 1.6, 2.6).breathe(lift + .3, look, 1.4, 1.5).breathe(caught + 2.4, end, 1.6, 1.9)
     A.done(end, land)
     no_legs(a)
-    a.scale('body', [(0, [1.1, .9, 1.1]), (.3, [1, 1, 1], OUTQ), (land - .03, [1, 1, 1]), (land + .04, [1.14, .86, 1.14]), (land + .3, [1, 1, 1])] + pants(slid, lift, .9) + pants(look, crawl, .9) + pants(caught + .3, end, .9), 'lin')
+    a.scale('body', [(0, [1.1, .9, 1.1]), (.3, [1, 1, 1], OUTQ), (land - .03, [1, 1, 1]), (land + .04, [1.12, 1.12, .84]), (land + .3, [1, 1, 1])] + pants(slid, look, .9) + pants(crawl + .1, w - .1, .9) + pants(caught + .3, end, .9), 'lin')
     still_brows(a)
     return a
 
@@ -4331,37 +4338,35 @@ def b_p6_open():
 
 @clean()
 def b_p5_you():
-    """BossState.P5_YOU: held up. A shadow; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): he goes back from it, what is left of that arm up between.
-    Then it goes out of him (end.goes)."""
-    up, flash, it, goes, end = (beat('end.' + k, 0) for k in ('up', 'flash', 'it', 'goes', 'you_end'))
+    """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): he goes back from it, what is left of that arm up between.
+    Then it goes out of him (end.goes). His head round to his singer (end.what), and what he tells him he tells the air (end.warrior); and up at you (end.lookyou)."""
+    up, flash, it, goes, what, says, looks, end = (beat('end.' + k, 0) for k in ('up', 'flash', 'it', 'goes', 'what', 'warrior', 'lookyou', 'you_end'))
     a = dying('p5_you', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -4, 2).lean(up - .1, -6, 2).lean(up + .5, -13, 0).lean(it - .02, -13, 0).lean(it, -16, 0, 0, 'lin').lean(it + .16, -30, 3, 0, OUTQ).lean(goes, -25, 2).lean(goes + 1.3, -9, 0).lean(end, -8, -1)
+    A.lean(0, -10, 1).lean(up - .1, -8, 2).lean(up + 1.6, -14, 0).lean(it - .02, -14, 0).lean(it, -16, 0, 0, 'lin').lean(it + .16, -28, 3, 0, OUTQ).lean(goes, -25, 2).lean(goes + 1.6, -10, 0)
+    A.lean(what + .3, -10, 0).lean(what + 1.4, -11, -5).lean(says - .2, -11, -5).lean(says + .9, -13, 1).lean(looks, -13, 1).lean(looks + 1.4, -14, 0).lean(end, -13, 0)
     A.at(0, HUNG, HUNG_L).at(it, ([-40, 0, 40], 1.0, 0), m(([-40, 0, 40], 1.0, 0))).at(it + .18, ([-90, 0, 32], 1.0, 0), m(([-98, 0, 38], 1.15, 0)), OUTQ)
     for i in range(int((goes - it - .4) / .12)):
         A.at(it + .3 + i * .12, ([-88 + (3 if i % 2 else -3), 0, 33], 1.0, 0), m(([-97 + (3 if i % 3 else -3), 0, 38], 1.15, 0)))
-    A.at(goes + 1.4, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(.2, it - .1, 1.4, 2.2).breathe(it + .3, goes, 2.0, .9).breathe(goes + 1.2, end, 1.3, 3.0)
+    A.at(goes + 1.6, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(.2, it - .1, 1.4, 2.6).breathe(it + .3, goes, 2.0, .9).breathe(goes + 1.6, end, 1.3, 3.2)
     A.done(end)
     no_legs(a)
-    a.scale('body', [(0, [1, 1, 1])] + pants(.3, it - .2, .6) + pants(it + .2, goes, 1.1) + [(round(goes + 1.2, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
+    a.scale('body', [(0, [1, 1, 1])] + pants(.3, it - .2, .5) + pants(it + .2, goes, 1.1) + [(round(goes + 1.2, 2), [.98, .98, .98], IO), (end, [1, 1, 1], IO)], 'lin')
     still_brows(a)
     return a
 
 
 @clean()
 def b_p5_goodbye():
-    """BossState.P5_GOODBYE. The one hand he has finds the key (end.keyout), shaking, and is not letting go of it (end.given) until you have nodded (end.lets)."""
-    out, given, lets, end = (beat('end.' + k, 0) for k in ('keyout', 'given', 'lets', 'goodbye_end'))
+    """BossState.P5_GOODBYE. All of it said to you, with nothing left to say it with (end.waited, end.time); the one hand he has on the scar, where it hurts; and round over his shoulder
+    at the throne with nobody on it (end.worry)."""
+    waited, time, nods, worry, end = (beat('end.' + k, 0) for k in ('waited', 'time', 'nods', 'worry', 'goodbye_end'))
     a = dying('p5_goodbye', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -10, 0).lean(given, -7, -3).lean(lets, -8, -3).lean(lets + 1, -13, 0).lean(end, -14, 0)
-    OUT = lambda q=0: m(([-74 + q, -34, 4 + q / 2], 1.15, 3))
-    A.at(0, HUNG, m(([-34, -30, 6], 1.0, 2))).at(out, None, m(([-34, -30, 6], 1.0, 2)))
-    for i in range(int((lets - given) / .12) + 1):
-        A.at(given - .2 + i * .12, None, OUT(1.6 if i % 2 else -1.6))
-    A.at(lets + .2, None, OUT()).at(lets + 1.3, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(0, end, 1.3, 3.0)
+    A.lean(0, -13, 0).lean(waited + .4, -9, -2).lean(waited + 3.2, -11, 0).lean(time - .2, -13, 0).lean(time + .5, -8, 1).lean(nods, -10, 0).lean(worry - .3, -11, 0).lean(worry + .7, -17, 7).lean(end - .6, -15, 6).lean(end, -14, 2)
+    A.at(0, HUNG, HUNG_L).at(time - 1.4, None, HUNG_L).at(time, None, m(HOLDS_SCAR)).at(end - .8, None, m(HOLDS_SCAR)).at(end, HUNG, HUNG_L)
+    A.breathe(0, end, 1.4, 3.2)
     A.done(end)
     no_legs(a)
     breathing(a, end, .010, 3.1)
@@ -4371,14 +4376,26 @@ def b_p5_goodbye():
 
 @clean()
 def b_p5_loose():
-    """BossState.P5_LOOSE. The sky goes, and he looks for who is to stop it. "GO!!!" (end.go): all of what is left of him behind it, that arm thrown out at the throne."""
-    go, steps, end = beat('end.go', 0), beat('end.steps', 0), beat('end.loose_end', 0)
+    """BossState.P5_LOOSE. The sky goes (end.day), and he knows what it is (end.begun). It all goes (end.quake). His one hand out to you (end.hurry); and round and up, behind him, at the
+    throne (end.point), and there it stays until you have gone (end.take, end.go). His singer turns him to see it (end.turnhim): as slowly as you climb."""
+    begun, quake, hurry, wild, point, take, go, steps, turn, end = (beat('end.' + k, 0) for k in ('begun', 'quake', 'hurry', 'wild', 'point', 'take', 'go', 'steps', 'turnhim', 'loose_end'))
     a = dying('p5_loose', end)
     A, m = Stump(a), Arms.m
-    A.lean(0, -14, 0).lean(1.0, -17, 0).lean(go - .5, -15, 0).lean(go - .08, -22, 4).lean(go + .1, 8, -5, 0, OUTQ).lean(go + .9, 5, -4).lean(steps + .4, -10, 0).lean(end, -12, 0)
-    A.at(0, HUNG, HUNG_L).at(go - .5, HUNG, HUNG_L).at(go - .1, ([-50, -20, 10], 1.0, 2)).at(go + .09, ([-20, 0, 118], 1.35, 0), m(([-16, 0, 20], 1.0, 0)), OUTQ).at(go + .2, ([-20, 0, 110], 1.3, 0)).at(steps - .1, ([-20, 0, 113], 1.3, 0)).at(steps + 1.0, HUNG, HUNG_L)
-    A.at(end, HUNG, HUNG_L)
-    A.breathe(0, go - .5, 1.4, 1.8).breathe(steps + .5, end, 1.4, 2.0)
+    A.lean(0, -14, 2).lean(.35, -20, 0, 0, OUTQ).lean(begun - .3, -18, 0).lean(begun + .4, -9, -2).lean(quake, -10, -1).lean(quake + .18, -22, 5, 0, OUTQ)
+    k = 0
+    while quake + .5 + k * .42 < hurry - .3:                              # thrown about
+        A.lean(quake + .5 + k * .42, -17 + 3 * math.sin(k * 2.1), 4 * math.sin(k * 1.4 + 1))
+        k += 1
+    A.lean(hurry, -14, 0).lean(hurry + .3, -2, -3, 0, OUTQ).lean(hurry + 2.2, -4, 2).lean(wild + .3, -18, 4, 0, OUTQ).lean(point, -14, 0).lean(point + .35, -10, -7, 0, OUTQ).lean(take + 1.6, -8, -6)
+    A.lean(go - .12, -15, -4).lean(go + .1, -1, -9, 0, OUTQ).lean(go + 1.0, -4, -8).lean(steps + .6, -12, 0).lean(turn, -12, 0).lean(turn + 1.6, -10, 3).lean(turn + 3.4, -13, 0).lean(end, -14, 0)
+    ASK = lambda q=0: m(([-92 + q, 0, 14], 1.45, 4))
+    BACK, THERE = m(([58, 0, 152], 2.0, 0)), m(([62, 0, 156], 2.5, 0))
+    A.at(0, HUNG, HUNG_L).at(quake, HUNG, HUNG_L).at(quake + .2, ([-20, 0, 50], 1.0, 0), m(([-20, 0, 54], 1.1, 0)), OUTQ).at(hurry - .3, HUNG, HUNG_L).at(hurry + .15, None, ASK(), OUTQ)
+    for i in range(int((wild - hurry - .4) / .14)):
+        A.at(hurry + .3 + i * .14, None, ASK(2.5 if i % 2 else -2.5))
+    A.at(wild + .3, None, m(([-60, 0, 30], 1.1, 0))).at(point - .1, None, m(([-20, 0, 60], 1.1, 0))).at(point + .1, None, m(([20, 0, 110], 1.3, 0))).at(point + .32, None, BACK, OUTQ).at(go - .12, None, m(([44, 0, 150], 1.25, 0))).at(go + .08, None, THERE, OUTQ)
+    A.at(steps + .3, None, THERE).at(steps + .9, None, m(([10, 0, 90], 1.2, 0))).at(steps + 1.7, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(steps + 1.8, end, 1.2, 5.5)
     A.done(end)
     no_legs(a)
     breathing(a, go - .1, .012, 1.8)
@@ -4388,41 +4405,40 @@ def b_p5_loose():
 
 @clean()
 def b_p5_throne():
-    """BossState.P5_THRONE. You sat down: he stops with everything else (end.still), smiling, until his serpents go up (end.rise)."""
-    still, rise, end = beat('end.still', 0), beat('end.rise', 0), beat('end.throne_end', 0)
+    """BossState.P5_THRONE. You sat down. It goes through him (end.pulse); and he stops, with everything else (end.still). Then the morning comes over him, and he can breathe (end.himback)."""
+    pulse, still, him, end = (beat('end.' + k, 0) for k in ('pulse', 'still', 'himback', 'throne_end'))
     a = dying('p5_throne', end)
-    A = Stump(a)
-    A.lean(0, -12, 0).lean(still - .2, -11, 0).lean(still, -11, 0).lean(rise, -11, 0).lean(rise + 1.5, -13, 2).lean(end, -12, 0)
-    A.at(0, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(rise + .3, end, 1.2, 3.2)
+    A, m = Stump(a), Arms.m
+    A.lean(0, -14, 0).lean(pulse + .1, -13, 0).lean(pulse + .3, -21, 2, 0, OUTQ).lean(still - .1, -17, 1).lean(still, -17, 1, 0, 'lin').lean(him, -17, 1, 0, 'lin').lean(him + .5, -19, 1).lean(him + 1.9, -8, 0).lean(end, -11, 0)
+    FLUNG, FLUNG_L = ([-22, 0, 40], 1.0, 0), m(([-22, 0, 38], 1.05, 0))
+    A.at(0, HUNG, HUNG_L).at(pulse + .1, HUNG, HUNG_L).at(pulse + .3, FLUNG, FLUNG_L, OUTQ).at(still, FLUNG, FLUNG_L).at(him, FLUNG, FLUNG_L, 'lin').at(him + 1.6, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(him + 2.0, end, 1.2, 3.4)
     A.done(end)
     no_legs(a)
-    a.scale('body', [(0, [1, 1, 1]), (rise, [1, 1, 1])] + [(round(rise + 1.4 * i, 2), [1 + .008 * (i % 2)] * 3, IO) for i in range(1, int((end - rise) / 1.4))], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (him, [1, 1, 1]), (him + .8, [1.04, 1.04, 1.04], IO), (him + 2.0, [.985, .985, .985], IO)] + [(round(him + 2 + 1.7 * i, 2), [1 + .010 * (i % 2)] * 3, IO) for i in range(1, int((end - him - 2) / 1.7))], 'lin')
     still_brows(a)
     return a
 
 
 @clean()
 def b_p5_farewell():
-    """BossState.P5_FAREWELL, to his last song. He listens. They are calling him (end.name): his arm goes up to wave (end.wave), and it is that one (end.wrong). A look at it; a shrug
-    (end.shrug); he waves it anyway (end.anyway). To them (end.fine). Up to you (end.warm); one word (end.amigo). Then he is flowers (end.word)."""
-    name, wave, wrong, shrug, any_, fine, warm, amigo, word, end = (beat('end.' + k, 0) for k in ('name', 'wave', 'wrong', 'shrug', 'anyway', 'fine', 'warm', 'amigo', 'word', 'gone'))
+    """BossState.P5_FAREWELL. Up at you: it suits you (end.suits). To his singer (end.asks): play me something; which one? You know which one. He listens. There is a flower on that wrist,
+    and he has a look at it (end.petal), and lets it be. They are calling him (end.name), all of them (end.all): that arm goes up to them (end.lifts), flowers and all. To them (end.fine).
+    Up to you (end.warm); one word (end.amigo). Then he is flowers (end.word), and he does not stir for any of it."""
+    suits, asks, play, one, song, petal, name, lifts, fine, warm, amigo, word, end = (
+        beat('end.' + k, 0) for k in ('suits', 'asks', 'play', 'one', 'song', 'petal', 'name', 'lifts', 'fine', 'warm', 'amigo', 'word', 'gone'))
     a = dying('p5_farewell', end)
     A, m = Stump(a), Arms.m
-    beatlen, k = 60 / 95.7, 0
-    A.lean(0, -12, 0)
-    for i in range(1, int((name - .4) / (4 * beatlen)) + 1):             # with it, only just
-        A.lean(i * 4 * beatlen, -11 + (i % 2), 2.2 if i % 2 else -2.2)
-    A.lean(name + .6, -7, 0).lean(wave - .2, -8, -2).lean(wave + .3, -9, 4).lean(wrong, -9, 4).lean(shrug, -8, 5).lean(shrug + .22, -14, 0, 0, OUTQ).lean(shrug + .7, -10, 0).lean(any_ + .3, -12, -4)
-    for i in range(1, 7):
-        A.lean(any_ + .3 + .3 * i, -12, 4 if i % 2 else -4)
+    beatlen = 60 / 95.7
+    A.lean(0, -11, 0).lean(suits - .2, -13, 0).lean(suits + .5, -17, 1).lean(asks, -15, 0).lean(asks + .8, -11, -5).lean(one, -11, -5).lean(one + .4, -8, -5).lean(song, -12, -2)
+    for i in range(1, int((petal - song - .4) / (4 * beatlen)) + 1):     # with it, only just
+        A.lean(song + i * 4 * beatlen, -11 + (i % 2), 2.2 if i % 2 else -2.2)
+    A.lean(petal + 1.0, -8, 4).lean(petal + 4.0, -9, 4).lean(name - .5, -11, 1).lean(name + .8, -7, 0).lean(lifts - .1, -9, -2).lean(lifts + .9, -13, 4).lean(lifts + 2.4, -12, -2).lean(fine - .6, -11, 1)
     A.lean(fine, -10, 0).lean(fine + 2.6, -12, 0).lean(warm - .4, -14, 2).lean(warm + 1.2, -17, 2).lean(amigo - .1, -17, 2).lean(amigo + .25, -11, -4).lean(amigo + 1.3, -15, 0).lean(word, -14, 0).lean(end, -12, 0)
-    A.at(0, HUNG, HUNG_L).at(wave - .1, HUNG).at(wave + .5, ([-24, 0, 104], 1.25, 0), None, OUTQ).at(wave + .75, ([-24, 0, 116], 1.25, 0)).at(wave + 1.0, ([-24, 0, 102], 1.25, 0)).at(shrug - .05, ([-30, 0, 100], 1.25, 0), HUNG_L)
-    A.at(shrug + .22, ([-34, 0, 84], 1.15, 0), m(([-34, 0, 74], 1.2, 0)), OUTQ).at(shrug + .6, ([-30, 0, 82], 1.15, 0), m(([-30, 0, 72], 1.2, 0))).at(any_, ([-24, 0, 100], 1.25, 0), m(([-16, 0, 30], 1.0, 0)))
-    for i in range(12):
-        A.at(any_ + .16 + .16 * i, ([-22, 0, 124 if i % 2 == 0 else 96], 1.3, 0))
-    A.at(fine - .1, ([-20, 0, 60], 1.1, 0), HUNG_L).at(fine + .8, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(name, wave, 1.0, 3.0).breathe(fine, amigo - .2, 1.0, 3.6)
+    SEES, HIGH = ([-62, -8, 18], 1.0, 2), ([-26, 0, 138], 1.3, 0)
+    A.at(0, HUNG, HUNG_L).at(petal, HUNG).at(petal + 1.3, SEES).at(petal + 3.4, SEES).at(petal + 4.8, HUNG).at(lifts, HUNG).at(lifts + 1.0, HIGH, None, OUTQ).at(lifts + 1.9, ([-26, 0, 130], 1.3, 0)).at(lifts + 2.8, HIGH).at(fine - .9, ([-26, 0, 132], 1.3, 0)).at(fine + .3, HUNG, HUNG_L)
+    A.at(end, HUNG, HUNG_L)
+    A.breathe(name, lifts, 1.0, 3.2).breathe(fine, amigo - .2, 1.0, 3.6)
     A.done(end)
     no_legs(a)
     breathing(a, word, .008, 3.6)

@@ -8,10 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Scene 7 of docs/FIGHT_CUTSCENES_HANDOFF.md (made again 2026-12-25 from the user's own beats), from the last blow (BossState.P5_FALL) to the coupon (P5_FAREWELL), as a function
+ * Scene 7 of docs/FIGHT_CUTSCENES_HANDOFF.md (its third version, 2026-12-25, from the user's own beats), from the last blow (BossState.P5_FALL) to the coupon (P5_FAREWELL), as a function
  * of its tick, for the server that stands everybody, the client that draws it and the simulator (src/test, fight/Story). In the dead's bowl, about its middle, the band and the
- * throne at -z. P5_FALL: the last blow, and his way to the throne; P5_YOU: who you are; P5_GOODBYE: what he leaves; P5_LOOSE: the world without him; P5_THRONE: everything stops,
- * and the morning; P5_FAREWELL: goodbye.
+ * throne at -z. P5_FALL: the last blow, and his way to the throne; P5_YOU: who you are; P5_GOODBYE: what that means; P5_LOOSE: the world without him; P5_THRONE: everything stops,
+ * and the morning; P5_FAREWELL: goodbye. He is turned four times in it and every one of them is seen: over onto his front (roll), round into his singer's arms (catch), round to
+ * the throne to see you on it (turnhim); from there he does not move.
  */
 public final class DeathScene {
     private DeathScene() {}
@@ -51,21 +52,24 @@ public final class DeathScene {
     public static Vec3 stand(BossState s, float t) {
         if (s != BossState.P5_FALL) return END.add(0, 0.10, 0);
         float land = at("land"), slid = at("slid");
-        double k = Math.pow(Mth.clamp(t / land, 0, 1), 1.35), q = Mth.clamp((t - land) / (slid - land), 0, 1);
-        if (t < at("crawl")) return new Vec3(X, 1.7 * 4 * k * (1 - k) * (1 - 0.25 * k), -5.4 - 6.4 * k - 4.6 * (1 - (1 - q) * (1 - q)));
+        double k = Math.pow(Mth.clamp(t / land, 0, 1), 1.25), q = Mth.clamp((t - land) / (slid - land), 0, 1);
+        if (t < at("crawl")) return new Vec3(X, 2.1 * 4 * k * (1 - k) * (1 - 0.2 * k), -5.4 - 6.4 * k - 4.6 * (1 - (1 - q) * (1 - q)));
         // on one hand, a pull at a time
-        double z = FELL.z - 1.0 * pull(t, "drag1") - 1.0 * pull(t, "drag2") - 0.8 * pull(t, "drag3") - 0.4 * pull(t, "wrist2") - 0.3 * ramp(t, at("pov") + 6, at("catch"));
+        double z = FELL.z - 1.0 * pull(t, "drag1") - 1.0 * pull(t, "drag2") - 0.8 * pull(t, "drag3") - 0.7 * pull(t, "wrist2");
         return new Vec3(X, 0.10 * ramp(t, at("catch") - 1, at("catch")), z);
     }
 
-    private static float pull(float t, String beat) { return ramp(t, at(beat) + 1, at(beat) + 14); }
+    private static float pull(float t, String beat) { return ramp(t, at(beat) + 1, at(beat) + 20); }
 
-    /** The fight's way of facing (0: the stands across from the band). He is only ever turned while the picture is on something else: there is nothing left of him to turn on. */
+    /**
+     * The fight's way of facing (0: you, and the stands across from the band; 180: the throne). On his back his head is to the throne; over on his front (the clip rolls him) that is
+     * the same as lying the other way, and the two are swapped on the cut (crawl). Every other turn is his singer's doing, and slow.
+     */
     public static float yaw(BossState s, float t) {
         return switch (s) {
-            case P5_FALL -> t < at("above") ? 0 : t < at("look") ? 150 : 180;
+            case P5_FALL -> t < at("crawl") ? 0 : 180 + 180 * ramp(t, at("catch") + 10, at("catch") + 48);
             case P5_YOU, P5_GOODBYE -> 0;
-            case P5_LOOSE -> t < at("day") || t >= at("fear") && t < at("steps") ? 0 : t < at("fear") ? 200 : 180;
+            case P5_LOOSE -> 180 * ramp(t, at("turnhim") + 4, at("turnhim") + 64);
             default -> 180;
         };
     }
@@ -73,52 +77,75 @@ public final class DeathScene {
     /** His own skin again, once the morning has been over him. */
     public static boolean skull(BossState s, float t) { return !passed(END, s, t); }
 
-    /** How far the flowers have got over him, from that wrist (0..1; his face is the last of it); how much of that the wind has taken; nothing there. */
-    public static float flowers(BossState s, float t) { return s == BossState.P5_FAREWELL ? Mth.clamp((t - at("word")) / (float) (at("faces") + 44 - at("word")), 0, 1) : 0; }
+    /** How far the flowers have got over him, from that wrist (0..1; his arm is a third of it, his face the last); how much of that the wind has taken; nothing there but them. */
+    public static float flowers(BossState s, float t) {
+        if (s != BossState.P5_FAREWELL) return 0;
+        float w = at("word");
+        return t < w ? 0.30F * Mth.clamp((t - at("petal")) / (w - at("petal")), 0, 1) : 0.30F + 0.70F * Mth.clamp((t - w) / (at("faces") + 20 - w), 0, 1);
+    }
 
-    public static float taken(BossState s, float t) { return s == BossState.P5_FAREWELL ? Mth.clamp((t - at("faces") - 46) / (float) (at("gone") + 40 - at("faces") - 46), 0, 1) : 0; }
+    public static float taken(BossState s, float t) { return s == BossState.P5_FAREWELL ? Mth.clamp((t - at("faces") - 30) / (float) (at("gone") - at("faces") - 30), 0, 1) : 0; }
 
-    /** The flowers are all of him there is to draw. */
-    public static boolean gone(BossState s, float t) { return s == BossState.P5_FAREWELL && t >= at("faces") + 46; }
+    /** The flowers are all of him there is to draw (every bit of him is under them by then). */
+    public static boolean gone(BossState s, float t) { return s == BossState.P5_FAREWELL && t >= at("faces") + 28; }
 
     /** How the scar burns: less and less; and out. */
     public static float scar(BossState s, float t) {
         return switch (s) {
             case P5_FALL -> 0.8F - 0.3F * ramp(t, 0, at("crawl"));
             case P5_YOU, P5_GOODBYE -> 0.45F + 0.08F * Mth.sin(t * 0.21F);
-            case P5_LOOSE -> 0.4F + 0.3F * Mth.sin(t * 0.9F) * Mth.sin(t * 0.37F);
-            case P5_THRONE -> 0.4F * (1 - ramp(t, at("dawn"), at("dawn") + 30));
+            case P5_LOOSE -> 0.4F + 0.3F * Mth.sin(clock(s, t) * 0.9F) * Mth.sin(clock(s, t) * 0.37F);
+            case P5_THRONE -> 0.4F * (1 - ramp(t, at("himback"), at("himback") + 20));
             default -> 0;
         };
     }
 
     public static float black(BossState s, float t) { return s == BossState.P5_FAREWELL ? ramp(t, at("black"), at("black") + 50) : 0; }
 
-    /** Out of his eyes: 0 not; 1 his arm out to it; 2 going over. */
+    /** His own blood on them (tools/gen_wounds.py lens), whenever the picture is out of his eyes. */
+    public static float lens(BossState s, float t) { return s != BossState.P5_FALL || t < at("look") || t >= at("notyet") - 4 && t < at("pov") || t >= at("catch") ? 0 : t < at("pov") ? 0.45F : Mth.lerp(ramp(t, at("tip"), at("tip") + 40), 0.55F, 0.9F); }
+
+    /** And his lids over it (0..1): they come down, and he gets them up again, and every time it takes longer. */
+    public static float shut(BossState s, float t) {
+        if (s != BossState.P5_FALL || t < at("pov") || t >= at("catch")) return 0;
+        float n = 1 - ramp(t, at("pov"), at("pov") + 14);
+        for (float[] q : new float[][]{{at("run1") - 14, 5, 12}, {at("run2") - 4, 9, 18}, {at("tip") + 30, 12, 20}}) n = Math.max(n, ramp(t, q[0], q[0] + q[1]) * (1 - ramp(t, q[0] + q[1] + 3, q[0] + q[1] + 3 + q[2])));
+        return Math.max(n, ramp(t, at("catch") - 12, at("catch") - 2));
+    }
+
+    /** Out of his eyes: 0 not; 1 his arm out to it; 2 going over. (On his back, up at his own arm, is somebody else's eyes: the camera over his head.) */
     public static int eyes(BossState s, float t) { return s != BossState.P5_FALL || t < at("pov") || t >= at("catch") ? 0 : t < at("tip") ? 1 : 2; }
 
     // ------------------------------------------------------------------ his singer
 
-    private static final Vec3 HIS_PLACE = new Vec3(0, 1, 5.6 - GuardianScene.B), CAUGHT = new Vec3(-2.6, 0, -22.7), LOOKS = new Vec3(-4.0, 0, -21.6), HOLDS = END.add(-1.55, 0, -1.35), BEHIND = END.add(1.5, 0, 1.35), PLAYS = new Vec3(-5.0, 0, -21.7);
+    private static final Vec3 HIS_PLACE = new Vec3(0, 1, 5.6 - GuardianScene.B), CAUGHT = new Vec3(-2.6, 0, -22.7), HOLDS = new Vec3(-1.95, 0, -0.75), PLAYS = new Vec3(-5.0, 0, -21.7);
+
+    /** Where he puts his hat. */
+    public static final Vec3 HAT = PLAYS.add(0.95, 0, 0.1);
+
+    /** Behind him, with an arm round him, whichever way the two of them are turned. */
+    private static Vec3 holding(float yaw) { return END.add(HOLDS.yRot(-yaw * Mth.DEG_TO_RAD)); }
 
     public static Vec3 singer(BossState s, float t) {
         return switch (s) {
             case P5_FALL -> {
-                if (t >= at("hands")) yield LOOKS;
-                float a = ramp(t, at("slides"), at("pov")), k = Mth.clamp((t - at("slides")) / (float) (at("catch") - at("slides")), 0, 1);
-                double z = Mth.lerp(k, HIS_PLACE.z, CAUGHT.z) + 1.6 * Math.sin(k * Math.PI) * a;
+                if (t >= at("catch")) yield CAUGHT.lerp(holding(0), ramp(t, at("catch") + 12, at("catch") + 48));
+                // off the stage and over the sand to him, for as long as it takes: seconds, and he sees every one of them
+                float from = at("pov") + 12;
+                double k = Mth.clamp((t - from) / (at("catch") - from), 0, 1);
+                k = k * (0.75 + 0.25 * k);
+                double z = Mth.lerp(k, HIS_PLACE.z, CAUGHT.z);
                 yield new Vec3(Mth.lerp(k, HIS_PLACE.x, CAUGHT.x), Mth.clamp((-32.6 - z) / 2, 0, 1), z);          // (off the stage's edge)
             }
-            case P5_YOU, P5_GOODBYE -> HOLDS;
-            case P5_LOOSE -> t < at("steps") ? HOLDS : BEHIND;
-            case P5_THRONE -> BEHIND;
-            default -> PLAYS;
+            case P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE -> holding(yaw(s, t));
+            // back with it, from the stage
+            default -> t < at("fetch") ? holding(180) : PLAYS.add(-0.9 * (1 - ramp(t, at("fetch"), at("fetch") + 34)), 0, -2.6 * (1 - ramp(t, at("fetch"), at("fetch") + 34)));
         };
     }
 
     public static float singerYaw(BossState s, float t) {
-        if (s == BossState.P5_FALL) return t < at("hands") ? 0 : -20;
-        if (s != BossState.P5_FAREWELL) return s == BossState.P5_THRONE || s == BossState.P5_LOOSE && t >= at("steps") ? 130 : -52;
+        if (s == BossState.P5_FALL) return -14 * ramp(t, at("catch") + 12, at("catch") + 48);
+        if (s != BossState.P5_FAREWELL || t < at("fetch")) return -14 + yaw(s, t);
         Vec3 to = END.add(0.8, 0, -3.2), at = singer(s, t);
         return (float) (Mth.atan2(to.z - at.z, to.x - at.x) * Mth.RAD_TO_DEG) - 90F;
     }
@@ -136,39 +163,45 @@ public final class DeathScene {
 
     private static float[] arm(float k, float[] a, float... b) { return new float[]{Mth.lerp(k, a[0], b[0]), Mth.lerp(k, a[1], b[1]), Mth.lerp(k, a[2], b[2])}; }
 
+    /** Where you stop, in front of him and a little to one side; you do not move from there until he sends you. */
+    private static final Vec3 BEFORE = END.add(1.35, 0, 3.4);
+
     @Nullable
     public static You you(BossState s, float t) {
         switch (s) {
             case P5_FALL -> {
-                // the end of the swing; and after him, slowly, for as long as he crawls
-                if (t < at("stands")) { float k = ramp(t, 0, 16); return new You(new Vec3(X + 0.2, 0, -3.6), 180, 0, -8 + 8 * k, 0, 8 * (1 - k), arm(k, new float[]{-120, -20, 10}, 4, 0, 7), arm(k, new float[]{20, 0, -14}, -10, 0, -7), 34 * (1 - k), -30 * (1 - k)); }
-                return new You(new Vec3(X + 2.6, 0, -11.0), 180, 0, 6, 0, 0, SWORD, FREE, 0, 0);
+                // the end of the swing; and there you stay, for as long as he crawls
+                float k = ramp(t, 0, 26);
+                return new You(new Vec3(X + 0.2, 0, -3.6), 180, 0, -8 + 14 * k, 0, 8 * (1 - k), arm(k, new float[]{-120, -20, 10}, 4, 0, 7), arm(k, new float[]{20, 0, -14}, -10, 0, -7), 34 * (1 - k), -30 * (1 - k));
             }
-            case P5_YOU -> { return t >= at("it") ? null : new You(t < at("see") ? END.add(1.75, 0, 3.4) : END.add(0, 0, 3.0), 180, 0, t < at("see") ? 26 : 14, 0, 0, SWORD, FREE, 0, 0); }
-            case P5_GOODBYE -> {
-                Vec3 knee = END.add(1.95, 0, 1.15);
-                float key = ramp(t, at("given") - 14, at("given") - 2) * (1 - ramp(t, at("lets") + 10, at("bow"))), nod = Mth.sin(Mth.clamp((t - at("nod")) / 12F, 0, 1) * Mth.PI);
-                return new You(knee, (float) (Mth.atan2(END.z - knee.z, END.x - knee.x) * Mth.RAD_TO_DEG) - 90F, 0, 8 + 16 * nod, 0.28F, 0, arm(key, new float[]{-26, 0, 4}, -74, -8, 0), new float[]{-34, 6, -6}, 58, -52);
+            case P5_YOU, P5_GOODBYE -> {
+                Vec3 from = BEFORE.add(0.3, 0, 4.6);
+                double k = s == BossState.P5_GOODBYE ? 1 : ramp(t, at("step1") - 16, at("step3") + 6);
+                Vec3 at = from.lerp(BEFORE, k);
+                float g = Mth.sin((float) (k * 9.4)) * 26 * (float) Math.sin(Math.PI * k);
+                return new You(at, toHim(at), 0, 16, 0, 0, SWORD, FREE, -g, g);
             }
             case P5_LOOSE -> {
-                Vec3 from = END.add(1.5, 0, 1.5), foot = new Vec3(0, 0, -22.4);
-                float up = ramp(t, at("roar") + 4, at("roar") + 18), a = at("steps") + 2, b = at("climb") + 2;
-                if (t < a) return new You(from, 190, 0, -20 * up, 0.28F * (1 - up), 0, arm(1 - up, new float[]{10, 0, 7}, -26, 0, 4), arm(1 - up, FREE, -34, 6, -6), 58 * (1 - up), -52 * (1 - up));
-                double q = t < b ? (t - a) / (b - a) : (t - b) / (at("loose_end") - 4 - b);
-                Vec3 p = t < b ? from.lerp(foot, q) : foot.lerp(TOP, Math.min(1, q));
+                Vec3 foot = new Vec3(0, 0, -22.4);
+                float a = at("steps") + 10, b = at("climb") + 4, up = ramp(t, at("quake") + 6, at("quake") + 20);
+                if (t < a) return new You(BEFORE, toHim(BEFORE), 0, 16 - 30 * up * (1 - ramp(t, at("happening"), at("happening") + 14)), 0, 0, SWORD, FREE, 0, 0);
+                double q = t < b ? (t - a) / (b - a) : (t - b) / (at("loose_end") - 6 - b);
+                Vec3 mid = new Vec3(0.3, 0, -19.6), p = t < b ? BEFORE.lerp(mid, q).lerp(mid.lerp(foot, q), q) : foot.lerp(TOP, Math.min(1, q));
                 p = new Vec3(p.x, climbed(p.z), p.z);
-                float g = t >= at("loose_end") - 4 ? 0 : Mth.sin((float) ((from.z - p.z) * 1.9)), run = ramp(t, a, a + 4) * (1 - ramp(t, at("loose_end") - 8, at("loose_end")));
-                return new You(p, 180, 0, -12, 0, 12 * run, new float[]{50 * g * run, 0, 6}, new float[]{-50 * g * run, 0, -6}, -46 * g * run, 46 * g * run);
+                float g = Mth.sin((float) ((BEFORE.z - p.z) * 1.9)), run = ramp(t, a, a + 5) * (1 - ramp(t, at("loose_end") - 26, at("loose_end") - 6)), slow = t < b ? 1 : 0.8F;
+                return new You(p, t < b ? 180 + 20 * (1 - ramp(t, a, b)) : 180, 0, -12, 0, 10 * run * slow, new float[]{50 * g * run * slow, 0, 6}, new float[]{-50 * g * run * slow, 0, -6}, -46 * g * run * slow, 46 * g * run * slow);
             }
             case P5_THRONE, P5_FAREWELL -> {
                 boolean later = s == BossState.P5_FAREWELL;
-                float turn = later ? 1 : ramp(t, at("turn"), at("turn") + 20), sit = later ? 1 : ramp(t, at("sit") - 2, at("sit") + 10);
-                float down = later ? ramp(t, 20, 60) : ramp(t, at("dawn"), at("dawn") + 30);
-                return new You(TOP.lerp(new Vec3(SEAT.x, TOP.y, SEAT.z), sit).add(0, sit, 0), 180 + 180 * turn, 5 * down, 4 + 12 * down, 0.62F * sit, 0, arm(sit, SWORD, -40, 0, 13), arm(sit, FREE, -40, 0, -13), -86 * sit, -86 * sit);
+                float turn = later ? 1 : ramp(t, at("turn"), at("turn") + 32), sit = later ? 1 : ramp(t, at("sit") - 16, at("sit") + 3), nod = later ? Mth.sin(Mth.clamp((t - at("yousit") - 18) / 22F, 0, 1) * Mth.PI) : 0;
+                float down = later ? 1 : ramp(t, at("guard") + 20, at("guard") + 60);
+                return new You(TOP.lerp(new Vec3(SEAT.x, TOP.y, SEAT.z), sit).add(0, sit, 0), 180 + 180 * turn, 5 * down, 4 + 12 * down + 14 * nod, 0.62F * sit, 0, arm(sit, SWORD, -40, 0, 13), arm(sit, FREE, -40, 0, -13), -86 * sit, -86 * sit);
             }
             default -> { return null; }
         }
     }
+
+    private static float toHim(Vec3 at) { return (float) (Mth.atan2(END.z - at.z, END.x - at.x) * Mth.RAD_TO_DEG) - 90F; }
 
     /** What he sees where you stand: the warrior of the prophecy, in exactly your shape, made of smoke. Four cuts, and it is you, and it is him. */
     public static boolean warrior(BossState s, float t) { return s == BossState.P5_YOU && (t >= at("flash") && t < at("flash1") || t >= at("flash2") && t < at("flash3") || t >= at("flash4") && t < at("it")); }
@@ -193,46 +226,83 @@ public final class DeathScene {
     public static Vec3 step(int i) { return new Vec3(0, RISE * (i + 1), FOOT - TREAD * i); }
 
     /** How far step {@code i} has come up out of the ground (0..1). */
-    public static float risen(int i, BossState s, float t) { return s == BossState.P5_LOOSE ? ramp(t, at("steps") + i * 1.7F, at("steps") + i * 1.7F + 9) : till(s, BossState.P5_GOODBYE) ? 0 : 1; }
+    public static float risen(int i, BossState s, float t) { return s == BossState.P5_LOOSE ? ramp(t, at("steps") + i * 2.4F, at("steps") + i * 2.4F + 12) : till(s, BossState.P5_GOODBYE) ? 0 : 1; }
 
     /** How high you are over the sand there, going up them. */
     private static double climbed(double z) { return Mth.clamp((FOOT + TREAD / 2 - z) / TREAD * RISE + 0.1, 0, TOP.y); }
 
     /** The throne he kept warm: it goes cold without him, and it is warm again under you. */
-    public static float steam(BossState s, float t) { return s == BossState.P5_LOOSE ? 1 - ramp(t, at("day"), at("frost")) : s == BossState.P5_THRONE ? ramp(t, at("dawn"), at("dawn") + 40) : 1; }
+    public static float steam(BossState s, float t) { return s == BossState.P5_LOOSE ? 1 - ramp(t, at("day"), at("quake")) : s == BossState.P5_THRONE ? ramp(t, at("guard"), at("guard") + 40) : 1; }
 
     // ------------------------------------------------------------------ the world without a guardian
 
-    /** Whether time has stopped: you sat down. */
-    public static boolean still(BossState s, float t) { return s == BossState.P5_THRONE && t >= at("still") && t < at("rise"); }
+    /** Whether time has stopped: you sat down. It goes on again, for each of them, as the morning comes over him ({@link #passed}); his serpents are the only ones it does not hold. */
+    public static boolean still(BossState s, float t) { return s == BossState.P5_THRONE && t >= at("still") && t < at("dawn"); }
 
-    /** The clock everything loose runs by (rain, snow, everybody's breath): it stands while time does. */
-    public static float loose(BossState s, float t) { return s == BossState.P5_THRONE ? length(BossState.P5_LOOSE) + Math.min(t, at("still")) + Math.max(0, t - at("rise")) : t; }
+    /** Whether it has stopped for whoever is there. */
+    public static boolean still(Vec3 p, BossState s, float t) { return s == BossState.P5_THRONE && t >= at("still") && !passed(p, s, t); }
 
-    /** The house's own clock, on through all of it; it stands with everything else. */
+    /** How slowly everything goes while you climb (P5_LOOSE climb, to P5_THRONE pulse). */
+    public static final float SLOW = 0.3F;
+
+    /** How fast time is going (1; SLOW; and it is only {@link #still} that is nothing). */
+    public static float pace(BossState s, float t) { return s == BossState.P5_LOOSE && t >= at("climb") || s == BossState.P5_THRONE && t < at("pulse") ? SLOW : 1; }
+
+    /** The clock the whole world goes by, on through all of it: slowly while you climb, and it stands while everything does. */
     public static float clock(BossState s, float t) {
         float n = 0;
-        for (BossState q = BossState.P5_FALL; q != s && q != BossState.P5_FAREWELL; q = BossState.values()[q.ordinal() + 1]) n += length(q);
-        if (s == BossState.P5_FAREWELL) return n + t - at("rise") + at("still");
-        return n + (s == BossState.P5_THRONE ? Math.min(t, at("still")) + Math.max(0, t - at("rise")) : t);
+        for (BossState q = BossState.P5_FALL; q != s && q != BossState.P5_FAREWELL; q = BossState.values()[q.ordinal() + 1]) n += gone(q);
+        return n + ticked(s, t);
     }
 
-    /** The ticks it turns on, day first. Never two within seven of each other: more than three a second is not safe to look at. */
-    private static final int[] TURNS = {0, 26, 48, 66, 81, 93, 104, 114, 124, 134, 158, 170, 180, 194, 204, 224, 246, 262, 274, 286, 298, 306, 322, 334, 346, 358};
+    /** ...and by whoever is there: from the moment the morning has been over him. */
+    public static float clock(Vec3 p, BossState s, float t) {
+        if (s.ordinal() < BossState.P5_THRONE.ordinal() || s == BossState.P5_THRONE && t < at("still")) return clock(s, t);
+        float since = s == BossState.P5_FAREWELL ? t + at("throne_end") - over(p) : t - over(p);
+        return clock(BossState.P5_THRONE, at("still")) + Math.max(0, since);
+    }
+
+    /** How far whoever is there has fallen behind the ticks there have been since the last blow: what everything that has a clock of its own takes off it. */
+    public static float lag(Vec3 p, BossState s, float t) {
+        float n = t;
+        for (BossState q = BossState.P5_FALL; q != s; q = BossState.values()[q.ordinal() + 1]) n += length(q);
+        return n - clock(p, s, t);
+    }
+
+    /** The tick of P5_THRONE the morning gets to that place on. */
+    private static float over(Vec3 p) { return at("dawn") + (Mth.sqrt(WAVE * WAVE + 4 * GAINS * Math.max(0, (float) Math.hypot(p.x - SEAT.x, p.z - SEAT.z) - 1)) - WAVE) / (2 * GAINS); }
+
+    /** World ticks in all of {@code s}. */
+    private static float gone(BossState s) { return ticked(s, length(s)); }
+
+    private static float ticked(BossState s, float t) {
+        if (s == BossState.P5_LOOSE) return Math.min(t, at("climb")) + SLOW * Math.max(0, t - at("climb"));
+        if (s == BossState.P5_THRONE) return SLOW * Math.min(t, at("pulse")) + Mth.clamp(t - at("pulse"), 0, at("still") - at("pulse"));
+        return t;
+    }
+
+    /** What the sky goes by: the same, and on again as his serpents go up. From 0 as the first day breaks. */
+    public static float loose(BossState s, float t) {
+        float n = s == BossState.P5_THRONE ? gone(BossState.P5_LOOSE) + ticked(s, t) : ticked(s, t);
+        return s == BossState.P5_THRONE ? n + Math.max(0, t - at("rise")) : n;
+    }
 
     @Nullable private static int[] turns;
 
-    /** On {@link #loose}'s clock (P5_LOOSE and P5_THRONE): slow, faster, as fast as it can be borne, and it stops at night. */
+    /**
+     * The ticks it turns on, on {@link #loose}'s clock, day first. Once, for a second, and back: it could have been nothing. Then again, for longer; and sooner, and sooner, as fast as it
+     * can be borne (never two within seven of each other: more than three a second is not safe to look at); and it is day when everything stops. As they go up it goes on; it stops at night.
+     */
     private static int[] turns() {
         if (turns != null) return turns;
-        List<Integer> l = new ArrayList<>();
-        int end = length(BossState.P5_LOOSE), still = end + at("still"), stop = still + at("stop") - at("rise");
-        for (int k : TURNS) l.add(at("day") + k);
-        for (int t = l.get(l.size() - 1) + 12; t < still - 6; t += 12) l.add(t);
+        List<Integer> l = new ArrayList<>(List.of(0, at("dark")));
+        float still = loose(BossState.P5_THRONE, at("still")), stop = loose(BossState.P5_THRONE, at("stop"));
+        double t = at("quake") + 4, step = 52;
+        for (; t < still - 7; t += step, step = Math.max(11, step * 0.84)) l.add((int) t);
         if (l.size() % 2 == 0) l.remove(l.size() - 1);                       // (day, when everything stops)
-        double step = 9;
         List<Integer> up = new ArrayList<>();
-        for (double t = still; t < stop - 6; t += step, step = Math.max(7, step - 0.3)) up.add((int) t);
+        step = 13;
+        for (t = still + 6; t < stop - 6; t += step, step = Math.max(7, step - 0.3)) up.add((int) t);
         if (up.size() % 2 == 0) up.remove(up.size() - 1);
         l.addAll(up);
         return turns = l.stream().mapToInt(i -> i).toArray();
@@ -250,18 +320,32 @@ public final class DeathScene {
 
     public static float night(BossState s, float t) {
         if (till(s, BossState.P5_GOODBYE)) return 0.92F;
-        return turning(s, t) ? 0.92F * dark(loose(s, t)) * (s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 24) : 1) : 0;
+        return turning(s, t) ? 0.92F * dark(loose(s, t)) * (s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 40) : 1) : 0;
     }
 
-    /** How hard it rains (at night), how hard it snows (by day), of what the picture can take. */
-    public static float rain(BossState s, float t) { return !turning(s, t) || s == BossState.P5_LOOSE && t < at("day") + 20 ? 0 : still(s, t) ? 0.45F : dark(loose(s, t)) * dry(s, t); }
+    /** How hard it rains, how hard it snows, of what the picture can take: the one by night and the other by day, and before long the two of them at once. */
+    public static float rain(BossState s, float t) { return !turning(s, t) || s == BossState.P5_LOOSE && t < at("quake") + 40 ? 0 : still(s, t) ? 0.8F : Math.max(both(s, t), dark(loose(s, t))) * dry(s, t); }
 
-    public static float snow(BossState s, float t) { return !turning(s, t) || s == BossState.P5_LOOSE && t < at("day") + 44 ? 0 : still(s, t) ? 0.6F : (1 - dark(loose(s, t))) * dry(s, t); }
+    public static float snow(BossState s, float t) { return !turning(s, t) || s == BossState.P5_LOOSE && t < at("quake") + 76 ? 0 : still(s, t) ? 0.8F : Math.max(both(s, t), 1 - dark(loose(s, t))) * dry(s, t); }
 
-    private static float dry(BossState s, float t) { return s == BossState.P5_THRONE ? 1 - ramp(t, at("stop") - 4, at("dawn")) : 1; }
+    private static float both(BossState s, float t) { return s == BossState.P5_LOOSE ? 0.8F * ramp(t, at("frost"), at("wild")) : 0.8F; }
+
+    private static float dry(BossState s, float t) { return s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 90) : 1; }
+
+    /** How hard all of it is shaking (0..1). */
+    public static float quake(BossState s, float t) {
+        if (s == BossState.P5_LOOSE) return t < at("climb") ? ramp(t, at("quake"), at("quake") + 26) * (0.55F + 0.45F * ramp(t, at("hurrying"), at("wild"))) : 0.12F;
+        return s != BossState.P5_THRONE || t >= at("still") ? 0 : t < at("pulse") ? 0.10F : 1;
+    }
+
+    /** What you sitting down sends out over the sand, in blocks from the throne; nothing before, or once everything has stopped where it was: it hangs there. */
+    public static float pulse(BossState s, float t) { return s != BossState.P5_THRONE || t < at("pulse") || t > at("dawn") ? -1 : 1 + 2.3F * Math.min(t - at("pulse"), at("still") - at("pulse")); }
+
+    /** Blocks a tick, over the heads of a stadium; and what it gains on that every tick. */
+    private static final float WAVE = 0.45F, GAINS = 0.0054F;
 
     /** Behind where the morning has got to, in blocks from the throne: nothing before it breaks, everywhere after. */
-    public static float wave(BossState s, float t) { return s == BossState.P5_FAREWELL ? 400 : s != BossState.P5_THRONE || t < at("dawn") ? -1 : 1 + (t - at("dawn")) * 1.7F; }
+    public static float wave(BossState s, float t) { return s == BossState.P5_FAREWELL ? 400 : s != BossState.P5_THRONE || t < at("dawn") ? -1 : 1 + (t - at("dawn")) * (WAVE + GAINS * (t - at("dawn"))); }
 
     /** The morning has been over that place. */
     public static boolean passed(Vec3 p, BossState s, float t) { return wave(s, t) > Math.hypot(p.x - SEAT.x, p.z - SEAT.z); }
@@ -276,8 +360,8 @@ public final class DeathScene {
 
     public static Year year(BossState s, float t) {
         return switch (s) {
-            case P5_LOOSE -> new Year(0, 0.42F * snow(s, t), 0, -1, 0);
-            case P5_THRONE -> new Year(0, 0.42F * snow(s, t), 0, wave(s, t), ramp(t, at("dawn"), at("dawn") + 40));
+            case P5_LOOSE -> new Year(0, 0.34F * snow(s, t) * (1 - 0.6F * dark(loose(s, t))), 0, -1, 0);
+            case P5_THRONE -> new Year(0, 0.42F * snow(s, t) * (1 - ramp(t, at("dawn"), at("dawn") + 20)), 0, wave(s, t), ramp(t, at("dawn"), at("dawn") + 60));
             case P5_FAREWELL -> new Year(0, 0, 0, -1, 1);
             default -> new Year(0, 0, 0, -1, 0);
         };
@@ -318,22 +402,15 @@ public final class DeathScene {
 
     // ------------------------------------------------------------------ his serpents: yours
 
-    private static final SerpentPath[] ROUNDS = new SerpentPath[2];
-
-    /** Their round in the sky, high over the stands, for as long as he has them. */
-    private static SerpentPath over(int kind) {
-        double a = -Math.PI / 2 + (kind == 0 ? -0.6 : 0.6), far = GuardianScene.A + 95;
-        if (ROUNDS[kind] == null) ROUNDS[kind] = new SerpentPath(new Vec3(Math.cos(a) * far, GuardianScene.A * 0.6 + 62, Math.sin(a) * far), Vec3.ZERO, GuardianScene.radius(kind), GuardianScene.height(kind), GuardianScene.way(kind), List.of());
-        return ROUNDS[kind];
-    }
+    // One way through the air each, from the last blow to your throne, and where each of them is on it is only ever how far it has gone: nothing about them is ever put anywhere.
 
     private static Vec3 spline(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double t) {
         double t2 = t * t, t3 = t2 * t;
         return b.scale(2).add(c.subtract(a).scale(t)).add(a.scale(2).subtract(b.scale(5)).add(c.scale(4)).subtract(d).scale(t2)).add(b.scale(3).subtract(a).subtract(c.scale(3)).add(d).scale(t3)).scale(0.5);
     }
 
-    /** A way through the air, a point a block, tail end first; and how far along it the head is where the picture was drawn for it (tools/death_snakes.py). */
-    private record Line(List<Vec3> way, double head) {
+    /** A way through the air, a point a block; and how far along it each of its knots is. */
+    private record Line(List<Vec3> way, double[] knots) {
         Vec3 at(double q) {
             q = Mth.clamp(q, 0, way.size() - 1.001);
             int i = (int) q;
@@ -341,18 +418,10 @@ public final class DeathScene {
         }
     }
 
-    /** {@code ahead}: where it goes on to (nearest first); {@code body}: from its head back. Three numbers a knot. */
-    private static Line line(double[] ahead, double... body) {
-        List<Vec3> knots = new ArrayList<>();
-        for (int i = body.length - 3; i >= 0; i -= 3) knots.add(new Vec3(body[i], body[i + 1], body[i + 2]));
-        int head = knots.size() - 1;
-        for (int i = 0; i < ahead.length; i += 3) knots.add(new Vec3(ahead[i], ahead[i + 1], ahead[i + 2]));
-        return spun(knots, head);
-    }
-
-    private static Line spun(List<Vec3> knots, int head) {
+    private static Line spun(List<Vec3> knots) {
         List<Vec3> out = new ArrayList<>();
-        double left = 0, there = 0;
+        double[] at = new double[knots.size()];
+        double left = 0;
         Vec3 was = knots.get(0);
         out.add(was);
         for (int i = 0; i + 1 < knots.size(); i++) {
@@ -369,90 +438,131 @@ public final class DeathScene {
                 left += far;
                 was = p;
             }
-            if (i + 1 == head) there = out.size() - 1;
+            at[i + 1] = out.size() - 1;
         }
-        return new Line(out, there);
+        return new Line(out, at);
     }
 
-    // each at the other's throat, over the whole bowl; one of them low over the steps; caught as they were when you sat down
-    private static final Line[] WILD = {line(new double[]{10, 34, -26, 26, 28, -12, 34, 32, 14, 14, 44, 32, -14, 50, 30}, -6, 40, -22, -22, 47, -14, -44, 36, 4, -38, 26, 34, -6, 34, 46, 24, 48, 30, 46, 58, 4, 50, 60, -40, 20, 66, -70, -30, 66, -80),
-            line(new double[]{-8, 40, -30, -24, 48, -34, -40, 48, -20, -44, 40, 8, -26, 34, 30}, 4, 38, -23, 20, 32, -20, 40, 40, -30, 54, 50, -6, 36, 60, 26, 0, 62, 24, -30, 58, 4, -58, 56, -20, -60, 60, -70, -20, 64, -100)};
-    private static final Line[] LOW = {line(new double[]{4, 9.5, -31, 16, 13, -30, 30, 22, -18, 38, 32, 4, 26, 40, 30, -6, 44, 44}, -7, 11, -28, -20, 15, -18, -34, 24, 2, -30, 38, 28, 2, 46, 44, 38, 46, 28, 52, 50, -8, 40, 58, -50, 0, 66, -80, -50, 66, -90),
-            line(new double[]{40, 34, -76, 46, 32, -92, 40, 36, -110, 20, 44, -120}, 34, 40, -60, 24, 46, -40, 4, 52, -18, -26, 54, -4, -50, 50, -26, -56, 48, -60, -40, 50, -100, 0, 54, -140, 40, 60, -160)};
-    private static final Line[] TURNED = {line(new double[]{-8, 20, -27}, -15, 22, -19, -25, 26, -9, -38, 32, 6, -34, 38, 34, -4, 44, 48, 34, 46, 40, 60, 52, 10, 60, 60, -40, 20, 64, -80), line(new double[]{8, 22, -27}, 15, 24, -19, 25, 28, -9, 38, 35, 8, 52, 44, -14, 40, 52, -44, 6, 58, -50, -34, 60, -36, -60, 60, 0, -60, 60, 50, -20, 64, 90)};
-    private static final Line[] GUARD = {post(-1), post(1)};
+    private static final Line[] FLIES = new Line[2];
+    /** Which of its knots it comes to a stop on; and which it is at the top of all of it on. */
+    private static final int[] STOPS = new int[2], TOPS = new int[2];
 
-    /** Down out of the canopy's corner, round its post, and the head leaning in beside you. */
-    private static Line post(int s) {
-        List<Vec3> l = new ArrayList<>(List.of(new Vec3(s * 2.5, 11.7, -43.3), new Vec3(s * 2.9, 12.3, -44.6), new Vec3(s * 3.9, 13.0, -45.2), new Vec3(s * 5.4, 13.4, -44.7)));
-        for (int i = 0; i < 34; i++) {
+    /** How far each has gone since the world began to go wrong, a tick of it. */
+    private static final double CALM = 0.9, WILD = 2.1;
+
+    /** The two of them: round the sky, high; thrown about over the bowl, at each other's throats and low over everybody; caught at the throne; up, round each other; and down onto it. */
+    private static Line flies(int kind) {
+        if (FLIES[kind] != null) return FLIES[kind];
+        int g = kind == 0 ? 1 : -1;
+        List<Vec3> l = new ArrayList<>();
+        // round and round, and it comes down lower: 1.2 turns of it are more than they need from the last blow
+        for (int i = -34; i < 0; i++) {
+            double a = Math.PI / 2 * (1 - g) + g * i * 0.42, k = Math.min(1, -i / 8.0);
+            l.add(new Vec3(Math.cos(a) * (46 + 34 * k), 44 + 26 * k + 5 * Math.sin(i * 1.3 + kind), Math.sin(a) * (40 + 32 * k)));
+        }
+        // over the whole bowl, from side to side of it, never twice the same
+        for (int i = 0; i < 22; i++) {
+            double a = Math.PI / 2 * (1 - g) + g * i * 2.05 + 0.5 * Math.sin(i * 1.9), r = 27 + 13 * Math.sin(i * 2.7 + kind * 2);
+            l.add(new Vec3(Math.cos(a) * r, 27 + 11 * Math.sin(i * 1.57 + kind * 1.8), -6 + Math.sin(a) * r * 0.85));
+        }
+        // the last of it: round behind the far stands, over his head, and at the throne from either side
+        for (double[] p : new double[][]{{-30, 34, 26}, {-40, 34, -2}, {-27, 27, -14}, {-9.5, 20.5, -26}}) l.add(new Vec3(p[0] * g, p[1] + kind * 2, p[2]));
+        STOPS[kind] = l.size() - 1;
+        // it whips round over the steps and away, and up into it: six turns, closer and closer
+        for (double[] p : new double[][]{{6, 24, -30}, {20, 33, -24}}) l.add(new Vec3(p[0] * g, p[1] + kind * 2, p[2]));
+        for (int i = 0; i <= 34; i++) {
+            double k = i / 34.0, a = Math.PI / 2 * (1 - g) + 0.55 + i * 0.98, r = 23 - 13 * k;
+            l.add(new Vec3(Math.cos(a) * r, 40 + 70 * k, -20 + Math.sin(a) * r));
+        }
+        TOPS[kind] = l.size() - 1;
+        for (double[] p : new double[][]{{4, 118, -28}, {3, 96, -40}, {2.4, 60, -46}, {1.6, 30, -46.6}, {1.2, 13, -46.6}, {1.2, -20, -46.6}, {1.2, -60, -46.6}, {1.2, -120, -46.6}, {1.2, -260, -46.6}}) l.add(new Vec3(p[0] * g, p[1], p[2]));
+        return FLIES[kind] = spun(l);
+    }
+
+    /** How far along its way its snout is. */
+    private static double flown(int kind, BossState s, float t) {
+        Line l = flies(kind);
+        double stop = l.knots[STOPS[kind]], top = l.knots[TOPS[kind]], ground = l.knots[TOPS[kind] + 5];
+        if (s == BossState.P5_THRONE && t >= at("rise")) {
+            // from nothing to as fast as they can; and off the top of it, straight down
+            float up = at("stop") - at("rise"), d = Math.min(t, at("stop")) - at("rise"), k = d / up;
+            double q = stop + (top - stop) * (0.35 * k * k + 0.65 * k * k * k);
+            float f = Mth.clamp((t - at("stop")) / (at("dawn") - at("stop")), 0, 1.6F);
+            return q + (ground - top) * f * (0.7 + 0.3 * f);
+        }
+        // back from where it stops, by the world's own clock
+        float left = clock(BossState.P5_THRONE, at("still")) - clock(s, t), mad = clock(BossState.P5_THRONE, at("still")) - clock(BossState.P5_LOOSE, at("quake"));
+        return stop - (left < mad ? WILD * left : WILD * mad + CALM * (left - mad));
+    }
+
+    private static final Line[] GUARD = new Line[2];
+
+    /** Down out of the morning, round its post of the canopy, up it, and the head leaning in beside you. */
+    private static Line post(int kind) {
+        if (GUARD[kind] != null) return GUARD[kind];
+        int g = kind == 0 ? -1 : 1;
+        List<Vec3> l = new ArrayList<>();
+        for (double[] p : new double[][]{{26, 58, 8}, {24, 44, -8}, {19, 30, -22}, {14, 17, -31}, {11, 9, -36}, {8.6, 3.4, -39.5}}) l.add(new Vec3(g * p[0], p[1], p[2]));
+        for (int i = 33; i >= 0; i--) {
             double a = -Math.PI / 2 + i * Math.PI / 4;
-            l.add(new Vec3(s * (5.5 + 1.55 * Math.cos(a + Math.PI)), 13.3 - i * 0.34, -42.5 + 1.55 * Math.sin(a)));
+            l.add(new Vec3(g * (5.5 + 1.55 * Math.cos(a + Math.PI)), 13.3 - i * 0.31, -42.5 + 1.55 * Math.sin(a)));
         }
-        Vec3 e = l.get(l.size() - 1);
-        for (double[] d : new double[][]{{3, .2, 3}, {8, .4, 5}, {14, .5, 6}, {22, .5, 5}}) l.add(e.add(s * d[0], -d[1], d[2]));
-        java.util.Collections.reverse(l);
-        return spun(l, l.size() - 1);
-    }
-
-    /** Up, round each other, taking the weather with them; tighter; faster; and it stops. */
-    private static Vec3 spiral(int kind, float t, double u) {
-        float k = ramp(t, at("rise"), at("stop")), tight = ramp(t, at("tight") - 10, at("stop"));
-        float d = Math.min(t, at("stop")) - at("rise");
-        double r = Mth.lerp(tight, 21, 12), y = 58 + 66 * k - u * 0.22, a = (kind == 0 ? 1 : -1) * Math.PI / 2 + d * 0.055 + d * d * 0.0011 - u * 0.975 / r;
-        return new Vec3(r * Math.sin(a), y, -20 + r * Math.cos(a));
+        for (double[] p : new double[][]{{5.4, 13.4, -44.7}, {3.9, 13.0, -45.2}, {2.9, 12.3, -44.6}, {2.5, 11.7, -43.3}}) l.add(new Vec3(g * p[0], p[1], p[2]));
+        return GUARD[kind] = spun(l);
     }
 
     /** Where it is, {@code u} blocks behind its snout; its body as big as {@link #coil}. */
     public static Vec3 serpent(int kind, BossState s, float t, double u) {
-        if (guards(s, t)) return GUARD[kind].at(GUARD[kind].head - u).add(0, 0.05 * Math.sin((s == BossState.P5_THRONE ? t : t + length(BossState.P5_THRONE)) * 0.05 + kind) * Math.max(0, 1 - u / 3), 0);
-        if (s == BossState.P5_LOOSE) {
-            Line l = t < at("day") ? WILD[kind] : LOW[kind];
-            double q = t < at("day") ? 1.25 * (t - at("roar") - 40) : t < at("fear") ? -96 + 0.72 * (t - at("day")) : 1.35 * (t - at("low") - 12);
-            // (by over the steps, and over your head)
-            return l.at(l.head + q - u).add(0, t < at("fear") ? 0 : 17, t < at("fear") ? 0 : -4);
-        }
-        if (s == BossState.P5_THRONE) return t >= at("rise") ? spiral(kind, t, u) : TURNED[kind].at(TURNED[kind].head - Math.max(0, at("still") - t) * 1.1 - u);
-        return over(kind).at(3200 + 1.2 * (t + (s.ordinal() - BossState.P5_FALL.ordinal()) * 700) - u);
+        if (!guards(s, t)) return flies(kind).at(flown(kind, s, t) - u);
+        Line l = post(kind);
+        double end = l.way.size() - 1.001, k = s == BossState.P5_FAREWELL ? 1 : Mth.clamp((t - at("sky")) / (at("guard") + 34 - at("sky")), 0, 1);
+        return l.at(end * (0.12 + 0.88 * (1 - (1 - k) * (1 - k))) - u).add(0, 0.05 * Math.sin((s == BossState.P5_THRONE ? t : t + length(BossState.P5_THRONE)) * 0.05 + kind) * Math.max(0, 1 - u / 3) * ramp((float) k, 0.95F, 1), 0);
     }
+
+    /** What their feathers go by: they are out of it before anybody. */
+    public static float ruffled(BossState s, float t) { return s == BossState.P5_THRONE ? clock(s, Math.min(t, at("still"))) + Math.max(0, t - at("heads")) : s == BossState.P5_FAREWELL ? clock(BossState.P5_THRONE, at("still")) + t + length(BossState.P5_THRONE) - at("heads") : clock(s, t); }
 
     /** How big it is, of the size it goes round the sky at. */
     public static float coil(int kind, BossState s, float t) { return guards(s, t) ? 0.15F : 1; }
 
-    /** They can be seen: not once they are only light, nor again until it is morning. */
-    public static boolean seen(BossState s, float t) { return s != BossState.P5_THRONE || t < at("dawn") + 2 || guards(s, t); }
+    /** They can be seen: not once they are only light, nor again until they come down out of the morning, yours. */
+    public static boolean seen(BossState s, float t) { return s != BossState.P5_THRONE || t < at("dawn") + 6 || guards(s, t); }
 
-    /** How much of each is light: they go into the morning. */
-    public static float light(BossState s, float t) { return s == BossState.P5_THRONE ? ramp(t, at("stop") - 2, at("dawn")) * (1 - ramp(t, at("dawn") + 4, at("dawn") + 26)) : 0; }
+    /** How much of each is light: as they come down, all of them. */
+    public static float light(BossState s, float t) { return s == BossState.P5_THRONE ? ramp(t, at("stop") - 12, at("stop") + 14) * (1 - ramp(t, at("dawn") + 4, at("dawn") + 26)) : 0; }
 
-    /** Its head turned to you, over the stands (0..1). */
-    public static float looks(BossState s, float t) { return s == BossState.P5_THRONE && t < at("rise") ? ramp(t, at("heads") + 4, at("heads") + 26) : 0; }
+    /** Its head round to you, slowly, with nothing else in the world moving (0..1); and away. */
+    public static float looks(BossState s, float t) { return s == BossState.P5_THRONE && t < at("rise") + 10 ? ramp(t, at("heads"), at("heads") + 48) * (1 - ramp(t, at("rise"), at("rise") + 10)) : 0; }
 
     public static float jaw(int kind, BossState s, float t) {
-        if (s == BossState.P5_LOOSE) return t < at("day") ? 1 : 0.55F + 0.45F * Mth.sin(t * 0.13F + kind * 2);
-        if (s == BossState.P5_THRONE && !guards(s, t)) return t < at("rise") ? 0.5F * (1 - ramp(t, at("heads") + 6, at("heads") + 26)) : 0.4F * ramp(t, at("rise"), at("rise") + 14);
+        float r = ruffled(s, t);
+        if (s == BossState.P5_LOOSE) return ramp(t, at("quake"), at("quake") + 10) * (0.55F + 0.45F * Mth.sin(r * 0.13F + kind * 2));
+        if (s == BossState.P5_THRONE && !guards(s, t)) {
+            float held = 0.55F + 0.45F * Mth.sin(clock(s, Math.min(t, at("still"))) * 0.13F + kind * 2);
+            return t < at("rise") - 8 ? held * (1 - ramp(t, at("heads") + 10, at("heads") + 40)) : ramp(t, at("rise") - 8, at("rise") + 6);
+        }
         return 0.04F;
     }
 
     /** One down each post of your throne. */
-    public static boolean guards(BossState s, float t) { return s == BossState.P5_FAREWELL || s == BossState.P5_THRONE && t >= at("guard") - 2; }
+    public static boolean guards(BossState s, float t) { return s == BossState.P5_FAREWELL || s == BossState.P5_THRONE && t >= at("sky"); }
 
     // ------------------------------------------------------------------ the house
 
     /** {beat it starts on, ticks after, what they feel (client/FanFace)}, in order; the state's first is what they came in with. */
     private static final java.util.Map<BossState, Object[][]> FEELS = java.util.Map.of(
-            BossState.P5_FALL, new Object[][]{{"", 0, 0}, {"catch", 0, 1}}, BossState.P5_YOU, new Object[][]{{"", 0, 1}, {"flash", 0, 0}, {"goes", 0, 1}}, BossState.P5_GOODBYE, new Object[][]{{"", 0, 1}},
-            BossState.P5_LOOSE, new Object[][]{{"", 0, 1}, {"roar", 6, 2}}, BossState.P5_THRONE, new Object[][]{{"", 0, 2}, {"still", -30, 1}, {"rise", 0, 2}, {"dawn", 20, 1}},
-            BossState.P5_FAREWELL, new Object[][]{{"", 0, 1}, {"all", -14, 3}, {"shrug", 8, 4}, {"fine", -24, 1}});
+            BossState.P5_FALL, new Object[][]{{"", 0, 0}, {"catch", 0, 1}}, BossState.P5_YOU, new Object[][]{{"", 0, 1}, {"it", 0, 0}, {"goes", 0, 1}}, BossState.P5_GOODBYE, new Object[][]{{"", 0, 1}},
+            BossState.P5_LOOSE, new Object[][]{{"", 0, 1}, {"day", 2, 0}, {"quake", 10, 6}}, BossState.P5_THRONE, new Object[][]{{"", 0, 6}, {"dawn", 0, 0}, {"dawn", 34, 1}},
+            BossState.P5_FAREWELL, new Object[][]{{"", 0, 1}, {"all", -14, 3}, {"fine", -24, 1}, {"hats", 30, 5}});
 
     /** What the one in that seat is going through: from which to which (client/FanFace.feel), how far, and how far they are through his name. */
-    public static float[] house(int seed, BossState s, float t) {
+    public static float[] house(int seed, @Nullable Vec3 p, BossState s, float t) {
         Object[][] l = FEELS.get(s);
-        float late = (seed >>> 6 & 15) * 0.9F, k = 1;
+        float late = (seed >>> 6 & 15) * 0.9F, k = 1, since = s == BossState.P5_THRONE && p != null && t >= at("still") ? over(p) - at("dawn") : 0;
         int now = (int) l[0][2], was = now;
         for (Object[] o : l) {
             if (((String) o[0]).isEmpty()) continue;
-            float d = t - at((String) o[0]) - (int) o[1] - late;
+            float d = t - at((String) o[0]) - (int) o[1] - late - since;
             if (d <= 0) break;
             was = now;
             now = (int) o[2];
@@ -478,7 +588,7 @@ public final class DeathScene {
         if (marks != null) return marks;
         List<Mark> l = new ArrayList<>();
         int land = at("land"), end = at("fall_end");
-        l.add(new Mark("0", -2.2, -11.4, 0, 1, land, 2));
+        l.add(new Mark("0", -2.2, -11.6, 0, 1, land, 2));
         for (int i = 0; i < 4; i++) l.add(new Mark("" + (1 + i), X, -11.9 - 1.2 * i, 0, 1, when(-11.9 - 1.2 * i), 1));
         l.add(new Mark("5", X, -16.4, 0, 1, at("slid") - 4, 90));
         l.add(new Mark("6", -4.4, -14.2, 0, 1, HAND_LANDS, 40));
@@ -495,16 +605,16 @@ public final class DeathScene {
         return at("fall_end") - 1;
     }
 
-    public static final int HAND_LANDS = 92;
+    public static final int HAND_LANDS = 112;
 
     /** What came off him: 0 and 1 his legs, 2 his hand. {x, y, z, over, round, on its side} (degrees), about its own middle. */
     public static double[] piece(int i, BossState s, float t) {
         double[][] to = {{-3.9, 0.34, -10.6, 84, 30, 0}, {-0.7, 0.34, -9.6, 96, 200, 0}, {-4.4, 0.27, -14.2, 180, 60, 0}}, from = {{X - 0.8, 0.8, -5.0}, {X + 0.8, 0.8, -4.9}, {X - 1.6, 3.4, -5.0}};
-        float k = s != BossState.P5_FALL ? 1 : Mth.clamp(t / (i == 0 ? 34 : i == 1 ? 30 : HAND_LANDS), 0, 1), left = 1 - k, high = i == 2 ? 3.6F : 1.5F, spin = i == 2 ? 700 : 420;
+        float k = s != BossState.P5_FALL ? 1 : Mth.clamp(t / (i == 0 ? 54 : i == 1 ? 48 : HAND_LANDS), 0, 1), left = 1 - k, high = i == 2 ? 3.6F : 1.5F, spin = i == 2 ? 700 : 420;
         double bounce = s == BossState.P5_FALL && i == 2 ? 0.35 * Math.max(0, Math.sin(Mth.clamp((t - HAND_LANDS) / 9F, 0, 1) * Math.PI)) : 0;
         return new double[]{Mth.lerp(k, from[i][0], to[i][0]), Mth.lerp(k, from[i][1], to[i][1]) + high * 4 * k * left + bounce, Mth.lerp(k, from[i][2], to[i][2]), to[i][3] + spin * left, to[i][4] + 200 * left, to[i][5] + 90 * left};
     }
 
     /** What he leaves, where he lay. */
-    public static final Vec3 COUPON = END.add(0.1, 0.035, 0.2);
+    public static final Vec3 COUPON = END.add(0.1, 0.10, 0.2), KEY = COUPON.add(-0.92, 0.01, -0.06);
 }

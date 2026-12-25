@@ -384,6 +384,8 @@ public final class ClientEvents {
             g.blit(PaponMod.id("textures/misc/lens_blood.png"), 0, 0, 0, 0, w, h, w, h);
             g.setColor(1, 1, 1, 1);
         }
+        float shut = Cinematic.shut(pt);
+        if (shut > 0) g.fill(0, 0, w, h, (int) (Math.min(1F, shut) * 255) << 24);
         float fl = Cinematic.flash(pt);
         if (fl > 0) g.fill(0, 0, w, h, ((int) (Math.min(1F, fl) * 255) << 24) | 0xFFF6E0);
         float k = Cinematic.bars(pt);

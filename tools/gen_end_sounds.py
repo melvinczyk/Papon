@@ -371,10 +371,130 @@ def laugh():
     return reverb(many(n, 46, 591, ha) * curve(tt(n), (0, .3), (.5, 1), (1.6, .7), (n, 0)), sec=2.6, wet=.44, pre=.06, dark=4200, seed=591)
 
 
+def beat(name):
+    """A beat of the scene, in seconds into its state (gen_boss_voice.beats)."""
+    return json.load(open(os.path.join(ASSETS, 'voice/boss2.json'), encoding='utf-8'))['beats']['end.' + name] / 20
+
+
+def inside():
+    """All that gets to him from the last blow till he is caught, whoever we are looking at: the ringing, and his own heart, hard, and then slower, and further apart. Loudest over that arm,
+    and again when he can hardly see (DeathCues: P5_FALL + 6)."""
+    off = .3
+    look = lambda b, d=0.0: beat(b) - off + d
+    n = look('catch') + 2.6
+    t = tt(n)
+    swell = curve(t, (0, 0), (.5, 1), (3, .62), (look('lift'), .55), (look('knows'), .95), (look('above'), .8), (look('notyet', -.4), .42), (look('roll'), .5), (look('pov', -.5), .6), (look('pov', .8), 1), (look('tip'), 1), (look('catch', -.4), 1), (look('catch', .3), .35), (n, 0))
+    tone = np.sin(TAU * 3135 * t) + .7 * np.sin(TAU * 3151 * t) + .25 * np.sin(TAU * 4702 * t) + .5 * np.sin(TAU * 2093 * t) * (.5 + .5 * np.sin(TAU * .13 * t))
+    y = tone * .075 * swell + lp(noise(n, 701), 120) * 1.5 * swell
+    lub, dub = lp(mix(1.5 * drum(47, .5, .28, 702), .5 * drum(94, .25, .2, 703)), 420), lp(1.1 * drum(56, .42, .25, 704), 420)
+    q = .9
+    while q < look('catch', 1.6):
+        k = q / look('catch')
+        g = .55 + .45 * float(np.interp(q, t[::2000], swell[::2000]))
+        for v, d, h in ((lub, 0, 1.0), (dub, .22 + .07 * k, .8)):
+            i = int((q + d) * SR)
+            y[i:i + len(v)] += v[:max(0, len(y) - i)] * g * h * 1.15
+        q += .62 + .95 * k ** 1.3
+    return y
+
+
+def quake():
+    """The house, coming down: it does not stop, and now and then a piece of it goes (P5_LOOSE quake - 4, to the climb)."""
+    n = beat('climb') - beat('quake') + 1.4
+    t = tt(n)
+    r = rng_of(711)
+    e = curve(t, (0, 0), (.25, 1), (4, .75), (beat('wild') - beat('quake'), .85), (beat('wild') - beat('quake') + .6, 1), (beat('steps') - beat('quake'), .8), (n - 1.6, .5), (n, 0))
+    y = lp(noise(n, 712), 95) * 4.2 * (.7 + .5 * lp(noise(n, 713), 3) * 20) + bp(noise(n, 714), 120, 420) * .55 + sweep_bp(noise(n, 715), 480 + 210 * np.sin(TAU * .17 * t), .16) * .9
+    y = y * e
+    q = .1
+    while q < n - 2.4:
+        big = r.uniform(.4, 1)
+        v = mix(1.2 * drum(r.uniform(34, 52), 1.3, .8, int(q * 100)), hit(.8, 6, int(q * 77), 160, 2600) * .9, at(crackle(int(1.1 * SR), 60, .6, int(q * 55), 700) * np.linspace(1, 0, int(1.1 * SR)), .08))
+        i = int(q * SR)
+        y[i:i + len(v)] += v[:max(0, len(y) - i)] * big * .75
+        q += r.uniform(.8, 2.1)
+    return reverb(soft(y, 1.3), sec=2.4, wet=.24, pre=.03, dark=2600, seed=711)
+
+
+def panic():
+    """A whole house, screaming."""
+    n = 7.0
+
+    def scream(r, i):
+        d, f = r.uniform(.7, 1.9), r.uniform(300, 900)
+        t = tt(d)
+        rise = r.uniform(.05, .25)
+        return voice(f, d, ('ah', 'ah', 'eh', 'oh')[i % 4] if i % 4 != 2 else 'ah', vib=r.uniform(6, 9), vib_depth=.02, rise=.04, seed=800 + i, breath=.8, glide=lambda q: 1 + rise * np.sin(np.pi * np.clip(q / d, 0, 1)) - .28 * (q / d) ** 2) * curve(t, (0, 0), (.08, 1), (d * .7, .8), (d, 0))
+    y = many(n, 130, 721, scream) * curve(tt(n), (0, .2), (.8, 1), (5.0, .7), (n, 0))
+    return reverb(soft(hp(y, 200) / 3, 1.5), sec=2.8, wet=.5, pre=.06, dark=4200, seed=721)
+
+
+def ascent():
+    """You, going up to it: all of that goes a long way off. A drum to a step; everybody there has ever been, on one long chord and then the next, and higher; and it does not get to the last
+    of them: you sit down (P5_LOOSE climb - 2, to P5_THRONE pulse)."""
+    n = beat('loose_end') - beat('climb') + beat('pulse') + .1
+    t = tt(n)
+    chords = ((73.4, 146.8, 220, 293.7, 349.2), (58.3, 116.5, 233.1, 293.7, 349.2), (87.3, 174.6, 220, 261.6, 349.2), (65.4, 130.8, 261.6, 329.6, 392), (73.4, 146.8, 293.7, 440, 587.3), (110, 220, 277.2, 440, 659.3))
+    span = n / len(chords)
+    y = np.zeros(len(t) + 6 * SR)
+    for i, c in enumerate(chords):
+        d = span + 1.3
+        k = (i + 1) / len(chords)
+        v = choir(list(c[1:]), d, 'oo' if i < 1 else 'oh' if i < 3 else 'ah', 3, .8, 731 + i) * (.22 + .78 * k)
+        low = lp(voice(c[0], d, 'oo', rise=.6, seed=741 + i, breath=.02), 500) * (.4 + .5 * k)
+        x = tt(d)[:min(len(v), len(low))]
+        w = (v[:len(x)] + low[:len(x)]) * curve(x, (0, 0), (1.0, 1), (d - 1.2, .95), (d, 0))
+        j = int(max(0, i * span - .4) * SR)
+        y[j:j + len(w)] += w
+    hum = lp(noise(n, 751), 90) * 1.6
+    y[:len(hum)] += hum * curve(t, (0, .5), (n, 1))
+    for i in range(int(n / 2.25) + 1):
+        k = i * 2.25 / n
+        v = mix((1 + .7 * k) * drum(39, 2.0, .7 + .4 * k, 760 + i), .4 * k * drum(78, 1.0, .9, 780 + i)) * (.55 + .7 * k)
+        j = int((.6 + i * 2.25) * SR)
+        y[j:j + len(v)] += v[:max(0, len(y) - j)]
+    y = reverb(soft(y[:len(t)] * .7, 1.2), sec=3.6, wet=.42, pre=.05, dark=4200, seed=731)[:len(t)]
+    rush = sweep_bp(noise(n, 752), curve(t, (0, 300), (n - 2.6, 300), (n, 4200)), .6) * curve(t, (0, 0), (n - 2.8, 0), (n, 1)) ** 2
+    return y / (np.abs(y).max() + 1e-9) + rush * .8
+
+
+def pulse():
+    """You sat down: once, through everything there is; it is drawn in again; and then there is nothing to be heard in the world at all (P5_THRONE pulse, to still)."""
+    n, cut = 7.0, beat('still') - beat('pulse')
+    t = tt(n)
+    boom = mix(2.0 * drum(29, 2.4, 1.2, 771), 1.1 * drum(58, 1.4, 1.2, 772), braam([36.7, 55, 73.4, 110], 2.0, (300, 4200, 200), 773) * 1.0, hit(.7, 6, 774, 120, 5200) * 1.4, bell(73.4, 3, 775, .7) * .7)
+    boom = np.concatenate([boom, np.zeros(max(0, len(t) - len(boom)))])[:len(t)]
+    suck = sweep_bp(noise(n, 776), curve(t, (0, 260), (cut, 5600), (n, 5600)), .7) * np.where(t < cut, (t / cut) ** 3, 0) * 1.8
+    y = (reverb(soft(boom, 1.6), sec=2.0, wet=.3, pre=.02, dark=3000, seed=771)[:len(t)] + suck) * np.where(t < cut, 1, np.exp(-(t - cut) / .012))
+    after = (np.sin(TAU * 1244.5 * t) + .6 * np.sin(TAU * 1249 * t)) * curve(t, (0, 0), (cut + .3, 0), (cut + 1.4, .012), (n, 0))
+    return y + after
+
+
+def dive():
+    """Both of them, straight down (P5_THRONE stop, to dawn)."""
+    n = beat('dawn') - beat('stop') + .06
+    t = tt(n)
+    f = curve(t, (0, 900), (n * .5, 620), (n, 190))
+    fall_ = sum(np.sin(np.cumsum(TAU * f * r / SR)) / (1 + i) for i, r in enumerate((1, 1.02, 1.5, 2.01)))
+    return soft(sweep_bp(noise(n, 781), curve(t, (0, 3800), (n, 700)), .7) * 2.2 * (t / n) ** 1.7 + fall_ * .35 * (t / n) ** 1.4 + lp(noise(n, 782), 160) * 4 * (t / n) ** 2, 1.4)
+
+
+def impact():
+    """And it goes out from there over all of them: warm, and it is morning (P5_THRONE dawn)."""
+    n = 9.0
+    t = tt(n)
+    boom = mix(2.0 * drum(31, 2.6, 1.3, 791), 1.0 * drum(62, 1.4, 1.2, 792), hit(1.0, 4, 793, 120, 6200) * 1.3)
+    sky = choir([146.8, 220, 293.7, 370, 440, 587.3], 7.0, 'ah', 3, .25, 794) * curve(tt(7.0), (0, 0), (.3, 1), (2.6, .8), (7.0, 0))
+    wash = sweep_bp(noise(n, 795), curve(t, (0, 500), (1.6, 2600), (n, 900)), .7) * curve(t, (0, 0), (.25, 1), (3.4, .45), (n, 0))
+    chime = mix(*(at(bell(f, 3.2, 796 + i, .5), .25 + .16 * i, .16) for i, f in enumerate((587.3, 740, 880, 1174.7, 1480))))
+    return reverb(mix(soft(boom, 1.5) * 1.1, sky * .75, wash * .9, chime), sec=3.4, wet=.4, pre=.04, dark=5200, seed=791)
+
+
 MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch, 'wind': wind, 'cold': cold,
         'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
-        'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh}
-FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under'}
+        'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh,
+        'inside': inside, 'quake': quake, 'panic': panic, 'ascent': ascent, 'pulse': pulse, 'dive': dive, 'impact': impact}
+FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath'}
 
 
 def one(n):
