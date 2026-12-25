@@ -386,6 +386,12 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
+## Scene 7, to be made again (2026-12-25): the storyboard, waiting on the user
+The user: "epicly cinematic", "surprised and sad and devastated", "greusome and desparate"; the version below "awkward" (legs popping off clean, blood cut off and gone in the next shot). **No scream**: his voice does them badly. The script is the 53 panels of `tools/death_board.py` (their notes are the directions): last blow, the throne, the prophecy, what he leaves, the world comes apart, everything stops, goodbye. `tools/fight_draw.sh death; python3.11 tools/death_snakes.py; python3.11 tools/death_board.py` -> `build/fight/board/death_<1..7>.jpg` (seconds; `... 12 13`: those panels, big).
+- What to carry over when it is built: `wounds()` (what is torn off him, on his own bones, both skins; one eye gone), `STAIN` (one stain, only ever added to, in every shot after), `LINES` in `death_snakes.py` (where the serpents are), `warrior()` (your own shape, whatever you wear).
+- New lines to record: "No. No, no, no... it's YOU.", "All this time... then it is over. My time is over.", "Hey... champion. Next time... the tacos are on the house.", the maestro's "¡Jefe! ¡Jefe... por favor!". Kept: `death_notyet`, `death_scratch`, the GO out of `go`, his name by the stands.
+- Day and night never flip more than three times a second (photosensitive players).
+
 ## Scene 7 as built (2026-12-24): his death
 `P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
 
