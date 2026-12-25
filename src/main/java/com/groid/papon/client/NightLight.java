@@ -87,6 +87,10 @@ public final class NightLight {
         // the lights go down slowly, come up a little quicker
         night += Mth.clamp(want - night, -0.06F, 0.05F);
         if (night < 0.002F) night = 0;
+        // (scene 8 opens on the night: it came down over its first shot, out of broad day)
+        if (boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P6_OPEN) night = nightO = want;
+        // (his song puts the lights out and up again in five ticks, not in a second: GodScene.night, as it is)
+        if (boss != null && boss.inColiseum() && com.groid.papon.boss.GodScene.on(boss.getBossState())) night = com.groid.papon.boss.GodScene.night(boss.getBossState(), boss.ticksInState());
         // (day and night go over faster than that in it: DeathScene.night itself)
         if (boss != null && boss.getBossState().theEnd()) night = com.groid.papon.boss.DeathScene.night(boss.getBossState(), boss.ticksInState());
     }

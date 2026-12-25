@@ -333,14 +333,31 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRenderLiving(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
         if (GuardianFx.black()) { event.setCanceled(true); return; }
-        if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && Cinematic.hidden(event.getEntity())) event.setCanceled(true);
+        boolean hidden = Cinematic.hidden(event.getEntity());
+        shadow(!hidden);
+        if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && hidden) event.setCanceled(true);
+    }
+
+    /** Whoever is kept out of a shot leaves no shadow in it either (the game draws it after them, drawn or not: round spots on the grass with nobody over them). */
+    private static void shadow(boolean on) { Minecraft.getInstance().getEntityRenderDispatcher().setRenderShadow(on); }
+
+    /** (The last word, whoever it was that kept you out of the picture: the engine does it before anything here is asked.) */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onPlayerGone(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) { if (event.isCanceled() && Cinematic.isActive()) shadow(false); }
+
+    @SubscribeEvent
+    public static void onEntitiesDrawn(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) shadow(true);
     }
 
     /** The same for GeckoLib-drawn entities (the van, the Taco Truck crowd, Gerbin): they do not fire the event above. */
     @SubscribeEvent
     public static void onRenderGeo(software.bernie.geckolib.event.GeoRenderEvent.Entity.Pre event) {
         if (!(event.getEntity() instanceof com.groid.papon.boss.PaponBossEntity) && GuardianFx.black()) { event.setCanceled(true); return; }
-        if (event.getEntity() != null && Cinematic.hidden(event.getEntity())) event.setCanceled(true);
+        if (event.getEntity() == null) return;
+        boolean hidden = Cinematic.hidden(event.getEntity());
+        shadow(!hidden && !(event.getEntity() instanceof com.groid.papon.entity.WanderingPaponEntity && Cinematic.littleWaits()));
+        if (hidden) event.setCanceled(true);
     }
 
     /** No on-fire (or in-wall, underwater) overlay over a cutscene shot: the camera is not in your eyes. */

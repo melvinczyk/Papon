@@ -156,7 +156,15 @@ public final class Cinematic {
         if (atTruck() && line.isEmpty()) for (var w : subject.level().getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, subject.getBoundingBox().inflate(8))) line = w.getSpeech();
         // and at his death so does his singer
         if (atEnd() && line.isEmpty()) for (var m : subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(48), m -> !m.hired() && m.getRole().singer())) line = m.getSpeech();
+        // and from his song to the last dance so do the rest of the band ("¿¡Tiene ALAS!?")
+        if (line.isEmpty() && bandCaptioned() && subject instanceof PaponBossEntity b)
+            for (var m : subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(48), m -> !m.hired() && !m.getSpeech().isEmpty())) line = m.getSpeech();
         return line;
+    }
+
+    /** What the band says is under the picture, as he is, and not on a card over a hat (cropped, half of it out of shot): scenes 4 to 6. */
+    static boolean bandCaptioned() {
+        return active && subject instanceof PaponBossEntity b && (com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.TaleScene.on(b.getBossState()) || com.groid.papon.boss.GuardianScene.on(b.getBossState()));
     }
 
     private static double smooth(double k) {
@@ -485,6 +493,12 @@ public final class Cinematic {
         if (atShop()) return openCast(e);
         if (atEnd()) return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || e instanceof com.groid.papon.boss.ColiseumCrowdEntity || e == Minecraft.getInstance().player && you() != null;
         if (truckShot >= 40) {
+            // his van waits out of sight until it is driven in (parked on the sand it stood there in the dark all through his song)
+            // (and wherever the fight left his car it is in none of scenes 5 and 6: its purple lay on the floor in the dark)
+            if (e instanceof com.groid.papon.vehicle.CaravanEntity && subject instanceof PaponBossEntity b) {
+                BossState s = b.getBossState();
+                if (com.groid.papon.boss.TaleScene.on(s) || com.groid.papon.boss.GuardianScene.on(s) || com.groid.papon.boss.GodScene.on(s) && com.groid.papon.boss.GodScene.car(s, b.ticksInState()) == null) return false;
+            }
             // the aura scene is his: nobody in it but him and the band (the user: not the player, from here to the death scene)
             // (and the muchachas, in scene 6: left off this list they were there, with their shadows, and never drawn; the simulator does not ask it)
             if (e instanceof net.minecraft.world.entity.player.Player) return false;
@@ -1555,11 +1569,13 @@ public final class Cinematic {
 
     static boolean atShop() { return active && truckShot >= 279 && truckShot < 279 + SHOP.length; }
 
-    /** Him, but not from beside his own shoulder; the little one once he is there; you, on the mark; nobody else who happens to be about. */
+    /** Scene 8, before the little one hops up. */
+    static boolean littleWaits() { return atShop() && subject instanceof PaponBossEntity b && !com.groid.papon.boss.ShopScene.littleThere(b.ticksInState() + Minecraft.getInstance().getPartialTick()); }
+
+    /** Him, but not from beside his own shoulder; the little one; you, on the mark; nobody else who happens to be about. */
     private static boolean openCast(Entity e) {
-        float t = subject instanceof PaponBossEntity b ? b.ticksInState() : 0;
         if (e instanceof PaponBossEntity) return truckShot != 284 && truckShot != 291 && truckShot != 293;
-        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return com.groid.papon.boss.ShopScene.littleThere(t);
+        if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return true;           // (waiting: drawn out of sight, WanderingPaponRenderer)
         if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && truckShot != 292 && truckShot != 294;
         return !(e instanceof net.minecraft.world.entity.LivingEntity);
     }

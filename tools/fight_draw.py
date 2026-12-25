@@ -599,7 +599,7 @@ class Picture:
             # the gold has got this far (BossRenderer.renderCubesOfBone)
             of = R.skin(E, M, vis, rig.P0, rig.bone, -1.0)[1]
             got = np.array([1.0 if n.startswith('p3_guitar') else next((v for b, v in gold.items() if n.startswith(b)), gold['body']) for n in rig.names])[rig.bone[of]]
-            rgb = rgb * (np.array([0.62, 0.5, 0.5]) + got[:, None] * np.array([0.38, 0.5, 0.5]))
+            rgb = rgb * (np.array([0.9, 0.84, 0.8]) + got[:, None] * np.array([0.1, 0.16, 0.2]))
         if self.fr.get('ghost') and who.startswith('him'):
             self.cv.quads(P, UV, k_ghost(self.k), rgb, R.BLENDZ, 0.88)                  # (BossRenderer.GHOST_ALPHA)
             return E, M
@@ -820,7 +820,7 @@ class Picture:
         name = geo if fr['form'] in (0, 3, 4) else 'papon_boss_baked'
         scale = fr.get('scale') or {1: 1.5, 2: 1.75}.get(fr['form'], HIM[geo])
         if not fr['pov'] or fr.get('hand'):
-            self.rig(hurt, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=arm if fr['pov'] else None, gold=fr.get('gold') if fr['key'] == 'P3_BLACKOUT' else None, aura=fr.get('aura', 0))
+            self.rig(hurt, 'him ' + geo, him[:3], him[3], scale, k.tex.get(name), least=15 if n > 0.3 else 0, glow=k.glow.get(name), only=arm if fr['pov'] else None, gold=fr.get('gold') if fr['key'] == 'P3_SERENADE' else None, aura=fr.get('aura', 0))
 
     def actors(self):
         fr, k, n = self.fr, self.k, self.fr.get('night', 0)
@@ -938,7 +938,7 @@ class Picture:
         rot = lambda a, i, j: (lambda m: (m.__setitem__((i, i), math.cos(a)), m.__setitem__((j, j), math.cos(a)), m.__setitem__((i, j), -math.sin(a)), m.__setitem__((j, i), math.sin(a)), m)[-1])(np.eye(3))
         if 'ignisLies' in fr:
             drop = fr['ignisLies']
-            M, q = rot(math.radians(-(fr['him'][3] + 160)), 2, 0) @ rot(math.radians(14 * (1 - drop)), 0, 1) * 1.5, P + [0, 0.5 - 0.7 * drop - .0, 0]
+            M, q = rot(math.radians(-(fr.get('ignisYaw', fr['him'][3]) + 160)), 2, 0) @ rot(math.radians(14 * (1 - drop)), 0, 1) * 1.5, P + [0, 0.5 - 0.7 * drop - .0, 0]
         else:
             M, q = rot(math.radians(180 - fr['him'][3]), 2, 0) @ rot(math.radians(fr.get('ignisTurn', 0)), 1, 2) * 1.25, P - [0, .23, 0]
         W = np.ascontiguousarray(q @ M.T + np.array(fr['ignis'][:3], float))

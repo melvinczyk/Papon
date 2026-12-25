@@ -452,6 +452,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
 
     private void drawn(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(van, yaw, partialTick, pose, buffers, light);
+        if (Cinematic.hidden(van) || GuardianFx.black()) return;             // (kept out of the picture, its lights with it)
         if (van.isSkyline() && van.squash() > 0.95F) {
             underglow(van, partialTick, pose, buffers);
             if (van.isEngineOn()) headlights(van, partialTick, pose, buffers);

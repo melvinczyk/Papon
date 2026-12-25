@@ -41,6 +41,7 @@ public final class EndPose {
         try {
             draw(event, p, y, mark.subtract(p.getPosition(event.getPartialTick())));
             event.setCanceled(true);
+            Minecraft.getInstance().getEntityRenderDispatcher().setRenderShadow(false);         // (it would lie where you really stand: ClientEvents.shadow)
         } catch (Throwable e) {
             broken = true;
             PaponMod.LOG.warn("[papon] your pose in the last scene off: {}", e.toString());
@@ -93,6 +94,8 @@ public final class EndPose {
         m.renderToBuffer(pose, buffers.getBuffer(m.renderType(renderer.getTextureLocation(p))), light, LivingEntityRenderer.getOverlayCoords(p, 0F), 1F, 1F, 1F, 1F);
         if (layers == null) layers = ObfuscationReflectionHelper.findField(LivingEntityRenderer.class, "f_115291_");
         for (RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer : (List<RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>>) layers.get(renderer)) {
+            // (what you had in your hand stuck out of the taco)
+            if (Cinematic.atShop() && layer instanceof net.minecraft.client.renderer.entity.layers.ItemInHandLayer) continue;
             layer.render(pose, buffers, light, p, 0, 0, partial, age, y.head(), y.pitch());
         }
         pose.popPose();

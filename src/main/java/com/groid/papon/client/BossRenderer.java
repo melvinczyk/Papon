@@ -355,11 +355,12 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         }
         eyesSeen = eyeRSeen || eyeLSeen;
         if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
-            // the gold running over him, note by note: what it has not reached is what he was, dull in the light
+            // the gold running over him, note by note: what it has not reached is what he was, a little duller in the light (0.62, 0.5, 0.5 until 2026-12-25: dark brown, which the drawing never showed)
             float k = com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, tuningAt, bone.getName());
-            if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.62F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.5F, 1F); }
+            if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.9F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.84F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.8F, 1F); }
             else { r *= k; g *= k; b *= k; }
         }
+        if (lamplit && bone.getName().startsWith("wing_")) buffer = new Facing(buffer);
         if (dim < 1) {
             // (GuardianScene.lit)
             r *= dim;
@@ -379,6 +380,31 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             pose.popPose();
         }
         if (capturing) Wounds.draw(pose, "him", bone.getName(), buffer, light, overlay, r, g, b, a);
+    }
+
+    /** The lamp by the camera is on him. */
+    private static boolean lamplit;
+
+    /**
+     * His wings are sheets, each drawn from both its sides at once, and GeckoLib has both sides facing the same way (behind him): by the lamp they were in their own shade from
+     * in front, gold rims and all (2026-12-25). Here whichever is drawn faces the eye.
+     */
+    private record Facing(VertexConsumer to) implements VertexConsumer {
+        @Override
+        public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            float side = nx * x + ny * y + nz * z > 0 ? -1 : 1;
+            to.vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx * side, ny * side, nz * side);
+        }
+
+        @Override public VertexConsumer vertex(double x, double y, double z) { to.vertex(x, y, z); return this; }
+        @Override public VertexConsumer color(int r, int g, int b, int a) { to.color(r, g, b, a); return this; }
+        @Override public VertexConsumer uv(float u, float v) { to.uv(u, v); return this; }
+        @Override public VertexConsumer overlayCoords(int u, int v) { to.overlayCoords(u, v); return this; }
+        @Override public VertexConsumer uv2(int u, int v) { to.uv2(u, v); return this; }
+        @Override public VertexConsumer normal(float x, float y, float z) { to.normal(x, y, z); return this; }
+        @Override public void endVertex() { to.endVertex(); }
+        @Override public void defaultColor(int r, int g, int b, int a) { to.defaultColor(r, g, b, a); }
+        @Override public void unsetDefaultColor() { to.unsetDefaultColor(); }
     }
 
     /** How much of him the dark leaves (1: all). */
@@ -453,9 +479,11 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         tuning = entity.getBossState() == BossState.P3_SERENADE && entity.isAscended() ? entity : null;
         tuningAt = entity.ticksInState() + partialTick;
         dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
-        boolean lamp = !entity.isAscended() && entity.getBossState() != BossState.P6_OPEN && KeyLight.on(buffers);
+        boolean lamp = !entity.getBossState().theEnd() && KeyLight.on(buffers);
+        lamplit = lamp;
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState() == BossState.P6_OPEN ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
+        lamplit = false;
         tuning = null;
         float left = dim;
         dim = 1;

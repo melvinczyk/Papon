@@ -31,12 +31,23 @@ public class WanderingPaponRenderer extends GeoEntityRenderer<WanderingPaponEnti
                 packedOverlay, red, green, blue, alpha);
     }
 
+    /** In scene 8 always, seen or not (render). */
+    @Override
+    public boolean shouldRender(WanderingPaponEntity e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return Cinematic.atShop() || super.shouldRender(e, frustum, x, y, z);
+    }
+
     @Override
     public void render(WanderingPaponEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int light) {
-        boolean lamp = Cinematic.atTruck() && KeyLight.on(buffers);
+        // (GeckoLib only starts a clip once he is drawn: left out until he hopped up, scene 8's began there, and he stood through all he does in it)
+        boolean waits = Cinematic.littleWaits(), lamp = Cinematic.atTruck() && KeyLight.on(buffers);
+        pose.pushPose();
+        if (waits) pose.translate(0, -400, 0);
         super.render(entity, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
         if (lamp) KeyLight.off(buffers);
+        if (waits) return;
         SpeechBubble.render(entity, entity.getSpeech(), 0.45F, pose, buffers, light, entityRenderDispatcher);
     }
 }

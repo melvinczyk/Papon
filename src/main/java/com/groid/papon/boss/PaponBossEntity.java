@@ -1067,21 +1067,21 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         super.tick();
         if (level().isClientSide) {
             clientStateTicks++;
-            if (isArmored() && tickCount % 3 == 0) {
+            if (isArmored() && tickCount % 3 == 0 && !getBossState().cutscene()) {
                 // the shimmer round him while nothing can touch him
                 double a = random.nextDouble() * Math.PI * 2;
                 level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_OFF, getX() + Math.cos(a) * getBbWidth() * 0.7,
                         getY() + random.nextDouble() * getBbHeight(), getZ() + Math.sin(a) * getBbWidth() * 0.7, 0, 0.02, 0);
             }
-            if (inColiseum() && spotlit() && (getBossState() != BossState.P3_BLACKOUT || ticksInState() >= 30)) {
-                // dust turning in his spotlight
+            if (inColiseum() && spotlit() && !GodScene.on(getBossState())) {
+                // dust turning in his spotlight (scene 4 has its own: client/GodFx)
                 for (int i = 0; i < 2; i++) {
                     double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * 2.6;
                     level().addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, getX() + Math.cos(a) * r,
                             getY() + random.nextDouble() * 9, getZ() + Math.sin(a) * r, 0, -0.01, 0);
                 }
             }
-            if (isBaked() && tickCount % 14 == 0 && !TaleScene.on(getBossState()) && !getBossState().theEnd()) {
+            if (isBaked() && tickCount % 14 == 0 && !GodScene.on(getBossState()) && !TaleScene.on(getBossState()) && !getBossState().theEnd()) {
                 // fresh out of the oven: a wisp of steam off the top of him
                 level().addParticle(new com.groid.papon.fx.FxOptions(com.groid.papon.registry.ModParticles.SMOKE.get(), -1, 0.5F, 1.8F,
                         0xF2EEE8, 0.45F, 26, 0), getX() + (random.nextDouble() - 0.5) * getBbWidth() * 0.5,
@@ -8717,6 +8717,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override
     protected float tickHeadTurn(float yaw, float walked) {
         if (!level().isClientSide || !getBossState().cutscene()) return super.tickHeadTurn(yaw, walked);
+        // (where the scene has a clock his turn is read off it here too: sent, and eased in over three ticks, every turn came four or five ticks after its cut)
+        BossState s = getBossState();
+        int t = ticksInState();
+        if (inColiseum()) {
+            if (GodScene.on(s)) setYRot(GodScene.yaw(s, t));
+            else if (TaleScene.on(s)) setYRot(TaleScene.yaw(s, t));
+            else if (GuardianScene.on(s)) setYRot(GuardianScene.yaw(s, t));
+        }
         yBodyRot = yHeadRot = getYRot();
         return walked;
     }
@@ -13686,7 +13694,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 3, this::animate).setSoundKeyframeHandler(this::onSoundCue));
+        controllers.add(new SceneClock(this, 3, this::animate).setSoundKeyframeHandler(this::onSoundCue));
         // after "main", so where both key a bone this one wins: it shows the phase-two parts main pins away
         controllers.add(new AnimationController<>(this, "form", 4, this::animateForm).setSoundKeyframeHandler(this::onSoundCue));
     }

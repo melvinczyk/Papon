@@ -131,35 +131,12 @@ public final class MuertosSky {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         if (lit < 1) {
-            // unlit: a dark disc against the sky, its rim just catching the light (a new moon in daylight)
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferBuilder dark = Tesselator.getInstance().getBuilder();
-            dark.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            float da = k * 0.9F * (1 - lit);
-            for (int i = 0; i < 48; i++) {
-                double a0 = Math.PI * 2 * i / 48, a1 = Math.PI * 2 * (i + 1) / 48;
-                vtx(dark, m, c, right, up, 0, 0, 0.07F, 0.07F, 0.09F, da);
-                vtx(dark, m, c, right, up, (float) Math.cos(a0) * r * 0.97F, (float) Math.sin(a0) * r * 0.97F, 0.10F, 0.10F, 0.12F, da);
-                vtx(dark, m, c, right, up, (float) Math.cos(a1) * r * 0.97F, (float) Math.sin(a1) * r * 0.97F, 0.10F, 0.10F, 0.12F, da);
-            }
-            Tesselator.getInstance().end();
-            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
-            dark.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            // the rim, and as it lights, the light spreading in from it: a ring closing to the middle
-            float rim = 0.97F - 0.97F * lit;
-            for (int i = 0; i < 48; i++) {
-                double a0 = Math.PI * 2 * i / 48, a1 = Math.PI * 2 * (i + 1) / 48;
-                float ra = k * (0.35F + 0.65F * Mth.sin(lit * Mth.PI));
-                float x0 = (float) Math.cos(a0), y0 = (float) Math.sin(a0), x1 = (float) Math.cos(a1), y1 = (float) Math.sin(a1);
-                vtx(dark, m, c, right, up, x0 * r * 1.02F, y0 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x0 * r * rim, y0 * r * rim, 0.9F, 0.94F, 1F, 0);
-                vtx(dark, m, c, right, up, x1 * r * 1.02F, y1 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x1 * r * 1.02F, y1 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x0 * r * rim, y0 * r * rim, 0.9F, 0.94F, 1F, 0);
-                vtx(dark, m, c, right, up, x1 * r * rim, y1 * r * rim, 0.9F, 0.94F, 1F, 0);
-            }
-            Tesselator.getInstance().end();
+            // unlit: the skull itself, dark against the sky (what is behind it goes, by how bright it will be; twice, or the sky shows through its face), and a little of its light
+            // (until 2026-12-25 a bare disc with a bright rim, which was still there behind the skull as it lit)
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+            float gone = k * (1 - lit);
+            for (int i = 0; i < 2; i++) drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, gone, gone, gone, 1);
         }
         // the halo: cold blue round the calavera, a pale glow round the potato moon
         RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
@@ -190,7 +167,7 @@ public final class MuertosSky {
         // the disc: the potato moon, crossfading into the calavera (a white flash between)
         // the potato moon is drawn as the sky draws it, added on (its black is see-through); the calavera has alpha
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * lit * (1 - Math.max(0, turned - 0.6F) / 0.4F));
+        drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * Math.max(0.12F, lit) * (1 - Math.max(0, turned - 0.6F) / 0.4F));
         RenderSystem.defaultBlendFunc();
         float open = com.groid.papon.boss.GuardianScene.jaw(b.getBossState(), b.ticksInState() + partial);
         if (open > 0.001F) for (MoonFace.Piece q : MoonFace.of(open)) {

@@ -1081,6 +1081,7 @@ final class FightDraw {
         if (k.head() != null) {
             o.add("ignis", v(k.head()));
             o.addProperty("ignisLies", Mth.clamp(k.head().y / 1.5, 0, 1));
+            o.addProperty("ignisYaw", TaleScene.yaw(P4_IGNIS, beat("p4.throw", 349)));          // (as it was thrown: it does not turn with him)
         }
         else if (Cast.boss.prop == 4) {
             o.add("ignis", v(BossRenderer.ignisHeadPos(Cast.boss)));

@@ -84,7 +84,11 @@ final class SceneShots {
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
         // (whether he is still about or not: a run whose boss had gone stayed open)
         if (over > 0 && tick >= over + 90) { if (more) next(tick); else mc.stop(); return; }
-        if (b == null) return;
+        if (b == null) {
+            // (scene 8 lets go of him the tick it ends: the rest of the queue was never filmed)
+            if (n > 100 && over < 0) { over = tick; PaponMod.LOG.info("[check] {}: {} {}", scene(), WRONG.isEmpty() ? "PASS" : "FAIL", WRONG.isEmpty() ? BLACK.get() + " black frames" : WRONG); }
+            return;
+        }
         BossState s = b.getBossState();
         int t = b.ticksInState();
         where = s + " " + t;

@@ -247,6 +247,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         if (cam.distanceToSqr(at.x, at.y + 11, at.z + z) > 130 * 130) return;
         int light = LevelRenderer.getLightColor(crowd.level(), BlockPos.containing(at.x, at.y + 12.5, at.z + z + 1));
+        if (Cinematic.isActive()) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(11, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light));
         com.groid.papon.client.mesh.SkinnedMesh mesh = com.groid.papon.client.mesh.SkinnedMesh.get("finale_end_throne");
         if (mesh == null) return;
         ps.pushPose();
