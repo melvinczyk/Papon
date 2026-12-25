@@ -796,6 +796,8 @@ def shoot(job):
     if 'say' in p:
         d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, h // 21)
         who = p.get('who', 'Papon') + ': '
+        if d.textlength(who + p['say'], f) > w * .94:
+            f = ImageFont.truetype(FONT, int(h / 21 * w * .94 / d.textlength(who + p['say'], f)))
         y, x = h * (1 - D.BAR) + h * .025, (w - d.textlength(who + p['say'], f)) / 2
         d.text((x, y), who, (255, 190, 60), f)
         d.text((x + d.textlength(who, f), y), p['say'], (255, 255, 255), f)
