@@ -4449,9 +4449,8 @@ def b_p5_farewell():
     for i in range(1, int((petal - song - .4) / (4 * beatlen)) + 1):     # with it, only just
         A.lean(song + i * 4 * beatlen, -11 + (i % 2), 2.2 if i % 2 else -2.2)
     A.lean(petal + 1.0, -8, 4).lean(petal + 4.0, -9, 4).lean(wide - .5, -11, 1).lean(warm - .4, -14, 2).lean(warm + 1.2, -17, 2).lean(amigo - .1, -17, 2).lean(amigo + .25, -11, -4).lean(amigo + 1.3, -15, 0).lean(word, -14, 0).lean(end, -12, 0)
-    SEES, HIGH, TO_HIM = ([-62, -8, 18], 1.0, 2), ([-26, 0, 138], 1.3, 0), m(([-70, 0, 8], 1.35, 3))
-    A.at(0, HUNG, HUNG_L).at(fine - 1.0, None, HUNG_L).at(fine - .1, None, TO_HIM).at(up - .2, None, TO_HIM).at(up + 1.2, None, HUNG_L)
-    A.at(lifts, HUNG).at(lifts + .8, HIGH, None, OUTQ).at(lifts + 1.5, ([-26, 0, 130], 1.3, 0)).at(lifts + 2.1, HIGH).at(fine - .9, ([-26, 0, 132], 1.3, 0)).at(fine + .2, HUNG)
+    SEES, HIGH, TO_HIM = ([-62, -8, 18], 1.0, 2), ([-152, 0, 14], 1.35, 0), m(([-70, 0, 8], 1.35, 3))
+    A.at(0, HUNG, HUNG_L).at(lifts, None, HUNG_L).at(lifts + .8, None, m(HIGH), OUTQ).at(lifts + 1.5, None, m(([-138, 0, 14], 1.35, 0))).at(lifts + 2.1, None, m(HIGH)).at(fine - 1.1, None, m(([-142, 0, 14], 1.35, 0))).at(fine - .1, None, TO_HIM).at(up - .2, None, TO_HIM).at(up + 1.2, None, HUNG_L)
     A.at(petal, HUNG).at(petal + 1.3, SEES).at(petal + 3.4, SEES).at(petal + 4.8, HUNG).at(end, HUNG, HUNG_L)
     A.breathe(comes, one - .2, 1.0, 3.2).breathe(warm - 1.5, amigo - .2, 1.0, 3.6)
     A.done(end)

@@ -13,7 +13,7 @@
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | third version 2026-12-24 (he sits on the edge of the stage and says it; no prophecy art), 116 s, critic PASS; filmed in the game the same day (every line of his at 1.00; it showed the head sunk in the sand, his face dark on the stage and the bowl orange under the moon: all three mended, not filmed again yet) |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, critic PASS, no clipping; to the smirk **locked**, the rest a fifth time; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
-| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | fourth version 2026-12-25, about 6:38, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
+| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | fourth version 2026-12-25, about 6:34, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
 | **Scene 8, his ghost opens the truck** | built 2026-12-24, 44 s, critic PASS, no clipping; see "Scene 8 as built" |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
@@ -387,7 +387,7 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
 ## Scene 7 as built (2026-12-25, fourth version): his death
-`P5_FALL` → `P5_YOU` → `P5_GOODBYE` → `P5_LOOSE` → `P5_THRONE` → `P5_FAREWELL` → black → the credits. About 6:38 (7966 ticks), simulator scene `death`, 99 shots, panels from 700 (`Cinematic.deathShot` goes by `"STATE:beat"`, not by number; the order is `Cinematic.END`, and `Scenes.DEATH` has the same list). **Waiting on the user's word; not run in the game.**
+`P5_FALL` → `P5_YOU` → `P5_GOODBYE` → `P5_LOOSE` → `P5_THRONE` → `P5_FAREWELL` → black → the credits. About 6:34 (7881 ticks), simulator scene `death`, 99 shots, panels from 700 (`Cinematic.deathShot` goes by `"STATE:beat"`, not by number; the order is `Cinematic.END`, and `Scenes.DEATH` has the same list). **Waiting on the user's word; not run in the game.**
 Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 
 | State | On screen |

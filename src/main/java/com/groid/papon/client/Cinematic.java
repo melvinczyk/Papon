@@ -1734,13 +1734,13 @@ public final class Cinematic {
             case "LOOSE:go" -> shook(new Shot(bowl(-10.0, 1.9, -19.6), bowl(6.5, 4.4, -16.2), 66, 3, cut, true), s, t);
             // -- round to it, the two of them, a heave at a time; and there you are, half way up
             case "LOOSE:turnhim" -> new Shot(him.add(-4.7, 1.7, 3.1 - d * 0.004), him.add(-0.6, 1.1, -0.1), 44, 0, cut, true);
-            case "LOOSE:heave2" -> new Shot(him.add(4.9 - d * 0.004, 1.35, 1.6), him.add(0.1, 1.1, -0.1), 46, 0, cut, true);
+            case "LOOSE:heave2" -> new Shot(him.add(-4.9 + d * 0.004, 1.3, -2.5), him.add(0.1, 1.15, 0), 44, 0, cut, true);
             case "LOOSE:heave3" -> { double k = smooth(Mth.clamp((d - 14) / 44, 0, 1)); yield new Shot(him.add(-1.9 + 0.3 * k, 2.5, 6.6 - 0.5 * k), him.add(0.9, 1.5 + 1.0 * k, -6), 60, 0, cut, true); }
             case "LOOSE:beside" -> { double k = smooth(Mth.clamp(d / 84, 0, 1)); yield new Shot(him.add(-0.2, 2.0, -5.1 + 0.4 * k), him.add(0.75, 1.45, 0.1), 44, 0, cut, true); }
             // -- up, and round you: from the sand; from over the far stands; past the ones who are watching it; in the middle of it, you
             case "THRONE:rise" -> { double k = smooth(Mth.clamp((d - 4) / 70, 0, 1)); yield shook(new Shot(bowl(-9, 2.2, 3.0), bowl(0, 19 + 12 * k, -42), 80, 0, cut, true), s, t); }
             case "THRONE:tight" -> { double k = smooth(Mth.clamp(d / 66, 0, 1)); yield shook(new Shot(bowl(-36 + 6 * k, 15 + 3 * k, 16), bowl(0, 32 + 10 * k, -44), 76, 3, cut, true), s, t); }
-            case "THRONE:storm" -> shook(new Shot(bowl(20.5, 14.6, 46.6), bowl(1.5, 27, -44), 58, 0, cut, true), s, t);
+            case "THRONE:storm" -> shook(new Shot(bowl(20.5, 14.6, 46.6), bowl(1.0, 33, -44), 66, 0, cut, true), s, t);
             case "THRONE:eye" -> { double k = smooth(Mth.clamp(d / 44, 0, 1)); yield shook(new Shot(bowl(1.0, 11.6, -41.8 - 0.5 * k), seat.add(0, 1.05, 0), 52, 0, cut, true), s, t); }
             // -- him and his maestro: beside him; round in front of him; the one's face, and the other's
             case "FAREWELL:asks" -> new Shot(him.add(0.2 - d * 0.001, 1.95, -5.5), him.add(0.55, 1.15, 0.3), 42, 0, cut, true);

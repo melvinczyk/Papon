@@ -334,7 +334,7 @@ public final class DeathFx {
         }
         float lit = ramp(t, at("tight"), at("eye")) * (1 - ramp(hit, 4, 44));
         whirl(f, t, 0.75F * lit * (1 - ramp(hit, -4, 2)));
-        shaft(f, 1.1 + 0.15 * Math.sin(t * 0.7), 120, WHITE, 0.24F * lit);
+        shaft(f, 1.1 + 0.15 * Math.sin(t * 0.7), 120, WHITE, 0.13F * lit);
         shaft(f, 2.6 + 0.3 * Math.sin(t * 0.5 + 1), 120, GILT, 0.17F * lit);
         if (hit >= 0) {
             shaft(f, 3 + 0.22 * hit, 150, WHITE, 0.5F * (1 - ramp(hit, 6, 40)));
@@ -448,8 +448,8 @@ public final class DeathFx {
                         // and then the wind has those too: from the one side of it to the other, the top ones first
                         float leaves = long_ * (0.10F + 0.62F * (float) ((lies.x - DeathScene.COUPON.x + 1.9) / 3.4) + 0.20F * rnd(i, 52) - 0.12F * (float) (lies.y / 0.46)), d = gust - leaves;
                         // (but what lies over what he wrote, under the rest of it: those wait for the last of it)
-                        if (rnd(i, 56) < 0.16F) {
-                            lies = DeathScene.COUPON.add(-0.66 + 1.32 * rnd(i, 57), 0.022 + 0.0009 * (i % 40), -0.39 + 0.31 * rnd(i, 58));
+                        if (rnd(i, 56) < 0.12F) {
+                            lies = DeathScene.COUPON.add(-0.66 + 1.32 * rnd(i, 57), 0.022 + 0.0009 * (i % 40), -0.46 + 0.17 * rnd(i, 58));
                             p = new Vec3(Mth.lerp(g, p.x, lies.x), Mth.lerp(g, p.y, lies.y), Mth.lerp(g, p.z, lies.z));
                             d = t - at("gust") - 14 * (float) ((0.66 - (lies.x - DeathScene.COUPON.x)) / 1.32) - 8 * rnd(i, 59);
                         } else if (rnd(i, 53) < 0.05F && Math.hypot(lies.x - DeathScene.COUPON.x + 0.3, (lies.z - DeathScene.COUPON.z) * 1.3) > 1.15) d = -1;
