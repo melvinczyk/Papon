@@ -55,6 +55,7 @@ public final class EndPose {
         float partial = event.getPartialTick(), age = p.tickCount + partial;
         // (lit where you are seen, not where you really stand: from a dark corner you were a black shape in every shot)
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(p.level(), net.minecraft.core.BlockPos.containing(p.getPosition(partial).add(off).add(0, 1.62, 0)));
+        if (NightLight.night(partial) > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(7, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light));          // (and no less than the drawing gives you: tools/fight_draw.py yourself)
         PlayerModel<AbstractClientPlayer> m = renderer.getModel();
         pose.pushPose();
         pose.translate(off.x, off.y - y.drop(), off.z);
