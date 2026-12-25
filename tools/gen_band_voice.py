@@ -101,6 +101,18 @@ DIRECTION = {
     'p5_what': ('moved', 'On your knees, holding a dying man who has just started in terror at something you cannot see: low, close, frightened for him, tears in the voice, a gentle question. A grown man with a deep chest voice.'),
     'p5_happening': ('moved', 'A grown man with a deep, hoarse chest voice, shouting over a storm and an earthquake at the dying man he is holding: terrified, panicking, low, never shrill.'),
     'p5_song': ('moved', 'Holding back tears, very soft and low, asking the dying friend you love which song he wants to hear: barely more than a breath, a sniff before it, tender. A grown man with a deep chest voice.'),
+    # (2026-12-25, the user: "he's stoic but he can't keep it in when papon is about to die") a stern old man coming apart, a phrase at a time (PARTS)
+    'p5_cant.0': ('moved', 'A stern old bandleader who never shows a thing, finally breaking down in front of the dying man he loves: sobbing, shaking his head, "no, no, no, no" choked, thick with tears, faster and faster, a grown man with a deep chest voice.'),
+    'p5_cant.1': ('moved', 'Sobbing openly, a grown man with a deep hoarse voice, gasping for breath between the words: he cannot do what he has been asked, the voice breaking completely.'),
+    'p5_cant.2': ('moved', 'Crying, pleading with a dying man like a son with his father: hoarse, deep, broken, the words pushed out between sobs, sinking to almost nothing at the end.'),
+    'p5_men.0': ('moved', 'A stern old bandleader with wet eyes ordering his weeping men to stand up straight: low, firm, hoarse, iron in it, but the voice shaking underneath. Not shouted.'),
+    'p5_men.1': ('moved', 'A stern old bandleader, wet eyes, proud: low, slow, solid, every word a stone, pride holding back tears. A statement.'),
+    'p5_men.2': ('moved', 'A stern old bandleader losing his fight with his own tears in the middle of a sentence: low, slow, the voice cracking on "cries", a long breath to hold them back, and then "he sings" quiet, certain and tender, falling to a full stop.'),
+    'p5_look': ('moved', 'A grown man on his knees with a dying friend in his arms, lifting him so that he can see something wonderful: hushed, close, warm, tears in the voice, full of awe.'),
+    'p5_cry_a': ('moved', 'A grown man in a mariachi band weeping openly for his dying boss: sobbing, gulping air, words lost in it.'),
+    'p5_cry_b': ('moved', 'A very big man with a deep voice crying like a little boy, wailing softly, sniffling, unable to stop.'),
+    'p5_cry_c': ('moved', 'A grown man sobbing into his hands, praying, the voice shaking and breaking.'),
+    'p5_sniff': ('moved', 'A grown man crying quietly: he sniffs hard twice through a blocked, wet nose and lets out one shaky breath. No words, only sniffing.'),
     # (2026-12-18) the finale, Act III: out of the venue's doors for air, he sees his old boss at the back of the line
     'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
@@ -123,12 +135,27 @@ SPOKEN = {
     'torn_c': '¡Ay!',
     'p5_jefe': 'Jefe... ¡Jefe!',
     'p5_no': 'Jefe... no, no...',
+    'p5_song': 'Which one... jefe?',
+    'p5_cry_a': 'No... no, jefe... ay...',
+    'p5_cry_b': 'Ay... ay, Papón... no...',
+    'p5_cry_c': 'Ay, Dios mío... no...',
+    'p5_sniff': 'Snff... snff... hhh...',
     'p5_name': 'Papón... Papón... Papón...',
     'p5_chant': '¡Pa-pón! ¡Pa-pón! ¡Pa-pón! ¡Pa-pón!',
 }
-EXTRA = {'gasp', 'p5_name', 'p5_chant', 'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}                                  # sound cues, not lines (no bubble)
-NO_CHECK = {'p3_mama', 'gasp', 'torn_a', 'torn_b', 'torn_c'}                     # a scream or a gasp: Whisper cannot judge it
+EXTRA = {'p5_cry_a', 'p5_cry_b', 'p5_cry_c', 'p5_sniff', 'gasp', 'p5_name', 'p5_chant', 'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}                                  # sound cues, not lines (no bubble)
+NO_CHECK = {'p5_sniff', 'p3_mama', 'gasp', 'torn_a', 'torn_b', 'torn_c'}                     # a scream or a gasp: Whisper cannot judge it
 ENGLISH = re.compile(r'\b(what|do|we|just|play|before|he|kills|us|is|looking|at|has|wings|feel|great|one|last|song)\b', re.I)
+
+
+# said a phrase at a time: (what is said, seconds of nothing after it)
+PARTS = {
+    'p5_cant': [('No, no, no, no...', .45), ("I can't, jefe... I can't...", .7), ("We don't know what to do without you.", 0)],
+    'p5_men': [('Hold it together, men.', .9), ('We are mariachi.', 1.7), ('And when a mariachi cries... he sings.', 0)],
+}
+# spoken with a word after them, which is cut off again (gen_boss_voice.cut_pad): the clone stops inside a line's last syllable (the user: "that line cuts off at the end")
+ANGLO = {'p5_song', 'p5_cant.1', 'p5_cant.2', 'p5_men.0', 'p5_men.1', 'p5_men.2', 'p5_look'}          # said, and heard, in English (his accent is in the clone)
+PADDED = {'p5_song', 'p5_look'} | {'%s.%d' % (l, i) for l, ps in PARTS.items() for i in range(len(ps))}
 
 
 def lines():
@@ -141,6 +168,9 @@ def lines():
                 out[line] = SPOKEN.get(line, v)
     for line in EXTRA:
         out[line] = SPOKEN[line]
+    for line, ps in PARTS.items():
+        out.pop(line, None)
+        out.update({'%s.%d' % (line, i): t for i, (t, _) in enumerate(ps)})
     missing = [l for l in out if l not in DIRECTION and l not in MADE_OF_OTHERS]
     if missing:
         raise SystemExit('no direction for ' + ', '.join(missing))
@@ -159,7 +189,7 @@ def takes(only=None):
     reqs = []
     for line, t in todo:
         mixed = bool(ENGLISH.search(t))
-        reqs.append(dict(id=line, text=t, ref='band', language='Spanish', stt=None if mixed else 'es',
+        reqs.append(dict(id=line, text=t + (' ... Hmm.' if line in PADDED else ''), ref='band', takes=16 if line.startswith('p5_') else TAKES, language='English' if line in ANGLO else 'Spanish', stt='en' if line in ANGLO else None if mixed else 'es',
                          instruct=ME + DIRECTION[line][1], gen={'temperature': 1.0}))
     os.makedirs(os.path.join(CACHE, 'takes'), exist_ok=True)
     meta_file = os.path.join(CACHE, 'takes.json')
@@ -169,9 +199,19 @@ def takes(only=None):
             for line, ts in result.items():
                 meta[line] = {'text': dict(todo)[line], 'takes': []}
                 for k, t in enumerate(ts):
+                    if line in PADDED:
+                        import io
+                        import gen_boss_voice as gbv
+                        y, sr = soundfile.read(io.BytesIO(t['wav']), dtype='float32')
+                        said, n = [w for w in t['words'] if words(w[0])], len(words(dict(todo)[line]))
+                        cut = gbv.cut_pad(y, sr, said, n)
+                        cut = cut if cut is not None else gbv.cut_pad(y, sr, said, n, .03)
+                        t['uncut'] = cut is None
+                        if cut is not None:
+                            t['wav'], t['seconds'], t['heard'] = gbv.wav_bytes(cut, sr), len(cut) / sr, ' '.join(w[0] for w in said[:n])
                     with open(take_path(line, k), 'wb') as f:
                         f.write(t['wav'])
-                    meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim')})
+                    meta[line]['takes'].append({'heard': t['heard'], 'seconds': t['seconds'], 'sim': t.get('sim'), **({'uncut': t['uncut']} if 'uncut' in t else {})})
                 json.dump(meta, open(meta_file, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
@@ -194,7 +234,8 @@ def wer(ref, hyp):
 
 
 # takes chosen over the automatic pick (it likes a wide range: a shout in a woman's register won it): the ones at the band's own pitch
-PICKED = {'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1,
+PICKED = {'p5_song': 3, 'p5_cant.0': 7, 'p5_cant.1': 10, 'p5_cant.2': 12, 'p5_men.0': 5, 'p5_men.1': 6, 'p5_men.2': 10, 'p5_look': 8,
+          'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1,
           'p4_miren': 2, 'p4_nacimos': 4, 'p4_huesos': 3, 'p4_ven': 1, 'p4_quiero': 5, 'p4_orgullo': 3, 'p4_maestro': 1}
 FEAR = {'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}
 # seconds of it that are heard: it is torn out of him in the middle of a word (boss/GuardianScene.CRIES)
@@ -203,7 +244,7 @@ STOPS = {'fear_a': 1.05, 'fear_d': 1.2, 'fear_e': 1.15}
 
 # semitones down (a shout of his sits at 260 Hz: a bigger man's, 2026-12-25)
 LOWER = {'p5_jefe': -3.5}
-PICKED.update({'p5_jefe': 1, 'p5_no': 5, 'p5_what': 4, 'p5_song': 3})
+PICKED.update({'p5_jefe': 1, 'p5_no': 5, 'p5_what': 4})
 MADE_OF_OTHERS = {'p5_jefe_a', 'p5_jefe_b'}               # far()
 
 
@@ -222,7 +263,7 @@ def pick(line, info):
             - 10 * max(0.0, t['seconds'] / n - 0.6)
         if line in NO_CHECK:
             score -= 4 * abs(t['seconds'] - (0.6 if line == 'gasp' else 1.4))
-        cands.append((bool(gbv.clipped(y, sr)), round(min(err, 0.6) * 4) / 4, -score, k))
+        cands.append((bool(t.get('uncut', gbv.clipped(y, sr))), round(min(err, 0.6) * 4) / 4, -score, k))
     best = min(cands)
     return best[3], best
 
@@ -254,6 +295,33 @@ def lips(only=None):
     print('lips:', len(todo))
 
 
+def joined(line, meta, out_dir, mouths, sounds):
+    """A line of PARTS: each phrase's take at one loudness, with its silence."""
+    import librosa
+    import pyloudnorm
+    import gen_boss_voice as gbv
+    out, starts = [], []
+    for i, (_, gap) in enumerate(PARTS[line]):
+        starts.append(round(sum(map(len, out)) / SR, 3))
+        part = '%s.%d' % (line, i)
+        k, why = pick(part, meta[part])
+        y, sr = gbv.load_mono(take_path(part, k))
+        y = gbv.trim(librosa.resample(y, orig_sr=sr, target_sr=SR), SR, -38, .04, .12 if gap else .3)
+        y *= 10 ** ((-20 + QUIET.get(part, 0) - pyloudnorm.Meter(SR, block_size=min(.4, .9 * len(y) / SR)).integrated_loudness(y)) / 20)
+        out += [y, np.zeros(int(gap * SR), np.float32)]
+        print('%-15s take %d %s %.2fs | %s' % (part, k, why[:3], len(y) / SR, meta[part]['takes'][k]['heard']))
+    PARTS_AT[line] = starts
+    y = gbv.loudness(np.concatenate(out).astype(np.float32), SR) * 10 ** (GAIN_DB / 20)
+    soundfile.write(os.path.join(out_dir, line + '.ogg'), y, SR, format='OGG', subtype='VORBIS')
+    env = sv.envelope(y, SR // RATE)
+    mouths[line] = [round(float(v), 2) for v in np.clip(env / (np.percentile(env, 97) + 1e-9), 0, 1) ** .8]
+    sounds['voice.band.' + line] = {'sounds': [{'name': 'papon:voice/band/' + line, 'attenuation_distance': 48}]}
+
+
+PARTS_AT = {}                                 # seconds into it each phrase starts (voice/band.json: parts)
+QUIET = {'p5_cant.2': -1.0}          # dB off the rest of its line
+
+
 def build(only=None):
     import gen_boss_voice as gbv
     import geo_util
@@ -264,10 +332,14 @@ def build(only=None):
     band_json = os.path.join(ASSETS, 'voice/band.json')
     if os.path.exists(band_json):              # a line with no takes here keeps the mouth it has (all but two were lost to this once)
         was = json.load(open(band_json, encoding='utf-8'))
-        mouths = {k: v for k, v in was['lines'].items() if k in lines()}
+        mouths = {k: v for k, v in was['lines'].items() if k in lines() or k in PARTS}
     sounds = geo_util.read_sounds()
-    for line in sorted(lines()):
+    said = lines()
+    for line in sorted({l.split('.')[0] for l in said}):
         if only and line not in only:
+            continue
+        if line in PARTS:
+            joined(line, meta, out_dir, mouths, sounds)
             continue
         if line not in meta:
             print('no takes:', line)
@@ -293,7 +365,7 @@ def build(only=None):
         sounds['voice.band.' + line] = {'sounds': [{'name': 'papon:voice/band/' + line, 'attenuation_distance': 48}]}
         print('%-15s take %d %s %.2fs | %s' % (line, k, why[:3], len(y) / SR, meta[line]['takes'][k]['heard']))
     with open(os.path.join(ASSETS, 'voice/band.json'), 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'rate': RATE, 'lines': mouths, 'mouth': was.get('mouth', {})}, f, separators=(',', ':'))
+        json.dump({'rate': RATE, 'lines': mouths, 'parts': {**was.get('parts', {}), **PARTS_AT}, 'mouth': was.get('mouth', {})}, f, separators=(',', ':'))
     geo_util.write_sounds(sounds)
     lips(only)
 

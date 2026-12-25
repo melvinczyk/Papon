@@ -851,5 +851,16 @@
   "end.ascent": {"category": "neutral", "sounds": [{"name": "papon:end/ascent", "attenuation_distance": 128}]},
   "end.pulse": {"category": "neutral", "sounds": [{"name": "papon:end/pulse", "attenuation_distance": 128}]},
   "end.dive": {"category": "neutral", "sounds": [{"name": "papon:end/dive", "attenuation_distance": 128}]},
-  "end.impact": {"category": "neutral", "sounds": [{"name": "papon:end/impact", "attenuation_distance": 128}]}
+  "end.impact": {"category": "neutral", "sounds": [{"name": "papon:end/impact", "attenuation_distance": 128}]},
+  "voice.band.p5_cant": {"sounds": [{"name": "papon:voice/band/p5_cant", "attenuation_distance": 48}]},
+  "voice.band.p5_look": {"sounds": [{"name": "papon:voice/band/p5_look", "attenuation_distance": 48}]},
+  "voice.band.p5_men": {"sounds": [{"name": "papon:voice/band/p5_men", "attenuation_distance": 48}]},
+  "end.smash": {"category": "neutral", "sounds": [{"name": "papon:end/smash", "attenuation_distance": 128}]},
+  "end.burst": {"category": "neutral", "sounds": [{"name": "papon:end/burst", "attenuation_distance": 128}]},
+  "end.rake": {"category": "neutral", "sounds": [{"name": "papon:end/rake", "attenuation_distance": 128}]},
+  "end.glide": {"category": "neutral", "sounds": [{"name": "papon:end/glide", "attenuation_distance": 128}]},
+  "end.coil": {"category": "neutral", "sounds": [{"name": "papon:end/coil", "attenuation_distance": 128}]},
+  "end.murmur": {"category": "neutral", "sounds": [{"name": "papon:end/murmur", "attenuation_distance": 128}]},
+  "end.sob": {"category": "neutral", "sounds": [{"name": "papon:end/sob", "attenuation_distance": 64}]},
+  "end.sobs": {"category": "neutral", "sounds": [{"name": "papon:end/sobs", "attenuation_distance": 128}]}
 }

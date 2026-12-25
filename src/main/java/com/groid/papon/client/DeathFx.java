@@ -50,6 +50,7 @@ public final class DeathFx {
 
     public static TaleFx.Frame at(BossState s, float t, Hold his) {
         TaleFx.Frame f = new TaleFx.Frame();
+        if (DeathScene.warrior(s, t)) return f;                           // (there is nothing there but what he sees: DeathAir.smoke)
         blood(f, s, t);
         steps(f, s, t);
         steam(f, s, t);
@@ -62,6 +63,8 @@ public final class DeathFx {
         // nobody keeps it warm: it freezes over; and it is warm again under you
         float ice = s == BossState.P5_LOOSE ? ramp(t, at("frost") - 6, at("frost") + 30) : s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 24) : 0;
         if (ice > 0) thing(f, "end_frost", to(THRONE).scale(1.008F, 1.004F, 1.008F), ice * 0.85F);
+        cracks(f, s, t);
+        if (s == BossState.P5_THRONE) storm(f, s, t);
         light(f, s, t);
         return f;
     }
@@ -203,6 +206,150 @@ public final class DeathFx {
         ring(f, Math.max(0.4F, w - 4.5F), 1.2F, LEAF, a * 0.4F);
     }
 
+    // ------------------------------------------------------------------ the bowl, coming apart
+
+    private static final int CRACKS = 15, LINKS = 11;
+    @Nullable private static Vec3[][] cracks;
+
+    /** Out from under him to the walls, every way there is. */
+    private static Vec3[][] cracked() {
+        if (cracks != null) return cracks;
+        Vec3[][] l = new Vec3[CRACKS][LINKS + 1];
+        for (int i = 0; i < CRACKS; i++) {
+            double a = i * 0.419 + 0.25 * rnd(i, 61), r = 2.6 + 2.5 * rnd(i, 62);
+            Vec3 p = DeathScene.END.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            for (int j = 0; j <= LINKS; j++) {
+                l[i][j] = p;
+                double q = a + 1.5 * (rnd(i * 20 + j, 63) - 0.5), n = 2.0 + 2.6 * rnd(i * 20 + j, 64);
+                p = p.add(Math.cos(q) * n, 0, Math.sin(q) * n);
+            }
+        }
+        return cracks = l;
+    }
+
+    /** What is under the sand, and it is burning: from the first of it, out to the walls, and wider; shut behind the morning. */
+    private static void cracks(TaleFx.Frame f, BossState s, float t) {
+        if (s != BossState.P5_THRONE && (s != BossState.P5_LOOSE || t < at("quake"))) return;
+        float first = DeathScene.clock(BossState.P5_LOOSE, at("quake") + 6), wild = DeathScene.clock(BossState.P5_LOOSE, at("wild"));
+        Vec3[][] l = cracked();
+        for (int i = 0; i < CRACKS; i++) for (int j = 0; j < LINKS; j++) {
+            Vec3 a = l[i][j], b = l[i][j + 1];
+            if (b.z < -33.5 || (b.x / 54) * (b.x / 54) + ((b.z + 2) / 39) * ((b.z + 2) / 39) > 1) break;
+            float now = DeathScene.clock(a, s, t), k = ramp(now, first + j * 9 + i % 4 * 5, first + j * 9 + i % 4 * 5 + 9), shut = s == BossState.P5_THRONE && DeathScene.passed(a, s, t) ? ramp(now - DeathScene.clock(BossState.P5_THRONE, at("still")), 0, 34) : 0;
+            if (k <= 0 || shut >= 1) continue;
+            Vec3 e = a.lerp(b, k), side = new Vec3(a.z - b.z, 0, b.x - a.x).normalize();
+            double w = (0.10 + 0.13 * rnd(i, 65)) * (1 + 1.6 * ramp(now, wild, wild + 80)) * (1 - shut) * (1 - 0.05 * j);
+            float lit = 0.75F + 0.25F * Mth.sin(now * 0.11F + i * 2 + j);
+            flat(f, a, e, side, w, 0.076, new float[]{1F, 0.34F, 0.06F}, 0.85F * lit);
+            flat(f, a, e, side, w * 0.45, 0.080, WARM, 0.8F * lit);
+            flat(f, a, e, side, w * 4.5, 0.072, FALL, 0.13F * lit);
+        }
+        for (DeathScene.Strike k : DeathScene.strikes()) {
+            float[] q = DeathAir.since(k, s, t);
+            if (q[0] < 0 || q[1] >= 1) continue;
+            float flash = 1 - ramp(q[0], 0, 9);
+            TaleFx.glow(f, k.at().add(0, 0.6, 0), k.floor() ? 5 : 7, FALL, (0.24F * (k.floor() ? 1 : 1 - ramp(q[0], 4, 30)) + 0.55F * flash) * (1 - q[1]));
+        }
+    }
+
+    private static void flat(TaleFx.Frame f, Vec3 a, Vec3 b, Vec3 side, double w, double y, float[] c, float alpha) {
+        Vec3 o = side.scale(w), up = new Vec3(0, y, 0);
+        TaleFx.quad(f, a.add(up).subtract(o), a.add(up).add(o), b.add(up).add(o), b.add(up).subtract(o), c, alpha, alpha);
+    }
+
+    /** A length of lightning, both ways across. */
+    private static void bolt(TaleFx.Frame f, Vec3 a, Vec3 b, int seed, double w, float[] c, float alpha) {
+        Vec3 was = a, way = b.subtract(a);
+        int n = 9;
+        for (int i = 1; i <= n; i++) {
+            Vec3 p = a.add(way.scale(i / (double) n));
+            double loose = i == n ? 0 : way.length() * 0.075;
+            p = p.add((rnd(seed + i, 71) - 0.5) * 2 * loose, (rnd(seed + i, 72) - 0.5) * 2 * loose, (rnd(seed + i, 73) - 0.5) * 2 * loose);
+            Vec3 d = p.subtract(was), s1 = d.cross(new Vec3(0.3, 1, 0.2)).normalize(), s2 = d.cross(s1).normalize();
+            for (Vec3 o : new Vec3[]{s1, s2}) {
+                TaleFx.quad(f, was.subtract(o.scale(w)), was.add(o.scale(w)), p.add(o.scale(w)), p.subtract(o.scale(w)), WHITE, alpha, alpha);
+                TaleFx.quad(f, was.subtract(o.scale(w * 3.4)), was.add(o.scale(w * 3.4)), p.add(o.scale(w * 3.4)), p.subtract(o.scale(w * 3.4)), c, alpha * 0.35F, alpha * 0.35F);
+            }
+            was = p;
+        }
+    }
+
+    /** A hoop of light round the throne, {@code high} up it. */
+    private static void hoop(TaleFx.Frame f, double r, double y, double high, float[] c, float a) {
+        if (a > 0.01F) for (int i = 0; i < 40; i++) {
+            double q = i * Math.PI / 20, e = q + Math.PI / 20;
+            Vec3 a0 = new Vec3(Math.cos(q) * r, y, -44 + Math.sin(q) * r), b0 = new Vec3(Math.cos(e) * r, y, -44 + Math.sin(e) * r);
+            TaleFx.quad(f, a0, b0, b0.add(0, high, 0), a0.add(0, high, 0), c, a, 0);
+        }
+    }
+
+    /** A shaft of it, straight up out of your seat. */
+    private static void shaft(TaleFx.Frame f, double r, double high, float[] c, float a) {
+        // (six, one in the other: no edge to it)
+        if (a > 0.01F) for (int k = 0; k < 6; k++) for (int i = 0; i < 20; i++) {
+            double q = i * Math.PI / 10, e = q + Math.PI / 10, w = r * (0.25 + 0.19 * k);
+            Vec3 a0 = DeathScene.SEAT.add(Math.cos(q) * w, 0.9 - 0.2 * k, Math.sin(q) * w), b0 = DeathScene.SEAT.add(Math.cos(e) * w, 0.9 - 0.2 * k, Math.sin(e) * w);
+            TaleFx.quad(f, a0, b0, b0.add(0, high, 0), a0.add(0, high, 0), c, a * 0.24F, 0);
+        }
+    }
+
+    /** Gold and green, round and round you and up, as they are (P5_THRONE tight, to dawn). */
+    private static void whirl(TaleFx.Frame f, float t, float a) {
+        if (a <= 0.01F) return;
+        double turn = (t - at("tight")) * (0.10 + 0.0016 * (t - at("tight")));
+        for (int k = 0; k < 6; k++) for (int i = 0; i < 34; i++) {
+            double u = i / 34.0, v = (i + 1) / 34.0, q = turn + k * Math.PI / 3 - u * 7, e = turn + k * Math.PI / 3 - v * 7, w = 1.75 + 0.9 * u + 0.15 * Math.sin(t * 0.2 + k), x = 1.75 + 0.9 * v + 0.15 * Math.sin(t * 0.2 + k), high = 0.16 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.02;
+            Vec3 p = DeathScene.SEAT.add(Math.cos(q) * w, -0.3 + 7.5 * u, Math.sin(q) * w), n = DeathScene.SEAT.add(Math.cos(e) * x, -0.3 + 7.5 * v, Math.sin(e) * x);
+            TaleFx.quad(f, p, n, n.add(0, high, 0), p.add(0, high, 0), k % 2 == 0 ? GILT : JADE, a * (float) (1 - 0.8 * u), 0);
+            if (i % 4 == (int) (t / 2) % 4) TaleFx.glow(f, p, 0.16, k % 2 == 0 ? WARM : JADE, a * (float) (1 - 0.8 * u));
+        }
+    }
+
+    /**
+     * The two of them round you, all the way up: what comes off them, gold and green, longer the faster they go; hoops of it up the throne after them; you, lit, and it goes up out of
+     * you to them; lightning from the one to the other, and down to the bowl; and all of it, straight down.
+     */
+    private static void storm(TaleFx.Frame f, BossState s, float t) {
+        float go = t - at("rise"), hit = t - at("dawn");
+        if (go < 0 || hit > 60) return;
+        float up = ramp(go, 0, 40), fast = ramp(t, at("rise"), at("stop")), left = 1 - ramp(hit, -2, 6);
+        if (left > 0) {
+            for (int k = 0; k < 2; k++) {
+                float[] c = k == 0 ? GILT : JADE;
+                for (double u = 0; u < 210 + 110 * fast; u += 3.5) {
+                    Vec3 p = DeathScene.serpent(k, s, t, u);
+                    float a = u < 205 ? 1 : (float) (1 - (u - 205) / (115 * Math.max(0.05, fast)));
+                    if (a > 0) TaleFx.glow(f, p, 2.6 + 1.2 * fast, c, 0.20F * up * a * left);
+                    // (sparks off its back)
+                    int i = (int) (u / 3.5);
+                    float life = Mth.positiveModulo(go * 0.05F + rnd(i, 74 + k), 1);
+                    if (a > 0 && i % 2 == 0) TaleFx.glow(f, p.add((rnd(i, 75) - 0.5) * 5 * life, -4 * life, (rnd(i, 76) - 0.5) * 5 * life), 0.34 * (1 - life) + 0.08, i % 4 == 0 ? WARM : c, 0.85F * up * a * left);
+                }
+            }
+            for (int i = 0; i < 24; i++) {
+                float d = go - i * 11 + i * i * 0.10F;
+                if (d < 0 || d > 60) continue;
+                hoop(f, 9 + 0.10 * d + 0.0045 * d * d, 5 + d * (0.7 + 0.5 * fast), 2.2 + 1.6 * fast, i % 2 == 0 ? GILT : JADE, 0.42F * (1 - d / 60) * up * left);
+            }
+        }
+        float lit = ramp(t, at("tight"), at("eye")) * (1 - ramp(hit, 4, 44));
+        whirl(f, t, 0.75F * lit * (1 - ramp(hit, -4, 2)));
+        shaft(f, 1.1 + 0.15 * Math.sin(t * 0.7), 120, WHITE, 0.24F * lit);
+        shaft(f, 2.6 + 0.3 * Math.sin(t * 0.5 + 1), 120, GILT, 0.17F * lit);
+        if (hit >= 0) {
+            shaft(f, 3 + 0.22 * hit, 150, WHITE, 0.5F * (1 - ramp(hit, 6, 40)));
+            shaft(f, 5 + 0.42 * hit, 150, WARM, 0.34F * (1 - ramp(hit, 10, 56)));
+        }
+        // (each of them there for five ticks, and never all of the picture)
+        int slot = (int) (t / 5);
+        float in = 1 - (t % 5) / 6;
+        if (t > at("tight") && hit < -4) for (int i = 0; i < 3; i++) {
+            if (rnd(slot * 3 + i, 77) > 0.25F + 0.55F * fast) continue;
+            Vec3 a = DeathScene.serpent(i % 2, s, t, 6 + 60 * rnd(slot + i, 78)), b = i == 2 ? new Vec3(-30 + 60 * rnd(slot, 79), 0, -24 + 30 * rnd(slot, 80)) : DeathScene.serpent(1 - i % 2, s, t, 4 + 70 * rnd(slot + i, 81));
+            bolt(f, a, b, slot * 40 + i * 13, 0.16, i == 0 ? JADE : ICE, 0.9F * in);
+        }
+    }
+
     /** A wall of light {@code high}, standing that far round your seat. */
     private static void ring(TaleFx.Frame f, float w, float high, float[] c, float a) {
         if (a <= 0.01F) return;
@@ -300,7 +447,12 @@ public final class DeathFx {
                         tip = Mth.lerp(g, tip % 6.283F, -1.5708F + 0.5F * (rnd(i, 50) - 0.5F));
                         // and then the wind has those too: from the one side of it to the other, the top ones first
                         float leaves = long_ * (0.10F + 0.62F * (float) ((lies.x - DeathScene.COUPON.x + 1.9) / 3.4) + 0.20F * rnd(i, 52) - 0.12F * (float) (lies.y / 0.46)), d = gust - leaves;
-                        if (rnd(i, 53) < 0.05F && Math.hypot(lies.x - DeathScene.COUPON.x + 0.3, (lies.z - DeathScene.COUPON.z) * 1.3) > 1.15) d = -1;
+                        // (but what lies over what he wrote, under the rest of it: those wait for the last of it)
+                        if (rnd(i, 56) < 0.16F) {
+                            lies = DeathScene.COUPON.add(-0.66 + 1.32 * rnd(i, 57), 0.022 + 0.0009 * (i % 40), -0.39 + 0.31 * rnd(i, 58));
+                            p = new Vec3(Mth.lerp(g, p.x, lies.x), Mth.lerp(g, p.y, lies.y), Mth.lerp(g, p.z, lies.z));
+                            d = t - at("gust") - 14 * (float) ((0.66 - (lies.x - DeathScene.COUPON.x)) / 1.32) - 8 * rnd(i, 59);
+                        } else if (rnd(i, 53) < 0.05F && Math.hypot(lies.x - DeathScene.COUPON.x + 0.3, (lies.z - DeathScene.COUPON.z) * 1.3) > 1.15) d = -1;
                         if (d > 0) {
                             if (d > 90) continue;
                             float e = d / 20;

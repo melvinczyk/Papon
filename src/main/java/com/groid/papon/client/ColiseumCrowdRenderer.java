@@ -234,7 +234,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             float up = Mth.sin(k * Mth.PI) * 4;
             h.setPosY(-15 * k + up);
             h.setPosZ(-10.5F * k);
-            h.setRotX((rest.containsKey(h) ? rest.get(h)[0] : 0) - 1.25F * k);
+            h.setRotX((rest.containsKey(h) ? rest.get(h)[0] : 0) + 1.25F * k);          // (its crown away from him)
         }
     }
 

@@ -468,7 +468,8 @@ final class FightDraw {
             case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
             case SCARED -> "scared";
             case BOW -> "bow";
-            case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE, END_BOW -> s.name().toLowerCase(Locale.ROOT);
+            case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE, END_BOW, END_FRONT, END_TELLS -> s.name().toLowerCase(Locale.ROOT);
+            case END_CRY -> "end_cry_" + "abc".charAt(i % 3);
             case ROBBED -> "robbed";
             case AWED -> "awed";
             case GIVE -> "give";
@@ -807,7 +808,7 @@ final class FightDraw {
                         }
                         if (scene.equals("death") && j == 0) for (DeathCues.Said q : DeathCues.HIS) {
                             int d = k.t() - DeathScene.at(q.beat());
-                            if (q.in() != k.state() || d < 0 || d >= 80) continue;
+                            if (q.in() != k.state() || d < 0 || d >= 180) continue;       // (the last of them he has begun; the longest runs 170)
                             who.line = q.line();
                             who.said = d;
                         }

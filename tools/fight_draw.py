@@ -652,7 +652,7 @@ class Picture:
                 hide[ix[b]] = int(hat) != h + 1
                 if bare:
                     Po[ix[b]] += (0, -15 * bare + 4 * math.sin(bare * math.pi), -10.5 * bare)
-                    Ro[ix[b], 0] += -71.6 * bare
+                    Ro[ix[b], 0] += 71.6 * bare
             for q, bs in PROPS.items():
                 for b in bs:
                     if b in ix:
@@ -802,7 +802,7 @@ class Picture:
             tid = self.k.tex[name]
             _, w, h = self.k.atlas.info[tid]
             P, UV = np.ascontiguousarray(q[..., :3]), q[..., 3:] * [w, h]
-            self.cv.quads(P, UV, tid, (0.55 + 0.45 * R.shades(P))[:, None] * np.ones(3))
+            self.cv.quads(P, UV, tid, (0.55 + 0.45 * R.shades(P))[:, None] * (np.full(3, .16) if self.fr.get('warrior') else np.ones(3)))
             self.cv.quads(P + (self.cv.eye - P) * 1e-3, UV, self.k.tex[name + '_glow'], np.ones((n, 3)), R.ADD, 0.8)
 
     def portals(self):

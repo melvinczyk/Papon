@@ -28,10 +28,15 @@ public final class DeathAir {
     public static AuraFx.Frame at(BossState s, float t, Vec3 eye, DeathFx.Hold his) {
         AuraFx.Frame f = new AuraFx.Frame(new ArrayList<>(2048), new ArrayList<>(), new ArrayList<>(), 1);
         if (!DeathScene.on(s)) return f;
+        if (DeathScene.warrior(s, t)) {
+            smoke(f, s, t, DeathScene.you(s, t).at(), eye);
+            return f;
+        }
         blood(f, s, t, eye, his);
         weather(f, s, t, eye);
         rubble(f, s, t, eye);
-        if (DeathScene.warrior(s, t)) smoke(f, t, DeathScene.you(s, t).at(), eye);
+        ruin(f, s, t, eye);
+        funnel(f, s, t, eye);
         return f;
     }
 
@@ -138,38 +143,180 @@ public final class DeathAir {
     // ------------------------------------------------------------------ the warrior
 
     /**
-     * Behind you, from his eyes: nothing but grey, a throne that is hardly there and two long necks over it; and your own edge coming away upward. You are drawn as you are, with
-     * no light on you at all (client/EndPose).
+     * Behind you, and under you, from his eyes: nothing but grey, on every side, and two of them up out of it over your shoulders (DeathScene.vision, with no light on them but their own);
+     * your own edge coming away upward. You are drawn as you are, with no light on you at all (client/EndPose).
      */
-    private static void smoke(AuraFx.Frame f, float t, Vec3 you, Vec3 eye) {
+    private static void smoke(AuraFx.Frame f, BossState s, float t, Vec3 you, Vec3 eye) {
         Vec3 mid = you.add(0, 1.1, 0), ahead = mid.subtract(eye).normalize(), side = ahead.cross(UP).normalize(), up = side.cross(ahead);
         double d = 7;
         Vec3 c = eye.add(ahead.scale(d));
-        float drift = t * 0.012F;
-        int w = 26, h = 18;
-        double wide = d * 2.5 / w, high = d * 1.7 / h;
+        int w = 44, h = 28;
+        double wide = d * 4.6 / w, high = d * 2.9 / h;
         for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) {
-            double u = (i + 0.5 - w / 2.0) * wide, v = (j + 0.5 - h / 2.0) * high, away = Math.hypot(u / (w * wide), v / (h * high));
-            float n = cloud(i * 0.31F + drift, j * 0.34F - drift * 1.7F), g = (float) (0.62 + 0.30 * (n - 0.5) - 0.62 * away);
+            double u = (i + 0.5 - w / 2.0) * wide, v = (j + 0.5 - h / 2.0) * high;
+            float g = grey(u, v, t);
             Vec3 p = c.add(side.scale(u)).add(up.scale(v));
             AuraFx.sheet(f, p.x, p.y, p.z, side.scale(wide / 2 + 0.01), up.scale(high / 2 + 0.01), new float[]{g, g * 0.985F, g * 0.96F}, 1);
         }
-        // softer than its own squares; two of them rising either side of you, and the seat between
-        for (int i = 0; i < 150; i++) {
-            double u = (rnd(i, 1) - 0.5) * w * wide, v = Mth.positiveModulo(rnd(i, 2) * h * high + t * (0.012 + 0.02 * rnd(i, 3)), h * high) - h * high / 2, r = 0.5 + 0.9 * rnd(i, 4);
-            float g = (float) (0.60 - 0.62 * Math.hypot(u / (w * wide), v / (h * high)) + 0.16 * (rnd(i, 5) - 0.5));
-            puff(f, c.add(side.scale(u)).add(up.scale(v)).subtract(ahead.scale(0.1 + 0.6 * rnd(i, 6))), side, up, r, i + t * 0.01, g, 0.16F);
+        // the ground is not there: over it, out from under his eyes, the same grey as is behind that place (so there is no edge to it)
+        Vec3 flat = new Vec3(ahead.x, 0, ahead.z).normalize(), across = new Vec3(-flat.z, 0, flat.x);
+        double far = 0.25;
+        for (int j = 0; j < 30; j++) {
+            double next = far * 1.135, r = (far + next) / 2;
+            for (int i = 0; i < 34; i++) {
+                double q = Math.toRadians(-85 + 5 * (i + 0.5));
+                Vec3 out = flat.scale(Math.cos(q)).add(across.scale(Math.sin(q))), along = new Vec3(-out.z, 0, out.x), p = new Vec3(eye.x, 0.075 + 0.0006 * j, eye.z).add(out.scale(r)), to = p.subtract(eye);
+                double k = d / Math.max(0.2, to.dot(ahead));
+                float g = grey(to.dot(side) * k, to.dot(up) * k, t);
+                AuraFx.sheet(f, p.x, p.y, p.z, out.scale((next - far) / 2 + 0.01), along.scale(r * 0.0445 + 0.01), new float[]{g, g * 0.985F, g * 0.96F}, 1);
+            }
+            far = next;
         }
-        for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 46; i++) {
-            double q = i / 45.0, u = k * (1.35 + 1.25 * q - 0.55 * q * q * q + 0.42 * Math.sin(q * 6.5 + t * 0.02)), v = -2.6 + 5.9 * q, r = i > 41 ? 0.62 : 0.42 - 0.12 * q;
-            puff(f, c.subtract(ahead.scale(0.8)).add(side.scale(u)).add(up.scale(v)), side, up, r, i * 0.7, 0.17F, 0.20F);
+        // softer than its own squares, and it rolls; deepest about your feet
+        for (int i = 0; i < 260; i++) {
+            double u = (rnd(i, 1) - 0.5) * w * wide, v = Mth.positiveModulo(rnd(i, 2) * h * high + t * (0.012 + 0.02 * rnd(i, 3)), h * high) - h * high / 2;
+            puff(f, c.add(side.scale(u)).add(up.scale(v)).subtract(ahead.scale(0.1 + 0.6 * rnd(i, 6))), side, up, 0.5 + 0.9 * rnd(i, 4), i + t * 0.01, grey(u, v, t) + 0.10F * (rnd(i, 5) - 0.5F), 0.16F);
         }
-        for (int i = 0; i < 40; i++) puff(f, c.subtract(ahead.scale(0.7)).add(side.scale((rnd(i, 7) - 0.5) * 1.9)).add(up.scale(0.6 + 2.3 * rnd(i, 8))), side, up, 0.4, i, 0.22F, 0.10F);
+        for (int i = 0; i < 120; i++) {
+            double q = rnd(i, 21) * 6.283 + t * 0.006 * (i % 2 == 0 ? 1 : -1), r = 0.3 + 2.6 * rnd(i, 22);
+            Vec3 p = you.add(Math.cos(q) * r, 0.10 + 0.34 * rnd(i, 23) + 0.05 * Math.sin(t * 0.05 + i), Math.sin(q) * r);
+            if (p.distanceTo(eye) > 1.1) puff(f, p, side, up, 0.30 + 0.35 * rnd(i, 24), i + t * 0.012, 0.30F + 0.16F * rnd(i, 25), 0.26F);
+        }
+        // off the two of them: they are only smoke themselves
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 90; i++) {
+            float life = Mth.positiveModulo(rnd(i, 31 + k) + t * (0.012F + 0.012F * rnd(i, 33)), 1);
+            Vec3 p = DeathScene.serpent(k, s, t, 1.9 + 6 * rnd(i, 34)).add(0, 0.12 + 0.9 * life, 0).add(side.scale(0.22 * Math.sin(life * 6 + i)));
+            puff(f, p, side, up, 0.10 + 0.24 * life, i + life, 0.08F + 0.16F * life, 0.42F * (1 - life));
+        }
+        // and what there is in them: it is behind their teeth, and in the eyes of the one that has any
+        float burns = 0.75F + 0.25F * Mth.sin(t * 0.31F);
+        for (int k = 0; k < 2; k++) {
+            Vec3 nose = DeathScene.serpent(k, s, t, 0), neck = DeathScene.serpent(k, s, t, 1.58), along = nose.subtract(neck).normalize();
+            Vec3 aside = along.cross(UP).normalize(), over = aside.cross(along);
+            AuraFx.glow(f, neck.lerp(nose, 0.62).subtract(over.scale(0.16)), 0.50, SPIRIT, 0.55F * burns);
+            AuraFx.glow(f, neck.lerp(nose, 0.45).subtract(over.scale(0.12)), 0.24, new float[]{0.8F, 1, 0.8F}, 0.8F * burns);
+            if (k == 0) for (int g = -1; g <= 1; g += 2) AuraFx.glow(f, neck.lerp(nose, 0.52).add(over.scale(0.26)).add(aside.scale(0.30 * g)), 0.13, SPIRIT, 1);
+        }
         // your edge, coming away
         for (int i = 0; i < 260; i++) {
             float life = Mth.positiveModulo(rnd(i, 11) + t * (0.010F + 0.012F * rnd(i, 12)), 1);
             double y = 0.1 + 1.75 * rnd(i, 13), half = y > 1.38 ? 0.25 : y > 0.68 ? 0.48 : 0.24, x = (rnd(i, 14) < 0.5F ? -1 : 1) * half * (0.7 + 0.4 * rnd(i, 15)), curl = Math.sin(life * 5 + i) * 0.16 * life;
             puff(f, you.add(x + curl + x * 0.5 * life, y + 1.0 * life, 0.05), side, up, 0.07 + 0.20 * life, i + life, 0.07F + 0.10F * life, 0.75F * (1 - life));
+        }
+    }
+
+    /** That grey, that far across and up the picture ({@link #smoke}: blocks, seven off). */
+    private static final float[] SPIRIT = {0.25F, 1.0F, 0.45F};
+
+    private static float grey(double u, double v, float t) {
+        float drift = t * 0.012F;
+        return (float) (0.62 + 0.30 * (cloud((float) (u / 0.673 + 12.5) * 0.31F + drift, (float) (v / 0.661 + 8.5) * 0.34F - drift * 1.7F) - 0.5) - 0.62 * Math.hypot(u / 28, v / 17));
+    }
+
+    // ------------------------------------------------------------------ what they go through
+
+    private static final float[] STONE = {0.25F, 0.22F, 0.30F}, OCHRE = {0.62F, 0.36F, 0.12F};
+    private static final float[] FACE = {0.72F, 0.72F, 1.12F, 0.5F, 0.92F, 0.86F};
+
+    /** A block of it, its three half ways. */
+    private static void block(AuraFx.Frame f, Vec3 p, Vec3 a, Vec3 b, Vec3 c, float[] rgb, float lit) {
+        Vec3[] n = {a, a.scale(-1), b, b.scale(-1), c, c.scale(-1)}, u = {b, b, a, a, a, a}, v = {c, c, c, c, b, b};
+        for (int i = 0; i < 6; i++) AuraFx.sheet(f, p.x + n[i].x, p.y + n[i].y, p.z + n[i].z, u[i], v[i], rgb, lit * FACE[i]);
+    }
+
+    /** The same, tumbling. */
+    private static void tumbling(AuraFx.Frame f, Vec3 p, double size, double turn, int i, float[] rgb, float lit) {
+        double q = turn + i, w = turn * 0.7 + i * 2.3;
+        Vec3 a = new Vec3(Math.cos(q), Math.sin(q) * Math.cos(w), Math.sin(q) * Math.sin(w)), b = new Vec3(0, -Math.sin(w), Math.cos(w)), c = a.cross(b).normalize();
+        b = c.cross(a).normalize();
+        block(f, p, a.scale(size), b.scale(size * (0.6 + 0.4 * rnd(i, 141))), c.scale(size * (0.5 + 0.5 * rnd(i, 142))), rgb, lit);
+    }
+
+    /** How long ago, of the world's time, there; and how far it has been put back since the morning went over (0..1). */
+    static float[] since(DeathScene.Strike k, BossState s, float t) {
+        float now = DeathScene.clock(k.at(), s, t), back = s == BossState.P5_THRONE && DeathScene.passed(k.at(), s, t) ? ramp(now - DeathScene.clock(BossState.P5_THRONE, at("still")), 0, 46) : 0;
+        return new float[]{now - DeathScene.clock(BossState.P5_LOOSE, k.when()), back};
+    }
+
+    private static boolean falling(BossState s) { return s == BossState.P5_LOOSE || s == BossState.P5_THRONE; }
+
+    /** Every place one of them has gone through the bowl: the hole, the sand stood up round it, the pieces of it in the air and where they come down, its dust; and all of it back again. */
+    private static void ruin(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
+        if (!falling(s)) return;
+        int n = 0;
+        for (DeathScene.Strike k : DeathScene.strikes()) {
+            n++;
+            float[] q = since(k, s, t);
+            float age = q[0], here = 1 - q[1];
+            if (age < 0 || here <= 0) continue;
+            Vec3 c = k.at();
+            if (k.floor()) {
+                float open = Math.min(1, age / 3) * here;
+                for (int i = 0; i < 6; i++) {
+                    double a = i * 0.262;
+                    AuraFx.sheet(f, c.x, 0.085 + 0.001 * i, c.z, new Vec3(Math.cos(a), 0, Math.sin(a)).scale(2.5 * open), new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(2.5 * open), new float[]{0.03F, 0.02F, 0.035F}, 1);
+                }
+                float up = ramp(age, 0, 5) * here;
+                for (int i = 0; i < 13; i++) {
+                    double a = i * 0.4833 + n, tilt = 0.5 + 0.5 * rnd(i, 111 + n), r = 3.3 + 0.7 * rnd(i, 112 + n);
+                    Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), side = new Vec3(-out.z, 0, out.x), lie = out.scale(Math.cos(tilt)).add(0, -Math.sin(tilt), 0), top = side.cross(lie).scale(-1);
+                    if (top.y < 0) top = top.scale(-1);
+                    float shake = age < k.passing() ? 0.05F * Mth.sin(age * 1.9F + i * 2) : 0;
+                    block(f, c.add(out.scale(r)).add(0, -0.75 + 1.25 * up + shake, 0), lie.scale(1.15), top.scale(0.32), side.scale(0.75 + 0.3 * rnd(i, 113 + n)), i % 4 == 0 ? OCHRE : STONE, 1);
+                }
+            }
+            for (int i = 0; i < 54; i++) {
+                double a = rnd(i, 121 + n) * 6.283, size = 0.13 + 0.42 * Math.pow(rnd(i, 122 + n), 2), fast = 0.10 + 0.30 * rnd(i, 123 + n);
+                Vec3 in = new Vec3(-c.x, 0, -8 - c.z).normalize(), from = k.floor() ? c.add(Math.cos(a) * 2 * rnd(i, 124), 0, Math.sin(a) * 2 * rnd(i, 124)) : c.add(Math.cos(a) * 3, -2 + 3 * rnd(i, 124), Math.sin(a) * 3),
+                        v = k.floor() ? new Vec3(Math.cos(a) * fast, 0.45 + 0.65 * rnd(i, 125 + n), Math.sin(a) * fast) : in.scale(0.10 + 0.5 * rnd(i, 126 + n)).add(Math.cos(a) * 0.16, 0.05 + 0.40 * rnd(i, 125 + n), Math.sin(a) * 0.16);
+                double g = 0.030, floor = size * 0.6, land = (v.y + Math.sqrt(v.y * v.y + 4 * g * Math.max(0, from.y - floor))) / (2 * g), m = Math.min(age, land);
+                Vec3 p = from.add(v.x * m, v.y * m - g * m * m, v.z * m);
+                double x = p.x / 52, z = (p.z + 2) / 38;
+                if (age >= land && x * x + z * z > 1) continue;
+                if (here < 1) p = from.lerp(p, here).add(0, 2.2 * here * (1 - here), 0);
+                if (p.distanceTo(eye) > 2.2 + size) tumbling(f, p, size * Math.min(1, here * 3), m * 0.16 * here, i, i % 5 == 0 ? OCHRE : STONE, 1);
+            }
+            // its dust; and as long as there is any of it still going through
+            for (int w = 0; w < (k.passing() > 40 ? 3 : 2); w++) {
+                float d = age - w * Math.min(26, k.passing() / 3);
+                if (d < 0 || d > 62) continue;
+                for (int i = 0; i < 34; i++) {
+                    double a = i * 0.1848 + rnd(i, 131 + n), r = 1.6 + d * (0.11 + 0.09 * rnd(i, 132));
+                    Vec3 p = c.add(Math.cos(a) * r, (k.floor() ? 0.5 : -1) + d * 0.07 * rnd(i, 133) * (i % 3 == 0 ? 2.4 : 1), Math.sin(a) * r);
+                    Vec3 to = p.subtract(eye);
+                    if (to.length() < 5) continue;
+                    Vec3 side = to.cross(UP).normalize();
+                    puff(f, p, side, side.cross(to).normalize(), 0.7 + 0.055 * d, i + d * 0.01, 0.40F + 0.12F * rnd(i, 134), 0.46F * (1 - d / 62) * here);
+                }
+            }
+        }
+    }
+
+    /** What is loose, up round the throne behind them: stone, and snow, and gold off the walls, faster and higher; and let go of when they are. */
+    private static void funnel(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
+        if (s != BossState.P5_THRONE || t < at("rise") || t > at("dawn") + 30) return;
+        float go = t - at("rise"), let = ramp(t, at("dawn"), at("dawn") + 30);
+        for (int i = 0; i < 520; i++) {
+            float over = 84 - 30 * rnd(i, 151), late = 6 + 60 * rnd(i, 152), k = (go - late) / over;
+            if (k < 0) continue;
+            int round = (int) k;
+            k -= round;
+            if (go - (k * over) > at("dawn") - at("rise")) continue;
+            double a = rnd(i, 153) * 6.283 + 7.5 * k * k + go * 0.012, r = Mth.lerp(ramp(k, 0, 0.45F), 26 + 16 * rnd(i, 154), 8 + 7 * rnd(i, 155)) + 13 * k * k, y = 0.3 + 78 * Math.pow(k, 2.1);
+            Vec3 p = new Vec3(Math.cos(a) * r, y, -44 + Math.sin(a) * r);
+            if (p.distanceTo(eye) < 3.5) continue;
+            double size = (0.10 + 0.24 * rnd(i, 156)) * Math.min(1, k * 8) * (1 - let);
+            if (i % 5 == 0) tumbling(f, p, size * 1.7, go * 0.2, i, i % 3 == 0 ? OCHRE : STONE, 1);
+            else dot(f, p, size * 0.55, size * 0.55, i % 5 == 1 ? new float[]{1F, 0.62F, 0.14F} : i % 5 == 2 ? new float[]{0.95F, 0.36F, 0.60F} : SNOW, 1, eye);
+        }
+        // and the morning throws up the sand as it goes
+        float w = DeathScene.wave(s, t);
+        if (w > 3 && w < 60) for (int i = 0; i < 60; i++) {
+            double a = i * 0.1047, r = w - 0.5 - 1.5 * rnd(i, 157);
+            Vec3 p = new Vec3(DeathScene.SEAT.x + Math.cos(a) * r, 0.6 + 1.4 * rnd(i, 158), DeathScene.SEAT.z + Math.sin(a) * r), to = p.subtract(eye);
+            if (p.z < -33 || to.length() < 5) continue;
+            Vec3 side = to.cross(UP).normalize();
+            puff(f, p, side, side.cross(to).normalize(), 1.1, i, 0.75F, 0.20F * (1 - w / 60));
         }
     }
 

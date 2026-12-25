@@ -120,6 +120,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (s == BandState.DREAD || s == BandState.TAKEN) cry(m, partial);
         mm.lowered = m.getRole().kind.equals("trumpet") && speaks(m) ? 1 : 0;       // (with no music to go by)
         if (s == BandState.PLAY || s == BandState.END_PLAY) play(m, mm, partial, dt);
+        if ((s == BandState.PLAY || s == BandState.END_BARE) && !m.getRole().singer() && DeathFx.boss() != null) weeps(m, now);
         // (one of them with something to say in the middle of the tune; the singer's mouth is the song's)
         if (s == BandState.PLAY && speaks(m)) talk(m, partial);
         // (the finale's trumpeter is as he was)
@@ -139,6 +140,20 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         if (b == null || !com.groid.papon.boss.DeathCues.bareheaded(m.getRole(), b.getBossState(), b.ticksInState())) return;
         scale(bone("sombrero"), 0);
         scale(bone("sombrero_floor"), 1);
+    }
+
+    /** He plays, or stands there with his hat in his hand, and it does not stop: his shoulders, his brows, and what his mouth does when there is nothing at it (scene 7). */
+    private void weeps(MariachiEntity m, double now) {
+        double own = now + m.getId() * 23 % 71, in = own % 46;
+        float fit = in < 20 ? (float) (Math.sin(Math.PI * in / 20) * Math.abs(Math.sin(in * 1.15))) : 0;
+        rot(bone("torso"), 4 * fit, 0, 0);
+        for (int i = 0; i < 2; i++) {
+            CoreGeoBone b = bone(i == 0 ? "brow_r" : "brow_l");
+            if (b == null) continue;
+            b.setPosY(b.getPosY() + 1.1F + 0.5F * fit);
+            b.setRotZ((i == 0 ? -1 : 1) * 24 * Mth.DEG_TO_RAD);
+        }
+        if (!m.getRole().kind.equals("trumpet") || m.getBandState() == BandState.END_BARE) mouthOpen(0.35F + 1.1F * fit, 0.96F);
     }
 
     /** The music, over the play loops. */

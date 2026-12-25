@@ -4378,7 +4378,8 @@ def b_p5_goodbye():
 def b_p5_loose():
     """BossState.P5_LOOSE. The sky goes (end.day), and he knows what it is (end.begun). It all goes (end.quake). His one hand out to you (end.hurry); and round and up, behind him, at the
     throne (end.point), and there it stays until you have gone (end.take, end.go). His singer turns him to see it (end.turnhim): as slowly as you climb."""
-    begun, quake, hurry, wild, point, take, go, steps, turn, end = (beat('end.' + k, 0) for k in ('begun', 'quake', 'hurry', 'wild', 'point', 'take', 'go', 'steps', 'turnhim', 'loose_end'))
+    begun, quake, hurry, wild, point, take, go, steps, turn, beside, end = (beat('end.' + k, 0) for k in ('begun', 'quake', 'hurry', 'wild', 'point', 'take', 'go', 'steps', 'turnhim', 'beside', 'loose_end'))
+    heaves = [beat('end.heave%d' % i, 0) for i in (1, 2, 3)]
     a = dying('p5_loose', end)
     A, m = Stump(a), Arms.m
     A.lean(0, -14, 2).lean(.35, -20, 0, 0, OUTQ).lean(begun - .3, -18, 0).lean(begun + .4, -9, -2).lean(quake, -10, -1).lean(quake + .18, -22, 5, 0, OUTQ)
@@ -4387,15 +4388,23 @@ def b_p5_loose():
         A.lean(quake + .5 + k * .42, -17 + 3 * math.sin(k * 2.1), 4 * math.sin(k * 1.4 + 1))
         k += 1
     A.lean(hurry, -14, 0).lean(hurry + .3, -2, -3, 0, OUTQ).lean(hurry + 2.2, -4, 2).lean(wild + .3, -18, 4, 0, OUTQ).lean(point, -14, 0).lean(point + .35, -10, -7, 0, OUTQ).lean(take + 1.6, -8, -6)
-    A.lean(go - .12, -15, -4).lean(go + .1, -1, -9, 0, OUTQ).lean(go + 1.0, -4, -8).lean(steps + .6, -12, 0).lean(turn, -12, 0).lean(turn + 1.6, -10, 3).lean(turn + 3.4, -13, 0).lean(end, -14, 0)
+    A.lean(go - .12, -15, -4).lean(go + .1, -1, -9, 0, OUTQ).lean(go + 1.0, -4, -8).lean(steps + .6, -12, 0).lean(turn, -12, 0)
+    # three goes at it (DeathScene.round): his weight over onto that arm, his singer lifts, he pushes; and down, and a breath; he has his face to it by the last, and he looks up it
+    for i, h in enumerate(heaves):
+        A.lean(h - .05, -7, -4).lean(h + .3, 7, 9 - i, 0, IO).lean(h + .75, 4, 11 - 2 * i, 1.4, IO).lean(h + 1.2, -4, 2, 0, INQ).lean(h + 1.4, -9, -2, 0, OUTQ)
+    A.lean(beside + .2, -10, 0).lean(beside + 1.6, -17, 1).lean(end, -14, 0)
     ASK = lambda q=0: m(([-92 + q, 0, 14], 1.45, 4))
     BACK, THERE = m(([58, 0, 152], 2.0, 0)), m(([62, 0, 156], 2.5, 0))
     A.at(0, HUNG, HUNG_L).at(quake, HUNG, HUNG_L).at(quake + .2, ([-20, 0, 50], 1.0, 0), m(([-20, 0, 54], 1.1, 0)), OUTQ).at(hurry - .3, HUNG, HUNG_L).at(hurry + .15, None, ASK(), OUTQ)
     for i in range(int((wild - hurry - .4) / .14)):
         A.at(hurry + .3 + i * .14, None, ASK(2.5 if i % 2 else -2.5))
     A.at(wild + .3, None, m(([-60, 0, 30], 1.1, 0))).at(point - .1, None, m(([-20, 0, 60], 1.1, 0))).at(point + .1, None, m(([20, 0, 110], 1.3, 0))).at(point + .32, None, BACK, OUTQ).at(go - .12, None, m(([44, 0, 150], 1.25, 0))).at(go + .08, None, THERE, OUTQ)
-    A.at(steps + .3, None, THERE).at(steps + .9, None, m(([10, 0, 90], 1.2, 0))).at(steps + 1.7, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
-    A.breathe(steps + 1.8, end, 1.2, 5.5)
+    A.at(steps + .3, None, THERE).at(steps + .9, None, m(([10, 0, 90], 1.2, 0))).at(steps + 1.7, HUNG, HUNG_L)
+    PUSH, PUSH_L, LIFTED = ([-30, 0, 42], 1.0, 0), m(([-34, 0, 46], 1.25, 0)), m(([-12, 0, 30], 1.0, 0))
+    for h in heaves:                                                       # what there is of the one arm, and the hand of the other, down on the sand and against it
+        A.at(h - .25, HUNG, LIFTED).at(h + .1, PUSH, PUSH_L, OUTQ).at(h + .8, ([10, 0, 40], 1.0, 0), m(([16, 0, 44], 1.25, 0))).at(h + 1.4, HUNG, LIFTED)
+    A.at(beside + .2, HUNG, HUNG_L).at(end, HUNG, HUNG_L)
+    A.breathe(steps + 1.8, turn, 1.2, 5.5).breathe(beside + .4, end, 1.2, 5.5)
     A.done(end)
     no_legs(a)
     breathing(a, go - .1, .012, 1.8)
@@ -4422,23 +4431,29 @@ def b_p5_throne():
 
 @clean()
 def b_p5_farewell():
-    """BossState.P5_FAREWELL. Up at you: it suits you (end.suits). To his singer (end.asks): play me something; which one? You know which one. He listens. There is a flower on that wrist,
-    and he has a look at it (end.petal), and lets it be. They are calling him (end.name), all of them (end.all): that arm goes up to them (end.lifts), flowers and all. To them (end.fine).
-    Up to you (end.warm); one word (end.amigo). Then he is flowers (end.word), and he does not stir for any of it."""
-    suits, asks, play, one, song, petal, name, lifts, fine, warm, amigo, word, end = (
-        beat('end.' + k, 0) for k in ('suits', 'asks', 'play', 'one', 'song', 'petal', 'name', 'lifts', 'fine', 'warm', 'amigo', 'word', 'gone'))
+    """BossState.P5_FAREWELL. Up at you: a breath of a laugh, and it suits you (end.suits). To his singer (end.asks): play me something. He comes round in front of him (end.round_): which one?
+    He smiles, and leans in to him, eye to eye (end.one): you know which one. The man goes to pieces (end.breaks), and he lets him (end.cant). They are
+    calling him (end.name), all of them (end.all): that arm goes up to them (end.lifts), and they are quiet. We'll be fine: and what he has of a hand is on him (end.fine). He listens. There is a flower on that wrist, and he
+    has a look at it (end.petal), and lets it be. Up to you (end.warm); one word (end.amigo). Then he is flowers (end.word), and he does not stir for any of it."""
+    suits, asks, play, comes, which, smile, one, breaks, cant, name, alls, lifts, fine, up, song, petal, wide, warm, amigo, word, end = (
+        beat('end.' + k, 0) for k in ('suits', 'asks', 'play', 'round_', 'which', 'smile', 'one', 'breaks', 'cant', 'name', 'all', 'lifts', 'fine', 'stands_up', 'song', 'petal', 'wide', 'warm', 'amigo', 'word', 'gone'))
     a = dying('p5_farewell', end)
     A, m = Stump(a), Arms.m
     beatlen = 60 / 95.7
-    A.lean(0, -11, 0).lean(suits - .2, -13, 0).lean(suits + .5, -17, 1).lean(asks, -15, 0).lean(asks + .8, -11, -5).lean(one, -11, -5).lean(one + .4, -8, -5).lean(song, -12, -2)
+    A.lean(0, -11, 0).lean(suits - .2, -13, 0)
+    for i in range(3):                                                    # (it hurts to)
+        A.lean(suits + .10 + .26 * i, -15, 1).lean(suits + .22 + .26 * i, -10.5, 0)
+    A.lean(suits + 1.3, -16, 1).lean(asks, -15, 0).lean(asks + .8, -11, -5).lean(comes + .3, -11, -5).lean(comes + 2.3, -10, 1).lean(smile, -10, 1).lean(one - .1, -7, 1).lean(one + .6, -2, 2).lean(breaks, -2, 2).lean(breaks + 1.0, -5, 0)
+    A.lean(cant + 4.9, -4, 0).lean(cant + 5.9, 1, -4).lean(name, 0, -4).lean(name + 1.0, -9, 1).lean(alls + 1.4, -12, 3).lean(alls + 3.0, -11, -3).lean(lifts - .1, -10, -2).lean(lifts + .8, -15, 4).lean(lifts + 2.6, -13, 1).lean(fine - .5, -8, 1)
+    A.lean(fine, -4, 1).lean(fine + 2.6, -5, 0).lean(up + .6, -6, 0).lean(up + 2.4, -12, -2).lean(song, -12, -2)
     for i in range(1, int((petal - song - .4) / (4 * beatlen)) + 1):     # with it, only just
         A.lean(song + i * 4 * beatlen, -11 + (i % 2), 2.2 if i % 2 else -2.2)
-    A.lean(petal + 1.0, -8, 4).lean(petal + 4.0, -9, 4).lean(name - .5, -11, 1).lean(name + .8, -7, 0).lean(lifts - .1, -9, -2).lean(lifts + .9, -13, 4).lean(lifts + 2.4, -12, -2).lean(fine - .6, -11, 1)
-    A.lean(fine, -10, 0).lean(fine + 2.6, -12, 0).lean(warm - .4, -14, 2).lean(warm + 1.2, -17, 2).lean(amigo - .1, -17, 2).lean(amigo + .25, -11, -4).lean(amigo + 1.3, -15, 0).lean(word, -14, 0).lean(end, -12, 0)
-    SEES, HIGH = ([-62, -8, 18], 1.0, 2), ([-26, 0, 138], 1.3, 0)
-    A.at(0, HUNG, HUNG_L).at(petal, HUNG).at(petal + 1.3, SEES).at(petal + 3.4, SEES).at(petal + 4.8, HUNG).at(lifts, HUNG).at(lifts + 1.0, HIGH, None, OUTQ).at(lifts + 1.9, ([-26, 0, 130], 1.3, 0)).at(lifts + 2.8, HIGH).at(fine - .9, ([-26, 0, 132], 1.3, 0)).at(fine + .3, HUNG, HUNG_L)
-    A.at(end, HUNG, HUNG_L)
-    A.breathe(name, lifts, 1.0, 3.2).breathe(fine, amigo - .2, 1.0, 3.6)
+    A.lean(petal + 1.0, -8, 4).lean(petal + 4.0, -9, 4).lean(wide - .5, -11, 1).lean(warm - .4, -14, 2).lean(warm + 1.2, -17, 2).lean(amigo - .1, -17, 2).lean(amigo + .25, -11, -4).lean(amigo + 1.3, -15, 0).lean(word, -14, 0).lean(end, -12, 0)
+    SEES, HIGH, TO_HIM = ([-62, -8, 18], 1.0, 2), ([-26, 0, 138], 1.3, 0), m(([-70, 0, 8], 1.35, 3))
+    A.at(0, HUNG, HUNG_L).at(fine - 1.0, None, HUNG_L).at(fine - .1, None, TO_HIM).at(up - .2, None, TO_HIM).at(up + 1.2, None, HUNG_L)
+    A.at(lifts, HUNG).at(lifts + .8, HIGH, None, OUTQ).at(lifts + 1.5, ([-26, 0, 130], 1.3, 0)).at(lifts + 2.1, HIGH).at(fine - .9, ([-26, 0, 132], 1.3, 0)).at(fine + .2, HUNG)
+    A.at(petal, HUNG).at(petal + 1.3, SEES).at(petal + 3.4, SEES).at(petal + 4.8, HUNG).at(end, HUNG, HUNG_L)
+    A.breathe(comes, one - .2, 1.0, 3.2).breathe(warm - 1.5, amigo - .2, 1.0, 3.6)
     A.done(end)
     no_legs(a)
     breathing(a, word, .008, 3.6)

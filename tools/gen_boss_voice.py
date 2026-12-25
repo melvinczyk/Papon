@@ -157,6 +157,22 @@ DIRECTION = {
     'hurry': ('excited', NATURAL + 'You are %s, badly hurt, shouting over a storm and an earthquake with the last strength you have: urgent, desperate, hoarse, a command, fast, every word clear.' % STAR),
     'suits': ('animated', NATURAL + 'You are %s, dying in peace at sunrise, looking up at a friend sitting on your throne: a breath of a laugh first, then fond, proud, teasing, very soft and tired, falling at the end.' % STAR),
     'askssong': ('animated', NATURAL + 'You are %s, dying in peace, asking your oldest friend for one last favour: very soft, slow, warm, tired, little breath left, falling at the end.' % STAR),
+    # (2026-12-25, the user on the third version: "it's you" "too soon" and "like it's an end of the sentence"; "his pitch goes up at the end of each phrase"; "too sudden he doesn't pause";
+    # "doesn't sound frantic and worried and has no emotion"; "needs more emotion"; "sounds like he's literally saying heh") a phrase at a time, each directed on its own
+    'nodread': ('animated', NATURAL + 'You are %s, badly hurt, and you have just looked up at the person standing over you and seen something impossible: one word, low, breathed out, stunned, falling.' % STAR),
+    'nopanic': ('animated', NATURAL + 'You are %s, badly hurt, backing away from something you cannot accept: "No, no, no" quick and shaking, each one more frightened than the last, hardly any breath, the last one trailing away into silence.' % STAR),
+    'recognise': ('animated', NATURAL + 'You are %s, face to face at last with the one a prophecy promised thousands of years ago: grave, slow and deadly serious, low in the chest, close. "It\'s" held for a moment, then "YOU" long, heavy and certain, the most important '
+                  'word of your life, the pitch sinking on it to a full stop. A revelation, never a question, never thrown away.' % STAR),
+    'thewarrior': ('animated', NATURAL + 'You are %s, badly hurt, telling the friend who holds you who is standing there: hushed, grave, full of dread and reverence, slow, every word heavy, the pitch stepping DOWN and landing low. A statement of fact, never a question.' % STAR),
+    'cantbe': ('animated', NATURAL + 'You are %s, dying, and a terrible thought has just reached you: it starts slow, almost to yourself, a pause after "world", and then fear floods into the voice, "CAN\'T" cracked and urgent, "guardian" heavy and falling. Real alarm, hoarse.' % STAR),
+    'evenfor': ('animated', NATURAL + 'You are %s, dying, afraid, looking up at the sky as it starts to change: a frightened whisper, quick, the last word hanging unfinished as something cuts you off.' % STAR),
+    'nohorror': ('excited', NATURAL + 'You are %s, staring up at a sky that is tearing open: one word, a horrified gasp, "No", long, shaking, wide-eyed.' % STAR),
+    'frantic': ('excited', NATURAL + 'You are %s, badly hurt, panicking: you know exactly what is happening to the world and there is no time left. Frantic, breathless, terrified, the words tumbling out over each other, the voice cracking high on "ALREADY", hoarse. Not calm, not sad: fear.' % STAR),
+    'hurryup': ('excited', NATURAL + 'You are %s, screaming over an earthquake at the only person who can stop it: one word, enormous, raw, desperate, torn out of the chest.' % STAR),
+    'balance': ('excited', NATURAL + 'You are %s, screaming over an earthquake while the world falls apart around you: desperate, terrified, hoarse, at the top of your lungs, "BALANCE" long and breaking.' % STAR),
+    'begthrone': ('excited', NATURAL + 'You are %s, dying, pointing at a throne with the last of your strength, begging and commanding at once: raw, desperate, the voice breaking with emotion, tears in it, shouted over a collapsing world.' % STAR),
+    'chuckle': ('animated', NATURAL + 'You are %s, dying in peace, seeing a friend sit in your chair: a small, tired, breathy chuckle, real and fond, mostly air through the nose, shoulders shaking once or twice, fading out. No words at all.' % STAR),
+    'suitsyou': ('animated', NATURAL + 'You are %s, dying in peace at sunrise, looking up at a friend sitting on your throne: very soft, close and tired, deeply proud, a smile in the voice, slow, "suits" the warm word, falling to a full stop.' % STAR),
     'lastword': ('animated', NATURAL + 'You are %s, dying, and this is the last word you will ever say, to a friend, with a wink: one single word, very soft, warm, low, unhurried, fond, falling to a full stop.' % STAR),
     'awe': ('animated', NATURAL + 'You are %s, quietly overwhelmed: hushed, full of wonder and hope you hardly dare to feel, '
                         'the voice catching, almost a whisper.' % STAR),
@@ -689,11 +705,11 @@ LINES = {
     'death_warrior': ("The warrior... from the prophecy.", 'awed'),
     'death_waited': ("All those centuries, I kept it warm... for YOU.", 'foryou'),
     'death_time': ("Then my time is over.", 'myend'),
-    'death_guardian': ("But the world cannot be without a guardian. Not even for a...", 'warning'),
-    'death_begun': ("No... it has already started.", 'begun'),
-    'death_hurry': ("Hurry! The world is out of balance!", 'hurry'),
+    'death_guardian': ("But the world can't be without a guardian. Not even for a...", 'warning'),
+    'death_begun': ("No... it has already STARTED!", 'begun'),
+    'death_hurry': ("HURRY! The world is out of BALANCE!", 'hurry'),
     'death_take': ("The throne! Take the THRONE!", 'hurry'),
-    'death_suits': ("Heh... it suits you.", 'suits'),
+    'death_suits': ("It suits you.", 'suits'),
     'death_play': ("Maestro... play me something.", 'askssong'),
     'death_one': ("You know the one.", 'askssong'),
     'death_go': ("GO!!!", 'shout'),          # (the end of `go`, cut out of it: tools/gen_boss_voice.py cut_go)
@@ -913,6 +929,14 @@ PARTS['p4_honor'] = [("Señores...", 'senores', 0.45), ("it has been an honor, e
 PARTS['p4_muchachas'] = [("HEY!! Where are my MUCHACHAS?!", 'wheregirls', 0)]
 PARTS['p4_dance'] = [("This was NEVER a fight, amigo.", 'neverfight', 0.3), ("It is... a DANCE!", 'adance', 0.4), ("Keep up with me...", 'keepup', 0.15), ("or FALL.", 'orfall', 0)]
 PARTS['p4_goodtime'] = [("COME ON!!!", 'comeon', 1.3), ("SHOW ME... A GOOD TIME!!!", 'goodtime', 0)]
+# (his death, 2026-12-25)
+PARTS['death_itsyou'] = [("No.", 'nodread', 0.55), ("No, no, no...", 'nopanic', 1.35), ("It's YOU.", 'recognise', 0)]
+PARTS['death_warrior'] = [("The warrior...", 'thewarrior', 0.75), ("from the prophecy.", 'thewarrior', 0)]
+PARTS['death_guardian'] = [("But the world... can't be without a guardian.", 'cantbe', 0.95), ("Not even for a...", 'evenfor', 0)]
+PARTS['death_begun'] = [("No...", 'nohorror', 0.35), ("It has already STARTED!", 'frantic', 0)]
+PARTS['death_hurry'] = [("HURRY!", 'hurryup', 0.22), ("The world is out of BALANCE!", 'balance', 0)]
+PARTS['death_take'] = [("The throne!", 'begthrone', 0.38), ("Take the THRONE!", 'begthrone', 0)]
+PARTS['death_suits'] = [("Hahaha...", 'chuckle', 1.5), ("It suits you.", 'suitsyou', 0)]
 PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (text, mood, _) in enumerate(parts)}
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
@@ -926,13 +950,16 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
         'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
-        'death_itsyou': ["No. No... no no no... It's YOU!", "No... no, no, no, no. It's you."], 'death_waited': ["All those centuries... I kept it warm for you."], 'death_guardian': ["But the world can't be without a guardian. Not even for a..."], 'death_suits': ["Ha... it suits you."], 'death_hurry': ["Hurry! The world... is out of BALANCE!"], 'death_fine': ["Don't cry. We will be fine."],
+        'death_itsyou.0': ["No...", "Nooo."], 'death_itsyou.1': ["No no no no...", "No... no, no..."], 'death_itsyou.2': ["It's... YOU.", "It is you."], 'death_warrior.0': ["The warrior."], 'death_warrior.1': ["From the prophecy.", "Of the prophecy."],
+        'death_guardian.0': ["But the world can't be without a guardian!", "But... the world... can't be without a guardian."], 'death_guardian.1': ["Not even for a"], 'death_begun.0': ["No!", "Nooo..."], 'death_begun.1': ["It has ALREADY started!!", "It has already started!"],
+        'death_hurry.0': ["HURRYYY!!", "Hurry!"], 'death_hurry.1': ["The WORLD is out of BALANCE!!", "The world... is out of BAAALANCE!"], 'death_take.0': ["The THRONE!!", "The throoone!"], 'death_take.1': ["TAKE THE THRONE!!", "Take the THROOONE!!"],
+        'death_suits.0': ["Heh heh heh...", "Hh... hh... hehe.", "Hmhmhm."], 'death_suits.1': ["It... suits you.", "It suits you..."], 'death_waited': ["All those centuries... I kept it warm for you."], 'death_fine': ["Don't cry. We will be fine."],
         'death_amigo': ["Amigo...", "My amigo."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
-FALLS = {'finale_greet1.0', 'finale_entrance.2', 'finale_closeit', 'finale_nono', 'finale_autograph', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
+FALLS = {'death_itsyou.0', 'death_itsyou.2', 'death_warrior.0', 'death_warrior.1', 'death_guardian.0', 'death_suits.1', 'finale_greet1.0', 'finale_entrance.2', 'finale_closeit', 'finale_nono', 'finale_autograph', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
 
 
 def script(line):
@@ -1289,7 +1316,10 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
-          'death_itsyou': 43, 'death_warm': 16, 'death_amigo': 63, 'death_fine': 20,          # (2026-12-25: the slow ones, falling at the end)
+    # (2026-12-25, his death again, by the curve of the voice: down at the end of each, and the frantic ones high and moving; the chuckle by an ear for them: tools/voice_tags.py)
+    'death_itsyou.0': 39, 'death_itsyou.1': 57, 'death_itsyou.2': 41, 'death_warrior.0': 6, 'death_warrior.1': 32, 'death_guardian.0': 24, 'death_guardian.1': 22, 'death_begun.0': 54, 'death_begun.1': 50,
+    'death_hurry.0': 28, 'death_hurry.1': 34, 'death_take.0': 53, 'death_take.1': 6, 'death_suits.0': 65, 'death_suits.1': 32,
+          'death_warm': 16, 'death_amigo': 63, 'death_fine': 20,          # (2026-12-25: the slow ones, falling at the end)
           # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them
           # (and again, shouted: the user, "monotone and no emotion") by their tune: NOW at 311 Hz, "TALKING" 345 falling to 108; ON 369 to 201; "a good TIME" from 190 up to 369 and held;
           # the first name 295 up to 333, two seconds and a half of it; the second 361 down to 282; low and sly, and up to 306 on "MY THRONE"
@@ -2131,6 +2161,11 @@ def beats(lengths):
         print('p4: %d passes, %d ticks to spare' % (b['p4.passes'], spare))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
+    def band_parts(line):
+        try:
+            return json.load(open(os.path.join(ASSETS, 'voice/band.json'), encoding='utf-8'))['parts'][line]
+        except (OSError, KeyError):
+            return [0, 2, 4, 6]
     # scene 7, his death (boss/DeathScene), its third version (2026-12-25, the user: "too fast pacing and doesn't pause", "there is no build up to what is going on")
     def run(t, *steps):
         """Each beat, and how long till the next."""
@@ -2142,27 +2177,32 @@ def beats(lengths):
     run(0, ('fly', 58), ('land', 46), ('slid', 46), ('stands', 54), ('band', 8), ('slip', 52), ('face', 74), ('lift', 32), ('knows', 62), ('above', 56), ('look', 64), ('notyet', L('death_notyet') - 6), ('roll', 46), ('crawl', 8), ('drag1', 38), ('drag2', 38),
         ('drag3', 40), ('wrist', 8), ('wrist1', 14), ('slides', 28), ('wrist2', 26), ('pov', 38), ('run1', 56), ('run2', 24), ('tip', 72), ('catch', 58), ('no', BL('p5_no') + 10), ('hands', 34), ('sniff', 56), ('fall_end', 0))
     # who it is: one drum, and the same picture is the warrior's; you, him, you, him (never more than three turns of the light a second)
-    run(22, ('step1', 20), ('step2', 20), ('step3', 26), ('up', 48), ('see', 66), ('flash', 24), ('flash1', 10), ('flash2', 12), ('flash3', 10), ('flash4', 30), ('it', 8), ('itsyou', L('death_itsyou') + 12), ('goes', 10), ('what', BL('p5_what') + 18), ('warrior', L('death_warrior') + 8),
+    run(22, ('step1', 20), ('step2', 20), ('step3', 26), ('up', 48), ('see', 66), ('flash', 24), ('flash1', 10), ('flash2', 12), ('flash3', 10), ('flash4', 30), ('it', 14), ('itsyou', L('death_itsyou') + 22), ('goes', 10), ('what', BL('p5_what') + 24), ('warrior', L('death_warrior') + 16),
         ('lookyou', 56), ('you_end', 0))
+    b['end.face_you'] = b['end.itsyou'] + P('death_itsyou', 2)          # ("...it's YOU.")
     # what that means
-    run(0, ('talk', 18), ('waited', L('death_waited') + 22), ('weep', 58), ('mine', 8), ('time', L('death_time') + 14), ('nods', 50), ('worry', 8), ('guardian', L('death_guardian')), ('goodbye_end', 0))
+    run(0, ('talk', 18), ('waited', L('death_waited') + 22), ('weep', 58), ('mine', 8), ('time', L('death_time') + 14), ('nods', 50), ('worry', 30), ('guardian', L('death_guardian')), ('goodbye_end', 0))
+    b['end.noteven'] = b['end.guardian'] + P('death_guardian', 1)
     # the light goes on, in the middle of a word; and off; and then it does not stop
-    run(0, ('day', 28), ('dark', 18), ('begun', L('death_begun') + 12), ('quake', 72), ('fear', 58), ('bandfear', 50), ('happening', BL('p5_happening') + 10), ('frost', 46), ('hurrying', 6), ('hurry', L('death_hurry') + 10), ('wild', 76), ('point', 8), ('take', L('death_take') + 6),
-        ('go', L('death_go') + 14), ('steps', 50), ('climb', 70), ('slow1', 50), ('climb2', 48), ('slow2', 50), ('turnhim', 74), ('climb3', 60), ('slow3', 46), ('climb4', 58), ('loose_end', 0))
+    # (2026-12-25, the user: "not intense enough and the serpents are just going random ... have them come down to the arena and start destroying it": boss/DeathScene.KEYS has each blow
+    # of it on one of these) the first goes through the sand (strike1); the other along the top of the stands (rake); the first comes up out of the stage's side (burst); both of
+    # them through everything (wild, ruin)
+    run(0, ('day', 28), ('dark', 18), ('begun', L('death_begun') + 10), ('quake', 34), ('strike1', 50), ('fear', 26), ('rake', 48), ('bandfear', 20), ('burst', 42), ('happening', BL('p5_happening') + 10), ('frost', 44), ('hurrying', 6), ('hurry', L('death_hurry') + 8),
+        ('wild', 26), ('strike2', 58), ('ruin', 84), ('point', 8), ('take', L('death_take') + 8), ('go', L('death_go') + 14), ('steps', 50), ('climb', 70), ('slow1', 50), ('climb2', 48), ('slow2', 60), ('turnhim', 14), ('heave1', 40), ('heave2', 40), ('heave3', 58),
+        ('beside', 84), ('climb3', 60), ('slow3', 46), ('climb4', 58), ('loose_end', 0))
     # you sit; the whole of it shakes, and stops; one of them moves; up, round each other; down on you; and it goes out from there over everybody
-    run(8, ('turn', 52), ('sit', 6), ('pulse', 24), ('still', 58), ('tears', 48), ('bowed', 46), ('his', 52), ('look1', 40), ('heads', 70), ('rise', 84), ('tight', 72), ('stop', 34), ('dawn', 34), ('himback', 36), ('round', 20), ('back', 60), ('sky', 62), ('guard', 88), ('throne_end', 0))
+    run(8, ('turn', 52), ('sit', 6), ('pulse', 24), ('still', 58), ('tears', 48), ('bowed', 46), ('his', 52), ('look1', 40), ('heads', 70), ('rise', 76), ('tight', 66), ('storm', 50), ('eye', 44), ('stop', 34), ('dawn', 34), ('himback', 36), ('round', 20), ('back', 60), ('sky', 62), ('guard', 88), ('throne_end', 0))
     # his last song: he asks for it, and it begins on his singer's first chord (end.song); its first word is at 52.8 s and the credits take it up at 90.35 s
-    t = run(44, ('suits', L('death_suits') + 12), ('yousit', 60), ('asks', 8), ('play', L('death_play') + 14), ('which', BL('p5_song') + 14), ('one', L('death_one') + 26), ('fetch', 84), ('song', 0))
-    try:
-        beat = json.load(open(os.path.join(ASSETS, 'song/amor_eterno.json')))['beats']
-        names = int(round(min(beat, key=lambda q: abs(q - 24.0)) * 20))
-    except (OSError, KeyError):
-        names = 480
-    b.update({'end.names': t + names, 'end.listen': t + 104, 'end.petal': t + 196, 'end.cry': t + 306, 'end.name': t + names - 78, 'end.all': t + names + 26, 'end.lifts': t + names + 130})
-    b['end.fine'] = t + names + 226
-    t = run(b['end.fine'] + L('death_fine') + 6, ('hats', 62), ('bandhats', 70), ('last', 14), ('warm', L('death_warm') + 40), ('amigo', 0))       # (two seconds, only the guitar)
-    t = b['end.song']
-    b.update({'end.word': t + 1056, 'end.faces': t + 1256, 'end.gone': t + 1440, 'end.alone': t + 1424, 'end.past': t + 1486, 'end.pile': t + 1544, 'end.coupon': t + 1640, 'end.black': t + 1756, 'end.farewell_end': t + 1807})
+    # (the user: "the maestro goes in front of papon crying a lot ... he's stoic but he can't keep it in") he asks for it; his maestro comes round in front of him, on his knees; which one;
+    # he knows which; and he cannot; one voice, and then the whole house, his name (DeathScene.CHANT to a call); we'll be fine; the maestro, to twelve men in tears; their hats
+    t = run(44, ('suits', L('death_suits') + 16), ('yousit', 56), ('asks', 12), ('play', L('death_play') + 12), ('round_', 64), ('which', BL('p5_song') + 16), ('smile', 30), ('one', L('death_one') + 26), ('breaks', 26), ('cant', BL('p5_cant') + 18),
+            ('name', 84), ('all', 72), ('names', 74), ('lifts', 76), ('fine', L('death_fine') + 34), ('stands_up', 40), ('men', BL('p5_men') + 20), ('bandhats', 66), ('fetch', 54), ('song', 0))
+    b['end.sings'] = b['end.men'] + int(22 * band_parts('p5_men')[2])            # ("And when a mariachi cries...")
+    # the song has it from there: only that, nothing over it but what he says to you
+    b.update({'end.listen': t + 116, 'end.weeping': t + 214, 'end.hats': t + 312, 'end.cry': t + 410, 'end.petal': t + 500, 'end.wide': t + 612, 'end.last': t + 720})
+    run(b['end.last'], ('last', 26), ('warm', L('death_warm') + 40), ('amigo', 0))       # (two seconds, only the guitar)
+    # what is under him: the coupon, as far as what it is good for, and the keys; and one last breath of wind, for what he wrote on it (gust)
+    b.update({'end.word': t + 1056, 'end.faces': t + 1236, 'end.gone': t + 1404, 'end.alone': t + 1390, 'end.past': t + 1446, 'end.pile': t + 1490, 'end.coupon': t + 1566, 'end.gust': t + 1636, 'end.thanks': t + 1664, 'end.black': t + 1764, 'end.farewell_end': t + 1807})
     # scene 8, his ghost's truck (boss/ShopScene)
     b.update({'open.touch': 58, 'open.light': 60, 'open.rise': 82, 'open.see': 128, 'open.late': 146})
     t = b['open.late'] + L('open_late') + 12

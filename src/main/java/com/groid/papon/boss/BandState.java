@@ -91,7 +91,11 @@ public enum BandState {
     /** His death: down in a bow, and staying down; caught half way into one when everything stops; the singer, stopped with him in his arms. */
     END_BOW(0),
     END_CAUGHT(0),
-    END_STILL(0);
+    END_STILL(0),
+    /** The singer: round in front of him on his knees, and he cannot keep it in; then on his feet, before the others. The others: they cannot either. */
+    END_FRONT(0),
+    END_TELLS(0),
+    END_CRY(0);
 
     public final int duration;
 

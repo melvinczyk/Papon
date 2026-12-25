@@ -121,7 +121,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             Vec3 snout = com.groid.papon.boss.DeathScene.serpent(k, st, t, 0), neck = com.groid.papon.boss.DeathScene.serpent(k, st, t, SkySerpentEntity.HEAD * coil);
             // its head round to you
             Vec3 to = snout.subtract(neck).normalize().lerp(com.groid.papon.boss.DeathScene.SEAT.subtract(neck).normalize(), looks).normalize().scale(SkySerpentEntity.HEAD * coil);
-            place(pose, neck.add(to).subtract(cam), neck.subtract(cam), () -> draw(head.root, pose, OWN, end(name, "head"), LightTexture.FULL_BRIGHT, scale));
+            place(pose, neck.add(to).subtract(cam), neck.subtract(cam), () -> draw(head.root, pose, OWN, end(name, "head"), LightTexture.FULL_BRIGHT, scale, com.groid.papon.boss.DeathScene.shade(st, t)));
             ModelPart seg = body.part(name + "_segment"), main = body.part("body"), tail = body.part("tail"), collar = body.part("collar");
             for (int i = 0; i <= SkySerpentEntity.SEGMENTS; i++) {
                 double a = (SkySerpentEntity.HEAD + i * SkySerpentEntity.SEGMENT) * coil;
@@ -133,7 +133,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
                 ruffle(body, "fan_", time);
                 if (seg != null) seg.zRot = 0.06F * Mth.sin(time * 0.07F - i * 0.5F);
                 place(pose, com.groid.papon.boss.DeathScene.serpent(k, st, t, a).subtract(cam), com.groid.papon.boss.DeathScene.serpent(k, st, t, a + SkySerpentEntity.SEGMENT * coil).subtract(cam),
-                        () -> draw(body.root, pose, OWN, end(name, "body"), LightTexture.FULL_BRIGHT, scale));
+                        () -> draw(body.root, pose, OWN, end(name, "body"), LightTexture.FULL_BRIGHT, scale, com.groid.papon.boss.DeathScene.shade(st, t)));
             }
         }
         OWN.endBatch();

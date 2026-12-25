@@ -31,6 +31,7 @@ Lengths of one-shots = BandState durations in Java:
   phase four: jaw_drop 0.6 (then the loops shocked_a / shocked_b 2.4), listen_a/b/c 3.0, hype_* 3.2
 """
 import json
+import math
 import os
 import sys
 
@@ -829,12 +830,109 @@ def end_caught():
     return bowed('end_caught', .7, 25, .65)
 
 
+def fits(t0, t1, base, deep, every=1.5, fast=.12):
+    """[(t, lean)]: crying, from t0 to t1: a few quick heaves, a long breath in, and again; no two alike."""
+    out, t, i = [(round(t0, 2), base)], t0 + .05, 0
+    while t < t1 - .9:
+        for k in range(3 + i % 3):
+            out += [(round(t, 2), base + deep * (1 - .15 * k)), (round(t + fast, 2), base + deep * .35)]
+            t += fast * 2
+            if t > t1 - .3:
+                break
+        out.append((round(min(t1 - .05, t + .35), 2), base - deep * .7))
+        t += .35 + every * (.35 + .25 * (i * 7 % 4) / 3)
+        i += 1
+    return out + [(round(t1, 2), base)]
+
+
+FACE_R, FACE_L = [-112, -34, 0], [-112, 34, 0]          # his hands over his face
+
+
+def end_front():
+    """Held (the singer, from end.round_): round in front of him on his knees, and he never once lets go of what he is holding in; then he does. He looks up to ask it (end.which); he is
+    told, and he holds that look (end.one); his head goes down, and all of him after it (end.breaks); no, no (end.cant): his head says it as well, his hands open, one of them flat on his
+    chest; somebody up there is calling (end.name), and he turns to see; all of them; back to him, and what he is told (end.fine): he nods, and wipes his face."""
+    at_ = lambda k: round(end_beat(k) - end_beat('round_'), 2)
+    which, one, breaks, cant, name, alls, lifts, fine, end = (at_(k) for k in ('which', 'one', 'breaks', 'cant', 'name', 'all', 'lifts', 'fine', 'stands_up'))
+    a = state(M('end_front', end, 'hold'), True, False)
+    kneels(a)
+    there = 2.5
+    lean = [(0, 15), (.4, 20)] + fits(.6, there, 20, 3) + [(there + .4, 14)] + fits(there + .5, which - .35, 14, 2.4) + [(which, 3), (which + 2.0, 5), (one, 2), (one + 1.0, 1), (breaks - .1, 3), (breaks + .35, 34)] + fits(breaks + .5, cant - .1, 32, 6) \
+        + [(cant + .15, 12), (cant + 1.4, 10), (cant + 1.8, 16), (cant + 4.8, 8), (cant + 5.5, 12), (cant + 8.2, 22)] + fits(cant + 8.4, name + .2, 24, 5) + [(name + .9, 6), (alls + 2.4, 3), (lifts - .1, 4), (lifts + .8, 6)] + fits(lifts + 1.0, fine - .1, 7, 2) \
+        + [(fine + .5, 5), (fine + 1.2, 13), (fine + 1.7, 5), (fine + 2.3, 14), (fine + 2.9, 8), (end, 10)]
+    lean = [q for i, q in enumerate(sorted(lean)) if i == 0 or q[0] > sorted(lean)[i - 1][0]]
+    a.rot('torso', [(t, [v, 0, 0], 'easeInOutSine') for t, v in lean], 'lin')
+    shake = [(cant + .1 + .17 * i, (17 if i % 2 else -17) * (1 - i / 14)) for i in range(9)]
+    a.rot('root', [(0, [0, 0, 0]), (which, [0, 0, 0]), (cant - .05, [0, 0, 0])] + [(round(t, 2), [0, y, 0], 'easeInOutSine') for t, y in shake] + [(cant + 2.0, [0, 0, 0]), (name + .2, [0, 0, 0]), (name + .8, [0, 62, 0], 'easeInOutSine'), (alls - .2, [0, 62, 0]),
+                    (alls + .7, [0, -40, 0], 'easeInOutSine'), (alls + 2.4, [0, -40, 0]), (alls + 3.2, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    for n, g, face in (('arm_r', 1, FACE_R), ('arm_l', -1, FACE_L)):
+        low, out, heart = [-34, -14 * g, 8 * g], [-62, 0, 26 * g], [-78, -48 * g, 0]
+        a.rot(n, [(0, [-50, 0, 8 * g]), (.5, low, 'easeInOutSine'), (which - .3, low), (which + .4, [-52, -6 * g, 8 * g], 'easeInOutSine'), (breaks, [-52, -6 * g, 8 * g]), (breaks + .4, face, 'easeInOutSine'), (cant - .1, face), (cant + .25, out, 'easeOutQuad'), (cant + 1.6, out),
+                  (cant + 2.1, heart if g > 0 else low, 'easeInOutSine'), (cant + 5.2, heart if g > 0 else low), (cant + 5.7, out, 'easeInOutSine'), (cant + 8.0, out), (cant + 8.5, face, 'easeInOutSine'), (name + .3, face), (name + .9, low, 'easeInOutSine'),
+                  (fine + 2.8, low), (fine + 3.2, face if g > 0 else low, 'easeInOutSine'), (fine + 3.7, [-108, -20 * g, 0] if g > 0 else low), (end, low, 'easeInOutSine')], 'lin')
+        stretch(a, n, [(0, 1.15), (cant + .25, 1.25), (cant + 8.0, 1.25), (cant + 8.5, 1.15), (end, 1.15)])
+    brows(a, [(0, .8, 20), (which, 1.2, 24), (one, 1.6, 24), (breaks, 1.8, 30, 'easeOutQuad'), (name, 1.8, 30), (name + .8, 2.0, 16), (lifts, 1.4, 24), (end, .8, 20)])
+    mouth(a, [(0, .3), (which - .2, .3), (one + .8, .5), (breaks + .1, .5), (breaks + .3, 2.0, 'easeOutQuad'), (cant - .1, 1.6), (cant + .1, .3), (cant + 8.3, .3), (cant + 8.6, 1.8), (name + .4, 1.2), (name + .9, .6), (end, .2)])
+    return a
+
+
+def end_tells():
+    """Held (the singer, from end.stands_up): up off his knees, an arm across his eyes, and over to the other twelve; he looks at them (end.men): a hand up, flat: hold it together. His fist to his
+    heart: what we are. And it gets into his own voice, and his chin goes down (end.sings); and up again."""
+    at_ = lambda k: round(end_beat(k) - end_beat('stands_up'), 2)
+    men, sings, end = at_('men'), at_('sings'), at_('fetch')
+    we = men + 2.35
+    a = state(M('end_tells', end, 'hold'), True, False)
+    show(a, FLOOR, False)
+    a.pos('root', [(0, KNEES), (.5, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    for n, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(n, [(0, [78, 0, 0]), (.5, [0, 0, 0], 'easeInOutSine')] + [(round(.8 + .4 * i, 2), [(24 if i % 2 else -24) * g, 0, 0], 'easeInOutSine') for i in range(int((men - .7) / .4))] + [(men + .1, [0, 0, 0], 'easeInOutSine'), (end, [0, 0, 0])], 'lin')
+    a.rot('torso', [(t, [v, 0, z], 'easeInOutSine') for t, v, z in [(0, 10, 0), (.3, 22, 0), (.8, 8, 3), (1.6, 6, -3), (men - .1, 3, 0), (men + .25, -5, 0), (men + 1.6, -3, 0), (we, -7, 0), (we + 1.3, -5, 0)]
+                    + [(we + 1.5 + .12 * i, -3 + (1.5 if i % 2 else -1.5), 0) for i in range(max(0, int((sings - we - 1.7) / .12)))] + [(sings, 2, 0), (sings + 1.3, 13, 0), (sings + 1.9, 11, 0), (sings + 2.5, -5, 0), (end, 3, 0)]], 'lin')
+    a.rot('arm_r', [(0, [-30, 0, 8]), (.55, FACE_R, 'easeInOutSine'), (1.1, [-108, -10, 4]), (1.6, [0, 0, 9], 'easeInOutSine'), (men, [0, 0, 9]), (men + .3, [-88, 0, 20], 'easeOutQuad'), (men + 1.5, [-84, 0, 20]), (we - .1, [-60, -20, 10], 'easeInOutSine'), (we + .2, [-76, -50, 0], 'easeOutQuad'),
+                    (sings + 2.8, [-76, -50, 0]), (end, [-20, 0, 9], 'easeInOutSine')], 'lin')
+    a.rot('arm_l', [(0, [-30, 0, -8]), (.6, [0, 0, -9], 'easeInOutSine'), (sings + .9, [0, 0, -9]), (sings + 1.3, FACE_L, 'easeInOutSine'), (sings + 1.9, [-108, 10, -4]), (sings + 2.4, [0, 0, -9], 'easeInOutSine'), (end, [0, 0, -9])], 'lin')
+    stretch(a, 'arm_r', [(0, 1.1), (men + .3, 1.3), (we - .1, 1.2), (end, 1.1)])
+    stretch(a, 'arm_l', [(0, 1.1), (end, 1.1)])
+    brows(a, [(0, 1.4, 24), (men, .2, 4, 'easeInOutSine'), (we + 1.4, .4, 10), (sings, 1.4, 26, 'easeInOutSine'), (sings + 2.5, .6, 12, 'easeInOutSine'), (end, .8, 18)])
+    mouth(a, [(0, .4), (men - .1, .1), (end, .1)])
+    return a
+
+
+def end_cry(k):
+    """The other twelve, and nobody is holding anything in: a, his face in his hands, folded up over them; b, his head back and his mouth wide open, like a boy; c, round to the man beside him and
+    down on his shoulder, beating his own chest. 5.2 to 6.4 s loops, none of them together."""
+    L = {'a': 5.2, 'b': 6.4, 'c': 5.8}[k]
+    a = state(M('end_cry_' + k, L, True), True, True)
+    ks = fits(0, L, *{'a': (24, 6), 'b': (-13, 5), 'c': (17, 5)}[k], every=1.1)
+    a.rot('torso', [(t, [v, 0, {'a': 1.5, 'b': 4, 'c': -7}[k] * math.sin(2 * math.pi * t / L)], 'easeInOutSine') for t, v in ks], 'lin')
+    a.pos('root', [(t, [0, (v - ks[0][1]) * -.07, 0], 'easeInOutSine') for t, v in ks], 'lin')
+    if k == 'c':
+        a.rot('root', [(0, [0, 38, 0]), (L / 2, [0, 46, 0], 'easeInOutSine'), (L, [0, 38, 0], 'easeInOutSine')], 'lin')
+    if k == 'a':
+        a.rot('arm_r', [(0, FACE_R)], 'lin').rot('arm_l', [(0, FACE_L)], 'lin')
+    elif k == 'b':
+        a.rot('arm_r', [(0, [-14, 0, 20]), (L * .3, [-30, 0, 34], 'easeInOutSine'), (L * .55, [-14, 0, 20], 'easeInOutSine'), (L * .68, FACE_R, 'easeInOutSine'), (L * .82, [-108, -12, 4]), (L, [-14, 0, 20], 'easeInOutSine')], 'lin')
+        a.rot('arm_l', [(0, [-14, 0, -20]), (L * .3, [-30, 0, -34], 'easeInOutSine'), (L * .55, [-14, 0, -20], 'easeInOutSine'), (L, [-14, 0, -20])], 'lin')
+    else:
+        a.rot('arm_r', [(0, [-70, -44, 0])] + [q for i in range(4) for q in ((round(.7 + .55 * i, 2), [-54, -20, 14], 'easeInOutSine'), (round(.9 + .55 * i, 2), [-72, -46, 0], 'easeInQuad'))] + [(L, [-70, -44, 0])], 'lin')
+        a.rot('arm_l', [(0, [-60, 10, -14])], 'lin')
+    for n in ('arm_r', 'arm_l'):
+        stretch(a, n, [(0, 1.1)])
+    a.rot('trumpet', [(0, [58, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    brows(a, [(t, 1.4 + (.6 if i % 2 else 0), 28) for i, (t, _) in enumerate(ks)])
+    wide = {'a': .9, 'b': 2.6, 'c': 1.5}[k]
+    mouth(a, [(t, wide * (1 if v > ks[0][1] else .45), 'easeInOutSine') for t, v in ks])
+    return a
+
+
 def end_play():
     """The singer, from the stage with it to the end of the last song (client/MariachiModel strums it and sings it). He stops; his hat comes off, and down on the sand beside him; a breath;
-    the first of it (end.song). His head down over the strings, his breath catching. To him, at "we'll be fine" (end.fine); he looks up to sing (end.word); and there is nobody there
+    the first of it (end.song). His head down over the strings, his breath catching. To him, for the last he has to say (end.warm); he looks up to sing (end.word); and there is nobody there
     (end.alone)."""
     at_ = lambda k: round(end_beat(k) - end_beat('fetch'), 2)
-    song, fine, word, alone, end = (at_(k) for k in ('song', 'fine', 'word', 'alone', 'farewell_end'))
+    song, fine, word, alone, end = (at_(k) for k in ('song', 'warm', 'word', 'alone', 'farewell_end'))
     a = state(M('end_play', end, 'hold'), True, True)
     here, off, down = 1.7, 2.3, 3.0
     for n, g in (('leg_r', 1), ('leg_l', -1)):
@@ -1705,7 +1803,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
-       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_still, end_bow, end_caught, end_play, end_bare, catch,
+       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_still, end_bow, end_caught, end_play, end_bare, end_front, end_tells, lambda: end_cry('a'), lambda: end_cry('b'), lambda: end_cry('c'), catch,
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
        lambda: dread('dread_a', 1), lambda: dread('dread_b', -1), lambda: taken('taken_a', 1), lambda: taken('taken_b', -1),
        jaw_drop, agape, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),
