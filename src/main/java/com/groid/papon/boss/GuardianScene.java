@@ -222,16 +222,23 @@ public final class GuardianScene {
     /** The night of it. Never so dark that nobody can see what it does to them; and the lamps of the dead's house are lit. */
     public static float night(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 0, 40), 0.92F, 0.52F) : s == BossState.P4_SOULS ? 0.52F : s == BossState.P4_HALFBAKED ? t < at("flash") ? 0.92F : 0.34F : s == BossState.P4_BOW ? Mth.lerp(ramp(t, 0, 60), 0.34F, 0.55F) : 0.55F; }
 
-    /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it. Never nothing (2026-12-24, the user: "the crowd is too silent but when we pass over them they are
-     *  super loud"; "the crowd should always be heard even if its just a little"): under their breath while he asks, more of them with every thing he asks for; afraid, all of them
-     *  at once, as it leaves them; what is left of them; a breath of it in the dark, under his heart; and then all of it, a little under him on one knee, and up again with him. */
+    /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it. Not a sound out of them (2026-12-24, the user, after hearing them all the way through: "silent throughout
+     *  except when we cut to them but it should be quiet"): a murmur in the shots that are of them, "my sisters" and the four they give theirs in, gone with the cut; nothing in the dark
+     *  but his heart; and then all of it, a little under him on one knee, and up again with him. */
     public static float noise(BossState s, float t) {
-        if (s == BossState.P4_BRETHREN) return 0.045F * ramp(t, 0, 30) + 0.05F * ramp(t, at("hearts"), at("hearts") + 30) + 0.06F * ramp(t, at("yours"), at("yours") + 30) + 0.06F * ramp(t, at("strength"), at("strength") + 40);
-        if (s == BossState.P4_SOULS) return Mth.lerp(ramp(t, STANDS_END - 20, STANDS_END + 40), 0.215F + 0.1F * ramp(t, STANDS - 20, STANDS + 30), 0.05F) - 0.032F * ramp(t, at("zoom") - 10, at("zoom") + 10);
+        if (s == BossState.P4_BRETHREN) return MURMUR * shown(t, at("sisters") - 4, at("people") - 5);
+        if (s == BossState.P4_SOULS) return MURMUR * shown(t, 0, GIVEN);
         if (s != BossState.P4_HALFBAKED) return -1;
-        if (t < at("flash")) return 0.018F;
+        if (t < at("flash")) return 0;
         return 1 - 0.35F * ramp(t, at("kneel") - 10, at("kneel") + 30) + 0.35F * ramp(t, at("rises"), at("rises") + 40);
     }
+
+    /** That murmur; and where the last shot of the stands ends in P4_SOULS (client/Cinematic.GUARDIAN). */
+    private static final float MURMUR = 0.045F;
+    public static final int GIVEN = 142;
+
+    /** 1 in a shot from {@code a} to {@code b}, down before its last cut (the bed takes some ticks to follow). */
+    private static float shown(float t, int a, int b) { return t < a ? 0 : ramp(t, a, a + 4) * (1 - ramp(t, b - 7, b - 1)); }
 
     /** What his band lets out in those five shots ("when we pan to the mariachi scared they make no sounds"): {who (BandRole), ticks after p4.band}, and what (voice.band.*), under their
      *  breath until it goes, and as it goes; how loud, how high. Their mouths go by it (client/MariachiModel). */

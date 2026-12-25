@@ -1344,7 +1344,7 @@ public final class Cinematic {
             new Up(BossState.P4_BRETHREN, "alone", -3), new Up(BossState.P4_BRETHREN, "alone", 34), new Up(BossState.P4_BRETHREN, "ask", -4),
             new Up(BossState.P4_BRETHREN, "hearts", -4), new Up(BossState.P4_BRETHREN, "yours", -3), new Up(BossState.P4_BRETHREN, "strength", -3),
             new Up(BossState.P4_BRETHREN, "turn", -9), new Up(BossState.P4_BRETHREN, "turn", 22), new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 34),
-            new Up(BossState.P4_SOULS, null, 72), new Up(BossState.P4_SOULS, null, 104), new Up(BossState.P4_SOULS, null, 142), new Up(BossState.P4_SOULS, "band", 0),
+            new Up(BossState.P4_SOULS, null, 72), new Up(BossState.P4_SOULS, null, 104), new Up(BossState.P4_SOULS, null, com.groid.papon.boss.GuardianScene.GIVEN), new Up(BossState.P4_SOULS, "band", 0),
             new Up(BossState.P4_SOULS, "band", their(1)), new Up(BossState.P4_SOULS, "band", their(2)), new Up(BossState.P4_SOULS, "band", their(3)), new Up(BossState.P4_SOULS, "band", their(4)), new Up(BossState.P4_SOULS, "singer", 0),
             new Up(BossState.P4_SOULS, "singer", 30), new Up(BossState.P4_SOULS, "nod2", -16), new Up(BossState.P4_SOULS, "last", -14), new Up(BossState.P4_SOULS, "shut", -3),
             new Up(BossState.P4_SOULS, "zoom", 0), new Up(BossState.P4_HALFBAKED, null, 0), new Up(BossState.P4_HALFBAKED, "streaks", -6),

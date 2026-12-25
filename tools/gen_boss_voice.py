@@ -172,7 +172,7 @@ DIRECTION = {
     'sisters': ('animated', NATURAL + 'You are %s, a big, broad man with a deep, rough, manly chest voice, greeting his people the way an old general says goodbye to his soldiers: low, solid, warm and grave, the second half as deep and as firm as the first, a full stop at the end of each. Not soft, not sweet, not breathy, never high.' % STAR),
     'baked': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: relaxed, amused, completely sure of yourself, half a smile in it, like a man with the winning card in his hand. "Half baked" is the joke and you enjoy it: punched, and falling to a full stop. Not a whisper, no echo.' % STAR),
     'iam': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: calm, proud and certain, taking your time, every word firm, all the weight on your own name, falling to a full stop. Not a whisper, not a growl, no echo.' % STAR),
-    'final': ('animated', NATURAL + 'You are %s, in your own full, strong voice, close to the microphone, clear, bright and dry, saying your title like a king: majestic, powerful, thrilled with it, "GUARDIAN" big and ringing from the chest and falling to a full stop. Not shouted, not a growl, no echo.' % STAR),
+    'final': ('animated', NATURAL + 'You are a larger-than-life movie-star villain with a deep, rich voice, close to the microphone, clear, bright and dry, saying your title like a king, in plain American English with no accent at all: "GAR-dee-un", all the weight on "GAR", the end of it short and light. Majestic, powerful, slow, from the chest, falling to a full stop. Not shouted, not a growl, no echo.'),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
     'joy': ('animated', NATURAL + 'You are %s, having the time of your life at a fiesta: delighted, laughing as you talk, '
@@ -845,11 +845,11 @@ PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (tex
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
-SMALL = {'truck_chef': 1.42}
+SMALL = {'truck_chef': 1.42, 'soul_final': 0.89}          # (the last one two semitones down: the user asked for it, "to give it some more emphasis")
 # other spellings of a line, given takes beside its own
 ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
-        'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final... GUARDIAN."], 'soul_iam': ["I... am Papon."],
+        'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
@@ -912,6 +912,7 @@ def cut_pad(y, sr, words, n, floor=0.01):
 
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
+    'soul_final': "The Final Gardian.",          # (2026-12-24, the user: "he says gawrdian like in a Spanish way")
     'truck_fraud': "FRAWD!!!",
     'truck_who': "Do you even KNOW who I AM?!!",
     'truck_manager': "AND the MANAGER!!!",
@@ -1230,7 +1231,7 @@ PICKED = {
           'finale_ann_not': 3, 'finale_ann_night': 4, 'finale_ann_mex': 7,
           # (2026-12-24) by pitch, by effort and by how they end: hoarse and falling away for the first four; 293, 440, 500 Hz for the three he cries out
           'soul_call.0': 16, 'soul_call.1': 8, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
-          'soul_baked': 19, 'soul_iam': 24, 'soul_final': 39}
+          'soul_baked': 19, 'soul_iam': 24, 'soul_final': 64}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 CUT = {('finale_ann_melvin.2', 19): 0.97}
 # (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)

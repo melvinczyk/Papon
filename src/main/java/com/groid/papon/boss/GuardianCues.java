@@ -26,7 +26,7 @@ public final class GuardianCues {
         far(l, "p4.turn", 0, "papon:boss.cine_moon", 1.0F, 0.8F);
         l = of(m, BossState.P4_SOULS);
         // he means it: they take a breath, all of them
-        far(l, "", 6, "papon:guardian.breath", 0.6F, 0.95F);
+        far(l, "", 6, "papon:guardian.breath", 0.35F, 0.95F);
         // theirs, out of every row; and in
         far(l, "", GuardianScene.STANDS, "papon:boss.cine_souls", 0.5F, 1.0F);
         for (int i = 0; i < 24; i += 4) {
