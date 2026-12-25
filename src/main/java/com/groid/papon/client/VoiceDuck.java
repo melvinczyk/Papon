@@ -25,6 +25,8 @@ public final class VoiceDuck {
     private static final float MUSIC_UNDER = 0.8F;
     /** ...and with a full stadium screaming over the two of them (scene 3). */
     private static final float MUSIC_UNDER_HOUSE = 0.6F;
+    /** ...and under his apology (the user: "we can't hear papon"). */
+    private static final float MUSIC_UNDER_APOLOGY = 0.45F;
     private static final double RANGE = 64;
 
     private static float level = 1F, musicLevel = 1F, bandLevel = 1F;
@@ -57,9 +59,14 @@ public final class VoiceDuck {
         if (now == ticked) return;
         ticked = now;
         boolean talking = false, band = false, house = false;
+        float song = 1F;
+        boolean aura = false;
         for (PaponBossEntity b : mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
             VoiceLines.Line l = b.talking();
-            if (l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3) talking = true;
+            boolean him = l != null && b.talkTime(0) >= -0.1 && b.talkTime(0) <= l.length() + 0.3;
+            talking |= him;
+            song = Math.min(song, com.groid.papon.boss.GuardianScene.song(b.getBossState(), b.ticksInState(), him));
+            aura |= com.groid.papon.boss.AuraScene.on(b.getBossState());
             house |= com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.WakeScene.on(b.getBossState());
         }
         for (MariachiEntity m : mc.level.getEntitiesOfClass(MariachiEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> true)) {
@@ -67,7 +74,7 @@ public final class VoiceDuck {
         }
         float want = talking ? UNDER : band ? UNDER_BAND : 1F;
         level += (want - level) * (want < level ? 0.6F : 0.1F);
-        float mw = !talking ? 1F : house ? MUSIC_UNDER_HOUSE : MUSIC_UNDER;
+        float mw = Math.min(song, !talking ? 1F : aura ? MUSIC_UNDER_APOLOGY : house ? MUSIC_UNDER_HOUSE : MUSIC_UNDER);
         musicLevel += (mw - musicLevel) * (mw < musicLevel ? 0.3F : 0.12F);
         float bw = talking ? 0.6F : 1F;
         bandLevel += (bw - bandLevel) * (bw < bandLevel ? 0.5F : 0.1F);

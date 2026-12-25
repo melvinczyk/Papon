@@ -24,6 +24,14 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
+    /** On fire in his last phase, which is most of it: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
+    @SubscribeEvent
+    public static void onFire(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
+        if (event.getOverlayType() != net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE) return;
+        var b = MuertosSky.boss();
+        if (b != null && b.isMuertos()) event.getPoseStack().translate(0, -0.32, 0);
+    }
+
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {

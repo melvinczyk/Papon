@@ -5,6 +5,7 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.Song;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
@@ -353,6 +354,21 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
                 Mth.lerp(pos, FRET_LOW[2], FRET_HIGH[2]), Mth.lerp(pos, FRET_LOW[3], FRET_HIGH[3]), k);
     }
 
+    /** Your eyes, from his feet: x to his left, z ahead of him (blocks); null unless you are looking out of them. What he wears is not drawn round your head. */
+    @org.jetbrains.annotations.Nullable
+    private static Vec3 fromYou(PaponBossEntity boss, float partial) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.gameRenderer == null || mc.options == null || Cinematic.isActive() || !mc.options.getCameraType().isFirstPerson()) return null;
+        return mc.gameRenderer.getMainCamera().getPosition().subtract(boss.getPosition(partial)).yRot(Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot) * Mth.DEG_TO_RAD);
+    }
+
+    private void hide(String name, boolean on) {
+        if (!(getAnimationProcessor().getBone(name) instanceof software.bernie.geckolib.cache.object.GeoBone b)) return;
+        if (b.isHidden() == on) return;
+        b.setHidden(on);
+        b.setChildrenHidden(on);
+    }
+
     /**
      * Phase four's things out of thin air, set every frame (no animation shows them): the spirit hammer while he holds it
      * (PaponBossEntity.spiritProp 1; the guitar when he plays for El Gigante, 2, is the requinto bone, shown by d_gigante),
@@ -375,6 +391,9 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         boolean back = s == BossState.P4_BOW ? t >= com.groid.papon.boss.GuardianScene.BOW_NOCK && t < com.groid.papon.boss.GuardianScene.BOW_LOOSE : drawn != null && drawn.getScaleX() > 0.5F;
         scale("bow_string", back ? 0 : 1);
         scale("penacho", s.theEnd() ? 1 - com.groid.papon.boss.DeathScene.spent(s, t) : boss.isMuertos() ? 1 : 0);
+        Vec3 you = boss.isMuertos() ? fromYou(boss, partial) : null;
+        hide("penacho", you != null && you.y > 1.4 && you.y < 9.5 && you.x * you.x + you.z * you.z < 7.5);
+        for (String w : new String[]{"wing_r", "wing_l"}) hide(w, you != null && you.y > -1.2 && you.y < 5 && Math.abs(you.x) < 5.6 && you.z > -2.6 && you.z < 0.4);
         boolean scarred = s.theEnd() ? com.groid.papon.boss.DeathScene.scar(s, t) > 0.03F : boss.isMuertos() || s.phaseFour();
         scale("scar", scarred ? 1 : 0);
         String[] parts = {"scar_a", "scar_b", "scar_c"};

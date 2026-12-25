@@ -64,10 +64,44 @@ public final class SoundMix {
                 || id.getPath().startsWith("boss.laser_") || id.getPath().startsWith("boss.giant_"))) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        if (mc.level.getEntitiesOfClass(PaponBossEntity.class, new AABB(s.getX(), s.getY(), s.getZ(), s.getX(), s.getY(), s.getZ()).inflate(NEAR),
-                e -> true).isEmpty()) return;
+        var near = mc.level.getEntitiesOfClass(PaponBossEntity.class, new AABB(s.getX(), s.getY(), s.getZ(), s.getX(), s.getY(), s.getZ()).inflate(NEAR), e -> true);
+        if (near.isEmpty()) return;
+        // his arrival and his apology: the stands go down under him however long ago they started shouting (the user: "the crowd is too loud and we can't hear papon")
+        if (PaponMod.MOD_ID.equals(id.getNamespace()) && stands(id.getPath())
+                && near.stream().anyMatch(b -> com.groid.papon.boss.WakeScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()))) {
+            event.setSound(new Stands(s));
+            return;
+        }
         float k = FIGHT * Math.min(1F, VoiceDuck.get() + 0.15F);
         event.setSound(new Scaled(s, k));
+    }
+
+    /** The stands' own voices (tools/fight_sound.py has the same list). */
+    private static boolean stands(String path) { return path.equals("aura.roar") || path.equals("aura.swoon") || path.equals("aura.chant") || path.startsWith("crowd."); }
+
+    /** A roar of theirs, following VoiceDuck for as long as it rings: under him while he talks, and up again. */
+    private static final class Stands implements TickableSoundInstance {
+        private final SoundInstance s;
+
+        private Stands(SoundInstance s) { this.s = s; }
+
+        @Override public boolean isStopped() { return false; }
+        @Override public void tick() {}
+        @Override public ResourceLocation getLocation() { return s.getLocation(); }
+        @Override @Nullable public WeighedSoundEvents resolve(SoundManager m) { return s.resolve(m); }
+        @Override public Sound getSound() { return s.getSound(); }
+        @Override public SoundSource getSource() { return s.getSource(); }
+        @Override public boolean isLooping() { return s.isLooping(); }
+        @Override public boolean isRelative() { return s.isRelative(); }
+        @Override public int getDelay() { return s.getDelay(); }
+        @Override public float getVolume() { return s.getVolume() * FIGHT * VoiceDuck.get(); }
+        @Override public float getPitch() { return s.getPitch(); }
+        @Override public double getX() { return s.getX(); }
+        @Override public double getY() { return s.getY(); }
+        @Override public double getZ() { return s.getZ(); }
+        @Override public Attenuation getAttenuation() { return s.getAttenuation(); }
+        @Override public boolean canStartSilent() { return true; }
+        @Override public boolean canPlaySound() { return s.canPlaySound(); }
     }
 
     /** A voice at your ear: no distance to it, no side. */

@@ -172,6 +172,15 @@ DIRECTION = {
     'sisters': ('animated', NATURAL + 'You are %s, a big, broad man with a deep, rough, manly chest voice, greeting his people the way an old general says goodbye to his soldiers: low, solid, warm and grave, the second half as deep and as firm as the first, a full stop at the end of each. Not soft, not sweet, not breathy, never high.' % STAR),
     'baked': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: relaxed, amused, completely sure of yourself, half a smile in it, like a man with the winning card in his hand. "Half baked" is the joke and you enjoy it: punched, and falling to a full stop. Not a whisper, no echo.' % STAR),
     'iam': ('animated', NATURAL + 'You are %s, in your own full speaking voice, close to the microphone, clear, bright and dry: calm, proud and certain, taking your time, every word firm, all the weight on your own name, falling to a full stop. Not a whisper, not a growl, no echo.' % STAR),
+    # (2026-12-24, after the smirk: these three were an octave up, or flat)
+    'muchachas': ('animated', NATURAL + 'You are %s, calling across a packed dance hall with a huge grin, dry and close to the microphone: open, hearty, playful, in your normal chest voice, a grown man, never high, '
+                              'never squeaky, no falsetto. "HEY!" is big and short; a beat; then "where are my muchaCHAS?" swings like a man who is already dancing.' % STAR),
+    'gotit': ('animated', NATURAL + 'You are %s, spinning a partner and delighted with yourself, dry and close to the microphone: two short laughs from the chest, "Ha ha!", then proud, bouncing: "I STILL got it!" A grown '
+                          'man in his normal voice, never high, no falsetto, no giggle.' % STAR),
+    'talk': ('animated', NATURAL + 'You are %s, a champion who has waited years for a real fight and has just got one, dry and close to the microphone: a rush of joy, "Now we are" quick and rising, and then "TALKING!" hit hard, '
+                         'wide open, from the chest, laughing. Never flat.' % STAR),
+    'amigo': ('animated', NATURAL + 'You are %s, and a whole stadium has just gone quiet for you, dry and close to the microphone: calm, clear, a small dangerous smile in it, unhurried: "One last dance..." with the voice '
+                          'moving on "last" and "dance"; and then "amigo", lower, warm, put down like the winning card. Your normal speaking voice, not a whisper.' % STAR),
     'final': ('animated', NATURAL + 'You are a larger-than-life movie-star villain with a deep, rich voice, close to the microphone, clear, bright and dry, saying your title like a king, in plain American English with no accent at all: "GAR-dee-un", all the weight on "GAR", the end of it short and light. Majestic, powerful, slow, from the chest, falling to a full stop. Not shouted, not a growl, no echo.'),
     'majestic': ('animated', NATURAL + 'You are %s, revealing your true name as a god: deep, slow, resonant and commanding, '
                              'every word heavy and proud, the voice swelling on the last words.' % STAR),
@@ -629,7 +638,7 @@ LINES = {
     'tale_askme': ("Did he say anything about me?", 'backhand'),
     'tale_ofcourse': ("Of course he did. He can't keep my name out of his mouth.", 'ofcourse'),
     'tale_coupon': ("I knew it was real, the moment I saw it. I had to see... if YOU were.", 'warm'),
-    'last_dance': ("One last dance, amigo.", 'sly'),
+    'last_dance': ("One last dance, amigo.", 'amigo'),
     # his death
     'death_scream': ("AAAAAAAAAAGH!", 'scream'),
     'death_notyet': ("No... not yet... I can still...", 'refusing'),
@@ -666,10 +675,10 @@ LINES = {
     'soul_final': ("The Final Guardian.", 'final'),
     # the bow, the serpents, the band, the muchachas, you
     'p4_bow':    ("Quetzalcóatl! Kukulcán! Come down, and meet the one who wants my throne!", 'cry'),
-    'p4_talking': ("Now we're talking!", 'joy'),
+    'p4_talking': ("Now we're talking!", 'talk'),
     'p4_honor':  ("Señores... it has been an honor, every single night. But I need you to play one last song for me.", 'sincere'),
-    'p4_muchachas': ("Hey! Where are my muchachas?", 'warm'),
-    'p4_twirl':  ("Ha ha! I still got it!", 'joy'),
+    'p4_muchachas': ("Hey! Where are my muchachas?", 'muchachas'),
+    'p4_twirl':  ("Ha ha! I still got it!", 'gotit'),
     'p4_dance':  ("This was never a fight, amigo. It is a dance. Keep up with me... or fall.", 'intense'),
     'p4_goodtime': ("Come on! Show me a GOOD time!", 'cry'),
     # his moves

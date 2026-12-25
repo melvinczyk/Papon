@@ -1141,6 +1141,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         p4Watchdog(level);
         tickCooldowns();
+        keepOff();
         if (p4PyroCd > 0) p4PyroCd--;
         if (soloDue > 0) soloDue--;
         if (soloCd > 0) soloCd--;
@@ -4253,7 +4254,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** A client heard the band go into a guitar solo: if the fight can spare it, he stops for a moment to listen. */
     public void soloHeard() {
         BossState s = getBossState();
-        if (!inColiseum() || !bandWoken || soloCd > 0 || s.cutscene() || s == BossState.DEATH || s.qte()) return;
+        if (isMuertos() || !inColiseum() || !bandWoken || soloCd > 0 || s.cutscene() || s == BossState.DEATH || s.qte()) return;
         soloDue = 60;
     }
 
@@ -4317,7 +4318,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public void cutawayHeard(int kind) {
         BossState s = getBossState();
         if (kind < 1 || kind > Cutaway.values().length) return;
-        if (!inColiseum() || !bandWoken || cutawayCd > 0 || soloDue > 0 || s.cutscene() || s == BossState.DEATH || s.qte()) return;
+        // (never in phase four: the giant and the serpents do not wait while your eyes are somewhere else)
+        if (isMuertos() || !inColiseum() || !bandWoken || cutawayCd > 0 || soloDue > 0 || s.cutscene() || s == BossState.DEATH || s.qte()) return;
         if (tickCount - cutawayLast[kind - 1] < 1200 && cutawayLast[kind - 1] != 0) return;
         cutawayDue = 50;
         cutawayKind = kind;
@@ -6846,6 +6848,19 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             startDriving();
         }
     }
+
+    /** The Final Guardian, between moves or out of breath: never standing in you (a headdress and two wings, and you saw nothing else). Off you, until there is room to hit him. */
+    private void keepOff() {
+        LivingEntity you = getTarget();
+        if (!isMuertos() || you == null || getBossState() != BossState.WINDED && getBossState() != BossState.IDLE || Math.abs(you.getY() - getY()) > 4) return;
+        Vec3 off = position().subtract(you.position()).multiply(1, 0, 1);
+        double d = off.length();
+        if (d >= KEEP_OFF) return;
+        Vec3 way = d < 0.05 ? Vec3.directionFromRotation(0, getYRot()).scale(-1) : off.scale(1 / d);
+        move(net.minecraft.world.entity.MoverType.SELF, way.scale(Math.min(0.24, KEEP_OFF - d)));
+    }
+
+    private static final double KEEP_OFF = 2.9;
 
     // ------------------------------------------------------------------ phase two: flight
 

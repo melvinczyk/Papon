@@ -846,6 +846,13 @@ final class FightDraw {
             out.add("beds", AuraCritic.beds(story));
         }
         if (scene.equals("guardian")) {
+            // (VoiceDuck.music, tick by tick)
+            com.google.gson.JsonArray under = new com.google.gson.JsonArray();
+            for (int i = 0; i < story.ticks.size(); i++) {
+                final int now = i;
+                under.add(GuardianScene.song(story.ticks.get(i).state(), story.ticks.get(i).t(), story.said.stream().anyMatch(q -> q.who().equals("him") && now >= q.at() - 2 && now <= q.at() + q.ticks() + 6)));
+            }
+            out.add("song", under);
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
             for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
         }

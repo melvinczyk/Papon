@@ -1352,7 +1352,7 @@ public final class Cinematic {
             new Up(BossState.P4_HALFBAKED, "crowd", 0), new Up(BossState.P4_HALFBAKED, "hyped", 0), new Up(BossState.P4_HALFBAKED, "kneel", 0),
             new Up(BossState.P4_HALFBAKED, "back", 0), new Up(BossState.P4_HALFBAKED, "rises", -2), new Up(BossState.P4_HALFBAKED, "smirk6", -10),
             new Up(BossState.P4_BOW, null, 0), new Up(BossState.P4_BOW, null, 34), new Up(BossState.P4_BOW, null, 64), new Up(BossState.P4_BOW, "bowline", 3), new Up(BossState.P4_BOW, "bowline", 36), new Up(BossState.P4_BOW, "bowline", 60),
-            new Up(BossState.P4_BOW, "bowline", 81), new Up(BossState.P4_SERPENTS, null, 0), new Up(BossState.P4_SERPENTS, null, 46), new Up(BossState.P4_SERPENTS, null, 96), new Up(BossState.P4_SERPENTS, null, 150), new Up(BossState.P4_TALKING, null, 0),
+            new Up(BossState.P4_BOW, "bowline", 81), new Up(BossState.P4_SERPENTS, null, 0), new Up(BossState.P4_SERPENTS, null, 57), new Up(BossState.P4_SERPENTS, null, 104), new Up(BossState.P4_SERPENTS, null, 156), new Up(BossState.P4_TALKING, null, 0),
             new Up(BossState.P4_TOBAND, null, 0), new Up(BossState.P4_TOBAND, null, 48), new Up(BossState.P4_HONOR, null, 0), new Up(BossState.P4_HONOR, "honor", 37), new Up(BossState.P4_HONOR, "honor", 64), new Up(BossState.P4_HONOR, "farewell_a", -5), new Up(BossState.P4_HONOR, "farewell_a", 26),
             new Up(BossState.P4_HONOR, "farewell_b", -4), new Up(BossState.P4_HONOR, "farewell_c", -4), new Up(BossState.P4_HONOR, "farewell_c", 57), new Up(BossState.P4_HONOR, "nod", -4), new Up(BossState.P4_HONOR, "song", -2), new Up(BossState.P4_MUCHACHAS, null, 0), new Up(BossState.P4_MUCHACHAS, "rise", -3),
             new Up(BossState.P4_MUCHACHAS, "twirl", -6), new Up(BossState.P4_MUCHACHAS, "dip", 0), new Up(BossState.P4_GOODTIME, null, 0), new Up(BossState.P4_GOODTIME, "erupt", -2), new Up(BossState.P4_GOODTIME, "freeze", -1)};
@@ -1459,7 +1459,7 @@ public final class Cinematic {
             case 651 -> new Shot(band.add(2.2, 1.7 + d * 0.004, -3.2), at.add(0, 2.3, 0), 46, 0, cut, true);
             case 652 -> { double k = smooth(Mth.clamp(d / 40, 0, 1)); yield new Shot(band.add(7.2 - 0.8 * k, 2.2, -1.2), band.add(0, 2.5, -2.6), 50, 0, cut, true); }
             case 653 -> new Shot(band.add(-3.6 - d * 0.012, 1.5, -0.4), band.add(0.8, 2.0, -7.8), 56, 0, cut, true);
-            case 654 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(band.add(1.7 - 0.3 * k, 2.4, -4.6 + 0.5 * k), band.add(0, 2.45, 0), 46, 0, cut, true); }
+            case 654 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(band.add(-2.2 + 0.2 * k, 2.3, -4.0 + 0.2 * k), band.add(0, 2.08, 0), 49, 0, cut, true); }
             // goodbye: the two of them, and then the one who says it; the singer; the trumpet, and every one of them
             case 655 -> new Shot(band.add(-3.4 + d * 0.012, 2.1, -1.4 - d * 0.012), band.add(-2.6, 2.2, -6), 54, 0, cut, true);
             case 656 -> { double k = smooth(Mth.clamp(d / 50, 0, 1)); yield new Shot(band.add(-1.6 - 0.25 * k, 2.3, -3.4 - 0.4 * k), band.add(-4.8, 2.3, -6.2), 44, 0, cut, true); }

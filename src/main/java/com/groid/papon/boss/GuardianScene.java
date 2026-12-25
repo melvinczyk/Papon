@@ -190,7 +190,7 @@ public final class GuardianScene {
      *  where on it ({@code angle}, degrees) and how many times round. They go by in front of the moon as he says the second name; by the end of P4_SERPENTS each is as long as its
      *  ring is; and their heads pass each other behind his fist ("Now we're TALKING!"). */
     public record Loop(double s0, double ra, double rb, double y, double angle, double laps) {}
-    public static final Loop[] LOOPS = {new Loop(116, 47, 33, 15, 180, 1.75), new Loop(110, 48, 34.5, 25, -20, 1.75)};
+    public static final Loop[] LOOPS = {new Loop(133, 47, 33, 15, 180, 1.75), new Loop(136, 48, 34.5, 25, -20, 1.75)};
 
     /** When each of them opens its mouth (P4_SERPENTS): the one in the faces of the people it comes down past; and, in turn, over him. */
     public static final int[][] ROARS = {{8}, {104}};
@@ -262,6 +262,12 @@ public final class GuardianScene {
         if (s != BossState.P4_HALFBAKED) return -1;
         if (t < at("flash")) return 0;
         return 1 - 0.35F * ramp(t, at("kneel") - 10, at("kneel") + 30) + 0.35F * ramp(t, at("rises"), at("rises") + 40);
+    }
+
+    /** How loud his last song may be (1: as it is; VoiceDuck.music): well down under his lines once it has begun, all but gone while everything stands still, back for the first sung word. */
+    public static float song(BossState s, float t, boolean talking) {
+        float held = s == BossState.P4_GOODTIME ? 1 - 0.88F * ramp(t, at("freeze") - 4, at("freeze") + 2) * (1 - ramp(t, at("glint"), at("go") - 8)) : 1;
+        return Math.min(held, talking && (s == BossState.P4_MUCHACHAS || s == BossState.P4_GOODTIME) ? 0.4F : 1);
     }
 
     /** That murmur; and where the last shot of the stands ends in P4_SOULS (client/Cinematic.GUARDIAN). */

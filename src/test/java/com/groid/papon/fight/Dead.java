@@ -258,7 +258,7 @@ final class Dead {
         who.put("fanW", new SceneCritic.Who(new Vec3(12.1, 8.2, 21.7), new Vec3(12.1, 7, 21.7), 1.9, 197));
         who.put("fanE", new SceneCritic.Who(new Vec3(22.1, 9.2, 18), new Vec3(22.1, 8, 18), 1.9, 215));
         who.put("fanD", new SceneCritic.Who(new Vec3(12.0, 9.2, 44.5), new Vec3(12.0, 8, 44.5), 1.9, 180));
-        if (s != P4_SERPENTS || k.t() >= 54) return;
+        if (s != P4_SERPENTS || k.t() >= 58) return;
         Vec3 h = GuardianScene.path(0).at(Math.max(0, GuardianScene.flown(s, k.t())) * SkySerpentEntity.SPEED);
         who.put("serpent", new SceneCritic.Who(h, h.add(0, -6, 0), 12, 0));
     }

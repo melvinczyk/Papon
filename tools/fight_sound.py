@@ -54,14 +54,28 @@ def mix(scene, t0, t1):
     for c in d['cues']:
         if '.boss2.' in c['sound']:
             a, m = int((c['at'] - t0) / 20 * SR), len(F.pcm(file_of(c['sound']), 1))
-            under[max(0, a):max(0, a + m)] = 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
+            under[max(0, a):max(0, a + m)] = 0.45 if scene == 'apology' else 0.6 if d.get('beds') else 0.8                  # (VoiceDuck.MUSIC_UNDER_HOUSE)
+    if 'song' in d:                                    # (tick by tick: GuardianScene.song, as VoiceDuck follows it)
+        v, was = [], 1.0
+        for want in d['song']:
+            was += (want - was) * (0.3 if want < was else 0.12)
+            v.append(was)
+        under = np.interp(t0 + np.arange(n) / SR * 20, np.arange(len(v)), v)
     talk = [(c['at'], c['at'] + len(F.pcm(file_of(c['sound']), 1)) / SR * 20) for c in d['cues'] if '.boss2.' in c['sound']]
+    # the stands' own voices in his arrival and his apology: down under him however long ago they began (SoundMix.Stands)
+    hush, was = [], 1.0
+    for i in range(t1 + 2):
+        want = 0.22 if any(x - 2 <= i <= z + 6 for x, z in talk) else 1.0
+        was += (want - was) * (0.6 if want < was else 0.1)
+        hush.append(was)
+    hush = np.interp(t0 + np.arange(n) / SR * 20, np.arange(len(hush)), hush)
     for c in d['cues']:
         path = file_of(c['sound'])
         if not path or not os.path.exists(path):
             lost.append(c['sound'])
             continue
         long_, start = c.get('music'), c['at'] - c.get('pre', 0) * 20
+        stands = scene in ('wake', 'apology') and c['sound'].startswith(('papon:aura.roar', 'papon:aura.swoon', 'papon:aura.chant', 'papon:crowd.'))
         if not (t0 <= c['at'] <= t1 or long_ and c['at'] <= t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]
@@ -75,7 +89,7 @@ def mix(scene, t0, t1):
             side = float(v @ r / max(1e-3, np.linalg.norm(r)) / max(1.0, far))
             gains = np.array([1 - 0.5 * max(0, side), 1 + 0.5 * min(0, side)]) * max(0.0, 1 - far / (reach(c['sound']) * max(1.0, c['volume'])))
         if not (long_ or c.get('flat') or ':voice.' in c['sound'] or ':boss.cine_' in c['sound'] or ':boss.laser_' in c['sound'] or ':boss.giant_' in c['sound']):
-            gains = gains * (0.185 if any(x <= c['at'] < z for x, z in talk) else 0.5)          # (SoundMix.FIGHT, VoiceDuck.get)
+            gains = gains * (0.5 if stands else 0.185 if any(x <= c['at'] < z for x, z in talk) else 0.5)          # (SoundMix.FIGHT, VoiceDuck.get)
         if ':voice.band.' in c['sound'] and '.count' not in c['sound'] and not c.get('flat'):
             gains = gains * 0.62                                                                   # (SoundMix.BAND)
         a = int((start - t0) / 20 * SR)
@@ -89,7 +103,7 @@ def mix(scene, t0, t1):
         m = min(n - a, len(y))
         if m <= 0:
             continue
-        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (under[a:a + m] if long_ else 1)).T.astype(np.float32)
+        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands else under[a:a + m] if long_ or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
     if lost:
         print('  ! no such sound: ' + ', '.join(sorted(set(lost))))
     return out
