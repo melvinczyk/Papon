@@ -149,7 +149,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     }
 
     /** Bones whose world positions are kept as they are drawn, for the cutscene's camera (phase four: his fists, the scar). */
-    private static final String[] TRACKED = {"hand_r", "hand_l", "scar"};
+    private static final String[] TRACKED = {"hand_r", "hand_l", "scar", "bow_tip_u", "bow_tip_l"};
     private static final java.util.Map<Integer, java.util.Map<String, net.minecraft.world.phys.Vec3>> BONES = new java.util.HashMap<>();
 
     /** Where one of the TRACKED bones was drawn last (world), or null. */

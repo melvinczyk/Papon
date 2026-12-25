@@ -255,7 +255,7 @@ final class FightDraw {
         Vec3[] eyes = {world(a, m, "eye_r", k), world(a, m, "eye_l", k)};
         ((Map<Integer, Vec3[]>) Cast.get(BossRenderer.class, null, "EYES")).put(777, eyes);
         Map<String, Vec3> at = new HashMap<>();
-        for (String n : new String[]{"hand_r", "hand_l", "scar"}) if (m.containsKey(n)) at.put(n, world(a, m, n, k));
+        for (String n : new String[]{"hand_r", "hand_l", "scar", "bow_tip_u", "bow_tip_l"}) if (m.containsKey(n)) at.put(n, world(a, m, n, k));
         ((Map<Integer, Map<String, Vec3>>) Cast.get(BossRenderer.class, null, "BONES")).put(777, at);
         return a;
     }
@@ -467,6 +467,7 @@ final class FightDraw {
             case GRAB -> "grab_" + r.animKind();
             case PLAY -> "play_" + (r.singer() ? "singer" : r.animKind());
             case SCARED -> "scared";
+            case BOW -> "bow";
             case END_RUN, END_STOP, END_HOLD, END_PLAY, END_BARE -> s.name().toLowerCase(Locale.ROOT);
             case ROBBED -> "robbed";
             case AWED -> "awed";
@@ -784,13 +785,13 @@ final class FightDraw {
                     players[j].pose(i);
                 }
                 boolean up = last && Dead.girls(k.state(), k.t());
-                for (int j = 0; up && j < girls.length; j++) {
+                for (int j = 0; up && j < girls.length; j++) if (Dead.up(j, k.state(), k.t())) {
                     ask("girl " + j, girls[j], Dead.dances(j, k.state(), k.t()), i);
                     girls[j].pose(i);
                 }
                 if (!picks.contains(i)) continue;
                 track.frame(i);
-                for (int j = 0; up && j < girls.length; j++) track.pose("girl " + j, girls[j]);
+                for (int j = 0; up && j < girls.length; j++) if (Dead.up(j, k.state(), k.t())) track.pose("girl " + j, girls[j]);
                 String rigName = rig(k);
                 track.pose("him " + rigName, a);
                 if (truck || shop) track.pose("small", small);
@@ -991,6 +992,7 @@ final class FightDraw {
         o.add("moon", v(Cast.boss.moonPos()));
         o.addProperty("robbed", false);
         o.addProperty("night", night(k));
+        if (guardian && GuardianScene.lit(k.state())) o.addProperty("lamps", true);
         o.addProperty("dusk", com.groid.papon.boss.Dusk.on(k.state()) ? 1 : 0);
         dusk();
         o.addProperty("fog", fog(k));

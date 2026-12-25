@@ -73,11 +73,11 @@ public final class GuardianCues {
         far(l, "", GuardianScene.BOW_HIT, "papon:guardian.struck", 1.0F, 1.0F);
         far(l, "", GuardianScene.BOW_SMOKE, "papon:guardian.tear", 1.0F, 1.0F);
         l = of(m, BossState.P4_SERPENTS);
-        far(l, "", 6, "papon:guardian.roar1", 1.0F, 1.0F);
+        far(l, "", GuardianScene.ROARS[0][0], "papon:guardian.roar1", 1.0F, 1.0F);
         far(l, "", 60, "papon:guardian.over", 1.0F, 1.0F);
-        far(l, "", 172, "papon:guardian.roar2", 0.9F, 0.9F);
+        far(l, "", GuardianScene.ROARS[1][0], "papon:guardian.roar2", 0.9F, 0.9F);
         l = of(m, BossState.P4_TOBAND);
-        for (int i = 1; i <= 8; i++) add(l, "", i * 12, "papon:god.step", GuardianScene.stand(BossState.P4_TOBAND, i * 12), 0.5F, 1.0F + 0.06F * (i % 2));
+        for (int i = 1; i <= 6; i++) add(l, "", i * 13, "papon:god.step", GuardianScene.stand(BossState.P4_TOBAND, i * 13), 0.5F, 1.0F + 0.06F * (i % 2));
         l = of(m, BossState.P4_MUCHACHAS);
         Vec3 floor = GuardianScene.FLOOR, with = GuardianScene.WITH;
         him(l, "p4.clap", 0, "papon:guardian.clap", floor, 1.0F, 1.0F);

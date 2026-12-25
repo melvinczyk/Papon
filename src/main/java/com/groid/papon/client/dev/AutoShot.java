@@ -501,7 +501,7 @@ public final class AutoShot {
         if (s == BossState.P2_APOLOGY && t == 83) mc.options.particles().set(net.minecraft.client.ParticleStatus.MINIMAL);
         if (s == BossState.P2_APOLOGY && t == 88) once(mc, "c22p_apology_no_particles");
         if (s == BossState.P2_APOLOGY && t == 92) mc.options.particles().set(net.minecraft.client.ParticleStatus.ALL);
-        if (s == BossState.IDLE && b.isPhaseTwo() && colMark < 0 && taken.contains("c25_where_were_we")) colMark = tick;
+        if (s == BossState.IDLE && b.isPhaseTwo() && colMark < 0 && taken.contains("c33_where_were_we")) colMark = tick;
         // the first sung word: the opening pyrotechnics (PyroShow), as you see them, him in the middle of the frame
         if (colMark > 0 && COLISEUM) {
             int k0 = tick - colMark;

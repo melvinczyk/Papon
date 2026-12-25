@@ -666,12 +666,12 @@ class Picture:
             inst, w, h = ROLES[i]
             hide = [x + e for x in INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic') or fr['robbed'] and i == 0 and x == inst]
             hide += [b for b, on in (('bow', inst == 'violin'), ('mic_stand', i == 0), ('shades', i == 0), ('chair', i == 9)) if not on]
-            self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, 14 if n > 0.3 else 0)
+            self.rig('mariachi', 'band %d' % i, b[:3], b[3], (1.12 * w, 1.12 * h), k.tex['mariachi_muertos'] if fr['bones'][i] else None, hide, (15 if fr.get('lamps') else 14) if n > 0.3 else 0)
         for i, b in enumerate(fr['dancers']):
             if fr['rig'] and self.scene['scene'] in ('truck', 'open'):
                 self.rig('wandering_papon', 'small', b[:3], b[3], 1.0)
             else:
-                self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=10 if n > 0.3 else 0)
+                self.rig('salsa_dancer', 'girl %d' % i, b[:3], b[3], 1.6, k.tex['salsa_dancer_%d' % (i % 4)], least=15 if fr.get('lamps') else 10 if n > 0.3 else 0)
         if fr.get('car'):
             c = fr['car']
             rig = k.rigs['skyline' if c[5] == 1 else 'caravan']

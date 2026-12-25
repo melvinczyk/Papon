@@ -38,7 +38,14 @@ public final class GuardianFx {
     private GuardianFx() {}
 
     /** Where he has been drawn: his eyes and his scar (all on the flat front of him), the fist the bow is in. */
-    public record Him(Vec3 eyeR, Vec3 eyeL, Vec3 scar, @Nullable Vec3 hand) {}
+    public record Him(Vec3 eyeR, Vec3 eyeL, Vec3 scar, @Nullable Vec3 hand, @Nullable Bow bow) {}
+
+    /** The fist that draws it, and where its string is tied. */
+    public record Bow(Vec3 draw, Vec3 up, Vec3 low) {}
+
+    /** ...if all of it has been drawn. */
+    @Nullable
+    public static Bow bow(@Nullable Vec3 draw, @Nullable Vec3 up, @Nullable Vec3 low, Vec3 bowl) { return draw == null || up == null || low == null ? null : new Bow(draw.subtract(bowl), up.subtract(bowl), low.subtract(bowl)); }
 
     private static final float[] SOUL = {0.32F, 1F, 0.52F}, SOUL_CORE = {0.9F, 1F, 0.93F}, HOT = {1F, 0.84F, 0.5F}, GILT = {1F, 0.72F, 0.26F}, WHITE = {1F, 1F, 1F};
     /** What comes to him in the dark, green to blue. */
@@ -63,8 +70,10 @@ public final class GuardianFx {
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
             case P4_BOW -> { house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); }
             case P4_SERPENTS -> house(f, t + at("halfbaked_end") - at("flash") + at("bow_end"));
-            case P4_MUCHACHAS -> girls(f, t);
-            case P4_GOODTIME -> glint(f, t, face);
+            case P4_TOBAND -> lamps(f, s, t);
+            case P4_HONOR -> { lamps(f, s, t); rockets(f, t - at("song"), 9); }
+            case P4_MUCHACHAS -> { lamps(f, s, t); rockets(f, t + at("honor_end") - at("song"), 9); girls(f, t); }
+            case P4_GOODTIME -> { lamps(f, s, t); if (GuardianScene.still(s, t) == 0) rockets(f, t - at("erupt"), 22); glint(f, t, face); }
             default -> {}
         }
         return f;
@@ -306,13 +315,13 @@ public final class GuardianFx {
     /** What it leaves of the place, {@code d} ticks after: rockets over it, flowers up out of the sand wherever it went, and it rains marigolds. */
     private static void house(TaleFx.Frame f, float d) {
         if (d < 0) return;
-        rockets(f, d);
+        rockets(f, d, GuardianScene.ROCKETS.length);
         blooms(f, d);
         petals(f, d);
     }
 
-    private static void rockets(TaleFx.Frame f, float d) {
-        for (int n = 0; n < GuardianScene.ROCKETS.length; n++) {
+    private static void rockets(TaleFx.Frame f, float d, int most) {
+        if (d > -11) for (int n = 0; n < most; n++) {
             float[] q = GuardianScene.ROCKETS[n];
             float e = d - q[0];
             Vec3 c = new Vec3(q[1], q[2], q[3]);
@@ -387,9 +396,20 @@ public final class GuardianFx {
         if (got >= 0 && got < 16) glow(f, hand, 0.6 + got * 0.10, SOUL_CORE, 0.8F * (1 - got / 16));
         float pull = ramp(t, 34, loose - 4) * (t < loose ? 1 : 0);
         glow(f, hand, 0.35 + 0.35 * pull, SOUL, 0.5F * pull * (0.85F + 0.15F * Mth.sin(t * 1.1F)));
+        // the string, to his fist, wherever that is; and what is on it: of the same light, brighter the farther back it comes, longer than the bow
+        Bow q = h.bow;
+        if (q != null && t >= GuardianScene.BOW_NOCK && t < loose) {
+            Vec3 way = hand.subtract(q.draw).normalize(), tip = hand.add(way.scale(1.5));
+            for (Vec3 end : new Vec3[]{q.up, q.low}) TaleFx.line(f, end, q.draw, 0.035, SOUL_CORE, 0.95F);
+            float on = ramp(t, GuardianScene.BOW_NOCK, GuardianScene.BOW_NOCK + 6);
+            TaleFx.line(f, q.draw, q.draw.lerp(tip, on), 0.07 + 0.03 * pull, SOUL_CORE, 0.95F);
+            TaleFx.line(f, q.draw, q.draw.lerp(tip, on), 0.2 + 0.14 * pull, SOUL, 0.45F);
+            glow(f, q.draw.lerp(tip, on), 0.28 + 0.5 * pull, SOUL_CORE, 0.55F + 0.4F * pull);
+            glow(f, q.draw, 0.3, SOUL, 0.6F);
+        }
         // away; and it is a long way, and it gets there
         if (t >= loose && t < hit + 40) {
-            Vec3 from = him.add(0, 3.2, -1.4);
+            Vec3 from = hand;
             float k = Mth.clamp((t - loose) / (hit - loose), 0, 1), gone = t > hit ? Math.max(0, 1 - (t - hit) / 14F) : 1;
             Vec3 head = from.lerp(MOON, k * k), tail = from.lerp(MOON, Math.max(0, k * k - 0.3));
             TaleFx.line(f, tail, head, 0.22 + 1.6 * k * k, SOUL_CORE, 0.95F * gone);
@@ -400,13 +420,52 @@ public final class GuardianFx {
         }
     }
 
+    // ------------------------------------------------------------------ the lamps
+
+    /** They stand in the light of the lamps: himself and his band from the goodbye on, and the dancers. */
+    static boolean lit() {
+        PaponBossEntity b = boss();
+        return b != null && GuardianScene.lit(b.getBossState());
+    }
+
+    private static final float[] WARM = {1F, 0.80F, 0.46F};
+    /** Along the top of the wall behind his band: where each lamp is, what it is on, its colour (FIESTA). */
+    private static final float[][] LAMPS = {{-34, -10, 0}, {-22, -14, 1}, {-9, -4, 2}, {9, 4, 3}, {22, 14, 1}, {34, 10, 0}};
+
+    private static void lamps(TaleFx.Frame f, BossState s, float t) {
+        float one = GuardianScene.lamp(s, t), all = GuardianScene.lamps(s, t);
+        if (one > 0) shaft(f, new Vec3(0, 27, -34.6), new Vec3(0, 0.05, -33.4), 0.5, 5.6, WARM, 0.15F * one);
+        if (all <= 0) return;
+        float d = s == BossState.P4_HONOR ? t - at("song") : 200;
+        for (int i = 0; i < LAMPS.length; i++) {
+            float[] q = LAMPS[i];
+            // (each on the beat after the last; and slowly from side to side)
+            float on = all * ramp(d, i * 1.5F, i * 1.5F + 2);
+            double sway = 3.2 * Math.sin(t * 0.045 + i * 1.7);
+            shaft(f, new Vec3(q[0], 25, -51), new Vec3(q[1] + sway, 0.05, -21.5 + 2.5 * Math.cos(t * 0.04 + i)), 0.45, 3.6, FIESTA[(int) q[2]], 0.17F * on);
+            glow(f, new Vec3(q[0], 25, -51), 1.5 + 1.8 * (1 - ramp(d, i * 1.5F + 2, i * 1.5F + 14)), FIESTA[(int) q[2]], 0.9F * on);
+        }
+    }
+
+    /** A lamp's light through the smoke of the place, and what it makes on the sand. */
+    private static void shaft(TaleFx.Frame f, Vec3 from, Vec3 to, double thin, double wide, float[] c, float a) {
+        for (int i = 0; i < 16; i++) {
+            double p = i * Math.PI / 8, q = p + Math.PI / 8;
+            Vec3 u = new Vec3(Math.cos(p), 0, Math.sin(p)), v = new Vec3(Math.cos(q), 0, Math.sin(q));
+            TaleFx.quad(f, from.add(u.scale(thin)), from.add(v.scale(thin)), to.add(v.scale(wide)), to.add(u.scale(wide)), c, a, 0.12F * a);
+            TaleFx.quad(f, to.add(u.scale(wide * 0.55)), to.add(v.scale(wide * 0.55)), to, to, c, 1.5F * a, 1.9F * a);
+            TaleFx.quad(f, to.add(u.scale(wide * 0.55)), to.add(v.scale(wide * 0.55)), to.add(v.scale(wide)), to.add(u.scale(wide)), c, 1.5F * a, 0);
+        }
+    }
+
     // ------------------------------------------------------------------ the dancers, and the last of it
 
     private static void girls(TaleFx.Frame f, float t) {
-        float d = t - at("rise");
-        if (d < -4 || d > 46) return;
-        float up = Math.min(ramp(d, -4, 3), 1 - ramp(d, 12, 46));
-        for (Vec3 g : GuardianScene.GIRLS) {
+        for (int n = 0; n < GuardianScene.GIRLS.length; n++) {
+            Vec3 g = GuardianScene.GIRLS[n];
+            float d = t - GuardianScene.rises(n);
+            if (d < -4 || d > 46) continue;
+            float up = Math.min(ramp(d, -4, 3), 1 - ramp(d, 12, 46));
             for (int i = 0; i < 8; i++) {
                 double a = i * Math.PI / 4 + d * 0.05, b = a + Math.PI / 4, r = 1.25;
                 Vec3 p = g.add(Math.cos(a) * r, 0.04, Math.sin(a) * r), q = g.add(Math.cos(b) * r, 0.04, Math.sin(b) * r);
@@ -468,7 +527,7 @@ public final class GuardianFx {
         List<Vec3> band = new ArrayList<>();
         if (b.getBossState() == BossState.P4_SOULS) b.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160), e -> !e.hired()).stream()
                 .sorted(java.util.Comparator.comparingInt(e -> e.getRole().ordinal())).forEach(e -> band.add(e.getPosition(partial).subtract(bowl)));
-        Him h = new Him(r.subtract(bowl), l.subtract(bowl), scar.subtract(bowl), hand == null ? null : hand.subtract(bowl));
+        Him h = new Him(r.subtract(bowl), l.subtract(bowl), scar.subtract(bowl), hand == null ? null : hand.subtract(bowl), bow(BossRenderer.bonePos(b, "hand_r"), BossRenderer.bonePos(b, "bow_tip_u"), BossRenderer.bonePos(b, "bow_tip_l"), bowl));
         TaleFx.draw(at(b.getBossState(), t, b.getPosition(partial).subtract(bowl), h, crowd == null ? List.of() : crowd.seatList(), band), m, cam);
     }
 

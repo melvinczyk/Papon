@@ -22,9 +22,12 @@ public final class GuardianScene {
     public static final double LIFT = 3;
     /** The dancers, and the one he goes to; where he stands with her. */
     public static final Vec3[] GIRLS = {new Vec3(12, 0, 22.2 - B), new Vec3(6, 0, 21.0 - B), new Vec3(-6, 0, 21.0 - B), new Vec3(-12, 0, 22.2 - B)};
+    /** The two outside on his first clap, the two inside on his second. */
+    public static int rises(int girl) { return at("rise") + (girl == 0 || girl == 3 ? 0 : 6); }
     public static final int HER = 1;
-    public static final Vec3 WITH = new Vec3(4.55, 0, 19.1 - B);
-    private static final float TO_HER = -397.2F;
+    public static final Vec3 WITH = new Vec3(3.0, 0, 20.1 - B);
+    /** On his way to her; at her side, and open to the house; and over her. */
+    private static final float TO_HER = -381, BESIDE = -374, OVER_HER = -408;
 
     public static int at(String beat) { return VoiceLines.beat("p4." + beat, 100000); }
 
@@ -49,7 +52,7 @@ public final class GuardianScene {
     public static Vec3 stand(BossState s, float t) {
         return switch (s) {
             case P4_SOULS -> MARK.add(0, LIFT * ramp(t, STANDS + 6, STANDS_END), 0).lerp(FACE, ramp(t, at("band") + 40, at("singer") - 16));
-            case P4_TOBAND -> BAND.add(0, 0, 12.6 * (1 - walked(t, 0, at("toband_end") - 4)));
+            case P4_TOBAND -> BAND.add(0, 0, 10.2 * (1 - walked(t, 0, at("toband_end") - 4)));
             case P4_HONOR -> BAND;
             case P4_MUCHACHAS -> FLOOR.lerp(WITH, walked(t, at("rise") + 4, at("twirl") - 3));
             case P4_GOODTIME -> WITH;
@@ -72,8 +75,9 @@ public final class GuardianScene {
             case P4_BOW -> -180 * ramp(t, 0, 16);
             case P4_SERPENTS, P4_TOBAND, P4_HONOR -> -180;
             case P4_TALKING -> -180 - 180 * ramp(t, 0, 10);
-            case P4_MUCHACHAS -> Mth.lerp(ramp(t, at("rise") - 4, at("rise") + 12), -290 - 70 * ramp(t, 0, 14), TO_HER);
-            case P4_GOODTIME -> Mth.lerp(ramp(t, 0, 14), TO_HER, -360);
+            case P4_MUCHACHAS -> t < at("twirl") - 14 ? Mth.lerp(ramp(t, at("rise") + 2, at("rise") + 16), -290 - 70 * ramp(t, 0, 14), TO_HER)
+                    : Mth.lerp(ramp(t, at("dip") - 8, at("dip") + 4), Mth.lerp(ramp(t, at("twirl") - 14, at("twirl")), TO_HER, BESIDE), OVER_HER);
+            case P4_GOODTIME -> Mth.lerp(ramp(t, 0, 14), OVER_HER, -360);
             default -> 0;
         };
     }
@@ -168,7 +172,7 @@ public final class GuardianScene {
 
     // ------------------------------------------------------------------ the bow, and what it calls down
 
-    public static final int BOW_FORM = 8, BOW_LOOSE = 66, BOW_HIT = 76, BOW_SMOKE = 86;
+    public static final int BOW_FORM = 8, BOW_NOCK = 30, BOW_LOOSE = 66, BOW_HIT = 76, BOW_SMOKE = 86;
 
     /** Its spot in the sky, how wide and high it goes round, which way. */
     public static Vec3 portal(int kind) {
@@ -182,14 +186,20 @@ public final class GuardianScene {
 
     public static int way(int kind) { return kind == 0 ? 1 : -1; }
 
-    /** The one pass over his head: off its round at {@code s0}, in low over the stands. */
-    public static final double OVER = 96;
-    public static final Vec3 OVER_FROM = new Vec3(-34, 15, -20), OVER_TO = new Vec3(38, 15, 24);
+    /** Off its round at {@code s0} (blocks from the smoke), down at him, and on to a ring over the sand, in between the stands: half its length ({@code ra}, {@code rb}) and how high,
+     *  where on it ({@code angle}, degrees) and how many times round. They go by in front of the moon as he says the second name; by the end of P4_SERPENTS each is as long as its
+     *  ring is; and their heads pass each other behind his fist ("Now we're TALKING!"). */
+    public record Loop(double s0, double ra, double rb, double y, double angle, double laps) {}
+    public static final Loop[] LOOPS = {new Loop(116, 47, 33, 15, 180, 1.75), new Loop(110, 48, 34.5, 25, -20, 1.75)};
+
+    /** When each of them opens its mouth (P4_SERPENTS): the one in the faces of the people it comes down past; and, in turn, over him. */
+    public static final int[][] ROARS = {{8}, {104}};
 
     private static final SerpentPath[] PATHS = new SerpentPath[2];
 
     public static SerpentPath path(int kind) {
-        if (PATHS[kind] == null) PATHS[kind] = new SerpentPath(portal(kind), Vec3.ZERO, radius(kind), height(kind), way(kind), kind == 0 ? List.of(new SerpentPath.Dive(OVER, OVER_FROM, OVER_TO)) : List.of());
+        if (PATHS[kind] == null) PATHS[kind] = new SerpentPath(portal(kind), Vec3.ZERO, radius(kind), height(kind), way(kind), List.of(),
+                List.of(new SerpentPath.Ring(LOOPS[kind].s0, Vec3.ZERO, LOOPS[kind].ra, LOOPS[kind].rb, LOOPS[kind].y, Math.toRadians(LOOPS[kind].angle), way(kind), LOOPS[kind].laps)));
         return PATHS[kind];
     }
 
@@ -224,7 +234,24 @@ public final class GuardianScene {
     public static float still(BossState s, float t) { return s == BossState.P4_GOODTIME ? ramp(t, at("freeze") - 1, at("freeze") + 3) * (1 - ramp(t, at("go") - 4, at("go"))) : 0; }
 
     /** The night of it. Never so dark that nobody can see what it does to them; and the lamps of the dead's house are lit. */
-    public static float night(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 0, 40), 0.92F, 0.52F) : s == BossState.P4_SOULS ? 0.52F : s == BossState.P4_HALFBAKED ? t < at("flash") ? 0.92F : 0.34F : s == BossState.P4_BOW ? Mth.lerp(ramp(t, 0, 60), 0.34F, 0.55F) : 0.55F; }
+    public static float night(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 0, 40), 0.92F, 0.52F) : s == BossState.P4_SOULS ? 0.52F : s == BossState.P4_HALFBAKED ? t < at("flash") ? 0.92F : 0.34F : s == BossState.P4_BOW ? Mth.lerp(ramp(t, 0, 60), 0.34F, 0.55F) : 0.55F - 0.24F * lamps(s, t); }
+
+    /** The lamps of the house, all of them at once, on the first of the brass: his last song has colour in it. Out while everything stops, and back on the first word. */
+    public static float lamps(BossState s, float t) { return s == BossState.P4_HONOR ? ramp(t, at("song"), at("song") + 3) : s == BossState.P4_MUCHACHAS ? 1 : s == BossState.P4_GOODTIME ? 1 - still(s, t) : 0; }
+
+    /** Until then there is one, over the two of them and nobody else. */
+    public static float lamp(BossState s, float t) { return s == BossState.P4_TOBAND ? ramp(t, 30, 60) : s == BossState.P4_HONOR ? 1 - lamps(s, t) : 0; }
+
+    /** They stand in the light of them from here: {@link com.groid.papon.client.MariachiRenderer}, SalsaDancerRenderer. */
+    public static boolean lit(BossState s) { return s == BossState.P4_TOBAND || s == BossState.P4_HONOR || s == BossState.P4_MUCHACHAS || s == BossState.P4_GOODTIME; }
+
+    /** "It has been an honor": all thirteen of them bow to him, from here till here (P4_HONOR). */
+    public static int bows() { return at("honor") + 38; }
+
+    public static int up() { return at("honor") + 90; }
+
+    /** "¡Vámonos!": all of them. */
+    public static int vamonos() { return at("farewell_c") + 58; }
 
     /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it. Not a sound out of them (2026-12-24, the user, after hearing them all the way through: "silent throughout
      *  except when we cut to them but it should be quiet"): a murmur in the shots that are of them, "my sisters" and the four they give theirs in, gone with the cut; nothing in the dark

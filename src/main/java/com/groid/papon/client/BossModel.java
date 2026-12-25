@@ -370,6 +370,10 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
             bow = k >= 1 ? 1 : (float) Math.max(0.05, Mth.sin(k * Mth.PI * 0.5F) * (1 + 0.25F * Mth.sin(k * Mth.PI)));
         }
         scale("aztec_bow", bow);
+        // (its string is there or drawn, never both; in scene 6 it is light, to his fist: GuardianFx.bow)
+        CoreGeoBone drawn = getAnimationProcessor().getBone("bow_drawn");
+        boolean back = s == BossState.P4_BOW ? t >= com.groid.papon.boss.GuardianScene.BOW_NOCK && t < com.groid.papon.boss.GuardianScene.BOW_LOOSE : drawn != null && drawn.getScaleX() > 0.5F;
+        scale("bow_string", back ? 0 : 1);
         scale("penacho", s.theEnd() ? 1 - com.groid.papon.boss.DeathScene.spent(s, t) : boss.isMuertos() ? 1 : 0);
         boolean scarred = s.theEnd() ? com.groid.papon.boss.DeathScene.scar(s, t) > 0.03F : boss.isMuertos() || s.phaseFour();
         scale("scar", scarred ? 1 : 0);

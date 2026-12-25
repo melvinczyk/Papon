@@ -3,6 +3,7 @@
 #   tools/fight_draw.sh tale                      three pictures a shot: build/fight/tale_sheet_<n>.jpg; its shots: tale_shots.txt
 #   tools/fight_draw.sh tale:P4_IGNIS,P4_THRONE   some states (tale_pick_<n>.jpg)
 #   tools/fight_draw.sh tale:P4_IGNIS@100-140     every tick of a stretch: build/fight/tale_clip.mp4 (@100: one tick)
+#   --pose: everything but the pictures (then tools/fight_try.py <scene> every=12: a page of every twelfth tick, in seconds)
 #   --list: only the shots, nothing drawn; --big: pictures 960 wide, each its own png
 # Scenes: fight/Story. Not drawn: particles, spell effects. After changing anything but client/Cinematic and the scenes' own classes: ./gradlew simClasspath
 set -e
@@ -27,5 +28,5 @@ BAD=0; for p in "${PIDS[@]}"; do wait "$p" || BAD=1; done
 for p in "${PICK[@]}"; do cat "build/fight/draw/${p%%:*}.log"; done
 [ $BAD = 0 ]
 case " ${PICK[*]} " in *" apology:@0-99999 "*) python3.11 tools/fight_band.py apology || BAD=1;; esac      # (nobody in the band stands idle)
-case " ${OPT[*]} " in *" --list "*) exit 0;; esac
+case " ${OPT[*]} " in *" --list "*|*" --pose "*) exit 0;; esac
 exec python3.11 tools/fight_draw.py "${OPT[@]}" "${PICK[@]}"

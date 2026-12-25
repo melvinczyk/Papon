@@ -3967,8 +3967,9 @@ def b_p4_halfbaked():
 BOW_UP = [-138, 0, -12]          # the bow arm up at the moon (left)
 NOCK_R = [-124, -54, 2]          # the right hand at the bow, nocking
 DRAW_R = [-136, 30, 44]          # drawn back to his cheek
-# the same in scene 6, for Arms: his left, up at the moon and straight; the right to the string; all the way back
-AIM, NOCK, DRAWN = ([-128, 0, -6], 1.5, 5), ([-122, -30, 4], 1.7, 6), ([-60, 0, 92], 1.0, 0)
+# the same in scene 6, for Arms: his left, up at the moon and straight; the right out to the string, and all the way back to his cheek, under his eye (the string and what is on it are
+# light, from the tips of the bow to that fist: client/GuardianFx.bow)
+AIM, NOCK, DRAWN = ([-128, 0, -4], 1.75, 6), ([-118, -34, 0], 2.0, 7), ([-84, 26, 0], 1.0, 4)
 
 
 def bow_shot(a, t0, draw, loose):
@@ -3983,14 +3984,15 @@ def b_p4_bow():
     call, end = beat('p4.bowline', 104), beat('p4.bow_end', 233)
     a = B('p4_bow', end, 'hold')
     nock, draw, loose = 1.4, 1.75, 3.3
-    bow_shot(a, nock, draw, loose)
     A = Arms(a)
     A.at(0, A.REST, A.m(A.HIP)).at(.4, None, ([-70, 0, -16], 1.3, 4)).at(.75, A.REST, ([-74, 0, -14], 1.35, 4)).at(1.35, None, AIM).at(nock, NOCK).at(draw, NOCK)
-    A.at(2.55, ([-104, 0, 46], 1.45, 6.5)).at(2.95, ([-72, 0, 84], 1.1, 3)).at(loose - .06, DRAWN).at(loose + .1, ([-24, 0, 108], 1.5, 0), None, OUTQ).at(loose + 1.1, ([-24, 0, 104], 1.5, 0), AIM).at(call - .35, A.REST, ([-30, 0, -26], 1.1, 0))
-    A.at(call + .1, A.REST).at(call + .8, A.SKY).at(call + 2.75, A.SKY).at(call + 3.4, A.WIDER, A.m(A.WIDER)).at(end - .8, A.WIDER, A.m(A.WIDER)).at(end - .05, A.LOW, A.m(A.LOW))
+    A.at(2.7, ([-94, 8, 0], 1.35, 5)).at(2.95, DRAWN).at(loose - .06, DRAWN).at(loose + .1, ([-24, 0, 108], 1.5, 0), None, OUTQ).at(loose + 1.1, ([-24, 0, 104], 1.5, 0), AIM)
+    # the empty hand up on the first of them; both to the sky on the second; and one of them down, at you ("...the one who wants my throne")
+    A.at(call - .1, A.REST, A.m(A.LOW)).at(call + .85, A.SKY, A.m(A.LOW)).at(call + 1.7, A.SKY, A.m(A.LOW)).at(call + 2.2, A.WIDER, A.m(A.WIDER)).at(call + 4.0, A.WIDER, A.m(A.WIDER))
+    A.at(call + 4.45, ([-66, 0, 30], 1.0, 3), A.m(A.LOW)).at(call + 4.75, A.FINGER, None, OUTQ).at(end - .25, A.FINGER, A.m(A.LOW)).at(end, A.LOW, A.m(A.LOW))
     A.done(end)
-    a.rot('torso', [(0, [-5, 0, 0]), (.75, [-2, 0, 0], IO), (1.4, [-12, -4, 0], IO), (draw, [-12, -4, 0]), (loose - .06, [-20, -14, 0], IO), (loose + .12, [-13, -8, 0], OUTQ), (loose + 1.3, [-17, 0, 0], IO), (call - .3, [-8, 0, 0], IO),
-                    (call + .8, [-16, 0, -3], IO), (call + 2.7, [-14, 0, -3]), (call + 3.4, [-19, 0, 0], IO), (end - .7, [-17, 0, 0]), (end, [-10, 0, 0], IO)], 'lin')
+    a.rot('torso', [(0, [-5, 0, 0]), (.75, [-2, 0, 0], IO), (1.4, [-10, 0, 0], IO), (draw, [-10, 0, 0]), (loose - .06, [-15, -4, 0], IO), (loose + .12, [-9, 2, 0], OUTQ), (loose + 1.3, [-15, 0, 0], IO), (call - .1, [-6, 0, 0], IO),
+                    (call + .85, [-12, 0, -3], IO), (call + 1.7, [-11, 0, -3]), (call + 2.2, [-18, 0, 0], IO), (call + 4.0, [-16, 0, 0]), (call + 4.75, [5, -3, 0], OUTQ), (end, [2, 0, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 6 * g]), (.9, [0, 0, 6 * g]), (1.4, [13 * g, 0, 8 * g], IO), (loose + 1.2, [13 * g, 0, 8 * g]), (call, [0, 0, 6 * g], IO), (end, [0, 0, 6 * g])], 'lin')
     breathing(a, end)
@@ -3999,13 +4001,13 @@ def b_p4_bow():
 
 
 def b_p4_watch():
-    """BossState.P4_SERPENTS. A hand on his hip, the bow down in the other, his chin up; they come over him, and he turns his head after them, and does not move his feet."""
+    """BossState.P4_SERPENTS. His arms open and his chin up as they go by in front of him; and once they are behind him he does not turn round: a hand on his hip."""
     end = beat('p4.serpents_end', 214)
     a = B('p4_watch', end, 'hold')
     A = Arms(a)
-    A.at(0, A.LOW, A.m(A.LOW)).at(1.0, A.HIP, ([-14, 0, -24], 1, 0))
+    A.at(0, A.LOW, A.m(A.LOW)).at(1.0, A.WIDE, A.m(A.WIDE)).at(4.4, A.WIDER, A.m(A.WIDER)).at(5.2, A.HIP, ([-14, 0, -24], 1, 0))
     A.done(end)
-    a.rot('torso', [(0, [-10, 0, 0]), (1.0, [-18, 6, 0], IO), (2.6, [-20, 10, 0], IO), (4.6, [-22, -8, 0], IO), (6.0, [-14, -12, 0], IO), (7.6, [-15, 0, 0], IO), (end, [-17, 8, 0], IO)], 'lin')
+    a.rot('torso', [(0, [-6, 0, 0]), (1.0, [-14, 6, 0], IO), (2.4, [-22, 9, 0], IO), (3.4, [-23, 0, 0], IO), (4.6, [-14, -7, 0], IO), (5.4, [-7, 0, 0], IO), (7.4, [-6, 0, 0], IO), (end, [-14, 5, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 6 * g])], 'lin')
     breathing(a, end)
@@ -4071,13 +4073,13 @@ def b_p4_muchachas():
     line, clap, rise, twirl, dip, end = (beat('p4.muchachas', 4), beat('p4.clap', 61), beat('p4.rise', 71), beat('p4.twirl', 123), beat('p4.dip', 181), beat('p4.muchachas_end', 252))
     a = B('p4_muchachas', end, 'hold')
     A = Arms(a)
-    APART, HIT, OVER_HER = ([-84, 14, 14], 1.55, 5), ([-84, -25, 4], 1.55, 5), ([-136, 0, 8], 1.9, 5)
+    APART, HIT, OVER_HER = ([-84, 14, 14], 1.55, 5), ([-84, -25, 4], 1.55, 5), ([-22, 0, 134], 1.9, 3)
     c2 = clap + .3
     A.both(0, A.WIDE).both(line + .5, A.WIDE).both(line + 1.0, A.OPEN).both(clap - .5, A.OPEN).both(clap - .12, APART).both(clap, HIT, INQ).both(clap + .16, APART, OUTQ).both(c2 - .04, APART).both(c2, HIT, INQ).both(c2 + .1, HIT)
     A.both(rise + .55, A.REST).both(twirl - .45, A.REST).at(twirl + .15, A.HIP, A.m(OVER_HER))
     for i in range(int((dip - twirl - .8) / .3)):
-        A.at(twirl + .4 + .3 * i, None, ([-136 + (5 if i % 2 else -5), 0, -8 + (6 if i % 4 < 2 else -6)], 1.9, 5))
-    A.at(dip - .35, A.HIP, A.m(OVER_HER)).at(dip + .1, ([-94, -4, 8], 1.65, 5), A.m(A.LOW)).at(dip + 1.5, ([-94, -4, 8], 1.65, 5), A.m(A.LOW))
+        A.at(twirl + .4 + .3 * i, None, ([-22 + (7 if i % 2 else -7), 0, -134 + (5 if i % 4 < 2 else -5)], 1.9, 3))
+    A.at(dip - .35, A.HIP, A.m(OVER_HER)).at(dip + .1, A.WIDE, ([-88, 4, -8], 1.65, 5)).at(dip + 1.5, A.WIDE, ([-88, 4, -8], 1.65, 5))
     beats = round(dip + 2.1, 2)
     A.at(beats, A.OPEN, A.m(A.OPEN))
     A.done(end)

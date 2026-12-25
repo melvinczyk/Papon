@@ -72,7 +72,7 @@ final class Dead {
             case P4_BRETHREN -> t < GuardianScene.at("alone") + r.ordinal() * 5 % 24 ? BandState.LISTEN : BandState.DREAD;
             case P4_SOULS -> r.singer() ? t >= GuardianScene.at("singer") - 40 ? BandState.GIVE : BandState.DREAD : t >= GuardianScene.soulAt(r.ordinal()) - GuardianScene.LEAD ? BandState.TAKEN : BandState.DREAD;
             case P4_HALFBAKED -> t < GuardianScene.at("flash") ? BandState.TAKEN : BandState.HYPED;
-            case P4_HONOR -> t < GuardianScene.at("song") ? BandState.READY : BandState.PLAY;
+            case P4_HONOR -> t >= GuardianScene.bows() && t < GuardianScene.up() ? BandState.BOW : t >= GuardianScene.vamonos() && t < GuardianScene.at("nod") - 5 ? BandState.HYPED : t < GuardianScene.at("song") ? BandState.READY : BandState.PLAY;
             case P4_MUCHACHAS, P4_GOODTIME -> BandState.PLAY;
             default -> BandState.HYPED;
         };
@@ -80,7 +80,7 @@ final class Dead {
 
     /** Which way one of them is turned, over his own (PaponBossEntity.farewell). */
     static float turned(int i, BossState s, int t) {
-        if (s != P4_HONOR || t < GuardianScene.at("farewell_a") || t >= GuardianScene.at("nod") - 6) return Cast.band.get(i).home;
+        if (s != P4_HONOR || t < GuardianScene.at("farewell_a") || t >= GuardianScene.vamonos()) return Cast.band.get(i).home;
         int who = t < GuardianScene.at("farewell_b") ? BandRole.VIOLIN_2.ordinal() : t < GuardianScene.at("farewell_c") ? 0 : BandRole.TRUMPET_3.ordinal();
         Vec3 at = Cast.band.get(i).position(), to = i != who ? Cast.band.get(who).position() : who == 0 ? Cast.band.get(BandRole.VIOLIN_2.ordinal()).position()
                 : who == BandRole.VIOLIN_2.ordinal() ? Cast.band.get(0).position() : Cast.band.stream().map(m -> m.position()).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Cast.band.size());
@@ -95,7 +95,7 @@ final class Dead {
             case P4_BRETHREN -> t >= GuardianScene.at("turn") ? new Object[]{CrowdMood.GASP, GuardianScene.at("turn")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_HALFBAKED -> t >= GuardianScene.at("flash") ? new Object[]{CrowdMood.FIESTA, GuardianScene.at("flash")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_BOW -> t >= GuardianScene.BOW_HIT ? new Object[]{CrowdMood.GASP, GuardianScene.BOW_HIT} : new Object[]{CrowdMood.FIESTA, -100};
-            case P4_SERPENTS -> t < 30 ? new Object[]{CrowdMood.FIESTA, -100} : t < 150 ? new Object[]{CrowdMood.GASP, 30} : new Object[]{CrowdMood.ROAR, 150};
+            case P4_SERPENTS -> t < 2 ? new Object[]{CrowdMood.FIESTA, -100} : t < 62 ? new Object[]{CrowdMood.GASP, 2} : t < 150 ? new Object[]{CrowdMood.FIESTA, -100} : new Object[]{CrowdMood.ROAR, 150};
             case P4_TALKING -> new Object[]{CrowdMood.ROAR, 0};
             case P4_TOBAND -> new Object[]{CrowdMood.FIESTA, -100};
             case P4_HONOR -> t >= GuardianScene.at("song") ? new Object[]{CrowdMood.CHEER, GuardianScene.at("song")} : new Object[]{CrowdMood.HUSH, -100};
@@ -109,8 +109,10 @@ final class Dead {
 
     static boolean girls(BossState s, int t) { return s == P4_GOODTIME || s == P4_MUCHACHAS && t >= GuardianScene.at("rise"); }
 
+    static boolean up(int i, BossState s, int t) { return s == P4_GOODTIME || t >= GuardianScene.rises(i); }
+
     static String dances(int i, BossState s, int t) {
-        if (s == P4_MUCHACHAS && t < GuardianScene.at("rise") + 30) return "rise";
+        if (s == P4_MUCHACHAS && t < GuardianScene.rises(i) + 30) return "rise";
         if (i == GuardianScene.HER && s == P4_MUCHACHAS && t >= GuardianScene.at("twirl") && t < GuardianScene.at("twirl") + 110) return "twirled";
         return "salsa_" + "abc".charAt(i * 7 % 3);
     }
@@ -126,7 +128,8 @@ final class Dead {
         Vec3 r = BossRenderer.eyePos(Cast.boss, 1), l = BossRenderer.eyePos(Cast.boss, -1), scar = BossRenderer.bonePos(Cast.boss, "scar");
         List<Vec3> band = new ArrayList<>();
         for (Cast.Mariachi m : Cast.band) band.add(m.position());
-        return GuardianFx.at(k.state(), k.t(), k.at(), new GuardianFx.Him(r, l, scar, BossRenderer.bonePos(Cast.boss, "hand_l")), k.state() == P4_SOULS ? Coliseum.seats(12345, Coliseum.A, Coliseum.B) : List.of(), band);
+        return GuardianFx.at(k.state(), k.t(), k.at(), new GuardianFx.Him(r, l, scar, BossRenderer.bonePos(Cast.boss, "hand_l"),
+                GuardianFx.bow(BossRenderer.bonePos(Cast.boss, "hand_r"), BossRenderer.bonePos(Cast.boss, "bow_tip_u"), BossRenderer.bonePos(Cast.boss, "bow_tip_l"), Vec3.ZERO)), k.state() == P4_SOULS ? Coliseum.seats(12345, Coliseum.A, Coliseum.B) : List.of(), band);
     }
 
     // ------------------------------------------------------------------ his serpents: SkySerpentRenderer.draw, its corners written down
@@ -184,7 +187,7 @@ final class Dead {
             Corners h = new Corners(), b = new Corners();
             PoseStack pose = new PoseStack();
             ModelPart jaw = head.part("lower_jaw");
-            int r = st == P4_SERPENTS ? t - (kind == 0 ? t >= 100 ? 100 : 6 : t >= 172 ? 172 : 34) : -1;
+            int r = st == P4_SERPENTS ? t - GuardianScene.ROARS[kind][0] : -1;
             if (jaw != null) jaw.xRot = 0.75F * (r >= 0 && r < 44 ? Mth.sin(r / 44F * Mth.PI) : 0.12F);
             ruffle.invoke(null, head, "crest_", flown);
             place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD, (Runnable) () -> part(pose, head.root, h));
