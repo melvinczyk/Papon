@@ -19,7 +19,7 @@ ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'papon')
 WIDTH, QUALITY = 1280, 86
 LAST = '2026-10-29_00.55.06.png'        # the four round the end portal: the last picture, alone on the screen
 LOGO = 804                              # px, a frame's width
-CUT, END, FADE = 90.33, 210.5, 2.6      # s of the record (the last word used ends at 207.6)
+CUT, END, FADE = 90.33, 164.5, 7.6      # s of the record: a verse is over at 156.7, and the band alone goes on under the last picture, out as it goes (Credits.END is 1484 ticks)
 
 
 def smooth(p):       # (drawn smaller than it is)

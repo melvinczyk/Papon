@@ -222,12 +222,6 @@ def player(img, name, x, room, t, k):
         text(img, n, x, y + 8, 1, WHITE, a, room, 0)
 
 
-def songs(img, x, room, t, k):
-    text(img, tr('songs'), x, 58, 1, GOLD, k, room, 0)
-    for i in range(5):
-        text(img, tr('song.%d' % i), x, 78 + i * 16, 1, WHITE, k * ramp(t, 12 + i * 12, 26 + i * 12), room, 0)
-
-
 def days(img, t):
     """OfrendaScript.words, by the finale's clock: half as big again as the chat's, at the gui scale the game picks for 1920 x 1080 (4)."""
     k = ramp(t, D['CARD_IN'], D['CARD_IN'] + 18) * (1 - ramp(t, D['CARD_OUT'] - 18, D['CARD_OUT']))
@@ -259,9 +253,6 @@ def frame(t):
         a, b = at(i * C['PER_PLAYER']), at((i + 1) * C['PER_PLAYER'])
         if a <= t < b:
             player(img, name, x, room, t - a, window(t, a, b, 14))
-    a, b = at(len(PLAYERS) * C['PER_PLAYER']), at(last)
-    if a <= t < b:
-        songs(img, x, room, t - a, window(t, a, b, 14))
     return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
 
 

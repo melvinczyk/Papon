@@ -1081,7 +1081,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                             getY() + random.nextDouble() * 9, getZ() + Math.sin(a) * r, 0, -0.01, 0);
                 }
             }
-            if (isBaked() && tickCount % 14 == 0 && !TaleScene.on(getBossState())) {
+            if (isBaked() && tickCount % 14 == 0 && !TaleScene.on(getBossState()) && !getBossState().theEnd()) {
                 // fresh out of the oven: a wisp of steam off the top of him
                 level().addParticle(new com.groid.papon.fx.FxOptions(com.groid.papon.registry.ModParticles.SMOKE.get(), -1, 0.5F, 1.8F,
                         0xF2EEE8, 0.45F, 26, 0), getX() + (random.nextDouble() - 0.5) * getBbWidth() * 0.5,
@@ -1180,22 +1180,25 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             startPhaseThree(level);
             return;
         }
-        tickMuertosCooldowns();
-        tickStrikes(level);
-        tickSerpentDives(level);
-        tickBreaths(level);
-        tickPassiveBreath(level, target);
-        tickFusionRings(level);
-        tickFlung(level);
-        tickGiantLayer(level, target);
-        tickSerpentLayer(level, target);
-        tickTrails(level);
-        tickMuchachaLayer(level, target);
-        tickStillLayer(level);
-        tickChaos(level, target);
-        if (stageDue()) {
-            startRage(level);
-            return;
+        // (2026-12-25, seen in the game: his fight went on through his own death, the moon and the roses killed whoever was watching it)
+        if (!getBossState().theEnd()) {
+            tickMuertosCooldowns();
+            tickStrikes(level);
+            tickSerpentDives(level);
+            tickBreaths(level);
+            tickPassiveBreath(level, target);
+            tickFusionRings(level);
+            tickFlung(level);
+            tickGiantLayer(level, target);
+            tickSerpentLayer(level, target);
+            tickTrails(level);
+            tickMuchachaLayer(level, target);
+            tickStillLayer(level);
+            tickChaos(level, target);
+            if (stageDue()) {
+                startRage(level);
+                return;
+            }
         }
         if ((isPhaseFour() || inColiseum()) && tickCount % 10 == 0) syncField();
         if (!phaseFourDue && isPhaseThree() && !isPhaseFour() && getHealth() <= getMaxHealth() * PHASE_FOUR_AT && getHealth() > 0
@@ -1206,7 +1209,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             startPhaseFour(level);
             return;
         }
-        if (muertosFight() && !getBossState().phaseFour() && tickCount % 40 == 0) keepGuardian(level);
+        if (muertosFight() && !getBossState().phaseFour() && !getBossState().theEnd() && tickCount % 40 == 0) keepGuardian(level);
         switch (getBossState()) {
             case TRUCK -> tickTruck(level);
             case P6_OPEN -> shopScene(level);
@@ -13547,11 +13550,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         muchachas.clear();
         setFlying(false);
         entityData.set(DATA_P4PROP, 0);
+        entityData.set(DATA_SPOT, false);
         entityData.set(DATA_GLOW, 0F);
         entityData.set(DATA_FOG, 0F);
         entityData.set(DATA_MOON, 0);
         for (ServerPlayer p : bossEvent.getPlayers()) {
             p.removeAllEffects();
+            p.clearFire();
             p.setHealth(p.getMaxHealth());
         }
         PaponNetwork.shake(level, position(), 128, 0.9F, 14);

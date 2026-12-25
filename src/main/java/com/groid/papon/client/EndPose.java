@@ -53,7 +53,8 @@ public final class EndPose {
         var pose = event.getPoseStack();
         var buffers = event.getMultiBufferSource();
         float partial = event.getPartialTick(), age = p.tickCount + partial;
-        int light = event.getPackedLight();
+        // (lit where you are seen, not where you really stand: from a dark corner you were a black shape in every shot)
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(p.level(), net.minecraft.core.BlockPos.containing(p.getPosition(partial).add(off).add(0, 1.62, 0)));
         PlayerModel<AbstractClientPlayer> m = renderer.getModel();
         pose.pushPose();
         pose.translate(off.x, off.y - y.drop(), off.z);

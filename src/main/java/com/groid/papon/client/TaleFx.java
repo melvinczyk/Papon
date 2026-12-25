@@ -5,7 +5,6 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.TaleScene;
 import com.groid.papon.client.mesh.SkinnedMesh;
-import com.groid.papon.finale.client.FinaleFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -113,8 +112,7 @@ public final class TaleFx {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         for (Thing k : f.things) thing(k, m, buffers, cam);
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
-        for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
-        for (float[] g : f.glows) FinaleFx.glow(m, light, g, cam);
+        FightLight.draw(m, light, f.quads, f.glows, cam);
         buffers.endBatch(PaponRenderTypes.glow());
     }
 
@@ -142,7 +140,8 @@ public final class TaleFx {
             v.set(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2]);
             n.set(mesh.normals[i * 3], mesh.normals[i * 3 + 1], mesh.normals[i * 3 + 2]);
             m.transformPosition(v);
-            k.at.transformDirection(n).normalize();
+            m.transformDirection(n).normalize();                    // (the game's two lights turn with the camera)
+            if (n.dot(v) > 0) n.negate();                           // (a sheet is lit on the side you see: his blood and the coupon lay dark on the floor)
             vc.vertex(v.x, v.y, v.z, 1, 1, 1, k.alpha, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, n.x, n.y, n.z);
         }
     }

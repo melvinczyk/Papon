@@ -52,6 +52,7 @@ public final class DuskSky {
         PaponBossEntity b = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> Dusk.on(e.getBossState())).stream().findFirst().orElse(null);
         // (in his coliseum there never was another sky)
         if (b != null && b.inColiseum()) k = kO = 1;
+        else if (DeathFx.boss() != null) k = kO = 0;                                         // (his throne is nobody's: days of its own, from one tick to the next)
         else k = Mth.clamp(k + (b != null ? STEP : -STEP), 0, 1);
         float want = b == null ? 0 : Dusk.dark(b.getBossState(), b.ticksInState(), b.isMuertos());
         n = b != null && b.inColiseum() && Math.abs(want - n) > 0.5F && b.getBossState() != com.groid.papon.boss.BossState.P4_THRONE ? want : n + Mth.clamp(want - n, -0.05F, 0.05F);

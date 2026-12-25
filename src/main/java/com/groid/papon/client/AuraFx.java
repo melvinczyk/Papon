@@ -5,7 +5,6 @@ import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.PaponBossEntity;
-import com.groid.papon.finale.client.FinaleFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -446,8 +445,7 @@ public final class AuraFx {
         }
         if (!lit) return;
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
-        for (float[] q : f.quads) { FinaleFx.quad(m, light, q, cam); FinaleFx.back(m, light, q, cam); }
-        for (float[] g : f.glows) FinaleFx.glow(m, light, g, cam);
+        FightLight.draw(m, light, f.quads, f.glows, cam);
         buffers.endBatch(PaponRenderTypes.glow());
     }
 

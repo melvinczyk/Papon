@@ -102,8 +102,6 @@ public final class CreditsScript {
             int from = from(i * PER_PLAYER), to = from((i + 1) * PER_PLAYER);
             if (t >= from && t < to) player(g, Credits.shown.get(i), x, room, t - from, window(t, from, to, 14));
         }
-        int songs = from(PLAYERS.size() * PER_PLAYER), out = from(last);
-        if (t >= songs && t < out) songs(g, x, room, t - songs, window(t, songs, out, 14));
         g.pose().popPose();
     }
 
@@ -173,11 +171,6 @@ public final class CreditsScript {
             text(g, tr(rows.get(i)[0]), x, y, 0.75F, GREY, in, room, 0F);
             text(g, rows.get(i)[1], x, y + 8, 1F, WHITE, in, room, 0F);
         }
-    }
-
-    private static void songs(GuiGraphics g, float x, float room, float t, float k) {
-        text(g, tr("songs"), x, 58, 1F, GOLD, k, room, 0F);
-        for (int i = 0; i < 5; i++) text(g, tr("song." + i), x, 78 + i * 16, 1F, WHITE, k * Cam.ramp(t, 12 + i * 12, 26 + i * 12), room, 0F);
     }
 
     private static String tr(String key) { return Component.translatable("cine.papon.credits." + key).getString(); }

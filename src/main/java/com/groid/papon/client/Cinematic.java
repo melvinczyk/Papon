@@ -95,14 +95,15 @@ public final class Cinematic {
         return fov;
     }
 
+    /** The other way about from a shot's: the simulator every one of them was approved in turns the camera, the game the picture (2026-12-25: every tilt was mirrored in the game). */
     public static float roll() {
-        return roll;
+        return -roll;
     }
 
     /** The lens and the tilt between ticks, for the engine's camera. */
     static float fov(float partial) { return Mth.lerp(partial, fovO, fov); }
 
-    static float roll(float partial) { return Mth.lerp(partial, rollO, roll); }
+    static float roll(float partial) { return -Mth.lerp(partial, rollO, roll); }
 
     @Nullable
     static Marker marker() { return camera; }

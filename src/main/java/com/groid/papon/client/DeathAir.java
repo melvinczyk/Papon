@@ -342,6 +342,7 @@ public final class DeathAir {
             }
             float burns = ramp(age, 8, 40) * here;
             if (burns <= 0) continue;
+            float now = DeathScene.clock(b.at(), s, t);                     // (it stands, too, when everything does)
             for (int j = 0; j < 12; j++) {
                 double off = (j + 0.5) / 6 - 1, big = (0.7 + 1.1 * rnd(j, 181 + n)) * burns;
                 Vec3 at = j % 2 == 0 ? foot.add(in.scale(1 + 3 * rnd(j, 182 + n))).add(side.scale(b.wide() * 0.7 * off)).add(0, 0.8, 0)
@@ -351,20 +352,20 @@ public final class DeathAir {
                 Vec3 across = look.cross(UP).normalize();
                 AuraFx.glow(f, at.add(0, big, 0), 4.6 * big, new float[]{1F, 0.42F, 0.10F}, 0.30F * burns);
                 for (int i = 0; i < 16; i++) {
-                    float life = Mth.positiveModulo(rnd(i, 183 + j) + t * (0.045F + 0.03F * rnd(i, 184 + j)), 1);
-                    double w = 0.46 * big * (1.1 - life) * (0.6 + 0.7 * rnd(i, 185)), sway = 0.35 * big * Math.sin(t * 0.16 + i * 2.1 + j);
+                    float life = Mth.positiveModulo(rnd(i, 183 + j) + now * (0.045F + 0.03F * rnd(i, 184 + j)), 1);
+                    double w = 0.46 * big * (1.1 - life) * (0.6 + 0.7 * rnd(i, 185)), sway = 0.35 * big * Math.sin(now * 0.16 + i * 2.1 + j);
                     float[] c = life < 0.22F ? new float[]{1F, 0.94F, 0.60F} : life < 0.5F ? new float[]{1F, 0.66F, 0.16F} : i % 2 == 0 ? new float[]{0.98F, 0.36F, 0.08F} : new float[]{0.72F, 0.16F, 0.06F};
                     AuraFx.flame(f, at.add(across.scale((rnd(i, 186 + j) - 0.5) * 2.6 * big * (1 - 0.7 * life) + sway * life)).add(0, 3.9 * big * life, 0), across.scale(w), UP.scale(w * 1.5), c, 1, 0.92F * (1 - life * life));
                 }
             }
             // (it leans the way the two of them are going round)
             for (int i = 0; i < 17; i++) {
-                float life = Mth.positiveModulo(i / 17F + t * 0.0055F, 1);
+                float life = Mth.positiveModulo(i / 17F + now * 0.0055F, 1);
                 if (life * 34 > age * 0.45) continue;
                 Vec3 p = b.at().add(side.scale((rnd(i, 191 + n) - 0.5) * b.wide() + 9 * life * life)).add(in.scale(3 * life)).add(0, 2 + 36 * life, 0), to = p.subtract(eye);
                 if (to.length() < 9) continue;
                 Vec3 across = to.cross(UP).normalize();
-                puff(f, p, across, across.cross(to).normalize(), 1.6 + 4.6 * life, i + t * 0.004, 0.07F + 0.11F * life, 0.62F * burns * (1 - life) * Math.min(1, life * 8));
+                puff(f, p, across, across.cross(to).normalize(), 1.6 + 4.6 * life, i + now * 0.004, 0.07F + 0.11F * life, 0.62F * burns * (1 - life) * Math.min(1, life * 8));
             }
         }
     }

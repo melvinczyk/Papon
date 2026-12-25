@@ -13,12 +13,12 @@
 | **Scene 5, the scar, Ignis, the throne, Moctezuma, the moon** | third version 2026-12-24 (he sits on the edge of the stage and says it; no prophecy art), 116 s, critic PASS; filmed in the game the same day (every line of his at 1.00; it showed the head sunk in the sand, his face dark on the stage and the bowl orange under the moon: all three mended, not filmed again yet) |
 | **Scene 6, the transformation, his serpents, goodbye to his band** | built 2026-12-24, critic PASS, no clipping; to the smirk **locked**, the rest a fifth time; see "Scene 6 as built". Drawn only |
 | Props remade with codixel and 3dixel (`tools/fight_props`) | the rose approved and in; square bottle, glasses, jug, voucher, Jarritos, chancla only previews (`props.png`), **after the cutscenes** |
-| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | sixth version 2026-12-25, 6:54, the credits joined on in the clip, critic PASS, no clipping, not run in the game, waiting on the user; see "Scene 7 as built" |
+| **Scene 7, his death** (the hand, the crawl, who you are, the keys, the throne, dawn, the farewell) | **locked by the user 2026-12-25**, 6:54, critic PASS, filmed in the game the same day (what it took: "What only the game showed"); see "Scene 7 as built" |
 | **Scene 8, his ghost opens the truck** | built 2026-12-24, 44 s, critic PASS, no clipping; see "Scene 8 as built" |
 | Storyboard tool `tools/fight_board.py`, truck board | 16 panels, approved 2026-12-24 after three fixes (the little one's tilt and point, the player's skin back to front) |
 | Credits (after the death, before "3 Days Later") | built and seen in the dev game (every picture, card and the end; its sound not listened to), **set aside: the user wants the cutscenes finished first** (2026-12-24); see "The credits" |
 | Earlier polish on this branch (c8dea34: shot fixes, smoke visions, the band's timings restored) | done, not merged: **main still has the band-timing bug it fixes** |
-| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24). Scene 3's fourth version and scenes 4 to 8: only drawn so far: **film them** when nobody is playing on the Mac (a dev client beside the pack takes its frames and its focus), `-Pautoshot=scene:apology`, `-Pautoshot=scene:open+god+tale+guardian+death:5` |
+| Seen in the running game | scenes 1 and 2 (three films, 2026-12-24), 6 and 7 and the credits (2026-12-25). Scene 3's fourth version and scenes 4, 5 and 8: only drawn so far: **film them** when nobody is playing on the Mac (a dev client beside the pack takes its frames and its focus), `-Pautoshot=scene:apology`, `-Pautoshot=scene:open+god+tale+guardian+death:5` |
 | Run on a headless server | scenes 4 to 8, 2026-12-24: every state follows the last on its beat, no errors; scene 8 leaves the vendor back at his window, the little one beside it, the fire blue |
 
 **Next, once the user has seen scene 4: scenes 5 to 8 raised as scenes 3 and 4 were** (the user, 2026-12-24: "These are all good starts but all very underwhelming for what we have in mind"): the song, the band and the stadium moving under them, effects on the clock, his face open; and film each. Then **the props** ("Props remade" above: bottle, glasses, jug, voucher, Jarritos, chancla), then the credits.
@@ -386,7 +386,21 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
-## Scene 7 as built (2026-12-25, sixth version): his death
+## What only the game showed (2026-12-25, his death filmed there)
+The simulator never asks any of these; every scene still to be filmed can have them.
+- **The fight went on through his death** (its layers looked only for `phaseFour()`): the moon's beam and the roses killed whoever was watching. All of phase four's ticks stop at `theEnd()`, the guardian's serpents are not brought back (`keepGuardian`), and nobody near can be hurt (`CommonEvents.onHurtAtHisDeath`).
+- **The maestro stood on the stage**: `MariachiEntity.serverStep` puts everybody back on his own place unless `acting` is up; `led` sets it now.
+- **You were in no shot** that did not look at where you really stand: `player.noCulling` for as long as you have a mark (`ClientEvents.onRenderTick`; Entity Culling: `CullingCompat`). And you were lit by where you really stand (black, from a dark corner): `EndPose` takes the light at the mark.
+- **Time stopped, the braziers did not**: `client/Stopped` holds the game's particles, moving block textures and block sounds; the fires on the ruin go by `DeathScene.clock` (`DeathAir.fallen`).
+- **Every tilted shot leaned the other way** (the simulator turns the camera by a shot's roll, the game the picture): `Cinematic.roll()` is minus it, for all of the fight.
+- **Day and night ran late** (eased over a second; dusk took four to go) and the stands were lit crimson: `NightLight`, `DuskSky` take his end as `DeathScene` has it.
+- **Blood and petals on the floor were brown** from some sides: `TaleFx.thing`'s normals go with the camera, as the game's two lights do, and are of the side that is seen.
+- His vision swam a quarter as much as drawn: `BlurFx` goes by the picture's height.
+- **Light was about half as bright as drawn** (halo, dawn, souls: a sheet is seen from both sides at once in the drawing, and a glow fades evenly): `client/FightLight` draws it so, for scenes 2 to 8. The serpents were drawn over the light and hid it: solid things go first in `DeathFx.onRender`.
+- His fight's spotlight stood over him: `startEnd` puts it out.
+- `-Pautoshot=scene:guardian+death:5` dies the real way (a blow in the middle of the fight) and now fails on the first three of these.
+
+## Scene 7 as built (2026-12-25, sixth version, locked): his death
 `P5_FALL` → `P5_YOU` → `P5_GOODBYE` → `P5_LOOSE` → `P5_THRONE` → `P5_FAREWELL` → black → the credits. About 6:54 (8277 ticks), simulator scene `death`, 105 shots, panels from 700 (`Cinematic.deathShot` goes by `"STATE:beat"`, not by number; the order is `Cinematic.END`, and `Scenes.DEATH` has the same list). **Waiting on the user's word; not run in the game.**
 Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 
@@ -461,7 +475,7 @@ The log's `[debug] boss A -> B` lines are the scene's clock. Ten seconds after a
 ## The credits
 The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the like, their 20 screenshots **oldest to newest**, the last fades out, then "3 Days Later". **Stats for four players only: melvin0czyk, mysteriousmex21, Zerobarbecue117, blindhustler** (time played, deaths...). All 20 pictures may be public in the mod on GitHub ("or find a better way if its too much storage").
 - **Song:** *Amor Eterno* (`tools/src/song/amor_eterno.mp3`, the user's, gitignored). It **starts from its own beginning** ("we like the beginning") and is **not played whole** ("its too long"): it ends on a finished verse. Measured: 95.7 bpm; sung 52.8-120.7, 122.9-142.1, 157.0-202.8, 204.6-207.6, 209.8-245.3 s; instrumental 0-52.8 and 142-157.
-- **Cut:** `a` 0 to 90.33 s (his death from the dawn: the first sung word at 52.8 is him turning to marigolds, the coupon about 1:10), `b` 90.33 to 210.5 s (the credits, faded out after the word that ends at 207.6).
+- **Cut:** `a` 0 to 90.33 s (his death from the dawn: the first sung word at 52.8 is him turning to marigolds, the coupon about 1:10), `b` 90.33 to 164.5 s (the credits; 2026-12-25, the user: not the whole song: a verse is over at 156.7, as the last picture comes, and the band alone goes out over 7.6 s under it).
 - **Pictures:** full-size originals in `tools/src/credits/` (gitignored, copied from the pack instance's `screenshots/`, named by date: 2026-08-25_22.54.04 ... 2026-10-29, nine of them newer since 2026-12-25; the last is always `gen_credits.LAST`, the four at the end portal).
 - **Stats:** vanilla's own counters (`<world>/stats/<uuid>.json`, live for whoever is online) and bosses from Groid World's `<server>/groid/stats.json` (`players.<uuid>.kills`). Read by the server when the credits start, never typed in by hand.
 
@@ -469,11 +483,11 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - Dev world `run/saves/papon_shots/stats` has made-up numbers for three of the four, for the look; blindhustler has none on purpose (shows name and face only).
 
 ### How they are built (2026-12-24)
-- `credits/Credits` the clock (2400 t) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
+- `credits/Credits` the clock (1484 t: 1:14, 73 a picture; no list of songs and one picture of the end portal, the last: the user, 2026-12-25) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
   `credits/CreditsScene` starts them (server) · `credits/client/CreditsScript` draws them · `PaponNetwork.CreditsStats` carries the numbers (network version 5: server and clients need the same jar).
-- On screen: the pack's own animated logo (`logo.png`, 24 frames in a strip) and under it "Created by Nicholas Burczyk"; 20 pictures, 5.25 s each, with their dates, the first 16 beside the four players (4 pictures each: time played, deaths, killed most by, mobs, bosses, damage, distance,
-  counting up), 17 to 19 beside the songs, the last alone and large, fading out on the last sung words.
-- `tools/gen_credits.py [pictures] [song]` makes the 1280 wide JPEGs (2.7 MB for all 20, from 27), `assets/papon/credits.json` and the two song files. To change a picture: `tools/src/credits/`, run it again.
+- On screen: the pack's own animated logo (`logo.png`, 24 frames in a strip) and under it "Created by Nicholas Burczyk"; 17 pictures, 3.65 s each, with their dates, the first 16 beside the four players (4 pictures each: time played, deaths, killed most by, mobs, bosses, damage, distance,
+  counting up), the last alone and large, fading out as the band does.
+- `tools/gen_credits.py [pictures] [song]` makes the 1280 wide JPEGs (all 17, from `tools/src/credits/`; what is not shown is in its `unused/`), `assets/papon/credits.json` and the two song files. To change a picture: `tools/src/credits/`, run it again.
 - `/papon credits [tick]` plays them alone; `-Pautoshot=credits` takes a frame of every part.
 - His death (`PaponBossEntity.tickDeath`) goes black, then credits, then the finale through `CreditsScene.beforeFinale`; rewards still come last.
 - **Left:** song part `a` (`papon:music.amor_eterno.a`, its beginning, to 1:30) is in the mod but nothing plays it until his new death is animated, so today the song joins at 1:30. The death must end on
@@ -508,6 +522,7 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - 2026-12-24: the user, same pass: the fans' stretched arms "awful, do not stretch them at all"; effects hide what is behind them. Both done: "The stands" and "Nothing hides what is behind it".
 - 2026-12-24: the user, same day: camera on the frightened singer and band; the whole fight at dusk; wind and effects down under his song. All three done (sections above); then "lets move on": scene 5 next.
 - 2026-12-24: the user on scene 6's fourth version: the list in "Fifth version" above; then "go back to all the other previous scenes with mariachi and fix them and their animations and make their lips and eyes move too". Both done, drawn only.
+- 2026-12-25: the user on the death's sixth version: **"perfect", locked**, and tested in the game ("What only the game showed"). Last notes, made: the credits not the whole song and a natural fade, smoke and fire stop with time, no list of songs, one picture of the end portal and not four.
 - 2026-12-25: the user on the death's fifth version: "almost perfect", six things: "NO" and "it has already started", the serpents' damage, captions ahead of the words, the maestro's hands gone in his sleeves, "He sings" not in his mouth (only the simulator's fault), the credits on the end of the clip with the pack's logo, "Created by Nicholas Burczyk", newer pictures, and "3 Days Later". Made: "Scene 7 as built", "The credits".
 - 2026-12-25: the user on the death's fourth version: "better but we still need to fix a few things", sixteen of them (the stretched arm, the flat line, the white stump, the fall, the tears, the flashes, the smile, frantic, the steps, the first voice, "He sings", the walk and the count, the hum after "Keep it warm for me", "amigo", petals past the throne, a slower end). Made: "Scene 7 as built".
 - 2026-12-25: the user on the death's third version: "almost perfect"; lines re-said (pauses, down at the ends, frantic where it is), the vision, the sniff, Helvar's drum, the end of the world, his turn, the spiral, the sound after the dawn, the whole goodbye, hats the right way round, the coupon in two gusts. Made: "Scene 7 as built".

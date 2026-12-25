@@ -561,10 +561,13 @@ public final class DeathFx {
         float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd();
         RenderSystem.setShaderFogStart(Math.max(start, 600F));           // (the sun is a hundred blocks off)
         RenderSystem.setShaderFogEnd(Math.max(end, 900F));
+        com.mojang.blaze3d.platform.Lighting.setupLevel(event.getPoseStack().last().pose());          // (whoever was drawn last may have left his own lamp on: KeyLight)
         try {
+            // (what is solid first: the smoke and the light lie over them, the fire behind their teeth too)
+            SkySerpentRenderer.end(s, t, event.getPoseStack(), cam);
+            Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
             TaleFx.draw(f, event.getPoseStack().last().pose(), cam);
             AuraFx.draw(event.getPoseStack(), DeathAir.at(s, t, cam, new Hold(in(b, "hand_r", bowl), in(b, "hand_l", bowl))), cam, true);
-            SkySerpentRenderer.end(s, t, event.getPoseStack(), cam);
             Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
         } finally {
             RenderSystem.setShaderFogStart(start);

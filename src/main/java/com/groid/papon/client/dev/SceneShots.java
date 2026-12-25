@@ -69,6 +69,8 @@ final class SceneShots {
                 if (old != null) for (File f : old) f.delete();
             }
         }
+        // (saved dead by the run before)
+        if (tick == 20 && at == 0 && mc.player.isDeadOrDying()) { mc.player.respawn(); mc.setScreen(null); }
         int k = tick - began;
         boolean window = scene().equals("truck") || scene().equals("open"), more = at + 1 < QUEUE.length;
         // (between two scenes in the bowl it stays as it is)
@@ -134,6 +136,16 @@ final class SceneShots {
             var girls = mc.level.getEntitiesOfClass(com.groid.papon.boss.SalsaDancerEntity.class, b.getBoundingBox().inflate(160));
             PaponMod.LOG.info("[scene] {} muchachas here {} drawn {}: {}", where, girls.size(), DRAWN.get(), girls.stream().map(g -> at(g.position()) + " " + g.getDancerState() + (g.isInvisible() ? " invisible" : "")).toList());
         }
+        // (killed by his fight in the middle of his death, and the film went on without anybody in it)
+        if (mc.player.isDeadOrDying()) { wrong("you died in " + s); PaponMod.LOG.info("[check] {}: FAIL {}", scene(), WRONG); mc.stop(); }
+        if (mc.player.hurtTime > 0) wrong("you were hurt in " + s);
+        if (s.theEnd() && b.ticksInState() > 45) {
+            // (2026-12-25: he was at his jefe's side in the simulator, and on the stage in the game; the fight's serpents came back over them; you were in none of it)
+            if (!mc.level.getEntitiesOfClass(com.groid.papon.boss.SkySerpentEntity.class, b.getBoundingBox().inflate(300)).isEmpty()) wrong("the fight's serpents are there in " + s);
+            if (s == BossState.P5_YOU || s == BossState.P5_GOODBYE) for (var m : mc.level.getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160)))
+                if (!m.hired() && m.getRole().singer() && m.distanceTo(b) > 8) wrong("his maestro is not at his side in " + s);
+            if (com.groid.papon.boss.DeathScene.you(s, b.ticksInState()) != null && !mc.player.noCulling) wrong("you may be left out of " + s);
+        }
         if (b.ticksInState() > 5 && !Cinematic.isActive()) wrong("no cutscene camera in " + s);
         if (s.phaseFour() || s.theEnd()) for (var m : mc.level.getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160)))
             if (!m.hired() && m.getBandState().ordinal() < com.groid.papon.boss.BandState.GRAB.ordinal()) wrong("his band is not up: " + m.getBandState() + " in " + s);
@@ -183,6 +195,11 @@ final class SceneShots {
         BossState s = b.getBossState();
         boolean there = s == BossState.P2_ARRIVE && b.ticksInState() > 5 || !s.atWindow() && s.ordinal() > BossState.P2_ARRIVE.ordinal() && k > 20;
         if (!there || AutoShot.nearest(mc, com.groid.papon.boss.ColiseumCrowdEntity.class) == null) return;
+        if (scene().equals("death") && b.muertosFight()) {
+            // (after "guardian": the real way, a blow in the middle of the fight, with all of it round you)
+            if (k > 300 && k % 20 == 0) AutoShot.run("data merge entity @e[type=papon:papon_boss,limit=1,sort=nearest] {Health:1f}", "execute as @s run damage @e[type=papon:papon_boss,limit=1,sort=nearest] 1000 minecraft:player_attack by @s");
+            return;
+        }
         asked = true;
         AutoShot.run("effect give @s regeneration 100000 4 true", "papon bossstate " + (ARGS.length > 3 ? ARGS[3] : ASK.get(scene())));
     }

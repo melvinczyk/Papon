@@ -328,6 +328,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         dueState = null;
         if (getBandState() != s) setBandState(s);
         if (at == null) return;
+        acting = 3;                             // (or serverStep puts him back on his own place: he never got to his jefe in the game)
         setPos(at.x, at.y, at.z);
         setDeltaMovement(Vec3.ZERO);
         face(yaw);

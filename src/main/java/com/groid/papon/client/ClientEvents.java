@@ -66,6 +66,8 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.END) SkylineMirrors.render(event.renderTickTime);
+        // (you are drawn on your mark, wherever you really stand: looked for there, you were left out of every shot that did not have that place in it)
+        else if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.noCulling = Cinematic.yourMark() != null;
     }
 
     /** The crowd renderer culls its fans against the level's own frustum. */

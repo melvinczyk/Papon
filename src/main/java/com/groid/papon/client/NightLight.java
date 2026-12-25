@@ -67,14 +67,17 @@ public final class NightLight {
         fires = 1;
         cold = 0;
         dead = false;
+        PaponBossEntity boss = null;
         if (mc.level != null && mc.player != null) {
-            PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
+            boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
                     b -> b.inColiseum() || b.getBossState() == com.groid.papon.boss.BossState.P6_OPEN).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
                 // (his truck is under the real sky: only as much night as there is not already)
                 if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
-                crimson = boss.isPhaseThree() && boss.moon() < 2;
+                // (his end has light of its own, and no fires of his: the stands were brown with them)
+                boolean end = boss.getBossState().theEnd();
+                crimson = boss.isPhaseThree() && boss.moon() < 2 && !end;
                 // (2026-12-24) the moon puts his fires out as it comes up, and lights the bowl itself: cold, until it is the dead's
                 fires = 1 - com.groid.papon.boss.TaleScene.moonrise(boss.getBossState(), boss.ticksInState());
                 cold = MuertosSky.lit(boss, 1);
@@ -84,6 +87,8 @@ public final class NightLight {
         // the lights go down slowly, come up a little quicker
         night += Mth.clamp(want - night, -0.06F, 0.05F);
         if (night < 0.002F) night = 0;
+        // (day and night go over faster than that in it: DeathScene.night itself)
+        if (boss != null && boss.getBossState().theEnd()) night = com.groid.papon.boss.DeathScene.night(boss.getBossState(), boss.ticksInState());
     }
 
     /** Before the frame: have vanilla rebuild the lightmap (we darken it after). */
