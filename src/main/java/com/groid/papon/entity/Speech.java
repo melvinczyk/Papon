@@ -61,8 +61,15 @@ public final class Speech {
                 for (ServerPlayer p : level.players()) if (p.distanceToSqr(speaker) < 160 * 160) p.connection.send(packet);
                 return;
             }
-            level.playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), band ? SoundEvent.createFixedRangeEvent(voice, 48F)
-                    : SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, band ? 1.0F : 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
+            if (band) {
+                // (the same for his band: from the middle of the dead's bowl their stage is 55 blocks off, and not one of their lines was sent; 2026-12-25, the user: "the mariachi doesnt have any sound
+                // in a lot of acts". How far one is heard is still sounds.json's 48, from the camera)
+                var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvent.createFixedRangeEvent(voice, 48F)), SoundSource.VOICE,
+                        speaker.getX(), speaker.getEyeY(), speaker.getZ(), 1.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F, level.random.nextLong());
+                for (ServerPlayer p : level.players()) if (p.distanceToSqr(speaker) < 160 * 160) p.connection.send(packet);
+                return;
+            }
+            level.playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
             return;
         }
         if (!chat) return;

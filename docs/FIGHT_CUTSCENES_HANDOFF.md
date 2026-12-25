@@ -376,6 +376,16 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **Angrier**: teeth bared and shivering (`GuardianScene.bares`), bites on the way round (`SNAPS`, ticks out: keep the cues in step), the first strikes at the lens as it roars (`STRIKE`), heads thrown about while they roar (`SkySerpentEntity.thrash`, the fight too), green fire out of the throat (`GuardianFx.breath`).
 - Shot 649 stays 15 blocks under the head: at 9.5 the frill went through the camera.
 
+### What only the game showed (2026-12-24)
+- **The bow and the serpents never played**: `p4Watchdog` measured scenes by `BossState.duration` (240 + 600) and P4_HALFBAKED had grown to 1091 ticks. It goes by the beats now (`sceneLength`).
+- **The dark was not dark**: `GuardianFx.room` had its floor 2.4 blocks under the sand, so the whole floor lay lit in it, and his own smoke hung grey over his head. The bowl is wiped, colour and depth, before he is drawn (AFTER_CUTOUT_BLOCKS), the room's floor is on the sand, and the game's particles are cleared every tick of it.
+- **He danced through all of it from the flash on** (`BossModel.groove`, which the simulator never runs): only in the three moves that are dances now.
+- **The test went in the wrong way**: P4_BRETHREN was forced in the middle of his arrival, his band asleep. See `SceneShots.ASK` and its `[check]` lines: read those first.
+- **His band was mute** (2026-12-25): from the middle of the dead's bowl their stage is 55 blocks off and their lines were only sent 48 (`Speech.say`: now a packet to everybody within 160, as his are); and what did arrive threw in `SoundMix.onPlay` (`getVolume()` before the sound is resolved), in every scene where `GuardianBand.heard`. In `PlaySoundEvent` never ask a sound its volume.
+- **They tuned up when he walked to them**: the cues of the `grab_*`/`gather_*` clips. `MariachiEntity.TUNING` is silent once they are the dead.
+- **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
+- `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
+
 ## Scene 7 as built (2026-12-24): his death
 `P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
 

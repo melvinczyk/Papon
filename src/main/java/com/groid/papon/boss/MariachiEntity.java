@@ -614,11 +614,14 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** Vocal cues the band never makes: their recorded Spanish lines say it (no villager or animal grunts, yawns, sighs). */
     private static final java.util.Set<String> MUTE = java.util.Set.of("grumble", "yelp", "sigh", "yawn", "grunt", "gulp", "hmm", "hype", "cheer");
 
+    /** Trying their instruments as they pick them up: only when they first wake (2026-12-25, the user: "when Papon walks to them they have the tuning up sound which we dont want"). */
+    private static final java.util.Set<String> TUNING = java.util.Set.of("toot", "violin_tune", "strum", "maraca");
+
     /** The animations' cues, the band's way: the gasp in his own voice, nothing that isn't a recorded voice or foley. */
     @Override
     protected <T extends TacoNpc> void onSoundCue(software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent<T> event) {
         String cue = event.getKeyframeData().getSound();
-        if (MUTE.contains(cue)) return;
+        if (MUTE.contains(cue) || isDead() && TUNING.contains(cue)) return;
         if (cue.equals("gasp")) {
             level().playLocalSound(getX(), getEyeY(), getZ(), net.minecraft.sounds.SoundEvent.createVariableRangeEvent(com.groid.papon.PaponMod.id("voice.band.gasp")),
                     net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, voicePitch() * (0.96F + random.nextFloat() * 0.08F), false);

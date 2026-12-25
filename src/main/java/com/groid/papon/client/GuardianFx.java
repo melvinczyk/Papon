@@ -603,8 +603,24 @@ public final class GuardianFx {
         return b != null && b.getBossState() == BossState.P4_HALFBAKED && GuardianScene.black(b.getBossState(), b.ticksInState() + Minecraft.getInstance().getFrameTime());
     }
 
+    /** Nor any smoke or spark of the game's (his own smoke lay on his head, grey, all through it). */
+    @SubscribeEvent
+    public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && mc.level != null && black()) mc.particleEngine.setLevel(mc.level);
+    }
+
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS && black()) {
+            // the bowl itself: whatever of it has been drawn is gone, colour and depth, before he is
+            RenderSystem.clearColor(0, 0, 0, 1);
+            RenderSystem.clear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT | org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            PaponBossEntity b = boss();
+            Vec3 cam = event.getCamera().getPosition().subtract(Cinematic.arenaMiddle(b));
+            room(event.getPoseStack().last().pose(), GuardianScene.stand(b.getBossState(), b.ticksInState() + event.getPartialTick()).multiply(1, 0, 1).subtract(cam));
+            return;
+        }
         boolean sky = event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY;
         if (!sky && event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         PaponBossEntity b = boss();
@@ -613,7 +629,7 @@ public final class GuardianFx {
         Vec3 bowl = Cinematic.arenaMiddle(b), cam = event.getCamera().getPosition().subtract(bowl);
         Matrix4f m = event.getPoseStack().last().pose();
         if (sky) {
-            if (black()) room(m, GuardianScene.stand(b.getBossState(), t).subtract(cam));
+            if (black()) room(m, GuardianScene.stand(b.getBossState(), t).multiply(1, 0, 1).subtract(cam));
             return;
         }
         Vec3 r = BossRenderer.eyePos(b, 1), l = BossRenderer.eyePos(b, -1), scar = BossRenderer.bonePos(b, "scar"), hand = BossRenderer.bonePos(b, "hand_l");
@@ -626,7 +642,7 @@ public final class GuardianFx {
         TaleFx.draw(at(b.getBossState(), t, b.getPosition(partial).subtract(bowl), h, crowd == null ? List.of() : crowd.seatList(), band), m, cam);
     }
 
-    /** A black room round him and the camera, over the sand: whatever is outside it is behind its walls. */
+    /** A black room round him and the camera, its floor on top of the sand (it was under it, and the whole floor lay there lit in the dark): whatever is outside it is behind its walls. */
     private static void room(Matrix4f m, Vec3 c) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.disableCull();
@@ -635,7 +651,7 @@ public final class GuardianFx {
         RenderSystem.disableBlend();
         BufferBuilder q = Tesselator.getInstance().getBuilder();
         q.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        double r = 16, lo = -2.4, hi = 13;
+        double r = 16, lo = 0.03, hi = 13;
         double[][] v = {{-r, lo, -r}, {r, lo, -r}, {r, lo, r}, {-r, lo, r}, {-r, hi, -r}, {r, hi, -r}, {r, hi, r}, {-r, hi, r}};
         for (int[] s : new int[][]{{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}})
             for (int i : s) q.vertex(m, (float) (c.x + v[i][0]), (float) (c.y + v[i][1]), (float) (c.z + v[i][2])).color(0, 0, 0, 255).endVertex();

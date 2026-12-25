@@ -23,7 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * -Pautoshot=scene:truck[:every] (salt, wake, apology, open, god, tale, guardian, death; several in one run: scene:open+god+tale+guardian+death:5, death last): one of the
+ * -Pautoshot=scene:truck[:every] (a state after that, scene:guardian:5:P4_TOBAND, goes straight to it: quick, and NOT how the fight gets there, only for chasing a bug) (salt, wake, apology, open, god, tale, guardian, death; several in one run: scene:open+god+tale+guardian+death:5, death last): one of the
  * fight's cutscenes as the game plays it, a frame every so many ticks (2) to
  * run/screenshots/scene/&lt;scene&gt;_&lt;n&gt;_&lt;STATE&gt;_&lt;tick&gt;.png, half size, HUD on; every sound it plays, with how loud it is at the camera, and every
  * second where he, you and the camera are, in the log ("[scene]"). tools/fight_game.py lays the frames beside the drawn ones.
@@ -50,8 +50,9 @@ final class SceneShots {
             "wake", List.of(BossState.P2_ARRIVE, BossState.P2_NOTICE, BossState.P2_MARCH, BossState.P2_WAKE, BossState.P2_WAIT, BossState.P2_KICK, BossState.P2_COUNT),
             "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_HYPE, BossState.P2_ROSE, BossState.P2_RESUME));
 
-    /** What a scene in his bowl is asked for with: from the blow that leads to it where there is one. */
-    private static final Map<String, String> ASK = Map.of("god", "P3_KNOCKBACK", "tale", "P4_FALL", "guardian", "P4_BRETHREN", "death", "P5_FALL");
+    /** What a scene in his bowl is asked for with: the blow that leads to it, always, and everything the fight plays between that and the scene (2026-12-24, the user: "fix the way you test in game,
+     *  because its not correct": the last transition was asked for out of the middle of his arrival, his band asleep in it, no night, no fog; now all of scene 5 plays before it, two minutes, not filmed). */
+    private static final Map<String, String> ASK = Map.of("god", "P3_KNOCKBACK", "tale", "P4_FALL", "guardian", "P4_FALL", "death", "P5_FALL");
 
     private static BossState last;
     private static int n, over = -1;
@@ -92,6 +93,7 @@ final class SceneShots {
         // one runs straight on into the next
         if (n > 100 && more && over < 0 && STATES.get(QUEUE[at + 1]).contains(s)) next(tick);
         boolean in = STATES.get(scene()).contains(s);
+        if (over < 0) check(mc, b, s, in);
         if (in && over < 0) {
             if (n++ % EVERY == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_%s_%03d", scene(), n - 1, s, t));
             if (mc.screen != null) { PaponMod.LOG.info("[scene] {} closing {}", where, mc.screen.getClass().getName()); mc.setScreen(null); }
@@ -101,9 +103,55 @@ final class SceneShots {
             }
         }
         // and what you are left with once it lets go
-        if (n > 100 && !in && over < 0) over = tick;
+        if (n > 100 && !in && over < 0) {
+            over = tick;
+            List<BossState> missed = STATES.get(scene()).stream().filter(q -> !SEEN.contains(q)).toList();
+            if (!missed.isEmpty() && ARGS.length < 4) wrong("never played: " + missed);
+            for (var q : com.groid.papon.boss.GuardianBand.SAID) if (SEEN.contains(q.in()) && !HEARD.contains("voice.band." + q.line())) wrong("said, never heard: " + q.line());
+            if (SEEN.contains(BossState.P4_MUCHACHAS) && DRAWN.get() == 0) wrong("the muchachas were never drawn");
+            PaponMod.LOG.info("[check] {}: {} {}", scene(), WRONG.isEmpty() ? "PASS" : "FAIL", WRONG.isEmpty() ? BLACK.get() + " black frames" : WRONG);
+        }
         if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", scene(), n + tick - over, s, t));
     }
+
+    /** What is wrong with the run itself or with the picture, whatever it looks like: said once each in the log ("[check]"), and all of it at the end of the scene. */
+    private static final java.util.Set<String> WRONG = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+    private static final java.util.Set<BossState> SEEN = java.util.EnumSet.noneOf(BossState.class);
+
+    /** The band's lines that got as far as the speakers; how often a muchacha was drawn. */
+    private static final java.util.Set<String> HEARD = new java.util.HashSet<>();
+    private static final java.util.concurrent.atomic.AtomicInteger DRAWN = new java.util.concurrent.atomic.AtomicInteger();
+
+    @SubscribeEvent
+    static void onDrawn(software.bernie.geckolib.event.GeoRenderEvent.Entity.Post e) { if (ON && e.getEntity() instanceof com.groid.papon.boss.SalsaDancerEntity) DRAWN.incrementAndGet(); }
+
+    private static void wrong(String what) { if (WRONG.add(what)) PaponMod.LOG.warn("[check] {}: {}", where, what); }
+
+    private static void check(Minecraft mc, PaponBossEntity b, BossState s, boolean in) {
+        if (!in) return;
+        SEEN.add(s);
+        if (s == BossState.P4_MUCHACHAS && b.ticksInState() % 20 == 0) {
+            var girls = mc.level.getEntitiesOfClass(com.groid.papon.boss.SalsaDancerEntity.class, b.getBoundingBox().inflate(160));
+            PaponMod.LOG.info("[scene] {} muchachas here {} drawn {}: {}", where, girls.size(), DRAWN.get(), girls.stream().map(g -> at(g.position()) + " " + g.getDancerState() + (g.isInvisible() ? " invisible" : "")).toList());
+        }
+        if (b.ticksInState() > 5 && !Cinematic.isActive()) wrong("no cutscene camera in " + s);
+        if (s.phaseFour() || s.theEnd()) for (var m : mc.level.getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160)))
+            if (!m.hired() && m.getBandState().ordinal() < com.groid.papon.boss.BandState.GRAB.ordinal()) wrong("his band is not up: " + m.getBandState() + " in " + s);
+    }
+
+    /** In the dark, before anything comes to him in it, there is nothing in the picture at all (between the bars: his words are under it). */
+    private static void dark(NativeImage p, String name) {
+        int lit = 0, seen = 0;
+        for (int y = p.getHeight() * 14 / 100; y < p.getHeight() * 85 / 100; y += 2) for (int x = 0; x < p.getWidth(); x += 2) {
+            int c = p.getPixelRGBA(x, y);
+            seen++;
+            if (Math.max(c & 255, Math.max(c >> 8 & 255, c >> 16 & 255)) > 6) lit++;
+        }
+        if (lit > 0) wrong(String.format(Locale.ROOT, "not black: %.2f%% of %s", 100.0 * lit / seen, name));
+        else BLACK.incrementAndGet();
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger BLACK = new java.util.concurrent.atomic.AtomicInteger();
 
     /** This scene runs straight on from the one before: he is there already (another of him walked into the arrival). */
     private static boolean joined;
@@ -114,6 +162,8 @@ final class SceneShots {
         began = tick;
         n = 0;
         over = -1;
+        WRONG.clear();
+        SEEN.clear();
         asked = false;
         PaponMod.LOG.info("[scene] next: {}", scene());
     }
@@ -134,7 +184,7 @@ final class SceneShots {
         boolean there = s == BossState.P2_ARRIVE && b.ticksInState() > 5 || !s.atWindow() && s.ordinal() > BossState.P2_ARRIVE.ordinal() && k > 20;
         if (!there || AutoShot.nearest(mc, com.groid.papon.boss.ColiseumCrowdEntity.class) == null) return;
         asked = true;
-        AutoShot.run("effect give @s regeneration 100000 4 true", "papon bossstate " + ASK.get(scene()));
+        AutoShot.run("effect give @s regeneration 100000 4 true", "papon bossstate " + (ARGS.length > 3 ? ARGS[3] : ASK.get(scene())));
     }
 
     /** Whatever the last run left standing goes without a word: killed, he plays his death scene (and that was filmed instead). */
@@ -198,9 +248,12 @@ final class SceneShots {
     private static void frame(Minecraft mc, String name) {
         NativeImage full = Screenshot.takeScreenshot(mc.getMainRenderTarget());
         SAVING.incrementAndGet();
+        PaponBossEntity him = AutoShot.nearest(mc, PaponBossEntity.class);
+        boolean black = him != null && him.getBossState() == BossState.P4_HALFBAKED && him.ticksInState() > 1 && him.ticksInState() < 230;
         Util.ioPool().execute(() -> {
             try (full; NativeImage half = new NativeImage(full.getWidth() / 2, full.getHeight() / 2, false)) {
                 full.resizeSubRectTo(0, 0, full.getWidth(), full.getHeight(), half);
+                if (black) dark(half, name);
                 half.writeToFile(new File(mc.gameDirectory, "screenshots/scene/" + name + ".png"));
             } catch (Exception e) {
                 PaponMod.LOG.error("[scene] {}", name, e);
@@ -218,6 +271,7 @@ final class SceneShots {
             double d = s.isRelative() ? 0 : mc.gameRenderer.getMainCamera().getPosition().distanceTo(new Vec3(s.getX(), s.getY(), s.getZ()));
             double reach = Math.max(1, s.getVolume()) * s.getSound().getAttenuationDistance();
             double loud = Math.min(1, s.getVolume()) * (s.getAttenuation() == SoundInstance.Attenuation.NONE ? 1 : Math.max(0, 1 - d / reach)) * mc.options.getSoundSourceVolume(s.getSource());
+            HEARD.add(s.getLocation().getPath());
             PaponMod.LOG.info(String.format(Locale.ROOT, "[scene] %s sound %s volume %.2f pitch %.2f, %.1f away: %.2f", where, s.getLocation(), s.getVolume(), s.getPitch(), d, loud));
         } catch (RuntimeException x) {
             PaponMod.LOG.info("[scene] {} sound {} ({})", where, s.getLocation(), x.toString());

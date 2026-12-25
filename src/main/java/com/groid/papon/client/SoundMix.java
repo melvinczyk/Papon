@@ -62,7 +62,8 @@ public final class SoundMix {
             // (the count-in is the music's own start: as loud as the singer can)
             PaponBossEntity him = Cinematic.isActive() ? MuertosSky.boss() : null;
             if (him != null && com.groid.papon.boss.GuardianBand.heard(him.getBossState())) {
-                event.setSound(new Near(new Scaled(s, VoiceDuck.band() / Math.max(0.1F, s.getVolume()))));
+                // (never ask a sound how loud it is here: its file is not chosen yet, it throws, and the line was never heard, in all of his scenes)
+                event.setSound(new Near(new Scaled(s, VoiceDuck.band())));
                 return;
             }
             event.setSound(new Scaled(s, BAND * VoiceDuck.band()));

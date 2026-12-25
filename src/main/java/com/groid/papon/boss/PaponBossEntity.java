@@ -2066,6 +2066,27 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             bandWoken = true;               // a later phase asked for in the middle of his arrival: they are up, dressed and ready for it
             for (MariachiEntity m : band(at)) m.ready();
         }
+        if (s == BossState.P5_FALL && arena != null && level() instanceof ServerLevel at) {
+            // his end asked for before he is what he is by then (dev and testing): the dead's bowl, his last form, and the last blow as it falls in the fight
+            if (!arena.dead) {
+                Coliseum old = arena;
+                arena = old.dead(at);
+                arena.swapFrom(old);
+                floorChecked = true;
+                while (!arena.built()) arena.buildStep(at, 24000);
+                enterDeadArena(at);
+            }
+            entityData.set(DATA_PHASE2, true);
+            entityData.set(DATA_PHASE3, true);
+            entityData.set(DATA_PHASE4, true);
+            entityData.set(DATA_FORM, 4);
+            bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
+            refreshDimensions();
+            setHealth(1);
+            champion = target instanceof Player p ? p : lastHurtByPlayer;
+            startEnd(at);
+            return;
+        }
         boolean startable = switch (s) {
             case SWIPE, UPPERCUT, LEAP, CHARGE_WINDUP, BREATH, THROW, BLINK, GATLING, DASH_COMBO, GRAB, PUNT_RUN, P2_BARRAGE, P2_METEOR,
                  P2_DIVE, VAN_GRAB, CLEAVER_TOSS, BURRITO_TOSS, DRUNK_SWIG, HAYMAKER, COMAL_SLAM, QTE_GRAB, P2_FRY_VOLLEY, P2_MASH, P2_TOT,
@@ -9726,6 +9747,19 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, 8.0F, pitch);
     }
 
+    /** How long a state of his scenes really is: their beats', not BossState's (2026-12-24: P4_HALFBAKED had grown to 1091 ticks, the watchdog took it for stuck at 841, and the bow and the serpents never played). */
+    private static int sceneLength(BossState s) {
+        return Math.max(s.duration, switch (s) {
+            case P4_FALL -> TaleScene.at("fall_end");
+            case P4_RISEUP -> TaleScene.at("riseup_end");
+            case P4_IGNIS -> TaleScene.at("ignis_end");
+            case P4_PROPHECY -> TaleScene.at("prophecy_end");
+            case P4_THRONE -> TaleScene.at("throne_end");
+            case P4_BRETHREN, P4_SOULS, P4_HALFBAKED, P4_BOW, P4_SERPENTS, P4_TALKING, P4_TOBAND, P4_HONOR, P4_MUCHACHAS, P4_GOODTIME -> GuardianScene.length(s);
+            default -> 0;
+        });
+    }
+
     /**
      * Never stuck in the finale: a move of his (or WINDED, the tango's ends) running far past its length, a cutscene beat
      * long past its own, or IDLE with a target and no move for 15 s puts him back down on the sand and thinking again.
@@ -9735,7 +9769,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (!isPhaseFour() && !s.phaseFour() || s.theEnd()) return;
         boolean move = s.muertosMove() || s == BossState.WINDED;
         boolean stuck = move && stateTicks > Math.max(2 * s.duration, s.duration + 200)
-                || s.phaseFour() && isPhaseFour() && stateTicks > s.duration + 600;      // a beat after his transformation
+                || s.phaseFour() && isPhaseFour() && stateTicks > sceneLength(s) + 600;      // a beat after his transformation
         if (s == BossState.IDLE && muertosFight() && getTarget() != null) p4IdleTicks++;
         else p4IdleTicks = 0;
         if (p4IdleTicks > 300) {

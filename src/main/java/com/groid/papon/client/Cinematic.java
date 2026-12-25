@@ -483,8 +483,9 @@ public final class Cinematic {
         if (atEnd()) return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || e instanceof com.groid.papon.boss.ColiseumCrowdEntity || e == Minecraft.getInstance().player && you() != null;
         if (truckShot >= 40) {
             // the aura scene is his: nobody in it but him and the band (the user: not the player, from here to the death scene)
+            // (and the muchachas, in scene 6: left off this list they were there, with their shadows, and never drawn; the simulator does not ask it)
             if (e instanceof net.minecraft.world.entity.player.Player) return false;
-            return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || truckShot >= 80 && e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
+            return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || e instanceof com.groid.papon.boss.SalsaDancerEntity || truckShot >= 80 && e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
         }
         if (e instanceof PaponBossEntity) return truckShot != 12 && truckShot != 29;
         if (e instanceof com.groid.papon.entity.WanderingPaponEntity) return truckShot <= 2 || truckShot == 17 || truckShot == 18 || truckShot >= 5 && truckShot <= 7 || truckShot == 12 || truckShot == 16 || truckShot == 22 || truckShot == 23 || truckShot >= 29;

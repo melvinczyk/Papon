@@ -78,7 +78,7 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (!playing && !com.groid.papon.boss.GodScene.on(boss.getBossState())) restingOnGuitar();
         if (boss.isMuertos() || boss.getBossState().phaseFour() || boss.getBossState().theEnd()) spiritProps(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
-        else if (boss.muertosFight() && !boss.getBossState().theEnd()) groove(boss, state.getPartialTick());
+        else if (dances(boss.getBossState()) && boss.muertosFight()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
     }
@@ -125,20 +125,15 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         return b >= 0 ? b : (boss.tickCount + partial) / com.groid.papon.boss.Fiesta.BEAT;
     }
 
+    /** The moves that ARE a dance. It was under everything he did from the flash on, his scenes too (2026-12-24, the user: "Papon is still dancing when hes in his final phase"). */
+    private static boolean dances(BossState s) { return s == BossState.P4_PISTA || s == BossState.P4_SALSA || s == BossState.P4_DANZA; }
+
     /**
-     * Between and under his moves in phase four, he grooves to the band: a bounce on every beat, his hips and shoulders
-     * swaying across two beats (salsa's side to side), a shimmy on the off-beats, his head nodding; bigger while he dances
-     * (La Pista, Salsa Caliente), lighter while he channels.
+     * In the moves that are a dance (La Pista, Salsa Caliente) he grooves to the band: a bounce on every beat, his hips and shoulders
+     * swaying across two beats (salsa's side to side), a shimmy on the off-beats, his head nodding.
      */
     private void groove(PaponBossEntity boss, float partial) {
-        BossState s = boss.getBossState();
-        float k = switch (s) {
-            case IDLE, WINDED -> 1F;
-            case P4_PISTA, P4_SALSA, P4_DANZA -> 1.3F;
-            case P4_MARTILLO, P4_GRIETA, P4_TANGO_WIN, P4_TANGO_LOSE -> 0F;
-            default -> 0.45F;
-        };
-        if (k <= 0) return;
+        float k = 1.3F;
         double beat = beats(boss, partial);
         float ph = (float) (beat - Math.floor(beat));
         float bounce = (float) Math.pow(1 - ph, 2.5);
