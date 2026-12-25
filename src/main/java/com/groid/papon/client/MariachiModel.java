@@ -351,6 +351,10 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     // ------------------------------------------------------------------ talking
 
+    /** ...and the shapes his mouth makes of it (Rhubarb's, as the singer's in a song and as Papon's: when, which). */
+    private record Said(float[] when, char[] shape) {}
+    private static final Map<String, Said> SAID = new HashMap<>();
+
     /** voice/band.json (tools/gen_band_voice.py): each recorded line's loudness, {@link #talkRate} a second. */
     @org.jetbrains.annotations.Nullable private static java.util.Map<String, float[]> talkEnv;
     private static float talkRate = 25;
@@ -367,6 +371,15 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
                     float[] env = new float[a.size()];
                     for (int i = 0; i < env.length; i++) env[i] = a.get(i).getAsFloat();
                     talkEnv.put(e.getKey(), env);
+                }
+                for (var e : j.getAsJsonObject("mouth").entrySet()) {
+                    com.google.gson.JsonArray a = e.getValue().getAsJsonArray();
+                    Said said = new Said(new float[a.size()], new char[a.size()]);
+                    for (int i = 0; i < a.size(); i++) {
+                        said.when[i] = a.get(i).getAsJsonArray().get(0).getAsFloat();
+                        said.shape[i] = a.get(i).getAsJsonArray().get(1).getAsString().charAt(0);
+                    }
+                    SAID.put(e.getKey(), said);
                 }
             }
         } catch (Exception ignored) {}
@@ -400,7 +413,27 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         int i = (int) at;
         if (i >= env.length - 1) return;
         float v = Mth.lerp(at - i, env[i], env[i + 1]);
-        mouthOpen(2.2F * v, 1F - 0.12F * v);
+        Said said = SAID.get(line);
+        if (said == null || said.when.length == 0) {
+            mouthOpen(2.2F * v, 1F - 0.12F * v);
+            return;
+        }
+        int n = 0;
+        while (n + 1 < said.when.length && said.when[n + 1] <= sec + 0.03F) n++;
+        Shape now = SHAPES.getOrDefault(said.shape[n], SHAPES.get('X')), was = n == 0 ? SHAPES.get('X') : SHAPES.getOrDefault(said.shape[n - 1], SHAPES.get('X'));
+        float k = smooth((sec + 0.03F - said.when[n]) / 0.07F), loud = Mth.clamp(v / 0.12F, 0, 1);
+        float open = Mth.lerp(k, was.open, now.open) * (1.1F + 1.0F * v) * loud;           // (wide: it is all anybody sees of a small mouth under a big hat)
+        // (what the pose has his mouth doing gives way to what he is saying)
+        CoreGeoBone lip = bone("lip_low");
+        if (lip != null) lip.setPosY(0);
+        mouthOpen(open, Mth.lerp(k, was.width, now.width));
+        scale(bone("teeth"), Mth.lerp(k, was.teeth, now.teeth) * Mth.clamp(open, 0, 1));
+        scale(bone("tongue"), Mth.lerp(k, was.tongue, now.tongue) * Mth.clamp(open - 0.5F, 0, 1));
+        for (String brow : new String[]{"brow_r", "brow_l"}) {
+            CoreGeoBone br = bone(brow);
+            if (br != null) br.setPosY(br.getPosY() + 0.7F * v);
+        }
+        rot(bone("body"), -3.5F * v, 0, 0);
     }
 
     /** Eases {@code v} toward {@code to} at {@code rate} per tick, frame-rate independent. */

@@ -1757,7 +1757,7 @@ public final class AutoShot {
             case P4_HALFBAKED -> t == vb("p4.streaks", 257) + 80 ? "w27_somebody" : t == vb("p4.iam", 387) + 10 ? "w28_i_am_papon" : t == vb("p4.guardian", 555) + 30 ? "w29_final_guardian"
                     : t == vb("p4.flash", 610) + 30 ? "w30_all_of_it" : t == vb("p4.kneel", 756) + 40 ? "w30b_one_knee" : t == vb("p4.wings", 860) + 30 ? "w30c_wings" : t == vb("p4.smirk6", 986) + 30 ? "w31_smirk" : null;
             case P4_BOW -> t == 22 ? "w32_bow_forms" : t == 56 ? "w33_draw" : t == com.groid.papon.boss.GuardianScene.BOW_HIT - 2 ? "w34_arrow"
-                    : t == com.groid.papon.boss.GuardianScene.BOW_SMOKE + 14 ? "w35_sky_torn" : t == vb("p4.bowline", 112) + 30 ? "w35b_come_down" : null;
+                    : t == vb("p4.gape", 182) ? "w35_moon_open" : t == vb("p4.inside", 196) + 34 ? "w35b_eyes" : null;
             case P4_SERPENTS -> t == 40 ? "w36_out_of_smoke" : t == 100 ? "w37_how_big" : t == 160 ? "w38_boros" : t == 176 ? "w38b_band_hype_a" : t == 200 ? "w38c_band_hype_b" : t == 214 ? "w38d_band_ready" : t == 230 ? "w38e_band_fiesta" : t == 244 ? "w39_circling" : null;
             case P4_TALKING -> t == 14 ? "w40_now_were_talking" : null;
             case P4_TOBAND -> t == 20 ? "w41_to_the_band" : t == 50 ? "w41b_band_hyped" : t == 90 ? "w41c_band_hyped" : null;

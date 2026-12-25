@@ -68,7 +68,7 @@ public final class SoundMix {
         if (near.isEmpty()) return;
         // his arrival and his apology: the stands go down under him however long ago they started shouting (the user: "the crowd is too loud and we can't hear papon")
         if (PaponMod.MOD_ID.equals(id.getNamespace()) && stands(id.getPath())
-                && near.stream().anyMatch(b -> com.groid.papon.boss.WakeScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()))) {
+                && near.stream().anyMatch(b -> com.groid.papon.boss.WakeScene.on(b.getBossState()) || com.groid.papon.boss.AuraScene.on(b.getBossState()) || com.groid.papon.boss.GuardianScene.party(b.getBossState()))) {
             event.setSound(new Stands(s));
             return;
         }

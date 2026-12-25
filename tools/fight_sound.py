@@ -75,7 +75,7 @@ def mix(scene, t0, t1):
             lost.append(c['sound'])
             continue
         long_, start = c.get('music'), c['at'] - c.get('pre', 0) * 20
-        stands = scene in ('wake', 'apology') and c['sound'].startswith(('papon:aura.roar', 'papon:aura.swoon', 'papon:aura.chant', 'papon:crowd.'))
+        stands = scene in ('wake', 'apology', 'guardian') and c['sound'].startswith(('papon:aura.roar', 'papon:aura.swoon', 'papon:aura.chant', 'papon:crowd.'))
         if not (t0 <= c['at'] <= t1 or long_ and c['at'] <= t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]

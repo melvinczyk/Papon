@@ -676,7 +676,6 @@
   "guardian.draw": {"category": "neutral", "sounds": [{"name": "papon:guardian/draw", "attenuation_distance": 64}]},
   "guardian.loose": {"category": "neutral", "sounds": [{"name": "papon:guardian/loose", "attenuation_distance": 64}]},
   "guardian.struck": {"category": "neutral", "sounds": [{"name": "papon:guardian/struck", "attenuation_distance": 128}]},
-  "guardian.tear": {"category": "neutral", "sounds": [{"name": "papon:guardian/tear", "attenuation_distance": 128}]},
   "guardian.over": {"category": "neutral", "sounds": [{"name": "papon:guardian/over", "attenuation_distance": 128}]},
   "guardian.clap": {"category": "neutral", "sounds": [{"name": "papon:guardian/clap", "attenuation_distance": 64}]},
   "guardian.girls": {"category": "neutral", "sounds": [{"name": "papon:guardian/girls", "attenuation_distance": 64}]},
@@ -800,5 +799,18 @@
   "voice.band.torn_b": {"sounds": [{"name": "papon:voice/band/torn_b", "attenuation_distance": 48}]},
   "voice.band.torn_c": {"sounds": [{"name": "papon:voice/band/torn_c", "attenuation_distance": 48}]},
   "boss.cine_petals": {"category": "neutral", "sounds": [{"name": "papon:guardian/petals", "attenuation_distance": 64}]},
-  "boss.cine_flare": {"category": "neutral", "sounds": [{"name": "papon:guardian/flare", "attenuation_distance": 64}]}
+  "boss.cine_flare": {"category": "neutral", "sounds": [{"name": "papon:guardian/flare", "attenuation_distance": 64}]},
+  "voice.boss2.p4_quetzal": {"sounds": [{"name": "papon:voice/boss2/p4_quetzal"}]},
+  "voice.boss2.p4_kukul": {"sounds": [{"name": "papon:voice/boss2/p4_kukul"}]},
+  "voice.boss2.p4_meet": {"sounds": [{"name": "papon:voice/boss2/p4_meet"}]},
+  "voice.band.p4_huesos": {"sounds": [{"name": "papon:voice/band/p4_huesos", "attenuation_distance": 48}]},
+  "voice.band.p4_maestro": {"sounds": [{"name": "papon:voice/band/p4_maestro", "attenuation_distance": 48}]},
+  "voice.band.p4_miren": {"sounds": [{"name": "papon:voice/band/p4_miren", "attenuation_distance": 48}]},
+  "voice.band.p4_nacimos": {"sounds": [{"name": "papon:voice/band/p4_nacimos", "attenuation_distance": 48}]},
+  "voice.band.p4_orgullo": {"sounds": [{"name": "papon:voice/band/p4_orgullo", "attenuation_distance": 48}]},
+  "voice.band.p4_quiero": {"sounds": [{"name": "papon:voice/band/p4_quiero", "attenuation_distance": 48}]},
+  "voice.band.p4_ven": {"sounds": [{"name": "papon:voice/band/p4_ven", "attenuation_distance": 48}]},
+  "guardian.teeth": {"category": "neutral", "sounds": [{"name": "papon:guardian/teeth", "attenuation_distance": 128}]},
+  "guardian.jaw": {"category": "neutral", "sounds": [{"name": "papon:guardian/jaw", "attenuation_distance": 128}]},
+  "guardian.solo": {"category": "neutral", "sounds": [{"name": "papon:guardian/solo", "attenuation_distance": 64}]}
 }

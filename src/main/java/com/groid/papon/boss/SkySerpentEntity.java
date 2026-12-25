@@ -87,10 +87,19 @@ public class SkySerpentEntity extends Entity {
     }
 
     /** How far along its path its head is. */
-    public double head(float partial) { return age(partial) * SPEED; }
+    public double head(float partial) { return fromTheMoon() ? GuardianScene.run(age(partial)) : age(partial) * SPEED; }
 
     /** Puts it out of its portal long ago (already circling: after a reload). */
     public void circling() { entityData.set(DATA_BORN, (int) ((level().getGameTime() - 20 * 40) & 0x7FFFFFFF)); }
+
+    /** Out of the moon's mouth, round the arena and down into it (boss/GuardianScene), before anything else it does. */
+    public void outOfTheMoon() {
+        CompoundTag tag = entityData.get(DATA_DIVES).copy();
+        tag.putBoolean("moon", true);
+        entityData.set(DATA_DIVES, tag);
+    }
+
+    public boolean fromTheMoon() { return entityData.get(DATA_DIVES).getBoolean("moon"); }
 
     public Vec3 portal() { return new Vec3(entityData.get(DATA_PORTAL)); }
 
@@ -110,7 +119,7 @@ public class SkySerpentEntity extends Entity {
                 rings.add(new SerpentPath.Ring(l.getDouble(0), new Vec3(l.getDouble(1), l.getDouble(2), l.getDouble(3)), l.getDouble(4),
                         l.getDouble(5), l.getDouble(6), l.getDouble(7), (int) l.getDouble(8), l.getDouble(9)));
             }
-            path = new SerpentPath(portal(), position(), o.x(), o.y(), (int) o.z(), dives, rings);
+            path = key.getBoolean("moon") ? GuardianScene.path(kind(), position(), dives, rings) : new SerpentPath(portal(), position(), o.x(), o.y(), (int) o.z(), dives, rings);
             pathKey = key;
         }
         return path;

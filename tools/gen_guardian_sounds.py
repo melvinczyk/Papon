@@ -181,13 +181,41 @@ def struck():
     return reverb(soft(mix(ring * 1.2, 1.5 * drum(30, 2.4, 1.0, 141), hit(1.6, 3.4, 142, 70, 700) * 1.1, at(crackle(int(SR * 1.8), 40, .7, 143), .1)), 1.4), sec=4.6, wet=.5, pre=.09, dark=2600, seed=140)
 
 
-def tear():
-    """The sky, along the seam."""
-    n = 3.4
+def teeth():
+    """The moon's: they come apart. Stone off stone, as big as a town."""
+    n = 1.6
     t = tt(n)
-    rip = bp(noise(n, 150), 160, 2600) * (np.abs(lp(noise(n, 151), 40)) * 22).clip(0, 1.6) * np.interp(t, (0, .2, 1.8, n), (0, 1, .8, 0))
-    low = lp(saw(np.cumsum(np.interp(t, (0, n), (48, 30))) / SR), 200) * np.interp(t, (0, .8, n), (0, 1, 0))
-    return reverb(soft(mix(rip * 1.2, low, at(death(), .7, .32)), 1.4), sec=3.8, wet=.4, pre=.06, dark=2200, seed=150)
+    crack = mix(hit(.5, 9, 401, 300, 3200) * 1.1, at(hit(.4, 14, 402, 500, 4800) * .6, .05), at(hit(.5, 10, 403, 240, 2200) * .8, .13))
+    return reverb(soft(mix(crack, drum(36, 1.5, .9, 404), bp(noise(n, 405), 120, 700) * np.interp(t, (0, .08, .7, n), (0, .5, .12, 0))), 1.5), sec=4.2, wet=.45, pre=.07, dark=2400, seed=400)
+
+
+def jaw():
+    """And its jaw goes down: a millstone that catches and gives, catches and gives, and stops."""
+    n = 3.6
+    t = tt(n)
+    k = np.interp(t, (0, .25, 2.3, 2.75, 3.0, n), (0, .7, 1, 1, 0, 0))
+    grip = .35 + .65 * np.clip(np.sin(TAU * (7 * t + 1.4 * np.sin(TAU * .9 * t))), 0, 1) ** .6
+    grind = bp(noise(n, 411), 90, 900) * 1.5 + bp(noise(n, 412), 900, 2600) * .35
+    low = lp(saw(np.cumsum(np.interp(t, (0, 2.7, n), (31, 23, 22))) / SR), 150) * 1.1
+    grit = rattle(n, 44, 413, 700, 3600) * .5
+    return reverb(soft(mix((grind * grip + low + grit * grip) * k, at(drum(33, 1.2, 1.0, 414), 2.72)), 1.6), sec=4.0, wet=.35, pre=.06, dark=2300, seed=410)
+
+
+def solo():
+    """The man who leads his band, on his own: eight beats of it, D minor, two notes to the beat (tools/gen_band_anims.py: solo), up to where the brass comes in (its last chord is an A)."""
+    from gen_god_sounds import string
+    half = 11.3778 / 24 / 2
+    line = [69, 74, 72, 70, 69, 67, 65, 64, 62, 65, 69, 74, 73, 76, 79, 81]
+    under = {0: (50, 57), 4: (43, 55), 8: (46, 58), 12: (45, 57), 14: (45,)}
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    out = []
+    for i, m in enumerate(line):
+        out.append(at(string(hz(m), 1.5, 500 + i, .75, .012 if i % 4 == 0 else 0) * (.62 + .22 * (i % 4 == 0) + .03 * max(0, i - 8)), i * half))
+        for j, b in enumerate(under.get(i, ())):
+            out.append(at(string(hz(b), 2.6, 540 + i + j, .4) * .5, i * half + j * .014))
+    y = mix(*out)[:int(SR * (16 * half + .5))]
+    y *= np.interp(np.arange(len(y)) / SR, (0, 16 * half - .02, 16 * half + .3), (1, 1, 0))
+    return reverb(y * .8, sec=2.4, wet=.22, pre=.03, dark=4600, seed=500)
 
 
 def death():
@@ -218,9 +246,9 @@ def roar(f, s):
 
 
 def clap():
-    """Bone on bone, twice; the bowl gives it back."""
+    """Bone on bone, twice, a beat of his last song apart (p4.clap, p4.rise); the bowl gives it back."""
     c = mix(hit(.06, 90, 180, 900, 6200) * 1.5, hit(.10, 60, 181, 300, 1700), metal(.12, ((640, .5), (1010, .4)), 182, 26))
-    return reverb(mix(c, at(c, .30, 1.05)), sec=1.6, wet=.25, pre=.07, dark=3600, seed=180)
+    return reverb(mix(c, at(c, .50, 1.05)), sec=1.6, wet=.25, pre=.07, dark=3600, seed=180)
 
 
 def girls():
@@ -253,7 +281,7 @@ def glint():
     return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
 
 
-MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'teeth', 'jaw', 'solo', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
 MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
 HEARTS = 4                 # (no two beats of it quite the same)
 
@@ -267,8 +295,8 @@ def main():
             continue
         write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
         # (the fire: as loud as it is made. client/SoundMix halves every other effect)
-        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
-    for old in ('nod', 'blow', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
+        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'teeth', 'jaw', 'over', 'roar1', 'roar2') else 64}]}
+    for old in ('nod', 'blow', 'tear', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
     if not sys.argv[1:] or 'heart' in sys.argv[1:]:
         for n in range(HEARTS):

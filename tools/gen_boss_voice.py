@@ -179,6 +179,12 @@ DIRECTION = {
                           'man in his normal voice, never high, no falsetto, no giggle.' % STAR),
     'talk': ('animated', NATURAL + 'You are %s, a champion who has waited years for a real fight and has just got one, dry and close to the microphone: a rush of joy, "Now we are" quick and rising, and then "TALKING!" hit hard, '
                          'wide open, from the chest, laughing. Never flat.' % STAR),
+    # (2026-12-24, the user: "you left out the "it's not a fight it's a dance" lines") said over her shoulder, dancing
+    'dance': ('animated', NATURAL + 'You are %s, dancing with a beautiful woman in front of a whole stadium and talking over her shoulder to the man you are about to fight, dry and close to the microphone: smooth, '
+                          'smiling, enjoying every word: "This was never a fight, amigo." warm and amused; "It is a DANCE." with relish; then playful, "Keep up with me..." drawn out, a short pause, and low, hard '
+                          'and final: "or fall." Your normal chest voice, never shouting, never a narrator.' % STAR),
+    'god_name': ('animated', NATURAL + 'You are %s, on a stage under an open night sky, calling a god down out of the moon by his name, dry and close to the microphone: one word, huge, proud, from the chest, the stressed '
+                             'syllable long and rising, joy and awe in it, nothing after it.' % STAR),
     'amigo': ('animated', NATURAL + 'You are %s, and a whole stadium has just gone quiet for you, dry and close to the microphone: calm, clear, a small dangerous smile in it, unhurried: "One last dance..." with the voice '
                           'moving on "last" and "dance"; and then "amigo", lower, warm, put down like the winning card. Your normal speaking voice, not a whisper.' % STAR),
     'final': ('animated', NATURAL + 'You are a larger-than-life movie-star villain with a deep, rich voice, close to the microphone, clear, bright and dry, saying your title like a king, in plain American English with no accent at all: "GAR-dee-un", all the weight on "GAR", the end of it short and light. Majestic, powerful, slow, from the chest, falling to a full stop. Not shouted, not a growl, no echo.'),
@@ -675,11 +681,15 @@ LINES = {
     'soul_final': ("The Final Guardian.", 'final'),
     # the bow, the serpents, the band, the muchachas, you
     'p4_bow':    ("Quetzalcóatl! Kukulcán! Come down, and meet the one who wants my throne!", 'cry'),
+    # (in three since they come out of the moon one after the other, each on his name)
+    'p4_quetzal': ("Quetzalcóatl!", 'god_name'),
+    'p4_kukul': ("Kukulcán!", 'god_name'),
+    'p4_meet':  ("Come down... and meet the one who wants my throne!", 'cry'),
     'p4_talking': ("Now we're talking!", 'talk'),
     'p4_honor':  ("Señores... it has been an honor, every single night. But I need you to play one last song for me.", 'sincere'),
     'p4_muchachas': ("Hey! Where are my muchachas?", 'muchachas'),
     'p4_twirl':  ("Ha ha! I still got it!", 'gotit'),
-    'p4_dance':  ("This was never a fight, amigo. It is a dance. Keep up with me... or fall.", 'intense'),
+    'p4_dance':  ("This was never a fight, amigo. It is a dance. Keep up with me... or fall.", 'dance'),
     'p4_goodtime': ("Come on! Show me a GOOD time!", 'cry'),
     # his moves
     'p4_martillo': ("Feel the weight of ten thousand years!", 'cry'),
@@ -1220,6 +1230,8 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+          # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them
+          'p4_dance': 6, 'p4_quetzal': 4, 'p4_kukul': 2, 'p4_meet': 8,
           # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
           # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
           'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,
@@ -1967,34 +1979,71 @@ def beats(lengths):
     b['p4.rises'] = b['p4.back'] + 96
     b['p4.smirk6'] = b['p4.rises'] + 64
     b['p4.halfbaked_end'] = b['p4.smirk6'] + 66
-    # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76, the smoke 86); then the call
-    b['p4.bowline'] = 104
-    b['p4.bow_end'] = b['p4.bowline'] + L('p4_bow') + 12
-    # P4_SERPENTS: out of it, over him, round and round
-    b['p4.serpents_end'] = 214
+    # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76). (2026-12-24, the user: "it's too sudden ... he shoots the moon, it opens its skull mouth and then the
+    # serpents come out of it and circle the whole arena in the sky") Nothing, for a second and a half; its teeth part (p4.jaw6), a crack of light, and it opens, slowly, all the way
+    # (p4.gape); and there is somebody in there: two eyes, and two more (p4.inside)
+    b['p4.jaw6'] = 104
+    b['p4.miren'] = b['p4.jaw6'] + 42
+    b['p4.gape'] = b['p4.jaw6'] + 78
+    b['p4.inside'] = b['p4.gape'] + 14
+    b['p4.bow_end'] = b['p4.inside'] + 50
+    # P4_SERPENTS: he calls them, each by his name, and each comes out of it on his name; one round the arena one way, one the other, until it is all inside the two of them (p4.around, seen
+    # from over it); "Come down...", and they do
+    b['p4.quetzal'] = 6
+    b['p4.out1'] = b['p4.quetzal'] + 22
+    b['p4.kukul'] = b['p4.out1'] + 58
+    b['p4.out2'] = b['p4.kukul'] + 24
+    b['p4.over'] = b['p4.out2'] + 42
+    b['p4.around'] = b['p4.over'] + 78
+    b['p4.meet'] = b['p4.around'] + 74
+    b['p4.plunge'] = b['p4.meet'] + L('p4_meet') - 4
+    b['p4.serpents_end'] = b['p4.plunge'] + 46
     # P4_TALKING
     b['p4.talking'] = 6
-    b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 24
-    # P4_TOBAND: the last of his way over to them
-    b['p4.toband_end'] = 88
-    # P4_HONOR: soft, to the band; the singer nods; they strike up (the song's downbeat); the trumpets
+    b['p4.talking_end'] = b['p4.talking'] + L('p4_talking') + 26
+    # P4_TOBAND: his band, getting each other ready for it: two by two; all of them; and there he comes
+    b['p4.nacimos'] = 8
+    b['p4.huesos'] = b['p4.nacimos'] + BL('p4_nacimos')
+    b['p4.bump'] = b['p4.huesos'] + BL('p4_huesos') + 6
+    b['p4.ultima'] = b['p4.bump'] + 20
+    b['p4.comes'] = b['p4.ultima'] + BL('p4_hype_last') + 8
+    b['p4.toband_end'] = b['p4.comes'] + 88
+    # P4_HONOR: soft, to the band. Their goodbyes: a fiddler and his brother, and they hold each other (p4.hug); Gordo, and everybody he can get his arms round (p4.ven); two of the
+    # trumpets (p4.quiero). The man who leads them has not turned round (p4.leads); "Muchachos... let us make our people proud." (p4.orgullo); they let go, and stand up straight,
+    # and take off to him (p4.maestro). He plays, on his own (p4.solo); and they are all in it (p4.song: the record's downbeat)
     b['p4.honor'] = 10
-    # (2026-10-06) the band's farewell to each other before the singer answers him: a violinist to the singer, the singer back,
-    # a trumpeter to them all
-    b['p4.farewell_a'] = b['p4.honor'] + L('p4_honor') + 6
-    b['p4.farewell_b'] = b['p4.farewell_a'] + BL('p4_honor_a') + 3
-    b['p4.farewell_c'] = b['p4.farewell_b'] + BL('p4_honor_b') + 3
-    b['p4.nod'] = b['p4.farewell_c'] + BL('p4_honor_c') + 4
-    b['p4.song'] = b['p4.nod'] + max(18, BL('p4_listo') + 4)          # the singer's "...Sí, jefe. One last song." first
-    b['p4.honor_end'] = b['p4.song'] + 48
-    # P4_MUCHACHAS: "Hey! Where are my muchachas?", the clap, the dancers rise, he goes to one and twirls her
+    b['p4.farewell_a'] = b['p4.honor'] + L('p4_honor') + 8
+    b['p4.farewell_b'] = b['p4.farewell_a'] + BL('p4_honor_a')
+    b['p4.hug'] = b['p4.farewell_b'] + 40
+    b['p4.ven'] = b['p4.farewell_b'] + BL('p4_honor_b') + 24
+    b['p4.quiero'] = b['p4.ven'] + 62
+    b['p4.leads'] = b['p4.quiero'] + 64
+    b['p4.orgullo'] = b['p4.leads'] + 30
+    b['p4.maestro'] = b['p4.orgullo'] + BL('p4_orgullo') + 10
+    b['p4.nod'] = b['p4.maestro'] + 54
+    b['p4.solo'] = b['p4.nod'] + 26
+    # (his last song's time: 24 beats to a pass of its brass. He has eight of them to himself; the scene goes on for six, and everything they dance is on them)
+    beat = 11.3778 * 20 / 24
+    b['p4.song'] = b['p4.solo'] + int(round(8 * beat))
+    b['p4.honor_end'] = b['p4.song'] + int(round(6 * beat))
+    # P4_MUCHACHAS: "Hey! Where are my muchachas?"; two claps, and up they come, two and two, either side of him, all the way out to the middle (p4.middle); his hand out, and
+    # there she is (p4.her). A basic (p4.step), round under his hand (p4.twirl), and he has her (p4.holds): "This was never a fight, amigo. It is a dance. Keep up with me..." down she
+    # goes (p4.dip) "...or fall." (p4.falls)
+    on = lambda n: int(round(n * beat))
     b['p4.muchachas'] = 4
-    b['p4.clap'] = b['p4.muchachas'] + L('p4_muchachas') + 2
-    b['p4.rise'] = b['p4.clap'] + 10
-    b['p4.twirl'] = b['p4.rise'] + 52
-    b['p4.twirl_line'] = b['p4.twirl'] + 14
-    b['p4.dip'] = b['p4.twirl'] + 58                 # the twirl, then a dip, then a few steps together
-    b['p4.muchachas_end'] = b['p4.twirl'] + 110
+    b['p4.clap'] = on(7)
+    b['p4.rise'] = on(8)
+    b['p4.half'] = on(13)
+    b['p4.middle'] = on(20)
+    b['p4.her'] = on(21)
+    b['p4.step'] = on(25)
+    b['p4.twirl'] = on(31)
+    b['p4.twirl_line'] = on(32)
+    b['p4.holds'] = on(37)
+    b['p4.never'] = on(38) - 10
+    b['p4.dip'] = b['p4.never'] + 72
+    b['p4.falls'] = b['p4.never'] + 101
+    b['p4.muchachas_end'] = b['p4.never'] + L('p4_dance') + 14
     # P4_GOODTIME: "Come on! Show me a GOOD time!", the stands go up (p4.erupt); everything stops (p4.freeze), his eyes; "One last dance, amigo." (p4.dance), a glint, and
     # the first sung word (p4.go)
     b['p4.goodtime'] = 14
@@ -2003,15 +2052,16 @@ def beats(lengths):
     b['p4.dance'] = b['p4.freeze'] + 14
     b['p4.glint'] = b['p4.dance'] + L('last_dance') + 4
     b['p4.go'] = b['p4.glint'] + 10
-    # passes of the song's brass intro from the downbeat to the fight: the rest of the honor, the muchachas, the lines, a
-    # breath. (2026-10-05) No more standing about after his scream waiting on the band (rounded up with a margin, it was ~12
-    # s): the leftover of the last pass goes to his dance with her after the dip (or comes off it, up to 24 ticks), so the
+    # passes of the song's brass intro from the downbeat to the fight; what is left over of the last of them goes to the stands going up (p4.freeze and on), or comes off it, so that the
     # singer comes in just as he finishes
     try:
         intro = json.load(open(os.path.join(ASSETS, 'song/persona_ideal.json')))['segments'][0]['length'] * 20
         need = (b['p4.honor_end'] - b['p4.song']) + b['p4.muchachas_end'] + b['p4.go']
-        b['p4.passes'] = max(1, int(math.ceil((need - 24) / intro)))
-        b['p4.muchachas_end'] += max(-24, int(math.floor(b['p4.passes'] * intro - need)))
+        b['p4.passes'] = max(1, int(math.ceil((need - 14) / intro)))
+        spare = max(-14, int(math.floor(b['p4.passes'] * intro - need)))
+        for k in ('freeze', 'dance', 'glint', 'go'):
+            b['p4.' + k] += spare
+        print('p4: %d passes, %d ticks to spare' % (b['p4.passes'], spare))
     except (OSError, KeyError, IndexError):
         b['p4.passes'] = 2
     # scene 7, his death (boss/DeathScene). The song's own times are in b['end.word'] and on: tools/src/song/amor_eterno.mp3, twenty ticks to its second
@@ -2156,7 +2206,7 @@ def build(meta, only=None):
             y = voice_act.perform(trim(y, sr), sr, **ACT[line])
         # (the finale's: a take may open on a second of his reference's hiss, 45 dB down)
         # (the truck's: cut on the word itself. A breath before "...FRAUD!!!" left his mouth open 0.7 s before the sound: the user, 2026-12-24)
-        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_')) or line == 'salud' else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
+        y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_')) or line in ('salud', 'p4_quetzal', 'p4_kukul', 'p4_meet') else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
         with tempfile.TemporaryDirectory() as tmp:

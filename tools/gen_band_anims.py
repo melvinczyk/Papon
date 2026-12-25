@@ -32,6 +32,7 @@ Lengths of one-shots = BandState durations in Java:
 """
 import json
 import os
+import sys
 
 from gen_anims import guard_brows, EPS, Anim
 from gen_boss_anims import stretch as boss_stretch
@@ -726,9 +727,9 @@ def taken(name, sgn):
 
 # ------------------------------------------------------------------ his death (boss/DeathScene)
 
-def end_beat(name):
+def end_beat(name, key=None):
     """A beat of the last scene, seconds into its state (voice/boss2.json: beats end.*)."""
-    return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/main/resources/assets/papon/voice/boss2.json'), encoding='utf-8'))['beats']['end.' + name] / 20
+    return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/main/resources/assets/papon/voice/boss2.json'), encoding='utf-8'))['beats'][key or 'end.' + name] / 20
 
 
 def end_run():
@@ -1206,6 +1207,432 @@ def fin_wave():
     return a
 
 
+# ------------------------------------------------------------------ the goodbye (boss/GuardianBand)
+
+import duo
+
+# how each of them is drawn (boss/BandRole, client/MariachiRenderer.SCALE)
+BUILT = {'trumpet_1': (1.0, 1.02), 'trumpet_2': (1.28, .92), 'violin_1': (1.04, 1.06), 'violin_2': (.9, 1.22), 'guitarron': (1.46, 1.1), 'vihuela': (.94, .94),
+         'coro_1': (1.06, 1.08), 'coro_2': (.92, 1.2), 'coro_3': (1.22, .98)}
+
+
+def p4_beat(name):
+    """A beat of the last song's scene, seconds into its state (voice/boss2.json: beats p4.*)."""
+    return end_beat('x', 'p4.' + name)
+
+
+def spot(who, ahead, side, up):
+    """A place in blocks from him ({@code side} to his left), in his own px."""
+    w, h = BUILT[who]
+    return duo.facing(ahead, side, up, 1.12 * w, 1.12 * h)
+
+
+def hands(a, side, keys, ahead=0.0, lean=(0, 0, 0)):
+    """keys: [(t, where his hand is (px) or ([turn], stretch), ease)]: the arm that puts it there."""
+    last, rot, st = None, [], []
+    for t, to, *e in keys:
+        r, k = to if isinstance(to, tuple) else duo.reach(side, to, ahead, lean=lean)[:2]
+        last = r if last is None else duo.near(r, last)
+        rot.append((round(t, 3), last) + tuple(e))
+        st.append((round(t, 3), k) + tuple(e))
+    a.rot('arm_' + side, rot, 'lin')
+    stretch(a, 'arm_' + side, st)
+
+
+def both(a, keys, **kw):
+    """The same with both hands: each key's place is the right hand's, the left's the other side of him."""
+    hands(a, 'r', keys, **kw)
+    hands(a, 'l', [(t, (([to[0][0], -to[0][1], -to[0][2]], to[1]) if isinstance(to, tuple) else [-to[0], to[1], to[2]])) + tuple(e) for t, to, *e in keys], **kw)
+
+
+def on_back(a, t0, t1, t2=None):
+    """The hat pushed off: it hangs down his back by its cord from {@code t1} on."""
+    a.pos('sombrero', [(0, [0, 0, 0]), (t0, [0, 0, 0]), ((t0 + t1) / 2, [0, 1.5, 8], 'easeOutQuad'), (t1, [0, -11, 10], 'easeInQuad'), (t1 + .12, [0, -10.4, 10.6], 'easeOutQuad'), (t1 + .24, [0, -11, 10])], 'lin')
+    a.rot('sombrero', [(0, [0, 0, 0]), (t0, [0, 0, 0]), ((t0 + t1) / 2, [-52, 0, 0]), (t1, [-90, 0, 0]), (t1 + .12, [-84, 0, 0]), (t1 + .24, [-90, 0, 0])], 'lin')
+
+
+def gaze(name, v):
+    """3.0 s loop: the moon has opened its mouth. Leant back to see the top of it, the jaw hanging. v 0: a hand on his hat; 1: both arms hanging; 2: a hand at his heart."""
+    L = 3.0
+    a = state(M(name, L, True), True, True)
+    s = 1 if v != 1 else -1
+    a.rot('torso', [(0, [-19, 0, 1.5 * s]), (1.1, [-22, 0, 0]), (2.0, [-20, 0, -1.5 * s]), (L, [-19, 0, 1.5 * s])])
+    a.pos('root', [(0, [0, 0, .8]), (L, [0, 0, .8])], 'lin')
+    if v == 0:
+        hands(a, 'r', [(0, [-12, 23, -4]), (1.5, [-12, 23.4, -4.4], 'easeInOutSine'), (L, [-12, 23, -4], 'easeInOutSine')])
+    elif v == 1:
+        a.rot('arm_r', [(0, [8, 0, 10]), (1.5, [11, 0, 12]), (L, [8, 0, 10])])
+    else:
+        hands(a, 'r', [(0, [-3, 9, -9.5]), (1.5, [-3, 9.5, -9.7], 'easeInOutSine'), (L, [-3, 9, -9.5], 'easeInOutSine')], ahead=3)
+        a.pos('arm_r', [(0, [0, 0, -3])], 'lin')
+    a.rot('arm_l', [(0, [8, 0, -12]), (1.4, [12, 0, -10]), (L, [8, 0, -12])])
+    a.rot('trumpet', [(0, [52, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    brows(a, [(0, 1.7, 9), (1.3, 2.0, 11), (L, 1.7, 9)])
+    mouth(a, [(0, 2.0), (1.0, 2.4), (1.9, 1.8), (L, 2.0)])
+    return a
+
+
+def stoic():
+    """5.0 s loop, the singer: in front of all of it, his back to them, his hands on the strings, and nothing moves but his breath."""
+    L = 5.0
+    a = state(M('stoic', L, True), True, True)
+    a.rot('arm_r', [(0, REQ['strum']['rot'])], 'lin').rot('arm_l', [(0, REQ['low']['rot'])], 'lin')
+    stretch(a, 'arm_r', [(0, REQ['strum']['k'])])
+    stretch(a, 'arm_l', [(0, REQ['low']['k'])])
+    a.scale('body', [(0, [1, 1, 1]), (2.2, [1.008, 1.014, 1.008]), (L, [1, 1, 1])])
+    a.rot('torso', [(0, [2, 0, 0]), (2.2, [.6, 0, 0]), (L, [2, 0, 0])])
+    brows(a, [(0, -.5, -7), (L, -.5, -7)])
+    mouth(a, [(0, 0), (L, 0)])
+    return a
+
+
+def solo():
+    """The singer: one nod, to him; a breath, his hand off the strings; eight beats of it on his own, every note of them picked; and his arm up for the first of the song."""
+    nod, one, song = p4_beat('nod'), p4_beat('solo'), p4_beat('song')
+    at, half = one - nod + .1, (song - one) / 16
+    L = round(song - nod + .1, 3)
+    a = state(M('solo', L, 'hold'), True, True)
+    strum, low, high = REQ['strum']['rot'], REQ['low'], REQ['high']
+    r = [(0, strum), (at - .75, strum), (at - .3, [strum[0] - 26, strum[1] + 10, strum[2]], 'easeOutQuad')]
+    for i in range(16):
+        t = at + i * half
+        r += [(t, [strum[0] + 9, strum[1], strum[2]], 'easeInQuad'), (t + half * .5, [strum[0] - 7, strum[1], strum[2]], 'easeOutQuad')]
+    r = [k for k in r if k[0] < L - half * 1.4] + [(L - half * .7, [strum[0] - 52, strum[1] + 16, strum[2] + 12], 'easeOutQuad'), (L, [strum[0] + 9, strum[1], strum[2]], 'easeInQuad')]
+    a.rot('arm_r', r, 'lin')
+    stretch(a, 'arm_r', [(0, REQ['strum']['k'])])
+    walk = [(0, 0), (at, 0)] + [(at + i * half + .06, [.1, .5, .8, .35, .6, 1, .7, .25][i % 8]) for i in range(16)]
+    mix = lambda k: [round(u + (v - u) * k, 2) for u, v in zip(low['rot'], high['rot'])]
+    a.rot('arm_l', [(round(t, 3), mix(k)) for t, k in walk], 'lin')
+    stretch(a, 'arm_l', [(round(t, 3), low['k'] + (high['k'] - low['k']) * k) for t, k in walk])
+    a.rot('torso', [(0, [2, 0, 0]), (.1, [2, 0, 0]), (.42, [17, 0, 0], 'easeInOutSine'), (.62, [16, 0, 0]), (1.0, [-3, 0, 0], 'easeInOutSine'), (at, [8, 0, 0], 'easeInOutSine')]
+          + [(at + 4 * i * half, [11, 0, 3 if i % 2 else -3], 'easeInOutSine') for i in range(1, 4)] + [(L - half, [-9, 0, 0], 'easeInOutSine'), (L, [2, 0, 0], 'easeInQuad')], 'lin')
+    a.rot('leg_r', [k for i in range(8) for k in ((at + 2 * i * half - .12, [-14, 0, 0]), (at + 2 * i * half, [0, 0, 0], 'easeInQuad'), (at + 2 * i * half + .2, [0, 0, 0]))][:-1] + [(L, [0, 0, 0])], 'lin')
+    brows(a, [(0, -.5, -7), (.9, .6, -3, 'easeInOutSine'), (at, -.3, -5, 'easeInOutSine'), (L - half * 2, -.3, -5), (L - half, 1.4, -8, 'easeOutQuad'), (L, 1.0, -8)])
+    mouth(a, [(0, 0), (L, 0)])
+    return a
+
+
+def tip(kind):
+    """2.7 s: all of them to the one who leads them: his hand to the brim of his hat (or on his heart, what he plays with in it), and down; he stays down; and up."""
+    a = state(M('tip_' + kind, 2.7, 'hold'), True, True)
+    low = 33
+    a.rot('torso', [(0, [0, 0, 0]), (.3, [-5, 0, 0], 'easeOutQuad'), (.8, [low, 0, 0], 'easeInOutSine'), (1.8, [low + 2, 0, 0]), (2.35, [-2, 0, 0], 'easeInOutSine'), (2.7, [0, 0, 0])], 'lin')
+    rest = ([-30, -20, 6], 1.2)
+    if kind in ('guitar', 'trumpet'):
+        hat = [-12.4, 23.4, -5]
+        hands(a, 'r', [(0, rest), (.35, hat, 'easeOutQuad'), (2.2, hat), (2.7, rest, 'easeInOutSine')])
+        a.rot('sombrero', [(0, [0, 0, 0]), (.35, [0, 0, 0]), (.7, [9, 0, 0], 'easeInOutSine'), (2.0, [9, 0, 0]), (2.3, [0, 0, 0], 'easeInOutSine')], 'lin')
+    else:
+        heart = [-2.6, 10, -10.4]
+        hands(a, 'r', [(0, rest), (.4, heart, 'easeOutQuad'), (2.2, heart), (2.7, rest, 'easeInOutSine')], ahead=3)
+        a.pos('arm_r', [(0, [0, 0, 0]), (.4, [0, 0, -3], 'easeOutQuad'), (2.2, [0, 0, -3]), (2.7, [0, 0, 0], 'easeInOutSine')], 'lin')
+        a.rot('bow', [(0, [0, 0, 0]), (.4, [0, 58, 0], 'easeOutQuad'), (2.2, [0, 58, 0]), (2.7, [0, 0, 0], 'easeInOutSine')], 'lin')
+    left = {'guitar': GUITAR_L, 'violin': [-40, 10, -16], 'coro': CORO['down']['rot'], 'trumpet': [-30, 20, -6]}[kind]
+    a.rot('arm_l', [(0, left)], 'lin')
+    stretch(a, 'arm_l', [(0, 1.2)])
+    a.rot('trumpet', [(0, [52, 0, 0])], 'lin')
+    a.rot('violin', [(0, [40, 0, 0])], 'lin')
+    for b, z in (('leg_r', -1), ('leg_l', 1)):
+        a.rot(b, [(0, [0, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.8, [0, 0, 1.6], 'easeInOutSine'), (1.8, [0, 0, 1.6]), (2.35, [0, 0, 0], 'easeInOutSine')], 'lin')
+    show(a, ['eyelids'], False)
+    brows(a, [(0, .4, -2), (.8, .2, 6), (1.8, .2, 6), (2.35, .8, -5), (2.7, .8, -5)])
+    mouth(a, [(0, 0), (2.7, 0)])
+    return a
+
+
+def gather(kind):
+    """1.5 s: grab(kind), out of somebody's arms: his hat up over his head again as he straightens."""
+    a = grab(kind)
+    a.name = 'gather_' + kind
+    end = [(t, v) for t, v in a.bones['arm_r']['rotation'].items()]
+    last = end[-1][1]
+    last = last.get('vector', last.get('post', last)) if isinstance(last, dict) else last
+    for b, ch in (('arm_r', 'rotation'), ('arm_r_mesh', 'scale'), ('hand_r', 'position')):
+        a.bones[b].pop(ch)
+    hands(a, 'r', [(0, ([0, 0, 8], 1)), (.42, [-10.5, 22, 7], 'easeOutQuad'), (.55, [-10.5, 22, 7]), (.8, [-11, 27, 2], 'easeInOutSine'), (.98, [-12, 24, -3], 'easeInQuad'), (1.12, [-12, 24, -3]), (1.45, (list(last), 1.2), 'easeInOutSine')])
+    a.pos('sombrero', [(0, [0, -11, 10]), (.5, [0, -11, 10]), (.8, [0, 3, 6], 'easeInOutSine'), (.98, [0, 0, 0], 'easeInQuad'), (1.5, [0, 0, 0])], 'lin')
+    a.rot('sombrero', [(0, [-90, 0, 0]), (.5, [-90, 0, 0]), (.8, [-34, 0, 0], 'easeInOutSine'), (.98, [0, 0, 0], 'easeInQuad'), (1.5, [0, 0, 0])], 'lin')
+    brows(a, [(0, .9, 8), (.9, .3, 0), (1.5, .2, -5)])
+    return a
+
+
+# two of them together (GuardianBand.Pair, the same numbers): side by side, turned in on each other, their faces to whoever is out in front (a head as wide as he is has no face from the side):
+# {who: (the other, on which hand of him he is himself: -1 his right, how far apart, how far each is turned in)}, holding on to each other, and before that
+HELD = {'violin_1': ('violin_2', -1, 1.20, 10), 'violin_2': ('violin_1', 1, 1.20, 10), 'trumpet_1': ('trumpet_2', -1, 1.38, 10), 'trumpet_2': ('trumpet_1', 1, 1.38, 10), 'vihuela': ('guitarron', -1, 1.46, 8), 'guitarron': ('vihuela', 1, 1.46, 8)}
+FISTS = {'trumpet_1': ('trumpet_2', -1, 1.8, 18), 'trumpet_2': ('trumpet_1', 1, 1.8, 18), 'violin_1': ('violin_2', -1, 1.8, 26), 'violin_2': ('violin_1', 1, 1.8, 26)}
+
+
+def on(who, pair, ahead, side, up):
+    """A place on the one he is with, in that one's own terms (blocks before him, to his left, off the ground), in {@code who}'s px."""
+    import math
+    _, g, d, turn = pair[who]
+    t, r = math.radians(turn), math.radians(-2 * g * turn)
+    return spot(who, d * math.sin(t) + ahead * math.cos(r) + side * math.sin(r), -g * d * math.cos(t) - ahead * math.sin(r) + side * math.cos(r), up)
+
+
+def between(who, pair, ahead, up, side=0.0):
+    """A place out in front of the middle of the two of them ({@code side}: to their left), in {@code who}'s px."""
+    import math
+    _, g, d, turn = pair[who]
+    t = math.radians(turn)
+    s = side - g * d / 2
+    return spot(who, s * -g * math.sin(t) + ahead * math.cos(t), s * math.cos(t) + g * ahead * math.sin(t), up)
+
+
+def tall(who):
+    return 1.12 * BUILT[who][1] / 16
+
+
+def wide(who):
+    return 8 * 1.12 * BUILT[who][0] / 16
+
+
+def steps(a, t0, t1, n, swing=22):
+    """n steps between those."""
+    r, l, d = [(0, [0, 0, 0]), (t0, [0, 0, 0])], [(0, [0, 0, 0]), (t0, [0, 0, 0])], (t1 - t0) / n
+    for i in range(n):
+        m = t0 + (i + .5) * d
+        (r if i % 2 == 0 else l).append((m, [-swing, 0, 0], 'easeInOutSine'))
+        (l if i % 2 == 0 else r).append((m, [swing, 0, 0], 'easeInOutSine'))
+    for leg, ks in (('leg_r', r), ('leg_l', l)):
+        a.rot(leg, ks + [(t1 + .05, [0, 0, 0], 'easeInOutSine')], 'lin')
+
+
+def crying(a, meet, L, first):
+    """Held on to: his eyes shut, his brows up in the middle; a breath that shakes, and then another."""
+    a.bones['eyelids'].pop('scale')
+    a.scale('eyelids', [(0, HIDDEN), (meet + .15 - EPS, HIDDEN), (meet + .15, SHOWN), (L, SHOWN)], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (meet, [1, 1, 1]), (meet + .12, [.95, 1.02, 1.03], 'easeOutQuad'), (meet + .4, [1, 1, 1], 'easeInOutSine')]
+            + [(meet + 1.0 + first * .3 + i * .16, [1.0, 1.02 if i % 2 == 0 else .985, 1.0], 'easeInOutSine') for i in range(6)] + [(meet + 2.6, [1, .97, 1], 'easeInOutSine'), (L, [1, 1, 1], 'easeInOutSine')], 'lin')
+
+
+def hug(who):
+    """Held, 12 s: the hat pushed down his back, his arms open; and side by side, head to head: one arm round behind the other, one hand in his in front of them; eyes shut; the hand on
+    the other's back thumps it, and then only holds on."""
+    other, g, far, _ = HELD[who]
+    L, slow = 12.0, .55 if who.startswith('trumpet') else 0
+    a = state(M('hug_' + who, L, 'hold'), True, False)
+    on_back(a, .05, .38)
+    steps(a, .15, .85, 2)
+    meet, first = .72 + slow * .4, 1 if g < 0 else 0
+    near_, out, o = ('l', 'r', -1) if g < 0 else ('r', 'l', 1)           # (the arm on his side)
+    back = on(who, HELD, -wide(other) - .10, -g * wide(other) * .45, 10.5 * tall(other))
+    pats = []
+    for i in range(3):
+        t = meet + .5 + i * .34 + first * .17
+        pats += [(t, back + [0, .6, 2.6], 'easeOutQuad'), (t + .13, back, 'easeInQuad')]
+    hold = between(who, HELD, wide(who) + .34, 5.6 * tall('violin_1'), .05 * g)
+    grip = [(round(meet + .3 + i * .3, 3), hold + [0, -1.2 if i % 2 else .4, 0], 'easeInOutSine') for i in range(4)]
+    first_hat = lambda q: [(0, ([-20, 0, -10 * q], 1)), (.08, [11 * q, 23, 0], 'easeOutQuad'), (.24, [11 * q, 24, 3])] if q < 0 else [(0, ([-20, 0, -10], 1))]
+    hands(a, near_, first_hat(-1 if near_ == 'r' else 1) + [(.5, ([-50, -6 * -o, -66 * -o], 1.15), 'easeInOutSine'), (meet, back, 'easeInOutSine')] + pats + [(L, back)], ahead=-5)
+    hands(a, out, first_hat(-1 if out == 'r' else 1) + [(.5, ([-66, 6 * -o, 50 * -o], 1.15), 'easeInOutSine'), (meet + .05, hold, 'easeInOutSine')] + grip + [(L, hold, 'easeInOutSine')], ahead=3)
+    a.pos('arm_' + near_, [(0, [0, 0, 0]), (.5, [0, 0, 0]), (meet, [0, 0, 5], 'easeInOutSine'), (L, [0, 0, 5])], 'lin')
+    a.pos('arm_' + out, [(0, [0, 0, 0]), (.5, [0, 0, 0]), (meet, [0, 0, -3], 'easeInOutSine'), (L, [0, 0, -3])], 'lin')
+    lean = -4 * g
+    sway = [(meet + .5 + i * 1.3, [5 + (1.5 if i % 2 else 0), 0, lean + (2.0 if i % 2 else -2.0)], 'easeInOutSine') for i in range(8)]
+    a.rot('torso', [(0, [0, 0, 0]), (.4, [-9, 0, -lean * .5], 'easeOutQuad'), (meet, [6, 0, lean * 1.3], 'easeInOutSine')] + sway + [(L, [5, 0, lean])], 'lin')
+    crying(a, meet, L, first)
+    brows(a, [(0, 1.0, 10), (meet, 1.6, 16), (meet + .3, .7, 20), (L, .7, 20)])
+    mouth(a, [(0, .5), (.4, 1.0), (meet + .2, .3), (meet + 1.2, .9), (meet + 1.8, .4), (L, .3)])
+    a.sound(meet + .02, 'cloth')
+    return a
+
+
+LIFT = .42
+
+
+def hug_gordo():
+    """Held, 12 s: his arms out, all of him; round the little one beside him, and up off the ground with him, cheek to cheek, side to side; and he does not put him down."""
+    who, L = 'guitarron', 12.0
+    a = state(M('hug_guitarron', L, 'hold'), True, False)
+    on_back(a, .1, .42)
+    back = lambda up: on(who, HELD, -wide('vihuela') - .10, -wide('vihuela') * .5, up + 9 * tall('vihuela'))
+    belly = lambda up: on(who, HELD, wide('vihuela') + .12, -wide('vihuela') * .1, up + 4.5 * tall('vihuela'))
+    hands(a, 'r', [(0, ([-20, 0, 10], 1)), (.12, [-11, 23, 0], 'easeOutQuad'), (.28, [-11, 24, 3]), (.55, ([-60, 4, 70], 1.25), 'easeOutBack'), (1.0, ([-64, 4, 66], 1.25)), (1.35, back(-.1), 'easeInOutSine'), (1.75, back(LIFT), 'easeInOutSine'), (L, back(LIFT))], ahead=-5)
+    hands(a, 'l', [(0, ([-20, 0, -10], 1)), (.5, ([-60, -4, -70], 1.25), 'easeOutBack'), (1.0, ([-64, -4, -66], 1.25)), (1.35, belly(-.1), 'easeInOutSine'), (1.75, belly(LIFT), 'easeInOutSine'), (L, belly(LIFT))], ahead=3)
+    a.pos('arm_r', [(0, [0, 0, 0]), (1.0, [0, 0, 0]), (1.35, [0, 0, 5], 'easeInOutSine'), (L, [0, 0, 5])], 'lin')
+    a.pos('arm_l', [(0, [0, 0, 0]), (1.0, [0, 0, 0]), (1.35, [0, 0, -3], 'easeInOutSine'), (L, [0, 0, -3])], 'lin')
+    rock = [(2.1 + i * .42, [-5, 0, 0 if i % 2 else -12], 'easeInOutSine') for i in range(6)] + [(4.9 + i * 1.2, [-3, 0, -4 if i % 2 else -9], 'easeInOutSine') for i in range(6)]
+    a.rot('torso', [(0, [0, 0, 0]), (.5, [-9, 0, 5], 'easeOutQuad'), (1.05, [-6, 0, 5]), (1.4, [9, 0, -12], 'easeInOutSine'), (1.75, [-7, 0, 2], 'easeOutQuad')] + rock + [(L, [-3, 0, -6])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (1.3, [0, 0, 0]), (1.45, [0, -1.0, 0], 'easeInOutSine'), (1.75, [0, 0, 0], 'easeOutQuad')], 'lin')
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.6, [0, 0, 7 * g], 'easeInOutSine'), (L, [0, 0, 7 * g])], 'lin')
+    a.bones['eyelids'].pop('scale')
+    a.scale('eyelids', [(0, HIDDEN), (1.7 - EPS, HIDDEN), (1.7, SHOWN), (L, SHOWN)], 'lin')
+    brows(a, [(0, 1.3, 4), (.5, 1.8, 4), (1.4, 1.0, 12), (1.75, 1.6, 18), (L, 1.0, 18)])
+    mouth(a, [(0, 1.0), (.5, 2.2), (1.3, 1.0), (1.75, 1.8), (3.0, 1.0), (L, .8)])
+    a.sound(1.36, 'cloth')
+    return a
+
+
+def hug_vihuela():
+    """Held, 12 s, the little one: both hands up, no, no; he has him; his feet leave the ground, and kick; and then his arm goes round what it can reach of him, and his eyes shut."""
+    who, L, up = 'vihuela', 12.0, LIFT / tall('vihuela')
+    a = state(M('hug_vihuela', L, 'hold'), True, False)
+    on_back(a, .2, .5)
+    no = np_(-9, 15, -9)
+    back = on(who, HELD, -wide('guitarron') - .08, -.1, 13 * tall('guitarron')) - [0, up, 0]
+    belly = on(who, HELD, wide('guitarron') + .06, -.25, 8 * tall('guitarron')) - [0, up, 0]
+    hands(a, 'r', [(0, ([-20, 0, 10], 1)), (.15, [-11, 23, 0], 'easeOutQuad'), (.35, [-11, 24, 3]), (.7, no, 'easeOutQuad'), (.85, no + np_(1, 0, 0)), (1.0, no), (1.15, no + np_(1, 0, 0)), (1.35, ([-60, 0, 70], 1.1), 'easeOutQuad'), (1.75, ([-80, 0, 110], 1.1), 'easeOutQuad')]
+          + [(1.75 + i * .2, ([-80, 0, 110 if i % 2 else 70], 1.1), 'easeInOutSine') for i in range(1, 5)] + [(3.1, belly, 'easeInOutSine'), (L, belly)], ahead=3)
+    hands(a, 'l', [(0, ([-20, 0, -10], 1)), (.6, [9, 15, -9], 'easeOutQuad'), (.75, [8, 15, -9]), (.9, [9, 15, -9]), (1.05, [8, 15, -9]), (1.35, ([-20, 0, -100], 1.1), 'easeOutQuad'), (1.75, back, 'easeOutQuad'), (L, back)], ahead=-4)
+    a.pos('arm_r', [(0, [0, 0, 0]), (.6, [0, 0, -3], 'easeOutQuad'), (L, [0, 0, -3])], 'lin')
+    a.pos('arm_l', [(0, [0, 0, 0]), (1.05, [0, 0, 0]), (1.6, [0, 0, 4], 'easeInOutSine'), (L, [0, 0, 4])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.75, [0, 0, 1.2], 'easeOutQuad'), (1.3, [0, 0, .4], 'easeInOutSine'), (1.42, [0, 0, 0]), (1.75, [0, up + .8, 0], 'easeOutQuad'), (1.95, [0, up, 0], 'easeInOutSine'), (L, [0, up, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (.7, [-8, 0, -5], 'easeOutQuad'), (1.35, [0, 0, 6]), (1.75, [-8, 0, 10], 'easeOutQuad')] + [(2.1 + i * .42, [-2, 0, 0 if i % 2 else 12], 'easeInOutSine') for i in range(6)]
+          + [(4.9 + i * 1.2, [2, 0, 4 if i % 2 else 9], 'easeInOutSine') for i in range(6)] + [(L, [2, 0, 7])], 'lin')
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (1.5, [0, 0, 0])] + [(1.75 + i * .2, [(26 if (i % 2 == 0) == (g > 0) else -26), 0, 0], 'easeInOutSine') for i in range(7)] + [(3.3, [10, 0, 0], 'easeInOutSine'), (L, [10, 0, 0])], 'lin')
+    a.bones['eyelids'].pop('scale')
+    a.scale('eyelids', [(0, HIDDEN), (3.2 - EPS, HIDDEN), (3.2, SHOWN), (L, SHOWN)], 'lin')
+    brows(a, [(0, 1.0, 6), (.7, 1.9, 12), (1.75, 2.3, 8, 'easeOutQuad'), (2.8, 1.8, 12), (3.2, .8, 20), (L, .8, 20)])
+    mouth(a, [(0, .5), (.7, 1.4), (1.4, .6), (1.75, 2.8, 'easeOutQuad'), (2.5, 1.8), (3.2, .5), (L, .5)])
+    return a
+
+
+def np_(*v):
+    import numpy as np
+    return np.array(v, float)
+
+
+CORO_APART = 1.65
+
+
+def arms_over(a, who, sway=None):
+    """The coro in a row, arms across each other's shoulders (GuardianBand: {@link CORO_APART} blocks apart)."""
+    def shoulder(side, other):
+        g = -1 if side == 'r' else 1
+        near_ = CORO_APART - 8 * 1.12 * BUILT[other][0] / 16
+        w, h = BUILT[who]
+        p = spot(who, 0, g * near_, 14.5 * 1.12 * BUILT[other][1] / 16)
+        p[0] += 1.0 * g
+        p[2] = (8 * BUILT[other][0] + 3.2) / w
+        return p
+    fist = {'r': [-4, 10.5, -10], 'l': [4, 10.5, -10]}
+    out = {'coro_1': ('r', 'l', 'coro_2'), 'coro_3': ('l', 'r', 'coro_2')}
+    if who == 'coro_2':
+        hands(a, 'r', [(0, shoulder('r', 'coro_1'))])
+        hands(a, 'l', [(0, shoulder('l', 'coro_3'))])
+        return None
+    free, over, other = out[who]
+    hands(a, over, [(0, shoulder(over, other))])
+    return free
+
+
+def hug_coro(who):
+    """3.6 s loop: the three of them, arms across each other's shoulders, heads down, side to side, slowly."""
+    L = 3.6
+    a = state(M('hug_' + who, L, True), True, False)
+    free = arms_over(a, who)
+    if free:
+        g = -1 if free == 'r' else 1
+        p = [3.2 * g, 10, -10.4]
+        hands(a, free, [(0, p), (L / 2, [p[0], p[1] + .4, p[2]], 'easeInOutSine'), (L, p, 'easeInOutSine')], ahead=3)
+        a.pos('arm_' + free, [(0, [0, 0, -3])], 'lin')
+    a.rot('torso', [(0, [11, 0, -3.5]), (L / 2, [11, 0, 3.5]), (L, [11, 0, -3.5])])
+    a.scale('eyelids', [(0, SHOWN)], 'lin') if 'scale' not in a.bones.get('eyelids', {}) else None
+    a.bones['eyelids'].pop('scale')
+    a.scale('eyelids', [(0, SHOWN)], 'lin')
+    brows(a, [(0, .8, 18), (L, .8, 18)])
+    mouth(a, [(0, .3), (L, .3)])
+    return a
+
+
+def pump_coro(who):
+    """1.0 s loop: a wall of them, arms across each other's shoulders, off the ground together, twice a second, roaring."""
+    L = 1.0
+    a = state(M('pump_' + who, L, True), True, False)
+    free = arms_over(a, who)
+    if free:
+        g = 1 if free == 'r' else -1
+        up, down = ([PUMP_R[0], PUMP_R[1] * g, PUMP_R[2] * g], PUMP_K), ([-112, 0, 40 * g], 1.2)
+        hands(a, free, [(0, down), (.18, up, 'easeOutBack'), (.5, down, 'easeInQuad'), (.68, up, 'easeOutBack'), (L, down, 'easeInQuad')])
+    a.pos('root', [(0, [0, 0, 0]), (.08, [0, -.8, 0]), (.28, [0, 4.2, 0], 'easeOutQuad'), (.48, [0, 0, 0], 'easeInQuad'), (.56, [0, -.8, 0]), (.76, [0, 4.2, 0], 'easeOutQuad'), (.96, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1.05, .93, 1.05]), (.26, [.97, 1.05, .97], 'easeOutQuad'), (.5, [1.05, .93, 1.05], 'easeInQuad'), (.76, [.97, 1.05, .97], 'easeOutQuad'), (L, [1.05, .93, 1.05], 'easeInQuad')], 'lin')
+    a.rot('torso', [(0, [5, 0, 0]), (.28, [-9, 0, 0]), (.5, [5, 0, 0]), (.78, [-9, 0, 0]), (L, [5, 0, 0])])
+    for leg, g in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.28, [16 * g, 0, 0]), (.48, [0, 0, 0]), (.76, [-16 * g, 0, 0]), (.96, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    brows(a, [(0, .6, -9), (.26, 1.4, -13), (.5, .6, -9), (.76, 1.4, -13), (L, .6, -9)])
+    mouth(a, [(0, 1.2), (.26, 2.8), (.5, 1.2), (.76, 2.8), (L, 1.2)])
+    return a
+
+
+def pump_trumpet(who):
+    """Held (P4_TOBAND): side by side, a hand round the back of each other's neck, the other two locked in one fist before them, and shaken: were we not born for this?; to the BONES; apart; and
+    into each other off the ground; and both of them roaring at the house, fists up, until they see who is coming."""
+    bones, bump, L = p4_beat('huesos'), p4_beat('bump'), 13.0
+    a = state(M('pump_' + who, L, 'hold'), True, False)
+    _, g, far, turn = FISTS[who]
+    near_, out, o = ('l', 'r', -1) if g < 0 else ('r', 'l', 1)
+    lead = who == 'trumpet_2'                                  # (it is his line first)
+    other = FISTS[who][0]
+    fist = lambda up: between(who, FISTS, .92, up)
+    neck = on(who, FISTS, -.1, g * (wide(other) + .06), 15.2 * tall(other))
+    ks, ns, tor = [], [], []
+    t, i = 0.0, 0
+    while t < bump - .5:
+        mine = lead if t < bones - .1 else not lead
+        ks += [(t, fist(.44 + (.05 if i % 2 else 0)), 'easeInOutSine'), (t + .16, fist(.14), 'easeInQuad')]
+        ns += [(t, neck, 'easeInOutSine')]
+        tor += [(t, [-7 if mine else -3, 0, -5 * g], 'easeInOutSine'), (t + .16, [13 if mine else 5, 0, -8 * g], 'easeInQuad')]
+        t, i = t + .42, i + 1
+    m = lambda r, k: ([r[0], r[1] * -o, r[2] * -o], k)
+    fly = lambda up_: [(bump - .38, m([-20, 0, 72], 1.1), 'easeInOutSine'), (bump - .1, m([20, 0, 100], 1.1), 'easeOutQuad'), (bump, m([10, 0, 120], 1.1)), (bump + .3, m([-40, 0, 60], 1.1), 'easeInOutSine'), (bump + .55, m(PUMP_R, PUMP_K), 'easeOutBack')] \
+        + [(round(bump + .55 + j * .22, 3), (m([PUMP_R[0] + 34, 0, 40], 1.25) if (j % 2) == up_ else m(PUMP_R, PUMP_K)), 'easeInOutSine') for j in range(1, 24)]
+    hands(a, out, ks + fly(1), ahead=3)
+    m = lambda r, k: ([r[0], r[1] * o, r[2] * o], k)
+    hands(a, near_, ns + fly(1), ahead=0)
+    a.pos('arm_' + out, [(0, [0, 0, -3]), (bump - .5, [0, 0, -3]), (bump - .3, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    a.rot('torso', tor + [(bump - .38, [-4, 0, 10 * g], 'easeInOutSine'), (bump - .16, [8, 0, 13 * g], 'easeInOutSine'), (bump - .02, [-8, 0, -13 * g], 'easeOutQuad'), (bump + .12, [-8, 0, -7 * g]), (bump + .36, [6, 0, 0], 'easeInOutSine'), (bump + .55, [-14, 0, 0], 'easeOutQuad')]
+          + [(round(bump + .55 + j * .44, 3), [-15 if j % 2 else -9, 0, 4 if j % 2 else -4], 'easeInOutSine') for j in range(1, 12)], 'lin')
+    import math
+    px_ = 16 / (1.12 * BUILT[who][0])
+    # (d blocks nearer the other: ahead of him by the sine of how far he is turned in, to that side of him by the cosine; a keyed x is the other way round)
+    to = lambda d, up_=0: [round(g * d * math.cos(math.radians(turn)) * px_, 2), up_, round(-d * math.sin(math.radians(turn)) * px_, 2)]
+    hit = (far - (wide(who) + wide(other)) * .98) / 2
+    a.pos('root', [(0, [0, 0, 0]), (bump - .5, [0, 0, 0]), (bump - .28, to(-.28), 'easeInOutSine'), (bump - .18, to(-.28, -1.0)), (bump, to(hit, 5.2), 'easeOutQuad'), (bump + .06, to(hit, 5.4)), (bump + .3, to(-.1), 'easeInQuad'), (bump + .5, [0, 0, 0], 'easeInOutSine')]
+          + [(round(bump + .55 + j * .22, 3), [0, 0 if j % 2 else 1.8, 0], 'easeInOutSine') for j in range(1, 24)], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (bump - .02, [.95, 1.06, .95]), (bump + .04, [.86, 1.04, 1.06], 'easeOutQuad'), (bump + .2, [1, 1, 1], 'easeInOutSine'), (L, [1, 1, 1])], 'lin')
+    for leg, q in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [-9 * q, 0, 0]), (bump - .5, [-9 * q, 0, 0]), (bump - .28, [16 * q, 0, 0], 'easeInOutSine'), (bump, [24, 0, 6 * q], 'easeOutQuad'), (bump + .3, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    brows(a, [(0, 1.0, -11), (bump - .3, 1.0, -11), (bump, 0, -16), (bump + .1, 0, -16), (bump + .5, 1.8, -12), (L, 1.6, -12)])
+    # (what he says is on top of it: client/MariachiModel.talk)
+    mouth(a, [(0, .4), (bump - .3, .4), (bump, .1), (bump + .1, .8), (bump + .5, 3.0, 'easeOutQuad'), (bump + 1.6, 2.6), (bump + 1.9, 1.0), (bump + 2.2, 2.8), (L, 2.4)])
+    a.sound(bump, 'bump')
+    return a
+
+
+def pump_violin(who):
+    """1.92 s loop: right hands, left hands, both; both again behind the shoulders, a shake of the fists at each other; round once more."""
+    L, b = 1.92, .24
+    a = state(M('pump_' + who, L, True), True, False)
+    mid, away = between(who, FISTS, .80, 1.42), ([-120, 0, 44], 1.1)
+    mir = lambda p: ([p[0][0], -p[0][1], -p[0][2]], p[1]) if isinstance(p, tuple) else [-p[0], p[1], p[2]]
+    q = 1 if who == 'violin_1' else -1
+    side = between(who, FISTS, .80, 1.3, -.16)
+    low, high = between(who, FISTS, .80, .95, -.14), between(who, FISTS, .80, 1.3, -.14)
+    r = [(0, away), (b * .8, mid, 'easeInQuad'), (b * 1.6, away, 'easeOutQuad'), (b * 2.8, ([-90, 0, 40], 1.1)), (b * 3.6, side, 'easeInQuad'), (b * 4.2, high, 'easeOutQuad'), (b * 5, low, 'easeInOutSine'), (b * 5.8, high, 'easeInOutSine'), (b * 6.6, low, 'easeInOutSine'), (b * 7.4, ([-96, 0, 40], 1.1), 'easeOutQuad'), (L, away, 'easeInOutSine')]
+    l = [(0, mir(away)), (b * 1.2, mir(away)), (b * 2.2, mid, 'easeInQuad'), (b * 3, mir(([-90, 0, 40], 1.1)), 'easeOutQuad'), (b * 3.6, mir(side), 'easeInQuad'), (b * 4.2, mir(high), 'easeOutQuad'), (b * 5, mir(low), 'easeInOutSine'), (b * 5.8, mir(high), 'easeInOutSine'), (b * 6.6, mir(low), 'easeInOutSine'), (b * 7.4, mir(([-96, 0, 40], 1.1)), 'easeOutQuad'), (L, mir(away), 'easeInOutSine')]
+    hands(a, 'r', r, ahead=3)
+    hands(a, 'l', l, ahead=3)
+    for s in ('r', 'l'):
+        a.pos('arm_' + s, [(0, [0, 0, -3])], 'lin')
+    a.rot('torso', [(0, [-5, 0, 4]), (b * .8, [5, 9, 0]), (b * 1.5, [-5, 0, -4]), (b * 2.2, [5, -9, 0]), (b * 3, [-7, 0, 0]), (b * 3.6, [7, 0, 0]), (b * 4.4, [-3, 0, 4]), (b * 5.2, [7, 0, -3]), (b * 6, [-3, 0, 3]), (b * 6.8, [6, 0, -3]), (L, [-5, 0, 4])])
+    a.pos('root', [(0, [0, 0, 0]), (b * .5, [0, 1.6, 0]), (b, [0, 0, 0]), (b * 1.9, [0, 1.6, 0]), (b * 2.5, [0, 0, 0]), (b * 3.3, [0, 2.4, 0]), (b * 4, [0, 0, 0]), (b * 5, [0, 1.2, 0]), (b * 6, [0, 0, 0]), (b * 7, [0, 1.2, 0]), (L, [0, 0, 0])])
+    for leg, q in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (b * 2, [-13 * q, 0, 0]), (b * 4, [0, 0, 0]), (b * 6, [13 * q, 0, 0]), (L, [0, 0, 0])])
+    brows(a, [(0, 1.3, -9), (b * 4, .8, -12), (L, 1.3, -9)])
+    mouth(a, [(0, 1.6), (b * 1.5, .9), (b * 3.6, 2.6), (b * 5, 1.4), (b * 6, 2.4), (L, 1.6)])
+    a.sound(b * .8, 'slap').sound(b * 2.2, 'slap').sound(b * 3.6, 'slap')
+    return a
+
+
+GOODBYE = [lambda: gaze('gaze_a', 0), lambda: gaze('gaze_b', 1), lambda: gaze('gaze_c', 2), stoic, solo] + [(lambda k=k: tip(k)) for k in ('guitar', 'violin', 'trumpet', 'coro')] \
+    + [(lambda k=k: gather(k)) for k in ('guitar', 'violin', 'trumpet', 'coro')] + [(lambda k=k: hug(k)) for k in ('violin_1', 'violin_2', 'trumpet_1', 'trumpet_2')] + [hug_gordo, hug_vihuela] + [(lambda k=k: hug_coro(k)) for k in ('coro_1', 'coro_2', 'coro_3')] \
+    + [(lambda k=k: pump_coro(k)) for k in ('coro_1', 'coro_2', 'coro_3')] + [(lambda k=k: pump_trumpet(k)) for k in ('trumpet_1', 'trumpet_2')] + [(lambda k=k: pump_violin(k)) for k in ('violin_1', 'violin_2')]
+
 ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
@@ -1217,7 +1644,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),
        lambda: listen('listen_a', 0), lambda: listen('listen_b', 1), lambda: listen('listen_c', 2),
        lambda: march('guitar'), lambda: march('violin'), lambda: march('trumpet'), lambda: march('coro'),
-       fin_mop, fin_double, fin_wave]
+       fin_mop, fin_double, fin_wave] + GOODBYE
 
 
 # the ones that start in a chair: written again sitting on the floor (everyone but Gordo)
@@ -1240,7 +1667,22 @@ def floor_variants():
         SEAT_ROOT, SEAT_LEG_R, SEAT_LEG_L, JACKET_OFF, ON_FLOOR = saved
 
 
+def only(names):
+    """Those clips into the file, and nothing else of it touched: python3.11 tools/gen_band_anims.py --only solo,stoic (or the goodbye's: --goodbye)."""
+    with open(OUT, encoding='utf-8') as f:
+        data = json.load(f)
+    for fn in GOODBYE if names is None else ALL:
+        a = fn()
+        if names is None or a.name in names:
+            data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())
+            print(a.name, a.length)
+    with open(OUT, 'w', newline='\n') as f:
+        json.dump(data, f, separators=(',', ':'))
+
+
 def main():
+    if len(sys.argv) > 1:
+        return only(None if sys.argv[1] == '--goodbye' else sys.argv[2].split(','))
     data = {'format_version': '1.8.0', 'animations': {}}
     for a in [fn() for fn in ALL] + floor_variants():
         data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())

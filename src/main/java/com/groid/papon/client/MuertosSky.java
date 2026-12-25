@@ -49,6 +49,7 @@ import java.util.List;
 public final class MuertosSky {
     private static final ResourceLocation POTATO_MOON = PaponMod.id("textures/environment/potato_moon_phases.png");
     private static final ResourceLocation DEAD_MOON = PaponMod.id("textures/environment/muertos_moon.png");
+    private static final ResourceLocation THROAT = PaponMod.id("textures/environment/muertos_throat.png");
     private static final double RANGE = 180;
 
     private MuertosSky() {}
@@ -185,7 +186,20 @@ public final class MuertosSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * lit * (1 - Math.max(0, turned - 0.6F) / 0.4F));
         RenderSystem.defaultBlendFunc();
-        if (turned > 0.6F) drawDisc(m, c, right, up, r * 1.05F, DEAD_MOON, 0, 0, 1, 1, 1, 1 - 0.35F * blood, 1 - 0.35F * blood, k * (turned - 0.6F) / 0.4F);
+        float open = com.groid.papon.boss.GuardianScene.jaw(b.getBossState(), b.ticksInState() + partial);
+        if (open > 0.001F) for (MoonFace.Piece q : MoonFace.of(open)) {
+            // (its mouth is open: boss/GuardianScene)
+            float px = r * 1.05F / 128;
+            RenderSystem.setShaderTexture(0, q.throat() ? THROAT : DEAD_MOON);
+            BufferBuilder piece = Tesselator.getInstance().getBuilder();
+            piece.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (float[] p : new float[][]{{q.x0(), q.y1(), q.u0(), q.v1()}, {q.x1(), q.y1(), q.u1(), q.v1()}, {q.x1(), q.y0(), q.u1(), q.v0()}, {q.x0(), q.y0(), q.u0(), q.v0()}}) {
+                Vec3 at = c.add(right.scale((p[0] - 128) * px)).add(up.scale((128 - p[1]) * px));
+                piece.vertex(m, (float) at.x, (float) at.y, (float) at.z).uv(p[2], p[3]).color(1F, 1F, 1F, k).endVertex();
+            }
+            Tesselator.getInstance().end();
+        }
+        else if (turned > 0.6F) drawDisc(m, c, right, up, r * 1.05F, DEAD_MOON, 0, 0, 1, 1, 1, 1 - 0.35F * blood, 1 - 0.35F * blood, k * (turned - 0.6F) / 0.4F);
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();

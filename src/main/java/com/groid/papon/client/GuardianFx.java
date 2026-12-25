@@ -68,8 +68,9 @@ public final class GuardianFx {
         switch (s) {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
-            case P4_BOW -> { house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); }
-            case P4_SERPENTS -> house(f, t + at("halfbaked_end") - at("flash") + at("bow_end"));
+            case P4_BOW -> { if (t < GuardianScene.BOW_LOOSE) house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); mouth(f, s, t); }
+            case P4_SERPENTS -> { mouth(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
+            case P4_TALKING -> rockets(f, t - at("talking") - 8, 22);
             case P4_TOBAND -> lamps(f, s, t);
             case P4_HONOR -> { lamps(f, s, t); rockets(f, t - at("song"), 9); }
             case P4_MUCHACHAS -> { lamps(f, s, t); rockets(f, t + at("honor_end") - at("song"), 9); girls(f, t); }
@@ -420,6 +421,39 @@ public final class GuardianFx {
         }
     }
 
+    /** The moon's: the green of it coming up its throat, what drops off its teeth, and who is in there (GuardianScene.jaw, inside). */
+    private static void mouth(TaleFx.Frame f, BossState s, float t) {
+        float open = GuardianScene.jaw(s, t);
+        if (open <= 0) return;
+        Vec3 m = GuardianScene.MOUTH, up = new Vec3(0, Math.cos(PaponBossEntity.MOON_ELEV), Math.sin(PaponBossEntity.MOON_ELEV));
+        glow(f, m, 15 * open, SOUL, 0.28F * open * (0.9F + 0.1F * Mth.sin(t * 0.21F)));
+        float n = s == BossState.P4_BOW ? t - at("jaw6") : 1000;
+        for (int i = 0; i < 46; i++) {
+            float d = n - 92 * rnd(i, 61) * rnd(i, 62);
+            if (d < 0 || d > 60) continue;
+            Vec3 p = m.add((rnd(i, 63) - 0.5) * 40, 0, 0).add(up.scale((i % 2 == 0 ? 6 : -9) * open - 0.022 * d * d));
+            double r = 0.35 + 0.6 * rnd(i, 64), a = d * 0.1 + i;
+            Vec3 x = new Vec3(Math.cos(a) * r, 0, 0).add(up.scale(Math.sin(a) * r)), y = new Vec3(-Math.sin(a) * r, 0, 0).add(up.scale(Math.cos(a) * r));
+            TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), BONE_DUST, 0.75F * (1 - d / 60), 0.75F * (1 - d / 60));
+        }
+        for (int k = 0; k < 2; k++) {
+            float in = GuardianScene.inside(k, s, t);
+            if (in <= 0) continue;
+            float[] c = k == 0 ? SOUL_CORE : GILT, halo = k == 0 ? SOUL : HOT;
+            Vec3 at = m.add(k == 0 ? -7.5 : 8.5, 0, 1).add(up.scale(k == 0 ? -1.5 : 1.0));
+            for (int g = -1; g <= 1; g += 2) {
+                // (long, down at the inner end, and a slit in it)
+                Vec3 e = at.add(g * 3.0, 0, 0), in_ = e.add(-g * 1.7, 0, 0).add(up.scale(-0.5)), out = e.add(g * 1.9, 0, 0).add(up.scale(0.95));
+                double h = 1.05 * in;
+                TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.95F, 0.95F);
+                TaleFx.quad(f, in_, e.add(up.scale(h * 0.75)), out, e.add(up.scale(-h * 0.8)), c, 0.6F, 0.6F);
+                glow(f, e, 3.4, halo, 0.42F * in);
+            }
+        }
+    }
+
+    private static final float[] BONE_DUST = {0.62F, 0.66F, 0.58F};
+
     // ------------------------------------------------------------------ the lamps
 
     /** They stand in the light of the lamps: himself and his band from the goodbye on, and the dancers. */
@@ -460,10 +494,12 @@ public final class GuardianFx {
 
     // ------------------------------------------------------------------ the dancers, and the last of it
 
+    /** Green out of the floor, and one of them in it: each of the six; and his. And down again, his, with petals over the place. */
     private static void girls(TaleFx.Frame f, float t) {
-        for (int n = 0; n < GuardianScene.GIRLS.length; n++) {
-            Vec3 g = GuardianScene.GIRLS[n];
-            float d = t - GuardianScene.rises(n);
+        for (int n = 0; n < GuardianScene.DANCERS.length; n++) {
+            Vec3 g = GuardianScene.girl(n, BossState.P4_MUCHACHAS, t);
+            float d = t - GuardianScene.rises(n), falls = t - at("falls") - 2;
+            if (n == GuardianScene.HER && falls > 0) d = falls * 0.8F;
             if (d < -4 || d > 46) continue;
             float up = Math.min(ramp(d, -4, 3), 1 - ramp(d, 12, 46));
             for (int i = 0; i < 8; i++) {

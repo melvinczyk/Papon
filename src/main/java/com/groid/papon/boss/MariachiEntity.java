@@ -317,11 +317,23 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
 
     private int scripted;
 
+    /** The last song (boss/GuardianBand): the same, and how far he is off his own place, and which way round on it. */
+    public void act(GuardianBand.Act a) {
+        script(a.state());
+        acting = 3;
+        Vec3 p = (home != null ? home : position()).add(a.off());
+        setPos(p.x, home != null ? Math.max(getY(), home.y - 0.5) : p.y, p.z);
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        face(GuardianBand.yaw(homeYaw, a));
+    }
+
+    private int acting;
+
     /** "One last song": they settle, instruments up, waiting on the singer's nod. */
     public void settle() {
         dueState = null;
         BandState s = getBandState();
-        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE || s == BandState.DREAD || s == BandState.TAKEN) setBandState(BandState.READY);
+        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE || s.last() || s == BandState.DREAD || s == BandState.TAKEN) setBandState(BandState.READY);
     }
 
     /** A state he goes into in {@code delay} ticks (the scare's, the shock's, the hype's: everyone at his own moment). */
@@ -387,6 +399,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     @Override
     protected void serverStep(ServerLevel level) {
         getNavigation().stop();
+        if (acting > 0) {
+            acting--;
+            return;
+        }
         if (getBandState().lamp() && home != null && lampStand != null) {
             tickLamp(level);
             return;
@@ -672,6 +688,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case END_HOLD -> loop("end_hold");
             case END_PLAY -> once("end_play");
             case END_BARE -> once("end_bare");
+            case GAZE, STOIC, SOLO, TIP, GATHER, HUG, PUMP -> GuardianBand.loops(role, getBandState()) ? loop(GuardianBand.clip(role, getBandState())) : once(GuardianBand.clip(role, getBandState()));
         };
         return event.setAndContinue(next);
     }

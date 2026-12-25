@@ -9191,6 +9191,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         entityData.set(DATA_FOG, GuardianScene.fog(s, t));
         for (TruckCues.Cue c : GuardianCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         int end = GuardianScene.length(s);
+        if (GuardianBand.on(s)) {
+            for (MariachiEntity m : band(level)) m.act(GuardianBand.act(m.getRole(), s, t));
+            for (GuardianBand.Said q : GuardianBand.SAID) if (q.in() == s && t == GuardianScene.at(q.beat()) + q.after()) bandShout(level, q.who(), q.line(), q.ticks());
+        }
         BossState then;
         switch (s) {
             case P4_BRETHREN -> {
@@ -9225,30 +9229,40 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     PaponNetwork.shake(level, position(), 128, 0.6F, 30);
                     crowdReact(level, CrowdMood.GASP, 40);
                 }
-                if (t == GuardianScene.BOW_SMOKE) {
-                    spawnSerpents(level, false);
-                    for (int k = 0; k < 2; k++) {
-                        SkySerpentEntity a = serpent(level, k);
-                        GuardianScene.Loop q = GuardianScene.LOOPS[k];
-                        if (a != null) a.ring(bowl(Vec3.ZERO), q.ra(), q.rb(), q.y(), Math.toRadians(q.angle()), GuardianScene.way(k), q.laps(), q.s0());
-                    }
+                // it opens its mouth
+                if (t == beat("p4.jaw6", 104)) {
+                    crowdMood(level, CrowdMood.HUSH);
+                    PaponNetwork.shake(level, position(), 128, 0.3F, 8);
                 }
-                if (t == beat("p4.bowline", 104)) sayPlain("p4_bow", 120);
+                if (t == beat("p4.jaw6", 104) + 24) PaponNetwork.shake(level, position(), 128, 0.35F, beat("p4.gape", 182) - beat("p4.jaw6", 104) - 20);
             }
             case P4_SERPENTS -> {
                 then = BossState.P4_TALKING;
-                SkySerpentEntity a = serpent(level, SkySerpentEntity.QUETZAL), b = serpent(level, SkySerpentEntity.KUKULCAN);
-                for (int k = 0; k < 2; k++) for (int at : GuardianScene.ROARS[k]) if (t == at && (k == 0 ? a : b) != null) (k == 0 ? a : b).roar();
-                if (t == GuardianScene.ROARS[0][0]) PaponNetwork.shake(level, position(), 96, 0.35F, 30);
-                if (t == 2) crowdReact(level, CrowdMood.GASP, 60);
-                // the band hyping each other up, call and answer, as the serpents come down
-                if (t == 14) bandShout(level, BandRole.TRUMPET_3, "p4_hype_serp", 50);
-                if (t == 112) bandShout(level, BandRole.CORO_2, "p4_hype_epic", 44);
-                if (t == 160) bandShout(level, BandRole.TRUMPET_1, "p4_ay", 44);
-                if (t == 160) {
-                    crowdRoar(level, 50);
+                if (t == beat("p4.quetzal", 6)) sayPlain("p4_quetzal", 40);
+                if (t == beat("p4.kukul", 86)) sayPlain("p4_kukul", 40);
+                if (t == beat("p4.meet", 304)) sayPlain("p4_meet", 90);
+                for (int k = 0; k < 2; k++) {
+                    if (t == beat(k == 0 ? "p4.out1" : "p4.out2", 28 + 82 * k)) {
+                        if (k == 0) clearSerpents(level);
+                        spawnSerpent(level, k, false).outOfTheMoon();
+                        PaponNetwork.shake(level, position(), 128, 0.6F, 34);
+                    }
+                    SkySerpentEntity q = serpent(level, k);
+                    if (q != null) for (int at : GuardianScene.roars(k)) if (t == at) q.roar();
+                }
+                if (t == beat("p4.out1", 28)) {
+                    crowdMood(level, CrowdMood.FIESTA);
+                    crowdRoar(level, 90);
+                }
+                if (t == beat("p4.over", 152)) {
+                    entityData.set(DATA_P4PROP, 0);                                  // (he has done with it, while nobody is looking)
+                    PaponNetwork.shake(level, position(), 96, 0.35F, 50);
+                }
+                if (t == GuardianScene.roars(0)[1]) {
+                    crowdRoar(level, 90);
                     salvo(level, 6);
                 }
+                if (t == beat("p4.plunge", 376)) PaponNetwork.shake(level, position(), 96, 0.4F, 40);
             }
             case P4_TALKING -> {
                 then = inColiseum() && singer(level) != null ? BossState.P4_TOBAND : BossState.P4_GOODTIME;
@@ -9258,22 +9272,18 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 }
                 if (t >= end) entityData.set(DATA_P4PROP, 0);
             }
-            case P4_TOBAND -> {
-                then = BossState.P4_HONOR;
-                // the band sees him coming: one last song, and they can't wait
-                if (t == 10) bandShout(level, BandRole.CORO_1, "p4_hype_last", 46);
-                if (t == 62) bandShout(level, BandRole.TRUMPET_2, "p4_hype_andale", 36);
-            }
+            case P4_TOBAND -> then = BossState.P4_HONOR;
             case P4_HONOR -> {
                 then = BossState.P4_MUCHACHAS;
                 honor(level, t);
             }
             case P4_MUCHACHAS -> {
                 then = BossState.P4_GOODTIME;
-                muchachas(level, t, end);
+                muchachas(level, s, t);
             }
             default -> {
                 then = BossState.IDLE;
+                muchachas(level, s, t);
                 int erupt = beat("p4.erupt", 55);
                 if (t == beat("p4.goodtime", 14)) sayPlain("p4_goodtime", 40);
                 if (t == erupt) {
@@ -9365,27 +9375,34 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == beat("p4.title", 886)) title(level, "title.papon.guardian", 60);
     }
 
-    /** Quetzalcoatl and Kukulcan out of their smoke over the moon's side of the sky, to circle the arena (or straight onto it). */
-    private void spawnSerpents(ServerLevel level, boolean circling) {
+    private void clearSerpents(ServerLevel level) {
         for (UUID id : serpentIds) {
             Entity e = level.getEntity(id);
             if (e != null) e.discard();
         }
         serpentIds.clear();
+    }
+
+    /** Quetzalcoatl and Kukulcan, back over the arena. */
+    private void spawnSerpents(ServerLevel level, boolean circling) {
+        clearSerpents(level);
+        for (int k = 0; k < 2; k++) spawnSerpent(level, k, circling);
+    }
+
+    /** One of them out of its smoke over the moon's side of the sky, to circle the arena (or straight onto it). */
+    private SkySerpentEntity spawnSerpent(ServerLevel level, int k, boolean circling) {
         Vec3 c = p4Center();
         boolean col = inColiseum() && arena != null;
         double big = col ? Math.max(arena.a, arena.b) : 30;
         Vec3 toMoon = moonPos().subtract(c).multiply(1, 0, 1).normalize();
-        double moonYaw = Math.atan2(toMoon.z, toMoon.x);
-        for (int k = 0; k < 2; k++) {
-            double a = moonYaw + (k == 0 ? -0.6 : 0.6);
-            Vec3 portal = c.add(Math.cos(a) * (big + 95), big * 0.6 + 62, Math.sin(a) * (big + 95));
-            double radius = big + (col ? 62 : 40) + k * 16, height = big * 0.6 + (col ? 34 : 26) + k * 14;
-            SkySerpentEntity s = SkySerpentEntity.create(level, k, c, portal, radius, height, k == 0 ? 1 : -1);
-            if (circling) s.circling();
-            level.addFreshEntity(s);
-            serpentIds.add(s.getUUID());
-        }
+        double a = Math.atan2(toMoon.z, toMoon.x) + (k == 0 ? -0.6 : 0.6);
+        Vec3 portal = c.add(Math.cos(a) * (big + 95), big * 0.6 + 62, Math.sin(a) * (big + 95));
+        double radius = big + (col ? 62 : 40) + k * 16, height = big * 0.6 + (col ? 34 : 26) + k * 14;
+        SkySerpentEntity s = SkySerpentEntity.create(level, k, c, portal, radius, height, k == 0 ? 1 : -1);
+        if (circling) s.circling();
+        level.addFreshEntity(s);
+        serpentIds.add(s.getUUID());
+        return s;
     }
 
     @Nullable
@@ -9394,31 +9411,18 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return null;
     }
 
-    /** P4_HONOR: softly, to the band, a hand on his heart: one last song; their goodbyes to each other; the singer nods; they strike up Persona Ideal. */
+    /** P4_HONOR: softly, to the band, a hand on his heart: one last song; what they say to each other, and what the one who leads them says, is boss/GuardianBand's; they strike up Persona Ideal. */
     private void honor(ServerLevel level, int t) {
-        MariachiEntity singer = singer(level);
-        if (t == 1 || t == GuardianScene.up()) for (MariachiEntity m : band(level)) m.settle();      // quiet now: he is talking to them
-        if (t == GuardianScene.bows()) for (MariachiEntity m : band(level)) m.bow();
-        if (t == beat("p4.honor", 14)) {
+        if (t == beat("p4.honor", 10)) {
             sayPlain("p4_honor", 110);
             crowdMood(level, CrowdMood.HUSH);
         }
-        // (2026-10-06, the user: "the band needs to look at each other and say something like 'it's been an honor to be a
-        // mariachi in this life': the last song they will ever play, a big moment for them") a violinist turns to the singer;
-        // the singer answers him; a trumpeter to all of them; each time the rest turn to whoever speaks. Then back to him.
-        int fa = beat("p4.farewell_a", 139), fb = beat("p4.farewell_b", 225), fc = beat("p4.farewell_c", 302), nod = beat("p4.nod", 389);
-        MariachiEntity violin = member(level, BandRole.VIOLIN_2), trumpet = member(level, BandRole.TRUMPET_3);
-        if (t == fa && violin != null) farewell(level, violin, singer, "p4_honor_a", fb - fa);
-        if (t == fb && singer != null) farewell(level, singer, violin, "p4_honor_b", fc - fb);
-        if (t == fc && trumpet != null) farewell(level, trumpet, null, "p4_honor_c", nod - fc);
-        if (t == GuardianScene.vamonos()) for (MariachiEntity m : band(level)) { m.turnTo(null, 0, 0); m.hype(random.nextInt(4)); }
-        if (t == nod - 5) for (MariachiEntity m : band(level)) m.settle();
-        if (t == nod && singer != null) singer.blurt("p4_listo", 40);
-        if (t == beat("p4.song", 452)) {
+        if (t == beat("p4.song", 715)) {
             songId = Song.PERSONA_IDEAL;
             songStart = (int) (level.getGameTime() & 0x7FFFFFFF);
             for (MariachiEntity m : band(level)) m.play(songStart, songId);
             crowdMood(level, CrowdMood.CHEER);
+            crowdRoar(level, 60);
         }
     }
 
@@ -9427,15 +9431,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private MariachiEntity member(ServerLevel level, BandRole role) {
         for (MariachiEntity m : band(level)) if (m.getRole() == role) return m;
         return null;
-    }
-
-    /** A line between the musicians: {@code who} says it (to {@code to}, or to them all), the rest turn to look at him. */
-    private void farewell(ServerLevel level, MariachiEntity who, @Nullable MariachiEntity to, String line, int ticks) {
-        who.blurt(line, Math.max(30, ticks - 6));
-        List<MariachiEntity> band = band(level);
-        Vec3 mid = band.stream().map(Entity::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Math.max(1, band.size()));
-        who.turnTo(to != null ? to.position() : mid, 400, 0);
-        for (MariachiEntity m : band) if (m != who) m.turnTo(who.position(), 400, 2 + random.nextInt(10));
     }
 
     /** Where the muchachas dance: on the sand in front of the stage, two each side of it. */
@@ -9454,29 +9449,39 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return out;
     }
 
-    /** P4_MUCHACHAS: "Hey! Where are the muchachas?"; a clap; up they come in green fire; he twirls one, dips her, dances. */
-    private void muchachas(ServerLevel level, int t, int end) {
-        int rise = beat("p4.rise", 71);
-        if (t == beat("p4.muchachas", 4)) sayPlain("p4_muchachas", 50);
-        if (t == rise) {
-            for (UUID id : muchachas) {
-                Entity e = level.getEntity(id);
-                if (e != null) e.discard();
+    /** P4_MUCHACHAS and the end of it: "Hey! Where are my muchachas?"; two claps; up they come either side of his way out, and one for him in the middle (boss/GuardianScene: girl); while
+     *  everything stands still, the four that stay go to their places by the band. */
+    private void muchachas(ServerLevel level, BossState s, int t) {
+        if (arena == null) return;
+        if (s == BossState.P4_MUCHACHAS) {
+            if (t == beat("p4.muchachas", 4)) sayPlain("p4_muchachas", 50);
+            if (t == beat("p4.twirl_line", 303)) sayPlain("p4_twirl", 40);
+            if (t == beat("p4.never", 350)) sayPlain("p4_dance", 118);
+            if (t == beat("p4.dip", 422)) crowdReact(level, CrowdMood.CHEER, 40);
+            if (t == beat("p4.rise", 76)) {
+                for (UUID id : muchachas) if (level.getEntity(id) != null) level.getEntity(id).discard();
+                muchachas.clear();
+                crowdRoar(level, 30);
             }
-            muchachas.clear();
-            crowdRoar(level, 30);
+            for (int i = 0; i < GuardianScene.DANCERS.length; i++) if (t == GuardianScene.rises(i)) {
+                SalsaDancerEntity d = SalsaDancerEntity.create(level, bowl(GuardianScene.girl(i, s, t)), p4Center(), i == GuardianScene.HER ? 0 : i + 1);
+                if (i == GuardianScene.HER) d.duet();
+                level.addFreshEntity(d);
+                muchachas.add(d.getUUID());
+            }
         }
-        List<Vec3> spots = t >= rise && t <= rise + 6 ? muchachaSpots(level) : List.of();
-        for (int i = 0; i < spots.size(); i++) if (t == GuardianScene.rises(i)) {
-            SalsaDancerEntity d = SalsaDancerEntity.create(level, spots.get(i), p4Center(), i);
-            level.addFreshEntity(d);
-            muchachas.add(d.getUUID());
+        int gone = beat("p4.freeze", 91) + 6;
+        if (s == BossState.P4_GOODTIME && t > gone) return;
+        for (int i = 0; i < muchachas.size(); i++) if (level.getEntity(muchachas.get(i)) instanceof SalsaDancerEntity d) d.led(bowl(GuardianScene.girl(i, s, t)), GuardianScene.faces(i, s, t));
+        if (s != BossState.P4_GOODTIME || t < gone) return;
+        List<Vec3> spots = muchachaSpots(level);
+        for (int i = muchachas.size() - 1; i >= 0; i--) if (level.getEntity(muchachas.get(i)) instanceof SalsaDancerEntity d) {
+            if (i < spots.size()) d.placed(spots.get(i), p4Center());
+            else {
+                d.discard();
+                muchachas.remove(i);
+            }
         }
-        SalsaDancerEntity partner = partner(level);
-        if (t == beat("p4.twirl", 123) && partner != null) partner.twirl(this);
-        if (t == beat("p4.twirl_line", 137)) sayPlain("p4_twirl", 50);
-        if (t == beat("p4.dip", 181)) crowdReact(level, CrowdMood.CHEER, 40);
-        if (t >= end && partner != null) partner.dance();
     }
 
     @Nullable

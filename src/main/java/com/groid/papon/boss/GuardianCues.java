@@ -71,23 +71,51 @@ public final class GuardianCues {
         him(l, "", 31, "papon:guardian.draw", here, 1.0F, 1.0F);
         him(l, "", GuardianScene.BOW_LOOSE, "papon:guardian.loose", here, 1.0F, 1.0F);
         far(l, "", GuardianScene.BOW_HIT, "papon:guardian.struck", 1.0F, 1.0F);
-        far(l, "", GuardianScene.BOW_SMOKE, "papon:guardian.tear", 1.0F, 1.0F);
+        // its teeth come apart; and its jaw, all the way down
+        far(l, "p4.jaw6", 0, "papon:guardian.teeth", 1.0F, 1.0F);
+        far(l, "p4.jaw6", 24, "papon:guardian.jaw", 1.0F, 1.0F);
         l = of(m, BossState.P4_SERPENTS);
-        far(l, "", GuardianScene.ROARS[0][0], "papon:guardian.roar1", 1.0F, 1.0F);
-        far(l, "", 46, "papon:guardian.over", 1.0F, 1.0F);
-        far(l, "", GuardianScene.ROARS[1][0], "papon:guardian.roar2", 0.9F, 0.9F);
+        far(l, "", GuardianScene.roars(0)[0], "papon:guardian.roar1", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(1)[0], "papon:guardian.roar2", 0.95F, 0.9F);
+        far(l, "p4.over", 0, "papon:guardian.over", 1.0F, 1.0F);
+        far(l, "", GuardianScene.roars(0)[1], "papon:guardian.roar1", 1.0F, 1.06F);
+        far(l, "p4.meet", 50, "papon:guardian.teeth", 0.8F, 0.8F);
+        far(l, "p4.plunge", 6, "papon:guardian.over", 1.0F, 1.12F);
+        // and them: up on their feet as it comes, as the other does, as it goes over; and all of them when the two meet (the user: "we can't even hear them roar over things")
+        house(l, "p4.out1", 14, "roar", 1.0F, 1.0F);
+        house(l, "p4.out2", 16, "roar", 1.0F, 1.06F);
+        house(l, "p4.over", 14, "swoon", 1.0F, 0.94F);
+        house(l, "", GuardianScene.roars(0)[1] + 6, "roar", 1.0F, 0.96F);
+        l = of(m, BossState.P4_TALKING);
+        house(l, "p4.talking", 24, "roar", 1.0F, 1.04F);
         l = of(m, BossState.P4_TOBAND);
-        for (int i = 1; i <= 6; i++) add(l, "", i * 13, "papon:god.step", GuardianScene.stand(BossState.P4_TOBAND, i * 13), 0.5F, 1.0F + 0.06F * (i % 2));
+        house(l, "p4.nacimos", 20, "chant", 0.8F, 1.0F);
+        house(l, "p4.bump", 2, "roar", 0.9F, 1.08F);
+        for (int i = 1; i <= 5; i++) add(l, "p4.comes", i * 14, "papon:god.step", GuardianScene.stand(BossState.P4_TOBAND, GuardianScene.at("comes") + i * 14), 0.5F, 1.0F + 0.06F * (i % 2));
+        l = of(m, BossState.P4_HONOR);
+        // (all either of them has left; and his heel, for himself: two, and he plays)
+        add(l, "p4.quiero", 36, "papon:voice.band.sigh", GuardianScene.BAND.add(-4.5, 1.6, -9.8), 0.8F, 1.0F);
+        him(l, "p4.solo", -Math.round(2 * GuardianScene.BEAT), "papon:aura.heel", GuardianScene.BAND.add(0, 0, -5), 0.8F, 1.0F);
+        him(l, "p4.solo", -Math.round(GuardianScene.BEAT), "papon:aura.heel", GuardianScene.BAND.add(0, 0, -5), 0.8F, 1.0F);
+        him(l, "p4.solo", 0, "papon:guardian.solo", GuardianScene.BAND.add(0, 0, -5), 1.0F, 1.0F);
+        house(l, "p4.song", 0, "roar", 1.0F, 1.0F);
+        far(l, "p4.song", 6, "papon:guardian.house", 1.0F, 1.0F);
         l = of(m, BossState.P4_MUCHACHAS);
-        Vec3 floor = GuardianScene.FLOOR, with = GuardianScene.WITH;
-        him(l, "p4.clap", 0, "papon:guardian.clap", floor, 1.0F, 1.0F);
-        add(l, "p4.rise", 0, "papon:guardian.girls", GuardianScene.GIRLS[GuardianScene.HER].add(0, 1, 0), 1.0F, 1.0F);
-        for (int i = 1; i <= 3; i++) add(l, "p4.rise", 4 + i * 12, "papon:god.step", GuardianScene.stand(BossState.P4_MUCHACHAS, GuardianScene.at("rise") + 4 + i * 12), 0.5F, 1.04F);
-        him(l, "p4.twirl", 2, "papon:guardian.spin", with, 0.9F, 1.0F);
+        him(l, "p4.clap", 0, "papon:guardian.clap", GuardianScene.FLOOR, 1.0F, 1.0F);
+        for (int i = 0; i < 6; i += 2) add(l, "", GuardianScene.rises(i), "papon:guardian.girls", GuardianScene.DANCERS[i].multiply(0, 0, 1).add(0, 1, 0), 0.8F, 1.0F + 0.08F * i);
+        add(l, "p4.her", 0, "papon:guardian.girls", GuardianScene.MARK.add(0, 1, 0), 1.0F, 0.9F);
+        for (int i = 1; i <= 9; i++) add(l, "p4.rise", i * 12, "papon:god.step", GuardianScene.stand(BossState.P4_MUCHACHAS, GuardianScene.at("rise") + i * 12), 0.5F, 1.0F + 0.05F * (i % 2));
+        him(l, "p4.twirl", 2, "papon:guardian.spin", GuardianScene.MARK, 0.9F, 1.0F);
+        him(l, "p4.falls", 6, "papon:guardian.girls", GuardianScene.MARK, 0.8F, 0.8F);
+        house(l, "p4.rise", 6, "swoon", 1.0F, 1.0F);
+        house(l, "p4.her", 10, "roar", 0.9F, 1.05F);
+        house(l, "p4.twirl", 40, "swoon", 1.0F, 1.06F);
+        house(l, "p4.never", 60, "roar", 1.0F, 1.0F);
         l = of(m, BossState.P4_GOODTIME);
-        him(l, "p4.erupt", 0, "papon:god.burst", with, 0.6F, 0.9F);
-        him(l, "p4.freeze", -4, "papon:guardian.stop", with, 1.0F, 1.0F);
-        him(l, "p4.glint", 0, "papon:guardian.glint", with, 0.9F, 1.0F);
+        him(l, "p4.erupt", 0, "papon:god.burst", GuardianScene.MARK, 0.6F, 0.9F);
+        house(l, "p4.erupt", 4, "roar", 1.0F, 1.0F);
+        him(l, "p4.freeze", -4, "papon:guardian.stop", GuardianScene.MARK, 1.0F, 1.0F);
+        him(l, "p4.glint", 0, "papon:guardian.glint", GuardianScene.MARK, 0.9F, 1.0F);
         return m;
     }
 
@@ -96,6 +124,9 @@ public final class GuardianCues {
     private static void add(List<Cue> l, String beat, int after, String sound, Vec3 at, float volume, float pitch) { l.add(new Cue(beat, after, sound, at.x, at.y + 0.3, at.z, volume, pitch)); }
 
     private static void him(List<Cue> l, String beat, int after, String sound, Vec3 at, float volume, float pitch) { add(l, beat, after, sound, at.add(0, 1.9, 0), volume, pitch); }
+
+    /** Them, all of them at once ({@code aura.roar}, {@code swoon}, {@code chant}: scene 3's). */
+    private static void house(List<Cue> l, String beat, int after, String what, float volume, float pitch) { far(l, beat, after, "papon:aura." + what, volume, pitch); }
 
     /** The whole bowl of it: from over him, wherever he is. */
     private static void far(List<Cue> l, String beat, int after, String sound, float volume, float pitch) { add(l, beat, after, sound, new Vec3(0, 5, 3), volume, pitch); }

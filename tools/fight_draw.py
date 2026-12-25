@@ -402,6 +402,7 @@ class Stock:
         full = 1 if bone.max() <= 1 else 255
         bone[..., 3] = np.clip(bone[..., :3].max(-1).astype(float) * 4, 0, full).astype(bone.dtype)
         self.moon0 = a.add('moon0', bone)
+        self.throat = a.add('throat', F.Tex.papon('textures/environment/muertos_throat.png'))
         self.white = a.add('white', np.ones((1, 1, 4), np.float32))
         st = asset('minecraft:entity/player/wide/steve', 'textures', '.png')
         if st:
@@ -523,7 +524,16 @@ class Picture:
             uv = np.array([[(0, 0), (im[1], 0), (im[1], im[2]), (0, im[2])]], float)
             if fr['moonlit'] == 2:
                 self.disc(m * 90 + cv.eye, 34, (0.35, 0.45, 0.6), 0.5)
-            cv.quads(q, uv, tid, np.ones((1, 3)) * ((1.35 if fr.get('bone') else 1) if fr['moonlit'] == 2 else 0.12), R.BLEND)
+            if fr.get('moonface'):
+                # its mouth is open (client/MoonFace): pieces of its picture, back to front
+                px = 15 * 1.05 / 128
+                for throat, x0, y0, x1, y1, u0, v0, u1, v1 in fr['moonface']:
+                    one = self.k.throat if throat else self.k.moon
+                    _, w, h = self.k.atlas.info[one]
+                    P = np.array([[m * 90 + r * (x - 128) * px + u * (128 - y) * px + cv.eye for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]])
+                    cv.quads(P, np.array([[(u0 * w, v0 * h), (u1 * w, v0 * h), (u1 * w, v1 * h), (u0 * w, v1 * h)]], float) * [1, 1], one, np.ones((1, 3)), R.BLEND)
+            else:
+                cv.quads(q, uv, tid, np.ones((1, 3)) * ((1.35 if fr.get('bone') else 1) if fr['moonlit'] == 2 else 0.12), R.BLEND)
             cv.depth[:] = 1e9
 
     def stage(self):

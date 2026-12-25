@@ -282,13 +282,22 @@ public final class DeathScene {
     private static final List<List<Vec3>> WAYS = new ArrayList<>(List.of(List.of(), List.of()));
     private static final double[] TO_HEART = new double[2];
 
+    private static final SerpentPath[] ROUNDS = new SerpentPath[2];
+
+    /** Their round in the sky, high over the stands. */
+    private static SerpentPath over(int kind) {
+        double a = -Math.PI / 2 + (kind == 0 ? -0.6 : 0.6), far = GuardianScene.A + 95;
+        if (ROUNDS[kind] == null) ROUNDS[kind] = new SerpentPath(new Vec3(Math.cos(a) * far, GuardianScene.A * 0.6 + 62, Math.sin(a) * far), Vec3.ZERO, GuardianScene.radius(kind), GuardianScene.height(kind), GuardianScene.way(kind), List.of());
+        return ROUNDS[kind];
+    }
+
     /** Where the head is along its round in the sky, on that clock: slow over the goodbye, faster as they lose each other. */
     private static double round(int kind, float loose) {
         if (BASE[kind] < 0) {
             // so that when time stops each hangs over its own half of the bowl
             double best = 1e9, last = at("loose_end") + at("still"), run = 1.2 * last + 0.0022 * last * last;
             for (double q = 3000; q < 3900; q += 3) {                      // (behind that: the whole of the goodbye, and the length of them)
-                Vec3 p = GuardianScene.path(kind).at(q + run);
+                Vec3 p = over(kind).at(q + run);
                 double d = p.distanceTo(new Vec3(kind == 0 ? -96 : 96, p.y, 52));
                 if (d < best) { best = d; BASE[kind] = q; }
             }
@@ -300,7 +309,7 @@ public final class DeathScene {
         float now = s == BossState.P5_LOOSE || s == BossState.P5_THRONE ? loose(s, t) : t - length(s);
         for (BossState q = s; q.ordinal() < BossState.P5_GOODBYE.ordinal(); ) now -= length(q = BossState.values()[q.ordinal() + 1]);
         double q = round(kind, now) - u, k = 13 * ramp(Math.max(0, now), at("lost") - 6, at("lost") + 70);
-        return GuardianScene.path(kind).at(q).add(k * Math.sin(q / 41 + kind * 2), k * 0.8 * Math.sin(q / 34 + kind), k * Math.cos(q / 53));
+        return over(kind).at(q).add(k * Math.sin(q / 41 + kind * 2), k * 0.8 * Math.sin(q / 34 + kind), k * Math.cos(q / 53));
     }
 
     /** Down from where it hangs, low over its own stands, through the heart, half round, and on round and round (a point a block). */

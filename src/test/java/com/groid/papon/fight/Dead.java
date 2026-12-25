@@ -8,6 +8,7 @@ import com.groid.papon.boss.BandState;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
+import com.groid.papon.boss.GuardianBand;
 import com.groid.papon.boss.GuardianScene;
 import com.groid.papon.boss.SerpentPath;
 import com.groid.papon.boss.SkySerpentEntity;
@@ -60,7 +61,7 @@ final class Dead {
             for (int i = 0; i < isBand.length; i++) isBand[i] = c.bandSpot(i).subtract(c.centerVec());
         }
         Cast.world.solid = !s.theEnd() && GuardianScene.black(s, t) ? Set.of() : dead ? is : was;
-        for (int i = 0; i < wasBand.length; i++) Cast.put(Cast.band.get(i), (dead ? isBand : wasBand)[i], Cast.band.get(i).home, 1, 1.9F);
+        for (int i = 0; i < wasBand.length; i++) Cast.put(Cast.band.get(i), GuardianBand.on(s) ? GuardianBand.place((dead ? isBand : wasBand)[i], GuardianBand.act(BandRole.values()[i], s, t)) : (dead ? isBand : wasBand)[i], Cast.band.get(i).home, 1, 1.9F);
         Cast.crowd.a = dead ? (int) GuardianScene.A : Coliseum.A;
         Cast.crowd.b = dead ? (int) GuardianScene.B : Coliseum.B;
     }
@@ -68,24 +69,20 @@ final class Dead {
     // ------------------------------------------------------------------ the band, the stands
 
     static BandState band(BandRole r, BossState s, int t) {
+        if (GuardianBand.on(s)) return GuardianBand.act(r, s, t).state();
         return switch (s) {
             case P4_BRETHREN -> t < GuardianScene.at("alone") + r.ordinal() * 5 % 24 ? BandState.LISTEN : BandState.DREAD;
             case P4_SOULS -> r.singer() ? t >= GuardianScene.at("singer") - 40 ? BandState.GIVE : BandState.DREAD : t >= GuardianScene.soulAt(r.ordinal()) - GuardianScene.LEAD ? BandState.TAKEN : BandState.DREAD;
             case P4_HALFBAKED -> t < GuardianScene.at("flash") ? BandState.TAKEN : BandState.HYPED;
-            case P4_HONOR -> t >= GuardianScene.bows() && t < GuardianScene.up() ? BandState.BOW : t >= GuardianScene.vamonos() && t < GuardianScene.at("nod") - 5 ? BandState.HYPED : t < GuardianScene.at("song") ? BandState.READY : BandState.PLAY;
             case P4_MUCHACHAS, P4_GOODTIME -> BandState.PLAY;
             default -> BandState.HYPED;
         };
     }
 
-    /** Which way one of them is turned, over his own (PaponBossEntity.farewell). */
+    /** Which way one of them is turned (boss/GuardianBand). */
     static float turned(int i, BossState s, int t) {
-        if (s != P4_HONOR || t < GuardianScene.at("farewell_a") || t >= GuardianScene.vamonos()) return Cast.band.get(i).home;
-        int who = t < GuardianScene.at("farewell_b") ? BandRole.VIOLIN_2.ordinal() : t < GuardianScene.at("farewell_c") ? 0 : BandRole.TRUMPET_3.ordinal();
-        Vec3 at = Cast.band.get(i).position(), to = i != who ? Cast.band.get(who).position() : who == 0 ? Cast.band.get(BandRole.VIOLIN_2.ordinal()).position()
-                : who == BandRole.VIOLIN_2.ordinal() ? Cast.band.get(0).position() : Cast.band.stream().map(m -> m.position()).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Cast.band.size());
-        float want = (float) (Mth.atan2(to.z - at.z, to.x - at.x) * Mth.RAD_TO_DEG) - 90;
-        return Cast.band.get(i).home + Mth.wrapDegrees(want - Cast.band.get(i).home);
+        float home = Cast.band.get(i).home;
+        return GuardianBand.on(s) ? GuardianBand.yaw(home, GuardianBand.act(BandRole.values()[i], s, t)) : home;
     }
 
     static boolean bones(int i, BossState s, int t) { return s != P4_BRETHREN && (s != P4_SOULS || t >= GuardianScene.soulAt(i) + (i == 0 ? 12 : GuardianScene.BARE)); }
@@ -94,8 +91,9 @@ final class Dead {
         return switch (s) {
             case P4_BRETHREN -> t >= GuardianScene.at("turn") ? new Object[]{CrowdMood.GASP, GuardianScene.at("turn")} : new Object[]{CrowdMood.HUSH, -100};
             case P4_HALFBAKED -> t >= GuardianScene.at("flash") ? new Object[]{CrowdMood.FIESTA, GuardianScene.at("flash")} : new Object[]{CrowdMood.HUSH, -100};
-            case P4_BOW -> t >= GuardianScene.BOW_HIT ? new Object[]{CrowdMood.GASP, GuardianScene.BOW_HIT} : new Object[]{CrowdMood.FIESTA, -100};
-            case P4_SERPENTS -> t < 2 ? new Object[]{CrowdMood.FIESTA, -100} : t < 62 ? new Object[]{CrowdMood.GASP, 2} : t < 150 ? new Object[]{CrowdMood.FIESTA, -100} : new Object[]{CrowdMood.ROAR, 150};
+            case P4_BOW -> t >= GuardianScene.at("jaw6") ? new Object[]{CrowdMood.HUSH, -100} : t >= GuardianScene.BOW_HIT ? new Object[]{CrowdMood.GASP, GuardianScene.BOW_HIT} : new Object[]{CrowdMood.FIESTA, -100};
+            case P4_SERPENTS -> t < GuardianScene.at("out1") ? new Object[]{CrowdMood.HUSH, -100} : t < GuardianScene.at("out1") + 90 ? new Object[]{CrowdMood.ROAR, GuardianScene.at("out1")}
+                    : t < GuardianScene.roars(0)[1] ? new Object[]{CrowdMood.FIESTA, -100} : new Object[]{CrowdMood.ROAR, GuardianScene.roars(0)[1]};
             case P4_TALKING -> new Object[]{CrowdMood.ROAR, 0};
             case P4_TOBAND -> new Object[]{CrowdMood.FIESTA, -100};
             case P4_HONOR -> t >= GuardianScene.at("song") ? new Object[]{CrowdMood.CHEER, GuardianScene.at("song")} : new Object[]{CrowdMood.HUSH, -100};
@@ -109,17 +107,26 @@ final class Dead {
 
     static boolean girls(BossState s, int t) { return s == P4_GOODTIME || s == P4_MUCHACHAS && t >= GuardianScene.at("rise"); }
 
-    static boolean up(int i, BossState s, int t) { return s == P4_GOODTIME || t >= GuardianScene.rises(i); }
+    /** (his: gone through the floor at the end of it; and while everything stands still the four that stay are by the band: PaponBossEntity.muchachas) */
+    static boolean up(int i, BossState s, int t) {
+        if (s == P4_GOODTIME) return i < GuardianScene.GIRLS.length || i != GuardianScene.HER && t <= GuardianScene.at("freeze") + 6;
+        return t >= GuardianScene.rises(i) && (i != GuardianScene.HER || t < GuardianScene.at("falls") + 16);
+    }
+
+    private static boolean gone(BossState s, int t) { return s == P4_GOODTIME && t > GuardianScene.at("freeze") + 6; }
+
+    static Vec3 girl(int i, BossState s, int t) { return gone(s, t) && i < GuardianScene.GIRLS.length ? GuardianScene.GIRLS[i] : GuardianScene.girl(i, s, t); }
 
     static String dances(int i, BossState s, int t) {
-        if (s == P4_MUCHACHAS && t < GuardianScene.rises(i) + 30) return "rise";
-        if (i == GuardianScene.HER && s == P4_MUCHACHAS && t >= GuardianScene.at("twirl") && t < GuardianScene.at("twirl") + 110) return "twirled";
+        if (i == GuardianScene.HER) return "duet";
+        if (s == P4_MUCHACHAS && t < GuardianScene.rises(i) + 40) return "rise";
         return "salsa_" + "abc".charAt(i * 7 % 3);
     }
 
     static float faces(int i, BossState s, int t) {
-        Vec3 g = GuardianScene.GIRLS[i], to = i == GuardianScene.HER && s == P4_MUCHACHAS && t >= GuardianScene.at("twirl") ? GuardianScene.stand(s, t) : Vec3.ZERO;
-        return (float) (Mth.atan2(to.z - g.z, to.x - g.x) * Mth.RAD_TO_DEG) - 90;
+        if (!gone(s, t)) return GuardianScene.faces(i, s, t);
+        Vec3 g = girl(i, s, t);
+        return (float) (Mth.atan2(-g.z, -g.x) * Mth.RAD_TO_DEG) - 90;
     }
 
     // ------------------------------------------------------------------ what client/GuardianFx makes of it
@@ -173,8 +180,7 @@ final class Dead {
 
     /** Both of them, {@code flown} ticks out; what of them is in the file is added to {@code geo}. */
     static void serpents(BossState st, int t, JsonArray geo, java.io.OutputStream file, long[] at) throws Exception {
-        float flown = GuardianScene.flown(st, t);
-        if (flown <= 0 || GuardianScene.still(st, t) > 0 || Boolean.getBoolean("fight.list")) return;          // (half a gigabyte of them, tick by tick, and nothing to draw)
+        if (GuardianScene.flown(0, st, t) <= 0 || GuardianScene.still(st, t) > 0 || Boolean.getBoolean("fight.list")) return;          // (half a gigabyte of them, tick by tick, and nothing to draw)
         if (place == null) {
             (place = SkySerpentRenderer.class.getDeclaredMethod("place", PoseStack.class, SerpentPath.class, Vec3.class, double.class, double.class, Runnable.class)).setAccessible(true);
             (ruffle = SkySerpentRenderer.class.getDeclaredMethod("ruffle", SerpentModel.class, String.class, float.class)).setAccessible(true);
@@ -183,14 +189,18 @@ final class Dead {
             String name = kind == 0 ? "ouros" : "boros";
             SerpentModel head = model(name + "_head"), body = model(name + "_body");
             SerpentPath path = GuardianScene.path(kind);
-            double s = flown * SkySerpentEntity.SPEED;
+            float flown = GuardianScene.flown(kind, st, t);
+            if (flown <= 0) continue;
+            double s = GuardianScene.run(flown);
             Corners h = new Corners(), b = new Corners();
             PoseStack pose = new PoseStack();
             ModelPart jaw = head.part("lower_jaw");
-            int r = st == P4_SERPENTS ? t - GuardianScene.ROARS[kind][0] : -1;
+            int r = -1;
+            if (st == P4_SERPENTS) for (int q : GuardianScene.roars(kind)) if (t >= q && t < q + 44) r = t - q;
             if (jaw != null) jaw.xRot = 0.75F * (r >= 0 && r < 44 ? Mth.sin(r / 44F * Mth.PI) : 0.12F);
             ruffle.invoke(null, head, "crest_", flown);
-            place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD, (Runnable) () -> part(pose, head.root, h));
+            float far = GuardianScene.deep(s);
+            place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD * far, (Runnable) () -> part(pose, head.root, h, (float) SkySerpentEntity.SCALE * far));
             ModelPart main = body.part("body"), tail = body.part("tail"), collar = body.part("collar");
             for (int i = 0; i <= SkySerpentEntity.SEGMENTS; i++) {
                 double a = s - SkySerpentEntity.HEAD - i * SkySerpentEntity.SEGMENT;
@@ -201,7 +211,7 @@ final class Dead {
                 if (collar != null) collar.visible = !last && i % 4 == 0;
                 ruffle.invoke(null, body, "collar_", flown + i * 3);
                 ruffle.invoke(null, body, "fan_", flown);
-                place.invoke(null, pose, path, Vec3.ZERO, a, Math.max(0, a - SkySerpentEntity.SEGMENT), (Runnable) () -> part(pose, body.root, b));
+                place.invoke(null, pose, path, Vec3.ZERO, a, Math.max(0, a - SkySerpentEntity.SEGMENT), (Runnable) () -> part(pose, body.root, b, (float) SkySerpentEntity.SCALE * GuardianScene.deep(a)));
             }
             for (Corners c : new Corners[]{h, b}) {
                 JsonArray q = new JsonArray();
@@ -220,37 +230,16 @@ final class Dead {
         at[0] += b.length;
     }
 
-    /** The smoke they come out of (SkySerpentRenderer.smoke): {x, y, z, half its size, turn, how light, how thick}. */
-    static JsonArray smoke(BossState st, int t) {
-        JsonArray out = new JsonArray();
-        float flown = GuardianScene.flown(st, t);
-        double through = flown * SkySerpentEntity.SPEED / (SkySerpentEntity.HEAD + SkySerpentEntity.SEGMENT * (SkySerpentEntity.SEGMENTS + 1));
-        if (flown < 0 || through >= 1.6) return out;
-        float k = (float) Math.min(1, Math.min(flown / 20.0, (1.6 - through) / 0.4));
-        for (int kind = 0; kind < 2; kind++) {
-            java.util.Random r = new java.util.Random((kind + 40) * 31L);
-            for (int i = 0; i < 70; i++) {
-                double ang = r.nextDouble() * Math.PI * 2 + flown * (0.004 + r.nextDouble() * 0.01) * (i % 2 == 0 ? 1 : -1), rad = (8 + r.nextDouble() * 38) * (0.5 + 0.5 * k);
-                Vec3 p = GuardianScene.portal(kind).add(Math.cos(ang) * rad, (r.nextDouble() - 0.5) * 30 * k, Math.sin(ang) * rad);
-                float size = (float) ((16 + r.nextDouble() * 22) * k), spin = flown * 0.01F * (r.nextBoolean() ? 1 : -1) + r.nextFloat() * 6;
-                JsonArray q = new JsonArray();
-                for (double v : new double[]{p.x, p.y, p.z, size, spin, (10 + r.nextInt(18)) / 255.0, 0.92 * k}) q.add(Math.round(v * 1e3) / 1e3);
-                out.add(q);
-            }
-        }
-        return out;
-    }
-
     // ------------------------------------------------------------------ who a shot may be about
 
     static void who(Map<String, SceneCritic.Who> who, Story.Tick k) {
         BossState s = k.state();
-        for (Object[] o : new Object[][]{{"violin", BandRole.VIOLIN_2}, {"trumpet", BandRole.TRUMPET_3}, {"gordo", BandRole.GUITARRON}, {"b1", BandRole.TRUMPET_1}, {"b2", BandRole.TRUMPET_2}, {"b3", BandRole.TRUMPET_3}, {"b4", BandRole.VIOLIN_1}, {"b5", BandRole.VIOLIN_2}, {"b6", BandRole.VIOLIN_3}, {"b7", BandRole.GUITAR},
+        for (Object[] o : new Object[][]{{"violin", BandRole.VIOLIN_2}, {"violin2", BandRole.VIOLIN_1}, {"coro", BandRole.CORO_2}, {"trumpet", BandRole.TRUMPET_3}, {"gordo", BandRole.GUITARRON}, {"b1", BandRole.TRUMPET_1}, {"b2", BandRole.TRUMPET_2}, {"b3", BandRole.TRUMPET_3}, {"b4", BandRole.VIOLIN_1}, {"b5", BandRole.VIOLIN_2}, {"b6", BandRole.VIOLIN_3}, {"b7", BandRole.GUITAR},
                 {"b8", BandRole.VIHUELA}, {"b9", BandRole.GUITARRON}, {"b10", BandRole.CORO_1}, {"b11", BandRole.CORO_2}, {"b12", BandRole.CORO_3}}) {
             Vec3 g = Cast.band.get(((BandRole) o[1]).ordinal()).position();
             who.put((String) o[0], new SceneCritic.Who(g.add(0, 1.35, 0), g, 1.9, 0));
         }
-        Vec3 g = GuardianScene.GIRLS[GuardianScene.HER], moon = GuardianFx.MOON;
+        Vec3 g = girl(GuardianScene.HER, s, k.t()), moon = GuardianFx.MOON;
         who.put("girl", new SceneCritic.Who(g.add(0, 2.4, 0), g, 3.2, 0));
         who.put("moon", new SceneCritic.Who(moon, moon.add(0, -20, 0), 40, 0));
         who.put("fan", new SceneCritic.Who(new Vec3(9.4, 8.2, 22.4), new Vec3(9.4, 7, 22.4), 1.9, 180));
@@ -258,8 +247,9 @@ final class Dead {
         who.put("fanW", new SceneCritic.Who(new Vec3(12.1, 8.2, 21.7), new Vec3(12.1, 7, 21.7), 1.9, 197));
         who.put("fanE", new SceneCritic.Who(new Vec3(22.1, 9.2, 18), new Vec3(22.1, 8, 18), 1.9, 215));
         who.put("fanD", new SceneCritic.Who(new Vec3(12.0, 9.2, 44.5), new Vec3(12.0, 8, 44.5), 1.9, 180));
-        if (s != P4_SERPENTS || k.t() >= 58) return;
-        Vec3 h = GuardianScene.path(0).at(Math.max(0, GuardianScene.flown(s, k.t())) * SkySerpentEntity.SPEED);
-        who.put("serpent", new SceneCritic.Who(h, h.add(0, -6, 0), 12, 0));
+        for (int i = 0; i < 2; i++) if (s != P4_GOODTIME && (s == P4_SERPENTS || GuardianScene.flown(i, s, k.t()) > 0)) {
+            Vec3 h = GuardianScene.path(i).at(GuardianScene.run(GuardianScene.flown(i, s, k.t())));
+            who.put(i == 0 ? "serpent" : "serpent2", new SceneCritic.Who(h, h.add(0, -6, 0), 12, 0));
+        }
     }
 }

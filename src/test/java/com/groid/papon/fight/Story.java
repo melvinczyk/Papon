@@ -227,11 +227,10 @@ final class Story {
                     yaw = com.groid.papon.boss.GuardianScene.yaw(s, t);
                     form = com.groid.papon.boss.GuardianScene.risen(s, t) ? 4 : 3;
                     for (Object[] l : new Object[][]{{P4_BRETHREN, "call", 0, "soul_call"}, {P4_BRETHREN, "ask", 0, "soul_ask"}, {P4_HALFBAKED, "halfbaked", 0, "soul_baked"}, {P4_HALFBAKED, "iam", 0, "soul_iam"}, {P4_HALFBAKED, "guardian", 0, "soul_final"},
-                            {P4_BOW, "bowline", 0, "p4_bow"}, {P4_TALKING, "talking", 0, "p4_talking"}, {P4_HONOR, "honor", 0, "p4_honor"}, {P4_MUCHACHAS, "muchachas", 0, "p4_muchachas"}, {P4_MUCHACHAS, "twirl_line", 0, "p4_twirl"},
+                            {P4_SERPENTS, "quetzal", 0, "p4_quetzal"}, {P4_SERPENTS, "kukul", 0, "p4_kukul"}, {P4_SERPENTS, "meet", 0, "p4_meet"}, {P4_TALKING, "talking", 0, "p4_talking"}, {P4_HONOR, "honor", 0, "p4_honor"}, {P4_MUCHACHAS, "muchachas", 0, "p4_muchachas"}, {P4_MUCHACHAS, "twirl_line", 0, "p4_twirl"}, {P4_MUCHACHAS, "never", 0, "p4_dance"},
                             {P4_GOODTIME, "goodtime", 0, "p4_goodtime"}, {P4_GOODTIME, "dance", 0, "last_dance"}}) if (l[0] == s && t == beat("p4." + l[1], -1) + (int) l[2]) say(t, (String) l[3], "him");
-                    for (Object[] l : new Object[][]{{P4_HALFBAKED, beat("p4.hyped", 0) + 2, "p4_hype_look"}, {P4_SERPENTS, 14, "p4_hype_serp"}, {P4_SERPENTS, 112, "p4_hype_epic"}, {P4_SERPENTS, 160, "p4_ay"},
-                            {P4_TOBAND, 10, "p4_hype_last"}, {P4_TOBAND, 62, "p4_hype_andale"}, {P4_HONOR, beat("p4.farewell_a", 0), "p4_honor_a"}, {P4_HONOR, beat("p4.farewell_b", 0), "p4_honor_b"}, {P4_HONOR, beat("p4.farewell_c", 0), "p4_honor_c"}, {P4_HONOR, beat("p4.nod", 0), "p4_listo"}})
-                        if (l[0] == s && t == (int) l[1]) say(t, (String) l[2], l[2].equals("p4_honor_b") || l[2].equals("p4_listo") ? "singer" : "band");
+                    if (s == P4_HALFBAKED && t == beat("p4.hyped", 0) + 2) say(t, "p4_hype_look", "band");
+                    for (com.groid.papon.boss.GuardianBand.Said l : com.groid.papon.boss.GuardianBand.SAID) if (l.in() == s && t == com.groid.papon.boss.GuardianScene.at(l.beat()) + l.after()) say(t, l.line(), l.who().singer() ? "singer" : "band");
                 }
                 case P5_FALL, P5_YOU, P5_GOODBYE, P5_LOOSE, P5_THRONE, P5_FAREWELL -> {
                     at = com.groid.papon.boss.DeathScene.stand(s, t);          // (endScene)

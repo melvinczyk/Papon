@@ -225,7 +225,7 @@ final class FightDraw {
         return TaleScene.on(s) ? "a_wings_folded" : "a_wings_idle";
     }
 
-    private static int prop(BossState s, int t) { return s == P4_BOW && t >= GuardianScene.BOW_FORM || s == P4_SERPENTS || s == P4_TALKING ? 3 : s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
+    private static int prop(BossState s, int t) { return s == P4_BOW && t >= GuardianScene.BOW_FORM || s == P4_SERPENTS && t < GuardianScene.at("over") ? 3 : s == P4_IGNIS && t >= beat("p4.head_out", 20) && t < beat("p4.throw", 109) ? 4 : 0; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private GeoSim.Actor pose(Story.Tick k, int time) throws IOException {
@@ -481,6 +481,7 @@ final class FightDraw {
             case NERVOUS -> i % 2 == 0 ? "nervous_a" : "nervous_b";
             case SHOCKED -> i % 3 == 1 ? "shocked_b" : "shocked_a";
             case LISTEN -> "listen_" + "abc".charAt(i % 3);
+            case GAZE, STOIC, SOLO, TIP, GATHER, HUG, PUMP -> com.groid.papon.boss.GuardianBand.clip(r, s);
             default -> "ready_" + r.animKind();
         };
     }
@@ -736,7 +737,7 @@ final class FightDraw {
             GeoSim.Actor small = new GeoSim.Actor("assets/papon/geo/entity/wandering_papon.geo.json", clips("wandering_papon"), "animation.wandering_papon.", 5);
             if (truck || shop) track.actor("small", "wandering_papon", small);
             for (int i = 0; i < roles.length; i++) track.actor("band " + i, "mariachi", players[i] = new GeoSim.Actor("assets/papon/geo/entity/mariachi.geo.json", clips("mariachi"), "animation.mariachi.", 4));
-            GeoSim.Actor[] girls = new GeoSim.Actor[GuardianScene.GIRLS.length];
+            GeoSim.Actor[] girls = new GeoSim.Actor[GuardianScene.DANCERS.length];
             boolean last = scene.equals("guardian");
             for (int i = 0; last && i < girls.length; i++) track.actor("girl " + i, "salsa_dancer", girls[i] = new GeoSim.Actor("assets/papon/geo/entity/salsa_dancer.geo.json", clips("salsa_dancer"), "animation.salsa_dancer.", 4));
             for (int i = 0; i < story.ticks.size(); i++) {
@@ -762,14 +763,20 @@ final class FightDraw {
                 if (scene.equals("apology")) song(i);
                 if (wake) Cast.set(com.groid.papon.client.SongPlayer.class, null, "active", false);
                 for (int j = 0; j < roles.length; j++) {
-                    if (scene.equals("apology") || wake || scene.equals("guardian") && k.state() == BossState.P4_SOULS) {
+                    if (scene.equals("apology") || wake || scene.equals("guardian") && (k.state() == BossState.P4_SOULS || com.groid.papon.boss.GuardianBand.on(k.state()) || k.state() == BossState.P4_MUCHACHAS || k.state() == BossState.P4_GOODTIME)) {
                         Cast.Mariachi who = Cast.band.get(j);
                         who.line = "";
                         for (Story.Said q : story.said) if (wake && q.at() <= i && i < q.at() + q.ticks() && !q.who().equals("him")) for (Object[] l : WakeScene.SAID) if (l[2].equals(q.line()) && l[3] == roles[j]) {
                             who.line = q.line();
                             who.said = i - q.at();
                         }
-                        if (scene.equals("guardian")) for (GuardianScene.Cry q : GuardianScene.CRIES) if (q.who() == j && k.t() >= GuardianScene.at("band") + q.at()) {
+                        if (scene.equals("guardian")) for (com.groid.papon.boss.GuardianBand.Said q : com.groid.papon.boss.GuardianBand.SAID) {
+                            int at = GuardianScene.at(q.beat()) + q.after();
+                            if (q.who() != roles[j] || q.in() != k.state() || k.t() < at || k.t() >= at + q.ticks()) continue;
+                            who.line = q.line();
+                            who.said = k.t() - at;
+                        }
+                        if (scene.equals("guardian") && k.state() == BossState.P4_SOULS) for (GuardianScene.Cry q : GuardianScene.CRIES) if (q.who() == j && k.t() >= GuardianScene.at("band") + q.at()) {
                             who.line = q.line();
                             who.said = (int) (k.t() - GuardianScene.at("band") - q.at());
                         }
@@ -781,7 +788,8 @@ final class FightDraw {
                             bandModel.setCustomAnimations(who, 900 + who.role.ordinal(), new AnimationState(who, 0, 0, 0, false));
                         });
                     }
-                    ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), wake ? WakeScene.band(roles[j], WakeScene.clock(k.state(), k.t())).since() : i);
+                    com.groid.papon.boss.GuardianBand.Act act = scene.equals("guardian") && com.groid.papon.boss.GuardianBand.on(k.state()) ? com.groid.papon.boss.GuardianBand.act(roles[j], k.state(), k.t()) : null;
+                    ask("band " + j, players[j], clip(roles[j], band(roles[j], k)), act != null && act.from() > 0 ? i - k.t() + act.from() : wake ? WakeScene.band(roles[j], WakeScene.clock(k.state(), k.t())).since() : i);
                     players[j].pose(i);
                 }
                 boolean up = last && Dead.girls(k.state(), k.t());
@@ -854,7 +862,7 @@ final class FightDraw {
             }
             out.add("song", under);
             int song = story.start(P4_HONOR) + GuardianScene.at("song"), sung = story.start(P4_GOODTIME) + GuardianScene.at("go");
-            for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
+            for (Object[] q : new Object[][]{{song, "intro"}, {song + 228, "intro"}, {song + 455, "intro"}, {sung, "verse1"}}) cues.add(SceneCritic.flat((int) q[0], "papon:music.persona_ideal." + q[1], 0.8F));
         }
         if (scene.equals("death")) cues.add(SceneCritic.flat(story.start(P5_FAREWELL), "papon:music.amor_eterno.a", 1));
         out.add("camera", cam);
@@ -968,7 +976,10 @@ final class FightDraw {
         JsonArray small = new JsonArray();
         int panel = panels.get(time);
         if (truck && (panel <= 2 || panel == 17 || panel == 18 || panel >= 5 && panel <= 7 || panel == 12 || panel == 16 || panel == 22 || panel == 23 || panel >= 29)) small.add(body(smallAt(k), k.state() == TRUCK ? 180 : ASIDE, 1.7F, -1));
-        if (guardian && Dead.girls(k.state(), k.t())) for (int j = 0; j < GuardianScene.GIRLS.length; j++) small.add(body(GuardianScene.GIRLS[j], Dead.faces(j, k.state(), k.t()), 3, j));
+        if (guardian && Dead.girls(k.state(), k.t())) for (int j = 0; j < GuardianScene.DANCERS.length; j++) {
+            Vec3 g = Dead.girl(j, k.state(), k.t());
+            small.add(body(Dead.up(j, k.state(), k.t()) ? g : new Vec3(g.x, -60, g.z), Dead.faces(j, k.state(), k.t()), 3, j == GuardianScene.HER ? 0 : j + 1));
+        }
         o.add("dancers", small);
         if (shop) shop(o, k, small, panel);
         if (truck) {
@@ -1055,7 +1066,13 @@ final class FightDraw {
             JsonArray geo = new JsonArray();
             Dead.serpents(k.state(), k.t(), geo, geoOut, geoAt);
             o.add("geo", geo);
-            o.add("portals", Dead.smoke(k.state(), k.t()));
+            // (client/MoonFace: its mouth)
+            float jaw = GuardianScene.jaw(k.state(), k.t());
+            if (jaw > 0.001F) {
+                JsonArray face = new JsonArray();
+                for (com.groid.papon.client.MoonFace.Piece q : com.groid.papon.client.MoonFace.of(jaw)) face.add(list(new float[]{q.throat() ? 1 : 0, q.x0(), q.y0(), q.x1(), q.y1(), q.u0(), q.v0(), q.u1(), q.v1()}));
+                o.add("moonface", face);
+            }
         }
         return o;
     }

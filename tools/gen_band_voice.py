@@ -72,6 +72,14 @@ DIRECTION = {
     'p4_hype_ready': ('cheer', 'A big grin, calling it out to the band like a team captain before the last game: are you ready, boys?'),
     'p4_hype_ready_a': ('cheer', 'The whole band answering at the top of your lungs, a long fired-up shout: READYYY!'),
     'p4_hype_fiesta': ('cheer', 'Pure party energy, a huge laugh in your voice, shouting: let the fiesta begin!'),
+    # (2026-12-24, the user: "better cuts like them hugging each other too and saying goodbye and then the main leader in the front is still stoic")
+    'p4_miren': ('moved', 'Staring up at the moon as it opens its mouth: hushed, slow, full of awe, a breath between the words, a grown man in his normal low voice.'),
+    'p4_nacimos': ('cheer', 'Gripping your bandmate by the shoulders and shaking him before the greatest night of your lives: loud, hoarse, fired up, fast, a grown man shouting from the chest: look at me! We were born for this!'),
+    'p4_huesos': ('cheer', 'Shouting back in your bandmate\'s face, laughing, fierce: to the bones, brother! A grown man, from the chest.'),
+    'p4_ven': ('cheer', 'A very big man with a deep warm voice, arms wide open, pulling his oldest friends into a bear hug: come here! Loving, laughing, a lump in his throat.'),
+    'p4_quiero': ('moved', 'Hugging your brother goodbye, your face in his shoulder: low, thick with tears, meaning every word, a grown man trying not to cry.'),
+    'p4_orgullo': ('moved', 'The leader of the band, a stern old maestro who never shows a thing: low, calm, slow, solid, not one word wasted, no tears, no shouting. "Muchachos." A pause. Then the order, quietly, with iron in it.'),
+    'p4_maestro': ('cheer', 'Soldiers answering their captain: short, firm, proud, from the chest, all at once.'),
     'gasp': ('yelp', 'A sharp startled gasp, jolted awake.'),
     # (2026-12-24, the user: "when we pan to the mariachi scared they make no sounds") under their breath, as their souls are asked for; and as they go
     'fear_a': ('yelp', 'Terrified, under your breath, shaking your head: a grown man whispering no, no, no, quick and trembling, hardly any voice in it.'),
@@ -177,7 +185,8 @@ def wer(ref, hyp):
 
 
 # takes chosen over the automatic pick (it likes a wide range: a shout in a woman's register won it): the ones at the band's own pitch
-PICKED = {'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1}
+PICKED = {'finale_jefe': 1, 'finale_mic': 3, 'fear_a': 0, 'fear_b': 2, 'fear_c': 0, 'fear_d': 2, 'fear_e': 0, 'torn_a': 1, 'torn_b': 0, 'torn_c': 1,
+          'p4_miren': 2, 'p4_nacimos': 4, 'p4_huesos': 3, 'p4_ven': 1, 'p4_quiero': 5, 'p4_orgullo': 3, 'p4_maestro': 1}
 FEAR = {'fear_a', 'fear_b', 'fear_c', 'fear_d', 'fear_e', 'torn_a', 'torn_b', 'torn_c'}
 # seconds of it that are heard: it is torn out of him in the middle of a word (boss/GuardianScene.CRIES)
 STOPS = {'fear_a': 1.05, 'fear_d': 1.2, 'fear_e': 1.15}
@@ -203,16 +212,44 @@ def pick(line, info):
     return best[3], best
 
 
+def shapes(line):
+    """The mouth of a built line, Rhubarb's shapes as Papon's own (2026-12-24, the user: "have their lips move just like how papon is"): by its sounds, whatever language they are."""
+    import subprocess
+    import tempfile
+    import gen_boss_voice as gbv
+    y, sr = soundfile.read(os.path.join(ASSETS, 'sounds/voice/band', line + '.ogg'))
+    with tempfile.TemporaryDirectory() as d:
+        wav, out = os.path.join(d, 'a.wav'), os.path.join(d, 'a.json')
+        soundfile.write(wav, y if y.ndim == 1 else y.mean(1), sr, subtype='PCM_16')
+        subprocess.run([gbv.rhubarb_exe(), '-q', '-f', 'json', '-o', out, '-r', 'phonetic', '--extendedShapes', 'GHX', wav], capture_output=True, text=True, check=True)
+        return [[round(c['start'], 2), c['value']] for c in json.load(open(out, encoding='utf-8'))['mouthCues']]
+
+
+def lips(only=None):
+    """voice/band.json's `mouth` for every line there is (or only those)."""
+    from concurrent.futures import ThreadPoolExecutor
+    p = os.path.join(ASSETS, 'voice/band.json')
+    d = json.load(open(p, encoding='utf-8'))
+    todo = [l for l in d['lines'] if not only or l in only]
+    with ThreadPoolExecutor(4) as ex:
+        d.setdefault('mouth', {}).update(zip(todo, ex.map(shapes, todo)))
+    d['mouth'] = {k: v for k, v in sorted(d['mouth'].items()) if k in d['lines']}
+    with open(p, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(d, f, separators=(',', ':'))
+    print('lips:', len(todo))
+
+
 def build(only=None):
     import gen_boss_voice as gbv
     import geo_util
     meta = json.load(open(os.path.join(CACHE, 'takes.json'), encoding='utf-8'))
     out_dir = os.path.join(ASSETS, 'sounds/voice/band')
     os.makedirs(out_dir, exist_ok=True)
-    mouths = {}
+    mouths, was = {}, {}
     band_json = os.path.join(ASSETS, 'voice/band.json')
     if os.path.exists(band_json):              # a line with no takes here keeps the mouth it has (all but two were lost to this once)
-        mouths = {k: v for k, v in json.load(open(band_json, encoding='utf-8'))['lines'].items() if k in lines()}
+        was = json.load(open(band_json, encoding='utf-8'))
+        mouths = {k: v for k, v in was['lines'].items() if k in lines()}
     sounds = geo_util.read_sounds()
     for line in sorted(lines()):
         if only and line not in only:
@@ -238,8 +275,9 @@ def build(only=None):
         sounds['voice.band.' + line] = {'sounds': [{'name': 'papon:voice/band/' + line, 'attenuation_distance': 48}]}
         print('%-15s take %d %s %.2fs | %s' % (line, k, why[:3], len(y) / SR, meta[line]['takes'][k]['heard']))
     with open(os.path.join(ASSETS, 'voice/band.json'), 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'rate': RATE, 'lines': mouths}, f, separators=(',', ':'))
+        json.dump({'rate': RATE, 'lines': mouths, 'mouth': was.get('mouth', {})}, f, separators=(',', ':'))
     geo_util.write_sounds(sounds)
+    lips(only)
 
 
 if __name__ == '__main__':

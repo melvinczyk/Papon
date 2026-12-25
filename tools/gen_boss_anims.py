@@ -3980,34 +3980,38 @@ def bow_shot(a, t0, draw, loose):
 
 def b_p4_bow():
     """BossState.P4_BOW. He puts his left hand out and there is a bow in it (0.4: GuardianScene.BOW_FORM); up at the moon; the string to his shoulder, slowly, all of him behind it; gone
-    (3.3: BOW_LOOSE), and he stays as he was and watches it get there. Then he calls them (p4.bowline): the empty hand up on the one name, both arms open on the other."""
-    call, end = beat('p4.bowline', 104), beat('p4.bow_end', 233)
+    (3.3: BOW_LOOSE), and he stays as he was and watches it get there. It opens its mouth (p4.jaw6 .. p4.gape): the bow goes down, and he leans back to look at it, and his arms come away
+    from his sides to it, by themselves."""
+    jaw, gape, inside, end = beat('p4.jaw6', 104), beat('p4.gape', 182), beat('p4.inside', 196), beat('p4.bow_end', 246)
     a = B('p4_bow', end, 'hold')
     nock, draw, loose = 1.4, 1.75, 3.3
     A = Arms(a)
     A.at(0, A.REST, A.m(A.HIP)).at(.4, None, ([-70, 0, -16], 1.3, 4)).at(.75, A.REST, ([-74, 0, -14], 1.35, 4)).at(1.35, None, AIM).at(nock, NOCK).at(draw, NOCK)
     A.at(2.7, ([-94, 8, 0], 1.35, 5)).at(2.95, DRAWN).at(loose - .06, DRAWN).at(loose + .1, ([-24, 0, 108], 1.5, 0), None, OUTQ).at(loose + 1.1, ([-24, 0, 104], 1.5, 0), AIM)
-    # the empty hand up on the first of them; both to the sky on the second; and one of them down, at you ("...the one who wants my throne")
-    A.at(call - .1, A.REST, A.m(A.LOW)).at(call + .85, A.SKY, A.m(A.LOW)).at(call + 1.7, A.SKY, A.m(A.LOW)).at(call + 2.2, A.WIDER, A.m(A.WIDER)).at(call + 4.0, A.WIDER, A.m(A.WIDER))
-    A.at(call + 4.45, ([-66, 0, 30], 1.0, 3), A.m(A.LOW)).at(call + 4.75, A.FINGER, None, OUTQ).at(end - .25, A.FINGER, A.m(A.LOW)).at(end, A.LOW, A.m(A.LOW))
+    A.at(jaw + .5, A.REST, AIM).at(jaw + 1.5, A.REST, A.m(A.LOW)).at(inside - .2, A.REST, A.m(A.LOW)).both(end, ([-24, 0, 74], 1.3, 0))
     A.done(end)
-    a.rot('torso', [(0, [-5, 0, 0]), (.75, [-2, 0, 0], IO), (1.4, [-10, 0, 0], IO), (draw, [-10, 0, 0]), (loose - .06, [-15, -4, 0], IO), (loose + .12, [-9, 2, 0], OUTQ), (loose + 1.3, [-15, 0, 0], IO), (call - .1, [-6, 0, 0], IO),
-                    (call + .85, [-12, 0, -3], IO), (call + 1.7, [-11, 0, -3]), (call + 2.2, [-18, 0, 0], IO), (call + 4.0, [-16, 0, 0]), (call + 4.75, [5, -3, 0], OUTQ), (end, [2, 0, 0], IO)], 'lin')
+    a.rot('torso', [(0, [-5, 0, 0]), (.75, [-2, 0, 0], IO), (1.4, [-10, 0, 0], IO), (draw, [-10, 0, 0]), (loose - .06, [-15, -4, 0], IO), (loose + .12, [-9, 2, 0], OUTQ), (loose + 1.3, [-15, 0, 0], IO), (jaw + .1, [-14, 0, 0]),
+                    (jaw + 1.4, [-10, 0, 0], IO), (gape, [-19, 0, 0], IO), (inside, [-19, 0, 0]), (end, [-22, 0, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 6 * g]), (.9, [0, 0, 6 * g]), (1.4, [13 * g, 0, 8 * g], IO), (loose + 1.2, [13 * g, 0, 8 * g]), (call, [0, 0, 6 * g], IO), (end, [0, 0, 6 * g])], 'lin')
+        a.rot(leg, [(0, [0, 0, 6 * g]), (.9, [0, 0, 6 * g]), (1.4, [13 * g, 0, 8 * g], IO), (loose + 1.2, [13 * g, 0, 8 * g]), (jaw + 1.4, [0, 0, 6 * g], IO), (end, [0, 0, 6 * g])], 'lin')
     breathing(a, end)
     still_brows(a)
     return a
 
 
 def b_p4_watch():
-    """BossState.P4_SERPENTS. His arms open and his chin up as they go by in front of him; and once they are behind him he does not turn round: a hand on his hip."""
-    end = beat('p4.serpents_end', 214)
+    """BossState.P4_SERPENTS. One hand to the sky, on the first of their names (p4.quetzal); the other on the second (p4.kukul); both arms open under them as they go over and round. Then he
+    crooks a finger at the two of them ("Come down..."), and it comes down until it is pointing at you ("...the one who wants MY throne!"); and his arms go wide and he lets them come."""
+    q, k, over, around, meet, plunge, end = (beat('p4.quetzal', 6), beat('p4.kukul', 86), beat('p4.over', 152), beat('p4.around', 230), beat('p4.meet', 304), beat('p4.plunge', 376), beat('p4.serpents_end', 422))
     a = B('p4_watch', end, 'hold')
     A = Arms(a)
-    A.at(0, A.LOW, A.m(A.LOW)).at(1.0, A.WIDE, A.m(A.WIDE)).at(4.4, A.WIDER, A.m(A.WIDER)).at(5.2, A.HIP, ([-14, 0, -24], 1, 0))
+    OPEN = ([-24, 0, 74], 1.3, 0)
+    A.both(0, OPEN).at(q - .02, ([-40, 0, 40], 1.1, 0), A.m(OPEN)).at(q + .32, A.SKY, A.m(A.LOW), OUTQ).at(q + 1.7, A.SKY, A.m(A.LOW)).at(q + 2.6, A.WIDE, A.m(A.LOW))
+    A.at(k - .3, A.WIDE, ([-40, 0, -40], 1.1, 0)).at(k + .1, A.WIDE, A.m(A.SKY), OUTQ).at(k + 1.6, A.WIDE, A.m(A.SKY)).both(over + .2, A.WIDER).both(around + 1.6, A.WIDER).both(meet - .5, A.LOW)
+    A.at(meet, A.SKY, None).at(meet + .35, ([-40, 0, 128], 1.3, 0)).at(meet + .7, A.SKY).at(meet + 1.05, ([-52, 0, 112], 1.35, 2)).at(meet + 1.7, A.FINGER, None).at(plunge - .5, A.FINGER, A.m(A.LOW)).both(plunge + .3, A.WIDER)
     A.done(end)
-    a.rot('torso', [(0, [-6, 0, 0]), (1.0, [-14, 6, 0], IO), (2.4, [-22, 9, 0], IO), (3.4, [-23, 0, 0], IO), (4.6, [-14, -7, 0], IO), (5.4, [-7, 0, 0], IO), (7.4, [-6, 0, 0], IO), (end, [-14, 5, 0], IO)], 'lin')
+    a.rot('torso', [(0, [-22, 0, 0]), (q, [-12, 0, 0], IO), (q + .35, [-25, 0, -4], OUTQ), (q + 1.8, [-22, 0, -3]), (k - .3, [-15, 0, 0], IO), (k + .12, [-25, 0, 4], OUTQ), (k + 1.8, [-22, 0, 3]), (over + .3, [-27, 6, 0], IO), (around, [-24, -6, 0], IO),
+                    (around + 2.2, [-22, 0, 0], IO), (meet - .4, [-8, 0, 0], IO), (meet + .4, [-14, 0, -3], IO), (meet + 1.7, [6, -3, 0], IO), (plunge - .4, [5, -2, 0]), (plunge + .4, [-24, 0, 0], IO), (end, [-16, 0, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 6 * g])], 'lin')
     breathing(a, end)
@@ -4030,35 +4034,43 @@ def b_p4_talking():
     return a
 
 
+def swings(A, go, stop, wide=20):
+    """His arms with his legs, over a walk."""
+    n = int((stop - go) / .65 + 1e-6)
+    for i in range(n):
+        k = 9 if i % 2 else -9
+        A.at(go + .3 + .65 * i, ([-10 + k, 0, wide], 1, 0), ([-10 - k, 0, -wide], 1, 0))
+
+
 def b_p4_walk():
-    """BossState.P4_TOBAND (GuardianScene walks him). The last of the way over to them; there is no hurry in it, and nothing in his hands."""
-    end = beat('p4.toband_end', 108)
+    """BossState.P4_TOBAND (GuardianScene walks him, from p4.comes). Over to them, through the middle of it; there is no hurry in it, and nothing in his hands."""
+    go, end = beat('p4.comes', 201), beat('p4.toband_end', 289)
     a = B('p4_walk', end, 'hold')
     A = Arms(a)
-    for i in range(9):
-        k = 9 if i % 2 else -9
-        A.at(.65 * i, ([-10 + k, 0, 20], 1, 0), ([-10 - k, 0, -20], 1, 0))
+    A.both(0, A.REST).both(go, A.REST)
+    swings(A, go, end - .2)
     A.both(end, A.REST)
     A.done(end)
-    a.rot('torso', [(0, [3, 3, 0])] + [(round(.65 * i, 2), [3, 3 if i % 2 == 0 else -3, 0], IO) for i in range(1, 8)] + [(end, [0, 0, 0], IO)], 'lin')
-    stroll(a, ((0, end - .2),), end)
+    a.rot('torso', [(0, [0, 0, 0]), (go, [0, 0, 0])] + [(round(go + .3 + .65 * i, 2), [3, 3 if i % 2 == 0 else -3, 0], IO) for i in range(int((end - go - .4) / .65))] + [(end, [0, 0, 0], IO)], 'lin')
+    stroll(a, ((go, end - .2),), end)
     still_brows(a)
     return a
 
 
 def b_p4_honor():
-    """BossState.P4_HONOR. His hand on his heart, his head down a moment to them (p4.honor: "Señores... it has been an honor."); the hand opened to the singer on "one last
-    song"; back on his heart while they say goodbye to one another, and he waits; the nod back (p4.nod); and they strike up (p4.song): his arms open to it, his head going with it."""
-    line, fa, nod, song, end = beat('p4.honor', 14), beat('p4.farewell_a', 139), beat('p4.nod', 389), beat('p4.song', 452), beat('p4.honor_end', 500)
+    """BossState.P4_HONOR. His hand on his heart, his head down a moment to them (p4.honor: "Señores... it has been an honor."); the hand opened to them on "one last song"; back on
+    his heart while they say goodbye to one another, and he waits, and it is a long time; the nod back to the one who leads them (p4.nod); and they strike up (p4.song): his arms open
+    to it, his head going with it."""
+    line, fa, nod, song, end = beat('p4.honor', 10), beat('p4.farewell_a', 133), beat('p4.nod', 613), beat('p4.song', 715), beat('p4.honor_end', 772)
     a = B('p4_honor', end, 'hold')
     A = Arms(a)
     ON, HIS = ([-54, -44, 6], 1.2, 5.6), ([-10, 0, -20], 1, 0)
     A.at(0, A.REST, HIS).at(line - .1, ON).at(line + 3.1, ON).at(line + 3.8, ([-74, 4, 22], 1.5, 4)).at(fa - .5, ([-74, 4, 22], 1.5, 4)).at(fa + .4, ON).at(song - .1, ON, HIS)
-    A.at(song + .8, A.WIDE, A.m(A.WIDE))
+    A.at(song + .5, A.WIDE, A.m(A.WIDE), OUTQ)
     A.done(end)
     groove = [(round(song + .9 + .47 * i, 2), [4 if i % 2 else -8, 0, 0], IO) for i in range(int((end - song - .95) / .47))]
-    a.rot('torso', [(0, [0, 0, 0]), (line - .1, [4, 0, 0], IO), (line + .5, [13, 0, 0], IO), (line + 1.75, [13, 0, 0]), (line + 2.4, [3, 0, 0], IO), (line + 3.8, [5, 0, 0], IO), (fa + .5, [3, 0, 0], IO), (nod + .9, [3, 0, 0]),
-                    (nod + 1.35, [11, 0, 0], IO), (nod + 1.6, [11, 0, 0]), (nod + 2.2, [2, 0, 0], IO), (song, [2, 0, 0]), (song + .7, [-9, 0, 0], IO)] + groove + [(end, [-4, 0, 0], IO)], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (line - .1, [4, 0, 0], IO), (line + .5, [13, 0, 0], IO), (line + 1.75, [13, 0, 0]), (line + 2.4, [3, 0, 0], IO), (line + 3.8, [5, 0, 0], IO), (fa + .5, [3, 0, 0], IO), (nod + .55, [3, 0, 0]),
+                    (nod + .95, [12, 0, 0], IO), (nod + 1.2, [12, 0, 0]), (nod + 1.8, [2, 0, 0], IO), (song - .1, [2, 0, 0]), (song + .4, [-10, 0, 0], OUTQ)] + groove + [(end, [-4, 0, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 4 * g])], 'lin')
     breathing(a, end)
@@ -4067,28 +4079,86 @@ def b_p4_honor():
 
 
 def b_p4_muchachas():
-    """BossState.P4_MUCHACHAS (GuardianScene walks him to her). Round to the sand, arms open: "Hey! Where are the muchachas?"; he looks one way and the other; two claps out in front of
-    him (p4.clap); they come up (p4.rise); over to her; his hand high over her head and she goes round under it (p4.twirl), the other on his hip ("Ha ha! Still got
-    it!"); the dip (p4.dip): down over her, an arm under her; up, and off they go, the two of them."""
-    line, clap, rise, twirl, dip, end = (beat('p4.muchachas', 4), beat('p4.clap', 61), beat('p4.rise', 71), beat('p4.twirl', 123), beat('p4.dip', 181), beat('p4.muchachas_end', 252))
+    """BossState.P4_MUCHACHAS (GuardianScene has where he is, and she; tools/duo.py where their hands are; hers: tools/gen_salsa.py duet). Round to the sand, arms open: "Hey! Where are my
+    muchachas?"; two claps, on the beat (p4.clap, p4.rise), and up they come on either side of him, and he goes out between them, a hand to these, a hand to those; to the very middle; and
+    holds one down to the floor, and she comes up with hers in it (p4.her). Side by side, out to the house, hips and feet, six beats of it (p4.step); round she goes before him under his arm, from
+    the one hand to the other ("Ha ha! I still got it!"); in under it, and he says it to you with his arm round her ("This was never a fight, amigo."); out along it and back in ("It is a DANCE.");
+    down over his arm ("Keep up with me..."); and he opens his hand ("...or fall")."""
+    import duo
+    b = lambda k: beat('p4.' + k, 0)
+    line, clap, rise, half, mid, her, step, twirl, holds, never, dip, falls, end = (b(k) for k in ('muchachas', 'clap', 'rise', 'half', 'middle', 'her', 'step', 'twirl', 'holds', 'never', 'dip', 'falls', 'muchachas_end'))
     a = B('p4_muchachas', end, 'hold')
     A = Arms(a)
-    APART, HIT, OVER_HER = ([-84, 14, 14], 1.55, 5), ([-84, -25, 4], 1.55, 5), ([-22, 0, 134], 1.9, 3)
-    c2 = clap + .3
-    A.both(0, A.WIDE).both(line + .5, A.WIDE).both(line + 1.0, A.OPEN).both(clap - .5, A.OPEN).both(clap - .12, APART).both(clap, HIT, INQ).both(clap + .16, APART, OUTQ).both(c2 - .04, APART).both(c2, HIT, INQ).both(c2 + .1, HIT)
-    A.both(rise + .55, A.REST).both(twirl - .45, A.REST).at(twirl + .15, A.HIP, A.m(OVER_HER))
-    for i in range(int((dip - twirl - .8) / .3)):
-        A.at(twirl + .4 + .3 * i, None, ([-22 + (7 if i % 2 else -7), 0, -134 + (5 if i % 4 < 2 else -5)], 1.9, 3))
-    A.at(dip - .35, A.HIP, A.m(OVER_HER)).at(dip + .1, A.WIDE, ([-88, 4, -8], 1.65, 5)).at(dip + 1.5, A.WIDE, ([-88, 4, -8], 1.65, 5))
-    beats = round(dip + 2.1, 2)
-    A.at(beats, A.OPEN, A.m(A.OPEN))
+    APART, HIT = ([-84, 14, 14], 1.55, 5), ([-84, -25, 4], 1.55, 5)
+    A.both(0, A.WIDE).both(line + .5, A.WIDE).both(line + 1.0, A.OPEN).both(clap - .5, A.OPEN).both(clap - .12, APART).both(clap, HIT, INQ).both(clap + .2, APART, OUTQ).both(rise - .06, APART).both(rise, HIT, INQ).both(rise + .1, HIT)
+    SHOW, PROUD = ([-34, 0, 86], 1.5, 0), ([-24, 0, 128], 1.45, 0)
+    A.at(rise + .7, SHOW, A.m(A.REST)).at(rise + 1.7, SHOW, A.m(A.REST)).at(half + .1, A.REST, A.m(SHOW)).at(half + 1.1, A.REST, A.m(SHOW)).at(half + 1.8, A.OPEN, A.m(A.OPEN)).at(mid - .45, A.OPEN, A.m(A.OPEN))
+
+    def hold(t, side, at, ease=IO, lean=(0, 0, 0), ahead=4):
+        n = 'arm_' + side
+        r, k, _ = duo.reach(side, duo.place(t, b, True, *at), ahead, most=2.5, lean=lean)
+        A.k[n].append((round(t, 3), (duo.near(r, A.k[n][-1][1][0]), k, ahead), ease))
+    # down for hers
+    hold(mid + .1, 'l', (1.6, .75, .9)), hold(her + .35, 'l', (1.6, .7, .9))
+    A.at(mid + .1, A.HIP).at(step - .5, A.HIP)
+    for t, at, e in duo.joined(b):
+        hold(t, 'l', at, e)
+    # his own on every other beat: out, and back to his hip
+    n = int((twirl - step) / duo.BEAT)
+    for i in range(n - 1):
+        A.at(step + (i + .5) * duo.BEAT, PROUD if i % 2 else A.HIP, None, OUTQ)
+    # she goes round under his left, and is before him, and it is his right she is under
+    over = lambda t: (duo.hers(t, b)[0] * .8, 2.75, duo.hers(t, b)[1] * .8 + .15)
+    swap = (twirl + holds) / 2
+    A.at(twirl - .1, A.HIP).at(swap - .45, A.HIP)
+    ts = [twirl + .15 + i * .2 for i in range(20)]
+    for t in ts:
+        if t < swap + .1:
+            hold(t, 'l', over(t), ahead=5)
+        if swap - .05 <= t < holds - .25:
+            hold(t, 'r', [over(t)[0] - .45, 2.7, over(t)[2] + .2], ahead=6)
+    A.at(swap + .55, None, A.m(PROUD), OUTQ).at(holds - .3, None, A.m(PROUD)).at(holds + .25, None, A.m(A.HIP))
+    behind = (-2.35, 1.15, -.85)
+    hold(holds, 'r', behind, ahead=-5)
+    # to you; and that is what it is
+    A.at(never + .2, None, A.m(A.HIP)).at(never + .7, None, A.m(A.OPEN)).at(never + 2.1, None, A.m(A.OPEN)).at(never + 2.42, None, A.m(A.HIP))
+    hold(never + 2.42, 'r', behind, ahead=-5)
+    out = lambda t: (duo.hers(t, b)[0] * .58, 1.6, .35)
+    hold(never + 2.92, 'r', out(never + 2.92), OUTQ, ahead=2), hold(never + 3.15, 'r', out(never + 3.15), ahead=2)
+    A.at(never + 2.88, None, A.m(PROUD), OUTQ).at(never + 3.2, None, A.m(PROUD))
+    down = (7, 0, -15)
+    hold(dip - .15, 'r', (-2.4, 1.2, -.6), ahead=-3), hold(dip + .15, 'r', (-2.75, 1.0, -.45), OUTQ, down, -3), hold(falls - .02, 'r', (-2.75, .95, -.45), IO, down, -3)
+    A.at(dip + .15, None, A.m(SHOW), OUTQ).at(falls - .02, None, A.m(SHOW))
+    A.at(falls + .2, ([-40, 0, 78], 1.4, 2), A.m(A.HIP), OUTQ).at(falls + .75, ([-40, 0, 74], 1.4, 2), A.m(A.HIP)).both(end, A.LOW)
     A.done(end)
-    salsa = [(round(beats + .47 * i, 2), [0, 5 if i % 2 else -5, 7 if i % 2 else -7], IO) for i in range(int((end - beats) / .47))]
-    a.rot('torso', [(0, [-6, 0, 0]), (line + .3, [-7, 0, 0]), (line + 1.0, [-2, 22, 0], IO), (line + 1.5, [-2, 22, 0]), (line + 2.1, [-2, -22, 0], IO), (clap - .4, [-2, -20, 0]), (clap - .1, [0, 0, 0], IO), (c2 + .1, [2, 0, 0]), (rise + .5, [-6, 0, 0], IO),
-                    (twirl - .3, [0, 0, 0], IO), (twirl + .3, [-5, 0, -4], IO), (dip - .35, [-4, 0, 4], IO), (dip + .15, [24, 0, 0], IO), (dip + 1.5, [25, 0, 0]), (beats - .02, [0, 0, 0], IO)] + salsa + [(end, [0, 0, 0], IO)], 'lin')
-    stroll(a, ((rise + .2, twirl - .15),), end)
+    on = lambda i, x, y, z: [x, y if i % 2 else -y, z if i % 2 else -z]
+    rock = [(round(step + (i + .5) * duo.BEAT, 3), on(i, -3, 7, 10), IO) for i in range(n - 1)]
+    laugh = [(round(twirl + .35 + i * .16, 3), [-12 if i % 2 else -6, 0, 3], IO) for i in range(4, 12)]
+    sway = [(round(holds + .1 + i * duo.BEAT, 3), on(i, -2, 0, 4), IO) for i in range(1, int((never + 2.4 - holds) / duo.BEAT))]
+    strut = [(round(rise + .3 + .65 * i, 2), [-4, 5 if i % 2 else -5, 4 if i % 2 else -4], IO) for i in range(int((mid - rise - .4) / .65))]
+    a.rot('torso', [(0, [-6, 0, 0]), (line + .3, [-9, 0, 0]), (line + 1.0, [-2, 22, 0], IO), (line + 1.5, [-2, 22, 0]), (line + 2.1, [-2, -22, 0], IO), (clap - .4, [-2, -20, 0]), (clap - .1, [0, 0, 0], IO), (rise + .1, [2, 0, 0])] + strut
+          + [(mid + .15, [9, 0, 8], IO), (her + .3, [10, 0, 9]), (her + 1.2, [-5, 0, -3], IO)] + rock + [(twirl + .05, [0, 0, 0], IO), (twirl + .6, [-7, 0, 5], IO)] + laugh + [(holds - .35, [-5, 0, -5], IO), (holds, [0, 0, 3], IO)] + sway
+          + [(never + 2.45, [2, 0, 3], IO), (never + 2.9, [-7, 0, 9], OUTQ), (never + 3.15, [-6, 0, 9]), (dip - .15, [0, 0, -3], IO), (dip + .15, down, OUTQ), (falls, [9, 0, -17], IO), (falls + .45, [2, 0, 0], IO), (end, [-3, 0, 0], IO)], 'lin')
+    legs, low = stroll(a, ((rise - .1, half + .1), (half + .15, mid - .1)), end, keep=False)
+    # out with the one and in with it, out with the other: the way the two of them are going
+    for i in range(n):
+        t = step + (i + .5) * duo.BEAT
+        g = 1 if i % 4 < 2 else -1
+        legs[g].append((t, [-10, 0, 15 * g], OUTQ)), legs[g].append((t + duo.BEAT * .5, [0, 0, 3 * g], IO))
+        legs[-g].append((t, [6, 0, 2 * -g], IO)), legs[-g].append((t + duo.BEAT * .5, [0, 0, 5 * -g], IO))
+        low += [(t - duo.BEAT * .5, [0, -.4, 0], IO), (t, [0, .9, 0], OUTQ)]
+    for i in range(1, int((never + 2.4 - holds) / duo.BEAT)):
+        t = holds + .1 + i * duo.BEAT
+        for g in (1, -1):
+            legs[g].append((t, [(-9 if (i % 2 == 0) == (g > 0) else 5), 0, 4 * g], IO))
+        low += [(t - duo.BEAT * .5, [0, -.3, 0], IO), (t, [0, .4, 0], IO)]
+    for g in (1, -1):
+        legs[g] += [(never + 2.55, [0, 0, 4 * g], IO), (never + 2.9, [(0 if g > 0 else -12), 0, (6 if g > 0 else -20)], OUTQ), (never + 3.15, [(0 if g > 0 else -12), 0, (6 if g > 0 else -20)]),
+                    (dip - .3, [0, 0, 4 * g], IO), (dip + .1, [(-16 if g > 0 else 8), 0, 10 * g], OUTQ), (falls, [(-16 if g > 0 else 8), 0, 10 * g]), (falls + .5, [0, 0, 4 * g], IO)]
+    low += [(never + 2.58, [0, 0, 0], IO), (never + 2.9, [0, 1.0, 0], OUTQ), (never + 3.05, [0, 0, 0], INQ), (dip - .3, [0, 0, 0], IO), (dip + .1, [0, -1.2, 0], OUTQ), (falls, [0, -1.2, 0]), (falls + .5, [0, 0, 0], IO)]
+    settle_legs(a, legs, low, end)
     still_brows(a)
-    a.sound(round(clap, 2), 'clap').sound(round(c2, 2), 'clap')
+    a.sound(round(clap, 2), 'clap').sound(round(rise, 2), 'clap')
     return a
 
 
@@ -4325,11 +4395,11 @@ def b_p5_farewell():
 def b_p4_goodtime():
     """BossState.P4_GOODTIME (held from its last pose until the first sung word). Round to you; both arms open, "Come on!"; one hand out to you, palm up, "Show me a GOOD
     time!"; the house goes up (p4.erupt) and his arms with it; everything stops (p4.freeze), his hands down: only his eyes; and he comes out of it with his fists up (p4.go)."""
-    line, erupt, freeze, go = beat('p4.goodtime', 14), beat('p4.erupt', 55), beat('p4.freeze', 97), beat('p4.go', 155)
+    line, erupt, freeze, go = beat('p4.goodtime', 14), beat('p4.erupt', 55), beat('p4.freeze', 91), beat('p4.go', 149)
     end = round(go + 6.0, 2)
     a = B('p4_goodtime', end, 'hold')
     A = Arms(a)
-    A.both(0, A.OPEN).both(line - .15, A.LOW).both(line + .25, A.WIDE).both(line + .85, A.WIDE).at(line + 1.3, ([-84, 4, 20], 1.75, 5), A.m(A.HIP)).at(erupt - .1, ([-84, 4, 20], 1.75, 5), A.m(A.HIP))
+    A.both(0, A.LOW).both(line - .15, A.LOW).both(line + .25, A.WIDE).both(line + .85, A.WIDE).at(line + 1.3, ([-84, 4, 20], 1.75, 5), A.m(A.HIP)).at(erupt - .1, ([-84, 4, 20], 1.75, 5), A.m(A.HIP))
     UP = ([-16, 0, 143], 1.9, 0)
     A.both(erupt + .3, UP, OUTQ).both(freeze - .12, UP).both(freeze - .1, A.REST).both(go, A.REST).both(go + .5, ([-62, -10, 26], 1.2, 3))
     A.done(end)

@@ -152,7 +152,7 @@ public final class CrowdSounds {
     }
 
     /** What is left of them under a line of his: little (the user, of scene 4: "the crowd is too loud for some things"; of his arrival: "the crowd is too loud and we can't hear papon"). */
-    public static float under(com.groid.papon.boss.BossState s) { return com.groid.papon.boss.WakeScene.on(s) ? 0.2F : com.groid.papon.boss.GodScene.on(s) ? 0.34F : 0.24F; }
+    public static float under(com.groid.papon.boss.BossState s) { return com.groid.papon.boss.WakeScene.on(s) ? 0.2F : com.groid.papon.boss.GodScene.on(s) ? 0.34F : com.groid.papon.boss.GuardianScene.party(s) ? 0.42F : 0.24F; }
 
     /** {@code loud}: the whole bowl on its feet, ducked less under him (but under him: it masked his lines at 0.75). */
     private static void play(Minecraft mc, String name, float volume, float pitch, boolean loud) {

@@ -78,7 +78,16 @@ public enum BandState {
     /** Phase four: he has asked for their souls (boss/GuardianScene). They look at each other. */
     DREAD(0),
     /** ...and it is torn out of this one: at the man beside him, back at him, and there it goes. */
-    TAKEN(0);
+    TAKEN(0),
+    /** Phase four, the last song (boss/GuardianBand): round, and up, at what has opened its mouth; the singer, who has not moved; and his eight beats on his own. */
+    GAZE(0),
+    STOIC(0),
+    SOLO(0),
+    /** ...the rest of them: to him, a hand to the hat; picking up what they play, the hat back on; in each other's arms; getting each other ready. */
+    TIP(0),
+    GATHER(0),
+    HUG(0),
+    PUMP(0);
 
     public final int duration;
 
@@ -92,6 +101,9 @@ public enum BandState {
     /** His death's own. */
     public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal(); }
 
+    /** The last song's own (boss/GuardianBand.clip). */
+    public boolean last() { return ordinal() >= GAZE.ordinal() && ordinal() <= PUMP.ordinal(); }
+
     public boolean asleep() { return this == SLEEP || this == RESLEEP; }
 
     public boolean lamp() { return this == LAMP_GO || this == LAMP_SWITCH || this == LAMP_BACK; }
@@ -99,6 +111,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || this == DREAD || this == TAKEN || end();
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || this == DREAD || this == TAKEN || last() || end();
     }
 }

@@ -33,6 +33,8 @@ public final class SerpentPath {
     private final Curve approachCurve;
     private final List<Piece> dives = new ArrayList<>();
     private final List<RingPiece> rings = new ArrayList<>();
+    /** Straight out of the portal onto one ring, from that onto the next, and off the last of them onto the orbit (boss/GuardianScene: round the whole arena, and down into it); or null. */
+    private final Chain chain;
 
     /** The orbit's weave: up and down this much, once every so many blocks. */
     private static final double WEAVE = 7, WEAVE_LENGTH = 110;
@@ -41,7 +43,9 @@ public final class SerpentPath {
         this(portal, center, radius, height, dir, dives, List.of());
     }
 
-    public SerpentPath(Vec3 portal, Vec3 center, double radius, double height, int dir, List<Dive> dives, List<Ring> rings) {
+    public SerpentPath(Vec3 portal, Vec3 center, double radius, double height, int dir, List<Dive> dives, List<Ring> rings) { this(portal, center, radius, height, dir, dives, rings, List.of()); }
+
+    public SerpentPath(Vec3 portal, Vec3 center, double radius, double height, int dir, List<Dive> dives, List<Ring> rings, List<Ring> chain) {
         this.portal = portal;
         this.center = center;
         this.radius = radius;
@@ -56,7 +60,11 @@ public final class SerpentPath {
         approachLength = approachCurve.length;
         for (Dive d : dives) this.dives.add(new Piece(d));
         for (Ring r : rings) this.rings.add(new RingPiece(r));
+        this.chain = chain.isEmpty() ? null : new Chain(chain);
     }
+
+    /** How long the way out is, ring by ring, till it is on its orbit (0 without one). */
+    public double chainLength() { return chain == null ? 0 : chain.total; }
 
     public double approachLength() { return approachLength; }
 
@@ -88,6 +96,7 @@ public final class SerpentPath {
 
     public Vec3 at(double s) {
         if (s <= 0) return portal.add(approachTangent.scale(s));
+        if (chain != null && s < chain.total) return chain.at(s);
         if (s < approachLength) return approachCurve.at(s);
         for (Piece p : dives) { if (s >= p.s0 && s < p.s0 + p.total) return p.at(s - p.s0); }
         for (RingPiece p : rings) { if (s >= p.s0 && s < p.s0 + p.total) return p.at(s - p.s0); }
@@ -118,6 +127,56 @@ public final class SerpentPath {
     public boolean onRing(double s) {
         for (RingPiece p : rings) { if (s >= p.s0 + p.l1 && s < p.s0 + p.l1 + p.lap) return true; }
         return false;
+    }
+
+    private static Vec3 on(Ring r, double u) {
+        double th = r.angle0() + r.dir() * u * Math.PI * 2 * r.laps();
+        return r.center().add(Math.cos(th) * r.ra(), r.y(), Math.sin(th) * r.rb());
+    }
+
+    private final class Chain {
+        final List<Curve> parts = new ArrayList<>();
+        final double total;
+
+        Chain(List<Ring> rings) {
+            Vec3 from = portal, way = approachTangent;
+            double sum = 0;
+            for (Ring r : rings) {
+                Vec3 a = on(r, 0), t = on(r, 0.002).subtract(a).normalize();
+                sum += add(from, way, a, t);
+                Curve round = new Curve(u -> on(r, u), Math.max(64, (int) Math.ceil(r.laps() * 160)));
+                parts.add(round);
+                sum += round.length;
+                from = on(r, 1);
+                way = from.subtract(on(r, 0.998)).normalize();
+            }
+            // (where the orbit will be by the time it gets there)
+            double up = from.distanceTo(orbitAt(sum));
+            Curve last = null;
+            for (int i = 0; i < 4; i++) {
+                Vec3 a = from, w = way, to = orbitAt(sum + up), t = orbitTangentAt(sum + up);
+                double k = a.distanceTo(to) * 1.2;
+                last = new Curve(u -> hermite(a, w.scale(k), to, t.scale(k), u));
+                up = last.length;
+            }
+            parts.add(last);
+            total = sum + up;
+        }
+
+        private double add(Vec3 a, Vec3 wa, Vec3 b, Vec3 wb) {
+            double k = a.distanceTo(b);
+            Curve c = new Curve(u -> hermite(a, wa.scale(k), b, wb.scale(k), u));
+            parts.add(c);
+            return c.length;
+        }
+
+        Vec3 at(double s) {
+            for (Curve c : parts) {
+                if (s < c.length) return c.at(s);
+                s -= c.length;
+            }
+            return parts.get(parts.size() - 1).at(1e9);
+        }
     }
 
     private final class RingPiece {

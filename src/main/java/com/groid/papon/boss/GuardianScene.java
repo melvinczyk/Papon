@@ -20,14 +20,54 @@ public final class GuardianScene {
     public static final double A = Coliseum.A * Coliseum.DEAD_SCALE, B = Coliseum.B * Coliseum.DEAD_SCALE;
     /** How high the souls lift him. */
     public static final double LIFT = 3;
-    /** The dancers, and the one he goes to; where he stands with her. */
+    /** Where four of the dancers stay, by the band, once it is a fight. */
     public static final Vec3[] GIRLS = {new Vec3(12, 0, 22.2 - B), new Vec3(6, 0, 21.0 - B), new Vec3(-6, 0, 21.0 - B), new Vec3(-12, 0, 22.2 - B)};
-    /** The two outside on his first clap, the two inside on his second. */
-    public static int rises(int girl) { return at("rise") + (girl == 0 || girl == 3 ? 0 : 6); }
-    public static final int HER = 1;
-    public static final Vec3 WITH = new Vec3(3.0, 0, 20.1 - B);
-    /** On his way to her; at her side, and open to the house; and over her. */
-    private static final float TO_HER = -381, BESIDE = -374, OVER_HER = -408;
+    /** And where they come up: two and two, either side of his way out to the middle; and the last of them there, for him. */
+    public static final Vec3[] DANCERS = {new Vec3(-5.4, 0, -21.5), new Vec3(5.4, 0, -21.5), new Vec3(-6, 0, -13.5), new Vec3(6, 0, -13.5), new Vec3(-6.8, 0, -5), new Vec3(6.8, 0, -5), new Vec3(1.5, 0, 1)};
+    public static final int HER = 6;
+    /** A beat of his last song, in ticks (P4_MUCHACHAS starts on one of them). */
+    public static final float BEAT = 11.3778F * 20 / 24;
+
+    /** The first two on his second clap, the next two two beats after, and two; and her, out of the floor before him with her hand already in his. */
+    public static int rises(int girl) { return girl == HER ? at("her") : at("rise") + Math.round(girl / 2 * 2 * BEAT); }
+
+    /** Where she is dancing (P4_MUCHACHAS; {@link #DANCERS}): the six of them in to the two in the middle, and round them. */
+    public static Vec3 girl(int i, BossState s, float t) {
+        if (i == HER) return s == BossState.P4_MUCHACHAS ? his(t).add(hers(t)) : MARK;
+        double turn = s == BossState.P4_MUCHACHAS ? Math.max(0, t - at("step")) : at("muchachas_end") - at("step") + t, a = Math.toRadians(new double[]{205, 335, 150, 30, 262, 278}[i] + (i > 3 ? (i == 4 ? -14 : 14) : 0)) + turn * 0.0045;
+        Vec3 round = MARK.add(Math.cos(a) * 9.5, 0, Math.sin(a) * 9.5);
+        return s == BossState.P4_MUCHACHAS ? DANCERS[i].lerp(round, walked(t, at("half") + 6, at("step") + 8)) : round;
+    }
+
+    /**
+     * The two of them (p4.her .. p4.muchachas_end), side by side and out to the house, for a head as wide as his has no face from the side (tools/duo.py: the same sums, for their hands): she is at
+     * his left; to and fro together, six beats; round before him under his arm to his right ("I still got it!"); close, his arm round her ("never a fight, amigo"); out along it and back on "It is a
+     * DANCE"; and over it.
+     */
+    private static Vec3 his(float t) {
+        float k = ramp(t, at("step"), at("step") + 6) * (1 - ramp(t, at("twirl") - 8, at("twirl")));
+        return MARK.add(-1.5 + 0.6 * k * Math.sin((t - at("step")) / BEAT * Math.PI / 2) + 2.1 * ramp(t, at("twirl"), at("holds")), 0, 0);
+    }
+
+    /** Where she is, of him. */
+    private static Vec3 hers(float t) {
+        float w = ramp(t, at("twirl") + 4, at("holds") - 4), down = ramp(t, at("dip") - 5, at("dip") + 3);
+        double r = Mth.lerp(w, 3.0, 2.0) + 1.9 * (ramp(t, at("never") + 50, at("never") + 59) - ramp(t, at("never") + 63, at("never") + 74)) + 0.1 * down;
+        return new Vec3(Math.cos(Math.PI * w) * r, 0, Math.sin(Math.PI * w) * 2.3 + 0.25 * down);
+    }
+
+    /** Each turned in on the other, and out, on the beat: how far (degrees; his right hand's side is more). */
+    private static float turned(float t, boolean he) {
+        float k = ramp(t, at("step"), at("step") + 6) * (1 - ramp(t, at("twirl") - 8, at("twirl"))), w = ramp(t, at("twirl") + 4, at("holds") - 4), down = ramp(t, at("dip") - 5, at("dip") + 3), n = (float) Math.sin((t - at("step")) / BEAT * Math.PI);
+        return he ? Mth.lerp(w, -20 * ramp(t, at("her") - 6, at("her") + 6) + 13 * k * n, 9) + 14 * down : Mth.lerp(w, 20 - 13 * k * n, -11) - 5 * down;
+    }
+
+    /** Which way one of the dancers faces: over his way out; at him; at the two of them. */
+    public static float faces(int i, BossState s, float t) {
+        if (i == HER) return s == BossState.P4_MUCHACHAS ? turned(t, false) : 0;
+        Vec3 g = girl(i, s, t), to = s == BossState.P4_MUCHACHAS ? new Vec3(0, 0, Mth.lerp(ramp(t, at("half"), at("middle")), (float) g.z, 1)) : MARK;
+        return (float) Math.toDegrees(Math.atan2(to.z - g.z, to.x - g.x)) - 90;
+    }
 
     public static int at(String beat) { return VoiceLines.beat("p4." + beat, 100000); }
 
@@ -52,10 +92,11 @@ public final class GuardianScene {
     public static Vec3 stand(BossState s, float t) {
         return switch (s) {
             case P4_SOULS -> MARK.add(0, LIFT * ramp(t, STANDS + 6, STANDS_END), 0).lerp(FACE, ramp(t, at("band") + 40, at("singer") - 16));
-            case P4_TOBAND -> BAND.add(0, 0, 10.2 * (1 - walked(t, 0, at("toband_end") - 4)));
+            case P4_TOBAND -> BAND.add(0, 0, 10.2 * (1 - walked(t, at("comes"), at("toband_end") - 4)));
             case P4_HONOR -> BAND;
-            case P4_MUCHACHAS -> FLOOR.lerp(WITH, walked(t, at("rise") + 4, at("twirl") - 3));
-            case P4_GOODTIME -> WITH;
+            // out from under them, between the dancers; (a cut) out to the middle of it; and her
+            case P4_MUCHACHAS -> t < at("half") ? FLOOR.lerp(new Vec3(0, 0, -17.5), walked(t, at("rise") - 2, at("half") + 6)) : t < at("her") ? new Vec3(0, 0, -11).lerp(MARK.add(-1.5, 0, 0), walked(t, at("half") - 6, at("middle")))
+                    : his(t);
             default -> MARK;
         };
     }
@@ -74,10 +115,10 @@ public final class GuardianScene {
             case P4_HALFBAKED -> 0;
             case P4_BOW -> -180 * ramp(t, 0, 16);
             case P4_SERPENTS, P4_TOBAND, P4_HONOR -> -180;
-            case P4_TALKING -> -180 - 180 * ramp(t, 0, 10);
-            case P4_MUCHACHAS -> t < at("twirl") - 14 ? Mth.lerp(ramp(t, at("rise") + 2, at("rise") + 16), -290 - 70 * ramp(t, 0, 14), TO_HER)
-                    : Mth.lerp(ramp(t, at("dip") - 8, at("dip") + 4), Mth.lerp(ramp(t, at("twirl") - 14, at("twirl")), TO_HER, BESIDE), OVER_HER);
-            case P4_GOODTIME -> Mth.lerp(ramp(t, 0, 14), OVER_HER, -360);
+            case P4_TALKING -> -180 - 90 * ramp(t, 0, 10);              // (the two of them cross over the stands behind him: +x)
+            // round from his band to the house; to her, and with her, wherever she is; and at you
+            case P4_MUCHACHAS -> t < at("her") - 6 ? -290 - 70 * ramp(t, 0, 14) : -360 + turned(t, true) * (1 - ramp(t, at("falls") + 1, at("falls") + 13));
+            case P4_GOODTIME -> 0;
             default -> 0;
         };
     }
@@ -119,7 +160,18 @@ public final class GuardianScene {
     public static float dread(BossState s, float t) { return s == BossState.P4_BRETHREN ? ramp(t, at("people") + 14, at("alone")) : s == BossState.P4_SOULS ? 1 : 0; }
 
     /** And how many of them are out of their minds, once he is what he is. */
-    public static float wild(BossState s, float t) { return s == BossState.P4_HALFBAKED && t >= at("flash") ? 1 : s == BossState.P4_BOW ? 1 - ramp(t, 0, 50) : 0; }
+    public static float wild(BossState s, float t) {
+        return switch (s) {
+            case P4_HALFBAKED -> t >= at("flash") ? 1 : 0;
+            // (still, with their heads back, while it opens; and from the first of them out of it until everything stops, not again)
+            case P4_BOW -> 1 - 0.75F * ramp(t, BOW_HIT, BOW_HIT + 14);
+            case P4_SERPENTS -> 0.25F + 0.75F * ramp(t, at("out1"), at("out1") + 12);
+            case P4_TALKING, P4_TOBAND, P4_MUCHACHAS -> 1;
+            case P4_HONOR -> 1 - 0.6F * ramp(t, 0, 24) + 0.6F * ramp(t, at("solo"), at("song"));
+            case P4_GOODTIME -> 1 - still(s, t);
+            default -> 0;
+        };
+    }
 
     // ------------------------------------------------------------------ the dark
 
@@ -170,15 +222,40 @@ public final class GuardianScene {
         return out;
     }
 
-    // ------------------------------------------------------------------ the bow, and what it calls down
+    // ------------------------------------------------------------------ the bow, the moon, and what comes out of it
 
-    public static final int BOW_FORM = 8, BOW_NOCK = 30, BOW_LOOSE = 66, BOW_HIT = 76, BOW_SMOKE = 86;
+    public static final int BOW_FORM = 8, BOW_NOCK = 30, BOW_LOOSE = 66, BOW_HIT = 76;
 
-    /** Its spot in the sky, how wide and high it goes round, which way. */
-    public static Vec3 portal(int kind) {
-        double a = -Math.PI / 2 + (kind == 0 ? -0.6 : 0.6), big = A;
-        return new Vec3(Math.cos(a) * (big + 95), big * 0.6 + 62, Math.sin(a) * (big + 95));
+    /** The moon, from the middle of the sand; and its mouth, when that is open (client/MoonFace: under its middle). */
+    public static final Vec3 MOON = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
+    public static final Vec3 MOUTH = MOON.add(new Vec3(0, -Math.cos(PaponBossEntity.MOON_ELEV), -Math.sin(PaponBossEntity.MOON_ELEV)).scale(PaponBossEntity.MOON_DIST * 15 / 90 * 0.62));
+
+    /** Ticks from the bow (P4_BOW) on, over all the states after it; or less than nothing. */
+    public static float since(BossState s, float t) {
+        float n = 0;
+        for (BossState q : new BossState[]{BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME}) {
+            if (q == s) return n + t;
+            n += length(q);
+        }
+        return -1;
     }
+
+    /** How far the moon's mouth is open. Its teeth part, and stick; and then all the way, slowly; shut again behind the last of them. */
+    public static float jaw(BossState s, float t) {
+        if (s == BossState.P4_BOW) return 0.09F * ramp(t, at("jaw6"), at("jaw6") + 3) + 0.91F * ramp(t, at("jaw6") + 24, at("gape")) - 0.03F * Mth.sin(t * 2.2F) * ramp(t, at("jaw6") + 24, at("jaw6") + 34) * (1 - ramp(t, at("gape") - 12, at("gape")));
+        return s == BossState.P4_SERPENTS ? 1 - ramp(t, at("meet") + 6, at("meet") + 50) : 0;
+    }
+
+    /** Two eyes in there, {@code kind}'s, and how open: his first; and they come. */
+    public static float inside(int kind, BossState s, float t) {
+        if (s == BossState.P4_BOW) return ramp(t, at("inside") + 12 + 14 * kind, at("inside") + 12 + 14 * kind + 7);
+        return s == BossState.P4_SERPENTS ? 1 - ramp(t, at(kind == 0 ? "out1" : "out2"), at(kind == 0 ? "out1" : "out2") + 5) : 0;
+    }
+
+    /** Out of the mouth and round the whole arena, over the rim of it (the one of them one way, the other the other: from over it there is nothing that is not inside the two of them); and
+     *  down, to a ring over the sand in between the stands: half its length ({@code ra}, {@code rb}), how high, where on it ({@code angle}, degrees), and how many times round. */
+    public record Loop(double ra, double rb, double y, double angle, double laps) {}
+    public static final Loop[][] LOOPS = {{new Loop(88, 72, 47, -52, 0.738), new Loop(47, 33, 15, 258, 3.2)}, {new Loop(94, 78, 59, 232, 0.628), new Loop(48, 34.5, 25, -30, 3.2)}};
 
     public static double radius(int kind) { return A + 62 + kind * 16; }
 
@@ -186,32 +263,34 @@ public final class GuardianScene {
 
     public static int way(int kind) { return kind == 0 ? 1 : -1; }
 
-    /** Off its round at {@code s0} (blocks from the smoke), down at him, and on to a ring over the sand, in between the stands: half its length ({@code ra}, {@code rb}) and how high,
-     *  where on it ({@code angle}, degrees) and how many times round. They go by in front of the moon as he says the second name; by the end of P4_SERPENTS each is as long as its
-     *  ring is; and their heads pass each other behind his fist ("Now we're TALKING!"). */
-    public record Loop(double s0, double ra, double rb, double y, double angle, double laps) {}
-    public static final Loop[] LOOPS = {new Loop(133, 47, 33, 15, 180, 1.75), new Loop(136, 48, 34.5, 25, -20, 1.75)};
-
-    /** When each of them opens its mouth (P4_SERPENTS): the one in the faces of the people it comes down past; and, in turn, over him. */
-    public static final int[][] ROARS = {{8}, {104}};
+    /** When each of them opens its mouth (P4_SERPENTS): as it comes out of the moon's; and both of them, when they meet. */
+    public static int[] roars(int kind) { return kind == 0 ? new int[]{at("out1") + 10, at("around") + 30} : new int[]{at("out2") + 10, at("around") + 34}; }
 
     private static final SerpentPath[] PATHS = new SerpentPath[2];
 
+    /** The way it takes, about the middle of the bowl. */
     public static SerpentPath path(int kind) {
-        if (PATHS[kind] == null) PATHS[kind] = new SerpentPath(portal(kind), Vec3.ZERO, radius(kind), height(kind), way(kind), List.of(),
-                List.of(new SerpentPath.Ring(LOOPS[kind].s0, Vec3.ZERO, LOOPS[kind].ra, LOOPS[kind].rb, LOOPS[kind].y, Math.toRadians(LOOPS[kind].angle), way(kind), LOOPS[kind].laps)));
+        if (PATHS[kind] == null) PATHS[kind] = path(kind, Vec3.ZERO, List.of(), List.of());
         return PATHS[kind];
     }
 
-    /** Ticks since they came out of the smoke, or less than nothing. */
-    public static float flown(BossState s, float t) {
-        float n = -BOW_SMOKE;
-        for (BossState q : new BossState[]{BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME}) {
-            if (q == s) return n + t;
-            n += length(q);
-        }
-        return -1;
+    /** ...and about {@code middle}, with what the fight adds to it. */
+    public static SerpentPath path(int kind, Vec3 middle, List<SerpentPath.Dive> dives, List<SerpentPath.Ring> rings) {
+        List<SerpentPath.Ring> out = new java.util.ArrayList<>();
+        for (Loop l : LOOPS[kind]) out.add(new SerpentPath.Ring(0, middle, l.ra, l.rb, l.y, Math.toRadians(l.angle), way(kind), l.laps));
+        return new SerpentPath(middle.add(MOUTH), middle, radius(kind), height(kind), way(kind), dives, rings, out);
     }
+
+    /** Ticks since {@code kind} came out of it, or less than nothing. */
+    public static float flown(int kind, BossState s, float t) { float n = since(s, t); return n < 0 ? -1 : n - length(BossState.P4_BOW) - at(kind == 0 ? "out1" : "out2"); }
+
+    /** How far along its way it is, {@code ticks} after: out of there like a shot, and then as fast as they go. */
+    public static double run(double ticks) { return ticks <= 0 ? 0 : SkySerpentEntity.SPEED * (ticks + BURST * (1 - Math.exp(-ticks / 11))); }
+
+    private static final double BURST = 30;
+
+    /** How big, and how much light on it, {@code a} blocks along its way: it comes from a long way in. */
+    public static float deep(double a) { return 0.2F + 0.8F * ramp((float) a, 0, 44); }
 
     public static int length(BossState s) {
         return at(switch (s) {
@@ -240,18 +319,13 @@ public final class GuardianScene {
     public static float lamps(BossState s, float t) { return s == BossState.P4_HONOR ? ramp(t, at("song"), at("song") + 3) : s == BossState.P4_MUCHACHAS ? 1 : s == BossState.P4_GOODTIME ? 1 - still(s, t) : 0; }
 
     /** Until then there is one, over the two of them and nobody else. */
-    public static float lamp(BossState s, float t) { return s == BossState.P4_TOBAND ? ramp(t, 30, 60) : s == BossState.P4_HONOR ? 1 - lamps(s, t) : 0; }
+    public static float lamp(BossState s, float t) { return s == BossState.P4_TOBAND ? 1 : s == BossState.P4_HONOR ? 1 - lamps(s, t) : 0; }
 
     /** They stand in the light of them from here: {@link com.groid.papon.client.MariachiRenderer}, SalsaDancerRenderer. */
     public static boolean lit(BossState s) { return s == BossState.P4_TOBAND || s == BossState.P4_HONOR || s == BossState.P4_MUCHACHAS || s == BossState.P4_GOODTIME; }
 
-    /** "It has been an honor": all thirteen of them bow to him, from here till here (P4_HONOR). */
-    public static int bows() { return at("honor") + 38; }
-
-    public static int up() { return at("honor") + 90; }
-
-    /** "¡Vámonos!": all of them. */
-    public static int vamonos() { return at("farewell_c") + 58; }
+    /** From the bow on: the last of it, and all of them know it. They are never far under anybody (client/CrowdSounds.under). */
+    public static boolean party(BossState s) { return GuardianBand.on(s) || s == BossState.P4_MUCHACHAS || s == BossState.P4_GOODTIME; }
 
     /** How loud the house is (client/CrowdSounds), 0..1, -1 where its mood has it. Not a sound out of them (2026-12-24, the user, after hearing them all the way through: "silent throughout
      *  except when we cut to them but it should be quiet"): a murmur in the shots that are of them, "my sisters" and the four they give theirs in, gone with the cut; nothing in the dark
@@ -259,6 +333,18 @@ public final class GuardianScene {
     public static float noise(BossState s, float t) {
         if (s == BossState.P4_BRETHREN) return MURMUR * shown(t, at("sisters") - 4, at("people") - 5);
         if (s == BossState.P4_SOULS) return MURMUR * shown(t, 0, GIVEN);
+        // his last song, from the bow on (the user: "this is the final final fight, it needs to feel alive and crazy ... we can't even hear them roar"): everything they have, but for the
+        // breath the moon takes from them, and for what his band have to say to one another
+        switch (s) {
+            case P4_BOW: return 0.75F + 0.25F * ramp(t, BOW_NOCK, BOW_LOOSE) - 0.72F * ramp(t, BOW_HIT + 2, BOW_HIT + 16) + 0.22F * ramp(t, at("inside"), at("bow_end"));
+            case P4_SERPENTS: return 0.5F + 0.5F * ramp(t, at("out1") - 2, at("out1") + 10);
+            case P4_TALKING: return 1;
+            case P4_TOBAND: return 1 - 0.25F * ramp(t, 0, 30);
+            case P4_HONOR: return 0.75F - 0.45F * ramp(t, 0, 26) + 0.2F * ramp(t, at("hug") + 4, at("hug") + 24) - 0.36F * ramp(t, at("leads"), at("orgullo")) + 0.4F * ramp(t, at("maestro") + 24, at("nod")) + 0.46F * ramp(t, at("solo") + 10, at("song"));
+            case P4_MUCHACHAS: return 0.9F;
+            case P4_GOODTIME: return (0.9F + 0.1F * ramp(t, at("erupt") - 4, at("erupt"))) * (1 - still(s, t));
+            default: break;
+        }
         if (s != BossState.P4_HALFBAKED) return -1;
         if (t < at("flash")) return 0;
         return 1 - 0.35F * ramp(t, at("kneel") - 10, at("kneel") + 30) + 0.35F * ramp(t, at("rises"), at("rises") + 40);
