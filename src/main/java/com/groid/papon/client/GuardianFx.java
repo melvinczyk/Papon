@@ -179,8 +179,8 @@ public final class GuardianFx {
     }
 
     /** Round his sockets, on the Final Guardian's skin ({column, row, pink} from the outside of his right one; the other is its mirror): petals, as papon_muertos.png has them. */
-    private static final int[][] SOCKET = {{1, 1, 1}, {2, 1, 1}, {3, 1, 0}, {4, 1, 1}, {5, 1, 1}, {6, 2, 0}, {6, 3, 0}, {6, 4, 1}, {6, 5, 1}, {6, 6, 1}, {5, 6, 0}, {5, 7, 0}, {4, 7, 0}, {3, 7, 1}, {2, 7, 0}, {1, 7, 0}, {1, 6, 0},
-            {0, 6, 1}, {0, 5, 1}, {0, 4, 0}, {0, 3, 0}, {0, 2, 0}, {1, 2, 1}, {5, 2, 1}};
+    private static final int[][] SOCKET = {{1, 1, 1}, {2, 1, 1}, {3, 1, 0}, {4, 1, 1}, {5, 1, 1}, {5, 2, 1}, {6, 2, 0}, {6, 3, 0}, {6, 4, 1}, {6, 5, 1}, {6, 6, 1}, {5, 6, 0},
+            {5, 7, 0}, {4, 7, 0}, {3, 7, 1}, {2, 7, 0}, {1, 7, 0}, {1, 6, 0}, {0, 6, 1}, {0, 5, 1}, {0, 4, 0}, {0, 3, 0}, {0, 2, 0}, {1, 2, 1}};
 
     private static void eyes(TaleFx.Frame f, float t, Him h) {
         float open = GuardianScene.eyes(BossState.P4_HALFBAKED, t), last = GuardianScene.eyes2(BossState.P4_HALFBAKED, t);
@@ -193,19 +193,76 @@ public final class GuardianFx {
                 glow(f, on(h, e * 4.5, 19.5, 0.8), 1.2, COLD[1], 0.14F * open);
             }
             if (last > 0) {
-                // his own: the green in the middle first, and the flowers round it, one after another
-                float d = t - at("eyes2");
-                texels(f, h, e * 4.5 - 1.5, 19.5 - 0.5 * last, 3, last, 0.5, SOUL, 1);
-                texels(f, h, e * 4.5 - 0.5, 19.5 - 0.5 * last, 1, last, 0.55, SOUL_CORE, 1);
-                glow(f, on(h, e * 4.5, 19.5, 0.9), 0.62, SOUL, 0.7F * last);
-                for (int i = 0; i < SOCKET.length; i++) {
-                    float lit = ramp(d, 7 + i * 0.55F, 11 + i * 0.55F);
-                    int x = e < 0 ? SOCKET[i][0] : 15 - SOCKET[i][0];
-                    texels(f, h, x - 8, 23 - SOCKET[i][1], 1, 1, 0.5, FIESTA[SOCKET[i][2]], 0.40F * lit);
-                }
+                // his own: a line of it, and it opens, and flares, and burns
+                float d = t - at("eyes2"), flare = ramp(d, 5, 9) * (1 - ramp(d, 9, 26)), tall = last * (1 + 0.45F * flare);
+                texels(f, h, e * 4.5 - 1.5, 19.5 - 0.5 * tall, 3, tall, FRONT, SOUL, 1);
+                texels(f, h, e * 4.5 - 0.5, 19.5 - 0.5 * tall, 1, tall, FRONT + 0.05, SOUL_CORE, 1);
+                glow(f, on(h, e * 4.5, 19.5, FRONT + 0.4), 0.62 + 0.3 * flare, SOUL, (0.7F + 0.2F * flare) * last);
+                if (flare > 0) glow(f, on(h, e * 4.5, 19.5, FRONT + 0.5), 0.3 + 0.2 * flare, WHITE, 0.6F * flare);
             }
+            if (t >= at("petals") && t < at("flash")) flowers(f, h, t, e);
         }
     }
+
+    /** The flowers round one of them ({@code e} -1 his right): a spark goes round like a fuse, and every petal it comes to catches, burns white, and is there; and they go on burning, low, and
+     *  up once more as his eyes open. */
+    private static void flowers(TaleFx.Frame f, Him h, float t, int e) {
+        int n = SOCKET.length;
+        float woke = t - at("eyes2"), up = ramp(woke, 4, 8) * (1 - ramp(woke, 12, 34));
+        for (int i = 0; i < n; i++) {
+            float d = t - GuardianScene.petal(i, n);
+            if (d < 0) continue;
+            double x = (e < 0 ? SOCKET[i][0] : 15 - SOCKET[i][0]) - 8, y = 23 - SOCKET[i][1];
+            float hot = Math.max(1 - ramp(d, 1, 15), 0.14F * up), burn = Math.max(Math.max(1 - ramp(d, 8, 26), 0.34F), up);
+            float[] c = FIESTA[SOCKET[i][2]];
+            texels(f, h, x, y, 1, 1, FRONT, new float[]{Mth.lerp(hot, c[0], 1), Mth.lerp(hot, c[1], 0.86F), Mth.lerp(hot, c[2], 0.55F)}, Mth.lerp(hot, 0.40F + 0.07F * Mth.sin(t * 0.9F + i * 1.7F), 1));
+            if (d < 7) glow(f, on(h, x + 0.5, y + 0.5, FRONT + 0.4), 0.24, FIRE[1], 0.75F * (1 - d / 7));
+            // what it burns with, in squares half as big as his: tongues of it that lean and lick, off the top of the ring, and low ones off the bottom of it; yellow at the foot, red
+            // at the tip
+            boolean top = SOCKET[i][1] <= 2, foot = SOCKET[i][1] >= 6;
+            if (top || foot) for (int k = 0; k < 2; k++) {
+                double at = x + 0.5 * k, w = at + (e + 1) * 9, lick = 0.5 + 0.5 * Math.sin(w * 2.0 + t * 0.31) * Math.sin(w * 0.9 - t * 0.47 + 1.3), high = burn * (top ? 5.2 : 2.6) * (1.12 * Math.pow(lick, 1.5) - 0.10) * (0.8 + 0.4 * rnd((int) (t * 0.7F) * 40 + i * 2 + k, 22));
+                if (high < 0.3) continue;
+                for (int c2 = 0; c2 * 0.5 < high; c2++) {
+                    double g = c2 * 0.5 / high, lean = Math.round(2 * 0.9 * g * g * Math.sin(t * 0.33 + w * 0.6)) / 2.0;
+                    if (g > 0.75 && rnd((int) (t * 0.7F) * 17 + i * 2 + k, 23) < 0.35F) break;
+                    texels(f, h, at + lean, y + 1 + 0.5 * c2, 0.5, 0.5, FRONT + 0.1, FLAME[g < 0.3 ? 0 : g < 0.68 ? 1 : 2], (float) (0.95 - 0.35 * g) * Math.min(1, d / 3));
+                }
+            }
+            // embers off it
+            for (int k = 0; k < 2; k++) {
+                float life = 14 + 12 * rnd(i, 80 + k), age = d / life + (d < life ? 0 : rnd(i, 90 + k));
+                int turn = (int) age, seed = i * 31 + k * 7 + turn * 131 + (e + 1) * 17;
+                float g = age - turn;
+                if (rnd(seed, 3) > burn * 0.8F) continue;
+                double wide = 0.34 * (1 - 0.5 * g), px = x + rnd(seed, 5) + 0.7 * g * Math.sin(age * 5 + seed), py = y + 0.8 + g * (3 + 4.5 * rnd(seed, 6));
+                texels(f, h, px - wide / 2, py - wide / 2, wide, wide, FRONT + 0.3, FIRE[g < 0.3F ? 0 : g < 0.65F ? 1 : 2], 1 - g * g);
+            }
+            // and sparks, as it catches
+            if (d < 13) for (int k = 0; k < 3; k++) {
+                float a = 6.283F * rnd(i * 5 + k, 7 + e), v = 0.22F + 0.35F * rnd(i * 5 + k, 8), was = Math.max(0, d - 1.4F);
+                if (d > 7 + 6 * rnd(i, 9 + k)) continue;
+                TaleFx.line(f, on(h, x + 0.5 + Mth.cos(a) * v * was, y + 0.5 + Mth.sin(a) * v * was + 0.10 * was - 0.022 * was * was, FRONT + 0.4), on(h, x + 0.5 + Mth.cos(a) * v * d, y + 0.5 + Mth.sin(a) * v * d + 0.10 * d - 0.022 * d * d, FRONT + 0.4), 0.012, FIRE[k % 2], 1 - d / 13);
+            }
+        }
+        // the spark itself
+        for (int i = 0; i < n; i++) {
+            float a = GuardianScene.petal(i, n), b = GuardianScene.petal(i + 1, n);
+            if (t < a || t >= b) continue;
+            int[] p = SOCKET[i], q = SOCKET[Math.min(n - 1, i + 1)];
+            double k = (t - a) / (b - a), x = Mth.lerp(k, p[0], q[0]), y = 23 - Mth.lerp(k, p[1], q[1]);
+            Vec3 at = on(h, (e < 0 ? x : 15 - x) - 7.5, y + 0.5, FRONT + 0.6);
+            glow(f, at, 0.10, WHITE, 1);
+            glow(f, at, 0.30 + 0.05 * Math.sin(t * 5), FIRE[1], 0.85F);
+        }
+    }
+
+    /** How far in front of his face they are, in his texels: his hair hangs over the top of his eyes, and in the dark it is a black box cut out of them. */
+    private static final double FRONT = 3.2;
+
+    private static final float[][] FLAME = {{1F, 0.70F, 0.16F}, {1F, 0.40F, 0.04F}, {0.72F, 0.12F, 0.02F}};
+    /** Fire, as it goes up: yellow, orange, red. */
+    private static final float[][] FIRE = {{1F, 0.88F, 0.45F}, {1F, 0.52F, 0.10F}, {0.85F, 0.16F, 0.04F}};
 
     // ------------------------------------------------------------------ all of it
 

@@ -1348,7 +1348,7 @@ public final class Cinematic {
             new Up(BossState.P4_SOULS, "band", their(1)), new Up(BossState.P4_SOULS, "band", their(2)), new Up(BossState.P4_SOULS, "band", their(3)), new Up(BossState.P4_SOULS, "band", their(4)), new Up(BossState.P4_SOULS, "singer", 0),
             new Up(BossState.P4_SOULS, "singer", 30), new Up(BossState.P4_SOULS, "nod2", -16), new Up(BossState.P4_SOULS, "last", -14), new Up(BossState.P4_SOULS, "shut", -3),
             new Up(BossState.P4_SOULS, "zoom", 0), new Up(BossState.P4_HALFBAKED, null, 0), new Up(BossState.P4_HALFBAKED, "streaks", -6),
-            new Up(BossState.P4_HALFBAKED, "eyes", -6), new Up(BossState.P4_HALFBAKED, "eyes2", -10), new Up(BossState.P4_HALFBAKED, "flash", 0),
+            new Up(BossState.P4_HALFBAKED, "eyes", -6), new Up(BossState.P4_HALFBAKED, "petals", -10), new Up(BossState.P4_HALFBAKED, "flash", 0),
             new Up(BossState.P4_HALFBAKED, "crowd", 0), new Up(BossState.P4_HALFBAKED, "hyped", 0), new Up(BossState.P4_HALFBAKED, "kneel", 0),
             new Up(BossState.P4_HALFBAKED, "back", 0), new Up(BossState.P4_HALFBAKED, "rises", -2), new Up(BossState.P4_HALFBAKED, "smirk6", -10),
             new Up(BossState.P4_BOW, null, 0), new Up(BossState.P4_BOW, null, 34),
@@ -1427,7 +1427,7 @@ public final class Cinematic {
             case 627 -> new Shot(bowl(0, 2.1, 9.5), bowl(0, 2.0, 1), 46, 0, cut, true);
             case 628 -> { double k = smooth(Mth.clamp(d / 116, 0, 1)); yield new Shot(bowl(-1.2 + 1.6 * k, 1.7, 9.6 - 1.5 * k), bowl(0, 1.85, 1), 46, 0, cut, true); }
             case 629 -> { double k = smooth(Mth.clamp(d / 120, 0, 1)); yield new Shot(bowl(0, 2.6, 6.6 - 1.0 * k), bowl(0, 2.6, 1), 34, 0, cut, true); }
-            case 630 -> { double k = smooth(Mth.clamp(d / 80, 0, 1)); yield new Shot(bowl(0, 2.95, 5.9 - 0.8 * k), bowl(0, 2.95, 1), 34, 0, cut, true); }
+            case 630 -> { double k = smooth(Mth.clamp(d / 130, 0, 1)); yield new Shot(bowl(0, 2.9, 6.3 - 0.9 * k), bowl(0, 2.9, 1), 37, 0, cut, true); }
             // -- and all of it: it throws you back up the house
             case 631 -> { double k = 1 - Math.pow(1 - Mth.clamp(d / 54, 0, 1), 3); yield new Shot(bowl(1.5 + 6.5 * k, 2.2 + 10.8 * k, 11 + 27 * k), bowl(0, 3.2 + 8.0 * k, -3 - 6 * k), 72, d < 20 ? (float) Math.sin(t * 2.3) * (float) (2.4 - d * 0.12) : 0, cut, true); }
             case 632 -> new Shot(bowl(9.6 + d * 0.05, 8.2, 38.4), bowl(11.8 + d * 0.05, 9.9, 45), 50, (float) Math.sin(t * 0.9) * 0.6F, cut, true);

@@ -82,6 +82,65 @@ def eyes():
     return reverb(mix(lamp(146.8, 70), at(lamp(155.6, 71), .13, .9), .8 * drum(36, 1.6, .5, 72)), sec=3.4, wet=.42, pre=.05, dark=2600, seed=70)
 
 
+def slow(sec, hz, seed):
+    """0..1, wandering, {hz} times a second or so."""
+    n = max(4, int(sec * hz) + 3)
+    k = np.random.default_rng(seed).uniform(0, 1, n)
+    return np.interp(tt(sec) * hz, np.arange(n), k)
+
+
+def fire(sec, seed, snaps=26, roar=1.0):
+    """Wood burning, close: the flames lapping (a low flutter of air), the hiss of it coming and going, and the crackle: hundreds of tiny snaps, each with a pitch of its own, in
+    flurries, with a few that really crack."""
+    r = np.random.default_rng(seed)
+    t = tt(sec)
+    lap = np.clip(bp(noise(sec, seed + 1), 24, 46, 1) * 9, -1, 1)
+    low = lp(noise(sec, seed + 2), 150, 2) * 2.2
+    flames = (lp(lap, 260, 2) * .55 + low * (.4 + .6 * slow(sec, 7, seed + 3))) * (.55 + .45 * slow(sec, 3, seed + 4))
+    breath = bp(noise(sec, seed + 5), 250, 1300, 1) * slow(sec, 9, seed + 6) ** 2 * .8
+    hiss = hp(noise(sec, seed + 7), 2600) * slow(sec, 5, seed + 8) ** 4 * .09
+    y = (flames * 1.0 + breath * .9) * roar + hiss
+    busy = slow(sec, 2.5, seed + 9)
+    for _ in range(int(sec * snaps)):
+        x = r.uniform(0, sec - .08)
+        if r.uniform() > .25 + .75 * busy[int(x * SR)]:
+            continue
+        big = r.uniform() < .10
+        n, f = int(SR * (r.uniform(.012, .035) if big else r.uniform(.002, .010))), r.uniform(500, 1700) if big else r.uniform(1100, 5200)
+        q = np.arange(n) / SR
+        snap = (r.normal(0, 1, n) * .7 + np.sin(TAU * f * q) * .9) * np.exp(-q / (n / SR / 4.5))
+        j = int(x * SR)
+        y[j:j + n] += snap * (r.uniform(.8, 1.35) if big else r.uniform(.12, .55))
+    return y
+
+
+def petals():
+    """The flowers, burnt into the dark (GuardianScene.petal: it starts at p4.petals + 3 ticks and is round in 41): it strikes; a spark runs, sizzling, and every petal it comes to catches
+    with a puff and a snap; and what is burning goes on burning, under him, until there is no more dark."""
+    sec = 7.4
+    t = tt(sec)
+    strike = mix(sweep_bp(noise(.5, 200), np.interp(tt(.5), (0, .05, .5), (900, 3800, 1500)), .9) * np.exp(-tt(.5) * 9) * 1.3, crackle(int(.3 * SR), 90, 1.1, 201, 2000) * np.exp(-tt(.3)[:int(.3 * SR)] * 9))
+    run = bp(noise(sec, 202), 2800, 7600) * (.4 + .6 * slow(sec, 34, 203)) * np.interp(t, (0, .15, .25, 2.05, 2.3, sec), (0, 0, .55, .75, 0, 0))
+    catches = []
+    for i in range(24):
+        x = (3 + 41 * (i / 24) ** .85) / 20
+        puff = bp(noise(.22, 210 + i), 160, 900, 1) * np.clip(tt(.22) / .012, 0, 1) * np.exp(-tt(.22) * 17)
+        crack = crackle(int(.09 * SR), 80, .9, 240 + i, 1300) * np.exp(-np.arange(int(.09 * SR)) / SR * 22)
+        catches.append(at(mix(puff * 1.5, crack), x, .55 + .45 * i / 24))
+    burn = fire(sec, 204, 34) * np.interp(t, (0, .15, 2.2, 2.7, 3.0, 3.8, 4.1, 6.7, sec), (0, .15, .95, .7, 1, .7, .42, .36, 0))
+    return soft(mix(at(strike, .12, .8), run * .34, *catches, burn * 1.0, length=len(t)), 1.5) * np.interp(t, (0, .01, sec - .5, sec), (0, 1, 1, 0))
+
+
+def flare():
+    """His eyes: the fire takes a breath, and goes up; it lets go of the wall of the room, and falls back to burning."""
+    sec = 2.6
+    t = tt(sec)
+    k = np.interp(t, (0, .10, .22, .34, .8, sec), (0, .25, .12, 1, .35, 0))
+    whoosh = sweep_bp(noise(sec, 260), np.interp(t, (0, .22, .36, .9, sec), (240, 200, 950, 420, 220)), .9) * k * 1.7
+    under = lp(noise(sec, 261), 130, 2) * 3.2 * np.interp(t, (0, .2, .34, 1.1, sec), (0, .1, 1, .3, 0)) * (.6 + .4 * slow(sec, 11, 262))
+    return soft(mix(whoosh, under, at(drum(46, .5, .5, 263), .25, .7), fire(sec, 264, 60, .5) * np.interp(t, (0, .25, .36, 1.2, sec), (0, .1, 1.1, .5, 0)), length=len(t)), 1.7) * np.interp(t, (0, .01, 2.1, sec), (0, 1, 1, 0))
+
+
 def lights():
     """The house: every bank of lamps on one switch, fire up out of a hundred bowls, brass from the bottom of the world."""
     n = 5.0
@@ -194,7 +253,7 @@ def glint():
     return reverb((np.sin(TAU * np.cumsum(f) / SR) + .5 * np.sin(TAU * np.cumsum(f * 1.498) / SR)) * np.exp(-t * 5.5) * np.clip(t / .004, 0, 1) * .6, sec=1.8, wet=.35, pre=.02, dark=9000, seed=240)
 
 
-MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
+MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'tear', 'over', 'clap', 'girls', 'spin', 'stop', 'glint')}
 MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
 HEARTS = 4                 # (no two beats of it quite the same)
 
@@ -207,8 +266,9 @@ def main():
         if sys.argv[1:] and name not in sys.argv[1:]:
             continue
         write_ogg(os.path.join(ASSETS, 'sounds/guardian/%s.ogg' % name), make(), 0.9)
-        s['guardian.' + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
-    for old in ('nod', 'blow', 'petals', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
+        # (the fire: as loud as it is made. client/SoundMix halves every other effect)
+        s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': 128 if name in ('lights', 'struck', 'tear', 'over', 'roar1', 'roar2') else 64}]}
+    for old in ('nod', 'blow', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
     if not sys.argv[1:] or 'heart' in sys.argv[1:]:
         for n in range(HEARTS):

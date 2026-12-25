@@ -130,8 +130,12 @@ public final class GuardianScene {
     /** How open his eyes are in the dark: white ones, and shut again (p4.close). */
     public static float eyes(BossState s, float t) { return s != BossState.P4_HALFBAKED ? 0 : ramp(t, at("eyes"), at("eyes") + 11) * (1 - ramp(t, at("close"), at("close") + 8)); }
 
-    /** And the Final Guardian's. */
-    public static float eyes2(BossState s, float t) { return s != BossState.P4_HALFBAKED || t >= at("flash") ? 0 : ramp(t, at("eyes2"), at("eyes2") + 8); }
+    /** And the Final Guardian's: a line of light, and they open. */
+    public static float eyes2(BossState s, float t) { return s != BossState.P4_HALFBAKED || t >= at("flash") ? 0 : 0.22F * ramp(t, at("eyes2"), at("eyes2") + 2) + 0.78F * ramp(t, at("eyes2") + 5, at("eyes2") + 12); }
+
+    /** Before them the flowers round them, burnt into the dark by a spark that goes round (the user: "it draws the flowers, and then his eyes awaken and then he says it"): the tick it gets
+     *  to the {@code i}th petal of {@code n}. */
+    public static float petal(float i, int n) { return at("petals") + 3 + 41 * (float) Math.pow(i / n, 0.85); }
 
     /** His heart (P4_HALFBAKED): on its own; not a beat of it under the line; faster as it comes to him; and slower, and slower, and not (p4.stop). */
     public static int[] heart() {

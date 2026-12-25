@@ -845,7 +845,7 @@ PART = {'%s.%d' % (l, i): (text, mood) for l, parts in PARTS.items() for i, (tex
 # spoken in Spanish: the model's language and what Whisper hears it in (an English ear listens too: `ear`)
 SPANISH = {'finale_greet1.0', 'truck_chef'}
 # the little one's lines, in the same voice from a smaller body: played this much faster (pitch and size of the mouth together)
-SMALL = {'truck_chef': 1.42, 'soul_final': 0.89}          # (the last one two semitones down: the user asked for it, "to give it some more emphasis")
+SMALL = {'truck_chef': 1.42}
 # other spellings of a line, given takes beside its own
 ALSO = {'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
         'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
@@ -1943,8 +1943,10 @@ def beats(lengths):
     b['p4.iam'] = b['p4.eyes'] + 18
     b['p4.close'] = b['p4.iam'] + L('soul_iam') + 10
     b['p4.stop'] = b['p4.close'] + 74
-    b['p4.eyes2'] = b['p4.stop'] + 38
-    b['p4.guardian'] = b['p4.eyes2'] + 16
+    # (the flowers round them first, burnt into the dark a petal at a time (GuardianScene.petal); then the eyes; and then he says it)
+    b['p4.petals'] = b['p4.stop'] + 38
+    b['p4.eyes2'] = b['p4.petals'] + 58
+    b['p4.guardian'] = b['p4.eyes2'] + 20
     b['p4.flash'] = b['p4.guardian'] + L('soul_final') + 4
     # the whole house; his band; and him, down on one knee in the middle of it: his face, his back, his wings; up (p4.rises); at us (p4.smirk6)
     b['p4.crowd'] = b['p4.flash'] + 62

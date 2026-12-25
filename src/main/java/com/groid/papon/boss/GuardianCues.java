@@ -54,7 +54,9 @@ public final class GuardianCues {
         }
         far(l, "p4.streaks", 0, "papon:guardian.gather", 1.0F, 1.0F);
         him(l, "p4.eyes", 0, "papon:guardian.eyes", here, 1.0F, 1.0F);
-        him(l, "p4.eyes2", 0, "papon:guardian.eyes", here, 1.0F, 0.7F);
+        // fire (the user: "make it like flames and crackling like fire"): the flowers catching, one after another, and burning on under him; and up, as his eyes open
+        him(l, "p4.petals", 0, "papon:boss.cine_petals", here, 1.0F, 1.0F);
+        him(l, "p4.eyes2", 0, "papon:boss.cine_flare", here, 1.0F, 1.0F);
         // the second of nothing is his; and then all of it
         far(l, "p4.flash", 0, "papon:guardian.lights", 1.0F, 1.0F);
         far(l, "p4.flash", 1, "papon:boss.cine_awaken", 1.0F, 1.0F);

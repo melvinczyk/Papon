@@ -798,5 +798,7 @@
   "voice.band.fear_e": {"sounds": [{"name": "papon:voice/band/fear_e", "attenuation_distance": 48}]},
   "voice.band.torn_a": {"sounds": [{"name": "papon:voice/band/torn_a", "attenuation_distance": 48}]},
   "voice.band.torn_b": {"sounds": [{"name": "papon:voice/band/torn_b", "attenuation_distance": 48}]},
-  "voice.band.torn_c": {"sounds": [{"name": "papon:voice/band/torn_c", "attenuation_distance": 48}]}
+  "voice.band.torn_c": {"sounds": [{"name": "papon:voice/band/torn_c", "attenuation_distance": 48}]},
+  "boss.cine_petals": {"category": "neutral", "sounds": [{"name": "papon:guardian/petals", "attenuation_distance": 64}]},
+  "boss.cine_flare": {"category": "neutral", "sounds": [{"name": "papon:guardian/flare", "attenuation_distance": 64}]}
 }
