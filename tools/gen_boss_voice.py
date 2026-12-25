@@ -1244,7 +1244,15 @@ def keep(done, meta, have):
 
 def load_mono(path):
     data, sr = soundfile.read(path, dtype='float32', always_2d=True)
-    return data.mean(axis=1), sr
+    y, end = data.mean(axis=1), HMM.get(os.path.basename(path)[:-4])
+    if end:
+        y, f = y[:int(end * sr)].copy(), int(.04 * sr)
+        y[-f:] *= np.linspace(1, 0, f)
+    return y, sr
+
+
+# takes picked with the pad's "Hmm" still on them (cut_pad found no quiet): where it is quiet, in seconds
+HMM = {'death_begun.0_54': .76, 'p5_song_3': 1.74, 'p5_cant.1_10': 2.72, 'p5_cant.2_12': 2.1, 'p5_men.2_10': 2.86}
 
 
 def clipped(y, sr):

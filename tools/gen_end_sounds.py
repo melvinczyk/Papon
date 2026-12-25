@@ -239,16 +239,19 @@ def tuned(y, semis):
 
 
 def said(name):
-    """The takes of his name in pieces, a "Papon" each."""
-    import librosa
+    """The takes of his name in pieces, a "Pa-PON" each: (take, seconds from its beginning to the PON, the sound). (There is a hush before the second P: split at the quiet, they said "pon, pon".)"""
     out = []
     for k in range(6):
         if not os.path.exists(os.path.join(TAKES, '%s_%d.wav' % (name, k))):
             continue
-        y = load('%s_%d' % (name, k))
-        for a, b in librosa.effects.split(y, top_db=26, frame_length=2048, hop_length=256):
-            if .32 * SR < b - a < 1.5 * SR:
-                out.append((k, a, b, y[max(0, a - int(.02 * SR)):b + int(.06 * SR)]))
+        y, m = load('%s_%d' % (name, k)), int(.02 * SR)
+        r = np.array([np.sqrt((y[a:a + m] ** 2).mean()) for a in range(0, len(y) - m, m)])
+        on = np.concatenate([[0], (r > .10 * r.max()).astype(int), [0]])
+        isle = list(zip(np.where(np.diff(on) > 0)[0], np.where(np.diff(on) < 0)[0]))
+        for (a, b), (c, d) in zip(isle, isle[1:]):
+            if .06 <= (b - a) * .02 <= .24 and (c - b) * .02 <= .12 and .16 <= (d - c) * .02 <= .7:
+                e = min(len(y), (d + 5) * m)
+                out.append((k, (c - a + 1) * .02, fade(y[max(0, (a - 1) * m):e], .005, .08)))
     return out
 
 
@@ -258,33 +261,33 @@ NAMES = 25.2                                  # about where in it all of them co
 
 def name():
     """One small voice, up in the stands, on its own: twice."""
-    p = sorted(said('p5_name'), key=lambda q: abs(len(q[3]) / SR - .8))[:2]
-    y = mix(*(at(fade(tuned(q[3], 5), .01, .08), i * 4 * BEAT, 1 - .1 * i) for i, q in enumerate(p)))
-    return reverb(hp(y, 180), sec=2.8, wet=.34, pre=.07, dark=4200, seed=371)
+    p = sorted(said('p5_name'), key=lambda q: -len(q[2]))[:2]
+    y = mix(*(at(fade(tuned(q[2], 3), .01, .08), i * 4 * BEAT, 1 - .1 * i) for i, q in enumerate(p)))
+    return reverb(hp(y, 180), sec=2.2, wet=.2, pre=.07, dark=4800, seed=371)
 
 
 def names():
-    """And then all of them, a call every 1.8 s (DeathScene.CHANT): a row, a stand, the house, and it is one voice, with a stadium under it; till his arm goes up (end.lifts)."""
+    """And then all of them, a call every 1.8 s (DeathScene.CHANT): a row, a stand, the house, and it is one voice, "Pa-PON", with a stadium under it; till his arm goes up (end.lifts)."""
     r = rng_of(381)
-    pool = [q[3] for q in said('p5_chant') + said('p5_name')]
-    pool = [y for y in pool if len(y) < 1.15 * SR] or pool
-    voices = [tuned(pool[i % len(pool)], s) for i, s in enumerate((-4, -2.5, -1, 0, 1, 2.5, 4, 6, -5, 3, 5, -3, 0, -2))]
+    import librosa
+    # (together on the PON; slower than one man says it; every man at his own pitch: moved up and down, nobody hears "Papon" in it any more, tools/voice_tags.py and Whisper)
+    voices = [(a / .85, librosa.effects.time_stretch(y, rate=.85)) for _, a, y in said('p5_chant') + said('p5_name')]
     calls = int((beat('lifts') - beat('all') + .9) / 1.8) + 1
     out, house = np.zeros(int((calls * 1.8 + 3) * SR)), np.zeros(int((calls * 1.8 + 3) * SR))
     for c in range(calls):
         k = min(1, .5 + .25 * c)
         if c == calls - 1:                                                 # (they see it: half of them have it out already)
             k = .5
-        for i in range(int(12 + 70 * k)):
-            v = voices[int(r.integers(len(voices)))]
-            a = int((c * 1.8 + abs(r.normal(0, .045 + .03 * (1 - k)))) * SR)
-            out[a:a + len(v)] += v[:max(0, len(out) - a)] * r.uniform(.4, 1) * (.4 + .6 * k)
-        a = int((c * 1.8 - .05) * SR) if c else 0
-        e = curve(tt(1.5), (0, 0), (.12, 1), (.75, .8), (1.5, 0)) * k
+        for i in range(int(8 + 22 * k)):
+            first, v = voices[int(r.integers(len(voices)))]
+            a = int((c * 1.8 + .36 - first + (0 if i < 6 else abs(r.normal(0, .014)))) * SR)
+            out[a:a + len(v)] += v[:max(0, len(out) - a)] * (1 if i < 6 else r.uniform(.4, 1)) * (.4 + .6 * k)
+        a = int((c * 1.8 + .36) * SR)
+        e = curve(tt(1.5), (0, 0), (.3, 1), (.75, .8), (1.5, 0)) * k
         house[a:a + len(e)] += e
     roar = clip(os.path.join(CROWD, 'cheering.mp3'), 20, len(out) / SR + .1)[:len(out)]
-    y = out / (np.abs(out).max() + 1e-9) * 1.5 + hp(lp(roar, 5000), 250) * (.22 + .45 * house)
-    return reverb(soft(hp(lp(y, 9000), 140), 1.2), sec=2.6, wet=.22, pre=.06, dark=5200, seed=381)
+    y = out / (np.abs(out).max() + 1e-9) * 1.6 + hp(lp(roar, 4000), 250) * (.12 + .10 * house)
+    return reverb(soft(hp(lp(y, 9000), 140), 1.2), sec=1.9, wet=.1, pre=.05, dark=5200, seed=381)
 
 
 def hats():
