@@ -124,6 +124,7 @@ public final class TaleFx {
             n.set(mesh.normals[i * 3], mesh.normals[i * 3 + 1], mesh.normals[i * 3 + 2]);
             m.transformPosition(v);
             m.transformDirection(n).normalize();
+            if (n.dot(v) > 0) n.negate();                           // (the throne was brown from the front: see thing)
             vc.vertex(v.x, v.y, v.z, 1, 1, 1, 1, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
         }
     }

@@ -634,6 +634,12 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
 
     @Override
     public void render(ColiseumCrowdEntity crowd, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+        boolean lamp = KeyLight.on(buffers);
+        draw(crowd, partial, ps, buffers, light);
+        if (lamp) KeyLight.off(buffers);
+    }
+
+    private void draw(ColiseumCrowdEntity crowd, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
         if (!bind()) return;
         if (seats == null || seatsSeed != crowd.seed() || seatsA != crowd.sizeA() || seatsB != crowd.sizeB()) {
             seats = crowd.seatList();

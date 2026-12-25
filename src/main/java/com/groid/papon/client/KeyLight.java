@@ -11,7 +11,8 @@ import org.joml.Vector3f;
 /**
  * A lamp beside the camera on whoever a cutscene is about. The game lights every body from straight above, so a face as big as his went dark brown
  * whenever he leaned over you or turned from the sun; in a cutscene his light comes over the camera's shoulder instead. Only which way the light
- * comes from: how bright the place is stays the place's own.
+ * comes from: how bright the place is stays the place's own. (2026-12-25: his band, the stands, you and what lies on the sand have it too: by day
+ * they were brown on every side that was not up, beside him.)
  */
 final class KeyLight {
     // as the camera sees: x right, y up, z towards it

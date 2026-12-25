@@ -89,12 +89,14 @@ public final class EndPose {
         // (what he sees where you stand is a shape: you, and no light on you: boss/DeathScene.warrior)
         boolean smoke = Cinematic.warrior();
         if (smoke && buffers instanceof net.minecraft.client.renderer.MultiBufferSource.BufferSource all) { all.endBatch(); com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.07F, 0.07F, 0.075F, 1); }
+        boolean lamp = KeyLight.on(buffers);
         m.renderToBuffer(pose, buffers.getBuffer(m.renderType(renderer.getTextureLocation(p))), light, LivingEntityRenderer.getOverlayCoords(p, 0F), 1F, 1F, 1F, 1F);
         if (layers == null) layers = ObfuscationReflectionHelper.findField(LivingEntityRenderer.class, "f_115291_");
         for (RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer : (List<RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>>) layers.get(renderer)) {
             layer.render(pose, buffers, light, p, 0, 0, partial, age, y.head(), y.pitch());
         }
         pose.popPose();
+        if (lamp) KeyLight.off(buffers);
         if (smoke && buffers instanceof net.minecraft.client.renderer.MultiBufferSource.BufferSource all) { all.endBatch(); com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1); }
     }
 
