@@ -229,7 +229,11 @@ public final class GuardianScene {
 
     /** The moon, from the middle of the sand; and its mouth, when that is open (client/MoonFace: under its middle). */
     public static final Vec3 MOON = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
-    public static final Vec3 MOUTH = MOON.add(new Vec3(0, -Math.cos(PaponBossEntity.MOON_ELEV), -Math.sin(PaponBossEntity.MOON_ELEV)).scale(PaponBossEntity.MOON_DIST * 15 / 90 * 0.62));
+    public static final Vec3 MOUTH = MOON.add(new Vec3(0, -Math.cos(PaponBossEntity.MOON_ELEV), -Math.sin(PaponBossEntity.MOON_ELEV)).scale(PaponBossEntity.MOON_DIST * 15 / 90 * 0.67));
+
+    /** Whether the moon is where it is and as big as it is (client/MuertosSky, tools/fight_draw.py), and not a picture as far from the camera wherever that goes: what comes out of its mouth comes out of
+     *  its mouth from anywhere, and up there it fills the sky. */
+    public static boolean moonStands(BossState s) { return s == BossState.P4_BOW || s == BossState.P4_SERPENTS; }
 
     /** Ticks from the bow (P4_BOW) on, over all the states after it; or less than nothing. */
     public static float since(BossState s, float t) {
@@ -244,7 +248,7 @@ public final class GuardianScene {
     /** How far the moon's mouth is open. Its teeth part, and stick; and then all the way, slowly; shut again behind the last of them. */
     public static float jaw(BossState s, float t) {
         if (s == BossState.P4_BOW) return 0.09F * ramp(t, at("jaw6"), at("jaw6") + 3) + 0.91F * ramp(t, at("jaw6") + 24, at("gape")) - 0.03F * Mth.sin(t * 2.2F) * ramp(t, at("jaw6") + 24, at("jaw6") + 34) * (1 - ramp(t, at("gape") - 12, at("gape")));
-        return s == BossState.P4_SERPENTS ? 1 - ramp(t, at("meet") + 6, at("meet") + 50) : 0;
+        return s == BossState.P4_SERPENTS ? 1 - ramp(t, at("meet") + 4, at("meet") + 42) : 0;
     }
 
     /** Two eyes in there, the first one's, and how open: it looks at them, and shuts them. (The other, all gold, has none: the user.) */
@@ -268,7 +272,22 @@ public final class GuardianScene {
      * and looks at them; {@link #HOLD} ticks after it began it goes. The first takes its time; the second does not.
      */
     public static final int[] HOLD = {72, 20};
-    private static final double[] LIP = {34, 12}, LEFT = {7.06, 2.15};
+    private static final double[] LIP = {34, 12}, LEFT = {7.06, 2.15}, BACK = {9, 3.5};
+    /** How far the first of them strikes at you as it roars, before it is held back by its own neck again. */
+    private static final double STRIKE = 10;
+
+    /** Its teeth (0..1), {@code flown} ticks out, whatever else its jaws do (SkySerpentEntity.jaw): the first comes with them bared, shuts them, and that is the breath before it roars; the second does not shut
+     *  them at all; and both of them bite at whatever is under them all the way round ({@link #SNAPS}). */
+    public static float bares(int kind, float flown) {
+        if (flown < 0) return 0;
+        float shiver = 0.05F * Mth.sin(flown * 2.1F) + 0.03F * Mth.sin(flown * 3.7F);
+        float k = kind == 0 ? (0.40F + shiver) * ramp(flown, 6, 14) * (1 - ramp(flown, 37, 40)) + (0.85F + shiver) * ramp(flown, 66, 71) * (1 - ramp(flown, 104, 116)) : (0.45F + shiver) * ramp(flown, 0, 5) * (1 - ramp(flown, 60, 66));
+        for (int at : SNAPS[kind]) k = Math.max(k, 0.8F * ramp(flown, at - 12, at - 3) * (1 - ramp(flown, at - 1.6F, at)));
+        return k;
+    }
+
+    /** When their jaws shut on nothing, ticks out: over the stands (p4.over); at each other, before they roar. */
+    public static final int[][] SNAPS = {{212, 230, 299}, {92, 158}};
 
     /** When each of them opens its mouth (P4_SERPENTS): the first at them all, from there; the second as it comes; and both of them, when they meet. */
     public static int[] roars(int kind) { return kind == 0 ? new int[]{at("out1") + 45, at("around") + 30} : new int[]{at("out2") + 17, at("around") + 34}; }
@@ -298,9 +317,9 @@ public final class GuardianScene {
     public static double run(int kind, double ticks) {
         if (ticks <= 0) return 0;
         double n = ticks - HOLD[kind];
-        if (n < 0) return LIP[kind] * ramp((float) ticks, 0, HOLD[kind] * 0.62F) - 3.5 * ramp((float) n, -9, 0);          // (it draws its head back, and goes)
+        if (n < 0) return LIP[kind] * ramp((float) ticks, 0, HOLD[kind] * 0.62F) + (kind == 0 ? STRIKE * (ramp((float) ticks, 45, 50) - ramp((float) ticks, 55, 65)) : 0) - BACK[kind] * ramp((float) n, -9, 0);          // (it draws its head back, and goes)
         n += LEFT[kind];
-        return SkySerpentEntity.SPEED * (n + BURST * (1 - Math.exp(-n / 11))) - 3.5 * Math.exp(-(ticks - HOLD[kind]) / 3);
+        return SkySerpentEntity.SPEED * (n + BURST * (1 - Math.exp(-n / 11))) - BACK[kind] * Math.exp(-(ticks - HOLD[kind]) / 3);
     }
 
     /** How hard the ground shakes, 0..1 (client/Cinematic: the camera; client/GuardianFx: what lies on the sand, and what hangs over it). */

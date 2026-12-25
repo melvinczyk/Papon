@@ -4012,12 +4012,12 @@ def b_p4_watch():
     a = B('p4_watch', end, 'hold')
     A = Arms(a)
     OPEN = ([-24, 0, 74], 1.3, 0)
-    A.both(0, OPEN).at(q - .02, ([-40, 0, 40], 1.1, 0), A.m(OPEN)).at(q + .32, A.SKY, A.m(A.LOW), OUTQ).at(q + 2.6, A.SKY, A.m(A.LOW)).at(q + 3.4, A.WIDE, A.m(A.LOW)).at(o, A.WIDE, A.m(A.LOW)).at(o + 2.3, A.WIDER, A.m(A.WIDE)).at(o + 3.2, A.WIDER, A.m(A.WIDE))
+    A.both(0, OPEN).at(q - .02, ([-40, 0, 40], 1.1, 0), A.m(OPEN)).at(q + .32, A.SKY, A.m(A.LOW), OUTQ).at(q + 1.6, A.SKY, A.m(A.LOW)).at(q + 2.4, A.WIDE, A.m(A.LOW)).at(o, A.WIDE, A.m(A.LOW)).at(o + 2.3, A.WIDER, A.m(A.WIDE)).at(o + 3.2, A.WIDER, A.m(A.WIDE))
     A.at(k - .3, A.WIDE, ([-40, 0, -40], 1.1, 0)).at(k + .1, A.WIDE, A.m(A.SKY), OUTQ).at(k + 1.6, A.WIDE, A.m(A.SKY)).both(over + .2, A.WIDER).both(around + 1.6, A.WIDER).both(meet - .5, A.LOW)
-    A.at(meet, A.SKY, None).at(meet + .35, ([-40, 0, 128], 1.3, 0)).at(meet + .7, A.SKY).at(meet + 1.05, ([-52, 0, 112], 1.35, 2)).at(meet + 1.6, ([-52, 0, 112], 1.35, 2)).at(meet + 2.4, A.FINGER, None).at(plunge - .5, A.FINGER, A.m(A.LOW)).both(plunge + .3, A.WIDER)
+    A.at(meet, A.SKY, None).at(meet + .35, ([-40, 0, 128], 1.3, 0)).at(meet + .7, A.SKY).at(meet + 1.05, ([-52, 0, 112], 1.35, 2)).at(meet + 1.2, ([-52, 0, 112], 1.35, 2)).at(meet + 1.6, A.FINGER, None).at(plunge - .3, A.FINGER, A.m(A.LOW)).both(plunge + .3, A.WIDER)
     A.done(end)
-    a.rot('torso', [(0, [-22, 0, 0]), (q, [-12, 0, 0], IO), (q + .35, [-25, 0, -4], OUTQ), (q + 2.6, [-23, 0, -3]), (o, [-18, 0, 0], IO), (o + 3.2, [-25, 0, 0], IO), (k - .3, [-15, 0, 0], IO), (k + .12, [-25, 0, 4], OUTQ), (k + 1.8, [-22, 0, 3]), (over + .3, [-27, 6, 0], IO), (around, [-24, -6, 0], IO),
-                    (around + 2.2, [-22, 0, 0], IO), (meet - .4, [-8, 0, 0], IO), (meet + .4, [-14, 0, -3], IO), (meet + 1.4, [-9, 0, -2], IO), (meet + 2.4, [6, -3, 0], IO), (meet + 3.0, [3, -3, 0], IO), (meet + 3.25, [10, -2, 0], OUTQ), (plunge - .4, [5, -2, 0]), (plunge + .4, [-24, 0, 0], IO), (end, [-16, 0, 0], IO)], 'lin')
+    a.rot('torso', [(0, [-22, 0, 0]), (q, [-12, 0, 0], IO), (q + .35, [-25, 0, -4], OUTQ), (q + 1.6, [-23, 0, -3]), (o, [-18, 0, 0], IO), (o + 3.2, [-25, 0, 0], IO), (k - .3, [-15, 0, 0], IO), (k + .12, [-25, 0, 4], OUTQ), (k + 1.8, [-22, 0, 3]), (over + .3, [-27, 6, 0], IO), (around, [-24, -6, 0], IO),
+                    (around + 2.2, [-22, 0, 0], IO), (meet - .4, [-8, 0, 0], IO), (meet + .4, [-14, 0, -3], IO), (meet + 1.0, [-9, 0, -2], IO), (meet + 1.5, [5, -3, 0], IO), (meet + 1.7, [3, -3, 0], IO), (meet + 1.9, [10, -2, 0], OUTQ), (plunge - .15, [5, -2, 0]), (plunge + .4, [-24, 0, 0], IO), (end, [-16, 0, 0], IO)], 'lin')
     for leg, g in (('leg_r', 1), ('leg_l', -1)):
         a.rot(leg, [(0, [0, 0, 6 * g])], 'lin')
     breathing(a, end)

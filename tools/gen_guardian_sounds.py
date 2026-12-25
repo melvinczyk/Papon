@@ -294,20 +294,38 @@ def over():
     return reverb(soft(mix(wind, scales, wing, lp(saw(np.cumsum(np.interp(t, (0, 1.7, n), (52, 46, 34))) / SR), 170) * k * .8), 1.3), sec=2.6, wet=.25, pre=.03, dark=2600, seed=160)
 
 
-def roar(f, s):
-    """One of them says so: a throat as wide as a door, a conch in the stone of it, the scream on top of it that comes off a very big animal, and the bowl shaking with it."""
-    def one():
-        n = 4.6
-        t = tt(n)
-        env = np.interp(t, (0, .12, .5, 2.2, n), (0, .7, 1, .8, 0))
-        bend = np.interp(t, (0, .35, 1.4, 2.4, n), (.62, 1.35, 1.2, .95, .55))
-        ph = np.cumsum(f * bend * (1 + .02 * lp(noise(n, s), 26) * 9)) / SR
-        flap = .55 + .45 * np.clip(np.sin(TAU * np.cumsum(23 * bend) / SR), -1, 1)
-        throat = soft(lp(saw(ph) + .8 * saw(ph * 1.013) + .7 * saw(ph * .5) + .5 * saw(ph * 2.02), 2100) * (1 + .7 * lp(noise(n, s + 1), 55) * 7) * flap, 3.0)
-        high = np.cumsum(f * 7.5 * bend * (1 + .04 * lp(noise(n, s + 5), 40) * 9)) / SR
-        scream = bp(saw(high) + .7 * saw(high * 1.31), 500, 3800) * np.interp(t, (0, .2, .7, 1.9, n), (0, .5, 1, .5, 0)) * .55
-        return reverb(soft(mix(throat * env * 1.2, scream, bp(noise(n, s + 2), 300, 3000) * env * .8 * flap, conch(f * 2, 3.4, s + 3) * .4, lp(noise(n, s + 4), 110, 3) * env * 3.2), 1.6), sec=4.2, wet=.36, pre=.07, dark=2900, seed=s)
-    return one
+ROAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src/serpents/roar.mp3')          # the user's (2026-12-24: "use these for the serpent roars"); gitignored: what is built stays
+
+
+def dragon(rate=1.0, low=0.0):
+    """The user's roar, slowed down to {rate} of itself (as far down in pitch); {low}: how much of itself an octave under is behind it."""
+    import librosa
+    y = librosa.load(ROAR, sr=SR, mono=True)[0]
+    y = y[int(.07 * SR):]
+    slow_ = lambda k: np.interp(np.arange(0, len(y) - 1, k), np.arange(len(y)), y)
+    out = slow_(rate)
+    if low:
+        out = mix(out, lp(slow_(rate * .5), 900)[:len(out)] * low * np.interp(np.arange(len(out)) / len(out), (0, .8, 1), (1, 1, 0)))
+    return out
+
+
+def roar(rate, low, s):
+    """One of them says so: the recording, all of it, and the bowl giving it back."""
+    return lambda: reverb(soft(norm(dragon(rate, low)), 1.5), sec=3.2, wet=.20, pre=.09, dark=3000, seed=s)
+
+
+def snarl():
+    """In its throat, behind its teeth, all the while it looks at you: the same animal, a long way down, coming in breaths."""
+    y = lp(dragon(.42, .5), 1500)
+    y = y[int(.6 * SR):int(2.3 * SR)]
+    t = np.arange(len(y)) / SR
+    flap = .35 + .65 * np.clip(np.sin(TAU * np.cumsum(np.interp(t, (0, 1.7), (15, 25))) / SR), 0, 1) ** .7
+    return reverb(soft(norm(y * flap * np.interp(t, (0, .3, .7, .9, 1.6, 1.7), (0, .8, .55, .85, 1, 0))), 2.0), sec=1.0, wet=.16, pre=.03, dark=1800, seed=870)
+
+
+def snap():
+    """Its jaws, shut on nothing: bone on bone, as big as gates."""
+    return reverb(soft(mix(hit(.12, 60, 880, 500, 5200) * 1.5, at(hit(.4, 13, 881, 130, 1500) * 1.4, .008), drum(48, .8, 1.0, 882) * 1.5, at(rattle(.3, 40, 883, 1500, 6000) * .5, .02)), 1.8), sec=2.0, wet=.28, pre=.05, dark=3200, seed=880)
 
 
 def sky():
@@ -391,7 +409,9 @@ def glint():
 
 MADE = {k: globals()[k] for k in ('leave', 'dark', 'gather', 'eyes', 'petals', 'flare', 'lights', 'bow', 'draw', 'loose', 'struck', 'growl', 'rumble', 'emerge', 'launch', 'burst', 'teeth', 'jaw', 'solo', 'over', 'clap', 'girls', 'spin', 'glint')}
 MADE.update(sky=sky, climb=climb, call1=call(36.7, 820, 1.0), call2=call(29.1, 840, 1.189), drawn=drawn, debris=debris)
-MADE.update(roar1=roar(58.3, 170), roar2=roar(43.7, 175))
+MADE.update(snap=snap)
+if os.path.exists(ROAR):
+    MADE.update(roar1=roar(.94, .25, 170), roar2=roar(.74, .55, 175), snarl=snarl)
 
 
 def weigh(make):
@@ -405,11 +425,11 @@ def weigh(make):
     return one
 
 
-BIG = ('sky', 'call1', 'call2', 'debris', 'struck', 'growl', 'rumble', 'emerge', 'burst', 'roar1', 'roar2', 'jaw', 'teeth', 'over')
+BIG = ('sky', 'call1', 'call2', 'debris', 'struck', 'growl', 'rumble', 'emerge', 'burst', 'jaw', 'teeth', 'over')
 MADE.update({k: weigh(MADE[k]) for k in BIG})
 # what the serpents come out to: boss.cine_serpent_<name>, as loud as they are made (client/SoundMix halves every other effect), and heard at the moon, where the camera is with them, a hundred
 # and seventy blocks from the sand (at 128 their roars were not in the picture at all)
-SERPENT = ('sky', 'climb', 'call1', 'call2', 'drawn', 'debris', 'emerge', 'launch', 'burst', 'over', 'roar1', 'roar2')
+SERPENT = ('sky', 'climb', 'call1', 'call2', 'drawn', 'debris', 'snarl', 'snap', 'emerge', 'launch', 'burst', 'over', 'roar1', 'roar2')
 MOON = 512
 HEARTS = 4                 # (no two beats of it quite the same)
 
@@ -427,9 +447,9 @@ def main():
         entry = lambda reach: {'category': 'neutral', 'sounds': [{'name': 'papon:guardian/' + name, 'attenuation_distance': reach}]}
         if name in SERPENT:
             s['boss.cine_serpent_' + name] = entry(MOON)
-        if name not in SERPENT[:6]:
+        if name not in SERPENT[:8]:
             # (the fire: as loud as it is made)
-            s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = entry(MOON if name in ('struck', 'growl', 'rumble', 'teeth', 'jaw') else 128 if name in ('lights', 'emerge', 'launch', 'burst', 'over', 'roar1', 'roar2') else 64)
+            s[('boss.cine_' if name in ('petals', 'flare') else 'guardian.') + name] = entry(MOON if name in ('struck', 'growl', 'rumble', 'teeth', 'jaw') else 256 if name in ('roar1', 'roar2') else 128 if name in ('lights', 'emerge', 'launch', 'burst', 'over') else 64)
     for old in ('stop', 'nod', 'blow', 'tear', 'petals', 'flare', 'crack1', 'crack2', 'crack3'):          # (the crust: gone)
         s.pop('guardian.' + old, None)
     if '--events' not in sys.argv and (not only or 'heart' in only):

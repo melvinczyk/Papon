@@ -516,10 +516,15 @@ class Picture:
         cv.color[:] = cv.color * (1 - n) + np.array([0.012, 0.014, 0.03]) * n
         if fr.get('moonlit', 0):
             m = np.array(fr['moon'], float) - cv.eye
-            m /= np.linalg.norm(m)
+            away = np.linalg.norm(m)
+            m /= away
             r = np.cross(m, [0, 1, 0])
             r /= np.linalg.norm(r)
             u = np.cross(r, m)
+            if fr.get('moonstands'):
+                # (GuardianScene.moonStands: there, square to the middle of the sand, and as big as it is)
+                big = fr['moonstands'] / max(30, away)
+                r, u = np.array([big, 0, 0]), np.array([0, math.cos(math.radians(38)), math.sin(math.radians(38))]) * big
             q = np.array([[m * 90 + r * a * 15 + u * b * 15 + cv.eye for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))]])
             tid = self.k.moon0 if fr.get('bone') else self.k.moon
             im = self.k.atlas.info[tid]

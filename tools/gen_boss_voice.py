@@ -706,7 +706,7 @@ LINES = {
     # (in three since they come out of the moon one after the other, each on his name)
     'p4_quetzal': ("Quetzalcóatl!", 'god_name'),
     'p4_kukul': ("Kukulcán!", 'god_name'),
-    'p4_meet':  ("Come DOWN... and meet the one who wants MY throne!", 'cry'),
+    'p4_meet':  ("Come DOWN and meet the one who wants MY throne!", 'cry'),
     'p4_talking': ("NOW... we're TALKING!", 'talk'),
     'p4_honor':  ("Señores... it has been an honor, every single night. But I need you to play one last song for me.", 'sincere'),
     'p4_muchachas': ("Hey! Where are my muchachas?", 'muchachas'),
@@ -882,10 +882,10 @@ ONCE = 88          # the tick of the line "Not one time." starts on
 PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
 PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("My brothers... my sisters.", 'sisters', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
 PARTS['soul_ask'] = [("Tonight, I ask you for everything.", 'everything', 0.75), ("Give me your hearts!", 'hearts', 0.35), ("Give me your SOULS!", 'souls', 0.55), ("GRANT ME YOUR STRENGTH!", 'strength', 0)]
-PARTS['p4_meet'] = [("Come DOWN! And meet the one... who wants MY THRONE!", 'mythrone', 0)]      # (in one breath: on its own "down" lost its n to what is said after it)
+PARTS['p4_meet'] = [("Come DOWN and meet the one who wants MY throne!", 'mythrone', 0)]      # (these three: tools/call_names.py)
 PARTS['p4_talking'] = [("NOW we're TALKING!!", 'blaze', 0)]
-PARTS['p4_quetzal'] = [("QUETZALCÓATL!!", 'summon', 0)]
-PARTS['p4_kukul'] = [("KUKULCÁN!!", 'summon', 0)]
+PARTS['p4_quetzal'] = [("¡Quetzalcóatl!", 'summon', 0)]
+PARTS['p4_kukul'] = [("¡Kukulcán!", 'summon', 0)]
 PARTS['p4_honor'] = [("Señores...", 'senores', 0.45), ("it has been an honor, every single night.", 'anhonor', 0.7), ("But I need you to play one last SONG for me.", 'lastsong', 0)]
 PARTS['p4_muchachas'] = [("HEY!! Where are my MUCHACHAS?!", 'wheregirls', 0)]
 PARTS['p4_dance'] = [("This was NEVER a fight, amigo.", 'neverfight', 0.3), ("It is... a DANCE!", 'adance', 0.4), ("Keep up with me...", 'keepup', 0.15), ("or FALL.", 'orfall', 0)]
@@ -1267,7 +1267,8 @@ PICKED = {
           # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them
           # (and again, shouted: the user, "monotone and no emotion") by their tune: NOW at 311 Hz, "TALKING" 345 falling to 108; ON 369 to 201; "a good TIME" from 190 up to 369 and held;
           # the first name 295 up to 333, two seconds and a half of it; the second 361 down to 282; low and sly, and up to 306 on "MY THRONE"
-          'p4_talking.0': 44, 'p4_goodtime.0': 63, 'p4_goodtime.1': 60, 'p4_quetzal.0': 29, 'p4_kukul.0': 53, 'p4_meet.0': 35, 'p4_muchachas.0': 33, 'p4_honor.0': 32, 'p4_honor.1': 82, 'p4_honor.2': 36, 'p4_dance.0': 90, 'p4_dance.1': 75, 'p4_dance.2': 91, 'p4_dance.3': 86,
+          'p4_talking.0': 44, 'p4_goodtime.0': 63, 'p4_goodtime.1': 60, 'p4_quetzal.0': 0, 'p4_kukul.0': 0, 'p4_meet.0': 0,          # (tools/call_names.py)
+          'p4_muchachas.0': 33, 'p4_honor.0': 32, 'p4_honor.1': 82, 'p4_honor.2': 36, 'p4_dance.0': 90, 'p4_dance.1': 75, 'p4_dance.2': 91, 'p4_dance.3': 86,
           # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
           # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
           'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,

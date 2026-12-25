@@ -119,6 +119,12 @@ public final class MuertosSky {
         Vec3 up = right.cross(d).normalize();
         Vec3 c = d.scale(90);
         float r = 15F;
+        if (com.groid.papon.boss.GuardianScene.moonStands(b.getBossState())) {
+            // (as big as it is from the middle of the sand, there, and square to that: drawn at ninety blocks, as far as anything is drawn in the sky)
+            right = new Vec3(1, 0, 0);
+            up = new Vec3(0, Math.cos(PaponBossEntity.MOON_ELEV), Math.sin(PaponBossEntity.MOON_ELEV));
+            r = (float) (15F * PaponBossEntity.MOON_DIST / Math.max(30, b.moonPos().distanceTo(cam)));
+        }
         Matrix4f m = pose.last().pose();
         RenderSystem.enableBlend();
         RenderSystem.disableDepthTest();

@@ -83,7 +83,10 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         if (s > 0) {
             animateHead(e, head, partial, time);
             float deep = moon ? com.groid.papon.boss.GuardianScene.deep(s) : 1;
-            place(pose, path, origin, s, s - SkySerpentEntity.HEAD * deep, () -> draw(head.root, pose, buffers, tex(e, "head"), lit, scale * deep, deep));
+            place(pose, path, origin, s, s - SkySerpentEntity.HEAD * deep, () -> {
+                thrash(pose, SkySerpentEntity.thrash(e.roared(partial), e.kind()), SkySerpentEntity.HEAD * deep);
+                draw(head.root, pose, buffers, tex(e, "head"), lit, scale * deep, deep);
+            });
         }
         // the segments
         ModelPart seg = body.part(kind + "_segment"), main = body.part("body"), tail = body.part("tail"), collar = body.part("collar");
@@ -134,6 +137,15 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             }
         }
         OWN.endBatch();
+    }
+
+    /** Its head thrown about on its neck ({@code place} has it by the middle, {@code long_} blocks of it). */
+    static void thrash(PoseStack pose, float[] a, double long_) {
+        pose.translate(0, 0, long_ / 2);
+        pose.mulPose(Axis.YP.rotation(a[0]));
+        pose.mulPose(Axis.XP.rotation(a[1]));
+        pose.mulPose(Axis.ZP.rotation(a[2]));
+        pose.translate(0, 0, -long_ / 2);
     }
 
     private static ResourceLocation end(String name, String part) { return PaponMod.id("textures/entity/serpent_" + name + "_" + part + ".png"); }

@@ -494,7 +494,7 @@ public final class BossFace {
             BossState.P4_HALFBAKED, new God("p4.", new Mien("halfbaked", -156, "serene"), new Mien("rises", 6, "cold", 0, -0.2F), new Mien("rises", 34, "aura", 0, 0.3F), new Mien("smirk6", -4, "aura"), new Mien("smirk6", 6, "smirk")),
             BossState.P4_BOW, new God("p4.", new Mien("jaw6", -104, "aura", 0, 0.4F), new Mien("jaw6", -70, "cold", 0, 0.6F), new Mien("jaw6", -34, "aura", 0, 0.6F), new Mien("gape", 2, "wonder", 0, 0.6F), new Mien("inside", 24, "adored", 0, 0.6F)),
             BossState.P4_SERPENTS, new God("p4.", new Mien("quetzal", -8, "adored", 0, 0.6F), new Mien("quetzal", -1, "wild", 0, 0.8F), new Mien("rumble", -2, "adored", 0, 0.7F), new Mien("kukul", -2, "wild", 0, 0.8F), new Mien("out2", 0, "teeth", 0, 0.6F), new Mien("around", 0, "adored", 0, 0.6F),
-                    new Mien("meet", -4, "charm", 0, 0.5F), new Mien("meet", 44, "you"), new Mien("meet", 62, "outraged"), new Mien("plunge", -8, "smirk"), new Mien("plunge", 6, "teeth", 0, 0.4F)),
+                    new Mien("meet", -4, "charm", 0, 0.5F), new Mien("meet", 20, "you"), new Mien("meet", 32, "outraged"), new Mien("plunge", -8, "smirk"), new Mien("plunge", 6, "teeth", 0, 0.4F)),
             BossState.P4_TALKING, new God("p4.", new Mien("talking", -6, "teeth")),
             BossState.P4_TOBAND, new God("p4.", new Mien("comes", -201, "aura"), new Mien("comes", 44, "warm")),
             BossState.P4_HONOR, new God("p4.", new Mien("honor", -14, "warm"), new Mien("honor", 6, "serene"), new Mien("been", 6, "sad", 0, -0.2F), new Mien("need", -6, "warm"), new Mien("need", 34, "charm"), new Mien("farewell_a", 10, "warm", -0.5F, 0), new Mien("hug", 0, "sad", 0, -0.2F),

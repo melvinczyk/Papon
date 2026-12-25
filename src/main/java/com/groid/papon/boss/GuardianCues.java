@@ -85,19 +85,23 @@ public final class GuardianCues {
         far(l, "p4.rumble", 0, "papon:guardian.rumble", 1.0F, 1.0F);
         far(l, "p4.out1", 0, "papon:boss.cine_serpent_emerge", 0.8F, 1.0F);
         far(l, "p4.out1", 0, "papon:boss.cine_serpent_climb", 0.7F, 1.0F);
+        // (it looks at you with its teeth bared: what is in its throat all that while, till it shuts them, for the roar)
+        far(l, "p4.out1", 7, "papon:boss.cine_serpent_snarl", 1.0F, 1.0F);
         far(l, "", GuardianScene.roars(0)[0], "papon:boss.cine_serpent_roar1", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(0)[0] + 1, "papon:boss.cine_serpent_call1", 0.9F, 1.0F);
+        far(l, "", GuardianScene.roars(0)[0] + 1, "papon:boss.cine_serpent_call1", 0.45F, 1.0F);
         far(l, "p4.out1", GuardianScene.HOLD[0] + 2, "papon:boss.cine_serpent_launch", 0.8F, 1.0F);
         far(l, "p4.out1", GuardianScene.HOLD[0] + 6, "papon:boss.cine_serpent_debris", 1.0F, 1.0F);
         far(l, "p4.out2", GuardianScene.HOLD[1] - 22, "papon:boss.cine_serpent_drawn", 0.8F, 1.0F);
         far(l, "p4.out2", GuardianScene.HOLD[1] - 4, "papon:boss.cine_serpent_burst", 1.0F, 1.0F);
         far(l, "", GuardianScene.roars(1)[0] + 1, "papon:boss.cine_serpent_roar2", 1.0F, 1.0F);
-        far(l, "", GuardianScene.roars(1)[0] + 3, "papon:boss.cine_serpent_call2", 0.9F, 1.0F);
+        far(l, "", GuardianScene.roars(1)[0] + 3, "papon:boss.cine_serpent_call2", 0.45F, 1.0F);
         far(l, "p4.over", 0, "papon:boss.cine_serpent_over", 0.8F, 1.0F);
         far(l, "", GuardianScene.roars(0)[1], "papon:boss.cine_serpent_roar1", 0.8F, 1.06F);
         far(l, "", GuardianScene.roars(1)[1], "papon:boss.cine_serpent_roar2", 0.8F, 1.06F);
-        far(l, "", GuardianScene.roars(0)[1] + 1, "papon:boss.cine_serpent_call1", 0.6F, 1.12F);
-        far(l, "p4.meet", 50, "papon:guardian.teeth", 0.8F, 0.8F);
+        far(l, "", GuardianScene.roars(0)[1] + 1, "papon:boss.cine_serpent_call1", 0.35F, 1.12F);
+        far(l, "p4.meet", 42, "papon:guardian.teeth", 0.8F, 0.8F);
+        // their jaws, on nothing, going over the house; and at each other
+        for (int at : new int[]{GuardianScene.SNAPS[0][0], GuardianScene.SNAPS[0][1], GuardianScene.SNAPS[0][2]}) far(l, "p4.out1", at, "papon:boss.cine_serpent_snap", 0.8F, 0.94F + 0.05F * (at % 3));
         far(l, "p4.plunge", 6, "papon:boss.cine_serpent_launch", 0.8F, 1.1F);
         // and them: not a breath, until it has said so; and then up on their feet, all of them; as the other goes over; and when the two of them meet
         house(l, "", GuardianScene.roars(0)[0] + 16, "roar", 1.0F, 1.0F);

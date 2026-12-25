@@ -69,7 +69,7 @@ public final class GuardianFx {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
             case P4_BOW -> { if (t < GuardianScene.BOW_LOOSE) house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); mouth(f, s, t); tremor(f, s, t); }
-            case P4_SERPENTS -> { mouth(f, s, t); tremor(f, s, t); out(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
+            case P4_SERPENTS -> { mouth(f, s, t); tremor(f, s, t); out(f, s, t); breath(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
             case P4_TALKING -> rockets(f, t - at("talking") - 8, 22);
             case P4_TOBAND -> lamps(f, s, t);
             case P4_HONOR -> { lamps(f, s, t); rockets(f, t - at("song"), 9); }
@@ -455,6 +455,30 @@ public final class GuardianFx {
                 Vec3 p = GuardianScene.MOUTH.add(Math.cos(a) * (13 + d * fast), 0, 0).add(up.scale(Math.sin(a) * (11 + d * fast))).add(way.scale(d * (0.25 + 1.5 * fast * rnd(i, 96)))).add(0, -0.028 * d * d, 0);
                 Vec3 x = new Vec3(Math.cos(turn) * r, Math.sin(turn) * r, 0), y = new Vec3(-Math.sin(turn) * r, Math.cos(turn) * r, 0.5 * r);
                 TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), c, fades, fades);
+            }
+        }
+    }
+
+    /** What comes up out of them with it: green fire, down in the throat of it and then all over whoever it is roaring at. */
+    private static void breath(TaleFx.Frame f, BossState s, float t) {
+        for (int kind = 0; kind < 2; kind++) for (int from : GuardianScene.roars(kind)) {
+            float r = t - from;
+            if (r < 0 || r > 54) continue;
+            com.groid.papon.boss.SerpentPath path = GuardianScene.path(kind);
+            double q = GuardianScene.run(kind, GuardianScene.flown(kind, s, t));
+            Vec3 snout = path.at(q), way = snout.subtract(path.at(q - 5)).normalize(), throat = path.at(q - 7);
+            float wide = ramp(r, 1, 7) * (1 - ramp(r, 34, 48));
+            glow(f, throat, 4.6, SOUL, 0.62F * wide * (0.8F + 0.2F * Mth.sin(t * 1.9F)));
+            glow(f, throat, 2.2, SOUL_CORE, 0.5F * wide);
+            Vec3 x = way.cross(new Vec3(0, 1, 0)).normalize(), y = x.cross(way);
+            for (int i = 0; i < 70; i++) {
+                float d = r - 34 * rnd(i, 111), life = 9 + 10 * rnd(i, 112);
+                if (d < 0 || d > life) continue;
+                double a = rnd(i, 113) * 6.283 + d * 0.12, out = 0.4 + d * (0.10 + 0.32 * rnd(i, 114)), w = (0.16 + 0.34 * rnd(i, 115)) * (1 - 0.6 * d / life), turn = d * 0.4 + i;
+                Vec3 p = throat.add(way.scale(2 + d * (0.9 + 0.7 * rnd(i, 116)))).add(x.scale(Math.cos(a) * out)).add(y.scale(Math.sin(a) * out + 0.004 * d * d));
+                Vec3 u = x.scale(Math.cos(turn) * w).add(y.scale(Math.sin(turn) * w)), v = x.scale(-Math.sin(turn) * w).add(y.scale(Math.cos(turn) * w));
+                float k = 1 - d / life;
+                TaleFx.quad(f, p.subtract(u), p.subtract(v), p.add(u), p.add(v), d < 3 ? SOUL_CORE : SOUL, 0.95F * k, 0.95F * k);
             }
         }
     }

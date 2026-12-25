@@ -9239,7 +9239,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                         spawnSerpent(level, k, false).outOfTheMoon();
                     }
                     SkySerpentEntity q = serpent(level, k);
-                    if (q != null) for (int at : GuardianScene.roars(k)) if (t == at) q.roar();
+                    if (q != null) for (int at : GuardianScene.roars(k)) if (t == at) q.roar(false);
                 }
                 if (t == GuardianScene.roars(0)[0] + 12) {
                     crowdMood(level, CrowdMood.FIESTA);

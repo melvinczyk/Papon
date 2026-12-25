@@ -1473,10 +1473,10 @@ public final class Cinematic {
                 yield new Shot(h.add(-12.5 + 2.5 * q - 1.5 * back, -5.5 + 2.0 * q, 15 - 3 * q + 3 * back), h.add(0.5, -0.5, 1), (float) (48 + 6 * back), 0, cut, true);
             }
             // and it goes, over your head, and it goes on going
-            case 649 -> { Vec3 h = bowl.add(com.groid.papon.boss.GuardianScene.path(0).at(66)); double q = smooth(Mth.clamp((d - 8) / 20, 0, 1)); yield new Shot(h.add(-4.5, -9.5, 5), h.add(-2.5 + 4 * q, 3.0 + 3.5 * q, -22), (float) (54 + 14 * q), 0, cut, true); }
+            case 649 -> { Vec3 h = bowl.add(com.groid.papon.boss.GuardianScene.path(0).at(66)); double q = smooth(Mth.clamp((d - 8) / 20, 0, 1)); yield new Shot(h.add(-4.5, -15, 5), h.add(-2.5 + 4 * q, 1.0 + 3.5 * q, -22), (float) (54 + 14 * q), 0, cut, true); }
             // the other name; and that one does not wait: out of there, and at you
             case 650 -> { double q = smooth(Mth.clamp(d / 24, 0, 1)); yield new Shot(bowl(4.6 - 0.2 * q, 0.8, 8.2 - 0.4 * q), bowl(2.2, 8.6, -10), 70, 0, cut, true); }
-            case 651 -> { Vec3 h = bowl.add(com.groid.papon.boss.GuardianScene.path(1).at(58)); double q = smooth(Mth.clamp((d - 18) / 12, 0, 1)); yield new Shot(h.add(-3.0, -5.0, 6), bowl.add(com.groid.papon.boss.GuardianScene.MOUTH).add(-1, 1 - 2 * q, 0), (float) (44 + 22 * q), 0, cut, true); }
+            case 651 -> { Vec3 h = bowl.add(com.groid.papon.boss.GuardianScene.path(1).at(57)); double q = smooth(Mth.clamp((d - 18) / 12, 0, 1)); yield new Shot(h.add(0.6, -2.2, 1.5), bowl.add(com.groid.papon.boss.GuardianScene.MOUTH).add(-6, 0.5 - 1.5 * q, 0), (float) (52 + 20 * q), 0, cut, true); }
             case 652 -> new Shot(bowl(9.9 + d * 0.04, 8.4, 38.6), bowl(12.0 + d * 0.04, 9.9, 45), 48, 0, cut, true);
             case 653 -> { double k = smooth(Mth.clamp(d / 42, 0, 1)); yield new Shot(bowl(96 - 5 * k, 61 - 3 * k, 72 + 4 * k), bowl(34 - 8 * k, 40, -16 + 8 * k), 68, 0, cut, true); }
             case 654 -> new Shot(bowl(1.0 - d * 0.004, 2.5, -37.4), bowl(-1.5, 3.7, -41), 50, 0, cut, true);

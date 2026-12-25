@@ -369,6 +369,13 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - Its roars, launches and burst were silent on screen: made on the sand, 128 blocks of reach, the camera up to 176 away. Now `boss.cine_serpent_*`, 512. New: `sky` (the mouth stands open), `climb` (drums and voices as it comes, a breath of nothing), `call1`/`call2` (under each roar), `debris`, `drawn` (before the burst); the second roar where they meet, which had none. All of them go under his lines (`SoundMix`), 5 dB clear or more.
 - `tools/fight_sound.py` now follows the camera's distance for as long as a sound rings, as the game does.
 
+### The serpents again (2026-12-24, the user: use my recording for the roars; the names are horrendous; "my throne" too late; Kukulcán does not come out of the moon; more aggressive)
+- **Roars** are the user's recording (`tools/src/serpents/roar.mp3`, gitignored), in `gen_guardian_sounds.py` (`dragon`): Quetzalcóatl near as it is, Kukulcán slower and an octave under itself; `snarl` is the same animal slowed down, `snap` their jaws. In the fight `SkySerpentEntity.roar()` sends the same two to everybody within 256 blocks (it was the vanilla dragon's); his scene calls `roar(false)`, its sounds are `GuardianCues`'.
+- **Names and "Come down"**: `tools/call_names.py`. Spoken as Spanish at the end of a phrase ("¡Ven a mí, gran ...!") and cut out where the k closes; Whisper starts the word early, on the "gran", so a new cut must be heard again. The line is one sentence with no mark in it to stop at (4.1 s became 2.5, no gap over .05 s). The beats after them are shorter.
+- **The moon stands still** in P4_BOW and P4_SERPENTS (`GuardianScene.moonStands`, `MuertosSky`, `fight_draw.py`): it was a picture 90 blocks from the camera wherever that was, so from up there it was not where the serpents came from. Shot 651 looks from Kukulcán's line into the mouth.
+- **Angrier**: teeth bared and shivering (`GuardianScene.bares`), bites on the way round (`SNAPS`, ticks out: keep the cues in step), the first strikes at the lens as it roars (`STRIKE`), heads thrown about while they roar (`SkySerpentEntity.thrash`, the fight too), green fire out of the throat (`GuardianFx.breath`).
+- Shot 649 stays 15 blocks under the head: at 9.5 the frill went through the camera.
+
 ## Scene 7 as built (2026-12-24): his death
 `P5_FALL` (308 t) → `P5_YOU` (156) → `P5_GOODBYE` (865) → `P5_LOOSE` (386) → `P5_THRONE` (622) → `P5_FAREWELL` (1807, the song's first 90 s) → black → the credits. 207 s. Simulator scene `death`, 62 shots, panels 217 to 278. **You are in it again**, in your own skin.
 

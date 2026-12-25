@@ -1125,6 +1125,7 @@ final class FightDraw {
                 JsonArray face = new JsonArray();
                 for (com.groid.papon.client.MoonFace.Piece q : com.groid.papon.client.MoonFace.of(jaw)) face.add(list(new float[]{q.throat() ? 1 : 0, q.x0(), q.y0(), q.x1(), q.y1(), q.u0(), q.v0(), q.u1(), q.v1()}));
                 o.add("moonface", face);
+                o.addProperty("moonstands", GuardianScene.moonStands(k.state()) ? com.groid.papon.boss.PaponBossEntity.MOON_DIST : 0);
             }
         }
         return o;

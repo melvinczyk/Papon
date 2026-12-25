@@ -156,7 +156,7 @@ final class Dead {
         @Override public void unsetDefaultColor() {}
     }
 
-    private static Method place, ruffle;
+    private static Method place, ruffle, thrash;
 
     static SerpentModel model(String name) throws Exception {
         @SuppressWarnings("unchecked") Map<String, SerpentModel> cache = (Map<String, SerpentModel>) Cast.get(SerpentModel.class, null, "CACHE");
@@ -183,6 +183,7 @@ final class Dead {
         if (GuardianScene.flown(0, st, t) <= 0 || Boolean.getBoolean("fight.list")) return;          // (half a gigabyte of them, tick by tick, and nothing to draw)
         if (place == null) {
             (place = SkySerpentRenderer.class.getDeclaredMethod("place", PoseStack.class, SerpentPath.class, Vec3.class, double.class, double.class, Runnable.class)).setAccessible(true);
+            (thrash = SkySerpentRenderer.class.getDeclaredMethod("thrash", PoseStack.class, float[].class, double.class)).setAccessible(true);
             (ruffle = SkySerpentRenderer.class.getDeclaredMethod("ruffle", SerpentModel.class, String.class, float.class)).setAccessible(true);
         }
         for (int kind = 0; kind < 2; kind++) {
@@ -196,10 +197,14 @@ final class Dead {
             PoseStack pose = new PoseStack();
             int r = 999;
             if (st == P4_SERPENTS) for (int q : GuardianScene.roars(kind)) if (t >= q && t < q + 50) r = t - q;
-            head.gape(SkySerpentEntity.jaw(r, flown, kind), flown);
+            head.gape(Math.max(SkySerpentEntity.jaw(r, flown, kind), GuardianScene.bares(kind, flown)), flown);
+            float[] shakes = SkySerpentEntity.thrash(r, kind);
             ruffle.invoke(null, head, "crest_", flown);
             float far = GuardianScene.deep(s);
-            place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD * far, (Runnable) () -> part(pose, head.root, h, (float) SkySerpentEntity.SCALE * far));
+            place.invoke(null, pose, path, Vec3.ZERO, s, s - SkySerpentEntity.HEAD * far, (Runnable) () -> {
+                try { thrash.invoke(null, pose, shakes, SkySerpentEntity.HEAD * far); } catch (Exception e) { throw new RuntimeException(e); }
+                part(pose, head.root, h, (float) SkySerpentEntity.SCALE * far);
+            });
             ModelPart main = body.part("body"), tail = body.part("tail"), collar = body.part("collar");
             for (int i = 0; i <= SkySerpentEntity.SEGMENTS; i++) {
                 double a = s - SkySerpentEntity.HEAD - i * SkySerpentEntity.SEGMENT;

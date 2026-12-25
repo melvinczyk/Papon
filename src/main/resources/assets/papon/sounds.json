@@ -681,8 +681,8 @@
   "guardian.girls": {"category": "neutral", "sounds": [{"name": "papon:guardian/girls", "attenuation_distance": 64}]},
   "guardian.spin": {"category": "neutral", "sounds": [{"name": "papon:guardian/spin", "attenuation_distance": 64}]},
   "guardian.glint": {"category": "neutral", "sounds": [{"name": "papon:guardian/glint", "attenuation_distance": 64}]},
-  "guardian.roar1": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar1", "attenuation_distance": 128}]},
-  "guardian.roar2": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar2", "attenuation_distance": 128}]},
+  "guardian.roar1": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar1", "attenuation_distance": 256}]},
+  "guardian.roar2": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar2", "attenuation_distance": 256}]},
   "end.blow": {"category": "neutral", "sounds": [{"name": "papon:end/blow", "attenuation_distance": 128}]},
   "end.ringing": {"category": "neutral", "sounds": [{"name": "papon:end/ringing", "attenuation_distance": 64}]},
   "end.land": {"category": "neutral", "sounds": [{"name": "papon:end/land", "attenuation_distance": 64}]},
@@ -828,5 +828,7 @@
   "boss.cine_serpent_drawn": {"category": "neutral", "sounds": [{"name": "papon:guardian/drawn", "attenuation_distance": 512}]},
   "boss.cine_serpent_roar1": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar1", "attenuation_distance": 512}]},
   "boss.cine_serpent_roar2": {"category": "neutral", "sounds": [{"name": "papon:guardian/roar2", "attenuation_distance": 512}]},
-  "boss.cine_serpent_debris": {"category": "neutral", "sounds": [{"name": "papon:guardian/debris", "attenuation_distance": 512}]}
+  "boss.cine_serpent_debris": {"category": "neutral", "sounds": [{"name": "papon:guardian/debris", "attenuation_distance": 512}]},
+  "boss.cine_serpent_snap": {"category": "neutral", "sounds": [{"name": "papon:guardian/snap", "attenuation_distance": 512}]},
+  "boss.cine_serpent_snarl": {"category": "neutral", "sounds": [{"name": "papon:guardian/snarl", "attenuation_distance": 512}]}
 }
