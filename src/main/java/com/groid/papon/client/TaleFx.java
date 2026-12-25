@@ -18,6 +18,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -117,15 +118,27 @@ public final class TaleFx {
     }
 
     /** One of the meshes, lit like what stands round it. */
-    static void solid(SkinnedMesh mesh, Matrix4f m, VertexConsumer vc, int light) {
-        Vector3f v = new Vector3f(), n = new Vector3f();
+    static void solid(SkinnedMesh mesh, Matrix4f m, VertexConsumer vc, int light) { mesh(mesh, m, turn(), vc, 1, light, false); }
+
+    /** From the camera's way of looking back to the world's. */
+    private static Matrix3f turn() { return new Matrix3f(com.mojang.blaze3d.systems.RenderSystem.getInverseViewRotationMatrix()); }
+
+    /**
+     * Each side of it as bright as tools/fight_draw.py makes it (finale_raster.face_shade): by which way it lies in the world, on the side that is seen, and never under
+     * 0.7. The game's own two lights left a petal nearly black on every edge it turned to them: he went to brown leaves, not marigolds (the user, 2026-12-25). So the
+     * shade is in the colour, and the normal given is one both of the game's lights and KeyLight's fall full on.
+     */
+    private static void mesh(SkinnedMesh mesh, Matrix4f m, Matrix3f world, VertexConsumer vc, float alpha, int light, boolean shines) {
+        Vector3f v = new Vector3f(), n = new Vector3f(), up = new Matrix3f(world).transpose().transform(new Vector3f(0, 1, 0));
         for (int i : mesh.indices) {
             v.set(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2]);
             n.set(mesh.normals[i * 3], mesh.normals[i * 3 + 1], mesh.normals[i * 3 + 2]);
             m.transformPosition(v);
             m.transformDirection(n).normalize();
-            if (n.dot(v) > 0) n.negate();                           // (the throne was brown from the front: see thing)
-            vc.vertex(v.x, v.y, v.z, 1, 1, 1, 1, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
+            if (n.dot(v) > 0) n.negate();
+            world.transform(n);
+            float c = shines ? 1 : 0.4F + 0.6F * (0.6F * n.x * n.x + 0.8F * n.z * n.z + (n.y > 0 ? 1 : 0.5F) * n.y * n.y);
+            vc.vertex(v.x, v.y, v.z, c, c, c, alpha, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, light, up.x, up.y, up.z);
         }
     }
 
@@ -136,14 +149,6 @@ public final class TaleFx {
         ResourceLocation tex = skin < 0 ? mesh.texture : new ResourceLocation(mesh.texture.getNamespace(), mesh.texture.getPath().replace(".png", "_" + k.mesh.substring(skin + 1) + ".png"));
         Matrix4f m = new Matrix4f(view).translate((float) -cam.x, (float) -cam.y, (float) -cam.z).mul(k.at);
         VertexConsumer vc = buffers.getBuffer(k.alpha > 0.99F ? RenderType.entityCutoutNoCull(tex) : RenderType.entityTranslucent(tex));
-        Vector3f v = new Vector3f(), n = new Vector3f();
-        for (int i : mesh.indices) {
-            v.set(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2]);
-            n.set(mesh.normals[i * 3], mesh.normals[i * 3 + 1], mesh.normals[i * 3 + 2]);
-            m.transformPosition(v);
-            m.transformDirection(n).normalize();                    // (the game's two lights turn with the camera)
-            if (n.dot(v) > 0) n.negate();                           // (a sheet is lit on the side you see: his blood and the coupon lay dark on the floor)
-            vc.vertex(v.x, v.y, v.z, 1, 1, 1, k.alpha, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, n.x, n.y, n.z);
-        }
+        mesh(mesh, m, turn(), vc, k.alpha, LightTexture.FULL_BRIGHT, k.mesh.endsWith("end_sun") || k.mesh.endsWith("end_moon"));
     }
 }

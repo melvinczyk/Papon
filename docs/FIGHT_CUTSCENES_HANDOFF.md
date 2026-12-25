@@ -396,6 +396,7 @@ The simulator never asks any of these; every scene still to be filmed can have t
 - **Day and night ran late** (eased over a second; dusk took four to go) and the stands were lit crimson: `NightLight`, `DuskSky` take his end as `DeathScene` has it.
 - **Blood and petals on the floor were brown** from some sides: `TaleFx.thing`'s normals go with the camera, as the game's two lights do, and are of the side that is seen.
 - **By day everybody beside him was brown** on every side that was not up (the game's light comes from above, only he had the lamp by the camera): `KeyLight` is on the band, the stands, you and what `DeathFx` draws too, in every fight cutscene; `TaleFx.solid` (the throne) is lit on the side that is seen as well.
+- **He turned into brown leaves, not marigolds** (the user): 3000 petals at every angle, and the game's two lights leave whatever they do not reach at 0.4. `TaleFx.mesh` puts the simulator's own shade in the colour of each side (by the way it lies in the world, never under 0.7) and gives the game's lights a normal they fall full on; the serpents are left out of the lamp.
 - His vision swam a quarter as much as drawn: `BlurFx` goes by the picture's height.
 - **Light was about half as bright as drawn** (halo, dawn, souls: a sheet is seen from both sides at once in the drawing, and a glow fades evenly): `client/FightLight` draws it so, for scenes 2 to 8. The serpents were drawn over the light and hid it: solid things go first in `DeathFx.onRender`.
 - His fight's spotlight stood over him: `startEnd` puts it out.
