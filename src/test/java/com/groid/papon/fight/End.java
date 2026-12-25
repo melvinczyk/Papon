@@ -4,9 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.groid.papon.boss.BandRole;
 import com.groid.papon.boss.BossState;
+import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.CrowdMood;
 import com.groid.papon.boss.DeathCues;
 import com.groid.papon.boss.DeathScene;
+import com.groid.papon.boss.GuardianScene;
 import com.groid.papon.boss.SkySerpentEntity;
 import com.groid.papon.client.BossRenderer;
 import com.groid.papon.client.ColiseumCrowdRenderer;
@@ -22,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 
 /** Scene 7 for the drawn clip: who is where in the dead's bowl (boss/DeathScene), you as you are posed, his serpents, whom the year has gone over. */
@@ -192,5 +195,27 @@ final class End {
         Vec3 f = new Vec3(24.1, 9.6, 42.9), f2 = new Vec3(-45.4, 9.3, -31.6);
         who.put("fan", new SceneCritic.Who(f, f.add(0, -1.2, 0), 1.9, 60));
         who.put("hats", new SceneCritic.Who(f2, f2.add(0, -1.2, 0), 1.9, -60));
+    }
+
+    /** What is torn out of the bowl (boss/Ruin): each block, and each seat, with the tick it goes on and the one it is back on (P5_THRONE's: 10000 over). */
+    static com.google.gson.JsonObject ruin() throws Exception {
+        com.google.gson.JsonArray blocks = new com.google.gson.JsonArray(), seats = new com.google.gson.JsonArray();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (long[] b : FightSets.plan(true)) {
+            net.minecraft.core.BlockPos p = net.minecraft.core.BlockPos.of(b[0]);
+            int g = com.groid.papon.boss.Ruin.gone(p.getX(), p.getY(), p.getZ());
+            if (g != com.groid.papon.boss.Ruin.NEVER && seen.add(b[0]) && !FightSets.barrier(b)) for (int v : new int[]{p.getX(), p.getY(), p.getZ(), g, 10000 + com.groid.papon.boss.Ruin.back(p.getX(), p.getY(), p.getZ())}) blocks.add(v);
+        }
+        List<Coliseum.Seat> all = Coliseum.seats(12345, (int) GuardianScene.A, (int) GuardianScene.B);
+        for (int i = 0; i < all.size(); i++) {
+            Coliseum.Seat f = all.get(i);
+            int g = com.groid.papon.boss.Ruin.gone(net.minecraft.util.Mth.floor(f.x() + 0.5), (int) f.y() - 1, net.minecraft.util.Mth.floor(f.z() + 0.5));
+            if (g != com.groid.papon.boss.Ruin.NEVER) for (int v : new int[]{i, g, 10000 + com.groid.papon.boss.Ruin.back(net.minecraft.util.Mth.floor(f.x() + 0.5), (int) f.y() - 1, net.minecraft.util.Mth.floor(f.z() + 0.5)), Math.floorMod(f.seed(), 1009)}) seats.add(v);
+        }
+        System.out.println("ruin: " + blocks.size() / 5 + " blocks and " + seats.size() / 4 + " of " + all.size() + " seats of the bowl");
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.add("blocks", blocks);
+        o.add("seats", seats);
+        return o;
     }
 }

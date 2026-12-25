@@ -431,8 +431,14 @@ public final class ClientEvents {
         if (line == null || k < 1) return;
         var font = Minecraft.getInstance().font;
         int y = h - bar + 4;
+        // what he has said of it so far (its words come up as he gets to them)
+        String part = Captions.at(said.substring(said.lastIndexOf('.') + 1), (now - captionedAt) / 1000.0);
+        if (part != null) {
+            if (part.isEmpty()) return;
+            line = net.minecraft.network.chat.Component.literal(part);
+        }
         // two rows fit under the picture: more than that, or a story, goes a phrase at a time, as he says it
-        if (Cinematic.telling() || font.split(line, w - 40).size() > 2) {
+        if (part == null && Cinematic.telling() || font.split(line, w - 40).size() > 2) {
             var voice = com.groid.papon.boss.VoiceLines.line(said.substring(said.lastIndexOf('.') + 1));
             line = net.minecraft.network.chat.Component.literal(phrase(line.getString(), voice == null ? 0 : (now - captionedAt) / (float) (voice.length() * 1000)));
         }

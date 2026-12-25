@@ -864,5 +864,6 @@
   "end.sob": {"category": "neutral", "sounds": [{"name": "papon:end/sob", "attenuation_distance": 64}]},
   "end.sobs": {"category": "neutral", "sounds": [{"name": "papon:end/sobs", "attenuation_distance": 128}]},
   "end.few": {"category": "neutral", "sounds": [{"name": "papon:end/few", "attenuation_distance": 128}]},
-  "voice.band.p5_count": {"sounds": [{"name": "papon:voice/band/p5_count", "attenuation_distance": 48}]}
+  "voice.band.p5_count": {"sounds": [{"name": "papon:voice/band/p5_count", "attenuation_distance": 48}]},
+  "end.crumble": {"category": "neutral", "sounds": [{"name": "papon:end/crumble", "attenuation_distance": 64}]}
 }

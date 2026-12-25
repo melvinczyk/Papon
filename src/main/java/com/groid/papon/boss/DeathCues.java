@@ -130,7 +130,7 @@ public final class DeathCues {
         far(l, "fear", 0, "papon:end.panic", 1.0F, 1.0F);
         far(l, "rake", -20, "papon:guardian.roar2", 0.9F, 1.0F);
         // everything they go through, where they go through it
-        for (DeathScene.Strike k : DeathScene.strikes()) l.add(new Cue("", (int) k.when(), k.floor() ? k.out() ? "papon:end.burst" : "papon:end.smash" : "papon:end.rake", k.at().x, k.at().y + 0.3, k.at().z, 1.0F, k.at().x > 0 ? 1.0F : 0.93F));
+        for (DeathScene.Strike k : DeathScene.strikes()) l.add(new Cue("", (int) k.when(), k.floor() ? k.out() ? "papon:end.burst" : "papon:end.smash" : k.falls() ? "papon:end.crumble" : "papon:end.rake", k.at().x, k.at().y + 0.3, k.at().z, 1.0F, k.at().x > 0 ? 1.0F : 0.93F));
         far(l, "frost", 0, "papon:end.cold", 0.9F, 1.0F);
         far(l, "wild", -4, "papon:guardian.roar1", 1.0F, 0.94F);
         far(l, "ruin", 2, "papon:end.panic", 0.9F, 0.94F);

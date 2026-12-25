@@ -271,6 +271,10 @@ def pick(line, info):
     return best[3], best
 
 
+# from there on, seen to by hand: "He sings." (Rhubarb had it nearly shut all through, and it is said to the camera)
+BY_HAND = {'p5_men': (9.2, [[9.37, 'B'], [9.42, 'D'], [9.54, 'B'], [9.62, 'C'], [9.80, 'B'], [9.93, 'G'], [10.01, 'X']])}
+
+
 def shapes(line):
     """The mouth of a built line, Rhubarb's shapes as Papon's own (2026-12-24, the user: "have their lips move just like how papon is"): by its sounds, whatever language they are."""
     import subprocess
@@ -292,6 +296,9 @@ def lips(only=None):
     todo = [l for l in d['lines'] if not only or l in only]
     with ThreadPoolExecutor(4) as ex:
         d.setdefault('mouth', {}).update(zip(todo, ex.map(shapes, todo)))
+    for k, (t, own) in BY_HAND.items():
+        if k in todo:
+            d['mouth'][k] = [c for c in d['mouth'][k] if c[0] < t] + own
     d['mouth'] = {k: v for k, v in sorted(d['mouth'].items()) if k in d['lines']}
     with open(p, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(d, f, separators=(',', ':'))

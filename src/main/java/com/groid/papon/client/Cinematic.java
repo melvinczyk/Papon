@@ -145,7 +145,7 @@ public final class Cinematic {
     }
 
     /** Whether the cutscene is about {@code e} (its lines are in the letterbox's subtitles, not in a bubble over its head). */
-    public static boolean isSubject(Entity e) { return active && (subject == e || atTruck() && e instanceof com.groid.papon.entity.WanderingPaponEntity); }
+    public static boolean isSubject(Entity e) { return active && (subject == e || atTruck() && e instanceof com.groid.papon.entity.WanderingPaponEntity || atEnd() && e instanceof com.groid.papon.boss.MariachiEntity); }
 
     /** The encoded speech line of whoever the cutscene is about ("" when quiet). */
     public static String subjectSpeech() {
@@ -153,6 +153,8 @@ public final class Cinematic {
         String line = subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
         // at the truck the little one has a line of his own
         if (atTruck() && line.isEmpty()) for (var w : subject.level().getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, subject.getBoundingBox().inflate(8))) line = w.getSpeech();
+        // and at his death so does his singer
+        if (atEnd() && line.isEmpty()) for (var m : subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(48), m -> !m.hired() && m.getRole().singer())) line = m.getSpeech();
         return line;
     }
 

@@ -700,7 +700,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             double wx = at.x + s.x(), wy = at.y + s.y(), wz = at.z + s.z();
             float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
             if ((end != null && deadSweep > 0 ? !com.groid.papon.boss.DeathScene.passed(new Vec3(s.x(), s.y(), s.z()), end, endT) : turned(s.seed(), deadSweep)) != drawingDead) continue;
-            if (frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
+            // (where he sat is gone, and he with it: boss/Ruin)
+            double[] flung = end == null ? null : com.groid.papon.boss.Ruin.thrown(s, end, endT);
+            if (flung != null && s.y() + flung[1] < 0) continue;
+            if (flung == null && frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
             double d2 = cam.distanceToSqr(wx, wy, wz);
             // (nobody sits in the lens: one hat there is half the picture)
             if (Cinematic.isActive() && cam.distanceToSqr(wx, wy + 0.9, wz) < 2.2 * 2.2) continue;
@@ -750,7 +753,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             flagAmp = 0.05F + 0.05F * Math.min(1F, Math.abs(pose.armLZ + 20) / 30F);
             ps.pushPose();
             ps.translate(s.x(), s.y(), s.z());
+            if (flung != null) ps.translate(flung[0], flung[1], flung[2]);
             ps.mulPose(Axis.YP.rotationDegrees(180F - (s.yaw() + turn + pose.yaw)));
+            if (flung != null) { ps.translate(0, 0.8, 0); ps.mulPose(Axis.XP.rotationDegrees((float) flung[3])); ps.translate(0, -0.8, 0); }
             float size = 0.78F + rnd(seed, 7) * 0.16F;
             ps.scale(size, size, size);
             float[] skin = SKINS[(int) (rnd(seed, 8) * SKINS.length) % SKINS.length];

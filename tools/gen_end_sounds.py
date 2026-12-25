@@ -451,6 +451,15 @@ def rake():
     return reverb(soft(mix(1.6 * drum(44, 1.8, 1.3, 872), grind, at(rock(n - .1, 873, 95, 80, 4200), .05, 1.0), crackle(len(t), 40, .8, 874, 900) * e), 1.7), sec=2.8, wet=.28, pre=.03, dark=3800, seed=871)
 
 
+def crumble():
+    """A length of the wall with nothing under it: it cracks, it leans, and all of it is on the sand."""
+    n = 4.6
+    t = tt(n)
+    e = curve(t, (0, 0), (.25, .35), (.9, 1), (2.2, .55), (n, 0))
+    low = lp(noise(n, 881), 150) * e * 4
+    return reverb(soft(mix(hit(.7, 5, 882, 140, 5200) * 1.2, low, at(1.8 * drum(36, 2.2, 1.6, 883), .75), at(rock(n - .3, 884, 110, 70, 3600), .2, 1.0), at(rock(n - 1.1, 885, 70, 60, 2600), .9, 1.0)), 1.7), sec=2.8, wet=.28, pre=.03, dark=3400, seed=881)
+
+
 def glide():
     """Down out of a morning, and there is nothing wrong with them: two long bodies in the air, one after the other, and what each of them says."""
     n = 4.6
@@ -669,12 +678,12 @@ MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag'
         'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'few': few, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
         'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh,
         'inside': inside, 'quake': quake, 'panic': panic, 'ascent': ascent, 'pulse': pulse, 'dive': dive, 'impact': impact,
-        'smash': smash, 'burst': burst, 'rake': rake, 'glide': glide, 'coil': coil, 'murmur': murmur, 'sob': sob, 'sobs': sobs}
+        'smash': smash, 'burst': burst, 'rake': rake, 'crumble': crumble, 'glide': glide, 'coil': coil, 'murmur': murmur, 'sob': sob, 'sobs': sobs}
 FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'few', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath', 'smash', 'burst', 'rake', 'glide', 'coil', 'murmur', 'sobs'}
 
 
 # how loud the loudest 0.4 s of each is (dB; his song is at -9 in the clip): the end of the world is not a rumble in the next room
-LOUD = {'names': -6, 'name': -12, 'few': -9, 'drum': -6, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'quake': -8, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
+LOUD = {'names': -6, 'name': -12, 'few': -9, 'drum': -6, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'crumble': -7, 'quake': -8, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
 
 
 def loud(y, db):

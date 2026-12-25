@@ -36,6 +36,7 @@ public final class DeathAir {
         weather(f, s, t, eye);
         rubble(f, s, t, eye);
         ruin(f, s, t, eye);
+        fallen(f, s, t, eye);
         funnel(f, s, t, eye);
         return f;
     }
@@ -257,19 +258,20 @@ public final class DeathAir {
                 float open = Math.min(1, age / 3) * here;
                 for (int i = 0; i < 6; i++) {
                     double a = i * 0.262;
-                    AuraFx.sheet(f, c.x, 0.085 + 0.001 * i, c.z, new Vec3(Math.cos(a), 0, Math.sin(a)).scale(2.5 * open), new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(2.5 * open), new float[]{0.03F, 0.02F, 0.035F}, 1);
+                    AuraFx.sheet(f, c.x, 0.085 + 0.001 * i, c.z, new Vec3(Math.cos(a), 0, Math.sin(a)).scale(3.7 * open), new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(3.7 * open), new float[]{0.03F, 0.02F, 0.035F}, 1);
                 }
                 float up = ramp(age, 0, 5) * here;
-                for (int i = 0; i < 13; i++) {
-                    double a = i * 0.4833 + n, tilt = 0.5 + 0.5 * rnd(i, 111 + n), r = 3.3 + 0.7 * rnd(i, 112 + n);
+                for (int i = 0; i < 15; i++) {
+                    double a = i * 0.4189 + n, tilt = 0.5 + 0.6 * rnd(i, 111 + n), r = 4.6 + 0.9 * rnd(i, 112 + n);
                     Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), side = new Vec3(-out.z, 0, out.x), lie = out.scale(Math.cos(tilt)).add(0, -Math.sin(tilt), 0), top = side.cross(lie).scale(-1);
                     if (top.y < 0) top = top.scale(-1);
                     float shake = age < k.passing() ? 0.05F * Mth.sin(age * 1.9F + i * 2) : 0;
-                    block(f, c.add(out.scale(r)).add(0, -0.75 + 1.25 * up + shake, 0), lie.scale(1.15), top.scale(0.32), side.scale(0.75 + 0.3 * rnd(i, 113 + n)), i % 4 == 0 ? OCHRE : STONE, 1);
+                    block(f, c.add(out.scale(r)).add(0, -1.0 + 1.75 * up + shake, 0), lie.scale(1.3 + 0.7 * rnd(i, 114 + n)), top.scale(0.38), side.scale(0.95 + 0.4 * rnd(i, 113 + n)), i % 4 == 0 ? OCHRE : STONE, 1);
                 }
             }
+            if (k.floor()) split(f, c, n, Math.min(1, age / 9) * here);
             for (int i = 0; i < 54; i++) {
-                double a = rnd(i, 121 + n) * 6.283, size = 0.13 + 0.42 * Math.pow(rnd(i, 122 + n), 2), fast = 0.10 + 0.30 * rnd(i, 123 + n);
+                double a = rnd(i, 121 + n) * 6.283, size = 0.15 + 0.62 * Math.pow(rnd(i, 122 + n), 2), fast = 0.10 + 0.30 * rnd(i, 123 + n);
                 Vec3 in = new Vec3(-c.x, 0, -8 - c.z).normalize(), from = k.floor() ? c.add(Math.cos(a) * 2 * rnd(i, 124), 0, Math.sin(a) * 2 * rnd(i, 124)) : c.add(Math.cos(a) * 3, -2 + 3 * rnd(i, 124), Math.sin(a) * 3),
                         v = k.floor() ? new Vec3(Math.cos(a) * fast, 0.45 + 0.65 * rnd(i, 125 + n), Math.sin(a) * fast) : in.scale(0.10 + 0.5 * rnd(i, 126 + n)).add(Math.cos(a) * 0.16, 0.05 + 0.40 * rnd(i, 125 + n), Math.sin(a) * 0.16);
                 double g = 0.030, floor = size * 0.6, land = (v.y + Math.sqrt(v.y * v.y + 4 * g * Math.max(0, from.y - floor))) / (2 * g), m = Math.min(age, land);
@@ -291,6 +293,78 @@ public final class DeathAir {
                     Vec3 side = to.cross(UP).normalize();
                     puff(f, p, side, side.cross(to).normalize(), 0.7 + 0.055 * d, i + d * 0.01, 0.40F + 0.12F * rnd(i, 134), 0.46F * (1 - d / 62) * here);
                 }
+            }
+        }
+    }
+
+    /** The sand torn open from there, five ways, and stood up on one side of it. */
+    private static void split(AuraFx.Frame f, Vec3 c, int n, float k) {
+        for (int j = 0; j < 5; j++) {
+            double a = j * 1.2566 + n * 0.9;
+            Vec3 p = c.add(Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4);
+            for (int i = 0; i < 7 && i < 7 * k; i++) {
+                a += (rnd(i + j * 9, 161 + n) - 0.5) * 1.1;
+                Vec3 way = new Vec3(Math.cos(a), 0, Math.sin(a)), side = new Vec3(-way.z, 0, way.x), to = p.add(way.scale(1.7));
+                double wide = 0.55 * (1 - i / 7.5), e = Math.hypot(to.x / 57, to.z / 41);
+                // (not under him, nor up the steps, nor through his band)
+                if (e > 1 || to.distanceTo(DeathScene.END) < 4 || Math.abs(to.x) < 11 && to.z < -26) break;
+                Vec3 m = p.lerp(to, 0.5);
+                AuraFx.sheet(f, m.x, 0.092, m.z, way.scale(1.0), side.scale(wide), new float[]{0.03F, 0.02F, 0.035F}, 1);
+                if (i < 5) block(f, m.add(side.scale(wide + 0.45)).add(0, 0.10, 0), way.scale(0.80), new Vec3(-side.x * 0.45, 0.9, -side.z * 0.45).normalize().scale(0.16), side.scale(0.62).add(0, 0.30, 0), i % 3 == 0 ? OCHRE : STONE, 1);
+                p = to;
+            }
+        }
+    }
+
+    private static final float[] SOOT = {0.10F, 0.09F, 0.11F};
+
+    /** What Ruin has taken out of the stands and the wall, on the sand under where it was; and it burns up there, theirs, and the smoke of it stands over the bowl. */
+    private static void fallen(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
+        if (!falling(s)) return;
+        int n = 0;
+        for (com.groid.papon.boss.Ruin.Bite b : com.groid.papon.boss.Ruin.BITES) {
+            n++;
+            float[] q = since(new DeathScene.Strike(b.at(), b.when(), 1, false, false, 0), s, t);
+            float age = q[0], here = 1 - q[1];
+            if (age < 0 || here <= 0) continue;
+            double a = Math.atan2(b.at().z / 42, b.at().x / 58);
+            Vec3 foot = new Vec3(56.5 * Math.cos(a), 0, 40.5 * Math.sin(a)), in = new Vec3(-foot.x / (58 * 58), 0, -foot.z / (42 * 42)).normalize(), side = new Vec3(-in.z, 0, in.x);
+            for (int i = 0; i < (foot.distanceTo(eye) > 60 ? 24 : 46); i++) {
+                double r = rnd(i, 171 + n), size = 0.40 + 1.75 * r * r, off = 2 * rnd(i, 172 + n) - 1, out = 10 * Math.pow(rnd(i, 173 + n), 1.7) * (1 - 0.4 * Math.abs(off)), over = 20 + 26 * rnd(i, 174 + n);
+                Vec3 to = foot.add(side.scale(b.wide() * 0.95 * off)).add(in.scale(out)).add(0, 0.5 * size + 0.55 * Math.max(0, 3.5 - out) * rnd(i, 175 + n), 0);
+                if (Math.abs(to.x) < 13 && to.z < -26) continue;
+                Vec3 from = b.at().add(side.scale(b.wide() * 0.8 * off)).add(0, 7 * rnd(i, 176 + n) - 2, 0);
+                float k = Mth.clamp((age - 5 * rnd(i, 177 + n)) / (float) over, 0, 1);
+                if (k <= 0) continue;
+                Vec3 p = new Vec3(Mth.lerp(k, from.x, to.x), Mth.lerp(k * k, from.y, to.y) + 3 * Math.sin(Math.PI * k), Mth.lerp(k, from.z, to.z));
+                if (here < 1) p = from.lerp(p, here).add(0, 2.5 * here * (1 - here), 0);
+                if (p.distanceTo(eye) > (here < 1 ? 14 : 2.5) + size) tumbling(f, p, size * Math.min(1, here * 3), k * over * 0.13 * here, i, i % 6 == 0 ? OCHRE : i % 4 == 0 ? SOOT : STONE, 1);
+            }
+            float burns = ramp(age, 8, 40) * here;
+            if (burns <= 0) continue;
+            for (int j = 0; j < 12; j++) {
+                double off = (j + 0.5) / 6 - 1, big = (0.7 + 1.1 * rnd(j, 181 + n)) * burns;
+                Vec3 at = j % 2 == 0 ? foot.add(in.scale(1 + 3 * rnd(j, 182 + n))).add(side.scale(b.wide() * 0.7 * off)).add(0, 0.8, 0)
+                        : b.at().add(side.scale(b.wide() * 0.95 * off)).add(in.scale(-1.5)).add(0, -b.down() * (0.95 - 0.7 * Math.abs(off)), 0);
+                Vec3 look = at.subtract(eye);
+                if (look.length() < 6) continue;
+                Vec3 across = look.cross(UP).normalize();
+                AuraFx.glow(f, at.add(0, big, 0), 4.6 * big, new float[]{1F, 0.42F, 0.10F}, 0.30F * burns);
+                for (int i = 0; i < 16; i++) {
+                    float life = Mth.positiveModulo(rnd(i, 183 + j) + t * (0.045F + 0.03F * rnd(i, 184 + j)), 1);
+                    double w = 0.46 * big * (1.1 - life) * (0.6 + 0.7 * rnd(i, 185)), sway = 0.35 * big * Math.sin(t * 0.16 + i * 2.1 + j);
+                    float[] c = life < 0.22F ? new float[]{1F, 0.94F, 0.60F} : life < 0.5F ? new float[]{1F, 0.66F, 0.16F} : i % 2 == 0 ? new float[]{0.98F, 0.36F, 0.08F} : new float[]{0.72F, 0.16F, 0.06F};
+                    AuraFx.flame(f, at.add(across.scale((rnd(i, 186 + j) - 0.5) * 2.6 * big * (1 - 0.7 * life) + sway * life)).add(0, 3.9 * big * life, 0), across.scale(w), UP.scale(w * 1.5), c, 1, 0.92F * (1 - life * life));
+                }
+            }
+            // (it leans the way the two of them are going round)
+            for (int i = 0; i < 17; i++) {
+                float life = Mth.positiveModulo(i / 17F + t * 0.0055F, 1);
+                if (life * 34 > age * 0.45) continue;
+                Vec3 p = b.at().add(side.scale((rnd(i, 191 + n) - 0.5) * b.wide() + 9 * life * life)).add(in.scale(3 * life)).add(0, 2 + 36 * life, 0), to = p.subtract(eye);
+                if (to.length() < 9) continue;
+                Vec3 across = to.cross(UP).normalize();
+                puff(f, p, across, across.cross(to).normalize(), 1.6 + 4.6 * life, i + t * 0.004, 0.07F + 0.11F * life, 0.62F * burns * (1 - life) * Math.min(1, life * 8));
             }
         }
     }

@@ -3987,6 +3987,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         CaravanEntity van = van(level);
         if (van != null) van.setFloor(arena.contains(van.position()) ? arena.floorY() : null);
         BossState s = getBossState();
+        if (!s.theEnd() && s != BossState.DEATH) arena.wreck(level, s, 0);                  // (his death left by a command)
         if (inColiseum()) {
             containArena(level, van, s);
             if (s != BossState.DEATH) keepPortal(level);
@@ -13575,7 +13576,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         for (TruckCues.Cue c : DeathCues.CUES.getOrDefault(s, List.of())) if (c.at() == t) cue(level, c, bowl(new Vec3(c.x(), c.y(), c.z())));
         for (DeathCues.Said l : DeathCues.LINES) if (l.in() == s && DeathScene.at(l.beat()) == t) sayPlain(l.line(), VoiceLines.ticks(l.line(), 40) + 14);
         for (DeathCues.Shake k : DeathCues.SHAKES) if (k.in() == s && DeathScene.at(k.beat()) + k.after() == t) PaponNetwork.shake(level, position(), 128, k.much(), k.ticks());
-        for (DeathCues.Said l : DeathCues.HIS) if (l.in() == s && DeathScene.at(l.beat()) == t) bandShout(level, BandRole.SINGER, l.line(), 40);
+        for (DeathCues.Said l : DeathCues.HIS) if (l.in() == s && DeathScene.at(l.beat()) == t) bandShout(level, BandRole.SINGER, l.line(), MariachiEntity.lineTicks(l.line()) + 16);
+        if (arena != null && arena.built()) arena.wreck(level, s, t);
         band(level, s, t);
         CrowdMood mood = DeathCues.mood(s, t);
         if (t == 1 || mood != DeathCues.mood(s, t - 1)) crowdMood(level, mood);

@@ -167,7 +167,7 @@ DIRECTION = {
     'cantbe': ('animated', NATURAL + 'You are %s, dying, and a terrible thought has just reached you: it starts slow, almost to yourself, a pause after "world", and then fear floods into the voice, "CAN\'T" cracked and urgent, "guardian" heavy and falling. Real alarm, hoarse.' % STAR),
     'evenfor': ('animated', NATURAL + 'You are %s, dying, afraid, looking up at the sky as it starts to change: a frightened whisper, quick, the last word hanging unfinished as something cuts you off.' % STAR),
     'nohorror': ('excited', NATURAL + 'You are %s, staring up at a sky that is tearing open: one word, a horrified gasp, "No", long, shaking, wide-eyed.' % STAR),
-    'frantic': ('excited', NATURAL + 'You are %s, badly hurt, panicking: you know exactly what is happening to the world and there is no time left. Frantic, breathless, terrified, the words tumbling out over each other, the voice cracking high on "ALREADY", hoarse. Not calm, not sad: fear.' % STAR),
+    'already': ('excited', NATURAL + 'You are %s, badly hurt, on your knees, watching the sky come apart over your people: the thing you have been afraid of for centuries, and it is here. Slow, heavy, horrified, the voice shaking and breaking: "It has" on a breath, "already" dragged out of you, a moment where you cannot say it, then "started" low and hoarse and devastated. Never fast, never flat.' % STAR),
     'hurryup': ('excited', NATURAL + 'You are %s, screaming over an earthquake at the only person who can stop it: one word, enormous, raw, desperate, torn out of the chest.' % STAR),
     'balance': ('excited', NATURAL + 'You are %s, screaming over an earthquake while the world falls apart around you: desperate, terrified, hoarse, at the top of your lungs, "BALANCE" long and breaking.' % STAR),
     'begthrone': ('excited', NATURAL + 'You are %s, dying, pointing at a throne with the last of your strength, begging and commanding at once: raw, desperate, the voice breaking with emotion, tears in it, shouted over a collapsing world.' % STAR),
@@ -178,7 +178,7 @@ DIRECTION = {
     'spent': ('animated', NATURAL + 'You are %s, lying on your back, beaten, hardly any strength left: tame, low, worn out, almost talking to yourself, a breath before it, slow, the pitch stepping DOWN and landing low. Stubborn, but quiet. Never raised, never a question.' % STAR),
     'itistrue': ('animated', NATURAL + 'You are %s, badly hurt, held in a friend\'s arms, looking up at somebody you have waited centuries for, and you smile: "So" on a long soft breath, a pause while it sinks in, then "it really is true" slow, low, full of quiet wonder, at peace with it, '
                  '"true" the warm heavy word, falling to a full stop.' % STAR),
-    'thenono': ('excited', NATURAL + 'You are %s, looking up as the sky tears open, and you know what it means: one single word, "NO", torn out of the chest, hoarse, loud, terrified, wide open, a man seeing the end of the world.' % STAR),
+    'thenono': ('excited', NATURAL + 'You are %s, watching your home being torn apart in front of you, too hurt to stop it: a long, raw, desperate cry of "no", from the bottom of the chest, the voice cracking open in the middle of it and falling away in grief at the end. Heartbroken, pleading with the sky. Not a bark, not a shout of anger.' % STAR),
     'youknow': ('animated', NATURAL + 'You are %s, dying, smiling at your oldest friend, who has asked which song you want: you both know there is only one. Very soft, close, slow, deeply tender, a smile and tears in the voice at once; "You know" on a breath, a long pause as you look at each other, '
                 'then "the one" warm and low, falling to nothing.' % STAR),
     'sincere': ('animated', NATURAL + 'You are %s, dying, and this is the last word you will ever say: "amigo", to a stranger who has become a friend. Completely sincere, no joke in it, no show: soft, deep, close to the ear, grateful, moved, the middle of it held long and warm, the end sinking away into breath.' % STAR),
@@ -943,7 +943,7 @@ PARTS['death_notyet'] = [("No...", 'spent', 0.75), ("Not yet...", 'spent', 0.95)
 PARTS['death_itsyou'] = [("So... it really is true.", 'itistrue', 1.5), ("It's YOU.", 'recognise', 0)]
 PARTS['death_warrior'] = [("The warrior...", 'thewarrior', 0.75), ("from the prophecy.", 'thewarrior', 0)]
 PARTS['death_guardian'] = [("But the world... can't be without a guardian.", 'cantbe', 0.95), ("Not even for a...", 'evenfor', 0)]
-PARTS['death_begun'] = [("NO!", 'thenono', 0.45), ("It has already STARTED!", 'frantic', 0)]
+PARTS['death_begun'] = [("No... NOOO!!", 'thenono', 0.6), ("It has already... started.", 'already', 0)]
 PARTS['death_hurry'] = [("HURRY!", 'hurryup', 0.22), ("The world is out of BALANCE!", 'balance', 0)]
 PARTS['death_take'] = [("The throne!", 'begthrone', 0.38), ("Take the THRONE!", 'begthrone', 0)]
 PARTS['death_suits'] = [("Hahaha...", 'chuckle', 1.5), ("It suits you.", 'suitsyou', 0)]
@@ -962,7 +962,7 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
         'death_notyet.0': ["No.", "Hhh... no."], 'death_notyet.1': ["Not yet.", "Not... yet."], 'death_notyet.2': ["I can still", "I... can still..."], 'death_one': ["You know the one.", "You know... which one.", "You... know the one..."],
         'death_itsyou.0': ["So... it really... is true.", "So. It really is true."], 'death_itsyou.1': ["It's... YOU.", "It is you."], 'death_warrior.0': ["The warrior."], 'death_warrior.1': ["From the prophecy.", "Of the prophecy."],
-        'death_guardian.0': ["But the world can't be without a guardian!", "But... the world... can't be without a guardian."], 'death_guardian.1': ["Not even for a"], 'death_begun.0': ["NOOO!", "No!!", "NO, NO!"], 'death_begun.1': ["It has ALREADY started!!", "It has already started!"],
+        'death_guardian.0': ["But the world can't be without a guardian!", "But... the world... can't be without a guardian."], 'death_guardian.1': ["Not even for a"], 'death_begun.0': ["Nooooo!!", "NOOOOO...", "No, no... NOOO!"], 'death_begun.1': ["It has... already... STARTED!", "It's already... started..."],
         'death_hurry.0': ["HURRYYY!!", "Hurry!"], 'death_hurry.1': ["The WORLD is out of BALANCE!!", "The world... is out of BAAALANCE!"], 'death_take.0': ["The THRONE!!", "The throoone!"], 'death_take.1': ["TAKE THE THRONE!!", "Take the THROOONE!!"],
         'death_suits.0': ["Heh heh heh...", "Hh... hh... hehe.", "Hmhmhm."], 'death_suits.1': ["It... suits you.", "It suits you..."], 'death_waited': ["All those centuries... I kept it warm for you."], 'death_fine': ["Don't cry. We will be fine."],
         'death_amigo': ["Amigo...", "My amigo."],
@@ -1263,7 +1263,7 @@ def load_mono(path):
 
 
 # takes picked with the pad's "Hmm" still on them (cut_pad found no quiet): where it is quiet, in seconds
-HMM = {'death_warm_16': 2.5, 'death_begun.0_91': 1.5, 'death_begun.0_54': .76, 'p5_song_3': 1.74, 'p5_cant.1_10': 2.72, 'p5_cant.2_12': 2.1, 'p5_men.2_15': 1.46, 'p5_men.3_3': .84}
+HMM = {'death_warm_16': 2.5, 'death_begun.0_22': 1.38, 'p5_song_3': 1.74, 'p5_cant.1_10': 2.72, 'p5_cant.2_12': 2.1, 'p5_men.2_15': 1.46, 'p5_men.3_3': .84}
 
 
 def clipped(y, sr):
@@ -1337,8 +1337,8 @@ def heard_energy(heard):
 PICKED = {
     # (2026-12-25, his death again, by the curve of the voice: down at the end of each, and the frantic ones high and moving; the chuckle by an ear for them: tools/voice_tags.py)
     # (the fifth version: the user: "tamer ... every end of the line has his voice pitched up", "find a good NO", "it needs to be sincere"; each of these goes down at its end)
-    'death_notyet.0': 9, 'death_notyet.1': 65, 'death_notyet.2': 54, 'death_itsyou.0': 0, 'death_begun.0': 91, 'death_one': 22, 'death_amigo': 3,
-    'death_itsyou.1': 41, 'death_warrior.0': 6, 'death_warrior.1': 32, 'death_guardian.0': 24, 'death_guardian.1': 22, 'death_begun.1': 50,
+    'death_notyet.0': 9, 'death_notyet.1': 65, 'death_notyet.2': 54, 'death_itsyou.0': 0, 'death_begun.0': 22, 'death_one': 22, 'death_amigo': 3,
+    'death_itsyou.1': 41, 'death_warrior.0': 6, 'death_warrior.1': 32, 'death_guardian.0': 24, 'death_guardian.1': 22, 'death_begun.1': 21,
     'death_hurry.0': 28, 'death_hurry.1': 34, 'death_take.0': 53, 'death_take.1': 6, 'death_suits.0': 65, 'death_suits.1': 32,
           'death_warm': 16, 'death_fine': 20,          # (2026-12-25: the slow ones, falling at the end)
           # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them

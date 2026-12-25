@@ -3,6 +3,7 @@
 
 The camera, its grade, the poses, his face and the stands' poses are the game's own code; the sets are the game's blocks. Drawn here: blocks from
 their models with a light flood and corner shade, the actors, the crowd, the serpents, the van, the moon, the picture's bars and subtitles.
+Filled in by the GPU where there is one (tools/fight_gpu.py; --cpu or FIGHT_DRAW=cpu: here, a processor a picture, five times as long).
 NOT drawn: particles, El Gigante, spell effects (the names of what a take shows are under each picture's title); sounds. Those still want the game."""
 import re
 import glob
@@ -24,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import finale_animatic as F  # noqa: E402
 import finale_raster as R  # noqa: E402
+import fight_gpu  # noqa: E402
 
 cv2.setNumThreads(0)
 ROOT = F.ROOT
@@ -190,7 +192,7 @@ def page(text, share, most=84):
 class Set:
     """A set's faces with the block and sky light at each corner, in chunks for the camera to look through."""
 
-    def __init__(self, name, atlas):
+    def __init__(self, name, atlas, ruin=None):
         soul, name = name == 'soul', 'truck' if name == 'soul' else name
         j = json.load(open(os.path.join(OUT, 'set_%s.json' % name)))
         if soul:                                                            # (PaponBossEntity.shopScene: the fire he cooks on)
@@ -231,13 +233,26 @@ class Set:
                 glow[at] = lit
         sky = np.where(np.cumsum(solid[:, ::-1], 1)[:, ::-1] == 0, 15, 0).astype(np.int32)
         self.solid, self.sky, self.block = solid, flood(solid, sky), flood(solid, glow)
-        P, UV, T, L, S, C = [], [], [], [], [], []
+        # what is torn out of it, and when (boss/Ruin): each block's going and coming back; the faces that are only to be seen then
+        gone, back = np.full(dim, 1e9, np.float32), np.full(dim, 1e9, np.float32)
+        if ruin:
+            r = np.array(ruin['blocks'], np.int64).reshape(-1, 5)
+            at = tuple((r[:, :3] - lo).T)
+            gone[at], back[at] = r[:, 3], r[:, 4]
+            open_ = solid & (gone > 1e8)
+            sky2 = np.where(np.cumsum(open_[:, ::-1], 1)[:, ::-1] == 0, 15, 0).astype(np.int32)
+            self.sky2, self.block2 = flood(open_, sky2), flood(open_, glow)
+        P, UV, T, L, S, C, W = [], [], [], [], [], [], []
         for i, (fs, whole) in enumerate(kinds):
             cells = b[b[:, 3] == i][:, :3]
             for q, uv, tex, n, edge, tinted in fs:
                 use = cells
+                hid = np.zeros(len(cells), bool)
                 if edge:
-                    use = cells[~solid[tuple((cells + n - lo).T)]]
+                    over = tuple((cells + n - lo).T)
+                    hid = solid[over]
+                    keep = ~hid | (gone[over] < 1e8)
+                    use, hid = cells[keep], hid[keep]
                 if not len(use):
                     continue
                 im = texs[tex]
@@ -268,10 +283,18 @@ class Set:
                 L.append(lt)
                 S.append(shade[..., None] * col)
                 C.append(use)
-        P, UV, T, L, S, C = (np.concatenate(v) for v in (P, UV, T, L, S, C))
+                own, by = tuple((use - lo).T), tuple(front.T)
+                if hid.any():
+                    lt[hid] = np.stack([self.sky2[by], self.block2[by]], 1)[hid][:, None]
+                    shade[hid] = 0.80 * (F.face_shade(n.astype(float)))
+                    S[-1] = shade[..., None] * col
+                # (there from the first to the second of these and after the third; and what hides it gone from the fourth to the fifth, if anything does)
+                W.append(np.stack([gone[own], back[own], np.where(hid, gone[by], -1), np.where(hid, back[by], 2e9)], 1))
+        P, UV, T, L, S, C, W = (np.concatenate(v) for v in (P, UV, T, L, S, C, W))
         key = (C // 12) @ [1, 1000, 1000000]
         o = np.argsort(key, kind='stable')
-        self.P, self.UV, self.T, self.L, self.S = (np.ascontiguousarray(v[o]) for v in (P, UV, T, L, S))
+        self.P, self.UV, self.T, self.L, self.S, self.W = (np.ascontiguousarray(v[o]) for v in (P, UV, T, L, S, W))
+        self.moves = ((self.W[:, 0] < 1e8) | (self.W[:, 2] >= 0))
         key = key[o]
         cut = np.flatnonzero(np.diff(key)) + 1
         self.chunks = [(a, z, R.box_of(self.P[a:z])) for a, z in zip(np.r_[0, cut], np.r_[cut, len(key)])]
@@ -372,7 +395,11 @@ class Stock:
             want |= {{'truck': 'truck', 'open': 'truck', 'salt': 'field'}.get(n, 'papa')} | ({'muertos'} if n in ('guardian', 'death') else {'soul'} if n == 'open' else set())
         if 'field' in want:
             json.dump(json.load(open(os.path.join(OUT, 'set_truck.json'))), open(os.path.join(OUT, 'set_field.json'), 'w'))
-        self.sets = {n: Set(n, a) for n in want}
+        ruin = next((SCENES[n][0]['ruin'] for n in names if n in SCENES and 'ruin' in SCENES[n][0]), None)
+        self.lost = {'muertos': {tuple(q[:3]): (q[3], q[4]) for q in np.array(ruin['blocks']).reshape(-1, 5).tolist()}} if ruin else {}
+        self.sets = {n: Set(n, a, ruin if n == 'muertos' else None) for n in want}
+        for n, s in self.sets.items():
+            s.key = n
         self.rigs, self.tex, self.glow = {}, {}, {}
         for geo, anims in (('taco_vendor', 'papon_npc'), ('papon_boss', 'papon_boss'), ('papon_ascended', 'papon_boss'), ('papon_muertos', 'papon_boss'), ('mariachi', 'mariachi'),
                            ('wandering_papon', 'wandering_papon'), ('salsa_dancer', 'salsa_dancer'), ('arena_fan', 'mariachi'), ('caravan', 'caravan'), ('skyline', 'caravan')):
@@ -463,17 +490,82 @@ def k_ghost(stock):
     return stock.tex['papon_boss_ghost']
 
 
+class Canvas(F.Canvas):
+    """The picture being drawn, on the processor (fight_gpu.Canvas has the same, on the GPU)."""
+
+    def gradient(self, low, top):
+        ys, xs = np.mgrid[0:self.H, 0:self.W]
+        d = self.f[None, None] + ((xs + 0.5 - self.W / 2) / self.focal)[..., None] * self.r - ((ys + 0.5 - self.H / 2) / self.focal)[..., None] * self.u
+        up = np.clip(d[..., 1] / np.linalg.norm(d, axis=-1), 0, 1)[..., None] ** 0.6
+        self.color[:] = low * (1 - up) + top * up
+
+    def mix(self, rgb, n): self.color[:] = self.color * (1 - n) + np.asarray(rgb) * n
+    def far(self): self.depth[:] = 1e9
+    def glows(self, at, r, rgb, alpha): R.glows(at, r, rgb, alpha, self.eye, self.r, self.u, self.f, self.focal, self.color, self.depth)
+
+    def stands(self, P, UV, tid, tint, turn, at, light, shaded=True):
+        """The same quads for many of them: each turned (3 x 3), put somewhere, in the light there."""
+        n, nf = len(at), len(P)
+        W = np.ascontiguousarray((np.einsum('sij,qkj->sqki', turn, P) + at[:, None, None]).reshape(-1, 4, 3))
+        c = np.repeat(light, nf, 0) * np.tile(tint, (n, 1))
+        self.quads(W, np.tile(UV, (n, 1, 1)), tid, c * (0.4 + 0.6 * R.shades(W))[:, None] if shaded else c)
+
+    def set(self, s, light, now):
+        for a, z, box in s.chunks:
+            if self.unseen(box):
+                continue
+            q = slice(a, z)
+            if s.moves[q].any():
+                w = s.W[q]
+                q = a + np.flatnonzero(((now < w[:, 0]) | (now >= w[:, 1])) & (now >= w[:, 2]) & (now < w[:, 3]))
+                if not len(q):
+                    continue
+            L = s.L[q]
+            self.quads(s.P[q], s.UV[q], s.T[q], light.rgb(L[..., 0], L[..., 1]) * s.S[q])
+
+    def mark(self, what):
+        if what == 'before':
+            self.before = self.depth.copy()
+        elif what == 'him':
+            self.him = np.where(self.depth < self.before - 1e-6, self.depth, np.inf)
+        else:
+            self.over = self.depth.copy()
+
+    def finish(self, pic, black=False):
+        c = np.clip(self.color if black else pic.grade(), 0, 1)
+        b = int(self.H * BAR)
+        c[:b] = c[self.H - b:] = 0
+        n = [1, 0, 0, 0]
+        if not black:
+            z, him = self.over[b:-b], self.him[b:-b]
+            seen, over = np.isfinite(him) & (him < 1e8), z < him - 0.02
+            n = [z.size, seen.sum(), (over & seen).sum(), (over & (z < (1.3 if 'him' in pic.fr['show'] else 0.6))).sum()]
+        return np.asarray(Image.fromarray((c * 255).astype(np.uint8)).resize((self.W // AA, self.H // AA), Image.BOX)), n
+
+
 class Picture:
+    BAR = BAR
+
     def __init__(self, stock, scene, fr, poses, W, H):
         self.k, self.scene, self.fr = stock, scene, fr
         self.W, self.H = W, H
-        self.cv = F.Canvas(W, H, fr['eye'], fr['aim'], fr['fov'], fr['roll'], stock.atlas)
+        self.cv = fight_gpu.Canvas(W, H, fr['eye'], fr['aim'], fr['fov'], fr['roll'], stock.atlas, W // AA) if GPU else Canvas(W, H, fr['eye'], fr['aim'], fr['fov'], fr['roll'], stock.atlas)
         self.light = Light(fr)
         self.poses = poses
         name = scene['scene']
         self.set = stock.sets['soul' if name == 'open' and fr['tick'] >= BEATS['open.light'] else 'truck' if name in ('truck', 'open') else 'field' if name == 'salt' else 'muertos' if fr['dead'] else 'papa']
 
     # ---- pieces
+
+    def lits(self, at, least=0):
+        s = self.set
+        c = np.floor(at - s.off).astype(int) - s.lo
+        out = ((c < 0) | (c >= s.solid.shape)).any(1)
+        c[out] = 0
+        up = s.solid[tuple(c.T)] & ~out
+        c[up, 1] = np.minimum(c[up, 1] + 1, s.solid.shape[1] - 1)
+        sky, block = np.where(out, 15.0, s.sky[tuple(c.T)]), np.where(out, 0.0, s.block[tuple(c.T)])
+        return self.light.rgb(sky, np.maximum(block, least))
 
     def lit(self, at, least=0):
         s, b = self.set.level(at)
@@ -525,25 +617,20 @@ class Picture:
         return E, M
 
     def disc(self, at, r, rgb, alpha=1.0):
-        c = self.cv
-        R.glows(np.array([at], float), np.array([r], float), np.array([rgb], float), np.array([alpha], float), c.eye, c.r, c.u, c.f, c.focal, c.color, c.depth)
+        self.cv.glows(np.array([at], float), np.array([r], float), np.array([rgb], float), np.array([alpha], float))
 
     # ---- the picture
 
     def sky(self):
         cv, n, fr = self.cv, self.fr.get('night', 0), self.fr
-        ys, xs = np.mgrid[0:self.H, 0:self.W]
-        d = cv.f[None, None] + ((xs + 0.5 - self.W / 2) / cv.focal)[..., None] * cv.r - ((ys + 0.5 - self.H / 2) / cv.focal)[..., None] * cv.u
-        up = np.clip(d[..., 1] / np.linalg.norm(d, axis=-1), 0, 1)[..., None] ** 0.6
-        c = SKY_LOW * (1 - up) + SKY_TOP * up
-        cv.color[:] = c
+        cv.gradient(SKY_LOW, SKY_TOP)
         if fr.get('dusk'):
             for (P, rgb, al), on in zip(dusk()['layers'], (1.0 if fr.get('dark', 0) < 1 else 0.0, fr.get('dark', 0))):
                 for i in (1, -1) if on > 0 else ():
                     cv.quads(np.ascontiguousarray(P[:, ::i] * 90 + cv.eye), np.zeros((len(P), 4, 2)), self.k.white, np.ascontiguousarray(rgb[:, ::i]), R.BLEND, np.ascontiguousarray(al[:, ::i] * on))
-            cv.depth[:] = 1e9
+            cv.far()
         n = min(1, n * (1 - 0.72 * fr.get('dark', 0) * fr.get('dusk', 0)) * 1.1)
-        cv.color[:] = cv.color * (1 - n) + np.array([0.012, 0.014, 0.03]) * n
+        cv.mix([0.012, 0.014, 0.03], n)
         if fr.get('moonlit', 0):
             m = np.array(fr['moon'], float) - cv.eye
             away = np.linalg.norm(m)
@@ -571,15 +658,11 @@ class Picture:
                     cv.quads(P, np.array([[(u0 * w, v0 * h), (u1 * w, v0 * h), (u1 * w, v1 * h), (u0 * w, v1 * h)]], float) * [1, 1], one, np.ones((1, 3)), R.BLEND)
             else:
                 cv.quads(q, uv, tid, np.ones((1, 3)) * ((1.35 if fr.get('bone') else 1) if fr['moonlit'] == 2 else 0.12), R.BLEND)
-            cv.depth[:] = 1e9
+            cv.far()
 
     def stage(self):
         s, cv = self.set, self.cv
-        for a, z, box in s.chunks:
-            if cv.unseen(box):
-                continue
-            L = s.L[a:z]
-            cv.quads(s.P[a:z], s.UV[a:z], s.T[a:z], self.light.rgb(L[..., 0], L[..., 1]) * s.S[a:z])
+        cv.set(s, self.light, self.fr.get('ruin', -1))
         if fr_throne := self.fr.get('throne'):
             m = self.k.throne
             P = np.ascontiguousarray(m.P + fr_throne)
@@ -587,7 +670,10 @@ class Picture:
         dead = s.name == 'muertos'
         tid = self.k.tex.get('potato_flag_muertos' if dead else 'potato_flag')
         w0, h0 = self.k.atlas.info[tid][1:]
+        lost = self.k.lost.get(s.name, {})
         for x, y, z, kind, phi in s.flags:
+            if (int(x), int(y), int(z)) in lost and lost[int(x), int(y), int(z)][0] <= self.fr.get('ruin', -1) < lost[int(x), int(y), int(z)][1]:
+                continue
             if int(kind) & 15 > 2 or kind > 31:
                 continue
             w, h, top, off = [(4.2, 2.4, 1.0, 0.62), (2.8, 1.6, 0.0, 0.62), (7.0, 4.0, 1.6, 0.54)][int(kind) & 15]
@@ -614,6 +700,20 @@ class Picture:
         want = np.degrees(np.arctan2(him[2] - seats[:, 2], him[0] - seats[:, 0])) - 90
         turn = np.clip((want - seats[:, 3] + 180) % 360 - 180, -42, 42)
         ids = np.abs(seats[:, 4].astype(np.int64)) % len(fr['fans'])
+        spin = np.zeros(len(seats))
+        if 'ruin' in fr and 'ruin' in sc:            # (boss/Ruin.thrown)
+            seats, up = seats.copy(), np.ones(len(seats), bool)
+            of = {int(q[0]): q[1:] for q in np.array(sc['ruin']['seats']).reshape(-1, 4)}
+            for i, w in enumerate(whose):
+                if int(w) not in of or not of[int(w)][0] <= fr['ruin'] < of[int(w)][1]:
+                    continue
+                d, r = fr['ruin'] - of[int(w)][0] if fr['ruin'] < 10000 else 999, of[int(w)][2] / 1009
+                far = math.hypot(seats[i, 0], seats[i, 2])
+                seats[i, :3] += np.array([-seats[i, 0] / far * (.16 + .34 * r) * d, (.95 - .5 * r) * d - .030 * d * d, -seats[i, 2] / far * (.16 + .34 * r) * d])
+                up[i], spin[i] = seats[i, 1] >= 0, d * (9 + 14 * r)
+            seats, whose, turn, ids, spin = seats[up], whose[up], turn[up], ids[up], spin[up]
+            if not len(seats):
+                return
         if 'fanOf' in fr:                            # each his own (FightDraw.fans)
             of = {s: i for i, s in enumerate(fr['fanOf'])}
             ids = np.array([of.get(int(s), -1) for s in whose])
@@ -682,18 +782,18 @@ class Picture:
             co, si = np.cos(a), np.sin(a)
             Rm = np.zeros((len(mine), 3, 3))
             Rm[:, 0, 0], Rm[:, 0, 2], Rm[:, 2, 0], Rm[:, 2, 2], Rm[:, 1, 1] = co, si, -si, co, 1
-            W = np.einsum('sij,qkj->sqki', Rm, P) + seats[mine, None, None, :3]
-            nf = len(P)
-            W = W.reshape(-1, 4, 3)
-            lt = np.array([self.lit(s[:3] + [0, 0.6, 0], (13 if flame else round(9 - 6 * fr.get('dark', 0))) if n > 0.2 else 0) for s in seats[mine]])
-            sh = R.shades(W)
-            rgb = np.repeat(lt, nf, 0) * np.tile(tint, (len(mine), 1)) * (0.4 + 0.6 * sh)[:, None]
-            # those turned from the camera are not there to be drawn
-            cv.quads(W, np.tile(rig.UV[idx], (len(mine), 1, 1)), self.k.tex['arena_fan_muertos'] if dead else rig.tid, rgb)
+            if spin[mine].any():                     # (over and over)
+                c, s = np.cos(np.radians(spin[mine])), np.sin(np.radians(spin[mine]))
+                Rx = np.zeros((len(mine), 3, 3))
+                Rx[:, 0, 0], Rx[:, 1, 1], Rx[:, 2, 2], Rx[:, 1, 2], Rx[:, 2, 1] = 1, c, c, -s, s
+                turned = Rm @ Rx
+            else:
+                turned = Rm
+            lt = self.lits(seats[mine, :3] + [0, 0.6, 0], (13 if flame else round(9 - 6 * fr.get('dark', 0))) if n > 0.2 else 0)
+            cv.stands(P, rig.UV[idx], self.k.tex['arena_fan_muertos'] if dead else rig.tid, tint, turned, seats[mine, :3] + [0, .8, 0] - turned @ [0, .8, 0] if spin[mine].any() else seats[mine, :3], lt)
             if int(prop) == 2:
                 q = np.array([tip, tip + [0, 0, -0.7], tip + [0, -0.4, -0.7], tip + [0, -0.4, 0]])
-                W = np.einsum('sij,kj->ski', Rm, q) + seats[mine, None, :3]
-                cv.quads(W, np.tile(np.array([(0, 0), (w0, 0), (w0, h0), (0, h0)], float), (len(mine), 1, 1)), f, lt)
+                cv.stands(q[None], np.array([[(0, 0), (w0, 0), (w0, h0), (0, h0)]], float), f, np.ones((1, 3)), Rm, seats[mine, :3], lt, False)
             if flame:
                 flames.append(np.einsum('sij,j->si', Rm, np.array([-0.3, 1.75, 0]) * size) + seats[mine, :3])
         if 'rose' in fr:
@@ -708,7 +808,7 @@ class Picture:
         if flames:
             at = np.concatenate(flames)
             for r, rgb, al in ((0.4, (1, 0.5, 0.12), 0.35), (0.12, (1, 0.92, 0.62), 1.0)):
-                R.glows(at, np.full(len(at), r), np.tile(np.array(rgb, float), (len(at), 1)), np.full(len(at), al), cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth)
+                cv.glows(at, np.full(len(at), r), np.tile(np.array(rgb, float), (len(at), 1)), np.full(len(at), al))
 
     def himself(self):
         fr, k, n = self.fr, self.k, self.fr.get('night', 0)
@@ -878,7 +978,7 @@ class Picture:
         # (with whatever else the scene has of either: client/TaleFx's)
         was = self.fr.get('fx') or {}
         with_ = lambda k, x: np.concatenate([x, np.pad(np.array(was[k], float), ((0, 0), (0, x.shape[1] - len(was[k][0]))))]) if was.get(k) else x
-        self.fr['fx'] = {'quads': with_('quads', take(q, 18, at + p * 60)), 'glows': with_('glows', take(g, 8, at + p * 60 + q * 72)), 'flames': take(h, 16, at + p * 60 + q * 72 + g * 32)}
+        self.fx = {'quads': with_('quads', take(q, 18, at + p * 60)), 'glows': with_('glows', take(g, 8, at + p * 60 + q * 72)), 'flames': take(h, 16, at + p * 60 + q * 72 + g * 32)}
         if p:
             P = a[:, :12].reshape(-1, 4, 3)
             for w in (P, np.ascontiguousarray(P[:, ::-1])):
@@ -897,7 +997,7 @@ class Picture:
                 q.append([top + A * 0.6, top + B * 0.6, h + B * 3.4 + [0, 0.05, 0], h + A * 3.4 + [0, 0.05, 0]])
             al = np.tile(np.array([0.02, 0.02, 0.09, 0.09]) * n, (24, 1))
             self.cv.quads(np.array(q), np.zeros((24, 4, 2)), self.k.white, np.ones((24, 3)) * [1, 0.95, 0.8], R.ADD, al)
-        f = fr.get('fx') or {}
+        f = getattr(self, 'fx', None) or fr.get('fx') or {}
         if len(f.get('flames', ())):
             # fire and smoke: seen through (AuraFx.flame), the farthest first
             a = np.ascontiguousarray(f['flames'])
@@ -911,7 +1011,7 @@ class Picture:
                 self.cv.quads(w, np.zeros((len(a), 4, 2)), self.k.white, a[:, 12:15], R.ADD, np.ascontiguousarray(al[:, ::-1]) if back else al)
         if len(f.get('glows', ())):
             a = np.array(f['glows'], float)
-            R.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7], self.cv.eye, self.cv.r, self.cv.u, self.cv.f, self.cv.focal, self.cv.color, self.cv.depth)
+            self.cv.glows(a[:, :3], a[:, 3], a[:, 4:7], a[:, 7])
         if fr.get('guitar'):
             self.disc(fr['guitar'], 0.5, (0.9, 0.55, 0.2), 0.9)
         if fr.get('smoke') and fr['key'] in ('P4_BOW', 'P4_SERPENTS'):
@@ -919,11 +1019,9 @@ class Picture:
 
     # ---- over the picture
 
-    def year(self):
-        # client/YearFx: the season's light, a half each side of where the throne's plane is seen
+    def year_line(self):
+        """client/YearFx: the season's light, a half each side of where the throne's plane is seen: both, a place on the line, its slope, and whether they are the other way about."""
         a, b = np.array(self.fr['year'], float).reshape(2, 3)
-        if np.allclose(a, b):
-            return a
         cv = self.cv
         def seen(p):
             d = np.array(p, float) - cv.eye
@@ -932,21 +1030,28 @@ class Picture:
         p, q, s = seen((0, 0, -30)), seen((0, 20, -47)), seen((-8, 6, -40))
         if p is None or q is None:
             p, q = (self.W / 2, 0), (self.W / 2, self.H)
+        return a, b, p[0], p[1], 0 if abs(q[1] - p[1]) < 1e-3 else (q[0] - p[0]) / (q[1] - p[1]), s is not None and s[0] > p[0]
+
+    def year(self):
+        a, b, x, y, k, turned = self.year_line()
         ys, xs = np.mgrid[0:self.H, 0:self.W]
-        k = 0 if abs(q[1] - p[1]) < 1e-3 else (q[0] - p[0]) / (q[1] - p[1])
-        on = np.clip((xs - (p[0] + k * (ys - p[1]))) / (0.024 * self.W) + 0.5, 0, 1)[..., None]
-        if s is not None and s[0] > p[0]:
-            on = 1 - on
-        return a * (1 - on) + b * on
+        on = np.clip((xs - (x + k * (ys - y))) / (0.024 * self.W) + 0.5, 0, 1)[..., None]
+        return a * on + b * (1 - on) if turned else a * (1 - on) + b * on
+
+    def fog(self):
+        """The mist, its colour, and how fast it closes."""
+        fr, n = self.fr, self.fr.get('night', 0)
+        m = fr.get('fog', 0) * (1 - fr['clear'])
+        return m, DEAD_FOG if n > 0.3 else np.array([0.72, 0.44, 0.44] if fr.get('dusk') else [0.55, 0.6, 0.65]), 0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * m
 
     def grade(self):
         fr, cv = self.fr, self.cv
-        c, z, n = cv.color, cv.depth, fr.get('night', 0)
-        fog = fr.get('fog', 0) * (1 - fr['clear'])
-        far = 1 - np.exp(-np.clip(z, 0, 160) * (0.004 * (1 if fr['dead'] or n > 0.3 else 0) + 0.035 * fog))
+        c, z = cv.color, cv.depth
+        fog, colour, rate = self.fog()
+        far = 1 - np.exp(-np.clip(z, 0, 160) * rate)
         far = np.where(z > 1e8, 0.12 * fog,          # (the game's sky and its moon are drawn without fog: filmed 2026-12-24)
                        far * ((z < 100) | ('year' not in fr)))[..., None]
-        c = c * (1 - far) + (DEAD_FOG if n > 0.3 else np.array([0.72, 0.44, 0.44] if fr.get('dusk') else [0.55, 0.6, 0.65])) * far
+        c = c * (1 - far) + colour * far
         if 'year' in fr:
             c = c * self.year()
         if fr['bokeh'] > 0.02:
@@ -978,7 +1083,9 @@ class Picture:
             return
         him = fr['who'] == 'him'
         text = LANG.get('speech.papon.%s.%s' % ('boss2' if him or fr['who'] == 'little' else 'band', fr['line']), fr['line'])
-        text = page(text, fr.get('said', 0))
+        text = page(fr.get('caption', text), fr.get('said', 0))
+        if not text:
+            return
         who = 'Papon: ' if him else 'Paponcito: ' if fr['who'] == 'little' else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
         d = ImageDraw.Draw(img)
         W, H = img.size
@@ -997,59 +1104,50 @@ class Picture:
                 d.text((x, y), who, (255, 190, 60), f)
             d.text((x + w0, y + i * H / 24), row, (255, 255, 255), f)
 
-    def blocked(self, him):
+    def blocked(self, size, seen, over, junk):
         """What spoils the shot, by the drawn picture: something right on the lens, or whoever it is about hidden behind somebody."""
-        z, fr, out = self.cv.depth, self.fr, []
-        b = int(self.H * BAR)
-        z, him = z[b:-b], him[b:-b]
-        seen = np.isfinite(him) & (him < 1e8)
-        over = z < him - 0.02
-        junk = (over & (z < (1.3 if 'him' in fr['show'] else 0.6))).mean()
+        fr, out, junk = self.fr, [], junk / size
         if junk > 0.3:
             out.append('%d%% of it is something right on the lens' % (junk * 100))
         if 'him' in fr['show'] and not fr['pov']:
-            if not seen.any() or seen.mean() < 0.002:
+            if seen < 0.002 * size:
                 out.append('he is not in it')
-            elif (over & seen).sum() > 0.45 * seen.sum():
-                out.append('%d%% of him is behind somebody' % ((over & seen).sum() * 100 / seen.sum()))
+            elif over > 0.45 * seen:
+                out.append('%d%% of him is behind somebody' % (over * 100 / seen))
         return out
 
     def draw(self, geo):
         if self.fr.get('black'):
             # a black room, and him in it (client/GuardianFx.room)
-            self.cv.color[:] = 0
             self.himself()
             self.wrong = []
             self.memories()
             self.lights()
-            return self.barred(np.clip(self.cv.color, 0, 1))
+            return self.cv.finish(self, True)[0]
         self.sky()
         self.portals()
         self.stage()
-        before = self.cv.depth.copy()
+        self.cv.mark('before')
         self.himself()
-        him = np.where(self.cv.depth < before - 1e-6, self.cv.depth, np.inf)
+        self.cv.mark('him')
         # over him: only what moves (the set's own walls are the simulator's business)
         self.actors()
         self.fans()
-        self.wrong = self.blocked(him)
+        self.cv.mark('over')
         self.serpents(geo)
         self.paper(geo)
         self.ignis()
         self.memories()
         self.lights()
-        return self.barred(np.clip(self.grade(), 0, 1))
-
-    def barred(self, c):
-        b = int(self.H * BAR)
-        c[:b] = c[self.H - b:] = 0
-        return Image.fromarray((c * 255).astype(np.uint8))
+        img, n = self.cv.finish(self)
+        self.wrong = self.blocked(*n)
+        return img
 
 
 # ---------------------------------------------------------------- running it
 
 
-STOCK, SCENES = None, {}
+STOCK, SCENES, GPU = None, {}, False
 
 
 def shoot(job):
@@ -1057,7 +1155,7 @@ def shoot(job):
     scene, poses, geo = SCENES[name]
     fr = scene['frames'][i]
     p = Picture(STOCK, scene, fr, poses, size[0] * AA, size[1] * AA)
-    img = p.draw(geo).resize(size, Image.BOX)
+    img = Image.fromarray(p.draw(geo))
     p.said(img)
     return name, i, np.asarray(img), p.wrong
 
@@ -1108,7 +1206,7 @@ def around(fr, on, tall, fov, tilt):
 
 
 def main():
-    global STOCK
+    global STOCK, GPU
     t0 = time.time()
     big = '--big' in sys.argv
     picks = [a for a in sys.argv[1:] if not a.startswith('--')] or [f[:-5] for f in sorted(os.listdir(DRAW)) if f.endswith('.json') and not f.endswith('_poses.json')]
@@ -1124,6 +1222,9 @@ def main():
         ring = list(around(fr, opts['around'], float(opts.get('tall', 1.6)), float(opts.get('fov', 60)), float(opts.get('tilt', 3))))
         S['frames'] = [f for _, f in ring]
     STOCK = Stock(names)
+    GPU = '--cpu' not in sys.argv and fight_gpu.there()
+    if GPU:
+        fight_gpu.stock(STOCK)
     size = (960, 540) if big else CELL
     jobs = [(n, i, size) for n in names for i in range(len(SCENES[n][0]['frames']))]
     t1 = time.time()

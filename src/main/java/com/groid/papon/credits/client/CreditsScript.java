@@ -31,14 +31,18 @@ import java.util.Locale;
 import static com.groid.papon.credits.Credits.*;
 
 /**
- * The credits on the screen: a card, then the user's pictures on the left, oldest first, while the four players' numbers count up on the
- * right; the songs; the last picture alone. All of it by the scene's clock, over black, in units of a 240 high screen.
+ * The credits on the screen: the pack's logo and who made it, then the user's pictures on the left, oldest first, while the four players'
+ * numbers count up on the right; the songs; the last picture alone. All of it by the scene's clock, over black, in units of a 240 high screen.
  */
 public final class CreditsScript {
     private CreditsScript() {}
 
     private record Picture(ResourceLocation id, int w, int h, String date) {}
 
+    /** The logo's frames, one under another: a frame's size, how many, ms each. */
+    private record Logo(ResourceLocation id, int w, int h, int frames, int ms) {}
+
+    private static Logo logo;                                   // (read with the pictures)
     private static final List<Picture> ALL = pictures();
     private static final int WHITE = 0xFFFFFF, GREY = 0x9A9A9A, GOLD = 0xF2B632;
 
@@ -48,7 +52,9 @@ public final class CreditsScript {
         List<Picture> out = new ArrayList<>();
         try (var in = CreditsScript.class.getResourceAsStream("/assets/papon/credits.json")) {
             DateTimeFormatter day = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH);
-            for (var e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("pictures")) {
+            JsonObject all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject(), l = all.getAsJsonObject("logo");
+            logo = new Logo(PaponMod.id("textures/gui/credits/" + l.get("file").getAsString() + ".png"), l.get("w").getAsInt(), l.get("h").getAsInt(), l.get("frames").getAsInt(), l.get("ms").getAsInt());
+            for (var e : all.getAsJsonArray("pictures")) {
                 JsonObject p = e.getAsJsonObject();
                 out.add(new Picture(PaponMod.id(String.format("textures/gui/credits/%02d.jpg", out.size() + 1)), p.get("w").getAsInt(), p.get("h").getAsInt(),
                         LocalDate.parse(p.get("date").getAsString()).format(day)));
@@ -66,10 +72,14 @@ public final class CreditsScript {
                 .hideMobs(c -> true)
                 .hush()
                 .at(0, (c, t) -> CineSound.ramp("papon:music.amor_eterno.b", null, time -> 1F - Cam.ramp(time, END - 12, END - 2), time -> 1F))
-                .preload(p -> { for (Picture i : ALL) p.textures(i.id()); })
+                .preload(p -> { if (logo != null) p.textures(logo.id()); for (Picture i : ALL) p.textures(i.id()); })
                 .hud(CreditsScript::hud)
-                // (80 MB on the graphics card, wanted once)
-                .onEnd((c, t) -> { for (Picture i : ALL) Minecraft.getInstance().getTextureManager().release(i.id()); });
+                // (100 MB on the graphics card, wanted once)
+                .onEnd((c, t) -> {
+                    var textures = Minecraft.getInstance().getTextureManager();
+                    if (logo != null) textures.release(logo.id());
+                    for (Picture i : ALL) textures.release(i.id());
+                });
     }
 
     private static void hud(SceneCtx c, GuiGraphics g, int w, int h, float partial) {
@@ -77,7 +87,7 @@ public final class CreditsScript {
         g.fill(0, 0, w, h, 0xFF000000);
         g.pose().pushPose();
         g.pose().scale(s, s, 1F);
-        card(g, wide, window(t, CARD, CARD_END, 24));
+        card(g, wide, t, window(t, CARD, CARD_END, 24));
         int last = ALL.size() - 1;
         for (int i = 0; i <= last; i++) {
             float from = from(i), to = i == last ? BLACK : from(i + 1);
@@ -99,10 +109,15 @@ public final class CreditsScript {
 
     private static float window(float t, float from, float to, float ease) { return Cam.ramp(t, from, from + ease) * (1F - Cam.ramp(t, to - ease, to)); }
 
-    private static void card(GuiGraphics g, float wide, float k) {
-        text(g, tr("title"), wide / 2, 78, 1F, GOLD, k, wide, 0.5F);
-        text(g, tr("created"), wide / 2, 104, 1F, GREY, k, wide, 0.5F);
-        text(g, tr("creator"), wide / 2, 118, 2F, WHITE, k, wide * 0.9F, 0.5F);
+    /** The pack's logo, moving as it does on its title screen, and one line beneath it. */
+    private static void card(GuiGraphics g, float wide, float t, float k) {
+        if (k <= 0.004F) return;
+        if (logo != null) {
+            float w = Math.min(288, wide * 0.8F), h = w * logo.h() / logo.w();
+            int frame = (int) (t * 50 / logo.ms()) % logo.frames();
+            quad(g, logo.id(), (wide - w) / 2, 106 - h / 2, w, h, 0, (float) frame / logo.frames(), 1, (frame + 1F) / logo.frames(), k);
+        }
+        text(g, tr("created"), wide / 2, 170, 1.5F, WHITE, k, wide * 0.9F, 0.5F);
     }
 
     /** Fitted in {@code bw} by {@code bh} round its middle, drawing slowly nearer inside its own edges. */
@@ -110,22 +125,26 @@ public final class CreditsScript {
         if (k <= 0.004F) return;
         float fit = Math.min(bw / p.w(), bh / p.h()), pw = p.w() * fit, ph = p.h() * fit, x = cx - pw / 2, y = cy - ph / 2;
         float near = 0.03F * Mth.clamp(along, 0, 1.2F);        // of each side, cropped
+        quad(g, p.id(), x, y, pw, ph, near, near, 1 - near, 1 - near, k);
+        text(g, p.date(), cx, y + ph + 6, 0.75F, GREY, k, bw, 0.5F);
+    }
+
+    private static void quad(GuiGraphics g, ResourceLocation id, float x, float y, float w, float h, float u0, float v0, float u1, float v1, float k) {
         var m = g.pose().last().pose();
         g.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1F, 1F, 1F, k);
-        RenderSystem.setShaderTexture(0, p.id());
+        RenderSystem.setShaderTexture(0, id);
         var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
         b.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX);
-        b.vertex(m, x, y + ph, 0).uv(near, 1 - near).endVertex();
-        b.vertex(m, x + pw, y + ph, 0).uv(1 - near, 1 - near).endVertex();
-        b.vertex(m, x + pw, y, 0).uv(1 - near, near).endVertex();
-        b.vertex(m, x, y, 0).uv(near, near).endVertex();
+        b.vertex(m, x, y + h, 0).uv(u0, v1).endVertex();
+        b.vertex(m, x + w, y + h, 0).uv(u1, v1).endVertex();
+        b.vertex(m, x + w, y, 0).uv(u1, v0).endVertex();
+        b.vertex(m, x, y, 0).uv(u0, v0).endVertex();
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        text(g, p.date(), cx, y + ph + 6, 0.75F, GREY, k, bw, 0.5F);
     }
 
     private static void player(GuiGraphics g, PlayerStats p, float x, float room, float t, float k) {

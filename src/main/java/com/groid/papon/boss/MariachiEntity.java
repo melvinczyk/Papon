@@ -403,7 +403,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** How long each recorded line of the band's runs, in ticks at pitch 1 (voice/band.json, tools/gen_band_voice.py). */
     @Nullable private static java.util.Map<String, Integer> lineTicks;
 
-    private static int lineTicks(String line) {
+    static int lineTicks(String line) {
         if (lineTicks == null) {
             java.util.Map<String, Integer> m = new java.util.HashMap<>();
             try (java.io.InputStream in = MariachiEntity.class.getResourceAsStream("/assets/papon/voice/band.json")) {

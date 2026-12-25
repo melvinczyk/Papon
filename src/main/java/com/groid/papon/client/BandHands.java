@@ -46,7 +46,7 @@ final class BandHands {
         private final Vector3f[] reach = {null, null};
     }
 
-    private static final float REACH = 6.5F;
+    private static final float REACH = 6.5F, SHORT = 0.72F;
     private static final Vector3f[] SHOULDER = {new Vector3f(-8, 11, 0), new Vector3f(8, 11, 0)};
     private static final Vector3f LIPS = new Vector3f(0, 10.5F, -8.4F), CHIN = new Vector3f(9.996F, 6.159F, -11.754F), FROG = new Vector3f(-10, 4.5F, 0);
     /** On the horn, from its mouthpiece: the valves, his left hand under them and his right over them. */
@@ -212,7 +212,7 @@ final class BandHands {
 
     /** One of his arms as the clip has it, and as it is to be. */
     private static final class Limb {
-        final CoreGeoBone arm, mesh, fist;
+        final CoreGeoBone arm, mesh, fist, sleeve;
         final int side;
         final Quaternionf turn, hold;
         /** Where the hand is in the clip; and where it ends up. */
@@ -226,6 +226,7 @@ final class BandHands {
             arm = bones.apply("arm_" + n);
             mesh = bones.apply("arm_" + n + "_mesh");
             fist = bones.apply("hand_" + n);
+            sleeve = bones.apply("sleeve_" + n);
             turn = turned(arm);
             base = new Vector3f(arm.getPosX(), arm.getPosY(), arm.getPosZ());
             hold = new Quaternionf(turn).mul(turned(fist));
@@ -238,7 +239,7 @@ final class BandHands {
             Vector3f h = out.transformPosition(new Vector3f(to));
             float g = side == 0 ? -1 : 1, ahead = 6.8F * smooth((-h.z - 2.5F) / 7) * Mth.clamp((14 - h.x * g) / 3, 0, 1);
             Vector3f from = new Vector3f(SHOULDER[side]).add(base).add(0, 0, -ahead), v = new Vector3f(to).sub(from);
-            float k = Math.max(0.55F, Mth.sqrt(Math.max(1, v.lengthSquared() - 4)) / REACH);
+            float k = Math.max(SHORT, Mth.sqrt(Math.max(1, v.lengthSquared() - 4)) / REACH);
             Vector3f was = turn.transform(new Vector3f(2 * g, -REACH * k, 0));
             Quaternionf now = new Quaternionf().rotationTo(was, v).mul(turn);
             turn(arm, now);
@@ -249,6 +250,8 @@ final class BandHands {
             mesh.setScaleX(thin);
             mesh.setScaleY(k);
             mesh.setScaleZ(thin);
+            // (his sleeve is no longer than leaves his hand out of it: at its full length a short arm was all sleeve, and his hand gone)
+            if (sleeve != null && sleeve.getScaleX() > 0.5F) sleeve.setScaleY(Math.min(1, (7 * k - 2.3F) / 4.8F));
             fist.setPosX(0);
             fist.setPosY(-(k - 1) * REACH);
             fist.setPosZ(0);

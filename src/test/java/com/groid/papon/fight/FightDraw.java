@@ -808,7 +808,7 @@ final class FightDraw {
                         }
                         if (scene.equals("death") && j == 0) for (DeathCues.Said q : DeathCues.HIS) {
                             int d = k.t() - DeathScene.at(q.beat());
-                            if (q.in() != k.state() || d < 0 || d >= 180) continue;       // (the last of them he has begun; the longest runs 170)
+                            if (q.in() != k.state() || d < 0 || d >= 240) continue;       // (the last of them he has begun: his mouth stops where the line does)
                             who.line = q.line();
                             who.said = d;
                         }
@@ -860,6 +860,7 @@ final class FightDraw {
             JsonArray d = new JsonArray();
             for (Coliseum.Seat x : Coliseum.seats(12345, (int) GuardianScene.A, (int) GuardianScene.B)) for (float y : new float[]{x.x(), x.y(), x.z(), x.yaw(), x.seed()}) d.add(y);
             out.add("seatsDead", d);
+            if (scene.equals("death")) out.add("ruin", End.ruin());
         }
         // for the clip's sound (tools/fight_sound.py): the camera at every tick, the lines, the scene's sounds
         JsonArray cam = new JsonArray(), cues = new JsonArray();
@@ -1105,11 +1106,14 @@ final class FightDraw {
         for (int j = 0; j < BandRole.values().length; j++) bones.add(end ? DeathScene.passed(Cast.band.get(j).position(), k.state(), k.t()) ? 0 : 1 : guardian && Dead.bones(j, k.state(), k.t()) ? 1 : 0);
         o.add("bones", bones);
         o.addProperty("bare", end || guardian || TaleScene.on(k.state()) && (k.state() != P4_FALL || k.t() >= beat("p4.jaw", 164)) && band(BandRole.SINGER, k) != BandState.AGAPE);
-        for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks()) {
+        for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks() + (end ? 14 : 0)) {
             o.addProperty("who", q.who());
             o.addProperty("line", q.line());
             o.addProperty("said", (time - q.at()) / (float) Math.max(1, q.ticks()));
+            String part = com.groid.papon.client.Captions.at(q.line(), (time - q.at()) / 20.0);
+            if (part != null) o.addProperty("caption", part);
         }
+        if (k.state() == P5_LOOSE || k.state() == P5_THRONE) o.addProperty("ruin", k.t() + (k.state() == P5_THRONE ? 10000 : 0));
         o.addProperty("mood", mood(k)[0].toString());
         o.addProperty("souls", k.state() == P4_SOULS ? GuardianScene.given(k.t()) : 0);
         if (!field) o.add("fans", fans(k, s, time));

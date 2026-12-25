@@ -379,7 +379,7 @@ public final class DeathScene {
     public static float pulse(BossState s, float t) { return s != BossState.P5_THRONE || t < at("pulse") || t > at("dawn") ? -1 : 1 + 2.3F * Math.min(t - at("pulse"), at("still") - at("pulse")); }
 
     /** Blocks a tick, over the heads of a stadium; and what it gains on that every tick. */
-    private static final float WAVE = 0.45F, GAINS = 0.0054F;
+    static final float WAVE = 0.45F, GAINS = 0.0054F;
 
     /** Behind where the morning has got to, in blocks from the throne: nothing before it breaks, everywhere after. */
     public static float wave(BossState s, float t) { return s == BossState.P5_FAREWELL ? 400 : s != BossState.P5_THRONE || t < at("dawn") ? -1 : 1 + (t - at("dawn")) * (WAVE + GAINS * (t - at("dawn"))); }
@@ -487,7 +487,10 @@ public final class DeathScene {
     private static final double[][] WHEN = new double[2][], WHERE = new double[2][];
 
     /** One of them has gone through the bowl: where, on which tick of P5_LOOSE, how big a hole (1 the biggest), into the sand, up out of it or along the stands; and how long it is going through it. */
-    public record Strike(Vec3 at, float when, float size, boolean floor, boolean out, float passing) {}
+    public record Strike(Vec3 at, float when, float size, boolean floor, boolean out, float passing) {
+        /** Only coming down (Ruin), and none of them in it. */
+        public boolean falls() { return !floor && passing < 0; }
+    }
 
     private static List<Strike> strikes;
 
@@ -495,6 +498,7 @@ public final class DeathScene {
         if (strikes != null) return strikes;
         flies(0);
         flies(1);
+        for (Ruin.Bite b : Ruin.BITES) if (!b.struck()) HITS.add(new Strike(b.at(), b.when(), 0.6F, false, false, -1));
         return strikes = List.copyOf(HITS);
     }
 
