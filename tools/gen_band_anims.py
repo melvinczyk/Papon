@@ -807,14 +807,16 @@ def np_range(a, b, step):
 
 
 def end_bare():
-    """1.5 s, held: the hat comes off, in both hands, and is held in front of him; his head goes down."""
+    """1.5 s, held: the hat comes off and down to his right side, in that hand; what he plays hangs in the other (client/BandHands), or it is over his heart; his head
+    goes down. (Not in front of him: a brim that wide is all of his face.)"""
     a = state(M('end_bare', 1.5, 'hold'), True, True)
-    a.pos('sombrero', [(0, [0, 0, 0]), (.35, [0, 3.5, 0], 'easeOutQuad'), (.9, [0, -14, -13], 'easeInOutSine'), (1.5, [0, -14, -13])], 'lin')
-    a.rot('sombrero', [(0, [0, 0, 0]), (.35, [0, 0, 0]), (.9, [74, 0, 0], 'easeInOutSine'), (1.5, [74, 0, 0])], 'lin')
-    for n, g in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(n, [(0, [0, 0, 8 * g]), (.3, [-168, 0, 34 * g], 'easeOutQuad'), (.9, [-58, 0, 6 * g], 'easeInOutSine'), (1.5, [-58, 0, 6 * g])], 'lin')
-        stretch(a, n, [(0, 1), (.3, 1.5), (.9, 1.35), (1.5, 1.35)])
-    a.rot('torso', [(0, [0, 0, 0]), (.8, [2, 0, 0]), (1.5, [15, 0, 0], 'easeInOutSine')], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (.35, [-4, 4, 0], 'easeOutQuad'), (.9, [-14.5, -15, -1], 'easeInOutSine'), (1.5, [-14.5, -15, -1])], 'lin')
+    a.rot('sombrero', [(0, [0, 0, 0]), (.35, [0, 0, -12]), (.9, [0, 0, -82], 'easeInOutSine'), (1.5, [0, 0, -82])], 'lin')
+    a.rot('arm_r', [(0, [0, 0, 8]), (.3, [-10, 0, 150], 'easeOutQuad'), (.9, [-6, 0, 26], 'easeInOutSine'), (1.5, [-6, 0, 26])], 'lin')
+    a.rot('arm_l', [(0, [0, 0, -8]), (.4, [-20, 0, -14]), (1.0, [-84, 38, 0], 'easeInOutSine'), (1.5, [-84, 38, 0])], 'lin')
+    a.pos('trumpet', [(0, [0, 0, 0]), (.4, [11.5, -5, 2], 'easeInOutSine'), (1.5, [11.5, -5, 2])], 'lin')
+    a.rot('trumpet', [(0, [0, 0, 0]), (.4, [66, 0, 0], 'easeInOutSine'), (1.5, [66, 0, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (.8, [2, 0, 0]), (1.5, [13, 0, 0], 'easeInOutSine')], 'lin')
     show(a, HELD, False)
     mouth(a, [(0, 0)])
     a.sound(.3, 'cloth')
@@ -1671,7 +1673,8 @@ def only(names):
     """Those clips into the file, and nothing else of it touched: python3.11 tools/gen_band_anims.py --only solo,stoic (or the goodbye's: --goodbye)."""
     with open(OUT, encoding='utf-8') as f:
         data = json.load(f)
-    for fn in GOODBYE if names is None else ALL:
+    named = [fn for fn in ALL if names and fn.__name__ in names]
+    for fn in GOODBYE if names is None else named if len(named) == len(names) else ALL:
         a = fn()
         if names is None or a.name in names:
             data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())
