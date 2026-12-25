@@ -457,7 +457,7 @@ class Panel(D.Picture):
                 continue
             inst, w, h = D.ROLES[i]
             hidden = [x + e for x in D.INSTRUMENTS for e in ('', '_floor') if not (x == inst or i >= 10 and x == 'hand_mic')]
-            hidden += [q for q, on in (('bow', inst == 'violin'), ('mic_stand', False), ('shades', i == 0 and p.get('shades', True)), ('chair', i == 9)) if not on]
+            hidden += [q for q, on in (('bow', inst == 'violin'), ('mic_stand', False), ('shades', i == 0 and p.get('shades', False)), ('chair', i == 9)) if not on]
             o = p.get('singer', {}) if i == 0 else {}
             at, yaw = o.get('at', b[:3]), o.get('yaw', b[3])
             clip = o.get('clip') or (p.get('clips') or {}).get(i) or p.get('clip')
@@ -741,8 +741,8 @@ PANELS = [
     dict(on=MORNING, cam=((X + .6, 1.6, Z - 4.9), (X, 1.2, Z), 38), him=held(rig='papon_ascended', face='listens', yaw=180), you=None, hands=1, note='His own face again, and what we did to it. He listens.'),
     dict(on=152, cam=((-33.2, 9.6, -23.0), (-40, 9.3, -27.6), 30), him=False, you=None, crying=1, feel=SHOUT, say='PAPON! PAPON! PAPON!', who='The stands', note='One voice says his name. Then ten. Then everybody, crying.'),
     dict(on=MORNING, cam=((X + .7, 1.5, Z - 5.0), (X + .3, 1.35, Z), 42), him=held(rig='papon_ascended', face='huh', yaw=180, rot={'arm_r': (-24, 0, 104), 'arm_l': (-6, 0, -20)}), you=None, hands=1, note='He goes to wave to them. Wrong arm. He looks at it... shrugs, and waves it anyway. They laugh, and cry harder.'),
-    dict(on=MORNING, cam=((X + .35, 1.6, Z - 4.7), (X, 1.25, Z), 36), him=held(rig='papon_ascended', face='dear', yaw=180), you=None, hands=1, say="Don't cry, my brethren. My duty is done. We'll be fine... Papons always grow back.",
-         note='To all of them, calm, proud of them. The stands go quiet to hear it.'),
+    dict(on=MORNING, cam=((X + .35, 1.6, Z - 4.7), (X, 1.25, Z), 36), him=held(rig='papon_ascended', face='dear', yaw=180), you=None, hands=1, say="Don't cry. We'll be fine.",
+         note='To all of them. He means it. The stands go quiet to hear it.'),
     dict(on=MORNING, cam=((X - .5, 1.55, Z - 4.2), (X, 1.3, Z), 34), him=held(rig='papon_ascended', face='wink', yaw=180), you=None, hands=1, say='Keep it warm for me...   ...amigo.', note='Then up to you, on the throne. He stops. Two seconds, only the guitar. Then the one word, soft, and a wink. It is the last thing he says.'),
     dict(on=172, gone=False, cam=((X + 5.4, 2.3, Z - 5.0), (X - .6, .7, Z + 2.6), 54), him=held(rig='papon_ascended', face='smile', yaw=180, petals=.35), you=None, hands=1, bloom=-99, air=[('petals', 260)],
          burst=[((X + .9, 1.0, Z), (2.2, 1.9, 1.4), 420, .42, .04, ('petal', 'petal2', 'petal3'))], note='On the first sung word it starts, where his hand was: marigolds. And everywhere he bled, all the way back, the blood opens into flowers.'),

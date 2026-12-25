@@ -55,6 +55,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     private static final EntityDataAccessor<Boolean> DATA_DEAD =
             SynchedEntityData.defineId(MariachiEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** The singer: his glasses went off his nose at the scar (AGAPE) and he never picks them up again. */
+    private static final EntityDataAccessor<Boolean> DATA_BARE =
+            SynchedEntityData.defineId(MariachiEntity.class, EntityDataSerializers.BOOLEAN);
+
     @Nullable private Vec3 home;
     private float homeYaw;
     /** Extra ticks he lies there stunned before getting up (everyone at his own pace). */
@@ -118,6 +122,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         entityData.define(DATA_SONG, 0);
         entityData.define(DATA_ROBBED, false);
         entityData.define(DATA_DEAD, false);
+        entityData.define(DATA_BARE, false);
         entityData.define(DATA_HOME_YAW, 0F);
     }
 
@@ -140,7 +145,13 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
 
     public boolean isDead() { return entityData.get(DATA_DEAD); }
 
-    public void setDead(boolean dead) { entityData.set(DATA_DEAD, dead); }
+    public void setDead(boolean dead) {
+        entityData.set(DATA_DEAD, dead);
+        if (dead) entityData.set(DATA_BARE, true);
+    }
+
+    /** No glasses on him: they are on the boards (while he is dropping them the clip has them). */
+    public boolean bare() { return entityData.get(DATA_BARE) && getBandState() != BandState.AGAPE; }
 
     /** A new place on a new stage (El Coliseo de los Muertos): where he stands and faces, and the lamps there. */
     public void home(Vec3 at, float yaw, java.util.List<net.minecraft.core.BlockPos> stageLamps) {
@@ -176,7 +187,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** The server tick (game time, low 31 bits) the song's first downbeat falls on; 0 before the count. */
     public int songStart() { return entityData.get(DATA_SONG_START); }
 
-    public void setBandState(BandState s) { setStateId(s.ordinal()); }
+    public void setBandState(BandState s) {
+        setStateId(s.ordinal());
+        if (s == BandState.AGAPE) entityData.set(DATA_BARE, true);
+    }
 
     // ------------------------------------------------------------------ what the boss does to them
 
@@ -722,6 +736,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         tag.putBoolean("Kicked", kicked);
         tag.putBoolean("Woken", woken);
         tag.putBoolean("Dead", isDead());
+        tag.putBoolean("Bare", entityData.get(DATA_BARE));
         if (home != null) {
             tag.putDouble("HX", home.x);
             tag.putDouble("HY", home.y);
@@ -743,6 +758,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         entityData.set(DATA_ROBBED, tag.getBoolean("Robbed"));
         kicked = tag.getBoolean("Kicked");
         woken = tag.getBoolean("Woken");
+        entityData.set(DATA_BARE, tag.getBoolean("Bare"));
         setDead(tag.getBoolean("Dead"));
         if (tag.contains("HX")) home = new Vec3(tag.getDouble("HX"), tag.getDouble("HY"), tag.getDouble("HZ"));
         homeYaw = tag.getFloat("HYaw");

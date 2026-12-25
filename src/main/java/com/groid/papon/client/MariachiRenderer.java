@@ -42,7 +42,7 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         model.getBone("bow").ifPresent(bone -> bone.setHidden(!violin));
         // El Requinto's band walks: no mic stand or chair carried about (Gordo naps on the ground)
         model.getBone("mic_stand").ifPresent(bone -> bone.setHidden(!role.singer() || m.hired()));
-        model.getBone("shades").ifPresent(bone -> bone.setHidden(!role.singer()));
+        model.getBone("shades").ifPresent(bone -> bone.setHidden(!role.singer() || m.bare()));
         // only Gordo (the guitarron, the one who dozes off again) has a chair
         model.getBone("chair").ifPresent(bone -> bone.setHidden(!role.dozer() || m.hired()));
         super.preRender(pose, m, model, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);

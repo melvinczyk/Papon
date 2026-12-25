@@ -1078,6 +1078,7 @@ final class FightDraw {
         JsonArray bones = new JsonArray();
         for (int j = 0; j < BandRole.values().length; j++) bones.add(end ? DeathScene.passed(Cast.band.get(j).position(), k.state(), k.t()) ? 0 : 1 : guardian && Dead.bones(j, k.state(), k.t()) ? 1 : 0);
         o.add("bones", bones);
+        o.addProperty("bare", end || guardian || TaleScene.on(k.state()) && (k.state() != P4_FALL || k.t() >= beat("p4.jaw", 164)) && band(BandRole.SINGER, k) != BandState.AGAPE);
         for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks()) {
             o.addProperty("who", q.who());
             o.addProperty("line", q.line());

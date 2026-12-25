@@ -47,6 +47,6 @@ for scene in sys.argv[1:]:
         moves = (np.abs(np.diff(v, axis=0)).max(1) > .05).sum() if len(v) > 1 else 0
         if moves < 4:
             still.append(ROLES[int(who.split()[-1])])
-    bad += len(still) > 1                                    # (the singer's are behind his glasses)
+    bad += len(still) > (scene not in ('tale', 'guardian', 'death'))    # (till the scar the singer's are behind his glasses)
     print('%-9s eyes: %s' % (scene, 'everybody\'s move' if not still else 'STILL: ' + ', '.join(still)))
 sys.exit(bad > 0)
