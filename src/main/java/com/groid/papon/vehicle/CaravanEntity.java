@@ -758,7 +758,7 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         AABB box = getBoundingBox().inflate(HALF_LENGTH, 0.5, HALF_LENGTH);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != this && e.isAlive() && !hasPassenger(e) && !(e instanceof CaravanEntity))) {
-            if (e instanceof Player p && (p.isSpectator() || p.isCreative())) continue;
+            if (e instanceof Player p && (p.isSpectator() || p.isCreative() || driver instanceof PaponBossEntity && com.groid.papon.fight.Fight.spared(p))) continue;
             if (e instanceof TacoNpc || e instanceof WanderingPaponEntity || e instanceof com.groid.papon.boss.FoilPotatoEntity) continue;
             if (hitCooldown.containsKey(e.getId())) continue;
             Vec3 r = e.position().subtract(position());
@@ -781,7 +781,7 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         AABB box = getBoundingBox().inflate(HALF_LENGTH, 0.5, HALF_LENGTH);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != this && e.isAlive() && !hasPassenger(e) && !(e instanceof CaravanEntity))) {
-            if (e instanceof Player p && (p.isSpectator() || p.isCreative())) continue;
+            if (e instanceof Player p && (p.isSpectator() || p.isCreative() || driver instanceof PaponBossEntity && com.groid.papon.fight.Fight.spared(p))) continue;
             if (e instanceof TacoNpc || e instanceof WanderingPaponEntity || e instanceof PaponBossEntity
                     || e instanceof com.groid.papon.boss.FoilPotatoEntity) continue;
             if (hitCooldown.containsKey(e.getId())) continue;

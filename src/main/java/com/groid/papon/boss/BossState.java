@@ -110,7 +110,7 @@ public enum BossState {
     SWIPE_OVERHEAD(26),
     LEAP(0),
     LEAP_LAND(30),
-    CHARGE_WINDUP(9),
+    CHARGE_WINDUP(14),
     CHARGE(0),
     STAGGER(40),
     UPPERCUT(22),
@@ -118,7 +118,7 @@ public enum BossState {
     BLINK(0),
     GATLING(70),
     // phase one: more combos, and the van as a weapon on foot
-    DASH_COMBO(50),
+    DASH_COMBO(55),
     PUNT_RUN(0),
     VAN_KICK(24),
     BAILOUT(30),

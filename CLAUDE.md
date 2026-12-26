@@ -325,6 +325,11 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
 
 ## Gotchas (cause bugs)
 - **Append enum states at the end**; ordinals are synced.
+- **The server never lets a player's `getDeltaMovement` run down**: every throw stayed in it and the next `.add` threw them further (a swipe: 30 blocks). `Fight.tick` sets it each tick to what they really moved. A hit that must keep you in reach sets the speed outright (`hitArc`), it does not add.
+- **Can it be dodged on foot** (the pack has no roll): `-Pautoshot=drill:SWIPE,LEAP[:times]` throws each move at a player who does the right thing 0.25 s after it starts; every phase-one move must miss most of the time. What made them dodgeable: his line settled 6+ ticks before the blow (never `predict` in phase one), the blow no wider than it looks (`within`), marks 16+ ticks ahead. Never type in the game's window while it runs (a screen holds the test player's keys).
+- A packet's array limit thrown past (`QteStart`: the mash's 20 keys, limit 16) kicks the player: "Server sent an invalid packet".
+- Interjections in capitals are spelled out by the voice ("OW" -> "O", "W"): give `SPOKEN` a lower-case reading.
+- He never stands inside you: `lunge` and the dashes stop at blade's length (2.2 to 2.4 blocks). Look at a move from the player's eyes (`-Pautoshot=moves:`) before calling it done.
 - **He turned too late or walked sideways on the client only**: his place is sent every tick, and a packet with only a place in it restarts vanilla's three-tick turn. `PaponBossEntity.lerpTo` keeps the turn, `tickHeadTurn` keeps his body with his head in cutscenes. The simulator cannot show it.
 - **GeckoLib starts a clip only when its entity is drawn**: one that begins while the camera is elsewhere runs late by as long as he is out of the picture. `BossRenderer`/`MariachiRenderer.shouldRender` draw them all through a cutscene; anything else with clips on a scene's clock needs the same. The simulator cannot show it.
 - **GeckoLib leaves unkeyed bones as they were**: every animation keys every bone the model touches (`DEFAULTS` in

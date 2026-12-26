@@ -242,6 +242,9 @@ public final class PaponNetwork {
     }
 
     public record QteStart(int bossId, int kind, int[] keys, int window) {
+        /** More than any QTE asks for (the mash is 20): a longer one than this would throw the player off the server. */
+        private static final int MAX_KEYS = 64;
+
         void encode(FriendlyByteBuf b) {
             b.writeVarInt(bossId);
             b.writeVarInt(kind);
@@ -250,7 +253,7 @@ public final class PaponNetwork {
         }
 
         static QteStart decode(FriendlyByteBuf b) {
-            return new QteStart(b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt());
+            return new QteStart(b.readVarInt(), b.readVarInt(), b.readVarIntArray(MAX_KEYS), b.readVarInt());
         }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {

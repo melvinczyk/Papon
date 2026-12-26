@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:"), ON = MOVES || EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:"), DRILL = MODE.startsWith("drill:"), ON = MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -64,6 +64,7 @@ final class FightBot {
         if (SHUT) closed(mc, t);
         else if (FACES) line(mc, t);
         else if (MOVES) moves(mc, t);
+        else if (DRILL) drill(mc, t);
         else if (VIEWS) views(mc, t);
         else if (EVEN) even(mc, t);
         else bot(mc, t);
@@ -495,6 +496,104 @@ final class FightBot {
         if (k >= 12 && (k - 12) % every == 0) shot(mc, "mv_" + name + (turn % 2 == 0 ? "_you_" : "_out_") + String.format(Locale.ROOT, "%03d", k - 12) + "_" + b.getBossState() + "_" + b.ticksInState());
     }
 
+    // ------------------------------------------------------------------ can it be dodged
+
+    private static final double[] FROM = {3.2, 4.5, 6, 8};
+    private static float lost;
+    private static int struck, reps;
+    private static String blows = "";
+    /** How long it takes somebody to see a thing and move (0.25 s). */
+    private static final int REACT = 5;
+
+    /**
+     * One move over and over ({@code -Pautoshot=drill:SWIPE,LEAP[:times]}) at somebody who knows it and does the right thing a quarter of a second after it starts, from four distances: what still lands
+     * cannot be got away from on foot (the pack has no roll).
+     */
+    private static void drill(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
+        if (t == 140) AutoShot.run("execute at @s run fill ~-16 ~ ~-16 ~16 ~9 ~20 air", "execute at @s run fill ~-16 ~-1 ~-16 ~16 ~-1 ~20 grass_block");
+        if (t == 150) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
+        PaponBossEntity b = him(mc);
+        if (t < 170 || b == null) return;
+        if (t == 170) there(mc, w -> {
+            w.b.solo = BossState.IDLE;
+            w.b.force(BossState.IDLE);
+        });
+        if (t % 40 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]");
+        clear(mc);
+        if (t < 190) return;
+        String[] names = ARG[1].split(",");
+        int times = ARG.length > 2 ? Integer.parseInt(ARG[2]) : 8, k = t - since;
+        LocalPlayer me = mc.player;
+        BossState s = b.getBossState();
+        if (turn < 0 || k > 24 && s == BossState.IDLE && b.ticksInState() > 14 || k > 320) {
+            if (turn >= 0) {
+                if (lost > 0) struck++;
+                if (++reps >= times) {
+                    PaponMod.LOG.info("[drill] {} hit {} of {}:{}", String.format("%-14s", names[turn]), struck, times, blows);
+                    turn++;
+                    reps = struck = 0;
+                    blows = "";
+                }
+            } else turn = 0;
+            lost = 0;
+            since = t;
+            if (turn >= names.length) {
+                keys(mc, 0, 0, false, false);
+                mc.stop();
+                turn = names.length - 1;
+                return;
+            }
+            double from = FROM[reps % FROM.length];
+            there(mc, w -> {
+                w.b.solo = BossState.IDLE;
+                w.b.force(BossState.IDLE);
+                w.b.moveTo(PLOT + 0.5, w.p.getY() + 0.1, 6000.5 + from, 180, 0);
+                w.p.connection.teleport(PLOT + 0.5, w.p.getY() + 0.1, 6000.5, 0, 8);
+                whole(w);
+            });
+            hp = 0;
+            keys(mc, 0, 0, false, false);
+            return;
+        }
+        if (k == 10) {
+            BossState it = BossState.valueOf(names[turn]);
+            there(mc, w -> {
+                whole(w);
+                w.b.force(w.b.solo = it);
+            });
+        }
+        // (once: he does it again as long as it is the only one he has)
+        if (k == 20) there(mc, w -> w.b.solo = BossState.IDLE);
+        if (k < 10) return;
+        if (hp > 0 && me.getHealth() < hp - 0.5F && me.getHealth() > hp - 1.5F) PaponMod.LOG.info("[drill] (a prick:{})", by(mc, me));
+        if (hp > 0 && me.getHealth() < hp - 1.5F) {
+            lost += hp - me.getHealth();
+            blows += String.format(Locale.ROOT, " %.1f@%s%d(%.1f)", hp - me.getHealth(), s == BossState.valueOf(names[turn]) ? "" : s.name() + ":", b.ticksInState(), FROM[reps % FROM.length]);
+        }
+        hp = me.getHealth();
+        if (hp < 20) there(mc, FightBot::whole);
+        face(me, b.position().add(0, 1.2, 0), 25);
+        double d = Math.sqrt(Mth.square(b.getX() - me.getX()) + Mth.square(b.getZ() - me.getZ()));
+        if (s != was) {
+            was = s;
+            dodgeWay = me.getRandom().nextBoolean() ? 1 : -1;
+        }
+        sure = true;
+        if (!knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
+    }
+
+    /** Any screen (somebody pressed something in the window, a mod's own) holds the keys: it stood still and everything hit it. */
+    private static void clear(Minecraft mc) {
+        if (mc.screen == null || mc.screen instanceof com.groid.papon.client.QteScreen) return;
+        PaponMod.LOG.info("[drill] closed {}", mc.screen.getClass().getName());
+        mc.setScreen(null);
+    }
+
+    /** (The drill: it misses nothing.) */
+    private static boolean sure;
+
     // ------------------------------------------------------------------ is all of it seen
 
     /** What is watched: how it is brought about, whether from the air, the scene it has to come to. */
@@ -615,13 +714,15 @@ final class FightBot {
             if (!counted) y.hit++;
             counted = true;
             y.hurt += hp - me.getHealth();
-            PaponMod.LOG.info("[bot] {} {}: -{} ({} left)", s, b.ticksInState(), String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), String.format(Locale.ROOT, "%.1f", me.getHealth()));
+            PaponMod.LOG.info("[bot] {} {}: -{} ({} left)", s, b.ticksInState(), String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), String.format(Locale.ROOT, "%.1f", me.getHealth()) + by(mc, me));
         }
         hp = me.getHealth();
+        clear(mc);
         double d = Math.sqrt(Mth.square(b.getX() - me.getX()) + Mth.square(b.getZ() - me.getZ()));
         if (d < 3.4) close++;
+        if (s == BossState.IDLE || s == BossState.WINDED || s == BossState.STAGGER || b.ticksInState() > over(s)) openings++;
         face(me, b.position().add(0, 1.2, 0), 25);
-        if (d < 3.6 && me.getAttackStrengthScale(0) >= 1) {
+        if (d < 3.6 && me.getAttackStrengthScale(0) >= 1 && (SKILL < 2 || s != BossState.GUARD && s != BossState.RIPOSTE)) {
             double was0 = b.getHealth();
             mc.gameMode.attack(me, b);
             me.swing(InteractionHand.MAIN_HAND);
@@ -643,6 +744,32 @@ final class FightBot {
     private static final List<BossState> HEARD = new ArrayList<>();
     private static int served;
     private static BossState told = BossState.IDLE;
+    private static boolean sees;
+    private static Vec3 chosen = Vec3.ZERO;
+
+    /** What did it. */
+    private static String by(Minecraft mc, LocalPlayer me) {
+        var p = mc.getSingleplayerServer() == null ? null : mc.getSingleplayerServer().getPlayerList().getPlayer(me.getUUID());
+        var by = p == null ? null : p.getLastDamageSource();
+        return by == null ? "" : " by " + by.getMsgId() + (by.getDirectEntity() == null ? "" : "/" + by.getDirectEntity().getType().toShortString());
+    }
+
+    /** The tick of a move's last blow: after it he is open. */
+    private static int over(BossState s) {
+        return switch (s) {
+            case SWIPE, SWIPE_OVERHEAD -> 21;
+            case DASH_COMBO -> 44;
+            case UPPERCUT -> 13;
+            case COMAL_SLAM -> 20;
+            case HAYMAKER -> 38;
+            case DRUNK_FLURRY -> 51;
+            case CLEAVER_TOSS, BURRITO_TOSS, THROW -> 26;
+            default -> 9999;
+        };
+    }
+
+    private static int openings;
+    private static boolean dropped;
 
     /** Skill 2: has died to these before. @return whether it is seeing to one of them. */
     private static boolean knows(Minecraft mc, LocalPlayer me, PaponBossEntity b, BossState s, double d) {
@@ -655,7 +782,63 @@ final class FightBot {
             if (s == BossState.ORDEN) { HEARD.clear(); served = 0; }
             if (s == BossState.ORDEN_IZQ || s == BossState.ORDEN_DER || s == BossState.ORDEN_TODO) HEARD.add(s);
             if (told == BossState.ORDEN_CORTE_IZQ || told == BossState.ORDEN_CORTE_DER || told == BossState.ORDEN_CORTE_TODO) served++;
+            dropped = told == BossState.BLINK;
             told = s;
+            sees = sure || me.getRandom().nextFloat() < 0.8F;
+        }
+        // (it does not see everything coming)
+        if (s == BossState.QTE_HOLD && sees && k % 11 == 10) com.groid.papon.client.QteClient.devPress();
+        // (what follows from the last thing he did is no surprise: it is on its way already)
+        if (sees && (k >= REACT || s == BossState.CHARGE || s == BossState.DRUNK_FLURRY || s == BossState.LEAP_LAND) && k <= over(s)) {
+            Vec3 side = right.scale(dodgeWay), off = to.scale(-1).add(side.scale(0.6));
+            switch (s) {
+                case DRIVING -> {
+                    if (!(b.getVehicle() instanceof com.groid.papon.vehicle.CaravanEntity van)) return false;
+                    Vec3 rel = me.position().subtract(van.position()).multiply(1, 0, 1), f = van.forward(), l = new Vec3(f.z, 0, -f.x);
+                    // across its nose and out of its road, whichever side of it is nearer
+                    go(mc, me, rel.length() < 20 ? l.scale(Math.signum(rel.dot(l)) == 0 ? 1 : Math.signum(rel.dot(l))) : Vec3.ZERO, false);
+                    return true;
+                }
+                case DASH_COMBO, GRAB, QTE_GRAB -> {
+                    // (the dashes end in a spin: away from it)
+                    go(mc, me, s == BossState.DASH_COMBO && k > 33 ? to.scale(-1) : side, false);
+                    return true;
+                }
+                case SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
+                    // (straight back, on the run)
+                    go(mc, me, d < 7 ? to.scale(-1) : Vec3.ZERO, false);
+                    return true;
+                }
+                case SWIPE_OVERHEAD, HAYMAKER, CHARGE_WINDUP, CHARGE, BREATH, GATLING, THROW, CLEAVER_TOSS, BURRITO_TOSS -> {
+                    go(mc, me, side, false);
+                    return true;
+                }
+                case LEAP -> {
+                    // (the ring has stopped following: off it)
+                    int from = dropped ? 16 : 28;          // (out of a blink he hangs there at once)
+                    if (k < from) chosen = Vec3.directionFromRotation(0, me.getYRot() + 90 * dodgeWay);
+                    go(mc, me, b.getY() - me.getY() > 3 && k > from ? chosen : Vec3.ZERO, false);
+                    return true;
+                }
+                case LEAP_LAND -> {
+                    go(mc, me, off, k >= 2 && k < 14);
+                    return true;
+                }
+                case TROMPO -> {
+                    if (k > 27) return slab && slab(mc, me, to, d);
+                    go(mc, me, off, false);
+                    return true;
+                }
+                case BLINK -> {
+                    go(mc, me, side, false);
+                    return true;
+                }
+                case TO_VAN, DRINK_HANDLE -> {
+                    go(mc, me, d < 4.5 ? to.scale(-1) : Vec3.ZERO, false);
+                    return true;
+                }
+                default -> {}
+            }
         }
         switch (s) {
             case ORDEN_VA, ORDEN_CORTE_IZQ, ORDEN_CORTE_DER, ORDEN_CORTE_TODO -> {
@@ -684,13 +867,15 @@ final class FightBot {
                 return true;
             }
             default -> {
-                if (slab) {
-                    go(mc, me, d > 3 ? to : Vec3.ZERO, true);
-                    return true;
-                }
-                return false;
+                return slab && slab(mc, me, to, d);
             }
         }
+    }
+
+    /** Over it. */
+    private static boolean slab(Minecraft mc, LocalPlayer me, Vec3 to, double d) {
+        go(mc, me, d > 3 ? to : Vec3.ZERO, true);
+        return true;
     }
 
     /** That way, whichever way it is looking. */
@@ -706,7 +891,7 @@ final class FightBot {
     private static void finish(Minecraft mc, PaponBossEntity b, int t) {
         double secs = (t - start) / 20.0;
         float left = b == null ? 0 : b.getHealth() / b.getMaxHealth();
-        PaponMod.LOG.info("[bot] ---- {} s, he has {}% left, {} deaths, {} swings, {}% of it in reach", Math.round(secs), Math.round(left * 100), deaths, landed, Math.round(close * 5 / secs));
+        PaponMod.LOG.info("[bot] ---- {} s, he has {}% left, {} deaths, {} swings, {}% of it in reach, he was open {}% of it", Math.round(secs), Math.round(left * 100), deaths, landed, Math.round(close * 5 / secs), Math.round(openings * 5 / secs));
         TALLY.forEach((k, y) -> PaponMod.LOG.info("[bot] {} x{} hit {} ({}%) for {} each", String.format("%-16s", k), y.times, y.hit, y.times == 0 ? 0 : 100 * y.hit / y.times,
                 String.format(Locale.ROOT, "%.1f", y.hit == 0 ? 0 : y.hurt / y.hit)));
         keys(mc, 0, 0, false, false);

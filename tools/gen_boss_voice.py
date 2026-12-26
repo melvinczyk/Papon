@@ -477,7 +477,7 @@ OLD_DIRECTION = {
 
 # the lines taken with the new, more human delivery (the user, 2026-10-04: this session's new lines only; every phase-four
 # line is in it too: they are all taken again, see after LINES)
-FRESH = set(['intro', 'felt', 'notstyle', 'p3_hurt', 'p3_noise', 'p3_power', 'upgrade', 'qte_strong', 'qte_weak', 'qte_crush', 'qte_slip', 'qte_quick', 'qte_slow', 'tango_good', 'tango_bad', 'duel_good', 'duel_bad', 'p3_sombrero', 'p3_volcan', 'p3_calaveras', 'p3_swing'])
+FRESH = set(['qte_broken', 'intro', 'felt', 'notstyle', 'p3_hurt', 'p3_noise', 'p3_power', 'upgrade', 'qte_strong', 'qte_weak', 'qte_crush', 'qte_slip', 'qte_quick', 'qte_slow', 'tango_good', 'tango_bad', 'duel_good', 'duel_bad', 'p3_sombrero', 'p3_volcan', 'p3_calaveras', 'p3_swing'])
 
 # sampling: a little warmer than the model's default (0.9), and each take a little different (voice_modal varies it)
 GEN = {'temperature': 1.0}
@@ -535,7 +535,7 @@ LINES = {
     'qte0':      ("Your last supper, amigo.", 'sly'),
     'qte1':      ("LAST CALL!!! Open WIDE!", 'shout'),
     'qte2':      ("MASHED TOURIST!!!", 'shout'),
-    'qte_broken': ("OW!!! My BACK!!!", 'pained'),
+    'qte_broken': ("AY!!! My BACK! My poor BACK!", 'pained'),
     'gravity':   ("EVERYTHING revolves around the POTATO!!!", 'shout'),
     'echoes':    ("The THREE CHEFS!!!", 'shout'),
     # ---- phase one's own (2026-12-26): the order he rings on his bell, the spit, the two salsas
@@ -994,7 +994,7 @@ FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'ta
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken'} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -1038,6 +1038,7 @@ def cut_pad(y, sr, words, n, floor=0.01):
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
     'soul_final': "The Final Gardian.",          # (2026-12-24, the user: "he says gawrdian like in a Spanish way")
+    'qte_broken': "Ay! My back! My poor back!",          # (2026-12-26, the user: "OW" in capitals was spelled out, "O" "W")
     'truck_fraud': "FRAWD!!!",
     'truck_who': "Do you even KNOW who I AM?!!",
     'truck_manager': "AND the MANAGER!!!",

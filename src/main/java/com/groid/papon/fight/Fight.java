@@ -84,6 +84,8 @@ public final class Fight {
     private static final int MOMENT = 30;
     /** Nobody is touched for this long after coming back. */
     private static final int GRACE = 50;
+    /** What anybody knocked flat has, once they can move again, before anything of his counts. */
+    private static final int UP = 14;
 
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
     private static final Map<UUID, Fight> OF_PLAYER = new HashMap<>();
@@ -116,6 +118,8 @@ public final class Fight {
         /** Stood where they would be standing, for the scene that is on. */
         boolean seated;
         int safeUntil, far;
+        /** Flat on the ground (Stunned), as of the last tick. */
+        boolean floored;
         /** What they have done to him (who he goes for). */
         double dealt;
         /** Where they were a tick ago (null: nowhere it would be any use to know). */
@@ -140,6 +144,13 @@ public final class Fight {
     }
 
     @Nullable public static Fight of(Player p) { return OF_PLAYER.get(p.getUUID()); }
+
+    /** On the ground or only just up (or only just back): his blows go by them. */
+    public static boolean spared(LivingEntity e) {
+        Fight f = e instanceof ServerPlayer p ? of(p) : null;
+        Challenger c = f == null ? null : f.in.get(e.getUUID());
+        return c != null && f.now < c.safeUntil;
+    }
 
     // ------------------------------------------------------------------ who is in it
 
@@ -175,6 +186,10 @@ public final class Fight {
                 p.setDeltaMovement(did.lengthSqr() > 4 ? Vec3.ZERO : did);
             }
             c.was = p.position();
+            // knocked flat, they have paid for it: nothing more of his till they are on their feet and have had a moment to look (his van came round again every 0.8 s, and they lay there for three)
+            var flat = p.getEffect(ModEffects.STUNNED.get());
+            if (flat != null && !c.floored) c.safeUntil = Math.max(c.safeUntil, now + flat.getDuration() + UP);
+            c.floored = flat != null;
             // gone: another world, a long way off, or taken out of it by somebody with the right to
             boolean away = p.level() != level || !near(p, LEAVE);
             c.far = away ? c.far + 1 : 0;

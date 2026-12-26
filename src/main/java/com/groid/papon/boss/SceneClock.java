@@ -61,7 +61,7 @@ final class SceneClock extends AnimationController<PaponBossEntity> {
     }
 
     /** How long a loop is that keeps time (its clip's length), or 0. (Risen he blinks quicker than the clip goes round.) */
-    private int lap(BossState s) { return s == BossState.BLINK && !animatable.isPhaseTwo() ? 12 : s == BossState.STALL_IDLE ? StallScene.IDLE : s == BossState.STALL_ORDER ? StallScene.ORDER : 0; }
+    private int lap(BossState s) { return s == BossState.BLINK && !animatable.isPhaseTwo() ? PaponBossEntity.BLINK_LAP : s == BossState.STALL_IDLE ? StallScene.IDLE : s == BossState.STALL_ORDER ? StallScene.ORDER : 0; }
 
     private double rate() { return state.cutscene() || state.host() || state.stall() || late ? RATE : QUICK; }
 
