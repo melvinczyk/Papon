@@ -292,7 +292,7 @@ def phone(c):
 HATS = {'sombrero': fan.sombrero, 'cap': lambda c: fan.cap(c)}
 HELD = {'taco': lambda c: taco(c, [-11, 2, -9])}
 # {rig: ((the first free row, the end of them), {bone: its boxes})}
-RIGS = {
+RIGS = {                                                          # (rows 104 and down: npc_face.py)
     'wandering_papon': ((202, 256), {'hat': hat, 'backpack': lambda c: [c([-6, 7, 8], [12, 12, 4], bag), c([-6, 19, 8.5], [12, 3, 3], roll)],
                                      'backpack_ground': lambda c: [c([-23, 0, 4], [12, 12, 4], bag)], 'spatula': slice_, 'shaker': shaker,
                                      'taco_a': lambda c: taco(c, [-4.5, 6, -16], 4, 1, 'x'), 'taco_b': lambda c: taco(c, [.5, 6, -16], 4, 1, 'x'),
@@ -300,9 +300,9 @@ RIGS = {
     'customer_papon': ((64, 128), {**HATS, **HELD}),
     'finale_mourner': ((88, 256), {**HATS, **HELD}),
     'taco_vendor': ((74, 128), {'served_taco': HELD['taco']}),
-    'don_pollo': ((53, 128), {'taco': lambda c: taco(c, [-8, 8.5, -6.5]), 'drumstick': drumstick, 'phone': phone}),
-    'reviewbrah': ((32, 128), {'taco': lambda c: taco(c, [-6.5, 10.5, -6])}),
-    'gerbin': ((73, 128), {'knife': knife, 'tomato': lambda c: tomato(c, [-7, 3, -1]), 'brush': brush, 'lettuce_held': lambda c: lettuce(c, [3.5, 2, -2], [4, 4, 4]), 'chop_station': chop,
+    'don_pollo': ((53, 104), {'taco': lambda c: taco(c, [-8, 8.5, -6.5]), 'drumstick': drumstick, 'phone': phone}),
+    'reviewbrah': ((32, 104), {'taco': lambda c: taco(c, [-6.5, 10.5, -6])}),
+    'gerbin': ((73, 104), {'knife': knife, 'tomato': lambda c: tomato(c, [-7, 3, -1]), 'brush': brush, 'lettuce_held': lambda c: lettuce(c, [3.5, 2, -2], [4, 4, 4]), 'chop_station': chop,
                            'chop_lettuce': lambda c: lettuce(c, [-3, 13.8, -15], [4, 4, 5]), 'chop_shreds': lambda c: [c([-3, 13.8, -11], [5, 1, 3], shreds), c([-2, 14.8, -10.5], [3, 1, 2], shreds)],
                            'sink_station': sink}),
 }

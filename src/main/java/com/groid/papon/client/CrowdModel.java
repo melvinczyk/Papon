@@ -43,8 +43,11 @@ public class CrowdModel<T extends TacoNpc> extends GeoModel<T> {
 
     @Override
     public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> state) {
+        if (turnsHead) turnHead(state);
         face(animatable, state.getPartialTick());
-        if (!turnsHead) return;
+    }
+
+    private void turnHead(AnimationState<T> state) {
         CoreGeoBone head = getAnimationProcessor().getBone("head");
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         if (head == null || data == null) return;
@@ -53,11 +56,15 @@ public class CrowdModel<T extends TacoNpc> extends GeoModel<T> {
     }
 
     /**
-     * Mesh faces (rigs with "jaw" and "lid_r"/"lid_l" bones): the jaw flaps while a line is spoken,
+     * The boxes' faces are {@link NpcFace}'s. Mesh faces (rigs with "jaw" and "lid_r"/"lid_l" bones): the jaw flaps while a line is spoken,
      * on top of whatever the animation does with it, and the eyes blink every few seconds, at a
      * rhythm of their own per entity so a crowd never blinks in unison.
      */
     private void face(T animatable, float partialTick) {
+        if (getAnimationProcessor().getBone("eye_r") != null) {
+            NpcFace.customer(getAnimationProcessor(), animatable, partialTick);
+            return;
+        }
         CoreGeoBone jaw = getAnimationProcessor().getBone("jaw");
         if (jaw == null) return;
         float t = animatable.tickCount + partialTick;

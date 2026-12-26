@@ -398,7 +398,23 @@ public enum BossState {
     P6_SERVE(HostScene.SERVE),
     P6_GREET(HostScene.GREET),
     /** Nobody left standing (fight/Fight): he looks at what is left of them, dusts his hands, and starts the phase again. */
-    REMATCH(90);
+    REMATCH(90),
+    // ---- at his window before all of it, in his disguise (boss/StallScene): never the boss's own states, only what client/HostPapon draws the taquero as.
+    /** Nobody at the counter: "come on, come on"; the counter wiped; that mustache. */
+    STALL_IDLE(0),
+    /** All ears: somebody is ordering. */
+    STALL_ORDER(0),
+    /** "Coming right up!" */
+    STALL_GOT(30),
+    /** At the griddle: turned over, turned over. */
+    STALL_COOK(StallScene.PASS),
+    /** ...and the last time over his shoulder, and into his hand. */
+    STALL_PLATE(StallScene.PASS),
+    STALL_SERVE(StallScene.SERVE),
+    /** "Come back at sunrise": his fingers, and the shutter. */
+    STALL_SHUT(120),
+    /** Up with it, and him behind it with his arms over his head. */
+    STALL_OPEN(100);
 
 
     public final int duration;
@@ -413,12 +429,15 @@ public enum BossState {
     /** At his window once everything is over: serving, for good. */
     public boolean host() { return ordinal() >= P6_HOST.ordinal() && ordinal() <= P6_GREET.ordinal(); }
 
+    /** The taquero nobody has seen through yet, at his window. */
+    public boolean stall() { return ordinal() >= STALL_IDLE.ordinal() && ordinal() <= STALL_OPEN.ordinal(); }
+
     /** ...or opening it (scene 8): the ghost, hat and apron on. */
     public boolean shop() { return this == P6_OPEN || host(); }
 
     /** The intro: he cannot be hurt and the boss bar is hidden. */
     /** In the truck, or on his way out of it. */
-    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || shop(); }
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || shop() || stall(); }
 
     public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || shop(); }
 

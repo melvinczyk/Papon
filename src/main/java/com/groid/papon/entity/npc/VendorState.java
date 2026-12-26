@@ -33,7 +33,7 @@ public enum VendorState {
     /** Night: his word, the shutter down, and nobody gets anything till the morning (2026-12-26, the user: the fight is to begin by day). */
     CLOSED(0),
     /** Morning: the shutter up. */
-    OPENING(56);
+    OPENING(100);
 
     public final int duration;
 

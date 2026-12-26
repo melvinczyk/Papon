@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), ON = EVEN || BOT || VIEWS || SHUT;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line"), ON = EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -55,6 +55,7 @@ final class FightBot {
         if (t == 90) AutoShot.run("execute positioned " + X + " 0 " + Z + " positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "clear @s", "effect clear @s");
         if (t == 100) mc.player.getInventory().selected = 0;
         if (SHUT) closed(mc, t);
+        else if (FACES) line(mc, t);
         else if (VIEWS) views(mc, t);
         else if (EVEN) even(mc, t);
         else bot(mc, t);
@@ -309,8 +310,8 @@ final class FightBot {
     private static com.groid.papon.entity.PaponState paponWas;
 
     private static void closed(Minecraft mc, int t) {
-        if (t == 90) AutoShot.run("papon escort true", "time set 11900", "gamemode spectator", "tp @s 5000 0 5000");
-        if (t == 130) AutoShot.run("execute positioned 5000 0 5000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+        if (t == 90) AutoShot.run("papon escort true", "time set 11900", "gamemode spectator", "tp @s " + PLOT + " 0 5000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 5000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
         if (t < 170) return;
         var v = mc.level.getEntitiesOfClass(com.groid.papon.entity.npc.TacoVendorEntity.class, mc.player.getBoundingBox().inflate(200)).stream().findFirst().orElse(null);
         var p = mc.level.getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, mc.player.getBoundingBox().inflate(200)).stream().findFirst().orElse(null);
@@ -333,6 +334,57 @@ final class FightBot {
         }
         if (t >= 300 && t < 400 && t % 6 == 2 || t > 400 && t % 40 == 2 || t > 820 && t < 900 && t % 8 == 2) shot(mc, "closed_" + String.format(Locale.ROOT, "%04d", t) + "_" + v.getVendorState() + "_" + p.getPaponState());
         if (t == 1140) {
+            AutoShot.run("papon escort false", "gamemode survival");
+            mc.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------ the line, face by face
+
+    private static final String[] FOLK = {"customer_papon", "don_pollo", "edp445", "badlands_chugs", "reviewbrah", "gerbin", "wandering_papon"};
+
+    /** Everybody at the truck from up close: a day of it, the shutter coming down, a night, a morning (-Pautoshot=line). */
+    /** New ground every time: a truck, or a dying boss, saved there by the last run got into this one. */
+    private static final long PLOT = 9000 + System.currentTimeMillis() / 60000 % 400 * 64;
+
+    private static void line(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("papon escort true", "time set 6000", "gamemode spectator", "tp @s " + PLOT + " 0 5000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 5000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+        if (t < 200) return;
+        var near = mc.player.getBoundingBox().inflate(120);
+        var all = mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, near, e -> e instanceof com.groid.papon.entity.npc.TacoNpc || e instanceof com.groid.papon.entity.WanderingPaponEntity);
+        var cook = all.stream().filter(e -> e instanceof com.groid.papon.entity.npc.TacoVendorEntity).map(e -> (com.groid.papon.entity.npc.TacoVendorEntity) e).findFirst().orElse(null);
+        if (cook == null) return;
+        if (t == 210) {
+            check("one cook at the window", all.stream().filter(e -> e instanceof com.groid.papon.entity.npc.TacoVendorEntity).count() == 1, all.stream().filter(e -> e instanceof com.groid.papon.entity.npc.TacoVendorEntity).count());
+            check("one Papon with a coupon", all.stream().filter(e -> e instanceof com.groid.papon.entity.WanderingPaponEntity).count() == 1, all.stream().filter(e -> e instanceof com.groid.papon.entity.WanderingPaponEntity).count());
+        }
+        mc.options.hideGui = true;
+        if (t == 1540) AutoShot.run("time set 12100");
+        if (t == 1900) AutoShot.run("time set 14000");
+        if (t == 2300) AutoShot.run("time set 23850");
+        net.minecraft.world.entity.LivingEntity who = cook;
+        String as = "cook";
+        int k = t - 220;
+        java.util.function.Function<String, net.minecraft.world.entity.LivingEntity> of = n -> all.stream().filter(e -> net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath().equals(n)).min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(cook))).orElse(cook);
+        if (k < 420) who = of.apply(as = FOLK[Math.floorMod(k, 420) / 60]);
+        else if (k >= 900 && k < 1300) {
+            var c = all.stream().filter(e -> e instanceof com.groid.papon.entity.npc.TacoCustomerEntity q && q.getCustomerState().ordinal() != 0 && q.getCustomerState().ordinal() != 6)
+                    .max(java.util.Comparator.comparingInt(e -> ((com.groid.papon.entity.npc.TacoCustomerEntity) e).getCustomerState().ordinal())).orElse(cook);
+            who = c;
+            as = c == cook ? "cook" : "served_" + net.minecraft.world.entity.EntityType.getKey(c.getType()).getPath() + "_" + ((com.groid.papon.entity.npc.TacoCustomerEntity) c).getCustomerState();
+        } else if (k >= 1450) who = of.apply(as = FOLK[Math.floorMod(k / 40, 7)]);
+        if (t % 4 == 0) {
+            float yaw = who.yBodyRot * Mth.DEG_TO_RAD;
+            boolean him = who == cook, small = as.equals("gerbin"), big = as.contains("edp") || as.contains("chugs");
+            double far = him ? 3.6 : small ? 1.2 : big ? 1.7 : 1.2, side = him ? 0.9 : big ? 1.7 : small ? 0.6 : 0.95;
+            var eye = who.getEyePosition().add(0, him ? 0.1 : -0.1, 0);
+            var at = eye.add(-Mth.sin(yaw) * far + Mth.cos(yaw) * side, 0.12, Mth.cos(yaw) * far + Mth.sin(yaw) * side);
+            var d = eye.subtract(at);
+            AutoShot.run(String.format(Locale.ROOT, "tp @s %.3f %.3f %.3f %.2f %.2f", at.x, at.y - 1.62, at.z, Math.toDegrees(Math.atan2(-d.x, d.z)), Math.toDegrees(-Math.atan2(d.y, Math.hypot(d.x, d.z)))));
+        }
+        if (k % 60 > 8 && t % 9 == 0) shot(mc, "line_" + String.format(Locale.ROOT, "%04d", t) + "_" + as + "_" + cook.getVendorState());
+        if (t == 2420) {
             AutoShot.run("papon escort false", "gamemode survival");
             mc.stop();
         }

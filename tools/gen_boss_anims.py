@@ -1720,7 +1720,8 @@ def clean(*ahead):
             name = f.__name__[2:]
             state = {'p2_kneel': 'kneel', 'p2_talk': 'talk', 'p2_season': 'season', 'p2_scream': 'scream', 'p2_arrive_sky': 'arrive'}.get(name, name[3:])
             windows = []
-            for side, of, b0, d0, b1, d1, px in ahead:
+            windows += [(q, *w[1:]) for w in ahead if len(w) == 4 for q in w[0]]                    # (by the clip's own seconds: side, from, to, px)
+            for side, of, b0, d0, b1, d1, px in [w for w in ahead if len(w) == 7]:
                 at = salt if of == 'salt' else call
                 w = (at(b0, state) if of == 'salt' or state != 'arrive' else at(b0)) + d0, (at(b1, state) if of == 'salt' or state != 'arrive' else at(b1)) + d1, px
                 windows += [(q, *w) for q in side]
@@ -4496,6 +4497,180 @@ def b_p6_greet():
     return a
 
 
+# ------------------------------------------------------------------ Papon the Taquero, before anybody knows him (boss/StallScene, client/HostPapon)
+
+# at the griddle he is turned round, a step back and a little to his right (px); the spatula is his weapon's little brother
+AT_FIRE, LITTLE = [-5, 0, 10], [.52, .52, .52]
+
+
+def stalling(name, end, loop='hold'):
+    a = B(name, end, loop)
+    a.vis('toque', True, []).vis('mustache', True, []).vis('fraud_coupon', False, [])
+    still_brows(a)
+    return a
+
+
+def on_wood(x, up=0):
+    """His hand on the counter, that many degrees across it."""
+    return [-64 - up, x, 12], 1.62, 3
+
+
+@clean(('r', 6.6, 8.1, 6))
+def b_stall_idle():
+    """10 s loop. "Come on, come on" with two fingers; the counter wiped, end to end; a look out one side of the window and the other; that mustache, twirled; his fingers on the wood."""
+    a, end = stalling('stall_idle', 10.0, True), 10.0
+    A, m = Arms(a), Arms.m
+    A.both(0, HOST_ON).at(.4, ([-108, 2, 14], 1.25, 4), None, OUTQ)
+    for i in range(3):
+        A.at(.62 + .42 * i, ([-128, 2, 12], 1.12, 4)).at(.80 + .42 * i, ([-104, 2, 14], 1.28, 4), None, OUTQ)
+    A.at(2.1, HOST_ON)
+    A.at(2.2, None, m(HOST_ON))
+    for i in range(6):
+        A.at(2.55 + .38 * i, None, m(on_wood(-34 if i % 2 else 26)))
+    A.at(4.9, None, m(HOST_ON))
+    A.at(6.5, HOST_ON).at(6.95, ([-126, -44, 0], 1.12, 6)).at(7.15, ([-122, -38, 5], 1.12, 6)).at(7.35, ([-127, -46, 0], 1.12, 6)).at(7.55, ([-121, -36, 6], 1.14, 6)).at(7.8, ([-118, -30, 14], 1.2, 6), None, OUTQ).at(8.3, HOST_ON)
+    for i in range(4):
+        A.at(8.62 + .3 * i, on_wood(0, 7), None, OUTQ).at(8.72 + .3 * i, HOST_ON, None, INQ)
+    A.both(end, HOST_ON)
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (.4, [13, 0, 2], IO), (1.7, [13, 0, 2]), (2.3, [11, 0, 0], IO)] + [(round(2.55 + .38 * i, 2), [13, 0, 2.5 if i % 2 else -2.5], IO) for i in range(6)]
+          + [(5.0, [8, 0, 0], IO), (5.5, [12, 0, 0], IO), (6.4, [9, 0, 0], IO), (7.0, [3, 0, -3], IO), (7.8, [0, 0, -5], OUTQ), (8.4, [9, 0, 0], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('body', [(0, [0, 0, 0]), (4.9, [0, 0, 0]), (5.25, [0, 26, 0], IO), (5.6, [0, 26, 0]), (5.95, [0, -26, 0], IO), (6.25, [0, -26, 0]), (6.6, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.rot('mustache', [(0, [0, 0, 0]), (6.95, [0, 0, 0]), (7.15, [0, 0, 8], IO), (7.35, [0, 0, -3], IO), (7.55, [0, 0, 9], IO), (7.8, [0, 0, 4], IO), (8.1, [0, 0, 0], 'easeOutBack'), (end, [0, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.5, [-3, 0, 0], IO), (1.0, [0, 0, 0], IO), (2.6, [0, 0, 0])] + [(round(2.7 + .38 * i, 2), [0, 0, -3 if i % 2 else 3], IO) for i in range(6)]
+          + [(5.1, [0, 0, 0], IO), (5.35, [0, 0, 6], IO), (5.7, [0, 0, 0], IO), (6.0, [0, 0, -6], IO), (6.4, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(1.25 * i, [1, 1.012 if i % 2 else 1, 1], IO) for i in range(9)], 'lin')
+    return a
+
+
+@clean(('r', 0, 3, 3))
+def b_stall_order():
+    """3 s loop. A hand behind his ear, the other on the wood, his nose nearly over the counter: yes; yes; and that too?"""
+    a, end = stalling('stall_order', 3.0, True), 3.0
+    A, m = Arms(a), Arms.m
+    EAR = lambda q=0: ([-158 + q, 0, 24], 1.12, 3)
+    A.both(0, HOST_ON).at(0, EAR()).at(.8, EAR(-4)).at(1.6, EAR(3)).at(2.3, EAR(-3)).at(end, EAR(), m(HOST_ON))
+    A.done(end)
+    nod = [(0, [15, 0, 4])]
+    for t in (.35, .85, 1.75):
+        nod += [(t, [14, 0, 4], IO), (round(t + .16, 2), [20, 0, 5], IO), (round(t + .36, 2), [15, 0, 4], IO)]
+    a.rot('torso', nod + [(2.4, [12, 0, 7], IO), (end, [15, 0, 4], IO)], 'lin')
+    a.rot('body', [(0, [0, -8, 0]), (2.0, [0, -8, 0]), (2.4, [0, 4, 0], IO), (end, [0, -8, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0])] + [k for t in (.35, .85, 1.75) for k in ((round(t + .06, 2), [0, 0, 0]), (round(t + .24, 2), [5, 0, 0], IO), (round(t + .46, 2), [0, 0, 0], IO))] + [(end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.5, [1, 1.012, 1], IO), (end, [1, 1, 1], IO)], 'lin')
+    return a
+
+
+@clean()
+def b_stall_got():
+    """1.5 s, of which the line has 1.1: a slap on the wood, a finger at whoever ordered, and he is going."""
+    a, end = stalling('stall_got', 1.5), 1.5
+    A, m = Arms(a), Arms.m
+    A.at(0, ([-150, 0, 24], 1.12, 3), m(HOST_ON)).at(.16, ([-150, 0, 20], 1.2, 3), m(on_wood(0, 26)), OUTQ).at(.3, ([-96, 3, 8], 1.7, 5), m(HOST_ON), INQ).at(.75, ([-92, 3, 8], 1.6, 5)).at(1.15, ([-40, 0, 20], 1.1, 0), m(([-40, 0, 20], 1.1, 0))).at(end, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0)))
+    A.done(end)
+    a.rot('torso', [(0, [15, 0, 4]), (.16, [5, 0, 0], OUTQ), (.32, [17, 0, -3], 'easeOutBack'), (.8, [14, 0, -2], IO), (end, [5, 0, 0], IO)], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.16, [0, 1.2, 0], OUTQ), (.3, [0, 0, 0], INQ), (end, [0, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.2, [-5, 0, 0], IO), (.4, [6, 0, 0], IO), (.7, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    return a
+
+
+def frying(name, last):
+    """4 s (StallScene.PASS). Round to the fire in two hops, the spatula in his fist; it is turned over at 1.3; salt; and up at 2.85: again, and a look back over the counter;
+    or, the last time ({@code last}), over his shoulder: he is round before it is, and it comes down in his hand (3.55)."""
+    a, end, flip, toss, caught = stalling(name, 4.0), 4.0, 1.3, 2.85, 3.55
+    a.scale('big_spatula', [(0, HIDDEN), (.3, HIDDEN), (.34, LITTLE), (toss + .28, LITTLE), (toss + .32, HIDDEN), (end, HIDDEN)], 'lin')
+    a.scale('salt_shaker', [(0, HIDDEN), (1.6, HIDDEN), (1.64, SHOWN), (2.5, SHOWN), (2.54, HIDDEN), (end, HIDDEN)], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (.12, [0, 0, 0]), (.62, [0, 180, 0], IO), (toss + .1, [0, 180, 0]), (toss + .56, [0, 360, 0], IO), (end, [0, 360, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.12, [0, -.4, 0], IO), (.38, [AT_FIRE[0] * .5, 2.6, AT_FIRE[2] * .5], OUTQ), (.62, AT_FIRE, INQ), (toss + .1, AT_FIRE), (toss + .32, [AT_FIRE[0] * .5, 2.8, AT_FIRE[2] * .5], OUTQ), (toss + .56, [0, 0, 0], INQ), (end, [0, 0, 0])], 'lin')
+    A, m = Arms(a), Arms.m
+    LOW, UP, WAIT, HIPS = ([-54, 14, 8], 1.45, 4), ([-98, 10, 10], 1.35, 4), ([-60, 12, 8], 1.4, 4), ([-20, 0, -44], 1, 0)
+    A.at(0, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0))).at(.7, WAIT, m(([-24, 0, 30], 1, 0)))
+    for t in (.85, 1.02):                                                # under it
+        A.at(t, ([-52, 20, 8], 1.5, 4)).at(t + .09, ([-56, 6, 8], 1.4, 4))
+    for t in (flip, toss):
+        A.at(t - .1, LOW).at(t + .06, UP, None, OUTQ).at(t + .3, UP if t == flip else ([-120, 0, 24], 1.2, 2))
+    A.k['arm_r'] = sorted([k for k in A.k['arm_r']], key=lambda k: k[0])
+    A.at(flip + .62, WAIT).k['arm_r'].sort(key=lambda k: k[0])
+    A.at(1.55, None, m(([-24, 0, 30], 1, 0))).at(1.72, None, m(([-98, 24, 6], 1.3, 4)), OUTQ)
+    for i in range(4):
+        A.at(1.8 + .16 * i, None, m(([-88, 24, 6], 1.3, 4))).at(1.88 + .16 * i, None, m(([-100, 24, 6], 1.3, 4)))
+    A.at(2.65, None, m(([-24, 0, 30], 1, 0)))
+    if last:
+        A.at(caught - .12, ([-88, 0, 34], 1.55, 4), m(HOST_ON)).at(caught + .06, ([-74, 0, 30], 1.5, 4), None, OUTQ).at(caught + .3, ([-86, 0, 32], 1.55, 4), None, 'easeOutBack').at(end, ([-86, 0, 32], 1.55, 4), m(HOST_ON))
+    else:
+        A.at(toss + .6, ([-96, 0, 30], 1.2, 3), m(HOST_ON)).at(toss + .85, ([-104, 0, 26], 1.25, 3)).at(end, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0)))
+    A.done(end)
+    a.rot('torso', [(0, [5, 0, 0]), (.3, [-3, 0, 4], IO), (.7, [13, 0, 0], IO), (flip - .1, [16, 0, 0], IO), (flip + .08, [6, 0, 0], OUTQ), (flip + .5, [12, 0, 0], IO), (1.72, [10, 0, -5], IO), (2.45, [13, 0, -4], IO), (toss - .1, [17, 0, 0], IO), (toss + .08, [2, 0, 0], OUTQ),
+                    (toss + .4, [0, 0, -5], IO), (toss + .62, [10, 0, 2], IO), (caught + .06, [13, 0, 4], OUTQ), (end, [9, 0, 2] if last else [5, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.35, [-6, 0, 7], IO), (.75, [7, 0, 0], IO), (1.0, [0, 0, 0], IO), (flip + .12, [-6, 0, 0], IO), (flip + .4, [0, 0, 0], IO), (toss + .14, [-7, 0, 0], IO), (toss + .4, [0, 0, 10], IO), (toss + .72, [0, 0, -5], IO), (toss + .95, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.12, [1.03, .96, 1.03], IO), (.38, [.98, 1.04, .98], OUTQ), (.66, [1.04, .95, 1.04], INQ), (.85, [1, 1, 1], IO), (toss + .3, [.98, 1.04, .98], IO), (toss + .6, [1.04, .95, 1.04], IO), (toss + .8, [1, 1, 1], IO), (end, [1, 1, 1])], 'lin')
+    return a
+
+
+@clean()
+def b_stall_cook():
+    return frying('stall_cook', False)
+
+
+@clean()
+def b_stall_plate():
+    return frying('stall_plate', True)
+
+
+@clean()
+def b_stall_serve():
+    """1.5 s (StallScene.SERVE). Over the counter with it (0.6), into their hands (0.75), and the flat of the other hand down on the bell (1.1)."""
+    a, give, bell, end = stalling('stall_serve', 1.5), .75, 1.1, 1.5
+    A, m = Arms(a), Arms.m
+    A.at(0, ([-86, 0, 32], 1.55, 4), m(HOST_ON)).at(give - .15, ([-80, 4, 6], 2.0, 5)).at(give + .15, ([-80, 4, 6], 2.0, 5)).at(1.3, HOST_ON)
+    A.at(bell - .3, None, m(HOST_ON)).at(bell - .12, None, m(([-92, 10, 20], 1.45, 3)), OUTQ).at(bell, None, m(([-62, 10, 20], 1.6, 3)), INQ).at(bell + .12, None, m(([-72, 8, 18], 1.6, 3)), OUTQ).at(end, HOST_ON, m(HOST_ON))
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 2]), (give - .15, [21, 0, 3], IO), (give + .15, [21, 0, 3]), (bell, [12, 0, -3], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.35, [-4, 0, 0], IO), (give, [5, 0, 0], IO), (bell - .1, [0, 0, 0], IO), (bell + .14, [3, 0, 4], IO), (end, [0, 0, 0], IO)], 'lin')
+    return a
+
+
+SHUT_LINE = BEATS_FILE['lines'].get('vendor_closed', {'len': 2.9})['len']
+
+
+@clean(('rl', .3, 1.1, 6))
+def b_stall_shut():
+    """BossState.STALL_SHUT. No more tacos: both hands, crossed and out; up at the sky; and on his last word two fingers snap over his shoulder (StallScene.shutAt) and he waves till the shutter
+    has all of him."""
+    t0, end = .2, 6.0
+    snap = round(t0 + SHUT_LINE - .3, 2)
+    a = stalling('stall_shut', end)
+    A, m = Arms(a), Arms.m
+    X = ([-84, -26, 4], 1.3, 6)
+    A.both(0, HOST_ON).both(t0 + .22, X, OUTQ).both(t0 + .5, ([-82, 26, 24], 1.35, 4), 'easeOutBack').both(t0 + .78, X).both(t0 + 1.05, ([-82, 26, 24], 1.35, 4), 'easeOutBack')
+    sun = round(t0 + SHUT_LINE * .52, 2)
+    A.at(sun + .1, None, m(HOST_ON)).at(sun + .15, ([-150, 0, 26], 1.3, 2), None, 'easeOutBack').at(snap - .22, ([-146, 0, 30], 1.3, 2)).at(snap - .05, ([-140, 0, 40], 1.15, 2)).at(snap + .06, ([-152, 0, 34], 1.3, 2), None, OUTQ)
+    for i in range(5):
+        A.at(snap + .4 + .26 * i, ([-130, 0, 14 if i % 2 else 40], 1.25, 3))
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (t0 + .25, [13, 0, 0], OUTQ), (t0 + .55, [7, 0, 2], IO), (t0 + .8, [12, 0, 0], IO), (t0 + 1.1, [7, 0, -2], IO), (sun + .2, [-4, 0, -4], IO), (snap, [2, 0, -3], IO), (snap + .1, [6, 0, 0], OUTQ), (snap + 1.0, [10, 0, 3], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (t0 + .4, [4, 0, 0], IO), (t0 + .7, [-3, 0, 0], IO), (t0 + 1.0, [3, 0, 0], IO), (sun + .3, [-5, 0, 0], IO), (snap + .2, [3, 0, 3], IO), (snap + .6, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.5, [1, 1.012, 1], IO), (3.0, [1, 1, 1], IO), (4.5, [1, 1.012, 1], IO), (end, [1, 1, 1], IO)], 'lin')
+    return a
+
+
+@clean(('rl', 2.6, 4.2, 7))
+def b_stall_open():
+    """5 s (BossState.STALL_OPEN). The shutter goes up on both his arms over his head, stretching (0.2 to 1.4); they come down open to everybody ("Good morning", 1.3), clap, and rub: to work."""
+    a, end = stalling('stall_open', 5.0), 5.0
+    A, m = Arms(a), Arms.m
+    A.both(0, ([-150, 0, 26], 1.2, 2)).both(.5, ([-164, 0, 34], 1.45, 1), IO).both(1.05, ([-158, 0, 38], 1.45, 1)).both(1.45, ([-40, 0, 72], 1.6, 0), OUTQ).both(2.3, ([-34, 0, 78], 1.6, 0)).both(2.75, ([-84, 10, 6], 1.3, 6)).both(2.92, ([-80, -24, 2], 1.25, 7), INQ)
+    for i in range(5):
+        k = 9 if i % 2 else -9
+        A.at(3.15 + .17 * i, ([-80 + k, -23, 2], 1.25, 7), m(([-80 - k, -23, 2], 1.25, 7)))
+    A.both(4.5, HOST_ON)
+    A.done(end)
+    a.rot('torso', [(0, [-2, 0, 0]), (.5, [-9, 0, 2], IO), (1.05, [-7, 0, -2], IO), (1.45, [8, 0, 0], OUTQ), (2.3, [5, 0, 2], IO), (2.92, [13, 0, 0], IO), (4.0, [11, 0, 0], IO), (4.5, [9, 0, 0], IO), (end, [9, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.6, [-6, 0, 0], IO), (1.2, [-3, 0, 0], IO), (1.65, [6, 0, 0], IO), (2.0, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.6, [.98, 1.05, .98], IO), (1.1, [.98, 1.05, .98]), (1.5, [1.03, .97, 1.03], OUTQ), (1.9, [1, 1, 1], IO), (end, [1, 1, 1])], 'lin')
+    return a
+
+
 @clean()
 def b_p5_you():
     """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): and all of it goes out of his shoulders, and he
@@ -5195,7 +5370,7 @@ def b_d_tango_lose():
 
 
 PHASE_FOUR = [b_p4_fall, b_p4_riseup, b_p4_ignis, b_p4_prophecy, b_p4_throne, b_p4_brethren, b_p4_souls, b_p4_halfbaked, b_p4_bow, b_p4_watch,
-              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_p6_host, b_p6_cook, b_p6_serve, b_p6_greet, b_d_serpientes, b_d_flechas,
+              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_p6_host, b_p6_cook, b_p6_serve, b_p6_greet, b_stall_idle, b_stall_order, b_stall_got, b_stall_cook, b_stall_plate, b_stall_serve, b_stall_shut, b_stall_open, b_d_serpientes, b_d_flechas,
               b_d_fly, b_d_martillo, b_d_gigante, b_d_grieta, b_d_petalos, b_d_conduct, b_d_danza, b_d_tzompantli, b_d_luna,
               b_d_ouroboros, b_d_salsa, b_d_camino, b_d_castillo, b_d_tango, b_d_tango_win, b_d_tango_lose, b_d_rage, b_d_juicio]
 

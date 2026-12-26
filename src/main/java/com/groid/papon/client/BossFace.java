@@ -306,7 +306,7 @@ public final class BossFace {
         float nod = accent * 4F + (saying ? loud * 1.5F : 0);
         add(f, body, Ch.ROT_X, -nod * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
         add(f, body, Ch.ROT_Z, f.lean * Mth.DEG_TO_RAD);
-        if (boss.getBossState().host()) add(f, body, Ch.ROT_Y, HostPapon.turn(boss, dt) * Mth.DEG_TO_RAD);
+        if (boss.getBossState().host() || boss.getBossState().stall()) add(f, body, Ch.ROT_Y, HostPapon.turn(boss, dt) * Mth.DEG_TO_RAD);
         if (truck != null) disguise(anim, f, boss, open);
         if (f.sweat > 0.5F && !boss.getBossState().theEnd()) scale(anim.getBone("sweat"), 1);
         // the apron: torn off in P2_TALK (its animation flings it), gone for the rest of phase two
@@ -370,7 +370,7 @@ public final class BossFace {
             wantY = at[1];
             f.dartUntil = now;
         }
-        if (boss.getBossState().host()) {
+        if (boss.getBossState().host() || boss.getBossState().stall()) {
             float[] at = HostPapon.eyes(boss);
             if (at != null) {
                 wantX = at[0];
@@ -413,7 +413,7 @@ public final class BossFace {
             return look;
         }
         if (boss.getBossState() == BossState.P6_OPEN) return look(SHOP.miens, SHOP.clock, null, t);
-        if (boss.getBossState().host()) return HostPapon.look(boss, t);
+        if (boss.getBossState().host() || boss.getBossState().stall()) return HostPapon.look(boss, t);
         if (com.groid.papon.boss.SaltScene.on(boss.getBossState())) return look(SALT, "salt.", null, (int) com.groid.papon.boss.SaltScene.clock(boss.getBossState(), t));
         if (boss.inColiseum()) {
             if (com.groid.papon.boss.WakeScene.on(boss.getBossState())) return look(CALL, "call.", null, (int) com.groid.papon.boss.WakeScene.clock(boss.getBossState(), t));
@@ -612,7 +612,7 @@ public final class BossFace {
 
     /** The false mustache goes with his lip: down on the side the smile leaves, up out of the way of a shout. Once it is off, it only flies. */
     private static void disguise(AnimationProcessor<?> anim, Face f, PaponBossEntity boss, float open) {
-        boolean on = boss.ticksInState() < VoiceLines.beat("truck.rip", 465);
+        boolean on = boss.getBossState().stall() || boss.getBossState() == BossState.TRUCK && boss.ticksInState() < VoiceLines.beat("truck.rip", 465);
         add(f, anim.getBone("mustache"), Ch.POS_Y, on ? 0.7F * open + 0.2F * (f.cornerR + f.cornerL) : 0);
         add(f, anim.getBone("mustache"), Ch.ROT_Z, on ? 7 * (f.cornerR - f.cornerL) * Mth.DEG_TO_RAD : 0);
     }
@@ -666,7 +666,7 @@ public final class BossFace {
         return u < 0.25F ? u / 0.25F : u < 0.7F ? 1 : 1 - (u - 0.7F) / 0.3F;
     }
 
-    private static void lid(CoreGeoBone b, float amount) {
+    static void lid(CoreGeoBone b, float amount) {
         if (b == null) return;
         // the lid hinges 1 px over the eye: 1/3 of its height reaches the top of the eye, 2/3 covers it
         float s = amount <= 0.001F ? 0 : 0.2F + 0.47F * Mth.clamp(amount, 0, 1);
@@ -675,7 +675,7 @@ public final class BossFace {
         b.setScaleZ(s > 0 ? 1 : 0);
     }
 
-    private static void corner(CoreGeoBone b, float up, float open, float side) {
+    static void corner(CoreGeoBone b, float up, float open, float side) {
         if (b == null) return;
         float y = up > 0 ? up * (1 - 0.25F * Math.min(open, 2F)) : up * (1 + 0.3F * Math.min(open, 2F));
         b.setPosY(y);
@@ -690,7 +690,7 @@ public final class BossFace {
         add(f, b, Ch.ROT_Z, tilt * Mth.DEG_TO_RAD);
     }
 
-    private static void scale(CoreGeoBone b, float k) {
+    static void scale(CoreGeoBone b, float k) {
         if (b == null) return;
         b.setScaleX(k);
         b.setScaleY(k);

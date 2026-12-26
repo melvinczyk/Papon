@@ -173,6 +173,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             SynchedEntityData.defineId(PaponBossEntity.class, EntityDataSerializers.INT);
 
     private static final String ANIM = "animation.papon_boss.";
+    private static final RawAnimation STALL_IDLE = RawAnimation.begin().thenLoop("animation.papon_boss.stall_idle"), STALL_ORDER = RawAnimation.begin().thenLoop("animation.papon_boss.stall_order"), STALL_GOT = once("stall_got"), STALL_COOK = once("stall_cook"), STALL_PLATE = once("stall_plate"), STALL_SERVE = once("stall_serve"), STALL_SHUT = once("stall_shut"), STALL_OPEN = once("stall_open");
     private static final RawAnimation TRUCK = once("truck"), P6_OPEN = once("p6_open"), P6_HOST = RawAnimation.begin().thenLoop("animation.papon_boss.p6_host"), P6_COOK = once("p6_cook"), P6_SERVE = once("p6_serve"), P6_GREET = once("p6_greet");
     private static final RawAnimation LEAP_OUT = once("leap_out");
     private static final RawAnimation CHUG = once("chug");
@@ -13972,6 +13973,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P6_COOK -> P6_COOK;
             case P6_SERVE -> P6_SERVE;
             case P6_GREET -> P6_GREET;
+            case STALL_IDLE -> STALL_IDLE;
+            case STALL_ORDER -> STALL_ORDER;
+            case STALL_GOT -> STALL_GOT;
+            case STALL_COOK -> STALL_COOK;
+            case STALL_PLATE -> STALL_PLATE;
+            case STALL_SERVE -> STALL_SERVE;
+            case STALL_SHUT -> STALL_SHUT;
+            case STALL_OPEN -> STALL_OPEN;
             case LEAP_OUT -> LEAP_OUT;
             case CHUG -> CHUG;
             case REMATCH -> A_REMATCH;

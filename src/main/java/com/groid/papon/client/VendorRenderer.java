@@ -5,6 +5,7 @@ import com.groid.papon.entity.npc.TacoVendorEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -13,7 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Papon the Taquero, in his disguise. Once he is beaten and back at his window (TacoVendorEntity#isFriendly) he is his own ghost, and {@link HostPapon} draws him. By night the
+ * Papon the Taquero: {@link HostPapon} draws him with the boss's own rig and face, in his disguise and, once he is beaten and back at his window
+ * (TacoVendorEntity#isFriendly), as his own ghost; his old rig here is only what the renderer is made of. By night the
  * shutter is down in front of him (TacoVendorEntity#shutter; painted in tools/end_props/src/model.py): it comes out of the roof over the window, so it needs no block of its own.
  */
 public class VendorRenderer extends CrowdRenderer<TacoVendorEntity> {
@@ -25,11 +27,11 @@ public class VendorRenderer extends CrowdRenderer<TacoVendorEntity> {
     @Override
     public void render(TacoVendorEntity v, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (v.isFriendly()) {
-            HostPapon.render(v, partialTick, pose, buffers);
+            HostPapon.render(v, partialTick, pose, buffers, LightTexture.FULL_BRIGHT);
             return;
         }
         float shut = v.shutter(partialTick);
-        if (shut < 0.95F) super.render(v, yaw, partialTick, pose, buffers, light);
+        if (shut < 0.95F) HostPapon.render(v, partialTick, pose, buffers, light);
         if (shut > 0) shutter(v, shut, pose, buffers);
     }
 

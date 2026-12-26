@@ -26,6 +26,7 @@ import os
 
 from PIL import Image
 
+import npc_face
 from geo_util import ASSETS, ROOT, Packer, Painter, bone, cube, faces, write_geo
 
 TEX = 128
@@ -251,6 +252,7 @@ def build():
 
 def main():
     m = build()
+    npc_face.gerbin(m)
     geo = write_geo('gerbin', m.bones, TEX, TEX, bounds=(3, 3, 1.2))
     tex = m.p.save(os.path.join(ASSETS, 'textures/entity/gerbin.png'))
     print(geo)

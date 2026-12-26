@@ -877,5 +877,11 @@
   "boss.shutter_down": {"sounds": [{"name": "papon:boss/shutter_down", "attenuation_distance": 40}], "subtitle": "subtitles.papon.boss.shutter_down"},
   "boss.shutter_up": {"sounds": [{"name": "papon:boss/shutter_up", "attenuation_distance": 40}], "subtitle": "subtitles.papon.boss.shutter_up"},
   "voice.boss2.vendor_closed": {"sounds": [{"name": "papon:voice/boss2/vendor_closed"}]},
-  "voice.boss2.vendor_dawn": {"sounds": [{"name": "papon:voice/boss2/vendor_dawn"}]}
+  "voice.boss2.vendor_dawn": {"sounds": [{"name": "papon:voice/boss2/vendor_dawn"}]},
+  "voice.boss2.orden": {"sounds": [{"name": "papon:voice/boss2/orden"}]},
+  "voice.boss2.trompo": {"sounds": [{"name": "papon:voice/boss2/trompo"}]},
+  "voice.boss2.trompo_ow": {"sounds": [{"name": "papon:voice/boss2/trompo_ow"}]},
+  "voice.boss2.salsa_pick": {"sounds": [{"name": "papon:voice/boss2/salsa_pick"}]},
+  "voice.boss2.salsa_red": {"sounds": [{"name": "papon:voice/boss2/salsa_red"}]},
+  "voice.boss2.salsa_green": {"sounds": [{"name": "papon:voice/boss2/salsa_green"}]}
 }

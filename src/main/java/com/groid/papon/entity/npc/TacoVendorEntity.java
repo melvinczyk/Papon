@@ -3,6 +3,7 @@ package com.groid.papon.entity.npc;
 import com.groid.papon.PaponConfig;
 import com.groid.papon.PaponMod;
 import com.groid.papon.boss.HostScene;
+import com.groid.papon.boss.StallScene;
 import com.groid.papon.boss.TacoBoss;
 import com.groid.papon.entity.Speech;
 import com.groid.papon.entity.WanderingPaponEntity;
@@ -107,10 +108,10 @@ public class TacoVendorEntity extends TacoNpc {
         entityData.define(DATA_TACO, 0);
     }
 
-    /** Beaten and back at work, all smiles: the free menu. */
-    /** Which of the four he is at (synced): client/HostPapon has that one in his hand. */
+    /** Friendly: which of the four he is at. In his disguise: how many passes at the griddle this order takes. (Synced: client/HostPapon draws it.) */
     public int taco() { return entityData.get(DATA_TACO); }
 
+    /** Beaten and back at work, all smiles: the free menu. */
     public boolean isFriendly() { return entityData.get(DATA_FRIENDLY); }
 
     /**
@@ -372,6 +373,7 @@ public class TacoVendorEntity extends TacoNpc {
     protected void serverStep(ServerLevel level) {
         getNavigation().stop();
         if (line == null) return;
+        if (tickCount % 20 == 3 && alreadyRun(level)) return;
         setYRot(line.out().toYRot());
         yBodyRot = getYRot();
         if (getVendorState() != VendorState.COOKING) yHeadRot = getYRot();
@@ -403,6 +405,7 @@ public class TacoVendorEntity extends TacoNpc {
                 }
                 if (stateTicks == c.kind().orderTicks - 22) { line(ChatFormatting.GOLD, "order" + random.nextInt(3), false, true, 40); }
                 if (stateTicks >= c.kind().orderTicks) {
+                    entityData.set(DATA_TACO, c.kind().cookCycles);
                     setVendorState(VendorState.COOKING);
                     c.waitForFood();
                 }
@@ -419,7 +422,8 @@ public class TacoVendorEntity extends TacoNpc {
                 }
             }
             case SERVING -> {
-                if (stateTicks == 18) { line(ChatFormatting.GOLD, "serve" + random.nextInt(3), false, true, 36); }
+                if (stateTicks == StallScene.GIVE - 3) { line(ChatFormatting.GOLD, "serve" + random.nextInt(3), false, true, 36); }
+                if (stateTicks == StallScene.BELL) level.playSound(null, line.counter().x, line.counter().y, line.counter().z, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.7F, 1.78F);
                 if (stateTicks >= Customer.SERVE) {
                     if (head instanceof TacoCustomerEntity c) {
                         c.leave();
@@ -448,8 +452,8 @@ public class TacoVendorEntity extends TacoNpc {
             case GREETING -> setVendorState(VendorState.IDLE);
             case CLOSED -> {
                 if (stateTicks == 4) line(ChatFormatting.GOLD, "closed", false, true, 50);
-                if (stateTicks == SHUT_AT) level.playSound(null, shutter().x, shutter().y, shutter().z, sound("boss.shutter_down"), SoundSource.NEUTRAL, 1.0F, 1.0F);
-                if (stateTicks > SHUT_AT + 40 && !closingTime(level)) setVendorState(VendorState.OPENING);
+                if (stateTicks == StallScene.shutAt()) level.playSound(null, shutter().x, shutter().y, shutter().z, sound("boss.shutter_down"), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                if (stateTicks > StallScene.shutAt() + 40 && !closingTime(level)) setVendorState(VendorState.OPENING);
             }
             case OPENING -> {
                 if (stateTicks == 4) level.playSound(null, shutter().x, shutter().y, shutter().z, sound("boss.shutter_up"), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -463,8 +467,36 @@ public class TacoVendorEntity extends TacoNpc {
         if (tickCount % 20 == 0) statusToPlayers(level, members);
     }
 
-    /** When in {@link VendorState#CLOSED} the shutter comes down, and how long it takes. */
-    private static final int SHUT_AT = 30, SHUT = 17;
+    /** How long the shutter takes to come down (from StallScene.shutAt). */
+    private static final int SHUT = 17;
+
+    /**
+     * One window, one Papon (2026-12-26, the user: "there are 2 Papons in the truck and it closes twice": a truck had been set down where one stood already, and both crews worked it).
+     * The one who has been beaten stays before anybody; then whoever has the Wandering Papon in his line; then whoever came last. The other goes, and his line with him.
+     */
+    private boolean alreadyRun(ServerLevel level) {
+        for (TacoVendorEntity o : level.getEntitiesOfClass(TacoVendorEntity.class, getBoundingBox().inflate(3), e -> e != this && e.isAlive())) {
+            int mine = (isFriendly() ? 2 : 0) + (hasPapon(level) ? 1 : 0), theirs = (o.isFriendly() ? 2 : 0) + (o.hasPapon(level) ? 1 : 0);
+            if (mine > theirs || mine == theirs && (tickCount < o.tickCount || tickCount == o.tickCount && getId() > o.getId())) o.sendHome(level);
+            else {
+                sendHome(level);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasPapon(ServerLevel level) {
+        for (UUID id : queue) { if (level.getEntity(id) instanceof WanderingPaponEntity) return true; }
+        return false;
+    }
+
+    /** Him and everybody waiting for him (never the Wandering Papon: whoever has the window calls him over). */
+    private void sendHome(ServerLevel level) {
+        for (UUID id : queue) { if (level.getEntity(id) instanceof TacoCustomerEntity c) c.discard(); }
+        PaponMod.LOG.info("[truck] a second crew at the same window at {}: gone", blockPosition().toShortString());
+        discard();
+    }
 
     /** Sundown to sunup by the world's clock. Where there is neither, he never closes. */
     private static boolean closingTime(ServerLevel level) {
@@ -487,7 +519,7 @@ public class TacoVendorEntity extends TacoNpc {
         }
         if (!isClosed()) return 0;
         if (tickCount - ticksInState() < 4) return 1;
-        float u = (t - SHUT_AT) / SHUT;
+        float u = (t - StallScene.shutAt()) / SHUT;
         return u <= 0 ? 0 : u < 1 ? (float) Math.pow(u, 1.7) : 1 - 0.035F * Math.max(0, net.minecraft.util.Mth.sin(Math.min(1, (u - 1) * 3.4F) * net.minecraft.util.Mth.PI));
     }
 
@@ -570,8 +602,13 @@ public class TacoVendorEntity extends TacoNpc {
     }
 
     private void cookingEffects(ServerLevel level) {
+        int pass = stateTicks % StallScene.PASS;
+        Vec3 g = position().add(-line.out().getStepX() * 3.4, 0.7, -line.out().getStepZ() * 3.4);
+        // it is laid on, turned over, and off (and, the last time, into his hand)
+        if (pass == 6 || pass == StallScene.FLIP + 11 || pass == StallScene.TOSS + 11 && stateTicks < StallScene.PASS * (taco() - 1)) level.playSound(null, g.x, g.y, g.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.NEUTRAL, 0.22F, 1.7F);
+        if (pass == StallScene.FLIP || pass == StallScene.TOSS) level.playSound(null, g.x, g.y, g.z, sound("finale.pop"), SoundSource.NEUTRAL, 0.5F, 0.95F);
+        if (pass == StallScene.CATCH && stateTicks > StallScene.PASS * (taco() - 1)) level.playSound(null, getX(), getY() + 1.6, getZ(), sound("finale.pop"), SoundSource.NEUTRAL, 0.7F, 1.1F);
         if (tickCount % 6 != 0) return;
-        Vec3 g = position().add(-line.out().getStepX() * 2.6, 1.2, -line.out().getStepZ() * 2.6);
         level.sendParticles(ParticleTypes.SMOKE, g.x, g.y, g.z, 3, 0.25, 0.05, 0.25, 0.01);
         if (random.nextInt(3) == 0) { level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, g.x, g.y + 0.3, g.z, 1, 0.1, 0.05, 0.1, 0.01); }
     }

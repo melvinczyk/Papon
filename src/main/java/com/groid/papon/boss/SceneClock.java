@@ -19,7 +19,7 @@ import java.util.Map;
  */
 final class SceneClock extends AnimationController<PaponBossEntity> {
     /** A blow makes up its three ticks in the wind-up, so quicker than a scene does. */
-    private static final double RATE = 0.6, NEAR = 0.5, FAR = 12, QUICK = 0.9, LAP = 12;
+    private static final double RATE = 0.6, NEAR = 0.5, FAR = 12, QUICK = 0.9;
     private RawAnimation clip;
     private BossState state;
     private int from;
@@ -51,25 +51,26 @@ final class SceneClock extends AnimationController<PaponBossEntity> {
         last = tick;
         if (past > 0 && !shouldResetTick && follows()) {
             double behind = animatable.ticksInState() + partial - from - (tick - tickOffset);
-            // (his blinks go round and round: the same stride of the same lap)
-            if (blinks(state)) behind -= LAP * Math.round(behind / LAP);
+            // (what goes round and round: the same stride of the same lap)
+            int lap = lap(state);
+            if (lap > 0) behind -= lap * Math.round(behind / lap);
             if (Math.abs(behind) > (rate() == RATE ? FAR : FAR / 2)) tickOffset -= behind;
             else if (Math.abs(behind) > NEAR) tickOffset -= Mth.clamp(behind, -past * rate(), past * rate());
         }
         return super.adjustTick(tick);
     }
 
-    /** (Risen he blinks quicker than the clip goes round.) */
-    private boolean blinks(BossState s) { return s == BossState.BLINK && !animatable.isPhaseTwo(); }
+    /** How long a loop is that keeps time (its clip's length), or 0. (Risen he blinks quicker than the clip goes round.) */
+    private int lap(BossState s) { return s == BossState.BLINK && !animatable.isPhaseTwo() ? 12 : s == BossState.STALL_IDLE ? StallScene.IDLE : s == BossState.STALL_ORDER ? StallScene.ORDER : 0; }
 
-    private double rate() { return state.cutscene() || state.host() || late ? RATE : QUICK; }
+    private double rate() { return state.cutscene() || state.host() || state.stall() || late ? RATE : QUICK; }
 
     /** The way down is a clip of its own. */
     private boolean falling() { return currentRawAnimation.getAnimationStages().get(0).animationName().endsWith("leap_dive"); }
 
     private boolean follows() {
         BossState now = animatable.getBossState();
-        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host() || late || now.duration > 0 || now == BossState.LEAP || blinks(now)) && !now.theEnd() && getAnimationSpeed() == 1
-                && currentAnimation != null && (currentAnimation.loopType() != Animation.LoopType.LOOP || blinks(now)) && clip != null && clip.getAnimationStages().size() == 1;
+        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host() || now.stall() || late || now.duration > 0 || now == BossState.LEAP || lap(now) > 0) && !now.theEnd() && getAnimationSpeed() == 1
+                && currentAnimation != null && (currentAnimation.loopType() != Animation.LoopType.LOOP || lap(now) > 0) && clip != null && clip.getAnimationStages().size() == 1;
     }
 }

@@ -305,6 +305,7 @@ def vendor():
 def customer_papon(m=None):
     """A Papon in line (and, given a Model, the finale's mourners: tools/gen_finale_mourner.py)."""
     m = m or Model('customer_papon', 77)
+    if m.name == 'customer_papon': face_rig(m)                   # (2026-12-26: his eyes, lids and lips move, client/NpcFace)
     # sombrero: wide straw brim, tall crown, red and green band
     straw, straw_dk = (222, 192, 110), (186, 152, 76)
 
