@@ -330,8 +330,8 @@ final class Ruedo {
         }
         // it grinds after you: faster than you, and slow to turn
         Vec3 want = target.position().subtract(p.position()).multiply(1, 0, 1);
-        double v = Mth.clamp((clock - SPIN_UP) * 0.02, 0, 0.3 + 0.02 * runs);
-        if (want.lengthSqr() > 1e-3) way = swing(way, want, 2.6 + 0.3 * runs);
+        double v = Mth.clamp((clock - SPIN_UP) * 0.02, 0, 0.27 + 0.01 * runs);
+        if (want.lengthSqr() > 1e-3) way = swing(way, want, 2.4 + 0.2 * runs);
         Vec3 to = inside(c, p.position().add(way.scale(v)), FOOT);
         p.setPos(to.x, c.y, to.z);
         p.setYRot(p.getYRot() + 13);
@@ -687,7 +687,7 @@ final class Ruedo {
     @Nullable
     double[] chaser() {
         BossState s = him.getBossState();
-        if (s == BossState.MOLCAJETE && phase == 1 && runs < 3 && spotOf() != null) return new double[]{spotOf().x, spotOf().z, way.x, way.z, 0.32, FOOT, 2.9, Math.max(0, SPIN_UP + 4 - clock)};
+        if (s == BossState.MOLCAJETE && phase == 1 && runs < 3 && spotOf() != null) return new double[]{spotOf().x, spotOf().z, way.x, way.z, 0.29, FOOT, 2.7, Math.max(0, SPIN_UP + 4 - clock)};
         if (s == BossState.REMOLINO && him.stateTicks() >= WIND_FROM - 6 && him.stateTicks() < WIND_TO) return new double[]{him.getX(), him.getZ(), way.x, way.z, 0.27, 2.4, 2.6, Math.max(0, WIND_FROM - him.stateTicks())};
         if (s == BossState.CORRIDA && spotOf() != null && (phase == 1 || phase == 0 && clock >= PAW - SETTLED + 5)) return new double[]{spotOf().x, spotOf().z, way.x, way.z, phase == 1 ? 0.95 : 0.7, 1.9, 0, 0};
         return null;
