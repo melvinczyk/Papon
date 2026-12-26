@@ -53,6 +53,15 @@ public final class OfrendaFace {
         Look sides(float lidR, float lidL, float browR, float browL, float cornerR, float cornerL) {
             return new Look(lidR, lidL, browR, browL, tilt, cornerR, cornerL, rest, width, eyes, up, tears, gush, teeth, sweat);
         }
+        /**
+         * His, played as large as in the fight (2026-12-25: blue on blue, half of his looks came out as the same half a smile): the corners of his mouth and his brows go further, the
+         * small ones most of all, and nothing past where his face still holds together.
+         */
+        Look played() {
+            return new Look(lidR, lidL, brow(browR), brow(browL), Mth.clamp(tilt * 1.45F, -26, 26), far(cornerR), far(cornerL), rest, width, eyes, up, tears, gush, teeth, sweat);
+        }
+        private static float brow(float v) { return Mth.clamp(v * 1.4F, -0.8F, 2.3F); }
+        private static float far(float v) { return Math.signum(v) * Math.min(2.1F, 1.7F * (float) Math.pow(Math.abs(v), 0.8)); }
         Look lerp(Look o, float k) {
             return new Look(Mth.lerp(k, lidR, o.lidR), Mth.lerp(k, lidL, o.lidL), Mth.lerp(k, browR, o.browR), Mth.lerp(k, browL, o.browL),
                     Mth.lerp(k, tilt, o.tilt), Mth.lerp(k, cornerR, o.cornerR), Mth.lerp(k, cornerL, o.cornerL), Mth.lerp(k, rest, o.rest),
@@ -160,6 +169,7 @@ public final class OfrendaFace {
                 .put(Ofrenda.ENTER, "beaming").put(Ofrenda.CLOSEIT - 4, "disbelief").put(Ofrenda.CLOSEIT + 60, "smug").put(Ofrenda.PREP, "strain").put(Ofrenda.PREP + 26, "wish").put(Ofrenda.PREP + 40, "manic");
         // Act IV, the show (Room)
         MOOD.put(Ofrenda.ROOM - 2, "delighted").put(Ofrenda.MISSME - 4, "adoring").put(Ofrenda.LOVE, "bliss").put(Ofrenda.ROADIE, "puzzled").put(Ofrenda.ROADIE + 26, "deflated")
+                .put(Ofrenda.MAESTRO + 32, "curious").put(Ofrenda.MAESTRO + 52, "disbelief").put(Ofrenda.MAESTRO + 74, "touched").put(Ofrenda.MAESTRO + 92, "tender").put(Ofrenda.WISPS, "curious")
                 .put(Ofrenda.SUN - 4, "beaming").put(Ofrenda.GREET3 - 6, "showman").put(Ofrenda.GREET3 + 30, "puzzled").put(Ofrenda.GREET3 + 66, "beaming")
                 .put(Ofrenda.MICCALL + 6, "startled").put(Ofrenda.MICCALL + 30, "dawning").put(Ofrenda.HAPPY, "bliss").put(Ofrenda.WIDE4, "proud")
                 .put(Ofrenda.ANN_ONE - 6, "vain")
@@ -312,7 +322,7 @@ public final class OfrendaFace {
 
     /** His face at {@code t}, his eyes on {@code camera} when he plays to us. */
     public static Face ghost(float t, Vec3 camera) {
-        Look look = eased(MOOD, HIS, t);
+        Look look = eased(MOOD, HIS, t).played();
         Pose g = OfrendaBlocking.ghost(t);
         Vec3 eye = OfrendaBlocking.face(t);
         // the mouth: his line's shapes, as loud as he is; between lines the look's rest
@@ -451,12 +461,12 @@ public final class OfrendaFace {
     public static Face mourner(Mourner m, float t, Vec3 camera) {
         Pose p = OfrendaBlocking.mourner(m, t);
         String clip = p.clip().endsWith("_c") ? p.clip().substring(0, p.clip().length() - 2) : p.clip();
-        Look look = THEIRS.get(theirMood(clip));
+        Look look = THEIRS.get(theirMood(clip)).played();
         // eased in from the last clip's look over a few ticks
         float since = t - p.clipFrom();
         if (since < 4) {
             Pose before = OfrendaBlocking.mourner(m, p.clipFrom() - 0.5F);
-            look = THEIRS.get(theirMood(before.clip())).lerp(look, since / 4F);
+            look = THEIRS.get(theirMood(before.clip())).played().lerp(look, since / 4F);
         }
         int seed = m.ordinal() * 37 + 11;
         float open = look.rest, width = look.width, teeth = look.teeth, tongue = 0;

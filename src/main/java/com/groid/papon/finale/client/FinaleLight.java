@@ -107,7 +107,7 @@ public final class FinaleLight {
         view = e.getFrustum();
         float time = OfrendaScript.time(e.getPartialTick());
         if (time < 0) return;
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) map(null);
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) { moon = com.groid.papon.finale.Show.moon(time); map(null); }
         else if (time < com.groid.papon.finale.Ofrenda.COAST) { if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) ahead(); return; }
         else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) { long clock = FinalePerf.now(); blocks(e, time); FinalePerf.part("hall blocks", clock); }
         // the chests, the signs: drawn by the game with its light map, so the map is the hall's for as long as they are
@@ -118,6 +118,8 @@ public final class FinaleLight {
     // ------------------------------------------------------------------ the light map
 
     private static final float[] C = new float[3], S = new float[6];
+    /** The moon over everything out of doors until the venue (Show.moon). */
+    private static float[] moon = {1, 1, 1};
 
     @javax.annotation.Nullable
     private static DynamicTexture texture() { return Minecraft.getInstance().getTextureManager().getTexture(MAP) instanceof DynamicTexture d && d.getPixels() != null ? d : null; }
@@ -130,7 +132,7 @@ public final class FinaleLight {
         for (int block = 0; block < 16; block++) {
             // (blocks read it halfway to the level under theirs)
             Lamps.ordinary(show == null ? block + 0.5F : Math.max(block + 0.5F, 9), C);
-            int c = show == null ? abgr(C[0], C[1], C[2]) : abgr(C[0] * show[0] + show[3], C[1] * show[1] + show[4], C[2] * show[2] + show[5]);
+            int c = show == null ? abgr(C[0] * moon[0], C[1] * moon[1], C[2] * moon[2]) : abgr(C[0] * show[0] + show[3], C[1] * show[1] + show[4], C[2] * show[2] + show[5]);
             for (int sky = 0; sky < 16; sky++) px.setPixelRGBA(block, sky, block == 15 && sky == 15 ? 0xFFFFFFFF : c);
         }
         d.upload();

@@ -3,6 +3,18 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
+## 0-touch. The touch-up of Acts I to IV (2026-12-25, once the fight's scenes were locked): with the user, simulator only, **not seen in game**
+
+No joke, line or order changed. Rules and critic PASS. Six things:
+- **Moonlight** (`Show.moon`, over everything out of doors before COAST): a little at the wake, the whole road. In the game it is multiplied into the light map (`FinaleLight.map`), in the simulator a frame's three-number `light`.
+- **A lamp on whoever a shot is of** (`Show.hung()` = `KEYS` + one on every `rope:` mark of a take, as strong as they need there): a new take has it by itself. Not in the dark (DARK4..BURST4). At most 14 lamps at once; a part of the hall takes 16 (`Lamps.MOST`). The hall and the song's lights are up a little.
+- **His face further** (`OfrendaFace.Look.played()`: corners, brows, tilt; the mourners' as well).
+- **The altar** holds what his death left: the marigolds and the coupon (`Rope.KEEPS`).
+- **The maestro** (`MAESTRO`, 132 ticks after "backs", takes `maestro/through4/jefe4/jefe5`): everybody is cheering a microphone stand but his singer: hat off, runs, the hug goes straight through him; a hand on his head, or as near as it gets. No line. Clip `fin_maestro` (`gen_band_anims.py --only fin_maestro`), `Room.maestro`, `BandState.FIN_MAESTRO`; his shades stay off. Everything after it is 132 ticks later (6.6 s).
+- **Captions as the words are said** (`voice/captions.json` has the `finale_` lines, `Captions.ups`, `OfrendaScript.caption`). The bosses' lines (`cast_`) still come up whole.
+
+To look at in the game: the moonlight, the maestro's clip and his hat, the captions' timing, the first picture after the black.
+
 ## 0-now. Steadier, livelier, lighter (2026-12-22, after the in-game round `8d96c84`)
 
 *"make things more consistent in animation and higher quality, so more unique things and maybe performance too so that players don't have issues and get lagged behind or get frozen"*

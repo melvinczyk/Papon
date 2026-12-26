@@ -65,9 +65,14 @@ public final class Rope {
     /** A prop of the forecourt's (meshes/finale_MESH.json, drawn by client/OfrendaScript and the animatic alike). */
     public record Prop(String mesh, Vec3 at, float yaw, float pitch, float roll, float scale) {}
 
+    /** On the altar, what his death left behind him in the sand (2026-12-25): the flowers he turned into, and the coupon, "To my champion, thank you". */
+    public static final List<Prop> KEEPS = List.of(new Prop("end_flowers_0", FinaleSet.spot(-17, 0.6, 22), 20F, 0F, 0F, 0.4F), new Prop("end_flowers_1", FinaleSet.spot(16, 0.6, 22.5), 200F, 0F, 0F, 0.4F),
+            new Prop("end_flowers_2", FinaleSet.spot(1, 0.4, 24), 90F, 0F, 0F, 0.3F), new Prop("end_coupon", FinaleSet.spot(11, 9.4, 14.2), -10F, -16F, 0F, 0.105F));
+
     /** The forecourt's props at a time: the rope on its two posts, the doors (hinged at their outer edges, opening to the street). */
     public static List<Prop> props(float t) {
         List<Prop> out = new ArrayList<>();
+        if (t < COAST) out.addAll(KEEPS);
         if (t >= ROAD) Room.pole(t, out);
         if (!on(t)) return out;
         // the rope: gone with everything else out there once the slime has been

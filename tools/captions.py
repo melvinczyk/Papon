@@ -84,7 +84,7 @@ def cut(text, words, on, length):
     for i, (s, p) in enumerate(out):
         on_ = up and not re.search(r'(?<!\.)[.!?]$', up) and (p[:1].islower() or len(up) + len(p) < 36) and len(up) + 1 + len(p) <= MOST
         if caps:
-            done = next((q[0] for q in reversed(quiet) if q[1] <= s + 0.1), s)
+            done = next((q[0] for q in reversed(quiet) if q[1] <= s + 0.1 and q[0] > caps[-1][0]), s)        # (quiet since this piece came up)
             caps[-1][1] = round(s if on_ else min(s, done + LINGER), 2)
         up = up + ' ' + p if on_ else p
         caps.append([round(s, 2), round(length + 9, 2), up])
@@ -116,7 +116,7 @@ def main():
     for who in ('boss2', 'band'):
         for line in json.load(open(os.path.join(A, 'voice', who + '.json'), encoding='utf-8'))['lines']:
             text, p = lang.get('speech.papon.%s.%s' % (who, line)), os.path.join(A, 'sounds/voice', who, line + '.ogg')
-            if text and os.path.exists(p) and not line.startswith('finale_') and (not want or line in want):
+            if text and os.path.exists(p) and (not want or line in want):
                 todo.append((line, text, p, 'es' if who == 'band' and re.search('[¡¿áéíóúñ]', text) else 'en'))
     if '--settle' in sys.argv:                                                # (with nobody listening again)
         return save({**{k: settle(have[k], loud(p)[0]) for k, _, p, _ in todo if k in have}, **BY_HAND}, have)

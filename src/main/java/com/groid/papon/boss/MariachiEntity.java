@@ -84,6 +84,8 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         m.entityData.set(DATA_ROLE, role.ordinal());
         m.setBandState(state);
         m.actor = true;
+        // (his shades have been off since the scar)
+        m.entityData.set(DATA_BARE, true);
         return m;
     }
 
@@ -715,6 +717,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_MOP -> once("fin_mop");
             case FIN_DOUBLE -> once("fin_double");
             case FIN_WAVE -> loop("fin_wave");
+            case FIN_MAESTRO -> once("fin_maestro");
             case GIVE -> once("give");
             case QUAKE -> once("quake");
             case AGAPE -> once("agape");

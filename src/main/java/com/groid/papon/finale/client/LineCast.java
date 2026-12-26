@@ -355,6 +355,7 @@ public final class LineCast {
                     case "double" -> BandState.FIN_DOUBLE;
                     case "wave" -> BandState.FIN_WAVE;
                     case "hyped" -> BandState.HYPED;
+                    case "maestro" -> BandState.FIN_MAESTRO;
                     default -> BandState.READY;
                 };
                 if (m.getBandState() != want) m.setBandState(want);

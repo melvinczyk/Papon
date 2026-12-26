@@ -1408,6 +1408,32 @@ def fin_wave():
     return a
 
 
+def fin_maestro():
+    """6.6 s, held (the singer; finale/Room.maestro moves and turns him). He sees who it is; the hat pushed off his head, both hands up to his mouth; he runs, arms out (1.9); they shut on
+    nobody (2.65), and he goes on a step with them shut; looks at them; round (3.6), and up at him; a sniff (4.8), his wrist across his eyes; and he nods."""
+    L = 6.6
+    a = state(M('fin_maestro', L, 'hold'), True, False, shades=False)
+    show(a, FLOOR, False)
+    on_back(a, .75, 1.05)
+    steps(a, 1.9, 2.85, 6, swing=50)
+    a.pos('root', [(0, [0, 0, 0]), (.25, [0, 0, 0]), (.35, [0, .9, 0], 'easeOutQuad'), (.47, [0, 0, 0], 'easeInQuad'), (1.9, [0, 0, 0])]
+          + [(round(1.9 + .08 * (i + 1), 2), [0, 0 if i % 2 else 1.3, 0]) for i in range(10)] + [(2.85, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (.25, [0, 0, 0]), (.36, [-9, 0, 0], 'easeOutQuad'), (.9, [-4, 0, 0], 'easeInOutSine'), (1.7, [3, 0, 0], 'easeInOutSine'), (1.88, [-5, 0, 0], 'easeInOutSine'), (2.1, [15, 0, 0], 'easeOutQuad'),
+                    (2.6, [13, 0, 0]), (2.85, [21, 0, 0], 'easeOutQuad'), (3.15, [11, 0, 0], 'easeInOutSine'), (3.6, [13, 0, 0]), (4.2, [-9, 0, 0], 'easeInOutSine'), (4.75, [-9, 0, 0]), (4.9, [-14, 0, 0], 'easeOutQuad'),
+                    (5.1, [-5, 0, 0], 'easeInOutSine'), (5.5, [-8, 0, 0], 'easeInOutSine'), (5.8, [2, 0, 0], 'easeInOutSine'), (6.05, [-8, 0, 0], 'easeInOutSine'), (6.25, [0, 0, 0], 'easeInOutSine'), (L, [-8, 0, 0], 'easeInOutSine')], 'lin')
+    for n, g in (('arm_r', 1), ('arm_l', -1)):
+        hang, mouth_, wide_, shut = [4, 0, 9 * g], [-112, -34 * g, 0], [-88, 0, 48 * g], [-74, -46 * g, 0]
+        top = [(.72, [-150, -8 * g, 20 * g], 'easeInOutSine'), (.95, [-120, 0, 24 * g])] if g > 0 else [(.72, hang), (.95, hang)]
+        a.rot(n, [(0, hang), (.25, hang), (.38, [-26, 0, 24 * g], 'easeOutQuad')] + top + [(1.25, mouth_, 'easeInOutSine'), (1.8, mouth_), (2.05, wide_, 'easeOutQuad'), (2.55, wide_), (2.7, shut, 'easeInQuad'), (3.1, shut),
+                  (3.35, [-58, -30 * g, 0], 'easeInOutSine'), (3.7, [-52, -8 * g, 6 * g], 'easeInOutSine'), (4.2, [-6, 0, 9 * g], 'easeInOutSine'), (4.95, [-6, 0, 9 * g])]
+              + ([(5.15, [-128, -30, 0], 'easeInOutSine'), (5.35, [-128, 6, 0], 'easeInOutSine'), (5.6, [-78, -48, 0], 'easeInOutSine'), (L, [-78, -48, 0])] if g > 0 else [(L, hang)]), 'lin')
+        stretch(a, n, [(0, 1.2), (1.8, 1.2), (2.05, 1.35, 'easeOutQuad'), (2.7, 1.2), (L, 1.2)])
+    mouth(a, [(0, 0), (.25, 0), (.36, 1.5, 'easeOutQuad'), (1.0, 1.1), (1.8, .5), (2.05, 1.5, 'easeOutQuad'), (2.6, 1.3), (2.75, .2, 'easeInQuad'), (3.3, .6), (4.0, .6), (4.8, .15), (5.0, .5), (5.5, .2), (L, .2)])
+    brows(a, [(0, .2, 0), (.25, .2, 0), (.36, 1.8, 2, 'easeOutQuad'), (1.0, 1.6, 14, 'easeInOutSine'), (2.6, 1.6, 14), (2.8, 1.9, 0, 'easeOutQuad'), (3.4, 1.0, 12), (4.2, 1.6, 18, 'easeInOutSine'), (L, 1.3, 16)])
+    a.sound(.76, 'cloth')
+    return a
+
+
 # ------------------------------------------------------------------ the goodbye (boss/GuardianBand)
 
 import duo
@@ -1845,7 +1871,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: hype('guitar'), lambda: hype('trumpet'), lambda: hype('violin'), lambda: hype('coro'),
        lambda: listen('listen_a', 0), lambda: listen('listen_b', 1), lambda: listen('listen_c', 2),
        lambda: march('guitar'), lambda: march('violin'), lambda: march('trumpet'), lambda: march('coro'),
-       fin_mop, fin_double, fin_wave] + GOODBYE
+       fin_mop, fin_double, fin_wave, fin_maestro] + GOODBYE
 
 
 # the ones that start in a chair: written again sitting on the floor (everyone but Gordo)

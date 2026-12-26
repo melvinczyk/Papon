@@ -95,7 +95,9 @@ public enum BandState {
     /** The singer: round in front of him on his knees, and he cannot keep it in; then on his feet, before the others. The others: they cannot either. */
     END_FRONT(0),
     END_TELLS(0),
-    END_CRY(0);
+    END_CRY(0),
+    /** The finale (finale/Room): the maestro, across a room that is looking the other way, sees who has come in. */
+    FIN_MAESTRO(0);
 
     public final int duration;
 
@@ -107,7 +109,7 @@ public enum BandState {
     }
 
     /** His death's own. */
-    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal() || ordinal() >= END_BOW.ordinal(); }
+    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal() || ordinal() >= END_BOW.ordinal() && ordinal() <= END_CRY.ordinal(); }
 
     /** The last song's own (boss/GuardianBand.clip). */
     public boolean last() { return ordinal() >= GAZE.ordinal() && ordinal() <= PUMP.ordinal(); }

@@ -993,6 +993,8 @@ class OfrendaSimTest {
                 if ((a.who().startsWith("hand") || b.who().startsWith("hand")) && (ab.contains("ghost") || ab.contains("pigGhost")) && t >= GRAB - 12 && t < FLING + 6) continue;
                 // out of the photo over their heads, in through the van's door and out of its other side, out of the little one's head: a ghost
                 if (a.who().equals("ghost") && (b.who().equals("van") && t >= CLIMB || OfrendaBlocking.flying(t))) continue;
+                // his maestro, arms out, straight through him
+                if (ab.contains("ghost") && ab.contains("rope:maestro") && t >= MAESTRO + 38 && t < MAESTRO + 64) continue;
                 // the small one in the big one's arms, from its leap until it is dropped
                 boolean carried = t >= SHOCK && t < FAINT + 14 && Set.of(a.who(), b.who()).equals(Set.of("mourner:BIG", "mourner:SMALL"));
                 if (carried) continue;
@@ -1262,12 +1264,12 @@ class OfrendaSimTest {
             li.add(r4(Show.stage(h)));
             for (float f : Show.wash(h)) li.add(r4(f));
             if (Show.dark(h)) for (float f : Show.glow(new Vec3(13, 200, 600), h)) li.add(r4(f));
-        }
+        } else for (float f : Show.moon(h)) li.add(r4(f));
         float gone = h > SLASH4 - 11 && h < SLASH4 + 24 ? Show.stroke(h) : 1;
         if (gone < 1) for (int i = 0; i < 6; i++) { float v = i < 3 ? gone : 1; if (i < li.size()) li.set(i, new com.google.gson.JsonPrimitive(li.get(i).getAsFloat() * v)); else li.add(v); }
         o.add("light", li);
         JsonArray keys = new JsonArray();
-        for (Show.Key k : Show.KEYS) if (h >= k.from() && h < k.to()) {
+        for (Show.Key k : Show.hung()) if (h >= k.from() && h < k.to()) {
             JsonArray a = new JsonArray();
             for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0] * (gone < 1 && h < DIM ? 0 : gone), k.rgb()[1] * (gone < 1 && h < DIM ? 0 : gone), k.rgb()[2] * (gone < 1 && h < DIM ? 0 : gone)}) a.add(r4(v));
             keys.add(a);
@@ -1393,9 +1395,12 @@ class OfrendaSimTest {
             x.addProperty("scale", p.scale());
             props.add(x);
         }
+        JsonArray moon = new JsonArray();
+        for (float f : Show.moon(t)) moon.add(r4(f));
+        o.add("light", moon);
         // the forecourt's moon and lamp
         JsonArray keys = new JsonArray();
-        for (Show.Key k : Show.KEYS) if (t >= k.from() && t < k.to()) {
+        for (Show.Key k : Show.hung()) if (t >= k.from() && t < k.to()) {
             JsonArray a = new JsonArray();
             for (double v : new double[]{k.x(), k.y(), k.z(), k.r(), k.rgb()[0], k.rgb()[1], k.rgb()[2]}) a.add(r4(v));
             keys.add(a);

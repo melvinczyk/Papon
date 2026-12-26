@@ -1163,6 +1163,7 @@ class Scene:
         st[:, 1] = np.abs(st[:, 1]) + 0.08
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
+        self.captions = json.load(open(os.path.join(ASSETS, 'voice/captions.json')))
         self._blends, self._lt = None, np.zeros(6)
         self.poses = None if os.environ.get('PAPON_NO_POSES') else load_poses()
         try:
@@ -1193,7 +1194,7 @@ class Scene:
             px = max(0.0053, min(0.022 / (z * tan), 0.0080))          # Texts.grown
             k = px * (1 + 0.12 * math.sin(min(1, age / 6) * math.pi)) * H / 2       # a pixel of the font's on the screen
             x, y = W / 2 + float(v @ r) / (z * tan) * H / 2, H / 2 - float(v @ u) / (z * tan) * H / 2
-            font = self.font.font_variant(size=max(6, int(9 * k)))
+            font = self.font.font_variant(size=max(8, int(9 * k)))      # (at 6 and 7 macOS has a letter that divides by zero)
             tw = wide(font, text)
             y = max(y, H / 2 * (1 - 0.75) + 27 * k)
             x = min(max(x, tw / 2 + 6 * k + 0.015 * H), W - tw / 2 - 6 * k - 0.015 * H)
@@ -1207,6 +1208,11 @@ class Scene:
         lay.paste((0, 0, 0, 0), (0, 0, W, bar))
         lay.paste((0, 0, 0, 0), (0, H - bar, W, H))
         return Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
+
+    def caption(self, ln, t, whole):
+        """What the bar has of a line by now (client/Captions): what has been said of it, "" between its pieces."""
+        ps, s = self.captions.get(ln['id']), (t - ln['at']) / 20
+        return whole if ps is None else next((p[2] for p in ps if p[0] <= s < p[1]), '')
 
     def said(self, d, who, text, rgb):
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
@@ -1296,6 +1302,8 @@ class Scene:
         base = light_rgb(np.array([level]))[0]
         if dim is not None:
             base = base * dim[:3] + dim[3:]
+        else:
+            base = np.minimum(1, base * self.moon)
         if isinstance(mesh, Real):
             P, UV, tid = mesh.frames[int(self.now) % len(mesh.frames)]
             P = P @ m[:3, :3].T + m[:3, 3]
@@ -1334,7 +1342,7 @@ class Scene:
         t = fr['t']
 
         def lit(at):
-            return light_rgb(block_level(np.add(at, [0, 0.5, 0])))[0]
+            return self.lit(at)
 
         def mob(model, c, tid, rgb, mode=R.OPAQUE, alpha=1.0, rump=False):
             M = T(*c['at']) @ Ry(180 - c['yaw'])
@@ -1445,9 +1453,10 @@ class Scene:
             if kind == 'mariachi':
                 # the trumpeter (BandRole.TRUMPET_1) on his own rig, in the clips client/LineCast asks for (a black box until 2026-12-21)
                 clip = {'out': 'march_trumpet', 'in': 'march_trumpet', 'mop': 'fin_mop', 'double': 'fin_double', 'wave': 'fin_wave',
-                        'hyped': 'hype_trumpet'}.get(x.get('anim'), 'ready_trumpet')
+                        'hyped': 'hype_trumpet', 'maestro': 'fin_maestro'}.get(x.get('anim'), 'ready_trumpet')
                 Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN, self.band_mouth(name, fr['t']))
-                P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * k, MARIACHI * 1.02 * k, MARIACHI * k, 1]), Mp, vis)
+                wide_, tall_ = (1.12, 1.22) if clip == 'fin_maestro' else (1, 1.02)     # (BandRole)
+                P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * wide_ * k, MARIACHI * tall_ * k, MARIACHI * wide_ * k, 1]), Mp, vis)
                 cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])
                 continue
             model, tex, sc = None, None, k
@@ -1485,7 +1494,7 @@ class Scene:
         sk = self.tl.get('skyline')
         if sk and fr['t'] >= sk['from']:
             lv = block_level(np.array(sk['at']) + [0, 1, 0])[0]
-            self.prop(cv, 'skyline', T(*sk['at']) @ Ry(180 - sk['yaw']), lv)
+            self.prop(cv, 'skyline', T(*sk['at']) @ Ry(180 - sk['yaw']), lv, dim=self.show(sk['at']))
 
     def draw_ghost(self, cv, fr, t):
         g = fr['ghost']
@@ -1524,7 +1533,7 @@ class Scene:
         sh = np.array([(m['at'][0], m['at'][2], SHADOW * m['size'] * 1.3, 0.5 * max(0, 1 - (m['at'][1] - 64) / 2)) for m in ms] or [(0, 0, 1, 0)], float)
         off = [int(self.atlas.table[i, 0]) for i in self.ground]
         R.backdrop(cv.eye, cv.r, cv.u, cv.f, cv.focal, cv.color, cv.depth, bare, self.atlas.data, *off, GRASS_TINT.astype(float),
-                   NIGHT_SKY.astype(float), WARM.astype(float), CANDLES.astype(float), float(CANDLE_LEVEL), sh)
+                   NIGHT_SKY.astype(float) * self.moon, WARM.astype(float) * self.moon, CANDLES.astype(float), float(CANDLE_LEVEL), sh)
         c = self.stars * 100
         z = c @ cv.f
         ok = z > 0
@@ -1545,7 +1554,7 @@ class Scene:
             P, UV, shade = self.mourner.world(E @ S(m['size']), M, vis)
             lv = block_level(np.array(m['at']) + [0, 0.5, 0])[0]
             lv = max(lv, 10 * fr.get('ghostLight', 0) - 0.8 * math.dist(m['at'], fr['ghost']['at'])) if fr['ghost']['shown'] else lv
-            cv.quads(P, UV, self.mourner.tid, light_rgb(np.array([lv]))[0] * shade[:, None])
+            cv.quads(P, UV, self.mourner.tid, np.minimum(1, light_rgb(np.array([lv]))[0] * self.moon) * shade[:, None])
             if held and held.split('_')[0] not in ('candle', 'taco'):
                 G = self.mourner.bone_game(M, 'arm_r')
                 px, py, pz = self.mourner.pivot_game('arm_r')
@@ -1562,6 +1571,7 @@ class Scene:
         R.ground(cv.cam, cv.depth)
         bare = cv.depth.copy()
         self.lamps = lamps(fr)
+        self.moon = self.lamps[0] if len(self.lamps[0]) == 3 else np.ones(3)       # Show.moon: over everything out of doors before the venue
         cv.wall = R.walls(self.set['walls'], cv.cam, cv.W, cv.H)
         P, UV, tid, rgb = self.set['opaque']
         mid, shade, box = self.house
@@ -1687,14 +1697,18 @@ class Scene:
         last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) + [x for x in self.tl.get('texts', ()) if 'over' not in x] if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
-                self.said(d, 'Papon: ', self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'), (255, 196, 60))
+                text = self.caption(ln, t, self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'))
+                if text:
+                    self.said(d, 'Papon: ', text, (255, 196, 60))
         for ln in self.tl.get('said', ()):
             if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
                 who = ln['name'] + ': '
                 key = 'speech.papon.cast.' + ln['id'][5:] if ln['id'].startswith('cast_') else 'speech.papon.band.' + ln['id']
                 text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
                 c = ln['color']
-                self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
+                text = self.caption(ln, t, text)
+                if text:
+                    self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         for ln in self.tl.get('texts', ()):   # the ones with no voice (finale/Texts)
             if 'over' in ln:
                 if ln['at'] <= t < ln['until']:

@@ -450,6 +450,7 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.TOLD - 4, "g_told").put(Ofrenda.ENTER, "g_glide").put(Ofrenda.CLOSEIT - 3, "g_closeit").put(Ofrenda.PREP, "g_ready");
         // Act IV, the show (Room)
         G_CLIP.put(Ofrenda.ROOM - 8, "g_charge").put(Ofrenda.GREET1 - 5, "g_buenas").put(Ofrenda.MISSME - 3, "g_missme").put(Ofrenda.LOVE - 6, "g_love").put(Ofrenda.ROADIE + 4, "g_huh")
+                .put(Ofrenda.MAESTRO + 30, "g_stand").put(Ofrenda.MAESTRO + 53, "g_patted").put(Ofrenda.MAESTRO + 92, "g_pat").put(Ofrenda.WISPS, "g_stand")
                 .put(Ofrenda.SUN - 2, "g_vip").put(Ofrenda.GREET3 - 4, "g_fling").put(Ofrenda.GREET3 + 34, "g_huh").put(Ofrenda.GREET3 + 66, "g_vip")
                 .put(Ofrenda.MICCALL + 6, "g_perk").put(Ofrenda.HAPPY, "g_love").put(Ofrenda.WIDE4, "g_vip")
                 .put(Ofrenda.ANN_ONE - 6, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.CARD4 + 50, "g_card_near").put(Ofrenda.CARD4 + 82, "g_card_over").put(Ofrenda.CARD4 + 112, "g_card_huh")

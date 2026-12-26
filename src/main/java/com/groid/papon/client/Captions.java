@@ -28,6 +28,18 @@ public final class Captions {
         return "";
     }
 
+    /** One thing up in the bar: from when, for how long (ticks), what. */
+    public record Up(int from, int ticks, String text) {}
+
+    /** All of a line's pieces in order, or the whole of it at once for one with no times of its own: what the finale's bar is given. */
+    public static java.util.List<Up> ups(String line, String whole, int ticks) {
+        Piece[] l = lines().get(line);
+        if (l == null) return java.util.List.of(new Up(0, ticks, whole));
+        java.util.List<Up> out = new java.util.ArrayList<>();
+        for (Piece p : l) out.add(new Up(Math.round(p.from * 20), Math.round((Math.min(p.to, ticks / 20F) - p.from) * 20), p.text));
+        return out;
+    }
+
     private static Map<String, Piece[]> lines() {
         if (lines != null) return lines;
         lines = new HashMap<>();

@@ -414,6 +414,10 @@ public final class Room {
         Path p = Path.at(SHUT, Rope.READY_MARK, 0F).hold(ROOM - 8).move(ROOM - 1, Rope.READY_MARK.add(0, 0, -1.1), 0F, Ease.INOUT);
         p = put(p, ROOM, new Vec3(13.6, Y + HOV, 563.6), 0F).hold(ROOM + 1);
         p = go(p, ROOM + 13, LOVE_MARK, 0F, Ease.OUT);
+        // round, after who has just run through him
+        p = go(p.hold(MAESTRO + 60), MAESTRO + 80, g(13.3, 571.8), 180F, Ease.OUT);
+        p = go(p.hold(MAESTRO + 98), MAESTRO + 116, g(13.3, 570.9), 180F, Ease.INOUT);
+        p = put(p, WISPS, LOVE_MARK, 0F);
         // off among them, while the Wisps look
         p = put(p, THEYALL - 4, g(24.0, 580.5), -60F);
         // and the one nobody knows
@@ -503,6 +507,7 @@ public final class Room {
 
     static {
         clear("coats,whatface4,nohead4,lost4,puton4", -4, 566, 6.5, 573.6, "beheaded", "coatkobold");
+        clear("maestro,through4,jefe4,jefe5", 7, 566, 21, 578, "maestro");
         clear("mirror4", 0.9, 567, 9, 573.4, "beheaded", "coatkobold");
         clear("guard1,atbar", 19.7, 567, 29.5, 580, "maledictus", "aptrgangr", "sneak");
         clear("guard2", 9.5, 580, 21.5, 591.5, "maledictus", "aptrgangr");
@@ -1016,6 +1021,7 @@ public final class Room {
         });
         // ---- the horn section, the roadie, the bartender, the muchachas, Orion
         CAST.add(new Who("trombone", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> { Act q = pictured("trombone", t); return q != null ? q.doing("horn", LENS) : horn(4.7, 602.9, t); }));
+        CAST.add(new Who("maestro", "papon:mariachi", "papon:mariachi", 1F, 0.35, 0.35, 2.2, 0, Room::maestro));
         papon("roadie", 2, 60, t -> anim(along(ROADIE_P, t, on(t) && t < SEAT), t >= ROADIE - 4 && t < ROADIE + 40 ? "m_bow" : "m_idle", ROADIE - 4));
         papon("bartender", 0, 66, t -> anim(Act.still(new Vec3(t >= cut(EYE4 - 2) && t < CHORUS1 || t >= cut(STRAWS) && t < cut(PAID4) ? 30.4 : t >= cut(PAID4) ? 28.0 : 25.2, Y + 0.5, 568.5), 0F, on(t)), "m_tend", SHUT));
         // (2.5 blocks to the top of his helm: 3, his own, was "still a little too big", the user, 2026-12-22)
@@ -1356,6 +1362,16 @@ public final class Room {
         return new Act(a.at(), a.yaw(), 0F, 0F, a.shown(), "horn", 0F, 0F, 0F, 0F, 1F, 0F);
     }
 
+    /** The maestro (MAESTRO): a few steps off in the crowd, the only one with his back to the stage; at him, through him, and round before the doors. (Everything his body does is his clip's.) */
+    private static final Vec3 MAESTRO_BY = f(11.6, 576.0), MAESTRO_TO = f(14.0, 567.75);
+
+    private static Act maestro(float t) {
+        double u = ramp(t, MAESTRO + 38, MAESTRO + 58), run = u < 0.8 ? u / 0.9 : 1 - Math.pow((1 - u) / 0.2, 2) / 9;
+        Vec3 at = MAESTRO_BY.lerp(MAESTRO_TO, Mth.clamp(run, 0, 1));
+        float north = yaw(MAESTRO_BY, MAESTRO_TO), him = north + Mth.wrapDegrees(yaw(MAESTRO_TO, LOVE_MARK) - north);
+        return new Act(at, Mth.lerp((float) smooth(ramp(t, MAESTRO + 72, MAESTRO + 86)), north, him), 0F, 0F, t >= MAESTRO - 2 && t < WISPS, "maestro", MAESTRO, u > 0 && u < 1 ? 0.4F : 0F, 0F, 0F, 1F, 0F);
+    }
+
     /** The band member who fetched him, inside (Rope's from SHUT on): at the mic calling for him, the card handed over, then up with his saxophone. */
     static Act trumpeter(float t) {
         Vec3 by = new Vec3(12.3, Y + 2, 603.0), side = new Vec3(11.2, Y + 2, 603.6);
@@ -1381,6 +1397,7 @@ public final class Room {
 
     /** Where he looks (OfrendaFace): the mic, whoever he greets, the room, the card, the four, the girls, Ignis. */
     static Vec3 eyes(float t, Vec3 camera) {
+        if (t >= MAESTRO + 30 && t < WISPS) return Rope.who("maestro").act(t).at().add(0, 1.7, 0);
         if (t >= ROADIE && t < WISPS) return MIC.add(0, 1.2, 0);
         if (t >= SUN && t < MICCALL + 6) return FAN_AT.add(0, 2.2, 0);
         if (t >= MICCALL + 6 && t < WIDE4 + 70) return MIC.add(0, 1.2, 0);
