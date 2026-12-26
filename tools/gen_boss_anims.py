@@ -597,6 +597,28 @@ def b_roar():
     return a
 
 
+def b_weak():
+    """5.2 s (BossState.WEAK, 104 t). Out of the roar he lets his arms down, and with the back of his right hand waves the lot of them away (0.45 s: his light). Then he leans at you,
+    head over on one side, fists behind him, as you would to a child (1.1 s: "What's wrong, amigo?"); and over on the other side, further (3.4 s: "weak?"); and up again, very pleased."""
+    a = angry(B('weak', 5.2, 'hold'))
+    rest = dict(hip=[0, 0, 0], at=[0, -.4, 0], torso=[-4, 0, 0], r=[-14, 0, 34], rr=1.05, l=[-14, 0, -34], lr=1.05, leg_r=[-4, 0, 7], leg_l=[4, 0, -7], body=1.0)
+    lean = dict(hip=[4, 6, 5], at=[.6, -.8, -1.6], torso=[13, 8, 9], r=[34, 0, 26], rr=1.05, l=[34, 0, -26], lr=1.05, leg_r=[-10, 0, 8], leg_l=[12, 0, -7], body=1.0)
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 0], at=[0, 0, 0], torso=[-20, 0, 0], r=[-60, 0, 100], rr=1.1, l=[-60, 0, -100], lr=1.1, leg_r=[0, 0, 6], leg_l=[0, 0, -6], body=1.1)),
+        (.26, 'easeInOutSine', dict(rest, torso=[-2, 16, 0], r=[-72, 44, 10], rr=1.25, r_at=[0, 0, -5])),
+        (.45, 'strike', dict(rest, torso=[-5, -14, -3], r=[-80, -10, 78], rr=1.45, r_at=[0, 0, -2])),
+        (.75, 'easeOutQuad', dict(rest, torso=[-5, -12, -3], r=[-66, -6, 70], rr=1.25, r_at=[0, 0, 0])),
+        (1.12, 'easeInOutSine', lean),
+        (3.00, 'easeInOutSine', dict(lean, torso=[14, 6, 7], at=[.6, -.6, -1.8])),
+        (3.42, 'easeInOutSine', dict(lean, hip=[6, -5, -5], at=[-.6, -.9, -2.4], torso=[17, -7, -10], leg_r=[12, 0, 8], leg_l=[-10, 0, -7])),
+        (4.40, 'easeInOutSine', dict(lean, hip=[6, -5, -5], at=[-.6, -.8, -2.6], torso=[18, -8, -11], leg_r=[12, 0, 8], leg_l=[-10, 0, -7])),
+        (4.80, 'easeInOutSine', dict(rest, torso=[-9, 0, 0], body=1.04)),
+        (5.20, 'easeInOutSine', GUARD_POSE),
+    ], wrist=None)
+    a.sound(.40, 'swing')
+    return fought(a, clear='rl', weapon=None)
+
+
 def b_rematch():
     """4.5 s. Nobody left (BossState.REMATCH). Still breathing hard he bends over to look at what is left of you; straightens; dusts you off his hands, three
     strokes, one palm past the other; and off his shoulders with a laugh, fists on his hips. (0.7 s: the line. 3.1 s: black.)"""
@@ -5627,7 +5649,7 @@ PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_sna
                b_winded]
 
 
-BOSS = [b_truck, b_leap_out, b_chug, b_roar, b_rematch, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
+BOSS = [b_truck, b_leap_out, b_chug, b_roar, b_weak, b_rematch, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
         b_drink_handle, b_enter_car, b_drive, b_exit_stumble, b_phase, b_death,
         b_swipe_overhead, b_leap, b_leap_dive, b_leap_land, b_charge_windup, b_charge, b_stagger, b_uppercut, b_air_spike,
         b_blink, b_gatling, b_dash_combo, b_van_kick, b_p2_kneel, b_p2_talk, b_p2_scream, b_p2_arrive, b_fly,

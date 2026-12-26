@@ -6,7 +6,7 @@ package com.groid.papon.boss;
  * over together, Cataclysm style. 0 = until the AI moves it on.
  *
  * <pre>
- * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
+ * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> [WEAK -->] IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
  * IDLE --> SWIPE [--> SWIPE_OVERHEAD] --> IDLE                 (the spatula flurry; the overhead on a hit)
  * IDLE --> LEAP --> LEAP_LAND --> IDLE                        (up, hover and track, dive, shockwave rings)
  * IDLE --> CHARGE_WINDUP --> CHARGE [--> CHARGE_WINDUP] --> IDLE | STAGGER (into a wall) --> IDLE
@@ -435,7 +435,9 @@ public enum BossState {
     SALSA_ROJA(0),
     SALSA_VERDE(0),
     SALSA_BOIL(9),
-    SALSAS_FIN(18);
+    SALSAS_FIN(18),
+    /** Out of the roar, the first time only: a flick of his hand, his light goes over everybody (from here on they are all worth the same: fight/Fight), and he smirks: "Feeling... weak?" */
+    WEAK(104);
 
 
     public final int duration;

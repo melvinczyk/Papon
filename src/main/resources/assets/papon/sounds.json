@@ -895,5 +895,6 @@
   "boss.bell_twice": {"sounds": [{"name": "papon:boss/bell_twice", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.bell_twice"},
   "boss.salsa_spray": {"sounds": [{"name": "papon:boss/salsa_spray", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.salsa_spray"},
   "boss.salsa_boil": {"sounds": [{"name": "papon:boss/salsa_boil", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.salsa_boil"},
-  "boss.salsa_erupt": {"sounds": [{"name": "papon:boss/salsa_erupt", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.salsa_erupt"}
+  "boss.salsa_erupt": {"sounds": [{"name": "papon:boss/salsa_erupt", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.salsa_erupt"},
+  "voice.boss2.weak": {"sounds": [{"name": "papon:voice/boss2/weak"}]}
 }

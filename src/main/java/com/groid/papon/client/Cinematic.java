@@ -570,6 +570,16 @@ public final class Cinematic {
             truckShot = -1;
             return new Shot(b.position().add(f.scale(h * (1.75 - 0.25 * smooth(Mth.clamp(t / 60.0, 0, 1))))).add(right.scale(h * 0.45)).add(0, h * 0.22, 0), b.position().add(0, h * 0.62, 0), 52, 4, first);
         }
+        if (s == BossState.WEAK) {
+            // his hand, the light going by you; then all smirk, closer and closer
+            double h = b.getBbHeight();
+            int which = t < 18 ? -2 : -3;
+            boolean first = truckShot != which;
+            truckShot = which;
+            if (which == -2) return new Shot(b.position().add(f.scale(h * 2.5)).add(right.scale(h * 0.9)).add(0, h * 0.35, 0), b.position().add(0, h * 0.5, 0), 56, -3, first);
+            double k = smooth(Mth.clamp((t - 18) / 70.0, 0, 1));
+            return new Shot(b.position().add(f.scale(h * (2.1 - 0.4 * k))).add(right.scale(-h * 0.45)).add(0, h * 0.42, 0), b.position().add(0, h * 0.44, 0), 48, 3, first);
+        }
         if (s != BossState.LEAP_OUT && s != BossState.CHUG && (s != BossState.ROAR || t >= 30)) truckShot = 0;
         qte = false;
         Shot grab = giantGrabShot();

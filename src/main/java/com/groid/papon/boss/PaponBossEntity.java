@@ -178,6 +178,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation LEAP_OUT = once("leap_out");
     private static final RawAnimation CHUG = once("chug");
     private static final RawAnimation ROAR = once("roar");
+    private static final RawAnimation A_WEAK = once("weak");
     private static final RawAnimation IDLE = loop("idle");
     private static final RawAnimation WALK = loop("walk");
     private static final RawAnimation WALK_KEYS = loop("walk_keys");
@@ -952,14 +953,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         VoiceLines.Line v = VoiceLines.line(line);
         // in the fight a line waits for the last one to finish and settle (the cutscenes are timed by hand)
         BossState st = getBossState();
-        boolean scripted = st.cutscene() || st.intro() || st == BossState.DEATH || st == BossState.PHASE;
+        boolean scripted = st.cutscene() || st.intro() || st == BossState.WEAK || st == BossState.DEATH || st == BossState.PHASE;
         // in a QTE he talks to you as it goes: a line only has to wait for the last to finish, not to settle
         boolean qte = st.qte() || st == BossState.P3_DUEL;
         if (!scripted && tickCount < (qte ? voiceEnd : voiceFree)) return;
         voiceFree = tickCount + (v != null ? v.ticks() : ticks) + 30;
         voiceEnd = tickCount + (v != null ? v.ticks() : ticks) + 4;
         if (v != null) {
-            boolean bar = st == BossState.TRUCK || st == BossState.P6_OPEN || st == BossState.CHUG || AuraScene.on(st);
+            boolean bar = st == BossState.TRUCK || st == BossState.P6_OPEN || st == BossState.CHUG || st == BossState.WEAK || AuraScene.on(st);
             Speech.say(this, ChatFormatting.DARK_RED, VOICE2 + line, true, false, bar ? v.ticks() + 3 : Math.max(ticks, v.ticks() + 12));      // (in the bottom bar it is gone with the cut)
             quipCd = Math.max(quipCd, v.ticks() + 60);
             return;
@@ -1145,7 +1146,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (quipCd > 0) quipCd--;
         // the state's clock to the clients: every tick through a cutscene (their shots are cut to it), now and then otherwise
         BossState now = getBossState();
-        if (now.cutscene() || now.intro() || now == BossState.DEATH || now == BossState.ROAR || tickCount % 10 == 0) {
+        if (now.cutscene() || now.intro() || now == BossState.DEATH || now == BossState.ROAR || now == BossState.WEAK || tickCount % 10 == 0) {
             entityData.set(DATA_TICKS, stateTicks);
         }
         entityData.set(DATA_ARMOR, armored(now, stateTicks));
@@ -1270,6 +1271,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case CHUG -> tickChug(level);
             case REMATCH -> tickRematch(level);
             case ROAR -> tickRoar(level);
+            case WEAK -> tickWeak(level, target);
             case IDLE -> tickIdle(level, target);
             case SWIPE -> tickSwipe(level, target);
             case SLAM -> tickSlam(level, target);
@@ -1891,20 +1893,50 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int t = stateTicks;
         if (t == 1) {
             bossEvent.setVisible(true);
-            card(level, "chef", 64);
+            if (again) card(level, "chef", 64);          // (the first time after his smirk: it lay over his mouth)
         }
         if (t == 6) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.75F);
             PaponNetwork.shake(level, position(), 24, 0.6F, 30);
             knockAway(level, 6, 1.0, 0);
         }
-        if (t >= BossState.ROAR.duration) {
-            entityData.set(DATA_SET, new CompoundTag());
-            think = 10;
-            fightStart = tickCount;
-            vanCd = VAN_FIRST;
-            setBossState(BossState.IDLE);
+        // (the first time: why everybody is worth the same. After a reset it is his last line and on with it)
+        if (!again && t >= 30) setBossState(BossState.WEAK);
+        else if (t >= BossState.ROAR.duration) begin();
+    }
+
+    private void begin() {
+        entityData.set(DATA_SET, new CompoundTag());
+        think = 10;
+        fightStart = tickCount;
+        vanCd = VAN_FIRST;
+        setBossState(BossState.IDLE);
+    }
+
+    /** The flick of his hand (0.45 s), the line, and his name when he has smirked long enough. */
+    public static final int WEAK_PULSE = 9, WEAK_LINE = 22, WEAK_CARD = 98;
+
+    /** His light goes out over everybody, and whatever they had on is so much gold paint. */
+    private void tickWeak(ServerLevel level, @Nullable LivingEntity target) {
+        int t = stateTicks;
+        getNavigation().stop();
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (t == 1 && target != null) face(target.position());
+        if (t >= WEAK_PULSE && t < WEAK_PULSE + 9 && (t - WEAK_PULSE) % 3 == 0) Fx.shock(level, position(), 7F + 7F * (t - WEAK_PULSE) / 3F, 0xFFD27A);
+        if (t == WEAK_PULSE) {
+            Fx.flash(level, position().add(0, 1.4, 0), 2.2F);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 3.0F, 0.7F);
         }
+        if (t == WEAK_PULSE + 4) {
+            for (ServerPlayer p : level.getPlayers(q -> q.isAlive() && !q.isSpectator() && q.distanceToSqr(this) < 48 * 48)) {
+                Fx.fall(level, p.position().add(0, 1.5, 0), 14, 0.45, 0.5F, 0xFFD27A);
+                Fx.glint(level, p.position().add(0, 1.2, 0), 1.1F, 0xFFE8B0);
+                p.displayClientMessage(Component.translatable("message.papon.fight.even"), true);
+            }
+        }
+        if (t == WEAK_LINE) say("weak", 60);
+        if (t == WEAK_CARD) card(level, "chef", 64);
+        if (t >= BossState.WEAK.duration) begin();
     }
 
     // ------------------------------------------------------------------ deciding
@@ -4657,7 +4689,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** Whether the hit that took him to half health can knock him out of what he is doing now. */
     private boolean canStartPhaseThree() {
         BossState s = getBossState();
-        if (s.cutscene() || s.intro() || s.qte() || s == BossState.DEATH || s == BossState.ROAR) return false;
+        if (s.cutscene() || s.intro() || s.qte() || s == BossState.DEATH || s == BossState.ROAR || s == BossState.WEAK) return false;
         if (isPassenger() || s == BossState.ENTER_VAN || s == BossState.DRIVING) return false;
         // his coliseum's own beats come first (the band has to be up and playing). (2026-10-05) And with no coliseum, it waits
         // for him to put it up again (tickIdle does at once when a phase is due) unless there is no room for one in this sky:
@@ -9034,7 +9066,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public boolean hurt(DamageSource source, float amount) {
         BossState s = getBossState();
         if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
-        if (s.intro() || s == BossState.ROAR || s == BossState.DEATH || s == BossState.PHASE || s.cutscene() || s.qte()
+        if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || s == BossState.DEATH || s == BossState.PHASE || s.cutscene() || s.qte()
                 || s == BossState.GRAB || s == BossState.GRAB_COMBO) return false;
         if (source.getEntity() == this || source.getDirectEntity() instanceof MolotovEntity || source.getDirectEntity() instanceof BossProp) {
             return false;
@@ -9270,7 +9302,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private boolean canStartPhaseFour() {
         BossState s = getBossState();
-        if (s.cutscene() || s.intro() || s.qte() || s == BossState.DEATH || s == BossState.ROAR) return false;
+        if (s.cutscene() || s.intro() || s.qte() || s == BossState.DEATH || s == BossState.ROAR || s == BossState.WEAK) return false;
         if (s == BossState.P3_DUEL || isPassenger() || s == BossState.ENTER_VAN || s == BossState.DRIVING) return false;
         if (!inColiseum() && !arenaFailed) return false;            // (as phase three: his coliseum up first)
         return isPhaseThree();
@@ -14067,6 +14099,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case CHUG -> CHUG;
             case REMATCH -> A_REMATCH;
             case ROAR -> ROAR;
+            case WEAK -> A_WEAK;
             case IDLE -> isFlying() ? (isMuertos() ? A_D_FLY : isAscended() ? A_A_FLY : A_FLY)
                     : event.isMoving() ? (isPhaseTwo() && getDeltaMovement().horizontalDistanceSqr() > 0.02 ? RUN : WALK) : IDLE;
             case SWIPE -> SWIPE;

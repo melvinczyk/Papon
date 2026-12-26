@@ -127,7 +127,7 @@ final class FightBot {
         LocalPlayer me = mc.player;
         switch (step) {
             case 0 -> {
-                if (s == BossState.IDLE || !s.intro() && s != BossState.ROAR) next(t);
+                if (s == BossState.IDLE || !s.intro() && s != BossState.ROAR && s != BossState.WEAK) next(t);
                 if (step == 1 && ARG.length > 1) step = 5;          // (even:reset, only what happens when nobody is left)
             }
             case 1 -> {
@@ -614,7 +614,7 @@ final class FightBot {
         BossState s = b.getBossState();
         int k = t - since;
         if (step == 0) {
-            if (!s.intro() && s != BossState.ROAR) next(t);
+            if (!s.intro() && s != BossState.ROAR && s != BossState.WEAK) next(t);
             return;
         }
         if (step > WATCH.length) {
@@ -686,7 +686,7 @@ final class FightBot {
             return;
         }
         BossState s = b.getBossState();
-        if (s.intro() || s == BossState.ROAR || me.isSpectator() || s == BossState.REMATCH) {
+        if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || me.isSpectator() || s == BossState.REMATCH) {
             keys(mc, 0, 0, false, false);
             if (me.isSpectator() && hp > 0) {
                 deaths++;

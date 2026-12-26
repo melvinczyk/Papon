@@ -1214,5 +1214,6 @@
   "message.papon.fight.over": "You are yourself again.",
   "hud.papon.out": "You are out. Back in",
   "hud.papon.out.all": "Nobody left standing.",
-  "hud.papon.out.how": "Mouse to look round, wheel to come nearer"
+  "hud.papon.out.how": "Mouse to look round, wheel to come nearer",
+  "speech.papon.boss2.weak": "What's wrong, amigo? Feeling... weak?"
 }
