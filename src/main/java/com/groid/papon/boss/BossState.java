@@ -414,7 +414,28 @@ public enum BossState {
     /** "Come back at sunrise": his fingers, and the shutter. */
     STALL_SHUT(120),
     /** Up with it, and him behind it with his arms over his head. */
-    STALL_OPEN(100);
+    STALL_OPEN(100),
+    // ---- phase one's three of 2026-12-26 (boss/Cocina; appended: the ordinal is synced)
+    /** El Trompo: a spit of al pastor out from behind his back, over his head, down in front of him (1.3 s). It stays (TrompoEntity). */
+    TROMPO(48),
+    /** ¡Orden lista!: the bell off his counter; it is rung for your left (high), your right (low), all round him (twice), three or four times... */
+    ORDEN(14),
+    ORDEN_IZQ(11),
+    ORDEN_DER(11),
+    ORDEN_TODO(13),
+    /** ..."ORDER UP!"... */
+    ORDEN_VA(15),
+    /** ...and served, in the same order. */
+    ORDEN_CORTE_IZQ(10),
+    ORDEN_CORTE_DER(10),
+    ORDEN_CORTE_TODO(13),
+    ORDEN_FIN(22),
+    /** Salsa roja, salsa verde: round once with a bottle in each fist; then one of them up, and that colour goes up (ends when it does: SalsaFloor.CALL); the kick of it. */
+    SALSAS(42),
+    SALSA_ROJA(0),
+    SALSA_VERDE(0),
+    SALSA_BOIL(9),
+    SALSAS_FIN(18);
 
 
     public final int duration;

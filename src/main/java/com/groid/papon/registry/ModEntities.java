@@ -115,6 +115,13 @@ public final class ModEntities {
                     .build(PaponMod.id("molotov").toString()));
 
     // Everything Chef Papon throws or summons: cleavers, fries, tots, meteors, the burrito, sprouts, the gravity spud, the mash wave
+    public static final RegistryObject<EntityType<com.groid.papon.boss.TrompoEntity>> TROMPO = REGISTRY.register("trompo",
+            () -> EntityType.Builder.<com.groid.papon.boss.TrompoEntity>of(com.groid.papon.boss.TrompoEntity::new, MobCategory.MISC)
+                    .sized(1.5F, 4.2F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build(PaponMod.id("trompo").toString()));
     public static final RegistryObject<EntityType<com.groid.papon.boss.BossProp>> BOSS_PROP = REGISTRY.register("boss_prop",
             () -> EntityType.Builder.<com.groid.papon.boss.BossProp>of(com.groid.papon.boss.BossProp::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F)

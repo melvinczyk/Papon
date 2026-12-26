@@ -35,13 +35,15 @@ import java.util.function.Consumer;
  * <li>{@code -Pautoshot=views[:one,knockdown,...]}: is every scene seen, by whoever is out of it too? The last line of each phase after nobody is left, and phase two's and four's own scenes watched from the air: how much of
  * each state the camera was on, and he in the picture ({@code [views]}); pictures papon_views_*.</li>
  * <li>{@code -Pautoshot=closed}: a truck as the sun goes down: shut, everybody waiting, Papon asleep beside his place, and open again in the morning ({@code [even]}; pictures papon_closed_*).</li>
+ * <li>{@code -Pautoshot=moves:TROMPO,ORDEN[:every]}: those moves of phase one, twice each: from where you stand, and from outside with you in it; a picture every so many ticks (4), what each does to somebody
+ * standing still ({@code [moves]}); pictures papon_mv_*.</li>
  * <li>{@code -Pautoshot=bot[:seconds[:skill]]}: somebody plays it. Skill 0 stands in front of him and swings; 1 walks about, sees a blow coming seven ticks late and steps out of it. At the end a line for every
  * attack: how often he did it, how often it hit, for how much, and what the phase took.</li>
  * </ul>
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), ON = EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:"), ON = MOVES || EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -50,12 +52,18 @@ final class FightBot {
     private FightBot() {}
 
     static void tick(Minecraft mc, int t) {
+        // (the last run may have left somebody dead in the save)
+        if (t == 20 && mc.player.isDeadOrDying()) {
+            mc.player.respawn();
+            mc.setScreen(null);
+        }
         if (t == 40) AutoShot.run("gamemode survival", "effect clear @s", "time set 5000", "gamerule doDaylightCycle false", "weather clear 100000", "gamerule doMobSpawning false", "difficulty hard",
                 "kill @e[type=papon:caravan]", "kill @e[type=papon:papon_boss]", "tp @s " + X + " 200 " + Z, "effect give @s slow_falling 20 0 true");
         if (t == 90) AutoShot.run("execute positioned " + X + " 0 " + Z + " positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "clear @s", "effect clear @s");
         if (t == 100) mc.player.getInventory().selected = 0;
         if (SHUT) closed(mc, t);
         else if (FACES) line(mc, t);
+        else if (MOVES) moves(mc, t);
         else if (VIEWS) views(mc, t);
         else if (EVEN) even(mc, t);
         else bot(mc, t);
@@ -402,6 +410,80 @@ final class FightBot {
             AutoShot.run(String.format(Locale.ROOT, "tp @s %.3f %.3f %.3f %.2f %.2f", at.x, at.y - 1.62, at.z, Math.toDegrees(Math.atan2(-d.x, d.z)), Math.toDegrees(-Math.atan2(d.y, Math.hypot(d.x, d.z)))));
         }
         if (k % 60 > 8 && t % 9 == 0) shot(mc, "line_" + String.format(Locale.ROOT, "%04d", t) + "_" + as + "_" + cook.getVendorState());
+    }
+
+    // ------------------------------------------------------------------ one move at a time
+
+    private static int turn = -1, turnAt;
+    private static net.minecraft.world.entity.decoration.ArmorStand outside;
+    private static Vec3 look;
+
+    private static void moves(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
+        if (t == 140) AutoShot.run("execute at @s run fill ~-16 ~ ~-16 ~16 ~9 ~20 air", "execute at @s run fill ~-16 ~-1 ~-16 ~16 ~-1 ~20 grass_block");
+        if (t == 150) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
+        PaponBossEntity b = him(mc);
+        if (t < 170 || b == null) return;
+        if (t == 170) there(mc, w -> {
+            w.b.solo = BossState.IDLE;
+            w.b.force(BossState.IDLE);
+        });
+        if (t % 20 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]", "kill @e[type=cat]", "effect clear @s");
+        if (t < 200) return;
+        String[] names = ARG[1].split(",");
+        int every = ARG.length > 2 ? Integer.parseInt(ARG[2]) : 4;
+        if (turn < 0 || t >= turnAt) {
+            if (++turn >= names.length * 2) {
+                mc.setCameraEntity(mc.player);
+                mc.stop();
+                turnAt = Integer.MAX_VALUE;
+                return;
+            }
+            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; default -> 110; };
+            turnAt = t + len;
+            since = t;
+            there(mc, w -> {
+                w.b.solo = BossState.IDLE;
+                w.b.force(BossState.IDLE);
+                double x = PLOT + 0.5, z = 6000.5;
+                w.b.moveTo(x, w.p.getY() + 0.1, z + 4.5, 180, 0);
+                w.p.connection.teleport(x, w.p.getY() + 0.1, z, 0, 8);
+                w.p.setHealth(w.p.getMaxHealth());
+            });
+        }
+        int k = t - since;
+        String name = names[turn / 2];
+        if (k == 12) there(mc, w -> {
+            w.p.setHealth(w.p.getMaxHealth());
+            w.b.force(w.b.solo = BossState.valueOf(name));
+        });
+        mc.options.hideGui = true;
+        LocalPlayer me = mc.player;
+        if (hp > 0 && me.getHealth() < hp - 0.05F) PaponMod.LOG.info("[moves] {} {}: -{} ({} left)", b.getBossState(), b.ticksInState(), String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), String.format(Locale.ROOT, "%.1f", me.getHealth()));
+        hp = me.getHealth();
+        if (hp < 24) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));
+        var spit = mc.level.getEntitiesOfClass(com.groid.papon.boss.TrompoEntity.class, me.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
+        // from outside: a blow on the knife as it glints, and then it is broken
+        boolean at0 = turn % 2 == 1 && k > 100 && spit != null && spit.stands() && spit.isAlive();
+        if (at0 && k == 101) there(mc, w -> w.p.connection.teleport(PLOT + 0.5, w.p.getY(), 6000.5 - 0.4, 0, 8));
+        if (at0 && k > 110 && (k < 200 ? spit.cut() == 6 && k > 112 : k % 11 == 0)) {
+            mc.gameMode.attack(me, spit);
+            me.swing(InteractionHand.MAIN_HAND);
+            PaponMod.LOG.info("[moves] a blow on the spit, {} ticks before its cut; {} of it left", spit.cut(), spit.left());
+        }
+        face(me, at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
+        if (turn % 2 == 0) mc.setCameraEntity(me);
+        else {
+            // from his side of it, a little up: the two of them and what is between
+            if (outside == null) outside = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 0, 0, 0);
+            look = new Vec3(PLOT + 0.5, k < 14 || look == null ? b.getY() : look.y, 6002.5);
+            Vec3 at = look.add(-7.5, 3.6, 0.5), d = look.add(0, 1.0, 0).subtract(at.add(0, outside.getEyeHeight(), 0));
+            outside.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, (float) -(Mth.atan2(d.y, Math.hypot(d.x, d.z)) * Mth.RAD_TO_DEG));
+            outside.yHeadRot = outside.yHeadRotO = outside.yBodyRot = outside.yBodyRotO = outside.getYRot();
+            mc.setCameraEntity(outside);
+        }
+        if (k >= 12 && (k - 12) % every == 0) shot(mc, "mv_" + name + (turn % 2 == 0 ? "_you_" : "_out_") + String.format(Locale.ROOT, "%03d", k - 12) + "_" + b.getBossState() + "_" + b.ticksInState());
     }
 
     // ------------------------------------------------------------------ is all of it seen

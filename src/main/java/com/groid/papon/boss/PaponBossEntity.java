@@ -329,6 +329,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_DRUNK_FLURRY = once("drunk_flurry");
     private static final RawAnimation A_HAYMAKER = once("haymaker");
     private static final RawAnimation A_COMAL_SLAM = once("comal_slam");
+    /** Cocina's: a clip a state, by its name. */
+    private static final java.util.Map<BossState, RawAnimation> COCINA = java.util.Arrays.stream(BossState.values()).filter(q -> q.ordinal() >= BossState.TROMPO.ordinal() && q.ordinal() <= BossState.SALSAS_FIN.ordinal())
+            .collect(java.util.stream.Collectors.toMap(q -> q, q -> once(q.name().toLowerCase(java.util.Locale.ROOT))));
     private static final RawAnimation A_BRICK = once("brick");
     private static final RawAnimation[] A_QTE_HOLD = {loop("qte_hold_cleaver"), loop("qte_hold_bottle"), loop("qte_hold_suplex"), loop("qte_hold_crush")};
     private static final RawAnimation[] A_QTE_FAIL = {once("qte_fail_cleaver"), once("qte_fail_bottle"), once("qte_fail_suplex"), once("qte_fail_crush")};
@@ -577,6 +580,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private int strafeTurn;
     /** The hot griddle round him (COMAL_SLAM): where, how much longer. */
     @Nullable private Vec3 griddleAt;
+    /** El Trompo, ¡Orden lista!, the two salsas. */
+    final Cocina cocina = new Cocina(this);
     private int griddleLeft;
     /** Mash waves rolling out: the prop, its radius, who it already got. */
     private final List<Object[]> mashWaves = new java.util.ArrayList<>();
@@ -783,7 +788,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case ARENA_FRYER, ARENA_HECKLE, ARENA_OLA, ARENA_STAMPEDE, P2_MASHER, P2_GRAVITY, P2_METEOR, CHARGE,
                  P3_LASER, P3_SOLAR, P3_MARIACHI, P3_BRAZIERS, P3_NOVA, P3_COMET, P3_FLASH, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS,
                  P3_PINATA_SWING, P3_PINATA, P4_GIGANTE, P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA,
-                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO -> true;
+                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, TROMPO, ORDEN, SALSAS -> true;
             default -> false;
         };
     }
@@ -921,7 +926,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         speechTicks = ticks;
     }
 
-    private void say(String line, int ticks) { speak(line, ticks, true); }
+    void say(String line, int ticks) { speak(line, ticks, true); }
 
     /** A line with no translation under it (it is already in English, or a scream). */
     private void sayPlain(String line, int ticks) { speak(line, ticks, false); }
@@ -1244,6 +1249,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return;
         }
         if (muertosFight() && !getBossState().phaseFour() && !getBossState().theEnd() && tickCount % 40 == 0) keepGuardian(level);
+        cocina.tick(level);
+        if (cocina.tickState(level, target)) return;
         switch (getBossState()) {
             case TRUCK -> tickTruck(level);
             case P6_OPEN -> shopScene(level);
@@ -1889,6 +1896,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     // ------------------------------------------------------------------ deciding
 
     private void tickIdle(ServerLevel level, @Nullable LivingEntity target) {
+        if (solo != null) {
+            if (target != null) face(target.position());
+            return;
+        }
         if (phaseDue) {
             phaseDue = false;
             setBossState(BossState.P2_KNEEL);
@@ -2068,6 +2079,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             options.add(BossState.PUNT_RUN);
         }
         if (vanOk && brickCd <= 0 && distanceTo(van) < 24 && target.distanceTo(van) > 6) options.add(BossState.BRICK);
+        if (!p2) cocina.options(level, options, target, d);
         if (risen) {
             options.remove(BossState.LEAP);
             if (d < 6 && barrageCd <= 0) options.add(BossState.P2_BARRAGE);
@@ -2133,6 +2145,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case SWIPE, UPPERCUT, THROW -> 0.6F;                         // the cheap ones: short cooldowns, they would crowd out the rest
             case TO_VAN, VAN_GRAB, BRICK, PUNT_RUN -> 0.5F;              // the van: a spice, not the meal
             case LEAP -> 0.7F;
+            case TROMPO, ORDEN, SALSAS -> 2.2F;
             case QTE_GRAB, CLEAVER_TOSS, HAYMAKER, BURRITO_TOSS, P2_GRAVITY, P2_METEOR -> 1.6F;   // the signature moves
             case ARENA_FRYER, ARENA_HECKLE, P2_MASHER, ARENA_OLA, ARENA_STAMPEDE -> 2.0F;        // his coliseum: he plays to it
             default -> 1.0F;
@@ -2232,6 +2245,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case DRUNK_SWIG -> drunkCd = p2 ? 280 : 380;
             case HAYMAKER -> haymakerCd = p2 ? 200 : 260;
             case COMAL_SLAM -> comalCd = 320;
+            case TROMPO, ORDEN, SALSAS -> cocina.start(pick);
             case QTE_GRAB -> {
                 qteCd = p2 ? 260 : 340;
                 // they take turns: La Última Cena, Last Call, La Papa Suplex, and round again
@@ -2263,6 +2277,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         setBossState(pick);
     }
+
+    /** (Tests, client/dev/FightBot: this one and nothing after it.) */
+    @Nullable public BossState solo;
 
     /** /papon bossstate: an attack starts as if he had picked it (cooldowns, its set-up), anything else is just set. */
     public void force(BossState s) {
@@ -2359,7 +2376,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P2_TOT, P2_SNARE, P2_GRAVITY, P3_COMBO, P3_FLASH, P3_COMET_LAND, P3_LASER, P3_SOLAR, P3_MARIACHI, P3_DUEL_SMASH,
                  P3_PINATA, P3_BRAZIERS, P3_NOVA, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P4_MARTILLO, P4_GIGANTE, P4_GRIETA,
                  P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA, P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA,
-                 P4_TANGO_WIN, P4_ALIENTO, P4_FUSION, P4_JUICIO, P4_TZOMPANTLI, P4_BESO -> true;
+                 P4_TANGO_WIN, P4_ALIENTO, P4_FUSION, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, ORDEN_FIN, SALSAS_FIN -> true;
             default -> false;
         };
     }
@@ -2698,7 +2715,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** The surface under him, ghosting: the median of five samples, so a lone tree trunk does not lift him. */
-    private double groundY(Vec3 at) {
+    double groundY(Vec3 at) {
         if (arena != null && arena.built() && arena.contains(at)) return arena.floorY();
         double[] ys = new double[5];
         int i = 0;
@@ -2929,7 +2946,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         hasImpulse = true;
     }
 
-    private Vec3 flatTo(Vec3 at) {
+    Vec3 flatTo(Vec3 at) {
         Vec3 d = at.subtract(position()).multiply(1, 0, 1);
         return d.lengthSqr() < 1e-6 ? Vec3.ZERO : d.normalize();
     }
@@ -2946,7 +2963,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      * Every hit goes through here: a heavy one breaks a raised shield (Cataclysm's disableShield) and
      * lands anyway at 60%. Marks the attack as having connected.
      */
-    private boolean strike(LivingEntity e, float damage, ResourceKey<DamageType> type, boolean heavy) {
+    boolean strike(LivingEntity e, float damage, ResourceKey<DamageType> type, boolean heavy) {
         if (heavy && e instanceof Player p && p.isBlocking()) {
             p.disableShield(true);
             damage *= 0.6F;
@@ -2962,8 +2979,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return hit;
     }
 
-    private boolean hittable(LivingEntity e) {
-        if (e == this || !e.isAlive() || e.isAlliedTo(this) || e instanceof CaravanEntity || e instanceof FoilPotatoEntity) return false;
+    boolean hittable(LivingEntity e) {
+        if (e == this || !e.isAlive() || e.isAlliedTo(this) || e instanceof CaravanEntity || e instanceof FoilPotatoEntity || e instanceof TrompoEntity) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         return !(e instanceof com.groid.papon.entity.npc.TacoNpc) && !(e instanceof com.groid.papon.entity.WanderingPaponEntity);
     }
@@ -8881,7 +8898,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     // ------------------------------------------------------------------ steering himself
 
-    private void face(Vec3 at) {
+    void face(Vec3 at) {
         double dx = at.x - getX();
         double dz = at.z - getZ();
         if (dx * dx + dz * dz < 1.0E-4) return;
@@ -13778,6 +13795,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         olaT = stampedeT = -1;
         heckleTicks = brickTicks = griddleLeft = 0;
         griddleAt = null;
+        cocina.clear(level);
         if (freidora != null) freidora.close(level);
         freidora = null;
     }
@@ -14052,6 +14070,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case DRUNK_FLURRY -> A_DRUNK_FLURRY;
             case HAYMAKER -> A_HAYMAKER;
             case COMAL_SLAM -> A_COMAL_SLAM;
+            case TROMPO, ORDEN, ORDEN_IZQ, ORDEN_DER, ORDEN_TODO, ORDEN_VA, ORDEN_CORTE_IZQ, ORDEN_CORTE_DER, ORDEN_CORTE_TODO, ORDEN_FIN, SALSAS, SALSA_ROJA, SALSA_VERDE, SALSA_BOIL, SALSAS_FIN -> COCINA.get(getBossState());
             case BRICK -> A_BRICK;
             case VAN_HOP -> event.isMoving() ? RUN : A_LEAP;
             case QTE_GRAB -> A_GRAB;

@@ -88,6 +88,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.CROWD_POTATO.get(),
                 ctx -> new TumbleRenderer<>(ctx, () -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POTATO), 0.9F, 18F));
         event.registerEntityRenderer(ModEntities.BOSS_PROP.get(), PropRenderer::new);
+        event.registerEntityRenderer(ModEntities.TROMPO.get(), TrompoRenderer::new);
         event.registerEntityRenderer(ModEntities.PAPON_ECHO.get(), EchoRenderer::new);
         event.registerEntityRenderer(ModEntities.BEAM.get(), BeamRenderer::new);
         event.registerEntityRenderer(ModEntities.SPIRIT_GIANT.get(), SpiritGiantRenderer::new);

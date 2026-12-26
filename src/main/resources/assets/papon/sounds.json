@@ -883,5 +883,17 @@
   "voice.boss2.trompo_ow": {"sounds": [{"name": "papon:voice/boss2/trompo_ow"}]},
   "voice.boss2.salsa_pick": {"sounds": [{"name": "papon:voice/boss2/salsa_pick"}]},
   "voice.boss2.salsa_red": {"sounds": [{"name": "papon:voice/boss2/salsa_red"}]},
-  "voice.boss2.salsa_green": {"sounds": [{"name": "papon:voice/boss2/salsa_green"}]}
+  "voice.boss2.salsa_green": {"sounds": [{"name": "papon:voice/boss2/salsa_green"}]},
+  "boss.trompo_slam": {"sounds": [{"name": "papon:boss/trompo_slam", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.trompo_slam"},
+  "boss.trompo_cut": {"sounds": [{"name": "papon:boss/trompo_cut", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.trompo_cut"},
+  "boss.trompo_struck": {"sounds": [{"name": "papon:boss/trompo_struck_0", "attenuation_distance": 32}, {"name": "papon:boss/trompo_struck_1", "attenuation_distance": 32}, {"name": "papon:boss/trompo_struck_2", "attenuation_distance": 32}], "subtitle": "subtitles.papon.boss.trompo_struck"},
+  "boss.trompo_back": {"sounds": [{"name": "papon:boss/trompo_back", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.trompo_back"},
+  "boss.trompo_hit": {"sounds": [{"name": "papon:boss/trompo_hit", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.trompo_hit"},
+  "boss.trompo_down": {"sounds": [{"name": "papon:boss/trompo_down", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.trompo_down"},
+  "boss.bell_high": {"sounds": [{"name": "papon:boss/bell_high", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.bell_high"},
+  "boss.bell_low": {"sounds": [{"name": "papon:boss/bell_low", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.bell_low"},
+  "boss.bell_twice": {"sounds": [{"name": "papon:boss/bell_twice", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.bell_twice"},
+  "boss.salsa_spray": {"sounds": [{"name": "papon:boss/salsa_spray", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.salsa_spray"},
+  "boss.salsa_boil": {"sounds": [{"name": "papon:boss/salsa_boil", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.salsa_boil"},
+  "boss.salsa_erupt": {"sounds": [{"name": "papon:boss/salsa_erupt", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.salsa_erupt"}
 }

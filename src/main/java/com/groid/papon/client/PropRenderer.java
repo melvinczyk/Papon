@@ -100,6 +100,18 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 drawCastillo(p, pose, buffers, age);
                 return;
             }
+            case PASTOR -> {
+                TrompoRenderer.slab(p, pose, buffers, partialTick);
+                return;
+            }
+            case HALF -> {
+                GroundPaint.half(p, pose, buffers, partialTick);
+                return;
+            }
+            case SALSA_FLOOR -> {
+                GroundPaint.salsa(p, pose, buffers, partialTick);
+                return;
+            }
             default -> {}
         }
         pose.pushPose();

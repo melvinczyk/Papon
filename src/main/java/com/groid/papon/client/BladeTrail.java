@@ -54,7 +54,7 @@ public final class BladeTrail {
     /** What he hits with in it. */
     static Edge[] edges(BossState s) {
         return switch (s) {
-            case SWIPE, SWIPE_OVERHEAD, UPPERCUT, AIR_SPIKE, DASH_COMBO, LEAP -> SPATULA;
+            case SWIPE, SWIPE_OVERHEAD, UPPERCUT, AIR_SPIKE, DASH_COMBO, LEAP, ORDEN_VA, ORDEN_CORTE_IZQ, ORDEN_CORTE_DER, ORDEN_CORTE_TODO -> SPATULA;
             case RIPOSTE, CLEAVER_TOSS -> CLEAVERS;
             case BLINK, HAYMAKER, THROW, BURRITO_TOSS, GATLING -> RIGHT;
             case DRUNK_FLURRY -> FISTS;

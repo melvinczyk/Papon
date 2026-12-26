@@ -30,6 +30,8 @@ ramp('rind', ['#3a2614', '#5c3f1a', '#836022', '#a98636', '#c9ac58'])
 ramp('penca', ['#12352c', '#1f5636', '#377a40', '#61a04e', '#97c46a'])
 ramp('inox', ['#262a3a', '#3f4557', '#626a7b', '#8b94a2', '#b4bcc4', '#dadfe1', '#f7f9f6'])
 ramp('laton', ['#4a2a16', '#76491a', '#a56f20', '#cf992c', '#ecc24a', '#fbe184', '#fff6cc'])
+ramp('salsa', ['#3a0a12', '#6a1016', '#a01d18', '#cf331d', '#ee5a2a', '#ff8d4e', '#ffc58a'])
+ramp('verde', ['#16301a', '#28501e', '#447524', '#6b9c2e', '#97bf42', '#c3dc6c', '#e8f2a8'])
 ramp('madera', ['#22121a', '#3a2022', '#573228', '#784a34', '#996644', '#b9865c'])
 
 
@@ -185,7 +187,7 @@ def burner(y):
 
 
 def trompo():
-    return stand() + spit()
+    return stand() + spit() + rail() + [dict(p, tr=[*p['tr'], ((0, 0, 0), (0, 90, 0)), ((0, 0, 0), (0, 0, 0))]) for p in ()]
 
 
 # ---------------------------------------------------------------- what it throws
@@ -241,4 +243,37 @@ def bell():
     return out
 
 
-PROPS = {'trompo_stand': stand, 'trompo_spit': spit, 'trompo_blade': blade, 'trompo_knife': knife, 'kitchen_bell': bell}
+# ---------------------------------------------------------------- his two salsas
+
+def bottle(name, tip):
+    """A squeeze bottle, held upside down as he holds it: the nozzle at the bottom, the salsa seen through the plastic, a paper label round it with a chile on it."""
+    chile = Pix.art(['.......', '.....gg', '...rrg.', '.rrrr..', '.rr....', '.......'], {'r': ('salsa' if name == 'salsa' else 'penca', 3), 'g': ('penca', 1 if name == 'salsa' else 4)})
+    def side(i, w=3, h=11):
+        p = Pix(w, h, name, 3).add(0, 0, 1, w, 2).add(0, h - 2, -1, w, 2)
+        if i in (6, 7): p.add(0, 0, 1, 1, h)
+        if i in (2, 3): p.add(w - 1, 0, -1, 1, h)
+        # the label, all the way round
+        for y in range(3, 9):
+            for x in range(w): p.put(x, y, 'paper', 5 if y not in (3, 8) else 4)
+        at = {7: 0, 0: 2, 1: 5}.get(i)
+        if at is not None:
+            for y in range(6):
+                for x in range(w):
+                    if at + x < 7 and chile.on[y, at + x]: p.put(x, 3 + y, name if chile.t[y, at + x] == 3 and name == 'salsa' else 'penca', chile.t[y, at + x])
+        return p
+    out = barrel(side, 3.62, 0, 11, (name, 2), (name, 2))
+    out += barrel(lambda i: Pix(2, 2, tip, 4).add(0, 1, -1, 2, 1), 2.9, -2, 2, (tip, 4), (tip, 2))
+    out += barrel(lambda i: Pix(1, 2, tip, 4), 1.6, -4, 2, None, (tip, 2))
+    out += barrel(lambda i: Pix(1, 3, tip, 5), 0.8, -7, 3, None, (tip, 1))
+    return out
+
+
+def rail():
+    """What the knife runs on: an arm off the top of the steel, a rail down past the meat, a wheel at its foot on the edge of the pan."""
+    steel = lambda w, h: soft_steel(w, h)
+    return [rod((0, 59.4, 0), (0, 59.4, 12.6), 1.6, steel, hint=(0, 1, 0)), rod((0, 59.8, 12.6), (0, 10.4, 12.6), 1, steel),
+            box((-1.4, 58.2, -1.4), (1.4, 60.6, 1.4), {'side': Pix(3, 2, 'laton', 3), 'top': Pix(3, 3, 'laton', 4), 'bottom': Pix(3, 3, 'laton', 1)}),
+            box((-1, 9.1, 11.4), (1, 11.1, 13.4), {'side': Pix(2, 2, 'iron', 3), 'ends': Pix(2, 2, 'iron', 2)})]
+
+
+PROPS = {'trompo_rail': rail, 'salsa_bottle_red': lambda: bottle('salsa', 'laton'), 'salsa_bottle_green': lambda: bottle('verde', 'penca'), 'trompo_stand': stand, 'trompo_spit': spit, 'trompo_blade': blade, 'trompo_knife': knife, 'kitchen_bell': bell}

@@ -111,7 +111,14 @@ public class BossProp extends Entity {
         PETAL_RING,
         /** El Castillo: the fiesta's fireworks tower, risen out of the middle of the floor (its age is the move's clock; radius 1
          *  once it has burst). */
-        CASTILLO
+        CASTILLO,
+        // ---- phase one's three of 2026-12-26 (appended; boss/Cocina)
+        /** A slab off El Trompo, turning flat along the ground (jump it); radius 1: sent back at him, after him wherever he goes. */
+        PASTOR,
+        /** ¡Orden lista!: half the ground round him, or all of it, lit for a moment ({@link #delay}: which << 24 | its colour; its reach: radius; the way he faces: the yaw). */
+        HALF,
+        /** Salsa roja, salsa verde: all of it on the ground ({@link SalsaFloor}): radius how much is sprayed yet (0 .. 1), delay how it lies << 8 | which call << 4 | its colour. */
+        SALSA_FLOOR
     }
 
     /** El Tzompantli's posts: spacing along a line or round a ring, the front's speed (blocks a tick), and a post's life: up by
@@ -316,6 +323,7 @@ public class BossProp extends Entity {
                 move();
                 setDeltaMovement(getDeltaMovement().scale(0.9));
             }
+            case PASTOR -> tickPastor(level, boss);
             case BURRITO -> {
                 Entity f = followId == null ? null : level.getEntity(followId);
                 if (!(f instanceof LivingEntity le) || !le.isAlive() || !com.groid.papon.event.StunEvents.burrito(le)) {
@@ -344,6 +352,12 @@ public class BossProp extends Entity {
                     move();
                     if (tickCount % 2 == 0) level().addParticle(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.2, getZ(), 0, 0.05, 0);
                 }
+            }
+            case PASTOR -> {
+                move();
+                boolean gold = radius() > 0;
+                level().addParticle(new com.groid.papon.fx.FxOptions(com.groid.papon.registry.ModParticles.FIRE.get(), -1, gold ? 0.8F : 0.45F, 0.5F, gold ? 0xFFF0B0 : 0xFFFFFF, 0.9F, gold ? 12 : 8, 0), true,
+                        getX() + (random.nextDouble() - 0.5) * 1.2, getY() + 0.25, getZ() + (random.nextDouble() - 0.5) * 1.2, 0, 0.03, 0);
             }
             case TOT, TOT_SMALL, PRODUCE -> move();
             case GUITAR, CANDY, ROSE -> {
@@ -408,6 +422,40 @@ public class BossProp extends Entity {
     public double gap() { return (delay() - 1000) / 10.0; }
 
     public void setGap(double across) { entityData.set(DATA_DELAY, 1000 + (int) Math.round(across * 10)); }
+
+    // ---- El Trompo's slabs
+    private void tickPastor(ServerLevel level, PaponBossEntity boss) {
+        if (radius() > 0) {
+            // his own back at him, whatever he does about it
+            Vec3 to = boss.position().add(0, 1.3, 0).subtract(position());
+            if (to.length() < 1.7) {
+                boss.cocina.served(level);
+                discard();
+                return;
+            }
+            setDeltaMovement(to.normalize().scale(Math.min(to.length(), 0.95 + 0.03 * tickCount)));
+            move();
+            return;
+        }
+        move();
+        // along the ground, a block up or down with it; into a wall, and that is that
+        double g = boss.groundY(position());
+        if (g - getY() > 1.3 || g - getY() < -4) {
+            Fx.chunks(level, position().add(0, 0.3, 0), 6, 0.2F, 0xB5481D, 0.4);
+            discard();
+            return;
+        }
+        setPos(getX(), Mth.lerp(0.6, getY(), g + 0.12), getZ());
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(1.4, 1.2, 1.4), boss::hittable)) {
+            if (Math.hypot(e.getX() - getX(), e.getZ() - getZ()) > 1.0 + e.getBbWidth() / 2 || e.getY() > getY() + 0.6 || !hits.add(e.getId())) continue;
+            if (boss.strike(e, 6F, com.groid.papon.registry.ModDamage.SPATULA, false)) {
+                Vec3 v = getDeltaMovement().normalize().scale(0.45);
+                e.setDeltaMovement(v.x, 0.3, v.z);
+                e.hurtMarked = true;
+                Fx.hit(level, e.position().add(0, 0.5, 0), 0.8F, 0xFFB060);
+            }
+        }
+    }
 
     // ---- the cleaver: out on a curve, then home to his hand
     private void tickCleaver(ServerLevel level, PaponBossEntity boss) {

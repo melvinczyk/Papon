@@ -64,8 +64,9 @@ public final class PaponConfig {
         BOSS_DAMAGE = b.comment("Multiplier on all of Chef Papon's attacks (spatula, belly slam, fire breath, molotovs).",
                         "Everything else about how hard he is (his health, what the players in his fight are worth): papon-fight.json.")
                 .defineInRange("damageMultiplier", 1.0, 0.1, 20.0);
+        // renamed from vanRamDamage (old default 22) on 2026-12-26: out of the 40 everybody has in his fight
         VAN_RAM_DAMAGE = b.comment("Damage of a full-speed hit from the van (less when it is slower). Shields do not block it.")
-                .defineInRange("vanRamDamage", 22.0, 1.0, 1000.0);
+                .defineInRange("vanDamage", 15.0, 1.0, 1000.0);
         VAN_COOLDOWN = b.comment("Ticks between van attacks in phase one (two thirds of this in phase two).")
                 .defineInRange("vanCooldownTicks", 360, 40, 20 * 60 * 10);
         // renamed from vanStunTicks (old default 160) so configs written before 0.6.2 fall back to 3 s
