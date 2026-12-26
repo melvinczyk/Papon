@@ -804,7 +804,7 @@ final class FightBot {
                     go(mc, me, s == BossState.DASH_COMBO && k > 33 ? to.scale(-1) : side, false);
                     return true;
                 }
-                case SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
+                case GUARD, RIPOSTE, SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
                     // (straight back, on the run)
                     go(mc, me, d < 7 ? to.scale(-1) : Vec3.ZERO, false);
                     return true;

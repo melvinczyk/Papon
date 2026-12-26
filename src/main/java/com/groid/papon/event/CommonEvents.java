@@ -163,6 +163,10 @@ public final class CommonEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurtInHisScene(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Player p) || p.level().isClientSide || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (p.getVehicle() instanceof com.groid.papon.boss.PaponBossEntity && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
+            event.setCanceled(true);            // (held up against something by him: it is not the wall that is hurting you)
+            return;
+        }
         if (!p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(100), b -> b.getBossState().cutscene() || b.getBossState().intro()).isEmpty()) event.setCanceled(true);
     }
 

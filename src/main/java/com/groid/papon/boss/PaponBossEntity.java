@@ -528,6 +528,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private float foilSpin;
     // the rework
     private int guardCd = 60;
+    /** Phase one: moves since he last got his breath, and how many he has in him. */
+    private int puffed;
+    private static final int PUFFED = 3;
     private int guardBlocks;
     /** What he has taken lately, in seconds of anybody's work (fight/Fight), decaying: enough of it puts the comal up. */
     private float recentHurt;
@@ -747,6 +750,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             // a big move he channelled (untouchable through it) leaves him winded: the window to hit him back
             s = BossState.WINDED;
         }
+        if (s == BossState.IDLE && !isPhaseTwo() && solo == null && !phaseDue && isAlive()
+                && (attack(old) || old == BossState.TROMPO || old == BossState.ORDEN_FIN || old == BossState.SALSAS_FIN) && ++puffed >= PUFFED) {
+            // (phase one: he was open a tenth of the time and lost 3% to a player's whole life. Three moves and he has to get his breath: that is the rhythm of it)
+            s = BossState.WINDED;
+        }
+        if (s == BossState.WINDED || s == BossState.STAGGER) puffed = 0;
         boolean air = isRisen() && isFlying() && airborne(s);
         if (s != BossState.LEAP && s != BossState.LEAP_OUT && s != BossState.AIR_SPIKE && !air) {
             setNoGravity(false);
@@ -3210,6 +3219,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     private void shoveNear(ServerLevel level) {
         if (shoveCd > 0) return;
+        // (phase one: not the moment he thinks of the van, or there was no seeing it: it hit every time)
+        if (!isPhaseTwo() && getBossState() == BossState.TO_VAN && stateTicks < 14) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2.6), this::hittable)) {
             if (!(e instanceof Player)) continue;
             shoveCd = 20;
@@ -7459,8 +7470,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (target != null) turnToward(target.position(), 9F);
         if (t == 2) com.groid.papon.fx.Fx.glint(level, position().add(Vec3.directionFromRotation(0, getYRot()).scale(1.3)).add(0, 1.6, 0),
                 0.6F, 0xFFE8B0);
-        boolean close = target != null && distanceTo(target) < 5;
-        if (guardBlocks >= 1 || (t >= 8 && close)) {
+        // (phase one: back off from it and nothing comes)
+        boolean close = target != null && distanceTo(target) < (isPhaseTwo() ? 5 : 3.8);
+        if (guardBlocks >= 1 || (t >= (isPhaseTwo() ? 8 : 14) && close)) {
             setBossState(BossState.RIPOSTE);
             return;
         }
@@ -7471,7 +7483,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void tickRiposte(ServerLevel level, @Nullable LivingEntity target) {
         int t = stateTicks;
         if (target != null && t < 4) face(target.position());
-        if (t == 4 && target != null) lunge(target, 0.35, 0.5, 4.0);
+        if (t == 4 && target != null) lunge(target, 0.35, 0.5, isPhaseTwo() ? 4.0 : 1.5);
         Vec3 look = Vec3.directionFromRotation(0, getYRot());
         if (t == 5) {
             for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 3.6, 60)) {
@@ -9074,7 +9086,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Fight fight = level() instanceof ServerLevel ? Fight.of(this) : null;
         float got = fight == null ? amount : fight.toHim(source, amount);
         if (got <= 0) return false;
-        if (s == BossState.EXIT_STUMBLE || s == BossState.WINDED) swung *= 1.5F;
+        if (s == BossState.EXIT_STUMBLE || s == BossState.WINDED) swung *= isPhaseTwo() ? 1.5F : 2F;
         if (s == BossState.STAGGER) swung *= 1.75F;
         if (s == BossState.QTE_BROKEN || s == BossState.P3_SPENT || s == BossState.P3_DUEL_SHAME || s == BossState.P4_TANGO_LOSE) swung *= 2F;
         if (s.unstoppable()) swung *= 0.5F;
