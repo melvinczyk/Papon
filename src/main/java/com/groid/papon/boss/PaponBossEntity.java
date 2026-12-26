@@ -316,7 +316,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static final RawAnimation A_GRAB = once("grab_lunge");
     private static final RawAnimation A_GRAB_COMBO = once("grab_combo");
     private static final RawAnimation A_GUARD = once("guard");
-    private static final RawAnimation A_RIPOSTE = once("riposte");
+    private static final RawAnimation A_RIPOSTE = once("riposte"), A_RIPOSTE_WIND = once("riposte_wind");
     private static final RawAnimation A_SALSA_BURST = once("salsa_burst");
     private static final RawAnimation A_ARENA_FRYER = once("arena_fryer");
     private static final RawAnimation A_ARENA_HECKLE = once("arena_heckle");
@@ -823,6 +823,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         getNavigation().stop();
         setDeltaMovement(0, getDeltaMovement().y, 0);
         if (target != null) turnToward(target.position(), 3F);
+        // (while he is open nothing of his is still coming at you: the last slabs of El Trompo rolled on into whoever ran in)
+        if (t == 1 && !isPhaseTwo()) for (BossProp p : level.getEntitiesOfClass(BossProp.class, getBoundingBox().inflate(40), q -> q.kind() == BossProp.Kind.PASTOR && q.radius() == 0)) {
+            Fx.chunks(level, p.position().add(0, 0.3, 0), 6, 0.2F, 0xB5481D, 0.4);
+            p.discard();
+        }
         if (t % 12 == 2) {
             level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.HORSE_BREATHE, SoundSource.HOSTILE, 1.3F, 0.5F + random.nextFloat() * 0.1F);
             Fx.smoke(level, position().add(0, getBbHeight() * 0.85, 0), 2, 0.35, 0.9F, 0xF2EEE8);
@@ -1324,6 +1329,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case GRAB_COMBO -> tickGrabCombo(level);
             case GUARD -> tickGuard(level, target);
             case RIPOSTE -> tickRiposte(level, target);
+            case RIPOSTE_WIND -> tickRiposteWind(level, target);
             case EVADE -> tickEvade(level, target);
             case CLEAVER_TOSS -> tickCleaverToss(level, target);
             case BURRITO_TOSS -> tickBurritoToss(level, target);
@@ -1931,7 +1937,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             for (ServerPlayer p : level.getPlayers(q -> q.isAlive() && !q.isSpectator() && q.distanceToSqr(this) < 48 * 48)) {
                 Fx.fall(level, p.position().add(0, 1.5, 0), 14, 0.45, 0.5F, 0xFFD27A);
                 Fx.glint(level, p.position().add(0, 1.2, 0), 1.1F, 0xFFE8B0);
-                p.displayClientMessage(Component.translatable("message.papon.fight.even"), true);
             }
         }
         if (t == WEAK_LINE) say("weak", 60);
@@ -7505,17 +7510,25 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // (phase one: back off from it and nothing comes)
         boolean close = target != null && distanceTo(target) < (isPhaseTwo() ? 5 : 3.8);
         if (guardBlocks >= 1 || (t >= (isPhaseTwo() ? 8 : 14) && close)) {
-            setBossState(BossState.RIPOSTE);
+            setBossState(isPhaseTwo() ? BossState.RIPOSTE : BossState.RIPOSTE_WIND);
             return;
         }
         if (t >= 24) setBossState(BossState.IDLE);
     }
 
+    /** Phase one: he coils behind the blades before he answers. He turns with you for the first half of it, and then his line is his line; the front of him still clangs, his back does not. */
+    private void tickRiposteWind(ServerLevel level, @Nullable LivingEntity target) {
+        getNavigation().stop();
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (target != null && stateTicks <= 6) turnToward(target.position(), 9F);
+        if (stateTicks >= BossState.RIPOSTE_WIND.duration) setBossState(BossState.RIPOSTE);
+    }
+
     /** The comal into your face (0.25 s), then the spatula down (0.6 s): a share of your health, through any armor. */
     private void tickRiposte(ServerLevel level, @Nullable LivingEntity target) {
         int t = stateTicks;
-        if (target != null && t < 4) face(target.position());
-        if (t == 4 && target != null) lunge(target, 0.35, 0.5, isPhaseTwo() ? 4.0 : 1.5);
+        if (target != null && t < 4 && isPhaseTwo()) face(target.position());
+        if (t == 4 && target != null) lunge(target, 0.35, isPhaseTwo() ? 0.5 : 0, isPhaseTwo() ? 4.0 : 1.0);
         Vec3 look = Vec3.directionFromRotation(0, getYRot());
         if (t == 5) {
             for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 3.6, 60)) {
@@ -9080,7 +9093,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         float swung = 1F;
         boolean front = from != null && flatTo(from).dot(Vec3.directionFromRotation(0, yBodyRot)) > 0.25;
-        if (s == BossState.GUARD) {
+        if (s == BossState.GUARD || s == BossState.RIPOSTE_WIND) {
             if (front) {
                 guardBlocks++;
                 if (level() instanceof ServerLevel level) {
@@ -9179,7 +9192,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (!getBossState().unstoppable() && !getBossState().qte()) super.knockback(strength, x, z);
     }
 
-    public boolean isGuarding() { return getBossState() == BossState.GUARD; }
+    public boolean isGuarding() { return getBossState() == BossState.GUARD || getBossState() == BossState.RIPOSTE_WIND; }
 
     /** Arrows into the comal's face fly back where they came from. */
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = PaponMod.MOD_ID)
@@ -14068,7 +14081,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case VAN_GRAB, VAN_THROW, P2_METEOR -> F_LIFT;
             case P2_FRY_VOLLEY, P2_GRAVITY -> F_LIFT;
             case SWIPE, SWIPE_OVERHEAD, DASH_COMBO, P2_BARRAGE, UPPERCUT, AIR_SPIKE, BLINK, CHARGE, CHARGE_WINDUP, BREATH, GATLING,
-                 THROW, LEAP, LEAP_LAND, VAN_KICK, BAILOUT, GRAB, GRAB_COMBO, GUARD, RIPOSTE, EVADE, CLEAVER_TOSS, BURRITO_TOSS,
+                 THROW, LEAP, LEAP_LAND, VAN_KICK, BAILOUT, GRAB, GRAB_COMBO, GUARD, RIPOSTE_WIND, RIPOSTE, EVADE, CLEAVER_TOSS, BURRITO_TOSS,
                  DRUNK_SWIG, DRUNK_FLURRY, HAYMAKER, COMAL_SLAM, QTE_GRAB, QTE_HOLD, QTE_FAIL, P2_MASH, P2_TOT, P2_SNARE -> F_ATTACK;
             default -> isFlying() || s == BossState.P2_DIVE || s == BossState.P2_ARRIVE && (!inColiseum() || ticksInState() < WakeScene.at("land")) ? F_FLY : F_IDLE;
         };
@@ -14154,6 +14167,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case GRAB_COMBO -> A_GRAB_COMBO;
             case GUARD -> A_GUARD;
             case RIPOSTE -> A_RIPOSTE;
+            case RIPOSTE_WIND -> A_RIPOSTE_WIND;
             case SALSA_BURST -> A_SALSA_BURST;
             case ARENA_FRYER -> A_ARENA_FRYER;
             case ARENA_HECKLE -> A_ARENA_HECKLE;

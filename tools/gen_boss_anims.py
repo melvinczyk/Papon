@@ -1283,6 +1283,25 @@ def b_guard():
     return fought(a, .4, both=True, clear='', weapon=None)
 
 
+def b_riposte_wind():
+    """0.6 s (BossState.RIPOSTE_WIND, 12 t). What tells you to go: behind the X he sinks and coils back on his heels, the blades grinding in to his chest, a glint off them, shaking to be let go."""
+    a = angry(B('riposte_wind', 0.6, 'hold'))
+    for c in ('cleaver_r', 'cleaver_l'):
+        a.scale(c, [(0, SHOWN)], 'lin')
+    a.rot('cleaver_r', [(0, GUARD_BLADE_R)], 'lin')
+    a.rot('cleaver_l', [(0, GUARD_BLADE_L)], 'lin')
+    coil = dict(hip=[-12, 0, 0], at=[0, -3.4, 4.0], torso=[-8, 0, 0], body=.84, r=GUARD_R, rr=1.5, l=GUARD_L, lr=1.5, leg_r=[-6, 0, 10], leg_l=[40, 0, -9], **HOME)
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 0], at=[0, -2, 0], torso=[12, 0, 0], body=.95, r=GUARD_R, rr=2.0, l=GUARD_L, lr=2.0, leg_r=[-24, 0, 8], leg_l=[24, 0, -8], **HOME)),
+        (.30, 'easeOutQuad', coil),
+        (.40, 'easeInOutSine', dict(coil, hip=[-12, 0, 1.5])),
+        (.50, 'easeInOutSine', dict(coil, hip=[-13, 0, -1.5])),
+        (.60, 'easeInOutSine', dict(hip=[-6, 0, 0], at=[0, -2.4, 2.4], torso=[-4, 0, 0], body=.88, rr=1.7, lr=1.7, leg_r=[-10, 0, 9], leg_l=[34, 0, -8])),
+    ], wrist=None)
+    a.sound(.04, 'tell_heavy')
+    return fought(a, both=True, clear='', weapon=None)
+
+
 def b_riposte():
     """0.9 s (BossState.RIPOSTE, 18 t). Off the parry: the crossed cleavers shoved into you (0.25 s), torn back over both shoulders, and down across you like scissors (0.6 s)."""
     a = angry(B('riposte', 0.9, 'hold'))
@@ -1950,7 +1969,7 @@ def b_p2_gravity():
 
 
 REWORK = [b_trompo, b_orden, b_orden_izq, b_orden_der, b_orden_todo, b_orden_va, b_orden_corte_izq, b_orden_corte_der, b_orden_corte_todo, b_orden_fin, b_salsas, b_salsa_roja, b_salsa_verde, b_salsa_boil, b_salsas_fin,
-          b_guard, b_riposte, b_evade, b_cleaver_toss, b_echo_throw, b_burrito_toss, b_drunk_swig, b_drunk_flurry, b_haymaker, b_comal_slam,
+          b_guard, b_riposte_wind, b_riposte, b_evade, b_cleaver_toss, b_echo_throw, b_burrito_toss, b_drunk_swig, b_drunk_flurry, b_haymaker, b_comal_slam,
           b_brick, b_qte_hold_cleaver, b_qte_hold_bottle, b_qte_hold_suplex, b_qte_fail_cleaver, b_qte_fail_bottle,
           b_qte_fail_suplex, b_qte_broken, b_p2_fry_volley, b_p2_mash_slam, b_p2_tot_throw, b_p2_stomp, b_p2_gravity]
 

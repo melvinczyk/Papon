@@ -545,7 +545,7 @@ final class FightBot {
                 turn = names.length - 1;
                 return;
             }
-            double from = FROM[reps % FROM.length];
+            double from = names[turn].equals("GUARD") ? 2.4 + 0.3 * (reps % 4) : FROM[reps % FROM.length];
             there(mc, w -> {
                 w.b.solo = BossState.IDLE;
                 w.b.force(BossState.IDLE);
@@ -581,6 +581,12 @@ final class FightBot {
             dodgeWay = me.getRandom().nextBoolean() ? 1 : -1;
         }
         sure = true;
+        if (s == BossState.RIPOSTE && (b.ticksInState() == 5 || b.ticksInState() == 12)) PaponMod.LOG.info("[drill] counter {} at {}", b.ticksInState(), String.format(Locale.ROOT, "%.1f", d));
+        // (his guard comes up in the middle of your own swings: the first of them always goes into it)
+        if (names[turn].equals("GUARD") && s == BossState.GUARD && b.ticksInState() == 2 && d < 3.6) {
+            mc.gameMode.attack(me, b);
+            me.swing(InteractionHand.MAIN_HAND);
+        }
         if (!knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
     }
 
@@ -722,7 +728,7 @@ final class FightBot {
         if (d < 3.4) close++;
         if (s == BossState.IDLE || s == BossState.WINDED || s == BossState.STAGGER || b.ticksInState() > over(s)) openings++;
         face(me, b.position().add(0, 1.2, 0), 25);
-        if (d < 3.6 && me.getAttackStrengthScale(0) >= 1 && (SKILL < 2 || s != BossState.GUARD && s != BossState.RIPOSTE)) {
+        if (d < 3.6 && me.getAttackStrengthScale(0) >= 1 && (SKILL < 2 || s != BossState.GUARD && s != BossState.RIPOSTE_WIND && s != BossState.RIPOSTE)) {
             double was0 = b.getHealth();
             mc.gameMode.attack(me, b);
             me.swing(InteractionHand.MAIN_HAND);
@@ -789,7 +795,7 @@ final class FightBot {
         // (it does not see everything coming)
         if (s == BossState.QTE_HOLD && sees && k % 11 == 10) com.groid.papon.client.QteClient.devPress();
         // (what follows from the last thing he did is no surprise: it is on its way already)
-        if (sees && (k >= REACT || s == BossState.CHARGE || s == BossState.DRUNK_FLURRY || s == BossState.LEAP_LAND) && k <= over(s)) {
+        if (sees && (k >= REACT || s == BossState.CHARGE || s == BossState.DRUNK_FLURRY || s == BossState.LEAP_LAND || s == BossState.RIPOSTE) && k <= over(s)) {
             Vec3 side = right.scale(dodgeWay), off = to.scale(-1).add(side.scale(0.6));
             switch (s) {
                 case DRIVING -> {
@@ -804,7 +810,7 @@ final class FightBot {
                     go(mc, me, s == BossState.DASH_COMBO && k > 33 ? to.scale(-1) : side, false);
                     return true;
                 }
-                case GUARD, RIPOSTE, SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
+                case GUARD, RIPOSTE_WIND, RIPOSTE, SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
                     // (straight back, on the run)
                     go(mc, me, d < 7 ? to.scale(-1) : Vec3.ZERO, false);
                     return true;

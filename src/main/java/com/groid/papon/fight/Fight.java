@@ -223,7 +223,6 @@ public final class Fight {
             out(p, wait - now);
             return c;
         }
-        p.displayClientMessage(Component.translatable("message.papon.fight.even"), true);
         PaponMod.LOG.info("[fight] {} is in it: {} health, {} a swing at {} a second ({} of them)", p.getGameProfile().getName(), p.getMaxHealth(),
                 String.format(java.util.Locale.ROOT, "%.1f", p.getAttributeValue(Attributes.ATTACK_DAMAGE)), String.format(java.util.Locale.ROOT, "%.2f", p.getAttributeValue(Attributes.ATTACK_SPEED)), in.size());
         return c;
@@ -235,7 +234,6 @@ public final class Fight {
         OF_PLAYER.remove(p.getUUID());
         if (c != null && c.out()) ground(p, spot(p));
         uneven(p);
-        p.displayClientMessage(Component.translatable("message.papon.fight.over"), true);
     }
 
     /** Over: he is dead, or gone. */

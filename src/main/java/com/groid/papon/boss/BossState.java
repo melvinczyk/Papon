@@ -37,7 +37,7 @@ package com.groid.papon.boss;
  * IDLE --> GRAB [--> GRAB_COMBO [--> CHARGE_WINDUP]] --> IDLE  (grabs you: blowtorch, salt, the throw)
  * IDLE --> P2_BARRAGE | P2_METEOR | P2_DIVE --> IDLE          (phase two: hands, meteors, dive bombs)
  * IDLE --> VAN_GRAB --> VAN_THROW --> IDLE                    (phase two: flies to the van, throws it)
- * IDLE --> GUARD [--> RIPOSTE] --> IDLE                      (the comal up: blocks the front, reflects arrows, then bashes back)
+ * IDLE --> GUARD [--> RIPOSTE_WIND (phase one)] [--> RIPOSTE] --> IDLE                      (the comal up: blocks the front, reflects arrows, then bashes back)
  * IDLE --> EVADE --> (an attack)                             (a drunk's sidestep out of your swing, straight into a counter)
  * IDLE --> CLEAVER_TOSS --> DASH_COMBO                       (two cleavers out on a curve and back; he follows them in)
  * IDLE --> BURRITO_TOSS [--> CHARGE_WINDUP] --> IDLE         (a giant tortilla lands where you stand: in it, you are a
@@ -437,7 +437,9 @@ public enum BossState {
     SALSA_BOIL(9),
     SALSAS_FIN(18),
     /** Out of the roar, the first time only: a flick of his hand, his light goes over everybody (from here on they are all worth the same: fight/Fight), and he smirks: "Feeling... weak?" */
-    WEAK(104);
+    WEAK(104),
+    /** Phase one, between GUARD and RIPOSTE: the crossed cleavers drawn in and him coiled behind them (0.6 s): time to be gone, or round the back of him. */
+    RIPOSTE_WIND(12);
 
 
     public final int duration;
