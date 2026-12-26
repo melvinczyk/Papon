@@ -739,6 +739,8 @@ class Picture:
             Sc[ix['body'], 1] = bS
             Po[ix['arm_r'], 2] = Po[ix['arm_l'], 2] = -slide
             Sc[ix['arm_r'], 1], Sc[ix['arm_l'], 1] = rr, rl
+            for b, x in (('flag', aLX), ('maraca_l', aLX), ('maraca_r', aRX)):       # ColiseumCrowdRenderer.hold
+                Ro[ix[b], 0] += max(-125, min(0, -180 + .2 * (x + 180) - x)) * (1 - bare)
             hide = np.zeros(len(rig.names), bool)
             hide[ix['rose']], hide[ix['lady']] = True, not girl
             if face:
@@ -775,7 +777,9 @@ class Picture:
             if int(prop) == 2:
                 # the flag off the stick's tip
                 c = rig.P0[rig.bone == ix['flag']].reshape(-1, 3)
-                tip = (M[ix['flag']] @ np.r_[c[c[:, 1] < c[:, 1].min() + 0.01].mean(0), 1])[:3] * [-1, 1, 1] * size / 16
+                tip = c[c[:, 1] < c[:, 1].min() + 0.01].mean(0) + [0, 2.5, 0]
+                fly, hoist = 14 * np.array([.94, 0, -.34]), np.array([0, 8.0, 0])
+                cloth = np.array([(M[ix['flag']] @ np.r_[v, 1])[:3] for v in (tip, tip + fly, tip + fly + hoist, tip + hoist)]) * [-1, 1, 1] * size / 16
                 f = self.k.tex['potato_flag_muertos' if dead else 'potato_flag']
                 w0, h0 = self.k.atlas.info[f][1:]
             a = np.radians(180 - (seats[mine, 3] + turn[mine] * (1 - min(1, abs(lean) / 20)) + yaw))
@@ -792,8 +796,7 @@ class Picture:
             lt = self.lits(seats[mine, :3] + [0, 0.6, 0], (13 if flame else round(9 - 6 * fr.get('dark', 0))) if n > 0.2 else 0)
             cv.stands(P, rig.UV[idx], self.k.tex['arena_fan_muertos'] if dead else rig.tid, tint, turned, seats[mine, :3] + [0, .8, 0] - turned @ [0, .8, 0] if spin[mine].any() else seats[mine, :3], lt)
             if int(prop) == 2:
-                q = np.array([tip, tip + [0, 0, -0.7], tip + [0, -0.4, -0.7], tip + [0, -0.4, 0]])
-                cv.stands(q[None], np.array([[(0, 0), (w0, 0), (w0, h0), (0, h0)]], float), f, np.ones((1, 3)), Rm, seats[mine, :3], lt, False)
+                cv.stands(cloth[None], np.array([[(0, 0), (w0, 0), (w0, h0), (0, h0)]], float), f, np.ones((1, 3)), Rm, seats[mine, :3], lt, False)
             if flame:
                 flames.append(np.einsum('sij,j->si', Rm, np.array([-0.3, 1.75, 0]) * size) + seats[mine, :3])
         if 'rose' in fr:

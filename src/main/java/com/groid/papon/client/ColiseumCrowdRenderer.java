@@ -230,6 +230,19 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         p.slide = 2.5F;
     }
 
+    /**
+     * How far a hand turns what it holds from along the arm (degrees), so that it stands up out of the fist whatever the arm does (2026-12-25: with the arms down the flags and the maracas
+     * pointed at the floor). The same sums in tools/fight_draw.py and tools/fan_view.py.
+     */
+    static float grip(float armX) { return Mth.clamp(-180 + 0.2F * (armX + 180) - armX, -125, 0); }
+
+    /** What he brought, in his fists: up out of them, but along his arms again while they hold his hat. */
+    private void hold(Pose p, float bare) {
+        set(props[1], grip(p.armLX) * (1 - bare), 0, 0);
+        set(props[2], grip(p.armRX) * (1 - bare), 0, 0);
+        set(props[3], grip(p.armLX) * (1 - bare), 0, 0);
+    }
+
     /** His hat that far off his head and down in front of him. */
     private void hatOff(int seed, float k) {
         for (GeoBone h : hats) {
@@ -754,6 +767,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             // (whoever a cutscene looks out past has nothing in his hands: a flag swung across the lens is a green wall)
             apply(pose, seed, near, place == 0 && !drawingDead, d2 < 30 && Cinematic.isActive());
             hatOff(seed, bare);
+            hold(pose, bare);
             flagTime = t;
             flagPhase = rnd(seed, 25) * 6.28F;
             // the harder his arm is swinging it, the harder the cloth flaps
@@ -803,7 +817,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 if (d.dead() != dead) continue;
                 fp.last().pose().set(d.pose());
                 fp.last().normal().set(d.normal());
-                FlagCloth.draw(fp, flagVc, 0.7F, 0.4F, d.light(), d.time(), d.phase(), d.amp(), true, d.nx(), d.ny());
+                FlagCloth.draw(fp, flagVc, 0.875F, 0.5F, d.light(), d.time(), d.phase(), d.amp(), true, d.nx(), d.ny());
             }
         }
         if (!flames.isEmpty()) drawFlames(buffers.getBuffer(PaponRenderTypes.glow()), ticks);
@@ -1003,10 +1017,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             if (own) ps.popPose();
         }
         if (bone == props[1]) {
-            // the cloth: its hoist down the stick from the tip, flying off forward (toward -Z at rest)
+            // the cloth: its hoist down the stick from its tip, flying out from him and a little back, so the bowl sees the whole of it
             ps.pushPose();
-            ps.translate(flagTip.x(), flagTip.y(), flagTip.z());
-            ps.mulPose(Axis.YP.rotationDegrees(-90));
+            ps.translate(flagTip.x(), flagTip.y() + 0.5F / 16, flagTip.z());
+            ps.mulPose(Axis.YP.rotationDegrees(-20));
             ps.mulPose(Axis.ZP.rotationDegrees(180));
             flagDraws.add(new FlagDraw(new Matrix4f(ps.last().pose()), new Matrix3f(ps.last().normal()), light, flagTime, flagPhase, flagAmp,
                     near ? 7 : 4, near ? 3 : 2, drawingDead));

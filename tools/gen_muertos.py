@@ -846,3 +846,5 @@ if __name__ == '__main__':
         for i, look in enumerate(('marigold', 'turquesa', 'rosa')):        # three in the stands (ColiseumCrowdRenderer.TEX_DEAD)
             save(fan_face.fresh(turned('arena_fan', look)), 'textures/entity/arena_fan_muertos%s.png' % ('_%d' % i if i else ''))
         fan_face.patch()
+        import fan_gear                                                # (and what they wear and hold)
+        fan_gear.patch()

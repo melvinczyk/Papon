@@ -614,3 +614,5 @@ if __name__ == '__main__':
     band_eyes.patch('mariachi')
     import fan_face                          # the stands' mouths, eyes and lids, last (gen_muertos.py band: the dead's)
     fan_face.patch()
+    import fan_gear                          # and their hats, flags and maracas
+    fan_gear.patch()
