@@ -6,11 +6,11 @@ import sys
 from relics import blank, px
 
 GLASS = {'w': (240, 250, 250, 235), 'g': (176, 208, 214, 255), 'b': (128, 164, 174, 255), '.': (0, 0, 0, 0), 's': (255, 255, 255, 255)}
-SIDE = ['wgw', 's.g', 'g.g', 'bbb']      # cut out, not see-through: his model is drawn with no blending
+SIDE = ['wwww', 'gs.g', 'g..g', 'g..g', 'bbbb']      # cut out, not see-through: his model is drawn with no blending
 
 
 def cup(face, w, h):
-    art = ['www', 'w.w', 'www'] if face == 'up' else ['bbb'] * 3 if face == 'down' else SIDE
+    art = ['wwww', 'w..w', 'w..w', 'wwww'] if face == 'up' else ['bbbb'] * 4 if face == 'down' else SIDE
     a = blank(w, h)
     for y, r in enumerate(art):
         for x, k in enumerate(r):
@@ -73,7 +73,7 @@ FLUNG = [-10, -3, 0]            # the middle of gear.bottle
 def held(cube, s):
     """{bone: cubes}"""
     from gear import bottle
-    out = {'cup_r': [cube(s, [-11.5, 1.5, -1.5], [3, 4, 3], cup)], 'cup_l': [cube(s, [8.5, 1.5, -1.5], [3, 4, 3], cup)], 'drop': [cube(s, [-0.5, 0, -0.5], [1, 2, 1], last)]}
+    out = {'cup_r': [cube(s, [-12, 0.5, -2], [4, 5, 4], cup)], 'cup_l': [cube(s, [8, 0.5, -2], [4, 5, 4], cup)], 'drop': [cube(s, [-0.5, 0, -0.5], [1, 2, 1], last)]}
     for i, n in enumerate(PIECES):
         k = 2 + i % 2
         out[n] = [cube(s, [-k / 2, 1 - k / 2, 0], [k, k, 0], piece, only=('north', 'south'))]

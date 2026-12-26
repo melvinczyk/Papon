@@ -299,12 +299,11 @@ def maraca(cube, s, x):
 
 
 def mesh(face, w, h):
-    """Wire mesh: lit at the upper left, every other wire a step down."""
-    a = blank(w, h)
-    for y in range(h):
-        for x in range(w):
-            n = 3 if x + y < w else 2
-            px(a, x, y, STEEL[n + (x + y + 1) % 2])
+    """Wire mesh: steel, a dark band round its middle."""
+    k = {'down': 5, 'north': 4, 'west': 4, 'up': 1}.get(face, 3)
+    a = blank(w, h, STEEL[k])
+    if face not in ('up', 'down'):
+        a[h // 2, :, :3] = STEEL[1]
     return a
 
 
@@ -315,17 +314,66 @@ def hand_mic(cube, s, x):
 
 
 def ribs(face, w, h):
-    """The old ribbon microphone: chrome, dark slits down its face, a gold bar across it."""
+    """The old ribbon microphone (2026-12-25, touched up): a chrome head, two dark bands of mesh round it."""
+    a, k = blank(w, h), {'up': 5, 'north': 4, 'south': 4, 'down': 1}.get(face, 3)
+    for y in range(h):
+        for x in range(w):
+            slit = face not in ('up', 'down') and y in (1, 3)
+            px(a, x, y, STEEL[1 if slit else max(1, k - (y == h - 1))])
+    return a
+
+
+GRILLE = (0, 5.4, -12.6)                                          # gen_band.MIC: the foot of its head
+POST = (3, 6.0, -17.5)                                             # the top of the stand
+
+
+def boom(cube, s):
+    """The arm from the top of the stand to the microphone's yoke, drawn along z from the stand and turned onto it (it used to point past him, and the head hung in the air)."""
+    from pose_solver import rot
+    tilt = rot(-38, 0, 0)
+    yoke = np.array(GRILLE) + tilt @ np.array([0, -1.5, 0])
+    d = yoke - np.array(POST)
+    n = int(round(np.linalg.norm(d)))
+    best = min(((float(np.linalg.norm(rot(x, y, 0) @ np.array([0, 0, 1]) - d / np.linalg.norm(d))), x, y) for x in np.arange(-90, 90, 1.0) for y in np.arange(-90, 90, 1.0)))
+    return n, [best[1], best[2], 0.0]
+
+
+def stand(cube, s):
+    """{bone: cubes, rotation}: a round-cornered foot of black iron, a chrome post with a collar where the arm turns."""
+    foot = gear.shade(gear.IRON, 2)
+    n, turn = boom(cube, s)
+    return {'mic_stand': ([cube(s, [0, 0, -19.5], [6, 1, 4], foot), cube(s, [1, 0, -20.5], [4, 1, 1], foot), cube(s, [1, 0, -15.5], [4, 1, 1], foot),
+                           cube(s, [2.5, 1, -18], [1, 4, 1], chrome), cube(s, [2, 5, -18.5], [2, 2, 2], wire)], None, None),
+            'mic_boom': ([cube(s, [POST[0] - .5, POST[1] - .5, POST[2]], [1, 1, n], chrome)], list(map(float, POST)), turn),
+            'mic_head': ([cube(s, [-0.5, 2.4, -13.1], [1, 3, 1], gear.shade(gear.IRON, 1)), cube(s, [-1, 4.4, -13.6], [2, 1, 2], wire), cube(s, [-2, 5.4, -14.1], [4, 5, 3], ribs)], None, None)}
+
+
+NIGHT = [(14, 16, 34), (24, 30, 54), (38, 54, 84), (72, 104, 136)]
+
+
+def lens(face, w, h):
+    """Dark glass under a gold brow bar, two glints of light on it."""
     a = blank(w, h)
     for y in range(h):
         for x in range(w):
-            c = STEEL[4] if y == 0 else STEEL[1] if x % 2 else STEEL[3]
-            if h > 2 and y == h - 1:
-                c = STEEL[2]
-            if face in ('up', 'down'):
-                c = STEEL[4 if face == 'up' else 1]
+            c = wire(face, 1, 1)[0, 0, :3] if face not in ('north', 'south') or y == 0 else NIGHT[3 if (x, y) in ((1, 2), (2, 1)) else 0 if y == 1 else 1]
             px(a, x, y, c)
     return a
+
+
+def wire(face, w, h):
+    return blank(w, h, GOLD[3 if face in ('up', 'north', 'south') else 1 if face == 'down' else 2])
+
+
+def shades(cube, s):
+    """The singer's: two lenses, the bridge, and arms that run back outside his head (they were half in it)."""
+    out = [cube(s, [x, 17.5, -9], [6, 4, 1], lens) for x in (-7, 1)] + [cube(s, [-1, 20.5, -9], [2, 1, 1], wire)]
+    for c in out[:2]:
+        c['inflate'] = 0.12                                       # off his eyelids' sides
+    for x in (-9, 8):
+        out.append(cube(s, [x, 20.5, -9], [1, 1, 10], wire))
+        out.append(cube(s, [-8 if x < 0 else 7, 20.5, -9], [1, 1, 1], wire))
+    return out
 
 
 def chrome(face, w, h):
@@ -411,16 +459,18 @@ def patch(Sheet, cube):
         new[k + '_floor'] = new[k]
     new.update(violin=lambda: violin(cube, s), violin_floor=lambda: violin(cube, s), trumpet=lambda: trumpet(cube, s),
                trumpet_floor=lambda: trumpet(cube, s) + [cube(s, [-0.75, 2.25, z], [1, 1, 1], lambda f, w, h: blank(w, h, IVORY)) for z in (-6, -4)],
-               maraca_floor=lambda: maraca(cube, s, -0.5), hand_mic_floor=lambda: hand_mic(cube, s, -1),
-               mic_head=lambda: [cube(s, [-0.5, -2, -0.5], [1, 2, 1], gear.shade(gear.IRON, 1)), cube(s, [-1.5, 0, -1], [3, 3, 2], ribs)])
+               maraca_floor=lambda: maraca(cube, s, -0.5), hand_mic_floor=lambda: hand_mic(cube, s, -1))
     for name, make in new.items():
         by[name]['cubes'] = moved(make(), by[name]['pivot'])
     by['bow']['cubes'] = bow(cube, s)
     by['maraca']['cubes'] = maraca(cube, s, -11)
     by['hand_mic']['cubes'] = hand_mic(cube, s, 9)
     by['chair']['cubes'] = chair(cube, s)
-    by['mic_stand']['cubes'] = [cube(s, [1, 0, -20], [4, 1, 5], chrome), cube(s, [2.5, 1, -18], [1, 3, 1], chrome)]
-    by['mic_boom']['cubes'] = [cube(s, [2.5, 3.5, -18], [1, 1, 5], chrome)]
+    for name, (cubes, pivot, turn) in stand(cube, s).items():
+        by[name]['cubes'] = cubes
+        if turn:
+            by[name]['pivot'], by[name]['rotation'] = pivot, turn
+    by['shades']['cubes'] = shades(cube, s)
     s.pack()
     with open(path, 'w', newline='\n') as f:
         json.dump(geo_util.settle(geo), f, separators=(',', ':'))
