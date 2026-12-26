@@ -4337,6 +4337,70 @@ def b_p6_open():
     return a
 
 
+# ------------------------------------------------------------------ his counter, ever after (boss/HostScene, client/HostPapon)
+
+HOST_ON, HOST_SIDE, HOST_OVER = ([-64, 0, 12], 1.62, 3), ([-14, 0, 86], 1.6, 0), ([-84, 4, 6], 1.95, 5)          # (b_p6_open's: both hands on the wood; out for a taco; over to you)
+
+
+def hosting(name, end, loop='hold'):
+    a = B(name, end, loop)
+    a.vis('toque', True, []).vis('mustache', False, []).vis('fraud_coupon', False, [])
+    no_legs(a)
+    still_brows(a)
+    return a
+
+
+@clean()
+def b_p6_host():
+    """8 s loop. Both hands on the counter, afloat, his weight going from the one to the other."""
+    a = hosting('p6_host', 8.0, True)
+    a.pos('root', [(2.0 * i, [0, .7 if i % 2 else 0, 0], IO) for i in range(5)], 'lin')
+    a.rot('torso', [(0, [9, 0, 0]), (1.8, [10, 0, 2.5], IO), (3.6, [9, 0, 2.5], IO), (5.2, [11, 0, -2.5], IO), (7.0, [9, 0, -2.5], IO), (8.0, [9, 0, 0], IO)], 'lin')
+    a.scale('body', [(2.0 * i, [1, 1.012 if i % 2 else 1, 1], IO) for i in range(5)], 'lin')
+    A = Arms(a)
+    A.both(0, HOST_ON)
+    A.done(8.0)
+    return a
+
+
+@clean()
+def b_p6_cook():
+    """3 s (HostScene.COOK). A look over his shoulder at the fire, and his arm goes out to it (0.4); round to you again; the taco comes up off the griddle (1.8) and down in his hand (2.4),
+    and he has not looked."""
+    a, up, down, end = hosting('p6_cook', 3.0), 1.8, 2.4, 3.0
+    A, m = Arms(a), Arms.m
+    A.both(0, HOST_ON).at(.45, HOST_SIDE, m(HOST_ON), 'easeOutBack').at(.75, ([-14, 0, 78], 1.6, 0)).at(1.0, HOST_SIDE).at(up - .2, HOST_SIDE).at(up, ([-14, 0, 94], 1.6, 0), None, OUTQ)
+    A.at(up + .25, HOST_SIDE).at(down, ([-14, 0, 90], 1.6, 0)).at(down + .1, ([-14, 0, 77], 1.6, 0), None, OUTQ).at(down + .32, HOST_SIDE).at(end, HOST_SIDE, m(HOST_ON))
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (.45, [6, 0, -5], IO), (1.1, [6, 0, -4]), (1.5, [5, 0, -3], IO), (down, [4, 0, -4], IO), (down + .1, [5, 0, -7], OUTQ), (down + .4, [4, 0, -4], IO), (end, [4, 0, -4])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (1.2, [0, .6, 0], IO), (down, [0, .3, 0], IO), (down + .1, [0, -.4, 0], OUTQ), (end, [0, 0, 0], IO)], 'lin')
+    return a
+
+
+@clean()
+def b_p6_serve():
+    """2 s (HostScene.SERVE). Over the counter with it, held out till you have it (0.7), and his hand back on the wood."""
+    a, give, end = hosting('p6_serve', 2.0), .7, 2.0
+    A, m = Arms(a), Arms.m
+    A.at(0, HOST_SIDE, m(HOST_ON)).at(give - .2, HOST_OVER).at(give + .45, HOST_OVER).at(1.6, HOST_ON).at(end, HOST_ON, m(HOST_ON))
+    A.done(end)
+    a.rot('torso', [(0, [4, 0, -4]), (give - .2, [13, 0, 3], IO), (give + .45, [13, 0, 3]), (1.6, [9, 0, 0], IO), (end, [9, 0, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (give, [0, .5, 0], IO), (end, [0, 0, 0], IO)], 'lin')
+    return a
+
+
+@clean()
+def b_p6_greet():
+    """2.5 s (HostScene.GREET). It is you: up off the wood, both his arms open; and down on it again."""
+    a, end = hosting('p6_greet', 2.5), 2.5
+    A, WIDE = Arms(a), ([-34, 0, 74], 1.7, 0)
+    A.both(0, HOST_ON).both(.1, ([-68, 0, 12], 1.55, 3)).both(.45, WIDE, OUTQ).both(1.6, ([-24, 0, 92], 1.75, 0), IO).both(2.15, HOST_ON).both(end, HOST_ON)
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (.1, [11, 0, 0], IO), (.5, [-4, 0, 0], OUTQ), (1.6, [-5, 0, 2], IO), (2.15, [10, 0, 0], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.45, [0, 1.4, 0], OUTQ), (1.6, [0, .8, 0], IO), (2.2, [0, -.3, 0], IO), (end, [0, 0, 0], IO)], 'lin')
+    return a
+
+
 @clean()
 def b_p5_you():
     """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): and all of it goes out of his shoulders, and he
@@ -5036,7 +5100,7 @@ def b_d_tango_lose():
 
 
 PHASE_FOUR = [b_p4_fall, b_p4_riseup, b_p4_ignis, b_p4_prophecy, b_p4_throne, b_p4_brethren, b_p4_souls, b_p4_halfbaked, b_p4_bow, b_p4_watch,
-              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_d_serpientes, b_d_flechas,
+              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_p6_host, b_p6_cook, b_p6_serve, b_p6_greet, b_d_serpientes, b_d_flechas,
               b_d_fly, b_d_martillo, b_d_gigante, b_d_grieta, b_d_petalos, b_d_conduct, b_d_danza, b_d_tzompantli, b_d_luna,
               b_d_ouroboros, b_d_salsa, b_d_camino, b_d_castillo, b_d_tango, b_d_tango_win, b_d_tango_lose, b_d_rage, b_d_juicio]
 

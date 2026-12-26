@@ -94,6 +94,10 @@ public final class TacoTruckScene {
     /** Hires Gerbin for this truck, unless he is already in it. */
     public static void ensureGerbin(ServerLevel level, TacoLine line) {
         TacoTruck.Station s = TacoTruck.gerbinChop(line);
+        // (not while the one who works here may still be on his way in off the disk: there were two of him)
+        for (TacoTruck.Station at : new TacoTruck.Station[]{s, TacoTruck.gerbinSink(line), TacoTruck.gerbinCounter(line)}) {
+            if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(net.minecraft.core.BlockPos.containing(at.pos())))) return;
+        }
         if (!level.getEntitiesOfClass(GerbinEntity.class, new AABB(s.pos(), s.pos()).inflate(12)).isEmpty()) return;
         GerbinEntity g = ModEntities.GERBIN.get().create(level);
         if (g == null) return;

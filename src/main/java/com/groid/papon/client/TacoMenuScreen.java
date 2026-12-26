@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
  */
 public class TacoMenuScreen extends Screen {
     private static final String[] PRICES = {"$45", "$55", "$40", "$35"};
-    private static final int W = 236, ROW = 30;
+    private static final int ROW = 30;
     private final int vendorId;
-    private int left, top;
+    private int left, top, W = 236;
 
     public TacoMenuScreen(int vendorId) {
         super(Component.translatable("menu.papon.tacos.title"));
@@ -27,6 +27,8 @@ public class TacoMenuScreen extends Screen {
     @Override
     protected void init() {
         int h = 64 + ModItems.TACOS.size() * ROW;
+        // (as wide as the longest thing chalked on it)
+        W = Math.max(236, font.width(footer()) + 20);
         left = (width - W) / 2;
         top = (height - h) / 2;
         for (int i = 0; i < ModItems.TACOS.size(); i++) {
@@ -61,10 +63,12 @@ public class TacoMenuScreen extends Screen {
             g.fill(px - 1, y + 18, px + pw + 1, y + 19, 0xFFE05A4E);
             g.drawString(font, Component.translatable("menu.papon.tacos.free").withStyle(ChatFormatting.BOLD), px + pw + 6, y + 15, 0xFF7BE06A);
         }
-        g.drawCenteredString(font, Component.translatable("menu.papon.tacos.footer").withStyle(ChatFormatting.ITALIC), left + W / 2, top + h - 12,
+        g.drawCenteredString(font, footer(), left + W / 2, top + h - 12,
                 0xFFB8C4BC);
         super.render(g, mouseX, mouseY, partial);
     }
+
+    private static Component footer() { return Component.translatable("menu.papon.tacos.footer").withStyle(ChatFormatting.ITALIC); }
 
     @Override
     public boolean isPauseScreen() { return false; }

@@ -48,6 +48,8 @@ public final class TacoTruck {
     /** Gerbin's spots, template-local: at the prep counter (facing west) and at the sink (facing east). */
     private static final BlockPos GERBIN_CHOP = new BlockPos(2, 1, 2);
     private static final BlockPos GERBIN_SINK = new BlockPos(5, 1, 2);
+    /** Up at the counter, beside the cook. */
+    private static final BlockPos GERBIN_COUNTER = new BlockPos(2, 1, 5);
     /** Where Chef Papon's van is parked, beside the cab, nose toward the window side. */
     private static final Vec3 PARKING = new Vec3(13.5, 0, 3.5);
     /** Headroom cleared above the footprint before placing, so trees and tall grass do not poke through. */
@@ -181,6 +183,9 @@ public final class TacoTruck {
     public static Station gerbinSink(TacoLine line) {
         return station(line, GERBIN_SINK, Direction.EAST, 0.1);
     }
+
+    /** Gerbin at the window, with something for you. */
+    public static Station gerbinCounter(TacoLine line) { return station(line, GERBIN_COUNTER, Direction.SOUTH, 0); }
 
     /** The van's parking spot beside the cab. */
     public static Station parking(TacoLine line) {

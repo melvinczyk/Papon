@@ -171,7 +171,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             SynchedEntityData.defineId(PaponBossEntity.class, EntityDataSerializers.INT);
 
     private static final String ANIM = "animation.papon_boss.";
-    private static final RawAnimation TRUCK = once("truck"), P6_OPEN = once("p6_open");
+    private static final RawAnimation TRUCK = once("truck"), P6_OPEN = once("p6_open"), P6_HOST = RawAnimation.begin().thenLoop("animation.papon_boss.p6_host"), P6_COOK = once("p6_cook"), P6_SERVE = once("p6_serve"), P6_GREET = once("p6_greet");
     private static final RawAnimation LEAP_OUT = once("leap_out");
     private static final RawAnimation CHUG = once("chug");
     private static final RawAnimation ROAR = once("roar");
@@ -1058,6 +1058,23 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable
     public VoiceLines.Line talking() { return talk; }
 
+    /**
+     * Client: a copy of him that is in no level, only drawn (client/HostPapon): the friendly vendor, as he is. {@code said}: how long ago his line began, in ticks.
+     */
+    public void host(BossState s, int ticks, int age, Vec3 at, float yaw, String speech, int said) {
+        if (getBossState() != s) entityData.set(DATA_STATE, s.ordinal());
+        clientStateTicks = ticks;
+        tickCount = age;
+        setPos(at.x, at.y, at.z);
+        xo = xOld = at.x;
+        yo = yOld = at.y;
+        zo = zOld = at.z;
+        setYRot(yaw);
+        yRotO = yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
+        talk = speech.startsWith(VOICE2) ? VoiceLines.line(speech.substring(VOICE2.length())) : null;
+        talkStart = age - said;
+    }
+
     public double talkTime(float partial) { return (tickCount - talkStart + partial) / 20.0; }
 
     // ------------------------------------------------------------------ ticking
@@ -1535,7 +1552,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t < ShopScene.length()) return;
         if (little != null && level.getEntity(little) instanceof com.groid.papon.entity.WanderingPaponEntity w) {
             w.setNoGravity(false);
-            w.setPaponState(com.groid.papon.entity.PaponState.WAITING);
+            // out of the way of the window: he has tacos of his own to see to, round the side
+            w.offDuty(atTruck(truck, -3.2, 0, 1.2), truck.out().toYRot());
         }
         discard();
         if (opened != null) opened.run();
@@ -2124,7 +2142,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
             refreshDimensions();
         }
-        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && s != BossState.P6_OPEN && s != BossState.P2_ROSE && !ascendedFight()) {
+        if (s.ordinal() >= BossState.P3_COMBO.ordinal() && s != BossState.WINDED && s != BossState.TRUCK && !s.shop() && s != BossState.P2_ROSE && !ascendedFight()) {
             // an Ascended move asked for before phase three: straight into his form (dev and testing)
             entityData.set(DATA_PHASE2, true);
             entityData.set(DATA_PHASE3, true);
@@ -13523,8 +13541,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 com.groid.papon.journey.TacoLine truckAt = truck;
                 Vec3 portal = portalAt, giftAt = home != null ? home : position();
                 Runnable rewards = () -> {
-                    if (truckAt != null && portal != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portal, truckAt);
-                    com.groid.papon.entity.npc.GerbinEntity.reward(level, giftAt, fighters);
+                    // out of the finale's black onto the truck (scene 8), and Gerbin at its counter after it; with no truck he comes to them
+                    if (truckAt != null && portal != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portal, truckAt, fighters);
+                    else com.groid.papon.entity.npc.GerbinEntity.reward(level, giftAt, fighters);
                     // ...and the band, out of work now, gives each of them the singer's requinto (item/RequintoItem: it hires them)
                     for (ServerPlayer p : fighters) com.groid.papon.item.RequintoItem.give(p);
                 };
@@ -13640,7 +13659,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override public void checkDespawn() {}
     @Override public boolean canChangeDimensions() { return false; }
     /** (Scene 8's he is only for as long as it plays: the vendor is the one who stays.) */
-    @Override public boolean shouldBeSaved() { return getBossState() != BossState.P6_OPEN && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() { return !getBossState().shop() && super.shouldBeSaved(); }
     @Override public boolean isPushable() { return !getBossState().atWindow() && getBossState() != BossState.CHARGE; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean canBeLeashed(Player player) { return false; }
@@ -13740,6 +13759,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         RawAnimation next = switch (getBossState()) {
             case TRUCK -> TRUCK;
             case P6_OPEN -> P6_OPEN;
+            case P6_HOST -> P6_HOST;
+            case P6_COOK -> P6_COOK;
+            case P6_SERVE -> P6_SERVE;
+            case P6_GREET -> P6_GREET;
             case LEAP_OUT -> LEAP_OUT;
             case CHUG -> CHUG;
             case ROAR -> ROAR;

@@ -41,6 +41,11 @@ public class CrowdRenderer<T extends TacoNpc> extends GeoEntityRenderer<T> {
     @Override
     public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(entity, yaw, partialTick, pose, buffers, light);
+        bubble(entity, pose, buffers, light);
+    }
+
+    /** What it says, over its head. */
+    protected void bubble(T entity, PoseStack pose, MultiBufferSource buffers, int light) {
         SpeechBubble.render(entity, entity.getSpeech(), bubbleLift, pose, buffers, light, entityRenderDispatcher);
     }
 }

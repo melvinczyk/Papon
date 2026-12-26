@@ -57,7 +57,7 @@ public final class Speech {
                 // to everybody in the place, wherever they stand (playSound reaches 48 blocks from him: at the far end of the bowl his line never came);
                 // in a cutscene client/SoundMix plays it at the camera
                 var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(voice)), SoundSource.VOICE,
-                        speaker.getX(), speaker.getEyeY(), speaker.getZ(), 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F, level.random.nextLong());
+                        speaker.getX(), speaker.getEyeY(), speaker.getZ(), speaker instanceof com.groid.papon.entity.npc.TacoVendorEntity v && v.isFriendly() ? 1.25F : 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F, level.random.nextLong());
                 for (ServerPlayer p : level.players()) if (p.distanceToSqr(speaker) < 160 * 160) p.connection.send(packet);
                 return;
             }
