@@ -38,6 +38,8 @@ import java.util.Map;
  *                and the breakdown
  *   the coro     the backing vocals: where the song has its harmonies the hand mics come up and they
  *                sing his words with him (his mouth shapes); the maracas shake on the eighths
+ *   the loop     while only the guitar is heard (SongPlayer.guitarLoop: all of scene 3) nobody stands about: the
+ *                singer picks its very notes, his mouth shut; the rest strum, bow and blow along with it
  *   everyone     a foot tapping and a bounce on the beat; a blink now and then
  *
  * Angles here are in the animation files' convention (GeckoLib loads keyframe rotations as -x, -y,
@@ -74,9 +76,14 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
      */
     private static final int[] FINGERING = {0, 7, 5, 6, 3, 1, 2, 0, 6, 3, 1, 2};
 
+    /** ...and what they play along with the guitar's loop: a new note every half beat. */
+    private static final int[] LOOP_KEYS = {1, 0, 3, 6, 0, 5, 2, 7};
+
     /** What each member eases between frames (the horn coming up, the mic, the hand on the neck). */
     private static final class Mem {
-        float horn = 0, mic = 0, neck = 0, fiddle = 1, solo = 0, breath = 0;
+        float horn = 0, mic = 0, neck = 0, fiddle = 1, solo = 0, breath = 0, lowered = 0, eyeX = 0, eyeY = 0, held = 0;
+        BandState state;
+        final BandHands.Mem hands = new BandHands.Mem();
         final float[] valves = new float[3];
         double last = Double.NaN;
     }
@@ -96,18 +103,67 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     public void setCustomAnimations(MariachiEntity m, long instanceId, AnimationState<MariachiEntity> state) {
         float partial = state.getPartialTick();
         BandState s = m.getBandState();
+        BandHands.undo(this::bone);
+        Mem mm = mem.computeIfAbsent(m.getId(), k -> new Mem());
+        double now = clock(m, partial);
+        float dt = Double.isNaN(mm.last) ? 1F : (float) Mth.clamp(now - mm.last, 0, 4);
+        mm.last = now;
+        bareheaded(m);
+        if (mem.size() > 64) mem.keySet().removeIf(id -> Minecraft.getInstance().level == null || Minecraft.getInstance().level.getEntity(id) == null);
+        if (!m.actor()) gaze(m, mm, partial, dt, s);
+        // (the finale's: straight ahead, as painted; the model is the fight's band's too, and kept the last look of theirs)
+        else for (String e : new String[]{"eye_r", "eye_l"}) if (bone(e) != null) {
+            rest(bone(e));
+        }
         blink(m, partial, s);
         if (s != BandState.PLAY && s != BandState.COUNT) talk(m, partial);
-        if (s != BandState.PLAY) return;
+        if (s == BandState.DREAD || s == BandState.TAKEN) cry(m, partial);
+        mm.lowered = m.getRole().kind.equals("trumpet") && speaks(m) ? 1 : 0;       // (with no music to go by)
+        if (s == BandState.PLAY) play(m, mm, partial, dt);
+        // (his last: he has nothing in his hands, and only sings it)
+        else if (s == BandState.END_PLAY && SongPlayer.song() != null && !Double.isNaN(SongPlayer.songTime(partial))) sing(SongPlayer.song(), SongPlayer.songTime(partial), 1F);
+        if ((s == BandState.PLAY || s == BandState.END_BARE) && !m.getRole().singer() && DeathFx.boss() != null) weeps(m, now);
+        // (one of them with something to say in the middle of the tune; the singer's mouth is the song's)
+        if (s == BandState.PLAY && speaks(m)) talk(m, partial);
+        // (the finale's trumpeter is as he was)
+        if (!m.actor()) BandHands.pose(this::bone, m, mm.hands, now, dt, mm.lowered);
+    }
+
+    /** How far his time is behind (DeathFx.lag); and his own ticks, less that. */
+    static float behind(MariachiEntity m) { return behind(m, Minecraft.getInstance().getFrameTime()); }
+
+    private static float behind(MariachiEntity m, float partial) { return m.isActor() || m.hired() ? 0 : DeathFx.lag(m.position(), partial); }
+
+    private static double clock(MariachiEntity m, float partial) { return m.tickCount + partial - behind(m, partial); }
+
+    /** His hat is on the boards beside him, while they play the last of it (boss/DeathCues.bareheaded). */
+    private void bareheaded(MariachiEntity m) {
+        com.groid.papon.boss.PaponBossEntity b = m.isActor() || m.hired() ? null : DeathFx.boss();
+        if (b == null || !com.groid.papon.boss.DeathCues.bareheaded(m.getRole(), b.getBossState(), b.ticksInState())) return;
+        scale(bone("sombrero"), 0);
+        scale(bone("sombrero_floor"), 1);
+    }
+
+    /** He plays, or stands there with his hat in his hand, and it does not stop: his shoulders, his brows, and what his mouth does when there is nothing at it (scene 7). */
+    private void weeps(MariachiEntity m, double now) {
+        double own = now + m.getId() * 23 % 71, in = own % 46;
+        float fit = in < 20 ? (float) (Math.sin(Math.PI * in / 20) * Math.abs(Math.sin(in * 1.15))) : 0;
+        rot(bone("torso"), 4 * fit, 0, 0);
+        for (int i = 0; i < 2; i++) {
+            CoreGeoBone b = bone(i == 0 ? "brow_r" : "brow_l");
+            if (b == null) continue;
+            b.setPosY(b.getPosY() + 1.1F + 0.5F * fit);
+            b.setRotZ((i == 0 ? -1 : 1) * 24 * Mth.DEG_TO_RAD);
+        }
+        if (!m.getRole().kind.equals("trumpet") || m.getBandState() == BandState.END_BARE) mouthOpen(0.35F + 1.1F * fit, 0.96F);
+    }
+
+    /** The music, over the play loops. */
+    private void play(MariachiEntity m, Mem mm, float partial, float dt) {
         Song song = SongPlayer.song();
         BandPoses poses = BandPoses.get();
         double t = SongPlayer.songTime(partial);
         if (song == null || poses == null || Double.isNaN(t)) return;
-        Mem mm = mem.computeIfAbsent(m.getId(), k -> new Mem());
-        double now = m.tickCount + partial;
-        float dt = Double.isNaN(mm.last) ? 1F : (float) Mth.clamp(now - mm.last, 0, 4);
-        mm.last = now;
-        if (mem.size() > 64) mem.keySet().removeIf(id -> Minecraft.getInstance().level == null || Minecraft.getInstance().level.getEntity(id) == null);
         BandRole role = m.getRole();
         double beat = Math.max(0, song.beatAt(t));
         int b = (int) Math.floor(beat);
@@ -121,7 +177,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
             case "singer" -> singer(mm, song, poses, t, beat, dt);
             case "guitar" -> strum(song.strumAt(t), beat);
             case "violin" -> violin(mm, song, poses, t, beat, dt);
-            case "trumpet" -> trumpet(mm, song, poses, t, beat, dt);
+            case "trumpet" -> trumpet(mm, song, poses, t, beat, dt, speaks(m));
             case "coro" -> coro(mm, song, poses, t, beat, dt);
             default -> {}
         }
@@ -132,7 +188,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     /** The guitar solos and breaks are his. */
     private static boolean guitarFeature() {
         Song.Segment seg = SongPlayer.segment();
-        return seg != null && (seg.id().startsWith("solo") || seg.id().equals("break1") || seg.id().equals("break"));
+        return seg != null && (seg.id().startsWith("solo") || seg.id().equals("break1") || seg.id().equals("break") || SongPlayer.guitarLoop());
     }
 
     private void singer(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
@@ -152,6 +208,7 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
             int n = song.noteIndex(t);
             double since = t - song.noteTime(n);
             pick = (n % 2 == 0 ? 1 : -1) * (float) Math.exp(-since / 0.06) * 14F;
+            if (SongPlayer.guitarLoop()) pick += 9 * (float) Math.sin(Math.PI * 2 * beat);         // (his hand never leaves the strings, whatever it is not picking)
         } else {
             float amp = 5 + 15 * Mth.clamp(song.strumAt(t), 0, 1);
             pick = amp * (float) Math.sin(Math.PI * 2 * 2 * beat);
@@ -159,10 +216,11 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         BandPoses.apply(this::bone, "r", poses.strum.plus(pick, 0, 0));
         // into it: leaning back in the solo, the requinto lifted a little
         rot(bone("torso"), -7 * mm.solo, 0, 3 * mm.solo * (float) Math.sin(Math.PI * beat / 2));
-        if (mm.solo > 0.05F && !singing(song, t)) {
+        if (SongPlayer.guitarLoop() || mm.solo > 0.05F && !singing(song, t)) {
             // the guitar face: mouth open on the high notes
-            float open = mm.solo * (lead > 66 ? 1.6F : 0.7F);
-            mouthOpen(open, 0.9F);
+            // (not in the intro: his mouth is shut until there is something to sing)
+            float open = SongPlayer.guitarLoop() ? 0 : mm.solo * (lead > 66 ? 1.6F : 0.7F);
+            mouthOpen(open, SongPlayer.guitarLoop() ? 1.05F : 0.9F);
             for (String brow : new String[]{"brow_r", "brow_l"}) {
                 CoreGeoBone br = bone(brow);
                 if (br != null) br.setPosY(br.getPosY() + mm.solo * 0.6F);
@@ -176,9 +234,13 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     /** The strumming hand, down and up on the eighths, as hard as the guitars are hitting. */
     private void strum(float strum, double beat) {
-        float amp = 5 + 15 * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
+        boolean loop = SongPlayer.guitarLoop();
+        float amp = (loop ? 15 : 9) + (loop ? 11 : 15) * Mth.clamp(strum, 0, 1);       // the hand stays over the soundhole, under his mouth
         float swing = (float) Math.sin(Math.PI * 2 * 2 * beat);
+        // (the other hand from one chord to the next, a bar apart)
+        if (loop) rot(bone("arm_l"), 0, 0, 5 * (float) Math.tanh(4 * Math.sin(Math.PI * beat / 4)));
         rot(bone("arm_r"), amp * swing, 0, 0);
+        rot(bone("torso"), 0, 0, 3.5F * (float) Math.sin(Math.PI * beat / 2));
     }
 
     /** The lips to the song's mouth shapes, {@code gain} 0..1 of the way (the coro fades in and out). */
@@ -218,34 +280,42 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     // ------------------------------------------------------------------ the trumpets
 
-    private void trumpet(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
+    /** A recorded line of his running, and he is not the one who sings. */
+    private static boolean speaks(MariachiEntity m) { return !m.getRole().singer() && m.getSpeech().startsWith("speech.papon.band."); }
+
+    private void trumpet(Mem mm, Song song, BandPoses poses, double t, double beat, float dt, boolean speaks) {
         // up half a second before their part (on the lips for its first note), down a moment after
-        boolean part = song.hornAt(t + 0.45) > 0.5F || song.hornAt(t - 0.2) > 0.5F;
-        mm.horn = approach(mm.horn, part ? 1 : 0, part ? 0.16F : 0.08F, dt);
-        float up = smooth(mm.horn);
-        boolean blowing = song.hornAt(t) > 0.5F && up > 0.85F;
+        // (under the guitar's loop they play with it: the horns stay up, a breath every other bar)
+        boolean loop = SongPlayer.guitarLoop(), gasp = loop && beat % 8 > 7.35;
+        // (nor with his mouth full: he takes it down to say something)
+        boolean part = !speaks && (loop && !gasp || song.hornAt(t + 0.45) > 0.5F || song.hornAt(t - 0.2) > 0.5F);
+        mm.horn = approach(mm.horn, part ? 1 : 0, speaks ? 0.4F : part ? 0.16F : 0.08F, dt);
+        // (between their parts they are in it as much as the rest: the horns go up and down with the bar)
+        float sway = (float) Math.sin(Math.PI * beat / 2), up = Math.max(smooth(mm.horn), 0.07F * (1 + (float) Math.sin(Math.PI * beat)) * (1 - smooth(mm.horn)));
+        mm.lowered = 1 - up;                                                       // (and away from his face: BandHands)
+        boolean blowing = (loop ? !gasp : song.hornAt(t) > 0.5F) && up > (loop ? 0.5F : 0.85F);
         int lead = song.leadAt(t);
         int n = song.noteIndex(t);
         double since = t - song.noteTime(n);
         // the high notes: the bell comes up
-        float lift = blowing && lead > 0 ? Mth.clamp((lead - 67) / 9F, 0, 1) : 0;
-        BandPoses.Arm r = poses.trumpetDownR.lerp(poses.trumpetPlayR, up).lerp(poses.trumpetLiftR, lift * up);
-        BandPoses.Arm l = poses.trumpetDownL.lerp(poses.trumpetPlayL, up).lerp(poses.trumpetLiftL, lift * up);
+        float lift = loop ? 0.5F + 0.5F * (float) Math.sin(Math.PI * beat / 2) : blowing && lead > 0 ? Mth.clamp((lead - 67) / 9F, 0, 1) : 0;
+        BandPoses.Arm r = poses.trumpetPlayR.lerp(poses.trumpetLiftR, lift * up);
+        BandPoses.Arm l = poses.trumpetPlayL.lerp(poses.trumpetLiftL, lift * up);
         BandPoses.apply(this::bone, "r", r);
         BandPoses.apply(this::bone, "l", l);
-        float horn = Mth.lerp(up, poses.trumpetDown, poses.trumpetPlay) + (poses.trumpetLift - poses.trumpetPlay) * lift * up;
+        float horn = poses.trumpetPlay + (poses.trumpetLift - poses.trumpetPlay) * lift * up;
         CoreGeoBone tr = bone("trumpet");
         if (tr != null) BandPoses.set(tr, horn, 0, 0);
         // the valves: the note's fingering (written pitch = concert + 2), each going down fast
         int fingers = blowing && lead > 0 ? FINGERING[Math.floorMod(lead + 2, 12)] : 0;
         for (int v = 0; v < 3; v++) {
-            boolean down = (fingers & (1 << v)) != 0;
+            boolean down = loop && blowing ? (LOOP_KEYS[(int) Math.floor(beat * 2) % LOOP_KEYS.length] & (1 << v)) != 0 : (fingers & (1 << v)) != 0;
             mm.valves[v] = approach(mm.valves[v], down ? 1 : 0, 0.9F, dt);
             CoreGeoBone vb = bone("valve_" + (v + 1));
             if (vb != null) vb.setPosY(vb.getPosY() - 0.6F * mm.valves[v]);
         }
         // the breath before they come in: mouth open, a lean back
-        boolean before = song.hornAt(t + 0.45) > 0.5F && song.hornAt(t) < 0.5F;
+        boolean before = loop ? gasp : song.hornAt(t + 0.45) > 0.5F && song.hornAt(t) < 0.5F;
         mm.breath = approach(mm.breath, before ? 1 : 0, 0.3F, dt);
         if (blowing) {
             // lips pressed into the mouthpiece, the tonguing on each attack, the cheeks puffing
@@ -264,11 +334,12 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
                 cb.setScaleY(0.85F + 0.3F * puff);
                 cb.setScaleZ(0.4F + 2.2F * puff + 0.4F * attack);
             }
-            rot(bone("torso"), -5 * lift - 2 * attack, 0, 0);
+            rot(bone("torso"), -5 * lift - 2 * attack, 0, loop ? 8 * sway : 0);
         } else {
             mouthOpen(1.6F * mm.breath, 1F);
             rot(bone("torso"), -4 * mm.breath, 0, 0);
-            // resting: nodding along
+            // resting: swinging along, a nod on the beat
+            rot(bone("torso"), 0, 0, 7 * sway * (1 - smooth(mm.horn)));
             rot(bone("body"), 4 * (float) Math.pow(1 - (beat - Math.floor(beat)), 2), 0, 0);
         }
     }
@@ -276,27 +347,35 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
     // ------------------------------------------------------------------ the violins
 
     private void violin(Mem mm, Song song, BandPoses poses, double t, double beat, float dt) {
-        mm.fiddle = approach(mm.fiddle, song.fiddleAt(t + 0.3) > 0.5F || song.fiddleAt(t - 0.2) > 0.5F ? 1 : 0, 0.1F, dt);
+        // (under the guitar's loop: two long strokes and four short ones, the hand walking up and down the neck)
+        boolean loop = SongPlayer.guitarLoop();
+        double bar = beat % 4;
+        mm.fiddle = approach(mm.fiddle, loop || song.fiddleAt(t + 0.3) > 0.5F || song.fiddleAt(t - 0.2) > 0.5F ? 1 : 0, 0.1F, dt);
         float f = smooth(mm.fiddle);
-        float p = song.bowAt(t);
+        float p = !loop ? song.bowAt(t) : bar < 2 ? 0.5F - 0.42F * (float) Math.cos(Math.PI * bar) : 0.36F - 0.3F * (float) Math.cos(Math.PI * 2 * bar);
         BandPoses.Arm bowArm = poses.bowAt(p);
-        BandPoses.Arm restR = new BandPoses.Arm(-20, -20, 6, 1.2F, 0, 0, 0);
+        // (between their parts: the bow beats time, down on every beat, and they swing with the bar)
+        float tap = (float) Math.pow(1 - (beat - Math.floor(beat)), 2), sway = (float) Math.sin(Math.PI * beat / 2);
+        BandPoses.Arm restR = new BandPoses.Arm(-44 + 26 * tap, -20, 10, 1.2F, 0, 0, 0);
         BandPoses.Arm r = restR.lerp(bowArm, f);
         BandPoses.apply(this::bone, "r", r);
         CoreGeoBone bowBone = bone("bow");
         if (bowBone != null) BandPoses.set(bowBone, r.px(), r.py(), r.pz());
         // the left hand with the melody, a vibrato on the long notes
         int lead = song.leadAt(t);
-        if (lead > 0) mm.neck = approach(mm.neck, Mth.clamp((lead - 62) / 14F, 0, 1), 0.35F, dt);
+        if (loop) mm.neck = approach(mm.neck, new float[]{0.1F, 0.45F, 0.8F, 0.45F}[(int) (beat / 2) % 4], 0.3F, dt);
+        else if (lead > 0) mm.neck = approach(mm.neck, Mth.clamp((lead - 62) / 14F, 0, 1), 0.35F, dt);
         int n = song.noteIndex(t);
         double since = t - song.noteTime(n);
-        float vib = since > 0.25 ? 1.6F * (float) Math.sin((t - song.noteTime(n)) * Math.PI * 2 * 6) * Mth.clamp((float) (since - 0.25) * 4, 0, 1) : 0;
-        BandPoses.Arm restL = new BandPoses.Arm(-40, 10, -16, 1.2F, 0, 0, 0);
-        BandPoses.apply(this::bone, "l", restL.lerp(poses.violinLow.lerp(poses.violinHigh, mm.neck).plus(0, vib * f, 0), f));
+        // (before the first note there is none to have been since: the sine of that is no number, and his arm was gone)
+        float vib = n >= 0 && since > 0.25 ? 1.6F * (float) Math.sin((t - song.noteTime(n)) * Math.PI * 2 * 6) * Mth.clamp((float) (since - 0.25) * 4, 0, 1) : 0;
+        BandPoses.apply(this::bone, "l", poses.violinLow.lerp(poses.violinHigh, mm.neck).plus(0, vib * f, 0));
         CoreGeoBone vio = bone("violin");
-        if (vio != null) BandPoses.set(vio, 40 * (1 - f), 0, 0);
+        if (vio != null) BandPoses.set(vio, 0, 0, 0);
+        mm.lowered = 1 - f;
         // into the strokes: leaning with the bow, the head tilted over the fiddle
-        int dir = song.bowDirection(t);
+        int dir = !loop ? song.bowDirection(t) : bar < 2 ? (bar < 1 ? 1 : -1) : bar % 1 < 0.5 ? 1 : -1;
+        rot(bone("torso"), 0, 0, 7 * sway * (1 - f));
         rot(bone("torso"), 0, 0, f * (3 + 1.5F * dir * (float) Math.sin(Math.PI * Mth.clamp(p, 0, 1))));
     }
 
@@ -319,14 +398,80 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
 
     // ------------------------------------------------------------------ helpers
 
+    /**
+     * His eyes on somebody (MariachiEntity.glance), and off him and back now and then, as eyes are; darting about when he is frightened, and hardly leaving
+     * him while he listens. The living have a speck of white in a slit, the dead a light in a deep socket.
+     */
+    private void gaze(MariachiEntity m, Mem mm, float partial, float dt, BandState s) {
+        CoreGeoBone r = bone("eye_r"), l = bone("eye_l");
+        if (r == null || l == null) return;
+        if (mm.state != s) { mm.state = s; mm.held = 0; }
+        mm.held += dt;
+        boolean fear = s == BandState.SCARED || s == BandState.DREAD || s == BandState.TAKEN || s == BandState.QUAKE || s == BandState.NERVOUS || s == BandState.ROBBED;
+        boolean fixed = s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.GAZE || s == BandState.STOIC || s == BandState.GIVE || s == BandState.TIP;
+        int every = fear ? 13 : 47;
+        double at = (clock(m, partial) + m.getId() * 29 % 97) / every;
+        int n = (int) Math.floor(at);
+        float dice = roll(n, m.getId()), way = roll(n, m.getId() + 71) * 2 - 1;
+        boolean off = !fixed && dice < (fear ? 0.6F : s == BandState.LISTEN || s == BandState.AWED ? 0.12F : 0.3F);
+        float[] to = m.glance(m.hired() ? null : him(), partial);
+        boolean dead = m.isDead();
+        float x = Mth.clamp(to[0] / 32, -1, 1), y = Mth.clamp(to[1] / 26, -1, 1);
+        if (off) {
+            x = Math.abs(way) < 0.45F ? Math.copySign(0.8F, way) : way;
+            y = roll(n, m.getId() + 13) * 0.9F - 0.45F;
+        }
+        // (eyes jump: two ticks and they are there)
+        mm.eyeX = approach(mm.eyeX, x, 0.62F, dt);
+        mm.eyeY = approach(mm.eyeY, y, 0.62F, dt);
+        for (CoreGeoBone e : new CoreGeoBone[]{r, l}) {
+            e.setPosX(mm.eyeX * (dead ? 1.35F : 1));
+            e.setPosY(mm.eyeY * (dead ? 0.95F : 0.3F));
+            float k = !dead ? 1 : fear || s == BandState.SHOCKED ? 0.78F : 1;
+            e.setScaleX(k);
+            e.setScaleY(k);
+        }
+        // in each other's arms: shut
+        if (s == BandState.HUG && mm.held > 14) scale(bone("eyelids"), 1);
+    }
+
+    private static void rest(CoreGeoBone e) {
+        e.setPosX(0);
+        e.setPosY(0);
+        e.setScaleX(1);
+        e.setScaleY(1);
+    }
+
+    private static com.groid.papon.boss.PaponBossEntity him;
+    private static long asked = Long.MIN_VALUE;
+
+    /** Papon, looked for once a tick. */
+    private static com.groid.papon.boss.PaponBossEntity him() {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc == null || mc.level == null ? Long.MIN_VALUE : mc.level.getGameTime();
+        if (now == asked) return him;
+        asked = now;
+        return him = MuertosSky.boss();
+    }
+
+    private static float roll(int n, int seed) {
+        long h = n * 0x9E3779B97F4A7C15L ^ seed * 0xC2B2AE3D27D4EB4FL;
+        h = (h ^ h >>> 29) * 0xBF58476D1CE4E5B9L;
+        return ((h ^ h >>> 32) & 0xFFFF) / 65535F;
+    }
+
     private void blink(MariachiEntity m, float partial, BandState s) {
         if (s.asleep()) return;
         int period = 70 + Math.floorMod(m.getId() * 31, 60);
-        float phase = (m.tickCount + partial + Math.floorMod(m.getId() * 17, period)) % period;
+        float phase = (float) ((clock(m, partial) + Math.floorMod(m.getId() * 17, period)) % period);
         if (phase < 3) scale(bone("eyelids"), 1);
     }
 
     // ------------------------------------------------------------------ talking
+
+    /** ...and the shapes his mouth makes of it (Rhubarb's, as the singer's in a song and as Papon's: when, which). */
+    private record Said(float[] when, char[] shape) {}
+    private static final Map<String, Said> SAID = new HashMap<>();
 
     /** voice/band.json (tools/gen_band_voice.py): each recorded line's loudness, {@link #talkRate} a second. */
     @org.jetbrains.annotations.Nullable private static java.util.Map<String, float[]> talkEnv;
@@ -345,6 +490,15 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
                     for (int i = 0; i < env.length; i++) env[i] = a.get(i).getAsFloat();
                     talkEnv.put(e.getKey(), env);
                 }
+                for (var e : j.getAsJsonObject("mouth").entrySet()) {
+                    com.google.gson.JsonArray a = e.getValue().getAsJsonArray();
+                    Said said = new Said(new float[a.size()], new char[a.size()]);
+                    for (int i = 0; i < a.size(); i++) {
+                        said.when[i] = a.get(i).getAsJsonArray().get(0).getAsFloat();
+                        said.shape[i] = a.get(i).getAsJsonArray().get(1).getAsString().charAt(0);
+                    }
+                    SAID.put(e.getKey(), said);
+                }
             }
         } catch (Exception ignored) {}
         return talkEnv;
@@ -357,13 +511,47 @@ public class MariachiModel extends GeoModel<MariachiEntity> {
         int sep = sp.indexOf('\u001f');
         String key = sep < 0 ? sp : sp.substring(0, sep);
         if (!key.startsWith("speech.papon.band.")) return;
-        float[] env = talkEnv().get(key.substring("speech.papon.band.".length()));
+        lips(key.substring("speech.papon.band.".length()), (m.speechAge() + partial) / 20F * m.voicePitch());
+    }
+
+    /** What he lets out as his soul is asked for, and as it goes (GuardianScene.CRIES): a sound of the scene's and not a line of his, so there is no bubble to go by. */
+    private void cry(MariachiEntity m, float partial) {
+        com.groid.papon.boss.PaponBossEntity b = m.hired() ? null : GuardianFx.boss();
+        if (b == null || b.getBossState() != com.groid.papon.boss.BossState.P4_SOULS) return;
+        float t = b.ticksInState() + partial - com.groid.papon.boss.GuardianScene.at("band");
+        for (com.groid.papon.boss.GuardianScene.Cry c : com.groid.papon.boss.GuardianScene.CRIES)
+            if (c.who() == m.getRole().ordinal() && t >= c.at()) lips(c.line(), (t - c.at()) / 20F * c.pitch());
+    }
+
+    /** His mouth, {@code sec} into a recorded line. */
+    private void lips(String line, float sec) {
+        float[] env = talkEnv().get(line);
         if (env == null) return;
-        float at = (m.speechAge() + partial) / 20F * m.voicePitch() * talkRate;
+        float at = sec * talkRate;
         int i = (int) at;
         if (i >= env.length - 1) return;
         float v = Mth.lerp(at - i, env[i], env[i + 1]);
-        mouthOpen(2.2F * v, 1F - 0.12F * v);
+        Said said = SAID.get(line);
+        if (said == null || said.when.length == 0) {
+            mouthOpen(2.2F * v, 1F - 0.12F * v);
+            return;
+        }
+        int n = 0;
+        while (n + 1 < said.when.length && said.when[n + 1] <= sec + 0.03F) n++;
+        Shape now = SHAPES.getOrDefault(said.shape[n], SHAPES.get('X')), was = n == 0 ? SHAPES.get('X') : SHAPES.getOrDefault(said.shape[n - 1], SHAPES.get('X'));
+        float k = smooth((sec + 0.03F - said.when[n]) / 0.07F), loud = Mth.clamp(v / 0.12F, 0, 1);
+        float open = Mth.lerp(k, was.open, now.open) * (1.1F + 1.0F * v) * loud;           // (wide: it is all anybody sees of a small mouth under a big hat)
+        // (what the pose has his mouth doing gives way to what he is saying)
+        CoreGeoBone lip = bone("lip_low");
+        if (lip != null) lip.setPosY(0);
+        mouthOpen(open, Mth.lerp(k, was.width, now.width));
+        scale(bone("teeth"), Mth.lerp(k, was.teeth, now.teeth) * Mth.clamp(open, 0, 1));
+        scale(bone("tongue"), Mth.lerp(k, was.tongue, now.tongue) * Mth.clamp(open - 0.5F, 0, 1));
+        for (String brow : new String[]{"brow_r", "brow_l"}) {
+            CoreGeoBone br = bone(brow);
+            if (br != null) br.setPosY(br.getPosY() + 0.7F * v);
+        }
+        rot(bone("body"), -3.5F * v, 0, 0);
     }
 
     /** Eases {@code v} toward {@code to} at {@code rate} per tick, frame-rate independent. */

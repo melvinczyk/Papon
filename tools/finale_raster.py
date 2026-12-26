@@ -328,6 +328,9 @@ def lights(x, y, z, li, wi, ke, out):
         k = min(1.0, max(0.0, 1 - d2)) ** 2
         for c in range(3):
             out[3 + c] += k * ke[i, 4 + c]
+    if n == 3:                                # before the show: the moon out of doors (Show.moon), or plain
+        for c in range(3):
+            out[c] = li[c]
     if far:                                   # outside: only the gags' lamps (the moon on the giants at the window)
         return
     for i in range(wi.shape[0]):
@@ -335,7 +338,7 @@ def lights(x, y, z, li, wi, ke, out):
         k = min(1.0, max(0.0, 1 - d2)) ** 2 * wi[i, 4]
         for c in range(3):
             out[3 + c] += k * wi[i, 5 + c]
-    if n == 0:
+    if n == 0 or n == 3:
         return
     stage = z >= 599.6
     wash = min(1.0, max(0.0, (z - 588) / 11)) * 0.35 * li[2]

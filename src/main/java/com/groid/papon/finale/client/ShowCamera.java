@@ -162,7 +162,15 @@ final class ShowCamera {
         // "Listen to them. They LOVE me."
         add(ROADIE, "love", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(10.5, 1.9, 573.4), him(t).add(0, -0.15, 0), 50F), 0.6 * Cam.ease(k)), t -> List.of(ghost(t)));
         // what they are cheering: a roadie has set down the mic stand. It bows
-        add(WISPS, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(9.6, 4.7, 588.6), Room.MIC.add(0.1, 0.2, 0.6), 30F), 0.7 * Cam.ease(k)), t -> List.of(one("roadie", t, 0.6)));
+        add(MAESTRO, "backs", Size.WIDE, (c, k, t) -> Cam.push(Cam.look(v(9.6, 4.7, 588.6), Room.MIC.add(0.1, 0.2, 0.6), 30F), 0.7 * Cam.ease(k)), t -> List.of(one("roadie", t, 0.6)));
+        // one who is not cheering for a microphone: his singer. Past his shoulder; the hat off; and he runs
+        add(MAESTRO + 38, "maestro", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(13.0, 2.0, 571.4), who("maestro", MAESTRO, 0.62), 34F), 0.5 * Cam.ease(k)), t -> List.of(one("maestro", t, 0.7)));
+        // both arms out; straight through him; nobody in them
+        add(MAESTRO + 76, "through4", Size.FULL, (c, k, t) -> Cam.look(v(19.3, 1.9, 569.4), v(13.7, 1.55, lerp(Cam.ease(k), 571.0, 568.9)), 48F), t -> List.of(ghost(t)));
+        // round, and he looks up at him
+        add(MAESTRO + 106, "jefe4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.7, 2.2, 571.9), who("maestro", WISPS - 1, 0.58), 30F), 0.35 * Cam.ease(k)), t -> List.of(one("maestro", t, 0.7)));
+        // and over his head: him, who for once has nothing to say; a hand on that head, or as near as it gets
+        add(WISPS, "jefe5", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(16.1, 2.3, 566.9), v(13.6, 1.8, 570.4), 42F), 0.25 * Cam.ease(k)), t -> List.of(ghost(t)));
         // past his ear and round the whole hall, the camera turning after them
         add(THEYALL - 4, "wisps", Size.WIDE, (c, k, t) -> Cam.settle(u -> Cam.look(v(15.2, 2.9, 566.9), v(13.2, 2.6, 580).lerp(Wisps.at(Wisps.W.PURPLE, u), 0.35 * Cam.ease(k) + 0.1), 64F), t, 1.4F, 0.8F), t -> List.of());
         // stopped dead in a row before everybody

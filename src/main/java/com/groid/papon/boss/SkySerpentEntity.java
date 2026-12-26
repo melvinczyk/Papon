@@ -87,10 +87,19 @@ public class SkySerpentEntity extends Entity {
     }
 
     /** How far along its path its head is. */
-    public double head(float partial) { return age(partial) * SPEED; }
+    public double head(float partial) { return fromTheMoon() ? GuardianScene.run(kind(), age(partial)) : age(partial) * SPEED; }
 
     /** Puts it out of its portal long ago (already circling: after a reload). */
     public void circling() { entityData.set(DATA_BORN, (int) ((level().getGameTime() - 20 * 40) & 0x7FFFFFFF)); }
+
+    /** Out of the moon's mouth, round the arena and down into it (boss/GuardianScene), before anything else it does. */
+    public void outOfTheMoon() {
+        CompoundTag tag = entityData.get(DATA_DIVES).copy();
+        tag.putBoolean("moon", true);
+        entityData.set(DATA_DIVES, tag);
+    }
+
+    public boolean fromTheMoon() { return entityData.get(DATA_DIVES).getBoolean("moon"); }
 
     public Vec3 portal() { return new Vec3(entityData.get(DATA_PORTAL)); }
 
@@ -110,7 +119,7 @@ public class SkySerpentEntity extends Entity {
                 rings.add(new SerpentPath.Ring(l.getDouble(0), new Vec3(l.getDouble(1), l.getDouble(2), l.getDouble(3)), l.getDouble(4),
                         l.getDouble(5), l.getDouble(6), l.getDouble(7), (int) l.getDouble(8), l.getDouble(9)));
             }
-            path = new SerpentPath(portal(), position(), o.x(), o.y(), (int) o.z(), dives, rings);
+            path = key.getBoolean("moon") ? GuardianScene.path(kind(), position(), dives, rings) : new SerpentPath(portal(), position(), o.x(), o.y(), (int) o.z(), dives, rings);
             pathKey = key;
         }
         return path;
@@ -198,22 +207,43 @@ public class SkySerpentEntity extends Entity {
         return out;
     }
 
-    public void roar() {
+    public void roar() { roar(true); }
+
+    /** {@code heard}: not in his scene, which has its own (GuardianCues). */
+    public void roar(boolean heard) {
         entityData.set(DATA_ROAR, (int) (level().getGameTime() & 0x7FFFFFFF));
-        if (level() instanceof ServerLevel level) {
+        if (heard && level() instanceof ServerLevel level) {
+            // (to everyone in the bowl: it is a hundred blocks up, and the server only tells those within sixteen)
             Vec3 h = path().at(head(0));
-            level.playSound(null, h.x, h.y, h.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 3.0F, kind() == QUETZAL ? 0.55F : 0.42F);
+            var sound = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(com.groid.papon.PaponMod.id(kind() == QUETZAL ? "guardian.roar1" : "guardian.roar2")));
+            var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound, SoundSource.HOSTILE, h.x, h.y, h.z, 1, 0.96F + 0.08F * random.nextFloat(), random.nextLong());
+            for (net.minecraft.server.level.ServerPlayer p : level.players()) if (p.distanceToSqr(h) < 256 * 256) p.connection.send(packet);
         }
     }
 
     /** How wide its jaws are open (0..1): a roar, then the jaws working slowly. */
     public float jaw(float partial) {
-        long now = level().getGameTime() & 0x7FFFFFFFL;
-        long d = (now - entityData.get(DATA_ROAR)) & 0x7FFFFFFFL;
-        float t = d > (1L << 30) ? 999 : d + partial;
-        float roar = t < 50 ? (float) Math.sin(Math.min(1, t / 8.0) * Math.PI / 2) * (t > 34 ? 1 - (t - 34) / 16F : 1) : 0;
-        float idle = 0.12F + 0.1F * (float) Math.sin((tickCount + partial) * 0.05 + kind() * 2);
+        return Math.max(jaw(roared(partial), tickCount + partial, kind()), fromTheMoon() ? GuardianScene.bares(kind(), (float) age(partial)) : 0);
+    }
+
+    /** ...{@code t} ticks after it roared (a big number: it has not), {@code time} its own clock. */
+    public static float jaw(float t, float time, int kind) {
+        float roar = t >= 0 && t < 50 ? (float) Math.sin(Math.min(1, t / 8.0) * Math.PI / 2) * (t > 34 ? 1 - (t - 34) / 16F : 1) : 0;
+        float idle = 0.2F + 0.12F * (float) Math.sin(time * 0.05 + kind * 2);
         return Math.max(roar, idle);
+    }
+
+    /** Ticks since it last roared (a big number: it has not). */
+    public float roared(float partial) {
+        long d = ((level().getGameTime() & 0x7FFFFFFFL) - entityData.get(DATA_ROAR)) & 0x7FFFFFFFL;
+        return d > (1L << 30) ? 999 : d + partial;
+    }
+
+    /** What roaring does to its head, {@code t} ticks into it: up, and shaken from side to side like something it has by the neck {yaw, pitch, roll}, radians. */
+    public static float[] thrash(float t, int kind) {
+        if (t < 0 || t >= 50) return new float[3];
+        float k = Math.min(1, t / 6) * (t > 30 ? 1 - (t - 30) / 20 : 1), way = kind == 0 ? 1 : -1;
+        return new float[]{way * 0.17F * k * (float) Math.sin(t * 0.95), 0.16F * (float) Math.sin(Math.min(1, t / 10) * Math.PI) - 0.05F * k + 0.03F * k * (float) Math.sin(t * 2.3), way * 0.22F * k * (float) Math.sin(t * 0.95 - 0.7)};
     }
 
     @Override

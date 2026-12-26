@@ -3,6 +3,42 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
+## 0-solid. Nobody walks through anything (2026-12-25, the user: "fix inconsistencies in it like the possessed paladin walks right through a chair"): simulator only, **not seen in game**
+
+- **`python3.11 tools/finale_through.py`** (after `finale_sim.sh`; about 25 s): bodies in props, in blocks and in each other, what comes, goes or jumps within a shot, and what is elsewhere after a cut that shows the same place. Only what the
+  camera sees, worst first. What it still lists is meant: people sat on chairs, the coats kobold, the maestro's hug, the slime splitting, the bowling, `BIG` holding `SMALL`, whoever changes place between two gags.
+- Fixed: the Paladin (the spare chair stood in his way in; he goes round his own), the Enforcer beside the chair he brings, Makima before her chair, the girls one behind the other after the Paladin, nobody of the crowd in the doors' swing,
+  a stool under the slime, the glasses along the bar from out of the picture, Papon's card and Melvin's phone until the cut. What a gag needs is there from its cut on and until one (`cut(...)` in `Room.props`): do the same for a new one.
+- Gerbin's pillow was never seen in the simulator (recorded 6000 blocks from itself: `mob_meshes.work_out`).
+
+## 0-retouch. Every animation of Acts I to IV gone over (2026-12-25, "Retouch the animations to make them all better"): with the user, simulator only, **not seen in game**
+
+No joke, line, time or order changed. Rules, critic, arms and snaps checked. What was wrong most: clips that ended before their shot did (he stood frozen up to 13 s), and the same gesture for everybody.
+- **A clip of his own for each player's announcement** (`g_mc_<x>`, acted to the words; `g_fling_<x>` on into the next), and `g_host`, `g_getup`, `g_noise`, `g_groids`, `g_hurrah`. Written with `played()` in `gen_finale_anims.py` ("the retouch"):
+  one row a pose, everything the row does not say eased.
+- **Remade under their old names** (`RETOUCHED`): stand, vip, glide, walk, dangle, wheel, drive, admire, honest, smug, awe. **Longer** (`LONGER`), so nothing stops in its shot; clips held longer than they last breathe on (`ALIVE`).
+- **Weight** (`acting.weight`): he leans away from an arm that goes up, rises and stretches with it, his body a moment ahead of the hand. The truck's rig has none: the fight's locked clips are as they were.
+- **His tail turns with his body** (`tail_on`): when he tipped, a slit opened under him and he was seen to be hollow.
+- **The mourners** shake in three ways (`m_quake/2/3`, dealt by `QUAKES`), peep, tilt their heads together at the ghost. **The players** stand over one hip and are thrown back by the big hits (`Band.stance`).
+- **The trumpeter** (`fin_mop/double/wave`): his waving arm was behind his own head, and in the game his trumpet hung in the air before his mouth (`BandHands` leaves actors out; the simulator hid the trumpet, so it was never seen).
+  `gen_band_anims.in_hand` puts it in his left hand. For his arm to be seen up: Z the other way once X is past -90, or X near 0 and Z 130 to 150.
+- **Snaps**: the Hydra's straws, Ignis and whoever has to turn right round for the picture (`Rigs.faces`, `between`), the Paladin at his chair, the trombone's slide, the last hit.
+- **Baking**: `gen_finale_anims.py` does the clips side by side (all: about 5 minutes, it was 15; `--only a,b` about 1), then `finale_hand.py`. Look at a clip: `finale_hand.py --look`.
+
+To look at in the game: the trumpet in his hand, the announcements against the microphone, the picture.
+
+## 0-touch. The touch-up of Acts I to IV (2026-12-25, once the fight's scenes were locked): with the user, simulator only, **not seen in game**
+
+No joke, line or order changed. Rules and critic PASS. Six things:
+- **Moonlight** (`Show.moon`, over everything out of doors before COAST): a little at the wake, the whole road. In the game it is multiplied into the light map (`FinaleLight.map`), in the simulator a frame's three-number `light`.
+- **A lamp on whoever a shot is of** (`Show.hung()` = `KEYS` + one on every `rope:` mark of a take, as strong as they need there): a new take has it by itself. Not in the dark (DARK4..BURST4). At most 14 lamps at once; a part of the hall takes 16 (`Lamps.MOST`). The hall and the song's lights are up a little.
+- **His face further** (`OfrendaFace.Look.played()`: corners, brows, tilt; the mourners' as well).
+- **The altar** holds what his death left: the marigolds and the coupon (`Rope.KEEPS`).
+- **The maestro** (`MAESTRO`, 132 ticks after "backs", takes `maestro/through4/jefe4/jefe5`): everybody is cheering a microphone stand but his singer: hat off, runs, the hug goes straight through him; a hand on his head, or as near as it gets. No line. Clip `fin_maestro` (`gen_band_anims.py --only fin_maestro`), `Room.maestro`, `BandState.FIN_MAESTRO`; his shades stay off. Everything after it is 132 ticks later (6.6 s).
+- **Captions as the words are said** (`voice/captions.json` has the `finale_` lines, `Captions.ups`, `OfrendaScript.caption`). The bosses' lines (`cast_`) still come up whole.
+
+To look at in the game: the moonlight, the maestro's clip and his hat, the captions' timing, the first picture after the black.
+
 ## 0-now. Steadier, livelier, lighter (2026-12-22, after the in-game round `8d96c84`)
 
 *"make things more consistent in animation and higher quality, so more unique things and maybe performance too so that players don't have issues and get lagged behind or get frozen"*

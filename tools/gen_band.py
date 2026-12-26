@@ -3,7 +3,7 @@
 
 Writes, under src/main/resources/assets/papon/:
   geo/entity/mariachi.geo.json   textures/entity/mariachi.png    (256x256)
-  geo/entity/arena_fan.geo.json  textures/entity/arena_fan.png   (128x128)
+  geo/entity/arena_fan.geo.json  textures/entity/arena_fan.png   (256x256)
 
 Both keep the Walking Crops Papon's body, arms, legs and brows bone for bone at the same UVs
 (tools/src/papon_base.png), like every other Papon in the mod.
@@ -516,7 +516,7 @@ def mariachi():
 # ===================================================================== the crowd
 
 def arena_fan():
-    m = Model('arena_fan', 4242)
+    m = Model('arena_fan', 4242, tex=256)
     # a little open mouth for the cheering (under the painted bar)
     m.add(bone('mouth_in', [0, 10, -8], 'body', [m.box([-4, 9, -8.06], [8, 1, 1], (52, 20, 16))]))
     straw = (222, 192, 110)
@@ -571,7 +571,37 @@ def arena_fan():
             m.box([x - 0.5, -3, -2], [3, 3, 3], (214, 60, 48), noise=0.08,
                   extra=lambda p, f: [p.put(int(r[0]) + 1, int(r[1]) + 1, (250, 214, 90)) for r in f.values()]),
         ]))
-    return m.save()
+    # (2026-12-24, the aura farm) one of them is a girl, in the muchachas' skirt, marigolds and lashes; and the rose he throws her, off no bone of hers
+    # (client/AuraCrowd puts it where it flies)
+    from gen_finale_mourner import lady
+    lady(m)
+    m.add(bone('rose', [0, 0, 0], None))
+    return roses(m.save())
+
+
+def roses(saved):
+    """The rose of fight_props on the fans' rig, its pictures in the sheet's free rows."""
+    import json
+    import os
+    import numpy as np
+    from PIL import Image
+    from geo_util import ASSETS
+    import cantina
+    import gen_weapons
+    path = os.path.join(ASSETS, 'geo/entity/arena_fan.geo.json')
+    geo = json.load(open(path))
+    s = gen_weapons.Sheet(200)
+    next(b for b in geo['minecraft:geometry'][0]['bones'] if b['name'] == 'rose')['cubes'] = cantina.props.cubes(s, cantina.props.model.rose(), at=(0, -12, 0))
+    s.pack()
+    with open(path, 'w', newline='\n') as f:
+        json.dump(geo, f, separators=(',', ':'))
+    p = os.path.join(ASSETS, 'textures/entity/arena_fan.png')
+    im = np.asarray(Image.open(p).convert('RGBA')).copy()
+    im[200:] = 0
+    for (x, y), a in s.put:
+        im[y:y + a.shape[0], x:x + a.shape[1]] = a
+    Image.fromarray(im, 'RGBA').save(p)
+    return saved
 
 
 if __name__ == '__main__':
@@ -580,3 +610,9 @@ if __name__ == '__main__':
     import gen_weapons                       # (2026-12-22) the instruments and the chair as drawn now; here only their bones and pivots count
     import instruments
     instruments.patch(gen_weapons.Sheet, gen_weapons.cube)
+    import band_eyes
+    band_eyes.patch('mariachi')
+    import fan_face                          # the stands' mouths, eyes and lids, last (gen_muertos.py band: the dead's)
+    fan_face.patch()
+    import fan_gear                          # and their hats, flags and maracas
+    fan_gear.patch()

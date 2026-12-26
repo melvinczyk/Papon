@@ -22,7 +22,8 @@ public final class PotatoSky {
     /** It stays a while after he falls (or you step away), so it does not flicker at the edge. */
     private static final int LINGER = 100;
 
-    private static boolean on;
+    private static boolean on, bare;
+    private static final ResourceLocation NOTHING = PaponMod.id("textures/environment/nothing.png");
     private static int sinceSeen = LINGER;
 
     private PotatoSky() {}
@@ -33,12 +34,13 @@ public final class PotatoSky {
                 mc.player.getBoundingBox().inflate(RANGE), PaponBossEntity::isAlive).isEmpty();
         sinceSeen = fight ? 0 : Math.min(LINGER, sinceSeen + 1);
         boolean want = mc.level != null && sinceSeen < LINGER;
-        if (want != on) set(mc.getTextureManager(), want);
+        boolean none = want && DeathFx.boss() != null;                 // (its own two: DeathFx.sky)
+        if (want != on || none != bare) { bare = none; set(mc.getTextureManager(), want); }
     }
 
     private static void set(TextureManager textures, boolean potato) {
         on = potato;
-        textures.register(SUN, new SimpleTexture(potato ? POTATO_SUN : SUN));
-        textures.register(MOON, new SimpleTexture(potato ? POTATO_MOON : MOON));
+        textures.register(SUN, new SimpleTexture(bare ? NOTHING : potato ? POTATO_SUN : SUN));
+        textures.register(MOON, new SimpleTexture(bare ? NOTHING : potato ? POTATO_MOON : MOON));
     }
 }

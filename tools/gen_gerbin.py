@@ -259,3 +259,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    import wares
+    wares.patch('gerbin')

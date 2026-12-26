@@ -708,12 +708,8 @@ public final class Coliseum {
         double b2 = b + CAVEA + 3.5;
         int zt = (int) Math.round(-b2);
         int ht = rowHeight(3) + 1;
-        p.put(0, ht, zt, ModBlocks.ARENA_GOLD::get);
-        p.put(0, ht + 1, zt - 1, ModBlocks.ARENA_GOLD::get);
-        p.put(0, ht + 2, zt - 1, ModBlocks.ARENA_GOLD::get);
-        p.put(-1, ht, zt, ModBlocks.ARENA_GOLD::get);
-        p.put(1, ht, zt, ModBlocks.ARENA_GOLD::get);
-        if (dead) p.put(0, ht + 3, zt - 1, skull(Direction.SOUTH));          // a skull crowning the throne
+        for (int x = -1; x <= 1; x++) p.put(x, ht, zt, ModBlocks.ARENA_BARRIER::get);          // the throne: its mesh is drawn here (ColiseumCrowdRenderer.throne), these only keep people out of it
+        for (int y = 1; y <= 2; y++) p.put(0, ht + y, zt - 1, ModBlocks.ARENA_BARRIER::get);
         int top = rowHeight(4) + 5;
         for (int cx : new int[]{-6, 6}) {
             int z0 = (int) Math.round(-(b + CAVEA + 0.5) * Math.sqrt(1 - (cx * cx) / Math.pow(a + CAVEA + 0.5, 2)));
@@ -828,7 +824,7 @@ public final class Coliseum {
                 while (j < n && arc[j + 1] < s) j++;
                 double phi = (j + 0.5) * Math.PI * 2 / n;
                 double x = aa * Math.cos(phi), z = bb * Math.sin(phi);
-                boolean take = rng.nextDouble() < 0.62;
+                boolean take = rng.nextDouble() < 0.62 || r == 0 && z > 0 && Math.abs(x) < AuraScene.ROW;       // (her row is full)
                 int fanSeed = rng.nextInt();
                 if (!take || inAisle(phi, d, a, b) || inBox(x, z, r) || inStatue(x, z, d, a)) continue;
                 // facing in, along the ellipse's normal
@@ -907,6 +903,50 @@ public final class Coliseum {
     }
 
     public boolean built() { return started && pending == null; }
+
+    /** What is torn out of it (boss/Ruin), by the tick it goes on and the tick it is back; and each block as it was, with whatever it knew. */
+    @Nullable private Map<Integer, List<BlockPos>> goes, comes;
+    private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new HashMap<>();
+    private final Map<BlockPos, CompoundTag> knew = new HashMap<>();
+
+    /** Scene 7: the blocks of it that go, or are back, on this tick. */
+    public void wreck(ServerLevel level, BossState s, int t) {
+        if (s != BossState.P5_LOOSE && was.isEmpty()) return;
+        if (goes == null) {
+            goes = new HashMap<>();
+            comes = new HashMap<>();
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            for (long[] bl : blocks()) {
+                BlockPos p = BlockPos.of(bl[0]);
+                int x = p.getX() - center.getX(), y = p.getY() - center.getY(), z = p.getZ() - center.getZ(), g = Ruin.gone(x, y, z);
+                if (g == Ruin.NEVER || !seen.add(bl[0]) || Block.stateById((int) bl[1]).is(ModBlocks.ARENA_BARRIER.get())) continue;
+                goes.computeIfAbsent(g, k -> new ArrayList<>()).add(p);
+                comes.computeIfAbsent(Ruin.back(x, y, z), k -> new ArrayList<>()).add(p);
+            }
+        }
+        if (s == BossState.P5_LOOSE) for (BlockPos p : goes.getOrDefault(t, List.of())) {
+            BlockState now = level.getBlockState(p);
+            if (!ModBlocks.isArena(now)) continue;
+            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(p);
+            if (be != null) knew.put(p, be.saveWithoutMetadata());
+            was.put(p, now);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        else if (s == BossState.P5_THRONE) for (BlockPos p : comes.getOrDefault(t, List.of())) mend(level, p);
+        else for (BlockPos p : List.copyOf(was.keySet())) mend(level, p);
+    }
+
+    private void mend(ServerLevel level, BlockPos p) {
+        BlockState s = was.remove(p);
+        CompoundTag tag = knew.remove(p);
+        if (s == null) return;
+        level.setBlock(p, s, Block.UPDATE_CLIENTS);
+        net.minecraft.world.level.block.entity.BlockEntity be = tag == null ? null : level.getBlockEntity(p);
+        if (be == null) return;
+        be.load(tag);
+        be.setChanged();
+        level.sendBlockUpdated(p, s, s, Block.UPDATE_CLIENTS);
+    }
 
     /** Whether the blocks have started going up (it is only planned until the white-out of his scream). */
     public boolean started() { return started; }
@@ -1113,6 +1153,7 @@ public final class Coliseum {
         t.putInt("A", a);
         t.putInt("B", b);
         t.putBoolean("Dead", dead);
+        t.putBoolean("Ruined", !was.isEmpty());
         return t;
     }
 
@@ -1121,6 +1162,7 @@ public final class Coliseum {
         Coliseum c = new Coliseum(BlockPos.of(t.getLong("Center")), new Vec3(t.getDouble("GX"), t.getDouble("GY"), t.getDouble("GZ")),
                 a, b, t.getBoolean("Dead"));
         c.started = true;               // a saved coliseum was standing (or is finished from where it stopped)
+        if (t.getBoolean("Ruined")) c.pending = c.blocks();          // (left in the middle of his death: what the serpents tore out goes back in)
         return c;
     }
 

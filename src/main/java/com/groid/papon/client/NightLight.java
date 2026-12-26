@@ -45,6 +45,7 @@ public final class NightLight {
     private static float night, nightO;
     private static boolean crimson, dead;
     /** The lightmap was darkened last frame: force one more vanilla rebuild after the night lifts. */
+    private static float fires = 1, cold;
     private static boolean dirty;
     private static Field updateFlag, pixels, texture;
     private static boolean reflectionFailed;
@@ -63,26 +64,42 @@ public final class NightLight {
         nightO = night;
         float want = 0;
         crimson = false;
+        fires = 1;
+        cold = 0;
         dead = false;
+        PaponBossEntity boss = null;
         if (mc.level != null && mc.player != null) {
-            PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
-                    b -> b.inColiseum()).stream().findFirst().orElse(null);
+            boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
+                    b -> b.inColiseum() || b.getBossState() == com.groid.papon.boss.BossState.P6_OPEN).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
-                crimson = boss.isPhaseThree() && boss.moon() < 2;
+                // (his truck is under the real sky: only as much night as there is not already)
+                if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
+                // (his end has light of its own, and no fires of his: the stands were brown with them)
+                boolean end = boss.getBossState().theEnd();
+                crimson = boss.isPhaseThree() && boss.moon() < 2 && !end;
+                // (2026-12-24) the moon puts his fires out as it comes up, and lights the bowl itself: cold, until it is the dead's
+                fires = 1 - com.groid.papon.boss.TaleScene.moonrise(boss.getBossState(), boss.ticksInState());
+                cold = MuertosSky.lit(boss, 1);
                 dead = boss.moon() >= 2;
             }
         }
         // the lights go down slowly, come up a little quicker
         night += Mth.clamp(want - night, -0.06F, 0.05F);
         if (night < 0.002F) night = 0;
+        // (scene 8 opens on the night: it came down over its first shot, out of broad day)
+        if (boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P6_OPEN) night = nightO = want;
+        // (his song puts the lights out and up again in five ticks, not in a second: GodScene.night, as it is)
+        if (boss != null && boss.inColiseum() && com.groid.papon.boss.GodScene.on(boss.getBossState())) night = com.groid.papon.boss.GodScene.night(boss.getBossState(), boss.ticksInState());
+        // (day and night go over faster than that in it: DeathScene.night itself)
+        if (boss != null && boss.getBossState().theEnd()) night = com.groid.papon.boss.DeathScene.night(boss.getBossState(), boss.ticksInState());
     }
 
     /** Before the frame: have vanilla rebuild the lightmap (we darken it after). */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
-        if (night <= 0 && nightO <= 0 && !dirty) return;
+        if (night <= 0 && nightO <= 0 && DuskSky.at(event.renderTickTime) <= 0 && !dirty) return;
         LightTexture lt = Minecraft.getInstance().gameRenderer.lightTexture();
         if (!reflect()) return;
         try {
@@ -95,13 +112,12 @@ public final class NightLight {
     @SubscribeEvent
     public static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        float n = night(event.getPartialTick());
-        if (n <= 0) dirty = false;
-        else {
-            darkenLightmap(n);
-            dirty = true;
-            coverSky(event.getPoseStack(), n);
-        }
+        float n = night(event.getPartialTick()), dusk = DuskSky.at(event.getPartialTick());
+        dirty = n > 0 || dusk > 0;
+        if (dirty) darkenLightmap(n, dusk, DuskSky.dark(event.getPartialTick()));
+        DuskSky.draw(event.getPoseStack(), event.getPartialTick());
+        // (the night has a sky of its own: what goes over it is a shade of it, not the dark)
+        if (n > 0) coverSky(event.getPoseStack(), n * (1 - 0.72F * DuskSky.dark(event.getPartialTick())));
         // the moon: in the day sky too (phase four's moonrise: it is up, dark, before the night comes)
         MuertosSky.drawMoon(event.getPoseStack(), event.getPartialTick());
     }
@@ -137,7 +153,7 @@ public final class NightLight {
      * block light keeps its brightness (a brazier's glow still lights the stones round it), warmed to crimson
      * once the fire has come back.
      */
-    private static void darkenLightmap(float n) {
+    private static void darkenLightmap(float n, float dusk, float moon) {
         if (!reflect()) return;
         try {
             LightTexture lt = Minecraft.getInstance().gameRenderer.lightTexture();
@@ -153,9 +169,14 @@ public final class NightLight {
                     float f = Mth.lerp(n, 1F, keep);
                     float tr = 1, tg = 1, tb = 1;
                     if (crimson && block > 0 && block < 15) {          // 15 is his spotlight: white
-                        float w = bl * n;
+                        float w = bl * n * fires;
                         tg = 1 - 0.38F * w;
                         tb = 1 - 0.45F * w;
+                    }
+                    if (crimson && cold > 0 && block > 0 && block < 15) {
+                        float w = bl * n * cold;
+                        tr *= 1 - 0.56F * w;
+                        tg *= 1 - 0.26F * w;
                     }
                     if (dead && block > 0 && block < 15) {
                         // the dead's: everything lit by spirit fire and ectoplasm, cold blue (15 is his own light: white)
@@ -163,6 +184,11 @@ public final class NightLight {
                         tr = 1 - 0.45F * w;
                         tg = 1 - 0.08F * w;
                     }
+                    // the sky's share of it goes the colour of the sky (boss/Dusk)
+                    float s = dusk * sky / 15F * (1 - bl * bl);
+                    tr *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[0], com.groid.papon.boss.Dusk.MOONLIGHT[0]));
+                    tg *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[1], com.groid.papon.boss.Dusk.MOONLIGHT[1]));
+                    tb *= Mth.lerp(s, 1, Mth.lerp(moon, com.groid.papon.boss.Dusk.LIGHT[2], com.groid.papon.boss.Dusk.MOONLIGHT[2]));
                     r = Mth.clamp(r * f * tr, 0, 1);
                     g = Mth.clamp(g * f * tg, 0, 1);
                     b = Mth.clamp(b * f * tb, 0, 1);

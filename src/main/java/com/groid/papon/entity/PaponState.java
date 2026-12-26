@@ -12,7 +12,7 @@ package com.groid.papon.entity;
  *                  |  \--> SLEEP_SETUP --> SLEEPING <--> SLEEP_FLINCH  (night; chancla)
  *                  |                         |--> WAKING --> WALKING      (morning)
  *                  |                         \--> ANGRY_WAKE --> WALKING  (2% chancla)
- *                  +--> ARRIVED --> QUEUED --> PRESENTING --> BUSTED   (in line at the Taco Truck,
+ *                  +--> ARRIVED --> QUEUED --> PRESENTING --> TRUCK --> BUSTED   (in line at the Taco Truck,
  *                          |                                            his coupon, the fraud)
  *                          +--> WAITING   (a truck with nobody at the window: forever)
  * </pre>
@@ -44,7 +44,11 @@ public enum PaponState {
     ANGRY_WAKE(52),
     QUEUED(0),
     PRESENTING(48),
-    BUSTED(0);
+    BUSTED(0),
+    /** The scene at the window (boss/BossState.TRUCK): questioned, he points at you; "...¿el chef?" */
+    TRUCK(0),
+    /** The truck open again (boss/BossState.P6_OPEN): up beside you with his voucher, one more time. */
+    SHOP(0);
 
     /** Ticks this state lasts before it advances on its own; 0 = until something else moves it on. */
     public final int duration;
@@ -66,7 +70,7 @@ public enum PaponState {
     public boolean isAsleep() { return this == SLEEP_SETUP || this == SLEEPING || this == SLEEP_FLINCH; }
 
     /** States at the Taco Truck, where he is done travelling (and may stand under its awning). */
-    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED; }
+    public boolean atTruck() { return this == ARRIVED || this == WAITING || this == QUEUED || this == PRESENTING || this == BUSTED || this == TRUCK || this == SHOP; }
 
     public static PaponState byId(int id) {
         PaponState[] all = values();

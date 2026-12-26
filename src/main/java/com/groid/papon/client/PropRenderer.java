@@ -224,7 +224,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 lit = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
                 pose.pushPose();
                 pose.scale(5F, 5F, 5F);
-                BossRenderer.drawRays(pose, buffers, Math.min(1F, age / 30F), age * 0.6F, 0F);
+                BossRenderer.drawRays(pose, buffers, Math.min(1F, age / 30F), age * 0.6F, 0F, false);
                 pose.popPose();
                 pose.mulPose(Axis.YP.rotationDegrees(age * 1.2F));
                 pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.04F) * 10F));
@@ -270,7 +270,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 pose.mulPose(Axis.YP.rotationDegrees(-p.getYRot()));
                 pose.mulPose(Axis.ZP.rotationDegrees(14F * (1F - drop)));
                 pose.scale(1.5F, 1.5F, 1.5F);
-                pose.translate(-0.5, -0.7 * drop, -0.5);
+                pose.translate(0, 0.5 - 0.7 * drop, 0);          // (drawSolid centres it: it stands on the sand, not in it)
             }
             default -> {
                 pose.popPose();

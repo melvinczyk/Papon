@@ -142,7 +142,8 @@ tasks.register('packLibs') {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
+    // (-PnoPackMods: without them; a headless `runServer` needs it, Opposing Force loads a client class there and dies)
+    if (!project.hasProperty('noPackMods')) packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
     implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
     // the finale's offline simulator (src/test: finale/OfrendaSimTest): checks every tick of a scene and writes its timeline for the animatic

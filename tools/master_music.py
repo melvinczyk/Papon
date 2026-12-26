@@ -19,6 +19,8 @@ from scipy.ndimage import maximum_filter1d
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'papon', 'sounds', 'music')
 TARGET = -10.0          # LUFS over the whole song
+# a segment that has to stand by itself: the guitar's intro, alone under a full stadium for all of scene 3 (2026-12-24), as loud as the whole band
+OWN = {'song': {'intro': -10.0}}
 CEILING = 10 ** (-0.8 / 20)
 LOOKAHEAD = 0.004       # s
 RELEASE = 0.08          # s
@@ -46,6 +48,23 @@ def limit(x, sr):
     return x * gs[:, None]
 
 
+def write(f, out, sr):
+    with sf.SoundFile(f, 'w', sr, out.shape[1], format='OGG', subtype='VORBIS') as w:
+        # in chunks: one big write overflows libsndfile's Vorbis encoder's stack on Windows
+        for i in range(0, len(out), 1 << 15):
+            w.write(out[i:i + (1 << 15)].astype(np.float32))
+
+
+def own(folder):
+    for n, target in OWN.get(os.path.basename(folder), {}).items():
+        f = os.path.join(folder, n + '.ogg')
+        d, sr = sf.read(f, always_2d=True)
+        loud = pyln.Meter(sr).integrated_loudness(d)
+        if target - loud > 0.7:
+            write(f, limit(d * 10 ** ((target - loud) / 20), sr), sr)
+        print(f'{n}: {loud:.1f} -> {pyln.Meter(sr).integrated_loudness(sf.read(f, always_2d=True)[0]):.1f} LUFS')
+
+
 def master(folder):
     files = sorted(glob.glob(os.path.join(folder, '*.ogg')))
     if not files:
@@ -65,10 +84,7 @@ def master(folder):
     k = 10 ** (gain / 20)
     for f, d in zip(files, data):
         out = limit(d * k, sr)
-        with sf.SoundFile(f, 'w', sr, out.shape[1], format='OGG', subtype='VORBIS') as w:
-            # in chunks: one big write overflows libsndfile's Vorbis encoder's stack on Windows
-            for i in range(0, len(out), 1 << 15):
-                w.write(out[i:i + (1 << 15)].astype(np.float32))
+        write(f, out, sr)
     after = pyln.Meter(sr).integrated_loudness(np.concatenate([sf.read(f, always_2d=True)[0] for f in files]))
     print(f'{name}: {loud:.1f} -> {after:.1f} LUFS (+{gain:.1f} dB), {len(files)} segments')
 
@@ -77,3 +93,4 @@ if __name__ == '__main__':
     names = sys.argv[1:] or [d for d in os.listdir(ROOT) if os.path.isdir(os.path.join(ROOT, d))]
     for n in names:
         master(os.path.join(ROOT, n))
+        own(os.path.join(ROOT, n))

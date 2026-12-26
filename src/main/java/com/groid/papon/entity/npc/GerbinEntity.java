@@ -120,6 +120,11 @@ public class GerbinEntity extends TacoNpc {
         }
     }
 
+    /** One of them is still going round with his presents. */
+    static boolean owing(ServerLevel level, Vec3 near) {
+        return !level.getEntitiesOfClass(GerbinEntity.class, new net.minecraft.world.phys.AABB(near, near).inflate(REWARD_RADIUS), g -> g.isAlive() && (!g.owed.isEmpty() || g.getGerbinState() == GerbinState.GIVE)).isEmpty();
+    }
+
     private static void hand(Player p) {
         ItemStack pillow = new ItemStack(com.groid.papon.registry.ModItems.BODY_PILLOW.get());
         if (!p.getInventory().add(pillow)) p.drop(pillow, false);
@@ -301,7 +306,7 @@ public class GerbinEntity extends TacoNpc {
     private boolean trouble(ServerLevel level) {
         if (tickCount % 10 != 0) return troubleSeen;
         var box = getBoundingBox().inflate(TROUBLE_RADIUS);
-        troubleSeen = !level.getEntitiesOfClass(PaponBossEntity.class, box, PaponBossEntity::isAlive).isEmpty()
+        troubleSeen = !level.getEntitiesOfClass(PaponBossEntity.class, box, b -> b.isAlive() && b.getBossState() != com.groid.papon.boss.BossState.P6_OPEN).isEmpty()
                 || !level.getEntitiesOfClass(TacoVendorEntity.class, box, v -> v.getVendorState().unmasking()).isEmpty();
         return troubleSeen;
     }

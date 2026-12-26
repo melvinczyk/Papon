@@ -126,6 +126,8 @@ public final class AutoShot {
     /** -Pautoshot=band: El Requinto's band on a slab at 7000 7000: the item in hand, all thirteen walking in, the formation
      *  (front and side), the march, the count-in and the song, a creeper's knockout, the buffs logged, the bow home (papon_b*.png). */
     private static final boolean BAND = MODE.equals("band");
+    /** -Pautoshot=credits: the credits (/papon credits), a frame of every card, picture and player. */
+    private static final boolean CREDITS = MODE.equals("credits");
     /** -Pautoshot=finale: Act I of the finale (/papon finale): a frame at every beat of the scene, GUI on (the card, the subtitles)
      *  (papon_f*.png). */
     private static final boolean FINALE = MODE.equals("finale") || MODE.startsWith("finale:") || MODE.startsWith("finaleperf:");
@@ -153,6 +155,7 @@ public final class AutoShot {
         if (FINALE_WORLD) { finaleTour(mc); return; }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         tick++;
+        if (SceneShots.ON) { SceneShots.tick(mc, tick); return; }
         if (PHASE2) {
             phaseTwo(mc);
             return;
@@ -221,6 +224,10 @@ public final class AutoShot {
             glocke(mc);
             return;
         }
+        if (CREDITS) {
+            credits(mc);
+            return;
+        }
         if (FINALE) {
             finale(mc);
             return;
@@ -283,23 +290,17 @@ public final class AutoShot {
     }
 
     private static void followTheShow(Minecraft mc) {
-        TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
-        if (v != null) {
-            VendorState s = v.getVendorState();
-            int t = v.ticksInState();
-            if (s == VendorState.INSPECTING && t == 120) once(mc, "04_inspect");
-            if (s == VendorState.FRAUD && t == 20) once(mc, "05_fraud");
-            if (s == VendorState.EXPOSED && t == 30) once(mc, "06_exposed");
-            if (s == VendorState.UNMASK && t == 22) once(mc, "07_rip");
-            if (s == VendorState.UNMASK && t == 76) once(mc, "08_toque_off");
-            if (s == VendorState.UNMASK && t == 96) once(mc, "09_norwood");
-            if (s == VendorState.REALIZE && t == 50) once(mc, "10_realize");
-            if (s == VendorState.RAGE && t == 40) once(mc, "11_rage");
-        }
         PaponBossEntity b = nearest(mc, PaponBossEntity.class);
         if (b == null) return;
         BossState s = b.getBossState();
         int t = b.ticksInState();
+        // the scene at the truck: every panel of its storyboard, two thirds in
+        String[] cuts = {"offer", "pass", "over", "stop", "blank", "lean", "turn", "line", "eyes", "fraud", "rip", "counter", "tilt", "frozen", "down", "up", "end"};
+        for (int i = 0, from = 0; i < cuts.length && s == BossState.TRUCK; i++) {
+            int to = com.groid.papon.boss.VoiceLines.beat("truck." + cuts[i], 0);
+            if (t >= from && t < to && t >= from + (to - from) * 2 / 3) once(mc, String.format("truck_%02d", i + 1));
+            from = to;
+        }
         if (s == BossState.LEAP_OUT && t == 14) once(mc, "12_leap");
         if (s == BossState.CHUG && t == 60) once(mc, "13_chug");
         if (s == BossState.ROAR && t == 8) once(mc, "14_roar");
@@ -486,10 +487,10 @@ public final class AutoShot {
             case P2_KICK -> t == 13 ? "c14_kick" : null;
             case P2_COUNT -> t == 38 ? "c15_count_uno" : t == 75 ? "c16_count_tres" : t == 94 ? "c16b_count_cuatro" : t == 110 ? "c17_downbeat" : null;
             case P2_SHOWTIME -> t == 8 ? "c18_guitar_close" : t == 40 ? "c19_guitar_tilt" : t == 66 ? "c20_singer_aura" : null;
-            case P2_APOLOGY -> t == 30 ? "c21_walk_over" : t == 80 ? "c22_apology" : t == 135 ? "c23_aura_farm" : t == 172 ? "c24_aura_farm2" : null;
-            case P2_RESUME -> t == 10 ? "c25_where_were_we" : null;
-            case P2_HYPE -> t == 14 ? "c26_hype_ear" : t == 30 ? "c26b_hype_roar" : t == 60 ? "c27_hype_turn" : t == 72 ? "c27b_mas_fuerte" : t == 92 ? "c28_raise_roof"
-                    : t == 112 ? "c28b_raise_roof" : t == 132 ? "c29_tu" : t == 151 ? "c29b_erupt" : null;
+            case P2_APOLOGY -> t == 30 ? "c21_walk_over" : t == 80 ? "c22_apology" : t == 135 ? "c23_what_he_thinks" : null;
+            case P2_HYPE -> t == 8 ? "c24_drop" : t == 34 ? "c25_singer" : t == 60 ? "c26_ear" : t == 105 ? "c27_circle" : t == 155 ? "c28_ole" : t == 190 ? "c28b_band" : t == 272 ? "c29_wild" : t == 292 ? "c29b_sky" : null;
+            case P2_ROSE -> t == 30 ? "c30_smirk" : t == 74 ? "c31_rose" : t == 90 ? "c31b_wink" : t == 146 ? "c32_hers" : null;
+            case P2_RESUME -> t == 14 ? "c33_where_were_we" : t == 46 ? "c34_stance" : null;
             case P2_SOLO -> t == 10 ? "s1_solo_hands" : t == 36 ? "s2_solo_face" : t == 52 ? "s3_solo_reverse" : null;
             case P2_CUTAWAY -> t == 9 ? "s4_" + b.cutaway().name().toLowerCase(java.util.Locale.ROOT) + "_a"
                     : t == 28 ? "s4_" + b.cutaway().name().toLowerCase(java.util.Locale.ROOT) + "_b" : null;
@@ -500,7 +501,7 @@ public final class AutoShot {
         if (s == BossState.P2_APOLOGY && t == 83) mc.options.particles().set(net.minecraft.client.ParticleStatus.MINIMAL);
         if (s == BossState.P2_APOLOGY && t == 88) once(mc, "c22p_apology_no_particles");
         if (s == BossState.P2_APOLOGY && t == 92) mc.options.particles().set(net.minecraft.client.ParticleStatus.ALL);
-        if (s == BossState.IDLE && b.isPhaseTwo() && colMark < 0 && taken.contains("c25_where_were_we")) colMark = tick;
+        if (s == BossState.IDLE && b.isPhaseTwo() && colMark < 0 && taken.contains("c33_where_were_we")) colMark = tick;
         // the first sung word: the opening pyrotechnics (PyroShow), as you see them, him in the middle of the frame
         if (colMark > 0 && COLISEUM) {
             int k0 = tick - colMark;
@@ -1678,7 +1679,6 @@ public final class AutoShot {
             case P3_GLARE -> t == 12 ? "t05_pov_blur" : t == vb("glare.noise", 34) + 16 ? "t06_pov_noise" : t == vb("glare.focus", 84) + 18 ? "t07_pov_zoom_band"
                     : t == vb("glare.scare", 114) + 14 ? "t07b_band_scared" : t == vb("glare.face", 148) + 6 ? "t08_angry_face"
                     : t == vb("glare.notstyle", 158) + 40 ? "t08b_who_am_i" : t == vb("glare.realplay", 230) + 30 ? "t09_really_play" : null;
-            case P3_POWER -> t == 8 ? "t18f_power_stagger" : t == vb("power.line", 22) + 12 ? "t18g_so_much_power" : t == vb("power.grin", 60) + 8 ? "t18h_grin" : null;
             case P3_STALK -> t == 20 ? "t10_stalk" : t == 60 ? "t10b_stalk" : null;
             case P3_SNATCH -> t == 10 ? "t11_looming" : t == com.groid.papon.boss.VoiceLines.beat("snatch.grab", 22) + 3 ? "t12_rip"
                     : t == com.groid.papon.boss.VoiceLines.beat("snatch.grab", 22) + 50 ? "t13_band_cowers" : null;
@@ -1688,19 +1688,12 @@ public final class AutoShot {
                     : t == 236 ? "t22_sings" : t == 252 ? "t22a_sings" : t == 270 ? "t22b_sings_close" : t == 290 ? "t22c_sings_close"
                     : t == 310 ? "t22d_sings_close" : t == 326 ? "t22e_sings_close" : t == 366 ? "t23d_band_awe" : t == 376 ? "t24_last_chord" : null;
             case P3_VERDICT -> t == 30 ? "t25_more_my_style" : t == 70 ? "t26_learn" : null;
-            case P3_TOSS -> t == 14 ? "t27_toss" : t == 30 ? "t28_flight" : t == 46 ? "t29_catch" : t == vb("toss.talk1", 66) + 6 ? "t29b_band_whisper"
-                    : t == vb("toss.talk2", 88) + 8 ? "t29c_band_whisper2" : null;
-            case P3_FELT -> t == 8 ? "t30_ascended" : t == 50 ? "t30b_felt" : t == 110 ? "t30c_evil_smile" : null;
+            case P3_TOSS -> t == 14 ? "t27_toss" : t == 30 ? "t28_flight" : t == 46 ? "t29_catch" : null;
             case P3_TO_CAR -> t == 20 ? "t31_to_car" : null;
-            case P3_CRUSH -> t == vb("crush.upgrade", 6) + 24 ? "t31b_upgrade" : t == vb("crush.out", 40) + 6 ? "t32_out_with_the_old"
-                    : t == vb("crush.squeeze", 18) + 12 ? "t32b_crush" : t == vb("crush.ball", 42) + 4 ? "t32c_ball" : t == vb("crush.reform", 52) + 2 ? "t32d_reform"
-                    : t == vb("crush.down", 66) + 4 ? "t32e_slam" : null;
-            case P3_SHOWCAR -> t == 6 ? "t32g_dark" : t == 20 ? "t32h_lamps" : t == 26 ? "t32i_lamps_on" : t == 38 ? "t32j_glow_on" : t == 46 ? "t32k_glow"
-                    : t == 64 ? "t32l_pop" : t == 78 ? "t32m_whip" : t == 92 ? "t32n_roof" : t == 104 ? "t32o_flank" : t == 118 ? "t32p_wing"
-                    : t == 138 ? "t32q_in_with_the_new" : t == 168 ? "t32r_hero" : null;
-            case P3_ASCEND -> t == 30 ? "t18b_groan" : t == vb("ascend.burst", 100) + 3 ? "t18c_wings_tear" : t == vb("ascend.roar", 108) + 12 ? "t18d_roar"
-                    : t == vb("ascend.cut", 30) + 8 ? "t18b2_band_clutching" : t == vb("ascend.god", 162) + 20 ? "t18f_no_more_games"
-                    : t == vb("ascend.crowd", 200) + 12 ? "t18d2_stands_up" : t == vb("ascend.band", 230) + 12 ? "t18e_band_backs_off" : null;
+            case P3_CRUSH -> t == vb("crush.upgrade", 4) + 24 ? "t31b_upgrade" : t == vb("crush.out", 89) + 6 ? "t32_out_with_the_old" : t == vb("crush.fold3", 140) + 2 ? "t32b_crush"
+                    : t == vb("crush.palm", 174) + 4 ? "t32c_ball" : t == vb("crush.unfold", 212) + 20 ? "t32d_open" : null;
+            case P3_SHOWCAR -> t == 22 ? "t32g_round" : t == vb("showcar.line", 94) + 12 ? "t32q_in_with_the_new" : t == vb("showcar.glow", 126) + 8 ? "t32j_glow_on" : t == vb("showcar.smudge", 150) + 12 ? "t32r_smudge" : null;
+            case P3_ASCEND -> t == vb("ascend.crowd", 0) + 12 ? "t18d2_stands_up" : t == vb("ascend.band", 34) + 12 ? "t18e_band" : t == vb("ascend.god", 76) + 60 ? "t18f_potato_god" : null;
             case P3_GO -> t == 14 ? "t33_go" : null;
             case P3_DANCE -> t == 20 ? "t34_pickup" : t == vb("dance.drop", 42) + 12 ? "t35_fire_back" : t == vb("dance.line", 76) + 14 ? "t36_lets_dance" : null;
             default -> null;
@@ -1750,9 +1743,7 @@ public final class AutoShot {
                     : t == vb("p4.met", 210) + 12 ? "w12_over_your_shoulder" : t == vb("p4.met", 210) + 40 ? "w13_met_before" : null;
             case P4_PROPHECY -> t == 40 ? "w14_ten_thousand_years" : t == vb("p4.throne_look", 119) - 20 ? "w15_fog"
                     : t == vb("p4.throne", 133) + 30 ? "w15a_throne_over_shoulder" : t == vb("p4.throne", 133) + 80 ? "w15b_the_throne"
-                    : t == vb("p4.carved", 262) - 20 ? "w15c_looking_up" : t == vb("p4.carved", 262) + 40 ? "w15d_carved"
-                    : t == vb("p4.carved", 262) + 62 ? "w15d2_band_listens" : t == vb("p4.carved", 262) + 82 ? "w15d3_band_listens_close"
-                    : t == vb("p4.warrior", 368) + 50 ? "w15e_warrior" : t == vb("p4.prophecy_end", 563) - 20 ? "w15f_carry_the_world" : null;
+                    : t == vb("p4.prophecy_end", 563) - 20 ? "w15f_the_coupon" : null;
             case P4_THRONE -> t == 40 ? "w16a_moctezuma_wide" : t == vb("p4.moctezuma", 18) + 100 ? "w16b_dolly" : t == vb("p4.moctezuma", 18) + 180 ? "w16c_saw_a_god"
                     : t == vb("p4.gates", 249) + 40 ? "w16d_gates" : t == vb("p4.gates", 249) + 100 ? "w16e_took_everything"
                     : t == vb("p4.mistake", 395) + 30 ? "w16f_not_his_mistake" : t == vb("p4.mistake", 395) + 110 ? "w16g_take_it"
@@ -1760,14 +1751,13 @@ public final class AutoShot {
                     : t == vb("p4.moonlit", 693) - 16 ? "w16h3_darkening" : t == vb("p4.moonlit", 693) + 20 ? "w16h4_moon_lit"
                     : t == vb("p4.moonlit", 693) + 44 ? "w16h5_night" : t == vb("p4.prophecy", 617) + 30 ? "w16i_fulfilled"
                     : t == vb("p4.lunaknows", 712) + 24 ? "w17_luna_knows" : t == vb("p4.throne_end", 791) - 8 ? "w17b_wide" : null;
-            case P4_BRETHREN -> t == 40 ? "w18_my_brethren" : t == vb("p4.brethren", 20) + 70 ? "w19_silent_stands" : t == vb("p4.grant", 139) + 30 ? "w20_grant_strength"
-                    : t == vb("p4.turn", 189) + 4 ? "w21_moon_turning" : t == vb("p4.turn", 189) + 24 ? "w22_moon_turned" : t == vb("p4.turn", 189) + 50 ? "w22b_under_the_moon" : null;
-            case P4_SOULS -> t == 40 ? "w23_souls_pour" : t == 80 ? "w24_stands_turning" : t == 150 ? "w25_band_souls" : t == 206 ? "w26_aglow"
-                    : t == vb("p4.feel", 214) + 30 ? "w26b_the_scream" : null;
-            case P4_HALFBAKED -> t == 40 ? "w27_half_baked" : t == vb("p4.burst", 112) + 12 ? "w28_burst" : t == vb("p4.clear", 178) + 4 ? "w29_final_guardian"
-                    : t == vb("p4.guardian", 222) + 20 ? "w30_i_am_papon" : t == vb("p4.halfbaked_end", 322) - 10 ? "w31_dead_arena" : null;
-            case P4_BOW -> t == 22 ? "w32_bow_forms" : t == 56 ? "w33_draw" : t == com.groid.papon.boss.PaponBossEntity.BOW_HIT - 2 ? "w34_arrow"
-                    : t == com.groid.papon.boss.PaponBossEntity.BOW_SMOKE + 14 ? "w35_sky_torn" : t == vb("p4.bowline", 112) + 30 ? "w35b_come_down" : null;
+            case P4_BRETHREN -> t == vb("p4.call", 30) + 20 ? "w18_my_brothers" : t == vb("p4.people", 120) + 20 ? "w19_last_fight" : t == vb("p4.strength", 358) + 16 ? "w20_grant_strength"
+                    : t == vb("p4.turn", 414) + 10 ? "w21_moon_turned" : t == vb("p4.turn", 414) + 36 ? "w22_under_the_moon" : null;
+            case P4_SOULS -> t == 40 ? "w23_afraid" : t == 90 ? "w24_souls_pour" : t == 124 ? "w24b_torn" : t == vb("p4.band", 206) + 20 ? "w25_band_souls" : t == vb("p4.nod1", 480) + 8 ? "w26_he_nods" : t == vb("p4.last", 568) + 6 ? "w26b_his_soul" : null;
+            case P4_HALFBAKED -> t == vb("p4.streaks", 257) + 80 ? "w27_somebody" : t == vb("p4.iam", 387) + 10 ? "w28_i_am_papon" : t == vb("p4.guardian", 555) + 30 ? "w29_final_guardian"
+                    : t == vb("p4.flash", 610) + 30 ? "w30_all_of_it" : t == vb("p4.kneel", 756) + 40 ? "w30b_one_knee" : t == vb("p4.wings", 860) + 30 ? "w30c_wings" : t == vb("p4.smirk6", 986) + 30 ? "w31_smirk" : null;
+            case P4_BOW -> t == 22 ? "w32_bow_forms" : t == 56 ? "w33_draw" : t == com.groid.papon.boss.GuardianScene.BOW_HIT - 2 ? "w34_arrow"
+                    : t == vb("p4.gape", 182) ? "w35_moon_open" : t == vb("p4.inside", 196) + 34 ? "w35b_eyes" : null;
             case P4_SERPENTS -> t == 40 ? "w36_out_of_smoke" : t == 100 ? "w37_how_big" : t == 160 ? "w38_boros" : t == 176 ? "w38b_band_hype_a" : t == 200 ? "w38c_band_hype_b" : t == 214 ? "w38d_band_ready" : t == 230 ? "w38e_band_fiesta" : t == 244 ? "w39_circling" : null;
             case P4_TALKING -> t == 14 ? "w40_now_were_talking" : null;
             case P4_TOBAND -> t == 20 ? "w41_to_the_band" : t == 50 ? "w41b_band_hyped" : t == 90 ? "w41c_band_hyped" : null;
@@ -2058,7 +2048,7 @@ public final class AutoShot {
             int into = tick - lastLineTick;
             if (into == 8 || into == line.ticks() / 2) once(mc, "v_" + line.id() + "_" + (into == 8 ? "a" : "b"));
         }
-        if (s == BossState.P2_APOLOGY && t == com.groid.papon.boss.VoiceLines.beat("apology.wink", 144) + 6) once(mc, "v_wink");
+        if (s == BossState.P2_ROSE && (int) com.groid.papon.boss.AuraScene.clock(s, t) == com.groid.papon.boss.AuraScene.at("wink") + 6) once(mc, "v_wink");
         if (s == BossState.P2_SEASON && t == com.groid.papon.boss.VoiceLines.beat("season.kiss", 96)) once(mc, "v_chefs_kiss");
     }
 
@@ -2201,6 +2191,24 @@ public final class AutoShot {
             mc.options.framerateLimit().set(260);
             if (Math.abs(PERF[perfAt][0] - t) > 30) finaleSeek(mc, PERF[perfAt][0] - 10);
         } else if (!FinalePerf.on && t >= PERF[perfAt][0] - 10 && t < PERF[perfAt][1]) FinalePerf.on = true;
+    }
+
+    private static final int[] CREDITS_AT = {60, 215, 260, 330, 405, 480, 560, 640, 760, 850, 950, 1060, 1140, 1230, 1330, 1400, 1455};
+    private static int creditsNext;
+
+    private static void credits(Minecraft mc) {
+        if (tick == 40) run("ride @s dismount", "gamemode creative", "papon credits");
+        mc.options.hideGui = false;
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        if (c == null || !com.groid.cine.client.ClientScenes.running(com.groid.papon.credits.Credits.KEY)) {
+            if (creditsNext > 0) { PaponMod.LOG.info("[autoshot] credits over after {} frames", creditsNext); mc.stop(); }
+            return;
+        }
+        if (creditsNext >= CREDITS_AT.length || c.t() < CREDITS_AT[creditsNext]) return;
+        shot(mc, String.format("credits_%02d_t%d", creditsNext, c.t()));
+        if (++creditsNext < CREDITS_AT.length && CREDITS_AT[creditsNext] - 40 > c.t()) run("papon credits " + (CREDITS_AT[creditsNext] - 30));
     }
 
     private static void finale(Minecraft mc) {
@@ -2868,7 +2876,7 @@ public final class AutoShot {
     private static boolean qteWin;
 
     private static final String CLOSE = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^5 facing entity @s";
-    private static final String MID = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^9 facing entity @s";
+    static final String MID = "execute as @e[type=papon:papon_boss,limit=1,sort=nearest] at @s run tp @p ^ ^ ^9 facing entity @s";
 
     private static void rework(Minecraft mc) {
         switch (tick) {
@@ -3017,7 +3025,7 @@ public final class AutoShot {
                 msg -> PaponMod.LOG.info("[autoshot] {}", name));
     }
 
-    private static void run(String... commands) {
+    static void run(String... commands) {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer srv = mc.getSingleplayerServer();
         if (srv == null || mc.player == null) return;
@@ -3032,7 +3040,7 @@ public final class AutoShot {
     }
 
     /** Stand in front of the serving window, {@code back} blocks out, {@code side} to the right. */
-    private static void frontOfWindow(Minecraft mc, double back, double side) {
+    static void frontOfWindow(Minecraft mc, double back, double side) {
         TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
         if (v == null) return;
         Vec3 out = Vec3.directionFromRotation(0, v.getYRot());
@@ -3067,7 +3075,7 @@ public final class AutoShot {
     }
 
     @Nullable
-    private static <T extends Entity> T nearest(Minecraft mc, Class<T> type) {
+    static <T extends Entity> T nearest(Minecraft mc, Class<T> type) {
         return mc.level.getEntitiesOfClass(type, mc.player.getBoundingBox().inflate(200)).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player))).orElse(null);
     }

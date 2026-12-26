@@ -140,7 +140,6 @@ public final class OfrendaScript {
         // the road the camera is anywhere from his window to a hill away: his lines are the film's dialogue, heard as from the seat
         if (t < ROAD) heard(id.toString(), SoundSource.VOICE, at, t, VOICE, 1F);
         else Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.VOICE, ROAD_VOICE, 1.0F, RANDOM, false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        CineHud.say(Component.literal("Papon"), GOLD, Component.translatable("speech.papon.boss2." + line), VoiceLines.ticks(line, 50) + 16);
     }
 
     /** Somebody else's line (Act III: the trumpeter, in the band's voice and at his own pitch): dialogue like his, his name in its colour. */
@@ -151,7 +150,6 @@ public final class OfrendaScript {
         float pitch = l.cast() ? 1F : com.groid.papon.boss.MariachiEntity.voicePitch(com.groid.papon.boss.BandRole.byId(com.groid.papon.finale.Rope.who(l.who()).variant()));
         if (sounds.getSoundEvent(id) != null) sounds.play(new SimpleSoundInstance(id, SoundSource.VOICE, com.groid.papon.finale.FinaleLook.SAID_VOICE, pitch, RANDOM,
                 false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.subtitle()), l.ticks() + 16);
     }
 
     /** His voice's volume: heard 16 x VOICE blocks off (LINEAR), near full where the camera stands to film him. */
@@ -216,11 +214,26 @@ public final class OfrendaScript {
         return false;
     }
 
+    /** What is said, in the bar as it is said and never before (2026-12-25, as the fight's: client/Captions). */
+    private static void caption(Storyboard sb, int at, String line, String who, int color, String key, int ticks) {
+        for (com.groid.papon.client.Captions.Up u : com.groid.papon.client.Captions.ups(line, "", ticks))
+            // (the engine leaves a line up LINGERS after its time)
+            sb.at(at + u.from(), (c, t) -> CineHud.say(Component.literal(who), color, u.text().isEmpty() ? Component.translatable(key) : Component.literal(u.text()), u.ticks() - LINGERS));
+    }
+
+    private static final int LINGERS = 50;
+
     private static Storyboard build() {
         uncast();
         Storyboard sb = OfrendaCamera.board();
-        for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
-        for (Said l : SAID) sb.at(l.at(), (c, t) -> said(l));
+        for (Line l : LINES) {
+            sb.at(l.at(), (c, t) -> say(l.id(), t));
+            caption(sb, l.at(), l.id(), "Papon", GOLD, "speech.papon.boss2." + l.id(), VoiceLines.ticks(l.id(), 50) + 16);
+        }
+        for (Said l : SAID) {
+            sb.at(l.at(), (c, t) -> said(l));
+            caption(sb, l.at(), l.id(), l.name(), l.color(), l.subtitle(), l.ticks() + 16);
+        }
         for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) if (!l.over()) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> heard(q.sound(), SoundSource.HOSTILE, source(q.who(), t), t, q.volume() * duck(t), q.pitch()));
@@ -476,6 +489,7 @@ public final class OfrendaScript {
         Ahead.work(time);
         int lit = Actor.light(FinaleSet.ALTAR.add(0, 0, 1));
         prop(pose, buffers, cam, "altar", OfrendaFx.flames(time) > 0.5F ? "blue" : "", FinaleSet.ALTAR, 0, 0, 0, 1F, lit, 1F);
+        if (time < COAST) for (com.groid.papon.finale.Rope.Prop k : com.groid.papon.finale.Rope.KEEPS) prop(pose, buffers, cam, k.mesh(), "", k.at(), k.yaw(), k.pitch(), k.roll(), k.scale(), lit, 1F);
         // the photo comes alive, glowing until he is out of it
         float glow = Cam.window(time, GLOW, RISE, POP, POP + 20);
         OfrendaBlocking.Photo ph = OfrendaBlocking.photo(time);

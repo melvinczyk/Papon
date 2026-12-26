@@ -55,6 +55,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     private static final EntityDataAccessor<Boolean> DATA_DEAD =
             SynchedEntityData.defineId(MariachiEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** The singer: his glasses went off his nose at the scar (AGAPE) and he never picks them up again. */
+    private static final EntityDataAccessor<Boolean> DATA_BARE =
+            SynchedEntityData.defineId(MariachiEntity.class, EntityDataSerializers.BOOLEAN);
+
     @Nullable private Vec3 home;
     private float homeYaw;
     /** Extra ticks he lies there stunned before getting up (everyone at his own pace). */
@@ -79,7 +83,22 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         MariachiEntity m = new MariachiEntity(com.groid.papon.registry.ModEntities.MARIACHI.get(), level);
         m.entityData.set(DATA_ROLE, role.ordinal());
         m.setBandState(state);
+        m.actor = true;
+        // (his shades have been off since the scar)
+        m.entityData.set(DATA_BARE, true);
         return m;
+    }
+
+    private boolean actor;
+
+    /** One of the finale's (they are as they were: no hands and no eyes of client/BandHands' and MariachiModel.gaze's). */
+    public boolean actor() { return actor; }
+
+    /** Who he has his eyes on, off the way he is turned: {degrees to his left, degrees up}. */
+    public float[] glance(@Nullable PaponBossEntity him, float partial) {
+        if (him == null) return new float[]{0, 0};
+        if (GuardianBand.on(him.getBossState())) return GuardianBand.glance(getRole(), him.getBossState(), him.ticksInState() + partial);
+        return GuardianBand.glance(him.getEyePosition(partial).subtract(getEyePosition(partial)), net.minecraft.util.Mth.rotLerp(partial, yBodyRotO, yBodyRot));
     }
 
     /** A band member at his place, asleep sitting on the stage floor (Gordo, the guitarron: in his chair). */
@@ -105,6 +124,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         entityData.define(DATA_SONG, 0);
         entityData.define(DATA_ROBBED, false);
         entityData.define(DATA_DEAD, false);
+        entityData.define(DATA_BARE, false);
         entityData.define(DATA_HOME_YAW, 0F);
     }
 
@@ -127,7 +147,13 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
 
     public boolean isDead() { return entityData.get(DATA_DEAD); }
 
-    public void setDead(boolean dead) { entityData.set(DATA_DEAD, dead); }
+    public void setDead(boolean dead) {
+        entityData.set(DATA_DEAD, dead);
+        if (dead) entityData.set(DATA_BARE, true);
+    }
+
+    /** No glasses on him: they are on the boards (while he is dropping them the clip has them). */
+    public boolean bare() { return entityData.get(DATA_BARE) && getBandState() != BandState.AGAPE; }
 
     /** A new place on a new stage (El Coliseo de los Muertos): where he stands and faces, and the lamps there. */
     public void home(Vec3 at, float yaw, java.util.List<net.minecraft.core.BlockPos> stageLamps) {
@@ -163,7 +189,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** The server tick (game time, low 31 bits) the song's first downbeat falls on; 0 before the count. */
     public int songStart() { return entityData.get(DATA_SONG_START); }
 
-    public void setBandState(BandState s) { setStateId(s.ordinal()); }
+    public void setBandState(BandState s) {
+        setStateId(s.ordinal());
+        if (s == BandState.AGAPE) entityData.set(DATA_BARE, true);
+    }
 
     // ------------------------------------------------------------------ what the boss does to them
 
@@ -250,6 +279,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
 
     private boolean nervousDue;
 
+    /** He has turned on them ({@code delay} ticks late, each at his own moment): the singer, whose fault it is, on his feet and shaking; the rest of them down behind their arms. */
+    public void quail(int delay) { nervousDue = false; due(getRole().singer() ? BandState.QUAKE : BandState.SCARED, delay); }
+
     /** "What are you waiting for?!": instruments up. */
     public void ready() {
         nervousDue = false;
@@ -263,6 +295,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         stop();
         due(BandState.SHOCKED, delay);
     }
+
+    /** The singer cannot believe it: his jaw, and then his shades go down his nose and off it. */
+    public void agape() { due(BandState.AGAPE, 0); }
 
     /** He has risen and the stage is theirs: up on their toes, hyping each other up ({@code delay} ticks late, so nobody moves in step). */
     public void hype(int delay) { due(BandState.HYPED, delay); }
@@ -282,11 +317,53 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
      */
     public void rapt(int delay) { due(BandState.AWED, delay); }
 
+    /** The last soul of them: his, and he knows it (gen_band_anims give()). */
+    public void give() { due(BandState.GIVE, 0); }
+
+    /** He has asked for their souls ({@code delay} ticks late); and here is this one's (boss/GuardianScene.LEAD before it goes). */
+    public void dread(int delay) { due(BandState.DREAD, delay); }
+
+    public void taken() { due(BandState.TAKEN, 0); }
+
+    /** Where he is and what he is doing, tick by tick, through the last scene (PaponBossEntity.endScene). */
+    public void led(@Nullable Vec3 at, float yaw, BandState s) {
+        dueState = null;
+        if (getBandState() != s) setBandState(s);
+        if (at == null) return;
+        acting = 3;                             // (or serverStep puts him back on his own place: he never got to his jefe in the game)
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(Vec3.ZERO);
+        face(yaw);
+    }
+
+    /** The arrival (boss/WakeScene): what he is doing is written down for him; nothing here moves on by itself for as long as he is told every tick. */
+    public void script(BandState s) {
+        scripted = 3;
+        dueState = null;
+        woken |= s != BandState.SLEEP;
+        kicked |= s == BandState.READY;
+        if (getBandState() != s) setBandState(s);
+    }
+
+    private int scripted;
+
+    /** The last song (boss/GuardianBand): the same, and how far he is off his own place, and which way round on it. */
+    public void act(GuardianBand.Act a) {
+        script(a.state());
+        acting = 3;
+        Vec3 p = (home != null ? home : position()).add(a.off());
+        setPos(p.x, home != null ? Math.max(getY(), home.y - 0.5) : p.y, p.z);
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        face(GuardianBand.yaw(homeYaw, a));
+    }
+
+    private int acting;
+
     /** "One last song": they settle, instruments up, waiting on the singer's nod. */
     public void settle() {
         dueState = null;
         BandState s = getBandState();
-        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AWED || s == BandState.LISTEN) setBandState(BandState.READY);
+        if (s == BandState.HYPED || s == BandState.SHOCKED || s == BandState.AGAPE || s == BandState.AWED || s == BandState.LISTEN || s == BandState.GIVE || s.last() || s == BandState.DREAD || s == BandState.TAKEN) setBandState(BandState.READY);
     }
 
     /** A state he goes into in {@code delay} ticks (the scare's, the shock's, the hype's: everyone at his own moment). */
@@ -329,7 +406,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** How long each recorded line of the band's runs, in ticks at pitch 1 (voice/band.json, tools/gen_band_voice.py). */
     @Nullable private static java.util.Map<String, Integer> lineTicks;
 
-    private static int lineTicks(String line) {
+    static int lineTicks(String line) {
         if (lineTicks == null) {
             java.util.Map<String, Integer> m = new java.util.HashMap<>();
             try (java.io.InputStream in = MariachiEntity.class.getResourceAsStream("/assets/papon/voice/band.json")) {
@@ -352,6 +429,10 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     @Override
     protected void serverStep(ServerLevel level) {
         getNavigation().stop();
+        if (acting > 0) {
+            acting--;
+            return;
+        }
         if (getBandState().lamp() && home != null && lampStand != null) {
             tickLamp(level);
             return;
@@ -397,6 +478,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             setBandState(BandState.SCARED);
             if (random.nextInt(3) == 0) say("ay_dios", 30);
         }
+        if (scripted > 0 && --scripted >= 0 && s != BandState.COUNT) return;
         switch (s) {
             case ROBBED -> {
                 if (t >= s.duration) setBandState(BandState.SCARED);
@@ -549,11 +631,14 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     /** Vocal cues the band never makes: their recorded Spanish lines say it (no villager or animal grunts, yawns, sighs). */
     private static final java.util.Set<String> MUTE = java.util.Set.of("grumble", "yelp", "sigh", "yawn", "grunt", "gulp", "hmm", "hype", "cheer");
 
+    /** Trying their instruments as they pick them up: only when they first wake (2026-12-25, the user: "when Papon walks to them they have the tuning up sound which we dont want"). */
+    private static final java.util.Set<String> TUNING = java.util.Set.of("toot", "violin_tune", "strum", "maraca");
+
     /** The animations' cues, the band's way: the gasp in his own voice, nothing that isn't a recorded voice or foley. */
     @Override
     protected <T extends TacoNpc> void onSoundCue(software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent<T> event) {
         String cue = event.getKeyframeData().getSound();
-        if (MUTE.contains(cue)) return;
+        if (MUTE.contains(cue) || isDead() && TUNING.contains(cue)) return;
         if (cue.equals("gasp")) {
             level().playLocalSound(getX(), getEyeY(), getZ(), net.minecraft.sounds.SoundEvent.createVariableRangeEvent(com.groid.papon.PaponMod.id("voice.band.gasp")),
                     net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, voicePitch() * (0.96F + random.nextFloat() * 0.08F), false);
@@ -593,6 +678,12 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         controllers.add(new AnimationController<>(this, "main", 4, this::animate).setSoundKeyframeHandler(this::onSoundCue));
     }
 
+    /** What a clip's clock is behind the entity's by (client/DeathFx.lag, on the client: slow, and stopped, in scene 7). */
+    public static java.util.function.ToDoubleFunction<MariachiEntity> behind = m -> 0;
+
+    @Override
+    public double getTick(Object o) { return tickCount - (level().isClientSide ? behind.applyAsDouble(this) : 0); }
+
     private PlayState animate(AnimationState<MariachiEntity> event) {
         BandRole role = getRole();
         String kind = role.animKind();
@@ -626,6 +717,24 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_MOP -> once("fin_mop");
             case FIN_DOUBLE -> once("fin_double");
             case FIN_WAVE -> loop("fin_wave");
+            case FIN_MAESTRO -> once("fin_maestro");
+            case GIVE -> once("give");
+            case QUAKE -> once("quake");
+            case AGAPE -> once("agape");
+            case DREAD -> loop("dread_" + "ab".charAt(role.ordinal() % 2));
+            case TAKEN -> once("taken_" + "ab".charAt(role.ordinal() % 2));
+            case END_RUN -> loop("end_run");
+            case END_STOP -> once("end_stop");
+            case END_HOLD -> loop("end_hold");
+            case END_PLAY -> once("end_play");
+            case END_BARE -> once("end_bare");
+            case END_BOW -> once("end_bow");
+            case END_CAUGHT -> once("end_caught");
+            case END_STILL -> once("end_still");
+            case END_FRONT -> once("end_front");
+            case END_TELLS -> once("end_tells");
+            case END_CRY -> loop("end_cry_" + "abc".charAt(role.ordinal() % 3));
+            case GAZE, STOIC, SOLO, TIP, GATHER, HUG, PUMP -> GuardianBand.loops(role, getBandState()) ? loop(GuardianBand.clip(role, getBandState())) : once(GuardianBand.clip(role, getBandState()));
         };
         return event.setAndContinue(next);
     }
@@ -643,6 +752,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         tag.putBoolean("Kicked", kicked);
         tag.putBoolean("Woken", woken);
         tag.putBoolean("Dead", isDead());
+        tag.putBoolean("Bare", entityData.get(DATA_BARE));
         if (home != null) {
             tag.putDouble("HX", home.x);
             tag.putDouble("HY", home.y);
@@ -664,6 +774,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         entityData.set(DATA_ROBBED, tag.getBoolean("Robbed"));
         kicked = tag.getBoolean("Kicked");
         woken = tag.getBoolean("Woken");
+        entityData.set(DATA_BARE, tag.getBoolean("Bare"));
         setDead(tag.getBoolean("Dead"));
         if (tag.contains("HX")) home = new Vec3(tag.getDouble("HX"), tag.getDouble("HY"), tag.getDouble("HZ"));
         homeYaw = tag.getFloat("HYaw");

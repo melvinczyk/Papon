@@ -35,4 +35,37 @@ public final class PaponRenderTypes extends RenderType {
                 false, false, CompositeState.builder().setShaderState(RENDERTYPE_TEXT_SHADER).setTextureState(new TextureStateShard(id, true, false))
                         .setLightmapState(LIGHTMAP).setCullState(NO_CULL).createCompositeState(false)));
     }
+
+    /**
+     * The swirl over him (vanilla's charged creeper), its depth left alone. Vanilla's writes it: two shells bigger than he is stamped into the depth buffer, and
+     * whoever was drawn after him and stood behind their edge was gone, half the band with them (2026-12-24, the user: "Papon's wings and the shader around them block
+     * rendering from things behind it").
+     */
+    public static RenderType aura(net.minecraft.resources.ResourceLocation id, float u, float v) {
+        return create("papon_aura", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER)
+                .setTextureState(new TextureStateShard(id, false, false)).setTexturingState(new OffsetTexturingStateShard(u, v)).setTransparencyState(ADDITIVE_TRANSPARENCY)
+                .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+    }
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> EMBERS = new java.util.HashMap<>();
+
+    /**
+     * What glows on him ({@code id} his skin; its _glowmask), from both sides. GeckoLib's own leaves back faces out, and it has taken those pixels off the skin: on a
+     * wing, one flat sheet, the gold edge was a row of holes from in front. (It writes depth: there is nothing else under these pixels to do it.)
+     */
+    public static RenderType ember(net.minecraft.resources.ResourceLocation id) {
+        software.bernie.geckolib.cache.texture.AutoGlowingTexture.getRenderType(id);            // (it is this that makes the picture)
+        return EMBERS.computeIfAbsent(id, k -> create("papon_ember", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
+                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER).setTextureState(new TextureStateShard(software.bernie.geckolib.cache.texture.GeoAbstractTexture.appendToPath(k, "_glowmask"), false, false))
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setOverlayState(OVERLAY).createCompositeState(false)));
+    }
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> PICTURES = new java.util.HashMap<>();
+
+    /** A see-through picture standing in the world, unlit, its colours its own; tests depth and writes none (TaleFx). */
+    public static RenderType picture(net.minecraft.resources.ResourceLocation id) {
+        return PICTURES.computeIfAbsent(id, k -> create("papon_picture", DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 256, false, false,
+                CompositeState.builder().setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionColorTexShader)).setTextureState(new TextureStateShard(k, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false)));
+    }
 }

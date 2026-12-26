@@ -21,6 +21,7 @@ textures/entity/papon_muertos.png (+ _glowmask), 512 x 512.
 
   python tools/gen_muertos_papon.py          (after gen_ascended.py)
 """
+import geo_util
 import colorsys
 import copy
 import json
@@ -123,7 +124,7 @@ def mend_back(body):
 def eyes(by):
     for side in ('r', 'l'):
         for c in by['eye_' + side].get('cubes', []):
-            cu, cv = (int(v) for v in c['uv'])
+            cu, cv = (int(v) for v in geo_util.corner(c))
             cw, ch, cd = (int(math.ceil(x)) for x in c['size'])
             S.img[cv:cv + cd + ch, cu:cu + 2 * (cw + cd), :3] = ECTO
             S.img[cv + cd:cv + cd + ch, cu + cd + cw // 2, :3] = ECTO_HI
@@ -250,40 +251,78 @@ def penacho():
     return bones
 
 
-def scar_paint(face, w, h):
-    rgb = np.ones((h, w, 3)) * BLOOD
-    rgb[0, :] = BLOOD_HI
-    return rgba(rgb)
+# (2026-12-24, the user: first "very weak" (a thin red line under his mouth, a second mouth), then, burning from his shoulder to his leg, "too noticeable and looks bad".)
+# An old cut, healed long ago: one line a pixel wide from his left flank round the corner of him, a paler ridge of skin along the top of it here and there, and a thread
+# of it open. Read across the corner as one picture: U is blocks of his skin from the corner (his front the minus side, his flank the plus side), y as in the geo.
+SCAR_INK = {False: ('#8a4a24', '#84201a', '#cf9a52'), True: ('#2c8a5c', '#5cffa4', '#f4f0dc')}         # the line, where it is open, the ridge
+SCAR_PARTS = {'scar_a': (3, 11), 'scar_b': (0, 3), 'scar_c': (-8, 0)}          # it opens from his shoulder down (client/BossModel): U from, to
+SCAR_LONG = (-3, 7)
 
 
-def scar_glow(face, w, h):
-    """In his truest form the old wound is a crack of the souls' light."""
-    rgb = np.ones((h, w, 3)) * ECTO
-    rgb[0, :] = ECTO_HI
-    glow = np.zeros((h, w, 4), np.uint8)
-    glow[:] = np.append(ECTO_HI, 255)
-    return rgba(rgb), glow
+def scar_line(U):
+    return 13.4 + 0.9 * U + 0.35 * math.sin(U * 1.1)
+
+
+def scar_pixels(glowing):
+    """{(column, row): (rgb, a, glows, 0)}: column floor(U), row floor(y)."""
+    line, wet, ridge = (np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) for h in SCAR_INK[glowing])
+    out = {}
+    for c in range(SCAR_LONG[0], SCAR_LONG[1] + 1):
+        y = int(math.floor(scar_line(c + 0.5)))
+        opened = -1 <= c <= 2
+        out[c, y] = (wet if opened else line, 255, glowing and opened, 0)
+        if c % 3 == 1 and (c, y + 1) not in out:
+            out[c, y + 1] = (ridge, 255, False, 0)
+    return out
 
 
 def scar(glowing=False):
-    """The scar on his chest (phase four: it tears open): a jagged gash slanting across the lower front of the potato, below
-    the mouth, and the blood running down from it (scar_blood: its drips grow, scaled in Y from the top)."""
-    pts = [(-7.2, 8.6), (-5.0, 7.4), (-3.4, 8.0), (-1.2, 6.6), (0.8, 7.0), (2.6, 5.8), (4.6, 6.1), (6.8, 4.9)]
-    paint = scar_glow if glowing else scar_paint
-    cubes = []
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        n = 4
-        for j in range(n):
-            x = x0 + (x1 - x0) * j / n
-            y = y0 + (y1 - y0) * j / n
-            cubes.append(cube([round(x - 0.35, 3), round(y - 0.45, 3), -8.28], [0.9, 0.9, 0.3], paint))
-    bones = [{'name': 'scar', 'parent': 'body', 'pivot': [0, 7, -8], 'cubes': cubes}]
+    """The scar (phase four: it opens): a flat sheet on his skin a piece of it. On the Final Guardian the souls' light is in it. scar_blood: what runs out of it, scaled in Y from the top."""
+    px = scar_pixels(glowing)
+    bones = [{'name': 'scar', 'parent': 'body', 'pivot': [4, 7.5, -8.3], 'cubes': []}]
+
+    def picture(cells):
+        def paint(face, w, h):
+            img, glow = np.zeros((h, w, 4), np.uint8), np.zeros((h, w, 4), np.uint8)
+            for (i, j), (rgb, a, lit, _) in cells.items():
+                img[j, w - 1 - i] = [*rgb, a]                              # (a face's first column is its high x, or its high z: geo_render.quads)
+                if lit:
+                    glow[j, w - 1 - i] = [*rgb, 255]
+            return img, glow
+        return paint
+    for name, (u0, u1) in SCAR_PARTS.items():
+        cubes = []
+        mine = {k: v for k, v in px.items() if u0 <= k[0] < u1}
+        for flank in (False, True):
+            got = {k: v for k, v in mine.items() if (k[0] >= 0) == flank}
+            if not got:
+                continue
+            cs, ys = [k[0] for k in got], [k[1] for k in got]
+            c0, c1, y0, y1 = min(cs), max(cs) + 1, min(ys), max(ys) + 1
+            paint = picture({(c - c0, y1 - 1 - y): v for (c, y), v in got.items()})
+            if flank:
+                cubes.append(cube([8.05, y0, -8 + c0], [0, y1 - y0, c1 - c0], paint, skip=('north', 'south', 'east', 'up', 'down')))
+            else:
+                cubes.append(cube([8 + c0, y0, -8.05], [c1 - c0, y1 - y0, 0], paint, skip=('east', 'south', 'west', 'up', 'down')))
+        ends = [scar_line(max(u0, -8)), scar_line(min(u1, 9))]
+        mid = (u0 + u1) / 2
+        bones.append({'name': name, 'parent': 'scar', 'pivot': [8 if mid >= 0 else 8 + mid, round(sum(ends) / 2, 2), -8 + max(0, mid)], 'cubes': cubes})
     if not glowing:
         drips = []
-        for x, y, l in ((-5.0, 7.0, 2.6), (-1.2, 6.2, 2.0), (2.6, 5.4, 1.4), (4.8, 5.7, 1.1), (-3.4, 7.6, 1.6)):
-            drips.append(cube([x - 0.3, y - l, -8.24], [0.6, l, 0.2], scar_paint))
-        bones.append({'name': 'scar_blood', 'parent': 'scar', 'pivot': [0, 8, -8], 'cubes': drips})
+        for c, l in ((-1, 2),):
+            y = min(k[1] for k in px if k[0] == c)
+            l = min(l, y - (4 if c < 0 else 3))
+
+            def drip(face, w, h):
+                rgb = np.ones((h, w, 3)) * BLOOD
+                rgb[0, :], rgb[-1, :] = BLOOD * 0.7, BLOOD_HI
+                return rgba(rgb)
+            drips.append(cube([8, y - l, -7.95 + c], [0.3, l, 0.9], drip, skip=('east',)) if c >= 0 else cube([8.05 + c, y - l, -8.3], [0.9, l, 0.3], drip, skip=('south',)))
+        bones.append({'name': 'scar_blood', 'parent': 'scar', 'pivot': [5, 9, -8], 'cubes': drips})
     return bones
+
+
+SCARS = ('scar', 'scar_blood', *SCAR_PARTS)
 
 
 def bow():
@@ -361,10 +400,9 @@ def give_ascended_scar(bones):
     geo_path = os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')
     geo = json.load(open(geo_path))
     g = geo['minecraft:geometry'][0]
-    names = {b['name'] for b in bones}
-    g['bones'] = [b for b in g['bones'] if b['name'] not in names] + [copy.deepcopy(b) for b in bones]
+    g['bones'] = [b for b in g['bones'] if b['name'] not in SCARS] + [copy.deepcopy(b) for b in bones]
     with open(geo_path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
 
 
 # ===================================================================== the model
@@ -374,7 +412,7 @@ def build():
     S = Sheet()
     g = json.load(open(os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')))['minecraft:geometry'][0]
     # Ascended's copies of the bones made here (give_ascended_*) are left out: built again below (they were piling up)
-    bones = [b for b in copy.deepcopy(g['bones']) if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')]
+    bones = [b for b in copy.deepcopy(g['bones']) if b['name'] not in ('spirit_hammer', *SCARS)]
     by = {b['name']: b for b in bones}
     # every inch of him bone, iced (tools/calavera.py)
     body = by['body']['cubes'][0]
@@ -403,7 +441,7 @@ def build():
         'bones': bones}]}
     out = os.path.join(ASSETS, 'geo/entity/papon_muertos.geo.json')
     with open(out, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     Image.fromarray(S.img, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_muertos.png'))
     Image.fromarray(S.glow, 'RGBA').save(os.path.join(ASSETS, 'textures/entity/papon_muertos_glowmask.png'))
     give_ascended_hammer(bones)
@@ -418,10 +456,10 @@ def give_ascended_hammer(bones):
     geo_path = os.path.join(ASSETS, 'geo/entity/papon_ascended.geo.json')
     geo = json.load(open(geo_path))
     g = geo['minecraft:geometry'][0]
-    g['bones'] = [b for b in g['bones'] if b['name'] not in ('spirit_hammer', 'scar', 'scar_blood')] \
+    g['bones'] = [b for b in g['bones'] if b['name'] not in ('spirit_hammer', *SCARS)] \
         + [copy.deepcopy(b) for b in bones if b['name'] == 'spirit_hammer']
     with open(geo_path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     for name, src in (('papon_ascended.png', S.img), ('papon_ascended_glowmask.png', S.glow)):
         path = os.path.join(ASSETS, 'textures/entity', name)
         im = np.asarray(Image.open(path).convert('RGBA')).copy()

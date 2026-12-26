@@ -114,6 +114,9 @@ class Mob:
                 spans.append((first, n))
         empty = ((0, 4, 3), (0, 4, 2), (0,), (0, 4, 3), (0,))
         data = [np.concatenate(o) if o else np.zeros(e) for o, e in zip(out, empty)]
+        if n and np.abs(data[0]).max() > 500:    # recorded where it lay in the world, not round itself (the body pillow, which places itself: nobody ever saw it here, 6000 blocks off)
+            lo, hi = data[0].reshape(-1, 3).min(0), data[0].reshape(-1, 3).max(0)
+            data[0] = data[0] - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]
         for a, b in spans:                       # in the order they are drawn: its solid faces, then the see-through ones, then what glows
             o = a + np.argsort(data[4][a:b], kind='stable')
             for f in data:

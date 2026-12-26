@@ -111,6 +111,7 @@ public final class ClientSetup {
         // the finale's scenes, only with the Cinematic Engine (finale/Ofrenda)
         if (com.groid.papon.finale.Ofrenda.available()) {
             com.groid.papon.finale.client.OfrendaScript.register();
+            com.groid.papon.credits.client.CreditsScript.register();
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.groid.papon.finale.client.FinaleEvents.class);
         }
     }

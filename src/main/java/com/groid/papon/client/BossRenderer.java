@@ -35,7 +35,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static final ResourceLocation AURA_DEAD = PaponMod.id("textures/entity/papon_aura_dead.png");
     /** The Final Guardian's: the souls' jade green (gen_muertos.guardian_aura). */
     private static final ResourceLocation AURA_GUARDIAN = PaponMod.id("textures/entity/papon_aura_guardian.png");
-    private static final ResourceLocation MUERTOS = PaponMod.id("textures/entity/papon_muertos.png");
+    private static final ResourceLocation MUERTOS = PaponMod.id("textures/entity/papon_muertos.png"), GHOST = PaponMod.id("textures/entity/papon_boss_ghost.png");
+    /** How much of his ghost there is (the finale's: its own light, see-through). */
+    static final float GHOST_ALPHA = 0.88F;
     /** El Rey de los Muertos is bigger again. */
     private static final float MUERTOS_SCALE = 2.25F;
 
@@ -43,7 +45,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         super(ctx, new BossModel());
         withScale(SCALE);
         this.shadowRadius = 0.9F;
-        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this) {
+            @Override
+            protected RenderType getRenderType(PaponBossEntity boss) { return PaponRenderTypes.ember(getTextureResource(boss)); }
+        });
         addRenderLayer(new software.bernie.geckolib.renderer.layer.GeoRenderLayer<>(this) {
             @Override
             public void render(PoseStack pose, PaponBossEntity boss, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
@@ -52,14 +57,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                 if (k <= 0) return;
                 float time = boss.tickCount + partialTick;
                 boolean dead = boss.isMuertos() || boss.glow() > 0;
-                RenderType swirl = RenderType.energySwirl(dead ? AURA_GUARDIAN : AURA, (time * 0.013F) % 1F, (time * -0.021F) % 1F);
+                RenderType swirl = PaponRenderTypes.aura(dead ? AURA_GUARDIAN : AURA, (time * 0.013F) % 1F, (time * -0.021F) % 1F);
                 for (float grow : boss.isMuertos() && !boss.getBossState().phaseFour() ? new float[]{1.12F} : new float[]{1.07F, 1.16F}) {
                     pose.pushPose();
                     pose.translate(0, 0.9, 0);
                     pose.scale(grow, grow, grow);
                     pose.translate(0, -0.9, 0);
                     float f = k * (grow > 1.1F ? 0.6F : 1F);
-                    boolean crimson = boss.isPhaseThree() || boss.getBossState() == BossState.P3_DANCE;
+                    boolean crimson = boss.isPhaseThree() && !com.groid.papon.boss.GodScene.on(boss.getBossState()) || boss.getBossState() == BossState.P3_DANCE;
                     float cr = 1F, cg = dead ? 1F : crimson ? 0.14F : 0.78F, cb = dead ? 1F : crimson ? 0.16F : 0.32F;
                     getRenderer().reRender(model, pose, buffers, boss, swirl, buffers.getBuffer(swirl), partialTick,
                             net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
@@ -70,19 +75,19 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         });
     }
 
-    /** How strong the seasoning aura is now: builds with the salt, flares when he bakes, fades through the scream. */
+    /** From the blow to the souls: his fire is out (the user has to see the scar and his face), and only the scar burns. */
+    private static boolean told(BossState s) { return com.groid.papon.boss.TaleScene.on(s) || s == BossState.P4_BRETHREN; }
+
+    /** How strong the seasoning aura is now: phases three and four (the salt's is SaltFx's). */
     private static float aura(PaponBossEntity boss, float partialTick) {
         BossState s = boss.getBossState();
         float t = boss.ticksInState() + partialTick;
         float pulse = 0.85F + 0.15F * net.minecraft.util.Mth.sin(t * 0.5F);
-        if (s == BossState.P2_SEASON) {
-            if (t < 14) return 0;
-            float k = Math.min(1F, (t - 14) / 14F) * 0.7F;
-            if (t > 64) k = 0.8F;
-            if (t > 76 && t < 92) k = 0.8F + 0.8F * (1 - Math.abs(t - 82) / 10F);
-            return k * pulse;
-        }
-        if (s == BossState.P2_SCREAM) return Math.max(0, 1F - t / 40F) * pulse;
+        // (the knockdown has its own light round him, client/SaltFx: this one is over him, his face with it)
+        // scene 4: as far over him as the gold has got (renderCubesOfBone keeps it to the bones that have it), a flash of it on each note
+        if (s == BossState.P3_BLACKOUT) return 0;
+        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return com.groid.papon.boss.GodScene.gold(s, t, "hand_r") <= 0 ? 0 : (d < 0 ? 0.2F + 0.7F * com.groid.papon.boss.GodScene.ring(s, t) : Math.max(0.34F, 1.1F - d / 24F)) * pulse; }
+        if (com.groid.papon.boss.GodScene.on(s) && s != BossState.P3_RETURN) return 0.24F * pulse;
         // phase three: crimson, flaring as the band crashes in and the fire comes back, then smouldering on him all fight
         if (s == BossState.P3_DANCE) {
             float drop = com.groid.papon.boss.VoiceLines.beat("dance.drop", 42);
@@ -90,13 +95,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return (t < drop + 20 ? 1.0F - (t - drop) / 20F * 0.55F : 0.45F) * pulse;
         }
         // phase four: the souls' green light gathering in him, flaring through the transformation, burning on after
-        if (s == BossState.P4_SOULS) return 0.9F * boss.glow() * pulse;
+        if (s == BossState.P4_SOULS) return 0.9F * (boss.inColiseum() ? com.groid.papon.boss.GuardianScene.glow(s, t) * com.groid.papon.boss.GuardianScene.lit(s, t) : boss.glow()) * pulse;
         if (s == BossState.P4_HALFBAKED) {
-            float burst = com.groid.papon.boss.VoiceLines.beat("p4.burst", 106), clear = com.groid.papon.boss.VoiceLines.beat("p4.clear", 162);
-            if (t < burst) return 0.75F * pulse;
-            if (t < clear) return Math.min(1.0F, 0.75F + (t - burst) / 40F) * pulse;
-            return Math.max(0.25F, 0.9F - (t - clear) / 30F) * pulse;
+            // nothing of it in the dark: all of it on the flash
+            float d = t - com.groid.papon.boss.GuardianScene.at("flash");
+            return d < 0 ? 0 : Math.max(0.1F, 0.6F - d / 60F) * pulse;
         }
+        if (s.theEnd()) return 0;
+        if (told(s)) return s == BossState.P4_FALL ? 0.32F * Math.max(0, 1 - t / 12F) * pulse : 0;
         // (2026-10-04, the user: "we can't see his texture... his green aura is masking it") a thin glow at his edges only
         if (boss.isMuertos()) {
             // (2026-10-05) losing control: in his rage and El Juicio Final it flares; at the end of the world it stutters,
@@ -113,7 +119,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(PaponBossEntity boss) {
-        return boss.isMuertos() ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
+        if (boss.getBossState() == BossState.P6_OPEN) return GHOST;
+        return boss.isMuertos() && !BossModel.alive(boss) ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
     }
 
     @Override
@@ -121,8 +128,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         BossState s = boss.getBossState();
         int t = boss.ticksInState();
         double j = 0;
-        if (s == BossState.P2_SCREAM && t >= 15 && t < 56) j = 0.07;
-        else if (s == BossState.P2_SEASON && t >= 76 && t < 90) j = 0.05;
+        int salt = com.groid.papon.boss.SaltScene.on(s) ? (int) com.groid.papon.boss.SaltScene.clock(s, t) : 0;
+        if (s == BossState.P2_SCREAM && salt >= com.groid.papon.boss.SaltScene.at("scream")) j = 0.06;
+        else if (s == BossState.P2_SEASON && salt >= com.groid.papon.boss.SaltScene.at("bake") && salt < com.groid.papon.boss.SaltScene.at("bake") + 9) j = 0.05;
         if (j == 0) return super.getRenderOffset(boss, partialTick);
         var r = boss.getRandom();
         return new net.minecraft.world.phys.Vec3(r.nextGaussian() * j, r.nextGaussian() * j * 0.5, r.nextGaussian() * j);
@@ -130,17 +138,18 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public boolean shouldRender(PaponBossEntity boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
-        return (!Cinematic.isPovOf(boss) || handInView(boss)) && super.shouldRender(boss, frustum, x, y, z);
+        // (in a cutscene even while the camera is on somebody else: GeckoLib only starts a clip when he is drawn, and one that began off the picture ran late by as
+        // long as he had been out of it: his spin, 25 ticks after his turn)
+        return !Cinematic.aside() && (!Cinematic.isPovOf(boss) || handInView(boss)) && (Cinematic.isActive() && boss.getBossState().cutscene() || super.shouldRender(boss, frustum, x, y, z));
     }
 
     /** Through his own eyes (P2_KNEEL) the only part of him drawn is his left arm, held up in front of them, bleeding. */
     private static boolean handInView(PaponBossEntity boss) {
-        int t = boss.ticksInState();
-        return Cinematic.isPovOf(boss) && boss.getBossState() == BossState.P2_KNEEL && t >= 56 && t <= 106;
+        return Cinematic.isPovOf(boss) && (boss.getBossState() == BossState.P2_KNEEL && com.groid.papon.boss.SaltScene.hand(boss.ticksInState()) || com.groid.papon.boss.DeathScene.eyes(boss.getBossState(), boss.ticksInState()) > 0);
     }
 
     /** Bones whose world positions are kept as they are drawn, for the cutscene's camera (phase four: his fists, the scar). */
-    private static final String[] TRACKED = {"hand_r", "hand_l", "scar"};
+    private static final String[] TRACKED = {"hand_r", "hand_l", "scar", "bow_tip_u", "bow_tip_l"};
     private static final java.util.Map<Integer, java.util.Map<String, net.minecraft.world.phys.Vec3>> BONES = new java.util.HashMap<>();
 
     /** Where one of the TRACKED bones was drawn last (world), or null. */
@@ -160,18 +169,9 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** The tracked bone matrices leave out the render scale (it is applied after them): put it back, about his feet. */
     private static net.minecraft.world.phys.Vec3 scaled(PaponBossEntity boss, net.minecraft.world.phys.Vec3 p) {
-        float s = boss.isPassenger() ? DRIVING_SCALE : boss.isMuertos() ? MUERTOS_SCALE : boss.isAscended() ? ASCENDED_SCALE
-                : boss.isRisen() ? RISEN_SCALE : SCALE;
+        float s = scaleOf(boss, 0);
         net.minecraft.world.phys.Vec3 o = boss.position();
         return o.add(p.subtract(o).scale(s));
-    }
-
-    /** Where his bleeding hand was drawn last (world), per boss: the point-of-view camera looks at it (Cinematic). */
-    private static final java.util.Map<Integer, net.minecraft.world.phys.Vec3> HANDS = new java.util.HashMap<>();
-
-    @org.jetbrains.annotations.Nullable
-    public static net.minecraft.world.phys.Vec3 handPos(PaponBossEntity boss) {
-        return HANDS.get(boss.getId());
     }
 
     @Override
@@ -193,17 +193,11 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                 at.put(n, new net.minecraft.world.phys.Vec3(w.x, w.y, w.z));
             });
         }
-        if (!handInView(entity)) {
-            HANDS.remove(entity.getId());
-            return;
-        }
-        model.getBone("hand_blood").ifPresent(bone -> {
-            var w = bone.getWorldPosition();
-            HANDS.put(entity.getId(), new net.minecraft.world.phys.Vec3(w.x, w.y, w.z));
-        });
     }
 
-    private static final java.util.Set<String> POV_ARM = java.util.Set.of("arm_l", "arm_l_mesh", "hand_l", "hand_blood", "hand_blood_drop");
+    private static final java.util.Set<String> POV_ARM = java.util.Set.of("arm_l", "arm_l_mesh", "fore_l", "hand_l", "hand_blood", "hand_blood_drop"), POV_STUMP = java.util.Set.of("arm_r", "arm_r_mesh", "fore_r");
+    /** Which of them it is that he sees: going over, in scene 7, it is the one with nothing at the end of it. */
+    private static boolean stump;
     private static boolean povHidden;
 
     private static void hideForPov(BakedGeoModel model, boolean pov) {
@@ -213,7 +207,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     }
 
     private static void hideForPov(software.bernie.geckolib.cache.object.GeoBone bone, boolean pov) {
-        bone.setHidden(pov && !POV_ARM.contains(bone.getName()));
+        bone.setHidden(pov && !(stump ? POV_STUMP : POV_ARM).contains(bone.getName()));
         bone.setChildrenHidden(false);                  // setHidden hides the children too: the arm hangs off hidden bones
         for (software.bernie.geckolib.cache.object.GeoBone child : bone.getChildBones()) hideForPov(child, pov);
     }
@@ -223,13 +217,21 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         return RenderType.entityTranslucent(texture);
     }
 
+    /** How big he is; the gold makes him bigger as it goes over him, not all at once. */
+    private static float scaleOf(PaponBossEntity b, float partial) {
+        if (b.getBossState().theEnd()) return com.groid.papon.boss.DeathScene.size(b.getBossState(), b.ticksInState() + partial);
+        float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
+        if (b.getBossState() != BossState.P3_SERENADE || !b.isAscended()) return s;
+        return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
+    }
+
     @Override
     public void preRender(PoseStack pose, PaponBossEntity entity, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer,
                           boolean reRender, float partialTick, int light, int overlay, float r, float g, float b, float a) {
-        float s = entity.isPassenger() ? DRIVING_SCALE : entity.isMuertos() ? MUERTOS_SCALE : entity.isAscended() ? ASCENDED_SCALE
-                : entity.isRisen() ? RISEN_SCALE : SCALE;
+        float s = scaleOf(entity, partialTick);
         this.scaleWidth = s;
         this.scaleHeight = s;
+        stump = com.groid.papon.boss.DeathScene.eyes(entity.getBossState(), entity.ticksInState()) == 2;
         if (!reRender) hideForPov(model, handInView(entity));
         capturing = !reRender;
         model.getBone("hand_blood").ifPresent(bone -> bone.setTrackingMatrices(true));
@@ -243,14 +245,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     @Override
     protected int getSkyLightLevel(PaponBossEntity entity, net.minecraft.core.BlockPos pos) {
         int sky = super.getSkyLightLevel(entity, pos);
-        return entity.getBossState() == com.groid.papon.boss.BossState.LEAP_OUT
+        return entity.getBossState().atWindow()
                 ? Math.max(sky, entity.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above(4))) : sky;
     }
 
     @Override
     protected int getBlockLightLevel(PaponBossEntity entity, net.minecraft.core.BlockPos pos) {
         int block = super.getBlockLightLevel(entity, pos);
-        return entity.getBossState() == com.groid.papon.boss.BossState.LEAP_OUT ? Math.max(block, 8) : block;
+        return entity.getBossState().atWindow() ? Math.max(block, 8) : block;
     }
 
     /** Ghost mode (half alive, half dead): see-through and a little green, like a spirit. */
@@ -267,6 +269,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float k = 0.5F + 0.5F * net.minecraft.util.Mth.sin((entity.tickCount + partialTick) * 0.6F);
             return software.bernie.geckolib.core.object.Color.ofRGBA(1.0F, 0.55F + 0.2F * k, 0.5F + 0.15F * k, 1F);
         }
+        if (entity.getBossState() == BossState.P6_OPEN) return software.bernie.geckolib.core.object.Color.ofRGBA(1F, 1F, 1F, GHOST_ALPHA);
         boolean ghost = entity.isGhost();
         if (!ghost && entity.getVehicle() instanceof com.groid.papon.vehicle.CaravanEntity v) ghost = v.isGhost();
         return ghost ? software.bernie.geckolib.core.object.Color.ofRGBA(0.72F, 1.0F, 0.86F, 0.5F)
@@ -280,8 +283,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static float rays(PaponBossEntity boss, float partialTick) {
         BossState s = boss.getBossState();
         float t = boss.ticksInState() + partialTick;
-        if (s == BossState.P2_SEASON && t > 72) return Math.max(0, 1F - Math.abs(t - 82) / 12F);
-        if (s == BossState.P2_SCREAM && t > 12) return t < 22 ? (t - 12) / 10F : t < 50 ? 1F : Math.max(0, 1F - (t - 50) / 14F);
+        if (s == BossState.P2_SEASON) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("bake"); return d < -6 ? 0 : Math.max(0, 1F - Math.abs(d - 1) / 12F); }
+        if (s == BossState.P2_SCREAM) { float d = com.groid.papon.boss.SaltScene.clock(s, t) - com.groid.papon.boss.SaltScene.at("scream"); return d < -2 ? 0 : d < 6 ? (d + 2) / 8F : 1; }
         if (s == BossState.P3_NOVA) {
             // the supernova: a star growing in him, white at the blast, gone after
             if (t < 20) return t / 40F;
@@ -289,19 +292,16 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             return Math.max(0, 1F - (t - 130) / 16F);
         }
         if (s == BossState.P3_SOLAR && t > 86 && t < 140) return 0.45F;
-        if (s == BossState.P3_ASCEND) {
-            // the ascension: light cracking out of him as he groans, bursting with the wings, fading after the roar
-            float burst = com.groid.papon.boss.VoiceLines.beat("ascend.burst", 100);
-            if (t < burst) return 0.1F + 0.7F * t / burst;
-            return Math.max(0.2F, 1F - (t - burst) / 40F);
-        }
+        // his wings: everything he has been holding comes out with them
+        if (s == BossState.P3_SERENADE) { float d = t - com.groid.papon.boss.GodScene.at("serenade.last"); return d < 0 ? 0 : d < 3 ? d / 3F : Math.max(0.12F, 1F - (d - 3) / 34F); }
+        if (s == BossState.P3_ASCEND) { float d = t - com.groid.papon.boss.GodScene.at("ascend.word"); return d < 0 ? Math.max(0, 0.12F - t / 300F) : Math.max(0, 0.7F - d / 30F); }
         return 0;
     }
 
     private static final float HALF_SQRT_3 = (float) (Math.sqrt(3.0) / 2.0);
 
     /** Golden shafts of light out of his middle in every direction, turning (the dragon's death, his way). */
-    static void drawRays(PoseStack pose, MultiBufferSource buffers, float k, float time, float height) {
+    static void drawRays(PoseStack pose, MultiBufferSource buffers, float k, float time, float height, boolean behind) {
         VertexConsumer vc = buffers.getBuffer(PaponRenderTypes.glow());
         net.minecraft.util.RandomSource r = net.minecraft.util.RandomSource.create(1945L);
         pose.pushPose();
@@ -314,6 +314,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float len = (r.nextFloat() * 6F + 3F) * (0.5F + 0.5F * k);
             float w = (r.nextFloat() * 0.9F + 0.35F) * k;
             org.joml.Matrix4f m = pose.last().pose();
+            // (none of them out over his face: the pose is the lens's, and that way is toward it)
+            if (behind && m.transformDirection(new org.joml.Vector3f(0, 1, 0)).z > -0.05F) continue;
             int a = (int) (230 * Math.min(1F, k * 1.4F));
             vc.vertex(m, 0, 0, 0).color(255, 246, 200, a).endVertex();
             vc.vertex(m, -HALF_SQRT_3 * w, len, -0.5F * w).color(255, 170, 40, 0).endVertex();
@@ -352,8 +354,65 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             eyeLSeen = true;
         }
         eyesSeen = eyeRSeen || eyeLSeen;
-        super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+        if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
+            // the gold running over him, note by note: what it has not reached is what he was, a little duller in the light (0.62, 0.5, 0.5 until 2026-12-25: dark brown, which the drawing never showed)
+            float k = com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, tuningAt, bone.getName());
+            if (capturing) { r *= net.minecraft.util.Mth.lerp(k, 0.9F, 1F); g *= net.minecraft.util.Mth.lerp(k, 0.84F, 1F); b *= net.minecraft.util.Mth.lerp(k, 0.8F, 1F); }
+            else { r *= k; g *= k; b *= k; }
+        }
+        if (lamplit && bone.getName().startsWith("wing_")) buffer = new Facing(buffer);
+        if (dim < 1) {
+            // (GuardianScene.lit)
+            r *= dim;
+            g *= dim;
+            b *= dim;
+        }
+        if (animatable == null || !animatable.getBossState().theEnd()) {
+            super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+            return;
+        }
+        // (his death: the hand is gone off the end of that arm, its last box; and what else it did to him)
+        if (bone.isHidden()) return;
+        int n = bone.getName().equals("fore_r") ? bone.getCubes().size() - 1 : bone.getCubes().size();
+        for (int i = 0; i < n; i++) {
+            pose.pushPose();
+            renderCube(pose, bone.getCubes().get(i), buffer, light, overlay, r, g, b, a);
+            pose.popPose();
+        }
+        if (capturing) Wounds.draw(pose, "him", bone.getName(), buffer, light, overlay, r, g, b, a);
     }
+
+    /** The lamp by the camera is on him. */
+    private static boolean lamplit;
+
+    /**
+     * His wings are sheets, each drawn from both its sides at once, and GeckoLib has both sides facing the same way (behind him): by the lamp they were in their own shade from
+     * in front, gold rims and all (2026-12-25). Here whichever is drawn faces the eye.
+     */
+    private record Facing(VertexConsumer to) implements VertexConsumer {
+        @Override
+        public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            float side = nx * x + ny * y + nz * z > 0 ? -1 : 1;
+            to.vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx * side, ny * side, nz * side);
+        }
+
+        @Override public VertexConsumer vertex(double x, double y, double z) { to.vertex(x, y, z); return this; }
+        @Override public VertexConsumer color(int r, int g, int b, int a) { to.color(r, g, b, a); return this; }
+        @Override public VertexConsumer uv(float u, float v) { to.uv(u, v); return this; }
+        @Override public VertexConsumer overlayCoords(int u, int v) { to.overlayCoords(u, v); return this; }
+        @Override public VertexConsumer uv2(int u, int v) { to.uv2(u, v); return this; }
+        @Override public VertexConsumer normal(float x, float y, float z) { to.normal(x, y, z); return this; }
+        @Override public void endVertex() { to.endVertex(); }
+        @Override public void defaultColor(int r, int g, int b, int a) { to.defaultColor(r, g, b, a); }
+        @Override public void unsetDefaultColor() { to.unsetDefaultColor(); }
+    }
+
+    /** How much of him the dark leaves (1: all). */
+    private static float dim = 1;
+
+    /** He is tuning himself gold (GodScene.gold): which one is being drawn, and when. */
+    @org.jetbrains.annotations.Nullable private static PaponBossEntity tuning;
+    private static float tuningAt;
 
     /**
      * Lightning crackling round both his white eyes (Ascended Papon): an aura of jagged arcs all the way round each eye
@@ -415,14 +474,26 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public void render(PaponBossEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (com.groid.papon.boss.DeathScene.gone(entity.getBossState(), entity.ticksInState() + partialTick) || entity.isAfterEnd()) return;          // flowers (client/DeathFx)
         float spot = spot(entity, partialTick);
-        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        tuning = entity.getBossState() == BossState.P3_SERENADE && entity.isAscended() ? entity : null;
+        tuningAt = entity.ticksInState() + partialTick;
+        dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
+        boolean lamp = !entity.getBossState().theEnd() && KeyLight.on(buffers);
+        lamplit = lamp;
+        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState() == BossState.P6_OPEN ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        if (lamp) KeyLight.off(buffers);
+        lamplit = false;
+        tuning = null;
+        float left = dim;
+        dim = 1;
         if (spot > 0 && SPOTS.size() < 4) SPOTS.add(new Spot(entity, spot));        // drawn after the world: drawSpotlights
-        if (entity.isAscended() && !entity.isMuertos()) eyeLightning(entity, partialTick, buffers);
+        // (in the fight only: in a close-up it is a crack across his face; his aura's depth had it hidden there until 2026-12-24)
+        if (left > 0.99F && !Cinematic.isActive() && entity.isAscended() && !entity.isMuertos() && (entity.getBossState() != BossState.P3_SERENADE || entity.ticksInState() >= com.groid.papon.boss.GodScene.at("serenade.sing") - 3)) eyeLightning(entity, partialTick, buffers);
         else eyesSeen = false;
         if (entity.spiritProp() == 4) ignisHead(entity, partialTick, pose, buffers);
         float k = rays(entity, partialTick);
-        if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F);
+        if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F, com.groid.papon.boss.SaltScene.on(entity.getBossState()));
         if (entity.getBossState() == BossState.P3_SOLAR) drawSunStone(entity, pose, buffers, partialTick);
         if (entity.getBossState() == BossState.P3_NOVA) drawStar(entity, pose, buffers, partialTick);
         SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
@@ -435,13 +506,14 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
      * and an extra half-block shift put it further behind him: the user saw it "hidden behind him").
      */
     private static void ignisHead(PaponBossEntity b, float partial, PoseStack pose, MultiBufferSource buffers) {
-        net.minecraft.world.phys.Vec3 c = ignisHeadPos(b);
+        net.minecraft.world.phys.Vec3 c = ignisHeadPos(b, partial);
         if (c == null) return;
         net.minecraft.world.phys.Vec3 at = c.subtract(b.getPosition(partial));
         float s = 1.25F;
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180F - b.yBodyRot + 10F * net.minecraft.util.Mth.sin((b.tickCount + partial) * 0.07F)));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(com.groid.papon.boss.TaleScene.toss(b.getBossState(), b.ticksInState() + partial)[1]));
         pose.scale(s, s, s);
         pose.translate(0, -0.23, 0);       // the model's middle (it spans 0..1.46 up; drawSolid centres it on 0.5)
         PropRenderer.drawSolid(new net.minecraft.world.item.ItemStack(com.groid.papon.registry.ModItems.FX_IGNIS_HEAD.get()), pose, buffers,
@@ -451,10 +523,13 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     /** Where Ignis's head is held (its middle, world): just in front of his right fist, toward you (the camera frames it). */
     @org.jetbrains.annotations.Nullable
-    public static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b) {
+    public static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b) { return ignisHeadPos(b, 0); }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.world.phys.Vec3 ignisHeadPos(PaponBossEntity b, float partial) {
         net.minecraft.world.phys.Vec3 hand = bonePos(b, "hand_r");
         if (hand == null) return null;
-        return hand.add(net.minecraft.world.phys.Vec3.directionFromRotation(0, b.yBodyRot).scale(0.75)).add(0, -0.2, 0);
+        return hand.add(net.minecraft.world.phys.Vec3.directionFromRotation(0, b.yBodyRot).scale(0.75)).add(0, -0.2 + com.groid.papon.boss.TaleScene.toss(b.getBossState(), b.ticksInState() + partial)[0], 0);
     }
 
     private static final ResourceLocation SUN_STONE = PaponMod.id("textures/entity/sun_stone.png");
@@ -495,7 +570,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
                     .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(n, 0, 0, s).endVertex();
         }
         // and the corona round it
-        drawRays(pose, buffers, (firing ? 0.9F : 0.4F) * k, t, 0);
+        drawRays(pose, buffers, (firing ? 0.9F : 0.4F) * k, t, 0, false);
         pose.popPose();
     }
 
@@ -548,10 +623,10 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     static float spot(PaponBossEntity b, float partial) {
         if (!b.inColiseum() || !b.spotlit()) return 0;
         if (b.getBossState() == BossState.P3_BLACKOUT) {
-            int t = b.ticksInState();
-            if (t < 30) return 0;
-            return t == 31 || t == 33 ? 0.25F : 1F;           // the lamp catching
+            int t = b.ticksInState() - com.groid.papon.boss.GodScene.at("gold.spot");
+            return t < 0 ? 0 : t == 1 || t == 3 ? 0.25F : 1F;           // the lamp catching
         }
+        if (b.getBossState() == BossState.P3_RETURN) return 0;
         return 1F;
     }
 
@@ -599,10 +674,11 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         // seen from inside the beam (or close to it) it would wash everything behind it out: fade it
         net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         double axis = Math.hypot(cam.x - at.x, cam.z - at.z);
-        float inside = (float) net.minecraft.util.Mth.clamp((axis - 2.5) / 6.0, 0.2, 1.0);
-        k *= inside;
-        cone(vc, m, top, ground, 0.5F, 3.4F * scale, 255, 240, 214, (int) (26 * k * flick));
-        cone(vc, m, top, ground, 0.25F, 1.9F * scale, 255, 248, 230, (int) (38 * k * flick));
+        float inside = (float) net.minecraft.util.Mth.clamp((axis - 3.5) / 9.0, 0.1, 1.0);
+        // (2026-12-24: two hard cones were panes of glass across his face; a soft shaft turned to the lens, nothing at its edges)
+        shaft(vc, m, cam.x - at.x, cam.z - at.z, top, ground, 0.6F, 4.2F * scale, 255, 240, 214, (int) (54 * k * inside * flick));
+        shaft(vc, m, cam.x - at.x, cam.z - at.z, top, ground, 0.3F, 2.2F * scale, 255, 248, 230, (int) (60 * k * inside * flick));
+        k *= Math.max(0.55F, inside);
         // the pool on the sand
         int n = 32;
         float r = 3.6F * scale;
@@ -620,26 +696,21 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         }
     }
 
-    /** One cone of the beam: from a small ring at the lamp down to {@code r1} at the ground, fading out toward the lamp. Both sides. */
-    private static void cone(VertexConsumer vc, org.joml.Matrix4f m, float top, float bottom, float r0, float r1, int cr, int cg, int cb, int alpha) {
-        int n = 28;
-        for (int i = 0; i < n; i++) {
-            float a0 = (float) (Math.PI * 2 * i / n), a1 = (float) (Math.PI * 2 * (i + 1) / n);
-            float c0 = net.minecraft.util.Mth.cos(a0), s0 = net.minecraft.util.Mth.sin(a0), c1 = net.minecraft.util.Mth.cos(a1), s1 = net.minecraft.util.Mth.sin(a1);
-            float mid = bottom + (top - bottom) * 0.35F;
-            float rm = r1 + (r0 - r1) * 0.35F;
-            for (int side = 0; side < 2; side++) {
-                float[][] ring = side == 0 ? new float[][]{{c0, s0}, {c1, s1}} : new float[][]{{c1, s1}, {c0, s0}};
-                // the lower part, bright at the ground
-                vc.vertex(m, ring[0][0] * r1, bottom, ring[0][1] * r1).color(cr, cg, cb, alpha).endVertex();
-                vc.vertex(m, ring[1][0] * r1, bottom, ring[1][1] * r1).color(cr, cg, cb, alpha).endVertex();
-                vc.vertex(m, ring[1][0] * rm, mid, ring[1][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[0][0] * rm, mid, ring[0][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                // the upper part, fading into the dark at the lamp
-                vc.vertex(m, ring[0][0] * rm, mid, ring[0][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[1][0] * rm, mid, ring[1][1] * rm).color(cr, cg, cb, alpha * 3 / 5).endVertex();
-                vc.vertex(m, ring[1][0] * r0, top, ring[1][1] * r0).color(cr, cg, cb, alpha / 6).endVertex();
-                vc.vertex(m, ring[0][0] * r0, top, ring[0][1] * r0).color(cr, cg, cb, alpha / 6).endVertex();
+    /** A shaft of light seen from {@code (x, z)} off: brightest down its middle and at the ground, nothing at its edges or its lamp. Behind him, so that he stands in front of it. */
+    private static void shaft(VertexConsumer vc, org.joml.Matrix4f m, double x, double z, float top, float bottom, float r0, float r1, int cr, int cg, int cb, int alpha) {
+        double far = Math.max(0.01, Math.hypot(x, z));
+        float sx = (float) (z / far), sz = (float) (-x / far), bx = (float) (-x / far), bz = (float) (-z / far);
+        int n = 6, w = 8;
+        for (int j = 0; j < n; j++) {
+            float h0 = (float) j / n, h1 = (float) (j + 1) / n;
+            for (int i = 0; i < w; i++) {
+                float u0 = 2F * i / w - 1, u1 = 2F * (i + 1) / w - 1;
+                float[][] q = {{u0, h0}, {u1, h0}, {u1, h1}, {u0, h1}};
+                for (int side = 0; side < 2; side++) for (int c = 0; c < 4; c++) {
+                    float[] p = q[side == 0 ? c : 3 - c];
+                    float r = r1 + (r0 - r1) * p[1], soft = 1 - p[0] * p[0], up = (1 - p[1]) * (1 - p[1]);
+                    vc.vertex(m, sx * r * p[0] + bx * 1.2F, bottom + (top - bottom) * p[1], sz * r * p[0] + bz * 1.2F).color(cr, cg, cb, (int) (alpha * soft * soft * (0.12F + 0.88F * up))).endVertex();
+                }
             }
         }
     }
@@ -651,6 +722,12 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     private static int keyLight(PaponBossEntity b, int light) {
         // the Final Guardian in his dark arena: lit as he is, his own colours (NightLight leaves full block light white)
         if (b.isMuertos()) return net.minecraft.client.renderer.LightTexture.pack(15, net.minecraft.client.renderer.LightTexture.sky(light));
+        // scene 5, as the dusk goes: the light his band has (MariachiRenderer), down with the last of it as the moon comes up dark, and then all of it, his own gold under it
+        if (b.inColiseum() && b.isAscended() && (com.groid.papon.boss.TaleScene.on(b.getBossState()) || b.getBossState() == BossState.P4_BRETHREN || b.getBossState() == BossState.P4_SOULS)) {
+            float t = b.ticksInState(), night = NightLight.night(1), up = com.groid.papon.boss.TaleScene.moonrise(b.getBossState(), t), lit = MuertosSky.lit(b, 1);
+            int fill = Math.round(net.minecraft.util.Mth.lerp(lit, net.minecraft.util.Mth.lerp(up, 14 * net.minecraft.util.Mth.clamp((night - 0.29F) / 0.06F, 0, 1), 11), 15));
+            return net.minecraft.client.renderer.LightTexture.pack(Math.max(fill, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light));
+        }
         if (!b.isPhaseTwo() || b.inColiseum() || !b.getBossState().cutscene()) return light;
         return net.minecraft.client.renderer.LightTexture.pack(Math.max(13, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));

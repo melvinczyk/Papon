@@ -44,6 +44,8 @@ public final class SongPlayer {
     private static int songId = -1;
     /** Client game tick (fractional) the current segment's first beat falls on. */
     private static double currentAt;
+    /** This is the same segment round again. */
+    private static boolean again;
     @Nullable private static Segment playing;
     private static int introPasses;
     private static int runStart;
@@ -59,21 +61,28 @@ public final class SongPlayer {
     /** The song now playing (its lip sync, beats, the band's parts); phase two's when nothing plays. */
     @Nullable
     public static Song song() {
+        if (DeathFx.song(0) >= 0) return Song.get(Song.AMOR_ETERNO);
         return isActive() && song != null ? song : Song.get();
     }
 
     /** Seconds into the recording now (NaN when the song is not playing). */
     public static double songTime(float partial) {
+        float end = DeathFx.song(partial);
+        if (end >= 0) return end;
         Minecraft mc = Minecraft.getInstance();
         if (!isActive() || mc.level == null) return Double.NaN;
         double e = (mc.level.getGameTime() + partial - currentAt) / 20.0;
         if (e < -current.pre()) return Double.NaN;
+        if (e < 0 && again) return current.end() + e;                         // (its pickup is the end of the pass before: the beat goes on)
         return current.start() + Math.min(e, current.length() + 0.2);
     }
 
+    /** The guitar's intro is going round (before the first verse): all thirteen of them are at it, whatever the record has them do (client/MariachiModel). */
+    public static boolean guitarLoop() { return isActive() && current != null && song == Song.get() && current.id().equals("intro"); }
+
     /** How hard the music hits right now, 0..1 (0 when it is not playing). */
     public static float energy() {
-        return isActive() ? current.energy() : 0F;
+        return DeathFx.song(0) >= 0 ? 0.35F : isActive() ? current.energy() : 0F;
     }
 
     @Nullable
@@ -124,6 +133,8 @@ public final class SongPlayer {
             }
             return;
         }
+        // phase two's opening is laid out to the beat under scene 3 (Song.OPENING); after its last part the song goes its own way
+        if (boss != null && song == Song.get() && !ending && opening(mc, song, unwrap(runStart, now), now)) return;
         if (current == null) {
             long first = unwrap(runStart, now);
             Song.Segment intro = song.intro();
@@ -148,6 +159,26 @@ public final class SongPlayer {
         if (now >= endAt - next.pre() * 20 - 0.5) begin(mc, next, endAt);
     }
 
+    /** The part of the opening that is on, and whether there is one: each comes in on its beat, whatever is left of the one before. */
+    private static boolean opening(Minecraft mc, Song song, long first, long now) {
+        java.util.List<Song.Part> parts = song.opening();
+        Song.Part last = parts.get(parts.size() - 1);
+        if (now - first < -parts.get(0).segment().pre() * 20 - 1) return current == null;
+        if (current == null && now - first > last.at()) return false;                                      // (joined mid-fight)
+        for (int i = parts.size() - 1; i >= 0; i--) {
+            Song.Part p = parts.get(i);
+            if (now - first < p.at() - p.segment().pre() * 20 - 0.5) continue;
+            double at = first + p.at();
+            if (current == p.segment() && Math.abs(currentAt - at) < 1 || currentAt > at && current != null) return i < parts.size() - 1;
+            Song.Part was = i > 0 ? parts.get(i - 1) : p;
+            if (playing != null && was.length() < was.segment().length() * 20 - 1) playing.fadeOut();       // (cut short; else it rings out under the next)
+            introPasses = passes(song);
+            begin(mc, p.segment(), at);
+            return true;
+        }
+        return true;
+    }
+
     private static float muffleWant = 1F, muffle = 1F;
 
     /** Phase three's knockback, and his swimming vision after it until the band sees him staring. */
@@ -161,39 +192,42 @@ public final class SongPlayer {
     private static boolean ritual(PaponBossEntity boss) {
         BossState st = boss.getBossState();
         if (st == BossState.P4_HONOR) return boss.ticksInState() < com.groid.papon.boss.VoiceLines.beat("p4.song", 128);
-        return st.p4Silent();
+        return st.p4Silent() || st.theEnd();                                     // (his farewell is DeathFx's)
     }
 
-    /** Passes of the intro before the song moves on: phase two's guitar intro covers his apology; phase three's pickup plays once. */
+    /** Passes of the intro before the song moves on: twice for El Requinto's band (phase two has Song.OPENING); phase three's pickup plays once. */
     private static int passes(Song song) {
         if (song == Song.get(Song.PERSONA_IDEAL)) return com.groid.papon.boss.VoiceLines.beat("p4.passes", 2);
-        return song == Song.get() ? Song.introPasses() : 1;
+        return song == Song.get() ? 2 : 1;
     }
 
     /**
      * Phase three's cutscene: the band's song grinds to a halt as he is knocked out of the air (the record
      * slowing down under it), then silence; in the spotlight his own serenade (the song's opening, his guitar
-     * and his voice), left to ring out under "Learn, muchachos"; the band takes the song back from the pickup.
+     * and his voice), and on into its first verse with the wings, till his fist shuts (boss/GodScene); the band takes the song back from the pickup.
      */
     private static void phaseThree(Minecraft mc, PaponBossEntity boss) {
         BossState st = boss.getBossState();
         mc.getMusicManager().stopPlaying();
-        if (st == BossState.P3_SERENADE) {
+        double his = boss.serenadeTime(0);
+        if (!Double.isNaN(his)) {
             Song ps = Song.get(Song.PARA_SIEMPRE);
-            Song.Segment seren = ps == null ? null : ps.byId("serenade");
-            if (seren == null) return;
-            if (current != seren) {
-                if (playing != null) playing.fadeOut();
+            if (ps == null) return;
+            Song.Segment now = null;
+            for (String id : new String[]{"serenade", "pickup", "verse1"}) { Song.Segment x = ps.byId(id); if (x != null && his >= x.start() - x.pre() - 0.001) now = x; }
+            if (now != null && current != now) {
+                if (playing != null && song != ps) playing.fadeOut();
                 song = ps;
                 songId = Song.PARA_SIEMPRE;
                 active = true;
                 ending = false;
-                long now = mc.level.getGameTime();
-                begin(mc, seren, now - boss.ticksInState() + com.groid.papon.boss.VoiceLines.beat("serenade.start", 4));
+                begin(mc, now, mc.level.getGameTime() - (his - now.start()) * 20);
+                again = false;
             }
             return;
         }
-        if (current != null && current.id().equals("serenade")) return;      // the last chord rings on under his lines
+        // his fist: dead, in a tick
+        if (st == BossState.P3_ASCEND && playing != null && !playing.fading) playing.cut();
         if (playing != null && !playing.fading) {
             if (st == BossState.P3_KNOCKBACK || st == BossState.P3_GLARE) playing.windDown();
             else if (st == BossState.P4_FALL) {
@@ -201,7 +235,8 @@ public final class SongPlayer {
                 playing.cut();
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         com.groid.papon.registry.ModSounds.SCRATCH.get(), 1.0F, 0.9F));
-            } else playing.fadeOut();
+            } else if (st == BossState.P5_FALL) playing.cut();                    // the last blow takes everything with it
+            else playing.fadeOut();
         }
         playing = null;
         current = null;
@@ -239,6 +274,7 @@ public final class SongPlayer {
     }
 
     private static void begin(Minecraft mc, Song.Segment s, double at) {
+        boolean loops = active && current == s && playing != null;
         if (s.level().equals("intro")) introPasses++;
         if (!ending && current != null) {
             String id = s.id();
@@ -254,6 +290,7 @@ public final class SongPlayer {
         }
         current = s;
         currentAt = at;
+        again = loops;
         playing = new Segment(s);
         mc.getSoundManager().play(playing);
     }

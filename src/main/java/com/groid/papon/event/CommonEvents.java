@@ -159,6 +159,13 @@ public final class CommonEvents {
         if (event.getNewTarget() instanceof WanderingPaponEntity || event.getNewTarget() instanceof TacoNpc) { event.setCanceled(true); }
     }
 
+    /** While he dies nobody watching it can be hurt: what was still in the air when he went down killed the winner in the middle of it (2026-12-25, seen in the game). */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHurtAtHisDeath(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof Player p) || p.level().isClientSide || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (!p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(100), b -> b.getBossState().theEnd()).isEmpty()) event.setCanceled(true);
+    }
+
     /** A totem in Chef Papon's fight: he calls it what it is. */
     @SubscribeEvent
     public static void onTotem(net.minecraftforge.event.entity.living.LivingUseTotemEvent event) {

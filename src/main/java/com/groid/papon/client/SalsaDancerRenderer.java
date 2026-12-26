@@ -33,7 +33,7 @@ public class SalsaDancerRenderer extends GeoEntityRenderer<SalsaDancerEntity> {
     public void render(SalsaDancerEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         // the night of phase four: the stage lamps' spill keeps them in view
         float night = NightLight.night(partialTick);
-        if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(10, net.minecraft.client.renderer.LightTexture.block(light)),
+        if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(GuardianFx.lit() ? 15 : 10, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));
         super.render(e, yaw, partialTick, pose, buffers, light);
     }

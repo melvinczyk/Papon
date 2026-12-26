@@ -4,6 +4,7 @@ throws (item/fx_cleaver), the big spatula, the sugar skull of Las Calaveras (ite
 cutting edge is a card. The held ones are patched into papon_boss's model in place (their pixels in its sheet's free rows from FREE
 on), so nothing else of him changes; run gen_ascended.py and gen_muertos_papon.py after it: they carry the same bones.
 """
+import geo_util
 import json
 import os
 
@@ -11,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 import calavera as cal
+import cantina
 import gear
 import getup
 import instruments
@@ -221,6 +223,7 @@ def held(cubes):
             cube(s, [x, -18, -7], [0, 14, 2], relics.card(edge), only=('east',)),
         ]
     out.update(gear.held(cube, s, turned))
+    out.update(cantina.held(cube, s))
     out.update(instruments.stolen(cube, s))
     out.update(getup.worn(s, cubes))
     s.pack()
@@ -235,7 +238,7 @@ def patch():
         if b['name'] in bones:
             b['cubes'] = bones[b['name']]
     with open(path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     for name in ('papon_boss', 'papon_boss_baked'):
         p = os.path.join(ASSETS, 'textures/entity/%s.png' % name)
         im = np.asarray(Image.open(p).convert('RGBA')).copy()

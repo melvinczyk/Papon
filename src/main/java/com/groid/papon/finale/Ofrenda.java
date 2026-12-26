@@ -237,8 +237,9 @@ public final class Ofrenda {
     // (2026-12-21, the user: "its the final wrap up of the whole modpack", "just the theme of that like its chill and happy and goofy"): he walks in on
     // everyone who ever tried to kill everyone, off work; reads whose night it is and introduces them; the whole song, the gags and the bar cut into it.
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
+     *  (MAESTRO, 2026-12-25: all of them looking at a microphone stand, and one who is not: his singer, who held him three days ago. The hat off, running, arms out; straight through him.)
      *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three lines, WTALK apart). */
-    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, WISPS = ROADIE + 44, THEYALL = WISPS + 62, WTALK = 48;
+    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, MAESTRO = ROADIE + 44, WISPS = MAESTRO + 132, THEYALL = WISPS + 62, WTALK = 48;
     /** The coat check (COAT): the Beheaded Knight hands in his sword; the kobold sees that he has no head, and has just the thing under the counter (HANDED); in the mirror (MIRROR4) he is very happy with it.
      *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
      *  (OWEME), and Helvar pushes him his own (SLIDE). */
@@ -745,6 +746,9 @@ public final class Ofrenda {
         // the four of them past his ear and round the room
         for (int i = 0; i < 4; i++) l.add(new Cue(WISPS + 2 + i * 4, "minecraft:entity.allay.item_given", "wisp:" + Wisps.W.values()[i], 0.7F, 1.5F + 0.1F * i));
         l.add(new Cue(WISPS + 6, "papon:finale.swoosh", "ghost", 0.4F, 1.6F));
+        for (int i = 0; i < 6; i++) l.add(new Cue(MAESTRO + 41 + i * 3, "minecraft:block.wood.step", "rope:maestro", 0.7F, 1.0F + 0.08F * (i % 2)));
+        l.add(new Cue(MAESTRO + 53, "papon:finale.phase", "ghost", 0.8F, 0.8F));
+        l.add(new Cue(MAESTRO + 96, "papon:end.sniff", "rope:maestro", 1.0F, 1.0F));
         // a chair, and a drink pushed along the table; the support group: a chair pulled up
         l.add(new Cue(APOLOGY - 22, "minecraft:block.wood.step", "rope:orion", 1.0F, 0.7F));
         l.add(new Cue(SLIDE + 2, "minecraft:block.glass.step", "rope:helvar", 0.9F, 0.7F));
@@ -988,6 +992,7 @@ public final class Ofrenda {
     /** The room's noise: down for the slime, the card and in the dark, and under the record; never gone. */
     public static float hushed(float t) {
         float slime = 1F - 0.7F * window(t, BOOM + 6, QUIET4, PHEW - 6, PHEW + 14), card = 1F - 0.6F * window(t, CARD4 + 10, CARD4 + 30, GROIDS - 4, GROIDS + 20);
+        slime *= 1F - 0.65F * window(t, MAESTRO - 4, MAESTRO + 24, WISPS - 6, WISPS + 14);
         float dim = 1F - 0.35F * window(t, DIM, DIM + 40, SONG - 4, SONG), song = 1F - 0.7F * window(t, SONG - 4, SONG, LASTHIT, LASTHIT + 10), dark = 1F - 0.45F * window(t, DARK4 + 10, DARK4 + 40, BURST4 - 10, BURST4);
         return slime * card * dim * song * dark;
     }

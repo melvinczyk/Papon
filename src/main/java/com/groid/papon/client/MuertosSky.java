@@ -49,6 +49,7 @@ import java.util.List;
 public final class MuertosSky {
     private static final ResourceLocation POTATO_MOON = PaponMod.id("textures/environment/potato_moon_phases.png");
     private static final ResourceLocation DEAD_MOON = PaponMod.id("textures/environment/muertos_moon.png");
+    private static final ResourceLocation THROAT = PaponMod.id("textures/environment/muertos_throat.png");
     private static final double RANGE = 180;
 
     private MuertosSky() {}
@@ -67,7 +68,7 @@ public final class MuertosSky {
     private static float turn(PaponBossEntity b, float partial) {
         boolean brethren = b.getBossState() == BossState.P4_BRETHREN;
         float t = b.ticksInState() + partial;
-        float grant = VoiceLines.beat("p4.grant", 114), at = VoiceLines.beat("p4.turn", 194);
+        float grant = VoiceLines.beat("p4.strength", 358), at = VoiceLines.beat("p4.turn", 414);
         if (b.moon() >= 2) return brethren ? Mth.clamp((t - at) / 10F + 0.6F, 0.6F, 1) : 1;
         // "...grant me your STRENGTH!": it shakes, going cold
         if (brethren) return Mth.clamp((t - grant) / (at - grant), 0, 1) * 0.6F;
@@ -78,7 +79,7 @@ public final class MuertosSky {
     private static boolean shaking(PaponBossEntity b, float partial) {
         if (b.getBossState() != BossState.P4_BRETHREN) return false;
         float t = b.ticksInState() + partial;
-        return t > VoiceLines.beat("p4.grant", 114) && t < VoiceLines.beat("p4.turn", 194) + 12;
+        return t > VoiceLines.beat("p4.strength", 358) && t < VoiceLines.beat("p4.turn", 414) + 12;
     }
 
     /** Whether the moon shows (and how much: it fades in, dark, as the mist comes). */
@@ -118,41 +119,24 @@ public final class MuertosSky {
         Vec3 up = right.cross(d).normalize();
         Vec3 c = d.scale(90);
         float r = 15F;
+        if (com.groid.papon.boss.GuardianScene.moonStands(b.getBossState())) {
+            // (as big as it is from the middle of the sand, there, and square to that: drawn at ninety blocks, as far as anything is drawn in the sky)
+            right = new Vec3(1, 0, 0);
+            up = new Vec3(0, Math.cos(PaponBossEntity.MOON_ELEV), Math.sin(PaponBossEntity.MOON_ELEV));
+            r = (float) (15F * PaponBossEntity.MOON_DIST / Math.max(30, b.moonPos().distanceTo(cam)));
+        }
         Matrix4f m = pose.last().pose();
         RenderSystem.enableBlend();
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         if (lit < 1) {
-            // unlit: a dark disc against the sky, its rim just catching the light (a new moon in daylight)
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferBuilder dark = Tesselator.getInstance().getBuilder();
-            dark.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            float da = k * 0.9F * (1 - lit);
-            for (int i = 0; i < 48; i++) {
-                double a0 = Math.PI * 2 * i / 48, a1 = Math.PI * 2 * (i + 1) / 48;
-                vtx(dark, m, c, right, up, 0, 0, 0.07F, 0.07F, 0.09F, da);
-                vtx(dark, m, c, right, up, (float) Math.cos(a0) * r * 0.97F, (float) Math.sin(a0) * r * 0.97F, 0.10F, 0.10F, 0.12F, da);
-                vtx(dark, m, c, right, up, (float) Math.cos(a1) * r * 0.97F, (float) Math.sin(a1) * r * 0.97F, 0.10F, 0.10F, 0.12F, da);
-            }
-            Tesselator.getInstance().end();
-            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
-            dark.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-            // the rim, and as it lights, the light spreading in from it: a ring closing to the middle
-            float rim = 0.97F - 0.97F * lit;
-            for (int i = 0; i < 48; i++) {
-                double a0 = Math.PI * 2 * i / 48, a1 = Math.PI * 2 * (i + 1) / 48;
-                float ra = k * (0.35F + 0.65F * Mth.sin(lit * Mth.PI));
-                float x0 = (float) Math.cos(a0), y0 = (float) Math.sin(a0), x1 = (float) Math.cos(a1), y1 = (float) Math.sin(a1);
-                vtx(dark, m, c, right, up, x0 * r * 1.02F, y0 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x0 * r * rim, y0 * r * rim, 0.9F, 0.94F, 1F, 0);
-                vtx(dark, m, c, right, up, x1 * r * 1.02F, y1 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x1 * r * 1.02F, y1 * r * 1.02F, 0.9F, 0.94F, 1F, ra);
-                vtx(dark, m, c, right, up, x0 * r * rim, y0 * r * rim, 0.9F, 0.94F, 1F, 0);
-                vtx(dark, m, c, right, up, x1 * r * rim, y1 * r * rim, 0.9F, 0.94F, 1F, 0);
-            }
-            Tesselator.getInstance().end();
+            // unlit: the skull itself, dark against the sky (what is behind it goes, by how bright it will be; twice, or the sky shows through its face), and a little of its light
+            // (until 2026-12-25 a bare disc with a bright rim, which was still there behind the skull as it lit)
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+            float gone = k * (1 - lit);
+            for (int i = 0; i < 2; i++) drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, gone, gone, gone, 1);
         }
         // the halo: cold blue round the calavera, a pale glow round the potato moon
         RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
@@ -183,9 +167,22 @@ public final class MuertosSky {
         // the disc: the potato moon, crossfading into the calavera (a white flash between)
         // the potato moon is drawn as the sky draws it, added on (its black is see-through); the calavera has alpha
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * lit * (1 - Math.max(0, turned - 0.6F) / 0.4F));
+        drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * Math.max(0.12F, lit) * (1 - Math.max(0, turned - 0.6F) / 0.4F));
         RenderSystem.defaultBlendFunc();
-        if (turned > 0.6F) drawDisc(m, c, right, up, r * 1.05F, DEAD_MOON, 0, 0, 1, 1, 1, 1 - 0.35F * blood, 1 - 0.35F * blood, k * (turned - 0.6F) / 0.4F);
+        float open = com.groid.papon.boss.GuardianScene.jaw(b.getBossState(), b.ticksInState() + partial);
+        if (open > 0.001F) for (MoonFace.Piece q : MoonFace.of(open)) {
+            // (its mouth is open: boss/GuardianScene)
+            float px = r * 1.05F / 128;
+            RenderSystem.setShaderTexture(0, q.throat() ? THROAT : DEAD_MOON);
+            BufferBuilder piece = Tesselator.getInstance().getBuilder();
+            piece.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (float[] p : new float[][]{{q.x0(), q.y1(), q.u0(), q.v1()}, {q.x1(), q.y1(), q.u1(), q.v1()}, {q.x1(), q.y0(), q.u1(), q.v0()}, {q.x0(), q.y0(), q.u0(), q.v0()}}) {
+                Vec3 at = c.add(right.scale((p[0] - 128) * px)).add(up.scale((128 - p[1]) * px));
+                piece.vertex(m, (float) at.x, (float) at.y, (float) at.z).uv(p[2], p[3]).color(1F, 1F, 1F, k).endVertex();
+            }
+            Tesselator.getInstance().end();
+        }
+        else if (turned > 0.6F) drawDisc(m, c, right, up, r * 1.05F, DEAD_MOON, 0, 0, 1, 1, 1, 1 - 0.35F * blood, 1 - 0.35F * blood, k * (turned - 0.6F) / 0.4F);
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
@@ -324,12 +321,13 @@ public final class MuertosSky {
      * an arc into his chest, a green-white wisp with a tail; then the band's, one by one, out of the stage.
      */
     private static void souls(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, float partial, Vec3 cam) {
+        if (b.inColiseum()) return;                              // (client/GuardianFx)
         Minecraft mc = Minecraft.getInstance();
         Vec3 into = b.getPosition(partial).add(0, b.getBbHeight() * 0.5, 0);
         AABB box = b.getBoundingBox().inflate(160);
         ColiseumCrowdEntity crowd = mc.level.getEntitiesOfClass(ColiseumCrowdEntity.class, box, e -> true).stream().findFirst().orElse(null);
         if (crowd != null) {
-            float sweep = (t - PaponBossEntity.SOULS_STANDS) / (PaponBossEntity.SOULS_STANDS_END - PaponBossEntity.SOULS_STANDS);
+            float sweep = (t - com.groid.papon.boss.GuardianScene.STANDS) / (com.groid.papon.boss.GuardianScene.STANDS_END - com.groid.papon.boss.GuardianScene.STANDS);
             if (sweep > 0 && sweep < 1 + SOUL_SPAN) {
                 Vec3 at = crowd.getPosition(partial);
                 List<com.groid.papon.boss.Coliseum.Seat> seats = crowd.seatList();
@@ -346,7 +344,7 @@ public final class MuertosSky {
         List<MariachiEntity> band = new java.util.ArrayList<>(mc.level.getEntitiesOfClass(MariachiEntity.class, box, e -> !e.hired()));
         band.sort(java.util.Comparator.comparingInt(e -> e.getRole().ordinal()));
         for (int i = 0; i < band.size(); i++) {
-            float k = (t - PaponBossEntity.soulAt(i)) / BAND_FLIGHT;
+            float k = (t - com.groid.papon.boss.GuardianScene.soulAt(i)) / BAND_FLIGHT;
             if (k <= 0 || k >= 1) continue;
             wisp(vc, m, band.get(i).getPosition(partial).add(0, 1.3, 0), into, k, cam, 1.1F, i * 31 + 7);
         }
@@ -382,8 +380,8 @@ public final class MuertosSky {
 
     /** His arrow of the souls' light, from the bow up into the moon (P4_BOW: loosed, a streak, the moon struck). */
     private static void arrow(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, float partial, Vec3 cam) {
-        float loose = PaponBossEntity.BOW_LOOSE, hit = PaponBossEntity.BOW_HIT;
-        if (t < loose || t > hit + 8) return;
+        float loose = com.groid.papon.boss.GuardianScene.BOW_LOOSE, hit = com.groid.papon.boss.GuardianScene.BOW_HIT;
+        if (b.inColiseum() || t < loose || t > hit + 8) return;
         Vec3 from = b.getPosition(partial).add(0, b.getBbHeight() * 0.75, 0);
         Vec3 to = b.moonPos();
         float k = Mth.clamp((t - loose) / (hit - loose), 0, 1);
@@ -447,9 +445,9 @@ public final class MuertosSky {
     /** How far the screen is flooded green-white as he turns (P4_HALFBAKED's flash), 0..1: it covers the arena turning. */
     static float blueout(float partial) {
         PaponBossEntity b = boss();
-        if (b == null || b.getBossState() != BossState.P4_HALFBAKED) return 0;
+        if (b == null || b.inColiseum() || b.getBossState() != BossState.P4_HALFBAKED) return 0;
         float t = b.ticksInState() + partial;
-        float flash = VoiceLines.beat("p4.flash", 136), clear = VoiceLines.beat("p4.clear", 162);
+        float flash = VoiceLines.beat("p4.flash", 136), clear = flash + 26;
         if (t < flash - 8) return 0;
         if (t < flash) return (t - flash + 8) / 8F;
         if (t < flash + 12) return 1;

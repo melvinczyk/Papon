@@ -28,7 +28,7 @@ public final class Lamps {
         stage = plain ? stroke : Show.stage(t);
         wash = plain ? new float[]{1, 1, 1} : Show.wash(t);
         List<double[]> k = new ArrayList<>(), w = new ArrayList<>();
-        for (Show.Key q : Show.KEYS) if (t >= q.from() && t < q.to()) k.add(new double[]{q.x(), q.y(), q.z(), 1 / (q.r() * q.r()), q.rgb()[0] * stroke, q.rgb()[1] * stroke, q.rgb()[2] * stroke, q.r()});
+        for (Show.Key q : Show.hung()) if (t >= q.from() && t < q.to()) k.add(new double[]{q.x(), q.y(), q.z(), 1 / (q.r() * q.r()), q.rgb()[0] * stroke, q.rgb()[1] * stroke, q.rgb()[2] * stroke, q.r()});
         if (inside) for (Wisps.W q : Wisps.W.values()) {
             float a = Wisps.light(q, t);
             if (a <= 0) continue;

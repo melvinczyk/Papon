@@ -40,7 +40,10 @@ public class SalsaDancerEntity extends TacoNpc {
         /** Gone: spun down into the floor in a whirl of petals (to rise again somewhere else: RISE). */
         AWAY(16),
         /** The rose out of her hair, kissed, and thrown (it leaves her hand at {@link #KISS_THROW}). */
-        KISS(26);
+        KISS(26),
+        // ---- 2026-12-24: his last song
+        /** His partner, all of it, from under the floor to under the floor (boss/GuardianScene: across; tools/gen_salsa.py: duet). */
+        DUET(0);
 
         public final int duration;
 
@@ -92,6 +95,29 @@ public class SalsaDancerEntity extends TacoNpc {
         setStateId(State.TWIRLED.ordinal());
     }
 
+    /** Where she is, and which way she faces, this tick of the scene (boss/GuardianScene.girl). */
+    public void led(Vec3 at, float yaw) {
+        led = 3;
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(Vec3.ZERO);
+        setYRot(yaw);
+        yBodyRot = yaw;
+        setYHeadRot(yaw);
+    }
+
+    private int led;
+
+    public void duet() { setStateId(State.DUET.ordinal()); }
+
+    /** Gone from here, and dancing there: nobody was looking. */
+    public void placed(Vec3 at, Vec3 to) {
+        led = 0;
+        moveTo(at.x, at.y, at.z, getYRot(), 0);
+        faceTo = to;
+        face(to);
+        dance();
+    }
+
     public void mourn() { setStateId(State.MOURN.ordinal()); }
 
     /** Spins down into the floor (El Beso: off to her place round the arena). */
@@ -125,12 +151,13 @@ public class SalsaDancerEntity extends TacoNpc {
     protected void serverStep(ServerLevel level) {
         getNavigation().stop();
         State s = getDancerState();
-        if (s == State.TWIRLED && level.getEntity(partnerId) instanceof PaponBossEntity boss) face(boss.position());
+        if (led > 0) led--;
+        else if (s == State.TWIRLED && level.getEntity(partnerId) instanceof PaponBossEntity boss) face(boss.position());
         else if (faceTo != null) face(faceTo);
-        if (s == State.RISE && stateTicks == 1) {
+        if (s == State.RISE && stateTicks == 1 && led == 0) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, net.minecraft.sounds.SoundSource.NEUTRAL, 1.6F, 1.2F);
         }
-        if (s == State.RISE && stateTicks < 30 && stateTicks % 3 == 0) {
+        if ((s == State.RISE || s == State.DUET) && stateTicks < 30 && stateTicks % 3 == 0) {
             com.groid.papon.fx.Fx.far(level, net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.3, getZ(), 4, 0.4, 0.2, 0.4, 0.02);
         }
         if (s == State.AWAY && stateTicks < 14 && stateTicks % 2 == 0) {
@@ -158,6 +185,7 @@ public class SalsaDancerEntity extends TacoNpc {
     private static final RawAnimation RISE = RawAnimation.begin().thenPlayAndHold("animation.salsa_dancer.rise");
     private static final RawAnimation TWIRLED = RawAnimation.begin().thenPlayAndHold("animation.salsa_dancer.twirled");
     private static final RawAnimation MOURN = RawAnimation.begin().thenLoop("animation.salsa_dancer.mourn");
+    private static final RawAnimation DUET = RawAnimation.begin().thenPlayAndHold("animation.salsa_dancer.duet");
     private static final RawAnimation VANISH = RawAnimation.begin().thenPlayAndHold("animation.salsa_dancer.vanish");
     private static final RawAnimation KISS = RawAnimation.begin().thenPlayAndHold("animation.salsa_dancer.kiss");
     private static final RawAnimation[] DANCES = {RawAnimation.begin().thenLoop("animation.salsa_dancer.salsa_a"),
@@ -175,6 +203,7 @@ public class SalsaDancerEntity extends TacoNpc {
             case MOURN -> MOURN;
             case AWAY -> VANISH;
             case KISS -> KISS;
+            case DUET -> DUET;
             case DANCE -> DANCES[Math.floorMod(entityData.get(DATA_LOOK) * 7 + getId(), DANCES.length)];
         };
         return event.setAndContinue(next);

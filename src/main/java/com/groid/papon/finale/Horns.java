@@ -57,7 +57,7 @@ public final class Horns {
     private static double slide(double s) {
         int i = Beat.last(Beat.HORN, s);
         if (i < 0) return 0.1;
-        return Mth.lerp(smooth((s - Beat.HORN[i]) / 0.08), place(i - 1), place(i));
+        return Mth.lerp(smooth((s - Beat.HORN[i]) / 0.15), place(i - 1), place(i));
     }
 
     private static double place(int i) { return new double[]{0, 0.55, 0.2, 0.85, 0.35, 1, 0.1, 0.65}[Math.floorMod(i * 5 + i / 7, 8)]; }

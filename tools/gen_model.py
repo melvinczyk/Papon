@@ -16,6 +16,7 @@ gen_anims.py adds that key to every animation that does not use them.
 Re-run after editing, then load tools/blockbench/wandering_papon.bbmodel (built
 by bb_build.py) to look at it.
 """
+import geo_util
 import json
 import os
 import random
@@ -46,12 +47,24 @@ def bone(name, pivot, parent=None, cubes=(), rotation=None):
     return b
 
 
+# where his lips are painted (free rows of his sheet), and what colour
+MOUTH_UV = {'lip_up': [0, 200], 'mouth_in': [24, 200], 'teeth': [44, 200], 'lip_low': [62, 200], 'tongue': [84, 200]}
+MOUTH_INK = {'lip_up': (107, 82, 45), 'mouth_in': (52, 20, 16), 'teeth': (238, 236, 228), 'lip_low': (92, 68, 36), 'tongue': (196, 82, 92)}
+
+
 # ---------------------------------------------------------------- geometry
 # Front is -Z (the face). Units are pixels, origin at the feet.
 BONES = [
     bone('root', [0, 0, 0]),
     bone('torso', [0, 12, 0], 'root'),
     bone('body', [0, 4, 0], 'torso', [cube([-8, 4, -8], [16, 20, 16], [0, 0])]),
+    # --- the mouth: the mariachi's lips (gen_band.mouth_rig), moved by client/WanderingPaponModel
+    bone('mouth', [0, 10.5, -8], 'body'),
+    bone('lip_up', [0, 10.5, -8], 'mouth', [cube([-5, 10, -8.16], [10, 1, 1], MOUTH_UV['lip_up'])]),
+    bone('mouth_in', [0, 10, -8], 'mouth', [cube([-4, 9, -8.06], [8, 1, 1], MOUTH_UV['mouth_in'])]),
+    bone('teeth', [0, 10, -8], 'mouth', [cube([-3.5, 9.4, -8.1], [7, 1, 1], MOUTH_UV['teeth'])]),
+    bone('lip_low', [0, 10, -8], 'mouth', [cube([-4.5, 9.3, -8.15], [9, 1, 1], MOUTH_UV['lip_low'])]),
+    bone('tongue', [0, 9.5, -8], 'lip_low', [cube([-2, 9.4, -8.08], [4, 1, 1], MOUTH_UV['tongue'])]),
     bone('brow_r', [-5, 20.5, -8], 'body', [cube([-8, 20, -8.1], [6, 1, 1], [0, 46])]),
     bone('brow_l', [5, 20.5, -8], 'body', [cube([2, 20, -8.1], [6, 1, 1], [0, 48])]),
     bone('hat', [0, 24, 0], 'body', [
@@ -161,7 +174,7 @@ def write_geo():
     path = os.path.join(ASSETS, 'geo/entity/wandering_papon.geo.json')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(geo_util.settle(geo), f, separators=(',', ':'))
     return path
 
 
@@ -437,12 +450,27 @@ def paint_journey_kit(im):
                 px[x, y] = shade(ROPE, (1.08, 0.94, 0.82)[twist])
 
 
+def paint_mouth(im):
+    """The painted mouth bar back to skin (gen_band.unpaint_mouth), his lips in their place."""
+    px = im.load()
+    for x in range(18, 30):
+        px[x, 29] = (0xc8, 0x97, 0x3a, 255) if x in (18, 29) else (0xd9, 0xaa, 0x51, 255)
+        px[x, 30] = (0xc8, 0x97, 0x3a, 255)
+    for n, w in (('lip_up', 10), ('mouth_in', 8), ('teeth', 7), ('lip_low', 9), ('tongue', 4)):
+        for r in faces(*MOUTH_UV[n], w, 1, 1).values():
+            fill(px, r, MOUTH_INK[n], 0.03)
+    x0, y0, x1, _ = faces(*MOUTH_UV['lip_up'], 10, 1, 1)['north']
+    for x in range(x0 + 3, x1 - 3):
+        px[x, y0] = (134, 105, 62, 255)
+
+
 def write_texture():
     base = Image.open(os.path.join(ROOT, 'tools/src/papon_base.png')).convert('RGBA')
     im = Image.new('RGBA', (TEX_W, TEX_H), (0, 0, 0, 0))
     im.paste(base, (0, 0))
     paint(im)
     paint_journey_kit(im)
+    paint_mouth(im)
     path = os.path.join(ASSETS, 'textures/entity/wandering_papon.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path)
@@ -452,3 +480,5 @@ def write_texture():
 if __name__ == '__main__':
     print(write_geo())
     print(write_texture())
+    import wares                             # (2026-12-25) his hat and what he carries, as drawn now
+    wares.patch('wandering_papon')

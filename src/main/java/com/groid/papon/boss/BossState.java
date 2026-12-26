@@ -6,7 +6,7 @@ package com.groid.papon.boss;
  * over together, Cataclysm style. 0 = until the AI moves it on.
  *
  * <pre>
- * LEAP_OUT --> CHUG --> ROAR --> IDLE                       (the intro: out of the window, a whole bottle, the roar)
+ * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
  * IDLE --> SWIPE [--> SWIPE_OVERHEAD] --> IDLE                 (the spatula flurry; the overhead on a hit)
  * IDLE --> LEAP --> LEAP_LAND --> IDLE                        (up, hover and track, dive, shockwave rings)
  * IDLE --> CHARGE_WINDUP --> CHARGE [--> CHARGE_WINDUP] --> IDLE | STAGGER (into a wall) --> IDLE
@@ -23,7 +23,7 @@ package com.groid.papon.boss;
  *                                                              bakes golden, the scream, and up into El Coliseo Papa,
  *                                                              built in the sky while he knelt; he flies from here on)
  * P2_ARRIVE --> P2_NOTICE --> P2_MARCH --> P2_WAKE --> P2_WAIT [<--> P2_KICK] --> P2_COUNT --> P2_SHOWTIME
- *           --> P2_APOLOGY --> P2_RESUME --> P2_HYPE --> IDLE
+ *           --> P2_APOLOGY --> P2_HYPE --> P2_ROSE --> P2_RESUME --> IDLE
  *                                                             (in the coliseum: "¡Música, maestro!", but the band is
  *                                                              asleep; he strides straight over and brings his spatula
  *                                                              down on the singer's head (up he goes), the bang wakes
@@ -52,8 +52,8 @@ package com.groid.papon.boss;
  * (SLAM is no longer chosen; LEAP replaced it. PHASE is the old half-health roar, no longer used)
  * IDLE --> TO_VAN --> DRINK_HANDLE --> ENTER_VAN --> DRIVING --> EXIT_STUMBLE --> IDLE   (the van)
  * IDLE --> PHASE --> IDLE                                   (half health)
- * IDLE --> P3_KNOCKBACK --> P3_GLARE --> P3_STALK --> P3_SNATCH --> P3_RETURN --> P3_BLACKOUT --> P3_ASCEND
- *       --> P3_SERENADE --> P3_VERDICT --> P3_TOSS --> P3_FELT --> P3_TO_CAR --> P3_CRUSH --> P3_SHOWCAR --> P3_GO --> P3_DANCE --> IDLE
+ * IDLE --> P3_KNOCKBACK --> P3_GLARE --> P3_STALK --> P3_SNATCH --> P3_RETURN --> P3_BLACKOUT --> P3_SERENADE
+ *       --> P3_ASCEND --> P3_VERDICT --> P3_TOSS --> P3_TO_CAR --> P3_CRUSH --> P3_SHOWCAR --> P3_GO --> P3_DANCE --> IDLE
  *                                                             (half health, in the coliseum: knocked out of the air, he
  *                                                              glares at the band ("This is NOT my style"), takes the
  *                                                              singer's requinto, the lights go out round the bowl, and
@@ -85,6 +85,7 @@ package com.groid.papon.boss;
  *                                                             (El Rey de los Muertos: the hammer, the hologram giant and its
  *                                                              laser, the rift of souls, the petal spirals, the banners, the
  *                                                              erupting cracks, the dancers, the moon's beams)
+ * phase four, his health gone --> P5_FALL --> P5_YOU --> P5_GOODBYE --> P5_LOOSE --> P5_THRONE --> P5_FAREWELL --> DEATH
  * any --> DEATH
  * </pre>
  * Append new states at the end: the ordinal is synced and the name is saved.
@@ -175,8 +176,8 @@ public enum BossState {
     ARENA_HECKLE(32),
     /** El Machacador (phase two): a masher the size of the sand comes down out of the sky (4.0 s): only its holes are safe. */
     P2_MASHER(130),
-    /** Working the stands up, timed to end on the first sung word (P2_HYPE_LENGTH long when on time). */
-    P2_HYPE(0),
+    /** His showboat, under the chorus: a hand to his ear, once round the house, down and up with all of them (beats hype.total). */
+    P2_HYPE(302),
     P2_SOLO(60),
     /** ¡La Ola! (phase two, coliseum): he gets the stands doing the wave and three waves of salsa sweep the sand: jump them. */
     ARENA_OLA(36),
@@ -373,10 +374,25 @@ public enum BossState {
     /** El Beso de la Muerte: the muchachas spin away and rise round the arena; they kiss their roses and throw them at you
      *  (thorn thickets burst up where they fall); then all together a last kiss: thorn vines race to the middle, a great rose
      *  blooms there and bursts in a ring of petals out to the walls (jump it). He dances salsa in the middle. */
-    P4_BESO(296);
+    P4_BESO(296),
+    /**
+     * (2026-12-23) The unmasking at the truck, before LEAP_OUT: he reads the coupon, "...FRAUD!!!", the disguise comes off, "...Well. Yes. ...And
+     * the MANAGER!" As long as its lines (beats truck.*).
+     */
+    TRUCK(700),
+    /** His death (docs/FIGHT_CUTSCENES_HANDOFF.md, scene 7; boss/DeathScene): the last blow, and what is left of him; who you are; goodbye; the world without a guardian; you on the throne; farewell. */
+    P5_FALL(316),
+    P5_YOU(150),
+    P5_GOODBYE(800),
+    P5_LOOSE(340),
+    P5_THRONE(560),
+    P5_FAREWELL(1807),
+    /** After the finale (scene 8; boss/ShopScene): his ghost at his own window, hat and apron on, open for business. As long as its lines (beats open.*). */
+    P6_OPEN(800),
+    /** Scene 3, after his showboat (P2_HYPE; boss/AuraScene): one girl in the front row; a smirk, a spin, a rose in his teeth, a wink, and it is hers. As long as the
+     *  guitar under it (beats rose.total). */
+    P2_ROSE(173);
 
-    /** The hype's animation length (p2_hype 8.0 s): P2_RESUME hands over this long before the singing. */
-    public static final int P2_HYPE_LENGTH = 160;
 
     public final int duration;
 
@@ -388,22 +404,28 @@ public enum BossState {
     }
 
     /** The intro: he cannot be hurt and the boss bar is hidden. */
-    public boolean intro() { return this == LEAP_OUT || this == CHUG; }
+    /** In the truck, or on his way out of it. */
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || this == P6_OPEN; }
+
+    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || this == P6_OPEN; }
 
     /** The phase-two cutscene before the dome: he cannot be hurt, and the music stops dead. */
     public boolean silent() { return this == P2_KNEEL || this == P2_TALK || this == P2_SEASON || this == P2_SCREAM; }
 
     /** Any part of the phase-two cutscene (he cannot be hurt), the guitar solo's moment, and the phase-three cutscene. */
     public boolean cutscene() {
-        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour();
+        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
     }
+
+    /** His death, from the last blow to the coupon. */
+    public boolean theEnd() { return ordinal() >= P5_FALL.ordinal() && ordinal() <= P5_FAREWELL.ordinal(); }
 
     /** Phase four's cutscene: the reopened scar to the first sung word. */
     public boolean phaseFour() { return ordinal() >= P4_FALL.ordinal() && ordinal() <= P4_GOODTIME.ordinal() || this == P4_THRONE; }
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && this != P6_OPEN && this != P2_ROSE && !theEnd();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */
@@ -423,7 +445,7 @@ public enum BossState {
     /** The coliseum's own beats: the band, the count-in, the apology. */
     public boolean coliseum() {
         return this == P2_NOTICE || this == P2_MARCH || this == P2_WAKE || this == P2_WAIT || this == P2_KICK || this == P2_COUNT
-                || this == P2_SHOWTIME || this == P2_APOLOGY || this == P2_RESUME || this == P2_HYPE;
+                || this == P2_SHOWTIME || this == P2_APOLOGY || this == P2_RESUME || this == P2_HYPE || this == P2_ROSE;
     }
 
     /** He cannot be stopped: no knockback, no stagger, half damage (drawn with a red edge). */

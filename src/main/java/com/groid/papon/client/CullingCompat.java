@@ -40,7 +40,7 @@ final class CullingCompat {
             Object inst = base.getField("instance").get(null);
             if (inst == null) return;
             if (!done) {
-                Function<Entity, Boolean> ours = e -> PaponMod.MOD_ID.equals(EntityType.getKey(e.getType()).getNamespace());
+                Function<Entity, Boolean> ours = e -> PaponMod.MOD_ID.equals(EntityType.getKey(e.getType()).getNamespace()) || e instanceof net.minecraft.client.player.LocalPlayer && Cinematic.isActive();
                 base.getMethod("addDynamicEntityWhitelist", Function.class).invoke(inst, ours);
                 done = true;
                 PaponMod.LOG.info("[papon] Entity Culling: papon entities whitelisted");
@@ -72,7 +72,7 @@ final class CullingCompat {
         try {
             for (EntityType<?> t : ForgeRegistries.ENTITY_TYPES.getValues()) {
                 var key = ForgeRegistries.ENTITY_TYPES.getKey(t);
-                if (key != null && PaponMod.MOD_ID.equals(key.getNamespace())) n += allow(t);
+                if (key != null && (PaponMod.MOD_ID.equals(key.getNamespace()) || t == EntityType.PLAYER)) n += allow(t);
             }
             for (net.minecraft.world.level.block.entity.BlockEntityType<?> t : ForgeRegistries.BLOCK_ENTITY_TYPES.getValues()) {
                 var key = ForgeRegistries.BLOCK_ENTITY_TYPES.getKey(t);

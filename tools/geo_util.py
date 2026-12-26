@@ -115,6 +115,41 @@ class Packer:
         return uv
 
 
+def corner(c):
+    """Where a box's picture starts on the sheet: a flat one keeps a single face (settle), at the same corner."""
+    uv = c['uv']
+    return uv if isinstance(uv, list) else next(iter(uv.values()))['uv']
+
+
+def settle(geo):
+    """No two faces of a Papon in one place (they flicker: "z-fighting", the user, 2026-12-24; tools/zfight.py finds them). His models are drawn with
+    no culling, so a box with no thickness needs one side only, the outer one; his hair and brows ended flush with his head's sides, and the apron's back
+    lay on his belly. Every script that writes a rig calls it; the finale's rigs are left as they are."""
+    g = geo['minecraft:geometry'][0]
+    if 'finale' in g['description']['identifier']:
+        return geo
+    for b in g['bones']:
+        for c in b.get('cubes', []):
+            size, uv = c['size'], c['uv']
+            thin = [i for i in range(3) if size[i] == 0]
+            if len(thin) == 1 and not c.get('inflate'):
+                i = thin[0]
+                pair = (('west', 'east'), ('down', 'up'), ('north', 'south'))[i]
+                keep, drop = pair if c['origin'][i] <= 0 or i == 2 and c['origin'][i] < 7 else pair[::-1]
+                if isinstance(uv, dict):
+                    if keep in uv:
+                        uv.pop(drop, None)
+                elif i == 2 and not c.get('mirror'):
+                    c['uv'] = {keep: {'uv': [uv[0] + (size[0] if keep == 'south' else 0), uv[1]], 'uv_size': [size[0], size[1]]}}
+                elif i == 1 and not c.get('mirror'):
+                    c['uv'] = {'up': {'uv': [uv[0] + size[2], uv[1]], 'uv_size': [size[0], size[2]]}}
+            if b['name'] in ('hair', 'brow_r', 'brow_l') and not c.get('inflate') and not thin:
+                c['inflate'] = 0.06
+            if b['name'] == 'apron' and isinstance(uv, dict) and c['origin'][2] == -9 and size[2] == 1:
+                c['origin'][1], size[1], size[2] = c['origin'][1] - 0.06, size[1] + 0.06, 1.2
+    return geo
+
+
 def write_geo(name, bones, tex_w, tex_h, bounds=(3, 3.5, 1.5)):
     geo = {
         'format_version': '1.12.0',
@@ -133,7 +168,7 @@ def write_geo(name, bones, tex_w, tex_h, bounds=(3, 3.5, 1.5)):
     path = os.path.join(ASSETS, 'geo/entity/%s.geo.json' % name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', newline='\n') as f:
-        json.dump(geo, f, separators=(',', ':'))
+        json.dump(settle(geo), f, separators=(',', ':'))
     return path
 
 

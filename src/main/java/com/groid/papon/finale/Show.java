@@ -51,10 +51,10 @@ public final class Show {
     static float house(float t) {
         if (t < DIM) return 1;
         if (dark(t)) return Mth.lerp(ramp(t, DARK4, DARK4 + 6), 0.6F, 0.10F);
-        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.26F);
+        if (t < SONG) return Mth.lerp(ramp(t, DIM, DIM + 22), 1, 0.38F);
         double s = sec(t);
-        if (t >= LASTHIT) return Mth.lerp(ramp(t, LASTHIT, LASTHIT + 14), 0.7F, 1F);
-        return 0.7F + 0.12F * (float) Band.heat(s) + 0.18F * accent(s);
+        if (t >= LASTHIT) return Mth.lerp(ramp(t, LASTHIT, LASTHIT + 14), 0.8F, 1F);
+        return 0.8F + 0.12F * (float) Band.heat(s) + 0.22F * accent(s);
     }
 
     /** The bar keeps its lanterns until the power goes. */
@@ -130,13 +130,13 @@ public final class Show {
 
     private static final float[] WARM = {0.68F, 0.52F, 0.34F}, LIT = {1.0F, 0.82F, 0.62F}, COLD = {0.16F, 0.2F, 0.3F}, PARTY = {0.8F, 0.56F, 0.62F}, CANDLE_ = {0.32F, 0.2F, 0.1F}, SPOT = {0.55F, 0.52F, 0.46F}, MOON = {0.62F, 0.76F, 1F};
     /** The chandeliers up over the party until the lights go down for the introduction: nobody's joke is told in the dark. */
-    private static final float[] HALL = {0.42F, 0.36F, 0.29F};
+    private static final float[] HALL = {0.52F, 0.45F, 0.36F};
     public static final List<Key> KEYS = java.util.stream.Stream.concat(gags().stream(), java.util.stream.Stream.of(
             new Key(2, Y + 5, 577, 15, SHUT, DIM, HALL), new Key(18, Y + 5, 580, 15, SHUT, DIM, HALL), new Key(33, Y + 4, 577, 11, SHUT, DIM, HALL), new Key(13.5, Y + 4, 570, 9, SHUT, DIM, HALL),
             // the introductions: them, and who is looking at them
             new Key(13.5, Y + 4.6, 605.6, 4, IN_MEX - 2, SONG, SPOT), new Key(8.4, Y + 3.6, 602.6, 3.2, IN_ZERO - 2, SONG, SPOT), new Key(19.3, Y + 3.6, 602.6, 3.4, IN_BLIND - 6, Ofrenda.at(5.4), SPOT), new Key(13.5, Y + 3.8, 602, 3.2, IN_MELVIN - 2, SONG, SPOT),
             new Key(12, Y + 3.4, 594.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(20, Y + 3.4, 592.6, 11, FLINCH - 4, ANN_ZERO, WARM), new Key(9.6, Y + 2.4, 599.2, 6, TRIO - 4, NETHERITE - 6, LIT), new Key(5.4, Y + 3, 599, 6, NETHERITE - 6, ANN_BLIND, new float[]{0.85F, 0.66F, 0.5F}),
-            new Key(13.6, Y + 3, 568, 9, BACK4 - 2, BACK4 + 60, MOON), new Key(13.6, Y + 4, 590, 10, BACK4 + 30, ANN_GO, WARM), new Key(13.5, Y + 3, 597.5, 8, BACK4 + 60, ANN_GO, WARM),
+            new Key(13.6, Y + 3, 569, 11, BACK4 - 2, BACK4 + 60, SPOT), new Key(13.6, Y + 4, 590, 13, BACK4 + 30, ANN_GO, LIT), new Key(13.5, Y + 3, 597.5, 8, BACK4 + 60, ANN_GO, WARM),
             // the party's scenes
             new Key(3.5, Y + 2.2, 580.5, 5.5, GROUP, SUN, WARM), new Key(5.2, Y + 2.9, 576.2, 7, SEAT, GROUP, LIT), new Key(9.6, Y + 2.6, 573, 6, SUN, SLIME, WARM), new Key(20.4, Y + 2.6, 571.4, 6, SLIME_IN, SCAN, WARM), new Key(14.6, Y + 3, 578.4, 7.5, SCAN, GUARD4, WARM), new Key(1.6, Y + 2.8, 571.0, 6.5, COAT, SEAT, LIT),
             new Key(22, Y + 2.8, 573.0, 6.5, GUARD4 - 4, PUNCH4, LIT), new Key(15.8, Y + 2.8, 584.6, 7, PUNCH4 - 2, FLOOR4, LIT), new Key(12, Y + 3, 588.0, 7.5, FLOOR4 - 2, ATBAR4, LIT), new Key(22, Y + 2.8, 572.2, 6.5, ATBAR4 - 2, DAP, LIT), new Key(14.6, Y + 2.6, 573.6, 7, DAP - 2, CAKE4, LIT), new Key(14.7, Y + 3, 579.4, 8, CAKE4 - 2, MICCALL, LIT), new Key(15.6, Y + 2.4, 576.9, 6, CAKE4 - 2, MICCALL, new float[]{3.6F, 2.8F, 2.1F}), new Key(13.6, Y + 2.6, 569.4, 8, CAKE4 - 2, MICCALL, new float[]{2.6F, 2.7F, 3.4F}), new Key(14.6, Y + 3, 580.0, 7.5, DAP, CAKE4, LIT), new Key(16.4, Y + 3.4, 575.4, 5.5, DAP, CAKE4, new float[]{2.4F, 1.9F, 1.5F}), new Key(13.6, Y + 2.2, 564.5, 6, SLIME_IN - 2, SLIME_IN + 90, MOON),
@@ -178,14 +178,57 @@ public final class Show {
     /** Drawn as bright as ever while everything round it is dark: whose stroke it is, black in his white outline. */
     public static boolean own(String who, float t) { return who.equals("knight") && t > SLASH4 - 11 && t < SLASH4 + 24; }
 
+    /**
+     * The moon over the wake and the road, multiplied over what light there is out there (2026-12-25: the road was as good as black: nothing in it but the van): a little at the
+     * wake, where the candles do it; up as he drives off; down again before the venue's own lamps, which do the rest.
+     */
+    public static float[] moon(float t) {
+        if (t >= COAST) return WHITE;
+        float up = ramp(t, ROAD - 46, ROAD + 10), k = up * (t >= REVEAL ? 0.3F : 1);
+        return new float[]{Mth.lerp(k, 1.18F, 2.05F), Mth.lerp(k, 1.2F, 2.1F), Mth.lerp(k, 1.22F, 1.95F)};
+    }
+
+    /**
+     * A lamp on whoever each shot is of (2026-12-25: a gag was as dark as the crowd behind it): hung on the marks its take must show, only as strong as they need where they stand,
+     * warm, for that take and no longer. None where the dark is the point, on nobody who shines of himself, and none by day.
+     */
+    private static List<Key> fills;
+
+    /** Every lamp hung on its own: the gags' and the shots'. */
+    public static List<Key> hung() {
+        if (fills != null) return fills;
+        List<Key> all = new java.util.ArrayList<>(KEYS);
+        for (com.groid.papon.finale.client.OfrendaCamera.Take k : com.groid.papon.finale.client.OfrendaCamera.all()) {
+            if (k.from() < COAST || k.from() >= LENS || dark(k.from() + 1) || dark(k.to() - 1) || k.from() < SLASH4 + 24 && k.to() > SLASH4 - 11) continue;
+            List<Vec3> at = new java.util.ArrayList<>();
+            for (float u : new float[]{0.15F, 0.5F, 0.85F}) for (com.groid.papon.finale.client.OfrendaCamera.Mark m : k.marks().apply(Mth.lerp(u, k.from(), k.to()))) {
+                if (!m.who().startsWith("rope:") || at.size() > 3) continue;
+                Rope.Act a = Rope.who(m.who().substring(5)).act(Mth.lerp(u, k.from(), k.to()));
+                Vec3 p = a.at().add(0, 1.1, 0);
+                if (at.stream().noneMatch(q -> q.distanceTo(p) < 1.8)) at.add(p);
+            }
+            float mid = (k.from() + k.to()) / 2F;
+            for (Vec3 p : at) {
+                float[] c = new float[3];
+                Lamps.ordinary(Lamps.level(p.x, p.y - 0.6, p.z), c);
+                float[] l = light(p, mid), g = lit(KEYS, p, mid);
+                float now = 0.3F * (c[0] * l[0] + g[0]) + 0.5F * (c[1] * l[1] + g[1]) + 0.2F * (c[2] * l[2] + g[2]), need = Math.min(1.05F, 1.32F - now);
+                if (need > 0.06F) all.add(new Key(p.x, p.y, p.z, k.size() == com.groid.papon.finale.client.OfrendaCamera.Size.WIDE ? 9 : k.size() == com.groid.papon.finale.client.OfrendaCamera.Size.FULL ? 6.5 : 5, k.from(), k.to(), new float[]{need * 1.12F, need, need * 0.84F}));
+            }
+        }
+        return fills = List.copyOf(all);
+    }
+
     static float[] keys(Vec3 at, float t) {
         if (t > SLASH4 - 11 && t < SLASH4 + 24) { float[] k = lamps(at, t), out = {k[0] * stroke(t), k[1] * stroke(t), k[2] * stroke(t)}; return out; }
         return lamps(at, t);
     }
 
-    private static float[] lamps(Vec3 at, float t) {
+    private static float[] lamps(Vec3 at, float t) { return lit(hung(), at, t); }
+
+    private static float[] lit(List<Key> keys, Vec3 at, float t) {
         float[] c = new float[3];
-        for (Key k : KEYS) {
+        for (Key k : keys) {
             if (t < k.from || t >= k.to) continue;
             double d = Math.sqrt((at.x - k.x) * (at.x - k.x) + (at.y - k.y) * (at.y - k.y) + (at.z - k.z) * (at.z - k.z)) / k.r;
             if (d < 1) for (int i = 0; i < 3; i++) c[i] += k.rgb[i] * (float) ((1 - d * d) * (1 - d * d));
@@ -306,7 +349,7 @@ public final class Show {
         return e;
     }
 
-    private static Turn ignisBone(String b, float t) {
+    static Turn ignisBone(String b, float t) {
         if (b.equals("sword") || b.equals("shield_root")) return Puppet.HIDE;
         double breath = Math.sin(t * 0.09), sway = Math.sin(t * 0.047 + 1);
         double clapUp = w(t, CLAP - 18, CLAP - 6, CLAP - 5, CLAP - 1), clapOn = w(t, CLAP - 5, CLAP - 1, CLAP + 18, CLAP + 30);

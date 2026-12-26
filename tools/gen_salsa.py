@@ -248,7 +248,91 @@ def kiss():
     return a
 
 
-ANIMS = [salsa_a, salsa_b, salsa_c, rise, twirled, mourn, vanish, kiss]
+def p4(name):
+    with open(os.path.join(ASSETS, 'voice/boss2.json'), encoding='utf-8') as f:
+        return json.load(f)['beats']['p4.' + name] / 20
+
+
+def duet():
+    """P4_MUCHACHAS, from p4.her to the end of it: his partner (boss/GuardianScene has where the two of them are; tools/duo.py their hands; his half: gen_boss_anims.b_p4_muchachas). Up out of the
+    floor beside him, round and round, and her hand is in his; six beats of it side by side, out to the house; round before him, under his one arm and then his other; in under it, a hand on his
+    chest; out along it and back; over it, a foot in the air; and he lets go."""
+    import duo
+    IO, OUT, IN = 'easeInOutSine', 'easeOutQuad', 'easeInQuad'
+    t0, step_, twirl, holds, never, dip, falls, end = (p4(k) for k in ('her', 'step', 'twirl', 'holds', 'lead', 'dip', 'falls', 'muchachas_end'))
+    at = lambda t: round(t - t0, 3)
+    a = S('duet', at(end), 'hold')
+    rot, st = {'r': [], 'l': []}, {'r': [], 'l': []}
+
+    def key(side, t, pose, ease=IO):
+        r = duo.near(pose[0], rot[side][-1][1]) if rot[side] else pose[0]
+        rot[side].append((at(t), r, ease))
+        st[side].append((at(t), pose[1], ease))
+
+    def hold(side, t, place, ease=IO, lean=(0, 0, 0)):
+        """Her hand on a place, from where he stands."""
+        key(side, t, duo.reach(side, duo.place(t, p4, False, *place), 3, most=2.5, lean=lean)[:2], ease)
+    up_r, up_l = ([-10, 0, 160], 1.0), ([-10, 0, -160], 1.0)
+    HIP, HIGH = ([-20, 0, -46], .95), ([-16, 0, -140], 1.15)
+    key('r', t0, up_r), key('l', t0, up_l)
+    key('r', t0 + .7, up_r), key('l', t0 + .8, up_l)
+    for t, place, e in duo.joined(p4):
+        hold('r', t, place, e)
+    key('l', t0 + 1.25, HIGH, 'easeOutBack')
+    n = int((twirl - step_) / duo.BEAT)
+    for i in range(n - 1):
+        key('l', step_ + (i + .5) * duo.BEAT, HIGH if i % 2 else HIP, OUT)
+    over = ([-6, 0, 170], 1.95)
+    key('r', twirl + .15, over), key('l', twirl + .15, ([-10, 0, -84], 1.0))
+    key('r', holds - .4, over), key('l', holds - .4, ([-10, 0, -84], 1.0))
+    # in under it: her hand on his chest, the other on her hip
+    chest, HIP_R = (-.62, 1.25, 1.22), ([-20, 0, 46], .95)
+    hold('l', holds + .05, chest), key('r', holds + .1, HIP_R)
+    hold('l', never + 2.42, chest), key('r', never + 2.42, HIP_R)
+    # out to the end of his arm, and back
+    out = lambda t: (duo.hers(t, p4)[0] * .58, 1.6, .35)
+    key('l', never + 2.6, ([-10, 0, -100], 1.0))
+    hold('l', never + 2.95, out(never + 2.95), OUT), hold('l', never + 3.15, out(never + 3.15)), key('r', never + 2.92, ([-16, 0, 128], 1.2), OUT), key('r', never + 3.15, ([-16, 0, 128], 1.2))
+    key('l', never + 3.38, ([-10, 0, -100], 1.0)), key('r', never + 3.38, ([-20, 0, 60], 1.0))
+    key('l', dip + .15, ([-30, 0, -36], 1.1), OUT), key('r', dip + .2, ([-14, 0, 150], 1.25), OUT)
+    key('l', falls - .05, ([-30, 0, -36], 1.1)), key('r', falls - .05, ([-14, 0, 158], 1.25))
+    key('l', falls + .3, ([-10, 0, -168], 1.2), IN), key('r', falls + .3, ([-10, 0, 165], 1.2), IN)
+    for s_ in ('r', 'l'):
+        a.rot('arm_' + s_, rot[s_], 'lin')
+        a.pos('arm_' + s_, [(0, [0, 0, 0]), (.8, [0, 0, 0]), (1.4, [0, 0, -3], IO), (at(twirl) - .1, [0, 0, -3]), (at(twirl) + .12, [0, 0, 0], IO), (at(holds) - .4, [0, 0, 0]), (at(holds), [0, 0, -3], IO), (at(end), [0, 0, -3])], 'lin')
+        a.scale('arm_%s_mesh' % s_, [(t, [max(.6, min(1, 1 - (k - 1) * .26)), k, max(.6, min(1, 1 - (k - 1) * .26))], e) for t, k, e in st[s_]], 'lin')
+        a.pos('hand_' + s_, [(t, [0, -(k - 1) * 6.5, 0], e) for t, k, e in st[s_]], 'lin')
+    # up, turning; round before him, three times; out along his arm, once, and back; and over, her head away from him
+    TILT = -46
+    a.rot('root', [(0, [0, -720, 0]), (.95, [0, 0, 0], 'easeOutCubic'), (at(twirl) + .1, [0, 0, 0]), (at(holds) - .1, [0, -1080, 0], IO), (at(never) + 2.5, [0, -1080, 0]), (at(never) + 2.97, [0, -720, 0], OUT), (at(never) + 3.15, [0, -720, 0]), (at(dip) - .15, [0, -1080, -6], IO),
+                   (at(dip) + .15, [0, -1080, TILT], OUT), (at(falls), [0, -1080, TILT - 5], IO), (at(falls) + .3, [0, -1080, TILT + 12], IN), (at(end), [0, -1080, 0])], 'lin')
+    a.pos('root', [(0, [0, -27, 0]), (.75, [0, .8, 0], 'easeOutBack'), (.95, [0, 0, 0], IO)]
+          + [k for i in range(n) for k in ((at(step_ + i * duo.BEAT), [0, -.3, 0], IO), (at(step_ + (i + .5) * duo.BEAT), [0, 1.1, 0], OUT))]
+          + [(at(twirl), [0, 0, 0], IO), (at(twirl) + .2, [0, .8, 0], IO), (at(holds) - .3, [0, .8, 0]), (at(holds), [0, 0, 0], IO), (at(never) + 2.58, [0, 0, 0]), (at(never) + 2.8, [0, .9, 0], IO), (at(never) + 2.97, [0, 0, 0], IO), (at(dip) - .2, [0, 0, 0]),
+             (at(dip) + .15, [0, 1.5, 0], OUT), (at(falls), [0, 1.2, 0], IO), (at(falls) + .55, [0, -44, 0], 'easeInCubic'), (at(end), [0, -44, 0])], 'lin')
+    sway = [(at(step_ + (i + .5) * duo.BEAT), [-3, 9 if i % 2 else -9, 13 if i % 2 else -13], IO) for i in range(n - 1)]
+    close = [(at(holds + .1 + i * duo.BEAT), [-2, 0, -4 if i % 2 else 5], IO) for i in range(1, int((never + 2.4 - holds) / duo.BEAT))]
+    a.rot('torso', [(0, [0, 0, 0]), (1.0, [0, 0, 0]), (1.3, [-7, 0, 5], 'easeOutBack')] + sway + [(at(twirl), [0, 0, 0], IO), (at(holds) - .4, [0, 0, 0]), (at(holds), [-3, 0, 4], IO)] + close
+          + [(at(never) + 2.55, [0, 0, 0], IO), (at(never) + 2.97, [-8, 0, -8], OUT), (at(never) + 3.15, [-8, 0, -8]), (at(dip) - .2, [0, 0, 0], IO), (at(dip) + .2, [-8, 0, -14], OUT), (at(falls), [-10, 0, -18], IO), (at(falls) + .5, [0, 0, 0], IN)], 'lin')
+    a.rot('skirt', [(0, [0, 0, 0]), (1.2, [0, 0, 0])] + [(t + .08, [0, -v[1], -v[2] * 1.2], e) for t, v, e in sway + close] + [(at(dip) - .3, [0, 0, 0], IO), (at(dip) + .3, [0, 0, 20], IO), (at(falls), [0, 0, 20])], 'lin')
+    for b_, f in (('skirt', 1.3), ('skirt_2', 1.45)):
+        a.scale(b_, [(0, [f, .8, f]), (.8, [f, .8, f]), (1.2, [1, 1, 1], IO), (at(twirl) + .1, [1, 1, 1]), (at(twirl) + .45, [f + .1, .8, f + .1], OUT), (at(holds) - .4, [f, .85, f]), (at(holds), [1, 1, 1], IO), (at(never) + 2.55, [1, 1, 1]), (at(never) + 2.85, [f, .85, f], OUT),
+                     (at(never) + 3.15, [1.1, 1, 1.1], IO), (at(dip) - .2, [f, .85, f], IO), (at(dip) + .3, [1, 1, 1], IO), (at(falls), [1, 1, 1]), (at(falls) + .4, [f, 1.2, f], OUT)], 'lin')
+    # (hers with his: out to the one side, out to the other)
+    legs = {1: [(0, [0, 0, 0])], -1: [(0, [0, 0, 0])]}
+    for i in range(n):
+        t, g = at(step_ + (i + .5) * duo.BEAT), 1 if i % 4 < 2 else -1
+        legs[g] += [(t, [-10, 0, 17 * g], OUT), (round(t + duo.BEAT * .5, 3), [0, 0, 2 * g], IO)]
+        legs[-g] += [(t, [8, 0, 0], IO), (round(t + duo.BEAT * .5, 3), [0, 0, 0], IO)]
+    for g, kick, back in ((1, [-14, 0, -6], [-14, 0, -6]), (-1, [-74, 0, 8], [-80, 0, 8])):
+        legs[g] += [(at(dip) - .3, [0, 0, 0], IO), (at(dip) + .2, kick, OUT), (at(falls), back, IO), (at(falls) + .4, [0, 0, 0], IO)]
+    a.rot('leg_r', legs[1], 'lin')
+    a.rot('leg_l', legs[-1], 'lin')
+    a.rot('hair', [(0, [30, 0, 20]), (.7, [30, 0, 20]), (1.1, [0, 0, 0], IO), (at(twirl) + .1, [0, 0, 0]), (at(twirl) + .5, [32, 0, 20], OUT), (at(holds) - .5, [30, 0, 20]), (at(holds), [0, 0, 0], IO), (at(dip) - .2, [0, 0, 0]), (at(dip) + .3, [10, 0, -44], OUT), (at(falls), [10, 0, -46])], 'lin')
+    return a
+
+
+ANIMS = [duet, salsa_a, salsa_b, salsa_c, rise, twirled, mourn, vanish, kiss]
 
 
 def write_anims():

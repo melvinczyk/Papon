@@ -95,6 +95,7 @@ public final class PaponCommand {
                         .executes(c -> state(c, StringArgumentType.getString(c, "state")))))
                 .then(Commands.literal("reveal").executes(PaponCommand::reveal))
                 .then(Commands.literal("boss").executes(PaponCommand::boss))
+                .then(Commands.literal("shop").executes(PaponCommand::shop))
                 .then(Commands.literal("van").executes(PaponCommand::van))
                 .then(Commands.literal("serpents").executes(PaponCommand::serpents))
                 .then(Commands.literal("band").then(Commands.argument("what", StringArgumentType.word())
@@ -111,8 +112,24 @@ public final class PaponCommand {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 java.util.Arrays.stream(PaponBossEntity.Cutaway.values()).map(Enum::name), b))
                         .executes(c -> cutaway(c, StringArgumentType.getString(c, "who")))))
+                .then(Commands.literal("credits").executes(PaponCommand::credits)
+                        .then(Commands.argument("tick", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(PaponCommand::creditsSeek)))
                 .then(Commands.literal("finale").executes(PaponCommand::finale)
                         .then(Commands.argument("tick", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(PaponCommand::finaleSeek))));
+    }
+
+    /** The credits alone, for whoever runs it (after them nothing: his death goes on to the finale). */
+    private static int credits(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.groid.papon.finale.Ofrenda.available()) return fail(c, "The credits need the Cinematic Engine.");
+        com.groid.papon.credits.CreditsScene.play(c.getSource().getServer(), java.util.List.of(p), null);
+        return 1;
+    }
+
+    private static int creditsSeek(CommandContext<CommandSourceStack> c) {
+        if (!com.groid.papon.finale.Ofrenda.available()) return fail(c, "The credits need the Cinematic Engine.");
+        int to = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tick");
+        return com.groid.papon.credits.CreditsScene.seek(to) ? 1 : fail(c, "No credits running that are short of tick " + to + ".");
     }
 
     /** The running finale jumps on to a tick (Ofrenda's; forward only). */
@@ -345,6 +362,18 @@ public final class PaponCommand {
         if (v == null) return fail(c, "No Taco Truck within 64 blocks.");
         v.skipToFraud(c.getSource().getLevel());
         c.getSource().sendSuccess(() -> Component.literal("FRAUDE."), true);
+        return 1;
+    }
+
+    /** Scene 8 at the nearest truck (its cook beaten, if he was not yet). */
+    private static int shop(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getLevel();
+        TacoVendorEntity v = TacoTruckScene.vendorNear(level, c.getSource().getPosition(), 64);
+        if (v == null || v.getLine() == null) return fail(c, "No Taco Truck within 64 blocks.");
+        TacoVendorEntity f = v.isFriendly() ? v : TacoVendorEntity.reform(level, v.position(), v.getLine());
+        if (f == null) return fail(c, "Nobody to open it.");
+        f.open(level);
+        c.getSource().sendSuccess(() -> Component.literal("Open for business."), true);
         return 1;
     }
 

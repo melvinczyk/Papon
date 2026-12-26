@@ -2,6 +2,7 @@ package com.groid.papon.entity;
 
 import com.groid.papon.PaponConfig;
 import com.groid.papon.PaponMod;
+import com.groid.papon.boss.VoiceLines;
 import com.groid.papon.entity.ai.JourneyGoal;
 import com.groid.papon.entity.ai.JourneyNavigation;
 import com.groid.papon.entity.npc.SoundCues;
@@ -113,6 +114,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     private static final RawAnimation QUEUE_IDLE = RawAnimation.begin().thenLoop(ANIM + "queue_idle");
     private static final RawAnimation PRESENT = RawAnimation.begin().thenPlayAndHold(ANIM + "present_coupon");
     private static final RawAnimation BUSTED_THEN_NERVOUS = RawAnimation.begin().thenPlay(ANIM + "busted").thenLoop(ANIM + "nervous");
+    private static final RawAnimation TRUCK = RawAnimation.begin().thenPlayAndHold(ANIM + "truck"), SHOP = RawAnimation.begin().thenPlayAndHold(ANIM + "shop");
     private static final RawAnimation NERVOUS = RawAnimation.begin().thenLoop(ANIM + "nervous");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop(ANIM + "run");
     private static final RawAnimation BOARD_THEN_ROW = RawAnimation.begin().thenPlay(ANIM + "raft_board").thenLoop(ANIM + "raft");
@@ -177,6 +179,10 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     private int lineTotal;
     private int speechTicks;
     private int babbleTicks;
+    /** Client: the recorded line he is saying (client/WanderingPaponModel moves his lips to it) and the tick it started. */
+    @Nullable private VoiceLines.Line talk;
+    private int talkStart;
+    private static final String VOICED = "speech.papon.boss2.";
     private final RaftDriver raft = new RaftDriver(this);
     private int boostTicks;
     private boolean pendingTired;
@@ -352,9 +358,15 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             }
             case WAITING -> getNavigation().stop();
             case QUEUED -> tickQueued();
-            case PRESENTING, BUSTED -> {
+            case SHOP -> getNavigation().stop();         // (PaponBossEntity.shopScene stands him)
+            case PRESENTING, TRUCK -> {
                 getNavigation().stop();
                 if (line != null) faceCounter();
+            }
+            case BUSTED -> {
+                // stepped aside, he watches (PaponBossEntity.tickTruck turned him): not back round to the empty window
+                getNavigation().stop();
+                yBodyRot = yHeadRot = getYRot();
             }
             case RAFT_BOARDING -> {
                 raft.tick(false);
@@ -540,18 +552,6 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         setPaponState(PaponState.QUEUED);
     }
 
-    /** At the window: out comes the coupon. */
-    public void presentCoupon() {
-        setPaponState(PaponState.PRESENTING);
-        Speech.say(this, ChatFormatting.YELLOW, "speech.papon.wandering.present", true, true, 46);
-    }
-
-    /** The vendor has called it a fraud. */
-    public void busted() {
-        setPaponState(PaponState.BUSTED);
-        Speech.say(this, ChatFormatting.YELLOW, "speech.papon.wandering.busted", true, true, 50);
-    }
-
     private void tickQueued() {
         if (line == null) {
             getNavigation().stop();
@@ -593,12 +593,25 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_SPEECH.equals(key) && level().isClientSide) { babbleTicks = getSpeech().isEmpty() ? 0 : Speech.babbleLength(getSpeech()); }
+        if (DATA_SPEECH.equals(key) && level().isClientSide) {
+            String s = getSpeech();
+            babbleTicks = s.isEmpty() || Speech.voiced(s) ? 0 : Speech.babbleLength(s);
+            talk = s.startsWith(VOICED) ? VoiceLines.line(s.substring(VOICED.length())) : null;
+            talkStart = tickCount;
+        }
     }
+
+    /** Client: the recorded line he is saying, or null; how far into it he is (seconds). */
+    @Nullable
+    public VoiceLines.Line talking() { return talk; }
+
+    public double talkTime(float partial) { return (tickCount - talkStart + partial) / 20.0; }
+
+    public boolean isBabbling() { return babbleTicks > 0; }
 
     /**
      * The Taco Truck stands and he is in its line. What follows is the line (TacoVendorEntity),
-     * then the fraud coupon at the window, then TacoBoss.onFraud: the fight hooks in there.
+     * then the fraud coupon at the window, then TacoBoss.startFight.
      */
     protected void onJourneyComplete(ServerLevel server) {
         PaponMod.LOG.info("Wandering Papon {} reached the Taco Truck at {}", getUUID(), blockPosition());
@@ -698,7 +711,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         }
         PaponState state = getPaponState();
         if (state == PaponState.WAITING || state == PaponState.QUEUED || state == PaponState.PRESENTING
-                || state == PaponState.BUSTED) {
+                || state == PaponState.TRUCK || state == PaponState.BUSTED || state == PaponState.SHOP) {
             if (!level().isClientSide) {
                 String key = state == PaponState.WAITING ? "message.papon.waiting"
                         : state == PaponState.QUEUED ? "message.papon.queued" : "message.papon.busted";
@@ -768,7 +781,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case ARRIVED, WAITING -> Component.translatable("bar.papon.arrived");
             case QUEUED -> Component.translatable("bar.papon.queued", lineSlot);
             case PRESENTING -> Component.translatable("bar.papon.presenting");
-            case BUSTED -> Component.translatable("bar.papon.busted");
+            case TRUCK, BUSTED, SHOP -> Component.translatable("bar.papon.busted");
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> Component.translatable("bar.papon.rafting", left);
             case RAFT_IDLE -> Component.translatable("bar.papon.raft_idle", left);
             case DRINKING -> Component.translatable("bar.papon.drinking", left);
@@ -780,14 +793,14 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         };
         journeyBar.setName(name);
         journeyBar.setColor(switch (state) {
-            case SITTING_DOWN, GRILLING, RAFT_IDLE, SMASHING, ANGRY_WAKE, BUSTED -> BossEvent.BossBarColor.RED;
+            case SITTING_DOWN, GRILLING, RAFT_IDLE, SMASHING, ANGRY_WAKE, TRUCK, BUSTED -> BossEvent.BossBarColor.RED;
             case SLEEP_SETUP, SLEEPING, SLEEP_FLINCH, WAKING -> BossEvent.BossBarColor.PURPLE;
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> BossEvent.BossBarColor.BLUE;
             case QUEUED, PRESENTING -> BossEvent.BossBarColor.GREEN;
             default -> isBoosted() ? BossEvent.BossBarColor.GREEN : BossEvent.BossBarColor.YELLOW;
         });
         journeyBar.setProgress(switch (state) {
-            case ARRIVED, WAITING, PRESENTING, BUSTED -> 1F;
+            case ARRIVED, WAITING, PRESENTING, TRUCK, BUSTED -> 1F;
             // the line is the countdown to the fight: it fills as the people ahead of him are served
             case QUEUED -> lineTotal <= 1 ? 1F : Mth.clamp(1F - (float) lineSlot / (lineTotal - 1), 0F, 1F);
             default -> Mth.clamp(1F - (float) (left / journeyLength), 0F, 1F);
@@ -879,6 +892,8 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case WAITING -> CELEBRATE_THEN_IDLE.equals(current) ? CELEBRATE_THEN_IDLE : IDLE;
             case QUEUED -> event.isMoving() ? WALK : QUEUE_IDLE;
             case PRESENTING -> PRESENT;
+            case TRUCK -> TRUCK;
+            case SHOP -> SHOP;
             case BUSTED -> PRESENT.equals(current) || BUSTED_THEN_NERVOUS.equals(current) ? BUSTED_THEN_NERVOUS : NERVOUS;
             case RAFT_BOARDING -> BOARD_THEN_ROW;
             case RAFTING -> BOARD_THEN_ROW.equals(current) ? BOARD_THEN_ROW : ROW;

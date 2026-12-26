@@ -5,6 +5,7 @@ import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.boss.Song;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
@@ -19,6 +20,10 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  */
 public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     // arm rotation (animation convention, degrees) and stretch, from gen_boss_anims.guitar_poses()
+    /** The same with the shoulder 6 px forward (gen_boss_anims.ON_GUITAR): his song, in the cutscene. */
+    private static final float[] NEAR_STRUM = {-66.5F, -21.1F, -1.4F, 1.72F}, NEAR_LOW = {-68.4F, 37.9F, 2.0F, 1.63F}, NEAR_HIGH = {-68.6F, 12.6F, 0.8F, 1.47F};
+    /** And with the requinto four pixels lower, from his first word on (gen_boss_anims.ON_LOW): his mouth is over it. */
+    private static final float[] LOW_STRUM = {-50.4F, -20.6F, -1.4F, 2.04F}, LOW_LOW = {-51.1F, 37.2F, 2.0F, 1.93F}, LOW_HIGH = {-49.9F, 12.2F, 0.8F, 1.79F};
     private static final float[] STRUM = {-68.6F, -11.7F, -4.5F, 2.6F};
     private static final float[] FRET_LOW = {-68.6F, 21.2F, 7.7F, 2.4F};
     private static final float[] FRET_HIGH = {-71.0F, 6.8F, 2.3F, 2.3F};
@@ -48,8 +53,11 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
     /** Ascended Papon (tools/gen_ascended.py): the same bones, his better potato, white eyes, eagle wings. */
     @Override
     public net.minecraft.resources.ResourceLocation getModelResource(PaponBossEntity boss) {
-        return boss.isMuertos() ? MUERTOS_GEO : boss.isAscended() ? ASCENDED_GEO : super.getModelResource(boss);
+        return boss.isMuertos() && !alive(boss) ? MUERTOS_GEO : boss.isAscended() ? ASCENDED_GEO : super.getModelResource(boss);
     }
+
+    /** At the end the year goes over him, and what is left is what he was (DeathScene.skull). */
+    static boolean alive(PaponBossEntity boss) { return boss.getBossState().theEnd() && !com.groid.papon.boss.DeathScene.skull(boss.getBossState(), boss.ticksInState()); }
 
     @Override
     public void setCustomAnimations(PaponBossEntity boss, long instanceId, AnimationState<PaponBossEntity> state) {
@@ -67,10 +75,10 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         forearms();
         if (boss.getBossState() == BossState.P3_SERENADE) serenade(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P3_DUEL || boss.getBossState() == BossState.P4_GIGANTE) shred(boss, state.getPartialTick());
-        if (!playing) restingOnGuitar();
-        if (boss.isMuertos() || boss.getBossState().phaseFour()) spiritProps(boss, state.getPartialTick());
+        if (!playing && !com.groid.papon.boss.GodScene.on(boss.getBossState())) restingOnGuitar();
+        if (boss.isMuertos() || boss.getBossState().phaseFour() || boss.getBossState().theEnd()) spiritProps(boss, state.getPartialTick());
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
-        else if (boss.muertosFight()) groove(boss, state.getPartialTick());
+        else if (dances(boss.getBossState()) && boss.muertosFight()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
         BossFace.apply(getAnimationProcessor(), boss, state.getPartialTick());
     }
@@ -117,20 +125,15 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         return b >= 0 ? b : (boss.tickCount + partial) / com.groid.papon.boss.Fiesta.BEAT;
     }
 
+    /** The moves that ARE a dance. It was under everything he did from the flash on, his scenes too (2026-12-24, the user: "Papon is still dancing when hes in his final phase"). */
+    private static boolean dances(BossState s) { return s == BossState.P4_PISTA || s == BossState.P4_SALSA || s == BossState.P4_DANZA; }
+
     /**
-     * Between and under his moves in phase four, he grooves to the band: a bounce on every beat, his hips and shoulders
-     * swaying across two beats (salsa's side to side), a shimmy on the off-beats, his head nodding; bigger while he dances
-     * (La Pista, Salsa Caliente), lighter while he channels.
+     * In the moves that are a dance (La Pista, Salsa Caliente) he grooves to the band: a bounce on every beat, his hips and shoulders
+     * swaying across two beats (salsa's side to side), a shimmy on the off-beats, his head nodding.
      */
     private void groove(PaponBossEntity boss, float partial) {
-        BossState s = boss.getBossState();
-        float k = switch (s) {
-            case IDLE, WINDED -> 1F;
-            case P4_PISTA, P4_SALSA, P4_DANZA -> 1.3F;
-            case P4_MARTILLO, P4_GRIETA, P4_TANGO_WIN, P4_TANGO_LOSE -> 0F;
-            default -> 0.45F;
-        };
-        if (k <= 0) return;
+        float k = 1.3F;
         double beat = beats(boss, partial);
         float ph = (float) (beat - Math.floor(beat));
         float bounce = (float) Math.pow(1 - ph, 2.5);
@@ -201,14 +204,16 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (Double.isNaN(t) || song == null) return;
         // in over the first half second (the animation brings the guitar round), out after the last chord
         float in = (float) Mth.clamp((t + 0.2) / 0.5, 0, 1);
-        double end = song.byId("serenade") != null ? song.byId("serenade").length() : 18.4;
-        float out = (float) Mth.clamp((end + 0.3 - t) / 0.5, 0, 1);
+        double end = song.byId("verse1") != null ? song.byId("verse1").start() - 0.75 : 18.4;       // (his hand goes up for the big one)
+        float out = (float) Mth.clamp((end + 0.25 - t) / 0.25, 0, 1);
         float k = in * out;
         if (k <= 0) return;
         float attack = Mth.clamp(song.strumAt(t) * 1.3F, 0, 1);
         float wave = Mth.sin((float) (t * Math.PI * 2 * 2.2));
-        if (hasForearms()) strum(wave * (0.3F + 0.7F * attack), k);
-        else set("r", STRUM[0] + (4 + 14 * attack) * wave * k, STRUM[1], STRUM[2], STRUM[3], k);
+        // (2026-12-24, no elbows in a cutscene: straight arms, their shoulders brought forward by the clip)
+        float sag = (float) Mth.clamp((t - (com.groid.papon.boss.GodScene.at("serenade.sing") - com.groid.papon.boss.GodScene.at("serenade.start")) / 20.0) / 0.8, 0, 1);
+        sag = 0.5F - 0.5F * Mth.cos(sag * Mth.PI);
+        set("r", Mth.lerp(sag, NEAR_STRUM[0], LOW_STRUM[0]) + (4 + 15 * attack) * wave * k, Mth.lerp(sag, NEAR_STRUM[1], LOW_STRUM[1]), NEAR_STRUM[2], Mth.lerp(sag, NEAR_STRUM[3], LOW_STRUM[3]), k);
         // a chord shape a bar (1.74 s), sliding between them over the last tenth of the bar
         double bar = t / 1.74;
         int b = (int) Math.floor(Math.max(0, bar));
@@ -217,9 +222,9 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         float wob = 1.5F * Mth.sin((float) (t * 31)) * Math.min(1, song.voiceAt(t) * 2);     // a little vibrato under his voice
         // the fingers pressing the new chord: the wrist dips in as the hand lands on it
         float press = (float) Math.max(0, 1 - Math.abs(bar - b - 0.02) / 0.08) * 6F;
-        if (hasForearms()) fret(pos, wob * 2 + press, k);
-        else set("l", Mth.lerp(pos, FRET_LOW[0], FRET_HIGH[0]) + wob, Mth.lerp(pos, FRET_LOW[1], FRET_HIGH[1]),
-                Mth.lerp(pos, FRET_LOW[2], FRET_HIGH[2]), Mth.lerp(pos, FRET_LOW[3], FRET_HIGH[3]), k);
+        float[] l = new float[4];
+        for (int i = 0; i < 4; i++) l[i] = Mth.lerp(sag, Mth.lerp(pos, NEAR_LOW[i], NEAR_HIGH[i]), Mth.lerp(pos, LOW_LOW[i], LOW_HIGH[i]));
+        set("l", l[0] + wob + press * 0.4F, l[1], l[2], l[3], k);
     }
 
     // ------------------------------------------------------------------ the arms bent at the elbow (2026-10-06)
@@ -344,6 +349,21 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
                 Mth.lerp(pos, FRET_LOW[2], FRET_HIGH[2]), Mth.lerp(pos, FRET_LOW[3], FRET_HIGH[3]), k);
     }
 
+    /** Your eyes, from his feet: x to his left, z ahead of him (blocks); null unless you are looking out of them. What he wears is not drawn round your head. */
+    @org.jetbrains.annotations.Nullable
+    private static Vec3 fromYou(PaponBossEntity boss, float partial) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.gameRenderer == null || mc.options == null || Cinematic.isActive() || !mc.options.getCameraType().isFirstPerson()) return null;
+        return mc.gameRenderer.getMainCamera().getPosition().subtract(boss.getPosition(partial)).yRot(Mth.rotLerp(partial, boss.yBodyRotO, boss.yBodyRot) * Mth.DEG_TO_RAD);
+    }
+
+    private void hide(String name, boolean on) {
+        if (!(getAnimationProcessor().getBone(name) instanceof software.bernie.geckolib.cache.object.GeoBone b)) return;
+        if (b.isHidden() == on) return;
+        b.setHidden(on);
+        b.setChildrenHidden(on);
+    }
+
     /**
      * Phase four's things out of thin air, set every frame (no animation shows them): the spirit hammer while he holds it
      * (PaponBossEntity.spiritProp 1; the guitar when he plays for El Gigante, 2, is the requinto bone, shown by d_gigante),
@@ -357,13 +377,22 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         scale("spirit_hammer", prop == 1 ? 1 : 0);
         float bow = prop == 3 ? 1 : 0;
         if (prop == 3 && s == BossState.P4_BOW) {
-            float k = (t - PaponBossEntity.BOW_FORM) / 7F;
+            float k = (t - com.groid.papon.boss.GuardianScene.BOW_FORM) / 7F;
             bow = k >= 1 ? 1 : (float) Math.max(0.05, Mth.sin(k * Mth.PI * 0.5F) * (1 + 0.25F * Mth.sin(k * Mth.PI)));
         }
         scale("aztec_bow", bow);
-        scale("penacho", boss.isMuertos() ? 1 : 0);
-        boolean scarred = boss.isMuertos() || s.phaseFour();
+        // (its string is there or drawn, never both; in scene 6 it is light, to his fist: GuardianFx.bow)
+        CoreGeoBone drawn = getAnimationProcessor().getBone("bow_drawn");
+        boolean back = s == BossState.P4_BOW ? t >= com.groid.papon.boss.GuardianScene.BOW_NOCK && t < com.groid.papon.boss.GuardianScene.BOW_LOOSE : drawn != null && drawn.getScaleX() > 0.5F;
+        scale("bow_string", back ? 0 : 1);
+        scale("penacho", s.theEnd() ? 1 - com.groid.papon.boss.DeathScene.spent(s, t) : boss.isMuertos() ? 1 : 0);
+        Vec3 you = boss.isMuertos() ? fromYou(boss, partial) : null;
+        hide("penacho", you != null && you.y > 1.4 && you.y < 9.5 && you.x * you.x + you.z * you.z < 7.5);
+        for (String w : new String[]{"wing_r", "wing_l"}) hide(w, you != null && you.y > -1.2 && you.y < 5 && Math.abs(you.x) < 5.6 && you.z > -2.6 && you.z < 0.4);
+        boolean scarred = s.theEnd() ? com.groid.papon.boss.DeathScene.scar(s, t) > 0.03F : boss.isMuertos() || s.phaseFour();
         scale("scar", scarred ? 1 : 0);
+        String[] parts = {"scar_a", "scar_b", "scar_c"};
+        for (int i = 0; i < 3; i++) scale(parts[i], scarred ? com.groid.papon.boss.TaleScene.torn(s, t, i) : 0);
         CoreGeoBone drips = getAnimationProcessor().getBone("scar_blood");
         if (drips != null) {
             float run = s == BossState.P4_FALL ? Mth.clamp((t - com.groid.papon.boss.VoiceLines.beat("p4.look", 58) + 20) / 60F, 0.15F, 1) : 1;

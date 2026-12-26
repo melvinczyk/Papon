@@ -45,7 +45,7 @@ public class ArenaFlagRenderer implements BlockEntityRenderer<ArenaFlagBlockEnti
         // the light of the air in front of the cloth (the block itself is solid)
         Vec3 front = Vec3.atCenterOf(pos).add(Mth.cos(phi) * 1.2, top - h * 0.5 - 0.5, Mth.sin(phi) * 1.2);
         int lt = LevelRenderer.getLightColor(flag.getLevel(), BlockPos.containing(front));
-        float time = flag.getLevel().getGameTime() + partial;
+        float time = flag.getLevel().getGameTime() + partial - DeathFx.lag(Vec3.atCenterOf(pos), partial);
         float phase = (pos.getX() * 0.37F + pos.getZ() * 0.61F) % 6.28F;
 
         ps.pushPose();

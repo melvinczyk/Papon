@@ -392,12 +392,14 @@ public final class Band {
         double[] j = jump(s, who);
         double breath = Math.sin(s * 1.5 + who * 2);
         b.guitar = true;
-        b.px = 1.9 * w;
-        b.py = 11.75 - 0.35 * Math.abs(w) + 0.07 * breath + j[0] - 3.4 * j[1];
-        b.tip = -3.2 * w;
-        b.lean = 3 + 0.6 * breath + 16 * j[1];
-        b.headRoll = 2.2 * w;
-        b.headPitch = -3 + 8 * j[1];
+        // (2026-12-25: more of each: the hips well over the leg he is on, the shoulders the other way, the head after them; thrown back by the few hits that are events)
+        double struck = big(s);
+        b.px = 2.6 * w;
+        b.py = 11.75 - 0.6 * Math.abs(w) - 0.9 * struck + 0.07 * breath + j[0] - 3.4 * j[1];
+        b.tip = -5 * w;
+        b.lean = 3 + 0.9 * breath + 16 * j[1] - 9 * struck;
+        b.headRoll = 4 * w;
+        b.headPitch = -3 + 8 * j[1] - 7 * struck;
         double tuck = j[0] * 0.35;
         b.footR = v(-2.2 - wide, j[0] + tuck + 0.35 * Math.max(0, w), 1.2 - tuck + 0.6 * w);
         b.footL = v(2.2 + wide, j[0] + tuck * 1.6 + 0.35 * Math.max(0, -w), -0.2 - tuck * 1.4 - 0.6 * w);
@@ -518,7 +520,7 @@ public final class Band {
                 if (hit > 0) { b.lean = Mth.lerp(hit, b.lean, -11); b.headPitch = Mth.lerp(hit, b.headPitch, -18); reach(b, hit, v(-9, 34, 2)); }
                 double type = win(t, JUNKTOO - 34, JUNKTOO - 24, SQUEEZE - 10, SQUEEZE - 2), up = win(t, JUNKTOO, JUNKTOO + 8, SQUEEZE - 10, SQUEEZE - 2), tap = type * (1 - up) * Math.max(0, Math.sin(t * 1.9));
                 if (type > 0) {
-                    lift(b, 1, v(-2.2, 18.4, 7.6).lerp(v(-6, 12, 6), 1 - type), v(1.6 - 0.8 * tap, 19.2, 7.2 + 0.9 * tap).lerp(v(6, 12, 5), 1 - type));
+                    lift(b, smooth(type * 2.5), v(-2.2, 18.4, 7.6).lerp(v(-6, 12, 6), 1 - type), v(1.6 - 0.8 * tap, 19.2, 7.2 + 0.9 * tap).lerp(v(6, 12, 5), 1 - type));
                     b.headPitch = Mth.lerp(type, b.headPitch, 24 - 40 * up);
                     b.headYaw = Mth.lerp(type, b.headYaw, -24 * up);
                     b.lean = Mth.lerp(type, b.lean, 3);
@@ -529,8 +531,9 @@ public final class Band {
                 if (pic > 0) { reach(b, pic, v(-10, 27, 5)); b.headPitch = Mth.lerp(pic, b.headPitch, -4); b.headYaw *= 1 - pic; b.mouth = (float) Math.max(b.mouth, 0.4 * pic); b.lips = null; }
             }
             case BLIND -> {
-                if (hit > 0) { b.lean = Mth.lerp(hit, b.lean, -14); b.rise = Mth.lerp(hit, b.rise, 58); b.headPitch = Mth.lerp(hit, b.headPitch, -14); }
-                if (t > LASTHIT + 30) { b.rise = Mth.lerp(ramp(t, LASTHIT + 30, LASTHIT + 46), 40, 12); b.shut = 0; }
+                if (hit > 0) { b.lean = Mth.lerp(hit, b.lean, -14); b.headPitch = Mth.lerp(hit, b.headPitch, -14); }
+                b.rise = Mth.lerp(hit, Mth.lerp(smooth(ramp(t, LASTHIT + 30, LASTHIT + 46)), b.rise, 12), 58);
+                if (t > LASTHIT + 30) b.shut = 0;
                 if (pic > 0) { lift(b, pic, v(-9, 30, 4), null); b.lean = Mth.lerp(pic, b.lean, -5); b.tip = -7 * pic; b.headRoll = -8 * pic; b.headYaw *= 1 - pic; }
             }
             case ZERO -> {
@@ -992,7 +995,7 @@ public final class Band {
         // (the lid flies up as it lands, falls back and settles)
         double lid = ramp(t, IN_ZERO + 4, IN_ZERO + 9) * (1 - 0.22 * Math.exp(-Math.max(0, t - IN_ZERO - 9) / 7) * (1 - Math.cos(Math.max(0, t - IN_ZERO - 9) * 0.7)));
         if (chest > 0) Vanilla.chest(out, CHEST.add(0, 11 * (1 - chest * chest), 0), 172F, (float) (0.08 + 0.92 * lid), 1F);
-        if (t >= JUNKTOO - 30 && t < SQUEEZE - 6) {
+        if (t >= JUNKTOO - 30 && t < Room.cut(SQUEEZE - 2)) {
             B b = body(P.MELVIN, t);
             out.add(new Prop("phone", b.at.add(tf(world(b), b.handR.x + 1.6, b.handR.y + 1.2, b.handR.z + 0.8)), b.yaw, 28F, 0F, 0.42F));
         }

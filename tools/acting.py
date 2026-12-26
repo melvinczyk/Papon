@@ -10,10 +10,12 @@ pose in the same frame, a stop dead on every key. This pass reads a written Geck
   overlap      the body follows the torso, the arms follow the shoulders, the hands and the hair follow the arms: each spring bone is a
                damped spring chasing its keyed angle, kicked by its parent's angular acceleration (drag): it trails a move, overshoots
                the stop and settles into the keyed pose (follow-through), so a hold still lands exactly on the key
+  weight       (2026-12-25) the whole of him takes part: thrown-up arms take him up and stretch him, arms and head brought down sink and squash him; one arm up
+               and he leans away from it, the head staying over his feet; a turn begins in the head
   breathe      a hold longer than HOLD s drifts a degree or two and settles back (a moving hold), never a statue
 
 and bakes the result to linear keys every STEP s, thinned to TOL degrees. A loop is run three times and the last lap kept, so it joins.
-Pure offline numbers: the game, the simulator and the animatic read the same baked keys. Position and scale channels are left alone.
+Pure offline numbers: the game, the simulator and the animatic read the same baked keys. Of the position and scale channels only `weight` touches any.
 
 Per clip, OFF names what to skip: {'g_clap': {'detwin'}} (contact poses: hands that must meet), or 'all'.
 
@@ -22,6 +24,7 @@ Per clip, OFF names what to skip: {'g_clap': {'detwin'}} (contact poses: hands t
 """
 import json
 import math
+import multiprocessing
 import zlib
 
 import numpy as np
@@ -36,6 +39,7 @@ ANT_FAST = 0.6              # a move shorter than this (s) ...
 ANT_BIG = 40.0              # ... and bigger than this (degrees) gets a wind-up
 HOLD = 0.5                  # s: a hold this long breathes
 HOLD_AMP = 1.6              # degrees
+RISE, STRETCH, AWAY, LEAD, AHEAD = 1.8, 0.055, 5.0, 0.35, 0.12     # weight: px up, of his height, degrees off a lifted arm, of a turn led by the head, s before
 
 # spring bones: (frequency Hz, damping ratio, drag gain on the parent's angular acceleration, max offset degrees)
 ROLES = {
@@ -44,6 +48,7 @@ ROLES = {
     'head': (2.8, 0.55, 0.035, 10.0),
     'hang': (1.7, 0.26, 0.080, 28.0),     # hair, wisps, a hat, a candle flame
     'wing': (2.2, 0.32, 0.050, 20.0),
+    'push': (3.4, 0.45, 0.0, 9.0),        # (weight's: of 1)
 }
 RIGS = {
     # his ghost: the potato (body) on the torso, arms with a forearm and a hand, hair and wisps on top, wings in four joints
@@ -52,11 +57,11 @@ RIGS = {
                                 'wing_r4': 'wing_r3', 'wing_l2': 'wing_l', 'wing_l3': 'wing_l2', 'wing_l4': 'wing_l3'},
                      'role': {'body': 'head', 'arm_r': 'arm', 'arm_l': 'arm', 'hair': 'hang', 'wisps': 'hang', 'wing_r2': 'wing',
                               'wing_r3': 'wing', 'wing_r4': 'wing', 'wing_l2': 'wing', 'wing_l3': 'wing', 'wing_l4': 'wing'},
-                     'lead': ['torso', 'arm_r', 'arm_l', 'body'], 'arms': ('arm_r', 'arm_l')},
+                     'lead': ['torso', 'arm_r', 'arm_l', 'body'], 'arms': ('arm_r', 'arm_l'), 'weight': 'root'},
     # the mourners (and the lady Papons, the bartender, the conga): a potato on legs
     'finale_mourner': {'parent': {'body': 'torso', 'arm_r': 'torso', 'arm_l': 'torso', 'sombrero': 'body', 'cap': 'body'},
                        'role': {'body': 'head', 'arm_r': 'arm', 'arm_l': 'arm', 'sombrero': 'hang', 'cap': 'hang'},
-                       'lead': ['torso', 'arm_r', 'arm_l', 'body'], 'arms': ('arm_r', 'arm_l')},
+                       'lead': ['torso', 'arm_r', 'arm_l', 'body'], 'arms': ('arm_r', 'arm_l'), 'weight': 'torso'},
 }
 
 
@@ -200,7 +205,49 @@ def spring(target, drive, dt, role, loop):
     return out
 
 
-def thin(times, vals):
+def up(v):
+    """How far up an arm is: 0 hanging, 1 straight up."""
+    r = np.radians(v)
+    return (1 - np.cos(r[:, 0]) * np.cos(r[:, 2])) / 2
+
+
+def weight(out, bones, rig, times, loop):
+    """The torso's lean and the body's turn, added to {@code out}; and (the push up and down, per sample) for the place and the shape."""
+    ar, al = (out.get(b) for b in rig['arms'])
+    tor = out.get('torso')
+    if ar is None or al is None or tor is None:
+        return None
+    grad = (lambda v: (np.roll(v, -1, 0) - np.roll(v, 1, 0)) / (2 * STEP)) if loop else (lambda v: np.gradient(v, STEP, axis=0))
+    r, l = up(ar), up(al)
+    push = np.tanh(grad(r + l) / 5.0 - 0.6 * np.clip(grad(tor[:, 0]), -400, 400) / 260.0)
+    push = spring(np.repeat(push[:, None], 3, 1), None, STEP, 'push', loop)[:, 0]
+    lean = AWAY * (r - l) * (0.4 if np.ptp(tor[:, 2]) > 8 else 1.0)
+    n = max(1, int(round(AHEAD / STEP)))
+    ahead = np.roll(tor[:, 1], -n) if loop else np.concatenate([tor[n:, 1], np.repeat(tor[-1, 1], n)])
+    body = out.get('body', np.zeros((len(times), 3))).copy()
+    lead = LEAD * (ahead - tor[:, 1])
+    out['torso'] = tor + np.outer(lean, [0, 0, 1])
+    body[:, 1] += lead
+    body[:, 2] -= 0.7 * lean
+    out['body'] = body
+    return push
+
+
+def pushed(bones, rig, times, push):
+    """The push into the place of the whole of him and the shape of his body (less where the clip does it itself)."""
+    if push is None or float(np.abs(push).max()) < 0.08:
+        return
+    for bone, ch, d in ((rig['weight'], 'position', None), ('body', 'scale', None)):
+        keys = bones.get(bone, {}).get(ch)
+        c = Channel(keys) if isinstance(keys, dict) and keys else None
+        base = np.array([c.at(t) for t in times]) if c else np.tile([0.0, 0, 0] if ch == 'position' else [1.0, 1, 1], (len(times), 1))
+        k = 0.4 if len({tuple(np.round(v, 2)) for v in base}) > 4 else 1.0
+        vals = base + np.outer(push, [0, RISE * k, 0]) if ch == 'position' else base * (1 + np.outer(push, [-0.5 * STRETCH * k, STRETCH * k, -0.5 * STRETCH * k]))
+        keep = thin(times, vals, 0.06 if ch == 'position' else 0.004)
+        bones.setdefault(bone, {})[ch] = {format(times[i], '.4g'): {'vector': [round(float(x), 4) for x in vals[i]]} for i in keep}
+
+
+def thin(times, vals, tol=TOL):
     """Keys a straight line between their neighbours predicts within TOL are dropped (Douglas-Peucker on each axis at once)."""
     keep = [0, len(times) - 1]
 
@@ -212,7 +259,7 @@ def thin(times, vals):
         line = vals[a] + (vals[b] - vals[a]) * u[:, None]
         err = np.abs(vals[a + 1:b] - line).max(axis=1)
         m = int(err.argmax())
-        if err[m] > TOL:
+        if err[m] > tol:
             keep.append(a + 1 + m)
             split(a, a + 1 + m)
             split(a + 1 + m, b)
@@ -269,6 +316,9 @@ def act(name, clip, rig, off=()):
         if 'breathe' not in off:
             out[b] = out[b] + holds(chans[b], times, seed + zlib.crc32(b.encode()))
 
+    if 'weight' not in off and 'weight' in rig:
+        pushed(bones, rig, times, weight(out, bones, rig, times, loop))
+
     # overlap and follow-through: springs, parents first
     if 'overlap' not in off:
         order = sorted(rig['role'], key=lambda b: depth(b, rig['parent']))
@@ -300,9 +350,14 @@ def perform(path, rig, prefix='', off=None):
     off = off or {}
     with open(path) as f:
         data = json.load(f)
-    for full, clip in data['animations'].items():
-        short = full[len(prefix):] if full.startswith(prefix) else full
-        act(short, clip, rig, off.get(short, ()))
+    todo = [(full[len(prefix):] if full.startswith(prefix) else full, clip, rig) for full, clip in data['animations'].items()]
+    todo = [t + (off.get(t[0], ()),) for t in todo]
+    if len(todo) > 8:
+        with multiprocessing.get_context('fork').Pool() as pool:
+            done = pool.starmap(act, todo, chunksize=1)
+    else:
+        done = [act(*t) for t in todo]
+    data['animations'] = dict(zip(data['animations'], done))
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
     return path

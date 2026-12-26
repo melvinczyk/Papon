@@ -28,6 +28,10 @@ final class BlurFx {
     /** The blur's radius in pixels now (0 = off). */
     static void set(float radius) {
         if (broken) return;
+        // (as wide as it is drawn without the game, a 400th of the picture's height each: tools/fight_draw.py; twice over a box, 0.816 of its radius)
+        if (DeathFx.boss() != null) radius *= Minecraft.getInstance().getMainRenderTarget().height / 326F;
+        // vanilla's shader divides by 2r + 1 whatever it took: only at whole and half radii is that how many it took, at any other the picture goes dark (0.45: to a quarter)
+        radius = Math.round(radius * 2) / 2F;
         Minecraft mc = Minecraft.getInstance();
         GameRenderer gr = mc.gameRenderer;
         try {

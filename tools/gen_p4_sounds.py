@@ -328,7 +328,7 @@ if __name__ == '__main__':
             write(name, cine_soul(seed, base), look)
     sounds = read_sounds()
     for k in ('pant', 'scratch', 'cine_souls', 'cine_absorb', 'cine_moon', 'cine_swell', 'cine_awaken', 'cine_emerge'):
-        sounds['boss.' + k] = {'sounds': [{'name': 'papon:boss/' + k}], 'subtitle': 'subtitles.papon.boss.' + k}
-    sounds['boss.cine_soul'] = {'sounds': [{'name': 'papon:boss/' + n} for n, _, _ in SOULS], 'subtitle': 'subtitles.papon.boss.cine_soul'}
+        sounds['boss.' + k] = {'sounds': [{'name': 'papon:boss/' + k, **({'attenuation_distance': 96} if k.startswith('cine_') else {})}], 'subtitle': 'subtitles.papon.boss.' + k}
+    sounds['boss.cine_soul'] = {'sounds': [{'name': 'papon:boss/' + n, 'attenuation_distance': 96} for n, _, _ in SOULS], 'subtitle': 'subtitles.papon.boss.cine_soul'}
     write_sounds(sounds)
     print('ok')

@@ -20,18 +20,51 @@ import java.util.List;
  * every moment: the Rhubarb mouth shapes, how loud he sings, the note (semitones over his middle),
  * and the guitar's strums.
  *
- * Times are seconds in the original recording. The server only needs the intro: the fight starts
- * when the singer starts to sing, after {@link #introPasses} passes of the guitar intro (the close-up, his apology and
- * aura farm, "where were we?", and him working the stands up).
+ * Times are seconds in the original recording. The server only needs the opening ({@link #OPENING}): the fight starts
+ * on the first word of the first verse.
  */
 public final class Song {
     /** The songs (MariachiEntity.songId): phase two's, and phase three's, "Para Siempre" (song/para_siempre.json). */
-    public static final int CANCION = 0, PARA_SIEMPRE = 1, PERSONA_IDEAL = 2;
-    private static final String[] FILES = {"cancion", "para_siempre", "persona_ideal"};
+    public static final int CANCION = 0, PARA_SIEMPRE = 1, PERSONA_IDEAL = 2, AMOR_ETERNO = 3;
+    private static final String[] FILES = {"cancion", "para_siempre", "persona_ideal", "amor_eterno"};
 
-    /** Passes of the guitar intro before he sings: at least two, more if his apology and aura farm need the room (VoiceLines). */
-    public static int introPasses() {
-        return VoiceLines.beat("song.passes", 2);
+    /**
+     * What the band plays from its first downbeat to the fight (boss/AuraScene lies on it): a segment, and how many of its beats. The guitar's intro, five times round,
+     * and nothing else: the singing is kept for the fight (the user, 2026-12-24: "the intro guitar should just still be playing throughout the cutscene, not the chorus
+     * yet because that happens as soon as the fight starts"). The same list as OPENING in tools/gen_boss_voice.py.
+     */
+    private static final Object[][] OPENING = {{"intro", 80}};
+
+    /** A stretch of the opening: a segment from its top, when it comes in (ticks from the downbeat), and for how long. */
+    public record Part(Segment segment, double at, double length) {}
+
+    @Nullable private List<Part> opening;
+
+    /** {@link #OPENING} as it is played: every pass of a segment by itself, and last the first verse, on his first word. */
+    public List<Part> opening() {
+        if (opening != null) return opening;
+        List<Part> l = new ArrayList<>();
+        double at = 0;
+        for (Object[] o : OPENING) {
+            Segment s = byId((String) o[0]);
+            if (s == null) continue;
+            double one = s.length * 20 / beatsIn(s);
+            for (int left = (Integer) o[1]; left > 0; left -= beatsIn(s)) {
+                double long_ = Math.min(left, beatsIn(s)) * one;
+                l.add(new Part(s, at, long_));
+                at += long_;
+            }
+        }
+        Segment verse = byId("verse1");
+        if (verse != null) l.add(new Part(verse, at, verse.length * 20));
+        return opening = l;
+    }
+
+    /** The song's beats that fall in a segment. */
+    private int beatsIn(Segment s) {
+        int n = 0;
+        for (double b : beats) if (b > s.start - 0.05 && b < s.end() - 0.05) n++;
+        return Math.max(1, n);
     }
 
     public record Segment(int index, String id, double start, double length, double pre, String level, float energy, boolean sung) {
@@ -154,8 +187,8 @@ public final class Song {
         return s != null ? s : segments.get(0);
     }
 
-    /** Ticks from the song's first downbeat to the first sung word (the guitar intro, twice). */
-    public int fightStartTicks() { return (int) Math.round(intro().length * introPasses() * 20); }
+    /** Ticks from the song's first downbeat to the first word of the first verse: the fight. */
+    public int fightStartTicks() { return (int) Math.round(opening().get(opening().size() - 1).at); }
 
     /** Index of the beat at or before {@code t}, plus how far into it (0..1); negative before the first. */
     public double beatAt(double t) {

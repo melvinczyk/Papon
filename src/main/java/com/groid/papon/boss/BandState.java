@@ -61,7 +61,43 @@ public enum BandState {
     /** The finale's trumpeter (finale/Rope, client/LineCast), out of the venue's doors: mopping his brow, the double take, waving him in. */
     FIN_MOP(0),
     FIN_DOUBLE(0),
-    FIN_WAVE(0);
+    FIN_WAVE(0),
+    /** Phase four, the singer, last of them all: he looks up at him, nods, and lets his soul go (boss/GuardianScene). */
+    GIVE(0),
+    /** His death (boss/DeathScene). The singer: running to him; stopped by a hand; on his knees with him in his arms; the last song. */
+    END_RUN(0),
+    END_STOP(0),
+    END_HOLD(0),
+    END_PLAY(0),
+    /** ...the others: the hat off, in both hands. */
+    END_BARE(0),
+    /** Phase three, the singer: the POTATO GOD has turned round and is looking at him (boss/GodScene, P3_GO). */
+    QUAKE(0),
+    /** Phase four, the singer: the scar; his jaw, and then his shades (boss/TaleScene, P4_FALL). */
+    AGAPE(0),
+    /** Phase four: he has asked for their souls (boss/GuardianScene). They look at each other. */
+    DREAD(0),
+    /** ...and it is torn out of this one: at the man beside him, back at him, and there it goes. */
+    TAKEN(0),
+    /** Phase four, the last song (boss/GuardianBand): round, and up, at what has opened its mouth; the singer, who has not moved; and his eight beats on his own. */
+    GAZE(0),
+    STOIC(0),
+    SOLO(0),
+    /** ...the rest of them: to him, a hand to the hat; picking up what they play, the hat back on; in each other's arms; getting each other ready. */
+    TIP(0),
+    GATHER(0),
+    HUG(0),
+    PUMP(0),
+    /** His death: down in a bow, and staying down; caught half way into one when everything stops; the singer, stopped with him in his arms. */
+    END_BOW(0),
+    END_CAUGHT(0),
+    END_STILL(0),
+    /** The singer: round in front of him on his knees, and he cannot keep it in; then on his feet, before the others. The others: they cannot either. */
+    END_FRONT(0),
+    END_TELLS(0),
+    END_CRY(0),
+    /** The finale (finale/Room): the maestro, across a room that is looking the other way, sees who has come in. */
+    FIN_MAESTRO(0);
 
     public final int duration;
 
@@ -72,6 +108,12 @@ public enum BandState {
         return id >= 0 && id < all.length ? all[id] : SLEEP;
     }
 
+    /** His death's own. */
+    public boolean end() { return ordinal() >= END_RUN.ordinal() && ordinal() <= END_BARE.ordinal() || ordinal() >= END_BOW.ordinal() && ordinal() <= END_CRY.ordinal(); }
+
+    /** The last song's own (boss/GuardianBand.clip). */
+    public boolean last() { return ordinal() >= GAZE.ordinal() && ordinal() <= PUMP.ordinal(); }
+
     public boolean asleep() { return this == SLEEP || this == RESLEEP; }
 
     public boolean lamp() { return this == LAMP_GO || this == LAMP_SWITCH || this == LAMP_BACK; }
@@ -79,6 +121,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW;
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || this == DREAD || this == TAKEN || last() || end();
     }
 }

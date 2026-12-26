@@ -21,6 +21,7 @@ are drawn in deeper golds and greys rather than in black. Painted at 4x (the sun
 """
 import math
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
@@ -213,8 +214,50 @@ def dead_moon(size=256):
     return out.resize((size, size), Image.LANCZOS)
 
 
+def dead_throat(w=124, h=104):
+    """What there is behind its teeth when it opens them (client/MoonFace): black, and a long way of it; ribs of old bone going in, the light of the souls on the edges of the first of them."""
+    import math
+    tones = [(6, 9, 12), (9, 16, 18), (13, 26, 27), (20, 41, 38), (38, 74, 60), (74, 130, 98)]
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 255))
+    px = out.load()
+    cx, cy = w / 2 - .5, h * .56
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x - cx) / (w / 2), (y - cy) / (h / 2)
+            r = (abs(dx) ** 2.4 + abs(dy) ** 2.4) ** (1 / 2.4)                     # 0 the far end of it .. 1 the gums
+            wob = .02 * math.sin(math.atan2(dy, dx) * 7)
+            deep = 1 / max(.09, r + wob)                                           # (rings that get closer together the farther in they are)
+            rib = (deep * 2.1) % 1
+            v = 0
+            if r > .24:
+                lit = min(1, max(0, (r - .24) / .76)) ** 1.4
+                edge = 1 if rib < .16 else .55 if rib < .30 else .22 if rib < .62 else .06
+                top = .75 + .25 * (-dy)
+                v = lit * edge * top * 5.2
+            k = int(v)
+            if v - k > .5 and (x + y) % 2 == 0 and abs(v - k - .5) < .16:
+                k += 1
+            px[x, y] = tones[min(5, k)] + (255,)
+    # the roof of it, and what its teeth stand in
+    d = ImageDraw.Draw(out)
+    for i in range(9):
+        x = 14 + i * 12
+        d.line([(x, 0), (x + (cx - x) * .22, 15)], fill=(58, 20, 38, 255), width=2)
+    for x in range(w):
+        n = 5 + int(2 * math.sin(x * .55))
+        for y in range(n):
+            px[x, y] = ((122, 24, 72) if y < n - 2 else (70, 16, 46)) + (255,)
+        n = 6 + int(2 * math.sin(x * .55 + 1))
+        for y in range(h - n, h):
+            px[x, y] = ((122, 24, 72) if y > h - n + 1 else (70, 16, 46)) + (255,)
+    return out
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
+    dead_throat().save(os.path.join(OUT, 'muertos_throat.png'))
+    if '--throat' in sys.argv:
+        raise SystemExit
     sun().save(os.path.join(OUT, 'potato_sun.png'))
     skull, alpha = moon_skull(128)
     sheet = Image.new('RGB', (512, 256), (0, 0, 0))

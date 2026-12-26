@@ -1,6 +1,7 @@
 package com.groid.papon.client;
 
 import com.groid.papon.PaponMod;
+import com.groid.papon.boss.AuraScene;
 import com.groid.papon.boss.Coliseum;
 import com.groid.papon.boss.ColiseumCrowdEntity;
 import com.groid.papon.boss.CrowdMood;
@@ -76,7 +77,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private int lightCursor;
     @Nullable private BakedGeoModel model;
     private final Map<GeoBone, float[]> rest = new HashMap<>();
-    private GeoBone root, torso, body, armR, armL, legR, legL, browR, browL, mouthIn, jersey;
+    private GeoBone root, torso, body, armR, armL, legR, legL, browR, browL, jersey, lady, rose;
+    /** Her row (AuraScene.row): where in the seats, and each seat's place in it. */
+    private int[] row = {};
+    private final Map<Integer, Integer> rank = new HashMap<>();
     /** The flag stick's far tip (baked model units): where the cloth hangs from. */
     private final Vector3f flagTip = new Vector3f();
     /**
@@ -90,6 +94,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private float flagTime, flagPhase, flagAmp;
     private final GeoBone[] hats = new GeoBone[HATS.length];
     private final GeoBone[] props = new GeoBone[PROPS.length];
+    /** His face (tools/fan_face.py): the far ones have only their shut lips and their eyes. */
+    private static final String[] FACE = {"mouth", "lip_low", "mouth_in", "teeth", "tongue", "mouth_corner_r", "mouth_corner_l", "lid_r", "lid_l", "eye_r", "eye_l", "tear_r", "tear_l", "drop_r", "drop_l"};
+    private final GeoBone[] face = new GeoBone[FACE.length];
 
     public ColiseumCrowdRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -120,8 +127,11 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             legL = m.getBone("leg_l").orElse(null);
             browR = m.getBone("brow_r").orElse(null);
             browL = m.getBone("brow_l").orElse(null);
-            mouthIn = m.getBone("mouth_in").orElse(null);
+            for (int i = 0; i < FACE.length; i++) face[i] = m.getBone(FACE[i]).orElse(null);
             jersey = m.getBone("jersey").orElse(null);
+            lady = m.getBone("lady").orElse(null);
+            rose = m.getBone("rose").orElse(null);
+            if (rose != null) rose.setHidden(true);
             for (int i = 0; i < HATS.length; i++) hats[i] = m.getBone(HATS[i]).orElse(null);
             for (int i = 0; i < PROPS.length; i++) props[i] = m.getBone(PROPS[i]).orElse(null);
             if (props[1] != null && !props[1].getCubes().isEmpty()) {
@@ -154,8 +164,16 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     // ------------------------------------------------------------------ a fan's pose
 
     /** One fan's pose: angles in the animation files' convention (degrees), positions in pixels. */
-    private static final class Pose {
+    static final class Pose {
+        /** Over sideways off his feet, to his right (degrees). */
+        float lean;
+        /** Both shoulders slid forward (px), and each arm stretched: a hand in front of a body this wide (AuraCrowd). */
+        float slide, reachR = 1, reachL = 1;
         float rootY, yaw, torsoX, torsoZ, bodyS = 1, armRX, armRY, armRZ, armLX, armLY, armLZ, leg, brow, mouth;
+        /** His face (FanFace): how wide his mouth, its ends up or down, his lids, his brows' slope (less is sad), where he looks, how big his eyes, how far the tears have run. */
+        float wide = 1, smile, lid, tilt, lookX, lookY, eye = 1, tears;
+        /** His own clock, for what runs down it (FanFace.bones). */
+        float cried;
 
         void set(Pose a, Pose b, float k) {
             rootY = Mth.lerp(k, a.rootY, b.rootY);
@@ -172,15 +190,84 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             leg = Mth.lerp(k, a.leg, b.leg);
             brow = Mth.lerp(k, a.brow, b.brow);
             mouth = Mth.lerp(k, a.mouth, b.mouth);
+            lean = Mth.lerp(k, a.lean, b.lean);
+            wide = Mth.lerp(k, a.wide, b.wide);
+            smile = Mth.lerp(k, a.smile, b.smile);
+            lid = Mth.lerp(k, a.lid, b.lid);
+            tilt = Mth.lerp(k, a.tilt, b.tilt);
+            lookX = Mth.lerp(k, a.lookX, b.lookX);
+            lookY = Mth.lerp(k, a.lookY, b.lookY);
+            eye = Mth.lerp(k, a.eye, b.eye);
+            tears = Mth.lerp(k, a.tears, b.tears);
+            cried = b.cried;
+            slide = Mth.lerp(k, a.slide, b.slide);
+            reachR = Mth.lerp(k, a.reachR, b.reachR);
+            reachL = Mth.lerp(k, a.reachL, b.reachL);
         }
     }
 
     private final Pose pa = new Pose(), pb = new Pose(), pose = new Pose();
     /** Phase three: the share of fans with a lighter up (ColiseumCrowdEntity.lighters), and this frame's flames (view space). */
-    private float lightersNow;
+    private float lightersNow, dark;
     private final List<Vector3f> flames = new java.util.ArrayList<>();
     @Nullable private Vector3f flameAt;
     private boolean wantFlame;
+
+    /** Up on his feet, his hat held in front of him in both hands, his head down (scene 7). */
+    static void bareheaded(Pose p, int seed, float t) {
+        p.set(new Pose(), new Pose(), 0);
+        p.torsoX = 15 + 5 * rnd(seed, 2);
+        p.armRX = p.armLX = -52;
+        p.armRY = -26;
+        p.armLY = 26;
+        p.slide = 2.5F;
+        p.torsoZ = 1.5F * Mth.sin(t * 0.03F + rnd(seed, 5) * 6);
+        FanFace.feel(p, seed, t, FanFace.FAREWELL, 1, 0);
+        p.torsoX = 9 + 4 * rnd(seed, 2);
+        p.armRX = p.armLX = -52;
+        p.armRY = -26;
+        p.armLY = 26;
+        p.slide = 2.5F;
+    }
+
+    /**
+     * How far a hand turns what it holds from along the arm (degrees), so that it stands up out of the fist whatever the arm does (2026-12-25: with the arms down the flags and the maracas
+     * pointed at the floor). The same sums in tools/fight_draw.py and tools/fan_view.py.
+     */
+    static float grip(float armX) { return Mth.clamp(-180 + 0.2F * (armX + 180) - armX, -125, 0); }
+
+    /** What he brought, in his fists: up out of them, but along his arms again while they hold his hat. */
+    private void hold(Pose p, float bare) {
+        set(props[1], grip(p.armLX) * (1 - bare), 0, 0);
+        set(props[2], grip(p.armRX) * (1 - bare), 0, 0);
+        set(props[3], grip(p.armLX) * (1 - bare), 0, 0);
+    }
+
+    /** His hat that far off his head and down in front of him. */
+    private void hatOff(int seed, float k) {
+        for (GeoBone h : hats) {
+            if (h == null) continue;
+            float up = Mth.sin(k * Mth.PI) * 4;
+            h.setPosY(-15 * k + up);
+            h.setPosZ(-10.5F * k);
+            h.setRotX((rest.containsKey(h) ? rest.get(h)[0] : 0) + 1.25F * k);          // (its crown away from him)
+        }
+    }
+
+    /** His throne, in his box (Coliseum.box), for as long as the bowl stands (tools/end_props). */
+    private static void throne(ColiseumCrowdEntity crowd, Vec3 at, PoseStack ps, MultiBufferSource buffers) {
+        double z = Math.round(-(crowd.sizeB() + 5.5)) + 0.5;
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (cam.distanceToSqr(at.x, at.y + 11, at.z + z) > 130 * 130) return;
+        int light = LevelRenderer.getLightColor(crowd.level(), BlockPos.containing(at.x, at.y + 12.5, at.z + z + 1));
+        if (Cinematic.isActive()) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(11, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light));
+        com.groid.papon.client.mesh.SkinnedMesh mesh = com.groid.papon.client.mesh.SkinnedMesh.get("finale_end_throne");
+        if (mesh == null) return;
+        ps.pushPose();
+        ps.translate(0, 10, z);
+        TaleFx.solid(mesh, ps.last().pose(), buffers.getBuffer(RenderType.entityCutout(mesh.texture)), light);
+        ps.popPose();
+    }
 
     /** Where round the bowl the moon's sweep has got to (radians, the fans' angle: from the band stand, north, clockwise). */
     public static double sweepAngle(float sweep) {
@@ -207,7 +294,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     /** Whether this fan has his lighter up yet (they spread through the stands as the share grows). */
     private boolean lighter(int seed) { return rnd(seed, 13) < lightersNow; }
 
-    private static float rnd(int seed, int k) {
+    static float rnd(int seed, int k) {
         int h = seed * 0x9E3779B1 + k * 0x85EBCA6B;
         h ^= h >>> 15;
         h *= 0x2C1B3C6D;
@@ -221,6 +308,12 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         return k == 2 ? 1 : k >= 3 && k <= 7 ? 2 : k == 8 ? 3 : 0;
     }
 
+    /**
+     * An arm's turn out to its side. Every pose here gives it as for an arm that hangs; past the shoulder the same turn is into his own head, and every arm that was ever
+     * up in these stands was in there (2026-12-24, the user: "right now they are all flat").
+     */
+    static float out(float x, float z) { return z * Mth.clamp(3 * Mth.cos(x * Mth.DEG_TO_RAD), -1, 1); }
+
     private static void seated(Pose p) {
         p.rootY = -4;
         p.leg = -88;
@@ -229,6 +322,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private void moodPose(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
         moodPoseBase(p, mood, seed, t, beat, angle, moodT);
         lively(p, mood, seed, t, prop(seed) == 2);
+        if (mood == CrowdMood.HUSH || mood == CrowdMood.MOURN) p.smile = -0.2F;
     }
 
     private void moodPoseBase(Pose p, CrowdMood mood, int seed, float t, double beat, float angle, float moodT) {
@@ -247,6 +341,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         p.leg = 0;
         p.brow = 0;
         p.mouth = 0;
+        p.wide = p.eye = 1;
+        p.smile = p.lid = p.tilt = p.lookX = p.lookY = p.tears = 0;
         float bph = (float) (beat - Math.floor(beat));
         int bi = (int) Math.floor(beat);
         switch (mood) {
@@ -552,6 +648,12 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
 
     @Override
     public void render(ColiseumCrowdEntity crowd, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+        boolean lamp = KeyLight.on(buffers);
+        draw(crowd, partial, ps, buffers, light);
+        if (lamp) KeyLight.off(buffers);
+    }
+
+    private void draw(ColiseumCrowdEntity crowd, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
         if (!bind()) return;
         if (seats == null || seatsSeed != crowd.seed() || seatsA != crowd.sizeA() || seatsB != crowd.sizeB()) {
             seats = crowd.seatList();
@@ -560,25 +662,41 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             seatsB = crowd.sizeB();
             lights = new int[seats.size()];
             for (int i = 0; i < lights.length; i++) lights[i] = -1;
+            row = AuraScene.row(seats);
+            rank.clear();
+            for (int i = 0; i < row.length; i++) rank.put(row[i], i);
         }
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = entityRenderDispatcher.camera.getPosition();
         Vec3 at = crowd.getPosition(partial);
-        float t = crowd.tickCount + partial;
+        float ticks = crowd.tickCount + partial;
         float moodT = crowd.moodTicks() + partial;
         float blend = Math.min(1F, moodT / 10F);
         CrowdMood mood = crowd.mood(), prev = crowd.previousMood();
         Song song = SongPlayer.song();
         double st = SongPlayer.songTime(partial);
-        double beat = song != null && !Double.isNaN(st) ? Math.max(0, song.beatAt(st)) : t / 9.4;
+        double beats = song != null && !Double.isNaN(st) ? Math.max(0, song.beatAt(st)) : ticks / 9.4;
         // they watch him
         Vec3 look = null;
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, crowd.getBoundingBox().inflate(80), e -> true)
                 .stream().findFirst().orElse(null);
         if (boss != null) look = boss.getPosition(partial).add(0, 1.5, 0);
-        if (mood == CrowdMood.HUSH) look = at.add(0, 1, -crowd.sizeB() + 3);
+        // while he conducts them they do as they are told (AuraCrowd)
+        float aura = boss != null && com.groid.papon.boss.AuraScene.on(boss.getBossState()) ? com.groid.papon.boss.AuraScene.clock(boss.getBossState(), boss.ticksInState() + partial) : -1;
+        // his song, his wings, his car (GodScene.wild)
+        float wild = boss == null ? 0 : com.groid.papon.boss.GodScene.wild(boss.getBossState(), boss.ticksInState() + partial);
+        float sway = boss == null ? 0 : com.groid.papon.boss.GodScene.sway(boss.getBossState(), boss.ticksInState() + partial), crest = boss == null ? Float.NaN : com.groid.papon.boss.GodScene.crest(boss.getBossState(), boss.ticksInState() + partial);
+        boolean dread = boss != null && com.groid.papon.boss.GuardianScene.on(boss.getBossState());
+        if (mood == CrowdMood.HUSH && aura < 0 && (boss == null || !com.groid.papon.boss.GodScene.on(boss.getBossState()) && !(dread && com.groid.papon.boss.GuardianScene.dread(boss.getBossState(), boss.ticksInState()) > 0))) look = at.add(0, 1, -crowd.sizeB() + 3);
         float deadSweep = crowd.dead();
+        com.groid.papon.boss.BossState end = boss != null && boss.getBossState().theEnd() ? boss.getBossState() : null;
+        float endT = end == null ? 0 : boss.ticksInState() + partial;
+        if (end != null) deadSweep = end == com.groid.papon.boss.BossState.P5_FAREWELL ? 0 : com.groid.papon.boss.DeathScene.wave(end, endT) > 0 ? 0.5F : 1;
+        if (end == com.groid.papon.boss.BossState.P5_LOOSE && endT > com.groid.papon.boss.DeathScene.at("quake") || end == com.groid.papon.boss.BossState.P5_THRONE) look = at.add(com.groid.papon.boss.DeathScene.SEAT).add(0, 6, 0);
+        if (end == com.groid.papon.boss.BossState.P5_FAREWELL) look = at.add(com.groid.papon.boss.DeathScene.END).add(0, 1, 0);
+        throne(crowd, at, ps, buffers);
         float night = NightLight.night(partial);
+        dark = boss == null ? 0 : com.groid.papon.boss.GodScene.dark(boss.getBossState(), boss.ticksInState());
         lightersNow = crowd.lighters();         // up through a roar too (their fists are up anyway)
         flames.clear();
         flagDraws.clear();
@@ -586,7 +704,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         for (int k = 0; k < 24 && lights.length > 0; k++) {
             lightCursor = (lightCursor + 1) % lights.length;
             Coliseum.Seat s = seats.get(lightCursor);
-            lights[lightCursor] = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x + s.x(), at.y + s.y() + 0.5, at.z + s.z()));
+            int l = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x + s.x(), at.y + s.y() + 0.5, at.z + s.z()));
+            // never less than the open air has (a seat under the row above was a black shape in the crowd)
+            lights[lightCursor] = net.minecraft.client.renderer.LightTexture.pack(net.minecraft.client.renderer.LightTexture.block(l), Math.max(12, net.minecraft.client.renderer.LightTexture.sky(l)));
         }
         // a pass for the living and one for each look of the dead (each texture its own batch: asking for one buffer ends the other's)
         for (int pass = 0; pass <= TEX_DEAD.length; pass++) {
@@ -599,11 +719,20 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             if (drawingDead && (int) (rnd(s.seed(), 33) * TEX_DEAD.length) % TEX_DEAD.length != pass - 1) continue;
             double wx = at.x + s.x(), wy = at.y + s.y(), wz = at.z + s.z();
             float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
-            if (turned(s.seed(), deadSweep) != drawingDead) continue;
-            if (frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
+            if ((end != null && deadSweep > 0 ? !com.groid.papon.boss.DeathScene.passed(new Vec3(s.x(), s.y(), s.z()), end, endT) : turned(s.seed(), deadSweep)) != drawingDead) continue;
+            // (where he sat is gone, and he with it: boss/Ruin)
+            double[] flung = end == null ? null : com.groid.papon.boss.Ruin.thrown(s, end, endT);
+            if (flung != null && s.y() + flung[1] < 0) continue;
+            if (flung == null && frustum != null && !frustum.isVisible(new AABB(wx - 0.6, wy - 0.4, wz - 0.6, wx + 0.6, wy + 2.0, wz + 0.6))) continue;
             double d2 = cam.distanceToSqr(wx, wy, wz);
+            // (nobody sits in the lens: one hat there is half the picture)
+            if (Cinematic.isActive() && cam.distanceToSqr(wx, wy + 0.9, wz) < 2.2 * 2.2) continue;
             boolean near = d2 < 48 * 48;
             int seed = s.seed();
+            // (each on his own clock, at the end: DeathScene.lag)
+            Vec3 seat = end == null ? null : new Vec3(s.x(), s.y(), s.z());
+            float t = end == null ? ticks : ticks - com.groid.papon.boss.DeathScene.lag(seat, end, endT);
+            double beat = end == null ? beats : t / 9.4;
             moodPose(pb, mood, seed, t, beat + rnd(seed, 9) * 0.06, angle, moodT);
             if (blend < 1) {
                 moodPose(pa, prev, seed, t, beat, angle, 100);
@@ -611,19 +740,43 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             } else { pose.set(pb, pb, 1); }
             int tt = crowd.throwTicks(i);
             if (tt >= 0) throwPose(pose, tt + partial);
+            int place = rank.getOrDefault(i, -1);
+            pose.lean = pose.slide = 0;
+            pose.reachR = pose.reachL = 1;
+            if (aura >= 0) AuraCrowd.pose(pose, seed, s.x(), s.z(), place, row.length, aura);
+            else {
+                if (wild > 0) AuraCrowd.wild(pose, seed, t, wild, 0.4F);
+                if (sway > 0) AuraCrowd.sway(pose, seed, t, sway);
+                if (!Float.isNaN(crest)) AuraCrowd.ola(pose, s.x(), s.z(), crest);
+                if (dread) AuraCrowd.guardian(pose, seed, t, boss.getBossState(), boss.ticksInState() + partial);
+            }
             float turn = 0;
             if (look != null) {
                 float want = (float) (Mth.atan2(look.z - wz, look.x - wx) * Mth.RAD_TO_DEG) - 90F;
-                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F);
+                turn = Mth.clamp(Mth.wrapDegrees(want - s.yaw()), -42F, 42F) * (1 - Math.min(1, Math.abs(pose.lean) / 20));
             }
-            apply(pose, seed, near);
+            if (end != null) {
+                // his death: every one of them has his own face for it (FanFace), and they stop when everything does
+                float[] h = com.groid.papon.boss.DeathScene.house(seed, seat, end, endT);
+                float ct = com.groid.papon.boss.DeathScene.clock(seat, end, endT);
+                FanFace.feel(pose, seed, ct, (int) h[0], 1, h[3]);
+                FanFace.feel(pose, seed, ct, (int) h[1], h[2], h[3]);
+            } else FanFace.alive(pose, seed, t);
+            float bare = end == null ? 0 : com.groid.papon.boss.DeathScene.bare(seed, end, endT);
+            if (bare > 0) { bareheaded(pb, seed, com.groid.papon.boss.DeathScene.clock(end, endT)); pa.set(pose, pose, 1); pose.set(pa, pb, bare); }
+            // (whoever a cutscene looks out past has nothing in his hands: a flag swung across the lens is a green wall)
+            apply(pose, seed, near, place == 0 && !drawingDead, d2 < 30 && Cinematic.isActive());
+            hatOff(seed, bare);
+            hold(pose, bare);
             flagTime = t;
             flagPhase = rnd(seed, 25) * 6.28F;
             // the harder his arm is swinging it, the harder the cloth flaps
             flagAmp = 0.05F + 0.05F * Math.min(1F, Math.abs(pose.armLZ + 20) / 30F);
             ps.pushPose();
             ps.translate(s.x(), s.y(), s.z());
+            if (flung != null) ps.translate(flung[0], flung[1], flung[2]);
             ps.mulPose(Axis.YP.rotationDegrees(180F - (s.yaw() + turn + pose.yaw)));
+            if (flung != null) { ps.translate(0, 0.8, 0); ps.mulPose(Axis.XP.rotationDegrees((float) flung[3])); ps.translate(0, -0.8, 0); }
             float size = 0.78F + rnd(seed, 7) * 0.16F;
             ps.scale(size, size, size);
             float[] skin = SKINS[(int) (rnd(seed, 8) * SKINS.length) % SKINS.length];
@@ -631,12 +784,27 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             wantFlame = lightersNow > 0 && lighter(seed);
             if (night > 0.2F) {
                 // phase three's night: the stands are not lost in it; a fan with a lighter up is lit by his flame
-                lt = net.minecraft.client.renderer.LightTexture.pack(Math.max(wantFlame ? 13 : 9, net.minecraft.client.renderer.LightTexture.block(lt)),
+                lt = net.minecraft.client.renderer.LightTexture.pack(Math.max(wantFlame ? 13 : Math.round(9 - 6 * dark), net.minecraft.client.renderer.LightTexture.block(lt)),
                         net.minecraft.client.renderer.LightTexture.sky(lt));
             }
             flameAt = null;
             for (GeoBone b : model.topLevelBones()) drawBone(ps, b, vc, lt, skin, near);
             if (wantFlame && flameAt != null) flames.add(flameAt);
+            ps.popPose();
+        }
+        double[] flying = aura >= 0 && !drawingDead && rose != null ? AuraCrowd.rose(aura, seats, row) : null;
+        if (flying != null) {
+            wantFlame = false;
+            ps.pushPose();
+            ps.translate(flying[0], flying[1], flying[2]);
+            ps.mulPose(Axis.YP.rotationDegrees((float) flying[5]));
+            ps.mulPose(Axis.ZP.rotationDegrees((float) flying[6]));
+            ps.mulPose(Axis.XP.rotationDegrees((float) flying[3]));
+            float big = (float) flying[4];
+            ps.scale(big, big, big);
+            rose.setHidden(false);
+            drawBone(ps, rose, vc, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, SKINS[0], true);
+            rose.setHidden(true);
             ps.popPose();
         }
         }
@@ -649,10 +817,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 if (d.dead() != dead) continue;
                 fp.last().pose().set(d.pose());
                 fp.last().normal().set(d.normal());
-                FlagCloth.draw(fp, flagVc, 0.7F, 0.4F, d.light(), d.time(), d.phase(), d.amp(), true, d.nx(), d.ny());
+                FlagCloth.draw(fp, flagVc, 0.875F, 0.5F, d.light(), d.time(), d.phase(), d.amp(), true, d.nx(), d.ny());
             }
         }
-        if (!flames.isEmpty()) drawFlames(buffers.getBuffer(PaponRenderTypes.glow()), t);
+        if (!flames.isEmpty()) drawFlames(buffers.getBuffer(PaponRenderTypes.glow()), ticks);
         if (deadSweep < 1) drawFlashes(buffers.getBuffer(PaponRenderTypes.glow()), ps, crowd, mood, deadSweep, partial);
     }
 
@@ -715,32 +883,74 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     }
 
     /** Sets the shared bones for this fan: rest + pose, hats and props per his dice. */
-    private void apply(Pose p, int seed, boolean near) {
-        root.setPosY(p.rootY);
+    private void apply(Pose p, int seed, boolean near, boolean girl, boolean empty) {
+        // over on the edge of his feet: his middle comes up as he tips
+        root.setPosY(p.rootY + 8 * Math.abs(Mth.sin(p.lean * Mth.DEG_TO_RAD)));
+        set(root, 0, 0, p.lean);
         set(torso, p.torsoX, 0, p.torsoZ);
         body.setScaleY(p.bodyS);
-        set(armR, p.armRX, p.armRY, p.armRZ);
-        set(armL, p.armLX, p.armLY, p.armLZ);
+        set(armR, p.armRX, p.armRY, out(p.armRX, p.armRZ));
+        set(armL, p.armLX, p.armLY, out(p.armLX, p.armLZ));
+        armR.setPosZ(-p.slide);
+        armL.setPosZ(-p.slide);
+        int held = girl || empty ? 0 : prop(seed);
+        // never stretched (2026-12-24, the user: "the papon audience arms are awful, do not stretch them at all"); only hers, who catches the rose (AuraCrowd.hands)
+        armR.setScaleY(p.reachR);
+        armL.setScaleY(p.reachL);
         set(legR, p.leg, 0, 0);
         set(legL, p.leg, 0, 0);
-        if (browR != null) {
-            browR.setHidden(!near);
-            browL.setHidden(!near);
-            browR.setPosY(p.brow);
-            browL.setPosY(p.brow);
-        }
-        if (mouthIn != null) {
-            mouthIn.setHidden(!near || p.mouth < 0.2F);
-            mouthIn.setScaleY(Math.max(0.01F, p.mouth));
-        }
-        int hat = (int) (rnd(seed, 10) * 5);
+        face(p, near);
+        if (lady != null) lady.setHidden(!girl);
+        int hat = girl ? 0 : (int) (rnd(seed, 10) * 5);
         for (int i = 0; i < hats.length; i++) if (hats[i] != null) hats[i].setHidden(hat != i + 1);
-        int prop = prop(seed);
+        int prop = girl || empty ? 0 : prop(seed);
         if (props[0] != null) props[0].setHidden(prop != 1);
         if (props[1] != null) props[1].setHidden(prop != 2);
         if (props[2] != null) props[2].setHidden(prop != 3);
         if (props[3] != null) props[3].setHidden(prop != 3);
-        if (jersey != null) jersey.setHidden(rnd(seed, 12) > 0.33F);
+        if (jersey != null) jersey.setHidden(girl || rnd(seed, 12) > 0.33F);
+    }
+
+    private void face(Pose p, boolean near) {
+        if (browR == null || face[0] == null) return;
+        browR.setHidden(!near);
+        browL.setHidden(!near);
+        for (int i = 2; i < FACE.length; i++) if (face[i] != null && (i < 9 || i > 10)) face[i].setHidden(!near);
+        float[] f = FanFace.bones(p);
+        for (GeoBone b : new GeoBone[]{browR, browL}) {
+            b.setPosY(f[FanFace.BROW_Y]);
+            b.setRotZ((b == browR ? 1 : -1) * f[FanFace.BROW_TILT] * Mth.DEG_TO_RAD);
+        }
+        face[0].setScaleX(f[FanFace.WIDE]);
+        face[1].setPosY(near ? f[FanFace.LIP] : 0);
+        if (!near) return;
+        face[2].setScaleY(f[FanFace.IN]);
+        for (int i = 3; i < 5; i++) {
+            float k = f[i == 3 ? FanFace.TEETH : FanFace.TONGUE];
+            face[i].setHidden(k < 0.02F);
+            face[i].setScaleY(k);
+        }
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? -1 : 1;
+            GeoBone corner = face[5 + i], lid = face[7 + i], eye = face[9 + i], tear = face[11 + i];
+            corner.setPosY(f[FanFace.CORNER_Y]);
+            corner.setPosX(side * f[FanFace.CORNER_X]);
+            corner.setRotZ(-side * f[FanFace.CORNER_TURN] * Mth.DEG_TO_RAD);
+            lid.setHidden(f[FanFace.LID] <= 0);
+            lid.setScaleY(f[FanFace.LID]);
+            eye.setPosX(f[FanFace.EYE_X]);
+            eye.setPosY(f[FanFace.EYE_Y]);
+            eye.setScaleX(f[FanFace.EYE]);
+            eye.setScaleY(f[FanFace.EYE]);
+            for (int j = 0; j < 2; j++) {
+                GeoBone run = j == 0 ? tear : face[13 + i];
+                if (run == null) continue;
+                float[] w = {f[FanFace.TEAR + 2 * (i + 2 * j)], f[FanFace.TEAR + 2 * (i + 2 * j) + 1]};
+                run.setHidden(w[1] < 0.02F);
+                run.setPosY(w[0]);
+                run.setScaleY(w[1]);
+            }
+        }
     }
 
     private void set(@Nullable GeoBone b, float x, float y, float z) {
@@ -758,7 +968,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         if (bone.isHidden()) return;
         ps.pushPose();
         RenderUtils.prepMatrixForBone(ps, bone);
-        boolean tinted = !drawingDead && (bone == body || bone == armR || bone == armL || bone == legR || bone == legL || bone == browR || bone == browL);
+        boolean tinted = !drawingDead && (bone == body || bone == armR || bone == armL || bone == legR || bone == legL || bone == browR || bone == browL || bone == face[7] || bone == face[8]);
         float r = tinted ? skin[0] : 1, g = tinted ? skin[1] : 1, b = tinted ? skin[2] : 1;
         Matrix4f m = ps.last().pose();
         Matrix3f nm = ps.last().normal();
@@ -780,6 +990,16 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             }
         }
         for (GeoCube cube : bone.getCubes()) {
+            // (a petal: a box turned about itself)
+            boolean own = bone == rose && cube.rotation().lengthSqr() > 0;
+            if (own) {
+                ps.pushPose();
+                RenderUtils.translateToPivotPoint(ps, cube);
+                RenderUtils.rotateMatrixAroundCube(ps, cube);
+                RenderUtils.translateAwayFromPivotPoint(ps, cube);
+                m = ps.last().pose();
+                nm = ps.last().normal();
+            }
             for (GeoQuad quad : cube.quads()) {
                 if (quad == null) continue;
                 nm.transform(n3.set(quad.normal()));
@@ -794,12 +1014,13 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                             n3.x(), n3.y(), n3.z());
                 }
             }
+            if (own) ps.popPose();
         }
         if (bone == props[1]) {
-            // the cloth: its hoist down the stick from the tip, flying off forward (toward -Z at rest)
+            // the cloth: its hoist down the stick from its tip, flying out from him and a little back, so the bowl sees the whole of it
             ps.pushPose();
-            ps.translate(flagTip.x(), flagTip.y(), flagTip.z());
-            ps.mulPose(Axis.YP.rotationDegrees(-90));
+            ps.translate(flagTip.x(), flagTip.y() + 0.5F / 16, flagTip.z());
+            ps.mulPose(Axis.YP.rotationDegrees(-20));
             ps.mulPose(Axis.ZP.rotationDegrees(180));
             flagDraws.add(new FlagDraw(new Matrix4f(ps.last().pose()), new Matrix3f(ps.last().normal()), light, flagTime, flagPhase, flagAmp,
                     near ? 7 : 4, near ? 3 : 2, drawingDead));

@@ -53,8 +53,23 @@ public final class Speech {
             // on the Voice/Speech slider (it was Hostile Creatures). Chef Papon at volume 3 (full level, heard 48 blocks off);
             // the band at 1, its reach set to 48 in sounds.json, so client/SoundMix can put it under the music
             boolean band = key.startsWith("speech.papon.band.");
-            level.playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), band ? SoundEvent.createFixedRangeEvent(voice, 48F)
-                    : SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, band ? 1.0F : 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
+            if (key.startsWith("speech.papon.boss2.")) {
+                // to everybody in the place, wherever they stand (playSound reaches 48 blocks from him: at the far end of the bowl his line never came);
+                // in a cutscene client/SoundMix plays it at the camera
+                var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(voice)), SoundSource.VOICE,
+                        speaker.getX(), speaker.getEyeY(), speaker.getZ(), 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F, level.random.nextLong());
+                for (ServerPlayer p : level.players()) if (p.distanceToSqr(speaker) < 160 * 160) p.connection.send(packet);
+                return;
+            }
+            if (band) {
+                // (the same for his band: from the middle of the dead's bowl their stage is 55 blocks off, and not one of their lines was sent; 2026-12-25, the user: "the mariachi doesnt have any sound
+                // in a lot of acts". How far one is heard is still sounds.json's 48, from the camera)
+                var packet = new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvent.createFixedRangeEvent(voice, 48F)), SoundSource.VOICE,
+                        speaker.getX(), speaker.getEyeY(), speaker.getZ(), 1.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F, level.random.nextLong());
+                for (ServerPlayer p : level.players()) if (p.distanceToSqr(speaker) < 160 * 160) p.connection.send(packet);
+                return;
+            }
+            level.playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), SoundEvent.createVariableRangeEvent(voice), SoundSource.VOICE, 3.0F, speaker instanceof Pitched p ? p.voicePitch() : 1.0F);
             return;
         }
         if (!chat) return;

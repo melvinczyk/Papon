@@ -117,3 +117,5 @@ def mourner():
 
 if __name__ == '__main__':
     print(mourner())
+    import wares
+    wares.patch('finale_mourner')

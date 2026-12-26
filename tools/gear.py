@@ -447,7 +447,7 @@ def salt(face, w, h):
         for x in range(w):
             px(band, x, 0, BLUE[2]), px(band, x, 6, BLUE[0])
         over(band, SAL, {'w': CREAM[1]}, (w - 11) // 2, 1)
-        a[2:9] = band[::-1, ::-1]
+        a[2:9] = band[::-1]                                          # (upside down; a side is kept mirrored on the sheet)
     else:
         for x in range(w):
             px(a, x, 1, BLUE[2] if x == 0 else BLUE[1])

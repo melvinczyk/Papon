@@ -67,6 +67,8 @@ final class Ahead {
     private static void plan() {
         // the line's first, in the order they are met; one of each kind is drawn, to nowhere
         Set<String> kinds = new HashSet<>();
+        // (the lamps on whoever each shot is of are hung once, for the whole film)
+        TODO.add(com.groid.papon.finale.Show::hung);
         for (Rope.Who w : Rope.CAST) TODO.add(() -> LineCast.of(w));
         for (Rope.Who w : Rope.CAST) if (kinds.add(w.id())) TODO.add(() -> LineCast.rehearse(w, NOWHERE));
         TODO.add(() -> LineCast.rehearseCar(NOWHERE));

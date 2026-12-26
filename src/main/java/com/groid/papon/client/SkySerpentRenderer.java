@@ -76,14 +76,16 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         // the portal: black smoke churning where it comes out, for as long as any of it is still coming through
         double len = SkySerpentEntity.HEAD + SkySerpentEntity.SEGMENT * (SkySerpentEntity.SEGMENTS + 1);
         double through = s / len;
-        if (through < 1.6) smoke(e, pose, buffers, origin, (float) Math.min(1, Math.min(e.age(partial) / 20.0, (1.6 - through) / 0.4)), time);
+        boolean moon = e.fromTheMoon();
+        if (through < 1.6 && !moon) smoke(e, pose, buffers, origin, (float) Math.min(1, Math.min(e.age(partial) / 20.0, (1.6 - through) / 0.4)), time);
 
         // the head: its back at the path's point, its snout ahead
         if (s > 0) {
             animateHead(e, head, partial, time);
-            place(pose, path, origin, s, s - SkySerpentEntity.HEAD, () -> {
-                pose.translate(0, 0, 0.0);
-                draw(head.root, pose, buffers, tex(e, "head"), lit, scale);
+            float deep = moon ? com.groid.papon.boss.GuardianScene.deep(s) : 1;
+            place(pose, path, origin, s, s - SkySerpentEntity.HEAD * deep, () -> {
+                thrash(pose, SkySerpentEntity.thrash(e.roared(partial), e.kind()), SkySerpentEntity.HEAD * deep);
+                draw(head.root, pose, buffers, tex(e, "head"), lit, scale * deep, deep);
             });
         }
         // the segments
@@ -99,18 +101,65 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             ruffle(body, "collar_", time + i * 3);
             ruffle(body, "fan_", time);
             if (seg != null) seg.zRot = 0.06F * Mth.sin(time * 0.07F - i * 0.5F);
-            int index = i;
-            place(pose, path, origin, a, Math.max(0, b), () -> draw(body.root, pose, buffers, tex(e, "body"), lit, scale));
+            float deep = moon ? com.groid.papon.boss.GuardianScene.deep(a) : 1;
+            place(pose, path, origin, a, Math.max(0, b), () -> draw(body.root, pose, buffers, tex(e, "body"), lit, scale * deep, deep));
         }
     }
 
+    /** His two in scene 7, wherever they have got to (boss/DeathScene.serpent): the same heads and segments, along that instead of a path of their own, about the camera. */
+    static void end(com.groid.papon.boss.BossState st, float t, PoseStack pose, Vec3 cam) {
+        if (!com.groid.papon.boss.DeathScene.seen(st, t)) return;
+        for (int kind = 0; kind < 2; kind++) {
+            String name = kind == 0 ? "ouros" : "boros";
+            SerpentModel head = SerpentModel.get(name + "_head"), body = SerpentModel.get(name + "_body");
+            if (head == null || body == null) continue;
+            int k = kind;
+            float coil = com.groid.papon.boss.DeathScene.coil(kind, st, t), scale = (float) SkySerpentEntity.SCALE * coil, time = com.groid.papon.boss.DeathScene.ruffled(st, t);
+            head.gape(com.groid.papon.boss.DeathScene.jaw(kind, st, t), time);
+            ruffle(head, "crest_", time);
+            float looks = com.groid.papon.boss.DeathScene.looks(st, t);
+            Vec3 snout = com.groid.papon.boss.DeathScene.serpent(k, st, t, 0), neck = com.groid.papon.boss.DeathScene.serpent(k, st, t, SkySerpentEntity.HEAD * coil);
+            // its head round to you
+            Vec3 to = snout.subtract(neck).normalize().lerp(com.groid.papon.boss.DeathScene.SEAT.subtract(neck).normalize(), looks).normalize().scale(SkySerpentEntity.HEAD * coil);
+            place(pose, neck.add(to).subtract(cam), neck.subtract(cam), () -> draw(head.root, pose, OWN, end(name, "head"), LightTexture.FULL_BRIGHT, scale, com.groid.papon.boss.DeathScene.shade(st, t)));
+            ModelPart seg = body.part(name + "_segment"), main = body.part("body"), tail = body.part("tail"), collar = body.part("collar");
+            for (int i = 0; i <= SkySerpentEntity.SEGMENTS; i++) {
+                double a = (SkySerpentEntity.HEAD + i * SkySerpentEntity.SEGMENT) * coil;
+                boolean last = i == SkySerpentEntity.SEGMENTS;
+                if (main != null) main.visible = !last;
+                if (tail != null) tail.visible = last;
+                if (collar != null) collar.visible = !last && i % 4 == 0;
+                ruffle(body, "collar_", time + i * 3);
+                ruffle(body, "fan_", time);
+                if (seg != null) seg.zRot = 0.06F * Mth.sin(time * 0.07F - i * 0.5F);
+                place(pose, com.groid.papon.boss.DeathScene.serpent(k, st, t, a).subtract(cam), com.groid.papon.boss.DeathScene.serpent(k, st, t, a + SkySerpentEntity.SEGMENT * coil).subtract(cam),
+                        () -> draw(body.root, pose, OWN, end(name, "body"), LightTexture.FULL_BRIGHT, scale, com.groid.papon.boss.DeathScene.shade(st, t)));
+            }
+        }
+        OWN.endBatch();
+    }
+
+    /** Its head thrown about on its neck ({@code place} has it by the middle, {@code long_} blocks of it). */
+    static void thrash(PoseStack pose, float[] a, double long_) {
+        pose.translate(0, 0, long_ / 2);
+        pose.mulPose(Axis.YP.rotation(a[0]));
+        pose.mulPose(Axis.XP.rotation(a[1]));
+        pose.mulPose(Axis.ZP.rotation(a[2]));
+        pose.translate(0, 0, -long_ / 2);
+    }
+
+    private static ResourceLocation end(String name, String part) { return PaponMod.id("textures/entity/serpent_" + name + "_" + part + ".png"); }
+
     /** Lays a piece from {@code from} (its front) to {@code to} along the path: centred on the chord, facing down it. */
     private static void place(PoseStack pose, SerpentPath path, Vec3 origin, double from, double to, Runnable draw) {
-        Vec3 front = path.at(from), back = path.at(to);
+        place(pose, path.at(from).subtract(origin), path.at(to).subtract(origin), draw);
+    }
+
+    private static void place(PoseStack pose, Vec3 front, Vec3 back, Runnable draw) {
         Vec3 d = front.subtract(back);
         if (d.lengthSqr() < 1e-6) d = new Vec3(0, 0, -1);
         d = d.normalize();
-        Vec3 mid = front.add(back).scale(0.5).subtract(origin);
+        Vec3 mid = front.add(back).scale(0.5);
         pose.pushPose();
         pose.translate(mid.x, mid.y, mid.z);
         pose.mulPose(Axis.YP.rotation((float) Math.atan2(-d.x, -d.z)));
@@ -119,24 +168,24 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         pose.popPose();
     }
 
-    private static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale) {
+    private static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale) { draw(root, pose, buffers, tex, light, scale, 1); }
+
+    /** {@code k}: how much light there is on it (it is dark in the moon's throat). */
+    private static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale, float k) {
         pose.pushPose();
         pose.scale(-scale, -scale, scale);
         // the models stand on y 24 (vanilla's feet): their middle up at about y 12
         pose.translate(0, -1.0, 0);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
-        root.render(pose, vc, light, OverlayTexture.NO_OVERLAY);
+        root.render(pose, vc, light, OverlayTexture.NO_OVERLAY, k, k, k, 1);
         VertexConsumer glow = buffers.getBuffer(RenderType.eyes(new ResourceLocation(tex.getNamespace(), tex.getPath().replace(".png", "_glow.png"))));
         root.render(pose, glow, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 
     private static void animateHead(SkySerpentEntity e, SerpentModel head, float partial, float time) {
-        ModelPart jaw = head.part("lower_jaw");
-        if (jaw != null) jaw.xRot = 0.75F * e.jaw(partial);
+        head.gape(e.jaw(partial), time);
         ruffle(head, "crest_", time);
-        ModelPart tongue = head.part("tongue");
-        if (tongue != null) tongue.zRot = 0.1F * Mth.sin(time * 0.6F);
     }
 
     /** Feathers stirring in the wind of its flight. */

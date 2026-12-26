@@ -54,6 +54,12 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
         this.shadowRadius = 1.6F;
     }
 
+    /** Not behind him while he tells it (scene 5): the car stands where he left it, and it was in the picture. */
+    @Override
+    public boolean shouldRender(CaravanEntity van, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !Cinematic.telling() && super.shouldRender(van, frustum, x, y, z);
+    }
+
     @Override
     public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
         if (animatable != null) {
@@ -176,7 +182,7 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             if (run == null || run[1] == 0) continue;
             float[] uv = null;
             Vector3f[] p = new Vector3f[4];
-            if (run[1] == 4 && !ghost) {
+            if (run[1] == 4 && !ghost && !Cinematic.isActive()) {          // (nobody looks in a mirror in a cutscene, and it is the whole bowl drawn again)
                 for (int k = 0; k < 4; k++) {
                     int v = idx[run[0] + k];
                     p[k] = new Vector3f(px[v * 3], px[v * 3 + 1], px[v * 3 + 2]);
@@ -417,23 +423,47 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
 
     @Override
     public void render(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        com.groid.papon.boss.PaponBossEntity his = van.actorTint != null ? null : scene(van);
+        com.groid.papon.boss.GodScene.Car c = his == null ? null : com.groid.papon.boss.GodScene.car(his.getBossState(), his.ticksInState() + partialTick);
         // (2026-10-05, the user: "the skyline transformation is far too dark") in his upgrade it is the star of the stage: lit as
         // if under the stage lights, whatever the night
-        if (keyLit(van)) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        if (c != null && his.getBossState() != com.groid.papon.boss.BossState.P3_GO) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        if (c == null) { drawn(van, yaw, partialTick, pose, buffers, light); return; }
+        // his: over his head, in his fist, unfolding in the air, where the scene has it on this frame (boss/GodScene.car), not where the last tick left it
+        net.minecraft.world.phys.Vec3 at = Cinematic.arenaMiddle(his).add(c.foot()).subtract(van.getPosition(partialTick));
+        van.yBodyRot = van.yBodyRotO = c.yaw();
+        pose.pushPose();
+        pose.translate(at.x, at.y + com.groid.papon.boss.GodScene.MID, at.z);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-c.yaw()));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(c.pitch()));
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(c.roll()));
+        pose.scale(c.wide(), c.high(), c.deep());
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(c.yaw()));
+        pose.translate(0, -com.groid.papon.boss.GodScene.MID, 0);
+        wheels = new float[]{com.groid.papon.boss.GodScene.steer(his.getBossState(), his.ticksInState() + partialTick), com.groid.papon.boss.GodScene.spun(his.getBossState(), his.ticksInState() + partialTick, false), com.groid.papon.boss.GodScene.spun(his.getBossState(), his.ticksInState() + partialTick, true)};
+        if (!c.sky()) wheels = null;
+        drawn(van, yaw, partialTick, pose, buffers, light);
+        wheels = null;
+        pose.popPose();
+    }
+
+    /** The scene's own hand on it while it is drawn (GodScene.steer, spun): its front wheels' turn, how far those have rolled, and the back ones. */
+    @org.jetbrains.annotations.Nullable private static float[] wheels;
+
+    private void drawn(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(van, yaw, partialTick, pose, buffers, light);
+        if (Cinematic.hidden(van) || GuardianFx.black()) return;             // (kept out of the picture, its lights with it)
         if (van.isSkyline() && van.squash() > 0.95F) {
             underglow(van, partialTick, pose, buffers);
             if (van.isEngineOn()) headlights(van, partialTick, pose, buffers);
         }
     }
 
-    /** Whether the boss is upgrading this van right now (P3_CRUSH, P3_SHOWCAR). */
-    private static boolean keyLit(CaravanEntity van) {
-        for (com.groid.papon.boss.PaponBossEntity b : van.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, van.getBoundingBox().inflate(24), e -> true)) {
-            com.groid.papon.boss.BossState s = b.getBossState();
-            if (s == com.groid.papon.boss.BossState.P3_CRUSH || s == com.groid.papon.boss.BossState.P3_SHOWCAR) return true;
-        }
-        return false;
+    /** The boss whose scene this van is in just now (boss/GodScene), if it is. */
+    @org.jetbrains.annotations.Nullable
+    private static com.groid.papon.boss.PaponBossEntity scene(CaravanEntity van) {
+        for (com.groid.papon.boss.PaponBossEntity b : van.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, van.getBoundingBox().inflate(48), e -> com.groid.papon.boss.GodScene.on(e.getBossState()))) return b;
+        return null;
     }
 
     /**
@@ -542,9 +572,9 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
             float spin = Mth.lerp(partial, van.wheelSpinO, van.wheelSpin);
             for (String w : WHEELS) {
                 CoreGeoBone bone = getAnimationProcessor().getBone(w);
-                if (bone != null) bone.setRotX(-spin);
+                if (bone != null) bone.setRotX(wheels != null ? -wheels[w.startsWith("wheel_r") ? 2 : 1] : -spin);
             }
-            float steer = van.steerAngle * Mth.DEG_TO_RAD;
+            float steer = (wheels != null ? wheels[0] : van.steerAngle) * Mth.DEG_TO_RAD;
             for (String s : new String[]{"steer_fl", "steer_fr"}) {
                 CoreGeoBone bone = getAnimationProcessor().getBone(s);
                 if (bone != null) bone.setRotY(steer);
