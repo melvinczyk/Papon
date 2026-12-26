@@ -381,3 +381,5 @@ if __name__ == '__main__':
     for fn in CUSTOMERS:
         for path in fn():
             print(path)
+    import wares
+    wares.patch('don_pollo', 'reviewbrah')

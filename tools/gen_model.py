@@ -480,3 +480,5 @@ def write_texture():
 if __name__ == '__main__':
     print(write_geo())
     print(write_texture())
+    import wares                             # (2026-12-25) his hat and what he carries, as drawn now
+    wares.patch('wandering_papon')

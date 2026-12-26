@@ -277,18 +277,15 @@ def trumpet(cube, s):
 # ===================================================================== the coro's, the singer's
 
 def gourd(face, w, h):
-    """A maraca's head: red, a zigzag of yellow round its middle, a green band under it, the light on its shoulder."""
+    """A maraca's head, as the stands' (fan_gear.gourd): red, a yellow line and a green one round its middle."""
+    from fan_gear import SHELL, GOLD as LINE, LEAF
     a = blank(w, h)
-    R = cal.RED
+    k = 1 if face in ('north', 'east') else 0
     for y in range(h):
-        for x in range(w):
-            n = 2 if face == 'down' or y == 0 and x < w - 1 else 0 if x == w - 1 or y == h - 1 else 1
-            c = R[n]
-            if face in ('north', 'south', 'east', 'west') and h == 3 and y == (1 if x % 2 else 0):
-                c = cal.MARIGOLD[2]
-            if face in ('north', 'south', 'east', 'west') and h == 3 and y == 2:
-                c = cal.LEAF[1]
-            px(a, x, y, c)
+        c = SHELL[3 if face == 'down' else 0 if face == 'up' else 1 + k]
+        if h == 3 and face in ('north', 'south', 'east', 'west') and y:
+            c = LINE[1 + k] if y == 1 else LEAF[1 + k]
+        a[y] = (*c, 255)
     return a
 
 

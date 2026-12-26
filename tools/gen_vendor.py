@@ -979,3 +979,5 @@ if __name__ == '__main__':
     import gen_weapons                       # (2026-12-22) the foil potato as drawn now
     import rations
     rations.foil(gen_weapons.Sheet, gen_weapons.cube, gen_weapons.turned)
+    import wares                             # (2026-12-25) the tacos and the customers' hats (then gen_chef_ghost.py)
+    wares.patch('customer_papon', 'taco_vendor')
