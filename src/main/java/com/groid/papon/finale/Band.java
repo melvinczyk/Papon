@@ -995,7 +995,7 @@ public final class Band {
         // (the lid flies up as it lands, falls back and settles)
         double lid = ramp(t, IN_ZERO + 4, IN_ZERO + 9) * (1 - 0.22 * Math.exp(-Math.max(0, t - IN_ZERO - 9) / 7) * (1 - Math.cos(Math.max(0, t - IN_ZERO - 9) * 0.7)));
         if (chest > 0) Vanilla.chest(out, CHEST.add(0, 11 * (1 - chest * chest), 0), 172F, (float) (0.08 + 0.92 * lid), 1F);
-        if (t >= JUNKTOO - 30 && t < SQUEEZE - 6) {
+        if (t >= JUNKTOO - 30 && t < Room.cut(SQUEEZE - 2)) {
             B b = body(P.MELVIN, t);
             out.add(new Prop("phone", b.at.add(tf(world(b), b.handR.x + 1.6, b.handR.y + 1.2, b.handR.z + 0.8)), b.yaw, 28F, 0F, 0.42F));
         }

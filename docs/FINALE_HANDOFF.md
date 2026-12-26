@@ -3,6 +3,14 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
+## 0-solid. Nobody walks through anything (2026-12-25, the user: "fix inconsistencies in it like the possessed paladin walks right through a chair"): simulator only, **not seen in game**
+
+- **`python3.11 tools/finale_through.py`** (after `finale_sim.sh`; about 25 s): bodies in props, in blocks and in each other, what comes, goes or jumps within a shot, and what is elsewhere after a cut that shows the same place. Only what the
+  camera sees, worst first. What it still lists is meant: people sat on chairs, the coats kobold, the maestro's hug, the slime splitting, the bowling, `BIG` holding `SMALL`, whoever changes place between two gags.
+- Fixed: the Paladin (the spare chair stood in his way in; he goes round his own), the Enforcer beside the chair he brings, Makima before her chair, the girls one behind the other after the Paladin, nobody of the crowd in the doors' swing,
+  a stool under the slime, the glasses along the bar from out of the picture, Papon's card and Melvin's phone until the cut. What a gag needs is there from its cut on and until one (`cut(...)` in `Room.props`): do the same for a new one.
+- Gerbin's pillow was never seen in the simulator (recorded 6000 blocks from itself: `mob_meshes.work_out`).
+
 ## 0-retouch. Every animation of Acts I to IV gone over (2026-12-25, "Retouch the animations to make them all better"): with the user, simulator only, **not seen in game**
 
 No joke, line, time or order changed. Rules, critic, arms and snaps checked. What was wrong most: clips that ended before their shot did (he stood frozen up to 13 s), and the same gesture for everybody.

@@ -456,7 +456,7 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.SUN - 2, "g_vip").put(Ofrenda.GREET3 - 4, "g_fling").put(Ofrenda.GREET3 + 34, "g_huh").put(Ofrenda.GREET3 + 66, "g_vip")
                 .put(Ofrenda.MICCALL + 6, "g_perk").put(Ofrenda.HAPPY, "g_love").put(Ofrenda.WIDE4, "g_vip")
                 .put(Ofrenda.ANN_ONE - 6, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.CARD4 + 50, "g_card_near").put(Ofrenda.CARD4 + 82, "g_card_over").put(Ofrenda.CARD4 + 112, "g_card_huh")
-                .put(Ofrenda.CRAZY - 2, "g_card_shake").put(Ofrenda.CRAZY + 28, "g_card_laugh").put(Ofrenda.SOFT, "g_card_lower").put(Ofrenda.GROIDS - 8, "g_groids")
+                .put(Ofrenda.CRAZY - 2, "g_card_shake").put(Ofrenda.CRAZY + 28, "g_card_laugh").put(Ofrenda.SOFT, "g_card_lower").put(Ofrenda.GROIDS - 6, "g_groids")
                 .put(Ofrenda.DIM + 4, "g_vip").put(Ofrenda.ANN_MEX - 4, "g_mc_mex").put(Ofrenda.IN_MEX - 4, "g_fling_mex").put(Ofrenda.ANN_ZERO - 4, "g_mc_zero").put(Ofrenda.IN_ZERO - 4, "g_fling_zero")
                 .put(Ofrenda.ANN_BLIND - 4, "g_mc_blind").put(Ofrenda.IN_BLIND - 4, "g_fling_blind").put(Ofrenda.ANN_MELVIN - 4, "g_mc_melvin").put(Ofrenda.IN_MELVIN - 4, "g_fling_melvin").put(Ofrenda.BACK4 + 8, "g_host").put(Ofrenda.GETUP - 8, "g_getup").put(Ofrenda.ANN_GO - 8, "g_noise")
                 .put(Ofrenda.HOLA - 22, "g_bar").put(Ofrenda.HOLA - 4, "g_hola").put(Ofrenda.PAT_HAND, "g_patted").put(Ofrenda.TAKEN + 8, "g_bar").put(Ofrenda.SLUMP, "g_fold")

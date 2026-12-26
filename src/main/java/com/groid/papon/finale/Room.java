@@ -46,7 +46,7 @@ public final class Room {
     static final double TABLE_UP = 0.75;
     /** Helvar's: a table and chairs his size (2026-12-22, the user: "hes too small"), and Orion's place at it. */
     private static final double BIG_K = 1.9, BIG_UP = 1.425;
-    private static final Vec3 HELVAR_SEAT = f(4.5, 572.45), ORION_SEAT = f(6.55, 574.05), ORION_BY = f(8.2, 575.3), ORION_SIDE = f(7.35, 575.2), ORION_FRONT = f(6.3, 574.05);
+    private static final Vec3 HELVAR_SEAT = f(4.5, 572.45), ORION_SEAT = f(6.55, 574.05), ORION_BY = f(8.2, 575.3), ORION_SIDE = f(7.35, 575.2), ORION_FRONT = f(6.3, 574.05), ORION_ROUND = f(6.2, 575.25);
     /** The coat check, by the doors: its counter, who hands in what, the kobold behind it, the mirror. */
     private static final Vec3 COATS = f(0.8, 568.8), COAT_BY = f(0.8, 570.4), MIRROR_AT = f(5.2, 569.7), PLEASED = f(3.1, 569.7);
     /** The cake's table; who cuts it. */
@@ -57,18 +57,21 @@ public final class Room {
     /** Where the two machines meet; Ignis, the Enforcer and Helvar; the thing out of the caves, before the stage. */
     private static final Vec3 SCAN_AT = f(12.2, 576.9), BOMBS_AT = f(17.2, 576.9), YETI_AT = f(0.8, 592.8), WORM_AT = f(-3.2, 589.2).add(0, -0.35, 0), CUP_AT = f(14.7, 574.3), MACHINES = f(14.7, 576.9), KING = f(13.2, 576.4), KNEEL = f(15.5, 576.4), THIRD = f(14.5, 572.9), CAVE_AT = f(13.5, 594.3);
 
+    /** Down the bar from beyond the picture, stopping dead at its place at {@code there}. */
+    private static Vec3 slid(Vec3 spot, float t, float there) { double u = 1 - ramp(t, DRINKS - 14, there); return spot.add((31 - spot.x) * u * u, 0, 0); }
+
     /** Papon's drink: slid along the bar to him, in his left hand (Ignis's side) from the lift until it is drunk, back on the bar, and at "Hold my
      *  drink." pushed along to Ignis. */
     static Vec3 glass(float t) {
         double lift = smooth(ramp(t, LIFT - 4, LIFT + 6)) * (1 - smooth(ramp(t, HOLDDRINK - 14, HOLDDRINK - 4)));
-        Vec3 at = HIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0);
+        Vec3 at = slid(HIS_SPOT, t, DRINKS + 4);
         if (lift > 0) at = at.lerp(hand(t), lift);
         return at.lerp(IGNIS_SPOT.add(0.45, 0, 0), smooth(ramp(t, HOLDDRINK + 2, HOLDDRINK + 10)));
     }
 
     /** Ignis's: on the bar until he picks it up; in his right fist (Show.ignisHand) from then on. */
     static Vec3 ignisGlass(float t) {
-        Vec3 at = IGNIS_SPOT.add(1.2 * (1 - smooth(ramp(t, DRINKS - 6, DRINKS + 4))), 0, 0);
+        Vec3 at = slid(IGNIS_SPOT, t, DRINKS + 7);
         double up = smooth(ramp(t, LIFT - 5, LIFT + 1)) * (1 - smooth(ramp(t, HOLDDRINK + 34, HOLDDRINK + 42)));
         return up > 0 ? at.lerp(Show.ignisHand(t).add(0, -0.2, 0), up) : at;
     }
@@ -192,7 +195,8 @@ public final class Room {
         if (t < cut(RIDE4) || t >= cut(CHORUS3)) prop(out, "bowl", BOWL, 0, 0, 0, 1);
         prop(out, "buffet", BUFFET_AT, 0, 0, 0, 1);
         prop(out, "bandonly", DOOR_BAND.add(0, 4.35, -0.08), 180, 0, 0, 0.9);
-        for (Vec3 s : new Vec3[]{GIRL1, GIRL2, new Vec3(STOOL.x, Y, STOOL.z)}) prop(out, "stool", new Vec3(s.x, Y, s.z + 0.1), 0, 0, 0, 1);
+        // (the slime's as well: it sat on nothing)
+        for (Vec3 s : new Vec3[]{GIRL1, GIRL2, new Vec3(STOOL.x, Y, STOOL.z), f(19.2, 572.1)}) prop(out, "stool", new Vec3(s.x, Y, s.z + 0.1), 0, 0, 0, 1);
         // the support group: the table, one small candle, a chair for the Enforcer once he has pulled it up; the Wither's drink
         prop(out, "table_long", GROUP_AT, 0, 0, 0, TABLE_K);
         prop(out, "groupcandle", GROUP_AT.add(0.1, TABLE_UP, 0.1), 0, 0, 0, 1);
@@ -209,34 +213,34 @@ public final class Room {
             if (t < WRESTLE4 - 2) prop(out, "chair", ORION_SEAT.add(x, 0, 0), -90, 0, 0, 1.25);
         }
         double over = smooth(ramp(t, SLIDE, SLIDE + 14));
-        if (t < GUARD4 - 4) {
+        if (t < cut(GUARD4 - 4)) {
             // pushed over to him; in his hand from when it is round it; put down empty
             Vec3 slid = new Vec3(Mth.lerp(over, 4.1, 5.45), Y + BIG_UP, Mth.lerp(over, 573.75, 573.85));
             double held = smooth(ramp(t, SLIDE + 24, SLIDE + 32)) * (1 - smooth(ramp(t, SLIDE + 76, SLIDE + 82))), tip = OfrendaBlocking.Cam01.window(t, SLIDE + 40, SLIDE + 48, SLIDE + 64, SLIDE + 72);
             prop(out, "tankard", held > 0 ? slid.lerp(Rigs.hand("orion", t, true).add(-0.05, -0.2, 0), held) : slid, 200 - 110 * held, 62 * tip, 0, 1.3);
         }
-        if (t >= GUARD4 - 4 && t < WRESTLE4 - 2) prop(out, "tankard", new Vec3(3.95, Y + BIG_UP, 574.4), 200, 0, 0, 1.3);
+        if (t >= cut(GUARD4 - 4) && t < cut(WRESTLE4 - 2)) prop(out, "tankard", new Vec3(3.95, Y + BIG_UP, 574.4), 200, 0, 0, 1.3);
         coats(t, out);
         guarded(t, out);
         cake(t, out);
         // the machines' table, and what is on it
-        if (t < GUARD4 - 3) {
+        if (t < cut(GUARD4 - 3)) {
             prop(out, "table", MACHINES, 0, 0, 0, BIG_K * 0.8);
             for (double[] c : new double[][]{{-0.55, 0.1}, {0.6, 0.15}}) prop(out, "tankard", MACHINES.add(c[0], BIG_UP * 0.8, c[1]), 60 * c[0], 0, 0, 1.2);
         }
         // the stool the Enforcer moves along on
-        if (t >= SLIME && t < GUARD4) prop(out, "stool", scooted(t).add(0, 0, 0.1), 0, 0, 0, 1);
+        if (t < cut(GUARD4)) prop(out, "stool", scooted(t).add(0, 0, 0.1), 0, 0, 0, 1);
         // the slime's drink, on the bar
         double sip = OfrendaBlocking.Cam01.window(t, SLIME_SIP + 2, SLIME_SIP + 8, SLIME_SIP + 16, SLIME_SIP + 22);
         if (t >= SLIME_IN - 4) prop(out, "glass", new Vec3(19.2, Y + 1 + 0.35 * sip, 570.9 + 0.5 * sip), 0, -40 * sip, 0, 1);
         // the straw, to the glass
-        if (t >= EYE4 - 2 && t < CHORUS1) {
+        if (t >= cut(EYE4 - 2) && t < cut(CHORUS1)) {
             // out through the open pane, and into his mouth (both ends in one picture)
             double fed = smooth(ramp(t, SIP4 + 20, SIP4 + 28));
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
             prop(out, "straw_big", KEG_AT.add(0, 0.5, 0), 180, Mth.lerp(fed, 4, 28), 0, STRAW_K);
         }
-        if (t >= STRAWS - 2 && t < PAID4) {
+        if (t >= cut(STRAWS) && t < cut(PAID4)) {
             prop(out, "keg", KEG_AT, 0, 0, 0, KEG_K);
             prop(out, "straw_big", KEG_AT.add(0.2, 0.5, 0), 166, Mth.lerp(smooth(ramp(t, STRAWS + 12, STRAWS + 20)), 8, 28), 0, STRAW_K);
             prop(out, "straw_big", KEG_AT.add(-0.2, 0.5, 0), 203, Mth.lerp(smooth(ramp(t, STRAWS + 16, STRAWS + 24)), 8, 28), 0, STRAW_K);
@@ -271,7 +275,7 @@ public final class Room {
         // a small light, held up
         if (t >= TORCH - 2) prop(out, "groupcandle", Bosses.hand("dweller", t), 0, 0, 0, 1.5);
         // the bar: the two drinks, his lit by Ignis's fire, lifted, clinked, pushed along to Ignis
-        if (t >= DRINKS - 6 && t < OUT4) {
+        if (t >= DRINKS - 14 && t < OUT4) {
             prop(out, t >= SOULFIRE ? "glass_blue" : "glass", glass(t), 0, 0, 0, 1);
             prop(out, t >= LIFT ? "glass_blue" : "glass", ignisGlass(t), 0, 0, 0, 1);
         }
@@ -279,7 +283,7 @@ public final class Room {
 
     /** The coat check: a pumpkin, up from under the counter and over; and on. The mirror. (What he hands in is his own sword: client/MobParty's "handover".) */
     private static void coats(float t, List<Prop> out) {
-        if (t < COAT - 4 || t >= SEAT) return;
+        if (t < cut(COAT - 4) || t >= cut(SEAT)) return;
         prop(out, "coats", COATS, 0, 0, 0, 1);
         boolean mirror = t >= MIRROR4;
         double u = t - COAT - 92, v = t - HANDED - 2, m = t - MIRROR4;
@@ -327,9 +331,9 @@ public final class Room {
 
     /** What Maledictus does not get: a drink, a dinner; and his own, at last. */
     private static void guarded(float t, List<Prop> out) {
-        if (t >= GUARD4 - 4 && t < PUNCH4) prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE1), 570.8), 0, 0, 0, 1.5);
-        if (t >= PUNCH4 - 4 && t < FLOOR4) { prop(out, "table", f(17.95, 587.5), 0, 0, 0, 1.2); prop(out, "roast", f(17.95, 587.5).add(0, 0.9 + hop(t, AXE2), 0), 90, 0, 0, 1.25); }
-        if (t >= ATBAR4 - 2 && t < DAP) { prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE4), 571.2), 0, 0, 0, 1.5); prop(out, "tankard", new Vec3(25.7, Y + 1 + hop(t, AXE4), 571.1), 20, 0, 0, 1.3); prop(out, "stool", f(24.8, 569.3), 0, 0, 0, 1); }
+        if (t >= cut(GUARD4 - 4) && t < cut(PUNCH4)) prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE1), 570.8), 0, 0, 0, 1.5);
+        if (t >= cut(PUNCH4 - 4) && t < cut(FLOOR4)) { prop(out, "table", f(17.95, 587.5), 0, 0, 0, 1.2); prop(out, "roast", f(17.95, 587.5).add(0, 0.9 + hop(t, AXE2), 0), 90, 0, 0, 1.25); }
+        if (t >= cut(ATBAR4 - 2) && t < cut(DAP)) { prop(out, "glass_blue", new Vec3(24.8, Y + 1 + hop(t, AXE4), 571.2), 0, 0, 0, 1.5); prop(out, "tankard", new Vec3(25.7, Y + 1 + hop(t, AXE4), 571.1), 20, 0, 0, 1.3); prop(out, "stool", f(24.8, 569.3), 0, 0, 0, 1); }
     }
 
     /** Off the table for a moment, when something very heavy comes down next to it. */
@@ -337,7 +341,7 @@ public final class Room {
 
     /** The cake: whole; and, a moment after it has been cut, not. */
     private static void cake(float t, List<Prop> out) {
-        if (t < CAKE4 - 4 || t >= MICCALL) return;
+        if (t < cut(CAKE4 - 4) || t >= cut(MICCALL)) return;
         prop(out, "table", CAKE_AT, 0, 0, 0, CAKE_UP / 0.75);
         Vec3 top = CAKE_AT.add(0, CAKE_UP, 0);
         if (t < FALLS4) { prop(out, "cake", top, 0, 0, 0, CAKE_K); return; }
@@ -799,6 +803,8 @@ public final class Room {
     private static final Vec3[] PINS = new Vec3[10];
     private static final Path ROADIE_P, SLIME_P, ORION_P;
     private static final Path[] GIRL_P = new Path[2];
+    /** The second girl gets up this long after the first. */
+    private static final int AFTER = 15;
 
     /** Walks a list of points at a speed from {@code t}. */
     private static Path walk(Path p, double v, Vec3... to) {
@@ -824,7 +830,7 @@ public final class Room {
         walk(ORION_P, 0.12, f(29.0, 578.6), f(20.5, 581.0));
         for (int i = 0; i < 2; i++) {
             Vec3 seat = i == 0 ? GIRL1 : GIRL2;
-            GIRL_P[i] = walk(Path.at(SHUT, seat, 180F).hold(TAKEN - 4 + i * 5).move(TAKEN + 8 + i * 5, f(seat.x + 0.5, 573.4), 330F, Ease.INOUT), 0.12, f(28.9 + 0.3 * i, 577.2 - 0.6 * i), f(23.4 + 1.4 * i, 580.2));
+            GIRL_P[i] = walk(Path.at(SHUT, seat, 180F).hold(TAKEN - 4 + i * AFTER).move(TAKEN + 8 + i * AFTER, f(seat.x + 0.5, 573.4), 330F, Ease.INOUT), 0.12, f(28.9 + 0.3 * i, 577.2 - 0.6 * i), f(21.95 + 1.45 * i, 580.6 - 0.4 * i));
         }
         for (int i = 0, row = 0; row < 4; row++) for (int k = 0; k <= row; k++, i++) PINS[i] = f(12.4 - 1.05 * row, 585.2 + (k - row / 2.0) * 1.0);
 
@@ -836,8 +842,8 @@ public final class Room {
             Act e = by(t, new S(SHUT, f(0.4, 592.6), 0), new S(YEAH2 - 6, group.at, 0, "sad"), group, new S(PATS, group, "sitpat"), new S(SUN, f(0.4, 592.6), 0), new S(SLIME - 2, f(20.75, 571.75), 180, "stool"), new S(GUARD4, f(0.4, 592.6), 0), new S(WRESTLE4 - 2, arm, "wrestle").moved(WRESTLE4 - 2), new S(BOWL4, f(0.4, 592.6), 0),
                     knee, new S(DOUBT + 10, knee, "kneelglad"), new S(HORNS5, f(0.4, 592.6), 0));
             if (t >= SCOOT && t < cut(GUARD4)) { Vec3 s = scooted(t); return new Act(new Vec3(s.x, e.at().y, s.z), 180F, 70F, 12F, e.shown(), "stool", e.since(), 0F, 0F, 0F, 1F, 0F); }
-            e = walks(t, cut(YEAH2 - 6), YEAH2 + 26, f(10.4, 577.0), CHAIR.add(0, 0, 0.4), e);
-            if (t >= YEAH2 + 26 && t < YEAH2 + 36) e = moved(e, CHAIR.add(0, 0, 0.4).lerp(group.at, smooth(ramp(t, YEAH2 + 26, YEAH2 + 36))), 0F);
+            e = walks(t, cut(YEAH2 - 6), YEAH2 + 26, f(10.0, 577.95), CHAIR.add(0, 0, 0.85), e);
+            if (t >= YEAH2 + 26 && t < YEAH2 + 36) e = moved(e, CHAIR.add(0, 0, 0.85).lerp(group.at, smooth(ramp(t, YEAH2 + 26, YEAH2 + 36))), 0F);
             if (t < SLAM || t >= BOWL4) return e;
             // over his arm, through the table, and sat in what is left of it (Rigs.loser)
             return moved(e, arm.at.lerp(f(6.12, 575.16), smooth(ramp(t, SLAM, SLAM + 15))), 180F);
@@ -1012,12 +1018,12 @@ public final class Room {
         }
         // ---- the wall: Gerbin, his pillow on the chair beside him, and the real one
         add("gerbin", "papon:gerbin", "minecraft:piglin", 1F, 0.35, 0.35, 1.5, t -> by(t, new S(SHUT, f(-3.95, 568.2), 0, "")));
-        add("makimapillow", "papon:body_pillow", "minecraft:armor_stand", 1F, 0.3, 0.3, 1.5, t -> Act.still(f(-2.9, 568.0).add(0, 0.7, 0), 0F, on(t) && t < LENS));
+        add("makimapillow", "papon:body_pillow", "minecraft:armor_stand", 1F, 0.3, 0.3, 1.5, t -> Act.still(f(-2.9, 568.0).add(0, 0.6, 0), 0F, on(t) && t < LENS));
         add("makima", "papon:makima", "minecraft:witch", 1F, 0.35, 0.35, 2.0, t -> {
             if (t < HI4 - 30) return Act.still(up(9.9, 600.9), 180F, false);
             // down beside it; at it; the head on one side
             double look = smooth(ramp(t, HI4 + 6, HI4 + 16)), tilt = smooth(ramp(t, HI4 + 18, HI4 + 28));
-            return lean(Act.still(f(-1.75, 568.3), (float) (52 * look), true), 0F, (float) (-9 * tilt));
+            return lean(Act.still(f(-1.8, 568.9), (float) (52 * look), true), 0F, (float) (-9 * tilt));
         });
         // ---- the horn section, the roadie, the bartender, the muchachas, Orion
         CAST.add(new Who("trombone", "papon:mariachi", "", 1F, 0.5, 0.45, 2.0, 2, t -> { Act q = pictured("trombone", t); return q != null ? q.doing("horn", LENS) : horn(4.7, 602.9, t); }));
@@ -1030,12 +1036,13 @@ public final class Room {
             if (t < cut(GROUP)) {
                 S stand = new S(SEATQ - 6, ORION_BY, 90, "talk");
                 Act a = by(t, new S(SHUT, f(20.4, 584.6), 0), new S(SEAT + 38, ORION_BY, 90, ""), stand, new S(APOLOGY - 8, stand, "listen"));
-                a = walks(t, cut(SEAT), SEAT + 38, f(11.8, 578.6), ORION_BY, a);
+                a = walks(t, cut(SEAT), SEAT + 38, f(12.9, 575.0), ORION_BY, a);
                 if (t < TAKESEAT) return a;
                 // round to the chair; out with it; in front of it; and down
                 if (t < TAKESEAT + 12) return walks(t, TAKESEAT, TAKESEAT + 12, ORION_BY, ORION_SIDE, a);
                 if (t < TAKESEAT + 29) return Act.still(ORION_SIDE, 118F, on(t)).doing("pull", TAKESEAT + 12);
-                if (t < TAKESEAT + 43) return walks(t, TAKESEAT + 29, TAKESEAT + 43, ORION_SIDE, ORION_FRONT, a);
+                if (t < TAKESEAT + 36) return walks(t, TAKESEAT + 29, TAKESEAT + 36, ORION_SIDE, ORION_ROUND, a);
+                if (t < TAKESEAT + 43) return walks(t, TAKESEAT + 36, TAKESEAT + 43, ORION_ROUND, ORION_FRONT, a);
                 Vec3 down = ORION_FRONT.lerp(ORION_SEAT, smooth(ramp(t, TAKESEAT + 45, TAKESEAT + 55)));
                 return Act.still(down, 90F, on(t)).doing(t < OWEME ? "sit" : t < SLIDE ? "sittalk" : "sitdrink", t < OWEME ? TAKESEAT + 43 : t < SLIDE ? OWEME : SLIDE);
             }
@@ -1200,7 +1207,7 @@ public final class Room {
         if (z - r < 573.2 && x + r > 17.0) return false;                         // the bar and the stools in front of it
         if (x + r > 30.4 && z + r > 589.4) return false;                         // backstage
         if (x - r < -6.8 && z + r > 575.0 && z - r < 581.4) return false;        // the hearth
-        double[][] boxes = {{-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.4, 566.0, 16.0, 569.2}, {13.2, 575.4, 16.2, 578.4}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
+        double[][] boxes = {{9.4, 566.0, 10.6, 570.0}, {16.4, 566.0, 17.6, 570.0}, {-2.8, 587.9, 0.8, 591.3}, {3.4, 589.8, 7.0, 595.0}, {11.4, 566.0, 16.0, 569.2}, {13.2, 575.4, 16.2, 578.4}, {2.4, 571.4, 9.8, 579.2}, {-9.4, 566.0, -4.0, 570.6}, {-8.2, 583.2, 1.2, 585.8}, {-8.6, 587.8, -6.6, 594.2}, {0.5, 579.7, 6.6, 581.3}, {30.4, 578.0, 37.0, 585.2}, {24.8, 585.4, 26.2, 586.6}, {-4.6, 567.0, -1.0, 569.0}};
         for (double[] b : boxes) if (x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3]) return false;
         return true;
     }
@@ -1342,9 +1349,9 @@ public final class Room {
             if (t < FORME + 26) return anim(new Act(at, (float) Mth.lerp(in, 150, 90), 0F, 0F, on(t), "", 0F, in > 0 && in < 1 ? 0.1F : 0F, 0F, 0F, 1F, 0F), t < TAP - 2 ? "m_walk" : "m_pity", t < TAP - 2 ? TAP - 40 : TAP - 2);
             return anim(Act.still(at, 90F, on(t)), "m_conga", FORME + 26);
         }
-        if (t >= TAKEN - 4 + i * 5) {
+        if (t >= TAKEN - 4 + i * AFTER) {
             Act w = along(GIRL_P[i], t, on(t) && t < DARK4);
-            return anim(w, w.walk() > 0.02 ? "m_walk" : "m_idle", w.walk() > 0.02 ? TAKEN - 4 + i * 5 : TAKEN + 100);
+            return anim(w, w.walk() > 0.02 ? "m_walk" : "m_idle", w.walk() > 0.02 ? TAKEN - 4 + i * AFTER : TAKEN + 100);
         }
         Act a = Act.still(seat, 180F, on(t));
         Vec3 him = OfrendaBlocking.ghost(t).at().add(0, 1, 0);
