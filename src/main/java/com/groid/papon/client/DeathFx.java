@@ -62,7 +62,7 @@ public final class DeathFx {
         }
         // nobody keeps it warm: it freezes over; and it is warm again under you
         float ice = s == BossState.P5_LOOSE ? ramp(t, at("frost") - 6, at("frost") + 30) : s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 24) : 0;
-        if (ice > 0) thing(f, "end_frost", to(THRONE).scale(1.008F, 1.004F, 1.008F), ice * 0.85F);
+        if (ice > 0) thing(f, "end_frost", to(THRONE).scale(1.008F, 1.004F, 1.008F), ice);
         cracks(f, s, t);
         if (s == BossState.P5_THRONE) storm(f, s, t);
         light(f, s, t);
@@ -126,11 +126,11 @@ public final class DeathFx {
             if (k <= 0) continue;
             float e = 1 - (1 - k) * (1 - k);
             Vec3 p = DeathScene.step(i).add(0, -1.7 * (1 - e) + 0.10 * Math.sin(Math.PI * Math.min(1, k * 1.2)), 0);
-            thing(f, "end_step", to(p).scale(1.16F, 1, 1), ramp(k, 0, 0.35F));
+            thing(f, "end_step", to(p).scale(1, 1, (float) (DeathScene.TREAD * 16 / 18)), ramp(k, 0, 0.35F));          // (one stair: each ends where the next begins)
             if (k < 1) for (int g = -1; g <= 1; g += 2) TaleFx.glow(f, p.add(1.8 * g, 0.1, 0.5), 0.6, GILT, 0.5F * (1 - k));
         }
         float k = DeathScene.risen(DeathScene.STEPS - 1, s, t);
-        thing(f, "end_landing", to(new Vec3(0, 10.0 - 1.7 * (1 - k), -45.42)).scale(1, 1, 0.98F), ramp(k, 0, 0.35F));
+        thing(f, "end_landing", to(new Vec3(0, 10.0 - 1.7 * (1 - k), -45.91)).scale(1, 1, 0.98F), ramp(k, 0, 0.35F));
     }
 
     /** It is warm: off the seat, slowly. */

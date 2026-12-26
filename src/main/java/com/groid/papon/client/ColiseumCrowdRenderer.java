@@ -254,7 +254,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         }
     }
 
-    /** His throne, over the gold blocks of its box (Coliseum.box), for as long as the bowl stands (tools/end_props). */
+    /** His throne, in his box (Coliseum.box), for as long as the bowl stands (tools/end_props). */
     private static void throne(ColiseumCrowdEntity crowd, Vec3 at, PoseStack ps, MultiBufferSource buffers) {
         double z = Math.round(-(crowd.sizeB() + 5.5)) + 0.5;
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

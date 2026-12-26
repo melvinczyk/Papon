@@ -708,12 +708,8 @@ public final class Coliseum {
         double b2 = b + CAVEA + 3.5;
         int zt = (int) Math.round(-b2);
         int ht = rowHeight(3) + 1;
-        p.put(0, ht, zt, ModBlocks.ARENA_GOLD::get);
-        p.put(0, ht + 1, zt - 1, ModBlocks.ARENA_GOLD::get);
-        p.put(0, ht + 2, zt - 1, ModBlocks.ARENA_GOLD::get);
-        p.put(-1, ht, zt, ModBlocks.ARENA_GOLD::get);
-        p.put(1, ht, zt, ModBlocks.ARENA_GOLD::get);
-        if (dead) p.put(0, ht + 3, zt - 1, skull(Direction.SOUTH));          // a skull crowning the throne
+        for (int x = -1; x <= 1; x++) p.put(x, ht, zt, ModBlocks.ARENA_BARRIER::get);          // the throne: its mesh is drawn here (ColiseumCrowdRenderer.throne), these only keep people out of it
+        for (int y = 1; y <= 2; y++) p.put(0, ht + y, zt - 1, ModBlocks.ARENA_BARRIER::get);
         int top = rowHeight(4) + 5;
         for (int cx : new int[]{-6, 6}) {
             int z0 = (int) Math.round(-(b + CAVEA + 0.5) * Math.sqrt(1 - (cx * cx) / Math.pow(a + CAVEA + 0.5, 2)));

@@ -311,6 +311,7 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 | Where he is | `boss/TaleScene`: the bend round the head (`ROUND`), `EDGE`, `SEAT` (0,1,-12.8), `FEET`, `CLOSER`, `MOON` (scene 6 starts there, turned the same way) |
 | Sitting | `gen_boss_anims`: `SAT`, `SITTING`, `seat()` (hop and get down), `squash()`; seated he is 4 px lower with his legs out |
 | The throne in the moonlight | `TaleFx.at`: two glows. `TaleFx` is otherwise the coupon and the mesh/glow drawing scenes 6 to 8 use |
+| The throne and the stairs to it (2026-12-25, third version, simulator only) | `tools/end_props/src/model.py`: a real throne (velvet in a thin carved frame, scrolled arms, plumes and his face over it), stone steps with a red runner; soft shading, no outlines. The gold blocks and the skull it stood over are gone from `Coliseum.box` (barriers instead) |
 | The light | `NightLight`: his crimson fires go out as the moon comes up dark (`TaleScene.moonrise`), and it lights the bowl cold (`MuertosSky.lit`); `BossRenderer.keyLight`: he has the light his band has, then all of it. The moon is bone here and painted at scene 6's `p4.turn` |
 | The singer's close-up | `Cinematic.aside`: he is left out of that one shot (the camera is where he sits) |
 | Lines | `tale_throne` new, three parts (`PARTS`), "Not one time." starts on `ONCE`; `p4_throne`, `p4_carved`, `p4_warrior` gone |
