@@ -6,6 +6,7 @@ import os
 import sys
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'finale_props'))
 import pix  # noqa: E402
@@ -35,9 +36,16 @@ ramp('ink', ['#1a1430', '#2c2350', '#463a76'])
 # ---------------------------------------------------------------- his throne
 
 # close tones: what is round is shown by the light rolling over it, never by a line drawn round it (the user: "a lot of drastic and hard outlines")
-ramp('gilt', ['#5c3026', '#7c4726', '#9e6428', '#bf832f', '#d9a13d', '#edbc55', '#f8d376', '#fde8a4'])
-ramp('plush', ['#3c0f22', '#4f1427', '#641a2c', '#792331', '#8e2e37', '#a33d3f', '#b75049'])
-ramp('cantera', ['#4a3d48', '#5f505a', '#756469', '#8c7a78', '#a39088', '#b9a698', '#cdbca9', '#dfd1bb'])
+ramp('gilt', ['#4e2a22', '#734021', '#9a5e22', '#bf8128', '#dca336', '#f0c04e', '#fbd977', '#fff0b4'])
+ramp('quetzal', ['#0f3a38', '#165449', '#22745a', '#3b956a', '#6bb982', '#a6d9a2'])
+ramp('cantera', ['#4a3d44', '#5f5054', '#77665f', '#8f7e70', '#a79683', '#beae97', '#d2c4aa', '#e4d8be'])
+ramp('almagre', ['#3e1a20', '#5c2625', '#7c352a', '#9a4835', '#b56247', '#cd8463'])
+ramp('turq', ['#17393f', '#23545a', '#347271', '#4f9189', '#76ae9d', '#a4cab5'])
+ramp('spud', ['#7a5232', '#96693c', '#b1824a', '#c79a5c', '#d9b072', '#e8c68c'])
+ramp('sack', ['#4a3528', '#684d36', '#866846', '#a3845a', '#bd9f72', '#d4ba8d', '#e6d3ac'])
+ramp('leafy', ['#22382c', '#34553a', '#4e7747', '#739858', '#a0ba76'])
+ramp('petal', ['#6f5a86', '#9c86ae', '#cbb8d2', '#efe6ee'])
+ramp('shell', ['#6d6466', '#a0968e', '#cfc5b3', '#ece4d0'])
 
 
 def grid(w, h):
@@ -106,144 +114,327 @@ def solid(f, t, name, base=4, tr=(), **more):
     return box(f, t, q, tr=tr)
 
 
-def puffs(w, h, px=14.0, py=16.0, base=3.2):
-    """Velvet drawn down into buttons, a pillow between every four of them."""
-    X, Y = grid(w, h)
-    Y = Y - h / 2
-    a, b = X / px + Y / py, X / px - Y / py
-    ca, cb = np.abs(a - np.round(a)), np.abs(b - np.round(b))
-    H = 5.0 * np.sqrt(np.sin(np.pi * ca) * np.sin(np.pi * cb) + 0.02)
-    p = lit(H, np.ones((h, w), bool), 'plush', base, 0.95, 0.8, 1.3, 0.22)
-    knot = np.maximum(ca, cb) < 0.10
-    p.r[knot], p.t[knot] = pix.KEYS.index('gilt'), np.where(Y > np.round(Y / py * 2) * py / 2, 5, 3)[knot]
+def stone(w, h, base=4.0, seed=0, block=None, foot=1.0, top=0.6, more=0, name='gilt'):
+    """Something very old, gold unless it is said: soft patches where hands and weather have been, big blocks a shade apart, the joints half worn away."""
+    from scipy.ndimage import gaussian_filter
+    rs = np.random.RandomState(seed + 7)
+    y, x = np.mgrid[0:h, 0:w]
+    wear = gaussian_filter(rs.rand(h + 16, w + 16), 3.2)[8:-8, 8:-8]
+    v = base + top * np.exp(-y / 1.5) - foot * (y / max(1, h - 1)) ** 1.6 + (wear - 0.5) * 6.5 + more
+    if block:
+        bw, bh = block
+        row = y // bh
+        off = (row % 2) * (bw // 2) + seed % 5
+        v += np.array([0.35, -0.3, 0.1, -0.1, 0.25])[((x + off) // bw + 2 * row + seed) % 5]
+        v -= 0.75 * (((x + off) % bw == 0) | ((y % bh == 0) & (y > 0)))
+    p = Pix(w, h, name, 0)
+    p.t[:] = np.round(v)
     return p
 
 
-BACK_W, BACK_H = 56, 54                                                        # (from y 13, behind the seat, up)
+def slab(f, t, base=4.0, seed=0, block=None, tr=(), **more):
+    w, h, d = (int(round(b - a)) for a, b in zip(f, t))
+    q = {'front': stone(w, h, base, seed, block), 'back': stone(w, h, base - 1.4, seed + 1, block), 'left': stone(d, h, base - 0.3, seed + 2, block), 'right': stone(d, h, base - 1.0, seed + 3, block),
+         'top': stone(w, d, base + 1.1, seed + 4, None, 0.4, 0), 'bottom': stone(w, d, 1, seed + 5)}
+    q.update(more)
+    return box(f, t, q, tr=tr)
 
 
-def back_shape():
-    """The back of it: drawn in at the seat, wide at the shoulders, its top one long curve."""
-    X, Y = grid(BACK_W, BACK_H)
-    Y = Y + 13
-    y = np.array([13, 20, 27, 34, 41, 48, 54, 58])
-    half = np.interp(Y, y, [18.2, 17.2, 17.0, 18.0, 20.0, 22.3, 23.6, 23.6])
-    over = 53.5 + 9.5 * np.cos(np.clip(np.abs(X) / 24.0, 0, 1) * np.pi / 2) ** 1.5
-    return (np.abs(X) < half) & (Y < over)
-
-
-FACE = [(-6, 13, 4, -1.4), (3, 13, 4, -1.4), (-7, 12, 3, -1.0), (5, 12, 3, -1.0),                    # his brows: (x, y, wide, tones)
-        (-6, 10, 4, 1.0), (3, 10, 4, 1.0), (-5, 9, 3, -2.6), (3, 9, 3, -2.6), (-6, 8, 4, -0.8), (3, 8, 4, -0.8),
-        (-1, 11, 2, 0.7), (-1, 10, 2, 0.8), (-1, 9, 2, 0.9), (-1, 8, 2, 1.0), (-1, 7, 2, 1.0), (1, 9, 1, -0.7), (1, 8, 1, -0.8), (1, 7, 1, -0.9), (-2, 6, 4, -1.2),
-        (-5, 4, 10, -2.4), (-4, 3, 8, -0.7), (-3, 2, 6, 0.6)]
-
-
-def crest():
-    """Over it all: a fan of plumes, and him in the middle of it."""
-    w, h = 54, 34
-    X, Y = grid(w, h)
-    out, H = np.zeros((h, w), bool), np.zeros((h, w))
-    for i in range(7):
-        a = math.radians(-60 + 20 * i)
-        long_ = 20.0 + 10.0 * math.cos(a) ** 2
-        dx, dy = math.sin(a), math.cos(a)
-        on, hh = chain(w, h, [(5 * dx, 3 + 5 * dy, 1.6), ((long_ - 3) * dx, 3 + (long_ - 3) * dy, 3.1)])
-        out |= on
-        H = np.maximum(H, hh)
-    r = np.hypot(X, Y - 3)
-    fan = lit(H, out, 'gilt', 4.2, 0.6, 0.0)
-    fan.t[out] = np.round(fan.t[out] + np.clip((r[out] - 17) / 8, -1.6, 0.9))
-    on, hh = chain(16, 19, [(0, 8.6, 7.9), (0, 10.4, 7.6)])
-    face = lit(hh, on, 'gilt', 5.0, 0.5, 0.6, 1.2)
-    for x, y, n, d in FACE:
-        face.t[18 - y - 1, x + 8:x + 8 + n] += d
-    return fan, face
-
-
-SCROLL = ['..#####..', '.#.....#.', '#.......#', '#...##..#', '#..#..#.#', '#..##.#.#', '#.....#..', '.#....#..', '..####...']
-
-
-def side_front(s):
-    """The front of an arm and the leg under it, one long curve: the scroll, the knee, the foot. (Its outer side to the right for s 1, to the left for -1; the light on both from the left.)"""
-    w, h = 16, 30
-    stem = lambda *pts: chain(w, h, [(x * s, y, r) for x, y, r in pts])
-    on, H = stem((0.5, 22.5, 6.6))
-    a, b = stem((-1.0, 18, 4.6), (-2.2, 13.5, 4.2), (-0.8, 10, 4.9), (1.0, 6, 3.2), (2.2, 3.4, 2.7))
-    c, d = stem((1.2, 1.8, 2.6), (4.4, 1.6, 2.4))
-    p = lit(np.maximum(b, d * 1.05), a | c, 'gilt', 4.2, 0.6, 0.9)
-    p.over(lit(H * 0.9, on, 'gilt', 4.9, 0.55, 0.3))
-    for y, row in enumerate(SCROLL):                                           # the scroll: one line, a tone and a half down, wound in
-        for x, c in enumerate(row if s > 0 else row[::-1]):
-            if c == '#':
-                p.t[y + 3, x + (4 if s > 0 else 3)] = 3.4
+def tint(p, on, name, by=0.0):
+    """What is left of the paint on a carving: its colour changed, its light kept."""
+    p.r[on] = pix.KEYS.index(name)
+    p.t[on] = np.clip(np.round(p.t[on] + by), 0, len(pix.RAMPS[name]) - 1)
     return p
 
 
-def apron():
-    """Under the seat, between the legs: a moulding, its lower edge let down in the middle, a plain boss on it."""
-    w, h = 34, 9
-    X, Y = grid(w, h)
-    on = Y > 3.2 - 3.4 * np.cos(np.clip(np.abs(X) / 9.0, 0, 1) * np.pi / 2) ** 2 + 1.2 * np.cos(np.clip(np.abs(np.abs(X) - 13) / 4, 0, 1) * np.pi / 2)
-    p = lit(np.sqrt(np.clip(inside(on), 0, 2.4)) * 1.5, on, 'gilt', 4.0, 0.7, 0.6)
-    on, H = chain(w, h, [(-2.5, 3.9, 2.9), (2.5, 3.9, 2.9)])
-    p.over(lit(H, on, 'gilt', 5.0, 0.5, 0.2))
+def spud_relief(w, h, X, Y, rx, ry):
+    """A potato in low relief, a bud or two in it."""
+    e = (X / rx) ** 2 + (Y / ry) ** 2
+    H = 2.6 * np.sqrt(np.clip(1 - e, 0, None))
+    return e < 1, H
+
+
+FRET = ['######.', '#....#.', '#.##.#.', '#.#..#.', '#.####.', '#......', '#######']
+
+
+def fret(p, x0, y0, n, flip=False, dt=-1.1, name=None):
+    """The stepped fret of every temple, cut in: a tone down, a row of them."""
+    for i in range(n):
+        for y, row in enumerate(FRET):
+            for x, c in enumerate(row):
+                if c == '#':
+                    q = x0 + (n * 7 - 1 - i * 7 - x if flip else i * 7 + x)
+                    if 0 <= q < p.w and 0 <= y0 + y < p.h:
+                        p.t[y0 + y, q] += dt
+                        if name:
+                            p.r[y0 + y, q] = pix.KEYS.index(name)
     return p
 
 
-def knob(x, y, z, tr=()):
-    """A turned finial on a shoulder: a neck, a round body, a point."""
-    out = []
-    for a, y0, n, base in ((2.4, 0, 3, 3.6), (3.6, 3, 5, 4.8), (2.4, 8, 1, 5.0), (1.2, 9, 3, 5.6)):
-        w = max(1, int(round(2 * a * math.tan(math.pi / 8))))
-        k = w / (2 * math.tan(math.pi / 8))
-        out += pix.tube(lambda i, w=w, n=n, base=base: soft(w, n, 'gilt', base + (0.3, -0.6, -1.0, -1.2, -1.0, -0.4, 0.5, 0.7)[i], 0.5, 0.9), k, y + y0, at=(x, z), tr=tr, cap=disc(max(1, int(round(2 * k))), 'gilt', base + 0.6),
-                        floor=disc(max(1, int(round(2 * k))), 'gilt', 1))
+SUN = 60                                                                       # (its picture's side)
+
+
+def sun():
+    """The sun stone, and he is the sun: turquoise behind his head, a red ring set with beads of jade, a plain rim, and the rays out past it."""
+    n = SUN
+    X, Y = grid(n, n)
+    Y = Y - n / 2
+    r, a = np.hypot(X, Y), np.arctan2(X, Y)
+    H, rays = np.zeros((n, n)), np.zeros((n, n), bool)
+    for i in range(16):
+        q = math.radians(22.5 * i)
+        u, v = X * math.sin(q) + Y * math.cos(q), X * math.cos(q) - Y * math.sin(q)
+        far, wide = (28.6, 4.2) if i % 2 == 0 else (26.8, 2.4)
+        half = wide * np.clip((far - u) / (far - 21.5), 0, 1) ** 0.8
+        m = (u > 20) & (np.abs(v) < half)
+        rays |= m
+        H = np.maximum(H, np.where(m, 2.4 - 0.7 * np.abs(v), 0))
+    disc_ = r < 23.6
+    rim, inner = (r > 20.8) & disc_, (r > 15.0) & (r <= 16.4)
+    H = np.where(disc_, 0, H)
+    H[rim] = 1.9 * np.sqrt(np.clip(1 - ((r - 22.2) / 1.7) ** 2, 0, 1))[rim]
+    H[inner] = 1.3 * np.sqrt(np.clip(1 - ((r - 15.7) / 0.9) ** 2, 0, 1))[inner]
+    potato = np.zeros((n, n), bool)
+    for i in range(8):
+        q = math.radians(22.5 + 45 * i)
+        u, v = X * math.sin(q) + Y * math.cos(q) - 18.6, X * math.cos(q) - Y * math.sin(q)
+        m, hh = spud_relief(n, n, v, u, 1.95, 1.95)
+        potato |= m
+        H = np.where(m, hh, H)
+    p = lit(H, disc_ | rays, 'gilt', 4.8, 0.6, 0.5, 1.4)
+    red, blue = (r > 16.4) & (r <= 20.8) & ~potato, r <= 15.0
+    for on, name in ((red, 'almagre'), (blue, 'turq')):
+        p.r[on] = pix.KEYS.index(name)
+        p.t[on] = 2
+    tint(p, potato, 'turq', -1.0)
+    p.t[blue & (np.abs(X - 2) < 9) & (np.abs(Y + 2) < 11)] = 1                               # his shade on it, down to the right
+    return p
+
+
+SKIN = {'e9ba62': ('gilt', 6), 'd9aa51': ('gilt', 5), 'ce9f47': ('gilt', 5), 'c8973a': ('gilt', 4), 'b6872f': ('gilt', 3), 'a9771c': ('gilt', 2), '86693e': ('gilt', 1), '6b522d': ('gilt', 0),
+        '342918': ('ink', 0), 'ffffff': ('shell', 3)}
+
+
+FAN = 80                                                                       # (how wide, in texels)
+
+
+def plumes():
+    """Moctezuma's own headdress, behind the sun: long green feathers in a fan, a shaft down each, a red band and a gold disc on them where they come out from under the rays."""
+    w, h = FAN, 40
+    X, Y = grid(w, h)
+    Y = Y - 4.5                                                                # (the sun's middle is up here)
+    p = Pix(w, h)
+    n = 17
+    for i in sorted(range(n), key=lambda q: (q % 2 == 0, abs(q - 8))):         # every other one lies over its neighbours
+        q = math.radians(-94 + 188 * i / (n - 1))
+        far = 33.5 + 4.5 * abs(math.sin(q)) ** 2 - (3.0 if i % 2 else 0)
+        u, v = X * math.sin(q) + Y * math.cos(q), X * math.cos(q) - Y * math.sin(q)
+        half = 3.5 * np.sqrt(np.clip(1 - np.clip((u - far + 3.6) / 3.6, 0, 1) ** 2, 0, 1)) * np.clip(0.55 + u / 60, 0, 1.05)
+        on = (u > 14) & (u < far) & (np.abs(v) < half)
+        f = lit(1.7 * np.sqrt(np.clip(1 - (v / 3.6) ** 2, 0, None)), on, 'quetzal', 3.2 - 1.6 * (i % 2), 0.5, 0, 0.8)
+        f.t[on & (np.abs(v) < 0.5)] += 1                                       # its shaft
+        if i % 2 == 0:
+            tint(f, on & (u > far - 5.4) & (u < far - 3.6), 'almagre', 0.4)
+        tint(f, on & (u > far - 2.4), 'gilt', 1.4)
+        p.over(f)
+    return p
+
+
+def cast(u, v, w, h):
+    """A piece of his own skin (tools/src/papon_base.png, the sheet every one of them is made from), in gold: texel for texel, only the metal changed."""
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'papon_base.png')).convert('RGB')
+    p = Pix(w, h, 'gilt', 5)
+    for y in range(h):
+        for x in range(w):
+            p.put(x, y, *SKIN['%02x%02x%02x' % im.getpixel((u + x, v + y))])
+    return p
+
+
+HIM = 57                                                                       # (his middle, up from the floor)
+
+
+def him():
+    """Papon. Not a face like his: his own head, as wide and as tall as he stands (16 by 20), half out of the sun, his brows on it."""
+    d, z = 9, -5
+    side = cast(0, 16, 16, 20)
+    right, left = side.t[:, :d], cast(32, 16, 16, 20).t[:, -d:]
+    def slice_(t):
+        q = Pix(d, 20, 'gilt', 5)
+        q.t[:] = t
+        return q
+    top = Pix(16, d, 'gilt', 5)
+    top.t[:] = cast(16, 0, 16, 16).t[-d:]
+    y0 = HIM - 10
+    out = [box((-8, y0, z), (8, y0 + 20, z + d), {'front': cast(16, 16, 16, 20), 'left': slice_(right), 'right': slice_(left), 'top': top, 'bottom': Pix(16, d, 'gilt', 2)})]
+    for a in (-8, 2):
+        out.append(box((a, y0 + 16.5, z + d - 0.5), (a + 6, y0 + 17.5, z + d + 0.5), {'front': Pix(6, 1, 'gilt', 1), 'side': Pix(1, 1, 'gilt', 1), 'top': Pix(6, 1, 'gilt', 2), 'bottom': Pix(6, 1, 'gilt', 0)}))
     return out
 
 
-LEAN = [((0, 14, -8), (-4, 0, 0))]                                            # the back leans back
+def little():
+    """Him again, small: for a row of him."""
+    return Pix.art(['llbbbbd', 'lbbbbbd', 'bkkbkkd', 'bbdldbd', 'bdlbbdd', 'bdbbbdd', 'bmmmmmd', 'bbdddbd'],
+                   {'l': ('gilt', 6), 'b': ('gilt', 5), 'd': ('gilt', 3), 'k': ('ink', 0), 'm': ('gilt', 0)})
+
+
+def rack():
+    """The front of the seat: where they cut rows of skulls, he has a row of himself."""
+    w, h = 44, 13
+    p = stone(w, h, 4.4, 5, None, 0.6)
+    for x in range(2, w - 2):
+        for y in range(1, h - 1):
+            p.put(x, y, 'almagre', 1 if y < 4 else 2)
+    for i in range(5):
+        x = 2 + 8 * i + 1
+        for y in range(4, 12):
+            p.put(x + 7, y, 'almagre', 0)                                      # the shade each throws
+        p.over(little(), x, 3)
+    return p
+
+
+def serpent(x, y, z):
+    """A feathered serpent's head as it stands at the foot of their temples: the jaw open, a long snout curled at the end, a round eye under a heavy brow, a collar of plumes."""
+    lift = [((0, 4, 0), (-8, 0, 0))]
+    out = []
+    def cheek(dark):
+        p = stone(8, 8, 4.4 - dark, 3, None, 0.8)
+        eye = Pix.art(['.ggg.', 'ggggg', 'ggkkg', 'ggkkg', '.ggg.'], {'g': ('gilt', 5 - dark), 'k': ('ink', 0)})
+        p.over(eye, 1, 1)
+        return tint(p, np.arange(8)[:, None] * np.ones(8)[None] > 6, 'almagre', -1.4)
+    def snout(n, dark):
+        p = stone(n, 5, 4.6 - dark, 4, None, 0.5)
+        tint(p, np.arange(5)[:, None] * np.ones(n)[None] > 3, 'almagre', -1.4)
+        return p
+    def teeth(n, dark):
+        p = Pix(n, 2)
+        for q in range(0, n, 2):
+            p.put(q, 0, 'shell', 3 - dark).put(q, 1, 'shell', 2 - dark) if q % 4 == 0 else p.put(q, 0, 'shell', 2 - dark)
+        return p
+    # (its left side is at -x: its nose is at the right of that picture)
+    out.append(box((-5, 4, 0), (5, 12, 8), {'front': stone(10, 8, 4.4, 5), 'left': cheek(0), 'right': cheek(1).flip(), 'top': stone(10, 8, 5, 6), 'bottom': Pix(10, 8, 'almagre', 1), 'back': stone(10, 8, 2)}, tr=lift))
+    nose = snout(8, 0)
+    out.append(box((-4, 4, 8), (4, 9, 14), {'front': nose, 'left': snout(6, 0.3), 'right': snout(6, 1), 'top': stone(8, 6, 5, 7), 'bottom': Pix(8, 6, 'almagre', 1), 'back': stone(8, 5, 2)}, tr=lift))
+    out.append(slab((-3, 9, 11), (3, 11, 14), 4.8, 9, tr=lift))                # the curl of it
+    for s in (-1, 1):
+        a, b = (3, 6) if s > 0 else (-6, -3)
+        out.append(box((a, 11, 1), (b, 13, 9), {q: tint(stone(*n, k_, 8), np.ones(n[::-1], bool), 'turq', -1.3) for q, n, k_ in
+                                                (('front', (3, 2), 4.4), ('left', (8, 2), 4.4), ('right', (8, 2), 3.6), ('top', (3, 8), 5), ('back', (3, 2), 3), ('bottom', (3, 8), 2))}, tr=lift))
+        out.append({**box((s * 3.9, 2, 8), (s * 3.9, 4, 14), {'left': teeth(6, 0), 'right': teeth(6, 0)}, tr=lift), 'double': True})
+    fang = Pix.art(['s..s..s..s', 's.......s.'.replace('.s.', '..s')[:10]], {'s': ('shell', 3)})
+    out += cut(fang.over(Pix(1, 1)), -5 + 0, 4, 12.6, 13.6, tr=lift)
+    gum = lambda a_, b_, k_: Pix(a_, b_, 'almagre', k_)
+    out.append(box((-4, 2, 0), (4, 5, 7), {'side': gum(7, 3, 1), 'front': gum(8, 3, 1), 'back': gum(8, 3, 1), 'top': gum(8, 7, 1), 'bottom': gum(8, 7, 0)}))
+    jaw = lambda n, k_: tint(stone(n, 3, k_, 11), np.arange(3)[:, None] * np.ones(n)[None] < 1, 'almagre', -1.0)
+    out.append(box((-4, 0, 0), (4, 3, 12), {'front': jaw(8, 4.0), 'left': jaw(12, 3.8), 'right': jaw(12, 3.0), 'top': gum(8, 12, 2), 'bottom': stone(8, 12, 1), 'back': stone(8, 3, 2)}))
+    n = 22                                                                     # the collar
+    X, Y = grid(n, 17)
+    c = Pix(n, 17)
+    for i in (0, 6, 1, 5, 2, 4, 3):
+        q = math.radians(-78 + 26 * i)
+        m, hh = chain(n, 17, [(3 * math.sin(q), 5.5 + 3 * math.cos(q), 2.0), (8.0 * math.sin(q), 5.5 + 8.0 * math.cos(q), 2.4)])
+        c.over(tint(lit(hh, m, 'gilt', 4.4, 0.55, 0), m, *(('turq', -1.1) if i % 2 == 0 else ('gilt', -0.4))))
+    c.over(stone(10, 6, 3.6, 12), 6, 11)
+    out += cut(c, -n / 2, 17, -2, 0.5)
+    return moved(out, (x, y, z))
+
+
+def spud(x, y, z, yaw, lean, size=(5, 8, 5), seed=0):
+    """A potato as simple as they come here: what every Papon is, one block in their skin (tools/src/papon_base.png, its plain sides), a shade browner than the gold round it, leaning where it was put."""
+    w, h, d = size
+    def skin(n, face, m=h):
+        q = cast(1 + (seed * 3 + face * 5) % (15 - n), 18 + (seed * 2 + face * 3) % (17 - m), n, m)
+        q.r[:] = pix.KEYS.index('spud')
+        q.t = np.clip(q.t - 1, 1, 5)
+        q.t[-1] -= 1                                                           # its foot
+        q.t[0, 0] = q.t[0, -1] = q.t[1, 0]
+        return q
+    return [box((x - w / 2, y, z - d / 2), (x + w / 2, y + h, z + d / 2), {'front': skin(w, 0), 'back': skin(w, 1), 'left': skin(d, 2), 'right': skin(d, 3), 'top': skin(w, 4, d).add(0, d - 1, 1, w, 1), 'bottom': Pix(w, d, 'spud', 1)},
+                tr=[((x, y, z), (0, 0, lean)), ((x, y, z), (0, yaw, 0))])]
+
+
+def bowl(x, y, z):
+    """The stone vessel for hearts. Potatoes, here."""
+    out = []
+    for a, y0, n, base in ((4.2, 0, 2, 3.2), (6.0, 2, 4, 4.0), (6.8, 6, 2, 4.8)):
+        w = int(round(2 * a * math.tan(math.pi / 8)))
+        k = w / (2 * math.tan(math.pi / 8))
+        def face(i, w=w, n=n, base=base):
+            p = stone(w, n, base + (0.3, -0.4, -0.9, -1.2, -1.0, -0.4, 0.4, 0.7)[i], i, None, 0.5, 0.4)
+            return tint(p, np.ones((n, w), bool), 'turq', -1.3) if n == 4 else p
+        out += pix.tube(face, k, y + y0, at=(x, z), cap=disc(int(round(2 * k)), 'gilt', 2 if y0 == 6 else 5), floor=disc(int(round(2 * k)), 'gilt', 1))
+    out += spud(x - 2.5, y + 7, z + 1.5, 10, 9, (5, 6, 4), 1) + spud(x + 2.7, y + 7, z + 1.4, -8, -11, (4, 5, 4), 2) + spud(x + 0.1, y + 7, z - 2.4, 4, -3, (6, 8, 4), 3)
+    return out
+
+
+def vine(w, h, pts, leaves, flowers):
+    """A potato plant that has found its own way up: a stem, its leaves by threes, a few of its flowers."""
+    p = Pix(w, h)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for k in range(n + 1):
+            p.put(round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n), 'leafy', 1)
+    leaf = Pix.art(['.bb..', 'bcbb.', '.bbab', '..aa.'], {'a': ('leafy', 1), 'b': ('leafy', 2), 'c': ('leafy', 4)})
+    for x, y, f in leaves:
+        p.over(leaf.flip() if f else leaf, x, y)
+    bloom = Pix.art(['.a.', 'aya', '.b.'], {'a': ('petal', 3), 'b': ('petal', 2), 'y': ('gilt', 6)})
+    for x, y in flowers:
+        p.over(bloom, x, y)
+    return p
 
 
 def throne():
-    """On the floor of his box (Coliseum.box), its middle at 0, its seat at 17. (2026-12-25, third time, after real ones: padded velvet in a thin carved frame, narrow at the seat and wide at
-    the shoulders, scrolled arms run down into the legs, a crest: a fan of plumes, his face in it.)"""
-    shape = back_shape()
-    d = inside(np.vstack([shape, np.repeat(shape[-1:], 9, 0)]))[:BACK_H]       # (it goes on down behind the seat)
-    ring = shape & (d < 4.6)
-    pad_ = shape & (d > 3.4)
-    velvet = puffs(BACK_W, BACK_H)
-    velvet.t -= 1.2 * np.exp(-np.clip(d - 4.6, 0, 9) / 1.3)                    # deep in its frame: the shade of it
-    velvet.r[~pad_] = -1
-    roll = np.sqrt(np.clip(2.3 ** 2 - (d - 2.3) ** 2, 0, None))
-    frame = lit(roll * 1.1, ring, 'gilt', 4.4, 0.62, 1.0)
-    behind = lit(np.sqrt(np.clip(d, 0, 5)) * 1.6, shape, 'gilt', 2.8, 0.6, 1.0).flip()
-    x0, top = -BACK_W / 2, 13 + BACK_H
-    back = cut(velvet, x0, top, -11, -8) + cut(frame, x0, top, -12, -6, back=behind)
-    fan, face = crest()
-    back += cut(fan, -27, 55 + 34, -10.5, -7.5) + cut(face, -8, 56 + 19, -8, -4.5)
+    """On the floor of his box (Coliseum.box), its middle at 0, its seat at 17. After Moctezuma's own (the Teocalli of the Sacred War) and his feather headdress: a temple to sit on, the sun for a back with
+    Papon's own head in it, and potatoes in the vessels. Old, but kept: it is in use, so nothing on it is broken (the user, 2026-12-25)."""
+    foot = stone(68, 4, 4.4, 1, None, 0.8, 0.8)
+    for x in range(3, 64, 6):                                                  # a row of jade along the foot of it
+        foot.rect(x, 1, 2, 2, 'turq', 3).add(x, 1, 1).add(x + 1, 2, -1)
+    out = [slab((-34, 0, -14), (34, 4, 14), 4.0, 1, None, front=foot)]
+    # the seat, and a potato sack over it
+    out.append(slab((-22, 4, -12), (22, 17, 11), 4.0, 2, (11, 7), front=rack()))
+    w, d = 30, 19
+    def sack(w, h, base, foot=0.0):
+        p = stone(w, h, base, 31, None, foot, 0)
+        p.r[:] = pix.KEYS.index('sack')
+        y, x = np.mgrid[0:h, 0:w]
+        p.t -= (x % 4 == 1) & (y % 4 == 1) | (x % 4 == 3) & (y % 4 == 3)          # its coarse weave, a thread here and there
+        for q in (3, w - 5):
+            p.r[:, q:q + 2] = pix.KEYS.index('almagre')
+            p.t[:, q:q + 2] = np.clip(base - 1, 1, 4)
+        return p
+    top = sack(w, d, 4)
+    lap = sack(w, 3, 4, 0.8)
+    for x in range(1, w, 3):
+        lap.r[2, x] = -1                                                       # its frayed end
+    out.append(box((-15, 16, -7), (15, 18, 12), {'top': top, 'front': sack(w, 2, 4), 'left': Pix(d, 2, 'sack', 3), 'right': Pix(d, 2, 'sack', 2), 'back': Pix(w, 2, 'sack', 2), 'bottom': Pix(w, d, 'sack', 1)}))
+    out += cut(lap, -15, 17, 11, 12)
+    # the arms: steps up to the back, the fret on their sides, a vessel on each
     for s in (-1, 1):
-        back += knob(s * 20.5, 53.0, -9)
-    out = pix.turned(back, *LEAN)
-    # the seat: a rail, and a deep cushion over it
-    out.append(solid((-20, 8, -12), (20, 13, 9), 'gilt', 3))
-    w, h, dp = 38, 5, 20
-    X, Y = grid(w, dp)
-    edge = np.minimum(np.minimum(X + w / 2, w / 2 - X), np.minimum(Y, dp - Y))
-    sat = lit(np.sqrt(np.clip(edge, 0, 5)) * 1.7, np.ones((dp, w), bool), 'plush', 4.0, 0.55, -0.6, 1.2)
-    out.append(box((-19, 12, -8), (19, 17, 12), {'top': sat, 'front': soft(w, h, 'plush', 4.0, 1.0, 1.8), 'left': soft(dp, h, 'plush', 3.4, 0.8, 1.6), 'right': soft(dp, h, 'plush', 2.6, 0.8, 1.6), 'back': soft(w, h, 'plush', 2),
-                                                 'bottom': soft(w, dp, 'plush', 0)}))
-    out += cut(apron(), -17, 13, 8, 11)
+        a, b = (22, 33) if s > 0 else (-33, -22)
+        flank = lambda dark: fret(stone(24, 16, 4.6 - dark, 21, None, 0.8), 2, 5, 3, dark > 0, 0, 'turq')
+        out.append(slab((a, 4, -12), (b, 20, 12), 4.2, 3 + s, (12, 8), left=flank(0.0), right=flank(0.8)))
+        out.append(slab((a, 20, -13), (b, 28, -5), 4.4, 5 + s))
+        out += bowl((a + b) / 2, 20, 3.5)
+        out += serpent((a + b) / 2, 4, 11)
+    # the back: a wall, its shoulders in steps
+    wall = stone(44, 24, 4.4, 8, None, 0.5, 0.4)
+    wall.rect(0, 13, 44, 9, 'almagre', 2)                                      # a frieze behind whoever sits: the fret in gold on red
+    wall.rect(0, 12, 44, 1, 'gilt', 5).rect(0, 22, 44, 1, 'gilt', 3)
+    for i in range(6):
+        for y, row in enumerate(FRET):
+            for x, c in enumerate(row):
+                if c == '#':
+                    wall.put(1 + i * 7 + (x if i < 3 else 6 - x), 14 + y, 'gilt', 5 - (y > 4))
+    out.append(slab((-22, 17, -13), (22, 41, -7), 3.8, 8, (15, 8), front=wall))
     for s in (-1, 1):
-        # an arm: upholstered down its side, a round pad along the top, the scroll at the front of it
-        x = s * 24
-        a, b = (x - 3, x + 3)
-        flank = soft(20, 11, 'plush', 3.0, -1.2, 1.0)                          # (under the pad's shade)
-        out.append(box((a, 10, -10), (b, 21, 10), {'left': flank, 'right': flank.flip().add(0, 0, -0.7, 20, 11), 'back': soft(6, 11, 'plush', 1.6), 'front': soft(6, 11, 'plush', 2)}))
-        out.append(solid((a - 1, 8, -11), (b + 1, 11, 10), 'gilt', 3.6))
-        out += pix.tube(lambda i: soft(4, 20, 'plush', (4.6, 5.2, 4.6, 3.6, 2.6, 2.0, 2.6, 3.8)[i]), 4 / (2 * math.tan(math.pi / 8)), -10, at=(x, -22.5), tr=[((x, 0, 0), (90, 0, 0))], cap=disc(10, 'plush', 3), floor=disc(10, 'plush', 2))
-        out += cut(side_front(s), x - 8, 30, 9, 14)
-        # a leg behind
-        out.append(solid((s * 20 - 2, 0, -13), (s * 20 + 2, 9, -9), 'gilt', 2.8))
+        a, b = (22, 27) if s > 0 else (-27, -22)
+        out.append(slab((a, 28, -13), (b, 36, -7.5), 4.2, 9 + s))
+    behind = lit(np.zeros((SUN, SUN)), sun().on, 'gilt', 2.6, 0, 1.0).flip()
+    out += cut(sun(), -SUN / 2, 57 + SUN / 2, -10, -5, back=behind)
+    fan = plumes()
+    out += cut(fan, -FAN / 2, 57 - 4.5 + 40, -12, -10.5, back=tint(fan.flip(), fan.flip().on, 'quetzal', -1.0))
+    out += him()
+    # what grows on it
+    out += cut(vine(16, 30, [(13, 0), (12, 5), (9, 10), (10, 16), (7, 22), (8, 29)], [(9, 0, 0), (12 - 3, 6, 1), (4, 9, 1), (10, 13, 0), (3, 18, 1), (8, 22, 0), (4, 26, 1)], [(12, 4), (3, 15), (10, 19)]), 15, 53, -5, -4)
     return out
 
 
@@ -255,7 +446,7 @@ def snow(f, t):
 
 def frost():
     """What a winter leaves on it (client/DeathFx): snow lying along the top of everything, a few icicles."""
-    def cap(mask, deep=2):
+    def cap(mask, deep=1):
         """Snow along the upper edge of a shape: a texel over it, some way down on to it."""
         m = np.vstack([np.zeros((1, mask.shape[1]), bool), mask])
         up = np.vstack([m[1:], np.zeros((1, m.shape[1]), bool)])
@@ -263,81 +454,61 @@ def frost():
         for k in range(1, deep + 1):
             on |= m & ~np.vstack([np.zeros((k, m.shape[1]), bool), m[:-k]])
         return lit(np.sqrt(np.clip(inside(on), 0, 2)) * 1.2, on, 'snow', 3.2, 0.5, 0.3)
-    shape = back_shape()
-    shape[12:] = False
-    fan, face = crest()
-    face.r[10:] = -1
-    fan.r[24:] = -1
-    x0, top = -BACK_W / 2, 13 + BACK_H
-    a = cap(shape)
-    a.r[12:] = -1
-    out = cut(a, x0, top + 1, -12.5, -5.5) + cut(cap(fan.on, 1), -27, 55 + 35, -11, -7) + cut(cap(face.on, 1), -8, 56 + 20, -8.5, -4)
-    for x, y, n in ((-17, 57, 4), (-13, 59, 6), (12, 59, 5), (16, 57, 7), (19, 55, 3)):
-        out.append(snow((x, y - n, -5.8), (x + 1, y, -4.8)))
-    out = pix.turned(out, *LEAN)
-    out.append(snow((-18, 16, -6), (18, 18, 11)))
+    fan = cap(plumes().on, 1)
+    fan.r[26:] = -1
+    disc_ = cap(sun().on, 1)
+    disc_.r[16:] = -1
+    out = cut(fan, -FAN / 2, 57 - 4.5 + 41, -12.5, -10) + cut(disc_, -SUN / 2, 58 + SUN / 2, -10.2, -4.5) + [snow((-8.5, HIM + 9, -5), (8.5, HIM + 11, 4.5))]
+    out += [snow((-15.5, 17, -6), (15.5, 19, 12.5)), snow((-21.5, 16, -6.5), (-15.5, 18, 10.5)), snow((15.5, 16, -6.5), (21.5, 18, 10.5)), snow((-21, 3, 12), (21, 5, 14.5))]
     for s in (-1, 1):
-        x = s * 24
-        out.append(snow((x - 3, 26, -9), (x + 3, 28, 9)))
-        scroll = side_front(s)
-        scroll.r[9:] = -1
-        c = cap(scroll.on, 1)
-        c.r[7:] = -1
-        out += cut(c, x - 8, 31, 8.5, 14.5)
-    for x, n in ((-15, 3), (-8, 5), (3, 3), (9, 6), (15, 4)):
-        out.append(snow((x, 16 - n, 11.2), (x + 1, 16, 12.2)))
+        a, b = (22, 33) if s > 0 else (-33, -22)
+        m = (a + b) / 2
+        out += [snow((a - 0.5, 27, -13.5), (b + 0.5, 29, -4.5)), snow((a + 0.5, 19, -4.5), (b - 0.5, 21, 0)), snow((m - 3, 34.6, -1), (m + 3, 35.6, 3)), snow((m - 5.5, 15, 13), (m + 5.5, 17, 24)),
+                snow((s * 24.5 - 3, 35, -13.5), (s * 24.5 + 3, 37, -7))]
+    for x, n in ((-18, 4), (-9, 3), (-2, 5), (6, 3), (13, 6), (19, 3)):
+        out.append(snow((x, 17 - n, 11.6), (x + 1, 17, 12.6)))
     return out
 
 
 # ---------------------------------------------------------------- the steps
 
-def carpet(w, h, base, foot=0.0, top=0.0):
-    """The runner on them: its nap, and a narrow gold band woven in near each edge, a tone or two off it."""
-    p = soft(w, h, 'plush', base, top, foot)
-    for x in (2, w - 3):
-        p.r[:, x] = pix.KEYS.index('gilt')
-        p.t[:, x] = np.clip(p.t[:, x], 1, 4)
-    return p
-
-
-def paving(w, h, base, foot=0.0, top=0.0, seed=0, long_=19):
-    """Cut stone: long pieces, each a shade its own, the joint between two only half a tone down."""
-    p = soft(w, h, 'cantera', base, top, foot)
-    for x in range(w):
-        q = (x + seed * 7) // long_
-        p.t[:, x] += (0, 0.6, -0.4, 0.3)[(q + seed) % 4] - (0.7 if (x + seed * 7) % long_ == 0 else 0)
-    p.t = np.round(p.t)
-    return p
+def rock(*a, **k):
+    """The pale stone they are cut from."""
+    return stone(*a, **k, name='cantera')
 
 
 def step():
-    """One of them: its top at 0, as deep as the next one is far, so that they stand as one stair: a stone tread rounded over at the lip, the riser in its shade, the runner up the middle; a
-    slope of dark stone under it all."""
-    w, h, d, c = 62, 11, 18, 32
-    top = paving(w, d, 4.7, seed=1)
-    top.add(0, 0, -1, w, 2).add(0, d - 1, 1, w, 1)
-    front = paving(w, h, 3.6, 1.0, seed=2)
-    front.add(0, 0, 1, w, 2).add(0, 2, -1, w, 1)                               # the lip, and the shade under it
-    side = lambda k: soft(d, h, 'cantera', k, 0.8, 1.0)
-    out = [box((-w / 2, -h, -d / 2), (w / 2, 0, d / 2), {'front': front, 'top': top, 'left': side(3.2), 'right': side(2.4), 'back': soft(w, h, 'cantera', 1)})]
-    tread, riser = carpet(c, d, 3.8), carpet(c, 9, 3.4, 1.4)
-    tread.add(0, 0, -1, c, 2).add(0, d - 1, 1, c, 1)
-    out.append(box((-c / 2, -8, -d / 2 + 1), (c / 2, 1, d / 2 + 1), {'top': tread, 'front': riser, 'left': soft(d, 9, 'plush', 2.4), 'right': soft(d, 9, 'plush', 1.6)}))
-    under = soft(w - 2, 20, 'cantera', 0.8)
-    out.append(box((-w / 2 + 1, -15, -10), (w / 2 - 1, -9, 10), {'bottom': under, 'left': soft(20, 6, 'cantera', 2.2, 0.4, 1.0), 'right': soft(20, 6, 'cantera', 1.6, 0.4, 1.0), 'front': soft(w - 2, 6, 'cantera', 1), 'back': soft(w - 2, 6, 'cantera', 1)},
+    """One of them: its top at 0, as deep as the next one is far, so that they stand as one stair. A temple's: worn stone, a potato cut in the riser between two frets, a smooth ramp of a rail down
+    either side."""
+    w, h, d = 56, 11, 18
+    y, x = np.mgrid[0:d, 0:w]
+    top = rock(w, d, 4.9, 1, None, 0, 0, 0.9 * np.exp(-((x - w / 2 + 0.5) / 11.0) ** 2))           # worn pale by nobody, up the middle
+    top.add(0, 0, -1, w, 2)                                                    # under the next one
+    front = rock(w, h, 3.7, 2, (14, 30), 1.2, 0.9)
+    fret(front, 3, 2, 2, False, -1.0)
+    fret(front, w - 16, 2, 2, True, -0.9)
+    for y in range(3, 10):
+        front.add(w // 2 + 3, y, -1)
+    front.over(little(), w // 2 - 4, 1)
+    side = lambda k_: rock(d, h, k_, 4)
+    out = [box((-w / 2, -h, -d / 2), (w / 2, 0, d / 2), {'front': front, 'top': top, 'left': side(3.2), 'right': side(2.4), 'back': rock(w, h, 1, 5)})]
+    slope = [((0, 0, 0), (math.degrees(math.atan2(8, 18)), 0, 0))]
+    for s in (-1, 1):
+        a, b = (28, 36) if s > 0 else (-36, -28)
+        ramp_ = stone(8, 20, 5.0, 6, None, 0, 0)
+        ramp_.rect(3, 0, 2, 20, 'turq', 3)
+        out.append(box((a, -9, -10), (b, 5, 10), {'top': ramp_, 'front': stone(8, 14, 3.8, 7), 'back': stone(8, 14, 2, 7), 'left': stone(20, 14, 3.7, 8, None, 0.8), 'right': stone(20, 14, 2.9, 8, None, 0.8), 'bottom': stone(8, 20, 1, 9)}, tr=slope))
+    out.append(box((-28, -15, -10), (28, -9, 10), {'bottom': rock(56, 20, 0.8, 10, None, 0, 0), 'left': rock(20, 6, 2, 11), 'right': rock(20, 6, 1.6, 11), 'front': rock(56, 6, 1, 11), 'back': rock(56, 6, 1, 11)},
                    tr=[((0, -10, 0), (math.degrees(math.atan2(8, 18)), 0, 0))]))
     return out
 
 
 def landing():
-    """The floor in front of the throne: its top at 0; the same stone, the runner on to the foot of it."""
-    w, h, d, c = 184, 14, 28, 32
-    top = paving(w, d, 4.7, seed=3, long_=23).add(0, d - 1, 1, w, 1)
-    front = paving(w, h, 3.6, 1.2, seed=4, long_=23).add(0, 0, 1, w, 2).add(0, 2, -1, w, 1)
-    side = lambda k: soft(d, h, 'cantera', k, 0.8, 1.0)
-    out = [box((-w / 2, -h, -d / 2), (w / 2, 0, d / 2), {'front': front, 'top': top, 'left': side(3.2), 'right': side(2.4), 'back': soft(w, h, 'cantera', 1), 'bottom': soft(w, d, 'cantera', 0.8)})]
-    out.append(box((-c / 2, -8, -d / 2), (c / 2, 1, d / 2 + 1), {'top': carpet(c, d + 1, 3.8), 'front': carpet(c, 9, 3.4, 1.4), 'left': soft(d + 1, 9, 'plush', 2.4), 'right': soft(d + 1, 9, 'plush', 1.6), 'back': soft(c, 9, 'plush', 1)}))
-    return out
+    """The floor in front of the throne: its top at 0; big slabs, a band of the fret along the edge of it."""
+    w, h, d = 184, 14, 28
+    top = rock(w, d, 5.0, 12, (23, 14), 0, 0)
+    front = fret(rock(w, h, 3.8, 13, None, 1.0, 0.9), 2, 4, 26, False, -0.9)
+    return [box((-w / 2, -h, -d / 2), (w / 2, 0, d / 2), {'front': front, 'top': top, 'left': rock(d, h, 3.2, 14), 'right': rock(d, h, 2.4, 14), 'back': rock(w, h, 1, 15), 'bottom': rock(w, d, 0.8, 16)})]
 
 
 def flat(im, w, d):
