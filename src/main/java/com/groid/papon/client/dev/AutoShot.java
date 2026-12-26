@@ -68,6 +68,8 @@ public final class AutoShot {
     private static final boolean NIGHTS = MODE.equals("nights");
     /** -Pautoshot=ending: a truck, the reveal, his fall, Gerbin's pillow, back to the truck: the bald chef's wave and menu; the pillow hugged, licked, in bed. */
     private static final boolean ENDING = MODE.equals("ending");
+    /** -Pautoshot=vendor: scene 8 at a truck, then his ghost at work in it: standing about, the menu, an order cooked and served, by day and by night. */
+    private static final boolean VENDOR = MODE.equals("vendor");
     /**
      * -Pautoshot=pillow: a bed against a wall; the pillow hugged, licked and humped (third and first person), slouched on the bed,
      * humped there (planked, from behind, from the side of the bed on her back and on her knees, until Post Nut Clarity);
@@ -174,6 +176,10 @@ public final class AutoShot {
         }
         if (ENDING) {
             ending(mc);
+            return;
+        }
+        if (VENDOR) {
+            vendor(mc);
             return;
         }
         if (PILLOW) {
@@ -1037,6 +1043,54 @@ public final class AutoShot {
     private static boolean bossKilled;
 
     /** A truck and its boss, beaten: Gerbin's present, the welcome back, the bald chef's menu; then the pillow. */
+    private static int shopDone = -1;
+
+    private static void vendor(Minecraft mc) {
+        switch (tick) {
+            case 40 -> run("gamemode survival", "effect give @s resistance 100000 4 true", "effect give @s saturation 100000 1 true", "time set 14500", "gamerule doDaylightCycle false",
+                    "weather clear 100000", "gamerule doMobSpawning false", "tp @s 7000 200 7000", "kill @e[type=papon:caravan]", "papon remove");
+            case 100 -> run("execute positioned 7000 0 7000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+            case 160 -> frontOfWindow(mc, 5.5, 0);
+            case 200 -> run("papon shop");
+            default -> {}
+        }
+        PaponBossEntity b = nearest(mc, PaponBossEntity.class);
+        if (tick < 260 || b != null && shopDone < 0) {
+            if (b != null && b.ticksInState() == com.groid.papon.boss.ShopScene.length() - 40) shot(mc, "v00_scene_last");
+            return;
+        }
+        if (shopDone < 0) shopDone = tick;
+        int k = tick - shopDone;
+        TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
+        if (v == null) {
+            if (k == 40) PaponMod.LOG.info("[autoshot] nobody at the window");
+            if (k == 60) mc.stop();
+            return;
+        }
+        if (k % 20 == 0) PaponMod.LOG.info("[autoshot] vendor k {} state {} says '{}' screen {}", k, v.getVendorState(), v.getSpeech(), mc.screen);
+        switch (k) {
+            case 6 -> shot(mc, "v01_after_scene");
+            case 50 -> shot(mc, "v02_left_alone");
+            case 52 -> frontOfWindow(mc, 2.6, 0);
+            case 70 -> shot(mc, "v03_at_the_window");
+            case 72 -> com.groid.papon.client.ClientHooks.openTacoMenu(v.getId());
+            case 90 -> shot(mc, "v04_menu");
+            case 92 -> {
+                com.groid.papon.network.PaponNetwork.orderTaco(v.getId(), 3);
+                mc.setScreen(null);
+            }
+            case 104, 120, 140, 160, 176, 190 -> shot(mc, "v05_order_" + k);
+            case 210 -> frontOfWindow(mc, 4, 2.6);
+            case 225 -> shot(mc, "v06_from_the_side");
+            case 227 -> run("time set 6000");
+            case 250 -> shot(mc, "v07_by_day_side");
+            case 252 -> frontOfWindow(mc, 3.4, 0);
+            case 270 -> shot(mc, "v08_by_day");
+            case 290 -> mc.stop();
+            default -> {}
+        }
+    }
+
     private static void ending(Minecraft mc) {
         switch (tick) {
             case 40 -> run("gamemode survival", "effect give @s resistance 100000 4 true", "effect give @s saturation 100000 1 true",
