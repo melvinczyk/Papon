@@ -819,22 +819,37 @@ def coupon():
     return [pix.part((-w / 2, -h / 2, 0.5), (w / 2, h / 2, 0.5), {'front': im}), pix.part((-w / 2, -h / 2, -0.5), (w / 2, h / 2, -0.5), {'back': dull.img()})]
 
 
-def taco():
-    """Scene 8's: one, with everything, eleven texels across. Two sides of a blistered shell leaned apart on their fold, and what is in it standing up over the edge: meat, leaf, cheese, tomato."""
+# what is in each of the four on his menu (tools/tacos.py paints them flat): six rows of eleven, the lower three down in the shell
+_LEAF = {'d': ('leaf', 1), 'g': ('leaf', 2), 'G': ('leaf', 3), 'W': ('paper', 5), 'T': ('tape', 3), 't': ('tape', 1)}
+FILLINGS = {
+    'al_pastor': (['..oRa.GoR..', '.GRrAaRrRg.', 'gRrWrRgrAaG', '.rRrrRrRrr.', '.rrRrrRrrr.', '..rrrrrrr..'], {**_LEAF, 'r': ('tape', 1), 'R': ('tape', 2), 'o': ('crust', 3), 'a': ('brass', 4), 'A': ('brass', 5)}),
+    'carne_asada': (['..nBG.nBn..', '.BnbBWbBnG.', 'WbBgbBnbgBb', '.bBbbBbbBb.', '.bbBbbbBbb.', '..bbbbbbb..'], {**_LEAF, 'b': ('oak', 1), 'B': ('oak', 2), 'n': ('oak', 4)}),
+    'pollo': (['.G.wK.TT.G.', 'gGwKkwTtKGg', 'GgKkGwKkgKd', '.kKkkKkkKk.', '.kkKkkkKkk.', '..kkkkkkk..'], {**_LEAF, 'k': ('oak', 5), 'K': ('oak', 6), 'w': ('paper', 3)}),
+    'papa': (['..yyP.yyP..', '.WyPPpyPPp.', 'TWPPpWWPpWT', '.pWppWWppt.', '.pppWpppWp.', '..ppppppp..'], {**_LEAF, 'p': ('brass', 2), 'P': ('brass', 3), 'y': ('brass', 4)}),
+}
+
+
+def taco(kind=None):
+    """Scene 8's: one, with everything, eleven texels across. Two sides of a blistered shell leaned apart on their fold, and what is in it standing up over the edge: meat, leaf, cheese, tomato.
+    ``kind``: one of the four on his menu (tools/tacos.py), its own filling in its own tortilla."""
     half = ['...#####...', '.#########.', '###########', '###########', '###########', '.#########.', '...#####...']
 
     def shell(seed):
-        p = Pix.art(half[:6], {'#': ('crust', 4)}).bevel(1, 1)
+        p = Pix.art(half[:6], {'#': ('paper', 4) if kind == 'pollo' else ('crust', 4)}).bevel(1, 1)
         rng = np.random.default_rng(seed)
         for x, y, d in ((2, 2, -1), (3, 2, -1), (7, 3, -1), (8, 3, -1), (5, 1, -1), (4, 4, -2), (9, 2, 1), (6, 4, 1), (1, 3, 1)):
             p.add(x, y, d)
         for x in range(2, 9, 2):
             p.add(x, 5, -1 - int(rng.integers(0, 2)))
         return p
-    fill = Pix.art(['..g.y..g...', '.ggrgygrgg.', 'ggrgyggrygg', '.mmmmmmmmm.', '.mmMmmmMmm.', '..mmmmmmm..'],
-                   {'g': ('leaf', 3), 'r': ('tape', 3), 'y': ('brass', 5), 'm': ('oak', 2), 'M': ('oak', 3)})
-    for x, y in ((0, 2), (5, 1), (8, 2), (3, 2)):
-        fill.add(x, y, -1)
+    if kind:
+        rows, inks = FILLINGS[kind]
+        fill = Pix.art(rows, inks)
+    else:
+        fill = Pix.art(['..g.y..g...', '.ggrgygrgg.', 'ggrgyggrygg', '.mmmmmmmmm.', '.mmMmmmMmm.', '..mmmmmmm..'],
+                       {'g': ('leaf', 3), 'r': ('tape', 3), 'y': ('brass', 5), 'm': ('oak', 2), 'M': ('oak', 3)})
+        for x, y in ((0, 2), (5, 1), (8, 2), (3, 2)):
+            fill.add(x, y, -1)
     lean = lambda g: [((0, 0, 0), (11 * g, 0, 0))]
     return (cut(shell(3), -5.5, 6, 1, 2, tr=lean(1)) + cut(shell(8), -5.5, 6, -2, -1, tr=lean(-1)) + cut(fill, -5.5, 7, 0, 1, edge=(0, -1, 0, -1), tr=lean(0.4))
             + cut(fill.flip(), -5.5, 7, -1, 0, edge=(0, -1, 0, -1), tr=lean(-0.4)))
@@ -894,7 +909,7 @@ def voucher():
     return [pix.part((-w / 2, -h / 2, 0.4), (w / 2, h / 2, 0.4), {'front': p.img()}), pix.part((-w / 2, -h / 2, -0.4), (w / 2, h / 2, -0.4), {'back': dull.img()})]
 
 
-PROPS = {'end_voucher': voucher, 'end_taco': taco, 'end_throne': throne, 'end_frost': frost, 'end_step': step, 'end_landing': landing, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
+PROPS = {'end_voucher': voucher, 'end_taco': taco, **{'end_taco_' + k: (lambda k=k: taco(k)) for k in FILLINGS}, 'end_throne': throne, 'end_frost': frost, 'end_step': step, 'end_landing': landing, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
          'end_flowers_2': lambda: flowers(5), 'end_drift': drift, 'end_petal_0': lambda: petal(0), 'end_petal_1': lambda: petal(1), 'end_petal_2': lambda: petal(2), 'end_sun': lambda: orb('potato_sun'), 'end_moon': lambda: orb('muertos_moon'),
          'end_coupon': coupon, 'end_hand': hand, 'end_drop_0': lambda: drop(2), 'end_drop_1': lambda: drop(3.4), 'end_drop_2': lambda: drop(1),
          **{'end_stain_%d' % i: (lambda q=q: q.picture()) for i, q in enumerate(STAINS)}, **{'end_bloom_%d' % i: (lambda q=q: q.picture(True)) for i, q in enumerate(STAINS)}}

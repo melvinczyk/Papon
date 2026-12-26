@@ -63,6 +63,8 @@ public class TacoVendorEntity extends TacoNpc {
     private static final RawAnimation SERVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_serve");
     private static final RawAnimation INSPECT = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_inspect");
     private static final RawAnimation WAVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_wave");
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_TACO =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_FRIENDLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
 
@@ -102,9 +104,13 @@ public class TacoVendorEntity extends TacoNpc {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_FRIENDLY, false);
+        entityData.define(DATA_TACO, 0);
     }
 
     /** Beaten and back at work, all smiles: the free menu. */
+    /** Which of the four he is at (synced): client/HostPapon has that one in his hand. */
+    public int taco() { return entityData.get(DATA_TACO); }
+
     public boolean isFriendly() { return entityData.get(DATA_FRIENDLY); }
 
     /**
@@ -165,6 +171,7 @@ public class TacoVendorEntity extends TacoNpc {
                 if (!orderBy.isEmpty() && !gerbinHere(level)) {
                     cookingFor = orderBy.poll();
                     cookingTaco = orderTacos.poll()[0];
+                    entityData.set(DATA_TACO, cookingTaco);
                     setVendorState(VendorState.COOKING);
                 } else if (tickCount % 10 == 0) welcome(level);
             }

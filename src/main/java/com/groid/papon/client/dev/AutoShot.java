@@ -1094,7 +1094,9 @@ public final class AutoShot {
             case 0 -> frontOfWindow(mc, 4.0, 0.8);
             case 20 -> shot(mc, "v04_at_the_window");
             case 22 -> com.groid.papon.client.ClientHooks.openTacoMenu(v.getId());
-            case 34 -> shot(mc, "v05_menu");
+            case 28 -> shot(mc, "v05_menu");
+            case 29 -> { if (mc.screen != null) mc.screen.setFocused(mc.screen.children().get(1)); }
+            case 34 -> shot(mc, "v05_menu_picked");
             case 36 -> {
                 com.groid.papon.network.PaponNetwork.orderTaco(v.getId(), 3);
                 mc.setScreen(null);
@@ -1110,7 +1112,11 @@ public final class AutoShot {
             case 224 -> run("tp @s ~ ~ ~ 0 0");
             case 230 -> lookAt(mc, nearest(mc, com.groid.papon.entity.WanderingPaponEntity.class));
             case 236 -> shot(mc, "v10_the_little_one");
-            case 250 -> mc.stop();
+            case 238 -> run("clear @s", "give @s papon:taco_al_pastor 3", "give @s papon:taco_carne_asada 3", "give @s papon:taco_pollo 3", "give @s papon:taco_papa 3");
+            case 250 -> shot(mc, "v11_in_hand");
+            case 252 -> mc.player.getInventory().selected = 2;
+            case 262 -> shot(mc, "v12_in_hand");
+            case 270 -> mc.stop();
             default -> {}
         }
     }

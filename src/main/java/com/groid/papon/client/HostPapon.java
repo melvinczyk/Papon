@@ -152,7 +152,7 @@ public final class HostPapon {
                 ShopFx.air(f, v.tickCount + event.getPartialTick(), 1, 1);
                 Vec3 you = near == null ? ShopScene.YOU.add(0, 1.1, -0.6) : near.getPosition(event.getPartialTick()).add(0, 1.0, 0).subtract(window).yRot(-turn);
                 double[] o = hand == null ? null : HostScene.taco(h.him.getBossState(), t, hand.subtract(window).yRot(-turn), you);
-                if (o != null) ShopFx.thing(f, "end_taco", ShopFx.to(new double[]{o[0], o[1], o[2], o[3], 0, 0.72 * o[5]}).rotateZ((float) o[4] * Mth.DEG_TO_RAD));
+                if (o != null) ShopFx.thing(f, com.groid.papon.registry.ModItems.TACOS.get(Mth.clamp(v.taco(), 0, 3)).getId().getPath().replace("taco_", "end_taco_"), ShopFx.to(new double[]{o[0], o[1], o[2], o[3], 0, 0.72 * o[5]}).rotateZ((float) o[4] * Mth.DEG_TO_RAD));
                 return f;
             });
             mc.renderBuffers().bufferSource().endBatch();
