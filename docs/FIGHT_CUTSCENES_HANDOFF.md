@@ -1,6 +1,6 @@
 # Handoff: the boss fight's cutscenes, his death and the credits
 
-**Read this first, then the script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md`.** Branch `claude/fight-polish` (pushed, not merged; never work on `main`).
+**Read this first, then the script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md`.** Merged into `main` 2026-12-25; start a new `claude/*` branch from it.
 **Keep this file current: whoever changes, decides or finishes something here updates it in the same commit** (the user's own request, 2026-12-23).
 
 ## Where it stands
