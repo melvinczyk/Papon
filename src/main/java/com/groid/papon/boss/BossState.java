@@ -127,7 +127,7 @@ public enum BossState {
     P2_TALK(70),
     P2_SCREAM(70),
     P2_ARRIVE(100),
-    P2_BARRAGE(40),
+    P2_BARRAGE(54),
     P2_METEOR(70),
     VAN_GRAB(0),
     VAN_THROW(52),
@@ -156,7 +156,7 @@ public enum BossState {
     P2_MASH(50),
     P2_TOT(40),
     P2_SNARE(36),
-    P2_GRAVITY(180),
+    P2_GRAVITY(205),
     // phase two in his coliseum: the band is asleep (see the diagram)
     P2_NOTICE(60),
     P2_MARCH(0),
@@ -439,7 +439,22 @@ public enum BossState {
     /** Out of the roar, the first time only: a flick of his hand, his light goes over everybody (from here on they are all worth the same: fight/Fight), and he smirks: "Feeling... weak?" */
     WEAK(104),
     /** Phase one, between GUARD and RIPOSTE: the crossed cleavers drawn in and him coiled behind them (0.6 s): time to be gone, or round the back of him. */
-    RIPOSTE_WIND(12);
+    RIPOSTE_WIND(12),
+    // ---- phase two's six of 2026-12-26 (appended; boss/Ruedo). The first two and the last but two end when they are done: these are the longest they can be
+    /** La Corrida: the gate bursts, a potato of a bull, four runs; he plays matador. */
+    CORRIDA(440),
+    /** El Molcajete: the pestle down on you, and grinding after you, three times, and a last blow. */
+    MOLCAJETE(350),
+    /** La Lluvia de Sal: pillars of salt, then the light: be behind one. */
+    LLUVIA_SAL(122),
+    /** Las Banderillas: seven spears where you were, going off in the order they fell. */
+    BANDERILLAS(148),
+    /** El Remolino: he spins, it drags at you; {@link #MAREADO} after. */
+    REMOLINO(114),
+    /** El Rallador: the grater across, back, and down. */
+    RALLADOR(68),
+    /** Dizzy out of his own whirlwind, or gored by his own bull: round and round and wide open. */
+    MAREADO(70);
 
 
     public final int duration;

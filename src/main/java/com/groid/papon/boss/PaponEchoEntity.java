@@ -156,8 +156,8 @@ public class PaponEchoEntity extends Entity implements GeoEntity {
             if (at == THROW_2 && throwsLeft < 2) continue;
             if (tickCount == at - 10) {
                 // the tell: where it will land, drawn on the ground, and a glint in its fist
-                // (phase one: at where you are, and it goes where the line says)
-                aim1 = (boss.isPhaseTwo() ? boss.predict(target, 14) : target.position()).add(0, 0.9, 0);
+                // (at where you are, and it goes where the line says)
+                aim1 = (boss.ascendedFight() ? boss.predict(target, 14) : target.position()).add(0, 0.9, 0);
                 Vec3 g = new Vec3(aim1.x, target.getY(), aim1.z);
                 Fx.warnLine(level, new Vec3(getX(), target.getY(), getZ()), g, 0.6F, Fx.DANGER, 10);
                 Fx.glint(level, hand(), 0.9F, 0xFFFFFF);
@@ -165,7 +165,7 @@ public class PaponEchoEntity extends Entity implements GeoEntity {
             }
             if (tickCount == at && aim1 != null) {
                 Vec3 from = hand();
-                Vec3 aim = (boss.isPhaseTwo() ? boss.predict(target, 8).add(0, 0.9, 0).lerp(aim1, 0.4) : aim1).subtract(from);
+                Vec3 aim = (boss.ascendedFight() ? boss.predict(target, 8).add(0, 0.9, 0).lerp(aim1, 0.4) : aim1).subtract(from);
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.CLEAVER_DART, boss, from).fry(aim, 1.6, 2).life(50));
                 level.playSound(null, from.x, from.y, from.z, SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 1.4F, 1.3F);
             }

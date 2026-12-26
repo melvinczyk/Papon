@@ -25,6 +25,12 @@ public final class ClientEvents {
 
     /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
     /** On fire in his fight, which is often: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
+    /** His great potato has hold of you. */
+    public static void dragged(double x, double z) {
+        var me = Minecraft.getInstance().player;
+        if (me != null) me.setDeltaMovement(me.getDeltaMovement().add(x, 0, z));
+    }
+
     @SubscribeEvent
     public static void onFire(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
         if (event.getOverlayType() != net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE) return;

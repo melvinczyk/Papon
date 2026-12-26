@@ -37,6 +37,8 @@ final class Held {
             case SALSAS -> bottles(Mth.clamp((t - 3) / 3, 0, 1), t > 9 && t < 35 ? 1 : 0, t, buffers, light);
             case SALSA_ROJA, SALSA_VERDE, SALSA_BOIL -> bottles(1, 0, t, buffers, light);
             case SALSAS_FIN -> bottles(1 - Mth.clamp((t - 4) / 2, 0, 1), 0, t, buffers, light);
+            case CORRIDA -> cape(b, t, partial, Mth.clamp((t - 6) / 4, 0, 1), buffers, light);
+            case RALLADOR -> grater(Mth.clamp((t - 2) / 4, 0, 1) * Mth.clamp((66 - t) / 4, 0, 1), buffers, light);
             default -> {}
         }
         SEEN[0] = SEEN[1] = false;
@@ -62,6 +64,32 @@ final class Held {
         size *= BELL;
         pose.scale(size, size, size);
         TrompoRenderer.mesh("kitchen_bell", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
+    }
+
+    /** The cape: off his right fist, hanging as cloth does whatever his arm is at, swung a little by what he does with it. */
+    private static void cape(PaponBossEntity b, float t, float partial, float size, MultiBufferSource buffers, int light) {
+        if (!SEEN[0] || size <= 0) return;
+        org.joml.Vector3f p = new Matrix4f(HAND[0]).translate(X[0], 1.5F / 16, 0).getTranslation(new org.joml.Vector3f());
+        PoseStack pose = new PoseStack();
+        pose.translate(p.x, p.y, p.z);
+        pose.mulPoseMatrix(new Matrix4f(new org.joml.Matrix3f(com.mojang.blaze3d.systems.RenderSystem.getInverseViewRotationMatrix()).transpose()));
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, b.yBodyRotO, b.yBodyRot)));
+        pose.mulPose(Axis.YP.rotationDegrees(16 * Mth.sin(t * 0.16F)));
+        pose.mulPose(Axis.XP.rotationDegrees(9 * Mth.sin(t * 0.16F + 1)));
+        pose.scale(1.25F * size, 1.25F * size, 1.25F * size);
+        pose.translate(-0.9, 0, 0.1);
+        TrompoRenderer.mesh("capote", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
+    }
+
+    /** The grater, by its handle, on past the end of his right arm. */
+    private static void grater(float size, MultiBufferSource buffers, int light) {
+        if (!SEEN[0] || size <= 0) return;
+        PoseStack pose = new PoseStack();
+        pose.mulPoseMatrix(HAND[0]);
+        pose.translate(X[0], 1.5F / 16, 0);
+        pose.scale(1.55F * size, 1.55F * size, 1.55F * size);
+        pose.translate(0, -30.6F / 16, 0);
+        TrompoRenderer.mesh("rallador", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
     }
 
     private static final float BELL = 0.95F, BOTTLE = 0.85F;

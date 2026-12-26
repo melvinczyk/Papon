@@ -118,8 +118,23 @@ public class BossProp extends Entity {
         /** ¡Orden lista!: half the ground round him, or all of it, lit for a moment ({@link #delay}: which << 24 | its colour; its reach: radius; the way he faces: the yaw). */
         HALF,
         /** Salsa roja, salsa verde: all of it on the ground ({@link SalsaFloor}): radius how much is sprayed yet (0 .. 1), delay how it lies << 8 | which call << 4 | its colour. */
-        SALSA_FLOOR
+        SALSA_FLOOR,
+        // ---- phase two's six of 2026-12-26 (appended; boss/Ruedo moves the first four)
+        /** La Corrida: the bull, its heading the yaw; radius 0 pawing, 1 running, 2 seeing stars. */
+        TORO,
+        /** El Molcajete: the pestle, its foot here, turning by its yaw. */
+        PESTLE,
+        /** La Lluvia de Sal: the giant shaker, upside down, its lid here. */
+        SHAKER,
+        /** La Lluvia de Sal: a pillar of rock salt; it comes down out of the sky over its first {@link #SALT_DROP} ticks. */
+        SALT_PILLAR,
+        /** Las Banderillas: a fry like a spear, point first; radius 1 once it stands in the sand. */
+        SPEAR,
+        /** El Rallador: a curl off the floor, along it at you (flies as a fry does). */
+        SHAVING
     }
+
+    public static final int SALT_DROP = 8;
 
     /** El Tzompantli's posts: spacing along a line or round a ring, the front's speed (blocks a tick), and a post's life: up by
      *  SKULL_UP ticks after the front passes, standing to SKULL_STAND, gone at SKULL_GONE. */
@@ -241,6 +256,11 @@ public class BossProp extends Entity {
 
     public float radius() { return entityData.get(DATA_RADIUS); }
 
+    /** (client/dev/ArenaBot) where it is off to, and how long it has. */
+    public Vec3 devAim() { return aim; }
+
+    public int devLife() { return life; }
+
     public void setRadius(float r) { entityData.set(DATA_RADIUS, r); }
 
     /** MASHER: which layout of holes the plate has (boss/Masher; synced in the fry's delay slot, which it does not use). */
@@ -285,7 +305,8 @@ public class BossProp extends Entity {
         }
         switch (k) {
             case CLEAVER -> tickCleaver(level, boss);
-            case FRY, CLEAVER_DART -> tickFry(level, boss);
+            case FRY, CLEAVER_DART, SHAVING -> tickFry(level, boss);
+            case SPEAR -> { if (radius() == 0) move(); }
             case ROLLER -> tickRoller(level, boss);
             case TOT, TOT_SMALL -> tickTot(level, boss);
             case PRODUCE -> tickProduce(level, boss);
@@ -344,7 +365,7 @@ public class BossProp extends Entity {
 
     private void clientTick(Kind k) {
         switch (k) {
-            case FRY, CLEAVER_DART -> {
+            case FRY, CLEAVER_DART, SHAVING -> {
                 if (delay() <= 0) move();
             }
             case ROLLER -> {
@@ -388,6 +409,7 @@ public class BossProp extends Entity {
                 move();
                 setDeltaMovement(getDeltaMovement().scale(0.9));
             }
+            case SPEAR -> { if (radius() == 0) move(); }
             case METEOR -> {
                 move();
                 Vec3 v = getDeltaMovement().normalize();
@@ -588,7 +610,7 @@ public class BossProp extends Entity {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, boss::canHit)) {
             if (!hits.add(e.getId())) continue;
             boss.propHit(this, e);
-            if (kind() == Kind.FRY || kind() == Kind.CLEAVER_DART || kind() == Kind.PRODUCE) {
+            if (kind() == Kind.FRY || kind() == Kind.SHAVING || kind() == Kind.CLEAVER_DART || kind() == Kind.PRODUCE) {
                 discard();
                 return;
             }

@@ -104,6 +104,10 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 TrompoRenderer.slab(p, pose, buffers, partialTick);
                 return;
             }
+            case TORO, PESTLE, SHAKER, SALT_PILLAR, SPEAR, SHAVING -> {
+                RuedoRenderer.draw(p, k, pose, buffers, light, partialTick);
+                return;
+            }
             case HALF -> {
                 GroundPaint.half(p, pose, buffers, partialTick);
                 return;

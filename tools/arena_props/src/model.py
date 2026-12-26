@@ -1,0 +1,278 @@
+"""What phase two throws at you in his coliseum (2026-12-26): the bull of La Corrida (a potato of a bull, fries for horns), the cape, the tejolote of El Molcajete, the pillars and the shaker of La
+Lluvia de Sal, the banderillas, and the grater of El Rallador with what comes off it. After the real things: a toro de lidia, all shoulder, small behind, the divisa pinned in its hump; the pestle of a
+volcanic stone molcajete, wide at the foot and worn smooth where it grinds; a diner's glass shaker; the paper-frilled darts of a bullfight; a steel box grater. Fronts face +z; a texel is a sixteenth
+of a block before the game sizes them. Built by tools/gen_arena_props.py; look: python3.11 tools/finale_props/look.py out.png '@arena_props.toro'."""
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'finale_props'))
+sys.path.insert(0, os.path.join(HERE, '..', '..'))
+import pix  # noqa: E402
+from pix import Pix, box, cut, rod, tube  # noqa: E402
+
+
+def ramp(name, cols):
+    if name not in pix.RAMPS:
+        pix.RAMPS[name] = cols
+        pix.PAL[name] = np.array([pix.hexc(h) for h in cols])
+        pix.KEYS.append(name)
+
+
+# a russet's skin: plum in the folds, clay, straw where the sun is on it
+ramp('russet', ['#2a1620', '#452428', '#66382c', '#875034', '#a86c40', '#c58c54', '#deae72', '#f2d29c'])
+ramp('fry', ['#7a3f16', '#a8621c', '#cf8a26', '#ecb038', '#fbd05c', '#ffe893', '#fff7cf'])
+ramp('basalt', ['#16141f', '#262431', '#393744', '#504e59', '#6a6870', '#87858a', '#a8a6a6'])
+ramp('salt', ['#6f7390', '#969bb4', '#bcc2d2', '#dbe0e8', '#f0f3f5', '#ffffff'])
+ramp('inox2', ['#262a3a', '#3f4557', '#626a7b', '#8b94a2', '#b4bcc4', '#dadfe1', '#f7f9f6'])
+ramp('grana', ['#3a0818', '#64101f', '#921a26', '#bf2a2c', '#de4a38', '#f47a55'])
+ramp('queso', ['#a85a14', '#d5841c', '#f3ac2c', '#ffcb4e', '#ffe48a'])
+ramp('verde2', ['#12352c', '#1c5a3c', '#2c8048', '#54a85a'])
+
+
+def skin(w, h, base=3.6, seed=0, top=0.8, foot=-1.0):
+    """Potato: mottled, darker underneath, an eye here and there (a dimple with a lit lip)."""
+    rs = np.random.RandomState(seed * 7 + w * 3 + h)
+    p = Pix(w, h, 'russet', base)
+    ph = rs.rand(6) * 6.28
+    for y in range(h):
+        for x in range(w):
+            v = base + 0.55 * math.sin(x * 0.7 + ph[0]) * math.sin(y * 0.6 + ph[1]) + 0.45 * math.sin(x * 0.31 + y * 0.5 + ph[2])
+            v += top * max(0, 1 - y / 3) + foot * max(0, (y - h * 0.6) / (h * 0.4))
+            if rs.rand() < 0.06: v -= 0.9
+            p.put(x, y, 'russet', v)
+    for _ in range(max(0, w * h // 90)):
+        x, y = rs.randint(1, max(2, w - 2)), rs.randint(1, max(2, h - 2))
+        p.put(x, y, 'russet', 1).put(min(w - 1, x + 1), y, 'russet', 1.6)
+        if y + 1 < h: p.put(x, y + 1, 'russet', 5)
+    return p
+
+
+def hide(f, t, seed, base=3.6, tr=(), **faces):
+    w, h, d = (int(round(t[i] - f[i])) for i in range(3))
+    tex = {'front': skin(w, h, base, seed), 'back': skin(w, h, base - .3, seed + 1), 'left': skin(d, h, base, seed + 2), 'right': skin(d, h, base, seed + 3),
+           'top': skin(w, d, base + 1, seed + 4, 0, 0), 'bottom': skin(w, d, 1.6, seed + 5, 0, 0)}
+    tex.update(faces)
+    return box(f, t, tex, tr=tr)
+
+
+def toro_body():
+    """All shoulder: the barrel, the great hump of neck, the narrow quarters; the divisa in the hump; the tail."""
+    out = [hide((-6, 9, -13), (6, 20, -2), 1, 3.4), hide((-7.5, 8, -4), (7.5, 23, 9), 2, 3.7), hide((-6, 17, -1), (6, 26, 10), 3, 4.0), hide((-5, 11, 8), (5, 21, 12), 4, 3.4)]
+    # the ribbons of his house, pinned in it
+    rose = Pix.art(['.rrr.', 'rwwwr', 'rwgwr', 'rwwwr', '.rrr.'], {'r': ('grana', 3), 'w': ('salt', 4), 'g': ('verde2', 2)})
+    out += [box((-2.5, 26, 1), (2.5, 26.6, 6), {'top': rose, 'side': Pix(5, 1, 'grana', 2)})]
+    for i, (c, x) in enumerate((('verde2', -1.8), ('salt', 0), ('grana', 1.8))):
+        out.append(box((x - .8, 17, -1.6 - .2 * i), (x + .8, 26.3, -1.3 - .2 * i), {'side': Pix(2, 9, c, 3 if c != 'verde2' else 2)}))
+    tail = lambda w, h: Pix(w, h, 'russet', 3)
+    out.append(rod((0, 19, -13), (0, 21, -16), 1.6, tail))
+    out.append(rod((0, 21, -16), (0, 11, -18), 1.2, tail))
+    out.append(box((-1.5, 8, -19.5), (1.5, 11.5, -16.5), {'all': Pix(3, 3, 'verde2', 2).add(0, 0, 1, 3, 1), 'side': Pix(3, 4, 'verde2', 2).add(0, 0, 1, 3, 1)}))
+    return out
+
+
+def toro_head():
+    """Hung off (0, 18, 11): the broad forehead with its curl, eyes set at the sides of the front, a wet muzzle, the ring; a fry for each horn, out and up."""
+    f = skin(11, 11, 3.8, 11)
+    f.rect(1, 3, 9, 1, 'russet', 1)                                              # one brow, all the way across
+    for x, inner in ((1, 3), (7, 7)):
+        f.rect(x, 4, 3, 2, 'salt', 4)
+        f.put(inner, 4, 'grana', 1).put(inner, 5, 'grana', 0)
+        f.add(x, 4, -1, 3, 1)
+    out = [hide((-5.5, -7, 0), (5.5, 4, 7), 10, 3.8, front=f), hide((-4, -9, 5), (4, -2, 11), 14, 4.4)]
+    m = Pix(8, 5, 'russet', 1.6).add(0, 0, 1, 8, 1)
+    m.rect(1, 1, 2, 2, 'russet', 0).rect(5, 1, 2, 2, 'russet', 0)
+    out.append(box((-4, -7.5, 11), (4, -2.5, 11.4), {'front': m, 'side': Pix(1, 5, 'russet', 1)}))
+    ring = Pix.art(['b..b', 'b..b', '.bb.'], {'b': ('brass', 4)})
+    out += cut(ring, -2, -5.6, 11.4, 12.2)
+    out.append(box((-3.5, 3.5, 2), (3.5, 6, 6.5), {'all': Pix(7, 3, 'verde2', 1).add(0, 0, 1, 7, 1), 'top': Pix(7, 5, 'verde2', 2)}))
+    fry = lambda w, h: fried(w, h)
+    for s in (-1, 1):
+        out += [rod((s * 5, 2, 3), (s * 11, 3.4, 4.5), 2.6, fry), rod((s * 10.6, 3.0, 4.4), (s * 13, 9.5, 8), 2.0, fry), rod((s * 12.9, 9, 7.8), (s * 12.2, 13, 10.5), 1.2, fry)]
+        out.append(box((s * 7 - 1.8, -1.5, 1.5), (s * 7 + 1.8, .5, 3), {'all': Pix(4, 2, 'russet', 2.5)}))
+    return out
+
+
+def fried(w, h):
+    p = Pix(w, h, 'fry', 3.4)
+    for y in range(h):
+        for x in range(w): p.put(x, y, 'fry', 3.4 + (0.9 if x == 0 else -0.8 if x == w - 1 else 0) + (0.7 if (x * 5 + y * 3) % 11 == 0 else 0) - (1.6 if y < 1 or y > h - 2 else 0))
+    return p
+
+
+def toro_leg():
+    """From the hip (0, 0, 0) down eleven: thick above, the knee, the hoof burnt black."""
+    hoof = Pix(4, 3, 'basalt', 1).add(0, 0, 1, 4, 1)
+    return [hide((-2.5, -6, -2.5), (2.5, 2, 2.5), 21, 3.0), hide((-1.8, -10, -1.8), (1.8, -5, 1.8), 22, 2.4), box((-2, -12, -2), (2, -9, 2), {'side': hoof, 'ends': Pix(4, 4, 'basalt', 1)})]
+
+
+def capote():
+    """The cape, hung off a stick along x: folds, magenta-red outside, gold behind, heavier at the hem."""
+    out = []
+    for i in range(9):
+        w, h = 4, 26 + (i % 2)
+        z = 1.1 * math.sin(i * 1.5)
+        p, q = Pix(w, h, 'grana', 3), Pix(w, h, 'queso', 2)
+        for y in range(h):
+            for x in range(w):
+                v = 3 + 1.2 * math.sin((i * 4 + x) * 0.9 + y * 0.03) + (0.5 if y < 4 else 0) - (0.6 if y > h - 4 else 0)
+                p.put(x, y, 'grana', v)
+                q.put(x, y, 'queso', 1.4 + 0.9 * math.sin((i * 4 + x) * 0.9 + 1))
+        p.rect(0, h - 2, w, 1, 'queso', 3)
+        out.append(box((-18 + 4 * i, -h, z - .5), (-14 + 4 * i, 0, z + .5), {'front': p, 'back': q, 'left': Pix(1, h, 'grana', 2), 'right': Pix(1, h, 'grana', 2), 'ends': Pix(w, 1, 'grana', 1)}))
+    wood = lambda w, h: Pix(w, h, 'oak', 3).add(0, 0, 1, 1, h)
+    return out + [rod((-20, .6, 0), (20, .6, 0), 1.6, wood)]
+
+
+def stone(w, h, i, up, seed=3):
+    """Volcanic rock: full of holes, worn smooth and pale toward the foot."""
+    rs = np.random.RandomState(seed + i * 17 + int(up * 3))
+    p = Pix(w, h, 'basalt', 3)
+    side = [0, .3, -.3, -.8, -1, -.5, .3, .6][i % 8]
+    for y in range(h):
+        for x in range(w):
+            Y = up + h - 1 - y
+            v = 3.1 + side + (0.9 if Y < 5 else 0) + 0.4 * math.sin(Y * .7 + i) + (rs.rand() - .5) * .7
+            if rs.rand() < (.05 if Y < 5 else .13): v = .8
+            p.put(x, y, 'basalt', v)
+    return p
+
+
+def tejolote():
+    """The pestle, its foot at 0: a fat rounded bell of a foot, a waist, a knob to hold. A carved band of steps round its shoulder, the paint of it long gone but in the cuts."""
+    out = []
+    ring = [(3.4, 0, 1), (4.4, 1, 3), (5.0, 3, 8), (4.6, 8, 12), (3.9, 12, 16), (3.2, 16, 22), (2.8, 22, 30), (3.1, 30, 35), (3.4, 35, 39), (2.7, 39, 41), (1.6, 41, 42)]
+    for a, y0, y1 in ring:
+        w = max(2, int(round(2 * a * math.tan(math.pi / 8))))
+        def side(i, w=w, y0=y0, y1=y1):
+            p = stone(w, y1 - y0, i, y0)
+            if (y0, y1) == (12, 16):
+                for x in range(w):
+                    on = (i * w + x) % 4
+                    p.put(x, 0 if on < 2 else 1, 'grana', 2).put(x, 3, 'basalt', 1)
+            return p
+        half = w / 2 / math.tan(math.pi / 8)
+        s = half * math.tan(math.pi / 8)
+        out += tube(side, half, y0)
+        d = max(1, int(round(2 * half)))
+        for k in range(4):
+            for face, y, tone in (('top', y1, 4), ('bottom', y0, 1)): out.append(box((-half, y, -s), (half, y, s), {face: Pix(d, w, 'basalt', tone)}, tr=[((0, 0, 0), (0, 45 * k, 0))]))
+    return out
+
+
+def crystal(w, h, seed, base=3.4):
+    rs = np.random.RandomState(seed)
+    p = Pix(w, h, 'salt', base)
+    for y in range(h):
+        for x in range(w): p.put(x, y, 'salt', base + (0.8 if x == 0 else -0.9 if x == w - 1 else 0) + (0.7 if y < 2 else 0) - (1.0 if y > h - 4 else 0) + (rs.rand() - .5) * 1.0)
+    # facets: a slant of light across it
+    for y in range(h):
+        x = int((y * .6 + seed * 3) % max(3, w + 4))
+        if x < w: p.put(x, y, 'salt', 5)
+    return p
+
+
+def sal_pilar():
+    """A block of rock salt as big as you, driven into the sand, smaller ones grown round its foot."""
+    def lump(x, z, w, h, turn, lean, seed, base=3.4):
+        W = int(round(w * 2))
+        return box((-w, -3, -w), (w, h, w), {'front': crystal(W, h + 3, seed, base + .3), 'back': crystal(W, h + 3, seed + 1, base - .4), 'left': crystal(W, h + 3, seed + 2, base), 'right': crystal(W, h + 3, seed + 3, base - .2),
+                                             'top': crystal(W, W, seed + 4, 4.4), 'bottom': Pix(W, W, 'salt', 1)}, tr=[((0, 0, 0), (lean, turn, lean * .6))])
+    out = []
+    for x, z, w, h, turn, lean, seed in ((0, 0, 7, 40, 8, 2, 1), (6, 3, 4, 25, 30, -7, 5), (-6, 4, 4, 19, -20, 6, 9), (3, -6, 4, 28, 50, 5, 13), (-5, -5, 3, 13, 15, -8, 17)):
+        part = lump(x, z, w, h, turn, lean, seed)
+        out += pix.moved([part], (x, 0, z))
+    return out
+
+
+def salero():
+    """The shaker, upright, its foot at 0: thick fluted glass, the salt seen through it to two thirds, a domed steel lid with its holes."""
+    out = []
+    for a, y0, y1 in ((6.6, 0, 2), (6.0, 2, 20), (5.2, 20, 24)):
+        w = max(2, int(round(2 * a * math.tan(math.pi / 8))))
+        def side(i, w=w, y0=y0, y1=y1):
+            h = y1 - y0
+            p = Pix(w, h, 'salt', 4)
+            for y in range(h):
+                Y = y0 + h - 1 - y
+                for x in range(w):
+                    full = Y < 17 + math.sin(i + x * .7)
+                    p.put(x, y, 'salt' if full else 'glass', (4.4 if full else 2) + (.6 if x == 0 else -1.0 if x == w - 1 else 0) - (.8 if i in (2, 3, 4) else 0))
+            return p
+        out += tube(side, w / 2 / math.tan(math.pi / 8), y0)
+    for a, y0, y1, t in ((5.8, 24, 27, 3), (5.4, 27, 29, 4), (4.2, 29, 31, 4), (2.4, 31, 32, 5)):
+        w = max(2, int(round(2 * a * math.tan(math.pi / 8))))
+        half = w / 2 / math.tan(math.pi / 8)
+        out += tube(lambda i, w=w, h=y1 - y0, t=t: Pix(w, h, 'inox2', t + (.8 if i in (0, 7) else -.9 if i in (3, 4) else 0)).add(0, 0, 1, w, 1), half, y0)
+        d = max(1, int(round(2 * half)))
+        for k in range(4):
+            p = Pix(d, w, 'inox2', 5)
+            for x in range(1, d - 1, 2): p.put(x, w // 2, 'inox2', 0)
+            out.append(box((-half, y1, -half * math.tan(math.pi / 8)), (half, y1, half * math.tan(math.pi / 8)), {'top': p}, tr=[((0, 0, 0), (0, 45 * k, 0))]))
+    return out
+
+
+def banderilla():
+    """A fry as long as a spear, point down at 0: the end cut to a point and burnt hard, three frills of cut paper up it, green, white, red."""
+    out = [box((-1.5, 6, -1.5), (1.5, 44, 1.5), {'side': fried(3, 38), 'ends': Pix(3, 3, 'fry', 5)}), box((-1, 2, -1), (1, 6, 1), {'side': Pix(2, 4, 'fry', 1), 'ends': Pix(2, 2, 'fry', 0)}),
+           box((-.5, 0, -.5), (.5, 2, .5), {'side': Pix(1, 2, 'fry', 0), 'ends': Pix(1, 1, 'fry', 0)})]
+    for n, (c, t) in enumerate((('grana', 3), ('salt', 4), ('verde2', 2))):
+        fr = Pix.art(['ccccccc', 'ccccccc', 'c.c.c.c', 'c.c.c.c'], {'c': (c, t)})
+        fr.add(0, 0, 1, 7, 1)
+        for k in range(4): out += cut(fr, -3.5, 22 + 7 * n, 1.5, 2.1, tr=[((0, 22 + 7 * n, 1.5), (-22, 0, 0)), ((0, 0, 0), (0, 90 * k, 0))])
+    return out
+
+
+def rallador():
+    """A box grater, its handle up, its foot at 0: four sides, each with its own teeth; cheese caught in them."""
+    out = []
+    W, H = 14, 24
+    def face(kind):
+        p = Pix(W, H, 'inox2', 4)
+        p.add(0, 0, 1, W, 1).add(0, 0, 1, 1, H).add(W - 1, 0, -1, 1, H).rect(0, H - 2, W, 2, 'inox2', 2)
+        for r in range(3, H - 4, 4 if kind == 0 else 3):
+            for x in range(2 + (r % 2), W - 2, 4 if kind == 0 else 3):
+                if kind == 0: p.rect(x, r, 2, 1, 'inox2', 6).rect(x, r + 1, 2, 1, 'inox2', 0)
+                elif kind == 1: p.put(x, r, 'inox2', 6).put(x, r + 1, 'inox2', 0)
+                else: p.rect(2, r, W - 4, 1, 'inox2', 0).rect(2, r - 1, W - 4, 1, 'inox2', 6)
+                if (x * 7 + r * 5) % 13 == 0: p.put(x, r + 1, 'queso', 3)
+        return p
+    out.append(box((-7, 0, -5), (7, 24, 5), {'front': face(0), 'back': face(1), 'left': _narrow(2), 'right': _narrow(1), 'top': Pix(14, 10, 'inox2', 3), 'bottom': Pix(14, 10, 'inox2', 0)}))
+    out.append(box((-7.6, 22.5, -5.6), (7.6, 24.6, 5.6), {'side': Pix(15, 2, 'grana', 3).add(0, 0, 1, 15, 1), 'top': Pix(15, 11, 'grana', 4), 'bottom': Pix(15, 11, 'grana', 1)}))
+    grip = lambda w, h: Pix(w, h, 'grana', 3).add(0, 0, 1, 1, h)
+    out += [rod((-5, 24, 0), (-5, 30, 0), 1.8, grip), rod((5, 24, 0), (5, 30, 0), 1.8, grip), rod((-6, 30.6, 0), (6, 30.6, 0), 2.6, grip)]
+    return out
+
+
+def _narrow(kind):
+    p = Pix(10, 24, 'inox2', 3).add(0, 0, 1, 10, 1).add(9, 0, -1, 1, 24)
+    for r in range(3, 20, 3):
+        if kind == 2: p.rect(2, r, 6, 1, 'inox2', 0).rect(2, r - 1, 6, 1, 'inox2', 6)
+        else:
+            for x in range(2 + r % 2, 8, 2): p.put(x, r, 'inox2', 0)
+    return p
+
+
+def viruta():
+    """What comes off it: a curl of cheese, thin, rolled at the end, lying along z."""
+    out = []
+    at = np.array([0., 0., -7.])
+    for i in range(9):
+        a = 0.05 * i * i
+        n = at + np.array([0, math.sin(a), math.cos(a)]) * 2.2
+        out.append(rod(tuple(at), tuple(n), 5, lambda w, h, i=i: Pix(w, h, 'queso', 2.6 + .8 * (i % 2)).add(0, 0, 1, 1, h), d=0.9, hint=(0, 1, 0)))
+        at = n
+    return out
+
+
+def toro():
+    out = toro_body() + pix.moved(toro_head(), (0, 18, 11))
+    for x, z in ((-5, 6), (5, 6), (-4, -9), (4, -9)): out += pix.moved(toro_leg(), (x, 11.5, z))
+    return out
+
+
+PROPS = {'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
+         'rallador': rallador, 'viruta': viruta}

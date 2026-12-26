@@ -43,10 +43,16 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:"), DRILL = MODE.startsWith("drill:"), ON = MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:") || MODE.startsWith("bot2:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:") || MODE.startsWith("moves2:"), DRILL = MODE.startsWith("drill:") || MODE.startsWith("drill2:"), TWO = MODE.startsWith("moves2:") || MODE.startsWith("drill2:") || MODE.startsWith("bot2:"), ON = MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
+    /** ({@code moves2, drill2, bot2}: phase two, in his coliseum) the middle of the sand. */
+    private static volatile Vec3 sand;
+
+    private static double ox() { return sand == null ? PLOT + 0.5 : sand.x; }
+
+    private static double oz() { return sand == null ? 6000.5 : sand.z - 4; }
     private static int bad;
 
     private FightBot() {}
@@ -436,7 +442,9 @@ final class FightBot {
         if (t == 170) there(mc, w -> {
             w.b.solo = BossState.IDLE;
             w.b.force(BossState.IDLE);
+            if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        if (TWO && (t < 260 || sand == null)) return;
         if (t % 20 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]", "kill @e[type=cat]", "effect clear @s");
         if (t < 200) return;
         String[] names = ARG[1].split(",");
@@ -448,15 +456,15 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; default -> 110; };
+            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; case "CORRIDA", "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
                 w.b.solo = BossState.IDLE;
                 w.b.force(BossState.IDLE);
-                double x = PLOT + 0.5, z = 6000.5;
-                w.b.moveTo(x, w.p.getY() + 0.1, z + 4.5, 180, 0);
-                w.p.connection.teleport(x, w.p.getY() + 0.1, z, 0, 8);
+                double x = ox(), z = oz();
+                w.b.moveTo(x, floor(w) + 0.1, z + 4.5, 180, 0);
+                w.p.connection.teleport(x, floor(w) + 0.1, z, 0, 8);
                 whole(w);
             });
         }
@@ -487,8 +495,8 @@ final class FightBot {
         else {
             // from his side of it, a little up: the two of them and what is between
             if (outside == null) outside = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 0, 0, 0);
-            look = new Vec3(PLOT + 0.5, k < 14 || look == null ? b.getY() : look.y, 6002.5);
-            Vec3 at = look.add(-7.5, 3.6, 0.5), d = look.add(0, 1.0, 0).subtract(at.add(0, outside.getEyeHeight(), 0));
+            look = new Vec3(ox(), k < 14 || look == null ? b.getY() : look.y, oz() + 2);
+            Vec3 at = TWO ? look.add(-17, 11, 3) : look.add(-7.5, 3.6, 0.5), d = look.add(0, 1.0, 0).subtract(at.add(0, outside.getEyeHeight(), 0));
             outside.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, (float) -(Mth.atan2(d.y, Math.hypot(d.x, d.z)) * Mth.RAD_TO_DEG));
             outside.yHeadRot = outside.yHeadRotO = outside.yBodyRot = outside.yBodyRotO = outside.getYRot();
             mc.setCameraEntity(outside);
@@ -519,7 +527,9 @@ final class FightBot {
         if (t == 170) there(mc, w -> {
             w.b.solo = BossState.IDLE;
             w.b.force(BossState.IDLE);
+            if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        if (TWO && (t < 260 || sand == null)) return;
         if (t % 40 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]");
         clear(mc);
         if (t < 190) return;
@@ -527,7 +537,7 @@ final class FightBot {
         int times = ARG.length > 2 ? Integer.parseInt(ARG[2]) : 8, k = t - since;
         LocalPlayer me = mc.player;
         BossState s = b.getBossState();
-        if (turn < 0 || k > 24 && s == BossState.IDLE && b.ticksInState() > 14 || k > 320) {
+        if (turn < 0 || k > 24 && s == BossState.IDLE && b.ticksInState() > 14 && !(TWO && loose(mc)) || k > 420) {
             if (turn >= 0) {
                 if (lost > 0) struck++;
                 if (++reps >= times) {
@@ -549,8 +559,8 @@ final class FightBot {
             there(mc, w -> {
                 w.b.solo = BossState.IDLE;
                 w.b.force(BossState.IDLE);
-                w.b.moveTo(PLOT + 0.5, w.p.getY() + 0.1, 6000.5 + from, 180, 0);
-                w.p.connection.teleport(PLOT + 0.5, w.p.getY() + 0.1, 6000.5, 0, 8);
+                w.b.moveTo(ox(), floor(w) + 0.1, oz() + from, 180, 0);
+                w.p.connection.teleport(ox(), floor(w) + 0.1, oz(), 0, 8);
                 whole(w);
             });
             hp = 0;
@@ -587,7 +597,7 @@ final class FightBot {
             mc.gameMode.attack(me, b);
             me.swing(InteractionHand.MAIN_HAND);
         }
-        if (!knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
+        if (!(TWO && arena(mc, me)) && !knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
     }
 
     /** Any screen (somebody pressed something in the window, a mod's own) holds the keys: it stood still and everything hit it. */
@@ -595,6 +605,21 @@ final class FightBot {
         if (mc.screen == null || mc.screen instanceof com.groid.papon.client.QteScreen) return;
         PaponMod.LOG.info("[drill] closed {}", mc.screen.getClass().getName());
         mc.setScreen(null);
+    }
+
+    private static double floor(Pair w) { return sand == null ? w.p.getY() : sand.y; }
+
+    private static boolean loose(Minecraft mc) { return ArenaBot.seen != null && ArenaBot.seen.loose(); }
+
+    /** Out of the way of whatever is loose on the sand. */
+    private static boolean arena(Minecraft mc, LocalPlayer me) {
+        there(mc, w -> ArenaBot.look(w.b));
+        boolean[] jump = {false};
+        Vec3 way = ArenaBot.way(mc, me, jump);
+        // (nothing of it is coming here: then it is him)
+        if ((way == null || way.equals(Vec3.ZERO)) && !jump[0]) return false;
+        go(mc, me, way == null ? Vec3.ZERO : way, jump[0]);
+        return true;
     }
 
     /** (The drill: it misses nothing.) */
@@ -810,6 +835,10 @@ final class FightBot {
                     go(mc, me, s == BossState.DASH_COMBO && k > 33 ? to.scale(-1) : side, false);
                     return true;
                 }
+                case P2_BARRAGE -> {
+                    go(mc, me, off, false);
+                    return true;
+                }
                 case GUARD, RIPOSTE_WIND, RIPOSTE, SWIPE, UPPERCUT, DRUNK_SWIG, DRUNK_FLURRY, COMAL_SLAM -> {
                     // (straight back, on the run)
                     go(mc, me, d < 7 ? to.scale(-1) : Vec3.ZERO, false);
@@ -835,8 +864,15 @@ final class FightBot {
                     go(mc, me, off, false);
                     return true;
                 }
+                case RALLADOR -> {
+                    // out of its reach for the two across; round him for the one down
+                    go(mc, me, k < 31 ? off : side, false);
+                    return true;
+                }
                 case BLINK -> {
-                    go(mc, me, side, false);
+                    // (the way it is running already, whichever side of it he comes up on)
+                    Vec3 v = me.getDeltaMovement().multiply(1, 0, 1);
+                    go(mc, me, v.length() > 0.08 && Math.abs(v.normalize().dot(to)) < 0.8 ? right.scale(Math.signum(v.dot(right))) : side, false);
                     return true;
                 }
                 case TO_VAN, DRINK_HANDLE -> {

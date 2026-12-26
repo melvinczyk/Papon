@@ -485,6 +485,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         lamplit = lamp;
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState().shop() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         Held.draw(entity, partialTick, buffers, keyLight(entity, light));
+        RuedoRenderer.around(entity, partialTick, pose, buffers, keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
         lamplit = false;
         tuning = null;
