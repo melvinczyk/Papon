@@ -20,7 +20,7 @@ STRAW = [(176, 134, 72), (208, 168, 92), (228, 196, 116), (242, 216, 144)]
 RED = [(138, 28, 38), (180, 38, 40), (204, 56, 46)]
 LEAF = [(30, 86, 58), (44, 116, 64), (62, 144, 74)]
 CLOTH = [(18, 62, 48), (28, 92, 56), (40, 120, 64), (70, 150, 82)]
-SPUD = [(104, 66, 44), (146, 98, 56), (180, 128, 74), (206, 156, 98)]
+SPUD = [(82, 50, 46), (116, 74, 50), (148, 100, 58), (176, 126, 72), (202, 154, 94), (224, 184, 122)]
 WOOD = [(84, 52, 38), (120, 78, 44), (152, 106, 62)]
 GOLD = [(156, 98, 34), (212, 156, 50), (248, 210, 92)]
 SHELL = [(118, 20, 32), (168, 30, 38), (206, 48, 44), (236, 92, 70)]
@@ -83,23 +83,43 @@ def cap(c):
     return [c([-8.5, 23, -8.5], [17, 4, 17], plain(CLOTH)), c([-5, 23, -15.5], [10, 1, 7], plain(CLOTH))]
 
 
-EYES = {(16, 4): ((3, 2), (11, 1)), (12, 4): ((4, 1),), (12, 3): ((7, 1),), (8, 3): ((3, 1),)}
+def lump(x, y, z, cell=3.6, seed=5):
+    """Smooth noise in his hat's own space, 0 to 1: a patch of skin runs on round a corner and from one lump to the other."""
+    def at(i, j, k):
+        n = (i * 73856093 ^ j * 19349663 ^ k * 83492791 ^ seed * 2654435761) & 0xffffffff
+        return ((n ^ n >> 13) * 1274126177 & 0xffff) / 0xffff
+    q = [v / cell for v in (x, y, z)]
+    b = [math.floor(v) for v in q]
+    f = [(v - w) ** 2 * (3 - 2 * (v - w)) for v, w in zip(q, b)]
+    return sum(at(b[0] + i, b[1] + j, b[2] + k) * (f[0] if i else 1 - f[0]) * (f[1] if j else 1 - f[1]) * (f[2] if k else 1 - f[2]) for i in (0, 1) for j in (0, 1) for k in (0, 1))
+
+
+# his eyes, by the side they are on and where (as it is seen): a dark crease under a brow of skin, the lit lip of the dimple under it
+EYES = {('north', 4): ((11, 1),), ('north', 3): ((3, 1),), ('south', 4): ((5, 2), (12, 1)), ('south', 3): ((3, 1),), ('east', 4): ((6, 1),), ('west', 4): ((3, 2),), ('west', 3): ((4, 1),),
+        ('up', 12): ((8, 4),)}
 
 
 def potato(c):
-    """A potato on his head: two lumps, a few eyes in it."""
-    def skin(face, w, h):
-        a = blank(w, h)
-        a[:] = (*SPUD[{'up': 3, 'north': 2, 'east': 2}.get(face, 1)], 255)
-        if face in SIDE and w > 8:                                 # (rounded off at its ends, dark where it sits on him)
-            a[:, [0, -1]] = a[h - 1:] = (*SPUD[1 if face in ('north', 'east') else 0], 255)
-        for x, y in EYES.get((w, h), ()) if face in SIDE else ():
-            px(a, x, y, SPUD[0]), px(a, x + 1, y, SPUD[0])
-        if face == 'up' and w == 12:
-            for x, y in ((3, 2), (8, 5)):
-                px(a, x, y, SPUD[0]), px(a, x + 1, y, SPUD[0])
-        return a
-    return [c([-8, 24, -6], [16, 4, 12], skin), c([-6, 28, -4], [12, 3, 8], skin)]
+    """A potato on his head: two lumps painted as one, round, its skin in soft patches, a few eyes in it."""
+    def skin(o):
+        def paint(face, w, h):
+            a = blank(w, h)
+            for v in range(h):
+                for u in range(w):
+                    x, y, z = {'north': (o[0] + u, o[1] + h - 1 - v, o[2] - .5), 'south': (o[0] + w - 1 - u, o[1] + h - 1 - v, -o[2] - .5), 'east': (o[0] - .5, o[1] + h - 1 - v, o[2] + w - 1 - u),
+                               'west': (-o[0] - .5, o[1] + h - 1 - v, o[2] + u), 'up': (o[0] + u, o[1] + (4 if w > 12 else 3) - .5, o[2] + v), 'down': (o[0] + u, o[1] - .5, o[2] + v)}[face]
+                    x, y, z = x + .5, y + .5, z + .5
+                    n = np.array([x / 64, (y - 26) / 20, z / 36])          # out from the middle of one long potato
+                    n = n / np.linalg.norm(n)
+                    lit = .52 * n[1] - .30 * n[2] - .22 * n[0]
+                    k = 2.75 + 1.75 * lit + 2.6 * (lump(x, y, z) - .5) - (.8 if y < 25 else 0)
+                    px(a, u, v, SPUD[max(1, min(5, int(round(k))))])
+            for u, v in EYES.get((face, w if face == 'up' else h), ()):
+                for q, r, k in ((-1, 0, 1), (0, 0, 0), (1, 0, 0), (0, 1, 5), (1, 1, 4), (0, -1, 2), (1, -1, 2)):
+                    px(a, u + q, v + r, SPUD[k])
+            return lie(face, a) if face not in SIDE else a
+        return paint
+    return [c(o, z, skin(o)) for o, z in (([-8, 24, -6], [16, 4, 12]), ([-6, 28, -4], [12, 3, 8]))]
 
 
 def stick(face, w, h):
@@ -151,7 +171,7 @@ def fiesta(look):
     felt = [d(cloth[0], .75), cloth[0], cloth[1], cloth[2]]
     return {'sombrero': {**dict(zip(STRAW, straw)), **dict(zip(RED, (d(a, .6), d(a, .8), a))), **dict(zip(LEAF, (d(b, .6), d(b, .8), b)))},
             'cap': dict(zip(CLOTH, felt)),
-            'foam_hat': dict(zip(SPUD, (cal.MARIGOLD[0], d(cal.MARIGOLD[1], .8), cal.MARIGOLD[1], cal.MARIGOLD[2]))),
+            'foam_hat': dict(zip(SPUD, (d(cal.MARIGOLD[0], .7), cal.MARIGOLD[0], (214, 104, 24), cal.MARIGOLD[1], (255, 180, 44), cal.MARIGOLD[2]))),
             'maraca_r': {**dict(zip(SHELL, felt)), LEAF[1]: d(a, .8), LEAF[2]: a}}
 
 
