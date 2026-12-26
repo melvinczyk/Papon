@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class FryingOilBlock extends Block {
     /** Share of maximum health a tick in the oil (x {@link #FIREPROOF} for the fire-immune), and on the way in. */
-    public static final float PER_TICK = 0.0125F, DUNK = 0.08F, FIREPROOF = 1.5F;
+    public static final float PER_TICK = 0.00625F, DUNK = 0.08F, FIREPROOF = 1.5F;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
     private static final VoxelShape FLOOR = Block.box(0, 0, 0, 16, 7, 16);
 

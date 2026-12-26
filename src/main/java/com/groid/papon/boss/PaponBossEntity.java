@@ -7360,7 +7360,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (target != null && horizontalDistanceSqr(target.position()) > 2.6 * 2.6) setDeltaMovement(look.x * 0.2, getDeltaMovement().y, look.z * 0.2);
             for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 3.6, 50)) {
                 e.invulnerableTime = 0;
-                if (strike(e, 2.5F, ModDamage.SPATULA, false)) {
+                if (strike(e, 1.2F, ModDamage.SPATULA, false)) {
                     e.setDeltaMovement(look.x * 0.1, e.getDeltaMovement().y, look.z * 0.1);
                     e.hurtMarked = true;
                 }
@@ -7372,7 +7372,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t > BARRAGE_TO) setDeltaMovement(0, getDeltaMovement().y, 0);
         if (t == BARRAGE_SLAM) {
             for (LivingEntity e : around(level, 4.2)) {
-                if (strike(e, 12F, ModDamage.BELLY_FLOP, true)) {
+                if (strike(e, 10F, ModDamage.BELLY_FLOP, true)) {
                     Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize();
                     e.setDeltaMovement(away.scale(1.0).add(0, 0.6, 0));
                     e.hurtMarked = true;

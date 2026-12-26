@@ -717,6 +717,11 @@ final class FightBot {
             return;
         }
         BossState s = b.getBossState();
+        if (TWO && t == 170) there(mc, w -> {
+            w.b.force(BossState.IDLE);
+            sand = w.b.devPhaseTwo(w.p.serverLevel());
+        });
+        if (TWO && (t < 260 || sand == null)) return;
         if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || me.isSpectator() || s == BossState.REMATCH) {
             keys(mc, 0, 0, false, false);
             if (me.isSpectator() && hp > 0) {
@@ -760,7 +765,7 @@ final class FightBot {
             landed++;
         }
         if (SKILL == 0) keys(mc, d > 2.4 ? 1 : 0, 0, false, d > 6);
-        else if (SKILL >= 2 && knows(mc, me, b, s, d)) {
+        else if (SKILL >= 2 && (TWO && arena(mc, me) || knows(mc, me, b, s, d))) {
             // (what he is doing has its own answer)
         } else {
             boolean dodging = dodgeAt > 0 && t >= dodgeAt && t < dodgeAt + 22;
@@ -768,7 +773,7 @@ final class FightBot {
             if (dodging) keys(mc, d < 4 ? -1 : 0, dodgeWay, t == dodgeAt + 4, true);
             else keys(mc, d > 2.8 ? 1 : 0, d < 5 ? strafe : 0, me.horizontalCollision, d > 5);
         }
-        if (b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
+        if (TWO ? s == BossState.P3_KNOCKBACK : b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
         else if (t - start > SECONDS * 20) finish(mc, b, t);
     }
 

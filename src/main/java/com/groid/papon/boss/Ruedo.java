@@ -47,7 +47,7 @@ final class Ruedo {
     static final int[] GRATE = {15, 29, 48};
 
     private final PaponBossEntity him;
-    private int corridaCd = 260, molcajeteCd = 480, salCd = 120, banderillasCd = 60, remolinoCd = 340, ralladorCd = 40;
+    private int corridaCd = 160, molcajeteCd = 320, salCd = 120, banderillasCd = 60, remolinoCd = 340, ralladorCd = 40;
     @Nullable private UUID bull, pestle, shaker;
     private final List<UUID> standing = new ArrayList<>();
     private final List<Vec3> spots = new ArrayList<>();
@@ -94,8 +94,8 @@ final class Ruedo {
 
     void clear(ServerLevel level) {
         sweep(level);
-        corridaCd = 260;
-        molcajeteCd = 480;
+        corridaCd = 160;
+        molcajeteCd = 320;
         salCd = 120;
         banderillasCd = 60;
         remolinoCd = 340;
