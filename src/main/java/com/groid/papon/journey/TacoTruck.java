@@ -204,13 +204,13 @@ public final class TacoTruck {
         }
     }
 
-    /** A flat strip for the line: a dirt path down the middle, grass for the walkway beside it. */
+    /** A flat strip for the line: a dirt path down the middle, grass for the walkway on one side of it and for whoever has to sleep there on the other. */
     private static void prepareLane(ServerLevel level, TacoLine line, int length) {
         Direction out = line.out();
         Direction side = line.side();
         BlockPos w = line.window();
         for (int along = 0; along <= length; along++) {
-            for (int lat = -1; lat <= 3; lat++) {
+            for (int lat = -3; lat <= 3; lat++) {
                 int x = w.getX() + out.getStepX() * along + side.getStepX() * lat;
                 int z = w.getZ() + out.getStepZ() * along + side.getStepZ() * lat;
                 BlockState top = lat == 0 && along >= 1 ? Blocks.DIRT_PATH.defaultBlockState()

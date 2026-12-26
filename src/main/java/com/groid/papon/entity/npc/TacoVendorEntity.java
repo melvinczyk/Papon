@@ -386,12 +386,13 @@ public class TacoVendorEntity extends TacoNpc {
 
         switch (getVendorState()) {
             case IDLE -> {
+                if (stateTicks >= 12 && closingTime(level)) setVendorState(VendorState.CLOSED);
                 if (stateTicks < 12 || head == null || !serving) break;
                 if (head.position().distanceToSqr(line.slot(0)) > AT_WINDOW * AT_WINDOW) break;
                 if (head instanceof TacoCustomerEntity c && c.isWaitingInLine()) {
                     setVendorState(VendorState.TAKING_ORDER);
                     c.beginOrder();
-                } else if (head instanceof WanderingPaponEntity) {
+                } else if (head instanceof WanderingPaponEntity w && w.getPaponState() == com.groid.papon.entity.PaponState.QUEUED) {
                     setVendorState(VendorState.INSPECTING);
                 }
             }
@@ -445,12 +446,54 @@ public class TacoVendorEntity extends TacoNpc {
                 return;
             }
             case GREETING -> setVendorState(VendorState.IDLE);
+            case CLOSED -> {
+                if (stateTicks == 4) line(ChatFormatting.GOLD, "closed", false, true, 50);
+                if (stateTicks == SHUT_AT) level.playSound(null, shutter().x, shutter().y, shutter().z, sound("boss.shutter_down"), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                if (stateTicks > SHUT_AT + 40 && !closingTime(level)) setVendorState(VendorState.OPENING);
+            }
+            case OPENING -> {
+                if (stateTicks == 4) level.playSound(null, shutter().x, shutter().y, shutter().z, sound("boss.shutter_up"), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                if (stateTicks == 26) line(ChatFormatting.GOLD, "dawn", false, true, 50);
+                if (stateTicks >= VendorState.OPENING.duration) setVendorState(VendorState.IDLE);
+            }
         }
         if (line != null && tickCount % 200 == 7 && !getVendorState().unmasking()) TacoTruckScene.ensureGerbin(level, line);
 
         assignSlots(members);
         if (tickCount % 20 == 0) statusToPlayers(level, members);
     }
+
+    /** When in {@link VendorState#CLOSED} the shutter comes down, and how long it takes. */
+    private static final int SHUT_AT = 30, SHUT = 17;
+
+    /** Sundown to sunup by the world's clock. Where there is neither, he never closes. */
+    private static boolean closingTime(ServerLevel level) {
+        if (level.dimensionType().hasFixedTime()) return false;
+        long t = Math.floorMod(level.getDayTime(), 24000L);
+        return t >= 12000 && t < 23800;
+    }
+
+    /** Shut for the night, or about to be. */
+    public boolean isClosed() { return getVendorState() == VendorState.CLOSED; }
+
+    private Vec3 shutter() { return line.counter().add(0, 1, 0); }
+
+    /** (Drawn: client/VendorRenderer.) How far down the shutter is, 0 .. 1: it drops, and bounces once on the counter. Down already for whoever has only just come. */
+    public float shutter(float partial) {
+        float t = ticksInState() + partial;
+        if (getVendorState() == VendorState.OPENING) {
+            float u = net.minecraft.util.Mth.clamp((t - 4) / 24, 0, 1);
+            return 1 - u * u * (3 - 2 * u);
+        }
+        if (!isClosed()) return 0;
+        if (tickCount - ticksInState() < 4) return 1;
+        float u = (t - SHUT_AT) / SHUT;
+        return u <= 0 ? 0 : u < 1 ? (float) Math.pow(u, 1.7) : 1 - 0.035F * Math.max(0, net.minecraft.util.Mth.sin(Math.min(1, (u - 1) * 3.4F) * net.minecraft.util.Mth.PI));
+    }
+
+    /** (The shutter is five blocks wide.) */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return super.getBoundingBoxForCulling().inflate(3, 1, 3); }
 
     /** The queue as live entities, dropping anyone gone for good. */
     private List<Entity> resolveQueue(ServerLevel level) {
@@ -478,7 +521,7 @@ public class TacoVendorEntity extends TacoNpc {
             Entity e = members.get(i);
             if (e instanceof TacoCustomerEntity c) {
                 c.setLineSlot(getUUID(), line, i);
-            } else if (e instanceof WanderingPaponEntity w) { w.setLineSlot(getUUID(), line, i, served, total); }
+            } else if (e instanceof WanderingPaponEntity w) { w.setLineSlot(getUUID(), line, i, served, total, isClosed()); }
         }
     }
 
@@ -517,13 +560,13 @@ public class TacoVendorEntity extends TacoNpc {
                 papon = true;
             }
         }
-        Component msg = serving
+        Component msg = s == VendorState.CLOSED || s == VendorState.OPENING ? Component.translatable("status.papon.line.closed").withStyle(ChatFormatting.LIGHT_PURPLE) : serving
                 ? Component.translatable(papon ? "status.papon.line.papon" : "status.papon.line.you", ahead)
                         .withStyle(ChatFormatting.GOLD)
                 : Component.translatable("status.papon.line.join").withStyle(ChatFormatting.RED);
         Vec3 spot = playerSlot();
         for (ServerPlayer p : level.players()) { if (p.distanceToSqr(spot) < 48 * 48) p.displayClientMessage(msg, true); }
-        if (!serving) { level.sendParticles(ParticleTypes.HAPPY_VILLAGER, spot.x, spot.y + 0.2, spot.z, 10, 0.45, 0.05, 0.45, 0); }
+        if (!serving && !isClosed()) { level.sendParticles(ParticleTypes.HAPPY_VILLAGER, spot.x, spot.y + 0.2, spot.z, 10, 0.45, 0.05, 0.45, 0); }
     }
 
     private void cookingEffects(ServerLevel level) {
@@ -581,7 +624,7 @@ public class TacoVendorEntity extends TacoNpc {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (!level().isClientSide) {
-            String key = getVendorState().unmasking() ? "message.papon.vendor_furious" : "message.papon.vendor_busy";
+            String key = getVendorState().unmasking() ? "message.papon.vendor_furious" : isClosed() ? "status.papon.line.closed" : "message.papon.vendor_busy";
             player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
@@ -598,7 +641,7 @@ public class TacoVendorEntity extends TacoNpc {
     private PlayState animate(AnimationState<TacoVendorEntity> event) {
         RawAnimation current = event.getController().getCurrentRawAnimation();
         RawAnimation next = switch (getVendorState()) {
-            case IDLE -> IDLE;
+            case IDLE, CLOSED, OPENING -> IDLE;
             case TAKING_ORDER -> TAKE_ORDER;
             case COOKING -> COOK;
             case SERVING -> SERVE;

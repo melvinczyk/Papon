@@ -1,0 +1,510 @@
+package com.groid.papon.client.dev;
+
+import com.groid.papon.PaponMod;
+import com.groid.papon.client.BossRenderer;
+import com.groid.papon.client.Cinematic;
+import com.groid.papon.boss.BossState;
+import com.groid.papon.boss.PaponBossEntity;
+import com.groid.papon.fight.Fight;
+import com.groid.papon.fight.FightRules;
+import com.groid.papon.registry.ModDamage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * The fight tested in the game, by the numbers (client/dev/AutoShot sends it the ticks):
+ * <ul>
+ * <li>{@code -Pautoshot=even}: somebody with absurd stats walks in; are they the same as anybody, do they do and take what the file says, do they heal no more than it lets them, are they out in the
+ * air and back in, and does the phase start again with its last line when nobody is left. {@code [even] PASS/FAIL} each; pictures papon_even_*.</li>
+ * <li>{@code -Pautoshot=views[:one,knockdown,...]}: is every scene seen, by whoever is out of it too? The last line of each phase after nobody is left, and phase two's and four's own scenes watched from the air: how much of
+ * each state the camera was on, and he in the picture ({@code [views]}); pictures papon_views_*.</li>
+ * <li>{@code -Pautoshot=closed}: a truck as the sun goes down: shut, everybody waiting, Papon asleep beside his place, and open again in the morning ({@code [even]}; pictures papon_closed_*).</li>
+ * <li>{@code -Pautoshot=bot[:seconds[:skill]]}: somebody plays it. Skill 0 stands in front of him and swings; 1 walks about, sees a blow coming seven ticks late and steps out of it. At the end a line for every
+ * attack: how often he did it, how often it hit, for how much, and what the phase took.</li>
+ * </ul>
+ */
+final class FightBot {
+    private static final String MODE = System.getProperty("papon.autoshot", "");
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), ON = EVEN || BOT || VIEWS || SHUT;
+    private static final String[] ARG = MODE.split(":");
+    private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
+    private static final int X = 7000, Z = 7000;
+    private static int bad;
+
+    private FightBot() {}
+
+    static void tick(Minecraft mc, int t) {
+        if (t == 40) AutoShot.run("gamemode survival", "effect clear @s", "time set 5000", "gamerule doDaylightCycle false", "weather clear 100000", "gamerule doMobSpawning false", "difficulty hard",
+                "kill @e[type=papon:caravan]", "kill @e[type=papon:papon_boss]", "tp @s " + X + " 200 " + Z, "effect give @s slow_falling 20 0 true");
+        if (t == 90) AutoShot.run("execute positioned " + X + " 0 " + Z + " positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "clear @s", "effect clear @s");
+        if (t == 100) mc.player.getInventory().selected = 0;
+        if (SHUT) closed(mc, t);
+        else if (VIEWS) views(mc, t);
+        else if (EVEN) even(mc, t);
+        else bot(mc, t);
+    }
+
+    private static PaponBossEntity him(Minecraft mc) { return mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(120)).stream().findFirst().orElse(null); }
+
+    /** On the server, with the two of them. */
+    private static void there(Minecraft mc, Consumer<Pair> with) {
+        var srv = mc.getSingleplayerServer();
+        UUID id = mc.player.getUUID();
+        srv.execute(() -> {
+            ServerPlayer p = srv.getPlayerList().getPlayer(id);
+            if (p == null) return;
+            PaponBossEntity b = p.serverLevel().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(120)).stream().findFirst().orElse(null);
+            if (b != null) with.accept(new Pair(p, b));
+        });
+    }
+
+    private record Pair(ServerPlayer p, PaponBossEntity b) {}
+
+    private static void check(String what, boolean ok, Object... values) {
+        if (!ok) bad++;
+        StringBuilder s = new StringBuilder();
+        for (Object v : values) s.append(' ').append(v instanceof Number n ? String.format(Locale.ROOT, "%.3f", n.doubleValue()) : v);
+        PaponMod.LOG.info("[even] {} {}:{}", ok ? "PASS" : "FAIL", what, s);
+    }
+
+    private static boolean near(double a, double b, double by) { return Math.abs(a - b) <= by; }
+
+    static void shot(Minecraft mc, String name) { Screenshot.grab(mc.gameDirectory, "papon_" + name + ".png", mc.getMainRenderTarget(), m -> {}); }
+
+    // ------------------------------------------------------------------ are they all the same
+
+    private static int step, since, swings;
+    private static double before;
+    private static float hp;
+
+    private static void next(int t) {
+        step++;
+        since = t;
+    }
+
+    private static void even(Minecraft mc, int t) {
+        if (t == 110) AutoShot.run("attribute @s minecraft:generic.max_health base set 900", "attribute @s minecraft:generic.armor base set 30", "attribute @s minecraft:generic.attack_damage base set 2000",
+                "attribute @s minecraft:generic.movement_speed base set 0.3", "effect give @s speed 1000 3 true", "effect give @s strength 1000 9 true", "effect give @s resistance 1000 3 true",
+                "effect give @s regeneration 1000 5 true", "give @s netherite_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:200s}]}",
+                "item replace entity @s armor.chest with netherite_chestplate{Enchantments:[{id:\"minecraft:protection\",lvl:20s}]}");
+        if (t == 130) AutoShot.run("execute at @s rotated 0 0 run papon boss");
+        if (t > 6000) mc.stop();
+        PaponBossEntity b = him(mc);
+        if (step == 7) {
+            own(mc, t - since);
+            return;
+        }
+        if (t < 140 || b == null) return;
+        BossState s = b.getBossState();
+        int k = t - since;
+        FightRules r = FightRules.get();
+        LocalPlayer me = mc.player;
+        switch (step) {
+            case 0 -> {
+                if (s == BossState.IDLE || !s.intro() && s != BossState.ROAR) next(t);
+                if (step == 1 && ARG.length > 1) step = 5;          // (even:reset, only what happens when nobody is left)
+            }
+            case 1 -> {
+                if (k == 15) there(mc, w -> {
+                    double dmg = w.p.getAttributeValue(Attributes.ATTACK_DAMAGE), sp = w.p.getAttributeValue(Attributes.ATTACK_SPEED);
+                    check("health", near(w.p.getMaxHealth(), r.health(), 0.01), w.p.getMaxHealth());
+                    check("armour", near(w.p.getArmorValue(), 20, 0.5), w.p.getAttributeValue(Attributes.ARMOR), w.p.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+                    check("a second of swings", near(dmg * sp, r.damagePerSecond, 0.05), dmg, sp);
+                    check("on foot", near(w.p.getAttributeValue(Attributes.MOVEMENT_SPEED), 0.12, w.p.isSprinting() ? 0.04 : 0.001), w.p.getAttributeValue(Attributes.MOVEMENT_SPEED));
+                    PaponBossEntity.devFrozen = true;
+                });
+                if (k == 20) AutoShot.run("execute as @e[type=papon:papon_boss,limit=1] at @s rotated as @s run tp @p ^ ^ ^-2.2 ~ 0", "papon bossstate IDLE");
+                if (k == 30) {
+                    before = b.getHealth();
+                    swings = 0;
+                }
+                if (k > 30 && k <= 430) {
+                    there(mc, w -> { if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE); });          // (he stands still for it: no comal up, no stepping aside)
+                    face(me, b.position().add(0, 1.2, 0), 180);
+                    if (me.getAttackStrengthScale(0) >= 1 && me.distanceTo(b) < 4) {
+                        mc.gameMode.attack(me, b);
+                        me.swing(InteractionHand.MAIN_HAND);
+                        swings++;
+                    }
+                }
+                if (k == 436) {
+                    double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth() / 20;
+                    check("twenty seconds of swings, a second of them", did > r.damagePerSecond * 0.75 && did < r.damagePerSecond * 1.08, did, swings);
+                    next(t);
+                }
+            }
+            case 2 -> {
+                if (k == 60) before = b.getHealth();
+                if (k > 60 && k <= 160) there(mc, w -> {
+                    w.b.setBossState(BossState.IDLE);
+                    w.b.hurt(w.b.damageSources().playerAttack(w.p), 1_000_000F);
+                });
+                if (k == 166) {
+                    double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth();
+                    double most = r.damagePerSecond * (2 + r.crit * 5);
+                    check("a million a tick for five seconds", did > r.damagePerSecond && did <= most * 1.02, did, most);
+                    next(t);
+                }
+            }
+            case 3 -> {
+                if (k == 1) there(mc, w -> {
+                    ServerLevel l = w.p.serverLevel();
+                    w.p.removeAllEffects();
+                    w.p.setHealth(w.p.getMaxHealth());
+                    w.p.invulnerableTime = 0;
+                    float was = w.p.getHealth();
+                    w.p.hurt(ModDamage.of(l, ModDamage.SPATULA, w.b, w.b), 10F);
+                    check("a blow of ten through netherite, protection XX and armour", near(was - w.p.getHealth(), 10, 0.01), was - w.p.getHealth());
+                });
+                if (k == 60) there(mc, w -> {
+                    float was = w.p.getHealth();
+                    w.p.heal(100);
+                    w.p.heal(100);
+                    check("all the healing there is", w.p.getHealth() - was <= r.healAtOnce + 0.01 && w.p.getHealth() > was, w.p.getHealth() - was);
+                });
+                if (k == 62) there(mc, w -> w.p.setHealth(10));
+                if (k == 64) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));
+                if (k == 68) there(mc, w -> check("health out of nowhere", w.p.getHealth() < 20, w.p.getHealth()));
+                if (k == 80) there(mc, w -> {
+                    w.p.getAbilities().mayfly = w.p.getAbilities().flying = true;
+                    w.p.onUpdateAbilities();
+                });
+                if (k == 84) there(mc, w -> {
+                    check("nobody flies like a god", !w.p.getAbilities().flying);
+                    w.p.getAbilities().mayfly = false;
+                    w.p.onUpdateAbilities();
+                });
+                if (k == 120) {
+                    there(mc, w -> {
+                        w.p.setHealth(w.p.getMaxHealth());
+                        for (int i = 0; i < 6; i++) {
+                            w.p.invulnerableTime = 0;
+                            w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 15F);
+                        }
+                        check("no combo kills from full", w.p.isAlive() && !w.p.isSpectator() && w.p.getHealth() > 1, w.p.getHealth());
+                    });
+                    next(t);
+                }
+            }
+            case 4 -> {
+                // somebody else still up: out, and back when the time is up
+                if (k == 40) there(mc, w -> {
+                    partner(w.b, true);
+                    kill(w);
+                });
+                if (k == 44) there(mc, w -> check("out", w.p.isSpectator() && w.p.isAlive(), w.p.gameMode.getGameModeForPlayer()));
+                if (k == 50) PaponBossEntity.devFrozen = false;
+                if (k == 60 || k == 80 || k == 160 || k == 400) {
+                    mc.options.hideGui = false;
+                    shot(mc, "even_out_" + k);
+                }
+                if (k == 40 + 20 * r.returnSeconds + 60) {
+                    there(mc, w -> {
+                        check("back", w.p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && near(w.p.getMaxHealth(), r.health(), .01), w.p.gameMode.getGameModeForPlayer(), w.p.getHealth(), w.p.distanceTo(w.b));
+                        partner(w.b, false);
+                        w.p.getInventory().clearContent();
+                    });
+                    shot(mc, "even_back");
+                    next(t);
+                }
+            }
+            case 5 -> {
+                if (k == 30) there(mc, FightBot::kill);
+                if (k == 31) before = 0;
+                if (s == BossState.REMATCH && before == 0) {
+                    before = t;
+                    PaponMod.LOG.info("[even] nobody left: he is at it");
+                }
+                if (before > 0 && s == BossState.REMATCH && (t - before) % 12 == 6) shot(mc, "even_rematch_" + (int) (t - before));
+                if (before > 0 && s == BossState.CHUG && b.ticksInState() != 1) {
+                    check("his last line only", b.ticksInState() > 300, b.ticksInState());
+                    next(t);
+                } else if (k > 400) {
+                    check("he starts again", false, s);
+                    next(t);
+                }
+            }
+            case 6 -> {
+                if (k % 14 == 4 && k < 120) shot(mc, "even_line_" + k);
+                if (k % 10 == 0) PaponMod.LOG.info("[even] here {} {} at {}", s, b.ticksInState(), b.position());
+                if (k % 10 == 0) there(mc, w -> PaponMod.LOG.info("[even] {} {} at {} on the ground {} through it {} flying {}", w.b.getBossState(), w.b.ticksInState(), w.b.position(), w.b.onGround(), w.b.noPhysics, w.b.isNoGravity()));
+                if (s == BossState.IDLE || k > 400) {
+                    there(mc, w -> {
+                        check("the phase from the start", near(w.b.getHealth(), w.b.getMaxHealth(), 1) && w.p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && w.p.getHealth() > r.health() - 1,
+                                w.b.getHealth(), w.p.getHealth(), w.p.gameMode.getGameModeForPlayer(), w.p.distanceTo(w.b));
+                        w.b.discard();
+                    });
+                    next(t);
+                }
+            }
+            default -> {}
+        }
+        if (step == 0 && t > 1200) {
+            PaponMod.LOG.info("[even] FAIL he never got to the fight: {}", s);
+            mc.stop();
+        }
+    }
+
+    /** He is gone: everything of their own is back. */
+    private static void own(Minecraft mc, int k) {
+        if (k == 90) there0(mc, p -> {
+            check("their own again", p.getMaxHealth() > 800, p.getMaxHealth(), p.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            for (String c : new String[]{"attribute @s minecraft:generic.max_health base set 20", "attribute @s minecraft:generic.armor base set 0", "attribute @s minecraft:generic.attack_damage base set 1",
+                    "attribute @s minecraft:generic.movement_speed base set 0.1", "clear @s"}) p.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), c);
+            PaponMod.LOG.info("[even] {}", bad == 0 ? "ALL PASS" : bad + " FAILED");
+        });
+        if (k == 110) mc.stop();
+    }
+
+    private static void there0(Minecraft mc, Consumer<ServerPlayer> with) {
+        var srv = mc.getSingleplayerServer();
+        UUID id = mc.player.getUUID();
+        srv.execute(() -> with.accept(srv.getPlayerList().getPlayer(id)));
+    }
+
+    private static void kill(Pair w) {
+        w.p.setAbsorptionAmount(0);
+        w.p.setHealth(1);
+        w.p.invulnerableTime = 0;
+        w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 30F);
+    }
+
+    /** Somebody else in the fight, on their feet, who is nowhere to be seen. */
+    @SuppressWarnings("unchecked")
+    private static void partner(PaponBossEntity b, boolean there) {
+        try {
+            var f = Fight.class.getDeclaredField("in");
+            f.setAccessible(true);
+            Map<UUID, Object> in = (Map<UUID, Object>) f.get(Fight.of(b));
+            UUID id = new UUID(7, 7);
+            if (!there) {
+                in.remove(id);
+                return;
+            }
+            var c = Class.forName(Fight.class.getName() + "$Challenger").getDeclaredConstructor(UUID.class, FightRules.class);
+            c.setAccessible(true);
+            in.put(id, c.newInstance(id, FightRules.get()));
+        } catch (ReflectiveOperationException e) { PaponMod.LOG.error("[even] no partner", e); }
+    }
+
+    // ------------------------------------------------------------------ the truck at night
+
+    private static com.groid.papon.entity.npc.VendorState vendorWas;
+    private static com.groid.papon.entity.PaponState paponWas;
+
+    private static void closed(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("papon escort true", "time set 11900", "gamemode spectator", "tp @s 5000 0 5000");
+        if (t == 130) AutoShot.run("execute positioned 5000 0 5000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+        if (t < 170) return;
+        var v = mc.level.getEntitiesOfClass(com.groid.papon.entity.npc.TacoVendorEntity.class, mc.player.getBoundingBox().inflate(200)).stream().findFirst().orElse(null);
+        var p = mc.level.getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, mc.player.getBoundingBox().inflate(200)).stream().findFirst().orElse(null);
+        if (v == null || p == null) return;
+        if (v.getVendorState() != vendorWas || p.getPaponState() != paponWas) PaponMod.LOG.info("[closed] {}: vendor {}, Papon {} at {}", t, vendorWas = v.getVendorState(), paponWas = p.getPaponState(), p.position());
+        boolean him = t > 600 && t < 820 || t > 1000 && t < 1080;
+        // (from the front of it, a little to one side; then beside him)
+        if (t % 5 == 0) AutoShot.run(him ? "execute as @e[type=papon:wandering_papon,limit=1,sort=nearest] at @s run tp @p ~-4.5 ~1.6 ~-3 facing ~ ~0.8 ~" : "execute as @e[type=papon:taco_vendor,limit=1,sort=nearest] at @s run tp @p ^3.6 ^0.3 ^10 facing ^ ^1.2 ^2");
+        if (t == 260) check("open before sundown", !v.isClosed(), v.getVendorState());
+        if (t == 300) AutoShot.run("time set 12100");
+        if (t > 300 && t < 470 && t % 20 == 0 && !v.isClosed()) AutoShot.run("execute as @e[type=papon:taco_vendor,limit=1] at @s run papon serve");
+        if (t == 480) check("shut after it", v.isClosed(), v.getVendorState());
+        if (t == 500) AutoShot.run("time set 14000");
+        if (t == 810) check("Papon sleeps by his place", p.getPaponState() == com.groid.papon.entity.PaponState.SLEEPING, p.getPaponState());
+        if (t == 815) check("still shut", v.isClosed(), v.getVendorState());
+        if (t == 820) AutoShot.run("time set 23850");
+        if (t == 1100) {
+            check("open in the morning", !v.isClosed() && !v.getVendorState().unmasking(), v.getVendorState());
+            check("Papon back in line", p.getPaponState() == com.groid.papon.entity.PaponState.QUEUED, p.getPaponState());
+        }
+        if (t >= 300 && t < 400 && t % 6 == 2 || t > 400 && t % 40 == 2 || t > 820 && t < 900 && t % 8 == 2) shot(mc, "closed_" + String.format(Locale.ROOT, "%04d", t) + "_" + v.getVendorState() + "_" + p.getPaponState());
+        if (t == 1140) {
+            AutoShot.run("papon escort false", "gamemode survival");
+            mc.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------ is all of it seen
+
+    /** What is watched: how it is brought about, whether from the air, the scene it has to come to. */
+    private record Watch(String name, String state, boolean fromTheAir, BossState last) {}
+
+    private static final Watch[] WATCH = java.util.Arrays.stream(new Watch[]{
+            new Watch("one", null, false, BossState.CHUG), new Watch("knockdown", "P2_KNEEL", true, BossState.P2_RESUME), new Watch("two", null, false, BossState.P2_RESUME),
+            new Watch("god", "P3_KNOCKBACK", true, BossState.P3_DANCE), new Watch("three", null, false, BossState.P3_DANCE), new Watch("guardian", "P4_FALL", true, BossState.P4_GOODTIME),
+            new Watch("four", null, false, BossState.P4_GOODTIME)}).filter(w -> ARG.length < 2 || List.of(ARG[1].split(",")).contains(w.name)).toArray(Watch[]::new);
+    private static final Map<String, int[]> SEEN = new java.util.LinkedHashMap<>();
+    private static boolean came;
+
+    private static void views(Minecraft mc, int t) {
+        // (at midnight: it is day where he is all the same)
+        if (t == 130) AutoShot.run("time set 18000", "execute at @s rotated 0 0 run papon boss");
+        PaponBossEntity b = him(mc);
+        if (t < 140 || b == null) return;
+        BossState s = b.getBossState();
+        int k = t - since;
+        if (step == 0) {
+            if (!s.intro() && s != BossState.ROAR) next(t);
+            return;
+        }
+        if (step > WATCH.length) {
+            if (k == 40) mc.stop();
+            return;
+        }
+        Watch w = WATCH[step - 1];
+        if (k == 10) there(mc, q -> {
+            came = false;
+            partner(q.b, w.fromTheAir);
+            kill(q);
+        });
+        if (k == 50 && w.state != null) AutoShot.run("papon bossstate " + w.state);
+        if (k < 14) return;
+        boolean scene = s.cutscene() || s == BossState.CHUG || s == BossState.ROAR && b.ticksInState() < 30;
+        came |= s == w.last;
+        if (scene) {
+            int[] n = SEEN.computeIfAbsent(w.name + " " + s, x -> new int[4]);
+            n[0]++;
+            if (Cinematic.isActive()) n[1]++;
+            if (inPicture(mc, b)) n[2]++;
+            if (mc.player.isSpectator()) n[3]++;
+            if (n[0] % (w.state == null ? 14 : 34) == 6) shot(mc, "views_" + step + w.name + "_" + String.format(Locale.ROOT, "%04d", k) + "_" + s);
+        } else if (came || k > 6000) {
+            SEEN.forEach((a, n) -> PaponMod.LOG.info("[views] {}: {} ticks, camera on {}, he is in the picture {}, watched from the air {}", a, n[0], n[1], n[2], n[3]));
+            SEEN.clear();
+            check(w.name + ": the scene came, and it is over", came, s);
+            there(mc, q -> {
+                partner(q.b, false);
+                PaponMod.LOG.info("[views] {} after it: {} at {} blocks from him", w.name, q.p.gameMode.getGameModeForPlayer(), String.format(Locale.ROOT, "%.1f", q.p.distanceTo(q.b)));
+            });
+            next(t);
+        }
+    }
+
+    /** His face is on the screen, clear of the bars, and nothing in front of it. */
+    private static boolean inPicture(Minecraft mc, PaponBossEntity b) {
+        var cam = mc.gameRenderer.getMainCamera();
+        var face = BossRenderer.facePos(b);
+        var d = face.subtract(cam.getPosition());
+        double ahead = d.dot(new net.minecraft.world.phys.Vec3(cam.getLookVector())), tall = Math.tan(Math.toRadians(Cinematic.isActive() ? Cinematic.fov() : mc.options.fov().get()) / 2);
+        if (ahead < 0.2) return false;
+        double x = d.dot(new net.minecraft.world.phys.Vec3(cam.getLeftVector())) / ahead / tall / mc.getWindow().getWidth() * mc.getWindow().getHeight(), y = d.dot(new net.minecraft.world.phys.Vec3(cam.getUpVector())) / ahead / tall;
+        return Math.abs(x) < 1 && Math.abs(y) < 0.8 && mc.level.clip(new net.minecraft.world.level.ClipContext(cam.getPosition(), face, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    // ------------------------------------------------------------------ somebody playing it
+
+    /** One attack of his, over the whole run. */
+    private static final class Tally {
+        int times, hit;
+        double hurt;
+    }
+
+    private static final Map<String, Tally> TALLY = new TreeMap<>();
+    private static BossState was = BossState.IDLE, last = BossState.IDLE;
+    private static int wasFor, start = -1, deaths, landed, close, open, dodgeAt = -1, dodgeWay = 1, strafe = 1;
+    private static boolean counted;
+    private static final List<String> LINE = new ArrayList<>();
+
+    private static void bot(Minecraft mc, int t) {
+        if (t == 110) AutoShot.run("give @s netherite_sword", "effect give @s saturation 100000 1 true");
+        if (t == 130) AutoShot.run("execute at @s rotated 0 0 run papon boss");
+        PaponBossEntity b = him(mc);
+        LocalPlayer me = mc.player;
+        if (t < 140 || b == null) {
+            if (start > 0 && t > start + 40) finish(mc, null, t);
+            return;
+        }
+        BossState s = b.getBossState();
+        if (s.intro() || s == BossState.ROAR || me.isSpectator() || s == BossState.REMATCH) {
+            keys(mc, 0, 0, false, false);
+            if (me.isSpectator() && hp > 0) {
+                deaths++;
+                PaponMod.LOG.info("[bot] down after {} s, he has {}% left", (t - start) / 20, Math.round(100 * b.getHealth() / b.getMaxHealth()));
+            }
+            hp = 0;
+            return;
+        }
+        if (start < 0) {
+            start = t;
+            PaponMod.LOG.info("[bot] skill {}, {} s of it", SKILL, SECONDS);
+        }
+        if (hp <= 0) hp = me.getHealth();
+        if (s != was) {
+            if (was != BossState.IDLE) last = was;
+            was = s;
+            wasFor = 0;
+            counted = false;
+            if (s != BossState.IDLE) TALLY.computeIfAbsent(s.name(), k -> new Tally()).times++;
+            dodgeAt = s == BossState.IDLE || SKILL == 0 ? -1 : t + 7;
+            dodgeWay = me.getRandom().nextBoolean() ? 1 : -1;
+        } else wasFor++;
+        if (me.getHealth() < hp - 0.05F) {
+            Tally y = TALLY.computeIfAbsent((s == BossState.IDLE ? last : s).name(), k -> new Tally());
+            if (!counted) y.hit++;
+            counted = true;
+            y.hurt += hp - me.getHealth();
+            PaponMod.LOG.info("[bot] {} {}: -{} ({} left)", s, b.ticksInState(), String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), String.format(Locale.ROOT, "%.1f", me.getHealth()));
+        }
+        hp = me.getHealth();
+        double d = Math.sqrt(Mth.square(b.getX() - me.getX()) + Mth.square(b.getZ() - me.getZ()));
+        if (d < 3.4) close++;
+        face(me, b.position().add(0, 1.2, 0), 25);
+        if (d < 3.6 && me.getAttackStrengthScale(0) >= 1) {
+            double was0 = b.getHealth();
+            mc.gameMode.attack(me, b);
+            me.swing(InteractionHand.MAIN_HAND);
+            landed++;
+        }
+        if (SKILL == 0) keys(mc, d > 2.4 ? 1 : 0, 0, false, d > 6);
+        else {
+            boolean dodging = dodgeAt > 0 && t >= dodgeAt && t < dodgeAt + 22;
+            if (t % 70 == 0) strafe = -strafe;
+            if (dodging) keys(mc, d < 4 ? -1 : 0, dodgeWay, t == dodgeAt + 4, true);
+            else keys(mc, d > 2.8 ? 1 : 0, d < 5 ? strafe : 0, me.horizontalCollision, d > 5);
+        }
+        if (b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
+        else if (t - start > SECONDS * 20) finish(mc, b, t);
+    }
+
+    private static void finish(Minecraft mc, PaponBossEntity b, int t) {
+        double secs = (t - start) / 20.0;
+        float left = b == null ? 0 : b.getHealth() / b.getMaxHealth();
+        PaponMod.LOG.info("[bot] ---- {} s, he has {}% left, {} deaths, {} swings, {}% of it in reach", Math.round(secs), Math.round(left * 100), deaths, landed, Math.round(close * 5 / secs));
+        TALLY.forEach((k, y) -> PaponMod.LOG.info("[bot] {} x{} hit {} ({}%) for {} each", String.format("%-16s", k), y.times, y.hit, y.times == 0 ? 0 : 100 * y.hit / y.times,
+                String.format(Locale.ROOT, "%.1f", y.hit == 0 ? 0 : y.hurt / y.hit)));
+        keys(mc, 0, 0, false, false);
+        mc.stop();
+        start = Integer.MAX_VALUE / 2;
+    }
+
+    private static void face(LocalPlayer me, Vec3 at, float most) {
+        Vec3 d = at.subtract(me.getEyePosition());
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, pitch = (float) -(Mth.atan2(d.y, Math.hypot(d.x, d.z)) * Mth.RAD_TO_DEG);
+        me.setYRot(me.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - me.getYRot()), -most, most));
+        me.setXRot(me.getXRot() + Mth.clamp(pitch - me.getXRot(), -most, most));
+    }
+
+    private static void keys(Minecraft mc, int forward, int side, boolean jump, boolean sprint) {
+        mc.options.keyUp.setDown(forward > 0);
+        mc.options.keyDown.setDown(forward < 0);
+        mc.options.keyLeft.setDown(side < 0);
+        mc.options.keyRight.setDown(side > 0);
+        mc.options.keyJump.setDown(jump);
+        mc.options.keySprint.setDown(sprint);
+    }
+}

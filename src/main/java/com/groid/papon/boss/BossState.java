@@ -144,7 +144,7 @@ public enum BossState {
     BURRITO_TOSS(36),
     DRUNK_SWIG(14),
     DRUNK_FLURRY(60),
-    HAYMAKER(50),
+    HAYMAKER(66),
     COMAL_SLAM(40),
     BRICK(36),
     VAN_HOP(0),
@@ -396,7 +396,9 @@ public enum BossState {
     P6_HOST(0),
     P6_COOK(HostScene.COOK),
     P6_SERVE(HostScene.SERVE),
-    P6_GREET(HostScene.GREET);
+    P6_GREET(HostScene.GREET),
+    /** Nobody left standing (fight/Fight): he looks at what is left of them, dusts his hands, and starts the phase again. */
+    REMATCH(90);
 
 
     public final int duration;
@@ -425,7 +427,7 @@ public enum BossState {
 
     /** Any part of the phase-two cutscene (he cannot be hurt), the guitar solo's moment, and the phase-three cutscene. */
     public boolean cutscene() {
-        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
+        return silent() || this == REMATCH || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
     }
 
     /** His death, from the last blow to the coupon. */
@@ -436,7 +438,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && !shop() && this != P2_ROSE && !theEnd();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

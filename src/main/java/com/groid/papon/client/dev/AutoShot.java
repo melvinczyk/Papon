@@ -162,6 +162,7 @@ public final class AutoShot {
         tick++;
         if (SceneShots.ON) { SceneShots.tick(mc, tick); return; }
         if (Play.ON) { Play.tick(mc, tick); return; }
+        if (FightBot.ON) { FightBot.tick(mc, tick); return; }
         if (PHASE2) {
             phaseTwo(mc);
             return;

@@ -404,6 +404,7 @@ public final class BossFace {
     private static String truckLook(PaponBossEntity boss) {
         int t = boss.ticksInState();
         if (boss.getBossState() == BossState.ROAR) return t < 34 ? "furious" : null;
+        if (boss.getBossState() == BossState.REMATCH) return t < 26 ? "glare" : "proud";
         if (boss.getBossState() == BossState.CHUG) {
             // rage; manners; and gone again; the bottle; whatever is left of him
             String look = "glare";

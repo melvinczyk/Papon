@@ -30,7 +30,7 @@ import java.util.Comparator;
  * ({@link FightScene}): its camera stands where the marker is, to the frame; the QTEs, the duel and the dance keep the marker.
  */
 public final class Cinematic {
-    private static final double RANGE = 40;
+    private static final double RANGE = 48;
     /** A boss's cutscene reaches everyone in his coliseum (the sand is nearly 60 blocks end to end; the band stand is at its edge). */
     private static final double BOSS_RANGE = 80;
     /** Ticks a cutscene survives without a subject (its entity gone for a moment). */
@@ -81,6 +81,8 @@ public final class Cinematic {
      * him, the van included (not you in his point of view, where you are what he sees).
      */
     public static boolean hidden(Entity e) {
+        // (the ones who are out of it are heads in the air)
+        if ((active || OutView.on()) && e instanceof net.minecraft.world.entity.player.Player p && p.isSpectator() && p != Minecraft.getInstance().player) return true;
         if (atTruck()) return !inTruckShot(e);
         if (!active || !(subject instanceof PaponBossEntity b) || e == b || !b.getBossState().silent()) return false;
         if (e instanceof net.minecraft.world.entity.player.Player && povActive()) return false;
@@ -188,7 +190,8 @@ public final class Cinematic {
             return;
         }
         blurWant = 0;
-        Shot shot = mc.player.isAlive() && !(ENGINE && FightScene.taken()) ? findShot(mc) : null;
+        // (dead or alive: a scene is for everybody who is there)
+        Shot shot = !(ENGINE && FightScene.taken()) ? findShot(mc) : null;
         if (shot != null) {
             lost = 0;
             if (!active) start(mc, shot);
@@ -223,6 +226,7 @@ public final class Cinematic {
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, new AABB(me, me).inflate(BOSS_RANGE),
                         b -> b.inColiseum() || b.distanceToSqr(me) < RANGE * RANGE).stream()
                 .min(Comparator.comparingDouble(b -> b.distanceToSqr(me))).orElse(null);
+        if (OutView.him() != null) boss = OutView.him();
         if (boss != null) {
             Shot s = bossShot(boss);
             if (s != null) {
@@ -356,8 +360,8 @@ public final class Cinematic {
      * eye to eye, round him from below while it goes down, down the bottle itself, then out of his own eyes and over your shoulder.
      */
     private static Shot tequilaShot(PaponBossEntity b, int t) {
+        lay(b);
         if (cook == null) {
-            // no truck (/papon boss): the same blocks, laid out from where he stands
             cookOut = Vec3.directionFromRotation(0, b.getYRot()).scale(-1);
             cook = b.position().subtract(cookOut.scale(8.2)).subtract(cookOut.z * 1.2, -1, -cookOut.x * 1.2);
         }
@@ -425,6 +429,14 @@ public final class Cinematic {
         if (t < you + 60) return new float[]{0, 28 * (1 - smoothF((t - you - 20) / 6F))};
         if (t > lives + 20 && t < look) return new float[]{-55 * smoothF((t - lives - 20) / 8F), 4};
         return new float[]{t >= look ? -55 * (1 - smoothF((t - look) / 8F)) : 0, 0};
+    }
+
+    /** The truck's set where the server has it (PaponBossEntity.laidOut), whenever you came to it. */
+    private static void lay(PaponBossEntity b) {
+        Vec3[] at = b.laidOut();
+        if (at == null) return;
+        cook = at[0];
+        cookOut = at[1];
     }
 
     private static float smoothF(float x) { return (float) smooth(Mth.clamp(x, 0, 1)); }
@@ -551,6 +563,13 @@ public final class Cinematic {
         Vec3 right = new Vec3(-f.z, 0, f.x);
         Vec3 body = b.position().add(0, 1.3, 0);
         if (s == BossState.TRUCK) return truckShot(b, t);
+        if (s == BossState.REMATCH) {
+            // nobody left: from the ground at his feet, where they all are
+            double h = b.getBbHeight();
+            boolean first = truckShot != -1;
+            truckShot = -1;
+            return new Shot(b.position().add(f.scale(h * (1.75 - 0.25 * smooth(Mth.clamp(t / 60.0, 0, 1))))).add(right.scale(h * 0.45)).add(0, h * 0.22, 0), b.position().add(0, h * 0.62, 0), 52, 4, first);
+        }
         if (s != BossState.LEAP_OUT && s != BossState.CHUG && (s != BossState.ROAR || t >= 30)) truckShot = 0;
         qte = false;
         Shot grab = giantGrabShot();
@@ -620,6 +639,7 @@ public final class Cinematic {
             case LEAP_OUT -> {
                 // 16: out through the window over your head, low from where he comes down
                 boolean first = truckShot != 16;
+                lay(b);
                 if (first && truckShot == 0 || cook == null) {
                     cook = b.position().subtract(0, 0.5, 0).subtract(f.scale(1.9));
                     cookOut = f;
@@ -631,6 +651,7 @@ public final class Cinematic {
             case CHUG -> tequilaShot(b, t);
             case ROAR -> {
                 // the roar: straight up into it, at your own height
+                lay(b);
                 if (t >= 30 || cook == null) yield null;
                 boolean first = truckShot != 33;
                 truckShot = 33;
@@ -2481,7 +2502,8 @@ public final class Cinematic {
     /** Whose camera is looked through: the engine's in a cutscene, the marker itself while you play (a QTE, the duel, the dance, its fist). */
     private static void carry(Minecraft mc) {
         if (!ENGINE) return;
-        boolean want = !qte && !duelShot;
+        // (the engine looks away from the dead: for them it is the marker)
+        boolean want = !qte && !duelShot && mc.player.isAlive();
         if (want && !FightScene.running()) {
             // the engine goes back to whatever it was looked through before it: you, never the marker
             mc.setCameraEntity(mc.player);

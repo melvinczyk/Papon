@@ -14,6 +14,7 @@ package com.groid.papon.entity;
  *                  |                         \--> ANGRY_WAKE --> WALKING  (2% chancla)
  *                  +--> ARRIVED --> QUEUED --> PRESENTING --> TRUCK --> BUSTED   (in line at the Taco Truck,
  *                          |                                            his coupon, the fraud)
+ *                          |        (by night the truck is shut: he sleeps beside his place, SLEEP_SETUP .. WAKING --> QUEUED)
  *                          +--> WAITING   (a truck with nobody at the window: forever)
  * </pre>
  *

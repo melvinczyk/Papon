@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -76,7 +76,21 @@ public final class PaponNetwork {
         CHANNEL.registerMessage(13, CreditsStats.class, (m, b) -> b.writeCollection(m.players(), (o, s) -> s.write(o)),
                 b -> new CreditsStats(b.readList(com.groid.papon.credits.PlayerStats::read)), CreditsStats::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(14, Card.class, (m, b) -> b.writeUtf(m.name()), b -> new Card(b.readUtf()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(15, Out.class, (m, b) -> {
+            b.writeInt(m.bossId());
+            b.writeInt(m.ticks());
+        }, b -> new Out(b.readInt(), b.readInt()), Out::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
+
+    /** Out of the fight and up in the air over him for so long (-1: until he starts the phase again), or 0: back on your feet (client/OutView). */
+    public record Out(int bossId, int ticks) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.OutView.set(bossId, ticks)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void out(ServerPlayer p, int bossId, int ticks) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Out(bossId, ticks)); }
 
     /** The players' numbers for the credits about to roll (credits/Credits). */
     public record CreditsStats(java.util.List<com.groid.papon.credits.PlayerStats> players) {

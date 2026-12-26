@@ -15,13 +15,15 @@ import java.util.Map;
  * His clips on the scene's clock. GeckoLib blends into a clip for a few ticks and only then starts it, and starts it only once he is drawn, so in a cutscene
  * every one of them ran three to seven ticks behind the camera, the sounds and the drawing (2026-12-25: he was still facing you when the shot of his back came).
  * Here a clip that is behind runs a little faster until it has caught up; far behind, it is put where it belongs. In the fight, and in his death (locked as it
- * is, with slow time of its own), nothing changes.
+ * is, with slow time of its own), nothing changes. (2026-12-26) In the fight too now, or the blade came down three ticks after it had hit you.
  */
 final class SceneClock extends AnimationController<PaponBossEntity> {
-    private static final double RATE = 0.6, NEAR = 0.5, FAR = 12;
+    /** A blow makes up its three ticks in the wind-up, so quicker than a scene does. */
+    private static final double RATE = 0.6, NEAR = 0.5, FAR = 12, QUICK = 0.9, LAP = 12;
     private RawAnimation clip;
     private BossState state;
     private int from;
+    private boolean late;
     private double last;
     private float partial;
 
@@ -40,21 +42,34 @@ final class SceneClock extends AnimationController<PaponBossEntity> {
             clip = currentRawAnimation;
             state = animatable.getBossState();
             int t = animatable.ticksInState();
-            from = t <= 8 ? 0 : t;
+            // (the phase started again: the scene's clip from its last line on)
+            late = (state == BossState.CHUG || state == BossState.P3_DANCE) && t > 40;
+            // (a leap is taken up in the air when it was not him who jumped: P2, the van)
+            from = late || t <= 8 || state == BossState.LEAP && !falling() ? 0 : t;
         }
         double past = tick - last;
         last = tick;
         if (past > 0 && !shouldResetTick && follows()) {
             double behind = animatable.ticksInState() + partial - from - (tick - tickOffset);
-            if (Math.abs(behind) > FAR) tickOffset -= behind;
-            else if (Math.abs(behind) > NEAR) tickOffset -= Mth.clamp(behind, -past * RATE, past * RATE);
+            // (his blinks go round and round: the same stride of the same lap)
+            if (blinks(state)) behind -= LAP * Math.round(behind / LAP);
+            if (Math.abs(behind) > (rate() == RATE ? FAR : FAR / 2)) tickOffset -= behind;
+            else if (Math.abs(behind) > NEAR) tickOffset -= Mth.clamp(behind, -past * rate(), past * rate());
         }
         return super.adjustTick(tick);
     }
 
+    /** (Risen he blinks quicker than the clip goes round.) */
+    private boolean blinks(BossState s) { return s == BossState.BLINK && !animatable.isPhaseTwo(); }
+
+    private double rate() { return state.cutscene() || state.host() || late ? RATE : QUICK; }
+
+    /** The way down is a clip of its own. */
+    private boolean falling() { return currentRawAnimation.getAnimationStages().get(0).animationName().endsWith("leap_dive"); }
+
     private boolean follows() {
         BossState now = animatable.getBossState();
-        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host()) && !now.theEnd() && getAnimationSpeed() == 1
-                && currentAnimation != null && currentAnimation.loopType() != Animation.LoopType.LOOP && clip != null && clip.getAnimationStages().size() == 1;
+        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host() || late || now.duration > 0 || now == BossState.LEAP || blinks(now)) && !now.theEnd() && getAnimationSpeed() == 1
+                && currentAnimation != null && (currentAnimation.loopType() != Animation.LoopType.LOOP || blinks(now)) && clip != null && clip.getAnimationStages().size() == 1;
     }
 }

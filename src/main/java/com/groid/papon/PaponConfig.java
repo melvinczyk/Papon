@@ -15,15 +15,11 @@ public final class PaponConfig {
     public static final ForgeConfigSpec.IntValue EXTRA_PAPONS;
     public static final ForgeConfigSpec.BooleanValue REQUIRE_PLAYER_IN_LINE;
     public static final ForgeConfigSpec.DoubleValue LINE_SLACK;
-    public static final ForgeConfigSpec.DoubleValue BOSS_HEALTH;
     public static final ForgeConfigSpec.DoubleValue BOSS_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue VAN_RAM_DAMAGE;
     public static final ForgeConfigSpec.IntValue VAN_COOLDOWN;
     public static final ForgeConfigSpec.IntValue VAN_STUN_TICKS;
-    public static final ForgeConfigSpec.DoubleValue HIT_CAP;
     public static final ForgeConfigSpec.DoubleValue TRUE_DAMAGE;
-    public static final ForgeConfigSpec.DoubleValue BURST_CAP;
-    public static final ForgeConfigSpec.DoubleValue ARMOR_PIERCE;
     public static final ForgeConfigSpec.BooleanValue CINEMATICS;
     public static final ForgeConfigSpec.BooleanValue BOSS_MUSIC;
     public static final ForgeConfigSpec.IntValue MIRROR_PASSES;
@@ -65,9 +61,8 @@ public final class PaponConfig {
                 .defineInRange("lineSlack", 2.5, 1.0, 8.0);
         b.pop();
         b.push("boss");
-        BOSS_HEALTH = b.comment("Chef Papon's health. Half of it gone starts his second phase.")
-                .defineInRange("health", 800.0, 50.0, 100_000.0);
-        BOSS_DAMAGE = b.comment("Multiplier on all of Chef Papon's attacks (spatula, belly slam, fire breath, molotovs).")
+        BOSS_DAMAGE = b.comment("Multiplier on all of Chef Papon's attacks (spatula, belly slam, fire breath, molotovs).",
+                        "Everything else about how hard he is (his health, what the players in his fight are worth): papon-fight.json.")
                 .defineInRange("damageMultiplier", 1.0, 0.1, 20.0);
         VAN_RAM_DAMAGE = b.comment("Damage of a full-speed hit from the van (less when it is slower). Shields do not block it.")
                 .defineInRange("vanRamDamage", 22.0, 1.0, 1000.0);
@@ -76,20 +71,9 @@ public final class PaponConfig {
         // renamed from vanStunTicks (old default 160) so configs written before 0.6.2 fall back to 3 s
         VAN_STUN_TICKS = b.comment("Ticks any of his stuns (van hits, the suplex, crashes) leave the victim flat on the ground, unable to move or jump. 60 = 3 s.")
                 .defineInRange("stunTicks", 60, 0, 20 * 60);
-        HIT_CAP = b.comment("The most of his maximum health one hit can take off Chef Papon (0.05 = 5%): nobody one-shots",
-                        "him or skips a phase, whatever their damage. 1.0 turns it off.")
-                .defineInRange("hitCapFraction", 0.05, 0.001, 1.0);
         TRUE_DAMAGE = b.comment("Multiplier on his mechanics' damage: the hits that take a share of your maximum health through",
                         "armor (drunken attacks, Habanero, the burrito, the gravity spud). Independent of damageMultiplier.")
                 .defineInRange("trueDamageMultiplier", 1.0, 0.0, 10.0);
-        BURST_CAP = b.comment("His composure: the most of his maximum health he can lose in a burst (it drains 2.5% a tick, so",
-                        "0.08 lets about 4% a second through). Past it, hits glance off: big damage does not skip his mechanics.",
-                        "In his open windows (winded after a big move, staggered, stumbling, spent) he can lose three times as much.",
-                        "1.0 turns it off. (Renamed from burstCapFraction in 0.10.0: the old, much tighter 0.04 is dropped.)")
-                .defineInRange("composureFraction", 0.08, 0.001, 1.0);
-        ARMOR_PIERCE = b.comment("His heavy hits also take this share of your maximum health, through armor (more in phase two):",
-                        "no amount of armor lets you stand and trade with him. 0 turns it off.")
-                .defineInRange("armorPierceFraction", 0.06, 0.0, 1.0);
         CINEMATICS = b.comment("Play the unmasking and the boss intro as cutscenes (camera, letterbox) for players nearby.")
                 .define("cinematics", true);
         BOSS_MUSIC = b.comment("Play the mariachi boss music during the fight.")

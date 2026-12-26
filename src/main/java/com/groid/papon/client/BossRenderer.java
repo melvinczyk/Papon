@@ -354,6 +354,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             eyeLSeen = true;
         }
         eyesSeen = eyeRSeen || eyeLSeen;
+        if (capturing && animatable != null) BladeTrail.bone(animatable, bone.getName(), pose, net.minecraft.client.Minecraft.getInstance().getFrameTime());
         if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
             // the gold running over him, note by note: what it has not reached is what he was, a little duller in the light (0.62, 0.5, 0.5 until 2026-12-25: dark brown, which the drawing never showed)
             float k = com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, tuningAt, bone.getName());

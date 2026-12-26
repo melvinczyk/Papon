@@ -22,8 +22,9 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * Dusk over the fight (boss/Dusk says when and what of). Only what is drawn: for as long as a frame takes the level's clock is dusk's, and it is put back after it, so
- * nothing that is not a picture hears of it. The sky is ours, over vanilla's; NightLight warms the light (and lays his night over all of it).
+ * The fight's hour (boss/Dusk says which, and what the sky is made of). Only what is drawn: for as long as a frame takes the level's clock is the fight's, and it is put back after it,
+ * so nothing that is not a picture hears of it. By day the sky is vanilla's, the sun stopped where it was; the dusk's and the night's are ours, over it, and NightLight colours the light
+ * (and lays his night over all of it).
  */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class DuskSky {
@@ -32,7 +33,9 @@ public final class DuskSky {
     private static final double RANGE = 160;
     /** Four seconds for the sun to go down. */
     private static final float STEP = 1 / 80F;
-    private static float k, kO, n, nO;
+    private static float k, kO, n, nO, d, dO;
+    /** The hour it was when it began (Dusk.MORNING .. AFTERNOON): it stays that till his third phase. */
+    private static long hour = 6000;
     private static ClientLevel held;
     private static long was;
 
@@ -48,12 +51,23 @@ public final class DuskSky {
         Minecraft mc = Minecraft.getInstance();
         kO = k;
         nO = n;
-        if (mc.level == null || mc.player == null) { k = kO = n = nO = 0; return; }
+        dO = d;
+        if (mc.level == null || mc.player == null) { k = kO = n = nO = d = dO = 0; return; }
         PaponBossEntity b = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE), e -> Dusk.on(e.getBossState())).stream().findFirst().orElse(null);
-        // (in his coliseum there never was another sky)
-        if (b != null && b.inColiseum()) k = kO = 1;
-        else if (DeathFx.boss() != null) k = kO = 0;                                         // (his throne is nobody's: days of its own, from one tick to the next)
-        else k = Mth.clamp(k + (b != null ? STEP : -STEP), 0, 1);
+        if (b != null && d == 0) {
+            long now = Math.floorMod(mc.level.getDayTime(), 24000L);
+            hour = now > 17000 ? Dusk.MORNING : Math.max(Dusk.MORNING, Math.min(now, Dusk.AFTERNOON));
+        }
+        float late = b == null ? 0 : Dusk.at(b.getBossState(), b.ticksInState(), b.isPhaseThree() || b.isMuertos());
+        if (b != null && b.inColiseum()) {
+            // (in his coliseum there never was another sky; and what changes there changes in the dark)
+            k = kO = late;
+            d = dO = 1;
+        } else if (DeathFx.boss() != null) k = kO = d = dO = 0;                              // (his throne is nobody's: days of its own, from one tick to the next)
+        else {
+            k = Mth.clamp(k + Mth.clamp(late - k, -STEP, STEP), 0, 1);
+            d = Mth.clamp(d + (b != null ? STEP : -STEP), 0, 1);
+        }
         float want = b == null ? 0 : Dusk.dark(b.getBossState(), b.ticksInState(), b.isMuertos());
         n = b != null && b.inColiseum() && Math.abs(want - n) > 0.5F && b.getBossState() != com.groid.papon.boss.BossState.P4_THRONE ? want : n + Mth.clamp(want - n, -0.05F, 0.05F);
     }
@@ -62,13 +76,15 @@ public final class DuskSky {
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.END) { back(); return; }
         ClientLevel level = Minecraft.getInstance().level;
-        float x = at(event.renderTickTime);
-        if (level == null || x <= 0) return;
+        double x = at(event.renderTickTime), on = Mth.lerp(event.renderTickTime, dO, d);
+        on = on * on * (3 - 2 * on);
+        if (level == null || on <= 0 && x <= 0) return;
         held = level;
         was = level.getLevelData().getDayTime();
-        // the short way round to it: from noon it goes down, from midnight it comes back up
-        long day = Math.floorDiv(was, 24000L) * 24000L, now = was - day, to = Dusk.TIME - now;
-        level.getLevelData().setDayTime(was + Math.round(to * (double) x));
+        // the short way round to it: from the evening it goes back up, from the small hours on to the morning
+        long to = hour - Math.floorMod(was, 24000L);
+        if (to < -12000) to += 24000;
+        level.getLevelData().setDayTime(was + Math.round(to * on + (Dusk.TIME - hour) * x));
     }
 
     private static void back() {

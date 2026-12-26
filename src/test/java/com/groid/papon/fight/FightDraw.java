@@ -1091,7 +1091,7 @@ final class FightDraw {
         o.addProperty("robbed", false);
         o.addProperty("night", night(k));
         if (guardian && GuardianScene.lit(k.state())) o.addProperty("lamps", true);
-        o.addProperty("dusk", com.groid.papon.boss.Dusk.on(k.state()) ? 1 : 0);
+        o.addProperty("dusk", com.groid.papon.boss.Dusk.at(k.state(), k.t(), false));
         o.addProperty("dark", com.groid.papon.boss.Dusk.dark(k.state(), k.t(), false));
         dusk();
         o.addProperty("fog", fog(k));

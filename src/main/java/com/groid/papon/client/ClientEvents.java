@@ -53,6 +53,7 @@ public final class ClientEvents {
         FlagFireworks.tick();
         PyroShow.tick();
         GiantGrabHud.tick();
+        OutView.tick();
         PillowClient.tick();
         PotatoSky.tick();
     }
@@ -65,6 +66,7 @@ public final class ClientEvents {
     /** After the frame: the Skyline's mirrors drawn for the next one. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        OutView.body(event.phase == TickEvent.Phase.START);
         if (event.phase == TickEvent.Phase.END) SkylineMirrors.render(event.renderTickTime);
         // (you are drawn on your mark, wherever you really stand: looked for there, you were left out of every shot that did not have that place in it)
         else if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.noCulling = Cinematic.yourMark() != null;
@@ -84,6 +86,7 @@ public final class ClientEvents {
         ScreenShake.apply(event);
         PillowClient.camera(event);
         MakimaRider.camera(event);
+        OutView.camera(event);
         SkylineCockpit.camera(event);
         String phase = com.groid.papon.client.dev.AutoShot.shakePhase();
         if (phase != null) {
@@ -360,6 +363,7 @@ public final class ClientEvents {
         float pt = event.getPartialTick();
         if (!Cinematic.isActive()) PotatoSplat.render(g, w, h, pt);
         GiantGrabHud.render(g, w, h, pt);
+        OutView.render(g, w, h, pt);
         GiantTells.render(g, w, h, pt);
         float v = Cinematic.vignette(pt);
         if (v > 0) {

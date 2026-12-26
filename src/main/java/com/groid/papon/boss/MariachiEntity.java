@@ -532,10 +532,9 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         }
     }
 
-    /** From the stage's point of view: dark enough for the lights (dusk to dawn). */
-    private static boolean isNight(ServerLevel level) {
-        long t = level.getDayTime() % 24000L;
-        return t >= 12600 && t < 23200;
+    /** From the stage's point of view: dark enough for the lights. The hour is the fight's, not the world's (Dusk). */
+    private boolean isNight(ServerLevel level) {
+        return level.getEntitiesOfClass(PaponBossEntity.class, getBoundingBox().inflate(80)).stream().anyMatch(b -> Dusk.at(b.getBossState(), b.ticksInState(), b.isPhaseThree() || b.isMuertos()) > 0);
     }
 
     private boolean lit(ServerLevel level) {

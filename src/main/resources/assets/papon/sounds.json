@@ -868,5 +868,14 @@
   "end.crumble": {"category": "neutral", "sounds": [{"name": "papon:end/crumble", "attenuation_distance": 64}]},
   "boss.cine_moonlit": {"sounds": [{"name": "papon:boss/cine_moonlit", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_moonlit"},
   "boss.cine_torn": {"sounds": [{"name": "papon:boss/cine_torn", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_torn"},
-  "boss.cine_torn_crowd": {"sounds": [{"name": "papon:boss/cine_torn_crowd", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_torn_crowd"}
+  "boss.cine_torn_crowd": {"sounds": [{"name": "papon:boss/cine_torn_crowd", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_torn_crowd"},
+  "boss.tell": {"sounds": [{"name": "papon:boss/tell", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.tell"},
+  "boss.tell_heavy": {"sounds": [{"name": "papon:boss/tell_heavy", "attenuation_distance": 64}], "subtitle": "subtitles.papon.boss.tell_heavy"},
+  "boss.blade": {"sounds": [{"name": "papon:boss/blade_0", "attenuation_distance": 32}, {"name": "papon:boss/blade_1", "attenuation_distance": 32}, {"name": "papon:boss/blade_2", "attenuation_distance": 32}], "subtitle": "subtitles.papon.boss.blade"},
+  "boss.blade_heavy": {"sounds": [{"name": "papon:boss/blade_heavy_0", "attenuation_distance": 48}, {"name": "papon:boss/blade_heavy_1", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.blade_heavy"},
+  "boss.comal": {"sounds": [{"name": "papon:boss/comal", "attenuation_distance": 48}], "subtitle": "subtitles.papon.boss.comal"},
+  "boss.shutter_down": {"sounds": [{"name": "papon:boss/shutter_down", "attenuation_distance": 40}], "subtitle": "subtitles.papon.boss.shutter_down"},
+  "boss.shutter_up": {"sounds": [{"name": "papon:boss/shutter_up", "attenuation_distance": 40}], "subtitle": "subtitles.papon.boss.shutter_up"},
+  "voice.boss2.vendor_closed": {"sounds": [{"name": "papon:voice/boss2/vendor_closed"}]},
+  "voice.boss2.vendor_dawn": {"sounds": [{"name": "papon:voice/boss2/vendor_dawn"}]}
 }

@@ -76,6 +76,7 @@ public final class SoundCues {
             case "rip" -> { sound = SoundEvents.SHEEP_SHEAR; volume = 1.4F; pitch = 0.7F; }
             case "yelp" -> { sound = SoundEvents.FOX_HURT; volume = 0.9F; pitch = 0.6F; }
             case "whoosh" -> { sound = SoundEvents.PLAYER_ATTACK_SWEEP; volume = 0.8F; pitch = 1.3F; }
+            case "dust" -> { sound = SoundEvents.WOOL_HIT; volume = 0.9F; pitch = 1.6F; }
             case "cloth" -> { sound = SoundEvents.ARMOR_EQUIP_LEATHER; volume = 0.9F; pitch = 0.9F; }
             case "reveal" -> { sound = SoundEvents.AMETHYST_BLOCK_CHIME; volume = 1.5F; pitch = 1.6F; }
             case "breeze" -> { sound = SoundEvents.ELYTRA_FLYING; volume = 0.15F; pitch = 1.6F; }

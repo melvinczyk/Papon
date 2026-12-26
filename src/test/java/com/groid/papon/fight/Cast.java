@@ -118,6 +118,7 @@ final class Cast {
         @Override public VoiceLines.Line talking() { return line; }
         @Override public double talkTime(float partial) { return said + partial / 20; }
         @Override public boolean isPassenger() { return false; }
+        @Override public Vec3[] laidOut() { return null; }
         @Override public Entity getVehicle() { return null; }
         @Override public int getId() { return 777; }
     }

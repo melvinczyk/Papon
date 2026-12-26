@@ -67,6 +67,12 @@ public final class FightScene implements CineScript {
     @Override
     public boolean skippable(SceneCtx c) { return false; }
 
+    /** Whatever else lives round here is not in the picture: something of another mod's hung in front of his face through his last line (2026-12-26). */
+    @Override
+    public boolean hides(SceneCtx c, net.minecraft.world.entity.Entity e) {
+        return !(e instanceof net.minecraft.world.entity.player.Player) && !com.groid.papon.PaponMod.MOD_ID.equals(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).getNamespace());
+    }
+
     /** Through his eyes you are what he sees; at the truck you are in the line. */
     @Override
     public boolean showSelf(SceneCtx c) { return Cinematic.showsYou(); }
