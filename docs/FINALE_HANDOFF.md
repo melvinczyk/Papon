@@ -3,6 +3,22 @@
 For the next agent. Read this first, then `docs/FINALE.md` (the script and directing rules, act by act) and `CLAUDE.md` (the component
 map). Branch `claude/finale-act1`; never work on `main`. Everything here is about the ending cutscene of the whole Groid Pack.
 
+## 0-retouch. Every animation of Acts I to IV gone over (2026-12-25, "Retouch the animations to make them all better"): with the user, simulator only, **not seen in game**
+
+No joke, line, time or order changed. Rules, critic, arms and snaps checked. What was wrong most: clips that ended before their shot did (he stood frozen up to 13 s), and the same gesture for everybody.
+- **A clip of his own for each player's announcement** (`g_mc_<x>`, acted to the words; `g_fling_<x>` on into the next), and `g_host`, `g_getup`, `g_noise`, `g_groids`, `g_hurrah`. Written with `played()` in `gen_finale_anims.py` ("the retouch"):
+  one row a pose, everything the row does not say eased.
+- **Remade under their old names** (`RETOUCHED`): stand, vip, glide, walk, dangle, wheel, drive, admire, honest, smug, awe. **Longer** (`LONGER`), so nothing stops in its shot; clips held longer than they last breathe on (`ALIVE`).
+- **Weight** (`acting.weight`): he leans away from an arm that goes up, rises and stretches with it, his body a moment ahead of the hand. The truck's rig has none: the fight's locked clips are as they were.
+- **His tail turns with his body** (`tail_on`): when he tipped, a slit opened under him and he was seen to be hollow.
+- **The mourners** shake in three ways (`m_quake/2/3`, dealt by `QUAKES`), peep, tilt their heads together at the ghost. **The players** stand over one hip and are thrown back by the big hits (`Band.stance`).
+- **The trumpeter** (`fin_mop/double/wave`): his waving arm was behind his own head, and in the game his trumpet hung in the air before his mouth (`BandHands` leaves actors out; the simulator hid the trumpet, so it was never seen).
+  `gen_band_anims.in_hand` puts it in his left hand. For his arm to be seen up: Z the other way once X is past -90, or X near 0 and Z 130 to 150.
+- **Snaps**: the Hydra's straws, Ignis and whoever has to turn right round for the picture (`Rigs.faces`, `between`), the Paladin at his chair, the trombone's slide, the last hit.
+- **Baking**: `gen_finale_anims.py` does the clips side by side (all: about 5 minutes, it was 15; `--only a,b` about 1), then `finale_hand.py`. Look at a clip: `finale_hand.py --look`.
+
+To look at in the game: the trumpet in his hand, the announcements against the microphone, the picture.
+
 ## 0-touch. The touch-up of Acts I to IV (2026-12-25, once the fight's scenes were locked): with the user, simulator only, **not seen in game**
 
 No joke, line or order changed. Rules and critic PASS. Six things:

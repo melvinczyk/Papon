@@ -7,7 +7,10 @@ unclip(path) (run by tools/gen_finale_anims.py after it writes his clips): where
 of him (its bone turned, every 0.05 s, as little as clears it: out to the side, then less across him), so the gesture reads
 the same with the arm on his skin instead of in it.
 """
+import os
 import sys
+
+os.environ.setdefault('VECLIB_MAXIMUM_THREADS', '1')     # small matrices, a worker a core
 
 import numpy as np
 
@@ -151,66 +154,86 @@ def _segment(rig, cb, Ls, side):
     return best[1], best[2]
 
 
-def unclip(path):
+_W = {}
+
+
+def _clear(key):
+    """One clip of the file in _W (each worker has its own copy), its arms turned out of him; the clip."""
+    rig, cb = _W['rig'], _W['cb']
+    anim = rig.anims[key]
+    clip = key[len(rig.prefix):]
+    length = rig.channels(clip)[0]
+    if not length:
+        return anim
+    times = np.round(np.arange(0, length + 1e-6, STEP), 3)
+    if times[-1] < length - 1e-6:
+        times = np.r_[times, round(length, 3)]
+    Ls = [rig.local(clip, float(t)) for t in times]
+    n = len(times)
+    for side in ('r', 'l'):
+        bad = np.array([_depth(rig, cb, _posed(rig, L), side) > TOL * 0.5 for L in Ls])
+        if not bad.any():
+            continue
+        # runs of clipping poses, two samples either side so the arm turns out before it would touch him and back after
+        near = np.array([bad[max(0, k - 2):k + 3].any() for k in range(n)])
+        turns = {}
+        k = 0
+        while k < n:
+            if not near[k]:
+                k += 1
+                continue
+            e = k
+            while e < n and near[e]:
+                e += 1
+            moves, need = _segment(rig, cb, Ls[k:e], side)
+            m = len(need)
+            env = np.array([need[max(0, j - 2):j + 3].max() for j in range(m)])
+            sm = np.array([0.25 * env[max(0, j - 1)] + 0.5 * env[j] + 0.25 * env[min(m - 1, j + 1)] for j in range(m)])
+            sm = np.minimum(np.maximum(sm, need) * 1.1, MAX_TURN)
+            # the eased turn must not itself push an arm into him (at the run's edges it can): there, the nearest amount that
+            # is clear, down to what that pose needs, else up
+            for j in range(m):
+                if _clears(rig, cb, Ls[k + j], moves, side, sm[j]) > TOL * 0.5:
+                    tries = list(np.arange(sm[j], need[j] - 1e-6, -1.5)) + list(np.arange(sm[j], MAX_TURN + 1, 1.5))
+                    sm[j] = next((a for a in tries if _clears(rig, cb, Ls[k + j], moves, side, a) <= TOL * 0.5), sm[j])
+            for i, d in moves:
+                turns.setdefault(i, np.zeros((n, 3)))[k:e] += np.outer(sm, d)
+            k = e
+        for i, tr in turns.items():
+            bone = rig.names[i]
+            rot = anim['bones'].setdefault(bone, {}).get('rotation')
+            ch = A.Channel(rot) if rot else None
+            keys = {}
+            for t, m in zip(times, tr):
+                base = ch.at(float(t)) if ch else np.zeros(3)
+                keys['%g' % t] = {'vector': [round(float(base[c] + m[c]), 2) for c in range(3)]}
+            anim['bones'][bone]['rotation'] = keys
+    return anim
+
+
+def unclip(path, only=None):
+    """{@code only}: these clips (the ones the pass before had to touch); returns the ones this pass touched."""
     import json
+    import multiprocessing
     data = json.load(open(path))
     rig, cb = _rig()
     rig.anims, rig.clips = data['animations'], {}
-    for key, anim in data['animations'].items():
-        clip = key[len(rig.prefix):]
-        length = rig.channels(clip)[0]
-        if not length:
-            continue
-        times = np.round(np.arange(0, length + 1e-6, STEP), 3)
-        if times[-1] < length - 1e-6:
-            times = np.r_[times, round(length, 3)]
-        Ls = [rig.local(clip, float(t)) for t in times]
-        n = len(times)
-        for side in ('r', 'l'):
-            bad = np.array([_depth(rig, cb, _posed(rig, L), side) > TOL * 0.5 for L in Ls])
-            if not bad.any():
-                continue
-            # runs of clipping poses, two samples either side so the arm turns out before it would touch him and back after
-            near = np.array([bad[max(0, k - 2):k + 3].any() for k in range(n)])
-            turns = {}
-            k = 0
-            while k < n:
-                if not near[k]:
-                    k += 1
-                    continue
-                e = k
-                while e < n and near[e]:
-                    e += 1
-                moves, need = _segment(rig, cb, Ls[k:e], side)
-                m = len(need)
-                env = np.array([need[max(0, j - 2):j + 3].max() for j in range(m)])
-                sm = np.array([0.25 * env[max(0, j - 1)] + 0.5 * env[j] + 0.25 * env[min(m - 1, j + 1)] for j in range(m)])
-                sm = np.minimum(np.maximum(sm, need) * 1.1, MAX_TURN)
-                # the eased turn must not itself push an arm into him (at the run's edges it can): there, the nearest amount that
-                # is clear, down to what that pose needs, else up
-                for j in range(m):
-                    if _clears(rig, cb, Ls[k + j], moves, side, sm[j]) > TOL * 0.5:
-                        tries = list(np.arange(sm[j], need[j] - 1e-6, -1.5)) + list(np.arange(sm[j], MAX_TURN + 1, 1.5))
-                        sm[j] = next((a for a in tries if _clears(rig, cb, Ls[k + j], moves, side, a) <= TOL * 0.5), sm[j])
-                for i, d in moves:
-                    turns.setdefault(i, np.zeros((n, 3)))[k:e] += np.outer(sm, d)
-                k = e
-            for i, tr in turns.items():
-                bone = rig.names[i]
-                rot = anim['bones'].setdefault(bone, {}).get('rotation')
-                ch = A.Channel(rot) if rot else None
-                keys = {}
-                for t, m in zip(times, tr):
-                    base = ch.at(float(t)) if ch else np.zeros(3)
-                    keys['%g' % t] = {'vector': [round(float(base[c] + m[c]), 2) for c in range(3)]}
-                anim['bones'][bone]['rotation'] = keys
-        rig.clips.pop(clip, None)
+    _W.update(rig=rig, cb=cb)
+    # (2026-12-25) a clip to a worker, the longest first: the whole bake went from 15 minutes to about 2
+    keys = sorted(data['animations'] if only is None else only, key=lambda k: -float(data['animations'][k].get('animation_length') or 0))
+    touched = []
+    with multiprocessing.get_context('fork').Pool() as pool:
+        for key, anim in zip(keys, pool.map(_clear, keys, chunksize=1)):
+            if any(anim['bones'].get(b, {}).get('rotation') != data['animations'][key]['bones'].get(b, {}).get('rotation') for b in ('arm_r', 'arm_l')):
+                touched.append(key)
+            data['animations'][key] = anim
     # GeckoLib leaves an unkeyed bone as the last clip left it: every clip keys the elbows straight
     for anim in data['animations'].values():
         for side in ('r', 'l'):
             anim['bones'].setdefault('fore_' + side, {})['rotation'] = {'0': {'vector': [0, 0, 0]}}
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
+    return touched
 
 
 if __name__ == '__main__':

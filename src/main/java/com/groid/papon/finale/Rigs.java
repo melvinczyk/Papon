@@ -468,7 +468,12 @@ public final class Rigs {
     static float toLens(Vec3 at) { Vec3 d = Ofrenda.LENS_EYE.subtract(at); return (float) Math.toDegrees(Math.atan2(-d.x, d.z)); }
 
     /** Which way he faces; round to the lens for the picture, wherever he stands. */
-    static float faces(Who w, float t) { Act a = w.act(t); float yaw = facing(w, t)[0]; return yaw + (float) posing(a, t) * Mth.wrapDegrees(toLens(a.at()) - yaw); }
+    static float faces(Who w, float t) {
+        Act a = w.act(t);
+        float yaw = facing(w, t)[0], round = Mth.wrapDegrees(toLens(a.at()) - yaw);
+        // (nearly right round: always the same way, or he goes from one shoulder to the other between two frames)
+        return yaw + (float) posing(a, t) * (round < -140 ? round + 360 : round);
+    }
 
     /** In the picture his eyes are on the lens ({@code up} over it: a chin held high), his head on one side by {@code tilt}. */
     private static Posed pictured(Posed me, Act a, double up, double tilt) {
@@ -477,11 +482,19 @@ public final class Rigs {
         return me;
     }
 
+    /** From one turn of a bone to another (none: as it is at rest). */
+    private static Turn between(Turn a, Turn b, double k) {
+        if (k >= 1 || a == Puppet.HIDE || b == Puppet.HIDE) return b;
+        Turn p = a == null ? Turn.of(0, 0, 0) : a, q = b == null ? Turn.of(0, 0, 0) : b;
+        return new Turn((float) Mth.lerp(k, p.rx(), q.rx()), (float) Mth.lerp(k, p.ry(), q.ry()), (float) Mth.lerp(k, p.rz(), q.rz()), (float) Mth.lerp(k, p.x(), q.x()), (float) Mth.lerp(k, p.y(), q.y()), (float) Mth.lerp(k, p.z(), q.z()), (float) Mth.lerp(k, p.s(), q.s()));
+    }
+
     /** Ignis in the picture: leant in to it, roaring with laughter, a fist on his hip and the other arm out round whoever is at that side of him. */
     static Posed ignisPhoto(Who w, float k, float t) {
         Act a = w.act(t);
         double u = t - a.since(), in = settle(u, 0, 10);
-        Posed me = new Posed(new Body("ignis").act(b -> ignisPhoto(b, (float) u, in)), Puppet.root(faces(w, t), k), a.at(), t);
+        double from = smooth(u / 7);
+        Posed me = new Posed(new Body("ignis").act(b -> between(Show.ignisBone(b, t), ignisPhoto(b, (float) u, in), from)), Puppet.root(faces(w, t), k), a.at(), t);
         return pictured(me, a, 0, 9);
     }
 
@@ -974,7 +987,7 @@ public final class Rigs {
      *  between its teeth. */
     static void straws(Posed me, Act a, List<Placed> out) {
         if (!a.anim().equals("drink")) return;
-        double u = me.t - a.since(), let = ramp(u, SNAP - 5, SNAP - 1), slack = ramp(u, SNAP - 11, SNAP - 2);
+        double u = me.t - a.since(), let = ramp(u, SNAP - 5, SNAP - 1), slack = smooth(ramp(u, SNAP - 5, SNAP + 5));
         Glass g = glass(me, a);
         Vector3f foot = new Vector3f((float) (g.at.x - me.at.x), (float) (g.at.y - me.at.y), (float) (g.at.z - me.at.z));
         Matrix4f glass = new Matrix4f().translate(foot).rotateY(Turn.rad(-a.yaw())).rotateZ(Turn.rad(-g.lean)).scale(GLASS_K / 16);
@@ -986,8 +999,10 @@ public final class Rigs {
             if (h == 1 && let > 0) {
                 // hanging out of its mouth, as long as it was
                 Vector3f bend = me.root.transformPosition(me.body.at("head2", 0, MOUTH_Y + 2, MOUTH_Z - 16)), knee = new Vector3f(mouth).add(swung(new Vector3f(rim).sub(mouth), new Vector3f(bend).sub(mouth), slack));
-                rod(STRAWS[h], mouth, knee, out);
-                rod(STRAWS[h], knee, new Vector3f(knee).add(swung(new Vector3f(low).sub(rim), new Vector3f(0.05F * (float) Math.sin(u * 0.3), -0.75F, 0), slack)), out);
+                // (the same two pieces as before it let go, the same way up: from its foot to the bend, from the bend to the mouth)
+                Vector3f end = new Vector3f(knee).add(swung(new Vector3f(low).sub(rim), new Vector3f(0.05F * (float) Math.sin(u * 0.3), -0.75F, 0), slack));
+                rod(STRAWS[h], end, knee, out);
+                rod(STRAWS[h], knee, mouth, out);
                 continue;
             }
             rod(STRAWS[h], low, rim, out);

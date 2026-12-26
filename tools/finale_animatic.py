@@ -197,6 +197,7 @@ MARIACHI = 1.12                # client/MariachiRenderer.SCALE
 # every instrument (his trumpet too: it hung in the air, 2026-12-21), and what only the others have or wear (client/MariachiRenderer.preRender)
 MARIACHI_HIDDEN = tuple(i + f for i in ('guitar', 'requinto', 'vihuela', 'guitarron', 'violin', 'trumpet', 'maraca', 'hand_mic') for f in ('', '_floor')) + (
     'bow', 'mic_stand', 'shades', 'chair')
+TRUMPETER_HIDDEN = tuple(n for n in MARIACHI_HIDDEN if n != 'trumpet')        # (he has his trumpet in the game: it was left out here until 2026-12-25)
 
 
 def in_van(tl, t):
@@ -1454,7 +1455,7 @@ class Scene:
                 # the trumpeter (BandRole.TRUMPET_1) on his own rig, in the clips client/LineCast asks for (a black box until 2026-12-21)
                 clip = {'out': 'march_trumpet', 'in': 'march_trumpet', 'mop': 'fin_mop', 'double': 'fin_double', 'wave': 'fin_wave',
                         'hyped': 'hype_trumpet', 'maestro': 'fin_maestro'}.get(x.get('anim'), 'ready_trumpet')
-                Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN, self.band_mouth(name, fr['t']))
+                Mp, vis = self.mariachi.pose(clip, max(0, fr['t'] - x.get('since', 0)) / 20, MARIACHI_HIDDEN if clip == 'fin_maestro' else TRUMPETER_HIDDEN, self.band_mouth(name, fr['t']))
                 wide_, tall_ = (1.12, 1.22) if clip == 'fin_maestro' else (1, 1.02)     # (BandRole)
                 P, UV, shade = self.mariachi.world(M @ np.diag([MARIACHI * wide_ * k, MARIACHI * tall_ * k, MARIACHI * wide_ * k, 1]), Mp, vis)
                 cv.quads(P, UV, self.mariachi.tid, lit[None, :] * shade[:, None])

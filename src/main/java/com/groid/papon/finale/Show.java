@@ -349,7 +349,7 @@ public final class Show {
         return e;
     }
 
-    private static Turn ignisBone(String b, float t) {
+    static Turn ignisBone(String b, float t) {
         if (b.equals("sword") || b.equals("shield_root")) return Puppet.HIDE;
         double breath = Math.sin(t * 0.09), sway = Math.sin(t * 0.047 + 1);
         double clapUp = w(t, CLAP - 18, CLAP - 6, CLAP - 5, CLAP - 1), clapOn = w(t, CLAP - 5, CLAP - 1, CLAP + 18, CLAP + 30);

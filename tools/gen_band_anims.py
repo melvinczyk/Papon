@@ -35,6 +35,8 @@ import math
 import os
 import sys
 
+import numpy as np
+
 from gen_anims import guard_brows, EPS, Anim
 from gen_boss_anims import stretch as boss_stretch
 import band_ik
@@ -1357,54 +1359,67 @@ def lamp_switch():
 # ===================================================================== the finale (Act III): the trumpeter out of the venue's doors
 
 def fin_mop():
-    """2.4 s. Out for air between numbers: the trumpet hung from his left hand, a handkerchief-less mop of the brow with the back of his
-    right wrist, a puff of the cheeks, a roll of the shoulders, a fan of the face."""
-    a = state(M('fin_mop', 2.4, 'hold'), True, True)
-    a.rot('arm_l', [(0, [-30, 20, -6]), (0.3, [-10, 10, -10], 'easeInOutSine'), (2.4, [-10, 10, -10])], 'lin')
-    a.rot('trumpet', [(0, [52, 0, 0]), (0.3, [80, 0, 0], 'easeInOutSine'), (2.4, [80, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-30, -20, 6]), (0.35, [-150, 40, -30], 'easeInOutSine'), (0.55, [-150, 10, -30], 'easeInOutSine'), (0.75, [-150, 40, -30], 'easeInOutSine'),
-                    (1.0, [-150, 10, -30], 'easeInOutSine'), (1.3, [-40, -10, 10], 'easeInOutSine'), (1.5, [-80, 30, 0], 'easeInOutSine'), (1.65, [-80, -10, 0]),
-                    (1.8, [-80, 30, 0]), (1.95, [-80, -10, 0]), (2.4, [-30, -10, 10], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1.2)])
-    stretch(a, 'arm_r', [(0, 1.2), (0.35, 1.35), (1.0, 1.35), (1.3, 1.2), (2.4, 1.2)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.4, [-8, 0, 2], 'easeInOutSine'), (1.0, [-8, 0, 2]), (1.3, [4, 0, -2], 'easeInOutSine'), (2.0, [2, 0, 0]), (2.4, [0, 0, 0])], 'lin')
-    a.rot('body', [(0, [0, 0, 0]), (0.4, [-10, 0, 0], 'easeInOutSine'), (1.0, [-16, 0, 0]), (1.3, [4, 0, 0], 'easeInOutSine'), (2.4, [0, 0, 0])], 'lin')
-    mouth(a, [(0, 0), (1.25, 0), (1.35, 1.4, 'easeOutQuad'), (1.55, 0.2, 'easeInQuad'), (2.4, 0)])
-    brows(a, [(0, 0.6, -2), (0.4, 1.2, -6, 'easeOutQuad'), (1.3, 0.6, -2), (2.4, 0.6, -2)])
-    a.pos('root', [(0, [0, 0, 0]), (2.4, [0, 0, 0])], 'lin')
+    """2.4 s, held for as long as the shot (it breathes on to 7.2). Out for air between numbers: he slumps over his hip, the trumpet hung from his left hand; the back of his right wrist twice
+    across his brow; it is flicked dry; a puff of the cheeks and the shoulders go down with it; he fans his face, and goes on breathing."""
+    S, L = 'easeInOutSine', 7.2
+    a = state(M('fin_mop', L, 'hold'), True, True)
+    a.rot('arm_l', [(0, [-30, 20, -6]), (0.32, [-12, 10, -12], S), (1.2, [-16, 10, -14], S), (1.45, [-6, 8, -8], S), (2.4, [-11, 10, -11], S), (3.7, [-14, 10, -13], S), (5.4, [-9, 10, -9], S), (L, [-12, 10, -12], S)], 'lin')
+    a.rot('trumpet', [(0, [52, 0, 0]), (0.36, [86, 0, 0], S), (0.6, [77, 0, 0], S), (1.2, [82, 0, 3], S), (1.5, [74, 0, -4], S), (1.8, [83, 0, 2], S), (2.4, [80, 0, 0], S), (3.8, [77, 0, 3], S), (5.5, [82, 0, -2], S), (L, [80, 0, 0], S)], 'lin')
+    a.rot('arm_r', [(0, [-30, -20, 6]), (0.1, [-22, -16, 14], S), (0.38, [-150, 44, -30], S), (0.6, [-152, 6, -30], S), (0.72, [-150, 14, -30], S), (0.95, [-150, 42, -30], S), (1.12, [-128, 20, 0], S),
+                    (1.22, [-62, -14, 26], 'easeInQuad'), (1.32, [-48, -14, 20], 'easeOutQuad'), (1.45, [-70, 10, 6], S), (1.62, [-86, 30, 0], S), (1.75, [-78, -8, 0], S), (1.88, [-86, 30, 0], S), (2.01, [-78, -8, 0], S),
+                    (2.14, [-85, 26, 0], S), (2.55, [-28, -10, 12], S), (3.7, [-32, -10, 14], S), (5.4, [-25, -8, 10], S), (L, [-28, -10, 12], S)], 'lin')
+    stretch(a, 'arm_l', [(0, 1.2), (1.2, 1.26, S), (2.4, 1.2, S), (L, 1.2)])
+    stretch(a, 'arm_r', [(0, 1.2), (0.38, 1.35, S), (1.0, 1.35), (1.22, 1.42, S), (1.45, 1.22, S), (L, 1.2)])
+    a.rot('torso', [(0, [0, 0, 0]), (0.14, [5, 0, -2], S), (0.42, [-9, 4, 5], S), (0.6, [-10, -3, 3], S), (0.95, [-9, 5, 5], S), (1.2, [6, -4, -3], S), (1.4, [9, 0, -4], S), (1.9, [3, 0, -5], S), (2.5, [1, 0, -4], S), (3.7, [-1.5, 0, -3], S), (5.4, [2, 0, 3], S), (L, [0, 0, 2], S)], 'lin')
+    a.rot('body', [(0, [0, 0, 0]), (0.46, [-10, 0, 3], S), (0.68, [-13, -6, 2], S), (1.0, [-13, 6, 4], S), (1.26, [7, -4, -4], S), (1.48, [10, 0, -3], S), (1.95, [-3, 0, -5], S), (2.6, [1, 0, -3], S), (3.8, [-2, 4, -2], S), (5.5, [2, -2, 3], S), (L, [0, 0, 1], S)], 'lin')
+    mouth(a, [(0, 0), (0.42, 0.35, S), (1.15, 0.2, S), (1.28, 0, S), (1.38, 1.4, 'easeOutQuad'), (1.62, 0.25, 'easeInQuad'), (2.6, 0.3), (3.7, 0.5, S), (4.6, 0.15, S), (5.5, 0.4, S), (L, 0.15, S)])
+    brows(a, [(0, 0.6, -2), (0.4, 1.2, -6, 'easeOutQuad'), (1.2, 0.2, 2, S), (1.4, 1.0, -5, 'easeOutQuad'), (2.4, 0.6, -2, S), (L, 0.6, -2)])
+    a.pos('root', [(0, [0, 0, 0]), (0.4, [0.5, 0, 0], S), (1.2, [-0.5, 0, 0], S), (2.5, [-0.6, 0, 0], S), (4.2, [0.4, 0, 0], S), (L, [0.2, 0, 0], S)], 'lin')
+    a.scale('torso', [(0, [1, 1, 1]), (0.14, [1.02, 0.97, 1.02], S), (0.42, [0.985, 1.03, 0.985], S), (1.3, [0.98, 1.04, 0.98], S), (1.5, [1.03, 0.95, 1.03], S), (2.0, [1, 1, 1], S), (3.7, [0.99, 1.02, 0.99], S), (4.6, [1.01, 0.985, 1.01], S), (5.5, [0.99, 1.02, 0.99], S), (L, [1, 1, 1], S)], 'lin')
     return a
 
 
 def fin_double():
-    """0.9 s. The double take: a glance down the line, back to the street, and the head snapping back, the whole body jolting up, the
-    brows shooting up, the trumpet nearly dropped."""
-    a = state(M('fin_double', 0.9, 'hold'), True, True)
-    a.rot('arm_l', [(0, [-10, 10, -10]), (0.45, [-10, 10, -10]), (0.55, [-50, 30, -20], 'easeOutBack'), (0.9, [-40, 24, -14])], 'lin')
-    a.rot('trumpet', [(0, [80, 0, 0]), (0.45, [80, 0, 0]), (0.55, [30, 0, 0], 'easeOutBack'), (0.9, [44, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-30, -10, 10]), (0.45, [-30, -10, 10]), (0.55, [-60, -20, 30], 'easeOutBack'), (0.9, [-50, -16, 24])], 'lin')
-    stretch(a, 'arm_l', [(0, 1.2)])
-    stretch(a, 'arm_r', [(0, 1.2)])
-    a.pos('root', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [0, 1.6, 0], 'easeOutQuad'), (0.7, [0, 0, 0], 'easeInQuad'), (0.9, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.55, [-12, 0, 0], 'easeOutBack'), (0.9, [-6, 0, 0])], 'lin')
-    mouth(a, [(0, 0), (0.45, 0), (0.55, 1.6, 'easeOutQuad'), (0.9, 1.2)])
-    brows(a, [(0, 0.6, -2), (0.45, 0.6, -2), (0.55, 1.8, -8, 'easeOutQuad'), (0.9, 1.6, -7)])
+    """0.9 s, held. The double take: a glance down the line, back to the street, he goes small; and the head snaps back, the whole of him off the floor after it, the brows up, the trumpet nearly
+    dropped and caught again; and he shakes, held (to 3.0)."""
+    S, L = 'easeInOutSine', 3.0
+    a = state(M('fin_double', L, 'hold'), True, True)
+    shake = [(round(1.0 + 0.1 * i, 2), (1 if i % 2 else -1) * max(0.25, 1 - i * 0.045)) for i in range(20)]
+    a.rot('arm_l', [(0, [-10, 10, -10]), (0.36, [-4, 8, -6], S), (0.45, [-2, 8, -6]), (0.56, [-62, 32, -30], 'easeOutQuad'), (0.7, [-30, 20, -10], S), (0.84, [-48, 26, -18], S), (1.0, [-42, 24, -15], S), (L, [-40, 24, -14], S)], 'lin')
+    a.rot('trumpet', [(0, [80, 0, 0]), (0.45, [84, 0, 0]), (0.58, [18, 0, 0], 'easeOutQuad'), (0.72, [74, 0, 10], S), (0.86, [36, 0, -4], S), (1.02, [47, 0, 0], S)] + [(t, [45 + 2.5 * k, 0, 0]) for t, k in shake if t > 1.05] + [(L, [44, 0, 0])], 'lin')
+    a.rot('arm_r', [(0, [-30, -10, 10]), (0.36, [-20, -8, 6], S), (0.45, [-18, -8, 6]), (0.57, [-72, -22, 44], 'easeOutQuad'), (0.74, [-50, -16, 26], S), (0.9, [-56, -18, 30], S)] + [(t, [-54 + 2 * k, -16, 28]) for t, k in shake] + [(L, [-54, -16, 28])], 'lin')
+    stretch(a, 'arm_l', [(0, 1.2), (0.56, 1.34, 'easeOutQuad'), (0.84, 1.2, S), (L, 1.2)])
+    stretch(a, 'arm_r', [(0, 1.2), (0.57, 1.36, 'easeOutQuad'), (0.84, 1.22, S), (L, 1.2)])
+    a.pos('root', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.56, [0, 2.4, 0], 'easeOutQuad'), (0.7, [0, 0, 0.8], 'easeInQuad'), (L, [0, 0, 0.8])], 'lin')
+    a.scale('torso', [(0, [1, 1, 1]), (0.36, [1.03, 0.94, 1.03], S), (0.45, [1.03, 0.94, 1.03]), (0.55, [0.95, 1.09, 0.95], 'easeOutQuad'), (0.72, [1.05, 0.93, 1.05], S), (0.88, [0.99, 1.02, 0.99], S), (1.05, [1, 1, 1], S), (L, [1, 1, 1])], 'lin')
+    a.rot('torso', [(0, [0, 0, 0]), (0.36, [5, 0, 0], S), (0.45, [6, 0, 0]), (0.56, [-15, 0, 0], 'easeOutQuad'), (0.76, [-4, 0, 0], S), (0.95, [-8, 0, 0], S)] + [(t, [-7, 0, 0.9 * k]) for t, k in shake if t > 0.96] + [(L, [-6, 0, 0])], 'lin')
+    mouth(a, [(0, 0), (0.45, 0), (0.55, 1.6, 'easeOutQuad'), (0.9, 1.2), (1.6, 1.0, S), (2.1, 1.3, S), (L, 1.1, S)])
+    brows(a, [(0, 0.6, -2), (0.36, 0.2, 2, S), (0.45, 0.2, 2), (0.55, 1.9, -8, 'easeOutQuad'), (0.9, 1.6, -7), (L, 1.7, -8, S)])
     return a
 
 
 def fin_wave():
-    """1.0 s loop. "¿JEFE?! ...Get in here!": both arms up and waving him in over the heads of the line, the trumpet swinging in one
-    hand, up on his toes on every wave. (The mouth is the line's own, MariachiModel.talk.)"""
-    L = 1.0
+    """2.0 s loop. "¿JEFE?! ...Get in here!": the free arm scoops them in, from out at his side right up to his hat, twice; the trumpet up in the other, pumped behind it; up on his toes with each and down
+    on the other foot. (The mouth is the line's own, MariachiModel.talk.)"""
+    S, L = 'easeInOutSine', 2.0
     a = state(M('fin_wave', L, True), True, True)
-    up_r, up_l = [-160, 0, 30], [-160, 0, -30]
-    a.rot('arm_r', [(0, up_r), (0.25, [-120, 0, 10], 'easeInOutSine'), (0.5, up_r, 'easeInOutSine'), (0.75, [-120, 0, 10], 'easeInOutSine'), (L, up_r, 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, up_l), (0.25, [-120, 0, -10], 'easeInOutSine'), (0.5, up_l, 'easeInOutSine'), (0.75, [-120, 0, -10], 'easeInOutSine'), (L, up_l, 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1.4)])
-    stretch(a, 'arm_l', [(0, 1.4)])
-    a.rot('trumpet', [(0, [20, 0, 0]), (0.5, [60, 0, 0], 'easeInOutSine'), (L, [20, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.25, [0, 1.0, 0], 'easeOutQuad'), (0.5, [0, 0, 0], 'easeInQuad'), (0.75, [0, 1.0, 0], 'easeOutQuad'), (L, [0, 0, 0], 'easeInQuad')], 'lin')
-    a.rot('torso', [(0, [-6, 0, -4]), (0.5, [-6, 0, 4]), (L, [-6, 0, -4])])
-    brows(a, [(0, 1.4, -6), (L, 1.4, -6)])
+    r, l, tr, root, torso, body, sc = [], [], [], [], [], [], []
+    for i in range(2):
+        t, w = i * 1.0, 1 if i == 0 else -1
+        r += [(t, [-26, 0, 62], S), (t + 0.12, [-20, 0, 54], S), (t + 0.42, [-6, 0, 128], S), (t + 0.56, [-8, 0, 150], 'easeOutQuad'), (t + 0.66, [-12, 0, 146], S), (t + 0.88, [-30, 0, 78], 'easeInQuad')]
+        l += [(t, [-150, 0, 34], S), (t + 0.14, [-142, 0, 30], S), (t + 0.5, [-174, 0, 46], S), (t + 0.86, [-146, 0, 32], S)]
+        tr += [(t, [-34, -22, 0], S), (t + 0.2, [-26, -20, 4], S), (t + 0.56, [-66, -28, -4], S), (t + 0.92, [-30, -20, 0], S)]
+        root += [(t, [0.4 * w, 0, 0], S), (t + 0.12, [0.4 * w, 0, 0]), (t + 0.42, [0, 1.5, 0], 'easeOutQuad'), (t + 0.7, [-0.3 * w, 0, 0], 'easeInQuad')]
+        torso += [(t, [5, 5, 2 * w], S), (t + 0.42, [-11, -7, -4 * w], S), (t + 0.82, [9, 9, -2 * w], S)]
+        body += [(t, [4, 4, 2 * w], S), (t + 0.48, [-7, -6, -5 * w], S), (t + 0.88, [8, 7, -1 * w], S)]
+        sc += [(t, [1.015, 0.97, 1.015], S), (t + 0.42, [0.975, 1.045, 0.975], S), (t + 0.76, [1.03, 0.95, 1.03], S)]
+    for bone, ks in (('arm_r', r), ('arm_l', l), ('trumpet', tr), ('torso', torso), ('body', body)):
+        a.rot(bone, ks + [(L, ks[0][1], S)], 'lin')
+    a.pos('root', root + [(L, root[0][1], S)], 'lin')
+    a.scale('torso', sc + [(L, sc[0][1], S)], 'lin')
+    stretch(a, 'arm_r', [(0, 1.3), (0.42, 1.44, S), (0.85, 1.26, S), (1.0, 1.3, S), (1.42, 1.44, S), (1.85, 1.26, S), (L, 1.3, S)])
+    stretch(a, 'arm_l', [(0, 1.36), (0.5, 1.44, S), (1.0, 1.36, S), (1.5, 1.44, S), (L, 1.36, S)])
+    brows(a, [(0, 1.4, -6), (0.45, 1.8, -9, S), (1.0, 1.4, -6, S), (1.45, 1.8, -9, S), (L, 1.4, -6, S)])
     return a
 
 
@@ -1894,6 +1909,33 @@ def floor_variants():
         SEAT_ROOT, SEAT_LEG_R, SEAT_LEG_L, JACKET_OFF, ON_FLOOR = saved
 
 
+def in_hand(data, names=('fin_mop', 'fin_double', 'fin_wave')):
+    """(2026-12-25) The finale's trumpeter: the game keeps no hands on instruments for him (client/BandHands leaves actors out), and his trumpet hung in the air before his mouth. Where it is comes
+    from his left hand at every moment of the clip; how it is turned is the clip's."""
+    import finale_animatic as fa
+    import finale_raster as raster
+    rig = fa.Rig('mariachi', 'mariachi', 'mariachi', raster.Atlas())
+    rig.anims = data['animations']
+    horn, hand, body = (rig.index[n] for n in ('trumpet', 'hand_l', 'body'))
+    grip, fist = np.array([1.3, 10.1, -12.8, 1]), np.array([10, 5.4, 0, 1])
+    for name in names:
+        clip = data['animations'].get('animation.mariachi.' + name)
+        if clip is None:
+            continue
+        keys, length = {}, float(clip['animation_length'])
+        clip['bones']['trumpet'].pop('position', None)
+        for i in range(int(round(length / 0.05)) + 1):
+            t = min(round(i * 0.05, 4), length - 1e-4)
+            m = rig.pose(name, t)[0]
+            off = np.linalg.solve(m[body][:3, :3], (m[hand] @ fist - m[horn] @ grip)[:3])
+            keys[format(round(i * 0.05, 4), '.4g')] = {'vector': [round(float(x), 3) for x in off]}
+        clip['bones']['trumpet']['position'] = keys
+        rig.clips.pop(name, None)
+        t = length * 0.37
+        m = rig.pose(name, t)[0]
+        print(name, 'the trumpet is', round(float(np.linalg.norm((m[hand] @ fist - m[horn] @ grip)[:3])), 2), 'px from his hand')
+
+
 def only(names):
     """Those clips into the file, and nothing else of it touched: python3.11 tools/gen_band_anims.py --only solo,stoic (or the goodbye's: --goodbye)."""
     with open(OUT, encoding='utf-8') as f:
@@ -1904,6 +1946,7 @@ def only(names):
         if names is None or a.name in names:
             data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())
             print(a.name, a.length)
+    in_hand(data, [n for n in ('fin_mop', 'fin_double', 'fin_wave') if names and n in names])
     with open(OUT, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
 
@@ -1914,6 +1957,7 @@ def main():
     data = {'format_version': '1.8.0', 'animations': {}}
     for a in [fn() for fn in ALL] + floor_variants():
         data['animations']['animation.mariachi.' + a.name] = guard_brows(a.compile())
+    in_hand(data)
     with open(OUT, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))
     print(OUT, len(data['animations']), 'animations')

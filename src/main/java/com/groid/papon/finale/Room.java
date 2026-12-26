@@ -1034,7 +1034,7 @@ public final class Room {
                 if (t < TAKESEAT) return a;
                 // round to the chair; out with it; in front of it; and down
                 if (t < TAKESEAT + 12) return walks(t, TAKESEAT, TAKESEAT + 12, ORION_BY, ORION_SIDE, a);
-                if (t < TAKESEAT + 29) return Act.still(ORION_SIDE, 118F, on(t)).doing("pull", TAKESEAT + 13);
+                if (t < TAKESEAT + 29) return Act.still(ORION_SIDE, 118F, on(t)).doing("pull", TAKESEAT + 12);
                 if (t < TAKESEAT + 43) return walks(t, TAKESEAT + 29, TAKESEAT + 43, ORION_SIDE, ORION_FRONT, a);
                 Vec3 down = ORION_FRONT.lerp(ORION_SEAT, smooth(ramp(t, TAKESEAT + 45, TAKESEAT + 55)));
                 return Act.still(down, 90F, on(t)).doing(t < OWEME ? "sit" : t < SLIDE ? "sittalk" : "sitdrink", t < OWEME ? TAKESEAT + 43 : t < SLIDE ? OWEME : SLIDE);

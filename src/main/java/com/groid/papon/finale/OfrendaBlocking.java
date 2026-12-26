@@ -94,6 +94,8 @@ public final class OfrendaBlocking {
     }
 
     private static final int N_M = Mourner.values().length;
+    /** Three ways to shake (2026-12-25: ten of them shook as one). */
+    private static final String[] QUAKES = {"m_quake", "m_quake2", "m_quake3"};
 
     /** Where the bearers stand to lay their offerings down, and the five's marks round the altar. */
     public static final Vec3 PLATE_MARK = new Vec3(4.85, 64, 9.0), FLOWER_MARK = new Vec3(3.7, 64, 9.05);
@@ -223,10 +225,10 @@ public final class OfrendaBlocking {
         // ...and after the longest silence in the world they jump out of their skins and scream, all at once, and shake; the small one
         // leaps into the big one's arms
         for (int i = 0; i < N_M; i++) M_CLIP[i].put(Ofrenda.POP + 1, "m_blown").put(Ofrenda.POP + 17, "m_gawk").put(Ofrenda.SHOCK, i == small ? "m_leap" : "m_jump")
-                .put(Ofrenda.SHOCK + 12, i == small ? "m_held" : i == big ? "m_hold" : "m_quake");
+                .put(Ofrenda.SHOCK + 12, i == small ? "m_held" : i == big ? "m_hold" : QUAKES[i % 3]);
         // --- the big one faints mid-bow, flat on its back; the small one drops out of its arms onto its bottom
         M_CLIP[big].put(Ofrenda.FAINT, "m_faint");
-        M_CLIP[small].put(Ofrenda.FAINT + 8, "m_plop").put(Ofrenda.FAINT + 34, "m_quake").put(Ofrenda.PAT + 4, "m_patted").put(Ofrenda.DEAD + 20, "m_quake");
+        M_CLIP[small].put(Ofrenda.FAINT + 8, "m_plop").put(Ofrenda.FAINT + 34, "m_quake").put(Ofrenda.PAT + 4, "m_patted").put(Ofrenda.DEAD + 20, "m_quake2");
         Pose bf = place(Mourner.BIG, Ofrenda.FAINT);
         M_PATH[small].hold(Ofrenda.FAINT + 8).move(Ofrenda.FAINT + 8 + DROP_T, bf.local(0.75, 0.1, 0), bf.yaw(), Ease.IN)
                 // sits there turned out to us; he comes up behind it
@@ -454,15 +456,15 @@ public final class OfrendaBlocking {
                 .put(Ofrenda.SUN - 2, "g_vip").put(Ofrenda.GREET3 - 4, "g_fling").put(Ofrenda.GREET3 + 34, "g_huh").put(Ofrenda.GREET3 + 66, "g_vip")
                 .put(Ofrenda.MICCALL + 6, "g_perk").put(Ofrenda.HAPPY, "g_love").put(Ofrenda.WIDE4, "g_vip")
                 .put(Ofrenda.ANN_ONE - 6, "g_ego").put(Ofrenda.CARD4 + 2, "g_card").put(Ofrenda.CARD4 + 50, "g_card_near").put(Ofrenda.CARD4 + 82, "g_card_over").put(Ofrenda.CARD4 + 112, "g_card_huh")
-                .put(Ofrenda.CRAZY - 2, "g_card_shake").put(Ofrenda.CRAZY + 28, "g_card_laugh").put(Ofrenda.SOFT, "g_card_lower").put(Ofrenda.GROIDS - 8, "g_ring")
-                .put(Ofrenda.DIM + 4, "g_vip").put(Ofrenda.ANN_MEX - 4, "g_mc").put(Ofrenda.IN_MEX - 4, "g_fling").put(Ofrenda.ANN_ZERO - 4, "g_mc").put(Ofrenda.IN_ZERO - 4, "g_fling")
-                .put(Ofrenda.ANN_BLIND - 4, "g_mc").put(Ofrenda.IN_BLIND - 4, "g_fling").put(Ofrenda.ANN_MELVIN - 4, "g_mc").put(Ofrenda.IN_MELVIN - 4, "g_fling").put(Ofrenda.BACK4 + 8, "g_listen").put(Ofrenda.GETUP - 8, "g_beckon").put(Ofrenda.ANN_GO - 8, "g_ring")
+                .put(Ofrenda.CRAZY - 2, "g_card_shake").put(Ofrenda.CRAZY + 28, "g_card_laugh").put(Ofrenda.SOFT, "g_card_lower").put(Ofrenda.GROIDS - 8, "g_groids")
+                .put(Ofrenda.DIM + 4, "g_vip").put(Ofrenda.ANN_MEX - 4, "g_mc_mex").put(Ofrenda.IN_MEX - 4, "g_fling_mex").put(Ofrenda.ANN_ZERO - 4, "g_mc_zero").put(Ofrenda.IN_ZERO - 4, "g_fling_zero")
+                .put(Ofrenda.ANN_BLIND - 4, "g_mc_blind").put(Ofrenda.IN_BLIND - 4, "g_fling_blind").put(Ofrenda.ANN_MELVIN - 4, "g_mc_melvin").put(Ofrenda.IN_MELVIN - 4, "g_fling_melvin").put(Ofrenda.BACK4 + 8, "g_host").put(Ofrenda.GETUP - 8, "g_getup").put(Ofrenda.ANN_GO - 8, "g_noise")
                 .put(Ofrenda.HOLA - 22, "g_bar").put(Ofrenda.HOLA - 4, "g_hola").put(Ofrenda.PAT_HAND, "g_patted").put(Ofrenda.TAKEN + 8, "g_bar").put(Ofrenda.SLUMP, "g_fold")
                 .put(Ofrenda.CLAP, "g_jolt").put(Ofrenda.DRINKS, "g_reach").put(Ofrenda.SOULFIRE, "g_amazed").put(Ofrenda.WHYSTART - 4, "g_grin")
                 .put(Ofrenda.NOTABLE - 24, "g_notable").put(Ofrenda.CLINK - 30, "g_clink").put(Ofrenda.GOES, "g_vip")
                 .put(Ofrenda.AIR4 - 4, "g_airguitar").put(Ofrenda.RIDE4 - 4, "g_conga")
                 .put(Ofrenda.DARK4 + 12, "g_listen").put(Ofrenda.TAP - 6, "g_listen").put(Ofrenda.TAP + 2, "g_huh").put(Ofrenda.FORME - 2, "g_little")
-                .put(Ofrenda.FORME + 26, "g_salsa").put(Ofrenda.LASTHIT, "g_cheer").put(Ofrenda.LENS - 2, "g_photobomb");
+                .put(Ofrenda.FORME + 26, "g_salsa").put(Ofrenda.LASTHIT, "g_hurrah").put(Ofrenda.LENS - 2, "g_photobomb");
     }
 
     /** How far through his flight he is: the points of FLIGHT (0 .. its last), slow out of the photo, easing into the landing. */

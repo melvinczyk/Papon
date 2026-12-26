@@ -278,7 +278,7 @@ public final class OfrendaFace {
             case "m_track" -> "track";
             case "m_lean" -> "lean";
             case "m_jump", "m_leap" -> "shock";
-            case "m_quake", "m_hold" -> "quake";
+            case "m_quake", "m_quake2", "m_quake3", "m_hold" -> "quake";
             case "m_held" -> "held";
             case "m_faint" -> "faint";
             case "m_plop" -> "plop";
@@ -525,7 +525,7 @@ public final class OfrendaFace {
         }
         float blink = look.lidR > 0.9F ? 0 : blink(t, seed);
         // a shiver in the brows when they quake; the howl's brows strain up and down
-        float shiver = clip.equals("m_quake") || clip.equals("m_hold") ? 0.25F * Mth.sin(ph * 3.1F) : 0;
+        float shiver = clip.startsWith("m_quake") || clip.equals("m_hold") ? 0.25F * Mth.sin(ph * 3.1F) : 0;
         if (theirMood(clip).equals("howl")) shiver = 0.2F * Mth.sin(ph * 0.31F);
         Map<String, Channel> b = new LinkedHashMap<>();
         lids(b, Math.max(look.lidR, blink), Math.max(look.lidL, blink));
@@ -552,7 +552,7 @@ public final class OfrendaFace {
             case "m_lean", "m_cower" -> FinaleSet.PHOTO.add(0, 0.5, 0);
             case "m_peer" -> t < Ofrenda.BLOWN + 18 ? OfrendaBlocking.mourner(m, t).local(0.5, 0, 1.3) : OfrendaBlocking.face(t);
             case "m_situp" -> t < Ofrenda.SWOOP3 + 14 ? null : OfrendaBlocking.face(t);
-            case "m_gawk", "m_patted", "m_jump", "m_leap", "m_quake", "m_hold", "m_held", "m_plop" -> OfrendaBlocking.face(t);
+            case "m_gawk", "m_patted", "m_jump", "m_leap", "m_quake", "m_quake2", "m_quake3", "m_hold", "m_held", "m_plop" -> OfrendaBlocking.face(t);
             case "m_wake" -> OfrendaBlocking.van(t).local(0, 1.2, 0);
             case "m_place", "m_drape" -> FinaleSet.PHOTO;
             default -> null;      // the look's own way: down in grief, shut in a howl, ahead running
