@@ -788,7 +788,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case ARENA_FRYER, ARENA_HECKLE, ARENA_OLA, ARENA_STAMPEDE, P2_MASHER, P2_GRAVITY, P2_METEOR, CHARGE,
                  P3_LASER, P3_SOLAR, P3_MARIACHI, P3_BRAZIERS, P3_NOVA, P3_COMET, P3_FLASH, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS,
                  P3_PINATA_SWING, P3_PINATA, P4_GIGANTE, P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA,
-                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, TROMPO, ORDEN, SALSAS -> true;
+                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO -> true;
             default -> false;
         };
     }
@@ -2308,7 +2308,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P2_SNARE, P2_GRAVITY, BRICK, VAN_HOP, P3_COMBO, P3_FLASH, P3_COMET, P3_LASER, P3_SOLAR, P3_MARIACHI, P3_DUEL_FETCH,
                  P3_PINATA, P3_BRAZIERS, P3_NOVA, P3_NITRO, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P4_MARTILLO, P4_GIGANTE,
                  P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_SERPIENTES, P4_FLECHAS, P4_OUROBOROS, P4_PISTA,
-                 P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO -> true;
+                 P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, TROMPO, ORDEN, SALSAS -> true;
             default -> false;
         };
         // (a move of his last form asked for in the living's bowl: he would die there without his scene)
@@ -2426,8 +2426,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int t = stateTicks;
         if (target != null && (t < 6 || (t >= 12 && t < 16))) turnToward(target.position(), 30F);
         if (target != null && (t == 6 || t == 16)) lunge(target, 0.33, 1.0, 6.0);
-        if (t == 10) hitArc(level, 4.6, 90, 8F, 1.0, ModDamage.SPATULA, false);
-        if (t == 20) hitArc(level, 4.8, 70, 9F, 1.4, ModDamage.SPATULA, true);
+        if (t == 10) hitArc(level, 4.6, 90, 8F, 0.45, ModDamage.SPATULA, false);          // (you are still there for the next one)
+        if (t == 20) hitArc(level, 4.8, 70, 9F, 0.7, ModDamage.SPATULA, true);
         if (t >= BossState.SWIPE.duration) {
             boolean follow = target != null && (swingHit || (distanceTo(target) < 7 && approaching(target))
                     || (isPhaseTwo() && random.nextBoolean()));
@@ -2941,7 +2941,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private void lunge(LivingEntity target, double k, double lo, double hi) {
         Vec3 to = flatTo(target.position());
         double d = Math.sqrt(horizontalDistanceSqr(target.position()));
-        double v = k * Mth.clamp(d - 1.5, lo, hi);
+        // (never into you: his face is a blade's length off yours, not in it)
+        double v = k * Mth.clamp(d - 2.2, -0.5, hi);
         setDeltaMovement(to.x * v, getDeltaMovement().y, to.z * v);
         hasImpulse = true;
     }
@@ -3590,7 +3591,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Vec3 aim = predict(target, 4);
                     face(aim);
                     double d = Math.sqrt(horizontalDistanceSqr(aim));
-                    dashVel = flatTo(aim).scale(Mth.clamp((d - 1.6) / 4.0, 0.2, 1.1));
+                    // (to within reach of you and no further, a hop back if he is on top of you: he ended up inside you, and all you saw was his apron)
+                    dashVel = flatTo(aim).scale(Mth.clamp((d - 2.4) / 5.0, -0.2, 1.1));
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.8F, 1.6F);
                 }
                 if (t >= start && t < start + 4) {
@@ -8842,7 +8844,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         for (LivingEntity e : inCone(level, from, look, range, halfAngle)) {
             if (strike(e, damage, type, heavy)) {
                 Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize();
-                e.setDeltaMovement(e.getDeltaMovement().add(away.scale(knock)).add(0, 0.35, 0));
+                e.setDeltaMovement(away.x * knock, 0.12 + 0.2 * knock, away.z * knock);
                 e.hurtMarked = true;
             }
         }

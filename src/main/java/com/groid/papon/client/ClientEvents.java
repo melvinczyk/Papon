@@ -24,12 +24,12 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
-    /** On fire in his last phase, which is most of it: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
+    /** On fire in his fight, which is often: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
     @SubscribeEvent
     public static void onFire(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
         if (event.getOverlayType() != net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE) return;
-        var b = MuertosSky.boss();
-        if (b != null && b.isMuertos()) event.getPoseStack().translate(0, -0.32, 0);
+        var me = event.getPlayer();
+        if (!me.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, me.getBoundingBox().inflate(64)).isEmpty()) event.getPoseStack().translate(0, -0.32, 0);
     }
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
@@ -324,7 +324,14 @@ public final class ClientEvents {
         boolean hidden = Cinematic.hidden(event.getEntity());
         shadow(!hidden);
         if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && hidden) event.setCanceled(true);
+        // Groid World's Wisp flies up to your face with a potion whenever you are hurt, and his fight is mostly that: not drawn while it is in front of your eyes
+        else if (WISP.equals(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(event.getEntity().getType()))) {
+            var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            if (event.getEntity().getBoundingBox().getCenter().distanceToSqr(eye) < 2.6 * 2.6 && !event.getEntity().level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, event.getEntity().getBoundingBox().inflate(64)).isEmpty()) event.setCanceled(true);
+        }
     }
+
+    private static final net.minecraft.resources.ResourceLocation WISP = new net.minecraft.resources.ResourceLocation("groidcinematics", "wisp");
 
     /** Whoever is kept out of a shot leaves no shadow in it either (the game draws it after them, drawn or not: round spots on the grass with nobody over them). */
     private static void shadow(boolean on) { Minecraft.getInstance().getEntityRenderDispatcher().setRenderShadow(on); }

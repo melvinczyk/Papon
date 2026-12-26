@@ -118,6 +118,8 @@ public final class Fight {
         int safeUntil, far;
         /** What they have done to him (who he goes for). */
         double dealt;
+        /** Where they were a tick ago (null: nowhere it would be any use to know). */
+        @Nullable Vec3 was;
 
         Challenger(UUID id, FightRules r) {
             this.id = id;
@@ -166,6 +168,13 @@ public final class Fight {
                 watch(level, p, c);
                 continue;
             }
+            // (the game never lets a player's speed run down on its own side: every throw stayed in it for the next one to add to, and by the third a swipe sent them thirty blocks.
+            // It is what they are really doing, from one tick to the next)
+            if (!p.hurtMarked) {
+                Vec3 did = c.was == null ? Vec3.ZERO : p.position().subtract(c.was);
+                p.setDeltaMovement(did.lengthSqr() > 4 ? Vec3.ZERO : did);
+            }
+            c.was = p.position();
             // gone: another world, a long way off, or taken out of it by somebody with the right to
             boolean away = p.level() != level || !near(p, LEAVE);
             c.far = away ? c.far + 1 : 0;
@@ -435,6 +444,16 @@ public final class Fight {
     }
 
     // ------------------------------------------------------------------ healing
+
+    /** (Tests only, client/dev/FightBot: whole again, whatever the rules say.) */
+    public void whole(ServerPlayer p) {
+        Challenger c = in.get(p.getUUID());
+        p.setHealth(p.getMaxHealth());
+        if (c == null) return;
+        c.health = p.getHealth();
+        c.healed = 0;
+    }
+
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHeal(LivingHealEvent event) {

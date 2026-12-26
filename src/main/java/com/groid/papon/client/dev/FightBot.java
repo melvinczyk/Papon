@@ -37,7 +37,7 @@ import java.util.function.Consumer;
  * <li>{@code -Pautoshot=closed}: a truck as the sun goes down: shut, everybody waiting, Papon asleep beside his place, and open again in the morning ({@code [even]}; pictures papon_closed_*).</li>
  * <li>{@code -Pautoshot=moves:TROMPO,ORDEN[:every]}: those moves of phase one, twice each: from where you stand, and from outside with you in it; a picture every so many ticks (4), what each does to somebody
  * standing still ({@code [moves]}); pictures papon_mv_*.</li>
- * <li>{@code -Pautoshot=bot[:seconds[:skill]]}: somebody plays it. Skill 0 stands in front of him and swings; 1 walks about, sees a blow coming seven ticks late and steps out of it. At the end a line for every
+ * <li>{@code -Pautoshot=bot[:seconds[:skill]]}: somebody plays it. Skill 0 stands in front of him and swings; 1 walks about, sees a blow coming seven ticks late and steps out of it; 2 also knows what the bell, the salsa and the spit's slabs want of it. At the end a line for every
  * attack: how often he did it, how often it hit, for how much, and what the phase took.</li>
  * </ul>
  */
@@ -418,6 +418,13 @@ final class FightBot {
     private static net.minecraft.world.entity.decoration.ArmorStand outside;
     private static Vec3 look;
 
+    private static void whole(Pair w) {
+        Fight f = Fight.of(w.b);
+        if (f != null) f.whole(w.p);
+        w.p.clearFire();
+        w.p.removeAllEffects();
+    }
+
     private static void moves(Minecraft mc, int t) {
         if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
         if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
@@ -449,20 +456,20 @@ final class FightBot {
                 double x = PLOT + 0.5, z = 6000.5;
                 w.b.moveTo(x, w.p.getY() + 0.1, z + 4.5, 180, 0);
                 w.p.connection.teleport(x, w.p.getY() + 0.1, z, 0, 8);
-                w.p.setHealth(w.p.getMaxHealth());
+                whole(w);
             });
         }
         int k = t - since;
         String name = names[turn / 2];
         if (k == 12) there(mc, w -> {
-            w.p.setHealth(w.p.getMaxHealth());
+            whole(w);
             w.b.force(w.b.solo = BossState.valueOf(name));
         });
         mc.options.hideGui = true;
         LocalPlayer me = mc.player;
         if (hp > 0 && me.getHealth() < hp - 0.05F) PaponMod.LOG.info("[moves] {} {}: -{} ({} left)", b.getBossState(), b.ticksInState(), String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), String.format(Locale.ROOT, "%.1f", me.getHealth()));
         hp = me.getHealth();
-        if (hp < 24) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));
+        if (hp < 34) there(mc, FightBot::whole);
         var spit = mc.level.getEntitiesOfClass(com.groid.papon.boss.TrompoEntity.class, me.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
         // from outside: a blow on the knife as it glints, and then it is broken
         boolean at0 = turn % 2 == 1 && k > 100 && spit != null && spit.stands() && spit.isAlive();
@@ -473,7 +480,9 @@ final class FightBot {
             PaponMod.LOG.info("[moves] a blow on the spit, {} ticks before its cut; {} of it left", spit.cut(), spit.left());
         }
         face(me, at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
-        if (turn % 2 == 0) mc.setCameraEntity(me);
+        if (Cinematic.isActive()) {
+            // (his grab has a camera of its own)
+        } else if (turn % 2 == 0) mc.setCameraEntity(me);
         else {
             // from his side of it, a little up: the two of them and what is between
             if (outside == null) outside = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 0, 0, 0);
@@ -619,7 +628,9 @@ final class FightBot {
             landed++;
         }
         if (SKILL == 0) keys(mc, d > 2.4 ? 1 : 0, 0, false, d > 6);
-        else {
+        else if (SKILL >= 2 && knows(mc, me, b, s, d)) {
+            // (what he is doing has its own answer)
+        } else {
             boolean dodging = dodgeAt > 0 && t >= dodgeAt && t < dodgeAt + 22;
             if (t % 70 == 0) strafe = -strafe;
             if (dodging) keys(mc, d < 4 ? -1 : 0, dodgeWay, t == dodgeAt + 4, true);
@@ -627,6 +638,69 @@ final class FightBot {
         }
         if (b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
         else if (t - start > SECONDS * 20) finish(mc, b, t);
+    }
+
+    private static final List<BossState> HEARD = new ArrayList<>();
+    private static int served;
+    private static BossState told = BossState.IDLE;
+
+    /** Skill 2: has died to these before. @return whether it is seeing to one of them. */
+    private static boolean knows(Minecraft mc, LocalPlayer me, PaponBossEntity b, BossState s, double d) {
+        int k = b.ticksInState();
+        Vec3 to = b.position().subtract(me.position()).multiply(1, 0, 1).normalize(), right = new Vec3(-to.z, 0, to.x);
+        // a slab coming along the ground
+        boolean slab = !mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, me.getBoundingBox().inflate(3.2, 1, 3.2), p -> p.kind() == com.groid.papon.boss.BossProp.Kind.PASTOR && p.radius() == 0
+                && p.getDeltaMovement().dot(me.position().subtract(p.position())) > 0).isEmpty();
+        if (s != told) {
+            if (s == BossState.ORDEN) { HEARD.clear(); served = 0; }
+            if (s == BossState.ORDEN_IZQ || s == BossState.ORDEN_DER || s == BossState.ORDEN_TODO) HEARD.add(s);
+            if (told == BossState.ORDEN_CORTE_IZQ || told == BossState.ORDEN_CORTE_DER || told == BossState.ORDEN_CORTE_TODO) served++;
+            told = s;
+        }
+        switch (s) {
+            case ORDEN_VA, ORDEN_CORTE_IZQ, ORDEN_CORTE_DER, ORDEN_CORTE_TODO -> {
+                // from memory: the one being cut until it has been, then the next
+                int i = served + (s != BossState.ORDEN_VA && k >= 7 ? 1 : 0);
+                BossState now = i < HEARD.size() ? HEARD.get(i) : BossState.IDLE;
+                go(mc, me, now == BossState.ORDEN_IZQ ? right : now == BossState.ORDEN_DER ? right.scale(-1) : Vec3.ZERO, now == BossState.ORDEN_TODO && s == BossState.ORDEN_CORTE_TODO && k >= 1 && k < 5);
+                return true;
+            }
+            case SALSA_ROJA, SALSA_VERDE -> {
+                var f = mc.level.getEntitiesOfClass(com.groid.papon.boss.BossProp.class, b.getBoundingBox().inflate(4), p -> p.kind() == com.groid.papon.boss.BossProp.Kind.SALSA_FLOOR).stream().findFirst().orElse(null);
+                if (f == null || k < 6) return false;
+                int bad = f.delay() & 15, turn = f.delay() >> 8;
+                Vec3 best = null;
+                for (int i = 0; i < 400; i++) {
+                    double a = i * 2.4, r = 0.25 * Math.sqrt(i);
+                    Vec3 at = me.position().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+                    boolean ok = true;
+                    for (double[] o : new double[][]{{0, 0}, {0.4, 0}, {-0.4, 0}, {0, 0.4}, {0, -0.4}}) ok &= com.groid.papon.boss.SalsaFloor.at(at.x + o[0] - f.getX(), at.z + o[1] - f.getZ(), turn) != bad;
+                    if (ok) {
+                        best = at;
+                        break;
+                    }
+                }
+                go(mc, me, best == null || best.distanceTo(me.position()) < 0.3 ? Vec3.ZERO : best.subtract(me.position()), false);
+                return true;
+            }
+            default -> {
+                if (slab) {
+                    go(mc, me, d > 3 ? to : Vec3.ZERO, true);
+                    return true;
+                }
+                return false;
+            }
+        }
+    }
+
+    /** That way, whichever way it is looking. */
+    private static void go(Minecraft mc, LocalPlayer me, Vec3 way, boolean jump) {
+        if (way.lengthSqr() < 1e-4) {
+            keys(mc, 0, 0, jump, false);
+            return;
+        }
+        float a = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F - me.getYRot());
+        keys(mc, Math.abs(a) < 67 ? 1 : Math.abs(a) > 113 ? -1 : 0, a > 22 && a < 158 ? 1 : a < -22 && a > -158 ? -1 : 0, jump, Math.abs(a) < 67);
     }
 
     private static void finish(Minecraft mc, PaponBossEntity b, int t) {

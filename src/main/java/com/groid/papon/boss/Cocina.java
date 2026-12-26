@@ -84,7 +84,9 @@ final class Cocina {
 
     void options(ServerLevel level, List<BossState> to, LivingEntity target, double d) {
         boolean flat = Math.abs(target.getY() - him.getY()) < 2.5;
-        if (trompoCd <= 0 && d < 16 && flat && standing(level) == null) to.add(BossState.TROMPO);
+        // (one thing to remember at a time: neither of the others with the spit throwing)
+        if (standing(level) != null) return;
+        if (trompoCd <= 0 && d < 16 && flat) to.add(BossState.TROMPO);
         if (ordenCd <= 0 && d < 7 && flat) to.add(BossState.ORDEN);
         if (salsaCd <= 0 && d < 9 && flat) to.add(BossState.SALSAS);
     }
