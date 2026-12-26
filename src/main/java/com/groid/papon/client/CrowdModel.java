@@ -67,6 +67,7 @@ public class CrowdModel<T extends TacoNpc> extends GeoModel<T> {
         }
         CoreGeoBone jaw = getAnimationProcessor().getBone("jaw");
         if (jaw == null) return;
+        if (animatable instanceof com.groid.papon.entity.npc.TacoCustomerEntity c) NpcFace.balls(getAnimationProcessor(), c, partialTick);
         float t = animatable.tickCount + partialTick;
         if (animatable.isBabbling()) {
             // two incommensurate waves: syllables that never repeat exactly

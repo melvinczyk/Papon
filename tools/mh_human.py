@@ -889,6 +889,8 @@ class Character:
         path = os.path.join(ASSETS, 'geo/entity/%s_mesh.geo.json' % self.name)
         with open(path, 'w') as f:
             json.dump(geo, f, separators=(',', ':'))
+        import mesh_eyes
+        mesh_eyes.patch(self.name)
         return path
 
     def generate(self):

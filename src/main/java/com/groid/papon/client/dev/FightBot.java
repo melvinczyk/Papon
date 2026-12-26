@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line"), ON = EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), ON = EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -350,6 +350,11 @@ final class FightBot {
     private static void line(Minecraft mc, int t) {
         if (t == 90) AutoShot.run("papon escort true", "time set 6000", "gamemode spectator", "tp @s " + PLOT + " 0 5000");
         if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 5000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+        if (t >= (ARG.length > 1 ? 220 + 160 * ARG[1].split(",").length : 2420)) {
+            // (before anything else: by then the cook may have been found out, and be no cook any more)
+            mc.stop();
+            return;
+        }
         if (t < 200) return;
         var near = mc.player.getBoundingBox().inflate(120);
         var all = mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, near, e -> e instanceof com.groid.papon.entity.npc.TacoNpc || e instanceof com.groid.papon.entity.WanderingPaponEntity);
@@ -363,6 +368,19 @@ final class FightBot {
         if (t == 1540) AutoShot.run("time set 12100");
         if (t == 1900) AutoShot.run("time set 14000");
         if (t == 2300) AutoShot.run("time set 23850");
+        if (ARG.length > 1) {
+            // line:edp445,badlands_chugs: a close look at those alone
+            String[] names = ARG[1].split(",");
+            String n = names[Math.min(names.length - 1, (t - 220) / 160)];
+            var e = all.stream().filter(q -> net.minecraft.world.entity.EntityType.getKey(q.getType()).getPath().equals(n)).findFirst().orElse(cook);
+            float yaw = e.yHeadRot * Mth.DEG_TO_RAD;
+            var eye = e.getEyePosition();
+            var at = eye.add(-Mth.sin(yaw) * 0.75 + Mth.cos(yaw) * 0.35, 0.05, Mth.cos(yaw) * 0.75 + Mth.sin(yaw) * 0.35);
+            var d = eye.subtract(at);
+            if (t % 2 == 0) AutoShot.run(String.format(Locale.ROOT, "tp @s %.3f %.3f %.3f %.2f %.2f", at.x, at.y - 1.62, at.z, Math.toDegrees(Math.atan2(-d.x, d.z)), Math.toDegrees(-Math.atan2(d.y, Math.hypot(d.x, d.z)))));
+            if (t > 240 && t % 10 == 0) shot(mc, "line_" + String.format(Locale.ROOT, "%04d", t) + "_" + n + "_" + cook.getVendorState());
+            return;
+        }
         net.minecraft.world.entity.LivingEntity who = cook;
         String as = "cook";
         int k = t - 220;
@@ -384,10 +402,6 @@ final class FightBot {
             AutoShot.run(String.format(Locale.ROOT, "tp @s %.3f %.3f %.3f %.2f %.2f", at.x, at.y - 1.62, at.z, Math.toDegrees(Math.atan2(-d.x, d.z)), Math.toDegrees(-Math.atan2(d.y, Math.hypot(d.x, d.z)))));
         }
         if (k % 60 > 8 && t % 9 == 0) shot(mc, "line_" + String.format(Locale.ROOT, "%04d", t) + "_" + as + "_" + cook.getVendorState());
-        if (t == 2420) {
-            AutoShot.run("papon escort false", "gamemode survival");
-            mc.stop();
-        }
     }
 
     // ------------------------------------------------------------------ is all of it seen

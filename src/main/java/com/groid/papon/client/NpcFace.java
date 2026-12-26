@@ -93,6 +93,32 @@ final class NpcFace {
         apply(anim, p, f, PAPON, wandering(p, f, partial), lips, p.isBabbling(), partial);
     }
 
+    /**
+     * The two with real faces (EDP445, Badlands Chugs: client/mesh, their eyeballs on bones by tools/mesh_eyes.py): their eyes go where everybody's do, their lids come down with
+     * their mood. Jaw and blinks: CrowdModel.
+     */
+    static void balls(AnimationProcessor<?> anim, TacoCustomerEntity c, float partial) {
+        CoreGeoBone r = anim.getBone("ball_r"), l = anim.getBone("ball_l");
+        if (r == null || l == null) return;
+        Face f = FACES.computeIfAbsent(c, k -> new Face());
+        Mood want = inLine(c, f, partial);
+        float now = c.tickCount + partial, dt = Double.isNaN(f.last) ? 20 : (float) Mth.clamp(now - f.last, 0, 20);
+        f.last = now;
+        float[] g = gaze(c, f, want, true, partial);
+        float glide = 1 - (float) Math.exp(-dt * (Math.abs(g[0] - f.gx) > 0.4F ? 1.1F : 0.35F));
+        f.gx += (g[0] - f.gx) * glide;
+        f.gy += (g[1] - f.gy) * glide;
+        f.is.lid += (want.lid - f.is.lid) * (1 - (float) Math.exp(-dt * 0.38F));
+        for (CoreGeoBone b : new CoreGeoBone[]{r, l}) {
+            b.setRotY(f.gx * 26 * Mth.DEG_TO_RAD);
+            b.setRotX(f.gy * 24 * Mth.DEG_TO_RAD);
+        }
+        for (String n : new String[]{"lid_r", "lid_l"}) {
+            CoreGeoBone lid = anim.getBone(n);
+            if (lid != null) add(lid, 2, f.is.lid * 30 * Mth.DEG_TO_RAD);
+        }
+    }
+
     // ------------------------------------------------------------------ how they feel
 
     /** He of the taco truck they are all here for, if there is one about; looked for twice a second. */
