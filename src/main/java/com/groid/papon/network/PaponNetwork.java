@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -75,6 +75,7 @@ public final class PaponNetwork {
                 MakimaControl::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(13, CreditsStats.class, (m, b) -> b.writeCollection(m.players(), (o, s) -> s.write(o)),
                 b -> new CreditsStats(b.readList(com.groid.papon.credits.PlayerStats::read)), CreditsStats::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(14, Card.class, (m, b) -> b.writeUtf(m.name()), b -> new Card(b.readUtf()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** The players' numbers for the credits about to roll (credits/Credits). */
@@ -114,6 +115,16 @@ public final class PaponNetwork {
     /** As {@link #fade(ServerPlayer, int, int, int)}; {@code silent}: every sound fades out with the picture (and back with it). */
     public static void fade(ServerPlayer p, int in, int hold, int out, boolean silent) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Fade(in, hold, out, silent));
+    }
+
+    /** One of his names, lettered (client/TitleCard). */
+    public static void card(ServerPlayer p, String name) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Card(name)); }
+
+    public record Card(String name) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.TitleCards.start(name)));
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     public record Fade(int in, int hold, int out, boolean silent) {

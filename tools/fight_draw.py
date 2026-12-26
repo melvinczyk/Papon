@@ -163,32 +163,6 @@ def flood(solid, start):
     return lv
 
 
-def page(text, share, most=84):
-    """The page of a long line that is up by now (client/fight/Subtitles.java)."""
-    out = []
-
-    def add(s):
-        if out and len(out[-1]) + 1 + len(s) <= most:
-            out[-1] += ' ' + s
-        else:
-            out.append(s)
-
-    if len(text) <= most:
-        return text
-    for s in re.split(r'(?<=[.!?]) ', text):
-        while len(s) > most and s.rfind(', ', 0, most + 2) >= 0:
-            cut = s.rfind(', ', 0, most + 2)
-            add(s[:cut + 1])
-            s = s[cut + 2:]
-        add(s)
-    at, whole = 0, sum(map(len, out))
-    for s in out:
-        at += len(s)
-        if at > share * whole:
-            return s
-    return out[-1]
-
-
 class Set:
     """A set's faces with the block and sky light at each corner, in chunks for the camera to look through."""
 
@@ -1086,10 +1060,7 @@ class Picture:
             return
         him = fr['who'] == 'him'
         text = LANG.get('speech.papon.%s.%s' % ('boss2' if him or fr['who'] == 'little' else 'band', fr['line']), fr['line'])
-        text = page(fr.get('caption', text), fr.get('said', 0))
-        if not text:
-            return
-        who = 'Papon: ' if him else 'Paponcito: ' if fr['who'] == 'little' else 'Cantante: ' if fr['who'] == 'singer' else 'Mariachi: '
+        who = 'Papon: ' if him else 'Wandering Papon: ' if fr['who'] == 'little' else 'Maestro: ' if fr['who'] == 'singer' else 'Mariachi: '
         d = ImageDraw.Draw(img)
         W, H = img.size
         f = self.k.font.setdefault(H, ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', max(9, H // 26)))
@@ -1104,7 +1075,7 @@ class Picture:
             w0 = d.textlength(who, f) if i == 0 else 0
             x = (W - w0 - d.textlength(row, f)) / 2
             if i == 0:
-                d.text((x, y), who, (255, 190, 60), f)
+                d.text((x, y), who, (242, 193, 78) if him or fr['who'] == 'little' else (224, 90, 78), f)
             d.text((x + w0, y + i * H / 24), row, (255, 255, 255), f)
 
     def blocked(self, size, seen, over, junk):

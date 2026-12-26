@@ -37,7 +37,7 @@ final class SceneShots {
     private static final String[] QUEUE = ON ? ARGS[1].split("\\+") : new String[]{""};
     private static int at, began;
     private static String scene() { return QUEUE[at]; }
-    private static final int EVERY = ARGS.length > 2 ? Integer.parseInt(ARGS[2]) : 2;
+    private static final int EVERY = ARGS.length > 2 && MODE.startsWith("scene:") ? Integer.parseInt(ARGS[2]) : 2;
     /** The states a scene is made of. */
     private static final Map<String, List<BossState>> STATES = Map.of(
             "open", List.of(BossState.P6_OPEN),
@@ -150,7 +150,7 @@ final class SceneShots {
                 if (!m.hired() && m.getRole().singer() && m.distanceTo(b) > 8) wrong("his maestro is not at his side in " + s);
             if (com.groid.papon.boss.DeathScene.you(s, b.ticksInState()) != null && !mc.player.noCulling) wrong("you may be left out of " + s);
         }
-        if (b.ticksInState() > 5 && !Cinematic.isActive()) wrong("no cutscene camera in " + s);
+        if (b.ticksInState() > 5 && !Cinematic.isActive() && !(s == BossState.ROAR && b.ticksInState() >= 30)) wrong("no cutscene camera in " + s);
         if (s.phaseFour() || s.theEnd()) for (var m : mc.level.getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160)))
             if (!m.hired() && m.getBandState().ordinal() < com.groid.papon.boss.BandState.GRAB.ordinal()) wrong("his band is not up: " + m.getBandState() + " in " + s);
     }
@@ -209,7 +209,7 @@ final class SceneShots {
     }
 
     /** Whatever the last run left standing goes without a word: killed, he plays his death scene (and that was filmed instead). */
-    private static void clear(Minecraft mc) {
+    static void clear(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
         server.execute(() -> {

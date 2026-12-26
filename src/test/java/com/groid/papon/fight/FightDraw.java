@@ -350,10 +350,10 @@ final class FightDraw {
     }
 
     /** Scene 5's own: client/TaleFx. */
-    private void tale(JsonObject o, Story.Tick k) {
+    private void tale(JsonObject o, Story.Tick k, Vec3 eye) {
         o.addProperty("seen", false);
         o.addProperty("scale", size(k));
-        com.groid.papon.client.TaleFx.Frame f = shop ? com.groid.papon.client.ShopFx.at(k.t(), BossRenderer.bonePos(Cast.boss, "hand_r")) : DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k) : com.groid.papon.client.TaleFx.at(k.state(), k.t(), Cast.boss.throneSpot());
+        com.groid.papon.client.TaleFx.Frame f = shop ? com.groid.papon.client.ShopFx.at(k.t(), BossRenderer.bonePos(Cast.boss, "hand_r")) : DeathScene.on(k.state()) ? End.fx(k) : GuardianScene.on(k.state()) ? Dead.fx(k, eye) : com.groid.papon.client.TaleFx.at(k.state(), k.t(), Cast.boss.throneSpot());
         JsonArray things = new JsonArray(), quads = new JsonArray(), glows = new JsonArray();
         List<com.groid.papon.client.TaleFx.Thing> all = new ArrayList<>(f.things());
         if (TaleScene.coupon(k.state(), k.t())) all.add(new com.groid.papon.client.TaleFx.Thing("finale_tale_coupon", com.groid.papon.client.TaleFx.coupon(BossRenderer.bonePos(Cast.boss, "hand_r"), k.yaw(), k.t()), 1));
@@ -1110,9 +1110,6 @@ final class FightDraw {
         for (Story.Said q : story.said) if (q.at() <= time && time < q.at() + q.ticks() + (end ? 14 : 0)) {
             o.addProperty("who", q.who());
             o.addProperty("line", q.line());
-            o.addProperty("said", (time - q.at()) / (float) Math.max(1, q.ticks()));
-            String part = com.groid.papon.client.Captions.at(q.line(), (time - q.at()) / 20.0);
-            if (part != null) o.addProperty("caption", part);
         }
         if (k.state() == P5_LOOSE || k.state() == P5_THRONE) o.addProperty("ruin", k.t() + (k.state() == P5_THRONE ? 10000 : 0));
         o.addProperty("mood", mood(k)[0].toString());
@@ -1138,7 +1135,7 @@ final class FightDraw {
             if (AuraScene.on(k.state())) bulk(o, com.groid.papon.client.AuraFx.at(AuraScene.clock(k.state(), k.t()), s.eye), s);
         }
         if (GodScene.on(k.state())) { god(o, k); bulk(o, com.groid.papon.client.GodShow.at(k.state(), k.t(), s.eye), s); }
-        if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k);
+        if (TaleScene.on(k.state()) || guardian || end || shop) tale(o, k, s.eye);
         if (!truck && !shop && !field) o.add("throne", v(new Vec3(0, 10, Math.round(-((end || guardian && GuardianScene.turned(k.state(), k.t()) ? GuardianScene.B : Coliseum.B) + 5.5)) + 0.5)));
         if (end) {
             End.frame(o, k, seen.get(time).eye(), geoOut, geoAt);

@@ -51,8 +51,9 @@ public final class SoundMix {
         }
         ResourceLocation id = s.getLocation();
         // the serpents coming out of the moon: as loud as they are made, and down under his lines for as long as those last (GuardianCues; played AMBIENT, so before what lets that go by)
-        if (PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("boss.cine_serpent_")) {
-            event.setSound(new Stands(s, 1));
+        if (PaponMod.MOD_ID.equals(id.getNamespace()) && (id.getPath().startsWith("boss.cine_serpent_") || id.getPath().startsWith("boss.cine_moonlit") || id.getPath().startsWith("boss.cine_torn"))) {
+            // (at your ear, not down on the sand a hundred and seventy blocks under the camera; 2026-12-25, the user: "the serpent roars are very quiet")
+            event.setSound(new Loud(s));
             return;
         }
         boolean bandVoice = PaponMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("voice.band.");
@@ -116,6 +117,31 @@ public final class SoundMix {
         @Override public double getY() { return s.getY(); }
         @Override public double getZ() { return s.getZ(); }
         @Override public Attenuation getAttenuation() { return s.getAttenuation(); }
+        @Override public boolean canStartSilent() { return true; }
+        @Override public boolean canPlaySound() { return s.canPlaySound(); }
+    }
+
+    /** One of the gods, or the moon: nowhere near and all round you, and under him while he talks, but never gone. */
+    private static final class Loud implements TickableSoundInstance {
+        private final SoundInstance s;
+
+        private Loud(SoundInstance s) { this.s = s; }
+
+        @Override public boolean isStopped() { return false; }
+        @Override public void tick() {}
+        @Override public ResourceLocation getLocation() { return s.getLocation(); }
+        @Override @Nullable public WeighedSoundEvents resolve(SoundManager m) { return s.resolve(m); }
+        @Override public Sound getSound() { return s.getSound(); }
+        @Override public SoundSource getSource() { return s.getSource(); }
+        @Override public boolean isLooping() { return false; }
+        @Override public boolean isRelative() { return true; }
+        @Override public int getDelay() { return 0; }
+        @Override public float getVolume() { return s.getVolume() * (0.4F + 0.6F * VoiceDuck.get()); }
+        @Override public float getPitch() { return s.getPitch(); }
+        @Override public double getX() { return 0; }
+        @Override public double getY() { return 0; }
+        @Override public double getZ() { return 0; }
+        @Override public Attenuation getAttenuation() { return Attenuation.NONE; }
         @Override public boolean canStartSilent() { return true; }
         @Override public boolean canPlaySound() { return s.canPlaySound(); }
     }

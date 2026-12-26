@@ -126,8 +126,9 @@ public final class GuardianScene {
 
     // ------------------------------------------------------------------ the souls
 
-    /** The stands give theirs between these; one takes this long to get to him. */
-    public static final int STANDS = 58, STANDS_END = 168;
+    /** The stands give theirs between these; one takes this long to get to him. (2026-12-25, the user: "theres not enough of them, they arent frantic, and its just not good enough here
+     *  for such a huge moment": it was five seconds of it, a wisp each.) */
+    public static final int STANDS = 58, STANDS_END = 250;
     public static final float FLIGHT = 22, SPAN = 0.2F;
 
     /** His band's (p4.band), in five shots (the user: not one for every single one of them): a trumpet; the violins, one after another; Gordo; everybody left, a wave of them round
@@ -153,6 +154,12 @@ public final class GuardianScene {
 
     /** How much of the stands is bones (0..1): a moment after it has left them. */
     public static float given(float t) { return Mth.clamp((t - BARE - STANDS) / (STANDS_END - STANDS), 0, 1); }
+
+    /** Panic in the stands (0..1): the first of them has gone, and nobody is waiting to be asked. */
+    public static float panic(BossState s, float t) { return s != BossState.P4_SOULS ? 0 : ramp(t, 22, STANDS + 6) * (1 - ramp(t, STANDS_END + 6, STANDS_END + 30)); }
+
+    /** How hard the storm of them round him turns (0..1). */
+    public static float storm(BossState s, float t) { return s != BossState.P4_SOULS ? 0 : ramp(t, STANDS + 8, STANDS + 70) * (1 - ramp(t, STANDS_END + 14, STANDS_END + 44)); }
 
     /** How brightly they burn in him. */
     public static float glow(BossState s, float t) { return s != BossState.P4_SOULS ? 0 : 0.40F * ramp(t, STANDS + 20, STANDS_END) - 0.12F * ramp(t, at("singer") - 40, at("singer")) + 0.4F * ramp(t, at("last") + FLIGHT - 4, at("zoom")); }
@@ -333,6 +340,7 @@ public final class GuardianScene {
                 float both = 0.7F * fades(t, roars(0)[1], 40), down = 0.5F * ramp(t, at("plunge"), at("plunge") + 12) * (1 - ramp(t, at("serpents_end") - 14, at("serpents_end")));
                 return Math.max(Math.max(Math.max(up, says), Math.max(goes, again)), Math.max(by, Math.max(both, down)));
             }
+            case P4_SOULS: return 0.55F * ramp(t, STANDS, STANDS + 60) * (1 - ramp(t, STANDS_END - 4, STANDS_END + 14));
             case P4_GOODTIME: return 0.65F * fades(t, at("erupt"), 22);
             default: return 0;
         }
@@ -383,7 +391,7 @@ public final class GuardianScene {
      *  but his heart; and then all of it, a little under him on one knee, and up again with him. */
     public static float noise(BossState s, float t) {
         if (s == BossState.P4_BRETHREN) return MURMUR * shown(t, at("sisters") - 4, at("people") - 5);
-        if (s == BossState.P4_SOULS) return MURMUR * shown(t, 0, GIVEN);
+        if (s == BossState.P4_SOULS) return MURMUR * 2 * shown(t, 0, GIVEN);
         // his last song, from the bow on (the user: "this is the final final fight, it needs to feel alive and crazy ... we can't even hear them roar"): everything they have, but for the
         // breath the moon takes from them, and for what his band have to say to one another
         switch (s) {
@@ -409,7 +417,7 @@ public final class GuardianScene {
 
     /** That murmur; and where the last shot of the stands ends in P4_SOULS (client/Cinematic.GUARDIAN). */
     private static final float MURMUR = 0.045F;
-    public static final int GIVEN = 142;
+    public static final int GIVEN = 294;
 
     /** 1 in a shot from {@code a} to {@code b}, down before its last cut (the bed takes some ticks to follow). */
     private static float shown(float t, int a, int b) { return t < a ? 0 : ramp(t, a, a + 4) * (1 - ramp(t, b - 7, b - 1)); }

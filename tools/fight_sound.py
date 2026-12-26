@@ -89,7 +89,8 @@ def mix(scene, t0, t1):
             continue
         s = cam[min(c['at'], len(cam) - 1)]
         y, gains = F.pcm(path, c['pitch']), np.ones(2)
-        near = '.boss2.' in c['sound'] or c.get('front')                  # (SoundMix.Near)
+        ear = any(q in c['sound'] for q in (':boss.cine_serpent_', ':boss.cine_moonlit', ':boss.cine_torn'))          # (SoundMix.Loud)
+        near = '.boss2.' in c['sound'] or c.get('front') or ear                  # (SoundMix.Near)
         if s and not c.get('flat') and not near:                    # (flat: the band, the same wherever the camera is)
             eye, aim = np.array(s['eye']), np.array(s['aim'])
             v = np.array(c['pos']) - eye
@@ -119,7 +120,7 @@ def mix(scene, t0, t1):
         m = min(n - a, len(y))
         if m <= 0:
             continue
-        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (hush[a:a + m] if stands or ':boss.cine_serpent_' in c['sound'] else under[a:a + m] if long_ or '.amor_eterno.' in c['sound'] or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
+        out[a:a + m] += ((y[:m] * min(1.0, c['volume']) * gains).T * (.4 + .6 * hush[a:a + m] if ear else hush[a:a + m] if stands else under[a:a + m] if long_ or '.amor_eterno.' in c['sound'] or 'song' in d and ':music.' in c['sound'] else 1)).T.astype(np.float32)
     if lost:
         print('  ! no such sound: ' + ', '.join(sorted(set(lost))))
     return out

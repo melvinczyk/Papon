@@ -172,6 +172,8 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         float rootY, yaw, torsoX, torsoZ, bodyS = 1, armRX, armRY, armRZ, armLX, armLY, armLZ, leg, brow, mouth;
         /** His face (FanFace): how wide his mouth, its ends up or down, his lids, his brows' slope (less is sad), where he looks, how big his eyes, how far the tears have run. */
         float wide = 1, smile, lid, tilt, lookX, lookY, eye = 1, tears;
+        /** How frightened for his life his face is (0..1; FanFace.alive takes it, and clears it). */
+        float fear;
         /** His own clock, for what runs down it (FanFace.bones). */
         float cried;
 

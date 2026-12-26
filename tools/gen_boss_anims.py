@@ -3926,15 +3926,18 @@ def b_p4_souls():
     A.at(hits + .16, ([-40, 0, 62], 1, 0), A.m(([-40, 0, 62], 1, 0)), OUTQ).at(hits + .75, (SCAR_R, 1.3, 5.6), A.m(A.REST)).at(end, (SCAR_R, 1.3, 5.6), A.m(A.REST))
     A.done(end)
     rock = [(0, [-2, 0, 0]), (2.8, [3, 0, 0], IO)]
-    for i in range(11):                                     # they do not go in gently
-        t = 3.7 + .45 * i
-        rock += [(round(t, 2), [6 - .5 * i, 0, 0], IO), (round(t + .09, 2), [-5 - .5 * i, 0, 3 if i % 2 else -3], OUTQ)]
+    # they do not go in gently: one, and another, and then one on top of the other, harder and harder, to the last of the stands (GuardianScene.STANDS_END)
+    blows, t = [], 4.4
+    while t < band - 4.0: blows.append(round(t, 2)); t += max(.21, .5 - .016 * len(blows))
+    for i, t in enumerate(blows):
+        g = i / len(blows)
+        rock += [(t, [6 - 7 * g, 0, 0], IO), (round(t + .08, 2), [-5 - 9 * g, 0, (3 + 3 * g) * (1 if i % 2 else -1)], OUTQ)]
     a.rot('torso', rock + [(band - .2, [-11, 0, 0], IO), (band + 3, [-9, 0, 0], IO), (face - 1.6, [2, 0, 0], IO), (nod - .15, [2, 0, 0]), (nod + .5, [19, 0, 0], IO), (nod + .85, [19, 0, 0]), (nod + 1.5, [2, 0, 0], IO),
                            (hits - .04, [2, 0, 0]), (hits + .12, [-17, 0, 0], OUTQ), (hits + .8, [9, 0, 2], IO), (zoom - .1, [11, 0, 1]), (zoom + .4, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
     k = [(0, [1, 1, 1])]
-    for i in range(11):
-        t = 3.7 + .45 * i
-        k += [(round(t, 2), [1 + .004 * i] * 3, IO), (round(t + .1, 2), [1.03 + .005 * i, 1.05 + .005 * i, 1.03 + .005 * i], OUTQ)]
+    for i, t in enumerate(blows):
+        g = .05 * i / len(blows)
+        k += [(t, [1 + .8 * g] * 3, IO), (round(t + .08, 2), [1.03 + g, 1.05 + g, 1.03 + g], OUTQ)]
     a.scale('body', k + [(band + .4, [1.04, 1.05, 1.04], IO), (face - 1, [1, 1, 1], IO), (hits - .04, [1, 1, 1]), (hits + .12, [1.09, 1.07, 1.09], OUTQ), (hits + .8, [1.02, 1.02, 1.02], IO), (end, [1.02, 1.02, 1.02])], 'lin')
     hover(a, .3, end + 9, end)
     still_brows(a)

@@ -1,58 +1,46 @@
 package com.groid.papon.client;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import com.groid.papon.PaponMod;
-import org.jetbrains.annotations.Nullable;
+import com.groid.papon.boss.MariachiEntity;
+import com.groid.papon.entity.WanderingPaponEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
-
-/** What the bottom bar has of a recorded line so far: what he has said of it, and nothing he is about to (voice/captions.json, tools/captions.py). */
+/**
+ * What is said in a cutscene, in the bottom bar: "Papon: all of the line", from its first word to its last (2026-12-25, the user: "we dont like the hiding thing... just do it like how it
+ * normally is supposed to be"). One look for every scene, the finale's too; the singer is the Maestro.
+ */
 public final class Captions {
-    private record Piece(float from, float to, String text) {}
-
-    private static Map<String, Piece[]> lines;
+    public static final int PAPON = 0xF2C14E, BAND = 0xE05A4E;
 
     private Captions() {}
 
-    /** The words up {@code sec} into that line ("" between them), or null for one with no times of its own. */
-    @Nullable
-    public static String at(String line, double sec) {
-        Piece[] l = lines().get(line);
-        if (l == null) return null;
-        for (Piece p : l) if (sec >= p.from && sec < p.to) return p.text;
-        return "";
+    /** What the bar calls them. */
+    public static String name(Entity e) {
+        if (e instanceof MariachiEntity m) return m.getRole().singer() ? "Maestro" : "Mariachi";
+        return e instanceof WanderingPaponEntity ? "Wandering Papon" : "Papon";
     }
 
-    /** One thing up in the bar: from when, for how long (ticks), what. */
-    public record Up(int from, int ticks, String text) {}
+    public static int color(Entity e) { return e instanceof MariachiEntity ? BAND : PAPON; }
 
-    /** All of a line's pieces in order, or the whole of it at once for one with no times of its own: what the finale's bar is given. */
-    public static java.util.List<Up> ups(String line, String whole, int ticks) {
-        Piece[] l = lines().get(line);
-        if (l == null) return java.util.List.of(new Up(0, ticks, whole));
-        java.util.List<Up> out = new java.util.ArrayList<>();
-        for (Piece p : l) out.add(new Up(Math.round(p.from * 20), Math.round((Math.min(p.to, ticks / 20F) - p.from) * 20), p.text));
-        return out;
-    }
-
-    private static Map<String, Piece[]> lines() {
-        if (lines != null) return lines;
-        lines = new HashMap<>();
-        try (var in = Captions.class.getResourceAsStream("/assets/papon/voice/captions.json")) {
-            if (in != null) for (Map.Entry<String, JsonElement> e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().entrySet()) {
-                JsonArray a = e.getValue().getAsJsonArray();
-                Piece[] l = new Piece[a.size()];
-                for (int i = 0; i < l.length; i++) l[i] = new Piece(a.get(i).getAsJsonArray().get(0).getAsFloat(), a.get(i).getAsJsonArray().get(1).getAsFloat(), a.get(i).getAsJsonArray().get(2).getAsString());
-                lines.put(e.getKey(), l);
-            }
-        } catch (Exception e) {
-            PaponMod.LOG.warn("[voice] no caption times", e);
+    /** In a bar {@code bar} high at the foot of the picture: as large as fits in it whole (sizes of whole pixels), never over the picture. */
+    public static void draw(GuiGraphics g, int w, int h, int bar, String who, int color, Component text) {
+        var mc = Minecraft.getInstance();
+        var font = mc.font;
+        Component full = Component.literal(who + ": ").withStyle(s -> s.withColor(color)).append(text.copy().withStyle(s -> s.withColor(0xFFFFFF)));
+        int px = (int) Math.max(1, mc.getWindow().getGuiScale()), n = Math.max(1, (int) (bar * 0.36F / 10 * px));
+        while (n > 1 && font.split(full, (w - 24) * px / n).size() * 10 * n > (bar - 3) * px) n--;
+        float size = n / (float) px;
+        var rows = font.split(full, (int) ((w - 24) / size));
+        float y = h - bar / 2F - (rows.size() * 10 - 2) * size / 2;
+        for (var row : rows) {
+            g.pose().pushPose();
+            g.pose().translate(Math.round((w - font.width(row) * size) / 2 * px) / (float) px, Math.round(y * px) / (float) px, 0);
+            g.pose().scale(size, size, 1);
+            g.drawString(font, row, 0, 0, 0xFFFFFF, false);
+            g.pose().popPose();
+            y += 10 * size;
         }
-        return lines;
     }
 }

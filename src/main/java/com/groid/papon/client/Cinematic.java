@@ -145,27 +145,25 @@ public final class Cinematic {
         return Mth.lerp(partial, flashO, flash);
     }
 
-    /** Whether the cutscene is about {@code e} (its lines are in the letterbox's subtitles, not in a bubble over its head). */
-    public static boolean isSubject(Entity e) { return active && (subject == e || atTruck() && e instanceof com.groid.papon.entity.WanderingPaponEntity || atEnd() && e instanceof com.groid.papon.boss.MariachiEntity); }
-
-    /** The encoded speech line of whoever the cutscene is about ("" when quiet). */
-    public static String subjectSpeech() {
-        if (!active || subject == null || !subject.isAlive()) return "";
-        String line = subject instanceof com.groid.papon.entity.Speech.Speaker s ? s.getSpeech() : "";
-        // at the truck the little one has a line of his own
-        if (atTruck() && line.isEmpty()) for (var w : subject.level().getEntitiesOfClass(com.groid.papon.entity.WanderingPaponEntity.class, subject.getBoundingBox().inflate(8))) line = w.getSpeech();
-        // and at his death so does his singer
-        if (atEnd() && line.isEmpty()) for (var m : subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(48), m -> !m.hired() && m.getRole().singer())) line = m.getSpeech();
-        // and from his song to the last dance so do the rest of the band ("¿¡Tiene ALAS!?")
-        if (line.isEmpty() && bandCaptioned() && subject instanceof PaponBossEntity b)
-            for (var m : subject.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, subject.getBoundingBox().inflate(48), m -> !m.hired() && !m.getSpeech().isEmpty())) line = m.getSpeech();
-        return line;
+    /** Whether what {@code e} says is in the bottom bar, and not in a bubble over its head: his, the little one's and his band's, in every cutscene. */
+    public static boolean isSubject(Entity e) {
+        return active && (subject == e || e instanceof com.groid.papon.entity.WanderingPaponEntity || e instanceof com.groid.papon.boss.MariachiEntity m && !m.hired());
     }
 
-    /** What the band says is under the picture, as he is, and not on a card over a hat (cropped, half of it out of shot): scenes 4 to 6. */
-    static boolean bandCaptioned() {
-        return active && subject instanceof PaponBossEntity b && (com.groid.papon.boss.GodScene.on(b.getBossState()) || com.groid.papon.boss.TaleScene.on(b.getBossState()) || com.groid.papon.boss.GuardianScene.on(b.getBossState()));
+    private static Entity spoke;
+
+    /** Whoever is speaking in the cutscene, or null: him before anybody, then the little one, the Maestro, and of the rest of the band whoever began. */
+    public static Entity speaker() {
+        if (!active || subject == null || !subject.isAlive()) return spoke = null;
+        if (talks(subject)) return spoke = subject;
+        var near = subject.level().getEntities(subject, subject.getBoundingBox().inflate(48), e -> isSubject(e) && talks(e));
+        for (Entity e : near) if (e instanceof com.groid.papon.entity.WanderingPaponEntity && e.distanceToSqr(subject) < 12 * 12) return spoke = e;
+        near.removeIf(e -> !(e instanceof com.groid.papon.boss.MariachiEntity));
+        for (Entity e : near) if (((com.groid.papon.boss.MariachiEntity) e).getRole().singer()) return spoke = e;
+        return near.contains(spoke) ? spoke : (spoke = near.isEmpty() ? null : near.get(0));
     }
+
+    private static boolean talks(Entity e) { return e instanceof com.groid.papon.entity.Speech.Speaker s && !s.getSpeech().isEmpty(); }
 
     private static double smooth(double k) {
         return k * k * (3 - 2 * k);
@@ -481,9 +479,6 @@ public final class Cinematic {
 
     /** {@code eye} on {@code aim}, {@code in} of the way toward it. */
     private static Shot push(Vec3 eye, Vec3 aim, float fov, float roll, double in, boolean cut) { return new Shot(eye.lerp(aim, in), aim, fov, roll, cut, true); }
-
-    /** His name comes up over the roar: under his face, not over it (ClientEvents). */
-    static boolean roaring() { return active && truckShot == 33; }
 
     /** The truck's scene is on: its lines are in the bottom bar, and only its cast is in shot. */
     static boolean atTruck() { return active && truckShot > 0; }
@@ -1364,8 +1359,8 @@ public final class Cinematic {
     private static final Up[] GUARDIAN = {new Up(BossState.P4_BRETHREN, null, 0), new Up(BossState.P4_BRETHREN, "sisters", -4), new Up(BossState.P4_BRETHREN, "people", -5),
             new Up(BossState.P4_BRETHREN, "alone", -3), new Up(BossState.P4_BRETHREN, "alone", 34), new Up(BossState.P4_BRETHREN, "ask", -4),
             new Up(BossState.P4_BRETHREN, "hearts", -4), new Up(BossState.P4_BRETHREN, "yours", -3), new Up(BossState.P4_BRETHREN, "strength", -3),
-            new Up(BossState.P4_BRETHREN, "turn", -9), new Up(BossState.P4_BRETHREN, "turn", 22), new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 34),
-            new Up(BossState.P4_SOULS, null, 72), new Up(BossState.P4_SOULS, null, 104), new Up(BossState.P4_SOULS, null, com.groid.papon.boss.GuardianScene.GIVEN), new Up(BossState.P4_SOULS, "band", 0),
+            new Up(BossState.P4_BRETHREN, "turn", -9), new Up(BossState.P4_BRETHREN, "turn", 22), /* (soulsPicture has these five) */ new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 0),
+            new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, null, 0), new Up(BossState.P4_SOULS, "band", 0),
             new Up(BossState.P4_SOULS, "band", their(1)), new Up(BossState.P4_SOULS, "band", their(2)), new Up(BossState.P4_SOULS, "band", their(3)), new Up(BossState.P4_SOULS, "band", their(4)), new Up(BossState.P4_SOULS, "singer", 0),
             new Up(BossState.P4_SOULS, "singer", 30), new Up(BossState.P4_SOULS, "nod2", -16), new Up(BossState.P4_SOULS, "last", -14), new Up(BossState.P4_SOULS, "shut", -3),
             new Up(BossState.P4_SOULS, "zoom", 0), new Up(BossState.P4_HALFBAKED, null, 0), new Up(BossState.P4_HALFBAKED, "streaks", -6),
@@ -1402,8 +1397,35 @@ public final class Cinematic {
         return new Shot(q.eye.add(side.scale(0.05 * much * y)).add(up.scale(0.05 * much * x)), q.lookAt.add(side.scale(far * 0.6 * x)).add(up.scale(far * y)), q.fov, q.roll + much * 1.5F * (float) Math.sin(t * 2.3), q.cut, q.free);
     }
 
+    /** The stands' souls, a shot from each of these ticks. */
+    private static final int[] TAKEN = {0, 30, 62, 94, 142, 174, 222, com.groid.papon.boss.GuardianScene.STANDS_END + 10, com.groid.papon.boss.GuardianScene.GIVEN};
+
+    /**
+     * They look at one another; a whole house on its feet and nowhere to go; the first of them, right in front of us; from behind him, out of every row there is; along the front of them
+     * as they hold on; from the top of the bowl, all of them, round and round and in; what it does to him; what is left sitting there; and him, with them burning in him.
+     */
+    private static Shot soulsPicture(PaponBossEntity b, int t) {
+        int i = 0;
+        for (int k = 0; k < TAKEN.length; k++) if (t >= TAKEN[k]) i = k;
+        double d = t - TAKEN[i], w = Math.sin(t * 0.9) * 0.5;
+        boolean cut = panel(694 + i);                 // (after the last of GUARDIAN's)
+        Vec3 at = bowl.add(com.groid.papon.boss.GuardianScene.stand(BossState.P4_SOULS, t));
+        return switch (i) {
+            case 0 -> new Shot(bowl(10.0 + d * 0.022, 8.7, 16.4), bowl(11.9 + d * 0.022, 7.7, 21.7), 36, 0, cut, true);
+            case 1 -> new Shot(bowl(-7 + d * 0.10, 7.6, 12.5), bowl(-17 + d * 0.16, 10.5, 25), 62, 0, cut, true);
+            case 2 -> new Shot(bowl(18.3 + d * 0.02, 9.6, 13.0), bowl(21.9 + d * 0.02, 8.6, 18.0), 34, 0, cut, true);
+            case 3 -> { double k = smooth(Mth.clamp(d / 48, 0, 1)); yield new Shot(bowl(-3.6 + 2.0 * k, 1.0 + 0.9 * k, -7.4 - 2.6 * k), bowl(0.4, 5.6 + 1.6 * k, 6), 76, (float) w, cut, true); }
+            case 4 -> { double q = Math.toRadians(126 - d * 1.2); yield new Shot(bowl(Math.cos(q) * 25.5, 9.3, Math.sin(q) * 19), bowl(Math.cos(q - 0.24) * 31.5, 9.0, Math.sin(q - 0.24) * 25), 58, (float) (w - 2), cut, true); }
+            case 5 -> { double k = smooth(Mth.clamp(d / 52, 0, 1)), q = Math.toRadians(20 + d * 0.8); yield new Shot(bowl(Math.cos(q) * (17 - 3 * k), 31 - 5 * k, Math.sin(q) * (17 - 3 * k)), bowl(0, 4, 0), 76, 0, cut, true); }
+            case 6 -> { double k = smooth(Mth.clamp(d / 38, 0, 1)); yield new Shot(at.add(-1.9 + 0.7 * k, -0.7, 5.6 - 1.3 * k), at.add(0, 1.75, 0), 54, (float) (w * 2 + 2), cut, true); }
+            case 7 -> new Shot(bowl(7.9 + d * 0.02, 8.7, 17.0), bowl(9.3 + d * 0.02, 7.7, 22.4), 34, 0, cut, true);
+            default -> { double k = smooth(Mth.clamp(d / 48, 0, 1)); yield new Shot(at.add(-2.4 + 0.8 * k, 0.9, 7.6 - 1.4 * k), at.add(0, 1.9, 0), 48, 0, cut); }
+        };
+    }
+
     private static Shot guardianPicture(PaponBossEntity b, BossState s, int t) {
         bowl = arenaMiddle(b);
+        if (s == BossState.P4_SOULS && t < com.groid.papon.boss.GuardianScene.at("band")) return soulsPicture(b, t);
         int i = 0, from = 0;
         for (int k = 0; k < GUARDIAN.length; k++) {
             if (GUARDIAN[k].in != s) continue;
@@ -1430,11 +1452,6 @@ public final class Cinematic {
             case 609 -> new Shot(bowl(0, 13.5, 13), moon, 25 - (float) (d * 0.06), 0, cut, true);
             case 610 -> { double k = smooth(Mth.clamp(d / 30, 0, 1)); yield new Shot(bowl(13.0 - 1.5 * k, 9.5, 14.0), bowl(-2.5, 2.4, -3.0), 58, 0, cut, true); }
             // -- them
-            case 611 -> new Shot(bowl(10.0 + d * 0.022, 8.7, 16.4), bowl(11.9 + d * 0.022, 7.7, 21.7), 36, 0, cut, true);
-            case 612 -> new Shot(bowl(18.3 + d * 0.02, 9.6, 13.0), bowl(21.9 + d * 0.02, 8.6, 18.0), 34, 0, cut, true);
-            case 613 -> { double k = smooth(Mth.clamp(d / 34, 0, 1)); yield new Shot(bowl(-3.6 + 1.2 * k, 1.0 + 0.5 * k, -7.2 - 1.6 * k), bowl(0.4, 5.2 + 0.8 * k, 6), 72, 0, cut, true); }
-            case 614 -> new Shot(bowl(7.9 + d * 0.02, 8.7, 17.0), bowl(9.3 + d * 0.02, 7.7, 22.4), 34, 0, cut, true);
-            case 615 -> { double k = smooth(Mth.clamp(d / 60, 0, 1)); yield new Shot(at.add(-2.4 + 0.8 * k, 0.9, 7.6 - 1.4 * k), at.add(0, 1.9, 0), 48, 0, cut); }
             // -- his band, a face at a time
             // -- a trumpet, Gordo, the last of the coro: scared, at the man beside him, back at Papon, and it is torn out of him
             case 616, 618, 620 -> {
@@ -2288,22 +2305,17 @@ public final class Cinematic {
             }
             case P3_DANCE -> {
                 if (!b.inColiseum() || singer == null) { return new Shot(face.add(f.scale(4.6)).add(0, -0.2, 0), face, 42, 0, t == 0); }
-                int drop = VoiceLines.beat("dance.drop", 42);
+                int drop = VoiceLines.beat("dance.drop", 42), ln = VoiceLines.beat("dance.line", drop + 66);
                 if (t < drop) return new Shot(singerFace.add(stageFacing.scale(3.6 - t * 0.015)).add(stageSide.scale(-0.7)), singerFace, 44, 0, t == 0);
-                if (t < drop + 22) {
+                if (t < ln - 10) {
                     // the band crashes in and the fire comes back round the whole bowl: high, behind the band, out over it
-                    double k = Math.min(1, (t - drop) / 22.0);
-                    Vec3 eye = stage.subtract(stageFacing.scale(4 + 2 * k)).add(0, 9 + 3 * k, 0);
+                    double k = Math.min(1, (t - drop) / 22.0), on = (t - drop) * 0.02;
+                    Vec3 eye = stage.subtract(stageFacing.scale(4 + 2 * k)).add(0, 9 + 3 * k + on, 0);
                     return new Shot(eye, center.add(0, 2, 0), 76, t < drop + 6 ? (float) Math.sin(t * 2.6) * 4F : 0, t == drop, true);
                 }
-                int ln = VoiceLines.beat("dance.line", drop + 34);
-                if (t < ln - 6) {
-                    // it goes through him: his face, low, the crimson fire behind
-                    return new Shot(face.add(f.scale(5.4)).add(right.scale(-1.0)).add(0, -1.0, 0), face, 50, 0, t == drop + 22);
-                }
                 // "Now... let's DANCE.": close, and closer
-                double k = Math.min(1, (t - (ln - 6)) / 50.0);
-                return new Shot(face.add(f.scale(5.0 - 1.0 * k)).add(right.scale(0.4)).add(0, -0.3, 0), face, 44 - (float) k * 6, 0, t == ln - 6);
+                double k = Math.min(1, (t - (ln - 10)) / 50.0);
+                return new Shot(face.add(f.scale(5.0 - 1.0 * k)).add(right.scale(0.4)).add(0, -0.3, 0), face, 44 - (float) k * 6, 0, t == ln - 10);
             }
             default -> {
                 return null;

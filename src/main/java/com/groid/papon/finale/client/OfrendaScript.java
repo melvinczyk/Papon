@@ -214,27 +214,21 @@ public final class OfrendaScript {
         return false;
     }
 
-    /** What is said, in the bar as it is said and never before (2026-12-25, as the fight's: client/Captions). */
-    private static void caption(Storyboard sb, int at, String line, String who, int color, String key, int ticks) {
-        for (com.groid.papon.client.Captions.Up u : com.groid.papon.client.Captions.ups(line, "", ticks))
-            // (the engine leaves a line up LINGERS after its time)
-            sb.at(at + u.from(), (c, t) -> CineHud.say(Component.literal(who), color, u.text().isEmpty() ? Component.translatable(key) : Component.literal(u.text()), u.ticks() - LINGERS));
+    /** The line that is up: the last one begun, whole, till a moment after its end or the next one (client/Captions, as in the fight). */
+    private static void caption(net.minecraft.client.gui.GuiGraphics g, int w, int h, int bar, float t) {
+        int at = Integer.MIN_VALUE, till = 0, color = 0;
+        String who = "", key = "";
+        for (Line l : LINES) if (l.at() <= t && l.at() > at) { at = l.at(); till = at + l.ticks(); who = "Papon"; color = com.groid.papon.client.Captions.PAPON; key = "speech.papon.boss2." + l.id(); }
+        for (Said l : SAID) if (l.at() <= t && l.at() > at) { at = l.at(); till = at + l.ticks(); who = l.name(); color = l.color(); key = l.subtitle(); }
+        for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) if (!l.over() && l.at() <= t && l.at() > at) { at = l.at(); till = at + l.ticks(); who = l.name(); color = l.color(); key = l.key(); }
+        if (t < till + 24) com.groid.papon.client.Captions.draw(g, w, h, bar, who, color, Component.translatable(key));
     }
-
-    private static final int LINGERS = 50;
 
     private static Storyboard build() {
         uncast();
         Storyboard sb = OfrendaCamera.board();
-        for (Line l : LINES) {
-            sb.at(l.at(), (c, t) -> say(l.id(), t));
-            caption(sb, l.at(), l.id(), "Papon", GOLD, "speech.papon.boss2." + l.id(), VoiceLines.ticks(l.id(), 50) + 16);
-        }
-        for (Said l : SAID) {
-            sb.at(l.at(), (c, t) -> said(l));
-            caption(sb, l.at(), l.id(), l.name(), l.color(), l.subtitle(), l.ticks() + 16);
-        }
-        for (com.groid.papon.finale.Texts.Say l : com.groid.papon.finale.Texts.ALL) if (!l.over()) sb.at(l.at(), (c, t) -> CineHud.say(Component.literal(l.name()), l.color(), Component.translatable(l.key()), l.ticks()));
+        for (Line l : LINES) sb.at(l.at(), (c, t) -> say(l.id(), t));
+        for (Said l : SAID) sb.at(l.at(), (c, t) -> said(l));
         // the mourners' wailing, honking, gasping, screaming and fainting, from wherever each of them is
         for (Cue q : CUES) sb.at(q.at(), (c, t) -> heard(q.sound(), SoundSource.HOSTILE, source(q.who(), t), t, q.volume() * duck(t), q.pitch()));
         // the held sounds: the radio, the road, the gale, the venue's crowd. Whoever joins part way (or is moved on) hears them too, but for the music:
@@ -369,6 +363,7 @@ public final class OfrendaScript {
         logo(g, w, h, OfrendaCamera.logo(time));
         float black = OfrendaCamera.black(time);
         if (black > 0.002F) g.fill(0, 0, w, h, ((int) (black * 255) & 0xFF) << 24);
+        caption(g, w, h, Math.max(bar, 26), time);
         words(g, w, h, "cine.papon.finale.days_later", OfrendaCamera.card(time));
         words(g, w, h, "cine.papon.finale.thanks", OfrendaCamera.thanks(time));
     }

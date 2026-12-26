@@ -63,10 +63,10 @@ public final class GuardianFx {
     private static void glow(TaleFx.Frame f, Vec3 p, double r, float[] c, float a) { TaleFx.glow(f, p, r, c, a); }
 
     /** {@code seats}: the stands' (as they are given: theirs go in the order of ColiseumCrowdRenderer.threshold); {@code band}: the thirteen, as they stand. */
-    public static TaleFx.Frame at(BossState s, float t, Vec3 him, Him face, List<Coliseum.Seat> seats, List<Vec3> band) {
+    public static TaleFx.Frame at(BossState s, float t, Vec3 him, Him face, List<Coliseum.Seat> seats, List<Vec3> band, Vec3 eye) {
         TaleFx.Frame f = new TaleFx.Frame();
         switch (s) {
-            case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band);
+            case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band, eye);
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
             case P4_BOW -> { if (t < GuardianScene.BOW_LOOSE) house(f, t + at("halfbaked_end") - at("flash")); bow(f, t, him, face); mouth(f, s, t); tremor(f, s, t); }
             case P4_SERPENTS -> { mouth(f, s, t); tremor(f, s, t); out(f, s, t); breath(f, s, t); rockets(f, t - GuardianScene.roars(0)[1], 22); }
@@ -82,14 +82,23 @@ public final class GuardianFx {
 
     // ------------------------------------------------------------------ the souls
 
-    private static void souls(TaleFx.Frame f, float t, Vec3 into, List<Coliseum.Seat> seats, List<Vec3> band) {
-        float sweep = (t - GuardianScene.STANDS) / (GuardianScene.STANDS_END - GuardianScene.STANDS);
-        if (sweep > -0.2F && sweep < 1 + GuardianScene.SPAN) for (Coliseum.Seat q : seats) {
-            float place = ColiseumCrowdRenderer.threshold(q.seed()), k = (sweep - place) / GuardianScene.SPAN, d = t - GuardianScene.fanAt(place);
+    private static void souls(TaleFx.Frame f, float t, Vec3 into, List<Coliseum.Seat> seats, List<Vec3> band, Vec3 eye) {
+        if (t > GuardianScene.STANDS - 14 && t < GuardianScene.STANDS_END + LONGEST) for (Coliseum.Seat q : seats) {
+            float d = t - GuardianScene.fanAt(ColiseumCrowdRenderer.threshold(q.seed())), fly = 50 + 18 * rnd(q.seed(), 2);
+            if (d < -14 || d > fly) continue;
             Vec3 chest = new Vec3(q.x(), q.y() + 0.95, q.z());
-            if (d > -14 && d < 5) glow(f, chest, 0.6 + 1.0 * ramp(d, -14, 0), SOUL, 0.95F * ramp(d, -14, 0) * (1 - ramp(d, 0, 5)));
-            if (k > 0 && k < 1) wisp(f, chest, into, k, 1.05F, q.seed(), 8, 7 + (q.seed() & 7));
+            if (d < 5) glow(f, chest, 0.6 + 1.0 * ramp(d, -14, 0), SOUL, 0.95F * ramp(d, -14, 0) * (1 - ramp(d, 0, 5)));
+            if (d <= 0) continue;
+            // the last of them all go in together
+            float k = d / fly;
+            Vec3 p = whirl(chest, into, k, q.seed()), was = whirl(chest, into, Math.max(0, k - 0.05F), q.seed());
+            float a = Math.min(1, d / 3) * (1 - 0.5F * ramp(k, 0.9F, 1));
+            double far = p.distanceTo(eye);
+            streak(f, was, p, eye, far < 26 ? 0.20 : 0.16 + 0.004 * far, SOUL, 0.55F * a);
+            if (far < 26) ghost(f, p, p.subtract(was), eye, (0.95 - 0.35 * ramp(k, 0.6F, 1)) * (0.9 + 0.3 * rnd(q.seed(), 5)), a, t * 0.5F + q.seed() % 7);
+            else streak(f, was.lerp(p, 0.72), p, eye, 0.10 + 0.0022 * far, SOUL_CORE, 0.8F * a);
         }
+        storm(f, t, into, eye);
         for (int i = 0; i < band.size(); i++) {
             Vec3 chest = band.get(i).add(0, 1.0, 0);
             float d = t - GuardianScene.soulAt(i), k = d / flight(i);
@@ -103,8 +112,8 @@ public final class GuardianFx {
             float d = t - GuardianScene.soulAt(i) - flight(i);
             if (d >= 0 && d < 12) glow(f, into, (i == 0 ? 2.6 : 1.5) * (0.5 + d / 12), i == 0 ? SOUL_CORE : SOUL, (i == 0 ? 0.8F : 0.4F) * (1 - d / 12));
         }
-        float in = GuardianScene.glow(BossState.P4_SOULS, t), rush = ramp(t, GuardianScene.STANDS + 12, GuardianScene.STANDS + 50) * (1 - ramp(t, GuardianScene.STANDS_END + 8, GuardianScene.STANDS_END + 40));
-        glow(f, into, 2.2 + 0.2 * Mth.sin(t * 0.3F), SOUL, 0.30F * in * GuardianScene.lit(BossState.P4_SOULS, t));
+        float in = GuardianScene.glow(BossState.P4_SOULS, t), rush = GuardianScene.storm(BossState.P4_SOULS, t);
+        glow(f, into, 2.2 + 1.6 * rush + (0.2 + 0.5 * rush) * Mth.sin(t * (0.3F + rush)), SOUL, 0.30F * (1 + rush) * in * GuardianScene.lit(BossState.P4_SOULS, t));
         // round and round him, all of them, before they go in
         if (rush > 0) for (int i = 0; i < 26; i++) {
             float turn = t * (0.17F + 0.05F * rnd(i, 1)) + i * 2.4F, life = (t * (0.016F + 0.008F * rnd(i, 2)) + rnd(i, 3)) % 1;
@@ -118,6 +127,59 @@ public final class GuardianFx {
                 last = p;
             }
         }
+    }
+
+    private static final int LONGEST = 70;
+
+    /** Where a fan's is, {@code k} of the way: torn straight up off him; caught, and round the whole bowl with the rest of them, faster the closer it gets; and in. */
+    private static Vec3 whirl(Vec3 from, Vec3 into, float k, int seed) {
+        double e = Math.pow(k, 1.9), off = 1.2 + 1.5 * rnd(seed, 3), dx = from.x - into.x, dz = from.z - into.z, r = Math.hypot(dx, dz) * (1 - e) + 0.2;
+        double a = Math.atan2(dz, dx) + (1.1 + 1.3 * rnd(seed, 4)) * Math.pow(k, 1.6) * Math.PI, up = Math.sin(Math.min(1, k * 1.25) * Math.PI) * (3.5 + 7 * rnd(seed, 6));
+        double rip = Math.min(1, k * 9), h = Mth.lerp(e, from.y + off * rip, into.y) + up;
+        return new Vec3(into.x + Math.cos(a) * r, h, into.z + Math.sin(a) * r);
+    }
+
+    /** A streak of light that always lies flat to the eye, dying away behind. */
+    private static void streak(TaleFx.Frame f, Vec3 tail, Vec3 head, Vec3 eye, double wide, float[] c, float a) {
+        Vec3 w = head.subtract(tail).cross(head.subtract(eye));
+        if (a < 0.01F || w.lengthSqr() < 1e-9) return;
+        w = w.normalize().scale(wide);
+        TaleFx.quad(f, head.add(w), head.subtract(w), tail.subtract(w.scale(0.25)), tail.add(w.scale(0.25)), c, a, 0);
+    }
+
+    /** What is torn out of one of them, seen close: his own face, screaming (the holes in it are its eyes and its mouth), and the rest of it trailing off behind. */
+    private static final double[][] FACE = {{0, 7.6, 8, 10}, {0, 5.9, 1.4, 7.6}, {3.1, 5.9, 4.9, 7.6}, {6.6, 5.9, 8, 7.6}, {0, 4.6, 8, 5.9}, {0, 1.3, 2.3, 4.6}, {5.7, 1.3, 8, 4.6}, {0, 0, 8, 1.3}};
+
+    private static void ghost(TaleFx.Frame f, Vec3 p, Vec3 way, Vec3 eye, double size, float a, float t) {
+        Vec3 to = p.subtract(eye).normalize(), right = to.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(to);
+        double tilt = 0.35 * Math.sin(t), c = Math.cos(tilt), n = Math.sin(tilt), u = size / 10;
+        Vec3 x = right.scale(c * u).add(up.scale(n * u)), y = up.scale(c * u).subtract(right.scale(n * u)), o = p.subtract(x.scale(4)).subtract(y.scale(5));
+        for (double[] q : FACE) TaleFx.quad(f, o.add(x.scale(q[0])).add(y.scale(q[3])), o.add(x.scale(q[2])).add(y.scale(q[3])), o.add(x.scale(q[2])).add(y.scale(q[1])), o.add(x.scale(q[0])).add(y.scale(q[1])), SOUL, 0.72F * a, 0.72F * a);
+        Vec3 back = way.lengthSqr() < 1e-6 ? y.scale(-9) : way.normalize().scale(-1.1 * size);
+        TaleFx.quad(f, o.add(x.scale(0.4)), o.add(x.scale(7.6)), o.add(x.scale(5)).add(back), o.add(x.scale(3)).add(back), SOUL, 0.55F * a, 0);
+    }
+
+    /** The whole of it turning: arms of light round the bowl, down on the sand and up over it, and a column of it out of him to the moon. */
+    private static void storm(TaleFx.Frame f, float t, Vec3 into, Vec3 eye) {
+        float k = GuardianScene.storm(BossState.P4_SOULS, t);
+        if (k <= 0) return;
+        for (int i = 0; i < 150; i++) {
+            float life = (t * (0.011F + 0.007F * rnd(i, 21)) + rnd(i, 22)) % 1;
+            double r0 = 14 + 17 * rnd(i, 23), y0 = -into.y + 0.3 + (i % 3 == 0 ? 0 : 14 * rnd(i, 24)), turn = 6.28 * rnd(i, 25);
+            Vec3 last = null;
+            for (int j = 0; j < 5; j++) {
+                double u = life - 0.028 * j;
+                if (u < 0) break;
+                double e = Math.pow(u, 1.5), a = turn + 5.2 * e, r = r0 * (1 - e) + 0.6;
+                Vec3 p = into.add(Math.cos(a) * r, y0 * (1 - e * e), Math.sin(a) * r);
+                if (last != null) streak(f, p, last, eye, 0.13 + 0.10 * rnd(i, 26), j == 1 ? SOUL_CORE : SOUL, 0.55F * k * (1 - (j - 1) / 4F) * Math.min(1, life * 5) * (float) (1 - 0.3 * u));
+                last = p;
+            }
+        }
+        // up out of him
+        float beat = 0.8F + 0.2F * Mth.sin(t * 1.7F);
+        Vec3 side = into.subtract(eye).cross(new Vec3(0, 1, 0)).normalize(), top = into.add(0, 70, 0);
+        for (double[] w : new double[][]{{2.6, 0.16}, {1.2, 0.30}, {0.4, 0.55}}) TaleFx.quad(f, into.add(side.scale(w[0] * beat)), into.subtract(side.scale(w[0] * beat)), top.subtract(side.scale(w[0])), top.add(side.scale(w[0])), w[0] < 1 ? SOUL_CORE : SOUL, (float) w[1] * k, (float) w[1] * k * 0.4F);
     }
 
     private static float flight(int i) { return i == 0 ? GuardianScene.FLIGHT - 2 : GuardianScene.FLIGHT; }
@@ -639,7 +701,7 @@ public final class GuardianFx {
         if (b.getBossState() == BossState.P4_SOULS) b.level().getEntitiesOfClass(com.groid.papon.boss.MariachiEntity.class, b.getBoundingBox().inflate(160), e -> !e.hired()).stream()
                 .sorted(java.util.Comparator.comparingInt(e -> e.getRole().ordinal())).forEach(e -> band.add(e.getPosition(partial).subtract(bowl)));
         Him h = new Him(r.subtract(bowl), l.subtract(bowl), scar.subtract(bowl), hand == null ? null : hand.subtract(bowl), bow(BossRenderer.bonePos(b, "hand_r"), BossRenderer.bonePos(b, "bow_tip_u"), BossRenderer.bonePos(b, "bow_tip_l"), bowl));
-        TaleFx.draw(at(b.getBossState(), t, b.getPosition(partial).subtract(bowl), h, crowd == null ? List.of() : crowd.seatList(), band), m, cam);
+        TaleFx.draw(at(b.getBossState(), t, b.getPosition(partial).subtract(bowl), h, crowd == null ? List.of() : crowd.seatList(), band, cam), m, cam);
     }
 
     /** A black room round him and the camera, its floor on top of the sand (it was under it, and the whole floor lay there lit in the dark): whatever is outside it is behind its walls. */

@@ -865,5 +865,8 @@
   "end.sobs": {"category": "neutral", "sounds": [{"name": "papon:end/sobs", "attenuation_distance": 128}]},
   "end.few": {"category": "neutral", "sounds": [{"name": "papon:end/few", "attenuation_distance": 128}]},
   "voice.band.p5_count": {"sounds": [{"name": "papon:voice/band/p5_count", "attenuation_distance": 48}]},
-  "end.crumble": {"category": "neutral", "sounds": [{"name": "papon:end/crumble", "attenuation_distance": 64}]}
+  "end.crumble": {"category": "neutral", "sounds": [{"name": "papon:end/crumble", "attenuation_distance": 64}]},
+  "boss.cine_moonlit": {"sounds": [{"name": "papon:boss/cine_moonlit", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_moonlit"},
+  "boss.cine_torn": {"sounds": [{"name": "papon:boss/cine_torn", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_torn"},
+  "boss.cine_torn_crowd": {"sounds": [{"name": "papon:boss/cine_torn_crowd", "attenuation_distance": 96}], "subtitle": "subtitles.papon.boss.cine_torn_crowd"}
 }

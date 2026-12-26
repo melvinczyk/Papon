@@ -1822,8 +1822,8 @@ def beats(lengths):
     t = {'sand': 34, 'land': 48, 'rise': 60, 'welcome': 74}          # (the first second and more is white: the stands have to be there when it clears)
     t['mine'] = t['welcome'] + 20
     t['roar1'] = t['welcome'] + L('welcome') + 1
-    t['fans'] = t['roar1'] + 13
-    t['ready'] = t['fans'] + 16
+    t['fans'] = t['roar1'] + 19
+    t['ready'] = t['fans'] + 34                  # (the bowl's name is up over both: client/TitleCard)
     t['roar2'] = t['ready'] + L('listos') - 3
     t['spin'] = t['roar2'] + 22
     t['music'] = t['spin'] + 6
@@ -1982,7 +1982,7 @@ def beats(lengths):
     b['go.all'], b['go.go'] = b['go.line'] + 32, b['go.line'] + 51
     b['go.end'] = b['go.go'] + 34
     b['dance.drop'] = int(round(pickup * 20))
-    b['dance.line'] = b['dance.drop'] + 34
+    b['dance.line'] = b['dance.drop'] + 66              # (the whole bowl and the name of his song, long enough to read: client/TitleCard)
     b['dance.end'] = b['dance.line'] + L('dance') + 16
     # ---- phase four: the Final Guardian's awakening, every beat from his lines (PaponBossEntity.tickP4*, client/Cinematic,
     # client/MuertosSky, gen_boss_anims b_p4_*). (2026-10-04, retaken: the user found scenes too fast to carry what they mean, so
@@ -2045,7 +2045,7 @@ def beats(lengths):
     b['p4.go2'], b['p4.stop2'] = b['p4.mistake'] + 34, b['p4.mistake'] + 100
     b['p4.moon'] = b['p4.mistake'] + L('p4_mistake') + 24
     b['p4.moonlit'] = b['p4.moon'] + 104
-    b['p4.prophecy'] = b['p4.moonlit'] + 44
+    b['p4.prophecy'] = b['p4.moonlit'] + 74                                  # (it lights, and it is heard: nobody speaks over that)
     b['p4.lunaknows'] = b['p4.prophecy'] + L('p4_prophecy') + 24
     b['p4.throne_end'] = b['p4.lunaknows'] + L('p4_lunaknows') + 48
     # ---- scene 6 of docs/FIGHT_CUTSCENES_HANDOFF.md (2026-12-24; boss/GuardianScene). P4_BRETHREN: round to the stands, arms open; the two lines; the moon turns on
@@ -2061,7 +2061,7 @@ def beats(lengths):
     # P4_SOULS: the stands' (GuardianScene.STANDS), the band's one after another (GuardianScene.soulAt), and the singer's last: he looks up and nods, Papon nods back, it
     # goes; then what he feels, and everything that gives light goes into him with it (p4.dark)
     # they look at each other; theirs go (GuardianScene.STANDS); his band's, a face at a time and quicker and quicker (GuardianScene.CUTS); and the singer, who does not flinch
-    b['p4.band'] = 206
+    b['p4.band'] = 342
     b['p4.singer'] = b['p4.band'] + 192
     b['p4.nod1'] = b['p4.singer'] + 42
     b['p4.nod2'] = b['p4.nod1'] + 40
@@ -2090,7 +2090,7 @@ def beats(lengths):
     b['p4.back'] = b['p4.kneel'] + 70
     b['p4.wings'] = b['p4.back'] + 34
     b['p4.title'] = b['p4.wings'] + 26
-    b['p4.rises'] = b['p4.back'] + 96
+    b['p4.rises'] = b['p4.back'] + 128
     b['p4.smirk6'] = b['p4.rises'] + 64
     b['p4.halfbaked_end'] = b['p4.smirk6'] + 66
     # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76). (2026-12-24, the user: "it's too sudden ... he shoots the moon, it opens its skull mouth and then the
@@ -2152,12 +2152,14 @@ def beats(lengths):
     b['p4.clap'] = on(7)
     b['p4.rise'] = on(8)
     b['p4.half'] = on(13)
-    b['p4.middle'] = on(20)
-    b['p4.her'] = on(21)
-    b['p4.step'] = on(25)
-    b['p4.twirl'] = on(31)
-    b['p4.twirl_line'] = on(32)
-    b['p4.holds'] = on(37)
+    # (2026-12-25, the user: "he says it too sudden so they speak on top of each other": "I still got it!" was not over. Round she goes three beats sooner; he has her, and holds
+    # her, and looks at you; and then he says it)
+    b['p4.middle'] = on(19)
+    b['p4.her'] = on(20)
+    b['p4.step'] = on(24)
+    b['p4.twirl'] = on(28)
+    b['p4.twirl_line'] = on(29)
+    b['p4.holds'] = on(34)
     b['p4.never'] = on(38) - 10
     # (p4.lead: what the two of them do goes by: out along his arm two and a half seconds after it, on "DANCE"; and down on "Keep up"; and he lets go on "FALL")
     b['p4.lead'] = b['p4.never'] + P('p4_dance', 1) - 41

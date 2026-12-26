@@ -45,7 +45,7 @@ public final class TaleCues {
         add(l, "p4.landed", 0, "papon:god.slam", TaleScene.FEET, 0.85F, 1.0F);
         walk(l, BossState.P4_THRONE, "go2", "stop2");
         far(l, "p4.moon", 0, "papon:tale.dread", 1.0F, 1.0F);
-        far(l, "p4.moonlit", 0, "papon:boss.cine_moon", 1.0F, 1.0F);
+        far(l, "p4.moonlit", -30, "papon:boss.cine_moonlit", 1.0F, 1.0F);                 // (it strikes thirty ticks in: the breath before it is the sky's)
         him(l, "p4.moonlit", 6, "papon:god.wing", TaleScene.MOON, 0.9F, 0.9F);
         return m;
     }
