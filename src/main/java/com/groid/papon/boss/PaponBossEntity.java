@@ -1688,15 +1688,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int t = stateTicks;
         if (t == 1) {
             bossEvent.setVisible(true);
-            Component title = Component.translatable("title.papon.boss").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-            Component sub = Component.translatable("title.papon.boss.subtitle").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC);
-            for (ServerPlayer p : level.players()) {
-                if (p.distanceToSqr(this) < 64 * 64) {
-                    p.connection.send(new ClientboundSetTitlesAnimationPacket(6, 50, 20));
-                    p.connection.send(new ClientboundSetTitleTextPacket(title));
-                    p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
-                }
-            }
+            card(level, "chef", 64);
         }
         if (t == 6) {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.75F);
@@ -2089,14 +2081,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (s == BossState.P5_FALL && arena != null && level() instanceof ServerLevel at) {
             // his end asked for before he is what he is by then (dev and testing): the dead's bowl, his last form, and the last blow as it falls in the fight
-            if (!arena.dead) {
-                Coliseum old = arena;
-                arena = old.dead(at);
-                arena.swapFrom(old);
-                floorChecked = true;
-                while (!arena.built()) arena.buildStep(at, 24000);
-                enterDeadArena(at);
-            }
+            deadBowl(at);
             entityData.set(DATA_PHASE2, true);
             entityData.set(DATA_PHASE3, true);
             entityData.set(DATA_PHASE4, true);
@@ -2117,6 +2102,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO -> true;
             default -> false;
         };
+        // (a move of his last form asked for in the living's bowl: he would die there without his scene)
+        if (startable && s.name().startsWith("P4_") && inColiseum() && arena != null && level() instanceof ServerLevel at) deadBowl(at);
         if (s == BossState.P4_FALL) {
             // phase four from the top, as if a hit had just taken him to a quarter (phase three first, if he was not in it)
             entityData.set(DATA_PHASE2, true);
@@ -4139,7 +4126,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == land) landImpact(level, position(), 4.0F, 0F, 0.6F);
         if (t == WakeScene.at("welcome")) say("welcome", 50);
         // (over the wide shot and the fans, and gone before it would be over his face)
-        if (t == WakeScene.at("mine") + 2) title(level, "title.papon.coliseum", Math.max(8, WakeScene.at("ready") - WakeScene.at("mine") - 36));
+        if (t == WakeScene.at("mine") + 2) card(level, "coliseo", 120);
         if (t == WakeScene.at("ready")) say("listos", 40);
         if (t == WakeScene.at("music")) say("musica", 40);
         for (TruckCues.Cue c : WakeCues.CUES) {
@@ -4188,6 +4175,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         crowdReact(level, CrowdMood.ROAR, 70);
         fireworks(level);
         setBossState(BossState.P2_SHOWTIME);
+    }
+
+    /** One of his names (client/TitleCard): on the picture, not flashed over it. */
+    private void card(ServerLevel level, String name, double far) {
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < far * far) PaponNetwork.card(p, name);
+        if (!name.equals("chef")) level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
     }
 
     private void title(ServerLevel level, String key, int stay) {
@@ -4926,7 +4919,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 3.0F, 0.5F);
         }
         if (t == line) sayPlain("dance", 50);
-        if (t == line + 20) title(level, "title.papon.para_siempre", 40);
+        // (on the drop, over the whole bowl; with no band there is none, and it comes after his words)
+        if (t == (band ? beat("dance.drop", 42) : line + 40)) card(level, "siempre", 120);
         if (t >= end) {
             if (!isPhaseThree()) {
                 entityData.set(DATA_PHASE3, true);
@@ -9406,7 +9400,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             for (MariachiEntity m : band(level)) m.hype(random.nextInt(20));
         }
         if (t == beat("p4.hyped", 712) + 2) bandShout(level, BandRole.VIOLIN_1, "p4_hype_look", 44);
-        if (t == beat("p4.title", 886)) title(level, "title.papon.guardian", 60);
+        // (its stones light up as his wings open, and it is gone before he has turned round: never over his face)
+        if (t == beat("p4.wings", 860) - com.groid.papon.client.TitleCard.WINGS) card(level, "guardian", 120);
     }
 
     private void clearSerpents(ServerLevel level) {
@@ -9849,6 +9844,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         fusionOn = 0;
         clearFusion(level);
         entityData.set(DATA_P4PROP, ended ? 7 : isPhaseFour() ? 1 : 0);
+    }
+
+    /** Dev and testing: the dead's bowl where the living's stands, at once (in the fight: P4_HALFBAKED's flash). */
+    private void deadBowl(ServerLevel at) {
+        if (arena.dead) return;
+        Coliseum old = arena;
+        arena = old.dead(at);
+        arena.swapFrom(old);
+        floorChecked = true;
+        while (!arena.built()) arena.buildStep(at, 24000);
+        enterDeadArena(at);
     }
 
     /** Leaving one of his moves (or cut short): its leftovers cleared. */
@@ -13520,7 +13526,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
             // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
             // (a dev tour's boss dying, or one left over from the last run, must not take its camera away)
-            boolean tour = !java.util.Set.of("", "ending").contains(System.getProperty("papon.autoshot", ""));
+            String mode = System.getProperty("papon.autoshot", "");
+            boolean tour = !(mode.isEmpty() || mode.equals("ending") || mode.equals("play") || mode.startsWith("play:"));
             boolean finale = !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
             // (scene 7 has said all of it, and it is black already: the song goes on under the credits)
             int hold = ended ? 1 : Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
@@ -13575,6 +13582,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         serpentQueue = 0;
         for (UUID id : muchachas) if (level.getEntity(id) instanceof SalsaDancerEntity d) d.discard();
         muchachas.clear();
+        // (2026-12-26) whatever else of the fight is still in the air or standing on the sand: roses, skull posts, arrows, bottles, echoes, beams
+        for (Entity e : level.getEntitiesOfClass(Entity.class, getBoundingBox().inflate(160), e -> e instanceof BossProp || e instanceof BeamEntity || e instanceof PotatoShotEntity
+                || e instanceof MolotovEntity || e instanceof CrowdPotatoEntity || e instanceof FoilPotatoEntity || e instanceof PaponEchoEntity || e instanceof SkySerpentEntity
+                || e instanceof SpiritGiantEntity || e instanceof SalsaDancerEntity || e instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity)) e.discard();
         setFlying(false);
         entityData.set(DATA_P4PROP, 0);
         entityData.set(DATA_SPOT, false);

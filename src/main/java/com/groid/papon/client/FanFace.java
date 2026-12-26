@@ -208,7 +208,21 @@ public final class FanFace {
 
     /** Nobody's face is ever still: whoever is shouting shuts his mouth between, and they blink. */
     static void alive(Pose p, int seed, float t) {
-        float r = rnd(seed, 56) * 90;
+        float r = rnd(seed, 56) * 90, fear = p.fear;
+        p.fear = 0;
+        if (fear > 0) {
+            // screaming: his whole face goes into it, and it does not shut, only gets wider; his eyes on him, and then anywhere but
+            float cry = 0.5F + 0.5F * Mth.sin(t * (0.42F + 0.3F * rnd(seed, 57)) + r), dart = Mth.sin(t * 0.23F + r) > 0.2F ? 1 : -1;
+            p.mouth = Mth.lerp(fear, p.mouth, 3.0F + 1.7F * cry);
+            p.wide = Mth.lerp(fear, p.wide, 0.80F + 0.1F * cry);
+            p.smile = Mth.lerp(fear, p.smile, -1.0F);
+            p.brow = Mth.lerp(fear, p.brow, 2.1F);
+            p.tilt = Mth.lerp(fear, p.tilt, -13);
+            p.eye = Mth.lerp(fear, p.eye, 0.7F);
+            p.lookX = Mth.lerp(fear, p.lookX, 0.6F * dart);
+            p.lid = Mth.lerp(fear, p.lid, 0);
+            if (fear > 0.5F) return;
+        }
         if (p.mouth > 0.9F) {
             float m = 0.5F + 0.5F * Mth.sin(t * (0.55F + 0.2F * rnd(seed, 57)) + r);
             p.mouth *= 0.45F + 0.55F * m;

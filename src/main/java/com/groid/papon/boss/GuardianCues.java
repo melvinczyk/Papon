@@ -28,12 +28,13 @@ public final class GuardianCues {
         // he means it: they take a breath, all of them
         far(l, "", 6, "papon:guardian.breath", 0.35F, 0.95F);
         // theirs, out of every row; and in
-        far(l, "", GuardianScene.STANDS, "papon:boss.cine_souls", 0.5F, 1.0F);
-        for (int i = 0; i < 24; i += 4) {
-            double a = i * 2.4;
-            add(l, "", GuardianScene.STANDS + 6 + i * 4, "papon:boss.cine_soul", new Vec3(Math.cos(a) * 31, 6 + i % 5, Math.sin(a) * 23), 0.4F, 0.8F + 0.05F * (i * 7 % 11));
-        }
-        him(l, "", GuardianScene.STANDS + 60, "papon:boss.cine_absorb", up, 0.7F, 0.85F);
+        // (2026-12-25, the user: "its just not good enough here for such a huge moment") The house screaming, and it stops as the last of them goes; what tears them out and turns them, one sound
+        // from the first of them to the last; and in him
+        far(l, "", GuardianScene.STANDS - 20, "papon:boss.cine_torn_crowd", 1.0F, 1.0F);
+        far(l, "", GuardianScene.STANDS, "papon:boss.cine_torn", 1.0F, 1.0F);
+        him(l, "", GuardianScene.STANDS_END + 6, "papon:boss.cine_absorb", up, 0.9F, 0.7F);
+        // and nobody left to make a sound: the wind over them
+        far(l, "", GuardianScene.STANDS_END + 26, "papon:tale.air", 0.6F, 0.9F);
         // his band's, higher and higher (every other one of the wave of them: they go five ticks apart)
         int[] order = {1, 4, 5, 6, 9, 2, 7, 10, 12};
         for (int i = 0; i < order.length; i++) add(l, "", GuardianScene.soulAt(order[i]), "papon:boss.cine_soul", stage.add((i % 5 - 2) * 2, 0, 0), 0.6F, 0.88F + 0.055F * i);

@@ -31,6 +31,14 @@ minecraft {
             if (project.hasProperty('autoshot')) {
                 // -Pautoshot: the truck, the unmasking and phase one; -Pautoshot=phase2: phase two
                 property 'papon.autoshot', (project.property('autoshot') ?: 'true').toString()
+                // -Pautoshot=play:film: the whole ending, filmed (client/dev/Film); what the game plays goes to run/film/game.wav instead of the speakers (tools/game_film.py)
+                if (project.property('autoshot').toString().contains(':film')) {
+                    def film = file('run/film')
+                    film.mkdirs()
+                    new File(film, 'alsoft.conf').text = "[general]\ndrivers = wave\nchannels = stereo\nfrequency = 44100\n[wave]\nfile = ${film.absolutePath}/game.wav\n"
+                    environment 'ALSOFT_CONF', "${film.absolutePath}/alsoft.conf"
+                    environment 'ALSOFT_DRIVERS', 'wave'
+                }
                 // -Pjoin=host:port: on a server that is running (runServer) instead of the test world
                 if (project.hasProperty('join')) args '--quickPlayMultiplayer', project.property('join').toString()
                 else args '--quickPlaySingleplayer', 'papon_shots'

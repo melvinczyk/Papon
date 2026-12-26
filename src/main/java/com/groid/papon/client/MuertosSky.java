@@ -242,6 +242,8 @@ public final class MuertosSky {
     static float storm(PaponBossEntity b) {
         if (!b.muertosFight()) return 0;
         BossState s = b.getBossState();
+        // (2026-12-26, the user: "we can still see the fight going on ... rapidly blinking white": the end of the world's bolts, thunder and red moon went on through his death)
+        if (s.theEnd() || s == BossState.DEATH) return 0;
         if (s == BossState.P4_RAGE || s == BossState.P4_JUICIO) return 4;
         return b.p4StageShown();
     }

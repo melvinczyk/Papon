@@ -131,12 +131,12 @@ final class Dead {
 
     // ------------------------------------------------------------------ what client/GuardianFx makes of it
 
-    static TaleFx.Frame fx(Story.Tick k) {
+    static TaleFx.Frame fx(Story.Tick k, Vec3 eye) {
         Vec3 r = BossRenderer.eyePos(Cast.boss, 1), l = BossRenderer.eyePos(Cast.boss, -1), scar = BossRenderer.bonePos(Cast.boss, "scar");
         List<Vec3> band = new ArrayList<>();
         for (Cast.Mariachi m : Cast.band) band.add(m.position());
         return GuardianFx.at(k.state(), k.t(), k.at(), new GuardianFx.Him(r, l, scar, BossRenderer.bonePos(Cast.boss, "hand_l"),
-                GuardianFx.bow(BossRenderer.bonePos(Cast.boss, "hand_r"), BossRenderer.bonePos(Cast.boss, "bow_tip_u"), BossRenderer.bonePos(Cast.boss, "bow_tip_l"), Vec3.ZERO)), k.state() == P4_SOULS ? Coliseum.seats(12345, Coliseum.A, Coliseum.B) : List.of(), band);
+                GuardianFx.bow(BossRenderer.bonePos(Cast.boss, "hand_r"), BossRenderer.bonePos(Cast.boss, "bow_tip_u"), BossRenderer.bonePos(Cast.boss, "bow_tip_l"), Vec3.ZERO)), k.state() == P4_SOULS ? Coliseum.seats(12345, Coliseum.A, Coliseum.B) : List.of(), band, eye);
     }
 
     // ------------------------------------------------------------------ his serpents: SkySerpentRenderer.draw, its corners written down

@@ -311,7 +311,12 @@ def dragon(rate=1.0, low=0.0):
 
 def roar(rate, low, s):
     """One of them says so: the recording, all of it, and the bowl giving it back."""
-    return lambda: reverb(soft(norm(dragon(rate, low)), 1.5), sec=3.2, wet=.20, pre=.09, dark=3000, seed=s)
+    def one():
+        from gen_p4_sounds import loud
+        # (2026-12-25, the user: "very quiet": pushed as far as it goes, and the weight of it an octave up, where a speaker has it)
+        y = norm(dragon(rate, low))
+        return loud(reverb(soft(y + .5 * norm(bp(np.abs(lp(y, 160)), 60, 320)), 2.4), sec=3.2, wet=.20, pre=.09, dark=3400, seed=s), -8.0)
+    return one
 
 
 def snarl():

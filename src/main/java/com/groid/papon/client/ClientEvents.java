@@ -235,23 +235,8 @@ public final class ClientEvents {
     public static void onOverlay(RenderGuiOverlayEvent.Pre event) {
         if (!Cinematic.isActive()) return;
         NamedGuiOverlay o = event.getOverlay();
-        if (o.id().equals(VanillaGuiOverlay.TITLE_TEXT.id()) && Cinematic.roaring()) {
-            event.getGuiGraphics().pose().pushPose();
-            event.getGuiGraphics().pose().translate(0, event.getWindow().getGuiScaledHeight() * 0.25F, 0);
-            lowered = true;
-        }
         if (o.id().equals(VanillaGuiOverlay.TITLE_TEXT.id()) || o.id().equals(VanillaGuiOverlay.SUBTITLES.id())) { return; }
         event.setCanceled(true);
-    }
-
-    /** His name is being drawn low, under his face (Cinematic.roaring). */
-    private static boolean lowered;
-
-    @SubscribeEvent
-    public static void onOverlayDone(RenderGuiOverlayEvent.Post event) {
-        if (!lowered || !event.getOverlay().id().equals(VanillaGuiOverlay.TITLE_TEXT.id())) return;
-        lowered = false;
-        event.getGuiGraphics().pose().popPose();
     }
 
     /** In the van: no row of a hundred hearts for its health; a speedometer instead. */
@@ -415,57 +400,23 @@ public final class ClientEvents {
         if (!Cinematic.filmed()) povLine(g, w, h, pt);
     }
 
-    /** The line in the bottom bar: through his own eyes (no bubble in shot), and at the truck. */
-    private static String captioned = "";
-    private static long captionedAt;
-
-    /** The part of a long line he has got to ({@code share} of it said): by sentences, or commas, as many as fit (tools/fight_draw.py page()). */
-    static String phrase(String text, float share) {
-        int most = 74;
-        if (text.length() <= most) return text;
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (String s : text.split("(?<=[.!?]) ")) {
-            for (int cut; s.length() > most && (cut = s.lastIndexOf(", ", most)) >= 0; s = s.substring(cut + 2)) join(out, s.substring(0, cut + 1), most);
-            join(out, s, most);
-        }
-        int at = 0, whole = out.stream().mapToInt(String::length).sum();
-        for (String s : out) if ((at += s.length()) > share * whole) return s;
-        return out.get(out.size() - 1);
-    }
-
-    private static void join(java.util.List<String> out, String s, int most) {
-        int last = out.size() - 1;
-        if (last >= 0 && out.get(last).length() + 1 + s.length() <= most) out.set(last, out.get(last) + " " + s);
-        else out.add(s);
-    }
-
+    /** What is being said in the cutscene, whole, in the bottom bar (client/Captions). */
     static void povLine(GuiGraphics g, int w, int h, float pt) {
-        float k = Cinematic.bars(pt);
-        int bar = Math.round(h * 0.11F * k);
-        if (!Cinematic.povActive() && !Cinematic.atTruck()) return;
-        String said = Cinematic.subjectSpeech();
-        net.minecraft.network.chat.Component line = com.groid.papon.entity.Speech.decode(said);
-        long now = net.minecraft.Util.getMillis();
-        if (!said.equals(captioned)) { captioned = said; captionedAt = now; }
-        if (line == null || k < 1) return;
-        var font = Minecraft.getInstance().font;
-        int y = h - bar + 4;
-        // what he has said of it so far (its words come up as he gets to them)
-        String part = Captions.at(said.substring(said.lastIndexOf('.') + 1), (now - captionedAt) / 1000.0);
-        if (part != null) {
-            if (part.isEmpty()) return;
-            line = net.minecraft.network.chat.Component.literal(part);
-        }
-        // two rows fit under the picture: more than that, or a story, goes a phrase at a time, as he says it
-        if (part == null && Cinematic.telling() || font.split(line, w - 40).size() > 2) {
-            var voice = com.groid.papon.boss.VoiceLines.line(said.substring(said.lastIndexOf('.') + 1));
-            line = net.minecraft.network.chat.Component.literal(phrase(line.getString(), voice == null ? 0 : (now - captionedAt) / (float) (voice.length() * 1000)));
-        }
-        for (var row : font.split(line, w - 40)) {
-            g.drawString(font, row, (w - font.width(row)) / 2, y, 0xFFFFFF, false);
-            y += 10;
-        }
+        if (Cinematic.bars(pt) < 1) return;
+        var who = Cinematic.speaker();
+        var line = who instanceof com.groid.papon.entity.Speech.Speaker s ? com.groid.papon.entity.Speech.decode(s.getSpeech()) : null;
+        long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
+        // (it stays up a moment after it is said, or until the next one: 2026-12-25, the user: "the text doesnt show up on screen long enough")
+        if (line != null) { said = new Said(Captions.name(who), Captions.color(who), line, now); }
+        if (said != null && now >= said.at && now - said.at <= LINGER) Captions.draw(g, w, h, Math.round(h * 0.11F), said.who, said.color, said.line);
     }
+
+    private static final int LINGER = 24;
+
+    private record Said(String who, int color, net.minecraft.network.chat.Component line, long at) {}
+
+    /** The last thing said in a cutscene. */
+    private static Said said;
 
     @SubscribeEvent
     public static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {

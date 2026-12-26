@@ -194,6 +194,96 @@ def cine_moon():
     return norm(y * (1 - np.exp(-t * 300)), 0.95)
 
 
+def loud(y, lufs=-10.0):
+    """As loud as that, its peaks held (a limiter that looks ahead)."""
+    import pyloudnorm
+    y = y * 10 ** ((lufs - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20)
+    from scipy.ndimage import maximum_filter1d, uniform_filter1d
+    w = int(.006 * SR)
+    held = uniform_filter1d(maximum_filter1d(np.abs(y), 2 * w + 1), w)
+    return y * np.minimum(1, .93 / np.maximum(held, 1e-6))
+
+
+def cine_moonlit(sec=9.0):
+    """The moon lights (2026-12-25, the user of the bell it had: "very underwhelming"). A breath and a half of the whole sky drawing in, and nothing; and it strikes, 1.5 s in: every horn
+    there is on one low note, the ground under it, a bell the size of a town; and out of that the dead, singing, a chord that opens upward, and light ringing on the top of it."""
+    n, hit = int(sec * SR), 1.5
+    t = tt(sec)
+    k = np.clip(t / (hit - .14), 0, 1)
+    in_ = (t < hit - .14) * k ** 3
+    air = sweep_bp(np.random.default_rng(51).normal(0, 1, n), 220 + 4200 * k ** 2, .7) * in_
+    back = np.pad(choir([D3, A3, D4, 440.0], 1.36, 'ah', 3, .1, 52)[::1], (0, n))[:n] * in_
+    r = sec - hit
+    strike = braam([D1, D2, A2, D3], r, (240, 3000, 700), 53, 1.0)
+    e = tt(r)
+    boom = np.sin(np.cumsum(TAU * (38 + 70 * np.exp(-e * 9)) / SR)) * np.exp(-e * 1.1)
+    toll = bell(D3 / 2, r, 54, 1.0) + .6 * bell(D3, r, 55, .8)
+    sing = lambda notes, a, d, v, s: (choir(notes, d, v, 3, .5, s) * np.minimum(1, (d - tt(d)) / 1.2), hit + a)
+    y = mix((norm(air), 0, .75), (norm(back), 0, .5), (norm(strike), hit, 1.0), (boom, hit, .9), (norm(toll), hit, .75), (drum(44, 1.6, 1.0, 56), hit, 1.0), (drum(40, 1.6, 1.0, 57), hit + 1.9, .8),
+            (norm(sing([D2, A2, D3, F3], .1, 3.2, 'oh', 58)[0]), hit + .1, .55), (norm(sing([58.27, 116.54, D3, F3, 233.08, D4], 0, 2.6, 'ah', 60)[0]), hit + 1.9, .7),
+            (norm(sing([D2, A2, D3, A3, D4, 370.0, 587.3], 0, 3.4, 'ah', 62)[0]), hit + 3.7, .85),
+            *[(bell(f, 2.6, 64 + i, 1.0), hit + .25 + .17 * i, .10) for i, f in enumerate((587.3, 698.5, 880.0, 1174.7, 1396.9, 1760.0))], length=n)
+    return loud(reverb(soft(norm(y), 1.6), sec=3.6, wet=.28, pre=.03, dark=5200, seed=66)[:n] * np.minimum(1, (sec - t) / 1.4))
+
+
+# (boss/GuardianScene: STANDS to STANDS_END, seconds)
+TORN = 9.6
+
+
+def cine_torn(sec=TORN + 1.7):
+    """Theirs, every one there is, torn out of them and round the bowl and in (GuardianScene.STANDS): a wind that comes round and round, faster every time; wails in it, more and more, each going
+    by; the dead's choir climbing under it, and drums running up to the last; and at the last it all goes in at one place, and is gone."""
+    n, end = int(sec * SR), TORN
+    t = tt(sec)
+    u = np.clip(t / end, 0, 1)
+    r = np.random.default_rng(71)
+    # round and round: once in a second and a half, to five times a second
+    turn = np.cumsum(.7 + 4.2 * u ** 2.2) / SR
+    round_ = .35 + .65 * np.sin(np.pi * turn) ** 2
+    wind = sweep_bp(r.normal(0, 1, n), 320 + 1500 * u ** 1.4 + 700 * round_, .6) * round_ * (.25 + .75 * u)
+    low = lp(r.normal(0, 1, n), 150) * (.3 + .7 * u) * round_
+    step = lambda x: 1 + .5 * np.clip(x / end, 0, 1) ** 1.6
+    ch = choir([D2, A2, D3, F3, A3, D4], sec, 'ah', 3, .8, 73, glide=step) * (.15 + .85 * u ** 1.3)
+    parts = [(norm(wind), 0, .8), (norm(low), 0, .5), (norm(ch), 0, .8)]
+    at, i = .15, 0
+    while at < end - .35:
+        k = at / end
+        d = r.uniform(.7, 1.3)
+        f = r.uniform(420, 900) * (1 + .5 * k)
+        x = tt(d)
+        wail = voice(f, d, ('ah', 'oh', 'ee')[i % 3], 7.0, .03, .05, .3, 14, 80 + i, glide=lambda q, s=r.uniform(.5, .9): 1.35 - s * np.clip(q / d, 0, 1) ** 1.3)
+        parts.append((norm(wail * np.sin(np.pi * np.clip(x / d, 0, 1)) ** .7), at, r.uniform(.12, .26) * (.6 + .8 * k)))
+        if i % 7 == 3:
+            parts.append((death_whistle(1.1, 1500 + 900 * k, 2500 + 1300 * k, 180 + i, 1.0), at, .16))
+        at += .30 - .20 * k
+        i += 1
+    at, i = .4, 0
+    while at < end - .1:
+        k = at / end
+        parts.append((drum(56 + 10 * k, .9, .9, 300 + i, .5 + .5 * k), at, .8))
+        at += .72 * (1 - .84 * k)
+        i += 1
+    y = mix(*parts, length=n)
+    y = reverb(soft(norm(y), 2.0), sec=1.8, wet=.22, pre=.03, dark=4800, seed=77)[:n]
+    y *= np.interp(t, (0, .5, end, end + .16, sec), (.0, 1, 1.15, .05, 0))
+    return loud(y + norm(mix((drum(36, 1.5, 1.0, 78, 1.3), end), length=n)) * np.abs(y).max() * 1.0, -11.0)
+
+
+def cine_torn_crowd():
+    """The house, screaming, from a moment before the first of them goes, and fewer and fewer of them (end/panic: their own takes, said over itself so that it does not begin again)."""
+    import librosa
+    import soundfile as sf
+    y, sr = sf.read(os.path.join(ASSETS, 'sounds/end/panic.ogg'))
+    y = (y if y.ndim == 1 else y.mean(1))[:int(4.6 * sr)]
+    y = librosa.resample(y, orig_sr=sr, target_sr=SR) if sr != SR else y
+    fast = np.interp(np.arange(0, len(y) - 1, 1.09), np.arange(len(y)), y)
+    slow = np.interp(np.arange(0, len(y) - 1, .93), np.arange(len(y)), y)
+    sec = TORN + 1.4
+    out = mix((fade(y, .3, 1.0), 0), (fade(fast, .5, 1.0), 2.4), (fade(slow, .6, 1.0), 4.6), (fade(y[::1], .8, 1.4), 6.6), length=int(sec * SR))
+    t = tt(sec)
+    return loud(out * np.interp(t, (0, .9, 2.0, 6.5, 9.4, sec), (.12, .6, 1, .95, .22, 0)), -14.0)
+
+
 def cine_swell(sec=4.4):
     """His power building to the burst: everything climbing, a drum roll tightening to a buzz, then the held breath before the flash."""
     n = int(sec * SR)
@@ -301,7 +391,7 @@ def cine_emerge(sec=4.5):
     return soft(y, 1.35, 0.95)
 
 
-NAMES = {'pant': pant, 'scratch': scratch, 'cine_souls': cine_souls, 'cine_absorb': cine_absorb, 'cine_moon': cine_moon,
+NAMES = {'cine_moonlit': cine_moonlit, 'cine_torn': cine_torn, 'cine_torn_crowd': cine_torn_crowd, 'pant': pant, 'scratch': scratch, 'cine_souls': cine_souls, 'cine_absorb': cine_absorb, 'cine_moon': cine_moon,
          'cine_swell': cine_swell, 'cine_awaken': cine_awaken, 'cine_emerge': cine_emerge}
 SOULS = [('cine_soul_a', 0, 440.0), ('cine_soul_b', 1, 520.0), ('cine_soul_c', 2, 620.0)]
 
@@ -327,7 +417,7 @@ if __name__ == '__main__':
         for name, seed, base in SOULS:
             write(name, cine_soul(seed, base), look)
     sounds = read_sounds()
-    for k in ('pant', 'scratch', 'cine_souls', 'cine_absorb', 'cine_moon', 'cine_swell', 'cine_awaken', 'cine_emerge'):
+    for k in ('cine_moonlit', 'cine_torn', 'cine_torn_crowd', 'pant', 'scratch', 'cine_souls', 'cine_absorb', 'cine_moon', 'cine_swell', 'cine_awaken', 'cine_emerge'):
         sounds['boss.' + k] = {'sounds': [{'name': 'papon:boss/' + k, **({'attenuation_distance': 96} if k.startswith('cine_') else {})}], 'subtitle': 'subtitles.papon.boss.' + k}
     sounds['boss.cine_soul'] = {'sounds': [{'name': 'papon:boss/' + n, 'attenuation_distance': 96} for n, _, _ in SOULS], 'subtitle': 'subtitles.papon.boss.cine_soul'}
     write_sounds(sounds)

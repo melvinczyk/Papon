@@ -35,7 +35,7 @@ No joke, line or order changed. Rules and critic PASS. Six things:
 - **His face further** (`OfrendaFace.Look.played()`: corners, brows, tilt; the mourners' as well).
 - **The altar** holds what his death left: the marigolds and the coupon (`Rope.KEEPS`).
 - **The maestro** (`MAESTRO`, 132 ticks after "backs", takes `maestro/through4/jefe4/jefe5`): everybody is cheering a microphone stand but his singer: hat off, runs, the hug goes straight through him; a hand on his head, or as near as it gets. No line. Clip `fin_maestro` (`gen_band_anims.py --only fin_maestro`), `Room.maestro`, `BandState.FIN_MAESTRO`; his shades stay off. Everything after it is 132 ticks later (6.6 s).
-- **Captions as the words are said** (`voice/captions.json` has the `finale_` lines, `Captions.ups`, `OfrendaScript.caption`). The bosses' lines (`cast_`) still come up whole.
+- **Captions**: whole lines, in the fight's bar and style (`OfrendaScript.caption` -> `client/Captions`; 2026-12-25, later: the phrase by phrase version was taken out, the user did not like it).
 
 To look at in the game: the moonlight, the maestro's clip and his hat, the captions' timing, the first picture after the black.
 

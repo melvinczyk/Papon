@@ -107,7 +107,7 @@ public final class AuraCrowd {
     private static float up(int seed, int n, float wild) { return wild >= 1 || ColiseumCrowdRenderer.rnd(seed * 31 + n, 41) < wild ? 1 : 0; }
 
     private static final Pose TORN = make(3.4F, -31, 34, 0, 1.6F, 3.2F), HUNG = make(-0.6F, 25, -16, 0, 0.2F, 0.6F), OATH = make(0.6F, -5, 0, 0, -0.2F, 0);
-    static { TORN.armRZ = 82; TORN.armLZ = -82; TORN.leg = 16; HUNG.armRZ = 7; HUNG.armLZ = -7; OATH.armRX = -62; OATH.armRY = -40; OATH.slide = 3; OATH.armLZ = -8; }
+    static { TORN.rootY = 6.5F; TORN.armRZ = 82; TORN.armLZ = -82; TORN.leg = 16; HUNG.armRZ = 7; HUNG.armLZ = -7; OATH.armRX = -62; OATH.armRY = -40; OATH.slide = 3; OATH.armLZ = -8; }
 
     /**
      * He is asking them for their souls ({@link com.groid.papon.boss.GuardianScene}); over whatever mood they are in. It sinks in ({@code dread}), and no two of them take it the
@@ -183,6 +183,16 @@ public final class AuraCrowd {
         p.set(p, q, k);
         if (s != com.groid.papon.boss.BossState.P4_SOULS) return;
         float d = at - com.groid.papon.boss.GuardianScene.fanAt(ColiseumCrowdRenderer.threshold(seed));
+        float panic = com.groid.papon.boss.GuardianScene.panic(s, at);
+        p.fear = d < 10 ? panic : 0;
+        frantic(p, r, r2, r3, t, panic * (1 - AuraScene.ramp(d, -12, -6)));
+        // it has him: off his seat, toward the man who is taking it, holding on to the air behind him
+        float drawn = AuraScene.ramp(d, -10, 0) * (d < 0 ? 1 : 0);
+        if (drawn > 0) {
+            p.rootY += 5 * drawn;
+            p.torsoX += 20 * drawn;
+            p.torsoZ += 7 * Mth.sin(t * 3.1F + r * 40) * drawn;
+        }
         // he feels it first
         p.set(p, OATH, AuraScene.ramp(d, -16, -9));
         p.brow = Mth.lerp(AuraScene.ramp(d, -16, -9), p.brow, 1.7F);
@@ -194,6 +204,56 @@ public final class AuraCrowd {
         float up = AuraScene.ramp(d, 44 + 24 * r2, 62 + 24 * r2);
         p.set(p, OATH, up);
         p.brow = Mth.lerp(up, p.brow, -0.3F);
+    }
+
+    /** Out of their minds with it, {@code k} (2026-12-25, the user: "they arent frantic"): one is climbing out over the row behind, one has the man beside him by the shoulders and shakes him,
+     *  one jumps and waves it away with both arms, one holds his head and rocks, one throws himself down and up again. Fast, and none of them in time with any other. */
+    private static void frantic(Pose p, float r, float r2, float r3, float t, float k) {
+        if (k <= 0) return;
+        float side = r2 < 0.5F ? -1 : 1, fast = 0.75F + 0.5F * r3, a = Mth.sin(t * fast + r * 40), b = Mth.sin(t * fast * 1.7F + r2 * 40), leap = Math.abs(Mth.sin(t * fast * 0.6F + r3 * 9));
+        Pose q = new Pose();
+        q.brow = 2;
+        q.mouth = 1.9F + 0.6F * b;
+        if (r < 0.20F) {
+            q.yaw = side * (150 + 22 * a);
+            q.torsoX = 20 + 7 * b;
+            q.rootY = 6F * leap;
+            q.torsoZ = 9 * a;
+            q.armRX = -140 + 50 * a;
+            q.armLX = -140 - 50 * a;
+            q.leg = 32 * a;
+        } else if (r < 0.44F) {
+            q.yaw = side * (46 + 12 * a);
+            q.armRX = -86 + 14 * b;
+            q.armLX = -86 + 14 * b;
+            q.torsoX = 18 * a;
+            q.torsoZ = 12 * b;
+            q.rootY = 3F * leap;
+        } else if (r < 0.76F) {
+            q.yaw = 24 * a;
+            q.rootY = 9F * leap;
+            q.armRX = q.armLX = -168;
+            q.armRZ = 30 + 38 * b;
+            q.armLZ = -30 + 38 * b;
+            q.torsoX = -8;
+            q.torsoZ = 14 * a;
+        } else if (r < 0.90F) {
+            q.armRX = q.armLX = -140 + 5 * b;
+            q.armRY = -36;
+            q.armLY = 36;
+            q.torsoX = 20 * a;
+            q.torsoZ = 13 * b;
+            q.yaw = 50 * a;
+            q.rootY = 3F * leap;
+        } else {
+            q.rootY = -3.4F + 7 * leap;
+            q.torsoX = 26 - 34 * leap;
+            q.armRX = q.armLX = -60 - 100 * leap;
+            q.armRZ = 20;
+            q.armLZ = -20;
+            q.leg = -26 * (1 - leap);
+        }
+        p.set(p, q, k);
     }
 
     /** With the song, side to side, all of them as one ({@code k}; over a half and their arms are up in it). Their mouths shut: it is his. */

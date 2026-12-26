@@ -1164,7 +1164,6 @@ class Scene:
         st[:, 1] = np.abs(st[:, 1]) + 0.08
         self.stars = st / np.linalg.norm(st, axis=1, keepdims=True)
         self.lang = json.load(open(os.path.join(ASSETS, 'lang/en_us.json')))
-        self.captions = json.load(open(os.path.join(ASSETS, 'voice/captions.json')))
         self._blends, self._lt = None, np.zeros(6)
         self.poses = None if os.environ.get('PAPON_NO_POSES') else load_poses()
         try:
@@ -1209,11 +1208,6 @@ class Scene:
         lay.paste((0, 0, 0, 0), (0, 0, W, bar))
         lay.paste((0, 0, 0, 0), (0, H - bar, W, H))
         return Image.alpha_composite(img.convert('RGBA'), lay).convert('RGB')
-
-    def caption(self, ln, t, whole):
-        """What the bar has of a line by now (client/Captions): what has been said of it, "" between its pieces."""
-        ps, s = self.captions.get(ln['id']), (t - ln['at']) / 20
-        return whole if ps is None else next((p[2] for p in ps if p[0] <= s < p[1]), '')
 
     def said(self, d, who, text, rgb):
         """A line at the foot of the picture, in as many rows as it takes (CineHud.say splits it as well)."""
@@ -1697,25 +1691,21 @@ class Scene:
         # one line at a time: the next one takes the last one's place (CineHud.say)
         last = max((ln['at'] for ln in list(self.tl['lines']) + list(self.tl.get('said', ())) + [x for x in self.tl.get('texts', ()) if 'over' not in x] if ln['at'] <= t), default=-1)
         for ln in self.tl['lines']:
-            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
-                text = self.caption(ln, t, self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'))
-                if text:
-                    self.said(d, 'Papon: ', text, (255, 196, 60))
+            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 24:
+                self.said(d, 'Papon: ', self.lang.get('speech.papon.boss2.' + ln['id'], '[' + ln['id'] + ']'), (242, 193, 78))
         for ln in self.tl.get('said', ()):
-            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
+            if ln['at'] == last and t < ln['at'] + ln['ticks'] + 24:
                 who = ln['name'] + ': '
                 key = 'speech.papon.cast.' + ln['id'][5:] if ln['id'].startswith('cast_') else 'speech.papon.band.' + ln['id']
                 text = self.lang.get(key, self.lang.get('speech.papon.finale.' + ln['id'], '[' + ln['id'] + ']'))
                 c = ln['color']
-                text = self.caption(ln, t, text)
-                if text:
-                    self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
+                self.said(d, who, text, ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         for ln in self.tl.get('texts', ()):   # the ones with no voice (finale/Texts)
             if 'over' in ln:
                 if ln['at'] <= t < ln['until']:
                     img = self.bubbles(img, fr, ln, t)
                     d = ImageDraw.Draw(img)
-            elif ln['at'] == last and t < ln['at'] + ln['ticks'] + 16:
+            elif ln['at'] == last and t < ln['at'] + ln['ticks'] + 24:
                 c = ln['color']
                 self.said(d, ln['name'] + ': ', self.lang.get(ln['key'], ln['key']), ((c >> 16) & 255, (c >> 8) & 255, c & 255))
         take = next((k for k in self.tl['takes'] if k['from'] <= t < k['to']), None)

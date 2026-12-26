@@ -150,6 +150,9 @@ public final class AutoShot {
 
     private AutoShot() {}
 
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onFrame(TickEvent.RenderTickEvent event) { if (Play.ON && event.phase == TickEvent.Phase.END) Film.frame(); }
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (!ENABLED || event.phase != TickEvent.Phase.END) return;
@@ -158,6 +161,7 @@ public final class AutoShot {
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         tick++;
         if (SceneShots.ON) { SceneShots.tick(mc, tick); return; }
+        if (Play.ON) { Play.tick(mc, tick); return; }
         if (PHASE2) {
             phaseTwo(mc);
             return;
@@ -3123,7 +3127,7 @@ public final class AutoShot {
         run(String.format(java.util.Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", at.x, at.y, at.z, yaw, pitch));
     }
 
-    private static void lookAtPoint(Minecraft mc, Vec3 p) {
+    static void lookAtPoint(Minecraft mc, Vec3 p) {
         Vec3 d = p.subtract(mc.player.getEyePosition());
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);

@@ -93,7 +93,17 @@ final class Scenes {
             p("and her", Size.MEDIUM, "him", "dominant", "break:cont.direction", "break:cont.jump"), p("the two of them dance", Size.MEDIUM, "him", "break:cont.direction", "break:cont.jump"),
             p("the spin", Size.MEDIUM, "him", "dominant", "break:cont.direction", "break:cont.jump"), p("a DANCE", Size.CLOSE, "him", "dominant", "break:cont.direction", "break:cont.jump"),
             p("all of them round him", Size.FULL, "him", "break:cont.direction", "break:cont.jump", "break:comp.frame", "break:edit.line_cut", "break:edit.length"), p("the dip", Size.MEDIUM, "him", "break:cont.direction", "break:cont.jump"),
-            p("come on", Size.CLOSE, "him", "break:cont.direction"), p("the house", Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame"), p("show me", Size.EXTREME, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:cont.direction")),
+            p("come on", Size.CLOSE, "him", "break:cont.direction"), p("the house", Size.FULL, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:comp.frame"), p("show me", Size.EXTREME, "him", "dominant", "break:cam.speed", "break:cam.jerk", "break:cont.direction"),
+            // the stands' souls (Cinematic.soulsPicture)
+            p("they look at each other", Size.MEDIUM, "fanW", "break:cont.direction", "break:cont.jump"),
+            p("nowhere to go", Size.WIDE, "fanE", "break:cont.direction", "break:cont.jump", "break:sight.primary", "break:comp.frame", "break:comp.head"),
+            p("the first of them", Size.MEDIUM, "fanE", "break:cont.direction", "break:cont.jump", "break:comp.frame", "break:comp.head", "break:sight.primary"),
+            p("out of every row", Size.WIDE, "him", "dominant", "establishing", "break:cam.roll", "break:cam.jerk", "break:comp.frame", "break:cont.direction", "break:cont.jump"),
+            p("along the front", Size.WIDE, "fanE", "break:cont.direction", "break:cont.jump", "break:cam.roll", "break:cam.turn", "break:cam.speed", "break:comp.frame", "break:comp.head", "break:sight.primary"),
+            p("all of it", Size.ESTABLISHING, "him", "dominant", "establishing", "break:comp.frame", "break:size.intent", "break:cont.direction", "break:cont.jump"),
+            p("what it does to him", Size.MEDIUM, "him", "dominant", "break:cam.roll", "break:cam.jerk", "break:comp.head", "break:comp.frame", "break:cont.direction", "break:cont.jump"),
+            p("what is left", Size.MEDIUM, "fanE", "break:cont.direction", "break:cont.jump", "break:comp.frame", "break:comp.head", "break:sight.primary"),
+            p("in him", Size.MEDIUM, "him", "dominant", "break:cont.direction", "break:cont.jump")),
             com.groid.papon.boss.GuardianCues.CUES, List.<Object[]>of(new Object[]{BossState.P4_HALFBAKED, "p4.flash", "him"}, new Object[]{BossState.P4_GOODTIME, "p4.erupt", "him"}), Set.of(BossState.P4_MUCHACHAS, BossState.P4_GOODTIME), Set.of("p4_dance", "p4_muchachas"));
 
     /** Scene 7 (Cinematic.deathShot, from panel 700). */
