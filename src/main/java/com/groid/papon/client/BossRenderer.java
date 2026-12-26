@@ -119,7 +119,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(PaponBossEntity boss) {
-        if (boss.getBossState() == BossState.P6_OPEN) return GHOST;
+        if (boss.getBossState().shop()) return GHOST;
         return boss.isMuertos() && !BossModel.alive(boss) ? MUERTOS : boss.isAscended() ? ASCENDED : boss.isBaked() ? BAKED : super.getTextureLocation(boss);
     }
 
@@ -269,7 +269,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             float k = 0.5F + 0.5F * net.minecraft.util.Mth.sin((entity.tickCount + partialTick) * 0.6F);
             return software.bernie.geckolib.core.object.Color.ofRGBA(1.0F, 0.55F + 0.2F * k, 0.5F + 0.15F * k, 1F);
         }
-        if (entity.getBossState() == BossState.P6_OPEN) return software.bernie.geckolib.core.object.Color.ofRGBA(1F, 1F, 1F, GHOST_ALPHA);
+        if (entity.getBossState().shop()) return software.bernie.geckolib.core.object.Color.ofRGBA(1F, 1F, 1F, GHOST_ALPHA);
         boolean ghost = entity.isGhost();
         if (!ghost && entity.getVehicle() instanceof com.groid.papon.vehicle.CaravanEntity v) ghost = v.isGhost();
         return ghost ? software.bernie.geckolib.core.object.Color.ofRGBA(0.72F, 1.0F, 0.86F, 0.5F)
@@ -481,7 +481,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         dim = entity.inColiseum() && com.groid.papon.boss.GuardianScene.on(entity.getBossState()) ? com.groid.papon.boss.GuardianScene.lit(entity.getBossState(), tuningAt) : 1;
         boolean lamp = !entity.getBossState().theEnd() && KeyLight.on(buffers);
         lamplit = lamp;
-        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState() == BossState.P6_OPEN ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState().shop() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
         lamplit = false;
         tuning = null;
@@ -496,7 +496,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F, com.groid.papon.boss.SaltScene.on(entity.getBossState()));
         if (entity.getBossState() == BossState.P3_SOLAR) drawSunStone(entity, pose, buffers, partialTick);
         if (entity.getBossState() == BossState.P3_NOVA) drawStar(entity, pose, buffers, partialTick);
-        SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
+        if (!entity.getBossState().host()) SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
     }
 
     /**

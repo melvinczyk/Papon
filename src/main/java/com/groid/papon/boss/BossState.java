@@ -391,7 +391,12 @@ public enum BossState {
     P6_OPEN(800),
     /** Scene 3, after his showboat (P2_HYPE; boss/AuraScene): one girl in the front row; a smirk, a spin, a rose in his teeth, a wink, and it is hers. As long as the
      *  guitar under it (beats rose.total). */
-    P2_ROSE(173);
+    P2_ROSE(173),
+    /** Him behind his counter ever after (boss/HostScene): never the boss's own states, only what client/HostPapon draws the friendly vendor as. */
+    P6_HOST(0),
+    P6_COOK(HostScene.COOK),
+    P6_SERVE(HostScene.SERVE),
+    P6_GREET(HostScene.GREET);
 
 
     public final int duration;
@@ -403,11 +408,17 @@ public enum BossState {
         return id >= 0 && id < all.length ? all[id] : IDLE;
     }
 
+    /** At his window once everything is over: serving, for good. */
+    public boolean host() { return ordinal() >= P6_HOST.ordinal() && ordinal() <= P6_GREET.ordinal(); }
+
+    /** ...or opening it (scene 8): the ghost, hat and apron on. */
+    public boolean shop() { return this == P6_OPEN || host(); }
+
     /** The intro: he cannot be hurt and the boss bar is hidden. */
     /** In the truck, or on his way out of it. */
-    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || this == P6_OPEN; }
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || shop(); }
 
-    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || this == P6_OPEN; }
+    public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || shop(); }
 
     /** The phase-two cutscene before the dome: he cannot be hurt, and the music stops dead. */
     public boolean silent() { return this == P2_KNEEL || this == P2_TALK || this == P2_SEASON || this == P2_SCREAM; }
@@ -425,7 +436,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && this != P6_OPEN && this != P2_ROSE && !theEnd();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && !shop() && this != P2_ROSE && !theEnd();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

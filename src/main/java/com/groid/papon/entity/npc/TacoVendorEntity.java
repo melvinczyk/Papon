@@ -2,6 +2,7 @@ package com.groid.papon.entity.npc;
 
 import com.groid.papon.PaponConfig;
 import com.groid.papon.PaponMod;
+import com.groid.papon.boss.HostScene;
 import com.groid.papon.boss.TacoBoss;
 import com.groid.papon.entity.Speech;
 import com.groid.papon.entity.WanderingPaponEntity;
@@ -50,10 +51,9 @@ import java.util.UUID;
  * The queue is a list of entity UUIDs in line order (customers, then the Wandering Papon). It is
  * the authority on who stands where: every tick each member is told its slot.
  *
- * After the fight ({@link #reform}) he is back at his window, friendly: no toque, no fake mustache, his
- * Norwood 7 out in the open (client/VendorRenderer). Whoever beat him is brought back to the truck once
- * Gerbin has given them their pillow ({@link #welcomeBack}: the screen fades, they are at the window, he
- * waves), and his menu (right-click him: client/TacoMenuScreen) is free, for good.
+ * After the fight ({@link #reform}) he is back at his window as his own ghost (boss/HostScene: his work; client/HostPapon draws him with the boss's rig, face and voice). Whoever
+ * beat him is brought to it out of the finale's black, his opening plays (scene 8), Gerbin comes up to the counter with their pillow, and his menu (right-click him:
+ * client/TacoMenuScreen) is free, for good. Anybody who was not there for it has all of that the first time they come by.
  */
 public class TacoVendorEntity extends TacoNpc {
     private static final String ANIM = "animation.papon_npc.";
@@ -65,8 +65,6 @@ public class TacoVendorEntity extends TacoNpc {
     private static final RawAnimation WAVE = RawAnimation.begin().thenPlayAndHold(ANIM + "vendor_wave");
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_FRIENDLY =
             net.minecraft.network.syncher.SynchedEntityData.defineId(TacoVendorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
-    /** Ticks of cooking a free taco takes. */
-    private static final int FREE_COOK = 50;
 
     /** A queued entity not seen for this long (unloaded for good, or removed) leaves the line. */
     private static final int MISSING_LIMIT = 400;
@@ -84,9 +82,13 @@ public class TacoVendorEntity extends TacoNpc {
     private final java.util.ArrayDeque<UUID> orderBy = new java.util.ArrayDeque<>();
     @Nullable private UUID cookingFor;
     private int cookingTaco;
-    /** Friendly: players being brought back to the window (ticks since), and those he has welcomed. */
-    private final Map<UUID, Integer> invites = new HashMap<>();
+    /** Friendly: those who beat him and have not been back since (saved); until when he has them brought, wherever they are; and those his opening has been played to. */
+    private final java.util.Set<UUID> awaited = new java.util.LinkedHashSet<>();
+    private long callUntil;
     private final java.util.Set<UUID> greeted = new java.util.HashSet<>();
+    /** Friendly: who has found his menu (no more hints for them); when each was last at the window. */
+    private final java.util.Set<UUID> regulars = new java.util.HashSet<>();
+    private final Map<UUID, Long> seen = new HashMap<>();
 
     public TacoVendorEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -106,13 +108,14 @@ public class TacoVendorEntity extends TacoNpc {
     public boolean isFriendly() { return entityData.get(DATA_FRIENDLY); }
 
     /**
-     * Chef Papon, beaten (PaponBossEntity's fall): back behind his counter at {@code at}, the same truck,
-     * friendly from now on. Any other vendor at that window is sent home.
+     * Chef Papon, beaten: back behind his counter at {@code at}, the same truck, friendly from now on, and {@code winners} are brought to him. Any other vendor at that window is sent
+     * home. (They may have been a finale away: the truck is not loaded yet, and Gerbin with it. He is looked for once it is: {@link #friendlyStep}.)
      */
-    public static TacoVendorEntity reform(ServerLevel level, Vec3 at, TacoLine line) {
-        for (TacoVendorEntity old : level.getEntitiesOfClass(TacoVendorEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(3))) {
-            old.discard();
-        }
+    public static TacoVendorEntity reform(ServerLevel level, Vec3 at, TacoLine line, java.util.Collection<ServerPlayer> winners) {
+        net.minecraft.core.BlockPos spot = net.minecraft.core.BlockPos.containing(at);
+        level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(spot), 3, spot);
+        level.getChunkAt(spot);
+        for (TacoVendorEntity old : level.getEntitiesOfClass(TacoVendorEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(3))) old.discard();
         TacoVendorEntity v = com.groid.papon.registry.ModEntities.TACO_VENDOR.get().create(level);
         if (v == null) return null;
         float yaw = line.out().toYRot();
@@ -122,17 +125,15 @@ public class TacoVendorEntity extends TacoNpc {
         v.line = line;
         v.entityData.set(DATA_FRIENDLY, true);
         v.setVendorState(VendorState.IDLE);
+        for (ServerPlayer p : winners) {
+            v.awaited.add(p.getUUID());
+            // dark until he has them at the window: no look at the field they fell asleep in
+            PaponNetwork.fade(p, 1, 120, 10);
+        }
+        v.callUntil = level.getGameTime() + 1200;
         level.addFreshEntity(v);
-        TacoTruckScene.ensureGerbin(level, line);
-        PaponMod.LOG.info("[boss] Chef Papon is back at his window at {}, friendly", v.blockPosition());
+        PaponMod.LOG.info("[boss] Chef Papon is back at his window at {}, friendly, waiting for {}", v.blockPosition(), v.awaited.size());
         return v;
-    }
-
-    /** After Gerbin's present: the friendly chef nearest {@code p} has them brought back to his window, {@code delay} ticks from now. */
-    public static void welcomeBack(ServerLevel level, ServerPlayer p, int delay) {
-        TacoVendorEntity v = level.getEntitiesOfClass(TacoVendorEntity.class, p.getBoundingBox().inflate(256), TacoVendorEntity::isFriendly)
-                .stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
-        if (v != null) v.invites.putIfAbsent(p.getUUID(), -Math.max(0, delay));
     }
 
     /** From his menu (PaponNetwork.OrderTaco): {@code p} would like taco {@code taco}. On the house. */
@@ -144,27 +145,38 @@ public class TacoVendorEntity extends TacoNpc {
         }
         orderBy.add(p.getUUID());
         orderTacos.add(new int[]{taco});
-        Speech.say(this, ChatFormatting.GOLD, "speech.papon.vendor.order" + random.nextInt(3), false, true, 40);
+        if (regulars.add(p.getUUID())) p.displayClientMessage(Component.empty(), true);
+        line(ChatFormatting.GOLD, "vendor_order" + random.nextInt(3));
     }
 
-    /** Friendly: the menu's orders, the welcomes. */
+    /** One of his recorded lines, nothing in the chat. */
+    private void line(ChatFormatting color, String id) {
+        com.groid.papon.boss.VoiceLines.Line v = com.groid.papon.boss.VoiceLines.line(id);
+        Speech.say(this, color, "speech.papon.boss2." + id, false, false, v == null ? 40 : v.ticks() + 12);
+    }
+
+    /** Friendly: the menu's orders, and whoever comes by. */
     private void friendlyStep(ServerLevel level) {
-        tickInvites(level);
+        bringBack(level);
+        if (isOpening()) return;
         switch (getVendorState()) {
             case IDLE -> {
-                if (stateTicks < 6 || opening) break;
-                if (!orderBy.isEmpty()) {
+                if (stateTicks < 6) break;
+                if (!orderBy.isEmpty() && !gerbinHere(level)) {
                     cookingFor = orderBy.poll();
                     cookingTaco = orderTacos.poll()[0];
                     setVendorState(VendorState.COOKING);
-                }
+                } else if (tickCount % 10 == 0) welcome(level);
             }
             case COOKING -> {
-                cookingEffects(level);
-                if (stateTicks >= FREE_COOK) setVendorState(VendorState.SERVING);
+                sizzle(level);
+                if (stateTicks == HostScene.TOSS) level.playSound(null, getX(), getY() + 1.6, getZ(), sound("finale.pop"), SoundSource.NEUTRAL, 0.6F, 0.95F);
+                if (stateTicks == HostScene.CATCH) level.playSound(null, getX(), getY() + 1.6, getZ(), sound("finale.pop"), SoundSource.NEUTRAL, 0.8F, 1.1F);
+                if (stateTicks >= HostScene.COOK) setVendorState(VendorState.SERVING);
             }
             case SERVING -> {
-                if (stateTicks == 18) {
+                if (stateTicks == HostScene.GIVE) line(ChatFormatting.GOLD, "vendor_serve" + random.nextInt(3));
+                if (stateTicks == HostScene.GIVE + 7) {
                     Player p = cookingFor == null ? null : level.getPlayerByUUID(cookingFor);
                     ItemStack taco = new ItemStack(com.groid.papon.registry.ModItems.TACOS.get(cookingTaco).get());
                     if (p != null && p.distanceToSqr(this) < 16 * 16) {
@@ -174,57 +186,83 @@ public class TacoVendorEntity extends TacoNpc {
                         Vec3 c = line.counter();
                         level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, c.x, c.y + 0.4, c.z, taco));
                     }
-                    Speech.say(this, ChatFormatting.GOLD, "speech.papon.vendor.serve" + random.nextInt(3), false, true, 36);
                 }
-                if (stateTicks >= Customer.SERVE) {
+                if (stateTicks >= HostScene.SERVE) {
                     cookingFor = null;
                     setVendorState(VendorState.IDLE);
                 }
             }
-            case GREETING -> {
-                if (stateTicks == 6) Speech.say(this, ChatFormatting.GOLD, "speech.papon.vendor.friend.greet", false, true, 60);
-                if (stateTicks == 34) Speech.say(this, ChatFormatting.GOLD, "speech.papon.vendor.friend.free", false, true, 60);
-                if (stateTicks >= VendorState.GREETING.duration) setVendorState(VendorState.IDLE);
-            }
+            case GREETING -> { if (stateTicks >= HostScene.GREET) setVendorState(VendorState.IDLE); }
             default -> setVendorState(VendorState.IDLE);
         }
         if (tickCount % 200 == 7) TacoTruckScene.ensureGerbin(level, line);
-        if (tickCount % 40 == 0) {
+        if (tickCount % 40 == 0 && !gerbinHere(level)) {
             for (ServerPlayer p : level.players()) {
-                if (p.distanceToSqr(line.slot(0)) < 6 * 6) {
+                if (!level.getEntitiesOfClass(GerbinEntity.class, getBoundingBox().inflate(8), g -> g.owes(p)).isEmpty()) continue;
+                if (!regulars.contains(p.getUUID()) && p.distanceToSqr(line.slot(0)) < 4 * 4) {
                     p.displayClientMessage(Component.translatable("status.papon.line.free").withStyle(ChatFormatting.GOLD), true);
                 }
             }
         }
     }
 
-    /** The curtain on them: ticks since the picture began to go. */
+    /** Somebody at the window who has not been for a while: his arms go up, and for whoever beat him, a word. */
+    private void welcome(ServerLevel level) {
+        long now = level.getGameTime();
+        boolean anyone = false, champion = false;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !p.isAlive() || p.distanceToSqr(line.slot(0)) > 7 * 7) continue;
+            Long was = seen.put(p.getUUID(), now);
+            if (was != null && now - was < 2400) continue;
+            anyone = true;
+            champion |= greeted.contains(p.getUUID());
+        }
+        if (!anyone) return;
+        setVendorState(VendorState.GREETING);
+        if (champion) line(ChatFormatting.GOLD, "open_late");
+    }
+
+    /** Gerbin is up at the counter with somebody's present: his arm stays in. */
+    private boolean gerbinHere(ServerLevel level) {
+        return !level.getEntitiesOfClass(GerbinEntity.class, getBoundingBox().inflate(4), GerbinEntity::atCounter).isEmpty();
+    }
+
+    private static net.minecraft.sounds.SoundEvent sound(String name) { return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(PaponMod.id(name)); }
+
+    /** The griddle, while there is something on it. */
+    private void sizzle(ServerLevel level) {
+        if (stateTicks % 9 == 1 && stateTicks < HostScene.TOSS) {
+            Vec3 g = position().add(-line.out().getStepX() * 3.4, 0.6, -line.out().getStepZ() * 3.4);
+            level.playSound(null, g.x, g.y, g.z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.NEUTRAL, 1.2F, 1.0F + 0.05F * (stateTicks % 4));
+        }
+    }
+
+    /** The curtain on them: ticks since the picture went. */
     private int curtain;
     /** His ghost is opening the truck (BossState.P6_OPEN): he is that ghost until it is over, and not seen here. */
     private boolean opening;
 
+    public boolean isOpening() { return opening || curtain > 0; }
+
     /**
-     * The ones he is bringing back, once Gerbin owes nobody anything: the picture goes, all of them are stood at his window in the dark, and it comes back on scene 8
-     * (boss/ShopScene: his ghost, open for business), or, for those who have seen it, on a wave and a welcome.
+     * Whoever he is waiting for, once they are here (just out of the finale: from wherever they were left; later: come to the window by themselves): the picture goes, all of them
+     * are stood at his window in the dark, and it comes back on scene 8 (boss/ShopScene). After it Gerbin owes each of them a pillow.
      */
-    private void tickInvites(ServerLevel level) {
-        if (opening) return;
-        boolean ready = true;
-        for (var e : invites.entrySet()) if (e.getValue() < 0) {
-            e.setValue(e.getValue() + 1);
-            ready = false;
-        }
-        invites.keySet().removeIf(id -> {
+    private void bringBack(ServerLevel level) {
+        if (opening || awaited.isEmpty()) return;
+        double reach = level.getGameTime() < callUntil ? 256 : 8;
+        List<ServerPlayer> here = new ArrayList<>();
+        for (UUID id : awaited) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
-            return p == null || !p.isAlive() || p.level() != level;
-        });
-        if (invites.isEmpty() || curtain == 0 && (!ready || GerbinEntity.owing(level, position()))) {
-            if (invites.isEmpty()) curtain = 0;
+            if (p != null && p.isAlive() && !p.isSpectator() && p.level() == level && p.distanceToSqr(line.slot(0)) < reach * reach) here.add(p);
+        }
+        if (here.isEmpty()) {
+            curtain = 0;
             return;
         }
-        List<ServerPlayer> here = invites.keySet().stream().map(id -> level.getServer().getPlayerList().getPlayer(id)).toList();
         curtain++;
-        if (curtain == 1) for (ServerPlayer p : here) PaponNetwork.fade(p, 14, 22, 24);
+        boolean dark = level.getGameTime() < callUntil;
+        if (curtain == 1) for (ServerPlayer p : here) PaponNetwork.fade(p, dark ? 1 : 14, dark ? 35 : 22, 24);
         if (curtain == 15) {
             float yaw = line.out().getOpposite().toYRot();
             for (int i = 0; i < here.size(); i++) {
@@ -237,28 +275,41 @@ public class TacoVendorEntity extends TacoNpc {
             }
         }
         if (curtain < 26) return;
-        boolean first = false;
-        for (ServerPlayer p : here) first |= !greeted.contains(p.getUUID());
-        if (first) open(level);
-        else {
-            if (curtain < 34) return;
-            if (getVendorState() == VendorState.IDLE) setVendorState(VendorState.GREETING);
-        }
-        for (ServerPlayer p : here) greeted.add(p.getUUID());
-        invites.clear();
         curtain = 0;
+        List<UUID> who = here.stream().map(ServerPlayer::getUUID).toList();
+        open(level, who);
+    }
+
+    private void open(ServerLevel level, List<UUID> who) {
+        if (opening || line == null) return;
+        opening = com.groid.papon.boss.TacoBoss.openShop(level, line, () -> after(level, who));
+        setInvisible(opening);
+        if (!opening) after(level, who);
+    }
+
+    /** The scene is over: he is himself, and Gerbin has something for them. */
+    private void after(ServerLevel level, List<UUID> who) {
+        opening = false;
+        setInvisible(false);
+        setVendorState(VendorState.IDLE);
+        for (UUID id : who) {
+            greeted.add(id);
+            seen.put(id, level.getGameTime());
+        }
+        // still dark: a step back from the counter, looking up at him, not at the paint under it
+        int i = 0;
+        for (UUID id : who) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p == null || p.level() != level || p.distanceToSqr(line.slot(0)) > 16 * 16) continue;
+            Vec3 at = line.slot(0).add(Vec3.atLowerCornerOf(line.out().getNormal()).scale(1 + 1.5 * i++));
+            p.teleportTo(level, at.x, at.y, at.z, line.out().getOpposite().toYRot(), i == 1 ? -20 : -12);
+        }
+        List<UUID> winners = who.stream().filter(awaited::remove).toList();
+        if (!winners.isEmpty()) GerbinEntity.owe(level, line, winners);
     }
 
     /** Scene 8, now (also /papon shop). */
-    public void open(ServerLevel level) {
-        if (opening || line == null) return;
-        opening = com.groid.papon.boss.TacoBoss.openShop(level, line, () -> {
-            opening = false;
-            setInvisible(false);
-            setVendorState(VendorState.IDLE);
-        });
-        setInvisible(opening);
-    }
+    public void open(ServerLevel level) { open(level, level.players().stream().filter(p -> p.distanceToSqr(this) < 32 * 32).map(ServerPlayer::getUUID).toList()); }
 
     public VendorState getVendorState() { return VendorState.byId(stateId()); }
 
@@ -515,6 +566,7 @@ public class TacoVendorEntity extends TacoNpc {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (isFriendly()) {
             // his menu, on the house
+            if (!level().isClientSide && regulars.add(player.getUUID())) player.displayClientMessage(Component.empty(), true);
             if (level().isClientSide) {
                 net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                         () -> () -> com.groid.papon.client.ClientHooks.openTacoMenu(getId()));
@@ -566,6 +618,12 @@ public class TacoVendorEntity extends TacoNpc {
         ListTag g = new ListTag();
         for (UUID id : greeted) g.add(NbtUtils.createUUID(id));
         tag.put("Greeted", g);
+        ListTag w = new ListTag(), r = new ListTag();
+        for (UUID id : awaited) w.add(NbtUtils.createUUID(id));
+        for (UUID id : regulars) r.add(NbtUtils.createUUID(id));
+        tag.put("Awaited", w);
+        tag.put("Regulars", r);
+        tag.putLong("CallUntil", callUntil);
     }
 
     @Override
@@ -586,5 +644,10 @@ public class TacoVendorEntity extends TacoNpc {
         entityData.set(DATA_FRIENDLY, tag.getBoolean("Friendly"));
         greeted.clear();
         for (Tag t : tag.getList("Greeted", Tag.TAG_INT_ARRAY)) greeted.add(NbtUtils.loadUUID(t));
+        awaited.clear();
+        for (Tag t : tag.getList("Awaited", Tag.TAG_INT_ARRAY)) awaited.add(NbtUtils.loadUUID(t));
+        regulars.clear();
+        for (Tag t : tag.getList("Regulars", Tag.TAG_INT_ARRAY)) regulars.add(NbtUtils.loadUUID(t));
+        callUntil = tag.getLong("CallUntil");
     }
 }

@@ -39,7 +39,7 @@ import software.bernie.geckolib.core.object.PlayState;
  *
  * When Chef Papon is beaten, Gerbin comes out from behind the counter with a present for each
  * winner ({@link #reward}): a body pillow, hugged to his chest all the way over, held out at arm's
- * length with his eyes on the floor. Then back to the dishes.
+ * length with his eyes on the floor. Then back to the dishes. At a truck he does it over its counter, beside the boss ({@link #owe}); with no truck, he walks over.
  */
 public class GerbinEntity extends TacoNpc {
     private static final String ANIM = "animation.gerbin.";
@@ -69,6 +69,9 @@ public class GerbinEntity extends TacoNpc {
     /** Winners still waiting for their pillow, in order. */
     private final java.util.ArrayDeque<java.util.UUID> owed = new java.util.ArrayDeque<>();
     private double lastDeliverDist = Double.MAX_VALUE;
+    /** Whose it is, while he holds it out. */
+    @Nullable private Player giving;
+    private long owedFrom;
 
     public GerbinEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -112,7 +115,6 @@ public class GerbinEntity extends TacoNpc {
             } else {
                 hand(p);
                 p.displayClientMessage(Component.translatable("message.papon.pillow_note").withStyle(ChatFormatting.LIGHT_PURPLE), false);
-                TacoVendorEntity.welcomeBack(level, p, 80);
             }
         }
         if (g != null && !g.getGerbinState().equals(GerbinState.DELIVER) && g.getGerbinState() != GerbinState.GIVE) {
@@ -120,9 +122,56 @@ public class GerbinEntity extends TacoNpc {
         }
     }
 
-    /** One of them is still going round with his presents. */
-    static boolean owing(ServerLevel level, Vec3 near) {
-        return !level.getEntitiesOfClass(GerbinEntity.class, new net.minecraft.world.phys.AABB(near, near).inflate(REWARD_RADIUS), g -> g.isAlive() && (!g.owed.isEmpty() || g.getGerbinState() == GerbinState.GIVE)).isEmpty();
+    /** At a truck: he has one for each of them, and comes up to the counter with it whenever they are at the window (saved: whenever that is). */
+    public static void owe(ServerLevel level, TacoLine line, java.util.Collection<java.util.UUID> winners) {
+        com.groid.papon.journey.TacoTruckScene.ensureGerbin(level, line);
+        Vec3 at = TacoTruck.gerbinChop(line).pos();
+        GerbinEntity g = level.getEntitiesOfClass(GerbinEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(12), e -> e.isAlive() && e.line != null).stream().findFirst().orElse(null);
+        for (java.util.UUID id : winners) {
+            if (g == null) {
+                Player p = level.getPlayerByUUID(id);
+                if (p != null) hand(p);
+            } else if (!g.owed.contains(id)) g.owed.add(id);
+        }
+        // (once the picture is back)
+        if (g != null) g.owedFrom = level.getGameTime() + 36;
+    }
+
+    public boolean owes(Player p) { return owed.contains(p.getUUID()); }
+
+    /** At the counter, or on his way to it, with somebody's present. */
+    public boolean atCounter() { return line != null && (getGerbinState() == GerbinState.DELIVER || getGerbinState() == GerbinState.GIVE); }
+
+    /** The first he owes one who is at the window. */
+    @Nullable
+    private Player waiting(ServerLevel level) {
+        for (java.util.UUID id : owed) {
+            Player p = level.getPlayerByUUID(id);
+            if (p != null && p.isAlive() && !p.isSpectator() && p.distanceToSqr(line.slot(0)) < 6 * 6) return p;
+        }
+        return null;
+    }
+
+    /** Along the back of the truck, behind the boss, and up beside him to the counter. */
+    private void toCounter(ServerLevel level) {
+        if (waiting(level) == null) {
+            backToWork();
+            return;
+        }
+        if (stateTicks == 1) Speech.say(this, ChatFormatting.DARK_GRAY, "speech.papon.gerbin.coming", false, false, 40);
+        TacoTruck.Station s = TacoTruck.gerbinCounter(line), corner = TacoTruck.gerbinChop(line);
+        if (horizontalDistSqr(s.pos()) < 0.2 * 0.2 || stateTicks > WALK_TIMEOUT) {
+            getNavigation().stop();
+            moveTo(s.pos().x, s.pos().y, s.pos().z, s.yaw(), 0);
+            setDeltaMovement(Vec3.ZERO);
+            setGerbinState(GerbinState.GIVE);
+            return;
+        }
+        // (across first, then up: the cook stands between)
+        Vec3 out = Vec3.atLowerCornerOf(line.out().getNormal());
+        boolean aside = Math.abs(position().subtract(s.pos()).cross(out).y) < 0.45;
+        Vec3 to = aside ? s.pos() : corner.pos();
+        getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.7);
     }
 
     private static void hand(Player p) {
@@ -142,6 +191,10 @@ public class GerbinEntity extends TacoNpc {
 
     /** Off to the next winner with a pillow under his arms. */
     private void deliver(ServerLevel level) {
+        if (line != null) {
+            toCounter(level);
+            return;
+        }
         Player p = owedPlayer(level);
         if (p == null) {
             backToWork();
@@ -156,7 +209,6 @@ public class GerbinEntity extends TacoNpc {
             // could not get there: the present turns up anyway
             hand(p);
             p.displayClientMessage(Component.translatable("message.papon.pillow_note").withStyle(ChatFormatting.LIGHT_PURPLE), false);
-            if (p instanceof net.minecraft.server.level.ServerPlayer sp) TacoVendorEntity.welcomeBack(level, sp, 60);
             owed.poll();
             setGerbinState(GerbinState.DELIVER);
             return;
@@ -179,7 +231,8 @@ public class GerbinEntity extends TacoNpc {
     }
 
     private void give(ServerLevel level) {
-        Player p = owedPlayer(level);
+        if (stateTicks <= 1 || giving == null) giving = line != null ? waiting(level) : owedPlayer(level);
+        Player p = giving != null && giving.isAlive() && !giving.isRemoved() ? giving : null;
         getNavigation().stop();
         if (p != null) {
             double dx = p.getX() - getX(), dz = p.getZ() - getZ();
@@ -191,15 +244,14 @@ public class GerbinEntity extends TacoNpc {
         if (stateTicks == 6) Speech.say(this, ChatFormatting.DARK_GRAY, "speech.papon.gerbin.pillow", false, false, 60);
         if (stateTicks == 30 && p != null) {
             hand(p);
-            owed.poll();
+            owed.remove(p.getUUID());
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 0.8F);
             level.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight() + 0.3, getZ(), 3, 0.3, 0.2, 0.3, 0.02);
             p.displayClientMessage(Component.translatable("message.papon.pillow_given").withStyle(ChatFormatting.LIGHT_PURPLE), false);
-            // ...and then back to the truck, where the chef is waiting (TacoVendorEntity: he is a friend now)
-            if (p instanceof net.minecraft.server.level.ServerPlayer sp) TacoVendorEntity.welcomeBack(level, sp, 50);
         }
         if (stateTicks >= GerbinState.GIVE.duration) {
-            if (!owed.isEmpty()) setGerbinState(GerbinState.DELIVER);
+            giving = null;
+            if (line != null ? waiting(level) != null : !owed.isEmpty()) setGerbinState(GerbinState.DELIVER);
             else backToWork();
         }
     }
@@ -239,6 +291,13 @@ public class GerbinEntity extends TacoNpc {
         if (line == null) {
             getNavigation().stop();
             return;
+        }
+        if (!owed.isEmpty() && !state.scared() && tickCount % 10 == 0 && level.getGameTime() >= owedFrom && waiting(level) != null) {
+            TacoVendorEntity cook = com.groid.papon.journey.TacoTruckScene.vendorNear(level, position(), 8);
+            if (cook != null && cook.isFriendly() && !cook.isOpening() && cook.getVendorState() == VendorState.IDLE) {
+                setGerbinState(GerbinState.DELIVER);
+                return;
+            }
         }
         switch (state) {
             case IDLE -> setGerbinState(chopNext ? GerbinState.TO_CHOP : GerbinState.TO_SINK);
@@ -290,7 +349,11 @@ public class GerbinEntity extends TacoNpc {
 
     private void hold(TacoTruck.Station s) {
         getNavigation().stop();
-        if (horizontalDistSqr(s.pos()) > 0.25) moveTo(s.pos().x, s.pos().y, s.pos().z, s.yaw(), 0);
+        // (a hop on the way in could leave him up on the sink, washing in the air over it)
+        if (horizontalDistSqr(s.pos()) > 0.25 || Math.abs(getY() - s.pos().y) > 0.2) {
+            moveTo(s.pos().x, s.pos().y, s.pos().z, s.yaw(), 0);
+            setDeltaMovement(Vec3.ZERO);
+        }
         setYRot(s.yaw());
         yBodyRot = s.yaw();
         yHeadRot = s.yaw();
@@ -306,7 +369,7 @@ public class GerbinEntity extends TacoNpc {
     private boolean trouble(ServerLevel level) {
         if (tickCount % 10 != 0) return troubleSeen;
         var box = getBoundingBox().inflate(TROUBLE_RADIUS);
-        troubleSeen = !level.getEntitiesOfClass(PaponBossEntity.class, box, b -> b.isAlive() && b.getBossState() != com.groid.papon.boss.BossState.P6_OPEN).isEmpty()
+        troubleSeen = !level.getEntitiesOfClass(PaponBossEntity.class, box, b -> b.isAlive() && !b.getBossState().shop()).isEmpty()
                 || !level.getEntitiesOfClass(TacoVendorEntity.class, box, v -> v.getVendorState().unmasking()).isEmpty();
         return troubleSeen;
     }

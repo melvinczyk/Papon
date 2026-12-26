@@ -180,7 +180,7 @@ public final class BossFace {
         final Map<String, float[]> added = new HashMap<>();
     }
 
-    private enum Ch { POS_Y, ROT_X, ROT_Z }
+    private enum Ch { POS_Y, ROT_X, ROT_Y, ROT_Z }
 
     /**
      * Adds {@code amount} to a channel of a bone the animations also move. GeckoLib only resets a bone
@@ -194,6 +194,7 @@ public final class BossFace {
         float cur = switch (ch) {
             case POS_Y -> b.getPosY();
             case ROT_X -> b.getRotX();
+            case ROT_Y -> b.getRotY();
             case ROT_Z -> b.getRotZ();
         };
         float[] was = f.added.get(key);
@@ -202,6 +203,7 @@ public final class BossFace {
         switch (ch) {
             case POS_Y -> b.setPosY(v);
             case ROT_X -> b.setRotX(v);
+            case ROT_Y -> b.setRotY(v);
             case ROT_Z -> b.setRotZ(v);
         }
         f.added.put(key, new float[]{v, amount});
@@ -304,6 +306,7 @@ public final class BossFace {
         float nod = accent * 4F + (saying ? loud * 1.5F : 0);
         add(f, body, Ch.ROT_X, -nod * Mth.DEG_TO_RAD);          // + nod in the files' convention: forward
         add(f, body, Ch.ROT_Z, f.lean * Mth.DEG_TO_RAD);
+        if (boss.getBossState().host()) add(f, body, Ch.ROT_Y, HostPapon.turn(boss, dt) * Mth.DEG_TO_RAD);
         if (truck != null) disguise(anim, f, boss, open);
         if (f.sweat > 0.5F && !boss.getBossState().theEnd()) scale(anim.getBone("sweat"), 1);
         // the apron: torn off in P2_TALK (its animation flings it), gone for the rest of phase two
@@ -367,6 +370,14 @@ public final class BossFace {
             wantY = at[1];
             f.dartUntil = now;
         }
+        if (boss.getBossState().host()) {
+            float[] at = HostPapon.eyes(boss);
+            if (at != null) {
+                wantX = at[0];
+                wantY = at[1];
+                f.dartUntil = now;
+            }
+        }
         float k = now < f.dartUntil || Math.abs(wantX - f.eyeX) > 0.6F ? 0.7F : 0.25F;   // a saccade snaps, pursuit glides
         f.eyeX += (Mth.clamp(wantX, -1, 1) - f.eyeX) * k;
         f.eyeY += (Mth.clamp(wantY, -0.6F, 0.6F) - f.eyeY) * k;
@@ -401,6 +412,7 @@ public final class BossFace {
             return look;
         }
         if (boss.getBossState() == BossState.P6_OPEN) return look(SHOP.miens, SHOP.clock, null, t);
+        if (boss.getBossState().host()) return HostPapon.look(boss, t);
         if (com.groid.papon.boss.SaltScene.on(boss.getBossState())) return look(SALT, "salt.", null, (int) com.groid.papon.boss.SaltScene.clock(boss.getBossState(), t));
         if (boss.inColiseum()) {
             if (com.groid.papon.boss.WakeScene.on(boss.getBossState())) return look(CALL, "call.", null, (int) com.groid.papon.boss.WakeScene.clock(boss.getBossState(), t));

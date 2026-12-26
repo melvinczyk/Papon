@@ -302,6 +302,16 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         track();
     }
 
+    @Nullable private Vec3 rest;
+    private float restYaw;
+
+    /** His part is played (PaponBossEntity.shopScene): to {@code spot}, and down at his grill there. */
+    public void offDuty(Vec3 spot, float yaw) {
+        rest = spot;
+        restYaw = yaw;
+        setPaponState(PaponState.OFF_DUTY);
+    }
+
     public boolean isEscorted() { return escorted; }
 
     public double remainingDistance() { return destination == null ? 0 : Math.sqrt(JourneyPlanner.horizontalDistSqr(blockPosition(), destination)); }
@@ -323,7 +333,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         super.customServerAiStep();
         ServerLevel server = (ServerLevel) level();
         stateTicks++;
-        if (destination == null) { beginJourney(null); }
+        if (destination == null && !getPaponState().atTruck()) { beginJourney(null); }
         escorted = hasPlayerWithin(PaponConfig.ESCORT_RADIUS.get());
         if (level().isDay()) awakeUntilDay = false;
         tickBoost();
@@ -359,6 +369,18 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case WAITING -> getNavigation().stop();
             case QUEUED -> tickQueued();
             case SHOP -> getNavigation().stop();         // (PaponBossEntity.shopScene stands him)
+            case OFF_DUTY -> {
+                if (rest == null) rest = position();
+                double dx = rest.x - getX(), dz = rest.z - getZ();
+                if (dx * dx + dz * dz < 0.35 * 0.35 || stateTicks > 160) {
+                    getNavigation().stop();
+                    moveTo(rest.x, rest.y, rest.z, restYaw, 0);
+                    yBodyRot = yHeadRot = restYaw;
+                    setPaponState(PaponState.RESTING);
+                } else if (dx * dx + dz * dz < 2 * 2) getMoveControl().setWantedPosition(rest.x, rest.y, rest.z, 0.8);
+                else if (getNavigation().isDone() || stateTicks % 20 == 1) getNavigation().moveTo(rest.x, rest.y, rest.z, 1.0);
+            }
+            case RESTING -> {}
             case PRESENTING, TRUCK -> {
                 getNavigation().stop();
                 if (line != null) faceCounter();
@@ -711,9 +733,9 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         }
         PaponState state = getPaponState();
         if (state == PaponState.WAITING || state == PaponState.QUEUED || state == PaponState.PRESENTING
-                || state == PaponState.TRUCK || state == PaponState.BUSTED || state == PaponState.SHOP) {
+                || state == PaponState.TRUCK || state == PaponState.BUSTED || state == PaponState.SHOP || state == PaponState.OFF_DUTY || state == PaponState.RESTING) {
             if (!level().isClientSide) {
-                String key = state == PaponState.WAITING ? "message.papon.waiting"
+                String key = state == PaponState.RESTING || state == PaponState.OFF_DUTY ? "message.papon.resting" : state == PaponState.WAITING ? "message.papon.waiting"
                         : state == PaponState.QUEUED ? "message.papon.queued" : "message.papon.busted";
                 player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
             }
@@ -781,7 +803,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case ARRIVED, WAITING -> Component.translatable("bar.papon.arrived");
             case QUEUED -> Component.translatable("bar.papon.queued", lineSlot);
             case PRESENTING -> Component.translatable("bar.papon.presenting");
-            case TRUCK, BUSTED, SHOP -> Component.translatable("bar.papon.busted");
+            case TRUCK, BUSTED, SHOP, OFF_DUTY, RESTING -> Component.translatable("bar.papon.busted");
             case RAFT_BOARDING, RAFTING, RAFT_LANDING -> Component.translatable("bar.papon.rafting", left);
             case RAFT_IDLE -> Component.translatable("bar.papon.raft_idle", left);
             case DRINKING -> Component.translatable("bar.papon.drinking", left);
@@ -833,7 +855,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         }
         if (babbleTicks > 0) VOICE.blip(this, --babbleTicks);
         PaponState state = getPaponState();
-        if (state == PaponState.GRILLING) {
+        if (state == PaponState.GRILLING || state == PaponState.RESTING) {
             grillParticles();
         } else if (state == PaponState.SLEEPING || state == PaponState.SLEEP_FLINCH) {
             if (tickCount % 40 == 0) {
@@ -894,6 +916,8 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             case PRESENTING -> PRESENT;
             case TRUCK -> TRUCK;
             case SHOP -> SHOP;
+            case OFF_DUTY -> event.isMoving() ? WALK : IDLE;
+            case RESTING -> SIT_THEN_GRILL.equals(current) || clientLastState == PaponState.OFF_DUTY ? SIT_THEN_GRILL : GRILL;
             case BUSTED -> PRESENT.equals(current) || BUSTED_THEN_NERVOUS.equals(current) ? BUSTED_THEN_NERVOUS : NERVOUS;
             case RAFT_BOARDING -> BOARD_THEN_ROW;
             case RAFTING -> BOARD_THEN_ROW.equals(current) ? BOARD_THEN_ROW : ROW;

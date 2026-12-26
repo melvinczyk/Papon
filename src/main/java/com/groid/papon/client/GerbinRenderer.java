@@ -1,6 +1,8 @@
 package com.groid.papon.client;
 
 import com.groid.papon.entity.npc.GerbinEntity;
+import com.groid.papon.entity.npc.GerbinState;
+import com.groid.papon.entity.npc.TacoVendorEntity;
 import com.groid.papon.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -45,5 +47,15 @@ public class GerbinRenderer extends CrowdRenderer<GerbinEntity> {
                 pose.popPose();
             }
         });
+    }
+
+    /** At the ghost's counter with a present: on the front of it, not behind the boss's hat. */
+    @Override
+    protected void bubble(GerbinEntity g, PoseStack pose, MultiBufferSource buffers, int light) {
+        GerbinState s = g.getGerbinState();
+        TacoVendorEntity cook = s != GerbinState.DELIVER && s != GerbinState.GIVE || g.getSpeech().isEmpty() ? null
+                : g.level().getEntitiesOfClass(TacoVendorEntity.class, g.getBoundingBox().inflate(6), TacoVendorEntity::isFriendly).stream().findFirst().orElse(null);
+        if (cook != null) HostPapon.card(g, cook, pose, buffers);
+        else super.bubble(g, pose, buffers, light);
     }
 }

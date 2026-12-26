@@ -1,0 +1,161 @@
+package com.groid.papon.client;
+
+import com.groid.papon.PaponMod;
+import com.groid.papon.boss.BossState;
+import com.groid.papon.boss.HostScene;
+import com.groid.papon.boss.PaponBossEntity;
+import com.groid.papon.boss.ShopScene;
+import com.groid.papon.entity.npc.GerbinEntity;
+import com.groid.papon.entity.npc.GerbinState;
+import com.groid.papon.entity.npc.TacoNpc;
+import com.groid.papon.entity.npc.TacoVendorEntity;
+import com.groid.papon.entity.npc.VendorState;
+import com.groid.papon.registry.ModEntities;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Chef Papon at his window ever after: the friendly TacoVendorEntity, drawn as the ghost who opened it (scene 8). The vendor's own rig has a painted face; so a boss who is in no
+ * level stands in for him, on the vendor's clock and with his lines, and BossRenderer draws that: the same face, eyes, lips and voice as in every cutscene (boss/HostScene: his work).
+ */
+@Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class HostPapon {
+    private HostPapon() {}
+
+    private static final class Host {
+        PaponBossEntity him;
+        /** How far he has turned to whoever is at the counter (degrees, + his left); Gerbin's clock, beside him with a present (-1: he is not). */
+        float turn;
+        int gerbin = -1;
+    }
+
+    private static final Map<TacoVendorEntity, Host> HOSTS = new WeakHashMap<>();
+    private static final Map<PaponBossEntity, Host> BY_HIM = new WeakHashMap<>();
+
+    static BossState state(VendorState s) {
+        return switch (s) {
+            case COOKING -> BossState.P6_COOK;
+            case SERVING -> BossState.P6_SERVE;
+            case GREETING -> BossState.P6_GREET;
+            default -> BossState.P6_HOST;
+        };
+    }
+
+    private static Host of(TacoVendorEntity v) {
+        Host h = HOSTS.computeIfAbsent(v, k -> new Host());
+        if (h.him == null) {
+            h.him = ModEntities.PAPON_BOSS.get().create(v.level());
+            if (h.him == null) return null;
+            BY_HIM.put(h.him, h);
+        }
+        if (h.him.tickCount != v.tickCount) {
+            GerbinEntity g = v.level().getEntitiesOfClass(GerbinEntity.class, v.getBoundingBox().inflate(3), e -> e.getGerbinState() == GerbinState.GIVE).stream().findFirst().orElse(null);
+            h.gerbin = g == null ? -1 : g.ticksInState();
+        }
+        h.him.host(state(v.getVendorState()), v.ticksInState(), v.tickCount, v.position(), v.getYRot(), v.getSpeech(), v.speechAge());
+        return h;
+    }
+
+    static void render(TacoVendorEntity v, float partial, PoseStack pose, MultiBufferSource buffers) {
+        Host h = v.isInvisible() ? null : of(v);
+        if (h == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        mc.getEntityRenderDispatcher().getRenderer(h.him).render(h.him, v.getYRot(), partial, pose, buffers, LightTexture.FULL_BRIGHT);
+        card(v, v, pose, buffers);
+    }
+
+    /** What one of them in there says, along the front of the counter before him: over their heads it is up in the roof of the truck, or behind his hat. */
+    static void card(TacoNpc who, TacoVendorEntity cook, PoseStack pose, MultiBufferSource buffers) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 out = Vec3.directionFromRotation(0, cook.getYRot());
+        // (nearly in the middle: beside him, up close, it was off the edge of the picture)
+        Vec3 beside = who.position().subtract(cook.position()).multiply(1, 0, 1);
+        beside = beside.subtract(out.scale(beside.dot(out)));
+        Vec3 at = cook.position().add(out.scale(2.2)).add(beside.scale(0.3)), d = at.subtract(who.position());
+        // (as big as it reads from the end of the line, and no bigger from up close)
+        double far = mc.gameRenderer.getMainCamera().getPosition().distanceTo(at);
+        float size = (float) Mth.clamp(far / 6, 0.4, 1);
+        pose.pushPose();
+        pose.translate(d.x, d.y + 0.45 - who.getBbHeight() * size, d.z);
+        pose.scale(size, size, size);
+        SpeechBubble.render(who, who.getSpeech(), 0, pose, buffers, LightTexture.FULL_BRIGHT, mc.getEntityRenderDispatcher());
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ his face (BossFace)
+
+    private static boolean heard(PaponBossEntity him) {
+        Host h = BY_HIM.get(him);
+        return h != null && h.gerbin >= HostScene.HEARD && h.gerbin < HostScene.LET_IT_GO;
+    }
+
+    /** The look on him: the smirk he keeps for whoever beat him; pleased with himself over a taco; and nothing in it at all for a dishwasher who says "don't tell the boss". */
+    static String look(PaponBossEntity him, int t) {
+        if (heard(him)) return "blank";
+        return switch (him.getBossState()) {
+            case P6_COOK -> t < HostScene.CATCH - 14 ? "aura" : "smirk";
+            case P6_SERVE -> t < HostScene.GIVE ? "smirk" : "warm";
+            case P6_GREET -> "thrill";
+            default -> "aura";
+        };
+    }
+
+    /** Where his eyes are, if not on you: over his shoulder at the griddle; on Gerbin. */
+    static float[] eyes(PaponBossEntity him) {
+        if (heard(him)) return new float[]{-1, -0.35F};
+        int t = him.ticksInState();
+        return him.getBossState() == BossState.P6_COOK && t > 5 && t < 24 ? new float[]{-1, 0.1F} : null;
+    }
+
+    /** All of him turned a little to whoever is looking at him; round to his fire; to Gerbin (degrees, + his left). */
+    static float turn(PaponBossEntity him, float dt) {
+        Host h = BY_HIM.get(him);
+        if (h == null) return 0;
+        Vec3 d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(him.position());
+        float yaw = him.getYRot() * Mth.DEG_TO_RAD;
+        double ahead = -d.x * Mth.sin(yaw) + d.z * Mth.cos(yaw), left = d.x * Mth.cos(yaw) + d.z * Mth.sin(yaw);
+        int t = him.ticksInState();
+        float want = d.lengthSqr() > 12 * 12 || ahead < 0.5 ? 0 : Mth.clamp((float) Math.atan2(left, ahead) * Mth.RAD_TO_DEG * 0.6F, -24, 24);
+        if (him.getBossState() == BossState.P6_COOK && t > 3 && t < 24) want = -34;
+        if (heard(him)) want = -20;
+        h.turn += (want - h.turn) * (1 - (float) Math.exp(-dt * 0.22F));
+        return h.turn;
+    }
+
+    // ------------------------------------------------------------------ his fire, his taco
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        for (TacoVendorEntity v : mc.level.getEntitiesOfClass(TacoVendorEntity.class, mc.player.getBoundingBox().inflate(48), e -> e.isFriendly() && !e.isInvisible())) {
+            Host h = HOSTS.get(v);
+            if (h == null || h.him == null) continue;
+            float t = v.ticksInState() + event.getPartialTick();
+            Vec3 hand = BossRenderer.bonePos(h.him, "hand_r");
+            var near = mc.level.getNearestPlayer(v, 8);
+            ShopFx.draw(event, v.position(), v.getYRot(), (window, turn) -> {
+                TaleFx.Frame f = new TaleFx.Frame();
+                ShopFx.air(f, v.tickCount + event.getPartialTick(), 1, 1);
+                Vec3 you = near == null ? ShopScene.YOU.add(0, 1.1, -0.6) : near.getPosition(event.getPartialTick()).add(0, 1.0, 0).subtract(window).yRot(-turn);
+                double[] o = hand == null ? null : HostScene.taco(h.him.getBossState(), t, hand.subtract(window).yRot(-turn), you);
+                if (o != null) ShopFx.thing(f, "end_taco", ShopFx.to(new double[]{o[0], o[1], o[2], o[3], 0, 0.72 * o[5]}).rotateZ((float) o[4] * Mth.DEG_TO_RAD));
+                return f;
+            });
+            mc.renderBuffers().bufferSource().endBatch();
+        }
+    }
+}

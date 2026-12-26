@@ -450,7 +450,7 @@ Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 **Broken on purpose** in the critic (`Scenes.DEATH`): the shots out of his own eyes, the serpents' speed between cuts, the stop's silence.
 
 ## Scene 8 as built (2026-12-24): tacos are on the house
-`P6_OPEN` (889 t, 44 s), one state on the truck's own set. Simulator scene `open`, 18 shots, panels 279 to 296. Plays once for every winner, the first time they are back at the truck after the finale and Gerbin's reward (everybody near at once); `/papon shop` plays it at the nearest truck. Then the free menu as before.
+`P6_OPEN` (889 t, 44 s), one state on the truck's own set. Simulator scene `open`, 18 shots, panels 279 to 296. Plays once for every winner, straight out of the finale and before Gerbin's reward (everybody near at once); `/papon shop` plays it at the nearest truck. Then the free menu as before.
 
 **What happens** (beats `open.*`)
 | Beat | On screen |
@@ -467,7 +467,7 @@ Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 | Piece | Where |
 |---|---|
 | Who and what is where on every tick (petal, coupon, taco, voucher, the little one, you) | `boss/ShopScene`, pure; sounds `boss/ShopCues` (all sounds that were already in the mod) |
-| The server | `TacoVendorEntity.tickInvites/open` (one curtain for everybody) → `TacoBoss.openShop` → `PaponBossEntity.shopScene`; the vendor is hidden and the boss's body plays the scene, never saved. The little one is the real one if he is near, else one is made |
+| The server | `TacoVendorEntity.bringBack/open` (one curtain for everybody) → `TacoBoss.openShop` → `PaponBossEntity.shopScene`; the vendor is hidden and the boss's body plays the scene, never saved. The little one is the real one if he is near, else one is made |
 | Him from now on | the friendly vendor **is** his ghost: `client/VendorRenderer` (see-through, bright, no legs, no mustache, hat and apron on). Skins `papon_boss_ghost`, `taco_vendor_ghost` by `tools/gen_chef_ghost.py`, the finale ghost's blue |
 | Petal, light, blue fire, motes, papers, taco | `client/ShopFx` (no particles) |
 | Props | `end_taco`, `end_voucher` in `tools/end_props/src/model.py` (blocks and cut pictures) |
@@ -476,6 +476,17 @@ Lengths are the beats' (`gen_boss_voice.beats`, `end.*`).
 | Critic, simulator | `Scenes.OPEN`; the truck's blocks shared with scene 1 (`TruckCritic.blocks`) |
 
 **Broken on purpose** in the critic: the hat's shot starts on nobody (he is under the counter), the petal's and the papers' framing. "Under the floor" in the floor check is him down behind the counter before he rises.
+
+### After it: the stand for good (2026-12-25)
+The user's order: his death, the credits, the finale, **then** the truck and his ghost, **then** Gerbin's pillow. The cutscenes are locked; this is only what is after them.
+| What | How |
+|---|---|
+| Straight there | `PaponBossEntity.tickDeath` rewards → `TacoVendorEntity.reform(level, at, line, winners)`: dark until everybody is at the window (`bringBack`), scene 8, then `after`. Whoever was dead or offline is in `awaited` (saved) and gets all of it the first time they come within 8 blocks |
+| Gerbin | `GerbinEntity.owe`: comes up beside him to the counter (`TacoTruck.gerbinCounter`) and holds the pillow over it; "don't tell the boss", with the boss next to him, who has heard (`HostScene.HEARD`: eyes on him, no face at all). No truck: he walks to you as before (`reward`) |
+| Host Papon | `client/HostPapon`: a `PaponBossEntity` in no level, drawn by `BossRenderer` on the vendor's clock (`BossState.P6_HOST/COOK/SERVE/GREET`, `boss/HostScene`, clips `b_p6_host/cook/serve/greet`). His real face, eyes on you, lips on his recorded lines (`vendor_order*`, `vendor_serve*`, `open_late` when a champion comes back) |
+| An order | arm out to the fire without looking, the taco up and into his hand, over the counter, yours at `HostScene.GIVE` |
+| The little one | off round the side of the truck to his own grill (`PaponState.OFF_DUTY` → `RESTING`) |
+| Try it | `/papon after` at a truck; `-Pautoshot=vendor` films all of it |
 
 ## In the running game
 `./gradlew runClient -Pautoshot=scene:truck` (his entrance), `apology`, `god`, `tale`, `guardian`, `death` or `open`; several in one run `scene:open+god+tale+guardian+death:5` (a frame every 5 ticks, about 15 min): films the scene as the game plays it, logs every sound with its loudness (`client/dev/SceneShots`); then `python3.11 tools/fight_game.py truck|apology` puts the game's frames above the drawn ones. Found and fixed there, 2026-12-24:

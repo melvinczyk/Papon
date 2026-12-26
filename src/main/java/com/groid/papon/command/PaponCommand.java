@@ -96,6 +96,7 @@ public final class PaponCommand {
                 .then(Commands.literal("reveal").executes(PaponCommand::reveal))
                 .then(Commands.literal("boss").executes(PaponCommand::boss))
                 .then(Commands.literal("shop").executes(PaponCommand::shop))
+                .then(Commands.literal("after").executes(PaponCommand::after))
                 .then(Commands.literal("van").executes(PaponCommand::van))
                 .then(Commands.literal("serpents").executes(PaponCommand::serpents))
                 .then(Commands.literal("band").then(Commands.argument("what", StringArgumentType.word())
@@ -365,12 +366,22 @@ public final class PaponCommand {
         return 1;
     }
 
+    /** What follows the finale, at the nearest truck: everybody near it is brought to the window, his opening, Gerbin's pillows, his counter. */
+    private static int after(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getLevel();
+        TacoVendorEntity v = TacoTruckScene.vendorNear(level, c.getSource().getPosition(), 64);
+        if (v == null || v.getLine() == null) return fail(c, "No Taco Truck within 64 blocks.");
+        TacoVendorEntity.reform(level, v.position(), v.getLine(), level.players().stream().filter(p -> !p.isSpectator() && p.distanceToSqr(v) < 128 * 128).toList());
+        c.getSource().sendSuccess(() -> Component.literal("After the finale."), true);
+        return 1;
+    }
+
     /** Scene 8 at the nearest truck (its cook beaten, if he was not yet). */
     private static int shop(CommandContext<CommandSourceStack> c) {
         ServerLevel level = c.getSource().getLevel();
         TacoVendorEntity v = TacoTruckScene.vendorNear(level, c.getSource().getPosition(), 64);
         if (v == null || v.getLine() == null) return fail(c, "No Taco Truck within 64 blocks.");
-        TacoVendorEntity f = v.isFriendly() ? v : TacoVendorEntity.reform(level, v.position(), v.getLine());
+        TacoVendorEntity f = v.isFriendly() ? v : TacoVendorEntity.reform(level, v.position(), v.getLine(), java.util.List.of());
         if (f == null) return fail(c, "Nobody to open it.");
         f.open(level);
         c.getSource().sendSuccess(() -> Component.literal("Open for business."), true);

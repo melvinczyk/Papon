@@ -68,6 +68,8 @@ public final class AutoShot {
     private static final boolean NIGHTS = MODE.equals("nights");
     /** -Pautoshot=ending: a truck, the reveal, his fall, Gerbin's pillow, back to the truck: the bald chef's wave and menu; the pillow hugged, licked, in bed. */
     private static final boolean ENDING = MODE.equals("ending");
+    /** -Pautoshot=vendor: what follows the finale (/papon after): scene 8, then his ghost at work in his truck: Gerbin at the counter with the pillow, the menu, an order cooked and served, by night and by day. */
+    private static final boolean VENDOR = MODE.equals("vendor");
     /**
      * -Pautoshot=pillow: a bed against a wall; the pillow hugged, licked and humped (third and first person), slouched on the bed,
      * humped there (planked, from behind, from the side of the bed on her back and on her knees, until Post Nut Clarity);
@@ -174,6 +176,10 @@ public final class AutoShot {
         }
         if (ENDING) {
             ending(mc);
+            return;
+        }
+        if (VENDOR) {
+            vendor(mc);
             return;
         }
         if (PILLOW) {
@@ -1037,6 +1043,78 @@ public final class AutoShot {
     private static boolean bossKilled;
 
     /** A truck and its boss, beaten: Gerbin's present, the welcome back, the bald chef's menu; then the pillow. */
+    private static int shopDone = -1, workAt = -1;
+    private static com.groid.papon.entity.npc.GerbinState gerbinWas;
+
+    private static void vendor(Minecraft mc) {
+        switch (tick) {
+            case 40 -> run("gamemode survival", "effect give @s resistance 100000 4 true", "effect give @s saturation 100000 1 true", "time set 14500", "gamerule doDaylightCycle false",
+                    "weather clear 100000", "gamerule doMobSpawning false", "clear @s", "tp @s 7000 200 7000", "kill @e[type=papon:caravan]", "papon remove");
+            case 100 -> run("execute positioned 7000 0 7000 positioned over motion_blocking_no_leaves rotated 0 0 run papon tacoline");
+            case 160 -> frontOfWindow(mc, 9, 5);
+            case 200 -> run("papon after");
+            default -> {}
+        }
+        PaponBossEntity b = nearest(mc, PaponBossEntity.class);
+        if (tick < 280 || b != null && shopDone < 0) {
+            if (tick > 200 && tick < 280 && tick % 10 == 0) PaponMod.LOG.info("[autoshot] vendor t {} boss {} at {}", tick, b != null, mc.player.blockPosition());
+            if (b != null && b.ticksInState() == com.groid.papon.boss.ShopScene.length() - 40) shot(mc, "v00_scene_last");
+            return;
+        }
+        if (shopDone < 0) shopDone = tick;
+        int k = tick - shopDone;
+        TacoVendorEntity v = nearest(mc, TacoVendorEntity.class);
+        GerbinEntity g = nearest(mc, GerbinEntity.class);
+        if (v == null || k > 1500) {
+            PaponMod.LOG.info("[autoshot] vendor: gave up at {}, vendor {}", k, v != null);
+            mc.stop();
+            return;
+        }
+        if (k % 20 == 0) PaponMod.LOG.info("[autoshot] vendor k {} state {} says '{}' gerbin {} at {} pillows {}", k, v.getVendorState(), v.getSpeech(), g == null ? null : g.getGerbinState(),
+                g == null ? null : g.position(), mc.player.getInventory().countItem(com.groid.papon.registry.ModItems.BODY_PILLOW.get()));
+        if (k == 40) shot(mc, "v01_after_scene");
+        // (held there: a touch of the mouse turned it)
+        if (k > 44 && (workAt < 0 || tick - workAt < 224)) {
+            boolean two = workAt < 0 && g != null && g.atCounter() && g.getGerbinState() == com.groid.papon.entity.npc.GerbinState.GIVE;
+            lookAtPoint(mc, two ? v.position().add(g.position()).scale(0.5).add(0, 1.6, 0) : v.position().add(0, 1.6, 0));
+        }
+        // Gerbin: up to the counter, held out, gone
+        if (workAt < 0 && g != null) {
+            var s = g.getGerbinState();
+            int t = g.ticksInState();
+            if (s == com.groid.papon.entity.npc.GerbinState.DELIVER && t == 12) shot(mc, "v02_gerbin_comes");
+            if (s == com.groid.papon.entity.npc.GerbinState.GIVE && (t == 3 || t == 12 || t == 20 || t == 27 || t == 34 || t == 44 || t == 54)) shot(mc, "v03_gerbin_gives_" + (t < 10 ? "0" : "") + t);
+            if (gerbinWas == com.groid.papon.entity.npc.GerbinState.GIVE && s != gerbinWas) workAt = tick + 10;
+            gerbinWas = s;
+            if (k == 700) workAt = tick;
+        }
+        if (workAt < 0) return;
+        int j = tick - workAt;
+        switch (j) {
+            case 0 -> frontOfWindow(mc, 4.0, 0.8);
+            case 20 -> shot(mc, "v04_at_the_window");
+            case 22 -> com.groid.papon.client.ClientHooks.openTacoMenu(v.getId());
+            case 34 -> shot(mc, "v05_menu");
+            case 36 -> {
+                com.groid.papon.network.PaponNetwork.orderTaco(v.getId(), 3);
+                mc.setScreen(null);
+            }
+            case 44, 52, 60, 76, 80, 85, 90, 100, 106, 111, 114, 118, 130 -> shot(mc, "v06_order_" + (j < 100 ? "0" : "") + j);
+            case 150 -> frontOfWindow(mc, 5, 4.5);
+            case 170 -> shot(mc, "v07_from_the_side");
+            case 172 -> run("time set 6000");
+            case 174 -> frontOfWindow(mc, 8.5, -2.5);
+            case 200 -> shot(mc, "v08_by_day_whole_truck");
+            case 202 -> frontOfWindow(mc, 3.2, 0);
+            case 222 -> shot(mc, "v09_by_day");
+            case 224 -> run("tp @s ~ ~ ~ 0 0");
+            case 230 -> lookAt(mc, nearest(mc, com.groid.papon.entity.WanderingPaponEntity.class));
+            case 236 -> shot(mc, "v10_the_little_one");
+            case 250 -> mc.stop();
+            default -> {}
+        }
+    }
+
     private static void ending(Minecraft mc) {
         switch (tick) {
             case 40 -> run("gamemode survival", "effect give @s resistance 100000 4 true", "effect give @s saturation 100000 1 true",
@@ -1061,7 +1139,7 @@ public final class AutoShot {
         TacoVendorEntity v = mc.level.getEntitiesOfClass(TacoVendorEntity.class, mc.player.getBoundingBox().inflate(200), TacoVendorEntity::isFriendly)
                 .stream().findFirst().orElse(null);
         if (k == 2) PaponMod.LOG.info("[autoshot] reformed chef: {}", v != null);
-        if (g != null && k < 400 && !taken.contains("e02_given")) {
+        if (g != null && !taken.contains("e02_given")) {
             lookAt(mc, g);
             var gs = g.getGerbinState();
             endSeen = gs == endLast ? endSeen + 1 : 0;
@@ -1069,22 +1147,8 @@ public final class AutoShot {
             if (gs == com.groid.papon.entity.npc.GerbinState.DELIVER && endSeen == 20) once(mc, "e01_gerbin_brings");
             if (gs == com.groid.papon.entity.npc.GerbinState.GIVE && endSeen == 30) once(mc, "e02_given");
         }
-        if (v != null && taken.contains("e02_given")) {
-            var vs = v.getVendorState();
-            if (vs == VendorState.GREETING && !taken.contains("e04_wave")) {
-                if (endLast != vs) {
-                    endLast = vs;
-                    endSeen = 0;
-                    endMark2 = k;
-                }
-                endSeen++;
-                if (endSeen == 2) PaponMod.LOG.info("[autoshot] welcomed back at {} (vendor at {})", mc.player.blockPosition(), v.blockPosition());
-                if (endSeen == 18) once(mc, "e04_wave");
-            }
-            // brought back: the moment they land at the window, the screen still coming up out of black
-            if (arrived < 0 && mc.player.distanceToSqr(v) < 8 * 8) arrived = k;
-            if (arrived > 0 && k == arrived + 20) once(mc, "e03_fade_in");
-        }
+        // (his opening has played by now: Gerbin comes up with the pillow after it)
+        if (v != null && taken.contains("e02_given") && endMark2 <= 0) endMark2 = k + 20;
         if (endMark2 > 0) {
             int j = k - endMark2;
             if (j % 20 == 0 && j <= 360) PaponMod.LOG.info("[autoshot] j {} screen {}", j, mc.screen);
