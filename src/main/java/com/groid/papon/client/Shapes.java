@@ -67,10 +67,12 @@ final class Shapes {
         v(vc, m, n, p1, nr, col, 1, light);
         v(vc, m, n, p2, nr, col, 1, light);
         v(vc, m, n, p3, nr, col, 1, light);
-        v(vc, m, n, p3, back, col, 0.8F, light);
-        v(vc, m, n, p2, back, col, 0.8F, light);
-        v(vc, m, n, p1, back, col, 0.8F, light);
-        v(vc, m, n, p0, back, col, 0.8F, light);
+        // (a hair behind: both sides in the one plane were combed through each other, and it flickered as you walked)
+        Vec3 off = back.scale(0.006);
+        v(vc, m, n, p3.add(off), back, col, 0.8F, light);
+        v(vc, m, n, p2.add(off), back, col, 0.8F, light);
+        v(vc, m, n, p1.add(off), back, col, 0.8F, light);
+        v(vc, m, n, p0.add(off), back, col, 0.8F, light);
     }
 
     /**
