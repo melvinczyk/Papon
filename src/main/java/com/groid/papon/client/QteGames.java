@@ -177,7 +177,7 @@ final class QteGames {
     // ------------------------------------------------------------------ Last Call
 
     static final class Pour extends QteGame {
-        private static final double AIM = 0.52, DROP = 0.31, FLOW = 1.05, ROUND = AIM + DROP + FLOW, MOUTH = 0.155;
+        private static final double AIM = 0.52, DROP = 0.31, FLOW = 1.05, ROUND = AIM + DROP + FLOW, MOUTH = 0.14;
         private static final int ROUNDS = 5;
         /** Salsa, butter, tequila. */
         private static final int[] DARK = {0, 0xE0A81C22, 0xE0D69024, 0xD8D8982C, 0xE022A8B4}, LIT = {0, 0xF0F0604A, 0xF0FFE88C, 0xF0FFE6A0, 0xF0DEFFF4};
@@ -196,7 +196,7 @@ final class QteGames {
             if (t < 0.6) return;
             at += dt;
             int way = (held(GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_RIGHT) ? 1 : 0) - (held(GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_LEFT) ? 1 : 0);
-            v += Mth.clamp(way * 1.7 - v, -11 * dt, 11 * dt);
+            v += Mth.clamp(way * 1.7 - v, -16 * dt, 16 * dt);
             x += v * dt;
             if (Math.abs(x) > 1) {
                 x = Math.signum(x);
@@ -205,10 +205,10 @@ final class QteGames {
             // over you; there he tips it; then after you with it, slower than you are
             double want = x + v * 0.12;
             if (at < AIM) bottle += Mth.clamp(want - bottle, -2.6 * dt, 2.6 * dt);
-            else if (flowing()) bottle += Mth.clamp(x - bottle, -(0.76 + 0.06 * look + 0.11 * round) * dt, (0.76 + 0.06 * look + 0.11 * round) * dt);
+            else if (flowing()) bottle += Mth.clamp(x - bottle, -(0.66 + 0.06 * look + 0.08 * round) * dt, (0.66 + 0.06 * look + 0.08 * round) * dt);
             wet = flowing() && Math.abs(x - bottle) < MOUTH;
             if (wet) {
-                belly += 0.72 * dt;
+                belly += 0.68 * dt;
                 hurt = Math.max(hurt, 0.35F);
                 if (!gulped) {
                     gulped = true;
