@@ -25,10 +25,13 @@ public final class ClientEvents {
 
     /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
     /** On fire in his fight, which is often: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
-    /** His great potato has hold of you. */
-    public static void dragged(double x, double z) {
+    /** Something has hold of you: his great potato, a wind, the moon breathing in. (The way up was left out of it: nobody was ever lifted off the floor by any of them.) */
+    public static void dragged(double x, double y, double z) {
         var me = Minecraft.getInstance().player;
-        if (me != null) me.setDeltaMovement(me.getDeltaMovement().add(x, 0, z));
+        if (me == null) return;
+        // (never faster up than this: with the two sides out of step it went on and on)
+        net.minecraft.world.phys.Vec3 v = me.getDeltaMovement();
+        me.setDeltaMovement(v.x + x, y > 0 ? Math.max(v.y, Math.min(v.y + y, 1.15)) : v.y + y, v.z + z);
     }
 
     @SubscribeEvent

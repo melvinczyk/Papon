@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -77,8 +77,9 @@ public final class PaponNetwork {
                 b -> new CreditsStats(b.readList(com.groid.papon.credits.PlayerStats::read)), CreditsStats::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(16, Drag.class, (m, b) -> {
             b.writeFloat(m.x());
+            b.writeFloat(m.y());
             b.writeFloat(m.z());
-        }, b -> new Drag(b.readFloat(), b.readFloat()), Drag::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        }, b -> new Drag(b.readFloat(), b.readFloat(), b.readFloat()), Drag::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(14, Card.class, (m, b) -> b.writeUtf(m.name()), b -> new Card(b.readUtf()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(15, Out.class, (m, b) -> {
             b.writeInt(m.bossId());
@@ -146,11 +147,11 @@ public final class PaponNetwork {
     }
 
     /** Pulled along by this much this tick, on top of whatever they are doing. */
-    public static void drag(ServerPlayer p, net.minecraft.world.phys.Vec3 by) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Drag((float) by.x, (float) by.z)); }
+    public static void drag(ServerPlayer p, net.minecraft.world.phys.Vec3 by) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Drag((float) by.x, (float) by.y, (float) by.z)); }
 
-    public record Drag(float x, float z) {
+    public record Drag(float x, float y, float z) {
         void handle(Supplier<NetworkEvent.Context> ctx) {
-            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.ClientEvents.dragged(x, z)));
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.ClientEvents.dragged(x, y, z)));
             ctx.get().setPacketHandled(true);
         }
     }

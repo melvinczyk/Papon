@@ -70,12 +70,17 @@ final class MictlanRenderer {
         float hop = runs ? 0.22F * Math.max(0, Mth.sin(g + 0.6F)) : -0.16F;
         pose.translate(0, hop, runs ? 0 : 0.03F * Mth.sin(age * 2.1F));
         pose.mulPose(Axis.XP.rotationDegrees(runs ? 9 * Mth.sin(g + 1.6F) : -7));
-        mesh("jaguar_cuerpo", pose, buffers, 1, 1, 1);
+        // (black cats on a black floor at night: the dead's light is on them)
+        pose.pushPose();
+        pose.translate(0, 0.8F, 0);
+        glow(pose, buffers, 1.7F, 0.15F, 0.9F, 0.55F, runs ? 0.34F : 0.2F);
+        pose.popPose();
+        mesh("jaguar_cuerpo", pose, buffers, 1.5F, 1.5F, 1.5F);
         // the head level whatever its back does; the jaw is in it
         pose.pushPose();
         pose.translate(0, 14.5F / 16, 11F / 16);
         pose.mulPose(Axis.XP.rotationDegrees(runs ? -7 * Mth.sin(g + 1.6F) : 12));
-        mesh("jaguar_cabeza", pose, buffers, 1, 1, 1);
+        mesh("jaguar_cabeza", pose, buffers, 1.5F, 1.5F, 1.5F);
         pose.translate(0, 1.5F / 16, 8.2F / 16);
         glow(pose, buffers, 0.34F, 0.35F, 1, 0.55F, 0.8F);
         pose.popPose();
@@ -85,14 +90,14 @@ final class MictlanRenderer {
             pose.pushPose();
             pose.translate((i % 2 == 0 ? 3.2F : -3.2F) / 16, 10F / 16, (front ? 7.5F : -8F) / 16);
             pose.mulPose(Axis.XP.rotationDegrees(a));
-            mesh("jaguar_pata", pose, buffers, 1, 1, 1);
+            mesh("jaguar_pata", pose, buffers, 1.5F, 1.5F, 1.5F);
             pose.popPose();
         }
         pose.pushPose();
         pose.translate(0, 13F / 16, -11F / 16);
         pose.mulPose(Axis.XP.rotationDegrees(runs ? 18 * Mth.sin(g) - 10 : -20));
         pose.mulPose(Axis.YP.rotationDegrees(24 * Mth.sin(age * 0.6F)));
-        mesh("jaguar_cola", pose, buffers, 1, 1, 1);
+        mesh("jaguar_cola", pose, buffers, 1.5F, 1.5F, 1.5F);
         pose.popPose();
     }
 
@@ -123,11 +128,11 @@ final class MictlanRenderer {
     private static float streak(int k, int i) { return 0.25F + 0.75F * Mth.square(Mth.sin((k % 14) * Mth.PI / 14 * 3 + i * 1.7F)); }
 
     private static void ball(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
-        float hot = p.radius(), s = 0.27F + 0.05F * hot;
+        float hot = p.radius(), s = 0.165F + 0.03F * hot;
         pose.mulPose(Axis.YP.rotationDegrees(age * 13));
         pose.mulPose(Axis.XP.rotationDegrees(age * (22 + 16 * hot)));
         SpiritGiantRenderer.drawSkull(pose, buffers, s);
-        glow(pose, buffers, 2.1F + 0.9F * hot, 1, 0.55F - 0.3F * hot, 0.12F, 0.5F + 0.3F * hot);
+        glow(pose, buffers, 3.0F + 0.9F * hot, 1, 0.55F - 0.3F * hot, 0.12F, 0.75F + 0.2F * hot);
         glow(pose, buffers, 1.2F, 1, 0.85F, 0.4F, 0.4F);
     }
 

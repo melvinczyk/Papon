@@ -219,14 +219,16 @@ final class Trio {
             }
             // the jaws; and its neck, going down through the floor behind them
             if (in <= 0 && in > -100) for (LivingEntity e : him.victims(level, 120)) {
-                double d = Math.hypot(e.getX() - s.bite.x, e.getZ() - s.bite.z);
+                // (it comes down on a slant, from behind you: where it is at the height of your eyes, not where it goes through the floor)
+                Vec3 it = in > -4 ? s.bite : s.bite.subtract(s.in.scale(Mth.clamp(e.getEyeY() - s.bite.y, 0, 15) * 0.62));
+                double d = Math.hypot(e.getX() - it.x, e.getZ() - it.z);
                 if (e.getY() > s.bite.y + 14 || d > (in > -4 ? BITE : NECK) + e.getBbWidth() / 2) continue;
                 // (it is as solid as a tower: never inside it)
-                if (in <= -4) him.drag(e, (d < 0.1 ? s.in.scale(-1) : new Vec3((e.getX() - s.bite.x) / d, 0, (e.getZ() - s.bite.z) / d)).scale(0.12 + 0.12 * (NECK - d)));
+                if (in <= -4) him.drag(e, (d < 0.1 ? s.in : new Vec3((e.getX() - it.x) / d, 0, (e.getZ() - it.z) / d)).scale(0.12 + 0.12 * Math.max(0, NECK - d)));
                 if (s.hit.contains(e.getId())) continue;
                 s.hit.add(e.getId());
                 if (!him.deadHit(e, in > -4 ? 0.26F : 0.08F)) continue;
-                Vec3 out = d < 0.1 ? s.in.scale(-1) : new Vec3((e.getX() - s.bite.x) / d, 0, (e.getZ() - s.bite.z) / d);
+                Vec3 out = d < 0.1 ? s.in : new Vec3((e.getX() - it.x) / d, 0, (e.getZ() - it.z) / d);
                 him.fling(e, out.scale(1.1).add(0, 0.7, 0));
             }
             if (in < 0 && in > -100 && in % 5 == 0) Fx.dust(level, s.bite, 3.4, 8);

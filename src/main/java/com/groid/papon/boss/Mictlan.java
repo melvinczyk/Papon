@@ -145,9 +145,10 @@ public final class Mictlan {
             to = him.position().add(0, 1.4, 0);
             if (flight - clock == 5) blow(rally >= need() ? 1 : rally % 2);
         }
-        Vec3 at = from.lerp(to, k).add(0, (atYou ? 3.4 : 2.2) * Math.sin(Math.PI * k), 0);
+        Vec3 at = from.lerp(to, k).add(0, (atYou ? 1.4 : 2.2) * Math.sin(Math.PI * k), 0);
         b.setDeltaMovement(at.subtract(b.position()));
         b.setPos(at.x, at.y, at.z);
+        Fx.torch(level, at.add(0, 0.4, 0), new Vec3(0, 0.12, 0), 1.5F);
         if (clock < flight) return;
         if (!atYou) {
             if (rally >= need()) inHisFace(level, b);

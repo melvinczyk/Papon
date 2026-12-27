@@ -210,7 +210,8 @@ public final class MuertosArena {
             for (int k = 0; k < 5; k++) {
                 long s = (i * 73856093L) ^ (k * 19349663L);
                 double off = ((s >>> 3 & 255) / 255.0 * 2 - 1) * 0.92, on = (s >>> 11 & 255) / 255.0;
-                Vec3 at = new Vec3(c.x + p[0] + dx * on + nx * off, y - sink, c.z + p[1] + dz * on + nz * off);
+                // (each a little over the one beside it: all in one plane, their petals flickered through one another)
+                Vec3 at = new Vec3(c.x + p[0] + dx * on + nx * off, y - sink + (i % 3 * 5 + k) * 0.013, c.z + p[1] + dz * on + nz * off);
                 flower(solid, m, n, at, (0.3F + 0.16F * (s >>> 19 & 3)) * up, dead > 0 ? BROWN : (s >>> 21 & 3) == 0 ? YELLOW : ORANGE, (s & 7) + 0.1F * Mth.sin(t * 0.12F + i));
             }
             // its light along both sides

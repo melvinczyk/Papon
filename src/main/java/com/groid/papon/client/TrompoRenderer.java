@@ -134,7 +134,7 @@ public class TrompoRenderer extends EntityRenderer<TrompoEntity> {
             if (n.dot(v) > 0) n.negate();
             world.transform(n);
             float c = 0.42F + 0.58F * (0.62F * n.x * n.x + 0.8F * n.z * n.z + (n.y > 0 ? 1 : 0.5F) * n.y * n.y);
-            vc.vertex(v.x, v.y, v.z, c * r, c * g, c * b, a, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], overlay, light, up.x, up.y, up.z);
+            vc.vertex(v.x, v.y, v.z, Math.min(1, c * r), Math.min(1, c * g), Math.min(1, c * b), a, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], overlay, light, up.x, up.y, up.z);
         }
     }
 

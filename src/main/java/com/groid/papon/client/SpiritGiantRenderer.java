@@ -66,6 +66,8 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         Vec3 origin, base, f, r, cam;
         float t, act, risen, glow;
         int a, fury;
+        /** Measured from the pose it hangs in, not in the world: nothing to look up on the screen by (the ball of El Juego de Pelota was looked for at 0 0 0, and never drawn). */
+        boolean loose;
         /** Its rim's colour: the dead's blue, burning hotter as it gets away from him. */
         int[] rim = CYAN;
         Matrix4f m;
@@ -194,19 +196,25 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         return right ? dot < 0 : dot > 0;
     }
 
+    /** Against your very eyes: left out, or with a hand of it over you there is a sheet of bone and nothing else to be seen. */
+    private static boolean close(float[] p, int a, float cx, float cy, float cz) {
+        float x = p[a] - cx, y = p[a + 1] - cy, z = p[a + 2] - cz;
+        return x * x + y * y + z * z < 0.8F;
+    }
+
     /** As bone: its skin, the world's light. */
     private record Bone(VertexConsumer vc, Frame fr) implements GiantBody.Sink {
         private static final float S = 1F / GiantMesh.ATLAS, IN = 0.02F * S, T = GiantMesh.TILE * S;
 
         @Override
         public void mesh(Mesh m, Vec3 o, Vec3 x, Vec3 y, Vec3 z) {
-            if (hidden(m, o, x, y, z)) return;
+            if (!fr.loose && hidden(m, o, x, y, z)) return;
             boolean right = set(m, o.subtract(fr.origin), x, y, z);
             float cx = (float) (fr.cam.x - fr.origin.x), cy = (float) (fr.cam.y - fr.origin.y), cz = (float) (fr.cam.z - fr.origin.z);
             int[] q = m.quads;
             for (int i = 0, k = 0; i < q.length; i += 4, k += 2) {
                 int a = q[i] * 3, b = q[i + 1] * 3, c = q[i + 2] * 3, d = q[i + 3] * 3;
-                if (away(m.at, a, b, c, d, cx, cy, cz, right)) continue;
+                if (away(m.at, a, b, c, d, cx, cy, cz, right) || close(m.at, a, cx, cy, cz)) continue;
                 float u = m.tile[k] * S, v = m.tile[k + 1] * S;
                 put(m, a, u + IN, v + IN);
                 put(m, b, u + T - IN, v + IN);
@@ -229,12 +237,12 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
     private record Rim(VertexConsumer vc, Frame fr, float most) implements GiantBody.Sink {
         @Override
         public void mesh(Mesh m, Vec3 o, Vec3 x, Vec3 y, Vec3 z) {
-            if (hidden(m, o, x, y, z)) return;
+            if (!fr.loose && hidden(m, o, x, y, z)) return;
             boolean right = set(m, o.subtract(fr.origin), x, y, z);
             float cx = (float) (fr.cam.x - fr.origin.x), cy = (float) (fr.cam.y - fr.origin.y), cz = (float) (fr.cam.z - fr.origin.z);
             int[] q = m.quads, al = new int[4];
             for (int i = 0; i < q.length; i += 4) {
-                if (away(m.at, q[i] * 3, q[i + 1] * 3, q[i + 2] * 3, q[i + 3] * 3, cx, cy, cz, right)) continue;
+                if (away(m.at, q[i] * 3, q[i + 1] * 3, q[i + 2] * 3, q[i + 3] * 3, cx, cy, cz, right) || close(m.at, q[i] * 3, cx, cy, cz)) continue;
                 int top = 0;
                 for (int k = 0; k < 4; k++) {
                     int v = q[i + k] * 3;
@@ -586,6 +594,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         GiantMesh k = GiantMesh.get();
         Frame fr = new Frame();
         fr.origin = Vec3.ZERO;
+        fr.loose = true;
         // (the eye, in the skull's own turning frame: what faces away is left out by it)
         org.joml.Vector3f eye = new Matrix4f(ps.last().pose()).invert().transformPosition(new org.joml.Vector3f());
         fr.cam = new Vec3(eye.x, eye.y, eye.z);

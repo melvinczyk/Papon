@@ -142,7 +142,7 @@ final class FightBot {
         else bot(mc, t);
     }
 
-    private static PaponBossEntity him(Minecraft mc) { return mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(120)).stream().findFirst().orElse(null); }
+    private static PaponBossEntity him(Minecraft mc) { return mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(300)).stream().findFirst().orElse(null); }
 
     /** On the server, with the two of them. */
     private static void there(Minecraft mc, Consumer<Pair> with) {
@@ -703,7 +703,8 @@ final class FightBot {
         }
         boolean wide = name.equals("P4_CASTILLO") || name.equals("P4_CEMPASUCHIL") || name.equals("P4_PISTA") || name.equals("P4_BESO");
         if (name.equals("P4_ECLIPSE") || name.equals("P4_VIVA") || wide) {
-            if (k < 14 || !arena(mc, me)) keys(mc, 0, 0, false, false);
+            // (the eclipse: out in the open for the first breath, to see it taken; behind a hand from then on)
+            if (k < 14 || name.equals("P4_ECLIPSE") && k < 206 || !arena(mc, me)) keys(mc, 0, 0, false, false);
         }
         var giant = name.startsWith("G_") || name.equals("P4_LOSA") || name.equals("P4_ALZA") || name.equals("P4_ECLIPSE") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
         if (!(name.equals("P4_VIVA") && k > 160)) face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
@@ -744,6 +745,8 @@ final class FightBot {
             mc.setCameraEntity(outside);
         }
         if (k % 40 == 0) PaponMod.LOG.info("[moves] {} at {}: {} fps", name, k, mc.getFps());
+        double off = sand == null ? 0 : me.getY() - sand.y;
+        if (off > 2.5 && k % 8 == 0) PaponMod.LOG.info("[moves] {} {}: {} off the floor", b.getBossState(), b.ticksInState(), String.format(Locale.ROOT, "%.1f", off));
         if (k >= 12 && (k - 12) % every == 0) shot(mc, "mv_" + name + (turn % 2 == 0 ? "_you_" : "_out_") + String.format(Locale.ROOT, "%03d", k - 12) + "_" + b.getBossState() + "_" + b.ticksInState());
     }
 

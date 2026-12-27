@@ -26,7 +26,9 @@ public final class Eclipse {
     static final int DOWN = 80, BREATH = 62, TELL = 34;
     static final int[] BREATHS = {122, 256, 390, 524};
     /** This near one of his hands you stay where you are. */
-    static final double LEE = 5.6;
+    static final double LEE = 6.6;
+    /** ...and this near you are in among its fingers: out of them (bone all round your eyes, and nothing to be seen of the rest). */
+    private static final double CLAW = 3.6;
     private static final int BONE = 0xE9DFC4, CYAN = 0x7CF0FF, RED = 0xFF3A2A, COOLDOWN = 1900;
 
     private final PaponBossEntity him;
@@ -127,11 +129,26 @@ public final class Eclipse {
             sound(level, h, SoundEvents.GENERIC_EXPLODE, 5, 0.45F);
             PaponNetwork.shake(level, h, 80, 0.8F, 14);
         }
-        if (u >= -TELL + SpiritGiantEntity.BRACE_DOWN && u < BREATH && t % 4 == 0) for (Vec3 h : hands) Fx.zone(level, h, (float) LEE, CYAN, 6, 0.55F);
+        if (u >= -TELL + SpiritGiantEntity.BRACE_DOWN && u < BREATH && t % 4 == 0) for (Vec3 h : hands) Fx.zone(level, palm(h), (float) LEE, CYAN, 6, 0.55F);
         if (u == -14) sound(level, target.position().add(0, 26, -10), SoundEvents.WARDEN_ROAR, 9, 0.35F);
         if (u >= 0) inhale(level, u, b, floor);
-        if (u == 18 && (b > 0 || him.p4Stage() >= 3)) him.trio.snap(level, target, 34);
+        if (u >= -TELL + SpiritGiantEntity.BRACE_DOWN - 2) claws(level, floor);
         if (u == BREATH - 1) shut(level, target, floor);
+    }
+
+    /** Where a hand of it is, for whoever is behind it: its fingers lie out ahead of the wrist, away from the giant. */
+    private static Vec3 palm(Vec3 wrist) { return wrist.add(0, 0, 3); }
+
+    /** Its hands are something to get behind, not into. */
+    private void claws(ServerLevel level, double floor) {
+        for (Player p : Jarana.all(level, him)) for (Vec3 w : hands) {
+            Vec3 h = palm(w);
+            double x = p.getX() - h.x, z = p.getZ() - h.z, d = Math.hypot(x, z);
+            if (d >= CLAW || p.getY() > floor + 5) continue;
+            // (from right under it: away from the giant, where the lee of it is)
+            Vec3 out = d < 0.3 ? new Vec3(0, 0, 1) : new Vec3(x / d, 0, z / d);
+            him.drag(p, out.scale(0.07 + 0.16 * (1 - d / CLAW)));
+        }
     }
 
     /** Everything that is not held down goes up. */
@@ -142,7 +159,7 @@ public final class Eclipse {
             for (int i = 0; i < 3; i++) {
                 double a = him.getRandom().nextDouble() * Math.PI * 2, r = 6 + 9 * him.getRandom().nextDouble();
                 Vec3 q = new Vec3(p.getX() + Math.cos(a) * r, floor + 0.3 + 3 * him.getRandom().nextDouble(), p.getZ() + Math.sin(a) * r);
-                if (hands[0] != null && q.distanceTo(hands[0]) > LEE + 0.5 && q.distanceTo(hands[1]) > LEE + 0.5) Fx.jet(level, q, new Vec3(0, 1.3 * hard + 0.3, -0.35), 1.1F, i == 0 ? CYAN : 0xB8A8D8);
+                if (hands[0] != null && q.distanceTo(palm(hands[0])) > LEE + 0.5 && q.distanceTo(palm(hands[1])) > LEE + 0.5) Fx.jet(level, q, new Vec3(0, 1.3 * hard + 0.3, -0.35), 1.1F, i == 0 ? CYAN : 0xB8A8D8);
             }
             if (lee || bitten.getOrDefault(p.getId(), -1) == b) continue;
             // first off your feet, then off the ground
@@ -167,14 +184,16 @@ public final class Eclipse {
         if (u % 9 == 0 && hands[0] != null) level.addFreshEntity(BossProp.create(level, BossProp.Kind.DEBRIS, him, him.sand(hands[0].add(hands[1]).scale(0.5).add(him.getRandom().nextGaussian() * 9, 0, him.getRandom().nextGaussian() * 9), 2).add(0, 0.4, 0)).life(50));
     }
 
-    private static boolean near(Player p, @Nullable Vec3 h) { return h != null && Math.hypot(p.getX() - h.x, p.getZ() - h.z) < LEE; }
+    private static boolean near(Player p, @Nullable Vec3 h) { return h != null && Math.hypot(p.getX() - palm(h).x, p.getZ() - palm(h).z) < LEE; }
 
     /** Its jaw shuts on nothing, and what was loose in it comes down: one for each of you and one more. */
     private void shut(ServerLevel level, LivingEntity target, double floor) {
         sound(level, target.position().add(0, 26, -10), SoundEvents.ANVIL_LAND, 9, 0.35F);
         PaponNetwork.shake(level, target.position(), 120, 1.1F, 16);
         List<Player> all = Jarana.all(level, him);
-        for (int i = 0; i <= all.size(); i++) {
+        // (a serpent used to come through the hands while they were all there was to hold on to: more teeth instead, with room to get out from under)
+        int fall = all.size() + 1 + (him.ticksInState() > BREATHS[1] ? 1 : 0) + (him.p4Stage() >= 3 ? 1 : 0);
+        for (int i = 0; i < fall; i++) {
             Vec3 by = all.isEmpty() ? target.position() : all.get(i % all.size()).position();
             double a = him.getRandom().nextDouble() * Math.PI * 2, r = 5 + 4 * him.getRandom().nextDouble();
             Vec3 at = him.sand(by.add(Math.cos(a) * r, 0, Math.sin(a) * r), 3);
@@ -239,7 +258,8 @@ public final class Eclipse {
     @Nullable public Vec3 lee(Vec3 you) {
         int t = him.ticksInState(), b = breath(t);
         if (him.getBossState() != BossState.P4_ECLIPSE || b < 0 || hands[0] == null || over > 0 || t < BREATHS[b] - TELL + 5) return null;
-        return hands[0].distanceTo(you) < hands[1].distanceTo(you) ? hands[0] : hands[1];
+        Vec3 h = palm(hands[0].distanceTo(you) < hands[1].distanceTo(you) ? hands[0] : hands[1]), out = you.subtract(h).multiply(1, 0, 1);
+        return h.add((out.lengthSqr() < 0.1 ? new Vec3(0, 0, 1) : out.normalize()).scale(4.9));
     }
 
     /** (client/dev/ArenaBot) One to hit. */
