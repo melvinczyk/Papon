@@ -163,7 +163,7 @@ final class SolRenderer {
         if (t < 0) return;
         // up all at once, past itself, and back; shaking before it goes
         float up = t < 3 ? t / 3 * 1.25F : 1 + 0.25F * (float) Math.exp(-(t - 3) * 0.35F) * Mth.cos((t - 3) * 0.9F), late = Mth.clamp((t - 34) / 14, 0, 1);
-        float s = 1.35F * (0.85F + (p.getId() * 37 % 10) * 0.035F);
+        float s = 0.9F * (0.85F + (p.getId() * 37 % 10) * 0.035F);
         int lit = LightTexture.pack(Math.max(light >> 4 & 15, 6), Math.max(light >> 20 & 15, 12));
         pose.mulPose(Axis.YP.rotationDegrees(p.getYRot()));
         pose.mulPose(Axis.ZP.rotationDegrees(5 * late * Mth.sin(age * 2.3F)));

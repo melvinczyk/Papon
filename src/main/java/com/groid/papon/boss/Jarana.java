@@ -102,7 +102,7 @@ final class Jarana {
     static final int MASH = 0xFFE6A8;
 
     private void light(ServerLevel level, Burst b) {
-        BeamEntity up = BeamEntity.create(level, b.at, b.at.add(0, 6.5, 0), (float) b.r * 1.1F, b.colour).life(8);
+        BeamEntity up = BeamEntity.create(level, b.at, b.at.add(0, 4.5, 0), (float) b.r * 0.5F, b.colour).life(6);
         up.setMode(BeamEntity.FIRE);
         level.addFreshEntity(up);
         Fx.shock(level, b.at, (float) b.r * 1.5F, b.colour);

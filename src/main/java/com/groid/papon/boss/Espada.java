@@ -27,7 +27,7 @@ final class Espada {
 
     /** The blow's clip is asked for this long before it lands; his feet and his line are set this long before. */
     private static final int LEAD = 4, SET = 7, DROP = 13, AFTER = 3;
-    private static final double REACH = 5.6, ROUND = 5.4, UNDER = 4.6;
+    private static final double KEEP = 3.1, REACH = 5.6, ROUND = 5.4, UNDER = 4.6;
 
     private final PaponBossEntity him;
     private final List<Step> string = new ArrayList<>();
@@ -97,7 +97,11 @@ final class Espada {
                 double k = 1 - in / (double) DROP, up = k < 0.75 ? 6.5 * Math.sin(k / 0.75 * Math.PI / 2) : 6.5 * (1 - Mth.square((k - 0.75) / 0.25));
                 Vec3 flat = from.lerp(at, Math.min(1, k / 0.7));
                 him.setDeltaMovement(new Vec3(flat.x, floor() + up, flat.z).subtract(him.position()));
-            } else him.setDeltaMovement(way.scale(in < LEAD ? 0.5 : 0.1).add(0, him.getDeltaMovement().y, 0));
+            } else {
+                // (into the blow, but never into you: all you saw of it was potato)
+                double room = him.distanceTo(target) - KEEP;
+                him.setDeltaMovement(way.scale(room <= 0 ? -0.12 : Math.min(room, in < LEAD ? 0.5 : 0.1)).add(0, him.getDeltaMovement().y, 0));
+            }
         }
         if (in == LEAD) him.act(++acts << 3 | s.blow.ordinal() << 1 | 1);
         if (in == 0) land(level, target, s);
@@ -119,7 +123,7 @@ final class Espada {
         Fx.flash(level, him.position().add(0, 1.2, 0), 2F);
         him.jarana().burst(level, was, 20, 2.6, 0.2F, Jarana.GOLD);
         run = run.lengthSqr() < 0.04 ? Vec3.directionFromRotation(0, target.getYRot()) : run.normalize();
-        Vec3 to = in(p.add(run.yRot(new float[]{0, 0.7F, -0.7F, 3.14F}[him.getRandom().nextInt(4)]).scale(2.9)));
+        Vec3 to = in(p.add(run.yRot(new float[]{0, 0.7F, -0.7F, 3.14F}[him.getRandom().nextInt(4)]).scale(3.3)));
         him.setPos(to.x, floor(), to.z);
         him.setDeltaMovement(Vec3.ZERO);
         him.face(target.position());
@@ -199,7 +203,7 @@ final class Espada {
     private void step(LivingEntity target, double most) {
         Vec3 d = target.position().subtract(him.position()).multiply(1, 0, 1);
         double l = d.length();
-        him.setDeltaMovement(l < 0.01 ? Vec3.ZERO : d.scale(Mth.clamp((l - 2.4) * 0.45, 0, most) / l).add(0, him.getDeltaMovement().y, 0));
+        him.setDeltaMovement(l < 0.01 ? Vec3.ZERO : d.scale(Mth.clamp((l - KEEP) * 0.45, -0.3, most) / l).add(0, him.getDeltaMovement().y, 0));
     }
 
     private Vec3 away(LivingEntity e) {
