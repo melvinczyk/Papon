@@ -218,7 +218,7 @@ public enum BossState {
     P3_ASCEND(150),
     // ---- Ascended Papon's own moves (phase three's fight, after "let's dance"): a demigod's, none of the chef's
     /** Puños de Oro: in like a thunderbolt, three golden jabs, an uppercut, and down on you from above. */
-    P3_COMBO(56),
+    P3_COMBO(64),
     /** Relámpago Dorado: five lightning dashes through you, each on a golden line (AI-held). */
     P3_FLASH(0),
     /** Cometa de Papa: up out of sight, a red mark that follows you and locks, and down he comes burning (AI-held). */

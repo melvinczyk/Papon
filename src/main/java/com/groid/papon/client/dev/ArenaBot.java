@@ -27,7 +27,7 @@ final class ArenaBot {
     private record Thing(BossProp.Kind kind, Vec3 at, Vec3 aim, Vec3 v, float yaw, float radius, int delay, int life, int age, double gap) {}
 
     /** All of it, taken on the server (it is never looked at from here: that broke its own lists under it). */
-    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow) {}
+    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow, List<double[]> ribbons) {}
 
     static volatile Seen seen;
 
@@ -42,7 +42,16 @@ final class ArenaBot {
                 default -> false;
             };
         }
-        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts(), him.devLight(), him.devShadow());
+        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts(), him.devLight(), him.devShadow(), him.devRibbons());
+    }
+
+    /** Down, now: a ribbon is about to go over (it takes its head out of the way, and stays down till it is by). */
+    static boolean duck(Vec3 at) {
+        if (seen != null) for (double[] r : seen.ribbons) {
+            double in = (Math.hypot(at.x - r[0], at.z - r[1]) - r[2]) / r[3];
+            if (in > -2 && in < 4) return true;
+        }
+        return false;
     }
 
     private ArenaBot() {}
@@ -57,12 +66,12 @@ final class ArenaBot {
         for (double[] m : him.marks) {
             // a circle on the ground: x, z, radius, ticks until it goes, how long it has been there to be seen
             if (m[4] < REACT) continue;
-            all.add((x, z, dt) -> dt >= m[3] - 1 && dt <= m[3] + 2 && Math.hypot(x - m[0], z - m[1]) < m[2] + 0.5 ? 1 : 0);
+            all.add((x, z, dt) -> dt >= m[3] - 1 && dt <= m[3] + 2 && Math.hypot(x - m[0], z - m[1]) < m[2] + 0.4 ? 1 - 0.1 * Math.hypot(x - m[0], z - m[1]) / (m[2] + 0.4) : 0);
         }
         for (double[] r : him.rings) {
             // a ring running out along the ground: x, z, radius, blocks a tick
             double d = Math.hypot(at.x - r[0], at.z - r[1]), in = (d - r[2]) / r[3];
-            if (in > 0 && in < 5) jump[0] = true;
+            if (in > 0 && in < 6) jump[0] = true;
         }
         boolean oil = false;
         BlockPos under = me.blockPosition().below();
@@ -158,7 +167,7 @@ final class ArenaBot {
             if (p.age < REACT && p.kind != BossProp.Kind.MASH) continue;
             Vec3 at = p.at, aim = p.aim, v = p.v;
             switch (p.kind()) {
-                case METEOR -> all.add((x, z, dt) -> Math.abs(dt - p.life) <= 1 && Math.hypot(x - aim.x, z - aim.z) < 3.1 ? 1 : 0);
+                case METEOR -> all.add((x, z, dt) -> Math.abs(dt - p.life) <= 1 && Math.hypot(x - aim.x, z - aim.z) < 2.9 ? 1 - 0.1 * Math.hypot(x - aim.x, z - aim.z) / 2.9 : 0);
                 case TOT, TOT_SMALL -> {
                     // where its arc comes down
                     double fall = at.y - me.y, g = 0.06;

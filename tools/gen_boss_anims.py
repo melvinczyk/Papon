@@ -35,7 +35,7 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
           phase three: p3_knockback 2.5 (lands 0.7), p3_glare (beats glare.*), p3_glare_hold / p3_stalk (loops), p3_snatch (snatch.*: the grab); scene 4
           (boss/GodScene; beats quiet.*, gold.*, serenade.*, ascend.*, verdict.*, toss.*, car.*, crush.*, showcar.*, go.*): p3_return, p3_blackout, p3_serenade
           (serenade.end: the song's opening, the hands moved by client/BossModel), p3_verdict, p3_toss, p3_dance (beats)
-          Ascended's moves: a_fly / a_duel_fly / a_shred (loops), a_combo 2.8, a_comet_land 1.5, a_laser 5.5,
+          Ascended's moves: a_fly / a_duel_fly / a_shred (loops), a_combo 3.2, a_comet_land 1.5, a_laser 5.5,
           a_solar 8.5, a_conduct 8.0, a_duel_smash 2.5, a_duel_shame 4.0, a_pinata 7.0, a_braziers 5.5, a_nova 7.5, a_spent 4.0,
           qte_hold_crush (loop), qte_fail_crush 2.0
           phase four: p4_rise / p4_hammer / p4_strike / p4_reveal / p4_trueform (beats p4.*), p4_moonrays (loop);
@@ -4267,21 +4267,21 @@ def b_p3_martillazo():
 # (what he had, made again on the same ticks)
 
 def b_a_combo():
-    """2.8 s (BossState.P3_COMBO, 56 t). Puños de Oro: in on his shoulder (to .3 s), jab, cross, hook (.45, .7, .95), sat down into the uppercut and all the way up out of it (1.4 s), gone (1.9 s), over you with both
+    """3.2 s (BossState.P3_COMBO, 64 t; every time below is .4 s later: his fist hangs back first). Puños de Oro: in on his shoulder (to .3 s), jab, cross, hook (.45, .7, .95), sat down into the uppercut and all the way up out of it (1.4 s), gone (1.9 s), over you with both
     fists knotted (2.05 s) and down through you (2.3 s)."""
-    a = god(B('a_combo', 2.8, 'hold'))
+    a = god(B('a_combo', 3.2, 'hold'))
     g = dict(hip=[4, 0, 0], torso=[14, 0, 0], r=[-84, 30, 24], rr=.95, l=[-84, -30, -24], lr=.95, **HOME, leg_r=[20, 0, 8], leg_l=[-12, 0, -8], body=1.0, at=[0, -1, 0], wrist=[0, 0, 0])
     fa.poses(a, _ease([
-        (0, None, SKY), (.16, 'easeOutQuad', dict(g, hip=[26, 14, 0], torso=[12, 18, 0], body=1.1, leg_r=[40, 0, 6], leg_l=[30, 0, -6])), (.34, 'easeInOutSine', dict(g, hip=[2, 34, 0], torso=[10, 30, 0], r=[-60, 48, 30], at=[0, -2, 1.4], body=.88)),
-        (.45, 'strike', dict(g, hip=[8, -28, 0], torso=[16, -28, 0], r=[-92, -10, 2], rr=2.0, at=[0, -1.4, -2.6], body=1.08)), (.58, 'easeInOutSine', dict(g, hip=[2, -38, 0], torso=[10, -34, 0], l=[-60, -48, -30], at=[0, -2, .6], body=.9)),
-        (.70, 'strike', dict(g, hip=[8, 30, 0], torso=[16, 30, 0], l=[-92, 10, -2], lr=2.0, at=[0, -1.4, -2.8], body=1.08)), (.83, 'easeInOutSine', dict(g, hip=[2, 52, 4], torso=[10, 40, 6], r=[-80, 30, 92], rr=1.4, at=[0, -2.2, .6], body=.88)),
-        (.95, 'strike', dict(g, hip=[6, -52, -6], torso=[14, -46, -8], r=[-88, -64, 30], rr=1.75, r_at=[1, 0, -4], at=[0, -1.2, -2.2], body=1.05)), (1.22, 'easeInOutSine', dict(g, hip=[14, 26, 8], torso=[34, 26, 8], r=[-10, 10, 30], rr=1.2, at=[0, -5, 1], body=.72, leg_r=[-40, 0, 12], leg_l=[36, 0, -12])),
-        (1.40, 'strike', dict(g, hip=[-16, -36, 0], torso=[-28, -30, 0], r=[-182, 0, 6], rr=2.0, l=[16, 0, -40], at=[0, 7, -1], body=1.3, leg_r=[-70, 0, 6], leg_l=[26, 0, -6])), (1.74, 'easeOutQuad', dict(hip=[-10, -14, 0], torso=[-18, -10, 0], at=[0, 4, 0], body=1.08)),
-        (1.90, 'easeInOutSine', dict(RAISED, at=[0, 0, 0])), (2.16, 'easeInOutSine', dict(RAISED, hip=[-18, 0, 0], torso=[-34, 0, 0], at=[0, 1, 0], body=1.22, leg_r=[-50, 0, 10], leg_l=[-50, 0, -10])),
-        (2.30, 'strike', dict(SMASH, at=[0, -1, -2], leg_r=[30, 0, 10], leg_l=[30, 0, -10])), (2.46, 'easeOutQuad', dict(SMASH, at=[0, -4, -1], body=.7)), (2.8, 'easeInOutSine', dict(REST))]), wrist=None)
-    a.sound(.3, 'tell').sound(1.1, 'tell_heavy').sound(1.9, 'tell_heavy')
-    for t in (.42, .67, .92, 1.36, 2.26): a.sound(t, 'swing')
-    return fought(a, .45, .70, .95, 1.40, 2.30, both=True, clear='rl', weapon=None)
+        (0, None, SKY), (0.16, 'easeOutQuad', dict(g, hip=[26, 14, 0], torso=[12, 18, 0], body=1.1, leg_r=[40, 0, 6], leg_l=[30, 0, -6])), (0.74, 'easeInOutSine', dict(g, hip=[2, 34, 0], torso=[10, 30, 0], r=[-60, 48, 30], at=[0, -2, 1.4], body=.88)),
+       (0.85, 'strike', dict(g, hip=[8, -28, 0], torso=[16, -28, 0], r=[-92, -10, 2], rr=2.0, at=[0, -1.4, -2.6], body=1.08)), (0.98, 'easeInOutSine', dict(g, hip=[2, -38, 0], torso=[10, -34, 0], l=[-60, -48, -30], at=[0, -2, .6], body=.9)),
+       (1.10, 'strike', dict(g, hip=[8, 30, 0], torso=[16, 30, 0], l=[-92, 10, -2], lr=2.0, at=[0, -1.4, -2.8], body=1.08)), (1.23, 'easeInOutSine', dict(g, hip=[2, 52, 4], torso=[10, 40, 6], r=[-80, 30, 92], rr=1.4, at=[0, -2.2, .6], body=.88)),
+       (1.35, 'strike', dict(g, hip=[6, -52, -6], torso=[14, -46, -8], r=[-88, -64, 30], rr=1.75, r_at=[1, 0, -4], at=[0, -1.2, -2.2], body=1.05)), (1.62, 'easeInOutSine', dict(g, hip=[14, 26, 8], torso=[34, 26, 8], r=[-10, 10, 30], rr=1.2, at=[0, -5, 1], body=.72, leg_r=[-40, 0, 12], leg_l=[36, 0, -12])),
+       (1.80, 'strike', dict(g, hip=[-16, -36, 0], torso=[-28, -30, 0], r=[-182, 0, 6], rr=2.0, l=[16, 0, -40], at=[0, 7, -1], body=1.3, leg_r=[-70, 0, 6], leg_l=[26, 0, -6])), (2.14, 'easeOutQuad', dict(hip=[-10, -14, 0], torso=[-18, -10, 0], at=[0, 4, 0], body=1.08)),
+       (2.30, 'easeInOutSine', dict(RAISED, at=[0, 0, 0])), (2.56, 'easeInOutSine', dict(RAISED, hip=[-18, 0, 0], torso=[-34, 0, 0], at=[0, 1, 0], body=1.22, leg_r=[-50, 0, 10], leg_l=[-50, 0, -10])),
+       (2.70, 'strike', dict(SMASH, at=[0, -1, -2], leg_r=[30, 0, 10], leg_l=[30, 0, -10])), (2.86, 'easeOutQuad', dict(SMASH, at=[0, -4, -1], body=.7)), (3.20, 'easeInOutSine', dict(REST))]), wrist=None)
+    a.sound(.7, 'tell').sound(1.5, 'tell_heavy').sound(2.3, 'tell_heavy')
+    for t in (.82, 1.07, 1.32, 1.76, 2.66): a.sound(t, 'swing')
+    return fought(a, .85, 1.10, 1.35, 1.80, 2.70, both=True, clear='rl', weapon=None)
 
 
 def b_a_comet():

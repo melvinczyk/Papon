@@ -42,7 +42,7 @@ public final class Sol {
     private static final double UNDER = 3.8, ROUND = 5.6, TOE = 1.7;
     // La Lucha Libre: 0 to the ropes, 1 off them (he picks his line), 2 through, 3 up, 4 down
     private static final int ROPES = 11, PICK = 12, CLIMB = 20;
-    private static final double ELBOW = 3.9;
+    private static final double ELBOW = 3.4;
     // El Latigo
     private static final int LIT = 22, BACK = 62, LASH_END = 112;
     static final double LASH = 14;
@@ -58,7 +58,9 @@ public final class Sol {
     private static final int[] SLAMS = {38, 66, 94, 122};
     private static final double UP = 8;
     private static final int GRAB = 10;
-    private static final double NOSE = 3.9;
+    /** The hammer hangs over the place it has picked this long: time to run out from under it, none to spare. */
+    private static final int HANGS = 22;
+    private static final double NOSE = 2.6;
 
     private final PaponBossEntity him;
     private int macheteCd = 20, zapateadoCd = 60, luchaCd = 40, latigoCd = 130, piedraCd = 200, solesCd = 70, nopalCd = 100, martillazoCd = 240, gazeCd = 90;
@@ -203,9 +205,12 @@ public final class Sol {
     }
 
     /** Cactus round a place, all at once, shoulder to shoulder; and every one of them flowers. */
-    private void ring(ServerLevel level, Vec3 c, double r, int n) {
-        double a0 = him.getRandom().nextDouble() * Math.PI * 2;
-        for (int k = 0; k < n; k++) cactus(level, c.add(Math.cos(a0 + k * Math.PI * 2 / n) * r, 0, Math.sin(a0 + k * Math.PI * 2 / n) * r), 12, 26 + k, true);
+    private void ring(ServerLevel level, Vec3 c, double r, int n) { ring(level, c, r, n, null); }
+
+    /** {@code gap}: the way out of it. */
+    private void ring(ServerLevel level, Vec3 c, double r, int n, @Nullable Double gap) {
+        double a0 = gap != null ? gap : him.getRandom().nextDouble() * Math.PI * 2;
+        for (int k = gap != null ? 1 : 0; k < n; k++) cactus(level, c.add(Math.cos(a0 + k * Math.PI * 2 / n) * r, 0, Math.sin(a0 + k * Math.PI * 2 / n) * r), 12, 26 + k, true);
         cue(level, c, "cactus", 2.4F, 0.8F);
     }
 
@@ -333,14 +338,14 @@ public final class Sol {
         if (phase == 2) {
             // he comes round after you the whole way, faster every time, and does not stop for having hit you
             Vec3 d = target.position().subtract(him.position()).multiply(1, 0, 1);
-            if (struck.isEmpty() && d.lengthSqr() > 49) {
+            double v = 1.15 + 0.15 * runs;
+            if (struck.isEmpty() && d.length() > v * 8) {
                 double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(d.z, d.x) - Math.atan2(way.z, way.x)));
                 way = way.yRot((float) -Math.toRadians(Mth.clamp(off, -7, 7)));
             }
-            double v = 1.15 + 0.15 * runs;
             him.setDeltaMovement(way.scale(v).add(0, (c.y + 0.6 - him.getY()) * 0.3, 0));
             him.face(him.position().add(way.scale(5)));
-            for (LivingEntity e : near(level, him.position().add(way.scale(v * 0.5)), 1.7)) {
+            for (LivingEntity e : near(level, him.position().add(way.scale(v * 0.5)), 1.4)) {
                 if (!struck.add(e.getId()) || !him.strike(e, 14F, ModDamage.DEMIGOD, true)) continue;
                 toss(e, way.scale(1.1), 0.6);
                 Fx.hit(level, e.position().add(0, 1.2, 0), 1.8F, WHITE);
@@ -589,10 +594,10 @@ public final class Sol {
             if (target == null) continue;
             Vec3 g = ground(target.position());
             switch (w) {
-                case 0 -> ring(level, g, 7, 14);                                     // shut in
-                case 1 -> { for (int k = 0; k < 10; k++) cactus(level, g.add(Math.cos(k * 2.4) * Math.sqrt(k) * 1.8, 0, Math.sin(k * 2.4) * Math.sqrt(k) * 1.8), SEEN + k, 30, k % 2 == 0); }     // and out of the middle of it, a coil
+                case 0 -> { angle = him.getRandom().nextDouble() * Math.PI * 2; ring(level, g, 7, 14, angle); }                                     // shut in
+                case 1 -> { for (int k = 0; k < 10; k++) if (k == 0 || Math.abs(Mth.wrapDegrees(Math.toDegrees(k * 2.4 - angle))) > 38) cactus(level, g.add(Math.cos(k * 2.4) * Math.sqrt(k) * 1.8, 0, Math.sin(k * 2.4) * Math.sqrt(k) * 1.8), SEEN + k, 30, k % 2 == 0); }     // and out of the middle of it, a coil
                 case 2 -> { for (int f = -2; f <= 2; f++) for (int q = 1; q <= 4; q++) cactus(level, foot.add(look().yRot(f * 0.42F + (q % 2) * 0.2F).scale(4 * q)), SEEN + 3 * q, 26 + q, (f + q) % 2 == 0); }     // everything in front of him
-                default -> { ring(level, ground(him.predict(target, 14)), 5.2, 11); }
+                default -> { ring(level, ground(him.predict(target, 14)), 5.2, 11, him.getRandom().nextDouble() * Math.PI * 2); }
             }
         }
         if (t >= BossState.P3_NOPAL.duration) over();
@@ -642,7 +647,7 @@ public final class Sol {
             return;
         }
         int i = 0;
-        while (i < SLAMS.length && t > SLAMS[i] + 9) i++;
+        while (i < SLAMS.length && t > SLAMS[i] + (i == SLAMS.length - 1 ? 9 : 5)) i++;
         double floor = c.y;
         if (i >= SLAMS.length) {
             if (holding) putDown(level);
@@ -654,15 +659,15 @@ public final class Sol {
             return;
         }
         int in = SLAMS[i] - t;
-        if (in >= 16) at = ground(Bronca.inside(c, in > 16 ? target.position() : him.predict(target, 5), 2.5));
-        if (in == 16) {
-            Fx.warnClosing(level, at, (float) NOSE, Fx.DANGER, 16);
+        if (in >= HANGS) at = ground(Bronca.inside(c, in > HANGS ? target.position() : him.predict(target, 5), 2.5));
+        if (in == HANGS) {
+            Fx.warnClosing(level, at, (float) NOSE, Fx.DANGER, HANGS);
             level.playSound(null, at.x, at.y, at.z, ModSounds.SKYLINE_REV.get(), SoundSource.HOSTILE, 2.2F, 1.15F + 0.1F * i);
         }
         // up over you; there; and straight down
         double up = in > 4 ? UP : in > 0 ? UP * Math.sqrt(in / 5.0) * 0.9 : 0;
         Vec3 want = new Vec3(at.x, floor + 4.3 + up, at.z), d = want.subtract(him.position());
-        him.setDeltaMovement(in <= 4 ? d : d.scale(in > 16 ? 0.3 : 0.55));
+        him.setDeltaMovement(in <= 4 ? d : d.scale(in > HANGS ? 0.3 : 0.55));
         him.face(him.position().add(target.getX() - at.x + 0.01, 0, target.getZ() - at.z));
         float turn = (float) angle + t * (in > 4 ? 9 : 0);
         van.setYRot(turn);
@@ -757,7 +762,7 @@ public final class Sol {
             else for (Vec3 q : around(at)) out.add(new double[]{q.x, q.z, TOE, HEELS[i] - t, t - HEELS[i] + SEEN});
         }
         if (s == BossState.P3_LUCHA) {
-            if (phase == 2) Jarana.line(out, p, p.add(way.scale(9)), 1.8, 3, 20);
+            if (phase == 2) Jarana.line(out, p, p.add(way.scale(14)), 1.5, 2, 20);
             if (phase == 3 && clock >= CLIMB - SEEN - 3) out.add(new double[]{at.x, at.z, ELBOW, CLIMB + 4 - clock, clock - CLIMB + SEEN + 3});
             if (phase == 4 && clock < 4) out.add(new double[]{at.x, at.z, ELBOW, 4 - clock, 20});
         }
@@ -770,7 +775,7 @@ public final class Sol {
                 out.add(new double[]{c.x + Math.cos(a) * r * (Coliseum.A - 1), c.z + Math.sin(a) * r * (Coliseum.B - 1), r < 0.3 ? 1.2 : 1.9, left, HELD - left});
             }
         }
-        if (s == BossState.P3_MARTILLAZO) for (int d : SLAMS) if (t >= d - 16 && t <= d) out.add(new double[]{at.x, at.z, NOSE, d - t, t - d + 16});
+        if (s == BossState.P3_MARTILLAZO) for (int d : SLAMS) if (t >= d - HANGS && t <= d) out.add(new double[]{at.x, at.z, NOSE, d - t, t - d + HANGS});
     }
 
     /** ...and the whips, as a ring on its way to {@code who}: how long until the next is at their feet is all there is to know. */

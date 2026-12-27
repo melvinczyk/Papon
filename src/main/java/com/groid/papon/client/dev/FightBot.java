@@ -63,6 +63,16 @@ final class FightBot {
         });
     }
 
+    private static void purge(Minecraft mc) {
+        var srv = mc.getSingleplayerServer();
+        srv.execute(() -> srv.getAllLevels().forEach(l -> {
+            List<PaponBossEntity> old = new ArrayList<>();
+            l.getAllEntities().forEach(e -> { if (e instanceof PaponBossEntity b) old.add(b); });
+            if (!old.isEmpty()) PaponMod.LOG.info("[bot] {} left over from the last run: gone", old.size());
+            old.forEach(PaponBossEntity::discard);
+        }));
+    }
+
     private static void gold(Minecraft mc, int t) { alone(mc, t); if (THREE && t == 240) there(mc, w -> w.b.devPhaseThree()); }
 
     private FightBot() {}
@@ -77,6 +87,8 @@ final class FightBot {
                 "kill @e[type=papon:caravan]", "kill @e[type=papon:papon_boss]", "tp @s " + X + " 200 " + Z, "effect give @s slow_falling 20 0 true");
         if (t == 90) AutoShot.run("execute positioned " + X + " 0 " + Z + " positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "clear @s", "effect clear @s");
         if (t == 100) mc.player.getInventory().selected = 0;
+        // (whoever the run before left behind goes before ours comes: he shares our bowl, and takes it down with him)
+        if (t >= 60 && t <= 126 && t % 6 == 0) purge(mc);
         if (GAMES) games(mc, t);
         else if (SHUT) closed(mc, t);
         else if (FACES) line(mc, t);
@@ -522,6 +534,8 @@ final class FightBot {
     private static float lost;
     private static int struck, reps;
     private static String blows = "";
+    /** What it did in the last second (what was it doing when that hit it). */
+    private static final java.util.ArrayDeque<String> TRAIL = new java.util.ArrayDeque<>();
     /** How long it takes somebody to see a thing and move (0.25 s). */
     private static final int REACT = 5;
 
@@ -650,6 +664,9 @@ final class FightBot {
             lost += hp - me.getHealth();
             blows += String.format(Locale.ROOT, " %.1f@%s%d(%.1f)", hp - me.getHealth(), s == BossState.valueOf(names[turn]) ? "" : s.name() + ":", b.ticksInState(), FROM[reps % FROM.length]);
         }
+        TRAIL.addLast(String.format(Locale.ROOT, "%d:%.1f,%.1f%s%s%s%s", b.ticksInState(), me.getX() - ox(), me.getZ() - oz(), mc.options.keyUp.isDown() ? "^" : "", mc.options.keyJump.isDown() ? "J" : "", me.isCrouching() ? "D" : "", me.onGround() ? "" : "~"));
+        if (TRAIL.size() > 22) TRAIL.removeFirst();
+        if (hp > 0 && me.getHealth() < hp - 1.5F) PaponMod.LOG.info("[trail] {} -{}{} marks {}: {}", s, String.format(Locale.ROOT, "%.1f", hp - me.getHealth()), by(mc, me), ArenaBot.seen == null ? "-" : ArenaBot.seen.marks().stream().map(m -> String.format(Locale.ROOT, "(%.1f,%.1f r%.1f in%.0f)", m[0] - ox(), m[1] - oz(), m[2], m[3])).limit(5).toList(), String.join(" ", TRAIL));
         hp = me.getHealth();
         if (hp < 20) there(mc, FightBot::whole);
         face(me, b.position().add(0, 1.2, 0), 25);
@@ -685,7 +702,11 @@ final class FightBot {
         boolean[] jump = {false};
         Vec3 way = ArenaBot.way(mc, me, jump);
         // (nothing of it is coming here: then it is him)
-        if ((way == null || way.equals(Vec3.ZERO)) && !jump[0]) return false;
+        boolean duck = ArenaBot.duck(me.position()) && !jump[0];
+        mc.options.keyShift.setDown(duck);
+        if ((way == null || way.equals(Vec3.ZERO)) && !jump[0] && !duck) return false;
+        // (it turns and runs, as anybody would: backing off is slower)
+        if (way != null && way.lengthSqr() > 1e-4) me.setYRot((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F);
         go(mc, me, way == null ? Vec3.ZERO : way, jump[0]);
         return true;
     }
@@ -1005,6 +1026,7 @@ final class FightBot {
     }
 
     private static void finish(Minecraft mc, PaponBossEntity b, int t) {
+        purge(mc);
         double secs = (t - start) / 20.0;
         float left = b == null ? 0 : b.getHealth() / b.getMaxHealth();
         PaponMod.LOG.info("[bot] ---- {} s, he has {}% left, {} deaths, {} swings, {}% of it in reach, he was open {}% of it", Math.round(secs), Math.round(left * 100), deaths, landed, Math.round(close * 5 / secs), Math.round(openings * 5 / secs));

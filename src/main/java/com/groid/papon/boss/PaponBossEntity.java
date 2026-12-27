@@ -5389,10 +5389,31 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         jarana.marks(out);
         BossState s = getBossState();
         int t = stateTicks;
-        if (s == BossState.P3_COMET && cometAt != null && t >= 14) out.add(new double[]{cometAt.x, cometAt.z, 6.6, Math.max(2, 46 - t), t - 14});
-        if (s == BossState.P3_LASER && t >= 28 && t < 96) for (int i = 0; i < Math.min(2, beamAims.size()); i++) for (int k = 1; k <= 13; k += 3) {
-            Vec3 a = beamAims.get(i).add(eyeWay[i].scale(k));
-            out.add(new double[]{a.x, a.z, 1.5, Math.max(k, 34 - t), 20});
+        if (s == BossState.P3_COMET && cometAt != null && t >= 14) out.add(new double[]{cometAt.x, cometAt.z, 4.7, Math.max(2, 46 - t), t - 14});
+        if (s == BossState.P3_COMBO) {
+            Vec3 f = position().add(Vec3.directionFromRotation(0, getYRot()).scale(2.2));
+            int w = t - WOUND, next = w <= 9 ? 9 : w <= 14 ? 14 : w <= 19 ? 19 : 28;
+            if (t >= 6 && w <= 19) out.add(new double[]{f.x, f.z, 1.3, next - w, 20});
+            Vec3 u = position().add(Vec3.directionFromRotation(0, getYRot()).scale(2.8));
+            if (w >= 13 && w <= 28) out.add(new double[]{u.x, u.z, 1.7, 28 - w, w - 13});
+            if (w >= 29 && w <= 46 && comboAt != null) out.add(new double[]{comboAt.x, comboAt.z, 2.7, 46 - w, w - 29});
+        }
+        if (s == BossState.P3_LASER && t >= 28 && t < 96 && getTarget() != null) for (int i = 0; i < Math.min(2, beamAims.size()); i++) {
+            Vec3 a = beamAims.get(i), v = eyeWay[i], you = getTarget().position();
+            for (int k = 1; k <= 24; k++) {
+                if (t + k < 34) continue;
+                Vec3 d = you.subtract(a).multiply(1, 0, 1);
+                v = v.add(d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.03));
+                double most = fury() ? 0.27 : 0.225;
+                if (v.length() > most) v = v.normalize().scale(most);
+                a = a.add(v);
+                if (k % 3 == 1) out.add(new double[]{a.x, a.z, 1.2, k, 20});
+            }
+        }
+        if (s == BossState.P3_LASER && t >= 28 && t < 96 && arena != null) for (int i = 2; i < beamAims.size(); i++) for (int k = 1; k <= 25; k += 2) {
+            Vec3 c = arena.centerVec();
+            double at = t + k, x = c.x + Math.signum(beamAims.get(i).x - c.x) * Coliseum.A * (0.85 - 0.6 * Mth.clamp((at - 14) / 86.0, 0, 1));
+            out.add(new double[]{x, c.z + Coliseum.B * 0.9 * Math.sin((at - 14) * Math.PI * 2 / 56 + laserPhase + (i - 2) * Math.PI), 1.4, k, 20});
         }
         if (s == BossState.P3_VOLCAN && arena != null) for (int k = 0; k < 6; k++) for (int i = 0; i < 9; i++) {
             boolean back = t > 92;
@@ -5407,9 +5428,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** Rings running out along it: x, z, radius, blocks a tick. */
     public List<double[]> devRings() {
         List<double[]> out = new ArrayList<>();
-        for (double[] w : new ArrayList<>(bandWaves)) if (w[3] == 0) out.add(new double[]{w[0], w[1], w[2], 0.7});
+        for (double[] w : new ArrayList<>(bandWaves)) if (w[3] == 0) out.add(new double[]{w[0], w[1], w[2], fury() ? 1.0 : 0.88});
         sol.rings(out, getTarget());
         if (spudFloor != null) for (double[] r : new ArrayList<>(meteorRings)) out.add(new double[]{spudFloor.x, spudFloor.z, r[0], 1.4});
+        return out;
+    }
+
+    /** The violins' ribbons, at your head: x, z, radius, blocks a tick. */
+    public List<double[]> devRibbons() {
+        List<double[]> out = new ArrayList<>();
+        for (double[] w : new ArrayList<>(bandWaves)) if (w[3] != 0) out.add(new double[]{w[0], w[1], w[2], fury() ? 1.0 : 0.88});
         return out;
     }
 
@@ -5907,22 +5935,22 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      * launches you (1.4), and he is above you (1.9) and drives you back into the sand (2.3), a ring rolling out.
      */
     private void tickP3Combo(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
+        int t = stateTicks <= 3 ? stateTicks : Math.max(3, stateTicks - WOUND);      // (he comes in and winds up first: time to be out of its line)
         setFlying(true);
-        if (t == 2) say("p3_combo", 40);
+        if (stateTicks == 2) say("p3_combo", 40);
         // he has you in line as he comes in; after that his fists turn slower than you walk round him, and before the uppercut not at all
-        if (target != null && t < 21) turnToward(target.position(), t < 4 ? 30F : 3.5F);
+        if (target != null && t < 21) turnToward(target.position(), stateTicks < 6 ? 30F : 1.5F);
         Vec3 look = Vec3.directionFromRotation(0, getYRot());
-        if (t <= 4 && target != null) comboTo = target.position().subtract(flatTo(target.position()).scale(2.0)).add(0, 0.3, 0);
+        if (stateTicks <= 5 && target != null) comboTo = target.position().subtract(flatTo(target.position()).scale(2.0)).add(0, 0.3, 0);
         if (t < 8 && comboTo != null) {
             Vec3 to = comboTo;
             Vec3 dv = to.subtract(position());
             setDeltaMovement(dv.scale(0.5));
-            if (t == 2) Sol.cue(level, position(), "sun_dash", 1.6F, 1);
+            if (stateTicks == 2) Sol.cue(level, position(), "sun_dash", 1.6F, 1);
             if (t % 2 == 0) Fx.spark(level, position().add(0, getBbHeight() * 0.5, 0), 3, 0.4, 0.3F, 0xFFE07A);
         } else if (t < 38) { setDeltaMovement(getDeltaMovement().scale(0.3)); }
         if (t == 9 || t == 14 || t == 19) {
-            for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 4.0, 36)) {
+            for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 3.8, 22)) {
                 e.invulnerableTime = 0;
                 if (strike(e, 7F, ModDamage.DEMIGOD, false)) {
                     e.setDeltaMovement(look.scale(0.35).add(0, 0.12, 0));
@@ -5937,10 +5965,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Sol.cue(level, at, "heel", 1.3F, 1.05F + t * 0.02F);
             PaponNetwork.shake(level, position(), 16, 0.25F, 5);
         }
-        if (t == 16) Fx.warnLine(level, ground(position()), ground(position().add(look.scale(5))), 2.6F, Fx.DANGER, 12);
+        if (t == 13) Fx.warnLine(level, ground(position()), ground(position().add(look.scale(4.2))), 2.6F, Fx.DANGER, 15);
         if (t == 28) {
             juggled = null;
-            for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 4.8, 34)) {
+            for (LivingEntity e : inCone(level, position().add(0, 1, 0), look, 3.9, 26)) {
                 e.invulnerableTime = 0;
                 if (strike(e, 8F, ModDamage.DEMIGOD, false)) {
                     e.setDeltaMovement(look.scale(0.2).add(0, 1.25, 0));
@@ -5953,9 +5981,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             PaponNetwork.shake(level, position(), 16, 0.5F, 8);
         }
         // it missed you: then where you are now, marked, and he is on his way there
-        if (t == 31 && juggled == null && target != null) {
+        if (t == 29 && juggled == null && target != null) {
             comboAt = ground(target.position());
-            Fx.warnClosing(level, comboAt, 3.6F, Fx.DANGER, 17);
+            Fx.warnClosing(level, comboAt, 2.8F, Fx.DANGER, 17);
         }
         if (t == 38) {
             // a flash, and he is over them
@@ -5970,9 +5998,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (t > 38 && t < 46) setDeltaMovement(Vec3.ZERO);
         if (t == 46) {
-            for (LivingEntity e : around(level, 3.4)) {
+            for (LivingEntity e : around(level, 2.6)) {
                 e.invulnerableTime = 0;
-                if (strike(e, 12F, ModDamage.DEMIGOD, true)) {
+                if (strike(e, 14F, ModDamage.DEMIGOD, true)) {
                     e.setDeltaMovement(0, -1.8, 0);
                     e.hurtMarked = true;
                 }
@@ -5997,14 +6025,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 }
             }
         }
-        if (t == 1) {
+        if (stateTicks == 1) {
             landed = false;
             comboAt = null;
             juggled = null;
         }
-        if (t >= BossState.P3_COMBO.duration) setBossState(BossState.IDLE);
+        if (stateTicks >= BossState.P3_COMBO.duration) setBossState(BossState.IDLE);
     }
 
+    /** (Puños de Oro) his fists hang back this long before the first. */
+    private static final int WOUND = 8;
     @Nullable
     private Vec3 comboAt, comboTo;
 
@@ -6205,18 +6235,18 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 aim = beamAims.get(i);
             if (eye && target != null) {
                 // his eyes chase you across the sand, slower while they only aim
-                Vec3 want2 = predict(target, 4);
+                Vec3 want2 = target.position();
                 want2 = new Vec3(want2.x, floor, want2.z);
                 if (firing) {
                     // (2026-12-26: they were simply faster than anybody can run.) They are heavy: quicker than you in a straight line, slow to turn. Cut back across them
                     Vec3 d = want2.subtract(aim).multiply(1, 0, 1);
-                    Vec3 v = eyeWay[i].add(d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.036));
-                    double most = fury() ? 0.31 : 0.265;
+                    Vec3 v = eyeWay[i].add(d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.03));
+                    double most = fury() ? 0.27 : 0.225;
                     eyeWay[i] = v.length() > most ? v.normalize().scale(most) : v;
                     aim = inSand(aim.add(eyeWay[i]), 0.5, 0, 0);
                     aim = new Vec3(aim.x, floor, aim.z);
                 } else {
-                    Vec3 d = want2.subtract(aim).add(aim.subtract(want2).normalize().scale(4.5));     // (they settle either side of you)
+                    Vec3 d = want2.subtract(aim).add(aim.subtract(want2).normalize().scale(5.5));     // (they settle either side of you)
                     if (d.length() > 0.3) d = d.normalize().scale(0.3);
                     aim = aim.add(d);
                 }
@@ -6419,11 +6449,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 from = who.isEmpty() ? front : who.get((k / 2) % who.size()).position();
             Vec3 head = target.position().subtract(from).multiply(1, 0, 1);
             double heading = Math.atan2(head.z, head.x);
-            bandWaves.add(new double[]{from.x, from.z, 1.5, horn ? 0 : 1, heading, ++bandWaveIds, floor});
+            // (each off by as much as he is nearer than the next: they come to you a beat apart, never a jump and a duck at once)
+            double held = Mth.clamp(head.length() - target.position().subtract(front).multiply(1, 0, 1).length() - 14, -30, 1.5);
+            bandWaves.add(new double[]{from.x, from.z, held, horn ? 0 : 1, heading, ++bandWaveIds, floor});
             // the blast drawn as it rolls (client/PropRenderer: a wall of gold, or a crimson ribbon), notes riding it
             BossProp wave = BossProp.create(level, BossProp.Kind.BAND_WAVE, this, new Vec3(from.x, floor, from.z)).life(120);
             wave.setYRot((float) Math.toDegrees(heading));
-            wave.setRadius(1.5F);
+            wave.setRadius((float) Math.max(0.3, held));
             wave.setVariant(horn ? 0 : 1);
             level.addFreshEntity(wave);
             bandWaveProps.put(bandWaveIds, wave.getUUID());
@@ -6474,7 +6506,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
             boolean horn = w[3] == 0;
             double r = w[2], floor = w[6];
-            if (pe instanceof BossProp bp) bp.setRadius((float) r);
+            if (pe instanceof BossProp bp) bp.setRadius((float) Math.max(0.3, r));
             if (tickCount % 6 == 0) {
                 // embers off the blast as it goes
                 double a = w[4] + (random.nextDouble() - 0.5) * Math.toRadians(120);
@@ -6815,7 +6847,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 d = new Vec3(aim.x - from.x, 0, aim.z - from.z);
             d = d.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, getYRot()) : d.normalize();
             d = d.yRot((float) Math.toRadians((i - (n - 1) / 2.0) * 22));
-            BossProp p = BossProp.create(level, BossProp.Kind.SOMBRERO, this, new Vec3(from.x, floor + 0.7, from.z)).life(260).velocity(d.scale(0.85));
+            BossProp p = BossProp.create(level, BossProp.Kind.SOMBRERO, this, from).life(260).velocity(d.scale(0.3));
             level.addFreshEntity(p);
             sombreros.add(p.getUUID());
             level.playSound(null, from.x, from.y, from.z, sol("sombrero_spin"), SoundSource.HOSTILE, 2.0F, 0.5F);
@@ -6860,7 +6892,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                         near = pl;
                     }
                 }
-                double speed = v.length();
+                double speed = v.length() < 0.85 ? Math.min(0.85, v.length() * 1.12) : v.length();
+                v = v.normalize().scale(speed);
                 if (near != null) {
                     Vec3 want = near.position().subtract(pos).multiply(1, 0, 1);
                     if (want.lengthSqr() > 1e-4) v = v.normalize().lerp(want.normalize(), 0.035).normalize().scale(speed);
@@ -6894,7 +6927,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 }
             }
             Vec3 at = pos.add(v);
-            p.setPos(at.x, recall ? at.y : Mth.lerp(0.3, at.y, floorNear(at) + 0.7), at.z);
+            p.setPos(at.x, recall ? at.y : Mth.lerp(0.17, at.y, floorNear(at) + 0.7), at.z);
             p.setDeltaMovement(v);
             if (tickCount % 5 == i % 5) level.playSound(null, at.x, at.y, at.z, sol("sombrero_spin"), SoundSource.HOSTILE, 0.8F, 1.4F);
             if (recall) continue;
@@ -6996,7 +7029,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 to = inSand(to, 1.5, 0, 0);
                 to = new Vec3(to.x, floor, to.z);
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.METEOR, this, new Vec3(c.x, floor + 14, c.z)).meteor(to, 18));
-                Fx.warn(level, to, 2.6F, 0xFF4A1A, 18);
+                Fx.warn(level, to, 2F, 0xFF4A1A, 18);
+                jarana.tell(to, 2, 18);
             }
             level.playSound(null, c.x, floor, c.z, sol("stone_blast"), SoundSource.HOSTILE, 1.4F, 0.6F);
             Fx.blast(level, new Vec3(c.x, floor + 1, c.z), 1.6F);
@@ -7453,6 +7487,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (!podiumBraziers.isEmpty()) from = Vec3.atCenterOf(podiumBraziers.get(random.nextInt(podiumBraziers.size()))).add(0, 0.9, 0);
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.METEOR, this, from).meteor(to, 20));
                 Fx.warn(level, to, 2.0F, 0xFF2A34, 20);
+                jarana.tell(to, 2, 20);
             }
             level.playSound(null, cercoAt.x, floor, cercoAt.z, sol("sun_throw"), SoundSource.HOSTILE, 1.8F, 1F);
         }
@@ -7470,6 +7505,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             aim = new Vec3(aim.x, floor, aim.z);
             level.addFreshEntity(BossProp.create(level, BossProp.Kind.METEOR, this, from).meteor(aim, 16));
             Fx.warn(level, aim, 2.0F, 0xFF2A34, 16);
+            jarana.tell(aim, 2, 16);
             Fx.spark(level, from, 8, 0.4, 0.45F, 0xFF2A34);
             level.playSound(null, from.x, from.y, from.z, sol("sun_throw"), SoundSource.HOSTILE, 1.8F, 1F);
         }
@@ -9368,7 +9404,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return;
         }
         boolean big = p.kind() == BossProp.Kind.TOT || p.kind() == BossProp.Kind.METEOR;
-        float r = p.kind() == BossProp.Kind.METEOR ? 2.6F : big ? 2.4F : 1.6F;
+        float r = p.kind() == BossProp.Kind.METEOR ? goldFight() ? 2F : 2.6F : big ? 2.4F : 1.6F;
         com.groid.papon.fx.Fx.blast(level, at, big ? 1.5F : 0.9F);
         if (p.kind() == BossProp.Kind.METEOR) {
             com.groid.papon.fx.Fx.scorch(level, at, 2.2F, 200);
@@ -11981,7 +12017,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         // the eyes: finding you, then the lasers
         // (2026-10-06, the user: "I need to be able to tell when gigante is about to do his grab attack or laser attack") every attack
-        // opens with its own cue, loud over the whole arena (tools/gen_giant_sounds.py), as its tells are drawn (client/GiantTells)
+        // opens with its own cue, loud over the whole arena (tools/gen_giant_sounds.py), as its tells are drawn (SpiritGiantRenderer.tells)
         boolean freshAct = act != giantTellAct || at < giantTellAt - 0.5F;
         if (freshAct) giantTellDone = false;
         giantTellAct = act;
