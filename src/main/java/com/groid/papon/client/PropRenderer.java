@@ -28,7 +28,9 @@ import org.joml.Matrix4f;
  */
 public class PropRenderer extends EntityRenderer<BossProp> {
     private static final ResourceLocation MASH = PaponMod.id("textures/entity/mash_wave.png");
-    private static final ResourceLocation SALSA = PaponMod.id("textures/entity/salsa_wave.png");
+    private static final ResourceLocation SALSA = PaponMod.id("textures/entity/salsa_wave.png"), FLOOD = PaponMod.id("textures/entity/flood_wave.png");
+    /** (La Ola's wave in the dead's bowl is the flood of Los Cinco Soles.) */
+    private static boolean flood;
 
     public PropRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -110,6 +112,11 @@ public class PropRenderer extends EntityRenderer<BossProp> {
             }
             case PIEDRA, SOLECITO, NOPAL -> {
                 SolRenderer.draw(p, k, pose, buffers, light, partialTick);
+                return;
+            }
+            case GIANT_HAND -> { return; }
+            case JAGUAR, SPOUT, FIRESTONE, PELOTA, VELA -> {
+                MictlanRenderer.draw(p, k, pose, buffers, partialTick);
                 return;
             }
             case HALF -> {
@@ -1027,6 +1034,8 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         float ax = -dz, az = dx;
         double gap = p.gap();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SALSA));
+        flood = p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(90)).stream().anyMatch(com.groid.papon.boss.PaponBossEntity::isMuertos);
+        if (flood) vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FLOOD));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         int lit = Math.max(light, LightTexture.pack(10, 12));

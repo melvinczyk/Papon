@@ -178,12 +178,12 @@ public final class GiantBody {
         Vec3 o = head.add(x.scale(0.4)).add(y.scale(HAT_Y)).add(z.scale(-0.8));
         if (apart > 0) {
             // off it comes, and sits over the rift by itself till it has a head again
-            float k = apart * apart * (3 - 2 * apart);
+            float off = apart * apart * (3 - 2 * apart);
             Vec3 lx = r.scale(V), ly = UP.scale(V), lz = f.scale(V);
-            x = x.lerp(lx, k);
-            y = y.lerp(ly, k);
-            z = z.lerp(lz, k);
-            o = o.lerp(base.add(0, 1.4 + 0.5 * Math.sin(t * 0.09), 0), k).add(0, 9 * Math.sin(Math.PI * k), 0);
+            x = x.lerp(lx, off);
+            y = y.lerp(ly, off);
+            z = z.lerp(lz, off);
+            o = o.lerp(base.add(0, 1.4 + 0.5 * Math.sin(t * 0.09), 0), off).add(0, 9 * Math.sin(Math.PI * off), 0);
         }
         Vec3 hx = x.scale(ct).add(y.scale(st * cb)).add(z.scale(st * sb)), hy = x.scale(-st).add(y.scale(ct * cb)).add(z.scale(ct * sb)), hz = y.scale(-sb).add(z.scale(cb));
         to.mesh(k.hat, o, hx, hy, hz);

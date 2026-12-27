@@ -36,7 +36,7 @@ final class Espada {
 
     Espada(PaponBossEntity him) { this.him = him; }
 
-    static boolean mine(BossState s) { return s == BossState.P3_MACHETE || s == BossState.P3_FLASH; }
+    static boolean mine(BossState s) { return s == BossState.P3_MACHETE || s == BossState.P3_FLASH || s == BossState.P4_FILO; }
 
     // ------------------------------------------------------------------ the strings
 
@@ -47,6 +47,18 @@ final class Espada {
     private void compose(boolean gone) {
         string.clear();
         var r = him.getRandom();
+        if (him.getBossState() == BossState.P4_FILO) {
+            // the dead's: on foot, and gone, and out of the air, all in one string; longer by stage
+            int st = him.p4Stage();
+            for (int k = 0; k < 1 + st; k++) {
+                boolean far = k > 0 && r.nextInt(3) > 0;
+                add(k % 2 == 0 ? Blow.R : Blow.L, k == 0 ? 15 : 12, far);
+                add(k % 2 == 0 ? Blow.L : Blow.R, 9, false);
+                if (r.nextBoolean()) add(Blow.SPIN, r.nextInt(3) == 0 ? held() : 12, false);
+                else add(Blow.DOWN, r.nextInt(3) == 0 ? held() : 17, false);
+            }
+            return;
+        }
         if (gone) {
             int n = him.rage() ? 8 : 6;
             for (int k = 0; k < n; k++) add(k % 3 == 2 ? Blow.SPIN : r.nextBoolean() ? Blow.R : Blow.L, k > 0 && r.nextInt(4) == 0 ? 21 : k == 0 ? 13 : 10, true);
@@ -71,7 +83,7 @@ final class Espada {
             compose(him.getBossState() == BossState.P3_FLASH);
             i = clock = 0;
             Sol.cue(level, him.position(), "machete_light", 2.4F, 1);
-            him.say(him.getBossState() == BossState.P3_FLASH ? "p3_flash" : "p3_combo", 40);
+            him.say(him.getBossState() == BossState.P3_FLASH ? "p3_flash" : him.getBossState() == BossState.P4_FILO ? "p4_martillo" : "p3_combo", 40);
         }
         him.getNavigation().stop();
         if (target == null || !target.isAlive() || i >= string.size()) {

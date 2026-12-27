@@ -354,6 +354,22 @@ def salsa_wave():
     return a
 
 
+def flood_wave():
+    """Los Cinco Soles, the fourth: the same wave of the sea (salsa_wave's streaks and crest), foam where its froth was, nothing diced in it."""
+    keep = dict(BIT)
+    try:
+        for k in BIT: BIT[k] = ([], {})
+        a = salsa_wave()
+    finally: BIT.update(keep)
+    sea = [(8, 34, 78), (14, 62, 118), (24, 98, 156), (52, 146, 190), (112, 200, 214)]
+    foam = {(255, 232, 214): (255, 255, 255), (255, 206, 178): (226, 248, 250), (255, 158, 122): (158, 222, 230)}
+    for y in range(len(a)):
+        for x in range(len(a[0])):
+            c = tuple(int(v) for v in a[y][x][:3])
+            px(a, x, y, foam.get(c) or sea[min(range(5), key=lambda i: sum(abs(int(p) - q) for p, q in zip(SALSA[i], c)))])
+    return a
+
+
 def masher():
     """El Machacador's atlas, 128 x 128, sixteen texels a block: 0,0 the plate's top (4 x 4 blocks, tiling); 64,0 its underside, mash stuck to
     it; 0,64 an edge (64 x 22) with its bevel; 64,64 the handle's red wood (64 x 16, the grain along it); 64,80 the steel of the shaft
@@ -417,5 +433,5 @@ def masher():
 
 
 def pictures():
-    for name, fn in (('mash_wave', mash_wave), ('salsa_wave', salsa_wave), ('masher', masher)):
+    for name, fn in (('mash_wave', mash_wave), ('salsa_wave', salsa_wave), ('flood_wave', flood_wave), ('masher', masher)):
         Image.fromarray(fn(), 'RGBA').save(os.path.join(ASSETS, 'textures/entity/%s.png' % name))

@@ -560,6 +560,22 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
 
     // ------------------------------------------------------------------ its hand, elsewhere
 
+    /** Its skull by itself, {@code sc} of its size, about where the pose is (El Juego de Pelota: client/MictlanRenderer). */
+    static void drawSkull(PoseStack ps, MultiBufferSource buffers, float sc) {
+        GiantMesh k = GiantMesh.get();
+        Frame fr = new Frame();
+        fr.origin = Vec3.ZERO;
+        // (the eye, in the skull's own turning frame: what faces away is left out by it)
+        org.joml.Vector3f eye = new Matrix4f(ps.last().pose()).invert().transformPosition(new org.joml.Vector3f());
+        fr.cam = new Vec3(eye.x, eye.y, eye.z);
+        fr.m = ps.last().pose();
+        fr.n = ps.last().normal();
+        Vec3 x = new Vec3(sc, 0, 0), y = new Vec3(0, sc, 0), z = new Vec3(0, 0, sc);
+        Bone b = new Bone(buffers.getBuffer(RenderType.entityCutoutNoCull(skin())), fr);
+        b.mesh(k.skull, Vec3.ZERO, x, y, z);
+        b.mesh(k.jaw, Vec3.ZERO, x, y, z);
+    }
+
     /**
      * La Mano outside the fight (the finale's Act II, finale/Road.hand): its forearm up out of the ground and its hand, the giant's own bones, scaled by {@code sc} (the fight's is 1.25).
      * {@code fwd}: where the fingers point (level), the back of the hand up; {@code curls}: each finger's curl from the index (the fight's: 0.15 reaching, 1.25 a fist); {@code thumbUp} 0..1.

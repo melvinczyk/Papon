@@ -57,6 +57,9 @@ public final class NightLight {
         return Mth.lerp(partial, nightO, night);
     }
 
+    /** La Ultima Vela: how much of the light is gone but the candles'. */
+    private static float black;
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -67,12 +70,14 @@ public final class NightLight {
         fires = 1;
         cold = 0;
         dead = false;
+        boolean ultima = false;
         PaponBossEntity boss = null;
         if (mc.level != null && mc.player != null) {
             boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, mc.player.getBoundingBox().inflate(RANGE),
                     b -> b.inColiseum() || b.getBossState() == com.groid.papon.boss.BossState.P6_OPEN).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
+                ultima = boss.getBossState() == com.groid.papon.boss.BossState.P4_ULTIMA && boss.ticksInState() < 440;
                 // (his truck is under the real sky: only as much night as there is not already)
                 if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
                 // (his end has light of its own, and no fires of his: the stands were brown with them)
@@ -87,6 +92,7 @@ public final class NightLight {
         // the lights go down slowly, come up a little quicker
         night += Mth.clamp(want - night, -0.06F, 0.05F);
         if (night < 0.002F) night = 0;
+        black += Mth.clamp((ultima ? 1 : 0) - black, -0.12F, 0.04F);
         // (scene 8 opens on the night: it came down over its first shot, out of broad day)
         if (boss != null && boss.getBossState() == com.groid.papon.boss.BossState.P6_OPEN) night = nightO = want;
         // (his song puts the lights out and up again in five ticks, not in a second: GodScene.night, as it is)
@@ -166,7 +172,7 @@ public final class NightLight {
                     float r = (c & 0xFF) / 255F, g = (c >> 8 & 0xFF) / 255F, b = (c >> 16 & 0xFF) / 255F;
                     float bl = block / 15F;
                     float keep = 0.04F + 0.96F * (float) Math.pow(bl, 1.5);
-                    float f = Mth.lerp(n, 1F, keep);
+                    float f = Mth.lerp(n, 1F, keep) * (block == 15 ? 1 : 1 - 0.86F * black);
                     float tr = 1, tg = 1, tb = 1;
                     if (crimson && block > 0 && block < 15) {          // 15 is his spotlight: white
                         float w = bl * n * fires;

@@ -932,6 +932,13 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         }
     }
 
+    /** Round on the spot toward {@code at}, whatever it is doing. */
+    public void turnTo(Vec3 at, float most) {
+        Vec3 b = syncedBase();
+        float yaw = entityData.get(DATA_FACING), want = (float) (Mth.atan2(at.z - b.z, at.x - b.x) * Mth.RAD_TO_DEG) - 90F;
+        entityData.set(DATA_FACING, yaw + Mth.clamp(Mth.wrapDegrees(want - yaw), -most, most));
+    }
+
     /** La Embestida: throws itself through the floor to {@code to}. */
     public void lungeTo(Vec3 to) {
         Vec3 from = syncedBase();

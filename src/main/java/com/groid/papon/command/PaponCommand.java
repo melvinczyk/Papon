@@ -103,7 +103,7 @@ public final class PaponCommand {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"all", "next", "dismiss"}, b))
                         .executes(c -> band(c, StringArgumentType.getString(c, "what")))))
                 .then(Commands.literal("giant").then(Commands.argument("move", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"summon", "lunge", "grab", "swipe", "slam", "slam2", "laser", "stomp", "portal", "sink"}, b))
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"summon", "lunge", "grab", "swipe", "slam", "slam2", "clap", "pieces", "stuck", "laser", "stomp", "portal", "sink"}, b))
                         .executes(c -> giant(c, StringArgumentType.getString(c, "move")))))
                 .then(Commands.literal("bossstate").then(Commands.argument("state", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(

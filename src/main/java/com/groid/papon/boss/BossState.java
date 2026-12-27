@@ -482,7 +482,16 @@ public enum BossState {
     /** El Nopal. */
     P3_NOPAL(80),
     /** El Martillazo: the Skyline, from the sky. */
-    P3_MARTILLAZO(136);
+    P3_MARTILLAZO(136),
+    // ---- phase four's (appended 2026-12-27; boss/Mictlan, boss/Espada)
+    /** Los Cinco Soles: the five worlds, each as it ended. */
+    P4_SOLES(632),
+    /** El Juego de Pelota: hit it back. */
+    P4_PELOTA(700),
+    /** La Ultima Vela: stay in the light. */
+    P4_ULTIMA(486),
+    /** El Filo de Obsidiana: the blade again, longer strings of it. */
+    P4_FILO(260);
 
 
     public final int duration;
@@ -525,7 +534,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_FILO.ordinal();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

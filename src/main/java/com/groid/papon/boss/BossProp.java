@@ -138,7 +138,20 @@ public class BossProp extends Entity {
         /** Los Soles: a little sun, on an arc. */
         SOLECITO,
         /** El Nopal: a cactus; it comes up when its delay slot's ticks are over, and flowers before its life is. */
-        NOPAL
+        NOPAL,
+        // ---- phase four's (appended 2026-12-27; boss/Gigante, boss/Mictlan)
+        /** El Gigante's hand fast in the floor: nothing to see (it is his), something to hit. */
+        GIANT_HAND,
+        /** Los Cinco Soles: a jaguar; it waits its delay slot's ticks, then runs. */
+        JAGUAR,
+        /** Los Cinco Soles: a spout of the hurricane. */
+        SPOUT,
+        /** Los Cinco Soles: a stone on fire out of the sky. */
+        FIRESTONE,
+        /** El Juego de Pelota: the burning skull; radius how hot it is by now (0 .. 1). */
+        PELOTA,
+        /** La Ultima Vela: a candle as tall as you; radius 0 out, 1 lit, 2 guttering. */
+        VELA
     }
 
     public static final int SALT_DROP = 8;
@@ -314,6 +327,8 @@ public class BossProp extends Entity {
             case CLEAVER -> tickCleaver(level, boss);
             case FRY, CLEAVER_DART, SHAVING -> tickFry(level, boss);
             case SPEAR -> { if (radius() == 0) move(); }
+            case JAGUAR -> { if (tickCount > delay()) move(); }
+            case FIRESTONE -> move();
             case ROLLER -> tickRoller(level, boss);
             case TOT, TOT_SMALL -> tickTot(level, boss);
             case PRODUCE -> tickProduce(level, boss);
@@ -417,6 +432,8 @@ public class BossProp extends Entity {
                 setDeltaMovement(getDeltaMovement().scale(0.9));
             }
             case SPEAR -> { if (radius() == 0) move(); }
+            case JAGUAR -> { if (tickCount > delay()) move(); }
+            case FIRESTONE -> move();
             case METEOR -> {
                 move();
                 Vec3 v = getDeltaMovement().normalize();
@@ -625,7 +642,30 @@ public class BossProp extends Entity {
     }
 
     @Override
-    public boolean isPickable() { return kind() == Kind.PINATA; }
+    public boolean isPickable() { return kind() == Kind.PINATA || kind() == Kind.GIANT_HAND || kind() == Kind.PELOTA; }
+
+    /** Some of them are for hitting: what it does is his (boss/Gigante, boss/Mictlan). */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!(level() instanceof ServerLevel level) || !isPickable() || owner() == null) return false;
+        LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
+        return kind() == Kind.GIANT_HAND ? owner().gigante.struck(level, this, by) : kind() == Kind.PELOTA && owner().mictlan.struck(level, this, by);
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        return switch (kind()) {
+            case GIANT_HAND -> net.minecraft.world.entity.EntityDimensions.fixed(5.2F, 3.4F);
+            case PELOTA -> net.minecraft.world.entity.EntityDimensions.fixed(2.6F, 2.6F);
+            default -> super.getDimensions(pose);
+        };
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (DATA_KIND.equals(data)) refreshDimensions();
+    }
 
     /** (the piñata: as big as it is drawn, three blocks up its own rope's end; the rest are never hit) */
     @Override

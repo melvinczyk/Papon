@@ -27,7 +27,7 @@ final class ArenaBot {
     private record Thing(BossProp.Kind kind, Vec3 at, Vec3 aim, Vec3 v, float yaw, float radius, int delay, int life, int age, double gap) {}
 
     /** All of it, taken on the server (it is never looked at from here: that broke its own lists under it). */
-    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow, List<double[]> ribbons) {}
+    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow, List<double[]> ribbons, int a, int b, Vec3 ball) {}
 
     static volatile Seen seen;
 
@@ -42,7 +42,7 @@ final class ArenaBot {
                 default -> false;
             };
         }
-        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts(), him.devLight(), him.devShadow(), him.devRibbons());
+        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts(), him.devLight(), him.devShadow(), him.devRibbons(), him.fieldA() > 1 ? (int) him.fieldA() : Coliseum.A, him.fieldB() > 1 ? (int) him.fieldB() : Coliseum.B, him.devBall());
     }
 
     /** Down, now: a ribbon is about to go over (it takes its head out of the way, and stays down till it is by). */
@@ -82,11 +82,11 @@ final class ArenaBot {
             // a wall of salsa: through its gap, and there before it is
             Vec3 m = him.centre;
             boolean onX = o[0] == 0;
-            double here = ((onX ? at.x - m.x : at.z - m.z) - o[3]) * o[1], in = here / 0.8;       // (blocks, ticks until it is on you)
+            double here = ((onX ? at.x - m.x : at.z - m.z) - o[3]) * o[1], in = here / o[4];       // (blocks, ticks until it is on you)
             if (here < -2.5) continue;
             all.add((x, z, dt) -> {
-                double along = ((onX ? x - m.x : z - m.z) - o[3]) * o[1] - 0.8 * dt, side = Math.abs((onX ? z - m.z : x - m.x) - o[2]);
-                return Math.abs(along) < 2 && side > 1.3 ? 1 : dt == AHEAD && along > 0 ? Math.min(0.95, side * 0.045 * (in < 60 ? 1 : 0.4)) : 0;
+                double along = ((onX ? x - m.x : z - m.z) - o[3]) * o[1] - o[4] * dt, side = Math.abs((onX ? z - m.z : x - m.x) - o[2]);
+                return Math.abs(along) < 1.4 + o[4] && side > 1.3 ? 1 : dt == AHEAD && along > 0 ? Math.min(0.95, side * 0.045 * (in < 60 ? 1 : 0.4)) : 0;
             });
         }
         if (him.spud != null) {
@@ -129,7 +129,7 @@ final class ArenaBot {
         if (all.isEmpty()) return null;
         // (the kerb is no way out)
         Vec3 c = him.centre;
-        if (c != null) all.add((x, z, dt) -> Coliseum.offset(x - c.x, z - c.z) > -1.5 ? 0.3 : 0);
+        if (c != null) all.add((x, z, dt) -> Coliseum.offset(x - c.x, z - c.z, him.a, him.b) > -1.5 ? 0.3 : 0);
         double best = cost(all, at, Vec3.ZERO, 0);
         if (best == 0) return Vec3.ZERO;
         Vec3 way = Vec3.ZERO;

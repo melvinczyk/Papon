@@ -359,5 +359,118 @@ def tuna_flor():
     return [box((-5, 0, -5), (5, 1, 5), {'all': Pix(10, 1, 'tuna', 2), 'top': petal}), box((-2, 1, -2), (2, 3.5, 2), {'all': Pix(4, 3, 'solar', 3), 'top': Pix(4, 4, 'solar', 5)})]
 
 
-PROPS = {'machete_sol': machete_sol, 'nopal': nopal, 'tuna_flor': tuna_flor, 'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
+# ---------------------------------------------------------------------- phase four's (2026-12-27; boss/Mictlan)
+
+ramp('obsidiana', ['#07060d', '#0f0e1b', '#1a1a2e', '#282b46', '#3b4262', '#5a678c', '#8fa3c4'])
+ramp('jade2', ['#0b3a30', '#12604a', '#1f8c66', '#38b984', '#6fe0a6', '#b9ffd6'])
+ramp('cera', ['#8a6238', '#b88a50', '#dbb274', '#eed29a', '#f8e6bd', '#fff6dc'])
+
+
+def pelt(w, h, seed, base=2.2, spots=True):
+    """Obsidian, and the rosettes of a jaguar in it: gold broken rings round a dark heart."""
+    rs = np.random.RandomState(seed * 13 + w + h * 3)
+    p = Pix(w, h, 'obsidiana', base)
+    for y in range(h):
+        for x in range(w): p.put(x, y, 'obsidiana', base + .5 * math.sin(x * .8 + seed) * math.sin(y * .7 + seed * 2) + (.9 if y == 0 else 0) - (.8 if y > h - 2 else 0))
+    if not spots: return p
+    for gy in range(1, h - 2, 4):
+        for gx in range((gy // 4 + seed) % 2 * 2 + 1, w - 2, 5):
+            x, y = gx + rs.randint(0, 2), gy + rs.randint(0, 2)
+            for dx, dy, v in ((0, 0, 4), (1, 0, 5), (2, 1, 3), (0, 2, 3), (1, 2, 4), (-1, 1, 4)):
+                if 0 <= x + dx < w and 0 <= y + dy < h and rs.rand() > .16: p.put(x + dx, y + dy, 'queso', v - 1)
+    return p
+
+
+def cat(f, t, seed, base=2.2, tr=(), spots=True, **faces):
+    w, h, d = (max(1, int(round(t[i] - f[i]))) for i in range(3))
+    tex = {'front': pelt(w, h, seed, base, spots), 'back': pelt(w, h, seed + 1, base - .3, spots), 'left': pelt(d, h, seed + 2, base, spots), 'right': pelt(d, h, seed + 3, base, spots),
+           'top': pelt(w, d, seed + 4, base + .7, spots), 'bottom': pelt(w, d, seed + 5, base - 1, False)}
+    tex.update(faces)
+    return box(f, t, tex, tr=tr)
+
+
+def jaguar_cuerpo():
+    """Long and low: deep chest, tucked waist, high haunches; the shoulder blades up past the spine; a collar of jade and gold."""
+    out = [cat((-4.5, 7, 0), (4.5, 16, 10), 1, 2.4), cat((-3.6, 8.5, -7), (3.6, 15.5, 1), 2, 2.1), cat((-4.2, 7.5, -12), (4.2, 16, -5), 3, 2.3)]
+    for s in (-1, 1): out += [cat((s * 3.2 - 1.4, 9, 4.5), (s * 3.2 + 1.4, 17.2, 9.2), 5 + s, 2.6), cat((s * 3.6 - 1.4, 6.5, -11), (s * 3.6 + 1.4, 14, -5.5), 8 + s, 2.5)]
+    out.append(cat((-3.2, 10.5, 9), (3.2, 17, 12), 12, 2.4))
+    disc = Pix(9, 2, 'jade2', 3).add(0, 0, 1, 9, 1)
+    for x in range(0, 9, 3): disc.rect(x, 0, 1, 2, 'queso', 3)
+    out.append(box((-4.4, 9.5, 9.4), (4.4, 11.5, 11.2), {'side': disc, 'all': Pix(9, 2, 'jade2', 2)}))
+    out.append(box((-1.5, 6.5, 10.8), (1.5, 9.8, 11.6), {'all': Pix(3, 3, 'queso', 3), 'front': Pix.art(['ggg', 'gjg', 'ggg'], {'g': ('queso', 4), 'j': ('jade2', 4)})}))
+    return out
+
+
+def jaguar_cabeza():
+    """Hung off the end of the neck: broad, short in the muzzle, ears back, its mouth open on four fangs; eyes and the inside of its mouth lit green."""
+    face = pelt(8, 7, 21, 2.6, False)
+    for x in (1, 5): face.rect(x, 2, 2, 1, 'jade2', 5).put(x if x == 5 else 2, 3, 'jade2', 4)
+    face.rect(1, 1, 6, 1, 'obsidiana', 0).put(3, 0, 'queso', 3).put(4, 0, 'queso', 3).put(2, 0, 'queso', 2).put(5, 0, 'queso', 2)
+    nose = pelt(5, 3, 22, 3.4, False)
+    nose.rect(1, 0, 3, 1, 'grana', 2).put(2, 1, 'obsidiana', 0)
+    out = [cat((-4, -1, 0), (4, 6, 7), 20, 2.5, front=face), cat((-2.5, .4, 6), (2.5, 3.4, 10), 23, 3.0, spots=False, front=nose, bottom=Pix(5, 4, 'grana', 1))]
+    # the jaw, dropped
+    out.append(cat((-2.2, -3, 3), (2.2, -1.4, 9), 24, 2.4, (), False, top=Pix(4, 6, 'jade2', 2).rect(1, 1, 2, 4, 'jade2', 4)))
+    tooth = Pix(1, 2, 'salt', 4)
+    for x in (-1.9, 1.1):
+        out += [box((x, -1.6, 8.6), (x + .8, .5, 9.4), {'all': tooth}), box((x + .1, -1.5, 7.8), (x + .7, .1, 8.4), {'all': tooth})]
+    for s in (-1, 1): out.append(cat((s * 3 - 1.2, 5.4, .6), (s * 3 + 1.2, 7.8, 2.2), 27 + s, 2.2, (), False, front=Pix.art(['.o', 'gg'], {'o': ('obsidiana', 4), 'g': ('grana', 2)})))
+    return out
+
+
+def jaguar_pata():
+    """A leg, from the shoulder (0, 0, 0) down ten: thick, a big soft paw, claws of gold."""
+    out = [cat((-1.7, -5, -1.8), (1.7, 2, 1.8), 31, 2.4), cat((-1.4, -9, -1.3), (1.4, -4, 1.3), 32, 2.1), cat((-1.9, -10, -1.4), (1.9, -8, 2.8), 33, 2.8, (), False)]
+    for x in (-1.4, -.3, .8): out.append(box((x, -10, 2.6), (x + .6, -9.2, 3.6), {'all': Pix(1, 1, 'queso', 5)}))
+    return out
+
+
+def jaguar_cola():
+    fur = lambda w, h: pelt(w, h, 41, 2.3)
+    tip = lambda w, h: Pix(w, h, 'queso', 3)
+    return [rod((0, 0, 0), (0, -4, -5), 1.8, fur), rod((0, -4, -5), (0, -4.5, -10), 1.5, fur), rod((0, -4.5, -10), (0, -1.5, -13), 1.4, tip)]
+
+
+def vela():
+    """A church candle as thick as a barrel: wax run down it in ropes and set in a pool; a band of cut paper, a sugar skull on it; its wick."""
+    def wax(w, h, i):
+        p = Pix(w, h, 'cera', 3)
+        for y in range(h):
+            for x in range(w): p.put(x, y, 'cera', 3.3 + 1.5 * max(0, 1 - y / 7) + [0, .5, .1, -.7, -1, -.6, 0, .4][i % 8] + .35 * math.sin(y * .5 + i * 2 + x))
+        return p
+    a, w = 4.83, 4
+    skull = Pix.art(['pppp', 'poop', 'oooo', 'xoox', 'oooo', 'pobp', 'pppp', 'p.p.'], {'p': ('grana', 4), 'o': ('salt', 4), 'x': ('basalt', 1), 'b': ('basalt', 2)})
+    leaves = Pix.art(['pppp', 'pgpp', 'gggp', 'pgpp', 'ppgp', 'pggg', 'ppgp', 'p.p.'], {'p': ('grana', 3), 'g': ('queso', 3)})
+    # papel picado all the way round it, its edge cut in teeth, a skull through every other sheet
+    out = tube(lambda i: wax(w, 27, i), a, 0) + tube(lambda i: skull if i % 2 == 0 else leaves, a + .15, 9)
+    out.append(box((-3.6, 25.4, -3.6), (3.6, 26, 3.6), {'all': Pix(7, 1, 'cera', 3), 'top': Pix(7, 7, 'cera', 4).rect(2, 2, 3, 3, 'cera', 5)}))
+    out.append(box((-.5, 26, -.5), (.5, 29, .5), {'all': Pix(1, 3, 'basalt', 1)}))
+    rs = np.random.RandomState(4)
+    for i in range(9):
+        an, h = i * .7 + rs.rand() * .3, 5 + rs.randint(0, 14)
+        x, z = math.sin(an) * 4.3, math.cos(an) * 4.3
+        out.append(box((x - .8, 27 - h, z - .8), (x + .8, 27.2, z + .8), {'all': Pix(2, h, 'cera', 4).add(0, h - 2, 1, 2, 2)}))
+        out.append(box((x - 1.1, 26 - h, z - 1.1), (x + 1.1, 28 - h, z + 1.1), {'all': Pix(2, 2, 'cera', 5)}))
+    for x, z, r, h in ((0, 0, 6.2, 1), (2.5, 1.5, 5, 2), (-2, -1.8, 5, 1.7)): out.append(box((x - r, 0, z - r), (x + r, h, z + r), {'all': Pix(int(2 * r), max(1, int(h)), 'cera', 2), 'top': Pix(int(2 * r), int(2 * r), 'cera', 3.6)}))
+    return out
+
+
+def piedra_fuego():
+    """A lump of the sky, cracked and burning inside."""
+    def rock(w, h, i):
+        rs, p = np.random.RandomState(i), Pix(w, h, 'basalt', 1.6)
+        for y in range(h):
+            for x in range(w): p.put(x, y, 'basalt', 1.6 + .9 * math.sin(x * 1.1 + i) * math.sin(y * .9 + i * 2) + (rs.rand() - .5))
+        x = rs.randint(1, w - 1)
+        for y in range(h):
+            p.put(x, y, 'fry', 4)
+            x = int(np.clip(x + rs.randint(-1, 2), 0, w - 1))
+            p.put(x, y, 'grana', 4)
+        return p
+    def lump(f, t, i): return box(f, t, {k: rock(int(t[a] - f[a]), int(t[b] - f[b]), i + j) for j, (k, a, b) in enumerate((('front', 0, 1), ('back', 0, 1), ('left', 2, 1), ('right', 2, 1), ('top', 0, 2), ('bottom', 0, 2)))})
+    return [lump((-5, 3, -5), (5, 13, 5), 1), lump((-3, 1, -4), (4, 15, 3), 9), lump((-7, 5, -3), (7, 11, 4), 17), lump((-3, 5, -7), (3, 11, 7), 25)]
+
+
+PROPS = {'jaguar_cuerpo': jaguar_cuerpo, 'jaguar_cabeza': jaguar_cabeza, 'jaguar_pata': jaguar_pata, 'jaguar_cola': jaguar_cola, 'vela': vela, 'piedra_fuego': piedra_fuego,
+         'machete_sol': machete_sol, 'nopal': nopal, 'tuna_flor': tuna_flor, 'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
          'rallador': rallador, 'viruta': viruta}
