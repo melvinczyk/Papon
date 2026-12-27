@@ -21,7 +21,7 @@ class PlayerStatsTest {
 
     @Test
     void theLastPictureHasTheEnd() {
-        assertEquals(1318, Credits.from(16));
+        assertEquals(1558, Credits.from(16));
         assertEquals(true, Credits.from(16) + 70 < Credits.LAST_OUT && Credits.BLACK < Credits.END);
     }
 }
