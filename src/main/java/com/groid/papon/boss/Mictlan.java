@@ -599,45 +599,6 @@ public final class Mictlan {
 
     // ------------------------------------------------------------------ what the arena throws while he is at something else
 
-    private int stormCd = 60, stormKind;
-
-    /**
-     * (2026-12-27: his simple moves fold into this.) Under every one of his real moves, a short answer from the dead: the moon where you are standing, arrows ahead of you, cut paper to jump, marigold
-     * petals in a flower. One at a time, and thinner while the giant or the serpents are on you.
-     */
-    void storm(ServerLevel level, @Nullable LivingEntity target, boolean crowded) {
-        if (target == null || him.devCentre() == null || --stormCd > 0) return;
-        int st = him.p4Stage();
-        stormCd = (st >= 3 ? 30 : st == 2 ? 42 : 56) + him.getRandom().nextInt(16) + (crowded ? 26 : 0);
-        stormKind = (stormKind + 1 + him.getRandom().nextInt(3)) % 4;
-        for (Player p : Jarana.all(level, him)) {
-            Vec3 at = him.sand(him.predict(p, 14), 1);
-            switch (stormKind) {
-                // the moon: on you, and to either side of the way you are going
-                case 0 -> {
-                    him.moon(level, at, 18, 0.15F);
-                    if (st >= 2) him.moon(level, him.sand(him.predict(p, 30), 1), 28, 0.15F);
-                }
-                // arrows: a row across your way, with a gap in it
-                case 1 -> {
-                    Vec3 run = at.subtract(p.position()).multiply(1, 0, 1);
-                    run = run.lengthSqr() < 0.2 ? Vec3.directionFromRotation(0, p.getYRot()) : run.normalize();
-                    int gap = him.getRandom().nextInt(5) - 2;
-                    for (int i = -3 - st; i <= 3 + st; i++) if (i != gap) him.arrow(level, him.sand(at.add(run.scale(2)).add(new Vec3(-run.z, 0, run.x).scale(i * 2.6)), 0.6), 18 + Math.abs(i) * 2, 0.13F);
-                }
-                // three rings one inside the other, out from beside you
-                case 2 -> {
-                    Vec3 o = him.sand(at.add(him.getRandom().nextGaussian() * 5, 0, him.getRandom().nextGaussian() * 5), 2);
-                    Fx.warnClosing(level, o, 2.4F, 0xFF3AA0, 18);
-                    him.jarana().burst(level, o, 18, 2.4, 0.13F, 0xFF3AA0);
-                    him.deadRing(o.x, o.z, 18);
-                    if (st >= 3) him.deadRing(o.x, o.z, 31);
-                }
-                // marigolds
-                default -> him.jarana().bloom(level, him.sand(at.add(him.getRandom().nextGaussian() * 3, 0, him.getRandom().nextGaussian() * 3), 2), 18, 1 + st, 0.13F, GOLD);
-            }
-        }
-    }
 
     // ------------------------------------------------------------------ shared
 

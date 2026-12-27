@@ -42,6 +42,12 @@ final class Gigante {
 
     // ------------------------------------------------------------------ La Palmada
 
+    /** The one, in the middle of something of his. */
+    void clapOnce(ServerLevel level, SpiritGiantEntity g, LivingEntity target) {
+        claps = 1;
+        shutOn(level, g, target);
+    }
+
     void clap(ServerLevel level, SpiritGiantEntity g, LivingEntity target) {
         claps = Math.max(1, him.p4Stage());
         shutOn(level, g, target);

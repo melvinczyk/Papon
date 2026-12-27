@@ -77,12 +77,15 @@ final class FightBot {
         if (FOUR && t == 254) there(mc, w -> {
             sand = w.b.devPhaseFour(STAGE);
             if (!BOT) w.b.solo = BossState.IDLE;
-            if (!BOT && ARG[1].contains("G_")) w.b.devGiant("summon", w.p);
+            if (!BOT && NEEDS) w.b.devGiant("summon", w.p);
         });
     }
 
+    /** What wants El Gigante there before it begins. */
+    private static final boolean NEEDS = ARG.length > 1 && (ARG[1].contains("G_") || ARG[1].contains("P4_TRIO") || ARG[1].contains("P4_LOSA") || ARG[1].contains("P4_ECLIPSE"));
+
     /** ({@code moves4, drill4, bot4: ...:<stage>}) and of phase four which part: 1, 2, 3. */
-    private static final int STAGE = ARG.length > 3 ? Integer.parseInt(ARG[3]) : 1, READY = FOUR && !BOT && ARG[1].contains("G_") ? 420 : FOUR ? 300 : 260;
+    private static final int STAGE = ARG.length > 3 ? Integer.parseInt(ARG[3]) : 1, READY = FOUR && !BOT && NEEDS ? 420 : FOUR ? 300 : 260;
 
     /** A move by its name: one of his, or El Gigante's ({@code G_clap}: as /papon giant has it). */
     private static BossState named(String n) { return n.startsWith("G_") ? BossState.IDLE : BossState.valueOf(n); }
@@ -510,7 +513,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_SOLES" -> 700; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_SOLES" -> 700; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
@@ -537,8 +540,15 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
             PaponMod.LOG.info("[moves] a blow on the spit, {} ticks before its cut; {} of it left", spit.cut(), spit.left());
         }
-        var giant = name.startsWith("G_") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
-        face(me, giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
+        var up = name.equals("P4_LOSA") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.LosaEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+        if (up != null && me.onGround() && up.carries(me)) {
+            // (it keeps to the half that stays, as anybody would)
+            float[] now = com.groid.papon.boss.LosaEntity.coming(up.time(0));
+            Vec3 to = up.position().add(now[0] == 2 ? up.forward().scale(4) : up.right().scale(-now[0] * 3.5)).subtract(me.position()).multiply(1, 0, 1);
+            if (to.length() > 1) me.setDeltaMovement(me.getDeltaMovement().add(to.normalize().scale(0.098)));
+        }
+        var giant = name.startsWith("G_") || name.equals("P4_LOSA") || name.equals("P4_ECLIPSE") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+        face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
         if (Cinematic.isActive()) {
             // (his grab has a camera of its own)
         } else if (turn % 2 == 0) mc.setCameraEntity(me);
@@ -552,6 +562,10 @@ final class FightBot {
                 // El Gigante's: the whole of it, from off to one side
                 look = g.loose() ? g.piece(0).add(0, -2, 0) : g.base().add(g.forward().scale(9)).add(0, 11, 0);
                 at = look.add(g.forward().scale(g.loose() ? 14 : 30)).add(g.right().scale(g.loose() ? 12 : 17)).add(0, g.loose() ? 7 : 4, 0);
+                if (up != null) {
+                    look = g.base().add(g.forward().scale(11)).add(0, 22, 0);
+                    at = look.add(g.forward().scale(26)).add(g.right().scale(32)).add(0, 14, 0);
+                }
             }
             Vec3 d = look.add(0, 1.0, 0).subtract(at.add(0, outside.getEyeHeight(), 0));
             outside.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, (float) -(Mth.atan2(d.y, Math.hypot(d.x, d.z)) * Mth.RAD_TO_DEG));

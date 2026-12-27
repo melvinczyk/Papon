@@ -36,11 +36,17 @@ final class Espada {
 
     Espada(PaponBossEntity him) { this.him = him; }
 
-    static boolean mine(BossState s) { return s == BossState.P3_MACHETE || s == BossState.P3_FLASH || s == BossState.P4_FILO; }
+    static boolean mine(BossState s) { return s == BossState.P3_MACHETE || s == BossState.P3_FLASH || s == BossState.P4_FILO || s == BossState.P4_TRIO || s == BossState.P4_LOSA; }
+
+    void clear() {
+        string.clear();
+        i = clock = 0;
+        him.act(0);
+    }
 
     // ------------------------------------------------------------------ the strings
 
-    private void add(Blow b, int wait, boolean gone) { string.add(new Step(b, wait, gone)); }
+    void add(Blow b, int wait, boolean gone) { string.add(new Step(b, wait, gone)); }
 
     private int held() { return 24 + him.getRandom().nextInt(10); }
 
@@ -86,10 +92,17 @@ final class Espada {
             him.say(him.getBossState() == BossState.P3_FLASH ? "p3_flash" : him.getBossState() == BossState.P4_FILO ? "p4_martillo" : "p3_combo", 40);
         }
         him.getNavigation().stop();
-        if (target == null || !target.isAlive() || i >= string.size()) {
+        if (target == null || !target.isAlive() || !run(level, target)) {
             him.noPhysics = false;
             him.setBossState(BossState.IDLE);
-            return;
+        }
+    }
+
+    /** The next tick of whatever he has been given to do with it. @return whether there was anything. */
+    boolean run(ServerLevel level, LivingEntity target) {
+        if (i >= string.size()) {
+            if (him.act() != 0 && him.getBossState() != BossState.P4_FILO && him.muertosFight()) him.act(0);
+            return false;
         }
         Step s = string.get(i);
         clock++;
@@ -121,8 +134,9 @@ final class Espada {
             i++;
             clock = 0;
             // you ran: he does not walk after you
-            if (i < string.size() && !string.get(i).gone && string.get(i).blow != Blow.DOWN && him.distanceTo(target) > 8) string.set(i, new Step(Blow.DOWN, 17, false));
+            if (i < string.size() && !string.get(i).gone && string.get(i).blow != Blow.DOWN && him.distanceTo(target) > 8 && him.getBossState() != BossState.P4_LOSA) string.set(i, new Step(Blow.DOWN, 17, false));
         }
+        return true;
     }
 
     private void begin(ServerLevel level, LivingEntity target, Step s) {
@@ -133,7 +147,7 @@ final class Espada {
         // gone; what he leaves goes off behind you; and there he is, on the side you were running to, at your back, or in your face
         Vec3 was = foot(), p = him.predict(target, 7), run = p.subtract(target.position()).multiply(1, 0, 1);
         Fx.flash(level, him.position().add(0, 1.2, 0), 2F);
-        him.jarana().burst(level, was, 20, 2.6, 0.2F, Jarana.GOLD);
+        if (!him.muertosFight()) him.jarana().burst(level, was, 20, 2.6, 0.2F, Jarana.GOLD);
         run = run.lengthSqr() < 0.04 ? Vec3.directionFromRotation(0, target.getYRot()) : run.normalize();
         Vec3 to = in(p.add(run.yRot(new float[]{0, 0.7F, -0.7F, 3.14F}[him.getRandom().nextInt(4)]).scale(3.3)));
         him.setPos(to.x, floor(), to.z);
@@ -167,15 +181,15 @@ final class Espada {
                 Sol.cue(level, foot, "machete_cut", 2.8F, s.blow == Blow.R ? 1 : 1.1F);
                 PaponNetwork.shake(level, foot, 20, 0.35F, 6);
                 // where you are off to
-                him.jarana().burst(level, in(him.predict(target, 13)), 14, 2.4, 0.2F, Jarana.RED);
+                if (!him.muertosFight()) him.jarana().burst(level, in(him.predict(target, 13)), 14, 2.4, 0.2F, Jarana.RED);
             }
             case SPIN -> {
-                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 13F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), 0.35);
+                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 13F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), him.getBossState() == BossState.P4_TRIO ? 0.95 : 0.35);
                 for (int k = 0; k < 3; k++) Fx.slash(level, him.position().add(0, 1.2, 0), him.getYRot() + 120 * k, 7F, k == 0 ? Sol.WHITE : Sol.GOLD);
                 Sol.cue(level, foot, "machete_cut", 3.2F, 0.82F);
                 PaponNetwork.shake(level, foot, 26, 0.5F, 8);
                 // out of its way is into the next one
-                for (int k = 0; k < 11; k++) burst(level, foot.add(Math.cos(k * 0.571) * 7.6, 0, Math.sin(k * 0.571) * 7.6), 14, 2.1, 0.2F, Jarana.GOLD);
+                if (!him.muertosFight()) for (int k = 0; k < 11; k++) burst(level, foot.add(Math.cos(k * 0.571) * 7.6, 0, Math.sin(k * 0.571) * 7.6), 14, 2.1, 0.2F, Jarana.GOLD);
             }
             case DOWN -> {
                 him.noPhysics = false;
@@ -189,7 +203,7 @@ final class Espada {
                 Sol.cue(level, at, "machete_down", 3.4F, 1);
                 PaponNetwork.shake(level, at, 40, 0.9F, 14);
                 him.mashRing(level, at, 0.55);
-                if (last || him.rage()) him.jarana().bloom(level, at, 14, him.rage() ? 5 : 4, 0.2F, Jarana.RED);
+                if (!him.muertosFight() && (last || him.rage())) him.jarana().bloom(level, at, 14, him.rage() ? 5 : 4, 0.2F, Jarana.RED);
                 if (last) him.crowdReact(level, CrowdMood.ROAR, 50);
             }
         }
@@ -201,12 +215,15 @@ final class Espada {
 
     private double floor() {
         Vec3 c = him.devCentre();
+        if (him.getBossState() == BossState.P4_LOSA && him.losa.top() != null) return him.losa.top();
         return c != null ? c.y : him.groundY(him.position());
     }
 
     private Vec3 foot() { return new Vec3(him.getX(), floor(), him.getZ()); }
 
     private Vec3 in(Vec3 p) {
+        if (him.getBossState() == BossState.P4_LOSA) return him.losa.in(p);
+        if (him.muertosFight()) return him.sand(p, 1.5);
         Vec3 c = him.devCentre();
         Vec3 q = c == null ? p : Bronca.inside(c, p, 1.5);
         return new Vec3(q.x, floor(), q.z);

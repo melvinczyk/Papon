@@ -50,7 +50,7 @@ public final class ClientEvents {
         if (mc.isPaused()) return;
         CullingCompat.tick();
         // held in El Gigante's fist (La Mano) there is no "Press Shift to dismount": you cannot
-        if (mc.player != null && mc.player.getVehicle() instanceof com.groid.papon.boss.SpiritGiantEntity) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
+        if (mc.player != null && (mc.player.getVehicle() instanceof com.groid.papon.boss.SpiritGiantEntity || mc.player.getVehicle() instanceof com.groid.papon.boss.LosaEntity)) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
         ScreenShake.tick();
         Cinematic.tick();
         SongPlayer.tick();
@@ -60,6 +60,7 @@ public final class ClientEvents {
         PyroShow.tick();
         GiantGrabHud.tick();
         OutView.tick();
+        LosaRenderer.slide();
         PillowClient.tick();
         PotatoSky.tick();
     }
@@ -92,6 +93,7 @@ public final class ClientEvents {
         ScreenShake.apply(event);
         PillowClient.camera(event);
         MakimaRider.camera(event);
+        LosaRenderer.camera(event);
         OutView.camera(event);
         SkylineCockpit.camera(event);
         String phase = com.groid.papon.client.dev.AutoShot.shakePhase();

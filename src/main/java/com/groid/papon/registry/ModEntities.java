@@ -176,6 +176,16 @@ public final class ModEntities {
                     .updateInterval(20)
                     .build(PaponMod.id("sky_serpent").toString()));
 
+    // Phase four: the piece of the floor El Gigante tears up and holds over the arena (boss/Losa)
+    public static final RegistryObject<EntityType<com.groid.papon.boss.LosaEntity>> LOSA = REGISTRY.register("losa",
+            () -> EntityType.Builder.<com.groid.papon.boss.LosaEntity>of(com.groid.papon.boss.LosaEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(32)
+                    .updateInterval(20)
+                    .build(PaponMod.id("losa").toString()));
+
     // His echoes (Los Tres Chefs): see-through copies of him in the air that throw cleavers
     public static final RegistryObject<EntityType<com.groid.papon.boss.PaponEchoEntity>> PAPON_ECHO = REGISTRY.register("papon_echo",
             () -> EntityType.Builder.<com.groid.papon.boss.PaponEchoEntity>of(com.groid.papon.boss.PaponEchoEntity::new, MobCategory.MISC)

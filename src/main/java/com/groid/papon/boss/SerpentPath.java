@@ -117,6 +117,12 @@ public final class SerpentPath {
         return 0;
     }
 
+    /** ...and how far into it the end of its straight is. */
+    public double biteLength(double s0) {
+        for (Piece p : dives) if (Math.abs(p.s0 - s0) < 1e-6) return p.l1 + p.line;
+        return 0;
+    }
+
     /** A ring starting there: how far into it the floor ring starts (the way down), and how long the ring itself is. */
     public double[] ringSpan(double s0) {
         for (RingPiece p : rings) if (Math.abs(p.s0 - s0) < 1e-6) return new double[]{p.l1, p.lap};

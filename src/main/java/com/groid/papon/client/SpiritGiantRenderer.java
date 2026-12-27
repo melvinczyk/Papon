@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
  * What it is about to do is shown in the world and only there (2026-12-27, the user: "stop having the warnings on screen all the time"): its body, and marks on the floor.
  */
 public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
-    private static final ResourceLocation WHITE = PaponMod.id("textures/misc/white.png");
+    static final ResourceLocation WHITE = PaponMod.id("textures/misc/white.png");
     private static final int[] CYAN = {60, 214, 255}, PINK = {255, 60, 170}, VIOLET = {200, 100, 255}, BLOOD = {255, 40, 80}, EMBER = {255, 110, 60};
     private static final int[] GHOST = {64, 30, 104}, GHOST_HAND = {84, 44, 132};
     private static final int FULL = LightTexture.FULL_BRIGHT;

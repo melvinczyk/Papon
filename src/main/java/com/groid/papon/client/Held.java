@@ -44,7 +44,7 @@ final class Held {
             case RALLADOR -> grater(Mth.clamp((t - 2) / 4, 0, 1) * Mth.clamp((66 - t) / 4, 0, 1), buffers, light);
             case PUNO_PURE -> fist(t, buffers, light);
             case P4_ULTIMA -> machete(1, (b.act() & 1) == 1, t, buffers);
-            case P3_MACHETE, P3_FLASH, P4_FILO -> machete(Mth.clamp((t - 1) / 3, 0, 1), (b.act() & 1) == 1, t, buffers);
+            case P3_MACHETE, P3_FLASH, P4_FILO, P4_TRIO, P4_LOSA -> machete(Mth.clamp((t - 1) / 3, 0, 1), (b.act() & 1) == 1, t, buffers);
             default -> {}
         }
         SEEN[0] = SEEN[1] = false;

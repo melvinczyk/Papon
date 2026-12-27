@@ -491,7 +491,15 @@ public enum BossState {
     /** La Ultima Vela: stay in the light. */
     P4_ULTIMA(486),
     /** El Filo de Obsidiana: the blade again, longer strings of it. */
-    P4_FILO(260);
+    P4_FILO(260),
+    /** The three of them at once (boss/Trio). */
+    P4_TRIO(400),
+    /** Hung from the sky: a piece of the floor torn up and held overhead, you on it (boss/Losa). */
+    P4_LOSA(620),
+    /** The eclipse: the moon pulled down, its mouth open (boss/Eclipse). */
+    P4_ECLIPSE(640),
+    /** Inside the serpent: the two of them one, and the wall; up its back to him (boss/Viva). */
+    P4_VIVA(900);
 
 
     public final int duration;
@@ -534,7 +542,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_FILO.ordinal();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_VIVA.ordinal();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

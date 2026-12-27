@@ -92,6 +92,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.PAPON_ECHO.get(), EchoRenderer::new);
         event.registerEntityRenderer(ModEntities.BEAM.get(), BeamRenderer::new);
         event.registerEntityRenderer(ModEntities.SPIRIT_GIANT.get(), SpiritGiantRenderer::new);
+        event.registerEntityRenderer(ModEntities.LOSA.get(), LosaRenderer::new);
         event.registerEntityRenderer(ModEntities.SKY_SERPENT.get(), SkySerpentRenderer::new);
         event.registerEntityRenderer(ModEntities.SALSA_DANCER.get(), SalsaDancerRenderer::new);
         event.registerEntityRenderer(ModEntities.MARIACHI.get(), MariachiRenderer::new);

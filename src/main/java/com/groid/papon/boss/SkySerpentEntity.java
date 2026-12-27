@@ -153,6 +153,23 @@ public class SkySerpentEntity extends Entity {
         return (int) Math.ceil((lead + down) / SPEED);
     }
 
+    /**
+     * A strike off its orbit at {@code s0} along its path, by {@code a} to {@code b} and on the way it is going; asked for again with the same {@code s0} it bends after whoever it is for.
+     * @return ticks from now till its head is at {@code b}
+     */
+    public int snap(Vec3 a, Vec3 b, double s0) {
+        CompoundTag old = entityData.get(DATA_DIVES);
+        ListTag list = new ListTag(), d = new ListTag(), prev = old.getList("d", Tag.TAG_LIST);
+        for (Tag t : prev) if (((ListTag) t).getDouble(0) != s0) list.add(t);
+        while (list.size() > 1) list.remove(0);
+        for (double v : new double[]{s0, a.x, a.y, a.z, b.x, b.y, b.z}) d.add(net.minecraft.nbt.DoubleTag.valueOf(v));
+        list.add(d);
+        CompoundTag tag = old.copy();
+        tag.put("d", list);
+        entityData.set(DATA_DIVES, tag);
+        return (int) Math.ceil((s0 + path().biteLength(s0) - head(0)) / SPEED);
+    }
+
     /** Whether the last dive (or ring) is still going (its body is still low). */
     public boolean busy() {
         SerpentPath p = path();
