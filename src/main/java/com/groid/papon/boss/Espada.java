@@ -176,7 +176,7 @@ final class Espada {
         boolean last = i == string.size() - 1;
         switch (s.blow) {
             case R, L -> {
-                for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, REACH, 85)) if (him.strike(e, 11F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.25), 0.2);
+                for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, REACH, 85)) if (him.strike(e, 9F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.25), 0.2);
                 Fx.slash(level, him.position().add(0, 1.3, 0).add(way.scale(1.8)), him.getYRot(), 6.5F, Sol.GOLD);
                 Sol.cue(level, foot, "machete_cut", 2.8F, s.blow == Blow.R ? 1 : 1.1F);
                 PaponNetwork.shake(level, foot, 20, 0.35F, 6);
@@ -184,7 +184,7 @@ final class Espada {
                 if (!him.muertosFight()) him.jarana().burst(level, in(him.predict(target, 13)), 14, 2.4, 0.2F, Jarana.RED);
             }
             case SPIN -> {
-                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 13F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), him.getBossState() == BossState.P4_TRIO ? 0.95 : 0.35);
+                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 11F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), him.getBossState() == BossState.P4_TRIO ? 0.95 : 0.35);
                 for (int k = 0; k < 3; k++) Fx.slash(level, him.position().add(0, 1.2, 0), him.getYRot() + 120 * k, 7F, k == 0 ? Sol.WHITE : Sol.GOLD);
                 Sol.cue(level, foot, "machete_cut", 3.2F, 0.82F);
                 PaponNetwork.shake(level, foot, 26, 0.5F, 8);
@@ -196,7 +196,7 @@ final class Espada {
                 him.setFlying(false);
                 him.setPos(at.x, floor(), at.z);
                 him.setDeltaMovement(Vec3.ZERO);
-                for (LivingEntity e : near(level, at, UNDER)) if (him.strike(e, 17F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.4), 0.7);
+                for (LivingEntity e : near(level, at, UNDER)) if (him.strike(e, 14F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.4), 0.7);
                 Fx.land(level, at, 7);
                 Fx.chunks(level, at.add(0, 0.4, 0), 26, 0.55F, 0xE8CF94, 1);
                 for (int k = 0; k < 8; k++) Fx.jet(level, at.add(Math.cos(k * 0.785) * 2, 0.1, Math.sin(k * 0.785) * 2), new Vec3(0, 0.8, 0), 1.6F, k % 2 == 0 ? Sol.WHITE : Sol.GOLD);

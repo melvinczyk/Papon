@@ -77,7 +77,7 @@ public final class NightLight {
                     b -> b.inColiseum() || b.getBossState() == com.groid.papon.boss.BossState.P6_OPEN).stream().findFirst().orElse(null);
             if (boss != null) {
                 want = boss.night();
-                ultima = boss.getBossState() == com.groid.papon.boss.BossState.P4_ULTIMA && boss.ticksInState() < 440;
+                ultima = boss.getBossState() == com.groid.papon.boss.BossState.P4_ULTIMA && boss.ticksInState() < 447;
                 // (his truck is under the real sky: only as much night as there is not already)
                 if (!boss.inColiseum()) want *= Mth.clamp((mc.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1);
                 // (his end has light of its own, and no fires of his: the stands were brown with them)

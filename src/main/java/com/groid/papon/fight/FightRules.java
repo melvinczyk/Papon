@@ -46,6 +46,8 @@ public final class FightRules {
     public double absorption = 8;
     /** The most of anybody's health that can go in a second and a half, whatever lands together: no combo kills from full. */
     public double mostAtOnce = 0.7;
+    /** The most of it that any one blow of his can take. */
+    public double mostABlow = 0.45;
     /** Whether charms (Curios) work in it. */
     public boolean charms = false;
     /** Seconds in the air after dying, while somebody else is still up. */
@@ -129,6 +131,7 @@ public final class FightRules {
         r.healAtOnce = num(o, "healing_at_once", r.healAtOnce);
         r.absorption = num(o, "absorption", r.absorption);
         r.mostAtOnce = num(o, "most_lost_at_once", r.mostAtOnce);
+        r.mostABlow = num(o, "most_lost_to_one_blow", r.mostABlow);
         if (o.has("charms_work")) r.charms = o.get("charms_work").getAsBoolean();
         r.returnSeconds = (int) num(o, "return_seconds", r.returnSeconds);
         return r;
@@ -141,7 +144,7 @@ public final class FightRules {
         o.addProperty("_help", "Chef Papon's fight: everybody in it has the same stats, whatever they wear. Read again a few seconds after it is saved. player_stats: attribute -> exactly how much of it "
                 + "everybody has; leave_alone: attributes the fight does not touch; every other attribute is what a player with nothing on has. damage_per_second: what anybody's weapon does to him in a "
                 + "second of full swings. crit: a jumping crit against a plain swing. full_shot: a full bow shot against a second of swings. other_damage: spells, summons, auras and thorns "
-                + "together, against a second of swings (nothing while the same player is swinging). each_extra_player: how much tougher he gets with each player on their feet after the first. healing: food, potions and regeneration together, a second and at once (there is no lifesteal). most_lost_at_once: the most of anybody's health that can go in 1.5 s. charms_work: whether anything worn as a charm does anything. return_seconds: "
+                + "together, against a second of swings (nothing while the same player is swinging). each_extra_player: how much tougher he gets with each player on their feet after the first. healing: food, potions and regeneration together, a second and at once (there is no lifesteal). most_lost_at_once: the most of anybody's health that can go in 1.5 s. most_lost_to_one_blow: and to any one of his blows. charms_work: whether anything worn as a charm does anything. return_seconds: "
                 + "how long somebody who died watches from the air while the others fight on.");
         JsonObject s = new JsonObject();
         stats.forEach((k, v) -> s.addProperty(k.toString(), v));
@@ -161,6 +164,7 @@ public final class FightRules {
         o.addProperty("healing_at_once", healAtOnce);
         o.addProperty("absorption", absorption);
         o.addProperty("most_lost_at_once", mostAtOnce);
+        o.addProperty("most_lost_to_one_blow", mostABlow);
         o.addProperty("charms_work", charms);
         o.addProperty("return_seconds", returnSeconds);
         return o;

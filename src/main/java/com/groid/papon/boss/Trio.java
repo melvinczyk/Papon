@@ -192,6 +192,14 @@ final class Trio {
         if (s.in == null) s.in = look;
         s.in = s.in.lerp(look, 0.12);
         s.in = s.in.lengthSqr() < 0.01 ? look : s.in.normalize();
+        Soles soles = him.mictlan.soles();
+        Vec3 shelter = soles.shelter();
+        if (shelter != null) {
+            // (never through the one place there is to stand)
+            Vec3 off = p.subtract(shelter).multiply(1, 0, 1);
+            double clear = Soles.HOLE + BITE + 2;
+            if (off.length() < clear) p = shelter.add((off.lengthSqr() < 0.01 ? s.in : off.normalize()).scale(clear)).with(net.minecraft.core.Direction.Axis.Y, p.y);
+        } else if (soles.swimming()) p = p.add(s.in.yRot(s.k == 0 ? 1.57F : -1.57F).scale(2.4));          // (up to your neck in it you are slow: to one side of you, and seen for longer)
         s.bite = p;
         s.shuts = level.getGameTime() + sp.snap(p.subtract(s.in.scale(9)).add(0, 16, 0), p.add(s.in.scale(0.6)).add(0, 0.5, 0), s.s0);
     }
@@ -203,9 +211,10 @@ final class Trio {
             SkySerpentEntity sp = him.serpent(level, s.k);
             if (sp == null || now > s.shuts + 110) return true;
             int in = (int) (s.shuts - now);
-            if (in > LOCK && now % 2 == 0 && s.at.isAlive()) aim(sp, s, level);
+            int lock = him.mictlan.soles().swimming() ? 32 : LOCK;
+            if (in > lock && !s.set && now % 2 == 0 && s.at.isAlive()) aim(sp, s, level);
             if (in == LOCK + 12) sp.roar();
-            if (in <= LOCK && !s.set) {
+            if (in <= lock && !s.set) {
                 s.set = true;
                 Fx.warnClosing(level, s.bite, (float) BITE, JADE, Math.max(1, in));
                 level.playSound(null, s.bite.x, s.bite.y + 8, s.bite.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 4.0F, 1.3F);

@@ -5752,7 +5752,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     boolean hot() { return isPhaseTwo() && !ascendedFight() && getHealth() < getMaxHealth() * 0.625F; }
 
     /** How hard he hits for it. */
-    private float press() { return !isPhaseTwo() ? 1 : muertosFight() ? p4StageReached >= 3 ? 1.65F : 1.5F : ascendedFight() ? fury() ? 1.5F : 1.35F : hot() ? 1.3F : 1.2F; }
+    private float press() { return !isPhaseTwo() ? 1 : muertosFight() ? p4StageReached >= 3 ? 1.35F : 1.25F : ascendedFight() ? fury() ? 1.5F : 1.35F : hot() ? 1.3F : 1.2F; }
 
     /** Phase three's fight: the golden god, before the dead. */
     private boolean goldFight() { return ascendedFight() && !muertosFight(); }

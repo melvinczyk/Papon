@@ -129,7 +129,7 @@ final class ArenaBot {
                 return dt == AHEAD ? Math.min(0.9, 0.06 * Math.max(0, best - 0.5)) : 0;
             });
         }
-        if (him.shadow != null) all.add((x, z, dt) -> dt == AHEAD ? Math.min(0.9, 0.12 * Math.max(0, Math.hypot(x - him.shadow.x, z - him.shadow.z) - 1.6)) : 0);
+        if (him.shadow != null) all.add((x, z, dt) -> dt == AHEAD ? 0.04 * Math.max(0, Math.hypot(x - him.shadow.x, z - him.shadow.z) - 1.6) : 0);
         if (all.isEmpty()) return null;
         // (the kerb is no way out)
         Vec3 c = him.centre;

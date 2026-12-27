@@ -536,7 +536,7 @@ public final class Fight {
             if (f.now < c.safeUntil) blow = 0;
             double lately = 0;
             for (double[] l : c.lost) lately += l[1];
-            blow = FightMath.fair(blow, lately, e.getMaxHealth(), r.mostAtOnce);
+            blow = FightMath.fair(Math.min(blow, e.getMaxHealth() * r.mostABlow), lately, e.getMaxHealth(), r.mostAtOnce);
             double soaked = Math.min(c.yellow, blow);
             e.setAbsorptionAmount((float) (c.yellow - soaked));
             c.gold = e.getAbsorptionAmount();

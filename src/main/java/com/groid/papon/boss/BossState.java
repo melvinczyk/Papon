@@ -489,7 +489,7 @@ public enum BossState {
     /** El Juego de Pelota: hit it back. */
     P4_PELOTA(700),
     /** La Ultima Vela: stay in the light. */
-    P4_ULTIMA(486),
+    P4_ULTIMA(493),
     /** El Filo de Obsidiana: the blade again, longer strings of it. */
     P4_FILO(260),
     /** The three of them at once (boss/Trio). */

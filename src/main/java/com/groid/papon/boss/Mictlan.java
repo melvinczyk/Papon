@@ -75,6 +75,8 @@ public final class Mictlan {
     private static final double WIDE = 19;
     private final Map<Integer, Integer> hurt = new HashMap<>();
 
+    Soles soles() { return soles; }
+
     // ------------------------------------------------------------------ El Juego de Pelota
 
     private static final int SERVE = 26, LOCK = 13;
@@ -244,7 +246,7 @@ public final class Mictlan {
     // ------------------------------------------------------------------ La Ultima Vela
 
     static final double LIGHT = 5.2;
-    private static final int LAST = 430, VELA = 486;
+    private static final int LAST = 430, FALLS = 29, VELA = 493;
     private static final int[] OUT = {120, 205, 285, 355};
     private final List<UUID> candles = new ArrayList<>();
     private final Map<Integer, Integer> dark = new HashMap<>();
@@ -306,14 +308,14 @@ public final class Mictlan {
             cutTo = last != null ? last.position() : him.sand(c, 2);
             him.setPos(cutTo.x, floor + 11, cutTo.z);
             him.act(++swings << 3 | 3 << 1);
-            Fx.warnClosing(level, cutTo, 6.2F, RED, 22);
+            Fx.warnClosing(level, cutTo, 6.2F, RED, FALLS);
             Sol.cue(level, cutTo, "sun_gather", 5F, 0.6F);
         }
         int u = t - LAST;
-        if (u < 22) {
-            him.setDeltaMovement(new Vec3(0, u < 16 ? 0 : (floor - him.getY()) / (22 - u), 0));
-            if (u == 18) him.act(++swings << 3 | 3 << 1 | 1);
-        } else if (u == 22) {
+        if (u < FALLS) {
+            him.setDeltaMovement(new Vec3(0, u < FALLS - 6 ? 0 : (floor - him.getY()) / (FALLS - u), 0));
+            if (u == FALLS - 4) him.act(++swings << 3 | 3 << 1 | 1);
+        } else if (u == FALLS) {
             him.noPhysics = false;
             him.setFlying(false);
             him.setPos(cutTo.x, floor, cutTo.z);
@@ -423,7 +425,7 @@ public final class Mictlan {
     }
 
     /** In the dark nothing finds him but in the moment of his cut. */
-    boolean hidden() { return him.getBossState() == BossState.P4_ULTIMA && him.ticksInState() < LAST + 22 && (cut < 9 || cut < 0); }
+    boolean hidden() { return him.getBossState() == BossState.P4_ULTIMA && him.ticksInState() < LAST + FALLS && (cut < 9 || cut < 0); }
 
     // ------------------------------------------------------------------ what the arena throws while he is at something else
 
@@ -477,7 +479,7 @@ public final class Mictlan {
         if (s == BossState.P4_ULTIMA) {
             if (cut >= 0 && cut <= 20) Jarana.line(out, cutFrom, cutTo, 2.0, Math.max(0, 17 - cut), cut);
             int u = him.ticksInState() - LAST;
-            if (u >= 0 && u <= 22) out.add(new double[]{cutTo.x, cutTo.z, 6.5, 22 - u, u});
+            if (u >= 0 && u <= FALLS) out.add(new double[]{cutTo.x, cutTo.z, 6.5, FALLS - u, u});
         }
     }
 

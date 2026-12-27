@@ -44,6 +44,17 @@ final class Soles {
 
     Soles(PaponBossEntity him) { this.him = him; }
 
+    /** The hole in the sky, while it is the only place there is (null: none). */
+    @Nullable Vec3 shelter() { return on(2) ? hole : null; }
+
+    /** The bowl is full of water. */
+    boolean swimming() { return on(3); }
+
+    private boolean on(int sun) {
+        int t = him.ticksInState();
+        return him.getBossState() == BossState.P4_SOLES && t >= SUN[sun] && t < SUN[sun + 1];
+    }
+
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
         if (him.devCentre() == null || target == null || t >= LAST) {
             him.setBossState(BossState.IDLE);
@@ -88,7 +99,7 @@ final class Soles {
 
     // ------------------------------------------------------------------ the jaguars
 
-    private static final int CROUCH = 9, LEAP = 15, BACK = 22, PACK = 128;
+    private static final int CROUCH = 9, LEAP = 18, BACK = 22, PACK = 128;
     private static final double RING = 11, CLAWS = 2.3;
 
     /** One of the pack: its place in it; and in a leap, since when, from where, where to. */

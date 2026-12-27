@@ -172,7 +172,7 @@ final class FightBot {
     // ------------------------------------------------------------------ are they all the same
 
     private static int step, since, swings;
-    private static double before;
+    private static double before, alone;
     private static float hp;
 
     private static void next(int t) {
@@ -233,14 +233,23 @@ final class FightBot {
             }
             case 2 -> {
                 if (k == 60) before = b.getHealth();
-                if (k > 60 && k <= 160) there(mc, w -> {
+                // (and again with somebody else on their feet beside them: he is as tough as the two of them)
+                if (k == 170) there(mc, w -> partner(w.b, true));
+                if (k == 230) before = b.getHealth();
+                if (k > 60 && k <= 160 || k > 230 && k <= 330) there(mc, w -> {
                     w.b.setBossState(BossState.IDLE);
                     w.b.hurt(w.b.damageSources().playerAttack(w.p), 1_000_000F);
                 });
                 if (k == 166) {
                     double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth();
                     double most = r.damagePerSecond * (2 + r.crit * 5);
+                    alone = did;
                     check("a million a tick for five seconds", did > r.damagePerSecond && did <= most * 1.02, did, most);
+                }
+                if (k == 336) {
+                    double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth(), of = alone / (1 + r.extraPlayer);
+                    check("the same from one of two", near(did, of, of * 0.1), did, of);
+                    there(mc, w -> partner(w.b, false));
                     next(t);
                 }
             }
@@ -253,6 +262,14 @@ final class FightBot {
                     float was = w.p.getHealth();
                     w.p.hurt(ModDamage.of(l, ModDamage.SPATULA, w.b, w.b), 10F);
                     check("a blow of ten through netherite, protection XX and armour", near(was - w.p.getHealth(), 10, 0.01), was - w.p.getHealth());
+                });
+                if (k == 100) there(mc, w -> {
+                    w.p.setHealth(w.p.getMaxHealth());
+                    Fight.of(w.b).whole(w.p);
+                    w.p.invulnerableTime = 0;
+                    float was = w.p.getHealth();
+                    w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 100F);
+                    check("one blow is never half of anybody", near(was - w.p.getHealth(), r.mostABlow * w.p.getMaxHealth(), 0.1), was - w.p.getHealth());
                 });
                 if (k == 60) there(mc, w -> {
                     float was = w.p.getHealth();
@@ -272,9 +289,9 @@ final class FightBot {
                     w.p.getAbilities().mayfly = false;
                     w.p.onUpdateAbilities();
                 });
-                if (k == 120) {
+                if (k == 160) {
                     there(mc, w -> {
-                        w.p.setHealth(w.p.getMaxHealth());
+                        Fight.of(w.b).whole(w.p);
                         for (int i = 0; i < 6; i++) {
                             w.p.invulnerableTime = 0;
                             w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 15F);
@@ -607,6 +624,7 @@ final class FightBot {
             double far = w.p.distanceTo(w.b);
             w.p.setHealth(1.5F);
             w.b.solo = BossState.IDLE;
+            w.b.devPhaseFour(3);
             for (int i = 0; i < 40 && !w.b.getBossState().theEnd(); i++) {
                 w.b.setBossState(BossState.IDLE);
                 w.b.drop(0.4F);
@@ -983,6 +1001,12 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
         }
         Vec3 way = ArenaBot.way(mc, me, jump);
+        // (it stands to the ball and keeps its eyes on it: whoever turns to run has hit nothing)
+        if (ball != null && !misses && ball.distanceTo(me.getEyePosition()) < 14) {
+            face(me, ball, 180);
+            keys(mc, 0, 0, jump[0], false);
+            return true;
+        }
         // (nothing of it is coming here: then it is him)
         boolean duck = ArenaBot.duck(me.position()) && !jump[0];
         mc.options.keyShift.setDown(duck);
