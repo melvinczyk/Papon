@@ -247,6 +247,7 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
   `[truck]`. Vendor `IDLE → TAKING_ORDER → COOKING → SERVING`; with him at the window `INSPECTING → TacoBoss.startFight`: the boss plays the unmasking
   himself (`BossState.TRUCK`, 2026-12-24). Dialogue = lang keys `speech.papon.<who>.<line>` (+ `.gloss`).
 
+- **The maestro's reunion (2026-12-27)**: after he runs through him he cries and says it (`Ofrenda.MISSED`, `voice.band.finale_missed`, `MariachiEntity.sob`, `fin_maestro`'s HOLD); no mic stand on a finale actor. A cue at tick 0 of an engine scene is never run (the credits' song: `state(1, ...)`); from his throne on the stands are silent (`CrowdSounds`).
 - **The domain (`journey/TruckDomain`, 2026-12-26)**: opening the truck (and a second coupon at it) flattens a superflat field (`[truck] domainRadius` 48, round the boss's landing) outside the truck's own footprint/lane/van pad (`TacoTruck.footprint`); every block and chest is saved (`papon_truck_domain`) and put back when the boss is gone (`PaponBossEntity.remove`). Sites: `JourneyPlanner.roughness` (8 driest candidates), `Terrain.findInlandSpotNear` picks the flattest within 40.
 
 ## The boss

@@ -170,7 +170,7 @@ final class ShowCamera {
         // round, and he looks up at him
         add(MAESTRO + 102, "jefe4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.7, 2.2, 571.9), who("maestro", WISPS - 1, 0.58), 30F), 0.35 * Cam.ease(k)), t -> List.of(one("maestro", t, 0.7)));
         // (2026-12-26, the user: "they should reunite ... start crying saying how much he missed him") both of them, close, while he says it
-        add(MISSED + Ofrenda.MISSED_T + 4, "missed4", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(16.6, 2.2, 570.4), v(13.7, 1.75, 569.4), 40F), 0.45 * Cam.ease(k)), t -> List.of(ghost(t), one("maestro", t, 0.7)));
+        add(MISSED + Ofrenda.MISSED_T + 4, "missed4", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(17.6, 2.3, 570.5), v(13.6, 1.9, 569.5), 44F), 0.45 * Cam.ease(k)), t -> List.of(ghost(t), one("maestro", t, 0.7)));
         // and over his head: him, who for once has nothing to say; a hand on that head, or as near as it gets
         add(WISPS, "jefe5", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(16.1, 2.3, 566.9), v(13.6, 1.8, 570.4), 42F), 0.25 * Cam.ease(k)), t -> List.of(ghost(t)));
         // past his ear and round the whole hall, the camera turning after them
