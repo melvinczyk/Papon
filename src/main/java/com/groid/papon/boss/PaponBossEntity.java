@@ -12961,6 +12961,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     // ---- La Pista de los Muertos
 
     private final java.util.Set<Long> pistaHits = new java.util.HashSet<>();
+    private final java.util.Map<Integer, Integer> pistaHurt = new java.util.HashMap<>();
 
     /**
      * La Pista de los Muertos (about 9 s): "The floor is yours, amigo!" He drops into the middle of the floor and it lights up
@@ -12976,6 +12977,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             entityData.set(DATA_P4SEED, random.nextInt(1 << 20));
             entityData.set(DATA_P4PROP, 0);
             pistaHits.clear();
+            pistaHurt.clear();
             say("p4_pista", 50);
             crowdReact(level, CrowdMood.CHEER, 60);
         }
@@ -13007,8 +13009,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (e.getY() > floor + 4.5) continue;
                 int i = Fiesta.cell(e.getX() - c.x), j = Fiesta.cell(e.getZ() - c.z);
                 if (!Fiesta.tile(i, j, a, b) || !Fiesta.pistaLit(seed, m, i, j)) continue;
-                if (!pistaHits.add(((long) e.getId() << 8) | m)) continue;
+                // (one thing at a time: thrown by one, the next cannot have you before you are on your feet)
+                if (tickCount - pistaHurt.getOrDefault(e.getId(), -99) < 30 || !pistaHits.add(((long) e.getId() << 8) | m)) continue;
                 if (deadHit(e, 0.14F)) {
+                    pistaHurt.put(e.getId(), tickCount);
                     e.setDeltaMovement(e.getDeltaMovement().multiply(0.4, 0, 0.4).add(0, 0.85, 0));
                     e.hurtMarked = true;
                     e.setSecondsOnFire(2);
@@ -13021,7 +13025,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private Vec3 stepFrom = Vec3.ZERO, stepTo = Vec3.ZERO;
     private int stepAt = -99, spinAt = -99;
 
-    /** His own dancing on it: a step on every beat, closing on you, and on every fourth a whole turn, blades out (a beat's warning: he goes down on his heels, and it glints). */
+    /** His own dancing on it: a step on every beat, closing on you, and on every eighth a whole turn, blades out (a beat's warning: he goes down on his heels, and it glints). */
     private void pistaDance(ServerLevel level, @Nullable LivingEntity target, int t, double floor) {
         if (t == 1) stepAt = spinAt = -99;
         if (target == null) return;
@@ -13032,15 +13036,15 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int beat = (int) Math.floor(k);
         if (t > Fiesta.PISTA_LEAD && beat != (int) Math.floor(was)) {
             Vec3 f = flatTo(target.position()), side = new Vec3(-f.z, 0, f.x);
-            int n = beat % 4;
-            // in, across, in, and there he turns
-            Vec3 to = n == 3 || t < spinAt + 6 ? position() : target.position().subtract(f.scale(n == 1 ? 5 : 2.8)).add(side.scale(n == 1 ? (beat / 4 % 2 == 0 ? 4 : -4) : 0));
+            int n = beat % 8;
+            // in, across, in, across the other way, ... and on the eighth he turns
+            Vec3 to = n == 7 || t < spinAt + 6 ? position() : target.position().subtract(f.scale(n % 2 == 1 ? 5 : 2.8)).add(side.scale(n % 2 == 0 ? 0 : n == 3 ? -4 : 4));
             Vec3 d = to.subtract(position()).multiply(1, 0, 1);
             if (d.length() > 7) d = d.normalize().scale(7);
             stepFrom = position();
             stepTo = sand(position().add(d), 2);
             stepAt = t;
-            if (n == 3) {
+            if (n == 7) {
                 spinAt = t + 13;
                 Fx.glint(level, position().add(0, 1.6, 0), 2.2F, 0xFFF0B0);
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2F, 0.5F);
@@ -13056,7 +13060,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Fx.slash(level, position().add(0, 0.7, 0), getYRot(), 5F, Fiesta.colour(beat));
         Fx.slash(level, position().add(0, 0.7, 0), getYRot() + 180, 5F, Fiesta.colour(beat + 2));
         level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 3F, 0.7F);
-        for (Player p : Jarana.all(level, this)) if (p.distanceToSqr(getX(), p.getY(), getZ()) < 4 * 4 && p.getY() < floor + 1 && deadHit(p, 0.16F)) fling(p, flatTo(p.position()).scale(0.9).add(0, 0.45, 0));
+        for (Player p : Jarana.all(level, this)) if (p.distanceToSqr(getX(), p.getY(), getZ()) < 4 * 4 && p.getY() < floor + 1 && tickCount - pistaHurt.getOrDefault(p.getId(), -99) >= 30 && deadHit(p, 0.16F)) {
+            pistaHurt.put(p.getId(), tickCount);
+            fling(p, flatTo(p.position()).scale(0.9).add(0, 0.45, 0));
+        }
     }
 
     /** A ring of fire out along the floor from {@code at} (jump it), {@code in} ticks from now. */

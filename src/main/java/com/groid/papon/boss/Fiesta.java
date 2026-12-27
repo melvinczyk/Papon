@@ -40,16 +40,16 @@ public final class Fiesta {
     public static final double TILE = 6;
     /** Ticks before its first beat (he lands in the middle and the floor lights up). */
     public static final int PISTA_LEAD = 26;
-    public static final int PISTA_MEASURES = 14;
+    public static final int PISTA_MEASURES = 13;
 
     /** The tick (into the move) of beat {@code k}. */
     public static int pistaBeat(double k) { return PISTA_LEAD + (int) Math.round(k * BEAT); }
 
     /** Measure m: its tiles flash from this beat ... */
-    public static double warnBeat(int m) { return eruptBeat(m) - (m < 8 ? 2 : 1.5); }
+    public static double warnBeat(int m) { return eruptBeat(m) - (m < 8 ? 2 : 1.75); }
 
     /** ... and go up on this one (every other beat, then faster). */
-    public static double eruptBeat(int m) { return m < 8 ? 2 + m * 2 : 16 + (m - 7) * 1.5; }
+    public static double eruptBeat(int m) { return m < 8 ? 2 + m * 2 : 16 + (m - 7) * 1.75; }
 
     /** How long a tile's fire lasts (ticks). */
     public static final int ERUPT_TICKS = 6;
@@ -86,9 +86,9 @@ public final class Fiesta {
     // ------------------------------------------------------------------ El Camino de Cempasúchil
 
     /** Bloomed by; the dead rising from .. to; it starts to wilt; it is over. */
-    public static final int CAMINO_BLOOM = 50, CAMINO_FLOOD = 44, CAMINO_FULL = 104, CAMINO_WILT = 130, CAMINO_DRAIN = 440;
+    public static final int CAMINO_BLOOM = 50, CAMINO_FLOOD = 44, CAMINO_FULL = 104, CAMINO_WILT = 98, CAMINO_DRAIN = 440;
     /** Half as wide as it is; how fast it wilts (blocks a tick: a little slower than you run); half of what a skull takes out of it. */
-    public static final double CAMINO_WIDTH = 2.6, WILT_SPEED = 0.25, GAP = 1.6;
+    public static final double CAMINO_WIDTH = 2.6, WILT_SPEED = 0.27, GAP = 1.6;
 
     /** {@code dice} (10 bits) and where it starts (offsets), in one number. */
     public static int caminoSeed(int dice, double x, double z, double a, double b) {
@@ -113,7 +113,7 @@ public final class Fiesta {
         double dir = r.nextBoolean() ? 1 : -1, far = Math.hypot(ex - sx, ez - sz), px = -(ez - sz) / far, pz = (ex - sx) / far;
         List<double[]> ctrl = new ArrayList<>();
         for (int k = 0; k < n; k++) {
-            double u = k / (n - 1.0), w = k == 0 || k == n - 1 ? 0 : (k % 2 == 0 ? 1 : -1) * dir * (5.5 + 3.5 * r.nextDouble());
+            double u = k / (n - 1.0), w = k == 0 || k == n - 1 ? 0 : (k % 2 == 0 ? 1 : -1) * dir * (4 + 2.5 * r.nextDouble());
             double x = sx + (ex - sx) * u + px * w, z = sz + (ez - sz) * u + pz * w, over = Math.hypot(x / (a - 5), z / (b - 5));
             ctrl.add(over > 1 && k > 0 ? new double[]{x / over, z / over} : new double[]{x, z});
         }
