@@ -313,7 +313,7 @@ final class Castillo {
                 p.setSecondsOnFire(4);
             }
         }
-        for (int i = 0; i < 2 + him.p4Stage() / 2; i++) him.ring(c, 10 + i * 13);
+        for (int i = 0; i < 2 + him.p4Stage() / 2; i++) him.ring(c, 10 + i * 17);
         tower.setRadius(1);
         sound(level, c, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 8, 0.6F);
         sound(level, c, SoundEvents.GENERIC_EXPLODE, 9, 0.5F);

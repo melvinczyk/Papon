@@ -5589,7 +5589,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // (a gap in the road in front of your feet: over it)
         if (getTarget() != null && camino.jump(getTarget().position())) out.add(new double[]{getTarget().getX() + 2, getTarget().getZ(), 0, 1});
         if (getTarget() != null && (getBossState() == BossState.P4_OUROBOROS || getBossState() == BossState.P4_JUICIO)) ouroRings(out, getTarget());
-        for (double[] w : new ArrayList<>(fusionRings)) if (level().getGameTime() >= (long) w[2]) out.add(new double[]{w[0], w[1], (level().getGameTime() - (long) w[2]) * 2.0, 2.0});
+        for (double[] w : new ArrayList<>(fusionRings)) if (level().getGameTime() >= (long) w[2]) out.add(new double[]{w[0], w[1], (level().getGameTime() - (long) w[2]) * RING_SPEED, RING_SPEED});
         if (spudFloor != null) for (double[] r : new ArrayList<>(meteorRings)) out.add(new double[]{spudFloor.x, spudFloor.z, r[0], 1.4});
         return out;
     }
@@ -11520,6 +11520,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable private UUID fusionBeam;
     @Nullable private Vec3 fusionHit;
     private final List<double[]> fusionRings = new ArrayList<>();
+    /** Blocks a tick: they can be jumped, one after another as long as they come RING_GAP ticks apart. */
+    private static final double RING_SPEED = 0.95;
+    private static final int RING_GAP = 17;
     private final java.util.Map<Integer, Long> fusionHits = new java.util.HashMap<>();
     private static final double FUSION_UP = 30, FUSION_R = 8;
 
@@ -11624,7 +11627,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (now % 4 == 0) level.playSound(null, fusionHit.x, fusionHit.y, fusionHit.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 3.0F, 0.4F);
             if (now % 24 == 0) {
                 fusionRings.add(new double[]{fusionHit.x, fusionHit.z, now});
-                Fx.shock(level, fusionHit, 20F, JADE);
                 PaponNetwork.shake(level, fusionHit, 40, 0.3F, 8);
             }
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(fusionHit, fusionHit).inflate(6, 10, 6), this::hittable)) {
@@ -11657,20 +11659,30 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (fusionRings.isEmpty()) return;
         long now = level.getGameTime();
         double floor = deadFloor();
-        fusionRings.removeIf(r -> (now - (long) r[2]) * 2.0 > 20);
+        fusionRings.removeIf(r -> (now - (long) r[2]) * RING_SPEED > 21);
         for (double[] r : fusionRings) {
-            double rad = (now - (long) r[2]) * 2.0;
+            double rad = (now - (long) r[2]) * RING_SPEED;
+            if (rad < 0) continue;
+            // (the fire is where it hurts, all the way out)
+            if (rad == 0) level.playSound(null, r[0], floor, r[1], SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 4.0F, 0.6F);
+            int n = 8 + (int) rad;
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2 * i / n + rad * 0.21;
+                Vec3 q = new Vec3(r[0] + Math.cos(a) * rad, floor, r[1] + Math.sin(a) * rad);
+                if (onSand(q, 0.5)) Fx.runFlame(level, q, 1.3F);
+            }
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(r[0], floor, r[1], r[0], floor, r[1]).inflate(rad + 2, 3, rad + 2), this::hittable)) {
-                if (e.getY() > floor + 1.1) continue;                   // jumped it
+                if (e.getY() > floor + 0.5) continue;                   // jumped it
                 double dd = Math.sqrt(Mth.square(e.getX() - r[0]) + Mth.square(e.getZ() - r[1]));
-                if (Math.abs(dd - rad) > 1.1) continue;
+                if (Math.abs(dd - rad) > 0.8) continue;
                 Long last = fusionHits.get(-e.getId() - 1);
                 if (last != null && last == (long) r[2]) continue;
                 if (deadHit(e, 0.12F)) {
                     fusionHits.put(-e.getId() - 1, (long) r[2]);
                     Vec3 away = new Vec3(e.getX() - r[0], 0, e.getZ() - r[1]);
                     away = away.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : away.normalize();
-                    e.setDeltaMovement(away.scale(1.1).add(0, 0.5, 0));
+                    spare(e, 14);
+                    e.setDeltaMovement(away.scale(0.7).add(0, 0.4, 0));
                     e.hurtMarked = true;
                 }
             }
@@ -12434,14 +12446,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 mark = g.handMark(act == SpiritGiantEntity.SLAM_L ? 0 : 1);
             giantImpact(level, mark, 5.0, 0.24F);
             fusionRings.add(new double[]{mark.x, mark.z, level.getGameTime()});
-            Fx.shock(level, new Vec3(mark.x, floor, mark.z), 20F, GIANT_BLUE);
         }
         if (act == SpiritGiantEntity.SLAM_BOTH && (int) at == SpiritGiantEntity.SLAM2_HIT) {
             Vec3 mid = g.handMark(0).lerp(g.handMark(1), 0.5);
             for (int i = 0; i < 2; i++) giantImpact(level, g.handMark(i), 5.5, 0.28F);
             long now = level.getGameTime();
-            for (int k = 0; k < 3; k++) fusionRings.add(new double[]{mid.x, mid.z, now + k * 7});
-            Fx.shock(level, new Vec3(mid.x, floor, mid.z), 22F, GIANT_BLUE);
+            for (int k = 0; k < 3; k++) fusionRings.add(new double[]{mid.x, mid.z, now + k * RING_GAP});
             crowdReact(level, CrowdMood.GASP, 30);
             gigante.cameDown(level, g);
         }
@@ -12621,7 +12631,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Fx.scorch(level, at0, 6F, 400);
             long now = level.getGameTime();
             fusionRings.add(new double[]{m.x, m.z, now});
-            fusionRings.add(new double[]{m.x, m.z, now + 8});
+            fusionRings.add(new double[]{m.x, m.z, now + RING_GAP});
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at0, at0).inflate(6, 4, 6), this::hittable)) {
                 if (e == le || e.distanceToSqr(at0.x, e.getY(), at0.z) > 25) continue;
                 if (deadHit(e, 0.16F)) {

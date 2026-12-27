@@ -133,6 +133,11 @@ public final class Fx {
         send(level, ModParticles.TORCH.get(), -1, at.x, at.y, at.z, size, 2.0F, WHITE, 1F, 12, 0, 0, 0, v.x, v.y, v.z);
     }
 
+    /** A flame of a fire that is running over the floor: gone behind it at once. */
+    public static void runFlame(ServerLevel level, Vec3 at, float size) {
+        send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 5, 0, 0, 0, 0, 0, 0);
+    }
+
     /** Flames standing on the ground for a while (a burning puddle). */
     public static void groundFlame(ServerLevel level, Vec3 at, float size) {
         send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 22, 0, 0, 0, 0, 0, 0);
