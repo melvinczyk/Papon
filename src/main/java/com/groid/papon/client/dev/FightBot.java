@@ -461,7 +461,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; case "CORRIDA", "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = switch (names[turn / 2]) { case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA", "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {

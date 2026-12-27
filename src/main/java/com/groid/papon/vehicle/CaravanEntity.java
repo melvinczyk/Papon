@@ -83,6 +83,7 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
     /** Drawn at this size (1 as built; down to a ball as he crushes it, back up as it reforms). */
     private static final EntityDataAccessor<Float> DATA_SQUASH =
             SynchedEntityData.defineId(CaravanEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TILT = SynchedEntityData.defineId(CaravanEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_GHOST =
             SynchedEntityData.defineId(CaravanEntity.class, EntityDataSerializers.BOOLEAN);
     /**
@@ -95,6 +96,8 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
     /** Half the van's length and width in blocks (the model is 89 x 34 px). */
     public static final double HALF_LENGTH = 2.78;
     public static final double HALF_WIDTH = 1.08;
+    /** Its roof, over the ground. */
+    public static final double ROOF = 2.05;
     /**
      * Seats in van space: x to the left, z forward (driver first; US van, driver on the left). The
      * model faces -Z, so its front buckets (cushions z -14..-6 px) are at +0.62 here, the middle
@@ -200,6 +203,7 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         entityData.define(DATA_GHOST, false);
         entityData.define(DATA_SKYLINE, false);
         entityData.define(DATA_SQUASH, 1F);
+        entityData.define(DATA_TILT, 0F);
         entityData.define(DATA_GLOW, 0);
     }
 
@@ -273,6 +277,13 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
     public boolean isSkyline() { return entityData.get(DATA_SKYLINE); }
 
     public void setSkyline(boolean skyline) { entityData.set(DATA_SKYLINE, skyline); }
+
+    /** How far its nose is up, degrees: swung about in Chef Papon's hands (boss/Bronca). Eased between ticks on the client. */
+    public float tilt(float partial) { return Mth.lerp(partial, tiltO, tilt); }
+
+    public void setTilt(float degrees) { entityData.set(DATA_TILT, degrees); }
+
+    private float tilt, tiltO;
 
     public float squash() { return entityData.get(DATA_SQUASH); }
 
@@ -850,6 +861,8 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         float wantSteer = Math.abs(along) < 0.01 ? steerAngle * 0.9F
                 : Mth.clamp(yawDelta / (float) Math.max(0.15, Math.abs(along)) * 3.0F * (float) -Math.signum(along), -30F, 30F);
         steerAngle += (wantSteer - steerAngle) * 0.35F;
+        tiltO = tilt;
+        tilt = entityData.get(DATA_TILT);
         bodyRollO = bodyRoll;
         bodyPitchO = bodyPitch;
         bodyRoll += (Mth.clamp(yawDelta * (float) Math.abs(along) * 2.2F, -6F, 6F) - bodyRoll) * 0.25F;
@@ -885,6 +898,8 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         double[][] seats = isSkyline() ? SKY_SEATS : SEATS;
         double[] seat = seats[Math.min(i, seats.length - 1)];
         Vec3 at = local(seat[0], (seat.length > 2 ? seat[2] : SEAT_HEIGHT) + passenger.getMyRidingOffset(), seat[1]);
+        // (surfing it: boss/Bronca)
+        if (passenger instanceof PaponBossEntity b && b.getBossState() == com.groid.papon.boss.BossState.SURF) at = local(0, ROOF, -0.35);
         move.accept(passenger, at.x, at.y, at.z);
         // (2026-10-06) your view turns with the car as it steers (it stayed pointing the old way: in first person you steered
         // blind), and your head turns no further than over your shoulder

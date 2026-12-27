@@ -451,7 +451,19 @@ public class CaravanRenderer extends GeoEntityRenderer<CaravanEntity> {
     @org.jetbrains.annotations.Nullable private static float[] wheels;
 
     private void drawn(CaravanEntity van, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(van, yaw, partialTick, pose, buffers, light);
+        float tilt = van.tilt(partialTick);
+        if (tilt != 0) {
+            // in his hands, nose up, about its middle
+            float a = -Mth.rotLerp(partialTick, van.yBodyRotO, van.yBodyRot);
+            pose.pushPose();
+            pose.translate(0, 1, 0);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(a));
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-tilt));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-a));
+            pose.translate(0, -1, 0);
+            super.render(van, yaw, partialTick, pose, buffers, light);
+            pose.popPose();
+        } else super.render(van, yaw, partialTick, pose, buffers, light);
         if (Cinematic.hidden(van) || GuardianFx.black()) return;             // (kept out of the picture, its lights with it)
         if (van.isSkyline() && van.squash() > 0.95F) {
             underglow(van, partialTick, pose, buffers);

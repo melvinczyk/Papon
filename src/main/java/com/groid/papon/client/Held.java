@@ -42,6 +42,7 @@ final class Held {
             case QTE_HOLD -> { if (sauce(b)) bottle(1, 0, 1, QteGame.look == 1 ? 1 : 0, t, buffers, light); }
             case QTE_FAIL -> { if (sauce(b) && t < 28) bottle(1, 0, 1, 1, t, buffers, light); }
             case RALLADOR -> grater(Mth.clamp((t - 2) / 4, 0, 1) * Mth.clamp((66 - t) / 4, 0, 1), buffers, light);
+            case PUNO_PURE -> fist(t, buffers, light);
             default -> {}
         }
         SEEN[0] = SEEN[1] = false;
@@ -93,6 +94,17 @@ final class Held {
         pose.scale(1.55F * size, 1.55F * size, 1.55F * size);
         pose.translate(0, -30.6F / 16, 0);
         TrompoRenderer.mesh("rallador", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
+    }
+
+    /** El Puño de Puré: the fist of mash on the end of his right arm, swelling a gulp at a time, gone into the sand (boss/Bronca). */
+    private static void fist(float t, MultiBufferSource buffers, int light) {
+        if (!SEEN[0] || t < 1 || t >= 63) return;
+        float grow = Mth.clamp((t - 1) / 17, 0, 1), k = 0.45F + 0.9F * grow + (t < 18 ? 0.07F * Mth.sin(t * 1.6F) : 0), hit = t >= 38 ? (float) Math.exp(-(t - 38) * 0.35F) : 0;
+        PoseStack pose = new PoseStack();
+        pose.mulPoseMatrix(HAND[0]);
+        pose.translate(X[0], 0, 0);
+        pose.scale(k * (1 + 0.3F * hit), k * (1 - 0.3F * hit), k * (1 + 0.3F * hit));
+        TrompoRenderer.mesh("puno", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
     }
 
     private static final float BELL = 0.95F, BOTTLE = 0.85F;

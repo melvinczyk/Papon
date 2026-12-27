@@ -30,6 +30,7 @@ ramp('salt', ['#6f7390', '#969bb4', '#bcc2d2', '#dbe0e8', '#f0f3f5', '#ffffff'])
 ramp('inox2', ['#262a3a', '#3f4557', '#626a7b', '#8b94a2', '#b4bcc4', '#dadfe1', '#f7f9f6'])
 ramp('grana', ['#3a0818', '#64101f', '#921a26', '#bf2a2c', '#de4a38', '#f47a55'])
 ramp('queso', ['#a85a14', '#d5841c', '#f3ac2c', '#ffcb4e', '#ffe48a'])
+ramp('pure', ['#a8763a', '#cf9f58', '#e6c07c', '#f2d79c', '#f9e8bd', '#fdf3d6', '#fffbee'])
 ramp('verde2', ['#12352c', '#1c5a3c', '#2c8048', '#54a85a'])
 
 
@@ -247,6 +248,28 @@ def rallador():
     return out
 
 
+def puno():
+    """The fist of El Puno de Pure, hung off the end of his arm (0, 0, 0) down: mash, lumpy, knuckles forward (-y is the way it is thrown), butter melting down it, a scrap of skin left in."""
+    def pure(w, h, seed, base=3.4):
+        rs = np.random.RandomState(seed + w * 5 + h)
+        p, ph = Pix(w, h, 'queso', base), rs.rand(4) * 6.28
+        for y in range(h):
+            for x in range(w): p.put(x, y, 'pure', base + 0.7 * math.sin(x * 0.55 + ph[0]) * math.sin(y * 0.5 + ph[1]) + 0.5 * math.sin(x * 0.27 - y * 0.4 + ph[2]) + (0.6 if y < 2 else -0.7 if y > h - 3 else 0))
+        for _ in range(max(1, w * h // 80)):
+            x, y = rs.randint(0, w - 1), rs.randint(0, h - 1)
+            p.put(x, y, 'russet', 4).put(min(w - 1, x + 1), y, 'russet', 3)
+        return p
+    def lump(f, t, seed, base=3.4):
+        w, h, d = (int(round(t[i] - f[i])) for i in range(3))
+        return box(f, t, {'front': pure(w, h, seed, base), 'back': pure(w, h, seed + 1, base), 'left': pure(d, h, seed + 2, base), 'right': pure(d, h, seed + 3, base), 'top': pure(w, d, seed + 4, base - .6), 'bottom': pure(w, d, seed + 5, base + .8)})
+    out = [lump((-5, -4, -5), (5, 3, 5), 1, 2.6), lump((-8, -15, -7), (8, -3, 7), 2), lump((-7, -17, -8), (7, -5, 8), 3, 3.7), lump((-9, -13, -5), (9, -5, 5), 4, 3.1)]
+    out += [lump((-8 + 4 * i, -19.4 + (i in (0, 3)), -5), (-4.4 + 4 * i, -14, 5.4), 10 + i, 4.2) for i in range(4)]                    # the knuckles
+    out.append(lump((6, -12, 3), (11, -8, 9), 20, 3.8))                                                                                  # the thumb, over
+    butter = Pix(6, 5, 'queso', 3).add(0, 0, 1, 6, 1)
+    out.append(box((-3, -8.5, 7.6), (3, -3.5, 9), {'all': Pix(6, 5, 'queso', 2), 'front': butter, 'top': Pix(6, 1, 'queso', 4)}))
+    return out
+
+
 def _narrow(kind):
     p = Pix(10, 24, 'inox2', 3).add(0, 0, 1, 10, 1).add(9, 0, -1, 1, 24)
     for r in range(3, 20, 3):
@@ -274,5 +297,5 @@ def toro():
     return out
 
 
-PROPS = {'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
+PROPS = {'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
          'rallador': rallador, 'viruta': viruta}

@@ -220,7 +220,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     /** How big he is; the gold makes him bigger as it goes over him, not all at once. */
     private static float scaleOf(PaponBossEntity b, float partial) {
         if (b.getBossState().theEnd()) return com.groid.papon.boss.DeathScene.size(b.getBossState(), b.ticksInState() + partial);
-        float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
+        float s = b.isPassenger() && b.getBossState() != BossState.SURF ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
         if (b.getBossState() != BossState.P3_SERENADE || !b.isAscended()) return s;
         return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
     }

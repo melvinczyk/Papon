@@ -155,7 +155,7 @@ public enum BossState {
     P2_FRY_VOLLEY(60),
     P2_MASH(50),
     P2_TOT(40),
-    P2_SNARE(36),
+    P2_SNARE(48),
     P2_GRAVITY(205),
     // phase two in his coliseum: the band is asleep (see the diagram)
     P2_NOTICE(60),
@@ -454,7 +454,18 @@ public enum BossState {
     /** El Rallador: the grater across, back, and down. */
     RALLADOR(68),
     /** Dizzy out of his own whirlwind, or gored by his own bull: round and round and wide open. */
-    MAREADO(70);
+    MAREADO(70),
+    // ---- phase two's brawl (appended 2026-12-26; boss/Bronca)
+    /** El Aletazo: his wings of fries, one, the other, both. */
+    ALETAZO(68),
+    /** El Rodillazo: the flying knee, the back of his hand, the heel. */
+    RODILLAZO(68),
+    /** El Puño de Puré: a feint, the punch, and into the sand. */
+    PUNO_PURE(76),
+    /** El Vanazo: the van for a bat. */
+    VANAZO(128),
+    /** El Surf: on its roof (ends at the wall; this is the longest it can be). */
+    SURF(400);
 
 
     public final int duration;

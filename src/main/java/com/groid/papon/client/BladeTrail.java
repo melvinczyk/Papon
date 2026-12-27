@@ -56,7 +56,8 @@ public final class BladeTrail {
         return switch (s) {
             case SWIPE, SWIPE_OVERHEAD, UPPERCUT, AIR_SPIKE, DASH_COMBO, LEAP, ORDEN_VA, ORDEN_CORTE_IZQ, ORDEN_CORTE_DER, ORDEN_CORTE_TODO -> SPATULA;
             case RIPOSTE, RIPOSTE_WIND, CLEAVER_TOSS -> CLEAVERS;
-            case BLINK, HAYMAKER, THROW, BURRITO_TOSS, GATLING, RALLADOR, BANDERILLAS -> RIGHT;
+            case BLINK, HAYMAKER, THROW, BURRITO_TOSS, GATLING, RALLADOR, BANDERILLAS, PUNO_PURE -> RIGHT;
+            case RODILLAZO -> FISTS;
             case DRUNK_FLURRY -> FISTS;
             case COMAL_SLAM -> COMAL;
             default -> NONE;

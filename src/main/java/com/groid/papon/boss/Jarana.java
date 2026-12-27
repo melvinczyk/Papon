@@ -131,15 +131,28 @@ final class Jarana {
     private void drop(int i) { if (threads.get(i).beam != null) threads.get(i).beam.discard(); threads.remove(i); }
 
     private void goOff(ServerLevel level, Burst b) {
+        if (b.colour == MASH) {
+            // (phase two's: a lump of it up through the sand, no light in it)
+            Fx.land(level, b.at, (float) b.r * 1.6F);
+            Fx.chunks(level, b.at.add(0, 0.5, 0), 16, 0.45F, 0xF2E2B0, 1.0);
+            for (int k = 0; k < 5; k++) Fx.jet(level, b.at.add(0, 0.2, 0), new Vec3(Math.cos(k * 1.26) * 0.14, 0.62, Math.sin(k * 1.26) * 0.14), 1.2F, 0xF2E2B0);
+            Fx.splat(level, b.at, (float) b.r * 1.2F, 0xEED69C, 80);
+            level.playSound(null, b.at.x, b.at.y, b.at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 2, 0.6F);
+        } else light(level, b);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.at, b.at).inflate(b.r + 1, 3, b.r + 1), him::canHit)) {
+            if (Math.hypot(e.getX() - b.at.x, e.getZ() - b.at.z) < b.r + e.getBbWidth() / 2) hit(e, b.share, 0.55);
+        }
+    }
+
+    static final int MASH = 0xFFE6A8;
+
+    private void light(ServerLevel level, Burst b) {
         BeamEntity up = BeamEntity.create(level, b.at, b.at.add(0, 6.5, 0), (float) b.r * 1.1F, b.colour).life(8);
         up.setMode(BeamEntity.FIRE);
         level.addFreshEntity(up);
         Fx.shock(level, b.at, (float) b.r * 1.5F, b.colour);
         Fx.spark(level, b.at.add(0, 0.5, 0), 6, b.r * 0.5, 0.4F, b.colour);
         level.playSound(null, b.at.x, b.at.y, b.at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.HOSTILE, 1.2F, 0.7F + him.getRandom().nextFloat() * 0.2F);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.at, b.at).inflate(b.r + 1, 3, b.r + 1), him::canHit)) {
-            if (Math.hypot(e.getX() - b.at.x, e.getZ() - b.at.z) < b.r + e.getBbWidth() / 2) hit(e, b.share, 0.55);
-        }
     }
 
     private void hit(LivingEntity e, float share, double up) {

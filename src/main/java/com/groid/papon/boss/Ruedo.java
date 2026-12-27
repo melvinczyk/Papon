@@ -155,7 +155,7 @@ final class Ruedo {
         if (Coliseum.offset(next.x - c.x, next.z - c.z) > -3) walk = c.subtract(him.position()).multiply(1, 0, 1).normalize().scale(0.1);
         // off its line once he can see it: a step and a half, so he is caught only with the two of you well in a row
         BossProp it = prop(level, bull);
-        if (it != null && (phase == 0 && clock >= PAW - SETTLED || phase == 1)) {
+        if (it != null && (phase == 0 && clock >= paw() - SETTLED || phase == 1)) {
             Vec3 rel = him.position().subtract(it.position()).multiply(1, 0, 1);
             double side = rel.x * way.z - rel.z * way.x;
             if (rel.dot(way) > 0 && Math.abs(side) < 3) walk = new Vec3(way.z, 0, -way.x).scale(side >= 0 ? 0.1 : -0.1);
@@ -190,17 +190,17 @@ final class Ruedo {
         if (phase == 0) {
             b.setRadius(0);
             b.setDeltaMovement(Vec3.ZERO);
-            if (clock <= PAW - SETTLED) turn(b, target.position(), 14);
+            if (clock <= paw() - SETTLED) turn(b, target.position(), 14);
             if (clock % 7 == 2) {
                 Fx.dust(level, at.subtract(ahead(b).scale(1.6)), 0.6, 3);
                 sound(level, at, SoundEvents.HOGLIN_STEP, 2, 0.6F);
             }
-            if (clock == PAW - SETTLED) {
+            if (clock == paw() - SETTLED) {
                 way = ahead(b);
                 Fx.warnLine(level, at.add(way.scale(2)), at.add(way.scale(Math.min(34, wall(at, way, c)))), 1.5F, Fx.DANGER, SETTLED);
                 sound(level, at, SoundEvents.RAVAGER_ROAR, 2.5F, 1.1F);
             }
-            if (clock < PAW) return;
+            if (clock < paw()) return;
             phase = 1;
             clock = 0;
             struck.clear();
@@ -214,6 +214,8 @@ final class Ruedo {
             b.setPos(to.x, c.y, to.z);
             b.setDeltaMovement(way.scale(v));
             if (clock % 3 == 0) Fx.dust(level, at, 0.8, 2);
+            // hot, it leaves the sand heaving behind it
+            if (him.hot() && clock % 6 == 5) him.jarana().burst(level, new Vec3(at.x, c.y, at.z).subtract(way.scale(1.5)), 20, 1.35, 0.15F, Jarana.MASH);
             if (clock % 4 == 0) {
                 sound(level, at, SoundEvents.RAVAGER_STEP, 2, 0.8F);
                 PaponNetwork.shake(level, at, 14, 0.12F, 5);
@@ -244,7 +246,7 @@ final class Ruedo {
             Fx.glint(level, at.add(ahead(b).scale(1.6)).add(Math.cos(a), 3.4, Math.sin(a)), 0.5F, 0xFFE070);
         }
         if (clock < 22) return;
-        if (++runs >= RUNS) {
+        if (++runs >= (him.hot() ? RUNS + 1 : RUNS)) {
             Fx.burst(level, at.add(0, 1.4, 0), 2, 6, 1);
             Fx.chunks(level, at.add(0, 1.4, 0), 34, 0.5F, 0xEED69C, 1.0);
             sound(level, at, SoundEvents.SLIME_BLOCK_BREAK, 3, 0.6F);
@@ -352,8 +354,12 @@ final class Ruedo {
         sound(level, to, SoundEvents.PISTON_EXTEND, 3, 0.5F);
     }
 
+    /** It paws less each time. */
+    private int paw() { return Math.max(20, PAW - 2 * runs); }
+
     private void slam(ServerLevel level, Vec3 at, float share) {
         Fx.land(level, at, 6);
+        him.mashRing(level, at, 0.45);
         Fx.chunks(level, at.add(0, 0.5, 0), 30, 0.6F, 0xC9B48A, 1.1);
         Fx.scorch(level, at, 4.5F, 160);
         sound(level, at, SoundEvents.ANVIL_LAND, 3, 0.4F);
@@ -564,8 +570,9 @@ final class Ruedo {
             // and what is on his back comes off it
             if (t % 20 == 7) {
                 double a = him.getRandom().nextDouble() * Math.PI * 2;
-                for (int i = 0; i < 4; i++) {
-                    Vec3 dir = new Vec3(Math.cos(a + i * Math.PI / 2), 0, Math.sin(a + i * Math.PI / 2)), s = at.add(dir.scale(1.6)).add(0, 0.8, 0);
+                int n = him.hot() ? 6 : 4;
+                for (int i = 0; i < n; i++) {
+                    Vec3 dir = new Vec3(Math.cos(a + i * Math.PI * 2 / n), 0, Math.sin(a + i * Math.PI * 2 / n)), s = at.add(dir.scale(1.6)).add(0, 0.8, 0);
                     level.addFreshEntity(BossProp.create(level, BossProp.Kind.FRY, him, s).fry(dir, 0.75, 10).life(46));
                     Fx.warnLine(level, at.add(dir.scale(2)), at.add(dir.scale(11)), 0.5F, 0xFFD66A, 10);
                 }
@@ -573,6 +580,7 @@ final class Ruedo {
             return;
         }
         // round, and round, and down
+        if (t == WIND_TO) him.mashRing(level, new Vec3(at.x, him.groundY(at), at.z), 0.44);
         him.setDeltaMovement(him.getDeltaMovement().multiply(0.8, 1, 0.8));
         if (t >= BossState.REMOLINO.duration) him.dizzy();
     }
@@ -599,8 +607,8 @@ final class Ruedo {
             sound(level, at, SoundEvents.ANVIL_LAND, 2.4F, 0.7F);
             sound(level, at, SoundEvents.GRINDSTONE_USE, 2.4F, 0.8F);
             PaponNetwork.shake(level, at, 20, 0.6F, 14);
-            for (int k = -1; k <= 1; k++) {
-                Vec3 dir = look.yRot(k * 0.42F), s = new Vec3(at.x, him.groundY(at) + 0.3, at.z).add(dir.scale(1));
+            for (int k = -2; k <= 2; k++) {
+                Vec3 dir = look.yRot(k * 0.40F), s = new Vec3(at.x, him.groundY(at) + 0.3, at.z).add(dir.scale(1));
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.SHAVING, him, s).fry(dir, 0.55, 7).life(44));
                 Fx.warnLine(level, s, s.add(dir.scale(15)), 0.8F, 0xFFCB4E, 9);
             }
@@ -689,7 +697,7 @@ final class Ruedo {
         BossState s = him.getBossState();
         if (s == BossState.MOLCAJETE && phase == 1 && runs < 3 && spotOf() != null) return new double[]{spotOf().x, spotOf().z, way.x, way.z, 0.29, FOOT, 2.7, Math.max(0, SPIN_UP + 4 - clock)};
         if (s == BossState.REMOLINO && him.stateTicks() >= WIND_FROM - 6 && him.stateTicks() < WIND_TO) return new double[]{him.getX(), him.getZ(), way.x, way.z, 0.27, 2.4, 2.6, Math.max(0, WIND_FROM - him.stateTicks())};
-        if (s == BossState.CORRIDA && spotOf() != null && (phase == 1 || phase == 0 && clock >= PAW - SETTLED + 5)) return new double[]{spotOf().x, spotOf().z, way.x, way.z, phase == 1 ? 0.95 : 0.7, 1.9, 0, 0};
+        if (s == BossState.CORRIDA && spotOf() != null && (phase == 1 || phase == 0 && clock >= paw() - SETTLED + 5)) return new double[]{spotOf().x, spotOf().z, way.x, way.z, phase == 1 ? 0.95 : 0.7, 1.9, 0, 0};
         return null;
     }
 
