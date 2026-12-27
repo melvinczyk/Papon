@@ -918,5 +918,7 @@
   "boss.sol_car_grab": {"sounds": [{"name": "papon:boss/sol_car_grab", "attenuation_distance": 80}]},
   "boss.sol_car_slam": {"sounds": [{"name": "papon:boss/sol_car_slam", "attenuation_distance": 128}]},
   "boss.sol_comet_fall": {"sounds": [{"name": "papon:boss/sol_comet_fall", "attenuation_distance": 128}]},
-  "boss.sol_sombrero_spin": {"sounds": [{"name": "papon:boss/sol_sombrero_spin", "attenuation_distance": 48}]}
+  "boss.sol_sombrero_spin": {"sounds": [{"name": "papon:boss/sol_sombrero_spin", "attenuation_distance": 48}]},
+  "boss.impact": {"sounds": [{"name": "papon:boss/impact_0", "attenuation_distance": 96}, {"name": "papon:boss/impact_1", "attenuation_distance": 96}, {"name": "papon:boss/impact_2", "attenuation_distance": 96}]},
+  "boss.impact_great": {"sounds": [{"name": "papon:boss/impact_great_0", "attenuation_distance": 160}, {"name": "papon:boss/impact_great_1", "attenuation_distance": 160}]}
 }

@@ -585,7 +585,7 @@ final class FightBot {
         if (t == 790) there(mc, w -> {
             var it = w.p.serverLevel().getEntitiesOfClass(com.groid.papon.boss.VivaEntity.class, w.p.getBoundingBox().inflate(120)).stream().findFirst().orElse(null);
             Vec3 at = w.b.wayIn(w.p);
-            check("back in on its back, over the fire", it != null && it.carries(at, it.time(0)) && at.y - it.getY() > com.groid.papon.boss.VivaEntity.fire(it.time(0)), w.b.getBossState(), at);
+            check("back in on its back, over the acid", it != null && it.carries(at, it.time(0)) && at.y - it.getY() > com.groid.papon.boss.VivaEntity.acid(it.time(0)), w.b.getBossState(), at);
             partner(w.b, true);
             kill(w);
         });
@@ -944,8 +944,10 @@ final class FightBot {
         for (com.groid.papon.boss.VivaEntity e : mc.level.getEntitiesOfClass(com.groid.papon.boss.VivaEntity.class, me.getBoundingBox().inflate(80))) {
             float t = e.time(0);
             if (t < com.groid.papon.boss.VivaEntity.ROAD) return false;
+            // (PAPON_STILL=1: whoever will not climb)
+            if (System.getenv("PAPON_STILL") != null) return true;
             double[] o = e.on(me.getX(), me.getZ());
-            boolean on = e.carries(me.position(), t) || me.getY() > e.getY() + 0.9 && Math.abs(o[1]) < 4;
+            boolean on = e.carries(me.position(), t) || me.getY() > e.getY() + 0.12 && Math.abs(o[1]) < 4;
             Vec3 to = e.at(on ? o[0] + 5 : 1.5, 200);
             if (on) to = to.subtract(new Vec3(to.x - e.getX(), 0, to.z - e.getZ()).normalize().scale(1.6 * com.groid.papon.boss.VivaEntity.roll(t)));
             boolean jump = false;

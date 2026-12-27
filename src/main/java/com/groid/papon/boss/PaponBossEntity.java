@@ -3700,6 +3700,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.5F, 0.5F);
         level.playSound(null, at.x, at.y, at.z, com.groid.papon.registry.ModSounds.CARAVAN_CRASH.get(), SoundSource.HOSTILE, 2.5F, 0.7F);
         PaponNetwork.shake(level, at, 24, 1.0F, 30);
+        PaponNetwork.impact(level, at, 2.4F, 0xFFB040);
         ring(level, at, 3.0);
         ring(level, at, 5.0);
         float stun = PaponConfig.VAN_STUN_TICKS.get();
@@ -7207,6 +7208,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Fx.shock(level, new Vec3(c.x, floor, c.z), 10F, 0xFF7A2A);
             Fx.scorch(level, new Vec3(c.x, floor, c.z), 4F, 300);
             PaponNetwork.shake(level, c, 64, 1.0F, 24);
+            PaponNetwork.impact(level, new Vec3(c.x, floor, c.z), 2, 0xFF7A2A);
             crowdReact(level, CrowdMood.GASP, 30);
             volcanCracks(level, c, floor, volcanAngle, 26, 0);
         }
@@ -7267,6 +7269,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             BeamEntity b = BeamEntity.create(level, new Vec3(at.x, floor, at.z), new Vec3(at.x, floor + 7.5, at.z), 1.7F, 0xFF3A14).life(16);
             b.setMode(BeamEntity.FIRE);
             level.addFreshEntity(b);
+            PaponNetwork.impact(level, new Vec3(at.x, floor, at.z), 0.5F, 0xFF3A14);
             geysers.add(new double[]{at.x, at.z, floor, 12, geysers.size() + tickCount * 7L % 100000});
             Fx.jet(level, new Vec3(at.x, floor + 0.2, at.z), new Vec3(0, 0.9, 0), 1.8F, 0xC0261A);
             Fx.splat(level, new Vec3(at.x, floor + 0.02, at.z), 1.3F, 0xA81E14, 160);
@@ -7780,6 +7783,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
             level.playSound(null, getX(), getY(), getZ(), sol("stone_blast"), SoundSource.HOSTILE, 5.0F, 0.4F);
             PaponNetwork.shake(level, position(), 72, 1.0F, 40);
+            PaponNetwork.impact(level, ground, 3, 0xFFF2C0);
             crowdReact(level, CrowdMood.ROAR, 60);
         }
         if (t >= BossState.P3_NOVA.duration) {
@@ -9092,6 +9096,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             com.groid.papon.fx.Fx.chunks(level, spudFloor.add(0, 3, 0), 70, 0.9F, 0xD9AA51, 1.6);
             com.groid.papon.fx.Fx.smoke(level, spudFloor.add(0, 2, 0), 12, 4, 3F, 0xEDE6DA);
             PaponNetwork.shake(level, spudFloor, 72, 1.6F, 44);
+            PaponNetwork.impact(level, spudFloor, 3, 0xFFC860);
             level.playSound(null, spudFloor.x, spudFloor.y, spudFloor.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.4F);
             level.playSound(null, spudFloor.x, spudFloor.y, spudFloor.z, SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.5F);
             level.playSound(null, spudFloor.x, spudFloor.y, spudFloor.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3.0F, 0.6F);
@@ -9677,6 +9682,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.4F, 0.55F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.0F, 0.5F);
         PaponNetwork.shake(level, at, radius * 3, shake, 20);
+        PaponNetwork.impact(level, at, Mth.clamp(shake * 1.3F, 0.6F, 1.5F), Fx.FIRE);
         shockAt = at;
         shockwave = 0;
         if (damage > 0) knockAway(level, radius, 1.5, damage);
@@ -11017,6 +11023,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.0F, 0.5F);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4F, 0.4F);
             PaponNetwork.shake(level, at, 40, 0.8F, 18);
+            PaponNetwork.impact(level, at, 1.8F, 0x40E2FF);
             for (LivingEntity e : around(level, 3.5)) {
                 if (deadHit(e, 0.16F)) {
                     e.setDeltaMovement(e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.2).add(0, 0.7, 0));
@@ -11838,6 +11845,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 8.0F, 0.5F);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 6.0F, 0.6F);
             PaponNetwork.shake(level, c, 160, 0.9F, 30);
+            PaponNetwork.impact(level, new Vec3(getX(), floor, getZ()), 2.4F, st >= 3 ? 0xFF3A3A : JADE);
             Fx.flash(level, position().add(0, getBbHeight() * 0.6, 0), 9F);
             Fx.shock(level, new Vec3(getX(), floor, getZ()), 26F, st >= 3 ? 0xFF3A3A : JADE);
             for (int i = 0; i < 24; i++) {
@@ -12613,6 +12621,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, hd.x, hd.y, hd.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 8.0F, 0.5F);
             level.playSound(null, h.x, h.y, h.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.6F);
             PaponNetwork.shake(level, h, 140, 1.0F, 24);
+            PaponNetwork.impact(level, h, 2.6F, GIANT_BLUE);
             if (held) {
                 deadHit(le, 0.26F);
                 le.invulnerableTime = 0;
@@ -12664,6 +12673,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, at0.x, at0.y, at0.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 5.0F, 0.3F);
             level.playSound(null, at0.x, at0.y, at0.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6.0F, 0.4F);
             PaponNetwork.shake(level, at0, 140, 1.4F, 30);
+            PaponNetwork.impact(level, at0, 3, GIANT_BLUE);
             crowdReact(level, CrowdMood.GASP, 50);
             giantNext = Math.max(giantNext, 90);
         }
@@ -12964,6 +12974,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             level.playSound(null, c.x, floor + 4, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 10.0F, 0.4F);
             level.playSound(null, c.x, floor + 4, c.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 10.0F, 0.5F);
             PaponNetwork.shake(level, c, 160, 1.2F, 40);
+            PaponNetwork.impact(level, new Vec3(c.x, floor, c.z), 3, 0xFF3A3A);
             for (int i = 0; i < 40; i++) {
                 double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * fa();
                 Fx.jet(level, new Vec3(c.x + Math.cos(a) * r, floor + 0.3, c.z + Math.sin(a) * r * 0.72),

@@ -336,6 +336,7 @@ final class Baile {
             Fx.shock(level, mid, 30F, CYAN);
             Fx.dust(level, mid, 13, 50);
             boom(level, mid, SoundEvents.GENERIC_EXPLODE, 10, 0.35F, 1.5F);
+            PaponNetwork.impact(level, mid, 3, CYAN);
             for (Player p : Jarana.all(level, him)) him.fling(p, p.position().subtract(mid).multiply(1, 0, 1).normalize().scale(0.4).add(0, 0.6, 0));
         }
     }

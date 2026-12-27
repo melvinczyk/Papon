@@ -385,6 +385,7 @@ final class Ruedo {
         sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 3, 0.5F);
         sound(level, at, SoundEvents.ANVIL_LAND, 2, 0.5F);
         PaponNetwork.shake(level, at, 50, 0.9F, 20);
+        PaponNetwork.impact(level, at, 2, 0xFFF6DC);
         him.gored(way);
         him.crowdReact(level, CrowdMood.GASP, 60);
     }
@@ -486,6 +487,7 @@ final class Ruedo {
         sound(level, at, SoundEvents.ANVIL_LAND, 3, 0.4F);
         sound(level, at, SoundEvents.GENERIC_EXPLODE, 3, 0.6F);
         PaponNetwork.shake(level, at, 60, 0.9F, 18);
+        PaponNetwork.impact(level, at, 1.6F, 0xFFF6DC);
         for (LivingEntity e : near(level, at, FOOT)) if (Mechanics.trueHit(e, share, him, true)) toss(e, e.position().subtract(at).multiply(1, 0, 1).normalize().scale(1.2), 0.6);
     }
 
@@ -553,6 +555,7 @@ final class Ruedo {
             sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 4, 1.3F);
             sound(level, c, SoundEvents.GENERIC_EXPLODE, 4, 1.2F);
             PaponNetwork.shake(level, c, 72, 1.1F, 24);
+            PaponNetwork.impact(level, c, 2.6F, 0xFFF6DC);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(40, 12, 40), him::hittable)) {
                 if (shaded(c, e.position())) continue;
                 if (Mechanics.trueHit(e, 0.42F, him, true)) toss(e, out(c, e.position()).scale(1.4), 0.6);

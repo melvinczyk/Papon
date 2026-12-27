@@ -1571,6 +1571,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 level.playSound(null, h.x, h.y, h.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8.0F, 0.3F);
                 level.playSound(null, base().x, base().y, base().z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.35F);
                 PaponNetwork.shake(level, base(), 110, 1.0F, 20);
+                PaponNetwork.impact(level, base(), 1.5F, 0x7CF0FF);
             }
             if (t >= LUNGE_T) {
                 settleGrab();
@@ -1598,6 +1599,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 Fx.chunks(level, at.add(0, 0.5, 0), 22, 0.7F, 0x2C2438, 1.0);
                 Fx.shock(level, at, 7F, 0x7CF0FF);
                 PaponNetwork.shake(level, at, 80, 0.9F, 18);
+                PaponNetwork.impact(level, at, 2, 0x7CF0FF);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.45F);
             }
             if (t >= (caught() ? GRAB_T_HELD : GRAB_T_MISS)) {
@@ -1611,6 +1613,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Fx.flash(level, at.add(0, 1, 0), 2.5F);
             Fx.chunks(level, at.add(0, 0.5, 0), 18, 0.6F, 0x2C2438, 0.9);
             PaponNetwork.shake(level, at, 60, 0.8F, 16);
+            PaponNetwork.impact(level, at, 2, 0x7CF0FF);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.5F);
         }
         if (act() == SLAM_BOTH && (int) t == SLAM2_HIT) {
@@ -1618,6 +1621,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 Vec3 at = handMark(i);
                 Fx.flash(level, at.add(0, 1, 0), 3.5F);
                 Fx.chunks(level, at.add(0, 0.5, 0), 24, 0.7F, 0x2C2438, 1.1);
+                PaponNetwork.impact(level, at, 2.4F, 0x7CF0FF);
             }
             Vec3 mid = handMark(0).lerp(handMark(1), 0.5);
             PaponNetwork.shake(level, mid, 90, 1.0F, 22);
@@ -1706,6 +1710,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             else if (level.getEntity(ownerId) instanceof PaponBossEntity boss) boss.giantGrasp(level, m);
             level.playSound(null, m.x, floor, m.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.45F);
             PaponNetwork.shake(level, m, 90, 0.9F, 14);
+            PaponNetwork.impact(level, new Vec3(m.x, floor, m.z), 2, 0x7CF0FF);
         }
         if (t == DRAG_TEAR_L || t == DRAG_TEAR_R) {
             // a hand torn off its hold
@@ -1716,6 +1721,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             level.playSound(null, m.x, floor, m.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 5.0F, 0.4F);
             level.playSound(null, h.x, h.y, h.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8.0F, t == DRAG_TEAR_L ? 0.55F : 0.7F);
             PaponNetwork.shake(level, b, 140, 1.1F, 18);
+            PaponNetwork.impact(level, new Vec3(m.x, floor, m.z), 1.4F, RIFT);
         }
         if (t == DRAG_UNDER - 16) {
             Vec3 h = head(0);
@@ -1736,6 +1742,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             level.playSound(null, b.x, floor, b.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 6.0F, 0.5F);
             level.playSound(null, b.x, floor, b.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.6F);
             PaponNetwork.shake(level, b, 150, 1.2F, 22);
+            PaponNetwork.impact(level, b, 2.4F, RIFT);
         }
     }
 
@@ -1760,6 +1767,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Fx.chunks(level, new Vec3(at.x, floor + 0.5, at.z), 26, 0.7F, 0x3A3046, 1.2);
             Fx.dust(level, new Vec3(at.x, floor, at.z), 3.5, 18);
             PaponNetwork.shake(level, at, 110, 0.9F, 14);
+            PaponNetwork.impact(level, at, 1.6F, 0x7CF0FF);
             level.playSound(null, at.x, floor, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.5F);
             level.playSound(null, at.x, floor, at.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6.0F, 0.5F);
         }
@@ -1769,6 +1777,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Vec3 at = groundRest(i, 0);
             Fx.shock(level, new Vec3(at.x, floor, at.z), 6F, 0x7CF0FF);
             PaponNetwork.shake(level, at, 90, 0.7F, 10);
+            PaponNetwork.impact(level, at, 1.3F, 0x7CF0FF);
             level.playSound(null, at.x, floor, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4.0F, 0.3F);
         }
         if (t == DIG_HEAVE || t == DIG_HEAVE + 30) {
@@ -1776,6 +1785,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             debris(level, new Vec3(b.x, floor, b.z), t == DIG_HEAVE ? 12 : 8, 0.75);
             Fx.chunks(level, b.add(0, 1, 0), 40, 0.9F, 0x3A3046, 1.4);
             PaponNetwork.shake(level, b, 130, 1.1F, 22);
+            PaponNetwork.impact(level, b, 2.4F, 0x7CF0FF);
             level.playSound(null, b.x, floor, b.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.35F);
             level.playSound(null, b.x, floor, b.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 8.0F, 0.4F);
         }

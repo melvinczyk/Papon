@@ -55,6 +55,7 @@ public final class ClientEvents {
         // held in El Gigante's fist (La Mano) there is no "Press Shift to dismount": you cannot
         if (mc.player != null && (mc.player.getVehicle() instanceof com.groid.papon.boss.SpiritGiantEntity || mc.player.getVehicle() instanceof com.groid.papon.boss.LosaEntity)) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
         ScreenShake.tick();
+        ImpactFx.tick();
         Cinematic.tick();
         SongPlayer.tick();
         BossMusic.tick();
@@ -95,6 +96,7 @@ public final class ClientEvents {
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (Cinematic.isActive() && !Cinematic.filmed()) event.setRoll(event.getRoll() + Cinematic.roll());
         ScreenShake.apply(event);
+        ImpactFx.camera(event);
         PillowClient.camera(event);
         MakimaRider.camera(event);
         LosaRenderer.camera(event);
@@ -190,6 +192,7 @@ public final class ClientEvents {
         else {
             SkylineCockpit.fov(event);
             MakimaRider.fov(event);
+            ImpactFx.fov(event);
         }
     }
 

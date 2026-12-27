@@ -28,6 +28,7 @@ public final class PaponConfig {
     public static final ForgeConfigSpec.IntValue REQUINTO_RANGE;
     public static final ForgeConfigSpec.IntValue REQUINTO_KO_SECONDS;
     public static final ForgeConfigSpec.BooleanValue REQUINTO_MUSIC;
+    public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -96,6 +97,11 @@ public final class PaponConfig {
                 .defineInRange("knockoutSeconds", 60, 5, 600);
         REQUINTO_MUSIC = b.comment("The full band of 13 plays \"Canción del Mariachi\" for players near it (client side).")
                 .define("music", true);
+        b.pop();
+        b.push("effects");
+        IMPACT_FRAMES = b.comment("The heaviest blows of the fight flash the picture to black and white for a moment (client side). Off for anyone sensitive to",
+                        "flashing lights; vanilla's \"Hide Lightning Flashes\" turns them off too.")
+                .define("impactFrames", true);
         b.pop();
         SPEC = b.build();
     }

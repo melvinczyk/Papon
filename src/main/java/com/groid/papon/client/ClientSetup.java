@@ -26,7 +26,10 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) { com.groid.papon.finale.client.FinaleLight.shaders(event); }
+    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) {
+        com.groid.papon.finale.client.FinaleLight.shaders(event);
+        ImpactFx.shaders(event);
+    }
 
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {

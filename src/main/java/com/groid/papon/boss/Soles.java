@@ -280,6 +280,7 @@ final class Soles {
             Fx.shock(level, new Vec3(hole.x, floor, hole.z), 40F, RED);
             sound(level, hole, SoundEvents.GENERIC_EXPLODE, 9, 0.5F);
             PaponNetwork.shake(level, hole, 120, 1.1F, 20);
+            PaponNetwork.impact(level, new Vec3(hole.x, floor, hole.z), 2.4F, RED);
         }
         if (h < 14 && u % 2 == 0) for (int i = 0; i < 2; i++) {
             double a = him.getRandom().nextDouble() * Math.PI * 2, r = HOLE + 0.6 + 12 * him.getRandom().nextDouble();
@@ -384,6 +385,7 @@ final class Soles {
             }
             sound(level, heart, SoundEvents.GENERIC_EXPLODE, 9, 0.4F);
             PaponNetwork.shake(level, heart, 120, 1.2F, 18);
+            PaponNetwork.impact(level, heart, 2.4F, 0xFFB040);
         }
         // out of the world, and thrown back into it
         for (LivingEntity e : him.victims(level, 120)) if (e.getY() < floor - 1.8 && again(e, 12)) {

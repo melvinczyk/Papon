@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ViewportEvent;
 
-/** The two serpents one (boss/VivaEntity): one hide from its neck to its tail along the very road you run up, the first one's head on it; and the fire coming up inside. */
+/** The two serpents one (boss/VivaEntity): one hide from its neck to its tail along the very road you run up, the first one's head on it; and the acid coming up inside. */
 public class VivaRenderer extends EntityRenderer<VivaEntity> {
     public VivaRenderer(EntityRendererProvider.Context c) { super(c); }
 
@@ -51,11 +51,11 @@ public class VivaRenderer extends EntityRenderer<VivaEntity> {
         SkySerpentRenderer.ruffle(head, "crest_", t);
         SkySerpentRenderer.place(pose, e.at(snout, t).subtract(o), e.at(snout - SkySerpentEntity.HEAD, t).subtract(o), () -> SkySerpentRenderer.draw(head.root, pose, own, tex("ouros", "head"), LightTexture.FULL_BRIGHT, scale));
         hide(e, t, snout, pose, own);
+        acid(e, t, pose, own);
         own.endBatch();
         RenderSystem.setShaderFogStart(fog[0]);
         RenderSystem.setShaderFogEnd(fog[1]);
         light(e, t, pose, ignored);
-        fire(e, t, pose, ignored);
     }
 
     // ------------------------------------------------------------------ its body
@@ -158,37 +158,66 @@ public class VivaRenderer extends EntityRenderer<VivaEntity> {
         }
     }
 
-    /** What is coming up: a green sea of it, its light licking up in sheets. */
-    private static void fire(VivaEntity e, float t, PoseStack pose, MultiBufferSource buffers) {
-        double h = VivaEntity.fire(t);
+    /**
+     * The acid (boss/VivaEntity.covers): it eats across the floor, ragged, a bright lip to it, toward the foot of the tail; then it stands up inside the coil and pours down off its edge. Solid: what is
+     * under it is gone.
+     */
+    private static void acid(VivaEntity e, float t, PoseStack pose, MultiBufferSource buffers) {
+        double h = VivaEntity.acid(t);
         if (h < 0) return;
-        float in = Mth.clamp((t - VivaEntity.FIRE) / 16, 0, 1);
-        VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
-        var m = pose.last().pose();
-        int cuts = 40;
-        float[] rings = {0, 4, 8, 12, 17, 23, 30};
-        for (int layer = 0; layer < 2; layer++) for (int r = 0; r + 1 < rings.length; r++) for (int i = 0; i < cuts; i++) {
-            // (from above and from under it: one side of a glow is all there is)
-            float[][] c = {{rings[r], i}, {rings[r + 1], i}, {rings[r + 1], i + 1}, {rings[r], i + 1}, {rings[r], i + 1}, {rings[r + 1], i + 1}, {rings[r + 1], i}, {rings[r], i}};
-            for (float[] p : c) {
-                float a = Mth.TWO_PI * (p[1] % cuts) / cuts, x = Mth.cos(a) * p[0], z = Mth.sin(a) * p[0];
-                float wave = Mth.sin(x * 0.6F + t * 0.13F + layer * 2) + Mth.sin(z * 0.7F - t * 0.17F + layer), lit = 0.5F + 0.22F * wave;
-                float al = in * (p[0] >= 30 ? 0 : 0.62F * lit) * (layer == 0 ? 1 : 0.6F);
-                g.vertex(m, x, (float) h + 0.22F * wave - 0.5F * layer, z).color(0.14F + 0.35F * Math.max(0, lit - 0.6F), 0.95F, 0.42F, al).endVertex();
+        VertexConsumer v = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(PaponMod.id("textures/entity/acid_" + (int) (t / 3) % 8 + ".png")));
+        int n = (int) VivaEntity.SPILT + 1;
+        boolean stands = h > 0.5;
+        for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {
+            double far = Math.hypot(i + 0.5, j + 0.5);
+            // (what stands up has a round edge of its own: the ring)
+            float y = stands && far < VivaEntity.POOL ? (float) h : 0.16F;
+            int in = 0;
+            for (int q = 0; q < 4; q++) if (e.covers(e.getX() + i + (q & 1), e.getZ() + j + (q >> 1), t)) in++;
+            if (in == 4) cell(v, pose, i, j, 1, y, t, 0.86F);
+            else if (in > 0) for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) {
+                double x = i + a * 0.25, z = j + b * 0.25;
+                if (e.covers(e.getX() + x + 0.125, e.getZ() + z + 0.125, t)) cell(v, pose, (float) x, (float) z, 0.25F, y, t, 1);
             }
         }
-        for (int i = 0; i < 46; i++) {
-            float a = i * 2.39996F, r = 14.5F * Mth.sqrt((i + 0.5F) / 46), x = Mth.cos(a) * r, z = Mth.sin(a) * r, f = 0.5F + 0.5F * Mth.sin(t * 0.4F + i * 1.7F), up = 1.1F + 2.1F * f, w = 0.5F;
-            float dx = Mth.cos(i * 1.3F) * w, dz = Mth.sin(i * 1.3F) * w, y = (float) h - 0.1F;
-            g.vertex(m, x - dx, y, z - dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
-            g.vertex(m, x + dx, y, z + dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
-            g.vertex(m, x + dx * 0.2F, y + up, z + dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
-            g.vertex(m, x - dx * 0.2F, y + up, z - dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
-            g.vertex(m, x - dx * 0.2F, y + up, z - dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
-            g.vertex(m, x + dx * 0.2F, y + up, z + dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
-            g.vertex(m, x + dx, y, z + dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
-            g.vertex(m, x - dx, y, z - dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
+        if (stands) for (int i = 0; i < 72; i++) {
+            float a0 = Mth.TWO_PI * i / 72, a1 = Mth.TWO_PI * (i + 1) / 72, r = (float) VivaEntity.POOL, out = r + 0.9F, top = (float) h + 0.05F, u0 = r * a0 / 4, u1 = r * a1 / 4, run = -t * 0.06F;
+            Vec3 way = new Vec3(Mth.cos(a0), 0, Mth.sin(a0));
+            tile(v, pose, way, 225, new Vec3(Mth.cos(a0) * r, top, Mth.sin(a0) * r), 64 * u0, 64 * run, new Vec3(Mth.cos(a1) * r, top, Mth.sin(a1) * r), 64 * u1, 64 * run,
+                    new Vec3(Mth.cos(a1) * out, 0.1, Mth.sin(a1) * out), 64 * u1, 64 * (run + top / 4), new Vec3(Mth.cos(a0) * out, 0.1, Mth.sin(a0) * out), 64 * u0, 64 * (run + top / 4));
         }
+        // it boils: they swell, and go
+        for (int i = 0; i < 40; i++) {
+            float life = 26 + i % 5 * 5, age = (t + i * 17.3F) % life / life;
+            int turn = (int) ((t + i * 17.3F) / life);
+            float a = (i * 2.39996F + turn * 1.7F), r = 19 * Mth.sqrt(((i * 7 + turn * 13) % 40 + 0.5F) / 40), x = Mth.cos(a) * r, z = Mth.sin(a) * r, big = (0.25F + i % 4 * 0.14F) * Mth.sin(Math.min(1, age * 1.15F) * Mth.HALF_PI);
+            if (age < 0.93F && e.covers(e.getX() + x, e.getZ() + z, t)) bubble(v, pose, x, (float) h, z, big);
+        }
+    }
+
+    /** One square of its top, heaving. */
+    private static void cell(VertexConsumer v, PoseStack pose, float x, float z, float s, float y, float t, float lit) {
+        Vec3[] c = new Vec3[4];
+        for (int q = 0; q < 4; q++) {
+            float px = x + (q == 1 || q == 2 ? s : 0), pz = z + (q >= 2 ? s : 0);
+            c[q] = new Vec3(px, y + 0.05F * (Mth.sin(px * 0.8F + t * 0.11F) + Mth.sin(pz * 0.9F - t * 0.13F)), pz);
+        }
+        tile(v, pose, new Vec3(0, 1, 0), (int) (255 * lit), c[0], 16 * (float) c[0].x, 16 * (float) c[0].z, c[1], 16 * (float) c[1].x, 16 * (float) c[1].z, c[2], 16 * (float) c[2].x, 16 * (float) c[2].z, c[3],
+                16 * (float) c[3].x, 16 * (float) c[3].z);
+    }
+
+    private static void bubble(VertexConsumer v, PoseStack pose, float x, float y, float z, float r) {
+        for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 8; i++) {
+            float b0 = ring * 0.8F, b1 = ring == 0 ? 0.8F : Mth.HALF_PI, a0 = Mth.TWO_PI * i / 8, a1 = Mth.TWO_PI * (i + 1) / 8;
+            Vec3 p0 = new Vec3(x + Mth.cos(a0) * Mth.cos(b0) * r, y + Mth.sin(b0) * r, z + Mth.sin(a0) * Mth.cos(b0) * r), p1 = new Vec3(x + Mth.cos(a1) * Mth.cos(b0) * r, y + Mth.sin(b0) * r, z + Mth.sin(a1) * Mth.cos(b0) * r);
+            Vec3 p2 = new Vec3(x + Mth.cos(a1) * Mth.cos(b1) * r, y + Mth.sin(b1) * r, z + Mth.sin(a1) * Mth.cos(b1) * r), p3 = new Vec3(x + Mth.cos(a0) * Mth.cos(b1) * r, y + Mth.sin(b1) * r, z + Mth.sin(a0) * Mth.cos(b1) * r);
+            tile(v, pose, new Vec3(0, 1, 0), ring == 0 ? 215 : 255, p0, i * 3, 0, p1, i * 3 + 3, 0, p2, i * 3 + 3, 6, p3, i * 3, 6);
+        }
+    }
+
+    /** (its picture is 64 x 64, and goes round) */
+    private static void tile(VertexConsumer v, PoseStack pose, Vec3 n, int lit, Vec3 a, float au, float av, Vec3 b, float bu, float bv, Vec3 c, float cu, float cv, Vec3 d, float du, float dv) {
+        quad(v, pose, n, lit, a, au * 8, av * 12, b, bu * 8, bv * 12, c, cu * 8, cv * 12, d, du * 8, dv * 12);
     }
 
     // ------------------------------------------------------------------ you on it

@@ -222,6 +222,7 @@ final class Castillo {
                 sound(level, c, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 8, 0.4F);
                 sound(level, c, SoundEvents.GENERIC_EXPLODE, 6, 0.7F);
                 PaponNetwork.shake(level, c, 110, 0.9F, 20);
+                PaponNetwork.impact(level, c, 2, ORO);
                 him.crowdRoar(level, 40);
                 if (struck >= need()) {
                     falls = t;
@@ -285,6 +286,7 @@ final class Castillo {
         sound(level, land, SoundEvents.GENERIC_EXPLODE, 8, 0.5F);
         sound(level, land, SoundEvents.ANVIL_LAND, 4, 0.5F);
         PaponNetwork.shake(level, land, 130, 1.2F, 26);
+        PaponNetwork.impact(level, land, 3, ORO);
         for (Rueda r : new ArrayList<>(wheels)) smash(level, r, floor, false);
         tower.life(26);
         tower.setRadius(2);
@@ -306,6 +308,7 @@ final class Castillo {
         for (int i = 0; i < 9; i++) Fx.spark(level, c.add(0, 1 + i * 3, 0), 40, 6, 0.9F, Fiesta.colour(i));
         Fx.chunks(level, c.add(0, 8, 0), 120, 0.7F, 0xD6B06A, 2.4);
         Fx.shock(level, c, (float) BLAST + 4, 0xFF9618);
+        PaponNetwork.impact(level, c, 3, 0xFF9618);
         for (Player p : all) {
             Vec3 d = p.position().subtract(c).multiply(1, 0, 1);
             if (d.length() < BLAST && him.deadHit(p, 0.34F)) {

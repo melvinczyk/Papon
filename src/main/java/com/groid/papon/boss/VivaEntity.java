@@ -32,8 +32,8 @@ public class VivaEntity extends Entity {
     public static final double BACK = 2.9, WIDE = 3.4;
     /** How high a buck lifts its back, and how much of it either side of its top: a jump clears it. */
     public static final double HUMP = 0.95, HUMP_LONG = 2.7;
-    /** Round you; tight; it is a road; the fire comes; it is over. */
-    public static final int ROUND = 92, SHUT = 136, ROAD = 142, FIRE = 214, LAST = 700;
+    /** Round you; tight; it is a road; the floor goes to acid, from the far side to its tail; all of it, and rising; it is over. */
+    public static final int ROUND = 92, SHUT = 136, ROAD = 142, ACID = 150, FULL = 270, LAST = 700;
     /** It bucks, from its head down (jump it); it rolls (against it): when, and which way. */
     public static final int[] BUCKS = {226, 298, 366, 424, 484, 544, 604};
     public static final int[][] ROLLS = {{262, 1}, {338, -1}, {452, 1}, {512, -1}, {574, 1}};
@@ -96,8 +96,26 @@ public class VivaEntity extends Entity {
         return 0;
     }
 
-    /** How high the fire is in it. */
-    public static double fire(float t) { return t < FIRE ? -1 : 0.15 + (UP - 3.5) * Math.pow(Mth.clamp((t - FIRE - 50) / (LAST - FIRE - 70.0), 0, 1), 1.15); }
+    /** How high the acid is in it. */
+    public static double acid(float t) { return t < ACID ? -1 : 0.15 + (UP - 3.5) * Math.pow(Mth.clamp((t - FULL) / (LAST - 20.0 - FULL), 0, 1), 1.15); }
+
+    /** How far out from the middle of the coil it stands as it rises; and how far it lies about the floor. */
+    public static final double POOL = R + WIDE + 1.2, SPILT = 28;
+    /** From the foot of its tail to the farthest of the floor it winds round. */
+    private static final double FAR = 36;
+
+    /** Whether the acid has the floor there: it comes from the far side of the coil toward the foot of its tail, a little slower than you run, and the last dry ground is where you climb on. */
+    public boolean covers(double x, double z, float t) {
+        if (t < ACID || Math.hypot(x - getX(), z - getZ()) > SPILT + ragged(x, z)) return false;
+        if (t >= FULL) return true;
+        Vec3 foot = foot();
+        return Math.hypot(x - foot.x, z - foot.z) > FAR * (1 - (t - ACID) / (FULL - ACID)) + 1.6 * ragged(x, z);
+    }
+
+    /** Where you climb on. */
+    public Vec3 foot() { return top(1.5, FULL); }
+
+    private static double ragged(double x, double z) { return 0.5 * Math.sin(x * 1.1 + 0.7 * z) + 0.35 * Math.sin(z * 1.9 - 0.4 * x) + 0.15 * Math.sin((x + z) * 3.7); }
 
     /** How much of its width there is there: its tail comes to a point. */
     public static double girth(double u) { return Mth.clamp(0.25 + (u + 14) / 22, 0.25, 1); }

@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -80,6 +80,13 @@ public final class PaponNetwork {
             b.writeFloat(m.y());
             b.writeFloat(m.z());
         }, b -> new Drag(b.readFloat(), b.readFloat(), b.readFloat()), Drag::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(17, Impact.class, (m, b) -> {
+            b.writeDouble(m.x());
+            b.writeDouble(m.y());
+            b.writeDouble(m.z());
+            b.writeFloat(m.power());
+            b.writeInt(m.hue());
+        }, b -> new Impact(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readInt()), Impact::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(14, Card.class, (m, b) -> b.writeUtf(m.name()), b -> new Card(b.readUtf()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(15, Out.class, (m, b) -> {
             b.writeInt(m.bossId());
@@ -316,6 +323,19 @@ public final class PaponNetwork {
     public static void shake(ServerPlayer player, float magnitude, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new Shake(player.getX(), player.getY(), player.getZ(), 4, magnitude, ticks));
+    }
+
+    /** A blow lands there: under 1 an eruption, 1 a landing, 2 a great blow (impact frames), 3 as heavy as they come; {@code hue} its light. (client/ImpactFx) */
+    public static void impact(ServerLevel level, Vec3 at, float power, int hue) {
+        Impact msg = new Impact(at.x, at.y, at.z, power, hue);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < 160 * 160) CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg);
+    }
+
+    public record Impact(double x, double y, double z, float power, int hue) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.ImpactFx.land(new Vec3(x, y, z), power, hue)));
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     public record Shake(double x, double y, double z, float radius, float magnitude, int ticks) {

@@ -214,6 +214,7 @@ final class Trio {
                 Fx.chunks(level, s.bite.add(0, 0.5, 0), 40, 0.8F, 0x3A3046, 1.6);
                 Fx.shock(level, s.bite, 9F, JADE);
                 PaponNetwork.shake(level, s.bite, 60, 1.0F, 16);
+                PaponNetwork.impact(level, s.bite, 2, JADE);
                 level.playSound(null, s.bite.x, s.bite.y, s.bite.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.6F);
                 level.playSound(null, s.bite.x, s.bite.y, s.bite.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 5.0F, 0.4F);
             }

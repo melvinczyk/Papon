@@ -388,6 +388,7 @@ public final class Sol {
             Fx.chunks(level, at.add(0, 0.4, 0), 30, 0.6F, 0xE8CF94, 1.1);
             cue(level, at, "elbow", 3.4F, 1);
             PaponNetwork.shake(level, at, 40, 1, 20);
+            PaponNetwork.impact(level, at, 2, GOLD);
             him.crowdReact(level, CrowdMood.ROAR, 60);
             him.mashRing(level, at, 0.5);
             for (int k = 0; k < 10; k++) for (int r = 0; r < 2; r++) burst(level, at.add(Math.cos(k * 0.628 + r * 0.31) * (6 + 3.2 * r), 0, Math.sin(k * 0.628 + r * 0.31) * (6 + 3.2 * r)), 16 + 9 * r, 1.4, 0.2F, Jarana.GOLD);
@@ -684,6 +685,7 @@ public final class Sol {
         Fx.spark(level, at.add(0, 0.6, 0), 24, 1.4, 0.45F, 0xB050FF);
         cue(level, at, "car_slam", 4, last ? 0.86F : 1 + 0.05F * i);
         PaponNetwork.shake(level, at, 46, 1, 18);
+        PaponNetwork.impact(level, at, last ? 2.4F : 1.5F, 0xB050FF);
         him.mashRing(level, at, 0.5);
         int n = last ? 14 : 8;
         for (int r = 0; r < (last ? 3 : 1); r++) for (int q = 0; q < n; q++) {

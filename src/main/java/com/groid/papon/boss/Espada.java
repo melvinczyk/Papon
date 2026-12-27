@@ -202,6 +202,7 @@ final class Espada {
                 for (int k = 0; k < 8; k++) Fx.jet(level, at.add(Math.cos(k * 0.785) * 2, 0.1, Math.sin(k * 0.785) * 2), new Vec3(0, 0.8, 0), 1.6F, k % 2 == 0 ? Sol.WHITE : Sol.GOLD);
                 Sol.cue(level, at, "machete_down", 3.4F, 1);
                 PaponNetwork.shake(level, at, 40, 0.9F, 14);
+                PaponNetwork.impact(level, at, 1.3F, Sol.GOLD);
                 him.mashRing(level, at, 0.55);
                 if (!him.muertosFight() && (last || him.rage())) him.jarana().bloom(level, at, 14, him.rage() ? 5 : 4, 0.2F, Jarana.RED);
                 if (last) him.crowdReact(level, CrowdMood.ROAR, 50);

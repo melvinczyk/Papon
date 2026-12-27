@@ -83,6 +83,7 @@ final class Jarana {
         if (b.colour == MASH) {
             // (phase two's: a lump of it up through the sand, no light in it)
             Fx.land(level, b.at, (float) b.r * 1.6F);
+            PaponNetwork.impact(level, b.at, 0.4F, 0xF2E2B0);
             Fx.chunks(level, b.at.add(0, 0.5, 0), 16, 0.45F, 0xF2E2B0, 1.0);
             for (int k = 0; k < 5; k++) Fx.jet(level, b.at.add(0, 0.2, 0), new Vec3(Math.cos(k * 1.26) * 0.14, 0.62, Math.sin(k * 1.26) * 0.14), 1.2F, 0xF2E2B0);
             Fx.splat(level, b.at, (float) b.r * 1.2F, 0xEED69C, 80);
@@ -106,6 +107,7 @@ final class Jarana {
         up.setMode(BeamEntity.FIRE);
         level.addFreshEntity(up);
         Fx.shock(level, b.at, (float) b.r * 1.5F, b.colour);
+        PaponNetwork.impact(level, b.at, 0.35F, b.colour);
         Fx.spark(level, b.at.add(0, 0.5, 0), 6, b.r * 0.5, 0.4F, b.colour);
         level.playSound(null, b.at.x, b.at.y, b.at.z, Sol.sound("burst"), SoundSource.HOSTILE, 1.4F, 0.9F + him.getRandom().nextFloat() * 0.2F);
     }

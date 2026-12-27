@@ -97,6 +97,7 @@ final class Gigante {
             sound(level, mid, SoundEvents.GENERIC_EXPLODE, 8, 0.55F);
             sound(level, mid, SoundEvents.BONE_BLOCK_BREAK, 6, 0.4F);
             PaponNetwork.shake(level, mid, 120, 1.2F, 20);
+            PaponNetwork.impact(level, mid, 2.6F, BLUE);
             him.crowdReact(level, CrowdMood.GASP, 30);
         }
         if (t >= SpiritGiantEntity.CLAP_BACK && claps > 0 && target != null) {
@@ -246,6 +247,7 @@ final class Gigante {
                     land(level, biteAt, 4);
                     sound(level, biteAt, SoundEvents.EVOKER_FANGS_ATTACK, 8, 0.4F);
                     PaponNetwork.shake(level, biteAt, 60, 0.9F, 12);
+                    PaponNetwork.impact(level, biteAt, 2, BLUE);
                     if (st >= 2) him.deadRing(biteAt.x, biteAt.z, 0);
                 }
                 if (t >= SEEN + 12) next(Skull.RESTS);
@@ -381,6 +383,7 @@ final class Gigante {
         sound(level, at, SoundEvents.SKELETON_DEATH, 8, 0.35F);
         sound(level, g.head(0), SoundEvents.WARDEN_ROAR, 8, 0.6F);
         PaponNetwork.shake(level, at, 120, 1.2F, 24);
+        PaponNetwork.impact(level, at, 3, 0x9FF4FF);
         him.crowdReact(level, CrowdMood.ROAR, 90);
         him.feelsIt(level);
         return true;

@@ -254,6 +254,7 @@ final class Bronca {
             Fx.chunks(level, foot.add(0, 0.4, 0), 30, 0.5F, 0xF2E2B0, 0.9);
             sound(level, foot, SoundEvents.GENERIC_EXPLODE, 2, 0.8F);
             PaponNetwork.shake(level, foot, 24, 0.8F, 14);
+            PaponNetwork.impact(level, foot, 1.5F, 0xF2E2B0);
             // up through the sand all round, a gap between each
             double a0 = him.getRandom().nextDouble() * Math.PI;
             for (int ring = 0; ring < 2; ring++) for (int k = 0; k < 6; k++) {

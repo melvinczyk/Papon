@@ -128,6 +128,7 @@ public final class Eclipse {
             Fx.shock(level, h, 7F, CYAN);
             sound(level, h, SoundEvents.GENERIC_EXPLODE, 5, 0.45F);
             PaponNetwork.shake(level, h, 80, 0.8F, 14);
+            PaponNetwork.impact(level, h, 1.5F, CYAN);
         }
         if (u >= -TELL + SpiritGiantEntity.BRACE_DOWN && u < BREATH && t % 4 == 0) for (Vec3 h : hands) Fx.zone(level, palm(h), (float) LEE, CYAN, 6, 0.55F);
         if (u == -14) sound(level, target.position().add(0, 26, -10), SoundEvents.WARDEN_ROAR, 9, 0.35F);
@@ -212,6 +213,7 @@ public final class Eclipse {
         Fx.shock(level, at, 6F, BONE);
         sound(level, at, SoundEvents.ANVIL_LAND, 5, 0.55F);
         PaponNetwork.shake(level, at, 40, 0.6F, 10);
+        PaponNetwork.impact(level, at, 1.3F, BONE);
     }
 
     /** Somebody hit it: up it goes. */
@@ -231,6 +233,7 @@ public final class Eclipse {
         him.act(over);
         sound(level, at.add(0, 24, 0), SoundEvents.WARDEN_DEATH, 10, 0.4F);
         PaponNetwork.shake(level, at, 140, 1.4F, 40);
+        PaponNetwork.impact(level, at, 3, CYAN);
         SpiritGiantEntity g = him.giant(level);
         if (g != null) g.heaved();
         return true;

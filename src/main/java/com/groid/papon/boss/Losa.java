@@ -108,6 +108,7 @@ final class Losa {
                 Fx.shock(level, rim, 7F, 0x7CF0FF);
             }
             boom(level, mid, SoundEvents.GENERIC_EXPLODE, 6, 0.4F, 1.0F);
+            for (int s : new int[]{-1, 1}) PaponNetwork.impact(level, mid.add(slab.right().scale(s * LosaEntity.R)), 1.8F, 0x7CF0FF);
         }
         // the ground goes in towards it: whoever was running is on it
         if (k >= 16 && k < LosaEntity.LIFT) for (Player p : all) {
@@ -153,6 +154,7 @@ final class Losa {
             Fx.shock(level, on.add(0, 0.05, 0), 6F, 0x7CF0FF);
             boom(level, on, what == 2 ? SoundEvents.EVOKER_FANGS_ATTACK : SoundEvents.GENERIC_EXPLODE, 7, 0.4F, 1.2F);
             boom(level, on, SoundEvents.BONE_BLOCK_BREAK, 7, 0.35F, 0);
+            PaponNetwork.impact(level, on, 2.4F, 0x7CF0FF);
             for (int i = 0; i < 7; i++) level.addFreshEntity(BossProp.create(level, BossProp.Kind.DEBRIS, him, on.add((i - 3) * 1.4, 0.3, him.getRandom().nextGaussian() * 2)).life(60));
             him.crowdReact(level, CrowdMood.GASP, 30);
         }
@@ -234,6 +236,7 @@ final class Losa {
             Fx.shock(level, mid, 26F, 0x7CF0FF);
             Fx.dust(level, mid, 12, 50);
             boom(level, mid, SoundEvents.GENERIC_EXPLODE, 10, 0.35F, 1.5F);
+            PaponNetwork.impact(level, mid, 3, 0x7CF0FF);
             boom(level, mid, SoundEvents.ANVIL_LAND, 8, 0.35F, 0);
             for (int i = 0; i < 20; i++) level.addFreshEntity(BossProp.create(level, BossProp.Kind.DEBRIS, him, mid.add(Math.cos(i * 0.314) * 8, 0.6, Math.sin(i * 0.314) * 8)).life(70));
             him.crowdRoar(level, 60);

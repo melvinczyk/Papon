@@ -15,15 +15,17 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Inside the serpent (2026-12-27, the user's pick): the two serpents fused into one, wound round you and pulled tight; its living body is the wall, and the green fire is coming up inside it. The way out is up
+ * Inside the serpent (2026-12-27, the user's pick): the two serpents fused into one, wound round you and pulled tight; its living body is the wall, and the floor inside it goes to acid (2026-12-27, the user: "so it forces the player to have to climb it"), and rises. The way out is up
  * its back, to him, sitting on its head. It bucks (jump what runs down it) and it rolls (run against it). Get to him and the two of them come apart under him.
  */
 final class Viva {
-    private static final int JADE = 0x52FF84, COOLDOWN = 2200;
+    private static final int JADE = 0x52FF84, LIME = 0xB4F02C, FUME = 0xA8D860, COOLDOWN = 2200;
 
     private final PaponBossEntity him;
     @Nullable private VivaEntity it;
     private final Map<Integer, Integer> hurt = new HashMap<>();
+    /** How far up it each of you has been: what throws you back never takes you further. */
+    private final Map<Integer, Double> climbed = new HashMap<>();
     private int cd = 1200;
 
     Viva(PaponBossEntity him) { this.him = him; }
@@ -38,6 +40,7 @@ final class Viva {
         if (it != null) it.discard();
         it = null;
         hurt.clear();
+        climbed.clear();
     }
 
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
@@ -94,6 +97,7 @@ final class Viva {
             sound(level, c, SoundEvents.GENERIC_EXPLODE, 6, 0.5F);
             sound(level, c, SoundEvents.WARDEN_ROAR, 8, 0.5F);
             PaponNetwork.shake(level, c, 100, 1F, 16);
+            PaponNetwork.impact(level, c, 1.6F, JADE);
         }
         if (k == VivaEntity.ROAD) {
             it.lay(true);
@@ -105,12 +109,13 @@ final class Viva {
             }
         }
         if (k < VivaEntity.ROAD) return;
-        double fire = VivaEntity.fire(at);
+        double acid = VivaEntity.acid(at);
         for (Player p : all) {
             p.fallDistance = 0;
             double[] o = it.on(p.getX(), p.getZ());
             double y = p.getY() - c.y;
             boolean up = it.carries(p.position(), at);
+            if (up) climbed.merge(p.getId(), o[0], Math::max);
             // there he is
             if (up && o[0] > VivaEntity.LONG - 8) {
                 over(level, true);
@@ -123,11 +128,16 @@ final class Viva {
                 Fx.shock(level, p.position(), 3F, JADE);
             }
             if (Math.hypot(p.getX() - c.x, p.getZ() - c.z) > 26) him.drag(p, c.subtract(p.position()).multiply(1, 0, 1).normalize().scale(0.3));
-            if (k < VivaEntity.FIRE + 10) continue;            // (it can be seen before it burns)
-            if (y < fire + 0.4 && !up && again(p, 24)) spat(level, p, at, o[0]);
-            else if (y < fire + 0.2 && again(p, 16)) {
+            if (k < VivaEntity.FULL) {
+                // the floor going from under you: it eats at you, and shoves you on toward the tail
+                if (up || y > 0.9 || !it.covers(p.getX(), p.getZ(), at)) continue;
+                Vec3 on = it.foot().subtract(p.position()).multiply(1, 0, 1);
+                if (on.lengthSqr() > 1) him.drag(p, on.normalize().scale(0.07));
+                if (again(p, 12) && him.deadHit(p, 0.07F)) splash(level, p.position(), 0.8F);
+            } else if (y < acid + 0.1 && !up && Math.hypot(p.getX() - c.x, p.getZ() - c.z) < VivaEntity.SPILT && again(p, 24)) spat(level, p, at, o[0]);
+            else if (y < acid + 0.2 && again(p, 16)) {
                 him.deadHit(p, 0.09F);
-                Fx.groundFlame(level, p.position(), 2F);
+                splash(level, p.position(), 0.8F);
             }
         }
         for (int b : VivaEntity.BUCKS) if (k == b) {
@@ -135,22 +145,42 @@ final class Viva {
             sound(level, seat, SoundEvents.RAVAGER_ROAR, 6, 0.5F);
         }
         for (int[] r : VivaEntity.ROLLS) if (k == r[0] - 8) sound(level, seat, SoundEvents.WARDEN_ANGRY, 8, 0.5F);
-        if (k == VivaEntity.FIRE) {
+        if (k == VivaEntity.ACID) {
             him.say("p4_chaos1", 50);
-            sound(level, c, SoundEvents.FIRECHARGE_USE, 6, 0.4F);
-            sound(level, c, SoundEvents.BLAZE_SHOOT, 6, 0.4F);
+            sound(level, c, SoundEvents.LAVA_EXTINGUISH, 8, 0.4F);
+            sound(level, c, SoundEvents.WARDEN_DIG, 6, 0.6F);
+            PaponNetwork.shake(level, c, 100, 0.5F, 40);
         }
-        if (fire > 0 && k % 3 == 0) for (int i = 0; i < 3; i++) {
-            double a = him.getRandom().nextDouble() * Math.PI * 2, r = 13 * Math.sqrt(him.getRandom().nextDouble());
-            Fx.jet(level, c.add(Math.cos(a) * r, fire, Math.sin(a) * r), new Vec3(0, 0.5, 0), 2.6F, JADE);
+        if (k == VivaEntity.FULL) {
+            sound(level, c, SoundEvents.LAVA_EXTINGUISH, 8, 0.5F);
+            PaponNetwork.shake(level, c, 100, 0.6F, 24);
+        }
+        if (k % 14 == 0) sound(level, c.add(0, acid, 0), SoundEvents.LAVA_AMBIENT, 5, 0.6F);
+        if (k % 22 == 0) sound(level, c.add(0, acid, 0), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 5, 0.6F);
+        if (acid > 0 && k % 2 == 0) {
+            double a = him.getRandom().nextDouble() * Math.PI * 2, r = 16 * Math.sqrt(him.getRandom().nextDouble());
+            Vec3 p = c.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            if (it.covers(p.x, p.z, at)) {
+                p = p.add(0, acid, 0);
+                if (k % 10 == 0) splash(level, p, 1.4F);
+                else Fx.mist(level, p.add(0, 0.4, 0), new Vec3(0, 0.09, 0), 1.3F, FUME, 34);
+            }
         }
     }
 
-    /** Into the fire: it burns, and it throws you up out of it, onto its back a little behind where you came off (at the bottom of it it was one burn after another till the end, and no way back up). */
+    /** It leaps up where something goes in, or comes up out of it. */
+    private static void splash(ServerLevel level, Vec3 at, float size) {
+        Fx.chunks(level, at.add(0, 0.3, 0), (int) (9 * size), 0.3F * size, LIME, 0.55);
+        Fx.mist(level, at.add(0, 0.6, 0), new Vec3(0, 0.12, 0), 1.6F * size, FUME, 26);
+        sound(level, at, SoundEvents.LAVA_EXTINGUISH, 1.6F, 1.1F);
+    }
+
+    /** Into the acid: it burns, and it throws you up out of it, onto its back a little behind where you came off (at the bottom of it it was one burn after another till the end, and no way back up). */
     private void spat(ServerLevel level, Player p, float at, double u) {
         him.deadHit(p, 0.12F);
-        Fx.groundFlame(level, p.position(), 2F);
-        Vec3 to = perch(at, u - 9);
+        splash(level, p.position(), 2F);
+        // (its angle on the floor is not how far you have come: under its head it threw you nearly there)
+        Vec3 to = perch(at, Math.min(u, climbed.getOrDefault(p.getId(), 0.0)) - 9);
         Vec3 up = it.along(to.x, to.z);
         p.stopRiding();
         p.teleportTo(to.x, to.y, to.z);
@@ -158,13 +188,12 @@ final class Viva {
         p.hurtMarked = true;
         p.fallDistance = 0;
         Fx.flash(level, to.add(0, 1, 0), 3F);
-        Fx.jet(level, to, new Vec3(0, 0.6, 0), 2.4F, JADE);
-        sound(level, to, SoundEvents.FIRECHARGE_USE, 2, 0.7F);
+        splash(level, to, 1.4F);
     }
 
-    /** On its back, {@code u} along or as much further up as the fire asks for. */
+    /** On its back, {@code u} along or as much further up as the acid asks for. */
     private Vec3 perch(float at, double u) {
-        double dry = (VivaEntity.fire(at) + 2.2) / VivaEntity.UP * VivaEntity.LONG;
+        double dry = (VivaEntity.acid(at) + 2.2) / VivaEntity.UP * VivaEntity.LONG;
         return it.top(Math.min(VivaEntity.LONG - 9, Math.max(3, Math.max(u, dry))), 200).add(0, 0.1, 0);
     }
 
@@ -187,6 +216,7 @@ final class Viva {
             }
             Fx.shock(level, c, 26F, JADE);
             PaponNetwork.shake(level, c, 130, won ? 1.4F : 0.8F, 26);
+            PaponNetwork.impact(level, c, won ? 3 : 1.6F, JADE);
             sound(level, c, SoundEvents.GENERIC_EXPLODE, 9, 0.5F);
             if (won) sound(level, c, SoundEvents.ENDER_DRAGON_DEATH, 5, 1.2F);
         }

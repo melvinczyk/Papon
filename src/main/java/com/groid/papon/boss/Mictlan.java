@@ -162,6 +162,7 @@ public final class Mictlan {
         Fx.scorch(level, g, 4F, 200);
         sound(level, g, SoundEvents.GENERIC_EXPLODE, 6, 0.7F);
         PaponNetwork.shake(level, g, 50, 0.9F, 12);
+        PaponNetwork.impact(level, g, 1.8F, RED);
         for (LivingEntity e : him.victims(level, 40)) if (Math.hypot(e.getX() - g.x, e.getZ() - g.z) < BLAST + e.getBbWidth() / 2 && e.getY() < floor + 4 && him.deadHit(e, 0.24F)) toss(e, e.position().subtract(g).multiply(1, 0, 1).normalize().scale(0.6), 0.6);
         him.deadRing(g.x, g.z, 0);
         endBall(level);
@@ -230,6 +231,7 @@ public final class Mictlan {
         sound(level, p, SoundEvents.GENERIC_EXPLODE, 8, 0.6F);
         sound(level, p, SoundEvents.SKELETON_DEATH, 5, 0.5F);
         PaponNetwork.shake(level, p, 90, 1.2F, 20);
+        PaponNetwork.impact(level, p, 3, GOLD);
         endBall(level);
         him.feelsIt(level);
     }
@@ -327,6 +329,7 @@ public final class Mictlan {
             sound(level, cutTo, SoundEvents.GENERIC_EXPLODE, 8, 0.5F);
             Sol.cue(level, cutTo, "machete_down", 5F, 0.7F);
             PaponNetwork.shake(level, cutTo, 100, 1.2F, 20);
+            PaponNetwork.impact(level, cutTo, 2.8F, GOLD);
             him.crowdReact(level, CrowdMood.ROAR, 60);
         } else him.setDeltaMovement(Vec3.ZERO);
     }
