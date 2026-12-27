@@ -73,31 +73,110 @@ final class RuedoRenderer {
         pose.popPose();
     }
 
+    /** What each bull was last seen at, since when, how far it leans, its stride so far: by its id. */
+    private static final java.util.Map<Integer, float[]> TOROS = new java.util.HashMap<>();
+    /** Each pose of it: how far its hindquarters are under it, its pitch, its head down, its front legs out, its hind ones, how high it is off the sand. */
+    private static final float[][] POSES = {{0, 3, 12, 0, 0, 0}, {0, 0, 24, 0, 0, 0}, {0, -9, 14, 34, 40, -0.12F}, {0, -13, -14, -38, 34, -0.14F}, {0, -44, 10, -40, 40, 0.1F}, {0, 6, 34, -14, 12, -0.06F}};
+
+    /**
+     * El toro (boss/Ruedo.bull). A gallop in two beats, gathered and stretched right out, leaning into where it is going; it paws with all of its neck in it; digs its front feet in and lets its quarters
+     * swing round; goes up on its hind legs and comes down with everything; drops its horns and tears them up; and sits down, seeing stars.
+     */
     private static void toro(BossProp p, PoseStack pose, MultiBufferSource buffers, int light, float partial, float age) {
-        int how = Math.round(p.radius());
-        float s = 1.75F, run = how == 1 ? 1 : 0, gait = age * 0.95F, bob = run * Math.abs(Mth.sin(gait)) * 0.16F;
+        int how = Mth.clamp(Math.round(p.radius()), 0, 5);
+        float[] m = TOROS.computeIfAbsent(p.getId(), k -> new float[]{how, age, 0, 0, age, 0, 0, 0, 0, 0});
+        if (TOROS.size() > 24) TOROS.clear();
+        if (m[0] != how) {
+            m[0] = how;
+            m[1] = age;
+        }
+        float dt = Mth.clamp(age - m[4], 0, 3), t = age - m[1], ease = 1 - (float) Math.exp(-0.42F * dt);
+        m[4] = age;
+        float turn = Mth.wrapDegrees(p.getYRot() - p.yRotO);
+        m[2] += (Mth.clamp(turn * 1.5F, -26, 26) - m[2]) * ease;
+        float speed = (float) p.getDeltaMovement().horizontalDistance();
+        m[3] += dt * (how == 1 ? 0.55F + 0.35F * speed : 0);
+        float[] q = POSES[how].clone();
+        float roll = m[2], yaw = 0, nod = 0, shake = 0, breath = Mth.sin(age * 0.22F), stretch = 1;
+        float[] leg = new float[4];
+        switch (how) {
+            case 1 -> {
+                float g = m[3], reach = Mth.sin(g);
+                q[5] = 0.34F * Math.max(0, Mth.sin(g + 0.5F));
+                q[1] = 11 * Mth.sin(g + 1.6F);
+                q[2] = 26 - 10 * Mth.sin(g + 1.6F);
+                stretch = 1 + 0.09F * reach;
+                for (int i = 0; i < 4; i++) leg[i] = (i < 2 ? -58 : 58) * Mth.sin(g + (i % 2 == 0 ? 0 : 0.35F));
+            }
+            case 0 -> {
+                // a foreleg raking the sand, the neck going down with it
+                float r = age * 0.62F, rake = Math.max(0, Mth.sin(r));
+                leg[0] = -46 * rake + 30 * Math.max(0, -Mth.sin(r));
+                q[2] += 14 * rake;
+                q[1] += 3 * rake;
+                yaw = 8 * Mth.sin(age * 0.21F);
+                stretch = 1 + 0.015F * breath;
+            }
+            case 2 -> {
+                float slam = (float) Math.exp(-t * 0.35F);
+                stretch = 1 - 0.24F * slam;
+                roll += 6 * Mth.sin(age * 0.42F);
+                yaw = 26 * Mth.sin(age * 0.42F + 1);
+                nod = 12 * Mth.cos(age * 0.42F + 1);
+            }
+            case 3 -> {
+                roll *= 1.35F;
+                shake = 2.2F * Mth.sin(age * 2.7F);
+            }
+            case 4 -> {
+                // up, pawing at the air; and down at 20
+                float up = Mth.clamp(t / 9, 0, 1), down = Mth.clamp((t - 16) / 4, 0, 1);
+                up = up * up * (3 - 2 * up) * (1 - down * down);
+                float hit = t > 20 ? (float) Math.exp(-(t - 20) * 0.4F) : 0;
+                q = new float[]{0, -48 * up + 9 * hit, 16 * up + 20 * down * hit, -30 * up, 44 * up, 0.12F * up - 0.2F * hit};
+                leg[0] = 34 * Mth.sin(age * 0.8F) * up;
+                leg[1] = -34 * Mth.sin(age * 0.8F) * up;
+                stretch = 1 - 0.12F * hit;
+            }
+            default -> {
+                // right down, and round, and up at 16
+                float down = Mth.clamp(t / 10, 0, 1), up = Mth.clamp((t - 12) / 4, 0, 1), rest = Mth.clamp((t - 17) / 6, 0, 1);
+                up = up * up * (1 - rest);
+                down *= 1 - Mth.clamp((t - 12) / 4, 0, 1);
+                q = new float[]{0, 11 * down - 17 * up, 44 * down - 52 * up, -16 * down + 20 * up, 14 * down + 16 * up, -0.1F * down + 0.12F * up};
+                yaw = -34 * down + 38 * up;
+                roll += 12 * up;
+            }
+        }
+        // into each from the last
+        for (int i = 0; i < 5; i++) m[5 + i] += (q[i + 1] - m[5 + i]) * (how == 1 ? 1 - (float) Math.exp(-1.2F * dt) : how >= 4 ? 1 - (float) Math.exp(-1.6F * dt) : ease);
+        float s = 1.95F;
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, p.yRotO, p.getYRot())));
-        pose.translate(0, bob, 0);
-        // running he pitches like a boat; dazed he sways
-        pose.mulPose(Axis.XP.rotationDegrees(run * 7 * Mth.sin(gait + 0.6F)));
-        if (how == 2) pose.mulPose(Axis.ZP.rotationDegrees(7 * Mth.sin(age * 0.5F)));
+        pose.translate(0, m[9], 0);
         pose.scale(s, s, s);
-        mesh("toro_body", pose, buffers, light);
+        // about its hind feet
+        pose.translate(0, 0, -9 / 16F);
+        pose.mulPose(Axis.ZP.rotationDegrees(roll + shake));
+        pose.mulPose(Axis.XP.rotationDegrees(m[5]));
+        pose.translate(0, 0, 9 / 16F);
         pose.pushPose();
+        float thin = 1 / Mth.sqrt(stretch);
+        pose.translate(0, 0.75, 0);
+        pose.scale(thin, thin, stretch);
+        pose.translate(0, -0.75, 0);
+        mesh("toro_body", pose, buffers, light);
         pose.translate(0, 18 / 16F, 11 / 16F);
-        // the horns down when he means it
-        float down = how == 1 ? 26 : how == 0 ? 14 + 8 * Mth.sin(age * 0.45F) : 8;
-        pose.mulPose(Axis.XP.rotationDegrees(down));
-        if (how == 2) pose.mulPose(Axis.ZP.rotationDegrees(18 * Mth.sin(age * 0.5F + 1)));
-        else if (how == 0) pose.mulPose(Axis.YP.rotationDegrees(9 * Mth.sin(age * 0.3F)));
+        pose.mulPose(Axis.XP.rotationDegrees(m[6] + nod));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw - roll * 0.5F));
+        pose.mulPose(Axis.ZP.rotationDegrees(-roll * 0.6F));
         mesh("toro_head", pose, buffers, light);
         pose.popPose();
         for (int i = 0; i < 4; i++) {
             boolean front = i < 2, right = i % 2 == 0;
             pose.pushPose();
-            pose.translate((right ? -1 : 1) * (front ? 5 : 4) / 16F, 11.5F / 16, (front ? 6 : -9) / 16F);
-            float swing = how == 1 ? 46 * Mth.sin(gait + (front ? 0 : 2.2F) + (right ? 0 : 0.5F)) : how == 0 && front && right ? -34 * Math.max(0, Mth.sin(age * 0.9F)) : 0;
-            pose.mulPose(Axis.XP.rotationDegrees(swing));
+            pose.translate((right ? -1 : 1) * (front ? 5 : 4) / 16F, 11.5F / 16, (front ? 6 : -9) / 16F * stretch);
+            // (reared up its hind legs still stand)
+            pose.mulPose(Axis.XP.rotationDegrees((front ? m[7] : m[8]) + leg[i]));
             mesh("toro_leg", pose, buffers, light);
             pose.popPose();
         }

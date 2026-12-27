@@ -743,7 +743,7 @@ public class CaravanEntity extends LivingEntity implements GeoEntity {
         if (isSliding() || wasSliding) {
             if (planar.horizontalDistance() > 0.16) slideOver(level, driver);
             if (planar.horizontalDistance() > 0.3) tyreSmoke(level);
-        } else if (Math.abs(measured) > 0.16) { runOver(level, measured, driver); }
+        } else if (!carried && Math.abs(measured) > 0.16) { runOver(level, measured, driver); }
         if (wasSliding && !isSliding() && driver == null && isGhost()) {
             setGhost(false);
             settle();

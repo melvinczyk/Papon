@@ -1176,6 +1176,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         entityData.set(DATA_ARMOR, armored(now, stateTicks));
         if (retortCd > 0) retortCd--;
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0F, 1F));
+        // (shown by his roar: brought up any other way, a command, a test, he fought without one)
+        if (!bossEvent.isVisible() && !now.intro() && !now.stall() && now != BossState.ROAR && now != BossState.WEAK && !now.theEnd() && now != BossState.DEATH) bossEvent.setVisible(true);
         if (tickCount % 10 == 0) updateBossBarPlayers();
     }
 
@@ -5496,7 +5498,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private boolean link;
     private boolean fryerMore;
     private int houseCd = 200;
-    private static final List<BossState> UP_CLOSE = List.of(BossState.ALETAZO, BossState.PUNO_PURE, BossState.P2_BARRAGE, BossState.RALLADOR, BossState.UPPERCUT, BossState.SWIPE, BossState.RODILLAZO);
+    private static final List<BossState> UP_CLOSE = List.of(BossState.ALETAZO, BossState.PUNO_PURE, BossState.P2_BARRAGE, BossState.RALLADOR, BossState.RODILLAZO);
     private static final List<BossState> CLOSING = List.of(BossState.RODILLAZO, BossState.DASH_COMBO, BossState.HAYMAKER, BossState.BLINK), AFTER_YOU = List.of(BossState.CHARGE_WINDUP, BossState.P2_DIVE, BossState.BLINK);
     private static final java.util.Set<BossState> LINKS = java.util.EnumSet.of(BossState.ALETAZO, BossState.PUNO_PURE, BossState.P2_BARRAGE, BossState.RALLADOR, BossState.AIR_SPIKE, BossState.UPPERCUT, BossState.SWIPE, BossState.SWIPE_OVERHEAD, BossState.RODILLAZO,
             BossState.DASH_COMBO, BossState.HAYMAKER, BossState.BLINK, BossState.P2_MASH, BossState.P2_SNARE, BossState.CLEAVER_TOSS, BossState.BREATH, BossState.P2_FRY_VOLLEY);
@@ -5506,6 +5508,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         LivingEntity t = getTarget();
         int most = hot() ? 4 : 3;
         if (t == null || !t.isAlive() || !LINKS.contains(old) || combo + 1 >= most || random.nextFloat() > (hot() ? 0.92F : 0.8F)) {
+            if (combo > 0) think = hot() ? 7 : 11;              // (the end of a string: now)
             combo = 0;
             return false;
         }

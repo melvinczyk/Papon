@@ -123,7 +123,7 @@ final class Ruedo {
         int t = him.stateTicks();
         if (t == 1) {
             sweep(level);
-            phase = clock = runs = caught = 0;
+            phase = clock = runs = caught = rounds = 0;
         }
         switch (s) {
             case CORRIDA -> corrida(level, target, t);
@@ -163,6 +163,13 @@ final class Ruedo {
         him.setDeltaMovement(walk.x, him.getDeltaMovement().y, walk.z);
         if (t == 4) him.say("catch", 40);
         if (t == 6) him.crowdReact(level, CrowdMood.ROAR, 70);
+        // and he is not only holding the cape: a fry at you, off his other hand, when it is not already coming
+        if (t > GATE + 30 && t % (him.hot() ? 26 : 38) == 0) {
+            Vec3 s = him.position().add(0, 1.3, 0), aim = him.predict(target, 14), dir = aim.add(0, 0.9, 0).subtract(s);
+            level.addFreshEntity(BossProp.create(level, BossProp.Kind.FRY, him, s).fry(dir.normalize(), 1.1, 14).life(60));
+            Vec3 g = dir.multiply(1, 0, 1).normalize(), f = new Vec3(s.x, c.y, s.z);
+            Fx.warnLine(level, f.add(g.scale(1.5)), f.add(g.scale(dir.horizontalDistance() + 4)), 0.6F, 0xFFD66A, 14);
+        }
         if (t == GATE) {
             // out of the gate you are further from
             double x = target.getX() > c.x ? -1 : 1;
@@ -183,77 +190,191 @@ final class Ruedo {
         if (t > GATE && b == null || t >= BossState.CORRIDA.duration) over();
     }
 
-    /** {@code phase} 0 it paws (radius 0), 1 it runs (1), 2 it has met the wall (2). */
+    /** What it is at (BossProp.radius, for client/RuedoRenderer): it paws, it runs, it has met the wall, it skids round, it rears, it hooks. */
+    static final int PAWS = 0, RUNS_AT = 1, DAZED = 2, SKIDS = 3, REARS = 4, HOOKS = 5;
+    /** The skid; when the rear and the hook land, and are over. How wide they are. */
+    private static final int SKID = 15, REAR = 20, REAR_END = 28, HOOK = 16, HOOK_END = 23;
+    private static final double STAMP = 4.0, HORNS = 2.3;
+    /** Times it has come round on this run without the wall; its last trick up close. */
+    private int rounds;
+    private boolean hooked;
+
+    /**
+     * (2026-12-26, the user: "more lethal and less stupid") It goes for where you will be. Missed you, it does not run on into the wall like a fool: it digs in, skids round and comes again, twice, three
+     * times; stand by it and it rears or hooks. Only a wall right behind you, or the man with the cape, stops it.
+     */
     private void bull(ServerLevel level, BossProp b, LivingEntity target, Vec3 c) {
         clock++;
-        Vec3 at = b.position();
-        if (phase == 0) {
-            b.setRadius(0);
-            b.setDeltaMovement(Vec3.ZERO);
-            if (clock <= paw() - SETTLED) turn(b, target.position(), 14);
-            if (clock % 7 == 2) {
-                Fx.dust(level, at.subtract(ahead(b).scale(1.6)), 0.6, 3);
-                sound(level, at, SoundEvents.HOGLIN_STEP, 2, 0.6F);
-            }
-            if (clock == paw() - SETTLED) {
-                way = ahead(b);
-                Fx.warnLine(level, at.add(way.scale(2)), at.add(way.scale(Math.min(34, wall(at, way, c)))), 1.5F, Fx.DANGER, SETTLED);
-                sound(level, at, SoundEvents.RAVAGER_ROAR, 2.5F, 1.1F);
-            }
-            if (clock < paw()) return;
-            phase = 1;
-            clock = 0;
-            struck.clear();
-            him.crowdReact(level, CrowdMood.CHEER, 24);
-            return;
+        Vec3 at = b.position(), to = target.position().subtract(at).multiply(1, 0, 1);
+        double d = to.length();
+        b.setRadius(phase);
+        if (clock % 7 == 3 && phase != DAZED) {
+            Vec3 nose = at.add(ahead(b).scale(2.6)).add(0, 1.5, 0);
+            Fx.smoke(level, nose, 1, 0.1, 0.28F, runs >= most() - 1 ? 0xE0503A : 0xF0EAE0);
         }
-        if (phase == 1) {
-            b.setRadius(1);
-            double v = Math.min(1.0, 0.45 + clock * 0.06);
-            Vec3 to = at.add(way.scale(v));
-            b.setPos(to.x, c.y, to.z);
-            b.setDeltaMovement(way.scale(v));
-            if (clock % 3 == 0) Fx.dust(level, at, 0.8, 2);
-            // hot, it leaves the sand heaving behind it
-            if (him.hot() && clock % 6 == 5) him.jarana().burst(level, new Vec3(at.x, c.y, at.z).subtract(way.scale(1.5)), 20, 1.35, 0.15F, Jarana.MASH);
-            if (clock % 4 == 0) {
-                sound(level, at, SoundEvents.RAVAGER_STEP, 2, 0.8F);
-                PaponNetwork.shake(level, at, 14, 0.12F, 5);
+        switch (phase) {
+            case PAWS -> {
+                b.setDeltaMovement(Vec3.ZERO);
+                // right on top of it: no run for that
+                if (clock == 1 && d < 5) {
+                    hooked = !hooked;
+                    go(hooked ? HOOKS : REARS);
+                    return;
+                }
+                if (clock <= paw() - SETTLED) turn(b, him.predict(target, (int) Mth.clamp(d, 4, 14)), 17);
+                if (clock % 6 == 2) {
+                    Fx.dust(level, at.subtract(ahead(b).scale(1.6)), 0.6, 4);
+                    sound(level, at, SoundEvents.HOGLIN_STEP, 2, 0.6F);
+                }
+                if (clock == paw() - SETTLED) settle(level, b, at, c);
+                if (clock < paw()) return;
+                struck.clear();
+                go(RUNS_AT);
+                him.crowdReact(level, CrowdMood.CHEER, 24);
             }
-            for (LivingEntity e : near(level, to, 1.7)) {
-                if (!struck.add(e.getId()) || e.getY() > c.y + 2.6) continue;
-                if (him.strike(e, 15F, ModDamage.BELLY_FLOP, true)) toss(e, way.scale(0.7), 0.75);
+            case RUNS_AT -> {
+                double v = Math.min(1.2, 0.55 + clock * 0.09);
+                Vec3 next = at.add(way.scale(v));
+                b.setPos(next.x, c.y, next.z);
+                b.setDeltaMovement(way.scale(v));
+                if (clock % 2 == 0) Fx.dust(level, at, 0.8, 2);
+                // hot, it leaves the sand heaving behind it
+                if (him.hot() && clock % 6 == 5) him.jarana().burst(level, new Vec3(at.x, c.y, at.z).subtract(way.scale(1.5)), 20, 1.35, 0.15F, Jarana.MASH);
+                if (clock % 4 == 0) {
+                    sound(level, at, SoundEvents.RAVAGER_STEP, 2.4F, 0.8F);
+                    PaponNetwork.shake(level, at, 16, 0.16F, 5);
+                }
+                for (LivingEntity e : near(level, next, 1.8)) {
+                    if (e.getY() > c.y + 2.6 || !struck.add(e.getId())) continue;
+                    if (!him.strike(e, 17F, ModDamage.BELLY_FLOP, true)) continue;
+                    toss(e, way.scale(0.8), 0.95);
+                    Fx.hit(level, e.position().add(0, 1, 0), 1.6F, Fx.WHITE);
+                    sound(level, e.position(), SoundEvents.PLAYER_ATTACK_CRIT, 2.4F, 0.6F);
+                    PaponNetwork.shake(level, e.position(), 14, 0.7F, 12);
+                }
+                // him. He had it coming
+                if (clock > 3 && him.position().subtract(next).multiply(1, 0, 1).length() < 2.1) {
+                    gored(level, b, next);
+                    return;
+                }
+                double left = wall(next, way, c);
+                if (left < 1.8) {
+                    go(DAZED);
+                    Fx.land(level, next.add(way.scale(1.5)), 3.5F);
+                    Fx.chunks(level, next.add(way.scale(1.8)).add(0, 1.4, 0), 22, 0.45F, 0xC9B48A, 0.9);
+                    sound(level, next, SoundEvents.GENERIC_EXPLODE, 2, 0.7F);
+                    sound(level, next, SoundEvents.RAVAGER_STUNNED, 3, 0.8F);
+                    PaponNetwork.shake(level, next, 40, 0.6F, 14);
+                    return;
+                }
+                // past you, and room to turn in
+                if (to.dot(way) < -2.5 && left > 8 && rounds < (him.hot() ? 3 : 2)) {
+                    rounds++;
+                    go(SKIDS);
+                    sound(level, next, SoundEvents.RAVAGER_ROAR, 2, 1.35F);
+                }
             }
-            // him. He had it coming
-            if (clock > 3 && him.position().subtract(to).multiply(1, 0, 1).length() < 2.1) {
-                gored(level, b, to);
-                return;
+            case SKIDS -> {
+                // hindquarters round first, still going the way it was
+                double v = 0.95 * Math.pow(0.8, clock);
+                Vec3 next = inside(c, at.add(way.scale(v)), 2);
+                b.setPos(next.x, c.y, next.z);
+                b.setDeltaMovement(way.scale(v));
+                turn(b, him.predict(target, 8), 19);
+                Fx.dust(level, at, 1.2, 4);
+                if (clock == 2) sound(level, at, SoundEvents.SAND_BREAK, 3, 0.6F);
+                if (clock < SKID) return;
+                if (d < 5) {
+                    hooked = !hooked;
+                    go(hooked ? HOOKS : REARS);
+                    return;
+                }
+                // no pawing about it this time
+                go(PAWS);
+                clock = paw() - SETTLED;
+                settle(level, b, at, c);
             }
-            if (Coliseum.offset(to.x + way.x * 1.8 - c.x, to.z + way.z * 1.8 - c.z) < -0.8) return;
-            phase = 2;
-            clock = 0;
-            Fx.land(level, to.add(way.scale(1.5)), 3.5F);
-            Fx.chunks(level, to.add(way.scale(1.8)).add(0, 1.4, 0), 22, 0.45F, 0xC9B48A, 0.9);
-            sound(level, to, SoundEvents.GENERIC_EXPLODE, 2, 0.7F);
-            sound(level, to, SoundEvents.RAVAGER_STUNNED, 3, 0.8F);
-            PaponNetwork.shake(level, to, 40, 0.6F, 14);
-            return;
+            case REARS -> {
+                b.setDeltaMovement(Vec3.ZERO);
+                if (clock == 2) {
+                    Fx.warnClosing(level, new Vec3(at.x, c.y, at.z), (float) STAMP, Fx.DANGER, REAR - 2);
+                    sound(level, at, SoundEvents.RAVAGER_ROAR, 2.6F, 0.9F);
+                }
+                if (clock == REAR) {
+                    for (LivingEntity e : near(level, at, STAMP)) if (him.strike(e, 14F, ModDamage.BELLY_FLOP, true)) toss(e, e.position().subtract(at).multiply(1, 0, 1).normalize().scale(0.9), 0.6);
+                    Fx.land(level, at, 5);
+                    Fx.chunks(level, at.add(0, 0.4, 0), 22, 0.5F, 0xC9B48A, 0.9);
+                    sound(level, at, SoundEvents.GENERIC_EXPLODE, 2.4F, 0.7F);
+                    PaponNetwork.shake(level, at, 30, 0.8F, 14);
+                    him.mashRing(level, new Vec3(at.x, c.y, at.z), 0.48);
+                }
+                if (clock >= REAR_END) again();
+            }
+            case HOOKS -> {
+                b.setDeltaMovement(Vec3.ZERO);
+                if (clock < 3) turn(b, target.position(), 40);
+                if (clock == 3) {
+                    way = ahead(b);
+                    Fx.warnClosing(level, new Vec3(at.x, c.y, at.z).add(way.scale(3)), (float) HORNS, Fx.DANGER, HOOK - 3);
+                    sound(level, at, SoundEvents.RAVAGER_ROAR, 2.2F, 1.3F);
+                }
+                if (clock > HOOK - 4 && clock <= HOOK) b.setPos(at.x + way.x * 0.35, c.y, at.z + way.z * 0.35);
+                if (clock == HOOK) {
+                    for (LivingEntity e : near(level, at.add(way.scale(2)), HORNS)) if (him.strike(e, 14F, ModDamage.BELLY_FLOP, true)) toss(e, way.scale(0.35), 1.05);
+                    sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.5F);
+                    Fx.dust(level, at.add(way.scale(2)), 1.2, 6);
+                }
+                if (clock >= HOOK_END) again();
+            }
+            default -> {
+                b.setDeltaMovement(Vec3.ZERO);
+                if (clock % 6 == 0) {
+                    double a = clock * 0.5;
+                    Fx.glint(level, at.add(ahead(b).scale(1.6)).add(Math.cos(a), 3.4, Math.sin(a)), 0.5F, 0xFFE070);
+                }
+                boolean last = runs >= most() - 1;
+                if (last && clock == 4) Fx.warnClosing(level, new Vec3(at.x, c.y, at.z), 4.5F, Fx.DANGER, 18);
+                if (clock < 22) return;
+                rounds = 0;
+                if (++runs < most()) {
+                    go(PAWS);
+                    return;
+                }
+                // all of it at once
+                Fx.burst(level, at.add(0, 1.4, 0), 2, 6, 1);
+                Fx.chunks(level, at.add(0, 1.4, 0), 44, 0.6F, 0xEED69C, 1.3);
+                sound(level, at, SoundEvents.SLIME_BLOCK_BREAK, 3, 0.6F);
+                sound(level, at, SoundEvents.GENERIC_EXPLODE, 2.4F, 0.9F);
+                for (LivingEntity e : near(level, at, 4.5)) if (him.strike(e, 14F, ModDamage.BELLY_FLOP, true)) toss(e, e.position().subtract(at).multiply(1, 0, 1).normalize(), 0.6);
+                for (int k = 0; k < 9; k++) {
+                    double a = Math.PI * 2 * k / 9;
+                    Vec3 s = new Vec3(at.x + Math.cos(a) * 6.5, c.y, at.z + Math.sin(a) * 6.5);
+                    if (him.onSand(s, 0.8)) him.jarana().burst(level, s, 16, 1.35, 0.15F, Jarana.MASH);
+                }
+                b.discard();
+            }
         }
-        b.setRadius(2);
-        b.setDeltaMovement(Vec3.ZERO);
-        if (clock % 6 == 0) {
-            double a = clock * 0.5;
-            Fx.glint(level, at.add(ahead(b).scale(1.6)).add(Math.cos(a), 3.4, Math.sin(a)), 0.5F, 0xFFE070);
-        }
-        if (clock < 22) return;
-        if (++runs >= (him.hot() ? RUNS + 1 : RUNS)) {
-            Fx.burst(level, at.add(0, 1.4, 0), 2, 6, 1);
-            Fx.chunks(level, at.add(0, 1.4, 0), 34, 0.5F, 0xEED69C, 1.0);
-            sound(level, at, SoundEvents.SLIME_BLOCK_BREAK, 3, 0.6F);
-            b.discard();
-            return;
-        }
-        phase = clock = 0;
+    }
+
+    private void go(int p) {
+        phase = p;
+        clock = 0;
+    }
+
+    /** Off you go again, and no trick twice running. */
+    private void again() {
+        go(PAWS);
+        clock = 1;
+    }
+
+    /** The times it has to meet the wall. */
+    private int most() { return him.hot() ? RUNS : RUNS - 1; }
+
+    /** Its line, from here on, whatever you do. */
+    private void settle(ServerLevel level, BossProp b, Vec3 at, Vec3 c) {
+        way = ahead(b);
+        Fx.warnLine(level, at.add(way.scale(2)), at.add(way.scale(Math.min(34, wall(at, way, c)))), 1.8F, Fx.DANGER, SETTLED);
+        sound(level, at, SoundEvents.RAVAGER_ROAR, 2.5F, 1.1F);
     }
 
     private void gored(ServerLevel level, BossProp b, Vec3 at) {
@@ -688,6 +809,12 @@ final class Ruedo {
             int air = runs == 0 ? FIRST : LIFT;
             if (phase == 0 && clock >= air - MARKED) out.add(new double[]{spotOf().x, spotOf().z, FOOT, air - clock, clock - (air - MARKED)});
         }
+        if (s == BossState.CORRIDA && spotOf() != null) {
+            Vec3 p = spotOf();
+            if (phase == REARS && clock >= 2 && clock <= REAR) out.add(new double[]{p.x, p.z, STAMP, REAR - clock, clock - 2});
+            if (phase == HOOKS && clock >= 3 && clock <= HOOK) out.add(new double[]{p.x + way.x * 3, p.z + way.z * 3, HORNS, HOOK - clock, clock - 3});
+            if (phase == DAZED && runs >= most() - 1 && clock >= 4) out.add(new double[]{p.x, p.z, 4.5, 22 - clock, clock - 4});
+        }
         if (s == BossState.REMOLINO && t > 3 && t < WIND_FROM) out.add(new double[]{him.getX(), him.getZ(), 3, WIND_FROM - t, t - 3});
     }
 
@@ -697,7 +824,7 @@ final class Ruedo {
         BossState s = him.getBossState();
         if (s == BossState.MOLCAJETE && phase == 1 && runs < 3 && spotOf() != null) return new double[]{spotOf().x, spotOf().z, way.x, way.z, 0.29, FOOT, 2.7, Math.max(0, SPIN_UP + 4 - clock)};
         if (s == BossState.REMOLINO && him.stateTicks() >= WIND_FROM - 6 && him.stateTicks() < WIND_TO) return new double[]{him.getX(), him.getZ(), way.x, way.z, 0.27, 2.4, 2.6, Math.max(0, WIND_FROM - him.stateTicks())};
-        if (s == BossState.CORRIDA && spotOf() != null && (phase == 1 || phase == 0 && clock >= paw() - SETTLED + 5)) return new double[]{spotOf().x, spotOf().z, way.x, way.z, phase == 1 ? 0.95 : 0.7, 1.9, 0, 0};
+        if (s == BossState.CORRIDA && spotOf() != null && (phase == 1 || phase == 0 && clock >= paw() - SETTLED + 5)) return new double[]{spotOf().x, spotOf().z, way.x, way.z, phase == 1 ? 1.1 : 0.8, 2.0, 0, 0};
         return null;
     }
 
