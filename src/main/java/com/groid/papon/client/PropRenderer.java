@@ -103,6 +103,10 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 drawCastillo(p, pose, buffers, age);
                 return;
             }
+            case ARCO -> {
+                MuertosArena.arco(p, pose, buffers, age);
+                return;
+            }
             case GUIRNALDA -> {
                 drawGuirnalda(p, pose, buffers, age, partialTick);
                 return;
@@ -1285,7 +1289,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         }
     }
 
-    private static final ResourceLocation WHITE = com.groid.papon.PaponMod.id("textures/misc/white.png");
+    static final ResourceLocation WHITE = com.groid.papon.PaponMod.id("textures/misc/white.png");
 
     private static void rope(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, int r, int g, int b, int light, float nx, float nz) {
         vc.vertex(m, x, y, z).color(r, g, b, 255).uv(0.5F, 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, 0, nz).endVertex();

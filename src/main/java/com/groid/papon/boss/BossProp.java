@@ -161,7 +161,9 @@ public class BossProp extends Entity {
         /** El Castillo: one of its wheels, broken loose, rolling along its yaw (a maths angle); the delay slot: which; radius 1 once it goes. */
         RUEDA,
         /** El Beso: the garland between the muchachas, a hedge of roses in a ring (radius) but for a gap (the yaw, a maths angle). */
-        GUIRNALDA
+        GUIRNALDA,
+        /** El Juicio Final: two hoops of marigolds crossed over a ring of them, big enough for the few of you: the last fire goes round it. */
+        ARCO
     }
 
     public static final int SALT_DROP = 8;

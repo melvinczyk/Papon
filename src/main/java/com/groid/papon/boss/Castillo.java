@@ -175,9 +175,10 @@ final class Castillo {
                 }
                 continue;
             }
+            // (close to, it runs straight on: a step aside is enough)
             if (at != null) {
                 Vec3 d = at.position().subtract(p.position());
-                double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(d.z, d.x) - r.way)) * Mth.DEG_TO_RAD, most = k < GOES - 6 ? 0.2 : TURN;
+                double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(d.z, d.x) - r.way)) * Mth.DEG_TO_RAD, most = k < GOES - 6 ? 0.2 : k > GOES && d.horizontalDistance() < 7 ? 0 : TURN;
                 r.way += Mth.clamp(turn, -most, most);
                 p.setYRot((float) Math.toDegrees(r.way));
             }

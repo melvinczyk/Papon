@@ -423,7 +423,7 @@ final class FightBot {
 
     /** Everybody at the truck from up close: a day of it, the shutter coming down, a night, a morning (-Pautoshot=line). */
     /** New ground every time: a truck, or a dying boss, saved there by the last run got into this one. */
-    private static final long PLOT = 9000 + System.currentTimeMillis() / 60000 % 400 * 64;
+    private static final long PLOT = 9000 + System.currentTimeMillis() / 60000 % 1500 * 400;
 
     private static void line(Minecraft mc, int t) {
         if (t == 90) AutoShot.run("papon escort true", "time set 6000", "gamemode spectator", "tp @s " + PLOT + " 0 5000");
@@ -695,6 +695,12 @@ final class FightBot {
             w.b.force(BossState.IDLE);
             if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        // (no arena, nothing measured is worth anything: he would be walking on the sky)
+        if (TWO && sand != null && sand.y < 100) {
+            PaponMod.LOG.error("[drill] no coliseum over this plot: stopped");
+            mc.stop();
+            return;
+        }
         gold(mc, t);
         if (TWO && (t < READY || sand == null)) return;
         if (t % 40 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]");

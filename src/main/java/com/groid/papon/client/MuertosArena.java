@@ -44,7 +44,7 @@ public final class MuertosArena {
         PaponBossEntity b = MuertosSky.boss();
         if (b == null) return;
         BossState s = b.getBossState();
-        if (s != BossState.P4_PISTA && s != BossState.P4_CEMPASUCHIL) return;
+        if (s != BossState.P4_PISTA && s != BossState.P4_CEMPASUCHIL && (s != BossState.P4_JUICIO || b.ticksInState() < s.duration - PaponBossEntity.JUICIO_BLAST - PaponBossEntity.JUICIO_RISES)) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
@@ -65,6 +65,7 @@ public final class MuertosArena {
         switch (s) {
             case P4_PISTA -> pista(vc, m, b, t, c, floor, a, bb);
             case P4_CEMPASUCHIL -> camino(vc, white, pose.last().normal(), m, b, t, c, floor, a, bb);
+            case P4_JUICIO -> cerco(vc, m, t - s.duration + PaponBossEntity.JUICIO_BLAST, c, floor, a, bb);
             default -> {}
         }
         // (the solid first, so that the light lies over it)
@@ -236,6 +237,73 @@ public final class MuertosArena {
             for (int i = 0; i < 4; i++) c[i] = at.add(Mth.cos(a + i * Mth.HALF_PI) * s, y, Mth.sin(a + i * Mth.HALF_PI) * s);
             int[] l = {Math.min(255, col[0] + k * 6), Math.min(255, col[1] + k * 22), Math.min(255, col[2] + k * 14)};
             Shapes.quad(v, m, n, c[3], c[2], c[1], c[0], l, 0xF000F0);
+        }
+    }
+
+    // ------------------------------------------------------------------ El Juicio Final: the fire and the arches
+
+    /** The wall of fire: up out of the foot of the stands, then in over the whole floor ({@code k}: ticks from when it goes). */
+    private static void cerco(VertexConsumer vc, Matrix4f m, float k, Vec3 c, double floor, double a, double b) {
+        if (k > PaponBossEntity.JUICIO_SHUTS + 1) return;
+        float up = Mth.clamp((k + PaponBossEntity.JUICIO_RISES) / PaponBossEntity.JUICIO_RISES, 0, 1), in = (float) Math.max(0.01, 1 - Math.max(0, k) / PaponBossEntity.JUICIO_SHUTS);
+        int n = 96;
+        // (three sheets one behind another, each flickering its own way, hot at the foot)
+        for (int l = 0; l < 3; l++) {
+            double ra = (a - 0.6 + l * 1.3) * in, rb = (b - 0.6 + l * 1.3) * in;
+            for (int i = 0; i < n; i++) {
+                double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+                double x0 = c.x + Math.cos(t0) * ra, z0 = c.z + Math.sin(t0) * rb, x1 = c.x + Math.cos(t1) * ra, z1 = c.z + Math.sin(t1) * rb;
+                double h0 = tongue(i, l, k) * up, h1 = tongue((i + 1) % n, l, k) * up;
+                fire(vc, m, x0, z0, x1, z1, floor, h0 * 0.35, h1 * 0.35, 0, 0, 255, 190, 70, (int) (170 * up), 255, 90, 30, (int) (120 * up));
+                fire(vc, m, x0, z0, x1, z1, floor, h0, h1, h0 * 0.35, h1 * 0.35, 255, 90, 30, (int) (120 * up), 170, 10, 40, 0);
+            }
+        }
+    }
+
+    private static double tongue(int i, int l, float k) { return 11 + 3.4 * Math.sin(i * 1.9 + l * 2 + k * 0.45) + 2.4 * Math.sin(i * 0.72 - k * 0.31 + l); }
+
+    /** A piece of a sheet of fire from y0 up to y1, both sides of it. */
+    private static void fire(VertexConsumer vc, Matrix4f m, double x0, double z0, double x1, double z1, double y, double top0, double top1, double low0, double low1,
+                             int r, int g, int b, int al, int r2, int g2, int b2, int al2) {
+        for (int s = 0; s < 2; s++) {
+            double ax = s == 0 ? x0 : x1, az = s == 0 ? z0 : z1, bx = s == 0 ? x1 : x0, bz = s == 0 ? z1 : z0;
+            double at = s == 0 ? top0 : top1, bt = s == 0 ? top1 : top0, al0 = s == 0 ? low0 : low1, bl0 = s == 0 ? low1 : low0;
+            vc.vertex(m, (float) ax, (float) (y + al0), (float) az).color(r, g, b, al).endVertex();
+            vc.vertex(m, (float) bx, (float) (y + bl0), (float) bz).color(r, g, b, al).endVertex();
+            vc.vertex(m, (float) bx, (float) (y + bt), (float) bz).color(r2, g2, b2, al2).endVertex();
+            vc.vertex(m, (float) ax, (float) (y + at), (float) az).color(r2, g2, b2, al2).endVertex();
+        }
+    }
+
+    /** A shelter of marigolds: a ring of them on the floor and two hoops crossed over it, grown from the feet up. */
+    static void arco(com.groid.papon.boss.BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
+        VertexConsumer v = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(PropRenderer.WHITE));
+        Matrix4f m = pose.last().pose();
+        org.joml.Matrix3f n = pose.last().normal();
+        float grown = Mth.clamp(age / 16F, 0, 1);
+        double r = PaponBossEntity.JUICIO_ARCH + 0.3;
+        for (int h = 0; h < 2; h++) {
+            double yaw = Math.PI / 4 + h * Math.PI / 2;
+            Vec3 dir = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)), was = null;
+            for (int i = 0; i <= 24; i++) {
+                double u = Math.PI * i / 24;
+                // (both feet first, the top last)
+                float here = Mth.clamp(grown * 2.2F - (float) Math.sin(u) * 1.2F, 0, 1);
+                Vec3 at = dir.scale(Math.cos(u) * r).add(0, Math.sin(u) * 4.6, 0);
+                if (was != null && here > 0) Shapes.tube(v, m, n, was, at, 0.17F, 0.17F, BROWN, 5, 0xF000F0);
+                flower(v, m, n, at, 0.72F * here, i % 3 == 0 ? YELLOW : ORANGE, i * 1.3F);
+                was = at;
+            }
+        }
+        for (int i = 0; i < 22; i++) {
+            double u = Math.PI * 2 * i / 22;
+            flower(v, m, n, new Vec3(Math.cos(u) * r, 0, Math.sin(u) * r), 0.62F * grown, i % 3 == 0 ? YELLOW : ORANGE, i);
+        }
+        // its light, high enough to be seen from across the bowl
+        VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
+        for (int i = 0; i < 24; i++) {
+            double t0 = Math.PI * 2 * i / 24, t1 = Math.PI * 2 * (i + 1) / 24;
+            fire(glow, m, Math.cos(t0) * r, Math.sin(t0) * r, Math.cos(t1) * r, Math.sin(t1) * r, 0, 16 * grown, 16 * grown, 0, 0, 255, 170, 40, (int) (80 * grown), 255, 200, 80, 0);
         }
     }
 

@@ -5427,6 +5427,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (getBossState() == BossState.P4_CEMPASUCHIL) return camino.ahead(you);
         if (getBossState() == BossState.P4_BESO) return beso.out(you);
         if (getBossState() == BossState.P4_SOLES) return mictlan.soles.refuge(you);
+        if (getBossState() == BossState.P4_JUICIO) return new ArrayList<>(juicioSafe).stream().min(java.util.Comparator.comparingDouble(you::distanceToSqr)).orElse(null);
         return devShade();
     }
 
@@ -11721,6 +11722,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private final java.util.Map<Integer, Long> trailHit = new java.util.HashMap<>();
     /** El Juicio Final's last blast: the marigold circles that survive it. */
     private final List<Vec3> juicioSafe = new ArrayList<>();
+    /** El Juicio Final's last fire: how long before the end it goes, the ticks it takes from the stands to the middle, the arches' reach; who it has been over. */
+    public static final int JUICIO_BLAST = 30, JUICIO_RISES = 50, JUICIO_SHUTS = 16;
+    public static final double JUICIO_ARCH = 3.4;
+    private final java.util.Set<UUID> burnt = new java.util.HashSet<>();
     private static final int GIANT_TRACK = 0, GIANT_SWEEP = 1;
     private static final int GIANT_BLUE = 0x40E2FF;
 
@@ -12892,11 +12897,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 Vec3 s = inSand(c.add(Math.cos(a) * r, 0, Math.sin(a) * r * 0.72), 4, 0, 0);
                 juicioSafe.add(new Vec3(s.x, floor, s.z));
             }
-            Fx.zone(level, new Vec3(c.x, floor, c.z), (float) Math.max(fa(), fb()), 0xFF2A2A, blast - bloom + 4, 0.55F);
-            for (Vec3 s : juicioSafe) {
-                Fx.zone(level, s, 3.4F, 0xFFB020, blast - bloom + 4, 0.9F);
-                Fx.sigil(level, s, 3.6F, 0xFFD040, blast - bloom + 4);
-            }
+            burnt.clear();
+            for (Vec3 s : juicioSafe) level.addFreshEntity(BossProp.create(level, BossProp.Kind.ARCO, this, s).life(blast - bloom + JUICIO_SHUTS + 10));
             level.playSound(null, c.x, floor + 4, c.z, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 6.0F, 0.4F);
             cine(level, ModSounds.CINE_SWELL.get(), c, 0.9F);
         }
@@ -12911,7 +12913,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (t == blast) {
             Fx.flash(level, new Vec3(c.x, floor + 6, c.z), 30F);
-            Fx.shock(level, new Vec3(c.x, floor, c.z), (float) Math.max(fa(), fb()) + 6, 0xFF3A3A);
             level.playSound(null, c.x, floor + 4, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 10.0F, 0.4F);
             level.playSound(null, c.x, floor + 4, c.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 10.0F, 0.5F);
             PaponNetwork.shake(level, c, 160, 1.2F, 40);
@@ -12920,23 +12921,29 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 Fx.jet(level, new Vec3(c.x + Math.cos(a) * r, floor + 0.3, c.z + Math.sin(a) * r * 0.72),
                         new Vec3(0, 0.5 + random.nextDouble() * 0.5, 0), 3.5F, random.nextBoolean() ? 0xFF3A3A : JADE);
             }
-            for (LivingEntity e : victims(level, Math.max(fa(), fb()) + 6)) {
-                boolean safe = false;
-                for (Vec3 s : juicioSafe) safe |= e.distanceToSqr(s.x, e.getY(), s.z) < Mth.square(3.4 + e.getBbWidth() / 2);
-                if (safe) continue;
-                if (deadHit(e, 0.32F)) {
-                    e.setDeltaMovement(e.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 1.0, 0));
-                    e.hurtMarked = true;
-                    e.setSecondsOnFire(4);
-                }
-            }
             if (g != null && g.act() == SpiritGiantEntity.IDLE) g.act(SpiritGiantEntity.ROAR);
             for (int k = 0; k < 2; k++) {
                 SkySerpentEntity sp = serpent(level, k);
                 if (sp != null) sp.roar();
             }
             crowdReact(level, CrowdMood.ROAR, 60);
-            juicioSafe.clear();
+        }
+        // the wall of fire in from the stands to the middle (client/MuertosArena.cerco): whoever it goes over outside the arches
+        if (t >= blast && t <= blast + JUICIO_SHUTS) {
+            double front = 1 - (t - blast) / (double) JUICIO_SHUTS;
+            for (LivingEntity e : victims(level, Math.max(fa(), fb()) + 6)) {
+                double out = Math.sqrt(Mth.square((e.getX() - c.x) / fa()) + Mth.square((e.getZ() - c.z) / fb()));
+                if (out < front || burnt.contains(e.getUUID())) continue;
+                burnt.add(e.getUUID());
+                boolean safe = false;
+                for (Vec3 s : juicioSafe) safe |= e.distanceToSqr(s.x, e.getY(), s.z) < Mth.square(JUICIO_ARCH + e.getBbWidth() / 2);
+                if (!safe && deadHit(e, 0.32F)) {
+                    e.setDeltaMovement(e.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 1.0, 0));
+                    e.hurtMarked = true;
+                    e.setSecondsOnFire(4);
+                }
+            }
+            if (t == blast + JUICIO_SHUTS) juicioSafe.clear();
         }
         if (t == end - 4) {
             Fx.land(level, new Vec3(getX(), floor, getZ()), 4F);
