@@ -23,6 +23,7 @@ public final class TacoBoss {
     /** The coupon is in his hand: the taquero becomes the boss, in the same spot, and the unmasking begins. */
     public static void startFight(ServerLevel level, TacoVendorEntity vendor) {
         TacoLine line = vendor.getLine();
+        if (line != null) com.groid.papon.journey.TruckDomain.raise(level, line);       // (a second fight at the same truck)
         CaravanEntity van = line != null ? TacoTruckScene.parkVan(level, line) : null;
         Vec3 from = vendor.position();
         Vec3 to = line != null

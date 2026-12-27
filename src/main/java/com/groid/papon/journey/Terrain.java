@@ -103,21 +103,35 @@ public final class Terrain {
         return true;
     }
 
-    /** Nearest flat, dry, open-sky spot to (x, z) that is also inland; null if none within radius. */
+    /** The flattest dry, open-sky, inland spot within radius of (x, z), the nearer of two alike; null if there is none. */
     @Nullable
     public static BlockPos findInlandSpotNear(Level level, int x, int z, int radius) {
-        for (int r = 0; r <= radius; r += 2) {
-            for (int dx = -r; dx <= r; dx += 2) {
-                for (int dz = -r; dz <= r; dz += 2) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    BlockPos s = surfaceAt(level, x + dx, z + dz);
-                    if (s == null || !isDryStandable(level, s) || isUnderground(level, s)) continue;
-                    if (!isFlat(level, s, 1) || !isInland(level, s, INLAND_RADIUS)) continue;
-                    return s;
-                }
+        BlockPos best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx += 4) {
+            for (int dz = -radius; dz <= radius; dz += 4) {
+                BlockPos s = surfaceAt(level, x + dx, z + dz);
+                if (s == null || !isDryStandable(level, s) || isUnderground(level, s)) continue;
+                double score = unevenness(level, s) + Math.sqrt(dx * dx + dz * dz) * 0.01;
+                if (score >= bestScore || !isFlat(level, s, 1) || !isInland(level, s, INLAND_RADIUS)) continue;
+                bestScore = score;
+                best = s;
             }
         }
-        return null;
+        return best;
+    }
+
+    /** The mean height difference, over the loaded land 24 blocks round, from the spot itself. */
+    private static double unevenness(Level level, BlockPos spot) {
+        double sum = 0;
+        int n = 0;
+        for (int dx = -24; dx <= 24; dx += 6) {
+            for (int dz = -24; dz <= 24; dz += 6, n++) {
+                BlockPos s = surfaceAt(level, spot.getX() + dx, spot.getZ() + dz);
+                sum += s == null ? 4 : Math.min(12, Math.abs(s.getY() - spot.getY()));
+            }
+        }
+        return sum / n;
     }
 
     /**

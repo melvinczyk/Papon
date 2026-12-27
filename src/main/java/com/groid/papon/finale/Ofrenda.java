@@ -239,7 +239,8 @@ public final class Ofrenda {
     /** He bursts in (ROOM): "BUENAS NOCHES!" (GREET1), the roar, "Listen to them. They LOVE me." (LOVE). Reverse: the cheer was for the roadie's mic stand (ROADIE). The four Wisps,
      *  (MAESTRO, 2026-12-25: all of them looking at a microphone stand, and one who is not: his singer, who held him three days ago. The hat off, running, arms out; straight through him.)
      *  in over his shoulder (WISPS), stopped dead before the whole party (THEYALL: three lines, WTALK apart). */
-    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, MAESTRO = ROADIE + 44, WISPS = MAESTRO + 132, THEYALL = WISPS + 62, WTALK = 48;
+    public static final int MISSED_T = len("finale_missed", 119);
+    public static final int ROOM = SHUT + 14, GREET1 = ROOM + 25, MISSME = GREET1 + (int) (len("finale_greet1", 50) * 0.54F), LOVE = GREET1 + len("finale_greet1", 50) + 26, ROADIE = LOVE + len("finale_love", 64) + 8, MAESTRO = ROADIE + 44, MISSED = MAESTRO + 104, WISPS = MISSED + MISSED_T + 33, THEYALL = WISPS + 62, WTALK = 48;
     /** The coat check (COAT): the Beheaded Knight hands in his sword; the kobold sees that he has no head, and has just the thing under the counter (HANDED); in the mirror (MIRROR4) he is very happy with it.
      *  Helvar at a table for two, by himself (SEAT). Orion walks up to the empty chair: "Is this seat taken?" (SEATQ) "I owe you an apology." (APOLOGY) "You owe me a drink."
      *  (OWEME), and Helvar pushes him his own (SLIDE). */
@@ -335,9 +336,9 @@ public final class Ofrenda {
     public static final net.minecraft.world.phys.Vec3 LENS_EYE = new net.minecraft.world.phys.Vec3(13.5, FinaleSet.TOP + 4.4, 594.7);
     /** Over the still picture the pack's own title comes up, slowly (LOGO, over LOGO_T), and stays a while; then all of it goes to black (FADE_OUT), and on the black the last words
      *  (THANKS .. THANKS_OUT): "Thank you for playing, I love all you guys" (the user, 2026-12-22). */
-    public static final int LOGO = FLASH4 + 40, LOGO_T = 80, FADE_OUT = LOGO + LOGO_T + 60, FADE_T = 46;
-    public static final int THANKS = FADE_OUT + FADE_T + 14, THANKS_T = 30, THANKS_OUT = THANKS + THANKS_T + 100;
-    public static final int END = THANKS_OUT + THANKS_T + 14;
+    public static final int LOGO = FLASH4 + 100, LOGO_T = 80, FADE_OUT = LOGO + LOGO_T + 140, FADE_T = 60;
+    public static final int THANKS = FADE_OUT + FADE_T + 14, THANKS_T = 30, THANKS_OUT = THANKS + THANKS_T + 180;
+    public static final int END = THANKS_OUT + THANKS_T + 30;
 
     /** The time everybody in the scene is at: the clock's, until the picture; then the instant it was taken, for good (the user, 2026-12-22: "the cheesy 80s freeze frame"). The camera, the
      *  sounds, the flash and the fade go on. */
@@ -389,6 +390,7 @@ public final class Ofrenda {
     }
 
     public static final java.util.List<Said> SAID = java.util.List.of(new Said(JEFE, "finale_jefe", "trumpeter", "Mariachi", 0xE05A4E),
+            new Said(MISSED, "finale_missed", "maestro", "Maestro", 0xE05A4E),
             // Act IV: the bosses in their own voices (new lines, cloned: no fight line is reused)
             new Said(SEATQ, "cast_orion_seat", "orion", "Orion", 0xC8D0D8), new Said(APOLOGY, "cast_helvar_apology", "helvar", "Helvar", 0xB0A8C8), new Said(OWEME, "cast_orion_drink", "orion", "Orion", 0xC8D0D8),
             new Said(YEAH3, "cast_enforcer_yeah", "enforcer", "Hadean Enforcer", 0xD05A3C),
@@ -749,6 +751,7 @@ public final class Ofrenda {
         for (int i = 0; i < 6; i++) l.add(new Cue(MAESTRO + 41 + i * 3, "minecraft:block.wood.step", "rope:maestro", 0.7F, 1.0F + 0.08F * (i % 2)));
         l.add(new Cue(MAESTRO + 53, "papon:finale.phase", "ghost", 0.8F, 0.8F));
         l.add(new Cue(MAESTRO + 96, "papon:end.sniff", "rope:maestro", 1.0F, 1.0F));
+        l.add(new Cue(MISSED + MISSED_T + 2, "papon:end.sniff", "rope:maestro", 1.0F, 0.93F));
         // a chair, and a drink pushed along the table; the support group: a chair pulled up
         l.add(new Cue(APOLOGY - 22, "minecraft:block.wood.step", "rope:orion", 1.0F, 0.7F));
         l.add(new Cue(SLIDE + 2, "minecraft:block.glass.step", "rope:helvar", 0.9F, 0.7F));

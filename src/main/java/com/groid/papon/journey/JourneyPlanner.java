@@ -8,6 +8,10 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Picks where the "nearest Taco Truck" is. The truck does not exist yet; it is built when he
@@ -18,6 +22,7 @@ import net.minecraft.world.level.biome.Biome;
 public final class JourneyPlanner {
     private static final int CANDIDATES = 48;
     private static final int LINE_SAMPLES = 24;
+    private static final int FINALISTS = 8;
 
     private JourneyPlanner() {}
 
@@ -38,8 +43,8 @@ public final class JourneyPlanner {
             if (nearest != null) return nearest;
         }
 
-        BlockPos best = null;
-        double bestScore = Double.MAX_VALUE;
+        List<BlockPos> sites = new ArrayList<>();
+        List<Double> scores = new ArrayList<>();
         for (int i = 0; i < CANDIDATES; i++) {
             double angle = random.nextDouble() * Mth.TWO_PI;
             double dist = min + random.nextDouble() * (max - min);
@@ -56,9 +61,20 @@ public final class JourneyPlanner {
                 else if (b.is(BiomeTags.IS_MOUNTAIN)) score += 3;
             }
             if (!isInlandOnMap(level, x, z)) score += 1000;
+            sites.add(new BlockPos(x, level.getSeaLevel(), z));
+            scores.add(score);
+        }
+        // of the best few, the one the generator makes flattest (the fight needs the room)
+        BlockPos best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (int k = 0; k < FINALISTS && !sites.isEmpty(); k++) {
+            int i = 0;
+            for (int j = 1; j < scores.size(); j++) if (scores.get(j) < scores.get(i)) i = j;
+            BlockPos site = sites.remove(i);
+            double score = scores.remove(i) + roughness(level, site.getX(), site.getZ());
             if (score < bestScore) {
                 bestScore = score;
-                best = new BlockPos(x, level.getSeaLevel(), z);
+                best = site;
             }
         }
         if (best == null) {
@@ -66,6 +82,23 @@ public final class JourneyPlanner {
             best = new BlockPos(Mth.floor(from.getX() * 0.5), level.getSeaLevel(), Mth.floor(from.getZ() * 0.5));
         }
         return best;
+    }
+
+    /** How far the land round a site is from level, from the generator alone (nothing is loaded). */
+    private static double roughness(ServerLevel level, int x, int z) {
+        int[] heights = new int[25];
+        int i = 0;
+        double mean = 0;
+        for (int dx = -32; dx <= 32; dx += 16) {
+            for (int dz = -32; dz <= 32; dz += 16) {
+                int h = level.getChunkSource().getGenerator().getBaseHeight(x + dx, z + dz, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
+                heights[i++] = h;
+                mean += h / 25.0;
+            }
+        }
+        double off = 0;
+        for (int h : heights) off += Math.abs(h - mean);
+        return off;
     }
 
     /** Land on the biome map, with no sea, river or beach within ~48 blocks in any direction. */

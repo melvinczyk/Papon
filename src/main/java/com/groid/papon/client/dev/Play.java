@@ -34,6 +34,10 @@ final class Play {
         if (tick == 20 && mc.player.isDeadOrDying()) { mc.player.respawn(); mc.setScreen(null); }
         if (tick == 30 || tick == 60) SceneShots.clear(mc);
         if (tick == 90000) end(mc, "too long");
+        // what was on the screen, every five seconds (run/screenshots/play_*.png), with the flat field seen from above as the truck opens
+        if (!FILM && tick % 100 == 0) net.minecraft.client.Screenshot.grab(mc.gameDirectory, String.format("play_%05d_%s.png", tick, last), mc.getMainRenderTarget(), c -> {});
+        if (tick == 150) AutoShot.run("gamemode spectator", "tp @s 4000 140 3960 0 55");
+        if (tick == 195) AutoShot.run("gamemode survival");
         switch (tick) {
             case 40 -> AutoShot.run("gamemode survival", "effect give @s resistance 100000 4 true", "effect give @s saturation 100000 1 true", "effect give @s regeneration 100000 9 true", "time set 5000",
                     "gamerule doDaylightCycle false", "weather clear 100000", "gamerule doMobSpawning false", "gamerule keepInventory true", "papon escort true", "clear @s", "tp @s 4000 200 4000");

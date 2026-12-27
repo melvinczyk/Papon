@@ -33,6 +33,8 @@ public final class CrowdSounds {
     private static int lastCrowd = -1;
     private static long lastBeat = Long.MIN_VALUE;
     private static int finaleRoar = 120;
+    /** Whether you have sat down on his throne: nothing is heard of the stands from then on. */
+    private static boolean seated;
 
     private CrowdSounds() {}
 
@@ -76,6 +78,17 @@ public final class CrowdSounds {
         // his death: a full house, holding its breath; his name is tools/gen_end_sounds.py's
         boolean end = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160), b -> b.getBossState().theEnd() || b.isAfterEnd()).isEmpty();
         if (end) bed.want = near * 0.03F;
+        // from the throne on (the user: "it's serious"; and time stops there): no murmur, no roar, and what was still ringing is cut
+        boolean sat = !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),
+                b -> b.getBossState() == com.groid.papon.boss.BossState.P5_THRONE || b.getBossState() == com.groid.papon.boss.BossState.P5_FAREWELL || b.isAfterEnd()).isEmpty();
+        if (sat && !seated) for (String s : new String[]{"end.panic", "end.ascent", "crowd.roar", "crowd.frenzy", "crowd.gasp", "crowd.ambience", "aura.roar"}) mc.getSoundManager().stop(PaponMod.id(s), null);
+        seated = sat;
+        if (sat) {
+            bed = frenzy = null;
+            roarSwell = 0;
+            lastPulse = crowd.pulseData();
+            return;
+        }
         // the finale (phase four's fight, and its cutscene once the souls are given): the dead stands are the loudest
         // they have been all night, a bed that never drops low and a roar now and then of their own
         boolean finale = !hushed && !end && !mc.level.getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, crowd.getBoundingBox().inflate(160),

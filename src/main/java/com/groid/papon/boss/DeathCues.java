@@ -152,8 +152,6 @@ public final class DeathCues {
         far(l, "stop", 0, "papon:end.dive", 1.0F, 1.0F);
         far(l, "dawn", 0, "papon:end.impact", 1.0F, 1.0F);
         far(l, "back", -10, "papon:end.morning", 0.8F, 1.0F);
-        // they breathe, all of them, and look at their hands, and at each other (till one of them cannot, down there)
-        far(l, "himback", -14, "papon:end.murmur", 0.8F, 1.0F);
         // and his serpents, down out of it, and round the posts
         for (int i = 0; i < 10; i++) add(l, "sky", 8 + 4 * i, "papon:end.step", DeathScene.step(19 - 2 * i), 0.6F, 1.0F - 0.03F * i);
         add(l, "sky", 2, "papon:end.glide", seat.add(0, 6, 8), 1.0F, 1.0F);

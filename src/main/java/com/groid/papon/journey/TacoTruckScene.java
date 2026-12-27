@@ -57,6 +57,7 @@ public final class TacoTruckScene {
         if (placed.isEmpty()) return Optional.empty();
         TacoTruck.Placement p = placed.get();
         JourneyData.get(level).addTruck(spot);
+        TruckDomain.raise(level, p.line());
 
         TacoVendorEntity vendor = ModEntities.TACO_VENDOR.get().create(level);
         if (vendor == null) return Optional.empty();

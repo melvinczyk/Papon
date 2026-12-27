@@ -8,6 +8,7 @@ public final class PaponConfig {
     public static final ForgeConfigSpec.IntValue JOURNEY_MIN_DISTANCE;
     public static final ForgeConfigSpec.IntValue JOURNEY_MAX_DISTANCE;
     public static final ForgeConfigSpec.BooleanValue REUSE_EXISTING_TRUCKS;
+    public static final ForgeConfigSpec.IntValue DOMAIN_RADIUS;
     public static final ForgeConfigSpec.IntValue ESCORT_RADIUS;
     public static final ForgeConfigSpec.IntValue RESUME_RADIUS;
     public static final ForgeConfigSpec.IntValue LONELY_DELAY_TICKS;
@@ -51,6 +52,8 @@ public final class PaponConfig {
                 .define("showJourneyBar", true);
         b.pop();
         b.push("truck");
+        DOMAIN_RADIUS = b.comment("Radius of the flat field raised round the Taco Truck for the fight (the land comes back after it). 0: none.")
+                .defineInRange("domainRadius", 48, 0, 96);
         EXTRA_PAPONS = b.comment("Plain Papons in line at the Taco Truck alongside Don Pollo, EDP445, Badlands Chugs and Reviewbrah.",
                         "The line is the countdown to the boss fight: each customer adds roughly 10 seconds.")
                 .defineInRange("extraPapons", 3, 0, 8);

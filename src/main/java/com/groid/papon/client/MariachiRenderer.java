@@ -44,10 +44,11 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
         weeps = dying != null && com.groid.papon.boss.DeathCues.weeping(role, dying.getBossState(), dying.ticksInState());
         cried = m.tickCount + partialTick - MariachiModel.behind(m);
         tearful = role.ordinal();
+        if (m.sob >= 0) { weeps = true; cried = m.sob; }
         boolean violin = role.instrument.equals("violin");
         model.getBone("bow").ifPresent(bone -> bone.setHidden(!violin));
         // El Requinto's band walks: no mic stand or chair carried about (Gordo naps on the ground)
-        model.getBone("mic_stand").ifPresent(bone -> bone.setHidden(!role.singer() || m.hired() || dying != null && com.groid.papon.boss.DeathCues.leftIt(dying.getBossState(), dying.ticksInState())));
+        model.getBone("mic_stand").ifPresent(bone -> bone.setHidden(!role.singer() || m.hired() || m.isActor() || dying != null && com.groid.papon.boss.DeathCues.leftIt(dying.getBossState(), dying.ticksInState())));
         model.getBone("shades").ifPresent(bone -> bone.setHidden(!role.singer() || m.bare()));
         // only Gordo (the guitarron, the one who dozes off again) has a chair
         model.getBone("chair").ifPresent(bone -> bone.setHidden(!role.dozer() || m.hired()));

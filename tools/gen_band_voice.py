@@ -119,6 +119,9 @@ DIRECTION = {
     'finale_mic': ('yelp', 'Excited, out of breath, shouting over a loud party to your boss, waving him to the stage: hurry, they are all waiting.'),
     # (2026-12-23, the user: "incorrect voice, you used a female voice but just use the one that all the mariachi members use": the take was at 247 Hz, the band
     # speaks at about 120)
+    # (2026-12-26, the user: "they should reunite like he should start crying saying how much he missed him")
+    'finale_missed': ('moved', 'A grown man with a deep, hoarse chest voice, breaking down in tears in front of the friend he buried three days ago and thought he would never see again: '
+                               'crying as he speaks, sniffing, the voice cracking on "missed you", slow, with a shaky breath between the sentences. Low all the way, never shrill.'),
     'finale_jefe': ('cheer', 'A grown man with a deep, warm chest voice, surprised and glad: you just spotted your old boss at the very back of a long line. Call out to him '
                              'across the street in your normal low speaking voice, never high, never shrill: get in here!'),
 }
@@ -157,8 +160,8 @@ PARTS = {
     'p5_men': [('Hold it together, men.', .9), ('We are mariachi.', 1.7), ('And when a mariachi cries...', 2.9), ('He sings.', 0)],
 }
 # spoken with a word after them, which is cut off again (gen_boss_voice.cut_pad): the clone stops inside a line's last syllable (the user: "that line cuts off at the end")
-ANGLO = {'p5_song', 'p5_cant.1', 'p5_cant.2', 'p5_men.0', 'p5_men.1', 'p5_men.2', 'p5_men.3', 'p5_look'}          # said, and heard, in English (his accent is in the clone)
-PADDED = {'p5_song', 'p5_look', 'p5_count'} | {'%s.%d' % (l, i) for l, ps in PARTS.items() for i in range(len(ps))}
+ANGLO = {'finale_missed', 'p5_song', 'p5_cant.1', 'p5_cant.2', 'p5_men.0', 'p5_men.1', 'p5_men.2', 'p5_men.3', 'p5_look'}          # said, and heard, in English (his accent is in the clone)
+PADDED = {'finale_missed', 'p5_song', 'p5_look', 'p5_count'} | {'%s.%d' % (l, i) for l, ps in PARTS.items() for i in range(len(ps))}
 
 
 def lines():
@@ -192,7 +195,7 @@ def takes(only=None):
     reqs = []
     for line, t in todo:
         mixed = bool(ENGLISH.search(t))
-        reqs.append(dict(id=line, text=t + (' ... Hmm.' if line in PADDED else ''), ref='band', takes=16 if line.startswith('p5_') else TAKES, language='English' if line in ANGLO else 'Spanish', stt='en' if line in ANGLO else None if mixed else 'es',
+        reqs.append(dict(id=line, text=t + (' ... Hmm.' if line in PADDED else ''), ref='band', takes=16 if line.startswith('p5_') or line == 'finale_missed' else TAKES, language='English' if line in ANGLO else 'Spanish', stt='en' if line in ANGLO else None if mixed else 'es',
                          instruct=ME + DIRECTION[line][1], gen={'temperature': 1.0}))
     os.makedirs(os.path.join(CACHE, 'takes'), exist_ok=True)
     meta_file = os.path.join(CACHE, 'takes.json')

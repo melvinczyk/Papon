@@ -23,6 +23,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -150,6 +152,19 @@ public final class TacoTruck {
 
     /** A spot to stand and the way to face there. */
     public record Station(Vec3 pos, float yaw) {}
+
+    /** The ground the truck keeps for itself (footprint, the line's lane, the van's pad): the domain goes round it. */
+    static List<BoundingBox> footprint(ServerLevel level, TacoLine line) {
+        List<BoundingBox> out = new ArrayList<>();
+        level.getStructureManager().get(TEMPLATE).ifPresent(t -> {
+            BoundingBox b = t.getBoundingBox(settingsFor(line), originOf(line));
+            out.add(new BoundingBox(b.minX() - 1, b.minY(), b.minZ() - 1, b.maxX() + 1, b.maxY(), b.maxZ() + 1));
+        });
+        int lane = (int) Math.ceil((TacoTruckScene.customerCount() + 3) * TacoLine.SPACING) + 3;
+        out.add(BoundingBox.fromCorners(line.window().relative(line.side(), -3), line.window().relative(line.out(), lane).relative(line.side(), 3)));
+        out.add(BoundingBox.fromCorners(BlockPos.containing(toWorld(line, new Vec3(11.5, 0, -0.5))), BlockPos.containing(toWorld(line, new Vec3(16.5, 0, 8.5)))));
+        return out;
+    }
 
     private static StructurePlaceSettings settingsFor(TacoLine line) {
         return new StructurePlaceSettings().setRotation(rotationFacing(line.out())).setMirror(Mirror.NONE);

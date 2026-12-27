@@ -14518,6 +14518,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             leaveArena(level);
             discardFoils(level);
             clearGuardian(level);
+            // the fight is over (not scene 8's ghost, who only opens the shop): the field goes, the land comes back
+            if (truck != null && !getBossState().shop()) com.groid.papon.journey.TruckDomain.restore(level, truck);
         }
         super.remove(reason);
     }

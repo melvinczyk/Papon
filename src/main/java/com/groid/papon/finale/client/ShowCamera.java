@@ -168,7 +168,9 @@ final class ShowCamera {
         // both arms out; straight through him; nobody in them
         add(MAESTRO + 76, "through4", Size.FULL, (c, k, t) -> Cam.look(v(19.3, 1.9, 569.4), v(13.7, 1.55, lerp(Cam.ease(k), 571.0, 568.9)), 48F), t -> List.of(ghost(t)));
         // round, and he looks up at him
-        add(MAESTRO + 106, "jefe4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.7, 2.2, 571.9), who("maestro", WISPS - 1, 0.58), 30F), 0.35 * Cam.ease(k)), t -> List.of(one("maestro", t, 0.7)));
+        add(MAESTRO + 102, "jefe4", Size.CLOSE, (c, k, t) -> Cam.push(Cam.look(v(15.7, 2.2, 571.9), who("maestro", WISPS - 1, 0.58), 30F), 0.35 * Cam.ease(k)), t -> List.of(one("maestro", t, 0.7)));
+        // (2026-12-26, the user: "they should reunite ... start crying saying how much he missed him") both of them, close, while he says it
+        add(MISSED + Ofrenda.MISSED_T + 4, "missed4", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(16.6, 2.2, 570.4), v(13.7, 1.75, 569.4), 40F), 0.45 * Cam.ease(k)), t -> List.of(ghost(t), one("maestro", t, 0.7)));
         // and over his head: him, who for once has nothing to say; a hand on that head, or as near as it gets
         add(WISPS, "jefe5", Size.MEDIUM, (c, k, t) -> Cam.push(Cam.look(v(16.1, 2.3, 566.9), v(13.6, 1.8, 570.4), 42F), 0.25 * Cam.ease(k)), t -> List.of(ghost(t)));
         // past his ear and round the whole hall, the camera turning after them
@@ -254,7 +256,7 @@ final class ShowCamera {
         // it cannot say that
         add(SOFT - 8, "crazy", Size.MEDIUM, (c, k, t) -> Cam.settle(u -> Cam.look(v(16.4, 4.1, 599.4), mid(u).add(0, 0.1, 0), 49F), t, 0.8F, 0.6F), t -> List.of(ghostMid(t)));
         // who is waiting for him to say it
-        add(ANN_NIGHT - 4, "waiting", Size.FULL, (c, k, t) -> live(10.4, 4.1 + Y, 602.5, v(13.3, 3.75, 600.2), 38F, k, t), ShowCamera::wisps);
+        add(ANN_NIGHT - 4, "waiting", Size.FULL, (c, k, t) -> live(10.4, 4.1 + Y, 602.5, v(13.3, 3.75, 600.2), 42F, k, t), ShowCamera::wisps);
         // "...Well. It IS their night."
         add(GROIDS - 6, "theirs", Size.CLOSE, (c, k, t) -> live(15.7, 3.7 + Y, 601.35, v(13.5, 3.4, 603.0), 52F, k, t), t -> List.of(ghost(t)));
         // "Ladies and gentlemen... and other things with too many heads...": over all those heads, and up to him: "THE GROIDS!"
