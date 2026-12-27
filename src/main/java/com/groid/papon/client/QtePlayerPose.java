@@ -75,7 +75,7 @@ public final class QtePlayerPose {
             BossState s = b.getBossState();
             if (b.heldId() == p.getId() && (s == BossState.QTE_HOLD || s == BossState.QTE_FAIL)) return b;
             if (s == BossState.P3_DUEL && p == net.minecraft.client.Minecraft.getInstance().player && QteClient.duel(b)) return b;
-            if (s == BossState.P4_TANGO && p == net.minecraft.client.Minecraft.getInstance().player && QteClient.dancing(b)) return b;
+            if (s == BossState.P4_TANGO && b.ticksInState() > 29 && QteClient.dancing(b) && (p == net.minecraft.client.Minecraft.getInstance().player || !p.isSpectator() && p.distanceTo(b) < 8)) return b;
         }
         return null;
     }
@@ -119,7 +119,7 @@ public final class QtePlayerPose {
         else if (kind == Kind.DANCE) {
             // your steps (DanceOff): a stride the way you stepped, a whole turn for the spin, a bob on the beat
             DanceOff d = QteClient.dance();
-            float[] st = d != null ? d.yourStep() : new float[]{-1, 9};
+            float[] st = step(d, p);
             float k = Mth.clamp(1F - st[1] / 0.38F, 0F, 1F);
             float e = k * k * (3 - 2 * k);
             float bob = d != null ? (float) Math.pow(1 - d.beatPhase(), 3) : 0;
@@ -163,7 +163,7 @@ public final class QtePlayerPose {
         model.setupAnim(p, 0, 0, age, Mth.wrapDegrees(headYaw - bodyYaw), pitch);
         posed(model, kind, age, meter);
         if (act != null) played(model, kind, act, age);
-        if (kind == Kind.DANCE) dance(model, age);
+        if (kind == Kind.DANCE) dance(model, p, age);
         var vc = buffers.getBuffer(model.renderType(renderer.getTextureLocation(p)));
         model.renderToBuffer(pose, vc, light, LivingEntityRenderer.getOverlayCoords(p, 0F), 1F, 1F, 1F, 1F);
         if (layers == null) layers = ObfuscationReflectionHelper.findField(LivingEntityRenderer.class, "f_115291_");
@@ -270,10 +270,12 @@ public final class QtePlayerPose {
     }
 
     /** Your tango: one hand held up in his (an arm's length off), the other at his shoulder; the legs on your steps. */
-    private static void dance(PlayerModel<AbstractClientPlayer> m, float age) {
+    private static float[] step(@Nullable DanceOff d, AbstractClientPlayer p) { return d == null ? new float[]{-1, 9} : p == net.minecraft.client.Minecraft.getInstance().player ? d.yourStep() : d.theirStep(); }
+
+    private static void dance(PlayerModel<AbstractClientPlayer> m, AbstractClientPlayer p, float age) {
         float d = Mth.DEG_TO_RAD;
         DanceOff dd = QteClient.dance();
-        float[] st = dd != null ? dd.yourStep() : new float[]{-1, 9};
+        float[] st = step(dd, p);
         float k = Mth.clamp(1F - st[1] / 0.38F, 0F, 1F);
         int mv = (int) st[0];
         set(m.leftArm, -150 * d, 10 * d, -15 * d);

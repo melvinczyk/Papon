@@ -499,7 +499,11 @@ public enum BossState {
     /** The eclipse: the moon pulled down, its mouth open (boss/Eclipse). */
     P4_ECLIPSE(640),
     /** Inside the serpent: the two of them one, and the wall; up its back to him (boss/Viva). */
-    P4_VIVA(720);
+    P4_VIVA(720),
+    /** Right before the last stage: El Gigante lifts the great skull out of the floor, everybody on it, for the dance (boss/Baile)... */
+    P4_ALZA(560),
+    /** ...and throws it down after. */
+    P4_SUELTA(46);
 
 
     public final int duration;
@@ -542,7 +546,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_VIVA.ordinal();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_SUELTA.ordinal();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

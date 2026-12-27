@@ -83,7 +83,7 @@ final class FightBot {
     }
 
     /** What wants El Gigante there before it begins. */
-    private static final boolean NEEDS = ARG.length > 1 && (ARG[1].contains("G_") || ARG[1].contains("P4_TRIO") || ARG[1].contains("P4_LOSA") || ARG[1].contains("P4_ECLIPSE"));
+    private static final boolean NEEDS = ARG.length > 1 && (ARG[1].contains("G_") || ARG[1].contains("P4_TRIO") || ARG[1].contains("P4_LOSA") || ARG[1].contains("P4_ALZA") || ARG[1].contains("P4_ECLIPSE"));
 
     /** ({@code moves4, drill4, bot4: ...:<stage>}) and of phase four which part: 1, 2, 3. */
     private static final int STAGE = ARG.length > 3 ? Integer.parseInt(ARG[3]) : 1, READY = FOUR && !BOT && NEEDS ? 420 : FOUR ? 300 : 260;
@@ -514,7 +514,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_SOLES" -> 800; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ALZA" -> 1000; case "P4_TANGO" -> 720; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_SOLES" -> 800; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
@@ -541,8 +541,20 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
             PaponMod.LOG.info("[moves] a blow on the spit, {} ticks before its cut; {} of it left", spit.cut(), spit.left());
         }
-        var up = name.equals("P4_LOSA") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.LosaEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
-        if (up != null && me.onGround() && up.carries(me)) {
+        if (name.equals("P4_ALZA") || name.equals("P4_TANGO")) {
+            // three more of them, who only exist here: one dances well, one badly, one leaves in the middle of it
+            if (k == 6) there(mc, w -> company(w));
+            if (b.getBossState() == BossState.P4_TANGO) {
+                com.groid.papon.client.QteClient.devPress();
+                int q = b.ticksInState();
+                if (q == 200) there(mc, w -> COMPANY.get(2).discard());
+                if (q == 300) there(mc, w -> { for (int i = 0; i < 2; i++) w.b.qteResult(COMPANY.get(i), 7, i == 0, i == 0 ? 90 : 20); });
+                if (q == 100) there(mc, w -> PaponMod.LOG.info("[moves] {} of them dancing, {} of the four up there", w.b.devDancers(), COMPANY.stream().filter(p -> p.getY() > w.b.getY() - 1).count() + 1));
+            }
+            if (b.getBossState() != was) PaponMod.LOG.info("[moves] {} after {} (together {})", was = b.getBossState(), k, String.format(Locale.ROOT, "%.2f", b.qteMeterValue()));
+        }
+        var up = name.equals("P4_LOSA") || name.equals("P4_ALZA") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.LosaEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+        if (up != null && !up.calmed() && me.onGround() && up.carries(me)) {
             // (it keeps to the half that stays, as anybody would)
             float[] now = com.groid.papon.boss.LosaEntity.coming(up.time(0));
             Vec3 to = up.position().add(now[0] == 2 ? up.forward().scale(4) : up.right().scale(-now[0] * 3.5)).subtract(me.position()).multiply(1, 0, 1);
@@ -551,7 +563,7 @@ final class FightBot {
         if (name.equals("P4_ECLIPSE") || name.equals("P4_VIVA")) {
             if (k < 14 || !arena(mc, me)) keys(mc, 0, 0, false, false);
         }
-        var giant = name.startsWith("G_") || name.equals("P4_LOSA") || name.equals("P4_ECLIPSE") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+        var giant = name.startsWith("G_") || name.equals("P4_LOSA") || name.equals("P4_ALZA") || name.equals("P4_ECLIPSE") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
         if (!(name.equals("P4_VIVA") && k > 160)) face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
         if (Cinematic.isActive()) {
             // (his grab has a camera of its own)
@@ -736,6 +748,20 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
         }
         if (!(TWO && arena(mc, me)) && !knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
+    }
+
+    private static final java.util.List<ServerPlayer> COMPANY = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private static void company(Pair w) {
+        for (ServerPlayer p : COMPANY) p.discard();
+        COMPANY.clear();
+        for (int i = 0; i < 3; i++) {
+            ServerPlayer p = new net.minecraftforge.common.util.FakePlayer(w.p.serverLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Bailador" + (i + 1)));
+            p.moveTo(w.p.getX() + 4 * (i - 1), floor(w) + 0.1, w.p.getZ() + 14 * (i + 1), 0, 0);
+            w.p.connection.send(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(java.util.List.of(p)));
+            w.p.serverLevel().addNewPlayer(p);
+            COMPANY.add(p);
+        }
     }
 
     /** Any screen (somebody pressed something in the window, a mod's own) holds the keys: it stood still and everything hit it. */

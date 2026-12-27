@@ -26,6 +26,11 @@ import net.minecraft.world.phys.Vec3;
 public class LosaEntity extends Entity {
     private static final EntityDataAccessor<Integer> START = SynchedEntityData.defineId(LosaEntity.class, EntityDataSerializers.INT), DROP = SynchedEntityData.defineId(LosaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> YAW = SynchedEntityData.defineId(LosaEntity.class, EntityDataSerializers.FLOAT);
+    /** The dance's (boss/Baile): the whole of the great skull, held still, nobody hitting it. */
+    private static final EntityDataAccessor<Boolean> CALM = SynchedEntityData.defineId(LosaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** How far out that one goes; how far in front of him its middle is; the time it stops at. */
+    public static final double STAGE = 12, STAGE_FWD = 22;
+    static final int STILL = 140;
 
     /** How far out it goes; how high it is held; how far in front of El Gigante its middle is. */
     public static final double R = 9.4, H = 29, FWD = 19;
@@ -61,11 +66,21 @@ public class LosaEntity extends Entity {
         entityData.define(START, 0);
         entityData.define(DROP, 0);
         entityData.define(YAW, 0F);
+        entityData.define(CALM, false);
     }
 
     // ------------------------------------------------------------------ what it does, by time
 
-    public float time(float partial) { return since(entityData.get(START), partial); }
+    public float time(float partial) { return calmed() ? Math.min(STILL, since(entityData.get(START), partial)) : since(entityData.get(START), partial); }
+
+    void calm() { entityData.set(CALM, true); }
+
+    public boolean calmed() { return entityData.get(CALM); }
+
+    public double wide() { return calmed() ? STAGE : R; }
+
+    /** Whether there is any of this one left there. */
+    public boolean has(double r, double f, float t) { return calmed() ? r * r + f * f <= STAGE * STAGE : solid(r, f, t); }
 
     private float since(int then, float partial) {
         long d = ((level().getGameTime() & 0x7FFFFFFFL) - then) & 0x7FFFFFFFL;
@@ -135,11 +150,12 @@ public class LosaEntity extends Entity {
     }
 
     /** El Gigante's hand on side {@code side}, from the middle of it: {toward his right, up, away from him}, and how much it is where he rests it otherwise. */
-    static double[] hand(int side, float t, double fall) {
-        double grip = edge(side, t) + 0.5;
+    static double[] hand(int side, float t, double fall, boolean calm) {
+        if (calm) t = Math.min(t, STILL);
+        double grip = calm ? STAGE - 0.1 : edge(side, t) + 0.5;
         if (t < PLUNGE) {
             double up = ease(t / 24.0), down = Mth.clamp((t - 26) / (PLUNGE - 26.0), 0, 1);
-            return new double[]{side * (R + 0.4), 13 * up * (1 - down * down) - 0.5 * down, 0, 1 - up};
+            return new double[]{side * ((calm ? STAGE : R) + 0.4), 13 * up * (1 - down * down) - 0.5 * down, 0, 1 - up};
         }
         double h = fall >= 0 ? H * (1 - Mth.square(Mth.clamp(fall / FALL, 0, 1))) + 0.9 : height(t, 0) - 0.7;
         double out = side * grip, y = h, z = 0;
@@ -181,7 +197,7 @@ public class LosaEntity extends Entity {
 
     public boolean solidAt(double x, double z, float t) {
         double[] p = on(x, z);
-        return solid(p[0], p[1], t);
+        return has(p[0], p[1], t);
     }
 
     /** {@code p} brought in over what is left of it. */
@@ -216,7 +232,7 @@ public class LosaEntity extends Entity {
 
     @Override
     protected void positionRider(Entity p, MoveFunction move) {
-        double dx = p.getX() - getX(), dz = p.getZ() - getZ(), l = Math.hypot(dx, dz), most = 7.2;
+        double dx = p.getX() - getX(), dz = p.getZ() - getZ(), l = Math.hypot(dx, dz), most = wide() - 2.2;
         double k = l <= most ? 1 : Math.max(most, l - 0.7) / l;
         move.accept(p, getX() + dx * k, getY() + height(0) + 0.02, getZ() + dz * k);
         p.fallDistance = 0;
@@ -236,7 +252,7 @@ public class LosaEntity extends Entity {
         laid = there;
         float t = time(0);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int y = Mth.floor(getY() + H + 0.01) - 1, n = Mth.ceil(R) + 1;
+        int y = Mth.floor(getY() + H + 0.01) - 1, n = Mth.ceil(wide()) + 1;
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
             p.set(Mth.floor(getX()) + i, y, Mth.floor(getZ()) + j);
             boolean want = there && solidAt(p.getX() + 0.5, p.getZ() + 0.5, t), is = level.getBlockState(p).is(ModBlocks.ARENA_BARRIER.get());
@@ -256,7 +272,7 @@ public class LosaEntity extends Entity {
             discard();
             return;
         }
-        if (time(0) > 900) discard();
+        if (tickCount > (calmed() ? 1500 : 900)) discard();
     }
 
     @Override
@@ -281,5 +297,5 @@ public class LosaEntity extends Entity {
     public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(60); }
 
     /** Whether {@code p} is up on it. */
-    public boolean carries(Player p) { return p.getY() > getY() + H - 1.2 && p.getY() < getY() + H + 6 && Math.hypot(p.getX() - getX(), p.getZ() - getZ()) < R + 1.5; }
+    public boolean carries(Player p) { return p.getY() > getY() + H - 1.2 && p.getY() < getY() + H + 6 && Math.hypot(p.getX() - getX(), p.getZ() - getZ()) < wide() + 1.5; }
 }

@@ -159,6 +159,8 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     private static final EntityDataAccessor<Integer> DATA_HELD = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.BOOLEAN);
     /** How far whoever it holds has struggled free (0..100). */
+    /** (HEAVE) The dance's: held still (boss/Baile). */
+    private static final EntityDataAccessor<Boolean> DATA_CALM = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.BOOLEAN);
     /** (HEAVE) Ticks into it that it let the piece of floor go, or -1. */
     private static final EntityDataAccessor<Integer> DATA_LET = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STRUGGLE = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
@@ -251,6 +253,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         entityData.define(DATA_CAUGHT, false);
         entityData.define(DATA_STRUGGLE, 0);
         entityData.define(DATA_LET, -1);
+        entityData.define(DATA_CALM, false);
         entityData.define(DATA_PORTAL_END, 0);
         entityData.define(DATA_PORTAL_LEN, 0);
         entityData.define(DATA_CLAW, -1);
@@ -987,7 +990,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             // down on its elbows, its head being pulled up off its neck
             case BRACE -> 4.5 * smooth(t / BRACE_DOWN) * (1 - smooth((t - BRACE_HOLD) / 12F)) - 2.5 * smooth((t - 34) / 16F) * (1 - smooth((t - BRACE_HOLD) / 12F)) + 0.3 * Math.sin(t * 1.3);
             // down over it to dig, back under the weight of it, over its near edge with its teeth
-            case HEAVE -> t < LosaEntity.LIFT ? 7 * smooth(t / 26F) : t < LosaEntity.UP ? 7 - 8 * smooth((t - LosaEntity.LIFT) / 40F) : -1 + 9.5 * LosaEntity.bite(t);
+            case HEAVE -> t < LosaEntity.LIFT ? 7 * smooth(t / 26F) : t < LosaEntity.UP ? 7 - 8 * smooth((t - LosaEntity.LIFT) / 40F) : -1 + (entityData.get(DATA_CALM) ? 0 : 9.5 * LosaEntity.bite(t));
             case REEL -> t < 12 ? 4.6 - 9.4 * smooth(t / 12F) : -4.8 * (1 - smooth((t - 48) / (REEL_T - 48F)));
             case SINK -> t < DRAG_SEIZE ? -2.6 * smooth(t / DRAG_SEIZE) : t < DRAG_CLING ? -2.6 + 8.6 * smooth((t - DRAG_SEIZE) / (DRAG_CLING - DRAG_SEIZE))
                     : t < DRAG_TEAR_L ? 6.0 : 6.0 * (1 - smooth((t - DRAG_TEAR_L) / 30F));
@@ -1028,7 +1031,10 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public Vec3 goingTo() { return new Vec3(entityData.get(DATA_GRAB_TO)); }
 
     /** Takes hold of the floor in front of {@code to}, facing {@code yaw}: hung from the sky (boss/Losa). */
-    public void heave(Vec3 to, float yaw) {
+    public void heave(Vec3 to, float yaw) { heave(to, yaw, false); }
+
+    void heave(Vec3 to, float yaw, boolean calm) {
+        entityData.set(DATA_CALM, calm);
         entityData.set(DATA_GRAB_TO, to.toVector3f());
         entityData.set(DATA_GRAB_YAW, yaw);
         entityData.set(DATA_LET, -1);
@@ -1060,8 +1066,8 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     /** (HEAVE) Hand {@code i}: on its side of the piece of floor it holds (boss/LosaEntity). */
     private Vec3 heaving(int i, Vec3 rest, float t, float partial) {
         int side = i == 0 ? 1 : -1, let = entityData.get(DATA_LET);
-        double[] h = LosaEntity.hand(side, t, let < 0 ? -1 : t - let);
-        Vec3 at = base(partial).add(right(partial).scale(h[0])).add(0, h[1], 0).add(forward(partial).scale(LosaEntity.FWD + h[2]));
+        double[] h = LosaEntity.hand(side, t, let < 0 ? -1 : t - let, entityData.get(DATA_CALM));
+        Vec3 at = base(partial).add(right(partial).scale(h[0])).add(0, h[1], 0).add(forward(partial).scale((entityData.get(DATA_CALM) ? LosaEntity.STAGE_FWD : LosaEntity.FWD) + h[2]));
         return h[3] > 0 ? at.lerp(rest, h[3]) : at;
     }
 
@@ -1183,7 +1189,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             case CLAP -> t < CLAP_GO ? 0.22F * smooth(t / CLAP_OUT) : t < CLAP_HIT ? 0.22F - 0.5F * smooth((t - CLAP_GO) / (CLAP_HIT - CLAP_GO)) : -0.28F * (1 - smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
             case STUCK -> -0.35F + 0.3F * (float) Math.max(0, Math.sin(t * 0.42));
             case BRACE -> 0.55F * smooth((t - 30) / 14F) * (1 - smooth((t - BRACE_HOLD) / 12F));
-            case HEAVE -> t < LosaEntity.UP ? -0.4F * (1 - smooth((t - LosaEntity.LIFT) / 40F)) * smooth(t / 20F) : (float) (-0.12 - 0.35 * LosaEntity.bite(t));
+            case HEAVE -> t < LosaEntity.UP ? -0.4F * (1 - smooth((t - LosaEntity.LIFT) / 40F)) * smooth(t / 20F) : (float) (-0.12 - (entityData.get(DATA_CALM) ? 0 : 0.35 * LosaEntity.bite(t)));
             case REEL -> t < 12 ? -0.35F + 1.1F * smooth(t / 12F) : (0.75F + 0.06F * Mth.sin(t * 1.9F)) * (1 - smooth((t - 48) / (REEL_T - 48F)));
             // the nod to him: down and back up
             case HEED -> -0.3F * Mth.sin(Mth.PI * Mth.clamp((t - HEED_NOD + 5) / 10F, 0, 1));

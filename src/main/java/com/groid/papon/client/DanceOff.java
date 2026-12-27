@@ -49,7 +49,7 @@ final class DanceOff {
 
     private record Step(double t, int move, boolean his, int round) {}
 
-    private final int bossId;
+    private final int bossId, dancers;
     private final long startNanos;
     private final double length;
     private final List<Section> sections = new ArrayList<>();
@@ -72,7 +72,8 @@ final class DanceOff {
     private float shake;
     private int countSaid = -1;
 
-    DanceOff(int bossId, int seed, int lengthTicks, int songId) {
+    DanceOff(int bossId, int seed, int lengthTicks, int songId, int dancers) {
+        this.dancers = dancers;
         this.bossId = bossId;
         this.startNanos = System.nanoTime();
         this.length = lengthTicks / 20.0;
@@ -168,6 +169,14 @@ final class DanceOff {
             if (into >= -0.05 && into < 0.42) return new float[]{s.move, (float) Mth.clamp((into + 0.05) / 0.47, 0, 1)};
         }
         return new float[]{-1, 0};
+    }
+
+    /** The step of the moment, for whoever else is dancing it (everybody has the same ones): the step and how long ago. */
+    float[] theirStep() {
+        double t = now();
+        float[] out = {-1, 9};
+        for (Step s : steps) if (!s.his && s.t <= t) out = new float[]{s.move, (float) (t - s.t)};
+        return out;
     }
 
     /** Your last step (for your model): the step and how long ago (seconds). */
@@ -358,6 +367,11 @@ final class DanceOff {
         g.drawString(font, you, cx + 146, by - 4, GOLD, true);
         Component applause = Component.translatable("qte.papon.tango.applause");
         g.drawString(font, applause, cx - font.width(applause) / 2, by + 17, 0xFFE8E0D0, true);
+        // the stands go by all of you
+        if (dancers > 1 && mc.level.getEntity(bossId) instanceof com.groid.papon.boss.PaponBossEntity b) {
+            Component all = Component.translatable("qte.papon.tango.together", Math.round(b.qteMeterValue() * 100));
+            g.drawString(font, all, cx - font.width(all) / 2, by + 27, b.qteMeterValue() >= 0.5F ? GOLD : JADE, true);
+        }
         // what this part is
         Component cap = switch (part) {
             case COUNT -> Component.translatable("qte.papon.tango.count");
@@ -368,7 +382,7 @@ final class DanceOff {
         };
         int capCol = part == Part.CALL ? JADE : part == Part.EMBRACE ? ROSA : GOLD;
         g.pose().pushPose();
-        g.pose().translate(cx, by + 38, 0);
+        g.pose().translate(cx, by + (dancers > 1 ? 46 : 38), 0);
         float pop = 1.6F + (float) Math.max(0, 0.4 - (t - (s != null ? s.t0 : 0))) * 1.5F;
         pop = Math.min(pop, w * 0.8F / Math.max(1, font.width(cap)));
         g.pose().scale(pop, pop, 1);

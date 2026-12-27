@@ -84,7 +84,7 @@ public final class QteClient {
         spamCount = 0;
         spamLeft = window;
         duel = k == 6 && ks.length >= 3 ? new GuitarDuel(boss, ks[0], ks[1], ks[2]) : null;
-        dance = k == 7 && ks.length >= 3 ? new DanceOff(boss, ks[0], ks[1], ks[2]) : null;
+        dance = k == 7 && ks.length >= 3 ? new DanceOff(boss, ks[0], ks[1], ks[2], ks.length > 3 ? ks[3] : 1) : null;
         if (k == 6 || k == 7) grace = PaponBossEntity.QTE_GRACE;
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 SoundEvents.NOTE_BLOCK_BELL.get(), 0.6F));

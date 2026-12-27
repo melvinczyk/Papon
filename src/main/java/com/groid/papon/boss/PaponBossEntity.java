@@ -606,8 +606,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     final Losa losa = new Losa(this);
     final Eclipse eclipse = new Eclipse(this);
     final Viva viva = new Viva(this);
+    final Baile baile = new Baile(this);
     /** The moves nothing of the giant's, the serpents' or the muchachas' comes under but what is in them. */
-    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA);
+    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_SUELTA);
 
     void moon(ServerLevel level, Vec3 at, int warn, float share) { moonStrike(level, at, warn, share); }
 
@@ -732,7 +733,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** Whose things the quick time events are drawn with: the taco stand's, the potato's, Mexico's, the dead's. */
-    private int qtePhase() { return qteAs > 0 ? qteAs : muertosFight() ? 4 : ascendedFight() ? 3 : isPhaseTwo() ? 2 : 1; }
+    int qtePhase() { return qteAs > 0 ? qteAs : muertosFight() ? 4 : ascendedFight() ? 3 : isPhaseTwo() ? 2 : 1; }
 
     /** (dev) as if it were that phase. */
     private int qteAs;
@@ -863,7 +864,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case ARENA_FRYER, ARENA_HECKLE, ARENA_OLA, ARENA_STAMPEDE, P2_MASHER, P2_GRAVITY, P2_METEOR, CHARGE, MOLCAJETE, LLUVIA_SAL, REMOLINO,
                  P3_LASER, P3_SOLAR, P3_MARIACHI, P3_BRAZIERS, P3_NOVA, P3_COMET, P3_FLASH, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS,
                  P3_PINATA_SWING, P3_PINATA, P3_PIEDRA, P3_LATIGO, P3_MARTILLAZO, P4_GIGANTE, P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA,
-                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_LOSA, P4_ECLIPSE, P4_VIVA -> true;
+                 P4_CEMPASUCHIL, P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_LOSA, P4_ECLIPSE, P4_VIVA, P4_ALZA, P4_SUELTA -> true;
             default -> false;
         };
     }
@@ -874,7 +875,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case ARENA_FRYER, ARENA_OLA, ARENA_STAMPEDE, P2_MASHER, P2_GRAVITY, P2_METEOR, CORRIDA, MOLCAJETE, LLUVIA_SAL, P3_LASER, P3_SOLAR, P3_MARIACHI,
                  P3_BRAZIERS, P3_COMET_LAND, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P3_PINATA, P3_PIEDRA, P3_LATIGO, P3_MARTILLAZO, P4_GIGANTE, P4_GRIETA, P4_PETALOS,
                  P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA, P4_CEMPASUCHIL, P4_CASTILLO, P4_ALIENTO, P4_FUSION, P4_JUICIO,
-                 P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA -> true;
+                 P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, P4_ALZA, P4_SUELTA -> true;
             default -> false;
         };
     }
@@ -933,7 +934,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P3_COMBO, P3_FLASH, P3_COMET, P3_LASER, P3_SOLAR, P3_MARIACHI, P3_DUEL_FETCH, P3_PINATA, P3_BRAZIERS, P3_NOVA, P3_NITRO,
                  P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P3_LUCHA, P3_PIEDRA, P3_SOLES, P3_MARTILLAZO, P4_SOULS, P4_HALFBAKED,
                  P4_GIGANTE, P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_MARTILLO, P4_OUROBOROS, P4_PISTA, P4_CEMPASUCHIL,
-                 P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA -> true;
+                 P4_CASTILLO, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, P4_ALZA, P4_SUELTA -> true;
             default -> false;
         };
     }
@@ -1321,7 +1322,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             tickTrails(level);
             tickMuchachaLayer(level, target);
             if (solo == null && stageDue()) {
-                startRage(level);
+                breakStage(level);
                 return;
             }
         }
@@ -1488,9 +1489,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_CEMPASUCHIL -> tickP4Camino(level, target);
             case P4_CASTILLO -> tickP4Castillo(level, target);
             case P4_SALSA -> tickP4Salsa(level, target);
-            case P4_TANGO -> tickP4Tango(level, target);
-            case P4_TANGO_WIN -> tickP4TangoWin(level, target);
-            case P4_TANGO_LOSE -> tickP4TangoLose(level, target);
+            case P4_ALZA -> baile.rise(level, stateTicks);
+            case P4_TANGO -> baile.dance(level, stateTicks);
+            case P4_TANGO_WIN -> baile.his(level, stateTicks);
+            case P4_TANGO_LOSE -> baile.theirs(level, stateTicks);
+            case P4_SUELTA -> baile.drop(level, stateTicks);
             case P4_RAGE -> tickP4Rage(level, target);
             case P4_JUICIO -> tickP4Juicio(level, target);
         }
@@ -2443,7 +2446,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P2_SNARE, P2_GRAVITY, BRICK, VAN_HOP, P3_COMBO, P3_FLASH, P3_COMET, P3_LASER, P3_SOLAR, P3_MARIACHI, P3_DUEL_FETCH,
                  P3_PINATA, P3_BRAZIERS, P3_NOVA, P3_NITRO, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P4_MARTILLO, P4_GIGANTE,
                  P4_GRIETA, P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_SERPIENTES, P4_FLECHAS, P4_OUROBOROS, P4_PISTA,
-                 P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_PELOTA, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, TROMPO, ORDEN, SALSAS,
+                 P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA, P4_TANGO, P4_ALIENTO, P4_FUSION, P4_RAGE, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_PELOTA, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, P4_ALZA, P4_SUELTA, TROMPO, ORDEN, SALSAS,
                  CORRIDA, MOLCAJETE, LLUVIA_SAL, BANDERILLAS, REMOLINO, RALLADOR, ALETAZO, RODILLAZO, PUNO_PURE, VANAZO, SURF, P3_MACHETE, P3_ZAPATEADO, P3_LUCHA, P3_LATIGO, P3_PIEDRA, P3_SOLES, P3_NOPAL, P3_MARTILLAZO -> true;
             default -> false;
         };
@@ -2512,7 +2515,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                  P2_TOT, P2_SNARE, P2_GRAVITY, P3_COMBO, P3_FLASH, P3_COMET_LAND, P3_LASER, P3_SOLAR, P3_MARIACHI, P3_DUEL_SMASH,
                  P3_PINATA, P3_BRAZIERS, P3_NOVA, P3_SOMBRERO, P3_VOLCAN, P3_CALAVERAS, P3_PINATA_SWING, P4_MARTILLO, P4_GIGANTE, P4_GRIETA,
                  P4_PETALOS, P4_PAPEL, P4_VELAS, P4_DANZA, P4_LUNA, P4_OUROBOROS, P4_PISTA, P4_CEMPASUCHIL, P4_CASTILLO, P4_SALSA,
-                 P4_TANGO_WIN, P4_ALIENTO, P4_FUSION, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_PELOTA, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, ORDEN_FIN, SALSAS_FIN, RALLADOR, BANDERILLAS, ALETAZO, RODILLAZO, PUNO_PURE, VANAZO, P3_MACHETE, P3_ZAPATEADO, P3_LUCHA, P3_LATIGO, P3_PIEDRA, P3_SOLES, P3_NOPAL, P3_MARTILLAZO -> true;
+                 P4_TANGO_WIN, P4_ALIENTO, P4_FUSION, P4_JUICIO, P4_TZOMPANTLI, P4_BESO, P4_SOLES, P4_PELOTA, P4_ULTIMA, P4_FILO, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA, P4_ALZA, P4_SUELTA, ORDEN_FIN, SALSAS_FIN, RALLADOR, BANDERILLAS, ALETAZO, RODILLAZO, PUNO_PURE, VANAZO, P3_MACHETE, P3_ZAPATEADO, P3_LUCHA, P3_LATIGO, P3_PIEDRA, P3_SOLES, P3_NOPAL, P3_MARTILLAZO -> true;
             default -> false;
         };
     }
@@ -4292,7 +4295,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return null;
     }
 
-    private void crowdMood(ServerLevel level, CrowdMood m) {
+    void crowdMood(ServerLevel level, CrowdMood m) {
         ColiseumCrowdEntity c = crowd(level);
         if (c != null) c.setMood(m);
     }
@@ -4315,7 +4318,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** Fireworks in the flag's colours (client/FlagFireworks), a volley on each of the song's next {@code beats} beats. */
-    private void salvo(ServerLevel level, int beats) {
+    void salvo(ServerLevel level, int beats) {
         ColiseumCrowdEntity c = crowd(level);
         if (c != null) c.salvo(beats);
     }
@@ -6819,10 +6822,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public void qteResult(ServerPlayer player, int kind, boolean won, int score) {
         if (WanderingDebug.on()) PaponMod.LOG.info("[debug] QTE {} result from {}: {} ({}%)", kind, player.getName().getString(), won ? "won" : "lost", score);
         if (kind == 7) {
-            if (getBossState() == BossState.P4_TANGO && tangoResult < 0 && tangoWho != null && tangoWho.equals(player.getUUID())) {
-                tangoResult = won ? 1 : 0;
-                tangoScore = Mth.clamp(score, 0, 100);
-            }
+            baile.result(player, won, score);
             return;
         }
         if (kind == 6) {
@@ -8679,7 +8679,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 qteSaid |= 4;
                 say("qte_weak", 40);
             }
-        } else if (s == BossState.P4_TANGO && tangoWho != null && tangoWho.equals(player.getUUID())) {
+        } else if (s == BossState.P4_TANGO) {
+            v = baile.meter(player, v);
+            if (v < 0) return;
             entityData.set(DATA_METER, v);
             if (stateTicks > 120 && stateTicks - tangoSaid > 110) {
                 if (v > 0.7F) {
@@ -10637,7 +10639,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (col && dCaminoCd <= 0) o.add(BossState.P4_CEMPASUCHIL);
         if (dCastilloCd <= 0) o.add(BossState.P4_CASTILLO);
         if (dSalsaCd <= 0 && d < 16) o.add(BossState.P4_SALSA);
-        if (dTangoCd <= 0 && target instanceof Player && !target.isPassenger() && d < 30) o.add(BossState.P4_TANGO);
+        if (dTangoCd <= 0 && !trio.busy() && target instanceof Player && !target.isPassenger() && d < 30) o.add(BossState.P4_TANGO);
         // (2026-10-05) the serpents in the fight: their green fire, and the two of them fused into one
         boolean free = serpents && breaths.isEmpty() && !serpent(level, SkySerpentEntity.QUETZAL).busy() && !serpent(level, SkySerpentEntity.KUKULCAN).busy();
         // (2026-10-05) the end of the world: El Juicio Final again now and then
@@ -10693,10 +10695,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_CEMPASUCHIL -> dCaminoCd = 860;
             case P4_CASTILLO -> dCastilloCd = 900;
             case P4_SALSA -> dSalsaCd = 260;
-            case P4_TANGO -> {
-                dTangoCd = 1500;
-                tangoWho = target.getUUID();
-            }
+            case P4_TANGO -> dTangoCd = 1500;
             case P4_JUICIO -> dJuicioCd = 1500;
             case P4_FILO -> dFiloCd = 160;
             case P4_TRIO -> dTrioCd = 90;
@@ -10811,6 +10810,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         losa.clear(level);
         eclipse.clear(level);
         viva.clear(level);
+        baile.stop(level);
         trio.clear();
         gigante.clear(level);
         juicioSafe.clear();
@@ -10890,9 +10890,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             clearOuroboros(level);
             juicioSafe.clear();
         }
-        if (old == BossState.P4_TANGO && tangoResult < 0 && tangoWho != null && level.getEntity(tangoWho) instanceof ServerPlayer sp) {
-            PaponNetwork.qteEnd(sp, false);
-        }
+        // (between its own states it goes on: the skull is still up)
+        if (old != s && Baile.mine(old) && !Baile.mine(s)) baile.stop(level);
         if (old.muertosMove() || old.phaseFour()) noPhysics = false;
     }
 
@@ -11734,7 +11733,22 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return s == BossState.IDLE || s == BossState.WINDED;
     }
 
-    private void startRage(ServerLevel level) {
+    /** The break into the last of them: the dance first, up on the skull (boss/Baile), and then it. */
+    private void breakStage(ServerLevel level) {
+        if (p4StageReached == 2 && inColiseum() && arena != null && !Jarana.all(level, this).isEmpty() && getHealth() > 0) {
+            think = 0;
+            setBossState(BossState.P4_ALZA);
+        } else startRage(level);
+    }
+
+    /** (client/dev/FightBot) */
+    public int devDancers() { return baile.many(); }
+
+    void meter(float v) { entityData.set(DATA_METER, v); }
+
+    int songId() { return songId; }
+
+    void startRage(ServerLevel level) {
         p4StageReached++;
         entityData.set(DATA_P4STAGE, p4StageReached);
         think = 0;
@@ -11843,7 +11857,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** El Gigante up out of the floor at the end you are at (with nobody to go by, the end he is not at). */
-    private SpiritGiantEntity summonGiant(ServerLevel level, @Nullable LivingEntity target) {
+    SpiritGiantEntity summonGiant(ServerLevel level, @Nullable LivingEntity target) {
         Vec3 c = arena.centerVec();
         double floor = arena.floorY();
         giantEnd = target != null ? (target.getX() < c.x ? -1 : 1) : (getX() < c.x ? 1 : -1);
@@ -13280,108 +13294,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** How long the dance-off runs (ticks): client/DanceOff charts the same length. */
     public static final int TANGO_TICKS = 440;
-    @Nullable private UUID tangoWho;
-    private int tangoResult = -1, tangoScore;
-
-    /**
-     * El Último Tango: "You and me, amigo. One last tango...!" He lands in front of you and the floor between you is a stage;
-     * nobody moves but on the beat. The dance-off itself is the challenger's (client/DanceOff): he dances phrases, you dance
-     * them back on the band's beat, the embrace (follow his hand with your mouse), the dip; the stands' applause decides. He
-     * wins: P4_TANGO_WIN. You win: P4_TANGO_LOSE.
-     */
-    private void tickP4Tango(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        double floor = deadFloor();
-        Entity we = tangoWho != null ? level.getEntity(tangoWho) : null;
-        LivingEntity who = we instanceof LivingEntity le && le.isAlive() ? le : null;
-        if (t == 1) {
-            entityData.set(DATA_P4PROP, 0);
-            tangoResult = -1;
-            tangoScore = 0;
-            qteSaid = 0;
-            say("p4_tango", 60);
-            crowdReact(level, CrowdMood.CHEER, 40);
-        }
-        if (who == null) {
-            if (t > 5) setBossState(BossState.IDLE);
-            return;
-        }
-        Vec3 dir = who.position().subtract(position()).multiply(1, 0, 1);
-        dir = dir.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, getYRot()) : dir.normalize();
-        Vec3 spot = inSand(who.position().subtract(dir.scale(5.5)), 2, 0, 0);
-        if (t < 28) flyTo(new Vec3(spot.x, floor, spot.z), 1.6);
-        else {
-            setFlying(false);
-            setDeltaMovement(0, getDeltaMovement().y, 0);
-            if (t == 28) {
-                Fx.shock(level, position(), 4F, 0xEC2E8C);
-                Fx.dust(level, position(), 1.6, 10);
-                level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.2F, 0.9F);
-            }
-        }
-        face(who.position());
-        if (t == 30) {
-            entityData.set(DATA_METER, 0.5F);
-            if (who instanceof ServerPlayer sp) {
-                PaponNetwork.qteStart(sp, getId(), 7, new int[]{random.nextInt(1 << 20), TANGO_TICKS, songId}, TANGO_TICKS | qtePhase() << 16);
-                Mechanics.root(sp, TANGO_TICKS + 60);
-            }
-            crowdMood(level, CrowdMood.CLAP);
-        }
-        if (who instanceof Player p && t % 20 == 0) Mechanics.root(p, 40);
-        if (t > 30 && t % 9 == 0) Fx.far(level, ParticleTypes.NOTE, getX(), getY() + getBbHeight() + 0.3, getZ(), 1, 0.4, 0.2, 0.4, 1.0);
-        boolean gone = !(who instanceof Player) && t > 40;
-        if (t > 30 && (tangoResult >= 0 || gone || t > 30 + TANGO_TICKS + 80)) {
-            if (who instanceof ServerPlayer sp) PaponNetwork.qteEnd(sp, tangoResult == 1);
-            if (tangoResult < 0) tangoScore = 0;
-            setBossState(tangoResult == 1 ? BossState.P4_TANGO_LOSE : BossState.P4_TANGO_WIN);
-        }
-    }
-
-    /** He won the dance: a dip, a long look, and he lets go (worse the worse you danced). */
-    private void tickP4TangoWin(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        Entity we = tangoWho != null ? level.getEntity(tangoWho) : null;
-        LivingEntity who = we instanceof LivingEntity le && le.isAlive() ? le : null;
-        if (who != null) face(who.position());
-        if (t == 2) {
-            say("p4_tango_won", 50);
-            crowdReact(level, CrowdMood.ROAR, 40);
-        }
-        if (t == 8 && who != null && distanceTo(who) > 3.0) {
-            Vec3 to = who.position().subtract(flatTo(who.position()).scale(2.0));
-            setPos(to.x, getY(), to.z);
-        }
-        if (t == 30 && who != null && distanceTo(who) < 6) {
-            if (Mechanics.trueHit(who, 0.28F + 0.3F * (1 - tangoScore / 100F), this, true)) {
-                swingHit = true;
-                Mechanics.stun(who);
-            }
-            Fx.shock(level, who.position(), 4F, 0xEC2E8C);
-            Fx.dust(level, who.position(), 1.6, 14);
-            level.playSound(null, who.getX(), who.getY(), who.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.6F, 0.6F);
-            PaponNetwork.shake(level, who.position(), 24, 0.8F, 14);
-        }
-        if (t >= BossState.P4_TANGO_WIN.duration) setBossState(BossState.IDLE);
-    }
-
-    /** You won the dance: the stands cheer you; he stands there flustered and dizzy, open to anything (double damage). */
-    private void tickP4TangoLose(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        getNavigation().stop();
-        setDeltaMovement(0, getDeltaMovement().y, 0);
-        if (t == 2) {
-            say("p4_tango_lost", 60);
-            crowdRoar(level, 50);
-            salvo(level, 4);
-        }
-        if (t % 10 == 0) Fx.far(level, ParticleTypes.CRIT, getX(), getY() + getBbHeight() + 0.2, getZ(), 4, 0.5, 0.1, 0.5, 0.05);
-        if (t >= BossState.P4_TANGO_LOSE.duration) {
-            think = 2;
-            setBossState(BossState.IDLE);
-        }
-    }
-
     // ---- the swipes' victims: flung across the floor into the wall
 
     /** Whoever a swipe sent flying, and until when it counts if they hit the wall. */
@@ -14845,6 +14757,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_TANGO_WIN -> A_D_TANGO_WIN;
             case P4_TANGO_LOSE -> A_D_TANGO_LOSE;
             case P4_RAGE -> A_D_RAGE;
+            case P4_ALZA -> A_D_LUNA;
+            case P4_SUELTA -> A_D_FLY;
             case P4_JUICIO -> A_D_JUICIO;
             case P4_TZOMPANTLI -> A_D_TZOMPANTLI;
             case P4_BESO -> A_D_SALSA;

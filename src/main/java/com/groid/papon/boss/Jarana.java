@@ -148,5 +148,5 @@ final class Jarana {
     }
 
     /** Whoever is about: the players in the bowl with him. */
-    static List<Player> all(ServerLevel level, PaponBossEntity him) { return level.getEntitiesOfClass(Player.class, him.getBoundingBox().inflate(48, 24, 48), him::canHit); }
+    static List<Player> all(ServerLevel level, PaponBossEntity him) { return level.getEntitiesOfClass(Player.class, him.muertosFight() ? him.getBoundingBox().inflate(120, 60, 120) : him.getBoundingBox().inflate(48, 24, 48), him::canHit); }
 }
