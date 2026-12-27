@@ -500,7 +500,7 @@ final class FightBot {
 
     private static void strike(Pair w, double share) {
         for (int i = 0; i < 40 && !w.b.turning(); i++) {
-            w.b.setHealth((float) (w.b.getMaxHealth() * share) + 0.5F);
+            w.b.drop((float) (w.b.getMaxHealth() * share) + 0.5F);
             if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
             w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
         }
@@ -561,7 +561,7 @@ final class FightBot {
         if (t == 320) there(mc, w -> {
             PaponMod.LOG.info("[even] {} at {}", w.b.getBossState(), w.b.getHealth());
             w.b.force(BossState.IDLE);
-            w.b.setHealth(w.b.getMaxHealth() * 0.75F + 0.05F);
+            w.b.drop(w.b.getMaxHealth() * 0.75F + 0.05F);
             kill(w);
             for (int i = 0; i < 40 && !w.b.turning(); i++) {
                 if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
@@ -609,7 +609,7 @@ final class FightBot {
             w.b.solo = BossState.IDLE;
             for (int i = 0; i < 40 && !w.b.getBossState().theEnd(); i++) {
                 w.b.setBossState(BossState.IDLE);
-                w.b.setHealth(0.4F);
+                w.b.drop(0.4F);
                 w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
             }
             blow(w, 400);

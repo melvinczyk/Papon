@@ -65,6 +65,10 @@ class FightMathTest {
         }
     }
 
+    /** As it is set: four of them together do to him what one alone does, however many of the four are left. */
+    @Test
+    void heIsAsToughAsThereAreOfThem() { for (int n = 1; n <= 6; n++) assertEquals(1, n * FightMath.party(n, new FightRules().extraPlayer), E); }
+
     @Test
     void noComboKillsFromFull() {
         double lost = 0;

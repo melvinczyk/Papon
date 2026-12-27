@@ -49,7 +49,7 @@ minecraft {
                 args '--quickPlaySingleplayer', 'papon_shots'
             }
         }
-        server { args '--nogui', '-mixin.config=cinematicengine.mixins.json' }
+        server { args '--nogui', '-mixin.config=cinematicengine.mixins.json', '-mixin.config=papon.mixins.json' }
     }
 }
 
@@ -201,6 +201,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.jar.archiveVersion,
                 'Implementation-Vendor' : mod_authors,
+                'MixinConfigs'          : 'papon.mixins.json',
         ])
     }
     finalizedBy 'reobfJar'

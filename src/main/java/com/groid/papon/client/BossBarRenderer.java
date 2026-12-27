@@ -45,8 +45,8 @@ public final class BossBarRenderer {
     private static final float[] SCROLL = {0, 0.4F, 0.35F, 1.2F, 0.6F};
     /** Phase four's wicks, on the frame. */
     private static final int[][] WICKS = {{249, 12}, {256, 5}, {264, 17}};
-    /** Phase four's stage breaks (PaponBossEntity.p4Stage), as fractions of his health. */
-    private static final float[] P4_STAGES = {0.17F, 0.085F};
+    /** Phase four's stage breaks (PaponBossEntity.p4Stage), on a bar that is its own quarter of his health and nothing else. */
+    private static final float[] P4_STAGES = {0.17F / 0.25F, 0.085F / 0.25F};
 
     /** Per bar: the trail's level, how long it holds, the hit flash, the last level seen, the last frame's clock. */
     private static final class Track {
