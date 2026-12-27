@@ -79,7 +79,7 @@ final class Trio {
                 blow(t, 14, Espada.Blow.R, false);
                 blow(t, 23, Espada.Blow.L, false);
                 blow(t, 37, Espada.Blow.SPIN, false);
-                if (t == 33) hand(level, g, target, 0);
+                if (t == 26) hand(level, g, target, 0);
                 if (t == 6) snap(level, target, 76 - t);
                 blow(t, 94, Espada.Blow.DOWN, false);
                 end = 104;
@@ -102,7 +102,7 @@ final class Trio {
                 blow(t, 62, Espada.Blow.R, true);
                 blow(t, 71, Espada.Blow.L, false);
                 if (t == 22) snap(level, target, 86 - t);
-                if (t == 78) hand(level, g, target, 0);
+                if (t == 71) hand(level, g, target, 0);
                 blow(t, 114, Espada.Blow.SPIN, true);
                 end = 122;
             }
@@ -111,7 +111,7 @@ final class Trio {
                 blow(t, 14, Espada.Blow.R, true);
                 blow(t, 23, Espada.Blow.L, false);
                 blow(t, 32, Espada.Blow.R, false);
-                if (t == 24) hand(level, g, target, 4);
+                if (t == 16) hand(level, g, target, 4);
                 if (t == 12) snap(level, target, 78 - t);
                 if (t == 92) hand(level, g, target, 2);
                 blow(t, 108, Espada.Blow.L, true);

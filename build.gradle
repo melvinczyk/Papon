@@ -16,7 +16,8 @@ minecraft {
 
     runs {
         configureEach {
-            workingDirectory project.file('run')
+            // (-Prundir=<folder>: a copy of run/, so that two tests can go at once)
+            workingDirectory project.file(project.findProperty('rundir') ?: 'run')
             property 'forge.logging.markers', ''
             property 'forge.logging.console.level', 'info'
             // GeckoLib's mixins are SRG-named; remap them to the dev (official) names or the dev

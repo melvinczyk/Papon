@@ -261,8 +261,8 @@ final class FightBot {
                     check("all the healing there is", w.p.getHealth() - was <= r.healAtOnce + 0.01 && w.p.getHealth() > was, w.p.getHealth() - was);
                 });
                 if (k == 62) there(mc, w -> w.p.setHealth(10));
-                if (k == 64) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));
-                if (k == 68) there(mc, w -> check("health out of nowhere", w.p.getHealth() < 20, w.p.getHealth()));
+                if (k == 70) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));          // (well apart: both in one tick of a slow server is no change at all)
+                if (k == 76) there(mc, w -> check("health out of nowhere", w.p.getHealth() < 20, w.p.getHealth()));
                 if (k == 80) there(mc, w -> {
                     w.p.getAbilities().mayfly = w.p.getAbilities().flying = true;
                     w.p.onUpdateAbilities();

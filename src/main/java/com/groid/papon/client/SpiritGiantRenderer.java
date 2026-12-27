@@ -296,7 +296,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
                 Vec3 to = g.goingTo();
                 if (fr.act < SpiritGiantEntity.LUNGE_STOP && to.lengthSqr() > 1) {
                     Vec3 b = g.base(partial), dir = to.subtract(b).multiply(1, 0, 1).normalize();
-                    floorLine(vc, fr, b.add(dir.scale(3)), to.add(dir.scale(16)), 6.5F, 0.3F + 0.5F * Mth.clamp(fr.act / SpiritGiantEntity.LUNGE_GO, 0, 1), EMBER, fr.t);
+                    floorLine(vc, fr, b.add(dir.scale(3)), to.add(dir.scale(16)), 6F, 0.3F + 0.5F * Mth.clamp(fr.act / SpiritGiantEntity.LUNGE_GO, 0, 1), EMBER, fr.t);
                 }
             }
             case SpiritGiantEntity.CLAP -> {
@@ -549,7 +549,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         Vec3 c = fr.base.subtract(fr.origin).add(0, 0.12, 0);
         Vec3 f = fr.f, r = fr.r;
         int n = 28;
-        double[] rr = {rad - 5.2, rad + 5.2};
+        double[] rr = {rad - SpiritGiantEntity.SWIPE_HALF, rad + SpiritGiantEntity.SWIPE_HALF};
         for (int s = 0; s < n; s++) {
             double u0 = a0 + (a1 - a0) * s / n, u1 = a0 + (a1 - a0) * (s + 1) / n;
             Vec3 q0 = c.add(f.scale(Math.cos(u0) * rr[0])).add(r.scale(-Math.sin(u0) * rr[0]));

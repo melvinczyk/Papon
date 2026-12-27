@@ -5594,11 +5594,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             int i = act == SpiritGiantEntity.SWIPE_L ? 0 : 1;
             double at = SpiritGiantEntity.SWIPE_FROM + (SpiritGiantEntity.SWIPE_TO - SpiritGiantEntity.SWIPE_FROM) * k / 12.0, a = SpiritGiantEntity.swipeAngle(i, (float) at), r = g.swipeRadius();
             Vec3 p = g.base().add(g.forward().scale(Math.cos(a) * r)).add(g.right().scale(-Math.sin(a) * r));
-            if (at >= t) out.add(new double[]{p.x, p.z, 5.6, at - t, t});
+            if (at >= t) out.add(new double[]{p.x, p.z, SpiritGiantEntity.SWIPE_HALF + 0.4, at - t, t});
         }
         if (act == SpiritGiantEntity.LUNGE && t <= SpiritGiantEntity.LUNGE_STOP) for (int k = 0; k <= 30; k += 3) {
             Vec3 p = g.base().add(g.forward().scale(k));
-            out.add(new double[]{p.x, p.z, 7.4, Math.max(0, SpiritGiantEntity.LUNGE_GO + k / 3.0 - t), t});
+            out.add(new double[]{p.x, p.z, 6.4, Math.max(0, SpiritGiantEntity.LUNGE_GO + k / 3.0 - t), t});
         }
         // (its own body: nobody walks into that)
         if (act != SpiritGiantEntity.PIECES) for (int k = 0; k <= 20; k += 5) out.add(new double[]{g.base().x + g.forward().x * 1.2, g.base().z + g.forward().z * 1.2, GIANT_BODY + 1, k, 20});
@@ -11605,7 +11605,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private final List<double[]> fusionRings = new ArrayList<>();
     /** Blocks a tick: they can be jumped, one after another as long as they come RING_GAP ticks apart. */
     private static final double RING_SPEED = 0.95;
-    private static final int RING_GAP = 17;
+    static final int RING_GAP = 17;
     private final java.util.Map<Integer, Long> fusionHits = new java.util.HashMap<>();
     private static final double FUSION_UP = 30, FUSION_R = 8;
 
@@ -12149,7 +12149,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         g.lungeTo(to);
         swipeHit.clear();
         Vec3 dir = to.subtract(base).multiply(1, 0, 1).normalize();
-        Fx.warnLine(level, new Vec3(base.x, floor, base.z), to.add(dir.scale(16)), 13F, GIANT_BLUE, SpiritGiantEntity.LUNGE_GO + 4);
+        Fx.warnLine(level, new Vec3(base.x, floor, base.z), to.add(dir.scale(16)), 12F, GIANT_BLUE, SpiritGiantEntity.LUNGE_GO + 4);
         Vec3 h = g.head(0);
         level.playSound(null, h.x, h.y, h.z, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 6.0F, 0.35F);
         level.playSound(null, base.x, floor, base.z, SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 6.0F, 0.6F);
@@ -12440,8 +12440,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 } else if (target != null) {
                     Vec3 want = new Vec3(target.getX(), floor, target.getZ());
                     Vec3 d = want.subtract(giantAim);
-                    // (quicker than you in a straight line, but heavy: turn back across it and it goes by)
-                    double top = 0.3 + 0.03 * st;
+                    // (just behind you as long as you run, and heavy: turn back across it and it goes by)
+                    double top = 0.27 + 0.015 * st;
                     Vec3 pull = d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.022 + 0.004 * st);
                     giantDrift = giantDrift.add(pull);
                     if (giantDrift.length() > top) giantDrift = giantDrift.normalize().scale(top);
@@ -12493,7 +12493,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 for (int k = 0; k <= 12; k++) {
                     double ang = SpiritGiantEntity.swipeAngle(i, 0) + (SpiritGiantEntity.swipeAngle(i, 99) - SpiritGiantEntity.swipeAngle(i, 0)) * k / 12.0;
                     Vec3 p = base.add(f.scale(Math.cos(ang) * r)).add(rt.scale(-Math.sin(ang) * r));
-                    if (arena.contains(p)) Fx.warn(level, new Vec3(p.x, floor, p.z), 4.8F, GIANT_BLUE, 5);
+                    if (arena.contains(p)) Fx.warn(level, new Vec3(p.x, floor, p.z), (float) SpiritGiantEntity.SWIPE_HALF, GIANT_BLUE, 5);
                 }
             }
             if (at >= SpiritGiantEntity.SWIPE_FROM - 1 && at <= SpiritGiantEntity.SWIPE_TO + 1) {
@@ -12512,7 +12512,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Vec3 rel = e.position().subtract(base);
                     double fc = rel.dot(f), rc = rel.dot(rt);
                     double dist = Math.sqrt(fc * fc + rc * rc), ang = Math.atan2(-rc, fc);
-                    if (Math.abs(dist - r) > 5.2 + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
+                    if (Math.abs(dist - r) > SpiritGiantEntity.SWIPE_HALF + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
                     swipeHit.add(e.getId());
                     if (deadHit(e, 0.2F)) {
                         Vec3 out = rel.multiply(1, 0, 1).normalize();
@@ -12549,7 +12549,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 double dc = Math.sqrt(e.distanceToSqr(chest.x, e.getY(), chest.z));
                 double dh = Math.min(Math.sqrt(e.distanceToSqr(g.hand(0, 0).x, e.getY(), g.hand(0, 0).z)),
                         Math.sqrt(e.distanceToSqr(g.hand(1, 0).x, e.getY(), g.hand(1, 0).z)));
-                if (dc > 7.0 + e.getBbWidth() / 2 && dh > 4.2) continue;
+                if (dc > 6.0 + e.getBbWidth() / 2 && dh > 3.6) continue;
                 swipeHit.add(e.getId());
                 if (deadHit(e, 0.2F)) {
                     Vec3 side = e.position().subtract(chest).multiply(1, 0, 1);

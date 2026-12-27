@@ -88,7 +88,7 @@ final class Gigante {
         }
         if ((int) t == SpiritGiantEntity.CLAP_HIT) {
             him.deadRing(mid.x, mid.z, 0);
-            if (him.p4Stage() >= 2) him.deadRing(mid.x, mid.z, 9);
+            if (him.p4Stage() >= 2) him.deadRing(mid.x, mid.z, PaponBossEntity.RING_GAP);
             Fx.flash(level, mid.add(0, 3, 0), 5F);
             Fx.shock(level, mid, 18F, BLUE);
             Fx.shock(level, mid.add(0, 3, 0), 9F, 0xFFFFFF);

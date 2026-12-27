@@ -87,7 +87,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
      * itself along it through the floor, bent right over, its hands raking ahead of it (to LUNGE_STOP), and hauls itself
      * upright where it ended (LUNGE_T).
      */
-    public static final int LUNGE_GO = 22, LUNGE_STOP = 36, LUNGE_T = 64;
+    public static final int LUNGE_GO = 30, LUNGE_STOP = 44, LUNGE_T = 72;
     /**
      * La Palmada (CLAP, 2026-12-27): its hands out to either side of a spot ({@link #handMark}, both the same) as far as they go (CLAP_OUT), held there, and together over it (CLAP_GO to CLAP_HIT), a
      * wall of bone from each side; shut till CLAP_BACK. Out of it is toward it or away from it.
@@ -110,7 +110,9 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     /** A roar: thrown back, arms wide, then forward at you. */
     public static final int ROAR_T = 50;
     /** A swipe: the wind-up (the hand drawn back and up, the band marked) to SWIPE_FROM, the sweep to SWIPE_TO, back by SWIPE_T. */
-    public static final int SWIPE_FROM = 18, SWIPE_TO = 27, SWIPE_T = 46;
+    /** How far either side of its hand's round a swipe reaches (the band marked on the floor is as wide). */
+    public static final double SWIPE_HALF = 4.3;
+    public static final int SWIPE_FROM = 25, SWIPE_TO = 34, SWIPE_T = 53;
     /** How far round the swipe goes, either side of straight ahead (radians). */
     public static final double SWIPE_ARC = Math.toRadians(80);
     /** The skull's centre over the floor (the giant stands on the floor), and forward of it. */
