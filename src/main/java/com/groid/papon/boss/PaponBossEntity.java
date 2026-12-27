@@ -5576,7 +5576,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 p = g.base().add(g.forward().scale(k));
             out.add(new double[]{p.x, p.z, 7.4, Math.max(0, SpiritGiantEntity.LUNGE_GO + k / 3.0 - t), t});
         }
-        if (act == SpiritGiantEntity.LASER && giantAim != null) for (int k = 0; k <= 20; k += 4) out.add(new double[]{giantAim.x, giantAim.z, 3.5, k, 20});
+        // (its own body: nobody walks into that)
+        if (act != SpiritGiantEntity.PIECES) for (int k = 0; k <= 20; k += 5) out.add(new double[]{g.base().x + g.forward().x * 1.2, g.base().z + g.forward().z * 1.2, GIANT_BODY + 1, k, 20});
+        if ((act == SpiritGiantEntity.LASER || act == SpiritGiantEntity.CHARGE) && giantAim != null) for (int k = 0; k <= 20; k += 4) out.add(new double[]{giantAim.x + giantDrift.x * k, giantAim.z + giantDrift.z * k, 3.7, k, 20});
     }
 
     /** Rings running out along it: x, z, radius, blocks a tick. */
@@ -9925,6 +9927,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             dLunaCd = 120, dSerpientesCd = 200, dFlechasCd = 90;
     @Nullable private UUID giantId;
     @Nullable private Vec3 giantAim;
+    /** How the lasers' end is moving over the floor. */
+    private Vec3 giantDrift = Vec3.ZERO;
     /** La Grieta: the rift's cells (x, z: world block coordinates) in the order they tear open, and where it starts. */
     private final List<int[]> rift = new ArrayList<>();
     private int riftOpen;
@@ -10894,6 +10898,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** The share of your health each of his hits takes (true damage), harder than the god's. */
+    /** Nothing more of the dead's for this one for so many ticks: time to be on their feet again. */
+    private void spare(LivingEntity e, int ticks) { mercyUntil.merge(e.getId(), level().getGameTime() + ticks, Math::max); }
+
     boolean deadHit(LivingEntity e, float frac) {
         if (!hittable(e)) return false;
         Long mercy = mercyUntil.get(e.getId());
@@ -12289,7 +12296,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             giantTell(level, g, act);
         }
         if (act == SpiritGiantEntity.CHARGE) {
-            if (target != null) giantAim = giantAim.lerp(new Vec3(target.getX(), floor, target.getZ()), 0.12);
+            // (fixed half a second before it fires: be gone from there)
+            if (target != null && at < giantChargeT - 10) giantAim = giantAim.lerp(new Vec3(target.getX(), floor, target.getZ()), 0.16);
+            giantDrift = Vec3.ZERO;
             g.aim(giantAim);
             if ((int) at % 4 == 0) {
                 for (int s : new int[]{-1, 1}) {
@@ -12335,8 +12344,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 } else if (target != null) {
                     Vec3 want = new Vec3(target.getX(), floor, target.getZ());
                     Vec3 d = want.subtract(giantAim);
-                    double step = 0.4 + 0.08 * st;
-                    giantAim = d.length() < step ? want : giantAim.add(d.normalize().scale(step));
+                    // (quicker than you in a straight line, but heavy: turn back across it and it goes by)
+                    double top = 0.32 + 0.05 * st;
+                    Vec3 pull = d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.022 + 0.004 * st);
+                    giantDrift = giantDrift.add(pull);
+                    if (giantDrift.length() > top) giantDrift = giantDrift.normalize().scale(top);
+                    giantAim = giantAim.add(giantDrift);
                 }
                 giantAim = inSand(giantAim, 1, 0, 0);
                 giantAim = new Vec3(giantAim.x, floor, giantAim.z);
@@ -12353,16 +12366,20 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 // where it burns the floor: a sizzle and a thud, so whoever stands near the end of it hears the beam come
                 if ((int) at % 10 == 3) level.playSound(null, giantAim.x, giantAim.y, giantAim.z, ModSounds.GIANT_LASER_SIZZLE.get(), SoundSource.HOSTILE, 8.0F, 0.9F + random.nextFloat() * 0.2F);
                 if ((int) at % 4 == 0) PaponNetwork.shake(level, giantAim, 70, 0.35F, 6);
-                if ((int) at % 5 == 0) {
+                if ((int) at % 2 == 0) {
                     for (LivingEntity e : victims(level, arena.a + 6)) {
                         Vec3 mid = e.position().add(0, e.getBbHeight() * 0.5, 0);
                         double dist = Math.min(segDist(mid, g.eye(-1, 0), giantAim), segDist(mid, g.eye(1, 0), giantAim));
                         double flat = Math.sqrt(e.distanceToSqr(giantAim.x, e.getY(), giantAim.z));
                         if (dist < 1.9 + e.getBbWidth() / 2 || flat < 3.3) {
-                            if (deadHit(e, 0.16F)) {
-                                e.setSecondsOnFire(3);
-                                e.setDeltaMovement(e.getDeltaMovement().add(e.position().subtract(giantAim).multiply(1, 0, 1).normalize().scale(0.6)).add(0, 0.35, 0));
+                            if (deadHit(e, 0.24F)) {
+                                // (once, and off to its side: never held in it)
+                                e.setSecondsOnFire(2);
+                                Vec3 off = e.position().subtract(giantAim).multiply(1, 0, 1);
+                                e.setDeltaMovement((off.lengthSqr() < 1e-4 ? g.right() : off.normalize()).scale(1.1).add(0, 0.45, 0));
                                 e.hurtMarked = true;
+                                giantDrift = Vec3.ZERO;
+                                spare(e, 34);
                             }
                         }
                     }
@@ -12404,6 +12421,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     if (deadHit(e, 0.2F)) {
                         Vec3 out = rel.multiply(1, 0, 1).normalize();
                         fling(e, motion.scale(2.2).add(out.scale(0.9)).normalize().scale(2.7).add(0, 0.55, 0));
+                        spare(e, 24);
                         level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 3.0F, 0.4F);
                         Fx.hit(level, e.position().add(0, 1, 0), 2.6F, GIANT_BLUE);
                         if (random.nextInt(2) == 0) quip("p4_gigante_swat", 1F);
@@ -12443,6 +12461,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Vec3 side = e.position().subtract(chest).multiply(1, 0, 1);
                     side = side.lengthSqr() < 1e-4 ? g.right() : side.normalize();
                     fling(e, f.scale(1.8).add(side.scale(1.2)).normalize().scale(2.4).add(0, 0.7, 0));
+                    spare(e, 30);
                     Mechanics.stun(e);
                     level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 3.0F, 0.4F);
                     Fx.hit(level, e.position().add(0, 1, 0), 2.6F, GIANT_BLUE);
