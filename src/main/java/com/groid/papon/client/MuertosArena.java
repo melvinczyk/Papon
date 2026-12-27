@@ -4,6 +4,7 @@ import com.groid.papon.PaponMod;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.Fiesta;
 import com.groid.papon.boss.PaponBossEntity;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -33,13 +34,17 @@ import java.util.List;
 public final class MuertosArena {
     private MuertosArena() {}
 
+    private static final net.minecraft.client.renderer.RenderType WHITE_SOLID = net.minecraft.client.renderer.RenderType.entityCutoutNoCull(SpiritGiantRenderer.WHITE);
+    private static final net.minecraft.client.renderer.RenderType TILES = net.minecraft.client.renderer.RenderType.entityCutoutNoCull(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+    private static final BufferBuilder SOLID = new BufferBuilder(1 << 18);
+
     @SubscribeEvent
     public static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         PaponBossEntity b = MuertosSky.boss();
         if (b == null) return;
         BossState s = b.getBossState();
-        if (s != BossState.P4_PISTA && s != BossState.P4_CEMPASUCHIL && s != BossState.P4_CASTILLO) return;
+        if (s != BossState.P4_PISTA && s != BossState.P4_CEMPASUCHIL) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
@@ -47,6 +52,10 @@ public final class MuertosArena {
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        // (what is solid goes in a buffer of its own: both are written at once)
+        BufferBuilder own = SOLID;
+        own.begin(WHITE_SOLID.mode(), WHITE_SOLID.format());
+        VertexConsumer white = own;
         VertexConsumer vc = buffers.getBuffer(PaponRenderTypes.glow());
         Matrix4f m = pose.last().pose();
         float t = b.ticksInState() + partial;
@@ -55,9 +64,15 @@ public final class MuertosArena {
         double a = b.fieldA(), bb = b.fieldB();
         switch (s) {
             case P4_PISTA -> pista(vc, m, b, t, c, floor, a, bb);
-            case P4_CEMPASUCHIL -> camino(vc, m, b, t, c, floor, a, bb);
-            case P4_CASTILLO -> castillo(vc, m, b, t, c, floor, a, bb, cam);
+            case P4_CEMPASUCHIL -> camino(vc, white, pose.last().normal(), m, b, t, c, floor, a, bb);
             default -> {}
+        }
+        // (the solid first, so that the light lies over it)
+        WHITE_SOLID.end(own, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+        if (!tiles.isEmpty()) {
+            own.begin(TILES.mode(), TILES.format());
+            talavera(own, m, pose.last().normal());
+            TILES.end(own, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         }
         buffers.endBatch(PaponRenderTypes.glow());
         pose.popPose();
@@ -65,10 +80,46 @@ public final class MuertosArena {
 
     // ------------------------------------------------------------------ La Pista de los Muertos
 
+    private static final java.util.List<double[]> tiles = new java.util.ArrayList<>();
+    private static final String[] TALAVERA = {"orange", "magenta", "cyan", "purple", "lime", "yellow"};
+
+    /** The dance floor's tiles, solid: glazed, two blocks to a figure, on their stone. */
+    private static void talavera(VertexConsumer v, org.joml.Matrix4f m, org.joml.Matrix3f n) {
+        var atlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+        var stone = atlas.apply(new net.minecraft.resources.ResourceLocation("block/polished_blackstone_bricks"));
+        var glaze = new net.minecraft.client.renderer.texture.TextureAtlasSprite[6];
+        for (int i = 0; i < 6; i++) glaze[i] = atlas.apply(new net.minecraft.resources.ResourceLocation("block/" + TALAVERA[i] + "_glazed_terracotta"));
+        for (double[] q : tiles) {
+            float h = (float) q[3], x0 = (float) q[0] - h, z0 = (float) q[2] - h, y = (float) q[1], s = h * 2 / 3;
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                // (the figure turned from piece to piece, as they are laid)
+                int turn = (i & 1) + 2 * (j & 1);
+                float[][] c = {{x0 + i * s, z0 + j * s}, {x0 + i * s, z0 + (j + 1) * s}, {x0 + (i + 1) * s, z0 + (j + 1) * s}, {x0 + (i + 1) * s, z0 + j * s}};
+                for (int k = 0; k < 4; k++) corner(v, m, n, c[k][0], y, c[k][1], glaze[(int) q[4]], k + turn, 0, 1, 0, 200);
+            }
+            for (int f = 0; f < 4; f++) {
+                float x1 = x0 + 2 * h, z1 = z0 + 2 * h, low = y - 3.4F;
+                float[][] c = f == 0 ? new float[][]{{x0, z0}, {x1, z0}} : f == 1 ? new float[][]{{x1, z0}, {x1, z1}} : f == 2 ? new float[][]{{x1, z1}, {x0, z1}} : new float[][]{{x0, z1}, {x0, z0}};
+                float nx = f == 1 ? 1 : f == 3 ? -1 : 0, nz = f == 0 ? -1 : f == 2 ? 1 : 0;
+                corner(v, m, n, c[0][0], y, c[0][1], stone, 0, nx, 0, nz, 170);
+                corner(v, m, n, c[0][0], low, c[0][1], stone, 1, nx, 0, nz, 90);
+                corner(v, m, n, c[1][0], low, c[1][1], stone, 2, nx, 0, nz, 90);
+                corner(v, m, n, c[1][0], y, c[1][1], stone, 3, nx, 0, nz, 170);
+            }
+        }
+        tiles.clear();
+    }
+
+    private static void corner(VertexConsumer v, org.joml.Matrix4f m, org.joml.Matrix3f n, float x, float y, float z, net.minecraft.client.renderer.texture.TextureAtlasSprite s, int k, float nx, float ny, float nz, int shade) {
+        k &= 3;
+        v.vertex(m, x, y, z).color(shade, shade, shade, 255).uv(k < 2 ? s.getU0() : s.getU1(), k == 0 || k == 3 ? s.getV0() : s.getV1()).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(n, nx, ny, nz).endVertex();
+    }
+
     private static void pista(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, Vec3 c, double floor, double a, double bb) {
         int seed = b.p4Seed();
         float on = Mth.clamp((t - Fiesta.PISTA_LEAD + 12) / 12F, 0, 1);
-        int last = Fiesta.eruptBeat(Fiesta.PISTA_MEASURES - 1);
+        double last = Fiesta.eruptBeat(Fiesta.PISTA_MEASURES - 1);
         float end = Fiesta.pistaBeat(last) + 22;
         on *= Mth.clamp((end - t) / 10F, 0, 1);
         if (on <= 0) return;
@@ -93,7 +144,8 @@ public final class MuertosArena {
             for (int j = -n; j <= n; j++) {
                 if (!Fiesta.tile(i, j, a, bb)) continue;
                 double x = c.x + i * Fiesta.TILE, z = c.z + j * Fiesta.TILE;
-                int base = Fiesta.colour(i * 3 + j * 5 + beat);
+                int which = Math.floorMod(i * 2 + j * 3, 6), base = Fiesta.colour(which);
+                double lift = -0.12 + 0.2 * on;
                 int al = (int) ((34 + 46 * pulse) * on);
                 boolean warn = warnM >= 0 && Fiesta.pistaLit(seed, warnM, i, j);
                 boolean fire = eruptM >= 0 && Fiesta.pistaLit(seed, eruptM, i, j);
@@ -101,6 +153,7 @@ public final class MuertosArena {
                 if (warn) {
                     col = Fiesta.pistaColour(seed, warnM);
                     float flick = 0.6F + 0.4F * Mth.sin(t * 1.6F);
+                    lift += 0.07 * Math.sin(t * 2.9 + i * 5 + j * 3);
                     al = (int) ((130 + 100 * flick) * on);
                     // a white rim round it
                     rim(vc, m, x, y + 0.01, z, h, 0xFFFFFF, (int) (200 * on));
@@ -110,16 +163,18 @@ public final class MuertosArena {
                     al = (int) (255 * on);
                     float k = eruptAge < Fiesta.ERUPT_TICKS ? 1 : 1 - (eruptAge - Fiesta.ERUPT_TICKS) / 8F;
                     float rise = Math.min(1, eruptAge / 3F);
-                    pillar(vc, m, x, floor, z, h * 0.9, 5.5 * rise, col, (int) (210 * k * on), t + i * 7 + j * 3);
+                    lift += 3.2 * (eruptAge < 3 ? 1 - Mth.square(1 - eruptAge / 3) : eruptAge < 6 ? 1 : Math.max(0, 1 - Mth.square((eruptAge - 6) / 8)));
+                    pillar(vc, m, x, floor, z, h * 1.05, 6.5 * rise, col, (int) (210 * k * on), t + i * 7 + j * 3);
                 }
-                floorQuad(vc, m, x, y, z, h, col, al);
+                floorQuad(vc, m, x, floor + lift + 0.02, z, h, col, warn ? al : al / 2);
+                tiles.add(new double[]{x, floor + lift, z, h, which});
             }
         }
     }
 
     // ------------------------------------------------------------------ El Camino de Cempasúchil
 
-    private static void camino(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, Vec3 c, double floor, double a, double bb) {
+    private static void camino(VertexConsumer vc, VertexConsumer solid, org.joml.Matrix3f n, Matrix4f m, PaponBossEntity b, float t, Vec3 c, double floor, double a, double bb) {
         double[][] path = Fiesta.camino(b.p4Seed(), a, bb);
         float flood = Fiesta.flood(t);
         // the flood: the ectoplasm welling up and rippling across the floor
@@ -137,67 +192,64 @@ public final class MuertosArena {
                 }
             }
         }
-        // the path: petals bloomed so far; the start wilting
-        double bloomed = Fiesta.bloomed(t, path.length), wilted = Fiesta.wilted(t);
-        double w = Fiesta.CAMINO_WIDTH;
-        double y = floor + 0.26;
-        for (int i = 1; i < path.length && i <= bloomed; i++) {
-            double[] p = path[i - 1], q = path[i];
-            double dx = q[0] - p[0], dz = q[1] - p[1];
-            double len = Math.max(1e-6, Math.hypot(dx, dz));
-            double nx = -dz / len * w, nz = dx / len * w;
-            boolean gold = ((i * 7919) & 3) == 0;
-            int r = 255, g = gold ? 210 : 150, bl = gold ? 60 : 24;
-            int al = 255;
-            if (i < wilted) {
-                float k = (float) Math.max(0, 1 - (wilted - i) / 24.0);
-                r = 120;
-                g = 70;
-                bl = 30;
-                al = (int) (150 * k);
+        // the road: its earth, and the flowers on it; what has wilted, brown and sinking; what is gone, gone
+        int[] gaps = Fiesta.caminoGaps(b.p4Seed(), path.length);
+        double w = Fiesta.CAMINO_WIDTH, y = floor + 0.3;
+        for (int i = 0; i < path.length - 1; i++) {
+            if (i > Fiesta.bloomed(t, path.length)) break;
+            boolean there = Fiesta.blooms(gaps, i + 0.5, Math.max(t, Fiesta.CAMINO_BLOOM));
+            double dead = Fiesta.wilted(t) - i;
+            if (!there && (dead <= 0 || dead > 8)) continue;
+            double[] p = path[i], q = path[i + 1];
+            double dx = q[0] - p[0], dz = q[1] - p[1], len = Math.max(1e-6, Math.hypot(dx, dz)), nx = -dz / len * w, nz = dx / len * w, sink = dead > 0 ? dead * 0.09 : 0;
+            int[] earth = dead > 0 ? BROWN : i % 2 == 0 ? EARTH : EARTH2;
+            Shapes.quad(solid, m, n, new Vec3(c.x + p[0] - nx, y - sink, c.z + p[1] - nz), new Vec3(c.x + p[0] + nx, y - sink, c.z + p[1] + nz), new Vec3(c.x + q[0] + nx, y - sink, c.z + q[1] + nz),
+                    new Vec3(c.x + q[0] - nx, y - sink, c.z + q[1] - nz), earth, 0xF000F0);
+            float up = Mth.clamp((t - i / (float) path.length * Fiesta.CAMINO_BLOOM) / 9F, 0, 1);
+            for (int k = 0; k < 5; k++) {
+                long s = (i * 73856093L) ^ (k * 19349663L);
+                double off = ((s >>> 3 & 255) / 255.0 * 2 - 1) * 0.92, on = (s >>> 11 & 255) / 255.0;
+                Vec3 at = new Vec3(c.x + p[0] + dx * on + nx * off, y - sink, c.z + p[1] + dz * on + nz * off);
+                flower(solid, m, n, at, (0.3F + 0.16F * (s >>> 19 & 3)) * up, dead > 0 ? BROWN : (s >>> 21 & 3) == 0 ? YELLOW : ORANGE, (s & 7) + 0.1F * Mth.sin(t * 0.12F + i));
             }
-            float sway = 0.85F + 0.15F * Mth.sin(t * 0.3F + i * 0.7F);
-            al = (int) (al * sway);
-            if (al <= 0) continue;
-            quad(vc, m, c.x + p[0] - nx, y, c.z + p[1] - nz, c.x + p[0] + nx, y, c.z + p[1] + nz,
-                    c.x + q[0] + nx, y, c.z + q[1] + nz, c.x + q[0] - nx, y, c.z + q[1] - nz, r, g, bl, al);
-            // a brighter heart down the middle, and petals scattered over it
-            quad(vc, m, c.x + p[0] - nx * 0.3, y + 0.01, c.z + p[1] - nz * 0.3, c.x + p[0] + nx * 0.3, y + 0.01, c.z + p[1] + nz * 0.3,
-                    c.x + q[0] + nx * 0.3, y + 0.01, c.z + q[1] + nz * 0.3, c.x + q[0] - nx * 0.3, y + 0.01, c.z + q[1] - nz * 0.3,
-                    255, 230, 120, al / 2);
-            if (i % 2 == 0 && i >= wilted) {
-                double off = (((i * 2654435761L) >>> 8) % 1000) / 1000.0 * 2 - 1;
-                double px = c.x + p[0] + nx * off * 0.8, pz = c.z + p[1] + nz * off * 0.8;
-                float bob = 0.25F + 0.2F * Mth.sin(t * 0.25F + i);
-                floorQuad(vc, m, px, y + 0.04 + bob * 0.2, pz, 0.35, 0xFFD63C, al);
-            }
+            // its light along both sides
+            if (dead <= 0) for (int sd = -1; sd <= 1; sd += 2) quad(vc, m, c.x + p[0] + nx * sd, y, c.z + p[1] + nz * sd, c.x + q[0] + nx * sd, y, c.z + q[1] + nz * sd,
+                    c.x + q[0] + nx * sd * 1.35, y - 0.1, c.z + q[1] + nz * sd * 1.35, c.x + p[0] + nx * sd * 1.35, y - 0.1, c.z + p[1] + nz * sd * 1.35, 255, 170, 40, 110);
+        }
+        // the dead, reaching for whoever is on it
+        if (flood > 0) for (int i = 3; i < path.length - 2; i += 2) for (int sd = -1; sd <= 1; sd += 2) {
+            double[] p = path[i], q = path[i + 1];
+            double dx = q[0] - p[0], dz = q[1] - p[1], len = Math.max(1e-6, Math.hypot(dx, dz)), out = w + 0.9 + (i * 37 % 10) * 0.16;
+            Vec3 in = new Vec3(dz / len * sd, 0, -dx / len * sd), at = new Vec3(c.x + p[0] - in.x * out, floor - 0.4, c.z + p[1] - in.z * out);
+            arm(solid, m, n, at, in, flood * (0.8F + 0.2F * Mth.sin(t * 0.1F + i * 2.1F)), t * 0.16F + i * 1.7F);
         }
     }
 
-    // ------------------------------------------------------------------ El Castillo
+    private static final int[] EARTH = {92, 48, 22}, EARTH2 = {78, 40, 20}, BROWN = {70, 52, 38}, ORANGE = {255, 138, 22}, YELLOW = {255, 206, 54}, BONE = {232, 222, 196};
 
-    private static void castillo(VertexConsumer vc, Matrix4f m, PaponBossEntity b, float t, Vec3 c, double floor, double a, double bb, Vec3 cam) {
-        int seed = b.p4Seed();
-        // (2026-10-05) the tower is solid now, a prop of its own (client/PropRenderer.drawCastillo); here only its sparks
-        // the sparks
-        if (t >= Fiesta.TIER_START) {
-            List<double[]> sp = Fiesta.sparks(seed, t, a, bb);
-            double y = floor + Fiesta.SPARK_Y;
-            for (double[] s : sp) {
-                int tier = (int) s[2];
-                int col = Fiesta.colour(tier * 2 + 1);
-                double age = s[4];
-                // thrown off its wheel's tip, it drops to the floor first (it hits once it is down), trailing fire from the wheel
-                double drop = Mth.clamp(age / Fiesta.DROP, 0, 1);
-                double yy = Mth.lerp(drop * drop, floor + Fiesta.tierHeight(tier), y);
-                Vec3 at = new Vec3(c.x + s[0], yy, c.z + s[1]);
-                Vec3 from = at.subtract(c.x, yy, c.z).multiply(1, 0, 1);
-                Vec3 tail = drop < 1 ? at.add(from.lengthSqr() < 1e-6 ? Vec3.ZERO : from.normalize().scale(-1.0)).add(0, 2.4 * (1 - drop) + 0.6, 0)
-                        : from.lengthSqr() < 1e-6 ? at : at.subtract(from.normalize().scale(2.2));
-                ribbon(vc, m, tail, at, cam, 0.5F, col, 170);
-                star(vc, m, at, cam, 0.85F, col, 255);
-                star(vc, m, at, cam, 0.32F, 0xFFFFFF, 255);
-            }
+    /** A marigold: two squares of petals across one another and its heart. */
+    private static void flower(VertexConsumer v, Matrix4f m, org.joml.Matrix3f n, Vec3 at, float r, int[] col, float turn) {
+        if (r < 0.03F) return;
+        for (int k = 0; k < 3; k++) {
+            float s = r * (1 - k * 0.27F), y = 0.06F + k * r * 0.32F, a = turn + k * 0.8F;
+            Vec3[] c = new Vec3[4];
+            for (int i = 0; i < 4; i++) c[i] = at.add(Mth.cos(a + i * Mth.HALF_PI) * s, y, Mth.sin(a + i * Mth.HALF_PI) * s);
+            int[] l = {Math.min(255, col[0] + k * 6), Math.min(255, col[1] + k * 22), Math.min(255, col[2] + k * 14)};
+            Shapes.quad(v, m, n, c[3], c[2], c[1], c[0], l, 0xF000F0);
+        }
+    }
+
+    /** An arm of bone out of the flood, its hand open, swaying in over the road. */
+    private static void arm(VertexConsumer v, Matrix4f m, org.joml.Matrix3f n, Vec3 at, Vec3 in, float up, float sway) {
+        Vec3 side = new Vec3(-in.z, 0, in.x).scale(0.35 * Math.sin(sway)), elbow = at.add(in.scale(0.15)).add(side).add(0, 1.3 * up, 0), wrist = elbow.add(in.scale(0.75 + 0.2 * Math.sin(sway * 1.3))).add(side).add(0, 1.1 * up, 0);
+        Shapes.tube(v, m, n, at, elbow, 0.13F, 0.1F, BONE, 5, 0xF000F0);
+        Shapes.ball(v, m, n, elbow, 0.15F, BONE, 0xF000F0);
+        Shapes.tube(v, m, n, elbow, wrist, 0.1F, 0.09F, BONE, 5, 0xF000F0);
+        Vec3 dir = in.add(0, 0.5, 0).normalize(), across = new Vec3(-in.z, 0, in.x);
+        for (int f = 0; f < 4; f++) {
+            Vec3 k = wrist.add(dir.scale(0.25)).add(across.scale((f - 1.5) * 0.12)), tip = k.add(dir.scale(0.2)).add(in.scale(0.2)).add(0, -0.22 - 0.1 * Math.sin(sway * 2 + f), 0);
+            Shapes.tube(v, m, n, wrist, k, 0.05F, 0.05F, BONE, 4, 0xF000F0);
+            Shapes.tube(v, m, n, k, tip, 0.05F, 0.03F, BONE, 4, 0xF000F0);
         }
     }
 

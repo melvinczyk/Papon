@@ -366,11 +366,11 @@ final class DanceOff {
         g.drawString(font, him, cx - 142 - font.width(him), by - 4, JADE, true);
         g.drawString(font, you, cx + 146, by - 4, GOLD, true);
         Component applause = Component.translatable("qte.papon.tango.applause");
-        g.drawString(font, applause, cx - font.width(applause) / 2, by + 17, 0xFFE8E0D0, true);
+        g.drawString(font, applause, dancers > 1 ? cx - 6 - font.width(applause) : cx - font.width(applause) / 2, by + 17, 0xFFE8E0D0, true);
         // the stands go by all of you
         if (dancers > 1 && mc.level.getEntity(bossId) instanceof com.groid.papon.boss.PaponBossEntity b) {
             Component all = Component.translatable("qte.papon.tango.together", Math.round(b.qteMeterValue() * 100));
-            g.drawString(font, all, cx - font.width(all) / 2, by + 27, b.qteMeterValue() >= 0.5F ? GOLD : JADE, true);
+            g.drawString(font, all, cx + 6, by + 17, b.qteMeterValue() >= 0.5F ? GOLD : JADE, true);
         }
         // what this part is
         Component cap = switch (part) {
@@ -382,7 +382,7 @@ final class DanceOff {
         };
         int capCol = part == Part.CALL ? JADE : part == Part.EMBRACE ? ROSA : GOLD;
         g.pose().pushPose();
-        g.pose().translate(cx, by + (dancers > 1 ? 46 : 38), 0);
+        g.pose().translate(cx, by + 38, 0);
         float pop = 1.6F + (float) Math.max(0, 0.4 - (t - (s != null ? s.t0 : 0))) * 1.5F;
         pop = Math.min(pop, w * 0.8F / Math.max(1, font.width(cap)));
         g.pose().scale(pop, pop, 1);
@@ -397,7 +397,7 @@ final class DanceOff {
             Component j = Component.translatable("qte.papon.tango." + judge);
             int col = judge.equals("perfect") ? 0xFFFFE27A : judge.equals("good") ? 0xFF8CFF8C : 0xFFFF5A4A;
             g.pose().pushPose();
-            g.pose().translate(cx, h * 0.42F, 0);
+            g.pose().translate(cx, h * 0.93F, 0);
             float sc = 1.8F + (float) Math.max(0, 0.15 - (t - judgeAt)) * 4;
             g.pose().scale(sc, sc, 1);
             g.drawString(font, j, -font.width(j) / 2, -4, col, true);

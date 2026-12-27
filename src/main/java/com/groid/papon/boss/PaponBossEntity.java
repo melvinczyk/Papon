@@ -606,9 +606,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     final Losa losa = new Losa(this);
     final Eclipse eclipse = new Eclipse(this);
     final Viva viva = new Viva(this);
+    final Castillo castillo = new Castillo(this);
+    final Camino camino = new Camino(this);
     final Baile baile = new Baile(this);
     /** The moves nothing of the giant's, the serpents' or the muchachas' comes under but what is in them. */
-    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_SUELTA);
+    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_SUELTA, BossState.P4_CASTILLO, BossState.P4_CEMPASUCHIL, BossState.P4_PISTA);
 
     void moon(ServerLevel level, Vec3 at, int warn, float share) { moonStrike(level, at, warn, share); }
 
@@ -1486,9 +1488,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_ALIENTO -> tickP4Aliento(level, target);
             case P4_FUSION -> tickP4Fusion(level, target);
             case P4_PISTA -> tickP4Pista(level, target);
-            case P4_CEMPASUCHIL -> tickP4Camino(level, target);
-            case P4_CASTILLO -> tickP4Castillo(level, target);
-            case P4_SALSA -> tickP4Salsa(level, target);
+            case P4_CEMPASUCHIL -> camino.tick(level, target, stateTicks);
+            case P4_CASTILLO -> castillo.tick(level, target, stateTicks);
+            case P4_SALSA -> setBossState(BossState.IDLE);
             case P4_ALZA -> baile.rise(level, stateTicks);
             case P4_TANGO -> baile.dance(level, stateTicks);
             case P4_TANGO_WIN -> baile.his(level, stateTicks);
@@ -5419,6 +5421,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 you = getTarget().position();
         if (getBossState() == BossState.P4_ECLIPSE) return eclipse.lee(you) != null ? eclipse.lee(you) : eclipse.tooth(you);
         if (getBossState() == BossState.P4_LOSA) return losa.middle();
+        if (getBossState() == BossState.P4_CASTILLO) return castillo.behind(you);
+        if (getBossState() == BossState.P4_CEMPASUCHIL) return camino.ahead(you);
         if (getBossState() == BossState.P4_SOLES) return mictlan.soles.refuge(you);
         return devShade();
     }
@@ -5494,6 +5498,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 c = p4Center();
         double x = you.getX(), z = you.getZ(), a = fa(), b = fb();
         if (getBossState() == BossState.P4_PISTA) for (int m = 0; m < Fiesta.PISTA_MEASURES; m++) {
+            if (m == 0 && spinAt >= t - 2 && spinAt < t + 12) out.add(new double[]{getX(), getZ(), 4.7, spinAt + 2 - t, 9 - spinAt + t});
             int erupt = Fiesta.pistaBeat(Fiesta.eruptBeat(m)), warn = Fiesta.pistaBeat(Fiesta.warnBeat(m));
             if (t < warn || t >= erupt + Fiesta.ERUPT_TICKS) continue;
             int i0 = Fiesta.cell(x - c.x), j0 = Fiesta.cell(z - c.z);
@@ -5502,10 +5507,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 for (int q = 0; q < 9; q++) for (int k = 0; k < Fiesta.ERUPT_TICKS; k += 3) if (erupt + k >= t) out.add(new double[]{c.x + i * Fiesta.TILE + (q % 3 - 1) * 2, c.z + j * Fiesta.TILE + (q / 3 - 1) * 2, 1.4, erupt + k - t, t - warn});
             }
         }
-        if (getBossState() == BossState.P4_CASTILLO && t >= Fiesta.TIER_START) for (int k = 0; k <= 24; k += 3) for (double[] q : Fiesta.sparks(p4Seed(), t + k, a, b)) {
-            double px = c.x + q[0], pz = c.z + q[1];
-            if (q[4] >= Fiesta.DROP && Math.hypot(px - x, pz - z) < 9) out.add(new double[]{px, pz, Fiesta.SPARK_HIT + 0.3, k, 20});
-        }
+        castillo.marks(out);
         for (SkullWave w : new ArrayList<>(skullWaves)) {
             double yx = x - w.from.x, yz = z - w.from.z, d = Math.hypot(yx, yz), ang = Math.atan2(yz, yx), seen = now - w.start + 20;
             if (w.front > d + 4) continue;
@@ -5582,6 +5584,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         List<double[]> out = new ArrayList<>();
         for (double[] w : new ArrayList<>(bandWaves)) if (w[3] == 0) out.add(new double[]{w[0], w[1], w[2], fury() ? 1.0 : 0.88});
         sol.rings(out, getTarget());
+        // (a gap in the road in front of your feet: over it)
+        if (getTarget() != null && camino.jump(getTarget().position())) out.add(new double[]{getTarget().getX() + 2, getTarget().getZ(), 0, 1});
         if (petalRing != null && level() instanceof ServerLevel pl && pl.getEntity(petalRing) instanceof BossProp pr) out.add(new double[]{pr.getX(), pr.getZ(), pr.radius(), 1.0});
         if (getTarget() != null && (getBossState() == BossState.P4_OUROBOROS || getBossState() == BossState.P4_JUICIO)) ouroRings(out, getTarget());
         for (double[] w : new ArrayList<>(fusionRings)) if (level().getGameTime() >= (long) w[2]) out.add(new double[]{w[0], w[1], (level().getGameTime() - (long) w[2]) * 2.0, 2.0});
@@ -5955,7 +5959,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** Flies at {@code to}, up to {@code max} blocks a tick, easing in (Ascended flies twice as fast as he did). */
-    private void flyTo(Vec3 to, double max) {
+    void flyTo(Vec3 to, double max) {
         setFlying(true);
         getNavigation().stop();
         Vec3 d = to.subtract(position());
@@ -10028,7 +10032,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         PaponMod.LOG.info("[boss] phase four: the Final Guardian (hp {}/{})", (int) getHealth(), (int) getMaxHealth());
     }
 
-    private Vec3 p4Center() { return inColiseum() && arena != null ? arena.centerVec() : home != null ? home : position(); }
+    Vec3 p4Center() { return inColiseum() && arena != null ? arena.centerVec() : home != null ? home : position(); }
 
     /** A point kept on the sand (well inside its ellipse), at the floor. */
     private Vec3 onSand(Vec3 p) {
@@ -10638,7 +10642,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (dPistaCd <= 0) o.add(BossState.P4_PISTA);
         if (col && dCaminoCd <= 0) o.add(BossState.P4_CEMPASUCHIL);
         if (dCastilloCd <= 0) o.add(BossState.P4_CASTILLO);
-        if (dSalsaCd <= 0 && d < 16) o.add(BossState.P4_SALSA);
         if (dTangoCd <= 0 && !trio.busy() && target instanceof Player && !target.isPassenger() && d < 30) o.add(BossState.P4_TANGO);
         // (2026-10-05) the serpents in the fight: their green fire, and the two of them fused into one
         boolean free = serpents && breaths.isEmpty() && !serpent(level, SkySerpentEntity.QUETZAL).busy() && !serpent(level, SkySerpentEntity.KUKULCAN).busy();
@@ -10691,9 +10694,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_OUROBOROS -> dOuroCd = 900;
             case P4_ALIENTO -> dAlientoCd = 560;
             case P4_FUSION -> dFusionCd = 1200;
-            case P4_PISTA -> dPistaCd = 700;
-            case P4_CEMPASUCHIL -> dCaminoCd = 860;
-            case P4_CASTILLO -> dCastilloCd = 900;
+            case P4_PISTA -> dPistaCd = 1000;
+            case P4_CEMPASUCHIL -> dCaminoCd = 1300;
+            case P4_CASTILLO -> dCastilloCd = 1300;
             case P4_SALSA -> dSalsaCd = 260;
             case P4_TANGO -> dTangoCd = 1500;
             case P4_JUICIO -> dJuicioCd = 1500;
@@ -10872,10 +10875,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (old == BossState.P4_FLECHAS && isPhaseFour()) entityData.set(DATA_P4PROP, 1);
         if (old == BossState.P4_TZOMPANTLI && s != old) clearSkulls(level);
-        if (old == BossState.P4_CASTILLO && s != old && castilloTower != null) {
-            if (level.getEntity(castilloTower) instanceof BossProp tw && stateTicks < Fiesta.BURST) tw.discard();
-            castilloTower = null;
-        }
+        if (old == BossState.P4_CASTILLO && s != old) castillo.clear();
         if (old == BossState.P4_BESO && s != old) endBeso(level);
         if (old == BossState.P4_OUROBOROS) clearOuroboros(level);
         if (old == BossState.P4_FUSION && s != old) clearFusion(level);
@@ -11743,6 +11743,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** (client/dev/FightBot) */
     public int devDancers() { return baile.many(); }
+
+    void seed(int s) { entityData.set(DATA_P4SEED, s); }
 
     void meter(float v) { entityData.set(DATA_METER, v); }
 
@@ -12962,20 +12964,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             say("p4_pista", 50);
             crowdReact(level, CrowdMood.CHEER, 60);
         }
-        Vec3 spot = new Vec3(c.x, floor, c.z);
-        if (horizontalDist(spot) > 0.6 || getY() > floor + 0.4) flyTo(spot, 1.4);
-        else {
-            setFlying(false);
-            setDeltaMovement(0, getDeltaMovement().y, 0);
-        }
-        if (target != null) turnToward(target.position(), 4F);
+        pistaDance(level, target, t, floor);
         int seed = p4Seed();
         double a = fa(), b = fb();
         if (t == Fiesta.PISTA_LEAD) {
             level.playSound(null, c.x, floor + 2, c.z, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 5.0F, 1.4F);
             PaponNetwork.shake(level, c, 90, 0.3F, 10);
         }
-        int lastBeat = Fiesta.eruptBeat(Fiesta.PISTA_MEASURES - 1);
+        int lastBeat = (int) Fiesta.eruptBeat(Fiesta.PISTA_MEASURES - 1);
         for (int k = 0; k <= lastBeat; k++) {
             if (t == Fiesta.pistaBeat(k)) {
                 level.playSound(null, c.x, floor + 1, c.z, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 3.0F, 0.7F);
@@ -13007,288 +13003,52 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t >= Fiesta.pistaBeat(lastBeat) + 22) setBossState(BossState.IDLE);
     }
 
-    // ---- El Camino de Cempasúchil
+    private Vec3 stepFrom = Vec3.ZERO, stepTo = Vec3.ZERO;
+    private int stepAt = -99, spinAt = -99;
 
-    private int caminoNext;
-
-    /**
-     * El Camino de Cempasúchil (about 12 s): "Follow the marigolds, amigo..." A path of marigold petals blooms across the
-     * floor from one end to the other, winding (the flowers that guide the souls home); then the ectoplasm wells up out of
-     * the cracks and floods everything else (3.5% every quarter second and slowed, standing in it). The path wilts from its
-     * start, so you walk it, and from over its far end he lobs sugar skulls onto it ahead of you.
-     */
-    private void tickP4Camino(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        Vec3 c = p4Center();
-        double floor = deadFloor();
-        double a = fa(), b = fb();
-        if (t == 1) {
-            entityData.set(DATA_P4SEED, random.nextInt(1 << 20));
-            say("p4_cempasuchil", 60);
-            caminoNext = Fiesta.CAMINO_FULL + 8;
-        }
-        double[][] path = Fiesta.camino(p4Seed(), a, b);
-        double[] end = path[path.length - 1];
-        flyTo(new Vec3(c.x + end[0] * 1.05, floor + 9, c.z + end[1]), 0.9);
-        if (target != null) turnToward(target.position(), 6F);
-        if (t == 2) level.playSound(null, c.x, floor + 2, c.z, SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.HOSTILE, 4.0F, 0.6F);
-        if (t == Fiesta.CAMINO_FLOOD) {
-            level.playSound(null, c.x, floor + 2, c.z, SoundEvents.SOUL_ESCAPE, SoundSource.HOSTILE, 5.0F, 0.4F);
-            level.playSound(null, c.x, floor + 2, c.z, SoundEvents.AMBIENT_SOUL_SAND_VALLEY_MOOD.value(), SoundSource.HOSTILE, 5.0F, 0.6F);
-            crowdReact(level, CrowdMood.GASP, 30);
-        }
-        if (t > Fiesta.CAMINO_FLOOD && t < Fiesta.CAMINO_DRAIN && t % 8 == 0) {
-            double ang = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble());
-            level.playSound(null, c.x + Math.cos(ang) * a * r, floor, c.z + Math.sin(ang) * b * r, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT,
-                    SoundSource.HOSTILE, 2.0F, 0.6F);
-        }
-        if (Fiesta.flood(t) >= 1 && t % 5 == 0) {
-            for (LivingEntity e : victims(level, Math.max(a, b) + 4)) {
-                if (e.getY() > floor + 2.0) continue;
-                if (Fiesta.onCamino(path, e.getX() - c.x, e.getZ() - c.z, t)) continue;
-                if (deadHit(e, 0.035F)) {
-                    e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
-                    Fx.far(level, ParticleTypes.SOUL, e.getX(), floor + 0.4, e.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
-                }
+    /** His own dancing on it: a step on every beat, closing on you, and on every fourth a whole turn, blades out (a beat's warning: he goes down on his heels, and it glints). */
+    private void pistaDance(ServerLevel level, @Nullable LivingEntity target, int t, double floor) {
+        if (t == 1) stepAt = spinAt = -99;
+        if (target == null) return;
+        if (getY() > floor + 0.5 && t < Fiesta.PISTA_LEAD) flyTo(new Vec3(getX(), floor, getZ()), 1.4);
+        else setFlying(false);
+        turnToward(target.position(), 20);
+        double k = (t - Fiesta.PISTA_LEAD) / Fiesta.BEAT, was = (t - 1 - Fiesta.PISTA_LEAD) / Fiesta.BEAT;
+        int beat = (int) Math.floor(k);
+        if (t > Fiesta.PISTA_LEAD && beat != (int) Math.floor(was)) {
+            Vec3 f = flatTo(target.position()), side = new Vec3(-f.z, 0, f.x);
+            int n = beat % 4;
+            // in, across, in, and there he turns
+            Vec3 to = n == 3 ? position() : target.position().subtract(f.scale(n == 1 ? 5 : 2.8)).add(side.scale(n == 1 ? (beat / 4 % 2 == 0 ? 4 : -4) : 0));
+            Vec3 d = to.subtract(position()).multiply(1, 0, 1);
+            if (d.length() > 7) d = d.normalize().scale(7);
+            stepFrom = position();
+            stepTo = sand(position().add(d), 2);
+            stepAt = t;
+            if (n == 3) {
+                spinAt = t + 9;
+                Fx.glint(level, position().add(0, 1.6, 0), 2.2F, 0xFFF0B0);
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2F, 0.5F);
             }
         }
-        // sugar skulls onto the path ahead of whoever is on it
-        if (t >= caminoNext && t < Fiesta.CAMINO_DRAIN - 24) {
-            caminoNext = t + 24;
-            int wilt = (int) Math.floor(Fiesta.wilted(t));
-            for (LivingEntity v : victims(level, Math.max(a, b) + 4)) {
-                if (!(v instanceof Player)) continue;
-                int near = wilt;
-                double best = Double.MAX_VALUE;
-                for (int i = Math.max(0, wilt); i < path.length; i++) {
-                    double dx = path[i][0] - (v.getX() - c.x), dz = path[i][1] - (v.getZ() - c.z);
-                    double dd = dx * dx + dz * dz;
-                    if (dd < best) {
-                        best = dd;
-                        near = i;
-                    }
-                }
-                int at = Math.min(path.length - 1, near + 5 + random.nextInt(7));
-                Vec3 to = new Vec3(c.x + path[at][0], floor, c.z + path[at][1]);
-                int col = Fiesta.colour(random.nextInt(6));
-                fiestaStrike(level, to, 24, 2.3, 0.12F, col);
-                BossProp skull = BossProp.create(level, BossProp.Kind.CALAVERA, this, position().add(0, getBbHeight() * 0.7, 0)).toss(to.add(0, 0.5, 0), 24);
-                skull.life(24);
-                level.addFreshEntity(skull);
-                level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 2.0F, 0.5F);
-            }
-        }
-        if (t >= Fiesta.CAMINO_DRAIN + 18) setBossState(BossState.IDLE);
+        if (t - stepAt < 4) {
+            Vec3 p = stepFrom.lerp(stepTo, (t - stepAt + 1) / 4.0);
+            setPos(p.x, floor + 0.4 * Math.sin(Math.PI * (t - stepAt + 1) / 4.0), p.z);
+            setDeltaMovement(Vec3.ZERO);
+        } else if (t > Fiesta.PISTA_LEAD) setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (t >= spinAt && t < spinAt + 6) setYRot(getYRot() + 60);
+        if (t != spinAt + 2) return;
+        Fx.slash(level, position().add(0, 0.7, 0), getYRot(), 5F, Fiesta.colour(beat));
+        Fx.slash(level, position().add(0, 0.7, 0), getYRot() + 180, 5F, Fiesta.colour(beat + 2));
+        level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 3F, 0.7F);
+        for (Player p : Jarana.all(level, this)) if (p.distanceToSqr(getX(), p.getY(), getZ()) < 4.4 * 4.4 && p.getY() < floor + 1 && deadHit(p, 0.16F)) fling(p, flatTo(p.position()).scale(0.9).add(0, 0.45, 0));
     }
 
-    // ---- El Castillo
-
-    private final java.util.Set<Long> sparkHits = new java.util.HashSet<>();
-    @Nullable private UUID castilloTower;
-
-    /**
-     * El Castillo (about 13 s): "Light the castillo!" A fiesta's fireworks tower rises out of the middle of the floor with him
-     * on top of it; its wheels light one tier after another from the bottom, each spinning out arms of coloured sparks that
-     * spiral across the floor (8% a spark, at chest height: weave through, or hop one), the tiers turning opposite ways; then
-     * its crown shoots rockets up that come down onto rings all over the floor and round you; then the whole thing bursts.
-     */
-    private void tickP4Castillo(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        Vec3 c = p4Center();
-        double floor = deadFloor();
-        double a = fa(), b = fb();
-        if (t == 1) {
-            entityData.set(DATA_P4SEED, random.nextInt(360) + 360 * random.nextInt(1000));
-            sparkHits.clear();
-            say("p4_castillo", 50);
-            level.playSound(null, c.x, floor, c.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4.0F, 1.3F);
-            PaponNetwork.shake(level, c, 100, 0.4F, 26);
-            // the tower itself (drawn by client/PropRenderer, as solid as the arena: it was a faint lattice of light)
-            BossProp tower = BossProp.create(level, BossProp.Kind.CASTILLO, this, new Vec3(c.x, floor, c.z)).life(Fiesta.BURST + 30);
-            level.addFreshEntity(tower);
-            castilloTower = tower.getUUID();
-            Fx.dust(level, new Vec3(c.x, floor, c.z), 4.0, 30);
-        }
-        if (t < Fiesta.RISE && t % 3 == 0) {
-            Fx.chunks(level, new Vec3(c.x, floor + 0.5, c.z), 10, 0.6F, 0x3A3046, 0.9);
-            PaponNetwork.shake(level, c, 90, 0.3F, 5);
-        }
-        double top = floor + Fiesta.TOWER_TOP + 3.0;
-        Vec3 perch = new Vec3(c.x, t < Fiesta.RISE ? floor + 2 + (top - floor - 2) * t / (double) Fiesta.RISE : top, c.z);
-        flyTo(perch, 1.2);
-        if (t >= Fiesta.RISE - 4 && t < Fiesta.TIER_START) {
-            // on top of it, all eyes on him: he looks down at his castillo and lights it
-            turnToward(target != null ? target.position() : c.add(0, 0, 10), 5F);
-        } else if (target != null) turnToward(target.position(), 5F);
-        if (t == Fiesta.FUSE) {
-            level.playSound(null, c.x, top, c.z, SoundEvents.FLINTANDSTEEL_USE, SoundSource.HOSTILE, 4.0F, 0.8F);
-            level.playSound(null, c.x, top, c.z, SoundEvents.TNT_PRIMED, SoundSource.HOSTILE, 5.0F, 0.7F);
-            Fx.flash(level, new Vec3(c.x, top - 1, c.z), 2.5F);
-            crowdReact(level, CrowdMood.GASP, 20);
-        }
-        if (t > Fiesta.FUSE && t < Fiesta.TIER_START) {
-            // the fuse burning down the tower to the first wheel
-            double k = (t - Fiesta.FUSE) / (double) (Fiesta.TIER_START - Fiesta.FUSE);
-            double y = top - 2 - (top - 2 - floor - Fiesta.tierHeight(0)) * k;
-            Fx.spark(level, new Vec3(c.x + Fiesta.TOWER_HALF, y, c.z + Fiesta.TOWER_HALF), 4, 0.2, 0.3F, 0xFFD060);
-            if (t % 3 == 0) level.playSound(null, c.x, y, c.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.5F, 1.8F);
-        }
-        int seed = p4Seed();
-        for (int tier = 0; tier < Fiesta.CASTILLO_TIERS; tier++) {
-            int s0 = Fiesta.tierStart(tier);
-            if (t == s0 - 8) level.playSound(null, c.x, floor + Fiesta.tierHeight(tier), c.z, SoundEvents.TNT_PRIMED, SoundSource.HOSTILE, 3.0F, 1.2F);
-            if (t == s0) {
-                level.playSound(null, c.x, floor + Fiesta.tierHeight(tier), c.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 5.0F, 0.7F);
-                level.playSound(null, c.x, floor + Fiesta.tierHeight(tier), c.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 4.0F, 0.5F);
-                crowdReact(level, CrowdMood.CHEER, 20);
-            }
-            if (t > s0 && t < s0 + Fiesta.TIER_RUN && t % 5 == 0) {
-                level.playSound(null, c.x, floor + Fiesta.tierHeight(tier), c.z, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.HOSTILE, 2.0F,
-                        0.8F + tier * 0.15F);
-            }
-        }
-        if (t >= Fiesta.TIER_START) {
-            List<double[]> sp = Fiesta.sparks(seed, t, a, b);
-            for (LivingEntity e : victims(level, Math.max(a, b) + 4)) {
-                if (e.getY() > floor + Fiesta.SPARK_Y + 0.15 || e.getY() + e.getBbHeight() < floor + Fiesta.SPARK_Y - 0.2) continue;
-                double ex = e.getX() - c.x, ez = e.getZ() - c.z;
-                double rr = Fiesta.SPARK_HIT + e.getBbWidth() / 2;
-                for (double[] s : sp) {
-                    if (s[4] < Fiesta.DROP) continue;                 // still coming down off its wheel
-                    double dx = s[0] - ex, dz = s[1] - ez;
-                    if (dx * dx + dz * dz > rr * rr) continue;
-                    if (!sparkHits.add(((long) e.getId() << 32) | (long) s[3])) continue;
-                    if (deadHit(e, 0.08F)) {
-                        e.setSecondsOnFire(2);
-                        Vec3 out = new Vec3(ex, 0, ez).normalize();
-                        e.setDeltaMovement(e.getDeltaMovement().add(out.scale(0.35)).add(0, 0.25, 0));
-                        e.hurtMarked = true;
-                    }
-                    break;
-                }
-            }
-        }
-        if (t == Fiesta.CROWN) {
-            // the crown: rockets up, raining down onto rings round you and all over
-            level.playSound(null, c.x, top, c.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 6.0F, 0.5F);
-            level.playSound(null, c.x, top, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3.0F, 1.4F);
-            Vec3 crown = new Vec3(c.x, top + 1, c.z);
-            int i = 0;
-            for (LivingEntity v : victims(level, Math.max(a, b) + 4)) {
-                if (!(v instanceof Player)) continue;
-                for (int k = 0; k < 3; k++) {
-                    Vec3 at = inSand(k == 0 ? v.position() : predict(v, 14 + k * 8).add((random.nextDouble() - 0.5) * 4, 0, (random.nextDouble() - 0.5) * 4), 2, 0, 0);
-                    castilloRocket(level, crown, new Vec3(at.x, floor, at.z), 30 + i++ * 3);
-                }
-            }
-            for (int k = 0; k < 14; k++) {
-                double ang = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * 0.9;
-                Vec3 at = inSand(new Vec3(c.x + Math.cos(ang) * a * r, floor, c.z + Math.sin(ang) * b * r), 2, 0, 0);
-                castilloRocket(level, crown, new Vec3(at.x, floor, at.z), 26 + k * 2);
-            }
-        }
-        if (t == Fiesta.BURST) {
-            Vec3 at = new Vec3(c.x, floor + Fiesta.tierHeight(2), c.z);
-            Fx.flash(level, at, 12F);
-            for (int k = 0; k < 8; k++) Fx.spark(level, at.add(0, k * 3 - 6, 0), 40, 6.0, 0.8F, Fiesta.colour(k));
-            Fx.shock(level, new Vec3(c.x, floor, c.z), 24F, 0xFF9618);
-            // the whole tower goes up: shockwaves of fire rolling out across the floor (jump them), burning pieces of it raining down
-            long now = level.getGameTime();
-            for (int k = 0; k < 2; k++) fusionRings.add(new double[]{c.x, c.z, now + k * 9});
-            Vec3 crown = new Vec3(c.x, floor + Fiesta.TOWER_TOP, c.z);
-            for (int k = 0; k < 10; k++) {
-                double ang = random.nextDouble() * Math.PI * 2, r = 6 + random.nextDouble() * Math.min(a, b) * 0.8;
-                Vec3 to = inSand(new Vec3(c.x + Math.cos(ang) * r, floor, c.z + Math.sin(ang) * r), 2, 0, 0);
-                castilloRocket(level, crown, new Vec3(to.x, floor, to.z), 20 + k * 2);
-            }
-            if (castilloTower != null && level.getEntity(castilloTower) instanceof BossProp tw) tw.setRadius(1F);      // burst (it flies apart)
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.HOSTILE, 8.0F, 0.6F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.6F);
-            PaponNetwork.shake(level, at, 120, 0.8F, 24);
-            crowdRoar(level, 50);
-            salvo(level, 6);
-        }
-        if (t >= Fiesta.BURST + 22) setBossState(BossState.IDLE);
-    }
-
-    private void castilloRocket(ServerLevel level, Vec3 from, Vec3 to, int ticks) {
-        int col = Fiesta.colour(random.nextInt(6));
-        fiestaStrike(level, to, ticks, 2.8, 0.15F, col);
-        level.addFreshEntity(BossProp.create(level, BossProp.Kind.CANDY, this, from).toss(to.add(0, 0.2, 0), ticks));
-    }
+    /** A ring of fire out along the floor from {@code at} (jump it), {@code in} ticks from now. */
+    void ring(Vec3 at, int in) { fusionRings.add(new double[]{at.x, at.z, level().getGameTime() + in}); }
 
     // ---- Salsa Caliente
 
-    @Nullable private Vec3 salsaFrom, salsaTo;
-    private int salsaDash;
-
-    /**
-     * Salsa Caliente (about 7.5 s, close): "Uno, dos, tres... and turn!" He dances at you on the band's beat: forward up to
-     * you, back, forward; every fourth beat a cross-body lead that whips him past you to your other side. Every step leaves a
-     * footprint of coloured fire behind him that bursts on the next beat; on the 8th and 16th beat a spin kick, a ring round
-     * him at ankle height (jump it). He is open the whole time: dance with him and hit him.
-     */
-    private void tickP4Salsa(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        double floor = deadFloor();
-        if (t == 1) {
-            say("p4_salsa", 40);
-            entityData.set(DATA_P4PROP, 0);
-            salsaTo = null;
-            salsaDash = 99;
-        }
-        if (target == null) {
-            if (t > 10) setBossState(BossState.IDLE);
-            return;
-        }
-        if (getY() > floor + 0.4 && salsaDash >= 3) flyTo(new Vec3(getX(), floor, getZ()), 1.2);
-        else setFlying(false);
-        face(target.position());
-        double k0 = (t - 8) / Fiesta.BEAT, k1 = (t - 9) / Fiesta.BEAT;
-        int beat = (int) Math.floor(k0);
-        if (t >= 8 && Math.floor(k0) != Math.floor(k1) && beat < 16) {
-            Vec3 me = position();
-            Vec3 f = flatTo(target.position());
-            Vec3 side = new Vec3(-f.z, 0, f.x);
-            int k = beat % 4;
-            Vec3 step;
-            if (k == 3) step = target.position().add(side.scale((beat / 4) % 2 == 0 ? 3.0 : -3.0)).add(f.scale(1.6));
-            else if (k == 1) step = me.subtract(f.scale(1.4));
-            else step = target.position().subtract(f.scale(2.2));
-            step = inSand(new Vec3(step.x, floor, step.z), 2, 0, 0);
-            salsaFrom = me;
-            salsaTo = step;
-            salsaDash = 0;
-            fiestaStrike(level, new Vec3(me.x, floor, me.z), (int) Math.round(Fiesta.BEAT), 2.4, 0.12F, Fiesta.colour(beat));
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 2.5F, 0.8F);
-            level.playSound(null, getX(), getY() + 1, getZ(), k == 3 ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.SKELETON_STEP, SoundSource.HOSTILE,
-                    1.6F, 0.7F + 0.1F * k);
-            if (k == 3) salsaSpin = t + 6;
-        }
-        if (salsaTo != null && salsaDash < 3) {
-            salsaDash++;
-            Vec3 p = salsaFrom.lerp(salsaTo, salsaDash / 3.0);
-            setPos(p.x, p.y, p.z);
-            setDeltaMovement(Vec3.ZERO);
-            if (salsaDash == 3) Fx.dust(level, position(), 1.0, 4);
-        }
-        if (t == salsaSpin) {
-            // the spin kick: a ring at ankle height
-            Fx.shock(level, position(), 5F, Fiesta.colour(beat + 2));
-            Fx.slash(level, position().add(0, 0.5, 0), getYRot(), 4.5F, Fiesta.colour(beat + 2));
-            level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.5F, 0.5F);
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5.5, 2, 5.5), this::hittable)) {
-                if (e.distanceToSqr(getX(), e.getY(), getZ()) > 5.0 * 5.0 || e.getY() > floor + 1.0) continue;
-                if (deadHit(e, 0.15F)) {
-                    e.setDeltaMovement(flatTo(e.position()).scale(1.3).add(0, 0.5, 0));
-                    e.hurtMarked = true;
-                }
-            }
-        }
-        if (t >= 8 + (int) Math.ceil(16 * Fiesta.BEAT) + 10) setBossState(BossState.IDLE);
-    }
-
-    private int salsaSpin = -1;
 
     // ---- El Último Tango (the dance-off, QTE kind 7)
 

@@ -338,13 +338,13 @@ public enum BossState {
     P4_OUROBOROS(300),
     /** La Pista de los Muertos: the floor lights up as a dance floor of coloured tiles; on the beat, tiles flash and then
      *  erupt in spirit fire, pattern after pattern, while he dances salsa in the middle. */
-    P4_PISTA(240),
+    P4_PISTA(300),
     /** El Camino de Cempasúchil: a path of marigolds winds across the floor; the ectoplasm floods everything else, and the path
      *  wilts behind you; he lobs sugar skulls onto it. */
-    P4_CEMPASUCHIL(250),
+    P4_CEMPASUCHIL(470),
     /** El Castillo: a fiesta fireworks tower rises in the middle; its wheels light tier by tier and spin spirals of coloured
      *  sparks across the floor; its crown rains rockets; it bursts. */
-    P4_CASTILLO(280),
+    P4_CASTILLO(620),
     /** Salsa Caliente: he dances at you on the beat, every step leaving a footprint of fire, cross-body leads, spin kicks. */
     P4_SALSA(170),
     /** El Último Tango: the dance-off (QTE kind 7): call and response on the band's beat, the embrace, the dip. */

@@ -157,6 +157,11 @@ public class LosaEntity extends Entity {
             double up = ease(t / 24.0), down = Mth.clamp((t - 26) / (PLUNGE - 26.0), 0, 1);
             return new double[]{side * ((calm ? STAGE : R) + 0.4), 13 * up * (1 - down * down) - 0.5 * down, 0, 1 - up};
         }
+        // (the dance's: from under it, so that nothing of it is between you and him)
+        if (calm) {
+            double u = ease((t - LIFT) / 30.0);
+            return new double[]{side * (STAGE + 1.6 * u), (fall >= 0 ? H * (1 - Mth.square(Mth.clamp(fall / FALL, 0, 1))) + 0.9 : height(t, 0) - 0.7) - 3.4 * u * (fall >= 0 ? 1 - Mth.clamp(fall / FALL, 0, 1) : 1), 0, 0};
+        }
         double h = fall >= 0 ? H * (1 - Mth.square(Mth.clamp(fall / FALL, 0, 1))) + 0.9 : height(t, 0) - 0.7;
         double out = side * grip, y = h, z = 0;
         if (fall < 0) for (int[] s : SLAPS) {

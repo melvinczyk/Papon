@@ -157,7 +157,9 @@ public class BossProp extends Entity {
         /** The sky come down burning (boss/Soles): all of it at this height but a hole here, so wide (radius). */
         SKY_FIRE,
         /** The bowl full of water: its top is here. */
-        SEA
+        SEA,
+        /** El Castillo: one of its wheels, broken loose, rolling along its yaw (a maths angle); the delay slot: which; radius 1 once it goes. */
+        RUEDA
     }
 
     public static final int SALT_DROP = 8;
