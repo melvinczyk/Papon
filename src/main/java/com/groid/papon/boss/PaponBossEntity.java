@@ -1552,13 +1552,15 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     @Nullable
     private LivingEntity pickTarget(ServerLevel level) {
+        // (the dead's bowl is twice as wide, and he may be up on El Gigante's hat)
+        double range = muertosFight() ? 150 : TARGET_RANGE;
         LivingEntity current = getTarget();
-        if (valid(current) && current.distanceToSqr(this) < TARGET_RANGE * TARGET_RANGE * 1.4) {
+        if (valid(current) && current.distanceToSqr(this) < range * range * 1.4) {
             noTargetTicks = 0;
             return current;
         }
         Player best = null;
-        double bestD = TARGET_RANGE * TARGET_RANGE;
+        double bestD = range * range;
         for (Player p : level.players()) {
             if (!valid(p)) continue;
             double d = p.distanceToSqr(this);
@@ -1571,7 +1573,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (found == null && WanderingDebug.on()) {
             // headless testing (/papon escort true): an armor stand stands in for a player
             found = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
-                    getBoundingBox().inflate(TARGET_RANGE), LivingEntity::isAlive).stream()
+                    getBoundingBox().inflate(range), LivingEntity::isAlive).stream()
                     .min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         }
         setTarget(found);

@@ -159,7 +159,7 @@ final class Beso {
                 sound(level, p.position(), SoundEvents.THORNS_HIT, 3, 0.8F);
             } else r.hit.remove(p.getId());
         }
-        if (now > TIGHT) return;
+        if (k < UP + r.takes) return;
         // shut: a kiss, and it bursts
         Fx.shock(level, r.at, 7, ROSA);
         Fx.chunks(level, r.at.add(0, 1.4, 0), 50, 0.3F, 0xD0203C, 1.5);
