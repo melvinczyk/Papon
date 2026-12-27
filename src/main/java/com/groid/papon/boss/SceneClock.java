@@ -70,7 +70,7 @@ final class SceneClock extends AnimationController<PaponBossEntity> {
 
     private boolean follows() {
         BossState now = animatable.getBossState();
-        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host() || now.stall() || late || now.duration > 0 || now == BossState.LEAP || lap(now) > 0) && !now.theEnd() && getAnimationSpeed() == 1
+        return animationState == State.RUNNING && now == state && (now.cutscene() || now.host() || now.stall() || late || now.duration > 0 || now == BossState.LEAP || Espada.mine(now) || lap(now) > 0) && !now.theEnd() && getAnimationSpeed() == 1
                 && currentAnimation != null && (currentAnimation.loopType() != Animation.LoopType.LOOP || lap(now) > 0) && clip != null && clip.getAnimationStages().size() == 1;
     }
 }

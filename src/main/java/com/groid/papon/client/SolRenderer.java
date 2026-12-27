@@ -40,8 +40,8 @@ final class SolRenderer {
     // ------------------------------------------------------------------ La Piedra del Sol
 
     private static void stone(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
-        int d = p.delay(), mask = d & 0xFFFF;
-        boolean gone = d >>> 24 != 0;
+        int d = p.delay(), mask = d & 0xFFFFFF;
+        boolean gone = (d >>> 24 & 1) != 0;
         if (SEEN.size() > 8) SEEN.clear();
         float[] s = SEEN.computeIfAbsent(p.getId(), i -> new float[]{-1, 0});
         if (s[0] != d) {
@@ -63,14 +63,14 @@ final class SolRenderer {
         }
         if (mask == 0) return;
         // lit: red, filling out from its middle to its edge as its time goes; the edge of each field bright at once
-        float full = Mth.clamp(t / 26, 0, 1), flash = gone ? Mth.clamp(1 - t / 9, 0, 1) : 0, beat = 0.75F + 0.25F * Mth.sin(t * (0.5F + 0.9F * full));
+        float full = Mth.clamp(t / 24, 0, 1), flash = gone ? Mth.clamp(1 - t / 9, 0, 1) : 0, beat = 0.75F + 0.25F * Mth.sin(t * (0.5F + 0.9F * full));
         if (gone && flash <= 0) return;
         VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
-        for (int f = 0; f < 16; f++) {
+        for (int f = 0; f < 24; f++) {
             if ((mask >> f & 1) == 0) continue;
             boolean outer = f >= 8;
-            float in = outer ? (float) Sol.INNER : 0.02F, to = outer ? 1 : (float) Sol.INNER, from = Mth.TWO_PI * (f % 8) / 8;
-            for (int i = 0; i < 8; i++) {
+            float in = outer ? (float) Sol.INNER : 0.02F, to = outer ? 1 : (float) Sol.INNER, wide = Mth.TWO_PI / (outer ? 16 : 8), from = outer ? wide * (f - 8) : wide * f;
+            for (int i = 0; i < (outer ? 4 : 8); i++) {
                 float a0 = from + Mth.TWO_PI / 64 * i, a1 = from + Mth.TWO_PI / 64 * (i + 1);
                 if (gone) {
                     wall(g, m, a0, a1, in, to, rx, rz, 7.5F * Mth.sin(Mth.PI * Math.min(1, (t + 1.5F) / 10)), flash);
@@ -81,7 +81,7 @@ final class SolRenderer {
                     patch(g, m, a0, a1, to - 0.018F, to, rx, rz, 0.12F, 1, 0.75F, 0.3F, 0.9F, 0.9F);
                 }
             }
-            if (!gone) for (float e : new float[]{from, from + Mth.TWO_PI / 8 - 0.02F}) patch(g, m, e, e + 0.02F, in, to, rx, rz, 0.12F, 1, 0.75F, 0.3F, 0.9F, 0.9F);
+            if (!gone) for (float e : new float[]{from, from + wide - 0.02F}) patch(g, m, e, e + 0.02F, in, to, rx, rz, 0.12F, 1, 0.75F, 0.3F, 0.9F, 0.9F);
         }
     }
 

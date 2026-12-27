@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Phase three's eight of 2026-12-26 (the user: "Mexican and sun themed... a lot more brutal than the other ones, fit in attacks where we are lacking"): the golden god had one blow up close and nothing between them.
- *   El Machete del Sol    a blade of sunlight: across, through you, and down the length of the ring
+ *   El Machete del Sol    a blade of sunlight, and what he can do with it: boss/Espada
  *   El Zapateado          he dances: under his heels, then all round them, in and out on the beat
  *   La Lucha Libre        off the ropes (his wall) and through you, twice, and the elbow from the top
  *   El Latigo del Sol     two whips of light round and round him, ankle high: jump them; and they turn back
@@ -35,34 +35,33 @@ import org.jetbrains.annotations.Nullable;
  * His line and his circles are settled {@link #SEEN} ticks and more before they land.
  */
 public final class Sol {
-    private static final int SEEN = 14;
+    private static final int SEEN = 13;
     static final int GOLD = 0xFFD24A, WHITE = 0xFFF2C0, RED = 0xFF4A1E, GREEN = 0x5CB84A;
-    // El Machete: across, through, down
-    private static final int ACROSS = 22, THROUGH = 44, OUT = 50, DOWN = 74;
-    private static final double BLADE = 5.0, DASH = 9.5, SPLIT = 15;
     // El Zapateado
-    static final int[] HEELS = {22, 40, 58, 74, 90, 108};
-    private static final double UNDER = 3.6, ROUND = 5.3, TOE = 1.55;
+    static final int[] HEELS = {18, 33, 47, 61, 74, 87, 100, 114};
+    private static final double UNDER = 4.4, ROUND = 6.2, TOE = 1.8;
     // La Lucha Libre: 0 to the ropes, 1 off them (he picks his line), 2 through, 3 up, 4 down
-    private static final int ROPES = 16, PICK = 17, CLIMB = 24;
-    private static final double ELBOW = 3.5;
+    private static final int ROPES = 11, PICK = 12, CLIMB = 20;
+    private static final double ELBOW = 4.6;
     // El Latigo
-    private static final int LIT = 28, BACK = 76, LASH_END = 128;
+    private static final int LIT = 22, BACK = 62, LASH_END = 112;
     static final double LASH = 14;
     // La Piedra del Sol
-    static final int FIRST = 44, EVERY = 34, HELD = 26, CALLS = 6;
+    static final int FIRST = 34, EVERY = 28, HELD = 24, CALLS = 7;
     /** Where its inner ring ends, of its whole (client/SolRenderer has it too). */
     public static final double INNER = 0.44;
     // Los Soles
     private static final int FALL = 24;
     // El Nopal
-    private static final int[] ROWS = {26, 46, 66};
+    private static final int[] ROWS = {20, 34, 48, 62};
     // El Martillazo
-    private static final int[] SLAMS = {54, 88, 122};
-    private static final double UP = 8, NOSE = 3.6;
+    private static final int[] SLAMS = {38, 66, 94, 122};
+    private static final double UP = 8;
+    private static final int GRAB = 10;
+    private static final double NOSE = 4.6;
 
     private final PaponBossEntity him;
-    private int macheteCd = 20, zapateadoCd = 60, luchaCd = 40, latigoCd = 130, piedraCd = 200, solesCd = 70, nopalCd = 100, martillazoCd = 240, gazeCd = 160;
+    private int macheteCd = 20, zapateadoCd = 60, luchaCd = 40, latigoCd = 130, piedraCd = 200, solesCd = 70, nopalCd = 100, martillazoCd = 240, gazeCd = 90;
     private int phase, clock, runs, mask;
     private Vec3 way = Vec3.ZERO, from = Vec3.ZERO, at = Vec3.ZERO;
     private double angle, spin;
@@ -77,7 +76,7 @@ public final class Sol {
     static boolean mine(BossState s) { return s.ordinal() >= BossState.P3_MACHETE.ordinal() && s.ordinal() <= BossState.P3_MARTILLAZO.ordinal(); }
 
     /** The ones he does with his feet on the sand. */
-    private static boolean afoot(BossState s) { return s == BossState.P3_MACHETE || s == BossState.P3_ZAPATEADO || s == BossState.P3_LATIGO || s == BossState.P3_NOPAL; }
+    private static boolean afoot(BossState s) { return s == BossState.P3_ZAPATEADO || s == BossState.P3_LATIGO || s == BossState.P3_NOPAL; }
 
     // ------------------------------------------------------------------ when
 
@@ -110,14 +109,14 @@ public final class Sol {
 
     void start(BossState s) {
         switch (s) {
-            case P3_MACHETE -> macheteCd = 130;
-            case P3_ZAPATEADO -> zapateadoCd = 230;
-            case P3_LUCHA -> luchaCd = 260;
-            case P3_LATIGO -> latigoCd = 460;
-            case P3_PIEDRA -> piedraCd = 760;
-            case P3_SOLES -> solesCd = 340;
-            case P3_NOPAL -> nopalCd = 360;
-            case P3_MARTILLAZO -> martillazoCd = 640;
+            case P3_MACHETE -> macheteCd = 80;
+            case P3_ZAPATEADO -> zapateadoCd = 150;
+            case P3_LUCHA -> luchaCd = 160;
+            case P3_LATIGO -> latigoCd = 320;
+            case P3_PIEDRA -> piedraCd = 540;
+            case P3_SOLES -> solesCd = 210;
+            case P3_NOPAL -> nopalCd = 220;
+            case P3_MARTILLAZO -> martillazoCd = 430;
             default -> {}
         }
     }
@@ -150,15 +149,75 @@ public final class Sol {
         van.setPos(to.x, him.groundY(to), to.z);
     }
 
-    /** The sun has its eye on you: every so often, whatever he is at, it comes down three times after you, a step behind. */
+    /**
+     * The onslaught (the user: "a brutal onslaught... it should be more than just a simple line attack"): whatever he is doing with his hands, his sun and his desert are at you too, one thing after another:
+     * it follows you down, a step ahead of you; suns fall round you; cactus shuts you in; fire goes from one end of the ring to the other.
+     */
     void gaze(ServerLevel level) {
         BossState s = him.getBossState();
-        if (s == BossState.P3_NOVA || s == BossState.P3_PIEDRA || s == BossState.P3_SOLAR || s == BossState.P3_LATIGO || --gazeCd > 0) return;
-        if (gazeCd > -24) {
-            if (gazeCd % 8 == 0) for (var p : Jarana.all(level, him)) him.jarana().burst(level, ground(p.position()), 18, 1.6, 0.13F, Jarana.GOLD);
-            return;
+        if (quiet(s) || --gazeCd > 0) return;
+        int n = -gazeCd;
+        boolean more = him.rage(), over = false;
+        var all = Jarana.all(level, him);
+        if (n == 0) furia = (furia + 1 + him.getRandom().nextInt(3)) % 4;
+        switch (furia) {
+            case 0 -> {
+                if (n % 6 == 0) for (var p : all) burst(level, ground(him.predict(p, 9)), 15, 2.3, 0.2F, Jarana.GOLD);
+                over = n >= (more ? 48 : 30);
+            }
+            case 1 -> {
+                if (n % 9 == 0) for (var p : all) {
+                    double a = him.getRandom().nextDouble() * Math.PI * 2, r = n % 18 == 0 ? 0 : 4;
+                    sun(level, p.position().add(0, 16, 0), him.predict(p, 12).add(Math.cos(a) * r, 0, Math.sin(a) * r), 20, a);
+                }
+                over = n >= (more ? 45 : 27);
+            }
+            case 2 -> {
+                if (n == 0 || n == 16 || n == 32) for (var p : all) ring(level, ground(p.position()), n == 0 ? 6.2 : n == 16 ? 4.6 : 3, n == 0 ? 15 : n == 16 ? 11 : 7);
+                over = n >= (more ? 32 : 16);
+            }
+            default -> {
+                Vec3 c = him.devCentre();
+                if (c == null) over = true;
+                else {
+                    if (n == 0) sweep = him.getRandom().nextBoolean() ? 1 : -1;
+                    if (n % 4 == 0) {
+                        double x = c.x - sweep * (Coliseum.A - 2 - n / 4 * 5);
+                        for (int k = -4; k <= 4; k++) burst(level, new Vec3(x, c.y, c.z + k * 5 + (n / 4 % 2) * 2.5), 16, 2.5, 0.2F, Jarana.RED);
+                    }
+                    over = n >= 44;
+                }
+            }
         }
-        gazeCd = him.rage() ? 110 : 170;
+        if (over) gazeCd = more ? 26 : 44;
+    }
+
+    private int furia, sweep = 1;
+
+    /** Not while the whole ring is already one of his, nor while somebody is in his hands. */
+    private static boolean quiet(BossState s) {
+        return switch (s) {
+            case P3_NOVA, P3_PIEDRA, P3_SOLAR, P3_DUEL_FETCH, P3_DUEL, P3_DUEL_SMASH, P3_DUEL_SHAME, QTE_GRAB, QTE_HOLD, QTE_FAIL, QTE_BROKEN, GRAB_COMBO -> true;
+            default -> false;
+        };
+    }
+
+    /** Cactus round a place, all at once, shoulder to shoulder; and every one of them flowers. */
+    private void ring(ServerLevel level, Vec3 c, double r, int n) {
+        double a0 = him.getRandom().nextDouble() * Math.PI * 2;
+        for (int k = 0; k < n; k++) cactus(level, c.add(Math.cos(a0 + k * Math.PI * 2 / n) * r, 0, Math.sin(a0 + k * Math.PI * 2 / n) * r), 12, 26 + k, true);
+        cue(level, c, "cactus", 2.4F, 0.8F);
+    }
+
+    private void cactus(ServerLevel level, Vec3 p, int up, int after, boolean flowers) {
+        if (!him.onSand(p, 1)) return;
+        up = Math.max(up, Jarana.SEEN);
+        burst(level, p, up, 1.4, 0.22F, NOPAL);
+        BossProp n = BossProp.create(level, BossProp.Kind.NOPAL, him, p).life(up + after + 18);
+        n.setVariant(up);
+        n.setYRot(him.getRandom().nextInt(360));
+        level.addFreshEntity(n);
+        if (flowers) blooms.add(new double[]{p.x, p.y, p.z, up + after});
     }
 
     // ------------------------------------------------------------------ what
@@ -176,7 +235,7 @@ public final class Sol {
         him.getNavigation().stop();
         if (afoot(s) && him.isFlying()) him.setFlying(false);
         switch (s) {
-            case P3_MACHETE -> machete(level, target, t);
+            case P3_MACHETE -> him.espada().tick(level, target, t);
             case P3_ZAPATEADO -> zapateado(level, target, t);
             case P3_LUCHA -> lucha(level, target);
             case P3_LATIGO -> latigo(level, target, t);
@@ -186,55 +245,6 @@ public final class Sol {
             default -> martillazo(level, target, t);
         }
         return true;
-    }
-
-    // ------------------------------------------------------------------ El Machete del Sol
-
-    private void machete(ServerLevel level, @Nullable LivingEntity target, int t) {
-        boolean settled = t >= ACROSS - SEEN && t <= ACROSS || t >= THROUGH - SEEN && t <= OUT || t >= DOWN - 17 && t <= DOWN;
-        if (target != null && !settled && t < DOWN) him.turnToward(target.position(), 24F);
-        if (t == 4) {
-            cue(level, him.position(), "machete_light", 2.4F, 1);
-            him.say("p3_combo", 40);
-        }
-        Vec3 foot = foot();
-        if (t > 3 && t < ACROSS - SEEN && target != null) step(target, 0.9);
-        if (t == ACROSS - SEEN || t == THROUGH - SEEN || t == DOWN - 17) way = look();
-        if (settled) him.face(him.position().add(way.scale(5)));
-        if (t == ACROSS - SEEN) for (int i = -2; i <= 2; i++) Fx.warnClosing(level, foot.add(way.yRot(i * 0.55F).scale(3.1)), 1.7F, Fx.DANGER, SEEN);
-        if (t == ACROSS) {
-            for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, BLADE, 78)) if (him.strike(e, 11F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.4), 0.25);
-            cue(level, foot, "machete_cut", 2.6F, 1);
-            Fx.slash(level, him.position().add(0, 1.3, 0).add(way.scale(1.6)), him.getYRot(), 5F, GOLD);
-            PaponNetwork.shake(level, foot, 18, 0.3F, 7);
-            // the light of it goes on: an arc of it out past the blade
-            for (int i = -3; i <= 3; i++) burst(level, foot.add(way.yRot(i * 0.32F).scale(8)), 16, 1.35, 0.13F, Jarana.GOLD);
-        }
-        if (t == THROUGH - SEEN) {
-            Vec3 c = him.devCentre();
-            spin = c == null ? DASH : Math.min(DASH, Math.max(1, Bronca.wall(him.position(), way, c) - 1.5));
-            Fx.warnLine(level, foot, foot.add(way.scale(spin + 1)), 2.8F, Fx.DANGER, SEEN);
-            struck.clear();
-        }
-        if (t >= THROUGH && t < OUT) {
-            him.setDeltaMovement(way.scale(spin / (OUT - THROUGH)).add(0, him.getDeltaMovement().y, 0));
-            for (LivingEntity e : near(level, him.position(), 1.6)) if (struck.add(e.getId()) && him.strike(e, 13F, ModDamage.DEMIGOD, true)) toss(e, new Vec3(-way.z, 0, way.x).scale(0.5), 0.45);
-            if (t == THROUGH) cue(level, foot, "sun_dash", 2.6F, 1);
-            Fx.spark(level, him.position().add(0, 1.2, 0), 5, 0.5, 0.4F, GOLD);
-        }
-        if (t == OUT) him.setDeltaMovement(way.scale(0.1));
-        if (t == DOWN - 17) Fx.warnLine(level, foot, foot.add(way.scale(SPLIT)), 2.9F, Fx.DANGER, 17);
-        if (t == DOWN) {
-            for (LivingEntity e : near(level, him.position(), SPLIT)) if (inLine(e, way, SPLIT, 1.4) && him.strike(e, 17F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.5), 0.8);
-            beam(level, foot.add(way).add(0, 0.5, 0), foot.add(way.scale(SPLIT)).add(0, 0.5, 0), 2.2F, GOLD, 8);
-            for (int i = 1; i < 8; i++) Fx.jet(level, foot.add(way.scale(i * 2)), new Vec3(0, 0.6, 0), 1.4F, i % 2 == 0 ? WHITE : GOLD);
-            cue(level, foot.add(way.scale(3)), "machete_down", 3.2F, 1);
-            Fx.scorch(level, foot.add(way.scale(3)), 2, 160);
-            PaponNetwork.shake(level, foot, 34, 0.8F, 14);
-            // and the ring cracks to either side of where it went
-            for (int i = 1; i <= (him.rage() ? 5 : 4); i++) for (int s : new int[]{-1, 1}) burst(level, foot.add(way.scale(2.6 * i)).add(new Vec3(-way.z, 0, way.x).scale(s * (1.6 + 0.75 * i))), 14 + 2 * i, 1.3, 0.13F, Jarana.RED);
-        }
-        if (t >= BossState.P3_MACHETE.duration - 6) over();
     }
 
     // ------------------------------------------------------------------ El Zapateado
@@ -309,37 +319,38 @@ public final class Sol {
             return;
         }
         if (phase == 1) {
-            // pressed into them, and the line he is coming down
+            // pressed into them, looking at you
             him.setDeltaMovement(Vec3.ZERO);
-            if (clock <= PICK - SEEN) {
-                him.face(him.predict(target, 6));
-                way = look();
-            }
-            if (clock == PICK - SEEN) {
-                from = him.position();
-                at = from.add(way.scale(Math.max(6, Bronca.wall(from, way, c) - 1.2)));
-                Fx.warnLine(level, ground(from), ground(at), 3.0F, Fx.DANGER, SEEN + 1);
-            }
-            if (clock < PICK) return;
+            him.face(target.position());
+            if (clock < PICK - 4 * Math.min(runs, 2)) return;
             struck.clear();
+            way = target.position().subtract(him.position()).multiply(1, 0, 1).normalize();
+            Fx.glint(level, him.position().add(0, 1.6, 0), 2, WHITE);
             cue(level, him.position(), "sun_dash", 3, 0.9F);
             go(2);
             return;
         }
         if (phase == 2) {
-            double far = from.distanceTo(at);
-            int n = Math.max(4, (int) Math.ceil(far / 2.4));
-            glide(from, at, clock / (double) n);
-            him.face(at);
-            for (LivingEntity e : near(level, him.position().add(him.getDeltaMovement().scale(0.5)), 1.75)) {
-                if (!struck.add(e.getId()) || !him.strike(e, 15F, ModDamage.DEMIGOD, true)) continue;
-                toss(e, way.scale(0.7), 0.75);
+            // he comes round after you the whole way, faster every time, and does not stop for having hit you
+            Vec3 d = target.position().subtract(him.position()).multiply(1, 0, 1);
+            if (struck.isEmpty() && d.lengthSqr() > 4) {
+                double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(d.z, d.x) - Math.atan2(way.z, way.x)));
+                way = way.yRot((float) -Math.toRadians(Mth.clamp(off, -7, 7)));
+            }
+            double v = 1.15 + 0.15 * runs;
+            him.setDeltaMovement(way.scale(v).add(0, (c.y + 0.6 - him.getY()) * 0.3, 0));
+            him.face(him.position().add(way.scale(5)));
+            for (LivingEntity e : near(level, him.position().add(way.scale(v * 0.5)), 2.3)) {
+                if (!struck.add(e.getId()) || !him.strike(e, 14F, ModDamage.DEMIGOD, true)) continue;
+                toss(e, way.scale(1.1), 0.6);
                 Fx.hit(level, e.position().add(0, 1.2, 0), 1.8F, WHITE);
             }
             Fx.spark(level, him.position().add(0, 1.2, 0), 5, 0.4, 0.4F, GOLD);
-            if (clock % 2 == 0) Fx.dust(level, ground(him.position()), 0.7, 3);
-            if (clock < n) return;
-            if (++runs < (him.rage() ? 3 : 2)) twang(level);
+            // the sand goes up behind him, either side
+            if (clock % 3 == 0) for (int q : new int[]{-1, 1}) burst(level, ground(him.position()).add(new Vec3(-way.z, 0, way.x).scale(2.6 * q)), 14, 1.9, 0.2F, Jarana.GOLD);
+            if (Bronca.wall(him.position(), way, c) > 1.8 && clock < 60) return;
+            for (int q = 0; q < 9; q++) burst(level, ground(him.position()).add(way.scale(-1).yRot((q % 5 - 2) * 0.5F).scale(q < 5 ? 5 : 9)), 15, 2.2, 0.2F, Jarana.RED);
+            if (++runs < (him.rage() ? 5 : 4)) twang(level);
             else {
                 from = him.position();
                 go(3);
@@ -349,7 +360,7 @@ public final class Sol {
         double floor = c.y;
         if (phase == 3) {
             // up on the top rope, over where you are, and there he stays
-            if (clock == CLIMB - SEEN - 3 || clock == 1) at = ground(Bronca.inside(c, him.predict(target, 4), 1.5));
+            if (clock == CLIMB - SEEN - 3 || clock == 1) at = ground(Bronca.inside(c, target.position(), 1.5));
             if (clock == CLIMB - SEEN - 3) {
                 Fx.warnClosing(level, at, (float) ELBOW, Fx.DANGER, SEEN + 6);
                 him.crowdReact(level, CrowdMood.GASP, 20);
@@ -374,10 +385,10 @@ public final class Sol {
             PaponNetwork.shake(level, at, 40, 1, 20);
             him.crowdReact(level, CrowdMood.ROAR, 60);
             him.mashRing(level, at, 0.5);
-            for (int k = 0; k < 10; k++) for (int r = 0; r < 2; r++) burst(level, at.add(Math.cos(k * 0.628 + r * 0.31) * (6 + 3.2 * r), 0, Math.sin(k * 0.628 + r * 0.31) * (6 + 3.2 * r)), 16 + 9 * r, 1.4, 0.13F, Jarana.GOLD);
+            for (int k = 0; k < 10; k++) for (int r = 0; r < 2; r++) burst(level, at.add(Math.cos(k * 0.628 + r * 0.31) * (6 + 3.2 * r), 0, Math.sin(k * 0.628 + r * 0.31) * (6 + 3.2 * r)), 16 + 9 * r, 1.4, 0.2F, Jarana.GOLD);
         }
         him.setDeltaMovement(Vec3.ZERO);
-        if (clock >= 22) {
+        if (clock >= 13) {
             him.noPhysics = false;
             over();
         }
@@ -393,6 +404,9 @@ public final class Sol {
     private void glide(Vec3 a, Vec3 b, double k) { him.setDeltaMovement(a.lerp(b, Mth.clamp(k, 0, 1)).subtract(him.position())); }
 
     // ------------------------------------------------------------------ El Latigo del Sol
+
+    /** How fast they are going round now. */
+    private double lashV;
 
     private int arms() { return him.rage() ? 3 : 2; }
 
@@ -411,8 +425,9 @@ public final class Sol {
         }
         if (whips.isEmpty()) return;
         // round, gathering; to a stop; and back the other way, faster
-        double v = t < LIT ? 0.012 : t < BACK - 8 ? Math.min(0.074, 0.03 + (t - LIT) * 0.003) : t < BACK + 8 ? 0.074 * (BACK - t) / 8.0 : -Math.min(him.rage() ? 0.094 : 0.086, 0.074 + (t - BACK - 8) * 0.0006);
+        double v = t < LIT ? 0.012 : t < BACK - 8 ? Math.min(0.088, 0.036 + (t - LIT) * 0.004) : t < BACK + 8 ? 0.088 * (BACK - t) / 8.0 : -Math.min(him.rage() ? 0.112 : 0.102, 0.088 + (t - BACK - 8) * 0.0006);
         angle += v * spin;
+        lashV = Math.abs(v);
         if (t == LIT) {
             for (BeamEntity b : whips) b.setMode(BeamEntity.FIRE);
             cue(level, foot, "whip_crack", 3.4F, 1);
@@ -432,44 +447,37 @@ public final class Sol {
             if (t % 2 == 0) Fx.spark(level, foot.add(dir.scale(3 + him.getRandom().nextDouble() * (LASH - 3))).add(0, 0.3, 0), 1, 0.1, 0.3F, WHITE);
             for (LivingEntity e : near(level, foot, LASH)) {
                 Vec3 r = e.position().subtract(foot);
-                if (r.y > 0.7 || r.dot(dir) < 0.5 || Math.abs(r.x * dir.z - r.z * dir.x) > 0.45 + e.getBbWidth() / 2) continue;
+                if (r.y > 0.7 || r.dot(dir) < 0.5 || Math.abs(r.x * dir.z - r.z * dir.x) > 0.3 + e.getBbWidth() / 2) continue;
                 Integer last = lashed.get(e.getId());
                 if (last != null && t - last < 14 && t >= last) continue;
                 lashed.put(e.getId(), t);
-                if (!him.strike(e, 10F, ModDamage.DEMIGOD, true)) continue;
+                if (!him.strike(e, 12F, ModDamage.DEMIGOD, true)) continue;
                 toss(e, new Vec3(-dir.z, 0, dir.x).scale(0.5 * Math.signum(v * spin)), 0.5);
                 cue(level, e.position(), "whip_crack", 1.6F, 1.5F);
             }
         }
         // no standing still between two jumps
-        if (target != null && t > LIT + 6 && t < LASH_END - 20 && t % (him.rage() ? 21 : 30) == 0) burst(level, ground(target.position()), 20, 1.5, 0.13F, Jarana.RED);
+        if (target != null && t > LIT + 6 && t < LASH_END - 20 && t % (him.rage() ? 15 : 21) == 0) burst(level, ground(target.position()), 20, 1.5, 0.2F, Jarana.RED);
         if (t >= BossState.P3_LATIGO.duration) over();
     }
 
     // ------------------------------------------------------------------ La Piedra del Sol
 
-    /** Which of its sixteen fields (eight wedges inside, then the same eight outside) go up at call {@code k}: turned by where the stone began. */
+    /** Which of its fields (eight wedges inside, sixteen outside) go up next: every other one of each, and mostly the ones that did not go last time. The inside turns by itself. */
     private int fields(int k) {
-        int even = 0x55, turn = runs;
-        int in, out;
-        switch (k % 6) {
-            case 0 -> { in = even; out = even; }
-            case 1 -> { in = even << 1; out = even << 1; }
-            case 2 -> { in = 0xFF; out = even; }
-            case 3 -> { in = even; out = even << 1; }
-            case 4 -> { in = 0x33; out = 0xCC; }
-            default -> { in = 0xFF; out = 0x55 << 1; }
-        }
-        in = (in << turn | in >> 8 - turn) & 0xFF;
-        out = (out << turn | out >> 8 - turn) & 0xFF;
-        return in | out << 8;
+        if (k == 0 || him.getRandom().nextFloat() < 0.8F) stoneIn ^= 1;
+        if (k == 0 || him.getRandom().nextFloat() < 0.8F) stoneOut ^= 1;
+        return (stoneIn == 0 ? 0x55 : 0xAA) | (stoneOut == 0 ? 0x5555 : 0xAAAA) << 8;
     }
+
+    private int stoneIn, stoneOut;
 
     /** Which field a place is in, or -1 off the stone. */
     static int field(double dx, double dz) {
         double x = dx / (Coliseum.A - 1), z = dz / (Coliseum.B - 1), r = Math.hypot(x, z);
         if (r > 1.02) return -1;
-        return (int) (Mth.positiveModulo(Math.atan2(z, x), Math.PI * 2) / (Math.PI / 4)) % 8 + (r > INNER ? 8 : 0);
+        double a = Mth.positiveModulo(Math.atan2(z, x), Math.PI * 2);
+        return r > INNER ? 8 + (int) (a / (Math.PI / 8)) % 16 : (int) (a / (Math.PI / 4)) % 8;
     }
 
     private void piedra(ServerLevel level, @Nullable LivingEntity target, int t) {
@@ -498,15 +506,15 @@ public final class Sol {
             int lit = FIRST + k * EVERY, off = lit + HELD;
             if (t == lit) {
                 mask = fields(k);
-                stone.setVariant(mask | k + 1 << 16);
+                stone.setVariant(mask | k + 1 << 25);
                 cue(level, c, "stone_call", 4, 0.9F + 0.06F * k);
             }
             if (t == off) {
-                stone.setVariant(mask | k + 1 << 16 | 1 << 24);
+                stone.setVariant(mask | k + 1 << 25 | 1 << 24);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(32, 6, 32), him::hittable)) {
                     int f = field(e.getX() - c.x, e.getZ() - c.z);
                     if (f < 0 || (mask >> f & 1) == 0 || e.getY() - c.y > 5) continue;
-                    if (Mechanics.trueHit(e, 0.27F, him, true)) {
+                    if (Mechanics.trueHit(e, 0.4F, him, true)) {
                         him.landedOne();
                         toss(e, Vec3.ZERO, 0.85);
                     }
@@ -545,21 +553,23 @@ public final class Sol {
             him.say("p3_comet", 40);
             cue(level, him.position(), "sun_gather", 3, 1);
         }
-        int many = him.rage() ? 9 : 7, gap = him.rage() ? 11 : 13;
-        int i = (t - 22) / gap;
-        if (target != null && t >= 22 && (t - 22) % gap == 0 && i < many) sun(level, i % 3 == 2 ? target.position() : him.predict(target, 16), FALL, i % 2 == 0 ? 0 : Math.PI / 4);
+        int many = him.rage() ? 13 : 11, gap = 9;
+        int i = (t - 18) / gap;
+        if (target != null && t >= 18 && (t - 18) % gap == 0 && i < many) sun(level, i % 3 == 2 ? target.position() : him.predict(target, 16), FALL, i % 2 == 0 ? 0 : Math.PI / 4);
         if (t >= BossState.P3_SOLES.duration) over();
     }
 
     /** One of them, out of his hand, to there; and the cross of it. */
-    private void sun(ServerLevel level, Vec3 to, int fly, double turn) {
+    private void sun(ServerLevel level, Vec3 to, int fly, double turn) { sun(level, him.position().add(look().scale(1.2)).add(0, 3, 0), to, fly, turn); }
+
+    private void sun(ServerLevel level, Vec3 s, Vec3 to, int fly, double turn) {
         Vec3 c = him.devCentre();
-        Vec3 g = ground(c == null ? to : Bronca.inside(c, to, 1.2)), s = him.position().add(look().scale(1.2)).add(0, 3, 0);
+        Vec3 g = ground(c == null ? to : Bronca.inside(c, to, 1.2));
         level.addFreshEntity(BossProp.create(level, BossProp.Kind.SOLECITO, him, s).toss(g.add(0, 0.6, 0), fly));
-        burst(level, g, fly, 2.5, 0.2F, Jarana.GOLD);
+        burst(level, g, fly, 3.0, 0.28F, Jarana.GOLD);
         for (int k = 0; k < 4; k++) for (int r = 1; r <= 2; r++) {
             double a = turn + k * Math.PI / 2;
-            burst(level, g.add(Math.cos(a) * (1.2 + 2.6 * r), 0, Math.sin(a) * (1.2 + 2.6 * r)), fly + 5 + 5 * r, 1.25, 0.12F, Jarana.RED);
+            burst(level, g.add(Math.cos(a) * (1.2 + 2.6 * r), 0, Math.sin(a) * (1.2 + 2.6 * r)), fly + 5 + 5 * r, 1.25, 0.18F, Jarana.RED);
         }
         cue(level, s, "sun_throw", 2.4F, 0.9F + him.getRandom().nextFloat() * 0.2F);
     }
@@ -577,22 +587,12 @@ public final class Sol {
             Fx.land(level, foot.add(look().scale(1.4)), 3);
             PaponNetwork.shake(level, foot, 26, 0.5F, 9);
             if (target == null) continue;
-            Vec3 aim = him.predict(target, 10).subtract(foot).multiply(1, 0, 1).normalize();
-            int lines = w == 1 ? 2 : w == 2 || him.rage() ? 3 : 1;
-            for (int l = 0; l < lines; l++) {
-                Vec3 dir = aim.yRot((l - (lines - 1) / 2F) * 0.42F);
-                for (int i = 0; i < 9; i++) {
-                    Vec3 p = foot.add(dir.scale(3 + 2.5 * i));
-                    if (!him.onSand(p, 1)) break;
-                    int up = SEEN + 2 * i, bloom = up + 46 + 3 * i;
-                    burst(level, p, up, 1.25, 0.15F, NOPAL);
-                    BossProp n = BossProp.create(level, BossProp.Kind.NOPAL, him, p).life(bloom);
-                    n.setVariant(up);
-                    n.setYRot(him.getRandom().nextInt(360));
-                    level.addFreshEntity(n);
-                    // (every other one flowers: a way through between them)
-                    if (i % 2 == w % 2) blooms.add(new double[]{p.x, p.y, p.z, bloom - 18});
-                }
+            Vec3 g = ground(target.position());
+            switch (w) {
+                case 0 -> ring(level, g, 7, 17);                                     // shut in
+                case 1 -> { for (int k = 0; k < 16; k++) cactus(level, g.add(Math.cos(k * 2.4) * Math.sqrt(k) * 1.55, 0, Math.sin(k * 2.4) * Math.sqrt(k) * 1.55), SEEN + k, 30, k % 2 == 0); }     // and out of the middle of it, a coil
+                case 2 -> { for (int f = -3; f <= 3; f++) for (int q = 1; q <= 5; q++) cactus(level, foot.add(look().yRot(f * 0.3F).scale(3.4 * q)), SEEN + 3 * q, 26 + q, (f + q) % 2 == 0); }     // everything in front of him
+                default -> { ring(level, ground(him.predict(target, 14)), 3, 7); ring(level, ground(him.predict(target, 14)), 5.6, 14); }
             }
         }
         if (t >= BossState.P3_NOPAL.duration) over();
@@ -608,7 +608,7 @@ public final class Sol {
             double[] b = blooms.get(i);
             if (--b[3] > 0) continue;
             blooms.remove(i);
-            burst(level, new Vec3(b[0], b[1], b[2]), 18, 2.0, 0.15F, Jarana.PINK);
+            burst(level, new Vec3(b[0], b[1], b[2]), 18, 2.0, 0.22F, Jarana.PINK);
         }
     }
 
@@ -630,10 +630,10 @@ public final class Sol {
             angle = van.getYRot();
             him.say("p3_nitro", 50);
         }
-        if (t <= 14) {
-            glide(from, at.add(0, 2.4, 0), t / 14.0);
+        if (t <= GRAB) {
+            glide(from, at.add(0, 2.4, 0), t / (double) GRAB);
             him.face(at);
-            if (t == 14) {
+            if (t == GRAB) {
                 van.setCarried(true);
                 holding = true;
                 cue(level, at, "car_grab", 3, 1);
@@ -654,19 +654,19 @@ public final class Sol {
             return;
         }
         int in = SLAMS[i] - t;
-        if (in >= 17) at = ground(Bronca.inside(c, in > 17 ? target.position() : him.predict(target, 5), 2.5));
-        if (in == 17) {
-            Fx.warnClosing(level, at, (float) NOSE, Fx.DANGER, 17);
+        if (in >= 13) at = ground(Bronca.inside(c, in > 13 ? target.position() : him.predict(target, 5), 2.5));
+        if (in == 13) {
+            Fx.warnClosing(level, at, (float) NOSE, Fx.DANGER, 13);
             level.playSound(null, at.x, at.y, at.z, ModSounds.SKYLINE_REV.get(), SoundSource.HOSTILE, 2.2F, 1.15F + 0.1F * i);
         }
         // up over you; there; and straight down
         double up = in > 4 ? UP : in > 0 ? UP * Math.sqrt(in / 5.0) * 0.9 : 0;
         Vec3 want = new Vec3(at.x, floor + 4.3 + up, at.z), d = want.subtract(him.position());
-        him.setDeltaMovement(in <= 4 ? d : d.scale(in > 17 ? 0.3 : 0.55));
+        him.setDeltaMovement(in <= 4 ? d : d.scale(in > 13 ? 0.3 : 0.55));
         him.face(him.position().add(target.getX() - at.x + 0.01, 0, target.getZ() - at.z));
         float turn = (float) angle + t * (in > 4 ? 9 : 0);
         van.setYRot(turn);
-        double k = Mth.clamp((t - 14) / 12.0, 0, 1);
+        double k = Mth.clamp((t - GRAB) / 9.0, 0, 1);
         van.setTilt((float) (-84 * k));
         Vec3 hung = him.position().add(him.getDeltaMovement()).add(0, -2.6 - 0.9 * k, 0);
         van.setPos(hung.x, hung.y, hung.z);
@@ -683,7 +683,7 @@ public final class Sol {
         int n = last ? 14 : 8;
         for (int r = 0; r < (last ? 3 : 1); r++) for (int q = 0; q < n; q++) {
             double a = q * Math.PI * 2 / n + r * Math.PI / n;
-            burst(level, at.add(Math.cos(a) * (6 + 3.1 * r), 0, Math.sin(a) * (6 + 3.1 * r)), 15 + 7 * r, 1.35, 0.13F, PURPLE);
+            burst(level, at.add(Math.cos(a) * (6 + 3.1 * r), 0, Math.sin(a) * (6 + 3.1 * r)), 15 + 7 * r, 1.35, 0.2F, PURPLE);
         }
         if (last) him.crowdReact(level, CrowdMood.ROAR, 70);
     }
@@ -714,12 +714,6 @@ public final class Sol {
         Vec3 d = target.position().subtract(him.position()).multiply(1, 0, 1);
         double l = d.length();
         him.setDeltaMovement(l < 0.01 ? Vec3.ZERO : d.scale(Mth.clamp((l - 2.6) * 0.3, 0, most) / l).add(0, him.getDeltaMovement().y, 0));
-    }
-
-    private boolean inLine(LivingEntity e, Vec3 dir, double far, double half) {
-        Vec3 r = e.position().subtract(him.position());
-        double on = r.x * dir.x + r.z * dir.z;
-        return on > -0.4 && on < far + e.getBbWidth() / 2 && Math.abs(r.x * dir.z - r.z * dir.x) < half + e.getBbWidth() / 2 && r.y < 2.6;
     }
 
     private Vec3 away(LivingEntity e) {
@@ -757,34 +751,26 @@ public final class Sol {
         BossState s = him.getBossState();
         int t = him.stateTicks();
         Vec3 p = him.position();
-        if (s == BossState.P3_MACHETE) {
-            if (t >= ACROSS - SEEN && t <= ACROSS) for (int i = -2; i <= 2; i++) {
-                Vec3 q = p.add(way.yRot(i * 0.55F).scale(3.1));
-                out.add(new double[]{q.x, q.z, 2.1, ACROSS - t, t - ACROSS + SEEN});
-            }
-            if (t >= THROUGH - SEEN && t < OUT) Jarana.line(out, p, p.add(way.scale(spin * (t < THROUGH ? 1 : (OUT - t) / (double) (OUT - THROUGH)) + 0.6)), 1.6, Math.max(1, THROUGH - t + 2), t - THROUGH + SEEN);
-            if (t >= DOWN - 17 && t <= DOWN) Jarana.line(out, p, p.add(way.scale(SPLIT)), 1.4, DOWN - t, t - DOWN + 17);
-        }
         if (s == BossState.P3_ZAPATEADO) for (int i = 0; i < HEELS.length; i++) {
             if (t < HEELS[i] - SEEN || t > HEELS[i]) continue;
             if (i % 2 == 0) out.add(new double[]{at.x, at.z, UNDER, HEELS[i] - t, t - HEELS[i] + SEEN});
             else for (Vec3 q : around(at)) out.add(new double[]{q.x, q.z, TOE, HEELS[i] - t, t - HEELS[i] + SEEN});
         }
         if (s == BossState.P3_LUCHA) {
-            if (phase == 1 && clock >= PICK - SEEN || phase == 2) Jarana.line(out, phase == 1 ? from : p, at, 1.75, phase == 1 ? PICK - clock + 3 : 2, phase == 1 ? clock - PICK + SEEN : 20);
+            if (phase == 2) Jarana.line(out, p, p.add(way.scale(9)), 2.3, 3, 20);
             if (phase == 3 && clock >= CLIMB - SEEN - 3) out.add(new double[]{at.x, at.z, ELBOW, CLIMB + 4 - clock, clock - CLIMB + SEEN + 3});
             if (phase == 4 && clock < 4) out.add(new double[]{at.x, at.z, ELBOW, 4 - clock, 20});
         }
         Vec3 c = him.devCentre();
         if (s == BossState.P3_PIEDRA && mask != 0 && c != null) {
             int k = (t - FIRST) / EVERY, left = FIRST + k * EVERY + HELD - t;
-            for (int i = 0; i < 8; i++) for (double r : new double[]{0.1, 0.22, 0.34, 0.52, 0.64, 0.76, 0.88, 0.98}) for (double u : r < 0.3 ? new double[]{0.5} : new double[]{0.22, 0.5, 0.78}) {
+            for (double r : new double[]{0.1, 0.22, 0.34, 0.52, 0.64, 0.76, 0.88, 0.98}) for (int i = 0; i < (r > INNER ? 16 : 8); i++) for (double u : r < 0.3 ? new double[]{0.5} : new double[]{0.22, 0.5, 0.78}) {
                 if ((mask >> i + (r > INNER ? 8 : 0) & 1) == 0) continue;
-                double a = (i + u) * Math.PI / 4;
+                double a = (i + u) * Math.PI / (r > INNER ? 8 : 4);
                 out.add(new double[]{c.x + Math.cos(a) * r * (Coliseum.A - 1), c.z + Math.sin(a) * r * (Coliseum.B - 1), r < 0.3 ? 1.2 : 1.9, left, HELD - left});
             }
         }
-        if (s == BossState.P3_MARTILLAZO) for (int d : SLAMS) if (t >= d - 17 && t <= d) out.add(new double[]{at.x, at.z, NOSE, d - t, t - d + 17});
+        if (s == BossState.P3_MARTILLAZO) for (int d : SLAMS) if (t >= d - 13 && t <= d) out.add(new double[]{at.x, at.z, NOSE, d - t, t - d + 13});
     }
 
     /** ...and the whips, as a ring on its way to {@code who}: how long until the next is at their feet is all there is to know. */
@@ -793,7 +779,7 @@ public final class Sol {
         double d = Math.hypot(who.getX() - him.getX(), who.getZ() - him.getZ());
         if (d > LASH + 0.5 || d < 0.5) return;
         int t = him.stateTicks();
-        double turn = (t < BACK ? 1 : -1) * spin, a = Math.atan2(who.getZ() - him.getZ(), who.getX() - him.getX()), best = 9, v = t < BACK - 8 ? 0.07 : t < BACK + 8 ? 0.03 : 0.086;
+        double turn = (t < BACK ? 1 : -1) * spin, a = Math.atan2(who.getZ() - him.getZ(), who.getX() - him.getX()), best = 9, v = Math.max(0.03, lashV);
         for (int i = 0; i < whips.size(); i++) best = Math.min(best, Mth.positiveModulo((a - angle - Math.PI * 2 * i / whips.size()) * turn, Math.PI * 2));
         out.add(new double[]{him.getX(), him.getZ(), d - best * 10, v * 10});
     }

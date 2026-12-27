@@ -43,7 +43,7 @@ final class Held {
             case QTE_FAIL -> { if (sauce(b) && t < 28) bottle(1, 0, 1, 1, t, buffers, light); }
             case RALLADOR -> grater(Mth.clamp((t - 2) / 4, 0, 1) * Mth.clamp((66 - t) / 4, 0, 1), buffers, light);
             case PUNO_PURE -> fist(t, buffers, light);
-            case P3_MACHETE -> machete(Mth.clamp((t - 3) / 5, 0, 1) * Mth.clamp((97 - t) / 5, 0, 1), t, buffers);
+            case P3_MACHETE, P3_FLASH -> machete(Mth.clamp((t - 1) / 3, 0, 1), (b.act() & 1) == 1, t, buffers);
             default -> {}
         }
         SEEN[0] = SEEN[1] = false;
@@ -109,12 +109,12 @@ final class Held {
     }
 
     /** El Machete del Sol: a blade of light on past his right fist, growing out of it; it flares as it cuts (boss/Sol). */
-    private static void machete(float size, float t, MultiBufferSource buffers) {
+    private static void machete(float size, boolean cuts, float t, MultiBufferSource buffers) {
         if (!SEEN[0] || size <= 0) return;
         PoseStack pose = new PoseStack();
         pose.mulPoseMatrix(HAND[0]);
         pose.translate(X[0], 1.5F / 16, 0);
-        float k = 1.5F * (0.35F + 0.65F * size), flare = Math.max(Math.max(0, 1 - Math.abs(t - 22) / 5), Math.max(Math.max(0, 1 - Math.abs(t - 47) / 6), Math.max(0, 1 - Math.abs(t - 74) / 6)));
+        float k = 1.5F * (0.35F + 0.65F * size), flare = cuts ? 1 : 0;
         pose.scale(k, k * size, k);
         TrompoRenderer.mesh("machete_sol", "lit", pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1);
         SolRenderer.halo(pose, buffers, 0, -1.75F, 0.24F + 0.2F * flare, 1.7F, 0.3F + 0.35F * flare + 0.05F * Mth.sin(t * 1.7F));
