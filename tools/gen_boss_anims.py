@@ -14,11 +14,11 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
   gerbin: chop loops 6.0 s (GerbinState.CHOP runs 3 loops), wash loops 5.0 s (3 loops),
           look 3.0 s, shocked 2.0 s
   boss:   leap_out 1.5, chug 5.0, roar 2.0, swipe 1.4 (hits 0.5 / 1.0), swipe_overhead 1.3 (hit 1.0),
-          leap (AI-held; launch 0.5, dive 1.45-1.55), leap_land 1.5, charge_windup 0.45, charge (loop),
+          leap (AI-held; launch 0.5, dive 1.45-1.55), leap_land 1.5, charge_windup 0.7, charge (loop),
           stagger 2.0, uppercut 1.1 (hit 0.6), air_spike (AI-held; spike 0.45), slam 2.5 (unused),
           breath 3.0 (fire 0.8-2.6), throw 2.0 (release 1.1), drink_handle 2.5, enter_car 0.8,
           exit_stumble 4.0, phase 3.0 (roar 1.2), death 5.0,
-          dash_combo 2.5 (hits 0.4 / 0.9 / 1.4, spin 1.9), van_kick 1.2 (kick 0.55),
+          dash_combo 2.75 (hits 0.65 / 1.15 / 1.65, spin 2.15), van_kick 1.2 (kick 0.55),
           grab_lunge (AI-held; lunge 0.45), grab_combo 4.5 (torch 0.8-2.2, salt 2.5-3.4, throw 3.95),
           p2_kneel 6.0, p2_talk 3.5, p2_season 5.0 (shaker 0.6-3.3, golden at 4.0), p2_scream 3.5 (scream 0.75), p2_arrive 2.5 (no coliseum), fly (loop),
           the coliseum: p2_arrive_sky 5.0 (lands 1.8, snap 3.7), p2_notice 3.0, p2_march (loop), p2_wake 3.5
@@ -35,7 +35,7 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
           phase three: p3_knockback 2.5 (lands 0.7), p3_glare (beats glare.*), p3_glare_hold / p3_stalk (loops), p3_snatch (snatch.*: the grab); scene 4
           (boss/GodScene; beats quiet.*, gold.*, serenade.*, ascend.*, verdict.*, toss.*, car.*, crush.*, showcar.*, go.*): p3_return, p3_blackout, p3_serenade
           (serenade.end: the song's opening, the hands moved by client/BossModel), p3_verdict, p3_toss, p3_dance (beats)
-          Ascended's moves: a_fly / a_flash / a_comet / a_duel_fly / a_shred (loops), a_combo 2.8, a_comet_land 1.5, a_laser 5.5,
+          Ascended's moves: a_fly / a_duel_fly / a_shred (loops), a_combo 3.2, a_comet_land 1.5, a_laser 5.5,
           a_solar 8.5, a_conduct 8.0, a_duel_smash 2.5, a_duel_shame 4.0, a_pinata 7.0, a_braziers 5.5, a_nova 7.5, a_spent 4.0,
           qte_hold_crush (loop), qte_fail_crush 2.0
           phase four: p4_rise / p4_hammer / p4_strike / p4_reveal / p4_trueform (beats p4.*), p4_moonrays (loop);
@@ -45,6 +45,7 @@ Lengths of one-shots are state durations in Java (GerbinState, BossState); keep 
           p2_form_attack (loops), p2_form_lift 1.0, p2_form_aura 4.0
 """
 import cantina
+import fight_acting as fa
 import json
 import math
 
@@ -596,6 +597,58 @@ def b_roar():
     return a
 
 
+def b_weak():
+    """5.2 s (BossState.WEAK, 104 t). Out of the roar he lets his arms down, and with the back of his right hand waves the lot of them away (0.45 s: his light). Then he leans at you,
+    head over on one side, fists behind him, as you would to a child (1.1 s: "What's wrong, amigo?"); and over on the other side, further (3.4 s: "weak?"); and up again, very pleased."""
+    a = angry(B('weak', 5.2, 'hold'))
+    rest = dict(hip=[0, 0, 0], at=[0, -.4, 0], torso=[-4, 0, 0], r=[-14, 0, 34], rr=1.05, l=[-14, 0, -34], lr=1.05, leg_r=[-4, 0, 7], leg_l=[4, 0, -7], body=1.0)
+    lean = dict(hip=[4, 6, 5], at=[.6, -.8, -1.6], torso=[13, 8, 9], r=[34, 0, 26], rr=1.05, l=[34, 0, -26], lr=1.05, leg_r=[-10, 0, 8], leg_l=[12, 0, -7], body=1.0)
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 0], at=[0, 0, 0], torso=[-20, 0, 0], r=[-60, 0, 100], rr=1.1, l=[-60, 0, -100], lr=1.1, leg_r=[0, 0, 6], leg_l=[0, 0, -6], body=1.1)),
+        (.26, 'easeInOutSine', dict(rest, torso=[-2, 16, 0], r=[-72, 44, 10], rr=1.25, r_at=[0, 0, -5])),
+        (.45, 'strike', dict(rest, torso=[-5, -14, -3], r=[-80, -10, 78], rr=1.45, r_at=[0, 0, -2])),
+        (.75, 'easeOutQuad', dict(rest, torso=[-5, -12, -3], r=[-66, -6, 70], rr=1.25, r_at=[0, 0, 0])),
+        (1.12, 'easeInOutSine', lean),
+        (3.00, 'easeInOutSine', dict(lean, torso=[14, 6, 7], at=[.6, -.6, -1.8])),
+        (3.42, 'easeInOutSine', dict(lean, hip=[6, -5, -5], at=[-.6, -.9, -2.4], torso=[17, -7, -10], leg_r=[12, 0, 8], leg_l=[-10, 0, -7])),
+        (4.40, 'easeInOutSine', dict(lean, hip=[6, -5, -5], at=[-.6, -.8, -2.6], torso=[18, -8, -11], leg_r=[12, 0, 8], leg_l=[-10, 0, -7])),
+        (4.80, 'easeInOutSine', dict(rest, torso=[-9, 0, 0], body=1.04)),
+        (5.20, 'easeInOutSine', GUARD_POSE),
+    ], wrist=None)
+    a.sound(.40, 'swing')
+    return fought(a, clear='rl', weapon=None)
+
+
+def b_rematch():
+    """4.5 s. Nobody left (BossState.REMATCH). Still breathing hard he bends over to look at what is left of you; straightens; dusts you off his hands, three
+    strokes, one palm past the other; and off his shoulders with a laugh, fists on his hips. (0.7 s: the line. 3.1 s: black.)"""
+    a = angry(B('rematch', 4.5, 'hold'))
+    look, dust, done = 0.55, 1.55, 2.5
+    UP, DOWN = 24, -20                                                      # (the palms go past each other: one up while the other is down)
+    def palm(s, up):
+        return [-84 - (UP if up else DOWN), -44 * s, 0]
+    for arm, s in (('arm_r', 1), ('arm_l', -1)):
+        k = [(0, [-18, 0, 26 * s]), (look, [14, 0, 24 * s], 'easeInOutSine'), (1.1, [18, 0, 26 * s], 'easeInOutSine'), (1.3, [-30, 0, 40 * s], 'easeInOutSine'), (dust, palm(s, s > 0), 'easeOutBack')]
+        for i in range(1, 6):
+            k.append((round(dust + .16 * i, 2), palm(s, (i % 2 == 0) == (s > 0)), 'easeInOutSine'))
+        k += [(done, [-62, 0, 74 * s], 'easeOutBack'), (done + .35, FIST_R if s > 0 else FIST_L, 'easeInOutSine'), (4.5, FIST_R if s > 0 else FIST_L)]
+        a.rot(arm, k, 'lin')
+        a.pos(arm, [(0, [0, 0, 0]), (1.3, [0, 0, 0]), (dust, [-1 * s, 0, -4.4], 'easeOutBack'), (dust + .8, [-1 * s, 0, -4.4]), (done, [0, 0, 0], 'easeOutQuad'), (4.5, [0, 0, 0])], 'lin')
+        stretch(a, arm, [(0, 1), (1.3, 1), (dust, 1.45), (dust + .8, 1.45), (done, 1.15), (done + .35, 1), (4.5, 1)])
+    torso = [(0, [10, 0, 0]), (.25, [5, 0, 0], 'easeInOutSine'), (look, [24, 0, -5], 'easeInOutSine'), (.85, [27, 0, 4], 'easeInOutSine'), (1.15, [25, 0, 5]), (1.4, [2, 0, 0], 'easeInOutSine')]
+    torso += [(round(dust + .16 * i, 2), [6, 0, 3 if i % 2 else -3], 'easeInOutSine') for i in range(6)] + [(done, [-9, 0, 0], 'easeOutBack')]
+    torso += [(round(done + .35 + .13 * i, 2), [-19 if i % 2 else -5, 0, 2 if i % 4 < 2 else -2], 'easeInOutSine') for i in range(9)] + [(4.5, [-6, 0, 0], 'easeInOutSine')]       # the laugh
+    a.rot('torso', torso, 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (look, [0, -.4, 0], 'easeInOutSine'), (1.4, [0, 0, 0], 'easeInOutSine')] + [(round(done + .35 + .13 * i, 2), [0, 1.1 if i % 2 else 0, 0]) for i in range(9)] + [(4.5, [0, 0, 0])], 'lin')
+    a.rot('leg_r', [(0, [0, 0, 5]), (look, [6, 0, 7], 'easeInOutSine'), (1.4, [0, 0, 6], 'easeInOutSine'), (4.5, [0, 0, 6])], 'lin')
+    a.rot('leg_l', [(0, [0, 0, -5]), (look, [-5, 0, -7], 'easeInOutSine'), (1.4, [0, 0, -6], 'easeInOutSine'), (4.5, [0, 0, -6])], 'lin')
+    a.scale('body', [(0, [1.04, .97, 1.04]), (.25, [.98, 1.03, .98], 'easeInOutSine'), (look, [1.04, .96, 1.04], 'easeInOutSine'), (1.4, [.98, 1.03, .98], 'easeInOutSine'), (done, [.96, 1.06, .96], 'easeOutBack')]
+            + [(round(done + .35 + .13 * i, 2), [1.03, .98, 1.03] if i % 2 else [.98, 1.03, .98], 'easeInOutSine') for i in range(9)] + [(4.5, [1, 1, 1], 'easeInOutSine')], 'lin')
+    for i in range(3):
+        a.sound(round(dust + .16 * (2 * i) + .08, 2), 'dust')
+    return a
+
+
 def b_idle():
     """2.0 s loop. Drunk: swaying, loose arms, a hiccup."""
     a = angry(B('idle', 2.0, True))
@@ -606,7 +659,7 @@ def b_idle():
     a.pos('root', [(0, [0, 0, 0]), (1.45, [0, 0, 0]), (1.55, [0, 1.2, 0]), (1.7, [0, 0, 0]), (2.0, [0, 0, 0])])
     a.scale('body', [(0, [1, 1, 1]), (1.45, [1, 1, 1]), (1.55, [0.95, 1.08, 0.95]), (1.7, [1, 1, 1]), (2.0, [1, 1, 1])])
     a.sound(1.5, 'hiccup')
-    return a
+    return fought(a, both=True, clear='', weapon=None)
 
 
 def b_walk(name='walk', keys=False):
@@ -642,119 +695,157 @@ def b_run():
     a.rot('arm_l', [(0, [40, 0, -20]), (0.3, [-60, 0, -20]), (0.6, [40, 0, -20])])
     a.rot('torso', [(0, [18, 0, 0])], 'lin')
     a.pos('root', [(0, [0, 0, 0]), (0.15, [0, 2, 0]), (0.3, [0, 0, 0]), (0.45, [0, 2, 0]), (0.6, [0, 0, 0])])
+    return fought(a, both=True, clear='', weapon=None)
+
+
+def fought(a, *strikes, **how):
+    """A blow: fight_acting.combat goes over it when it is written. strikes: when it lands (s). clear: which arms are kept out of him (an arm that goes across him says so itself: r_at)."""
+    a.fought = (strikes, how)
     return a
+
+
+def two(r, reach=1.0, l=None, lreach=None):
+    """Both arms, the left one the mirror of the right."""
+    return dict(r=r, rr=reach, l=l or [r[0], -r[1], -r[2]], lr=lreach or reach)
+
+
+def legs(r, l=None, out=7):
+    return dict(leg_r=[r, 0, out], leg_l=[-r if l is None else l, 0, -out])
+
+
+# how he stands between two blows: low, his weight on the back foot, the spatula ready
+GUARD_POSE = dict(hip=[0, 4, 0], at=[0, -.6, 0], torso=[5, 6, 0], r=[-46, 6, 40], rr=1.05, l=[-34, 10, -36], lr=1.0, leg_r=[-8, 0, 6], leg_l=[10, 0, -6], body=1.0, wrist=[-14, 0, 0], r_at=[0, 0, 0])
+
+
+OVER_FROM = dict(hip=[-1, 8, 3], at=[.4, -.6, -.4], torso=[2, 12, 4], r=[-84, 32, 58], rr=1.15, l=[-36, 10, -48], lr=1.05, leg_r=[6, 0, 8], leg_l=[-6, 0, -6], body=1.0, wrist=[6, 0, 0])
+
+
+HOME = dict(r_at=[0, 0, 0], l_at=[0, 0, 0])
+# ...and with nothing in his hand, how a move of phase two starts and ends
+REST = dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})
 
 
 def b_swipe():
-    """1.4 s (BossState.SWIPE, 28 t). The spatula flurry: a forehand across (hit 0.5 s), re-aims, a
-    backhand (hit 1.0 s). Each swing comes with a lunge (the entity's motion) sized to the gap."""
+    """1.4 s (BossState.SWIPE, 28 t). The spatula flurry: he sits back on his right leg with the spatula behind his shoulder, his left fist finding you, and lets it go across (hit
+    0.5 s); it carries him round onto the other foot, coiled low; and back up the way it came (hit 1.0 s), onto his toes. His face never leaves you."""
     a = angry(B('swipe', 1.4, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.3, [-130, 40, 70], 'easeOutQuad'), (0.4, [-136, 44, 74]),
-                    (0.5, [-80, -60, 0], 'easeInExpo'), (0.62, [-60, -80, -10], 'easeOutQuad'),
-                    (0.8, [-96, -70, -14], 'easeInOutQuad'), (0.9, [-100, -74, -16]),
-                    (1.0, [-90, 50, 50], 'easeInExpo'), (1.12, [-70, 70, 60], 'easeOutQuad'),
-                    (1.4, [-40, 30, 40], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.4, 1.15), (0.5, 1.35, 'easeInExpo'), (0.7, 1.1), (1.0, 1.35, 'easeInExpo'), (1.4, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.35, [-8, 34, 0], 'easeOutQuad'), (0.5, [14, -40, 0], 'easeInExpo'),
-                    (0.85, [8, -34, 0]), (1.0, [14, 40, 0], 'easeInExpo'), (1.15, [10, 44, 0]),
-                    (1.4, [4, 10, 0], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.35, [-40, 0, -60]), (0.5, [20, 0, -40]), (1.0, [-40, 0, -70]),
-                    (1.4, [-20, 0, -24])])
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (0.45, [-20 * s, 0, 0]), (0.55, [24 * s, 0, 0]), (0.95, [-24 * s, 0, 0]),
-                    (1.05, [20 * s, 0, 0]), (1.4, [0, 0, 0])])
-    a.sound(0.2, 'grunt').sound(0.46, 'swing').sound(0.96, 'swing')
-    return a
+    fa.poses(a, [
+        (0, None, GUARD_POSE),
+        (.20, 'easeOutQuad', dict(hip=[-4, 9, 6], at=[.9, -.9, 1.4], torso=[-8, 17, 7], r=[-112, 44, 92], r_at=[-4.5, 1, 0], rr=1.2, l=[-88, 16, -14], lr=1.25, leg_r=[16, 0, 12], leg_l=[-20, 0, -4], body=1.05, wrist=[26, 0, 0])),
+        (.41, 'easeInOutSine', dict(hip=[-6, 13, 9], at=[1.4, -1.6, 2.2], torso=[-11, 22, 10], r=[-118, 50, 102], r_at=[-5, 1, 0], rr=1.26, l=[-94, 18, -10], lr=1.34, leg_r=[20, 0, 14], leg_l=[-26, 0, -4], body=.94, wrist=[38, 0, 0])),
+        (.50, 'strike', dict(hip=[7, -10, -5], at=[-.6, -.8, -3.2], torso=[14, -18, -6], r=[-84, -34, 0], r_at=[1, 0, -8], rr=1.62, l=[2, 0, -62], lr=1.1, leg_r=[-30, 0, 4], leg_l=[22, 0, -12], body=1.05, wrist=[-6, 0, 0])),
+        (.60, 'easeOutQuad', dict(hip=[8, -17, -8], at=[-1.6, -1.6, -3.4], torso=[15, -27, -9], r=[-80, -72, 0], r_at=[3, 0, -9], rr=1.4, l=[38, 0, -70], lr=1.15, leg_r=[-34, 0, 2], leg_l=[28, 0, -14], body=.96, wrist=[-20, 0, 0])),
+        (.88, 'easeInOutSine', dict(hip=[7, -19, -10], at=[-2.0, -2.8, -1.8], torso=[19, -26, -11], r=[-70, -76, 0], r_at=[3, .5, -9], rr=1.35, l=[46, 0, -56], lr=1.05, leg_r=[-26, 0, 2], leg_l=[32, 0, -16], body=.90, wrist=[-30, 0, 0])),
+        (1.00, 'strike', dict(hip=[-3, 8, 7], at=[.8, 1.2, -3.4], torso=[-4, 18, 9], r=[-104, 34, 52], r_at=[-2.5, .6, -1], rr=1.64, l=[-26, 0, -78], lr=1.2, leg_r=[26, 0, 8], leg_l=[-26, 0, -6], body=1.12, wrist=[8, 0, 0])),
+        (1.11, 'easeOutQuad', dict(hip=[-6, 14, 10], at=[1.4, 2.0, -2.6], torso=[-10, 25, 12], r=[-130, 48, 96], r_at=[-5, 1, 0], rr=1.35, l=[-42, 0, -86], lr=1.25, leg_r=[30, 0, 10], leg_l=[-32, 0, -4], body=1.08, wrist=[26, 0, 0])),
+        (1.40, 'easeInOutSine', OVER_FROM),
+    ])
+    a.sound(0.16, 'grunt').sound(0.30, 'tell').sound(0.45, 'swing').sound(0.80, 'tell').sound(0.95, 'swing')
+    return fought(a, .5, 1.0, clear='rl')
 
 
 def b_swipe_overhead():
-    """1.3 s (BossState.SWIPE_OVERHEAD, 26 t). The finisher of the flurry: both hands up, the
-    spatula held high and trembling while he tracks you (to 0.8 s), then brought straight down
-    (1.0 s): the hit, and a shockwave racing along the ground in front of him."""
+    """1.3 s (BossState.SWIPE_OVERHEAD, 26 t). The finisher of the flurry: out of the backhand both fists take the spatula up over his head and he goes up on his toes after it, bent
+    back like a bow (he tracks you to 0.8 s); down it comes with all of him behind it (1.0 s), his feet off the ground; and he has to pull it out."""
     a = angry(B('swipe_overhead', 1.3, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.rot('arm_r', [(0, [-60, 60, 50]), (0.4, [-188, 6, 12], 'easeOutQuad'), (0.6, [-194, 4, 10]), (0.7, [-190, 6, 12]),
-                    (0.8, [-196, 4, 10]), (1.0, [-38, 0, 4], 'easeInExpo'), (1.3, [-34, 0, 14])], 'lin')
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.4, [-188, -6, -12], 'easeOutQuad'), (0.8, [-194, -4, -10]),
-                    (1.0, [-38, 0, -4], 'easeInExpo'), (1.3, [-34, 0, -14])], 'lin')
-    for arm in ('arm_r', 'arm_l'):
-        stretch(a, arm, [(0, 1), (0.4, 1.3), (0.8, 1.35), (1.0, 1.5, 'easeInExpo'), (1.3, 1.2)])
-    a.rot('torso', [(0, [10, 30, 0]), (0.4, [-22, 0, 0], 'easeOutQuad'), (0.8, [-26, 0, 0]), (1.0, [38, 0, 0], 'easeInExpo'),
-                    (1.3, [26, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, 1.2, 0]), (0.8, [0, 1.4, 0]), (1.0, [0, -2.5, 0], 'easeInExpo'),
-                   (1.3, [0, -1.5, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.4, [0.92, 1.12, 0.92]), (0.8, [0.9, 1.14, 0.9]), (1.0, [1.22, 0.8, 1.22], 'easeInExpo'),
-                     (1.3, [1.06, 0.95, 1.06])], 'lin')
-    a.sound(0.3, 'grunt').sound(0.95, 'swing').sound(1.0, 'slam')
-    return a
+    fa.poses(a, [
+        (0, None, OVER_FROM),
+        (.16, 'easeInOutSine', dict(hip=[8, 6, 0], at=[0, -2.8, .6], torso=[12, 6, 0], r=[-66, 4, 14], rr=1.1, l=[-62, 0, -14], lr=1.15, leg_r=[-14, 0, 8], leg_l=[-14, 0, -8], body=.88, wrist=[-10, 0, 0])),
+        (.42, 'easeOutBack', dict(hip=[-9, 0, 0], at=[0, 1.6, 1.0], torso=[-20, 0, 0], r=[-190, 0, 16], rr=1.34, l=[-188, 0, -20], lr=1.42, leg_r=[16, 0, 6], leg_l=[10, 0, -6], body=1.15, wrist=[22, 0, 0])),
+        (.82, 'easeInOutSine', dict(hip=[-13, 0, 0], at=[0, 2.4, 1.6], torso=[-27, 0, 0], r=[-200, 0, 15], rr=1.42, l=[-197, 0, -19], lr=1.5, leg_r=[24, 0, 6], leg_l=[16, 0, -6], body=1.19, wrist=[40, 0, 0])),
+        (1.00, 'strike', dict(hip=[20, 0, 0], at=[0, .4, -4.2], torso=[34, 0, 0], r=[-44, 0, 6], rr=1.62, l=[-44, 0, -10], lr=1.6, leg_r=[-34, 0, 8], leg_l=[-28, 0, -8], body=.80, wrist=[-10, 0, 0])),
+        (1.08, 'easeOutQuad', dict(hip=[17, 0, 0], at=[0, -2.4, -3.6], torso=[36, 0, 0], r=[-40, 0, 8], rr=1.5, l=[-38, 0, -12], lr=1.45, leg_r=[-14, 0, 12], leg_l=[-14, 0, -12], body=.88, wrist=[-14, 0, 0])),
+        (1.30, 'easeInOutSine', dict(hip=[9, 0, 0], at=[0, -1.6, -1.6], torso=[20, 4, 0], r=[-42, 6, 18], rr=1.2, l=[-34, 0, -24], lr=1.1, leg_r=[-6, 0, 8], leg_l=[-4, 0, -8], body=.98, wrist=[-10, 0, 0])),
+    ])
+    a.sound(0.14, 'grunt').sound(0.62, 'tell_heavy').sound(0.93, 'swing').sound(1.0, 'slam')
+    return fought(a, 1.0, both=True)
 
 
 def b_leap():
-    """2.4 s, held (BossState.LEAP is AI-driven): crouch (to 0.45 s), launch (0.5 s: the entity
-    jumps), tucked at the top with the spatula raised while he hovers and tracks you, then the dive
-    (from 1.45 s: head first, arms out). The landing is leap_land."""
+    """2.4 s, held (BossState.LEAP, AI-driven): he sinks into it with his fists dragged back (to 0.45 s), and goes (0.5 s: the entity jumps), long as a carrot; at the top he folds up,
+    the spatula in both fists over his head, and hangs there looking down at you for as long as the server lets him. leap_dive is the way down."""
     a = angry(B('leap', 2.4, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, -4.5, 0], 'easeInOutSine'), (0.5, [0, 0, 0], 'easeOutQuad')], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (0.4, [22, 0, 0]), (0.5, [-12, 0, 0], 'easeOutQuad'), (0.9, [-16, 0, 0]),
-                   (1.4, [-10, 0, 0]), (1.55, [62, 0, 0], 'easeInQuad'), (2.4, [70, 0, 0])], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.4, [44, 0, 22 * s]), (0.5, [-176, 0, 18 * s], 'easeOutQuad'),
-                    (0.9, [-190, 0, 30 * s]), (1.4, [-196, 0, 26 * s]), (1.55, [-160, 0, 40 * s], 'easeInQuad'),
-                    (2.4, [-160, 0, 40 * s])], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [0, 0, 0]), (0.4, [-52, 0, 0]), (0.5, [26, 0, 0]), (0.9, [-70, 0, 0]), (1.4, [-74, 0, 0]),
-                    (1.55, [10, 0, 0]), (2.4, [16, 0, 0])])
-    a.scale('body', [(0, [1, 1, 1]), (0.4, [1.18, 0.82, 1.18]), (0.5, [0.86, 1.22, 0.86], 'easeOutQuad'),
-                     (0.9, [1.04, 0.98, 1.04]), (1.4, [1.06, 0.96, 1.06]), (1.55, [0.9, 1.14, 0.9]), (2.4, [0.9, 1.14, 0.9])], 'lin')
-    a.sound(0.45, 'grunt').sound(0.5, 'jump').sound(1.45, 'whoosh').sound(1.5, 'roar_small')
-    return a
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, **HOME)),
+        (.20, 'easeOutQuad', dict(hip=[14, 0, 0], at=[0, -2.6, .4], torso=[10, 0, 0], body=.88, **two([34, 0, 30], 1.0), **legs(-30, -30, 9), wrist=[-20, 0, 0])),
+        (.41, 'easeInOutSine', dict(hip=[22, 0, 0], at=[0, -4.6, .8], torso=[16, 0, 0], body=.76, **two([58, 0, 40], 1.05), **legs(-52, -52, 12), wrist=[-34, 0, 0])),
+        (.50, 'strike', dict(hip=[-10, 0, 0], at=[0, 1.0, 0], torso=[-10, 0, 0], body=1.3, **two([-172, 0, 24], 1.4), **legs(30, 26, 4), wrist=[14, 0, 0])),
+        (.72, 'easeOutQuad', dict(hip=[-14, 0, 0], at=[0, .6, 0], torso=[-14, 0, 0], body=1.18, **two([-186, 0, 26], 1.5), **legs(22, 8, 5), wrist=[24, 0, 0])),
+        (1.05, 'easeInOutSine', dict(hip=[-6, 0, 0], at=[0, 0, 0], torso=[-16, 0, 0], body=1.0, **two([-198, 0, 20], 1.42), **legs(-66, -72, 8), wrist=[34, 0, 0])),
+        (1.45, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, 1.4, 0], torso=[-22, 0, 0], body=.94, **two([-206, 0, 20], 1.5), **legs(-80, -84, 9), wrist=[44, 0, 0])),
+        (2.40, 'easeInOutSine', dict(hip=[8, 0, 0], at=[0, 1.8, 0], torso=[-26, 0, 0], body=.92, **two([-210, 0, 20], 1.55), **legs(-86, -88, 10), wrist=[48, 0, 0])),
+    ])
+    a.sound(0.38, 'grunt').sound(0.5, 'jump')
+    return fought(a, .5, 2.4, both=True)
+
+
+def b_leap_dive():
+    """0.9 s, held (the way down, as soon as he drops): over he goes, head first, the spatula ahead of him."""
+    a = angry(B('leap_dive', 0.9, 'hold'))
+    a.scale('big_spatula', [(0, SHOWN)], 'lin')
+    fa.poses(a, [
+        (0, None, dict(hip=[4, 0, 0], at=[0, 1.4, 0], torso=[-22, 0, 0], body=.94, **two([-206, 0, 20], 1.5), **legs(-80, -84, 9), wrist=[44, 0, 0], **HOME)),
+        (.12, 'easeInCubic', dict(hip=[66, 0, 0], at=[0, 0, 0], torso=[14, 0, 0], body=1.2, **two([-150, 0, 34], 1.6), **legs(20, 26, 8), wrist=[-8, 0, 0])),
+        (.90, 'easeOutQuad', dict(hip=[78, 0, 0], torso=[8, 0, 0], body=1.24, **two([-140, 0, 52], 1.6), **legs(14, 30, 10))),
+    ])
+    a.sound(0.0, 'whoosh').sound(0.05, 'roar_small')
+    return fought(a, both=True, tremble=0)
 
 
 def b_leap_land():
-    """1.5 s (BossState.LEAP_LAND, 30 t). The belly-flop impact (0.0 s) and the shockwave rings that
-    follow it; pushes himself up, back on his feet by 1.2 s."""
+    """1.5 s (BossState.LEAP_LAND, 30 t). Flat on his belly (0.0 s), and he bounces, once; lies there with everything ringing while the waves go out; fists under him, up (1.1 s),
+    and shakes his head clear."""
     a = angry(B('leap_land', 1.5, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.pos('root', [(0, [0, -6, 0]), (0.7, [0, -6, 0]), (1.2, [0, 0, 0], 'easeInOutSine'), (1.5, [0, 0, 0])], 'lin')
-    a.rot('root', [(0, [88, 0, 0]), (0.7, [84, 0, 0]), (1.2, [0, 0, 0], 'easeInOutSine'), (1.5, [0, 0, 0])], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-90, 0, 90 * s]), (0.7, [-90, 0, 80 * s]), (0.9, [-150, 0, 10 * s]),
-                    (1.5, [-20, 0, 24 * s], 'easeInOutSine')], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [10, 0, 0]), (0.8, [10, 0, 0]), (1.2, [0, 0, 0])])
-    a.scale('body', [(0, [1.32, 0.72, 1.32]), (0.25, [1.05, 0.95, 1.05], 'easeOutQuad'), (1.5, [1, 1, 1])], 'lin')
-    a.sound(0.05, 'roar_small').sound(0.8, 'grunt')
-    return a
+    flat, fl = [-90, 0, 96], 1.35
+    fa.poses(a, [
+        (0, None, dict(hip=[88, 0, 0], at=[0, 5.2, 9], torso=[0, 0, 0], body=[1.34, 1.05, .62], **two(flat, fl), **legs(24, 30, 14), wrist=[0, 0, 0], **HOME)),
+        (.11, 'easeOutQuad', dict(hip=[82, 0, 3], at=[0, 12.0, 9], body=[.92, 1.03, 1.12], **two([-104, 0, 74], 1.2), **legs(-10, -4, 8), wrist=[24, 0, 0])),
+        (.23, 'easeInQuad', dict(hip=[88, 0, 0], at=[0, 6.6, 9], body=[1.16, 1.02, .84], **two([-86, 0, 92], 1.25), **legs(14, 18, 12), wrist=[-6, 0, 0])),
+        (.34, 'easeOutQuad', dict(at=[0, 7.8, 9], body=[1.0, 1.0, 1.0], **legs(8, 10, 10))),
+        (.62, 'easeInOutSine', dict(hip=[86, 0, 0], at=[0, 7.8, 9], torso=[2, 0, 0], body=[1.03, 1.0, .97], **two([-96, 0, 78], 1.1), wrist=[0, 0, 0])),
+        (.84, 'easeInOutSine', dict(hip=[58, 0, 0], at=[0, 6.0, 7], torso=[6, 0, 0], body=.92, **two([-60, 0, 26], 1.35), **legs(-20, -34, 9), wrist=[-24, 0, 0])),
+        (1.10, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, -1.8, .4], torso=[12, 0, 0], body=.90, **two([-24, 0, 34], 1.0), **legs(-16, 10, 8), wrist=[-20, 0, 0])),
+        (1.22, 'easeOutQuad', dict(hip=[-4, 9, 0], at=[0, .4, 0], torso=[-3, 13, 5], body=1.06, **legs(-6, 6, 7))),
+        (1.32, 'easeInOutSine', dict(hip=[0, -7, 0], at=[0, 0, 0], torso=[2, -11, -4], body=1.0)),
+        (1.50, 'easeInOutSine', dict(GUARD_POSE)),
+    ])
+    a.sound(0.0, 'slam').sound(0.23, 'thud').sound(0.8, 'grunt').sound(1.12, 'step')
+    return fought(a, both=True, clear='')
 
 
 def b_charge_windup():
-    """0.45 s (BossState.CHARGE_WINDUP, 9 t). Head snaps down like a bull, one paw of the right foot,
-    arms swept back: the tequila rush is coming, now."""
-    a = angry(B('charge_windup', 0.45, 'hold'))
-    a.rot('torso', [(0, [0, 0, 0]), (0.12, [34, 0, 0], 'easeOutExpo'), (0.45, [40, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 0]), (0.1, [-30, 0, 0]), (0.25, [30, 0, 0], 'easeInQuad'), (0.45, [16, 0, 0])])
-    a.rot('leg_l', [(0, [0, 0, 0]), (0.45, [-16, 0, 0])])
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.12, [56, 0, 26 * s], 'easeOutExpo'), (0.45, [62, 0, 22 * s])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.12, [0, -2, 0]), (0.45, [0, -2.5, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.12, [1.08, 0.92, 1.08]), (0.45, [1.12, 0.88, 1.12])], 'lin')
-    a.sound(0.25, 'step').sound(0.3, 'roar_small')
-    return a
+    """0.7 s (BossState.CHARGE_WINDUP, 14 t; phase two goes at 9). Down goes his head like a bull's, a paw of the right foot throwing dirt behind him, another, both fists back: now."""
+    a = angry(B('charge_windup', 0.7, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.12, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -1.8, 1.8], torso=[12, 0, 0], body=.90, **two([26, 0, 50], 1.1), leg_r=[-46, 0, 6], leg_l=[14, 0, -8])),
+        (.26, 'easeInCubic', dict(hip=[11, 0, 0], at=[0, -2.2, 2.6], torso=[16, 0, 0], body=.86, **two([44, 0, 56], 1.2), leg_r=[44, 0, 8], leg_l=[10, 0, -8])),
+        (.42, 'easeOutQuad', dict(hip=[12, 0, 0], at=[0, -2.4, 3.0], torso=[17, 0, 0], body=.84, **two([50, 0, 58], 1.25), leg_r=[-38, 0, 7], leg_l=[8, 0, -8])),
+        (.55, 'easeInCubic', dict(hip=[13, 0, 0], at=[0, -2.8, 3.6], torso=[19, 0, 0], body=.82, **two([58, 0, 60], 1.3), leg_r=[42, 0, 9], leg_l=[-8, 0, -9])),
+        (.70, 'easeInOutSine', dict(hip=[15, 0, 0], at=[0, -3.2, 4.4], torso=[22, 0, 0], body=.78, **two([66, 0, 62], 1.4), leg_r=[36, 0, 9], leg_l=[-24, 0, -9])),
+    ])
+    a.sound(0.02, 'tell_heavy').sound(0.2, 'step').sound(0.3, 'roar_small').sound(0.52, 'step')
+    return fought(a, .75, both=True)
 
 
 def b_charge():
-    """0.4 s loop (BossState.CHARGE). Flat-out, head down, arms back, short furious strides."""
+    """0.4 s loop (BossState.CHARGE). Flat out behind his own forehead, both fists streaming, his feet a blur."""
     a = angry(B('charge', 0.4, True))
-    a.rot('torso', [(0, [38, 0, -3]), (0.2, [38, 0, 3]), (0.4, [38, 0, -3])])
-    a.rot('leg_r', [(0, [50, 0, 0]), (0.2, [-56, 0, 0]), (0.4, [50, 0, 0])])
-    a.rot('leg_l', [(0, [-56, 0, 0]), (0.2, [50, 0, 0]), (0.4, [-56, 0, 0])])
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [64, 0, 22 * s]), (0.2, [54, 0, 26 * s]), (0.4, [64, 0, 22 * s])])
-    a.pos('root', [(0, [0, -1.5, 0]), (0.1, [0, 0.5, 0]), (0.2, [0, -1.5, 0]), (0.3, [0, 0.5, 0]), (0.4, [0, -1.5, 0])])
+    a.rot('root', [(0, [14, 3, 3]), (.2, [16, -3, -3]), (.4, [14, 3, 3])])
+    a.rot('torso', [(0, [16, -4, 0]), (.1, [20, 0, 0]), (.2, [16, 4, 0]), (.3, [20, 0, 0]), (.4, [16, -4, 0])])
+    for arm, s, p in (('arm_r', 1, 0), ('arm_l', -1, 1)):
+        a.rot(arm, [(0, [66 + 10 * p, 0, 56 * s]), (.1, [76, 0, 64 * s]), (.2, [66 + 10 * (1 - p), 0, 56 * s]), (.3, [76, 0, 64 * s]), (.4, [66 + 10 * p, 0, 56 * s])])
+        stretch(a, arm, [(0, 1.3)])
+    a.rot('leg_r', [(0, [72, 0, 4]), (.2, [-72, 0, 4]), (.4, [72, 0, 4])])
+    a.rot('leg_l', [(0, [-72, 0, -4]), (.2, [72, 0, -4]), (.4, [-72, 0, -4])])
+    a.pos('root', [(0, [0, -1.2, 0]), (.1, [0, 1.3, 0]), (.2, [0, -1.2, 0]), (.3, [0, 1.3, 0]), (.4, [0, -1.2, 0])])
+    a.scale('body', [(0, [1.05, .92, 1.05]), (.1, [.95, 1.08, .95]), (.2, [1.05, .92, 1.05]), (.3, [.95, 1.08, .95]), (.4, [1.05, .92, 1.05])])
     a.sound(0.0, 'step').sound(0.2, 'step')
-    return a
+    return fought(a, both=True, clear='')
 
 
 def b_stagger():
@@ -774,80 +865,89 @@ def b_stagger():
         a.rot(brow, [(0, [0, 0, -12 * s]), (2.0, [0, 0, 6 * s])])
     a.scale('body', [(0, [1.15, 0.85, 1.15]), (0.3, [0.95, 1.05, 0.95]), (2.0, [1, 1, 1])], 'lin')
     a.sound(0.0, 'thud').sound(0.5, 'grunt')
-    return a
+    return fought(a, both=True, clear='')
 
 
 def b_blink():
-    """0.6 s loop (BossState.BLINK, a cycle per blink: 12 t, 9 in phase two at 1.33x speed). He comes
-    out of the puff mid-wind-up (0.3 s: the teleport, body popping back to size), then a straight
-    right (0.45 s: the hit), then recoils into the next vanish."""
-    a = angry(B('blink', 0.6, True))
-    a.rot('arm_r', [(0, [20, 0, 30]), (0.3, [40, 10, 26]), (0.45, [-92, -6, 6], 'easeInExpo'), (0.52, [-88, -6, 6]),
-                    (0.6, [20, 0, 30], 'easeInOutQuad')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.3, 1), (0.45, 1.9, 'easeInExpo'), (0.52, 1.8), (0.6, 1)])
-    a.rot('arm_l', [(0, [-60, 0, -20]), (0.6, [-60, 0, -20])])
-    a.rot('torso', [(0, [0, 30, 0]), (0.3, [6, 36, 0]), (0.45, [14, -30, 0], 'easeInExpo'), (0.6, [0, 30, 0])], 'lin')
-    a.scale('root', [(0, [0.15, 1.5, 0.15]), (0.25, [0.15, 1.5, 0.15]), (0.32, [1.15, 0.9, 1.15], 'easeOutBack'),
-                     (0.42, [1, 1, 1]), (0.55, [1, 1, 1]), (0.6, [0.15, 1.5, 0.15], 'easeInExpo')], 'lin')
-    a.sound(0.3, 'whoosh').sound(0.43, 'swing')
-    return a
+    """0.9 s loop (BossState.BLINK, a cycle per blink: 18 t, 9 in phase two at twice the speed). He draws himself in and is gone (0.33 s), and is there again already wound up, on his
+    back foot (0.35 s: the teleport), coiling (that is your moment); a straight right with all of him behind it (0.75 s: the hit)."""
+    a = angry(B('blink', 0.9, True))
+    fa.poses(a, [
+        (0, None, dict(hip=[2, 0, 0], at=[0, -.4, -1], torso=[8, -10, 0], r=[-60, -10, 20], rr=1.2, r_at=[0, 0, -3], l=[-30, 0, -50], lr=1.0, leg_r=[10, 0, 6], leg_l=[-10, 0, -6])),
+        (.18, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -2.6, 0], torso=[14, 0, 0], r=[-40, -20, 10], rr=1.0, r_at=[0, 0, -2], l=[-40, 20, -10], leg_r=[-12, 0, 5], leg_l=[-12, 0, -5])),
+        (.36, 'step', dict(hip=[-6, 14, 6], at=[.8, 0, 2.6], torso=[-10, 22, 7], r=[34, 0, 58], rr=1.0, r_at=[-1, 0, 2], l=[-92, 18, -12], lr=1.4, leg_r=[22, 0, 10], leg_l=[-26, 0, -4])),
+        (.64, 'easeOutQuad', dict(hip=[-9, 20, 8], at=[1, -.4, 3.4], torso=[-14, 30, 9], r=[50, 0, 68])),
+        (.75, 'strike', dict(hip=[10, -12, -4], at=[-.4, .2, -4.2], torso=[16, -20, -5], r=[-92, -8, 4], rr=2.1, r_at=[0, 0, -6], l=[24, 0, -60], lr=1.0, leg_r=[-32, 0, 4], leg_l=[28, 0, -10])),
+        (.82, 'easeOutQuad', dict(hip=[8, -10, -4], at=[-.4, -.4, -3.4], torso=[14, -18, -4], r=[-88, -12, 4], rr=1.8)),
+        (.90, 'easeInOutSine', dict(hip=[2, 0, 0], at=[0, -.4, -1], torso=[8, -10, 0], r=[-60, -10, 20], rr=1.2, r_at=[0, 0, -3], l=[-30, 0, -50], lr=1.0, leg_r=[10, 0, 6], leg_l=[-10, 0, -6])),
+    ], wrist=None)
+    a.scale('root', [(0, [1, 1, 1]), (.12, [1, 1, 1]), (.21, [1.16, .82, 1.16], 'easeOutQuad'), (.33, [.12, 1.7, .12], 'easeInExpo'), (.349, [.02, 1.9, .02]), (.35, [.3, 1.6, .3]),
+                     (.41, [1.12, .92, 1.12], 'easeOutBack'), (.48, [1, 1, 1]), (.9, [1, 1, 1])], 'lin')
+    a.sound(0.32, 'whoosh').sound(0.40, 'tell').sound(0.72, 'swing')
+    return fought(a, clear='rl', weapon=None)
 
 
 def b_gatling():
-    """3.5 s (BossState.GATLING, 70 t). Pulls the potato gatling (0.3 s), levels it (0.7 s), barrels
-    spin up, fires from 0.75 s to 2.75 s with recoil shaking him, lowers it smoking."""
+    """3.5 s (BossState.GATLING, 70 t). Out comes the potato gatling (0.3 s), his left fist under the barrels, feet apart; it runs up, and he leans into two seconds of it (0.75 to
+    2.75 s), shaken to pieces and loving it; then he tips it up and blows the smoke off (3.05 s)."""
     a = angry(B('gatling', 3.5, 'hold'))
-    a.vis('potato_gun', False, [(0.3, True), (3.3, False)])
-    recoil = [(round(0.75 + 0.05 * i, 2), [-94 if i % 2 else -88, -8, 8]) for i in range(41)]
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.3, [30, 0, 30]), (0.7, [-90, -8, 8], 'easeOutBack')] + recoil
-          + [(3.0, [-60, -8, 14]), (3.5, [-20, 0, 24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.7, 1.25), (2.75, 1.25), (3.5, 1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.7, [-80, 30, 0]), (2.75, [-80, 30, 0]), (3.5, [-20, 0, -24])])
-    stretch(a, 'arm_l', [(0, 1), (0.7, 1.4), (2.75, 1.4), (3.5, 1)])
-    a.rot('gun_barrels', [(0, [0, 0, 0]), (0.7, [0, 0, 0]), (0.75, [0, 120, 0])]
-          + [(round(0.8 + 0.1 * i, 2), [0, 120 + 300 * (i + 1), 0]) for i in range(20)]
-          + [(3.3, [0, 6720, 0], 'easeOutQuad')], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.7, [-10, 0, 0])]
-          + [(round(0.75 + 0.1 * i, 2), [-12 if i % 2 else -8, 0, 2 if i % 2 else -2]) for i in range(21)]
-          + [(3.5, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.7, [1.05, 0.97, 1.05])]
-            + [(round(0.75 + 0.05 * i, 2), [1.03, 0.98, 1.03] if i % 2 else [1.06, 0.95, 1.06]) for i in range(41)]
-            + [(3.5, [1, 1, 1])], 'lin')
-    a.sound(0.3, 'cloth').sound(0.6, 'keys').sound(3.0, 'hiccup')
-    return a
+    a.vis('potato_gun', False, [(0.3, True), (3.36, False)])
+    aim = dict(hip=[8, 0, 0], at=[0, -2.0, 1.4], torso=[-2, 8, 0], r=[-92, -10, 10], rr=1.15, r_at=[0, 0, -3], l=[-88, 52, 0], lr=1.7, l_at=[-1, 0, -7], leg_r=[26, 0, 14], leg_l=[-30, 0, -12], body=.95)
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, **HOME)),
+        (.16, 'easeOutQuad', dict(hip=[2, 16, 0], torso=[10, 16, 0], r=[34, 0, 36], rr=1.0, l=[-50, 0, -30], leg_r=[14, 0, 9], leg_l=[-14, 0, -7])),
+        (.36, 'easeOutBack', dict(hip=[-4, 4, 0], at=[0, .6, .6], torso=[-10, 4, 0], r=[-112, -6, 12], rr=1.2, r_at=[0, 0, -2], l=[-70, 30, -20], lr=1.4, l_at=[0, 0, -4], body=1.08)),
+        (.66, 'easeInOutSine', aim),
+        (2.76, None, dict(aim, hip=[12, 0, 0], at=[0, -2.4, 3.2])),
+        (2.92, 'easeOutQuad', dict(hip=[0, 0, 0], at=[0, -.6, 1.6], torso=[-6, 0, 0], r=[-86, -14, 8], rr=1.0, l=[-20, 0, -40], lr=1.0, l_at=[0, 0, 0], leg_r=[8, 0, 9], leg_l=[-8, 0, -8], body=1.0)),
+        (3.06, 'easeInOutSine', dict(torso=[6, -4, 0], r=[-128, -34, 4], rr=1.0, r_at=[1, 0, -5], body=1.05)),
+        (3.18, 'easeOutQuad', dict(torso=[12, -6, 0], body=.95)),
+        (3.50, 'easeInOutSine', dict(GUARD_POSE, **HOME)),
+    ], wrist=None)
+    # what it does to him: every round through his arms, his belly and his heels
+    n = 41
+    a.rot('gun_barrels', [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.75, [0, 200, 0], 'easeInQuad')] + [(round(0.8 + 0.1 * i, 2), [0, 230 + 300 * (i + 1), 0]) for i in range(20)] + [(3.3, [0, 6860, 0], 'easeOutQuad')], 'lin')
+    a.rot('potato_gun', [(0, [0, 0, 0])] + [(round(.75 + .05 * i, 2), [4 if i % 2 else -5, 0, 2 if i % 4 < 2 else -2]) for i in range(n)] + [(2.85, [0, 0, 0])], 'lin')
+    a.rot('torso', [(round(.75 + .1 * i, 2), [-4 if i % 2 else 1, 8 + 5 * math.sin(i * .9), 2.5 if i % 2 else -2.5]) for i in range(20)], 'lin')
+    a.scale('body', [(round(.75 + .05 * i, 2), [1.05, .93, 1.05] if i % 2 else [1.0, .98, 1.0]) for i in range(n)], 'lin')
+    a.pos('root', [(round(.75 + .1 * i, 2), [.35 if i % 2 else -.35, -2.0, 1.4 + 1.8 * i / 20]) for i in range(20)], 'lin')
+    a.sound(0.3, 'cloth').sound(0.42, 'tell').sound(0.6, 'keys').sound(3.1, 'puff')
+    return fought(a, both=True, clear='')
 
 
 def b_uppercut():
-    """1.1 s (BossState.UPPERCUT, 22 t). Spatula low behind him, crouched (tracks you to 0.4 s), then
-    an uppercut that scoops you into the air (0.6 s)."""
+    """1.1 s (BossState.UPPERCUT, 22 t). He drops, the spatula trailing on the ground behind him (tracks you to 0.4 s), and comes up through you with it, off both feet (0.6 s)."""
     a = angry(B('uppercut', 1.1, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.4, [48, 0, 30], 'easeOutQuad'), (0.5, [52, 0, 28]),
-                    (0.6, [-200, 0, 16], 'easeInExpo'), (0.8, [-206, 0, 14]), (1.1, [-120, 0, 30], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.5, 1.1), (0.6, 1.5, 'easeInExpo'), (0.9, 1.4), (1.1, 1.1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.4, [-50, 0, -40]), (0.6, [30, 0, -30]), (1.1, [-20, 0, -24])])
-    a.rot('torso', [(0, [0, 0, 0]), (0.4, [30, 18, 0], 'easeOutQuad'), (0.6, [-28, -10, 0], 'easeInExpo'),
-                    (1.1, [-10, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.4, [0, -3.5, 0]), (0.6, [0, 2.5, 0], 'easeInExpo'), (1.1, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.4, [1.14, 0.86, 1.14]), (0.6, [0.86, 1.2, 0.86], 'easeInExpo'), (1.1, [1, 1, 1])], 'lin')
-    a.sound(0.3, 'grunt').sound(0.56, 'swing')
-    return a
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE)),
+        (.20, 'easeOutQuad', dict(hip=[3, 11, 4], at=[1, -3.0, .8], torso=[6, 13, 8], body=.86, r=[24, 0, 44], rr=1.15, l=[-70, 14, -14], lr=1.2, leg_r=[-26, 0, 12], leg_l=[-34, 0, -8], wrist=[-10, 0, 0])),
+        (.48, 'easeInOutSine', dict(hip=[5, 14, 6], at=[1.4, -4.4, 1.6], torso=[10, 17, 10], body=.76, r=[42, 0, 52], rr=1.25, l=[-78, 16, -10], lr=1.3, leg_r=[-40, 0, 14], leg_l=[-46, 0, -10], wrist=[-26, 0, 0])),
+        (.60, 'strike', dict(hip=[-8, -6, -3], at=[0, 3.2, -2.6], torso=[-10, -10, -6], body=1.26, r=[-128, -6, 8], rr=1.7, r_at=[0, 0, -4], l=[30, 0, -58], lr=1.1, leg_r=[30, 0, 4], leg_l=[8, 0, -6], wrist=[-14, 0, 0])),
+        (.70, 'easeOutQuad', dict(hip=[-16, -10, -4], at=[0, 5.0, -2.0], torso=[-20, -14, -8], body=1.18, r=[-196, 0, 12], rr=1.5, r_at=[0, 0, 0], l=[44, 0, -66], leg_r=[40, 0, 5], leg_l=[-20, 0, -6], wrist=[26, 0, 0])),
+        (.86, 'easeInQuad', dict(hip=[-2, -4, 0], at=[0, -1.6, -.6], torso=[6, -4, 0], body=.88, r=[-150, 0, 34], rr=1.2, l=[-10, 0, -54], leg_r=[-14, 0, 9], leg_l=[-14, 0, -9], wrist=[-16, 0, 0])),
+        (1.10, 'easeInOutSine', dict(GUARD_POSE)),
+    ])
+    a.sound(0.18, 'grunt').sound(0.38, 'tell').sound(0.55, 'swing').sound(0.88, 'step')
+    return fought(a, .6)
 
 
 def b_air_spike():
-    """1.5 s, held (BossState.AIR_SPIKE). Leaps after you (0.0 s), spatula over his head on the way
-    up, spikes you back down at the top (0.45 s), and falls (the landing is leap_land)."""
+    """1.5 s, held (BossState.AIR_SPIKE). Straight up after you, the spatula coming over (0.0 s); level with you he folds in the middle and swats you back down (0.45 s); and drops
+    after it (the landing is leap_land)."""
     a = angry(B('air_spike', 1.5, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.rot('arm_r', [(0, [-120, 0, 30]), (0.3, [-206, 10, 20], 'easeOutQuad'), (0.38, [-210, 10, 20]),
-                    (0.45, [-30, 0, 10], 'easeInExpo'), (1.5, [-60, 0, 40])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.1), (0.38, 1.3), (0.45, 1.6, 'easeInExpo'), (0.8, 1.2), (1.5, 1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.3, [-160, 0, -30]), (0.45, [20, 0, -40], 'easeInExpo'), (1.5, [-60, 0, -60])])
-    a.rot('root', [(0, [-10, 0, 0]), (0.38, [-18, 0, 0]), (0.45, [40, 0, 0], 'easeInExpo'), (1.5, [30, 0, 0])], 'lin')
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [20, 0, 0]), (0.3, [-60, 0, 0]), (0.45, [-30, 0, 0]), (1.5, [10, 0, 0])])
-    a.sound(0.0, 'jump').sound(0.42, 'swing').sound(0.45, 'roar_small')
-    return a
+    fa.poses(a, [
+        (0, None, dict(hip=[-12, -6, -3], at=[0, 0, 0], torso=[-14, -8, -5], body=1.24, r=[-180, 0, 14], rr=1.45, l=[34, 0, -60], lr=1.1, leg_r=[34, 0, 5], leg_l=[14, 0, -6], wrist=[20, 0, 0], **HOME)),
+        (.20, 'easeInOutSine', dict(hip=[-16, 0, 0], torso=[-26, 0, 0], body=1.06, **two([-204, 0, 16], 1.5), **legs(-30, -50, 7), wrist=[38, 0, 0])),
+        (.35, 'easeInOutSine', dict(hip=[-20, 0, 0], torso=[-32, 0, 0], body=1.0, **two([-214, 0, 16], 1.55), **legs(-50, -66, 8), wrist=[50, 0, 0])),
+        (.45, 'strike', dict(hip=[30, 0, 0], torso=[36, 0, 0], body=.82, **two([-46, 0, 8], 1.8), **legs(-58, -46, 9), wrist=[-10, 0, 0])),
+        (.56, 'easeOutQuad', dict(hip=[42, 0, 0], torso=[34, 0, 0], body=.90, **two([-18, 0, 14], 1.5), **legs(-20, -10, 9), wrist=[-22, 0, 0])),
+        (.90, 'easeInOutSine', dict(hip=[58, 0, 0], torso=[14, 0, 0], body=1.12, **two([-150, 0, 60], 1.4), **legs(24, 34, 10), wrist=[10, 0, 0])),
+        (1.50, 'easeOutQuad', dict(hip=[74, 0, 0], torso=[8, 0, 0], body=1.2, **two([-146, 0, 70], 1.4), **legs(14, 26, 11))),
+    ])
+    a.sound(0.0, 'jump').sound(0.22, 'tell_heavy').sound(0.41, 'swing').sound(0.45, 'roar_small')
+    return fought(a, .45, both=True, clear='')
 
 
 def b_slam():
@@ -872,41 +972,54 @@ def b_slam():
 
 
 def b_breath():
-    """3.0 s. A swig held in his cheeks, the lighter under his chin, and a cone of burning tequila
-    sprayed from 0.8 s to 2.6 s."""
+    """3.0 s (BossState.BREATH). A pull at the bottle until his cheeks are round (to 0.5 s), tossed over his shoulder, the lighter up under his chin; his whole belly goes into it
+    (0.8 to 2.6 s), getting smaller as it empties; and a burp with the last of it (2.72 s)."""
     a = angry(B('breath', 3.0, 'hold'))
-    a.vis('bottle', True, [(0.55, False)])
-    a.scale('bottle_liquid', [(0, [1, 0.5, 1])], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.15, DRINK_R, 'easeInOutSine'), (0.45, DRINK_R), (0.6, [-20, 0, 24], 'easeInOutSine'),
-                    (3.0, [-20, 0, 24])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.15, 1.6), (0.45, 1.6), (0.6, 1)])
-    a.rot('bottle', [(0, [0, 0, 0]), (0.15, BOTTLE_UP), (0.45, BOTTLE_UP), (0.6, [0, 0, 0])])
+    a.vis('bottle', True, [(0.58, False)])
+    a.scale('bottle_liquid', [(0, [1, 0.5, 1]), (.15, [1, 0.5, 1]), (.48, [1, 0, 1])], 'lin')
+    a.rot('bottle', [(0, [0, 0, 0]), (0.15, BOTTLE_UP, 'easeOutQuad'), (0.46, BOTTLE_UP), (0.6, [0, 0, 0])], 'lin')
     a.scale('lighter', [(0, SHOWN)], 'lin')
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.5, [-20, 0, -24]), (0.75, [-90, 40, 0], 'easeOutQuad'), (2.6, [-90, 40, 0]),
-                    (3.0, [-20, 0, -24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (0.5, 1), (0.75, 1.4), (2.6, 1.4), (3.0, 1)])
-    a.scale('body', [(0, [1, 1, 1]), (0.45, [1.12, 1.05, 1.12], 'easeOutBack'), (0.8, [1.14, 1.06, 1.14])]
-            + [(round(0.9 + 0.1 * i, 2), [0.96, 1.04, 0.96] if i % 2 else [0.94, 1.06, 0.94]) for i in range(17)]
-            + [(3.0, [1, 1, 1])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.5, [-14, 0, 0]), (0.8, [14, 0, 0], 'easeOutQuad'), (1.7, [14, -16, 0]),
-                    (2.6, [14, 16, 0]), (3.0, [0, 0, 0], 'easeInOutSine')])
-    a.sound(0.2, 'glug').sound(0.7, 'flick').sound(0.8, 'whoosh').sound(1.2, 'flame').sound(1.8, 'flame').sound(2.4, 'flame')
-    return a
+    spit = dict(hip=[7, 0, 0], at=[0, -1.8, -1.0], torso=[11, 0, 0], r=[44, 0, 54], rr=1.2, l=[-96, 24, 0], lr=1.55, l_at=[-1, -5, -6], leg_r=[24, 0, 12], leg_l=[-28, 0, -10])
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, **HOME)),
+        (.15, 'easeOutQuad', dict(hip=[-6, 0, 0], at=[0, 0, .8], torso=[-16, 0, 0], r=DRINK_R, rr=1.6, l=[-10, 0, -34], leg_r=[8, 0, 8], leg_l=[-8, 0, -8])),
+        (.46, 'easeInOutSine', dict(hip=[-9, 0, 0], at=[0, .4, 1.2], torso=[-22, 0, 0], r=[DRINK_R[0] - 8, DRINK_R[1], 0], rr=1.65, l=[-30, 10, -30], lr=1.1)),
+        (.60, 'easeOutQuad', dict(hip=[-12, 6, 0], at=[0, .8, 2.0], torso=[-24, 8, 0], r=[-160, 0, 90], rr=1.4, l=[-58, 44, 0], lr=1.45, l_at=[-2, -1, -7])),
+        (.72, 'easeInOutSine', dict(hip=[-14, 0, 0], at=[0, .9, 2.4], torso=[-26, 0, 0], r=[20, 0, 60], rr=1.1)),
+        (.80, 'strike', spit),
+        (2.55, None, dict(spit, hip=[9, 0, 0], at=[0, -2.8, -2.2], torso=[18, 0, 0], r=[58, 0, 50], l=[-104, 24, 0])),
+        (2.68, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, -1.4, 0], torso=[2, 0, 0], r=[10, 0, 34], rr=1.0, l=[-30, 0, -34], lr=1.0, l_at=[0, 0, 0], leg_r=[4, 0, 8], leg_l=[-4, 0, -8])),
+        (2.76, 'easeOutBack', dict(hip=[-4, 0, 0], at=[0, 1.0, .4], torso=[-12, 0, 0])),
+        (3.00, 'easeInOutSine', dict(GUARD_POSE)),
+    ], wrist=None)
+    a.scale('body', [(0, [1, 1, 1]), (.2, [1.05, 1.0, 1.05]), (.46, [1.17, 1.03, 1.17], 'easeInOutSine'), (.72, [1.24, 1.05, 1.24], 'easeOutBack'), (.80, [.96, 1.0, .96], 'easeInCubic')]
+            + [(round(.9 + .1 * i, 2), [(1.01 if i % 2 else .96) - .006 * i, (.98 if i % 2 else 1.03) - .008 * i, (1.01 if i % 2 else .96) - .006 * i]) for i in range(17)]
+            + [(2.68, [1.06, .90, 1.06]), (2.76, [.95, 1.10, .95], 'easeOutQuad'), (3.0, [1, 1, 1], 'easeInOutSine')], 'lin')
+    a.sound(0.18, 'glug').sound(0.32, 'glug').sound(0.58, 'tell_heavy').sound(0.7, 'flick').sound(0.8, 'whoosh').sound(1.2, 'flame').sound(1.8, 'flame').sound(2.4, 'flame').sound(2.74, 'burp')
+    return fought(a, both=True, clear='')
 
 
 def b_throw():
-    """2.0 s. Lights the rag (0.5 s), winds up over his head, hurls the molotov (1.1 s)."""
+    """2.0 s (BossState.THROW). The rag over the lighter (lit at 0.5 s), a look at it, a look at you; right back on his heel with it (0.95 s), and he throws himself after it (1.1 s), one
+    leg up behind him."""
     a = angry(B('throw', 2.0, 'hold'))
     a.vis('molotov', True, [(1.12, False)])
-    a.vis('lighter', False, [(0.3, True), (0.8, False)])
-    a.rot('arm_r', [(0, [-40, -20, 10]), (0.3, [-60, -40, 0]), (0.75, [-60, -40, 0]), (1.0, [-200, 20, 20], 'easeInOutSine'),
-                    (1.12, [-90, -10, 10], 'easeInExpo'), (1.35, [-20, -30, 0], 'easeOutQuad'), (2.0, [-20, 0, 24])], 'lin')
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.3, [-70, 40, 0], 'easeOutQuad'), (0.75, [-70, 40, 0]), (1.0, [-60, 0, -60]),
-                    (1.4, [-20, 0, -30]), (2.0, [-20, 0, -24])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (1.0, [-18, 20, 0], 'easeInOutSine'), (1.12, [20, -20, 0], 'easeInExpo'),
-                    (1.5, [12, -10, 0]), (2.0, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.sound(0.4, 'flick').sound(0.55, 'flame').sound(1.08, 'swing')
-    return a
+    a.vis('lighter', False, [(0.2, True), (0.72, False)])
+    a.scale('molotov_flame', [(0, HIDDEN), (.48, HIDDEN), (.5, [1.5, 1.5, 1.5])] + [(round(.56 + .06 * i, 2), [1.12, .9, 1.12] if i % 2 else [.9, 1.12, .9]) for i in range(10)], 'lin')
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, **HOME)),
+        (.30, 'easeOutQuad', dict(hip=[2, 0, 0], at=[0, -1.0, 0], torso=[12, 0, 0], body=.97, r=[-82, -34, 0], rr=1.35, r_at=[0, 0, -5], l=[-76, 38, 0], lr=1.4, l_at=[0, -1, -6], leg_r=[-6, 0, 8], leg_l=[6, 0, -8])),
+        (.52, 'easeInOutSine', dict(torso=[16, 0, 0], l=[-82, 44, 0], body=.95)),
+        (.64, 'easeOutBack', dict(hip=[-4, 6, 0], at=[0, .3, .6], torso=[-8, 6, 4], body=1.06, r=[-104, -10, 14], rr=1.4, r_at=[0, 0, -2], l=[-20, 0, -44], lr=1.0, l_at=[0, 0, 0])),
+        (.80, 'easeInOutSine', dict(hip=[-8, 13, 7], at=[1.2, -.8, 2.2], torso=[-12, 20, 9], body=1.0, r=[-168, 30, 66], rr=1.15, r_at=[-2, 1, 1], l=[-96, 20, -8], lr=1.4, leg_r=[20, 0, 12], leg_l=[-32, 0, -4])),
+        (.98, 'easeInOutSine', dict(hip=[-11, 17, 9], at=[1.6, -1.4, 3.0], torso=[-16, 25, 11], body=.94, r=[-186, 34, 76], rr=1.2, l=[-100, 22, -6], lr=1.48, leg_r=[24, 0, 14], leg_l=[-40, 0, -4])),
+        (1.10, 'strike', dict(hip=[12, -12, -5], at=[-.6, .6, -4.0], torso=[20, -18, -6], body=1.12, r=[-74, -18, 6], rr=1.7, r_at=[0, 0, -5], l=[30, 0, -56], lr=1.1, leg_r=[-10, 0, 4], leg_l=[20, 0, -8])),
+        (1.24, 'easeOutQuad', dict(hip=[22, -18, -7], at=[-1.0, -.6, -4.6], torso=[24, -24, -8], body=.92, r=[-24, -34, 4], rr=1.3, l=[48, 0, -70], leg_r=[62, 0, 6], leg_l=[-14, 0, -10])),
+        (1.55, 'easeInOutSine', dict(hip=[8, -6, -2], at=[-.4, -1.2, -1.6], torso=[10, -8, -2], body=1.0, r=[-20, 0, 26], rr=1.0, r_at=[0, 0, 0], l=[0, 0, -40], lr=1.0, leg_r=[10, 0, 7], leg_l=[-6, 0, -7])),
+        (2.00, 'easeInOutSine', dict(GUARD_POSE)),
+    ], wrist=None)
+    a.sound(0.4, 'flick').sound(0.5, 'flame').sound(0.78, 'tell').sound(1.06, 'swing').sound(1.3, 'step')
+    return fought(a, 1.1, clear='')
 
 
 def b_drink_handle():
@@ -1032,34 +1145,37 @@ def b_death():
 # ===================================================================== phase one, more combos
 
 def b_dash_combo():
-    """2.5 s (BossState.DASH_COMBO, 50 t). The Taco Tornado: three dashes, a swing at the end of
-    each (hits 0.4 / 0.9 / 1.4 s: forehand, backhand, a chop from overhead), then he spins on the
-    spot twice with the spatula held out (1.6-2.2 s, the hit at 1.9 s). The dashes are the entity's
-    motion; the swings re-aim between them."""
-    a = angry(B('dash_combo', 2.5, 'hold'))
+    """2.75 s (BossState.DASH_COMBO, 55 t; phase two comes in at 5). He coils; the Taco Tornado: three dashes, low, the spatula streaming behind him, and a swing out of the end of each (0.65 forehand, 1.15 backhand, 1.65 a
+    chop from over his head); then he winds himself up and goes round twice with it held out (the hit at 2.15 s), and has to find his feet."""
+    a = angry(B('dash_combo', 2.75, 'hold'))
     a.scale('big_spatula', [(0, SHOWN)], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.2, [-120, 40, 70], 'easeOutQuad'), (0.4, [-70, -70, 0], 'easeInExpo'),
-                    (0.6, [-100, -74, -16], 'easeOutQuad'), (0.9, [-90, 50, 50], 'easeInExpo'),
-                    (1.1, [-200, 0, 20], 'easeOutQuad'), (1.4, [-40, 0, 10], 'easeInExpo'), (1.6, [-90, 0, 90], 'easeOutQuad'),
-                    (2.2, [-90, 0, 90]), (2.5, [-20, 0, 24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.4, 1.4, 'easeInExpo'), (0.6, 1.1), (0.9, 1.4, 'easeInExpo'), (1.1, 1.1),
-                         (1.4, 1.5, 'easeInExpo'), (1.6, 1.6), (2.2, 1.6), (2.5, 1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.4, [20, 0, -40]), (0.9, [-40, 0, -70]), (1.4, [30, 0, -30]),
-                    (1.6, [-90, 0, -90], 'easeOutQuad'), (2.2, [-90, 0, -90]), (2.5, [-20, 0, -24], 'easeInOutSine')], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.2, [10, 34, 0], 'easeOutQuad'), (0.4, [20, -40, 0], 'easeInExpo'), (0.6, [16, -30, 0]),
-                    (0.9, [20, 40, 0], 'easeInExpo'), (1.1, [-20, 0, 0], 'easeOutQuad'), (1.4, [30, 0, 0], 'easeInExpo'),
-                    (1.6, [6, 0, 0]), (2.2, [6, 0, 0]), (2.5, [0, 0, 0])], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (1.6, [0, 0, 0]), (2.2, [0, -720, 0], 'easeInOutQuad'), (2.2 + EPS, [0, 0, 0]),
-                   (2.5, [0, 0, 0])], 'lin')
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (0.2, [-40 * s, 0, 0]), (0.4, [30 * s, 0, 0]), (0.7, [-40 * s, 0, 0]), (0.9, [30 * s, 0, 0]),
-                    (1.2, [-40 * s, 0, 0]), (1.4, [30 * s, 0, 0]), (1.6, [0, 0, 8 * s]), (2.5, [0, 0, 0])])
-    a.pos('root', [(0, [0, 0, 0]), (0.2, [0, 1.5, 0]), (0.4, [0, 0, 0]), (0.7, [0, 1.5, 0]), (0.9, [0, 0, 0]),
-                   (1.2, [0, 1.5, 0]), (1.4, [0, -1, 0]), (1.6, [0, 0, 0]), (2.5, [0, 0, 0])])
-    for t in (0.2, 0.7, 1.2):
+    run = lambda s: dict(leg_r=[52 * s, 0, 5], leg_l=[-52 * s, 0, -5])
+    fa.poses(a, [
+        (0, None, GUARD_POSE),
+        (0.41, 'easeOutQuad', dict(hip=[9, 10, 5], at=[.6, -2.2, 1.4], torso=[6, 15, 7], body=.88, r=[-64, 40, 86], rr=1.2, l=[-88, 14, -12], lr=1.2, wrist=[20, 0, 0], **run(-1))),
+        (0.56, 'easeInOutSine', dict(hip=[14, 12, 6], at=[.6, -1.4, 0], torso=[8, 18, 8], body=1.06, r=[-84, 50, 96], rr=1.25, l=[-60, 0, -40], wrist=[34, 0, 0], **run(1))),
+        (0.65, 'strike', dict(hip=[12, -10, -5], at=[-.6, -1.0, -3.0], torso=[14, -18, -6], body=1.04, r=[-86, -36, 0], rr=1.6, r_at=[1, 0, -8], l=[20, 0, -62], lr=1.1, leg_r=[-32, 0, 4], leg_l=[26, 0, -12], wrist=[-8, 0, 0])),
+        (0.75, 'easeOutQuad', dict(hip=[10, -17, -8], at=[-1.4, -2.0, -2.0], torso=[16, -26, -9], body=.90, r=[-76, -74, 0], rr=1.35, r_at=[3, 0, -9], l=[40, 0, -66], wrist=[-24, 0, 0], **run(-.6))),
+        (1.03, 'easeInOutSine', dict(hip=[22, -17, -8], at=[-1.0, -1.8, -.6], torso=[18, -26, -9], body=1.05, r=[-70, -78, 0], rr=1.35, l=[52, 0, -50], wrist=[-32, 0, 0], **run(1))),
+        (1.15, 'strike', dict(hip=[2, 9, 6], at=[.8, .6, -3.0], torso=[0, 18, 8], body=1.12, r=[-98, 36, 50], rr=1.62, r_at=[0, 0, -2], l=[-24, 0, -78], lr=1.2, leg_r=[26, 0, 8], leg_l=[-28, 0, -6], wrist=[8, 0, 0])),
+        (1.25, 'easeOutQuad', dict(hip=[-4, 13, 8], at=[1.2, 1.2, -1.6], torso=[-8, 22, 10], body=1.08, r=[-150, 40, 66], rr=1.35, r_at=[-2, 1, 0], l=[-60, 0, -60], wrist=[30, 0, 0])),
+        (1.49, 'easeInOutSine', dict(hip=[-4, 4, 2], at=[.2, 3.0, .4], torso=[-20, 4, 0], body=1.14, **two([-198, 0, 18], 1.42), wrist=[42, 0, 0], leg_r=[-34, 0, 6], leg_l=[24, 0, -6])),
+        (1.65, 'strike', dict(hip=[20, 0, 0], at=[0, -.6, -4.0], torso=[32, 0, 0], body=.80, **two([-46, 0, 10], 1.6), wrist=[-10, 0, 0], leg_r=[-30, 0, 9], leg_l=[-24, 0, -9])),
+        (1.75, 'easeOutQuad', dict(hip=[14, 0, 0], at=[0, -2.8, -3.0], torso=[30, 0, 0], body=.88, **two([-42, 0, 14], 1.4), wrist=[-14, 0, 0])),
+        (1.93, 'easeInOutSine', dict(hip=[6, 44, 0], at=[0, -2.2, -.6], torso=[8, 24, 0], body=.90, r=[-84, 60, 90], rr=1.3, r_at=[-1, 0, 0], l=[-84, -30, -70], lr=1.2, leg_r=[-16, 0, 12], leg_l=[-16, 0, -12], wrist=[20, 0, 0])),
+        (2.05, 'easeInQuad', dict(torso=[4, 0, 6], at=[0, 1.0, 0], body=1.08, r=[-90, 20, 92], rr=1.7, l=[-90, -20, -92], lr=1.5, leg_r=[10, 0, 20], leg_l=[10, 0, -20], wrist=[4, 0, 0])),
+        (2.45, None, dict(torso=[2, 0, 9], at=[0, .8, 0], body=1.05, r=[-90, 16, 90], rr=1.6, l=[-90, -16, -90], lr=1.4)),
+        (2.57, 'easeOutQuad', dict(torso=[6, -8, -8], at=[1.2, -1.0, 0], body=.95, r=[-60, -10, 60], rr=1.2, l=[-40, 0, -70], lr=1.1, leg_r=[-12, 0, 12], leg_l=[18, 0, -10])),
+        (2.75, 'easeInOutSine', dict(GUARD_POSE)),
+    ])
+    turn_ = a.bones['root']['rotation']
+    for k in [k for k in turn_ if float(k) > 1.93]:
+        turn_.pop(k)
+    a.rot('root', [(2.05, [3, -40, 0], 'easeInQuad'), (2.45, [3, -640, 0]), (2.57, [2, -724, -6], 'easeOutQuad'), (2.571, [2, -4, -6]), (2.75, GUARD_POSE['hip'], 'easeInOutSine')], 'lin')
+    for t in (0.43, 0.93):
         a.sound(t, 'whoosh')
-    a.sound(0.38, 'swing').sound(0.88, 'swing').sound(1.38, 'swing').sound(1.6, 'roar_small').sound(1.85, 'swing')
-    return a
+    a.sound(0.49, 'tell').sound(0.61, 'swing').sound(0.97, 'tell').sound(1.11, 'swing').sound(1.39, 'tell_heavy').sound(1.6, 'swing').sound(1.87, 'roar_small').sound(2.07, 'swing').sound(2.27, 'swing').sound(2.55, 'step')
+    return fought(a, .65, 1.15, 1.65, 2.15, clear='l')
 
 
 def b_van_kick():
@@ -1075,7 +1191,7 @@ def b_van_kick():
                     (1.2, [-20, 0, 24 * s])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (0.45, [1.08, 0.94, 1.08]), (0.55, [0.92, 1.1, 0.92], 'easeInExpo'), (1.2, [1, 1, 1])], 'lin')
     a.sound(0.4, 'grunt').sound(0.55, 'slam')
-    return a
+    return fought(a, .55, both=True, clear='', weapon=None)
 
 
 def b_grab_lunge():
@@ -1090,7 +1206,7 @@ def b_grab_lunge():
     a.pos('root', [(0, [0, 0, 0]), (0.35, [0, -3, 0]), (0.5, [0, 1, 0], 'easeInExpo'), (1.2, [0, 0, 0])], 'lin')
     a.scale('body', [(0, [1, 1, 1]), (0.35, [1.12, 0.88, 1.12]), (0.5, [0.9, 1.12, 0.9], 'easeInExpo'), (1.2, [1, 1, 1])], 'lin')
     a.sound(0.3, 'grunt').sound(0.45, 'whoosh')
-    return a
+    return fought(a, .5, both=True, clear='', weapon=None)
 
 
 def b_grab_combo():
@@ -1135,7 +1251,7 @@ def b_grab_combo():
     for i in range(4):
         a.sound(round(2.65 + 0.2 * i, 2), 'shake')
     a.sound(3.7, 'grunt').sound(3.95, 'roar_small')
-    return a
+    return fought(a, 3.95, both=True, clear='', weapon=None)
 
 
 # ===================================================================== the rework: defence, chef, drunk, QTE
@@ -1166,45 +1282,61 @@ def b_guard():
     a.rot('cleaver_r', [(0, [0, 0, 0]), (0.12, GUARD_BLADE_R, 'easeOutBack'), (1.2, GUARD_BLADE_R)], 'lin')
     a.rot('cleaver_l', [(0, [0, 0, 0]), (0.12, GUARD_BLADE_L, 'easeOutBack'), (1.2, GUARD_BLADE_L)], 'lin')
     a.sound(0.08, 'clank')
-    return a
+    return fought(a, .4, both=True, clear='', weapon=None)
+
+
+def b_riposte_wind():
+    """0.6 s (BossState.RIPOSTE_WIND, 12 t). What tells you to go: behind the X he sinks and coils back on his heels, the blades grinding in to his chest, a glint off them, shaking to be let go."""
+    a = angry(B('riposte_wind', 0.6, 'hold'))
+    for c in ('cleaver_r', 'cleaver_l'):
+        a.scale(c, [(0, SHOWN)], 'lin')
+    a.rot('cleaver_r', [(0, GUARD_BLADE_R)], 'lin')
+    a.rot('cleaver_l', [(0, GUARD_BLADE_L)], 'lin')
+    coil = dict(hip=[-12, 0, 0], at=[0, -3.4, 4.0], torso=[-8, 0, 0], body=.84, r=GUARD_R, rr=1.5, l=GUARD_L, lr=1.5, leg_r=[-6, 0, 10], leg_l=[40, 0, -9], **HOME)
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 0], at=[0, -2, 0], torso=[12, 0, 0], body=.95, r=GUARD_R, rr=2.0, l=GUARD_L, lr=2.0, leg_r=[-24, 0, 8], leg_l=[24, 0, -8], **HOME)),
+        (.30, 'easeOutQuad', coil),
+        (.40, 'easeInOutSine', dict(coil, hip=[-12, 0, 1.5])),
+        (.50, 'easeInOutSine', dict(coil, hip=[-13, 0, -1.5])),
+        (.60, 'easeInOutSine', dict(hip=[-6, 0, 0], at=[0, -2.4, 2.4], torso=[-4, 0, 0], body=.88, rr=1.7, lr=1.7, leg_r=[-10, 0, 9], leg_l=[34, 0, -8])),
+    ], wrist=None)
+    a.sound(.04, 'tell_heavy')
+    return fought(a, both=True, clear='', weapon=None)
 
 
 def b_riposte():
-    """0.9 s (BossState.RIPOSTE, 18 t). Off the parry: the crossed cleavers shoved into you (0.25 s),
-    then scissored apart, both blades out and down across you (0.6 s)."""
+    """0.9 s (BossState.RIPOSTE, 18 t). Off the parry: the crossed cleavers shoved into you (0.25 s), torn back over both shoulders, and down across you like scissors (0.6 s)."""
     a = angry(B('riposte', 0.9, 'hold'))
     for c in ('cleaver_r', 'cleaver_l'):
         a.scale(c, [(0, SHOWN)], 'lin')
-    a.rot('cleaver_r', [(0, GUARD_BLADE_R), (0.25, [0, 0, 0], 'easeInExpo')], 'lin')
-    a.rot('cleaver_l', [(0, GUARD_BLADE_L), (0.25, [0, 0, 0], 'easeInExpo')], 'lin')
-    a.rot('arm_r', [(0, GUARD_R), (0.25, [-96, -30, 0], 'easeInExpo'), (0.4, [-150, -20, 10], 'easeOutQuad'),
-                    (0.6, [-50, 50, 50], 'easeInExpo'), (0.9, [-20, 0, 24], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, GUARD_L), (0.25, [-96, 30, 0], 'easeInExpo'), (0.4, [-150, 20, -10], 'easeOutQuad'),
-                    (0.6, [-50, -50, -50], 'easeInExpo'), (0.9, [-20, 0, -24], 'easeInOutSine')], 'lin')
-    for arm in ('arm_r', 'arm_l'):
-        stretch(a, arm, [(0, 2.2), (0.25, 2.4, 'easeInExpo'), (0.4, 1.4), (0.6, 1.8, 'easeInExpo'), (0.9, 1)])
-    a.rot('torso', [(0, [12, 0, 0]), (0.25, [20, 0, 0], 'easeInExpo'), (0.4, [-16, 0, 0]), (0.6, [30, 0, 0], 'easeInExpo'),
-                    (0.9, [6, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, -2, 0]), (0.25, [0, -1, -3], 'easeInExpo'), (0.6, [0, -2, -2], 'easeInExpo'), (0.9, [0, 0, 0])], 'lin')
-    a.sound(0.22, 'clank').sound(0.5, 'swing').sound(0.6, 'slam')
-    return a
+    a.rot('cleaver_r', [(0, GUARD_BLADE_R), (.25, GUARD_BLADE_R), (.40, [30, 0, 0], 'easeInOutSine'), (.46, [40, 0, 0]), (.62, [-12, 0, 0], 'easeInCubic'), (.9, [0, 0, 0], 'easeInOutSine')], 'lin')
+    a.rot('cleaver_l', [(0, GUARD_BLADE_L), (.25, GUARD_BLADE_L), (.40, [30, 0, 0], 'easeInOutSine'), (.46, [40, 0, 0]), (.62, [-12, 0, 0], 'easeInCubic'), (.9, [0, 0, 0], 'easeInOutSine')], 'lin')
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 0], at=[0, -2, 0], torso=[12, 0, 0], body=.95, r=GUARD_R, rr=2.0, l=GUARD_L, lr=2.0, leg_r=[-24, 0, 8], leg_l=[24, 0, -8], **HOME)),
+        (.13, 'easeOutQuad', dict(hip=[-6, 0, 0], at=[0, -2.4, 2.4], torso=[-4, 0, 0], body=.88, rr=1.7, lr=1.7, leg_r=[-10, 0, 9], leg_l=[34, 0, -8])),
+        (.25, 'strike', dict(hip=[10, 0, 0], at=[0, -.6, -4.0], torso=[20, 0, 0], body=1.12, rr=2.5, lr=2.5, leg_r=[-40, 0, 6], leg_l=[34, 0, -8])),
+        (.42, 'easeOutQuad', dict(hip=[-8, 0, 0], at=[0, 1.6, -1.4], torso=[-18, 0, 0], body=1.12, **two([-176, 30, 70], 1.35), leg_r=[-26, 0, 8], leg_l=[18, 0, -8])),
+        (.50, 'easeInOutSine', dict(torso=[-22, 0, 0], **two([-184, 34, 76], 1.4))),
+        (.60, 'strike', dict(hip=[16, 0, 0], at=[0, -1.4, -3.8], torso=[26, 0, 0], body=.84, **two([-62, -26, 0], 1.8), r_at=[-1, 0, -5], l_at=[1, 0, -5], leg_r=[-36, 0, 10], leg_l=[-20, 0, -10])),
+        (.68, 'easeOutQuad', dict(hip=[14, 0, 0], at=[0, -2.0, -3.0], torso=[24, 0, 0], body=.92, **two([-40, -40, 0], 1.4))),
+        (.90, 'easeInOutSine', dict(GUARD_POSE, **HOME)),
+    ], wrist=None)
+    a.sound(0.2, 'clank').sound(0.40, 'tell_heavy').sound(0.55, 'swing').sound(0.6, 'slam')
+    return fought(a, .25, .6, both=True, clear='', weapon=None)
 
 
 def b_evade():
-    """0.5 s (BossState.EVADE, 10 t). A drunk's sidestep: a quick hop, leaning away, arms flung out.
-    The hop itself is the entity's motion; the next attack comes straight after."""
+    """0.5 s (BossState.EVADE, 10 t). The drunk's sidestep: he folds in the middle and your swing goes over him, one leg out, and he is up again grinning, already coming."""
     a = angry(B('evade', 0.5, 'hold'))
-    a.rot('root', [(0, [0, 0, 0]), (0.1, [-10, 0, 20], 'easeOutQuad'), (0.35, [-6, 0, 14]), (0.5, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.08, [0, -2, 0]), (0.2, [0, 3, 0], 'easeOutQuad'), (0.35, [0, 0, 0], 'easeInQuad'),
-                   (0.42, [0, -1.5, 0]), (0.5, [0, 0, 0])], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.15, [-40, 0, 90 * s], 'easeOutQuad'), (0.5, [-20, 0, 30 * s])], 'lin')
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (0.15, [-20 * s, 0, 14 * s]), (0.35, [10 * s, 0, 6 * s]), (0.5, [0, 0, 0])])
-    a.scale('body', [(0, [1, 1, 1]), (0.08, [1.12, 0.88, 1.12]), (0.2, [0.92, 1.1, 0.92]), (0.42, [1.08, 0.94, 1.08]),
-                     (0.5, [1, 1, 1])], 'lin')
-    a.sound(0.05, 'whoosh').sound(0.4, 'step')
-    return a
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.10, 'easeOutQuad', dict(hip=[-10, -8, -20], at=[-2.0, -3.4, 1.4], torso=[-24, 0, -12], body=.84, r=[-130, 0, 84], rr=1.2, l=[-60, 0, -96], lr=1.3, leg_r=[-14, 0, 6], leg_l=[-10, 0, -40])),
+        (.26, 'easeInOutSine', dict(hip=[-4, 6, -10], at=[-1.0, 1.2, .6], torso=[-14, 6, -6], body=1.10, r=[-90, 0, 74], l=[-80, 0, -70], leg_r=[24, 0, 8], leg_l=[-18, 0, -18])),
+        (.40, 'easeInQuad', dict(hip=[8, 4, 0], at=[0, -2.4, 0], torso=[12, 6, 0], body=.86, r=[-30, 0, 44], rr=1.0, l=[-34, 0, -44], lr=1.0, leg_r=[-20, 0, 9], leg_l=[-14, 0, -9])),
+        (.50, 'easeOutQuad', dict(GUARD_POSE, wrist=[0, 0, 0])),
+    ], wrist=None)
+    a.sound(0.03, 'whoosh').sound(0.4, 'step')
+    return fought(a, both=True)
 
 
 def b_cleaver_toss():
@@ -1237,7 +1369,7 @@ def b_cleaver_toss():
     for t in (0.18, 0.48, 0.78):
         a.sound(t, 'clank')
     a.sound(0.95, 'roar_small')
-    return a
+    return fought(a, 1.0, both=True, clear='', weapon=None)
 
 
 def b_echo_throw():
@@ -1260,129 +1392,373 @@ def b_echo_throw():
         a.rot(leg, [(0, [-20 * sg, 0, 6 * sg]), (2.2, [-10 * sg, 0, 4 * sg])], 'lin')
     a.pos('root', [(0, [0, -3, 0]), (0.3, [0, 0, 0], 'easeOutBack'), (1.8, [0, 0, 0]), (2.2, [0, 2, 4], 'easeInQuad')], 'lin')
     a.sound(0.78, 'swing').sound(1.38, 'swing')
-    return a
+    return fought(a, .8, 1.4, both=True, clear='', weapon=None)
 
 
 def b_burrito_toss():
-    """1.8 s (BossState.BURRITO_TOSS, 36 t). A giant tortilla up over his head, spun like pizza dough
-    (0.2-0.9 s), then flung flat at you (1.0 s): where it lands, whoever is under it is a burrito."""
+    """1.8 s (BossState.BURRITO_TOSS, 36 t). A giant tortilla up on his fist, spun like a pizza, all of him going round under it to keep it up (0.2-0.8 s); a dip; and it leaves flat at
+    you (1.0 s): where it lands, whoever is under it is a burrito."""
     a = angry(B('burrito_toss', 1.8, 'hold'))
-    a.vis('tortilla', False, [(0.15, True), (1.0, False)])
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.2, [-176, 0, 10], 'easeOutBack'), (0.9, [-176, 0, 10]),
-                    (1.0, [-80, 0, 10], 'easeInExpo'), (1.2, [-60, 0, 20]), (1.8, [-20, 0, 24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.2, 1.4), (0.9, 1.4), (1.0, 1.7, 'easeInExpo'), (1.4, 1)])
-    a.rot('tortilla', [(0, [0, 0, 0]), (0.2, [0, 0, 0]), (0.9, [0, -1080, 0], 'easeInQuad')], 'lin')
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.2, [-150, 0, -40]), (0.9, [-150, 0, -40]), (1.0, [-40, 0, -50]), (1.8, [-20, 0, -24])])
-    a.rot('torso', [(0, [0, 0, 0]), (0.2, [-14, 0, 0]), (0.9, [-18, 0, 0]), (1.0, [24, 0, 0], 'easeInExpo'), (1.8, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.9, [0, 0, 0]), (1.0, [0, -1.5, -1], 'easeInExpo'), (1.8, [0, 0, 0])], 'lin')
-    a.sound(0.2, 'cloth').sound(0.4, 'whoosh').sound(0.7, 'whoosh').sound(0.98, 'swing')
-    return a
+    a.vis('tortilla', False, [(0.12, True), (1.0, False)])
+    a.rot('tortilla', [(0, [0, 0, 0]), (0.15, [0, 0, 0]), (0.9, [0, -1260, 0], 'easeInQuad'), (1.0, [0, -1500, 0])], 'lin')
+    a.scale('tortilla', [(.12, [.35, 1, .35]), (.5, [.85, 1, .85], 'easeOutQuad'), (.8, [1, 1, 1], 'easeInOutSine'), (.999, [1, 1, 1])], 'lin')
+    up = dict(r=[-178, 0, 12], rr=1.4)
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.18, 'easeOutBack', dict(hip=[0, 0, 5], at=[1.2, .4, 0], torso=[-10, 0, 4], body=1.08, l=[-60, 0, -70], lr=1.2, leg_r=[-10, 0, 8], leg_l=[14, 0, -8], **up)),
+        (.36, 'easeInOutSine', dict(hip=[5, 6, 0], at=[0, -.6, -1.4], torso=[-12, 6, 0], l=[-80, 0, -84], leg_r=[14, 0, 8], leg_l=[-10, 0, -8], r=[-186, 0, 8])),
+        (.52, 'easeInOutSine', dict(hip=[0, 0, -6], at=[-1.4, .4, 0], torso=[-12, 0, -5], l=[-50, 0, -92], leg_r=[-12, 0, 8], leg_l=[12, 0, -8], r=[-178, 0, 2])),
+        (.68, 'easeInOutSine', dict(hip=[-5, -6, 0], at=[0, .6, 1.4], torso=[-14, -6, 0], l=[-80, 0, -84], leg_r=[12, 0, 8], leg_l=[-14, 0, -8], r=[-172, 0, 10])),
+        (.88, 'easeInOutSine', dict(hip=[-4, 13, 6], at=[1.2, -2.8, 2.0], torso=[-16, 20, 8], body=.86, r=[-168, 30, 56], rr=1.3, l=[-90, 14, -14], lr=1.35, leg_r=[-10, 0, 12], leg_l=[-36, 0, -6])),
+        (1.00, 'strike', dict(hip=[10, -10, -4], at=[-.4, .6, -4.0], torso=[20, -18, -5], body=1.14, r=[-86, -24, 4], rr=1.8, r_at=[0, 0, -6], l=[26, 0, -60], lr=1.1, leg_r=[-20, 0, 5], leg_l=[26, 0, -9])),
+        (1.14, 'easeOutQuad', dict(hip=[14, -17, -6], at=[-1.0, -1.0, -4.2], torso=[22, -26, -7], body=.93, r=[-64, -62, 0], rr=1.4, r_at=[2, 0, -8], l=[42, 0, -70], leg_r=[46, 0, 6], leg_l=[-10, 0, -10])),
+        (1.45, 'easeInOutSine', dict(hip=[4, -4, 0], at=[0, -.8, -1.0], torso=[8, -4, 0], body=1.0, r=[-40, 0, 30], rr=1.0, r_at=[0, 0, 0], l=[-10, 0, -40], lr=1.0, leg_r=[6, 0, 7], leg_l=[0, 0, -7])),
+        (1.80, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0])),
+    ], wrist=None)
+    a.sound(0.14, 'cloth').sound(0.4, 'whoosh').sound(0.62, 'whoosh').sound(0.76, 'tell').sound(0.96, 'swing')
+    return fought(a, 1.0, clear='')
 
 
 def b_drunk_swig():
-    """0.7 s (BossState.DRUNK_SWIG, 14 t). THE TELL for the drunken flurry: a fast swig off the bottle
-    (0.1-0.5 s), tossed, eyes going wide. What follows cannot be stopped."""
+    """0.7 s (BossState.DRUNK_SWIG, 14 t). THE TELL for the drunken flurry: he throws his head back and empties the bottle (0.1-0.5 s), smashes it at his feet, eyes going wide. What
+    follows cannot be stopped."""
     a = angry(B('drunk_swig', 0.7, 'hold'))
-    a.vis('bottle', False, [(0.05, True), (0.55, False)])
+    a.vis('bottle', False, [(0.05, True), (0.56, False)])
     a.scale('bottle_liquid', [(0, [1, 0.6, 1]), (0.15, [1, 0.6, 1]), (0.45, [1, 0, 1])], 'lin')
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.12, DRINK_R, 'easeOutQuad'), (0.45, DRINK_R), (0.55, [-190, 0, 30], 'easeOutQuad'),
-                    (0.7, [-40, 0, 40])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.12, 1.6), (0.45, 1.6), (0.55, 1)])
-    a.rot('bottle', [(0, [0, 0, 0]), (0.12, BOTTLE_UP), (0.45, BOTTLE_UP)], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.15, [-30, 0, 0], 'easeOutQuad'), (0.45, [-34, 0, 0]), (0.6, [20, 0, 0], 'easeOutBack'),
-                    (0.7, [14, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.45, [1.06, 1.02, 1.06]), (0.6, [1.18, 0.9, 1.18], 'easeOutExpo'), (0.7, [1.06, 1, 1.06])], 'lin')
+    a.rot('bottle', [(0, [0, 0, 0]), (0.12, BOTTLE_UP), (0.42, BOTTLE_UP), (.5, [0, 0, 0])], 'lin')
     a.scale('blush', [(0, [0, 0, 0]), (0.6, [1.2, 2.6, 1])], 'lin')
-    a.sound(0.15, 'glug').sound(0.35, 'glug').sound(0.55, 'smash').sound(0.62, 'roar_small')
-    return a
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.12, 'easeOutQuad', dict(hip=[-8, 0, 3], at=[0, .4, 1.0], torso=[-20, 0, 0], body=1.05, r=DRINK_R, rr=1.6, l=[-20, 0, -70], lr=1.1, leg_r=[10, 0, 9], leg_l=[-12, 0, -9])),
+        (.42, 'easeInOutSine', dict(hip=[-13, 0, -4], at=[0, .9, 1.8], torso=[-28, 0, 0], body=1.14, r=[DRINK_R[0] - 12, DRINK_R[1], 0], rr=1.7, l=[-40, 0, -88])),
+        (.56, 'strike', dict(hip=[10, 6, 0], at=[0, -2.4, -1.0], torso=[18, 8, 0], body=.84, r=[-20, 0, 56], rr=1.5, l=[-30, 0, -60], leg_r=[-16, 0, 12], leg_l=[-16, 0, -12])),
+        (.70, 'easeOutBack', dict(hip=[-2, 0, 6], at=[.8, .8, 0], torso=[-8, 10, 6], body=1.12, r=[10, 20, 70], rr=1.2, l=[-60, 0, -64], leg_r=[8, 0, 10], leg_l=[-8, 0, -9])),
+    ], wrist=None)
+    a.sound(0.15, 'glug').sound(0.32, 'glug').sound(0.56, 'smash').sound(0.6, 'tell_heavy').sound(0.62, 'roar_small')
+    return fought(a, both=True, clear='')
 
 
 def b_drunk_flurry():
-    """3.0 s (BossState.DRUNK_FLURRY, 60 t). Plastered and unstoppable: five wild, lurching haymakers,
-    alternating fists, each a lunge (hits 0.5 / 0.85 / 1.2 / 1.55 / 1.9 s), then a spinning
-    double-fisted hammer (2.5 s). He lists and staggers between them, which is the only rhythm."""
+    """3.0 s (BossState.DRUNK_FLURRY, 60 t). Plastered and unstoppable: five haymakers off alternate fists, each one falling off the last and thrown from wherever that left him (hits
+    0.5 / 0.85 / 1.2 / 1.55 / 1.9 s); then he climbs up on his toes with both fists locked over his head, sways there, and comes down with everything (2.5 s)."""
     a = angry(B('drunk_flurry', 3.0, 'hold'))
-    hits = [0.5, 0.85, 1.2, 1.55, 1.9]
-    r, l, tor, root = [(0, [-40, 0, 40])], [(0, [-20, 0, -30])], [(0, [14, 0, 0])], [(0, [0, 0, 0])]
-    sr, sl = [(0, 1)], [(0, 1)]
+    hits = (.5, .85, 1.2, 1.55, 1.9)
+    rows = [(0, None, dict(hip=[-2, 0, 6], at=[.8, .8, 0], torso=[-8, 10, 6], body=1.12, r=[10, 20, 70], rr=1.2, l=[-60, 0, -64], lr=1.0, leg_r=[8, 0, 10], leg_l=[-8, 0, -9], **HOME))]
     for i, t in enumerate(hits):
-        right = i % 2 == 0
-        wind = round(t - 0.15, 2)
-        if right:
-            r += [(wind, [20, 30, 60], 'easeOutQuad'), (t, [-96, -40, 10], 'easeInExpo'), (round(t + 0.1, 2), [-80, -60, 0])]
-            sr += [(wind, 1), (t, 1.9, 'easeInExpo'), (round(t + 0.12, 2), 1.2)]
-            l += [(wind, [-60, 0, -60]), (t, [10, 0, -40])]
-        else:
-            l += [(wind, [20, -30, -60], 'easeOutQuad'), (t, [-96, 40, -10], 'easeInExpo'), (round(t + 0.1, 2), [-80, 60, 0])]
-            sl += [(wind, 1), (t, 1.9, 'easeInExpo'), (round(t + 0.12, 2), 1.2)]
-            r += [(wind, [-60, 0, 60]), (t, [10, 0, 40])]
-        tor += [(wind, [-6, 40 if right else -40, 10 if right else -10]), (t, [24, -40 if right else 40, -8 if right else 8], 'easeInExpo')]
-        root += [(wind, [0, 0, 0]), (t, [0, 0, -2.5], 'easeInExpo'), (round(t + 0.15, 2), [0, 0, 0])]
-        a.sound(wind, 'hiccup' if i == 2 else 'grunt').sound(round(t - 0.02, 2), 'swing')
-    r += [(2.2, [-200, 0, 30], 'easeOutQuad'), (2.5, [-60, 0, 0], 'easeInExpo'), (3.0, [-20, 0, 24], 'easeInOutSine')]
-    l += [(2.2, [-200, 0, -30], 'easeOutQuad'), (2.5, [-60, 0, 0], 'easeInExpo'), (3.0, [-20, 0, -24], 'easeInOutSine')]
-    sr += [(2.2, 1.4), (2.5, 1.8, 'easeInExpo'), (3.0, 1)]
-    sl += [(2.2, 1.4), (2.5, 1.8, 'easeInExpo'), (3.0, 1)]
-    tor += [(2.2, [-24, 0, 0]), (2.5, [40, 0, 0], 'easeInExpo'), (3.0, [0, 0, 0])]
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', l, 'lin')
-    stretch(a, 'arm_r', sr)
-    stretch(a, 'arm_l', sl)
-    a.rot('torso', tor, 'lin')
-    a.pos('torso', root, 'lin')
-    a.rot('root', [(0, [0, 0, -6]), (0.7, [0, 0, 8]), (1.4, [0, 0, -8]), (2.0, [0, 0, 6]), (2.2, [0, 0, 0]),
-                   (2.5, [0, 360, 0], 'easeInQuad'), (2.5 + EPS, [0, 0, 0], 'lin'), (3.0, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1.06, 1, 1.06]), (2.2, [0.94, 1.1, 0.94]), (2.5, [1.25, 0.8, 1.25], 'easeInExpo'), (3.0, [1, 1, 1])], 'lin')
-    a.scale('blush', [(0, [1.2, 2.6, 1]), (0.6, [0, 0, 0])], 'lin')
-    a.sound(2.45, 'swing').sound(2.5, 'slam')
-    return a
+        s = 1 if i % 2 == 0 else -1
+        k = 1 + .08 * i                                   # (wilder and wilder)
+        f, o = ('r', 'l') if s > 0 else ('l', 'r')
+        wind = {'hip': [-5, 12 * s, 11 * s * k], 'at': [2.0 * s, -.6, 1.6], 'torso': [-8, 20 * s, 9 * s], 'body': 1.04, f: [36, 24 * s, 74 * s], f + 'r': 1.05, f + '_at': [-1 * s, 0, 1], o: [-74, 0, -52 * s], o + 'r': 1.1,
+                o + '_at': [0, 0, 0], 'leg_r': [22 * s, 0, 12], 'leg_l': [-22 * s, 0, -12]}
+        hit = {'hip': [12, -11 * s, -7 * s], 'at': [-1.0 * s, -.4, -4.4], 'torso': [20, -20 * s, -7 * s], 'body': 1.10, f: [-94, -24 * s, 6 * s], f + 'r': 2.0, f + '_at': [0, 0, -6], o: [34, 0, -62 * s], o + 'r': 1.0,
+               'leg_r': [-34 * s, 0, 6], 'leg_l': [34 * s, 0, -6]}
+        past = {'hip': [14, -17 * s, -12 * s * k], 'at': [-2.2 * s, -1.6, -3.6], 'torso': [22, -26 * s, -10 * s], 'body': .92, f: [-78, -64 * s, 0], f + 'r': 1.4, f + '_at': [2 * s, 0, -8]}
+        rows += [(round(t - .13, 3), 'easeOutQuad', wind), (t, 'strike', hit), (round(t + .09, 3), 'easeOutQuad', past)]
+        a.sound(round(t - .2, 2), 'hiccup' if i == 2 else 'grunt').sound(round(t - .16, 2), 'tell').sound(round(t - .04, 2), 'swing')
+    rows += [
+        (2.10, 'easeInOutSine', dict(hip=[4, 0, -9], at=[-1.4, -2.0, 0], torso=[8, 0, -6], body=.88, **two([-40, 0, 44], 1.0), r_at=[0, 0, 0], l_at=[0, 0, 0], **legs(-14, -14, 10))),
+        (2.28, 'easeOutBack', dict(hip=[-10, 0, 5], at=[.8, 2.4, 1.2], torso=[-24, 0, 4], body=1.18, **two([-196, 0, 8], 1.55), **legs(16, 10, 6))),
+        (2.40, 'easeInOutSine', dict(hip=[-14, 0, -4], at=[-.6, 3.4, 1.8], torso=[-30, 0, -3], body=1.22, **two([-204, 0, 8], 1.65), **legs(-20, -26, 7))),
+        (2.50, 'strike', dict(hip=[24, 0, 0], at=[0, -.6, -3.6], torso=[36, 0, 0], body=.74, **two([-42, 0, 4], 1.8), **legs(-34, -30, 13))),
+        (2.60, 'easeOutQuad', dict(hip=[18, 0, 0], at=[0, -2.6, -2.8], torso=[34, 0, 0], body=.90, **two([-36, 0, 12], 1.5), **legs(-16, -16, 13))),
+        (3.00, 'easeInOutSine', dict(hip=[6, 0, 4], at=[0, -1.4, -.6], torso=[14, 0, 0], body=.98, **two([-24, 0, 36], 1.0), **legs(-6, 6, 8))),
+    ]
+    fa.poses(a, rows, wrist=None)
+    a.scale('blush', [(0, [1.2, 2.6, 1]), (2.4, [1.2, 2.6, 1]), (3.0, [0, 0, 0])], 'lin')
+    a.sound(2.2, 'tell_heavy').sound(2.45, 'swing').sound(2.5, 'slam').sound(2.8, 'hiccup')
+    return fought(a, *hits, 2.5, both=True, clear='')
 
 
 def b_haymaker():
-    """2.5 s (BossState.HAYMAKER, 50 t). The feint: he wobbles, nearly topples, hiccups, looks done for
-    (0-1.4 s); then his eye catches the light (1.5 s), he winds his right all the way back (1.75 s)
-    and lunges eight blocks with a haymaker that sends you flying (1.8 s). Then he falls on his face."""
-    a = angry(B('haymaker', 2.5, 'hold'))
-    a.rot('root', [(0, [0, 0, 0]), (0.3, [10, 0, 16]), (0.6, [-6, 0, -14]), (0.9, [16, 0, 10]), (1.2, [4, 0, -18]),
-                   (1.45, [0, 0, 0]), (1.75, [-8, 30, 0], 'easeOutQuad'), (1.8, [24, -20, 0], 'easeInExpo'),
-                   (2.1, [60, -10, 0], 'easeInQuad'), (2.3, [80, 0, 0], 'easeOutBounce'), (2.5, [70, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (1.45, [0, 0, 0]), (1.75, [0, -2, 2]), (1.8, [0, 0, -4], 'easeInExpo'),
-                   (2.3, [0, -6, -6], 'easeOutBounce'), (2.5, [0, -6, -6])], 'lin')
-    a.rot('arm_r', [(round(0.25 * i, 2), [-140 if i % 2 else 10, 0, 60]) for i in range(6)]
-          + [(1.45, [-20, 0, 30]), (1.75, [40, 50, 70], 'easeOutQuad'), (1.8, [-100, -30, 10], 'easeInExpo'),
-             (2.5, [-170, 0, 20])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (1.75, 1), (1.8, 2.2, 'easeInExpo'), (2.0, 1.8), (2.5, 1.4)])
-    a.rot('arm_l', [(round(0.25 * i, 2), [10 if i % 2 else -140, 0, -60]) for i in range(6)]
-          + [(1.45, [-20, 0, -30]), (1.75, [-80, 0, -60]), (1.8, [20, 0, -40]), (2.5, [-170, 0, -20])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (1.45, [0, 0, 0]), (1.75, [-10, 50, 0], 'easeOutQuad'), (1.8, [26, -40, 0], 'easeInExpo'),
-                    (2.5, [10, 0, 0])], 'lin')
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(round(0.3 * i, 2), [24 * s if i % 2 else -24 * s, 0, 8 * s]) for i in range(5)]
-              + [(1.45, [0, 0, 0]), (1.75, [-30 * s, 0, 0]), (1.8, [40 * s, 0, 0]), (2.5, [10, 0, 0])])
-    for brow, s in (('brow_r', 1), ('brow_l', -1)):
-        a.pos(brow, [(0, [0, 1.0, 0]), (1.45, [0, 1.0, 0]), (1.5, [0, -1.0, 0], 'easeOutExpo')])
-        a.rot(brow, [(0, [0, 0, -10 * s]), (1.45, [0, 0, -10 * s]), (1.5, [0, 0, 24 * s], 'easeOutExpo')])
-    a.scale('blush', [(0, [1.2, 2.6, 1]), (0.6, [0, 0, 0])], 'lin')
-    a.sound(0.4, 'hiccup').sound(1.0, 'hiccup').sound(1.5, 'ding').sound(1.7, 'roar_small').sound(1.78, 'swing').sound(2.3, 'thud')
-    return a
+    """3.3 s (BossState.HAYMAKER, 66 t). The feint: he is finished, look at him: he reels one way, the other, goes down on a knee, gets up again worse (0-1.4 s); then he is not drunk at
+    all, dead still, his eye catching the light (1.5 s), his right all the way back (1.75 s), and eight blocks of haymaker (1.8 s). It takes him with it: flat on his face (2.15 s),
+    and there he lies (to 2.8 s)."""
+    a = angry(B('haymaker', 3.3, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(hip=[0, 0, 4], at=[0, -.4, 0], torso=[8, 0, 0], body=1.0, **two([-20, 0, 36], 1.0), leg_r=[6, 0, 8], leg_l=[-6, 0, -8], **HOME)),
+        (.24, 'easeInOutSine', dict(hip=[-10, 10, 17], at=[2.6, -.6, 1.4], torso=[-14, 8, 8], body=1.05, r=[-150, 0, 80], l=[-10, 0, -80], leg_r=[14, 0, 20], leg_l=[-24, 0, 6])),
+        (.52, 'easeInOutSine', dict(hip=[8, -12, -19], at=[-3.0, -.8, -.6], torso=[16, -10, -9], body=.96, r=[-20, 0, 86], l=[-156, 0, -78], leg_r=[-26, 0, -8], leg_l=[16, 0, -22])),
+        (.78, 'easeInOutSine', dict(hip=[-12, 6, 12], at=[1.8, -.4, 2.4], torso=[-18, 6, 6], body=1.06, r=[-96, 0, 92], l=[-30, 0, -92], leg_r=[30, 0, 16], leg_l=[-14, 0, -4])),
+        (1.02, 'easeInQuad', dict(hip=[20, -4, -6], at=[-.4, -4.6, 0], torso=[26, 0, -6], body=.84, **two([-6, 0, 30], 1.25), leg_r=[-56, 0, 10], leg_l=[36, 0, -8])),
+        (1.26, 'easeInOutSine', dict(hip=[16, 4, 5], at=[.6, -4.0, .4], torso=[30, 0, 4], body=.90, **two([-10, 0, 26], 1.2))),
+        (1.44, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, -1.4, 0], torso=[10, 0, 0], body=1.0, **two([-24, 0, 30], 1.0), leg_r=[-10, 0, 9], leg_l=[10, 0, -9])),
+        (1.52, 'easeOutQuad', dict(hip=[0, 0, 0], torso=[4, 0, 0])),
+        (1.74, 'easeInOutSine', dict(hip=[-9, 17, 9], at=[1.8, -2.4, 3.6], torso=[-14, 25, 12], body=.90, r=[48, 30, 84], rr=1.1, r_at=[-1, 0, 2], l=[-94, 16, -8], lr=1.5, leg_r=[24, 0, 14], leg_l=[-40, 0, -4])),
+        (1.80, 'strike', dict(hip=[14, -11, -5], at=[-.6, .8, -5.4], torso=[20, -20, -6], body=1.22, r=[-96, -14, 4], rr=2.3, r_at=[0, 0, -7], l=[40, 0, -66], lr=1.0, leg_r=[-14, 0, 5], leg_l=[40, 0, -8])),
+        (1.92, 'easeOutQuad', dict(hip=[30, -18, -9], at=[-1.2, 1.2, -5.0], torso=[20, -28, -9], body=1.10, r=[-84, -56, 0], rr=1.7, r_at=[2, 0, -8], leg_r=[50, 0, 8], leg_l=[20, 0, -10])),
+        (2.14, 'easeInQuad', dict(hip=[90, 0, 0], at=[0, 5.8, -3], torso=[0, 0, 0], body=[1.26, 1.04, .72], **two([-168, 0, 34], 1.4), r_at=[0, 0, 0], leg_r=[-20, 0, 10], leg_l=[-14, 0, -10])),
+        (2.24, 'easeOutQuad', dict(hip=[84, 0, 3], at=[0, 11.0, -3], body=[.95, 1.02, 1.08], leg_r=[14, 0, 10], leg_l=[20, 0, -10])),
+        (2.34, 'easeInQuad', dict(hip=[88, 0, 0], at=[0, 7.8, -3], body=1.0, leg_r=[0, 0, 12], leg_l=[4, 0, -12])),
+        (2.80, 'easeInOutSine', dict(hip=[87, 0, 0], at=[0, 7.8, -3], torso=[2, 0, 0], body=[1.03, 1.0, .97], **two([-160, 0, 44], 1.3))),
+        (3.00, 'easeInOutSine', dict(hip=[54, 0, 0], at=[0, 5.4, 0], torso=[12, 0, 0], body=.92, **two([-60, 0, 26], 1.3), leg_r=[-36, 0, 9], leg_l=[-20, 0, -9])),
+        (3.18, 'easeInOutSine', dict(hip=[2, 6, 4], at=[0, -1.4, 0], torso=[10, 6, 4], body=.96, **two([-24, 0, 36], 1.0), leg_r=[-8, 0, 8], leg_l=[8, 0, -8])),
+        (3.30, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0])),
+    ], wrist=None)
+    a.scale('blush', [(0, [1.2, 2.6, 1]), (1.44, [1.2, 2.6, 1]), (1.52, [0, 0, 0])], 'lin')
+    a.sound(0.3, 'hiccup').sound(0.86, 'hiccup').sound(1.02, 'thud').sound(1.5, 'tell_heavy').sound(1.7, 'roar_small').sound(1.76, 'swing').sound(2.14, 'thud').sound(2.9, 'grunt')
+    return fought(a, 1.8, both=True, clear='')
 
 
 def b_comal_slam():
-    """2.0 s (BossState.COMAL_SLAM, 40 t). The comal raised in both hands over his head (0.8 s), and
-    slammed flat on the ground (0.9 s): the ground around him becomes a hot griddle."""
+    """2.0 s (BossState.COMAL_SLAM, 40 t). The comal in both fists, up over his head and up in the air after it (to 0.8 s); flat on the ground with him on top (0.9 s): it rings, and the
+    ground round him is a griddle. He blows on his fingers."""
     a = angry(B('comal_slam', 2.0, 'hold'))
     a.scale('comal', [(0, SHOWN)], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.7, [-180, -10 * s, 10 * s], 'easeOutBack'), (0.8, [-190, -10 * s, 8 * s]),
-                    (0.9, [-60, 0, 10 * s], 'easeInExpo'), (1.5, [-60, 0, 10 * s]), (2.0, [-20, 0, 24 * s], 'easeInOutSine')], 'lin')
-        stretch(a, arm, [(0, 1), (0.7, 1.3), (0.9, 1.9, 'easeInExpo'), (1.5, 1.9), (2.0, 1)])
-    a.rot('comal', [(0, [0, 0, 0]), (0.7, [0, 0, -30]), (0.9, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.7, [-24, 0, 0], 'easeOutQuad'), (0.9, [48, 0, 0], 'easeInExpo'), (1.5, [44, 0, 0]),
-                    (2.0, [0, 0, 0], 'easeInOutSine')], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.7, [0, 1.5, 0]), (0.9, [0, -3, 0], 'easeInExpo'), (1.5, [0, -3, 0]), (2.0, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.7, [0.92, 1.12, 0.92]), (0.9, [1.25, 0.8, 1.25], 'easeInExpo'), (1.3, [1, 1, 1])], 'lin')
-    a.sound(0.3, 'grunt').sound(0.88, 'clank').sound(0.9, 'slam').sound(1.1, 'sizzle')
-    return a
+    a.rot('comal', [(0, [0, 0, 0]), (.36, [10, 0, -20], 'easeInOutSine'), (0.78, [24, 0, -30], 'easeInOutSine'), (0.9, [-14, 0, 0], 'easeInCubic'), (1.3, [-6, 0, 0]), (1.6, [0, 0, 0], 'easeInOutSine')], 'lin')
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.20, 'easeOutQuad', dict(hip=[10, -8, 0], at=[0, -3.2, .6], torso=[16, -12, 0], body=.84, r=[-50, -10, 14], rr=1.1, l=[20, 0, -40], lr=1.1, **legs(-30, -30, 11))),
+        (.44, 'easeOutBack', dict(hip=[-8, 0, 0], at=[0, 3.4, .8], torso=[-20, 0, 0], body=1.18, r=[-186, 0, 12], rr=1.4, l=[-188, 0, -10], lr=1.45, **legs(18, 10, 6))),
+        (.78, 'easeInOutSine', dict(hip=[-13, 0, 0], at=[0, 6.4, 1.2], torso=[-28, 0, 0], body=1.10, r=[-200, 0, 12], rr=1.5, l=[-202, 0, -10], lr=1.55, **legs(-50, -58, 9))),
+        (.90, 'strike', dict(hip=[24, 0, 0], at=[0, -1.4, -3.0], torso=[34, 0, 0], body=.74, r=[-50, -24, 0], r_at=[2, 0, -4], rr=1.6, l=[-46, 28, 0], l_at=[-5, 0, -5], lr=1.65, **legs(-36, -32, 14))),
+        (1.00, 'easeOutQuad', dict(hip=[20, 0, 0], at=[0, -2.6, -2.6], torso=[32, 0, 0], body=.90, **legs(-20, -20, 14))),
+        (1.30, 'easeInOutSine', dict(hip=[18, 0, 0], at=[0, -2.4, -2.4], torso=[30, 0, 0], body=.94)),
+        (1.46, 'easeOutBack', dict(hip=[-4, 0, 0], at=[0, .8, .6], torso=[-8, 0, 0], body=1.08, r=[-96, -34, 0], rr=1.3, r_at=[0, 0, -5], l=[-10, 0, -34], l_at=[0, 0, 0], lr=1.0, **legs(8, -4, 8))),
+        (1.60, 'easeInOutSine', dict(hip=[2, 0, 0], at=[0, 0, 0], torso=[6, 0, 0], body=1.05, r=[-104, -38, 0])),
+        (1.74, 'easeInOutSine', dict(torso=[14, 0, 0], body=.94, r=[-98, -38, 0])),
+        (2.00, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+    ], wrist=None)
+    a.sound(0.2, 'grunt').sound(0.42, 'jump').sound(0.6, 'tell_heavy').sound(0.88, 'clank').sound(0.9, 'slam').sound(1.1, 'sizzle').sound(1.66, 'puff')
+    return fought(a, .9, both=True, clear='')
+
+
+# ---------------------------------------------------------------- his kitchen (2026-12-26, boss/Cocina): El Trompo, ¡Orden lista!, Salsa roja / salsa verde
+
+CARRY = [-184, 0, -14]
+
+
+def b_trompo():
+    """2.4 s (BossState.TROMPO, 48 t; the spit goes where TrompoEntity.carry says on the same clock). Both hands over his shoulders for something down his back (0.2 s); up it comes, his knees
+    going under it (0.45), over his head and held there (0.7 to 1.1), his whole back behind it; down (1.3). He leans on it a moment; then, arms wide: al PASTOR."""
+    a = angry(B('trompo', 2.4, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.20, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -2.4, 1.0], torso=[22, 0, 0], body=.88, **two([-226, 0, -16], 1.1), **legs(-20, -26, 10))),
+        (.45, 'easeInOutSine', dict(hip=[4, 0, 2], at=[0, -4.2, 1.6], torso=[10, 0, 3], body=.80, **two([-214, 0, -22], 1.15), **legs(-34, -38, 14))),
+        (.70, 'easeOutBack', dict(hip=[-4, 0, -2], at=[0, .6, .4], torso=[-8, 0, -3], body=1.10, **two([-180, 0, -14], 1.2), **legs(6, -8, 10))),
+        (.90, 'easeInOutSine', dict(hip=[-5, 0, 2], at=[0, -.4, .8], torso=[-12, 0, 2], body=1.02, **two(CARRY, 1.2), **legs(10, -10, 11))),
+        (1.10, 'easeInOutSine', dict(hip=[-10, 0, 0], at=[0, -1.4, 2.4], torso=[-24, 0, 0], body=1.06, **two([-196, 0, -14], 1.2), **legs(24, -16, 11))),
+        (1.30, 'strike', dict(hip=[20, 0, 0], at=[0, -2.2, -3.4], torso=[34, 0, 0], body=.78, **two([-84, 4, 8], 1.6), **legs(-40, -24, 13))),
+        (1.38, 'easeOutQuad', dict(hip=[17, 0, 0], at=[0, -2.6, -3.0], torso=[30, 0, 0], body=.90, **two([-82, 4, 9], 1.5))),
+        (1.52, 'easeInOutSine', dict(hip=[14, 0, 0], at=[0, -2.0, -2.4], torso=[24, 0, 0], body=.94, **two([-80, 6, 12], 1.35))),
+        (1.70, 'easeOutBack', dict(hip=[-8, 0, 0], at=[0, 1.0, 1.2], torso=[-20, 0, 0], body=1.14, **two([-70, 0, 92], 1.55), **legs(12, -8, 10))),
+        (2.05, 'easeInOutSine', dict(hip=[-6, 0, 0], at=[0, .4, 1.0], torso=[-17, 0, 0], body=1.08, **two([-64, 0, 88], 1.5))),
+        (2.40, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+    ], wrist=None)
+    a.sound(.16, 'grunt').sound(.5, 'grunt').sound(.72, 'tell_heavy').sound(1.14, 'swing').sound(1.28, 'step')
+    return fought(a, 1.3, both=True, clear='rl', weapon=None)
+
+
+# the bell on his left palm in front of him, his right hand over it: up, and on the button
+PALM_BELL = dict(l=[-66, 30, 0], lr=1.45, l_at=[-2, 0, -5])
+OVER_BELL, ON_BELL = dict(r=[-150, -16, 12], rr=1.3, r_at=[1, 0, -3]), dict(r=[-98, -34, 0], rr=1.45, r_at=[2, 0, -5])
+AT_BELL = dict(hip=[0, 0, 0], at=[0, 0, 0], torso=[4, 0, 0], body=1.0, wrist=[0, 0, 0], **legs(-6, 6), **PALM_BELL, **OVER_BELL)
+
+
+def b_orden():
+    """0.7 s (BossState.ORDEN, 14 t). The bell from behind him and under your nose; his other hand goes up over it. Listen."""
+    a = angry(B('orden', .7, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.18, 'easeOutQuad', dict(hip=[0, 14, 0], at=[0, -1.0, .6], torso=[10, 16, 0], body=.94, l=[44, 0, -22], lr=1.1, l_at=[0, 0, 0], r=[-40, 0, 30], **legs(-8, 10))),
+        (.44, 'easeOutBack', dict(hip=[0, -4, 0], at=[0, .4, -1.0], torso=[2, -6, 0], body=1.06, **PALM_BELL, **OVER_BELL)),
+        (.70, 'easeInOutSine', AT_BELL),
+    ], wrist=None)
+    a.sound(.1, 'swing').sound(.42, 'clank')
+    return fought(a, both=True, clear='r', weapon=None)
+
+
+def ding(name, side):
+    """0.55 s (11 t), rung at 0.15. All of him goes the way it means: 1 to your left (his right), -1 to your right."""
+    a = angry(B(name, .55, 'hold'))
+    lean = dict(hip=[2, 0, -7 * side], at=[-2.2 * side, -1.2, -.6], torso=[8, 0, -13 * side], body=.92, leg_r=[-4, 0, 4 + 9 * (side > 0)], leg_l=[4, 0, -4 - 9 * (side < 0)])
+    fa.poses(a, [
+        (0, None, AT_BELL),
+        (.15, 'strike', dict(lean, **ON_BELL)),
+        (.22, 'easeOutQuad', dict(lean, body=.98, **OVER_BELL)),
+        (.38, 'easeInOutSine', dict(lean, body=1.02, torso=[4, 0, -15 * side])),
+        (.55, 'easeInOutSine', AT_BELL),
+    ], wrist=None)
+    return fought(a, .15, both=True, clear='r', weapon=None)
+
+
+def b_orden_izq(): return ding('orden_izq', 1)
+
+
+def b_orden_der(): return ding('orden_der', -1)
+
+
+def b_orden_todo():
+    """0.65 s (13 t). Twice, quick (0.15, 0.30), up on his toes and square to you: all round."""
+    a = angry(B('orden_todo', .65, 'hold'))
+    fa.poses(a, [
+        (0, None, AT_BELL),
+        (.15, 'strike', dict(at=[0, -1.4, -.6], torso=[14, 0, 0], body=.90, **ON_BELL)),
+        (.22, 'easeOutQuad', dict(at=[0, .6, 0], torso=[2, 0, 0], body=1.06, r=[-122, -24, 6], rr=1.35, r_at=[1, 0, -4])),
+        (.30, 'strike', dict(at=[0, -1.4, -.6], torso=[14, 0, 0], body=.88, **ON_BELL)),
+        (.42, 'easeOutBack', dict(at=[0, 1.8, 0], torso=[-6, 0, 0], body=1.12, **OVER_BELL)),
+        (.65, 'easeInOutSine', AT_BELL),
+    ], wrist=None)
+    return fought(a, .15, .30, both=True, clear='r', weapon=None)
+
+
+COILED = dict(hip=[-4, 16, 4], at=[.8, -1.8, 1.6], torso=[-6, 24, 6], body=.92, r=[-112, 50, 86], rr=1.25, r_at=[0, 0, 0], l=[-80, 12, -20], lr=1.2, l_at=[0, 0, 0], leg_r=[18, 0, 12], leg_l=[-22, 0, -5], wrist=[30, 0, 0])
+
+
+def b_orden_va():
+    """0.75 s (15 t). ORDER UP!!!: the bell over his shoulder, the spatula out from behind him, and he winds up."""
+    a = angry(B('orden_va', .75, 'hold'))
+    a.scale('big_spatula', [(0, HIDDEN), (.28, HIDDEN), (.36, [1.15, 1.15, 1.15]), (.44, SHOWN)], 'lin')
+    fa.poses(a, [
+        (0, None, AT_BELL),
+        (.16, 'easeOutQuad', dict(hip=[-4, -8, 0], at=[0, .8, .8], torso=[-14, -12, 0], body=1.10, l=[-190, 0, -30], lr=1.4, l_at=[0, 0, 0], r=[30, 0, 26], rr=1.1, r_at=[0, 0, 0], **legs(8, -6))),
+        (.36, 'easeOutBack', dict(hip=[-2, 6, 2], at=[.2, -.6, .6], torso=[-4, 10, 2], body=1.02, l=[-110, 6, -40], r=[-60, 30, 66], rr=1.2, wrist=[10, 0, 0])),
+        (.60, 'easeInOutSine', COILED),
+        (.75, 'easeInOutSine', dict(COILED, body=.88)),
+    ])
+    a.sound(.1, 'whoosh').sound(.3, 'clank').sound(.5, 'tell_heavy')
+    return fought(a, .85, clear='rl')
+
+
+LEFTOVER = dict(hip=[4, -14, -5], at=[-1.0, -1.4, -2.0], torso=[12, -26, -7], body=.96, r=[-82, -62, 0], rr=1.4, r_at=[3, 0, -8], l=[30, 0, -62], lr=1.1, leg_r=[-26, 0, 4], leg_l=[24, 0, -12], wrist=[-16, 0, 0])
+
+
+def b_orden_corte_izq():
+    """0.5 s (10 t), cut at 0.3. From behind his right shoulder, flat, all the way out on your left, round to the front."""
+    a = angry(B('orden_corte_izq', .5, 'hold'))
+    a.scale('big_spatula', [(0, SHOWN)], 'lin')
+    fa.poses(a, [
+        (0, None, dict(COILED, hip=[-2, 8, 2], torso=[-2, 10, 2])),
+        (.14, 'easeOutQuad', dict(COILED, hip=[-4, 26, 8], torso=[-4, 36, 10], r=[-96, 66, 92], body=.86)),
+        (.26, 'strike', dict(hip=[8, 6, 4], at=[-1.2, -2.2, -2.2], torso=[14, 4, 8], body=1.04, r=[-86, 18, 30], rr=1.75, r_at=[0, 0, -5], l=[20, 0, -70], lr=1.15, leg_r=[-32, 0, 10], leg_l=[26, 0, -10], wrist=[0, 0, 0])),
+        (.35, 'easeOutQuad', dict(hip=[7, -4, 0], torso=[14, -14, 0], r=[-82, -30, 4], rr=1.55, r_at=[2, 0, -7], wrist=[-12, 0, 0], body=.96)),
+        (.50, 'easeInOutSine', LEFTOVER),
+    ])
+    a.sound(.04, 'step').sound(.18, 'swing')
+    return fought(a, .3, clear='rl')
+
+
+def b_orden_corte_der():
+    """0.5 s (10 t), cut at 0.3. Up over his head, his hips the other way round; down and across, all of it on your right."""
+    a = angry(B('orden_corte_der', .5, 'hold'))
+    a.scale('big_spatula', [(0, SHOWN)], 'lin')
+    fa.poses(a, [
+        (0, None, dict(LEFTOVER, hip=[2, -4, 0], torso=[2, -8, 0], r=[-130, -20, 10], r_at=[1, 0, -4], wrist=[0, 0, 0])),
+        (.14, 'easeOutQuad', dict(hip=[-4, -14, -6], at=[-.8, .4, 1.0], torso=[-10, -22, -8], body=1.04, r=[-176, -12, -8], rr=1.3, r_at=[0, 0, -2], l=[-50, 0, -50], lr=1.1, l_at=[0, 0, 0], leg_r=[10, 0, 8], leg_l=[-14, 0, -6], wrist=[34, 0, 0])),
+        (.26, 'strike', dict(hip=[8, -30, -6], at=[1.0, -2.2, -2.0], torso=[14, -40, -8], body=.98, r=[-78, -58, 0], rr=1.8, r_at=[4, 0, -9], l=[40, 0, -78], lr=1.15, leg_r=[-30, 0, 4], leg_l=[20, 0, -14], wrist=[-4, 0, 0])),
+        (.35, 'easeOutQuad', dict(hip=[7, -38, -8], torso=[14, -44, -9], r=[-64, -66, 0], rr=1.6, body=.94, wrist=[-20, 0, 0])),
+        (.50, 'easeInOutSine', dict(LEFTOVER, hip=[2, -4, 0], torso=[4, -8, 0], r=[-110, -20, 20], r_at=[1, 0, -4], wrist=[0, 0, 0])),
+    ])
+    a.sound(.04, 'step').sound(.18, 'swing')
+    return fought(a, .3, clear='r')
+
+
+def b_orden_corte_todo():
+    """0.65 s (13 t), cut at 0.3. Down on his heels and once round, the spatula an ankle off the ground (jump it)."""
+    a = angry(B('orden_corte_todo', .65, 'hold'))
+    a.scale('big_spatula', [(0, SHOWN)], 'lin')
+    fa.poses(a, [
+        (0, None, dict(COILED, hip=[0, 0, 0], torso=[0, 14, 0])),
+        (.15, 'easeOutQuad', dict(at=[0, -5.0, 0], torso=[10, 34, 0], body=.72, r=[-40, 40, 80], rr=1.3, r_at=[0, 0, 0], l=[-20, 0, -80], lr=1.3, l_at=[0, 0, 0], leg_r=[-30, 0, 22], leg_l=[-30, 0, -22], wrist=[10, 0, 0])),
+        (.26, 'strike', dict(at=[0, -5.4, 0], torso=[14, -10, 0], body=.70, r=[-26, 0, 66], rr=1.85, l=[-10, 0, -96], lr=1.4, wrist=[-6, 0, 0])),
+        (.44, 'easeOutQuad', dict(at=[0, -4.6, 0], torso=[12, -16, 0], body=.80, r=[-28, -8, 62], rr=1.6)),
+        (.65, 'easeInOutSine', dict(LEFTOVER, hip=[0, 0, 0], torso=[6, 0, 0], r=[-80, 10, 40], r_at=[1, 0, -4])),
+    ])
+    a.rot('root', [(0, [0, 0, 0]), (.13, [0, 40, 0], 'easeOutQuad'), (.27, [0, -150, 0], 'easeInQuad'), (.48, [0, -360, 0], 'easeOutQuad'), (.485, [0, 0, 0]), (.65, [0, 0, 0])], 'lin')
+    a.sound(.02, 'step').sound(.2, 'swing')
+    return fought(a, .3, clear='rl')
+
+
+def b_orden_fin():
+    """1.1 s (22 t). Served. The spatula on his shoulder, a wipe of his brow, all of him going up and down: the moment to hit him."""
+    a = angry(B('orden_fin', 1.1, 'hold'))
+    a.scale('big_spatula', [(0, SHOWN), (.9, SHOWN), (1.0, HIDDEN)], 'lin')
+    fa.poses(a, [
+        (0, None, LEFTOVER),
+        (.25, 'easeOutQuad', dict(hip=[6, 4, 0], at=[0, -2.2, .4], torso=[20, 4, 0], body=.90, r=[-150, 30, 40], rr=1.1, r_at=[0, 0, 0], l=[-20, 0, -30], lr=1.0, l_at=[0, 0, 0], **legs(-14, -10, 11), wrist=[50, 0, 0])),
+        (.48, 'easeInOutSine', dict(torso=[10, 4, 0], at=[0, -1.4, .4], body=1.04, l=[-138, 46, 0], lr=1.25, l_at=[-1, 0, -4])),
+        (.72, 'easeInOutSine', dict(torso=[17, 2, 0], at=[0, -2.0, .4], body=.93, l=[-138, 26, -20], lr=1.25)),
+        (.90, 'easeInOutSine', dict(torso=[9, 4, 0], at=[0, -1.0, .2], body=1.03, l=[-40, 6, -40], lr=1.0, l_at=[0, 0, 0])),
+        (1.10, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+    ])
+    a.sound(.2, 'puff').sound(.66, 'puff')
+    return fought(a, both=True, clear='rl')
+
+
+BOTH_UP = dict(hip=[-3, 0, 0], at=[0, .2, .4], torso=[-8, 0, 0], body=1.04, **two([-172, 0, -34], 1.15), **legs(6, -6, 9))
+
+
+def b_salsas():
+    """2.1 s (BossState.SALSAS, 42 t). A hand to each hip (0.15 s) and out with them; round once on his heel, both of them open, a bottle at the end of each arm (0.5 to 1.7); and both up
+    by his ears: which?"""
+    a = angry(B('salsas', 2.1, 'hold'))
+    out = two([-16, 0, 78], 1.5)
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+        (.16, 'easeOutQuad', dict(at=[0, -2.0, 0], torso=[14, 0, 0], body=.88, **two([22, 0, 14], .95), **legs(-14, -14, 11))),
+        (.36, 'easeOutBack', dict(at=[0, .8, 0], torso=[-6, 0, 0], body=1.10, **two([-30, 0, 96], 1.45), **legs(4, -4, 9))),
+        (.50, 'easeInQuad', dict(at=[0, -2.4, 0], torso=[10, 0, 0], body=.88, **out, **legs(-12, 10, 13))),
+        (.90, 'easeInOutSine', dict(at=[0, -.6, 0], torso=[4, 0, 5], body=1.0, **two([-20, 0, 86], 1.55), **legs(14, -14, 12))),
+        (1.30, 'easeInOutSine', dict(at=[0, -2.0, 0], torso=[8, 0, -5], body=.93, **two([-12, 0, 76], 1.55), **legs(-14, 14, 12))),
+        (1.70, 'easeOutQuad', dict(at=[0, -1.6, 0], torso=[8, 0, 0], body=.90, **out, **legs(-6, 6, 12))),
+        (1.92, 'easeOutBack', BOTH_UP),
+        (2.10, 'easeInOutSine', dict(BOTH_UP, body=.98)),
+    ], wrist=None)
+    a.rot('root', [(0, [0, 0, 0]), (.36, [0, 24, 0], 'easeOutQuad'), (.50, [0, 0, 0], 'easeInQuad'), (1.70, [0, -360, 0]), (1.705, [0, 0, 0]), (2.1, [0, 0, 0])], 'lin')
+    a.sound(.12, 'grunt').sound(.34, 'clank').sound(1.1, 'step').sound(1.72, 'step').sound(1.88, 'whoosh')
+    return fought(a, both=True, clear='', weapon=None)
+
+
+def called(name, up):
+    """1.4 s (however long SalsaFloor.CALL gives it, 16 to 27 t). THAT one, as high as he can reach; the other behind his back; and he shakes till it goes."""
+    a = angry(B(name, 1.4, 'hold'))
+    m = lambda d: d if up == 'r' else dict({k: v for k, v in d.items() if k not in ('r', 'rr', 'l', 'lr', 'leg_r', 'leg_l', 'hip', 'torso', 'at')}, hip=[d['hip'][0], -d['hip'][1], -d['hip'][2]], torso=[d['torso'][0], -d['torso'][1], -d['torso'][2]],
+              at=[-d['at'][0], *d['at'][1:]], r=[d['l'][0], -d['l'][1], -d['l'][2]], rr=d['lr'], l=[d['r'][0], -d['r'][1], -d['r'][2]], lr=d['rr'], leg_r=[d['leg_l'][0], 0, -d['leg_l'][2]], leg_l=[d['leg_r'][0], 0, -d['leg_r'][2]])
+    dip = dict(hip=[6, 6, 4], at=[0, -2.6, 0], torso=[14, 8, 4], body=.84, r=[-60, 0, 20], rr=1.0, l=[-30, 0, -30], lr=1.0, leg_r=[-16, 0, 10], leg_l=[-12, 0, -10])
+    high = dict(hip=[-5, 8, -5], at=[0, 2.2, 0], torso=[-8, 8, -7], body=1.08, r=[-176, 0, -20], rr=1.25, l=[36, 0, -40], lr=1.1, leg_r=[8, 0, 5], leg_l=[-14, 0, -8])
+    fa.poses(a, [
+        (0, None, m(dict(BOTH_UP, hip=[-3, 0, 0]))),
+        (.09, 'easeOutQuad', m(dip)),
+        (.22, 'easeOutBack', m(high)),
+        (.60, 'easeInOutSine', m(dict(high, body=1.04, at=[0, 1.2, 0], torso=[-5, 8, -6]))),
+        (1.0, 'easeInOutSine', m(dict(high, body=1.09, at=[0, 2.6, 0], torso=[-9, 8, -7]))),
+        (1.4, 'easeInOutSine', m(dict(high, body=1.10, at=[0, 2.8, 0], torso=[-10, 8, -7]))),
+    ], wrist=None)
+    a.sound(.06, 'whoosh')
+    return fought(a, 1.45, both=True, clear='', weapon=None)
+
+
+def b_salsa_roja(): return called('salsa_roja', 'r')
+
+
+def b_salsa_verde(): return called('salsa_verde', 'l')
+
+
+def b_salsa_boil():
+    """0.45 s (9 t). Up it goes: both fists down with it, off the ground a hand's breadth, and both up again. Again?"""
+    a = angry(B('salsa_boil', .45, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(hip=[8, 0, 0], at=[0, -2.6, 0], torso=[22, 0, 0], body=.80, **two([-40, 0, 44], 1.4), **legs(-22, -22, 14))),
+        (.14, 'easeOutBack', dict(hip=[-4, 0, 0], at=[0, 2.4, 0], torso=[-10, 0, 0], body=1.14, **two([-60, 0, 100], 1.45), **legs(12, 12, 10))),
+        (.30, 'easeInQuad', dict(at=[0, -1.4, 0], torso=[6, 0, 0], body=.90, **two([-150, 0, -40], 1.15), **legs(-8, 8, 10))),
+        (.45, 'easeOutQuad', BOTH_UP),
+    ], wrist=None)
+    a.sound(0, 'step').sound(.3, 'step')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_salsas_fin():
+    """0.9 s (18 t). Empty, the pair of them: over his shoulders."""
+    a = angry(B('salsas_fin', .9, 'hold'))
+    fa.poses(a, [
+        (0, None, BOTH_UP),
+        (.10, 'easeOutQuad', dict(at=[0, -1.0, -.6], torso=[10, 0, 0], body=.92, **two([-110, 0, 20], 1.1))),
+        (.24, 'easeOutBack', dict(hip=[-6, 0, 0], at=[0, 1.0, .6], torso=[-16, 0, 0], body=1.08, **two([-218, 0, -20], 1.15))),
+        (.50, 'easeInOutSine', dict(hip=[0, 0, 0], at=[0, -.4, 0], torso=[2, 0, 0], body=1.0, **two([-60, 0, 60], 1.1))),
+        (.90, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **HOME)),
+    ], wrist=None)
+    a.sound(.18, 'whoosh').sound(.5, 'clank')
+    return fought(a, both=True, clear='rl', weapon=None)
 
 
 def b_brick():
@@ -1398,7 +1774,7 @@ def b_brick():
     a.rot('torso', [(0, [0, 0, 0]), (0.3, [10, 50, 0]), (0.9, [40, 60, 0], 'easeInOutSine'), (1.2, [0, 20, 0]),
                     (1.8, [0, 0, 0])], 'lin')
     a.sound(0.2, 'cloth').sound(1.0, 'thud').sound(1.45, 'slam').sound(1.5, 'chuckle')
-    return a
+    return fought(a, both=True, clear='', weapon=None)
 
 
 # ---- the QTEs: he has you, held in front of him; the camera is on him and the world slows down
@@ -1517,62 +1893,68 @@ def b_qte_broken():
 
 # ---- phase two: potato attacks
 def b_p2_fry_volley():
-    """3.0 s (P2_FRY_VOLLEY, 60 t). Arms thrown forward, commanding: the fries leave his wings one by
-    one (the wings fan out on the form controller); they hang aimed and fire from 1.0 to 2.2 s."""
+    """3.0 s (P2_FRY_VOLLEY, 60 t). He plucks them off his own wings, right, left, right (0.3 to 0.9 s), each hung in the air with a flick; then both arms thrown at you (1.0 s), and a jab after
+    each one that goes (to 2.2 s)."""
     a = angry(B('p2_fry_volley', 3.0, 'hold'))
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.4, [-60, 0, 100 * s], 'easeOutBack'), (0.9, [-60, 0, 100 * s]),
-                    (1.0, [-92, -20 * s, 10 * s], 'easeInExpo')]
-              + [(round(1.0 + 0.2 * i, 2), [-92 + (6 if i % 2 else 0), -20 * s, 10 * s]) for i in range(7)]
-              + [(3.0, [-30, 0, 30 * s], 'easeInOutSine')], 'lin')
-        stretch(a, arm, [(0, 1), (0.4, 1.3), (1.0, 1.6, 'easeInExpo'), (2.4, 1.6), (3.0, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.4, [-20, 0, 0]), (1.0, [14, 0, 0], 'easeInExpo'), (2.4, [10, 0, 0]), (3.0, [0, 0, 0])], 'lin')
-    a.sound(0.4, 'roar_small')
-    return a
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    for i, t in enumerate((.26, .46, .66)):
+        k = 1 if i % 2 == 0 else -1
+        me, you = ('r', 'l') if k > 0 else ('l', 'r')
+        rows.append((t, 'easeOutQuad', dict(hip=[-4, 12 * k, 4 * k], at=[0, .5, 1.0], torso=[-10, 18 * k, 5 * k], body=1.03, leg_r=[12, 0, 8], leg_l=[4, 0, -8], **{me: [-30, 0, 128 * k], me + 'r': 1.3, you: [-84, 0, -50 * k], you + 'r': 1.45})))
+    rows += [(.90, 'easeInOutSine', dict(hip=[-10, 0, 0], at=[0, 1.0, 2.2], torso=[-22, 0, 0], body=1.10, **two([-150, 0, 70], 1.25), leg_r=[22, 0, 10], leg_l=[8, 0, -10])),
+             (1.00, 'strike', dict(hip=[10, 0, 0], at=[0, -.8, -2.6], torso=[20, 0, 0], body=.94, **two([-86, -8, 14], 1.75), leg_r=[-10, 0, 9], leg_l=[28, 0, -9]))]
+    for i in range(6):
+        k, t = (1 if i % 2 == 0 else -1), 1.16 + .2 * i
+        rows.append((round(t, 2), 'easeOutQuad', dict(hip=[8, -7 * k, 2 * k], at=[0, -.4, -2.2], torso=[15, -12 * k, 2 * k], body=1.0, r=[-90, -8, 10] if k > 0 else [-66, 8, 34], rr=1.9 if k > 0 else 1.25,
+                                                      l=[-90, 8, -10] if k < 0 else [-66, -8, -34], lr=1.9 if k < 0 else 1.25)))
+    rows += [(2.5, 'easeInOutSine', dict(hip=[0, 0, 0], at=[0, 0, 0], torso=[2, 0, 0], **two([-40, 0, 44], 1.1))), (3.0, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.26, 'tell').sound(.96, 'roar_small')
+    return fought(a, 1.0, both=True, clear='rl', weapon=None)
 
 
 def b_p2_mash_slam():
-    """2.5 s (P2_MASH, 50 t). Down out of the air onto both fists (0.8 s) and again (1.6 s): each slam
-    sends a ring of mashed potato rolling out across the floor. Jump it."""
+    """2.5 s (P2_MASH, 50 t). Up on his toes, both fists over his head, and down with all of him (0.8 s): flat as a pancake, and it springs him up again; and again, from higher (1.6 s). Each sends a
+    ring of mash rolling out: jump it."""
     a = angry(B('p2_mash_slam', 2.5, 'hold'))
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.6, [-190, 0, 10 * s], 'easeOutBack'), (0.8, [-50, 0, 10 * s], 'easeInExpo'),
-                    (1.3, [-190, 0, 10 * s], 'easeInOutSine'), (1.6, [-50, 0, 10 * s], 'easeInExpo'),
-                    (2.5, [-20, 0, 24 * s], 'easeInOutSine')], 'lin')
-        stretch(a, arm, [(0, 1), (0.6, 1.4), (0.8, 1.9, 'easeInExpo'), (1.3, 1.4), (1.6, 1.9, 'easeInExpo'), (2.5, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.6, [-24, 0, 0]), (0.8, [44, 0, 0], 'easeInExpo'), (1.3, [-24, 0, 0]),
-                    (1.6, [44, 0, 0], 'easeInExpo'), (2.5, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.6, [0, 2, 0]), (0.8, [0, -3, 0], 'easeInExpo'), (1.3, [0, 1, 0]), (1.6, [0, -3, 0], 'easeInExpo'),
-                   (2.5, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.8, [1.25, 0.8, 1.25], 'easeInExpo'), (1.1, [1, 1, 1]), (1.6, [1.25, 0.8, 1.25], 'easeInExpo'),
-                     (2.0, [1, 1, 1])], 'lin')
-    a.sound(0.5, 'roar_small').sound(0.8, 'slam').sound(1.6, 'slam')
-    return a
+    up = dict(hip=[-10, 0, 0], at=[0, 2.6, .8], torso=[-24, 0, 0], body=1.18, **two([-190, 0, 12], 1.45), leg_r=[14, 0, 6], leg_l=[14, 0, -6], **HOME)
+    down = dict(hip=[14, 0, 0], at=[0, -3.4, -2.2], torso=[36, 0, 0], body=.72, **two([-58, 0, 10], 1.75), leg_r=[-30, 0, 16], leg_l=[-30, 0, -16])
+    fa.poses(a, [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.26, 'easeOutQuad', dict(hip=[6, 0, 0], at=[0, -2.8, 0], torso=[16, 0, 0], body=.86, **two([20, 0, 34], 1.1), leg_r=[-18, 0, 11], leg_l=[-18, 0, -11])),
+                 (.56, 'easeOutBack', up), (.68, 'easeInOutSine', dict(up, torso=[-28, 0, 0])), (.80, 'strike', down), (.90, 'easeOutQuad', dict(down, body=.88, at=[0, -2.4, -2.0])),
+                 (1.28, 'easeOutBack', dict(up, at=[0, 4.8, .8], body=1.24)), (1.46, 'easeInOutSine', dict(up, at=[0, 5.2, 1.0], torso=[-30, 0, 0])), (1.60, 'strike', dict(down, body=.66, at=[0, -4.0, -2.4])),
+                 (1.72, 'easeOutQuad', dict(down, body=.88, at=[0, -2.6, -2.0])), (2.0, 'easeInOutSine', dict(down, body=.94, at=[0, -2.0, -1.4], torso=[26, 0, 0])), (2.5, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))], wrist=None)
+    a.sound(.3, 'tell_heavy').sound(.8, 'slam').sound(1.6, 'slam')
+    return fought(a, .8, 1.6, both=True, clear='rl', weapon=None)
 
 
 def b_p2_tot_throw():
-    """2.0 s (P2_TOT, 40 t). A tater tot the size of his head, wound up overhand and lobbed (1.1 s)."""
+    """2.0 s (P2_TOT, 40 t). A tater tot the size of his head, fetched from behind him (0.2 s), and wound up like a pitcher: his left knee up to his chest (0.7 s), and over the top (1.1 s), his back leg
+    coming off the ground after it."""
     a = angry(B('p2_tot_throw', 2.0, 'hold'))
-    a.vis('tot', False, [(0.2, True), (1.12, False)])
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.3, [-40, 0, 30]), (0.9, [-210, 20, 20], 'easeInOutSine'), (1.1, [-100, -10, 10], 'easeInExpo'),
-                    (1.4, [-30, -20, 10], 'easeOutQuad'), (2.0, [-20, 0, 24])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.9, 1.3), (1.1, 1.6, 'easeInExpo'), (1.5, 1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.9, [-90, 0, -30]), (1.2, [-10, 0, -30]), (2.0, [-20, 0, -24])])
-    a.rot('torso', [(0, [0, 0, 0]), (0.9, [-20, 24, 0], 'easeInOutSine'), (1.1, [22, -24, 0], 'easeInExpo'), (2.0, [0, 0, 0])], 'lin')
-    a.sound(0.85, 'grunt').sound(1.08, 'swing')
-    return a
+    a.vis('tot', False, [(.2, True), (1.12, False)])
+    fa.poses(a, [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.30, 'easeOutQuad', dict(hip=[0, 14, 0], at=[0, -1.2, .8], torso=[4, 18, 0], body=.95, r=[-50, 0, 44], rr=1.1, l=[-70, 10, -20], lr=1.1)),
+                 (.70, 'easeInOutSine', dict(hip=[-10, 22, 8], at=[.6, .4, 2.4], torso=[-18, 28, 8], body=1.06, r=[-150, 20, 58], rr=1.25, l=[-96, 8, -16], lr=1.45, leg_r=[10, 0, 6], leg_l=[-74, 0, -4])),
+                 (.94, 'easeInOutSine', dict(hip=[-14, 26, 9], at=[.7, .2, 2.8], torso=[-24, 32, 9], r=[-196, 18, 40], rr=1.3)),
+                 (1.10, 'strike', dict(hip=[16, -14, -5], at=[-.5, -1.4, -3.6], torso=[28, -26, -6], body=.94, r=[-78, -14, 6], rr=1.8, l=[24, 0, -58], lr=1.05, leg_r=[46, 0, 8], leg_l=[-22, 0, -8])),
+                 (1.26, 'easeOutQuad', dict(hip=[22, -20, -7], at=[-.8, -1.8, -3.4], torso=[30, -32, -8], r=[-52, -44, 0], rr=1.4, leg_r=[58, 0, 8])),
+                 (1.60, 'easeInOutSine', dict(hip=[8, -8, -3], at=[0, -1.4, -1], torso=[14, -10, -2], body=.97, r=[-44, 0, 20], rr=1.1, l=[-10, 0, -40], leg_r=[6, 0, 8], leg_l=[-4, 0, -8])), (2.0, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))], wrist=None)
+    a.sound(.66, 'tell').sound(.9, 'grunt').sound(1.06, 'swing')
+    return fought(a, 1.1, both=True, clear='rl', weapon=None)
 
 
 def b_p2_stomp():
-    """1.8 s (P2_SNARE, 36 t). Knee up (0.5 s) and a stomp (0.7 s): the floor under you sprouts."""
+    """1.8 s (P2_SNARE, 36 t). Like a wrestler of sumo: over onto his left, his right leg out and up at the side as high as it goes (0.5 s), and down through the floor (0.7 s); he screws it in, and his
+    hands come up out of the ground with what he has planted (1.2 s)."""
     a = angry(B('p2_stomp', 1.8, 'hold'))
-    a.rot('leg_r', [(0, [0, 0, 0]), (0.5, [-90, 0, 0], 'easeOutQuad'), (0.7, [0, 0, 0], 'easeInExpo'), (1.8, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.5, [-14, 0, 0]), (0.7, [20, 0, 0], 'easeInExpo'), (1.8, [0, 0, 0])], 'lin')
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.5, [-60, 0, 70 * s]), (0.7, [10, 0, 40 * s], 'easeInExpo'), (1.8, [-20, 0, 24 * s])])
-    a.pos('root', [(0, [0, 0, 0]), (0.5, [0, 1, 0]), (0.7, [0, -2, 0], 'easeInExpo'), (1.0, [0, 0, 0])], 'lin')
-    a.sound(0.68, 'slam').sound(1.3, 'sprout')
-    return a
+    fa.poses(a, [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.24, 'easeOutQuad', dict(hip=[4, 0, 6], at=[-1.2, -2.0, 0], torso=[10, 0, 4], body=.92, **two([-30, 0, 34], 1.05), leg_r=[-6, 0, 12], leg_l=[-6, 0, -12])),
+                 (.52, 'easeOutBack', dict(hip=[-4, 0, 26], at=[-2.6, 1.4, 0], torso=[-8, 0, 8], body=1.08, r=[-40, 0, 104], rr=1.4, l=[-30, 0, -70], lr=1.3, leg_r=[-24, 0, 66], leg_l=[0, 0, -26])),
+                 (.60, 'easeInOutSine', dict(hip=[-5, 0, 28], leg_r=[-26, 0, 70])),
+                 (.70, 'strike', dict(hip=[10, 0, -5], at=[.6, -3.2, -1.2], torso=[24, 0, -4], body=.78, **two([-20, 0, 52], 1.2), leg_r=[-34, 0, 20], leg_l=[-10, 0, -16])),
+                 (.84, 'easeOutQuad', dict(at=[.6, -2.4, -1.0], body=.92, torso=[22, 0, -3], **two([-34, 0, 20], 1.5))),
+                 (1.20, 'easeOutBack', dict(hip=[-6, 0, 0], at=[0, .8, .6], torso=[-14, 0, 0], body=1.10, **two([-128, 0, 34], 1.4), leg_r=[6, 0, 9], leg_l=[6, 0, -9])),
+                 (1.44, 'easeInOutSine', dict(torso=[-11, 0, 0], body=1.05)), (1.80, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))], wrist=None)
+    a.sound(.34, 'tell').sound(.7, 'slam').sound(1.6, 'sprout')
+    return fought(a, .7, both=True, clear='rl', weapon=None)
 
 
 def b_p2_gravity():
@@ -1594,7 +1976,251 @@ def b_p2_gravity():
     return a
 
 
-REWORK = [b_guard, b_riposte, b_evade, b_cleaver_toss, b_echo_throw, b_burrito_toss, b_drunk_swig, b_drunk_flurry, b_haymaker, b_comal_slam,
+def b_corrida():
+    """4.0 s, round and round (BossState.CORRIDA). The matador: side on to you, up on his toes, chest out, the cape (client/Held) held out in his right, his left behind his back; every two
+    seconds he sweeps it past himself and stamps."""
+    a = angry(B('corrida', 4.0, True))
+    proud = dict(hip=[-5, 9, 0], at=[0, 1.2, 0], torso=[-9, 6, 4], body=1.08, r=[-78, 0, 62], rr=1.35, r_at=[0, 0, 0], l=[34, 0, -14], lr=1.0, l_at=[0, 0, 0], leg_r=[-10, 0, 5], leg_l=[8, 0, -4], wrist=[0, 0, 0])
+    low = dict(proud, at=[0, -.4, 0], torso=[-6, 4, 2], r=[-66, 0, 66], body=1.02)
+    sweep = dict(proud, hip=[-4, -22, -5], torso=[-10, -26, -6], r=[-88, -26, 24], rr=1.55, r_at=[1, 0, -5], leg_r=[-26, 0, 6], leg_l=[18, 0, -6])
+    fa.poses(a, [(0, None, proud), (.5, 'easeInOutSine', low), (1.0, 'easeInOutSine', proud), (1.4, 'easeInOutSine', low), (1.75, 'easeInOutSine', sweep), (2.0, 'easeInOutSine', dict(sweep, at=[0, .2, 0])),
+                 (2.5, 'easeInOutSine', proud), (3.0, 'easeInOutSine', low), (3.5, 'easeInOutSine', dict(proud, torso=[-12, 7, 5], body=1.12)), (4.0, 'easeInOutSine', proud)], wrist=None)
+    a.sound(1.6, 'cloth').sound(2.0, 'step')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_molcajete():
+    """2.0 s, round and round (BossState.MOLCAJETE). On top of the pestle, both hands on it between his knees, putting his whole back into the turn of it."""
+    a = angry(B('molcajete', 2.0, True))
+    rows = []
+    for i in range(5):
+        c, q = [(0, 1), (1, 0), (0, -1), (-1, 0), (0, 1)][i]
+        rows.append((.5 * i, None if i == 0 else 'easeInOutSine', dict(hip=[10 * q + 6, 0, -10 * c], at=[2.2 * c, -3.4 - .5 * abs(c), -1.6 * q], torso=[24 + 8 * q, 0, -8 * c], body=.92 + .04 * abs(c), **two([-46 - 8 * q, -10, 10], 1.6),
+                                                                 leg_r=[-52, 0, 26], leg_l=[-52, 0, -26], wrist=[0, 0, 0], **HOME)))
+    fa.poses(a, rows, wrist=None)
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_lluvia_sal():
+    """6.1 s (BossState.LLUVIA_SAL, 122 t; the light at 4.8 s). Up there, his arms thrown up at the shaker, shaking it down with both (0.5 to 2.6 s); then he takes it all into his chest, curling
+    round it (2.7 to 4.6 s), and lets it go: everything flung out (4.8 s)."""
+    a = angry(B('lluvia_sal', 6.1, 'hold'))
+    up = dict(hip=[-6, 0, 0], at=[0, 0, 0], torso=[-18, 0, 0], body=1.06, **two([-176, 0, 22], 1.5), leg_r=[14, 0, 8], leg_l=[6, 0, -8], wrist=[0, 0, 0], **HOME)
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.34, 'easeOutBack', up)]
+    for i in range(9):
+        k = 1 if i % 2 else -1
+        rows.append((round(.55 + .23 * i, 2), 'easeInOutSine', dict(up, at=[0, .9 * k, 0], torso=[-18 + 5 * k, 0, 4 * k], body=1.06 - .05 * k, **two([-176 + 16 * k, 0, 22 + 5 * k], 1.5 - .14 * k))))
+    ball = dict(hip=[10, 0, 0], at=[0, -1.4, 0], torso=[26, 0, 0], body=.88, **two([-70, -34, 0], 1.05), r_at=[1, 0, -5], l_at=[-1, 0, -5], leg_r=[-46, 0, 8], leg_l=[-38, 0, -8])
+    rows += [(3.0, 'easeInOutSine', ball)] + [(round(3.2 + .2 * i, 2), 'easeInOutSine', dict(ball, body=.88 - .012 * i + (.03 if i % 2 else 0), torso=[26 + i, 0, 1.5 if i % 2 else -1.5])) for i in range(8)]
+    rows += [(4.80, 'strike', dict(hip=[-10, 0, 0], at=[0, 1.6, 0], torso=[-30, 0, 0], body=1.24, **two([-60, 0, 96], 2.0), r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[16, 0, 24], leg_l=[16, 0, -24])),
+             (5.05, 'easeOutQuad', dict(torso=[-24, 0, 0], body=1.12, **two([-52, 0, 90], 1.6))), (5.6, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, -.6, 0], torso=[8, 0, 0], body=.98, **two([-30, 0, 52], 1.2), leg_r=[4, 0, 9], leg_l=[8, 0, -9])),
+             (6.1, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(2.7, 'tell_heavy').sound(4.6, 'roar_small')
+    return fought(a, 4.8, both=True, clear='rl', weapon=None)
+
+
+def b_banderillas():
+    """7.4 s (BossState.BANDERILLAS, 148 t). Out of the air: a throw every 0.4 s from 0.7 s, right and left by turns, each from right behind his head; then, arms folded behind him, he hangs there
+    and looks at them (3.5 s); a finger out for each as it goes (4.4 to 6.8 s)."""
+    a = angry(B('banderillas', 7.4, 'hold'))
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    for i in range(7):
+        t, k = .7 + .4 * i, 1 if i % 2 == 0 else -1
+        back, out, rest = [-196, 0, 30 * k], [-64, -10 * k, 6 * k], [18, 0, -40 * k]
+        me, you = ('r', 'l') if k > 0 else ('l', 'r')
+        rows.append((round(t - .14, 2), 'easeInOutSine', dict(hip=[-10, 16 * k, 5 * k], at=[0, .8, 1.6], torso=[-20, 22 * k, 6 * k], body=1.05, leg_r=[20, 0, 9], leg_l=[-12, 0, -9], **{me: back, me + 'r': 1.4, you: [-70, 0, -14 * k], you + 'r': 1.2})))
+        rows.append((round(t, 2), 'strike', dict(hip=[14, -12 * k, -4 * k], at=[0, -.8, -2.2], torso=[26, -22 * k, -5 * k], body=.95, leg_r=[-24, 0, 7], leg_l=[26, 0, -7], **{me: out, me + 'r': 1.9, you: rest, you + 'r': 1.0})))
+        a.sound(round(t - .04, 2), 'swing')
+    hang = dict(hip=[-4, 0, 0], at=[0, 0, 0], torso=[2, 0, 0], body=1.04, r=[24, 0, 16], rr=1.0, l=[24, 0, -16], lr=1.0, leg_r=[10, 0, 6], leg_l=[2, 0, -6])
+    rows.append((3.6, 'easeInOutSine', hang))
+    rows.append((4.1, 'easeInOutSine', dict(hang, at=[0, .7, 0])))
+    for i in range(7):
+        t = 4.4 + .4 * i
+        rows.append((round(t - .1, 2), 'easeInOutSine', dict(hang, r=[-70, 0, 10], rr=1.15, torso=[-2, 6, 0], at=[0, .3, 0])))
+        rows.append((round(t, 2), 'easeOutBack', dict(hang, r=[-88, -4, 4], rr=1.6, torso=[6, -6, 0], at=[0, -.2, 0])))
+    rows += [(7.0, 'easeInOutSine', hang), (7.4, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.3, 'tell')
+    return fought(a, *[round(.7 + .4 * i, 2) for i in range(7)], both=True, clear='rl', weapon=None)
+
+
+def b_remolino():
+    """5.7 s (BossState.REMOLINO, 114 t). Wound up tight the wrong way (0.9 s); then round, faster and faster, his arms straight out and leaning into it, up on one toe; and slower (5.2 s), wobbling."""
+    a = angry(B('remolino', 5.7, 'hold'))
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})),
+            (.40, 'easeOutQuad', dict(hip=[4, -40, 0], at=[0, -2.4, 0], torso=[10, -46, 0], body=.88, **two([-60, 0, 66], 1.1), leg_r=[-16, 0, 12], leg_l=[16, 0, -12], **HOME)),
+            (.84, 'easeInOutSine', dict(hip=[5, -58, 0], at=[0, -3.0, 0], torso=[12, -56, 0], body=.84))]
+    turn, n = -58.0, 0
+    t = 1.0
+    while t < 5.15:
+        rate = 1400 * min(1, (t - .84) / 1.2) if t < 4.8 else 700             # degrees a second
+        turn += rate * .1
+        n += 1
+        rows.append((round(t, 2), None, dict(hip=[9 if n % 2 else 5, round(turn, 1), 3 if n % 2 else -3], at=[0, .6 if n % 2 else 0, 0], torso=[-6, 14, 0], body=[1.06, .98, 1.06], **two([-88, 0, 88], 1.75), leg_r=[4, 0, 5], leg_l=[-38, 0, -6])))
+        t += .1
+    end = 360 * round(turn / 360 + .6)
+    rows += [(5.7, 'easeOutQuad', dict(hip=[-6, end, 8], at=[0, -1, 0], torso=[4, 0, 6], body=1.0, **two([-30, 0, 60], 1.2), leg_r=[-10, 0, 12], leg_l=[12, 0, -12]))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.5, 'tell_heavy').sound(.9, 'roar_small')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_rallador():
+    """3.4 s (BossState.RALLADOR, 68 t). The grater (client/Held) by its handle: across from his right (0.75 s), back from his left (1.45 s), and up over his head, held there (1.9 to 2.3 s), and down
+    (2.4 s), dragged back toward him with his whole weight on it."""
+    a = angry(B('rallador', 3.4, 'hold'))
+    fa.poses(a, [
+        (0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})),
+        (.30, 'easeOutQuad', dict(hip=[-4, 16, 6], at=[.9, -1.2, 1.6], torso=[-8, 24, 8], r=[-86, 30, 96], rr=1.2, l=[-80, 14, -16], lr=1.2, leg_r=[18, 0, 12], leg_l=[-22, 0, -6], body=.96)),
+        (.62, 'easeInOutSine', dict(hip=[-6, 22, 8], at=[1.3, -1.8, 2.2], torso=[-10, 30, 10], r=[-88, 34, 104])),
+        (.75, 'strike', dict(hip=[7, -14, -5], at=[-.6, -1.0, -3.0], torso=[14, -22, -6], r=[-80, -24, 6], r_at=[1, 0, -7], rr=1.5, l=[10, 0, -60], lr=1.1, leg_r=[-30, 0, 5], leg_l=[24, 0, -12], body=1.06)),
+        (.90, 'easeOutQuad', dict(hip=[8, -24, -8], torso=[15, -34, -9], r=[-76, -62, 0], r_at=[3, 0, -9], rr=1.35)),
+        (1.30, 'easeInOutSine', dict(hip=[6, -27, -9], at=[-1.6, -2.4, -1.4], torso=[17, -36, -11], r=[-70, -70, 0], leg_r=[-24, 0, 3], leg_l=[30, 0, -8], body=.92)),
+        (1.45, 'strike', dict(hip=[-2, 16, 5], at=[.6, -.4, -2.6], torso=[2, 26, 8], r=[-84, 16, 78], r_at=[-1, 0, -3], rr=1.6, l=[-60, 0, -30], leg_r=[14, 0, 10], leg_l=[-28, 0, -6], body=1.06)),
+        (1.62, 'easeOutQuad', dict(hip=[-3, 22, 7], torso=[0, 32, 10], r=[-84, 26, 104], rr=1.35)),
+        (1.95, 'easeInOutSine', dict(hip=[-10, 0, 0], at=[0, 1.6, 1.8], torso=[-22, 0, 0], body=1.14, **two([-186, 0, 10], 1.3), r_at=[0, 0, 0], leg_r=[14, 0, 7], leg_l=[14, 0, -7])),
+        (2.26, 'easeInOutSine', dict(hip=[-13, 0, 0], at=[0, 2.2, 2.6], torso=[-28, 0, 0])),
+        (2.40, 'strike', dict(hip=[20, 0, 0], at=[0, -2.4, -3.4], torso=[36, 0, 0], body=.78, **two([-130, 0, 6], 1.5), leg_r=[-34, 0, 12], leg_l=[-20, 0, -12])),
+        (2.80, 'easeInOutSine', dict(hip=[14, 0, 0], at=[0, -2.8, -.8], torso=[30, 0, 0], body=.88, **two([-114, 0, 8], 1.2))),
+        (3.10, 'easeInOutSine', dict(hip=[4, 0, 0], at=[0, -1, 0], torso=[10, 0, 0], body=1.0)),
+        (3.40, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})),
+    ], wrist=None)
+    a.sound(.45, 'tell').sound(.7, 'swing').sound(1.2, 'tell').sound(1.4, 'swing').sound(1.98, 'tell_heavy').sound(2.36, 'swing')
+    return fought(a, .75, 1.45, 2.4, both=True, clear='rl', weapon=None)
+
+
+def b_mareado():
+    """3.5 s (BossState.MAREADO, 70 t). Everything is going round but him: reeling in a circle, his arms after him, a foot out to catch it and then the other, down on his seat (1.7 s), his head still
+    going; and up."""
+    a = B('mareado', 3.5, 'hold')
+    def reel(k, deep=1.0): return dict(hip=[-10 * math.cos(k) * deep, 0, 16 * math.sin(k) * deep], at=[2.4 * math.sin(k), -.8, 2 * math.cos(k)], torso=[10 * math.cos(k + .8) * deep, 10 * math.sin(k), 12 * math.sin(k + .8) * deep])
+    seat = dict(hip=[-14, 0, 0], at=[0, -5.4, 2], body=.92, leg_r=[-78, 0, 18], leg_l=[-78, 0, -18], **two([14, 0, 34], 1.3))
+    rows = [(0, None, dict(reel(0), body=1.0, **two([-50, 0, 70], 1.2), leg_r=[-10, 0, 14], leg_l=[14, 0, -10], wrist=[0, 0, 0], **HOME))]
+    for i in range(1, 6):
+        s = 1 if i % 2 else -1
+        rows.append((round(.28 * i, 2), 'easeInOutSine', dict(reel(i * 1.35), body=1.03 if i % 2 else .97, r=[-40 - 40 * s, 0, 66 + 20 * s], l=[-40 + 40 * s, 0, -66 + 20 * s], leg_r=[-24 * s, 0, 14], leg_l=[24 * s, 0, -14])))
+    rows += [(1.70, 'easeInQuad', dict(seat, torso=[10, 0, 0])), (1.82, 'easeOutQuad', dict(seat, body=1.06, torso=[4, 0, 6]))]
+    rows += [(round(2.1 + .25 * i, 2), 'easeInOutSine', dict(seat, torso=[8 * math.cos(1.6 * i), 0, 11 * math.sin(1.6 * i)])) for i in range(4)]
+    rows += [(3.15, 'easeInOutSine', dict(hip=[16, 0, 0], at=[0, -2.6, 0], torso=[22, 0, 0], body=.92, **two([-50, 0, 12], 1.3), leg_r=[-30, 0, 9], leg_l=[-16, 0, -9])),
+             (3.50, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    for brow, k in (('brow_r', 1), ('brow_l', -1)):
+        a.pos(brow, [(0, [0, 1.0, 0]), (3.0, [0, 1.0, 0]), (3.5, [0, 0, 0])])
+        a.rot(brow, [(0, [0, 0, -14 * k]), (3.0, [0, 0, -14 * k]), (3.5, [0, 0, 0])])
+    a.sound(1.7, 'thud').sound(2.9, 'grunt')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_aletazo():
+    """3.4 s (BossState.ALETAZO, 68 t; the wings: f_aletazo). Wound up small, his arms wrapped in; all the way round on one foot with the wing out (0.85 s); round again the other way (1.7 s); then he
+    rears up, arms and chest thrown open (2.3 s), and shuts on you with everything (2.65 s)."""
+    a = angry(B('aletazo', 3.4, 'hold'))
+    hug = two([-62, -30, 6], 1.05)
+    out = two([-20, 0, 84], 1.35)
+    fa.poses(a, [
+        (0, None, REST),
+        (.34, 'easeOutQuad', dict(hip=[4, 46, 4], at=[0, -2.4, .8], torso=[12, 34, 4], body=.88, **hug, r_at=[1, 0, -4], l_at=[-1, 0, -4], leg_r=[-16, 0, 12], leg_l=[18, 0, -10])),
+        (.62, 'easeInOutSine', dict(hip=[5, 62, 5], at=[0, -3.0, 1.0], torso=[14, 42, 4], body=.85)),
+        (.85, 'strike', dict(hip=[2, -150, -4], at=[0, .8, -1.2], torso=[2, -26, -6], body=1.10, **out, r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[-26, 0, 6], leg_l=[34, 0, -6])),
+        (1.02, 'easeOutQuad', dict(hip=[6, -318, -3], at=[0, -.6, -.6], torso=[8, -34, -4], body=.98, leg_r=[-10, 0, 10], leg_l=[14, 0, -10])),
+        (1.30, 'easeInOutSine', dict(hip=[5, -418, -5], at=[0, -2.8, .8], torso=[14, -40, -4], body=.86, **hug, r_at=[1, 0, -4], l_at=[-1, 0, -4], leg_r=[18, 0, 10], leg_l=[-16, 0, -12])),
+        (1.48, 'easeInOutSine', dict(hip=[5, -424, -5], at=[0, -3.1, 1.0], torso=[14, -44, -4], body=.84)),
+        (1.70, 'strike', dict(hip=[2, -210, 4], at=[0, .8, -1.2], torso=[2, 26, 6], body=1.10, **out, r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[34, 0, 6], leg_l=[-26, 0, -6])),
+        (1.88, 'easeOutQuad', dict(hip=[6, -42, 3], at=[0, -.6, -.6], torso=[8, 30, 4], body=.98, leg_r=[14, 0, 10], leg_l=[-10, 0, -10])),
+        (2.24, 'easeInOutSine', dict(hip=[-10, 0, 0], at=[0, 1.8, 2.2], torso=[-24, 0, 0], body=1.16, **two([-30, 0, 104], 1.6), leg_r=[16, 0, 10], leg_l=[4, 0, -8])),
+        (2.50, 'easeInOutSine', dict(hip=[-13, 0, 0], at=[0, 2.3, 3.0], torso=[-30, 0, 0], body=1.19)),
+        (2.65, 'strike', dict(hip=[13, 0, 0], at=[0, -1.4, -3.4], torso=[28, 0, 0], body=.84, **two([-88, -22, 0], 1.7), r_at=[0, 0, -3], l_at=[0, 0, -3], leg_r=[-30, 0, 8], leg_l=[24, 0, -8])),
+        (2.90, 'easeOutQuad', dict(at=[0, -1.0, -2.6], torso=[24, 0, 0], body=.95)),
+        (3.40, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(.3, 'tell_heavy').sound(.8, 'swing').sound(1.2, 'tell').sound(1.65, 'swing').sound(2.3, 'tell_heavy').sound(2.62, 'swing')
+    return fought(a, .85, 1.7, 2.65, both=True, clear='rl', weapon=None)
+
+
+def b_rodillazo():
+    """3.7 s (BossState.RODILLAZO, 74 t). Down on his haunches (0.4 s) and off: the right knee up to his chin, flying (0.75 to 1.15 s); lands, and round with the back of his left hand (2.0 s); then the
+    right heel up over his head, leaning right back from it (2.6 s), and down like an axe (3.0 s)."""
+    a = angry(B('rodillazo', 3.7, 'hold'))
+    fa.poses(a, [
+        (0, None, REST),
+        (.30, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -3.8, 1.8], torso=[20, 0, 0], body=.80, **two([34, 0, 30], 1.15), leg_r=[24, 0, 8], leg_l=[-22, 0, -8])),
+        (.62, 'easeInOutSine', dict(hip=[10, 0, 0], at=[0, -4.4, 2.4], torso=[24, 0, 0], body=.77)),
+        (.78, 'strike', dict(hip=[-14, 0, 3], at=[0, 1.4, -1.6], torso=[-10, 8, 0], body=1.14, r=[36, 0, 38], rr=1.2, l=[-84, 10, -30], lr=1.3, leg_r=[-104, 0, 2], leg_l=[46, 0, -5])),
+        (1.08, 'easeInOutSine', dict(hip=[-10, 0, 3], at=[0, 1.2, -2.0], torso=[-4, 10, 0], body=1.08)),
+        (1.18, 'easeInQuad', dict(hip=[8, 6, 0], at=[0, -2.6, -.6], torso=[16, 14, 0], body=.84, r=[-20, 0, 40], rr=1.0, l=[-70, -34, 6], lr=1.1, l_at=[-1, 0, -5], leg_r=[-26, 0, 10], leg_l=[22, 0, -8])),
+        (1.66, 'easeInOutSine', dict(hip=[4, -38, 4], at=[-.8, -2.0, 1.0], torso=[10, -44, 6], body=.90, l=[-84, -58, 4], leg_r=[14, 0, 10], leg_l=[-14, 0, -10])),
+        (1.86, 'easeInOutSine', dict(hip=[4, -43, 5], torso=[10, -48, 7])),
+        (2.00, 'strike', dict(hip=[2, 34, -4], at=[.6, .4, -2.4], torso=[2, 40, -6], body=1.08, l=[-88, 10, -88], lr=1.9, l_at=[0, 0, 0], r=[10, 0, 44], leg_r=[-24, 0, 8], leg_l=[26, 0, -8])),
+        (2.15, 'easeOutQuad', dict(hip=[3, 44, -5], torso=[4, 48, -7], l=[-86, 24, -106], lr=1.4)),
+        (2.58, 'easeInOutSine', dict(hip=[-26, 0, 0], at=[0, .6, 2.8], torso=[-12, 0, 0], body=1.10, **two([20, 0, 62], 1.3), leg_r=[-138, 0, 2], leg_l=[26, 0, -6])),
+        (2.86, 'easeInOutSine', dict(hip=[-31, 0, 0], at=[0, 1.1, 3.4], torso=[-14, 0, 0], leg_r=[-146, 0, 2])),
+        (3.00, 'strike', dict(hip=[16, 0, 0], at=[0, -2.4, -3.0], torso=[24, 0, 0], body=.78, **two([-20, 0, 70], 1.3), leg_r=[-46, 0, 4], leg_l=[30, 0, -10])),
+        (3.22, 'easeOutQuad', dict(at=[0, -1.6, -2.2], torso=[18, 0, 0], body=.94)),
+        (3.70, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(.2, 'tell_heavy').sound(.76, 'grunt').sound(1.5, 'tell').sound(1.96, 'swing').sound(2.6, 'tell_heavy').sound(2.96, 'swing')
+    return fought(a, .78, 2.0, 3.0, both=True, clear='rl', weapon=None)
+
+
+def b_puno_pure():
+    """3.8 s (BossState.PUNO_PURE, 76 t; the fist: client/Held). It swells on the end of his right arm and drags it down, a gulp at a time (to 0.9 s); the shoulder goes and he pulls it (1.0 s), grins,
+    winds right round behind it (1.7 s), and throws it, all of him after it (1.9 s); it carries him forward; up over his head with both (2.8 s), and down into the sand (3.1 s)."""
+    a = angry(B('puno_pure', 3.8, 'hold'))
+    heavy = dict(hip=[2, 18, 8], at=[1.4, -2.2, 1.0], torso=[8, 22, 14], r=[8, 0, 34], rr=1.2, l=[-60, 10, -40], lr=1.1, leg_r=[-10, 0, 14], leg_l=[12, 0, -10], body=.93)
+    rows = [(0, None, REST)]
+    for i in range(4):
+        rows.append((round(.2 + .2 * i, 2), 'easeInOutSine', dict(heavy, at=[1.0 + .3 * i, -1.4 - .4 * i, .8], torso=[8, 20, 9 + 3 * i + (3 if i % 2 else 0)], body=.96 - .03 * (i % 2), rr=1.05 + .08 * i)))
+    rows += [
+        (.92, 'easeInOutSine', dict(heavy, hip=[-3, 34, 8], torso=[-4, 40, 12], r=[22, 0, 46])),
+        (1.02, 'strike', dict(hip=[4, 2, 2], at=[.4, -1.4, -1.4], torso=[10, 6, 4], r=[-34, 0, 40], rr=1.2, l=[10, 0, -40])),
+        (1.18, 'easeOutBack', dict(hip=[-6, 24, 6], at=[1.0, -.8, 1.4], torso=[-10, 28, 8], r=[14, 0, 44], l=[-88, 6, -8], lr=1.35, body=1.02)),
+        (1.50, 'easeInOutSine', dict(hip=[-6, 44, 9], at=[1.6, -2.4, 2.8], torso=[-8, 52, 10], r=[44, 0, 52], rr=1.3, l=[-86, 22, -4], leg_r=[22, 0, 12], leg_l=[-26, 0, -8], body=.92)),
+        (1.76, 'easeInOutSine', dict(hip=[-7, 50, 10], at=[1.8, -2.8, 3.2], torso=[-9, 58, 11], r=[50, 0, 54])),
+        (1.90, 'strike', dict(hip=[10, -26, -4], at=[-.8, -.8, -4.4], torso=[18, -38, -4], r=[-88, 4, 4], rr=2.5, r_at=[0, 0, -2], l=[36, 0, -46], lr=1.0, leg_r=[-38, 0, 6], leg_l=[34, 0, -8], body=1.08)),
+        (2.10, 'easeOutQuad', dict(hip=[12, -34, -6], at=[-1, -1.6, -4.0], torso=[22, -44, -5], rr=2.2, body=.98)),
+        (2.44, 'easeInOutSine', dict(hip=[6, -8, 0], at=[0, -2.0, -.6], torso=[18, -10, 2], r=[-50, 0, 24], rr=1.3, r_at=[0, 0, 0], l=[-50, 0, -30], leg_r=[-12, 0, 10], leg_l=[14, 0, -10], body=.92)),
+        (2.78, 'easeInOutSine', dict(hip=[-12, 0, 0], at=[0, 2.0, 1.6], torso=[-26, 0, 0], body=1.16, **two([-184, 0, 12], 1.5), leg_r=[14, 0, 7], leg_l=[14, 0, -7])),
+        (2.96, 'easeInOutSine', dict(hip=[-14, 0, 0], at=[0, 2.6, 2.0], torso=[-30, 0, 0], body=1.18)),
+        (3.10, 'strike', dict(hip=[18, 0, 0], at=[0, -3.0, -2.6], torso=[36, 0, 0], body=.74, **two([-62, 0, 8], 1.7), leg_r=[-30, 0, 16], leg_l=[-30, 0, -16])),
+        (3.34, 'easeOutQuad', dict(at=[0, -2.2, -2.0], torso=[30, 0, 0], body=.90)),
+        (3.80, 'easeInOutSine', dict(REST))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.1, 'tell').sound(1.2, 'chuckle').sound(1.45, 'tell_heavy').sound(1.86, 'swing').sound(2.7, 'tell_heavy')
+    return fought(a, 1.02, 1.9, 3.1, both=True, clear='rl', weapon=None)
+
+
+def b_vanazo():
+    """6.4 s (BossState.VANAZO, 128 t; the van itself: boss/Bronca.hold, on the same ticks). It comes to his hands (1.0 s) and he staggers under it, out to his right; round with it (2.0 to 2.45 s),
+    dragged after; up over his head on his toes (3.3 s) and down (3.7 s); again (5.1 s); lets go of it, dusts his hands off."""
+    a = angry(B('vanazo', 6.4, 'hold'))
+    right = dict(hip=[2, 34, 10], at=[1.6, -2.6, 1.6], torso=[8, 40, 10], r=[-78, 26, 96], rr=1.5, l=[-80, -40, 10], lr=1.6, l_at=[-1, 0, -5], r_at=[0, 0, 0], leg_r=[-12, 0, 16], leg_l=[14, 0, -14], body=.92)
+    left = dict(hip=[4, -40, -10], at=[-1.6, -1.8, -1.0], torso=[10, -46, -10], l=[-78, -26, -96], lr=1.5, r=[-80, 40, -10], rr=1.6, r_at=[1, 0, -5], l_at=[0, 0, 0], leg_r=[16, 0, 14], leg_l=[-14, 0, -16], body=.96)
+    up = dict(hip=[-10, 0, 0], at=[0, 1.4, 2.4], torso=[-22, 0, 0], **two([-186, 0, 8], 1.7), **HOME, leg_r=[16, 0, 10], leg_l=[2, 0, -10], body=1.12)
+    down = dict(hip=[16, 0, 0], at=[0, -2.8, -2.4], torso=[34, 0, 0], **two([-86, 0, 4], 1.9), **HOME, leg_r=[-34, 0, 12], leg_l=[16, 0, -12], body=.76)
+    rows = [(0, None, REST), (.30, 'easeOutBack', dict(REST, **two([-96, 0, 24], 1.7), torso=[-8, 0, 0], hip=[-4, 0, 0])), (.80, 'easeInOutSine', dict(REST, **two([-90, 4, 16], 1.5), torso=[4, 14, 4], at=[0, -1.6, .8]))]
+    rows += [(1.05, 'easeInOutSine', dict(right, body=.86, at=[1.8, -3.6, 1.6])), (1.30, 'easeInOutSine', right), (1.60, 'easeInOutSine', dict(right, hip=[1, 40, 12], torso=[6, 46, 12])), (1.94, 'easeInOutSine', dict(right, hip=[0, 50, 12], torso=[4, 54, 12], body=.88)),
+             (2.20, 'easeInQuad', dict(hip=[2, 0, 0], at=[0, -1.0, -2.0], torso=[10, 0, 0], **two([-88, 0, 4], 1.8), r_at=[0, 0, -3], l_at=[0, 0, -3], leg_r=[-20, 0, 12], leg_l=[16, 0, -12], body=1.04)), (2.45, 'easeOutQuad', left), (2.72, 'easeOutQuad', dict(left, hip=[5, -50, -13], torso=[12, -54, -12], body=.90))]
+    for d in (3.7, 5.1):
+        rows += [(round(d - .65, 2), 'easeInOutSine', up), (round(d - .25, 2), 'easeInOutSine', dict(up, hip=[-13, 0, 0], at=[0, 2.0, 3.0], torso=[-28, 0, 0], body=1.15)), (d, 'strike', down), (round(d + .3, 2), 'easeOutQuad', dict(down, body=.88, at=[0, -2.4, -2.0]))]
+    rows += [(5.7, 'easeInOutSine', dict(down, body=.94, torso=[26, 0, 0], at=[0, -2.2, -1.4])), (5.92, 'easeOutBack', dict(REST, torso=[-8, 0, 0], **two([-74, -26, 0], 1.2), r_at=[1, 0, -4], l_at=[-1, 0, -4], body=1.04)),
+             (6.04, 'easeInOutSine', dict(r=[-92, -26, 0], l=[-58, 26, 0])), (6.16, 'easeInOutSine', dict(r=[-58, -26, 0], l=[-92, 26, 0])), (6.4, 'easeInOutSine', dict(REST))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.3, 'grunt').sound(1.4, 'tell_heavy').sound(2.0, 'roar_small').sound(3.1, 'tell_heavy').sound(4.5, 'tell_heavy').sound(4.9, 'roar_small')
+    return fought(a, 2.1, 3.7, 5.1, both=True, clear='rl', weapon=None)
+
+
+def b_surf():
+    """1.6 s, round and round (BossState.SURF). Side on along the roof, knees deep, arms out for balance, all of him giving with the road; one hand's shaka out front."""
+    a = angry(B('surf', 1.6, True))
+    side = dict(hip=[0, 62, 0], at=[0, -3.0, 0], torso=[8, -26, 0], body=.90, r=[-30, 0, 88], rr=1.4, l=[-84, 0, -52], lr=1.5, leg_r=[-4, 0, 30], leg_l=[4, 0, -30], wrist=[0, 0, 0], **HOME)
+    fa.poses(a, [(0, None, side), (.4, 'easeInOutSine', dict(side, hip=[5, 58, 7], at=[.6, -3.8, 0], torso=[12, -22, 8], body=.85, r=[-46, 0, 104], l=[-74, 0, -40])), (.8, 'easeInOutSine', dict(side, hip=[-3, 66, 0], at=[0, -2.6, 0], body=.94)),
+                 (1.2, 'easeInOutSine', dict(side, hip=[-5, 60, -8], at=[-.6, -3.6, 0], torso=[4, -28, -9], body=.86, r=[-14, 0, 70], l=[-96, 0, -66])), (1.6, 'easeInOutSine', side)], wrist=None)
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+REWORK = [b_aletazo, b_rodillazo, b_puno_pure, b_vanazo, b_surf, b_corrida, b_molcajete, b_lluvia_sal, b_banderillas, b_remolino, b_rallador, b_mareado, b_trompo, b_orden, b_orden_izq, b_orden_der, b_orden_todo, b_orden_va, b_orden_corte_izq, b_orden_corte_der, b_orden_corte_todo, b_orden_fin, b_salsas, b_salsa_roja, b_salsa_verde, b_salsa_boil, b_salsas_fin,
+          b_guard, b_riposte_wind, b_riposte, b_evade, b_cleaver_toss, b_echo_throw, b_burrito_toss, b_drunk_swig, b_drunk_flurry, b_haymaker, b_comal_slam,
           b_brick, b_qte_hold_cleaver, b_qte_hold_bottle, b_qte_hold_suplex, b_qte_fail_cleaver, b_qte_fail_bottle,
           b_qte_fail_suplex, b_qte_broken, b_p2_fry_volley, b_p2_mash_slam, b_p2_tot_throw, b_p2_stomp, b_p2_gravity]
 
@@ -1628,7 +2254,8 @@ def clean(*ahead):
             name = f.__name__[2:]
             state = {'p2_kneel': 'kneel', 'p2_talk': 'talk', 'p2_season': 'season', 'p2_scream': 'scream', 'p2_arrive_sky': 'arrive'}.get(name, name[3:])
             windows = []
-            for side, of, b0, d0, b1, d1, px in ahead:
+            windows += [(q, *w[1:]) for w in ahead if len(w) == 4 for q in w[0]]                    # (by the clip's own seconds: side, from, to, px)
+            for side, of, b0, d0, b1, d1, px in [w for w in ahead if len(w) == 7]:
                 at = salt if of == 'salt' else call
                 w = (at(b0, state) if of == 'salt' or state != 'arrive' else at(b0)) + d0, (at(b1, state) if of == 'salt' or state != 'arrive' else at(b1)) + d1, px
                 windows += [(q, *w) for q in side]
@@ -1820,65 +2447,64 @@ def b_fly():
 
 
 def b_p2_barrage():
-    """2.0 s (BossState.P2_BARRAGE, 40 t). Point-blank: his fists hammer
-    away in turns (a punch every 0.15 s, 0.2-1.55 s), then both fists overhead and down (1.85 s)."""
-    a = angry(B('p2_barrage', 2.0, 'hold'))
-    out, back = [-92, 0, 6], [24, 0, 30]
-    r_keys, l_keys, tor = [(0, [-20, 0, 24])], [(0, [-20, 0, -24])], [(0, [10, 0, 0])]
-    for i in range(10):
-        t = round(0.2 + 0.15 * i, 2)
-        rp, lp = (out, back) if i % 2 == 0 else (back, out)
-        r_keys.append((t, rp, 'easeOutExpo'))
-        l_keys.append((t, [lp[0], 0, -lp[2]], 'easeOutExpo'))
-        tor.append((t, [14, 22 if i % 2 == 0 else -22, 0], 'easeOutExpo'))
+    """2.7 s (BossState.P2_BARRAGE, 54 t). He sinks and winds both fists back behind him, shaking (0.6 s: the tell); then in, a fist every 0.15 s (0.7-1.9 s), all of him going round with each
+    one; and up on his toes with both over his head, and down (2.3 s)."""
+    a = angry(B('p2_barrage', 2.7, 'hold'))
+    coil = dict(hip=[-6, 0, 0], at=[0, -3.2, 3.4], torso=[-10, 14, 0], body=.86, **two([52, 0, 34], 1.15), leg_r=[-10, 0, 10], leg_l=[34, 0, -9], **HOME)
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.34, 'easeOutQuad', coil), (.46, 'easeInOutSine', dict(coil, hip=[-7, 0, 2])), (.58, 'easeInOutSine', dict(coil, hip=[-8, 0, -2]))]
+    for i in range(9):
+        t, s = round(.70 + .15 * i, 2), 1 if i % 2 == 0 else -1
+        out, back = [-90, 8 * -s, 0], [30, 0, 34 * -s]
+        rows.append((t, 'strike', dict(hip=[8, -9 * s, 3 * s], at=[-.6 * s, -.6 - .8 * (i % 2), -3.6], torso=[15, -24 * s, 0], body=1.06 if i % 2 else .96, r=out if s > 0 else [30, 0, 34], rr=2.0 if s > 0 else 1.0, l=out if s < 0 else [30, 0, -34],
+                                       lr=2.0 if s < 0 else 1.0, leg_r=[-28 * s, 0, 7], leg_l=[28 * s, 0, -7])))
         a.sound(t, 'punch')
-    r_keys += [(1.7, [-190, 0, 10], 'easeOutQuad'), (1.85, [-60, 0, 10], 'easeInExpo'), (2.0, [-40, 0, 20])]
-    l_keys += [(1.7, [-190, 0, -10], 'easeOutQuad'), (1.85, [-60, 0, -10], 'easeInExpo'), (2.0, [-40, 0, -20])]
-    tor += [(1.7, [-20, 0, 0], 'easeOutQuad'), (1.85, [36, 0, 0], 'easeInExpo'), (2.0, [20, 0, 0])]
-    a.rot('arm_r', r_keys, 'lin')
-    a.rot('arm_l', l_keys, 'lin')
-    a.rot('torso', tor, 'lin')
-    stretch(a, 'arm_r', [(0, 1)] + [(round(0.2 + 0.15 * i, 2), 1.9 if i % 2 == 0 else 1.0, 'easeOutExpo') for i in range(10)]
-            + [(1.7, 1.4), (1.85, 1.6), (2.0, 1.2)])
-    stretch(a, 'arm_l', [(0, 1)] + [(round(0.2 + 0.15 * i, 2), 1.0 if i % 2 == 0 else 1.9, 'easeOutExpo') for i in range(10)]
-            + [(1.7, 1.4), (1.85, 1.6), (2.0, 1.2)])
-    a.scale('body', [(0, [1, 1, 1]), (1.7, [0.94, 1.08, 0.94]), (1.85, [1.2, 0.84, 1.2], 'easeInExpo'), (2.0, [1, 1, 1])], 'lin')
-    a.sound(1.85, 'slam')
-    return a
+    rows += [(2.12, 'easeOutQuad', dict(hip=[-10, 0, 0], at=[0, 3.2, .6], torso=[-24, 0, 0], body=1.18, **two([-188, 0, 12], 1.5), leg_r=[14, 0, 6], leg_l=[14, 0, -6])),
+             (2.20, 'easeInOutSine', dict(torso=[-27, 0, 0])),
+             (2.30, 'strike', dict(hip=[14, 0, 0], at=[0, -2.8, -2.6], torso=[34, 0, 0], body=.76, **two([-58, 0, 10], 1.8), leg_r=[-24, 0, 14], leg_l=[-24, 0, -14])),
+             (2.42, 'easeOutQuad', dict(at=[0, -2.0, -2.2], torso=[30, 0, 0], body=.9)),
+             (2.70, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.14, 'tell_heavy').sound(1.98, 'tell_heavy').sound(2.3, 'slam')
+    return fought(a, 2.3, both=True, clear='', weapon=None)
 
 
 def b_p2_meteor():
-    """3.5 s (BossState.P2_METEOR, 70 t). High in the dome, both arms raised: he calls down a rain of
-    burning potatoes and bottles, shaking with the effort."""
+    """3.5 s (BossState.P2_METEOR, 70 t). Up there his arms go up and take hold of the sky (0.4 s), and he pulls it down with his whole body, one arm and the other, a potato to each pull (to 2.6 s);
+    and a last one with both."""
     a = angry(B('p2_meteor', 3.5, 'hold'))
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * s]), (0.4, [-176, 0, 30 * s], 'easeOutBack')]
-              + [(round(0.5 + 0.1 * i, 2), [-176 + (4 if i % 2 else -4), 0, 30 * s]) for i in range(27)]
-              + [(3.5, [-30, 0, 40 * s], 'easeInOutSine')], 'lin')
-        stretch(a, arm, [(0, 1), (0.4, 1.5), (3.2, 1.5), (3.5, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.4, [-24, 0, 0]), (3.2, [-24, 0, 0]), (3.5, [0, 0, 0])])
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [20, 0, 6 * s]), (3.5, [20, 0, 6 * s])], 'lin')
-    a.sound(0.3, 'roar').sound(0.6, 'rumble').sound(1.6, 'rumble').sound(2.6, 'rumble')
-    return a
+    rows = [(0, None, dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE})), (.40, 'easeOutBack', dict(hip=[-8, 0, 0], at=[0, 1.6, .6], torso=[-24, 0, 0], body=1.12, **two([-176, 0, 28], 1.55), leg_r=[20, 0, 8], leg_l=[10, 0, -8]))]
+    for i in range(8):
+        t, k = .62 + .26 * i, 1 if i % 2 == 0 else -1
+        rows.append((round(t, 2), 'easeInOutSine', dict(hip=[-4, 9 * k, 7 * k], at=[0, .4, 0], torso=[-14, 12 * k, 8 * k], body=1.02, r=[-104, 0, 34] if k > 0 else [-186, 0, 24], rr=1.15 if k > 0 else 1.7,
+                                                        l=[-104, 0, -34] if k < 0 else [-186, 0, -24], lr=1.15 if k < 0 else 1.7, leg_r=[20 if k > 0 else 4, 0, 8], leg_l=[4 if k > 0 else 20, 0, -8])))
+    rows += [(2.78, 'easeInOutSine', dict(hip=[-10, 0, 0], at=[0, 1.6, 1.0], torso=[-28, 0, 0], body=1.14, **two([-190, 0, 16], 1.7))),
+             (2.92, 'strike', dict(hip=[8, 0, 0], at=[0, -1.4, -1.6], torso=[22, 0, 0], body=.90, **two([-50, 0, 34], 1.5), leg_r=[-10, 0, 9], leg_l=[-4, 0, -9])), (3.5, 'easeInOutSine', dict(GUARD_POSE, wrist=[0, 0, 0], **{k: v for k, v in HOME.items() if k not in GUARD_POSE}))]
+    fa.poses(a, rows, wrist=None)
+    a.sound(.3, 'roar').sound(1.6, 'rumble')
+    return fought(a, 2.92, both=True, clear='rl', weapon=None)
 
 
 def b_van_throw():
-    """2.6 s (BossState.VAN_THROW, 52 t). Got it: both stubs under the van, up it goes over his head
-    (0.2-1.2 s), a heave back (1.6 s), and he throws it at you (1.8 s)."""
+    """2.6 s (BossState.VAN_THROW, 52 t). Under it, knees bent, back rounded (0.2 s); it comes up in two heaves, his legs shaking (1.1 s); over his head he finds his balance, a step under it one way and the
+    other; all the way back (1.6 s), and it goes, and he nearly goes with it (1.8 s)."""
     a = angry(B('van_throw', 2.6, 'hold'))
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-60, 0, 30 * s]), (0.2, [-80, 0, 40 * s]), (1.2, [-180, 0, 20 * s], 'easeInOutSine'),
-                    (1.6, [-200, 0, 16 * s], 'easeInOutSine'), (1.8, [-60, 0, 10 * s], 'easeInExpo'), (2.6, [-30, 0, 30 * s])], 'lin')
-        stretch(a, arm, [(0, 1), (0.2, 1.2), (1.2, 1.7), (1.8, 1.4), (2.6, 1)])
-    a.rot('torso', [(0, [10, 0, 0]), (0.2, [20, 0, 0]), (1.2, [-10, 0, 0], 'easeInOutSine'), (1.6, [-28, 0, 0]),
-                    (1.8, [32, 0, 0], 'easeInExpo'), (2.6, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (0.2, [0, -2, 0]), (1.2, [0, 0, 0]), (1.6, [0, 0, 0]), (2.6, [0, 0, 0])])
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 10 * s]), (1.6, [0, 0, 14 * s]), (1.8, [-20 * s, 0, 10 * s]), (2.6, [0, 0, 0])])
-    a.scale('body', [(0, [1, 1, 1]), (0.2, [1.08, 0.92, 1.08]), (1.2, [0.96, 1.06, 0.96]), (1.8, [0.94, 1.08, 0.94]), (2.6, [1, 1, 1])])
-    a.sound(0.3, 'grunt').sound(1.0, 'lift').sound(1.75, 'roar_small').sound(1.8, 'whoosh')
-    return a
+    top = dict(hip=[-3, 0, 0], at=[0, .4, .4], torso=[-8, 0, 0], body=1.04, **two([-180, 0, 24], 1.6), leg_r=[-8, 0, 13], leg_l=[8, 0, -13])
+    fa.poses(a, [
+        (0, None, dict(REST, **two([-66, 0, 30], 1.2), torso=[12, 0, 0])),
+        (.18, 'easeOutQuad', dict(hip=[12, 0, 0], at=[0, -4.4, -.6], torso=[26, 0, 0], body=.78, **two([-84, 0, 36], 1.35), leg_r=[-34, 0, 16], leg_l=[-34, 0, -16])),
+        (.50, 'easeInOutSine', dict(hip=[4, 0, 4], at=[0, -2.0, .4], torso=[8, 0, 5], body=.92, **two([-126, 0, 34], 1.5), leg_r=[-18, 0, 15], leg_l=[-18, 0, -15])),
+        (.66, 'easeInOutSine', dict(hip=[6, 0, -3], at=[0, -3.0, .4], torso=[12, 0, -4], body=.84)),
+        (1.08, 'easeOutBack', top),
+        (1.26, 'easeInOutSine', dict(top, hip=[-3, 0, 7], at=[1.4, 0, .4], torso=[-8, 0, 7], leg_r=[-30, 0, 13])),
+        (1.42, 'easeInOutSine', dict(top, hip=[-5, 0, -6], at=[-1.2, .2, 1.0], torso=[-12, 0, -6], leg_l=[-26, 0, -13])),
+        (1.64, 'easeInOutSine', dict(hip=[-15, 0, 0], at=[0, .8, 3.6], torso=[-32, 0, 0], body=1.14, **two([-206, 0, 16], 1.7), leg_r=[20, 0, 11], leg_l=[-10, 0, -11])),
+        (1.80, 'strike', dict(hip=[18, 0, 0], at=[0, -1.8, -4.4], torso=[36, 0, 0], body=.88, **two([-62, 0, 12], 2.0), leg_r=[-40, 0, 9], leg_l=[40, 0, -9])),
+        (2.00, 'easeOutQuad', dict(hip=[22, 0, 0], at=[0, -1.4, -3.6], torso=[30, 0, 0], **two([-30, 0, 50], 1.4), leg_l=[56, 0, -9])),
+        (2.28, 'easeInOutSine', dict(hip=[-3, 0, 0], at=[0, -.6, 0], torso=[-4, 0, 0], body=1.02, **two([-20, 0, 58], 1.1), leg_r=[-6, 0, 9], leg_l=[8, 0, -9])),
+        (2.60, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(0.3, 'grunt').sound(1.0, 'lift').sound(1.5, 'tell_heavy').sound(1.75, 'roar_small').sound(1.8, 'whoosh')
+    return fought(a, 1.8, both=True, clear='rl', weapon=None)
 
 
 def b_p2_dive():
@@ -2416,6 +3042,19 @@ def f_attack():
     return a
 
 
+def f_aletazo():
+    """3.4 s (BossState.ALETAZO: b_aletazo turns him). Folded in small; the right one flung out as long again as he is tall (0.85 s), the left (1.7 s); both back, open as far as they go (2.5 s), and shut
+    in front of him (2.65 s)."""
+    a = form_shown(F('p2_form_aletazo', 3.4, 'hold'))
+    small, long_ = [1, 1, 1], [1.9, 1.5, 1.5]
+    for side, s, hit in (('r', 1, .85), ('l', -1, 1.7)):
+        k = [(0, 8, 20, 1), (.3, 40, -10, .3), (round(hit - .16, 2), 44, -14, .25), (hit, 0, -6, 1.45, 'easeInCubic'), (round(hit + .2, 2), 4, -4, 1.4)] + ([(1.27, 40, -8, .4), (1.9, 36, -4, .5)] if side == 'r' else [])
+        wing(a, side, s, k + [(2.24, 34, 26, 1.4), (2.50, 42, 30, 1.5), (2.65, -84, 4, .9, 'easeInCubic'), (2.95, -78, 4, .9), (3.4, 8, 20, 1)])
+        a.scale('wing_' + side, [(0, SHOWN), (hit - .16, small), (hit, long_, 'easeInCubic'), (hit + .2, long_), (hit + .42, small), (2.3, [1.4, 1.4, 1.4]), (2.65, [1.8, 1.4, 1.4], 'easeInCubic'), (2.95, [1.7, 1.3, 1.3]), (3.4, SHOWN)], 'lin')
+    crown_spin(a, 3.4, 4)
+    return a
+
+
 def f_lift():
     """1.0 s, held. Wings thrown straight up and fanned to the full (the van over his head, the meteors)."""
     a = form_shown(F('p2_form_lift', 1.0, 'hold'))
@@ -2522,7 +3161,7 @@ def f_wings_folded():
     return a
 
 
-FORM = [f_sprout, f_idle, f_fly, f_attack, f_lift, f_aura, f_wings_unfurl, f_wings_sprout, f_wings_none, f_wings_slam, f_wings_idle, f_wings_fly, f_wings_folded]
+FORM = [f_sprout, f_idle, f_fly, f_attack, f_aletazo, f_lift, f_aura, f_wings_unfurl, f_wings_sprout, f_wings_none, f_wings_slam, f_wings_idle, f_wings_fly, f_wings_folded]
 
 
 def b_salsa_burst():
@@ -2549,114 +3188,109 @@ def b_salsa_burst():
 
 
 def b_arena_fryer():
-    """2.0 s (BossState.ARENA_FRYER, 40 t: La Freidora). A crouch (0.3 s), up off the sand (0.5), and down in a
-    stomp (0.7 s, the sand cracks in its pattern); a second stomp (1.2 s); then a sweep of the hand over the
-    sand, "¡A LA PARRILLA!", and a chuckle."""
+    """2.0 s (BossState.ARENA_FRYER, 40 t: La Freidora). Down on his haunches, fists back (0.3 s); up with his knees to his chin, and both feet into the sand (0.7 s); the right one again, all his weight
+    over it (1.2 s); and his hand goes out over what he has done, palm down, feeling the heat of it."""
     a = angry(B('arena_fryer', 2.0, 'hold'))
-    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, -2.5, 0], 'easeOutQuad'), (0.5, [0, 7, 0], 'easeOutQuad'), (0.7, [0, -2, 0], 'easeInExpo'),
-                   (0.85, [0, 0, 0]), (1.05, [0, 3, 0], 'easeOutQuad'), (1.2, [0, -2, 0], 'easeInExpo'), (1.35, [0, 0, 0]), (2.0, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.3, [1.12, 0.88, 1.12]), (0.5, [0.9, 1.14, 0.9]), (0.7, [1.22, 0.8, 1.22], 'easeInExpo'),
-                     (0.85, [1, 1, 1]), (1.2, [1.18, 0.84, 1.18], 'easeInExpo'), (1.35, [1, 1, 1]), (2.0, [1, 1, 1])], 'lin')
-    for arm, sg in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * sg]), (0.3, [30, 0, 30 * sg]), (0.5, [-175, 0, 30 * sg], 'easeOutQuad'),
-                    (0.7, [-20, 0, 70 * sg], 'easeInExpo'), (1.05, [-160, 0, 40 * sg]), (1.2, [-20, 0, 70 * sg], 'easeInExpo'),
-                    (1.5, [-60, 40 * sg, 40 * sg] if sg > 0 else [-20, 0, -30], 'easeInOutSine'),
-                    (1.8, [-60, -40, 40] if sg > 0 else [-20, 0, -30], 'easeInOutSine'), (2.0, [-20, 0, 24 * sg])], 'lin')
-        stretch(a, arm, [(0, 1), (0.5, 1.5), (0.7, 1.2), (1.05, 1.4), (1.2, 1.2), (1.5, 1.5 if sg > 0 else 1), (2.0, 1)])
-    for leg, sg in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [0, 0, 0]), (0.3, [-20, 0, 8 * sg]), (0.5, [20, 0, 12 * sg]), (0.7, [-30, 0, 16 * sg], 'easeInExpo'),
-                    (0.9, [0, 0, 8 * sg]), (1.2, [-26, 0, 14 * sg], 'easeInExpo'), (1.5, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.3, [20, 0, 0]), (0.5, [-14, 0, 0]), (0.7, [26, 0, 0], 'easeInExpo'), (1.0, [4, 0, 0]),
-                    (1.2, [24, 0, 0], 'easeInExpo'), (1.5, [6, 0, 0]), (1.6, [-6, 0, 3]), (1.7, [-2, 0, -3]), (1.8, [-6, 0, 3]), (2.0, [0, 0, 0])], 'lin')
-    a.sound(0.5, 'jump').sound(0.7, 'slam').sound(1.2, 'slam').sound(1.6, 'chuckle')
-    return a
+    fa.poses(a, [
+        (0, None, REST),
+        (.26, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -4.0, 1.2], torso=[22, 0, 0], body=.78, **two([40, 0, 34], 1.15), leg_r=[-20, 0, 12], leg_l=[-20, 0, -12])),
+        (.46, 'easeOutQuad', dict(hip=[-8, 0, 0], at=[0, 8.0, .4], torso=[-16, 0, 0], body=1.18, **two([-168, 0, 34], 1.5), leg_r=[-70, 0, 10], leg_l=[-70, 0, -10])),
+        (.56, 'easeInOutSine', dict(at=[0, 8.6, .4], leg_r=[-80, 0, 10], leg_l=[-80, 0, -10])),
+        (.70, 'strike', dict(hip=[10, 0, 0], at=[0, -2.8, -.6], torso=[28, 0, 0], body=.72, **two([-10, 0, 78], 1.3), leg_r=[-16, 0, 22], leg_l=[-16, 0, -22])),
+        (.82, 'easeOutQuad', dict(at=[0, -1.4, -.4], torso=[18, 0, 0], body=.96)),
+        (1.04, 'easeInOutSine', dict(hip=[-6, 0, 14], at=[-1.8, .4, .6], torso=[-10, 0, 10], body=1.10, r=[-150, 0, 40], l=[-20, 0, -80], rr=1.4, lr=1.3, leg_r=[-84, 0, 10], leg_l=[4, 0, -4])),
+        (1.20, 'strike', dict(hip=[12, 0, -8], at=[1.4, -2.6, -1.0], torso=[26, 0, -6], body=.76, r=[-4, 0, 70], l=[-12, 0, -76], leg_r=[-20, 0, 14], leg_l=[18, 0, -14])),
+        (1.42, 'easeOutBack', dict(hip=[4, 22, 0], at=[0, -1.0, -.8], torso=[14, 30, 0], body=.98, r=[-78, 20, 40], rr=1.6, l=[24, 0, -22], lr=1.0, leg_r=[-14, 0, 9], leg_l=[14, 0, -9])),
+        (1.78, 'easeInOutSine', dict(hip=[4, -24, 0], torso=[14, -30, 0], r=[-78, -34, 10], r_at=[1, 0, -4])),
+        (2.0, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(0.2, 'tell_heavy').sound(0.5, 'jump').sound(0.7, 'slam').sound(1.2, 'slam').sound(1.6, 'chuckle')
+    return fought(a, .7, 1.2, both=True, clear='rl', weapon=None)
 
 
 def b_arena_heckle():
-    """1.6 s (BossState.ARENA_HECKLE, 32 t: ¡Abucheo!). He turns to the stands with both arms up, working the
-    crowd (0-0.8 s), both thumbs down (1.0 s: the boos, and they start throwing), then points at you (1.3)."""
+    """1.6 s (BossState.ARENA_HECKLE, 32 t: Abucheo). His back to you, a hand behind his ear to one side of the house and the other (0.25, 0.55 s), more, MORE, with both arms (0.8 s); then he
+    comes round and gives them you, arm out straight (1.0 s), and leans back to enjoy it."""
     a = angry(B('arena_heckle', 1.6, 'hold'))
-    a.rot('root', [(0, [0, 0, 0]), (0.3, [0, 70, 0], 'easeInOutSine'), (1.1, [0, 70, 0]), (1.3, [0, 0, 0], 'easeOutBack'), (1.6, [0, 0, 0])], 'lin')
-    for arm, sg in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * sg]), (0.3, [-170, 0, 30 * sg], 'easeOutBack'), (0.5, [-150, 0, 50 * sg]), (0.7, [-175, 0, 30 * sg]),
-                    (0.9, [-70, -30 * sg, 30 * sg], 'easeInOutSine'), (1.0, [-50, -30 * sg, 20 * sg], 'easeOutQuad'),
-                    (1.3, POINT_R if sg > 0 else [-20, 0, -30], 'easeOutBack'), (1.6, POINT_R if sg > 0 else [-20, 0, -30])], 'lin')
-        stretch(a, arm, [(0, 1), (0.3, 1.4), (0.9, 1.2), (1.3, 1.7 if sg > 0 else 1), (1.6, 1.7 if sg > 0 else 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.3, [-12, 0, 0]), (0.7, [-16, 0, 0]), (1.0, [14, 0, 0], 'easeOutQuad'), (1.3, [-4, 0, 0]), (1.6, [0, 0, 0])], 'lin')
-    a.sound(0.3, 'hype').sound(1.0, 'grunt')
-    return a
+    ear = dict(at=[0, -1.0, 0], body=1.0, leg_r=[-6, 0, 12], leg_l=[8, 0, -12])
+    fa.poses(a, [
+        (0, None, REST),
+        (.24, 'easeOutQuad', dict(ear, hip=[4, 128, 10], torso=[10, 20, 12], r=[-140, 26, 40], rr=1.25, l=[20, 0, -30])),
+        (.40, 'easeInOutSine', dict(ear, hip=[6, 134, 13], torso=[14, 24, 14])),
+        (.56, 'easeInOutSine', dict(ear, hip=[4, 214, -10], torso=[10, -20, -12], l=[-140, -26, -40], lr=1.25, r=[20, 0, 30], rr=1.0)),
+        (.70, 'easeOutBack', dict(ear, hip=[-6, 190, 0], at=[0, 1.6, 0], torso=[-18, 0, 0], body=1.14, **two([-164, 0, 34], 1.5))),
+        (.86, 'easeInOutSine', dict(hip=[4, 176, 0], at=[0, -2.0, 0], torso=[8, 0, 0], body=.90, **two([-120, 0, 50], 1.2))),
+        (1.00, 'strike', dict(hip=[6, -14, -3], at=[0, -.6, -2.4], torso=[14, -18, -3], body=1.05, r=[-90, -8, 4], rr=1.9, l=[24, 0, -46], lr=1.1, leg_r=[-26, 0, 7], leg_l=[22, 0, -8])),
+        (1.30, 'easeInOutSine', dict(hip=[-8, -10, 0], at=[0, .2, 1.4], torso=[-14, -12, 3], body=1.03, r=[-90, -6, 6], rr=1.6, l=[-30, 0, -70])),
+        (1.60, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(0.7, 'hype').sound(1.0, 'grunt').sound(1.3, 'chuckle')
+    return fought(a, 1.0, both=True, clear='rl', weapon=None)
 
 
 def b_p2_masher():
-    """6.5 s (BossState.P2_MASHER, 130 t: El Machacador). Up over the sand, both fists up on the masher's
-    handle overhead (0.4 s), hauling it down hand over hand as it looms (0.5-1.0 s), then three slams
-    (PaponBossEntity.MASHER_SLAMS: they land at 2.5, 4.1 and 5.6 s): a heave up and DOWN with all his
-    weight each time, hauling it back up between them; letting go after the last (5.8 s)."""
+    """6.5 s (BossState.P2_MASHER, 130 t: El Machacador). Both hands up onto the handle in the sky (0.4 s) and hand over hand, climbing it down (to 1.9 s). Then three times (PaponBossEntity.MASHER_SLAMS:
+    2.5, 4.1, 5.6 s): hanging off it right back on his heels, and DOWN, folded over it, his feet leaving him; a grind of it either way; and heaving it back up from the knees. Lets go, shakes his arms out."""
     slams = [2.5, 4.1, 5.6]
     a = angry(B('p2_masher', 6.5, 'hold'))
-    for arm, sg in (('arm_r', 1), ('arm_l', -1)):
-        keys = [(0, [-20, 0, 24 * sg]), (0.4, [-175, 0, 10 * sg], 'easeOutBack')]
-        for i in range(3):
-            t0 = round(0.5 + 0.18 * i, 2)
-            up = (i + (0 if sg > 0 else 1)) % 2 == 0
-            keys.append((t0, [-175 if up else -140, 0, 10 * sg]))
-        st = []
-        for k, sl in enumerate(slams):
-            keys += [(round(sl - 0.45, 2), [-160, 0, 10 * sg]), (round(sl - 0.2, 2), [-190, 0, 6 * sg], 'easeOutQuad'),
-                     (sl, [-60, 0, 10 * sg], 'easeInExpo'), (round(sl + 0.2, 2), [-60, 0, 10 * sg])]
-            st += [(round(sl - 0.45, 2), 1.6), (round(sl - 0.2, 2), 1.8), (sl, 1.4, 'easeInExpo')]
-            if k < 2:
-                keys += [(round(sl + 0.6, 2), [-175, 0, 10 * sg], 'easeInOutSine')]
-                st += [(round(sl + 0.6, 2), 1.6)]
-        keys += [(6.5, [-30, 0, 30 * sg], 'easeInOutSine')]
-        a.rot(arm, keys, 'lin')
-        stretch(a, arm, [(0, 1), (0.4, 1.6)] + st + [(6.5, 1)])
-    torso = [(0, [0, 0, 0]), (0.4, [-20, 0, 0])]
-    body = [(0, [1, 1, 1])]
-    for k, sl in enumerate(slams):
-        torso += [(round(sl - 0.45, 2), [-18, 0, 0]), (round(sl - 0.2, 2), [-28, 0, 0]), (sl, [34, 0, 0], 'easeInExpo'),
-                  (round(sl + 0.2, 2), [30, 0, 0])]
-        if k < 2:
-            torso += [(round(sl + 0.6, 2), [-18, 0, 0], 'easeInOutSine')]
-        body += [(round(sl - 0.2, 2), [1.06, 1.06, 1.06]), (sl, [1.2, 0.84, 1.2], 'easeInExpo'), (round(sl + 0.3, 2), [1, 1, 1])]
-        a.sound(round(sl - 0.2, 2), 'roar' if k == 2 else 'grunt').sound(sl, 'slam')
-    torso += [(6.5, [0, 0, 0])]
-    a.rot('torso', torso, 'lin')
-    a.scale('body', body, 'lin')
+    hang = dict(hip=[-10, 0, 0], at=[0, 1.2, 1.4], torso=[-20, 0, 0], body=1.12, **two([-186, 0, 8], 1.7), leg_r=[18, 0, 9], leg_l=[6, 0, -9], **HOME)
+    down = dict(hip=[18, 0, 0], at=[0, -3.4, -2.6], torso=[38, 0, 0], body=.72, **two([-56, 0, 8], 1.6), leg_r=[34, 0, 14], leg_l=[28, 0, -14])
+    rows = [(0, None, REST), (.38, 'easeOutBack', hang)]
+    for i in range(5):
+        k = 1 if i % 2 == 0 else -1
+        rows.append((round(.66 + .27 * i, 2), 'easeInOutSine', dict(hip=[-4, 10 * k, 8 * k], at=[.6 * k, .2, .4], torso=[-12, 12 * k, 9 * k], body=.98, r=[-116, 0, 26] if k > 0 else [-190, 0, 14], rr=1.1 if k > 0 else 1.85,
+                                                                l=[-116, 0, -26] if k < 0 else [-190, 0, -14], lr=1.1 if k < 0 else 1.85, leg_r=[24 if k > 0 else 2, 0, 8], leg_l=[2 if k > 0 else 24, 0, -8])))
+    for n, sl in enumerate(slams):
+        big = 1 + .12 * n
+        rows += [(round(sl - .42, 2), 'easeInOutSine', hang), (round(sl - .2, 2), 'easeInOutSine', dict(hang, hip=[-14 * big, 0, 0], at=[0, 2.4, 2.8 * big], torso=[-28 * big, 0, 0], body=1.17)), (sl, 'strike', down),
+                 (round(sl + .16, 2), 'easeOutQuad', dict(down, hip=[17, 12, 0], torso=[34, 16, 4], body=.80, leg_r=[6, 0, 14], leg_l=[2, 0, -14])), (round(sl + .32, 2), 'easeInOutSine', dict(down, hip=[17, -12, 0], torso=[34, -16, -4], body=.80, leg_r=[2, 0, 14], leg_l=[6, 0, -14]))]
+        if n < 2: rows.append((round(sl + .72, 2), 'easeInOutSine', dict(hip=[6, 0, 5], at=[0, -2.2, .6], torso=[10, 0, 6], body=.88, **two([-150, 0, 12], 1.3), leg_r=[-26, 0, 12], leg_l=[-20, 0, -12])))
+        a.sound(round(sl - .45, 2), 'tell_heavy').sound(round(sl - .2, 2), 'roar' if n == 2 else 'grunt').sound(sl, 'slam')
+    rows += [(6.12, 'easeOutQuad', dict(hip=[-2, 0, 4], at=[0, -.6, 0], torso=[-4, 0, 6], body=1.02, **two([-16, 0, 62], 1.3), leg_r=[-6, 0, 9], leg_l=[8, 0, -9])), (6.28, 'easeInOutSine', dict(torso=[-2, 0, -6], **two([-6, 0, 38], 1.1))), (6.5, 'easeInOutSine', dict(REST))]
+    fa.poses(a, rows, wrist=None)
     a.sound(0.4, 'grunt')
-    return a
+    return fought(a, *slams, both=True, clear='rl', weapon=None)
 
 
 def b_arena_ola():
-    """1.8 s (BossState.ARENA_OLA, 36 t: ¡La Ola!). Both arms up to the stands (0.3 s), swinging them side to
-    side with his whole body to start the wave going round (0.3-1.2 s), then a big sweep down at you (1.4 s)."""
+    """1.8 s (BossState.ARENA_OLA, 36 t: La Ola). He does it himself: down (0.25 s) and up on his toes, arms thrown up, on one side, across, the other (0.5 to 1.1 s), the whole house after him; then he
+    has it, a great armful of it low behind him (1.2 s), and slings it over you (1.4 s)."""
     a = angry(B('arena_ola', 1.8, 'hold'))
-    a.rot('root', [(0, [0, 0, 0]), (0.3, [0, 0, 0]), (0.55, [0, 30, 0], 'easeInOutSine'), (0.85, [0, -30, 0], 'easeInOutSine'),
-                   (1.1, [0, 20, 0], 'easeInOutSine'), (1.4, [0, 0, 0], 'easeOutBack'), (1.8, [0, 0, 0])], 'lin')
-    for arm, sg in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-20, 0, 24 * sg]), (0.3, [-170, 0, 20 * sg], 'easeOutBack'), (0.55, [-160, 0, 45 * sg], 'easeInOutSine'),
-                    (0.85, [-160, 0, 5 * sg], 'easeInOutSine'), (1.1, [-165, 0, 40 * sg], 'easeInOutSine'),
-                    (1.4, [-80, -20 * sg, 30 * sg], 'easeOutQuad'), (1.8, [-70, -20 * sg, 30 * sg])], 'lin')
-        stretch(a, arm, [(0, 1), (0.3, 1.5), (1.1, 1.5), (1.4, 1.6), (1.8, 1.3)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.3, [-14, 0, 0]), (1.1, [-14, 0, 0]), (1.4, [16, 0, 0], 'easeOutQuad'), (1.8, [4, 0, 0])], 'lin')
-    a.sound(0.3, 'hype').sound(1.4, 'grunt')
-    return a
+    fa.poses(a, [
+        (0, None, REST),
+        (.22, 'easeOutQuad', dict(hip=[8, 34, 0], at=[1.6, -4.0, 0], torso=[22, 12, 10], body=.80, **two([-20, 0, 26], 1.0), leg_r=[-20, 0, 12], leg_l=[-14, 0, -12])),
+        (.48, 'easeOutBack', dict(hip=[-6, 20, 12], at=[1.8, 3.2, 0], torso=[-14, 10, 14], body=1.18, **two([-178, 0, 26], 1.65), leg_r=[14, 0, 8], leg_l=[14, 0, -8])),
+        (.78, 'easeInOutSine', dict(hip=[-4, -4, 0], at=[0, 1.8, 0], torso=[-14, 0, 0], body=1.10, **two([-178, 0, 30], 1.5))),
+        (1.00, 'easeInOutSine', dict(hip=[-6, -22, -13], at=[-1.8, 3.0, 0], torso=[-12, -12, -15], body=1.16, **two([-176, 0, 26], 1.65))),
+        (1.22, 'easeInOutSine', dict(hip=[4, 44, 6], at=[1.4, -3.2, 1.8], torso=[12, 48, 8], body=.86, r=[10, 0, 60], rr=1.4, l=[-70, -36, 14], lr=1.4, l_at=[-1, 0, -5], leg_r=[20, 0, 12], leg_l=[-22, 0, -10])),
+        (1.40, 'strike', dict(hip=[4, -22, -5], at=[-.8, .4, -3.0], torso=[8, -30, -6], body=1.10, r=[-118, -14, 10], rr=1.9, l=[-96, 0, -40], lr=1.6, l_at=[0, 0, 0], leg_r=[-32, 0, 7], leg_l=[28, 0, -8])),
+        (1.55, 'easeOutQuad', dict(hip=[4, -28, -6], torso=[10, -36, -7], rr=1.5, lr=1.3, body=1.0)),
+        (1.80, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(0.45, 'hype').sound(1.15, 'tell_heavy').sound(1.36, 'swing')
+    return fought(a, 1.4, both=True, clear='rl', weapon=None)
 
 
 def b_arena_stampede():
-    """1.8 s (BossState.ARENA_STAMPEDE, 36 t: ¡Estampida!). Two fingers to his mouth, a whistle to the stands
-    (0.2-0.6 s), then both arms flung out to the long sides of the sand where the potatoes come from (0.8 s)."""
+    """1.8 s (BossState.ARENA_STAMPEDE, 36 t: Estampida). Two fingers in his mouth, a breath that fills him right up (0.3 s), and the whistle, all of it out of him (0.5 s); then both arms flung wide to the
+    gates (0.8 s); he hops down on both feet at the first of them, and beckons (1.3 s)."""
     a = angry(B('arena_stampede', 1.8, 'hold'))
-    a.rot('arm_r', [(0, [-20, 0, 24]), (0.2, [-125, -45, 0], 'easeOutQuad'), (0.6, [-125, -45, 0]),
-                    (0.8, [-90, 0, 85], 'easeOutBack'), (1.4, [-90, 0, 85]), (1.8, [-20, 0, 24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.2, 1.4), (0.6, 1.4), (0.8, 1.6), (1.4, 1.6), (1.8, 1)])
-    a.rot('arm_l', [(0, [-20, 0, -24]), (0.6, [-30, 0, -30]), (0.8, [-90, 0, -85], 'easeOutBack'), (1.4, [-90, 0, -85]),
-                    (1.8, [-20, 0, -24], 'easeInOutSine')], 'lin')
-    stretch(a, 'arm_l', [(0, 1), (0.6, 1), (0.8, 1.6), (1.4, 1.6), (1.8, 1)])
-    a.rot('torso', [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.6, [-12, 0, 0]), (0.8, [6, 0, 0], 'easeOutQuad'), (1.8, [0, 0, 0])], 'lin')
-    a.scale('body', [(0, [1, 1, 1]), (0.25, [1, 1, 1]), (0.5, [1.06, 0.96, 1.06]), (0.6, [1, 1, 1])], 'lin')
-    a.sound(0.8, 'hype')
-    return a
+    lips = dict(r=[-128, -44, 0], rr=1.3, r_at=[1, 0, -5], l=[14, 0, -36], lr=1.0)
+    fa.poses(a, [
+        (0, None, REST),
+        (.18, 'easeOutQuad', dict(lips, hip=[-4, 6, 0], at=[0, -.2, .8], torso=[-8, 6, 0], body=1.02)),
+        (.36, 'easeInOutSine', dict(lips, hip=[-9, 6, 0], at=[0, .8, 1.8], torso=[-20, 6, 0], body=[1.12, 1.12, 1.12], leg_r=[10, 0, 7], leg_l=[10, 0, -7])),
+        (.48, 'strike', dict(lips, hip=[8, 4, 0], at=[0, -1.2, -2.2], torso=[20, 4, 0], body=[.92, .94, .92], leg_r=[-16, 0, 8], leg_l=[16, 0, -8])),
+        (.64, 'easeInOutSine', dict(lips, hip=[5, 0, 0], at=[0, -3.0, -.6], torso=[14, 0, 0], body=.84, l=[-60, -30, -6])),
+        (.80, 'strike', dict(hip=[-6, 0, 0], at=[0, 3.0, -.4], torso=[-16, 0, 0], body=1.17, **two([-92, 0, 92], 2.0), **HOME, leg_r=[10, 0, 20], leg_l=[10, 0, -20])),
+        (1.00, 'easeInQuad', dict(hip=[4, 0, 0], at=[0, -2.4, -.6], torso=[10, 0, 0], body=.80, **two([-86, 0, 96], 1.5), leg_r=[-10, 0, 18], leg_l=[-10, 0, -18])),
+        (1.22, 'easeOutBack', dict(hip=[-2, 0, 0], at=[0, -.4, 0], torso=[-6, 0, 0], body=1.03, **two([-92, 0, 78], 1.4))),
+        (1.36, 'easeInOutSine', dict(torso=[2, 0, 0], **two([-96, 0, 34], 1.1))),
+        (1.50, 'easeInOutSine', dict(torso=[-4, 0, 0], **two([-92, 0, 70], 1.3))),
+        (1.80, 'easeInOutSine', dict(REST)),
+    ], wrist=None)
+    a.sound(0.76, 'hype').sound(1.0, 'slam')
+    return fought(a, .8, both=True, clear='rl', weapon=None)
 
 
 HARDENING = [b_salsa_burst, b_arena_fryer, b_arena_heckle, b_p2_masher, b_arena_ola, b_arena_stampede]
@@ -3264,84 +3898,6 @@ def b_a_fly():
     return a
 
 
-def b_a_combo():
-    """2.8 s (BossState.P3_COMBO, 56 t). Puños de Oro: in fists first (0-0.35), three jabs (0.45 / 0.7 / 0.95), an uppercut
-    (1.4), up over you (1.9: a flash), both fists driven down (2.3), the landing."""
-    a = god(B('a_combo', 2.8, 'hold'))
-    jab, back = [-96, -6, 8], [20, 0, 34]
-    r, l = [(0, [-40, 0, 30])], [(0, [-40, 0, -30])]
-    tor = [(0, [16, 0, 0])]
-    for i, t in enumerate((0.45, 0.7, 0.95)):
-        pre = round(t - 0.1, 2)
-        if i % 2 == 0:
-            r += [(pre, back), (t, jab, 'easeOutExpo')]
-            l += [(t, [-60, 0, -30])]
-        else:
-            l += [(pre, [20, 0, -34]), (t, [-96, 6, -8], 'easeOutExpo')]
-            r += [(t, [-60, 0, 30])]
-        tor.append((t, [12, 18 if i % 2 == 0 else -18, 0], 'easeOutExpo'))
-        a.sound(t, 'punch')
-    r += [(1.25, [30, 0, 20], 'easeInQuad'), (1.4, [-170, 0, 14], 'easeOutExpo'), (1.8, [-150, 0, 20])]
-    l += [(1.25, [-40, 0, -30]), (1.8, [-60, 0, -40])]
-    tor += [(1.25, [24, 0, 0]), (1.4, [-22, 0, 0], 'easeOutExpo'), (1.85, [0, 0, 0])]
-    # over you, both fists up, and down
-    r += [(1.95, [-190, 0, 10]), (2.15, [-200, 0, 10]), (2.3, [-40, 0, 10], 'easeInExpo'), (2.8, [-20, 0, 24])]
-    l += [(1.95, [-190, 0, -10]), (2.15, [-200, 0, -10]), (2.3, [-40, 0, -10], 'easeInExpo'), (2.8, [-20, 0, -24])]
-    tor += [(2.15, [-18, 0, 0]), (2.3, [40, 0, 0], 'easeInExpo'), (2.8, [8, 0, 0])]
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', l, 'lin')
-    a.rot('torso', tor, 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.45, 2.0, 'easeOutExpo'), (0.6, 1.1), (0.95, 2.0, 'easeOutExpo'), (1.1, 1.1), (1.4, 1.8), (1.9, 1.3), (2.3, 1.6), (2.8, 1.1)])
-    stretch(a, 'arm_l', [(0, 1), (0.6, 1.1), (0.7, 2.0, 'easeOutExpo'), (0.85, 1.1), (1.9, 1.3), (2.3, 1.6), (2.8, 1.1)])
-    flying_legs(a, 2.8, 18)
-    a.scale('body', [(0, [1.04, 1.03, 1.04]), (2.3, [1.18, 0.86, 1.18], 'easeInExpo'), (2.6, [1.04, 1.03, 1.04])], 'lin')
-    a.sound(1.4, 'roar_small').sound(2.3, 'slam')
-    return a
-
-
-def b_a_flash():
-    """0.4 s loop (BossState.P3_FLASH, AI-held). Relámpago: flat out like a thrown spear, fists first, legs together."""
-    a = god(B('a_flash', 0.4, True))
-    a.rot('root', [(0, [74, 0, -4]), (0.2, [74, 0, 4]), (0.4, [74, 0, -4])])
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-176, 0, 6 * s])], 'lin')
-        stretch(a, arm, [(0, 1.6)])
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [8, 0, 0])], 'lin')
-    a.sound(0, 'whoosh')
-    return a
-
-
-def b_a_comet():
-    """0.5 s loop (BossState.P3_COMET, AI-held). Up like a rocket and down like a comet: straight as a bolt, both fists
-    over his head, shuddering."""
-    a = god(B('a_comet', 0.5, True))
-    for arm, s in (('arm_r', 1), ('arm_l', -1)):
-        a.rot(arm, [(0, [-178, 0, 8 * s]), (0.25, [-176, 0, 12 * s]), (0.5, [-178, 0, 8 * s])])
-        stretch(a, arm, [(0, 1.5)])
-    a.rot('root', [(0, [0, 0, -2]), (0.25, [0, 0, 2]), (0.5, [0, 0, -2])])
-    for leg in ('leg_r', 'leg_l'):
-        a.rot(leg, [(0, [4, 0, 0])], 'lin')
-    a.sound(0, 'whoosh')
-    return a
-
-
-def b_a_comet_land():
-    """1.5 s (BossState.P3_COMET_LAND, 30 t). The superhero landing: down on one knee, a fist in the sand (0), the rings
-    rolling out; he rises (from 0.8) and rolls his shoulders."""
-    a = god(B('a_comet_land', 1.5, 'hold'))
-    a.pos('root', [(0, [0, -5, 0]), (0.8, [0, -5, 0]), (1.2, [0, 0, 0], 'easeInOutSine'), (1.5, [0, 0, 0])], 'lin')
-    a.rot('torso', [(0, [40, 0, 0]), (0.8, [36, 0, 0]), (1.2, [-8, 0, 0], 'easeInOutSine'), (1.5, [-4, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-40, 0, 6]), (0.8, [-40, 0, 6]), (1.2, [-20, 0, 26], 'easeInOutSine'), (1.5, [-24, 0, 24])], 'lin')
-    stretch(a, 'arm_r', [(0, 1.7), (0.8, 1.7), (1.2, 1), (1.5, 1)])
-    a.rot('arm_l', [(0, [10, 0, -70]), (0.8, [10, 0, -60]), (1.2, [-20, 0, -26], 'easeInOutSine'), (1.5, [-24, 0, -24])], 'lin')
-    a.rot('leg_r', [(0, [-80, 0, 6]), (0.8, [-80, 0, 6]), (1.2, [0, 0, 4]), (1.5, [0, 0, 4])], 'lin')
-    a.rot('leg_l', [(0, [60, 0, -10]), (0.8, [60, 0, -10]), (1.2, [0, 0, -4]), (1.5, [0, 0, -4])], 'lin')
-    a.scale('body', [(0, [1.25, 0.8, 1.25]), (0.2, [1.04, 1.0, 1.04], 'easeOutQuad'), (1.5, [1.04, 1.03, 1.04])], 'lin')
-    a.sound(0.05, 'slam').sound(1.25, 'crack')
-    return a
-
-
 def b_a_laser():
     """5.5 s (BossState.P3_LASER, 110 t). Ojos de Papa (reworked 2026-10-06, the user: "he leans forward so you know the attack
     is charging, a slight recoil as he uses it"). Fingers to his temples (to 0.6) and he leans in over you, further and
@@ -3382,54 +3938,7 @@ def b_a_laser():
     return a
 
 
-def b_a_solar():
-    """8.5 s (BossState.P3_SOLAR, 170 t). El Sol Azteca: both arms raised to the sky (0-1.2), held there trembling as the
-    sun stone wheels up behind him (to 4.5), then both palms thrust at you (4.5) and held as the light pours out (to 6.8);
-    the arms come down (to 8.5)."""
-    a = god(B('a_solar', 8.5, 'hold'))
-    up_r, up_l = [-176, 0, 30], [-176, 0, -30]
-    tremble = lambda base, sgn: [(round(1.3 + 0.12 * i, 2), [base[0] + (2 if i % 2 else -2) * sgn, base[1], base[2]]) for i in range(26)]
-    a.rot('arm_r', [(0, [-28, 0, 26]), (1.2, up_r, 'easeOutBack')] + tremble(up_r, 1) + [(4.4, up_r), (4.55, [-92, -10, 10], 'easeOutExpo'),
-                    (6.8, [-94, -10, 12]), (8.5, [-28, 0, 26], 'easeInOutSine')], 'lin')
-    a.rot('arm_l', [(0, [-28, 0, -26]), (1.2, up_l, 'easeOutBack')] + tremble(up_l, -1) + [(4.4, up_l), (4.55, [-92, 10, -10], 'easeOutExpo'),
-                    (6.8, [-94, 10, -12]), (8.5, [-28, 0, -26], 'easeInOutSine')], 'lin')
-    for arm in ('arm_r', 'arm_l'):
-        stretch(a, arm, [(0, 1), (1.2, 1.6), (4.4, 1.6), (4.55, 2.0), (6.8, 2.0), (8.5, 1)])
-    a.rot('torso', [(0, [-6, 0, 0]), (1.2, [-24, 0, 0], 'easeOutBack'), (4.4, [-26, 0, 0]), (4.55, [16, 0, 0], 'easeOutExpo'),
-                    (6.8, [14, 0, 0]), (8.5, [-6, 0, 0], 'easeInOutSine')], 'lin')
-    flying_legs(a, 8.5, 18)
-    a.scale('body', [(0, [1.04, 1.03, 1.04]), (4.4, [1.08, 1.08, 1.08]), (4.55, [1.14, 1.0, 1.14], 'easeOutExpo'), (8.5, [1.04, 1.03, 1.04])], 'lin')
-    a.sound(0.4, 'roar').sound(4.5, 'roar')
-    return a
-
-
 BEAT = 0.58          # Para Siempre's beat (about 103 bpm), for the conducting
-
-
-def b_a_conduct():
-    """8.0 s (BossState.P3_MARIACHI, 160 t). ¡Fuego, Mariachi!: he conducts the band at you: the right arm beating time
-    (down, out, up, on every beat), the left cueing the trumpets and the violins in turn, the body swaying to it."""
-    a = god(B('a_conduct', 8.0, 'hold'))
-    r, l, tor = [(0, [-28, 0, 26])], [(0, [-28, 0, -26])], [(0, [-6, 0, 0])]
-    t, i = 0.3, 0
-    while t < 7.6:
-        r.append((round(t, 2), [-140, -20, 30] if i % 3 == 0 else [-80, 10, 60] if i % 3 == 1 else [-160, 0, 40], 'easeInOutSine'))
-        if i % 2 == 0:
-            l.append((round(t, 2), [-110, 30, -50] if i % 4 == 0 else [-60, 10, -80], 'easeOutBack'))
-        tor.append((round(t, 2), [-4, 8 if i % 2 else -8, 0], 'easeInOutSine'))
-        t += BEAT
-        i += 1
-    r.append((8.0, [-28, 0, 26]))
-    l.append((8.0, [-28, 0, -26]))
-    tor.append((8.0, [-6, 0, 0]))
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', l, 'lin')
-    a.rot('torso', tor, 'lin')
-    stretch(a, 'arm_r', [(0, 1), (0.3, 1.5), (7.6, 1.5), (8.0, 1)])
-    stretch(a, 'arm_l', [(0, 1), (0.3, 1.4), (7.6, 1.4), (8.0, 1)])
-    flying_legs(a, 8.0, 14)
-    a.sound(0.2, 'roar_small')
-    return a
 
 
 def b_a_duel_fly():
@@ -3489,72 +3998,6 @@ def b_a_duel_shame():
     return a
 
 
-def b_a_pinata():
-    """7.0 s (BossState.P3_PINATA, 140 t). He hangs in the air beside the piñata, arms folded, waiting (0-1.6); winds up, a
-    knee drawn in (to 2.0); the flying kick, the leg shot out (2.0-2.25); then arms thrown wide in the candy rain."""
-    a = god(B('a_pinata', 7.0, 'hold'))
-    a.rot('arm_r', [(0, [-72, -62, 0]), (1.6, [-72, -62, 0]), (2.0, [20, 0, 50], 'easeOutQuad'), (2.25, [10, 0, 70]),
-                    (2.6, [-150, 0, 60], 'easeOutBack'), (7.0, [-150, 0, 60])], 'lin')
-    a.rot('arm_l', [(0, [-72, 62, 0]), (1.6, [-72, 62, 0]), (2.0, [20, 0, -50], 'easeOutQuad'), (2.25, [10, 0, -70]),
-                    (2.6, [-150, 0, -60], 'easeOutBack'), (7.0, [-150, 0, -60])], 'lin')
-    a.rot('leg_r', [(0, [20, 0, 6]), (1.6, [20, 0, 6]), (2.0, [-110, 0, 6], 'easeOutQuad'), (2.25, [-90, 0, 4], 'easeOutExpo'),
-                    (2.6, [20, 0, 6]), (7.0, [20, 0, 6])], 'lin')
-    a.rot('leg_l', [(0, [26, 0, -6]), (7.0, [26, 0, -6])], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (1.6, [0, 0, 0]), (2.0, [-20, 0, 0]), (2.25, [-50, 0, 0], 'easeOutExpo'), (2.6, [0, 0, 0], 'easeOutBack'),
-                   (7.0, [0, 0, 0])], 'lin')
-    a.pos('root', [(0, [0, 0, 0]), (1.0, [0, 1.4, 0]), (1.6, [0, 0, 0]), (7.0, [0, 0, 0])])
-    a.sound(2.2, 'punch').sound(2.6, 'roar_small')
-    return a
-
-
-def b_a_braziers():
-    """5.5 s (BossState.P3_BRAZIERS, 110 t). Llamas del Coliseo: arms swept up and out round the bowl (0-1.0), then a fist
-    pumped at the braziers in turn (one every 0.2 s), the body turning with it."""
-    a = god(B('a_braziers', 5.5, 'hold'))
-    r, l, tor = [(0, [-28, 0, 26]), (1.0, [-170, 0, 70], 'easeOutBack')], [(0, [-28, 0, -26]), (1.0, [-170, 0, -70], 'easeOutBack')], [(0, [0, 0, 0])]
-    for i in range(20):
-        t = round(1.1 + 0.2 * i, 2)
-        if i % 2 == 0:
-            r.append((t, [-120, 0, 90], 'easeOutExpo'))
-            l.append((t, [-170, 0, -70]))
-        else:
-            l.append((t, [-120, 0, -90], 'easeOutExpo'))
-            r.append((t, [-170, 0, 70]))
-        tor.append((t, [-6, 14 if i % 2 == 0 else -14, 0]))
-    r.append((5.5, [-28, 0, 26], 'easeInOutSine'))
-    l.append((5.5, [-28, 0, -26], 'easeInOutSine'))
-    tor.append((5.5, [0, 0, 0]))
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', l, 'lin')
-    a.rot('torso', tor, 'lin')
-    stretch(a, 'arm_r', [(0, 1), (1.0, 1.5), (5.1, 1.5), (5.5, 1)])
-    stretch(a, 'arm_l', [(0, 1), (1.0, 1.5), (5.1, 1.5), (5.5, 1)])
-    flying_legs(a, 5.5, 18)
-    a.sound(0.5, 'roar')
-    return a
-
-
-def b_a_nova():
-    """7.5 s (BossState.P3_NOVA, 150 t). La Supernova: curled into a ball in the air, knees to his chest, arms crossed over
-    it, shaking harder and harder as the star grows (0.8-6.5); and he bursts open, spread-eagle (6.5), held."""
-    a = god(B('a_nova', 7.5, 'hold'))
-    shake = [(round(1.0 + 0.1 * i, 2), [40 + (3 if i % 2 else -3), 0, (2 if i % 2 else -2)]) for i in range(55)]
-    a.rot('torso', [(0, [0, 0, 0]), (0.8, [40, 0, 0], 'easeOutQuad')] + shake + [(6.5, [-30, 0, 0], 'easeOutExpo'), (7.5, [-20, 0, 0])], 'lin')
-    a.rot('arm_r', [(0, [-28, 0, 26]), (0.8, [-80, -70, 0], 'easeOutQuad'), (6.4, [-80, -70, 0]), (6.5, [-90, 0, 100], 'easeOutExpo'),
-                    (7.5, [-90, 0, 100])], 'lin')
-    a.rot('arm_l', [(0, [-28, 0, -26]), (0.8, [-80, 70, 0], 'easeOutQuad'), (6.4, [-80, 70, 0]), (6.5, [-90, 0, -100], 'easeOutExpo'),
-                    (7.5, [-90, 0, -100])], 'lin')
-    for arm in ('arm_r', 'arm_l'):
-        stretch(a, arm, [(0, 1), (0.8, 1.3), (6.4, 1.3), (6.5, 2.0), (7.5, 1.9)])
-    for leg, s in (('leg_r', 1), ('leg_l', -1)):
-        a.rot(leg, [(0, [20, 0, 4 * s]), (0.8, [-90, 0, 6 * s], 'easeOutQuad'), (6.4, [-90, 0, 6 * s]), (6.5, [10, 0, 40 * s], 'easeOutExpo'),
-                    (7.5, [10, 0, 36 * s])], 'lin')
-    a.scale('body', [(0, [1.04, 1.03, 1.04]), (0.8, [0.9, 0.9, 0.9]), (6.4, [0.86, 0.86, 0.86]), (6.5, [1.3, 1.3, 1.3], 'easeOutExpo'),
-                     (7.5, [1.1, 1.1, 1.1])], 'lin')
-    a.sound(0.3, 'grunt').sound(6.5, 'roar')
-    return a
-
-
 def b_a_spent():
     """4.0 s (BossState.P3_SPENT, 80 t). Spent: down onto one knee, hands on it, head hung, panting (the body heaving)."""
     a = B('a_spent', 4.0, 'hold')
@@ -3570,101 +4013,6 @@ def b_a_spent():
         a.pos(brow, [(0, [0, 0.4, 0])], 'lin')
         a.rot(brow, [(0, [0, 0, -12 * sgn])], 'lin')
     a.sound(0.4, 'slam')
-    return a
-
-
-def b_a_sombrero():
-    """8.5 s (BossState.P3_SOMBRERO). Over the middle of the sand: he whips a sombrero off his head and flings it flat,
-    the arm sweeping round (1.2, 2.4, 3.6 s), the body spinning with each throw; then arms wide, conducting them round the
-    sand; at the end a hand up to catch one back onto his head."""
-    a = god(B('a_sombrero', 8.5, 'hold'))
-    flying_legs(a, 8.5)
-    r = [(0, [-28, 0, 26])]
-    yaw = [(0, [0, 0, 0])]
-    for i, t in enumerate((1.2, 2.4, 3.6)):
-        r += [(round(t - 0.35, 2), [-170, 20, 20], 'easeInOutSine'), (round(t - 0.1, 2), [-150, 60, 40]),
-              (t, [-60, -60, 70], 'easeOutExpo'), (round(t + 0.3, 2), [-40, -30, 50])]
-        yaw += [(round(t - 0.1, 2), [0, 30, 0]), (round(t + 0.2, 2), [0, -60, 0], 'easeOutExpo'), (round(t + 0.6, 2), [0, 0, 0])]
-    r += [(4.4, [-80, 0, 90], 'easeOutBack'), (5.4, [-70, 0, 100]), (6.4, [-80, 0, 90]), (7.6, [-80, 0, 90]),
-          (8.0, [-180, 0, 10], 'easeOutBack'), (8.5, [-170, 0, 14])]
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', [(0, [-28, 0, -26]), (4.4, [-80, 0, -90], 'easeOutBack'), (5.4, [-70, 0, -100]), (6.4, [-80, 0, -90]), (8.5, [-60, 0, -60])], 'lin')
-    a.rot('torso', yaw + [(8.5, [0, 0, 0])], 'lin')
-    a.sound(1.2, 'whoosh').sound(2.4, 'whoosh').sound(3.6, 'whoosh')
-    return a
-
-
-def b_a_volcan():
-    """9.0 s (BossState.P3_VOLCAN). Up (0-0.8 s, a crouch first), down like a meteor with both fists over his head (0.8-1.1),
-    a superhero landing on one knee, a fist in the sand (1.1); he pounds the sand as each ring of geysers goes up (2.3-4.5),
-    rises sweeping his arms round as the cracks turn (4.6-5.6), and lifts the salsa up again palms up (5.6-7.5); then fists
-    pumped as the crater spits rocks."""
-    a = god(B('a_volcan', 9.0, 'hold'))
-    a.pos('root', [(0, [0, 0, 0]), (0.3, [0, -2, 0], 'easeOutQuad'), (0.8, [0, 1, 0]), (1.1, [0, -4.2, 0], 'easeInQuad'),
-                   (4.5, [0, -4.2, 0]), (5.4, [0, 0, 0], 'easeInOutSine'), (9.0, [0, 0, 0])], 'lin')
-    a.rot('leg_r', [(0, [0, 0, 4]), (0.3, [-40, 0, 6]), (1.1, [-84, 0, 6], 'easeInQuad'), (4.5, [-84, 0, 6]), (5.4, [0, 0, 6]), (9.0, [0, 0, 6])], 'lin')
-    a.rot('leg_l', [(0, [0, 0, -4]), (0.3, [-40, 0, -6]), (1.1, [70, 0, -8], 'easeInQuad'), (4.5, [70, 0, -8]), (5.4, [0, 0, -6]), (9.0, [0, 0, -6])], 'lin')
-    pound = []
-    for i in range(7):
-        t = round(2.3 + 0.32 * i, 2)
-        pound += [(round(t - 0.16, 2), [-150, 0, 20]), (t, [-30, 0, 10], 'easeInExpo')]
-    a.rot('arm_r', [(0, [-28, 0, 26]), (0.8, [-176, 0, 10], 'easeOutQuad'), (1.1, [-20, 0, 6], 'easeInQuad')] + pound
-          + [(4.6, [-30, 0, 10]), (5.6, [-100, 0, 110], 'easeInOutSine'), (6.6, [-160, -20, 40], 'easeInOutSine'), (7.5, [-170, 0, 20])]
-          + [(round(7.6 + 0.3 * i, 2), [-170, 0, 20] if i % 2 else [-120, 0, 40]) for i in range(5)], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (1.1, 1.6), (4.5, 1.6), (5.4, 1.2), (9.0, 1.2)])
-    a.rot('arm_l', [(0, [-28, 0, -26]), (0.8, [-176, 0, -10], 'easeOutQuad'), (1.1, [-60, 0, -40], 'easeInQuad'), (4.6, [-60, 0, -40]),
-                    (5.6, [-100, 0, -110], 'easeInOutSine'), (6.6, [-160, 20, -40], 'easeInOutSine'), (7.5, [-170, 0, -20]),
-                    (9.0, [-150, 0, -40])], 'lin')
-    a.rot('torso', [(0, [0, 0, 0]), (0.3, [20, 0, 0]), (0.8, [-10, 0, 0]), (1.1, [30, 0, 0], 'easeInQuad'), (4.5, [26, 0, 0]),
-                    (5.6, [-10, 40, 0], 'easeInOutSine'), (6.6, [-16, -40, 0], 'easeInOutSine'), (7.5, [-20, 0, 0]), (9.0, [-12, 0, 0])], 'lin')
-    a.sound(1.1, 'slam')
-    return a
-
-
-def b_a_calaveras():
-    """9.5 s (BossState.P3_CALAVERAS). Hovering, arms slowly raised palms up (the skulls rising, 0-0.6 s, again to 1.4),
-    hands circling as they circle you; then a hand thrust at you for every skull that dives (from 3 s, one every 0.45 s,
-    left and right in turn)."""
-    a = god(B('a_calaveras', 9.5, 'hold'))
-    flying_legs(a, 9.5)
-    stir = [(round(1.4 + 0.4 * i, 2), [-110, 0, 60 if i % 2 else 90]) for i in range(4)]
-    r = [(0, [-28, 0, 26]), (1.4, [-150, 0, 40], 'easeInOutSine')] + stir
-    l = [(0, [-28, 0, -26]), (1.4, [-150, 0, -40], 'easeInOutSine')] + [(t, [v[0], v[1], -v[2]]) for t, v in stir]
-    for i in range(14):
-        t = round(3.0 + 0.45 * i, 2)
-        if t > 9.2:
-            break
-        tgt = r if i % 2 == 0 else l
-        sgn = 1 if i % 2 == 0 else -1
-        tgt += [(round(t - 0.15, 2), [-60, 20 * sgn, 30 * sgn]), (t, [-96, -6 * sgn, 6 * sgn], 'easeOutExpo')]
-    a.rot('arm_r', r + [(9.5, [-40, 0, 30])], 'lin')
-    a.rot('arm_l', l + [(9.5, [-40, 0, -30])], 'lin')
-    stretch(a, 'arm_r', [(0, 1), (3.0, 1.6), (9.5, 1.2)])
-    stretch(a, 'arm_l', [(0, 1), (3.0, 1.6), (9.5, 1.2)])
-    a.sound(0.6, 'whoosh')
-    return a
-
-
-def b_a_pinata_swing():
-    """11.0 s (BossState.P3_PINATA_SWING). Arms flung up at the piñata coming down (0-1 s); hovering, a two-handed shove as
-    each swing comes past (every 1.4 s); then, as he comes for it, a knee drawn in (7.6-8.5) and the flying kick (8.5);
-    arms thrown wide in the candy storm."""
-    a = god(B('a_pinata_swing', 11.0, 'hold'))
-    flying_legs(a, 7.6)
-    r = [(0, [-28, 0, 26]), (1.0, [-160, 0, 40], 'easeOutBack')]
-    for i in range(5):
-        t = round(1.6 + 1.4 * i, 2)
-        if t > 7.4:
-            break
-        r += [(round(t - 0.25, 2), [-60, 0, 40]), (t, [-90, -30, 10], 'easeOutExpo'), (round(t + 0.5, 2), [-60, 0, 40])]
-    r += [(7.6, [-72, -62, 0]), (8.3, [20, 0, 50], 'easeOutQuad'), (8.55, [10, 0, 70]), (8.9, [-150, 0, 60], 'easeOutBack'), (11.0, [-150, 0, 60])]
-    a.rot('arm_r', r, 'lin')
-    a.rot('arm_l', [(t, [v[0], -v[1], -v[2]]) + tuple(rest) for t, v, *rest in r], 'lin')
-    a.rot('leg_r', [(7.6, [20, 0, 6]), (8.3, [-110, 0, 6], 'easeOutQuad'), (8.55, [-90, 0, 4], 'easeOutExpo'), (8.9, [20, 0, 6]),
-                    (11.0, [20, 0, 6])], 'lin')
-    a.rot('root', [(0, [0, 0, 0]), (7.6, [0, 0, 0]), (8.3, [-20, 0, 0]), (8.55, [-50, 0, 0], 'easeOutExpo'), (8.9, [0, 0, 0], 'easeOutBack'),
-                   (11.0, [0, 0, 0])], 'lin')
-    a.sound(8.5, 'punch').sound(8.9, 'roar_small')
     return a
 
 
@@ -3690,6 +4038,444 @@ def b_qte_fail_crush():
     a.scale('body', [(0, [1.04, 1.03, 1.04]), (1.2, [1.18, 0.92, 1.18]), (1.35, [1.0, 1.08, 1.0]), (2.0, [1.04, 1.03, 1.04])], 'lin')
     a.sound(1.2, 'crack').sound(1.35, 'whoosh')
     return a
+
+
+# ---- phase three on foot and in the air, made again and more of it (2026-12-26; boss/Sol, PaponBossEntity.tickP3*)
+
+SKY = dict(hip=[0, 0, 0], at=[0, 0, 0], torso=[-6, 0, 0], r=[-28, 0, 30], rr=1.0, l=[-28, 0, -30], lr=1.0, leg_r=[24, 0, 7], leg_l=[18, 0, -7], body=1.0, wrist=[0, 0, 0], **HOME)
+SMASH = dict(hip=[14, 0, 0], at=[0, -2.4, -2.6], torso=[32, 0, 0], **two([-84, 0, 6], 1.75), **HOME, leg_r=[-34, 0, 12], leg_l=[18, 0, -12], body=.78)
+RAISED = dict(hip=[-10, 0, 0], at=[0, 1.8, 2.4], torso=[-24, 0, 0], **two([-184, 0, 10], 1.6), **HOME, leg_r=[14, 0, 9], leg_l=[4, 0, -9], body=1.14)
+
+
+def _re(m, t):
+    """A time of a clip, moved with the blows of it: m = ((was, is), ...)."""
+    return round(float(np.interp(t, [q[0] for q in m], [q[1] for q in m])), 3)
+
+
+def _ease(rows, m=((0, 0), (99, 99))): return [(_re(m, t), e, p) for t, e, p in rows]
+
+
+# the machete of light, a blow at a time (boss/Espada): the wind-up of each is held for as long as he likes (_w, .35 s to get there), and the blow lands .2 s into its own
+COIL_R = dict(hip=[4, 46, 6], at=[.8, -2.8, 1.2], torso=[10, 42, 8], r=[-78, 58, 68], rr=1.35, l=[-72, 20, -14], lr=1.25, r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[-18, 0, 14], leg_l=[22, 0, -12], body=.86, wrist=[-20, 0, 0])
+COIL_L = dict(hip=[4, -48, -6], at=[-.8, -2.6, 1], torso=[12, -46, -8], r=[-80, -74, 40], rr=1.35, l=[24, 0, -64], lr=1.2, r_at=[1.4, 0, -4], l_at=[0, 0, 0], leg_r=[22, 0, 12], leg_l=[-18, 0, -14], body=.88, wrist=[24, 0, 0])
+COIL_S = dict(hip=[10, 78, 0], at=[0, -4, 0], torso=[20, 48, 0], r=[-70, 40, 86], rr=1.5, l=[-60, 0, -70], lr=1.4, r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[-30, 0, 16], leg_l=[30, 0, -16], body=.78, wrist=[0, 0, 0])
+
+
+def _held(name, coil, line):                    # (line: what it is)
+    a = angry(B(name, 1.6, 'hold'))
+    rows = [(0, None, REST), (.2, 'easeOutQuad', dict(coil, body=coil['body'] + .08)), (.35, 'easeInOutSine', coil)]
+    for i in range(6): rows.append((.55 + .2 * i, 'easeInOutSine', dict(coil, body=coil['body'] - .012 * (i % 2) - .008 * i, hip=[coil['hip'][0], coil['hip'][1] * (1 + .02 * i), coil['hip'][2]])))
+    fa.poses(a, _ease(rows), wrist=None)
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def _blow(name, rows, cue):
+    a = angry(B(name, .9, 'hold'))
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.12, cue)
+    return fought(a, .2, both=True, clear='rl', weapon=None)
+
+
+def b_sol_r_w(): return _held('sol_r_w', COIL_R, 'coiled to his right')
+
+
+def b_sol_l_w(): return _held('sol_l_w', COIL_L, 'coiled to his left')
+
+
+def b_sol_spin_w(): return _held('sol_spin_w', COIL_S, 'wound right down, his back to you')
+
+
+def b_sol_down_w(): return _held('sol_down_w', dict(RAISED, leg_r=[-58, 0, 10], leg_l=[-40, 0, -10], wrist=[-30, 0, 0]), 'over his head, his knees up')
+
+
+def b_sol_r():
+    """.9 s. Across from his right: all of him behind it, and wound on past."""
+    return _blow('sol_r', [(0, None, COIL_R), (.1, 'easeInQuad', dict(COIL_R, hip=[5, 58, 8], body=.8)), (.2, 'strike', dict(COIL_L, hip=[6, -44, -6], at=[-.8, -1, -3], torso=[14, -40, -8], r=[-84, -66, 40], rr=1.75, body=1.1)), (.34, 'easeOutQuad', dict(COIL_L, hip=[7, -64, -8], body=.9)), (.9, 'easeInOutSine', dict(COIL_L, body=.92))], 'swing')
+
+
+def b_sol_l():
+    """.9 s. And back across, on the way up."""
+    return _blow('sol_l', [(0, None, COIL_L), (.1, 'easeInQuad', dict(COIL_L, hip=[5, -60, -8], body=.8)), (.2, 'strike', dict(COIL_R, hip=[-6, 40, 10], at=[.8, 1, -3], torso=[-6, 38, 12], r=[-104, 46, 88], rr=1.8, body=1.14)), (.34, 'easeOutQuad', dict(COIL_R, hip=[-2, 58, 8], r=[-116, 50, 84], body=.94)), (.9, 'easeInOutSine', dict(COIL_R, body=.92))], 'swing')
+
+
+def b_sol_spin():
+    """.9 s. Once and a half round on his heel with the blade out at the end of his arm."""
+    out = dict(at=[0, -1.8, 0], torso=[8, 0, 0], r=[-86, 0, 88], rr=1.9, l=[-70, 0, -86], lr=1.6, r_at=[0, 0, 0], l_at=[0, 0, 0], leg_r=[-20, 0, 18], leg_l=[20, 0, -18], body=1.02, wrist=[0, 0, 0])
+    return _blow('sol_spin', [(0, None, COIL_S), (.09, 'easeInQuad', dict(out, hip=[6, 10, 0], body=.86)), (.16, None, dict(out, hip=[6, -120, 6])), (.24, None, dict(out, hip=[6, -250, -6])), (.34, None, dict(out, hip=[4, -360, 0])), (.5, 'easeOutQuad', dict(COIL_L, hip=[8, -412, 0], body=.88)), (.9, 'easeInOutSine', dict(COIL_L, hip=[6, -408, 0], body=.92))], 'swing')
+
+
+def b_sol_down():
+    """.9 s. Down with it in both hands, through you and into the sand; and torn out."""
+    return _blow('sol_down', [(0, None, dict(RAISED, leg_r=[-58, 0, 10], leg_l=[-40, 0, -10], wrist=[-30, 0, 0])), (.1, 'easeInQuad', dict(RAISED, hip=[-18, 0, 0], torso=[-36, 0, 0], leg_r=[-70, 0, 10], leg_l=[-60, 0, -10], body=1.22, wrist=[-40, 0, 0])), (.2, 'strike', dict(SMASH, wrist=[-40, 0, 0], body=.7)), (.36, 'easeOutQuad', dict(SMASH, body=.9, wrist=[-34, 0, 0])), (.9, 'easeInOutSine', dict(COIL_R, body=.94))], 'grunt')
+
+
+def b_p3_zapateado():
+    """6.4 s (BossState.P3_ZAPATEADO, 128 t: a heel at each of Sol.HEELS). A dancer's back, chin up, thumbs at his belt: a knee up to his chest and down like a hammer, the other, a turn between; the last with
+    both and his arms thrown up."""
+    a = angry(B('p3_zapateado', 6.4, 'hold'))
+    beats = [.9, 1.65, 2.35, 3.05, 3.7, 4.35, 5.0, 5.7]
+    belt = dict(r=[6, 34, 46], rr=1.0, l=[6, -34, -46], lr=1.0, **HOME)
+    proud = dict(hip=[-3, 0, 0], at=[0, .6, .6], torso=[-12, 0, 0], body=1.07, leg_r=[4, 0, 5], leg_l=[-4, 0, -5], **belt)
+    rows = [(0, None, REST), (.3, 'easeOutBack', proud)]
+    for i, b in enumerate(beats[:-1]):
+        right = i % 2 == 0
+        s = 1 if right else -1
+        up = dict(proud, hip=[-6, 0, -7 * s], at=[-1.3 * s, 1.2, 1.2], torso=[-15, -12 * s, 6 * s], body=1.12)
+        up['leg_r' if right else 'leg_l'] = [-104, 0, 8 * s]
+        up['r' if right else 'l'] = [-150, 0, 40 * s]
+        up['rr' if right else 'lr'] = 1.35
+        down = dict(proud, hip=[5, 0, 5 * s], at=[.9 * s, -2.6, -.8], torso=[8, 10 * s, -5 * s], body=.84)
+        down['leg_r' if right else 'leg_l'] = [-8, 0, 6 * s]
+        down['leg_l' if right else 'leg_r'] = [20, 0, -9 * s]
+        down['r' if right else 'l'] = [-20, 0, 74 * s]
+        down['rr' if right else 'lr'] = 1.2
+        rows += [(b - .38, 'easeOutQuad', up), (b - .12, 'easeInOutSine', dict(up, body=1.15, at=[-1.5 * s, 1.9, 1.5])), (b, 'strike', down), (b + .16, 'easeOutBack', dict(down, body=1.02, at=[.5 * s, -.6, 0], torso=[-6, 6 * s, 0]))]
+    b = beats[-1]
+    rows += [(b - .40, 'easeOutQuad', dict(proud, hip=[-8, 0, 0], at=[0, 6.5, 0], torso=[-20, 0, 0], **two([-176, 0, 24], 1.5), leg_r=[-86, 0, 12], leg_l=[-86, 0, -12], body=1.16)), (b - .14, 'easeInOutSine', dict(at=[0, 8, 0], body=1.18)),
+             (b, 'strike', dict(hip=[10, 0, 0], at=[0, -3.4, -1], torso=[22, 0, 0], **two([-30, 0, 96], 1.6), leg_r=[-20, 0, 24], leg_l=[-20, 0, -24], body=.74)),
+             (b + .28, 'easeOutBack', dict(proud, torso=[-20, 0, 0], **two([-160, 0, 50], 1.5), body=1.1)), (6.4, 'easeInOutSine', REST)]
+    fa.poses(a, _ease(rows), wrist=None)
+    for b in beats: a.sound(b - .5, 'tell_heavy')
+    return fought(a, *beats, both=True, clear='rl', weapon=None)
+
+
+def b_p3_lucha():
+    """.6 s, round and round (BossState.P3_LUCHA, AI-held). Off the ropes: flat out along the air, a forearm across in front of him, the other fist back, his legs one over the other."""
+    a = angry(B('p3_lucha', .6, True))
+    fly = dict(hip=[58, 0, 0], at=[0, 2, 0], torso=[14, 16, 0], r=[-104, -58, 0], rr=1.7, r_at=[1, 0, -4], l=[34, 0, -52], lr=1.3, l_at=[0, 0, 0], leg_r=[16, 0, 8], leg_l=[34, 0, -8], body=1.12, wrist=[0, 0, 0])
+    fa.poses(a, [(0, None, fly), (.15, 'easeInOutSine', dict(fly, hip=[60, 0, 4], leg_r=[24, 0, 8], leg_l=[24, 0, -8])), (.3, 'easeInOutSine', dict(fly, at=[0, 2.5, 0], leg_r=[34, 0, 8], leg_l=[16, 0, -8], body=1.14)),
+                 (.45, 'easeInOutSine', dict(fly, hip=[60, 0, -4], leg_r=[24, 0, 8], leg_l=[24, 0, -8])), (.6, 'easeInOutSine', fly)], wrist=None)
+    return fought(a, both=True, clear='l', weapon=None)
+
+
+def b_p3_lucha_codo():
+    """1.3 s (La Lucha's last: he is on his way down). The elbow cocked over his head and his whole side behind it (0); in the sand (.15 s); he lies on it a moment; up on it, slaps the sand twice for the count."""
+    a = angry(B('p3_lucha_codo', 1.3, 'hold'))
+    drop = dict(hip=[24, 0, -46], at=[0, 1, 0], torso=[14, 0, -14], r=[-150, 40, 40], rr=1.0, l=[-20, 0, -80], lr=1.3, **HOME, leg_r=[-30, 0, 16], leg_l=[28, 0, -14], body=1.14, wrist=[0, 0, 0])
+    sand = dict(drop, hip=[20, 0, -62], at=[0, -5.4, 0], r=[-60, 0, 30], rr=1.2, l=[-60, 0, -100], body=.76)
+    fa.poses(a, [(0, None, drop), (.15, 'strike', sand), (.34, 'easeOutQuad', dict(sand, body=.94, at=[0, -5, 0])), (.60, 'easeInOutSine', dict(sand, hip=[24, 0, -30], at=[0, -4.6, 0], torso=[16, 0, 0], l=[-130, 0, -30], body=.98)),
+                 (.70, 'strike', dict(l=[-40, 0, -20], lr=1.7, body=.9)), (.82, 'easeOutQuad', dict(l=[-120, 0, -30], lr=1.3, body=.98)), (.92, 'strike', dict(l=[-40, 0, -20], lr=1.7, body=.9)), (1.3, 'easeInOutSine', dict(REST))], wrist=None)
+    return fought(a, .15, both=True, clear='rl', weapon=None)
+
+
+def b_p3_latigo():
+    """5.9 s (BossState.P3_LATIGO, 118 t). Wound down into himself, a whip of light in each fist (to 1.2 s); he opens his arms (1.4 s) and round he goes with them, faster; digs his heels in (3.8 s), leaning back
+    against them; and round the other way, harder; cracks both over his head (6.4 s)."""
+    m = ((0, 0), (1.42, 1.12), (3.82, 3.1), (6.42, 5.6), (7.0, 5.9))                    # (made slower: when each blow was, when it is)
+    a = angry(B('p3_latigo', 5.9, 'hold'))
+    wide = dict(at=[0, -2.2, 0], torso=[8, 0, 0], **two([-74, 0, 86], 1.6), **HOME, leg_r=[-10, 0, 18], leg_l=[10, 0, -18], body=.95, wrist=[0, 0, 0])
+    rows = [(0, None, REST), (.45, 'easeOutQuad', dict(hip=[8, 40, 0], at=[0, -3.4, 0], torso=[24, 24, 0], **two([-70, -44, 6], 1.1), r_at=[1, 0, -4], l_at=[-1, 0, -4], leg_r=[-14, 0, 14], leg_l=[14, 0, -14], body=.82)),
+            (1.22, 'easeInOutSine', dict(hip=[9, 62, 0], at=[0, -3.9, 0], torso=[27, 32, 0], body=.78)), (1.42, 'strike', dict(wide, hip=[0, -30, 0], body=1.1))]
+    turn = -30
+    t = 1.42
+    n = 0
+    while t < 3.35:
+        t += .32
+        n += 1
+        turn -= 58 + 9 * n
+        rows.append((t, None, dict(wide, hip=[5 * math.cos(n), turn, 5 * math.sin(n)], at=[0, -2.4 + .7 * (n % 2), 0], leg_r=[-26 if n % 2 else 16, 0, 16], leg_l=[16 if n % 2 else -26, 0, -16])))
+    stop = turn - 50
+    rows += [(3.82, 'easeOutQuad', dict(wide, hip=[-14, stop, 10], at=[0, -3.4, 0], torso=[-8, 20, 6], body=.86, leg_r=[-34, 0, 20], leg_l=[26, 0, -20])), (4.10, 'easeInOutSine', dict(hip=[-16, stop - 12, 12], body=.83))]
+    turn, t, n = stop - 12, 4.10, 0
+    while t < 5.95:
+        t += .27
+        n += 1
+        turn += 66 + 7 * n
+        rows.append((t, None, dict(wide, hip=[6 * math.cos(n), turn, 6 * math.sin(n)], at=[0, -2.4 + .8 * (n % 2), 0], leg_r=[-30 if n % 2 else 18, 0, 16], leg_l=[18 if n % 2 else -30, 0, -16])))
+    end = round(turn / 360) * 360
+    if end < turn: end += 360
+    rows += [(6.28, 'easeOutQuad', dict(RAISED, hip=[-10, end, 0])), (6.42, 'strike', dict(SMASH, hip=[12, end, 0], **two([-70, 0, 40], 1.7))), (7.0, 'easeInOutSine', dict(REST, hip=[0, end + 4, 0]))]
+    fa.poses(a, _ease(rows, m), wrist=None)
+    a.sound(_re(m, .6), 'tell_heavy').sound(_re(m, 1.35), 'roar_small').sound(_re(m, 3.85), 'grunt').sound(_re(m, 6.3), 'grunt')
+    return fought(a, 1.12, 5.6, both=True, clear='rl', weapon=None)
+
+
+def b_p3_piedra():
+    """12.5 s (BossState.P3_PIEDRA, 250 t (over by 240): lit at 1.7 s and every 1.4 s, gone 1.2 s after). Hauled up out of the sand with both arms (to 1.4 s); then he turns the stone under you: a hand laid over it as it lights,
+    and brought down shut as it goes; left, right; the last with both."""
+    a = angry(B('p3_piedra', 12.5, 'hold'))
+    rows = [(0, None, SKY), (.35, 'easeOutQuad', dict(SKY, torso=[34, 0, 0], at=[0, -1.4, -1], **two([-46, 0, 26], 1.8), body=.88)), (.75, 'easeInOutSine', dict(torso=[26, 0, 0], body=.84)),
+            (1.35, 'easeOutBack', dict(SKY, torso=[-26, 0, 0], hip=[-8, 0, 0], **two([-168, 0, 52], 1.6), body=1.17))]
+    for k in range(7):
+        lit = 1.7 + 1.4 * k
+        s = 1 if k % 2 == 0 else -1
+        both = k == 6
+        over = dict(SKY, hip=[4, 16 * s, 0], torso=[16, 20 * s, 0], r=[-112, 0, 26] if s > 0 or both else [-10, 0, 60], l=[-112, 0, -26] if s < 0 or both else [-10, 0, -60], rr=1.7 if s > 0 or both else 1.1, lr=1.7 if s < 0 or both else 1.1, body=1.02)
+        rows += [(lit, 'easeInOutSine', over), (lit + .5, 'easeInOutSine', dict(over, hip=[5, -8 * s, 0], torso=[18, -10 * s, 0])),
+                 (lit + 1.02, 'easeInOutSine', dict(SKY, hip=[-7, 10 * s, 0], torso=[-20, 14 * s, 0], r=[-176, 0, 26] if s > 0 or both else [-24, 0, 70], l=[-176, 0, -26] if s < 0 or both else [-24, 0, -70], rr=1.55, lr=1.55, body=1.13)),
+                 (lit + 1.2, 'strike', dict(SKY, hip=[14, -10 * s, 0], at=[0, -2, -1], torso=[34, -16 * s, 0], r=[-58, 0, 8] if s > 0 or both else [20, 0, 80], l=[-58, 0, -8] if s < 0 or both else [20, 0, -80], rr=1.8, lr=1.8, body=.82))]
+    rows += [(12.5, 'easeInOutSine', SKY)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.3, 'grunt').sound(1.3, 'roar').sound(11.0, 'roar_small')
+    return fought(a, *[2.9 + 1.4 * k for k in range(7)], both=True, clear='rl', weapon=None)
+
+
+def b_p3_soles():
+    """6.8 s (BossState.P3_SOLES, 136 t: one every .45 s from .9 s). Both hands cupped over his head, a sun coming up in them (to 1 s); then thrown like a ballgame's pitches, right, left, his knee up and his
+    whole back in each."""
+    a = angry(B('p3_soles', 6.8, 'hold'))
+    rows = [(0, None, SKY), (.3, 'easeOutBack', dict(SKY, torso=[-20, 0, 0], **two([-172, 0, 6], 1.5), body=1.1)), (.6, 'easeInOutSine', dict(torso=[-27, 0, 0], body=1.15))]
+    for i in range(13):
+        t = .9 + .45 * i
+        s = 1 if i % 2 == 0 else -1
+        near, far = ('r', 'l') if s > 0 else ('l', 'r')
+        rows += [(t - .2, 'easeOutQuad', dict(SKY, hip=[-8, 34 * s, 0], torso=[-16, 34 * s, 6 * s], **{near: [-150, 0, 72 * s], near + 'r': 1.45, far: [-92, 0, -14 * s], far + 'r': 1.4, 'leg_' + far: [-82, 0, -8 * s], 'leg_' + near: [26, 0, 8 * s]}, body=1.1)),
+                 (t, 'strike', dict(SKY, hip=[14, -34 * s, 0], torso=[26, -36 * s, -6 * s], **{near: [-70, -26 * s, 4 * s], near + 'r': 1.9, far: [30, 0, -52 * s], far + 'r': 1.1, 'leg_' + far: [14, 0, -8 * s], 'leg_' + near: [48, 0, 8 * s]}, body=.9)),
+                 (t + .14, 'easeOutQuad', dict(hip=[10, -40 * s, 0], body=.97))]
+    rows += [(6.8, 'easeInOutSine', SKY)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.3, 'grunt')
+    return fought(a, *[.9 + .45 * i for i in range(13)], both=True, clear='rl', weapon=None)
+
+
+def b_p3_nopal():
+    """4.0 s (BossState.P3_NOPAL, 80 t: 1, 1.7, 2.4, 3.1 s). A fist into the sand to the wrist, and torn up out of it with his shoulder, what grows out there following it; right; left; both."""
+    a = angry(B('p3_nopal', 4.0, 'hold'))
+    rows = [(0, None, REST)]
+    for i, t in enumerate((1.0, 1.7, 2.4, 3.1)):
+        s, both = (1, -1, 1, 1)[i], i == 3
+        near, far = ('r', 'l') if s > 0 else ('l', 'r')
+        hi = {near: [-176, 0, 24 * s], near + 'r': 1.6, far: [-176, 0, -24 * s] if both else [-40, 0, -56 * s], far + 'r': 1.6 if both else 1.1}
+        lo = {near: [-62, 0, 4 * s], near + 'r': 1.85, far: [-62, 0, -4 * s] if both else [24, 0, -64 * s], far + 'r': 1.85 if both else 1.1}
+        rip = {near: [-140, 0, 60 * s], near + 'r': 1.5, far: [-140, 0, -60 * s] if both else [-20, 0, -50 * s], far + 'r': 1.5 if both else 1.1}
+        rows += [(t - .34, 'easeOutQuad', dict(hip=[-10, 14 * s, 0], at=[0, 1.6, 2], torso=[-22, 18 * s, 0], body=1.14, leg_r=[10, 0, 9], leg_l=[-10, 0, -9], **hi)), (t - .12, 'easeInOutSine', dict(hip=[-13, 16 * s, 0], at=[0, 2.3, 2.6], torso=[-28, 20 * s, 0], body=1.17)),
+                 (t, 'strike', dict(hip=[18, -8 * s, 0], at=[0, -4.6, -2], torso=[40, -10 * s, 0], body=.74, leg_r=[-44, 0, 14], leg_l=[30, 0, -14], **lo)),                 (t + .27, 'easeOutBack', dict(hip=[-4, 6 * s, 0], at=[0, -1, .6], torso=[-12, 12 * s, 0], body=1.08, leg_r=[-16, 0, 12], leg_l=[14, 0, -12], **rip))]
+    rows += [(3.7, 'easeInOutSine', dict(REST, torso=[-10, 0, 0], **two([-24, 0, 60], 1.1))), (4.0, 'easeInOutSine', REST)]
+    fa.poses(a, _ease(rows), wrist=None)
+    for t in (.5, 1.3, 2.7): a.sound(t, 'tell_heavy')
+    a.sound(.95, 'grunt').sound(3.0, 'roar_small')
+    return fought(a, 1.0, 1.7, 2.4, 3.1, both=True, clear='rl', weapon=None)
+
+
+def b_p3_martillazo():
+    """6.8 s (BossState.P3_MARTILLAZO, 136 t: down at 1.9, 3.3, 4.7, 6.1 s). Down onto it, both arms round its tail (.7 s), and up with it hanging nose down under him, swinging his weight; over his head with a heave;
+    and straight down with it, his knees on its bumper."""
+    a = angry(B('p3_martillazo', 6.8, 'hold'))
+    hold = dict(SKY, hip=[10, 0, 0], torso=[26, 0, 0], **two([-52, -8, 6], 1.75), leg_r=[-24, 0, 16], leg_l=[-24, 0, -16], body=.98)
+    rows = [(0, None, SKY), (.25, 'easeOutQuad', dict(SKY, hip=[40, 0, 0], torso=[10, 0, 0], **two([-120, 0, 20], 1.6), body=1.1)), (.5, 'strike', dict(hold, at=[0, -2, 0], body=.84)), (.75, 'easeOutBack', hold)]
+    for t in (1.9, 3.3, 4.7, 6.1):
+        rows += [(t - .95, 'easeInOutSine', dict(hold, hip=[8, 0, 9], torso=[24, 0, 6])), (t - .6, 'easeInOutSine', dict(hold, hip=[6, 0, -7], at=[0, 1.4, 1], torso=[14, 0, -4], body=1.1)),
+                 (t - .26, 'easeInOutSine', dict(hold, hip=[-8, 0, 0], at=[0, 3, 2], torso=[4, 0, 0], body=1.17, leg_r=[-60, 0, 18], leg_l=[-60, 0, -18])),
+                 (t, 'strike', dict(hold, hip=[16, 0, 0], at=[0, -3.4, 0], torso=[38, 0, 0], body=.72, leg_r=[-70, 0, 24], leg_l=[-70, 0, -24])), (t + .3, 'easeOutBack', dict(hold, body=1.02))]
+    rows += [(6.55, 'easeInOutSine', dict(SKY, torso=[-14, 0, 0], **two([-140, 0, 70], 1.4), body=1.08)), (6.8, 'easeInOutSine', SKY)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.45, 'grunt')
+    for t in (1.9, 3.3, 4.7, 6.1): a.sound(t - .85, 'tell_heavy').sound(t - .22, 'roar_small')
+    return fought(a, 1.9, 3.3, 4.7, 6.1, both=True, clear='rl', weapon=None)
+
+
+# (what he had, made again on the same ticks)
+
+def b_a_combo():
+    """3.2 s (BossState.P3_COMBO, 64 t; every time below is .4 s later: his fist hangs back first). Puños de Oro: in on his shoulder (to .3 s), jab, cross, hook (.45, .7, .95), sat down into the uppercut and all the way up out of it (1.4 s), gone (1.9 s), over you with both
+    fists knotted (2.05 s) and down through you (2.3 s)."""
+    a = god(B('a_combo', 3.2, 'hold'))
+    g = dict(hip=[4, 0, 0], torso=[14, 0, 0], r=[-84, 30, 24], rr=.95, l=[-84, -30, -24], lr=.95, **HOME, leg_r=[20, 0, 8], leg_l=[-12, 0, -8], body=1.0, at=[0, -1, 0], wrist=[0, 0, 0])
+    fa.poses(a, _ease([
+        (0, None, SKY), (0.16, 'easeOutQuad', dict(g, hip=[26, 14, 0], torso=[12, 18, 0], body=1.1, leg_r=[40, 0, 6], leg_l=[30, 0, -6])), (0.74, 'easeInOutSine', dict(g, hip=[2, 34, 0], torso=[10, 30, 0], r=[-60, 48, 30], at=[0, -2, 1.4], body=.88)),
+       (0.85, 'strike', dict(g, hip=[8, -28, 0], torso=[16, -28, 0], r=[-92, -10, 2], rr=2.0, at=[0, -1.4, -2.6], body=1.08)), (0.98, 'easeInOutSine', dict(g, hip=[2, -38, 0], torso=[10, -34, 0], l=[-60, -48, -30], at=[0, -2, .6], body=.9)),
+       (1.10, 'strike', dict(g, hip=[8, 30, 0], torso=[16, 30, 0], l=[-92, 10, -2], lr=2.0, at=[0, -1.4, -2.8], body=1.08)), (1.23, 'easeInOutSine', dict(g, hip=[2, 52, 4], torso=[10, 40, 6], r=[-80, 30, 92], rr=1.4, at=[0, -2.2, .6], body=.88)),
+       (1.35, 'strike', dict(g, hip=[6, -52, -6], torso=[14, -46, -8], r=[-88, -64, 30], rr=1.75, r_at=[1, 0, -4], at=[0, -1.2, -2.2], body=1.05)), (1.62, 'easeInOutSine', dict(g, hip=[14, 26, 8], torso=[34, 26, 8], r=[-10, 10, 30], rr=1.2, at=[0, -5, 1], body=.72, leg_r=[-40, 0, 12], leg_l=[36, 0, -12])),
+       (1.80, 'strike', dict(g, hip=[-16, -36, 0], torso=[-28, -30, 0], r=[-182, 0, 6], rr=2.0, l=[16, 0, -40], at=[0, 7, -1], body=1.3, leg_r=[-70, 0, 6], leg_l=[26, 0, -6])), (2.14, 'easeOutQuad', dict(hip=[-10, -14, 0], torso=[-18, -10, 0], at=[0, 4, 0], body=1.08)),
+       (2.30, 'easeInOutSine', dict(RAISED, at=[0, 0, 0])), (2.56, 'easeInOutSine', dict(RAISED, hip=[-18, 0, 0], torso=[-34, 0, 0], at=[0, 1, 0], body=1.22, leg_r=[-50, 0, 10], leg_l=[-50, 0, -10])),
+       (2.70, 'strike', dict(SMASH, at=[0, -1, -2], leg_r=[30, 0, 10], leg_l=[30, 0, -10])), (2.86, 'easeOutQuad', dict(SMASH, at=[0, -4, -1], body=.7)), (3.20, 'easeInOutSine', dict(REST))]), wrist=None)
+    a.sound(.7, 'tell').sound(1.5, 'tell_heavy').sound(2.3, 'tell_heavy')
+    for t in (.82, 1.07, 1.32, 1.76, 2.66): a.sound(t, 'swing')
+    return fought(a, .85, 1.10, 1.35, 1.80, 2.70, both=True, clear='rl', weapon=None)
+
+
+def b_a_comet():
+    """2.6 s, held (BossState.P3_COMET). Up like a rocket behind his fist (to .7 s); at the top he turns over and pulls everything in, his knuckles behind his ear (1.7 s); and straight down behind them."""
+    a = god(B('a_comet', 2.6, 'hold'))
+    up = dict(hip=[-4, 0, 0], at=[0, 2, 0], torso=[-8, 20, 0], r=[-182, 0, 4], rr=2.0, l=[20, 0, -24], lr=1.3, **HOME, leg_r=[-70, 0, 6], leg_l=[20, 0, -6], body=1.2, wrist=[0, 0, 0])
+    fa.poses(a, [(0, None, dict(SKY, body=.76, at=[0, -3, 0], torso=[20, 0, 0], leg_r=[-60, 0, 10], leg_l=[-60, 0, -10])), (.1, 'strike', up), (.7, 'easeInOutSine', dict(up, body=1.1)),
+                 (1.15, 'easeInOutSine', dict(hip=[30, 0, 0], at=[0, 0, 0], torso=[10, 40, 0], r=[-130, 40, 70], rr=1.2, l=[-96, 0, -6], lr=1.6, leg_r=[-60, 0, 8], leg_l=[-30, 0, -8], body=.94)),
+                 (1.72, 'easeInOutSine', dict(hip=[42, 0, 0], torso=[12, 50, 0], r=[-126, 52, 82], rr=1.15, body=.84)),
+                 (1.86, 'strike', dict(hip=[96, 0, 0], torso=[12, -22, 0], r=[-176, 0, 4], rr=2.0, l=[34, 0, -34], lr=1.4, leg_r=[10, 0, 8], leg_l=[34, 0, -8], body=1.26)), (2.6, None, dict(hip=[96, 0, 0], body=1.22))], wrist=None)
+    a.sound(1.0, 'tell_heavy')
+    return fought(a, 1.86, both=True, clear='rl', weapon=None)
+
+
+def b_a_volcan():
+    """9.0 s (BossState.P3_VOLCAN, 180 t). Up with both fists over his head (.8 s), down on them (1.1 s); on one knee he beats the ground, a fist after a fist, a ring of it up for each (2.3 to 4.5 s); hauls the whole
+    crack round after him with his back (4.6 to 5.4 s); beats it back in (5.6 to 7.7 s); and up, roaring at the sky."""
+    a = god(B('a_volcan', 9.0, 'hold'))
+    knee = dict(hip=[14, 0, 0], at=[0, -4.4, 0], torso=[34, 0, 0], **two([-52, 0, 8], 1.75), **HOME, leg_r=[-84, 0, 10], leg_l=[66, 0, -10], body=.86, wrist=[0, 0, 0])
+    rows = [(0, None, SKY), (.28, 'easeOutQuad', dict(SKY, torso=[24, 0, 0], body=.8, at=[0, -2, 0])), (.76, 'easeOutBack', dict(RAISED, at=[0, 1, 0], leg_r=[-60, 0, 10], leg_l=[-60, 0, -10], body=1.2)), (1.1, 'strike', dict(knee, body=.7)), (1.4, 'easeOutBack', knee), (2.0, 'easeInOutSine', dict(knee, torso=[28, 0, 0]))]
+    def beat(t0, t1, step):
+        t, i = t0, 0
+        while t <= t1:
+            s = 1 if i % 2 == 0 else -1
+            near, far = ('r', 'l') if s > 0 else ('l', 'r')
+            rows.append((t - step * .42, 'easeOutQuad', dict(knee, hip=[4, 12 * s, 0], torso=[2, 20 * s, 5 * s], **{near: [-172, 0, 24 * s], near + 'r': 1.5, far: [-40, 0, -20 * s], far + 'r': 1.5}, body=1.02)))
+            rows.append((t, 'strike', dict(knee, hip=[16, -8 * s, 0], torso=[40, -14 * s, -4 * s], **{near: [-52, 0, 4 * s], near + 'r': 1.9, far: [-30, 0, -40 * s], far + 'r': 1.3}, body=.8)))
+            t += step
+            i += 1
+    beat(2.3, 4.45, .43)
+    rows += [(4.85, 'easeInOutSine', dict(knee, hip=[8, 58, 8], torso=[24, 40, 8], **two([-50, -30, 40], 1.8), body=.84)), (5.3, 'easeInOutSine', dict(knee, hip=[8, -52, -8], torso=[24, -40, -8], **two([-50, 30, 40], 1.8), body=.94))]
+    beat(5.75, 7.5, .35)
+    rows += [(7.95, 'easeOutBack', dict(REST, hip=[-6, 0, 0], torso=[-28, 0, 0], **two([-150, 0, 62], 1.6), leg_r=[6, 0, 12], leg_l=[-6, 0, -12], body=1.16)), (8.6, 'easeInOutSine', dict(torso=[-24, 0, 0], body=1.1)), (9.0, 'easeInOutSine', REST)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(1.1, 'slam').sound(4.7, 'grunt').sound(7.8, 'roar')
+    return fought(a, 1.1, both=True, clear='rl', weapon=None)
+
+
+def b_a_nova():
+    """7.5 s (BossState.P3_NOVA, 150 t: it goes at 6.5 s). Shut like a fist round it, knees up, arms over (.8 s); it swells and he with it, forced open a hand's breadth and dragging himself shut again, each time
+    worse; the last pull in (6.3 s); and he is spread across the sky."""
+    a = god(B('a_nova', 7.5, 'hold'))
+    ball = dict(hip=[12, 0, 0], at=[0, 0, 0], torso=[40, 0, 0], **two([-84, -30, 6], 1.3), r_at=[1.4, 0, -4], l_at=[-1.4, 0, -4], leg_r=[-96, 0, 8], leg_l=[-96, 0, -8], body=.86, wrist=[0, 0, 0])
+    rows = [(0, None, SKY), (.3, 'easeOutQuad', dict(SKY, torso=[-20, 0, 0], **two([-120, 0, 80], 1.6), body=1.14)), (.8, 'easeInOutSine', ball)]
+    for i, t in enumerate((1.5, 2.4, 3.2, 3.9, 4.5, 5.0, 5.45, 5.85)):
+        k = 1 + i * .5
+        side = 1 if i % 2 else -1
+        rows += [(t, 'easeOutQuad', dict(ball, hip=[12 - 2.5 * k, 0, 4 * k * side], torso=[40 - 8 * k, 6 * k * side, 0], **two([-84, -30 + 8 * k, 6 + 9 * k], 1.3), body=.88 + .035 * k)), (t + .2, 'easeInOutSine', dict(ball, body=.86 - .01 * i))]
+    rows += [(6.34, 'easeInOutSine', dict(ball, torso=[48, 0, 0], body=.72)), (6.5, 'strike', dict(SKY, hip=[-10, 0, 0], torso=[-34, 0, 0], **two([-96, 0, 104], 2.0), leg_r=[10, 0, 44], leg_l=[10, 0, -44], body=1.32)), (6.8, 'easeOutQuad', dict(body=1.16)), (7.5, 'easeInOutSine', dict(torso=[-16, 0, 0], **two([-70, 0, 80], 1.6), body=1.0))]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(0.3, 'grunt').sound(6.4, 'roar')
+    return fought(a, 6.5, both=True, clear='rl', weapon=None)
+
+
+def _kick(rows, t):
+    """A flying kick that lands at t: his knee to his chest, his back to you, and his whole length behind his heel."""
+    rows += [(t - .55, 'easeOutQuad', dict(SKY, hip=[-6, 60, 0], torso=[10, 34, 0], r=[-60, 30, 40], rr=1.2, l=[-60, 0, -60], lr=1.2, leg_r=[-104, 0, 6], leg_l=[10, 0, -6], body=.86)), (t - .16, 'easeInOutSine', dict(hip=[-8, 74, 0], body=.82)),
+             (t, 'strike', dict(SKY, hip=[-52, 8, -12], torso=[-8, -14, 0], r=[30, 0, 60], rr=1.4, l=[20, 0, -80], lr=1.5, leg_r=[-62, 0, 2], leg_l=[64, 0, -10], body=1.24)), (t + .22, 'easeOutQuad', dict(hip=[-44, 0, -8], body=1.08)),
+             (t + .6, 'easeOutBack', dict(SKY, torso=[-22, 0, 0], **two([-150, 0, 66], 1.6), body=1.1))]
+
+
+def b_a_pinata():
+    """7.0 s (BossState.P3_PINATA, 140 t). He looks it up and down, turns his shoulder to it; the flying kick (2.2 s); and conducts what falls out of it, an arm to a side."""
+    a = god(B('a_pinata', 7.0, 'hold'))
+    rows = [(0, None, SKY), (.5, 'easeOutBack', dict(SKY, torso=[-14, -20, 0], r=[-150, 0, 50], rr=1.4, body=1.06)), (1.2, 'easeInOutSine', dict(SKY, torso=[-8, 24, 0], hip=[0, 18, 0]))]
+    _kick(rows, 2.2)
+    for i in range(6): rows.append((3.3 + .55 * i, 'easeInOutSine', dict(SKY, hip=[0, 16 * (-1) ** i, 7 * (-1) ** i], torso=[-12, 18 * (-1) ** i, 0], **{'r' if i % 2 else 'l': [-160, 0, (60 if i % 2 else -60)], 'l' if i % 2 else 'r': [-60, 0, (-70 if i % 2 else 70)]}, rr=1.5, lr=1.5, body=1.05)))
+    rows.append((7.0, 'easeInOutSine', SKY))
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(2.15, 'punch').sound(2.6, 'roar_small')
+    return fought(a, 2.2, both=True, clear='rl', weapon=None)
+
+
+def b_a_pinata_swing():
+    """11.0 s (BossState.P3_PINATA_SWING). He calls it down (to 1 s) and pushes it at you, both hands and his chest, each time it comes by him (every 1.4 s from 1.6 s); then the flying kick (8.55 s)."""
+    a = god(B('a_pinata_swing', 11.0, 'hold'))
+    rows = [(0, None, SKY), (.6, 'easeOutBack', dict(SKY, torso=[-22, 0, 0], **two([-168, 0, 40], 1.6), body=1.14))]
+    for i in range(5):
+        t = 1.6 + 1.4 * i
+        if t > 7.4: break
+        s = 1 if i % 2 == 0 else -1
+        rows += [(t - .4, 'easeOutQuad', dict(SKY, hip=[-10, 22 * s, 0], torso=[-20, 22 * s, 0], **two([-60, 0, 56], 1.0), body=1.0)), (t - .14, 'easeInOutSine', dict(hip=[-12, 26 * s, 0], body=.94)),
+                 (t, 'strike', dict(SKY, hip=[16, -12 * s, 0], torso=[24, -16 * s, 0], **two([-88, 0, 10], 2.0), body=1.1)), (t + .45, 'easeInOutSine', dict(SKY, torso=[4, 0, 0], **two([-50, 0, 40], 1.2)))]
+    _kick(rows, 8.55)
+    for i in range(3): rows.append((9.5 + .45 * i, 'easeInOutSine', dict(SKY, hip=[0, 14 * (-1) ** i, 6 * (-1) ** i], torso=[-16, 0, 0], **two([-150 + 30 * (i % 2), 0, 62], 1.6), body=1.08)))
+    rows.append((11.0, 'easeInOutSine', SKY))
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(8.5, 'punch').sound(8.9, 'roar_small')
+    return fought(a, 1.6, 3.0, 4.4, 5.8, 7.2, 8.55, both=True, clear='rl', weapon=None)
+
+
+def b_a_comet_land():
+    """1.5 s (BossState.P3_COMET_LAND, 30 t). In to the elbow (0), flat with it; the rings roll out; he drags his fist out of the sand (.8 s) and comes up with his chest."""
+    a = god(B('a_comet_land', 1.5, 'hold'))
+    dug = dict(hip=[16, -18, 0], at=[0, -5.6, 0], torso=[42, -20, 0], r=[-46, 0, 4], rr=1.9, l=[34, 0, -86], lr=1.5, **HOME, leg_r=[-84, 0, 8], leg_l=[62, 0, -12], body=.7, wrist=[0, 0, 0])
+    fa.poses(a, [(0, None, dug), (.12, 'easeOutBack', dict(dug, body=1.0, at=[0, -4.8, 0])), (.7, 'easeInOutSine', dict(dug, body=.95, torso=[38, -14, 0])), (.95, 'easeOutQuad', dict(dug, hip=[2, 12, 0], torso=[10, 16, 0], r=[-30, 0, 34], rr=1.2, at=[0, -3, .6], leg_r=[-40, 0, 8], leg_l=[30, 0, -10], body=1.06)),
+                 (1.22, 'easeOutBack', dict(REST, torso=[-16, 0, 0], **two([-22, 0, 58], 1.15), body=1.1)), (1.5, 'easeInOutSine', REST)], wrist=None)
+    a.sound(1.15, 'crack')
+    return fought(a, both=True, clear='l', weapon=None)
+
+
+def b_a_solar():
+    """8.5 s (BossState.P3_SOLAR, 170 t). Bent over it as if it weighed what it does, he hauls the sun up behind him an arm's length at a time (to 1.3 s), holds it there shaking (to 4.4 s), and lets you have it
+    (4.55 s): both palms, his whole back; it burns, and it pushes him; and it goes out."""
+    a = god(B('a_solar', 8.5, 'hold'))
+    up = dict(SKY, hip=[-10, 0, 0], torso=[-24, 0, 0], **two([-174, 0, 34], 1.65), body=1.14, at=[0, 1, 1])
+    out = dict(SKY, hip=[12, 0, 0], torso=[18, 0, 0], **two([-92, -4, 10], 2.0), r_at=[0, 0, -2], l_at=[0, 0, -2], body=.96, at=[0, -.6, -2], leg_r=[46, 0, 8], leg_l=[34, 0, -8])
+    rows = [(0, None, SKY), (.35, 'easeOutQuad', dict(SKY, hip=[8, 0, 0], torso=[36, 0, 0], **two([-24, 0, 34], 1.8), body=.8, at=[0, -2, 0])), (.7, 'easeInOutSine', dict(torso=[20, 0, 0], **two([-96, 0, 60], 1.6), body=.88)), (.95, 'easeInOutSine', dict(torso=[24, 0, 0], body=.84)), (1.3, 'easeOutBack', up)]
+    for i in range(9): rows.append((1.65 + .3 * i, 'easeInOutSine', dict(up, torso=[-24 - 1.2 * i, 0, 2 * (-1) ** i], hip=[-10, 0, 1.6 * (-1) ** i], body=1.14 + .008 * i)))
+    rows += [(4.32, 'easeInOutSine', dict(up, hip=[-16, 0, 0], torso=[-38, 0, 0], body=1.24)), (4.55, 'strike', dict(out, body=.86, torso=[28, 0, 0]))]
+    for i in range(6): rows.append((4.9 + .33 * i, 'easeInOutSine', dict(out, at=[0, -.6, -2 + 1.6 * (i % 2)], torso=[18 - 8 * (i % 2), 0, 0], body=.96 + .05 * (i % 2))))
+    rows += [(6.95, 'easeOutQuad', dict(SKY, hip=[-6, 0, 0], torso=[-16, 0, 0], **two([-60, 0, 70], 1.3))), (7.6, 'easeInOutSine', dict(SKY, torso=[14, 0, 0], body=.95)), (8.5, 'easeInOutSine', SKY)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.3, 'grunt').sound(1.2, 'roar').sound(4.4, 'roar')
+    return fought(a, 4.55, both=True, clear='rl', weapon=None)
+
+
+def b_a_conduct():
+    """8.0 s (BossState.P3_MARIACHI, 160 t). He conducts them at you with all of him: a sweep of an arm for the trumpets, the other for the strings, both fists for the bass; his hips on the beat; the last bar thrown
+    at you with both hands."""
+    a = god(B('a_conduct', 8.0, 'hold'))
+    rows, t, i = [(0, None, SKY), (.3, 'easeOutBack', dict(SKY, torso=[-16, 0, 0], **two([-160, 0, 44], 1.5), body=1.1))], .3 + BEAT, 0
+    while t < 7.0:
+        s = 1 if i % 2 == 0 else -1
+        near, far = ('r', 'l') if s > 0 else ('l', 'r')
+        if i % 3 == 2:
+            wind, hit = dict(SKY, torso=[-22, 0, 0], **two([-172, 0, 20], 1.5), body=1.14), dict(SKY, hip=[8, 0, 0], at=[0, -2.4, -1], torso=[26, 0, 0], **two([-64, 0, 34], 1.7), body=.82)
+        else:
+            wind = dict(SKY, hip=[0, 26 * s, 6 * s], torso=[-10, 26 * s, 8 * s], **{near: [-120, 20 * s, 96 * s], near + 'r': 1.5, far: [-46, 0, -46 * s], far + 'r': 1.1}, body=1.08)
+            hit = dict(SKY, hip=[4, -26 * s, -8 * s], at=[1.6 * s, -1.2, -1], torso=[12, -30 * s, -8 * s], **{near: [-92, -20 * s, 6 * s], near + 'r': 1.9, far: [-20, 0, -80 * s], far + 'r': 1.3}, body=.92)
+        rows += [(t - .22, 'easeInOutSine', wind), (t, 'strike', hit)]
+        t += BEAT
+        i += 1
+    rows += [(7.35, 'easeOutQuad', dict(SKY, torso=[-26, 0, 0], **two([-178, 0, 30], 1.6), body=1.16)), (7.55, 'strike', dict(SKY, torso=[24, 0, 0], **two([-88, 0, 12], 1.9), body=.88)), (8.0, 'easeInOutSine', SKY)]
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.2, 'roar_small')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_a_braziers():
+    """5.5 s (BossState.P3_BRAZIERS, 110 t). He calls them up, all round the bowl (to 1 s); then hooks them down at you out of the sky, right, left, a body blow behind each; at 2.6 s both arms drawn in: the ring shuts."""
+    a = god(B('a_braziers', 5.5, 'hold'))
+    rows = [(0, None, SKY), (.3, 'easeOutQuad', dict(SKY, torso=[24, 0, 0], **two([-40, 0, 20], 1.2), body=.84)), (.85, 'easeOutBack', dict(SKY, hip=[-10, 0, 0], torso=[-26, 0, 0], **two([-150, 0, 84], 1.7), body=1.18))]
+    def hooks(t0, t1):
+        t, i = t0, 0
+        while t <= t1:
+            s = 1 if i % 2 == 0 else -1
+            near, far = ('r', 'l') if s > 0 else ('l', 'r')
+            rows.append((t, 'strike', dict(SKY, hip=[8, -20 * s, 0], torso=[20, -26 * s, 0], **{near: [-70, -20 * s, 20 * s], near + 'r': 1.8, far: [-168, 0, -52 * s], far + 'r': 1.5}, body=.93)))
+            t += .27
+            i += 1
+    hooks(1.15, 2.2)
+    rows += [(2.45, 'easeOutQuad', dict(SKY, torso=[-22, 0, 0], **two([-88, 0, 104], 1.8), body=1.15)), (2.62, 'strike', dict(SKY, torso=[14, 0, 0], **two([-84, -20, 10], 1.5), body=.86)), (3.05, 'strike', dict(SKY, torso=[20, 0, 0], **two([-80, -28, 6], 1.4), body=.82)), (3.5, 'strike', dict(SKY, torso=[26, 0, 0], **two([-76, -34, 4], 1.3), body=.78))]
+    hooks(4.2, 5.0)
+    rows.append((5.5, 'easeInOutSine', SKY))
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(.6, 'roar').sound(2.4, 'grunt')
+    return fought(a, both=True, clear='rl', weapon=None)
+
+
+def b_a_sombrero():
+    """8.5 s (BossState.P3_SOMBRERO: 1.1, 2.1, 3.1 s). A discus thrower's turn for each: coiled round to his heel, all the way round and it is gone off the end of his arm; then he herds them, arms wide, leaning with
+    them; and tips one back onto his head."""
+    a = god(B('a_sombrero', 8.5, 'hold'))
+    rows, turn = [(0, None, SKY)], 0
+    for t in (1.1, 2.1, 3.1):
+        coil = dict(SKY, hip=[6, turn + 70, 6], torso=[16, 44, 6], r=[-66, 60, 70], rr=1.4, l=[-86, 0, -30], lr=1.3, body=.84, at=[0, -2, 0])
+        rows += [(t - .45, 'easeOutQuad', coil), (t - .22, 'easeInOutSine', dict(coil, hip=[7, turn + 82, 7], body=.8))]
+        turn -= 360
+        rows += [(t, 'strike', dict(SKY, hip=[2, turn + 40, -6], torso=[4, -30, -8], r=[-88, -30, 60], rr=2.0, l=[0, 0, -84], lr=1.4, body=1.12)), (t + .22, 'easeOutQuad', dict(hip=[4, turn, -4], torso=[8, -20, -4], body=1.0))]
+    for i in range(6): rows.append((3.9 + .6 * i, 'easeInOutSine', dict(SKY, hip=[0, turn + 24 * (-1) ** i, 9 * (-1) ** i], torso=[-6, 16 * (-1) ** i, 8 * (-1) ** i], **two([-84, 0, 88], 1.6), at=[1.5 * (-1) ** i, .6, 0])))
+    rows += [(7.7, 'easeOutBack', dict(SKY, hip=[0, turn, 0], torso=[-14, 0, 0], r=[-178, -10, 6], rr=1.5, l=[-20, 0, -50], body=1.08)), (8.0, 'easeInOutSine', dict(torso=[12, 0, 0], body=.96)), (8.5, 'easeInOutSine', dict(SKY, hip=[0, turn, 0]))]
+    fa.poses(a, _ease(rows), wrist=None)
+    for t in (1.1, 2.1, 3.1): a.sound(t - .4, 'tell_heavy')
+    return fought(a, 1.1, 2.1, 3.1, both=True, clear='rl', weapon=None)
+
+
+def b_a_calaveras():
+    """9.5 s (BossState.P3_CALAVERAS). He raises them as you would a curtain, low, slow, his fingers last (to 1.4 s); stirs them round you; and from 3 s sends them in, a hand flung out for each, left and right."""
+    a = god(B('a_calaveras', 9.5, 'hold'))
+    rows = [(0, None, SKY), (.4, 'easeInOutSine', dict(SKY, torso=[30, 0, 0], **two([-34, 0, 18], 1.7), body=.86)), (1.4, 'easeInOutSine', dict(SKY, hip=[-8, 0, 0], torso=[-22, 0, 0], **two([-152, 0, 48], 1.6), body=1.14))]
+    for i in range(3): rows.append((1.8 + .4 * i, 'easeInOutSine', dict(SKY, hip=[0, 12 * (-1) ** i, 5 * (-1) ** i], torso=[-6, 14 * (-1) ** i, 0], **two([-112, 0, 64 + 26 * (i % 2)], 1.5))))
+    t, i = 3.0, 0
+    while t < 8.9:
+        s = 1 if i % 2 == 0 else -1
+        near, far = ('r', 'l') if s > 0 else ('l', 'r')
+        rows += [(t - .18, 'easeInOutSine', dict(SKY, hip=[-4, 18 * s, 0], torso=[-8, 22 * s, 0], **{near: [-126, 30 * s, 60 * s], near + 'r': 1.3, far: [-60, 0, -44 * s], far + 'r': 1.2}, body=1.05)),
+                 (t, 'strike', dict(SKY, hip=[8, -14 * s, 0], torso=[16, -22 * s, 0], **{near: [-92, -8 * s, 6 * s], near + 'r': 1.9, far: [-20, 0, -60 * s], far + 'r': 1.1}, body=.93))]
+        t += .4
+        i += 1
+    rows.append((9.5, 'easeInOutSine', SKY))
+    fa.poses(a, _ease(rows), wrist=None)
+    a.sound(1.2, 'roar_small')
+    return fought(a, both=True, clear='rl', weapon=None)
 
 
 # ===================================================================== phase four: Dia de los Muertos
@@ -4404,6 +5190,180 @@ def b_p6_greet():
     return a
 
 
+# ------------------------------------------------------------------ Papon the Taquero, before anybody knows him (boss/StallScene, client/HostPapon)
+
+# at the griddle he is turned round, a step back and a little to his right (px); the spatula is his weapon's little brother
+AT_FIRE, LITTLE = [-5, 0, 10], [.52, .52, .52]
+
+
+def stalling(name, end, loop='hold'):
+    a = B(name, end, loop)
+    a.vis('toque', True, []).vis('mustache', True, []).vis('fraud_coupon', False, [])
+    still_brows(a)
+    return a
+
+
+def on_wood(x, up=0):
+    """His hand on the counter, that many degrees across it."""
+    return [-64 - up, x, 12], 1.62, 3
+
+
+@clean(('r', 6.6, 8.1, 6))
+def b_stall_idle():
+    """10 s loop. "Come on, come on" with two fingers; the counter wiped, end to end; a look out one side of the window and the other; that mustache, twirled; his fingers on the wood."""
+    a, end = stalling('stall_idle', 10.0, True), 10.0
+    A, m = Arms(a), Arms.m
+    A.both(0, HOST_ON).at(.4, ([-108, 2, 14], 1.25, 4), None, OUTQ)
+    for i in range(3):
+        A.at(.62 + .42 * i, ([-128, 2, 12], 1.12, 4)).at(.80 + .42 * i, ([-104, 2, 14], 1.28, 4), None, OUTQ)
+    A.at(2.1, HOST_ON)
+    A.at(2.2, None, m(HOST_ON))
+    for i in range(6):
+        A.at(2.55 + .38 * i, None, m(on_wood(-34 if i % 2 else 26)))
+    A.at(4.9, None, m(HOST_ON))
+    A.at(6.5, HOST_ON).at(6.95, ([-126, -44, 0], 1.12, 6)).at(7.15, ([-122, -38, 5], 1.12, 6)).at(7.35, ([-127, -46, 0], 1.12, 6)).at(7.55, ([-121, -36, 6], 1.14, 6)).at(7.8, ([-118, -30, 14], 1.2, 6), None, OUTQ).at(8.3, HOST_ON)
+    for i in range(4):
+        A.at(8.62 + .3 * i, on_wood(0, 7), None, OUTQ).at(8.72 + .3 * i, HOST_ON, None, INQ)
+    A.both(end, HOST_ON)
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (.4, [13, 0, 2], IO), (1.7, [13, 0, 2]), (2.3, [11, 0, 0], IO)] + [(round(2.55 + .38 * i, 2), [13, 0, 2.5 if i % 2 else -2.5], IO) for i in range(6)]
+          + [(5.0, [8, 0, 0], IO), (5.5, [12, 0, 0], IO), (6.4, [9, 0, 0], IO), (7.0, [3, 0, -3], IO), (7.8, [0, 0, -5], OUTQ), (8.4, [9, 0, 0], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('body', [(0, [0, 0, 0]), (4.9, [0, 0, 0]), (5.25, [0, 26, 0], IO), (5.6, [0, 26, 0]), (5.95, [0, -26, 0], IO), (6.25, [0, -26, 0]), (6.6, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.rot('mustache', [(0, [0, 0, 0]), (6.95, [0, 0, 0]), (7.15, [0, 0, 8], IO), (7.35, [0, 0, -3], IO), (7.55, [0, 0, 9], IO), (7.8, [0, 0, 4], IO), (8.1, [0, 0, 0], 'easeOutBack'), (end, [0, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.5, [-3, 0, 0], IO), (1.0, [0, 0, 0], IO), (2.6, [0, 0, 0])] + [(round(2.7 + .38 * i, 2), [0, 0, -3 if i % 2 else 3], IO) for i in range(6)]
+          + [(5.1, [0, 0, 0], IO), (5.35, [0, 0, 6], IO), (5.7, [0, 0, 0], IO), (6.0, [0, 0, -6], IO), (6.4, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(1.25 * i, [1, 1.012 if i % 2 else 1, 1], IO) for i in range(9)], 'lin')
+    return a
+
+
+@clean(('r', 0, 3, 3))
+def b_stall_order():
+    """3 s loop. A hand behind his ear, the other on the wood, his nose nearly over the counter: yes; yes; and that too?"""
+    a, end = stalling('stall_order', 3.0, True), 3.0
+    A, m = Arms(a), Arms.m
+    EAR = lambda q=0: ([-158 + q, 0, 24], 1.12, 3)
+    A.both(0, HOST_ON).at(0, EAR()).at(.8, EAR(-4)).at(1.6, EAR(3)).at(2.3, EAR(-3)).at(end, EAR(), m(HOST_ON))
+    A.done(end)
+    nod = [(0, [15, 0, 4])]
+    for t in (.35, .85, 1.75):
+        nod += [(t, [14, 0, 4], IO), (round(t + .16, 2), [20, 0, 5], IO), (round(t + .36, 2), [15, 0, 4], IO)]
+    a.rot('torso', nod + [(2.4, [12, 0, 7], IO), (end, [15, 0, 4], IO)], 'lin')
+    a.rot('body', [(0, [0, -8, 0]), (2.0, [0, -8, 0]), (2.4, [0, 4, 0], IO), (end, [0, -8, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0])] + [k for t in (.35, .85, 1.75) for k in ((round(t + .06, 2), [0, 0, 0]), (round(t + .24, 2), [5, 0, 0], IO), (round(t + .46, 2), [0, 0, 0], IO))] + [(end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.5, [1, 1.012, 1], IO), (end, [1, 1, 1], IO)], 'lin')
+    return a
+
+
+@clean()
+def b_stall_got():
+    """1.5 s, of which the line has 1.1: a slap on the wood, a finger at whoever ordered, and he is going."""
+    a, end = stalling('stall_got', 1.5), 1.5
+    A, m = Arms(a), Arms.m
+    A.at(0, ([-150, 0, 24], 1.12, 3), m(HOST_ON)).at(.16, ([-150, 0, 20], 1.2, 3), m(on_wood(0, 26)), OUTQ).at(.3, ([-96, 3, 8], 1.7, 5), m(HOST_ON), INQ).at(.75, ([-92, 3, 8], 1.6, 5)).at(1.15, ([-40, 0, 20], 1.1, 0), m(([-40, 0, 20], 1.1, 0))).at(end, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0)))
+    A.done(end)
+    a.rot('torso', [(0, [15, 0, 4]), (.16, [5, 0, 0], OUTQ), (.32, [17, 0, -3], 'easeOutBack'), (.8, [14, 0, -2], IO), (end, [5, 0, 0], IO)], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.16, [0, 1.2, 0], OUTQ), (.3, [0, 0, 0], INQ), (end, [0, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.2, [-5, 0, 0], IO), (.4, [6, 0, 0], IO), (.7, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    return a
+
+
+def frying(name, last):
+    """4 s (StallScene.PASS). Round to the fire in two hops, the spatula in his fist; it is turned over at 1.3; salt; and up at 2.85: again, and a look back over the counter;
+    or, the last time ({@code last}), over his shoulder: he is round before it is, and it comes down in his hand (3.55)."""
+    a, end, flip, toss, caught = stalling(name, 4.0), 4.0, 1.3, 2.85, 3.55
+    a.scale('big_spatula', [(0, HIDDEN), (.3, HIDDEN), (.34, LITTLE), (toss + .28, LITTLE), (toss + .32, HIDDEN), (end, HIDDEN)], 'lin')
+    a.scale('salt_shaker', [(0, HIDDEN), (1.6, HIDDEN), (1.64, SHOWN), (2.5, SHOWN), (2.54, HIDDEN), (end, HIDDEN)], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (.12, [0, 0, 0]), (.62, [0, 180, 0], IO), (toss + .1, [0, 180, 0]), (toss + .56, [0, 360, 0], IO), (end, [0, 360, 0])], 'lin')
+    a.pos('root', [(0, [0, 0, 0]), (.12, [0, -.4, 0], IO), (.38, [AT_FIRE[0] * .5, 2.6, AT_FIRE[2] * .5], OUTQ), (.62, AT_FIRE, INQ), (toss + .1, AT_FIRE), (toss + .32, [AT_FIRE[0] * .5, 2.8, AT_FIRE[2] * .5], OUTQ), (toss + .56, [0, 0, 0], INQ), (end, [0, 0, 0])], 'lin')
+    A, m = Arms(a), Arms.m
+    LOW, UP, WAIT, HIPS = ([-54, 14, 8], 1.45, 4), ([-98, 10, 10], 1.35, 4), ([-60, 12, 8], 1.4, 4), ([-20, 0, -44], 1, 0)
+    A.at(0, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0))).at(.7, WAIT, m(([-24, 0, 30], 1, 0)))
+    for t in (.85, 1.02):                                                # under it
+        A.at(t, ([-52, 20, 8], 1.5, 4)).at(t + .09, ([-56, 6, 8], 1.4, 4))
+    for t in (flip, toss):
+        A.at(t - .1, LOW).at(t + .06, UP, None, OUTQ).at(t + .3, UP if t == flip else ([-120, 0, 24], 1.2, 2))
+    A.k['arm_r'] = sorted([k for k in A.k['arm_r']], key=lambda k: k[0])
+    A.at(flip + .62, WAIT).k['arm_r'].sort(key=lambda k: k[0])
+    A.at(1.55, None, m(([-24, 0, 30], 1, 0))).at(1.72, None, m(([-98, 24, 6], 1.3, 4)), OUTQ)
+    for i in range(4):
+        A.at(1.8 + .16 * i, None, m(([-88, 24, 6], 1.3, 4))).at(1.88 + .16 * i, None, m(([-100, 24, 6], 1.3, 4)))
+    A.at(2.65, None, m(([-24, 0, 30], 1, 0)))
+    if last:
+        A.at(caught - .12, ([-88, 0, 34], 1.55, 4), m(HOST_ON)).at(caught + .06, ([-74, 0, 30], 1.5, 4), None, OUTQ).at(caught + .3, ([-86, 0, 32], 1.55, 4), None, 'easeOutBack').at(end, ([-86, 0, 32], 1.55, 4), m(HOST_ON))
+    else:
+        A.at(toss + .6, ([-96, 0, 30], 1.2, 3), m(HOST_ON)).at(toss + .85, ([-104, 0, 26], 1.25, 3)).at(end, ([-30, 0, 18], 1, 0), m(([-30, 0, 18], 1, 0)))
+    A.done(end)
+    a.rot('torso', [(0, [5, 0, 0]), (.3, [-3, 0, 4], IO), (.7, [13, 0, 0], IO), (flip - .1, [16, 0, 0], IO), (flip + .08, [6, 0, 0], OUTQ), (flip + .5, [12, 0, 0], IO), (1.72, [10, 0, -5], IO), (2.45, [13, 0, -4], IO), (toss - .1, [17, 0, 0], IO), (toss + .08, [2, 0, 0], OUTQ),
+                    (toss + .4, [0, 0, -5], IO), (toss + .62, [10, 0, 2], IO), (caught + .06, [13, 0, 4], OUTQ), (end, [9, 0, 2] if last else [5, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.35, [-6, 0, 7], IO), (.75, [7, 0, 0], IO), (1.0, [0, 0, 0], IO), (flip + .12, [-6, 0, 0], IO), (flip + .4, [0, 0, 0], IO), (toss + .14, [-7, 0, 0], IO), (toss + .4, [0, 0, 10], IO), (toss + .72, [0, 0, -5], IO), (toss + .95, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.12, [1.03, .96, 1.03], IO), (.38, [.98, 1.04, .98], OUTQ), (.66, [1.04, .95, 1.04], INQ), (.85, [1, 1, 1], IO), (toss + .3, [.98, 1.04, .98], IO), (toss + .6, [1.04, .95, 1.04], IO), (toss + .8, [1, 1, 1], IO), (end, [1, 1, 1])], 'lin')
+    return a
+
+
+@clean()
+def b_stall_cook():
+    return frying('stall_cook', False)
+
+
+@clean()
+def b_stall_plate():
+    return frying('stall_plate', True)
+
+
+@clean()
+def b_stall_serve():
+    """1.5 s (StallScene.SERVE). Over the counter with it (0.6), into their hands (0.75), and the flat of the other hand down on the bell (1.1)."""
+    a, give, bell, end = stalling('stall_serve', 1.5), .75, 1.1, 1.5
+    A, m = Arms(a), Arms.m
+    A.at(0, ([-86, 0, 32], 1.55, 4), m(HOST_ON)).at(give - .15, ([-80, 4, 6], 2.0, 5)).at(give + .15, ([-80, 4, 6], 2.0, 5)).at(1.3, HOST_ON)
+    A.at(bell - .3, None, m(HOST_ON)).at(bell - .12, None, m(([-92, 10, 20], 1.45, 3)), OUTQ).at(bell, None, m(([-62, 10, 20], 1.6, 3)), INQ).at(bell + .12, None, m(([-72, 8, 18], 1.6, 3)), OUTQ).at(end, HOST_ON, m(HOST_ON))
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 2]), (give - .15, [21, 0, 3], IO), (give + .15, [21, 0, 3]), (bell, [12, 0, -3], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.35, [-4, 0, 0], IO), (give, [5, 0, 0], IO), (bell - .1, [0, 0, 0], IO), (bell + .14, [3, 0, 4], IO), (end, [0, 0, 0], IO)], 'lin')
+    return a
+
+
+SHUT_LINE = BEATS_FILE['lines'].get('vendor_closed', {'len': 2.9})['len']
+
+
+@clean(('rl', .3, 1.1, 6))
+def b_stall_shut():
+    """BossState.STALL_SHUT. No more tacos: both hands, crossed and out; up at the sky; and on his last word two fingers snap over his shoulder (StallScene.shutAt) and he waves till the shutter
+    has all of him."""
+    t0, end = .2, 6.0
+    snap = round(t0 + SHUT_LINE - .3, 2)
+    a = stalling('stall_shut', end)
+    A, m = Arms(a), Arms.m
+    X = ([-84, -26, 4], 1.3, 6)
+    A.both(0, HOST_ON).both(t0 + .22, X, OUTQ).both(t0 + .5, ([-82, 26, 24], 1.35, 4), 'easeOutBack').both(t0 + .78, X).both(t0 + 1.05, ([-82, 26, 24], 1.35, 4), 'easeOutBack')
+    sun = round(t0 + SHUT_LINE * .52, 2)
+    A.at(sun + .1, None, m(HOST_ON)).at(sun + .15, ([-150, 0, 26], 1.3, 2), None, 'easeOutBack').at(snap - .22, ([-146, 0, 30], 1.3, 2)).at(snap - .05, ([-140, 0, 40], 1.15, 2)).at(snap + .06, ([-152, 0, 34], 1.3, 2), None, OUTQ)
+    for i in range(5):
+        A.at(snap + .4 + .26 * i, ([-130, 0, 14 if i % 2 else 40], 1.25, 3))
+    A.done(end)
+    a.rot('torso', [(0, [9, 0, 0]), (t0 + .25, [13, 0, 0], OUTQ), (t0 + .55, [7, 0, 2], IO), (t0 + .8, [12, 0, 0], IO), (t0 + 1.1, [7, 0, -2], IO), (sun + .2, [-4, 0, -4], IO), (snap, [2, 0, -3], IO), (snap + .1, [6, 0, 0], OUTQ), (snap + 1.0, [10, 0, 3], IO), (end, [9, 0, 0], IO)], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (t0 + .4, [4, 0, 0], IO), (t0 + .7, [-3, 0, 0], IO), (t0 + 1.0, [3, 0, 0], IO), (sun + .3, [-5, 0, 0], IO), (snap + .2, [3, 0, 3], IO), (snap + .6, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (1.5, [1, 1.012, 1], IO), (3.0, [1, 1, 1], IO), (4.5, [1, 1.012, 1], IO), (end, [1, 1, 1], IO)], 'lin')
+    return a
+
+
+@clean(('rl', 2.6, 4.2, 7))
+def b_stall_open():
+    """5 s (BossState.STALL_OPEN). The shutter goes up on both his arms over his head, stretching (0.2 to 1.4); they come down open to everybody ("Good morning", 1.3), clap, and rub: to work."""
+    a, end = stalling('stall_open', 5.0), 5.0
+    A, m = Arms(a), Arms.m
+    A.both(0, ([-150, 0, 26], 1.2, 2)).both(.5, ([-164, 0, 34], 1.45, 1), IO).both(1.05, ([-158, 0, 38], 1.45, 1)).both(1.45, ([-40, 0, 72], 1.6, 0), OUTQ).both(2.3, ([-34, 0, 78], 1.6, 0)).both(2.75, ([-84, 10, 6], 1.3, 6)).both(2.92, ([-80, -24, 2], 1.25, 7), INQ)
+    for i in range(5):
+        k = 9 if i % 2 else -9
+        A.at(3.15 + .17 * i, ([-80 + k, -23, 2], 1.25, 7), m(([-80 - k, -23, 2], 1.25, 7)))
+    A.both(4.5, HOST_ON)
+    A.done(end)
+    a.rot('torso', [(0, [-2, 0, 0]), (.5, [-9, 0, 2], IO), (1.05, [-7, 0, -2], IO), (1.45, [8, 0, 0], OUTQ), (2.3, [5, 0, 2], IO), (2.92, [13, 0, 0], IO), (4.0, [11, 0, 0], IO), (4.5, [9, 0, 0], IO), (end, [9, 0, 0])], 'lin')
+    a.rot('toque', [(0, [0, 0, 0]), (.6, [-6, 0, 0], IO), (1.2, [-3, 0, 0], IO), (1.65, [6, 0, 0], IO), (2.0, [0, 0, 0], IO), (end, [0, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, 1, 1]), (.6, [.98, 1.05, .98], IO), (1.1, [.98, 1.05, .98]), (1.5, [1.03, .97, 1.03], OUTQ), (1.9, [1, 1, 1], IO), (end, [1, 1, 1])], 'lin')
+    return a
+
+
 @clean()
 def b_p5_you():
     """BossState.P5_YOU: held up. Somebody's steps; he looks up (end.up). What he sees is not you (end.flash); and it is (end.it): and all of it goes out of his shoulders, and he
@@ -5103,14 +6063,14 @@ def b_d_tango_lose():
 
 
 PHASE_FOUR = [b_p4_fall, b_p4_riseup, b_p4_ignis, b_p4_prophecy, b_p4_throne, b_p4_brethren, b_p4_souls, b_p4_halfbaked, b_p4_bow, b_p4_watch,
-              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_p6_host, b_p6_cook, b_p6_serve, b_p6_greet, b_d_serpientes, b_d_flechas,
+              b_p4_talking, b_p4_walk, b_p4_honor, b_p4_muchachas, b_p4_goodtime, b_p5_fall, b_p5_you, b_p5_goodbye, b_p5_loose, b_p5_throne, b_p5_farewell, b_p6_open, b_p6_host, b_p6_cook, b_p6_serve, b_p6_greet, b_stall_idle, b_stall_order, b_stall_got, b_stall_cook, b_stall_plate, b_stall_serve, b_stall_shut, b_stall_open, b_d_serpientes, b_d_flechas,
               b_d_fly, b_d_martillo, b_d_gigante, b_d_grieta, b_d_petalos, b_d_conduct, b_d_danza, b_d_tzompantli, b_d_luna,
               b_d_ouroboros, b_d_salsa, b_d_camino, b_d_castillo, b_d_tango, b_d_tango_win, b_d_tango_lose, b_d_rage, b_d_juicio]
 
 
-ASCENDED_MOVES = [b_a_fly, b_a_combo, b_a_flash, b_a_comet, b_a_comet_land, b_a_laser, b_a_solar, b_a_conduct, b_a_duel_fly, b_a_shred,
+ASCENDED_MOVES = [b_a_fly, b_a_combo, b_a_comet, b_a_comet_land, b_a_laser, b_a_solar, b_a_conduct, b_a_duel_fly, b_a_shred,
                   b_a_duel_smash, b_a_duel_shame, b_a_pinata, b_a_braziers, b_a_nova, b_a_spent, b_qte_hold_crush, b_qte_fail_crush,
-                  b_a_sombrero, b_a_volcan, b_a_calaveras, b_a_pinata_swing]
+                  b_sol_r_w, b_sol_r, b_sol_l_w, b_sol_l, b_sol_spin_w, b_sol_spin, b_sol_down_w, b_sol_down, b_p3_zapateado, b_p3_lucha, b_p3_lucha_codo, b_p3_latigo, b_p3_piedra, b_p3_soles, b_p3_nopal, b_p3_martillazo, b_a_sombrero, b_a_volcan, b_a_calaveras, b_a_pinata_swing]
 
 
 PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_snatch, b_p3_return, b_p3_blackout,
@@ -5118,9 +6078,9 @@ PHASE_THREE = [b_p3_knockback, b_p3_glare, b_p3_glare_hold, b_p3_stalk, b_p3_sna
                b_winded]
 
 
-BOSS = [b_truck, b_leap_out, b_chug, b_roar, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
+BOSS = [b_truck, b_leap_out, b_chug, b_roar, b_weak, b_rematch, b_idle, b_walk, b_walk_keys, b_run, b_swipe, b_slam, b_breath, b_throw,
         b_drink_handle, b_enter_car, b_drive, b_exit_stumble, b_phase, b_death,
-        b_swipe_overhead, b_leap, b_leap_land, b_charge_windup, b_charge, b_stagger, b_uppercut, b_air_spike,
+        b_swipe_overhead, b_leap, b_leap_dive, b_leap_land, b_charge_windup, b_charge, b_stagger, b_uppercut, b_air_spike,
         b_blink, b_gatling, b_dash_combo, b_van_kick, b_p2_kneel, b_p2_talk, b_p2_scream, b_p2_arrive, b_fly,
         b_p2_barrage, b_p2_meteor, b_van_throw, b_p2_dive, b_p2_season,
         b_grab_lunge, b_grab_combo] + REWORK + COLISEUM + FORM + HARDENING + PHASE_THREE + ASCENDED_MOVES + PHASE_FOUR
@@ -5134,8 +6094,15 @@ def write(name, fns, prefix, only=()):
     fns = [f for f in fns if not only or f.__name__[2:] in only]
     for fn in fns:
         a = fn()
+        if hasattr(a, 'fought'):
+            import fight_body
+            fight_body.clear(a, a.name, a.length, sides=a.fought[1].pop('clear', 'rl'))
         clip = guard_brows(a.compile())
+        if hasattr(a, 'fought'):
+            clip = fa.combat(a.name, clip, a.fought[0], **a.fought[1])
         data['animations'][prefix + a.name] = performed(clip, a.acted[:2], a.acted[2], getattr(a, 'rig', TRUCK_RIG)) if hasattr(a, 'acted') else clip
+    if name == 'papon_boss':
+        fa.said(data['animations'])
     path = os.path.join(OUT_DIR, name + '.animation.json')
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, separators=(',', ':'))

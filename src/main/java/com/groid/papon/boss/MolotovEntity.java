@@ -59,7 +59,7 @@ public class MolotovEntity extends ThrowableItemProjectile {
         com.groid.papon.fx.Fx.burst(level, at.add(0, 0.3, 0), 0.7F, 4, RADIUS * 0.4);
         com.groid.papon.fx.Fx.scorch(level, at, (float) RADIUS * 0.8F, 160);
         PaponNetwork.shake(level, at, 6, 0.12F, 8);
-        float damage = 7F * PaponConfig.BOSS_DAMAGE.get().floatValue();
+        float damage = 8F * PaponConfig.BOSS_DAMAGE.get().floatValue();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RADIUS, 2, RADIUS),
                 e -> e.isAlive() && e != getOwner() && !(e instanceof CaravanEntity) && !(e instanceof PaponBossEntity))) {
             if (e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;

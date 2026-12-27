@@ -333,7 +333,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         super.customServerAiStep();
         ServerLevel server = (ServerLevel) level();
         stateTicks++;
-        if (destination == null && !getPaponState().atTruck()) { beginJourney(null); }
+        if (destination == null && !atTruck()) { beginJourney(null); }
         escorted = hasPlayerWithin(PaponConfig.ESCORT_RADIUS.get());
         if (level().isDay()) awakeUntilDay = false;
         tickBoost();
@@ -436,7 +436,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
                 if (stateTicks >= state.duration) setPaponState(level().isDay() ? PaponState.WAKING : PaponState.SLEEPING);
             }
             case WAKING, ANGRY_WAKE -> {
-                if (stateTicks >= state.duration) setPaponState(PaponState.WALKING);
+                if (stateTicks >= state.duration) setPaponState(inLine() ? PaponState.QUEUED : PaponState.WALKING);
             }
         }
 
@@ -553,8 +553,17 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
 
     // ------------------------------------------------------------------ in line
 
+    /** How long the truck he is in line at has been shut for the night. */
+    private int closedTicks;
+
+    /** At the truck, in its line or asleep beside his place in it. */
+    private boolean atTruck() { return getPaponState().atTruck() || inLine() && getPaponState().isSeated(); }
+
+    private boolean inLine() { return vendorId != null && line != null && line.window().closerToCenterThan(position(), 48); }
+
     /** Called by the vendor every tick while he is in its line. */
-    public void setLineSlot(UUID vendor, TacoLine line, int slot, int served, int total) {
+    public void setLineSlot(UUID vendor, TacoLine line, int slot, int served, int total, boolean closed) {
+        closedTicks = closed ? closedTicks + 1 : 0;
         this.vendorId = vendor;
         this.line = line;
         this.lineSlot = slot;
@@ -579,7 +588,10 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
             getNavigation().stop();
             return;
         }
+        // (shut till the morning: a step out of the line, and down on his sack beside his place)
+        boolean bed = closedTicks > 90 && shouldSleep();
         Vec3 target = line.slot(lineSlot);
+        if (bed) target = target.add(Vec3.atLowerCornerOf(line.side().getNormal()).scale(-2));
         double dx = target.x - getX();
         double dz = target.z - getZ();
         double d2 = dx * dx + dz * dz;
@@ -590,6 +602,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         } else {
             getNavigation().stop();
             faceCounter();
+            if (bed) setPaponState(PaponState.SLEEP_SETUP);
         }
     }
 
@@ -751,7 +764,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
         BlockPos here = blockPosition();
         boolean underground = Terrain.isUnderground(server, here);
         if (onGround() && !underground && Terrain.isDryStandable(server, here)) { lastSafePos = here; }
-        undergroundTicks = underground && !getPaponState().atTruck() ? undergroundTicks + 20 : 0;
+        undergroundTicks = underground && !atTruck() ? undergroundTicks + 20 : 0;
         inWallTicks = isInWall() ? inWallTicks + 20 : 0;
         if (getY() < server.getMinBuildHeight() || isInLava() || undergroundTicks >= 60 || inWallTicks >= 20) { rescueToSurface(server); }
     }
@@ -790,7 +803,7 @@ public class WanderingPaponEntity extends PathfinderMob implements GeoEntity, Sp
     private void updateJourneyBar(ServerLevel server) {
         PaponState state = getPaponState();
         // The bar is for the journey: once he is at the Taco Truck it goes away for good.
-        if (!PaponConfig.SHOW_JOURNEY_BAR.get() || destination == null || state.atTruck()) {
+        if (!PaponConfig.SHOW_JOURNEY_BAR.get() || destination == null || atTruck()) {
             journeyBar.removeAllPlayers();
             return;
         }

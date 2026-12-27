@@ -24,9 +24,9 @@ import java.util.function.Supplier;
  *   Horn   client -> server  the driver of a van pressed the horn (jump key)
  *   Solo   client -> server  the band's score has gone into a guitar solo (the boss stops to listen), or another
  *                            moment worth a cut to the band (the trumpets coming in, the violins' run...)
- *   QteStart server -> client  Chef Papon has you: the keys to press, a window each (client/QteClient)
+ *   QteStart server -> client  Chef Papon has you: which little game, its seed and song (client/QteClient)
  *   QteEnd   server -> client  it is over (broke free, or not)
- *   QteInput client -> server  key n pressed right, or wrong / too late
+ *   QteInput client -> server  one more of the grab's little game got right, or one that got through
  *   Fade     server -> client  the screen to black and back (brought back to the Taco Truck after the fight)
  *   CreditsStats server -> client the credits' four players' numbers
  *   OrderTaco client -> server a taco off the reformed chef's menu (client/TacoMenuScreen)
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *   QteMeter  client -> server how a running squeeze or duel is going (0..1): he reacts to it, the held player's body too
  */
 public final class PaponNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "10";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(PaponMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -75,8 +75,34 @@ public final class PaponNetwork {
                 MakimaControl::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(13, CreditsStats.class, (m, b) -> b.writeCollection(m.players(), (o, s) -> s.write(o)),
                 b -> new CreditsStats(b.readList(com.groid.papon.credits.PlayerStats::read)), CreditsStats::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(16, Drag.class, (m, b) -> {
+            b.writeFloat(m.x());
+            b.writeFloat(m.y());
+            b.writeFloat(m.z());
+        }, b -> new Drag(b.readFloat(), b.readFloat(), b.readFloat()), Drag::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(17, Impact.class, (m, b) -> {
+            b.writeDouble(m.x());
+            b.writeDouble(m.y());
+            b.writeDouble(m.z());
+            b.writeFloat(m.power());
+            b.writeInt(m.hue());
+        }, b -> new Impact(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readInt()), Impact::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(14, Card.class, (m, b) -> b.writeUtf(m.name()), b -> new Card(b.readUtf()), Card::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(15, Out.class, (m, b) -> {
+            b.writeInt(m.bossId());
+            b.writeInt(m.ticks());
+        }, b -> new Out(b.readInt(), b.readInt()), Out::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
+
+    /** Out of the fight and up in the air over him for so long (-1: until he starts the phase again), or 0: back on your feet (client/OutView). */
+    public record Out(int bossId, int ticks) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.OutView.set(bossId, ticks)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void out(ServerPlayer p, int bossId, int ticks) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Out(bossId, ticks)); }
 
     /** The players' numbers for the credits about to roll (credits/Credits). */
     public record CreditsStats(java.util.List<com.groid.papon.credits.PlayerStats> players) {
@@ -123,6 +149,16 @@ public final class PaponNetwork {
     public record Card(String name) {
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.TitleCards.start(name)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Pulled along by this much this tick, on top of whatever they are doing. */
+    public static void drag(ServerPlayer p, net.minecraft.world.phys.Vec3 by) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Drag((float) by.x, (float) by.y, (float) by.z)); }
+
+    public record Drag(float x, float y, float z) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.ClientEvents.dragged(x, y, z)));
             ctx.get().setPacketHandled(true);
         }
     }
@@ -228,6 +264,9 @@ public final class PaponNetwork {
     }
 
     public record QteStart(int bossId, int kind, int[] keys, int window) {
+        /** More than any QTE asks for (the mash is 20): a longer one than this would throw the player off the server. */
+        private static final int MAX_KEYS = 64;
+
         void encode(FriendlyByteBuf b) {
             b.writeVarInt(bossId);
             b.writeVarInt(kind);
@@ -236,7 +275,7 @@ public final class PaponNetwork {
         }
 
         static QteStart decode(FriendlyByteBuf b) {
-            return new QteStart(b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt());
+            return new QteStart(b.readVarInt(), b.readVarInt(), b.readVarIntArray(MAX_KEYS), b.readVarInt());
         }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {
@@ -284,6 +323,19 @@ public final class PaponNetwork {
     public static void shake(ServerPlayer player, float magnitude, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new Shake(player.getX(), player.getY(), player.getZ(), 4, magnitude, ticks));
+    }
+
+    /** A blow lands there: under 1 an eruption, 1 a landing, 2 a great blow (impact frames), 3 as heavy as they come; {@code hue} its light. (client/ImpactFx) */
+    public static void impact(ServerLevel level, Vec3 at, float power, int hue) {
+        Impact msg = new Impact(at.x, at.y, at.z, power, hue);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < 160 * 160) CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg);
+    }
+
+    public record Impact(double x, double y, double z, float power, int hue) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.groid.papon.client.ImpactFx.land(new Vec3(x, y, z), power, hue)));
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     public record Shake(double x, double y, double z, float radius, float magnitude, int ticks) {

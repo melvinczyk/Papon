@@ -115,6 +115,13 @@ public final class ModEntities {
                     .build(PaponMod.id("molotov").toString()));
 
     // Everything Chef Papon throws or summons: cleavers, fries, tots, meteors, the burrito, sprouts, the gravity spud, the mash wave
+    public static final RegistryObject<EntityType<com.groid.papon.boss.TrompoEntity>> TROMPO = REGISTRY.register("trompo",
+            () -> EntityType.Builder.<com.groid.papon.boss.TrompoEntity>of(com.groid.papon.boss.TrompoEntity::new, MobCategory.MISC)
+                    .sized(1.5F, 4.2F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build(PaponMod.id("trompo").toString()));
     public static final RegistryObject<EntityType<com.groid.papon.boss.BossProp>> BOSS_PROP = REGISTRY.register("boss_prop",
             () -> EntityType.Builder.<com.groid.papon.boss.BossProp>of(com.groid.papon.boss.BossProp::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F)
@@ -168,6 +175,26 @@ public final class ModEntities {
                     .clientTrackingRange(32)
                     .updateInterval(20)
                     .build(PaponMod.id("sky_serpent").toString()));
+
+    // Phase four: the piece of the floor El Gigante tears up and holds over the arena (boss/Losa)
+    public static final RegistryObject<EntityType<com.groid.papon.boss.LosaEntity>> LOSA = REGISTRY.register("losa",
+            () -> EntityType.Builder.<com.groid.papon.boss.LosaEntity>of(com.groid.papon.boss.LosaEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(32)
+                    .updateInterval(20)
+                    .build(PaponMod.id("losa").toString()));
+
+    // Phase four: the two serpents one, wound round everybody, its back the way up to him (boss/Viva)
+    public static final RegistryObject<EntityType<com.groid.papon.boss.VivaEntity>> VIVA = REGISTRY.register("viva",
+            () -> EntityType.Builder.<com.groid.papon.boss.VivaEntity>of(com.groid.papon.boss.VivaEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(32)
+                    .updateInterval(20)
+                    .build(PaponMod.id("viva").toString()));
 
     // His echoes (Los Tres Chefs): see-through copies of him in the air that throw cleavers
     public static final RegistryObject<EntityType<com.groid.papon.boss.PaponEchoEntity>> PAPON_ECHO = REGISTRY.register("papon_echo",

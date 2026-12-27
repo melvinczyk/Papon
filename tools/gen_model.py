@@ -51,6 +51,7 @@ def bone(name, pivot, parent=None, cubes=(), rotation=None):
 MOUTH_UV = {'lip_up': [0, 200], 'mouth_in': [24, 200], 'teeth': [44, 200], 'lip_low': [62, 200], 'tongue': [84, 200]}
 MOUTH_INK = {'lip_up': (107, 82, 45), 'mouth_in': (52, 20, 16), 'teeth': (238, 236, 228), 'lip_low': (92, 68, 36), 'tongue': (196, 82, 92)}
 
+EYES_UV = {'eye_r': [0, 195], 'eye_l': [8, 195], 'lid_r': [16, 195], 'lid_l': [28, 195], 'mouth_corner_r': [40, 195], 'mouth_corner_l': [44, 195]}
 
 # ---------------------------------------------------------------- geometry
 # Front is -Z (the face). Units are pixels, origin at the feet.
@@ -100,10 +101,15 @@ BONES = [
     bone('taco_b', [2.5, 6, -15], 'grill', [cube([0.5, 6, -16], [4, 3, 2], [40, 96])]),
 
     # --- eyelids: closed for sleep and blinks
-    bone('eyelids', [0, 20.2, -8], 'body', [
-        cube([-6.5, 18.7, -8.15], [4, 1.5, 0.1], [244, 32]),
-        cube([2.5, 18.7, -8.15], [4, 1.5, 0.1], [244, 32]),
-    ]),
+    # (`eyelids` holds nothing since 2026-12-26: its scale in a clip is how far his lids are down, client/NpcFace)
+    bone('eyelids', [0, 20.2, -8], 'body'),
+    # --- the boss's eyes, lids and corners of the mouth (gen_vendor.face_rig), moved by client/NpcFace
+    bone('eye_r', [-4.5, 19.5, -8], 'body', [cube([-6, 19, -8.03], [3, 1, 1], EYES_UV['eye_r'])]),
+    bone('eye_l', [4.5, 19.5, -8], 'body', [cube([3, 19, -8.03], [3, 1, 1], EYES_UV['eye_l'])]),
+    bone('lid_r', [-4.5, 21, -8], 'body', [cube([-7, 18, -8.06], [5, 3, 1], EYES_UV['lid_r'])]),
+    bone('lid_l', [4.5, 21, -8], 'body', [cube([2, 18, -8.06], [5, 3, 1], EYES_UV['lid_l'])]),
+    bone('mouth_corner_r', [-4.5, 10.5, -8], 'mouth', [cube([-5, 10, -8.18], [1, 1, 1], EYES_UV['mouth_corner_r'])]),
+    bone('mouth_corner_l', [4.5, 10.5, -8], 'mouth', [cube([4, 10, -8.18], [1, 1, 1], EYES_UV['mouth_corner_l'])]),
 
     # --- llama raft. Water level is y=0 (the entity's feet while rafting); he sits on its back.
     bone('raft', [0, 0, 0], None, [cube([-9, -4, -10], [18, 7, 24], [128, 0])]),
@@ -150,7 +156,7 @@ BONES = [
     ]),
 ]
 
-PROP_BONES = ['grill', 'grill_hand', 'shaker', 'coupon', 'spatula', 'eyelids', 'raft', 'paddle_r', 'paddle_l',
+PROP_BONES = ['grill', 'grill_hand', 'shaker', 'coupon', 'spatula', 'eyelids', 'lid_r', 'lid_l', 'raft', 'paddle_r', 'paddle_l',
               'jarrito_red', 'jarrito_orange', 'jarrito_yellow', 'jarrito_green', 'backpack_ground',
               'sleeping_bag']
 JARRITOS = ['jarrito_red', 'jarrito_orange', 'jarrito_yellow', 'jarrito_green']
@@ -464,6 +470,23 @@ def paint_mouth(im):
         px[x, y0] = (134, 105, 62, 255)
 
 
+def paint_eyes(im):
+    """His painted eyes off his face, and on the pieces that move (as gen_vendor.face_rig)."""
+    px = im.load()
+    for x in list(range(18, 21)) + list(range(27, 30)):
+        px[x, 20] = (0xb6, 0x87, 0x2f, 255)
+    for n in ('eye_r', 'eye_l'):
+        f = faces(*EYES_UV[n], 3, 1, 1)
+        for r in f.values(): fill(px, r, (0x34, 0x29, 0x18), 0)
+        px[f['north'][0] + 1, f['north'][1]] = (255, 255, 255, 255)
+    for n in ('lid_r', 'lid_l'):
+        f = faces(*EYES_UV[n], 5, 3, 1)
+        for r in f.values(): fill(px, r, (0xd9, 0xaa, 0x51), 0.03)
+        for x in range(int(f['north'][0]), int(f['north'][2])): px[x, int(f['north'][3]) - 1] = (110, 76, 30, 255)
+    for n in ('mouth_corner_r', 'mouth_corner_l'):
+        for r in faces(*EYES_UV[n], 1, 1, 1).values(): fill(px, r, MOUTH_INK['lip_up'], 0)
+
+
 def write_texture():
     base = Image.open(os.path.join(ROOT, 'tools/src/papon_base.png')).convert('RGBA')
     im = Image.new('RGBA', (TEX_W, TEX_H), (0, 0, 0, 0))
@@ -471,6 +494,7 @@ def write_texture():
     paint(im)
     paint_journey_kit(im)
     paint_mouth(im)
+    paint_eyes(im)
     path = os.path.join(ASSETS, 'textures/entity/wandering_papon.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path)

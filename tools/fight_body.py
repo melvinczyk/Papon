@@ -137,7 +137,7 @@ def holds(a, prop, turns, keys_, length, roll=0):
 _RIG = None
 
 
-def clear(a, name, length, ahead=(), deep=1.3, under=1.0, most=75):
+def clear(a, name, length, ahead=(), deep=1.3, under=1.0, most=75, sides='rl'):
     """The arms of a finished clip, moved as little as it takes: an arm that would be in his side, his head or the floor is turned away from him, toward straight out from
     its shoulder, eased in and out. {@code ahead}: ((side, from, till, px), ...), a hand that is meant to be at his face: its shoulder comes forward instead."""
     global _RIG
@@ -149,6 +149,8 @@ def clear(a, name, length, ahead=(), deep=1.3, under=1.0, most=75):
     T = np.round(np.arange(int(round(length / STEP)) + 1) * STEP, 3)
     body = R.index['body']
     for side, g in (('r', -1.0), ('l', 1.0)):
+        if side not in sides:
+            continue
         arm, mesh = 'arm_' + side, 'arm_%s_mesh' % side
         keyed = clip['bones'].get(arm, {})
         if 'rotation' not in keyed:

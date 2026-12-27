@@ -477,7 +477,7 @@ OLD_DIRECTION = {
 
 # the lines taken with the new, more human delivery (the user, 2026-10-04: this session's new lines only; every phase-four
 # line is in it too: they are all taken again, see after LINES)
-FRESH = set(['intro', 'felt', 'notstyle', 'p3_hurt', 'p3_noise', 'p3_power', 'upgrade', 'qte_strong', 'qte_weak', 'qte_crush', 'qte_slip', 'qte_quick', 'qte_slow', 'tango_good', 'tango_bad', 'duel_good', 'duel_bad', 'p3_sombrero', 'p3_volcan', 'p3_calaveras', 'p3_swing'])
+FRESH = set(['weak', 'qte_broken', 'intro', 'felt', 'notstyle', 'p3_hurt', 'p3_noise', 'p3_power', 'upgrade', 'qte_strong', 'qte_weak', 'qte_crush', 'qte_slip', 'qte_quick', 'qte_slow', 'tango_good', 'tango_bad', 'duel_good', 'duel_bad', 'p3_sombrero', 'p3_volcan', 'p3_calaveras', 'p3_swing'])
 
 # sampling: a little warmer than the model's default (0.9), and each take a little different (voice_modal varies it)
 GEN = {'temperature': 1.0}
@@ -504,6 +504,8 @@ LINES = {
     # ---- the fight (his old lines, in English now)
     'salud':     ("CHEERS, amigo!!!", 'shout'),
     'intro':     ("Nobody sees my bald head and LIVES to tell!", 'angry'),
+    # (2026-12-26, the user: something of his that says why everybody in the fight is worth the same) as it starts, his light going over them
+    'weak':      ("What's wrong, amigo? Feeling... weak?", 'smug'),
     'taunt0':    ("I am going to make TACOS out of YOU!", 'sly'),
     'taunt1':    ("My bald head shines BRIGHTER than your FUTURE!", 'smug'),
     'taunt2':    ("Come HERE, coward!!!", 'angry'),
@@ -535,13 +537,22 @@ LINES = {
     'qte0':      ("Your last supper, amigo.", 'sly'),
     'qte1':      ("LAST CALL!!! Open WIDE!", 'shout'),
     'qte2':      ("MASHED TOURIST!!!", 'shout'),
-    'qte_broken': ("OW!!! My BACK!!!", 'pained'),
+    'qte_broken': ("AY!!! My BACK! My poor BACK!", 'pained'),
     'gravity':   ("EVERYTHING revolves around the POTATO!!!", 'shout'),
     'echoes':    ("The THREE CHEFS!!!", 'shout'),
+    # ---- phase one's own (2026-12-26): the order he rings on his bell, the spit, the two salsas
+    'orden':     ("ORDER UP!!!", 'shout'),
+    'trompo':    ("Al PASTOR!!!", 'shout'),
+    'trompo_ow': ("HEY!!! Not my TROMPO!!!", 'pained'),
+    'salsa_pick': ("Red... or GREEN, amigo?", 'sly'),
+    'salsa_red': ("RED!!!", 'shout'),
+    'salsa_green': ("GREEN!!!", 'shout'),
     # ---- the Taco Truck: Papon the Taquero (him in disguise), said as speech.papon.boss2.vendor_*
     'vendor_order0': ("Coming RIGHT up!", 'warm'),
     'vendor_order1': ("It's coming out RIGHT now!", 'warm'),
     'vendor_order2': ("But of COURSE, amigo!", 'warm'),
+    'vendor_closed': ("No more TACOS tonight! Come back at SUNRISE, amigos.", 'warm'),
+    'vendor_dawn': ("Good MORNING, amigos! Who's HUNGRY?", 'warm'),
     'vendor_serve0': ("ENJOY your meal!", 'warm'),
     'vendor_serve1': ("Here you go, amigo!", 'warm'),
     'vendor_serve2': ("Enjoy it, my friend!", 'warm'),
@@ -985,7 +996,7 @@ FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'ta
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken', 'weak'} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -1029,6 +1040,7 @@ def cut_pad(y, sr, words, n, floor=0.01):
 # what the voice model is given to say, where the written line reads two ways ("lives": he said it like "alive")
 SPOKEN = {
     'soul_final': "The Final Gardian.",          # (2026-12-24, the user: "he says gawrdian like in a Spanish way")
+    'qte_broken': "Ay! My back! My poor back!",          # (2026-12-26, the user: "OW" in capitals was spelled out, "O" "W")
     'truck_fraud': "FRAWD!!!",
     'truck_who': "Do you even KNOW who I AM?!!",
     'truck_manager': "AND the MANAGER!!!",
@@ -1335,6 +1347,7 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+    'weak': 9,                                  # (the only one with a real pause: "Feeling... weak?")
     # (2026-12-25, his death again, by the curve of the voice: down at the end of each, and the frantic ones high and moving; the chuckle by an ear for them: tools/voice_tags.py)
     # (the fifth version: the user: "tamer ... every end of the line has his voice pitched up", "find a good NO", "it needs to be sincere"; each of these goes down at its end)
     'death_notyet.0': 9, 'death_notyet.1': 65, 'death_notyet.2': 54, 'death_itsyou.0': 0, 'death_begun.0': 22, 'death_one': 22, 'death_amigo': 3,
@@ -1368,9 +1381,9 @@ PICKED = {
           'soul_call.0': 16, 'soul_call.1': 8, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
           'soul_baked': 19, 'soul_iam': 24, 'soul_final': 64}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
-CUT = {('finale_ann_melvin.2', 19): 0.97}
+CUT = {('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
 # (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)
-FROM = {('soul_call.1', 8): 1.88}
+FROM = {('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
 # (line, take): dB off everything over 4.5 kHz (two words that are half S)
 SOFTER = {('soul_call.1', 8): 5}
 # a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing

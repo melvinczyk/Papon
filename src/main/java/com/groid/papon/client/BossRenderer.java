@@ -220,7 +220,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
     /** How big he is; the gold makes him bigger as it goes over him, not all at once. */
     private static float scaleOf(PaponBossEntity b, float partial) {
         if (b.getBossState().theEnd()) return com.groid.papon.boss.DeathScene.size(b.getBossState(), b.ticksInState() + partial);
-        float s = b.isPassenger() ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
+        float s = b.isPassenger() && b.getBossState() != BossState.SURF ? DRIVING_SCALE : b.isMuertos() ? MUERTOS_SCALE : b.isAscended() ? ASCENDED_SCALE : b.isRisen() ? RISEN_SCALE : SCALE;
         if (b.getBossState() != BossState.P3_SERENADE || !b.isAscended()) return s;
         return net.minecraft.util.Mth.lerp(com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, b.ticksInState() + partial, "body"), RISEN_SCALE, ASCENDED_SCALE);
     }
@@ -354,6 +354,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             eyeLSeen = true;
         }
         eyesSeen = eyeRSeen || eyeLSeen;
+        if (capturing && animatable != null) Held.bone(animatable, bone.getName(), pose);
+        if (capturing && animatable != null) BladeTrail.bone(animatable, bone.getName(), pose, net.minecraft.client.Minecraft.getInstance().getFrameTime());
         if (tuning != null && !bone.getName().startsWith("p3_guitar")) {
             // the gold running over him, note by note: what it has not reached is what he was, a little duller in the light (0.62, 0.5, 0.5 until 2026-12-25: dark brown, which the drawing never showed)
             float k = com.groid.papon.boss.GodScene.gold(BossState.P3_SERENADE, tuningAt, bone.getName());
@@ -482,6 +484,8 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         boolean lamp = !entity.getBossState().theEnd() && KeyLight.on(buffers);
         lamplit = lamp;
         super.render(entity, yaw, partialTick, pose, buffers, spot > 0.5F || entity.getBossState().shop() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : keyLight(entity, light));
+        Held.draw(entity, partialTick, buffers, keyLight(entity, light));
+        RuedoRenderer.around(entity, partialTick, pose, buffers, keyLight(entity, light));
         if (lamp) KeyLight.off(buffers);
         lamplit = false;
         tuning = null;
@@ -496,7 +500,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
         if (k > 0) drawRays(pose, buffers, k, entity.tickCount + partialTick, entity.getBbHeight() * 0.6F, com.groid.papon.boss.SaltScene.on(entity.getBossState()));
         if (entity.getBossState() == BossState.P3_SOLAR) drawSunStone(entity, pose, buffers, partialTick);
         if (entity.getBossState() == BossState.P3_NOVA) drawStar(entity, pose, buffers, partialTick);
-        if (!entity.getBossState().host()) SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
+        if (!entity.getBossState().host() && !entity.getBossState().stall()) SpeechBubble.render(entity, entity.getSpeech(), 0.4F, pose, buffers, light, entityRenderDispatcher);
     }
 
     /**

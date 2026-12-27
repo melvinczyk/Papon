@@ -77,6 +77,11 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         if (boss.getBossState() == BossState.P3_DUEL || boss.getBossState() == BossState.P4_GIGANTE) shred(boss, state.getPartialTick());
         if (!playing && !com.groid.papon.boss.GodScene.on(boss.getBossState())) restingOnGuitar();
         if (boss.isMuertos() || boss.getBossState().phaseFour() || boss.getBossState().theEnd()) spiritProps(boss, state.getPartialTick());
+        if (boss.getBossState().qte() && Held.sauce(boss)) {
+            scale("handle", 0);
+            scale("handle_liquid", 0);
+        }
+        if (boss.getBossState() == BossState.QTE_HOLD) qte(boss);
         if (boss.getBossState() == BossState.P4_TANGO) tango(boss, state.getPartialTick());
         else if (dances(boss.getBossState()) && boss.muertosFight()) groove(boss, state.getPartialTick());
         pointing(boss, state.getPartialTick());
@@ -151,6 +156,46 @@ public class BossModel extends DefaultedEntityGeoModel<PaponBossEntity> {
         add(boss, "arm_l", Ch.ROT_X, -6 * d * bounce * k);
         add(boss, "leg_r", Ch.ROT_X, 8 * d * Math.max(0, sway) * k);
         add(boss, "leg_l", Ch.ROT_X, 8 * d * Math.max(0, -sway) * k);
+    }
+
+    /** What he is doing to you in one of the grab's little games (QteGames), on the screen of whoever he has: the chop as it falls, the bottle after you, the lift, the step. */
+    private void qte(PaponBossEntity boss) {
+        QteGame game = QteClient.game(boss);
+        if (game == null) return;
+        float[] a = game.act();
+        float d = Mth.DEG_TO_RAD;
+        switch (game.kind) {
+            case 0 -> {
+                float k = a[0] * a[0];
+                set("l", Mth.lerp(k, -196, -84), 20 - 10 * k, -30 + 34 * a[1] * (1 - k), 1.3F + 0.5F * k, 1);
+                add(boss, "torso", Ch.ROT_X, -26 * d * k);
+                add(boss, "torso", Ch.ROT_Y, 10 * d * a[1] * k);
+            }
+            case 1 -> {
+                set("l", -116 - 14 * a[0], 30 - 10 * a[0], -10 + 20 * a[1], 1.5F, 1);
+                add(boss, "torso", Ch.ROT_Z, 9 * d * a[1]);
+                add(boss, "torso", Ch.ROT_X, -8 * d * a[0]);
+            }
+            case 2, 3 -> {
+                // straining: up with you, and jerked down again by every one you get
+                float up = a[0] - 0.35F * a[1];
+                add(boss, "torso", Ch.ROT_X, 16 * d * up + 1.5F * d * Mth.sin((float) game.t * 38));
+                add(boss, "root", Ch.POS_Y, 2.5F * up - 2 * a[1]);
+            }
+            default -> {
+                float e = Mth.sin(a[1] * Mth.PI), bob = (float) Math.pow(1 - a[2], 3);
+                int w = (int) a[0];
+                add(boss, "root", Ch.POS_Y, -1.0F * bob);
+                add(boss, "torso", Ch.ROT_Z, 6 * d * Mth.sin((float) game.t * 3));
+                if (w < 0) return;
+                float x = w == 1 ? -1 : w == 3 ? 1 : 0, z = w == 0 ? -1 : w == 2 ? 1 : 0;
+                add(boss, "root", Ch.POS_X, 5 * x * e);
+                add(boss, "root", Ch.POS_Z, 5 * z * e);
+                add(boss, "torso", Ch.ROT_X, -12 * d * z * e);
+                add(boss, "leg_r", Ch.ROT_X, -32 * d * e * (z != 0 ? -z : 1));
+                add(boss, "leg_l", Ch.ROT_X, 18 * d * e);
+            }
+        }
     }
 
     /**

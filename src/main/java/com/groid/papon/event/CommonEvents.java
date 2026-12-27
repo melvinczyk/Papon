@@ -159,11 +159,20 @@ public final class CommonEvents {
         if (event.getNewTarget() instanceof WanderingPaponEntity || event.getNewTarget() instanceof TacoNpc) { event.setCanceled(true); }
     }
 
-    /** While he dies nobody watching it can be hurt: what was still in the air when he went down killed the winner in the middle of it (2026-12-25, seen in the game). */
+    /** While a scene of his plays nobody watching it can be hurt: what was still in the air when he went down killed the winner in the middle of his death (2026-12-25, seen in the game). */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onHurtAtHisDeath(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+    public static void onHurtInHisScene(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Player p) || p.level().isClientSide || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        if (!p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(100), b -> b.getBossState().theEnd()).isEmpty()) event.setCanceled(true);
+        if (p.getVehicle() instanceof com.groid.papon.boss.PaponBossEntity && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
+            event.setCanceled(true);            // (held up against something by him: it is not the wall that is hurting you)
+            return;
+        }
+        // (whoever is in his fight, however far off in a bowl that size)
+        if (com.groid.papon.fight.Fight.watching(p)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(100), b -> b.getBossState().cutscene() || b.getBossState().intro()).isEmpty()) event.setCanceled(true);
     }
 
     /** A totem in Chef Papon's fight: he calls it what it is. */

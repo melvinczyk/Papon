@@ -24,12 +24,21 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     /** Before the Cinematic Engine's own (FightScene): a cut is on screen the tick it is worked out. */
-    /** On fire in his last phase, which is most of it: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
+    /** On fire in his fight, which is often: the flames along the bottom of the screen and no higher, or there is no seeing what comes next. */
+    /** Something has hold of you: his great potato, a wind, the moon breathing in. (The way up was left out of it: nobody was ever lifted off the floor by any of them.) */
+    public static void dragged(double x, double y, double z) {
+        var me = Minecraft.getInstance().player;
+        if (me == null) return;
+        // (never faster up than this: with the two sides out of step it went on and on)
+        net.minecraft.world.phys.Vec3 v = me.getDeltaMovement();
+        me.setDeltaMovement(v.x + x, y > 0 ? Math.max(v.y, Math.min(v.y + y, 1.15)) : v.y + y, v.z + z);
+    }
+
     @SubscribeEvent
     public static void onFire(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
         if (event.getOverlayType() != net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE) return;
-        var b = MuertosSky.boss();
-        if (b != null && b.isMuertos()) event.getPoseStack().translate(0, -0.32, 0);
+        var me = event.getPlayer();
+        if (!me.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, me.getBoundingBox().inflate(64)).isEmpty()) event.getPoseStack().translate(0, -0.32, 0);
     }
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
@@ -44,8 +53,9 @@ public final class ClientEvents {
         if (mc.isPaused()) return;
         CullingCompat.tick();
         // held in El Gigante's fist (La Mano) there is no "Press Shift to dismount": you cannot
-        if (mc.player != null && mc.player.getVehicle() instanceof com.groid.papon.boss.SpiritGiantEntity) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
+        if (mc.player != null && (mc.player.getVehicle() instanceof com.groid.papon.boss.SpiritGiantEntity || mc.player.getVehicle() instanceof com.groid.papon.boss.LosaEntity)) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
         ScreenShake.tick();
+        ImpactFx.tick();
         Cinematic.tick();
         SongPlayer.tick();
         BossMusic.tick();
@@ -53,6 +63,9 @@ public final class ClientEvents {
         FlagFireworks.tick();
         PyroShow.tick();
         GiantGrabHud.tick();
+        OutView.tick();
+        LosaRenderer.slide();
+        VivaRenderer.slide();
         PillowClient.tick();
         PotatoSky.tick();
     }
@@ -65,6 +78,7 @@ public final class ClientEvents {
     /** After the frame: the Skyline's mirrors drawn for the next one. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        OutView.body(event.phase == TickEvent.Phase.START);
         if (event.phase == TickEvent.Phase.END) SkylineMirrors.render(event.renderTickTime);
         // (you are drawn on your mark, wherever you really stand: looked for there, you were left out of every shot that did not have that place in it)
         else if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.noCulling = Cinematic.yourMark() != null;
@@ -82,8 +96,12 @@ public final class ClientEvents {
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (Cinematic.isActive() && !Cinematic.filmed()) event.setRoll(event.getRoll() + Cinematic.roll());
         ScreenShake.apply(event);
+        ImpactFx.camera(event);
         PillowClient.camera(event);
         MakimaRider.camera(event);
+        LosaRenderer.camera(event);
+        VivaRenderer.camera(event);
+        OutView.camera(event);
         SkylineCockpit.camera(event);
         String phase = com.groid.papon.client.dev.AutoShot.shakePhase();
         if (phase != null) {
@@ -174,6 +192,7 @@ public final class ClientEvents {
         else {
             SkylineCockpit.fov(event);
             MakimaRider.fov(event);
+            ImpactFx.fov(event);
         }
     }
 
@@ -321,7 +340,14 @@ public final class ClientEvents {
         boolean hidden = Cinematic.hidden(event.getEntity());
         shadow(!hidden);
         if (!(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer) && hidden) event.setCanceled(true);
+        // Groid World's Wisp flies up to your face with a potion whenever you are hurt, and his fight is mostly that: not drawn while it is in front of your eyes
+        else if (WISP.equals(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(event.getEntity().getType()))) {
+            var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            if (event.getEntity().getBoundingBox().getCenter().distanceToSqr(eye) < 2.6 * 2.6 && !event.getEntity().level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, event.getEntity().getBoundingBox().inflate(64)).isEmpty()) event.setCanceled(true);
+        }
     }
+
+    private static final net.minecraft.resources.ResourceLocation WISP = new net.minecraft.resources.ResourceLocation("groidcinematics", "wisp");
 
     /** Whoever is kept out of a shot leaves no shadow in it either (the game draws it after them, drawn or not: round spots on the grass with nobody over them). */
     private static void shadow(boolean on) { Minecraft.getInstance().getEntityRenderDispatcher().setRenderShadow(on); }
@@ -360,7 +386,7 @@ public final class ClientEvents {
         float pt = event.getPartialTick();
         if (!Cinematic.isActive()) PotatoSplat.render(g, w, h, pt);
         GiantGrabHud.render(g, w, h, pt);
-        GiantTells.render(g, w, h, pt);
+        OutView.render(g, w, h, pt);
         float v = Cinematic.vignette(pt);
         if (v > 0) {
             Minecraft mc0 = Minecraft.getInstance();

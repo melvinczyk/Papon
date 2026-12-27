@@ -64,7 +64,7 @@ class H(Pinned):
 class P(Pinned):
     """Papon (customer or taquero) animation."""
     pins = ['taco', 'notepad', 'pencil', 'spatula', 'served_taco', 'fraud_coupon', 'magnifier',
-            'hair', 'wisps', 'sweat', 'blush', 'tears']
+            'hair', 'wisps', 'sweat', 'blush', 'tears', 'lid_r', 'lid_l']
 
 
 def osc(t0, t1, step, a, b, ease=None):

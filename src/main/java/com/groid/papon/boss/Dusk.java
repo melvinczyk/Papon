@@ -6,15 +6,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The fight is at dusk, whatever the world's clock says (2026-12-24, the user: "the fight should be at dusk regardless of the time, so the sky should be dusk"): from his
- * roar on; his own night (PaponBossEntity.night) goes over it, and the moon's. What the sky of it is made of, on a ball one block round; client/DuskSky draws it and so
- * does tools/fight_draw.py (FightDraw writes it down).
+ * The fight's hours (2026-12-26, the user: "it should be daytime... we only wanted it to be dusk when we are in his phase 3 and night in phase 4. And cut it out with the fake clouds too"): day
+ * from the truck's window on, whatever the world's clock gets to meanwhile (the truck does not open at night: TacoVendorEntity); dusk from the moment his song has put the lights out, so it is
+ * there when they come up again; night with the moon. His own night (PaponBossEntity.night) goes over all of it. What the sky of the last two is made of, on a ball one block round, no clouds
+ * in it: client/DuskSky draws it and so does tools/fight_draw.py (FightDraw writes it down).
  */
 public final class Dusk {
     private Dusk() {}
 
-    /** The clock the world is drawn by. */
-    public static final long TIME = 12000;
+    /** The clock the world is drawn by at dusk; and by day, the hour it was when it began, kept between these two. */
+    public static final long TIME = 12000, MORNING = 1000, AFTERNOON = 9000;
     /** What the daylight of {@link #TIME} is turned into, on everything the sky lights. */
     public static final float[] LIGHT = {1.17F, 0.98F, 0.83F};
     /** The same, as a share of noon's (the drawing's light has no clock). */
@@ -22,8 +23,18 @@ public final class Dusk {
     /** Where it went down, degrees round from +x, and how far up it still is. */
     public static final float SUN = 180, SUN_UP = 7;
 
-    /** Whether it is the fight. The year going round over his throne has days of its own (DeathScene). */
-    public static boolean on(BossState s) { return !s.intro() && !(s.theEnd() && s.ordinal() >= BossState.P5_LOOSE.ordinal()); }
+    /** Whether the hour is the fight's. The year going round over his throne has days of its own (DeathScene), and so has the ghost's opening (ShopScene). */
+    public static boolean on(BossState s) { return !s.shop() && !(s.theEnd() && s.ordinal() >= BossState.P5_LOOSE.ordinal()); }
+
+    /** How much of a dusk: 0 day, 1 dusk (or what comes after it: {@link #dark}). {@code late}: he is past his second phase, whatever he is doing. */
+    public static float at(BossState s, float t, boolean late) {
+        if (!on(s)) return 0;
+        return switch (s) {
+            case P3_KNOCKBACK, P3_GLARE, P3_STALK, P3_SNATCH, P3_RETURN -> 0;
+            case P3_BLACKOUT -> t < 11 ? 0 : 1;                                    // (black by then: GodScene.night)
+            default -> late || s.phaseThree() || GodScene.on(s) || s.phaseFour() || s.theEnd() ? 1 : 0;
+        };
+    }
 
     /**
      * And from his moon on it is night, whatever happens (2026-12-24, the user of the last fight: "this fight needs to be at night regardless of what's happening"): 0 still dusk .. 1 night. It comes
@@ -111,11 +122,6 @@ public final class Dusk {
             patch(l, round, up, size, size, hue < 0.18F ? new float[]{1, 0.86F, 0.68F} : hue < 0.5F ? new float[]{0.70F, 0.84F, 1} : new float[]{1, 1, 1}, big > 0.8F ? 1 : 0.45F + 0.4F * rnd(i, 57));
             if (big > 0.965F) patch(l, round, up, size * 2.6F, size * 2.6F, new float[]{0.6F, 0.78F, 1}, 0.16F);
         }
-        // a few long clouds low down, dark, their tops cold with the moon
-        for (int i = 0; i < 26; i++) {
-            float round = 360 * rnd(i, 61), up = 5 + 24 * (float) Math.pow(rnd(i, 62), 1.4), wide = 6 + 12 * rnd(i, 63), high = 0.6F + 0.03F * up;
-            for (int j = 0; j < 3; j++) patch(l, round + (rnd(i * 3 + j, 64) - 0.5F) * wide * 1.3F, up + j * high * 1.2F, wide * (1 - 0.27F * j), high, j == 2 ? new float[]{0.24F, 0.33F, 0.50F} : new float[]{0.06F, 0.09F, 0.18F}, 0.5F - 0.08F * j);
-        }
         return nights = l;
     }
 
@@ -138,13 +144,6 @@ public final class Dusk {
         patch(l, SUN, SUN_UP, 17, 13, new float[]{1, 0.60F, 0.28F}, 0.16F);
         patch(l, SUN, SUN_UP, 10, 8.5F, new float[]{1, 0.70F, 0.32F}, 0.24F);
         patch(l, SUN, SUN_UP, 5, 5, new float[]{1, 0.88F, 0.55F}, 1);
-        // long flat clouds, lit from under, a block at a time
-        for (int i = 0; i < 46; i++) {
-            float round = 360 * rnd(i, 11), up = 7 + 44 * (float) Math.pow(rnd(i, 12), 1.3), wide = 4 + 11 * rnd(i, 13), high = 0.5F + 0.03F * up;
-            float w = 0.5F + 0.5F * Mth.cos((round - SUN) * Mth.DEG_TO_RAD);
-            float[] lit = {Mth.lerp(w, 0.80F, 1.00F), Mth.lerp(w, 0.47F, 0.62F), Mth.lerp(w, 0.58F, 0.46F)}, top = {lit[0] * 0.66F, lit[1] * 0.62F, lit[2] * 0.86F};
-            for (int j = 0; j < 3; j++) patch(l, round + (rnd(i * 3 + j, 14) - 0.5F) * wide * 1.3F, up + j * high * 1.2F, wide * (1 - 0.27F * j), high, j == 0 ? lit : top, 0.46F - 0.08F * j);
-        }
         return made = l;
     }
 }

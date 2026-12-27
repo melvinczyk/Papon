@@ -602,6 +602,7 @@ final class WildGiant {
             level.playSound(null, mark.x, mark.y, mark.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.45F);
             level.playSound(null, mark.x, mark.y, mark.z, SoundEvents.WARDEN_STEP, SoundSource.HOSTILE, 8.0F, 0.3F);
             PaponNetwork.shake(level, mark, 100, 1.0F, 18);
+            PaponNetwork.impact(level, mark, 2, BLUE);
         }
         // La Embestida: its chest ploughing through the ground and its raking hands sweep up whoever is in its way
         if (act == SpiritGiantEntity.LUNGE && at >= SpiritGiantEntity.LUNGE_GO - 1 && at <= SpiritGiantEntity.LUNGE_STOP + 2) {
@@ -760,6 +761,7 @@ final class WildGiant {
             level.playSound(null, hd.x, hd.y, hd.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 8.0F, 0.5F);
             level.playSound(null, h.x, h.y, h.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.6F);
             PaponNetwork.shake(level, h, 140, 1.0F, 24);
+            PaponNetwork.impact(level, h, 2.6F, BLUE);
             if (held) {
                 hit(le, 0.26F);
                 le.invulnerableTime = 0;
@@ -807,6 +809,7 @@ final class WildGiant {
             level.playSound(null, m.x, m.y, m.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 5.0F, 0.3F);
             level.playSound(null, m.x, m.y, m.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6.0F, 0.4F);
             PaponNetwork.shake(level, m, 140, 1.4F, 30);
+            PaponNetwork.impact(level, m, 2.8F, BLUE);
             next = Math.max(next, 90);
         }
     }

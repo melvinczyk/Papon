@@ -18,9 +18,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The QTE on the held player's screen: one key at a time in a big keycap, a bar running out under
- * it (a second), the keys still to come as dots. Press the right one in time and the next comes up;
- * the wrong one, or too late, and it is over. While it runs a blank {@link QteScreen} is up, so the keys
+ * The QTE on the held player's screen: whichever little game this grab is ({@link QteGames}), the squeeze (here), the
+ * guitar duel or the dance-off. While it runs a blank {@link QteScreen} is up, so the keys
  * go to it and never to a keybind (no map on J, no inventory, no mod hotkeys), and the camera is on
  * him in slow motion (Cinematic). The screen stays up a moment after it ends (still mashing, still strumming: none of
  * it reaches a keybind) and the keys are let go of when it closes; presses in its first half second are not counted.
@@ -35,7 +34,6 @@ public final class QteClient {
     private static int window = 30;
     /** Ticks left before presses count: whatever you were pressing as he grabbed you is ignored. */
     private static int grace;
-    private static int step;
     private static int stepTicks;
     /** Ticks since the last press, and whether it was right (the keycap flashes). */
     private static int flashTicks = 99;
@@ -43,18 +41,27 @@ public final class QteClient {
     /** After it ends: ticks the result stays up, and which it was. */
     private static int endTicks;
     private static boolean endWon;
+    /** It ended with you hitting him back. */
+    private static boolean answered;
     private static int beat;
     private static int meterTicks;
     /** The squeeze (kind 5): the meter (0..1, draining), presses in a row on the current pair, ticks left. */
     private static float meter;
     private static int spamCount, spamLeft;
+    /** Keys that are down (a key held repeats itself: that is not another press). */
+    private static final java.util.Set<Integer> DOWN = new java.util.HashSet<>();
+    /** The squeeze's notches: once past one it does not run back under it. */
+    private static final float[] NOTCH = {0.4F, 0.7F};
+    private static float floor;
+    /** One of the grab's little games (kinds 0 to 4), while it runs. */
+    @org.jetbrains.annotations.Nullable private static QteGame game;
     /** The guitar duel (kind 6), while it runs. */
     @org.jetbrains.annotations.Nullable private static GuitarDuel duel;
     /** The dance-off (kind 7), while it runs. */
     @org.jetbrains.annotations.Nullable private static DanceOff dance;
 
     /** The squeeze's meter: how much a right press adds, and how much drains a tick (7-8 presses a second to fill it in time). */
-    private static final float SPAM_GAIN = 0.096F, SPAM_DRAIN = 0.025F;
+    private static final float SPAM_GAIN = 0.092F, SPAM_DRAIN = 0.022F;
 
     private QteClient() {}
 
@@ -64,17 +71,20 @@ public final class QteClient {
         bossId = boss;
         kind = k;
         keys = ks;
-        window = Math.max(4, w);
+        window = Math.max(4, w & 0xFFFF);
         grace = PaponBossEntity.QTE_GRACE;
-        step = 0;
         stepTicks = 0;
+        floor = 0;
+        DOWN.clear();
+        QteGame.look = Math.max(1, Math.min(4, w >> 16 & 7));
+        game = ks.length >= 2 ? QteGames.of(boss, k, ks[0], ks[1]) : null;
         flashTicks = 99;
         endTicks = 0;
         meter = 0.2F;
         spamCount = 0;
         spamLeft = window;
         duel = k == 6 && ks.length >= 3 ? new GuitarDuel(boss, ks[0], ks[1], ks[2]) : null;
-        dance = k == 7 && ks.length >= 3 ? new DanceOff(boss, ks[0], ks[1], ks[2]) : null;
+        dance = k == 7 && ks.length >= 3 ? new DanceOff(boss, ks[0], ks[1], ks[2], ks.length > 3 ? ks[3] : 1) : null;
         if (k == 6 || k == 7) grace = PaponBossEntity.QTE_GRACE;
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 SoundEvents.NOTE_BLOCK_BELL.get(), 0.6F));
@@ -89,6 +99,10 @@ public final class QteClient {
     public static boolean dancing(PaponBossEntity boss) {
         return active && dance != null && boss.getId() == bossId;
     }
+
+    /** The little game on with this boss (his body and yours act it, the camera feels it). */
+    @org.jetbrains.annotations.Nullable
+    static QteGame game(PaponBossEntity boss) { return active && boss.getId() == bossId && grace <= 0 ? game : null; }
 
     @org.jetbrains.annotations.Nullable
     static DanceOff dance() { return active ? dance : null; }
@@ -107,8 +121,10 @@ public final class QteClient {
     private static final int AFTER_LOCK = 12;
 
     public static void end(boolean won) {
+        answered = game != null && game.answer() > 0;
         duel = null;
         dance = null;
+        game = null;
         active = false;
         locked = true;
         endWon = won;
@@ -126,7 +142,7 @@ public final class QteClient {
         return active;
     }
 
-    /** Dev (AutoShot): press the right key now, as a player would. */
+    /** Dev (AutoShot, FightBot): press the right key now, as a player would (a little game plays itself for the next half second). */
     public static void devPress() {
         if (duel != null) {
             duel.devPlay();
@@ -137,16 +153,12 @@ public final class QteClient {
             return;
         }
         if (active && !locked && grace <= 0 && kind == 5) {
-            press(keys[spamPair() * 2 + spamCount % 2]);
+            int next = keys[spamPair() * 2 + spamCount % 2];
+            press(next);
+            DOWN.remove(next);
             return;
         }
-        if (!active || locked || grace > 0 || step >= keys.length) return;
-        PaponNetwork.qteInput(bossId, step, true);
-        step++;
-        stepTicks = 0;
-        flashGood = true;
-        flashTicks = 0;
-        if (step >= keys.length) locked = true;
+        if (active && game != null) game.auto = game.t + 0.6;
     }
 
     @SubscribeEvent
@@ -183,8 +195,18 @@ public final class QteClient {
             if (++meterTicks % 4 == 0 && !locked) PaponNetwork.qteMeter(bossId, dance.meter());
             return;
         }
+        if (game != null) {
+            if (grace > 0) {
+                grace--;
+                return;
+            }
+            game.advance();
+            if (game.over()) locked = true;
+            else if (++meterTicks % 5 == 0) PaponNetwork.qteMeter(bossId, game.meter());
+            return;
+        }
         // slow motion: a slow heartbeat under it all
-        if (++beat % (kind == 5 ? 8 : 16) == 0) {
+        if (++beat % 8 == 0) {
             mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                     SoundEvents.WARDEN_HEARTBEAT, 0.6F, 1.6F));
         }
@@ -193,29 +215,24 @@ public final class QteClient {
             grace--;
             return;
         }
-        if (kind == 5) {
-            // the squeeze: the meter drains; full, you are out; time up, he crushes you
-            meter -= SPAM_DRAIN;
-            if (meter < 0) meter = 0;
-            if (++meterTicks % 4 == 0) PaponNetwork.qteMeter(bossId, meter);
-            if (--spamLeft <= 0) {
-                PaponNetwork.qteResult(bossId, 5, false, Math.round(meter * 100));
-                locked = true;
-                flashGood = false;
-                flashTicks = 0;
-            }
-            return;
-        }
-        if (++stepTicks > window) {
-            PaponNetwork.qteInput(bossId, step, false);
+        // the squeeze: the meter drains, harder as he bears down (a pulse every second and a bit); full, you are out; time up, he crushes you
+        meter = Math.max(floor, meter - SPAM_DRAIN * (bearing() ? 2F : 1F));
+        if (++meterTicks % 4 == 0) PaponNetwork.qteMeter(bossId, meter);
+        if (--spamLeft <= 0) {
+            PaponNetwork.qteResult(bossId, 5, false, Math.round(meter * 100));
             locked = true;
             flashGood = false;
             flashTicks = 0;
         }
     }
 
+    /** He is bearing down (the squeeze). */
+    private static boolean bearing() { return spamLeft % 26 < 8; }
+
     /** A key let go (the duel's frets light while held). */
     static void release(int key) {
+        DOWN.remove(key);
+        if (game != null) game.down.remove(key);
         if (duel != null) duel.release(key);
     }
 
@@ -224,7 +241,16 @@ public final class QteClient {
         if (!active) return;
         if (key == GLFW.GLFW_KEY_F1 || key == GLFW.GLFW_KEY_F2 || key == GLFW.GLFW_KEY_F3
                 || (key >= GLFW.GLFW_KEY_LEFT_SHIFT && key <= GLFW.GLFW_KEY_RIGHT_SUPER)) return;
+        if (!DOWN.add(key)) {
+            if (game != null) game.down.add(key);        // (held since before it began)
+            return;
+        }
+        if (game != null) game.down.add(key);
         if (grace > 0) return;                       // still the fight's presses: they do not count
+        if (game != null) {
+            game.key(key);
+            return;
+        }
         if (duel != null) {
             duel.press(key);
             return;
@@ -244,6 +270,10 @@ public final class QteClient {
             if (ok) {
                 spamCount++;
                 meter = Math.min(1F, meter + SPAM_GAIN);
+                for (float n : NOTCH) if (meter >= n && floor < n) {
+                    floor = n;
+                    QteGame.sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2F + n, 0.8F);
+                }
                 if (spamPair() != pair) spamCount = 0;           // a new pair: start it from its first key
                 Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         SoundEvents.NOTE_BLOCK_HAT.get(), 1.0F + meter * 0.8F, 0.6F));
@@ -253,19 +283,6 @@ public final class QteClient {
                 }
             }
             return;
-        }
-        if (!locked && step < keys.length) {
-            boolean ok = key == keys[step];
-            PaponNetwork.qteInput(bossId, step, ok);
-            flashGood = ok;
-            flashTicks = 0;
-            if (ok) {
-                step++;
-                stepTicks = 0;
-                Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        SoundEvents.NOTE_BLOCK_PLING.get(), 1.0F + step * 0.15F));
-                if (step >= keys.length) locked = true;
-            } else { locked = true; }
         }
     }
 
@@ -281,29 +298,21 @@ public final class QteClient {
         int cx = w / 2;
         int cy = (int) (h * 0.62F);
         if (active && duel != null) {
-            Component dt = Component.translatable("qte.papon.title.6").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-            g.pose().pushPose();
-            g.pose().translate(cx, 18, 0);
-            g.pose().scale(1.6F, 1.6F, 1);
-            g.drawString(font, dt, -font.width(dt) / 2, 0, 0xFFFFFF, true);
-            g.pose().popPose();
+            QteGame.garland(g, w, 0, 1.1F, 0);
+            QteGame.title(g, 6, cx, 40, 2F);
             duel.render(g, w, h, pt);
             return;
         }
         if (active && dance != null) {
-            Component dt = Component.translatable("qte.papon.title.7").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
-            g.pose().pushPose();
-            g.pose().translate(cx, 14, 0);
-            g.pose().scale(1.6F, 1.6F, 1);
-            g.drawString(font, dt, -font.width(dt) / 2, 0, 0xFFFFFF, true);
-            g.pose().popPose();
+            QteGame.garland(g, w, 0, 1.1F, 0);
+            QteGame.title(g, 7, cx, 40, 2F);
             dance.render(g, w, h, pt);
             return;
         }
         if (active || endTicks > 14) vignette(g, w, h, active ? 1F : (endTicks - 14) / 26F);
         if (!active) {
             // the result
-            Component r = Component.translatable(endWon ? "qte.papon.won" : "qte.papon.failed")
+            Component r = Component.translatable(answered ? "qte.papon.tango.perfect" : endWon ? "qte.papon.won" : "qte.papon.failed")
                     .withStyle(endWon ? ChatFormatting.GREEN : ChatFormatting.RED, ChatFormatting.BOLD);
             g.pose().pushPose();
             g.pose().translate(cx, cy, 0);
@@ -313,63 +322,29 @@ public final class QteClient {
             g.pose().popPose();
             return;
         }
-        // the title
-        Component title = Component.translatable("qte.papon.title." + kind).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-        g.pose().pushPose();
-        g.pose().translate(cx, cy - 46, 0);
-        g.pose().scale(1.5F, 1.5F, 1);
-        g.drawString(font, title, -font.width(title) / 2, 0, 0xFFFFFF, true);
-        g.pose().popPose();
-        if (kind >= 3) {
-            // what to do: mash the one key / dance on the beat / spam the pair
-            Component how = Component.translatable("qte.papon.how." + kind).withStyle(ChatFormatting.YELLOW);
-            g.drawString(font, how, cx - font.width(how) / 2, cy - 32, 0xFFFFFF, true);
+        // what hangs over it, and its name, slammed in
+        if (game != null && grace <= 0) game.advance();
+        double since = game == null ? 9 : game.t;
+        float fit = Math.min(1.25F, h / 300F), under = h * 0.11F * Cinematic.bars(pt);
+        QteGame.garland(g, w, under - 2, fit, since);
+        boolean answer = game != null && game.answering();
+        float slam = (answer ? 2.6F : 2.1F) * fit + 2.4F * (float) Math.max(0, 1 - since / 0.16);
+        if (answer) QteGame.text(g, Component.translatable("qte.papon.answer").withStyle(ChatFormatting.BOLD), cx, under * 0.5F + 1, slam, QteGame.color());
+        else QteGame.title(g, kind, cx, under * 0.5F + 1, slam);
+        if (game == null || since < 1.6) {
+            // which keys
+            QteGame.text(g, Component.translatable("qte.papon.how." + kind), cx, under + 36 * fit, 1.1F, 0xFFFFF0C8);
         }
-        if (kind == 5) {
-            spamHud(g, font, cx, cy, pt);
+        if (game != null) {
+            // (as big as there is room for)
+            g.pose().pushPose();
+            g.pose().translate(cx, h * 0.59F, 0);
+            g.pose().scale(fit, fit, 1);
+            game.render(g, 0, 0, pt);
+            g.pose().popPose();
             return;
         }
-        if (step < keys.length) {
-            // the keycap: grows in, shakes as time runs out, flashes on a press
-            float left = 1F - Mth.clamp((stepTicks + pt) / window, 0, 1);
-            int size = 34;
-            float pop = Math.min(1F, (stepTicks + pt) / 3F);
-            int sz = (int) (size * (0.7F + 0.3F * pop));
-            int jx = left < 0.35F ? (int) ((mc.level.random.nextFloat() - 0.5F) * 4) : 0;
-            int x0 = cx - sz / 2 + jx, y0 = cy - sz / 2;
-            int edge = grace > 0 ? 0xFF8A7A6A                        // not live yet: greyed until the grace runs out
-                    : flashTicks < 4 ? (flashGood ? 0xFF55FF55 : 0xFFFF4444) : (left < 0.35F ? 0xFFFF6A3A : 0xFFFFD27A);
-            g.fill(x0 - 2, y0 - 2, x0 + sz + 2, y0 + sz + 2, edge);
-            g.fill(x0, y0, x0 + sz, y0 + sz, 0xE0201812);
-            g.fill(x0 + 2, y0 + sz - 5, x0 + sz - 2, y0 + sz - 2, 0xFF3A2C20);
-            String name = switch (keys[step]) {
-                case GLFW.GLFW_KEY_UP -> "\u2191";
-                case GLFW.GLFW_KEY_DOWN -> "\u2193";
-                case GLFW.GLFW_KEY_LEFT -> "\u2190";
-                case GLFW.GLFW_KEY_RIGHT -> "\u2192";
-                default -> InputConstants.Type.KEYSYM.getOrCreate(keys[step]).getDisplayName().getString().toUpperCase();
-            };
-            g.pose().pushPose();
-            g.pose().translate(cx + jx, cy, 0);
-            g.pose().scale(2.4F * (0.7F + 0.3F * pop), 2.4F * (0.7F + 0.3F * pop), 1);
-            g.drawString(font, name, -font.width(name) / 2, -4, 0xFFFFFF, true);
-            g.pose().popPose();
-            // the time running out
-            int bw = 80;
-            int by = cy + size / 2 + 8;
-            g.fill(cx - bw / 2 - 1, by - 1, cx + bw / 2 + 1, by + 5, 0xC0000000);
-            int col = left > 0.5F ? 0xFFFFD27A : left > 0.25F ? 0xFFFF9A3C : 0xFFFF3A2A;
-            g.fill(cx - bw / 2, by, cx - bw / 2 + (int) (bw * left), by + 4, col);
-        }
-        // the keys done and to come
-        int n = keys.length;
-        int dx = 12;
-        int sx = cx - (n - 1) * dx / 2;
-        int dy = cy + 34;
-        for (int i = 0; i < n; i++) {
-            int c = i < step ? 0xFF55FF55 : i == step ? 0xFFFFD27A : 0xFF6A5A4A;
-            g.fill(sx + i * dx - 3, dy - 3, sx + i * dx + 3, dy + 3, c);
-        }
+        spamHud(g, font, cx, cy, pt);
     }
 
     /** The squeeze: K and L (the one to press next jumping), the meter filling and draining, the time running out. */
@@ -381,25 +356,16 @@ public final class QteClient {
             boolean next = spamCount % 2 == i;
             int sz = next ? 34 : 28;
             int x0 = cx + (i == 0 ? -44 : 10) + (next ? 0 : 3), y0 = cy - sz / 2 - (next && grace <= 0 ? (int) (3 * Math.abs(Mth.sin((mc.level.getGameTime() + pt) * 1.4F))) : 0);
-            int edge = grace > 0 ? 0xFF8A7A6A : flashTicks < 3 ? (flashGood ? 0xFF55FF55 : 0xFFFF4444) : next ? 0xFFFFD27A : 0xFF8A7A6A;
-            g.fill(x0 - 2, y0 - 2, x0 + sz + 2, y0 + sz + 2, edge);
-            g.fill(x0, y0, x0 + sz, y0 + sz, 0xE0201812);
-            String name = InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString().toUpperCase();
-            g.pose().pushPose();
-            g.pose().translate(x0 + sz / 2F, y0 + sz / 2F, 0);
-            g.pose().scale(next ? 2.4F : 1.8F, next ? 2.4F : 1.8F, 1);
-            g.drawString(font, name, -font.width(name) / 2, -4, 0xFFFFFF, true);
-            g.pose().popPose();
+            int look = grace > 0 ? QteGame.OFF : flashTicks < 3 && !next ? (flashGood ? QteGame.RIGHT : QteGame.WRONG) : next ? QteGame.NEXT : QteGame.REST;
+            QteGame.key(g, x0 + sz / 2F, y0 + sz / 2F, look, InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString().toUpperCase(), next ? 1.7F : 1.4F, false);
         }
-        // the meter: three bands for the three pairs, the fill, the line to reach
-        int bw = 140, by = cy + 30;
-        g.fill(cx - bw / 2 - 2, by - 2, cx + bw / 2 + 2, by + 12, 0xFF000000);
-        int fill = (int) (bw * Mth.clamp(meter, 0, 1));
-        int col = meter > 0.75F ? 0xFF55FF55 : meter > 0.45F ? 0xFFFFD27A : 0xFFFF7A3A;
-        g.fill(cx - bw / 2, by, cx - bw / 2 + fill, by + 10, col);
+        // the meter in its trough, its notches (what you have won you keep), red as he bears down
+        int bw = 184, by = cy + 30;
+        QteGame.bar(g, cx + (grace <= 0 && bearing() ? mc.level.random.nextInt(3) - 1 : 0), by + 9, meter, bw / 204F, grace <= 0 && bearing());
+        for (float n : NOTCH) g.fill(cx - bw / 2 + (int) (bw * n) - 1, by + 2, cx - bw / 2 + (int) (bw * n) + 1, by + 17, floor >= n ? 0xFF9CF07A : 0xFFFFFFFF);
         // the time
         float left = Mth.clamp(spamLeft / (float) Math.max(1, window), 0, 1);
-        g.fill(cx - bw / 2, by + 16, cx - bw / 2 + (int) (bw * left), by + 19, left > 0.3F ? 0xFFFFD27A : 0xFFFF3A2A);
+        g.fill(cx - bw / 2, by + 30, cx - bw / 2 + (int) (bw * left), by + 33, left > 0.3F ? 0xFFFFD27A : 0xFFFF3A2A);
     }
 
     private static final net.minecraft.resources.ResourceLocation VIGNETTE =

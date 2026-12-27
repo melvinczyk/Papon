@@ -37,6 +37,8 @@ public class FxParticle extends TextureSheetParticle {
     }
 
     private final Mode mode;
+    /** The least light on it, of a block's 15 (client/ImpactFx). */
+    int lit;
     private final SpriteSet sprites;
     private final float size0;
     private final float grow;
@@ -139,7 +141,11 @@ public class FxParticle extends TextureSheetParticle {
     }
 
     @Override
-    protected int getLightColor(float partialTick) { return mode.bright ? 0xF000F0 : super.getLightColor(partialTick); }
+    protected int getLightColor(float partialTick) { 
+        if (mode.bright) return 0xF000F0;
+        int l = super.getLightColor(partialTick);
+        return lit > (l >> 4 & 15) ? l & 0xF00000 | lit << 4 : l;
+    }
 
     @Override
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }

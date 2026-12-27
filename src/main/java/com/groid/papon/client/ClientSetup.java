@@ -26,7 +26,10 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) { com.groid.papon.finale.client.FinaleLight.shaders(event); }
+    public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) {
+        com.groid.papon.finale.client.FinaleLight.shaders(event);
+        ImpactFx.shaders(event);
+    }
 
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
@@ -88,9 +91,12 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.CROWD_POTATO.get(),
                 ctx -> new TumbleRenderer<>(ctx, () -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POTATO), 0.9F, 18F));
         event.registerEntityRenderer(ModEntities.BOSS_PROP.get(), PropRenderer::new);
+        event.registerEntityRenderer(ModEntities.TROMPO.get(), TrompoRenderer::new);
         event.registerEntityRenderer(ModEntities.PAPON_ECHO.get(), EchoRenderer::new);
         event.registerEntityRenderer(ModEntities.BEAM.get(), BeamRenderer::new);
         event.registerEntityRenderer(ModEntities.SPIRIT_GIANT.get(), SpiritGiantRenderer::new);
+        event.registerEntityRenderer(ModEntities.VIVA.get(), VivaRenderer::new);
+        event.registerEntityRenderer(ModEntities.LOSA.get(), LosaRenderer::new);
         event.registerEntityRenderer(ModEntities.SKY_SERPENT.get(), SkySerpentRenderer::new);
         event.registerEntityRenderer(ModEntities.SALSA_DANCER.get(), SalsaDancerRenderer::new);
         event.registerEntityRenderer(ModEntities.MARIACHI.get(), MariachiRenderer::new);

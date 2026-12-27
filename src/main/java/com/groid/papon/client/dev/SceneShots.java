@@ -45,7 +45,7 @@ final class SceneShots {
             "tale", List.of(BossState.P4_FALL, BossState.P4_RISEUP, BossState.P4_IGNIS, BossState.P4_PROPHECY, BossState.P4_THRONE),
             "guardian", List.of(BossState.P4_BRETHREN, BossState.P4_SOULS, BossState.P4_HALFBAKED, BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME),
             "death", List.of(BossState.P5_FALL, BossState.P5_YOU, BossState.P5_GOODBYE, BossState.P5_LOOSE, BossState.P5_THRONE, BossState.P5_FAREWELL),
-            "truck", List.of(BossState.TRUCK, BossState.LEAP_OUT, BossState.CHUG, BossState.ROAR),
+            "truck", List.of(BossState.TRUCK, BossState.LEAP_OUT, BossState.CHUG, BossState.ROAR, BossState.WEAK),
             "salt", List.of(BossState.P2_KNEEL, BossState.P2_TALK, BossState.P2_SEASON, BossState.P2_SCREAM),
             "wake", List.of(BossState.P2_ARRIVE, BossState.P2_NOTICE, BossState.P2_MARCH, BossState.P2_WAKE, BossState.P2_WAIT, BossState.P2_KICK, BossState.P2_COUNT),
             "apology", List.of(BossState.P2_COUNT, BossState.P2_SHOWTIME, BossState.P2_APOLOGY, BossState.P2_HYPE, BossState.P2_ROSE, BossState.P2_RESUME));

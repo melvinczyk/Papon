@@ -85,7 +85,7 @@ public final class TacoTruckScene {
         parkVan(level, p.line());
         if (wanderer != null) {
             vendor.join(wanderer);
-            wanderer.setLineSlot(vendor.getUUID(), p.line(), customers.size(), 0, customers.size() + 1);
+            wanderer.setLineSlot(vendor.getUUID(), p.line(), customers.size(), 0, customers.size() + 1, false);
         }
         PaponMod.LOG.info("Taco Truck open at {} with {} in line", window, customers.size());
         return Optional.of(vendor);

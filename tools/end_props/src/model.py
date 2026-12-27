@@ -909,7 +909,81 @@ def voucher():
     return [pix.part((-w / 2, -h / 2, 0.4), (w / 2, h / 2, 0.4), {'front': p.img()}), pix.part((-w / 2, -h / 2, -0.4), (w / 2, h / 2, -0.4), {'back': dull.img()})]
 
 
-PROPS = {'end_voucher': voucher, 'end_taco': taco, **{'end_taco_' + k: (lambda k=k: taco(k)) for k in FILLINGS}, 'end_throne': throne, 'end_frost': frost, 'end_step': step, 'end_landing': landing, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
+# ---------------------------------------------------------------- his window at night (entity/npc/VendorState.CLOSED, client/VendorRenderer)
+
+ramp('papa', ['#6b4a2a', '#8a6633', '#b7862f', '#c9983c', '#dba94e', '#e8b85c'])
+PRINT.update(B='11110100011000111110100011000111110', M='10001110111010110101100011000110001', S='01111100001000001110000010000111110')
+
+
+def shutter():
+    """The steel shutter of the serving window, eighty by forty, painted by hand a long time ago: him asleep in a nightcap, CERRADO, and that they open at dawn. Stood on its foot."""
+    w, h = 80, 40
+    y, x = np.mgrid[0:h, 0:w]
+    r = np.random.default_rng(5)
+    p = Pix(w, h, 'steel', 0)
+    slat = np.array([4.4, 5.0, 4.1, 3.0])                                    # rolled: light on its shoulder, dark where it hooks into the next
+    p.t[:] = np.round(slat[y % 4] - 0.7 * (y / h) - 0.35 * np.abs(x / w - 0.4))
+    for _ in range(9):                                                      # rubbed: dull streaks down it, where rain and hands go
+        a, b, n = int(r.integers(0, w)), int(r.integers(0, h - 8)), int(r.integers(4, 14))
+        p.t[b:b + n, a] -= 1
+    seam = np.where(y % 4 == 3, -0.55, 0.0) + np.where(y % 4 == 1, 0.4, 0.0)
+
+    def paint(a, b, ramp_, tone, worn=0.06):
+        # (thin in places: the steel comes through on the shoulder of a slat)
+        if 0 <= a < w and 0 <= b < h and not (b % 4 == 1 and r.random() < worn):
+            p.put(a, b, ramp_, max(0, round(tone + seam[b, a])))
+
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'papon_base.png')).convert('RGB')
+    fx, fy = 6, 15
+    skin = np.array([pix.hexc(c) for c in pix.RAMPS['papa']], float)
+    for b in range(20):
+        for a in range(16):
+            c = np.array(im.getpixel((16 + a, 16 + b)), float)
+            eye = b == 4 and (2 <= a <= 4 or 11 <= a <= 13)
+            paint(fx + a, fy + b, 'papa', 4 if eye else int(np.argmin(((skin / (1 if skin.max() > 2 else 1 / 255) - c) ** 2).sum(1))))
+    for a in (2, 3, 4, 11, 12, 13):                                         # shut
+        paint(fx + a, fy + 5, 'papa', 0)
+    for a in list(range(1, 6)) + list(range(10, 15)):                       # his brows, at rest
+        paint(fx + a, fy + 2, 'papa', 0)
+    for a in range(6, 10):                                                  # and his mouth a little open
+        paint(fx + a, fy + 14, 'black', 2)
+    for b in range(2, 9):                                                   # the nightcap, its end hanging over to the side
+        for a in range((0, 0, 0, 1, 2, 3, 5, 7, 9)[b], (0, 0, 16, 16, 16, 15, 15, 15, 14)[b]):
+            paint(fx + a, fy - b, 'red', 4 - (a > 6) - (a > 11))
+    for a in range(-1, 17):
+        for b in (0, 1):
+            paint(fx + a, fy - 1 + b, 'cream', 4 - b)
+    for k, (a, b) in enumerate([(14, -7), (15, -7), (15, -6), (16, -6), (16, -5), (17, -5), (17, -4), (17, -3)]):
+        paint(fx + a, fy + b, 'red', 2)
+        paint(fx + a, fy + b + 1, 'red', 2)
+    for a in range(16, 19):
+        for b in range(-2, 1):
+            if (a, b) not in ((16, -2), (18, -2)):
+                paint(fx + a, fy + b, 'cream', 4)
+
+    def word(text, x0, y0, tall, bold, ramp_, tone):
+        for n, c in enumerate(text):
+            if c == ' ':
+                x0 += 4
+                continue
+            on = np.array([int(b) for b in PRINT[c]]).reshape(7, 5)
+            for j in range(7 * tall):
+                for i in range(5 + bold):
+                    if any(0 <= i - k < 5 and on[j // tall, i - k] for k in range(bold + 1)):
+                        paint(x0 + i, y0 + j, ramp_, tone, 0.06 * bold)
+            x0 += 6 + bold
+        return x0
+    word('CERRADO', 28, 4, 2, 1, 'red', 3)
+    word('ABRIMOS', 32, 21, 1, 0, 'black', 2)
+    word('AL ALBA', 32, 29, 1, 0, 'black', 2)
+    back = Pix(w, h, 'steel', 1)
+    bar = lambda n, m, t: soft(n, m, 'iron', t, 1, 1)
+    return [box((-w / 2, 0, 0), (w / 2, h, 1), {'front': p, 'back': back, 'side': Pix(1, h, 'steel', 2), 'top': Pix(w, 1, 'steel', 3), 'bottom': Pix(w, 1, 'steel', 0)}),
+            box((-w / 2, 0, 1), (w / 2, 2, 2), {'front': bar(w, 2, 3), 'side': bar(1, 2, 2), 'top': Pix(w, 1, 'iron', 4), 'bottom': Pix(w, 1, 'iron', 0)}),
+            box((-5, 1, 2), (5, 2, 3), {'front': bar(10, 1, 4), 'side': bar(1, 1, 3), 'top': Pix(10, 1, 'iron', 5), 'bottom': Pix(10, 1, 'iron', 1)})]
+
+
+PROPS = {'end_shutter': shutter, 'end_voucher': voucher, 'end_taco': taco, **{'end_taco_' + k: (lambda k=k: taco(k)) for k in FILLINGS}, 'end_throne': throne, 'end_frost': frost, 'end_step': step, 'end_landing': landing, 'end_leg': leg, 'end_key': key, 'end_flowers_0': lambda: flowers(1), 'end_flowers_1': lambda: flowers(2),
          'end_flowers_2': lambda: flowers(5), 'end_drift': drift, 'end_petal_0': lambda: petal(0), 'end_petal_1': lambda: petal(1), 'end_petal_2': lambda: petal(2), 'end_sun': lambda: orb('potato_sun'), 'end_moon': lambda: orb('muertos_moon'),
          'end_coupon': coupon, 'end_hand': hand, 'end_drop_0': lambda: drop(2), 'end_drop_1': lambda: drop(3.4), 'end_drop_2': lambda: drop(1),
          **{'end_stain_%d' % i: (lambda q=q: q.picture()) for i, q in enumerate(STAINS)}, **{'end_bloom_%d' % i: (lambda q=q: q.picture(True)) for i, q in enumerate(STAINS)}}

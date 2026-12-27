@@ -41,7 +41,7 @@ import java.util.List;
 public final class QtePlayerPose {
     private QtePlayerPose() {}
 
-    enum Kind { STRUGGLE, SQUEEZE, TANGO, LIMP, SHRED, DANCE }
+    enum Kind { GUARD, LEAN, HEAVE, STRUGGLE, SQUEEZE, TANGO, LIMP, SHRED, DANCE }
 
     private static Field layers;
     private static boolean broken;
@@ -75,7 +75,7 @@ public final class QtePlayerPose {
             BossState s = b.getBossState();
             if (b.heldId() == p.getId() && (s == BossState.QTE_HOLD || s == BossState.QTE_FAIL)) return b;
             if (s == BossState.P3_DUEL && p == net.minecraft.client.Minecraft.getInstance().player && QteClient.duel(b)) return b;
-            if (s == BossState.P4_TANGO && p == net.minecraft.client.Minecraft.getInstance().player && QteClient.dancing(b)) return b;
+            if (s == BossState.P4_TANGO && b.ticksInState() > 29 && QteClient.dancing(b) && (p == net.minecraft.client.Minecraft.getInstance().player || !p.isSpectator() && p.distanceTo(b) < 8)) return b;
         }
         return null;
     }
@@ -86,6 +86,7 @@ public final class QtePlayerPose {
         if (s == BossState.P3_DUEL) return Kind.SHRED;
         if (s == BossState.P4_TANGO) return Kind.DANCE;
         if (s == BossState.QTE_FAIL) return boss.ticksInState() > 22 ? Kind.LIMP : Kind.STRUGGLE;
+        if (p == net.minecraft.client.Minecraft.getInstance().player && QteClient.game(boss) != null && boss.qteKind() < 4) return boss.qteKind() == 0 ? Kind.GUARD : boss.qteKind() == 1 ? Kind.LEAN : Kind.HEAVE;
         return switch (boss.qteKind()) {
             case 5 -> Kind.SQUEEZE;
             case 4 -> Kind.TANGO;
@@ -118,7 +119,7 @@ public final class QtePlayerPose {
         else if (kind == Kind.DANCE) {
             // your steps (DanceOff): a stride the way you stepped, a whole turn for the spin, a bob on the beat
             DanceOff d = QteClient.dance();
-            float[] st = d != null ? d.yourStep() : new float[]{-1, 9};
+            float[] st = step(d, p);
             float k = Mth.clamp(1F - st[1] / 0.38F, 0F, 1F);
             float e = k * k * (3 - 2 * k);
             float bob = d != null ? (float) Math.pow(1 - d.beatPhase(), 3) : 0;
@@ -131,6 +132,16 @@ public final class QtePlayerPose {
                 pose.mulPose(Axis.XP.rotationDegrees(dz * 10F * e));
                 pose.mulPose(Axis.ZP.rotationDegrees(-dx * 10F * e));
             }
+        }
+        QteGame game = QteClient.game(boss);
+        float[] act = game == null ? null : game.act();
+        if (kind == Kind.LEAN && act != null) {
+            pose.translate(0, 0.7, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(-26F * act[2]));
+            pose.translate(0, -0.7, 0);
+        } else if (kind == Kind.HEAVE && act != null) {
+            pose.translate(0, 0.35F * act[0] - 0.2F * act[1], 0);
+            pose.mulPose(Axis.XP.rotationDegrees(-34F * act[0] + 18F * act[1]));
         }
         pose.scale(-1F, -1F, 1F);
         pose.scale(0.9375F, 0.9375F, 0.9375F);
@@ -151,7 +162,8 @@ public final class QtePlayerPose {
         model.prepareMobModel(p, 0, 0, partial);
         model.setupAnim(p, 0, 0, age, Mth.wrapDegrees(headYaw - bodyYaw), pitch);
         posed(model, kind, age, meter);
-        if (kind == Kind.DANCE) dance(model, age);
+        if (act != null) played(model, kind, act, age);
+        if (kind == Kind.DANCE) dance(model, p, age);
         var vc = buffers.getBuffer(model.renderType(renderer.getTextureLocation(p)));
         model.renderToBuffer(pose, vc, light, LivingEntityRenderer.getOverlayCoords(p, 0F), 1F, 1F, 1F, 1F);
         if (layers == null) layers = ObfuscationReflectionHelper.findField(LivingEntityRenderer.class, "f_115291_");
@@ -221,11 +233,49 @@ public final class QtePlayerPose {
         m.jacket.copyFrom(m.body);
     }
 
+    /** The grab's little games, by what you are doing in them: an arm up on the side it comes from; your head out of the way of the bottle; your whole weight. */
+    private static void played(PlayerModel<AbstractClientPlayer> m, Kind kind, float[] a, float age) {
+        float d = Mth.DEG_TO_RAD, leg = Mth.sin(age * 0.9F) * 0.5F;
+        switch (kind) {
+            case GUARD -> {
+                int w = (int) a[2];
+                float k = a[3];
+                // (up in front of you, and out to meet it: over your head, to a side, low)
+                float up = w == 0 ? -70 * k : w == 2 ? 45 * k : 0;
+                set(m.rightArm, (-95 + up) * d, (-28 + (w == 3 ? 60 * k : 0)) * d, (w == 3 ? 40 * k : 0) * d);
+                set(m.leftArm, (-95 + up) * d, (28 - (w == 1 ? 60 * k : 0)) * d, -(w == 1 ? 40 * k : 0) * d);
+                m.head.xRot = -10 * d;
+            }
+            case LEAN -> {
+                set(m.rightArm, -120 * d, -20 * d, 0);
+                set(m.leftArm, -120 * d, 20 * d, 0);
+                m.head.yRot = 55 * d * a[2];
+                m.head.xRot = (-20 + 14 * a[3] * Mth.sin(age * 2.4F)) * d;
+            }
+            case HEAVE -> {
+                set(m.rightArm, (-75 - 30 * a[1]) * d, -12 * d, 0);
+                set(m.leftArm, (-75 - 30 * a[1]) * d, 12 * d, 0);
+                m.head.xRot = (20 * a[1] - 10) * d;
+                leg = 0.5F * (1 - a[1]);
+            }
+            default -> { return; }
+        }
+        set(m.rightLeg, leg, 0, 0.1F);
+        set(m.leftLeg, -leg, 0, -0.1F);
+        m.hat.copyFrom(m.head);
+        m.leftPants.copyFrom(m.leftLeg);
+        m.rightPants.copyFrom(m.rightLeg);
+        m.leftSleeve.copyFrom(m.leftArm);
+        m.rightSleeve.copyFrom(m.rightArm);
+    }
+
     /** Your tango: one hand held up in his (an arm's length off), the other at his shoulder; the legs on your steps. */
-    private static void dance(PlayerModel<AbstractClientPlayer> m, float age) {
+    private static float[] step(@Nullable DanceOff d, AbstractClientPlayer p) { return d == null ? new float[]{-1, 9} : p == net.minecraft.client.Minecraft.getInstance().player ? d.yourStep() : d.theirStep(); }
+
+    private static void dance(PlayerModel<AbstractClientPlayer> m, AbstractClientPlayer p, float age) {
         float d = Mth.DEG_TO_RAD;
         DanceOff dd = QteClient.dance();
-        float[] st = dd != null ? dd.yourStep() : new float[]{-1, 9};
+        float[] st = step(dd, p);
         float k = Mth.clamp(1F - st[1] / 0.38F, 0F, 1F);
         int mv = (int) st[0];
         set(m.leftArm, -150 * d, 10 * d, -15 * d);

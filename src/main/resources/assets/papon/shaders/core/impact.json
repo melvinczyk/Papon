@@ -1,0 +1,15 @@
+{
+  "vertex": "papon:impact",
+  "fragment": "papon:impact",
+  "attributes": ["Position", "UV0"],
+  "samplers": [{ "name": "Sampler0" }],
+  "uniforms": [
+    { "name": "Size", "type": "float", "count": 2, "values": [1,1] },
+    { "name": "At", "type": "float", "count": 2, "values": [0.5,0.5] },
+    { "name": "Mode", "type": "float", "count": 1, "values": [0] },
+    { "name": "K", "type": "float", "count": 1, "values": [0] },
+    { "name": "Power", "type": "float", "count": 1, "values": [1] },
+    { "name": "Seed", "type": "float", "count": 1, "values": [0] },
+    { "name": "Hue", "type": "float", "count": 3, "values": [1,1,1] }
+  ]
+}

@@ -15,8 +15,7 @@ import java.util.Random;
  *                             in one colour on the band's beat, then erupts in spirit fire
  *   El Camino de Cempasúchil  a winding path of marigolds across the floor; the ectoplasm floods everything else, and the
  *                             path wilts from its start
- *   El Castillo               a fireworks tower in the middle: its wheels light tier by tier and spin spirals of sparks out
- *                             across the floor
+ *   El Castillo               the fireworks tower: only its measurements (boss/Castillo)
  *
  * Offsets are from the arena's middle (x, z), the arena an ellipse of half-axes a, b.
  */
@@ -41,16 +40,16 @@ public final class Fiesta {
     public static final double TILE = 6;
     /** Ticks before its first beat (he lands in the middle and the floor lights up). */
     public static final int PISTA_LEAD = 26;
-    public static final int PISTA_MEASURES = 9;
+    public static final int PISTA_MEASURES = 13;
 
     /** The tick (into the move) of beat {@code k}. */
     public static int pistaBeat(double k) { return PISTA_LEAD + (int) Math.round(k * BEAT); }
 
     /** Measure m: its tiles flash from this beat ... */
-    public static int warnBeat(int m) { return eruptBeat(m) - (m < 4 ? 2 : 1); }
+    public static double warnBeat(int m) { return eruptBeat(m) - (m < 8 ? 2 : 1.75); }
 
-    /** ... and erupt on this one (every other beat; the last three come every beat). */
-    public static int eruptBeat(int m) { return m < 6 ? 2 + m * 2 : 12 + (m - 5); }
+    /** ... and go up on this one (every other beat, then faster). */
+    public static double eruptBeat(int m) { return m < 8 ? 2 + m * 2 : 16 + (m - 7) * 1.75; }
 
     /** How long a tile's fire lasts (ticks). */
     public static final int ERUPT_TICKS = 6;
@@ -86,23 +85,37 @@ public final class Fiesta {
 
     // ------------------------------------------------------------------ El Camino de Cempasúchil
 
-    public static final int CAMINO_BLOOM = 40, CAMINO_FLOOD = 34, CAMINO_FULL = 64, CAMINO_WILT = 92, CAMINO_DRAIN = 232;
-    public static final double CAMINO_WIDTH = 2.6, WILT_SPEED = 0.8;
+    /** Bloomed by; the dead rising from .. to; it starts to wilt; it is over. */
+    public static final int CAMINO_BLOOM = 50, CAMINO_FLOOD = 44, CAMINO_FULL = 104, CAMINO_WILT = 98, CAMINO_DRAIN = 440;
+    /** Half as wide as it is; how fast it wilts (blocks a tick: a little slower than you run); half of what a skull takes out of it. */
+    public static final double CAMINO_WIDTH = 2.6, WILT_SPEED = 0.27, GAP = 1.6;
 
-    /** The path: points (x, z offsets) a block apart, from one end of the floor to the other, winding. Cached by key. */
+    /** {@code dice} (10 bits) and where it starts (offsets), in one number. */
+    public static int caminoSeed(int dice, double x, double z, double a, double b) {
+        double u = x / a, v = z / b;
+        int ang = Math.floorMod((int) Math.round(Math.atan2(v, u) / (Math.PI * 2) * 256), 256), r = (int) Math.round(Math.min(0.9, Math.hypot(u, v)) * 63);
+        return dice & 1023 | ang << 10 | r << 18;
+    }
+
+    /** The road: points (x, z offsets) a block apart, from where you were to the far side, winding. Cached by key. */
     public static double[][] camino(int seed, double a, double b) {
         long key = seed * 1000003L + Math.round(a * 10) * 1009L + Math.round(b * 10);
         Cached got = cached;
         if (got != null && got.key == key) return got.pts;
-        Random r = new Random(seed);
-        int n = 7;
-        double dir = r.nextBoolean() ? 1 : -1;
+        Random r = new Random(seed * 7919L);
+        double ang = (seed >> 10 & 255) / 256.0 * Math.PI * 2, f = (seed >> 18 & 63) / 63.0;
+        double sx = Math.cos(ang) * f * a, sz = Math.sin(ang) * f * b, ex = -Math.cos(ang) * 0.82 * a, ez = -Math.sin(ang) * 0.82 * b;
+        if (Math.hypot(ex - sx, ez - sz) < 48) {
+            ex = (sx > 0 ? -0.84 : 0.84) * a;
+            ez = 0.15 * b * (r.nextBoolean() ? 1 : -1);
+        }
+        int n = 6;
+        double dir = r.nextBoolean() ? 1 : -1, far = Math.hypot(ex - sx, ez - sz), px = -(ez - sz) / far, pz = (ex - sx) / far;
         List<double[]> ctrl = new ArrayList<>();
         for (int k = 0; k < n; k++) {
-            double x = (-0.82 + 1.64 * k / (n - 1)) * a * dir;
-            double z = (k % 2 == 0 ? 1 : -1) * (0.22 + 0.42 * r.nextDouble()) * b * (r.nextDouble() < 0.15 ? -1 : 1);
-            if (k == 0 || k == n - 1) z *= 0.5;
-            ctrl.add(new double[]{x, z});
+            double u = k / (n - 1.0), w = k == 0 || k == n - 1 ? 0 : (k % 2 == 0 ? 1 : -1) * dir * (4 + 2.5 * r.nextDouble());
+            double x = sx + (ex - sx) * u + px * w, z = sz + (ez - sz) * u + pz * w, over = Math.hypot(x / (a - 5), z / (b - 5));
+            ctrl.add(over > 1 && k > 0 ? new double[]{x / over, z / over} : new double[]{x, z});
         }
         List<double[]> pts = new ArrayList<>();
         for (int k = 0; k < n - 1; k++) {
@@ -141,7 +154,7 @@ public final class Fiesta {
     private static volatile Cached cached;
 
     /** How much of the path has bloomed (blocks from its start), t ticks into the move. */
-    public static double bloomed(double t, int len) { return Math.min(len, t / CAMINO_BLOOM * len); }
+    public static double bloomed(double t, int len) { return len >= 10000 ? t >= CAMINO_BLOOM ? 1e9 : t * 1.6 : Math.min(len, t / CAMINO_BLOOM * len); }
 
     /** Where the wilting has reached (blocks from its start). */
     public static double wilted(double t) { return Math.max(0, (t - CAMINO_WILT) * WILT_SPEED); }
@@ -154,28 +167,48 @@ public final class Fiesta {
         return (float) Math.max(0, 1 - (t - CAMINO_DRAIN) / 16.0);
     }
 
-    /** Whether a point (offsets) is on the living path. */
-    public static boolean onCamino(double[][] path, double x, double z, double t) {
-        int from = (int) Math.floor(wilted(t));
-        double w = CAMINO_WIDTH;
-        for (int i = Math.max(0, from); i < path.length; i++) {
-            double dx = path[i][0] - x, dz = path[i][1] - z;
-            if (dx * dx + dz * dz <= w * w) return true;
+    /** The pieces he blows out of it: the middle of each, as so many blocks along. */
+    public static int[] caminoGaps(int seed, int len) {
+        Random r = new Random(seed * 31L + 5);
+        List<Integer> l = new ArrayList<>();
+        for (int i = 17 + r.nextInt(4); i < len - 9; i += 10 + r.nextInt(5)) l.add(i);
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** When: a second and a half before you would be there. */
+    public static int gapAt(int i) { return 80 + (int) (i * 3.57); }
+
+    public static int nearest(double[][] path, double x, double z) {
+        int at = 0;
+        double best = 1e9;
+        for (int i = 0; i < path.length; i++) {
+            double d = (path[i][0] - x) * (path[i][0] - x) + (path[i][1] - z) * (path[i][1] - z);
+            if (d < best) {
+                best = d;
+                at = i;
+            }
         }
-        return false;
+        return at;
+    }
+
+    /** Whether that much of it along is still there. */
+    public static boolean blooms(int[] gaps, double i, double t) {
+        if (i < wilted(t) || i > bloomed(t, 10000)) return false;
+        for (int g : gaps) if (t >= gapAt(g) && Math.abs(i - g) < GAP) return false;
+        return true;
+    }
+
+    /** Whether a point (offsets) is on what is left of it. */
+    public static boolean onCamino(double[][] path, int[] gaps, double x, double z, double t) {
+        int i = nearest(path, x, z);
+        return Math.hypot(path[i][0] - x, path[i][1] - z) <= CAMINO_WIDTH + 0.2 && blooms(gaps, i, t);
     }
 
     // ------------------------------------------------------------------ El Castillo
 
-    /**
-     * (2026-10-05, the user: "much more visually obvious... that structure is important"; Papon → the castillo → the attack) The
-     * tower rises to RISE; on top of it he lights the fuse at FUSE, and it burns down the tower to the first wheel (TIER_START);
-     * each spark is thrown off a wheel's tip and drops to the floor in DROP ticks before it skims across it (where it hits).
-     */
-    public static final int CASTILLO_TIERS = 4, TIER_EVERY = 36, TIER_START = 48, TIER_RUN = 92, SPARK_EVERY = 3, RISE = 26, FUSE = 32, DROP = 7;
-    public static final int CROWN = 196, BURST = 252;
-    public static final double SPARK_Y = 1.1, SPARK_HIT = 1.1;
-    /** The tower: half its width, its wheels' reach (tier 0; each tier out a little more), its height to the crown. */
+    /** The tower (boss/Castillo, client/PropRenderer): up by RISE, its fuse lit at FUSE, its wheels one after another from TIER_START. */
+    public static final int CASTILLO_TIERS = 4, TIER_EVERY = 5, TIER_START = 44, RISE = 26, FUSE = 32;
+    /** Half its width, its wheels' reach, its height to the crown. */
     public static final double TOWER_HALF = 2.8, WHEEL_R = 4.6, TOWER_TOP = 26;
 
     public static int tierStart(int tier) { return TIER_START + tier * TIER_EVERY; }
@@ -184,35 +217,4 @@ public final class Fiesta {
 
     /** Each tier's wheel: its height on the tower (blocks over the floor). */
     public static double tierHeight(int tier) { return 4.5 + tier * 5.2; }
-
-    public static double wheelR(int tier) { return WHEEL_R + tier * 0.45; }
-
-    /** A spark from tier {@code tier}'s wheel, sent at tick {@code emit}, arm {@code arm}, at tick {@code t}: x, z offsets (or null). */
-    public static double[] spark(int seed, int tier, int emit, int arm, double t, double a, double b) {
-        double age = t - emit;
-        if (age < 0) return null;
-        double v = 0.5 + 0.09 * tier;
-        double r = wheelR(tier) * 0.85 + Math.max(0, age - DROP * 0.5) * v;
-        int spin = (tier & 1) == 0 ? 1 : -1;
-        double base = (seed % 360) * Math.PI / 180 + tier * 0.6;
-        double ang = base + spin * (emit - tierStart(tier)) * 0.045 + arm * Math.PI * 2 / arms(tier) - spin * age * 0.006;
-        double x = Math.cos(ang) * r, z = Math.sin(ang) * r;
-        if (!onSand(x, z, a, b, 0.5)) return null;
-        return new double[]{x, z};
-    }
-
-    /** Every live spark at tick t: [x, z, tier, id, age]. */
-    public static List<double[]> sparks(int seed, double t, double a, double b) {
-        List<double[]> out = new ArrayList<>();
-        for (int tier = 0; tier < CASTILLO_TIERS; tier++) {
-            int s0 = tierStart(tier);
-            for (int emit = s0; emit <= Math.min(t, s0 + TIER_RUN); emit += SPARK_EVERY) {
-                for (int arm = 0; arm < arms(tier); arm++) {
-                    double[] p = spark(seed, tier, emit, arm, t, a, b);
-                    if (p != null) out.add(new double[]{p[0], p[1], tier, tier * 100000 + emit * 16 + arm, t - emit});
-                }
-            }
-        }
-        return out;
-    }
 }

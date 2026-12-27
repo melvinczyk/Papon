@@ -39,7 +39,9 @@ import org.joml.Vector3f;
  */
 public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public static final int RISE = 0, IDLE = 1, CHARGE = 2, LASER = 3, SLAM_L = 4, SLAM_R = 5, SINK = 6, SWIPE_L = 7, SWIPE_R = 8,
-            SLAM_BOTH = 9, ROAR = 10, GRAB = 11, LUNGE = 12, HEED = 13, STOMP = 14;
+            SLAM_BOTH = 9, ROAR = 10, GRAB = 11, LUNGE = 12, HEED = 13, STOMP = 14, CLAP = 15, PIECES = 16, STUCK = 17, REEL = 18, HEAVE = 19, BRACE = 20;
+    /** (BRACE) Its claws into the floor where it is told, by then; till then; back by then (boss/Eclipse). */
+    public static final int BRACE_DOWN = 20, BRACE_HOLD = 96, BRACE_T = 110;
     /**
      * Ticks a rise and a sink take; a slam: the hand up, then down onto its mark at {@link #SLAM_HIT}, held, back.
      * The rise (2026-10-05, the user: "he should dig his way out of the ground instead of simply appearing... the arena ground
@@ -86,6 +88,23 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
      * upright where it ended (LUNGE_T).
      */
     public static final int LUNGE_GO = 22, LUNGE_STOP = 36, LUNGE_T = 64;
+    /**
+     * La Palmada (CLAP, 2026-12-27): its hands out to either side of a spot ({@link #handMark}, both the same) as far as they go (CLAP_OUT), held there, and together over it (CLAP_GO to CLAP_HIT), a
+     * wall of bone from each side; shut till CLAP_BACK. Out of it is toward it or away from it.
+     */
+    public static final int CLAP_OUT = 13, CLAP_GO = 19, CLAP_HIT = 27, CLAP_BACK = 37, CLAP_T = 48;
+    public static final double CLAP_WIDE = 16, CLAP_HALF = 4.4;
+    /**
+     * Se Desarma (PIECES): it comes apart: the trunk goes down into the rift, the hat with it, its skull and its hands drop to the floor (PIECES_LOOSE) and are after you, each on its own
+     * (boss/Gigante moves them: {@link #loose}); at PIECES_GATHER they are pulled back together.
+     */
+    public static final int PIECES_LOOSE = 26, PIECES_GATHER = 236, PIECES_T = 274;
+    /** La mano atorada (STUCK): a hand of its fast in the floor after both came down, for as long as it takes to pull it out; shattered before that, it reels (REEL). */
+    public static final int STUCK_T = 84, REEL_T = 78;
+    /** A shattered hand is this long gone, and this long growing back. */
+    public static final int HANDLESS = 420, REGROW = 40;
+    /** The skull's middle over the floor as it rolls. */
+    public static final double SKULL_LIES = 5.6;
     /** Both hands: up over its head to {@link #SLAM2_UP}, held, down onto their marks at {@link #SLAM2_HIT}, back by SLAM2_T. */
     public static final int SLAM2_UP = 16, SLAM2_HIT = 30, SLAM2_T = 56;
     /** A roar: thrown back, arms wide, then forward at you. */
@@ -95,7 +114,9 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     /** How far round the swipe goes, either side of straight ahead (radians). */
     public static final double SWIPE_ARC = Math.toRadians(80);
     /** The skull's centre over the floor (the giant stands on the floor), and forward of it. */
-    public static final double HEAD_Y = 27, HEAD_FWD = 2.4;
+    public static final double HEAD_Y = 31.4, HEAD_FWD = 1.9;
+    /** From the top of its neck to the skull's middle, by the skull's own axes (blocks): it turns on its neck, not about its middle. */
+    public static final double NECK_UP = 4.44, NECK_FWD = 1.6;
     /** The shoulders: over the floor, out to each side. */
     public static final double SHOULDER_Y = 18.5, SHOULDER_OUT = 10.5;
     /** Its arms: upper arm and forearm (blocks). */
@@ -138,6 +159,10 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     private static final EntityDataAccessor<Integer> DATA_HELD = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.BOOLEAN);
     /** How far whoever it holds has struggled free (0..100). */
+    /** (HEAVE) The dance's: held still (boss/Baile). */
+    private static final EntityDataAccessor<Boolean> DATA_CALM = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.BOOLEAN);
+    /** (HEAVE) Ticks into it that it let the piece of floor go, or -1. */
+    private static final EntityDataAccessor<Integer> DATA_LET = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STRUGGLE = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     /** The rift it came up through: the game tick it closes (low 31 bits; 0 never) and how long it was open for. */
     private static final EntityDataAccessor<Integer> DATA_PORTAL_END = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
@@ -146,6 +171,18 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     private static final EntityDataAccessor<Integer> DATA_CLAW = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT);
     /** On its legs ({@link #FEMUR}): the spawn egg's giant. */
     private static final EntityDataAccessor<Boolean> DATA_WALKER = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.BOOLEAN);
+    /** In pieces: its skull, its left hand, its right (where each is), and the skull's yaw, how far it has rolled and its jaw (degrees); the hands' yaws. */
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Vector3f>[] DATA_LOOSE = new EntityDataAccessor[]{SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.VECTOR3),
+            SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.VECTOR3), SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.VECTOR3)};
+    private static final EntityDataAccessor<Vector3f> DATA_ROLL = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> DATA_CRAWL = SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.VECTOR3);
+    /** The game tick each hand was shattered (0: it has it). */
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Integer>[] DATA_BROKEN = new EntityDataAccessor[]{SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT),
+            SynchedEntityData.defineId(SpiritGiantEntity.class, EntityDataSerializers.INT)};
+    /** Client: the pieces last tick and this one. */
+    private final Vec3[] looseO = new Vec3[5], looseN = new Vec3[5];
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** The walker's feet, both sides: where each sole is (now, last tick), a step's start and end, its yaw, how far through a step (-1 planted). */
     private final Vec3[] feet = new Vec3[2], feetO = new Vec3[2], stepFrom = new Vec3[2], stepTo = new Vec3[2];
@@ -215,10 +252,16 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         entityData.define(DATA_HELD, -1);
         entityData.define(DATA_CAUGHT, false);
         entityData.define(DATA_STRUGGLE, 0);
+        entityData.define(DATA_LET, -1);
+        entityData.define(DATA_CALM, false);
         entityData.define(DATA_PORTAL_END, 0);
         entityData.define(DATA_PORTAL_LEN, 0);
         entityData.define(DATA_CLAW, -1);
         entityData.define(DATA_WALKER, false);
+        for (int i = 0; i < 3; i++) entityData.define(DATA_LOOSE[i], new Vector3f());
+        entityData.define(DATA_ROLL, new Vector3f());
+        entityData.define(DATA_CRAWL, new Vector3f());
+        for (int i = 0; i < 2; i++) entityData.define(DATA_BROKEN[i], 0);
     }
 
     // ------------------------------------------------------------------ the rift's clock (2026-10-06)
@@ -454,6 +497,95 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     private static float smooth(float k) {
         k = Mth.clamp(k, 0, 1);
         return k * k * (3 - 2 * k);
+    }
+
+    // ------------------------------------------------------------------ in pieces, and without a hand (2026-12-27)
+
+    /** How far it has come apart (0 whole .. 1 in pieces). */
+    public float apart(float partial) {
+        if (act() != PIECES) return 0;
+        float t = actTime(partial);
+        return t < PIECES_GATHER ? Mth.square(Mth.clamp(t / PIECES_LOOSE, 0, 1)) : 1 - smooth((t - PIECES_GATHER) / (PIECES_T - PIECES_GATHER - 6F));
+    }
+
+    /** Whether its pieces are about on their own. */
+    public boolean loose() { return act() == PIECES && actTime(0) >= PIECES_LOOSE && actTime(0) < PIECES_GATHER; }
+
+    /** Piece {@code k} (0 the skull, 1 its left hand, 2 its right; 3 the skull's turning, 4 the hands'), eased between ticks. */
+    private Vec3 piece(int k, float partial) {
+        if (level().isClientSide && looseN[k] != null) return looseO[k].lerp(looseN[k], partial);
+        return new Vec3(entityData.get(k < 3 ? DATA_LOOSE[k] : k == 3 ? DATA_ROLL : DATA_CRAWL));
+    }
+
+    public Vec3 piece(int k) { return piece(k, 0); }
+
+    /** Server: piece {@code k} is here now. Yaws are never wrapped, so nothing spins the long way round between two ticks. */
+    public void piece(int k, Vec3 at) { entityData.set(k < 3 ? DATA_LOOSE[k] : k == 3 ? DATA_ROLL : DATA_CRAWL, at.toVector3f()); }
+
+    public void comeApart(Vec3 skull, Vec3 left, Vec3 right) {
+        float yaw = entityData.get(DATA_FACING);
+        piece(0, skull);
+        piece(1, left);
+        piece(2, right);
+        piece(3, new Vec3(yaw, 0, 20));
+        piece(4, new Vec3(yaw, yaw, 0));
+        act(PIECES);
+    }
+
+    /** The way a loose hand crawls. */
+    public Vec3 crawl(int i, float partial) {
+        Vec3 c = piece(4, partial);
+        return act() == PIECES ? Vec3.directionFromRotation(0, (float) (i == 0 ? c.x : c.y)) : forward(partial);
+    }
+
+    /** In pieces: how wide its jaw is (degrees). */
+    public float looseJaw(float partial) { return (float) piece(3, partial).z; }
+
+    /** How much of hand {@code i} it has (0: shattered .. 1). */
+    public float whole(int i, float partial) {
+        int at = entityData.get(DATA_BROKEN[i]);
+        if (at == 0) return 1;
+        float d = ((now31() - at) & 0x7FFFFFFF) + partial;
+        return smooth((d - HANDLESS) / REGROW);
+    }
+
+    public boolean hasHands() { return whole(0, 0) >= 1 && whole(1, 0) >= 1; }
+
+    /** The hand held fast in the floor. */
+    public void stuck(int i) {
+        entityData.set(DATA_GRAB_HAND, i);
+        act(STUCK);
+    }
+
+    /** ...is no more. */
+    public void shatter(int i) {
+        entityData.set(DATA_BROKEN[i], Math.max(1, now31()));
+        entityData.set(DATA_GRAB_HAND, i);
+        act(REEL);
+    }
+
+    /** La Palmada about {@code at} (on the floor). */
+    public void clap(Vec3 at) {
+        handTarget(0, at);
+        handTarget(1, at);
+        act(CLAP);
+    }
+
+    /** Hand {@code i} in La Palmada. */
+    private Vec3 clapping(int i, Vec3 rest, float t, float partial) {
+        Vec3 side = right(partial).scale(i == 0 ? 1 : -1), mid = handMark(i).add(0, 3.4, 0).subtract(forward(partial).scale(1.5));
+        Vec3 wide = mid.add(side.scale(CLAP_WIDE)).add(0, 1.2, 0), shut = mid.add(side.scale(1.15));
+        if (t < CLAP_OUT) return rest.lerp(wide, smooth(t / CLAP_OUT)).add(0, 5 * Math.sin(Math.PI * t / CLAP_OUT), 0);
+        if (t < CLAP_GO) return wide.add(side.scale(1.4 * smooth((t - CLAP_OUT) / (CLAP_GO - CLAP_OUT))));
+        if (t < CLAP_HIT) return mid.add(side.scale(clapAt(t)));
+        if (t < CLAP_BACK) return shut.add(side.scale(0.25 * Math.sin(t * 2.6) * (1 - (t - CLAP_HIT) / (CLAP_BACK - CLAP_HIT))));
+        return shut.lerp(rest, smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
+    }
+
+    /** How far each hand still is from the middle as they come together. */
+    public static double clapAt(float t) {
+        double k = Mth.clamp((t - CLAP_GO) / (CLAP_HIT - CLAP_GO), 0, 1);
+        return Mth.lerp(k * k, CLAP_WIDE + 1.4, 1.15);
     }
 
     // ------------------------------------------------------------------ on its legs (the walker, 2026-10-06)
@@ -758,11 +890,11 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public Vec3 base(float partial) {
         Vec3 at = level().isClientSide && baseN != null ? baseO.lerp(baseN, partial) : syncedBase();
         int a = act();
-        if (a != GRAB && a != LUNGE) return at;
+        if (a != GRAB && a != LUNGE && a != HEAVE && a != BRACE) return at;
         Vector3f to = entityData.get(DATA_GRAB_TO);
         if (to.lengthSquared() == 0) return at;
         float t = actTime(partial);
-        return at.lerp(new Vec3(to), a == GRAB ? wade(t) : lunge(t));
+        return at.lerp(new Vec3(to), a == GRAB ? wade(t) : a == HEAVE || a == BRACE ? smooth(t / (a == BRACE ? 18F : 26F)) : lunge(t));
     }
 
     private Vec3 syncedBase() {
@@ -782,7 +914,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public float facing(float partial) {
         float yaw = level().isClientSide && baseN != null ? Mth.rotLerp(partial, facingO, facingN) : entityData.get(DATA_FACING);
         int a = act();
-        if (a != GRAB && a != LUNGE) return yaw;
+        if (a != GRAB && a != LUNGE && a != HEAVE && a != BRACE) return yaw;
         float k = smooth(actTime(partial) / (a == LUNGE ? 12F : 18F));
         return yaw + Mth.wrapDegrees(entityData.get(DATA_GRAB_YAW) - yaw) * k;
     }
@@ -808,6 +940,13 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 wading = go;
             }
         }
+    }
+
+    /** Round on the spot toward {@code at}, whatever it is doing. */
+    public void turnTo(Vec3 at, float most) {
+        Vec3 b = syncedBase();
+        float yaw = entityData.get(DATA_FACING), want = (float) (Mth.atan2(at.z - b.z, at.x - b.x) * Mth.RAD_TO_DEG) - 90F;
+        entityData.set(DATA_FACING, yaw + Mth.clamp(Mth.wrapDegrees(want - yaw), -most, most));
     }
 
     /** La Embestida: throws itself through the floor to {@code to}. */
@@ -845,6 +984,14 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             case RISE -> t < DIG_HEAVE ? 3.0 : 3.0 * (1 - smooth((t - DIG_HEAVE - 30) / 30F));       // hunched over its hands as it hauls
             case GRAB -> grabLean(t);
             case HEED -> 1.2 * Math.sin(Math.PI * Mth.clamp(t / HEED_T, 0, 1));
+            case CLAP -> t < CLAP_GO ? -2.2 * smooth(t / CLAP_OUT) : t < CLAP_HIT ? -2.2 + 7.4 * smooth((t - CLAP_GO) / (CLAP_HIT - CLAP_GO)) : 5.2 * (1 - smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
+            // bent over the hand it cannot pull out, heaving at it
+            case STUCK -> 4.6 - 2.4 * Math.max(0, Math.sin(t * 0.42)) - (t > STUCK_T - 10 ? 4.6 * smooth((t - STUCK_T + 10) / 10F) : 0);
+            // down on its elbows, its head being pulled up off its neck
+            case BRACE -> 4.5 * smooth(t / BRACE_DOWN) * (1 - smooth((t - BRACE_HOLD) / 12F)) - 2.5 * smooth((t - 34) / 16F) * (1 - smooth((t - BRACE_HOLD) / 12F)) + 0.3 * Math.sin(t * 1.3);
+            // down over it to dig, back under the weight of it, over its near edge with its teeth
+            case HEAVE -> t < LosaEntity.LIFT ? 7 * smooth(t / 26F) : t < LosaEntity.UP ? 7 - 8 * smooth((t - LosaEntity.LIFT) / 40F) : -1 + (entityData.get(DATA_CALM) ? 0 : 9.5 * LosaEntity.bite(t));
+            case REEL -> t < 12 ? 4.6 - 9.4 * smooth(t / 12F) : -4.8 * (1 - smooth((t - 48) / (REEL_T - 48F)));
             case SINK -> t < DRAG_SEIZE ? -2.6 * smooth(t / DRAG_SEIZE) : t < DRAG_CLING ? -2.6 + 8.6 * smooth((t - DRAG_SEIZE) / (DRAG_CLING - DRAG_SEIZE))
                     : t < DRAG_TEAR_L ? 6.0 : 6.0 * (1 - smooth((t - DRAG_TEAR_L) / 30F));
             case LUNGE -> t < LUNGE_GO ? -3.2 * smooth(t / LUNGE_GO) : t < LUNGE_STOP ? -3.2 + 12.2 * smooth((t - LUNGE_GO) / (LUNGE_STOP - LUNGE_GO))
@@ -882,6 +1029,47 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
 
     /** Where La Mano wades to or La Embestida ends (what {@link #grab} and {@link #lungeTo} sync), zero when it is going nowhere. */
     public Vec3 goingTo() { return new Vec3(entityData.get(DATA_GRAB_TO)); }
+
+    /** Takes hold of the floor in front of {@code to}, facing {@code yaw}: hung from the sky (boss/Losa). */
+    public void heave(Vec3 to, float yaw) { heave(to, yaw, false); }
+
+    void heave(Vec3 to, float yaw, boolean calm) {
+        entityData.set(DATA_CALM, calm);
+        entityData.set(DATA_GRAB_TO, to.toVector3f());
+        entityData.set(DATA_GRAB_YAW, yaw);
+        entityData.set(DATA_LET, -1);
+        act(HEAVE);
+    }
+
+    void brace(Vec3 to, float yaw) {
+        if (act() == BRACE) settleGrab();
+        entityData.set(DATA_GRAB_TO, to.toVector3f());
+        entityData.set(DATA_GRAB_YAW, yaw);
+        act(BRACE);
+    }
+
+    /** (BRACE) Hand {@code i}: up and over, claws into the floor, and there, dragged at. */
+    private Vec3 bracing(int i, Vec3 rest, float t) {
+        Vec3 in = handMark(i).add(0, 1.1, 0);
+        double k = t < BRACE_DOWN ? smooth(t / BRACE_DOWN) : 1 - smooth((t - BRACE_HOLD) / (BRACE_T - BRACE_HOLD)), pull = Mth.clamp((t - 34) / 20F, 0, 1);
+        return rest.lerp(in, k).add(0.14 * pull * k * Math.sin(t * 2.3 + i), (t < BRACE_DOWN ? 9 * Math.sin(Math.PI * t / BRACE_DOWN) : 0) + 0.2 * pull * k * Math.sin(t * 1.7 + i), 0);
+    }
+
+    void letFall() { if (entityData.get(DATA_LET) < 0) entityData.set(DATA_LET, (int) actTime(0)); }
+
+    void heaved() {
+        if (act() != HEAVE && act() != BRACE) return;
+        settleGrab();
+        act(IDLE);
+    }
+
+    /** (HEAVE) Hand {@code i}: on its side of the piece of floor it holds (boss/LosaEntity). */
+    private Vec3 heaving(int i, Vec3 rest, float t, float partial) {
+        int side = i == 0 ? 1 : -1, let = entityData.get(DATA_LET);
+        double[] h = LosaEntity.hand(side, t, let < 0 ? -1 : t - let, entityData.get(DATA_CALM));
+        Vec3 at = base(partial).add(right(partial).scale(h[0])).add(0, h[1], 0).add(forward(partial).scale((entityData.get(DATA_CALM) ? LosaEntity.STAGE_FWD : LosaEntity.FWD) + h[2]));
+        return h[3] > 0 ? at.lerp(rest, h[3]) : at;
+    }
 
     /**
      * La Mano: it wades to {@code to} (turned to face {@code faceTo}) and its hand {@code hand} comes down on {@code mark}
@@ -956,9 +1144,24 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
 
     /** The skull's centre (world), bobbing as it breathes, leaning with what it does. */
     public Vec3 head(float partial) {
+        Vec3 h = level(partial);
+        float k = 1 - apart(partial);
+        if (k <= 0) return h;
+        Vec3[] ax = skullAxes(partial);
+        Vec3 up = torsoUp(partial), f = torsoForward(partial);
+        return h.add(ax[1].subtract(up).scale(NECK_UP * k)).add(ax[2].subtract(f).scale(NECK_FWD * k));
+    }
+
+    /** Where its head is as it looks straight ahead. */
+    private Vec3 level(float partial) {
         double breath = fury() >= 3 ? 0.11 : fury() == 2 ? 0.08 : 0.05;
         double bob = Math.sin((tickCount + partial) * breath) * 0.5;
         if (walker()) return pelvis(partial).add(torsoForward(partial).scale(HEAD_FWD)).add(torsoUp(partial).scale(HEAD_Y)).add(0, bob, 0);
+        if (act() == PIECES) {
+            float t = actTime(partial), k = apart(partial);
+            Vec3 on = base(partial).add(forward(partial).scale(HEAD_FWD)).add(0, HEAD_Y + bob, 0);
+            return on.lerp(piece(0, partial), k).add(0, t >= PIECES_GATHER ? 7 * Math.sin(Math.PI * k) : 0, 0);
+        }
         return base(partial).add(forward(partial).scale(HEAD_FWD + lean(partial))).add(0, HEAD_Y - sunk(partial) + bob - Math.abs(lean(partial)) * 0.25, 0);
     }
 
@@ -983,6 +1186,11 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                     : caught() ? caughtPitch(t) : -0.45F * (1 - smooth((t - GRAB_CLOSE - 12) / 26F));
             case LUNGE -> t < LUNGE_GO ? 0.4F * smooth(t / LUNGE_GO) : t < LUNGE_STOP ? 0.4F - 0.8F * smooth((t - LUNGE_GO) / 6F)
                     : -0.4F * (1 - smooth((t - LUNGE_STOP) / (LUNGE_T - LUNGE_STOP)));
+            case CLAP -> t < CLAP_GO ? 0.22F * smooth(t / CLAP_OUT) : t < CLAP_HIT ? 0.22F - 0.5F * smooth((t - CLAP_GO) / (CLAP_HIT - CLAP_GO)) : -0.28F * (1 - smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
+            case STUCK -> -0.35F + 0.3F * (float) Math.max(0, Math.sin(t * 0.42));
+            case BRACE -> 0.55F * smooth((t - 30) / 14F) * (1 - smooth((t - BRACE_HOLD) / 12F));
+            case HEAVE -> t < LosaEntity.UP ? -0.4F * (1 - smooth((t - LosaEntity.LIFT) / 40F)) * smooth(t / 20F) : (float) (-0.12 - (entityData.get(DATA_CALM) ? 0 : 0.35 * LosaEntity.bite(t)));
+            case REEL -> t < 12 ? -0.35F + 1.1F * smooth(t / 12F) : (0.75F + 0.06F * Mth.sin(t * 1.9F)) * (1 - smooth((t - 48) / (REEL_T - 48F)));
             // the nod to him: down and back up
             case HEED -> -0.3F * Mth.sin(Mth.PI * Mth.clamp((t - HEED_NOD + 5) / 10F, 0, 1));
             // thrown back as they seize it, glaring at you as it holds on, screaming up at the sky as it goes
@@ -1029,7 +1237,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     }
 
     private float[] lookWant() {
-        Vec3 h = walker() ? head(0) : base().add(forward().scale(HEAD_FWD)).add(0, HEAD_Y, 0);
+        Vec3 h = walker() ? level(0) : base().add(forward().scale(HEAD_FWD)).add(0, HEAD_Y, 0);
         Vec3 d = aim().subtract(h);
         Vec3 f = forward(), r = right();
         double fc = d.dot(f), rc = d.dot(r);
@@ -1038,15 +1246,30 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         return new float[]{yaw, pitch};
     }
 
-    /** A point in the skull (skull units: right, up, forward) in the world, the skull turned to look. */
-    public Vec3 skull(double x, double y, double z, float partial) {
+    /** The skull's own axes in the world (unit: right, up, forward), turned to look; in pieces, turned as it rolls. */
+    public Vec3[] skullAxes(float partial) {
         float[] lk = look(partial);
-        double cy = Math.cos(lk[0]), sy = Math.sin(lk[0]), cp = Math.cos(lk[1]), sp = Math.sin(lk[1]);
         // pitch about the skull's right axis, then yaw about up
-        double y1 = y * cp + z * sp, z1 = -y * sp + z * cp;
-        double x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;
+        double cy = Math.cos(lk[0]), sy = Math.sin(lk[0]), cp = Math.cos(lk[1]), sp = Math.sin(lk[1]);
         Vec3 f = forward(partial), r = right(partial);
-        return head(partial).add(r.scale(x2 * V)).add(0, y1 * V, 0).add(f.scale(z2 * V));
+        Vec3 x = r.scale(cy).subtract(f.scale(sy)), y = r.scale(-sp * sy).add(UP.scale(cp)).subtract(f.scale(sp * cy)), z = r.scale(cp * sy).add(UP.scale(sp)).add(f.scale(cp * cy));
+        float k = apart(partial);
+        if (k <= 0) return new Vec3[]{x, y, z};
+        Vec3 roll = piece(3, partial), lf = Vec3.directionFromRotation(0, (float) roll.x), lx = new Vec3(-lf.z, 0, lf.x);
+        double a = roll.y * Mth.DEG_TO_RAD;
+        Vec3 ly = UP.scale(Math.cos(a)).add(lf.scale(Math.sin(a))), lz = lf.scale(Math.cos(a)).subtract(UP.scale(Math.sin(a)));
+        if (k >= 1) return new Vec3[]{lx, ly, lz};
+        y = y.lerp(ly, k).normalize();
+        z = z.lerp(lz, k);
+        z = z.subtract(y.scale(z.dot(y)));
+        z = z.lengthSqr() < 1e-4 ? lz : z.normalize();
+        return new Vec3[]{z.cross(y), y, z};
+    }
+
+    /** A point in the skull (skull units: right, up, forward) in the world. */
+    public Vec3 skull(double x, double y, double z, float partial) {
+        Vec3[] ax = skullAxes(partial);
+        return head(partial).add(ax[0].scale(x * V)).add(ax[1].scale(y * V)).add(ax[2].scale(z * V));
     }
 
     /** Eye {@code side} (-1 its right, 1 its left): deep in its socket. */
@@ -1125,6 +1348,27 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             if (walker() && t > RISE_T - 14) return flat.lerp(rest, smooth((t - RISE_T + 14) / (STAND_T + 6F)));
             // pressing down as it heaves: a little give in the arms at each pull
             return flat.add(0, -0.4 * Math.abs(Math.sin(Math.PI * Mth.clamp((t - DIG_HEAVE) / 30F, 0, 2))), 0);
+        }
+        if (a == PIECES) {
+            float k = apart(partial);
+            return rest.lerp(piece(1 + i, partial), k).add(0, t >= PIECES_GATHER ? 6 * Math.sin(Math.PI * k) : 0, 0);
+        }
+        if (a == CLAP) return clapping(i, rest, t, partial);
+        if (a == BRACE) return bracing(i, rest, t);
+        if (a == HEAVE) return heaving(i, rest, t, partial);
+        if (a == STUCK) {
+            // wrenching at it; the other braced on the floor beside it; out at the last
+            double heave = Math.max(0, Math.sin(t * 0.42));
+            if (i != grabHand()) return rest.lerp(handMark(1 - i).add(0, 0.9, 0).add(right(partial).scale((i == 0 ? 1 : -1) * 7)).subtract(forward(partial).scale(3)), smooth(t / 12F) * (1 - smooth((t - STUCK_T + 10) / 10F)));
+            Vec3 in = handMark(i).add(0, 0.5 + 0.7 * heave + 0.12 * Math.sin(t * 2.9), 0);
+            return t < STUCK_T - 10 ? in : in.lerp(rest, smooth((t - STUCK_T + 10) / 10F));
+        }
+        if (a == REEL) {
+            // the stump flung up over its head, the other hand clapped to it
+            Vec3 stump = shoulder(i, partial).add(right(partial).scale((i == 0 ? 1 : -1) * 6)).add(forward(partial).scale(5)).add(0, 14 + Math.sin(t * 1.5) * 0.6, 0);
+            double k = smooth(t / 10F) * (1 - smooth((t - 52) / (REEL_T - 52F)));
+            Vec3 to = i == grabHand() ? stump : shoulder(1 - i, partial).add(forward(partial).scale(8)).add(0, 4, 0);
+            return (i == grabHand() ? handMark(i).add(0, 0.6, 0).lerp(rest, smooth((t - 40) / 20F)) : rest).lerp(to, k);
         }
         if (a == GRAB && i == grabHand()) {
             Vec3 mark = handMark(i).add(0, 0.8, 0);
@@ -1256,6 +1500,11 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             facingO = facingN;
             baseN = b;
             facingN = fc;
+            for (int k = 0; k < 5; k++) {
+                Vec3 at = new Vec3(entityData.get(k < 3 ? DATA_LOOSE[k] : k == 3 ? DATA_ROLL : DATA_CRAWL));
+                looseO[k] = looseN[k] == null || looseN[k].distanceToSqr(at) > 400 && k < 3 || act() != PIECES ? at : looseN[k];
+                looseN[k] = at;
+            }
             if (walker()) tickFeet();
             lookYawO = lookYaw;
             lookPitchO = lookPitch;
@@ -1322,6 +1571,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 level.playSound(null, h.x, h.y, h.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8.0F, 0.3F);
                 level.playSound(null, base().x, base().y, base().z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.35F);
                 PaponNetwork.shake(level, base(), 110, 1.0F, 20);
+                PaponNetwork.impact(level, base(), 1.5F, 0x7CF0FF);
             }
             if (t >= LUNGE_T) {
                 settleGrab();
@@ -1349,6 +1599,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 Fx.chunks(level, at.add(0, 0.5, 0), 22, 0.7F, 0x2C2438, 1.0);
                 Fx.shock(level, at, 7F, 0x7CF0FF);
                 PaponNetwork.shake(level, at, 80, 0.9F, 18);
+                PaponNetwork.impact(level, at, 2, 0x7CF0FF);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.45F);
             }
             if (t >= (caught() ? GRAB_T_HELD : GRAB_T_MISS)) {
@@ -1362,6 +1613,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Fx.flash(level, at.add(0, 1, 0), 2.5F);
             Fx.chunks(level, at.add(0, 0.5, 0), 18, 0.6F, 0x2C2438, 0.9);
             PaponNetwork.shake(level, at, 60, 0.8F, 16);
+            PaponNetwork.impact(level, at, 2, 0x7CF0FF);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.5F);
         }
         if (act() == SLAM_BOTH && (int) t == SLAM2_HIT) {
@@ -1369,6 +1621,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                 Vec3 at = handMark(i);
                 Fx.flash(level, at.add(0, 1, 0), 3.5F);
                 Fx.chunks(level, at.add(0, 0.5, 0), 24, 0.7F, 0x2C2438, 1.1);
+                PaponNetwork.impact(level, at, 2.4F, 0x7CF0FF);
             }
             Vec3 mid = handMark(0).lerp(handMark(1), 0.5);
             PaponNetwork.shake(level, mid, 90, 1.0F, 22);
@@ -1378,8 +1631,12 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         if (act() == ROAR && (int) t == 26) PaponNetwork.shake(level, base(), 120, 0.7F, 30);
         if (act() == SLAM_L || act() == SLAM_R) { if (t >= SLAM_T) act(IDLE); }
         if (act() == SLAM_BOTH && t >= SLAM2_T) act(IDLE);
-        if (act() == ROAR && t >= ROAR_T) act(IDLE);
+        if (act() == ROAR && t >= ROAR_T || act() == CLAP && t >= CLAP_T || act() == PIECES && t >= PIECES_T || act() == STUCK && t >= STUCK_T || act() == REEL && t >= REEL_T) act(IDLE);
         if (act() == STOMP && t >= STOMP_T) act(IDLE);
+        if (act() == BRACE && t >= BRACE_T) {
+            settleGrab();
+            act(IDLE);
+        }
         if (act() == SWIPE_L || act() == SWIPE_R) {
             if ((int) t == SWIPE_FROM) level.playSound(null, base().x, base().y + 4, base().z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 6.0F, 0.3F);
             if (t >= SWIPE_T) act(IDLE);
@@ -1453,6 +1710,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             else if (level.getEntity(ownerId) instanceof PaponBossEntity boss) boss.giantGrasp(level, m);
             level.playSound(null, m.x, floor, m.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.45F);
             PaponNetwork.shake(level, m, 90, 0.9F, 14);
+            PaponNetwork.impact(level, new Vec3(m.x, floor, m.z), 2, 0x7CF0FF);
         }
         if (t == DRAG_TEAR_L || t == DRAG_TEAR_R) {
             // a hand torn off its hold
@@ -1463,6 +1721,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             level.playSound(null, m.x, floor, m.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 5.0F, 0.4F);
             level.playSound(null, h.x, h.y, h.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8.0F, t == DRAG_TEAR_L ? 0.55F : 0.7F);
             PaponNetwork.shake(level, b, 140, 1.1F, 18);
+            PaponNetwork.impact(level, new Vec3(m.x, floor, m.z), 1.4F, RIFT);
         }
         if (t == DRAG_UNDER - 16) {
             Vec3 h = head(0);
@@ -1483,6 +1742,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             level.playSound(null, b.x, floor, b.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 6.0F, 0.5F);
             level.playSound(null, b.x, floor, b.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.6F);
             PaponNetwork.shake(level, b, 150, 1.2F, 22);
+            PaponNetwork.impact(level, b, 2.4F, RIFT);
         }
     }
 
@@ -1507,6 +1767,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Fx.chunks(level, new Vec3(at.x, floor + 0.5, at.z), 26, 0.7F, 0x3A3046, 1.2);
             Fx.dust(level, new Vec3(at.x, floor, at.z), 3.5, 18);
             PaponNetwork.shake(level, at, 110, 0.9F, 14);
+            PaponNetwork.impact(level, at, 1.6F, 0x7CF0FF);
             level.playSound(null, at.x, floor, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.5F);
             level.playSound(null, at.x, floor, at.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6.0F, 0.5F);
         }
@@ -1516,6 +1777,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             Vec3 at = groundRest(i, 0);
             Fx.shock(level, new Vec3(at.x, floor, at.z), 6F, 0x7CF0FF);
             PaponNetwork.shake(level, at, 90, 0.7F, 10);
+            PaponNetwork.impact(level, at, 1.3F, 0x7CF0FF);
             level.playSound(null, at.x, floor, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4.0F, 0.3F);
         }
         if (t == DIG_HEAVE || t == DIG_HEAVE + 30) {
@@ -1523,6 +1785,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             debris(level, new Vec3(b.x, floor, b.z), t == DIG_HEAVE ? 12 : 8, 0.75);
             Fx.chunks(level, b.add(0, 1, 0), 40, 0.9F, 0x3A3046, 1.4);
             PaponNetwork.shake(level, b, 130, 1.1F, 22);
+            PaponNetwork.impact(level, b, 2.4F, 0x7CF0FF);
             level.playSound(null, b.x, floor, b.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6.0F, 0.35F);
             level.playSound(null, b.x, floor, b.z, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 8.0F, 0.4F);
         }

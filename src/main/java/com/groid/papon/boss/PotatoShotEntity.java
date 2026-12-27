@@ -46,12 +46,14 @@ public class PotatoShotEntity extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity e = result.getEntity();
-        if (!(level() instanceof ServerLevel) || e == getOwner() || e instanceof CaravanEntity || e instanceof PaponBossEntity) return;
-        if (e instanceof LivingEntity le) le.invulnerableTime = 0;
-        float damage = 1.2F * PaponConfig.BOSS_DAMAGE.get().floatValue();
-        if (e.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), damage)) {
-            Vec3 push = getDeltaMovement().multiply(1, 0, 1).normalize().scale(0.18);
-            e.push(push.x, 0.04, push.z);
+        if (!(level() instanceof ServerLevel at) || e == getOwner() || e instanceof CaravanEntity || e instanceof PaponBossEntity) return;
+        if (!(e instanceof LivingEntity le)) return;
+        // forty of them in two seconds: each stings and none of them moves you (a push a shot carried you out of his fight)
+        le.invulnerableTime = 0;
+        Vec3 was = le.getDeltaMovement();
+        if (le.hurt(com.groid.papon.registry.ModDamage.of(at, com.groid.papon.registry.ModDamage.SPATULA, this, getOwner()), 0.8F * PaponConfig.BOSS_DAMAGE.get().floatValue())) {
+            le.setDeltaMovement(was);
+            le.hurtMarked = false;
         }
     }
 

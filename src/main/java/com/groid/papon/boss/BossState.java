@@ -6,7 +6,7 @@ package com.groid.papon.boss;
  * over together, Cataclysm style. 0 = until the AI moves it on.
  *
  * <pre>
- * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
+ * TRUCK --> LEAP_OUT --> CHUG --> ROAR --> [WEAK -->] IDLE             (the intro: found out at his window, out of it, a whole bottle, the roar)
  * IDLE --> SWIPE [--> SWIPE_OVERHEAD] --> IDLE                 (the spatula flurry; the overhead on a hit)
  * IDLE --> LEAP --> LEAP_LAND --> IDLE                        (up, hover and track, dive, shockwave rings)
  * IDLE --> CHARGE_WINDUP --> CHARGE [--> CHARGE_WINDUP] --> IDLE | STAGGER (into a wall) --> IDLE
@@ -37,7 +37,7 @@ package com.groid.papon.boss;
  * IDLE --> GRAB [--> GRAB_COMBO [--> CHARGE_WINDUP]] --> IDLE  (grabs you: blowtorch, salt, the throw)
  * IDLE --> P2_BARRAGE | P2_METEOR | P2_DIVE --> IDLE          (phase two: hands, meteors, dive bombs)
  * IDLE --> VAN_GRAB --> VAN_THROW --> IDLE                    (phase two: flies to the van, throws it)
- * IDLE --> GUARD [--> RIPOSTE] --> IDLE                      (the comal up: blocks the front, reflects arrows, then bashes back)
+ * IDLE --> GUARD [--> RIPOSTE_WIND (phase one)] [--> RIPOSTE] --> IDLE                      (the comal up: blocks the front, reflects arrows, then bashes back)
  * IDLE --> EVADE --> (an attack)                             (a drunk's sidestep out of your swing, straight into a counter)
  * IDLE --> CLEAVER_TOSS --> DASH_COMBO                       (two cleavers out on a curve and back; he follows them in)
  * IDLE --> BURRITO_TOSS [--> CHARGE_WINDUP] --> IDLE         (a giant tortilla lands where you stand: in it, you are a
@@ -110,7 +110,7 @@ public enum BossState {
     SWIPE_OVERHEAD(26),
     LEAP(0),
     LEAP_LAND(30),
-    CHARGE_WINDUP(9),
+    CHARGE_WINDUP(14),
     CHARGE(0),
     STAGGER(40),
     UPPERCUT(22),
@@ -118,7 +118,7 @@ public enum BossState {
     BLINK(0),
     GATLING(70),
     // phase one: more combos, and the van as a weapon on foot
-    DASH_COMBO(50),
+    DASH_COMBO(55),
     PUNT_RUN(0),
     VAN_KICK(24),
     BAILOUT(30),
@@ -127,7 +127,7 @@ public enum BossState {
     P2_TALK(70),
     P2_SCREAM(70),
     P2_ARRIVE(100),
-    P2_BARRAGE(40),
+    P2_BARRAGE(54),
     P2_METEOR(70),
     VAN_GRAB(0),
     VAN_THROW(52),
@@ -144,7 +144,7 @@ public enum BossState {
     BURRITO_TOSS(36),
     DRUNK_SWIG(14),
     DRUNK_FLURRY(60),
-    HAYMAKER(50),
+    HAYMAKER(66),
     COMAL_SLAM(40),
     BRICK(36),
     VAN_HOP(0),
@@ -155,8 +155,8 @@ public enum BossState {
     P2_FRY_VOLLEY(60),
     P2_MASH(50),
     P2_TOT(40),
-    P2_SNARE(36),
-    P2_GRAVITY(180),
+    P2_SNARE(48),
+    P2_GRAVITY(205),
     // phase two in his coliseum: the band is asleep (see the diagram)
     P2_NOTICE(60),
     P2_MARCH(0),
@@ -218,7 +218,7 @@ public enum BossState {
     P3_ASCEND(150),
     // ---- Ascended Papon's own moves (phase three's fight, after "let's dance"): a demigod's, none of the chef's
     /** Puños de Oro: in like a thunderbolt, three golden jabs, an uppercut, and down on you from above. */
-    P3_COMBO(56),
+    P3_COMBO(64),
     /** Relámpago Dorado: five lightning dashes through you, each on a golden line (AI-held). */
     P3_FLASH(0),
     /** Cometa de Papa: up out of sight, a red mark that follows you and locks, and down he comes burning (AI-held). */
@@ -338,13 +338,13 @@ public enum BossState {
     P4_OUROBOROS(300),
     /** La Pista de los Muertos: the floor lights up as a dance floor of coloured tiles; on the beat, tiles flash and then
      *  erupt in spirit fire, pattern after pattern, while he dances salsa in the middle. */
-    P4_PISTA(240),
+    P4_PISTA(300),
     /** El Camino de Cempasúchil: a path of marigolds winds across the floor; the ectoplasm floods everything else, and the path
      *  wilts behind you; he lobs sugar skulls onto it. */
-    P4_CEMPASUCHIL(250),
+    P4_CEMPASUCHIL(470),
     /** El Castillo: a fiesta fireworks tower rises in the middle; its wheels light tier by tier and spin spirals of coloured
      *  sparks across the floor; its crown rains rockets; it bursts. */
-    P4_CASTILLO(280),
+    P4_CASTILLO(620),
     /** Salsa Caliente: he dances at you on the beat, every step leaving a footprint of fire, cross-body leads, spin kicks. */
     P4_SALSA(170),
     /** El Último Tango: the dance-off (QTE kind 7): call and response on the band's beat, the embrace, the dip. */
@@ -374,7 +374,7 @@ public enum BossState {
     /** El Beso de la Muerte: the muchachas spin away and rise round the arena; they kiss their roses and throw them at you
      *  (thorn thickets burst up where they fall); then all together a last kiss: thorn vines race to the middle, a great rose
      *  blooms there and bursts in a ring of petals out to the walls (jump it). He dances salsa in the middle. */
-    P4_BESO(296),
+    P4_BESO(640),
     /**
      * (2026-12-23) The unmasking at the truck, before LEAP_OUT: he reads the coupon, "...FRAUD!!!", the disguise comes off, "...Well. Yes. ...And
      * the MANAGER!" As long as its lines (beats truck.*).
@@ -396,7 +396,114 @@ public enum BossState {
     P6_HOST(0),
     P6_COOK(HostScene.COOK),
     P6_SERVE(HostScene.SERVE),
-    P6_GREET(HostScene.GREET);
+    P6_GREET(HostScene.GREET),
+    /** Nobody left standing (fight/Fight): he looks at what is left of them, dusts his hands, and starts the phase again. */
+    REMATCH(90),
+    // ---- at his window before all of it, in his disguise (boss/StallScene): never the boss's own states, only what client/HostPapon draws the taquero as.
+    /** Nobody at the counter: "come on, come on"; the counter wiped; that mustache. */
+    STALL_IDLE(0),
+    /** All ears: somebody is ordering. */
+    STALL_ORDER(0),
+    /** "Coming right up!" */
+    STALL_GOT(30),
+    /** At the griddle: turned over, turned over. */
+    STALL_COOK(StallScene.PASS),
+    /** ...and the last time over his shoulder, and into his hand. */
+    STALL_PLATE(StallScene.PASS),
+    STALL_SERVE(StallScene.SERVE),
+    /** "Come back at sunrise": his fingers, and the shutter. */
+    STALL_SHUT(120),
+    /** Up with it, and him behind it with his arms over his head. */
+    STALL_OPEN(100),
+    // ---- phase one's three of 2026-12-26 (boss/Cocina; appended: the ordinal is synced)
+    /** El Trompo: a spit of al pastor out from behind his back, over his head, down in front of him (1.3 s). It stays (TrompoEntity). */
+    TROMPO(48),
+    /** ¡Orden lista!: the bell off his counter; it is rung for your left (high), your right (low), all round him (twice), three or four times... */
+    ORDEN(14),
+    ORDEN_IZQ(11),
+    ORDEN_DER(11),
+    ORDEN_TODO(13),
+    /** ..."ORDER UP!"... */
+    ORDEN_VA(15),
+    /** ...and served, in the same order. */
+    ORDEN_CORTE_IZQ(10),
+    ORDEN_CORTE_DER(10),
+    ORDEN_CORTE_TODO(13),
+    ORDEN_FIN(22),
+    /** Salsa roja, salsa verde: round once with a bottle in each fist; then one of them up, and that colour goes up (ends when it does: SalsaFloor.CALL); the kick of it. */
+    SALSAS(42),
+    SALSA_ROJA(0),
+    SALSA_VERDE(0),
+    SALSA_BOIL(9),
+    SALSAS_FIN(18),
+    /** Out of the roar, the first time only: a flick of his hand, his light goes over everybody (from here on they are all worth the same: fight/Fight), and he smirks: "Feeling... weak?" */
+    WEAK(104),
+    /** Phase one, between GUARD and RIPOSTE: the crossed cleavers drawn in and him coiled behind them (0.6 s): time to be gone, or round the back of him. */
+    RIPOSTE_WIND(12),
+    // ---- phase two's six of 2026-12-26 (appended; boss/Ruedo). The first two and the last but two end when they are done: these are the longest they can be
+    /** La Corrida: the gate bursts, a potato of a bull, four runs; he plays matador. */
+    CORRIDA(440),
+    /** El Molcajete: the pestle down on you, and grinding after you, three times, and a last blow. */
+    MOLCAJETE(350),
+    /** La Lluvia de Sal: pillars of salt, then the light: be behind one. */
+    LLUVIA_SAL(122),
+    /** Las Banderillas: seven spears where you were, going off in the order they fell. */
+    BANDERILLAS(148),
+    /** El Remolino: he spins, it drags at you; {@link #MAREADO} after. */
+    REMOLINO(114),
+    /** El Rallador: the grater across, back, and down. */
+    RALLADOR(68),
+    /** Dizzy out of his own whirlwind, or gored by his own bull: round and round and wide open. */
+    MAREADO(70),
+    // ---- phase two's brawl (appended 2026-12-26; boss/Bronca)
+    /** El Aletazo: his wings of fries, one, the other, both. */
+    ALETAZO(68),
+    /** El Rodillazo: the flying knee, the back of his hand, the heel. */
+    RODILLAZO(74),
+    /** El Puño de Puré: a feint, the punch, and into the sand. */
+    PUNO_PURE(76),
+    /** El Vanazo: the van for a bat. */
+    VANAZO(128),
+    /** El Surf: on its roof (ends at the wall; this is the longest it can be). */
+    SURF(400),
+    // ---- phase three's eight (appended 2026-12-26; boss/Sol)
+    /** El Machete del Sol: across, through you, down the length of the ring. */
+    P3_MACHETE(0),
+    /** El Zapateado: under his heels, all round them, in and out. */
+    P3_ZAPATEADO(128),
+    /** La Lucha Libre: off the ropes and through you, and the elbow (held by Sol). */
+    P3_LUCHA(0),
+    /** El Latigo del Sol: jump. */
+    P3_LATIGO(118),
+    /** La Piedra del Sol: the fields of it that light go up. */
+    P3_PIEDRA(250),
+    /** Los Soles. */
+    P3_SOLES(136),
+    /** El Nopal. */
+    P3_NOPAL(80),
+    /** El Martillazo: the Skyline, from the sky. */
+    P3_MARTILLAZO(136),
+    // ---- phase four's (appended 2026-12-27; boss/Mictlan, boss/Espada)
+    /** Los Cinco Soles: the five worlds, each as it ended. */
+    P4_SOLES(772),
+    /** El Juego de Pelota: hit it back. */
+    P4_PELOTA(700),
+    /** La Ultima Vela: stay in the light. */
+    P4_ULTIMA(486),
+    /** El Filo de Obsidiana: the blade again, longer strings of it. */
+    P4_FILO(260),
+    /** The three of them at once (boss/Trio). */
+    P4_TRIO(400),
+    /** Hung from the sky: a piece of the floor torn up and held overhead, you on it (boss/Losa). */
+    P4_LOSA(620),
+    /** The eclipse: the moon pulled down, its mouth open (boss/Eclipse). */
+    P4_ECLIPSE(640),
+    /** Inside the serpent: the two of them one, and the wall; up its back to him (boss/Viva). */
+    P4_VIVA(720),
+    /** Right before the last stage: El Gigante lifts the great skull out of the floor, everybody on it, for the dance (boss/Baile)... */
+    P4_ALZA(560),
+    /** ...and throws it down after. */
+    P4_SUELTA(46);
 
 
     public final int duration;
@@ -411,12 +518,15 @@ public enum BossState {
     /** At his window once everything is over: serving, for good. */
     public boolean host() { return ordinal() >= P6_HOST.ordinal() && ordinal() <= P6_GREET.ordinal(); }
 
+    /** The taquero nobody has seen through yet, at his window. */
+    public boolean stall() { return ordinal() >= STALL_IDLE.ordinal() && ordinal() <= STALL_OPEN.ordinal(); }
+
     /** ...or opening it (scene 8): the ghost, hat and apron on. */
     public boolean shop() { return this == P6_OPEN || host(); }
 
     /** The intro: he cannot be hurt and the boss bar is hidden. */
     /** In the truck, or on his way out of it. */
-    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || shop(); }
+    public boolean atWindow() { return this == TRUCK || this == LEAP_OUT || shop() || stall(); }
 
     public boolean intro() { return this == TRUCK || this == LEAP_OUT || this == CHUG || shop(); }
 
@@ -425,8 +535,11 @@ public enum BossState {
 
     /** Any part of the phase-two cutscene (he cannot be hurt), the guitar solo's moment, and the phase-three cutscene. */
     public boolean cutscene() {
-        return silent() || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
+        return silent() || this == REMATCH || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
     }
+
+    /** One of the long scenes between his phases (not his solo or a cutaway in the middle of a fight, not him starting over). */
+    public boolean story() { return cutscene() && this != REMATCH && this != P2_SOLO && this != P2_CUTAWAY; }
 
     /** His death, from the last blow to the coupon. */
     public boolean theEnd() { return ordinal() >= P5_FALL.ordinal() && ordinal() <= P5_FAREWELL.ordinal(); }
@@ -436,7 +549,7 @@ public enum BossState {
 
     /** Phase four's moves. */
     public boolean muertosMove() {
-        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && this != TRUCK && !shop() && this != P2_ROSE && !theEnd();
+        return ordinal() >= P4_MARTILLO.ordinal() && ordinal() <= P4_FLECHAS.ordinal() || ordinal() >= P4_OUROBOROS.ordinal() && ordinal() < TRUCK.ordinal() || ordinal() >= P4_SOLES.ordinal() && ordinal() <= P4_SUELTA.ordinal();
     }
 
     /** Phase four's cutscene before the band plays his last song (their music off). */

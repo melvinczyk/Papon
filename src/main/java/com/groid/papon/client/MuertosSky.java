@@ -119,7 +119,17 @@ public final class MuertosSky {
         Vec3 up = right.cross(d).normalize();
         Vec3 c = d.scale(90);
         float r = 15F;
-        if (com.groid.papon.boss.GuardianScene.moonStands(b.getBossState())) {
+        float near = b.getBossState() == BossState.P4_ECLIPSE ? com.groid.papon.boss.Eclipse.near(b.ticksInState() + partial, b.act()) : 0;
+        if (near > 0) {
+            // (boss/Eclipse: down out of the sky, over all of you)
+            Vec3 over = new Vec3(0, Math.sin(Math.toRadians(47)), -Math.cos(Math.toRadians(47)));
+            d = d.scale(1 - near).add(over.scale(near)).normalize().add(Math.sin(t * 1.7) * 0.003 * near, 0, 0);
+            right = d.cross(new Vec3(0, 1, 0)).normalize();
+            up = right.cross(d).normalize();
+            c = d.scale(90);
+            r = Mth.lerp(near, 15F, 58F);
+        }
+        else if (com.groid.papon.boss.GuardianScene.moonStands(b.getBossState())) {
             // (as big as it is from the middle of the sand, there, and square to that: drawn at ninety blocks, as far as anything is drawn in the sky)
             right = new Vec3(1, 0, 0);
             up = new Vec3(0, Math.cos(PaponBossEntity.MOON_ELEV), Math.sin(PaponBossEntity.MOON_ELEV));
@@ -155,7 +165,7 @@ public final class MuertosSky {
         }
         for (int ring = 0; ring < 2; ring++) {
             float rr = r * (ring == 0 ? 1.9F : 3.2F);
-            float a = k * lit * (ring == 0 ? 0.55F : 0.22F) * pulse * (0.6F + 0.4F * turned);
+            float a = k * lit * (ring == 0 ? 0.55F : 0.22F) * pulse * (0.6F + 0.4F * turned) * (1 - 0.7F * near);
             for (int i = 0; i < 32; i++) {
                 double a0 = Math.PI * 2 * i / 32, a1 = Math.PI * 2 * (i + 1) / 32;
                 vtx(buf, m, c, right, up, 0, 0, hr, hg, hb, a);
@@ -169,7 +179,7 @@ public final class MuertosSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         drawDisc(m, c, right, up, r, POTATO_MOON, 0, 0, 0.25F, 0.5F, 1F, 1F - 0.5F * turned, 1F - 0.2F * turned, k * Math.max(0.12F, lit) * (1 - Math.max(0, turned - 0.6F) / 0.4F));
         RenderSystem.defaultBlendFunc();
-        float open = com.groid.papon.boss.GuardianScene.jaw(b.getBossState(), b.ticksInState() + partial);
+        float open = near > 0 ? com.groid.papon.boss.Eclipse.jaw(b.ticksInState() + partial, b.act()) : com.groid.papon.boss.GuardianScene.jaw(b.getBossState(), b.ticksInState() + partial);
         if (open > 0.001F) for (MoonFace.Piece q : MoonFace.of(open)) {
             // (its mouth is open: boss/GuardianScene)
             float px = r * 1.05F / 128;

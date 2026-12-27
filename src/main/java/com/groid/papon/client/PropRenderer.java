@@ -2,6 +2,7 @@ package com.groid.papon.client;
 
 import com.groid.papon.PaponMod;
 import com.groid.papon.boss.BossProp;
+import com.groid.papon.boss.Fiesta;
 import com.groid.papon.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -28,7 +29,9 @@ import org.joml.Matrix4f;
  */
 public class PropRenderer extends EntityRenderer<BossProp> {
     private static final ResourceLocation MASH = PaponMod.id("textures/entity/mash_wave.png");
-    private static final ResourceLocation SALSA = PaponMod.id("textures/entity/salsa_wave.png");
+    private static final ResourceLocation SALSA = PaponMod.id("textures/entity/salsa_wave.png"), FLOOD = PaponMod.id("textures/entity/flood_wave.png");
+    /** (La Ola's wave in the dead's bowl is the flood of Los Cinco Soles.) */
+    private static boolean flood;
 
     public PropRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -98,6 +101,43 @@ public class PropRenderer extends EntityRenderer<BossProp> {
             }
             case CASTILLO -> {
                 drawCastillo(p, pose, buffers, age);
+                return;
+            }
+            case ARCO -> {
+                MuertosArena.arco(p, pose, buffers, age);
+                return;
+            }
+            case GUIRNALDA -> {
+                drawGuirnalda(p, pose, buffers, age, partialTick);
+                return;
+            }
+            case RUEDA -> {
+                drawRueda(p, pose, buffers, age);
+                return;
+            }
+            case PASTOR -> {
+                TrompoRenderer.slab(p, pose, buffers, partialTick);
+                return;
+            }
+            case TORO, PESTLE, SHAKER, SALT_PILLAR, SPEAR, SHAVING -> {
+                RuedoRenderer.draw(p, k, pose, buffers, light, partialTick);
+                return;
+            }
+            case PIEDRA, SOLECITO, NOPAL -> {
+                SolRenderer.draw(p, k, pose, buffers, light, partialTick);
+                return;
+            }
+            case GIANT_HAND -> { return; }
+            case JAGUAR, SPOUT, FIRESTONE, PELOTA, VELA, TOOTH, SKY_FIRE, SEA -> {
+                MictlanRenderer.draw(p, k, pose, buffers, partialTick);
+                return;
+            }
+            case HALF -> {
+                GroundPaint.half(p, pose, buffers, partialTick);
+                return;
+            }
+            case SALSA_FLOOR -> {
+                GroundPaint.salsa(p, pose, buffers, partialTick);
                 return;
             }
             default -> {}
@@ -558,6 +598,65 @@ public class PropRenderer extends EntityRenderer<BossProp> {
     }
 
     /** A vine of thorns and roses racing along the floor, writhing; its front a burst of leaves. */
+    private static final java.util.Map<Integer, float[]> GARLAND = new java.util.HashMap<>();
+
+    /** Three thorned stems wound round each other, one over another as high as a head, roses all over it; it grows up out of the floor. */
+    private static void drawGuirnalda(BossProp p, PoseStack pose, MultiBufferSource buffers, float age, float partial) {
+        // (its size and its gap come a tick at a time)
+        float[] w = GARLAND.computeIfAbsent(p.getId(), k -> new float[]{p.radius(), p.getYRot(), p.radius(), p.getYRot(), p.tickCount});
+        if (w[4] != p.tickCount) {
+            w[0] = w[2];
+            w[1] = w[3];
+            w[2] = p.radius();
+            w[3] = p.getYRot();
+            w[4] = p.tickCount;
+        }
+        if (GARLAND.size() > 24) GARLAND.clear();
+        double r = Mth.lerp(partial, w[0], w[2]), gap = Math.toRadians(Mth.rotLerp(partial, w[1], w[3])), half = Math.min(1.25, 2.6 / Math.max(1, r)), span = Math.PI * 2 - half * 2;
+        float up = Mth.clamp(age / 20F, 0, 1);
+        up = 1 - (1 - up) * (1 - up);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        // (as many turns whatever its size: it does not crawl as it closes)
+        int steps = 52;
+        net.minecraft.world.phys.Vec3[] prev = new net.minecraft.world.phys.Vec3[4];
+        for (int i = 0; i <= steps; i++) {
+            double a = gap + half + span * i / steps, end = Math.min(1, Math.min(i, steps - i) / 4.0);
+            var out = new net.minecraft.world.phys.Vec3(Math.cos(a), 0, Math.sin(a));
+            for (int s = 0; s < 4; s++) {
+                double wind = i * 0.8 + s * 2.1, y = (0.5 + s * 0.98 + 0.42 * Math.sin(wind) + 0.08 * Math.sin(age * 0.3 + i)) * up * (0.55 + 0.45 * end);
+                var q = out.scale(r + 0.42 * Math.cos(wind)).add(0, y, 0);
+                if (prev[s] != null) Shapes.tube(vc, m, n, prev[s], q, 0.24F, 0.24F, (i + s) % 2 == 0 ? STEM : STEM_DARK, 4, FULL);
+                if ((i + s) % 3 == 0) {
+                    var th = out.scale(i % 2 == 0 ? 1 : -1).add(0, 0.4, 0).normalize();
+                    Shapes.cone(vc, m, n, q, q.add(th.scale(0.95)), 0.15F, THORN, FULL);
+                }
+                if ((i * 2 + s * 3) % 8 == 0) Shapes.rose(vc, m, n, q.add(0, 0.12, 0), out.scale((i + s) % 2 == 0 ? 0.8 : -0.8).add(0, 0.7, 0).normalize(), 0.78F * up, 0.9F, i, (i + s) % 3 == 0 ? ROSE_PINK : ROSE_RED, ROSE_DEEP, FULL);
+                prev[s] = q;
+            }
+        }
+        VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
+        for (int i = 0; i < 64; i++) {
+            float a0 = (float) (gap + half + span * i / 64), a1 = (float) (gap + half + span * (i + 1) / 64), in = (float) r - 0.9F, ou = (float) r + 0.9F, mid = (float) r;
+            // (a curtain of its light, so that where it is not is plain to see)
+            float tall = 4.6F * up, wave = 0.75F + 0.25F * Mth.sin(age * 0.25F + i * 0.6F);
+            for (int k = 0; k < 2; k++) {
+                float b0 = k == 0 ? a0 : a1, b1 = k == 0 ? a1 : a0;
+                glow.vertex(m, Mth.cos(b0) * mid, 0, Mth.sin(b0) * mid).color(255, 50, 120, (int) (95 * wave)).endVertex();
+                glow.vertex(m, Mth.cos(b1) * mid, 0, Mth.sin(b1) * mid).color(255, 50, 120, (int) (95 * wave)).endVertex();
+                glow.vertex(m, Mth.cos(b1) * mid, tall, Mth.sin(b1) * mid).color(255, 120, 60, 0).endVertex();
+                glow.vertex(m, Mth.cos(b0) * mid, tall, Mth.sin(b0) * mid).color(255, 120, 60, 0).endVertex();
+            }
+            for (float[] e : new float[][]{{in, mid, 0, 170}, {mid, ou, 170, 0}}) {
+                glow.vertex(m, Mth.cos(a1) * e[0], 0.06F, Mth.sin(a1) * e[0]).color(255, 40, 110, (int) (e[2] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a1) * e[1], 0.06F, Mth.sin(a1) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a0) * e[1], 0.06F, Mth.sin(a0) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a0) * e[0], 0.06F, Mth.sin(a0) * e[0]).color(255, 40, 110, (int) (e[2] * up)).endVertex();
+            }
+        }
+    }
+
     private static void drawVine(BossProp p, PoseStack pose, MultiBufferSource buffers, float age, float partial) {
         double a = Math.toRadians(p.getYRot());
         net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(Math.cos(a), 0, Math.sin(a)), side = new net.minecraft.world.phys.Vec3(-dir.z, 0, dir.x);
@@ -618,13 +717,22 @@ public class PropRenderer extends EntityRenderer<BossProp> {
      * Its age is the move's clock (spawned at its tick 1).
      */
     private static void drawCastillo(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
-        if (p.radius() > 0) return;                         // burst
+        if (p.radius() == 1) return;                         // burst
         float t = age + 1;
-        float rise = Mth.clamp(t / com.groid.papon.boss.Fiesta.RISE, 0, 1);
+        int st = p.delay(), struck = st & 7, gone = st >> 3 & 15, what = st >> 7 & 3;
+        float since = what == 0 ? 0 : Math.max(0, age - (st >>> 9)), swell = what == 1 ? Mth.clamp(since / 54F, 0, 1) : 0;
+        pose.pushPose();
+        // the more its legs have taken the more it sways; and over it goes
+        double way = Math.toRadians(p.getYRot()), tip = what == 2 ? Math.min(1, since / 30) : 0, lean = what == 2 ? Math.PI / 2 * tip * tip * tip : 0;
+        pose.mulPose(new org.joml.Quaternionf().rotateAxis((float) lean, (float) Math.sin(way), 0, (float) -Math.cos(way)));
+        float loose = 0.03F * struck + 0.05F * swell;
+        pose.mulPose(new org.joml.Quaternionf().rotateXYZ(loose * Mth.sin(t * (0.21F + swell)), 0, loose * Mth.cos(t * (0.17F + swell))));
+        if (swell > 0) pose.scale(1 + 0.14F * swell * (1 + 0.4F * Mth.sin(t * 1.4F)), 1, 1 + 0.14F * swell * (1 + 0.4F * Mth.sin(t * 1.4F)));
+        float rise = Mth.clamp(t / Fiesta.RISE, 0, 1);
         rise = 1 - (1 - rise) * (1 - rise);
-        double top = com.groid.papon.boss.Fiesta.TOWER_TOP;
+        double top = Fiesta.TOWER_TOP;
         double sink = (1 - rise) * (top + 2);
-        double half = com.groid.papon.boss.Fiesta.TOWER_HALF;
+        double half = Fiesta.TOWER_HALF;
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
@@ -637,9 +745,9 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         }
         // the bracing: an X on every face between the platforms
         double[][] faces = {{-half, -half, half, -half}, {half, -half, half, half}, {half, half, -half, half}, {-half, half, -half, -half}};
-        for (int tier = 0; tier <= com.groid.papon.boss.Fiesta.CASTILLO_TIERS; tier++) {
-            double y0 = tier == 0 ? 0.4 : com.groid.papon.boss.Fiesta.tierHeight(tier - 1), y1 = tier < com.groid.papon.boss.Fiesta.CASTILLO_TIERS
-                    ? com.groid.papon.boss.Fiesta.tierHeight(tier) : top - 1;
+        for (int tier = 0; tier <= Fiesta.CASTILLO_TIERS; tier++) {
+            double y0 = tier == 0 ? 0.4 : Fiesta.tierHeight(tier - 1), y1 = tier < Fiesta.CASTILLO_TIERS
+                    ? Fiesta.tierHeight(tier) : top - 1;
             for (double[] f : faces) {
                 Shapes.tube(vc, m, n, o.add(f[0], y0, f[1]), o.add(f[2], y1, f[3]), 0.16F, 0.16F, BAMBOO, 5, FULL);
                 Shapes.tube(vc, m, n, o.add(f[2], y0, f[3]), o.add(f[0], y1, f[1]), 0.16F, 0.16F, BAMBOO, 5, FULL);
@@ -647,30 +755,31 @@ public class PropRenderer extends EntityRenderer<BossProp> {
             }
         }
         // the wheels: spokes out from the platform to a rim, a paper fringe at every tip, spinning once lit
-        for (int tier = 0; tier < com.groid.papon.boss.Fiesta.CASTILLO_TIERS; tier++) {
-            double y = com.groid.papon.boss.Fiesta.tierHeight(tier);
-            int s0 = com.groid.papon.boss.Fiesta.tierStart(tier);
-            boolean lit = t >= s0 && t < s0 + com.groid.papon.boss.Fiesta.TIER_RUN + 10;
-            int arms = com.groid.papon.boss.Fiesta.arms(tier) + 3;
-            double r = com.groid.papon.boss.Fiesta.wheelR(tier);
+        for (int tier = 0; tier < Fiesta.CASTILLO_TIERS; tier++) {
+            if ((gone >> tier & 1) != 0) continue;
+            double y = Fiesta.tierHeight(tier);
+            int s0 = Fiesta.tierStart(tier);
+            boolean lit = t >= s0;
+            int arms = Fiesta.arms(tier) + 3;
+            double r = Fiesta.WHEEL_R;
             int spin = (tier & 1) == 0 ? 1 : -1;
-            double ang0 = t >= s0 ? spin * (Math.min(t, s0 + com.groid.papon.boss.Fiesta.TIER_RUN + 10) - s0) * 0.25 : tier * 0.4;
-            int col = com.groid.papon.boss.Fiesta.colour(tier * 2 + 1);
+            double ang0 = t >= s0 ? spin * (t - s0) * 0.25 : tier * 0.4;
+            int col = Fiesta.colour(tier * 2 + 1);
             int[] paper = {col >> 16 & 255, col >> 8 & 255, col & 255};
             net.minecraft.world.phys.Vec3 prevRim = null;
             for (int k = 0; k <= arms; k++) {
                 double an = ang0 + k * Math.PI * 2 / arms;
-                net.minecraft.world.phys.Vec3 tip = o.add(Math.cos(an) * r, y, Math.sin(an) * r);
+                net.minecraft.world.phys.Vec3 end = o.add(Math.cos(an) * r, y, Math.sin(an) * r);
                 if (k < arms) {
-                    Shapes.tube(vc, m, n, o.add(Math.cos(an) * half * 1.1, y, Math.sin(an) * half * 1.1), tip, 0.14F, 0.12F, BAMBOO, 4, FULL);
-                    // the fringe: a little banner of paper hanging off the tip, fluttering
+                    Shapes.tube(vc, m, n, o.add(Math.cos(an) * half * 1.1, y, Math.sin(an) * half * 1.1), end, 0.14F, 0.12F, BAMBOO, 4, FULL);
+                    // the fringe: a little banner of paper hanging off the end, fluttering
                     double fl = Math.sin(t * 0.5 + k) * 0.2;
                     net.minecraft.world.phys.Vec3 tan = new net.minecraft.world.phys.Vec3(-Math.sin(an), 0, Math.cos(an)).scale(0.55);
-                    Shapes.quad(vc, m, n, tip.subtract(tan), tip.add(tan), tip.add(tan).add(fl, -1.3, fl), tip.subtract(tan).add(fl, -1.3, fl),
+                    Shapes.quad(vc, m, n, end.subtract(tan), end.add(tan), end.add(tan).add(fl, -1.3, fl), end.subtract(tan).add(fl, -1.3, fl),
                             (k & 1) == 0 ? paper : new int[]{255, 244, 220}, FULL);
                 }
-                if (prevRim != null) Shapes.tube(vc, m, n, prevRim, tip, 0.1F, 0.1F, BAMBOO_NODE, 4, FULL);
-                prevRim = tip;
+                if (prevRim != null) Shapes.tube(vc, m, n, prevRim, end, 0.1F, 0.1F, BAMBOO_NODE, 4, FULL);
+                prevRim = end;
             }
         }
         // the crown: spokes round a giant sugar skull, grinning down over the arena
@@ -690,37 +799,55 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         net.minecraft.client.Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
         net.minecraft.world.phys.Vec3 camRel = cam.getPosition().subtract(p.getPosition(Minecraft.getInstance().getFrameTime()));
         int burning = 0;
-        for (int tier = 0; tier < com.groid.papon.boss.Fiesta.CASTILLO_TIERS; tier++) {
-            int s0 = com.groid.papon.boss.Fiesta.tierStart(tier);
-            if (t < s0 || t >= s0 + com.groid.papon.boss.Fiesta.TIER_RUN + 10) continue;
+        for (int tier = 0; tier < Fiesta.CASTILLO_TIERS; tier++) {
+            int s0 = Fiesta.tierStart(tier);
+            if (t < s0 || (gone >> tier & 1) != 0 || what == 2) continue;
             burning++;
-            double y = com.groid.papon.boss.Fiesta.tierHeight(tier) - sink;
-            int col = com.groid.papon.boss.Fiesta.colour(tier * 2 + 1);
-            int arms = com.groid.papon.boss.Fiesta.arms(tier) + 3;
-            double r = com.groid.papon.boss.Fiesta.wheelR(tier);
+            double y = Fiesta.tierHeight(tier) - sink;
+            int col = Fiesta.colour(tier * 2 + 1);
+            int arms = Fiesta.arms(tier) + 3;
+            double r = Fiesta.WHEEL_R;
             int spin = (tier & 1) == 0 ? 1 : -1;
             double ang0 = spin * (t - s0) * 0.25;
             for (int k = 0; k < arms; k++) {
                 double an = ang0 + k * Math.PI * 2 / arms;
-                net.minecraft.world.phys.Vec3 tip = new net.minecraft.world.phys.Vec3(Math.cos(an) * r, y, Math.sin(an) * r);
-                // a fountain of fire off each tip, sprayed back against the spin
+                net.minecraft.world.phys.Vec3 end = new net.minecraft.world.phys.Vec3(Math.cos(an) * r, y, Math.sin(an) * r);
+                // a fountain of fire off each end, sprayed back against the spin
                 net.minecraft.world.phys.Vec3 back = new net.minecraft.world.phys.Vec3(Math.sin(an) * spin, 0.15, -Math.cos(an) * spin).scale(2.2);
-                glowStreak(glow, gm, tip, tip.add(back), camRel, 0.6F, col, 230);
-                glowStar(glow, gm, tip, camRel, 0.9F, 0xFFF4C0, 255);
+                glowStreak(glow, gm, end, end.add(back), camRel, 0.6F, col, 230);
+                glowStar(glow, gm, end, camRel, 0.9F, 0xFFF4C0, 255);
             }
             glowStar(glow, gm, new net.minecraft.world.phys.Vec3(0, y, 0), camRel, 2.4F + 0.4F * Mth.sin(t), col, 200);
         }
         // the fuse, burning down from his hand to the first wheel
-        if (t > com.groid.papon.boss.Fiesta.FUSE && t < com.groid.papon.boss.Fiesta.TIER_START) {
-            double k = (t - com.groid.papon.boss.Fiesta.FUSE) / (double) (com.groid.papon.boss.Fiesta.TIER_START - com.groid.papon.boss.Fiesta.FUSE);
-            double y = top + 1 - (top + 1 - com.groid.papon.boss.Fiesta.tierHeight(0)) * k - sink;
+        if (t > Fiesta.FUSE && t < Fiesta.TIER_START) {
+            double k = (t - Fiesta.FUSE) / (double) (Fiesta.TIER_START - Fiesta.FUSE);
+            double y = top + 1 - (top + 1 - Fiesta.tierHeight(0)) * k - sink;
             net.minecraft.world.phys.Vec3 f = new net.minecraft.world.phys.Vec3(half, y, half);
             glowStar(glow, gm, f, camRel, 1.4F + 0.4F * Mth.sin(t * 2.3F), 0xFFE070, 255);
             glowStreak(glow, gm, f, f.add(0, 2.5, 0), camRel, 0.5F, 0xFF8020, 200);
         }
         // while it burns: a column of light up it, and its glow on the floor
         float lightK = Mth.clamp(burning / 2F, 0, 1);
-        if (rise > 0.2F) {
+        if (swell > 0) {
+            // all the powder left in it: white-hot from the inside, and how far it will reach, on the floor
+            for (int k = 0; k < 9; k++) glowStar(glow, gm, new net.minecraft.world.phys.Vec3(0, k * 3 + 1, 0), camRel, 2 + 8 * swell * swell, k % 2 == 0 ? 0xFFB040 : 0xFF5030, (int) (90 + 160 * swell));
+            float r1 = 15, beat = 0.55F + 0.45F * Mth.sin(t * (0.5F + 1.2F * swell));
+            for (int i = 0; i < 48; i++) {
+                float a0 = Mth.TWO_PI * i / 48, a1 = Mth.TWO_PI * (i + 1) / 48;
+                float in = r1 * swell;
+                int al = (int) ((60 + 120 * swell) * beat);
+                glow.vertex(gm, Mth.cos(a1) * in, 0.08F, Mth.sin(a1) * in).color(255, 90, 30, al).endVertex();
+                glow.vertex(gm, Mth.cos(a1) * r1, 0.08F, Mth.sin(a1) * r1).color(255, 60, 20, al / 3).endVertex();
+                glow.vertex(gm, Mth.cos(a0) * r1, 0.08F, Mth.sin(a0) * r1).color(255, 60, 20, al / 3).endVertex();
+                glow.vertex(gm, Mth.cos(a0) * in, 0.08F, Mth.sin(a0) * in).color(255, 90, 30, al).endVertex();
+                glow.vertex(gm, 0, 0.08F, 0).color(255, 170, 60, al).endVertex();
+                glow.vertex(gm, Mth.cos(a1) * in, 0.08F, Mth.sin(a1) * in).color(255, 90, 30, al).endVertex();
+                glow.vertex(gm, Mth.cos(a0) * in, 0.08F, Mth.sin(a0) * in).color(255, 90, 30, al).endVertex();
+                glow.vertex(gm, 0, 0.08F, 0).color(255, 170, 60, al).endVertex();
+            }
+        }
+        if (rise > 0.2F && what != 2) {
             float base = 0.35F + 0.65F * lightK;
             glowStreak(glow, gm, new net.minecraft.world.phys.Vec3(0, -sink, 0), new net.minecraft.world.phys.Vec3(0, top - sink + 4, 0), camRel, 7F, 0xFFB040,
                     (int) (70 * base));
@@ -735,6 +862,59 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 glow.vertex(gm, 0, 0.06F, 0).color(255, 170, 60, al).endVertex();
             }
         }
+        pose.popPose();
+    }
+
+    /** One of its wheels, loose: bamboo, paper and fire, on its edge, taller than anybody. */
+    private static void drawRueda(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        double yaw = Math.toRadians(p.getYRot()), r = Fiesta.WHEEL_R, up = Mth.clamp(age / 16F, 0, 1);
+        up = up * up * (3 - 2 * up) * Math.PI / 2;
+        var f = new net.minecraft.world.phys.Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        var side = new net.minecraft.world.phys.Vec3(-f.z, 0, f.x);
+        var u = side.scale(Math.cos(up)).add(0, Math.sin(up), 0);
+        var ax = f.cross(u).normalize().scale(0.45);
+        // (it stands spinning, then rolls)
+        double spin = age < 34 ? age * age * 0.006 : 34 * 34 * 0.006 + (age - 34) * 0.113;
+        var o = new net.minecraft.world.phys.Vec3(0, r, 0);
+        int tier = p.delay(), arms = Fiesta.arms(tier) + 4, col = Fiesta.colour(tier * 2 + 1);
+        int[] paper = {col >> 16 & 255, col >> 8 & 255, col & 255}, cream = {255, 244, 220};
+        VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(p.getPosition(Minecraft.getInstance().getFrameTime()));
+        vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        for (int s = -1; s <= 1; s += 2) Shapes.ball(vc, m, n, o.add(ax.scale(s * 1.2)), 0.7F, BAMBOO_NODE, FULL);
+        net.minecraft.world.phys.Vec3[] rim = new net.minecraft.world.phys.Vec3[arms];
+        for (int k = 0; k < arms; k++) {
+            double a = -spin + k * Math.PI * 2 / arms;
+            rim[k] = f.scale(Math.cos(a) * r).add(u.scale(Math.sin(a) * r)).add(o);
+        }
+        for (int k = 0; k < arms; k++) {
+            var a = rim[k];
+            var b = rim[(k + 1) % arms];
+            for (int s = -1; s <= 1; s += 2) {
+                Shapes.tube(vc, m, n, o.add(ax.scale(s)), a.add(ax.scale(s * 0.6)), 0.17F, 0.13F, BAMBOO, 5, FULL);
+                Shapes.tube(vc, m, n, a.add(ax.scale(s * 0.6)), b.add(ax.scale(s * 0.6)), 0.2F, 0.2F, BAMBOO_NODE, 5, FULL);
+            }
+            Shapes.tube(vc, m, n, a.subtract(ax), a.add(ax), 0.24F, 0.24F, BAMBOO, 5, FULL);
+            // paper stretched from spoke to spoke, every other one
+            if (k % 2 == 0) {
+                var a1 = o.lerp(a, 0.42);
+                var b1 = o.lerp(b, 0.42);
+                Shapes.quad(vc, m, n, a1, o.lerp(a, 0.86), o.lerp(b, 0.86), b1, k % 4 == 0 ? paper : cream, FULL);
+            }
+        }
+        glow = buffers.getBuffer(PaponRenderTypes.glow());
+        float flick = 1 + 0.2F * Mth.sin(age * 2.1F);
+        for (int k = 0; k < arms; k++) {
+            var out = rim[k].subtract(o).normalize();
+            // (the fire thrown back off the way it turns)
+            var back = ax.normalize().cross(out).scale(3.8).add(out.scale(1.2));
+            glowStreak(glow, m, rim[k], rim[k].add(back), cam, 1.5F * flick, col, 235);
+            glowStar(glow, m, rim[k], cam, 1.1F * flick, 0xFFF0B0, 255);
+        }
+        glowStar(glow, m, o, cam, 3 * flick, col, 150);
     }
 
     /** An additive streak from a to b, turned to the camera. */
@@ -1007,6 +1187,8 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         float ax = -dz, az = dx;
         double gap = p.gap();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SALSA));
+        flood = p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(90)).stream().anyMatch(com.groid.papon.boss.PaponBossEntity::isMuertos);
+        if (flood) vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FLOOD));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         int lit = Math.max(light, LightTexture.pack(10, 12));
@@ -1107,7 +1289,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         }
     }
 
-    private static final ResourceLocation WHITE = com.groid.papon.PaponMod.id("textures/misc/white.png");
+    static final ResourceLocation WHITE = com.groid.papon.PaponMod.id("textures/misc/white.png");
 
     private static void rope(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, int r, int g, int b, int light, float nx, float nz) {
         vc.vertex(m, x, y, z).color(r, g, b, 255).uv(0.5F, 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, 0, nz).endVertex();

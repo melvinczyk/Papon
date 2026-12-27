@@ -58,8 +58,6 @@ public final class TacoBoss {
     private static PaponBossEntity spawn(ServerLevel level, Vec3 at, float yaw, @Nullable CaravanEntity van) {
         PaponBossEntity boss = ModEntities.PAPON_BOSS.get().create(level);
         if (boss == null) return null;
-        var hp = boss.getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(PaponConfig.BOSS_HEALTH.get());
         boss.setHealth(boss.getMaxHealth());
         boss.moveTo(at.x, at.y, at.z, yaw, 0);
         boss.setYHeadRot(yaw);

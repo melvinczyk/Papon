@@ -32,6 +32,7 @@ Props are hidden by animation scale, like the Papon's: PROPS lists them for gen_
 """
 import os
 
+import npc_face
 from geo_util import ASSETS, Packer, Painter, bone, cube, faces, write_geo
 
 TEX = 128
@@ -219,13 +220,13 @@ def don_pollo():
         'front': ([
             'SSSSSSSSSS',
             'SSSSSSSSSS',
-            'SbbbSSbbbS',
-            'SEPSSSSPES',
+            'SSSSSSSSSS',
+            'SEESSSSEES',
             'SSSSssSSSS',
             'BSSSNNSSSB',
             'BBBBBBBBBB',
-            'BBWWWWWWBB',
-            'BBBWWWWBBB',
+            'BBBBBBBBBB',
+            'BBBBBBBBBB',
             'BBBBBBBBBB',
         ], {'S': skin, 's': skin_dk, 'b': beard, 'E': (236, 232, 224), 'P': (28, 20, 18),
             'N': skin_dk, 'B': beard, 'W': teeth}),
@@ -274,6 +275,7 @@ def don_pollo():
     bone_end = m.box([hx - 0.5, hy - 2, -rig.arm[2] / 2 - 6], [1, 1, 2], (240, 232, 214))
     m.add(bone('drumstick', [hx, hy, 0], 'arm_l', [meat, bone_end]))
     m.add(taco(m, rig), phone(m, rig))
+    npc_face.don_pollo(m, skin, beard, teeth)
     return m.save()
 
 
@@ -319,12 +321,12 @@ def reviewbrah():
     face = {'front': ([
         'HHHHHHHH',
         'SSSSSSSS',
-        'SbbSSbbS',
-        'SEPSSPES',
+        'SSSSSSSS',
+        'SEESSEES',
         'SSSSSSSS',
         'SSSNNSSS',
         'SSSSSSSS',
-        'SSMMMMSS',
+        'SSSSSSSS',
         'SSSSSSSS',
     ], {'H': hair, 'S': skin, 'b': (60, 42, 32), 'E': (240, 240, 240), 'P': (84, 110, 130),
         'N': skin_dk, 'M': (184, 112, 106)}),
@@ -372,6 +374,7 @@ def reviewbrah():
                 extra=lambda p, f: band(p, f['front'], 0, (200, 230, 255)), noise=0.08)
     m.add(bone('goblet', [hx, hy, 0], 'arm_l', [base, stem, cup]))
     m.add(taco(m, rig))
+    npc_face.reviewbrah(m, skin, (60, 42, 32), (184, 112, 106))
     return m.save()
 
 

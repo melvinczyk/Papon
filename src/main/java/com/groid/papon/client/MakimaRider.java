@@ -214,7 +214,7 @@ public final class MakimaRider {
         move(cam, want);
     }
 
-    private static void move(Camera cam, Vec3 at) {
+    static void move(Camera cam, Vec3 at) {
         if (reflectionFailed) return;
         try {
             if (setPosition == null) setPosition = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90581_", Vec3.class);

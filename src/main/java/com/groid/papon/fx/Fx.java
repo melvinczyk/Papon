@@ -111,6 +111,7 @@ public final class Fx {
     public static void land(ServerLevel level, Vec3 at, float r) {
         shock(level, at, r, WHITE);
         dust(level, at, r * 0.5, Math.max(3, (int) (r * 1.5)));
+        com.groid.papon.network.PaponNetwork.impact(level, at, net.minecraft.util.Mth.clamp(r * 0.2F, 0.35F, 1.5F), WHITE);
     }
 
     public static void dust(ServerLevel level, Vec3 at, double spread, int count) {
@@ -133,6 +134,11 @@ public final class Fx {
         send(level, ModParticles.TORCH.get(), -1, at.x, at.y, at.z, size, 2.0F, WHITE, 1F, 12, 0, 0, 0, v.x, v.y, v.z);
     }
 
+    /** A flame of a fire that is running over the floor: gone behind it at once. */
+    public static void runFlame(ServerLevel level, Vec3 at, float size) {
+        send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 5, 0, 0, 0, 0, 0, 0);
+    }
+
     /** Flames standing on the ground for a while (a burning puddle). */
     public static void groundFlame(ServerLevel level, Vec3 at, float size) {
         send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 22, 0, 0, 0, 0, 0, 0);
@@ -141,6 +147,7 @@ public final class Fx {
     public static void blast(ServerLevel level, Vec3 at, float size) {
         send(level, ModParticles.BLAST.get(), -1, at.x, at.y + size * 0.6, at.z, size, 1.4F, WHITE, 1F, 18, 0, 0, 0, 0, 0, 0);
         send(level, ModParticles.FLASH.get(), -1, at.x, at.y + size * 0.6, at.z, size * 0.9F, 1.3F, WHITE, 0.9F, 7, 0, 0, 0, 0, 0, 0);
+        com.groid.papon.network.PaponNetwork.impact(level, at, net.minecraft.util.Mth.clamp(size * 0.24F, 0.35F, 1.5F), FIRE);
     }
 
     public static void burst(ServerLevel level, Vec3 at, float size, int count, double spread) {

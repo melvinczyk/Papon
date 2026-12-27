@@ -112,10 +112,10 @@ public final class AutoShot {
     public static String shakePhase() { return SKYSHAKE && !shakePhase.isEmpty() ? shakePhase : null; }
     /** -Pautoshot=giant: the coliseum up, straight to phase four's storm: El Gigante hunting you, its lunge, La Mano catching you
      *  (lifted, the blast, the slam), one struggled free, then left to its own scheduler (papon_g*.png; every act logged). */
-    private static final boolean GIANT = MODE.equals("giant") || MODE.equals("tells");
+    private static final boolean GIANT = MODE.equals("giant") || MODE.startsWith("tells");
     /** -Pautoshot=tells: El Gigante's attack tells (2026-10-06): its laser, both slams, a swipe, La Mano and the lunge, each shot
      *  through its wind-up from where you stand (papon_t*.png; the banner on your screen, the pillars and eyes in the world). */
-    private static final boolean TELLS = MODE.equals("tells");
+    private static final boolean TELLS = MODE.startsWith("tells");
     /** -Pautoshot=wildgiant: El Gigante out of its spawn egg on open ground: the dig, its hunt and every act on its own, then
      *  its rift closing and the drag under (papon_w*.png; every act logged). */
     private static final boolean WILD_GIANT = MODE.equals("wildgiant");
@@ -162,6 +162,7 @@ public final class AutoShot {
         tick++;
         if (SceneShots.ON) { SceneShots.tick(mc, tick); return; }
         if (Play.ON) { Play.tick(mc, tick); return; }
+        if (FightBot.ON) { FightBot.tick(mc, tick); return; }
         if (PHASE2) {
             phaseTwo(mc);
             return;
@@ -2193,6 +2194,7 @@ public final class AutoShot {
 
     /** The tells, one attack after another: you stand 28 blocks off it, looking at its head, and each is shot through its wind-up. */
     private static void tellsPlan(Minecraft mc, int k, com.groid.papon.boss.SpiritGiantEntity g, double fy) {
+        if (MODE.equals("tells:new")) { newTells(mc, k, g, fy); return; }
         String[] moves = {"laser", "slam", "slam2", "swipe", "grab", "lunge"};
         int[][] shots = {{6, 12, 18, 23, 30, 40}, {5, 10, 16, 20}, {8, 16, 24, 29}, {5, 10, 15, 20}, {20, 36, 52, 64}, {6, 12, 18, 21}};
         int i = (k - 280) / 150;
@@ -2205,6 +2207,32 @@ public final class AutoShot {
             int ga = (int) g.actTime(0);
             for (int s : shots[i]) { if (ga == s) once(mc, String.format("t%d_%s_%02d_%s", i, moves[i], s, actName(g.act()))); }
         }
+    }
+
+    /** -Pautoshot=tells:new: standing, then La Palmada, Se Desarma and the stuck hand, seen from off to one side and above; frames a second logged. */
+    private static void newTells(Minecraft mc, int k, com.groid.papon.boss.SpiritGiantEntity g, double fy) {
+        int t = k - 280;
+        if (t < 0) return;
+        if (t % 40 == 0) PaponMod.LOG.info("[tells] tick {} act {} fps {}", t, g.act(), mc.getFps());
+        Vec3 f = g.forward(), r = g.right();
+        if (t == 0) tpLook(flat(g.base().add(f.scale(24)), fy), g.head(0));
+        if (t < 12) lookAtPoint(mc, g.head(0).add(0, -7, 0));
+        if (t == 10) once(mc, "n0_front");
+        if (t == 12) tpLook(flat(g.base().add(f.scale(11)).add(r.scale(9)), fy), g.head(0));
+        if (t > 12 && t < 26) lookAtPoint(mc, g.head(0));
+        if (t == 24) once(mc, "n0_face");
+        if (t == 30) run("papon giant clap");
+        if (t == 260) run("papon giant pieces");
+        if (t == 580) run("papon giant stuck");
+        if (t < 28 || mc.player.isPassenger()) return;
+        int ga = (int) g.actTime(0);
+        String[] names = {"clap", "pieces", "stuck"};
+        int[][] shots = {{8, 14, 22, 25, 27, 30}, {10, 18, 26, 44, 60, 74, 88, 102, 118, 134, 150, 170, 190, 210, 240, 252, 266}, {6, 20, 34}};
+        int i = t < 250 ? 0 : t < 570 ? 1 : 2;
+        if (t == 29 || t == 251 || t == 571) tpLook(flat(g.base().add(f.scale(24)).add(r.scale(4)), fy), g.base());
+        lookAtPoint(mc, i == 1 && g.loose() ? g.piece(0).add(0, -2, 0) : g.base().add(f.scale(i == 1 ? 6 : 10)).add(0, 9, 0));
+        for (int s : shots[i]) if (ga == s && g.act() != com.groid.papon.boss.SpiritGiantEntity.IDLE) once(mc, String.format("n%d_%s_%03d", i + 1, names[i], s));
+        if (t == 680) mc.stop();
     }
 
     private static int wildArrived = -1;
