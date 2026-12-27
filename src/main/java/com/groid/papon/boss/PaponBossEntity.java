@@ -608,9 +608,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     final Viva viva = new Viva(this);
     final Castillo castillo = new Castillo(this);
     final Camino camino = new Camino(this);
+    final Beso beso = new Beso(this);
     final Baile baile = new Baile(this);
     /** The moves nothing of the giant's, the serpents' or the muchachas' comes under but what is in them. */
-    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_SUELTA, BossState.P4_CASTILLO, BossState.P4_CEMPASUCHIL, BossState.P4_PISTA);
+    private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_SUELTA, BossState.P4_CASTILLO, BossState.P4_CEMPASUCHIL, BossState.P4_PISTA, BossState.P4_BESO);
 
     void moon(ServerLevel level, Vec3 at, int warn, float share) { moonStrike(level, at, warn, share); }
 
@@ -1322,7 +1323,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             tickFlung(level);
             tickGiantLayer(level, target);
             tickTrails(level);
-            tickMuchachaLayer(level, target);
             if (solo == null && stageDue()) {
                 breakStage(level);
                 return;
@@ -1482,7 +1482,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_VELAS -> tickP4Velas(level, target);
             case P4_DANZA -> tickP4Danza(level, target);
             case P4_TZOMPANTLI -> tickP4Tzompantli(level, target);
-            case P4_BESO -> tickP4Beso(level, target);
+            case P4_BESO -> beso.tick(level, target, stateTicks);
             case P4_LUNA -> tickP4Luna(level, target);
             case P4_OUROBOROS -> tickP4Ouroboros(level, target);
             case P4_ALIENTO -> tickP4Aliento(level, target);
@@ -5423,6 +5423,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (getBossState() == BossState.P4_LOSA) return losa.middle();
         if (getBossState() == BossState.P4_CASTILLO) return castillo.behind(you);
         if (getBossState() == BossState.P4_CEMPASUCHIL) return camino.ahead(you);
+        if (getBossState() == BossState.P4_BESO) return beso.out(you);
         if (getBossState() == BossState.P4_SOLES) return mictlan.soles.refuge(you);
         return devShade();
     }
@@ -5524,11 +5525,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 }
             }
         }
-        if (getBossState() == BossState.P4_BESO) for (Object[] v : new ArrayList<>(vines)) {
-            Vec3 from = (Vec3) v[1];
-            double h = (double) v[2], along = (x - from.x) * Math.cos(h) + (z - from.z) * Math.sin(h);
-            for (int e = -3; e <= 3; e++) if (along + e * 2 > 0 && along + e * 2 < (double) v[3]) out.add(new double[]{from.x + Math.cos(h) * (along + e * 2), from.z + Math.sin(h) * (along + e * 2), 1.7, (along + e * 2) / 1.6 - (now - (long) v[4]), 20});
-        }
+        beso.marks(out);
     }
 
     /** (devRings) The ringed serpents' lines of fire coming round to {@code you}, as rings already as many ticks away: over them. */
@@ -5586,7 +5583,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         sol.rings(out, getTarget());
         // (a gap in the road in front of your feet: over it)
         if (getTarget() != null && camino.jump(getTarget().position())) out.add(new double[]{getTarget().getX() + 2, getTarget().getZ(), 0, 1});
-        if (petalRing != null && level() instanceof ServerLevel pl && pl.getEntity(petalRing) instanceof BossProp pr) out.add(new double[]{pr.getX(), pr.getZ(), pr.radius(), 1.0});
         if (getTarget() != null && (getBossState() == BossState.P4_OUROBOROS || getBossState() == BossState.P4_JUICIO)) ouroRings(out, getTarget());
         for (double[] w : new ArrayList<>(fusionRings)) if (level().getGameTime() >= (long) w[2]) out.add(new double[]{w[0], w[1], (level().getGameTime() - (long) w[2]) * 2.0, 2.0});
         if (spudFloor != null) for (double[] r : new ArrayList<>(meteorRings)) out.add(new double[]{spudFloor.x, spudFloor.z, r[0], 1.4});
@@ -10683,8 +10679,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_DANZA -> dDanzaCd = 520;
             case P4_TZOMPANTLI -> dTzompantliCd = 640;
             case P4_BESO -> {
-                dBesoCd = 820;
-                muchachaLayerCd = Math.max(muchachaLayerCd, 300);
+                dBesoCd = 1100;
             }
             case P4_GRIETA -> dGrietaCd = 620;
             case P4_GIGANTE -> dGiganteCd = 700;
@@ -10751,7 +10746,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     private int dTrioCd = 40, dFiloCd = 60, dAlientoCd = 240, dFusionCd = 700;
-    private int dTzompantliCd = 160, dBesoCd = 60, muchachaLayerCd = 400;
+    private int dTzompantliCd = 160, dBesoCd = 60;
     private int dOuroCd = 200, dPistaCd = 60, dCaminoCd = 300, dCastilloCd = 420, dSalsaCd = 120, dTangoCd = 600;
 
     private int p4IdleTicks;
@@ -11225,6 +11220,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      * sweeps back further out; whoever a hand catches is smacked across the floor into the wall (SpiritGiantEntity, fling).
      * Then the lasers again, swept right across the floor, and it sinks back into it.
      */
+    private int giganteStep, giganteNext;
+
     private void tickP4Gigante(ServerLevel level, @Nullable LivingEntity target) {
         int t = stateTicks;
         if (arena == null) {
@@ -11237,6 +11234,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == 1) {
             entityData.set(DATA_P4PROP, 2);
             say("p4_gigante", 60);
+            giganteStep = 0;
+            giganteNext = 0;
             // (2026-10-05) in the storm it is already here: it roars for him instead of rising (and nothing waits for it to dig out)
             giantDigWait = g == null ? SpiritGiantEntity.RISE_T - 52 : 0;
             if (g == null) g = summonGiant(level, target);
@@ -11244,8 +11243,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             // its rift stays open through his song for it (and, before the storm, its hunt after)
             g.extendPortal(450 + giantDigWait + (p4StageReached < 2 ? GIANT_HUNT : 0));
         }
-        Vec3 perch = new Vec3(c.x - giantEnd * (arena.a - 10), floor + 9, c.z);
-        flyTo(perch, 1.0);
+        // (up on the brim of its hat, playing to it)
+        Vec3 perch = g == null ? c.add(0, 9, 0) : g.head(0).add(0, 8.5, 0);
+        flyTo(perch, 1.4);
         if (target != null) turnToward(target.position(), 10F);
         if (t % 10 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_GUITAR.value(), SoundSource.HOSTILE, 2.0F,
                 0.6F + random.nextInt(6) * 0.15F);
@@ -11257,17 +11257,23 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         int st = p4StageReached;
         // (2026-10-05) everything after it has dug itself out (SpiritGiantEntity.RISE_T); it waits for whatever it is doing
         int o = giantDigWait;
-        if (t == 56 + o && g.act() == SpiritGiantEntity.IDLE) giantLaser(g, 26, 62, GIANT_TRACK);
-        if (t == 150 + o && g.act() == SpiritGiantEntity.IDLE) {
-            // out of its reach: it comes for you (La Mano); in reach, a sweep
-            PaponMod.LOG.info("[boss] el gigante: {} is {} blocks from it", target, target == null ? -1 : (int) flatTo(g, target));
-            if (target != null && flatTo(g, target) > 24) giantGrab(level, g, target);
-            else giantSwipe(g, target, SpiritGiantEntity.SWIPE_L);
+        // one thing after another and hardly a breath between, a serpent into the gaps from the storm on
+        if (target != null && t > 50 + o && t < 440 + o && g.act() == SpiritGiantEntity.IDLE && t >= giganteNext) {
+            switch (giganteStep++ % 6) {
+                case 0 -> gigante.clapOnce(level, g, target);
+                case 1 -> giantLaser(g, 24, 54, GIANT_TRACK);
+                case 2 -> giantSlam(level, g, target, true);
+                case 3 -> {
+                    if (flatTo(g, target) > 24) giantGrab(level, g, target);
+                    else giantSwipe(g, target, random.nextBoolean() ? SpiritGiantEntity.SWIPE_L : SpiritGiantEntity.SWIPE_R);
+                }
+                case 4 -> gigante.clapOnce(level, g, target);
+                default -> giantSlam(level, g, target, true);
+            }
+            giganteNext = t + 12;
+            if (st >= 2 && giganteStep % 2 == 0) trio.snap(level, target, 70);
         }
-        if (t == 210 + o && g.act() == SpiritGiantEntity.IDLE) giantSwipe(g, target, SpiritGiantEntity.SWIPE_R);
-        if (t == 300 + o && g.act() == SpiritGiantEntity.IDLE) giantLaser(g, 26, 40, GIANT_TRACK);
-        if (t == 370 + o && target != null && g.act() == SpiritGiantEntity.IDLE) giantSlam(level, g, target, true);   // both hands down to end it
-        if (t >= 430 + o) {
+        if (t >= 450 + o && g.act() == SpiritGiantEntity.IDLE || t >= 560 + o) {
             // (2026-10-06, the user: "I can essentially ignore him") before the storm it no longer sinks when his song for it ends:
             // it stays in the arena hunting you on its own for half a minute more (tickGiantLayer), then goes back under
             if (st < 2) {
@@ -13748,27 +13754,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         skullWaves.clear();
     }
 
-    // ---- El Beso de la Muerte (2026-10-05)
+    // ---- the muchachas (El Beso: boss/Beso)
 
-    /** A rose in the air: its prop, when and where it lands, how big a thicket it leaves. */
-    private record Rose(UUID prop, long lands, Vec3 at, float size) {}
-
-    /** A thicket standing: where, how big, until when (its thorns catch whoever walks into it). */
-    private record Thicket(Vec3 at, float size, long until) {}
-
-    private final List<Rose> roses = new ArrayList<>();
-    private final List<Thicket> thickets = new ArrayList<>();
-    /** The last kiss's vines: prop, start, heading (radians), reach, start tick, whom they have hit. */
-    private final List<Object[]> vines = new ArrayList<>();
-    @Nullable private UUID petalRing;
-    private final java.util.Set<Integer> petalRingHit = new java.util.HashSet<>();
-    private int besoNext, besoTurn;
-
-    /** The beats of El Beso: away, up round the arena, the roses from BESO_ROSES, the last kiss, the bloom, the burst, home. */
-    private static final int BESO_AWAY = 2, BESO_UP = 20, BESO_ROSES = 62, BESO_LAST = 164, BESO_VINES = 178, BESO_BLOOM = 214, BESO_BURST = 238,
-            BESO_HOME = 262;
-
-    private List<SalsaDancerEntity> muchachaList(ServerLevel level) {
+    List<SalsaDancerEntity> muchachaList(ServerLevel level) {
         List<SalsaDancerEntity> out = new ArrayList<>();
         for (UUID id : muchachas) if (level.getEntity(id) instanceof SalsaDancerEntity d && d.isAlive()) out.add(d);
         return out;
@@ -13776,250 +13764,15 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private int muchachaCount(ServerLevel level) { return muchachaList(level).size(); }
 
-    /**
-     * El Beso de la Muerte (14.8 s; 2026-10-05, the user: "the muchachas do essentially nothing... give them a major coordinated
-     * attack... Kiss of Death, roses, romantic imagery turned deadly"): "¡Muchachas!": they spin away into the floor and come up
-     * all round the arena; one after another each plucks the rose out of her hair, kisses it and throws it at you, and where it
-     * lands a thicket of thorned roses bursts up (9%, slowed; its thorns catch you while it stands). Then all of them at once: a
-     * last kiss blown to the middle, and thorn vines race across the floor from each of them to it (12%, thrown aside); there a
-     * great rose blooms, and bursts in a ring of petals rolling out to the walls (14%: jump it). He dances salsa in the middle
-     * through all of it. Then they spin away home to the stage.
-     */
-    private void tickP4Beso(ServerLevel level, @Nullable LivingEntity target) {
-        int t = stateTicks;
-        if (arena == null) {
-            setBossState(BossState.IDLE);
-            return;
-        }
-        Vec3 c = arena.centerVec();
-        double floor = deadFloor();
-        flyTo(new Vec3(c.x, floor + 0.2, c.z), 1.0);
-        if (target != null) turnToward(target.position(), 6F);
-        int st = Math.max(1, p4StageReached);
-        List<SalsaDancerEntity> girls = muchachaList(level);
-        if (t == BESO_AWAY) {
-            say("p4_beso", 60);
-            crowdMood(level, CrowdMood.FIESTA);
-            crowdReact(level, CrowdMood.ROAR, 40);
-            for (SalsaDancerEntity d : girls) d.away();
-            roses.clear();
-            vines.clear();
-            besoNext = BESO_ROSES;
-            besoTurn = random.nextInt(4);
-        }
-        if (t == BESO_UP) {
-            // up all round the arena, spread evenly, starting across from you
-            double y0 = target != null ? Math.atan2(target.getZ() - c.z, target.getX() - c.x) + Math.PI : random.nextDouble() * Math.PI * 2;
-            for (int i = 0; i < girls.size(); i++) {
-                double a = y0 + Math.PI * 2 * i / girls.size() + Math.PI / girls.size();
-                Vec3 at = new Vec3(c.x + Math.cos(a) * arena.a * 0.8, floor, c.z + Math.sin(a) * arena.b * 0.8);
-                girls.get(i).riseAt(at, c);
-                Fx.far(level, net.minecraft.core.particles.ParticleTypes.CHERRY_LEAVES, at.x, at.y + 1, at.z, 30, 1.2, 1.0, 1.2, 0.08);
-            }
-            level.playSound(null, c.x, floor + 4, c.z, SoundEvents.SOUL_ESCAPE, SoundSource.HOSTILE, 3.0F, 1.2F);
-        }
-        // the roses, one muchacha after another
-        if (t >= BESO_ROSES && t < BESO_LAST - 20 && t >= besoNext && target != null && !girls.isEmpty()) {
-            SalsaDancerEntity d = girls.get(besoTurn++ % girls.size());
-            if (d.ready()) {
-                besoKiss(level, d, target, st);
-                besoNext = t + (st >= 3 ? 6 : st == 2 ? 8 : 10);
-            } else besoNext = t + 2;
-        }
-        // the last kiss: all of them at once, to the middle
-        if (t == BESO_LAST) {
-            for (SalsaDancerEntity d : girls) d.kiss(c);
-            level.playSound(null, c.x, floor + 3, c.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 4.0F, 1.4F);
-            crowdReact(level, CrowdMood.GASP, 30);
-        }
-        tickBesoVines(level, floor);
-        if (t == BESO_BLOOM) {
-            BossProp bloom = BossProp.create(level, BossProp.Kind.THORNS, this, new Vec3(c.x, floor, c.z)).life(BossProp.BLOOM_LIFE);
-            bloom.setRadius(6.5F);
-            bloom.setVariant(1);
-            level.addFreshEntity(bloom);
-            level.playSound(null, c.x, floor + 3, c.z, SoundEvents.CHERRY_LEAVES_PLACE, SoundSource.HOSTILE, 4.0F, 0.5F);
-            level.playSound(null, c.x, floor + 3, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 3.0F, 1.4F);
-            Fx.warnClosing(level, new Vec3(c.x, floor, c.z), 9F, 0xFF3C8C, BESO_BURST - BESO_BLOOM);
-        }
-        if (t == BESO_BURST) {
-            BossProp ring = BossProp.create(level, BossProp.Kind.PETAL_RING, this, new Vec3(c.x, floor, c.z)).life(140);
-            ring.setRadius(2F);
-            level.addFreshEntity(ring);
-            petalRing = ring.getUUID();
-            petalRingHit.clear();
-            Fx.shock(level, new Vec3(c.x, floor, c.z), 14F, 0xFF3C8C);
-            PaponNetwork.shake(level, c, 120, 0.8F, 18);
-            level.playSound(null, c.x, floor + 2, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 5.0F, 0.7F);
-            level.playSound(null, c.x, floor + 2, c.z, SoundEvents.CHERRY_LEAVES_BREAK, SoundSource.HOSTILE, 5.0F, 0.6F);
-            crowdReact(level, CrowdMood.ROAR, 40);
-        }
-        tickPetalRing(level, floor);
-        if (t == BESO_HOME) for (SalsaDancerEntity d : girls) d.away();
-        if (t == BESO_HOME + 18) besoHome(level);
-        if (t >= BossState.P4_BESO.duration) setBossState(BossState.IDLE);
-    }
-
-    /** Muchacha {@code d} kisses her rose and throws it at where you will be; the thicket's ring marked where it will fall. */
-    private void besoKiss(ServerLevel level, SalsaDancerEntity d, LivingEntity target, int st) {
-        int flight = st >= 3 ? 18 : 22;
-        Vec3 land = inSand(predict(target, SalsaDancerEntity.KISS_THROW + flight), 2, 0, 0);
-        double floor = deadFloor();
-        land = new Vec3(land.x, floor, land.z);
-        d.kiss(land);
-        float size = st >= 3 ? 3.2F : 2.7F;
-        pendingKisses.add(new Object[]{d.getUUID(), level.getGameTime() + SalsaDancerEntity.KISS_THROW, land, flight, size});
-    }
-
-    /** Kisses blown, roses not thrown yet: muchacha, when it leaves her hand, where it lands, its flight, the thicket's size. */
-    private final List<Object[]> pendingKisses = new ArrayList<>();
-
-    private void tickRoses(ServerLevel level, double floor) {
-        long now = level.getGameTime();
-        java.util.Iterator<Object[]> pk = pendingKisses.iterator();
-        while (pk.hasNext()) {
-            Object[] k = pk.next();
-            if (now < (long) k[1]) continue;
-            pk.remove();
-            if (!(level.getEntity((UUID) k[0]) instanceof SalsaDancerEntity d)) continue;
-            Vec3 land = (Vec3) k[2];
-            int flight = (int) k[3];
-            BossProp rose = BossProp.create(level, BossProp.Kind.ROSE, this, d.hand()).toss(land.add(0, 0.3, 0), flight).life(flight + 2);
-            level.addFreshEntity(rose);
-            roses.add(new Rose(rose.getUUID(), now + flight, land, (float) k[4]));
-            Fx.warnClosing(level, land, (float) k[4] + 0.4F, 0xFF2A5A, flight);
-            level.playSound(null, d.getX(), d.getY() + 1.6, d.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 1.4F, 1.4F);
-        }
-        java.util.Iterator<Rose> it = roses.iterator();
-        while (it.hasNext()) {
-            Rose r = it.next();
-            if (now < r.lands) continue;
-            it.remove();
-            BossProp th = BossProp.create(level, BossProp.Kind.THORNS, this, r.at).life(BossProp.THORNS_LIFE);
-            th.setRadius(r.size);
-            level.addFreshEntity(th);
-            thickets.add(new Thicket(r.at, r.size, now + BossProp.THORNS_LIFE - 10));
-            Fx.chunks(level, r.at.add(0, 0.6, 0), 12, 0.4F, 0x3A6A2A, 0.7);
-            level.playSound(null, r.at.x, r.at.y, r.at.z, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundSource.HOSTILE, 3.0F, 0.6F);
-            level.playSound(null, r.at.x, r.at.y, r.at.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 3.0F, 0.8F);
-            for (LivingEntity e : victims(level, arena.a + 8)) {
-                if (e.distanceToSqr(r.at.x, e.getY(), r.at.z) > Mth.square(r.size + e.getBbWidth() / 2) || e.getY() > floor + 3) continue;
-                if (deadHit(e, 0.09F)) {
-                    e.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 50, 1, false, true));
-                    e.setDeltaMovement(e.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 0.55, 0));
-                    e.hurtMarked = true;
-                }
-            }
-        }
-        // the thickets' thorns: walking into one catches you
-        thickets.removeIf(th -> now > th.until);
-        if (now % 10 == 0) {
-            for (Thicket th : thickets) {
-                for (LivingEntity e : victims(level, arena.a + 8)) {
-                    if (e.distanceToSqr(th.at.x, e.getY(), th.at.z) > Mth.square(th.size * 0.9) || e.getY() > floor + 2.4) continue;
-                    if (deadHit(e, 0.03F)) {
-                        e.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, true));
-                        level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.HOSTILE, 1.4F, 0.8F);
-                    }
-                }
-            }
-        }
-    }
-
-    /** The last kiss's vines racing to the middle: whoever the front runs over, thrown aside. */
-    private void tickBesoVines(ServerLevel level, double floor) {
-        long now = level.getGameTime();
-        for (Object[] v : vines) {
-            if (!(level.getEntity((UUID) v[0]) instanceof BossProp p)) continue;
-            Vec3 from = (Vec3) v[1];
-            double a = (double) v[2], reach = (double) v[3];
-            double was = p.radius();
-            double front = Math.min(reach, (now - (long) v[4]) * 1.6);
-            p.setRadius((float) front);
-            if (front <= was) continue;
-            if ((now - (long) v[4]) % 4 == 0) level.playSound(null, from.x + Math.cos(a) * front, floor, from.z + Math.sin(a) * front,
-                    SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundSource.HOSTILE, 2.0F, 0.6F);
-            @SuppressWarnings("unchecked") java.util.Set<Integer> hit = (java.util.Set<Integer>) v[5];
-            for (LivingEntity e : victims(level, arena.a + 8)) {
-                if (hit.contains(e.getId()) || e.getY() > floor + 2.6) continue;
-                double dx = e.getX() - from.x, dz = e.getZ() - from.z;
-                double along = dx * Math.cos(a) + dz * Math.sin(a), across = -dx * Math.sin(a) + dz * Math.cos(a);
-                if (along < was - 1 || along > front + 0.6 || Math.abs(across) > 1.4 + e.getBbWidth() / 2) continue;
-                hit.add(e.getId());
-                if (deadHit(e, 0.12F)) {
-                    double s = across >= 0 ? 1 : -1;
-                    e.setDeltaMovement(-Math.sin(a) * 1.2 * s, 0.6, Math.cos(a) * 1.2 * s);
-                    e.hurtMarked = true;
-                }
-            }
-        }
-    }
-
-    /** The great rose's burst: a low ring of petals rolling out to the walls (jump it: 14%, thrown outward). */
-    private void tickPetalRing(ServerLevel level, double floor) {
-        if (petalRing == null || !(level.getEntity(petalRing) instanceof BossProp p)) return;
-        double was = p.radius(), r = was + 1.0;
-        p.setRadius((float) r);
-        if (r > arena.a + 4) {
-            p.discard();
-            petalRing = null;
-            return;
-        }
-        Vec3 c = p.position();
-        for (LivingEntity e : victims(level, arena.a + 8)) {
-            if (petalRingHit.contains(e.getId()) || e.getY() > floor + 1.1) continue;
-            double d = Math.sqrt(e.distanceToSqr(c.x, e.getY(), c.z));
-            if (d < was - 0.7 || d > r + 0.5) continue;
-            petalRingHit.add(e.getId());
-            if (deadHit(e, 0.14F)) {
-                Vec3 out = e.position().subtract(c).multiply(1, 0, 1).normalize();
-                e.setDeltaMovement(out.scale(1.0).add(0, 0.6, 0));
-                e.hurtMarked = true;
-            }
-        }
-    }
-
-    /** Home to the stage, up in a whirl of petals. */
     private void besoHome(ServerLevel level) {
         List<SalsaDancerEntity> girls = muchachaList(level);
         List<Vec3> spots = muchachaSpots(level);
         for (int i = 0; i < girls.size() && i < spots.size(); i++) girls.get(i).riseAt(spots.get(i), p4Center());
     }
 
-    /** Leaving El Beso (or cut short): the roses, vines and rings gone, the muchachas home. */
     private void endBeso(ServerLevel level) {
-        for (Rose r : roses) {
-            Entity e = level.getEntity(r.prop);
-            if (e != null) e.discard();
-        }
-        roses.clear();
-        pendingKisses.clear();
-        for (Object[] v : vines) {
-            Entity e = level.getEntity((UUID) v[0]);
-            if (e != null) e.discard();
-        }
-        vines.clear();
-        if (petalRing != null && level.getEntity(petalRing) instanceof BossProp p) p.discard();
-        petalRing = null;
-        // anyone still away comes home
-        for (SalsaDancerEntity d : muchachaList(level)) {
-            if (d.getDancerState() == SalsaDancerEntity.State.AWAY || d.getDancerState() == SalsaDancerEntity.State.KISS) {
-                besoHome(level);
-                break;
-            }
-        }
-    }
-
-    /** Where each of you has been standing, and since when (game tick). */
-    private final java.util.Map<UUID, double[]> stillAt = new java.util.HashMap<>();
-
-    /**
-     * The muchachas in the rest of the fight (2026-10-05: "they need to become an important part of the encounter"): every few
-     * seconds one of them, from her place by the stage, kisses her rose and throws it at you (a thicket where it lands), more
-     * often by stage. Not in his cutscenes, the dance-off or El Juicio Final, nor in El Beso (theirs).
-     */
-    private void tickMuchachaLayer(ServerLevel level, @Nullable LivingEntity target) {
-        if (muertosFight() && target != null && arena != null && inColiseum()) tickRoses(level, deadFloor());
+        beso.clear(level);
+        besoHome(level);
     }
 
     /** The blow that did it, kept while he says goodbye (endScene), and whose it was; and it is over: now he may die. */

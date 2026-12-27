@@ -515,7 +515,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ALZA" -> 1000; case "P4_TANGO" -> 720; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_CASTILLO" -> 640; case "P4_CEMPASUCHIL" -> 500; case "P4_PISTA" -> 320; case "P4_SOLES" -> 800; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ALZA" -> 1000; case "P4_TANGO" -> 720; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_CASTILLO" -> 640; case "P4_CEMPASUCHIL" -> 500; case "P4_PISTA" -> 320; case "P4_BESO" -> 560; case "P4_GIGANTE" -> 620; case "P4_SOLES" -> 800; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
@@ -561,7 +561,7 @@ final class FightBot {
             Vec3 to = up.position().add(now[0] == 2 ? up.forward().scale(4) : up.right().scale(-now[0] * 3.5)).subtract(me.position()).multiply(1, 0, 1);
             if (to.length() > 1) me.setDeltaMovement(me.getDeltaMovement().add(to.normalize().scale(0.098)));
         }
-        boolean wide = name.equals("P4_CASTILLO") || name.equals("P4_CEMPASUCHIL") || name.equals("P4_PISTA");
+        boolean wide = name.equals("P4_CASTILLO") || name.equals("P4_CEMPASUCHIL") || name.equals("P4_PISTA") || name.equals("P4_BESO");
         if (name.equals("P4_ECLIPSE") || name.equals("P4_VIVA") || wide) {
             if (k < 14 || !arena(mc, me)) keys(mc, 0, 0, false, false);
         }

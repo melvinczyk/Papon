@@ -159,7 +159,9 @@ public class BossProp extends Entity {
         /** The bowl full of water: its top is here. */
         SEA,
         /** El Castillo: one of its wheels, broken loose, rolling along its yaw (a maths angle); the delay slot: which; radius 1 once it goes. */
-        RUEDA
+        RUEDA,
+        /** El Beso: the garland between the muchachas, a hedge of roses in a ring (radius) but for a gap (the yaw, a maths angle). */
+        GUIRNALDA
     }
 
     public static final int SALT_DROP = 8;

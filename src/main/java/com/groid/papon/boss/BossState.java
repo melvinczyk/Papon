@@ -374,7 +374,7 @@ public enum BossState {
     /** El Beso de la Muerte: the muchachas spin away and rise round the arena; they kiss their roses and throw them at you
      *  (thorn thickets burst up where they fall); then all together a last kiss: thorn vines race to the middle, a great rose
      *  blooms there and bursts in a ring of petals out to the walls (jump it). He dances salsa in the middle. */
-    P4_BESO(296),
+    P4_BESO(640),
     /**
      * (2026-12-23) The unmasking at the truck, before LEAP_OUT: he reads the coupon, "...FRAUD!!!", the disguise comes off, "...Well. Yes. ...And
      * the MANAGER!" As long as its lines (beats truck.*).

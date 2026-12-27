@@ -103,6 +103,10 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 drawCastillo(p, pose, buffers, age);
                 return;
             }
+            case GUIRNALDA -> {
+                drawGuirnalda(p, pose, buffers, age, partialTick);
+                return;
+            }
             case RUEDA -> {
                 drawRueda(p, pose, buffers, age);
                 return;
@@ -590,6 +594,56 @@ public class PropRenderer extends EntityRenderer<BossProp> {
     }
 
     /** A vine of thorns and roses racing along the floor, writhing; its front a burst of leaves. */
+    private static final java.util.Map<Integer, float[]> GARLAND = new java.util.HashMap<>();
+
+    /** Three thorned stems wound round each other, one over another as high as a head, roses all over it; it grows up out of the floor. */
+    private static void drawGuirnalda(BossProp p, PoseStack pose, MultiBufferSource buffers, float age, float partial) {
+        // (its size and its gap come a tick at a time)
+        float[] w = GARLAND.computeIfAbsent(p.getId(), k -> new float[]{p.radius(), p.getYRot(), p.radius(), p.getYRot(), p.tickCount});
+        if (w[4] != p.tickCount) {
+            w[0] = w[2];
+            w[1] = w[3];
+            w[2] = p.radius();
+            w[3] = p.getYRot();
+            w[4] = p.tickCount;
+        }
+        if (GARLAND.size() > 24) GARLAND.clear();
+        double r = Mth.lerp(partial, w[0], w[2]), gap = Math.toRadians(Mth.rotLerp(partial, w[1], w[3])), half = Math.min(1.25, 2.6 / Math.max(1, r)), span = Math.PI * 2 - half * 2;
+        float up = Mth.clamp(age / 20F, 0, 1);
+        up = 1 - (1 - up) * (1 - up);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        // (as many turns whatever its size: it does not crawl as it closes)
+        int steps = 84;
+        net.minecraft.world.phys.Vec3[] prev = new net.minecraft.world.phys.Vec3[3];
+        for (int i = 0; i <= steps; i++) {
+            double a = gap + half + span * i / steps, end = Math.min(1, Math.min(i, steps - i) / 4.0);
+            var out = new net.minecraft.world.phys.Vec3(Math.cos(a), 0, Math.sin(a));
+            for (int s = 0; s < 3; s++) {
+                double wind = i * 0.55 + s * 2.1, y = (0.35 + s * 0.72 + 0.24 * Math.sin(wind) + 0.08 * Math.sin(age * 0.3 + i)) * up * (0.55 + 0.45 * end);
+                var q = out.scale(r + 0.26 * Math.cos(wind)).add(0, y, 0);
+                if (prev[s] != null) Shapes.tube(vc, m, n, prev[s], q, 0.15F, 0.15F, (i + s) % 2 == 0 ? STEM : STEM_DARK, 4, FULL);
+                if ((i + s) % 3 == 0) {
+                    var th = out.scale(i % 2 == 0 ? 1 : -1).add(0, 0.4, 0).normalize();
+                    Shapes.cone(vc, m, n, q, q.add(th.scale(0.55)), 0.09F, THORN, FULL);
+                }
+                if ((i * 2 + s * 3) % 7 == 0) Shapes.rose(vc, m, n, q.add(0, 0.12, 0), out.scale((i + s) % 2 == 0 ? 0.8 : -0.8).add(0, 0.7, 0).normalize(), 0.36F * up, 0.9F, i, (i + s) % 3 == 0 ? ROSE_PINK : ROSE_RED, ROSE_DEEP, FULL);
+                prev[s] = q;
+            }
+        }
+        VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
+        for (int i = 0; i < 64; i++) {
+            float a0 = (float) (gap + half + span * i / 64), a1 = (float) (gap + half + span * (i + 1) / 64), in = (float) r - 0.9F, ou = (float) r + 0.9F, mid = (float) r;
+            for (float[] e : new float[][]{{in, mid, 0, 110}, {mid, ou, 110, 0}}) {
+                glow.vertex(m, Mth.cos(a1) * e[0], 0.06F, Mth.sin(a1) * e[0]).color(255, 40, 110, (int) (e[2] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a1) * e[1], 0.06F, Mth.sin(a1) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a0) * e[1], 0.06F, Mth.sin(a0) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
+                glow.vertex(m, Mth.cos(a0) * e[0], 0.06F, Mth.sin(a0) * e[0]).color(255, 40, 110, (int) (e[2] * up)).endVertex();
+            }
+        }
+    }
+
     private static void drawVine(BossProp p, PoseStack pose, MultiBufferSource buffers, float age, float partial) {
         double a = Math.toRadians(p.getYRot());
         net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(Math.cos(a), 0, Math.sin(a)), side = new net.minecraft.world.phys.Vec3(-dir.z, 0, dir.x);
