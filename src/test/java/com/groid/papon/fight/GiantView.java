@@ -64,7 +64,7 @@ public final class GiantView {
         b.head = new Vec3(0, SpiritGiantEntity.HEAD_Y, SpiritGiantEntity.HEAD_FWD);
         b.t = 13;
         b.jaw = 8;
-        double pitch = -0.2;
+        double pitch = -0.2, yaw = 0;
         for (int i = 0; i < 2; i++) {
             int s = i == 0 ? 1 : -1;
             b.shoulder[i] = b.r.scale(s * SpiritGiantEntity.SHOULDER_OUT).add(0, SpiritGiantEntity.SHOULDER_Y, 0.6);
@@ -103,11 +103,18 @@ public final class GiantView {
                 b.hand[1] = b.shoulder[1].add(6, 14, 5);
                 pitch = 0.4;
             }
+            // (looking as far as it can: to one side and down, and up)
+            case "side" -> { yaw = 0.9; pitch = -0.5; }
+            case "up" -> pitch = 0.55;
+            case "down" -> pitch = -0.75;
             default -> {}
         }
-        b.nx = b.r;
-        b.ny = new Vec3(0, Math.cos(pitch), -Math.sin(pitch));
-        b.nz = new Vec3(0, Math.sin(pitch), Math.cos(pitch));
+        // SpiritGiantEntity.skullAxes, and its head turning on its neck
+        double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        b.nx = b.r.scale(cy).subtract(b.f.scale(sy));
+        b.ny = b.r.scale(-sp * sy).add(b.U.scale(cp)).subtract(b.f.scale(sp * cy));
+        b.nz = b.r.scale(cp * sy).add(b.U.scale(sp)).add(b.f.scale(cp * cy));
+        if (b.apart == 0) b.head = b.head.add(b.ny.subtract(b.U).scale(SpiritGiantEntity.NECK_UP)).add(b.nz.subtract(b.f).scale(SpiritGiantEntity.NECK_FWD));
         return b.settle();
     }
 

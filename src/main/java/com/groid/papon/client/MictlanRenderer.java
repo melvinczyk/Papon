@@ -133,8 +133,8 @@ final class MictlanRenderer {
         for (int i = 0; i < 40; i++) {
             float a0 = Mth.TWO_PI * i / 40, a1 = Mth.TWO_PI * (i + 1) / 40;
             g.vertex(m, 0, 0.06F, 0).color(1, red, 0.28F, 0.6F * f).endVertex();
-            g.vertex(m, Mth.cos(a0) * r, 0.06F, Mth.sin(a0) * r).color(1, red * 0.8F, 0.2F, 0.2F * f).endVertex();
             g.vertex(m, Mth.cos(a1) * r, 0.06F, Mth.sin(a1) * r).color(1, red * 0.8F, 0.2F, 0.2F * f).endVertex();
+            g.vertex(m, Mth.cos(a0) * r, 0.06F, Mth.sin(a0) * r).color(1, red * 0.8F, 0.2F, 0.2F * f).endVertex();
             g.vertex(m, 0, 0.06F, 0).color(1, red, 0.28F, 0.6F * f).endVertex();
         }
         ring(g, m, r, 0.07F, 1, red, 0.25F, 0.85F * f);
@@ -145,7 +145,7 @@ final class MictlanRenderer {
 
     private static void ring(VertexConsumer g, Matrix4f m, float r, float y, float cr, float cg, float cb, float a) {
         for (int i = 0; i < 48; i++) {
-            float a0 = Mth.TWO_PI * i / 48, a1 = Mth.TWO_PI * (i + 1) / 48;
+            float a1 = Mth.TWO_PI * i / 48, a0 = Mth.TWO_PI * (i + 1) / 48;
             g.vertex(m, Mth.cos(a0) * (r - 0.3F), y, Mth.sin(a0) * (r - 0.3F)).color(cr, cg, cb, 0).endVertex();
             g.vertex(m, Mth.cos(a0) * r, y, Mth.sin(a0) * r).color(cr, cg, cb, a).endVertex();
             g.vertex(m, Mth.cos(a1) * r, y, Mth.sin(a1) * r).color(cr, cg, cb, a).endVertex();
@@ -162,9 +162,9 @@ final class MictlanRenderer {
         for (int i = 0; i < 2; i++) {
             float w = (i == 0 ? 0.3F : 0.16F) * f, h = (i == 0 ? 1.1F : 0.65F) * f, b = i == 0 ? 0.15F : 0.75F, gr = i == 0 ? 0.6F : 0.95F;
             g.vertex(m, 0, -0.15F, 0).color(1, gr, b, 0.9F).endVertex();
-            g.vertex(m, w, h * 0.35F, 0).color(1, gr, b, 0.9F).endVertex();
-            g.vertex(m, lean, h, 0).color(1, gr, b, 0.5F).endVertex();
             g.vertex(m, -w, h * 0.35F, 0).color(1, gr, b, 0.9F).endVertex();
+            g.vertex(m, lean, h, 0).color(1, gr, b, 0.5F).endVertex();
+            g.vertex(m, w, h * 0.35F, 0).color(1, gr, b, 0.9F).endVertex();
         }
         pose.popPose();
     }
@@ -176,8 +176,8 @@ final class MictlanRenderer {
         Matrix4f at = pose.last().pose();
         org.joml.Vector3f o = at.getTranslation(new org.joml.Vector3f());
         PoseStack flat = new PoseStack();
+        // (the stack is in front of the eye already: flat to the screen as it is)
         flat.translate(o.x, o.y, o.z);
-        flat.mulPose(net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
         Matrix4f m = flat.last().pose();
         VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
         for (int i = 0; i < 20; i++) {

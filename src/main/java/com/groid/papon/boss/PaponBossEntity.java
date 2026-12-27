@@ -10750,7 +10750,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         boolean move = s.muertosMove() || s == BossState.WINDED;
         boolean stuck = move && stateTicks > Math.max(2 * s.duration, s.duration + 200)
                 || s.phaseFour() && isPhaseFour() && stateTicks > sceneLength(s) + 600;      // a beat after his transformation
-        if (s == BossState.IDLE && muertosFight() && getTarget() != null) p4IdleTicks++;
+        if (s == BossState.IDLE && solo == null && muertosFight() && getTarget() != null) p4IdleTicks++;
         else p4IdleTicks = 0;
         if (p4IdleTicks > 300) {
             p4IdleTicks = 0;
@@ -11805,6 +11805,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return true;
         }
         g.keep(1200);
+        if (solo != null) g.portal(1200);
         if (g.act() != SpiritGiantEntity.IDLE) g.act(SpiritGiantEntity.IDLE);
         switch (move) {
             case "lunge" -> giantLunge(level, g, target);

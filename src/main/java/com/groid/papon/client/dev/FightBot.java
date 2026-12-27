@@ -537,7 +537,8 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
             PaponMod.LOG.info("[moves] a blow on the spit, {} ticks before its cut; {} of it left", spit.cut(), spit.left());
         }
-        face(me, at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
+        var giant = name.startsWith("G_") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+        face(me, giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
         if (Cinematic.isActive()) {
             // (his grab has a camera of its own)
         } else if (turn % 2 == 0) mc.setCameraEntity(me);
@@ -546,7 +547,7 @@ final class FightBot {
             if (outside == null) outside = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 0, 0, 0);
             look = new Vec3(ox(), k < 14 || look == null ? b.getY() : look.y, oz() + 2);
             Vec3 at = TWO ? look.add(-17, 11, 3) : look.add(-7.5, 3.6, 0.5);
-            var g = name.startsWith("G_") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
+            var g = giant;
             if (g != null) {
                 // El Gigante's: the whole of it, from off to one side
                 look = g.loose() ? g.piece(0).add(0, -2, 0) : g.base().add(g.forward().scale(9)).add(0, 11, 0);

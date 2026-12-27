@@ -92,11 +92,19 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         GiantBody body = GiantBody.of(g, partial);
         body.jaw = jaw(g, fr, partial);
 
+        long began = System.nanoTime();
         body.draw(new Bone(buffers.getBuffer(RenderType.entityCutoutNoCull(skin())), fr));
         spirits(null, new Solid(buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), fr), fr, g, body, partial);
 
         VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
         body.draw(new Rim(glow, fr, Math.min(1.3F, fr.glow) * 150));
+        if (TIMED) {
+            spent += System.nanoTime() - began;
+            if (++frames % 200 == 0) {
+                com.groid.papon.PaponMod.LOG.info("[moves] El Gigante's body: {} ms a frame to put together", String.format(java.util.Locale.ROOT, "%.2f", spent / 200 / 1e6));
+                spent = 0;
+            }
+        }
         eyes(glow, fr, g, partial);
         // its heart: a marigold glow behind its breastbone, beating
         float beat = (float) Math.pow(Math.max(0, Mth.sin(fr.t * (fr.fury >= 3 ? 0.42F : 0.26F))), 6);
@@ -168,6 +176,17 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         return x.cross(y).dot(z) > 0;
     }
 
+    /** Nowhere on the screen (most of it, with you at its feet). */
+    private static boolean hidden(Mesh m, Vec3 o, Vec3 x, Vec3 y, Vec3 z) {
+        double r = m.reach * Math.sqrt(Math.max(x.lengthSqr(), Math.max(y.lengthSqr(), z.lengthSqr()))) + 0.1;
+        double cx = o.x + x.x * m.mx + y.x * m.my + z.x * m.mz, cy = o.y + x.y * m.mx + y.y * m.my + z.y * m.mz, cz = o.z + x.z * m.mx + y.z * m.my + z.z * m.mz;
+        return !net.minecraft.client.Minecraft.getInstance().levelRenderer.getFrustum().isVisible(new net.minecraft.world.phys.AABB(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r));
+    }
+
+    /** (dev) What drawing it costs: nanoseconds, frames. */
+    private static long spent, frames;
+    private static final boolean TIMED = !System.getProperty("papon.autoshot", "").isEmpty();
+
     /** Whether the face is turned from whoever is looking (from {@code c}). */
     private static boolean away(float[] p, int a, int b, int c, int d, float cx, float cy, float cz, boolean right) {
         float ux = p[c] - p[a], uy = p[c + 1] - p[a + 1], uz = p[c + 2] - p[a + 2], vx = p[d] - p[b], vy = p[d + 1] - p[b + 1], vz = p[d + 2] - p[b + 2];
@@ -181,6 +200,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
 
         @Override
         public void mesh(Mesh m, Vec3 o, Vec3 x, Vec3 y, Vec3 z) {
+            if (hidden(m, o, x, y, z)) return;
             boolean right = set(m, o.subtract(fr.origin), x, y, z);
             float cx = (float) (fr.cam.x - fr.origin.x), cy = (float) (fr.cam.y - fr.origin.y), cz = (float) (fr.cam.z - fr.origin.z);
             int[] q = m.quads;
@@ -209,6 +229,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
     private record Rim(VertexConsumer vc, Frame fr, float most) implements GiantBody.Sink {
         @Override
         public void mesh(Mesh m, Vec3 o, Vec3 x, Vec3 y, Vec3 z) {
+            if (hidden(m, o, x, y, z)) return;
             boolean right = set(m, o.subtract(fr.origin), x, y, z);
             float cx = (float) (fr.cam.x - fr.origin.x), cy = (float) (fr.cam.y - fr.origin.y), cz = (float) (fr.cam.z - fr.origin.z);
             int[] q = m.quads, al = new int[4];

@@ -93,7 +93,7 @@ public final class GiantBody {
     public GiantBody settle() {
         centre = walker ? pelvis : base;
         // the spine: from below the floor up to under the skull, bowed back through the chest (on its legs: up out of its pelvis)
-        Vec3 p2 = head.add(ny.scale(-6.0 * V)).add(nz.scale(-2.6 * V)), p0, p1;
+        Vec3 p2 = head.subtract(ny.scale(SpiritGiantEntity.NECK_UP)).subtract(nz.scale(SpiritGiantEntity.NECK_FWD)), p0, p1;
         if (apart > 0 && !walker) p2 = p2.lerp(base.add(f.scale(2)).add(0, 22 - sunk - 34 * apart, 0), Math.min(1, apart * 4));
         double down = sunk + 34 * apart;
         if (walker) {
@@ -212,7 +212,7 @@ public final class GiantBody {
         // the blade on the back of its ribs, the collarbone from the top of its breastbone
         Vec3 bx = out.scale(0.93).add(front.scale(0.36)).normalize(), bz = front.scale(0.93).subtract(out.scale(0.36)).normalize();
         to.mesh(k.scapula, sh.subtract(out.scale(0.4)), bx, U, bz);
-        Vec3 c0 = manubrium.add(out.scale(1.1)).add(U.scale(0.3)), c1 = sh.add(U.scale(1.45)).subtract(out.scale(0.6)).subtract(front.scale(0.2));
+        Vec3 c0 = manubrium.add(out.scale(1.1)).add(U.scale(0.3)), c1 = sh.add(U.scale(1.2)).subtract(out.scale(1.7)).subtract(front.scale(0.2));
         bone(to, k.clavicle, c0, c1.subtract(c0).scale(1 / GiantMesh.CLAVICLE_L), front, 1.15, s);
         if (apart > 0.02F) {
             // its hand off on its own, a splintered end of the arm dragged after it

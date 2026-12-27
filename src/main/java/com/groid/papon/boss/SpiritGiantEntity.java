@@ -112,7 +112,9 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     /** How far round the swipe goes, either side of straight ahead (radians). */
     public static final double SWIPE_ARC = Math.toRadians(80);
     /** The skull's centre over the floor (the giant stands on the floor), and forward of it. */
-    public static final double HEAD_Y = 28.8, HEAD_FWD = 2.4;
+    public static final double HEAD_Y = 31.4, HEAD_FWD = 1.9;
+    /** From the top of its neck to the skull's middle, by the skull's own axes (blocks): it turns on its neck, not about its middle. */
+    public static final double NECK_UP = 4.44, NECK_FWD = 1.6;
     /** The shoulders: over the floor, out to each side. */
     public static final double SHOULDER_Y = 18.5, SHOULDER_OUT = 10.5;
     /** Its arms: upper arm and forearm (blocks). */
@@ -1089,6 +1091,16 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
 
     /** The skull's centre (world), bobbing as it breathes, leaning with what it does. */
     public Vec3 head(float partial) {
+        Vec3 h = level(partial);
+        float k = 1 - apart(partial);
+        if (k <= 0) return h;
+        Vec3[] ax = skullAxes(partial);
+        Vec3 up = torsoUp(partial), f = torsoForward(partial);
+        return h.add(ax[1].subtract(up).scale(NECK_UP * k)).add(ax[2].subtract(f).scale(NECK_FWD * k));
+    }
+
+    /** Where its head is as it looks straight ahead. */
+    private Vec3 level(float partial) {
         double breath = fury() >= 3 ? 0.11 : fury() == 2 ? 0.08 : 0.05;
         double bob = Math.sin((tickCount + partial) * breath) * 0.5;
         if (walker()) return pelvis(partial).add(torsoForward(partial).scale(HEAD_FWD)).add(torsoUp(partial).scale(HEAD_Y)).add(0, bob, 0);
@@ -1170,7 +1182,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     }
 
     private float[] lookWant() {
-        Vec3 h = walker() ? head(0) : base().add(forward().scale(HEAD_FWD)).add(0, HEAD_Y, 0);
+        Vec3 h = walker() ? level(0) : base().add(forward().scale(HEAD_FWD)).add(0, HEAD_Y, 0);
         Vec3 d = aim().subtract(h);
         Vec3 f = forward(), r = right();
         double fc = d.dot(f), rc = d.dot(r);

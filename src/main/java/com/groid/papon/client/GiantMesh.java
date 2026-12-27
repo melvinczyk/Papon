@@ -22,6 +22,8 @@ public final class GiantMesh {
         final int[] quads, tile;
         /** Where its corners are while it is drawn (GiantBody's own). */
         final float[] at, an;
+        /** Its middle and how far it reaches from there. */
+        final float mx, my, mz, reach;
 
         Mesh(float[] pos, float[] nrm, int[] quads) {
             this.pos = pos;
@@ -30,6 +32,15 @@ public final class GiantMesh {
             tile = new int[quads.length / 4 * 2];
             at = new float[pos.length];
             an = new float[pos.length];
+            float[] lo = {1e9F, 1e9F, 1e9F}, hi = {-1e9F, -1e9F, -1e9F};
+            for (int i = 0; i < pos.length; i++) {
+                lo[i % 3] = Math.min(lo[i % 3], pos[i]);
+                hi[i % 3] = Math.max(hi[i % 3], pos[i]);
+            }
+            mx = (lo[0] + hi[0]) / 2;
+            my = (lo[1] + hi[1]) / 2;
+            mz = (lo[2] + hi[2]) / 2;
+            reach = (float) Math.sqrt((hi[0] - lo[0]) * (hi[0] - lo[0]) + (hi[1] - lo[1]) * (hi[1] - lo[1]) + (hi[2] - lo[2]) * (hi[2] - lo[2])) / 2;
         }
 
         public int size() { return quads.length / 4; }
