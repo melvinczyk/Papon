@@ -112,6 +112,13 @@ final class FightBot {
     private FightBot() {}
 
     static void tick(Minecraft mc, int t) {
+        // (or a fight going on in it: a run cut short)
+        if (t == 30 || t == 80) there(mc, w -> {
+            for (var l : w.p.server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof PaponBossEntity) LEFT.add(e);
+            LEFT.forEach(net.minecraft.world.entity.Entity::discard);
+            LEFT.clear();
+            w.p.setHealth(w.p.getMaxHealth());
+        });
         // (the last run may have left somebody dead in the save)
         if (t == 20 && mc.player.isDeadOrDying()) {
             mc.player.respawn();
@@ -758,6 +765,7 @@ final class FightBot {
 
     private static double floorY(PaponBossEntity b) { return b.fieldFloor(); }
 
+    private static final java.util.List<net.minecraft.world.entity.Entity> LEFT = new java.util.ArrayList<>();
     private static final java.util.List<ServerPlayer> COMPANY = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private static void company(Pair w) {
