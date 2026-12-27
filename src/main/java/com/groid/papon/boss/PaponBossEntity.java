@@ -8846,7 +8846,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 double r = 14 + random.nextDouble() * 12;
                 com.groid.papon.fx.Fx.dust(level, spudFloor.add(Math.cos(a) * r, 0.2, Math.sin(a) * r), 1.5, 3);
             }
-            if (target != null && t > 44 && t < METEOR_FALL - 12 && t % (hot() ? 9 : 13) == 0) {
+            if (target != null && t > 44 && t < METEOR_FALL - 26 && t % (hot() ? 14 : 20) == 0) {
                 Vec3 at = clampToArena(predict(target, 10)), land = new Vec3(at.x, spudFloor.y, at.z);
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.METEOR, this, land.add(3, 20, 3)).meteor(land, 22));
                 Fx.warnClosing(level, land, 2.6F, 0xFF7A2A, 22);
@@ -14777,7 +14777,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // (what warns of a blow, on the edge it comes with, and that edge going by: client/BladeTrail, tools/gen_fight_sounds.py)
         if (cue.equals("tell") || cue.equals("tell_heavy")) {
             com.groid.papon.client.BladeTrail.tell(this, cue.equals("tell_heavy"));
-            cry("boss." + cue, 1.0F);
+            // (the glint, and no "ding" with it: the user, 2026-12-26)
         } else if (cue.equals("swing") && com.groid.papon.client.BladeTrail.armed(getBossState())) cry(com.groid.papon.client.BladeTrail.heavy(this) ? "boss.blade_heavy" : "boss.blade", 0.9F);
         else if (!MUTE_CUES.contains(cue)) SoundCues.play(this, cue);
     }

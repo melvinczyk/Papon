@@ -182,7 +182,6 @@ public class TrompoEntity extends LivingEntity {
         entityData.set(DATA_CUT, cut);
         if (target != null && cut > 4) entityData.set(DATA_KNIFE, way(target.position()));
         if (cut == PARRY) {
-            sound(level, "tell", 1.8F, 1.15F);
             Fx.glint(level, knifeAt(1), 1.1F, 0xFFF2C0);
         }
         if (cut > 0) return;

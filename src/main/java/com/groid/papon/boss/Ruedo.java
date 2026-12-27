@@ -607,8 +607,8 @@ final class Ruedo {
             sound(level, at, SoundEvents.ANVIL_LAND, 2.4F, 0.7F);
             sound(level, at, SoundEvents.GRINDSTONE_USE, 2.4F, 0.8F);
             PaponNetwork.shake(level, at, 20, 0.6F, 14);
-            for (int k = -2; k <= 2; k++) {
-                Vec3 dir = look.yRot(k * 0.40F), s = new Vec3(at.x, him.groundY(at) + 0.3, at.z).add(dir.scale(1));
+            for (int k = -1; k <= 1; k++) {
+                Vec3 dir = look.yRot(k * 0.42F), s = new Vec3(at.x, him.groundY(at) + 0.3, at.z).add(dir.scale(1));
                 level.addFreshEntity(BossProp.create(level, BossProp.Kind.SHAVING, him, s).fry(dir, 0.55, 7).life(44));
                 Fx.warnLine(level, s, s.add(dir.scale(15)), 0.8F, 0xFFCB4E, 9);
             }

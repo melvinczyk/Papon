@@ -2139,9 +2139,9 @@ def b_aletazo():
 
 
 def b_rodillazo():
-    """3.4 s (BossState.RODILLAZO, 68 t). Down on his haunches (0.4 s) and off: the right knee up to his chin, flying (0.75 to 1.15 s); lands, and round with the back of his left hand (1.8 s); then the
-    right heel up over his head, leaning right back from it (2.3 s), and down like an axe (2.7 s)."""
-    a = angry(B('rodillazo', 3.4, 'hold'))
+    """3.7 s (BossState.RODILLAZO, 74 t). Down on his haunches (0.4 s) and off: the right knee up to his chin, flying (0.75 to 1.15 s); lands, and round with the back of his left hand (2.0 s); then the
+    right heel up over his head, leaning right back from it (2.6 s), and down like an axe (3.0 s)."""
+    a = angry(B('rodillazo', 3.7, 'hold'))
     fa.poses(a, [
         (0, None, REST),
         (.30, 'easeOutQuad', dict(hip=[8, 0, 0], at=[0, -3.8, 1.8], torso=[20, 0, 0], body=.80, **two([34, 0, 30], 1.15), leg_r=[24, 0, 8], leg_l=[-22, 0, -8])),
@@ -2149,18 +2149,18 @@ def b_rodillazo():
         (.78, 'strike', dict(hip=[-14, 0, 3], at=[0, 1.4, -1.6], torso=[-10, 8, 0], body=1.14, r=[36, 0, 38], rr=1.2, l=[-84, 10, -30], lr=1.3, leg_r=[-104, 0, 2], leg_l=[46, 0, -5])),
         (1.08, 'easeInOutSine', dict(hip=[-10, 0, 3], at=[0, 1.2, -2.0], torso=[-4, 10, 0], body=1.08)),
         (1.18, 'easeInQuad', dict(hip=[8, 6, 0], at=[0, -2.6, -.6], torso=[16, 14, 0], body=.84, r=[-20, 0, 40], rr=1.0, l=[-70, -34, 6], lr=1.1, l_at=[-1, 0, -5], leg_r=[-26, 0, 10], leg_l=[22, 0, -8])),
-        (1.52, 'easeInOutSine', dict(hip=[4, -38, 4], at=[-.8, -2.0, 1.0], torso=[10, -44, 6], body=.90, l=[-84, -58, 4], leg_r=[14, 0, 10], leg_l=[-14, 0, -10])),
-        (1.66, 'easeInOutSine', dict(hip=[4, -43, 5], torso=[10, -48, 7])),
-        (1.80, 'strike', dict(hip=[2, 34, -4], at=[.6, .4, -2.4], torso=[2, 40, -6], body=1.08, l=[-88, 10, -88], lr=1.9, l_at=[0, 0, 0], r=[10, 0, 44], leg_r=[-24, 0, 8], leg_l=[26, 0, -8])),
-        (1.95, 'easeOutQuad', dict(hip=[3, 44, -5], torso=[4, 48, -7], l=[-86, 24, -106], lr=1.4)),
-        (2.28, 'easeInOutSine', dict(hip=[-26, 0, 0], at=[0, .6, 2.8], torso=[-12, 0, 0], body=1.10, **two([20, 0, 62], 1.3), leg_r=[-138, 0, 2], leg_l=[26, 0, -6])),
-        (2.56, 'easeInOutSine', dict(hip=[-31, 0, 0], at=[0, 1.1, 3.4], torso=[-14, 0, 0], leg_r=[-146, 0, 2])),
-        (2.70, 'strike', dict(hip=[16, 0, 0], at=[0, -2.4, -3.0], torso=[24, 0, 0], body=.78, **two([-20, 0, 70], 1.3), leg_r=[-46, 0, 4], leg_l=[30, 0, -10])),
-        (2.92, 'easeOutQuad', dict(at=[0, -1.6, -2.2], torso=[18, 0, 0], body=.94)),
-        (3.40, 'easeInOutSine', dict(REST)),
+        (1.66, 'easeInOutSine', dict(hip=[4, -38, 4], at=[-.8, -2.0, 1.0], torso=[10, -44, 6], body=.90, l=[-84, -58, 4], leg_r=[14, 0, 10], leg_l=[-14, 0, -10])),
+        (1.86, 'easeInOutSine', dict(hip=[4, -43, 5], torso=[10, -48, 7])),
+        (2.00, 'strike', dict(hip=[2, 34, -4], at=[.6, .4, -2.4], torso=[2, 40, -6], body=1.08, l=[-88, 10, -88], lr=1.9, l_at=[0, 0, 0], r=[10, 0, 44], leg_r=[-24, 0, 8], leg_l=[26, 0, -8])),
+        (2.15, 'easeOutQuad', dict(hip=[3, 44, -5], torso=[4, 48, -7], l=[-86, 24, -106], lr=1.4)),
+        (2.58, 'easeInOutSine', dict(hip=[-26, 0, 0], at=[0, .6, 2.8], torso=[-12, 0, 0], body=1.10, **two([20, 0, 62], 1.3), leg_r=[-138, 0, 2], leg_l=[26, 0, -6])),
+        (2.86, 'easeInOutSine', dict(hip=[-31, 0, 0], at=[0, 1.1, 3.4], torso=[-14, 0, 0], leg_r=[-146, 0, 2])),
+        (3.00, 'strike', dict(hip=[16, 0, 0], at=[0, -2.4, -3.0], torso=[24, 0, 0], body=.78, **two([-20, 0, 70], 1.3), leg_r=[-46, 0, 4], leg_l=[30, 0, -10])),
+        (3.22, 'easeOutQuad', dict(at=[0, -1.6, -2.2], torso=[18, 0, 0], body=.94)),
+        (3.70, 'easeInOutSine', dict(REST)),
     ], wrist=None)
-    a.sound(.2, 'tell_heavy').sound(.76, 'grunt').sound(1.4, 'tell').sound(1.76, 'swing').sound(2.3, 'tell_heavy').sound(2.66, 'swing')
-    return fought(a, .78, 1.8, 2.7, both=True, clear='rl', weapon=None)
+    a.sound(.2, 'tell_heavy').sound(.76, 'grunt').sound(1.5, 'tell').sound(1.96, 'swing').sound(2.6, 'tell_heavy').sound(2.96, 'swing')
+    return fought(a, .78, 2.0, 3.0, both=True, clear='rl', weapon=None)
 
 
 def b_puno_pure():

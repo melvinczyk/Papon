@@ -30,9 +30,9 @@ import org.jetbrains.annotations.Nullable;
 final class Bronca {
     // El Aletazo: when each lands, how far the wings reach
     private static final int[] WING = {17, 34, 53};
-    private static final double WINGSPAN = 4.7, CLAP = 6.2, CLAP_WIDE = 1.35;
+    private static final double WINGSPAN = 4.2, CLAP = 6.2, CLAP_WIDE = 1.35;
     // El Rodillazo
-    private static final int KNEE = 15, KNEE_LAND = 23, BACKHAND = 36, HEEL = 54;
+    private static final int KNEE = 15, KNEE_LAND = 23, BACKHAND = 40, HEEL = 60;
     // El Puño
     private static final int FEINT = 20, PUNCH = 38, PLANT = 62;
     private static final double PUNCH_REACH = 5.6, PUNCH_WIDE = 1.3;
@@ -121,6 +121,7 @@ final class Bronca {
         }
         if (s != BossState.SURF && him.isFlying()) him.setFlying(false);
         him.getNavigation().stop();
+        if (s == BossState.ALETAZO && t > WING[2] - 15 && t <= WING[2] || s == BossState.RODILLAZO && (t >= KNEE - 7 && t < KNEE_LAND || t > BACKHAND - 13 && t <= BACKHAND || t > HEEL - 15 && t <= HEEL) || s == BossState.PUNO_PURE && t > PUNCH - 15 && t <= PUNCH) him.face(him.position().add(way.scale(5)));
         switch (s) {
             case ALETAZO -> aletazo(level, target, t);
             case RODILLAZO -> rodillazo(level, target, t);
@@ -134,20 +135,22 @@ final class Bronca {
     // ------------------------------------------------------------------ El Aletazo
 
     private void aletazo(ServerLevel level, @Nullable LivingEntity target, int t) {
-        if (target != null && (t < WING[0] - 6 || t > WING[0] + 2 && t < WING[1] - 7 || t > WING[1] + 3 && t < WING[2] - 7)) him.turnToward(target.position(), 11F);
+        if (target != null && (t < WING[0] - 6 || t > WING[0] + 2 && t < WING[2] - 15)) him.turnToward(target.position(), 11F);
         Vec3 look = look(), foot = foot();
         if (t == 2) him.say("landed" + him.getRandom().nextInt(4), 30);
         for (int i = 0; i < 2; i++) {
-            if (t == WING[i] - 12) Fx.warnClosing(level, foot, (float) WINGSPAN, Fx.DANGER, 12);
-            // a step in on the way round, never into you
-            if (t == WING[i] - 4 && target != null) step(target, look, 0.45);
+            // (a step in before it is marked, never after)
+            if (i == 1 && t == WING[0] + 1 && target != null) step(target, look, 0.6);
+            if (t == WING[i] - 15) Fx.warnClosing(level, foot, (float) WINGSPAN, Fx.DANGER, 15);
             if (t != WING[i]) continue;
             for (LivingEntity e : near(level, him.position(), WINGSPAN)) if (him.strike(e, 9F, ModDamage.SPATULA, true)) toss(e, away(e).scale(0.75), 0.35);
             sound(level, foot, SoundEvents.ENDER_DRAGON_FLAP, 2.4F, 0.8F + 0.15F * i);
             Fx.dust(level, foot, WINGSPAN * 0.7, 14);
             for (int k = 0; k < 10; k++) Fx.flake(level, foot.add(0, 1.2, 0), new Vec3(Math.cos(k * 0.63) * 0.5, 0.12, Math.sin(k * 0.63) * 0.5), 0.5F, 0xF0B93A);
         }
-        if (t == WING[2] - 7) Fx.warnLine(level, foot.add(look.scale(0.6)), foot.add(look.scale(CLAP)), (float) CLAP_WIDE * 2, Fx.DANGER, 7);
+        if (t == WING[2] - 15) way = look;
+        if (t > WING[2] - 15) look = way;
+        if (t == WING[2] - 15) Fx.warnLine(level, foot.add(look.scale(0.6)), foot.add(look.scale(CLAP)), (float) CLAP_WIDE * 2, Fx.DANGER, 15);
         if (t == WING[2]) {
             for (LivingEntity e : near(level, him.position(), CLAP)) if (inLine(e, look, CLAP, CLAP_WIDE) && him.strike(e, 14F, ModDamage.BELLY_FLOP, true)) toss(e, look.scale(1.0), 0.4);
             Vec3 at = foot.add(look.scale(2.6)).add(0, 1.2, 0);
@@ -193,16 +196,17 @@ final class Bronca {
             Fx.land(level, foot, 2);
         }
         // past you? the back of his hand is not
-        if (target != null && t > KNEE_LAND + 1 && t < BACKHAND - 6) him.turnToward(target.position(), 24F);
-        if (t == BACKHAND - 4 && target != null) step(target, look(), 0.5);
+        if (target != null && t >= KNEE_LAND && t < BACKHAND - 13) him.turnToward(target.position(), 45F);
+        if (t == BACKHAND - 13) way = look();
+        if (t == BACKHAND - 13) Fx.warnClosing(level, foot.add(way.scale(1.6)), 1.9F, Fx.DANGER, 13);
         if (t == BACKHAND) {
-            for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), look(), 3.9, 70)) if (him.strike(e, 9F, ModDamage.SPATULA, false)) toss(e, look().scale(0.35), 0.2);
+            for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, 3.2, 55)) if (him.strike(e, 9F, ModDamage.SPATULA, false)) toss(e, way.scale(0.35), 0.2);
             sound(level, foot, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.7F);
         }
-        if (target != null && t > BACKHAND + 2 && t < HEEL - 8) him.turnToward(target.position(), 12F);
-        if (t == HEEL - 8) {
+        if (target != null && t > BACKHAND + 2 && t < HEEL - 15) him.turnToward(target.position(), 12F);
+        if (t == HEEL - 15) {
             way = look();
-            Fx.warnClosing(level, foot.add(way.scale(2.2)), 1.8F, Fx.DANGER, 8);
+            Fx.warnClosing(level, foot.add(way.scale(2.2)), 1.8F, Fx.DANGER, 15);
         }
         if (t == HEEL) {
             Vec3 at = foot.add(way.scale(2.2));
@@ -219,16 +223,16 @@ final class Bronca {
 
     private void puno(ServerLevel level, @Nullable LivingEntity target, int t) {
         Vec3 foot = foot();
-        if (target != null && (t < FEINT || t > FEINT + 2 && t < PUNCH - 7)) him.turnToward(target.position(), 9F);
+        if (target != null && (t < FEINT || t > FEINT + 2 && t < PUNCH - 15)) him.turnToward(target.position(), 9F);
         if (t < FEINT && t % 4 == 1) {
             sound(level, foot, SoundEvents.SLIME_SQUISH, 1.6F, 0.6F + t * 0.02F);
             Fx.chunks(level, him.position().add(0, 1.8, 0).add(look().yRot(-1.6F).scale(1.1)), 3, 0.25F, 0xF2E2B0, 0.2);
         }
         // the shoulder goes, and nothing comes
         if (t == FEINT) sound(level, foot, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 0.6F);
-        if (t == PUNCH - 7) {
+        if (t == PUNCH - 15) {
             way = look();
-            Fx.warnLine(level, foot.add(way.scale(0.5)), foot.add(way.scale(PUNCH_REACH)), (float) PUNCH_WIDE * 2, Fx.DANGER, 7);
+            Fx.warnLine(level, foot.add(way.scale(0.5)), foot.add(way.scale(PUNCH_REACH)), (float) PUNCH_WIDE * 2, Fx.DANGER, 15);
         }
         if (t == PUNCH - 2 && target != null) step(target, way, 0.7);
         if (t == PUNCH) {
@@ -243,7 +247,7 @@ final class Bronca {
             for (int i = 0; i < 3; i++) lump(level, foot.add(way.scale(7.6 + 2.7 * i)), 12 + 4 * i);
         }
         if (target != null && t > PUNCH + 8 && t < PLANT - 8) him.turnToward(target.position(), 12F);
-        if (t == PLANT - 8) Fx.warnClosing(level, foot, 2.7F, Fx.DANGER, 8);
+        if (t == PLANT - 13) Fx.warnClosing(level, foot, 2.7F, Fx.DANGER, 13);
         if (t == PLANT) {
             for (LivingEntity e : near(level, him.position(), 2.7)) if (him.strike(e, 12F, ModDamage.BELLY_FLOP, true)) toss(e, away(e).scale(0.7), 0.5);
             Fx.land(level, foot, 3.4F);
@@ -280,7 +284,7 @@ final class Bronca {
             him.say("catch", 40);
             sound(level, from, SoundEvents.IRON_GOLEM_REPAIR, 2, 0.5F);
         }
-        boolean turns = t < SWEEP - 10 || t > SWEPT + 2 && t < DOWN[0] - 13 || t > DOWN[0] + 5 && t < DOWN[1] - 13;
+        boolean turns = t < SWEEP - 10 || t > SWEPT + 2 && t < DOWN[0] - 16 || t > DOWN[0] + 5 && t < DOWN[1] - 16;
         if (target != null && turns) him.turnToward(target.position(), t > DOWN[0] ? 9F : 7F);
         Vec3 foot = foot();
         float yaw = him.getYRot();
@@ -303,7 +307,7 @@ final class Bronca {
             Fx.dust(level, van.position(), 2, 10);
         }
         // round: everything in front of him and to both sides, out to its bumper
-        if (t == SWEEP - 18) Fx.warnClosing(level, foot, (float) NOSE, Fx.DANGER, 18);
+        if (t == SWEEP - 24) Fx.warnClosing(level, foot, (float) NOSE, Fx.DANGER, 24);
         if (t == SWEEP - 2) sound(level, foot, SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.35F);
         if (t >= SWEEP && t <= SWEPT) {
             double now = hold(t)[0], was = hold(t - 1)[0];
@@ -319,9 +323,9 @@ final class Bronca {
         if (t == SWEPT + 1) him.crowdReact(level, CrowdMood.ROAR, 50);
         for (int i = 0; i < DOWN.length; i++) {
             Vec3 look = look();
-            if (t == DOWN[i] - 13) {
+            if (t == DOWN[i] - 16) {
                 way = look;
-                Fx.warnLine(level, foot.add(look), foot.add(look.scale(NOSE + 0.4)), 3.4F, Fx.DANGER, 13);
+                Fx.warnLine(level, foot.add(look), foot.add(look.scale(NOSE + 0.4)), 3.4F, Fx.DANGER, 16);
                 sound(level, foot, SoundEvents.RAVAGER_ROAR, 1.6F, 1.3F);
             }
             if (t != DOWN[i]) continue;
@@ -557,24 +561,24 @@ final class Bronca {
         double x = him.getX(), z = him.getZ();
         Vec3 look = look(), at = him.position();
         if (s == BossState.ALETAZO) {
-            for (int i = 0; i < 2; i++) if (t >= WING[i] - 12 && t <= WING[i]) out.add(new double[]{x, z, WINGSPAN, WING[i] - t, t - WING[i] + 12});
-            if (t >= WING[2] - 7 && t <= WING[2]) Jarana.line(out, at, at.add(look.scale(CLAP)), CLAP_WIDE, WING[2] - t, 20);
+            for (int i = 0; i < 2; i++) if (t >= WING[i] - 15 && t <= WING[i]) out.add(new double[]{x, z, WINGSPAN, WING[i] - t, t - WING[i] + 15});
+            if (t >= WING[2] - 15 && t <= WING[2]) Jarana.line(out, at, at.add(way.scale(CLAP)), CLAP_WIDE, WING[2] - t, t - WING[2] + 15);
         }
         if (s == BossState.RODILLAZO) {
             if (t >= KNEE - 7 && t < KNEE_LAND) for (int i = 0; i < 8; i++) if (KNEE + i >= t) {
                 Vec3 p = at.add(way.scale(angle * (i + 1 - Math.max(0, t - KNEE)) / 8));
                 out.add(new double[]{p.x, p.z, 1.3, KNEE + i - t, t - KNEE + 7});
             }
-            if (t >= BACKHAND - 10 && t <= BACKHAND) out.add(new double[]{x + look.x * 1.8, z + look.z * 1.8, 2.6, BACKHAND - t, t - BACKHAND + 10});
-            if (t >= HEEL - 8 && t <= HEEL) out.add(new double[]{x + way.x * 2.2, z + way.z * 2.2, 1.8, HEEL - t, t - HEEL + 8});
+            if (t >= BACKHAND - 13 && t <= BACKHAND) out.add(new double[]{x + way.x * 1.7, z + way.z * 1.7, 1.9, BACKHAND - t, t - BACKHAND + 13});
+            if (t >= HEEL - 15 && t <= HEEL) out.add(new double[]{x + way.x * 2.2, z + way.z * 2.2, 1.8, HEEL - t, t - HEEL + 15});
         }
         if (s == BossState.PUNO_PURE) {
-            if (t >= PUNCH - 7 && t <= PUNCH) Jarana.line(out, at, at.add(way.scale(PUNCH_REACH)), PUNCH_WIDE, PUNCH - t, t - PUNCH + 7);
-            if (t >= PLANT - 8 && t <= PLANT) out.add(new double[]{x, z, 2.7, PLANT - t, t - PLANT + 8});
+            if (t >= PUNCH - 15 && t <= PUNCH) Jarana.line(out, at, at.add(way.scale(PUNCH_REACH)), PUNCH_WIDE, PUNCH - t, t - PUNCH + 15);
+            if (t >= PLANT - 13 && t <= PLANT) out.add(new double[]{x, z, 2.7, PLANT - t, t - PLANT + 13});
         }
         if (s == BossState.VANAZO) {
-            if (t >= SWEEP - 18 && t <= SWEPT) for (int i = Math.max(0, t - SWEEP); i <= SWEPT - SWEEP; i += 3) out.add(new double[]{x, z, NOSE, SWEEP + i - t, t - SWEEP + 18});
-            for (int d : DOWN) if (t >= d - 13 && t <= d) Jarana.line(out, at.add(way), at.add(way.scale(NOSE + 0.4)), 1.5, d - t, t - d + 13);
+            if (t >= SWEEP - 24 && t <= SWEPT) for (int i = Math.max(0, t - SWEEP); i <= SWEPT - SWEEP; i += 3) out.add(new double[]{x, z, NOSE, SWEEP + i - t, t - SWEEP + 24});
+            for (int d : DOWN) if (t >= d - 16 && t <= d) Jarana.line(out, at.add(way), at.add(way.scale(NOSE + 0.4)), 1.5, d - t, t - d + 16);
         }
     }
 

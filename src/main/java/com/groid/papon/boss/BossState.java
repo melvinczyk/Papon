@@ -459,7 +459,7 @@ public enum BossState {
     /** El Aletazo: his wings of fries, one, the other, both. */
     ALETAZO(68),
     /** El Rodillazo: the flying knee, the back of his hand, the heel. */
-    RODILLAZO(68),
+    RODILLAZO(74),
     /** El Puño de Puré: a feint, the punch, and into the sand. */
     PUNO_PURE(76),
     /** El Vanazo: the van for a bat. */
