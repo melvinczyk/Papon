@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:") || MODE.startsWith("bot2:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:") || MODE.startsWith("moves2:"), DRILL = MODE.startsWith("drill:") || MODE.startsWith("drill2:"), TWO = MODE.startsWith("moves2:") || MODE.startsWith("drill2:") || MODE.startsWith("bot2:"), ON = MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:") || MODE.startsWith("bot2:") || MODE.startsWith("bot3:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), GAMES = MODE.equals("qte") || MODE.startsWith("qte:"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:") || MODE.startsWith("moves2:") || MODE.startsWith("moves3:"), DRILL = MODE.startsWith("drill:") || MODE.startsWith("drill2:") || MODE.startsWith("drill3:"), THREE = MODE.startsWith("moves3:") || MODE.startsWith("drill3:") || MODE.startsWith("bot3:"), TWO = THREE || MODE.startsWith("moves2:") || MODE.startsWith("drill2:") || MODE.startsWith("bot2:") || MODE.startsWith("qte"), ON = GAMES || MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -54,6 +54,9 @@ final class FightBot {
 
     private static double oz() { return sand == null ? 6000.5 : sand.z - 4; }
     private static int bad;
+
+    /** (moves3, drill3, bot3) phase three: the bowl first, then his gold. */
+    private static void gold(Minecraft mc, int t) { if (THREE && t == 240) there(mc, w -> w.b.devPhaseThree()); }
 
     private FightBot() {}
 
@@ -67,7 +70,8 @@ final class FightBot {
                 "kill @e[type=papon:caravan]", "kill @e[type=papon:papon_boss]", "tp @s " + X + " 200 " + Z, "effect give @s slow_falling 20 0 true");
         if (t == 90) AutoShot.run("execute positioned " + X + " 0 " + Z + " positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "clear @s", "effect clear @s");
         if (t == 100) mc.player.getInventory().selected = 0;
-        if (SHUT) closed(mc, t);
+        if (GAMES) games(mc, t);
+        else if (SHUT) closed(mc, t);
         else if (FACES) line(mc, t);
         else if (MOVES) moves(mc, t);
         else if (DRILL) drill(mc, t);
@@ -444,6 +448,7 @@ final class FightBot {
             w.b.force(BossState.IDLE);
             if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        gold(mc, t);
         if (TWO && (t < 260 || sand == null)) return;
         if (t % 20 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]", "kill @e[type=cat]", "effect clear @s");
         if (t < 200) return;
@@ -456,7 +461,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; case "CORRIDA", "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> 110; };
+            int len = switch (names[turn / 2]) { case "TROMPO" -> 300; case "ORDEN", "SALSAS" -> 190; case "CORRIDA", "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
@@ -517,6 +522,61 @@ final class FightBot {
      * One move over and over ({@code -Pautoshot=drill:SWIPE,LEAP[:times]}) at somebody who knows it and does the right thing a quarter of a second after it starts, from four distances: what still lands
      * cannot be got away from on foot (the pack has no roll).
      */
+    /** {@code -Pautoshot=qte[:0/1,2/2,..]}: kind/phase: he has you, for each of the grab's little games: played well, then not at all; what came of it, and pictures of it. */
+    private static void games(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
+        if (t == 150) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
+        PaponBossEntity b = him(mc);
+        if (t < 170 || b == null) return;
+        if (t == 170) there(mc, w -> {
+            w.b.solo = BossState.IDLE;
+            w.b.force(BossState.IDLE);
+            sand = w.b.devPhaseTwo(w.p.serverLevel());
+        });
+        if (t < 290 || sand == null) return;
+        String[] kinds = ARG.length > 1 ? ARG[1].split(",") : new String[]{"0/1", "1/1", "3/1", "2/2", "0/2", "3/2", "3/3"};
+        int k = t - since;
+        BossState s = b.getBossState();
+        if (turn < 0 || k > 60 && s == BossState.IDLE || k > 420) {
+            if (++turn >= kinds.length * 2) {
+                mc.stop();
+                turnAt = turn = 9999;
+                return;
+            }
+            since = t;
+            dropped = false;
+            String kind = kinds[turn / 2];
+            there(mc, w -> {
+                w.b.force(BossState.IDLE);
+                w.b.moveTo(ox(), floor(w) + 0.1, oz() + 3, 180, 0);
+                w.p.connection.teleport(ox(), floor(w) + 0.1, oz(), 0, 8);
+                whole(w);
+            });
+            before = b.getHealth();
+            PaponMod.LOG.info("[qte] kind {}, {}", kind, turn % 2 == 0 ? "played" : "left alone");
+            return;
+        }
+        int kind = kinds[turn / 2].charAt(0) - '0', phase = kinds[turn / 2].charAt(2) - '0';
+        if (k == 10) there(mc, w -> {
+            whole(w);
+            w.b.devQte(w.p.serverLevel(), w.p, kind, phase);
+        });
+        if (k == 9) before = b.getHealth();
+        mc.options.hideGui = false;
+        if (s == BossState.QTE_HOLD) {
+            if (turn % 2 == 0) com.groid.papon.client.QteClient.devPress();
+            if (b.ticksInState() % 8 == 4) shot(mc, "qte" + kind + phase + (turn % 2 == 0 ? "_won_" : "_lost_") + String.format(Locale.ROOT, "%03d", b.ticksInState()));
+        }
+        if ((s == BossState.QTE_BROKEN || s == BossState.QTE_FAIL) && !dropped && b.ticksInState() == 30) {
+            dropped = true;
+            shot(mc, "qte" + kind + phase + (turn % 2 == 0 ? "_won_" : "_lost_") + "end");
+            boolean won = s == BossState.QTE_BROKEN;
+            PaponMod.LOG.info("[qte] {} kind {} {}: after {} ticks; you {} of 40, him -{}%", won == (turn % 2 == 0) ? "PASS" : "FAIL", kinds[turn / 2], won ? "won" : "lost", k - 10 - 30, String.format(Locale.ROOT, "%.1f", mc.player.getHealth()),
+                    String.format(Locale.ROOT, "%.1f", (before - b.getHealth()) / b.getMaxHealth() * 100));
+        }
+    }
+
     private static void drill(Minecraft mc, int t) {
         if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
         if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
@@ -529,6 +589,7 @@ final class FightBot {
             w.b.force(BossState.IDLE);
             if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        gold(mc, t);
         if (TWO && (t < 260 || sand == null)) return;
         if (t % 40 == 0) AutoShot.run("kill @e[type=groidcinematics:wisp]", "kill @e[type=villager]");
         clear(mc);
@@ -721,6 +782,7 @@ final class FightBot {
             w.b.force(BossState.IDLE);
             sand = w.b.devPhaseTwo(w.p.serverLevel());
         });
+        gold(mc, t);
         if (TWO && (t < 260 || sand == null)) return;
         if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || me.isSpectator() || s == BossState.REMATCH) {
             keys(mc, 0, 0, false, false);
@@ -773,7 +835,7 @@ final class FightBot {
             if (dodging) keys(mc, d < 4 ? -1 : 0, dodgeWay, t == dodgeAt + 4, true);
             else keys(mc, d > 2.8 ? 1 : 0, d < 5 ? strafe : 0, me.horizontalCollision, d > 5);
         }
-        if (TWO ? s == BossState.P3_KNOCKBACK : b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
+        if (THREE ? s.phaseFour() : TWO ? s == BossState.P3_KNOCKBACK : b.isPhaseTwo() || s.cutscene()) finish(mc, b, t);
         else if (t - start > SECONDS * 20) finish(mc, b, t);
     }
 
@@ -823,7 +885,7 @@ final class FightBot {
             sees = sure || me.getRandom().nextFloat() < 0.8F;
         }
         // (it does not see everything coming)
-        if (s == BossState.QTE_HOLD && sees && k % 11 == 10) com.groid.papon.client.QteClient.devPress();
+        if (s == BossState.QTE_HOLD && sees && k % 4 == 2) com.groid.papon.client.QteClient.devPress();
         // (what follows from the last thing he did is no surprise: it is on its way already)
         if (sees && (k >= REACT || s == BossState.CHARGE || s == BossState.DRUNK_FLURRY || s == BossState.LEAP_LAND || s == BossState.RIPOSTE) && k <= over(s)) {
             Vec3 side = right.scale(dodgeWay), off = to.scale(-1).add(side.scale(0.6));

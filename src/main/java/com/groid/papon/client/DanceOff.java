@@ -26,7 +26,7 @@ import java.util.List;
  *   the count-in    "5, 6, 7, 8!"
  *   ¡Sígueme!       he dances a phrase (forward, back, left, right, a spin), the steps lighting up on his side of the strip
  *   ¡Tu turno!      you dance it back on the same beats: W S A D and SPACE for the spin, judged to the beat
- *   (three rounds, each phrase longer and faster: 4 steps, 6 with an "and", 8 on every half beat)
+ *   (three rounds, each phrase longer and faster: 5 steps, 7, 9 with a quick one in it)
  *   El Abrazo       the embrace, between the second and the third: his hand leads you round the floor (a ring tracing a figure
  *                   of eight on the dance floor), and you follow it with your mouse; out of the ring and you have let go
  *   ¡El Dip!        the last beat: a ring closing on the downbeat; SPACE exactly on it
@@ -40,9 +40,8 @@ final class DanceOff {
     static final int FWD = 0, BACK = 1, LEFT = 2, RIGHT = 3, SPIN = 4;
     static final int[] KEYS = {GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_SPACE};
     private static final String[] GLYPH = {"↑", "↓", "←", "→", "↻"};
-    private static final String[] KEY_NAME = {"W", "S", "A", "D", "SPC"};
-    private static final double GOOD = 0.13, PERFECT = 0.06;
-    private static final int JADE = 0xFF52FF84, GOLD = 0xFFFFD27A, ROSA = 0xFFEC2E8C;
+    private static final double GOOD = 0.105, PERFECT = 0.05;
+    private static final int JADE = 0xFF6EE8D6, GOLD = 0xFFFFA62C, ROSA = 0xFFEC2E8C;
 
     enum Part { COUNT, CALL, RESPONSE, EMBRACE, DIP, DONE }
 
@@ -111,8 +110,8 @@ final class DanceOff {
         sections.add(new Section(Part.COUNT, beat(k), beat(k + 4), 0));
         k += 4;
         // the rounds: the beats (in beats from the round's start, within 4) of his phrase
-        double[][] rhythm = {{0, 1, 2, 3}, {0, 1, 1.5, 2, 3, 3.5}, {0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5}};
-        int[] spins = {0, 1, 2};
+        double[][] rhythm = {{0, 1, 1.5, 2, 3}, {0, 0.5, 1, 1.5, 2, 3, 3.5}, {0, 0.5, 1, 1.5, 2, 2.25, 2.5, 3, 3.5}};
+        int[] spins = {1, 2, 3};
         for (int round = 0; round < 3; round++) {
             if (round == 2) {
                 sections.add(new Section(Part.EMBRACE, beat(k), beat(k + 12), 0));
@@ -190,7 +189,7 @@ final class DanceOff {
         if (s == null) return new double[]{0, 0};
         double u = Mth.clamp((t - s.t0) / (s.t1 - s.t0), 0, 1);
         double speed = 1 + u * 0.8;
-        double a = (t - s.t0) * Math.PI * 2 * 0.24 * speed;
+        double a = (t - s.t0) * Math.PI * 2 * 0.28 * speed;
         return new double[]{Math.sin(a) * 0.78, Math.sin(a * 2) * 0.5 + 0.12 * Math.sin(a * 3)};
     }
 
@@ -200,7 +199,7 @@ final class DanceOff {
         for (Section x : sections) if (x.part == Part.EMBRACE) s = x;
         if (s == null) return 0.3;
         double u = Mth.clamp((t - s.t0) / (s.t1 - s.t0), 0, 1);
-        return 0.3 - 0.12 * u;
+        return 0.27 - 0.12 * u;
     }
 
     void mouse(double x, double y) {
@@ -229,7 +228,7 @@ final class DanceOff {
             Step st = steps.get(i);
             if (state[i] == 0 && st.his && t >= st.t) {
                 state[i] = 1;
-                meter -= 0.006F;
+                meter -= 0.008F;
                 play(st.move == SPIN ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.NOTE_BLOCK_BASEDRUM.value(), st.move == SPIN ? 1.2F : 0.9F, 0.7F);
             }
             if (state[i] == 0 && !st.his && st.t < t - GOOD) miss(i);
@@ -242,8 +241,8 @@ final class DanceOff {
             embraceTicks++;
             if (d <= ring(t)) {
                 embraceIn++;
-                meter += 0.0075F;
-            } else meter -= 0.011F;
+                meter += 0.0065F;
+            } else meter -= 0.013F;
         }
         // the dip: missed it
         if (!dipDone && t > dipAt + GOOD) {
@@ -323,7 +322,7 @@ final class DanceOff {
         }
         if (best < 0) {
             // a step off the beat
-            meter -= 0.02F;
+            meter -= 0.03F;
             shake = 0.4F;
             judge("off");
             return;
@@ -335,7 +334,7 @@ final class DanceOff {
         boolean perfect = bestD <= PERFECT;
         state[best] = perfect ? 2 : 1;
         hits++;
-        meter += perfect ? 0.05F : 0.035F;
+        meter += perfect ? 0.045F : 0.028F;
         judge(perfect ? "perfect" : "good");
         play(mv == SPIN ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.NOTE_BLOCK_SNARE.value(), 1.0F + mv * 0.08F, 0.8F);
     }
@@ -350,18 +349,15 @@ final class DanceOff {
         Part part = s == null ? Part.COUNT : s.part;
         int cx = w / 2 + (shake > 0 ? (int) ((mc.level.random.nextFloat() - 0.5F) * 6 * shake) : 0);
         // the applause: a tug of war, him (jade) against you (gold)
-        int bw = Math.min(260, w - 80), by = 40;
-        g.fill(cx - bw / 2 - 2, by - 2, cx + bw / 2 + 2, by + 10, 0xFF000000);
-        int mid = cx - bw / 2 + (int) (bw * (1 - meter()));
-        g.fill(cx - bw / 2, by, mid, by + 8, JADE);
-        g.fill(mid, by, cx + bw / 2, by + 8, GOLD);
-        g.fill(cx - 1, by - 4, cx + 1, by + 12, 0xFFFFFFFF);
-        g.fill(mid - 2, by - 3, mid + 2, by + 11, 0xFFFFFFFF);
+        int by = 64;
+        float part0 = 1 - meter();
+        QteGame.bar(g, cx, by, part0, 0.95F, meter() < 0.35F);
+        QteGame.sprite(g, cx + (part0 - 0.5F) * 204 * 0.95F, by, 154, 0, 9, 24, 1.1F, 0, 1);
         Component him = Component.translatable("qte.papon.tango.him"), you = Component.translatable("qte.papon.tango.you");
-        g.drawString(font, him, cx - bw / 2 - font.width(him) - 6, by, JADE, true);
-        g.drawString(font, you, cx + bw / 2 + 6, by, GOLD, true);
+        g.drawString(font, him, cx - 142 - font.width(him), by - 4, JADE, true);
+        g.drawString(font, you, cx + 146, by - 4, GOLD, true);
         Component applause = Component.translatable("qte.papon.tango.applause");
-        g.drawString(font, applause, cx - font.width(applause) / 2, by + 13, 0xFFE8E0D0, true);
+        g.drawString(font, applause, cx - font.width(applause) / 2, by + 17, 0xFFE8E0D0, true);
         // what this part is
         Component cap = switch (part) {
             case COUNT -> Component.translatable("qte.papon.tango.count");
@@ -372,7 +368,7 @@ final class DanceOff {
         };
         int capCol = part == Part.CALL ? JADE : part == Part.EMBRACE ? ROSA : GOLD;
         g.pose().pushPose();
-        g.pose().translate(cx, by + 30, 0);
+        g.pose().translate(cx, by + 38, 0);
         float pop = 1.6F + (float) Math.max(0, 0.4 - (t - (s != null ? s.t0 : 0))) * 1.5F;
         pop = Math.min(pop, w * 0.8F / Math.max(1, font.width(cap)));
         g.pose().scale(pop, pop, 1);
@@ -385,7 +381,7 @@ final class DanceOff {
         // the judgement
         if (t - judgeAt < 0.6 && !judge.isEmpty()) {
             Component j = Component.translatable("qte.papon.tango." + judge);
-            int col = judge.equals("perfect") ? 0xFF7CF0FF : judge.equals("good") ? 0xFF8CFF8C : 0xFFFF5A4A;
+            int col = judge.equals("perfect") ? 0xFFFFE27A : judge.equals("good") ? 0xFF8CFF8C : 0xFFFF5A4A;
             g.pose().pushPose();
             g.pose().translate(cx, h * 0.42F, 0);
             float sc = 1.8F + (float) Math.max(0, 0.15 - (t - judgeAt)) * 4;
@@ -401,6 +397,7 @@ final class DanceOff {
         String txt = n < 0 ? "" : n < 3 ? String.valueOf(5 + n) : "8!";
         if (txt.isEmpty()) return;
         double since = t - beat(Math.max(0, n));
+        QteGame.ring(g, cx, h * 0.5F, 2F - (float) Math.min(0.3, since * 1.5));
         g.pose().pushPose();
         g.pose().translate(cx, h * 0.5F, 0);
         float s = 5F - (float) Math.min(1.5, since * 6);
@@ -425,8 +422,10 @@ final class DanceOff {
             }
         }
         int sw = 300, x0 = cx - sw / 2;
-        int topY = h - 92, botY = h - 52;
-        g.fill(x0 - 6, topY - 18, x0 + sw + 6, botY + 18, 0x90000000);
+        int topY = h - 100, botY = h - 54;
+        g.fill(x0 - 20, topY - 22, x0 + sw + 20, botY + 22, 0xB0140C20);
+        g.fill(x0 - 20, topY - 23, x0 + sw + 20, topY - 22, GOLD);
+        g.fill(x0 - 20, botY + 22, x0 + sw + 20, botY + 23, GOLD);
         // the beat lines
         for (int k = 0; k <= 4; k++) {
             int x = x0 + sw * k / 4;
@@ -435,7 +434,6 @@ final class DanceOff {
         boolean responding = s.part == Part.RESPONSE;
         double ph = responding ? (t - resp0) / (resp1 - resp0) : (t - call0) / (call1 - call0);
         int px = x0 + (int) (sw * Mth.clamp(ph, 0, 1));
-        g.fill(px - 1, (responding ? botY : topY) - 16, px + 1, (responding ? botY : topY) + 16, 0xFFFFFFFF);
         for (int i = 0; i < steps.size(); i++) {
             Step st = steps.get(i);
             if (st.round != round) continue;
@@ -444,28 +442,17 @@ final class DanceOff {
             int y = st.his ? topY : botY;
             boolean lit = st.his ? t >= st.t : state[i] == 1 || state[i] == 2;
             boolean bad = !st.his && state[i] == 3;
-            int sz = 11;
-            int edge = bad ? 0xFFFF4444 : lit ? (st.his ? JADE : (state[i] == 2 ? 0xFF7CF0FF : 0xFF55FF55)) : st.his ? 0xFF3C6A4A : 0xFF8A7A5A;
             // yours are hidden until he has danced them: you have to remember
             boolean shown = st.his ? t >= st.t - 0.05 : responding || t >= call1 - 0.2;
-            g.fill(x - sz - 1, y - sz - 1, x + sz + 1, y + sz + 1, edge);
-            g.fill(x - sz, y - sz, x + sz, y + sz, 0xE0201812);
-            if (shown) {
-                String glyph = GLYPH[st.move];
-                g.pose().pushPose();
-                g.pose().translate(x, y, 0);
-                float sc = lit && st.his && t - st.t < 0.2 ? 2.2F : 1.6F;
-                g.pose().scale(sc, sc, 1);
-                g.drawString(font, glyph, -font.width(glyph) / 2, -4, st.his ? 0xFFDFFFE8 : 0xFFFFF0C8, true);
-                g.pose().popPose();
-                if (!st.his) g.drawString(font, KEY_NAME[st.move], x - font.width(KEY_NAME[st.move]) / 2, y + sz + 3, 0xFFB0A080, true);
-            } else {
-                g.drawString(font, "?", x - font.width("?") / 2, y - 4, 0xFF6A5A4A, true);
-            }
+            // (cempasuchil: open for yours to come, the dead's own light on what has been danced)
+            int look = bad ? QteGame.WRONG : lit ? QteGame.RIGHT : !shown || st.his ? QteGame.OFF : QteGame.NEXT;
+            float sc = lit && (st.his ? t - st.t : t - judgeAt) < 0.2 ? 1.45F : 1.25F;
+            QteGame.key(g, x, y, look, shown ? st.move == SPIN && !st.his ? "↻" : GLYPH[st.move] : "?", sc, false);
         }
+        QteGame.sprite(g, px, responding ? botY : topY, 154, 0, 9, 24, 1.7F, 0, 0.9F);
         Component lhs = Component.translatable("qte.papon.tango.him"), rhs = Component.translatable("qte.papon.tango.you");
-        g.drawString(font, lhs, x0 - 6 - font.width(lhs) - 4, topY - 4, JADE, true);
-        g.drawString(font, rhs, x0 - 6 - font.width(rhs) - 4, botY - 4, GOLD, true);
+        g.drawString(font, lhs, x0 - 26 - font.width(lhs), topY - 4, JADE, true);
+        g.drawString(font, rhs, x0 - 26 - font.width(rhs), botY - 4, GOLD, true);
     }
 
     /** The embrace: the dance floor seen from above, his hand leading round it; keep your cursor in the ring. */
@@ -483,15 +470,16 @@ final class DanceOff {
         for (int k = 1; k <= 12; k++) {
             double[] l = lead(t + k * 0.08);
             int x = (int) (fx + l[0] * fr), y = (int) (fy + l[1] * fr);
-            g.fill(x - 1, y - 1, x + 1, y + 1, 0x80EC2E8C);
+            QteGame.sprite(g, x, y, 112, 128, 16, 16, 0.55F, k * 40, 1 - k * 0.06F);
         }
         double[] l = lead(t);
         int hx = (int) (fx + l[0] * fr), hy = (int) (fy + l[1] * fr);
         int rr = (int) Math.round(ring(t) * fr);
         boolean in = mouseX >= 0 && Math.hypot(mouseX - hx, mouseY - hy) <= rr;
-        ringOutline(g, hx, hy, rr, in ? 0xFF55FF55 : ROSA);
-        g.fill(hx - 3, hy - 3, hx + 3, hy + 3, 0xFFFFFFFF);
-        if (mouseX >= 0) g.fill((int) mouseX - 2, (int) mouseY - 2, (int) mouseX + 2, (int) mouseY + 2, GOLD);
+        QteGame.close(g, hx, hy, rr / 29F);
+        QteGame.ring(g, hx, hy, rr / 26F * (in ? 1.08F : 1F));
+        QteGame.life(g, hx, hy, in);
+        if (mouseX >= 0) QteGame.you(g, (float) mouseX, (float) mouseY, 1.4F, 0);
         float held = embraceTicks == 0 ? 1 : embraceIn / (float) embraceTicks;
         Component c = Component.translatable("qte.papon.tango.held", Math.round(held * 100));
         Font font = Minecraft.getInstance().font;
@@ -501,32 +489,16 @@ final class DanceOff {
     /** The dip: a ring closing on the last downbeat. */
     private void dip(GuiGraphics g, Font font, int cx, int h, double t) {
         int cy = (int) (h * 0.55F);
-        int r0 = 14;
         double k = Mth.clamp((dipAt - t) / 0.9, 0, 1);
-        int r = r0 + (int) (k * 70);
-        ringOutline(g, cx, cy, r0, 0xFFFFFFFF);
-        if (!dipDone) ringOutline(g, cx, cy, r, ROSA);
-        String txt = dipResult == 1 ? "¡OLÉ!" : KEY_NAME[SPIN];
-        g.pose().pushPose();
-        g.pose().translate(cx, cy, 0);
-        g.pose().scale(2.2F, 2.2F, 1);
-        g.drawString(font, txt, -font.width(txt) / 2, -4, dipResult == 1 ? 0xFF8CFF8C : 0xFFFFFFFF, true);
-        g.pose().popPose();
+        QteGame.ring(g, cx, cy, 1.6F);
+        if (!dipDone) QteGame.close(g, cx, cy, 1.6F + 2.4F * (float) k);
+        QteGame.key(g, cx, cy, dipResult == 1 ? QteGame.RIGHT : dipResult == 2 ? QteGame.WRONG : QteGame.NEXT, dipResult == 1 ? "¡OLÉ!" : "SPACE", 1.4F, true);
     }
 
     private static void circle(GuiGraphics g, int x, int y, int r, int col) {
         for (int dy = -r; dy <= r; dy += 2) {
             int dx = (int) Math.sqrt(Math.max(0, r * r - dy * dy));
             g.fill(x - dx, y + dy, x + dx, y + dy + 2, col);
-        }
-    }
-
-    private static void ringOutline(GuiGraphics g, int x, int y, int r, int col) {
-        int n = Math.max(16, r);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n;
-            int px = (int) (x + Math.cos(a) * r), py = (int) (y + Math.sin(a) * r);
-            g.fill(px - 1, py - 1, px + 1, py + 1, col);
         }
     }
 

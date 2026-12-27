@@ -598,7 +598,10 @@ public final class Cinematic {
             eye = eye.lerp(face, 0.2 * push);
             boolean cut = s.ordinal() != lastQteState;
             lastQteState = s.ordinal();
-            return new Shot(eye, face, 46F - 10F * push, 0, cut);
+            // (it feels what lands: in on a good one, knocked askew by one that gets through)
+            QteGame game = QteClient.game(b);
+            float hit = game == null ? 0 : game.kick, hurt = game == null ? 0 : game.hurt;
+            return new Shot(eye, face, 46F - 10F * push - 4F * hit * hit, 5F * hurt * Mth.sin(t * 2.3F), cut);
         }
         lastQteState = -1;
         duelShot = false;

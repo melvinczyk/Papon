@@ -24,9 +24,9 @@ import java.util.function.Supplier;
  *   Horn   client -> server  the driver of a van pressed the horn (jump key)
  *   Solo   client -> server  the band's score has gone into a guitar solo (the boss stops to listen), or another
  *                            moment worth a cut to the band (the trumpets coming in, the violins' run...)
- *   QteStart server -> client  Chef Papon has you: the keys to press, a window each (client/QteClient)
+ *   QteStart server -> client  Chef Papon has you: which little game, its seed and song (client/QteClient)
  *   QteEnd   server -> client  it is over (broke free, or not)
- *   QteInput client -> server  key n pressed right, or wrong / too late
+ *   QteInput client -> server  one more of the grab's little game got right, or one that got through
  *   Fade     server -> client  the screen to black and back (brought back to the Taco Truck after the fight)
  *   CreditsStats server -> client the credits' four players' numbers
  *   OrderTaco client -> server a taco off the reformed chef's menu (client/TacoMenuScreen)

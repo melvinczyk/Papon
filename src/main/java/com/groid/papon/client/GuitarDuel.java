@@ -20,20 +20,21 @@ import java.util.List;
  * Duelo de Guitarras (phase three): the challenger's screen becomes a guitar-hero fretboard while Ascended Papon shreds
  * in front of them. Four lanes on D F J K; the gems are charted on the beat of the song the band is playing (the song's
  * own beat grid, cut into triplets: it is in 6/8), with the melody's notes, streams, trills and chords, getting denser as
- * it goes; they fall in 0.85 s. A hit is within 85 ms of its note (40 ms: perfect). The rock meter climbs on hits and drops
- * on misses; empty, and it is over. Survive the chart with 82% of the notes hit and you win. Timed on the real clock
+ * it goes; they fall in 0.78 s. A hit is within 75 ms of its note (36 ms: perfect). The rock meter climbs on hits and drops
+ * on misses; empty, and it is over. Survive the chart with 85% of the notes hit and you win. Timed on the real clock
  * from the moment it starts, lined up with the song where it was then (SongPlayer), so it plays to the music.
  */
 final class GuitarDuel {
     static final int[] KEYS = {GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_J, GLFW.GLFW_KEY_K};
     private static final String[] NAMES = {"D", "F", "J", "K"};
-    private static final int[] COLORS = {0xFF3CD25A, 0xFFE8403A, 0xFFF2D23C, 0xFF3C8CF0};
+    /** The lanes: the flag, and gold. */
+    private static final int[] COLORS = {0xFF3CA054, 0xFFFFFFFA, 0xFFE2423A, 0xFFECB030};
     /** Seconds of countdown before the first gem can reach the line. */
     private static final double LEAD = 2.2;
-    // (2026-10-04, a touch easier: the gems fall a little slower, the windows a little wider, the bar to pass a little lower)
-    private static final double FALL = 0.85;
-    private static final double GOOD = 0.085, PERFECT = 0.04;
-    private static final float PASS = 0.82F;
+    // (2026-10-04, a touch easier: the gems fall a little slower, the windows a little wider, the bar to pass a little lower; 2026-12-26, "make them harder": half of that taken back)
+    private static final double FALL = 0.78;
+    private static final double GOOD = 0.075, PERFECT = 0.036;
+    private static final float PASS = 0.85F;
 
     private record Note(double t, int lane) {}
 
@@ -224,33 +225,26 @@ final class GuitarDuel {
         double t = now();
         int cx = w / 2 + (shake > 0 ? (int) ((mc.level.random.nextFloat() - 0.5F) * 6 * shake) : 0);
         int lineY = h - 46;
-        int topY = Math.max(40, h - 250);
+        int topY = Math.max(92, h - 220);
         int halfBottom = 92, halfTop = 40;
         // the highway
         for (int y = topY; y < lineY + 18; y += 2) {
             float k = (y - topY) / (float) (lineY - topY);
             int half = (int) Mth.lerp(Math.min(1F, k), halfTop, halfBottom);
             int a = (int) (110 + 90 * Math.min(1F, k));
-            g.fill(cx - half - 2, y, cx + half + 2, y + 2, a << 24 | 0x1A0E08);
+            g.fill(cx - half - 2, y, cx + half + 2, y + 2, a << 24 | ((y / 26) % 2 == 0 ? 0x5A2C18 : 0x4E2414));
             for (int l = 1; l < 4; l++) {
                 int x = cx - half + half * 2 * l / 4;
-                g.fill(x, y, x + 1, y + 2, 0x50FFFFFF);
+                g.fill(x, y, x + 1, y + 2, 0x90FFE8B0);
             }
         }
-        g.fill(cx - halfBottom - 2, lineY - 1, cx + halfBottom + 2, lineY + 1, 0xFFFFFFFF);
+        g.fill(cx - halfBottom - 2, lineY - 1, cx + halfBottom + 2, lineY + 1, 0xFFF6B02C);
         // the frets on the line, lit while held, flashing on a hit
         for (int l = 0; l < 4; l++) {
             int x = cx - halfBottom + halfBottom * 2 * l / 4 + halfBottom / 4;
-            int c = COLORS[l];
-            int r = 13;
-            int dim = held[l] ? c : (c & 0x00FFFFFF) | 0x70000000;
-            g.fill(x - r, lineY - 7, x + r, lineY + 7, 0xFF101010);
-            g.fill(x - r + 2, lineY - 5, x + r - 2, lineY + 5, dim);
-            if (flash[l] > 0) {
-                int fa = (int) (200 * flash[l]);
-                g.fill(x - r - 4, lineY - 11, x + r + 4, lineY + 11, fa << 24 | 0xFFFFFF);
-            }
-            g.drawString(font, NAMES[l], x - font.width(NAMES[l]) / 2, lineY + 10, 0xFFFFFFFF, true);
+            // (a tile of talavera each, its flower's colour under it)
+            g.fill(x - 21, lineY + 15, x + 21, lineY + 18, COLORS[l]);
+            QteGame.key(g, x, lineY, flash[l] > 0.2F ? QteGame.RIGHT : held[l] ? QteGame.NEXT : QteGame.REST, NAMES[l], 1.5F + 0.2F * flash[l], false);
         }
         // the gems
         for (int i = Math.max(0, next - 4); i < notes.size(); i++) {
@@ -263,11 +257,7 @@ final class GuitarDuel {
             int y = (int) Mth.lerp(kk, topY, lineY);
             int half = (int) Mth.lerp(kk, halfTop, halfBottom);
             int x = cx - half + half * 2 * n.lane / 4 + half / 4;
-            int r = (int) Mth.lerp(kk, 6, 12);
-            int c = COLORS[n.lane];
-            g.fill(x - r, y - r / 2 - 1, x + r, y + r / 2 + 1, 0xFF000000);
-            g.fill(x - r + 1, y - r / 2, x + r - 1, y + r / 2, c);
-            g.fill(x - r / 2, y - r / 4, x + r / 2, y + r / 4, 0xC0FFFFFF);
+            QteGame.sprite(g, x, y, 64 + 16 * n.lane, 128, 16, 16, Mth.lerp(kk, 0.8F, 2F), (float) t * 90, 1);
         }
         // the countdown
         if (t < LEAD) {
@@ -280,23 +270,17 @@ final class GuitarDuel {
             g.drawString(font, c.copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), -font.width(c) / 2, -4, 0xFFFFFF, true);
             g.pose().popPose();
         }
-        // the rock meter: red .. yellow .. green, a needle
-        int mx = cx + halfBottom + 18, my0 = lineY - 120, my1 = lineY;
-        g.fill(mx - 1, my0 - 1, mx + 9, my1 + 1, 0xFF000000);
-        g.fill(mx, my0, mx + 8, my0 + (my1 - my0) / 3, 0xFF3CD25A);
-        g.fill(mx, my0 + (my1 - my0) / 3, mx + 8, my0 + 2 * (my1 - my0) / 3, 0xFFF2D23C);
-        g.fill(mx, my0 + 2 * (my1 - my0) / 3, mx + 8, my1, 0xFFE8403A);
-        int ny = (int) Mth.lerp(Mth.clamp(meter, 0, 1), my1, my0);
-        g.fill(mx - 4, ny - 1, mx + 12, ny + 2, 0xFFFFFFFF);
+        // the rock meter: his own bar, yours to keep up
+        QteGame.bar(g, cx, 64, Mth.clamp(meter, 0, 1), 0.7F, meter < 0.3F);
         // combo, multiplier, accuracy, the judgement
         // over the top of the highway, where nothing is cut off whatever the GUI scale
         Component combo = Component.translatable("qte.papon.duel.combo", this.combo, multiplier());
-        g.drawString(font, combo, cx - font.width(combo) / 2, topY - 30, 0xFFFFD27A, true);
+        g.drawString(font, combo, cx - halfBottom - 24 - font.width(combo), lineY - 60, 0xFFFFD27A, true);
         Component acc = Component.translatable("qte.papon.duel.accuracy", Math.round(accuracy() * 100), Math.round(PASS * 100));
-        g.drawString(font, acc, cx - font.width(acc) / 2, topY - 19, accuracy() >= PASS ? 0xFF8CFF8C : 0xFFFF8C8C, true);
+        g.drawString(font, acc, cx - halfBottom - 24 - font.width(acc), lineY - 48, accuracy() >= PASS ? 0xFF8CFF8C : 0xFFFF8C8C, true);
         if (judgeTime < 14 && !judge.isEmpty()) {
             Component j = Component.translatable("qte.papon.duel." + judge);
-            int col = judge.equals("perfect") ? 0xFF7CF0FF : judge.equals("good") ? 0xFF8CFF8C : 0xFFFF5A4A;
+            int col = judge.equals("perfect") ? 0xFFFFE27A : judge.equals("good") ? 0xFF9CF07A : 0xFFFF5A4A;
             g.pose().pushPose();
             g.pose().translate(cx, lineY - 60, 0);
             float s = 1.6F + Math.max(0, (4 - judgeTime) * 0.12F);

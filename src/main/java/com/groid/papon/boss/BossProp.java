@@ -618,7 +618,21 @@ public class BossProp extends Entity {
     }
 
     @Override
-    public boolean isPickable() { return false; }
+    public boolean isPickable() { return kind() == Kind.PINATA; }
+
+    /** (the piñata: as big as it is drawn, three blocks up its own rope's end; the rest are never hit) */
+    @Override
+    protected AABB makeBoundingBox() {
+        if (entityData == null || kind() != Kind.PINATA) return super.makeBoundingBox();
+        return new AABB(getX() - 1.9, getY() + 0.9, getZ() - 1.9, getX() + 1.9, getY() + 5.1, getZ() + 1.9);
+    }
+
+    @Override
+    public boolean skipAttackInteraction(Entity by) {
+        PaponBossEntity boss = kind() == Kind.PINATA ? owner() : null;
+        if (boss != null && by instanceof net.minecraft.world.entity.player.Player p) boss.bat(p, this);
+        return true;
+    }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double d) { return d < 128 * 128; }

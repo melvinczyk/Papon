@@ -27,7 +27,7 @@ final class ArenaBot {
     private record Thing(BossProp.Kind kind, Vec3 at, Vec3 aim, Vec3 v, float yaw, float radius, int delay, int life, int age, double gap) {}
 
     /** All of it, taken on the server (it is never looked at from here: that broke its own lists under it). */
-    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts) {}
+    record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow) {}
 
     static volatile Seen seen;
 
@@ -38,11 +38,11 @@ final class ArenaBot {
         for (BossProp p : him.level().getEntitiesOfClass(BossProp.class, him.getBoundingBox().inflate(80))) {
             l.add(new Thing(p.kind(), p.position(), p.devAim(), p.getDeltaMovement(), p.getYRot(), p.radius(), p.delay(), p.devLife(), p.tickCount, p.gap()));
             loose |= switch (p.kind()) {
-                case METEOR, TOT, TOT_SMALL, PRODUCE, FRY, CLEAVER, CLEAVER_DART, ROLLER, SALSA_WAVE, MASH, MASHER, SPROUTS, TORO, PESTLE, SPEAR, SALT_PILLAR, SHAVING -> true;
+                case METEOR, TOT, TOT_SMALL, PRODUCE, FRY, CLEAVER, CLEAVER_DART, ROLLER, SALSA_WAVE, MASH, MASHER, SPROUTS, TORO, PESTLE, SPEAR, SALT_PILLAR, SHAVING, SOMBRERO, CALAVERA, CANDY -> true;
                 default -> false;
             };
         }
-        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts());
+        seen = new Seen(l, him.devMarks(), him.devRings(), him.devCentre(), him.devSlam(), him.devSpud(), him.devOla(), loose, him.devChaser(), him.devSalts(), him.devLight(), him.devShadow());
     }
 
     private ArenaBot() {}
@@ -106,7 +106,7 @@ final class ArenaBot {
         }
         if (!him.salts.isEmpty() && him.centre != null) {
             // behind one of them, from the middle, by the time it lights
-            Vec3 m = him.centre;
+            Vec3 m = him.light != null ? him.light : him.centre;
             all.add((x, z, dt) -> {
                 double best = 99;
                 for (Vec3 s : him.salts) {
@@ -116,6 +116,7 @@ final class ArenaBot {
                 return dt == AHEAD ? Math.min(0.9, 0.06 * Math.max(0, best - 0.5)) : 0;
             });
         }
+        if (him.shadow != null) all.add((x, z, dt) -> dt == AHEAD ? Math.min(0.9, 0.12 * Math.max(0, Math.hypot(x - him.shadow.x, z - him.shadow.z) - 1.6)) : 0);
         if (all.isEmpty()) return null;
         // (the kerb is no way out)
         Vec3 c = him.centre;
@@ -165,6 +166,11 @@ final class ArenaBot {
                     double r = p.kind() == BossProp.Kind.TOT ? 3.4 : 2.2;
                     all.add((x, z, dt) -> Math.abs(dt - in) <= 2 && Math.hypot(x - at.x - v.x * in, z - at.z - v.z * in) < r ? 1 : 0);
                 }
+                case SOMBRERO -> all.add((x, z, dt) -> Math.hypot(x - at.x - v.x * dt, z - at.z - v.z * dt) < 2.6 ? 1 : 0);
+                case CALAVERA -> {
+                    if (v.lengthSqr() > 0.8) all.add((x, z, dt) -> dt < 12 && Math.hypot(x - at.x - v.x * dt, z - at.z - v.z * dt) < 1.6 ? 1 : 0);
+                }
+                case PINATA -> all.add((x, z, dt) -> dt < 10 && Math.hypot(x - at.x - v.x * dt, z - at.z - v.z * dt) < 3.4 && at.y - me.y < 2 ? 1 : 0);
                 case PRODUCE -> all.add((x, z, dt) -> Math.hypot(x - at.x - v.x * dt, z - at.z - v.z * dt) < 1.1 && at.y + v.y * dt - 0.03 * dt * dt - me.y < 2 && at.y + v.y * dt - 0.03 * dt * dt > me.y - 1 ? 0.15 : 0);
                 case FRY, CLEAVER_DART, SHAVING -> all.add((x, z, dt) -> {
                     int t = dt - p.delay();

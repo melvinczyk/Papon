@@ -38,6 +38,9 @@ final class Held {
             case SALSA_ROJA, SALSA_VERDE, SALSA_BOIL -> bottles(1, 0, t, buffers, light);
             case SALSAS_FIN -> bottles(1 - Mth.clamp((t - 4) / 2, 0, 1), 0, t, buffers, light);
             case CORRIDA -> cape(b, t, partial, Mth.clamp((t - 6) / 4, 0, 1), buffers, light);
+            // the stand's own hot sauce, in the left (its handle put away: BossModel.qte)
+            case QTE_HOLD -> { if (sauce(b)) bottle(1, 0, 1, QteGame.look == 1 ? 1 : 0, t, buffers, light); }
+            case QTE_FAIL -> { if (sauce(b) && t < 28) bottle(1, 0, 1, 1, t, buffers, light); }
             case RALLADOR -> grater(Mth.clamp((t - 2) / 4, 0, 1) * Mth.clamp((66 - t) / 4, 0, 1), buffers, light);
             default -> {}
         }
@@ -94,10 +97,16 @@ final class Held {
 
     private static final float BELL = 0.95F, BOTTLE = 0.85F;
 
+    /** Phase one's Last Call: he has the red bottle in his fist, not the tequila. */
+    static boolean sauce(PaponBossEntity b) { return !b.isRisen() && !b.isPhaseTwo() && b.qteKind() == 1; }
+
     private static void bottles(float size, float squeezed, float t, MultiBufferSource buffers, int light) {
         if (size <= 0) return;
-        for (int i = 0; i < 2; i++) {
-            if (!SEEN[i]) continue;
+        for (int i = 0; i < 2; i++) bottle(i, i, size, squeezed, t, buffers, light);
+    }
+
+    private static void bottle(int i, int which, float size, float squeezed, float t, MultiBufferSource buffers, int light) {
+        if (SEEN[i]) {
             PoseStack pose = new PoseStack();
             pose.mulPoseMatrix(HAND[i]);
             // the nozzle on past the end of his arm (its middle in his fist)
@@ -105,7 +114,7 @@ final class Held {
             float k = BOTTLE * size, in = 1 - 0.12F * squeezed * (0.5F + 0.5F * Mth.sin(t * 2.1F + i));
             pose.scale(k * in, k, k * (2 - in));
             pose.translate(0, -5F / 16, 0);
-            TrompoRenderer.mesh(i == 0 ? "salsa_bottle_red" : "salsa_bottle_green", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
+            TrompoRenderer.mesh(which == 0 ? "salsa_bottle_red" : "salsa_bottle_green", "lit", pose, buffers, light, OverlayTexture.NO_OVERLAY, 1, 1, 1);
         }
     }
 }
