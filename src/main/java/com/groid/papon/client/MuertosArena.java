@@ -86,7 +86,7 @@ public final class MuertosArena {
     /** The dance floor's tiles, solid: glazed, two blocks to a figure, on their stone. */
     private static void talavera(VertexConsumer v, org.joml.Matrix4f m, org.joml.Matrix3f n) {
         var atlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
-        var stone = atlas.apply(new net.minecraft.resources.ResourceLocation("block/polished_blackstone_bricks"));
+        var stone = atlas.apply(new net.minecraft.resources.ResourceLocation("block/terracotta"));
         var glaze = new net.minecraft.client.renderer.texture.TextureAtlasSprite[6];
         for (int i = 0; i < 6; i++) glaze[i] = atlas.apply(new net.minecraft.resources.ResourceLocation("block/" + TALAVERA[i] + "_glazed_terracotta"));
         for (double[] q : tiles) {
@@ -163,7 +163,7 @@ public final class MuertosArena {
                     al = (int) (255 * on);
                     float k = eruptAge < Fiesta.ERUPT_TICKS ? 1 : 1 - (eruptAge - Fiesta.ERUPT_TICKS) / 8F;
                     float rise = Math.min(1, eruptAge / 3F);
-                    lift += 3.2 * (eruptAge < 3 ? 1 - Mth.square(1 - eruptAge / 3) : eruptAge < 6 ? 1 : Math.max(0, 1 - Mth.square((eruptAge - 6) / 8)));
+                    lift += 1.55 * (eruptAge < 3 ? 1 - Mth.square(1 - eruptAge / 3) : eruptAge < 5 ? 1 : Math.max(0, 1 - Mth.square((eruptAge - 5) / 6)));
                     pillar(vc, m, x, floor, z, h * 1.05, 6.5 * rise, col, (int) (210 * k * on), t + i * 7 + j * 3);
                 }
                 floorQuad(vc, m, x, floor + lift + 0.02, z, h, col, warn ? al : al / 2);

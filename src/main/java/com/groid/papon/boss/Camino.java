@@ -31,6 +31,8 @@ final class Camino {
         Vec3 c = him.p4Center();
         double floor = him.deadFloor(), a = him.fieldA(), b = him.fieldB();
         List<Player> all = Jarana.all(level, him);
+        // (whoever he had his eye on may be out of his sight at the far end of a bowl this size)
+        if (target == null && !all.isEmpty()) target = all.get(0);
         if (t == 1) {
             seed = Fiesta.caminoSeed(him.getRandom().nextInt(1 << 10), target == null ? 0 : target.getX() - c.x, target == null ? 0 : target.getZ() - c.z, a, b);
             him.seed(seed);

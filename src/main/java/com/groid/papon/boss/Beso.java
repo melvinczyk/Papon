@@ -66,6 +66,8 @@ final class Beso {
 
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
         List<Player> all = Jarana.all(level, him);
+        // (whoever he had his eye on may be out of his sight at the far end of a bowl this size)
+        if (target == null && !all.isEmpty()) target = all.get(0);
         Vec3 c = him.p4Center();
         double floor = him.deadFloor();
         int st = him.p4Stage(), many = st >= 2 ? 4 : 3;
@@ -149,7 +151,7 @@ final class Beso {
         for (Player p : all) {
             Vec3 d = p.position().subtract(r.at).multiply(1, 0, 1);
             double l = d.length(), a = Math.IEEEremainder(Math.atan2(d.z, d.x) - r.gap, Math.PI * 2);
-            if (p.getY() > floor + 3 || Math.abs(a) < h || l < now - 0.75 || l > was + 0.6 || !r.hit.add(p.getId())) continue;
+            if (p.getY() > floor + 4 || Math.abs(a) < h || l < now - 0.75 || l > was + 0.6 || !r.hit.add(p.getId())) continue;
             if (him.deadHit(p, 0.2F)) {
                 caught++;
                 him.fling(p, (l < 0.1 ? new Vec3(1, 0, 0) : d.normalize()).scale(1.05).add(0, 0.55, 0));

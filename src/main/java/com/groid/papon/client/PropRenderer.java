@@ -615,27 +615,36 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         // (as many turns whatever its size: it does not crawl as it closes)
-        int steps = 84;
-        net.minecraft.world.phys.Vec3[] prev = new net.minecraft.world.phys.Vec3[3];
+        int steps = 52;
+        net.minecraft.world.phys.Vec3[] prev = new net.minecraft.world.phys.Vec3[4];
         for (int i = 0; i <= steps; i++) {
             double a = gap + half + span * i / steps, end = Math.min(1, Math.min(i, steps - i) / 4.0);
             var out = new net.minecraft.world.phys.Vec3(Math.cos(a), 0, Math.sin(a));
-            for (int s = 0; s < 3; s++) {
-                double wind = i * 0.55 + s * 2.1, y = (0.35 + s * 0.72 + 0.24 * Math.sin(wind) + 0.08 * Math.sin(age * 0.3 + i)) * up * (0.55 + 0.45 * end);
-                var q = out.scale(r + 0.26 * Math.cos(wind)).add(0, y, 0);
-                if (prev[s] != null) Shapes.tube(vc, m, n, prev[s], q, 0.15F, 0.15F, (i + s) % 2 == 0 ? STEM : STEM_DARK, 4, FULL);
+            for (int s = 0; s < 4; s++) {
+                double wind = i * 0.8 + s * 2.1, y = (0.5 + s * 0.98 + 0.42 * Math.sin(wind) + 0.08 * Math.sin(age * 0.3 + i)) * up * (0.55 + 0.45 * end);
+                var q = out.scale(r + 0.42 * Math.cos(wind)).add(0, y, 0);
+                if (prev[s] != null) Shapes.tube(vc, m, n, prev[s], q, 0.24F, 0.24F, (i + s) % 2 == 0 ? STEM : STEM_DARK, 4, FULL);
                 if ((i + s) % 3 == 0) {
                     var th = out.scale(i % 2 == 0 ? 1 : -1).add(0, 0.4, 0).normalize();
-                    Shapes.cone(vc, m, n, q, q.add(th.scale(0.55)), 0.09F, THORN, FULL);
+                    Shapes.cone(vc, m, n, q, q.add(th.scale(0.95)), 0.15F, THORN, FULL);
                 }
-                if ((i * 2 + s * 3) % 7 == 0) Shapes.rose(vc, m, n, q.add(0, 0.12, 0), out.scale((i + s) % 2 == 0 ? 0.8 : -0.8).add(0, 0.7, 0).normalize(), 0.36F * up, 0.9F, i, (i + s) % 3 == 0 ? ROSE_PINK : ROSE_RED, ROSE_DEEP, FULL);
+                if ((i * 2 + s * 3) % 8 == 0) Shapes.rose(vc, m, n, q.add(0, 0.12, 0), out.scale((i + s) % 2 == 0 ? 0.8 : -0.8).add(0, 0.7, 0).normalize(), 0.78F * up, 0.9F, i, (i + s) % 3 == 0 ? ROSE_PINK : ROSE_RED, ROSE_DEEP, FULL);
                 prev[s] = q;
             }
         }
         VertexConsumer glow = buffers.getBuffer(PaponRenderTypes.glow());
         for (int i = 0; i < 64; i++) {
             float a0 = (float) (gap + half + span * i / 64), a1 = (float) (gap + half + span * (i + 1) / 64), in = (float) r - 0.9F, ou = (float) r + 0.9F, mid = (float) r;
-            for (float[] e : new float[][]{{in, mid, 0, 110}, {mid, ou, 110, 0}}) {
+            // (a curtain of its light, so that where it is not is plain to see)
+            float tall = 4.6F * up, wave = 0.75F + 0.25F * Mth.sin(age * 0.25F + i * 0.6F);
+            for (int k = 0; k < 2; k++) {
+                float b0 = k == 0 ? a0 : a1, b1 = k == 0 ? a1 : a0;
+                glow.vertex(m, Mth.cos(b0) * mid, 0, Mth.sin(b0) * mid).color(255, 50, 120, (int) (95 * wave)).endVertex();
+                glow.vertex(m, Mth.cos(b1) * mid, 0, Mth.sin(b1) * mid).color(255, 50, 120, (int) (95 * wave)).endVertex();
+                glow.vertex(m, Mth.cos(b1) * mid, tall, Mth.sin(b1) * mid).color(255, 120, 60, 0).endVertex();
+                glow.vertex(m, Mth.cos(b0) * mid, tall, Mth.sin(b0) * mid).color(255, 120, 60, 0).endVertex();
+            }
+            for (float[] e : new float[][]{{in, mid, 0, 170}, {mid, ou, 170, 0}}) {
                 glow.vertex(m, Mth.cos(a1) * e[0], 0.06F, Mth.sin(a1) * e[0]).color(255, 40, 110, (int) (e[2] * up)).endVertex();
                 glow.vertex(m, Mth.cos(a1) * e[1], 0.06F, Mth.sin(a1) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
                 glow.vertex(m, Mth.cos(a0) * e[1], 0.06F, Mth.sin(a0) * e[1]).color(255, 40, 110, (int) (e[3] * up)).endVertex();
@@ -897,8 +906,8 @@ public class PropRenderer extends EntityRenderer<BossProp> {
         for (int k = 0; k < arms; k++) {
             var out = rim[k].subtract(o).normalize();
             // (the fire thrown back off the way it turns)
-            var back = ax.normalize().cross(out).scale(2.6).add(out.scale(0.9));
-            glowStreak(glow, m, rim[k], rim[k].add(back), cam, 0.8F * flick, col, 220);
+            var back = ax.normalize().cross(out).scale(3.8).add(out.scale(1.2));
+            glowStreak(glow, m, rim[k], rim[k].add(back), cam, 1.5F * flick, col, 235);
             glowStar(glow, m, rim[k], cam, 1.1F * flick, 0xFFF0B0, 255);
         }
         glowStar(glow, m, o, cam, 3 * flick, col, 150);

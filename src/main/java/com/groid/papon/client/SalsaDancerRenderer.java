@@ -35,6 +35,13 @@ public class SalsaDancerRenderer extends GeoEntityRenderer<SalsaDancerEntity> {
         float night = NightLight.night(partialTick);
         if (night > 0.3F) light = net.minecraft.client.renderer.LightTexture.pack(Math.max(GuardianFx.lit() ? 15 : 10, net.minecraft.client.renderer.LightTexture.block(light)),
                 net.minecraft.client.renderer.LightTexture.sky(light));
+        // (in their own dance they are taller than anybody, and lit)
+        var him = MuertosSky.boss();
+        boolean theirs = him != null && him.getBossState() == com.groid.papon.boss.BossState.P4_BESO;
+        if (theirs) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        pose.pushPose();
+        if (theirs) pose.scale(1.55F, 1.55F, 1.55F);
         super.render(e, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
     }
 }

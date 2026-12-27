@@ -86,6 +86,8 @@ final class Castillo {
         }
         Vec3 c = tower.position();
         List<Player> all = Jarana.all(level, him);
+        // (whoever he had his eye on may be out of his sight at the far end of a bowl this size)
+        if (target == null && !all.isEmpty()) target = all.get(0);
         double top = Fiesta.TOWER_TOP + 3;
         him.noPhysics = true;
         him.setFlying(true);

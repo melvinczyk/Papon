@@ -5499,7 +5499,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Vec3 c = p4Center();
         double x = you.getX(), z = you.getZ(), a = fa(), b = fb();
         if (getBossState() == BossState.P4_PISTA) for (int m = 0; m < Fiesta.PISTA_MEASURES; m++) {
-            if (m == 0 && spinAt >= t - 2 && spinAt < t + 12) out.add(new double[]{getX(), getZ(), 4.7, spinAt + 2 - t, 9 - spinAt + t});
+            if (m == 0 && spinAt >= t - 2 && spinAt < t + 16) out.add(new double[]{getX(), getZ(), 4.3, spinAt + 2 - t, 13 - spinAt + t});
             int erupt = Fiesta.pistaBeat(Fiesta.eruptBeat(m)), warn = Fiesta.pistaBeat(Fiesta.warnBeat(m));
             if (t < warn || t >= erupt + Fiesta.ERUPT_TICKS) continue;
             int i0 = Fiesta.cell(x - c.x), j0 = Fiesta.cell(z - c.z);
@@ -13025,14 +13025,14 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             Vec3 f = flatTo(target.position()), side = new Vec3(-f.z, 0, f.x);
             int n = beat % 4;
             // in, across, in, and there he turns
-            Vec3 to = n == 3 ? position() : target.position().subtract(f.scale(n == 1 ? 5 : 2.8)).add(side.scale(n == 1 ? (beat / 4 % 2 == 0 ? 4 : -4) : 0));
+            Vec3 to = n == 3 || t < spinAt + 6 ? position() : target.position().subtract(f.scale(n == 1 ? 5 : 2.8)).add(side.scale(n == 1 ? (beat / 4 % 2 == 0 ? 4 : -4) : 0));
             Vec3 d = to.subtract(position()).multiply(1, 0, 1);
             if (d.length() > 7) d = d.normalize().scale(7);
             stepFrom = position();
             stepTo = sand(position().add(d), 2);
             stepAt = t;
             if (n == 3) {
-                spinAt = t + 9;
+                spinAt = t + 13;
                 Fx.glint(level, position().add(0, 1.6, 0), 2.2F, 0xFFF0B0);
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2F, 0.5F);
             }
@@ -13047,7 +13047,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Fx.slash(level, position().add(0, 0.7, 0), getYRot(), 5F, Fiesta.colour(beat));
         Fx.slash(level, position().add(0, 0.7, 0), getYRot() + 180, 5F, Fiesta.colour(beat + 2));
         level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 3F, 0.7F);
-        for (Player p : Jarana.all(level, this)) if (p.distanceToSqr(getX(), p.getY(), getZ()) < 4.4 * 4.4 && p.getY() < floor + 1 && deadHit(p, 0.16F)) fling(p, flatTo(p.position()).scale(0.9).add(0, 0.45, 0));
+        for (Player p : Jarana.all(level, this)) if (p.distanceToSqr(getX(), p.getY(), getZ()) < 4 * 4 && p.getY() < floor + 1 && deadHit(p, 0.16F)) fling(p, flatTo(p.position()).scale(0.9).add(0, 0.45, 0));
     }
 
     /** A ring of fire out along the floor from {@code at} (jump it), {@code in} ticks from now. */
