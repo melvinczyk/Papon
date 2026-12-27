@@ -48,8 +48,8 @@ final class QteGames {
 
     static final class Chops extends QteGame {
         /** By phase: how near is near enough; how long before it lands a feint shows its hand; how many; the first gap and the last. */
-        private static final double[] NEAR = {0, 0.14, 0.125, 0.11}, HAND = {0, 0.42, 0.38, 0.35}, FROM = {0, 0.88, 0.8, 0.74}, TO = {0, 0.52, 0.46, 0.42};
-        private static final int[] MANY = {0, 8, 10, 11};
+        private static final double[] NEAR = {0, 0.14, 0.125, 0.1}, HAND = {0, 0.42, 0.38, 0.33}, FROM = {0, 0.88, 0.8, 0.74}, TO = {0, 0.52, 0.46, 0.42};
+        private static final int[] MANY = {0, 8, 10, 12};
         private static final double EARLY = 0.36;
         private final double good = NEAR[Math.min(3, look)], turnAt = HAND[Math.min(3, look)];
 
@@ -283,7 +283,7 @@ final class QteGames {
     // ------------------------------------------------------------------ La Papa Suplex
 
     static final class Weight extends QteGame {
-        private static final double[] SPEED = {1.0, 1.25, 1.45, 1.6, 1.75}, WIDTH = {0.23, 0.2, 0.18, 0.165, 0.155};
+        private static final double[] SPEED = {1.0, 1.25, 1.45, 1.75, 1.85}, WIDTH = {0.23, 0.2, 0.18, 0.152, 0.146};
         private static final int LOCKS = SPEED.length;
         private double lift, phase, zone;
         private int locks;
@@ -368,8 +368,8 @@ final class QteGames {
 
     static final class Keys extends QteGame {
         /** By phase: how many; how long each stays up, the first and the last; how many times two come up together. */
-        private static final int[] MANY = {0, 10, 12, 14, 16}, PAIRS = {0, 1, 3, 4, 5};
-        private static final double[] FROM = {0, 1.05, 1.0, 0.95, 0.9}, TO = {0, 0.78, 0.7, 0.64, 0.6};
+        private static final int[] MANY = {0, 10, 12, 16, 17}, PAIRS = {0, 1, 3, 5, 6};
+        private static final double[] FROM = {0, 1.05, 1.0, 0.95, 0.9}, TO = {0, 0.78, 0.7, 0.59, 0.56};
         /** Phase one: round the hand that is on W A S D already. Then the whole keyboard. */
         private static final String NEAR = "QWERASDFZXC", ALL = "QWERTYUIOPASDFGHJKLZXCVBNM";
         private static final int WRONG_ONES = 3;

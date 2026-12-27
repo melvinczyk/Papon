@@ -465,7 +465,24 @@ public enum BossState {
     /** El Vanazo: the van for a bat. */
     VANAZO(128),
     /** El Surf: on its roof (ends at the wall; this is the longest it can be). */
-    SURF(400);
+    SURF(400),
+    // ---- phase three's eight (appended 2026-12-26; boss/Sol)
+    /** El Machete del Sol: across, through you, down the length of the ring. */
+    P3_MACHETE(100),
+    /** El Zapateado: under his heels, all round them, in and out. */
+    P3_ZAPATEADO(128),
+    /** La Lucha Libre: off the ropes and through you, and the elbow (held by Sol). */
+    P3_LUCHA(0),
+    /** El Latigo del Sol: jump. */
+    P3_LATIGO(140),
+    /** La Piedra del Sol: the fields of it that light go up. */
+    P3_PIEDRA(250),
+    /** Los Soles. */
+    P3_SOLES(150),
+    /** El Nopal. */
+    P3_NOPAL(100),
+    /** El Martillazo: the Skyline, from the sky. */
+    P3_MARTILLAZO(150);
 
 
     public final int duration;

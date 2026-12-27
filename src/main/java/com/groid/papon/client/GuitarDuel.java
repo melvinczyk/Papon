@@ -20,7 +20,7 @@ import java.util.List;
  * Duelo de Guitarras (phase three): the challenger's screen becomes a guitar-hero fretboard while Ascended Papon shreds
  * in front of them. Four lanes on D F J K; the gems are charted on the beat of the song the band is playing (the song's
  * own beat grid, cut into triplets: it is in 6/8), with the melody's notes, streams, trills and chords, getting denser as
- * it goes; they fall in 0.78 s. A hit is within 75 ms of its note (36 ms: perfect). The rock meter climbs on hits and drops
+ * it goes; they fall in 0.82 s, 0.72 s, 0.62 s, a verse of each; some are held; and twice he turns the sun into your eyes. A hit is within 75 ms of its note (36 ms: perfect). The rock meter climbs on hits and drops
  * on misses; empty, and it is over. Survive the chart with 85% of the notes hit and you win. Timed on the real clock
  * from the moment it starts, lined up with the song where it was then (SongPlayer), so it plays to the music.
  */
@@ -32,11 +32,18 @@ final class GuitarDuel {
     /** Seconds of countdown before the first gem can reach the line. */
     private static final double LEAD = 2.2;
     // (2026-10-04, a touch easier: the gems fall a little slower, the windows a little wider, the bar to pass a little lower; 2026-12-26, "make them harder": half of that taken back)
-    private static final double FALL = 0.78;
+    /** ...and it is faster every verse (2026-12-26): three of them. */
+    private static final double[] FALLS = {0.82, 0.72, 0.62};
     private static final double GOOD = 0.075, PERFECT = 0.036;
     private static final float PASS = 0.85F;
 
-    private record Note(double t, int lane) {}
+    /** hold: how long after it the string has to be kept down (s; 0: a plain one). */
+    private record Note(double t, int lane, double hold) {}
+
+    /** The one being held in each lane (-1: none), and the two times he turns the sun into your eyes: the top of the neck goes white for as long as it lasts. */
+    private final int[] holding = {-1, -1, -1, -1};
+    private final double[] glare = new double[2];
+    private static final double GLARE = 1.7;
 
     private final int bossId;
     private final List<Note> notes = new ArrayList<>();
@@ -59,6 +66,15 @@ final class GuitarDuel {
         this.length = lengthTicks / 20.0;
         chart(seed, songId);
         hit = new boolean[notes.size()];
+    }
+
+    private double fall(double t) { return FALLS[Mth.clamp((int) ((t - LEAD) / Math.max(1, length - LEAD) * 3), 0, 2)]; }
+
+    /** 0..1: how much of the sun is in your eyes. */
+    private float glare(double t) {
+        float k = 0;
+        for (double g : glare) k = Math.max(k, (float) Math.min(Mth.clamp((t - g) / 0.35, 0, 1), Mth.clamp((g + GLARE - t) / 0.3, 0, 1)));
+        return k;
     }
 
     /** Seconds since the duel started (the real clock: input is judged against it, not the game's ticks). */
@@ -106,9 +122,9 @@ final class GuitarDuel {
                 }
                 if (!notes.isEmpty() && notes.get(notes.size() - 1).lane == lane && run >= 1) lane = (lane + 1 + r.nextInt(3)) % 4;
                 run = !notes.isEmpty() && notes.get(notes.size() - 1).lane == lane ? run + 1 : 0;
-                notes.add(new Note(t, lane));
+                notes.add(new Note(t, lane, 0));
                 // chords on the bar's downbeat (every third beat in 6/8), more of them late
-                if (sub == 0 && i % 3 == 0 && r.nextFloat() < 0.35F + 0.4F * k) notes.add(new Note(t, (lane + 2) % 4));
+                if (sub == 0 && i % 3 == 0 && r.nextFloat() < 0.35F + 0.4F * k) notes.add(new Note(t, (lane + 2) % 4, 0));
             }
         }
         // in the last stretch a burst of 16ths between some beats: the shred-off
@@ -118,9 +134,22 @@ final class GuitarDuel {
                 double t = b0 + (b1 - b0) * sub / 4.0;
                 boolean clash = false;
                 for (Note n : notes) clash |= Math.abs(n.t - t) < 0.06;
-                if (!clash) notes.add(new Note(t, (sub + i) % 4));
+                if (!clash) notes.add(new Note(t, (sub + i) % 4, 0));
             }
         }
+        // the long ones: a string kept down for a beat or two while the other hand plays on; nothing else in its lane meanwhile
+        for (int i = 4; i < beats.size() - 3; i += i > beats.size() / 2 ? 4 : 6) {
+            double b0 = beats.get(i), b1 = beats.get(i + (i > beats.size() / 2 ? 2 : 1));
+            for (int k = 0; k < notes.size(); k++) {
+                Note n = notes.get(k);
+                if (Math.abs(n.t - b0) > 1e-6) continue;
+                notes.removeIf(o -> o != n && o.lane == n.lane && o.t > b0 && o.t < b1 + 0.12);
+                notes.set(notes.indexOf(n), new Note(n.t, n.lane, b1 - b0 - 0.08));
+                break;
+            }
+        }
+        glare[0] = LEAD + (length - LEAD) * (0.36 + 0.1 * r.nextFloat());
+        glare[1] = LEAD + (length - LEAD) * (0.70 + 0.1 * r.nextFloat());
         notes.sort((a, b) -> Double.compare(a.t, b.t));
     }
 
@@ -137,6 +166,15 @@ final class GuitarDuel {
             if (!hit[next]) miss();
             next++;
         }
+        for (int i = 0; i < 4; i++) {
+            if (holding[i] < 0) continue;
+            Note n = notes.get(holding[i]);
+            if (t >= n.t + n.hold) holding[i] = -1;
+            else {
+                flash[i] = Math.max(flash[i], 0.5F);
+                meter = Math.min(1F, meter + 0.0025F);
+            }
+        }
         for (int i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - 0.15F);
         shake = Math.max(0, shake - 0.1F);
         if (meter <= 0) finish(false);
@@ -151,7 +189,7 @@ final class GuitarDuel {
     private void miss() {
         misses++;
         combo = 0;
-        meter -= 0.06F;
+        meter -= 0.07F;
         shake = 1F;
         judge = "miss";
         judgeTime = 0;
@@ -199,6 +237,7 @@ final class GuitarDuel {
             return;
         }
         hit[best] = true;
+        if (notes.get(best).hold > 0) holding[lane] = best;
         hits++;
         QtePlayerPose.strum();
         combo++;
@@ -213,7 +252,17 @@ final class GuitarDuel {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_GUITAR.get(), pitch, 0.7F));
     }
 
-    void release(int key) { for (int i = 0; i < 4; i++) if (KEYS[i] == key) held[i] = false; }
+    void release(int key) {
+        for (int i = 0; i < 4; i++) {
+            if (KEYS[i] != key) continue;
+            held[i] = false;
+            if (holding[i] < 0) continue;
+            // let go of too soon: it is a miss, whatever it was when you hit it
+            Note n = notes.get(holding[i]);
+            holding[i] = -1;
+            if (!over && now() < n.t + n.hold - 0.12) miss();
+        }
+    }
 
     private int multiplier() { return combo >= 30 ? 4 : combo >= 20 ? 3 : combo >= 10 ? 2 : 1; }
 
@@ -247,17 +296,29 @@ final class GuitarDuel {
             QteGame.key(g, x, lineY, flash[l] > 0.2F ? QteGame.RIGHT : held[l] ? QteGame.NEXT : QteGame.REST, NAMES[l], 1.5F + 0.2F * flash[l], false);
         }
         // the gems
-        for (int i = Math.max(0, next - 4); i < notes.size(); i++) {
+        for (int i = Math.max(0, next - 24); i < notes.size(); i++) {
             Note n = notes.get(i);
             double dt = n.t - t;
-            if (dt > FALL) break;
-            if (hit[i] || dt < -0.15) continue;
+            double FALL = fall(n.t);
+            if (dt > FALLS[0]) break;
+            if (n.hold > 0 && (holding[n.lane] == i || !hit[i] && dt < FALL && dt > -0.15)) tail(g, n, t, cx, topY, lineY, halfTop, halfBottom, holding[n.lane] == i);
+            if (dt > FALL || hit[i] || dt < -0.15) continue;
             float k = (float) (1 - dt / FALL);                       // 0 at the top, 1 on the line
             float kk = k * k * 0.35F + k * 0.65F;                    // a touch of perspective: faster near the line
             int y = (int) Mth.lerp(kk, topY, lineY);
             int half = (int) Mth.lerp(kk, halfTop, halfBottom);
             int x = cx - half + half * 2 * n.lane / 4 + half / 4;
             QteGame.sprite(g, x, y, 64 + 16 * n.lane, 128, 16, 16, Mth.lerp(kk, 0.8F, 2F), (float) t * 90, 1);
+        }
+        // the sun in your eyes: the gems come out from under it with a third of the way to go
+        float sun = glare(t);
+        if (sun > 0) {
+            int low = (int) Mth.lerp(0.62F, topY, lineY);
+            for (int y = topY - 4; y < low + 16; y += 2) {
+                float k = (y - topY) / (float) (lineY - topY), soft = Mth.clamp((low + 16 - y) / 26F, 0, 1);
+                int half = (int) Mth.lerp(Mth.clamp(k, 0, 1), halfTop, halfBottom) + 6;
+                g.fill(cx - half, y, cx + half, y + 2, (int) (250 * sun * soft) << 24 | ((y / 6) % 2 == 0 ? 0xFFE9A0 : 0xFFF3C8));
+            }
         }
         // the countdown
         if (t < LEAD) {
@@ -294,6 +355,18 @@ final class GuitarDuel {
         g.fill(cx - halfTop, topY - 8, cx - halfTop + (int) (halfTop * 2 * left), topY - 5, 0xFFFFD27A);
     }
 
+    /** The string of a long one, from its head (or the line, once it is held) up to its end. */
+    private void tail(GuiGraphics g, Note n, double t, int cx, int topY, int lineY, int halfTop, int halfBottom, boolean on) {
+        double f = fall(n.t);
+        float from = (float) Mth.clamp(1 - (n.t - t) / f, 0, 1), to = (float) Mth.clamp(1 - (n.t + n.hold - t) / f, 0, 1);
+        int y1 = (int) Mth.lerp(from * from * 0.35F + from * 0.65F, topY, lineY), y0 = (int) Mth.lerp(to * to * 0.35F + to * 0.65F, topY, lineY);
+        for (int y = y0; y < y1; y += 2) {
+            float k = (y - topY) / (float) (lineY - topY);
+            int half = (int) Mth.lerp(k, halfTop, halfBottom), x = cx - half + half * 2 * n.lane / 4 + half / 4, w = on ? 5 : 3;
+            g.fill(x - w, y, x + w, y + 2, (on ? 0xF0000000 : 0xA0000000) | COLORS[n.lane] & 0xFFFFFF);
+        }
+    }
+
     /** Dev (AutoShot): play the next note perfectly when it is due. */
     void devPlay() {
         if (over) return;
@@ -301,7 +374,7 @@ final class GuitarDuel {
         for (int i = next; i < notes.size() && notes.get(i).t < t + 0.03; i++) {
             if (!hit[i] && notes.get(i).t > t - 0.03) {
                 press(KEYS[notes.get(i).lane]);
-                release(KEYS[notes.get(i).lane]);
+                if (holding[notes.get(i).lane] < 0) release(KEYS[notes.get(i).lane]);
             }
         }
     }

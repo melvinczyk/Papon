@@ -108,6 +108,10 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 RuedoRenderer.draw(p, k, pose, buffers, light, partialTick);
                 return;
             }
+            case PIEDRA, SOLECITO, NOPAL -> {
+                SolRenderer.draw(p, k, pose, buffers, light, partialTick);
+                return;
+            }
             case HALF -> {
                 GroundPaint.half(p, pose, buffers, partialTick);
                 return;

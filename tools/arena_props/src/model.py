@@ -297,5 +297,67 @@ def toro():
     return out
 
 
-PROPS = {'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
+
+# ---- phase three (2026-12-26): his sun and his desert
+
+ramp('solar', ['#8a2a08', '#c4500c', '#ee8414', '#ffb42a', '#ffd95c', '#fff0a4', '#fffce0'])
+ramp('nopal2', ['#12322e', '#1c5040', '#2c704a', '#469056', '#6cb064', '#9ccc7c'])
+ramp('tuna', ['#5a0c34', '#94184c', '#cc2c62', '#ee5a80', '#ff96a4'])
+
+
+def machete_sol():
+    """The blade of El Machete del Sol, hung off his fist (0, 0, 0) down: a cane cutter's machete, its belly wide near the point, all of it light; a wrapped grip, a bar for a guard."""
+    grip = Pix(3, 7, 'grana', 2)
+    for y in range(0, 7, 2): grip.rect(0, y, 3, 1, 'grana', 4)
+    out = [box((-1.5, -3, -1.5), (1.5, 4, 1.5), {'all': grip})]
+    out.append(box((-3.5, -5.2, -1.8), (3.5, -3, 1.8), {'all': Pix(7, 2, 'solar', 3), 'front': Pix(7, 2, 'solar', 4)}))
+    # its belly: wide a third from the point, the edge (-z, the way it is swung) white hot
+    wide = [4, 4, 4.4, 4.8, 5.4, 6, 6.8, 7.4, 7.2, 6, 3.6]
+    y = -5.2
+    for i, w in enumerate(wide):
+        h = 4
+        n = max(2, int(round(w)))
+        p = Pix(n, h, 'solar', 4)
+        for x in range(n):
+            for r in range(h): p.put(x, r, 'solar', 6 if x < 1 else 5 if x < n * .45 else 4 if x < n - 1 else 2.4)
+        q = Pix(n, h, 'solar', 4)
+        q.t[:] = p.t[:, ::-1]
+        out.append(box((-.6, y - h, -w + 1.6), (.6, y, 1.6), {'all': Pix(1, h, 'solar', 5), 'left': p, 'right': q, 'front': Pix(1, h, 'solar', 2), 'back': Pix(1, h, 'solar', 6)}))
+        y -= h
+    return out
+
+
+def nopal():
+    """A prickly pear: pads out of pads, flat, thick at the rim, spines in rows, its red fruit along the tops."""
+    def pad(w, h, seed):
+        rs, p = np.random.RandomState(seed), Pix(w, h, 'nopal2', 3)
+        for y in range(h):
+            for x in range(w):
+                u, v = (x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1
+                p.put(x, y, 'nopal2', 3.7 - 1.3 * u - .9 * v + .3 * math.sin(x * 1.3 + y * .8 + seed))
+        for y in range(1, h - 1, 3):
+            for x in range(1 + (y // 3) % 2 * 2, w - 1, 4): p.put(x, y, 'salt', 4).put(x, min(h - 1, y + 1), 'nopal2', 1)
+        return p
+    def leaf(c, w, h, seed):
+        x, y, z = c
+        d = 3
+        core = [box((x - w / 2, y + 1.5, z - d / 2), (x + w / 2, y + h - 1.5, z + d / 2), {'all': Pix(d, h - 3, 'nopal2', 2), 'front': pad(w, h - 3, seed), 'back': pad(w, h - 3, seed + 1), 'top': Pix(w, d, 'nopal2', 5), 'bottom': Pix(w, d, 'nopal2', 1)}),
+                box((x - w / 2 + 1.5, y, z - d / 2 + .2), (x + w / 2 - 1.5, y + h, z + d / 2 - .2), {'all': Pix(d, h, 'nopal2', 2), 'front': pad(w - 3, h, seed + 2), 'back': pad(w - 3, h, seed + 3), 'top': Pix(w - 3, d, 'nopal2', 5)})]
+        for i, fx in enumerate((-w / 2 + 2.5, 0, w / 2 - 2.5)):
+            if (seed + i) % 4 == 0: continue
+            core.append(box((x + fx - 1, y + h - (0 if i == 1 else 1.4), z - 1), (x + fx + 1, y + h + 3 - (0 if i == 1 else 1.4), z + 1), {'all': Pix(2, 3, 'tuna', 2).rect(0, 0, 2, 1, 'tuna', 4), 'top': Pix(2, 2, 'solar', 3)}))
+        return core
+    out = leaf((0, 0, 0), 11, 15, 1)
+    out += leaf((-5.5, 12, 1.2), 9, 11, 5) + leaf((5, 13, -1.4), 9, 12, 9) + leaf((0, 15, .4), 8, 10, 14) + leaf((-7, 21.5, -.8), 7, 8, 18) + leaf((7, 23.5, 1), 7, 8, 22)
+    side = leaf((0, 6, 0), 9, 11, 27)
+    return out + side
+
+
+def tuna_flor():
+    """Its flower: what a cactus of his opens into before it goes."""
+    petal = Pix.art(['.aba.', 'abcba', 'bcdcb', 'abcba', '.aba.'], {'a': ('tuna', 2), 'b': ('tuna', 3), 'c': ('tuna', 4), 'd': ('solar', 5)})
+    return [box((-5, 0, -5), (5, 1, 5), {'all': Pix(10, 1, 'tuna', 2), 'top': petal}), box((-2, 1, -2), (2, 3.5, 2), {'all': Pix(4, 3, 'solar', 3), 'top': Pix(4, 4, 'solar', 5)})]
+
+
+PROPS = {'machete_sol': machete_sol, 'nopal': nopal, 'tuna_flor': tuna_flor, 'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
          'rallador': rallador, 'viruta': viruta}

@@ -539,7 +539,7 @@ final class Bronca {
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent s, float volume, float pitch) { level.playSound(null, at.x, at.y, at.z, s, SoundSource.HOSTILE, volume, pitch); }
 
-    private static Vec3 inside(Vec3 c, Vec3 at, double r) {
+    static Vec3 inside(Vec3 c, Vec3 at, double r) {
         double x = at.x - c.x, z = at.z - c.z;
         for (int i = 0; i < 60 && Coliseum.offset(x, z) > -r; i++) {
             x *= 0.97;
@@ -549,7 +549,7 @@ final class Bronca {
     }
 
     /** How far it is to the kerb that way. */
-    private static double wall(Vec3 at, Vec3 way, Vec3 c) {
+    static double wall(Vec3 at, Vec3 way, Vec3 c) {
         for (double d = 0; d < 60; d += 0.5) if (Coliseum.offset(at.x + way.x * d - c.x, at.z + way.z * d - c.z) > -1) return d;
         return 60;
     }

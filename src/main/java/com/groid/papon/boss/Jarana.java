@@ -91,7 +91,7 @@ final class Jarana {
             t.left = 18 + 5 * i++;
             Fx.warnLine(level, t.a, t.b, 1.9F, RED, t.left);
         }
-        if (i > 0) level.playSound(null, him.getX(), him.getY(), him.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2.5F, 1.8F);
+        if (i > 0) level.playSound(null, him.getX(), him.getY(), him.getZ(), Sol.sound("sun_gather"), SoundSource.HOSTILE, 2.5F, 1.3F);
     }
 
     void tell(Vec3 at, double r, int in) { told.add(new double[]{at.x, at.z, r, in, 0}); }
@@ -117,10 +117,10 @@ final class Jarana {
             level.addFreshEntity(bang);
             Vec3 mid = t.a.lerp(t.b, 0.5);
             for (int k = 0; k <= 6; k++) Fx.jet(level, t.a.lerp(t.b, k / 6.0).add(0, 0.2, 0), new Vec3(0, 0.55, 0), 1.2F, GOLD);
-            level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 2.5F, 1.2F);
+            level.playSound(null, mid.x, mid.y, mid.z, Sol.sound("whip_crack"), SoundSource.HOSTILE, 2.2F, 1);
             PaponNetwork.shake(level, mid, 30, 0.35F, 7);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(t.a, t.b).inflate(2, 2, 2), him::canHit)) {
-                if (e.getY() - t.a.y < 2 && off(e.position(), t.a, t.b) < 1.0 + e.getBbWidth() / 2) hit(e, 0.16F, 0.6);
+                if (e.getY() - t.a.y < 2 && off(e.position(), t.a, t.b) < 1.0 + e.getBbWidth() / 2) hit(e, 0.2F, 0.6);
             }
             drop(i);
         }
@@ -138,6 +138,12 @@ final class Jarana {
             for (int k = 0; k < 5; k++) Fx.jet(level, b.at.add(0, 0.2, 0), new Vec3(Math.cos(k * 1.26) * 0.14, 0.62, Math.sin(k * 1.26) * 0.14), 1.2F, 0xF2E2B0);
             Fx.splat(level, b.at, (float) b.r * 1.2F, 0xEED69C, 80);
             level.playSound(null, b.at.x, b.at.y, b.at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 2, 0.6F);
+        } else if (b.colour == Sol.NOPAL) {
+            // (a cactus of his: spines and green, no light in it)
+            Fx.chunks(level, b.at.add(0, 0.8, 0), 14, 0.42F, 0x4C8A50, 0.9);
+            for (int k = 0; k < 6; k++) Fx.jet(level, b.at.add(0, 0.6, 0), new Vec3(Math.cos(k * 1.05) * 0.4, 0.2, Math.sin(k * 1.05) * 0.4), 0.6F, 0xEE5A80);
+            Fx.shock(level, b.at, (float) b.r * 1.3F, 0xEE5A80);
+            level.playSound(null, b.at.x, b.at.y, b.at.z, Sol.sound("cactus"), SoundSource.HOSTILE, 1.4F, 0.9F + him.getRandom().nextFloat() * 0.25F);
         } else light(level, b);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.at, b.at).inflate(b.r + 1, 3, b.r + 1), him::canHit)) {
             if (Math.hypot(e.getX() - b.at.x, e.getZ() - b.at.z) < b.r + e.getBbWidth() / 2) hit(e, b.share, 0.55);
@@ -152,7 +158,7 @@ final class Jarana {
         level.addFreshEntity(up);
         Fx.shock(level, b.at, (float) b.r * 1.5F, b.colour);
         Fx.spark(level, b.at.add(0, 0.5, 0), 6, b.r * 0.5, 0.4F, b.colour);
-        level.playSound(null, b.at.x, b.at.y, b.at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.HOSTILE, 1.2F, 0.7F + him.getRandom().nextFloat() * 0.2F);
+        level.playSound(null, b.at.x, b.at.y, b.at.z, Sol.sound("burst"), SoundSource.HOSTILE, 1.4F, 0.9F + him.getRandom().nextFloat() * 0.2F);
     }
 
     private void hit(LivingEntity e, float share, double up) {

@@ -56,7 +56,14 @@ final class FightBot {
     private static int bad;
 
     /** (moves3, drill3, bot3) phase three: the bowl first, then his gold. */
-    private static void gold(Minecraft mc, int t) { if (THREE && t == 240) there(mc, w -> w.b.devPhaseThree()); }
+    /** (one of him left in the bowl by the run before: its chunks load only once we are up there, long after the kill at the start) */
+    private static void alone(Minecraft mc, int t) {
+        if (TWO && t > 170 && t % 20 == 5) there(mc, w -> {
+            for (PaponBossEntity o : w.p.serverLevel().getEntitiesOfClass(PaponBossEntity.class, w.p.getBoundingBox().inflate(120, 200, 120))) if (o != w.b && o.getId() < w.b.getId()) o.discard();
+        });
+    }
+
+    private static void gold(Minecraft mc, int t) { alone(mc, t); if (THREE && t == 240) there(mc, w -> w.b.devPhaseThree()); }
 
     private FightBot() {}
 
@@ -461,7 +468,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = switch (names[turn / 2]) { case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = switch (names[turn / 2]) { case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {

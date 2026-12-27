@@ -131,7 +131,14 @@ public class BossProp extends Entity {
         /** Las Banderillas: a fry like a spear, point first; radius 1 once it stands in the sand. */
         SPEAR,
         /** El Rallador: a curl off the floor, along it at you (flies as a fry does). */
-        SHAVING
+        SHAVING,
+        // ---- phase three's (appended 2026-12-26; boss/Sol)
+        /** La Piedra del Sol: the calendar stone laid over his whole ring; the delay slot: the sixteen fields lit | which call << 16 | gone off << 24. */
+        PIEDRA,
+        /** Los Soles: a little sun, on an arc. */
+        SOLECITO,
+        /** El Nopal: a cactus; it comes up when its delay slot's ticks are over, and flowers before its life is. */
+        NOPAL
     }
 
     public static final int SALT_DROP = 8;
