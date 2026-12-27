@@ -86,7 +86,8 @@ public class VivaRenderer extends EntityRenderer<VivaEntity> {
         int cuts = 40;
         float[] rings = {0, 4, 8, 12, 17, 23, 30};
         for (int layer = 0; layer < 2; layer++) for (int r = 0; r + 1 < rings.length; r++) for (int i = 0; i < cuts; i++) {
-            float[][] c = {{rings[r], i}, {rings[r + 1], i}, {rings[r + 1], i + 1}, {rings[r], i + 1}};
+            // (from above and from under it: one side of a glow is all there is)
+            float[][] c = {{rings[r], i}, {rings[r + 1], i}, {rings[r + 1], i + 1}, {rings[r], i + 1}, {rings[r], i + 1}, {rings[r + 1], i + 1}, {rings[r + 1], i}, {rings[r], i}};
             for (float[] p : c) {
                 float a = Mth.TWO_PI * (p[1] % cuts) / cuts, x = Mth.cos(a) * p[0], z = Mth.sin(a) * p[0];
                 float wave = Mth.sin(x * 0.6F + t * 0.13F + layer * 2) + Mth.sin(z * 0.7F - t * 0.17F + layer), lit = 0.5F + 0.22F * wave;
@@ -101,6 +102,10 @@ public class VivaRenderer extends EntityRenderer<VivaEntity> {
             g.vertex(m, x + dx, y, z + dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
             g.vertex(m, x + dx * 0.2F, y + up, z + dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
             g.vertex(m, x - dx * 0.2F, y + up, z - dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
+            g.vertex(m, x - dx * 0.2F, y + up, z - dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
+            g.vertex(m, x + dx * 0.2F, y + up, z + dz * 0.2F).color(0.5F, 1, 0.5F, 0).endVertex();
+            g.vertex(m, x + dx, y, z + dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
+            g.vertex(m, x - dx, y, z - dz).color(0.2F, 1, 0.45F, 0.6F * in).endVertex();
         }
     }
 

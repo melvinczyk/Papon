@@ -133,8 +133,8 @@ public class VivaEntity extends Entity {
             double x = Mth.floor(getX()) + i + 0.5, z = Mth.floor(getZ()) + j + 0.5, o[] = on(x, z);
             if (Math.abs(o[1]) > WIDE) continue;
             int up = (int) Math.round(back(o[0]));
-            // (two deep, so that there is no getting your feet in under the step)
-            for (int k = Math.max(1, up - 1); k <= up; k++) {
+            // (as thick as it is: no getting in under its back)
+            for (int k = Math.max(1, up - 4); k <= up; k++) {
                 p.set(Mth.floor(x), floor - 1 + k, Mth.floor(z));
                 if (there && level.getBlockState(p).isAir()) level.setBlock(p, ModBlocks.ARENA_BARRIER.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                 else if (!there && level.getBlockState(p).is(ModBlocks.ARENA_BARRIER.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);

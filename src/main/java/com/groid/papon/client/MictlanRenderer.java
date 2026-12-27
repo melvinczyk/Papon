@@ -195,7 +195,7 @@ final class MictlanRenderer {
         float[] rings = {0, 0.5F, 1.6F, 4, 8, 13, 20, 29, 40, 54, 70, 88};
         int cuts = 56;
         for (int layer = 0; layer < 3; layer++) for (int r = 0; r + 1 < rings.length; r++) for (int i = 0; i < cuts; i++) {
-            for (int[] q : new int[][]{{r, i}, {r + 1, i}, {r + 1, i + 1}, {r, i + 1}}) {
+            for (int[] q : new int[][]{{r, i}, {r + 1, i}, {r + 1, i + 1}, {r, i + 1}, {r, i + 1}, {r + 1, i + 1}, {r + 1, i}, {r, i}}) {
                 float a = Mth.TWO_PI * (q[1] % cuts) / cuts, d = hole + rings[q[0]] + (q[0] == 0 ? 0.35F * Mth.sin(a * 9 + age * 0.3F + layer) : 0), x = Mth.cos(a) * d, z = Mth.sin(a) * d;
                 float w = Mth.sin(x * 0.31F + age * 0.09F + layer * 2.1F) + Mth.sin(z * 0.27F - age * 0.11F + layer * 1.3F) + Mth.sin((x + z) * 0.17F + age * 0.07F), hot = Mth.clamp(0.5F + 0.24F * w, 0, 1);
                 float edge = q[0] <= 1 ? 1 : 0, al = in * (q[0] == rings.length - 1 ? 0 : edge > 0 ? 0.8F : 0.24F + 0.36F * hot);
@@ -221,7 +221,7 @@ final class MictlanRenderer {
         for (int layer = 0; layer < 3; layer++) for (int i = -n; i < n; i++) for (int j = -22; j < 22; j++) {
             float s = 2, x0 = i * s, z0 = j * s;
             if (Mth.square((x0 + 1) / 58F) + Mth.square((z0 + 1) / 42F) > 1) continue;
-            for (float[] c : new float[][]{{x0, z0}, {x0, z0 + s}, {x0 + s, z0 + s}, {x0 + s, z0}}) {
+            for (float[] c : new float[][]{{x0, z0}, {x0, z0 + s}, {x0 + s, z0 + s}, {x0 + s, z0}, {x0 + s, z0}, {x0 + s, z0 + s}, {x0, z0 + s}, {x0, z0}}) {
                 float w = Mth.sin(c[0] * 0.33F + age * 0.12F + layer) + Mth.sin(c[1] * 0.41F - age * 0.15F + layer * 2) + 0.6F * Mth.sin((c[0] - c[1]) * 0.7F + age * 0.2F), top = Mth.clamp(0.35F + 0.3F * w, 0, 1);
                 g.vertex(m, c[0], 0.24F * w - 2.1F * layer, c[1]).color(0.04F + 0.5F * top * top, 0.24F + 0.5F * top, 0.62F + 0.3F * top, in * (0.34F + 0.3F * top) / (1 + 0.7F * layer)).endVertex();
             }
