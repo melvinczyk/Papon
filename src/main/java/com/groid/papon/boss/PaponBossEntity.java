@@ -12357,7 +12357,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Vec3 want = new Vec3(target.getX(), floor, target.getZ());
                     Vec3 d = want.subtract(giantAim);
                     // (quicker than you in a straight line, but heavy: turn back across it and it goes by)
-                    double top = 0.32 + 0.05 * st;
+                    double top = 0.3 + 0.03 * st;
                     Vec3 pull = d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.022 + 0.004 * st);
                     giantDrift = giantDrift.add(pull);
                     if (giantDrift.length() > top) giantDrift = giantDrift.normalize().scale(top);
@@ -12391,7 +12391,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                                 e.setDeltaMovement((off.lengthSqr() < 1e-4 ? g.right() : off.normalize()).scale(1.1).add(0, 0.45, 0));
                                 e.hurtMarked = true;
                                 giantDrift = Vec3.ZERO;
-                                spare(e, 34);
+                                spare(e, 50);
                             }
                         }
                     }
