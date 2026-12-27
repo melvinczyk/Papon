@@ -113,11 +113,10 @@ final class FightBot {
 
     static void tick(Minecraft mc, int t) {
         // (or a fight going on in it: a run cut short)
-        if (t == 30 || t == 80) there(mc, w -> {
-            for (var l : w.p.server.getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof PaponBossEntity) LEFT.add(e);
+        if (t == 30 || t == 80) mc.getSingleplayerServer().execute(() -> {
+            for (var l : mc.getSingleplayerServer().getAllLevels()) for (var e : l.getAllEntities()) if (e instanceof PaponBossEntity) LEFT.add(e);
             LEFT.forEach(net.minecraft.world.entity.Entity::discard);
             LEFT.clear();
-            w.p.setHealth(w.p.getMaxHealth());
         });
         // (the last run may have left somebody dead in the save)
         if (t == 20 && mc.player.isDeadOrDying()) {
@@ -503,7 +502,9 @@ final class FightBot {
         if (t == 150) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
         PaponBossEntity b = him(mc);
         if (t < 170 || b == null) return;
-        if (t == 170) there(mc, w -> {
+        // (again until he is: it was once missed, and he fought the whole of the film)
+        if (t % 10 == 0 && (TWO ? sand == null : t < 180)) there(mc, w -> {
+            if (TWO && sand != null) return;
             w.b.solo = BossState.IDLE;
             w.b.force(BossState.IDLE);
             if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
@@ -687,7 +688,9 @@ final class FightBot {
         if (t == 150) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
         PaponBossEntity b = him(mc);
         if (t < 170 || b == null) return;
-        if (t == 170) there(mc, w -> {
+        // (again until he is: it was once missed, and he fought the whole of the film)
+        if (t % 10 == 0 && (TWO ? sand == null : t < 180)) there(mc, w -> {
+            if (TWO && sand != null) return;
             w.b.solo = BossState.IDLE;
             w.b.force(BossState.IDLE);
             if (TWO) sand = w.b.devPhaseTwo(w.p.serverLevel());
