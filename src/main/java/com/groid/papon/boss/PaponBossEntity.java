@@ -550,6 +550,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private boolean turnDue;
     /** Nobody left standing: he starts the phase again (REMATCH), and its scene's last line is the only one said. */
     private boolean downDue, again;
+    /** ...but it was as he turned (a phase won) or in the middle of a scene: the scene plays, and they are back on their feet after it with nothing to do over. */
+    private boolean downThen;
     /** Per attacker, the ticks of their last melee hits on him: four in 2.5 s and he bursts (SALSA_BURST). */
     private final java.util.Map<java.util.UUID, java.util.ArrayDeque<Integer>> pressure = new java.util.HashMap<>();
     private int saltBurstCd;
@@ -848,6 +850,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (old != s && level() instanceof ServerLevel sl) {
             leaveAscended(sl, old, s);
             leaveMuertos(sl, old, s);
+            if (s.story() && !old.story() && s != BossState.P5_FALL) Fight.of(this).curtain(sl);
         }
         entityData.set(DATA_STATE, s.ordinal());
         entityData.set(DATA_TICKS, 0);
@@ -1246,8 +1249,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         ServerLevel level = (ServerLevel) level();
         stateTicks++;
         if (downDue && !getBossState().cutscene() && !getBossState().intro()) {
-            downDue = false;
-            setBossState(BossState.REMATCH);
+            BossState s = getBossState();
+            // (won with their last breath: the phase is theirs, and its scene comes first. The hundred ticks: if it cannot begin after all, he starts over)
+            if (turning() && (phaseDue || inColiseum()) && !(s == BossState.IDLE && stateTicks > 100)) {
+                downThen = true;
+                if (s != BossState.IDLE) setBossState(BossState.IDLE);
+            } else {
+                downDue = false;
+                if (downThen) Fight.of(this).everybodyBack(level);
+                else setBossState(BossState.REMATCH);
+                downThen = false;
+            }
         }
         if (resumeTruck) {
             resumeTruck = false;
@@ -1586,7 +1598,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Fight fight = Fight.of(this);
         if (fight.size() < 2) return now;
         List<ServerPlayer> up = new ArrayList<>();
-        for (ServerPlayer p : level.players()) if (valid(p) && fight.standing(p) && p.distanceToSqr(this) < TARGET_RANGE * TARGET_RANGE * 1.4) up.add(p);
+        for (ServerPlayer p : level.players()) if (valid(p) && fight.standing(p) && p.distanceToSqr(this) < Mth.square(muertosFight() ? 150 : TARGET_RANGE) * 1.4) up.add(p);
         if (up.isEmpty()) return now;
         LivingEntity next = random.nextInt(4) == 0 ? up.get(random.nextInt(up.size())) : java.util.Collections.max(up, java.util.Comparator.comparingDouble(fight::interest));
         if (next != now) fight.turned();
@@ -1879,10 +1891,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public void allDown() {
         setTarget(null);
         downDue = true;
+        if (getBossState().story()) downThen = true;
     }
+
+    /** One blow of theirs has broken a phase, and its scene is waiting for him to be free: nobody falls now (fight/Fight). */
+    public boolean turning() { return isAlive() && (phaseDue || phaseThreeDue || phaseFourDue); }
 
     /** Where somebody comes back in: well away from him, and on the floor. */
     public Vec3 wayIn(ServerPlayer p) {
+        // (into the middle of one of the great ones: where there is something to stand on)
+        Vec3 up = getBossState() == BossState.P4_VIVA ? viva.way() : getBossState() == BossState.P4_LOSA ? losa.way() : null;
+        if (up != null) return up;
         if (inColiseum() && arena != null) {
             Vec3 c = arena.centerVec(), away = c.subtract(position()).multiply(1, 0, 1);
             away = away.lengthSqr() < 4 ? Vec3.directionFromRotation(0, getYRot() + 180) : away.normalize();
@@ -13823,6 +13842,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** The blow that did it, kept while he says goodbye (endScene), and whose it was; and it is over: now he may die. */
     @Nullable private DamageSource lastBlow;
     @Nullable private Player champion;
+    /** Who was in it as he fell (boss/Winners). */
+    private final java.util.Set<UUID> stood = new java.util.LinkedHashSet<>();
     private boolean ended;
 
     @Override
@@ -13889,12 +13910,17 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 // back behind his counter, a changed Papon; then Gerbin's presents (and everyone back to the truck)
                 com.groid.papon.journey.TacoLine truckAt = truck;
                 Vec3 portal = portalAt, giftAt = home != null ? home : position();
+                // (everybody who was there as he fell, whoever is still here now: boss/Winners)
+                java.util.Set<UUID> all = new java.util.LinkedHashSet<>(stood);
+                for (ServerPlayer p : fighters) all.add(p.getUUID());
+                Winners.fell(level.getServer(), all);
                 Runnable rewards = () -> {
+                    List<ServerPlayer> here = Winners.here(level.getServer(), all);
                     // out of the finale's black onto the truck (scene 8), and Gerbin at its counter after it; with no truck he comes to them
-                    if (truckAt != null && portal != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portal, truckAt, fighters);
-                    else com.groid.papon.entity.npc.GerbinEntity.reward(level, giftAt, fighters);
+                    if (truckAt != null && portal != null) com.groid.papon.entity.npc.TacoVendorEntity.reform(level, portal, truckAt, here);
+                    else com.groid.papon.entity.npc.GerbinEntity.reward(level, giftAt, here);
                     // ...and the band, out of work now, gives each of them the singer's requinto (item/RequintoItem: it hires them)
-                    for (ServerPlayer p : fighters) com.groid.papon.item.RequintoItem.give(p);
+                    for (ServerPlayer p : here) com.groid.papon.item.RequintoItem.give(p);
                 };
                 Fx.flash(level, position().add(0, 1, 0), 2.5F);
                 Fx.smoke(level, position().add(0, 1, 0), 6, 0.8, 1.4F, 0xEDE6DA);
@@ -13950,6 +13976,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** His health is gone. Everything of the fight's with it: the giant, the rift, his serpents (they are drawn from here on: DeathScene), the dancers, the song. */
     private void startEnd(ServerLevel level) {
+        stood.addAll(Fight.of(this).all());
+        for (ServerPlayer p : deathWitnesses(level)) stood.add(p.getUUID());
+        Winners.fell(level.getServer(), stood);
         clearField(level);
         setFlying(false);
         entityData.set(DATA_P4PROP, 0);
@@ -14001,7 +14030,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         ended = true;
         entityData.set(DATA_P4PROP, 7);
         setHealth(0);
-        if (champion != null) setLastHurtByPlayer(champion);
+        if (champion != null && !champion.isRemoved()) setLastHurtByPlayer(champion);
         die(lastBlow != null ? lastBlow : damageSources().generic());
     }
 
@@ -14017,6 +14046,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
     }
 
+    /** (client/dev/FightBot) */
+    public List<ServerPlayer> devWitnesses() { return deathWitnesses((ServerLevel) level()); }
+
     /** How long the picture and the sound take to fade out at his death, before the finale. */
     private static final int FINALE_FADE = 50;
 
@@ -14024,7 +14056,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private List<ServerPlayer> deathWitnesses(ServerLevel level) {
         List<ServerPlayer> out = new ArrayList<>(bossEvent.getPlayers());
         for (ServerPlayer p : level.players()) {
-            if (!out.contains(p) && !p.isSpectator() && p.distanceToSqr(this) < 64 * 64) out.add(p);
+            if (!out.contains(p) && !p.isSpectator() && (p.distanceToSqr(this) < 64 * 64 || arena != null && arena.contains(p.position()))) out.add(p);
         }
         return out;
     }
@@ -14055,9 +14087,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private void updateBossBarPlayers() {
         for (ServerPlayer p : List.copyOf(bossEvent.getPlayers())) {
-            if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > 72 * 72) bossEvent.removePlayer(p);
+            if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > 72 * 72 && !(arena != null && arena.contains(p.position()))) bossEvent.removePlayer(p);
         }
-        for (ServerPlayer p : ((ServerLevel) level()).players()) { if (p.distanceToSqr(this) < 56 * 56) bossEvent.addPlayer(p); }
+        // (the dead's bowl is a hundred and sixteen from end to end: whoever stood at the far one had no bar, and no part in his death)
+        for (ServerPlayer p : ((ServerLevel) level()).players()) { if (p.distanceToSqr(this) < 56 * 56 || p.isAlive() && arena != null && arena.contains(p.position())) bossEvent.addPlayer(p); }
     }
 
     @Override

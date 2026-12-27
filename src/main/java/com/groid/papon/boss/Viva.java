@@ -5,16 +5,13 @@ import com.groid.papon.network.PaponNetwork;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,7 +20,6 @@ import org.jetbrains.annotations.Nullable;
  */
 final class Viva {
     private static final int JADE = 0x52FF84, COOLDOWN = 2200;
-    private static final UUID STEP = UUID.fromString("5f0c2c1e-7a52-4b8e-9d0a-51e5a1b7c0de");
 
     private final PaponBossEntity him;
     @Nullable private VivaEntity it;
@@ -42,14 +38,6 @@ final class Viva {
         if (it != null) it.discard();
         it = null;
         hurt.clear();
-        for (Player p : level.players()) step(p, false);
-    }
-
-    private static void step(Player p, boolean on) {
-        var a = p.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
-        if (a == null || on == (a.getModifier(STEP) != null)) return;
-        if (on) a.addTransientModifier(new AttributeModifier(STEP, "papon serpent", 0.6, AttributeModifier.Operation.ADDITION));
-        else a.removeModifier(STEP);
     }
 
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
@@ -107,27 +95,37 @@ final class Viva {
             sound(level, c, SoundEvents.WARDEN_ROAR, 8, 0.5F);
             PaponNetwork.shake(level, c, 100, 1F, 16);
         }
-        if (k == VivaEntity.ROAD) it.lay(true);
+        if (k == VivaEntity.ROAD) {
+            it.lay(true);
+            // (nobody shut inside it as it goes hard)
+            for (Player p : level.players()) {
+                double[] o = it.on(p.getX(), p.getZ());
+                double up = c.y + VivaEntity.back(o[0]);
+                if (!p.isSpectator() && Math.abs(o[1]) < VivaEntity.WIDE * VivaEntity.girth(o[0]) + 0.3 && p.getY() < up && p.getY() > up - 6) p.teleportTo(p.getX(), up + 0.05, p.getZ());
+            }
+        }
         if (k < VivaEntity.ROAD) return;
         double fire = VivaEntity.fire(at);
         for (Player p : all) {
-            step(p, true);
             p.fallDistance = 0;
             double[] o = it.on(p.getX(), p.getZ());
             double y = p.getY() - c.y;
             boolean up = it.carries(p.position(), at);
             // there he is
-            if (up && o[0] > VivaEntity.LONG - 5) {
+            if (up && o[0] > VivaEntity.LONG - 8) {
                 over(level, true);
                 return;
             }
             // what runs down its back
-            if (up && VivaEntity.buck(o[0], at) > 0.72 && y < VivaEntity.back(o[0]) + 0.75 && again(p, 30) && him.deadHit(p, 0.16F)) {
-                Vec3 out = new Vec3(p.getX() - c.x, 0, p.getZ() - c.z).normalize();
-                him.fling(p, out.scale(-0.35).add(it.along(p.getX(), p.getZ()).scale(-0.8)).add(0, 0.75, 0));
+            if (up && VivaEntity.buck(o[0], at) > 0.7 && y < VivaEntity.back(o[0]) + 0.6 && again(p, 30) && him.deadHit(p, 0.16F)) {
+                // back the way you came, and still on it if you mind your feet (thrown inward it was the fire, and all of it to run again)
+                him.fling(p, it.along(p.getX(), p.getZ()).scale(-0.75).add(0, 0.5, 0));
+                Fx.shock(level, p.position(), 3F, JADE);
             }
             if (Math.hypot(p.getX() - c.x, p.getZ() - c.z) > 26) him.drag(p, c.subtract(p.position()).multiply(1, 0, 1).normalize().scale(0.3));
-            if (y < fire + 0.4 && again(p, 16)) {
+            if (k < VivaEntity.FIRE + 10) continue;            // (it can be seen before it burns)
+            if (y < fire + 0.4 && !up && again(p, 24)) spat(level, p, at, o[0]);
+            else if (y < fire + 0.2 && again(p, 16)) {
                 him.deadHit(p, 0.09F);
                 Fx.groundFlame(level, p.position(), 2F);
             }
@@ -147,6 +145,31 @@ final class Viva {
             Fx.jet(level, c.add(Math.cos(a) * r, fire, Math.sin(a) * r), new Vec3(0, 0.5, 0), 2.6F, JADE);
         }
     }
+
+    /** Into the fire: it burns, and it throws you up out of it, onto its back a little behind where you came off (at the bottom of it it was one burn after another till the end, and no way back up). */
+    private void spat(ServerLevel level, Player p, float at, double u) {
+        him.deadHit(p, 0.12F);
+        Fx.groundFlame(level, p.position(), 2F);
+        Vec3 to = perch(at, u - 9);
+        Vec3 up = it.along(to.x, to.z);
+        p.stopRiding();
+        p.teleportTo(to.x, to.y, to.z);
+        p.setDeltaMovement(up.scale(0.12).add(0, 0.35, 0));
+        p.hurtMarked = true;
+        p.fallDistance = 0;
+        Fx.flash(level, to.add(0, 1, 0), 3F);
+        Fx.jet(level, to, new Vec3(0, 0.6, 0), 2.4F, JADE);
+        sound(level, to, SoundEvents.FIRECHARGE_USE, 2, 0.7F);
+    }
+
+    /** On its back, {@code u} along or as much further up as the fire asks for. */
+    private Vec3 perch(float at, double u) {
+        double dry = (VivaEntity.fire(at) + 2.2) / VivaEntity.UP * VivaEntity.LONG;
+        return it.top(Math.min(VivaEntity.LONG - 9, Math.max(3, Math.max(u, dry))), 200).add(0, 0.1, 0);
+    }
+
+    /** Where somebody who comes back into the fight now should stand, or null: anywhere. */
+    @Nullable Vec3 way() { return it == null || !it.isAlive() ? null : it.time(0) < VivaEntity.ROAD ? it.position() : perch(it.time(0), 3); }
 
     private boolean again(LivingEntity e, int every) {
         if (him.tickCount - hurt.getOrDefault(e.getId(), -999) < every) return false;

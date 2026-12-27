@@ -79,11 +79,13 @@ public final class Fight {
             SPEED = new ResourceLocation("minecraft:generic.attack_speed");
     /** Where a player who is out was taken from (their own data: a crash or a quit in the air must not leave them a spectator). */
     private static final String OUT_TAG = "PaponOut";
-    private static final double JOIN = 48, LEAVE = 110;
+    private static final double JOIN = 48, LEAVE = 110, BOWL = 170;
     /** A second and a half: what lands together. */
     private static final int MOMENT = 30;
     /** Nobody is touched for this long after coming back. */
     private static final int GRACE = 50;
+    /** Nor for this long after one of his scenes. */
+    private static final int SEE = 30;
     /** What anybody knocked flat has, once they can move again, before anything of his counts. */
     private static final int UP = 14;
 
@@ -95,6 +97,8 @@ public final class Fight {
     /** What is not from any of them (lava, golems, the odd lightning bolt): next to nothing. */
     private final FightMath.Bucket others = new FightMath.Bucket(0);
     private int now, lastTick;
+    /** One of his long scenes was on, the last tick. */
+    private boolean story;
     /** Left while they were out: until when they have to wait all the same. */
     private final Map<UUID, Integer> waiting = new HashMap<>();
 
@@ -145,6 +149,12 @@ public final class Fight {
 
     @Nullable public static Fight of(Player p) { return OF_PLAYER.get(p.getUUID()); }
 
+    /** In his fight, and one of his scenes is on. */
+    public static boolean watching(Player p) {
+        Fight f = of(p);
+        return f != null && f.boss.isAlive() && p.level() == f.boss.level() && (f.boss.getBossState().cutscene() || f.boss.getBossState().intro());
+    }
+
     /** On the ground or only just up (or only just back): his blows go by them. */
     public static boolean spared(LivingEntity e) {
         Fight f = e instanceof ServerPlayer p ? of(p) : null;
@@ -166,8 +176,11 @@ public final class Fight {
         FightRules r = FightRules.get();
         others.fill(r.damagePerSecond * 0.1 / 20, r.damagePerSecond * 0.1);
         if (s.intro()) return;
+        // out of a scene and into the fight: a moment to see where you are
+        if (story && !s.story()) for (Challenger c : in.values()) if (!c.out()) c.safeUntil = Math.max(c.safeUntil, now + SEE);
+        story = s.story();
         if (now % 5 == 0) {
-            for (ServerPlayer p : level.players()) if (!in.containsKey(p.getUUID()) && fit(p) && near(p, JOIN)) join(p, r);
+            for (ServerPlayer p : level.players()) if (!in.containsKey(p.getUUID()) && fit(p) && !taken(level, p) && near(p, boss.inColiseum() ? BOWL : JOIN)) join(p, r);
         }
         for (Challenger c : new ArrayList<>(in.values())) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.id);
@@ -191,7 +204,7 @@ public final class Fight {
             if (flat != null && !c.floored) c.safeUntil = Math.max(c.safeUntil, now + flat.getDuration() + UP);
             c.floored = flat != null;
             // gone: another world, a long way off, or taken out of it by somebody with the right to
-            boolean away = p.level() != level || !near(p, LEAVE);
+            boolean away = p.level() != level || !near(p, boss.inColiseum() ? BOWL : LEAVE);
             c.far = away ? c.far + 1 : 0;
             if (c.far > 200 || !fit(p) && p.isAlive()) {
                 leave(p);
@@ -199,6 +212,12 @@ public final class Fight {
             }
             if (now % 10 == 0) even(p, r);
         }
+    }
+
+    /** In the fight of another of him, going on right now: two of them near each other took everybody from one another every few ticks. (A blow at this one still changes sides.) */
+    private boolean taken(ServerLevel level, ServerPlayer p) {
+        Fight f = OF_PLAYER.get(p.getUUID());
+        return f != null && f != this && f.boss.isAlive() && !f.boss.isRemoved() && level.getServer().getTickCount() - f.lastTick < 20;
     }
 
     /** Somebody he can fight. */
@@ -249,6 +268,9 @@ public final class Fight {
     }
 
     public int size() { return in.size(); }
+
+    /** Everybody in it, up or not. */
+    public Set<UUID> all() { return new HashSet<>(in.keySet()); }
 
     /** In it, on their feet or not. */
     public boolean has(Player p) { return in.containsKey(p.getUUID()); }
@@ -453,12 +475,37 @@ public final class Fight {
             blow -= soaked;
             event.setAmount((float) blow);
         }
+        // he is about to turn: they have won this one, and nobody falls between that and its scene
+        if (f.boss.turning() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            double left = Math.max(0, Math.min(blow, e.getHealth() - 1));
+            if (left < blow) event.setAmount((float) (blow = left));
+        }
         if (blow > 0) c.lost.addLast(new double[]{f.now, blow});
+    }
+
+    /**
+     * One of his scenes begins: whoever is up is on their own two feet for it and whole. A breath from death with the fire still on them, they sat through two minutes of him and went down to the
+     * first thing he did after; somebody who had died got up from the same scene with all their health.
+     */
+    public void curtain(ServerLevel level) {
+        for (Challenger c : in.values()) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.id);
+            if (p == null || c.out() || !p.isAlive()) continue;
+            if (p.isPassenger() && !(p.getVehicle() instanceof CaravanEntity)) p.stopRiding();
+            for (MobEffectInstance e : new ArrayList<>(p.getActiveEffects())) if (e.getEffect().getCategory() == MobEffectCategory.HARMFUL) p.removeEffect(e.getEffect());
+            p.clearFire();
+            p.fallDistance = 0;
+            p.setDeltaMovement(Vec3.ZERO);
+            p.hurtMarked = true;
+            c.lost.clear();
+            c.floored = false;
+            whole(p);
+        }
     }
 
     // ------------------------------------------------------------------ healing
 
-    /** (Tests only, client/dev/FightBot: whole again, whatever the rules say.) */
+    /** Whole again, whatever the rules say. */
     public void whole(ServerPlayer p) {
         Challenger c = in.get(p.getUUID());
         p.setHealth(p.getMaxHealth());
@@ -508,12 +555,29 @@ public final class Fight {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Fight f = of(p);
-        if (f == null) return;
+        if (f == null) {
+            // (his last scene has no fight any more: nobody is taken out of the end of it but by an operator)
+            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty()) {
+                event.setCanceled(true);
+                p.setHealth(1);
+            }
+            return;
+        }
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !f.boss.isAlive() || p.level() != f.boss.level() || f.boss.getBossState().theEnd()) {
             f.leave(p);
             return;
         }
         event.setCanceled(true);
+        // (already out: a second death up there wrote the spectator down as their own way of being in the world, and they stayed one)
+        if (f.out(p)) {
+            p.setHealth(p.getMaxHealth());
+            return;
+        }
+        // (killed outright by something that asks nobody, as he turns or while a scene of his is on: it does not count)
+        if (f.boss.turning() || f.boss.getBossState().story()) {
+            p.setHealth(1);
+            return;
+        }
         Component how = p.getCombatTracker().getDeathMessage();
         p.awardStat(Stats.DEATHS);
         p.server.getPlayerList().broadcastSystemMessage(how, false);
@@ -525,7 +589,7 @@ public final class Fight {
         boss.letGo(p);
         p.stopRiding();
         CompoundTag was = new CompoundTag();
-        was.putInt("Mode", p.gameMode.getGameModeForPlayer().getId());
+        was.putInt("Mode", (p.isSpectator() ? GameType.SURVIVAL : p.gameMode.getGameModeForPlayer()).getId());
         was.putString("World", p.level().dimension().location().toString());
         Vec3 home = spot(p);
         was.putDouble("X", home.x);

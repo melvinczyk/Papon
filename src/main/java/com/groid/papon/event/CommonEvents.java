@@ -167,6 +167,11 @@ public final class CommonEvents {
             event.setCanceled(true);            // (held up against something by him: it is not the wall that is hurting you)
             return;
         }
+        // (whoever is in his fight, however far off in a bowl that size)
+        if (com.groid.papon.fight.Fight.watching(p)) {
+            event.setCanceled(true);
+            return;
+        }
         if (!p.level().getEntitiesOfClass(com.groid.papon.boss.PaponBossEntity.class, p.getBoundingBox().inflate(100), b -> b.getBossState().cutscene() || b.getBossState().intro()).isEmpty()) event.setCanceled(true);
     }
 

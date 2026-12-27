@@ -1,5 +1,6 @@
 package com.groid.papon.boss;
 
+import com.groid.papon.block.ArenaBarrierBlock;
 import com.groid.papon.registry.ModBlocks;
 import com.groid.papon.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -29,12 +30,14 @@ public class VivaEntity extends Entity {
     public static final double LONG = 0.93 * Math.PI * 2 * R;
     /** Its back over the middle of it; how wide you can run on it, either side. */
     public static final double BACK = 2.9, WIDE = 3.4;
+    /** How high a buck lifts its back, and how much of it either side of its top: a jump clears it. */
+    public static final double HUMP = 0.95, HUMP_LONG = 2.7;
     /** Round you; tight; it is a road; the fire comes; it is over. */
-    public static final int ROUND = 92, SHUT = 136, ROAD = 142, FIRE = 196, LAST = 700;
+    public static final int ROUND = 92, SHUT = 136, ROAD = 142, FIRE = 214, LAST = 700;
     /** It bucks, from its head down (jump it); it rolls (against it): when, and which way. */
-    public static final int[] BUCKS = {206, 282, 352, 410, 470, 530, 590};
-    public static final int[][] ROLLS = {{244, 1}, {322, -1}, {440, 1}, {500, -1}, {560, 1}};
-    public static final double RUNS = 1.25;
+    public static final int[] BUCKS = {226, 298, 366, 424, 484, 544, 604};
+    public static final int[][] ROLLS = {{262, 1}, {338, -1}, {452, 1}, {512, -1}, {574, 1}};
+    public static final double RUNS = 0.95;
     public static final int ROLL = 34;
 
     private boolean stale, laid;
@@ -83,7 +86,7 @@ public class VivaEntity extends Entity {
     /** The buck going down it, there: 0..1. */
     public static double buck(double u, float t) {
         double b = 0;
-        for (int s : BUCKS) if (t >= s && t < s + 100) b = Math.max(b, Math.exp(-Mth.square((u - LONG + RUNS * (t - s)) / 4.6)));
+        for (int s : BUCKS) if (t >= s && t < s + 124) b = Math.max(b, Math.exp(-Mth.square((u - LONG + RUNS * (t - s)) / HUMP_LONG)));
         return b;
     }
 
@@ -96,10 +99,30 @@ public class VivaEntity extends Entity {
     /** How high the fire is in it. */
     public static double fire(float t) { return t < FIRE ? -1 : 0.15 + (UP - 3.5) * Math.pow(Mth.clamp((t - FIRE - 50) / (LAST - FIRE - 70.0), 0, 1), 1.15); }
 
+    /** How much of its width there is there: its tail comes to a point. */
+    public static double girth(double u) { return Mth.clamp(0.25 + (u + 14) / 22, 0.25, 1); }
+
+    /** How far over it leans as it rolls (radians): no more than its back stays under your feet. */
+    public static double lean(float t) { return 0.13 * roll(t); }
+
+    /** Its back there, over the middle of it: what you walk on. */
+    public Vec3 top(double u, float t) {
+        double r = radius(t), a = entityData.get(TURN) + entityData.get(DIR) * u / R;
+        return new Vec3(getX() + Math.cos(a) * r, getY() + back(u) + HUMP * buck(u, t) + breath(u, t), getZ() + Math.sin(a) * r);
+    }
+
+    /** (it breathes till it is a road: from then on its back is where your feet are) */
+    private static double breath(double u, float t) { return 0.12 * Math.sin(t * 0.09 + u * 0.1) * Mth.clamp((ROAD - t) / 20.0, 0, 1); }
+
+    /** Out from the middle of the coil, there. */
+    public Vec3 out(double u) {
+        double a = entityData.get(TURN) + entityData.get(DIR) * u / R;
+        return new Vec3(Math.cos(a), 0, Math.sin(a));
+    }
+
     /** The middle of it, {@code u} along. */
     public Vec3 at(double u, float t) {
-        double r = radius(t), a = entityData.get(TURN) + entityData.get(DIR) * u / R, breath = 0.12 * Math.sin(t * 0.09 + u * 0.1);
-        return new Vec3(getX() + Math.cos(a) * r, getY() + back(u) - BACK + breath + 2.3 * buck(u, t), getZ() + Math.sin(a) * r);
+        return top(u, t).add(0, -BACK, 0);
     }
 
     /** {how far along it, how far out from the middle of its back}. */
@@ -119,7 +142,7 @@ public class VivaEntity extends Entity {
     public boolean carries(Vec3 p, float t) {
         double[] o = on(p.x, p.z);
         double y = p.y - getY();
-        return t >= ROAD && Math.abs(o[1]) < WIDE + 0.6 && y > 0.6 && Math.abs(y - back(o[0])) < 3;
+        return t >= ROAD && Math.abs(o[1]) < WIDE * girth(o[0]) + 0.6 && y > 0.6 && Math.abs(y - back(o[0])) < 3;
     }
 
     // ------------------------------------------------------------------ what they run on
@@ -131,12 +154,13 @@ public class VivaEntity extends Entity {
         int n = Mth.ceil(R + WIDE) + 1, floor = Mth.floor(getY() + 0.01);
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
             double x = Mth.floor(getX()) + i + 0.5, z = Mth.floor(getZ()) + j + 0.5, o[] = on(x, z);
-            if (Math.abs(o[1]) > WIDE) continue;
-            int up = (int) Math.round(back(o[0]));
+            if (Math.abs(o[1]) > WIDE * girth(o[0])) continue;
+            // (a slope, not stairs: the last of each column is as much of a block as its back is there)
+            int high = Math.max(1, (int) Math.round(back(o[0]) * 16)), up = (high + 15) / 16, part = high - (up - 1) * 16;
             // (as thick as it is: no getting in under its back)
             for (int k = Math.max(1, up - 4); k <= up; k++) {
                 p.set(Mth.floor(x), floor - 1 + k, Mth.floor(z));
-                if (there && level.getBlockState(p).isAir()) level.setBlock(p, ModBlocks.ARENA_BARRIER.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                if (there && level.getBlockState(p).isAir()) level.setBlock(p, ModBlocks.ARENA_BARRIER.get().defaultBlockState().setValue(ArenaBarrierBlock.HEIGHT, k == up ? part : 16), Block.UPDATE_CLIENTS);
                 else if (!there && level.getBlockState(p).is(ModBlocks.ARENA_BARRIER.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }

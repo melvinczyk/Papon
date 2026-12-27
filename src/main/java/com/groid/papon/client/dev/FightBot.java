@@ -35,6 +35,8 @@ import java.util.function.Consumer;
  * air and back in, and does the phase start again with its last line when nobody is left. {@code [even] PASS/FAIL} each; pictures papon_even_*.</li>
  * <li>{@code -Pautoshot=views[:one,knockdown,...]}: is every scene seen, by whoever is out of it too? The last line of each phase after nobody is left, and phase two's and four's own scenes watched from the air: how much of
  * each state the camera was on, and he in the picture ({@code [views]}); pictures papon_views_*.</li>
+ * <li>{@code -Pautoshot=edge}: a breath from death as he turns, everybody down as he turns, killed outright in his scene, back into the middle of the serpent, far off in the dead's bowl as he falls:
+ * {@code [even] PASS/FAIL} each.</li>
  * <li>{@code -Pautoshot=closed}: a truck as the sun goes down: shut, everybody waiting, Papon asleep beside his place, and open again in the morning ({@code [even]}; pictures papon_closed_*).</li>
  * <li>{@code -Pautoshot=moves:TROMPO,ORDEN[:every]}: those moves of phase one, twice each: from where you stand, and from outside with you in it; a picture every so many ticks (4), what each does to somebody
  * standing still ({@code [moves]}); pictures papon_mv_*.</li>
@@ -44,7 +46,7 @@ import java.util.function.Consumer;
  */
 final class FightBot {
     private static final String MODE = System.getProperty("papon.autoshot", "");
-    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:") || MODE.startsWith("bot2:") || MODE.startsWith("bot3:") || MODE.startsWith("bot4:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), GAMES = MODE.equals("qte") || MODE.startsWith("qte:"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:") || MODE.startsWith("moves2:") || MODE.startsWith("moves3:") || MODE.startsWith("moves4:"), DRILL = MODE.startsWith("drill:") || MODE.startsWith("drill2:") || MODE.startsWith("drill3:") || MODE.startsWith("drill4:"), FOUR = MODE.startsWith("moves4:") || MODE.startsWith("drill4:") || MODE.startsWith("bot4:"), THREE = FOUR || MODE.startsWith("moves3:") || MODE.startsWith("drill3:") || MODE.startsWith("bot3:"), TWO = THREE || MODE.startsWith("moves2:") || MODE.startsWith("drill2:") || MODE.startsWith("bot2:") || MODE.startsWith("qte"), ON = GAMES || MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
+    static final boolean EVEN = MODE.equals("even") || MODE.equals("even:reset"), BOT = MODE.equals("bot") || MODE.startsWith("bot:") || MODE.startsWith("bot2:") || MODE.startsWith("bot3:") || MODE.startsWith("bot4:"), VIEWS = MODE.equals("views") || MODE.startsWith("views:"), SHUT = MODE.equals("closed"), EDGE = MODE.equals("edge"), GAMES = MODE.equals("qte") || MODE.startsWith("qte:"), FACES = MODE.equals("line") || MODE.startsWith("line:"), MOVES = MODE.startsWith("moves:") || MODE.startsWith("moves2:") || MODE.startsWith("moves3:") || MODE.startsWith("moves4:"), DRILL = MODE.startsWith("drill:") || MODE.startsWith("drill2:") || MODE.startsWith("drill3:") || MODE.startsWith("drill4:"), FOUR = MODE.startsWith("moves4:") || MODE.startsWith("drill4:") || MODE.startsWith("bot4:"), THREE = FOUR || MODE.startsWith("moves3:") || MODE.startsWith("drill3:") || MODE.startsWith("bot3:"), TWO = THREE || MODE.startsWith("moves2:") || MODE.startsWith("drill2:") || MODE.startsWith("bot2:") || MODE.startsWith("qte"), ON = EDGE || GAMES || MOVES || DRILL || EVEN || BOT || VIEWS || SHUT || FACES;
     private static final String[] ARG = MODE.split(":");
     private static final int SECONDS = BOT && ARG.length > 1 ? Integer.parseInt(ARG[1]) : 150, SKILL = BOT && ARG.length > 2 ? Integer.parseInt(ARG[2]) : 1;
     private static final int X = 7000, Z = 7000;
@@ -129,7 +131,8 @@ final class FightBot {
         if (t == 100) mc.player.getInventory().selected = 0;
         // (whoever the run before left behind goes before ours comes: he shares our bowl, and takes it down with him)
         if (t >= 60 && t <= 126 && t % 6 == 0) purge(mc);
-        if (GAMES) games(mc, t);
+        if (EDGE) edge(mc, t);
+        else if (GAMES) games(mc, t);
         else if (SHUT) closed(mc, t);
         else if (FACES) line(mc, t);
         else if (MOVES) moves(mc, t);
@@ -495,6 +498,135 @@ final class FightBot {
         w.p.removeAllEffects();
     }
 
+    private static void strike(Pair w, double share) {
+        for (int i = 0; i < 40 && !w.b.turning(); i++) {
+            w.b.setHealth((float) (w.b.getMaxHealth() * share) + 0.5F);
+            if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
+            w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
+        }
+    }
+
+    private static void blow(Pair w, float much) {
+        w.p.invulnerableTime = 0;
+        w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.TRUE_HIT, w.b, w.b), much);
+    }
+
+    private static boolean up(Pair w) { return w.p.isAlive() && w.p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL; }
+
+    private static void edge(Minecraft mc, int t) {
+        if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
+        if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
+        if (t == 150 || t == 290) AutoShot.run("execute at @s positioned ~ ~ ~5 rotated 180 0 run papon boss");
+        if (t == 160 || t == 300) there(mc, w -> {
+            w.b.force(BossState.IDLE);
+            Fight.of(w.b).whole(w.p);
+        });
+        // a breath from death, on fire and poisoned, as the blow lands that breaks phase one
+        if (t == 180) there(mc, w -> {
+            w.b.force(BossState.IDLE);
+            strike(w, 0.75);
+            w.p.setHealth(1.5F);
+            w.p.setSecondsOnFire(20);
+            w.p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 400, 3));
+            blow(w, 400);
+            check("a blow as he turns does not take you", w.b.turning() && up(w), w.b.turning(), w.p.getHealth(), w.p.gameMode.getGameModeForPlayer());
+        });
+        if (t == 196) there(mc, w -> check("whole for the scene", w.b.getBossState().story() && up(w) && w.p.getHealth() > w.p.getMaxHealth() - 0.5F && !w.p.isOnFire() && w.p.getActiveEffects().isEmpty(), w.b.getBossState(), w.p.getHealth(), w.p.isOnFire(), w.p.getActiveEffects().size()));
+        if (t == 200) there(mc, w -> {
+            blow(w, 400);
+            w.p.setHealth(0.1F);
+            w.p.die(w.p.damageSources().generic());
+            check("not in a scene either", up(w), w.p.getHealth());
+            Fight.of(w.b).whole(w.p);
+            w.b.force(BossState.IDLE);
+        });
+        if (t == 206) there(mc, w -> {
+            float was = w.p.getHealth();
+            blow(w, 10);
+            check("a moment to look after it", w.p.getHealth() >= was, was - w.p.getHealth());
+        });
+        // an operator's /kill in the middle of a scene: dead, and no spectator afterwards
+        if (t == 210) there(mc, w -> w.b.force(BossState.P2_TALK));
+        if (t == 220) AutoShot.run("kill @s");
+        if (t == 228) there(mc, w -> w.b.discard());
+        if (t == 232) {
+            check("really dead", mc.player.isDeadOrDying());
+            mc.player.respawn();
+            mc.setScreen(null);
+        }
+        if (t == 250) there0(mc, p -> check("back in the world as themselves", p.isAlive() && p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && Fight.of(p) == null && !p.getPersistentData().contains("PaponOut"), p.gameMode.getGameModeForPlayer()));
+        if (t == 252) AutoShot.run("kill @e[type=papon:papon_boss]", "tp @s " + PLOT + " 200 6000", "effect give @s slow_falling 5 0 true");
+        if (t == 262) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0");
+        // everybody down, and he breaks in the same moment: the scene, and they are back after it
+        if (t == 320) there(mc, w -> {
+            PaponMod.LOG.info("[even] {} at {}", w.b.getBossState(), w.b.getHealth());
+            w.b.force(BossState.IDLE);
+            w.b.setHealth(w.b.getMaxHealth() * 0.75F + 0.05F);
+            kill(w);
+            for (int i = 0; i < 40 && !w.b.turning(); i++) {
+                if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
+                w.b.hurt(w.b.damageSources().generic(), 1000F);
+            }
+            w.p.die(w.p.damageSources().generic());
+            check("down as he turns", w.p.isSpectator() && w.b.turning(), w.p.gameMode.getGameModeForPlayer(), w.b.getHealth());
+        });
+        if (t == 340) there(mc, w -> check("the scene, not the phase over again", w.b.getBossState().story(), w.b.getBossState()));
+        if (t == 350) there(mc, w -> w.b.force(BossState.IDLE));
+        if (t == 356) there(mc, w -> check("on their feet after it", up(w) && w.p.getHealth() > 39 && w.b.getBossState() != BossState.REMATCH, w.p.gameMode.getGameModeForPlayer(), w.p.getHealth(), w.b.getBossState()));
+        // the dead's bowl
+        if (t == 370) there(mc, w -> {
+            w.b.solo = BossState.IDLE;
+            w.b.force(BossState.IDLE);
+            sand = w.b.devPhaseTwo(w.p.serverLevel());
+        });
+        if (t == 430) there(mc, w -> w.b.devPhaseThree());
+        if (t == 445) there(mc, w -> sand = w.b.devPhaseFour(2));
+        if (t == 500) there(mc, w -> does(w, "P4_VIVA"));
+        if (t == 790) there(mc, w -> {
+            var it = w.p.serverLevel().getEntitiesOfClass(com.groid.papon.boss.VivaEntity.class, w.p.getBoundingBox().inflate(120)).stream().findFirst().orElse(null);
+            Vec3 at = w.b.wayIn(w.p);
+            check("back in on its back, over the fire", it != null && it.carries(at, it.time(0)) && at.y - it.getY() > com.groid.papon.boss.VivaEntity.fire(it.time(0)), w.b.getBossState(), at);
+            partner(w.b, true);
+            kill(w);
+        });
+        if (t == 800) there(mc, w -> {
+            check("out over it", w.p.isSpectator());
+            partner(w.b, false);
+            w.b.allDown();
+        });
+        if (t == 920) there(mc, w -> {
+            check("he starts the phase over, and the serpent is gone", up(w) && w.p.serverLevel().getEntitiesOfClass(com.groid.papon.boss.VivaEntity.class, w.p.getBoundingBox().inflate(120)).isEmpty(), w.b.getBossState(), w.p.gameMode.getGameModeForPlayer());
+            w.b.force(BossState.IDLE);
+        });
+        // he falls with one of them at the far end of it
+        if (t == 940) there(mc, w -> {
+            w.b.setPos(sand.x - 48, sand.y + 0.1, sand.z);
+            w.p.connection.teleport(sand.x + 48, sand.y + 0.1, sand.z, 90, 0);
+        });
+        if (t == 975) there(mc, w -> {
+            double far = w.p.distanceTo(w.b);
+            w.p.setHealth(1.5F);
+            w.b.solo = BossState.IDLE;
+            for (int i = 0; i < 40 && !w.b.getBossState().theEnd(); i++) {
+                w.b.setBossState(BossState.IDLE);
+                w.b.setHealth(0.4F);
+                w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
+            }
+            blow(w, 400);
+            check("he falls, and whoever was far off has a part in it", w.b.getBossState().theEnd() && up(w) && w.b.devWitnesses().contains(w.p), w.b.getBossState(), far, w.p.getHealth());
+        });
+        if (t == 985) there(mc, w -> {
+            w.p.setHealth(0.1F);
+            w.p.die(w.p.damageSources().generic());
+            check("nobody dies in the end of it", up(w), w.p.getHealth());
+            w.b.discard();
+        });
+        if (t == 1000) {
+            PaponMod.LOG.info("[even] {} wrong", bad);
+            mc.stop();
+        }
+    }
+
     private static void moves(Minecraft mc, int t) {
         if (t == 90) AutoShot.run("gamemode spectator", "tp @s " + PLOT + " 200 6000");
         if (t == 130) AutoShot.run("execute positioned " + PLOT + " 0 6000 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0", "effect clear @s", "gamemode survival");
@@ -577,7 +709,11 @@ final class FightBot {
         if (!(name.equals("P4_VIVA") && k > 160)) face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
         if (Cinematic.isActive()) {
             // (his grab has a camera of its own)
-        } else if (turn % 2 == 0) mc.setCameraEntity(me);
+        } else if (turn % 2 == 0 || name.equals("P4_VIVA") && k > 160) {
+            // (the serpent: from behind it the second time. Looked through somebody else's eyes it cannot walk)
+            mc.setCameraEntity(me);
+            mc.options.setCameraType(turn % 2 == 0 ? net.minecraft.client.CameraType.FIRST_PERSON : net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        }
         else {
             // from his side of it, a little up: the two of them and what is between
             if (outside == null) outside = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 0, 0, 0);
@@ -816,6 +952,7 @@ final class FightBot {
             }
             Vec3 way = to.subtract(me.position()).multiply(1, 0, 1).normalize();
             me.setYRot((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F);
+            me.setXRot(14);
             mc.options.keyShift.setDown(false);
             go(mc, me, way, jump);
             return true;

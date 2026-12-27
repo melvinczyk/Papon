@@ -41,6 +41,9 @@ final class Losa {
     /** Where he stands on it, or null: he is not on it. */
     @Nullable Double top() { return slab != null && slab.isAlive() && slab.falling(0) < 0 && slab.time(0) >= LosaEntity.UP ? slab.getY() + LosaEntity.H : null; }
 
+    /** Where somebody who comes back into the fight now should stand, or null: it is not up. */
+    @Nullable Vec3 way() { return top() == null ? null : slab.inside(slab.position(), 1).add(0, 0.1, 0); }
+
     Vec3 in(Vec3 p) { return slab == null ? p : slab.inside(p, 1.2); }
 
     void clear(ServerLevel level) {

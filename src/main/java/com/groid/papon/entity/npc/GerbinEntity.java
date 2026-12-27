@@ -113,8 +113,7 @@ public class GerbinEntity extends TacoNpc {
             if (g != null) {
                 if (!g.owed.contains(p.getUUID())) g.owed.add(p.getUUID());
             } else {
-                hand(p);
-                p.displayClientMessage(Component.translatable("message.papon.pillow_note").withStyle(ChatFormatting.LIGHT_PURPLE), false);
+                post(p);
             }
         }
         if (g != null && !g.getGerbinState().equals(GerbinState.DELIVER) && g.getGerbinState() != GerbinState.GIVE) {
@@ -172,6 +171,12 @@ public class GerbinEntity extends TacoNpc {
         boolean aside = Math.abs(position().subtract(s.pos()).cross(out).y) < 0.45;
         Vec3 to = aside ? s.pos() : corner.pos();
         getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.7);
+    }
+
+    /** With nobody to bring it: in their hands, and a note. */
+    public static void post(Player p) {
+        hand(p);
+        p.displayClientMessage(Component.translatable("message.papon.pillow_note").withStyle(ChatFormatting.LIGHT_PURPLE), false);
     }
 
     private static void hand(Player p) {

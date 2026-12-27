@@ -538,6 +538,9 @@ public enum BossState {
         return silent() || this == REMATCH || this == P2_ARRIVE || coliseum() || this == P2_SOLO || this == P2_CUTAWAY || phaseThree() || phaseFour() || theEnd();
     }
 
+    /** One of the long scenes between his phases (not his solo or a cutaway in the middle of a fight, not him starting over). */
+    public boolean story() { return cutscene() && this != REMATCH && this != P2_SOLO && this != P2_CUTAWAY; }
+
     /** His death, from the last blow to the coupon. */
     public boolean theEnd() { return ordinal() >= P5_FALL.ordinal() && ordinal() <= P5_FAREWELL.ordinal(); }
 
