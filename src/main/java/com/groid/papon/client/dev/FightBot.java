@@ -1104,15 +1104,26 @@ final class FightBot {
     private static boolean counted;
     private static final List<String> LINE = new ArrayList<>();
 
+    private static int lostFor;
+
     private static void bot(Minecraft mc, int t) {
         if (t == 110) AutoShot.run("give @s netherite_sword", "effect give @s saturation 100000 1 true");
         if (t == 130) AutoShot.run("execute at @s rotated 0 0 run papon boss");
         PaponBossEntity b = him(mc);
         LocalPlayer me = mc.player;
         if (t < 140 || b == null) {
-            if (start > 0 && t > start + 40) finish(mc, null, t);
+            if (start > 0 && t > start + 40) {
+                if (lostFor++ == 0) {
+                    PaponMod.LOG.info("[bot] LOST him: you at {}, spectating {}, dead {}, camera {}", me.position(), me.isSpectator(), me.isDeadOrDying(), mc.gameRenderer.getMainCamera().getPosition());
+                    for (var e : mc.level.entitiesForRendering()) if (e instanceof PaponBossEntity o) PaponMod.LOG.info("[bot] LOST but there: {} removed {} box {}", o, o.isRemoved(), o.getBoundingBox());
+                    there(mc, w -> PaponMod.LOG.info("[bot] LOST server has him: {} in {}, {} from you", w.b, w.b.getBossState(), w.b.distanceTo(w.p)));
+                }
+                if (lostFor > 100) finish(mc, null, t);
+            }
             return;
         }
+        if (lostFor > 0) PaponMod.LOG.info("[bot] LOST him for {} ticks", lostFor);
+        lostFor = 0;
         BossState s = b.getBossState();
         if (TWO && t == 170) there(mc, w -> {
             w.b.force(BossState.IDLE);
@@ -1132,6 +1143,11 @@ final class FightBot {
         if (start < 0) {
             start = t;
             PaponMod.LOG.info("[bot] skill {}, {} s of it", SKILL, SECONDS);
+        }
+        // (his bar, as you see it)
+        if (t == start + 60 || t == start + 1200 || t == start + 3000) {
+            mc.options.hideGui = false;
+            shot(mc, "bot_bar_" + (t - start));
         }
         if (hp <= 0) hp = me.getHealth();
         if (s != was) {
