@@ -154,8 +154,8 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
     // ------------------------------------------------------------------ the tells
 
     /**
-     * What it is about to do, shown in the world (2026-10-06, the user: "like big tells the player can see"; the screen's side is
-     * client/GiantTells): the eyes swelling into suns with rings pulling in and a line to where each beam will go, a pillar of light
+     * What it is about to do, shown in the world and only there (2026-12-27: no names, bars or tints on the screen, the user: "stop
+     * having the warnings on screen all the time"): the eyes swelling into suns with rings pulling in and a line to where each beam will go, a pillar of light
      * over each spot a hand will come down on, over where La Mano will close and along the path of La Embestida.
      */
     private static void tells(VertexConsumer vc, Frame fr, SpiritGiantEntity g, float partial) {
@@ -206,11 +206,13 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
         }
     }
 
+    /** How long its eyes charge before they fire (20..26 ticks). */
+    private static final float LASER_CHARGE = 24F;
     private static final int[] VIOLET = {200, 100, 255}, BLOOD = {255, 40, 80}, SKY = {150, 235, 255};
 
     /** The eyes charging: two suns, rings falling into each, and a line from each to where its beam will land, thickening as it comes. */
     private static void laserTell(VertexConsumer vc, Frame fr, SpiritGiantEntity g, float partial, Vec3 cam) {
-        float k = Mth.clamp(fr.act / GiantTells.LASER_CHARGE, 0, 1);
+        float k = Mth.clamp(fr.act / LASER_CHARGE, 0, 1);
         float flick = 0.75F + 0.25F * Mth.sin(fr.t * (1.2F + 3F * k));
         Vec3 aim = g.aim();
         Vec3 aimRel = aim.subtract(fr.origin);
