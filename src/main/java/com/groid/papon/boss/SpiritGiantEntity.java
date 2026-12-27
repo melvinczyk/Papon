@@ -39,7 +39,9 @@ import org.joml.Vector3f;
  */
 public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public static final int RISE = 0, IDLE = 1, CHARGE = 2, LASER = 3, SLAM_L = 4, SLAM_R = 5, SINK = 6, SWIPE_L = 7, SWIPE_R = 8,
-            SLAM_BOTH = 9, ROAR = 10, GRAB = 11, LUNGE = 12, HEED = 13, STOMP = 14, CLAP = 15, PIECES = 16, STUCK = 17, REEL = 18, HEAVE = 19;
+            SLAM_BOTH = 9, ROAR = 10, GRAB = 11, LUNGE = 12, HEED = 13, STOMP = 14, CLAP = 15, PIECES = 16, STUCK = 17, REEL = 18, HEAVE = 19, BRACE = 20;
+    /** (BRACE) Its claws into the floor where it is told, by then; till then; back by then (boss/Eclipse). */
+    public static final int BRACE_DOWN = 20, BRACE_HOLD = 96, BRACE_T = 110;
     /**
      * Ticks a rise and a sink take; a slam: the hand up, then down onto its mark at {@link #SLAM_HIT}, held, back.
      * The rise (2026-10-05, the user: "he should dig his way out of the ground instead of simply appearing... the arena ground
@@ -885,11 +887,11 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public Vec3 base(float partial) {
         Vec3 at = level().isClientSide && baseN != null ? baseO.lerp(baseN, partial) : syncedBase();
         int a = act();
-        if (a != GRAB && a != LUNGE && a != HEAVE) return at;
+        if (a != GRAB && a != LUNGE && a != HEAVE && a != BRACE) return at;
         Vector3f to = entityData.get(DATA_GRAB_TO);
         if (to.lengthSquared() == 0) return at;
         float t = actTime(partial);
-        return at.lerp(new Vec3(to), a == GRAB ? wade(t) : a == HEAVE ? smooth(t / 26F) : lunge(t));
+        return at.lerp(new Vec3(to), a == GRAB ? wade(t) : a == HEAVE || a == BRACE ? smooth(t / (a == BRACE ? 18F : 26F)) : lunge(t));
     }
 
     private Vec3 syncedBase() {
@@ -909,7 +911,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
     public float facing(float partial) {
         float yaw = level().isClientSide && baseN != null ? Mth.rotLerp(partial, facingO, facingN) : entityData.get(DATA_FACING);
         int a = act();
-        if (a != GRAB && a != LUNGE && a != HEAVE) return yaw;
+        if (a != GRAB && a != LUNGE && a != HEAVE && a != BRACE) return yaw;
         float k = smooth(actTime(partial) / (a == LUNGE ? 12F : 18F));
         return yaw + Mth.wrapDegrees(entityData.get(DATA_GRAB_YAW) - yaw) * k;
     }
@@ -982,6 +984,8 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             case CLAP -> t < CLAP_GO ? -2.2 * smooth(t / CLAP_OUT) : t < CLAP_HIT ? -2.2 + 7.4 * smooth((t - CLAP_GO) / (CLAP_HIT - CLAP_GO)) : 5.2 * (1 - smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
             // bent over the hand it cannot pull out, heaving at it
             case STUCK -> 4.6 - 2.4 * Math.max(0, Math.sin(t * 0.42)) - (t > STUCK_T - 10 ? 4.6 * smooth((t - STUCK_T + 10) / 10F) : 0);
+            // down on its elbows, its head being pulled up off its neck
+            case BRACE -> 4.5 * smooth(t / BRACE_DOWN) * (1 - smooth((t - BRACE_HOLD) / 12F)) - 2.5 * smooth((t - 34) / 16F) * (1 - smooth((t - BRACE_HOLD) / 12F)) + 0.3 * Math.sin(t * 1.3);
             // down over it to dig, back under the weight of it, over its near edge with its teeth
             case HEAVE -> t < LosaEntity.LIFT ? 7 * smooth(t / 26F) : t < LosaEntity.UP ? 7 - 8 * smooth((t - LosaEntity.LIFT) / 40F) : -1 + 9.5 * LosaEntity.bite(t);
             case REEL -> t < 12 ? 4.6 - 9.4 * smooth(t / 12F) : -4.8 * (1 - smooth((t - 48) / (REEL_T - 48F)));
@@ -1031,10 +1035,24 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         act(HEAVE);
     }
 
+    void brace(Vec3 to, float yaw) {
+        if (act() == BRACE) settleGrab();
+        entityData.set(DATA_GRAB_TO, to.toVector3f());
+        entityData.set(DATA_GRAB_YAW, yaw);
+        act(BRACE);
+    }
+
+    /** (BRACE) Hand {@code i}: up and over, claws into the floor, and there, dragged at. */
+    private Vec3 bracing(int i, Vec3 rest, float t) {
+        Vec3 in = handMark(i).add(0, 1.1, 0);
+        double k = t < BRACE_DOWN ? smooth(t / BRACE_DOWN) : 1 - smooth((t - BRACE_HOLD) / (BRACE_T - BRACE_HOLD)), pull = Mth.clamp((t - 34) / 20F, 0, 1);
+        return rest.lerp(in, k).add(0.14 * pull * k * Math.sin(t * 2.3 + i), (t < BRACE_DOWN ? 9 * Math.sin(Math.PI * t / BRACE_DOWN) : 0) + 0.2 * pull * k * Math.sin(t * 1.7 + i), 0);
+    }
+
     void letFall() { if (entityData.get(DATA_LET) < 0) entityData.set(DATA_LET, (int) actTime(0)); }
 
     void heaved() {
-        if (act() != HEAVE) return;
+        if (act() != HEAVE && act() != BRACE) return;
         settleGrab();
         act(IDLE);
     }
@@ -1164,6 +1182,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
                     : -0.4F * (1 - smooth((t - LUNGE_STOP) / (LUNGE_T - LUNGE_STOP)));
             case CLAP -> t < CLAP_GO ? 0.22F * smooth(t / CLAP_OUT) : t < CLAP_HIT ? 0.22F - 0.5F * smooth((t - CLAP_GO) / (CLAP_HIT - CLAP_GO)) : -0.28F * (1 - smooth((t - CLAP_BACK) / (CLAP_T - CLAP_BACK)));
             case STUCK -> -0.35F + 0.3F * (float) Math.max(0, Math.sin(t * 0.42));
+            case BRACE -> 0.55F * smooth((t - 30) / 14F) * (1 - smooth((t - BRACE_HOLD) / 12F));
             case HEAVE -> t < LosaEntity.UP ? -0.4F * (1 - smooth((t - LosaEntity.LIFT) / 40F)) * smooth(t / 20F) : (float) (-0.12 - 0.35 * LosaEntity.bite(t));
             case REEL -> t < 12 ? -0.35F + 1.1F * smooth(t / 12F) : (0.75F + 0.06F * Mth.sin(t * 1.9F)) * (1 - smooth((t - 48) / (REEL_T - 48F)));
             // the nod to him: down and back up
@@ -1329,6 +1348,7 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
             return rest.lerp(piece(1 + i, partial), k).add(0, t >= PIECES_GATHER ? 6 * Math.sin(Math.PI * k) : 0, 0);
         }
         if (a == CLAP) return clapping(i, rest, t, partial);
+        if (a == BRACE) return bracing(i, rest, t);
         if (a == HEAVE) return heaving(i, rest, t, partial);
         if (a == STUCK) {
             // wrenching at it; the other braced on the floor beside it; out at the last
@@ -1603,6 +1623,10 @@ public class SpiritGiantEntity extends net.minecraft.world.entity.Entity {
         if (act() == SLAM_BOTH && t >= SLAM2_T) act(IDLE);
         if (act() == ROAR && t >= ROAR_T || act() == CLAP && t >= CLAP_T || act() == PIECES && t >= PIECES_T || act() == STUCK && t >= STUCK_T || act() == REEL && t >= REEL_T) act(IDLE);
         if (act() == STOMP && t >= STOMP_T) act(IDLE);
+        if (act() == BRACE && t >= BRACE_T) {
+            settleGrab();
+            act(IDLE);
+        }
         if (act() == SWIPE_L || act() == SWIPE_R) {
             if ((int) t == SWIPE_FROM) level.playSound(null, base().x, base().y + 4, base().z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 6.0F, 0.3F);
             if (t >= SWIPE_T) act(IDLE);

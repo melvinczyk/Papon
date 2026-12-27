@@ -3,6 +3,7 @@ package com.groid.papon.client.dev;
 import com.groid.papon.PaponMod;
 import com.groid.papon.client.BossRenderer;
 import com.groid.papon.client.Cinematic;
+import com.groid.papon.boss.BossProp;
 import com.groid.papon.boss.BossState;
 import com.groid.papon.boss.PaponBossEntity;
 import com.groid.papon.fight.Fight;
@@ -513,7 +514,7 @@ final class FightBot {
                 turnAt = Integer.MAX_VALUE;
                 return;
             }
-            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_SOLES" -> 700; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
+            int len = names[turn / 2].startsWith("G_") ? names[turn / 2].equals("G_pieces") ? 320 : 170 : switch (names[turn / 2]) { case "P4_TRIO" -> 170; case "P4_LOSA" -> 640; case "P4_ECLIPSE" -> 660; case "P4_VIVA" -> 920; case "P4_SOLES" -> 800; case "P4_ULTIMA" -> 510; case "P4_PELOTA" -> 420; case "TROMPO", "SURF" -> 300; case "VANAZO" -> 150; case "ORDEN", "SALSAS" -> 190; case "CORRIDA" -> 420; case "P3_PIEDRA", "P3_PINATA_SWING" -> 270; case "P3_MACHETE", "P3_NOPAL", "P3_COMBO" -> 130; case "MOLCAJETE" -> 210; case "LLUVIA_SAL", "BANDERILLAS", "REMOLINO", "P2_GRAVITY", "P2_MASHER" -> 175; default -> THREE ? 200 : 110; };
             turnAt = t + len;
             since = t;
             there(mc, w -> {
@@ -547,8 +548,11 @@ final class FightBot {
             Vec3 to = up.position().add(now[0] == 2 ? up.forward().scale(4) : up.right().scale(-now[0] * 3.5)).subtract(me.position()).multiply(1, 0, 1);
             if (to.length() > 1) me.setDeltaMovement(me.getDeltaMovement().add(to.normalize().scale(0.098)));
         }
+        if (name.equals("P4_ECLIPSE") || name.equals("P4_VIVA")) {
+            if (k < 14 || !arena(mc, me)) keys(mc, 0, 0, false, false);
+        }
         var giant = name.startsWith("G_") || name.equals("P4_LOSA") || name.equals("P4_ECLIPSE") ? mc.level.getEntitiesOfClass(com.groid.papon.boss.SpiritGiantEntity.class, me.getBoundingBox().inflate(120)).stream().findFirst().orElse(null) : null;
-        face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
+        if (!(name.equals("P4_VIVA") && k > 160)) face(me, up != null && k < 460 ? b.position().add(0, 1.3, 0) : giant != null ? (giant.loose() ? giant.piece(0) : giant.base().add(0, 9, 0)) : at0 ? spit.position().add(0, 1.5, 0) : b.position().add(0, 1.3, 0), 25);
         if (Cinematic.isActive()) {
             // (his grab has a camera of its own)
         } else if (turn % 2 == 0) mc.setCameraEntity(me);
@@ -570,6 +574,11 @@ final class FightBot {
             Vec3 d = look.add(0, 1.0, 0).subtract(at.add(0, outside.getEyeHeight(), 0));
             outside.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, (float) -(Mth.atan2(d.y, Math.hypot(d.x, d.z)) * Mth.RAD_TO_DEG));
             outside.yHeadRot = outside.yHeadRotO = outside.yBodyRot = outside.yBodyRotO = outside.getYRot();
+            if (name.equals("P4_VIVA") || name.equals("P4_ECLIPSE")) {
+                Vec3 mid = new Vec3(me.getX(), b.getY() * 0 + me.getY() + 8, me.getZ());
+                outside.moveTo(mid.x + 26, mid.y + 12, mid.z + 38, 145, name.equals("P4_VIVA") ? 22 : -12);
+                outside.yHeadRot = outside.yHeadRotO = outside.yBodyRot = outside.yBodyRotO = 145;
+            }
             mc.setCameraEntity(outside);
         }
         if (k % 40 == 0) PaponMod.LOG.info("[moves] {} at {}: {} fps", name, k, mc.getFps());
@@ -740,9 +749,40 @@ final class FightBot {
 
     private static boolean loose(Minecraft mc) { return ArenaBot.seen != null && ArenaBot.seen.loose(); }
 
+    /** Inside the serpent (boss/Viva): to its tail, and up its back; over what runs down it, against its rolling. */
+    private static boolean climbs(Minecraft mc, LocalPlayer me) {
+        for (com.groid.papon.boss.VivaEntity e : mc.level.getEntitiesOfClass(com.groid.papon.boss.VivaEntity.class, me.getBoundingBox().inflate(80))) {
+            float t = e.time(0);
+            if (t < com.groid.papon.boss.VivaEntity.ROAD) return false;
+            double[] o = e.on(me.getX(), me.getZ());
+            boolean on = e.carries(me.position(), t) || me.getY() > e.getY() + 0.9 && Math.abs(o[1]) < 4;
+            Vec3 to = e.at(on ? o[0] + 5 : 1.5, 200);
+            if (on) to = to.subtract(new Vec3(to.x - e.getX(), 0, to.z - e.getZ()).normalize().scale(1.6 * com.groid.papon.boss.VivaEntity.roll(t)));
+            boolean jump = false;
+            for (int b : com.groid.papon.boss.VivaEntity.BUCKS) {
+                double in = (com.groid.papon.boss.VivaEntity.LONG - com.groid.papon.boss.VivaEntity.RUNS * (t - b) - o[0]) / (com.groid.papon.boss.VivaEntity.RUNS + 0.28);
+                if (on && t >= b && in > 1 && in < 5) jump = true;
+            }
+            Vec3 way = to.subtract(me.position()).multiply(1, 0, 1).normalize();
+            me.setYRot((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F);
+            mc.options.keyShift.setDown(false);
+            go(mc, me, way, jump);
+            return true;
+        }
+        return false;
+    }
+
     /** Out of the way of whatever is loose on the sand. */
     private static boolean arena(Minecraft mc, LocalPlayer me) {
         there(mc, w -> ArenaBot.look(w.b));
+        if (climbs(mc, me)) return true;
+        // (one of the moon's teeth, within reach)
+        for (BossProp q : mc.level.getEntitiesOfClass(BossProp.class, me.getBoundingBox().inflate(2.6))) if (q.kind() == BossProp.Kind.TOOTH && q.tickCount > BossProp.TOOTH_FALLS + 3 && q.getDeltaMovement().y < 0.5 && me.getAttackStrengthScale(0) > 0.9F) {
+            face(me, q.position().add(0, 1.5, 0), 180);
+            mc.gameMode.attack(me, q);
+            me.swing(InteractionHand.MAIN_HAND);
+            break;
+        }
         boolean[] jump = {false};
         Vec3 ball = ArenaBot.seen == null ? null : ArenaBot.seen.ball();
         if (ball != null && ball.distanceTo(me.getEyePosition()) < (sure ? 4.6 : 4.2) && !me.swinging && !misses) {

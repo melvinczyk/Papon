@@ -30,6 +30,7 @@ final class ArenaBot {
     record Seen(List<Thing> things, List<double[]> marks, List<double[]> rings, Vec3 centre, int slam, double[] spud, List<double[]> ola, boolean loose, double[] chaser, List<Vec3> salts, Vec3 light, Vec3 shadow, List<double[]> ribbons, int a, int b, Vec3 ball) {}
 
     static volatile Seen seen;
+    private static boolean pits;
 
     /** On the server. */
     static void look(PaponBossEntity him) {
@@ -74,6 +75,9 @@ final class ArenaBot {
             if (in > 0 && in < 6) jump[0] = true;
         }
         boolean oil = false;
+        // (the floor gone out from under the place)
+        if (me.onGround()) pits = him.a > 40;
+        else if (at.y > Math.floor(at.y) + 0.01) pits = false;
         BlockPos under = me.blockPosition().below();
         for (int i = -7; i <= 7 && !oil; i++) for (int j = -7; j <= 7 && !oil; j++) oil = hot(mc, under.offset(i, 0, j));
         int y = under.getY();
@@ -158,6 +162,7 @@ final class ArenaBot {
 
     private static boolean hot(Minecraft mc, BlockPos p) {
         var s = mc.level.getBlockState(p);
+        if (pits && s.isAir()) return true;
         return s.is(ModBlocks.ARENA_HOT_SAND.get()) || s.is(ModBlocks.ARENA_FRYING_OIL.get());
     }
 

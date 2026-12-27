@@ -151,7 +151,13 @@ public class BossProp extends Entity {
         /** El Juego de Pelota: the burning skull; radius how hot it is by now (0 .. 1). */
         PELOTA,
         /** La Ultima Vela: a candle as tall as you; radius 0 out, 1 lit, 2 guttering. */
-        VELA
+        VELA,
+        /** One of the moon's teeth: down out of the sky, stood in the floor; hit, it goes back up (boss/Eclipse). */
+        TOOTH,
+        /** The sky come down burning (boss/Soles): all of it at this height but a hole here, so wide (radius). */
+        SKY_FIRE,
+        /** The bowl full of water: its top is here. */
+        SEA
     }
 
     public static final int SALT_DROP = 8;
@@ -329,6 +335,10 @@ public class BossProp extends Entity {
             case SPEAR -> { if (radius() == 0) move(); }
             case JAGUAR -> { if (tickCount > delay()) move(); }
             case FIRESTONE -> move();
+            case TOOTH -> {
+                move();
+                if (tickCount == TOOTH_FALLS && boss != null) boss.eclipse.landed(level, this);
+            }
             case ROLLER -> tickRoller(level, boss);
             case TOT, TOT_SMALL -> tickTot(level, boss);
             case PRODUCE -> tickProduce(level, boss);
@@ -433,7 +443,7 @@ public class BossProp extends Entity {
             }
             case SPEAR -> { if (radius() == 0) move(); }
             case JAGUAR -> { if (tickCount > delay()) move(); }
-            case FIRESTONE -> move();
+            case FIRESTONE, TOOTH -> move();
             case METEOR -> {
                 move();
                 Vec3 v = getDeltaMovement().normalize();
@@ -642,13 +652,17 @@ public class BossProp extends Entity {
     }
 
     @Override
-    public boolean isPickable() { return kind() == Kind.PINATA || kind() == Kind.GIANT_HAND || kind() == Kind.PELOTA; }
+    public boolean isPickable() { return kind() == Kind.PINATA || kind() == Kind.GIANT_HAND || kind() == Kind.PELOTA || kind() == Kind.TOOTH; }
+
+    /** Ticks it takes one to come down. */
+    public static final int TOOTH_FALLS = 22;
 
     /** Some of them are for hitting: what it does is his (boss/Gigante, boss/Mictlan). */
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (!(level() instanceof ServerLevel level) || !isPickable() || owner() == null) return false;
         LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
+        if (kind() == Kind.TOOTH) return owner().eclipse.struck(level, this, by);
         return kind() == Kind.GIANT_HAND ? owner().gigante.struck(level, this, by) : kind() == Kind.PELOTA && owner().mictlan.struck(level, this, by);
     }
 
@@ -656,6 +670,7 @@ public class BossProp extends Entity {
     public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
         return switch (kind()) {
             case GIANT_HAND -> net.minecraft.world.entity.EntityDimensions.fixed(5.2F, 3.4F);
+            case TOOTH -> net.minecraft.world.entity.EntityDimensions.fixed(2.8F, 4.6F);
             case PELOTA -> net.minecraft.world.entity.EntityDimensions.fixed(2.6F, 2.6F);
             default -> super.getDimensions(pose);
         };

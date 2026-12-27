@@ -471,6 +471,21 @@ def piedra_fuego():
     return [lump((-5, 3, -5), (5, 13, 5), 1), lump((-3, 1, -4), (4, 15, 3), 9), lump((-7, 5, -3), (7, 11, 4), 17), lump((-3, 5, -7), (3, 11, 7), 25)]
 
 
-PROPS = {'jaguar_cuerpo': jaguar_cuerpo, 'jaguar_cabeza': jaguar_cabeza, 'jaguar_pata': jaguar_pata, 'jaguar_cola': jaguar_cola, 'vela': vela, 'piedra_fuego': piedra_fuego,
+def diente():
+    """One of the sugar skull moon's teeth, crown up: worn bone, a marigold painted on its front, two roots."""
+    def bone(w, h, i, lo=3.2):
+        p = Pix(w, h, 'salt', 4)
+        for y in range(h):
+            for x in range(w): p.put(x, y, 'salt', lo + 1.3 * (1 - y / max(1, h)) + .35 * math.sin(x * 1.3 + i) + .3 * math.sin(y * .8 + i * 2))
+        return p
+    def slab(f, t, i, lo=3.2): return box(f, t, {k: bone(max(1, int(round(t[a] - f[a]))), max(1, int(round(t[b] - f[b]))), i + j, lo) for j, (k, a, b) in enumerate((('front', 0, 1), ('back', 0, 1), ('left', 2, 1), ('right', 2, 1), ('top', 0, 2), ('bottom', 0, 2)))})
+    flower = Pix.art(['..q.q..', '.qffq..', 'qfggfq.', '.fggfqq', 'qqffq..', '..qq.q.'], {'q': ('queso', 3), 'f': ('fry', 4), 'g': ('grana', 3)})
+    out = [slab((-7, 9, -5), (7, 23, 5), 1, 3.6), slab((-6, 23, -4), (6, 24.4, 4), 5, 4.2), slab((-6, 7, -4), (6, 9, 4), 9, 2.8)]
+    for x in (-3.4, 3.4): out += [slab((x - 2.4, 2, -3), (x + 2.4, 8, 3), 13 + x, 2.2), slab((x - 1.5, -3, -2), (x + 1.5, 3, 2), 17 + x, 1.6)]
+    out.append(box((-3.5, 13, 5.02), (3.5, 19, 5.3), {'front': flower, 'back': flower}))
+    return out
+
+
+PROPS = {'diente': diente, 'jaguar_cuerpo': jaguar_cuerpo, 'jaguar_cabeza': jaguar_cabeza, 'jaguar_pata': jaguar_pata, 'jaguar_cola': jaguar_cola, 'vela': vela, 'piedra_fuego': piedra_fuego,
          'machete_sol': machete_sol, 'nopal': nopal, 'tuna_flor': tuna_flor, 'puno': puno, 'toro_body': toro_body, 'toro_head': toro_head, 'toro_leg': toro_leg, 'capote': capote, 'tejolote': tejolote, 'sal_pilar': sal_pilar, 'salero': salero, 'banderilla': banderilla,
          'rallador': rallador, 'viruta': viruta}

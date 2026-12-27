@@ -61,6 +61,7 @@ public final class ClientEvents {
         GiantGrabHud.tick();
         OutView.tick();
         LosaRenderer.slide();
+        VivaRenderer.slide();
         PillowClient.tick();
         PotatoSky.tick();
     }
@@ -94,6 +95,7 @@ public final class ClientEvents {
         PillowClient.camera(event);
         MakimaRider.camera(event);
         LosaRenderer.camera(event);
+        VivaRenderer.camera(event);
         OutView.camera(event);
         SkylineCockpit.camera(event);
         String phase = com.groid.papon.client.dev.AutoShot.shakePhase();

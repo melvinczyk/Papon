@@ -45,10 +45,11 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
     }
 
     /** Its own buffers, drawn at once with the distance fog pushed out: it is a hundred blocks off and as big as a hill. */
-    private static final MultiBufferSource.BufferSource OWN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(1 << 18));
+    static final MultiBufferSource.BufferSource OWN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(1 << 18));
 
     @Override
     public void render(SkySerpentEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource ignored, int light) {
+        if (VivaRenderer.it() != null) return;
         float fogStart = com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart();
         float fogEnd = com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd();
         com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(Math.max(fogStart, 600F));
@@ -155,7 +156,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         place(pose, path.at(from).subtract(origin), path.at(to).subtract(origin), draw);
     }
 
-    private static void place(PoseStack pose, Vec3 front, Vec3 back, Runnable draw) {
+    static void place(PoseStack pose, Vec3 front, Vec3 back, Runnable draw) {
         Vec3 d = front.subtract(back);
         if (d.lengthSqr() < 1e-6) d = new Vec3(0, 0, -1);
         d = d.normalize();
@@ -168,7 +169,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         pose.popPose();
     }
 
-    private static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale) { draw(root, pose, buffers, tex, light, scale, 1); }
+    static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale) { draw(root, pose, buffers, tex, light, scale, 1); }
 
     /** {@code k}: how much light there is on it (it is dark in the moon's throat). */
     private static void draw(ModelPart root, PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, int light, float scale, float k) {
@@ -189,7 +190,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
     }
 
     /** Feathers stirring in the wind of its flight. */
-    private static void ruffle(SerpentModel m, String prefix, float time) {
+    static void ruffle(SerpentModel m, String prefix, float time) {
         for (String n : m.names()) {
             if (!n.startsWith(prefix)) continue;
             ModelPart p = m.part(n);

@@ -258,6 +258,9 @@ final class Losa {
         if (shake > 0) PaponNetwork.shake(level, at, 110, shake, 18);
     }
 
+    /** (client/dev/ArenaBot) */
+    @Nullable Vec3 middle() { return slab == null || !slab.isAlive() || slab.falling(0) >= 0 || slab.time(0) < 10 || LosaEntity.coming(slab.time(0))[0] != 0 ? null : slab.position(); }
+
     /** (client/dev/ArenaBot) The half it is coming down on, as marks; and its edge is an edge. */
     void marks(List<double[]> out, Vec3 you) {
         if (slab == null || !slab.isAlive() || slab.falling(0) >= 0) return;

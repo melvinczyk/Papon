@@ -186,6 +186,16 @@ public final class ModEntities {
                     .updateInterval(20)
                     .build(PaponMod.id("losa").toString()));
 
+    // Phase four: the two serpents one, wound round everybody, its back the way up to him (boss/Viva)
+    public static final RegistryObject<EntityType<com.groid.papon.boss.VivaEntity>> VIVA = REGISTRY.register("viva",
+            () -> EntityType.Builder.<com.groid.papon.boss.VivaEntity>of(com.groid.papon.boss.VivaEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(32)
+                    .updateInterval(20)
+                    .build(PaponMod.id("viva").toString()));
+
     // His echoes (Los Tres Chefs): see-through copies of him in the air that throw cleavers
     public static final RegistryObject<EntityType<com.groid.papon.boss.PaponEchoEntity>> PAPON_ECHO = REGISTRY.register("papon_echo",
             () -> EntityType.Builder.<com.groid.papon.boss.PaponEchoEntity>of(com.groid.papon.boss.PaponEchoEntity::new, MobCategory.MISC)

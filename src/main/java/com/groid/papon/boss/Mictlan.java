@@ -18,9 +18,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Final Guardian's three of 2026-12-27 (the user picked them), and what the arena throws under his other moves ({@link #storm}):
- *   Los Cinco Soles     the five worlds and how each ended, one after the other: jaguars (out of their line), the hurricane (against it, between its spouts), the rain of fire (keep moving),
- *                       the flood (through the gap), the earthquake (jump, between the cracks)
+ * The Final Guardian's three of 2026-12-27 (the user picked them):
+ *   Los Cinco Soles     boss/Soles
  *   El Juego de Pelota  a burning skull for a ball: hit it back at him, faster every time, until he misses
  *   La Ultima Vela      dark but for five candles: the dead take whoever is out of their light; he blows them out one by one and comes at you out of the dark
  * Whatever hurts has been on the floor to be seen for fourteen ticks or more.
@@ -29,9 +28,13 @@ public final class Mictlan {
     private static final int JADE = 0x52FF84, GOLD = 0xFFC23A, RED = 0xFF3A2A, SEA = 0x3A9CFF, BONE = 0xE9DFC4;
 
     private final PaponBossEntity him;
+    final Soles soles;
     private int solesCd = 500, pelotaCd = 260, velaCd = 420;
 
-    Mictlan(PaponBossEntity him) { this.him = him; }
+    Mictlan(PaponBossEntity him) {
+        this.him = him;
+        soles = new Soles(him);
+    }
 
     void options(List<BossState> o, LivingEntity target, double d) {
         if (him.devCentre() == null) return;
@@ -52,7 +55,7 @@ public final class Mictlan {
     boolean tickState(ServerLevel level, @Nullable LivingEntity target) {
         int t = him.ticksInState();
         switch (him.getBossState()) {
-            case P4_SOLES -> soles(level, target, t);
+            case P4_SOLES -> soles.tick(level, target, t);
             case P4_PELOTA -> pelota(level, target, t);
             case P4_ULTIMA -> ultima(level, target, t);
             default -> { return false; }
@@ -65,191 +68,12 @@ public final class Mictlan {
         solesCd -= k;
         pelotaCd -= k;
         velaCd -= k;
-        tickJaguars(level);
     }
 
-    // ------------------------------------------------------------------ Los Cinco Soles
-
-    /** When each of the five begins, and when it is all over. */
-    static final int[] SUN = {44, 146, 256, 348, 538};
-    static final int SOLES = 658;
-    private static final int[] SKY = {GOLD, 0xBFE8FF, RED, SEA, JADE};
-    private static final double JAG = 1.7, JAG_SPEED = 1.3, SPOUT = 2.4;
-    private static final int JAG_WAIT = 18;
-
-    /** A jaguar on its way: along here, from this tick, so long. */
-    private record Jaguar(UUID id, Vec3 from, Vec3 way, int at, int len, java.util.Set<Integer> hit) {}
-
-    private final List<Jaguar> jaguars = new ArrayList<>();
-    private final List<UUID> spouts = new ArrayList<>();
-    private double wind, turn;
     /** The middle of what he is doing, in a bowl this size. */
-    private Vec3 heart = Vec3.ZERO, eye = Vec3.ZERO;
+    private Vec3 eye = Vec3.ZERO;
     private static final double WIDE = 19;
-    private int spoutT;
     private final Map<Integer, Integer> hurt = new HashMap<>();
-
-    private void soles(ServerLevel level, @Nullable LivingEntity target, int t) {
-        Vec3 c = him.devCentre();
-        if (c == null || t >= SOLES) {
-            him.setBossState(BossState.IDLE);
-            return;
-        }
-        int st = him.p4Stage();
-        if (t == 1) {
-            him.say("p4_charm7", 60);
-            him.noPhysics = true;
-            heart = target != null ? him.sand(target.position(), 14) : him.sand(c, 14);
-        }
-        // (the dead's bowl is twice the living's: it all goes on about whoever it is for)
-        if (target != null) heart = him.sand(heart.lerp(target.position(), 0.03), 14);
-        c = heart;
-        if (t < SUN[4]) {
-            him.setFlying(true);
-            Vec3 to = new Vec3(c.x, c.y + 13, c.z).subtract(him.position());
-            him.setDeltaMovement(to.scale(Math.min(1, 0.9 / Math.max(0.9, to.length())) * 0.35));
-        }
-        if (target != null) him.turnToward(target.position(), 6);
-        for (int i = 0; i < 5; i++) if (t == SUN[i] - 14) {
-            // the sun of this one, over his head and under everybody's feet
-            Fx.sigil(level, new Vec3(c.x, him.deadFloor(), c.z), 12, SKY[i], 34);
-            Fx.flash(level, him.position().add(0, 5, 0), 7F);
-            Fx.shock(level, him.position().add(0, 3, 0), 10F, SKY[i]);
-            Sol.cue(level, him.position(), "stone_call", 6F, 0.7F + 0.08F * i);
-            him.crowdReact(level, CrowdMood.GASP, 30);
-            PaponNetwork.shake(level, c, 90, 0.4F, 14);
-        }
-        int s = 0;
-        while (s < 4 && t >= SUN[s + 1]) s++;
-        int u = t - SUN[s];
-        if (u < 0) return;
-        switch (s) {
-            case 0 -> { if (u < 84 && u % (st >= 3 ? 9 : 12) == 0 && target != null) { pounce(level, target, 14); if (st >= 3 && u % 27 == 0) pounce(level, target, 4); } }
-            case 1 -> hurricane(level, c, u, st);
-            case 2 -> {
-                if (u > 80) return;
-                if (u % 3 == 0) rain(level, any(c), 20, 1.9);
-                if (u % (st >= 3 ? 9 : 12) == 0) for (Player p : Jarana.all(level, him)) rain(level, him.sand(him.predict(p, 12), 1), 18, 2.5);
-            }
-            case 3 -> {
-                if (u == 0) him.flood(st >= 3 ? new int[]{34, 66, 98} : new int[]{34, 76}, him.getRandom().nextBoolean());
-            }
-            default -> quake(level, c, u, st);
-        }
-    }
-
-    /** One of them, through where you will be, off the wall. */
-    private void pounce(ServerLevel level, LivingEntity target, int ahead) {
-        double a = him.getRandom().nextDouble() * Math.PI * 2;
-        Vec3 way = new Vec3(Math.cos(a), 0, Math.sin(a)), aim = him.sand(him.predict(target, ahead), 1), from = aim, to = aim;
-        for (int i = 0; i < 26 && him.onSand(from.subtract(way), 0.4); i++) from = from.subtract(way);
-        for (int i = 0; i < 26 && him.onSand(to.add(way), 0.4); i++) to = to.add(way);
-        int len = (int) Math.ceil(from.distanceTo(to) / JAG_SPEED);
-        Fx.warnLine(level, from, to, (float) JAG * 2, GOLD, JAG_WAIT + len);
-        BossProp p = BossProp.create(level, BossProp.Kind.JAGUAR, him, from).velocity(way.scale(JAG_SPEED)).life(JAG_WAIT + len + 6);
-        p.setVariant(JAG_WAIT);
-        p.setYRot((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F);
-        level.addFreshEntity(p);
-        jaguars.add(new Jaguar(p.getUUID(), from, way, him.tickCount + JAG_WAIT, len, new java.util.HashSet<>()));
-        sound(level, from, SoundEvents.RAVAGER_ROAR, 3, 1.5F);
-    }
-
-    private void tickJaguars(ServerLevel level) {
-        jaguars.removeIf(j -> him.tickCount > j.at + j.len);
-        for (Jaguar j : jaguars) {
-            int t = him.tickCount - j.at;
-            if (t < 0) continue;
-            Vec3 p = j.from.add(j.way.scale(JAG_SPEED * t));
-            for (LivingEntity e : him.victims(level, 40)) if (e.getY() < p.y + 2.4 && Math.hypot(e.getX() - p.x, e.getZ() - p.z) < JAG + e.getBbWidth() / 2 && j.hit.add(e.getId()) && him.deadHit(e, 0.18F)) toss(e, j.way.scale(0.7), 0.45);
-            if (t % 4 == 0) Fx.dust(level, p, 1, 3);
-        }
-    }
-
-    /** It leans on you, and it goes round; the spouts go round in it, some one way, some the other. */
-    private void hurricane(ServerLevel level, Vec3 c, int u, int st) {
-        if (u == 0) {
-            wind = him.getRandom().nextDouble() * Math.PI * 2;
-            turn = him.getRandom().nextBoolean() ? 1 : -1;
-            clearSpouts(level);
-            eye = c;
-            for (int i = 0; i < 4 + st; i++) {
-                BossProp p = BossProp.create(level, BossProp.Kind.SPOUT, him, spoutAt(c, i, 0)).life(100);
-                level.addFreshEntity(p);
-                spouts.add(p.getUUID());
-            }
-            sound(level, c, SoundEvents.ELYTRA_FLYING, 6, 0.6F);
-        }
-        spoutT = u;
-        if (u > 92) {
-            if (u == 93) clearSpouts(level);
-            return;
-        }
-        wind += 0.012 * turn;
-        c = eye;
-        Vec3 blow = new Vec3(Math.cos(wind), 0, Math.sin(wind));
-        double hard = Mth.clamp(u / 16.0, 0, 1) * (st >= 3 ? 0.05 : 0.042);
-        for (LivingEntity e : him.victims(level, 40)) him.drag(e, blow.scale(hard));
-        if (u % 2 == 0) for (int i = 0; i < 4; i++) {
-            Vec3 p = any(c).subtract(blow.scale(6)).add(0, 0.4 + him.getRandom().nextDouble() * 5, 0);
-            Fx.jet(level, p, blow.scale(1.5), 0.9F, 0xD8F2FF);
-        }
-        for (int i = 0; i < spouts.size(); i++) {
-            Vec3 p = spoutAt(c, i, u);
-            if (level.getEntity(spouts.get(i)) instanceof BossProp q) q.setPos(p.x, p.y, p.z);
-            if (u < 20) continue;
-            for (LivingEntity e : him.victims(level, 40)) if (Math.hypot(e.getX() - p.x, e.getZ() - p.z) < SPOUT + e.getBbWidth() / 2 && e.getY() < p.y + 8 && again(e, 24) && him.deadHit(e, 0.15F)) toss(e, blow.scale(0.4), 1.0);
-        }
-    }
-
-    private Vec3 spoutAt(Vec3 c, int i, double u) {
-        double far = 0.2 + 0.72 * ((i * 0.618) % 1), way = i % 2 == 0 ? 1 : -1, a = i * 2.4 + way * u * 0.034 / (0.45 + far);
-        return new Vec3(c.x + Math.cos(a) * WIDE * far, him.deadFloor(), c.z + Math.sin(a) * WIDE * far);
-    }
-
-    private void clearSpouts(ServerLevel level) {
-        for (UUID id : spouts) if (level.getEntity(id) instanceof BossProp p) p.discard();
-        spouts.clear();
-    }
-
-    private void rain(ServerLevel level, Vec3 at, int in, double r) {
-        him.jarana().burst(level, at, in, r, 0.16F, RED);
-        // it falls: a stone on fire, there as the ring closes
-        BossProp p = BossProp.create(level, BossProp.Kind.FIRESTONE, him, at.add(-5, 26, 3)).life(in + 1);
-        p.velocity(new Vec3(5, -26, -3).scale(1.0 / in));
-        level.addFreshEntity(p);
-    }
-
-    /** He drops into the middle of it, and stamps: a ring to jump each time, and cracks out from under him, never where the last ones were. */
-    private void quake(ServerLevel level, Vec3 c, int u, int st) {
-        double floor = him.deadFloor();
-        if (u == 0) eye = him.sand(c.add(him.getRandom().nextGaussian() * 4, 0, him.getRandom().nextGaussian() * 4), 5);
-        Vec3 foot = new Vec3(eye.x, floor, eye.z);
-        int every = st >= 3 ? 15 : 17;
-        if (u < 14) {
-            him.setDeltaMovement(foot.subtract(him.position()).scale(1.0 / (14 - u)));
-            return;
-        }
-        him.setFlying(false);
-        him.noPhysics = false;
-        him.setPos(foot.x, foot.y, foot.z);
-        him.setDeltaMovement(Vec3.ZERO);
-        int v = u - 14;
-        if (v % every != 0 || v / every > (st >= 3 ? 6 : 5)) return;
-        int k = v / every;
-        him.deadRing(foot.x, foot.z, 0);
-        Fx.shock(level, foot, 22F, JADE);
-        Fx.land(level, foot, 6);
-        Fx.chunks(level, foot.add(0, 0.4, 0), 18, 0.6F, 0x3A3046, 1);
-        Sol.cue(level, foot, "heel", 5F, 0.6F);
-        sound(level, foot, SoundEvents.GENERIC_EXPLODE, 5, 0.5F);
-        PaponNetwork.shake(level, foot, 90, 0.9F, 12);
-        int n = 6;
-        double a0 = k * Math.PI / n + 0.3;
-        if (k < (st >= 3 ? 6 : 5)) for (int i = 0; i < n; i++) for (double r = 5; r < 21; r += 2.8) {
-            Vec3 p = foot.add(Math.cos(a0 + i * Math.PI * 2 / n) * r, 0, Math.sin(a0 + i * Math.PI * 2 / n) * r);
-            if (him.onSand(p, 0.8)) him.jarana().burst(level, p, every - 2, 1.5, 0.15F, JADE);
-        }
-    }
 
     // ------------------------------------------------------------------ El Juego de Pelota
 
@@ -623,7 +447,7 @@ public final class Mictlan {
 
     /** Out of one of them, however it ended. */
     void leave(ServerLevel level, BossState old) {
-        if (old == BossState.P4_SOLES) clearSpouts(level);
+        if (old == BossState.P4_SOLES) soles.clear(level);
         if (old == BossState.P4_PELOTA) endBall(level);
         if (old == BossState.P4_ULTIMA) {
             snuff(level);
@@ -634,29 +458,17 @@ public final class Mictlan {
     }
 
     void clear(ServerLevel level) {
-        clearSpouts(level);
+        soles.clear(level);
         endBall(level);
         snuff(level);
-        for (Jaguar j : jaguars) if (level.getEntity(j.id) instanceof BossProp p) p.discard();
-        jaguars.clear();
     }
 
     /** (client/dev/ArenaBot) */
     void marks(List<double[]> out) {
-        for (Jaguar j : new ArrayList<>(jaguars)) {
-            int t = him.tickCount - j.at;
-            for (int k = Math.max(0, t); k <= j.len; k += 2) {
-                Vec3 p = j.from.add(j.way.scale(JAG_SPEED * k));
-                out.add(new double[]{p.x, p.z, JAG + 0.4, k - t, t + JAG_WAIT});
-            }
-        }
+        soles.marks(out);
         BossState s = him.getBossState();
         Vec3 c = him.devCentre();
         if (c == null) return;
-        if (s == BossState.P4_SOLES && !spouts.isEmpty()) for (int i = 0; i < spouts.size(); i++) for (int k = 1; k <= 26; k += 3) {
-            Vec3 p = spoutAt(eye, i, spoutT + k);
-            out.add(new double[]{p.x, p.z, SPOUT + 0.5, k, spoutT});
-        }
         if (s == BossState.P4_PELOTA && !waiting && atYou && flight - clock <= LOCK) out.add(new double[]{to.x, to.z, BLAST + 0.3, flight - clock, LOCK - flight + clock});
         if (s == BossState.P4_ULTIMA) {
             if (cut >= 0 && cut <= 20) Jarana.line(out, cutFrom, cutTo, 2.0, Math.max(0, 17 - cut), cut);

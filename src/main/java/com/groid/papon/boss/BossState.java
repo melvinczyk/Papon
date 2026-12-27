@@ -485,7 +485,7 @@ public enum BossState {
     P3_MARTILLAZO(136),
     // ---- phase four's (appended 2026-12-27; boss/Mictlan, boss/Espada)
     /** Los Cinco Soles: the five worlds, each as it ended. */
-    P4_SOLES(632),
+    P4_SOLES(772),
     /** El Juego de Pelota: hit it back. */
     P4_PELOTA(700),
     /** La Ultima Vela: stay in the light. */
@@ -499,7 +499,7 @@ public enum BossState {
     /** The eclipse: the moon pulled down, its mouth open (boss/Eclipse). */
     P4_ECLIPSE(640),
     /** Inside the serpent: the two of them one, and the wall; up its back to him (boss/Viva). */
-    P4_VIVA(900);
+    P4_VIVA(720);
 
 
     public final int duration;

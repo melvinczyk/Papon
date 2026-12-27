@@ -604,6 +604,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     final Mictlan mictlan = new Mictlan(this);
     final Trio trio = new Trio(this);
     final Losa losa = new Losa(this);
+    final Eclipse eclipse = new Eclipse(this);
+    final Viva viva = new Viva(this);
     /** The moves nothing of the giant's, the serpents' or the muchachas' comes under but what is in them. */
     private static final java.util.Set<BossState> ALONE = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_TRIO, BossState.P4_LOSA, BossState.P4_ECLIPSE, BossState.P4_VIVA);
 
@@ -1310,6 +1312,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             tickSerpentDives(level);
             trio.always(level);
             losa.cool();
+            eclipse.cool();
+            viva.cool();
             tickBreaths(level);
             tickFusionRings(level);
             tickFlung(level);
@@ -1441,6 +1445,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_FLASH, P4_FILO -> espada.tick(level, target, stateTicks);
             case P4_TRIO -> trio.tick(level, target, stateTicks);
             case P4_LOSA -> losa.tick(level, target, stateTicks);
+            case P4_ECLIPSE -> eclipse.tick(level, target, stateTicks);
+            case P4_VIVA -> viva.tick(level, target, stateTicks);
             case P3_COMET -> tickP3Comet(level, target);
             case P3_COMET_LAND -> tickP3CometLand(level, target);
             case P3_LASER -> tickP3Laser(level, target);
@@ -4071,6 +4077,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     public static final class GrabHold {
         private GrabHold() {}
 
+        /** The dead's bowl throws people as high as the stands: it is the blow that hurts, not the floor. */
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+            if (!(event.getEntity() instanceof ServerPlayer p) || event.getDistance() < 4) return;
+            for (PaponBossEntity b : p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(110))) if (b.isAlive() && b.muertosFight() && b.inColiseum()) event.setCanceled(true);
+        }
+
         @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void onDismount(net.minecraftforge.event.entity.EntityMountEvent event) {
             // (2026-10-06) the server decides who climbs down; on the client this fired as the server's own release arrived,
@@ -5398,7 +5411,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** What burns whoever is not behind something (El Sol Azteca), or null; and where to be under him (La Supernova). */
     @Nullable public Vec3 devLight() { return getBossState() == BossState.P3_SOLAR && solarFrom != null && stateTicks > 40 && stateTicks < SUN_DOWN ? sunPos() : null; }
 
-    @Nullable public Vec3 devShadow() { return getBossState() == BossState.P4_ULTIMA && getTarget() != null ? mictlan.candle(getTarget().position()) : getBossState() == BossState.P3_NOVA && stateTicks < 131 ? position().add(getDeltaMovement().multiply(8, 0, 8)) : null; }
+    @Nullable public Vec3 devShadow() {
+        if (getTarget() == null) return null;
+        Vec3 you = getTarget().position();
+        if (getBossState() == BossState.P4_ECLIPSE) return eclipse.lee(you) != null ? eclipse.lee(you) : eclipse.tooth(you);
+        if (getBossState() == BossState.P4_LOSA) return losa.middle();
+        if (getBossState() == BossState.P4_SOLES) return mictlan.soles.refuge(you);
+        return devShade();
+    }
+
+    @Nullable private Vec3 devShade() { return getBossState() == BossState.P4_ULTIMA && getTarget() != null ? mictlan.candle(getTarget().position()) : getBossState() == BossState.P3_NOVA && stateTicks < 131 ? position().add(getDeltaMovement().multiply(8, 0, 8)) : null; }
 
     @Nullable public Vec3 devCentre() { return arena == null ? null : arena.centerVec(); }
 
@@ -5418,6 +5440,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         mictlan.marks(out);
         trio.marks(out, level().getGameTime());
         if (getTarget() != null) losa.marks(out, getTarget().position());
+        eclipse.marks(out);
         long now4 = level().getGameTime();
         for (double[] q : new ArrayList<>(strikes)) out.add(new double[]{q[0], q[2], q[4] + 0.2, q[3] - now4, 20});
         if (level() instanceof ServerLevel sl) giantMarks(out, giant(sl));
@@ -10603,6 +10626,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (dFiloCd <= 0) o.add(BossState.P4_FILO);
         if (col && dTrioCd <= 0 && trio.ready(level)) o.add(BossState.P4_TRIO);
         if (col && losa.ready(level) && target instanceof Player) o.add(BossState.P4_LOSA);
+        if (col && eclipse.ready(level) && target instanceof Player) o.add(BossState.P4_ECLIPSE);
+        if (col && p4Stage() >= 2 && viva.ready(level) && target instanceof Player) o.add(BossState.P4_VIVA);
         if (col) mictlan.options(o, target, d);
         if (col && dBesoCd <= 0 && muchachaCount(level) >= 2) o.add(BossState.P4_BESO);
         if (col && dGiganteCd <= 0) o.add(BossState.P4_GIGANTE);
@@ -10624,7 +10649,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private static float muertosWeight(BossState s) {
         return switch (s) {
             case P4_JUICIO, P4_SOLES -> 4.0F;
-            case P4_LOSA -> 6.0F;
+            case P4_LOSA, P4_ECLIPSE, P4_VIVA -> 6.0F;
             case P4_PELOTA, P4_ULTIMA -> 3.2F;
             case P4_FILO -> 2.4F;
             case P4_TRIO -> 5.5F;
@@ -10676,6 +10701,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_FILO -> dFiloCd = 160;
             case P4_TRIO -> dTrioCd = 90;
             case P4_LOSA -> losa.start();
+            case P4_ECLIPSE -> eclipse.start();
+            case P4_VIVA -> viva.start();
             case P4_SOLES, P4_PELOTA, P4_ULTIMA -> mictlan.start(pick);
             default -> {}
         }
@@ -10782,6 +10809,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         trails.clear();
         mictlan.clear(level);
         losa.clear(level);
+        eclipse.clear(level);
+        viva.clear(level);
         trio.clear();
         gigante.clear(level);
         juicioSafe.clear();
@@ -10850,6 +10879,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (old == BossState.P4_BESO && s != old) endBeso(level);
         if (old == BossState.P4_OUROBOROS) clearOuroboros(level);
         if (old == BossState.P4_FUSION && s != old) clearFusion(level);
+        if (old == BossState.P4_LOSA && s != old) losa.clear(level);
+        if (old == BossState.P4_ECLIPSE && s != old) eclipse.clear(level);
+        if (old == BossState.P4_VIVA && s != old) viva.clear(level);
+        if (old != s && (old == BossState.P4_LOSA || old == BossState.P4_ECLIPSE) && giant(level) != null) giant(level).heaved();
         // back to the hammer between moves (the dances put it away)
         if ((s == BossState.IDLE || s == BossState.WINDED) && muertosFight() && entityData.get(DATA_P4PROP) == 0) entityData.set(DATA_P4PROP, 1);
         if (old == BossState.P4_GIGANTE && s != old) clearBeams(level);
@@ -14750,8 +14783,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P3_ASCEND -> A_P3_ASCEND;
             case P3_COMBO -> A_A_COMBO;
             case P3_FLASH, P3_MACHETE, P4_FILO -> A_BLOWS[act() & 7];
-            case P4_PELOTA, P4_ULTIMA, P4_TRIO, P4_LOSA, P4_ECLIPSE, P4_VIVA -> act() == 0 ? A_D_FLY : A_BLOWS[act() & 7];
-            case P4_SOLES -> ticksInState() < Mictlan.SUN[4] ? A_D_LUNA : A_D_TZOMPANTLI;
+            case P4_PELOTA, P4_ULTIMA, P4_TRIO, P4_LOSA -> act() == 0 ? A_D_FLY : A_BLOWS[act() & 7];
+            case P4_SOLES -> A_D_LUNA;
             case P3_COMET -> A_A_COMET;
             case P3_COMET_LAND -> A_A_COMET_LAND;
             case P3_LASER -> A_A_LASER;
@@ -14803,7 +14836,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_THRONE -> A_P4_THRONE;
             case P4_OUROBOROS -> A_D_OUROBOROS;
             case P4_ALIENTO -> A_D_CONDUCT;
-            case P4_FUSION -> A_D_LUNA;
+            case P4_FUSION, P4_ECLIPSE -> A_D_LUNA;
+            case P4_VIVA -> A_D_FLY;
             case P4_PISTA, P4_SALSA -> A_D_SALSA;
             case P4_CEMPASUCHIL -> A_D_CAMINO;
             case P4_CASTILLO -> A_D_CASTILLO;

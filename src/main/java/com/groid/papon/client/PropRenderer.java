@@ -115,7 +115,7 @@ public class PropRenderer extends EntityRenderer<BossProp> {
                 return;
             }
             case GIANT_HAND -> { return; }
-            case JAGUAR, SPOUT, FIRESTONE, PELOTA, VELA -> {
+            case JAGUAR, SPOUT, FIRESTONE, PELOTA, VELA, TOOTH, SKY_FIRE, SEA -> {
                 MictlanRenderer.draw(p, k, pose, buffers, partialTick);
                 return;
             }

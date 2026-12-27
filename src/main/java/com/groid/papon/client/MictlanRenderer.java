@@ -24,6 +24,23 @@ final class MictlanRenderer {
             case JAGUAR -> jaguar(p, pose, buffers, age);
             case SPOUT -> spout(p, pose, buffers, age);
             case PELOTA -> ball(p, pose, buffers, age);
+            case SKY_FIRE -> skyFire(p, pose, buffers, age);
+            case SEA -> sea(p, pose, buffers, age);
+            case TOOTH -> {
+                boolean gone = p.getDeltaMovement().y > 0.5;
+                float down = Mth.clamp(age / BossProp.TOOTH_FALLS, 0, 1), s = 2.6F;
+                if (!gone) pose.translate(0, 70 * (1 - down) - 0.8F, -26 * (1 - down));
+                pose.translate(0, 2.2F, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(p.getId() * 47));
+                pose.mulPose(Axis.ZP.rotationDegrees(gone ? age * 40 : 12 + 140 * (1 - down)));
+                pose.translate(0, -2.2F, 0);
+                pose.scale(s, s, s);
+                mesh("diente", pose, buffers, 0.95F, 0.89F, 0.77F);
+                if (down >= 1 && !gone) {
+                    pose.translate(0, 0.8F, 0);
+                    glow(pose, buffers, 1.3F, 0.5F, 0.95F, 1, 0.22F + 0.14F * Mth.sin(age * 0.35F));
+                }
+            }
             case VELA -> candle(p, pose, buffers, age);
             case FIRESTONE -> {
                 pose.mulPose(Axis.YP.rotationDegrees(age * 21));
@@ -83,7 +100,8 @@ final class MictlanRenderer {
     private static void spout(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
         VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
         Matrix4f m = pose.last().pose();
-        float in = Mth.clamp(age / 20, 0, 1) * Mth.clamp((98 - age) / 8, 0, 1);
+        float in = Mth.clamp(age / 20, 0, 1) * Mth.clamp((p.delay() - age) / 8, 0, 1);
+        if (p.radius() > 0) pose.scale(p.radius(), p.radius(), p.radius());
         int rows = 22, cuts = 14;
         for (int i = 0; i < rows; i++) {
             float y0 = i * 0.48F, y1 = y0 + 0.62F, r0 = 0.7F + 0.028F * i * i * 0.42F + 0.06F * i, r1 = r0 + 0.14F;
@@ -167,6 +185,47 @@ final class MictlanRenderer {
             g.vertex(m, w, h * 0.35F, 0).color(1, gr, b, 0.9F).endVertex();
         }
         pose.popPose();
+    }
+
+    /** The burning sky, two sheets of it rolling over one another, ragged and white hot round the hole. */
+    private static void skyFire(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
+        VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
+        Matrix4f m = pose.last().pose();
+        float in = Mth.clamp(age / 18, 0, 1) * Mth.clamp((p.delay() - age) / 10, 0, 1), hole = p.radius();
+        float[] rings = {0, 0.5F, 1.6F, 4, 8, 13, 20, 29, 40, 54, 70, 88};
+        int cuts = 56;
+        for (int layer = 0; layer < 3; layer++) for (int r = 0; r + 1 < rings.length; r++) for (int i = 0; i < cuts; i++) {
+            for (int[] q : new int[][]{{r, i}, {r + 1, i}, {r + 1, i + 1}, {r, i + 1}}) {
+                float a = Mth.TWO_PI * (q[1] % cuts) / cuts, d = hole + rings[q[0]] + (q[0] == 0 ? 0.35F * Mth.sin(a * 9 + age * 0.3F + layer) : 0), x = Mth.cos(a) * d, z = Mth.sin(a) * d;
+                float w = Mth.sin(x * 0.31F + age * 0.09F + layer * 2.1F) + Mth.sin(z * 0.27F - age * 0.11F + layer * 1.3F) + Mth.sin((x + z) * 0.17F + age * 0.07F), hot = Mth.clamp(0.5F + 0.24F * w, 0, 1);
+                float edge = q[0] <= 1 ? 1 : 0, al = in * (q[0] == rings.length - 1 ? 0 : edge > 0 ? 0.8F : 0.24F + 0.36F * hot);
+                g.vertex(m, x, 0.35F * w + layer * 0.9F, z).color(1, Math.max(edge * 0.75F, 0.16F + 0.5F * hot * hot), Math.max(edge * 0.35F, 0.02F + 0.14F * hot * hot), al).endVertex();
+            }
+        }
+        // its light down the edge of the hole, to the floor: where it is clear
+        for (int i = 0; i < cuts; i++) {
+            float a0 = Mth.TWO_PI * i / cuts, a1 = Mth.TWO_PI * (i + 1) / cuts, h = (float) Math.min(46, 6 + 0 * p.getY());
+            g.vertex(m, Mth.cos(a0) * hole, 0, Mth.sin(a0) * hole).color(1, 0.6F, 0.2F, 0.42F * in).endVertex();
+            g.vertex(m, Mth.cos(a1) * hole, 0, Mth.sin(a1) * hole).color(1, 0.6F, 0.2F, 0.42F * in).endVertex();
+            g.vertex(m, Mth.cos(a1) * hole, -h, Mth.sin(a1) * hole).color(1, 0.4F, 0.1F, 0).endVertex();
+            g.vertex(m, Mth.cos(a0) * hole, -h, Mth.sin(a0) * hole).color(1, 0.4F, 0.1F, 0).endVertex();
+        }
+    }
+
+    /** The top of the water, from wall to wall, and its light all the way down. */
+    private static void sea(BossProp p, PoseStack pose, MultiBufferSource buffers, float age) {
+        VertexConsumer g = buffers.getBuffer(PaponRenderTypes.glow());
+        Matrix4f m = pose.last().pose();
+        float in = Mth.clamp(age / 14, 0, 1) * Mth.clamp((p.delay() - age) / 10, 0, 1);
+        int n = 30;
+        for (int layer = 0; layer < 3; layer++) for (int i = -n; i < n; i++) for (int j = -22; j < 22; j++) {
+            float s = 2, x0 = i * s, z0 = j * s;
+            if (Mth.square((x0 + 1) / 58F) + Mth.square((z0 + 1) / 42F) > 1) continue;
+            for (float[] c : new float[][]{{x0, z0}, {x0, z0 + s}, {x0 + s, z0 + s}, {x0 + s, z0}}) {
+                float w = Mth.sin(c[0] * 0.33F + age * 0.12F + layer) + Mth.sin(c[1] * 0.41F - age * 0.15F + layer * 2) + 0.6F * Mth.sin((c[0] - c[1]) * 0.7F + age * 0.2F), top = Mth.clamp(0.35F + 0.3F * w, 0, 1);
+                g.vertex(m, c[0], 0.24F * w - 2.1F * layer, c[1]).color(0.04F + 0.5F * top * top, 0.24F + 0.5F * top, 0.62F + 0.3F * top, in * (0.34F + 0.3F * top) / (1 + 0.7F * layer)).endVertex();
+            }
+        }
     }
 
     /** A soft ball of light, facing you. */
