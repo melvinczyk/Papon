@@ -27,7 +27,7 @@ public final class FightRules {
     /** Attributes the fight does not touch (they decide nothing in it). */
     public Set<ResourceLocation> leave = new LinkedHashSet<>();
     /** His health. */
-    public double bossHealth = 8000;
+    public double bossHealth = 6000;
     /** What anybody's weapon does to him in a second of full swings, whatever the weapon is: a fast one a little at a time, a slow one all at once. */
     public double damagePerSecond = 22;
     /** The slowest and the fastest a weapon can be here, swings a second. */
