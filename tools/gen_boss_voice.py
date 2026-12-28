@@ -153,6 +153,12 @@ DIRECTION = {
     'foryou': ('animated', NATURAL + 'You are %s, dying, and you have just understood what your whole life was for: slow, quiet, hoarse, deeply moved, a sad smile coming into the voice, pausing, and the last word soft and certain, to the person in front of you.' % STAR),
     'myend': ('animated', NATURAL + 'You are %s, dying, and you accept it: very quiet, slow, plain and heavy, one long breath, falling to the end, no drama.' % STAR),
     'warning': ('animated', NATURAL + 'You are %s, dying, and you suddenly realise something terrible is about to happen to the whole world: quiet and grave, the worry growing with every word, the last word left hanging as if you were cut off.' % STAR),
+    # (2026-12-27, the user: "the no sounds stupid and needs to be redone") not a cry any more: it goes out of him
+    'itbegan': ('animated', NATURAL + 'You are %s, badly hurt, looking up as the sky breaks open over your people. The thing you have feared for centuries has just happened. First "No": short, low, under your breath, all the air going out of you, stunned, like a man who sees it and does not want to. A real silence. Then "it has already started": quiet, hoarse, grave, slowly understanding it, the voice heavy with dread and going DOWN to the last word. Never shouted, never stretched, never a question, never theatrical.' % STAR),
+    'lowno': ('animated', NATURAL + 'You are %s, badly hurt, seeing the sky break open over your people: one short, low, hoarse "no", breathed out in disbelief and dread, falling. Not a shout, not stretched, not a question.' % STAR),
+    'encore': ('animated', NATURAL + 'You are %s on stage, having just knocked somebody flat in front of a full house. "Encore?": amused, eyebrow up, a hand to your ear, really asking. Then warm and silky, leaning in as if doing them a favour, "for you, amigo", a wicked little pause, and "anything" slow, rich and dangerous, savoured, going down at the end. A showman enjoying himself.' % STAR),
+    'wherego': ('excited', NATURAL + 'You are %s on stage, and somebody in the ring is running away from you in the middle of your show. Calling after them across an arena: "Where are you GOING?", loud, insulted and laughing at it at once, the voice swooping up on "going". Then "The show is HERE!", big, proud, arms wide, landing hard on "here". Playful and full of life, never a flat shout.' % STAR),
+    'salsa': ('animated', NATURAL + 'You are %s, standing over somebody you have just beaten, hat over your heart. "Rest in peace", mock solemn, slow and low like a priest at a funeral. A pause: you cannot help yourself. Then "and in salsa", with a grin breaking through, relishing it, the word "salsa" rolled and warm with its Spanish vowels, dropping at the end. A deadpan joke, perfectly timed.' % STAR),
     'begun': ('animated', NATURAL + 'You are %s, badly hurt, looking up at the sky as it goes wrong: stunned, low, a whisper of dread, short of breath.' % STAR),
     'hurry': ('excited', NATURAL + 'You are %s, badly hurt, shouting over a storm and an earthquake with the last strength you have: urgent, desperate, hoarse, a command, fast, every word clear.' % STAR),
     'suits': ('animated', NATURAL + 'You are %s, dying in peace at sunrise, looking up at a friend sitting on your throne: a breath of a laugh first, then fond, proud, teasing, very soft and tired, falling at the end.' % STAR),
@@ -422,7 +428,7 @@ CLARITY = (' Above all, say every word clearly and completely: crisp consonants,
            'never swallowed, never two words run together; a natural, unrushed pace.')
 CLEAR_GEN = {'temperature': 0.8}
 CLEAR = {'p4_mistake', 'p3_new', 'p3_charm6', 'charm8', 'ranged0', 'vendor_fraud', 'vendor_inspect', 'lowhp0',
-         'charm0', 'p4_aliento', 'p4_serpientes', 'p3_laser', 'kill1', 'p4_tzompantli', 'p4_beso', 'p4_mano'}
+         'charm0', 'p4_aliento', 'p4_serpientes', 'p3_laser', 'p4_tzompantli', 'p4_beso', 'p4_mano'}
 # the directions every line was taken with before the rework: lines not in FRESH keep them (so they are not taken again)
 OLD_DIRECTION = {
     "shout": (
@@ -676,11 +682,11 @@ LINES = {
     'lowhp0':    ("Ay, you look TIRED, amigo.", 'smug'),
     'lowhp1':    ("Do not die yet! The crowd paid for the WHOLE show!", 'sly'),
     'kill0':     ("Another one for the GRILL!", 'shout'),
-    'kill1':     ("Rest in PEACE... and in SALSA.", 'smug'),
+    'kill1':     ("Rest in PEACE... and in SALSA.", 'salsa'),
     'totem':     ("A TOTEM?! CHEATER!!!", 'angry'),
     'high0':     ("Get DOWN from there!", 'angry'),
     'high1':     ("You think you can fly? I INVENTED flying!", 'smug'),
-    'kite0':     ("Where are you GOING? The show is HERE!", 'angry'),
+    'kite0':     ("Where are you GOING? The show is HERE!", 'wherego'),
     'kite1':     ("Running away? There ARE no exits, amigo.", 'sly'),
     'miss0':     ("Stand STILL, you slippery little potato!", 'angry'),
     'miss1':     ("Ay, you dance better than my BAND!", 'warm'),
@@ -692,7 +698,7 @@ LINES = {
     'charm8':    ("Wave to the cameras, amigo! Oh, sorry... they are all pointed at ME.", 'sly'),
     'charm9':    ("SOLD OUT! Every night! Because of ME!", 'shout'),
     'landed2':   ("Did you SEE that?! Replay! REPLAY!", 'shout'),
-    'landed3':   ("Encore? For you, amigo... ANYTHING.", 'sly'),
+    'landed3':   ("Encore? For you, amigo... ANYTHING.", 'encore'),
     'hit2':      ("Hey! Not in front of my PUBLIC!", 'angry'),
     'hit3':      ("Lucky shot! The crowd did not even SEE it!", 'angry'),
     # and phase three's god
@@ -726,7 +732,7 @@ LINES = {
     'death_waited': ("All those centuries, I kept it warm... for YOU.", 'foryou'),
     'death_time': ("Then my time is over.", 'myend'),
     'death_guardian': ("But the world can't be without a guardian. Not even for a...", 'warning'),
-    'death_begun': ("NO! It has already STARTED!", 'begun'),
+    'death_begun': ("No... it has already started.", 'itbegan'),
     'death_hurry': ("HURRY! The world is out of BALANCE!", 'hurry'),
     'death_take': ("The throne! Take the THRONE!", 'hurry'),
     'death_suits': ("It suits you.", 'suits'),
@@ -954,7 +960,7 @@ PARTS['death_notyet'] = [("No...", 'spent', 0.75), ("Not yet...", 'spent', 0.95)
 PARTS['death_itsyou'] = [("So... it really is true.", 'itistrue', 1.5), ("It's YOU.", 'recognise', 0)]
 PARTS['death_warrior'] = [("The warrior...", 'thewarrior', 0.75), ("from the prophecy.", 'thewarrior', 0)]
 PARTS['death_guardian'] = [("But the world... can't be without a guardian.", 'cantbe', 0.95), ("Not even for a...", 'evenfor', 0)]
-PARTS['death_begun'] = [("No... NOOO!!", 'thenono', 0.6), ("It has already... started.", 'already', 0)]
+PARTS['death_begun'] = [("No...", 'lowno', 0.9), ("It has already started.", 'itbegan', 0)]
 PARTS['death_hurry'] = [("HURRY!", 'hurryup', 0.22), ("The world is out of BALANCE!", 'balance', 0)]
 PARTS['death_take'] = [("The throne!", 'begthrone', 0.38), ("Take the THRONE!", 'begthrone', 0)]
 PARTS['death_suits'] = [("Hahaha...", 'chuckle', 1.5), ("It suits you.", 'suitsyou', 0)]
@@ -973,7 +979,8 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
         'death_notyet.0': ["No.", "Hhh... no."], 'death_notyet.1': ["Not yet.", "Not... yet."], 'death_notyet.2': ["I can still", "I... can still..."], 'death_one': ["You know the one.", "You know... which one.", "You... know the one..."],
         'death_itsyou.0': ["So... it really... is true.", "So. It really is true."], 'death_itsyou.1': ["It's... YOU.", "It is you."], 'death_warrior.0': ["The warrior."], 'death_warrior.1': ["From the prophecy.", "Of the prophecy."],
-        'death_guardian.0': ["But the world can't be without a guardian!", "But... the world... can't be without a guardian."], 'death_guardian.1': ["Not even for a"], 'death_begun.0': ["Nooooo!!", "NOOOOO...", "No, no... NOOO!"], 'death_begun.1': ["It has... already... STARTED!", "It's already... started..."],
+        'death_guardian.0': ["But the world can't be without a guardian!", "But... the world... can't be without a guardian."], 'death_guardian.1': ["Not even for a"], 'death_begun.0': ["No.", "Hhh... no."], 'death_begun.1': ["It has already... started.", "It has... already started."], 'death_begun': ["No. It has already started.", "No... it has already... started."],
+        'landed3': ["Encore? For you, amigo? Anything.", "An encore? For you, amigo... ANYTHING."], 'kite0': ["Where are you GOING?! The show... is HERE!", "Hey! Where are you GOING? The show is HERE!"], 'kill1': ["Rest in peace... and in salsa.", "Rest... in peace. And in SALSA."],
         'death_hurry.0': ["HURRYYY!!", "Hurry!"], 'death_hurry.1': ["The WORLD is out of BALANCE!!", "The world... is out of BAAALANCE!"], 'death_take.0': ["The THRONE!!", "The throoone!"], 'death_take.1': ["TAKE THE THRONE!!", "Take the THROOONE!!"],
         'death_suits.0': ["Heh heh heh...", "Hh... hh... hehe.", "Hmhmhm."], 'death_suits.1': ["It... suits you.", "It suits you..."], 'death_waited': ["All those centuries... I kept it warm for you."], 'death_fine': ["Don't cry. We will be fine."],
         'death_amigo': ["Amigo...", "My amigo."],
@@ -981,7 +988,7 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
-FALLS = {'death_notyet.0', 'death_notyet.1', 'death_notyet.2', 'death_one', 'death_amigo', 'death_itsyou.0', 'death_itsyou.1', 'death_warrior.0', 'death_warrior.1', 'death_guardian.0', 'death_suits.1', 'finale_greet1.0', 'finale_entrance.2', 'finale_closeit', 'finale_nono', 'finale_autograph', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
+FALLS = {'death_begun', 'death_begun.0', 'death_begun.1', 'landed3', 'kill1', 'death_notyet.0', 'death_notyet.1', 'death_notyet.2', 'death_one', 'death_amigo', 'death_itsyou.0', 'death_itsyou.1', 'death_warrior.0', 'death_warrior.1', 'death_guardian.0', 'death_suits.1', 'finale_greet1.0', 'finale_entrance.2', 'finale_closeit', 'finale_nono', 'finale_autograph', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
 
 
 def script(line):
@@ -990,13 +997,14 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
+FRESH |= {'landed3', 'kite0', 'kill1'}
 FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken', 'weak'} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken', 'weak', 'landed3', 'kite0', 'kill1'} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -1275,7 +1283,7 @@ def load_mono(path):
 
 
 # takes picked with the pad's "Hmm" still on them (cut_pad found no quiet): where it is quiet, in seconds
-HMM = {'death_warm_16': 2.5, 'death_begun.0_22': 1.38, 'p5_song_3': 1.74, 'p5_cant.1_10': 2.72, 'p5_cant.2_12': 2.1, 'p5_men.2_15': 1.46, 'p5_men.3_3': .84}
+HMM = {'death_warm_16': 2.5, 'p5_song_3': 1.74, 'p5_cant.1_10': 2.72, 'p5_cant.2_12': 2.1, 'p5_men.2_15': 1.46, 'p5_men.3_3': .84}
 
 
 def clipped(y, sr):
@@ -1347,11 +1355,14 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
+    # (2026-12-27, by the picture of each: tools' spectrograms and pitch) "No" 130 falling to 100 Hz, out of the whole line's own take (BORROWED); "already" 155 down to 90, a breath, "started" low and hoarse;
+    # "Encore?" up, "amigo" let go, a second of nothing, "ANYTHING" 230 down to 110; "GOING" and "HERE" both at 290, the show straight after; "peace" let down, "AND" up at 305 and "salsa" down from it
+    'death_begun.0': 7, 'death_begun.1': 52, 'landed3': 14, 'kite0': 29, 'kill1': 38,
     'weak': 9,                                  # (the only one with a real pause: "Feeling... weak?")
     # (2026-12-25, his death again, by the curve of the voice: down at the end of each, and the frantic ones high and moving; the chuckle by an ear for them: tools/voice_tags.py)
     # (the fifth version: the user: "tamer ... every end of the line has his voice pitched up", "find a good NO", "it needs to be sincere"; each of these goes down at its end)
-    'death_notyet.0': 9, 'death_notyet.1': 65, 'death_notyet.2': 54, 'death_itsyou.0': 0, 'death_begun.0': 22, 'death_one': 22, 'death_amigo': 3,
-    'death_itsyou.1': 41, 'death_warrior.0': 6, 'death_warrior.1': 32, 'death_guardian.0': 24, 'death_guardian.1': 22, 'death_begun.1': 21,
+    'death_notyet.0': 9, 'death_notyet.1': 65, 'death_notyet.2': 54, 'death_itsyou.0': 0, 'death_one': 22, 'death_amigo': 3,
+    'death_itsyou.1': 41, 'death_warrior.0': 6, 'death_warrior.1': 32, 'death_guardian.0': 24, 'death_guardian.1': 22,
     'death_hurry.0': 28, 'death_hurry.1': 34, 'death_take.0': 53, 'death_take.1': 6, 'death_suits.0': 65, 'death_suits.1': 32,
           'death_warm': 16, 'death_fine': 20,          # (2026-12-25: the slow ones, falling at the end)
           # (2026-12-24, scene 6 after the smirk) at his own pitch, said right, the clearest of them
@@ -1381,7 +1392,9 @@ PICKED = {
           'soul_call.0': 16, 'soul_call.1': 8, 'soul_call.2': 21, 'soul_call.3': 2, 'soul_ask.0': 12, 'soul_ask.1': 41, 'soul_ask.2': 41, 'soul_ask.3': 41,
           'soul_baked': 19, 'soul_iam': 24, 'soul_final': 64}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
-CUT = {('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
+# (part, take): the take of another line it is cut out of
+BORROWED = {('death_begun.0', 7): ('death_begun', 7)}
+CUT = {('death_begun', 7): 0.74, ('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
 # (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)
 FROM = {('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
 # (line, take): dB off everything over 4.5 kHz (two words that are half S)
@@ -2224,7 +2237,7 @@ def beats(lengths):
     # (2026-12-25, the user: "not intense enough and the serpents are just going random ... have them come down to the arena and start destroying it": boss/DeathScene.KEYS has each blow
     # of it on one of these) the first goes through the sand (strike1); the other along the top of the stands (rake); the first comes up out of the stage's side (burst); both of
     # them through everything (wild, ruin)
-    run(0, ('day', 44), ('dark', 42), ('begun', L('death_begun') + 10), ('quake', 34), ('strike1', 50), ('fear', 26), ('rake', 48), ('bandfear', 20), ('burst', 42), ('happening', BL('p5_happening') + 10), ('frost', 44), ('hurrying', 6), ('hurry', L('death_hurry') + 8),
+    run(0, ('day', 44), ('dark', 42), ('begun', L('death_begun') + 22), ('quake', 34), ('strike1', 50), ('fear', 26), ('rake', 48), ('bandfear', 20), ('burst', 42), ('happening', BL('p5_happening') + 10), ('frost', 44), ('hurrying', 6), ('hurry', L('death_hurry') + 8),
         ('wild', 26), ('strike2', 58), ('ruin', 84), ('point', 8), ('take', L('death_take') + 8), ('go', L('death_go') + 14), ('steps', 50), ('climb', 70), ('slow1', 50), ('climb2', 48), ('slow2', 60), ('turnhim', 14), ('heave1', 40), ('heave2', 40), ('heave3', 58),
         ('beside', 84), ('climb3', 60), ('slow3', 46), ('climb4', 58), ('loose_end', 0))
     # you sit; the whole of it shakes, and stops; one of them moves; up, round each other; down on you; and it goes out from there over everybody
@@ -2283,6 +2296,7 @@ def hold():
 
 def taken(line, k):
     """A take's audio, cut by hand where CUT says so."""
+    line, k = BORROWED.get((line, k), (line, k))
     y, sr = load_mono(take_path(line, k))
     if (line, k) in FROM:
         y, f = y[int(FROM[line, k] * sr):].copy(), int(0.01 * sr)
@@ -2313,6 +2327,10 @@ def joined(line, meta):
         out += [y * 10 ** ((-20 + LIFT.get(part, 0) - level) / 20), np.zeros(int(gap * sr), np.float32)]
         at += len(y) + int(gap * sr)
     return np.concatenate(out).astype(np.float32), sr, takes
+
+
+# a direction written for one line only, and the face he says it with (client/BossFace.MOODS)
+FACES = {'itbegan': 'begun', 'encore': 'sly', 'wherego': 'angry', 'salsa': 'smug'}
 
 
 def build(meta, only=None):
@@ -2378,7 +2396,7 @@ def build(meta, only=None):
         soundfile.write(os.path.join(out_dir, line + '.ogg'), y, sr, format='OGG', subtype='VORBIS')
         sounds['voice.boss2.' + line] = {'sounds': [{'name': 'papon:voice/boss2/' + line}]}
         lang['speech.papon.boss2.' + line] = text
-        data['lines'][line] = {'len': round(len(y) / sr, 3), 'mood': mood, 'mouth': mouth,
+        data['lines'][line] = {'len': round(len(y) / sr, 3), 'mood': FACES.get(mood, mood), 'mouth': mouth,
                                'env': [round(float(v), 3) for v in env], 'pitch': [round(float(v), 2) for v in pitch],
                                'accent': [round(float(v), 3) for v in acc]}
         if parts:
