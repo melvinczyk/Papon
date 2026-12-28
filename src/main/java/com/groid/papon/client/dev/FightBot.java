@@ -1104,6 +1104,45 @@ final class FightBot {
     private static boolean counted;
     private static final List<String> LINE = new ArrayList<>();
 
+    /** ({@code bot4:secs:skill:stage:party}) three more beside the test player, walking round, healed as they are hit: does he share himself out? */
+    private static final boolean PARTY = BOT && ARG.length > 4;
+    private static final Map<String, double[]> SHARE = new TreeMap<>();
+    private static final Map<String, Integer> TURNS = new TreeMap<>();
+    private static net.minecraft.world.entity.LivingEntity onto;
+    private static int switches;
+
+    private static void party(Minecraft mc, int k) {
+        there(mc, w -> {
+            if (COMPANY.isEmpty()) company(w);
+            Fight f = Fight.of(w.b);
+            for (int i = 0; i < COMPANY.size(); i++) {
+                ServerPlayer p = COMPANY.get(i);
+                double[] s = SHARE.computeIfAbsent(p.getGameProfile().getName(), q -> new double[3]);
+                if (p.getHealth() < 39.5F) {
+                    s[0]++;
+                    s[1] += 40 - p.getHealth();
+                    p.setHealth(40);
+                    f.whole(p);
+                }
+                // (one near him, one further out, one far off)
+                double a = k * 0.012 * (i % 2 == 0 ? 1 : -1) + i * 2.1, r = 8 + 9 * i;
+                p.moveTo(sand.x + Math.cos(a) * r, floor(w) + 0.1, sand.z + Math.sin(a) * r, 0, 0);
+                s[2] = f.had(p);
+            }
+            SHARE.computeIfAbsent("(you)", q -> new double[3])[2] = f.had(w.p);
+            if (w.b.getTarget() != null && w.b.getTarget() != onto) {
+                onto = w.b.getTarget();
+                switches++;
+                TURNS.merge(onto.getName().getString(), 1, Integer::sum);
+            }
+            if (k % 400 == 399) {
+                StringBuilder o = new StringBuilder();
+                SHARE.forEach((n, s) -> o.append(String.format(Locale.ROOT, "  %s %.1f s of him, hit %.0f times for %.0f;", n, s[2], s[0], s[1])));
+                PaponMod.LOG.info("[party] {} s: {} switches {} standing {}{}", (k + 1) / 20, switches, TURNS, f.up(), o);
+            }
+        });
+    }
+
     private static int lostFor;
 
     private static void bot(Minecraft mc, int t) {
@@ -1144,6 +1183,7 @@ final class FightBot {
             start = t;
             PaponMod.LOG.info("[bot] skill {}, {} s of it", SKILL, SECONDS);
         }
+        if (PARTY) party(mc, t - start);
         // (his bar, as you see it)
         if (t == start + 60 || t == start + 1200 || t == start + 3000) {
             mc.options.hideGui = false;

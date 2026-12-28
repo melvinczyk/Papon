@@ -155,7 +155,8 @@ final class Gigante {
         // (nothing new so late that it would be cut short)
         boolean late = t > SpiritGiantEntity.PIECES_GATHER - 46;
         skull(level, target, late);
-        for (int i = 0; i < 2; i++) hand(level, target, i, late);
+        // (each piece of it after somebody of its own)
+        for (int i = 0; i < 2; i++) hand(level, target == null ? null : him.nth(target, i + 1, 200), i, late);
         g.piece(0, skullAt);
         g.piece(1, handAt[0]);
         g.piece(2, handAt[1]);

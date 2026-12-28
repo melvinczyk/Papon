@@ -140,6 +140,8 @@ public final class Fight {
         boolean floored;
         /** What they have done to him (who he goes for). */
         double dealt;
+        /** The seconds of him they have had, and how often the others have been sent at them. */
+        double had, hunted;
         /** Where they were a tick ago (null: nowhere it would be any use to know). */
         @Nullable Vec3 was;
 
@@ -253,6 +255,7 @@ public final class Fight {
         if (old != null && old != this) old.leave(p);
         c = new Challenger(p.getUUID(), r);
         in.put(p.getUUID(), c);
+        level(c);
         OF_PLAYER.put(p.getUUID(), this);
         even(p, r);
         c.gold = p.getAbsorptionAmount();
@@ -313,10 +316,38 @@ public final class Fight {
         return c != null && !c.out() && p.isAlive();
     }
 
-    /** Who has done the most to him lately has his attention, the more so the nearer they are. */
-    public double interest(Player p) {
-        Challenger c = in.get(p.getUUID());
-        return c == null || c.out() ? 0 : (1 + c.dealt / Math.max(1, FightRules.get().damagePerSecond)) / (6 + p.distanceTo(boss));
+    /** Every tick he is at them (or on his way to them): that much of him they have had. */
+    public void attends(LivingEntity e) {
+        Challenger c = in.get(e.getUUID());
+        if (c != null) c.had += 0.05;
+    }
+
+    /** How much of him they have had, in seconds. */
+    public double had(Player p) { return in.containsKey(p.getUUID()) ? in.get(p.getUUID()).had : 0; }
+
+    /** Whose turn it is among {@code of} (FightMath.turn): everybody gets as much of him as anybody else, whatever they do and wherever they stand. */
+    @Nullable public ServerPlayer next(java.util.List<ServerPlayer> of, @Nullable LivingEntity now) {
+        double least = of.stream().mapToDouble(this::had).min().orElse(0);
+        return of.stream().min(java.util.Comparator.comparingDouble(p -> {
+            Challenger c = in.get(p.getUUID());
+            return FightMath.turn(had(p), least, p.distanceTo(boss), c == null ? 0 : c.dealt / Math.max(1, FightRules.get().damagePerSecond), p == now)
+                    + (spared(p) ? 2 : 0);          // (only just back on their feet: in a moment)
+        })).orElse(null);
+    }
+
+    /** Whoever the rest of them (El Gigante, the serpents) are to go for while he is at {@code his}: the one they have been at the least, and somebody else than his if there is anybody. */
+    @Nullable public ServerPlayer prey(java.util.List<ServerPlayer> of, @Nullable LivingEntity his) {
+        ServerPlayer p = of.stream().min(java.util.Comparator.comparingDouble(q -> (in.containsKey(q.getUUID()) ? in.get(q.getUUID()).hunted : 0) + (q == his ? 1.5 : 0))).orElse(null);
+        Challenger c = p == null ? null : in.get(p.getUUID());
+        if (c != null) c.hunted++;
+        return p;
+    }
+
+    /** Somebody new, or back: they start level with the rest, neither owed all of it nor left out. */
+    private void level(Challenger c) {
+        var rest = in.values().stream().filter(o -> o != c && !o.out()).toList();
+        c.had = rest.stream().mapToDouble(o -> o.had).average().orElse(0);
+        c.hunted = rest.stream().mapToDouble(o -> o.hunted).average().orElse(0);
     }
 
     /** He has turned to somebody else: what they did to him before is forgotten by half. */
@@ -752,6 +783,7 @@ public final class Fight {
     private void back(ServerPlayer p, Challenger c, Vec3 at) {
         ground(p, at);
         c.outUntil = -1;
+        level(c);
         c.far = 0;
         c.safeUntil = now + GRACE;
         c.lost.clear();

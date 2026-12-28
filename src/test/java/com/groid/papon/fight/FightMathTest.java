@@ -77,4 +77,28 @@ class FightMathTest {
         assertEquals(10, FightMath.fair(10, 0, 40, 0.7), E);
         assertEquals(0, FightMath.fair(10, 30, 40, 0.7), E);
     }
+
+    /** One at his feet, one at the far end, one doing all the work: everybody gets as much of him as anybody else, and he does not stay with anybody long. */
+    @Test
+    void everybodyGetsTheirTurn() {
+        double[] far = {3, 60, 18, 30}, dealt = {30, 0, 4, 0}, had = new double[4];
+        int now = 0, switches = 0, moves = 400;
+        for (int m = 0; m < moves; m++) {
+            double least = java.util.Arrays.stream(had).min().orElse(0), best = 1e9;
+            int next = 0;
+            for (int i = 0; i < 4; i++) {
+                double v = FightMath.turn(had[i], least, far[i], dealt[i], i == now);
+                if (v < best) {
+                    best = v;
+                    next = i;
+                }
+            }
+            if (next != now) switches++;
+            now = next;
+            had[now] += 2 + m % 4;
+        }
+        double most = java.util.Arrays.stream(had).max().orElse(0), least = java.util.Arrays.stream(had).min().orElse(0);
+        assertTrue(most - least < 12, "shared out within a move or two: " + java.util.Arrays.toString(had));
+        assertTrue(switches > moves * 0.6, "he moves on: " + switches);
+    }
 }

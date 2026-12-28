@@ -50,14 +50,15 @@ final class Espada {
 
     private int held() { return 24 + him.getRandom().nextInt(10); }
 
-    private void compose(boolean gone) {
+    private void compose(boolean gone, boolean away) {
         string.clear();
         var r = him.getRandom();
         if (him.getBossState() == BossState.P4_FILO) {
             // the dead's: on foot, and gone, and out of the air, all in one string; longer by stage
             int st = him.p4Stage();
             for (int k = 0; k < 1 + st; k++) {
-                boolean far = k > 0 && r.nextInt(3) > 0;
+                // (more than one of them: every round of it is somebody else's)
+                boolean far = k == 0 ? away : him.crowd() || r.nextInt(3) > 0;
                 add(k % 2 == 0 ? Blow.R : Blow.L, k == 0 ? 15 : 12, far);
                 add(k % 2 == 0 ? Blow.L : Blow.R, 9, false);
                 if (r.nextBoolean()) add(Blow.SPIN, r.nextInt(3) == 0 ? held() : 12, false);
@@ -86,11 +87,13 @@ final class Espada {
 
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
         if (t == 1) {
-            compose(him.getBossState() == BossState.P3_FLASH);
+            compose(him.getBossState() == BossState.P3_FLASH, target != null && him.distanceTo(target) > 9);
             i = clock = 0;
             Sol.cue(level, him.position(), "machete_light", 2.4F, 1);
             him.say(him.getBossState() == BossState.P3_FLASH ? "p3_flash" : him.getBossState() == BossState.P4_FILO ? "p4_martillo" : "p3_combo", 40);
         }
+        // from the storm on a serpent comes down in the middle of it
+        if (target != null && him.getBossState() == BossState.P4_FILO && (t == 14 && him.p4Stage() >= 2 || t == 96 && him.p4Stage() >= 3)) him.trio.snap(level, him.prey(level, target), 62);
         him.getNavigation().stop();
         if (target == null || !target.isAlive() || !run(level, target)) {
             him.noPhysics = false;
@@ -107,6 +110,8 @@ final class Espada {
         Step s = string.get(i);
         clock++;
         int in = s.time - clock, set = s.blow == Blow.DOWN ? DROP : SET;
+        // (gone, and there he is, at somebody else)
+        if (clock == 1 && s.gone) target = him.another(level, target);
         if (clock == 1) begin(level, target, s);
         if (in >= set && !(s.gone && clock == 1)) {
             // on you: he turns with you, and there is no backing off from him

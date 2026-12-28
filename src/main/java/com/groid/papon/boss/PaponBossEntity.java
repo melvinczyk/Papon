@@ -461,8 +461,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable private Vec3 waveDir;
     private int waveStep = -1;
     /** Where the target was, one entry a tick (the server cannot trust a player's velocity). */
-    private final Vec3[] hist = new Vec3[11];
-    private int histN;
+    /** Where somebody has been, the last eleven ticks of it. */
+    private static final class Trail {
+        final Vec3[] at = new Vec3[11];
+        int n, seen;
+
+        Vec3 back(int k) { return at[Math.floorMod(n - k, at.length)]; }
+    }
+
+    /** One for everybody in it (one between them all sent him, and El Gigante, to where somebody else was going). */
+    private final java.util.Map<Integer, Trail> trails0 = new java.util.HashMap<>();
     /** Burning tequila on the ground: x, y, z, ticks left. */
     private final List<double[]> fires = new java.util.ArrayList<>();
     // phase one, more: the dash combo, the punted van, the bail-out, the drift, the door
@@ -1293,6 +1301,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         tickShockwave(level);
         LivingEntity target = pickTarget(level);
         record(target);
+        if (target != null && !EVERYBODY.contains(getBossState()) && !getBossState().story()) Fight.of(this).attends(target);
         tickFires(level);
         tickLineWave(level);
         tickArena(level);
@@ -1597,16 +1606,71 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return found;
     }
 
-    /** Who he goes for next: whoever has been at him the most, the nearer the better (Fight.interest), and now and then anybody at all. */
-    private LivingEntity nextTarget(ServerLevel level, LivingEntity now) {
+    /** Everybody on their feet he can get at. */
+    private List<ServerPlayer> standing(ServerLevel level) {
         Fight fight = Fight.of(this);
-        if (fight.size() < 2) return now;
         List<ServerPlayer> up = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (valid(p) && fight.standing(p) && p.distanceToSqr(this) < Mth.square(muertosFight() ? 150 : TARGET_RANGE) * 1.4) up.add(p);
-        if (up.isEmpty()) return now;
-        LivingEntity next = random.nextInt(4) == 0 ? up.get(random.nextInt(up.size())) : java.util.Collections.max(up, java.util.Comparator.comparingDouble(fight::interest));
-        if (next != now) fight.turned();
+        return up;
+    }
+
+    /**
+     * Who he goes for next (2026-12-27, the user: "targets all players equally so he switches a lot but it makes sense"): whoever has had the least of him, the nearer the better (Fight.next). Asked
+     * wherever turning to somebody else looks like a decision: as a move ends, and in the middle of one where he is gone and back (his sword), between two cuts out of the dark, as he hits the ball.
+     */
+    LivingEntity another(ServerLevel level, LivingEntity now) { return another(level, now, 1e9); }
+
+    /** There is more than one of them on their feet. */
+    boolean crowd() { return level() instanceof ServerLevel level && standing(level).size() > 1; }
+
+    /** (No further off than this.) */
+    LivingEntity another(ServerLevel level, LivingEntity now, double within) {
+        List<ServerPlayer> up = standing(level);
+        up.removeIf(p -> p != now && (p.distanceTo(this) > within || p.isPassenger() || getBossState() == BossState.P4_LOSA && !losa.on(p)));
+        if (up.size() < 2) return now;
+        LivingEntity next = Fight.of(this).next(up, now);
+        if (next == null || next == now) return now;
+        Fight.of(this).turned();
+        setTarget(next);
         return next;
+    }
+
+    /** Who El Gigante and the serpents go for while he is at {@code his}: somebody else, if there is anybody, each in their turn. */
+    LivingEntity prey(ServerLevel level, LivingEntity his) {
+        List<ServerPlayer> up = standing(level);
+        LivingEntity p = up.size() < 2 ? null : Fight.of(this).prey(up, his);
+        return p == null ? his : p;
+    }
+
+    /** The {@code k}th of them, counted from {@code first} (all of them in turn; the same one if there is only one). */
+    LivingEntity nth(LivingEntity first, int k, double within) {
+        if (!(level() instanceof ServerLevel level)) return first;
+        List<ServerPlayer> up = standing(level);
+        up.removeIf(p -> p != first && p.distanceTo(first) > within);
+        up.sort(java.util.Comparator.comparingInt(Entity::getId));
+        int i = up.indexOf(first);
+        return i < 0 ? first : up.get((i + k) % up.size());
+    }
+
+    /** Moves the whole bowl is in, whoever he is looking at: nobody's turn. */
+    private static final java.util.Set<BossState> EVERYBODY = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_TANGO, BossState.P4_TANGO_WIN, BossState.P4_TANGO_LOSE,
+            BossState.P4_SUELTA, BossState.P4_CEMPASUCHIL, BossState.P4_BESO, BossState.P4_CASTILLO, BossState.P4_JUICIO, BossState.P4_GIGANTE, BossState.P4_RAGE, BossState.WINDED);
+
+    /** Whoever El Gigante is after: the same one from the start of a thing it does to the end of it, then the next. */
+    @Nullable private UUID giantPreyId;
+    private boolean giantBusy;
+
+    @Nullable private LivingEntity giantPrey(ServerLevel level, @Nullable SpiritGiantEntity g, @Nullable LivingEntity his) {
+        if (g == null || his == null) return his;
+        if (g.act() != SpiritGiantEntity.IDLE) giantBusy = true;
+        else if (giantBusy) {
+            giantBusy = false;
+            giantPreyId = null;
+        }
+        if (giantPreyId != null && level.getEntity(giantPreyId) instanceof LivingEntity e && valid(e) && (!(e instanceof Player p) || Fight.of(this).standing(p))) return e;
+        LivingEntity e = prey(level, his);
+        giantPreyId = e.getUUID();
+        return e;
     }
 
     private static boolean valid(@Nullable LivingEntity e) {
@@ -2102,6 +2166,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (home != null && distanceToSqr(home) > 16 && getNavigation().isDone()) getNavigation().moveTo(home.x, home.y, home.z, 0.8);
             return;
         }
+        if (turnDue) {
+            // (before he gets his breath: he is on his way to them while he does)
+            turnDue = false;
+            LivingEntity next = another(level, target);
+            if (next != target) closeIn = 0;
+            target = next;
+        }
         getLookControl().setLookAt(target, 30, 30);
         double d = distanceTo(target);
         farTicks = d > 9 ? farTicks + 1 : 0;
@@ -2125,15 +2196,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (isRisen()) hover(target);
             else chase(target, d);
             return;
-        }
-        if (turnDue) {
-            turnDue = false;
-            LivingEntity next = nextTarget(level, target);
-            if (next != target) {
-                setTarget(next);
-                closeIn = 0;
-                return;
-            }
         }
         BossState pick = choose(level, target, d);
         if (pick != null) {
@@ -3108,27 +3170,32 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     // ------------------------------------------------------------------ helpers for the above
 
     private void record(@Nullable LivingEntity target) {
-        if (target == null) {
-            histN = 0;
-            return;
-        }
-        hist[histN % hist.length] = target.position();
-        histN++;
+        if (target != null) record0(target);
+        if (level() instanceof ServerLevel level) for (ServerPlayer p : level.players()) if (p != target && valid(p) && Fight.of(this).standing(p)) record0(p);
+        if (tickCount % 100 == 0) trails0.values().removeIf(q -> tickCount - q.seen > 40);
+    }
+
+    private void record0(LivingEntity e) {
+        Trail q = trails0.computeIfAbsent(e.getId(), k -> new Trail());
+        if (tickCount - q.seen > 5) q.n = 0;
+        q.seen = tickCount;
+        q.at[q.n++ % q.at.length] = e.position();
     }
 
     /** Where the target will be in {@code ahead} ticks, from where it has been (Ignis' predictive dash; his echoes aim with it too). */
     public Vec3 predict(LivingEntity target, int ahead) {
-        if (histN < hist.length) return target.position();
-        Vec3 old = hist[histN % hist.length];
-        Vec3 v = target.position().subtract(old).scale(1.0 / (hist.length - 1));
+        Trail q = trails0.get(target.getId());
+        if (q == null || q.n < q.at.length) return target.position();
+        Vec3 v = target.position().subtract(q.back(q.at.length)).scale(1.0 / (q.at.length - 1));
         v = new Vec3(Mth.clamp(v.x, -0.6, 0.6), 0, Mth.clamp(v.z, -0.6, 0.6));
         return target.position().add(v.scale(ahead));
     }
 
     /** Coming toward him (to punish a greedy re-entry). */
     private boolean approaching(LivingEntity target) {
-        if (histN < 4) return false;
-        Vec3 before = hist[(histN - 4) % hist.length];
+        Trail q = trails0.get(target.getId());
+        if (q == null || q.n < 4) return false;
+        Vec3 before = q.back(4);
         Vec3 v = target.position().subtract(before);
         return v.dot(position().subtract(target.position())) > 0.05;
     }
@@ -5782,6 +5849,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             combo = 0;
             return false;
         }
+        // (a string goes round them: the next blow of it for somebody else, if they are near enough for it to be the next blow)
+        if (level() instanceof ServerLevel sl) t = another(sl, t, god ? 18 : 12);
         double d = distanceTo(t);
         List<BossState> to = new ArrayList<>(god ? d < 5 ? GOD_CLOSE : d < 12 ? GOD_CLOSING : GOD_AFTER : d < 4.2 ? UP_CLOSE : d < 11 ? CLOSING : AFTER_YOU);
         if (god && !inColiseum()) to.remove(BossState.P3_LUCHA);
@@ -10708,7 +10777,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private BossState choosePhaseFour(ServerLevel level, LivingEntity target, double d) {
         if (p4Chain) {
             p4Chain = false;
-            if (target instanceof Player || d > 3) return dTrioCd <= 0 && trio.ready(level) ? BossState.P4_TRIO : BossState.P4_FILO;
+            // (never his sword twice running: something greater instead, and at once all the same)
+            if (dTrioCd <= 0 && trio.ready(level)) return BossState.P4_TRIO;
+            if (lastAttack != BossState.P4_FILO && prevAttack != BossState.P4_FILO) return BossState.P4_FILO;
         }
         List<BossState> o = new ArrayList<>();
         boolean col = inColiseum() && arena != null && arena.dead;
@@ -10785,7 +10856,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_TANGO -> dTangoCd = 1500;
             case P4_JUICIO -> dJuicioCd = 1500;
             case P4_FILO -> dFiloCd = 160;
-            case P4_TRIO -> dTrioCd = 90;
+            case P4_TRIO -> dTrioCd = 70;
             case P4_LOSA -> losa.start();
             case P4_ECLIPSE -> eclipse.start();
             case P4_VIVA -> viva.start();
@@ -10808,7 +10879,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private void tickMuertosCooldowns() {
         // (2026-10-05) faster by stage: a quarter faster from the start, half again in the storm, twice as fast at the end of the world
-        int k = p4StageReached >= 3 ? 2 : p4StageReached == 2 && (tickCount & 1) == 0 ? 2 : p4StageReached < 2 && (tickCount & 3) == 0 ? 2 : 1;
+        // (2026-12-27, the user: "more brutal": 1.5, 2, 2.5)
+        int k = p4StageReached >= 3 ? 2 + (tickCount & 1) : p4StageReached == 2 ? 2 : 1 + (tickCount & 1);
         dMartilloCd -= k;
         dFiloCd -= k;
         dTrioCd -= k;
@@ -11346,6 +11418,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (t > 5) setBossState(BossState.IDLE);
             return;
         }
+        LivingEntity his = target;
+        target = giantPrey(level, g, target);
         // what it does is the giant's own (tickGiantHazards hits with it): here only when
         int st = p4StageReached;
         // (2026-10-05) everything after it has dug itself out (SpiritGiantEntity.RISE_T); it waits for whatever it is doing
@@ -11364,7 +11438,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 default -> giantSlam(level, g, target, true);
             }
             giganteNext = t + 12;
-            if (st >= 2 && giganteStep % 2 == 0) trio.snap(level, target, 70);
+            if (st >= 2 || giganteStep % 3 == 0) trio.snap(level, prey(level, his), 62);
         }
         if (t >= 450 + o && g.act() == SpiritGiantEntity.IDLE || t >= 560 + o) {
             // (2026-10-06, the user: "I can essentially ignore him") before the storm it no longer sinks when his song for it ends:
@@ -12183,6 +12257,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             giantNext = 75;
         }
         SpiritGiantEntity g = giant(level);
+        target = giantPrey(level, g, target);
         boolean hunting = p4StageReached < 2 && giantHuntUntil > 0;
         boolean stays = p4StageReached >= 1;
         if (g != null) {
@@ -12254,7 +12329,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (giantGuardCd <= 0 && toHim.length() < 7 && d < 40 && (s != BossState.WINDED || p4StageReached >= 3)) {
                 giantGuardCd = p4StageReached >= 3 ? 150 : 220;
                 // he calls it down on you, pointing
-                if (d < 13) order(level, g, null, () -> { if (target.isAlive()) giantSlam(level, g, target, false); });
+                final LivingEntity it = target;
+                if (d < 13) order(level, g, null, () -> { if (it.isAlive()) giantSlam(level, g, it, false); });
                 else giantSwipe(g, target, toYou.dot(g.right()) > 0 ? SpiritGiantEntity.SWIPE_R : SpiritGiantEntity.SWIPE_L);
                 giantNext = Math.max(giantNext, 45);
                 return;
@@ -12282,7 +12358,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             giantNext = 20;
             return;
         }
-        giantNext = st >= 3 ? 50 + random.nextInt(30) : st == 2 ? 85 + random.nextInt(40) : 105 + random.nextInt(45);
+        giantNext = st >= 3 ? 38 + random.nextInt(26) : st == 2 ? 62 + random.nextInt(34) : 85 + random.nextInt(40);
         // (2026-10-06) what it does is where you are: under it, a hand down on you or a sweep; at its arm's length its lunge,
         // the sweep or its eyes; out of its reach La Mano or its eyes
         List<Integer> moves = new ArrayList<>();
@@ -12988,10 +13064,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == 30 && g != null && g.act() == SpiritGiantEntity.IDLE) g.act(SpiritGiantEntity.ROAR);
         if (g != null) g.keep(400);
         // the serpents out of the sky, one after the other, and both
-        if (target != null && t >= 40 && t < end - 90 && t % 46 == 40) trio.snap(level, target, 50);
+        if (target != null && t >= 40 && t < end - 90 && t % 38 == 2) trio.snap(level, prey(level, target), 50);
+        target = giantPrey(level, g, target);
         // El Gigante
         if (g != null && target != null) {
             if (t == 90 || t == 330) giantLaser(g, 22, 60, GIANT_TRACK);
+            if (t == 290 && g.act() == SpiritGiantEntity.IDLE) giantSlam(level, g, target, false);
             if (t == 176 && g.act() == SpiritGiantEntity.IDLE && g.hasHands()) gigante.clapOnce(level, g, target);
             if ((t == 200 || t == 400) && g.act() == SpiritGiantEntity.IDLE) giantSlam(level, g, target, true);
             if (t == 262 && g.act() == SpiritGiantEntity.IDLE) giantSwipe(g, target, random.nextBoolean() ? SpiritGiantEntity.SWIPE_L : SpiritGiantEntity.SWIPE_R);
@@ -13153,6 +13231,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t > Fiesta.PISTA_LEAD && beat != (int) Math.floor(was)) {
             Vec3 f = flatTo(target.position()), side = new Vec3(-f.z, 0, f.x);
             int n = beat % 8;
+            if (n % 4 == 0) target = another(level, target);
             // in, across, in, across the other way, ... and on the eighth he turns
             Vec3 to = n == 7 || t < spinAt + 6 ? position() : target.position().subtract(f.scale(n % 2 == 1 ? 5 : 2.8)).add(side.scale(n % 2 == 0 ? 0 : n == 3 ? -4 : 4));
             Vec3 d = to.subtract(position()).multiply(1, 0, 1);
