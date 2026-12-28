@@ -39,7 +39,7 @@ One batch, one Modal session: **do not run Modal for a single line**. Add to the
 | `kill_p4_6` | Get up, champion. The world is still waiting. | somebody is down, phase 4 (resolute) | new (2026-12-28): no recording yet, only its caption |
 | `kill_p4_7` | Do not be ashamed. Few have come this far. | somebody is down, phase 4 (resolute) | new (2026-12-28): no recording yet, only its caption |
 
-These are not in `LINES` yet (the build would look for their takes): add them with the mood in brackets when the run is made. Until then `PaponBossEntity.speak` shows the caption alone; a recorded one is said by itself.
+**Ready to record (2026-12-28):** they are in `LINES` with their moods (phase four's has its own, `overdead`), 48 takes a line. The run was refused: the Modal workspace had reached its spend limit, nothing was made. When it can run again: `python3.11 tools/gen_boss_voice.py --only 'kill_p*'`, then listen for takes that are `uncut`. Until then `PaponBossEntity.speak` shows the caption alone; a recorded one is said by itself.
 
 **Done 2026-12-27** (one run, 72 takes a line): `landed3`, `kite0`, `kill1`, and his death's `death_begun` ("No... it has already started.": the drawn out cry of "no" was "stupid"; a short, low one was then "no emotion and very flat": it is horror 68 of `tools/line_ways.py` now; heartbreak 65 and desperate 68 are next in line).
 A quip that is remade has to be in `FRESH` (or the build keeps the old one) and gets a direction of its own, with the face it is said with in `FACES`.
